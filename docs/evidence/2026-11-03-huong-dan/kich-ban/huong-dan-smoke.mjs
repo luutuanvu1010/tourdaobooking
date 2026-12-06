@@ -99,7 +99,7 @@ try {
         await p.waitFor(baiXong, "bài hiện", 10000);
         assert.ok((await p.ev(`${q(".hd-bai-ten")}.getBoundingClientRect().height`)) > 20, "tên bài phải nhìn thấy, không bị luật ẩn h1 chung che");
         const may = await p.ev(`${q("#hd-may")}.innerText`);
-        for (const s of ["Nền tảng tự điền", "Vé điện tử", "Bán hàng · Quản trị · Quản trị hệ thống", `tối đa ${TRAN_LO_MAC_DINH} vé`, "Nhập lô vé", "Huỷ lô"]) assert.ok(may.includes(s), s);
+        for (const s of ["Nền tảng tự điền", "Vé điện tử", "Bán hàng · Quản trị · Toàn quyền", `tối đa ${TRAN_LO_MAC_DINH} vé`, "Nhập lô vé", "Huỷ lô"]) assert.ok(may.includes(s), s);
         assert.ok((await p.ev(`${q(".hd-cap-nhat")}.textContent`)).startsWith("Cập nhật theo bản "));
         assert.equal(await p.ev(`getComputedStyle(${q(".hd-toc")}).display !== 'none'`), ten === "1040", "mục lục chỉ ở máy tính");
         assert.ok(await p.ev(`!!${q(".hd-bang td")}`), "bảng sự cố");
