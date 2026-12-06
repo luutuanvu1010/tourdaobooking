@@ -791,3 +791,56 @@ test("Việc 5: danh sách vé của lô chia trang 50 (lô 60 vé ⇒ trang 2 c
   assert.equal(new Set([...p1.json.ve, ...p2.json.ve].map((v: any) => v.soSeri)).size, 60);
   assert.equal((await dsVe(w, ADM, lo, "?trang=0")).status, 400);
 });
+
+// ============ Cấp vé thay chỉ cho đơn ĐÃ XÁC NHẬN (ADR-0153: kho vé chỉ đọc dòng dịch vụ đã xác nhận; báo cáo xoá nhiều đơn 2026-12-06 mục 4) ============
+/** Đơn đã huỷ mà còn vé giữ thừa — như khi lô huỷ nuốt lỗi soạn câu trả vé (`traVeKhiHuy` ở src/index.ts). Huỷ đơn thật đã trả hết vé, nên gieo lại một phân bổ mở bằng SQL. */
+function giuThuaChoDonDaHuy(w: any, orderId: string, serial: string) {
+  const ve = w.q("SELECT id FROM vdt_ticket WHERE serial = ?", serial)[0];
+  const dv = w.q("SELECT id FROM order_service WHERE order_id = ?", orderId)[0];
+  w.sqlite.prepare("UPDATE vdt_ticket SET status = 'ALLOCATED' WHERE id = ?").run(ve.id);
+  w.sqlite.prepare("INSERT INTO vdt_allocation (id, ticket_id, order_id, order_service_id, pax_group, slot_no, allocated_at, created_at, updated_at) VALUES (?, ?, ?, ?, 'ADULT', 1, ?, ?, ?)")
+    .run(crypto.randomUUID(), ve.id, orderId, dv.id, AT, AT, AT);
+}
+const huyDon = async (w: any, id: string) =>
+  assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } })).status, 200);
+
+test("đơn đã huỷ còn vé giữ thừa: huỷ vé đó trả suất nhưng KHÔNG cấp vé thay cho đơn đã huỷ; vé khác vẫn nằm trong kho", async () => {
+  const tat = batDongHo();
+  try {
+    const w = setup();
+    NGUON(w, "TOUR_DAO");
+    await loVaoKho(w, "TOUR_DAO", 4, 0);
+    const d = await don(w, { soNguoi: 2 });
+    const [v1] = veCuaDon(w, d.id);
+    assert.ok(v1, "đơn đã xác nhận được giữ vé");
+    await huyDon(w, d.id);
+    assert.equal(veCuaDon(w, d.id).length, 0, "huỷ đơn trả hết vé");
+    giuThuaChoDonDaHuy(w, d.id, v1.serial);
+    const r = await huy(w, ACC, v1.serial);
+    assert.equal(r.status, 200, r.text);
+    assert.equal(r.json.traSuat, true);
+    assert.equal(r.json.veThay, null, "đơn đã huỷ: không chạy đường cấp vé thay");
+    assert.equal(veCuaDon(w, d.id).length, 0, "không giữ vé mới cho đơn đã huỷ");
+    assert.equal(w.q("SELECT count(*) AS n FROM vdt_ticket WHERE status = 'AVAILABLE'")[0].n, 3, "ba vé còn lại vẫn nằm trong kho");
+  } finally { tat(); }
+});
+
+test("huỷ lô đã cấp: đơn đã xác nhận vẫn được cấp vé thay từ lô khác, đơn đã huỷ còn vé giữ thừa ở lô đó thì KHÔNG", async () => {
+  const tat = batDongHo();
+  try {
+    const w = setup();
+    NGUON(w, "TOUR_DAO");
+    const a = await loVaoKho(w, "TOUR_DAO", 4, 0);
+    const song = await don(w, { soNguoi: 1 });
+    const chet = await don(w, { soNguoi: 1 });
+    const [vc] = veCuaDon(w, chet.id);
+    assert.ok(vc && veCuaDon(w, song.id).length === 1, "hai đơn đều giữ vé lô A");
+    await huyDon(w, chet.id);
+    giuThuaChoDonDaHuy(w, chet.id, vc.serial);
+    await loVaoKho(w, "TOUR_DAO", 4, 10); // lô thay vào SAU
+    const r = await w.call("POST", `/api/ve/lo/${a.loId}/bo`, { as: ACC, body: { lyDo: "Nhà cung cấp thu hồi lô" } });
+    assert.equal(r.status, 200, r.text);
+    assert.equal(veCuaDon(w, song.id).length, 1, "đơn đã xác nhận được cấp vé thay");
+    assert.equal(veCuaDon(w, chet.id).length, 0, "đơn đã huỷ không được cấp vé thay");
+  } finally { tat(); }
+});

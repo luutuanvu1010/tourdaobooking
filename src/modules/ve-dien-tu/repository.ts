@@ -495,6 +495,14 @@ export const docTrangThaiDon = async (db: D1Database, orderId: string): Promise<
 // ADR-0238 Đ1 (Task 6): đơn đang ở Thùng rác — cột `is_trashed` của CÙNG view công bố `v_ord_order_state` (0196), không view mới.
 const DON_DA_XOA = defineSql("ve-dien-tu", "don_da_xoa", "SELECT 1 AS co FROM v_ord_order_state WHERE id = ?1 AND is_trashed = 1");
 export const donDaXoa = async (db: D1Database, orderId: string): Promise<boolean> => (await db.prepare(DON_DA_XOA).bind(orderId).first()) !== null;
+// Cấp vé thay (ADR-0217 Đ3 mục 4) chỉ cho đơn ĐANG XÁC NHẬN, không ở Thùng rác — ADR-0153: kho vé chỉ đọc dòng dịch vụ đã xác nhận. Một câu cho cả danh sách, CÙNG view công bố `v_ord_order_state`.
+const DON_XAC_NHAN_CON_SONG = defineSql(
+  "ve-dien-tu",
+  "don_xac_nhan_con_song",
+  "SELECT id FROM v_ord_order_state WHERE id IN (SELECT value FROM json_each(?1)) AND status = 'confirmed' AND is_trashed = 0",
+);
+export const donXacNhanConSong = async (db: D1Database, ids: readonly string[]): Promise<Set<string>> =>
+  ids.length === 0 ? new Set() : new Set((await db.prepare(DON_XAC_NHAN_CON_SONG).bind(JSON.stringify(ids)).all<{ id: string }>()).results.map((r) => r.id));
 /** Đơn của một phân bổ, KỂ CẢ phân bổ đã trả (lệnh Xoá đòi mọi vé của đơn đã trả — ADR-0164 Đ2): để ảnh vé của đơn đã xoá trả 410 chứ không 404 như phân bổ lạ. */
 const DON_CUA_PHAN_BO = defineSql("ve-dien-tu", "don_cua_phan_bo", "SELECT order_id FROM vdt_allocation WHERE id = ?1");
 export const donCuaPhanBo = async (db: D1Database, allocationId: string): Promise<string | null> => (await db.prepare(DON_CUA_PHAN_BO).bind(allocationId).first<{ order_id: string }>())?.order_id ?? null;

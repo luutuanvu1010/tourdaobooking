@@ -29,7 +29,7 @@ import { che4SoCuoi, kiemLo, kiemVeMoi } from "./nhap-lo.ts";
 import { bamDaCo, cauBoLo, cauChenLink, cauDemMoLink, cauDoiTranLo, cauRutVeCuaLo, cauThuHoiLink, docCaiDatVe, docHanCuoiCuaDon, docLinkCuaDon, docLinkTheoBam, docLinkTheoId, docVeCuaLink, dsKhoaLoTatCa, dsLoBoDuoc, dsLoTatCa, dsLoTheoId, type LoBoDuoc, dsLoDaHuy, bamDaMo, cauMoAnhVe, docVeLoHuy, maVeDaMo, type LinkKhach, cauChenGiao, cauChenLo, cauChenVe, cauDanhDauLo, conTrongCuaLo, demGiuCuaDon, docChuDon, docTrangThaiDon, docPhanBoDeXem, docPhanBoMoCuaDon, docPhanBoMoKemLo, phanBoConGiu, cauKichHoatLo, cauSuaMaTour, demVeCuaLo, docLo, maVeDaCo, thongKeKho, cauBoLuotQuet, cauChenLuotQuet, coLuotQuet, demLuotDaTinh, docLuotDaTinh, docLuotQuet, docVeQuet } from "./repository.ts";
 
 export { demVeTheoTrangThai } from "./repository.ts";
-import { donCuaPhanBo, donDaXoa } from "./repository.ts";
+import { donCuaPhanBo, donDaXoa, donXacNhanConSong } from "./repository.ts";
 import { DAU_LOI_HUY_VE, cauBoLoDaCap, cauChanHuyVe, cauChenSoSeri, cauHuyVe, cauRutVeHangNgoaiSauHuy, cauRutVeHangNgoaiSauHuyLo, tongVeTrongLo, cauHuyVeCuaLo, cauThuHoiPhanBoCuaLo, cauThuHoiPhanBoCuaVe, dieuKienLenhHuyLoThang, docVeDeHuy, docVeQuetTheoSeri, donBiTraSuatCuaLo, loTungCap, soSeriConDungDuoc, veTheoSoSeri, veTrongLo, xemTruocHuyLo, type VeTrongLoRow } from "./repository.ts";
 import { daDungTheoDichVuLo, luotDaTinhTheoNgay, nguoiQuetTheoNgay, soVeTourDao, veDaMoCuaDon as docVeDaMoCuaDon, veHangNgoaiDaMoCuaDon as docVeHangNgoaiDaMoCuaDon, soVeDaDungTheoDichVu as docSoVeDaDung, cauChanVeDaDung, cauChanDuoiSoDaDung } from "./repository.ts";
 export { cauChanVeDaDung, cauChanDuoiSoDaDung };
@@ -242,12 +242,17 @@ export async function donHangChoXoaVe(env: Pick<Env, "DB"> & { VE_DIEN_TU?: R2Bu
 /** Một lô không quá `TRAN_LO_LON_NHAT` vé nên không quá ngần ấy đơn bị trả suất khi huỷ lô: xét hết, không để đơn nào bị trả suất mà không được cấp thay hay ghi nhật ký. */
 const TOI_DON_THAY_MOI_LENH = TRAN_LO_LON_NHAT;
 /** ADR-0217 Đ3 mục 4: sau khi trả suất, chạy lại đường cấp vé sẵn có cho từng đơn (cùng dịch vụ, cùng loại khách, lô đúng nguồn). Nuốt lỗi như mọi đường cấp (thiếu vé suy ra lúc đọc). Trần `TOI_DON_THAY_MOI_LENH` = trần lô lớn nhất: một lô không có quá ngần ấy suất nên không đơn nào bị bỏ sót. */
-async function capVeThayChoDon(capVe: Ctx["capVeSauXacNhan"], donIds: readonly string[]): Promise<{ daXet: number; conNua: boolean }> {
+async function capVeThayChoDon(db: D1Database, capVe: Ctx["capVeSauXacNhan"], donIds: readonly string[]): Promise<{ daXet: number; conNua: boolean; donSong: ReadonlySet<string> }> {
   const xet = donIds.slice(0, TOI_DON_THAY_MOI_LENH);
+  // ADR-0153 (kho vé chỉ đọc dòng dịch vụ ĐÃ XÁC NHẬN): chỉ cấp thay cho đơn đang xác nhận, không ở Thùng rác. Đơn đã huỷ / rút xác nhận mà còn vé giữ thừa (lô huỷ nuốt lỗi soạn câu
+  // trả vé — `traVeKhiHuy` ở src/index.ts) chỉ bị trả suất, không giữ thêm vé (báo cáo xoá nhiều đơn 2026-12-06 mục 4). Không đọc được trạng thái ⇒ không cấp thay, báo `conNua`
+  // để màn hình nhắc cấp tay (đường cấp tay `/api/ve/cap` tự đòi đơn đã xác nhận).
+  let donSong: ReadonlySet<string>;
+  try { donSong = await donXacNhanConSong(db, xet); } catch (e) { console.error("ve_cap_thay_loi", "trang_thai_don", e instanceof Error ? e.name : "loi"); return { daXet: 0, conNua: donIds.length > 0, donSong: new Set() }; }
   let loi = 0;
-  for (const orderId of xet) { try { await capVe(orderId); } catch (e) { loi++; console.error("ve_cap_thay_loi", orderId, e instanceof Error ? e.name : "loi"); } }
-  // Đơn mà lời gọi cấp ném lỗi KHÔNG được coi là đã xét: báo `conNua` để giao diện bảo cấp tay (đừng để lỗi nuốt im lặng như lỗi trần 30 cũ).
-  return { daXet: xet.length - loi, conNua: donIds.length > xet.length || loi > 0 };
+  for (const orderId of xet) { if (!donSong.has(orderId)) continue; try { await capVe(orderId); } catch (e) { loi++; console.error("ve_cap_thay_loi", orderId, e instanceof Error ? e.name : "loi"); } }
+  // Đơn mà lời gọi cấp ném lỗi KHÔNG được coi là đã xét: báo `conNua` để giao diện bảo cấp tay (đừng để lỗi nuốt im lặng như lỗi trần 30 cũ). Đơn không còn sống: đã xét, cố ý bỏ qua.
+  return { daXet: xet.length - loi, conNua: donIds.length > xet.length || loi > 0, donSong };
 }
 /** Một dòng vé cho màn kho: số sê-ri, hạn, tình trạng. KHÔNG mã vé, KHÔNG khoá kho. Mã đơn chỉ khi người xem có `order.view` trên đơn đó (`maDon` do gốc lắp ráp tính theo quyền). */
 const dongVeTrongLo = (r: VeTrongLoRow, maDon: Map<string, string>, tenNguoi: Map<string, string>) => {
@@ -644,7 +649,7 @@ export const veDienTuModule: AppModule = {
           cauRutVeHangNgoaiSauHuyLo(env.DB, loId, at, lenh),
         ]);
         if ((kq[0]?.meta?.changes ?? 0) === 0) return error(409, "batch_in_use", "Lô này đã huỷ trước đó.");
-        const thay = await capVeThayChoDon(capVeSauXacNhan, donIds);
+        const thay = await capVeThayChoDon(env.DB, capVeSauXacNhan, donIds);
         return json({ loId, trangThai: "VOID", veDaHuy: kq[kq.length - 2]?.meta?.changes ?? 0, veGiuNguyen: { daDung: xem.giu_da_dung, hangNgoaiDaMo: xem.giu_hang_ngoai_da_mo }, donXetCapThay: thay.daXet, conDonChuaCapThay: thay.conNua, canGuiLai: xem.da_gui });
       }
       const kq = await env.DB.batch([
@@ -741,8 +746,11 @@ export const veDienTuModule: AppModule = {
       if (!sau || sau.ve_status !== "VOID" || sau.voided_by !== staff.id || sau.voided_at !== at) return tuChoi("ve_da_huy"); // thua cạnh tranh: người khác huỷ trước
       let veThay: "DA_CAP" | "THIEU" | null = null;
       if (quyet.traSuat && ve.order_id) {
-        await capVeThayChoDon(capVeSauXacNhan, [ve.order_id]);
-        try { veThay = (await demGiuCuaDon(env.DB, ve.order_id)) >= truoc ? "DA_CAP" : "THIEU"; } catch (e) { console.error("ve_cap_thay_loi", ve.order_id, e instanceof Error ? e.name : "loi"); } // vé đã huỷ xong: lỗi đọc chỉ làm mất nhãn, không làm hỏng lệnh
+        const thay = await capVeThayChoDon(env.DB, capVeSauXacNhan, [ve.order_id]);
+        // Đơn không còn xác nhận (đã huỷ, rút xác nhận, ở Thùng rác): không cấp thay nên không có nhãn `veThay`.
+        if (thay.donSong.has(ve.order_id)) {
+          try { veThay = (await demGiuCuaDon(env.DB, ve.order_id)) >= truoc ? "DA_CAP" : "THIEU"; } catch (e) { console.error("ve_cap_thay_loi", ve.order_id, e instanceof Error ? e.name : "loi"); } // vé đã huỷ xong: lỗi đọc chỉ làm mất nhãn, không làm hỏng lệnh
+        }
       }
       return json({ soSeri, trangThai: "DA_HUY", traSuat: quyet.traSuat, veThay, canGuiLai: quyet.daLo });
     }),
