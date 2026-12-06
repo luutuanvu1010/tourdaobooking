@@ -1,7 +1,7 @@
 # Xoá nhiều đơn, đợt 2: «Chọn tất cả», nhận đơn có tiền, tự huỷ đơn còn vé
 
-> Đặc tả ngắn, **chờ chủ duyệt** (soạn 2026-12-06, phiên điều phối). Nối tiếp `2026-12-05-xoa-nhieu-don.md` (bản 3.70, đã lên production 2026-12-06 18:43).
-> **Xây trên lỗ đang hở: HC-5.19** (sao lưu và khôi phục). Lý do: không thêm bảng, migration hay đường ghi mới; huỷ và xoá đều là lệnh có sẵn; cơ sở dữ liệu đã diễn tập khôi phục đạt 3/12.
+> Đặc tả ngắn, **đã duyệt** 2026-12-06 tối: chủ dự án gõ trực tiếp ở phiên điều phối, nguyên văn «Duyệt cả hai, chọn A». «Cả hai» là hai câu duyệt mẫu phiên điều phối đã đưa. Câu của đặc tả này là «Duyệt đặc tả xoá nhiều đơn đợt 2, câu 1 chọn A; cho phép xây trên HC-5.19, có ghi lý do». Câu kia duyệt migration 0200 của bản 3.71 (xem «Trang ghép»). Soạn 2026-12-06, phiên điều phối. Nối tiếp `2026-12-05-xoa-nhieu-don.md` (bản 3.70, đã lên production 2026-12-06 18:43).
+> **Xây trên lỗ đang hở: HC-5.19** (sao lưu và khôi phục). Lý do: không thêm bảng, migration hay đường ghi mới; huỷ và xoá đều là lệnh có sẵn; cơ sở dữ liệu đã diễn tập khôi phục đạt 3/12. Chủ cho phép trong cùng câu duyệt trên; xem dòng `xay_tren_cho_phep_xoa_nhieu_don_dot_2` ở `docs/quyen-hoan.json`.
 
 ## 1. Việc gì, cho ai, vì sao
 Chủ thử 3.70 ngày 6/12, nguyên văn: «đã thử xoá nhiều đơn, chạy tốt với đơn không liên quan đến tiền/vé», rồi xin: «(1) bấm 1 lần là chọn hết đơn, không phải click từng đơn, (2) xóa được luôn cả những đơn liên quan đến tiền và vé (hệ thống tự nhả vé/tiền) để xóa». Người dùng vẫn chỉ là Toàn quyền.
@@ -43,11 +43,11 @@ Máy không huỷ, không hoàn, không đổi khoản tiền nào; không tự 
 - **T1.** Lệnh xoá có cờ nhiều đơn **không còn bỏ qua đơn có tiền**. Điều này đảo lựa chọn của chủ ngày 5/12 («đơn đã có tiền thì bỏ qua»). Vẫn chỉ Toàn quyền.
 - **T2.** Lệnh «Huỷ đơn» (`POST /api/orders/:id/status`) nhận thêm cờ nhiều đơn. Có cờ thì máy chủ đòi ô `data.trash.bulk` và (phương án A) từ chối đơn có tiền, cùng định nghĩa «có tiền» với lệnh xoá. Điều này đảo mục «Không tự huỷ đơn» của đặc tả 5/12.
 - **T3.** Nới trần gói trang Đơn hàng 125.420 → **tối đa 128.000 byte**. Sau 3.71 và 3.72, gói **ước** khoảng 125.251 byte (125.213 byte đo trên nhánh 3b, cộng chừng 38 byte của đổi tên; chưa đo sau khi gộp), nên chỉ còn dư chừng 170 byte. Vượt mức mới thì dừng, đưa số đo.
-- Cần ADR: không. Mọi bước đi qua lệnh có sẵn với đủ cổng của chúng, và lúc xoá thì ADR-0238 và ADR-0164 Đ2 vẫn đúng. Nếu chủ chọn phương án B ở câu 1 thì nên có ADR.
+- Cần ADR: không. Mọi bước đi qua lệnh có sẵn với đủ cổng của chúng, và lúc xoá thì ADR-0238 và ADR-0164 Đ2 vẫn đúng. Phương án B ở câu 1 mới cần ADR, nhưng chủ đã chọn A.
 - Kernel 18 chạm các dòng: 4 (quyền), 5 (vòng đời đơn), 8 (huỷ và xoá là hai lô riêng ⇒ có kết quả «đã huỷ, chưa xoá»), 12 (nhật ký), 16 (thông báo). Tờ khai không đổi; soát lại khi thi công.
 
-## 5. Câu hỏi cho chủ
-1. Đơn **vừa có tiền vừa còn vé hoặc khách trên chuyến**:
+## 5. Câu hỏi cho chủ (đã trả lời)
+1. Đơn **vừa có tiền vừa còn vé hoặc khách trên chuyến**. **Chủ chọn A** ngày 2026-12-06 (câu duyệt ở đầu trang).
    - **(A, khuyến nghị)** Bỏ qua, ghi «huỷ tay trước để Kế toán lo phần tiền».
    - **(B)** Máy huỷ luôn rồi xoá. Tiền vẫn nguyên, nhưng chỉ Toàn quyền mở được đơn đã xoá, nên Kế toán muốn hoàn cọc thì phải nhờ khôi phục đơn trước.
 
@@ -58,6 +58,18 @@ Máy không huỷ, không hoàn, không đổi khoản tiền nào; không tự 
 - Giữ trần 50 đơn một lượt của đặc tả 5/12; «Chọn tất cả» chỉ chọn đơn đang hiện.
 - Mỗi đơn đi theo thứ tự: thử xoá ⇒ nếu bị chặn vì còn vé hoặc còn khách, và đơn chưa huỷ, thì huỷ ⇒ xoá lại **một** lần. Không viết đường xoá hay đường huỷ thứ hai.
 - Lý do huỷ dùng mã «Khác» kèm ghi chú, không thêm mã lý do mới.
+
+## Trang ghép (viết bù sau khi chủ duyệt)
+Chủ duyệt hai quyết định trong một câu: đặc tả này, và migration 0200 của bản 3.71 (đổi tên «Toàn quyền» thành «Quản trị hệ thống»). Luật `CLAUDE.md` §9 đòi kèm trang ghép khi một lượt duyệt có từ hai quyết định trở lên. Lúc trình, phiên điều phối chưa kèm trang này, nên viết bù ở đây. Lượt duyệt có **3** quyết định chạm quyền hoặc dữ liệu (T1, T2, migration 0200), vừa đúng trần 3; T3 chỉ là trần gói.
+1. **Bảng chứa loại gì.** Đợt 2 không thêm bảng, không thêm loại bản ghi vào bảng dùng chung. Đơn, vé đang giữ, chỗ trên chuyến và sổ tiền chỉ đi qua lệnh huỷ và lệnh xoá có sẵn. Migration 0200 chỉ đổi chữ ở cột `name` của dòng `SUPER_ADMIN` trong bảng `stf_permission_type`, và lúc chạy không mã nào đọc cột này.
+2. **Dòng bản đồ quyền.** Không có ô quyền mới, không đổi ai giữ ô nào. Ô `data.trash.bulk` (chỉ `SUPER_ADMIN` có) được hỏi thêm ở một chỗ: lệnh «Huỷ đơn» khi gọi theo kiểu nhiều đơn (T2). Migration 0200 không đổi mã quyền và không đổi `MATRIX`.
+3. **Cổng nào canh cửa nào.**
+   - Xoá theo kiểu nhiều đơn vẫn qua cổng `data.trash.bulk`. T1 chỉ bỏ nhánh «bỏ qua đơn có tiền», không mở cửa mới.
+   - Huỷ đơn gọi thường giữ nguyên cổng cũ. Gọi theo kiểu nhiều đơn thì phải có thêm `data.trash.bulk`, và đơn có tiền bị từ chối (phương án A). Tức là cờ nhiều đơn chỉ siết thêm, không nới.
+   - Giao diện: nút «Chọn tất cả» và thanh xoá nhiều đơn hiện theo đúng điều kiện của 3.70. Migration 0200 đổi chữ hiển thị, không đổi điều kiện ẩn hay hiện.
+   - **Dễ nhầm khi nghiệm thu:** sau 3.71, «Quản trị» (`ADMIN`) và «Quản trị hệ thống» (`SUPER_ADMIN`) là hai quyền khác nhau nhưng tên gần giống. Ở mục 2, người không thấy nút là `ADMIN`, còn người thấy nút là `SUPER_ADMIN`. Kịch bản kiểm phải đăng nhập theo mã quyền, không suy ra từ tên.
+
+**Kết luận:** ghép hai quyết định lại không mở thêm cửa nào và không đổi nghĩa cổng nào. Điểm duy nhất cần để ý là hai tên quyền dễ nhầm khi nghiệm thu, đã ghi ở trên.
 
 ## Đối chiếu
 - **Oracle:** không xoá đơn còn giữ chỗ hay còn chứng từ mở; phải huỷ trước để trả chỗ giữ. Bản ghi tiền giữ nguyên. Mỗi bản ghi đi qua một lệnh có kiểm luật và để dấu vết riêng.
