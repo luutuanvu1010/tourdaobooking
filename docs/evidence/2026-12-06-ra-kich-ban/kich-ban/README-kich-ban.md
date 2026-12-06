@@ -47,3 +47,36 @@ Hai bản chạy lại 06/12 (máy thử riêng, AXE_JS đặt): bản 29/9 `doc
 
 Khung hoãn (`hoan` / `nemHoan`) nay nêu MỌI phép so đã hoãn; bước 1 hoãn cả axe (không bỏ) để ảnh và các phép so sau vẫn chạy. Kết quả bản chép 06/12:
 **8 ✓ / 3 ✗** — ba bước đỏ (1, 6, 8) chỉ ở axe nói trên, mọi phép so khác của ba bước đó đạt.
+
+## Bộ tự trả lời hộp hỏi theo đợt G1 và các kịch bản nạp nó (việc 1)
+
+**Nguyên nhân chung.** Đợt G1 gỡ lớp cũ (01/12, lần lưu 6c56d4eee) đổi nút đồng ý của hộp hỏi chung `hoiXacNhan` (`web/bang-truot.ts`) từ `.btn-danger` sang
+`.nut[data-tong="nguy-hiem"]`. Bộ tự trả lời 13/11 (`docs/evidence/2026-11-13-buoc-1-khung-chung/kich-ban/hop-hoi-tu-dong.mjs`) chỉ tìm `.btn-danger` nên không trả lời;
+kịch bản nào bấm qua hộp hỏi đều kẹt «hết giờ chờ». `web/` nay không còn lớp `.btn-danger`.
+
+**`hop-hoi-tu-dong.mjs` (bản chép 06/12).** Cùng tên xuất `HOP_HOI_TU_DONG` (bản chép kịch bản chỉ đổi dòng import). Nhận cả hai thế hệ nút: nút đồng ý =
+`[data-tong="nguy-hiem"]` hoặc `.btn-danger` trong `.sheet-foot-xac-nhan`, nút giữ = nút còn lại. Cách hỏi giữ y bản 13/11 (`window.__traLoiHopHoi`, không thì
+`window.confirm`). Thêm cờ `window.__hopHoiTuDongTat` để bước muốn TỰ đọc nguyên văn hộp rồi tự bấm tạm tắt việc tự trả lời (bản 13/11 không có lối này nên bước K, T của
+`hoa-hong-smoke` đỏ từ 25/11). Cờ cài đặt đổi tên (`__hopHoiTuDongG1`) nên trang lỡ được tiêm cả bản 13/11 vẫn cài được.
+
+**`kiem-hop-hoi-tu-dong.mjs`** — bài kiểm riêng trên hộp hỏi THẬT (nút «Đặt lại PIN» của thẻ «Sales Một», Quản trị, 390): K1 «giữ nguyên» qua `__traLoiHopHoi` (hỏi đúng
+câu một lần, bấm nút giữ, không gửi lệnh, không gọi `confirm`), K2 «đồng ý» qua `confirm` (bấm nút `data-tong=nguy-hiem`, gửi đúng một lệnh, hiện khối PIN mới), K3 cờ tạm
+tắt (hộp đứng yên, kịch bản tự bấm được). Trên bản chính: **3/3 ✓**.
+
+**Quan sát chặn thật (Hiến pháp P16), 06/12, sửa tạm `web/bang-truot.ts` trong bản làm việc rồi hoàn nguyên ngay, dựng lại `build:web` mỗi lần:**
+- Phá A — nút đồng ý của `hoiXacNhan` mang `data-tong="nguy-hiem-pha"`: `kiem-hop-hoi-tu-dong` ĐỎ K1, K2 («hết giờ chờ: bộ tự trả lời đã hỏi»), K3 đạt; bản chép
+  `t2b-danh-ba-smoke` ĐỎ phần B («hết giờ chờ: hồ sơ mới hiện dòng 'Công ty chủ'»).
+- Phá B — nút giữ không đóng hộp (`giu.addEventListener("click", () => {})`): ĐỎ K1 («hết giờ chờ: hộp hỏi đóng sau khi bấm giữ») và K3; K2 đạt.
+- Hoàn nguyên (`git checkout -- web/bang-truot.ts`, dựng lại): **3/3 ✓**, `web/` sạch.
+
+| Kịch bản (bản bảng đang trỏ) | Chạy lại 06/12 | Nguyên nhân đỏ | Bản chép 06/12 |
+|---|---|---|---|
+| `t2b-danh-ba-smoke.mjs` (bản D1) | dừng ở phần B (A, A2 ✓) | G1: hộp hỏi gán «Công ty chủ» | chỉ đổi import — **3/3 ✓** |
+| `hai-lop.mjs` (bản D1) | 7 ✓ / 2 ✗ | bước 5 G1 («Quên mọi máy»); bước 1 dải nhắc không còn `#mfa-strip` từ đợt 0 (đỏ cả lần chạy D1 27/11) | dải `#strips .dai[data-loai="bao-mat"]`, câu bỏ đuôi «— Bật ngay» (luật khung 30/10), nút «Bật ngay» riêng; phép so «dải biến mất sau khi bật» đọc lại dải mới (bản D1 luôn đúng) — **9/9 ✓** |
+| `bang-dieu-khien-tro-ly-smoke.mjs` (bản D3) | 11 ✓ / 1 ✗ | bước l G1 («Khôi phục mặc định» không hỏi) | chỉ đổi import — **12/12 ✓** |
+| `gio-don-smoke.mjs` (bản 01/12) | 3 ✓ / 2 ✗ | bước 3 chờ `.btn-danger` trực tiếp, bước 5 G1 | bộ chọn nút + import — **5/5 ✓** |
+| `hoa-hong-smoke.mjs` (bản đợt C) | 49 ✓ / 10 ✗ | 1d, T: «Đã giao» → «Khách đã trả đủ» (chủ chọn 07/11, bảng tham chiếu); 12, 14 (14b đổ theo): hàng nút Danh bạ nay `.thanh-nut` (đợt D1); với bộ mới, K và T cần cờ tạm tắt | **59/59 ✓** (390 + 1040) |
+| `va3-smoke.mjs` (26/9) | 0 ✓ / 2 ✗ | Quản lý tài khoản theo khuôn Danh sách đợt D1: `table.bang`, thẻ `.dong`, bảng chỉ hiện khi khối từ 800 | bước 1 mở ở 1280 (tiền lệ `hai-lop` D1 bước 6), đổi hai bộ chọn — **2/2 ✓** |
+| `moc-chua-co-smoke.mjs` (29/9) | lần 1 chết ở dựng (ECONNRESET, ba lượt song song); chạy riêng 1 ✓ / 5 ✗ | máy chủ VẪN chặn 503 đúng; kịch bản cũ: giờ đón nhập / sửa ở «Đưa đón» (ADR-0047 Phần B) nên đơn lưu ra không có lượt đón; G1; cookie API bị đá (ADR-0075); trang Chính sách D3 + năm ô bắt buộc mới | **6/6 ✓** |
+| `ho-tro-smoke.mjs` (bản G4) | **23/23 ✓** | — | không chép |
+| `bang-nhap-smoke.mjs`, `gioi-han-smoke.mjs` (bản đợt C) | **25/25 ✓**, **10/10 ✓** | — | không chép |
