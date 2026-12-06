@@ -900,6 +900,31 @@ test("R-ORD-XOA-2: đơn ở Thùng rác còn vé đã cấp chưa đóng (kể 
   assert.equal(violations(db, c), 1, "đơn đã khôi phục");
 });
 
+// R-VDT-10 (báo cáo docs/superpowers/specs/2026-12-06-xoa-nhieu-don-no-3b-ket-qua.md): lô huỷ / rút xác nhận nuốt lỗi soạn câu trả vé thì đơn đã chết còn giữ vé —
+// vé không về kho cho đơn khác. Từ bản 3.72 đường cấp vé thay không giữ THÊM vé cho đơn đó, nhưng vé đã kẹt thì chỉ kiểm dữ liệu mới thấy. Mức warn: không chặn phát hành.
+test("R-VDT-10 (warn): đơn đã huỷ hoặc đơn nháp còn giữ vé (phân bổ mở) là vi phạm, đếm theo đơn; đơn đang xác nhận, vé đã trả về kho không tính", () => {
+  const c = one("R-VDT-10");
+  assert.equal(c.level, "warn");
+  const db = thoVe();
+  for (const t of db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'orders'").all() as { name: string }[]) db.exec(`DROP TRIGGER ${t.name}`);
+  const song = donTho(db);
+  veTho(db, song.order);
+  assert.equal(violations(db, c), 0, "đơn đang xác nhận giữ vé: đúng luật");
+  const huy = donTho(db);
+  veTho(db, huy.order);
+  veTho(db, huy.order);
+  db.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(huy.order);
+  assert.equal(violations(db, c), 1, "đơn đã huỷ còn hai vé giữ thừa — một đơn");
+  const nhap = donTho(db);
+  veTho(db, nhap.order);
+  db.prepare("UPDATE orders SET status = 'draft' WHERE id = ?").run(nhap.order);
+  assert.equal(violations(db, c), 2, "đơn rút xác nhận về nháp còn giữ vé");
+  const traRoi = donTho(db);
+  veTho(db, traRoi.order, { dong: true });
+  db.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(traRoi.order);
+  assert.equal(violations(db, c), 2, "vé đã trả về kho không tính");
+});
+
 test("R-ORD-XOA-3: một đơn có hơn một dòng Thùng rác mở là vi phạm (đếm theo đơn); nhiều dòng đã khôi phục + một dòng mở là lịch sử hợp lệ", () => {
   const c = one("R-ORD-XOA-3");
   assert.equal(c.level, "fail");

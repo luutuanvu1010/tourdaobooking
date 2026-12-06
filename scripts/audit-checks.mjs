@@ -2733,6 +2733,15 @@ export const CHECKS = [
     level: "fail",
     note: "vé Tour Đảo không thuộc ô nào của sổ (thường là ALLOCATED thiếu hoặc thừa phân bổ mở — xem R-VDT-1) nên số đã tạo không khớp; chỉ có thể do SQL chạy tay hoặc giữ chỗ hỏng giữa chừng; không in mã vé",
   },
+  // R-VDT-10 (báo cáo docs/superpowers/specs/2026-12-06-xoa-nhieu-don-no-3b-ket-qua.md): lô huỷ đơn / rút xác nhận nuốt lỗi soạn câu trả vé (`traVeKhiHuy` ở src/index.ts) thì đơn
+  // đã chết còn giữ vé, vé không về kho cho đơn khác. Từ bản 3.72 đường cấp vé thay không giữ THÊM vé cho đơn đó; vé đã kẹt thì chỉ kiểm dữ liệu mới thấy. Mức warn: không chặn phát hành.
+  {
+    code: "R-VDT-10",
+    what: "đơn đã huỷ hoặc đơn nháp còn giữ vé (phân bổ mở)",
+    sql: `SELECT count(DISTINCT a.order_id) FROM vdt_allocation a JOIN orders o ON o.id = a.order_id WHERE a.released_at IS NULL AND o.status IN ('cancelled', 'draft')`,
+    level: "warn",
+    note: "vé giữ thừa không về kho cho đơn khác: báo người phụ trách kỹ thuật kiểm từng đơn (thường do lô huỷ / rút xác nhận nuốt lỗi soạn câu trả vé); báo số đơn, không in mã vé",
+  },
   // R-CRD-1, R-CRD-2 (ADR-0168 Đ2 mục 1, 7; migration 0141): hình thức thanh toán và hạn trả đi cùng nhau. R-CRD-3 («hồ sơ nợ vượt hạn mức hiện hành», chỉ cảnh báo) KHÔNG làm bằng SQL:
   // số nợ tính bằng JS từ phải thu hiện hành (đặc tả «Điểm dễ sai») — màn «Hạn mức trả sau» hiện đang nợ và còn được dùng cho Kế toán xem; chờ chủ quyết cách làm (báo cáo Task 2).
   {
