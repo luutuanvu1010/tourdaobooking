@@ -2,7 +2,41 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.69 ĐÃ LÊN PRODUCTION (ADR-0238 Phần 3: người có «Quyền xoá» xoá được dịch vụ đã ngừng bán, vai người dùng đã tắt, cấp độ đại lý đã khoá, mức hoa hồng đã ngừng; trang «Dữ liệu đã xoá» thêm bốn khối đó, khôi phục xong vẫn ngừng bán, vẫn tắt hoặc vẫn khoá như lúc xoá; tên vẫn giữ trên đơn cũ, sổ vé, lịch sử; hoa hồng của đơn cũ không đổi; kèm sửa bài quét Thùng rác đỏ mọi Chủ nhật) — migration 0199 — triển khai 2026-12-06 13:42 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.70 ĐÃ LÊN PRODUCTION (xoá nhiều đơn một lượt cho Toàn quyền) — không migration — triển khai 2026-12-06 18:43 giờ Việt Nam
+
+Chủ tự chạy `day-len` rồi `trien-khai`. Khối dưới do phiên điều phối «Thiết kế quản lý dữ liệu toàn hệ thống» chép từ khối «DÁN VÀO docs/HANDOFF-N1.md» mà `trien-khai` in ra rồi chuyển lại. Phiên ghi mục này (phiên thi công xoá nhiều đơn) không đọc được ô Terminal đó. Đặc tả: `docs/superpowers/specs/2026-12-05-xoa-nhieu-don.md`; báo cáo kết quả: `docs/superpowers/specs/2026-12-06-xoa-nhieu-don-ket-qua.md`. Phần phiên điều phối và phiên ghi tự kiểm nằm ở các dòng cuối.
+
+- Ngày giờ: 2026-12-06 18:43 (giờ Việt Nam)
+- Commit: d8eed87a7 Nhập main vào bản 3.70: ba lần lưu tài liệu kiểm lại giao diện 06/12
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-06T11:21:17Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/47642567145
+- Migration đã áp: không có
+- Worker Version ID: 3339a4c0-c9ff-49c3-9426-9b4c61b7b2fb
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.70
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 9 phút 09 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 9 phút 02 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 41 giây (cổng chỉ-đọc 0 phút 10 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 00 giây; deploy 0 phút 27 giây; kiểm sau deploy 0 phút 02 giây); TỔNG 9 phút 50 giây
+- Kiểm dữ liệu, chi tiết (phiên điều phối đọc): mọi bất biến đạt; hai cảnh báo cũ R-VC-14 và R-ORD-9, giống bản 3.69 (không chặn). Không ghi số vi phạm vì kho công khai.
+- Phiên điều phối tự kiểm (06/12 ~18:45):
+  - GET công khai `/api/auth/config` báo 3.70.
+  - `/js/orders.js` trên production chứa các chuỗi `data.trash.bulk`, `xoa-da-chon`, `chon-nhieu`, `nhieuDon`; cỡ tệp dưới trần 125.420 byte.
+  - Mở `/orders` bằng Chrome của chủ (tài khoản Toàn quyền, chỉ đọc trang): nút «Chọn nhiều đơn» hiện cạnh nút «Lọc».
+- Phiên ghi mục này kiểm lại (06/12 ~18:47–18:52):
+  - Sau `git fetch origin`, `origin/main` = `main` = d8eed87a7.
+  - Lượt kiểm 47642567145 `success` trên đúng `d8eed87a7…` (nhánh chờ kiểm `cho-kiem/d8eed87a7…`, xem bằng `gh run view`).
+  - GET công khai `/api/auth/config` báo 3.70, bảo trì BẬT tới 2026-12-06 20:23 giờ Việt Nam.
+- **Đã thử trên bản chạy thật:** chủ thử xoá nhiều đơn ngày 06/12; chạy tốt với đơn không có tiền, không có vé. Lời chủ nguyên văn, do phiên điều phối chuyển lại: «đã thử xoá nhiều đơn, chạy tốt với đơn không liên quan đến tiền/vé».
+- **Chưa kiểm:** chưa thử bằng tài khoản không phải Toàn quyền để chắc nút bị ẩn; chưa xác nhận trên iPhone thật.
+- **Còn treo** (ba điểm đầu có chi tiết ở sổ điều phối Phần 3 `docs/superpowers/plans/2026-12-03-xoa-du-lieu-phan-3-thi-cong-nhat-ky.md`):
+  - Chỗ kẹt của phiếu đăng ký «cần bổ sung» mang vai đã tắt hay đã xoá (có từ trước Phần 3; việc riêng chờ chủ).
+  - Mười kịch bản Chrome cũ đỏ từ trước gốc `44177e57c` (việc đề xuất).
+  - Các điểm nhỏ để sau N2–N7 và hai điểm của lượt soát hẹp. Lần sửa chữ Hướng dẫn kế tiếp phải chạy lại bài C4e.
+  - Nợ nhỏ và nghi vấn của xoá nhiều đơn: mục 4 của báo cáo kết quả.
+  - Đổi tên «Toàn quyền» thành «Quản trị hệ thống» (đặc tả `docs/superpowers/specs/2026-12-06-doi-ten-toan-quyen.md`, chủ duyệt 06/12): đang thi công ở nhánh riêng.
+  - Mục này chưa vào `main`.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.69 ĐÃ LÊN PRODUCTION (ADR-0238 Phần 3: người có «Quyền xoá» xoá được dịch vụ đã ngừng bán, vai người dùng đã tắt, cấp độ đại lý đã khoá, mức hoa hồng đã ngừng; trang «Dữ liệu đã xoá» thêm bốn khối đó, khôi phục xong vẫn ngừng bán, vẫn tắt hoặc vẫn khoá như lúc xoá; tên vẫn giữ trên đơn cũ, sổ vé, lịch sử; hoa hồng của đơn cũ không đổi; kèm sửa bài quét Thùng rác đỏ mọi Chủ nhật) — migration 0199 — triển khai 2026-12-06 13:42 giờ Việt Nam
 
 Chủ tự chạy `day-len` (13:13–13:36: gõ hai lý do rồi chọn c) rồi `trien-khai` (13:37–13:42). Khối dưới do phiên điều phối «Thiết kế quản lý dữ liệu toàn hệ thống» chép từ khối «DÁN VÀO docs/HANDOFF-N1.md» mà `trien-khai` in ra rồi chuyển lại; phiên ghi mục này (phiên thi công Phần 3) không đọc được ô Terminal đó. Điều phiên điều phối và phiên ghi tự kiểm ở hai dòng cuối.
 
