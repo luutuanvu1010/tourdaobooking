@@ -1,6 +1,6 @@
 // «Chọn nhiều đơn» ở trang Đơn hàng (đặc tả 2026-12-05-xoa-nhieu-don). Bảng chọn trên các đơn ĐANG HIỆN trong danh sách, hỏi xác nhận, rồi gọi lần lượt lệnh xoá lẻ
 // với cờ `nhieuDon` (máy chủ đòi ô `data.trash.bulk` và bỏ qua đơn đã có tiền). Giao diện chỉ ẩn / hiện nút; máy chủ quyết từng đơn.
-import { TOI_DA_XOA_NHIEU, cauTongKet, chayXoaNhieu, type DonXoa, type KetQuaXoaNhieu } from "../src/shared/xoa-nhieu";
+import { TOI_DA_XOA_NHIEU, cauTongKet, chayXoaNhieu, thanLenhXoaNhieu, type DonXoa, type KetQuaXoaNhieu } from "../src/shared/xoa-nhieu";
 import { CAU_HOI_XOA } from "../src/shared/thung-rac";
 import { api } from "./api";
 import { hoiXacNhan, moBangTruot } from "./bang-truot";
@@ -56,9 +56,12 @@ async function chay(ds: readonly DonChon[], lyDo: string, opener: HTMLElement, s
   const bang = moBangTruot({ title: "Xoá nhiều đơn", body: [tienDo], foot: [dong], opener, onClosed: sauKhiXoa });
   if (!bang) return;
   bang.setBusy(true);
+  // M2: mã lượt riêng ⇒ vé chống ghi trùng của lượt trước không bị dùng lại (xem `thanLenhXoaNhieu`); không cần ngẫu nhiên an toàn, chỉ cần khác lượt trước.
+  const luot = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
   const kq = await chayXoaNhieu(
     ds,
-    (id) => api(`/api/orders/${encodeURIComponent(id)}/xoa`, { method: "POST", body: { lyDo, nhieuDon: true } }),
+    // M3: hết phiên giữa lượt ⇒ lỗi 401 về đây (dừng, giữ bảng kết quả); bấm «Đóng» tải lại danh sách thì mới về đăng nhập.
+    (id) => api(`/api/orders/${encodeURIComponent(id)}/xoa`, { method: "POST", body: thanLenhXoaNhieu(lyDo, luot), giuTrangKhiHetPhien: true }),
     (thu, tong) => { tienDo.textContent = `Đang xoá đơn ${thu} / ${tong}…`; },
   );
   replaceChildren(bang.body, ...veKetQua(kq, ds));

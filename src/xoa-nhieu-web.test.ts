@@ -1,0 +1,22 @@
+// «Xoá nhiều đơn» phía trang — M2, M3 của báo cáo kết quả 2026-12-06 (mục 4). Bài tĩnh vì web/*.ts import không đuôi `.ts` (node không nạp thẳng được);
+// khuôn: src/quet-ve-may-web.test.ts. Luật thuần (mã lượt, `da_xoa`, dừng khi hết phiên) ở src/shared/xoa-nhieu.test.ts.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { maskSource } from "../scripts/source-mask-lib.mjs";
+
+const doc = (tep: string): string => maskSource(readFileSync(new URL(`../${tep}`, import.meta.url), "utf8"), { strings: false });
+
+test("M3: api() vẫn đưa người hết phiên (401 unauthenticated) về đăng nhập, TRỪ lời gọi xin giữ trang — lời gọi đó nhận lỗi 401 để màn tự báo, không mất bảng kết quả", () => {
+  const t = doc("web/api.ts");
+  assert.match(t, /giuTrangKhiHetPhien\?: boolean/);
+  assert.match(t, /data\?\.error\?\.code === "unauthenticated" && !location\.pathname\.startsWith\("\/login"\) && !giuTrang\) return \{ dangXuLy: false, ket: \(\) => goLogin\(\) \};/);
+});
+
+test("chỉ web/xoa-nhieu.ts xin giữ trang khi hết phiên, cho đúng lệnh xoá trong lượt nhiều đơn; thân lệnh theo mã lượt sinh MỘT lần mỗi lượt (M2)", () => {
+  const tep = readdirSync(new URL("../web/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".ts") && f !== "api.ts");
+  assert.deepEqual(tep.filter((f) => /\bgiuTrangKhiHetPhien\b/.test(doc(`web/${f}`))), ["xoa-nhieu.ts"]);
+  const t = doc("web/xoa-nhieu.ts");
+  assert.match(t, /body: thanLenhXoaNhieu\(lyDo, luot\), giuTrangKhiHetPhien: true/);
+  assert.match(t, /const luot = [^;]+;[\s\S]*chayXoaNhieu\(/, "mã lượt sinh trong `chay` trước vòng gửi, không trong hàm gửi từng đơn");
+});

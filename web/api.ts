@@ -125,8 +125,10 @@ export function datKhiDaGhi(duong: string, f: () => unknown): void {
   baoDaGhi = (ketQua, d) => (d === duong ? Promise.resolve(f()) : goc(ketQua, d));
 }
 
-/** `henGioMs`: hạn chờ riêng (vd 120 giây cho tin kèm tệp — ADR-0144 đ7); vắng ⇒ `REQUEST_TIMEOUT_MS`. Không đổi vòng đời vé. */
-export async function api<T>(path: string, init?: { method?: string; body?: unknown; henGioMs?: number }): Promise<T> {
+/** `henGioMs`: hạn chờ riêng (vd 120 giây cho tin kèm tệp — ADR-0144 đ7); vắng ⇒ `REQUEST_TIMEOUT_MS`. Không đổi vòng đời vé.
+ *  `giuTrangKhiHetPhien`: hết phiên (401 `unauthenticated`) thì NÉM lỗi 401 thay vì chuyển về đăng nhập — chỉ cho màn đang giữ kết quả chưa lưu ở đâu khác
+ *  (xoá nhiều đơn, M3 báo cáo 2026-12-06); lời gọi kế tiếp không xin giữ trang vẫn đưa về đăng nhập. Bài src/xoa-nhieu-web.test.ts khoá danh sách nơi dùng. */
+export async function api<T>(path: string, init?: { method?: string; body?: unknown; henGioMs?: number; giuTrangKhiHetPhien?: boolean }): Promise<T> {
   const method = init?.method ?? "GET";
   const than = init?.body === undefined ? undefined : JSON.stringify(init.body);
   // Vé (ADR-0094): mở TRƯỚC khi gửi; không mở được (máy không có crypto.subtle — vd trang http qua IP LAN) ⇒ gửi không vé (giai đoạn 1 cho qua).
@@ -138,7 +140,7 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
   }
   for (let lan = 0; ; lan++) {
     try {
-      const r = await guiMotLan<T>(path, method, than, ve, init?.henGioMs ?? REQUEST_TIMEOUT_MS);
+      const r = await guiMotLan<T>(path, method, than, ve, init?.henGioMs ?? REQUEST_TIMEOUT_MS, init?.giuTrangKhiHetPhien === true);
       if (r.dangXuLy && lan < SO_LAN_CHO_DANG_XU_LY) {
         await new Promise((res) => setTimeout(res, CHO_DANG_XU_LY_MS));
         continue;
@@ -153,7 +155,7 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
 }
 
 /** Một lần gửi. Trả `dangXuLy` khi gặp 409 `dang_xu_ly` (người gọi chờ rồi gửi lại cùng vé); `ket()` trả kết quả hoặc ném như cũ. */
-async function guiMotLan<T>(path: string, method: string, than: string | undefined, ve: VeMo | null, henGioMs: number): Promise<{ dangXuLy: boolean; ket: () => Promise<T> }> {
+async function guiMotLan<T>(path: string, method: string, than: string | undefined, ve: VeMo | null, henGioMs: number, giuTrang: boolean): Promise<{ dangXuLy: boolean; ket: () => Promise<T> }> {
   const controller = new AbortController();
   // Bảng tin: id lấy từ ĐƯỜNG DẪN thì ghi dấu ngay khi GỬI (máy chủ phát tin trước khi trả phản hồi nên tin có thể tới trước). Ghi thất bại thì không có tin nào — chặn thừa vô hại. Không bao giờ được làm hỏng lời gọi.
   try {
@@ -194,7 +196,7 @@ async function guiMotLan<T>(path: string, method: string, than: string | undefin
       }
       // Phiên hết hạn (mã "unauthenticated" của router) ở màn hình khác /login → đưa về đăng nhập; riêng chính /login thì để hiện lỗi.
       // B-3 (giả định bề mặt, đảo ngược được): thu hẹp còn đúng mã "unauthenticated" — các route Face ID ở trang "Tôi" (vd pin-by-passkey) trả 401 với mã khác (passkey_invalid/passkey_unknown) và phải hiện lỗi tại chỗ, không được đưa thẳng về /login.
-      if (res.status === 401 && path !== "/api/auth/login" && data?.error?.code === "unauthenticated" && !location.pathname.startsWith("/login")) return { dangXuLy: false, ket: () => goLogin() };
+      if (res.status === 401 && path !== "/api/auth/login" && data?.error?.code === "unauthenticated" && !location.pathname.startsWith("/login") && !giuTrang) return { dangXuLy: false, ket: () => goLogin() };
       throw new ApiError(res.status, data?.error?.code ?? "error", data?.error?.message ?? "Có lỗi xảy ra, thử lại sau.", data?.error);
     }
     // Ghi thành công tới một đơn → nhớ để tin Bảng tin về chính đơn đó (do mình gây ra) không hiện thông báo nổi. Tạo đơn mới: id nằm trong phản hồi. Không bao giờ làm một lần ghi thành công thành lỗi.
