@@ -21,31 +21,28 @@ Cách làm: (1) nút «Chọn tất cả» trong bảng chọn. (2a) Đơn có t
 Máy không huỷ, không hoàn, không đổi khoản tiền nào; không tự bỏ lượt quét vé đã dùng; không chọn quá 50 đơn một lượt; không xoá hẳn khỏi cơ sở dữ liệu (việc của ADR-0239); không làm nút «Huỷ nhiều đơn» riêng.
 
 ## 3b. Gộp thêm vào đợt này (không cần chủ quyết)
-Phiên xoá nhiều đơn chuyển sang ngày 06/12, vì các việc này cùng tệp với đợt 2. Làm song song thì hai bên vênh nhau và phải nới trần gói hai lần.
-- **Sửa lỗi cấp vé thay.** «Huỷ vé» và «Bỏ lô» gọi cấp vé thay (`capVeThayChoDon` → `capVeSauXacNhan` → `dichVuChoVe`). Đường này không xem đơn còn hiệu lực, nên đơn đã huỷ hay đơn nháp mà còn phân bổ mở (do lô huỷ nuốt lỗi trả vé) lại được giữ thêm vé mới. Như vậy là trái hợp đồng ADR-0153 (kho vé chỉ đọc dòng dịch vụ **đã xác nhận**): mã lệch, sửa mã.
-  - Xong khi: một đơn đã huỷ còn giữ 1 vé; huỷ vé đó ở trang Vé điện tử ⇒ không vé mới nào được giữ cho đơn, kho không hụt.
-  - Bài kiểm phải đỏ trước. Kiểm hai đường «Gửi đơn» và cấp tay (`/api/ve/cap`) trước khi đặt cổng chung.
-  - Thêm luật kiểm dữ liệu mức **cảnh báo**: phân bổ vé mở của đơn đã huỷ hay đơn nháp.
-- **Hai lỗi nhỏ của 3.70** (mục 4 báo cáo `2026-12-06-xoa-nhieu-don-ket-qua.md`):
-  - Sau kết quả «chưa rõ», bấm xoá lại mà nhận câu «đã ghi trước đó» thì tính là đã xoá.
-  - Phiên đăng nhập hết hạn giữa lượt thì giữ bảng kết quả và nói rõ đơn nào chưa thử.
-  - Dòng chặn thừa `if (nhieu && coTien)` đổi theo T1 và có bài kiểm riêng.
-- **Ba điểm nhỏ của màn kết quả** (chấm giao diện 3.70 ngày 06/12, không có điểm Nặng):
-  - S1: dòng đơn đã xoá vẫn ghi «Đã xác nhận», dễ tưởng đơn còn nguyên.
-  - S9: câu tóm tắt cùng cỡ với tiêu đề nhóm «Đã xoá» / «Bỏ qua».
+**Đã làm trước** ở nhánh `claude/xoa-nhieu-don-no-3b` (bản 3.72, phiên xoá nhiều đơn làm theo lời chủ «hoàn thành phiên, những việc nào chưa làm thì làm nốt»; kiểm độc lập ĐẠT; báo cáo `2026-12-06-xoa-nhieu-don-no-3b-ket-qua.md`). Phần này gồm:
+- sửa lỗi cấp vé thay giữ vé cho đơn đã huỷ hay đơn nháp, trái hợp đồng ADR-0153 «chỉ dòng đã xác nhận»;
+- hai lỗi nhỏ M2 và M3 của 3.70, cùng bài ghim dòng chặn thừa;
+- kịch bản Chrome `xoa-nhieu-smoke.mjs` cho trang Đơn hàng ở khổ 390 và 1280, và ghi `v1-nguoi-phu-trach.mjs` là lỗi thời.
+
+Đợt 2 xây tiếp trên bản đó. **Còn lại cho đợt 2:**
+- Luật kiểm dữ liệu mức **cảnh báo**: phân bổ vé mở của đơn đã huỷ hay đơn nháp.
+- Ba điểm nhỏ của màn kết quả (chấm giao diện 3.70 ngày 06/12, không có điểm Nặng):
+  - S1: dòng đơn đã xoá vẫn ghi «Đã xác nhận».
+  - S9: câu tóm tắt cùng cỡ với tiêu đề nhóm.
   - S10: lý do «Còn N khách trên chuyến chưa chạy xong.» thiếu câu hướng đi tiếp. Chữ tra `docs/BANG-THAM-CHIEU.md`; chưa có thì đưa chủ 2–3 cách viết lúc duyệt ảnh.
-- **Kịch bản Chrome chức năng cho trang Đơn hàng:** chọn nhiều, chọn tất cả, xoá, bảng kết quả, ở cả khổ 390 và 1280.
-  - Phủ cả các nhánh chưa chụp: «chưa rõ», «chưa thử», dừng cả lượt, đang xoá, lượt 50 đơn.
-  - Ghi bản `v1-nguoi-phu-trach.mjs` là lỗi thời (đỏ 15/17 bước từ ADR-0142) ở `docs/KICH-BAN-CHROME.md`.
-  - Máy đo giao diện báo nhầm T3 ở bảng phủ nền của hộp (`div.sheet-root.open` che trang đã `inert`): thêm vào danh sách bỏ qua của máy đo.
-  - `docs/evidence/2026-12-01-thung-rac/kich-ban/thung-rac-smoke.mjs` đỏ bước 1–6 ở khổ 390 từ bản 3.70 (không thấy nút Xoá), theo phiên đổi tên 06/12. Xác định do kịch bản cũ hay nút thật sự mất trên điện thoại, rồi sửa đúng chỗ.
+- Mở rộng `xoa-nhieu-smoke.mjs`:
+  - phủ «Chọn tất cả», «huỷ trước khi xoá» và các nhánh chưa chụp: «chưa rõ», «chưa thử», dừng cả lượt, đang xoá, lượt 50 đơn;
+  - máy đo giao diện báo nhầm T3 ở bảng phủ nền của hộp (`div.sheet-root.open` che trang đã `inert`), nên thêm vào danh sách bỏ qua của máy đo.
+- `docs/evidence/2026-12-01-thung-rac/kich-ban/thung-rac-smoke.mjs` đỏ bước 1–6 ở khổ 390 từ bản 3.70 (không thấy nút Xoá). Xác định do kịch bản cũ hay nút thật sự mất trên điện thoại, rồi sửa đúng chỗ.
 - **Tên quyền cao nhất:** đợt 2 thi công sau bản 3.71 (đổi tên). Mọi chữ giao diện mới dùng «Quản trị hệ thống»; bộ chặn chữ của 3.71 làm đỏ chuỗi có «Toàn quyền».
 
 ## 4. Loại việc và ba thay đổi chủ duyệt cùng trang này
-- [x] **Việc lớn** (phạm vi xoá đơn có tiền, huỷ đơn hàng loạt, cổng giữ vé) ⇒ có người kiểm độc lập. Thi công **sau khi việc đổi tên «Toàn quyền» đã nhập**, vì hai việc cùng sửa chữ giao diện và bảng tham chiếu. Sửa `scripts/audit-checks.mjs` thì lệnh nhập sẽ hỏi lý do «đổi quy trình kiểm».
+- [x] **Việc lớn** (phạm vi xoá đơn có tiền, huỷ đơn hàng loạt, cổng giữ vé) ⇒ có người kiểm độc lập. Thi công **sau khi bản 3.71 (đổi tên) và 3.72 (nhánh `claude/xoa-nhieu-don-no-3b`) đã nhập**, vì các việc này cùng sửa chữ giao diện, bảng tham chiếu và trang Đơn hàng. Sửa `scripts/audit-checks.mjs` thì lệnh nhập sẽ hỏi lý do «đổi quy trình kiểm».
 - **T1.** Lệnh xoá có cờ nhiều đơn **không còn bỏ qua đơn có tiền**. Điều này đảo lựa chọn của chủ ngày 5/12 («đơn đã có tiền thì bỏ qua»). Vẫn chỉ Toàn quyền.
 - **T2.** Lệnh «Huỷ đơn» (`POST /api/orders/:id/status`) nhận thêm cờ nhiều đơn. Có cờ thì máy chủ đòi ô `data.trash.bulk` và (phương án A) từ chối đơn có tiền, cùng định nghĩa «có tiền» với lệnh xoá. Điều này đảo mục «Không tự huỷ đơn» của đặc tả 5/12.
-- **T3.** Nới trần gói trang Đơn hàng 125.420 → **tối đa 128.000 byte** (hiện còn dư khoảng 440 byte). Mức này đã tính cả hai lỗi nhỏ ở mục 3b, để chỉ phải nới một lần. Vượt thì dừng, đưa số đo.
+- **T3.** Nới trần gói trang Đơn hàng 125.420 → **tối đa 128.000 byte**. Sau 3.71 và 3.72, gói **ước** khoảng 125.233 byte (125.195 byte đo trên nhánh 3b, cộng chừng 38 byte của đổi tên; chưa đo sau khi gộp), nên chỉ còn dư chừng 190 byte. Vượt mức mới thì dừng, đưa số đo.
 - Cần ADR: không. Mọi bước đi qua lệnh có sẵn với đủ cổng của chúng, và lúc xoá thì ADR-0238 và ADR-0164 Đ2 vẫn đúng. Nếu chủ chọn phương án B ở câu 1 thì nên có ADR.
 - Kernel 18 chạm các dòng: 4 (quyền), 5 (vòng đời đơn), 8 (huỷ và xoá là hai lô riêng ⇒ có kết quả «đã huỷ, chưa xoá»), 12 (nhật ký), 16 (thông báo). Tờ khai không đổi; soát lại khi thi công.
 
