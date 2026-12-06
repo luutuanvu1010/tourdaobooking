@@ -586,6 +586,26 @@ test("xoá nhiều: Toàn quyền — đơn sạch xoá được (một dòng nh
   assert.equal((await xoa(w, SUP, tien.id)).status, 200);
 });
 
+// Ghim dòng `if (nhieu && coTien) return BO_QUA_CO_TIEN()` của src/modules/orders/thung-rac-route.ts (người kiểm lượt 3, báo cáo 2026-12-06 mục 4): bỏ dòng đó thì câu gác
+// trong lô vẫn chặn, nhưng đơn VỪA có tiền VỪA còn vé sẽ báo «còn vé» thay vì «đã có tiền» — người bấm sẽ đi huỷ đơn, trong khi đơn có tiền phải mở riêng để xoá.
+test("xoá nhiều: đơn vừa đã thu tiền vừa còn vé đã cấp → lý do là «đã có tiền» (409 bo_qua_don_co_tien), không phải «còn vé»; không ghi gì", async () => {
+  const w = setup();
+  const d = await donXacNhan(w, A);
+  await thuTien(w, d.id);
+  const at = new Date().toISOString();
+  const dv = (w.q("SELECT id FROM order_service WHERE order_id = ?", d.id)[0] as { id: string }).id;
+  w.sqlite.prepare("INSERT INTO vdt_batch (id, catalog_code, pax_group, printed_name, status, created_at, updated_at) VALUES ('lo-tt', 'ZB1', 'ADULT', 'Vé thử', 'ACTIVE', ?, ?)").run(at, at);
+  w.sqlite.prepare(`INSERT INTO vdt_ticket (id, batch_id, ticket_code, valid_from, valid_to, storage_key, content_kind, byte_size, content_hash, stored_at, status, created_at, updated_at)
+     VALUES ('ve-tt', 'lo-tt', 'BI.MAT.TT', '2026-01-01', '2099-12-31', 'k', 'image/png', 10, 'h', ?, 'AVAILABLE', ?, ?)`).run(at, at, at);
+  w.sqlite.prepare("UPDATE vdt_ticket SET status = 'ALLOCATED' WHERE id = 've-tt'").run();
+  w.sqlite.prepare(`INSERT INTO vdt_allocation (id, ticket_id, order_id, order_service_id, pax_group, slot_no, allocated_at, created_at, updated_at) VALUES ('pb-tt', 've-tt', ?, ?, 'ADULT', 1, ?, ?, ?)`)
+    .run(d.id, dv, at, at, at);
+  const r = await xoaNhieu(w, SUP, d.id);
+  assert.equal(r.status, 409, r.text);
+  assert.equal(ma(r), "bo_qua_don_co_tien");
+  assert.equal(soDongMo(w, d.id), 0);
+});
+
 test("xoá nhiều: khoản thu chen GIỮA lúc kiểm và lúc ghi → 409 bo_qua_don_co_tien, cả lô lui", async () => {
   const w = setup();
   const d = await donXacNhan(w, A);
