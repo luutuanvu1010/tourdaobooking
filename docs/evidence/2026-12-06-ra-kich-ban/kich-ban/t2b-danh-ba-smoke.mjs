@@ -89,7 +89,7 @@ try {
   // ---- A2. ADR-0084 Đ1 (bản 1.57): ô "Giới tính" của hồ sơ người — cạnh ô Họ và tên, ba lựa chọn, 16px; lưu được; tổ chức không có ô; form "Hồ sơ mới" có ô
   //      khi chọn Cá nhân. Ảnh vào docs/evidence/2026-10-01-tro-ly-mai/anh/. Quản trị mở trước Toàn quyền (chung kho cookie).
   {
-    const MAI = "docs/evidence/2026-10-01-tro-ly-mai/anh";
+    const MAI = join(OUT, "anh"); // [06/12] ảnh ô Giới tính vào thư mục ảnh ngoài kho (ADR-0215 Đ3); bản D1 ghi cứng vào docs/evidence/2026-10-01-tro-ly-mai/anh
     mkdirSync(MAI, { recursive: true });
     p = await env.as(ACCOUNTS.admin, "/parties", DESK);
     await p.waitFor(`!!document.querySelector('#search-form')`, "trang Danh bạ dựng xong");
