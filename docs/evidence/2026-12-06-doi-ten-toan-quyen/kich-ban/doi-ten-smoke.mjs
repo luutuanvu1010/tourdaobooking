@@ -36,8 +36,10 @@ try {
     const nhan = await p.ev(`(() => {
       const hang = [...document.querySelectorAll('tr')].find((tr) => tr.innerText.includes(${JSON.stringify(ACCOUNTS.chu.name)}) && tr.offsetParent !== null);
       if (hang) return [...hang.querySelectorAll('td')].map((td) => td.innerText.trim()).find((t) => t.endsWith('(chưa gán vai trò)')) ?? null;
-      const the = [...document.querySelectorAll('.o-phu')].find((s) => s.offsetParent !== null && s.closest('li, article, .the, .dong')?.innerText.includes(${JSON.stringify(ACCOUNTS.chu.name)}));
-      return the ? the.innerText.split(' · ').at(-1).trim() : null;
+      // Thẻ điện thoại (web/staff.ts): dòng phụ «<SĐT> · <nhãn quyền>»; thẻ còn dòng phụ khác (vd «Hai lớp: …») nên chọn đúng dòng bắt đầu bằng SĐT của chủ.
+      const dau = ${JSON.stringify(ACCOUNTS.chu.phone + " · ")};
+      const the = [...document.querySelectorAll('.o-phu')].find((s) => s.offsetParent !== null && s.innerText.trim().startsWith(dau));
+      return the ? the.innerText.trim().slice(dau.length).trim() : null;
     })()`);
     assert.equal(nhan, "Quản trị (chưa gán vai trò)", `${ten}: nhãn quyền của chủ ở màn của Quản trị`);
     const thanQt = await p.ev("document.body.innerText");
