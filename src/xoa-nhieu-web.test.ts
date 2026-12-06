@@ -13,6 +13,12 @@ test("M3: api() vẫn đưa người hết phiên (401 unauthenticated) về đ�
   assert.match(t, /data\?\.error\?\.code === "unauthenticated" && !location\.pathname\.startsWith\("\/login"\) && !giuTrang\) return \{ dangXuLy: false, ket: \(\) => goLogin\(\) \};/);
 });
 
+test("S1 (người chấm giao diện 06/12): bảng KẾT QUẢ gọi đơn bằng mã và tên khách, KHÔNG kèm trạng thái lúc chọn (đơn vừa xoá vẫn ghi «Đã xác nhận» làm người xem tưởng đơn còn nguyên)", () => {
+  const t = doc("web/xoa-nhieu.ts");
+  assert.match(t, /const chu = `\$\{ma\} · \$\{d\.ten\}`;/);
+  assert.match(doc("web/orders.ts"), /ten: o\.customerName/);
+});
+
 test("chỉ web/xoa-nhieu.ts xin giữ trang khi hết phiên, cho đúng lệnh xoá trong lượt nhiều đơn; thân lệnh theo mã lượt sinh MỘT lần mỗi lượt (M2)", () => {
   const tep = readdirSync(new URL("../web/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".ts") && f !== "api.ts");
   assert.deepEqual(tep.filter((f) => /\bgiuTrangKhiHetPhien\b/.test(doc(`web/${f}`))), ["xoa-nhieu.ts"]);

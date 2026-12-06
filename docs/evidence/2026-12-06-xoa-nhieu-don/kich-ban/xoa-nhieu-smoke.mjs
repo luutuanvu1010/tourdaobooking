@@ -128,6 +128,7 @@ try {
       }
       assert.ok(than.includes(`${sach1.ma} · Khách Sạch Một`) && than.includes(`${sach2.ma} · Khách Sạch Hai`), than);
       assert.ok(!than.includes("Chưa rõ") && !than.includes("Chưa thử"), than);
+      assert.ok(!than.includes("Đã xác nhận"), `S1: bảng kết quả không kèm trạng thái lúc chọn — ${than}`);
       assert.ok(await p.ev(noOverflowX), "không tràn ngang");
       assert.equal(await p.ev(noCode), "", "không lộ mã thô");
       await chupKhung(p, `${nhan}b-ket-qua-${khung.width}`);

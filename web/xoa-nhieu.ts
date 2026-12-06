@@ -6,7 +6,8 @@ import { api } from "./api";
 import { hoiXacNhan, moBangTruot } from "./bang-truot";
 import { h, replaceChildren } from "./dom";
 
-export interface DonChon extends DonXoa { moTa: string }
+/** `moTa` (tên khách · trạng thái) cho bảng chọn; `ten` (tên khách) cho bảng kết quả — trạng thái lúc chọn không còn đúng sau khi xoá (S1, người chấm giao diện 06/12). */
+export interface DonChon extends DonXoa { moTa: string; ten: string }
 
 export function moChonNhieuDon(dons: readonly DonChon[], opener: HTMLElement, sauKhiXoa: () => void): void {
   const chon = new Set<string>();
@@ -74,7 +75,7 @@ function veKetQua(kq: KetQuaXoaNhieu, dons: readonly DonChon[]): HTMLElement[] {
   // Mỗi dòng gọi đơn bằng mã VÀ tên khách (danh sách phía sau không hiện mã); đơn chưa xoá được thì mở được ngay từ dòng đó.
   const don = (ma: string, mo: boolean): Node | string => {
     const d = dons.find((x) => x.maDon === ma)!;
-    const chu = `${ma} · ${d.moTa}`;
+    const chu = `${ma} · ${d.ten}`;
     return mo ? h("a", { href: `/order?id=${encodeURIComponent(d.id)}` }, chu) : chu;
   };
   const ds = (tieuDe: string, dong: (Node | string)[][]) => (dong.length === 0 ? [] : [h("h3", null, tieuDe), ...dong.map((c) => h("p", null, ...c))]);

@@ -214,7 +214,7 @@ async function load(reset: boolean, refresh = false): Promise<void> {
     loadingEl.hidden = true;
     const rows = orders.map((o, i) => row(o, base + i + 1)); // số thứ tự nối tiếp khi "Tải thêm"; tìm/lọc mới đánh lại từ 1
     const scrollY = window.scrollY; // đọc LÚC dựng (không lúc bắt đầu tải): người dùng có thể đã cuộn trong lúc chờ
-    const moi = orders.map((o) => ({ id: o.id, maDon: o.orderCode, moTa: `${o.customerName} · ${STATUS_LABEL[o.status]}` }));
+    const moi = orders.map((o) => ({ id: o.id, maDon: o.orderCode, moTa: `${o.customerName} · ${STATUS_LABEL[o.status]}`, ten: o.customerName }));
     donDangHien = reset ? moi : [...donDangHien.filter((d) => !moi.some((m) => m.id === d.id)), ...moi]; // «Tải thêm» lệch trang không nhân đôi đơn
     if (reset) replaceChildren(listEl, ...rows.map((r) => r.el));
     else listEl.append(...rows.map((r) => r.el));
