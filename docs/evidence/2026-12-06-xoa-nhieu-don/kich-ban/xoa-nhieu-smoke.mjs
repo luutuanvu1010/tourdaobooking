@@ -1,10 +1,10 @@
 // «Xoá nhiều đơn» ở trang Đơn hàng (đặc tả docs/superpowers/specs/2026-12-05-xoa-nhieu-don.md, bản 3.70; nợ mục 4 báo cáo 2026-12-06) trên Chrome thật, D1 tạm, ảnh 390 + 1280
 // (ảnh chỉ nằm trên máy — ADR-0215 Đ3). Thay phần trang Đơn hàng của v1-nguoi-phu-trach.mjs (lỗi thời từ ADR-0142). Tên, SĐT, biển số đều GIẢ.
 // Dữ liệu: năm đơn đã xác nhận — hai đơn sạch, một đơn đã thu tiền, một đơn còn giữ vé (gieo SQL), một đơn còn khách trên chuyến chưa chạy (gieo SQL, khuôn src/thung-rac-don.test.ts).
-//   1) 390 Toàn quyền: «Chọn nhiều đơn» → tick năm đơn → «Xoá đơn đã chọn» → hộp «Xoá 5 đơn?» → «Xoá» → «Đã xoá 2 đơn. Bỏ qua 3 đơn.», đúng ba lý do kèm mã đơn, tên khách;
+//   1) 390 Quản trị hệ thống: «Chọn nhiều đơn» → tick năm đơn → «Xoá đơn đã chọn» → hộp «Xoá 5 đơn?» → «Xoá» → «Đã xoá 2 đơn. Bỏ qua 3 đơn.», đúng ba lý do kèm mã đơn, tên khách;
 //      không có mục «Chưa rõ», «Chưa thử»; «Đóng» → hai đơn sạch rời danh sách; ba đơn bị bỏ qua còn nguyên.
 //   2) 1280: như bước 1 (khôi phục hai đơn sạch trước, bằng phiên của trang).
-//   3) Quản trị (không phải Toàn quyền) mở «Đơn hàng»: KHÔNG có nút «Chọn nhiều đơn» ở cả hai khổ.
+//   3) Quản trị (không phải Quản trị hệ thống) mở «Đơn hàng»: KHÔNG có nút «Chọn nhiều đơn» ở cả hai khổ.
 // Trình duyệt dùng chung kho cookie: tài khoản của bước nào thì mở trang của bước đó SAU CÙNG (env.as đặt cookie riêng trước khi mở).
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS=$PWD/node_modules/axe-core/axe.min.js CHROME_BIN=$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh OUT=<thư mục ảnh, ngoài kho> node docs/evidence/2026-12-06-xoa-nhieu-don/kich-ban/xoa-nhieu-smoke.mjs
@@ -98,10 +98,10 @@ try {
     [tien.ma]: "Đơn đã có tiền nên bỏ qua khi xoá nhiều. Mở đơn để xoá riêng.",
   };
 
-  /** Một lượt xoá nhiều ở một khổ; trả trang (phiên của Toàn quyền) để khôi phục bằng chính phiên đó. */
+  /** Một lượt xoá nhiều ở một khổ; trả trang (phiên của Quản trị hệ thống) để khôi phục bằng chính phiên đó. */
   const luot = async (khung, nhan) => {
     const p = await env.as(CHU, "/orders", khung);
-    await b.step(`${nhan}a`, `${khung.width} Toàn quyền: «Chọn nhiều đơn» → tick năm đơn → «Xoá đơn đã chọn» → hộp «Xoá 5 đơn?»${axeNote()}`, async () => {
+    await b.step(`${nhan}a`, `${khung.width} Quản trị hệ thống: «Chọn nhiều đơn» → tick năm đơn → «Xoá đơn đã chọn» → hộp «Xoá 5 đơn?»${axeNote()}`, async () => {
       await p.waitFor(nutChonNhieu, "nút Chọn nhiều đơn", 15000);
       await p.waitFor(`document.body.innerText.includes('Khách Sạch Một')`, "danh sách có đơn thử", 15000);
       await p.ev(`[...document.querySelectorAll('[data-action="chon-nhieu"]')].find((x) => x.getClientRects().length > 0).click()`);
@@ -150,7 +150,7 @@ try {
   for (const d of [sach1, sach2]) dung(await fetchTrang(p1, "POST", `/api/orders/${d.id}/khoi-phuc`, { lyDo: "Dựng lại cho lượt khổ rộng" }), 200, `khôi phục ${d.ma}`);
   await luot(RONG, "2");
 
-  await b.step("3", "Quản trị (không phải Toàn quyền): trang «Đơn hàng» KHÔNG có nút «Chọn nhiều đơn» ở khổ 390 và 1280", async () => {
+  await b.step("3", "Quản trị (không phải Quản trị hệ thống): trang «Đơn hàng» KHÔNG có nút «Chọn nhiều đơn» ở khổ 390 và 1280", async () => {
     for (const khung of [MOB, RONG]) {
       const p = await env.as(QT, "/orders", khung);
       await p.waitFor(`!!document.querySelector('[aria-label^="Lọc đơn"]')`, "thanh công cụ của trang (nút Lọc)", 15000);
