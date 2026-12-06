@@ -19,7 +19,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // Đổi tên quyền cao nhất (đặc tả docs/superpowers/specs/2026-12-06-doi-ten-toan-quyen.md; chủ chọn tên 05/12, duyệt đặc tả 06/12). Nhánh claude/doi-ten-toan-quyen-78edf3.
     // CÓ migration 0200 (chỉ đổi stf_permission_type.name của SUPER_ADMIN cho khớp nhãn trong mã — bài src/roles-schema.test.ts; lệch đặc tả «không sửa cơ sở
-    // dữ liệu», AI chuẩn bị theo luật «câu hỏi bị hết giờ» của chủ, chủ duyệt thật ở bước áp migration của trien-khai); đổi nhãn và chữ giao diện ⇒ CẦN triển khai.
+    // dữ liệu», chủ duyệt tối 06/12, nguyên văn «Chọn A, duyệt migration 0200» và «Duyệt cả hai, chọn A»); đổi nhãn và chữ giao diện ⇒ CẦN triển khai.
     // Số 3.71 = sau 3.70 (xoá nhiều đơn, đã chạy thật 06/12). Các mục cũ bên dưới cũng đổi sang tên mới (đặc tả mục 6); mục vượt 160 ký tự được rút gọn vài chữ.
     version: "3.71",
     date: "2026-12-06",
