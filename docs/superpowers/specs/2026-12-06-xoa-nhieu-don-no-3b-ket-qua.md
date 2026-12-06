@@ -53,3 +53,18 @@ Quyết định AI tự đưa ra (chủ bác được):
 4. Đơn trả mã `da_xoa` được tính là «Đã xoá».
 5. Không đổi chữ Hướng dẫn, chỉ ghi dấu vân đọc lại.
 6. Số bản 3.72.
+
+## Bổ sung tối 06/12 (sau phần trên)
+Vẫn theo mục tiêu chủ đặt, nhánh có thêm ba lần lưu. Mục 4 ở trên ghi hiện trạng lúc viết; các dòng dưới đây là phần làm thêm sau đó.
+- **c66b342fb, kiểm dữ liệu R-VDT-10** (mức cảnh báo): báo đơn đã huỷ hoặc đơn nháp còn giữ vé. Bài đỏ trước (chưa có kiểm), xanh sau. Lần lưu này đổi `scripts/audit-checks.mjs`, nên lúc nhập, `day-len` sẽ hỏi lý do đổi quy trình kiểm.
+- **52eaf7847, S1:** bảng kết quả chỉ ghi «mã · tên khách», bỏ trạng thái lúc chọn; không thêm chữ mới. Gói trang Đơn hàng nay 125.213 byte, trần 125.420.
+- **b814d25b2, kịch bản Chrome «Dữ liệu đã xoá»:** bản chép ở `docs/evidence/2026-12-06-xoa-nhieu-don/kich-ban/thung-rac-smoke.mjs` mở bảng «⋯» trước khi bấm «Xoá», vì bản gốc đỏ bước 1–6 từ bản 3.68. Bản chép chạy đạt 8/8.
+
+Kiểm:
+- `npm test` trên b814d25b2: 11.494 bài, 11.490 đạt, 0 đỏ, 4 để sau, thoát 0.
+- Kịch bản xoá nhiều đơn đạt 7/7, đã thêm điều kiện của S1.
+- Người kiểm độc lập kết luận **đạt**. Điểm Nhỏ: hàm `viecMenu` trả rỗng khi trang chưa có nút «⋯»; ở bước 4 và 7, trang đã vẽ xong trước khi gọi hàm nên không ảnh hưởng kết quả.
+
+Còn chờ chủ, đã ghi trong đặc tả đợt 2:
+- **S9:** thứ bậc chữ giữa câu tóm tắt và tiêu đề nhóm. Đây là việc thị giác, cần chủ duyệt bằng ảnh thật.
+- **S10:** câu hướng đi tiếp cho lý do «còn khách trên chuyến». Đây là chữ mới, nên chủ chọn theo ADR-0167.
