@@ -142,7 +142,7 @@ export function dungKhoiQuyenXoa(o: {
   replaceChildren(
     o.goc,
     h("summary", { class: "khoi-dau" }, h("span", { class: "qx-tieu" }, "Quyền xoá theo vai trò"), tomTat),
-    h("p", { class: "khoi-mo-ta" }, "Chỉ Toàn quyền cấp hoặc gỡ Quyền xoá, theo vai trò hoặc cho từng người."),
+    h("p", { class: "khoi-mo-ta" }, "Chỉ Quản trị hệ thống cấp hoặc gỡ Quyền xoá, theo vai trò hoặc cho từng người."),
     dsVai,
     h("div", { class: "khoi-dau" }, h("h3", null, "Người giữ Quyền xoá")),
     ttNguoi,

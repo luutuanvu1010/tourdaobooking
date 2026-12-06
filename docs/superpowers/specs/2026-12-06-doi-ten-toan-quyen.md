@@ -36,3 +36,6 @@ Không còn. Duyệt cả trang là đủ để làm.
 
 ## Đối chiếu
 Oracle: mã vai cố định, nhãn hiển thị đổi được mà không đụng luật quyền. MWG: một nguồn tên, chặn tại nguồn. Chọn: đổi nhãn ở một nơi (nhãn quyền và bảng tham chiếu), máy chặn chữ cũ; không thêm bảng hay cấu hình mới, đúng quy mô Tour Đảo.
+
+## Bổ sung sau duyệt
+- **2026-12-06, tối: bản này có migration 0200.** Mục 3 («Không sửa cơ sở dữ liệu… nên không cần migration») và mục 4 («Không migration») sót bài `src/roles-schema.test.ts` (ADR-0018 điều 2): tên quyền lưu trong cơ sở dữ liệu phải trùng nhãn trong mã. Chủ chọn phương án A, nguyên văn: «Chọn A, duyệt migration 0200» (gõ ở phiên xoá nhiều đơn) và «Duyệt cả hai, chọn A» (gõ ở phiên điều phối; câu thứ nhất trong «cả hai» là «Duyệt migration 0200 đổi nhãn «Quản trị hệ thống» trong cơ sở dữ liệu (chọn A); cho phép xây trên HC-5.19, có ghi lý do»). Vì vậy bản 3.71 có thêm migration 0200, chỉ đổi một ô là tên của quyền cao nhất trong bảng danh mục quyền; phần còn lại của mục 3 giữ nguyên. Xây trên lỗ đang hở: HC-5.19 (khoá `xay_tren_cho_phep_migration_0200` ở `docs/quyen-hoan.json`). Chi tiết và cách hoàn tác: báo cáo kết quả `2026-12-06-doi-ten-toan-quyen-ket-qua.md` mục 1.

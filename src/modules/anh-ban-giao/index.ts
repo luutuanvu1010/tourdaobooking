@@ -24,9 +24,9 @@ const KHONG_CO_DON = () => error(404, "not_found", "Không tìm thấy đơn.");
 const KHO_TAT = () => error(503, "storage_unavailable", "Kho ảnh bàn giao chưa sẵn sàng. Hãy báo quản trị kỹ thuật.");
 const KHONG_TAI = () => error(403, "forbidden", "Bạn không được gửi ảnh bàn giao cho đơn này.");
 const KHONG_XEM = () => error(403, "forbidden", "Bạn không được xem ảnh bàn giao của đơn này.");
-const CHI_TOAN_QUYEN = () => error(403, "forbidden", "Chỉ Toàn quyền được làm việc này.");
+const CHI_TOAN_QUYEN = () => error(403, "forbidden", "Chỉ Quản trị hệ thống được làm việc này.");
 const DON_CHUA_XAC_NHAN = () => error(409, "order_not_confirmed", "Chỉ gửi được ảnh bàn giao cho đơn đã xác nhận, chưa huỷ.");
-const CHUA_CO_CHINH_SACH = () => error(409, "no_photo_policy", "Chưa gửi được ảnh bàn giao: chính sách riêng tư đang hiệu lực chưa ghi thời hạn giữ ảnh. Hãy báo Toàn quyền.");
+const CHUA_CO_CHINH_SACH = () => error(409, "no_photo_policy", "Chưa gửi được ảnh bàn giao: chính sách riêng tư đang hiệu lực chưa ghi thời hạn giữ ảnh. Hãy báo Quản trị hệ thống.");
 const QUA_TRAN_GIO = () => error(429, "rate_limited", "Ảnh chưa được gửi: bạn đã gửi quá 20 ảnh bàn giao trong một giờ. Chờ khoảng một giờ rồi gửi lại.");
 const TRANG_KHAC = () => error(403, "forbidden", "Chỉ mở được ảnh từ trang của Nền tảng.");
 /**

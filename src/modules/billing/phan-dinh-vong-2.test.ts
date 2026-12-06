@@ -111,7 +111,7 @@ test("Nộp đủ rồi đổi bên chịu ⇒ 409 attribution_da_nop, câu bả
   const r = await doi(w, goc);
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "attribution_da_nop");
-  assert.match(r.json.error.message, /báo Toàn quyền/);
+  assert.match(r.json.error.message, /báo Quản trị hệ thống/);
   assert.equal(dem(w, "SELECT count(*) AS n FROM bil_attribution WHERE root_id = ?", goc), 0);
   assert.deepEqual(viPham(w), []);
 });
@@ -345,7 +345,7 @@ test("Danh sách phiếu: đã nộp ⇒ ẩn nút đổi / huỷ, có số đã
   const { readFileSync } = await import("node:fs");
   const trang = readFileSync(new URL("../../../web/phan-dinh.ts", import.meta.url), "utf8");
   assert.doesNotMatch(trang, /dao_dong|tra-lai|Trả lại/);
-  assert.match((await doi(w, a.ghi.id)).json.error.message, /không đổi bên chịu hay huỷ khoản được trên Nền tảng.*báo Toàn quyền/i);
+  assert.match((await doi(w, a.ghi.id)).json.error.message, /không đổi bên chịu hay huỷ khoản được trên Nền tảng.*báo Quản trị hệ thống/i);
 });
 
 test("Tự ghi «đã nộp» khoản của chính mình ⇒ 409, không dòng mới; người khác ghi được; hai lớp", async () => {

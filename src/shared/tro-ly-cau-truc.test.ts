@@ -82,7 +82,7 @@ test("Đ2 kho (d): vai làm được / không làm được đúng MATRIX (dịc
   for (const d of CAU_TRUC) for (const op of ["dispatch.guides.view", "task.progress", "invoice.request", "invoice.issue"] as const) {
     assert.ok(!d.noiDung.includes(TEN_THAO_TAC[op].ten), `${d.tieuDe}: nhắc "${TEN_THAO_TAC[op].ten}" (ô chưa có máy chủ hỏi)`);
   }
-  assert.match(cauTruc("Việc: đặt gấp lượt đưa đón").chu, /Ai làm được: Bán hàng, Quản trị, Toàn quyền\./);
+  assert.match(cauTruc("Việc: đặt gấp lượt đưa đón").chu, /Ai làm được: Bán hàng, Quản trị, Quản trị hệ thống\./);
 });
 
 // Kiểm độc lập 1/10 (I-1, I-2, I-3): ô "rộng trên bảng, hẹp ở máy chủ" — kho chỉ được nói điều máy chủ THỰC SỰ cho.
@@ -90,7 +90,7 @@ const lamDuoc = (vai: string): string => cauTruc(`Vai trò ${vai} làm được 
 const khongLamDuoc = (vai: string): string => cauTruc(`Vai trò ${vai} làm được gì`).chu.split("\n").find((l) => l.startsWith("Không làm được:"))!;
 
 test("I-1: 'sửa số khách sau xác nhận' — gói A2 (ADR-0063 D1) đã làm route văn phòng: Bán hàng (đơn mình lập), Kế toán, Quản trị, HDV (đang phụ trách), Toàn quyền; vai khác KHÔNG", () => {
-  assert.match(cauTruc("Việc: sửa số khách sau xác nhận").chu, /Ai làm được: Bán hàng \(phần của mình\), Kế toán, Quản trị, Hướng dẫn viên \(chỉ phần đang được giao cho mình\), Toàn quyền\./);
+  assert.match(cauTruc("Việc: sửa số khách sau xác nhận").chu, /Ai làm được: Bán hàng \(phần của mình\), Kế toán, Quản trị, Hướng dẫn viên \(chỉ phần đang được giao cho mình\), Quản trị hệ thống\./);
   assert.match(cauTruc("Việc: sửa số khách sau xác nhận").chu, /Không làm được: Đối tác, Thực tập, Tài xế, Tài xế đối tác, Nhân sự\./);
   for (const v of ["Bán hàng", "Kế toán", "Quản trị"]) {
     assert.ok(lamDuoc(v).includes("sửa số khách sau xác nhận"), `${v}: ${lamDuoc(v)}`);
@@ -104,7 +104,7 @@ test("I-1: 'sửa số khách sau xác nhận' — gói A2 (ADR-0063 D1) đã l�
 
 test("I-2: 'thêm dịch vụ nhập tay' — Kế toán KHÔNG (ô any chưa có tác dụng vì Kế toán không lập / sửa đơn)", () => {
   assert.ok(!lamDuoc("Kế toán").includes("thêm dịch vụ nhập tay"), lamDuoc("Kế toán"));
-  assert.match(cauTruc("Việc: thêm dịch vụ nhập tay").chu, /Ai làm được: Bán hàng, Quản trị, Toàn quyền\./);
+  assert.match(cauTruc("Việc: thêm dịch vụ nhập tay").chu, /Ai làm được: Bán hàng, Quản trị, Quản trị hệ thống\./);
 });
 
 test("I-3: vai huỷ được đơn theo đường thường không bị ghi 'không làm được: huỷ đơn …' gây hiểu ngược; tên ô huỷ của HDV nói rõ", () => {

@@ -129,7 +129,7 @@ test("A4 T7 NT-4 (lỗi, thứ tự G-A4-15): lý do thiếu / ngoài nhóm / kh
     assert.equal(cty.status, 403, cty.text);
     const sup = await tuChoi(w, a.id, { requestId: uuid(), lyDo: "TCC_KHAC" }, SUP);
     assert.equal(sup.status, 403, sup.text);
-    assert.equal(sup.json.error.message, "Toàn quyền không từ chối thay — đổi người bằng xếp xe.");
+    assert.equal(sup.json.error.message, "Quản trị hệ thống không từ chối thay — đổi người bằng xếp xe.");
     assert.equal((await tuChoi(w, a.id, { requestId: uuid(), lyDo: "TCC_KHAC" }, DRIVER_PARTNER2)).status, 404, "IDOR: chuyến của người khác");
     assert.equal((await tuChoi(w, uuid(), { requestId: uuid(), lyDo: "TCC_KHAC" })).status, 404, "chuyến không có");
     // Thứ tự: 403 / 404 đứng trước 400.

@@ -628,7 +628,7 @@ function veLichSu(): void {
 // ---- nạp --------------------------------------------------------------------------------------------------------------------------------------------------
 
 if (!can(staff, "settings.ops")) {
-  showError(errorEl, "Chỉ người phụ trách hệ thống (Toàn quyền) mở được trang này.");
+  showError(errorEl, "Chỉ người phụ trách hệ thống (Quản trị hệ thống) mở được trang này.");
 } else {
   try {
     const [c, bn, ld, nc] = await Promise.all([

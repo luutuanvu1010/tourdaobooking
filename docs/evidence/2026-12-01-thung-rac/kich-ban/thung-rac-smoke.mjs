@@ -82,7 +82,7 @@ try {
     const than = await p.ev(chu(".sheet-body"));
     // Chủ 3/12: một câu hỏi, không câu giải thích; lý do không bắt buộc; tiêu điểm ở «Thôi» (không bật bàn phím).
     assert.ok(than.includes("Bạn có chắc chắn muốn xoá hay không? Đây là thao tác không thể đảo ngược.") && than.includes("Lý do xoá (không bắt buộc, không ghi số điện thoại)"), than);
-    assert.ok(!than.includes("Toàn quyền") && !than.includes("hết hiệu lực"), than);
+    assert.ok(!than.includes("Toàn quyền") && !than.includes("Quản trị hệ thống") && !than.includes("hết hiệu lực"), than);
     assert.equal(await p.ev("document.activeElement?.innerText.trim()"), "Thôi");
     assert.equal(await p.ev(`getComputedStyle(document.querySelector('.sheet input.o')).fontSize`), "16px", "ô gõ 16px (iPhone không phóng to)");
     await chup(p, "1-hop-xoa-390", MOB);

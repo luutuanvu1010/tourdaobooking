@@ -19,7 +19,7 @@ export const NUT_SOAT = "Soát";
 export const PHU_CAN_SOAT = "Tiền do chính người lập đơn ghi — cần người thứ hai soát";
 /** Mã lỗi khi người ghi tự bấm «Đã soát». */
 export const MA_TU_SOAT = "tu_soat";
-export const CAU_TU_SOAT = "Bạn là người đã ghi dòng tiền này nên không tự soát được. Nhờ Kế toán khác hoặc Toàn quyền bấm «Đã soát».";
+export const CAU_TU_SOAT = "Bạn là người đã ghi dòng tiền này nên không tự soát được. Nhờ Kế toán khác hoặc Quản trị hệ thống bấm «Đã soát».";
 export const CAU_DA_SOAT_ROI = "Dòng này đã có người soát.";
 export const CAU_CHUA_CO_DONG = "Không có dòng tiền nào cần người thứ hai soát.";
 /** Số ngày giữ dòng đã soát trong danh sách để Kế toán còn thấy ai đã soát. */

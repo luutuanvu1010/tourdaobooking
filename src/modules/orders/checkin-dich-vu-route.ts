@@ -31,8 +31,8 @@ export async function checkinDichVuChoPhep(db: D1Database, ma: readonly (string 
   return checkinTheoDichVuDuoc(dong, dau.map(sangLuat)) ? null : error(409, "tra_luc_checkin_dich_vu_khong_cho", CAU_CHECKIN_DICH_VU_KHONG_CHO);
 }
 
-const KHONG_XEM = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị, Quản lý bán hàng hoặc Toàn quyền mới xem được «Trả lúc check-in» theo dịch vụ.");
-const KHONG_SUA = () => error(403, "forbidden", "Chỉ Quản trị, Quản lý bán hàng hoặc Toàn quyền mới bật, tắt được «Trả lúc check-in» theo dịch vụ.");
+const KHONG_XEM = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị, Quản lý bán hàng hoặc Quản trị hệ thống mới xem được «Trả lúc check-in» theo dịch vụ.");
+const KHONG_SUA = () => error(403, "forbidden", "Chỉ Quản trị, Quản lý bán hàng hoặc Quản trị hệ thống mới bật, tắt được «Trả lúc check-in» theo dịch vụ.");
 const CHUA_DOC_DUOC = () => error(503, "unavailable", "Chưa đọc được danh mục dịch vụ. Thử lại sau ít phút.");
 const STALE = () => error(409, "stale", "«Trả lúc check-in» của mục này vừa được người khác đổi. Tải lại rồi làm lại.");
 const laVaDongMo = (e: unknown): boolean => /UNIQUE constraint failed: ord_checkin_service_rule\./.test(e instanceof Error ? e.message : String(e));

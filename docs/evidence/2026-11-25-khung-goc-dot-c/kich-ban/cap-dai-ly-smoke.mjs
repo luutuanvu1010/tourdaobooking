@@ -210,7 +210,7 @@ try {
     p = await moTrang(tk, "/cap-dai-ly", DESK);
     await b.step(`4-${nhan}`, `${nhan}: câu từ chối, không mục thanh bên, không gọi route đọc của màn`, async () => {
       await p.waitFor(`document.querySelector('#error').hidden === false`, "câu từ chối");
-      assert.match(await p.ev(`document.querySelector('#error').innerText`), /chỉ dành cho Kế toán, Quản trị và Toàn quyền/);
+      assert.match(await p.ev(`document.querySelector('#error').innerText`), /chỉ dành cho Kế toán, Quản trị và Quản trị hệ thống/);
       await sleep(300);
       assert.equal(await p.ev(mucThanhBen), false, "không mục thanh bên");
       assert.equal(await p.ev(`document.querySelector('#cdl-khung').hidden`), true, "khung danh sách ẩn");

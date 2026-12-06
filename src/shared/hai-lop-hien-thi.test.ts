@@ -78,5 +78,5 @@ test("tệp mã dự phòng: đủ 10 mã đánh số, câu cảnh báo, không 
 });
 
 test("câu giải thích khi không có lựa chọn Email: nêu rõ ba nhóm quyền chỉ dùng ứng dụng xác thực", () => {
-  assert.equal(CAU_CHI_UNG_DUNG_XAC_THUC, "Tài khoản Quản trị, Toàn quyền, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực, không nhận mã qua email.");
+  assert.equal(CAU_CHI_UNG_DUNG_XAC_THUC, "Tài khoản Quản trị, Quản trị hệ thống, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực, không nhận mã qua email.");
 });

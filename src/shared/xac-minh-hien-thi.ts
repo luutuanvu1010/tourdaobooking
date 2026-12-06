@@ -15,7 +15,7 @@ export const laMaLyDoTuChoi = (v: unknown): v is MaLyDoTuChoi => typeof v === "s
 export const nhanLyDoTuChoi = (c: string): string => (Object.hasOwn(LY_DO_TU_CHOI, c) ? LY_DO_TU_CHOI[c as MaLyDoTuChoi] : "Lý do khác");
 export const NHAN_LY_DO_CHAN: Readonly<Record<string, string>> = {
   nguoi_khai: "Đây là phiếu của chính bạn.",
-  khong_tai_khoan: "Phiếu không còn gắn đúng tài khoản — chuyển Toàn quyền.",
+  khong_tai_khoan: "Phiếu không còn gắn đúng tài khoản — chuyển Quản trị hệ thống.",
   cap_bac: "Tài khoản này ngoài phạm vi bạn quản lý.",
   da_cham: "Bạn đã tạo hoặc từng hỗ trợ đăng nhập cho tài khoản này — để người khác xác minh.",
 };

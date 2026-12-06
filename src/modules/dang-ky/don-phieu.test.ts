@@ -163,7 +163,7 @@ test("(4) Phiếu ĐÃ DUYỆT quá hạn đặt PIN + ÂN HẠN (activation_gra
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "registration_identity_erased");
   assert.doesNotMatch(r.json.error.message, /đăng ký lại/, "không hứa đăng ký lại (số điện thoại còn thuộc tài khoản tắt)");
-  assert.match(r.json.error.message, /Toàn quyền/);
+  assert.match(r.json.error.message, /Quản trị hệ thống/);
   assert.equal(reg(w, a.id).activation_deadline_at, han, "không mở lại hạn");
   assert.equal(n(w, "SELECT count(*) n FROM audit_log WHERE action = 'registration_invite_resent'"), 0);
   assert.equal((await w.call("POST", `/api/dang-ky/phieu/${giu.id}/gui-lai-loi-moi`, { as: HR })).status, 200, "phiếu còn danh tính: gửi lại được");

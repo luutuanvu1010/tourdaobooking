@@ -52,7 +52,7 @@ test("mỗi mã từ chối có câu tiếng Việt nói rõ lý do (không lộ
     assert.doesNotMatch(cau, /[a-z]+_[a-z]+|DATA_TRASH/, ma);
   }
   assert.match(CAU_TU_CHOI_XOA.khong_co_quyen_xoa, /Quyền xoá/);
-  assert.match(CAU_TU_CHOI_XOA.don_co_tien, /Toàn quyền/);
+  assert.match(CAU_TU_CHOI_XOA.don_co_tien, /Quản trị hệ thống/);
 });
 
 // ===== ADR-0238 Phần 2, Task 2 (phần thuần): hồ sơ và tài khoản. Ô ghim theo mã THẬT của permissions.ts/roles.ts hôm nay. Chữ câu từ chối «chờ chủ chọn». =====

@@ -90,7 +90,7 @@ test("ADR-0190: câu báo của 403 party_deactivate_forbidden", async () => {
   const id = await khachMoi(w);
   const r = await sua(w, SALES, id, "Khách", false);
   assert.equal(r.status, 403, r.text);
-  assert.deepEqual(r.json.error, { ...r.json.error, code: MA_CHAN, message: "Chỉ Quản trị hoặc Toàn quyền ngừng dùng hoặc dùng lại hồ sơ." });
+  assert.deepEqual(r.json.error, { ...r.json.error, code: MA_CHAN, message: "Chỉ Quản trị hoặc Quản trị hệ thống ngừng dùng hoặc dùng lại hồ sơ." });
 });
 
 test("ADR-0190: luật hồ sơ gắn tài khoản và luật công ty chủ hỏi TRƯỚC — Quản trị ngừng hồ sơ có tài khoản vẫn 409 account_rule", async () => {

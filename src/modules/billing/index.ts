@@ -74,23 +74,23 @@ async function boDongDonDaXoa(db: D1Database, don: readonly DonNoTraSauDto[]): P
 const FORBIDDEN_VIEW = () => error(403, "forbidden", "Tài khoản này không được xem thông tin này.");
 const DRAFT_NO_PAYMENT = () => error(409, "order_draft_no_payment", "Đơn chưa xác nhận, chưa ghi thu được.");
 const CANNOT_RECEIVE = () => error(403, "forbidden", "Tài khoản này không được ghi tiền cho đơn này.");
-const CANNOT_RECEIVE_CANCELLED = () => error(403, "forbidden", "Đơn đã huỷ — chỉ Kế toán hoặc Toàn quyền ghi được khoản thu (khách chuyển khoản muộn).");
-const CANNOT_HANDOVER = () => error(403, "forbidden", "Chỉ hướng dẫn viên đang phụ trách đơn, Quản trị hoặc Toàn quyền mới bấm được Xác nhận khách đã trả đủ.");
-const CANNOT_COMPLETE = () => error(403, "forbidden", "Chỉ Kế toán hoặc Toàn quyền mới bấm được Hoàn thành.");
-const CANNOT_LEDGER = () => error(403, "forbidden", "Chỉ Kế toán hoặc Toàn quyền mới ghi được sổ công nợ.");
+const CANNOT_RECEIVE_CANCELLED = () => error(403, "forbidden", "Đơn đã huỷ — chỉ Kế toán hoặc Quản trị hệ thống ghi được khoản thu (khách chuyển khoản muộn).");
+const CANNOT_HANDOVER = () => error(403, "forbidden", "Chỉ hướng dẫn viên đang phụ trách đơn, Quản trị hoặc Quản trị hệ thống mới bấm được Xác nhận khách đã trả đủ.");
+const CANNOT_COMPLETE = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới bấm được Hoàn thành.");
+const CANNOT_LEDGER = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới ghi được sổ công nợ.");
 /** Ruling R-P18 (người kiểm Task 6 I-2): tài khoản giữ quyền Đối tác (kể cả lai Kế toán + Đối tác) không xem / tạo / duyệt / từ chối / rút yêu cầu điều chỉnh công nợ —
  *  yêu cầu có thể là giá vốn / hoa hồng của đối tác khác (khuôn «có quyền Đối tác là áp» của ghi mức tay). */
 const DOI_TAC_KHONG_DIEU_CHINH = () => error(403, "forbidden", "Tài khoản có quyền Đối tác không xem, tạo hay duyệt được yêu cầu điều chỉnh công nợ.");
 const DOI_TAC_KHONG_DAO = () => error(403, "forbidden", "Tài khoản có quyền Đối tác không huỷ được khoản thu hay dòng sổ.");
 const DOI_TAC_KHONG_GHI_SO = () => error(403, "forbidden", "Tài khoản có quyền Đối tác không sửa khoản thu, ghi nộp tiền hay hoàn tiền khách được.");
-const CANNOT_MARK_ENTRY = () => error(403, "forbidden", "Chỉ Kế toán hoặc Toàn quyền mới đánh dấu được đã nhập phần mềm kế toán.");
-const CANNOT_APPROVE_TRANSFER = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Toàn quyền mới duyệt được chuyển thu trước sang đơn mới.");
-const CANNOT_APPROVE = () => error(403, "forbidden", "Chỉ Quản trị hoặc Toàn quyền mới duyệt được hoàn thu trước / xác nhận dòng đã hoàn ngoài hệ thống.");
-const CANNOT_OUTSIDE = () => error(403, "forbidden", "Chỉ Toàn quyền mới ghi được dòng đã hoàn ngoài hệ thống.");
-const CANNOT_REFUND = () => error(403, "forbidden", "Chỉ Kế toán hoặc Toàn quyền mới ghi được hoàn tiền cho khách.");
-const CANNOT_VIEW_REQUESTS = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Toàn quyền mới xem được yêu cầu điều chỉnh công nợ.");
-const CANNOT_APPROVE_ADJUSTMENT = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Toàn quyền mới duyệt được điều chỉnh công nợ.");
-const FORBIDDEN_CREDIT_VIEW = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Toàn quyền mới xem được hạn mức trả sau.");
+const CANNOT_MARK_ENTRY = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới đánh dấu được đã nhập phần mềm kế toán.");
+const CANNOT_APPROVE_TRANSFER = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới duyệt được chuyển thu trước sang đơn mới.");
+const CANNOT_APPROVE = () => error(403, "forbidden", "Chỉ Quản trị hoặc Quản trị hệ thống mới duyệt được hoàn thu trước / xác nhận dòng đã hoàn ngoài hệ thống.");
+const CANNOT_OUTSIDE = () => error(403, "forbidden", "Chỉ Quản trị hệ thống mới ghi được dòng đã hoàn ngoài hệ thống.");
+const CANNOT_REFUND = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới ghi được hoàn tiền cho khách.");
+const CANNOT_VIEW_REQUESTS = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới xem được yêu cầu điều chỉnh công nợ.");
+const CANNOT_APPROVE_ADJUSTMENT = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới duyệt được điều chỉnh công nợ.");
+const FORBIDDEN_CREDIT_VIEW = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới xem được hạn mức trả sau.");
 /** ADR-0172 «Chỗ dễ nhầm»: không ai bật, đổi hay ngừng Trả sau cho hồ sơ của chính mình. */
 const TU_DAT_TRA_SAU = () => error(403, "tu_dat_tra_sau", "Không tự bật, đổi hay ngừng Trả sau cho hồ sơ của chính mình. Nhờ người khác có quyền làm việc này.");
 /** ADR-0172 «Chỗ dễ nhầm» + ADR-0213 Đ4.5 (Task 11): hồ sơ đích là chính mình, HOẶC là tổ chức mình đang gắn (người quản lý / thành viên) ⇒ tự đặt Trả sau. */
@@ -103,11 +103,11 @@ const tuDatTraSau = async (db: D1Database, staff: { partyId: string | null }, di
 async function chanVuotMucToiDa(db: D1Database, staff: Parameters<typeof can>[0], hanMuc: number): Promise<Response | null> {
   if (can(staff, "credit.ceiling.write")) return null;
   const muc = await mucToiDaQuanTri(db);
-  if (muc === null) return error(403, "chua_co_muc_toi_da", "Toàn quyền chưa đặt mức tối đa Quản trị được cấp nên Quản trị chưa bật được Trả sau. Nhờ Toàn quyền đặt mức tối đa hoặc tự bật.");
-  if (hanMuc > muc) return error(403, "vuot_muc_toi_da", `Hạn mức ${dongTien(hanMuc)} vượt mức tối đa Quản trị được cấp (${dongTien(muc)}). Nhờ Toàn quyền đặt hạn mức này.`);
+  if (muc === null) return error(403, "chua_co_muc_toi_da", "Quản trị hệ thống chưa đặt mức tối đa Quản trị được cấp nên Quản trị chưa bật được Trả sau. Nhờ Quản trị hệ thống đặt mức tối đa hoặc tự bật.");
+  if (hanMuc > muc) return error(403, "vuot_muc_toi_da", `Hạn mức ${dongTien(hanMuc)} vượt mức tối đa Quản trị được cấp (${dongTien(muc)}). Nhờ Quản trị hệ thống đặt hạn mức này.`);
   return null;
 }
-const CANNOT_CLOSE_PERIOD = () => error(403, "forbidden", "Chỉ Kế toán hoặc Toàn quyền mới khoá được sổ tháng.");
+const CANNOT_CLOSE_PERIOD = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới khoá được sổ tháng.");
 /** ADR-0187 Đ3 mức (a): khuôn R-P18 — tài khoản giữ quyền Đối tác (kể cả lai) không xem / soát dòng tiền tự ghi (danh sách có hành động của mọi đơn). */
 const DOI_TAC_KHONG_SOAT = () => error(403, "forbidden", "Tài khoản có quyền Đối tác không xem hay soát được dòng tiền cần người thứ hai soát.");
 
@@ -155,7 +155,7 @@ const anGiaVon = (staff: PermissionHolder): boolean => holdsPartner(staff) || !c
 /** HÀM CÔNG BỐ (ADR-0068 G10) — CHỈ gốc lắp ráp gọi (ctx.gopHoSo): số dòng công nợ còn hiệu lực của một hồ sơ (dòng ở lại hồ sơ phụ khi gộp). */
 export const soDongNoCuaNguoi = (db: D1Database, partyId: string): Promise<number> => soDongNoCuaNguoiRow(db, partyId);
 
-const FORBIDDEN_PHAN_DINH = () => error(403, "forbidden", "Màn Phân định trách nhiệm chỉ Kế toán, Quản trị và Toàn quyền dùng được.");
+const FORBIDDEN_PHAN_DINH = () => error(403, "forbidden", "Màn Phân định trách nhiệm chỉ Kế toán, Quản trị và Quản trị hệ thống dùng được.");
 /** Đơn của một dòng phân định (để đọc phần thương mại sau `can(`) — null nếu id lạ; hàm ghi tự trả 404. */
 // ADR-0196 — ảnh biên lai chuyển khoản.
 const QUA_CO_THAN_BIEN_LAI = () => error(413, "file_too_large", CAU_BIEN_LAI_QUA_CO);
@@ -168,7 +168,7 @@ const donCuaPhieu = async (db: D1Database, id: string): Promise<string | null> =
 // ADR-0182 phần B — khoản nộp của đại lý.
 const NOP_NOT_FOUND = () => error(404, "not_found", "Không tìm thấy khoản nộp này.");
 const KHONG_GHI_NOP = () => error(403, "forbidden", "Tài khoản này không ghi được khoản nộp cho đơn này. Chỉ đại lý đặt đơn ghi được, trên phiếu công nợ của đơn.");
-const KHONG_QUYET_NOP = () => error(403, "forbidden", "Chỉ Kế toán và Toàn quyền xác nhận hay từ chối được khoản nộp của đại lý.");
+const KHONG_QUYET_NOP = () => error(403, "forbidden", "Chỉ Kế toán và Quản trị hệ thống xác nhận hay từ chối được khoản nộp của đại lý.");
 const KHONG_XEM_NOP = () => error(403, "forbidden", "Tài khoản này không được xem khoản nộp của đại lý.");
 /** Đơn của lệnh khoản nộp: trạng thái / mốc giao (orders `thongTinGiaoDon`) + bên đặt (view công bố `v_ord_order_booker`). null = đơn lạ. */
 async function donNop(db: D1Database, id: string): Promise<(DonNop & { ownerId: string }) | null> {
@@ -1050,7 +1050,7 @@ export const billingModule: AppModule = {
     // ADR-0238 Phần 2 (Task 6): hồ sơ ở Thùng rác ⇒ 410 ngay sau ô quyền và mã hồ sơ, trước kiểm số / trạng thái / lô (Quản trị, Toàn quyền đều xem được Danh bạ). Hạn mức mở chặn
     // lệnh Xoá (P2-2) nên ở «Ngừng» cổng là lưới cho dữ liệu cũ — CSDL không chặn đóng hạn mức.
     route("POST", "/api/tra-sau/han-muc", "office", async ({ env, request, staff, chanGhiHoSoDaXoa }) => {
-      if (!can(staff, "credit.limit.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị, Toàn quyền mới bật được Trả sau cho đại lý.");
+      if (!can(staff, "credit.limit.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị, Quản trị hệ thống mới bật được Trả sau cho đại lý.");
       const b = ((await readJson(request)) ?? {}) as Record<string, unknown>;
       if (typeof b.partyId !== "string" || !PARTY_ID_RE.test(b.partyId)) return error(400, "invalid_input", "Chọn hồ sơ đối tác.");
       const daXoa = await chanGhiHoSoDaXoa(b.partyId);
@@ -1082,7 +1082,7 @@ export const billingModule: AppModule = {
       return json({ ok: true }, 201, { location: "/cap-dai-ly" });
     }),
     route("POST", "/api/tra-sau/han-muc/:partyId/ngung", "office", async ({ env, params, staff, chanGhiHoSoDaXoa }) => {
-      if (!can(staff, "credit.limit.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị, Toàn quyền mới ngừng được Trả sau của đại lý.");
+      if (!can(staff, "credit.limit.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị, Quản trị hệ thống mới ngừng được Trả sau của đại lý.");
       const partyId = params.partyId!;
       if (await tuDatTraSau(env.DB, staff, partyId)) return TU_DAT_TRA_SAU();
       const daXoa = PARTY_ID_RE.test(partyId) ? await chanGhiHoSoDaXoa(partyId) : null;
@@ -1098,7 +1098,7 @@ export const billingModule: AppModule = {
     }),
     // Mức tối đa Quản trị được cấp (ADR-0173 Đ1 mục 1): xem — người xem hạn mức; đặt — chỉ Toàn quyền (`credit.ceiling.write`). Bảng chỉ thêm, dòng mới nhất hiệu lực.
     route("POST", "/api/tra-sau/muc-toi-da", "office", async ({ env, request, staff }) => {
-      if (!can(staff, "credit.ceiling.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Toàn quyền mới đặt được mức tối đa Quản trị được cấp.");
+      if (!can(staff, "credit.ceiling.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị hệ thống mới đặt được mức tối đa Quản trị được cấp.");
       const b = ((await readJson(request)) ?? {}) as Record<string, unknown>;
       if (typeof b.so !== "number" || !Number.isInteger(b.so) || b.so <= 0 || b.so > MAX_SO_TIEN) return error(400, "invalid_input", "Mức tối đa phải là số tiền nguyên dương (đồng).");
       const at = new Date().toISOString();
@@ -1122,7 +1122,7 @@ export const billingModule: AppModule = {
       return json(res);
     }),
     route("PUT", "/api/tra-sau/goi-y/:cap", "office", async ({ env, request, params, staff, chanGhiCauHinhDaXoa }) => {
-      if (!can(staff, "credit.limit.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị, Toàn quyền mới đặt được số gợi ý Trả sau theo cấp.");
+      if (!can(staff, "credit.limit.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị, Quản trị hệ thống mới đặt được số gợi ý Trả sau theo cấp.");
       const cap = params.cap!;
       if (!/^[A-Za-z0-9_-]{1,40}$/.test(cap)) return error(404, "not_found", "Không tìm thấy Cấp độ đại lý này.");
       // ADR-0238 Phần 3 (ruling 1): cấp ở Thùng rác ⇒ 410 TRƯỚC lô. billing không có cạnh tới pricing: KHÔNG có trigger nào — cổng này là lớp chặn duy nhất (khuôn B8 của Task 2).
@@ -1147,12 +1147,12 @@ export const billingModule: AppModule = {
     // ---- Công tắc «Khách của đối tác trả cho Công ty» (ADR-0178 Đ1 mục 1). Xem: `billing.partner_channel.view` (Kế toán, Quản trị, Toàn quyền); đổi: `billing.partner_channel.write` (chỉ Toàn quyền).
     // Mỗi lần đổi đóng dòng cũ + thêm dòng mới + nhật ký trong MỘT lô; đổi sang đúng giá trị đang có thì không làm gì (200, không thêm dòng). Tài khoản giữ quyền Đối tác không vào (khuôn Trả sau).
     route("GET", "/api/kenh-thu-doi-tac", "office", async ({ env, staff }) => {
-      if (!can(staff, "billing.partner_channel.view") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Toàn quyền mới xem được công tắc «Khách của đối tác trả cho Công ty».");
+      if (!can(staff, "billing.partner_channel.view") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới xem được công tắc «Khách của đối tác trả cho Công ty».");
       const res: KenhThuDoiTacDto = await kenhThuDto(env.DB);
       return json(res);
     }),
     route("POST", "/api/kenh-thu-doi-tac", "office", async ({ env, request, staff }) => {
-      if (!can(staff, "billing.partner_channel.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Toàn quyền mới đổi được công tắc «Khách của đối tác trả cho Công ty».");
+      if (!can(staff, "billing.partner_channel.write") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị hệ thống mới đổi được công tắc «Khách của đối tác trả cho Công ty».");
       const b = ((await readJson(request)) ?? {}) as Record<string, unknown>;
       if (typeof b.congTyThu !== "boolean") return error(400, "invalid_input", "Chọn Bật hoặc Tắt cho «Khách của đối tác trả cho Công ty».");
       const muon: 0 | 1 = b.congTyThu ? 1 : 0;

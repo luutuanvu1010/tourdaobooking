@@ -13,7 +13,7 @@ test("người xác minh mở màn duyệt: nút Duyệt khoá, trừ Toàn quy�
   assert.equal(tuDuyetBiChan(true, true), false, "Toàn quyền duyệt được phiếu mình xác minh (ghi dấu)");
   assert.equal(tuDuyetBiChan(false, false), false, "người khác ⇒ không khoá vì lý do này");
   assert.match(cauNguoiXacMinh(false), /người khác/);
-  assert.doesNotMatch(cauNguoiXacMinh(false), /trừ Toàn quyền/, "không nói ngoại lệ với người không dùng được nó");
+  assert.doesNotMatch(cauNguoiXacMinh(false), /Toàn quyền|Quản trị hệ thống/, "không nói ngoại lệ với người không dùng được nó");
   assert.match(cauNguoiXacMinh(true), /ghi dấu/);
   const nd = readFileSync(new URL("../../web/dang-ky-hang-cho.ts", import.meta.url), "utf8");
   assert.ok(nd.includes("const laToanQuyen = can(staff, \"admin.manage.superadmin\")"), "hỏi bảng quyền đúng ô máy chủ dùng cho cờ Toàn quyền");

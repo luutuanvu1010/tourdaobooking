@@ -64,15 +64,15 @@ test("CAU_HOI_XOA: một câu hỏi chung cho mọi thao tác xoá (lời chủ 
 });
 
 test("veKhoiPhucTruoc: danh sách có «Đơn đã xoá» ⇒ thêm câu chỉ cách gỡ (chủ chọn 3/12); chỉ đơn còn sống hoặc rỗng ⇒ không thêm gì", () => {
-  assert.equal(veKhoiPhucTruoc(["TD-1", CHU_DON_DA_XOA]), " Đơn đã xoá thì nhờ Toàn quyền «Khôi phục» trước.");
+  assert.equal(veKhoiPhucTruoc(["TD-1", CHU_DON_DA_XOA]), " Đơn đã xoá thì nhờ Quản trị hệ thống «Khôi phục» trước.");
   for (const ds of [[], ["TD-1"]]) assert.equal(veKhoiPhucTruoc(ds), "");
 });
 
 test("cauConNoTraSau (ngừng hồ sơ đại lý): có «Đơn đã xoá» ⇒ cùng câu chỉ cách gỡ, kể cả khi nhãn nằm ngoài năm mã đầu; chỉ đơn còn sống ⇒ câu cũ", () => {
   const cu = "Hồ sơ này còn đơn trả sau chưa trả (TD-1) nên chưa ngừng được. Thu đủ các đơn đó trước.";
   assert.equal(cauConNoTraSau(["TD-1"]), cu);
-  assert.equal(cauConNoTraSau(["TD-1", CHU_DON_DA_XOA]), "Hồ sơ này còn đơn trả sau chưa trả (TD-1, Đơn đã xoá) nên chưa ngừng được. Thu đủ các đơn đó trước. Đơn đã xoá thì nhờ Toàn quyền «Khôi phục» trước.");
-  assert.match(cauConNoTraSau(["1", "2", "3", "4", "5", CHU_DON_DA_XOA]), /và 1 đơn khác\) nên chưa ngừng được\. Thu đủ các đơn đó trước\. Đơn đã xoá thì nhờ Toàn quyền «Khôi phục» trước\.$/);
+  assert.equal(cauConNoTraSau(["TD-1", CHU_DON_DA_XOA]), "Hồ sơ này còn đơn trả sau chưa trả (TD-1, Đơn đã xoá) nên chưa ngừng được. Thu đủ các đơn đó trước. Đơn đã xoá thì nhờ Quản trị hệ thống «Khôi phục» trước.");
+  assert.match(cauConNoTraSau(["1", "2", "3", "4", "5", CHU_DON_DA_XOA]), /và 1 đơn khác\) nên chưa ngừng được\. Thu đủ các đơn đó trước\. Đơn đã xoá thì nhờ Quản trị hệ thống «Khôi phục» trước\.$/);
 });
 
 test("chuMaDon (Task 7): đơn ở Thùng rác ⇒ «mã · Đơn đã xoá» khi có mã, chỉ «Đơn đã xoá» khi mã rỗng / null; đơn còn sống ⇒ mã, thiếu mã ⇒ «—» — không bao giờ chuỗi rỗng", () => {

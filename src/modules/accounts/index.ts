@@ -88,7 +88,7 @@ const NOT_ADMIN = () => error(403, "forbidden", "Chỉ quản trị viên đư�
 const NOT_ACCOUNT_VIEW = () => error(403, "forbidden", "Tài khoản này không quản lý được tài khoản.");
 const NOT_ACCOUNT_CREATE = () => error(403, "forbidden", "Chỉ Hành chính nhân sự hoặc người phụ trách hệ thống được thêm tài khoản.");
 // ADR-0075 điều 7: xem sổ phiên của mọi người / gỡ phiên — chỉ IT/Toàn quyền.
-const NOT_SESSION_ADMIN = () => error(403, "forbidden", "Chỉ IT/Toàn quyền xem và đăng xuất được máy đang đăng nhập.");
+const NOT_SESSION_ADMIN = () => error(403, "forbidden", "Chỉ IT/Quản trị hệ thống xem và đăng xuất được máy đang đăng nhập.");
 // ADR-0085 Q1 điều 3: chính sách đăng nhập — chỉ Toàn quyền.
 /** Số mili-giây của MỘT ngày (đơn vị đổi ngày → mốc), KHÔNG phải thời hạn giữ: thời hạn chỉ đến từ dòng chính sách riêng tư (ADR-0126 đ8). */
 const MOT_NGAY_MS = 86_400_000;
@@ -1045,7 +1045,7 @@ export const accountsModule: AppModule = {
       if (chan === "khong_ho_tro_dang_nhap") return NOT_SUPER_ONLY();
       if (chan === "chinh_minh") return error(409, "self_mfa_reset", "Không tự tắt bảo mật hai lớp của chính mình ở đây. Vào trang Tôi, mục “Bảo mật đăng nhập”.");
       if (chan === "khong_cap_duoi") return NOT_MANAGER();
-      if (chan === "chi_toan_quyen") return error(403, "forbidden", "Chỉ Toàn quyền tắt được bảo mật hai lớp của Quản trị/Toàn quyền."); // ADR-0074 đ5
+      if (chan === "chi_toan_quyen") return error(403, "forbidden", "Chỉ Quản trị hệ thống tắt được bảo mật hai lớp của Quản trị/Quản trị hệ thống."); // ADR-0074 đ5
       if (chan === "quyen_tien") return error(403, "forbidden", TIEN_CHI_TOAN_QUYEN_MESSAGE); // ADR-0090 đ1(iv)
       // ADR-0238 Phần 2 (Task 5 Bước 4; sổ việc hoãn Task 1 việc b): mở cửa sổ bật lại lớp hai của tài khoản đã xoá — CSDL không chặn ⇒ cổng máy chủ, sau mọi cổng xem.
       const xoa = await ctx.chanGhiTaiKhoanDaXoa(t.id);

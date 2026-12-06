@@ -23,7 +23,7 @@ const BI_MAT = new Uint8Array(20).map((_, i) => (i * 17 + 5) & 255);
 const EMAIL = "Tuan.Bao@Gmail.com"; // người dùng gõ chữ hoa — máy chủ lưu dạng chuẩn hoá
 const EMAIL_CHUAN = "tuan.bao@gmail.com";
 const CHE = "t***@gmail.com";
-const CAU_VAI_LON = "Tài khoản Quản trị, Toàn quyền, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực."; // ADR-0238 Đ2 thêm «người giữ Quyền xoá»
+const CAU_VAI_LON = "Tài khoản Quản trị, Quản trị hệ thống, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực."; // ADR-0238 Đ2 thêm «người giữ Quyền xoá»
 const NGAY = 86_400_000;
 
 type Thu = { to: string; from: string; subject: string; text?: string };

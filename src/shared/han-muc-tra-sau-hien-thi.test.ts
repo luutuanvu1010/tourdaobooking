@@ -130,7 +130,7 @@ test("câu nhắc trong bảng bật Trả sau: số gợi ý chỉ điền sẵ
   assert.equal(cauMucToiDa(null, true), null);
   assert.equal(cauMucToiDa(30_000_000, true), null);
   assert.equal(cauMucToiDa(30_000_000, false), "Quản trị đặt được hạn mức tới 30.000.000 ₫.");
-  assert.ok(String(cauMucToiDa(null, false)).includes("Toàn quyền chưa đặt"));
+  assert.ok(String(cauMucToiDa(null, false)).includes("Quản trị hệ thống chưa đặt"));
 });
 
 // ---- ADR-0198: đối tác thấy Trả sau ở dạng gọn, không số hạn mức; đơn mới của đối tác chọn sẵn «Trả sau» ------------------------------------------------

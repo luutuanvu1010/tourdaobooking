@@ -262,7 +262,7 @@ function thePhieu(p: Api.PhieuPhanDinhDto): HTMLElement {
       pd ? h("span", { class: "o-phu" }, `${pd.nguoiPhanDinh} · ${dateTime(pd.luc)} · ${pd.lyDo}`) : null,
       p.benChiuKhongTaiKhoan ? h("span", { "data-khoi": "ben-chiu-khong-tai-khoan" }, "Bên này chưa có tài khoản nên không nhận được tin và không phản hồi trên Nền tảng; văn phòng cần báo trực tiếp.") : null,
       p.ghi ? h("span", null, `Đã ghi sổ: ${vnd(p.ghi.conHieuLuc)} còn hiệu lực · ${p.ghi.nguoiGhi} · ${dateTime(p.ghi.luc)}`) : null,
-      p.ghi && p.ghi.daNop > 0 ? h("span", { "data-khoi": "da-nop" }, `Bên chịu đã nộp ${vnd(p.ghi.daNop)} cho khoản này nên không đổi hay huỷ được trên Nền tảng. Cần xử lý thì báo Toàn quyền.`) : null,
+      p.ghi && p.ghi.daNop > 0 ? h("span", { "data-khoi": "da-nop" }, `Bên chịu đã nộp ${vnd(p.ghi.daNop)} cho khoản này nên không đổi hay huỷ được trên Nền tảng. Cần xử lý thì báo Quản trị hệ thống.`) : null,
       p.dangDoiBenChiu ? h("span", null, `Đổi bên chịu chờ ghi: ${nhanTH(p.dangDoiBenChiu.truongHop)} · ${p.dangDoiBenChiu.benChiu} · ${p.dangDoiBenChiu.lyDo}`) : null,
       ...p.phanHoi.map((r) => h("span", { class: "o-phu" }, `Phản hồi của ${r.nguoi} (${dateTime(r.luc)}): ${r.noiDung}`)),
       ...form.map((f) => f.bang)),

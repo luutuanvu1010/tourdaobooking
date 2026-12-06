@@ -26,7 +26,7 @@ test("Bán hàng gọi POST → 403 đúng câu, không đổi phiên, không gh
   const r = await bat(w, AN, "ACCOUNTING");
   assert.equal(r.status, 403, r.text);
   assert.equal(r.json.error.message ?? r.json.message, "Chỉ người phụ trách hệ thống mới dùng được chức năng này.");
-  assert.doesNotMatch(r.text, /Toàn quyền/);
+  assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống/);
   assert.equal(vaiPhien(w, phienMoiNhat(w, AN)), null);
   assert.equal(nhatKy(w, "acting_role_set").length, 0);
 });

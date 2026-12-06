@@ -162,7 +162,7 @@ export const giaMuaVuRoutes: Route[] = [
 
   // Trần % (Đ8): chỉ Toàn quyền. Hạ trần không đổi quy tắc đã duyệt; quy tắc mới và lần duyệt sau so với trần mới.
   route("POST", "/api/catalog/gia-mua-vu/tran", "office", async ({ env, request, staff }) => {
-    if (!can(staff, "catalog.seasonal.cap") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Toàn quyền đặt được mức tăng tối đa của giá mùa vụ.");
+    if (!can(staff, "catalog.seasonal.cap") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị hệ thống đặt được mức tăng tối đa của giá mùa vụ.");
     const v = ((await readJson(request)) as { tranPhanTram?: unknown } | null)?.tranPhanTram;
     if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 100) return error(400, "invalid_input", "Mức tăng tối đa là số nguyên từ 0 đến 100.");
     const at = new Date().toISOString();

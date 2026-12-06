@@ -115,7 +115,7 @@ test("Quản trị + Kiểm định / Bảo hiểm → 403, không ghi gì (kể
     const { t } = await chuyenXe(w, ["TPL_INSURANCE"]); // thiếu Kiểm định + Đăng ký xe
     const a = await choChay(w, t.id, ADM, { loaiGiayTo: ["INSPECTION"], lyDo: "THIEU_GIAY_GIA_HAN" });
     assert.equal(a.status, 403, a.text);
-    assert.equal(a.json.error.message, "Thiếu Kiểm định hoặc Bảo hiểm chỉ Toàn quyền cho chạy được.");
+    assert.equal(a.json.error.message, "Thiếu Kiểm định hoặc Bảo hiểm chỉ Quản trị hệ thống cho chạy được.");
     const b = await choChay(w, t.id, ADM, { loaiGiayTo: ["REGISTRATION", "INSPECTION"], lyDo: "THIEU_GIAY_GIA_HAN" });
     assert.equal(b.status, 403, b.text);
     khongGhiGi(w, t.id);

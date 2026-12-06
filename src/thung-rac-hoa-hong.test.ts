@@ -269,7 +269,7 @@ test("vai trò — ruling 10: hồ sơ đã xoá vẫn tính là đang mang vai,
   const r = await xoaLoai(w, KT, x);
   assert.equal(r.status, 409, r.text);
   assert.deepEqual(r.json.vuong, [{ ma: "ld_ho_so_mang", cau: CAU_VUONG_XOA.ld_ho_so_mang(2) }, { ma: "ld_ho_so_da_xoa", cau: CAU_VUONG_XOA.ld_ho_so_da_xoa(1) }]);
-  assert.match(r.json.error.message, /Trong đó 1 hồ sơ đã xoá — hãy nhờ Toàn quyền khôi phục hồ sơ, gỡ vai trò rồi xoá lại\./);
+  assert.match(r.json.error.message, /Trong đó 1 hồ sơ đã xoá — hãy nhờ Quản trị hệ thống khôi phục hồ sơ, gỡ vai trò rồi xoá lại\./);
   assert.doesNotMatch(r.json.error.message, /Thùng rác/, "chữ người dùng thấy là «đã xoá»");
 });
 

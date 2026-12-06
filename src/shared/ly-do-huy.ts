@@ -71,7 +71,7 @@ export function docLyDoHuy(body: Record<string, unknown> | null | undefined, inp
   const muc = LY_DO_HUY.find((l) => l.chonDuoc && l.ma === ma);
   if (!muc) return { ok: false, status: 400, message: "Chọn lý do huỷ đơn." };
   if (muc.nhom === "CONG_TY_HUY" && !input.coTheChonCongTy) {
-    return { ok: false, status: 403, message: "Chỉ Quản trị hoặc Toàn quyền chọn được lý do thuộc nhóm “Công ty huỷ”." };
+    return { ok: false, status: 403, message: "Chỉ Quản trị hoặc Quản trị hệ thống chọn được lý do thuộc nhóm “Công ty huỷ”." };
   }
   if (muc.ma !== "OTHER") return { ok: true, lyDo: { ma: muc.ma, nhom: muc.nhom, ghiChu: null } };
   const g = docGhiChu(body?.ghiChu);

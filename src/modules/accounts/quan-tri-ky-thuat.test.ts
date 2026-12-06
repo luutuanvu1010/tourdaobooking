@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff } from "../../../tests/audit/harness.mjs";
+import { permissionsLabel } from "../../shared/roles.ts";
 
 const SALES = "11111111-1111-4111-8111-111111111111";
 const ADM = "33333333-3333-4333-8333-333333333333";
@@ -24,7 +25,7 @@ test("ADR-0042: Quản trị bị chặn 403 ở việc kỹ thuật còn lại 
   const w = setup();
   const r = await w.call("GET", "/api/audit", { as: ADM });
   assert.equal(r.status, 403, r.text);
-  assert.doesNotMatch(r.text, /Toàn quyền|Super Admin/i, "câu báo lỗi không nhắc vai ẩn");
+  assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống|Super Admin/i, "câu báo lỗi không nhắc vai ẩn");
   assert.equal((await w.call("POST", "/api/staff/sheet/apply", { as: SUP, body: { phones: ["0900000001"] } })).status, 404);
   assert.equal(logCount(w, "staff_synced"), 0);
 });
@@ -39,13 +40,13 @@ test("ADR-0042: Quản trị đặt lại PIN, mở khoá, gỡ Face ID cho cấ
   for (const path of [`/api/staff/${SUP}/reset-pin`, `/api/staff/${SUP}/unlock`, `/api/staff/${SUP}/passkeys/remove-all`]) {
     const r = await w.call("POST", path, { as: ADM });
     assert.ok(r.status === 403 || r.status === 503, `${path}: ${r.status}`);
-    assert.doesNotMatch(r.text, /Toàn quyền|Super Admin/i);
+    assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống|Super Admin/i);
   }
   assert.equal((await w.call("POST", `/api/staff/${SUP}/reset-pin`, { as: ADM })).status, 403);
   assert.equal(w.q("SELECT pin_hash FROM staff WHERE id = ?", SUP)[0].pin_hash, pinSup, "PIN của Toàn quyền không đổi");
   const patch = await w.call("PATCH", `/api/staff/${SUP}`, { as: ADM, body: { active: false } });
   assert.equal(patch.status, 403);
-  assert.doesNotMatch(patch.text, /Toàn quyền|Super Admin/i);
+  assert.doesNotMatch(patch.text, /Toàn quyền|Quản trị hệ thống|Super Admin/i);
 });
 
 test("ADR-0042: danh sách tài khoản — Quản trị thấy tài khoản Toàn quyền như Quản trị thường (không có SUPER_ADMIN); Toàn quyền thấy đúng", async () => {
@@ -57,6 +58,16 @@ test("ADR-0042: danh sách tài khoản — Quản trị thấy tài khoản To�
   assert.ok(!asAdm.text.includes("SUPER_ADMIN"));
   const asSup = await w.call("GET", "/api/staff", { as: SUP });
   assert.deepEqual(asSup.json.staff.find((s: any) => s.id === SUP).permissions, ["SUPER_ADMIN"]);
+});
+
+// Đặc tả 2026-12-06-doi-ten-toan-quyen: tên mới «Quản trị hệ thống» bắt đầu bằng «Quản trị» ⇒ so TRỌN nhãn trang Quản lý tài khoản dựng từ danh sách, không dò chuỗi con.
+test("ADR-0042 sau khi đổi tên quyền cao nhất: Quản trị thấy tài khoản của chủ ghi trọn chữ «Quản trị»; chủ thấy «Quản trị hệ thống»", async () => {
+  const w = setup();
+  const asAdm = await w.call("GET", "/api/staff", { as: ADM });
+  assert.equal(permissionsLabel(asAdm.json.staff.find((s: any) => s.id === SUP).permissions), "Quản trị");
+  assert.ok(!asAdm.text.includes("Quản trị hệ thống"));
+  const asSup = await w.call("GET", "/api/staff", { as: SUP });
+  assert.equal(permissionsLabel(asSup.json.staff.find((s: any) => s.id === SUP).permissions), "Quản trị hệ thống");
 });
 
 test("ADR-0038 điều 6: Toàn quyền vẫn đặt lại PIN, mở khoá, xem Nhật ký", async () => {
@@ -81,7 +92,7 @@ test("ADR-0042: Quản trị xem vai + chỉnh riêng của tài khoản Toàn q
   const r = await w.call("GET", `/api/staff/${SUP}/roles`, { as: ADM });
   assert.equal(r.status, 403, r.text);
   assert.ok(!r.text.includes("SUPER_ADMIN"));
-  assert.doesNotMatch(r.text, /Toàn quyền|Super Admin/i);
+  assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống|Super Admin/i);
   assert.equal((await w.call("GET", `/api/staff/${SALES}/roles`, { as: ADM })).status, 200);
   assert.equal((await w.call("GET", `/api/staff/${ADM}/roles`, { as: ADM })).status, 200, "tự xem của mình được");
   assert.equal((await w.call("GET", `/api/staff/${SUP}/roles`, { as: SUP })).status, 200);
@@ -91,7 +102,7 @@ test("ADR-0044: vai IT — Quản trị không gán được (403, không lộ c
   const w = setup();
   const denied = await w.call("PUT", `/api/staff/${SALES}/roles`, { as: ADM, body: { roles: ["IT"] } });
   assert.equal(denied.status, 403, denied.text);
-  assert.doesNotMatch(denied.text, /Toàn quyền|Super Admin/i);
+  assert.doesNotMatch(denied.text, /Toàn quyền|Quản trị hệ thống|Super Admin/i);
   const ok = await w.call("PUT", `/api/staff/${SALES}/roles`, { as: SUP, body: { roles: ["IT"] } });
   assert.equal(ok.status, 200, ok.text);
   const row = (await w.call("GET", "/api/staff", { as: ADM })).json.staff.find((s: any) => s.id === SALES);

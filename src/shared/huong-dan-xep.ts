@@ -79,7 +79,7 @@ export const XEP: Readonly<Record<string, XepNhom>> = {
     ],
     "Xe": [["Xe và giấy tờ xe", "xe"], ["Điều chỉnh khẩn cấp và phá lệ", "dieuPhoi"]],
     "Tiền": [["Duyệt điều chỉnh công nợ", "dieuChinhCongNo"]],
-    "Cài đặt": [["Các danh mục cài đặt", null], ["Chỉ tài khoản Toàn quyền", null]],
+    "Cài đặt": [["Các danh mục cài đặt", null], ["Chỉ tài khoản Quản trị hệ thống", null]],
     "Khi vướng": VUONG("Tình huống hay gặp", "Điều bạn không làm được — hỏi ai", "Câu hỏi thường gặp"),
   },
 };

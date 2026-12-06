@@ -13,7 +13,7 @@ export const AI_XU_LY = ["VAN_PHONG", "QUAN_TRI", "QUAN_TRI_TOAN_QUYEN", "TOAN_Q
 export const NUT_CAP_NHAT_KHACH = "Cập nhật khách theo đơn";
 export type AiXuLy = (typeof AI_XU_LY)[number];
 /** Tên VAI; thứ tự khai báo = thứ tự khi ghép chữ: Văn phòng → Quản trị → Toàn quyền. */
-const TEN_VAI = { VAN_PHONG: "Văn phòng", QUAN_TRI: "Quản trị", TOAN_QUYEN: "Toàn quyền" } as const;
+const TEN_VAI = { VAN_PHONG: "Văn phòng", QUAN_TRI: "Quản trị", TOAN_QUYEN: "Quản trị hệ thống" } as const;
 export type VaiXuLy = keyof typeof TEN_VAI;
 export const VAI_AI_XU_LY: Readonly<Record<AiXuLy, readonly VaiXuLy[]>> = {
   VAN_PHONG: ["VAN_PHONG"], QUAN_TRI: ["QUAN_TRI"], QUAN_TRI_TOAN_QUYEN: ["QUAN_TRI", "TOAN_QUYEN"], TOAN_QUYEN: ["TOAN_QUYEN"],

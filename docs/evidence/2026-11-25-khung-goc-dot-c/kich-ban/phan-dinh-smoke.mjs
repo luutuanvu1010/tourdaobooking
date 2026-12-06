@@ -79,7 +79,7 @@ try {
     await buoc(`${kho}.2`, "Kế toán: phiếu đã nộp có câu báo Toàn quyền, không có nút huỷ, không có đường trả lại", async () => {
       const s = the(qC);
       await p.waitFor(`!!document.querySelector(${JSON.stringify(`${s} [data-khoi="da-nop"]`)})`, "câu đã nộp");
-      assert.match(await p.ev(`document.querySelector(${JSON.stringify(`${s} [data-khoi="da-nop"]`)}).textContent`), /báo Toàn quyền/);
+      assert.match(await p.ev(`document.querySelector(${JSON.stringify(`${s} [data-khoi="da-nop"]`)}).textContent`), /báo Quản trị hệ thống/);
       assert.equal(await p.ev(`!!document.querySelector(${JSON.stringify(`${s} [data-action="huy-khoan"]`)})`), false, "nút huỷ phải ẩn");
       assert.equal(await p.ev(`!!document.querySelector(${JSON.stringify(`${s} [data-action="tra-lai"]`)})`), false, "không có đường trả lại");
       assert.equal(await p.ev(`!!document.querySelector(${JSON.stringify(`${the(qD)} [data-action="huy-khoan"]`)})`), true, "khoản chưa nộp vẫn huỷ được");

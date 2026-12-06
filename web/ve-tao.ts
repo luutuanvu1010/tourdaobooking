@@ -206,7 +206,7 @@ export async function dungKhoiTaoVe(khung: HTMLElement, o: { danhMuc: Api.Catalo
           const daHuy = await huyLo();
           baoLoi(anh.size > TOI_DA_BYTE_ANH
             ? `Ảnh vé thứ ${i + 1} nặng quá 3 MB. ${daHuy ? "Đã huỷ lô, chưa có vé nào vào kho." : "Lô chưa xong: bấm «Huỷ lô» ở danh sách bên dưới."}`
-            : `Máy không đọc lại được mã trên vé thứ ${i + 1}. ${daHuy ? "Đã huỷ lô, chưa có vé nào vào kho." : "Lô chưa xong: bấm «Huỷ lô» ở danh sách bên dưới."} Thử lại; lặp lại thì báo Toàn quyền.`);
+            : `Máy không đọc lại được mã trên vé thứ ${i + 1}. ${daHuy ? "Đã huỷ lô, chưa có vé nào vào kho." : "Lô chưa xong: bấm «Huỷ lô» ở danh sách bên dưới."} Thử lại; lặp lại thì báo Quản trị hệ thống.`);
           trangThai.hidden = true;
           return;
         }

@@ -903,7 +903,7 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
       const lyDo = oLyDo("Vì sao từ chối (bắt buộc)");
       nut.push(hangXacNhan({
         nhan: "Từ chối", action: "coc-tu-choi-ngoai", nutGhi: "Từ chối",
-        cau: "Từ chối dòng này (Toàn quyền ghi lại được).", o: [h("label", null, "Lý do", lyDo)],
+        cau: "Từ chối dòng này (Quản trị hệ thống ghi lại được).", o: [h("label", null, "Lý do", lyDo)],
         kiem: () => (lyDo.value.trim() ? null : "Nhập lý do từ chối."),
         ghi: () => api(`/api/orders/${encodeURIComponent(order.id)}/coc/hoan-ngoai/${encodeURIComponent(g.id)}/xac-nhan`, { method: "POST", body: { dongY: false, lyDo: lyDo.value.trim() } }),
         bao: "Đã từ chối dòng đã hoàn ngoài hệ thống.",
@@ -1104,7 +1104,7 @@ function khoiPhanDinh(order: Order, t: Api.OrderPaymentsResponse): HTMLElement |
   return h("div", { class: "pay-inline", "data-khoi": "phan-dinh" },
     hangXacNhan({
       nhan: "Đề nghị phân định", action: "de-nghi-phan-dinh", nutGhi: "Gửi đề nghị",
-      cau: "Khách cần được hoàn hoặc bồi thường, hoặc sổ đã ghi nhầm sau khi đơn đã tới bước Khách đã trả đủ: gửi đề nghị để Quản trị hoặc Toàn quyền phân định ai chịu.",
+      cau: "Khách cần được hoàn hoặc bồi thường, hoặc sổ đã ghi nhầm sau khi đơn đã tới bước Khách đã trả đủ: gửi đề nghị để Quản trị hoặc Quản trị hệ thống phân định ai chịu.",
       o: [h("label", null, "Số tiền đề nghị (₫)", so), h("label", null, "Lý do", lyDo)],
       kiem: () => (parseMoney(so.value) <= 0 ? "Nhập số tiền." : lyDo.value.trim().length < 10 ? "Lý do ít nhất 10 ký tự." : null),
       ghi: () => api("/api/ledger/phan-dinh", { method: "POST", body: { orderId: order.id, soTien: parseMoney(so.value), lyDo: lyDo.value.trim() } }),

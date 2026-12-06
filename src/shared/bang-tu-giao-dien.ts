@@ -94,6 +94,8 @@ export const TU_DA_LOAI: readonly TuDaLoai[] = [
   // Ba tên họ hàng «Ghi khoản thu này», «Ghi khoản thu đòi được», «Ghi khoản thu và huỷ phần này» chưa đổi (ngoài phạm vi đặc tả 2026-11-20).
   { cam: /Ghi khoản thu(?! này| đòi được| và huỷ)/u, thay: "Nhập khoản thu", nguon: "chủ 2026-11-20 (đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md, H3; áp cho mọi vai)" },
   { cam: /Xem công nợ với Tour Đảo/u, thay: "Thanh toán đơn này cho công ty Tour Đảo", nguon: "chủ 2026-11-20 (đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md, H3)" },
+  // Tên quyền cao nhất (mã `SUPER_ADMIN` giữ nguyên). Phân biệt hoa thường: chữ thường theo nghĩa thông thường («toàn quyền quyết định») không bị chặn.
+  { cam: /Toàn [Qq]uyền|TOÀN QUYỀN/u, thay: "Quản trị hệ thống", nguon: "chủ 2026-12-05 (nguyên văn «Đồng ý cả 3 nhưng thêm lưu ý, Đổi chữ Toàn quyền thành Quản trị hệ thống để tế nhị hơn»); đặc tả docs/superpowers/specs/2026-12-06-doi-ten-toan-quyen.md, chủ duyệt 2026-12-06" },
 ];
 
 /** Chữ «đảo» là hòn đảo (tên công ty, tên tour) — gỡ khỏi chuỗi trước khi so với dòng «Đảo» ở trên. */

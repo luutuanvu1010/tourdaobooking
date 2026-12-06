@@ -213,7 +213,7 @@ function ve(): void {
 }
 
 async function main(): Promise<void> {
-  if (!can(staff, "admin.manage")) return showError(errorEl, "Chỉ Quản trị, Toàn quyền xem và sửa được lý do điều phối.");
+  if (!can(staff, "admin.manage")) return showError(errorEl, "Chỉ Quản trị, Quản trị hệ thống xem và sửa được lý do điều phối.");
   try {
     await nap();
   } catch (err) {

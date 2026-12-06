@@ -48,7 +48,7 @@ let laRong = false; // giá trị đã thấy ở lần đo trước, chỉ đ�
 const rong = (): boolean => beRongMain() >= 800;
 
 if (!can(staff, "ledger.view")) {
-  trangThaiToanTrang("403", { cau: "Trang Sổ công nợ chỉ Kế toán và Toàn quyền xem được.", trangDau: homeRedirect(staff) ?? "/" });
+  trangThaiToanTrang("403", { cau: "Trang Sổ công nợ chỉ Kế toán và Quản trị hệ thống xem được.", trangDau: homeRedirect(staff) ?? "/" });
 } else {
   noiDungEl.hidden = false;
   let so: Api.SoCongNoResponse | null = null;

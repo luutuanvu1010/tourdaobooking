@@ -374,6 +374,9 @@ test("(8) Toàn quyền làm cả hai bước ⇒ thành công, dòng quyết đ
   await xacMinh(w, a, SUP);
   const r = await duyet(w, SUP, a);
   assert.equal(r.status, 200, r.text);
+  // Đặc tả 2026-12-06-doi-ten-toan-quyen: dòng nhật ký MỚI ghi tên quyền mới (dòng đã ghi trước đó giữ nguyên chữ cũ).
+  const nkTao = String(w.q("SELECT detail FROM audit_log WHERE action = 'staff_created' ORDER BY created_at DESC LIMIT 1")[0].detail);
+  assert.ok(nkTao.endsWith("; Quản trị hệ thống làm cả hai bước"), nkTao);
   assert.equal(w.q("SELECT super_admin_flag FROM dk_decision WHERE registration_id = ?", a)[0].super_admin_flag, 1);
   const pa = reg(w, a).party_id;
   assert.deepEqual([...new Set(w.q("SELECT verifier_touched_account v FROM pty_verification WHERE party_id = ?", pa).map((x: any) => x.v))], [1]);

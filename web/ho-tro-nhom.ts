@@ -33,7 +33,7 @@ export function veNhomHoTro(goc: HTMLElement): void {
       noiDung,
       h("div", { class: "ht-nhom-chan" }, nutThem, demNgung),
       dsNgung,
-      h("p", { class: "muted ht-nhom-ghi-chu" }, `Nhạy cảm: ${CAU_NHAY_CAM} Gạt công tắc là lưu ngay. Nhóm Kỹ thuật không ngưng được. Yêu cầu gửi vào nhóm chưa có thành viên chỉ Toàn quyền xử lý được.`)),
+      h("p", { class: "muted ht-nhom-ghi-chu" }, `Nhạy cảm: ${CAU_NHAY_CAM} Gạt công tắc là lưu ngay. Nhóm Kỹ thuật không ngưng được. Yêu cầu gửi vào nhóm chưa có thành viên chỉ Quản trị hệ thống xử lý được.`)),
   );
 
   async function tai(): Promise<void> {

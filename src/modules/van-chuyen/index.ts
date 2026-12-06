@@ -97,12 +97,12 @@ import {
 } from "./tien-xe-lenh";
 import { findRate, listRoutes, listSizes } from "./tien-xe-repo";
 import { MA_TUYEN_CO_RE, docCoXeMoi, docKetThucGia, docSuaCoXe, docSuaTuyen, docThemGia, docTuyenMoi } from "./tien-xe-than";
-const CAN_GIA = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị, Toàn quyền xem và nhập bảng giá thuê xe.");
+const CAN_GIA = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị, Quản trị hệ thống xem và nhập bảng giá thuê xe.");
 // ADR-0057 T2 C9 (kế hoạch Đợt 4 Task 10): chi phí chuyến xe thuê + bảng kê — chỉ route hỏi transport.cost.*; thân mỏng, xử lý ở tien-xe-chi-phi.ts.
 import type { ChiPhiChuyenResponse, NhomBangKeDto } from "../../shared/contracts";
 import { docBangKe, docChiPhiChuyen, lenhChupLai, lenhDaoDong, lenhDieuChinh, lenhGiaThoaThuan, nhaXeCuaDongMoi } from "./tien-xe-chi-phi";
 import { BANG_KE_TOI_DA_NGAY, NHOM_BANG_KE, docChupLai, docDaoDong, docDieuChinh, docGiaThoaThuan } from "./tien-xe-than";
-const CAN_CHI_PHI = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị, Toàn quyền xem và sửa chi phí xe thuê.");
+const CAN_CHI_PHI = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị, Quản trị hệ thống xem và sửa chi phí xe thuê.");
 const ID_CHUYEN_RE = /^[A-Za-z0-9-]{3,64}$/;
 /** Phản hồi sau một lệnh ghi chi phí: chi phí HIỆN TẠI của chuyến (201 khi vừa ghi, 200 khi gửi lại cùng requestId). */
 async function phanHoiChiPhi(db: D1Database, tripId: string, nhan: (ids: readonly string[]) => Promise<Map<string, string> | null>, r: { ok: true; lap: boolean } | { ok: false; res: Response } | null): Promise<Response> {
@@ -139,7 +139,7 @@ import { deNghiById, deNghiByRequest, deNghiCuaChuyen, deNghiTheoNgay, kiemCuaDe
 import { xeNhanChoDeNghi } from "./cuu-ho";
 const CAN_CHUYEN_KHACH = () => error(403, "forbidden", "Tài khoản này không nhờ / nhận chuyển khách được.");
 const KHONG_CO_DE_NGHI = () => error(404, "not_found", "Không tìm thấy đề nghị chuyển khách.");
-const CAN_DUYET_DE_NGHI = () => error(403, "forbidden", "Chỉ Quản trị, Toàn quyền duyệt / bác đề nghị chuyển khách.");
+const CAN_DUYET_DE_NGHI = () => error(403, "forbidden", "Chỉ Quản trị, Quản trị hệ thống duyệt / bác đề nghị chuyển khách.");
 /** Kết quả của lệnh đề nghị theo loại sự kiện của nó (lệnh lặp trả kết quả của lần đầu). */
 const KET_QUA_CUA_SU_KIEN: Readonly<Record<string, KetQuaDeNghi>> = {
   TRANSFER_SENT: "DA_GUI", TRANSFER_WITHDRAWN: "DA_RUT", TRANSFER_DECLINED: "KHONG_NHAN", TRANSFER_EXPIRED: "HET_HAN", TRANSFER_ESCALATED: "LEO_THANG",
@@ -205,7 +205,7 @@ async function khungCuaNguoiGoi(db: D1Database, nen: NenChuyen, staff: StaffProf
 /** Văn phòng bấm thay: người bấm = tài khoản văn phòng; `bamThay` trừ khi chính người đó là tài xế đang lái chuyến. */
 const nguoiBamVanPhong = (staff: StaffProfile, nen: NenChuyen): NguoiBam => ({ id: staff.id, bamThay: !dangLai(nen, staff) });
 // ADR-0051 (Task A-GB): nhắc "gọi báo khách" khi giờ hẹn đổi — mốc giờ hẹn của chặng, họ lệnh "Đã gọi báo" / "Bỏ đánh dấu", danh sách nhắc.
-const CAN_GOI_BAO = () => error(403, "forbidden", "Chỉ người lập đơn, người phụ trách đơn, Quản trị, Toàn quyền ghi được \"đã gọi báo\".");
+const CAN_GOI_BAO = () => error(403, "forbidden", "Chỉ người lập đơn, người phụ trách đơn, Quản trị, Quản trị hệ thống ghi được \"đã gọi báo\".");
 const KHONG_CO_CHANG = () => error(404, "not_found", "Không tìm thấy lượt đưa đón.");
 /**
  * Quyền bấm "Đã gọi báo" / "Bỏ đánh dấu" trên chặng của đơn `orderId` — ĐÚNG lời gọi của route ghi (GB2): ô `trip.call_ack` với người lập (`ownerId`) và người
@@ -295,7 +295,7 @@ const chinhSachTuDong = (cu: NonNullable<Awaited<ReturnType<typeof currentDispat
   departureWindowMinutes: cu.departure_window_minutes, refuseLeadMinutes: cu.refuse_lead_minutes, officePhone: cu.office_phone, acceptWaitMinutes: cu.accept_wait_minutes,
   autoConfirmTransfer: cu.auto_confirm_transfer === 1,
 });
-const CHI_QUAN_TRI_MOC = () => error(403, "forbidden", "Chỉ Quản trị hoặc Toàn quyền đặt được hạn chốt trước giờ đón.");
+const CHI_QUAN_TRI_MOC = () => error(403, "forbidden", "Chỉ Quản trị hoặc Quản trị hệ thống đặt được hạn chốt trước giờ đón.");
 const CHI_TOAN_QUYEN = () => error(403, "forbidden", "Chỉ người phụ trách hệ thống xem và đổi được chính sách điều phối xe.");
 const LOI_KHOA_NGOAI = /FOREIGN KEY constraint failed/;
 const toPolicyDto = (r: DispatchPolicyRow, currentId: string | null, nhan: ReadonlyMap<string, string> | null): DispatchPolicyDto => ({
@@ -2197,7 +2197,7 @@ export const vanChuyenModule: AppModule = {
       }
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.refuse", { assigned })) {
-        return can(staff, "trip.refuse") ? error(403, "forbidden", "Toàn quyền không từ chối thay — đổi người bằng xếp xe.") : KHONG_CO_CHUYEN();
+        return can(staff, "trip.refuse") ? error(403, "forbidden", "Quản trị hệ thống không từ chối thay — đổi người bằng xếp xe.") : KHONG_CO_CHUYEN();
       }
       const than = docTuChoi(body);
       if (!than.ok) return error(400, than.code, than.message);

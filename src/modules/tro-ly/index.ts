@@ -252,12 +252,12 @@ export const troLyModule: AppModule = {
     // ---- Bảng điều khiển (ADR-0069 điều 1): chỉ Toàn quyền — cổng office + ô settings.ops ở MỌI route dưới đây ----
 
     route("GET", "/api/tro-ly/cai-dat", "office", async ({ env, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền xem được cài đặt trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống xem được cài đặt trợ lý.");
       return json(await trangThaiCaiDat(env) satisfies TroLyCaiDatResponse);
     }),
 
     route("POST", "/api/tro-ly/cai-dat", "office", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi được cài đặt trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được cài đặt trợ lý.");
       const input = kiemCaiDat(await readJson(request));
       if (!input.ok) return error(400, "invalid_input", input.message);
       const at = new Date().toISOString();
@@ -266,7 +266,7 @@ export const troLyModule: AppModule = {
     }),
 
     route("POST", "/api/tro-ly/vai", "office", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi được cài đặt trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được cài đặt trợ lý.");
       const input = kiemVai(await readJson(request));
       if (!input.ok) return error(400, "invalid_input", input.message);
       const db = env.DB;
@@ -278,7 +278,7 @@ export const troLyModule: AppModule = {
     }),
 
     route("POST", "/api/tro-ly/thu-khoa", "office", async ({ env, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền thử được key.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống thử được key.");
       const khoa = khoaCua(env);
       if (!khoa) return json(ketQuaThuKhoa({ chuaDat: true }) satisfies TroLyThuKhoaResponse);
       // ADR-0073 B10: thử với MẪU ĐANG CHỌN; lượt ghi la_thu = 1 (tính tiền tháng, không tính trần ngày).
@@ -300,12 +300,12 @@ export const troLyModule: AppModule = {
     }),
 
     route("GET", "/api/tro-ly/loi-dan", "office", async ({ env, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền xem được lời dặn trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống xem được lời dặn trợ lý.");
       return json(await loiDanPhanHoi(env.DB) satisfies TroLyLoiDanResponse);
     }),
 
     route("POST", "/api/tro-ly/loi-dan", "office", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi được lời dặn trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được lời dặn trợ lý.");
       const input = kiemLoiDan(await readJson(request));
       if (!input.ok) return error(400, "invalid_input", input.message);
       const at = new Date().toISOString();
@@ -314,12 +314,12 @@ export const troLyModule: AppModule = {
     }),
 
     route("GET", "/api/tro-ly/ngu-canh", "office", async ({ env, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền xem được ngữ cảnh trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống xem được ngữ cảnh trợ lý.");
       return json(await nguCanhPhanHoi(env.DB) satisfies TroLyNguCanhResponse);
     }),
 
     route("POST", "/api/tro-ly/ngu-canh", "office", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền thêm được ngữ cảnh trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống thêm được ngữ cảnh trợ lý.");
       const input = kiemNguCanh(await readJson(request));
       if (!input.ok) return error(400, "invalid_input", input.message);
       const db = env.DB;
@@ -330,7 +330,7 @@ export const troLyModule: AppModule = {
     }),
 
     route("PUT", "/api/tro-ly/ngu-canh/:id", "office", async ({ env, request, params, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền sửa được ngữ cảnh trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống sửa được ngữ cảnh trợ lý.");
       const id = params.id!;
       if (!UUID_RE.test(id)) return error(404, "not_found", "Không tìm thấy đoạn ngữ cảnh.");
       const input = kiemNguCanh(await readJson(request));
@@ -345,12 +345,12 @@ export const troLyModule: AppModule = {
     // ADR-0073 Đ1, Đ2: bộ não (mẫu, mức suy nghĩ, độ dài, token ra, TOÀN BỘ lời nhắc) — chỉ Toàn quyền. Lưu = thêm bản (chỉ-thêm); "quay lại" / "khôi phục mặc
     // định" = giao diện gửi lại nội dung qua CHÍNH route này (kiemBoNao chạy lại). Nhật ký chỉ ghi PHẦN đổi (B7), không nội dung.
     route("GET", "/api/tro-ly/bo-nao", "office", async ({ env, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền xem được bộ não trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống xem được bộ não trợ lý.");
       return json(await boNaoPhanHoi(env.DB) satisfies TroLyBoNaoResponse);
     }),
 
     route("PUT", "/api/tro-ly/bo-nao", "office", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi được bộ não trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được bộ não trợ lý.");
       const input = kiemBoNao(await readJson(request));
       if (!input.ok) return error(400, "invalid_input", input.message);
       const db = env.DB;
@@ -361,7 +361,7 @@ export const troLyModule: AppModule = {
     }),
 
     route("GET", "/api/tro-ly/bo-nao/lich-su", "office", async ({ env, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền xem được lịch sử bộ não.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống xem được lịch sử bộ não.");
       const ds = await cacBanBoNao(env.DB);
       return json({
         cacBan: ds.slice(0, TRANG_BAN_BO_NAO).map((b, i) => ({
@@ -377,7 +377,7 @@ export const troLyModule: AppModule = {
     // Không ghi audit_log: lượt thử không đổi cấu hình; dấu vết là dòng tl_luot_hoi (người, ngày, mẫu, tiền — không nội dung).
     // ADR-0082: cùng `kiemTranTruocKhiGoi` + `timDoanTheoNghia` với route hỏi; trả thêm `doanDaChon` + `chiPhiVanNghiaMicroUsd`.
     route("POST", "/api/tro-ly/thu", "office", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền thử được trợ lý.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống thử được trợ lý.");
       const body = await readJson(request);
       const bn = kiemBoNao((body?.boNao ?? null) as Record<string, unknown> | null);
       if (!bn.ok) return error(400, "invalid_input", bn.message);
@@ -435,7 +435,7 @@ export const troLyModule: AppModule = {
 
     // ADR-0069 điều 5: lịch sử hỏi đáp — chỉ Toàn quyền; lọc ngày (YYYY-MM-DD, giờ VN), người, vai; tìm chữ; 30 dòng mỗi trang. Không route xoá.
     route("GET", "/api/tro-ly/lich-su", "office", async ({ env, url, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền xem được lịch sử hỏi đáp.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống xem được lịch sử hỏi đáp.");
       const sp = url.searchParams;
       const ngay = (k: string): string | null | undefined => {
         const v = sp.get(k)?.trim();

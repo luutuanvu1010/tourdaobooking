@@ -11,7 +11,7 @@ export const PERMISSION_LABEL: Record<PermissionCode, string> = {
   ADMIN: "Quản trị",
   FIELD: "Hướng dẫn viên",
   PARTNER: "Đối tác",
-  SUPER_ADMIN: "Toàn quyền", // ADR-0018 điều 4: bỏ chữ Anh "Super Admin" lộ ra người dùng
+  SUPER_ADMIN: "Quản trị hệ thống", // ADR-0018 điều 4: bỏ chữ Anh "Super Admin" lộ ra người dùng
   INTERN: "Thực tập", // ADR-0018 điều 4
   DRIVER: "Tài xế", // ADR-0040 D3: tài xế công ty là nhân viên có tài khoản (vai "Tài xế công ty", mã vai DRIVER_INTERNAL)
   DRIVER_PARTNER: "Tài xế đối tác", // ADR-0048 D2: tài xế của nhà xe đối tác (vai "Tài xế đối tác", mã vai DRIVER_EXTERNAL) — khác quyền DRIVER

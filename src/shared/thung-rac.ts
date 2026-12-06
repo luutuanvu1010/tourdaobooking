@@ -35,7 +35,7 @@ export function maHoacNhanDaXoa(ds: readonly { ma: string; daXoa: boolean }[]): 
  * Câu chỉ cách gỡ, nối SAU câu chặn của gộp hồ sơ khi danh sách đơn có «Đơn đã xoá»: đơn ở Thùng rác không sửa, không thu tiền được cho tới khi khôi phục (chủ chọn 2026-12-03,
  * «theo khuyến nghị cả ba câu»). Danh sách chỉ có đơn còn sống ⇒ chuỗi rỗng.
  */
-export const veKhoiPhucTruoc = (maDon: readonly string[]): string => (maDon.includes(CHU_DON_DA_XOA) ? ` ${CHU_DON_DA_XOA} thì nhờ Toàn quyền «Khôi phục» trước.` : "");
+export const veKhoiPhucTruoc = (maDon: readonly string[]): string => (maDon.includes(CHU_DON_DA_XOA) ? ` ${CHU_DON_DA_XOA} thì nhờ Quản trị hệ thống «Khôi phục» trước.` : "");
 
 /** Câu hỏi DUY NHẤT của hộp «Xoá», dùng chung cho mọi loại bản ghi (lời chủ 2026-12-03; ADR-0238 mục «Bổ sung sau duyệt»). */
 export const CAU_HOI_XOA = "Bạn có chắc chắn muốn xoá hay không? Đây là thao tác không thể đảo ngược.";

@@ -226,7 +226,7 @@ function ve(): void {
 
 async function main(): Promise<void> {
   if (!can(staff, "settings.ops")) {
-    trangThaiToanTrang("403", { cau: "Chỉ Toàn quyền xem và đổi được điều kiện cho xe chạy.", trangCha: { nhan: "Chính sách điều phối", href: "/chinh-sach-dieu-phoi" } });
+    trangThaiToanTrang("403", { cau: "Chỉ Quản trị hệ thống xem và đổi được điều kiện cho xe chạy.", trangCha: { nhan: "Chính sách điều phối", href: "/chinh-sach-dieu-phoi" } });
     return;
   }
   try {

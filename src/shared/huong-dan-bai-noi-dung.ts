@@ -34,7 +34,7 @@ export const BAI_VIEC: readonly BaiViec[] = [
     trang: "veKho",
     o: ["ve.kho.manage"], // bài này là của màn Kho vé; ADR-0170 mở ve.cap.send cho Đối tác nhưng Đối tác không vào kho, nên không tính ô này (bài riêng của Đối tác ở huong-dan-doi-tac.ts)
     gioiHan: [
-      `Mỗi lô mặc định tối đa ${TRAN_LO_MAC_DINH} vé; Toàn quyền đổi được từ ${TRAN_LO_NHO_NHAT} đến ${TRAN_LO_LON_NHAT}`,
+      `Mỗi lô mặc định tối đa ${TRAN_LO_MAC_DINH} vé; Quản trị hệ thống đổi được từ ${TRAN_LO_NHO_NHAT} đến ${TRAN_LO_LON_NHAT}`,
       `Mỗi ảnh tối đa ${SO_MB_ANH} MB, ảnh JPG hoặc PNG`,
       `Ảnh của lô đã huỷ lưu ${NGAY_LUU_ANH_LO_HUY} ngày`,
       `Đường dẫn cho khách hết hạn sau ngày dùng cuối ${NGAY_HAN_DUONG_DAN_SAU_NGAY_DUNG} ngày`,
@@ -65,8 +65,8 @@ export const BAI_VIEC: readonly BaiViec[] = [
 | Nhập xong máy báo dịch vụ đang tắt ô «Có vé» | Báo Quản trị bật ô này ở màn Dịch vụ & giá. Sau đó đơn chưa tới ngày đi sẽ báo thiếu vé và cấp được vé. |
 | Lỗi giữa chừng khi nhập | Bấm [[Huỷ lô]] rồi nhập lại từ đầu. |
 | Nhập xong mới thấy khai sai, chưa có vé nào được giữ | Bấm [[Huỷ lô]] rồi nhập lại cho đúng. |
-| Khai sai và đã có vé được giữ cho đơn | Bấm [[Huỷ lô]] ở lô đó, đọc con số máy hiện (bao nhiêu vé huỷ, bao nhiêu vé giữ nguyên vì đã dùng, bao nhiêu đơn được cấp vé thay), ghi lý do rồi xác nhận. Có vé đã gửi khách thì gõ đúng số vé đó vào ô xác nhận, vì khách còn cầm vé cũ nhưng vé đó hết dùng được; máy chưa tự báo ai, nên bạn mở từng đơn đó và gửi lại vé thay. Lô hãng ngoài đã cấp chỉ Quản lý bán hàng, Quản trị và Toàn quyền huỷ được; Bán hàng vẫn huỷ được lô nhập dở chưa cấp cho đơn nào. |
-| Một vé sai hoặc cần thu hồi | Gõ số sê-ri của vé vào ô «Số sê-ri của vé» rồi bấm [[Tìm vé]], hoặc bấm [[Xem vé]] ở lô chứa vé. Bấm [[Huỷ vé]], ghi lý do. Vé đang giữ cho đơn thì máy cấp vé khác; vé đã gửi khách thì gõ lại bốn chữ cuối số sê-ri để xác nhận, rồi phải gửi lại vé thay. Vé đã dùng không huỷ được; vé hãng ngoài đã mở cũng không. Vé hãng ngoài chỉ Quản lý bán hàng, Quản trị và Toàn quyền huỷ được. |
+| Khai sai và đã có vé được giữ cho đơn | Bấm [[Huỷ lô]] ở lô đó, đọc con số máy hiện (bao nhiêu vé huỷ, bao nhiêu vé giữ nguyên vì đã dùng, bao nhiêu đơn được cấp vé thay), ghi lý do rồi xác nhận. Có vé đã gửi khách thì gõ đúng số vé đó vào ô xác nhận, vì khách còn cầm vé cũ nhưng vé đó hết dùng được; máy chưa tự báo ai, nên bạn mở từng đơn đó và gửi lại vé thay. Lô hãng ngoài đã cấp chỉ Quản lý bán hàng, Quản trị và Quản trị hệ thống huỷ được; Bán hàng vẫn huỷ được lô nhập dở chưa cấp cho đơn nào. |
+| Một vé sai hoặc cần thu hồi | Gõ số sê-ri của vé vào ô «Số sê-ri của vé» rồi bấm [[Tìm vé]], hoặc bấm [[Xem vé]] ở lô chứa vé. Bấm [[Huỷ vé]], ghi lý do. Vé đang giữ cho đơn thì máy cấp vé khác; vé đã gửi khách thì gõ lại bốn chữ cuối số sê-ri để xác nhận, rồi phải gửi lại vé thay. Vé đã dùng không huỷ được; vé hãng ngoài đã mở cũng không. Vé hãng ngoài chỉ Quản lý bán hàng, Quản trị và Quản trị hệ thống huỷ được. |
 | Huỷ nhầm một vé hãng ngoài | Vé chưa từng giữ cho đơn thì nhập lại đúng ảnh vé đó vào một lô là được. Ở danh sách vé của lô, dòng vé đã huỷ ghi huỷ lúc nào, ai huỷ, lý do, và «Nhập lại được», «Đã nhập lại» hoặc «Không nhập lại được». Vé từng giữ cho đơn không nhập lại được. |
 | Lô hoặc vé nhiều, không thấy hết | Danh sách chia trang, mỗi trang 50 dòng: bấm «Trang sau» và «Trang trước», hoặc tìm vé theo số sê-ri. |
 | Ảnh bị loại vì không đọc được QR | Tải lại ảnh gốc từ nhà cung cấp, vì chưa gõ tay được mã vé. |
@@ -125,7 +125,7 @@ export const BAI_VIEC: readonly BaiViec[] = [
 1. Mở **Đối chiếu vé** rồi chọn **Ngày đi**.
 2. Xem bảng **Khách theo đơn và vé đã dùng**: mỗi dịch vụ có vé Tour Đảo một dòng, gồm khách theo đơn đã xác nhận, khách đã quét «Đã dùng» và chênh lệch.
 3. Xem bảng **Người quét trong ngày** để biết mỗi người quét bao nhiêu lượt, bị từ chối và bỏ bao nhiêu.
-4. Quản trị và Toàn quyền còn thấy **Lượt đã dùng có thể bỏ**: bấm [[Bỏ lượt quét]] ở lượt quét nhầm, ghi lý do rồi bấm lần nữa. Người khác chỉ tự bỏ được lượt của mình trong 5 phút ở màn **Quét vé**.
+4. Quản trị và Quản trị hệ thống còn thấy **Lượt đã dùng có thể bỏ**: bấm [[Bỏ lượt quét]] ở lượt quét nhầm, ghi lý do rồi bấm lần nữa. Người khác chỉ tự bỏ được lượt của mình trong 5 phút ở màn **Quét vé**.
 5. Cuối trang, **Sổ vé Tour Đảo** cho biết vé đang ở đâu: trong kho, đã cấp chưa mở, đã mở chưa dùng, đã dùng hay đã huỷ.
 
 ### Điều dễ sai
@@ -163,12 +163,12 @@ export const BAI_VIEC: readonly BaiViec[] = [
     noiDung: `### Các bước
 1. Mở **Dịch vụ & giá**.
 2. Tìm vé ở ô tìm, ví dụ gõ «buffet».
-3. Gạt công tắc **Cần kiểm vé** của vé đó. Quản trị, Toàn quyền bấm vào dòng vé trước: công tắc nằm ở phần mở ra bên dưới dòng.
-4. Muốn áp cho mọi vé của một nhóm: Quản trị, Toàn quyền bấm dòng nhóm ở khối **Nhóm dịch vụ** rồi gạt công tắc **Cần kiểm vé** ở đầu khối dịch vụ; Quản lý bán hàng mở nhóm rồi gạt công tắc **Cả nhóm cần kiểm vé**.
+3. Gạt công tắc **Cần kiểm vé** của vé đó. Quản trị, Quản trị hệ thống bấm vào dòng vé trước: công tắc nằm ở phần mở ra bên dưới dòng.
+4. Muốn áp cho mọi vé của một nhóm: Quản trị, Quản trị hệ thống bấm dòng nhóm ở khối **Nhóm dịch vụ** rồi gạt công tắc **Cần kiểm vé** ở đầu khối dịch vụ; Quản lý bán hàng mở nhóm rồi gạt công tắc **Cả nhóm cần kiểm vé**.
 
 ### Điều dễ sai
 - Vé đã gạt riêng không đổi theo nhóm nữa. Ví dụ nhóm đang bật mà một vé gạt tắt thì vé đó không cần kiểm vé.
-- Công tắc **Nhân viên tự kiểm vé đơn mình lập** chỉ Toàn quyền đổi được. Đang bật thì người kiểm vé tự quyết được đơn do chính mình lập. Đối tác và Thực tập luôn chờ người khác.`,
+- Công tắc **Nhân viên tự kiểm vé đơn mình lập** chỉ Quản trị hệ thống đổi được. Đang bật thì người kiểm vé tự quyết được đơn do chính mình lập. Đối tác và Thực tập luôn chờ người khác.`,
   },
   {
     id: "gioi-han-nhap-hoa-hong",
@@ -197,7 +197,7 @@ export const BAI_VIEC: readonly BaiViec[] = [
     o: ["credit.limit.write"],
     gioiHan: [],
     neo: ["web/o-tra-sau.ts", "web/an-han-tra-sau.ts", "src/shared/han-muc-tra-sau-hien-thi.ts"],
-    moDau: "Đối tác được cấp hạn mức trả sau thì đặt được đơn trả sau: vé mở trước, tiền thu sau trong thời hạn trả tính bằng giờ (ADR-0172). Quản trị và Toàn quyền cấp, điều chỉnh, đóng hạn mức; Kế toán chỉ xem.",
+    moDau: "Đối tác được cấp hạn mức trả sau thì đặt được đơn trả sau: vé mở trước, tiền thu sau trong thời hạn trả tính bằng giờ (ADR-0172). Quản trị và Quản trị hệ thống cấp, điều chỉnh, đóng hạn mức; Kế toán chỉ xem.",
     noiDung: `### Các bước
 1. Mở **Cấp độ đại lý**, tìm đối tác, bấm chữ ở cột **Trả sau** của dòng đó (đối tác chưa có hạn mức thì ô ghi «Chưa cấp», hoặc «Chưa cấp hạn mức» nếu đối tác đang nợ đơn Trả sau theo dịch vụ).
 2. Bảng mở ra đã điền sẵn số gợi ý của cấp (nếu có). Sửa **Hạn mức (đồng)**, **Thời hạn trả (giờ)** và **Ân hạn (giờ)** nếu cần.
@@ -207,11 +207,11 @@ export const BAI_VIEC: readonly BaiViec[] = [
 - Thời hạn trả tính từ lúc đơn được xác nhận. Ví dụ 36 giờ: đơn xác nhận 8 giờ sáng thứ Hai thì hạn trả là 8 giờ tối thứ Ba.
 - Trong ân hạn, Nền tảng chỉ báo «Quá hạn, đang trong ân hạn», chưa chặn gì. Hết ân hạn mà còn nợ thì đối tác không đặt thêm đơn trả sau được, vé chưa mở cũng không mở được.
 - Đổi số mới chỉ áp cho đơn xác nhận sau đó; đơn đã xác nhận giữ hạn trả cũ.
-- Quản trị chỉ đặt được hạn mức tới **Mức tối đa Quản trị được cấp** do Toàn quyền đặt ở khối **Hạn mức trả sau** cuối màn. Chưa có mức này thì Quản trị chưa cấp được cho ai.
+- Quản trị chỉ đặt được hạn mức tới **Mức tối đa Quản trị được cấp** do Quản trị hệ thống đặt ở khối **Hạn mức trả sau** cuối màn. Chưa có mức này thì Quản trị chưa cấp được cho ai.
 - Không ai tự cấp hạn mức trả sau cho hồ sơ của chính mình.
 - Đối tác không thấy con số hạn mức, chỉ thấy mình được trả sau và số giờ phải trả. Đối tác đang được trả sau chỉ thấy lựa chọn «Trả sau», không tự chọn Thanh toán ngay được; muốn một đơn trả ngay thì văn phòng lập hộ. «Thanh toán ngay» chỉ hiện lại cho đối tác khi còn đơn quá hạn, hoặc khi đơn vượt hạn mức (đối tác được báo chọn Thanh toán ngay hoặc liên hệ Tour Đảo).
 - Bấm [[Đóng hạn mức]] (rồi xác nhận ở hộp hỏi) thì đối tác không đặt thêm đơn trả sau được, nhưng nợ cũ vẫn phải thu. Muốn giữ thì bấm «Giữ hạn mức». Đối tác còn nợ thì chưa ngừng tài khoản hay gỡ vai trò đối tác được.
-- Ngay dưới khối **Hạn mức trả sau** có thẻ **Khách của đối tác trả cho Công ty**: chỉ Toàn quyền bật, tắt. Tắt thì đơn đối tác lập từ lúc đó chỉ do chính đối tác ghi khoản thu và không có QR thanh toán; đơn đã lập giữ nguyên.
+- Ngay dưới khối **Hạn mức trả sau** có thẻ **Khách của đối tác trả cho Công ty**: chỉ Quản trị hệ thống bật, tắt. Tắt thì đơn đối tác lập từ lúc đó chỉ do chính đối tác ghi khoản thu và không có QR thanh toán; đơn đã lập giữ nguyên.
 
 ### Lùi hạn trả một đơn
 Khách xin thêm thời gian: mở đơn, ở khối Thanh toán bấm [[Ân hạn]], chọn hạn trả mới (giờ Việt Nam), ghi lý do rồi bấm [[Ân hạn]] trong bảng. Hạn mới phải sau hạn cũ; khoảng ân hạn sau hạn trả giữ nguyên.`,

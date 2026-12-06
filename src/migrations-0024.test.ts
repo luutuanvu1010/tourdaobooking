@@ -9,10 +9,10 @@ import { DatabaseSync } from "node:sqlite";
 const DIR = new URL("../migrations/", import.meta.url);
 const AT = "2026-09-24T03:00:00.000Z";
 
-function schema(): DatabaseSync {
+function schema(den = "9999"): DatabaseSync {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = ON");
-  for (const f of readdirSync(DIR).filter((n) => n.endsWith(".sql")).sort()) db.exec(readFileSync(new URL(f, DIR), "utf8"));
+  for (const f of readdirSync(DIR).filter((n) => n.endsWith(".sql") && n.slice(0, 4) <= den).sort()) db.exec(readFileSync(new URL(f, DIR), "utf8"));
   return db;
 }
 
@@ -74,8 +74,10 @@ test("pty_role_type.role_group: tập đóng, ép bằng CHECK (ADR-0003 điều
   );
 });
 
+// Chỉ nạp tới 0024: bài này ghim KẾT QUẢ CỦA 0024 (khuôn src/migrations-0020.test.ts). 0200 (đặc tả 2026-12-06-doi-ten-toan-quyen) đổi nhãn tiếp thành
+// «Quản trị hệ thống»; nhãn sau cùng do src/roles-schema.test.ts so với PERMISSION_LABEL.
 test("0024: có mã quyền INTERN ('Thực tập'); SUPER_ADMIN mang nhãn 'Toàn quyền'", () => {
-  const db = schema();
+  const db = schema("0024");
   const name = (c: string) => (db.prepare("SELECT name FROM stf_permission_type WHERE code = ?").get(c) as { name: string } | undefined)?.name;
   assert.equal(name("INTERN"), "Thực tập");
   assert.equal(name("SUPER_ADMIN"), "Toàn quyền");

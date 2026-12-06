@@ -11,7 +11,7 @@ const NS = "0b000000-0000-4000-8000-000000000002"; // Nhân sự
 const KT = "0b000000-0000-4000-8000-000000000003"; // Kế toán
 const BH = "0b000000-0000-4000-8000-000000000004"; // Bán hàng
 const TQ = "0b000000-0000-4000-8000-000000000005"; // Toàn quyền
-const TIEN = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Toàn quyền) làm việc này."; // ADR-0090 đ1, nguyên văn
+const TIEN = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Quản trị hệ thống) làm việc này."; // ADR-0090 đ1, nguyên văn
 
 function setup() {
   const w = world();

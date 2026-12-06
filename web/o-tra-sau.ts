@@ -215,7 +215,7 @@ export async function khoiCaiDatTraSau(bc: BoiCanhTraSau | null, veLai: () => Pr
     });
     replaceChildren(
       muc,
-      truong("Mức tối đa Quản trị được cấp (đồng)", o, { cot: 6, loi, goiY: `Hiện tại: ${cau} Quản trị chỉ đặt được hạn mức của một đối tác tới số này; Toàn quyền không bị giới hạn.` }),
+      truong("Mức tối đa Quản trị được cấp (đồng)", o, { cot: 6, loi, goiY: `Hiện tại: ${cau} Quản trị chỉ đặt được hạn mức của một đối tác tới số này; Quản trị hệ thống không bị giới hạn.` }),
       thanhNut(null, nut),
     );
   };

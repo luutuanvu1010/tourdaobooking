@@ -27,7 +27,7 @@ function hienOk(text: string | null): void {
 }
 
 if (!can(staff, "order.terms.override") || holdsPartner(staff)) {
-  trangThaiToanTrang("403", { cau: "Trang Chụp bù mức chỉ Kế toán, Quản trị và Toàn quyền dùng được.", trangDau: homeRedirect(staff) ?? "/" });
+  trangThaiToanTrang("403", { cau: "Trang Chụp bù mức chỉ Kế toán, Quản trị và Quản trị hệ thống dùng được.", trangDau: homeRedirect(staff) ?? "/" });
 } else {
   noiDungEl.hidden = false;
   replaceChildren(dsEl, trangThaiHeThong("dang-tai", { khuon: "danh-sach" }));

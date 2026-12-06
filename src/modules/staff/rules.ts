@@ -40,7 +40,7 @@ function randomBelow(max: number): number {
 }
 
 /** Câu 409 khi lần đổi làm hết Toàn quyền đang hoạt động (khuôn nguyên văn câu «quản trị viên cuối»); route `accounts` dùng lại đúng chữ này cho câu bảo vệ trong lô ghi. */
-export const CAU_TOAN_QUYEN_CUOI = "Hệ thống phải còn ít nhất một Toàn quyền đang hoạt động.";
+export const CAU_TOAN_QUYEN_CUOI = "Hệ thống phải còn ít nhất một Quản trị hệ thống đang hoạt động.";
 
 const sameSet = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x) => b.includes(x));
 

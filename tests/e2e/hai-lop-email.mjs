@@ -156,7 +156,7 @@ console.log("✓ 10. đăng nhập PIN → bước hai EMAIL → mã email đún
 for (const acc of [ACCOUNTS.admin, ACCOUNTS.accountant]) {
   r = await call(await session(acc), "POST", "/api/account/mfa/email/start", { email: EMAIL_D });
   assert.equal(r.status, 409, JSON.stringify(r.body));
-  assert.equal(r.body.error.message, "Tài khoản Quản trị, Toàn quyền, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực.");
+  assert.equal(r.body.error.message, "Tài khoản Quản trị, Quản trị hệ thống, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực.");
 }
 console.log("✓ 11. Quản trị / Kế toán bật email → 409 \"…chỉ dùng ứng dụng xác thực.\"");
 

@@ -114,7 +114,10 @@ test("khoá / mở: chỉ Toàn quyền thật; khoá thì đăng nhập dùng t
   const w = await demo();
   assert.equal((await lamMoi(w)).ok, true);
   await w.call("POST", "/api/account/dung-thu-vai", { as: ID_DUNG_THU, body: { role: "ADMIN" } });
-  assert.equal((await w.call("POST", "/api/dung-thu/khoa", { as: ID_DUNG_THU, body: { khoa: true } })).status, 403, "vai Quản trị đang chọn không khoá được");
+  const cam = await w.call("POST", "/api/dung-thu/khoa", { as: ID_DUNG_THU, body: { khoa: true } });
+  assert.equal(cam.status, 403, "vai Quản trị đang chọn không khoá được");
+  // Đặc tả 2026-12-06-doi-ten-toan-quyen: câu từ chối dùng tên mới (tệp src/*.ts cấp ngoài cùng nằm ngoài vùng bộ quét chữ — bài này ghim riêng).
+  assert.equal(cam.json.error.message, "Chỉ Quản trị hệ thống khoá / mở được bản dùng thử.");
   const k = await w.call("POST", "/api/dung-thu/khoa", { as: ID_TOAN_QUYEN_DEMO, body: { khoa: true } });
   assert.equal(k.status, 200, k.text);
   assert.equal((await w.call("GET", "/api/dung-thu")).json.khoa, true);

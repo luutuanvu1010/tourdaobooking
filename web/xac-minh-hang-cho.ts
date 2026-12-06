@@ -63,7 +63,7 @@ export function dungHangChoXacMinh(goc: HTMLElement, staff: Staff): void {
     const the = h("button", { type: "button", class: "xm-the xm-the-cho", onclick: () => void moChiTiet(p.id) },
       h("span", { class: "xm-the-dong" },
         h("strong", null, nhanLoaiPhieu(p.loai)), h("span", null, p.tenHoSo),
-        p.chuyenToanQuyen ? h("span", { class: "huy-hieu", "data-tong": "cat" }, icon("alertCircle", 14), "Chuyển Toàn quyền") : null),
+        p.chuyenToanQuyen ? h("span", { class: "huy-hieu", "data-tong": "cat" }, icon("alertCircle", 14), "Chuyển Quản trị hệ thống") : null),
       h("span", { class: "muted" }, `Gửi lúc ${vnDateTimeText(p.guiLuc)}`),
       !p.xacMinhDuoc && p.lyDoKhong ? h("span", { class: "xm-chan" }, p.lyDoKhong) : null);
     return the;

@@ -83,7 +83,7 @@ assert.deepEqual(r.body.error.lyDo.map((l) => [l.ma, l.aiXuLy]), [["KHOANG_NGHI"
 const demChuyen = async () => (await sqlRows(`SELECT COUNT(*) AS n FROM vc_trip WHERE vehicle_id = '${xe1}' AND service_date = '${D}'`))[0].n;
 r = await call(SALES, "POST", "/api/van-chuyen/chuyen", { ...sau, requestId: uuid(), nghiPhaLe: PL });
 assert.equal(r.status, 403, JSON.stringify(r.body));
-assert.equal(r.body.error.message, "Chỉ Quản trị hoặc Toàn quyền phá lệ được.");
+assert.equal(r.body.error.message, "Chỉ Quản trị hoặc Quản trị hệ thống phá lệ được.");
 assert.equal(await demChuyen(), 1, "403 không ghi");
 r = await call(ADMIN, "POST", "/api/van-chuyen/chuyen", { ...sau, requestId: uuid(), nghiPhaLe: PL });
 assert.equal(r.status, 201, JSON.stringify(r.body));

@@ -94,7 +94,7 @@ async function dungAnDanhPhienCu(goc: HTMLElement): Promise<void> {
 }
 
 if (!can(staff, "auth.session.viewAll")) {
-  showError(errorEl, "Trang Máy đang đăng nhập chỉ người phụ trách hệ thống (IT, Toàn quyền) xem được.");
+  showError(errorEl, "Trang Máy đang đăng nhập chỉ người phụ trách hệ thống (IT, Quản trị hệ thống) xem được.");
 } else {
   const goDuoc = can(staff, "auth.session.revoke");
 

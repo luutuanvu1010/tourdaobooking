@@ -81,7 +81,7 @@ const toanQuyen = { id: "t1", permissions: ["SUPER_ADMIN"] as const, active: tru
 const toanQuyenVaAdmin = { id: "t2", permissions: ["ADMIN", "SUPER_ADMIN"] as const, active: true };
 
 test("không để hết Toàn quyền đang hoạt động (tham số thứ năm = số Toàn quyền hoạt động KHÁC tài khoản)", () => {
-  const CAU = "Hệ thống phải còn ít nhất một Toàn quyền đang hoạt động.";
+  const CAU = "Hệ thống phải còn ít nhất một Quản trị hệ thống đang hoạt động.";
   assert.equal(checkAccountChange("x", toanQuyen, { active: false }, 2, 0), CAU);
   assert.equal(checkAccountChange("x", toanQuyen, { permissions: ["SALES"] }, 2, 0), CAU);
   assert.equal(checkAccountChange("x", toanQuyenVaAdmin, { permissions: ["ADMIN"] }, 2, 0), CAU, "gỡ SUPER_ADMIN nhưng giữ ADMIN vẫn là mất Toàn quyền");

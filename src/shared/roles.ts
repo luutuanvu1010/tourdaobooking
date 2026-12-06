@@ -77,7 +77,7 @@ export const SUPER_ADMIN_GRANTED: readonly PermissionCode[] = ["ADMIN", "SUPER_A
  */
 /** ADR-0169 Đ3: quyền chỉ Quản trị, Toàn quyền cấp hoặc gỡ. KHÔNG gộp vào SUPER_ADMIN_GRANTED: canManageAccount đọc danh sách đó, Quản trị sẽ mất quyền quản lý các tài khoản này. */
 export const QUAN_TRI_GRANTED: readonly PermissionCode[] = ["SALES_MANAGER"];
-const QUAN_TRI_GAN_PROBLEM: RoleProblem = { forbidden: true, message: "Chỉ Quản trị hoặc Toàn quyền mới gán hoặc gỡ vai trò Quản lý bán hàng." };
+const QUAN_TRI_GAN_PROBLEM: RoleProblem = { forbidden: true, message: "Chỉ Quản trị hoặc Quản trị hệ thống mới gán hoặc gỡ vai trò Quản lý bán hàng." };
 /**
  * ADR-0238 Đ2: quyền CHỈ Toàn quyền cấp hoặc gỡ — kể cả với Quản trị (ngoại lệ thứ hai của ADR-0176, sau Toàn quyền). Danh sách RIÊNG: KHÔNG gộp vào SUPER_ADMIN_GRANTED
  * (canManageAccount đọc danh sách đó — Quản trị sẽ mất quyền quản lý mọi tài khoản mang mã), không gộp vào QUAN_TRI_GRANTED (Quản trị gán được mã ở đó).
@@ -97,8 +97,8 @@ export const CHINH_SACH_QUYEN_XOA_TAT: ChinhSachQuyenXoa = { ADMIN: false, ACCOU
 export const GOC_QUYEN_XOA_THU_TU: readonly GocQuyenXoa[] = ["ADMIN", "ACCOUNTING", "SALES_MANAGER"];
 /** Dấu vân chính sách: chuỗi ba ký tự 0/1 theo GOC_QUYEN_XOA_THU_TU. Câu chốt của lô ghi so cột này (IS NOT) với cùng biểu thức đọc từ CSDL. */
 export const dauVanChinhSach = (p: ChinhSachQuyenXoa): string => GOC_QUYEN_XOA_THU_TU.map((g) => (p[g] ? "1" : "0")).join("");
-export const CAU_QUYEN_XOA_CHI_TOAN_QUYEN = "Chỉ Toàn quyền mới cấp hoặc gỡ Quyền xoá.";
-export const CAU_QUYEN_XOA_THIEU_GOC = "Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán hoặc Quản lý bán hàng. Nhờ Toàn quyền gỡ Quyền xoá trước khi bỏ các quyền đó.";
+export const CAU_QUYEN_XOA_CHI_TOAN_QUYEN = "Chỉ Quản trị hệ thống mới cấp hoặc gỡ Quyền xoá.";
+export const CAU_QUYEN_XOA_THIEU_GOC = "Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán hoặc Quản lý bán hàng. Nhờ Quản trị hệ thống gỡ Quyền xoá trước khi bỏ các quyền đó.";
 const XOA_CHI_TOAN_QUYEN_PROBLEM: RoleProblem = { forbidden: true, message: CAU_QUYEN_XOA_CHI_TOAN_QUYEN };
 /**
  * ADR-0238 Đ2 (luật kéo theo, tiêu chí 2–3) — MỘT hàm thuần cho MỌI đường ghi quyền (gán vai, PUT …/permissions, tạo tài khoản): tập quyền SAU lần ghi giữ «Quyền xoá» mà
@@ -122,7 +122,7 @@ export function canManageAccount(actor: readonly PermissionCode[], target: reado
 }
 
 /** ADR-0090 đ1: lời 403 nguyên văn khi người không phải Toàn quyền chạm cửa của tài khoản có quyền tiền. */
-export const TIEN_CHI_TOAN_QUYEN_MESSAGE = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Toàn quyền) làm việc này.";
+export const TIEN_CHI_TOAN_QUYEN_MESSAGE = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Quản trị hệ thống) làm việc này.";
 
 /**
  * ADR-0090 đ1(i): người làm chạm được "đăng nhập" (đặt lại PIN) của tài khoản đích không, xét RIÊNG luật quyền tiền — đích có quyền tiền (coQuyenTien) thì chỉ

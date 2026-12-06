@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const NGAY = "2026-09-30";
 const ms = (gio: string, ngay = NGAY) => vnLocalToMs(ngay, gio)!;
 const g = (gio: string, ngay = NGAY) => ({ ngay, gio });
-const ly = (ma: string, loiNhan: string, aiXuLy: LyDoGiuDto["aiXuLy"] = "VAN_PHONG"): LyDoGiuDto => ({ ma, loiNhan, aiXuLy, aiXuLyNhan: { VAN_PHONG: "Văn phòng", QUAN_TRI: "Quản trị", QUAN_TRI_TOAN_QUYEN: "Quản trị, Toàn quyền", TOAN_QUYEN: "Toàn quyền" }[aiXuLy] });
+const ly = (ma: string, loiNhan: string, aiXuLy: LyDoGiuDto["aiXuLy"] = "VAN_PHONG"): LyDoGiuDto => ({ ma, loiNhan, aiXuLy, aiXuLyNhan: { VAN_PHONG: "Văn phòng", QUAN_TRI: "Quản trị", QUAN_TRI_TOAN_QUYEN: "Quản trị, Quản trị hệ thống", TOAN_QUYEN: "Quản trị hệ thống" }[aiXuLy] });
 const chang = (o: Partial<ChangLichDto> = {}): ChangLichDto => ({
   legId: "l1", orderId: "o1", maDon: "TD-1", tenDichVu: "Tour", chieu: "OUT", ngayDon: NGAY, gioDon: "10:15", noiDon: "Sunrise Nha Trang", noiTra: "Ga cáp treo Vinpearl", soNguoi: 4,
   soNguoiCoTen: 4, soHieuChuyenBay: null, xeRieng: false, choToiThieu: null, datGap: false, trangThai: "CHUA_XEP", trangThaiNhan: "Chưa xếp", nhan: [], soDaXep: 0, soDaDon: 0, soDaTra: 0, soVang: 0, soKhachHuy: 0, chuyen: [], ...o,
@@ -434,7 +434,7 @@ test("dieuKienXuatBen: mọi dòng có khoá khongCan (false trừ dòng «khôn
   const dk = dieuKienXuatBen([ly("CHINH_SACH_RONG", "Chưa có chính sách", "TOAN_QUYEN")], [nhacDon("TD-8")]);
   assert.ok(dk.every((d) => typeof d.khongCan === "boolean"));
   assert.deepEqual(dk.filter((d) => d.khongCan).map((d) => d.nhan), ["Đủ tên khách"]);
-  assert.deepEqual(dk.at(-1), { nhan: "Khác", dat: false, chiTiet: "Chưa có chính sách · Ai xử lý: Toàn quyền", khongCan: false });
+  assert.deepEqual(dk.at(-1), { nhan: "Khác", dat: false, chiTiet: "Chưa có chính sách · Ai xử lý: Quản trị hệ thống", khongCan: false });
 });
 
 test("viecCanXuLy + giờ lái (ADR-0055 VK2-B): GIO_LAI_VUOT / CHUYEN_DAI_CAN_NGHI → mục nhãn tiếng Việt, biểu tượng đồng hồ, tone vàng, không nút, mở Chi tiết chuyến", () => {
@@ -546,7 +546,7 @@ test("ADR-0184 P10: chữ «Ai xử lý» của Cần xử lý và khung điều
     ],
   });
   const v = viecCanXuLy(L, { dieuPhoi: true, khanCap: false, quanLyXe: true });
-  assert.deepEqual(v.map((x) => x.aiXuLy), ["Quản trị, Toàn quyền", "Quản trị, Toàn quyền", "Văn phòng, Quản trị, Toàn quyền"]);
+  assert.deepEqual(v.map((x) => x.aiXuLy), ["Quản trị, Quản trị hệ thống", "Quản trị, Quản trị hệ thống", "Văn phòng, Quản trị, Quản trị hệ thống"]);
   const dk = dieuKienXuatBen([ly("DIEU_KIEN_GIAY_TO_XE", "Xe thiếu Đăng ký xe", "QUAN_TRI"), ly("DIEU_KIEN_GIAY_TO_XE_TOAN_QUYEN", "Xe thiếu Kiểm định", "QUAN_TRI_TOAN_QUYEN")]);
-  assert.match(dk[0]!.chiTiet, /Ai xử lý: Quản trị, Toàn quyền$/);
+  assert.match(dk[0]!.chiTiet, /Ai xử lý: Quản trị, Quản trị hệ thống$/);
 });

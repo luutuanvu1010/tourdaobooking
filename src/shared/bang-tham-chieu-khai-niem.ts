@@ -77,7 +77,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Kế toán",
     giaiNghia: "Quyền xem mọi đơn và tiền, thu và hoàn tiền, ghi sổ cái, khoá tháng, đặt hoa hồng, hoàn tất đơn. Không lập hay sửa đơn.",
-    khacVoi: "Không duyệt hoàn tiền cho khách của đơn huỷ (việc đó của Quản trị và Toàn quyền); duyệt chuyển tiền của đơn huỷ sang đơn mới thì được.",
+    khacVoi: "Không duyệt hoàn tiền cho khách của đơn huỷ (việc đó của Quản trị và Quản trị hệ thống); duyệt chuyển tiền của đơn huỷ sang đơn mới thì được.",
     chuDaLoai: [],
     maNoiBo: ["ACCOUNTING"],
     trangThai: "da-chot",
@@ -86,7 +86,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Quản trị",
     giaiNghia: "Quyền gần như đủ việc văn phòng: lập và sửa đơn, thu tiền, giao đơn, duyệt hoàn cọc, hoa hồng, danh mục, hồ sơ, điều phối, tài khoản cấp dưới (xem và sửa, không tạo mới).",
-    khacVoi: "Khác «Toàn quyền»: Quản trị không hoàn tiền, không ghi sổ cái, không khoá tháng và không làm các việc chỉ Toàn quyền được làm.",
+    khacVoi: "Khác «Quản trị hệ thống»: Quản trị không hoàn tiền, không ghi sổ cái, không khoá tháng và không làm các việc chỉ Quản trị hệ thống được làm.",
     chuDaLoai: [],
     maNoiBo: ["ADMIN"],
     trangThai: "da-chot",
@@ -111,13 +111,13 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     chuChon: "2026-09-22 (ADR-0014, tài khoản đối tác)",
   }),
   KN({
-    ten: "Toàn quyền",
+    ten: "Quản trị hệ thống",
     giaiNghia: "Quyền cao nhất: làm được mọi thao tác, kể cả những việc chỉ riêng quyền này được làm (cài đặt vận hành, nhật ký, gửi thông báo, sổ tiền ngoài hệ thống, Góp ý).",
-    khacVoi: "Khác «Quản trị»: Quản trị bị giới hạn ở tiền, sổ cái và các ô chỉ Toàn quyền.",
-    chuDaLoai: [],
+    khacVoi: "Khác «Quản trị»: Quản trị bị giới hạn ở tiền, sổ cái và các ô chỉ Quản trị hệ thống.",
+    chuDaLoai: ["Toàn quyền"],
     maNoiBo: ["SUPER_ADMIN"],
     trangThai: "da-chot",
-    chuChon: "2026-09-24 (ADR-0018 điều 4: bỏ chữ Anh lộ ra người dùng)",
+    chuChon: "2026-12-05 (chủ, nguyên văn «Đồng ý cả 3 nhưng thêm lưu ý, Đổi chữ Toàn quyền thành Quản trị hệ thống để tế nhị hơn»; đặc tả 2026-12-06-doi-ten-toan-quyen, chủ duyệt 2026-12-06). Trước đó 2026-09-24 (ADR-0018 điều 4: bỏ chữ Anh lộ ra người dùng)",
   }),
   KN({
     ten: "Thực tập",
@@ -166,7 +166,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Quyền xoá",
-    giaiNghia: "Quyền để đưa bản ghi vào dữ liệu đã xoá. Toàn quyền bật cho cả vai trò Quản trị, Kế toán hoặc Quản lý bán hàng một lần (khối «Quyền xoá theo vai trò»), hoặc cấp riêng cho từng người; chỉ Toàn quyền cấp và gỡ. Người giữ quyền này chỉ dùng ứng dụng xác thực.",
+    giaiNghia: "Quyền để đưa bản ghi vào dữ liệu đã xoá. Quản trị hệ thống bật cho cả vai trò Quản trị, Kế toán hoặc Quản lý bán hàng một lần (khối «Quyền xoá theo vai trò»), hoặc cấp riêng cho từng người; chỉ Quản trị hệ thống cấp và gỡ. Người giữ quyền này chỉ dùng ứng dụng xác thực.",
     khacVoi: "Không phải một vai trò: luôn đi kèm vai của người đó. Khác trang «Xoá dữ liệu cá nhân» (yêu cầu xoá thông tin của một người) — vì thế không gọi là «Xoá dữ liệu».",
     chuDaLoai: [],
     maNoiBo: ["DATA_TRASH"],
@@ -176,7 +176,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   // ---- Dữ liệu đã xoá (ADR-0238 Đ1, Đ6, «Tên gọi»; ADR-0240 Đ4 đổi tên «Thùng rác» → «Dữ liệu đã xoá») ----
   KN({
     ten: "Xoá",
-    giaiNghia: "Trên một bản ghi ĐÃ LƯU (đơn hàng; hồ sơ khách, đại lý, đối tác; tài khoản cùng hồ sơ của nó): đưa bản ghi vào dữ liệu đã xoá. Bản ghi rời mọi màn hình của mọi vai, kể cả người vừa xoá, nhưng dữ liệu vẫn còn và Toàn quyền khôi phục được. Người bấm cần «Quyền xoá» (hoặc là Toàn quyền); đơn đã có tiền chỉ Toàn quyền xoá. Tên người đã xoá vẫn hiện trên dòng lịch sử (đơn cũ, sổ tiền, phiếu hỗ trợ, chuyến đã chạy — chủ chọn 2026-12-03).",
+    giaiNghia: "Trên một bản ghi ĐÃ LƯU (đơn hàng; hồ sơ khách, đại lý, đối tác; tài khoản cùng hồ sơ của nó): đưa bản ghi vào dữ liệu đã xoá. Bản ghi rời mọi màn hình của mọi vai, kể cả người vừa xoá, nhưng dữ liệu vẫn còn và Quản trị hệ thống khôi phục được. Người bấm cần «Quyền xoá» (hoặc là Quản trị hệ thống); đơn đã có tiền chỉ Quản trị hệ thống xoá. Tên người đã xoá vẫn hiện trên dòng lịch sử (đơn cũ, sổ tiền, phiếu hỗ trợ, chuyến đã chạy — chủ chọn 2026-12-03).",
     khacVoi: "Chữ «Xoá» trên form CHƯA LƯU (Xoá dòng, biểu tượng thùng rác Xoá dịch vụ ở form Tạo đơn, nút bỏ tên khách trên form nháp) chỉ bỏ dòng khỏi form đang gõ. Xoá THẬT, mất hẳn, luôn mang chữ «hẳn» hoặc «vĩnh viễn» (Xoá hẳn ảnh), hoặc là trang «Xoá dữ liệu cá nhân». Khác «Ngưng» tài khoản (vẫn hiện trong danh sách, bật lại bằng «Kích hoạt lại»).",
     chuDaLoai: [],
     maNoiBo: ["data.trash", "POST /api/orders/:id/xoa", "POST /api/parties/:id/xoa", "POST /api/staff/:id/xoa", "ord_order_trash", "pty_party_trash", "stf_staff_trash", "order_trashed", "party_trashed", "staff_trashed"],
@@ -185,7 +185,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Dữ liệu đã xoá",
-    giaiNghia: "Trang chỉ Toàn quyền thấy, ở nhóm «Tài khoản & an toàn» cạnh «Nhật ký»: ba khối «Đơn hàng» (mã, tên khách), «Hồ sơ» (tên, cá nhân hay tổ chức), «Tài khoản» (tên), mỗi dòng ghi ai xoá, lúc nào, lý do, kèm nút «Khôi phục»; hàng nút lọc theo loại («Tất cả», «Đơn hàng», «Hồ sơ», «Tài khoản», kèm số dòng); và một lối sang khối «Quyền xoá theo vai trò» ở Quản lý tài khoản. Danh sách người giữ «Quyền xoá» đã chuyển sang khối đó.",
+    giaiNghia: "Trang chỉ Quản trị hệ thống thấy, ở nhóm «Tài khoản & an toàn» cạnh «Nhật ký»: ba khối «Đơn hàng» (mã, tên khách), «Hồ sơ» (tên, cá nhân hay tổ chức), «Tài khoản» (tên), mỗi dòng ghi ai xoá, lúc nào, lý do, kèm nút «Khôi phục»; hàng nút lọc theo loại («Tất cả», «Đơn hàng», «Hồ sơ», «Tài khoản», kèm số dòng); và một lối sang khối «Quyền xoá theo vai trò» ở Quản lý tài khoản. Danh sách người giữ «Quyền xoá» đã chuyển sang khối đó.",
     khacVoi: "Biểu tượng thùng rác ở form Tạo đơn chỉ là hình của nút «Xoá dịch vụ», không phải trang này. Khác «Đơn đã xoá» (chữ thay tên đơn ở sổ công nợ, chuyến xe) và «Hồ sơ đã xoá».",
     chuDaLoai: [],
     maNoiBo: ["/thung-rac", "GET /api/orders/thung-rac", "GET /api/parties/thung-rac", "GET /api/staff/thung-rac", "data.restore", "data.trash", "ord_order_trash", "v_ord_order_trash", "pty_party_trash", "v_pty_party_trash", "stf_staff_trash", "v_stf_staff_trash"],
@@ -194,7 +194,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Khôi phục",
-    giaiNghia: "Đưa bản ghi ra khỏi dữ liệu đã xoá: trở lại y nguyên như trước khi xoá, không tự bật lại gì (tài khoản khôi phục vẫn ngưng). Chỉ Toàn quyền; bắt buộc lý do, ghi nhật ký «Khôi phục đơn», «Khôi phục hồ sơ» hoặc «Khôi phục tài khoản».",
+    giaiNghia: "Đưa bản ghi ra khỏi dữ liệu đã xoá: trở lại y nguyên như trước khi xoá, không tự bật lại gì (tài khoản khôi phục vẫn ngưng). Chỉ Quản trị hệ thống; bắt buộc lý do, ghi nhật ký «Khôi phục đơn», «Khôi phục hồ sơ» hoặc «Khôi phục tài khoản».",
     khacVoi: "«Khôi phục mặc định» ở màn Giao diện là việc khác: trả cài đặt hiển thị của một màn về mặc định. Khác «Kích hoạt lại» (mở lại tài khoản đang ngưng).",
     chuDaLoai: [],
     maNoiBo: ["data.restore", "POST /api/orders/:id/khoi-phuc", "POST /api/parties/:id/khoi-phuc", "POST /api/staff/:id/khoi-phuc", "order_restored", "party_restored", "staff_restored"],
@@ -203,7 +203,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Đơn đã xoá",
-    giaiNghia: "Chữ thay tên đơn ở những chỗ có chủ ý còn giữ dòng của đơn đã xoá: Sổ công nợ (cùng các hàng chờ của sổ, phân định, khoá sổ tháng), chuyến xe đã kết thúc, và hàng chờ chỉ Toàn quyền xem (như hàng chờ dọn ảnh bàn giao). Nhân viên nội bộ chỉ thấy kèm mã đơn ở Sổ công nợ; tài khoản Đối tác không thấy mã; ở chuyến đã kết thúc không ai thấy mã. Đây là cách người điều phối đọc chặt ADR-0238 Đ1 (1/12): trong các chỗ hiện chữ này, sổ là chỗ duy nhất nhân viên nội bộ thấy mã đơn đã xoá; Toàn quyền vẫn thấy mã ở trang «Dữ liệu đã xoá» và mở được đơn từ đó. Dòng này không mở được đơn, trừ Toàn quyền từ hàng chờ của mình.",
+    giaiNghia: "Chữ thay tên đơn ở những chỗ có chủ ý còn giữ dòng của đơn đã xoá: Sổ công nợ (cùng các hàng chờ của sổ, phân định, khoá sổ tháng), chuyến xe đã kết thúc, và hàng chờ chỉ Quản trị hệ thống xem (như hàng chờ dọn ảnh bàn giao). Nhân viên nội bộ chỉ thấy kèm mã đơn ở Sổ công nợ; tài khoản Đối tác không thấy mã; ở chuyến đã kết thúc không ai thấy mã. Đây là cách người điều phối đọc chặt ADR-0238 Đ1 (1/12): trong các chỗ hiện chữ này, sổ là chỗ duy nhất nhân viên nội bộ thấy mã đơn đã xoá; Quản trị hệ thống vẫn thấy mã ở trang «Dữ liệu đã xoá» và mở được đơn từ đó. Dòng này không mở được đơn, trừ Quản trị hệ thống từ hàng chờ của mình.",
     khacVoi: "",
     chuDaLoai: [],
     maNoiBo: ["CHU_DON_DA_XOA", "nhanDon", "chuMaDon"],
@@ -212,7 +212,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Dữ liệu này đã bị xoá",
-    giaiNghia: "Câu duy nhất người không phải Toàn quyền thấy khi mở đường dẫn của bản ghi đã xoá (trang đơn, đường dẫn vé, biên nhận): không nội dung nào khác.",
+    giaiNghia: "Câu duy nhất người không phải Quản trị hệ thống thấy khi mở đường dẫn của bản ghi đã xoá (trang đơn, đường dẫn vé, biên nhận): không nội dung nào khác.",
     khacVoi: "",
     chuDaLoai: [],
     maNoiBo: ["CAU_DA_XOA", "da_xoa", "HTTP 410", "trangThaiToanTrang(\"da-xoa\")"],
@@ -221,16 +221,16 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu báo khi cấp, gỡ Quyền xoá",
-    giaiNghia: "Hai câu máy chủ trả khi đổi quyền của một tài khoản: «Chỉ Toàn quyền mới cấp hoặc gỡ Quyền xoá.» (người đổi không phải Toàn quyền) và «Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán hoặc Quản lý bán hàng. Nhờ Toàn quyền gỡ Quyền xoá trước khi bỏ các quyền đó.» (tài khoản sẽ giữ Quyền xoá mà thiếu cả ba quyền đó).",
+    giaiNghia: "Hai câu máy chủ trả khi đổi quyền của một tài khoản: «Chỉ Quản trị hệ thống mới cấp hoặc gỡ Quyền xoá.» (người đổi không phải Quản trị hệ thống) và «Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán hoặc Quản lý bán hàng. Nhờ Quản trị hệ thống gỡ Quyền xoá trước khi bỏ các quyền đó.» (tài khoản sẽ giữ Quyền xoá mà thiếu cả ba quyền đó).",
     khacVoi: "",
     chuDaLoai: [],
     maNoiBo: ["CAU_QUYEN_XOA_CHI_TOAN_QUYEN", "CAU_QUYEN_XOA_THIEU_GOC"],
     trangThai: "da-chot",
-    chuChon: "2026-12-01 (chủ, câu C4 của kế hoạch ADR-0238 — nguyên văn «theo khuyến nghị cả năm»: giữ chữ «Toàn quyền»)",
+    chuChon: "2026-12-01 (chủ, câu C4 của kế hoạch ADR-0238 — nguyên văn «theo khuyến nghị cả năm»: giữ chữ «Toàn quyền»); 2026-12-05 chủ đổi tên quyền này thành «Quản trị hệ thống» (đặc tả 2026-12-06-doi-ten-toan-quyen)",
   }),
   KN({
     ten: "Câu báo của «Quyền xoá» theo vai trò (máy chủ)",
-    giaiNghia: "Hai câu máy chủ trả khi Toàn quyền đổi công tắc «Quyền xoá» theo vai trò, hoặc khi gán vai trò đúng lúc công tắc vừa đổi: «Quyền xoá theo vai trò vừa được người khác đổi — tải lại rồi thử lại.» (dữ liệu đổi giữa lúc xem và lúc lưu; không dòng nào đổi) và «Dữ liệu vừa đổi so với lúc xem trước — xem lại các con số rồi xác nhận lại.» (các con số xem trước không còn khớp). Người không phải Toàn quyền nhận câu chung «Việc này chỉ người phụ trách hệ thống làm được.». Dòng nhật ký: «Đổi Quyền xoá theo vai trò» (vai trò, bật hoặc tắt, số người thêm, bớt, đăng xuất; không tên, không số điện thoại).",
+    giaiNghia: "Hai câu máy chủ trả khi Quản trị hệ thống đổi công tắc «Quyền xoá» theo vai trò, hoặc khi gán vai trò đúng lúc công tắc vừa đổi: «Quyền xoá theo vai trò vừa được người khác đổi — tải lại rồi thử lại.» (dữ liệu đổi giữa lúc xem và lúc lưu; không dòng nào đổi) và «Dữ liệu vừa đổi so với lúc xem trước — xem lại các con số rồi xác nhận lại.» (các con số xem trước không còn khớp). Người không phải Quản trị hệ thống nhận câu chung «Việc này chỉ người phụ trách hệ thống làm được.». Dòng nhật ký: «Đổi Quyền xoá theo vai trò» (vai trò, bật hoặc tắt, số người thêm, bớt, đăng xuất; không tên, không số điện thoại).",
     khacVoi: "Khác «Câu báo khi cấp, gỡ Quyền xoá» (đổi quyền một tài khoản).",
     chuDaLoai: [],
     maNoiBo: ["CHINH_SACH_DA_DOI", "chinh_sach_da_doi", "xem_truoc_da_doi", "role_grant_policy_changed", "stf_role_grant_policy"],
@@ -239,7 +239,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Khối «Quyền xoá theo vai trò»",
-    giaiNghia: "Khối của Toàn quyền ở trang Quản lý tài khoản, trên danh sách tài khoản. Mặc định thu gọn: dòng tiêu đề «Quyền xoá theo vai trò» kèm tóm tắt «<số> trong <số> vai trò đang bật · <số> người giữ», bấm để mở. Bên trong: ba dòng Quản trị, Kế toán, Quản lý bán hàng, mỗi dòng có công tắc, «<số> người có Quyền xoá nhờ vai trò này», «Đổi gần nhất: <lúc> bởi <tên>» hoặc «Chưa đổi lần nào». Gạt công tắc mở hộp «Bật Quyền xoá cho vai trò <tên>?» (hoặc «Tắt …»): «Người giữ vai trò này sẽ có Quyền xoá. Quyền áp ngay, không cần đăng nhập lại.» (nếu chưa ai có thêm: «Chưa ai có thêm Quyền xoá lúc này. Người được gán vai trò này về sau sẽ có Quyền xoá.») / «Người chỉ có Quyền xoá nhờ vai trò này sẽ mất quyền ngay. Quyền cấp riêng cho từng người vẫn giữ.» (nếu chưa ai mất: «Chưa ai mất Quyền xoá lúc này. Người được gán vai trò này về sau sẽ không có Quyền xoá nhờ vai trò.»), các dòng «Người sẽ có thêm Quyền xoá: <số>.», «Người sẽ mất Quyền xoá: <số>.», «Người bị đăng xuất vì đang dùng mã gửi qua email (Quyền xoá chỉ dùng ứng dụng xác thực): <số>.», «Tài khoản kiểu cũ (chưa gán vai trò) không áp được: <số>.», «Trong các con số trên có tài khoản đang ngưng: <số>.», nút «Thôi» / «Bật» / «Tắt»; báo «Đã bật Quyền xoá cho vai trò <tên>.» / «Đã tắt …». Dưới ba dòng: «Người giữ Quyền xoá» (mỗi người ghi «theo vai trò» hoặc «cấp riêng», quyền đi kèm, «đã ngưng»; rỗng: «Chưa ai có Quyền xoá.»; nút «Sửa»). Mô tả: «Chỉ Toàn quyền cấp hoặc gỡ Quyền xoá, theo vai trò hoặc cho từng người.»",
+    giaiNghia: "Khối của Quản trị hệ thống ở trang Quản lý tài khoản, trên danh sách tài khoản. Mặc định thu gọn: dòng tiêu đề «Quyền xoá theo vai trò» kèm tóm tắt «<số> trong <số> vai trò đang bật · <số> người giữ», bấm để mở. Bên trong: ba dòng Quản trị, Kế toán, Quản lý bán hàng, mỗi dòng có công tắc, «<số> người có Quyền xoá nhờ vai trò này», «Đổi gần nhất: <lúc> bởi <tên>» hoặc «Chưa đổi lần nào». Gạt công tắc mở hộp «Bật Quyền xoá cho vai trò <tên>?» (hoặc «Tắt …»): «Người giữ vai trò này sẽ có Quyền xoá. Quyền áp ngay, không cần đăng nhập lại.» (nếu chưa ai có thêm: «Chưa ai có thêm Quyền xoá lúc này. Người được gán vai trò này về sau sẽ có Quyền xoá.») / «Người chỉ có Quyền xoá nhờ vai trò này sẽ mất quyền ngay. Quyền cấp riêng cho từng người vẫn giữ.» (nếu chưa ai mất: «Chưa ai mất Quyền xoá lúc này. Người được gán vai trò này về sau sẽ không có Quyền xoá nhờ vai trò.»), các dòng «Người sẽ có thêm Quyền xoá: <số>.», «Người sẽ mất Quyền xoá: <số>.», «Người bị đăng xuất vì đang dùng mã gửi qua email (Quyền xoá chỉ dùng ứng dụng xác thực): <số>.», «Tài khoản kiểu cũ (chưa gán vai trò) không áp được: <số>.», «Trong các con số trên có tài khoản đang ngưng: <số>.», nút «Thôi» / «Bật» / «Tắt»; báo «Đã bật Quyền xoá cho vai trò <tên>.» / «Đã tắt …». Dưới ba dòng: «Người giữ Quyền xoá» (mỗi người ghi «theo vai trò» hoặc «cấp riêng», quyền đi kèm, «đã ngưng»; rỗng: «Chưa ai có Quyền xoá.»; nút «Sửa»). Mô tả: «Chỉ Quản trị hệ thống cấp hoặc gỡ Quyền xoá, theo vai trò hoặc cho từng người.»",
     khacVoi: "Khác «Câu báo của «Quyền xoá» theo vai trò (máy chủ)» (câu máy chủ trả khi lưu lệch) và khác hộp «Hộp xác nhận «Xoá» và «Khôi phục»» (xoá một đơn).",
     chuDaLoai: [],
     maNoiBo: ["web/quyen-xoa-vai-tro.ts", "dungKhoiQuyenXoa", "quyenXoaTheoVai", "quyenXoaNguon"],
@@ -248,7 +248,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu «Quyền xoá» nhờ vai trò ở màn Sửa tài khoản",
-    giaiNghia: "Dòng trên màn Sửa của người có Quyền xoá nhờ vai trò, đặt ngay trên mục «Chỉnh riêng cho người này». Toàn quyền thấy: «Người này có Quyền xoá nhờ vai trò. Muốn bỏ riêng cho người này, mở «Chỉnh riêng cho người này» và tích Quyền xoá ở mục «Bớt đi».»; người khác thấy: «Người này có Quyền xoá nhờ vai trò. Muốn bỏ riêng cho người này, hãy nhờ Toàn quyền.»",
+    giaiNghia: "Dòng trên màn Sửa của người có Quyền xoá nhờ vai trò, đặt ngay trên mục «Chỉnh riêng cho người này». Quản trị hệ thống thấy: «Người này có Quyền xoá nhờ vai trò. Muốn bỏ riêng cho người này, mở «Chỉnh riêng cho người này» và tích Quyền xoá ở mục «Bớt đi».»; người khác thấy: «Người này có Quyền xoá nhờ vai trò. Muốn bỏ riêng cho người này, hãy nhờ Quản trị hệ thống.»",
     khacVoi: "",
     chuDaLoai: [],
     maNoiBo: ["CAU_QUYEN_XOA_NHO_VAI_TRO", "CAU_QUYEN_XOA_NHO_VAI_TRO_TOAN_QUYEN", "data-quyen-xoa-vai-tro"],
@@ -257,7 +257,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Hộp xác nhận «Xoá» và «Khôi phục»",
-    giaiNghia: "Hộp «Xoá đơn <mã>?»: «Bạn có chắc chắn muốn xoá hay không? Đây là thao tác không thể đảo ngược.» (người xoá không tự lấy lại được; chỉ Toàn quyền «Khôi phục» ở trang «Dữ liệu đã xoá»), ô «Lý do xoá (không bắt buộc, không ghi số điện thoại)» — để trống thì trang «Dữ liệu đã xoá» và nhật ký ghi «Không nêu lý do», nút «Thôi» / «Xoá». Đơn trang biết đã có tiền mà người bấm không phải Toàn quyền: hộp «Xoá đơn <mã>» chỉ có câu từ chối và nút «Đóng». Hộp «Khôi phục đơn <mã>?»: «Đơn trở lại y nguyên như trước khi xoá và hiện lại ở mọi màn hình của người được xem đơn. Đường dẫn biên nhận và mã QR đã gửi khách dùng lại được; vé không tự cấp lại — khách vẫn đi thì mở đơn, bấm «Cấp vé».» (khôi phục không trả lại vé — bài Hướng dẫn Kho vé), ô «Lý do khôi phục (bắt buộc, không ghi số điện thoại)», nút «Thôi» / «Khôi phục». Hồ sơ, tài khoản (ADR-0238 Phần 2) dùng đúng hộp «Xoá» đó: «Xoá hồ sơ <tên>?», «Xoá tài khoản <tên>?»; xoá xong báo «Đã xoá hồ sơ <tên>.» / «Đã xoá tài khoản <tên>.». Hồ sơ gắn tài khoản: thay nút «Xoá» bằng lối «Mở tài khoản để xoá». Hộp «Khôi phục hồ sơ <tên>?»: «Hồ sơ trở lại y nguyên như trước khi xoá và hiện lại ở Danh bạ, ô chọn, tìm kiếm của người được xem hồ sơ.»; hộp «Khôi phục tài khoản <tên>?»: «Tài khoản trở lại cùng hồ sơ của người này nhưng vẫn ngưng: không đăng nhập được cho tới khi bấm «Kích hoạt lại» ở Quản lý tài khoản. «Quyền xoá» của người này tính lại theo công tắc vai trò hiện hành.». Câu máy chủ nhiều dòng (còn vướng nhiều điều) hiện mỗi điều một dòng trong hộp. Cấu hình (ADR-0238 Phần 3) dùng đúng hộp «Xoá» đó: «Xoá dịch vụ <tên>?», «Xoá vai trò <tên>?», «Xoá cấp độ đại lý <tên>?», «Xoá mức hoa hồng «<phạm vi> · <mức>»?»; xoá xong báo «Đã xoá dịch vụ <tên>.» / «Đã xoá vai trò <tên>.» / «Đã xoá cấp độ đại lý <tên>.» / «Đã xoá mức hoa hồng.». Hộp «Khôi phục dịch vụ <tên>?»: «Dịch vụ trở lại màn «Dịch vụ & giá» nhưng vẫn ngừng bán, mang giá đang có trên Google Sheet (giá ghi đè, nếu đã đặt, vẫn giữ). Muốn bán lại thì bấm «Mở bán lại».»; hộp «Khôi phục vai trò <tên>?»: «Vai trò trở lại trang «Hoa hồng đối tác» nhưng vẫn tắt. Muốn dùng lại thì bấm «Bật» ở thẻ «Vai người dùng».»; hộp «Khôi phục cấp độ đại lý <tên>?»: «Cấp độ đại lý trở lại trang «Hoa hồng đối tác» nhưng vẫn khoá. Muốn dùng lại thì bấm «Mở lại cấp».»; hộp «Khôi phục mức hoa hồng «<mô tả>»?»: «Mức trở lại bảng hoa hồng với đúng thời hạn cũ (đã ngừng hoặc đã thay), nên không áp cho đơn mới.».",
+    giaiNghia: "Hộp «Xoá đơn <mã>?»: «Bạn có chắc chắn muốn xoá hay không? Đây là thao tác không thể đảo ngược.» (người xoá không tự lấy lại được; chỉ Quản trị hệ thống «Khôi phục» ở trang «Dữ liệu đã xoá»), ô «Lý do xoá (không bắt buộc, không ghi số điện thoại)» — để trống thì trang «Dữ liệu đã xoá» và nhật ký ghi «Không nêu lý do», nút «Thôi» / «Xoá». Đơn trang biết đã có tiền mà người bấm không phải Quản trị hệ thống: hộp «Xoá đơn <mã>» chỉ có câu từ chối và nút «Đóng». Hộp «Khôi phục đơn <mã>?»: «Đơn trở lại y nguyên như trước khi xoá và hiện lại ở mọi màn hình của người được xem đơn. Đường dẫn biên nhận và mã QR đã gửi khách dùng lại được; vé không tự cấp lại — khách vẫn đi thì mở đơn, bấm «Cấp vé».» (khôi phục không trả lại vé — bài Hướng dẫn Kho vé), ô «Lý do khôi phục (bắt buộc, không ghi số điện thoại)», nút «Thôi» / «Khôi phục». Hồ sơ, tài khoản (ADR-0238 Phần 2) dùng đúng hộp «Xoá» đó: «Xoá hồ sơ <tên>?», «Xoá tài khoản <tên>?»; xoá xong báo «Đã xoá hồ sơ <tên>.» / «Đã xoá tài khoản <tên>.». Hồ sơ gắn tài khoản: thay nút «Xoá» bằng lối «Mở tài khoản để xoá». Hộp «Khôi phục hồ sơ <tên>?»: «Hồ sơ trở lại y nguyên như trước khi xoá và hiện lại ở Danh bạ, ô chọn, tìm kiếm của người được xem hồ sơ.»; hộp «Khôi phục tài khoản <tên>?»: «Tài khoản trở lại cùng hồ sơ của người này nhưng vẫn ngưng: không đăng nhập được cho tới khi bấm «Kích hoạt lại» ở Quản lý tài khoản. «Quyền xoá» của người này tính lại theo công tắc vai trò hiện hành.». Câu máy chủ nhiều dòng (còn vướng nhiều điều) hiện mỗi điều một dòng trong hộp. Cấu hình (ADR-0238 Phần 3) dùng đúng hộp «Xoá» đó: «Xoá dịch vụ <tên>?», «Xoá vai trò <tên>?», «Xoá cấp độ đại lý <tên>?», «Xoá mức hoa hồng «<phạm vi> · <mức>»?»; xoá xong báo «Đã xoá dịch vụ <tên>.» / «Đã xoá vai trò <tên>.» / «Đã xoá cấp độ đại lý <tên>.» / «Đã xoá mức hoa hồng.». Hộp «Khôi phục dịch vụ <tên>?»: «Dịch vụ trở lại màn «Dịch vụ & giá» nhưng vẫn ngừng bán, mang giá đang có trên Google Sheet (giá ghi đè, nếu đã đặt, vẫn giữ). Muốn bán lại thì bấm «Mở bán lại».»; hộp «Khôi phục vai trò <tên>?»: «Vai trò trở lại trang «Hoa hồng đối tác» nhưng vẫn tắt. Muốn dùng lại thì bấm «Bật» ở thẻ «Vai người dùng».»; hộp «Khôi phục cấp độ đại lý <tên>?»: «Cấp độ đại lý trở lại trang «Hoa hồng đối tác» nhưng vẫn khoá. Muốn dùng lại thì bấm «Mở lại cấp».»; hộp «Khôi phục mức hoa hồng «<mô tả>»?»: «Mức trở lại bảng hoa hồng với đúng thời hạn cũ (đã ngừng hoặc đã thay), nên không áp cho đơn mới.».",
     khacVoi: "",
     chuDaLoai: [],
     maNoiBo: ["hopCoLyDo", "web/hop-ly-do.ts", "nutXoa", "daiThungRac", "nutXoaTaiKhoan", "nutXoaHoSo", "cachXoaHoSo", "nutKhoiPhuc", "hopXoaCauHinh", "web/xoa-cau-hinh.ts"],
@@ -266,7 +266,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Chữ của trang Dữ liệu đã xoá và dải trên đơn đã xoá",
-    giaiNghia: "Đoạn dẫn «Đơn, hồ sơ, tài khoản, dịch vụ và mục của bảng hoa hồng đã bị xoá nằm ở đây, chỉ Toàn quyền thấy. Bấm mã đơn hoặc tên hồ sơ để xem đủ nội dung, bấm «Khôi phục» để đưa bản ghi trở lại.»; nút lối sang khối cùng tên ở Quản lý tài khoản «Quyền xoá theo vai trò»; hàng nút «Lọc theo loại» («Tất cả», «Đơn hàng (<số>)», «Hồ sơ (<số>)», «Tài khoản (<số>)», «Dịch vụ (<số>)», «Vai người dùng (<số>)», «Cấp độ đại lý (<số>)», «Mức hoa hồng (<số>)»); khối «Đơn hàng», «Hồ sơ» (tên kèm «Cá nhân» / «Tổ chức»), «Tài khoản», «Dịch vụ», «Vai người dùng», «Cấp độ đại lý» (tên kèm mã), «Mức hoa hồng» (câu mô tả «đối tượng · phạm vi · mức», dòng «Từ … · đến …» kèm «Đã ngừng» / «Đã thay bằng mức mới») (dòng «Xoá lúc … bởi …», «Lý do: …» — để trống thì «Không nêu lý do»; rỗng: «Chưa có đơn nào đã xoá.», «Chưa có hồ sơ nào đã xoá.», «Chưa có tài khoản nào đã xoá.», «Chưa có dịch vụ nào đã xoá.», «Chưa có vai trò nào đã xoá.», «Chưa có cấp độ đại lý nào đã xoá.», «Chưa có mức hoa hồng nào đã xoá.»); người không phải Toàn quyền: «Chỉ Toàn quyền xem được dữ liệu đã xoá.»; báo sau khi khôi phục: «Đã khôi phục đơn <mã>.» / «Đã khôi phục đơn.» / «Đã khôi phục hồ sơ <tên>.» / «Đã khôi phục tài khoản <tên>.» / «Đã khôi phục dịch vụ <tên>.» / «Đã khôi phục vai trò <tên>.» / «Đã khôi phục cấp độ đại lý <tên>.» / «Đã khôi phục mức hoa hồng.»; dải trên trang đơn: «Đơn này đã bị xoá.»; Toàn quyền mở biểu mẫu sửa của đơn đã xoá: «Đơn này đã bị xoá nên không sửa được. Mở trang đơn, bấm «Khôi phục» trước.»; dải trên hồ sơ đã xoá (Danh bạ, Toàn quyền mở thẳng): «Hồ sơ này đã bị xoá.» kèm «Khôi phục», hoặc — hồ sơ gắn tài khoản — câu «Hồ sơ này bị xoá cùng tài khoản của nó. Hãy khôi phục tài khoản ở khối «Tài khoản»; hồ sơ trở lại cùng tài khoản.» và lối «Dữ liệu đã xoá»; mục «Giấy tờ» của hồ sơ đã xoá ghi lý do chỉ xem: «Hồ sơ này đã bị xoá: chỉ xem.»",
+    giaiNghia: "Đoạn dẫn «Đơn, hồ sơ, tài khoản, dịch vụ và mục của bảng hoa hồng đã bị xoá nằm ở đây, chỉ Quản trị hệ thống thấy. Bấm mã đơn hoặc tên hồ sơ để xem đủ nội dung, bấm «Khôi phục» để đưa bản ghi trở lại.»; nút lối sang khối cùng tên ở Quản lý tài khoản «Quyền xoá theo vai trò»; hàng nút «Lọc theo loại» («Tất cả», «Đơn hàng (<số>)», «Hồ sơ (<số>)», «Tài khoản (<số>)», «Dịch vụ (<số>)», «Vai người dùng (<số>)», «Cấp độ đại lý (<số>)», «Mức hoa hồng (<số>)»); khối «Đơn hàng», «Hồ sơ» (tên kèm «Cá nhân» / «Tổ chức»), «Tài khoản», «Dịch vụ», «Vai người dùng», «Cấp độ đại lý» (tên kèm mã), «Mức hoa hồng» (câu mô tả «đối tượng · phạm vi · mức», dòng «Từ … · đến …» kèm «Đã ngừng» / «Đã thay bằng mức mới») (dòng «Xoá lúc … bởi …», «Lý do: …» — để trống thì «Không nêu lý do»; rỗng: «Chưa có đơn nào đã xoá.», «Chưa có hồ sơ nào đã xoá.», «Chưa có tài khoản nào đã xoá.», «Chưa có dịch vụ nào đã xoá.», «Chưa có vai trò nào đã xoá.», «Chưa có cấp độ đại lý nào đã xoá.», «Chưa có mức hoa hồng nào đã xoá.»); người không phải Quản trị hệ thống: «Chỉ Quản trị hệ thống xem được dữ liệu đã xoá.»; báo sau khi khôi phục: «Đã khôi phục đơn <mã>.» / «Đã khôi phục đơn.» / «Đã khôi phục hồ sơ <tên>.» / «Đã khôi phục tài khoản <tên>.» / «Đã khôi phục dịch vụ <tên>.» / «Đã khôi phục vai trò <tên>.» / «Đã khôi phục cấp độ đại lý <tên>.» / «Đã khôi phục mức hoa hồng.»; dải trên trang đơn: «Đơn này đã bị xoá.»; Quản trị hệ thống mở biểu mẫu sửa của đơn đã xoá: «Đơn này đã bị xoá nên không sửa được. Mở trang đơn, bấm «Khôi phục» trước.»; dải trên hồ sơ đã xoá (Danh bạ, Quản trị hệ thống mở thẳng): «Hồ sơ này đã bị xoá.» kèm «Khôi phục», hoặc — hồ sơ gắn tài khoản — câu «Hồ sơ này bị xoá cùng tài khoản của nó. Hãy khôi phục tài khoản ở khối «Tài khoản»; hồ sơ trở lại cùng tài khoản.» và lối «Dữ liệu đã xoá»; mục «Giấy tờ» của hồ sơ đã xoá ghi lý do chỉ xem: «Hồ sơ này đã bị xoá: chỉ xem.»",
     khacVoi: "",
     chuDaLoai: [],
     maNoiBo: ["web/thung-rac.ts", "public/thung-rac.html", "daiThungRac", "CAU_SUA_DON_THUNG_RAC", "nutLocDaXoa", "src/shared/du-lieu-da-xoa-hien-thi.ts", "daiHoSoDaXoa"],
@@ -275,7 +275,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu báo của lệnh Xoá và Khôi phục",
-    giaiNghia: "Câu máy chủ trả (hiện ngay trong hộp): chưa có Quyền xoá («Bạn chưa có «Quyền xoá». Chỉ Toàn quyền cấp được quyền này.»); ngoài phạm vi («Đơn này ngoài phạm vi bạn được xoá: bạn chỉ xoá được đơn mình được sửa.»); đơn có tiền («Đơn đã có tiền nên chỉ Toàn quyền xoá được. Hãy nhờ Toàn quyền.»); còn khách trên chuyến chưa chạy xong, còn vé đã cấp chưa đóng (kèm số); chưa kiểm được khách, vé (và tiền, khi người xoá không phải Toàn quyền — thử lại sau); lý do sai độ dài hoặc có số điện thoại, email, mã vé; đơn không còn trong dữ liệu đã xoá («Đơn này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.»); «Chỉ Toàn quyền xem và khôi phục được dữ liệu đã xoá.»",
+    giaiNghia: "Câu máy chủ trả (hiện ngay trong hộp): chưa có Quyền xoá («Bạn chưa có «Quyền xoá». Chỉ Quản trị hệ thống cấp được quyền này.»); ngoài phạm vi («Đơn này ngoài phạm vi bạn được xoá: bạn chỉ xoá được đơn mình được sửa.»); đơn có tiền («Đơn đã có tiền nên chỉ Quản trị hệ thống xoá được. Hãy nhờ Quản trị hệ thống.»); còn khách trên chuyến chưa chạy xong, còn vé đã cấp chưa đóng (kèm số); chưa kiểm được khách, vé (và tiền, khi người xoá không phải Quản trị hệ thống — thử lại sau); lý do sai độ dài hoặc có số điện thoại, email, mã vé; đơn không còn trong dữ liệu đã xoá («Đơn này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.»); «Chỉ Quản trị hệ thống xem và khôi phục được dữ liệu đã xoá.»",
     khacVoi: "Khác «Câu báo khi cấp, gỡ Quyền xoá» (đổi quyền tài khoản) và câu đã chốt «Dữ liệu này đã bị xoá» (mở đường dẫn).",
     chuDaLoai: [],
     maNoiBo: ["CAU_TU_CHOI_XOA", "CAU_LY_DO_DO_DAI", "CAU_LY_DO_CO_SO", "don_con_khach_tren_chuyen", "don_con_ve_mo", "khong_o_thung_rac", "src/modules/orders/thung-rac-route.ts"],
@@ -285,7 +285,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   // ---- Dữ liệu đã xoá, Phần 2: hồ sơ và tài khoản (ADR-0238 Phần 2; câu máy chủ AI viết 2026-12-04, chờ chủ chọn) ----
   KN({
     ten: "Hồ sơ đã xoá",
-    giaiNghia: "Chữ thay tên hồ sơ ở chỗ có chủ ý còn giữ dòng của hồ sơ đã xoá mà người xem không chỉ là Toàn quyền: hàng chờ dọn ảnh quá hạn (ảnh vẫn phải dọn đúng hạn). Không kèm mã hồ sơ.",
+    giaiNghia: "Chữ thay tên hồ sơ ở chỗ có chủ ý còn giữ dòng của hồ sơ đã xoá mà người xem không chỉ là Quản trị hệ thống: hàng chờ dọn ảnh quá hạn (ảnh vẫn phải dọn đúng hạn). Không kèm mã hồ sơ.",
     khacVoi: "Khác «Người đã xoá dữ liệu» (hồ sơ đã ẩn danh theo phiếu xoá dữ liệu cá nhân — ADR-0126) và «Đơn đã xoá» (chữ thay tên đơn).",
     chuDaLoai: [],
     maNoiBo: ["CHU_HO_SO_DA_XOA", "GET /api/parties/anh-can-xoa"],
@@ -294,7 +294,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu báo của lệnh Xoá và Khôi phục hồ sơ, tài khoản",
-    giaiNghia: "Câu máy chủ trả (hiện ngay trong hộp): ngoài phạm vi («Bạn không được sửa hồ sơ này nên cũng không xoá được hồ sơ này.», «Bạn không được sửa tài khoản này nên cũng không xoá được tài khoản này.»); «Đây là hồ sơ công ty chủ của Nền tảng nên không xoá được.»; «Hồ sơ này đang gắn với một tài khoản. Hãy xoá tài khoản, không xoá riêng hồ sơ.»; «Hồ sơ này đã được gộp vào hồ sơ khác nên không xoá riêng được.»; «Bạn không tự xoá được tài khoản của chính mình.»; «Tài khoản này ở cấp cao hơn quyền của bạn nên chỉ Toàn quyền xoá được.»; tài khoản giữ quyền tiền: câu có sẵn của ADR-0090; chưa kiểm được («Chưa kiểm được các điều kiện để xoá. Thử lại sau ít phút.», «Chưa kiểm được hồ sơ này. Thử lại sau ít phút.», «Chưa kiểm được tài khoản này. Thử lại sau ít phút.»); dữ liệu đổi giữa chừng («Dữ liệu vừa thay đổi trong lúc xoá. Hãy tải lại rồi thử xoá lần nữa.»); trang «Dữ liệu đã xoá» không đọc được tên người xoá («Chưa đọc được danh sách dữ liệu đã xoá. Thử lại sau ít phút.»); Khôi phục: «Hồ sơ này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.» (và câu cùng khuôn cho tài khoản), «Hồ sơ này bị xoá cùng tài khoản của nó. Hãy khôi phục tài khoản ở khối «Tài khoản»; hồ sơ trở lại cùng tài khoản.»; khôi phục đơn mà hồ sơ của đơn đang ở dữ liệu đã xoá: «Một hồ sơ của đơn này (bên đặt, bên thay mặt hoặc bên trong phần đối tác) đang ở mục dữ liệu đã xoá. Hãy khôi phục hồ sơ đó trước, rồi khôi phục đơn.»; gộp hồ sơ: «Hồ sơ phụ còn quan hệ đang mở với một hồ sơ đã xoá. Nhờ Toàn quyền «Khôi phục» hồ sơ đó trước rồi mới gộp.». Nhãn nhật ký: «Xoá hồ sơ», «Khôi phục hồ sơ», «Xoá tài khoản», «Khôi phục tài khoản».",
+    giaiNghia: "Câu máy chủ trả (hiện ngay trong hộp): ngoài phạm vi («Bạn không được sửa hồ sơ này nên cũng không xoá được hồ sơ này.», «Bạn không được sửa tài khoản này nên cũng không xoá được tài khoản này.»); «Đây là hồ sơ công ty chủ của Nền tảng nên không xoá được.»; «Hồ sơ này đang gắn với một tài khoản. Hãy xoá tài khoản, không xoá riêng hồ sơ.»; «Hồ sơ này đã được gộp vào hồ sơ khác nên không xoá riêng được.»; «Bạn không tự xoá được tài khoản của chính mình.»; «Tài khoản này ở cấp cao hơn quyền của bạn nên chỉ Quản trị hệ thống xoá được.»; tài khoản giữ quyền tiền: câu có sẵn của ADR-0090; chưa kiểm được («Chưa kiểm được các điều kiện để xoá. Thử lại sau ít phút.», «Chưa kiểm được hồ sơ này. Thử lại sau ít phút.», «Chưa kiểm được tài khoản này. Thử lại sau ít phút.»); dữ liệu đổi giữa chừng («Dữ liệu vừa thay đổi trong lúc xoá. Hãy tải lại rồi thử xoá lần nữa.»); trang «Dữ liệu đã xoá» không đọc được tên người xoá («Chưa đọc được danh sách dữ liệu đã xoá. Thử lại sau ít phút.»); Khôi phục: «Hồ sơ này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.» (và câu cùng khuôn cho tài khoản), «Hồ sơ này bị xoá cùng tài khoản của nó. Hãy khôi phục tài khoản ở khối «Tài khoản»; hồ sơ trở lại cùng tài khoản.»; khôi phục đơn mà hồ sơ của đơn đang ở dữ liệu đã xoá: «Một hồ sơ của đơn này (bên đặt, bên thay mặt hoặc bên trong phần đối tác) đang ở mục dữ liệu đã xoá. Hãy khôi phục hồ sơ đó trước, rồi khôi phục đơn.»; gộp hồ sơ: «Hồ sơ phụ còn quan hệ đang mở với một hồ sơ đã xoá. Nhờ Quản trị hệ thống «Khôi phục» hồ sơ đó trước rồi mới gộp.». Nhãn nhật ký: «Xoá hồ sơ», «Khôi phục hồ sơ», «Xoá tài khoản», «Khôi phục tài khoản».",
     khacVoi: "Khác «Câu báo của lệnh Xoá và Khôi phục» (đơn) và «Câu «còn vướng» khi xoá hồ sơ, tài khoản» (điều kiện dữ liệu). Mã máy «hồ sơ đã gộp» của lệnh Xoá là ho_so_da_gop, khác mã da_gop / party_merged của phiếu xoá dữ liệu cá nhân (hai luồng, không trùng nghĩa).",
     chuDaLoai: [],
     maNoiBo: ["CAU_NGOAI_PHAM_VI_THEO_LOAI", "cauTuChoiXoa", "ho_so_da_gop", "CAU_CHUA_KIEM_XOA", "CAU_CHUA_KIEM_HO_SO", "CAU_CHUA_KIEM_TAI_KHOAN", "CAU_VUA_DOI_XOA", "khoi_phuc_qua_tai_khoan", "ho_so_cua_don_da_xoa", "merge_party_trashed", "party_trashed", "party_restored", "staff_trashed", "staff_restored"],
@@ -303,7 +303,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu «còn vướng» khi xoá hồ sơ, tài khoản",
-    giaiNghia: "Câu 409 khi bản ghi chưa xoá được, mỗi điều một dòng, nói vướng gì, bao nhiêu và xử lý ở màn nào (không tên người, không số điện thoại, không mã đơn): còn <số> đơn chưa xoá gắn với hồ sơ (màn «Đơn hàng»); đơn do người này lập chưa xong, đang phụ trách, đang là Bán hàng phụ trách hoặc được mời; chuyến xe chưa kết thúc («Điều phối xe»); chuyến xe chưa kết thúc có chi phí xe thuê ghi cho hồ sơ, ví dụ phí huỷ muộn sau khi chuyến đổi sang xe công ty (xoá sau khi chuyến kết thúc hoặc bị huỷ; ghi nhầm thì «Huỷ dòng» ở khối «Chi phí chuyến» — «Điều phối xe»); xe đang dùng («Xe & giấy tờ»); số dư công nợ, nợ trả sau («Sổ công nợ»); hạn mức trả sau, cấp riêng («Cấp độ đại lý»); điều khoản nhà cung cấp («Nhà cung cấp»); đơn chờ «Chụp bù» trong thời hạn điều khoản («Chụp bù mức»); mức hoa hồng riêng («Hoa hồng đối tác»); người quản lý tổ chức, quan hệ đang mở, yêu cầu đổi người quản lý («Danh bạ» — người không phải Quản trị nhờ Quản trị); phiếu đăng ký đang chờ, lời mời đang giữ chỗ («Phiếu đăng ký đối tác»); yêu cầu hỗ trợ đang giữ («Hỗ trợ»); «Đây là Toàn quyền cuối cùng đang hoạt động nên không xoá được.»; «Hệ thống phải còn ít nhất một quản trị viên đang hoạt động.»; dữ liệu vừa đổi («… vừa thay đổi. Hãy tải lại rồi thử xoá lần nữa.»). Nguyên văn từng câu ở `CAU_VUONG_XOA`.",
+    giaiNghia: "Câu 409 khi bản ghi chưa xoá được, mỗi điều một dòng, nói vướng gì, bao nhiêu và xử lý ở màn nào (không tên người, không số điện thoại, không mã đơn): còn <số> đơn chưa xoá gắn với hồ sơ (màn «Đơn hàng»); đơn do người này lập chưa xong, đang phụ trách, đang là Bán hàng phụ trách hoặc được mời; chuyến xe chưa kết thúc («Điều phối xe»); chuyến xe chưa kết thúc có chi phí xe thuê ghi cho hồ sơ, ví dụ phí huỷ muộn sau khi chuyến đổi sang xe công ty (xoá sau khi chuyến kết thúc hoặc bị huỷ; ghi nhầm thì «Huỷ dòng» ở khối «Chi phí chuyến» — «Điều phối xe»); xe đang dùng («Xe & giấy tờ»); số dư công nợ, nợ trả sau («Sổ công nợ»); hạn mức trả sau, cấp riêng («Cấp độ đại lý»); điều khoản nhà cung cấp («Nhà cung cấp»); đơn chờ «Chụp bù» trong thời hạn điều khoản («Chụp bù mức»); mức hoa hồng riêng («Hoa hồng đối tác»); người quản lý tổ chức, quan hệ đang mở, yêu cầu đổi người quản lý («Danh bạ» — người không phải Quản trị nhờ Quản trị); phiếu đăng ký đang chờ, lời mời đang giữ chỗ («Phiếu đăng ký đối tác»); yêu cầu hỗ trợ đang giữ («Hỗ trợ»); «Đây là Quản trị hệ thống cuối cùng đang hoạt động nên không xoá được.»; «Hệ thống phải còn ít nhất một quản trị viên đang hoạt động.»; dữ liệu vừa đổi («… vừa thay đổi. Hãy tải lại rồi thử xoá lần nữa.»). Nguyên văn từng câu ở `CAU_VUONG_XOA`.",
     khacVoi: "Khác «Câu báo của lệnh Xoá và Khôi phục hồ sơ, tài khoản» (quyền, trạng thái của chính bản ghi).",
     chuDaLoai: [],
     maNoiBo: ["CAU_VUONG_XOA", "DAU_VUONG_XOA", "con_vuong", "src/shared/thung-rac-ho-so.ts"],
@@ -314,7 +314,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Câu báo của lệnh Xoá và Khôi phục dịch vụ",
     giaiNghia: "Câu máy chủ trả khi xoá hay khôi phục một dịch vụ: «Bạn không ngừng bán được dịch vụ nên cũng không xoá được dịch vụ.» (người có «Quyền xoá» mà không có ô ngừng bán — Kế toán, hoặc tài khoản giữ quyền Đối tác); «Dịch vụ này đang bán. Hãy «Ngừng bán» trước rồi mới xoá.» (dịch vụ chưa ngừng bán — kể cả dịch vụ chỉ rời Google Sheet); «Dịch vụ này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.» (khôi phục lần hai); «Chưa kiểm được dịch vụ này. Thử lại sau ít phút.» (không đọc được Thùng rác khi ghi vào dịch vụ). Mở thẳng hoặc ghi vào dịch vụ đã xoá dùng câu chung «Dữ liệu này đã bị xoá»; nhật ký «Xoá dịch vụ», «Khôi phục dịch vụ».",
-    khacVoi: "Khác «Câu báo của lệnh Xoá và Khôi phục hồ sơ, tài khoản» (hồ sơ, tài khoản) và «Câu «còn vướng» khi xoá dịch vụ» (điều kiện dữ liệu). «Ngừng bán» là tắt bán, mở lại được bằng «Mở bán lại»; «Xoá» là rời mọi màn, chỉ Toàn quyền «Khôi phục» — và khôi phục xong dịch vụ vẫn ngừng bán.",
+    khacVoi: "Khác «Câu báo của lệnh Xoá và Khôi phục hồ sơ, tài khoản» (hồ sơ, tài khoản) và «Câu «còn vướng» khi xoá dịch vụ» (điều kiện dữ liệu). «Ngừng bán» là tắt bán, mở lại được bằng «Mở bán lại»; «Xoá» là rời mọi màn, chỉ Quản trị hệ thống «Khôi phục» — và khôi phục xong dịch vụ vẫn ngừng bán.",
     chuDaLoai: [],
     maNoiBo: ["CAU_NGOAI_PHAM_VI_THEO_LOAI", "CAU_DICH_VU_CHUA_NGUNG_BAN", "chua_ngung_ban", "CAU_DICH_VU_KHONG_O_THUNG_RAC", "CAU_CHUA_KIEM_CAU_HINH", "service_trashed", "service_restored", "src/shared/thung-rac-cau-hinh.ts"],
     trangThai: "cho-chon",
@@ -322,7 +322,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu «còn vướng» khi xoá dịch vụ",
-    giaiNghia: "Câu 409 khi dịch vụ đã ngừng bán mà chưa xoá được vì còn thứ đang áp theo, mỗi điều một dòng, nói vướng gì, bao nhiêu và xử lý ở đâu: đơn có dịch vụ này chưa xong (nháp, chờ xác nhận, đã xác nhận mà chưa tới bước «Khách đã trả đủ»), kể cả đơn đã xoá, kèm dòng «Trong đó N đơn đã xoá — hãy nhờ Toàn quyền xử lý các đơn đó.»; mức hoa hồng theo dịch vụ («Hoa hồng đối tác»); điều khoản nhà cung cấp («Nhà cung cấp»); luật bán («Luật bán»); dấu «Trả sau theo dịch vụ», dấu «Trả lúc check-in»; giá mùa vụ đang áp hoặc sắp áp, giá mùa vụ chờ duyệt; khoảng «Ngừng bán theo ngày» chưa qua; chương trình miễn phí đưa đón chưa kết thúc; mức phí đưa đón riêng («Phí đưa đón»); lô vé còn vé chưa dùng («Vé điện tử»). Nguyên văn từng câu ở `CAU_VUONG_XOA` (mã dv_…).",
+    giaiNghia: "Câu 409 khi dịch vụ đã ngừng bán mà chưa xoá được vì còn thứ đang áp theo, mỗi điều một dòng, nói vướng gì, bao nhiêu và xử lý ở đâu: đơn có dịch vụ này chưa xong (nháp, chờ xác nhận, đã xác nhận mà chưa tới bước «Khách đã trả đủ»), kể cả đơn đã xoá, kèm dòng «Trong đó N đơn đã xoá — hãy nhờ Quản trị hệ thống xử lý các đơn đó.»; mức hoa hồng theo dịch vụ («Hoa hồng đối tác»); điều khoản nhà cung cấp («Nhà cung cấp»); luật bán («Luật bán»); dấu «Trả sau theo dịch vụ», dấu «Trả lúc check-in»; giá mùa vụ đang áp hoặc sắp áp, giá mùa vụ chờ duyệt; khoảng «Ngừng bán theo ngày» chưa qua; chương trình miễn phí đưa đón chưa kết thúc; mức phí đưa đón riêng («Phí đưa đón»); lô vé còn vé chưa dùng («Vé điện tử»). Nguyên văn từng câu ở `CAU_VUONG_XOA` (mã dv_…).",
     khacVoi: "Khác «Câu «còn vướng» khi xoá hồ sơ, tài khoản» (điều kiện của hồ sơ) và «Câu báo của lệnh Xoá và Khôi phục dịch vụ» (quyền, trạng thái của chính dịch vụ).",
     chuDaLoai: [],
     maNoiBo: ["CAU_VUONG_XOA", "DAU_VUONG_XOA", "dv_don_chua_xong", "dv_don_o_thung_rac", "dv_gia_mua_vu_cho_duyet", "con_vuong"],
@@ -332,7 +332,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Câu báo của lệnh Xoá và Khôi phục vai trò, cấp độ đại lý, mức hoa hồng",
     giaiNghia: "Câu máy chủ trả khi xoá hay khôi phục một vai trò (vai người dùng do Kế toán thêm), một cấp độ đại lý hoặc một mức hoa hồng: «Bạn không sửa được bảng hoa hồng nên cũng không xoá được vai trò, cấp độ đại lý hay mức hoa hồng.» (người có «Quyền xoá» mà không sửa được bảng hoa hồng — Quản lý bán hàng, hoặc tài khoản giữ quyền Đối tác); «Đây là vai trò có sẵn của Nền tảng nên không tắt và không xoá được.»; «Vai trò này đang bật. Hãy «Tắt» vai trò trước rồi mới xoá.»; «Vai trò này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.» (khôi phục lần hai); «Chưa kiểm được vai trò này. Thử lại sau ít phút.» (không đọc được dữ liệu đã xoá khi ghi vào vai trò). Cấp: «Cấp độ đại lý này đang mở. Hãy «Khoá cấp» trước rồi mới xoá.»; «Cấp độ đại lý này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.»; «Chưa kiểm được cấp độ đại lý này. Thử lại sau ít phút.». Mức: «Mức này còn hiệu lực hoặc sắp áp. Hãy «Ngừng» mức (ngày cuối là hôm qua hoặc trước đó) rồi mới xoá.»; «Mức hoa hồng này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.»; «Chưa kiểm được mức hoa hồng này. Thử lại sau ít phút.». Mở thẳng hoặc ghi vào bản ghi đã xoá dùng câu chung «Dữ liệu này đã bị xoá»; nhật ký «Xoá vai người dùng», «Khôi phục vai người dùng», «Xoá cấp độ đại lý», «Khôi phục cấp độ đại lý», «Xoá mức hoa hồng», «Khôi phục mức hoa hồng».",
-    khacVoi: "Khác «Câu báo của lệnh Xoá và Khôi phục dịch vụ» (dịch vụ) và «Câu «còn vướng» khi xoá vai trò, cấp độ đại lý, mức hoa hồng» (điều kiện dữ liệu). «Tắt» / «Khoá cấp» / «Ngừng» là thôi dùng (vai trò, cấp mở lại được); «Xoá» là rời mọi màn, chỉ Toàn quyền «Khôi phục» — và khôi phục xong bản ghi vẫn tắt.",
+    khacVoi: "Khác «Câu báo của lệnh Xoá và Khôi phục dịch vụ» (dịch vụ) và «Câu «còn vướng» khi xoá vai trò, cấp độ đại lý, mức hoa hồng» (điều kiện dữ liệu). «Tắt» / «Khoá cấp» / «Ngừng» là thôi dùng (vai trò, cấp mở lại được); «Xoá» là rời mọi màn, chỉ Quản trị hệ thống «Khôi phục» — và khôi phục xong bản ghi vẫn tắt.",
     chuDaLoai: [],
     maNoiBo: ["CAU_NGOAI_PHAM_VI_THEO_LOAI", "CAU_LOAI_CHUA_TAT", "CAU_LOAI_CO_SAN", "loai_co_san", "chua_tat", "CAU_LOAI_KHONG_O_THUNG_RAC", "CAU_CAP_CHUA_KHOA", "CAU_CAP_KHONG_O_THUNG_RAC", "CAU_MUC_CON_AP", "CAU_MUC_KHONG_O_THUNG_RAC", "CAU_CHUA_KIEM_CAU_HINH", "prc_partner_type_trashed", "prc_partner_type_restored", "prc_rate_tier_trashed", "prc_rate_tier_restored", "prc_commission_rule_trashed", "prc_commission_rule_restored", "src/shared/thung-rac-cau-hinh.ts"],
     trangThai: "cho-chon",
@@ -340,7 +340,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu «còn vướng» khi xoá vai trò, cấp độ đại lý, mức hoa hồng",
-    giaiNghia: "Câu 409 khi vai trò, cấp hoặc mức đã tắt mà chưa xoá được vì còn thứ đang áp theo, mỗi điều một dòng, nói vướng gì, bao nhiêu và xử lý ở đâu. Vai trò: hồ sơ đang mang vai trò (kể cả vai trò có ngày kết thúc ở tương lai và hồ sơ đã xoá), kèm dòng «Trong đó N hồ sơ đã xoá — hãy nhờ Toàn quyền khôi phục hồ sơ, gỡ vai trò rồi xoá lại.»; mức hoa hồng của vai trò; lần áp dụng cấp độ đại lý; luật bán; «Cấp cho đối tác tự đăng ký»; phiếu đăng ký đối tác đang chờ văn phòng; vai trò còn trong danh sách mở ở khối «Nhận đăng ký mới». Cấp: vai trò đang áp dụng cấp (kể cả sắp áp); cấp riêng của đối tác (kể cả hồ sơ đã xoá, kèm dòng «Trong đó N hồ sơ đã xoá — hãy nhờ Toàn quyền khôi phục hồ sơ, ngừng cấp riêng rồi xoá lại.»); mức của cấp; «Cấp cho đối tác tự đăng ký»; mức giảm phí đưa đón; mức phí đưa đón theo cấp (số gợi ý Trả sau theo cấp không chặn: dòng gợi ý nằm yên, khôi phục cấp thì về y nguyên). Mức: đơn đã xác nhận chưa có bản chụp phần đối tác có ngày xác nhận trong thời hạn của mức («Chụp bù mức»), kể cả đơn đã xoá («nhờ Toàn quyền khôi phục rồi chụp bù»). Nguyên văn từng câu ở `CAU_VUONG_XOA` (mã ld_…, ct_…, mh_…).",
+    giaiNghia: "Câu 409 khi vai trò, cấp hoặc mức đã tắt mà chưa xoá được vì còn thứ đang áp theo, mỗi điều một dòng, nói vướng gì, bao nhiêu và xử lý ở đâu. Vai trò: hồ sơ đang mang vai trò (kể cả vai trò có ngày kết thúc ở tương lai và hồ sơ đã xoá), kèm dòng «Trong đó N hồ sơ đã xoá — hãy nhờ Quản trị hệ thống khôi phục hồ sơ, gỡ vai trò rồi xoá lại.»; mức hoa hồng của vai trò; lần áp dụng cấp độ đại lý; luật bán; «Cấp cho đối tác tự đăng ký»; phiếu đăng ký đối tác đang chờ văn phòng; vai trò còn trong danh sách mở ở khối «Nhận đăng ký mới». Cấp: vai trò đang áp dụng cấp (kể cả sắp áp); cấp riêng của đối tác (kể cả hồ sơ đã xoá, kèm dòng «Trong đó N hồ sơ đã xoá — hãy nhờ Quản trị hệ thống khôi phục hồ sơ, ngừng cấp riêng rồi xoá lại.»); mức của cấp; «Cấp cho đối tác tự đăng ký»; mức giảm phí đưa đón; mức phí đưa đón theo cấp (số gợi ý Trả sau theo cấp không chặn: dòng gợi ý nằm yên, khôi phục cấp thì về y nguyên). Mức: đơn đã xác nhận chưa có bản chụp phần đối tác có ngày xác nhận trong thời hạn của mức («Chụp bù mức»), kể cả đơn đã xoá («nhờ Quản trị hệ thống khôi phục rồi chụp bù»). Nguyên văn từng câu ở `CAU_VUONG_XOA` (mã ld_…, ct_…, mh_…).",
     khacVoi: "Khác «Câu «còn vướng» khi xoá dịch vụ» (dịch vụ), «Câu «còn vướng» khi xoá hồ sơ, tài khoản» (hồ sơ) và «Câu báo của lệnh Xoá và Khôi phục vai trò, cấp độ đại lý, mức hoa hồng» (quyền, trạng thái của chính bản ghi).",
     chuDaLoai: [],
     maNoiBo: ["CAU_VUONG_XOA", "DAU_VUONG_XOA", "ld_ho_so_mang", "ld_ho_so_da_xoa", "ld_mo_dang_ky", "ct_gan_doi_tac", "ct_doi_tac_da_xoa", "mh_don_cho_chup_bu", "mh_don_da_xoa_cho_chup_bu", "con_vuong"],
@@ -349,7 +349,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu khi tắt nhóm còn dịch vụ đã xoá",
-    giaiNghia: "Phần đuôi của câu 409 «Nhóm còn N dịch vụ, chuyển chúng sang nhóm khác trước.» khi trong N dịch vụ đó có dịch vụ đã xoá: «Trong đó M dịch vụ đã xoá — hãy nhờ Toàn quyền khôi phục, chuyển sang nhóm khác rồi xoá lại.» Nhóm vẫn không tắt được vì dịch vụ khôi phục sẽ quay về nhóm của nó. Số dịch vụ HIỆN trên màn Nhóm thì không đếm dịch vụ đã xoá.",
+    giaiNghia: "Phần đuôi của câu 409 «Nhóm còn N dịch vụ, chuyển chúng sang nhóm khác trước.» khi trong N dịch vụ đó có dịch vụ đã xoá: «Trong đó M dịch vụ đã xoá — hãy nhờ Quản trị hệ thống khôi phục, chuyển sang nhóm khác rồi xoá lại.» Nhóm vẫn không tắt được vì dịch vụ khôi phục sẽ quay về nhóm của nó. Số dịch vụ HIỆN trên màn Nhóm thì không đếm dịch vụ đã xoá.",
     khacVoi: "Khác «Câu «còn vướng» khi xoá dịch vụ» (lệnh Xoá dịch vụ). Câu nói số đếm để chặn tắt nhóm, khác số hiển thị ở màn Nhóm.",
     chuDaLoai: [],
     maNoiBo: ["cauTrongDoDichVuDaXoa", "group_not_empty", "demDichVuGacTatNhom", "demDichVuHienThiCuaNhom"],
@@ -540,7 +540,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Cấp cho đối tác tự đăng ký",
-    giaiNghia: "Cấp độ đại lý mà người được duyệt từ phiếu đăng ký nhận sẵn làm cấp riêng, đặt theo từng vai trò đối tác. Lấy cấp đang đặt lúc bấm duyệt; đổi về sau không đổi cấp của người đã duyệt. Quản lý bán hàng, Quản trị, Toàn quyền đặt.",
+    giaiNghia: "Cấp độ đại lý mà người được duyệt từ phiếu đăng ký nhận sẵn làm cấp riêng, đặt theo từng vai trò đối tác. Lấy cấp đang đặt lúc bấm duyệt; đổi về sau không đổi cấp của người đã duyệt. Quản lý bán hàng, Quản trị, Quản trị hệ thống đặt.",
     khacVoi: "Khác «Gán cho vai trò» (đổi cấp của mọi đối tác cùng vai trò) và «Gán cho đối tác» (Kế toán đặt cấp riêng cho một người đang có).",
     chuDaLoai: [],
     maNoiBo: ["partner.signup_tier.write", "prc_signup_tier_policy", "prc_signup_tier_set", "/api/pricing/cap-mac-dinh"],
@@ -633,8 +633,8 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Lý do chưa mở được vai người dùng đăng ký",
-    giaiNghia: "Hai câu máy nói cho Toàn quyền ở khối «Nhận đăng ký mới» khi một vai người dùng chưa chọn mở được: «Chưa mở được cho Công ty lữ hành: …» (nêu từng điều còn thiếu: phiếu chưa có phần khai tổ chức, chính sách riêng tư chưa nêu việc thu thập thông tin của tổ chức) và «Chưa mở được cho Tài xế đối tác: biểu mẫu chưa có ô bằng lái và hạng, và người xác minh chưa chọn được nhà xe của người lái.». Vai người dùng khác (kể cả loại do Kế toán thêm) không có câu này.",
-    khacVoi: "Khác «Câu báo lỗi của phiếu đăng ký»: câu ở đây chỉ hiện cho Toàn quyền khi chọn loại mở, không hiện cho người đăng ký.",
+    giaiNghia: "Hai câu máy nói cho Quản trị hệ thống ở khối «Nhận đăng ký mới» khi một vai người dùng chưa chọn mở được: «Chưa mở được cho Công ty lữ hành: …» (nêu từng điều còn thiếu: phiếu chưa có phần khai tổ chức, chính sách riêng tư chưa nêu việc thu thập thông tin của tổ chức) và «Chưa mở được cho Tài xế đối tác: biểu mẫu chưa có ô bằng lái và hạng, và người xác minh chưa chọn được nhà xe của người lái.». Vai người dùng khác (kể cả loại do Kế toán thêm) không có câu này.",
+    khacVoi: "Khác «Câu báo lỗi của phiếu đăng ký»: câu ở đây chỉ hiện cho Quản trị hệ thống khi chọn loại mở, không hiện cho người đăng ký.",
     chuDaLoai: [],
     maNoiBo: ["lyDoChuaMoDuoc", "lyDoChuaMo", "src/shared/dang-ky-vai.ts"],
     trangThai: "cho-chon",
@@ -687,7 +687,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu báo lỗi của bước đặt mã PIN (kích hoạt)",
-    giaiNghia: "Các câu máy chủ trả khi người được duyệt chưa đặt được mã PIN: phiếu không còn chờ đặt mã PIN (đã đặt rồi thì vào màn Đăng nhập); đã quá hạn đặt mã PIN (liên hệ Tour Đảo để được gửi lại lời mời); khi lỗi xảy ra sau lúc mã xác nhận đã được dùng, câu báo thêm «hãy xin mã mới». Câu cho Nhân sự khi bấm gửi lại lời mời mà đã quá hạn và cả thời gian chờ thêm, thông tin liên lạc của người đăng ký đã bị xoá: không gửi lại lời mời được nữa, tài khoản vẫn tắt, báo Toàn quyền quyết định (không hứa đăng ký lại, vì số điện thoại còn thuộc tài khoản tắt — chờ chủ quyết cách xử lý tài khoản).",
+    giaiNghia: "Các câu máy chủ trả khi người được duyệt chưa đặt được mã PIN: phiếu không còn chờ đặt mã PIN (đã đặt rồi thì vào màn Đăng nhập); đã quá hạn đặt mã PIN (liên hệ Tour Đảo để được gửi lại lời mời); khi lỗi xảy ra sau lúc mã xác nhận đã được dùng, câu báo thêm «hãy xin mã mới». Câu cho Nhân sự khi bấm gửi lại lời mời mà đã quá hạn và cả thời gian chờ thêm, thông tin liên lạc của người đăng ký đã bị xoá: không gửi lại lời mời được nữa, tài khoản vẫn tắt, báo Quản trị hệ thống quyết định (không hứa đăng ký lại, vì số điện thoại còn thuộc tài khoản tắt — chờ chủ quyết cách xử lý tài khoản).",
     khacVoi: "Khác câu «mã không đúng hoặc đã hết hạn» của bước nhập mã: câu đó dùng chung cho cả bước đặt mã PIN.",
     chuDaLoai: [],
     maNoiBo: ["activation_not_pending", "activation_expired", "registration_identity_erased"],
@@ -723,7 +723,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Nhận đăng ký mới",
-    giaiNghia: "Công tắc của Toàn quyền ở trang Phiếu đăng ký đối tác (Bật, Tắt) cùng danh sách vai người dùng được đăng ký. Tắt: không ai mở được phiếu đăng ký mới, trang /dang-ky nói «Tour Đảo tạm ngừng nhận đăng ký mới.»; phiếu đã có vẫn đi tiếp. Lời giải thích, câu báo của khối do AI viết.",
+    giaiNghia: "Công tắc của Quản trị hệ thống ở trang Phiếu đăng ký đối tác (Bật, Tắt) cùng danh sách vai người dùng được đăng ký. Tắt: không ai mở được phiếu đăng ký mới, trang /dang-ky nói «Tour Đảo tạm ngừng nhận đăng ký mới.»; phiếu đã có vẫn đi tiếp. Lời giải thích, câu báo của khối do AI viết.",
     khacVoi: "Khác chế độ bảo trì (chặn mọi lệnh của người đăng ký).",
     chuDaLoai: [],
     maNoiBo: ["registration_open", "open_role_codes", "/api/dang-ky/chinh-sach", "registration_policy_set"],
@@ -796,7 +796,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Ảnh biên lai chuyển khoản",
-    giaiNghia: "Ảnh chụp (hoặc tệp PDF) biên lai chuyển khoản mà tài khoản Đối tác bắt buộc gửi kèm khi ghi khoản thu «Công ty thu, chuyển khoản». Kế toán mở bằng nút «Xem biên lai» ở dòng khoản thu để đối chiếu nhanh. Dòng khoản thu ghi «ảnh chưa tải xong» khi ảnh chưa lên kho xong, «Biên lai đã được gỡ» khi Toàn quyền gỡ ảnh gửi nhầm, «Chưa có biên lai» khi ảnh tải hỏng đã được dọn.",
+    giaiNghia: "Ảnh chụp (hoặc tệp PDF) biên lai chuyển khoản mà tài khoản Đối tác bắt buộc gửi kèm khi ghi khoản thu «Công ty thu, chuyển khoản». Kế toán mở bằng nút «Xem biên lai» ở dòng khoản thu để đối chiếu nhanh. Dòng khoản thu ghi «ảnh chưa tải xong» khi ảnh chưa lên kho xong, «Biên lai đã được gỡ» khi Quản trị hệ thống gỡ ảnh gửi nhầm, «Chưa có biên lai» khi ảnh tải hỏng đã được dọn.",
     khacVoi: "Ảnh không làm khoản thu thành tiền đã về: khoản vẫn chờ Kế toán bấm «Xác nhận đã nhận» sau khi đối chiếu sao kê. Khác «tệp đính kèm» của yêu cầu hỗ trợ (kho khác, người xem khác).",
     chuDaLoai: [],
     maNoiBo: ["bil_receipt_proof", "bien_lai_required", "payment.proof.view", "NHAN_O_BIEN_LAI", "NHAN_XEM_BIEN_LAI", "cauTrangThaiBienLai"],
@@ -805,7 +805,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Ảnh bàn giao",
-    giaiNghia: "Ảnh chụp ngay lúc làm việc (giao vé cho khách, giao khách cho tài xế…) gắn vào đơn đã xác nhận, để đối chiếu khi có khiếu nại. Hướng dẫn viên phụ trách đơn, tài xế công ty của chuyến và văn phòng gửi được; văn phòng, Kế toán, Quản trị xem được. Ảnh giữ theo số năm ghi trong chính sách riêng tư; chỉ Toàn quyền ẩn (có lý do) hoặc xoá hẳn khi ảnh lọt giấy tờ, khi khách yêu cầu xoá, hoặc khi quá hạn giữ.",
+    giaiNghia: "Ảnh chụp ngay lúc làm việc (giao vé cho khách, giao khách cho tài xế…) gắn vào đơn đã xác nhận, để đối chiếu khi có khiếu nại. Hướng dẫn viên phụ trách đơn, tài xế công ty của chuyến và văn phòng gửi được; văn phòng, Kế toán, Quản trị xem được. Ảnh giữ theo số năm ghi trong chính sách riêng tư; chỉ Quản trị hệ thống ẩn (có lý do) hoặc xoá hẳn khi ảnh lọt giấy tờ, khi khách yêu cầu xoá, hoặc khi quá hạn giữ.",
     khacVoi: "Khác «Ảnh biên lai chuyển khoản» (chứng từ tiền, kho khác, người xem khác) và khác ảnh chụp màn hình kiểm giao diện của kho mã (ADR-0216). Đối tác và khách không thấy ảnh bàn giao.",
     chuDaLoai: [], // hai phương án chủ không chọn («Ảnh giao việc», «Ảnh xác nhận giao») chưa từng lên giao diện — không cần dòng cấm
     maNoiBo: ["abg_photo", "anh-ban-giao", "order.photo.upload", "order.photo.view", "TEN_ANH_BAN_GIAO"],
@@ -940,7 +940,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Hạn mức trả sau",
-    giaiNghia: "Số tiền tối đa một đối tác được nợ công ty qua các đơn trả sau, kèm thời hạn trả và ân hạn tính bằng giờ. Quản trị hoặc Toàn quyền cấp, điều chỉnh hay đóng hạn mức ở ô «Trả sau» của màn Cấp độ đại lý; khối cùng tên cuối màn đó giữ số gợi ý theo cấp và «Mức tối đa Quản trị được cấp».",
+    giaiNghia: "Số tiền tối đa một đối tác được nợ công ty qua các đơn trả sau, kèm thời hạn trả và ân hạn tính bằng giờ. Quản trị hoặc Quản trị hệ thống cấp, điều chỉnh hay đóng hạn mức ở ô «Trả sau» của màn Cấp độ đại lý; khối cùng tên cuối màn đó giữ số gợi ý theo cấp và «Mức tối đa Quản trị được cấp».",
     khacVoi: "Trùng tên với màn chỉ xem «Hạn mức trả sau» ở Thiết lập (danh sách đối tác đang nợ): cùng chủ đề nên chủ chọn dùng chung tên. Nút đóng hạn mức là «Đóng hạn mức» (chủ chọn), khác chữ «Đóng» dùng chung chỉ để gập khung.",
     chuDaLoai: [],
     maNoiBo: ["bil_credit_limit", "credit.limit.write", "khoiCaiDatTraSau", "ts-cai-dat"],
@@ -949,7 +949,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Khách của đối tác trả cho Công ty",
-    giaiNghia: "Công tắc chung cho cả Nền tảng, mặc định Bật, chỉ Toàn quyền đổi ở màn Cấp độ đại lý. Đơn tài khoản Đối tác lập mang trạng thái công tắc lúc lập. Đơn mang dấu Tắt: chỉ chính đối tác đã lập đơn ghi khoản thu («Tôi thu»), Công ty, nhân viên, hướng dẫn viên không thu tiền khách, và đơn không có mã QR vào tài khoản công ty.",
+    giaiNghia: "Công tắc chung cho cả Nền tảng, mặc định Bật, chỉ Quản trị hệ thống đổi ở màn Cấp độ đại lý. Đơn tài khoản Đối tác lập mang trạng thái công tắc lúc lập. Đơn mang dấu Tắt: chỉ chính đối tác đã lập đơn ghi khoản thu («Tôi thu»), Công ty, nhân viên, hướng dẫn viên không thu tiền khách, và đơn không có mã QR vào tài khoản công ty.",
     khacVoi: "Khác «Khách trả cho đại lý ‹tên›» (lựa chọn người thu của văn phòng khi bên đặt là đại lý được hưởng): công tắc quyết cả đơn, lựa chọn chỉ là một khoản thu.",
     chuDaLoai: [],
     maNoiBo: ["bil_partner_channel_setting", "company_collects_snapshot", "billing.partner_channel.write", "/api/kenh-thu-doi-tac"],
@@ -1003,7 +1003,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Trả sau theo dịch vụ",
-    giaiNghia: "Dấu Toàn quyền đặt cho một nhóm hoặc một dịch vụ, kèm số giờ trả và giờ ân hạn. Đơn của đối tác được hưởng mà mọi dịch vụ «Có vé» đều là vé Tour Đảo có dấu thì thành Trả sau không cần hạn mức: vé hiện ngay, hạn trả tính từ giờ xác nhận theo số giờ nhỏ nhất.",
+    giaiNghia: "Dấu Quản trị hệ thống đặt cho một nhóm hoặc một dịch vụ, kèm số giờ trả và giờ ân hạn. Đơn của đối tác được hưởng mà mọi dịch vụ «Có vé» đều là vé Tour Đảo có dấu thì thành Trả sau không cần hạn mức: vé hiện ngay, hạn trả tính từ giờ xác nhận theo số giờ nhỏ nhất.",
     khacVoi: "Khác «Trả sau» theo hạn mức: không có trần số tiền, không trừ vào «còn được dùng»; vẫn bị chặn khi có đơn trả sau quá hạn còn nợ.",
     chuDaLoai: [],
     maNoiBo: ["bil_service_credit_rule", "credit_basis = SERVICE", "credit.service_rule.write"],
@@ -1013,7 +1013,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Khách đặt cọc cho đối tác",
     giaiNghia: "Số tiền khách đã đưa cọc cho Đối tác, khai trên đơn do tài khoản Đối tác lập. Từ ADR-0225 Đ1 (đề xuất 21/11/2026) màn Tạo đơn của Đối tác KHÔNG còn ô này; chỉ nháp cũ đã khai còn số, hiện ở trang đơn nháp dòng «Khách đặt cọc cho đối tác (chờ xác nhận)». Khi đơn được xác nhận, số này thành khoản thu tiền mặt do chính Đối tác thu; Đối tác giữ tiền và nộp về Công ty sau. Trước ADR-0225, ô có cả khi đơn chọn «Thanh toán ngay» lẫn «Trả sau», kèm câu «Tiền cọc ở tay bạn, không làm giảm số nợ với Công ty.» khi chọn «Trả sau».",
-    khacVoi: "Tên cũ trên giao diện là «Khách đặt cọc trước» (ADR-0159); chữ cũ vẫn là dấu nhận ra khoản cọc lưu trong dữ liệu, người dùng không thấy nữa. Không phải dòng «Khách đã trả trước» của biên nhận. Đơn trả sau đã xác nhận còn tiền cọc ở tay Đối tác thì Đối tác không tự huỷ được, câu báo: «Đơn trả sau còn tiền cọc của khách ở tay bạn nên bạn chưa tự huỷ được. Hãy nhờ Quản trị huỷ.»; Quản trị, Toàn quyền hoặc Hướng dẫn viên đang phụ trách đơn huỷ được.",
+    khacVoi: "Tên cũ trên giao diện là «Khách đặt cọc trước» (ADR-0159); chữ cũ vẫn là dấu nhận ra khoản cọc lưu trong dữ liệu, người dùng không thấy nữa. Không phải dòng «Khách đã trả trước» của biên nhận. Đơn trả sau đã xác nhận còn tiền cọc ở tay Đối tác thì Đối tác không tự huỷ được, câu báo: «Đơn trả sau còn tiền cọc của khách ở tay bạn nên bạn chưa tự huỷ được. Hãy nhờ Quản trị huỷ.»; Quản trị, Quản trị hệ thống hoặc Hướng dẫn viên đang phụ trách đơn huỷ được.",
     chuDaLoai: [],
     maNoiBo: ["NHAN_DAT_COC", "NHAN_DAT_COC_CHO", "CAU_COC_TRA_SAU", "CAU_HUY_CON_COC", "tra_sau_con_coc_o_doi_tac", "orders.declared_deposit", "GHI_CHU_KHOAN_LOI_KHAI"],
     trangThai: "da-chot",
@@ -1095,7 +1095,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Ngừng bán",
     giaiNghia: "Dịch vụ không còn hiện cho người lập đơn chọn nữa. Đơn đã lập giữ nguyên. «Mở bán lại» gỡ dấu này.",
-    khacVoi: "Là nút ở Dịch vụ & giá, chữ «Ẩn» cũ đã đổi. Nút «Ẩn» mới của Toàn quyền (ADR-0164) chưa có hiệu lực.",
+    khacVoi: "Là nút ở Dịch vụ & giá, chữ «Ẩn» cũ đã đổi. Nút «Ẩn» mới của Quản trị hệ thống (ADR-0164) chưa có hiệu lực.",
     chuDaLoai: ["Hiện lại dịch vụ"],
     maNoiBo: ["catalog_hidden", "catalog_unhidden", "hidden"],
     trangThai: "da-chot",
@@ -1140,7 +1140,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Đặt gấp",
     giaiNghia: "Cách xác nhận một lượt đưa đón đã quá sát giờ so với hạn chốt: người có quyền ghi lý do rồi mới xác nhận được. Dấu chỉ ghi lên đúng lượt đang dưới hạn chốt.",
-    khacVoi: "Chỉ Bán hàng, Quản trị, Toàn quyền làm được.",
+    khacVoi: "Chỉ Bán hàng, Quản trị, Quản trị hệ thống làm được.",
     chuDaLoai: [],
     maNoiBo: ["order.leg.short_notice", "short_notice_*"],
     trangThai: "da-chot",
@@ -1312,7 +1312,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Khoá tháng",
-    giaiNghia: "Chốt sổ một tháng: sau khi khoá, không thêm được dòng tiền vào tháng đó. Chỉ Kế toán và Toàn quyền khoá.",
+    giaiNghia: "Chốt sổ một tháng: sau khi khoá, không thêm được dòng tiền vào tháng đó. Chỉ Kế toán và Quản trị hệ thống khoá.",
     khacVoi: "",
     chuDaLoai: [],
     maNoiBo: ["ky_period_close", "ledger.period.close"],
@@ -1335,13 +1335,13 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({ ten: "Tài xế của", giaiNghia: "Quan hệ nói một người lái cho nhà xe nào. Nhà xe cá nhân tự lái thì tài xế chính là nhà xe đó.", khacVoi: "Không sinh quyền: tài khoản lái được chuyến nhờ quyền, không nhờ quan hệ này.", chuDaLoai: [], maNoiBo: ["DRIVES_FOR", "v_pty_carrier_driver"], trangThai: "cho-chon", chuChon: "" }),
   KN({ ten: "Quyền", giaiNghia: "Thứ quyết định một tài khoản được làm gì trên Nền tảng. Một tài khoản có thể giữ nhiều quyền.", khacVoi: "Khác «Vai trò»: vai chỉ sinh sẵn bộ quyền mặc định, máy chủ chỉ hỏi quyền.", chuDaLoai: [], maNoiBo: ["stf_permission", "PermissionCode"], trangThai: "cho-chon", chuChon: "" }),
   KN({ ten: "Nhật ký", giaiNghia: "Sổ ghi ai đã làm gì, lúc nào. Chỉ thêm dòng, không sửa và không xoá.", khacVoi: "", chuDaLoai: [], maNoiBo: ["audit_log", "AUDIT_ACTIONS"], trangThai: "cho-chon", chuChon: "" }),
-  KN({ ten: "Chế độ bảo trì", giaiNghia: "Khi bật, mọi tài khoản không giữ Toàn quyền đều bị chặn, kể cả Quản trị và các máy đang đăng nhập.", khacVoi: "Khác «Development Mode» của Cloudflare (chỉ tắt bộ nhớ đệm).", chuDaLoai: [], maNoiBo: ["maintenance", "mnt_setting"], trangThai: "cho-chon", chuChon: "" }),
+  KN({ ten: "Chế độ bảo trì", giaiNghia: "Khi bật, mọi tài khoản không giữ Quản trị hệ thống đều bị chặn, kể cả Quản trị và các máy đang đăng nhập.", khacVoi: "Khác «Development Mode» của Cloudflare (chỉ tắt bộ nhớ đệm).", chuDaLoai: [], maNoiBo: ["maintenance", "mnt_setting"], trangThai: "cho-chon", chuChon: "" }),
   KN({ ten: "Gia hạn", giaiNghia: "Ghi giấy tờ mới được cấp thay cho giấy cũ: thêm một dòng mới nối vào dòng cũ, không sửa đè. Không nhập số thì lấy số cũ.", khacVoi: "Khác «Sửa sai» (sửa lỗi nhập trên chính dòng đó).", chuDaLoai: [], maNoiBo: ["previous_id", "…/renew", "…/gia-han"], trangThai: "cho-chon", chuChon: "" }),
   KN({ ten: "Sửa sai", giaiNghia: "Sửa đúng một ô nhập sai trên dòng giấy tờ đang dùng, bắt buộc chọn lý do. Lý do «nhập nhầm cả dòng» thì huỷ dòng đó, không xoá, và dòng trước đó dùng lại.", khacVoi: "Khác «Gia hạn» (có giấy mới thật).", chuDaLoai: [], maNoiBo: ["LY_DO_SUA_SAI", "…/correct", "…/sua-sai", "voided_at"], trangThai: "cho-chon", chuChon: "" }),
   KN({ ten: "Xem đủ số", giaiNghia: "Cách duy nhất thấy đầy đủ số giấy tờ của một người. Việc xem được ghi vào nhật ký trước, nhưng nhật ký không ghi số.", khacVoi: "", chuDaLoai: [], maNoiBo: ["…/reveal", "party.document.reveal"], trangThai: "cho-chon", chuChon: "" }),
-  KN({ ten: "Mốc nhắc", giaiNghia: "Số ngày trước hạn của giấy tờ thì bắt đầu nhắc. Chỉ Toàn quyền đổi được.", khacVoi: "Khác «Hạn chốt» (số phút trước giờ đón).", chuDaLoai: [], maNoiBo: ["vc_expiry_policy", "warnDays"], trangThai: "cho-chon", chuChon: "" }),
+  KN({ ten: "Mốc nhắc", giaiNghia: "Số ngày trước hạn của giấy tờ thì bắt đầu nhắc. Chỉ Quản trị hệ thống đổi được.", khacVoi: "Khác «Hạn chốt» (số phút trước giờ đón).", chuDaLoai: [], maNoiBo: ["vc_expiry_policy", "warnDays"], trangThai: "cho-chon", chuChon: "" }),
   KN({ ten: "Trạng thái xe", giaiNghia: "Một trong ba: Đang dùng, Bảo dưỡng, Ngừng dùng. Xe đã ngừng dùng lại được, trừ khi biển số đã thuộc xe khác chưa ngừng.", khacVoi: "", chuDaLoai: [], maNoiBo: ["vc_vehicle.status", "TRANG_THAI_XE"], trangThai: "cho-chon", chuChon: "" }),
-  KN({ ten: "Điều chỉnh khẩn cấp", giaiNghia: "Việc xếp, rút, dời khách, đổi xe, đổi tài xế hay huỷ chuyến còn khách khi đã sát giờ hơn hạn chốt. Chỉ Bán hàng, Quản trị, Toàn quyền làm được.", khacVoi: "Khác «Đặt gấp» (xác nhận đơn khi đã sát giờ).", chuDaLoai: [], maNoiBo: ["trip.urgent_adjust"], trangThai: "cho-chon", chuChon: "" }),
+  KN({ ten: "Điều chỉnh khẩn cấp", giaiNghia: "Việc xếp, rút, dời khách, đổi xe, đổi tài xế hay huỷ chuyến còn khách khi đã sát giờ hơn hạn chốt. Chỉ Bán hàng, Quản trị, Quản trị hệ thống làm được.", khacVoi: "Khác «Đặt gấp» (xác nhận đơn khi đã sát giờ).", chuDaLoai: [], maNoiBo: ["trip.urgent_adjust"], trangThai: "cho-chon", chuChon: "" }),
   KN({ ten: "Chuyến bị giữ", giaiNghia: "Chuyến chưa đủ điều kiện cho xe chạy nên ở lại «Lên kế hoạch», hiện lý do và người cần xử lý. Máy tính lại mỗi lần đọc.", khacVoi: "", chuDaLoai: [], maNoiBo: ["LyDoGiu", "MA_GIU", "kiemXuatBen"], trangThai: "cho-chon", chuChon: "" }),
   KN({ ten: "Chính sách điều phối", giaiNghia: "Bộ cài đặt của Điều phối, gồm cả hạn chốt. Mỗi lần lưu thành một bản mới.", khacVoi: "", chuDaLoai: [], maNoiBo: ["vc_dispatch_policy"], trangThai: "cho-chon", chuChon: "" }),
   KN({ ten: "Điều kiện cho xe chạy", giaiNghia: "Danh sách việc phải đạt thì chuyến mới được cho chạy, ví dụ xe còn hạn kiểm định và bảo hiểm.", khacVoi: "", chuDaLoai: [], maNoiBo: ["vc_departure_rule"], trangThai: "cho-chon", chuChon: "" }),
@@ -1368,7 +1368,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   // ---- Cho xe chạy dù thiếu giấy tờ (ADR-0184) ----
   KN({
     ten: "Xe thiếu <tên loại giấy> — đã cho chạy",
-    giaiNghia: "Nhãn vàng hiện ở chuyến, ở cuốc của tài xế và ở lịch chung khi Quản trị hoặc Toàn quyền đã cho phép chuyến chạy dù xe thiếu hoặc hết hạn giấy tờ. Chỉ nêu tên các loại giấy đã cho phép, không nêu số giấy, người cho phép hay lý do. Lý do và ghi chú chỉ hiện ở chi tiết chuyến cho văn phòng, ngay dưới nhãn.",
+    giaiNghia: "Nhãn vàng hiện ở chuyến, ở cuốc của tài xế và ở lịch chung khi Quản trị hoặc Quản trị hệ thống đã cho phép chuyến chạy dù xe thiếu hoặc hết hạn giấy tờ. Chỉ nêu tên các loại giấy đã cho phép, không nêu số giấy, người cho phép hay lý do. Lý do và ghi chú chỉ hiện ở chi tiết chuyến cho văn phòng, ngay dưới nhãn.",
     khacVoi: "Khác lý do giữ «Xe thiếu hoặc hết hạn giấy tờ bắt buộc»: lý do giữ nghĩa là xe chưa được chạy, nhãn vàng nghĩa là xe được chạy một lần dù thiếu giấy.",
     chuDaLoai: [],
     maNoiBo: ["nhanChoChayThieu", "choChayThieu", "vc_trip_departure_waiver"],
@@ -1377,7 +1377,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Giấy đang gia hạn",
-    giaiNghia: "Lý do khi cho xe chạy dù thiếu giấy tờ: giấy đã nộp xin gia hạn nhưng chưa nhận lại. Quản trị bắt buộc chọn một lý do; Toàn quyền được bỏ trống.",
+    giaiNghia: "Lý do khi cho xe chạy dù thiếu giấy tờ: giấy đã nộp xin gia hạn nhưng chưa nhận lại. Quản trị bắt buộc chọn một lý do; Quản trị hệ thống được bỏ trống.",
     khacVoi: "Là một trong ba lý do của nhóm «cho chạy thiếu giấy tờ», cùng với «Xe thay thế khẩn cấp» và «Khác». Khác các lý do phá lệ của lệnh xếp xe.",
     chuDaLoai: [],
     maNoiBo: ["THIEU_GIAY_GIA_HAN", "CHO_CHAY_THIEU_GIAY"],
@@ -1404,7 +1404,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Xem chuyến (thẻ «Xe thiếu giấy tờ — đã cho chạy»)",
-    giaiNghia: "Nút của thẻ Trang chủ «Xe thiếu giấy tờ — đã cho chạy», dẫn tới màn Điều phối xe để xem các chuyến đang mang nhãn vàng. Thẻ chỉ hiện cho Quản trị và Toàn quyền.",
+    giaiNghia: "Nút của thẻ Trang chủ «Xe thiếu giấy tờ — đã cho chạy», dẫn tới màn Điều phối xe để xem các chuyến đang mang nhãn vàng. Thẻ chỉ hiện cho Quản trị và Quản trị hệ thống.",
     khacVoi: "Chỉ là nút xem, không cho phép hay thu hồi gì. Việc cho chạy làm ở nút «Cho chạy dù thiếu giấy tờ» của chi tiết chuyến.",
     chuDaLoai: [],
     maNoiBo: ["viec-cua-ban choChayThieu nut", "/dieu-phoi"],
@@ -1535,7 +1535,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Chương trình miễn phí đưa đón",
-    giaiNghia: "Một đợt miễn phí đưa đón do Quản trị hoặc Toàn quyền mở, theo khoảng ngày đi, cho tất cả dịch vụ, một số dịch vụ hoặc một số đối tác. Đơn chưa xác nhận có ngày đón nằm trong khoảng thì phí đưa đón là 0 đồng. Xe riêng chỉ được miễn khi tích «gồm xe riêng». Kết thúc là đóng lại, không xoá.",
+    giaiNghia: "Một đợt miễn phí đưa đón do Quản trị hoặc Quản trị hệ thống mở, theo khoảng ngày đi, cho tất cả dịch vụ, một số dịch vụ hoặc một số đối tác. Đơn chưa xác nhận có ngày đón nằm trong khoảng thì phí đưa đón là 0 đồng. Xe riêng chỉ được miễn khi tích «gồm xe riêng». Kết thúc là đóng lại, không xoá.",
     khacVoi: "Đơn đã xác nhận giữ số đã tính, không đổi theo chương trình. Khác số 0 ghi trên Sheet: chương trình có thời hạn và phạm vi, số 0 trên Sheet là giá gốc của dịch vụ. Chương trình khớp theo NGÀY ĐÓN của từng lượt.",
     chuDaLoai: [],
     maNoiBo: ["prc_transfer_fee_program", "chuongTrinhKhop", "chuongTrinhPhiDonHieuLuc"],
@@ -1544,7 +1544,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Hiện riêng phí đưa đón trên biên nhận khách lẻ",
-    giaiNghia: "Công tắc của Toàn quyền. Mặc định tắt: biên nhận gửi khách lẻ cộng phí đưa đón vào giá dịch vụ và không in dòng «Phí đưa đón». Bật thì in dòng phí riêng như trước. Chỉ đổi cách in, tiền không đổi.",
+    giaiNghia: "Công tắc của Quản trị hệ thống. Mặc định tắt: biên nhận gửi khách lẻ cộng phí đưa đón vào giá dịch vụ và không in dòng «Phí đưa đón». Bật thì in dòng phí riêng như trước. Chỉ đổi cách in, tiền không đổi.",
     khacVoi: "Không áp cho biên nhận mẫu đối tác, trang đơn của văn phòng, phiếu công nợ và sổ sách: ở đó phí vẫn là dòng riêng. Dịch vụ do nhà cung cấp khác bán: phí đưa đón là tiền của Tour Đảo nên vẫn in một dòng «<tên dịch vụ> — đưa đón» ở phần Tour Đảo.",
     chuDaLoai: [],
     maNoiBo: ["ord_receipt_fee_display_policy", "hienRiengPhiDonBienNhan"],
@@ -1608,7 +1608,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Đối tác không nhập nơi đón",
-    giaiNghia: "Công tắc của Toàn quyền ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, tài khoản giữ quyền Đối tác chọn «Đón» là xong, không điền nơi đón; văn phòng điền nơi đón lúc «Còn vé». Mặc định tắt.",
+    giaiNghia: "Công tắc của Quản trị hệ thống ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, tài khoản giữ quyền Đối tác chọn «Đón» là xong, không điền nơi đón; văn phòng điền nơi đón lúc «Còn vé». Mặc định tắt.",
     khacVoi: "Khác «Bắt buộc giờ đón cho đơn đối tác»: công tắc đó nói về giờ đón, công tắc này nói về nơi đón.",
     chuDaLoai: [],
     maNoiBo: ["ord_partner_pickup_place_policy", "khong_nhap", "apChoToi", "pickup_place_policy_changed", "duaDonAnHetLuot", "dd-an-het-luot"],
@@ -1617,7 +1617,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Đối tác không nhập tên, SĐT khách",
-    giaiNghia: "Công tắc của Toàn quyền ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, tài khoản Đối tác thuần lập đơn không nhập tên, số điện thoại khách; đơn ghi tên và số của chính đối tác.",
+    giaiNghia: "Công tắc của Quản trị hệ thống ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, tài khoản Đối tác thuần lập đơn không nhập tên, số điện thoại khách; đơn ghi tên và số của chính đối tác.",
     khacVoi: "Khác «Đối tác không nhập danh sách hành khách»: công tắc đó nói về danh sách người đi, công tắc này nói về người liên hệ của đơn.",
     chuDaLoai: [],
     maNoiBo: ["ord_partner_customer_policy", "hide_customer_info", "anKhach", "apCongTacAnKhach", "partner_customer_policy_changed"],
@@ -1626,7 +1626,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Đối tác không nhập danh sách hành khách",
-    giaiNghia: "Công tắc của Toàn quyền ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, tài khoản Đối tác thuần lập đơn không thấy khối Hành khách; văn phòng hoặc đối tác bổ sung tên sau khi đơn được xác nhận.",
+    giaiNghia: "Công tắc của Quản trị hệ thống ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, tài khoản Đối tác thuần lập đơn không thấy khối Hành khách; văn phòng hoặc đối tác bổ sung tên sau khi đơn được xác nhận.",
     khacVoi: "Khác «Đối tác không nhập tên, SĐT khách» (người liên hệ của đơn) và «Đơn đối tác không cần đủ tên khách» (xe có chạy được khi thiếu tên không).",
     chuDaLoai: [],
     maNoiBo: ["ord_partner_passenger_policy", "khong_nhap", "anDs", "partner_passenger_policy_changed"],
@@ -1635,7 +1635,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Đơn đối tác không cần đủ tên khách",
-    giaiNghia: "Công tắc của Toàn quyền ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, đơn do tài khoản Đối tác thuần lập lúc đó cho xe chạy được dù danh sách hành khách chưa đủ tên; chi tiết chuyến ghi «Không cần danh sách khách». Mặc định bật.",
+    giaiNghia: "Công tắc của Quản trị hệ thống ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, đơn do tài khoản Đối tác thuần lập lúc đó cho xe chạy được dù danh sách hành khách chưa đủ tên; chi tiết chuyến ghi «Không cần danh sách khách». Mặc định bật.",
     khacVoi: "Khác «Đối tác không nhập danh sách hành khách»: công tắc đó ẩn khối nhập, công tắc này quyết xe có chạy được khi thiếu tên.",
     chuDaLoai: [],
     maNoiBo: ["ord_partner_manifest_exempt_policy", "mien", "manifest_exempt", "manifestExempt", "partner_manifest_exempt_policy_changed"],
@@ -1644,7 +1644,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Đơn đối tác không cần giờ đón",
-    giaiNghia: "Công tắc của Toàn quyền ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, đơn có đón của đối tác mà chưa có giờ không phải chờ văn phòng xét chỉ vì thiếu giờ; văn phòng chốt giờ sau. Lượt đón đã sát hạn chốt vẫn chờ văn phòng. Mặc định tắt.",
+    giaiNghia: "Công tắc của Quản trị hệ thống ở trang Cài đặt lập đơn (Thiết lập › Hệ thống). Khi bật, đơn có đón của đối tác mà chưa có giờ không phải chờ văn phòng xét chỉ vì thiếu giờ; văn phòng chốt giờ sau. Lượt đón đã sát hạn chốt vẫn chờ văn phòng. Mặc định tắt.",
     khacVoi: "Khác «Bắt buộc giờ đón cho đơn đối tác»: công tắc đó quyết văn phòng có phải ghi giờ lúc «Còn vé» không khi đơn đang chờ; công tắc này quyết đơn có phải chờ văn phòng vì thiếu giờ không.",
     chuDaLoai: [],
     maNoiBo: ["ord_partner_pickup_time_optional_policy", "khong_can", "diNhanhAViThieuGio", "pickup_time_optional_policy_changed"],
@@ -1662,7 +1662,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Câu báo của nơi đón do văn phòng điền",
-    giaiNghia: "Các câu của ADR-0221. Xác nhận đơn khi còn lượt chưa có nơi đón: «Còn lượt đưa đón chưa có nơi đón. Ghi nơi đón rồi bấm Còn vé, xác nhận đơn.» Báo tại lượt trong bảng «Xác nhận đơn»: «Ghi nơi đón cho lượt này.» Nhãn ô: «Nơi đón · Chiều đi · <tên dịch vụ> (bắt buộc)». Ghi nơi đón cho lượt đã có nơi đón: «Lượt đưa đón này đã có nơi đón.» Thân gửi sai dạng: «Nơi đón không hợp lệ.» Chi tiết đơn, cho người lập: «Văn phòng sẽ điền nơi đón.» Tài khoản không phải Toàn quyền đổi công tắc: «Chỉ Toàn quyền đổi cài đặt đối tác không nhập nơi đón.» Nhãn nhật ký: «Đổi công tắc đối tác không nhập nơi đón».",
+    giaiNghia: "Các câu của ADR-0221. Xác nhận đơn khi còn lượt chưa có nơi đón: «Còn lượt đưa đón chưa có nơi đón. Ghi nơi đón rồi bấm Còn vé, xác nhận đơn.» Báo tại lượt trong bảng «Xác nhận đơn»: «Ghi nơi đón cho lượt này.» Nhãn ô: «Nơi đón · Chiều đi · <tên dịch vụ> (bắt buộc)». Ghi nơi đón cho lượt đã có nơi đón: «Lượt đưa đón này đã có nơi đón.» Thân gửi sai dạng: «Nơi đón không hợp lệ.» Chi tiết đơn, cho người lập: «Văn phòng sẽ điền nơi đón.» Tài khoản không phải Quản trị hệ thống đổi công tắc: «Chỉ Quản trị hệ thống đổi cài đặt đối tác không nhập nơi đón.» Nhãn nhật ký: «Đổi công tắc đối tác không nhập nơi đón».",
     khacVoi: "",
     chuDaLoai: [],
     maNoiBo: ["pickup_place_required", "CAU_THIEU_NOI_DON", "CAU_THIEU_NOI_DON_LUOT", "nhanNoiDonLuot", "CAU_VAN_PHONG_DIEN_NOI_DON", "kiemNoiDonGhi"],

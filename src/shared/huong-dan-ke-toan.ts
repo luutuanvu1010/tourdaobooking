@@ -64,7 +64,7 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Sổ công nợ]], 
    - **Đã thu**, rồi **Còn lại** (khách trả dư thì ghi **Khách trả dư**)
    - **Ghi chú thanh toán**
    - Từng khoản thu: ngày, số tiền, hình thức, người thu tiền
-4. Khối **Lịch sử** ở cuối trang ghi đơn đã đổi gì, lúc nào (tên người làm chỉ tài khoản Toàn quyền xem được). Khi số khách được sửa, lý do cũng hiện ở đây.
+4. Khối **Lịch sử** ở cuối trang ghi đơn đã đổi gì, lúc nào (tên người làm chỉ Quản trị hệ thống xem được). Sửa số khách thì lý do cũng hiện ở đây.
 
 Đơn đã xác nhận có dòng khoá bắt đầu bằng "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá." Số khách vẫn sửa được (mục "Sửa số khách đơn đã xác nhận").`,
     },
@@ -135,7 +135,7 @@ Mức riêng cho một đối tác: bấm [[＋ Thêm mức riêng cho đối t�
 3. Không dùng nữa: [[Tắt]]; cần lại: [[Bật]]; bỏ hẳn: [[Xoá]]. Vai trò **Có sẵn** không tắt được.
 4. Đổi tên, ghi chú: bấm [[Sửa]].
 
-Gắn vai trò cho hồ sơ ở Danh bạ là việc của Quản trị hoặc Toàn quyền. Vai trò đã tắt thì không gắn thêm, nhưng đơn đã xác nhận vẫn giữ nguyên hoa hồng.`,
+Gắn vai trò cho hồ sơ ở Danh bạ là việc của Quản trị hoặc Quản trị hệ thống. Vai trò đã tắt thì không gắn thêm, nhưng đơn đã xác nhận vẫn giữ nguyên hoa hồng.`,
     },
     {
       tieuDe: "Cấp độ đại lý",
@@ -182,7 +182,7 @@ Cấp riêng: khối **Người có cấp riêng**, bấm [[Chọn cấp riêng 
 4. Chưa ai quyết thì bấm [[Rút yêu cầu]] để bỏ.
 
 Cần biết:
-- Người duyệt là Toàn quyền, Quản trị hoặc Kế toán **khác tài khoản của bạn**. Bạn không duyệt được yêu cầu của chính mình. Công ty chỉ có một Kế toán thì nhờ Quản trị hoặc Toàn quyền duyệt.
+- Người duyệt là Quản trị hệ thống, Quản trị hoặc Kế toán **khác tài khoản của bạn**. Công ty chỉ có một Kế toán thì nhờ Quản trị hoặc Quản trị hệ thống duyệt.
 - Người duyệt từ chối thì phải ghi lý do; lý do hiện ở yêu cầu của bạn, nhãn **Bị từ chối**. Yêu cầu quá 7 ngày không ai quyết thì chuyển **Hết hạn**: số dư vẫn giữ nguyên, bạn gửi lại nếu còn cần.
 - Tăng nợ có trần: tổng các lần tăng nợ trên một đơn (đã duyệt cộng đang chờ) không vượt số lớn hơn giữa tiền phải thu và tiền đã thu của đơn. Rút yêu cầu thì phần đó được trả lại. Giảm nợ không được vượt số đang nợ.
 - Máy kiểm lại các giới hạn này lúc duyệt. Số dư đã đổi từ lúc gửi hoặc tháng đã khoá sổ thì không duyệt được: từ chối rồi gửi lại.
@@ -191,13 +191,13 @@ Cần biết:
     },
     {
       tieuDe: "Đơn của đối tác chờ xác nhận: kiểm vé",
-      noiDung: `Đơn đối tác gửi lên ở trạng thái [[Chờ xác nhận]] cần người kiểm vé. Bạn **không** bấm [[Còn vé, xác nhận đơn]] được: việc này do Bán hàng, Quản trị hoặc Toàn quyền làm. Muốn đơn đi tiếp thì báo một trong những người đó. Đơn xác nhận xong thì bạn xem như mọi đơn đã xác nhận.`,
+      noiDung: `Đơn đối tác gửi lên ở trạng thái [[Chờ xác nhận]] cần người kiểm vé. Bạn **không** bấm [[Còn vé, xác nhận đơn]] được: việc này do Bán hàng, Quản trị hoặc Quản trị hệ thống làm. Muốn đơn đi tiếp thì báo một trong những người đó. Đơn xác nhận xong thì bạn xem như mọi đơn đã xác nhận.`,
     },
     {
       tieuDe: "Tình huống hay gặp",
       noiDung: `### Thấy một đơn sai tiền
 
-Bạn không sửa được. Ghi lại mã đơn rồi báo người lập hoặc người phụ trách đơn. Tên người lập có ở dòng "Lập … bởi …" ở đầu trang đơn. Tên người phụ trách có ở khối **Người phụ trách**. Sai số khách thì xem mục "Sửa số khách đơn đã xác nhận". Tiền của đơn đã xác nhận chỉ tài khoản Toàn quyền sửa được.
+Bạn không sửa được. Ghi lại mã đơn rồi báo người lập hoặc người phụ trách đơn. Tên người lập có ở dòng "Lập … bởi …" ở đầu trang đơn. Tên người phụ trách có ở khối **Người phụ trách**. Sai số khách thì xem mục "Sửa số khách đơn đã xác nhận". Tiền của đơn đã xác nhận chỉ Quản trị hệ thống sửa được.
 
 ### Khách đã trả thêm tiền, muốn ghi vào đơn
 
@@ -226,9 +226,9 @@ Nền tảng **không xuất hoá đơn**. Khi đã nhập đơn vào phần m�
       tieuDe: "Điều bạn không làm được — hỏi ai",
       noiDung: `- Lập đơn mới: không. Nhờ nhân viên bán hàng.
 - Sửa, xác nhận, huỷ đơn: không. Nhờ người lập đơn, Hướng dẫn viên của đơn hoặc Quản trị.
-- Thêm dịch vụ, đổi giá sau khi xác nhận: chưa có cách sửa, kể cả tài khoản Toàn quyền — báo Quản trị. Số khách thì bạn sửa được (mục "Sửa số khách đơn đã xác nhận").
+- Thêm dịch vụ, đổi giá sau khi xác nhận: chưa có cách sửa, kể cả Quản trị hệ thống — báo Quản trị. Số khách thì bạn sửa được (mục "Sửa số khách đơn đã xác nhận").
 - Nhận phụ trách, giao đơn cho người khác: không. Nhờ nhân viên bán hàng hoặc Quản trị.
-- Tự duyệt yêu cầu điều chỉnh công nợ của chính mình: không. Nhờ Quản trị, Toàn quyền hoặc một Kế toán khác.
+- Tự duyệt yêu cầu điều chỉnh công nợ của chính mình: không. Nhờ Quản trị, Quản trị hệ thống hoặc một Kế toán khác.
 - Xếp xe, tạo chuyến, bấm tiến độ chuyến: không, bạn chỉ xem. Nhờ nhân viên bán hàng hoặc Quản trị.
 - Bấm **Xác nhận khách đã trả đủ**: không. Hướng dẫn viên đang phụ trách đơn hoặc Quản trị bấm.
 - Sửa bảng giá dịch vụ, quản lý tài khoản nhân viên: không. Nhờ Quản trị.`,

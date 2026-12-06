@@ -54,9 +54,9 @@ const accessLabel = (s: StaffAccount): string => (s.roles.length ? rolesLabelThe
 const EMPTY: RolePickerValue = { roles: [], adds: [], removes: [], reason: "" };
 const TU_DOI_QUYEN = "Vai trò vừa chọn làm đổi quyền của chính bạn — không ai tự đổi quyền của mình được (chống tự khoá). Hãy nhờ người quản trị khác. Chưa lưu gì.";
 const TU_DOI_QUYEN_TOAN_QUYEN =
-  "Vai trò vừa chọn làm đổi quyền của chính bạn — không ai tự đổi quyền của mình được (chống tự khoá). Toàn quyền đã làm được mọi việc của mọi vai trò, nên không cần tự gán thêm. Chưa lưu gì.";
+  "Vai trò vừa chọn làm đổi quyền của chính bạn — không ai tự đổi quyền của mình được (chống tự khoá). Quản trị hệ thống đã làm được mọi việc của mọi vai trò, nên không cần tự gán thêm. Chưa lưu gì.";
 const sameAssignment = (a: RolePickerValue, b: RolePickerValue): boolean => sameSet(a.roles, b.roles) && sameSet(a.adds, b.adds) && sameSet(a.removes, b.removes);
-const CAU_QUYEN_XOA_NHO_VAI_TRO = "Người này có Quyền xoá nhờ vai trò. Muốn bỏ riêng cho người này, hãy nhờ Toàn quyền.";
+const CAU_QUYEN_XOA_NHO_VAI_TRO = "Người này có Quyền xoá nhờ vai trò. Muốn bỏ riêng cho người này, hãy nhờ Quản trị hệ thống.";
 const CAU_QUYEN_XOA_NHO_VAI_TRO_TOAN_QUYEN = "Người này có Quyền xoá nhờ vai trò. Muốn bỏ riêng cho người này, mở «Chỉnh riêng cho người này» và tích Quyền xoá ở mục «Bớt đi».";
 let meSuper = false;
 let meQuanTri = false; // ADR-0169 Đ3
@@ -462,7 +462,7 @@ async function openEdit(s: Api.StaffListRowDto, opener: HTMLElement | null): Pro
         truong("Số điện thoại đăng nhập", phone, { goiY: "Đổi số điện thoại sẽ đổi tên đăng nhập của người này. Các máy đang đăng nhập vẫn giữ nguyên." }),
         h("h3", null, "Vai trò và quyền"),
         legacy && h("p", { class: "alert warn" }, `Tài khoản này chưa gán vai trò, đang dùng quyền cũ: ${permissionsLabel(s.permissions)}. Chọn vai trò để chuyển sang cách mới — xem dòng "Sẽ mất" trước khi lưu.`),
-        isMe && h("p", { class: "muted" }, meSuper ? "Bạn chỉ đổi được vai trò của chính mình khi quyền không đổi. Toàn quyền đã làm được mọi việc của mọi vai trò — không cần tự gán thêm vai trò." : "Bạn chỉ đổi được vai trò của chính mình khi quyền không đổi (xem dòng xem trước)."),
+        isMe && h("p", { class: "muted" }, meSuper ? "Bạn chỉ đổi được vai trò của chính mình khi quyền không đổi. Quản trị hệ thống đã làm được mọi việc của mọi vai trò — không cần tự gán thêm vai trò." : "Bạn chỉ đổi được vai trò của chính mình khi quyền không đổi (xem dòng xem trước)."),
         picker.el,
         !legacy && meQuanTri && h("p", { class: "muted" }, CAU_NHAC_DAT_LAI_PIN_SAU_GAN_VAI), // ADR-0191 mục 3: Quản trị gán được vai xem mọi khách, nhắc đặt lại PIN nếu có người đã biết
         quyenCu && h("details", null, h("summary", null, "Quyền cũ (chỉ dùng khi chưa gán vai trò)"), ...permissionBoxes),

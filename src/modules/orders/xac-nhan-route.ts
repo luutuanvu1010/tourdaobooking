@@ -767,7 +767,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
       }
     };
     if (typeof b.tuXacNhanNoiBo === "boolean") {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi công tắc tự kiểm vé."); // thân lẫn cả cờ cũng dừng ở đây, không ghi nửa chừng
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi công tắc tự kiểm vé."); // thân lẫn cả cờ cũng dừng ở đây, không ghi nửa chừng
       if ((await tuXacNhanNoiBo(env.DB, now.toISOString())) !== b.tuXacNhanNoiBo) {
         const at = lanSau(await chinhSachMoiNhat(env.DB), now);
         const loi = await luu(cauThemChinhSach(env.DB, { id: crypto.randomUUID(), bat: b.tuXacNhanNoiBo, at, by: staff.id }), "confirm_policy_changed", at, b.tuXacNhanNoiBo ? "Bật tự xác nhận cho nhân viên nội bộ" : "Tắt tự xác nhận cho nhân viên nội bộ");
@@ -801,7 +801,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     return json(await docAnKhach(env.DB, staff, new Date().toISOString()));
   }),
   route("POST", "/api/cai-dat/an-thong-tin-khach", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt ẩn thông tin khách.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt ẩn thông tin khách.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.bat !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt.");
     const now = new Date();
@@ -827,7 +827,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     return json({ bat: await docBatBuocGioDon(env.DB, new Date().toISOString()), doiDuoc: can(staff, "settings.ops") } satisfies BatBuocGioDonResponse);
   }),
   route("POST", "/api/cai-dat/bat-buoc-gio-don", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt bắt buộc giờ đón.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt bắt buộc giờ đón.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.bat !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt.");
     const now = new Date();
@@ -850,7 +850,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     return json({ bat: await docChanChuaGioSatNgay(env.DB, new Date().toISOString()), doiDuoc: can(staff, "settings.ops") } satisfies ChanChuaGioSatNgayResponse);
   }),
   route("POST", "/api/cai-dat/chan-chua-gio-sat-ngay", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt chặn đơn chưa có giờ đón.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt chặn đơn chưa có giờ đón.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.bat !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt.");
     const now = new Date();
@@ -873,7 +873,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     return json({ hienRieng: await hienRiengPhiDonBienNhan(env.DB, new Date().toISOString()), doiDuoc: can(staff, "settings.ops") } satisfies PhiDonBienNhanResponse);
   }),
   route("POST", "/api/cai-dat/phi-don-bien-nhan", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt in phí đưa đón trên biên nhận.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt in phí đưa đón trên biên nhận.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.hienRieng !== "boolean") return error(400, "invalid_input", "Chọn hiện riêng hoặc gộp.");
     const now = new Date();
@@ -896,7 +896,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     return json((await docNoiDonDoiTac(env.DB, staff, new Date().toISOString())) satisfies NoiDonDoiTacResponse);
   }),
   route("POST", "/api/cai-dat/noi-don-doi-tac", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt đối tác không nhập nơi đón.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt đối tác không nhập nơi đón.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.bat !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt.");
     const now = new Date();
@@ -920,7 +920,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     return json(await docODatCocDoiTac(env.DB, staff, new Date().toISOString()));
   }),
   route("POST", "/api/cai-dat/o-dat-coc-doi-tac", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt ô khách đặt cọc cho đối tác.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt ô khách đặt cọc cho đối tác.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.hien !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt.");
     const now = new Date();
@@ -942,7 +942,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     return json(await docHanhKhachDoiTac(env.DB, staff, new Date().toISOString()));
   }),
   route("POST", "/api/cai-dat/hanh-khach-doi-tac", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt đối tác không nhập danh sách hành khách.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt đối tác không nhập danh sách hành khách.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.bat !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt.");
     const now = new Date();
@@ -967,7 +967,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     return json({ bat: await docKhongCanGioDon(env.DB, new Date().toISOString()), doiDuoc: can(staff, "settings.ops") } satisfies KhongCanGioDonResponse);
   }),
   route("POST", "/api/cai-dat/khong-can-gio-don", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt đơn đối tác không cần giờ đón.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt đơn đối tác không cần giờ đón.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.bat !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt.");
     const now = new Date();
@@ -992,7 +992,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     return json({ bat: await docMienDuTen(env.DB, new Date().toISOString()), doiDuoc: can(staff, "settings.ops") } satisfies MienDuTenDoiTacResponse);
   }),
   route("POST", "/api/cai-dat/mien-du-ten-doi-tac", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt đơn đối tác không cần đủ tên khách.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt đơn đối tác không cần đủ tên khách.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.bat !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt.");
     const now = new Date();

@@ -108,7 +108,7 @@ for (const [hau, khung] of [["390", MOB], ["1280", DESK]]) {
     await dien(p);
     const v = await bao(p);
     assert.equal(v.hien, true);
-    assert.equal(v.chu, "Đối tác này chưa có số điện thoại. Nhờ Quản trị hoặc Toàn quyền thêm số. Mở hồ sơ ở Danh bạ");
+    assert.equal(v.chu, "Đối tác này chưa có số điện thoại. Nhờ Quản trị hoặc Quản trị hệ thống thêm số. Mở hồ sơ ở Danh bạ");
     assert.deepEqual(v.lienKet, { chu: "Mở hồ sơ ở Danh bạ", href: `/parties?id=${DAI_LY.partyId}`, target: "_blank", rel: "noopener" });
     assert.equal(await o(p, "customerPhone"), truoc, "không điền rỗng, không xoá ô đang có");
     assert.equal(await p.ev("document.querySelector('#use-partner-bao a').getClientRects().length"), 1, "liên kết nằm trọn một dòng (không gãy giữa chữ)");

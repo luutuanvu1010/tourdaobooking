@@ -832,7 +832,7 @@ export const boNoPhanDinh = <T extends { kind: DebtKind }>(lines: readonly T[]):
  * lô (`daThuSauThay` khi lô kèm sửa khoản thu, ngược lại số hiện tại) phải đã đúng thực tế, nếu không từ chối.
  */
 /** Chủ quyết 2026-11-02: ca khách chưa trả đồng nào (giảm trừ toàn bộ phải thu mà sổ đang ghi đã thu) CHƯA mở trên Nền tảng; BACKLOG `BL-PD-T4-TOAN-PHAN`. */
-export const CAU_KHACH_CHUA_TRA_DONG_NAO = "Khách chưa trả đồng nào cho đơn này thì Nền tảng chưa ghi được: lệnh sửa khoản thu phải còn ít nhất một khoản thu. Hãy xử lý ca này ngoài Nền tảng và báo Toàn quyền.";
+export const CAU_KHACH_CHUA_TRA_DONG_NAO = "Khách chưa trả đồng nào cho đơn này thì Nền tảng chưa ghi được: lệnh sửa khoản thu phải còn ít nhất một khoản thu. Hãy xử lý ca này ngoài Nền tảng và báo Quản trị hệ thống.";
 export function kiemLoPhanDinh(i: { soTien: number; phaiThuHienHanh: number; daThu: number; coTienRa: boolean; daThuSauThay: number | null }): { ok: true } | { ok: false; ma: string; cau: string } {
   if (i.soTien > i.phaiThuHienHanh) return { ok: false, ma: "attribution_over_due", cau: `Giảm trừ cộng dồn vượt phải thu của đơn (còn ${dong(i.phaiThuHienHanh)}).` };
   const sau = i.phaiThuHienHanh - i.soTien;
@@ -854,7 +854,7 @@ export function soDaNopKhoanPhanDinh(lines: readonly Pick<LineRow, "kind" | "deb
   const nop = -soDuCap(lines.filter((l) => l.kind === "SETTLEMENT"), ben, chu);
   return Math.min(Math.max(0, nop), Math.max(0, -soDuGiuHo(lines, ben, chu)));
 }
-export const CAU_DA_NOP_PHAN_DINH = "Bên chịu đã nộp tiền cho khoản này nên không đổi bên chịu hay huỷ khoản được trên Nền tảng. Cần xử lý thì báo Toàn quyền.";
+export const CAU_DA_NOP_PHAN_DINH = "Bên chịu đã nộp tiền cho khoản này nên không đổi bên chịu hay huỷ khoản được trên Nền tảng. Cần xử lý thì báo Quản trị hệ thống.";
 export const CAU_TU_NOP_PHAN_DINH = "Đây là khoản phân định của chính bạn. Nhờ người khác ghi lần nộp này.";
 
 /**

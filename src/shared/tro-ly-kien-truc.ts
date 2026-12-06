@@ -12,7 +12,7 @@ export interface DoanKienTruc { readonly tieuDe: string; readonly noiDung: strin
 export const KIEN_TRUC: readonly DoanKienTruc[] = [
   {
     tieuDe: "Vai trò và quyền: vì sao mỗi người thấy menu khác nhau",
-    noiDung: `Mỗi tài khoản có một hoặc vài quyền: Bán hàng, Kế toán, Quản trị, Toàn quyền, Hướng dẫn viên, Đối tác, Thực tập, Tài xế, Tài xế đối tác. Menu, nút và dữ liệu hiện theo quyền: không thấy một mục nghĩa là tài khoản chưa có quyền đó, không phải lỗi. Dù giao diện có hiện nút, máy chủ vẫn kiểm lại quyền; bị từ chối thì Nền tảng báo "không có quyền".
+    noiDung: `Mỗi tài khoản có một hoặc vài quyền: Bán hàng, Kế toán, Quản trị, Quản trị hệ thống, Hướng dẫn viên, Đối tác, Thực tập, Tài xế, Tài xế đối tác. Menu, nút và dữ liệu hiện theo quyền: không thấy một mục nghĩa là tài khoản chưa có quyền đó, không phải lỗi. Dù giao diện có hiện nút, máy chủ vẫn kiểm lại quyền; bị từ chối thì Nền tảng báo "không có quyền".
 Vai trò nào làm được việc gì, phạm vi tới đâu (của mình, đang được giao hay tất cả): xem các đoạn "Vai trò … làm được gì" và "Việc: …" của phần Cấu trúc Nền tảng — lấy thẳng từ bảng quyền của Nền tảng nên luôn đúng. Muốn thêm quyền thì hỏi Quản trị.`,
   },
   {
@@ -26,7 +26,7 @@ Tiền của đơn (thành tiền, tổng, còn lại) do máy chủ tự tính 
   },
   {
     tieuDe: "Hạn chốt và Đặt gấp",
-    noiDung: `Không xác nhận được đơn thường vì giờ đón đã qua hạn chốt (quá sát giờ hiện tại): đơn vẫn lưu nháp được nhưng chưa xác nhận được. Nhân viên bán hàng, Quản trị hoặc Toàn quyền bấm Đặt gấp cho lượt đưa đón đó và chọn lý do; sau đó người lập mới xác nhận được. Đặt gấp chỉ bấm được khi lượt đó thật sự đã qua hạn chốt; lượt có dấu mà bị dời ra xa thì mất dấu (không cần nữa). Hạn chốt này không tắt được. Trên trang đơn, dải cảnh báo "giờ đón đã qua hạn chốt" cho biết lượt đưa đón nào đang chờ đặt gấp; lượt đã đặt gấp mang nhãn "Điều chỉnh khẩn cấp". Với đơn của đối tác đang chờ, giờ do người xét chọn ở bảng Còn vé, xác nhận đơn: Bán hàng, Quản trị và Toàn quyền bấm Đặt gấp ngay trong bảng khi giờ đã qua hạn chốt; Kế toán và hướng dẫn viên nội bộ chọn giờ sát thì phải nhờ họ.`,
+    noiDung: `Không xác nhận được đơn thường vì giờ đón đã qua hạn chốt (quá sát giờ hiện tại): đơn vẫn lưu nháp được nhưng chưa xác nhận được. Nhân viên bán hàng, Quản trị hoặc Quản trị hệ thống bấm Đặt gấp cho lượt đưa đón đó và chọn lý do; sau đó người lập mới xác nhận được. Đặt gấp chỉ bấm được khi lượt đó thật sự đã qua hạn chốt; lượt có dấu mà bị dời ra xa thì mất dấu (không cần nữa). Hạn chốt này không tắt được. Trên trang đơn, dải cảnh báo "giờ đón đã qua hạn chốt" cho biết lượt đưa đón nào đang chờ đặt gấp; lượt đã đặt gấp mang nhãn "Điều chỉnh khẩn cấp". Với đơn của đối tác đang chờ, giờ do người xét chọn ở bảng Còn vé, xác nhận đơn: Bán hàng, Quản trị và Quản trị hệ thống bấm Đặt gấp ngay trong bảng khi giờ đã qua hạn chốt; Kế toán và hướng dẫn viên nội bộ chọn giờ sát thì phải nhờ họ.`,
   },
   {
     tieuDe: "Thông báo: chuông, dải tin quan trọng, điện thoại",
@@ -42,7 +42,7 @@ Tiền của đơn (thành tiền, tổng, còn lại) do máy chủ tự tính 
   },
   {
     tieuDe: "Dữ liệu không bị xoá, chỉ ngưng hoặc đóng",
-    noiDung: `Nền tảng không xoá hẳn dữ liệu nghiệp vụ: xe ngừng dùng, tài khoản bị ngưng, loại giấy tờ bị ngưng, chuyến bị huỷ… đều còn trong hệ thống để tra lại. Vì vậy khi thấy một mục "đã ngưng" thì đó là cách Nền tảng giữ lịch sử, không phải lỗi. Mọi thay đổi quan trọng đều có dấu vết ai làm, lúc nào; tên người làm chỉ Toàn quyền xem được.`,
+    noiDung: `Nền tảng không xoá hẳn dữ liệu nghiệp vụ: xe ngừng dùng, tài khoản bị ngưng, loại giấy tờ bị ngưng, chuyến bị huỷ… đều còn trong hệ thống để tra lại. Vì vậy khi thấy một mục "đã ngưng" thì đó là cách Nền tảng giữ lịch sử, không phải lỗi. Mọi thay đổi quan trọng đều có dấu vết ai làm, lúc nào; tên người làm chỉ Quản trị hệ thống xem được.`,
   },
   {
     tieuDe: "Trợ lý Hỗ trợ trả lời được gì",

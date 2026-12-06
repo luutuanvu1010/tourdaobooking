@@ -11,7 +11,7 @@ import { ngayDayDu, vnToday } from "../../shared/vn-date";
 import { cauKetThucChuongTrinh, cauThemChuongTrinh, cauThemPhamViChuongTrinh, chuongTrinhPhiDonDanhSach, chuongTrinhPhiDonTheoId, hoSoCoThat, type DongChuongTrinh } from "./chuong-trinh-phi-don-repo";
 import { laNgay } from "./rules";
 
-const FORBIDDEN = () => error(403, "forbidden", "Chỉ Quản trị và Toàn quyền được xem và đặt chương trình miễn phí đưa đón.");
+const FORBIDDEN = () => error(403, "forbidden", "Chỉ Quản trị và Quản trị hệ thống được xem và đặt chương trình miễn phí đưa đón.");
 const MAX_PHAM_VI = 200;
 const SAI = (m: string) => error(400, "invalid_input", m);
 

@@ -81,12 +81,12 @@ export const giaoDienModule: AppModule = {
       return json({ truong: await chinhSachChoNguoi(env.DB, staff.permissions) } satisfies ChinhSachGiaoDienDto);
     }),
     route("GET", "/api/cai-dat/giao-dien/tat-ca", "admin", async ({ env, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền xem cài đặt hiển thị trường.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống xem cài đặt hiển thị trường.");
       return json(await docTatCa(env.DB));
     }),
     // GHI: một lô cho MỘT màn; cả lô hợp lệ mới ghi (một dòng xấu ⇒ 400, không ghi). Ô đã đúng chế độ thì bỏ qua (không dòng, không nhật ký). MỘT db.batch: dòng mới chỉ-thêm + nhật ký.
     route("POST", "/api/cai-dat/giao-dien", "admin", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt hiển thị trường.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt hiển thị trường.");
       const k = kiemYeuCauChinhSach(await readJson(request));
       if (!k.ok) return error(400, "invalid_input", k.message);
       const hien = new Map((await chinhSachHieuLuc(env.DB, new Date().toISOString())).map((d) => [`${d.man}/${d.truong}/${d.quyen}/${d.dieuKien ?? ""}`, d.cheDo] as const));
@@ -96,7 +96,7 @@ export const giaoDienModule: AppModule = {
     }),
     // Khôi phục mặc định MỘT màn: chèn dòng HIEN cho mọi ô đang khác mặc định của đúng màn đó (không động màn khác).
     route("POST", "/api/cai-dat/giao-dien/khoi-phuc", "admin", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt hiển thị trường.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt hiển thị trường.");
       const b = (await readJson(request)) as { man?: unknown } | null;
       if (!b || typeof b.man !== "string" || !(MAN_UI as readonly string[]).includes(b.man)) return error(400, "invalid_input", "Màn hình không có trong danh mục chỉnh được.");
       const man = b.man;

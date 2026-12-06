@@ -99,7 +99,7 @@ function ve(): void {
 
 const staff = await initShell();
 if (!moTrang("hanMucTraSau", staff)) {
-  hienLoi("Trang này chỉ Kế toán, Quản trị và Toàn quyền dùng được.");
+  hienLoi("Trang này chỉ Kế toán, Quản trị và Quản trị hệ thống dùng được.");
 } else if (await nap()) {
   ve();
 }

@@ -60,7 +60,7 @@ import {
 import { quyenToChuc } from "./quyen-to-chuc";
 import { bamMaVao, huyLoiMoi, loiMoiCuaToi, nhanLoiMoi, taoLoiMoi } from "./loi-moi";
 /** Câu từ chối lệnh tạo / huỷ lời mời (Đ6, Đ7.1): không phải người quản lý có hiệu lực, không phải văn phòng. */
-const CAM_CHE_DO = () => error(403, "forbidden", "Chỉ người quản lý của tổ chức hoặc Toàn quyền đổi được chế độ thành viên.");
+const CAM_CHE_DO = () => error(403, "forbidden", "Chỉ người quản lý của tổ chức hoặc Quản trị hệ thống đổi được chế độ thành viên.");
 const CAM_MOI = () => error(403, "forbidden", "Chỉ người quản lý của tổ chức hoặc Tour Đảo mời được thành viên.");
 import { DO_DANG_SAU_MS, LOAI_NOI_DUNG, LY_DO_XOA_TEP, TOI_DA_THAN, bamSha256, dauPhanHoiTep, khoaNgauNhien, kiemTepTaiLen } from "./tep";
 import { chepBanNgoai, ghiRoiXoaKho, xoaKhoiKho } from "./kho-tep";
@@ -577,7 +577,7 @@ const FORBIDDEN_VIEW = () => error(403, "forbidden", "Tài khoản này không x
 const FORBIDDEN_WRITE = () => error(403, "forbidden", "Tài khoản này không được sửa hồ sơ này. Hồ sơ của người có tài khoản chỉ quản trị viên cấp trên sửa.");
 const ACTIVE_BY_ACCOUNT = () => error(409, "account_rule", "Người này có tài khoản: muốn thôi dùng thì bấm Ngưng ở màn Quản lý tài khoản.");
 // ADR-0190 (R3d): đổi cờ «Đang dùng» của hồ sơ KHÔNG gắn tài khoản cần ô party.deactivate (Quản trị, Toàn quyền) — một câu, mã riêng cho cả hai chiều.
-const FORBIDDEN_DEACTIVATE = () => error(403, "party_deactivate_forbidden", "Chỉ Quản trị hoặc Toàn quyền ngừng dùng hoặc dùng lại hồ sơ.");
+const FORBIDDEN_DEACTIVATE = () => error(403, "party_deactivate_forbidden", "Chỉ Quản trị hoặc Quản trị hệ thống ngừng dùng hoặc dùng lại hồ sơ.");
 // ADR-0024 6.4 + ADR-0038 điều 7: hồ sơ công ty chủ chỉ người giữ ô company.legal.write sửa. Chữ nói "người phụ trách hệ thống", KHÔNG "Toàn quyền"
 // (Toàn quyền là vai ẩn — ADR-0038 điều 8 / ADR-0042; chỉ đạo D5 của nhật ký thi công T2b).
 const OWNER_COMPANY_FORBIDDEN = () =>
@@ -1021,7 +1021,7 @@ async function respondParty<A extends "office" | "admin">(ctx: Ctx<A>, id: strin
 
 // ---- Hồ sơ của tôi + chính sách riêng tư (ADR-0124, ADR-0126 đ1; lát H-3 Gói 2) ----------------------------------------------------------------------
 const SELF_FORBIDDEN = () => error(403, "forbidden", "Tài khoản này không có mục Hồ sơ của tôi.");
-const POLICY_FORBIDDEN = () => error(403, "forbidden", "Chỉ Toàn quyền đăng chính sách riêng tư.");
+const POLICY_FORBIDDEN = () => error(403, "forbidden", "Chỉ Quản trị hệ thống đăng chính sách riêng tư.");
 const POLICY_CHANGED = () => error(409, "policy_changed", "Chính sách riêng tư vừa có phiên bản mới. Hãy đọc và đồng ý lại trước khi gửi.");
 const POLICY_RACE = () => error(409, "policy_version_race", "Vừa có phiên bản chính sách khác được đăng. Tải lại rồi thử lại.");
 const tuChoi = (l: { code: string; message: string }) => error(409, l.code, l.message);
