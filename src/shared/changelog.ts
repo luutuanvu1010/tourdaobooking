@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Nợ của xoá nhiều đơn và lỗi cấp vé thay (báo cáo docs/superpowers/specs/2026-12-06-xoa-nhieu-don-ket-qua.md mục 4; mục tiêu chủ đặt 06/12, nguyên văn «hoàn thành phiên ,
+    // những việc nào chưa làm thì làm nốt»). Nhánh claude/xoa-nhieu-don-no-3b. Không migration; đổi mã máy chủ và gói trang Đơn hàng ⇒ cần triển khai. Số 3.72 = sau 3.71
+    // (đổi tên quyền cao nhất, nhánh claude/doi-ten-toan-quyen-78edf3, chưa nhập); nhập TRƯỚC bản đổi tên thì đổi số này về 3.71. Chữ mục không gọi tên quyền (bản đổi tên sửa tên đó).
+    version: "3.72",
+    date: "2026-12-06",
+    items: [
+      { kind: "sua", text: "Xoá nhiều đơn: xoá lại một đơn từng báo «chưa rõ» nay tính là đã xoá, không tự tải lại trang." },
+      { kind: "sua", text: "Xoá nhiều đơn: hết phiên đăng nhập giữa lượt thì dừng và vẫn giữ bảng kết quả; đăng nhập lại rồi xoá tiếp các đơn chưa thử." },
+      { kind: "sua", text: "Huỷ vé hoặc huỷ lô vé đã cấp: chỉ cấp vé thay cho đơn đang xác nhận, không giữ thêm vé cho đơn đã huỷ." },
+    ],
+  },
+  {
     // Xoá nhiều đơn một lượt (đặc tả docs/superpowers/specs/2026-12-05-xoa-nhieu-don.md; chủ «Đồng ý cả 3», «Duyệt, làm đi» 5/12). Nhánh claude/xoa-nhieu-don.
     // Không migration; thêm ô quyền `data.trash.bulk` (chỉ Toàn quyền) ⇒ cần triển khai. Số 3.70 = sau 3.69 (Phần 3 ADR-0238, đã chạy thật); gộp nhánh Phần 3 vào nhánh này 06/12.
     version: "3.70",
