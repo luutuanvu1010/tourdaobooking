@@ -766,14 +766,14 @@ test("(27) «Lưu vai» với danh sách vai RỖNG bị route từ chối (400)
   await kichHoatThat(w, id);
   const tk = taiKhoanMoi(w);
   const quyen = () => w.q("SELECT permission_type_code p FROM stf_permission WHERE staff_id = ? AND valid_to_at IS NULL", tk.id).map((x: any) => x.p);
-  const r = await w.call("PUT", `/api/staff/${tk.id}/roles`, { as: SUP, body: { roles: [], adds: ["PARTNER"], removes: [], reason: "Loại đối tác do Kế toán thêm" } });
+  const r = await w.call("PUT", `/api/staff/${tk.id}/roles`, { as: SUP, body: { roles: [], adds: ["PARTNER"], removes: [], reason: "Vai người dùng do Kế toán thêm" } });
   assert.equal(r.status, 400, r.text);
   assert.equal(r.json.error.message, "Chọn ít nhất một vai trò (mỗi vai trò một lần).");
   assert.deepEqual(quyen(), ["PARTNER"]);
   assert.deepEqual(w.q("SELECT role_type_code FROM pty_party_role WHERE party_id = ? AND valid_to_date IS NULL", tk.party_id).map((x: any) => x.role_type_code), [loai], "vai loại đối tác không bị đóng");
   assert.equal(dem1(w, "SELECT count(*) n FROM stf_permission_adjustment WHERE staff_id = ? AND valid_to_at IS NULL", tk.id), 1);
   // Lưu vai với MỘT vai bên ngoài sẵn có (đường hợp lệ): vai loại đối tác KHÔNG bị đóng (`roleChangeStatements` bỏ qua dòng không phải RoleCode), quyền Đối tác còn nhờ dòng chỉnh tay
-  const r2 = await w.call("PUT", `/api/staff/${tk.id}/roles`, { as: SUP, body: { roles: ["TRAVEL_AGENCY"], adds: ["PARTNER"], removes: [], reason: "Loại đối tác do Kế toán thêm" } });
+  const r2 = await w.call("PUT", `/api/staff/${tk.id}/roles`, { as: SUP, body: { roles: ["TRAVEL_AGENCY"], adds: ["PARTNER"], removes: [], reason: "Vai người dùng do Kế toán thêm" } });
   assert.equal(r2.status, 200, r2.text);
   assert.deepEqual(w.q("SELECT role_type_code FROM pty_party_role WHERE party_id = ? AND valid_to_date IS NULL ORDER BY 1", tk.party_id).map((x: any) => x.role_type_code).sort(), [loai, "TRAVEL_AGENCY"].sort());
   assert.deepEqual(quyen(), ["PARTNER"]);
