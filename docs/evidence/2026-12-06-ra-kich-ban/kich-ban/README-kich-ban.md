@@ -80,3 +80,26 @@ tắt (hộp đứng yên, kịch bản tự bấm được). Trên bản chính
 | `moc-chua-co-smoke.mjs` (29/9) | lần 1 chết ở dựng (ECONNRESET, ba lượt song song); chạy riêng 1 ✓ / 5 ✗ | máy chủ VẪN chặn 503 đúng; kịch bản cũ: giờ đón nhập / sửa ở «Đưa đón» (ADR-0047 Phần B) nên đơn lưu ra không có lượt đón; G1; cookie API bị đá (ADR-0075); trang Chính sách D3 + năm ô bắt buộc mới | **6/6 ✓** |
 | `ho-tro-smoke.mjs` (bản G4) | **23/23 ✓** | — | không chép |
 | `bang-nhap-smoke.mjs`, `gioi-han-smoke.mjs` (bản đợt C) | **25/25 ✓**, **10/10 ✓** | — | không chép |
+
+## Kịch bản tự bấm nút hộp hỏi kiểu cũ (không qua bộ tự trả lời)
+
+Cùng nguyên nhân G1 nhưng kịch bản tự chờ / bấm `.btn-danger` ngay trong mã. Chỉ xét kịch bản bảng đang trỏ. Bản chép đổi bộ chọn nút đồng ý sang
+`[data-tong="nguy-hiem"]` (thường trong `.sheet-foot-xac-nhan`), cộng các chỗ cũ khác gặp trên đường — mỗi chỗ có dòng «[06/12]» và căn cứ.
+
+| Kịch bản (bản bảng đang trỏ) | Chạy lại 06/12 | Đổi trong bản chép | Bản chép 06/12 |
+|---|---|---|---|
+| `xac-nhan-smoke.mjs` (26/10) | 6 ✓ / 3 ✗ (3, 3b, 7) | nút hộp hỏi G1; nút ảnh gửi khách đổi tên — văn phòng «Xem ảnh gửi khách» (bảng tham chiếu đợt 2, chủ chọn 05/11), Đối tác «Tạo biên nhận cho khách» (ADR-0182 Đ2) — phép so «người xét duyệt không thấy biên nhận» ở 2c của bản cũ tìm tên cũ nên luôn đúng; dải số Điều phối viết thường từ đợt B (ô «Chưa xác nhận») | **9/9 ✓** |
+| `to-chuc-b1-smoke.mjs` (bản đợt E) | 5 ✓ / 4 ✗ | ba bộ chọn nút hộp hỏi G1 | **9/9 ✓** |
+| `to-chuc-b2-smoke.mjs` (bản đợt E) | 13 ✓ / 9 ✗ | nút hộp hỏi G1 («Còn vé», «Đổi chế độ thành viên»); bước 1280-7c lập đơn Trả sau (ADR-0224 — đỏ từ 21/11, README đợt E) | **22/22 ✓** (cần mạng: khoá thử Turnstile) |
+| `luat-ban-smoke.mjs` (30/10) | 8 ✓ / 4 ✗ (4, 6 cả hai khổ) | nút «Kết thúc ngay» của hộp | **12/12 ✓** |
+| `phi-don-smoke.mjs` (bản D2) | 8 ✓ rồi dừng ở hộp «Tắt phí đưa đón?» | nút hộp hỏi G1 | **10/10 ✓** |
+| `ve-qr-smoke.mjs` (bản D2) | 16 ✓ / 7 ✗ (8, 9, 9b cả hai khổ; 1040.10 đổ theo: kho dư 1 vé) | nút «Huỷ lô», «Mở ảnh» của hộp | **23/23 ✓** |
+| `phi-don-don-smoke.mjs` (bảng trỏ bản 2026-11-phi-don) | bản gốc chết ở dựng (400, khoá cũ `phiDon`); bản đợt C dừng ở bước 1 | chép từ bản đợt C: Tóm tắt biểu mẫu là `section[aria-labelledby=tom-tat-title]` (khung gốc đợt A); dòng phí / «Tạm tính» dựng bằng `cap()` (khung gốc Chi tiết đơn) — đọc nhãn bằng nút chữ đầu; nút «Xác nhận đơn» (G2) và hộp hỏi (G1); bước dựng bật «Hiện riêng phí đưa đón trên biên nhận» để bước 4 vẫn kiểm khối phí riêng (ADR-0218 Đ3 gộp phí vào giá dịch vụ khi công tắc tắt; nhánh gộp có bài thuần `src/modules/receipt/gop-phi-don.test.ts`); bước 5 đổi chiều: câu nhắc «Đổi cấp cũng đổi phí đưa đón của các đơn chưa xác nhận.» nay HIỆN (ADR-0218 Đ1 bật lại) | **7/7 ✓** — mọi phép so số tiền giữ nguyên |
+
+## Không xét lần này
+
+- Kịch bản nạp bộ tự trả lời 13/11 hoặc tự bấm `.btn-danger` mà bảng KHÔNG trỏ tới (bản đã có bản chép thay, hoặc không có dòng nào nhắc): không chạy, không chép.
+- Sổ hàng rào `docs/SO-HANG-RAO.md` còn vài dòng ghi đường dẫn bản cũ làm cơ chế (vd `2026-09-28-van-chuyen-1a/kich-ban/danh-muc-giay-to-smoke.mjs`,
+  `2026-10-26-hoa-hong-thiet-ke-lai/kich-ban/hoa-hong-smoke.mjs`, `2026-10-30-luat-ban-dac-diem/kich-ban/luat-ban-smoke.mjs`): chưa trỏ sang bản chép vì bản chép chưa
+  có lần quan sát chặn thật riêng (trừ bộ tự trả lời ở trên).
+- Lỗi trợ năng của màn Điều phối xe (`BL-KB-TEN-DOC-DIEU-PHOI`): ghi sổ, không sửa mã Nền tảng ở lượt này.
