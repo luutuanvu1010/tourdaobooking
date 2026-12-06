@@ -42,7 +42,7 @@ test("1a: Quản trị và HCNS gọi PUT …/permissions (tài khoản cấp d�
       assert.equal(r.json.error.code, "forbidden");
       assert.match(r.json.error.message, /người phụ trách hệ thống/);
       assert.match(r.json.error.message, /gán vai/, "câu chỉ đường: đổi quyền bằng cách gán vai");
-      assert.doesNotMatch(r.json.error.message, /Toàn quyền/);
+      assert.doesNotMatch(r.json.error.message, /Toàn quyền|Quản trị hệ thống/);
     }
   }
   assert.deepEqual(openPerms(w, BH), ["SALES"]);

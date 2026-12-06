@@ -45,7 +45,7 @@ function bang(dau: string[], dong: (string | number)[][]): HTMLElement[] {
 }
 
 if (!can(staff, "ve.doi-chieu.view")) {
-  showError(errorEl, "Trang Đối chiếu vé chỉ Kế toán, Quản lý bán hàng, Quản trị và Toàn quyền xem được.");
+  showError(errorEl, "Trang Đối chiếu vé chỉ Kế toán, Quản lý bán hàng, Quản trị và Quản trị hệ thống xem được.");
 } else {
   noiDungEl.hidden = false;
   ngayEl.value = vnToday(new Date());

@@ -25,7 +25,7 @@ export function kiemThayDoiChinhSach(v: unknown): { ok: true; value: SessionPoli
   const out: SessionPolicyChange[] = [];
   for (const x of v as unknown[]) {
     const o = (x ?? {}) as Record<string, unknown>;
-    if (o.permissionCode === "SUPER_ADMIN") return SAI("Toàn quyền luôn được nhiều máy — không đặt được.");
+    if (o.permissionCode === "SUPER_ADMIN") return SAI("Quản trị hệ thống luôn được nhiều máy — không đặt được.");
     if (!isQuyenDatDuoc(o.permissionCode)) return SAI("Quyền không hợp lệ.");
     if (typeof o.multi !== "boolean") return SAI("Lựa chọn Một máy / Nhiều máy không hợp lệ.");
     if (!(o.banDangXem === null || (typeof o.banDangXem === "string" && o.banDangXem.length > 0 && o.banDangXem.length <= 64))) return SAI("Thiếu phiên bản chính sách đang xem — tải lại trang.");
@@ -39,7 +39,7 @@ export function kiemThayDoiChinhSach(v: unknown): { ok: true; value: SessionPoli
 export function docTapNhieuMayThamSo(raw: string | null): { ok: true; value: QuyenDatDuoc[] } | { ok: false; message: string } {
   if (raw === null) return SAI("Thiếu tập quyền cần xem trước.");
   const parts = raw === "" ? [] : raw.split(",");
-  if (parts.includes("SUPER_ADMIN")) return SAI("Toàn quyền luôn được nhiều máy — không đặt được.");
+  if (parts.includes("SUPER_ADMIN")) return SAI("Quản trị hệ thống luôn được nhiều máy — không đặt được.");
   if (!parts.every(isQuyenDatDuoc)) return SAI("Quyền không hợp lệ.");
   return { ok: true, value: QUYEN_DAT_DUOC.filter((c) => parts.includes(c)) };
 }

@@ -25,14 +25,14 @@ export const CAU_NGOAI_PHAM_VI_THEO_LOAI = {
 
 /** Câu từ chối nói rõ lý do (tiêu chí 6) — một nguồn cho máy chủ (403) và giao diện (hộp báo). Tên «Quyền xoá», «Toàn quyền» theo bảng tham chiếu (ADR-0238 «Tên gọi», C4). */
 export const CAU_TU_CHOI_XOA: Readonly<Record<MaTuChoiXoa, string>> = {
-  khong_co_quyen_xoa: "Bạn chưa có «Quyền xoá». Chỉ Toàn quyền cấp được quyền này.",
+  khong_co_quyen_xoa: "Bạn chưa có «Quyền xoá». Chỉ Quản trị hệ thống cấp được quyền này.",
   ngoai_pham_vi: CAU_NGOAI_PHAM_VI_THEO_LOAI.don, // giữ chữ ký cũ cho các nơi đang dùng cho đơn; loại khác dùng CAU_NGOAI_PHAM_VI_THEO_LOAI
-  don_co_tien: "Đơn đã có tiền nên chỉ Toàn quyền xoá được. Hãy nhờ Toàn quyền.",
+  don_co_tien: "Đơn đã có tiền nên chỉ Quản trị hệ thống xoá được. Hãy nhờ Quản trị hệ thống.",
   la_cong_ty_chu: "Đây là hồ sơ công ty chủ của Nền tảng nên không xoá được.",
   ho_so_gan_tai_khoan: "Hồ sơ này đang gắn với một tài khoản. Hãy xoá tài khoản, không xoá riêng hồ sơ.",
   ho_so_da_gop: "Hồ sơ này đã được gộp vào hồ sơ khác nên không xoá riêng được.",
   chinh_minh: "Bạn không tự xoá được tài khoản của chính mình.",
-  tai_khoan_cap_tren: "Tài khoản này ở cấp cao hơn quyền của bạn nên chỉ Toàn quyền xoá được.",
+  tai_khoan_cap_tren: "Tài khoản này ở cấp cao hơn quyền của bạn nên chỉ Quản trị hệ thống xoá được.",
   tai_khoan_giu_tien: TIEN_CHI_TOAN_QUYEN_MESSAGE, // nguyên văn ADR-0090 đ1
 };
 

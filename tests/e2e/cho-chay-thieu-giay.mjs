@@ -59,7 +59,7 @@ const soDong = () => dem(`SELECT count(*) AS n FROM vc_trip_departure_waiver WHE
 
 // --- (1) Chưa ai cho phép: giữ mã Toàn quyền; tài xế xuất bến 409 ---
 let ct = await chiTiet();
-assert.ok(ct.lyDoGiu.some((l) => l.ma === "DIEU_KIEN_GIAY_TO_XE_TOAN_QUYEN" && l.aiXuLy === "QUAN_TRI_TOAN_QUYEN" && l.aiXuLyNhan === "Quản trị, Toàn quyền"), JSON.stringify(ct.lyDoGiu));
+assert.ok(ct.lyDoGiu.some((l) => l.ma === "DIEU_KIEN_GIAY_TO_XE_TOAN_QUYEN" && l.aiXuLy === "QUAN_TRI_TOAN_QUYEN" && l.aiXuLyNhan === "Quản trị, Quản trị hệ thống"), JSON.stringify(ct.lyDoGiu));
 r = await call(TX, "POST", `/api/van-chuyen/cuoc-cua-toi/${id}/xuat-ben`, { requestId: uuid() });
 assert.equal(r.status, 409, JSON.stringify(r.body));
 assert.ok(r.body.error.lyDo.some((l) => l.ma === "DIEU_KIEN_GIAY_TO_XE_TOAN_QUYEN"), JSON.stringify(r.body.error.lyDo));
@@ -68,7 +68,7 @@ console.log(`✓ (1) ${ma}: xe thiếu Bảo hiểm, chưa cho phép → giữ D
 // --- (2) Quản trị / Bán hàng / Kế toán: không cho chạy Bảo hiểm được ---
 r = await choChay(ADMIN, { version: ct.version, requestId: uuid(), loaiGiayTo: ["TPL_INSURANCE"], lyDo: "THIEU_GIAY_GIA_HAN", ghiChu: null });
 assert.equal(r.status, 403, JSON.stringify(r.body));
-assert.equal(r.body.error.message, "Thiếu Kiểm định hoặc Bảo hiểm chỉ Toàn quyền cho chạy được.");
+assert.equal(r.body.error.message, "Thiếu Kiểm định hoặc Bảo hiểm chỉ Quản trị hệ thống cho chạy được.");
 for (const [ten, cookie] of [["Bán hàng", SALES], ["Kế toán", KE_TOAN]]) {
   r = await choChay(cookie, { version: ct.version, requestId: uuid(), loaiGiayTo: ["TPL_INSURANCE"], lyDo: "THIEU_GIAY_GIA_HAN", ghiChu: null });
   assert.equal(r.status, 403, `${ten}: ${JSON.stringify(r.body)}`);

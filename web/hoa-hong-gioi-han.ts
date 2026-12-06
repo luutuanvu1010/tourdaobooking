@@ -17,7 +17,7 @@ const noiDungEl = byId("hgh-noi-dung");
 
 /** Câu dưới hai ô; chữ đúng từng chữ theo kế hoạch ADR-0161 Task 8. */
 const CAU_AP_CHO = "Số mới áp cho các mức nhập từ lúc này; mức đã có và đơn đã xác nhận giữ nguyên.";
-const CAU_CHI_TOAN_QUYEN = "Trang này chỉ Toàn quyền dùng được.";
+const CAU_CHI_TOAN_QUYEN = "Trang này chỉ Quản trị hệ thống dùng được.";
 const CAU_PHAN_TRAM_SAI = "Phần trăm tối đa là số lớn hơn 0 và không quá 100 (vd 50 hoặc 12,5).";
 const CAU_BUOC_SAI = "Số tiền phải chia hết cho là số nguyên đồng từ 1 đến 1.000.000 (vd 1.000).";
 /** Cùng khoảng với `kiemThanGioiHan` của máy chủ (src/shared/gioi-han-nhap-muc.ts): bước tiền 1…1.000.000 đồng. */

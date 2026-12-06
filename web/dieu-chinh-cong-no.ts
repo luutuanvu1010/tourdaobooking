@@ -35,7 +35,7 @@ const duocDuyet = can(staff, "ledger.adjust.approve");
 const TONG_TRANG_THAI = { cho_duyet: "cat", da_duyet: "la", tu_choi: "do", da_rut: "xam", het_han: "xam" } as const;
 
 if (!duocTao && !duocDuyet) {
-  trangThaiToanTrang("403", { cau: "Trang Điều chỉnh công nợ chỉ Kế toán, Quản trị và Toàn quyền dùng được.", trangDau: homeRedirect(staff) ?? "/" });
+  trangThaiToanTrang("403", { cau: "Trang Điều chỉnh công nợ chỉ Kế toán, Quản trị và Quản trị hệ thống dùng được.", trangDau: homeRedirect(staff) ?? "/" });
 } else {
   byId("dc-giai-thich").textContent = CAU_GIAI_THICH;
   byId("dc-noi-dung").hidden = false;

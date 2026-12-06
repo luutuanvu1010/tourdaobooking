@@ -186,15 +186,15 @@ async function thanhVienTrenDon(
 /** ADR-0135 Đ2: MỘT chỗ canh đường GHI của đơn nháp — chỉ người lập (luật thuần `chiNguoiLapGhiNhap`); người khác nhận 404 như đơn không tồn tại. */
 const ghiDuocNhap = (meta: { status: OrderStatus; staffId: string }, staff: { id: string }): boolean => chiNguoiLapGhiNhap({ status: meta.status, laNguoiLap: meta.staffId === staff.id });
 /** Ghi mức hoa hồng tay (sổ đại lý đợt 1): chỉ Kế toán, Quản trị, Toàn quyền; không bao giờ cho tài khoản có quyền Đối tác. */
-const FORBIDDEN_TERMS = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Toàn quyền mới ghi được mức hoa hồng tay.");
+const FORBIDDEN_TERMS = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới ghi được mức hoa hồng tay.");
 /** «Chụp bù» (sổ đại lý đợt 2): cùng ô `order.terms.override` và cùng luật không cho tài khoản có quyền Đối tác với ghi mức tay. */
-const FORBIDDEN_CHUP_BU = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Toàn quyền mới chụp bù được mức hoa hồng.");
+const FORBIDDEN_CHUP_BU = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới chụp bù được mức hoa hồng.");
 const NOT_EDITABLE = () => error(409, "not_editable", "Chỉ sửa được đơn chưa xác nhận. Muốn đổi đơn đã xác nhận, hãy huỷ và tạo đơn mới.");
 const CANCELLED = () => error(409, "not_editable", "Đơn đã huỷ, không sửa được.");
 /** Sổ tiền lượt 1 (ADR-0025 đ5): đơn đã "Đã giao – đã thu đủ" bị khoá — mọi route ghi từ chối SỚM bằng câu tiếng Việt (trigger 0044 là lưới cuối). */
 const DA_GIAO = () => error(409, "order_delivered", "Đơn đã ở bước Khách đã trả đủ: không sửa, huỷ hay đổi người phụ trách được nữa. Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”.");
 /** ADR-0063 D1: văn phòng sửa số khách — ô `order.money.edit` KHÔNG ngữ cảnh "đang phụ trách" (Bán hàng chỉ đơn mình lập; HDV dùng "Việc của tôi"). */
-const MONEY_EDIT_FORBIDDEN = () => error(403, "forbidden", "Chỉ người lập đơn (Bán hàng), Kế toán, Quản trị hoặc Toàn quyền mới sửa được số khách của đơn này.");
+const MONEY_EDIT_FORBIDDEN = () => error(403, "forbidden", "Chỉ người lập đơn (Bán hàng), Kế toán, Quản trị hoặc Quản trị hệ thống mới sửa được số khách của đơn này.");
 const MONEY_EDIT_DRAFT = () => error(409, "use_order_form", "Đơn nháp: sửa số khách ngay trong form đơn.");
 /** ADR-0047 Ruling R1: chặng / danh sách khách của ĐƠN NHÁP đi trong thân `POST/PUT /api/orders`; route riêng chỉ nhận đơn đã xác nhận. */
 const USE_ORDER_FORM = () => error(409, "use_order_form", "Đơn nháp: sửa đưa đón và danh sách hành khách ngay trong form đơn.");
@@ -1140,7 +1140,7 @@ export const ordersModule: AppModule = {
     // Hai lệnh cùng lúc cùng mốc ⇒ lệnh thua va UNIQUE ⇒ 409 `stale` (lô không áp).
     // Miễn trừ có tên ở bài NT-F7 (src/modules/billing/sau-da-giao.test.ts): không ghi đơn nào, không có đơn để khoá sau "Đã giao".
     route("POST", "/api/cai-dat/nhap-tay", "admin", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền bật / tắt được dịch vụ nhập tay.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống bật / tắt được dịch vụ nhập tay.");
       const body = (await readJson(request)) as { batNhapTay?: unknown } | null;
       if (!body || typeof body !== "object" || typeof body.batNhapTay !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt dịch vụ nhập tay.");
       const muon = body.batNhapTay;
@@ -1186,7 +1186,7 @@ export const ordersModule: AppModule = {
     // gắn đơn (`pickup_slot_policy_changed`, chỉ ghi số khung — không chép chữ người gõ); va UNIQUE (hai lệnh cùng mốc) → 409 `stale`, lô không áp.
     // Không ghi đơn nào (như công tắc nhập tay — miễn trừ NT-F7).
     route("POST", "/api/cai-dat/khung-gio-don", "admin", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi được khung giờ đón.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được khung giờ đón.");
       const body = (await readJson(request)) as { khung?: unknown; luuY?: unknown } | null;
       if (!body || typeof body !== "object") return error(400, "invalid_input", "Dữ liệu khung giờ đón không hợp lệ.");
       const k = kiemDanhSachKhung(body.khung);
@@ -2177,7 +2177,7 @@ export const ordersModule: AppModule = {
     // Thiếu lý do 400; rút ngắn / bằng hạn cũ 409; hết ân hạn mới = hạn mới + số giờ ân hạn CỦA ĐƠN. Lô: câu lùi hạn đứng đầu (gác hạn cũ) → nhật ký (`changes() > 0`, ghi mốc cũ,
     // mốc mới, lý do; người nới = dòng nhật ký) → gác phiên bản bên đặt (khoản thu chen giữa ⇒ 409). Câu ghi nằm ở `orders` vì cột thuộc `orders`; nợ đọc qua hàm tiêm của `billing`.
     route("POST", "/api/tra-sau/don/:id/an-han", "office", async ({ chanGhiDonDaXoa, env, request, params, staff, traSauCuaDon, cauGacPhienBanTraSau }) => {
-      if (!can(staff, "credit.due.extend") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị, Toàn quyền mới lùi được hạn trả của đơn trả sau.");
+      if (!can(staff, "credit.due.extend") || holdsPartner(staff)) return error(403, "forbidden", "Chỉ Quản trị, Quản trị hệ thống mới lùi được hạn trả của đơn trả sau.");
       const id = params.id!;
       const d = UUID_RE.test(id) ? await mocTraSauCuaDon(env.DB, id) : null;
       if (!d) return NOT_FOUND();
@@ -2426,7 +2426,7 @@ export const ordersModule: AppModule = {
     // Chỉ từ "chưa kết luận" sang nhóm khác, lý do bắt buộc. MỘT lô: dòng phân loại (chỉ chèn khi dòng hiện hành đã đọc còn hiện hành) → nhật ký
     // `changes() > 0`. Thua (người khác vừa phân loại) ⇒ 409, không dòng nào. Trigger `ord_cancel_reason_reclassify` là lưới cuối.
     route("POST", "/api/orders/:id/cancel-reason", "orders", async ({ chanGhiDonDaXoa, env, request, params, staff, baoThayDoi, benDangThayMat }) => {
-      if (!can(staff, "order.cancel.classify")) return error(403, "forbidden", "Chỉ Quản trị hoặc Toàn quyền mới phân loại được lý do huỷ.");
+      if (!can(staff, "order.cancel.classify")) return error(403, "forbidden", "Chỉ Quản trị hoặc Quản trị hệ thống mới phân loại được lý do huỷ.");
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
       const meta = await getMeta(env.DB, id);

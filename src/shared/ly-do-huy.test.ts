@@ -18,7 +18,7 @@ test("H-C4 (Đ-2): chỉ người có cờ 'phân loại' thấy và chọn đư
   assert.ok(!luaChonLyDo({ coTheChonCongTy: false }).some((l) => l.nhom === "CONG_TY_HUY"));
   assert.ok(luaChonLyDo({ coTheChonCongTy: true }).some((l) => l.nhom === "CONG_TY_HUY"));
   const cam = docLyDoHuy({ lyDo: "THOI_TIET" }, { coTheChonCongTy: false });
-  assert.deepEqual(cam, { ok: false, status: 403, message: "Chỉ Quản trị hoặc Toàn quyền chọn được lý do thuộc nhóm “Công ty huỷ”." });
+  assert.deepEqual(cam, { ok: false, status: 403, message: "Chỉ Quản trị hoặc Quản trị hệ thống chọn được lý do thuộc nhóm “Công ty huỷ”." });
   assert.deepEqual(docLyDoHuy({ lyDo: "THOI_TIET" }, { coTheChonCongTy: true }), { ok: true, lyDo: { ma: "THOI_TIET", nhom: "CONG_TY_HUY", ghiChu: null } });
 });
 

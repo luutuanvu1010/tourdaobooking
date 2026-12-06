@@ -108,7 +108,7 @@ test("409 short_notice_not_needed (ADR-0107 ý ii): giọng thông tin, tiêu đ
 test("503 moc_toi_thieu_chua_co: nguy hiểm, lời máy chủ (không đoán mốc) + một dòng nói việc cần làm", () => {
   const b = e(503, "moc_toi_thieu_chua_co", "Chưa có chính sách điều phối đang hiệu lực (mốc tối thiểu) — báo người phụ trách hệ thống.");
   assert.deepEqual([b.tone, b.title, b.action], ["danger", "Chưa có chính sách điều phối đang hiệu lực (mốc tối thiểu) — báo người phụ trách hệ thống.", "none"]);
-  assert.deepEqual(b.lines.map((l) => l.text), ["Chưa lưu, xác nhận hay sửa chuyến có giờ đón được cho tới khi Toàn quyền đặt chính sách điều phối."]);
+  assert.deepEqual(b.lines.map((l) => l.text), ["Chưa lưu, xác nhận hay sửa chuyến có giờ đón được cho tới khi Quản trị hệ thống đặt chính sách điều phối."]);
 });
 
 test("409 thieu_nguoi_lon (ADR-0114 D3): nguy hiểm, tiêu đề là ĐÚNG câu máy chủ gửi, không nút tải lại; mã nằm trong LOI_409_KHONG_CU nên nơi gọi không đổi thành \"Tải lại đơn\"", () => {

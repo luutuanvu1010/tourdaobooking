@@ -274,7 +274,7 @@ async function veMocRieng(): Promise<void> {
   };
   replaceChildren(
     formEl,
-    h("p", { class: "khoi-mo-ta" }, "Bạn chỉ đổi được hai con số này; các cài đặt điều phối khác do Toàn quyền giữ."),
+    h("p", { class: "khoi-mo-ta" }, "Bạn chỉ đổi được hai con số này; các cài đặt điều phối khác do Quản trị hệ thống giữ."),
     luoi(
       null,
       oTruong("Hạn chốt trước giờ đón (phút)", oMoc, { cot: 6, loi: loiMoc, goiY: h("span", { id: "cs-moc-phut-hint" }, GOI_Y_HAN_CHOT) }),
@@ -334,7 +334,7 @@ async function main(): Promise<void> {
       return showError(errorEl, loiCua(err));
     }
   }
-  if (!can(staff, "settings.ops")) return showError(errorEl, "Chỉ Toàn quyền xem và đổi được chính sách điều phối.");
+  if (!can(staff, "settings.ops")) return showError(errorEl, "Chỉ Quản trị hệ thống xem và đổi được chính sách điều phối.");
   try {
     await nap();
   } catch (err) {

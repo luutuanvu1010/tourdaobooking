@@ -17,12 +17,22 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Đổi tên quyền cao nhất (đặc tả docs/superpowers/specs/2026-12-06-doi-ten-toan-quyen.md; chủ chọn tên 05/12, duyệt đặc tả 06/12). Nhánh claude/doi-ten-toan-quyen-78edf3.
+    // KHÔNG migration (cột tên loại quyền trong cơ sở dữ liệu giữ chữ cũ, không màn nào đọc); đổi nhãn ở bảng quyền dùng chung và chữ giao diện ⇒ CẦN triển khai.
+    // Số 3.71 = sau 3.70 (xoá nhiều đơn, đã chạy thật 06/12). Các mục cũ bên dưới cũng đổi sang tên mới (đặc tả mục 6); mục vượt 160 ký tự được rút gọn vài chữ.
+    version: "3.71",
+    date: "2026-12-06",
+    items: [
+      { kind: "doi", text: "Quyền cao nhất đổi tên thành «Quản trị hệ thống» ở mọi màn hình, câu báo, Hướng dẫn và Trợ lý; việc mỗi người làm được vẫn như cũ." },
+    ],
+  },
+  {
     // Xoá nhiều đơn một lượt (đặc tả docs/superpowers/specs/2026-12-05-xoa-nhieu-don.md; chủ «Đồng ý cả 3», «Duyệt, làm đi» 5/12). Nhánh claude/xoa-nhieu-don.
     // Không migration; thêm ô quyền `data.trash.bulk` (chỉ Toàn quyền) ⇒ cần triển khai. Số 3.70 = sau 3.69 (Phần 3 ADR-0238, đã chạy thật); gộp nhánh Phần 3 vào nhánh này 06/12.
     version: "3.70",
     date: "2026-12-06",
     items: [
-      { kind: "moi", text: "Toàn quyền bấm «Chọn nhiều đơn» ở trang Đơn hàng để xoá tối đa 50 đơn một lượt; đơn đã có tiền, còn vé hoặc còn khách trên chuyến được bỏ qua và liệt kê lý do." },
+      { kind: "moi", text: "Quản trị hệ thống bấm «Chọn nhiều đơn» ở trang Đơn hàng để xoá tối đa 50 đơn một lượt; đơn đã có tiền, còn vé hoặc còn khách trên chuyến được bỏ qua, kèm lý do." },
     ],
   },
   {
@@ -46,7 +56,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.68",
     date: "2026-12-05",
     items: [
-      { kind: "moi", text: "Toàn quyền chọn được chủ đề giao diện Tĩnh hoặc Biển ở màn Giao diện; chưa chọn thì mọi thứ giữ như cũ.", bai: { id: "viec/giao-dien", ten: "Đổi giao diện công ty" } },
+      { kind: "moi", text: "Quản trị hệ thống chọn được chủ đề giao diện Tĩnh hoặc Biển ở màn Giao diện; chưa chọn thì mọi thứ giữ như cũ.", bai: { id: "viec/giao-dien", ten: "Đổi giao diện công ty" } },
       { kind: "doi", text: "Trang chủ máy tính bày lại: việc gấp ngay dưới lời chào, «Đang chờ bạn» ở cột rộng bên trái, Doanh thu và Đơn đi ở cột hẹp bên phải; số tiền viết đủ." },
       { kind: "doi", text: "Trang chủ điện thoại: đầu trang cùng màu nền trang, dải đơn chờ xác nhận nằm ngay dưới ô tìm." },
       { kind: "doi", text: "Đơn hàng: dòng đơn có thêm tên dịch vụ, số điện thoại nằm dưới tên khách, tiền viết đủ cả trên điện thoại; nút «+ Tạo đơn» lên đầu trang." },
@@ -63,7 +73,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.67",
     date: "2026-12-05",
     items: [
-      { kind: "sua", text: "Không ngưng hay gỡ quyền được tài khoản Toàn quyền cuối cùng đang hoạt động; hai Toàn quyền làm vậy với nhau cùng lúc thì chỉ một bên được." },
+      { kind: "sua", text: "Không ngưng hay gỡ quyền được tài khoản Quản trị hệ thống cuối cùng đang hoạt động; hai Quản trị hệ thống làm vậy với nhau cùng lúc thì chỉ một bên được." },
     ],
   },
   {
@@ -83,7 +93,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.65",
     date: "2026-12-04",
     items: [
-      { kind: "moi", text: "Toàn quyền bật hoặc tắt «Quyền xoá» cho cả vai trò Quản trị, Kế toán, Quản lý bán hàng ở Quản lý tài khoản; trước khi lưu thấy số người sẽ có thêm, sẽ mất." },
+      { kind: "moi", text: "Quản trị hệ thống bật, tắt «Quyền xoá» cho cả vai trò Quản trị, Kế toán, Quản lý bán hàng ở Quản lý tài khoản; trước khi lưu thấy số người sẽ có thêm, sẽ mất." },
       { kind: "doi", text: "Trang «Thùng rác» đổi tên thành «Dữ liệu đã xoá», chuyển sang nhóm «Tài khoản & an toàn» cạnh «Nhật ký»." },
       { kind: "doi", text: "Danh sách người giữ «Quyền xoá» chuyển sang Quản lý tài khoản, ghi rõ có quyền theo vai trò hay được cấp riêng." },
     ],
@@ -96,7 +106,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "doi", text: "Bấm «Xoá» trên đơn chỉ còn một câu hỏi xác nhận; lý do xoá không bắt buộc." },
       { kind: "doi", text: "Đơn nháp đã xoá không còn chặn việc kết thúc vai trò hưởng hoa hồng cuối cùng của hồ sơ." },
-      { kind: "sua", text: "Câu báo khi gộp hồ sơ hoặc ngừng đại lý mà còn vướng đơn đã xoá nói rõ phải nhờ Toàn quyền «Khôi phục» trước." },
+      { kind: "sua", text: "Câu báo khi gộp hồ sơ hoặc ngừng đại lý mà còn vướng đơn đã xoá nói rõ phải nhờ Quản trị hệ thống «Khôi phục» trước." },
       { kind: "sua", text: "Đặt ngừng bán theo ngày: số đơn đã xác nhận trong khoảng không còn đếm đơn đã xoá." },
     ],
   },
@@ -116,10 +126,10 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.62",
     date: "2026-12-03",
     items: [
-      { kind: "moi", text: "Toàn quyền cấp được «Quyền xoá» cho từng người giữ Quản trị, Kế toán hoặc Quản lý bán hàng." },
-      { kind: "moi", text: "Người có «Quyền xoá» bấm «Xoá» trên đơn trong phạm vi mình quản lý và ghi lý do; đơn đã có tiền thì chỉ Toàn quyền xoá được." },
+      { kind: "moi", text: "Quản trị hệ thống cấp được «Quyền xoá» cho từng người giữ Quản trị, Kế toán hoặc Quản lý bán hàng." },
+      { kind: "moi", text: "Người có «Quyền xoá» bấm «Xoá» trên đơn trong phạm vi mình quản lý và ghi lý do; đơn đã có tiền thì chỉ Quản trị hệ thống xoá được." },
       { kind: "moi", text: "Đơn còn khách trên chuyến xe chưa chạy xong, hoặc còn vé đã cấp chưa đóng, thì chưa xoá được." },
-      { kind: "moi", text: "Đơn đã xoá không còn hiện ở các màn hình làm việc; Toàn quyền xem ở trang «Thùng rác» và bấm «Khôi phục» để đưa đơn trở lại y nguyên." },
+      { kind: "moi", text: "Đơn đã xoá không còn hiện ở các màn hình làm việc; Quản trị hệ thống xem ở trang «Thùng rác» và bấm «Khôi phục» để đưa đơn trở lại y nguyên." },
       { kind: "doi", text: "Sổ công nợ vẫn giữ tiền của đơn đã xoá và ghi «Đơn đã xoá» ở chỗ mã đơn." },
     ],
   },
@@ -172,7 +182,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.57",
     date: "2026-11-30",
     items: [
-      { kind: "doi", text: "Toàn quyền: các công tắc lập đơn chuyển từ trang Tôi sang trang riêng «Cài đặt lập đơn» ở nhóm Thiết lập › Hệ thống." },
+      { kind: "doi", text: "Quản trị hệ thống: các công tắc lập đơn chuyển từ trang Tôi sang trang riêng «Cài đặt lập đơn» ở nhóm Thiết lập › Hệ thống." },
     ],
   },
   {
@@ -192,7 +202,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.55",
     date: "2026-11-30",
     items: [
-      { kind: "moi", text: "Dịch vụ & giá: Quản trị, Quản lý bán hàng, Toàn quyền bật hoặc tắt «Trả lúc check-in» cho từng nhóm dịch vụ hay từng dịch vụ." },
+      { kind: "moi", text: "Dịch vụ & giá: Quản trị, Quản lý bán hàng, Quản trị hệ thống bật hoặc tắt «Trả lúc check-in» cho từng nhóm dịch vụ hay từng dịch vụ." },
       { kind: "doi", text: "Tạo đơn: «Trả lúc check-in» chỉ chọn được khi mọi dịch vụ trong danh mục của đơn đã được bật. Dòng dịch vụ nhập tay không ảnh hưởng." },
     ],
   },
@@ -246,8 +256,8 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-11-26",
     items: [
       { kind: "doi", text: "Tạo đơn của đối tác: ô «Khách đặt cọc cho đối tác» hiện lại. Khách đưa cọc tiền mặt cho đối tác thì ghi số vào ô này; đơn xác nhận thì số đó thành khoản thu." },
-      { kind: "moi", text: "Trang Tôi của Toàn quyền: thêm nút bật / tắt ô «Khách đặt cọc cho đối tác». Tắt thì đối tác không ghi được số cọc mới; số đã ghi giữ nguyên." },
-      { kind: "moi", text: "Trang Tôi của Toàn quyền: thêm mục «Ô bằng lái trên phiếu đăng ký», hiện đang tắt và chưa bật được vì phiếu đăng ký chưa có ô bằng lái." },
+      { kind: "moi", text: "Trang Tôi của Quản trị hệ thống: thêm nút bật / tắt ô «Khách đặt cọc cho đối tác». Tắt thì đối tác không ghi được số cọc mới; số đã ghi giữ nguyên." },
+      { kind: "moi", text: "Trang Tôi của Quản trị hệ thống: thêm mục «Ô bằng lái trên phiếu đăng ký», hiện đang tắt và chưa bật được vì phiếu đăng ký chưa có ô bằng lái." },
     ],
   },
   {
@@ -375,7 +385,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.37",
     date: "2026-11-23",
     items: [
-      { kind: "moi", text: "Trả sau theo dịch vụ: Toàn quyền đặt dấu cho nhóm hoặc dịch vụ ở màn Dịch vụ & giá, kèm số giờ trả và giờ ân hạn." },
+      { kind: "moi", text: "Trả sau theo dịch vụ: Quản trị hệ thống đặt dấu cho nhóm hoặc dịch vụ ở màn Dịch vụ & giá, kèm số giờ trả và giờ ân hạn." },
       { kind: "moi", text: "Đơn đối tác mà mọi dịch vụ có vé đều là vé Tour Đảo có dấu thì được trả sau không cần hạn mức: vé hiện ngay khi đơn xác nhận." },
       { kind: "moi", text: "Hình thức mới «Trả lúc check-in»: khách trả tiền mặt khi check-in. Đơn này không nhận chuyển khoản, không có mã QR." },
       { kind: "moi", text: "«Việc của tôi» của hướng dẫn viên nhắc số cần thu ở đơn «Trả lúc check-in»." },
@@ -391,7 +401,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "moi", text: "Ảnh bàn giao: ở trang đơn đã xác nhận, văn phòng và hướng dẫn viên phụ trách chụp ảnh lúc giao vé, giao khách rồi bấm «Gửi ảnh»." },
       { kind: "moi", text: "Tài xế công ty gửi ảnh bàn giao ngay trên điểm đón trong màn chuyến." },
-      { kind: "moi", text: "Văn phòng, Kế toán, Quản trị xem được ảnh; đối tác và khách không thấy. Ảnh gửi nhầm chỉ Toàn quyền ẩn được, có ghi lý do." },
+      { kind: "moi", text: "Văn phòng, Kế toán, Quản trị xem được ảnh; đối tác và khách không thấy. Ảnh gửi nhầm chỉ Quản trị hệ thống ẩn được, có ghi lý do." },
       { kind: "moi", text: "Chính sách riêng tư có thêm ô «Số năm giữ ảnh bàn giao»; còn trống thì chưa ai gửi được ảnh." },
     ],
   },
@@ -424,7 +434,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "doi", text: "Đăng ký làm đối tác: các ô gửi ảnh giấy tờ hiện theo vai người đăng ký chọn. Mỗi phiếu nay gửi được tối đa 12 tệp (trước là 8)." },
       { kind: "moi", text: "Đăng ký làm đối tác: thêm ô «Tệp khác» để gửi kèm giấy tờ ngoài danh sách." },
-      { kind: "moi", text: "Ô «Tệp khác» chỉ hiện khi Toàn quyền đăng chính sách riêng tư mới có tích «Bản này nêu việc thu tệp khác»." },
+      { kind: "moi", text: "Ô «Tệp khác» chỉ hiện khi Quản trị hệ thống đăng chính sách riêng tư mới có tích «Bản này nêu việc thu tệp khác»." },
       { kind: "doi", text: "Đăng ký làm đối tác: chọn tệp Word thì Nền tảng báo ngay dưới ô «Tệp Word: hãy lưu thành PDF rồi gửi.»" },
     ],
   },
@@ -434,7 +444,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.32",
     date: "2026-11-23",
     items: [
-      { kind: "moi", text: "Trang Tôi của Toàn quyền: các công tắc lập đơn gom vào một nhóm «Cài đặt lập đơn»." },
+      { kind: "moi", text: "Trang Tôi của Quản trị hệ thống: các công tắc lập đơn gom vào một nhóm «Cài đặt lập đơn»." },
       { kind: "moi", text: "Công tắc mới «Chặn đơn chưa có giờ đón khi sát ngày đón» (đang bật). Tắt thì đơn đón hôm nay chưa có giờ vẫn xác nhận được, nhưng chưa xếp xe tới khi có giờ." },
     ],
   },
@@ -548,7 +558,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.21",
     date: "2026-11-21",
     items: [
-      { kind: "moi", text: "Toàn quyền có công tắc «Đối tác không nhập nơi đón» ở trang Tôi. Khi bật, đối tác chọn Đón là xong, không phải điền nơi đón. Mặc định tắt." },
+      { kind: "moi", text: "Quản trị hệ thống có công tắc «Đối tác không nhập nơi đón» ở trang Tôi. Khi bật, đối tác chọn Đón là xong, không phải điền nơi đón. Mặc định tắt." },
       { kind: "moi", text: "Khi công tắc bật, văn phòng điền nơi đón ngay trong bảng Xác nhận đơn lúc bấm «Còn vé, xác nhận đơn». Chưa có nơi đón thì đơn chưa xác nhận được." },
       { kind: "doi", text: "Chi tiết đơn ghi «Chưa có nơi đón» ở lượt đối tác gửi mà văn phòng chưa điền nơi đón." },
     ],
@@ -566,7 +576,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "doi", text: "Chính sách điều phối trên điện thoại: thanh «Lưu thành bản mới» chỉ bám đáy màn hình khi đang ở phần chính sách, không còn che thẻ Hạn mức." },
       { kind: "sua", text: "Hai nút lưu trên: bấm xong, màn hình tự đưa câu báo đã lưu vào tầm nhìn, không phải kéo lên đầu trang để xem." },
       // Lỗi có sẵn tìm thấy khi đo, sửa thêm theo khuyến nghị của phiên điều phối (lần lưu riêng, bỏ ra được): cờ «đang gửi» không được hạ sau khi lưu xong.
-      { kind: "sua", text: "Chính sách điều phối: Toàn quyền lưu bản mới xong, sửa tiếp rồi bấm lưu lần nữa trên cùng trang thì lần sau nay được lưu thật. Trước đây lần sau bị bỏ qua." },
+      { kind: "sua", text: "Chính sách điều phối: Quản trị hệ thống lưu bản mới xong, sửa tiếp rồi bấm lưu lần nữa trên cùng trang thì lần sau được lưu thật. Trước đây lần sau bị bỏ qua." },
     ],
   },
   {
@@ -613,7 +623,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Màn Vé điện tử: người phụ trách lô bấm «Xem vé» để thấy từng vé theo số sê-ri và tình trạng, hoặc tìm một vé theo số sê-ri." },
       { kind: "moi", text: "Huỷ được từng vé lẻ, có ghi lý do. Vé đang giữ cho đơn bị huỷ thì máy tự cấp vé khác cho đơn; vé đã gửi khách thì văn phòng phải gửi lại vé thay." },
       { kind: "doi", text: "«Huỷ lô» nay dùng được cả với lô đã cấp cho đơn: máy báo trước số vé huỷ, số vé giữ nguyên vì đã dùng, số đơn được cấp vé thay." },
-      { kind: "doi", text: "Huỷ vé hoặc lô vé hãng ngoài đã cấp cho đơn: chỉ Quản lý bán hàng, Quản trị và Toàn quyền làm được. Bán hàng vẫn huỷ được lô nhập dở chưa cấp cho đơn nào." },
+      { kind: "doi", text: "Huỷ vé hoặc lô vé hãng ngoài đã cấp cho đơn: chỉ Quản lý bán hàng, Quản trị và Quản trị hệ thống làm được. Bán hàng vẫn huỷ được lô nhập dở chưa cấp cho đơn." },
       { kind: "moi", text: "Vé hãng ngoài chưa từng giữ cho đơn mà huỷ nhầm thì nhập lại đúng ảnh là được. Dòng vé đã huỷ ghi giờ huỷ, người huỷ, lý do." },
       { kind: "moi", text: "Huỷ vé đã gửi khách phải gõ lại bốn chữ cuối số sê-ri; huỷ lô có vé đã gửi khách phải gõ đúng số vé đó, để khỏi bấm nhầm." },
       { kind: "doi", text: "Danh sách lô và danh sách vé của lô chia trang, mỗi trang 50 dòng, có nút «Trang trước» và «Trang sau»." },
@@ -635,7 +645,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.15",
     date: "2026-11-17",
     items: [
-      { kind: "moi", text: "Phiếu đăng ký có thêm phần khai tổ chức (giấy phép, mã số thuế). Phần này chỉ hiện sau khi Toàn quyền đăng chính sách riêng tư có ô «Thu thông tin tổ chức»." },
+      { kind: "moi", text: "Phiếu đăng ký có thêm phần khai tổ chức (giấy phép, mã số thuế). Phần này chỉ hiện khi Quản trị hệ thống đăng chính sách riêng tư có ô «Thu thông tin tổ chức»." },
       { kind: "moi", text: "Phiếu đăng ký có thêm ô «Giới tính», và các loại đối tác cho chọn lấy từ danh sách loại đối tác thật; loại Kế toán vừa thêm hiện ngay, không cần sửa mã." },
       { kind: "moi", text: "Màn xác minh chia hai nhóm mục, người và tổ chức; mã số thuế, giấy phép kinh doanh được đối chiếu với hồ sơ tổ chức trong Danh bạ để báo trùng." },
       { kind: "moi", text: "Khi Nhân sự duyệt phiếu có phần tổ chức, máy tạo hoặc gắn hồ sơ tổ chức và nối người đăng ký là «Người liên hệ của» tổ chức đó." },
@@ -688,7 +698,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.11",
     date: "2026-11-16",
     items: [
-      { kind: "moi", text: "Màn Đăng nhập có lối «Đăng ký làm đối tác». Người ngoài chỉ gửi được phiếu khi Toàn quyền bật «Nhận đăng ký mới»; lúc mới cập nhật công tắc đang tắt." },
+      { kind: "moi", text: "Màn Đăng nhập có lối «Đăng ký làm đối tác». Người ngoài chỉ gửi được phiếu khi Quản trị hệ thống bật «Nhận đăng ký mới»; lúc mới cập nhật công tắc đang tắt." },
       { kind: "moi", text: "Quản lý tài khoản có hàng chờ phiếu đăng ký: Quản trị xác minh từng mục, Nhân sự bấm «Duyệt mở tài khoản»; hai bước do hai người khác nhau làm." },
       { kind: "moi", text: "Tài khoản mở từ phiếu ghi «Chưa kích hoạt» cho tới khi chính người đăng ký tự đặt mã PIN; trong công ty không ai đặt hộ được." },
       { kind: "moi", text: "Danh sách tài khoản hiện dấu «Đã xác minh», «Chưa xác minh» hoặc «Cần xác minh lại» theo hồ sơ của từng người." },
@@ -764,7 +774,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.4",
     date: "2026-11-14",
     items: [
-      { kind: "doi", text: "Khi đang bảo trì, trang đăng nhập hiện đúng thẻ bảo trì như bản xem trước của Toàn quyền, có đồng hồ đếm ngược và nút liên hệ." },
+      { kind: "doi", text: "Khi đang bảo trì, trang đăng nhập hiện đúng thẻ bảo trì như bản xem trước của Quản trị hệ thống, có đồng hồ đếm ngược và nút liên hệ." },
     ],
   },
   {
@@ -797,7 +807,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.1",
     date: "2026-11-13",
     items: [
-      { kind: "doi", text: "Dòng «Hỗ trợ kỹ thuật» ở trang đăng nhập nay hiện số hỗ trợ Toàn quyền đã lưu ở «Nội dung màn bảo trì», không còn số cố định." },
+      { kind: "doi", text: "Dòng «Hỗ trợ kỹ thuật» ở trang đăng nhập nay hiện số hỗ trợ Quản trị hệ thống đã lưu ở «Nội dung màn bảo trì», không còn số cố định." },
     ],
   },
   {
@@ -806,7 +816,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.0",
     date: "2026-11-13",
     items: [
-      { kind: "moi", text: "Trang Tôi › Chế độ bảo trì có khung «Nội dung màn bảo trì»: Toàn quyền tự sửa chữ, số điện thoại hỗ trợ, Zalo, website và chọn khối nào hiện, có xem trước." },
+      { kind: "moi", text: "Trang Tôi › Chế độ bảo trì có khung «Nội dung màn bảo trì»: Quản trị hệ thống sửa chữ, số điện thoại hỗ trợ, Zalo, website và chọn khối nào hiện, có xem trước." },
     ],
   },
   {
@@ -888,7 +898,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-11-11",
     items: [
       { kind: "doi", text: "Ô «Khách đặt cọc trước» nay tên «Khách đặt cọc cho đối tác» và có cả khi chọn «Trả sau». Tiền cọc ở tay đối tác, không làm giảm số nợ với Công ty." },
-      { kind: "doi", text: "Đơn trả sau đã xác nhận còn tiền cọc ở tay đối tác thì đối tác không tự huỷ được; Quản trị, Toàn quyền hoặc Hướng dẫn viên phụ trách đơn huỷ giúp." },
+      { kind: "doi", text: "Đơn trả sau đã xác nhận còn tiền cọc ở tay đối tác thì đối tác không tự huỷ được; Quản trị, Quản trị hệ thống hoặc Hướng dẫn viên phụ trách đơn huỷ giúp." },
       { kind: "doi", text: "Đơn trả sau còn tiền cọc ở tay đối tác thì chưa bấm «Xác nhận khách đã trả đủ» được; đối tác nộp cọc về Công ty xong mới bấm được." },
     ],
   },
@@ -898,7 +908,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.91",
     date: "2026-11-11",
     items: [
-      { kind: "moi", text: "Toàn quyền có nút «Tắt bắt buộc giờ đón» ở trang Tôi (mặc định đang bật). Khi tắt, văn phòng xác nhận được đơn có đón của đối tác mà chưa cần ghi giờ." },
+      { kind: "moi", text: "Quản trị hệ thống có nút «Tắt bắt buộc giờ đón» ở trang Tôi (mặc định đang bật). Khi tắt, văn phòng xác nhận được đơn có đón của đối tác mà chưa cần ghi giờ." },
       { kind: "doi", text: "Đơn có lượt đón chưa có giờ mà ngày đón đã sát hạn chốt (ví dụ đón ngay hôm nay) thì phải điền giờ đón trước rồi mới xác nhận được." },
     ],
   },
@@ -909,7 +919,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-11-10",
     items: [
       { kind: "doi", text: "Nhân sự tạo tài khoản Bán hàng thì không thấy PIN; Quản trị bấm «Đặt lại PIN» rồi giao PIN tận tay cho người mới." },
-      { kind: "doi", text: "Nhân sự không gán thêm vai trò xem được thông tin khách cho tài khoản có sẵn; nhờ Quản trị hoặc Toàn quyền gán." },
+      { kind: "doi", text: "Nhân sự không gán thêm vai trò xem được thông tin khách cho tài khoản có sẵn; nhờ Quản trị hoặc Quản trị hệ thống gán." },
       { kind: "sua", text: "Hết hạn đăng nhập giữa lúc lập hoặc sửa đơn: đăng nhập lại trong 30 phút, cùng tài khoản, là chữ đã gõ còn nguyên." },
       { kind: "sua", text: "Đối tác bấm «Gửi đơn» đúng lúc hết hạn đăng nhập: đăng nhập lại sẽ về trang đơn vừa tạo, không tạo đơn trùng." },
     ],
@@ -936,7 +946,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.88",
     date: "2026-11-10",
     items: [
-      { kind: "doi", text: "Màn chỉnh giao diện của Toàn quyền nhắc rõ: ô «Ghi chú của dịch vụ» là chỗ Đối tác ghi giờ đón, chỉ nên ẩn ở dòng «Dịch vụ không đón»." },
+      { kind: "doi", text: "Màn chỉnh giao diện của Quản trị hệ thống nhắc rõ: ô «Ghi chú của dịch vụ» là chỗ Đối tác ghi giờ đón, chỉ nên ẩn ở dòng «Dịch vụ không đón»." },
     ],
   },
   {
@@ -944,7 +954,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.87",
     date: "2026-11-10",
     items: [
-      { kind: "moi", text: "Toàn quyền chọn ẩn ghi chú, số hiệu chuyến bay ở từng dịch vụ, riêng cho dịch vụ không đón hoặc có đón; ẩn thêm vài dòng ở Chi tiết đơn, tài khoản, Hỗ trợ." },
+      { kind: "moi", text: "Quản trị hệ thống chọn ẩn ghi chú, số hiệu chuyến bay ở từng dịch vụ, riêng cho dịch vụ không đón, có đón; ẩn thêm vài dòng ở Chi tiết đơn, tài khoản, Hỗ trợ." },
     ],
   },
   {
@@ -955,7 +965,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "doi", text: "Đơn trả sau đã xác nhận chỉ đổi bên đặt sang đối tác có hạn mức trả sau còn hiệu lực, không có đơn quá hạn; gộp hồ sơ có đơn trả sau cũng vậy." },
       { kind: "doi", text: "Tài xế quên bấm «Kết thúc»: từ 0 giờ ngày thứ hai sau ngày xe chạy, màn chuyến ẩn tên, số liên hệ của khách và nhắc bấm «Kết thúc»." },
-      { kind: "doi", text: "Chỉ Quản trị, Toàn quyền ngừng dùng hoặc dùng lại hồ sơ khách, đại lý; Bán hàng, Kế toán vẫn sửa tên, liên hệ. Nhật ký ghi rõ «ngừng dùng», «dùng lại»." },
+      { kind: "doi", text: "Chỉ Quản trị, Quản trị hệ thống ngừng dùng hoặc dùng lại hồ sơ khách, đại lý; Bán hàng, Kế toán vẫn sửa tên, liên hệ. Nhật ký ghi rõ «ngừng dùng», «dùng lại»." },
     ],
   },
   {
@@ -963,7 +973,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.85",
     date: "2026-11-09",
     items: [
-      { kind: "moi", text: "Toàn quyền chọn trường nào hiện, ẩn hay bắt buộc theo từng quyền ở màn Tạo đơn và vài cột phụ. Chỉnh trong trang Giao diện, có nút khôi phục mặc định." },
+      { kind: "moi", text: "Quản trị hệ thống chọn trường nào hiện, ẩn hay bắt buộc theo từng quyền ở màn Tạo đơn và vài cột phụ. Chỉnh trong trang Giao diện, có nút khôi phục mặc định." },
     ],
   },
   {
@@ -1007,7 +1017,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-11-09",
     items: [
       { kind: "moi", text: "Màn Dịch vụ & giá có ô «Vé do ai phát» cho từng dịch vụ: «Vé hãng ngoài» (như cũ) hoặc «Vé Tour Đảo». Hiện mọi dịch vụ vẫn là «Vé hãng ngoài»." },
-      { kind: "moi", text: "Kho vé có thêm lô «Vé Tour Đảo»; Kế toán, Quản trị, Toàn quyền và Quản lý bán hàng tạo được vé có mã QR, còn Kế toán chỉ thấy lô Tour Đảo." },
+      { kind: "moi", text: "Kho vé có thêm lô «Vé Tour Đảo»; Kế toán, Quản trị, Quản trị hệ thống và Quản lý bán hàng tạo được vé có mã QR, còn Kế toán chỉ thấy lô Tour Đảo." },
     ],
   },
   {
@@ -1015,7 +1025,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.80",
     date: "2026-11-08",
     items: [
-      { kind: "moi", text: "Màn Dịch vụ & giá có ô «Có vé» cho từng nhóm và từng dịch vụ; Quản trị và Toàn quyền bật tắt được." },
+      { kind: "moi", text: "Màn Dịch vụ & giá có ô «Có vé» cho từng nhóm và từng dịch vụ; Quản trị và Quản trị hệ thống bật tắt được." },
       { kind: "sua", text: "Dịch vụ không dùng vé không còn hiện «Thiếu vé» và nút «Cấp vé» trên trang đơn." },
     ],
   },
@@ -1036,7 +1046,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-11-08",
     items: [
       { kind: "moi", text: "Quản lý bán hàng có nút «Đồng bộ ngay từ Google Sheet» ở màn Dịch vụ & giá để lấy giá mới ngay, không phải nhờ Quản trị. Nền tảng vẫn tự đồng bộ mỗi 15 phút.", bai: { id: "quan-ly-ban-hang/lay-bang-gia-moi-tu-google-sheet", ten: "Lấy bảng giá mới từ Google Sheet" } },
-      { kind: "doi", text: "Toàn quyền thấy thêm dòng «Xoá ảnh vé hết hạn lưu» ở trang Nhật ký mỗi lần Nền tảng tự xoá ảnh vé của lô đã huỷ khi quá hạn lưu; dòng chỉ ghi số ảnh." },
+      { kind: "doi", text: "Quản trị hệ thống thấy thêm dòng «Xoá ảnh vé hết hạn lưu» ở trang Nhật ký mỗi lần Nền tảng tự xoá ảnh vé của lô đã huỷ khi quá hạn lưu; dòng chỉ ghi số ảnh." },
     ],
   },
   {
@@ -1044,12 +1054,12 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.77",
     date: "2026-11-08",
     items: [
-      { kind: "moi", text: "Quản trị và Toàn quyền nay cho chạy được một lần chuyến có xe thiếu hoặc hết hạn giấy tờ: bấm «Cho chạy dù thiếu giấy tờ» ở chi tiết chuyến." },
-      { kind: "moi", text: "Riêng Kiểm định và Bảo hiểm thì chỉ Toàn quyền cho chạy được. Mỗi lần cho phép chỉ dùng cho đúng chuyến và đúng xe đó." },
+      { kind: "moi", text: "Quản trị và Quản trị hệ thống nay cho chạy được một lần chuyến có xe thiếu hoặc hết hạn giấy tờ: bấm «Cho chạy dù thiếu giấy tờ» ở chi tiết chuyến." },
+      { kind: "moi", text: "Riêng Kiểm định và Bảo hiểm thì chỉ Quản trị hệ thống cho chạy được. Mỗi lần cho phép chỉ dùng cho đúng chuyến và đúng xe đó." },
       { kind: "moi", text: "Chuyến được cho chạy mang nhãn vàng «Xe thiếu … — đã cho chạy» ở chi tiết chuyến, Điều phối xe và cuốc của tài xế; tài xế nhận tin báo." },
       { kind: "moi", text: "Văn phòng xem được lý do và ghi chú của lần cho chạy ngay dưới nhãn vàng ở chi tiết chuyến." },
-      { kind: "moi", text: "Trang chủ của Quản trị và Toàn quyền có thẻ «Xe thiếu giấy tờ — đã cho chạy», đếm số chuyến hôm nay chưa kết thúc đã được cho chạy dù thiếu giấy tờ." },
-      { kind: "doi", text: "Xe thiếu Kiểm định hoặc Bảo hiểm thì dòng «Ai xử lý» ghi «Quản trị, Toàn quyền»." },
+      { kind: "moi", text: "Trang chủ của Quản trị và Quản trị hệ thống có thẻ «Xe thiếu giấy tờ — đã cho chạy», đếm số chuyến hôm nay chưa kết thúc đã được cho chạy dù thiếu giấy tờ." },
+      { kind: "doi", text: "Xe thiếu Kiểm định hoặc Bảo hiểm thì dòng «Ai xử lý» ghi «Quản trị, Quản trị hệ thống»." },
     ],
   },
   {
@@ -1058,7 +1068,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-11-08",
     items: [
       { kind: "moi", text: "Người vừa lập đơn vừa ghi tiền cho đơn đó vẫn ghi được, nhưng dòng tiền mang dấu «Tự ghi đơn mình lập» để người thứ hai soát." },
-      { kind: "moi", text: "Sổ công nợ có bộ lọc «Cần người thứ hai soát»; Kế toán khác hoặc Toàn quyền bấm «Đã soát». Trang chủ của người soát được có thẻ số dòng chưa soát." },
+      { kind: "moi", text: "Sổ công nợ có bộ lọc «Cần người thứ hai soát»; Kế toán khác hoặc Quản trị hệ thống bấm «Đã soát». Trang chủ của người soát được có thẻ số dòng chưa soát." },
     ],
   },
   {
@@ -1066,7 +1076,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.75",
     date: "2026-11-08",
     items: [
-      { kind: "doi", text: "Bấm tên tài khoản (chân menu trái trên máy tính, ô chữ cái góc trên trên điện thoại) mở menu nhỏ: «Đăng xuất», và với Toàn quyền thêm «Xem như vai trò khác»." },
+      { kind: "doi", text: "Bấm tên tài khoản (chân menu trái trên máy tính, ô chữ cái góc trên trên điện thoại) mở menu nhỏ: «Đăng xuất»; Quản trị hệ thống có thêm «Xem như vai trò khác»." },
     ],
   },
   {
@@ -1074,7 +1084,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.74",
     date: "2026-11-07",
     items: [
-      { kind: "moi", text: "Toàn quyền chọn «Xem như vai trò khác» ở trang Tôi để dùng Nền tảng như một vai trò khác; bấm «Thoát» hoặc sau 60 phút không thao tác thì trở lại như cũ." },
+      { kind: "moi", text: "Quản trị hệ thống chọn «Xem như vai trò khác» ở trang Tôi để dùng Nền tảng như một vai trò khác; bấm «Thoát» hoặc sau 60 phút không thao tác thì trở lại như cũ." },
     ],
   },
   {
@@ -1084,7 +1094,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "doi", text: "Bước «Xong và đủ tiền» đổi tên thành «Khách đã trả đủ», nút ghi «Xác nhận khách đã trả đủ», cho khỏi hiểu nhầm là tiền đã về công ty. Cách làm việc không đổi." },
       { kind: "sua", text: "Đơn trả sau đã tới bước «Khách đã trả đủ» mà đối tác chưa nộp tiền về công ty: hộp thư vẫn nhắc trước hạn trả 6 giờ và khi quá hạn, như đơn chưa xong." },
-      { kind: "sua", text: "Quản trị, Toàn quyền bấm «Ân hạn» được cả trên đơn trả sau đã tới bước «Khách đã trả đủ» mà còn nợ. Ngoài hạn trả, đơn đó vẫn khoá như cũ." },
+      { kind: "sua", text: "Quản trị, Quản trị hệ thống bấm «Ân hạn» được cả trên đơn trả sau đã tới bước «Khách đã trả đủ» mà còn nợ. Ngoài hạn trả, đơn đó vẫn khoá như cũ." },
       { kind: "doi", text: "Gỡ vai trò đối tác cuối cùng của một hồ sơ (ở Danh bạ hay ở Tài khoản) thì hạn mức trả sau của hồ sơ đó đóng luôn. Gán lại vai trò thì phải cấp lại hạn mức." },
     ],
   },
@@ -1101,7 +1111,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.71",
     date: "2026-11-07",
     items: [
-      { kind: "moi", text: "Công tắc «Khách của đối tác trả cho Công ty» ở màn Cấp độ đại lý: Toàn quyền bật, tắt; Kế toán, Quản trị xem. Mặc định Bật, như trước." },
+      { kind: "moi", text: "Công tắc «Khách của đối tác trả cho Công ty» ở màn Cấp độ đại lý: Quản trị hệ thống bật, tắt; Kế toán, Quản trị xem. Mặc định Bật, như trước." },
       { kind: "doi", text: "Đơn Đối tác lập lúc công tắc Tắt: chỉ đối tác đó ghi khoản thu («Tôi thu»), không có QR thanh toán. Đơn đã lập giữ cách thu của lúc lập." },
       { kind: "doi", text: "Quản trị gán được mọi vai trò cho tài khoản, kể cả Kế toán, Giám đốc, Điều hành chung, Hành chính nhân sự; riêng vai trò IT thì không." },
     ],
@@ -1111,10 +1121,10 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.70",
     date: "2026-11-07",
     items: [
-      { kind: "doi", text: "Trả sau nay đặt ở màn Cấp độ đại lý, cột «Trả sau»: Quản trị, Toàn quyền cấp, điều chỉnh, đóng hạn mức; Kế toán xem. Màn Hạn mức trả sau chỉ để xem ai đang nợ.", bai: { id: "viec/han-muc-tra-sau", ten: "Cấp hạn mức trả sau cho đối tác" } },
+      { kind: "doi", text: "Trả sau đặt ở màn Cấp độ đại lý, cột «Trả sau»: Quản trị, Quản trị hệ thống cấp, chỉnh, đóng hạn mức; Kế toán xem. Màn Hạn mức trả sau chỉ để xem ai đang nợ.", bai: { id: "viec/han-muc-tra-sau", ten: "Cấp hạn mức trả sau cho đối tác" } },
       { kind: "doi", text: "Thời hạn trả tính bằng giờ từ lúc đơn được xác nhận, có thêm số giờ ân hạn. Trong ân hạn chỉ báo; hết ân hạn mà còn nợ mới chặn đơn trả sau mới và vé chưa mở." },
-      { kind: "moi", text: "Mỗi Cấp độ đại lý có số gợi ý Trả sau, tự điền sẵn khi cấp hạn mức cho một đối tác. Toàn quyền đặt mức tối đa Quản trị được cấp." },
-      { kind: "moi", text: "Nút «Ân hạn» trên đơn trả sau còn nợ: Quản trị, Toàn quyền lùi hạn trả kèm lý do." },
+      { kind: "moi", text: "Mỗi Cấp độ đại lý có số gợi ý Trả sau, tự điền sẵn khi cấp hạn mức cho một đối tác. Quản trị hệ thống đặt mức tối đa Quản trị được cấp." },
+      { kind: "moi", text: "Nút «Ân hạn» trên đơn trả sau còn nợ: Quản trị, Quản trị hệ thống lùi hạn trả kèm lý do." },
       { kind: "moi", text: "Đối tác xem mục «Trả sau của tôi» ở trang Tôi: hạn mức, số đang nợ và từng đơn còn nợ." },
       { kind: "moi", text: "Hộp thư nhắc đối tác trước hạn trả 6 giờ và khi đơn quá hạn; Kế toán cũng được báo khi quá hạn." },
       { kind: "doi", text: "Đối tác còn nợ Trả sau thì chưa ngừng tài khoản, gỡ vai trò đối tác hay xoá hồ sơ được." },
@@ -1150,7 +1160,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-11-05",
     items: [
       { kind: "moi", text: "Đối tác có hạn mức được chọn «Trả sau» khi lập đơn: vé mở trước, tiền thu sau trong số ngày được nợ." },
-      { kind: "moi", text: "Toàn quyền có màn Hạn mức trả sau để cấp hoặc ngừng hạn mức cho từng đối tác; Kế toán xem được số nợ và đơn quá hạn.", bai: { id: "viec/han-muc-tra-sau", ten: "Cấp hạn mức trả sau cho đối tác" } },
+      { kind: "moi", text: "Quản trị hệ thống có màn Hạn mức trả sau để cấp hoặc ngừng hạn mức cho từng đối tác; Kế toán xem được số nợ và đơn quá hạn.", bai: { id: "viec/han-muc-tra-sau", ten: "Cấp hạn mức trả sau cho đối tác" } },
       { kind: "moi", text: "Đơn trả sau vượt hạn mức, hoặc của đối tác còn đơn quá hạn, không xác nhận được; chi tiết đơn ghi hình thức thanh toán và hạn trả." },
     ],
   },
@@ -1167,7 +1177,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.65",
     date: "2026-11-05",
     items: [
-      { kind: "moi", text: "Có vai mới Quản lý bán hàng: làm mọi việc của Bán hàng, thêm bật, tắt cần kiểm vé và Ngừng bán, Mở bán lại. Quản trị, Giám đốc, Toàn quyền gán được vai này." },
+      { kind: "moi", text: "Vai mới Quản lý bán hàng: làm mọi việc của Bán hàng, thêm bật, tắt cần kiểm vé, Ngừng bán, Mở bán lại. Quản trị, Giám đốc, Quản trị hệ thống gán được vai này." },
       { kind: "doi", text: "Công tắc Cần kiểm vé nay nằm ngay trong Dịch vụ & giá, theo từng vé và cả nhóm. Trang Dịch vụ cần kiểm vé không còn nữa. Quản trị cũng gạt được.", bai: { id: "viec/dich-vu-can-kiem-ve", ten: "Đánh dấu vé cần kiểm vé" } },
     ],
   },
@@ -1178,8 +1188,8 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "moi", text: "Mỗi đơn có hai người: «Người phụ trách» là Bán hàng chịu trách nhiệm chính; «Hướng dẫn viên» đón, hướng dẫn, gặp khách, thu tiền tại cảng." },
       { kind: "moi", text: "Lập đơn có thể mời một Bán hàng làm người phụ trách. Người đó bấm «Nhận phụ trách» hoặc «Từ chối» trong thời gian ưu tiên; hết hạn thì Bán hàng nào cũng nhận." },
-      { kind: "moi", text: "Danh sách đơn có dòng «Phụ trách: tên» hoặc «Chờ Bán hàng nhận»; Trang chủ có thẻ «Đơn chưa có người phụ trách». Quản trị, Toàn quyền đổi được người phụ trách." },
-      { kind: "doi", text: "Kế toán và Hướng dẫn viên không còn bấm «Còn vé, xác nhận đơn» nữa: đơn cần kiểm vé do Bán hàng, Quản trị hoặc Toàn quyền xác nhận." },
+      { kind: "moi", text: "Danh sách đơn có «Phụ trách: tên» hay «Chờ Bán hàng nhận»; Trang chủ có thẻ «Đơn chưa có người phụ trách». Quản trị, Quản trị hệ thống đổi được người phụ trách." },
+      { kind: "doi", text: "Kế toán và Hướng dẫn viên không còn bấm «Còn vé, xác nhận đơn» nữa: đơn cần kiểm vé do Bán hàng, Quản trị hoặc Quản trị hệ thống xác nhận." },
       { kind: "doi", text: "Nút «Nhận làm HDV» nay chỉ hiện với tài khoản có quyền Hướng dẫn viên." },
     ],
   },
@@ -1197,7 +1207,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.62",
     date: "2026-11-04",
     items: [
-      { kind: "moi", text: "Toàn quyền có màn Dịch vụ cần kiểm vé: đánh dấu vé phải chờ người kiểm vé báo còn vé rồi đơn mới được xác nhận, theo từng vé hoặc cả nhóm.", bai: { id: "viec/dich-vu-can-kiem-ve", ten: "Đánh dấu vé cần kiểm vé" } },
+      { kind: "moi", text: "Quản trị hệ thống có màn Dịch vụ cần kiểm vé: đánh dấu vé phải chờ người kiểm vé báo còn vé rồi đơn mới được xác nhận, theo từng vé hoặc cả nhóm.", bai: { id: "viec/dich-vu-can-kiem-ve", ten: "Đánh dấu vé cần kiểm vé" } },
     ],
   },
   {
@@ -1247,13 +1257,13 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "doi", text: "Nhật ký thay đổi tách thành trang riêng ở chân menu, vẫn có chấm đỏ khi có bản mới." },
       { kind: "moi", text: "Đối tác đặt vé có ô «Khách đặt cọc trước». Khi đơn được xác nhận, số này tự thành khoản thu; đối tác giữ số tiền đó tới khi nộp về công ty." },
       { kind: "moi", text: "Số đặt cọc đối tác khai chưa nộp về công ty thì chưa tính là thu đủ, nên vé của đơn chỉ mở sau khi nộp." },
-      { kind: "moi", text: "Màn Phân định trách nhiệm: khách cần được hoàn sau khi đơn đã giao thì một người đề nghị, Quản trị hoặc Toàn quyền phân định ai chịu, Kế toán ghi sổ." },
+      { kind: "moi", text: "Màn Phân định trách nhiệm: khách cần được hoàn sau khi đơn đã giao thì một người đề nghị, Quản trị hoặc Quản trị hệ thống phân định ai chịu, Kế toán ghi sổ." },
       { kind: "moi", text: "Người được phân định chịu một khoản nhận tin báo, xem khoản của mình và phản hồi trong 3 ngày làm việc." },
       { kind: "moi", text: "Sửa khoản thu đã ghi: người thu cũ và người thu mới đều nhận tin báo." },
       { kind: "moi", text: "Khoản thu tiền mặt cùng số, cùng ngày trên một đơn hoặc mã giao dịch đã gắn ở đơn khác: Nền tảng hỏi lại, vẫn ghi được khi có lý do." },
       { kind: "doi", text: "Đơn đã giao có giảm trừ theo phân định: số phải thu trên đơn đã trừ phần này và ghi rõ một dòng." },
       { kind: "moi", text: "Trang Hoa hồng đối tác có bảng nhập: mỗi hàng là một dịch vụ kèm giá bán lẻ, mỗi cột là một cấp đại lý. Bấm vào ô để nhập mức, chọn «Tính bằng» và «Áp cho»." },
-      { kind: "moi", text: "Toàn quyền đổi được phần trăm tối đa và bước tiền khi nhập hoa hồng; mức đã có và đơn đã xác nhận giữ nguyên.", bai: { id: "viec/gioi-han-nhap-hoa-hong", ten: "Đổi giới hạn nhập hoa hồng" } },
+      { kind: "moi", text: "Quản trị hệ thống đổi được phần trăm tối đa và bước tiền khi nhập hoa hồng; mức đã có và đơn đã xác nhận giữ nguyên.", bai: { id: "viec/gioi-han-nhap-hoa-hong", ten: "Đổi giới hạn nhập hoa hồng" } },
       { kind: "doi", text: "Hoa hồng một dịch vụ không nhập được lớn hơn giá bán. Đơn có hoa hồng vượt thành tiền hiện lời nhắc Kế toán xem lại; dòng đó không làm tăng mức giảm giá tối đa." },
       { kind: "doi", text: "Vai trò nay đi theo cấp đại lý: màn hình không còn lối thêm mức riêng cho vai trò. Mức riêng đã có vẫn Đổi, Sửa, Ngừng được." },
     ],
@@ -1265,7 +1275,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-11-02",
     items: [
       { kind: "doi", text: "Đối tác không còn nhập giờ đón: ghi giờ khách muốn vào Ghi chú, văn phòng chốt giờ rồi báo lại. Đơn có đón luôn chờ văn phòng xác nhận." },
-      { kind: "moi", text: "Toàn quyền có công tắc «Ẩn thông tin khách khi đối tác đặt vé» ở trang Tôi. Bật thì đối tác chỉ chọn ngày, dịch vụ và đưa đón." },
+      { kind: "moi", text: "Quản trị hệ thống có công tắc «Ẩn thông tin khách khi đối tác đặt vé» ở trang Tôi. Bật thì đối tác chỉ chọn ngày, dịch vụ và đưa đón." },
       { kind: "moi", text: "Bảng Còn vé có ghi chú của đối tác, ô giờ đón từng lượt (bắt buộc với lượt đầu) và nút Đặt gấp ngay trong bảng cho Bán hàng, Quản trị." },
       { kind: "moi", text: "Quản lý tài khoản có cột Cấp độ đại lý: xem và đổi cấp của tài khoản đối tác ngay tại đó." },
       { kind: "doi", text: "Nháp của đối tác đã có giờ đón: lưu lại thì giờ của lượt đầu bị bỏ và đơn chờ văn phòng chốt giờ." },
@@ -1469,7 +1479,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "moi", text: "Hỗ trợ: bấm «Đính kèm» để gửi kèm tới 5 ảnh (JPG, PNG, HEIC) hoặc tệp PDF, tổng tối đa 10 MB một tin. Ảnh chụp tự thu nhỏ trước khi gửi." },
       { kind: "moi", text: "Trong cuộc trao đổi, ảnh hiện xem trước ngay dưới tin, tệp PDF có nút «Tải về». Ai đọc được tin thì xem được tệp kèm tin đó." },
-      { kind: "moi", text: "Toàn quyền gỡ được tệp gửi nhầm; tin vẫn giữ dòng «Tệp đã được gỡ»." },
+      { kind: "moi", text: "Quản trị hệ thống gỡ được tệp gửi nhầm; tin vẫn giữ dòng «Tệp đã được gỡ»." },
     ],
   },
   {
@@ -1530,7 +1540,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Trang Hỗ trợ làm lại, có ba thẻ: «Yêu cầu của tôi», «Việc của nhóm», «Nhóm hỗ trợ». Máy tính chia hai cột; điện thoại mở yêu cầu toàn màn hình." },
       { kind: "moi", text: "«Việc của nhóm» (trước là «Hàng đợi nhóm») có ba nút lọc kèm số, ô tìm, «Tải thêm». Đổi trạng thái, ưu tiên, người xử lý ngay đầu yêu cầu; ô trả lời sát đáy." },
       { kind: "moi", text: "Từ chối một yêu cầu phải ghi lý do, người gửi đọc được lý do đó. Khi bấm «Gửi yêu cầu» từ trang đơn của bạn, đơn được điền sẵn." },
-      { kind: "moi", text: "Toàn quyền thêm nhóm hỗ trợ chỉ cần tên và mô tả, không phải đặt mã. Màn «Nhóm hỗ trợ» xem dạng bảng, gạt công tắc «Nhạy cảm» là lưu ngay." },
+      { kind: "moi", text: "Quản trị hệ thống thêm nhóm hỗ trợ chỉ cần tên và mô tả, không phải đặt mã. Màn «Nhóm hỗ trợ» xem dạng bảng, gạt công tắc «Nhạy cảm» là lưu ngay." },
       { kind: "doi", text: "Đổi tên «Trợ giúp» thành «Hướng dẫn» ở mọi màn. Trợ lý vẫn hiểu khi bạn gõ «trợ giúp»." },
     ],
   },
@@ -1602,7 +1612,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.29",
     date: "2026-10-25",
     items: [
-      { kind: "moi", text: "Hồ sơ đại lý trong Danh bạ có mục «Hoa hồng hiện hành». Kế toán, Quản trị, Toàn quyền gắn được mức TA riêng cho từng đại lý ngay tại đây." },
+      { kind: "moi", text: "Hồ sơ đại lý trong Danh bạ có mục «Hoa hồng hiện hành». Kế toán, Quản trị, Quản trị hệ thống gắn được mức TA riêng cho từng đại lý ngay tại đây." },
       { kind: "moi", text: "Danh sách đơn có bộ lọc «Chưa có người phụ trách»." },
       { kind: "moi", text: "Tài xế công ty, trong ngày chạy, thấy số điện thoại người đi kèm chuyến và tên dịch vụ của từng nhóm khách." },
       { kind: "doi", text: "Trang đơn: đơn chưa có ngày thì nút «Xác nhận đơn» bị khoá và có dòng nói vì sao." },
@@ -1629,7 +1639,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "moi", text: "Người đang lo một đơn bấm «Từ chối đơn» để trả đơn, chọn lý do; đơn quay về Chờ nhận, có chữ «được trả lại» để người khác nhận." },
       { kind: "doi", text: "Đơn đi hôm nay hoặc ngày mai thì không trả được nữa: gọi văn phòng để đổi người." },
-      { kind: "moi", text: "Đếm số lần hướng dẫn viên từ chối: tối đa 2 đơn liên tiếp, 15 lần mỗi tuần (đang chỉ đo, chưa chặn). Toàn quyền chỉnh ở Chính sách điều phối." },
+      { kind: "moi", text: "Đếm số lần hướng dẫn viên từ chối: tối đa 2 đơn liên tiếp, 15 lần mỗi tuần (đang chỉ đo, chưa chặn). Quản trị hệ thống chỉnh ở Chính sách điều phối." },
       { kind: "moi", text: "Khi giao lại đơn, bảng chọn người ghi rõ ai đã từ chối chính đơn đó, lúc nào, lý do gì." },
     ],
   },
@@ -1730,7 +1740,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "doi", text: "«Vai» nay là «vai trò»; «phiên đăng nhập» nay là «máy đang đăng nhập»." },
       { kind: "doi", text: "Tiền: ô chọn ai cầm tiền nay thống nhất là «Người thu tiền»; tiền nhân viên đang cầm của công ty nay ghi «chưa nộp về công ty»." },
       { kind: "sua", text: "Khối Thanh toán: khoản đang chờ Kế toán xác nhận không còn nút «Sửa khoản thu đã ghi»; khoản tiền mặt không còn bị hỏi «vào tài khoản?»." },
-      { kind: "doi", text: "Chính sách điều phối: ô hạn chốt của Toàn quyền nay nhập theo phút như của Quản trị; gợi ý ghi rõ đơn tính trước giờ đón, xếp xe trước giờ xe chạy." },
+      { kind: "doi", text: "Chính sách điều phối: ô hạn chốt của Quản trị hệ thống nay nhập theo phút như của Quản trị; gợi ý ghi rõ đơn tính trước giờ đón, xếp xe trước giờ xe chạy." },
     ],
   },
   {
@@ -1739,7 +1749,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.18",
     date: "2026-10-18",
     items: [
-      { kind: "doi", text: "Khối Lịch sử của đơn và các thông báo về đơn không còn ghi tên người đã làm; chỉ tài khoản Toàn quyền xem được đầy đủ ai làm gì." },
+      { kind: "doi", text: "Khối Lịch sử của đơn và các thông báo về đơn không còn ghi tên người đã làm; chỉ tài khoản Quản trị hệ thống xem được đầy đủ ai làm gì." },
     ],
   },
   {
@@ -1794,7 +1804,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.13",
     date: "2026-10-17",
     items: [
-      { kind: "doi", text: "Nền tảng đã có chỗ cất ảnh chụp giấy tờ (căn cước, bằng lái): chỉ Toàn quyền tải lên và mở xem, mỗi lần mở đều được ghi lại." },
+      { kind: "doi", text: "Nền tảng đã có chỗ cất ảnh chụp giấy tờ (căn cước, bằng lái): chỉ Quản trị hệ thống tải lên và mở xem, mỗi lần mở đều được ghi lại." },
       { kind: "doi", text: "Chưa có màn hình tải hay xem ảnh nên người dùng chưa thấy gì thay đổi." },
     ],
   },
@@ -1805,7 +1815,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.12",
     date: "2026-10-17",
     items: [
-      { kind: "doi", text: "Danh bạ: ngày sinh và địa chỉ cá nhân chỉ Quản trị, Toàn quyền và chính người đó xem được. Bán hàng, Kế toán không thấy; tìm theo chữ số địa chỉ cũng không ra." },
+      { kind: "doi", text: "Danh bạ: ngày sinh, địa chỉ cá nhân chỉ Quản trị, Quản trị hệ thống và chính người đó xem được. Bán hàng, Kế toán không thấy; tìm theo số địa chỉ cũng không ra." },
       { kind: "doi", text: "Nền tảng đã có chỗ lưu giấy phép công ty đối tác và kết quả xác minh hồ sơ, nhưng chưa có màn hình nhập nên chưa có gì cho người dùng thấy." },
     ],
   },
@@ -1815,7 +1825,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.11",
     date: "2026-10-17",
     items: [
-      { kind: "moi", text: "Quản trị tự đặt được mốc ra lệnh và mức cảnh báo sát mốc (tính bằng phút) trong Chính sách điều phối; các cài đặt khác của trang vẫn chỉ Toàn quyền." },
+      { kind: "moi", text: "Quản trị tự đặt được mốc ra lệnh và mức cảnh báo sát mốc (tính bằng phút) trong Chính sách điều phối; các cài đặt khác của trang vẫn chỉ Quản trị hệ thống." },
       { kind: "doi", text: "Xe riêng không bao giờ ghép thêm khách lẻ: bị chặn cả khi điều chỉnh khẩn cấp hay phá lệ. Riêng đơn đòi số chỗ tối thiểu thì Quản trị vẫn phá lệ được như trước." },
       { kind: "doi", text: "Đơn tăng thêm khách mà xe không đủ chỗ cho cả phần tăng thì máy không thêm ghế nào, giữ nguyên xe và báo người xếp xe; đơn vẫn lưu số khách mới." },
       { kind: "moi", text: "Tài xế công ty được lái xe nhà xe thuê khi đủ hạng bằng; chuyến hiện cảnh báo «chéo xe – tài xế». Tài xế nhà xe vẫn không lái xe công ty hay xe nhà xe khác." },
@@ -1851,7 +1861,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.8",
     date: "2026-10-16",
     items: [
-      { kind: "sua", text: "Trang Tôi, mục Bảo mật đăng nhập: tài khoản Quản trị, Toàn quyền, Kế toán nay có dòng giải thích vì sao không có lựa chọn nhận mã qua email." },
+      { kind: "sua", text: "Trang Tôi, mục Bảo mật đăng nhập: tài khoản Quản trị, Quản trị hệ thống, Kế toán nay có dòng giải thích vì sao không có lựa chọn nhận mã qua email." },
     ],
   },
   {
@@ -1862,7 +1872,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "2.7",
     date: "2026-10-16",
     items: [
-      { kind: "moi", text: "Có thể nhận mã đăng nhập qua email thay cho ứng dụng xác thực (không áp cho Quản trị, Toàn quyền, Kế toán). Bật ở trang Tôi, mục Bảo mật đăng nhập." },
+      { kind: "moi", text: "Có thể nhận mã đăng nhập qua email thay cho ứng dụng xác thực (không áp cho Quản trị, Quản trị hệ thống, Kế toán). Bật ở trang Tôi, mục Bảo mật đăng nhập." },
       { kind: "moi", text: "Khi đăng nhập bằng PIN trên máy lạ, bấm \"Gửi mã qua email\" rồi nhập mã 6 số trong thư. Mã dùng được 10 phút; thư thật không bao giờ có liên kết." },
     ],
   },
@@ -1918,7 +1928,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "doi", text: "Hướng dẫn viên khai \"Công ty thu\" bằng chuyển khoản thì không bị tính nợ phần đó; khoản hiện \"đang đối chiếu\" tới khi Kế toán bấm \"Công ty đã nhận\"." },
       { kind: "doi", text: "Đơn còn khoản chuyển khoản đang đối chiếu thì chưa bấm được \"Đã giao – đã thu đủ\". Tiền mặt khai \"Công ty thu\" vẫn tính vào nợ người khai như trước." },
       { kind: "moi", text: "Khoản đang đối chiếu quá 3 ngày được nhắc đỏ cho Kế toán ở trang đơn và Trang chủ." },
-      { kind: "moi", text: "Kế toán duyệt được việc chuyển tiền thu trước sang đơn mới. Duyệt hoàn tiền cho khách vẫn chỉ Quản trị và Toàn quyền; người duyệt phải khác người ghi chuyển." },
+      { kind: "moi", text: "Kế toán duyệt được chuyển tiền thu trước sang đơn mới. Duyệt hoàn tiền cho khách vẫn chỉ Quản trị và Quản trị hệ thống; người duyệt phải khác người ghi chuyển." },
       { kind: "doi", text: "Chữ \"cọc\" trên màn hình nhân viên đổi thành \"Thu trước\"; bản xác nhận gửi khách giữ nguyên." },
     ],
   },
@@ -2013,7 +2023,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "1.92",
     date: "2026-10-13",
     items: [
-      { kind: "moi", text: "Điều chỉnh công nợ nay cần người thứ hai duyệt (Toàn quyền, Quản trị hoặc Kế toán, khác người tạo). Có màn Điều chỉnh công nợ và tin báo cho người duyệt." },
+      { kind: "moi", text: "Điều chỉnh công nợ nay cần người thứ hai duyệt (Quản trị hệ thống, Quản trị hoặc Kế toán, khác người tạo). Có màn Điều chỉnh công nợ và tin báo cho người duyệt." },
       { kind: "doi", text: "Yêu cầu điều chỉnh công nợ không ai quyết sau 7 ngày thì hết hạn; mức tăng nợ tối đa được tính cộng dồn qua các lần điều chỉnh, không tính riêng từng lần." },
       { kind: "sua", text: "Đối tác không còn thấy lý do nội bộ và tên người duyệt trong lịch sử đơn của mình." },
       { kind: "doi", text: "Tài khoản vừa là nhân viên vừa là Đối tác thấy lịch sử đơn rút gọn trên mọi đơn, kể cả đơn không phải của mình." },
@@ -2121,7 +2131,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "sua", text: "Mở trang và chuyển màn nhanh hơn: trang không còn chờ tải màu giao diện, và mỗi trang nhẹ hơn nhiều nên tải xong sớm hơn." },
       { kind: "sua", text: "Quay lại ứng dụng (đổi tab, mở lại trên điện thoại) không còn tải lại toàn bộ dữ liệu khi kết nối vẫn tốt; để lâu quá 2 phút thì vẫn tải mới." },
       { kind: "sua", text: "Các con số nhỏ ở thanh bên máy tính (đơn chờ xác nhận, dịch vụ lệch giá) nay tải nhẹ hơn nhiều, nên mọi trang bớt chậm." },
-      { kind: "doi", text: "Toàn quyền đổi màu giao diện công ty: máy khác sẽ thấy màu mới sau một đến hai lần chuyển trang, không còn thấy ngay." },
+      { kind: "doi", text: "Quản trị hệ thống đổi màu giao diện công ty: máy khác sẽ thấy màu mới sau một đến hai lần chuyển trang, không còn thấy ngay." },
     ],
   },
   {
@@ -2214,7 +2224,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Xe ra xưởng sớm thì bấm dấu ✕ trên lịch để rút lịch bận. Lịch bận không ghi chồng lên chuyến đã xếp — máy báo mã chuyến cần dời hoặc đổi xe trước." },
       { kind: "moi", text: "Điều phối xe hiện dải “Xe bận” trên hàng của xe trong ngày." },
       { kind: "moi", text: "Điều phối xe và Chi tiết chuyến nhắc khi tài xế lái quá 8 giờ một ngày hoặc chuyến dài quá 4 giờ — chỉ nhắc, không chặn." },
-      { kind: "moi", text: "Toàn quyền đổi hai con số giờ lái ở Chính sách điều phối." },
+      { kind: "moi", text: "Quản trị hệ thống đổi hai con số giờ lái ở Chính sách điều phối." },
     ],
   },
   {
@@ -2223,7 +2233,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "1.74",
     date: "2026-10-02",
     items: [
-      { kind: "doi", text: "Tài khoản Kế toán nay chỉ người phụ trách hệ thống (Toàn quyền) được tạo, gán vai Kế toán, cộng quyền Kế toán và đặt lại PIN." },
+      { kind: "doi", text: "Tài khoản Kế toán nay chỉ người phụ trách hệ thống (Quản trị hệ thống) được tạo, gán vai Kế toán, cộng quyền Kế toán và đặt lại PIN." },
       { kind: "doi", text: "Quản trị vẫn đổi tên, ngưng và mở khoá đăng nhập cho tài khoản Kế toán như trước; nút Đặt lại PIN không còn hiện ở dòng Kế toán." },
       { kind: "moi", text: "Khi một tài khoản Kế toán bị ngưng, người phụ trách hệ thống nhận thông báo trong mục Của tôi." },
     ],
@@ -2235,7 +2245,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "doi", text: "Trang chủ máy tính gọn hơn: bỏ lưới mọi chức năng ở lời chào (đã có ở thanh bên). Bên phải có thẻ Lối tắt 7 ô, ô Tất cả mở bảng mọi chức năng." },
       { kind: "doi", text: "Bốn con số đầu ca xếp một hàng: Còn thiếu tiền, Chờ xác nhận, Chưa phụ trách, Doanh thu tuần của tôi (kèm biểu đồ)." },
-      { kind: "moi", text: "Cần xem lại có thêm dòng giấy tờ sắp hết hạn (Quản trị, Toàn quyền). Lời chào ghi số chuyến đón hôm nay và số việc cần xem lại." },
+      { kind: "moi", text: "Cần xem lại có thêm dòng giấy tờ sắp hết hạn (Quản trị, Quản trị hệ thống). Lời chào ghi số chuyến đón hôm nay và số việc cần xem lại." },
       { kind: "doi", text: "Điện thoại: lời chào theo buổi kèm vai của bạn; hàng ô chức năng chỉ còn những gì chưa có ở thanh dưới; Cần xem lại đứng trước Chuyến đón." },
     ],
   },
@@ -2272,7 +2282,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "doi", text: "Trang chủ trên máy tính làm mới: lời chào, ngày và mọi chức năng bạn được dùng hiện thành ô vuông chia theo nhóm ngay đầu trang." },
       { kind: "doi", text: "Chuyến đón có dòng thời gian trong ngày: chuyến kế tiếp ghi \"Sắp tới\" và số phút còn lại, chuyến đã qua giờ hiện chữ xám." },
       { kind: "doi", text: "Bốn con số và biểu đồ doanh thu tuần gom vào một thẻ bên phải; chuyến đã trả đủ hiện chữ Đủ tiền." },
-      { kind: "doi", text: "Bảng Tất cả chức năng trên điện thoại: tên nhóm viết chữ thường; Toàn quyền có thêm ô Giao diện." },
+      { kind: "doi", text: "Bảng Tất cả chức năng trên điện thoại: tên nhóm viết chữ thường; Quản trị hệ thống có thêm ô Giao diện." },
     ],
   },
   {
@@ -2282,7 +2292,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "doi", text: "Giao diện nhẹ hơn: thanh bên trái, thanh trên cùng và đầu Trang chủ điện thoại chuyển nền trắng; nút chính nền xanh nhạt; chữ toàn app mảnh hơn." },
       { kind: "doi", text: "Trên iPhone, giờ và pin ở trên cùng chuyển sang chữ đen. Nếu vẫn thấy thanh màu xanh cũ, hãy đóng hẳn app rồi mở lại." },
-      { kind: "moi", text: "Toàn quyền đổi được màu nền, thanh, nút, phông và cỡ chữ của cả app ở Tôi → Giao diện; mọi người thấy ở lần mở trang kế tiếp." },
+      { kind: "moi", text: "Quản trị hệ thống đổi được màu nền, thanh, nút, phông và cỡ chữ của cả app ở Tôi → Giao diện; mọi người thấy ở lần mở trang kế tiếp." },
       { kind: "doi", text: "Thanh trên cùng bản máy tính đổi màu theo cài đặt giao diện, giống thanh trên điện thoại." },
     ],
   },
@@ -2304,7 +2314,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "moi", text: "Xe đã có một loại giấy tờ đang dùng thì không \"Thêm\" loại đó nữa — bấm \"Gia hạn\" hoặc \"Sửa sai\"; form Thêm chỉ hiện loại chưa có." },
       { kind: "moi", text: "Chi tiết chuyến: văn phòng đổi được thứ tự các điểm chưa tới khi xe đang chạy (nút lên / xuống)." },
-      { kind: "moi", text: "Giấy tờ sắp hết hạn: Toàn quyền đổi được số ngày nhắc trước (nút \"Đổi mốc nhắc\"); nhãn hạn giấy tờ cá nhân theo đúng số này." },
+      { kind: "moi", text: "Giấy tờ sắp hết hạn: Quản trị hệ thống đổi được số ngày nhắc trước (nút \"Đổi mốc nhắc\"); nhãn hạn giấy tờ cá nhân theo đúng số này." },
       { kind: "moi", text: "Chi tiết chuyến: gắn hướng dẫn viên đi kèm lên xe; tên hiện ở Chi tiết chuyến và màn tài xế. Người đi kèm có nút \"Đã lên xe\" / \"Đã xuống\"." },
       { kind: "doi", text: "Chuẩn bị cho bản sau: máy chủ ghi nhận máy nào còn dùng ứng dụng bản cũ khi lưu đơn (không ghi thông tin khách)." },
     ],
@@ -2314,7 +2324,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "1.64",
     date: "2026-10-01",
     items: [
-      { kind: "moi", text: "Toàn quyền đặt được quyền nào chỉ đăng nhập một máy, quyền nào được nhiều máy, ở trang Phiên đăng nhập → Chính sách đăng nhập." },
+      { kind: "moi", text: "Quản trị hệ thống đặt được quyền nào chỉ đăng nhập một máy, quyền nào được nhiều máy, ở trang Phiên đăng nhập → Chính sách đăng nhập." },
       { kind: "doi", text: "Chuyển một quyền về Một máy thì các máy thừa đăng xuất ngay, giữ máy đăng nhập gần nhất. Đổi vai của một người cũng có thể đăng xuất máy thừa của họ." },
     ],
   },
@@ -2352,7 +2362,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-10-01",
     items: [
       { kind: "moi", text: "Mai in đậm đúng tên nút và đường đi trong app, ví dụ: bấm Lưu thông tin; vào Danh bạ › Hồ sơ mới, để bạn dễ nhìn từng bước." },
-      { kind: "doi", text: "Toàn quyền: bản lời nhắc tự lưu vẫn dùng được, máy chủ tự thêm một dòng cho phép Mai in đậm tên nút." },
+      { kind: "doi", text: "Quản trị hệ thống: bản lời nhắc tự lưu vẫn dùng được, máy chủ tự thêm một dòng cho phép Mai in đậm tên nút." },
     ],
   },
   {
@@ -2374,7 +2384,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Khung Hỗ trợ: khi bạn gửi câu hỏi, hiện ngay ba chấm nhấp nháy kèm chữ \"Mai đang trả lời…\" cho đến khi có câu trả lời." },
       { kind: "doi", text: "Khung Hỗ trợ: nút đổi cỡ đổi sang biểu tượng hai mũi tên chéo, ô gõ ghi \"Hãy hỏi Mai tại đây nhé!\"." },
       { kind: "doi", text: "Khung Hỗ trợ bỏ hai dòng nhắc nhỏ (vẫn có ở Trợ giúp). Nút \"Về góc\" trả cả vị trí lẫn cỡ về mặc định và nháy viền để biết đã nhận." },
-      { kind: "sua", text: "Toàn quyền: khi mẫu AI dùng hết số token cho phần suy nghĩ nên chưa viết được câu trả lời, ô thử nói rõ và chỉ cách chỉnh." },
+      { kind: "sua", text: "Quản trị hệ thống: khi mẫu AI dùng hết số token cho phần suy nghĩ nên chưa viết được câu trả lời, ô thử nói rõ và chỉ cách chỉnh." },
     ],
   },
   {
@@ -2383,10 +2393,10 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "1.58",
     date: "2026-10-01",
     items: [
-      { kind: "doi", text: "Mỗi tài khoản chỉ đăng nhập trên một máy (trừ IT và Toàn quyền). Đăng nhập máy mới thì máy cũ tự đăng xuất, kèm lời báo lúc nào." },
+      { kind: "doi", text: "Mỗi tài khoản chỉ đăng nhập trên một máy (trừ IT và Quản trị hệ thống). Đăng nhập máy mới thì máy cũ tự đăng xuất, kèm lời báo lúc nào." },
       { kind: "doi", text: "Sau bản này mọi người cần đăng nhập lại một lần." },
       { kind: "moi", text: "Trang Tôi có mục \"Phiên đăng nhập của tôi\": xem mình đã đăng nhập trên máy nào, lúc nào." },
-      { kind: "moi", text: "IT và Toàn quyền có trang \"Phiên đăng nhập\": xem ai đang đăng nhập trên máy nào, gỡ phiên, hoặc gỡ phiên kèm đặt lại PIN." },
+      { kind: "moi", text: "IT và Quản trị hệ thống có trang \"Phiên đăng nhập\": xem ai đang đăng nhập trên máy nào, gỡ phiên, hoặc gỡ phiên kèm đặt lại PIN." },
     ],
   },
   {
@@ -2408,7 +2418,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-10-01",
     items: [
       { kind: "doi", text: "Trợ lý Hỗ trợ tìm đúng phần hướng dẫn hơn khi bạn hỏi bằng lời của mình, không cần gõ đúng tên nút hay tên mục." },
-      { kind: "moi", text: "Toàn quyền: ô thử ở trang Trợ lý Hỗ trợ cho xem trợ lý đã dùng những đoạn hướng dẫn nào để trả lời." },
+      { kind: "moi", text: "Quản trị hệ thống: ô thử ở trang Trợ lý Hỗ trợ cho xem trợ lý đã dùng những đoạn hướng dẫn nào để trả lời." },
     ],
   },
   {
@@ -2427,7 +2437,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Trợ lý Hỗ trợ nhớ vài câu vừa hỏi trong cùng cuộc trò chuyện, nên hỏi tiếp \"còn trên điện thoại thì sao\" vẫn hiểu. Bấm \"Cuộc trò chuyện mới\" để bắt đầu lại." },
       { kind: "doi", text: "Trợ lý trả lời tự nhiên hơn: câu chưa rõ thì hỏi lại; việc hướng dẫn chưa nói thì nói thật, chỉ chỗ gần nhất hoặc mời gửi Góp ý." },
       { kind: "doi", text: "Trợ lý không nêu số tiền trong câu trả lời — chỗ có số tiền hiện \"[đã ẩn số tiền]\"." },
-      { kind: "moi", text: "Toàn quyền: trang Trợ lý Hỗ trợ có mục Bộ não — chọn mẫu AI kèm giá, sửa lời nhắc, xem lịch sử bản, thử câu hỏi trước khi lưu." },
+      { kind: "moi", text: "Quản trị hệ thống: trang Trợ lý Hỗ trợ có mục Bộ não — chọn mẫu AI kèm giá, sửa lời nhắc, xem lịch sử bản, thử câu hỏi trước khi lưu." },
     ],
   },
   {
@@ -2449,11 +2459,11 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Vai mới \"Hành chính nhân sự\": người giữ vai này tạo tài khoản cho nhân viên, đối tác, tài xế đối tác ở trang Quản lý tài khoản." },
       { kind: "doi", text: "Quản trị không còn nút \"Thêm tài khoản\"; vẫn sửa, ngưng, gán vai, đặt lại PIN, mở khoá cho tài khoản cấp dưới." },
       { kind: "doi", text: "Bỏ nạp danh sách nhân viên từ Google Sheet; tài khoản mới chỉ tạo trong app. Danh mục dịch vụ vẫn đồng bộ từ Sheet như cũ." },
-      { kind: "doi", text: "Chế độ bảo trì: khi bật, mọi người trừ tài khoản Toàn quyền đều thấy màn hình bảo trì, kể cả Quản trị." },
+      { kind: "doi", text: "Chế độ bảo trì: khi bật, mọi người trừ tài khoản Quản trị hệ thống đều thấy màn hình bảo trì, kể cả Quản trị." },
       { kind: "doi", text: "Đồng hồ bảo trì còn từ một ngày trở lên hiện dạng \"3 ngày 5 giờ 10 phút\"." },
-      { kind: "doi", text: "Dải nhắc bảo trì đổi chữ: \"Đang ở chế độ bảo trì — chỉ tài khoản Toàn quyền dùng được\"." },
-      { kind: "doi", text: "Vai Giám đốc nay chỉ có quyền Quản trị, không còn mặc định Toàn quyền. Cần thêm việc kỹ thuật hay kế toán thì người phụ trách hệ thống cộng tay, kèm lý do." },
-      { kind: "sua", text: "Menu, trang và nút ẩn/hiện theo cùng bảng quyền với máy chủ: tài khoản chỉ có Toàn quyền hoặc chỉ có Nhân sự thấy đúng mục mình làm được." },
+      { kind: "doi", text: "Dải nhắc bảo trì đổi chữ: \"Đang ở chế độ bảo trì — chỉ tài khoản Quản trị hệ thống dùng được\"." },
+      { kind: "doi", text: "Vai Giám đốc chỉ có quyền Quản trị, không còn mặc định Quản trị hệ thống. Cần thêm việc kỹ thuật hay kế toán thì người phụ trách hệ thống cộng tay, kèm lý do." },
+      { kind: "sua", text: "Menu, trang và nút ẩn/hiện theo cùng bảng quyền với máy chủ: tài khoản chỉ có Quản trị hệ thống hoặc chỉ có Nhân sự thấy đúng mục mình làm được." },
       { kind: "doi", text: "Thêm tài khoản: nếu bạn không xem được Danh bạ, hồ sơ trùng chỉ báo \"đã có trong Danh bạ\", không hiện tên; vẫn tạo được hồ sơ mới." },
     ],
   },
@@ -2504,7 +2514,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "1.47",
     date: "2026-10-01",
     items: [
-      { kind: "moi", text: "Toàn quyền có trang \"Trợ lý Hỗ trợ\": thử khoá AI, bật tắt trợ lý theo vai, sửa câu chào và lời dặn, thêm ngữ cảnh, xem lịch sử câu hỏi và chi phí." },
+      { kind: "moi", text: "Quản trị hệ thống có trang \"Trợ lý Hỗ trợ\": thử khoá AI, bật tắt trợ lý theo vai, sửa câu chào và lời dặn, thêm ngữ cảnh, xem lịch sử câu hỏi và chi phí." },
       { kind: "doi", text: "Khung Hỗ trợ ghi rõ câu hỏi được lưu để cải thiện trợ lý — đừng gõ thông tin khách vào câu hỏi." },
       { kind: "doi", text: "Điện thoại: không còn phóng to màn hình khi lỡ chạm hai lần hay chụm hai ngón." },
     ],
@@ -2517,7 +2527,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "moi", text: "Chi tiết đơn: dưới giờ đón hiện xe đón khách — biển số, tên tài xế, số khách trên từng xe và xe đã chạy chưa. Chỉ người xem được Điều phối xe mới thấy." },
       { kind: "moi", text: "Kế toán đánh dấu đơn \"Đã nhập phần mềm kế toán\" kèm số hoá đơn; danh sách đơn có nhãn và lọc được đơn chưa nhập / đã nhập theo khoảng ngày." },
-      { kind: "moi", text: "Dịch vụ nhập tay trở lại khi Toàn quyền bật ở trang Tôi (mặc định tắt): Bán hàng, Quản trị thêm được dịch vụ gõ tên, giá tay. Tài khoản đối tác không dùng được." },
+      { kind: "moi", text: "Dịch vụ nhập tay trở lại khi Quản trị hệ thống bật ở trang Tôi (mặc định tắt): Bán hàng, Quản trị thêm được dịch vụ gõ tên, giá tay. Đối tác không dùng được." },
       { kind: "moi", text: "Lọc đơn theo từng người lập: trong nút \"Lọc\", gõ tên để chọn người đã lập đơn (Bán hàng, Kế toán, Quản trị). Bộ lọc \"Đơn tôi lập\" đã nhớ vẫn giữ nguyên." },
     ],
   },
@@ -2785,8 +2795,8 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-09-27",
     items: [
       { kind: "doi", text: "Hệ thống kiểm tra quyền chặt hơn ở các màn quản trị và màn đơn; với đa số nhân viên bạn không thấy gì khác." },
-      { kind: "doi", text: "Chế độ bảo trì: chỉ tài khoản Toàn quyền có số điện thoại trong danh sách được phép mới bật hoặc tắt được." },
-      { kind: "doi", text: "Quản trị viên không còn thêm hay kết thúc vai, quan hệ (như “Người liên hệ của”) trên hồ sơ của quản trị viên khác hoặc của Toàn quyền; chỉ Toàn quyền làm được." },
+      { kind: "doi", text: "Chế độ bảo trì: chỉ tài khoản Quản trị hệ thống có số điện thoại trong danh sách được phép mới bật hoặc tắt được." },
+      { kind: "doi", text: "Quản trị viên thôi thêm hay kết thúc vai, quan hệ (như “Người liên hệ của”) trên hồ sơ quản trị viên khác hay Quản trị hệ thống; chỉ Quản trị hệ thống làm được." },
     ],
   },
   {
@@ -2873,7 +2883,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Quản trị viên gán vai cho từng tài khoản (Giám đốc, Kế toán, Hướng dẫn viên nội bộ, Cộng tác viên…); quyền tự theo vai, xem trước trước khi lưu." },
       { kind: "moi", text: "Thêm vai Thực tập sinh: lập đơn và chỉ thấy đơn của mình (chưa chọn được dịch vụ từ danh mục — chờ quyết định)." },
       { kind: "moi", text: "Tạo tài khoản cho người đã có hồ sơ (ví dụ khách cũ) mà không tạo hồ sơ trùng." },
-      { kind: "doi", text: "Quyền \"Super Admin\" đổi tên thành \"Toàn quyền\". Chỉ Toàn quyền mới cấp được quyền Quản trị." },
+      { kind: "doi", text: "Quyền \"Super Admin\" đổi sang tên tiếng Việt. Chỉ Quản trị hệ thống mới cấp được quyền Quản trị." },
     ],
   },
   {

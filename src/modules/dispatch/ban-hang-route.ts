@@ -21,7 +21,7 @@ const TOI_DA_TRA_BAN_HANG = 30;
 
 const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy đơn.");
 const DA_GIAO = () => error(409, "order_delivered", "Đơn đã ở bước Khách đã trả đủ: không đổi hay nhận người phụ trách được nữa.");
-const GIO_CHUA_CO = () => error(503, "gio_hanh_chinh_chua_co", "Chưa có cài đặt giờ hành chính của người phụ trách — báo Toàn quyền.");
+const GIO_CHUA_CO = () => error(503, "gio_hanh_chinh_chua_co", "Chưa có cài đặt giờ hành chính của người phụ trách — báo Quản trị hệ thống.");
 const STALE_NHAN = () => error(409, "stale", "Đơn vừa có người phụ trách, hãy tải lại.");
 const KHONG_HO_SO = () => error(409, "khong_co_ho_so", "Tài khoản này chưa có hồ sơ nên chưa làm người phụ trách được — báo Quản trị.");
 
@@ -31,7 +31,7 @@ const LOI_NHAN: Record<LyDoKhongNhan, () => Response> = {
   khong_du_quyen: () => error(403, "forbidden", "Tài khoản này không nhận người phụ trách được."),
   don_huy: () => error(409, "cancelled", "Đơn đã huỷ, không nhận được."),
   qua_ngay_di: () => error(409, "departed", "Tour đã qua ngày đi, không nhận được."),
-  don_cu: () => error(409, "don_cu", "Đơn này lập trước khi có người phụ trách nên không tự nhận được — nhờ Quản trị hoặc Toàn quyền gán."),
+  don_cu: () => error(409, "don_cu", "Đơn này lập trước khi có người phụ trách nên không tự nhận được — nhờ Quản trị hoặc Quản trị hệ thống gán."),
   da_co_nguoi: STALE_NHAN,
   dang_cho_nguoi_khac: STALE_NHAN, // thay bằng câu có tên + số phút ở nơi gọi
 };
@@ -161,7 +161,7 @@ export const banHangRoutes = [
 
   // ĐỔI / BỎ TRỐNG Bán hàng phụ trách (Quản trị, Toàn quyền): chỉ đơn đã xác nhận; không chặn đơn cũ. Người được đặt phải qua `kiemBanHangMoi`, hoặc là chính người đang gọi.
   route("PUT", "/api/orders/:id/ban-hang", "orders", async ({ chanGhiDonDaXoa, chanGhiTaiKhoanDaXoa, env, request, params, staff, baoThayDoi }) => {
-    if (!can(staff, "dispatch.sales.assign")) return error(403, "forbidden", "Chỉ Quản trị hoặc Toàn quyền đổi được người phụ trách.");
+    if (!can(staff, "dispatch.sales.assign")) return error(403, "forbidden", "Chỉ Quản trị hoặc Quản trị hệ thống đổi được người phụ trách.");
     const orderId = params.id!;
     if (!UUID_RE.test(orderId)) return NOT_FOUND();
     const order = await findOrderOwner(env.DB, orderId);
@@ -215,12 +215,12 @@ export const banHangRoutes = [
 
   // CÀI ĐẶT ba con số giờ hành chính (ADR-0142 Đ5): chỉ API, không giao diện. Khuôn `/api/cai-dat/xac-nhan-don`: dòng mới chỉ-thêm, gửi đúng giá trị đang hiệu lực ⇒ 200 không ghi, va UNIQUE ⇒ 409 `stale`.
   route("GET", "/api/cai-dat/ban-hang-phu-trach", "admin", async ({ env, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền xem cài đặt người phụ trách.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống xem cài đặt người phụ trách.");
     const r = await docChinhSach(env.DB, staff);
     return r ? json(r) : GIO_CHUA_CO();
   }),
   route("POST", "/api/cai-dat/ban-hang-phu-trach", "admin", async ({ env, request, staff }) => {
-    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi cài đặt người phụ trách.");
+    if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi cài đặt người phụ trách.");
     const b = (await readJson(request)) as Record<string, unknown> | null;
     const { phutUuTien, tuPhut, denPhut } = b ?? {};
     const so = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;

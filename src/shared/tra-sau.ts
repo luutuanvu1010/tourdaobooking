@@ -136,7 +136,7 @@ const CAU_CO_DON_QUA_HAN = "Bên đặt còn đơn trả sau quá hạn chưa th
 export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: number; soTienDon: number; coDonQuaHan: boolean; loai?: "sua_tang" | "doi_ben" }): { ma: MaKhongTraSau; cau: string } | null {
   // ADR-0230 Đ1 mục 3 (Kiểm): quá hạn xét TRƯỚC thiếu hạn mức — bên đặt còn đơn Trả sau (bất kỳ loại) hết ân hạn còn nợ luôn nhận «có đơn quá hạn».
   if (i.coDonQuaHan) return { ma: "co_don_qua_han", cau: CAU_CO_DON_QUA_HAN };
-  if (!i.hanMuc) return { ma: "khong_co_han_muc", cau: "Bên đặt chưa có hạn mức trả sau còn hiệu lực. Hãy chọn thanh toán ngay, hoặc nhờ Quản trị hay Toàn quyền cấp hạn mức trả sau cho bên đặt." };
+  if (!i.hanMuc) return { ma: "khong_co_han_muc", cau: "Bên đặt chưa có hạn mức trả sau còn hiệu lực. Hãy chọn thanh toán ngay, hoặc nhờ Quản trị hay Quản trị hệ thống cấp hạn mức trả sau cho bên đặt." };
   const conLai = Math.max(0, i.hanMuc.hanMuc - i.noHienTai);
   if (i.soTienDon > conLai) {
     return { ma: "vuot_han_muc", cau: `${i.loai === "sua_tang" ? "Số tiền tăng thêm" : "Đơn trả sau"} ${dongTien(i.soTienDon)} vượt hạn mức khả dụng của bên đặt là ${dongTien(conLai)} (hạn mức ${dongTien(i.hanMuc.hanMuc)}, đang nợ ${dongTien(i.noHienTai)}).` };

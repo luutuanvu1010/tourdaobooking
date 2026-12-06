@@ -55,7 +55,7 @@ const GO_EMAIL: Record<Loai, string> = {
 export function mucNhanMaEmail(loai: Loai): MucHuongDan {
   return {
     tieuDe: "Nhận mã đăng nhập qua email",
-    noiDung: `Thay cho ứng dụng xác thực, hoặc kèm theo, bạn có thể nhận mã 6 số qua email. Tài khoản Quản trị, Toàn quyền, Kế toán không dùng được cách này.
+    noiDung: `Thay cho ứng dụng xác thực, hoặc kèm theo, bạn có thể nhận mã 6 số qua email. Tài khoản Quản trị, Quản trị hệ thống, Kế toán không dùng được cách này.
 
 1. Vào trang **Tôi**, mục **Bảo mật đăng nhập**, bấm [[Nhận mã qua email]].
 2. Gõ địa chỉ email riêng của bạn, bấm [[Gửi mã xác minh]]. Đã bật ứng dụng xác thực thì nhập thêm mã 6 số của ứng dụng hoặc một mã dự phòng.

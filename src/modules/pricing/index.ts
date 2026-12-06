@@ -371,7 +371,7 @@ async function doiTrangThaiLoai(db: D1Database, code: string, bat: boolean, staf
   if (!bat) {
     // ADR-0146 Đ1: loại còn luật bán đang hoặc SẮP áp dụng thì không tắt được — CÙNG vị từ với kiểm định kỳ R-PRC-8 (luat-ban-repo.ts). Khe đua kiểm → ghi do R-PRC-8 bắt.
     const n = await demLuatBanChuaHetHan(db, code, vnToday(new Date()));
-    if (n > 0) return error(409, "loai_con_luat_ban", `Vai trò này còn ${n} luật bán đang hoặc sắp áp dụng — Bán hàng, Quản trị hoặc Toàn quyền kết thúc các luật đó ở màn Luật bán trước, rồi mới tắt vai trò.`);
+    if (n > 0) return error(409, "loai_con_luat_ban", `Vai trò này còn ${n} luật bán đang hoặc sắp áp dụng — Bán hàng, Quản trị hoặc Quản trị hệ thống kết thúc các luật đó ở màn Luật bán trước, rồi mới tắt vai trò.`);
   }
   const at = new Date().toISOString();
   const res = await chayLo(db, [
@@ -542,7 +542,7 @@ async function kiemSoMucMoi(db: D1Database, m: { kind: KieuMuc; rateBp: number |
 }
 
 // ===== Luật bán theo loại đối tác (ADR-0146 Đ1, Đ5; ADR-0152 Đ2; kế hoạch 2026-10-30 T6) =====
-const FORBIDDEN_LB = () => error(403, "forbidden", "Chỉ Bán hàng, Quản trị, Toàn quyền đặt và kết thúc luật bán.");
+const FORBIDDEN_LB = () => error(403, "forbidden", "Chỉ Bán hàng, Quản trị, Quản trị hệ thống đặt và kết thúc luật bán.");
 const LUAT_ID_RE = /^[0-9a-f-]{36}$/;
 /** Khoảng rỗng (kết thúc trước ngày bắt đầu — «Kết thúc ngay» luật chưa bắt đầu) là đã kết thúc, dù ngày còn ở tương lai. */
 const trangThaiLuat = (r: LuatBanRow, homNay: string): LuatBanDto["trangThai"] =>
@@ -579,7 +579,7 @@ function moTaLuatBan(v: { tenLoai: string; roleTypeCode: string; scope: PhamViLu
 // ===== Cấp cho đối tác tự đăng ký (ADR-0209 Đ1, Đ2, Đ4) =====
 /** Chữ của lựa chọn «không đặt» (trang trình lượt B, chủ duyệt «chữ theo khuyến nghị» 2026-11-15) — dùng trong nhật ký đổi chính sách. */
 const THEO_CAP_VAI = "Theo cấp của vai trò";
-const CAM_CAP_MAC_DINH = () => error(403, "forbidden", "Chỉ Quản lý bán hàng, Quản trị, Toàn quyền đặt cấp cho đối tác tự đăng ký.");
+const CAM_CAP_MAC_DINH = () => error(403, "forbidden", "Chỉ Quản lý bán hàng, Quản trị, Quản trị hệ thống đặt cấp cho đối tác tự đăng ký.");
 const CS_DA_DOI = () => error(409, "stale", "Cấp cho đối tác tự đăng ký vừa được người khác đặt. Tải lại trang.");
 /** Mỗi loại trong danh sách được hưởng (tên từ parties) kèm dòng chính sách hiệu lực lúc `luc`; các cấp đang bật. Chỉ mã, tên, mốc giờ. */
 async function docCapMacDinh(db: D1Database, luc: string): Promise<CapMacDinhResponse> {
@@ -766,7 +766,7 @@ export const pricingModule: AppModule = {
       return r ? json(dtoGioiHan(r)) : CHUA_CO_GIOI_HAN();
     }),
     route("POST", "/api/pricing/gioi-han-nhap", "admin", async ({ env, request, staff }) => {
-      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Toàn quyền đổi giới hạn nhập hoa hồng.");
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi giới hạn nhập hoa hồng.");
       const kq = kiemThanGioiHan(await readJson(request));
       if (!kq.ok) return error(400, "invalid_input", kq.message);
       const hien = await gioiHanNhapMoiNhat(env.DB);

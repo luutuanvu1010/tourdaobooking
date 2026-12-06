@@ -19,7 +19,7 @@ const staff = await initShell();
 const lyDoLoi = (err: unknown): string => (err instanceof ApiError ? err.message : "Không kết nối được máy chủ.");
 
 if (!can(staff, "settings.ops")) {
-  showError(errorEl, "Trang này chỉ Toàn quyền dùng được.");
+  showError(errorEl, "Trang này chỉ Quản trị hệ thống dùng được.");
 } else {
   try {
     let hienTai = await api<CaiDatVe>("/api/ve/cai-dat");

@@ -35,7 +35,7 @@ export async function ganCaiDatNhapTay(el: HTMLElement): Promise<void> {
       h(
         "p",
         { class: "muted" },
-        "Khi bật: Bán hàng, Quản trị, Toàn quyền thêm được dịch vụ gõ tên và giá tay khi lập, sửa đơn nháp. Tài khoản có quyền Đối tác luôn không dùng được. ",
+        "Khi bật: Bán hàng, Quản trị, Quản trị hệ thống thêm được dịch vụ gõ tên và giá tay khi lập, sửa đơn nháp. Tài khoản có quyền Đối tác luôn không dùng được. ",
         "Khi tắt: dịch vụ nhập tay đã có trên đơn vẫn giữ, chỉ xem.",
       ),
       loi,

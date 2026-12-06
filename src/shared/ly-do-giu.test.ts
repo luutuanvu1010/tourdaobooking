@@ -73,12 +73,12 @@ test("R-P29 (chủ lần 16): KHACH_DA_DOI — khách trong xe không còn trong
 test("ADR-0184 P10: «Ai xử lý» mỗi giá trị có danh sách vai; chữ gom bỏ trùng theo VAI, thứ tự Văn phòng → Quản trị → Toàn quyền; chỉ cặp Kiểm định / Bảo hiểm mang hai vai", () => {
   assert.deepEqual(VAI_AI_XU_LY.QUAN_TRI_TOAN_QUYEN, ["QUAN_TRI", "TOAN_QUYEN"]);
   for (const a of AI_XU_LY) assert.ok(VAI_AI_XU_LY[a].length >= 1, a);
-  assert.equal(NHAN_AI_XU_LY.QUAN_TRI_TOAN_QUYEN, "Quản trị, Toàn quyền");
-  assert.equal(nhanAiXuLy(["QUAN_TRI_TOAN_QUYEN"]), "Quản trị, Toàn quyền");
-  assert.equal(nhanAiXuLy(["QUAN_TRI", "QUAN_TRI_TOAN_QUYEN"]), "Quản trị, Toàn quyền", "không lặp «Quản trị»");
-  assert.equal(nhanAiXuLy(["QUAN_TRI_TOAN_QUYEN", "QUAN_TRI"]), "Quản trị, Toàn quyền");
-  assert.equal(nhanAiXuLy(["TOAN_QUYEN", "VAN_PHONG", "QUAN_TRI"]), "Văn phòng, Quản trị, Toàn quyền", "thứ tự cố định theo vai, không theo thứ tự vào");
-  assert.equal(nhanAiXuLy(["QUAN_TRI_TOAN_QUYEN", "TOAN_QUYEN"]), "Quản trị, Toàn quyền");
+  assert.equal(NHAN_AI_XU_LY.QUAN_TRI_TOAN_QUYEN, "Quản trị, Quản trị hệ thống");
+  assert.equal(nhanAiXuLy(["QUAN_TRI_TOAN_QUYEN"]), "Quản trị, Quản trị hệ thống");
+  assert.equal(nhanAiXuLy(["QUAN_TRI", "QUAN_TRI_TOAN_QUYEN"]), "Quản trị, Quản trị hệ thống", "không lặp «Quản trị»");
+  assert.equal(nhanAiXuLy(["QUAN_TRI_TOAN_QUYEN", "QUAN_TRI"]), "Quản trị, Quản trị hệ thống");
+  assert.equal(nhanAiXuLy(["TOAN_QUYEN", "VAN_PHONG", "QUAN_TRI"]), "Văn phòng, Quản trị, Quản trị hệ thống", "thứ tự cố định theo vai, không theo thứ tự vào");
+  assert.equal(nhanAiXuLy(["QUAN_TRI_TOAN_QUYEN", "TOAN_QUYEN"]), "Quản trị, Quản trị hệ thống");
   assert.equal(nhanAiXuLy(["VAN_PHONG", "VAN_PHONG"]), "Văn phòng");
   const hai = Object.entries(MA_GIU).filter(([, v]) => v.aiXuLy === "QUAN_TRI_TOAN_QUYEN").map(([k]) => k);
   assert.deepEqual(hai, ["DIEU_KIEN_GIAY_TO_XE_TOAN_QUYEN"]);

@@ -15,7 +15,7 @@ import { groupsOf, rateTiers } from "./repository";
 import { maCapDaXoa } from "./thung-rac-repo.ts";
 import { laNgay } from "./rules";
 
-const FORBIDDEN = () => error(403, "forbidden", "Chỉ Quản trị và Toàn quyền được xem và đặt bảng phí đưa đón.");
+const FORBIDDEN = () => error(403, "forbidden", "Chỉ Quản trị và Quản trị hệ thống được xem và đặt bảng phí đưa đón.");
 const DA_DOI = () => error(409, "stale", "Bảng phí đưa đón vừa được người khác đổi — tải lại rồi thử lại.");
 const TAT_CA = "0001-01-01"; // mọi dòng, kể cả dòng đã hết hạn (đọc để tìm theo mã, không để hiển thị)
 const SO_KHACH_RE = /^[1-9]\d{0,4}$/; // 1–99.999: số nguyên dương, chặn số lẻ, số âm, số khổng lồ

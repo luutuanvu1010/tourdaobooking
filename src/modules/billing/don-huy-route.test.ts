@@ -85,7 +85,7 @@ test("NT-L2 (Đ-2, H-C4): nhóm 'Công ty huỷ' — Bán hàng → 403; Quản 
   const a = donDaXacNhan(w);
   const r403 = await huy(w, SALES, a, "THOI_TIET");
   assert.equal(r403.status, 403, r403.text);
-  assert.match(r403.json.error.message, /Quản trị hoặc Toàn quyền/);
+  assert.match(r403.json.error.message, /Quản trị hoặc Quản trị hệ thống/);
   assert.equal(w.q("SELECT status FROM orders WHERE id = ?", a)[0]!.status, "confirmed");
   assert.equal((await huy(w, ADMIN, a, "THOI_TIET")).status, 200);
   assert.deepEqual(lyDoHienHanh(w, a), { group_code: "CONG_TY_HUY", reason_code: "THOI_TIET", note: null, legacy: 0 });

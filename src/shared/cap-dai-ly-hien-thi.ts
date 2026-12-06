@@ -6,7 +6,7 @@ import { khoaTen } from "./khoa-ten.ts";
 export const CHU_MAN = {
   tieuDe: "Cấp độ đại lý",
   moTa: "Đặt cấp cho mọi đối tác đang được hưởng hoa hồng, gồm cả hồ sơ chưa có tài khoản.",
-  chiMoDuoc: "Trang này chỉ dành cho Kế toán, Quản trị và Toàn quyền.",
+  chiMoDuoc: "Trang này chỉ dành cho Kế toán, Quản trị và Quản trị hệ thống.",
   khongCoCap: "Chưa có cấp độ đại lý nào đang bật nên chưa đặt được cấp. Tạo tên cấp ở trang",
   trangHoaHong: "Hoa hồng đối tác",
   rong: "Chưa có hồ sơ nào đang mang vai trò được hưởng hoa hồng.",

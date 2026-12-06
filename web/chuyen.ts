@@ -216,7 +216,7 @@ function ve(): void {
   }
   // ADR-0055 VK2-B B3: nhắc giờ lái (chỉ nhắc — không chặn xuất bến). Sau tạo / sửa chuyến, màn chuyển về đây nên nhắc hiện ngay (khuôn canhBaoXep).
   for (const w of r.canhBao.filter((x) => x.loai === "GIO_LAI_VUOT" || x.loai === "CHUYEN_DAI_CAN_NGHI")) {
-    dais.push(dai("warning", w.nhan, ["Chỉ nhắc — không chặn cho xe chạy. Toàn quyền đổi con số ở Chính sách điều phối."]));
+    dais.push(dai("warning", w.nhan, ["Chỉ nhắc — không chặn cho xe chạy. Quản trị hệ thống đổi con số ở Chính sách điều phối."]));
   }
   // HT-01 (kiểm theo vai 2/10 — V1.2): điểm trả đứng trước điểm đón của khách. Từ ADR-0096 Đ1 (LC-19) chuyến kế hoạch bị GIỮ (mã TRA_TRUOC_DON ở "Điều kiện
   // xuất bến"); dải này chỉ đường sửa. Một dải cho mọi đơn.
@@ -586,7 +586,7 @@ function moChoChayThieu(opener: HTMLButtonElement, thieu: ChuyenChiTietResponse[
     });
     return h("label", { class: "vc-check dp-ccc-hang", for: `ccc-${g.documentTypeCode}` }, o,
       h("span", { class: "dp-radio-text" }, g.ten, h("span", { class: "dp-radio-sub" }, g.expiryDate ? `hết hạn ${ngayDayDuVn(g.expiryDate)}` : "chưa có")),
-      khoa ? chip("Chỉ Toàn quyền", "muted") : null);
+      khoa ? chip("Chỉ Quản trị hệ thống", "muted") : null);
   });
   const nhomLyDo = nhomChon("ccc-ly-do", coToanQuyenGiay ? "Lý do (không bắt buộc)" : "Lý do", lyDoDs.map((l) => ({ code: l.code, nhan: l.nhan })), (x) => { lyDo = x; capNhat(); });
   ghiChu.addEventListener("input", capNhat);

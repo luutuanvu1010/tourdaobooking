@@ -84,7 +84,7 @@ test("Hướng dẫn viên sửa số khách: từ hôm sau ngày đi → 409 `d
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "departed");
   assert.match(r.json.error.message, /đã qua ngày đi/);
-  assert.match(r.json.error.message, /Toàn quyền/);
+  assert.match(r.json.error.message, /Quản trị hệ thống/);
   assert.equal(auditCount(w, orderId), truocNhatKy);
   assert.equal(adjCount(w, orderId), 0);
 });

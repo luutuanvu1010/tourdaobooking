@@ -284,7 +284,7 @@ test("đơn chưa xong có mã (nháp, chờ, đã xác nhận chưa giao) ⇒ 4
   const r2 = await xoaDv(w, QL, "ZD1");
   assert.equal(r2.status, 409, r2.text);
   assert.deepEqual(r2.json.vuong, [{ ma: "dv_don_chua_xong", cau: CAU_VUONG_XOA.dv_don_chua_xong(2) }, { ma: "dv_don_o_thung_rac", cau: CAU_VUONG_XOA.dv_don_o_thung_rac(1) }]);
-  assert.match(r2.json.error.message, /Trong đó 1 đơn đã xoá — hãy nhờ Toàn quyền/);
+  assert.match(r2.json.error.message, /Trong đó 1 đơn đã xoá — hãy nhờ Quản trị hệ thống/);
   // Toàn quyền huỷ… ở đây: đơn đã xác nhận được giao (đúng bộ cột của câu `dat_giao`), nháp khôi phục rồi người lập huỷ bằng cách bỏ dịch vụ — gieo thẳng: đơn nháp đổi sang dịch vụ khác.
   w.sqlite.prepare("UPDATE orders SET delivered_at = ?, delivered_by = ?, updated_at = ? WHERE id = ?").run(AT, A, AT, xacNhan);
   const r3 = await xoaDv(w, QL, "ZD1");
@@ -619,8 +619,8 @@ test("ruling 15 + soát Task 2 (quan trọng 1): số HIỂN THỊ của nhóm (
   const r1 = await tat(chiXoa);
   assert.equal(r1.status, 409, r1.text);
   assert.equal(r1.json.error.code, "group_not_empty");
-  assert.equal(r1.json.error.message, "Nhóm còn 1 dịch vụ, chuyển chúng sang nhóm khác trước. Trong đó 1 dịch vụ đã xoá — hãy nhờ Toàn quyền khôi phục, chuyển sang nhóm khác rồi xoá lại.");
+  assert.equal(r1.json.error.message, "Nhóm còn 1 dịch vụ, chuyển chúng sang nhóm khác trước. Trong đó 1 dịch vụ đã xoá — hãy nhờ Quản trị hệ thống khôi phục, chuyển sang nhóm khác rồi xoá lại.");
   const r2 = await tat(lanLon);
-  assert.equal(r2.json.error.message, "Nhóm còn 2 dịch vụ, chuyển chúng sang nhóm khác trước. Trong đó 1 dịch vụ đã xoá — hãy nhờ Toàn quyền khôi phục, chuyển sang nhóm khác rồi xoá lại.");
+  assert.equal(r2.json.error.message, "Nhóm còn 2 dịch vụ, chuyển chúng sang nhóm khác trước. Trong đó 1 dịch vụ đã xoá — hãy nhờ Quản trị hệ thống khôi phục, chuyển sang nhóm khác rồi xoá lại.");
   assert.doesNotMatch(r2.json.error.message, /Thùng rác/);
 });

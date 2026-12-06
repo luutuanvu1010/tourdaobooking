@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { ACCOUNTS, call, login, randomPhone as rnd, session } from "./lib.mjs";
 
-const TIEN = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Toàn quyền) làm việc này."; // ADR-0090 đ1, nguyên văn
+const TIEN = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Quản trị hệ thống) làm việc này."; // ADR-0090 đ1, nguyên văn
 const ADMIN = await session(ACCOUNTS.admin);
 const SUPER = await session(ACCOUNTS.superAdmin);
 const HR = await session(ACCOUNTS.hr);

@@ -8,7 +8,7 @@ export type EndReason = "dang_xuat" | "bi_thay" | "bi_go" | "doi_pin" | "dat_lai
 export const END_REASON_LABEL: Record<EndReason, string> = {
   dang_xuat: "Đã đăng xuất",
   bi_thay: LY_DO_BI_THAY,
-  bi_go: "Bị IT/Toàn quyền gỡ",
+  bi_go: "Bị IT/Quản trị hệ thống gỡ",
   doi_pin: "Đã đổi PIN",
   dat_lai_pin: "Bị đặt lại PIN",
   tat_hai_lop: "Bị tắt bảo mật hai lớp",

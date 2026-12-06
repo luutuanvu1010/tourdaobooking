@@ -162,7 +162,7 @@ test("lệnh miễn vẫn chạy trên đơn ở Thùng rác: Khôi phục (Toà
 // ADR-0238 Đ1: chỉ Sổ công nợ (và trang Thùng rác của Toàn quyền) thấy mã đơn đã xoá ⇒ ở màn gộp hồ sơ (Quản trị) mã đơn đã xoá thay bằng «Đơn đã xoá», việc chặn gộp giữ nguyên.
 const TEN_GOP = "Nguyễn Gộp Thử";
 /** Chủ chọn 3/12 («theo khuyến nghị cả ba câu»): danh sách có «Đơn đã xoá» thì câu chặn gộp chỉ thêm cách gỡ. */
-const CAU_KHOI_PHUC_TRUOC = " Đơn đã xoá thì nhờ Toàn quyền «Khôi phục» trước.";
+const CAU_KHOI_PHUC_TRUOC = " Đơn đã xoá thì nhờ Quản trị hệ thống «Khôi phục» trước.";
 async function haiHoSo(w: W): Promise<{ phu: string; chinh: string }> {
   const tao = async (so: string | null) => {
     const r = await w.call("POST", "/api/parties", { as: ADM, body: { kind: "PERSON", fullName: TEN_GOP, contacts: so ? [{ kind: "PHONE", value: so }] : [] } });

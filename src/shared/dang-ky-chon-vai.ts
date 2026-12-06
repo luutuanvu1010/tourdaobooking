@@ -23,7 +23,7 @@ export const tuDuyetBiChan = (nguoiXacMinhLaBan: boolean, laToanQuyen: boolean):
 /** Câu nhắc khi người mở màn duyệt là người đã xác minh phiếu. */
 export const cauNguoiXacMinh = (laToanQuyen: boolean): string =>
   laToanQuyen
-    ? "Bạn là người đã xác minh phiếu này. Toàn quyền vẫn duyệt được, và lần duyệt sẽ được ghi dấu."
+    ? "Bạn là người đã xác minh phiếu này. Quản trị hệ thống vẫn duyệt được, và lần duyệt sẽ được ghi dấu."
     : "Bạn là người đã xác minh phiếu này nên không duyệt được. Người duyệt phải là một người khác.";
 
 /** Mã gửi lên lệnh duyệt; null = chưa chọn, KHÔNG được gửi (không thay mã âm thầm). */

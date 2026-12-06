@@ -224,7 +224,7 @@ console.log("✓ giới hạn theo IP");
   const supId = (await raw(SUPER_ADMIN, "GET", "/api/auth/me")).body.staff.id;
   const denied = await raw(ADMIN, "POST", `/api/staff/${supId}/reset-pin`);
   assert.equal(denied.status, 403);
-  assert.doesNotMatch(JSON.stringify(denied.body), /Toàn quyền|Super Admin/i);
+  assert.doesNotMatch(JSON.stringify(denied.body), /Toàn quyền|Quản trị hệ thống|Super Admin/i);
 }
 // --- ADR-0071 điều 2: đồng bộ nhân viên từ Google Sheet đã GỠ — không còn route (GET trùng khuôn PATCH /api/staff/:id nên 405; POST …/apply 404).
 for (const who of [SUPER_ADMIN, ADMIN]) {

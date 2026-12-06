@@ -15,7 +15,7 @@ import {
 
 const PL = { lyDo: "PHA_LE_SU_CO" };
 const AT = "2026-09-01T00:00:00.000Z";
-const CAU_QUAN_TRI = "Chỉ Quản trị hoặc Toàn quyền phá lệ được.";
+const CAU_QUAN_TRI = "Chỉ Quản trị hoặc Quản trị hệ thống phá lệ được.";
 // Phiếu D1 THẤP-11: câu 400 lý do ngoài nhóm — hiện cả trong hộp "Điều chỉnh khẩn cấp", nên nói tên nhóm lý do, không nói "phá lệ" trơn.
 const CAU_LY_DO_LA = "Lý do không có trong nhóm \"Điều chỉnh khẩn cấp, phá lệ\".";
 let so = 0;

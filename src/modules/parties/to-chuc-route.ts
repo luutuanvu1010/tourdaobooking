@@ -25,7 +25,7 @@ import { xetHoSoDaXoa } from "./thung-rac-route";
 
 // ---- Câu báo (chữ mới — chờ chủ chọn ở bảng tham chiếu; tên đã duyệt: «Người quản lý tổ chức», «Thành viên», «Chuyển quyền quản lý») -------------------------
 /** Câu từ chối của cổng văn phòng — lời kiểm ô partner.org.manager.write nằm ở chỗ khai route (parties/index.ts), không lặp ở thân handler. */
-export const CAM_TO_CHUC = () => error(403, "forbidden", "Chỉ Quản lý bán hàng, Quản trị và Toàn quyền đổi được người quản lý của tổ chức.");
+export const CAM_TO_CHUC = () => error(403, "forbidden", "Chỉ Quản lý bán hàng, Quản trị và Quản trị hệ thống đổi được người quản lý của tổ chức.");
 const KHONG_THAY_TO_CHUC = () => error(404, "not_found", "Không tìm thấy tổ chức.");
 const LOI_THAN = (m: string) => error(400, "invalid_input", m);
 const VUA_DOI = () => error(409, "org_manager_changed", "Người quản lý của tổ chức vừa đổi, hãy tải lại.");

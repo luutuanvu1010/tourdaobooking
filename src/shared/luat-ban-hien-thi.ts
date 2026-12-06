@@ -57,7 +57,7 @@ export function hauQuaKetThucNgay(l: LuatBanDto, homNay: string): string {
 export function dongPhuDaKetThuc(l: Pick<LuatBanDto, "tuNgay" | "denNgay">, homNay: string): string | null {
   // Gồm cả khoảng rỗng của luật bắt đầu hôm nay rồi «Kết thúc ngay» hôm nay (ngày kết thúc = hôm qua < ngày bắt đầu): luật đó đã chặn được vài giờ.
   if (l.denNgay === null || l.denNgay !== addDays(homNay, -1) || l.tuNgay > homNay) return null;
-  return "Nếu luật được kết thúc trong hôm nay, nó vẫn có thể đã chặn đơn đặt sáng nay. Giờ kết thúc ghi ở Nhật ký (Toàn quyền xem được).";
+  return "Nếu luật được kết thúc trong hôm nay, nó vẫn có thể đã chặn đơn đặt sáng nay. Giờ kết thúc ghi ở Nhật ký (Quản trị hệ thống xem được).";
 }
 
 /** Một thẻ: luật đúng trạng thái, sắp theo tên loại rồi ngày bắt đầu — luật trùng (R-10) đứng cạnh nhau. */

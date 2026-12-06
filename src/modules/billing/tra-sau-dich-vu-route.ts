@@ -49,8 +49,8 @@ const dto = (r: DauMoRow, dm: DanhMucTraSauDichVu): DauTraSauDichVuDto => ({
   canhBao: canhBaoDau(r.target_kind, r.target_code, dm),
 });
 
-const KHONG_XEM = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Toàn quyền mới xem được Trả sau theo dịch vụ.");
-const KHONG_SUA = () => error(403, "forbidden", "Chỉ Toàn quyền mới đặt hoặc gỡ được Trả sau theo dịch vụ.");
+const KHONG_XEM = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới xem được Trả sau theo dịch vụ.");
+const KHONG_SUA = () => error(403, "forbidden", "Chỉ Quản trị hệ thống mới đặt hoặc gỡ được Trả sau theo dịch vụ.");
 const CHUA_DOC_DUOC = () => error(503, "unavailable", "Chưa đọc được danh mục dịch vụ. Thử lại sau ít phút.");
 const STALE = () => error(409, "stale", "Trả sau theo dịch vụ của mục này vừa được người khác đổi. Tải lại rồi làm lại.");
 /** Lô va chỉ mục duy nhất `bil_service_credit_rule_one_open` (tab khác vừa mở dòng cho cùng đích). */

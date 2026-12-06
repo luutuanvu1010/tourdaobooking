@@ -243,7 +243,7 @@ async function taiHoaHong(): Promise<void> {
 const taiHet = (): Promise<unknown> => Promise.all([taiDon(), taiHoSo(), taiTaiKhoan(), taiDichVu(), taiHoaHong()]);
 
 if (!moTrang("thungRac", staff)) {
-  trangThaiToanTrang("403", { cau: "Chỉ Toàn quyền xem được dữ liệu đã xoá.", trangDau: homeRedirect(staff) ?? "/" });
+  trangThaiToanTrang("403", { cau: "Chỉ Quản trị hệ thống xem được dữ liệu đã xoá.", trangDau: homeRedirect(staff) ?? "/" });
 } else {
   for (const l of LOAI_DA_XOA) replaceChildren(khoi[l].tt, trangThaiHeThong("dang-tai", { khuon: "danh-sach" }));
   veLoc();

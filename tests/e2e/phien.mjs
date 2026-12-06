@@ -335,7 +335,7 @@ const batMay = async (ck, ep) => assert.equal((await call(ck, "POST", "/api/acco
   assert.equal((await dongMay(epSa)).revoked_at, null, "máy kia của CÙNG tài khoản vẫn nhận thông báo (ADR-0075 điều 6b — chỉ máy bị gỡ)");
   assert.equal((await call(sa, "GET", "/api/auth/me")).status, 200, "máy kia vẫn đăng nhập");
   await call(sa, "POST", "/api/account/thong-bao/may/huy", { endpoint: epSa }); // dọn
-  assert.equal((await call(cA, "POST", "/api/auth/session-ended")).body.reason, "Bị IT/Toàn quyền gỡ");
+  assert.equal((await call(cA, "POST", "/api/auth/session-ended")).body.reason, "Bị IT/Quản trị hệ thống gỡ");
   const dg = await dongCua(sidA);
   assert.equal(dg.end_reason, "bi_go");
   assert.equal(dg.ended_by, saId);

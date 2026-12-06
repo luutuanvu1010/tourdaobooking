@@ -1179,7 +1179,7 @@ const DAO_SAU_GIAO = () => loi(409, "receipt_after_delivered", "Đơn đã tới
 /** ADR-0088 đ4 (iv); đuôi câu đổi theo ADR-0116 đ7. */
 const HOAN_SAU_GIAO = () => loi(409, "refund_after_delivered", CAU_HOAN_SAU_GIAO);
 const CHUYEN_KHOA = () =>
-  loi(409, "coc_transfer_locked", "Tiền này đã chuyển sang đơn mới — không huỷ riêng một phía của lần chuyển được. Cần sửa thì báo Toàn quyền.");
+  loi(409, "coc_transfer_locked", "Tiền này đã chuyển sang đơn mới — không huỷ riêng một phía của lần chuyển được. Cần sửa thì báo Quản trị hệ thống.");
 const DAO_THUONG_MAI = () =>
   loi(409, "commercial_line_needs_approval", "Dòng hoa hồng, giá vốn hay giảm giá bên đặt chịu không huỷ riêng được — tạo yêu cầu điều chỉnh để người thứ hai duyệt.");
 const DAO_KHOAN_NOP = () => loi(409, "remittance_line_needs_approval", "Dòng này thuộc một khoản nộp đã xác nhận — không huỷ riêng được. Ghi nhầm thì sửa bằng điều chỉnh có người thứ hai duyệt.");

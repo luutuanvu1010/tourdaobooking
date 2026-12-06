@@ -24,7 +24,7 @@ const PHONE: Record<string, string> = {
 const PIN = "135790";
 const KHOA = Buffer.alloc(32, 5).toString("base64"); // khoá mã hoá hai lớp GIẢ của bài
 const BI_MAT = new Uint8Array(20).map((_, i) => (i * 29 + 3) & 255); // khoá TOTP GIẢ
-const TIEN = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Toàn quyền) làm việc này."; // ADR-0090 đ1, nguyên văn
+const TIEN = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Quản trị hệ thống) làm việc này."; // ADR-0090 đ1, nguyên văn
 const NGAY = 86_400_000;
 
 async function setup() {

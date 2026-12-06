@@ -17,7 +17,7 @@ import { initShell, showError } from "./shell";
 const staff = await initShell();
 
 // Mỗi công tắc giữ nguyên dòng gắn như khi còn ở trang Tôi (điều kiện can(staff, "settings.ops") ngay trước lời gọi — các bài nối dây đọc khuôn này).
-if (!moTrang("caiDatLapDon", staff)) showError(byId("error"), "Trang này chỉ Toàn quyền dùng được.");
+if (!moTrang("caiDatLapDon", staff)) showError(byId("error"), "Trang này chỉ Quản trị hệ thống dùng được.");
 
 // Khối gom (khung gốc, khuôn đợt E): hiện khi có ít nhất một mục con đang hiện (mục con tự hiện sau khi máy chủ trả `doiDuoc`) — người không phải Toàn quyền không thấy khối rỗng.
 {

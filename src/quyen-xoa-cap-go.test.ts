@@ -134,7 +134,7 @@ test("tiêu chí 13: cấp Quyền xoá cho Quản lý bán hàng đang có yế
 
   const start = await w.call("POST", "/api/account/mfa/email/start", { as: QL, body: { email: "ql@vidu.vn" } });
   assert.equal(start.status, 409, start.text);
-  assert.equal(start.json.error.message, "Tài khoản Quản trị, Toàn quyền, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực.");
+  assert.equal(start.json.error.message, "Tài khoản Quản trị, Quản trị hệ thống, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực.");
   const confirm = await w.call("POST", "/api/account/mfa/email/confirm", { as: QL, body: { email: "ql@vidu.vn", code: "123456" } });
   assert.equal(confirm.status, 409, confirm.text);
   assert.deepEqual((await w.call("GET", "/api/account/mfa", { as: QL })).json.allowed, ["TOTP"]);

@@ -48,7 +48,7 @@ test("6.4: SALES, ACCOUNTING, ADMIN (không có company.legal.write) sửa tên 
       assert.equal(r.status, 403, `${as} ${ten}: ${r.text}`);
       assert.equal(r.json.error.code, "forbidden");
       assert.match(r.json.error.message, /người phụ trách hệ thống/);
-      assert.doesNotMatch(r.text, /Toàn quyền/, "chữ mới không nói 'Toàn quyền' (vai ẩn — chỉ đạo D5)");
+      assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống/, "chữ mới không nói 'Toàn quyền' (vai ẩn — chỉ đạo D5)");
     }
   }
   assert.deepEqual({ ho: hoSo(w, CT), lh: lienHe(w, CT), log: logCount(w, CT) }, truoc);
@@ -104,7 +104,7 @@ test("6.5 (i): ADMIN thêm/kết thúc công việc trên hồ sơ công ty ch�
     const r = await goi();
     assert.equal(r.status, 403, `${ten}: ${r.text}`);
     assert.match(r.json.error.message, /người phụ trách hệ thống/);
-    assert.doesNotMatch(r.text, /Toàn quyền|SQLITE|constraint|UNIQUE/i);
+    assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống|SQLITE|constraint|UNIQUE/i);
   }
   assert.deepEqual({ vai: vaiMo(w), logCT: logCount(w, CT), logKhac: logCount(w, KHAC) }, truoc);
 });
@@ -118,7 +118,7 @@ test("kết thúc vai 'Công ty chủ' luôn bị từ chối, kể cả SUPER_A
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "owner_company_locked");
   assert.match(r.json.error.message, /gán .*Công ty chủ.* cho hồ sơ tổ chức khác/);
-  assert.doesNotMatch(r.text, /Toàn quyền|SQLITE|constraint|RAISE|owner_company_last_open/i);
+  assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống|SQLITE|constraint|RAISE|owner_company_last_open/i);
   assert.deepEqual(vaiMo(w), [vai]);
   assert.equal(logCount(w, CT), log);
 });
@@ -183,7 +183,7 @@ test("Ruling T8 của điều phối: đổi sang hồ sơ tổ chức THIẾU t
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "owner_company_incomplete");
   for (const muc of ["tên pháp lý", "mã số thuế", "địa chỉ", "Hotline"]) assert.match(r.json.error.message, new RegExp(muc), muc);
-  assert.doesNotMatch(r.text, /Toàn quyền|SQLITE|constraint/i);
+  assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống|SQLITE|constraint/i);
   // Bổ sung tên pháp lý, MST, địa chỉ — còn thiếu Hotline (một liên hệ PHONE ghi chú khác không tính)
   const h = w.q("SELECT updated_at FROM pty_party WHERE id = ?", THIEU)[0];
   r = await w.call("PUT", `/api/parties/${THIEU}`, { as: SALES, body: { displayName: "Pháp nhân Thiếu", legalName: "CÔNG TY THIẾU", taxCode: "0312345678", address: "3 Đường Thiếu", invoiceEmail: null, active: true, expectedUpdatedAt: h.updated_at } });
@@ -217,7 +217,7 @@ test("Ruling D17 (a) của điều phối: đổi sang hồ sơ tổ chức đ�
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "owner_company_inactive");
   assert.match(r.json.error.message, /ngưng dùng/);
-  assert.doesNotMatch(r.text, /Toàn quyền|SQLITE|constraint/i);
+  assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống|SQLITE|constraint/i);
   assert.deepEqual({ vai: vaiMo(w), log: logCount(w, CT) + logCount(w, NGUNG) }, truoc);
   const h2 = hoSo(w, NGUNG);
   r = await w.call("PUT", `/api/parties/${NGUNG}`, { as: ADM, body: { displayName: h2.display_name, legalName: h2.legal_name, taxCode: h2.tax_code, address: h2.address, invoiceEmail: h2.invoice_email, active: true, expectedUpdatedAt: h2.updated_at } });
@@ -236,7 +236,7 @@ test("Ruling D17 (b) của điều phối: PUT đặt 'Đang dùng' = false cho 
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "owner_company_keep_active");
   assert.match(r.json.error.message, /đổi công ty chủ sang hồ sơ khác trước/);
-  assert.doesNotMatch(r.text, /Toàn quyền|SQLITE|constraint/i);
+  assert.doesNotMatch(r.text, /Toàn quyền|Quản trị hệ thống|SQLITE|constraint/i);
   assert.equal(hoSo(w, CT).active, 1);
   assert.equal(logCount(w, CT), log);
   r = await sua(w, SUP, CT, "Công ty TNHH Tour Đảo (sửa thử)");

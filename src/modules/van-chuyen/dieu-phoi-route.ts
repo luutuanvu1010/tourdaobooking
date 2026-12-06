@@ -40,8 +40,8 @@ export const CAN_DIEU_PHOI = () => error(403, "forbidden", "Tài khoản này kh
  * (người không xếp xe đã bị 403 `CAN_DIEU_PHOI` trước) — giữ để tách lớp sau không thiếu câu.
  */
 const CAU_CAN_VUOT: Record<LopVuot, string> = {
-  QUAN_TRI: "Chỉ Quản trị hoặc Toàn quyền phá lệ được.",
-  KHAN_CAP: "Chỉ Bán hàng, Quản trị, Toàn quyền điều chỉnh khẩn cấp được.",
+  QUAN_TRI: "Chỉ Quản trị hoặc Quản trị hệ thống phá lệ được.",
+  KHAN_CAP: "Chỉ Bán hàng, Quản trị, Quản trị hệ thống điều chỉnh khẩn cấp được.",
 };
 export const canVuot = (lop: LopVuot) => error(403, "forbidden", CAU_CAN_VUOT[lop]);
 export const KHONG_CO_CHUYEN = () => error(404, "not_found", "Không tìm thấy chuyến.");

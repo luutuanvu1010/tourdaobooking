@@ -386,7 +386,7 @@ async function kiemMaHienCoNoi(
 }
 
 /** ADR-0074 điều 7: câu 409 khi tài khoản giữ Quản trị / Toàn quyền / Kế toán định bật yếu tố email (nguyên văn kế hoạch Phần C Task 3). */
-export const EMAIL_VAI_LON = (): Response => error(409, "email_not_allowed", "Tài khoản Quản trị, Toàn quyền, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực."); // ADR-0238 Đ2
+export const EMAIL_VAI_LON = (): Response => error(409, "email_not_allowed", "Tài khoản Quản trị, Quản trị hệ thống, Kế toán và người giữ Quyền xoá chỉ dùng ứng dụng xác thực."); // ADR-0238 Đ2
 
 /**
  * Bước 1 tự bật / đổi yếu tố email (Phần C Task 3; route `POST /api/account/mfa/email/start` ở accounts): hạn mức gửi theo TÀI KHOẢN `mfa-mail:<id>` (3 thư / 15

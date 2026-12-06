@@ -125,6 +125,15 @@ test("bảng từ: bộ quét bỏ chú thích, bắt chuỗi thường, chuỗi
   assert.equal(viPham("/api/app-config"), null);
 });
 
+// Đặc tả 2026-12-06-doi-ten-toan-quyen mục 2: chữ T hoa hoặc hoa cả cụm thì chặn; chữ thường theo nghĩa thông thường thì không.
+test("bảng từ: «Toàn quyền» (chữ T hoa, hoặc hoa cả cụm) bị bắt; «toàn quyền quyết định» và tên mới «Quản trị hệ thống» thì không", () => {
+  assert.ok(viPham("Chỉ Toàn quyền được xoá nhiều đơn một lượt."));
+  assert.ok(viPham("Toàn Quyền"));
+  assert.ok(viPham("CHỈ TOÀN QUYỀN"));
+  assert.equal(viPham("Người lập đơn được toàn quyền quyết định giờ đón."), null);
+  assert.equal(viPham("Chỉ Quản trị hệ thống được xoá nhiều đơn một lượt."), null);
+});
+
 test("bảng từ: chữ đã loại không xuất hiện ở giao diện, trợ giúp, câu báo máy chủ (ADR-0130)", () => {
   const loi: string[] = [];
   for (const tep of TEP) {

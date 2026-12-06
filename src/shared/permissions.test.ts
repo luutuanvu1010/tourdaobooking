@@ -684,6 +684,17 @@ test("quyenHienThi (ADR-0042): người xem không giữ Toàn quyền thấy SU
   assert.deepEqual(quyenHienThi(["SUPER_ADMIN", "ADMIN"], true), ["ADMIN", "SUPER_ADMIN"]);
 });
 
+// Đặc tả 2026-12-06-doi-ten-toan-quyen (chủ duyệt 06/12): tên mới «Quản trị hệ thống» cũng bắt đầu bằng «Quản trị», nên vai ẩn phải so TRỌN nhãn — dò chữ
+// «Quản trị» nằm trong chuỗi thì vẫn xanh dù người khác thấy nhãn của quyền cao nhất.
+test("vai ẩn (ADR-0042) sau khi đổi tên quyền cao nhất: người xem không giữ quyền cao nhất thấy trọn nhãn «Quản trị»; người giữ thấy «Quản trị hệ thống»", () => {
+  const nhan = (perms: PermissionCode[], thayVaiAn: boolean) => quyenHienThi(perms, thayVaiAn).map((p) => PERMISSION_LABEL[p]);
+  assert.equal(PERMISSION_LABEL.SUPER_ADMIN, "Quản trị hệ thống");
+  assert.deepEqual(nhan(["SUPER_ADMIN"], false), ["Quản trị"]);
+  assert.deepEqual(nhan(["ADMIN", "SUPER_ADMIN"], false), ["Quản trị"]);
+  assert.deepEqual(nhan(["SUPER_ADMIN"], true), ["Quản trị hệ thống"]);
+  assert.deepEqual(nhan(["ADMIN", "SUPER_ADMIN"], true), ["Quản trị", "Quản trị hệ thống"]);
+});
+
 // ADR-0047 A2: "order.passenger.write mang giá trị bằng order.modify — ai lập, sửa được đơn thì nhập được tên khách của đơn đó". SUY TỪ MATRIX (không
 // chép tay): ai đổi một ô của một trong hai hàng mà quên hàng kia thì đỏ ở đây — tách ô nhập tên khách khỏi ô sửa đơn phải là quyết định có chủ đích.
 test("ADR-0047 A2: order.passenger.write = order.modify ở MỌI cột quyền (suy từ MATRIX)", () => {

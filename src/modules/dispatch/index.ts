@@ -64,7 +64,7 @@ const STALE = () => error(409, "stale", "Hướng dẫn viên của đơn vừa 
 const CANCEL_FORBIDDEN = () => error(403, "forbidden", "Chỉ hướng dẫn viên đang phụ trách đơn mới huỷ được đơn theo cách này.");
 const NOT_CONFIRMED = () => error(409, "not_editable", "Chỉ huỷ được đơn đã xác nhận qua đường này; đơn chưa xác nhận hoặc đã huỷ không dùng được.");
 const DEPARTED = () => error(409, "departed", "Tour đã qua ngày đi — hướng dẫn viên không huỷ được nữa. Nhờ văn phòng huỷ nếu cần.");
-const MONEY_EDIT_DEPARTED = () => error(409, "departed", "Đơn đã qua ngày đi — không sửa số khách được nữa. Cần sửa, nhờ tài khoản Toàn quyền.");
+const MONEY_EDIT_DEPARTED = () => error(409, "departed", "Đơn đã qua ngày đi — không sửa số khách được nữa. Cần sửa, nhờ tài khoản Quản trị hệ thống.");
 const HANDLER_RACED = () => error(409, "stale", "Đơn vừa được người khác đổi, hãy tải lại rồi thử lại.");
 /** Chốt "Nhận" (ADR-0030 S20-5, lệch có chủ ý 5.1 — `docs/SYSTEM-DESIGN.md` §16): áp CHỈ cho tự nhận đơn chưa có người, không áp cho "giao". */
 const CLAIM_PARTNER_FORBIDDEN = () => error(403, "forbidden", "Tài khoản có quyền Đối tác không làm Hướng dẫn viên được.");
@@ -82,7 +82,7 @@ const REFUSE_TOO_LATE = () => error(409, "too_late", "Đơn đi hôm nay hoặc 
 /** ADR-0032 điều 5: hết lượt Từ chối — câu nguyên văn ADR. */
 const REFUSE_LIMIT = () => error(409, "refuse_limit", CAU_HET_LUOT);
 /** ADR-0032 (G6): không có dòng cài đặt hạn mức hiệu lực — không đoán con số (khuôn mốc 6 giờ). Thực tế không xảy ra (dòng gieo + trigger cấm xoá + R-DSP-7). */
-const REFUSE_POLICY_MISSING = () => error(503, "refuse_policy_missing", "Chưa có cài đặt hạn mức Từ chối — báo Toàn quyền.");
+const REFUSE_POLICY_MISSING = () => error(503, "refuse_policy_missing", "Chưa có cài đặt hạn mức Từ chối — báo Quản trị hệ thống.");
 const DA_GIAO = () => error(409, "order_delivered", "Đơn đã ở bước Khách đã trả đủ: không sửa, huỷ hay đổi Hướng dẫn viên được nữa. Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”.");
 
 /**
@@ -111,7 +111,7 @@ async function nguoiHanMuc(db: D1Database): Promise<(StaffAccount & { partyId: s
   });
 }
 const HDV_NOT_FOUND = () => error(404, "not_found", "Không tìm thấy hướng dẫn viên.");
-const HAN_MUC_FORBIDDEN = () => error(403, "forbidden", "Chỉ Toàn quyền đổi được hạn mức Từ chối.");
+const HAN_MUC_FORBIDDEN = () => error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được hạn mức Từ chối.");
 
 /** Người dùng `staffId` có phải người phụ trách ĐANG MỞ của đơn `orderId` không. Gốc lắp ráp tiêm vào `ctx.isAssigned` (ADR-0007 điều 4(b)). */
 export const isOrderHandler = (db: D1Database, staffId: string, orderId: string): Promise<boolean> => isHandler(db, staffId, orderId);

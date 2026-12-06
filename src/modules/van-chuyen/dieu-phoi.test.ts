@@ -164,7 +164,7 @@ test("TC-42 (Q2 = (a); ADR-0104 Đ1): Bán hàng TẠO chuyến trong 6 giờ �
   const d2 = await don(w, { ngay: inDays(2), gio: "07:30" });
   const cam = await xep(w, SALES, xa, [{ legId: d2.legId, soSuat: 2 }], { camKetPhaLe: { lyDo: "PHA_LE_SU_CO" } });
   assert.equal(cam.status, 403, cam.text);
-  assert.equal(cam.json.error.message, "Chỉ Quản trị hoặc Toàn quyền phá lệ được.");
+  assert.equal(cam.json.error.message, "Chỉ Quản trị hoặc Quản trị hệ thống phá lệ được.");
   assert.equal(w.q("SELECT count(*) n FROM vc_trip_event WHERE kind = 'ALLOCATED' AND trip_id = ?", xa.chuyen.id)[0].n, 0, "403 thì không ghi");
 });
 
@@ -518,7 +518,7 @@ test("Đợt 7 bài 4 (tiêu chí 4, Review Focus 2, hàng rào 2; ADR-0104 Đ1)
   for (const [m, url, body] of ca) {
     const r = await w.call(m, url, { as: SALES, body });
     assert.equal(r.status, 403, `${m} ${url}: ${r.text}`);
-    assert.match(r.json.error.message, /Chỉ Quản trị hoặc Toàn quyền phá lệ/);
+    assert.match(r.json.error.message, /Chỉ Quản trị hoặc Quản trị hệ thống phá lệ/);
   }
   assert.equal(w.q("SELECT count(*) n FROM vc_trip_event")[0].n, truoc, "403 thì không ghi");
   // Vế DƯỚI mốc (cùng ba route, chuyến 2 giờ tới): Bán hàng gửi cờ cam kết (kèm điều chỉnh khẩn cấp mốc ở lệnh khoá) → qua cổng, 200.

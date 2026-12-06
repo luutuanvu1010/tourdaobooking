@@ -7,7 +7,7 @@ import { auditStatement } from "../audit";
 import { loaiCoThe, type LoaiCoThe } from "./vai.ts";
 import { chinhSachHienHanh, chinhSachRiengTuHienHanh, doiChinhSachStatement, type ChinhSachDangKyRow } from "./repository.ts";
 
-export const CAM_CHINH_SACH = () => error(403, "forbidden", "Chỉ Toàn quyền đổi được chính sách đăng ký.");
+export const CAM_CHINH_SACH = () => error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được chính sách đăng ký.");
 const DA_DOI = () => error(409, "stale", "Chính sách đăng ký vừa được người khác đổi. Hãy tải lại rồi làm lại.");
 const CHUA_RIENG_TU = () => error(409, "no_privacy_policy", "Chưa có chính sách riêng tư đang hiệu lực nên chưa mở được đăng ký. Hãy đăng chính sách riêng tư trước.");
 

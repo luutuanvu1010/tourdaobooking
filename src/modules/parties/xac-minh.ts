@@ -54,7 +54,7 @@ export function lyDoKhongChapNhan(v: { loai: string; daGop: boolean; coAnh: bool
 
 export function loiLoChapNhan(e: unknown): { status: 409; code: string; message: string } | null {
   const m = e instanceof Error ? e.message : "";
-  if (m.includes("person_document_cccd_other_person")) return { status: 409, code: "document_number_taken", message: "Số giấy tờ này đã thuộc một hồ sơ khác — không chấp nhận được. Hãy từ chối với lý do «Số giấy tờ đã thuộc hồ sơ khác» hoặc báo Toàn quyền." };
+  if (m.includes("person_document_cccd_other_person")) return { status: 409, code: "document_number_taken", message: "Số giấy tờ này đã thuộc một hồ sơ khác — không chấp nhận được. Hãy từ chối với lý do «Số giấy tờ đã thuộc hồ sơ khác» hoặc báo Quản trị hệ thống." };
   if (m.includes("self_submission_decider_is_author")) return { status: 409, code: "verify_self", message: "Không xác minh phiếu của chính mình." };
   // Cùng một người bấm ở hai thẻ trong cùng mili-giây: lô sau thấy mình "thắng" (cùng decided_by, decided_at) và đụng dòng xác minh cùng mã ⇒ 409, không 500.
   if (m.includes("verification_no_replace")) return { status: 409, code: "submission_not_pending", message: "Phiếu đã được xử lý hoặc đã rút." };

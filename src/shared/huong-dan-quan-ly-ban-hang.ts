@@ -29,7 +29,7 @@ Vé được bật phải chờ người kiểm vé báo còn vé rồi đơn m�
       noiDung: `1. Vào [[Dịch vụ & giá]], tìm dịch vụ.
 2. Bấm nút **⋯** cuối dòng rồi chọn [[Ngừng bán]]. Dòng đó hiện chữ **Đã ngừng bán**, và người lập đơn không chọn được dịch vụ này nữa.
 3. Khi bán lại được, bấm **⋯** rồi chọn [[Mở bán lại]].
-4. Không bán nữa hẳn: bấm **⋯** ở dịch vụ đã ngừng bán rồi chọn [[Xoá]] (cần «Quyền xoá»). Dịch vụ còn dùng ở đâu thì Nền tảng báo để gỡ trước. Chỉ Toàn quyền khôi phục được dịch vụ đã xoá.`,
+4. Không bán nữa hẳn: bấm **⋯** ở dịch vụ đã ngừng bán rồi chọn [[Xoá]] (cần «Quyền xoá»). Dịch vụ còn dùng ở đâu thì Nền tảng báo để gỡ trước. Chỉ Quản trị hệ thống khôi phục được dịch vụ đã xoá.`,
     },
     {
       tieuDe: "Lấy bảng giá mới từ Google Sheet",
@@ -42,8 +42,8 @@ Không bấm thì Nền tảng vẫn tự đồng bộ mỗi 15 phút. Giá Qu�
     {
       tieuDe: "Việc cần nhờ người khác",
       noiDung: `- Sửa giá, sửa nhóm dịch vụ: nhờ Quản trị.
-- Công tắc **Nhân viên tự kiểm vé đơn mình lập**: nhờ người giữ Toàn quyền.
-- Gán hoặc gỡ vai trò Quản lý bán hàng cho người khác: chỉ Quản trị hoặc Toàn quyền làm được, Nhân sự không làm được.`,
+- Công tắc **Nhân viên tự kiểm vé đơn mình lập**: nhờ người giữ Quản trị hệ thống.
+- Gán hoặc gỡ vai trò Quản lý bán hàng cho người khác: chỉ Quản trị hoặc Quản trị hệ thống làm được, Nhân sự không làm được.`,
     },
   ],
 };

@@ -13,7 +13,7 @@ import { addDays, ngayDayDu } from "./vn-date.ts";
 
 export const CAU_KHONG_CO_QUYEN_XEM = "Bạn không có quyền xem trang này.";
 /** Thay ô tìm đối tác ở người không qua cổng của route tìm người hưởng (xem `coTheTimDoiTac`). */
-export const CAU_CHUA_TIM_DUOC_DOI_TAC = "Tài khoản của bạn chưa tìm được đối tác theo tên. Cần đặt mức riêng cho một đối tác thì nhờ Quản trị hoặc Toàn quyền.";
+export const CAU_CHUA_TIM_DUOC_DOI_TAC = "Tài khoản của bạn chưa tìm được đối tác theo tên. Cần đặt mức riêng cho một đối tác thì nhờ Quản trị hoặc Quản trị hệ thống.";
 /**
  * Hộp xác nhận khi ngừng dòng «Mọi dịch vụ» của công ty chủ CŨ (việc 15: máy chủ cùng lô mở dòng thay cho công ty chủ hiện tại — `cachNgung = NGUNG_VA_THAY`).
  * Dòng «Mọi dịch vụ» của công ty chủ hiện tại không có nút ngừng (máy chủ 409), thay bằng `CAU_MOI_DICH_VU_LUON_GIU`.
@@ -719,7 +719,7 @@ export function huyHieuPhu(kq: KetQuaPhu): { tong: "xam" | "la" | "do" | "cat"; 
 export const cauSapApLoai = (tuNgay: string): string => `Có thay đổi sắp áp dụng từ ${ngayVN(tuNgay)}`;
 
 // Thẻ «Loại đối tác» (Task 9)
-export const CAU_XEP_LOAI = "Xếp một đối tác vào vai trò: làm ở hồ sơ của đối tác trong Danh bạ (Quản trị, Toàn quyền).";
+export const CAU_XEP_LOAI = "Xếp một đối tác vào vai trò: làm ở hồ sơ của đối tác trong Danh bạ (Quản trị, Quản trị hệ thống).";
 export const CAU_LOAI_CHUA_THEO_CAP = "Chưa theo cấp độ đại lý nào";
 export const CAU_LOAI_CHUA_CO_MUC_RIENG = "Vai trò này chưa có mức riêng.";
 export const cauLoaiTheoCap = (tenCap: string, tuNgay: string): string => `Đang theo cấp ${tenCap} · áp dụng từ ${ngayVN(tuNgay)}`;

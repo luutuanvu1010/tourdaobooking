@@ -50,7 +50,7 @@ function hienOk(text: string | null): void {
 }
 
 if (!can(staff, "ledger.view")) {
-  trangThaiToanTrang("403", { cau: "Trang Khoá sổ tháng chỉ Kế toán và Toàn quyền xem được.", trangDau: homeRedirect(staff) ?? "/" });
+  trangThaiToanTrang("403", { cau: "Trang Khoá sổ tháng chỉ Kế toán và Quản trị hệ thống xem được.", trangDau: homeRedirect(staff) ?? "/" });
 } else {
   /** Có ô khoá thật (hỏi bảng quyền) — cộng với `coTheKhoa` máy chủ báo (còn tháng để khoá). */
   const duocKhoa = can(staff, "ledger.period.close");

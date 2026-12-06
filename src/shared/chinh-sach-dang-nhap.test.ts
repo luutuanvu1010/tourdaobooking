@@ -19,7 +19,7 @@ test("kiemThayDoiChinhSach: nhận danh sách hợp lệ; từ chối SUPER_ADMI
   assert.deepEqual(ok, { ok: true, value: [{ permissionCode: "SALES", multi: true, banDangXem: null }, { permissionCode: "HR", multi: false, banDangXem: "abc" }] });
   const sa = kiemThayDoiChinhSach([{ permissionCode: "SUPER_ADMIN", multi: false, banDangXem: null }]);
   assert.equal(sa.ok, false);
-  assert.match((sa as { message: string }).message, /Toàn quyền luôn được nhiều máy/);
+  assert.match((sa as { message: string }).message, /Quản trị hệ thống luôn được nhiều máy/);
   for (const bad of [
     undefined, [], "SALES", [{ permissionCode: "BOSS", multi: true, banDangXem: null }],
     [{ permissionCode: "SALES", multi: true, banDangXem: null }, { permissionCode: "SALES", multi: false, banDangXem: null }],

@@ -112,7 +112,7 @@ export function classifyOrderError(e: ErrorInput, ctx: ErrorContext): Banner {
     return banner("warning", fallback, { lines: [{ text: "Mở dịch vụ đó, chọn Đón hoặc Không đón, lưu rồi xác nhận lại." }], focusService: m ? Number(m[1]) - 1 : null });
   }
   if (e.status === 503 && e.code === "moc_toi_thieu_chua_co") {
-    return banner("danger", fallback, { lines: [{ text: "Chưa lưu, xác nhận hay sửa chuyến có giờ đón được cho tới khi Toàn quyền đặt chính sách điều phối." }] });
+    return banner("danger", fallback, { lines: [{ text: "Chưa lưu, xác nhận hay sửa chuyến có giờ đón được cho tới khi Quản trị hệ thống đặt chính sách điều phối." }] });
   }
   if (e.status === 400 && e.code === "catalog_unavailable") {
     return banner("danger", fallback, { lines: [{ text: "Chọn lại dịch vụ này từ danh mục." }], focusService: serviceIndexOf(e.message) });

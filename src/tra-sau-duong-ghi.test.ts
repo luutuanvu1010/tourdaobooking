@@ -162,7 +162,7 @@ async function donHetNo(w: W): Promise<{ id: string; updatedAt: string }> {
 test("ADR-0188 câu a, b, c: ba hằng của đường đổi bên đặt đúng nguyên văn ADR (bài DUY NHẤT so nguyên câu)", () => {
   const tep = DOC_TEP("src/modules/orders/tra-sau-cong.ts");
   const hang = (ten: string): string => new RegExp(`${ten} = "([^"]+)"`).exec(tep)?.[1] ?? "";
-  assert.equal(hang("CAU_DOI_BEN_KHONG_HAN_MUC"), "Đơn trả sau đã xác nhận chỉ đổi được sang bên đặt có hạn mức trả sau còn hiệu lực. Nhờ Quản trị hoặc Toàn quyền cấp hạn mức cho bên mới, hoặc giữ bên đặt cũ.");
+  assert.equal(hang("CAU_DOI_BEN_KHONG_HAN_MUC"), "Đơn trả sau đã xác nhận chỉ đổi được sang bên đặt có hạn mức trả sau còn hiệu lực. Nhờ Quản trị hoặc Quản trị hệ thống cấp hạn mức cho bên mới, hoặc giữ bên đặt cũ.");
   assert.equal(hang("CAU_DOI_BEN_QUA_HAN"), "Bên đặt mới còn đơn trả sau quá hạn chưa thanh toán nên chưa nhận thêm đơn trả sau.");
   assert.equal(hang("CAU_DOI_BEN_KHACH_LE"), "Đơn trả sau đã xác nhận phải có bên đặt là đối tác có hạn mức trả sau — không đổi sang khách lẻ được.");
 });

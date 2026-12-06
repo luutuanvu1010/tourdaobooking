@@ -14,7 +14,7 @@ const I1 = "0d250000-0000-4000-8000-0000000000a1"; // vai IT = Quản trị + To
 const I2 = "0d250000-0000-4000-8000-0000000000a2"; // vai IT thứ hai
 const BH = "0d250000-0000-4000-8000-0000000000b1"; // nhân viên bán hàng (không giữ SUPER_ADMIN)
 const BK = "0d250000-0000-4000-8000-0000000000b2"; // nhân viên bán hàng kiểu cũ (chưa gán vai)
-const CAU ="Hệ thống phải còn ít nhất một Toàn quyền đang hoạt động.";
+const CAU ="Hệ thống phải còn ít nhất một Quản trị hệ thống đang hoạt động.";
 
 type W = ReturnType<typeof setup>;
 function setup(them: ("C")[] = []) {

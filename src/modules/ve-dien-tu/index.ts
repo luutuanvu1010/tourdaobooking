@@ -100,7 +100,7 @@ const coQuyenLo = (staff: NguoiHoi, nguon: NguonVe, chiXem = false): boolean =>
 /** Các nguồn người gọi được thấy ở một danh sách; rỗng ⇒ route trả 403. */
 const nguonDuocXem = (staff: NguoiHoi, chiXem: boolean): NguonVe[] => NGUON_VE.filter((n) => coQuyenLo(staff, n, chiXem));
 /** ADR-0217 Đ3 (chủ chốt 18/11): huỷ KHÔNG QUAY LẠI ĐƯỢC với vé / lô hãng ngoài đã từng cấp cho đơn cần thêm ô `ve.huy-hang-ngoai` (Quản lý bán hàng, Quản trị — gồm Điều hành chung — và Toàn quyền). Vé và lô Tour Đảo giữ `ve.phat-hanh`. */
-const KHONG_QUYEN_HUY_HANG_NGOAI = () => error(403, "forbidden", "Chỉ Quản lý bán hàng, Quản trị hoặc Toàn quyền được huỷ vé hoặc lô vé hãng ngoài đã cấp cho đơn.");
+const KHONG_QUYEN_HUY_HANG_NGOAI = () => error(403, "forbidden", "Chỉ Quản lý bán hàng, Quản trị hoặc Quản trị hệ thống được huỷ vé hoặc lô vé hãng ngoài đã cấp cho đơn.");
 const KHONG_THAY = () => error(404, "not_found", "Không tìm thấy lô vé.");
 const BAD_JSON = () => error(400, "invalid_input", "Nội dung gửi lên không hợp lệ.");
 /** Số sê-ri mới (ADR-0217 Đ1, Hiến chương 5.26): máy chủ cấp, `crypto.getRandomValues`. Không bí mật. `dung` tránh trùng trong cùng một lần cấp. */
@@ -979,7 +979,7 @@ export const veDienTuModule: AppModule = {
     // DANH SÁCH LƯỢT ĐÃ DÙNG ĐỂ BỎ (ADR-0175 Đ3 mục 7): Quản trị, Toàn quyền bỏ lượt quét bất kỳ lúc nào, nên màn theo dõi người quét liệt kê lượt «đã dùng» chưa bỏ của ngày. Người khác 403.
     // Chỉ id lượt, giờ, tên người quét, tên dịch vụ in trên vé, 4 ký tự cuối: không mã vé, không khách, SĐT, giá. Bỏ lượt đi qua `POST /api/ve/quet/:id/bo` (lý do bắt buộc, nhật ký).
     route("GET", "/api/ve/luot-quet", "office", async ({ env, request, staff, nhanNhanVien }) => {
-      if (!can(staff, "ve.doi-chieu.view") || !passesAdminGate(staff)) return error(403, "forbidden", "Chỉ Quản trị, Toàn quyền xem danh sách lượt quét để bỏ.");
+      if (!can(staff, "ve.doi-chieu.view") || !passesAdminGate(staff)) return error(403, "forbidden", "Chỉ Quản trị, Quản trị hệ thống xem danh sách lượt quét để bỏ.");
       const ngay = ngayHoi(request);
       if (ngay === null) return error(400, "invalid_input", "Ngày không hợp lệ (cần dạng năm-tháng-ngày).");
       const rows = await luotDaTinhTheoNgay(env.DB, ngay);

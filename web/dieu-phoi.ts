@@ -114,7 +114,7 @@ function ve(): void {
   const s = soLieuDieuPhoi(l, viec.length);
   const rong = l.canhBao.find((w) => w.loai === "CHINH_SACH_RONG");
   const daiRong = document.getElementById("dp-chinh-sach-rong");
-  if (rong && !daiRong) bannerEl.prepend(Object.assign(dai("warning", rong.nhan, ["Chưa lưu, xác nhận hay sửa chuyến có giờ đón được cho tới khi Toàn quyền đặt chính sách điều phối."]), { id: "dp-chinh-sach-rong" }));
+  if (rong && !daiRong) bannerEl.prepend(Object.assign(dai("warning", rong.nhan, ["Chưa lưu, xác nhận hay sửa chuyến có giờ đón được cho tới khi Quản trị hệ thống đặt chính sách điều phối."]), { id: "dp-chinh-sach-rong" }));
   if (!rong) daiRong?.remove();
 
   const moc = [s.satMoc ? `${s.satMoc} sắp tới hạn chốt` : null, s.quaMoc ? `${s.quaMoc} quá hạn chốt` : null].filter(Boolean).join(" · ");

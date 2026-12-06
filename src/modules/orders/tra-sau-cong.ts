@@ -185,7 +185,7 @@ export function dichLoiLoHuy(e: unknown, qua: QuaCongHuy, laDoiTac: boolean): Re
 }
 
 // ADR-0188 mục 3: câu riêng của đường đổi bên đặt. KHÔNG dùng `kq.cau` của billing — câu đó bảo «chọn thanh toán ngay», việc không làm được sau xác nhận (hình thức đã khoá).
-export const CAU_DOI_BEN_KHONG_HAN_MUC = "Đơn trả sau đã xác nhận chỉ đổi được sang bên đặt có hạn mức trả sau còn hiệu lực. Nhờ Quản trị hoặc Toàn quyền cấp hạn mức cho bên mới, hoặc giữ bên đặt cũ.";
+export const CAU_DOI_BEN_KHONG_HAN_MUC = "Đơn trả sau đã xác nhận chỉ đổi được sang bên đặt có hạn mức trả sau còn hiệu lực. Nhờ Quản trị hoặc Quản trị hệ thống cấp hạn mức cho bên mới, hoặc giữ bên đặt cũ.";
 export const CAU_DOI_BEN_QUA_HAN = "Bên đặt mới còn đơn trả sau quá hạn chưa thanh toán nên chưa nhận thêm đơn trả sau.";
 export const CAU_DOI_BEN_KHACH_LE = "Đơn trả sau đã xác nhận phải có bên đặt là đối tác có hạn mức trả sau — không đổi sang khách lẻ được.";
 /** Mã không đạt của `kiemTraSau` → câu của đường đổi bên. `vuot_han_muc` không xảy ra với `soTienDon: 0` (ADR-0188 mục 1.2); nếu có, bên mới cũng không nhận thêm được ⇒ câu a. */

@@ -12,7 +12,7 @@ const roleAssignmentProblem = (a: Omit<Parameters<typeof roleAssignmentProblemGo
 const tuDoiQuyenCuaMinh = (cur: Parameters<typeof tuDoiQuyenCuaMinhGoc>[0], next: Parameters<typeof tuDoiQuyenCuaMinhGoc>[1], cs: ChinhSachQuyenXoa = CHINH_SACH_QUYEN_XOA_TAT) => tuDoiQuyenCuaMinhGoc(cur, next, cs);
 
 const VAI_QUAN_LY = "Chỉ người phụ trách hệ thống mới gán hoặc gỡ vai trò Giám đốc, Điều hành chung, Kế toán, IT, Hành chính nhân sự.";
-const TIEN = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Toàn quyền) làm việc này."; // ADR-0090 đ1, nguyên văn
+const TIEN = "Tài khoản giữ tiền — chỉ người phụ trách hệ thống (Quản trị hệ thống) làm việc này."; // ADR-0090 đ1, nguyên văn
 const assignment = (roles: RoleAssignment["roles"], extra: Partial<RoleAssignment> = {}): RoleAssignment => ({ roles, adds: [], removes: [], reason: null, ...extra });
 
 test("danh mục: đủ 16 vai, 10 nội bộ + 6 bên ngoài (ADR-0044 thêm vai IT; ADR-0040 D3 thêm vai Tài xế công ty; ADR-0048 D2 thêm vai Tài xế đối tác; ADR-0071 thêm vai Hành chính nhân sự; ADR-0169 thêm vai Quản lý bán hàng), bộ mặc định là mã quyền hợp lệ", () => {
@@ -303,7 +303,7 @@ test("roleAssignmentProblem (ADR-0048 B2.2): vai Tài xế đối tác không đ
 test("nhãn lời thường", () => {
   assert.equal(rolesLabel(["SALES_STAFF", "ACCOUNTANT"]), "Nhân viên kinh doanh, Kế toán");
   assert.equal(rolesLabel([]), "chưa gán vai trò");
-  assert.equal(permissionsLabel(["SUPER_ADMIN", "INTERN"]), "Toàn quyền, Thực tập");
+  assert.equal(permissionsLabel(["SUPER_ADMIN", "INTERN"]), "Quản trị hệ thống, Thực tập");
   assert.equal(permissionsLabel([]), "không có quyền");
 });
 
@@ -426,8 +426,8 @@ const XOA_CHI_TQ = { forbidden: true, message: CAU_QUYEN_XOA_CHI_TOAN_QUYEN };
 const XOA_THIEU_GOC = { forbidden: false, message: CAU_QUYEN_XOA_THIEU_GOC };
 
 test("ADR-0238 Đ2: hai câu nguyên văn; danh sách chỉ-Toàn-quyền-cấp là danh sách RIÊNG (không vào SUPER_ADMIN_GRANTED, không vào QUAN_TRI_GRANTED); gốc của luật kéo theo", () => {
-  assert.equal(CAU_QUYEN_XOA_CHI_TOAN_QUYEN, "Chỉ Toàn quyền mới cấp hoặc gỡ Quyền xoá.");
-  assert.equal(CAU_QUYEN_XOA_THIEU_GOC, "Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán hoặc Quản lý bán hàng. Nhờ Toàn quyền gỡ Quyền xoá trước khi bỏ các quyền đó.");
+  assert.equal(CAU_QUYEN_XOA_CHI_TOAN_QUYEN, "Chỉ Quản trị hệ thống mới cấp hoặc gỡ Quyền xoá.");
+  assert.equal(CAU_QUYEN_XOA_THIEU_GOC, "Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán hoặc Quản lý bán hàng. Nhờ Quản trị hệ thống gỡ Quyền xoá trước khi bỏ các quyền đó.");
   assert.deepEqual([...TOAN_QUYEN_GRANTED], ["DATA_TRASH"]);
   assert.deepEqual([...GOC_CUA_QUYEN_XOA], ["ADMIN", "ACCOUNTING", "SALES_MANAGER"]);
   assert.equal(SUPER_ADMIN_GRANTED.includes("DATA_TRASH"), false, "canManageAccount đọc SUPER_ADMIN_GRANTED: Quản trị sẽ mất quyền quản lý người giữ mã");

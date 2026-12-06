@@ -17,7 +17,7 @@ export const HD_QUAN_TRI: NhomHuongDan = {
       noiDung: `### Trên máy tính
 - **Đầu menu**: [[Trang chủ]], [[Đơn hàng]], [[Danh bạ]], [[Quét vé]].
 - Nhóm **VẬN CHUYỂN**: [[Điều phối xe]], [[Xe đang chạy]], [[Đề nghị chuyển khách]], [[Xe & giấy tờ]] (gộp [[Xe]], [[Lịch xe bận]], [[Giấy tờ sắp hết hạn]]) và [[Giá & chi phí]].
-- Nhóm **TIỀN**: [[Điều chỉnh công nợ]]; [[Khoá sổ tháng]] chỉ Toàn quyền thấy.
+- Nhóm **TIỀN**: [[Điều chỉnh công nợ]]; [[Khoá sổ tháng]] chỉ Quản trị hệ thống thấy.
 - Nhóm **THIẾT LẬP**: [[Hoa hồng đối tác]], [[Luật bán]], [[Nhà cung cấp]], [[Dịch vụ & giá]], [[Đặc điểm dịch vụ]], [[Địa điểm]], [[Loại giấy tờ cá nhân]], [[Loại giấy tờ xe]], [[Lý do điều phối]], [[Quản lý tài khoản]].
 - **Chân menu**: [[Của tôi]], [[Hỗ trợ]], [[Nhật ký thay đổi]].
 
@@ -168,7 +168,7 @@ Mở [[Xe & giấy tờ]], chọn [[Giấy tờ sắp hết hạn]] (điện tho
 - Quản trị chỉ duyệt, không gửi yêu cầu, không thấy sổ công nợ hay yêu cầu đã quyết.
 - Quá 7 ngày không ai quyết thì yêu cầu hết hạn, số dư giữ nguyên.
 - Lúc bạn bấm [[Duyệt]], máy kiểm lại trần và số dư; không đạt thì không đổi.
-- Toàn quyền gửi được yêu cầu nhưng không tự duyệt yêu cầu của mình.`,
+- Quản trị hệ thống gửi được yêu cầu nhưng không tự duyệt.`,
     },
     {
       tieuDe: "Các danh mục cài đặt",
@@ -181,13 +181,13 @@ Mở [[Xe & giấy tờ]], chọn [[Giấy tờ sắp hết hạn]] (điện tho
 ### Loại giấy tờ, hạng bằng lái
 Mở [[Loại giấy tờ cá nhân]] (có cả [[Hạng giấy phép lái xe]]) hoặc [[Loại giấy tờ xe]]. Thêm: gõ mã, tên, tick [[Có ngày hết hạn]] nếu cần, thứ tự, [[Thêm]]. Sửa: [[Sửa]], [[Lưu]]. Không xoá, chỉ ngưng dùng.
 
-### Trợ lý Hỗ trợ (chỉ Toàn quyền)
+### Trợ lý Hỗ trợ (chỉ Quản trị hệ thống)
 Mở [[Trợ lý Hỗ trợ]] ở nhóm THIẾT LẬP (điện thoại: trang **Tôi**). Bảy phần, lưu riêng, hiệu lực ngay: **Tình trạng** (bật / tắt, trần chi phí tháng, [[Thử khoá]]), **Ai được dùng**, **Bộ não** (lời nhắc, [[Lưu bộ não]], [[Dùng bản này]]), **Thử trước khi lưu**, **Lời dặn**, **Ngữ cảnh bổ sung** và **Lịch sử hỏi đáp** (không xoá được). Chữ tuỳ chỉnh không được có số điện thoại, email, số tiền.
 
-### Dịch vụ nhập tay (chỉ Toàn quyền bật / tắt)
-Mở [[Cài đặt lập đơn]] ở nhóm THIẾT LẬP, khối **Dịch vụ nhập tay**: [[Bật dịch vụ nhập tay]] hoặc [[Tắt dịch vụ nhập tay]] (mặc định tắt). Khi bật, văn phòng thêm được dịch vụ gõ tay ở form lập đơn ([[+ Dịch vụ nhập tay]]); Đối tác thì không. Khi tắt, dịch vụ nhập tay đã có vẫn giữ, chỉ xem.
+### Dịch vụ nhập tay (chỉ Quản trị hệ thống bật / tắt)
+Mở [[Cài đặt lập đơn]] ở nhóm THIẾT LẬP, khối **Dịch vụ nhập tay**: [[Bật dịch vụ nhập tay]] hoặc [[Tắt dịch vụ nhập tay]] (mặc định tắt). Khi bật, văn phòng thêm được dịch vụ gõ tay ở form lập đơn ([[+ Dịch vụ nhập tay]]); Đối tác thì không. Khi tắt, dịch vụ nhập tay cũ vẫn giữ, chỉ xem.
 
-### Công tắc đơn đối tác (chỉ Toàn quyền)
+### Công tắc đơn đối tác (chỉ Quản trị hệ thống)
 Trang [[Cài đặt lập đơn]]: [[Bật đối tác không nhập tên, SĐT khách]]; [[Bật đối tác không nhập danh sách hành khách]]; [[Tắt đơn đối tác không cần đủ tên khách]] (đang bật); [[Bật đơn đối tác không cần giờ đón]].
 
 ### Lý do điều phối
@@ -217,15 +217,15 @@ Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ l
 - **Xoá được tài khoản, hồ sơ, dịch vụ, vai trò, cấp, mức hoa hồng không?** Được, khi có «Quyền xoá» (bấm [[Xoá]]); trước đó dịch vụ phải ngừng bán, vai trò tắt, cấp khoá, mức ngừng.`,
     },
     {
-      tieuDe: "Chỉ tài khoản Toàn quyền",
-      noiDung: `Toàn quyền làm mọi việc của Quản trị, thêm các việc dưới đây. Menu có thêm [[Chính sách điều phối]], [[Nhật ký]], [[Gửi thông báo]], [[Máy đang đăng nhập]], [[Dữ liệu đã xoá]] ([[Khôi phục]] mọi thứ đã xoá).
+      tieuDe: "Chỉ tài khoản Quản trị hệ thống",
+      noiDung: `Quản trị hệ thống làm mọi việc của Quản trị, thêm việc dưới đây. Menu có thêm [[Chính sách điều phối]], [[Nhật ký]], [[Gửi thông báo]], [[Máy đang đăng nhập]], [[Dữ liệu đã xoá]] ([[Khôi phục]] mọi thứ đã xoá).
 
 ### Tài khoản
-- Gán được vai trò Giám đốc, Điều hành chung, IT, Hành chính nhân sự; sửa được cả tài khoản Quản trị và Hành chính nhân sự.
+- Gán được vai trò Giám đốc, Điều hành chung, IT, Hành chính nhân sự; sửa cả tài khoản Quản trị và Hành chính nhân sự.
 - Tạo tài khoản ở khung [[Thêm tài khoản]], như Hành chính nhân sự.
 
 ### Chế độ bảo trì
-Ở trang Tôi. Khi bật, mọi tài khoản khác (kể cả Quản trị) thấy màn hình bảo trì.
+Ở trang Tôi. Khi bật, mọi tài khoản khác (kể cả Quản trị) thấy màn bảo trì.
 1. Mục [[Chế độ bảo trì]]: chọn **30 phút**, **60 phút**, **120 phút** hoặc giờ dự kiến hoàn tất.
 2. Bấm [[Bật chế độ bảo trì]], đọc cảnh báo, bấm [[Xác nhận bật]] (hoặc [[Quay lại]]).
 3. Đổi giờ: [[Đổi giờ dự kiến]]. Mở lại: [[Tắt chế độ bảo trì]].
@@ -233,7 +233,7 @@ Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ l
 > Lưu ý: chỉ bật khi cột Đăng nhập gần nhất cho thấy mọi người đã dùng bản mới.
 
 ### Gửi thông báo
-1. Mở [[Gửi thông báo]], gõ tiêu đề và nội dung.
+1. Mở [[Gửi thông báo]], gõ tiêu đề, nội dung.
 2. Chọn gửi cho [[Toàn công ty]] hoặc [[Chọn nhóm]]. Tick [[Tin quan trọng]] nếu cần mọi người bấm Đã hiểu.
 3. Bấm [[Gửi thông báo]]. Sau đó: [[Xem ai đã hiểu]], hoặc [[Thu hồi]] (không hoàn tác được).
 
@@ -241,7 +241,7 @@ Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ l
 Mở [[Chính sách điều phối]], sửa [[Hạn chốt trước giờ đón (phút)]], [[Cảnh báo sắp tới hạn chốt (phút)]], [[Khoảng nghỉ tài xế (phút)]], [[Khai lùi tối đa (phút)]], công tắc [[Phải đủ danh sách khách]]. Bấm [[Lưu thành bản mới]], có hiệu lực ngay; bản cũ vào [[Lịch sử bản]]. Liên kết [[Điều kiện theo cỡ xe, hạng bằng ›]] mở trang Điều kiện cho xe chạy.
 
 ### Máy đang đăng nhập
-Mở [[Máy đang đăng nhập]] (điện thoại: trang **Tôi**) xem ai đăng nhập trên máy nào.
+Mở [[Máy đang đăng nhập]] (điện thoại: trang **Tôi**) xem ai đăng nhập máy nào.
 - [[Đăng xuất máy này]]: đăng xuất ngay.
 - Nghi lộ PIN, mất máy: [[Đăng xuất mọi máy + đặt lại PIN]]; PIN mới hiện một lần, gửi riêng cho người đó.
 - **Chính sách đăng nhập**: mỗi quyền chọn Một máy hoặc Nhiều máy (một quyền Nhiều máy là đủ); [[Lưu chính sách]], xem số máy sẽ đăng xuất, [[Xác nhận lưu]].
@@ -249,7 +249,7 @@ Mở [[Máy đang đăng nhập]] (điện thoại: trang **Tôi**) xem ai đăn
 ### Nhật ký, Hỗ trợ, hồ sơ công ty
 - [[Nhật ký]]: tìm theo mã đơn, mã dịch vụ hoặc tên nhân viên.
 - Hỗ trợ: ở [[Việc của nhóm]], thành viên nhóm nhận việc, đổi trạng thái, mức ưu tiên, trả lời; Trưởng nhóm có thêm [[Giao cho người khác]].
-- Hồ sơ công ty trong Danh bạ: sửa tên, mã số thuế, địa chỉ, hotline (dùng ở trang đăng nhập và biên nhận). Thêm hotline mới trước khi đóng cái cũ.`,
+- Hồ sơ công ty trong Danh bạ: sửa tên, mã số thuế, địa chỉ, hotline (dùng ở trang đăng nhập, biên nhận). Thêm hotline mới trước khi đóng cái cũ.`,
     },
   ],
 };

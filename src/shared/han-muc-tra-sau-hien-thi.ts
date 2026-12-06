@@ -57,7 +57,7 @@ export const cauGoiYDienSan = (dangBat: boolean, tenCap: string | null): string 
 
 /** Câu về «Mức tối đa Quản trị được cấp» cho người đang đặt: Toàn quyền không bị giới hạn nên không cần câu. */
 export const cauMucToiDa = (mucToiDa: number | null, khongGioiHan: boolean): string | null =>
-  khongGioiHan ? null : mucToiDa === null ? "Toàn quyền chưa đặt mức tối đa Quản trị được cấp nên Quản trị chưa bật được Trả sau." : `Quản trị đặt được hạn mức tới ${dongTien(mucToiDa)}.`;
+  khongGioiHan ? null : mucToiDa === null ? "Quản trị hệ thống chưa đặt mức tối đa Quản trị được cấp nên Quản trị chưa bật được Trả sau." : `Quản trị đặt được hạn mức tới ${dongTien(mucToiDa)}.`;
 
 /** Ô giờ: số nguyên từ `toiThieu` (1 cho thời hạn trả, 0 cho ân hạn) tới 8760 (365 ngày) — cùng trần với máy chủ (`kiemSoGio`). */
 export function docGio(raw: string, toiThieu: 0 | 1, ten: string): { ok: true; gio: number } | { ok: false; message: string } {

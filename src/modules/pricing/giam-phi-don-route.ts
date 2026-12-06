@@ -12,7 +12,7 @@ import { rateTiers } from "./repository";
 import { laNgay } from "./rules";
 
 export const TRAN_GIAM_PHI_DON = 5_000_000;
-const FORBIDDEN = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị và Toàn quyền được đặt mức giảm phí đưa đón.");
+const FORBIDDEN = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị và Quản trị hệ thống được đặt mức giảm phí đưa đón.");
 const DA_DOI = () => error(409, "stale", "Mức giảm vừa được người khác đổi — tải lại rồi thử lại.");
 
 const dto = (d: DongGiamPhiDon): GiamPhiDonDto => ({ id: d.id, tierCode: d.tier_code, tierName: d.tier_name, amount: d.amount, validFromDate: d.valid_from_date, validToDate: d.valid_to_date, updatedAt: d.updated_at });

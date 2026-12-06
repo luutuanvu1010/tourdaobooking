@@ -89,7 +89,7 @@ const huyVeDuoc = (nguon: Nguon): boolean => (nguon === "TOUR_DAO" ? taoVe : huy
 const huyLoDuoc = (l: { nguon: Nguon; daCap?: boolean }): boolean => (l.nguon === "TOUR_DAO" ? taoVe : nhapLo && (!l.daCap || huyHangNgoai));
 
 if (!nhapLo && !taoVe) {
-  showError(errorEl, "Trang Vé điện tử chỉ Bán hàng, Kế toán, Quản lý bán hàng, Quản trị và Toàn quyền dùng được.");
+  showError(errorEl, "Trang Vé điện tử chỉ Bán hàng, Kế toán, Quản lý bán hàng, Quản trị và Quản trị hệ thống dùng được.");
 } else {
   noiDungEl.hidden = false;
   // Khuôn Danh sách (ADR-0222, đợt D2): hai khối biểu mẫu (Nhập lô mới, Tạo vé Tour Đảo) đóng sẵn; nút phụ ở đầu trang mở / đóng từng khối theo quyền — vừa mở trang

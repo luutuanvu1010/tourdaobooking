@@ -100,7 +100,7 @@ export const CAU_DOI_TAC_CHUA_CO_VAI_TRO = "Tài khoản của bạn chưa đư�
 /** Ca 2: hồ sơ đã mang vai trò được hưởng nhưng đơn nháp lưu từ trước (bên đặt đã lưu là khách hoặc trống) — lưu lại thì máy chủ ép lại bên đặt. */
 export const CAU_NHAP_LUU_TRUOC_KHI_CO_VAI_TRO = "Đơn nháp này lưu khi tài khoản chưa có vai trò đối tác. Bấm Sửa, bấm Lưu thay đổi, rồi bấm Gửi đơn.";
 /** Ca 3: văn phòng bấm Còn vé cho đơn mà người lập là tài khoản Đối tác chưa có vai trò. */
-export const CAU_NGUOI_LAP_CHUA_CO_VAI_TRO = "Người lập đơn là tài khoản Đối tác chưa gán vai trò đối tác. Quản trị, Nhân sự hoặc Toàn quyền gán vai trò ở màn Quản lý tài khoản, rồi người lập bấm Rút lại, Sửa, Lưu thay đổi và Gửi đơn lại.";
+export const CAU_NGUOI_LAP_CHUA_CO_VAI_TRO = "Người lập đơn là tài khoản Đối tác chưa gán vai trò đối tác. Quản trị, Nhân sự hoặc Quản trị hệ thống gán vai trò ở màn Quản lý tài khoản, rồi người lập bấm Rút lại, Sửa, Lưu thay đổi và Gửi đơn lại.";
 export const DOI_TAC_CHUA_CO_VAI_TRO = (cau: string): Response => error(409, "doi_tac_chua_co_vai_tro", cau);
 
 /** ADR-0213 Đ3.2 (Task 11): người gọi không còn thay mặt tổ chức là bên đặt chốt của đơn. */

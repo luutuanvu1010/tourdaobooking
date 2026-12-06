@@ -126,7 +126,7 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   // Ruling 38 (T1-A, chủ chọn 2026-12-05) — CHỜ CHỦ CHỌN câu (AI viết 2026-12-05): xét từng cột theo từng đơn, nên hai khoản bù nhau thành số dư 0 vẫn vướng.
   so_du: (n) => `Hồ sơ này còn khoản công nợ chưa quyết toán với ${n} bên: trên ít nhất một đơn còn tiền «đang giữ», «công ty nợ» hoặc «phân định» khác 0 (kể cả khi các khoản bù nhau thành số dư 0). Hãy quyết toán từng khoản ở màn «Sổ công nợ» (chi tiết của bên này) trước.`,
   tra_sau_con_no: (n) => `Còn ${n} đơn trả sau chưa trả hết nợ (kể cả đơn đã xoá). Hãy thu cho hết nợ ở màn «Sổ công nợ» trước.`,
-  han_muc_tra_sau: () => `Hồ sơ này còn hạn mức trả sau đang mở. Quản trị hoặc Toàn quyền bấm «Đóng hạn mức» ở màn «Cấp độ đại lý» trước.`,
+  han_muc_tra_sau: () => `Hồ sơ này còn hạn mức trả sau đang mở. Quản trị hoặc Quản trị hệ thống bấm «Đóng hạn mức» ở màn «Cấp độ đại lý» trước.`,
   // Bổ sung ruling 38 («lớp chặn khoản chờ») — CHỜ CHỦ CHỌN: ba câu mới (AI viết 2026-12-05).
   dieu_chinh_cho_duyet: (n) => `Còn ${n} yêu cầu điều chỉnh công nợ đang chờ duyệt có hồ sơ này là bên nợ hoặc bên được nợ. Hãy duyệt hoặc từ chối (người tạo có thể rút) ở màn «Điều chỉnh công nợ» trước.`,
   khoan_thu_cho_xac_nhan: (n) => `Còn ${n} khoản thu đã khai mà Kế toán chưa xác nhận, có hồ sơ này là người thu tiền hoặc người khai tiền chưa nộp về công ty (khoản «Công ty thu», khách trả cho đại lý hoặc tại quầy nhà cung cấp). Hãy xác nhận hoặc huỷ khoản thu đó ở màn «Sổ công nợ» (mục khoản chờ xác nhận) trước.`,
@@ -142,11 +142,11 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   loi_moi_dang_giu: (n) => `Tổ chức này còn ${n} lời mời vào tổ chức đang giữ chỗ cho phiếu đăng ký đối tác chưa xong. Hãy duyệt hoặc từ chối các phiếu đó ở màn «Phiếu đăng ký đối tác» trước (phiếu người đăng ký còn đang điền tự hết hạn).`,
   yeu_cau_chuyen_mo: (n) => `Còn ${n} yêu cầu đổi người quản lý tổ chức đang chờ gắn với hồ sơ này. Hãy giao người quản lý cho tổ chức đó ở phần tổ chức của màn «Danh bạ» — yêu cầu đang chờ sẽ đóng — trước.`,
   phieu_ho_tro: (n) => `Người này còn giữ ${n} yêu cầu hỗ trợ chưa xong. Hãy giao cho người khác ở màn «Hỗ trợ» trước.`,
-  toan_quyen_cuoi: () => "Đây là Toàn quyền cuối cùng đang hoạt động nên không xoá được.",
+  toan_quyen_cuoi: () => "Đây là Quản trị hệ thống cuối cùng đang hoạt động nên không xoá được.",
   quan_tri_cuoi: () => "Hệ thống phải còn ít nhất một quản trị viên đang hoạt động.", // nguyên văn LAST_ADMIN của accounts
   // ADR-0238 Phần 3, Task 2 — XOÁ DỊCH VỤ. CHỜ CHỦ CHỌN (AI viết 2026-12-05), khai bảng tham chiếu «Câu «còn vướng» khi xoá dịch vụ». Mỗi câu nêu đúng tên việc và chỗ xử lý.
   dv_don_chua_xong: (n) => `Còn ${n} đơn có dịch vụ này chưa xong (nháp, chờ xác nhận, hoặc đã xác nhận mà chưa tới bước «Khách đã trả đủ»), kể cả đơn đã xoá. Hãy xử lý các đơn đó ở màn «Đơn hàng» trước.`,
-  dv_don_o_thung_rac: (n) => `Trong đó ${n} đơn đã xoá — hãy nhờ Toàn quyền xử lý các đơn đó.`, // ruling 3 (chữ người dùng thấy là «đã xoá», không «Thùng rác» — src/khong-con-chu-thung-rac.test.ts)
+  dv_don_o_thung_rac: (n) => `Trong đó ${n} đơn đã xoá — hãy nhờ Quản trị hệ thống xử lý các đơn đó.`, // ruling 3 (chữ người dùng thấy là «đã xoá», không «Thùng rác» — src/khong-con-chu-thung-rac.test.ts)
   dv_muc_hoa_hong: (n) => `Còn ${n} mức hoa hồng theo dịch vụ này đang hiệu lực hoặc sắp áp. Hãy ngừng các mức đó ở màn «Hoa hồng đối tác»; ${QUA_NGAY}.`,
   dv_dieu_khoan: (n) => `Còn ${n} điều khoản nhà cung cấp cho dịch vụ này đang hiệu lực hoặc sắp áp. Hãy ngừng các điều khoản đó ở màn «Nhà cung cấp»; ${QUA_NGAY}.`,
   dv_luat_ban: (n) => `Còn ${n} luật bán chặn dịch vụ này chưa hết hạn (kể cả luật sắp áp). Hãy kết thúc các luật đó ở màn «Luật bán» trước.`,
@@ -160,7 +160,7 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   dv_lo_ve: (n) => `Còn ${n} lô vé của dịch vụ này còn vé chưa dùng. Hãy bỏ lô hoặc thu hồi vé ở màn «Vé điện tử» trước.`,
   // ADR-0238 Phần 3, Task 3 — XOÁ VAI TRÒ. CHỜ CHỦ CHỌN (AI viết 2026-12-05), khai bảng tham chiếu «Câu «còn vướng» khi xoá vai trò, cấp độ đại lý, mức hoa hồng».
   ld_ho_so_mang: (n) => `Còn ${n} hồ sơ đang mang vai trò này (kể cả vai trò có ngày kết thúc ở tương lai và hồ sơ đã xoá). Hãy kết thúc vai trò đó trong từng hồ sơ ở màn «Danh bạ» trước.`,
-  ld_ho_so_da_xoa: (n) => `Trong đó ${n} hồ sơ đã xoá — hãy nhờ Toàn quyền khôi phục hồ sơ, gỡ vai trò rồi xoá lại.`, // ruling 10 (chữ người dùng thấy là «đã xoá», không «Thùng rác»); «vai trò», không «vai» đứng một mình (bảng từ ADR-0130)
+  ld_ho_so_da_xoa: (n) => `Trong đó ${n} hồ sơ đã xoá — hãy nhờ Quản trị hệ thống khôi phục hồ sơ, gỡ vai trò rồi xoá lại.`, // ruling 10 (chữ người dùng thấy là «đã xoá», không «Thùng rác»); «vai trò», không «vai» đứng một mình (bảng từ ADR-0130)
   ld_muc_hoa_hong: (n) => `Còn ${n} mức hoa hồng của vai trò này đang hiệu lực hoặc sắp áp. Hãy ngừng các mức đó ở màn «Hoa hồng đối tác»; ${QUA_NGAY}.`,
   ld_gan_cap: (n) => `Vai trò này còn ${n} lần áp dụng cấp độ đại lý đang hiệu lực hoặc sắp áp. Hãy ngừng áp dụng ở thẻ «Cấp độ đại lý» của màn «Hoa hồng đối tác»; ${QUA_NGAY}.`,
   ld_luat_ban: (n) => `Còn ${n} luật bán của vai trò này chưa hết hạn (kể cả luật sắp áp). Hãy kết thúc các luật đó ở màn «Luật bán» trước.`,
@@ -170,14 +170,14 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   // ADR-0238 Phần 3, Task 3 — XOÁ CẤP ĐỘ ĐẠI LÝ. CHỜ CHỦ CHỌN (AI viết 2026-12-05). «Khoá cấp» không dừng gắn đang áp (kiểm kê mục 3) nên mọi gắn còn hiệu lực / sắp áp phải ngừng trước.
   ct_gan_loai: (n) => `Cấp này còn được áp dụng cho ${n} vai trò (đang hiệu lực hoặc sắp áp). Hãy ngừng áp dụng ở chi tiết cấp trong thẻ «Cấp độ đại lý» của màn «Hoa hồng đối tác»; ${QUA_NGAY}.`,
   ct_gan_doi_tac: (n) => `Cấp này còn là cấp riêng của ${n} đối tác (đang hiệu lực hoặc sắp áp, kể cả hồ sơ đã xoá). Hãy ngừng cấp riêng ở màn «Cấp độ đại lý»; ${QUA_NGAY}.`,
-  ct_doi_tac_da_xoa: (n) => `Trong đó ${n} hồ sơ đã xoá — hãy nhờ Toàn quyền khôi phục hồ sơ, ngừng cấp riêng rồi xoá lại.`,
+  ct_doi_tac_da_xoa: (n) => `Trong đó ${n} hồ sơ đã xoá — hãy nhờ Quản trị hệ thống khôi phục hồ sơ, ngừng cấp riêng rồi xoá lại.`,
   ct_muc_hoa_hong: (n) => `Cấp này còn ${n} mức hoa hồng đang hiệu lực hoặc sắp áp. Hãy ngừng các mức đó ở chi tiết cấp; ${QUA_NGAY}.`,
   ct_cap_tu_dang_ky: (n) => `Cấp này đang là «Cấp cho đối tác tự đăng ký» của ${n} vai trò. Hãy chọn cấp khác hoặc «Theo cấp của vai trò» cho các vai trò đó trước.`,
   ct_giam_phi: (n) => `Cấp này còn ${n} mức giảm phí đưa đón đang hiệu lực hoặc sắp áp. Hãy ngừng các mức đó ở màn «Phí đưa đón» trước.`,
   ct_dieu_kien_phi: (n) => `Còn ${n} mức phí đưa đón riêng cho cấp này đang hiệu lực hoặc sắp áp. Hãy kết thúc các mức đó ở màn «Phí đưa đón» trước.`,
   // ADR-0238 Phần 3, Task 3 — XOÁ MỨC. CHỜ CHỦ CHỌN (AI viết 2026-12-05).
   mh_don_cho_chup_bu: (n) => `Còn ${n} đơn đã xác nhận chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn của mức này — «Chụp bù» theo ngày đó có thể cần tới mức. Hãy chụp bù các đơn đó ở màn «Chụp bù mức» trước.`,
-  mh_don_da_xoa_cho_chup_bu: (n) => `Còn ${n} đơn đã xoá chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn của mức này. Hãy nhờ Toàn quyền khôi phục rồi chụp bù các đơn đó trước.`,
+  mh_don_da_xoa_cho_chup_bu: (n) => `Còn ${n} đơn đã xoá chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn của mức này. Hãy nhờ Quản trị hệ thống khôi phục rồi chụp bù các đơn đó trước.`,
   tap_ho_so_doi: () => "Hồ sơ vừa có thay đổi về gộp hồ sơ. Hãy tải lại rồi thử xoá lần nữa.",
   ho_so_tai_khoan_doi: () => "Tài khoản vừa đổi hồ sơ gắn kèm. Hãy tải lại rồi thử xoá lần nữa.",
   tra_sau_doi: () => "Công nợ trả sau của hồ sơ này vừa thay đổi. Hãy tải lại rồi thử xoá lần nữa.",
@@ -229,7 +229,7 @@ export const HTTP_TU_CHOI_XOA_BAN_GHI = (ma: MaTuChoiXoa): 403 | 409 =>
 /** Lệnh Xoá trên bản ghi ĐÃ ở Thùng rác: 409 câu chung (không 410 — người gọi vừa thấy bản ghi). */
 export const DA_XOA = (): Response => error(409, MA_DA_XOA, CAU_DA_XOA);
 /** Trang «Dữ liệu đã xoá» và lệnh Khôi phục: chỉ người giữ ô `data.restore` (Toàn quyền). */
-export const CHI_TOAN_QUYEN = (): Response => error(403, "forbidden", "Chỉ Toàn quyền xem và khôi phục được dữ liệu đã xoá.");
+export const CHI_TOAN_QUYEN = (): Response => error(403, "forbidden", "Chỉ Quản trị hệ thống xem và khôi phục được dữ liệu đã xoá.");
 /** Trường `lyDo` của thân lệnh Xoá / Khôi phục (thân không phải đối tượng ⇒ undefined; hàm kiểm lý do quyết tiếp). */
 export const lyDoCua = (raw: unknown): unknown => (raw !== null && typeof raw === "object" ? (raw as Partial<LenhThungRacInput>).lyDo : undefined);
 /** Lỗi lô chứa lời báo «da_xoa:» của trigger 0198 (bản ghi vừa vào Thùng rác qua đường khác giữa lúc đọc và lúc ghi): lệnh Xoá trả 409 «đã xoá», không 410 của router. */

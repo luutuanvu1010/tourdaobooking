@@ -106,12 +106,12 @@ try {
   ]) {
     r = await call(cookie, method, path, body);
     assert.equal(r.status, 403, `${ai} ${cach}: ${JSON.stringify(r.body)}`);
-    assert.doesNotMatch(JSON.stringify(r.body), /Toàn quyền|SQLITE|constraint|UNIQUE/i, `${ai} ${cach}: chữ lỗi`);
+    assert.doesNotMatch(JSON.stringify(r.body), /Toàn quyền|Quản trị hệ thống|SQLITE|constraint|UNIQUE/i, `${ai} ${cach}: chữ lỗi`);
   }
   r = await call(TOAN_QUYEN, "POST", P(`/roles/${vaiCongTyChu.id}/end`), {});
   assert.equal(r.status, 409, JSON.stringify(r.body));
   assert.equal(r.body.error.code, "owner_company_locked");
-  assert.doesNotMatch(JSON.stringify(r.body), /Toàn quyền|SQLITE|constraint|RAISE/i);
+  assert.doesNotMatch(JSON.stringify(r.body), /Toàn quyền|Quản trị hệ thống|SQLITE|constraint|RAISE/i);
   // Ruling D17 (b): hồ sơ công ty chủ không ngưng dùng được, kể cả người giữ ô.
   r = await call(TOAN_QUYEN, "PUT", P(), { ...suaThan(chiTiet.displayName), active: false });
   assert.equal(r.status, 409, JSON.stringify(r.body));

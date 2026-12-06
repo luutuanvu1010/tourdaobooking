@@ -87,7 +87,7 @@ Bấm [[Đăng xuất]] ở trang Tôi hoặc dưới cùng menu máy tính. Má
     },
     {
       tieuDe: "Mỗi tài khoản một máy",
-      noiDung: `- Tuỳ quyền, đăng nhập máy mới thì máy cũ tự đăng xuất (do Toàn quyền đặt). Máy cũ báo **Tài khoản vừa đăng nhập trên máy khác lúc** kèm giờ.
+      noiDung: `- Tuỳ quyền, đăng nhập máy mới thì máy cũ tự đăng xuất (do Quản trị hệ thống đặt). Máy cũ báo **Tài khoản vừa đăng nhập trên máy khác lúc** kèm giờ.
 - Ứng dụng đã cài và Safari trên cùng một iPhone tính là hai máy.
 - [[Máy đang đăng nhập của tôi]] ở trang Tôi ghi các lần đăng nhập gần đây; dòng **Máy này** là máy đang cầm. Thấy lạ thì đổi PIN ngay.`,
     },
