@@ -8,4 +8,11 @@ Quan sát chặn thật (P16), cùng ngày:
 - Tạm bỏ danh sách «Bỏ qua» ở `web/xoa-nhieu.ts` thì bước 1b và 2b đỏ: 5 ✓, 2 ✗, thoát 1.
 - Chép lại bản gốc thì không còn khác biệt; dựng lại giao diện.
 
+Sau khi sửa S1 (bảng kết quả bỏ trạng thái lúc chọn), kịch bản có thêm điều kiện «không có Đã xác nhận» ở bước 1b, 2b. Chạy lại được 7/7.
+
+`kich-ban/thung-rac-smoke.mjs` là bản chép của `docs/evidence/2026-12-01-thung-rac/kich-ban/thung-rac-smoke.mjs`:
+- Bản gốc đỏ ở bước 1–6 từ bản 3.68, vì lô 2 (CT-2) dời nút «Xoá» của trang đơn vào bảng «⋯».
+- Bản chép mở «⋯» trước khi bấm, và soát thêm bảng «⋯» ở bước 4 và 7.
+- Lần chạy ngày 06/12 trên cùng nhánh đạt **8/8 bước**.
+
 Không phủ: nhánh «chưa rõ» (mất mạng giữa lượt) và hết phiên đăng nhập giữa lượt — khó dựng trên trình duyệt thật; luật thuần ở `src/shared/xoa-nhieu.test.ts`, phần trang ở `src/xoa-nhieu-web.test.ts`.
