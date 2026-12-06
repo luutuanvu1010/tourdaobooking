@@ -567,6 +567,8 @@ test("xoá nhiều: người chỉ có «Quyền xoá» gửi cờ → 403 khong
   const r = await xoaNhieu(w, QT, d.id);
   assert.equal(r.status, 403, r.text);
   assert.equal(ma(r), "khong_co_quyen_xoa_nhieu");
+  // Đặc tả 2026-12-06-doi-ten-toan-quyen mục 2: ví dụ «xong khi» — câu từ chối nói tên mới, so nguyên câu.
+  assert.equal(r.json.error.message, "Chỉ Quản trị hệ thống được xoá nhiều đơn một lượt.");
   assert.equal(soDongMo(w, d.id), 0);
   assert.equal((await xoa(w, QT, d.id)).status, 200);
 });
