@@ -239,7 +239,7 @@ try {
     const q = await env.as(ACCOUNTS.admin, "/cai-dat-lap-don", MOB);
     await q.waitFor("!document.querySelector('#error').hidden", "Quản trị thấy câu chặn");
     const c = await q.ev("({ chu: document.querySelector('#error').textContent.trim(), nhomAn: document.querySelector('#cai-dat-lap-don').hidden, hien: [...document.querySelectorAll('#cai-dat-lap-don > section')].filter((el) => !el.hidden).length })");
-    assert.deepEqual(c, { chu: "Trang này chỉ Toàn quyền dùng được.", nhomAn: true, hien: 0 }, `Cài đặt lập đơn (Quản trị): chặn — ${JSON.stringify(c)}`);
+    assert.deepEqual(c, { chu: "Trang này chỉ Quản trị hệ thống dùng được.", nhomAn: true, hien: 0 }, `Cài đặt lập đơn (Quản trị): chặn — ${JSON.stringify(c)}`);
     q.close();
     ok("Cài đặt lập đơn (Quản trị): câu chặn, không thẻ nào hiện");
   }

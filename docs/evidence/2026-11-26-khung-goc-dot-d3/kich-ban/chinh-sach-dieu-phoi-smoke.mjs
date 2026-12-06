@@ -261,11 +261,11 @@ try {
   await b.step("10", "Quản trị mở thẳng /chinh-sach-dieu-phoi → câu tiếng Việt, không form; /dieu-kien-xuat-ben cũng vậy", async () => {
     await a.send("Page.navigate", { url: env.base + "/dieu-kien-xuat-ben" });
     // Đợt D3: câu từ chối nay là trang trạng thái 403 toàn trang (trangThaiToanTrang), không ở #error.
-    await a.waitFor(`document.body.innerText.includes('Chỉ Toàn quyền xem và đổi được điều kiện cho xe chạy.')`, "câu từ chối điều kiện");
+    await a.waitFor(`document.body.innerText.includes('Chỉ Quản trị hệ thống xem và đổi được điều kiện cho xe chạy.')`, "câu từ chối điều kiện");
     assert.equal(await a.ev(shown("#dk-dieu-kien")), false);
     // Đợt D3: kiểm /dieu-kien-xuat-ben TRƯỚC; phần /chinh-sach-dieu-phoi để sau vì đã khác từ trước D3 (Quản trị có chế độ hẹp hai ô hạn chốt, ADR-0128) — đỏ ở đó không do D3.
     await a.send("Page.navigate", { url: env.base + "/chinh-sach-dieu-phoi" });
-    await a.waitFor(`${txt("#error")} === 'Chỉ Toàn quyền xem và đổi được chính sách điều phối.'`, "câu từ chối");
+    await a.waitFor(`${txt("#error")} === 'Chỉ Quản trị hệ thống xem và đổi được chính sách điều phối.'`, "câu từ chối");
     assert.equal(await a.ev(shown("#cs-form")), false);
   });
   a.close();
@@ -295,11 +295,11 @@ try {
   // ---- Bán hàng ----------------------------------------------------------------------------------------------------------------------------------------------
   const s = await env.as(ACCOUNTS.salesA, "/ly-do-dieu-phoi", DESK);
   await b.step("12", "Bán hàng: nhóm Vận chuyển chỉ có \"Điều phối xe\" (B1, Q-B-4) — không Chính sách, không Lý do; mở thẳng hai trang → câu tiếng Việt, không dựng gì", async () => {
-    await s.waitFor(`${txt("#error")} === 'Chỉ Quản trị, Toàn quyền xem và sửa được lý do điều phối.'`, "câu từ chối lý do");
+    await s.waitFor(`${txt("#error")} === 'Chỉ Quản trị, Quản trị hệ thống xem và sửa được lý do điều phối.'`, "câu từ chối lý do");
     assert.equal(await s.ev(`document.querySelectorAll('.khoi[data-nhom]').length`), 0);
     assert.deepEqual((await s.ev(vcSub)).items, ["Điều phối xe", "Xe đang chạy"]);
     await s.send("Page.navigate", { url: env.base + "/chinh-sach-dieu-phoi" });
-    await s.waitFor(`${txt("#error")} === 'Chỉ Toàn quyền xem và đổi được chính sách điều phối.'`, "câu từ chối chính sách");
+    await s.waitFor(`${txt("#error")} === 'Chỉ Quản trị hệ thống xem và đổi được chính sách điều phối.'`, "câu từ chối chính sách");
   });
   await b.step("13", "Không lỗi console ở mọi trang đã mở", async () => {
     for (const [ten, pg] of [["toàn quyền 1040", p], ["toàn quyền 390", m], ["quản trị 1040", a], ["quản trị 390", am], ["bán hàng", s]]) {
