@@ -30,3 +30,20 @@ ghi ngày 26/11): chỉ ở danh sách mục trang Tôi / thanh bên; mọi ph�
 | j | Thiết lập của Bán hàng chỉ «Hoa hồng đối tác» | «Đặc điểm dịch vụ» (ADR-0152), «Luật bán» (ADR-0146), «Hoa hồng đối tác», «Vé điện tử» (ADR-0153, ADR-0175 Đ1.4) — 4 mục nên phẳng; vẫn không mục danh mục giấy tờ. Phần cuối (mở thẳng hai trang → câu từ chối, không gọi API danh mục) nay chạy tới |
 
 Vẫn so ĐÚNG cả danh sách ở mọi bước (không đổi sang «có chứa»). Kết quả bản chép 06/12: **11/11 ✓** (AXE_JS đặt).
+
+## Điều phối xe — `dieu-phoi-smoke.mjs` (việc 2)
+
+Hai bản chạy lại 06/12 (máy thử riêng, AXE_JS đặt): bản 29/9 `docs/evidence/2026-09-29-adr-0049/kich-ban/` **4 ✓ / 7 ✗**; bản đợt B
+`docs/evidence/2026-11-24-khung-goc-dot-b/kich-ban/` **5 ✓ / 6 ✗** (1, 3, 4, 6, 7, 8). Không bản nào chạy trọn, nên bảng trỏ sang bản chép 06/12 của bản đợt B
+(thư viện `dp-lib.mjs` bản đợt B dùng nguyên).
+
+| Bước | Bản đợt B đỏ vì | Bản chép 06/12 (căn cứ) |
+|---|---|---|
+| 1 | lớp khối chuyến thiếu lớp mức tải `is-tai-*` (phép so hoãn) | thêm lớp mức tải theo `mucTai` (gói A+C Vận chuyển mục C3, lên production bản 1.88): T1, T3, T2 «thoáng», T5 «trống» |
+| 3 | hộp «Xếp vào chuyến» không «đúng thứ tự giờ» | chuyến hợp lên đầu, rồi chuyến chỉ lệch giờ, rồi chuyến đầy; trong hạng theo giờ (C32, `luaChonChuyenXep`; lệch giờ chỉ nhắc — ADR-0096 Đ3.5); thêm: chuyến hợp duy nhất T5 đứng đầu |
+| 4 | đọc cột «Chưa xếp» ngay sau dải «Đã xếp …» — trang hiện dải TRƯỚC khi tải lại lịch (`xong()` của `web/dieu-phoi.ts`), đọc trúng cột cũ (đạt 24/11, đỏ 06/12 khi máy bận) | chờ cột vẽ lại (tối đa 10 giây) rồi so đúng câu cũ |
+| 7, 8 | danh sách mục thanh bên VẬN CHUYỂN của Quản trị / Kế toán theo menu cũ | menu theo việc (đặc tả 2026-10-14, chủ duyệt 14/10: «Xe & giấy tờ», «Giá & chi phí») và nút gập «Điều phối» (đặc tả đợt 0, chủ duyệt 28/10) |
+| 1, 6, 8 | axe `label-content-name-mismatch` (serious) ở `.dp-leg`, `.dp-khoi` | **KHÔNG sửa phép so** — lỗi trợ năng thật của trang: tên đọc (`aria-label`) của thẻ chặng và khối chuyến không chứa chữ đang hiện. Ghi `BL-KB-TEN-DOC-DIEU-PHOI` ở `docs/BACKLOG.md` |
+
+Khung hoãn (`hoan` / `nemHoan`) nay nêu MỌI phép so đã hoãn; bước 1 hoãn cả axe (không bỏ) để ảnh và các phép so sau vẫn chạy. Kết quả bản chép 06/12:
+**8 ✓ / 3 ✗** — ba bước đỏ (1, 6, 8) chỉ ở axe nói trên, mọi phép so khác của ba bước đó đạt.
