@@ -20,11 +20,23 @@ Cách làm: (1) nút «Chọn tất cả» trong bảng chọn. (2a) Đơn có t
 ## 3. Không làm lần này
 Máy không huỷ, không hoàn, không đổi khoản tiền nào; không tự bỏ lượt quét vé đã dùng; không chọn quá 50 đơn một lượt; không xoá hẳn khỏi cơ sở dữ liệu (việc của ADR-0239); không làm nút «Huỷ nhiều đơn» riêng.
 
+## 3b. Gộp thêm vào đợt này (không cần chủ quyết)
+Phiên xoá nhiều đơn chuyển sang ngày 06/12, vì các việc này cùng tệp với đợt 2. Làm song song thì hai bên vênh nhau và phải nới trần gói hai lần.
+- **Sửa lỗi cấp vé thay.** «Huỷ vé» và «Bỏ lô» gọi cấp vé thay (`capVeThayChoDon` → `capVeSauXacNhan` → `dichVuChoVe`). Đường này không xem đơn còn hiệu lực, nên đơn đã huỷ hay đơn nháp mà còn phân bổ mở (do lô huỷ nuốt lỗi trả vé) lại được giữ thêm vé mới. Như vậy là trái hợp đồng ADR-0153 (kho vé chỉ đọc dòng dịch vụ **đã xác nhận**): mã lệch, sửa mã.
+  - Xong khi: một đơn đã huỷ còn giữ 1 vé; huỷ vé đó ở trang Vé điện tử ⇒ không vé mới nào được giữ cho đơn, kho không hụt.
+  - Bài kiểm phải đỏ trước. Kiểm hai đường «Gửi đơn» và cấp tay (`/api/ve/cap`) trước khi đặt cổng chung.
+  - Thêm luật kiểm dữ liệu mức **cảnh báo**: phân bổ vé mở của đơn đã huỷ hay đơn nháp.
+- **Hai lỗi nhỏ của 3.70** (mục 4 báo cáo `2026-12-06-xoa-nhieu-don-ket-qua.md`):
+  - Sau kết quả «chưa rõ», bấm xoá lại mà nhận câu «đã ghi trước đó» thì tính là đã xoá.
+  - Phiên đăng nhập hết hạn giữa lượt thì giữ bảng kết quả và nói rõ đơn nào chưa thử.
+  - Dòng chặn thừa `if (nhieu && coTien)` đổi theo T1 và có bài kiểm riêng.
+- **Kịch bản Chrome chức năng cho trang Đơn hàng:** chọn nhiều, chọn tất cả, xoá, bảng kết quả, ở cả khổ 390 và 1280. Ghi bản `v1-nguoi-phu-trach.mjs` là lỗi thời (đỏ 15/17 bước từ ADR-0142) ở `docs/KICH-BAN-CHROME.md`.
+
 ## 4. Loại việc và ba thay đổi chủ duyệt cùng trang này
-- [x] **Việc lớn** (phạm vi xoá đơn có tiền, huỷ đơn hàng loạt) ⇒ có người kiểm độc lập.
+- [x] **Việc lớn** (phạm vi xoá đơn có tiền, huỷ đơn hàng loạt, cổng giữ vé) ⇒ có người kiểm độc lập. Thi công **sau khi việc đổi tên «Toàn quyền» đã nhập**, vì hai việc cùng sửa chữ giao diện và bảng tham chiếu. Sửa `scripts/audit-checks.mjs` thì lệnh nhập sẽ hỏi lý do «đổi quy trình kiểm».
 - **T1.** Lệnh xoá có cờ nhiều đơn **không còn bỏ qua đơn có tiền**. Điều này đảo lựa chọn của chủ ngày 5/12 («đơn đã có tiền thì bỏ qua»). Vẫn chỉ Toàn quyền.
 - **T2.** Lệnh «Huỷ đơn» (`POST /api/orders/:id/status`) nhận thêm cờ nhiều đơn. Có cờ thì máy chủ đòi ô `data.trash.bulk` và (phương án A) từ chối đơn có tiền, cùng định nghĩa «có tiền» với lệnh xoá. Điều này đảo mục «Không tự huỷ đơn» của đặc tả 5/12.
-- **T3.** Nới trần gói trang Đơn hàng 125.420 → **tối đa 127.500 byte** (hiện còn dư khoảng 440 byte). Vượt thì dừng, đưa số đo.
+- **T3.** Nới trần gói trang Đơn hàng 125.420 → **tối đa 128.000 byte** (hiện còn dư khoảng 440 byte). Mức này đã tính cả hai lỗi nhỏ ở mục 3b, để chỉ phải nới một lần. Vượt thì dừng, đưa số đo.
 - Cần ADR: không. Mọi bước đi qua lệnh có sẵn với đủ cổng của chúng, và lúc xoá thì ADR-0238 và ADR-0164 Đ2 vẫn đúng. Nếu chủ chọn phương án B ở câu 1 thì nên có ADR.
 - Kernel 18 chạm các dòng: 4 (quyền), 5 (vòng đời đơn), 8 (huỷ và xoá là hai lô riêng ⇒ có kết quả «đã huỷ, chưa xoá»), 12 (nhật ký), 16 (thông báo). Tờ khai không đổi; soát lại khi thi công.
 
