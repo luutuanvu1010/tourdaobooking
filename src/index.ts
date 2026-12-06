@@ -284,7 +284,7 @@ async function loDuyetDangKy(db: D1Database, v: LoDuyetDangKyVao): Promise<LoDuy
     cauAnDanhBanKhaiToChuc(db, { registrationId: v.registrationId, at: v.at, by: v.approverId }),
     // 11 — audit: `staff_created` trỏ TÀI KHOẢN MỚI, người làm = người duyệt (ADR-0207 Đ6). Không SĐT, email, số giấy tờ.
     auditStatement(db, { staffId: v.approverId, action: "staff_created", at: v.at, targetType: "staff", targetId: tk.id,
-      detail: `phiếu đăng ký ${v.registrationId}; vai trò: ${v.roleLabel}; ${v.hoSo.kieu === "MOI" ? "hồ sơ mới" : "dùng hồ sơ có sẵn"}${tc ? (tc.hoSo.kieu === "MOI" ? "; kèm hồ sơ tổ chức mới" : "; gắn tổ chức có sẵn") : ""}${tc?.lienKet === "MANAGER_OF" && tc.hoSo.kieu === "MOI" ? "; là người quản lý tổ chức" : ""}${coThanhVien ? "; thành viên tổ chức theo lời mời" : ""}; chưa kích hoạt${v.co ? "; Toàn quyền làm cả hai bước" : ""}` }),
+      detail: `phiếu đăng ký ${v.registrationId}; vai trò: ${v.roleLabel}; ${v.hoSo.kieu === "MOI" ? "hồ sơ mới" : "dùng hồ sơ có sẵn"}${tc ? (tc.hoSo.kieu === "MOI" ? "; kèm hồ sơ tổ chức mới" : "; gắn tổ chức có sẵn") : ""}${tc?.lienKet === "MANAGER_OF" && tc.hoSo.kieu === "MOI" ? "; là người quản lý tổ chức" : ""}${coThanhVien ? "; thành viên tổ chức theo lời mời" : ""}; chưa kích hoạt${v.co ? "; Quản trị hệ thống làm cả hai bước" : ""}` }),
   ];
   // Vai rỗng: «cấp» báo cho người duyệt là cấp của hồ sơ tổ chức mới (câu 8b); không có vai tổ chức ⇒ lý do «không hưởng» (không để route rơi về «vừa đổi»).
   const cauBao = vaiRieng === null ? cauCapToChuc : cauCap;

@@ -77,7 +77,7 @@ export async function fetchBanDungThu(request: Request, env: EnvDungThu, ctx: Ex
     const cur = await currentStaff(request, env, ctx);
     if (!cur) return error(401, "unauthorized", "Cần đăng nhập.");
     // Quyền THẬT Toàn quyền (không phải vai đang xem) — ADR-0223 Đ5.
-    if (!laToanQuyenThat(cur.staff)) return error(403, "forbidden", "Chỉ Toàn quyền khoá / mở được bản dùng thử.");
+    if (!laToanQuyenThat(cur.staff)) return error(403, "forbidden", "Chỉ Quản trị hệ thống khoá / mở được bản dùng thử.");
     const khoa = (await readJson(request))?.khoa;
     if (typeof khoa !== "boolean") return error(400, "invalid_input", "Cần chọn khoá hay mở.");
     if (!env.KHOA_DUNG_THU) return error(503, "khoa_khong_co", "Bản dùng thử thiếu nơi giữ trạng thái khoá.");
