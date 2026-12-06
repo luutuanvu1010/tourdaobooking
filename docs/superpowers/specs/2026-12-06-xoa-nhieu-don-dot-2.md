@@ -38,6 +38,8 @@ Phiên xoá nhiều đơn chuyển sang ngày 06/12, vì các việc này cùng 
   - Phủ cả các nhánh chưa chụp: «chưa rõ», «chưa thử», dừng cả lượt, đang xoá, lượt 50 đơn.
   - Ghi bản `v1-nguoi-phu-trach.mjs` là lỗi thời (đỏ 15/17 bước từ ADR-0142) ở `docs/KICH-BAN-CHROME.md`.
   - Máy đo giao diện báo nhầm T3 ở bảng phủ nền của hộp (`div.sheet-root.open` che trang đã `inert`): thêm vào danh sách bỏ qua của máy đo.
+  - `docs/evidence/2026-12-01-thung-rac/kich-ban/thung-rac-smoke.mjs` đỏ bước 1–6 ở khổ 390 từ bản 3.70 (không thấy nút Xoá), theo phiên đổi tên 06/12. Xác định do kịch bản cũ hay nút thật sự mất trên điện thoại, rồi sửa đúng chỗ.
+- **Tên quyền cao nhất:** đợt 2 thi công sau bản 3.71 (đổi tên). Mọi chữ giao diện mới dùng «Quản trị hệ thống»; bộ chặn chữ của 3.71 làm đỏ chuỗi có «Toàn quyền».
 
 ## 4. Loại việc và ba thay đổi chủ duyệt cùng trang này
 - [x] **Việc lớn** (phạm vi xoá đơn có tiền, huỷ đơn hàng loạt, cổng giữ vé) ⇒ có người kiểm độc lập. Thi công **sau khi việc đổi tên «Toàn quyền» đã nhập**, vì hai việc cùng sửa chữ giao diện và bảng tham chiếu. Sửa `scripts/audit-checks.mjs` thì lệnh nhập sẽ hỏi lý do «đổi quy trình kiểm».
