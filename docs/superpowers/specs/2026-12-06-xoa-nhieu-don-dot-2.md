@@ -30,7 +30,14 @@ Phiên xoá nhiều đơn chuyển sang ngày 06/12, vì các việc này cùng 
   - Sau kết quả «chưa rõ», bấm xoá lại mà nhận câu «đã ghi trước đó» thì tính là đã xoá.
   - Phiên đăng nhập hết hạn giữa lượt thì giữ bảng kết quả và nói rõ đơn nào chưa thử.
   - Dòng chặn thừa `if (nhieu && coTien)` đổi theo T1 và có bài kiểm riêng.
-- **Kịch bản Chrome chức năng cho trang Đơn hàng:** chọn nhiều, chọn tất cả, xoá, bảng kết quả, ở cả khổ 390 và 1280. Ghi bản `v1-nguoi-phu-trach.mjs` là lỗi thời (đỏ 15/17 bước từ ADR-0142) ở `docs/KICH-BAN-CHROME.md`.
+- **Ba điểm nhỏ của màn kết quả** (chấm giao diện 3.70 ngày 06/12, không có điểm Nặng):
+  - S1: dòng đơn đã xoá vẫn ghi «Đã xác nhận», dễ tưởng đơn còn nguyên.
+  - S9: câu tóm tắt cùng cỡ với tiêu đề nhóm «Đã xoá» / «Bỏ qua».
+  - S10: lý do «Còn N khách trên chuyến chưa chạy xong.» thiếu câu hướng đi tiếp. Chữ tra `docs/BANG-THAM-CHIEU.md`; chưa có thì đưa chủ 2–3 cách viết lúc duyệt ảnh.
+- **Kịch bản Chrome chức năng cho trang Đơn hàng:** chọn nhiều, chọn tất cả, xoá, bảng kết quả, ở cả khổ 390 và 1280.
+  - Phủ cả các nhánh chưa chụp: «chưa rõ», «chưa thử», dừng cả lượt, đang xoá, lượt 50 đơn.
+  - Ghi bản `v1-nguoi-phu-trach.mjs` là lỗi thời (đỏ 15/17 bước từ ADR-0142) ở `docs/KICH-BAN-CHROME.md`.
+  - Máy đo giao diện báo nhầm T3 ở bảng phủ nền của hộp (`div.sheet-root.open` che trang đã `inert`): thêm vào danh sách bỏ qua của máy đo.
 
 ## 4. Loại việc và ba thay đổi chủ duyệt cùng trang này
 - [x] **Việc lớn** (phạm vi xoá đơn có tiền, huỷ đơn hàng loạt, cổng giữ vé) ⇒ có người kiểm độc lập. Thi công **sau khi việc đổi tên «Toàn quyền» đã nhập**, vì hai việc cùng sửa chữ giao diện và bảng tham chiếu. Sửa `scripts/audit-checks.mjs` thì lệnh nhập sẽ hỏi lý do «đổi quy trình kiểm».
