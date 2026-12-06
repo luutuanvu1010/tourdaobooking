@@ -755,7 +755,7 @@ Ghi 2026-10-29 khi đồng bộ bộ «Island Booking System — Design System v
 - **Trạng thái:** `để sau` · Ghi khi thi công ADR-0184; chưa việc nào có kế hoạch.
 - **BL-CC-RUT-LAI** — nút rút lại sự cho phép chạy thiếu giấy tờ trước giờ xe chạy. Chủ chọn «Chưa cần, để sau» ngày 2026-11-07. Hôm nay dòng cho phép chỉ-thêm và không có lệnh thu hồi: cho nhầm thì chỉ còn cách đổi xe. Làm thì cần một dòng «đã rút» mới (không sửa, không xoá dòng cũ) và cổng xuất bến bỏ qua dòng đã rút.
 - **BL-CC-DOI-XE-VE-CU** — đổi xe rồi đổi về xe cũ: dòng cho phép cũ của xe đó áp lại, vì trigger chỉ kiểm dòng ghi đúng xe hiện tại lúc cấp, còn lúc xuất bến chỉ so chuyến + xe + loại giấy. Có thể chấp nhận (sự cho phép vẫn là của đúng chuyến, đúng xe); chủ xem lại nếu muốn bắt cho chạy lại sau mỗi lần đổi xe.
-- **BL-KB-CHINH-SACH-DIEU-PHOI** — kịch bản Chrome `chinh-sach-dieu-phoi-smoke` đỏ 6/14 bước từ trước ADR-0184 (thanh bên, chữ «Đang áp dụng», quyền xem chính sách); không do ADR-0184. Cùng nhóm với `BL-KB-DO-SAN` ở mục 64.
+- ~~**BL-KB-CHINH-SACH-DIEU-PHOI** — kịch bản Chrome `chinh-sach-dieu-phoi-smoke` đỏ 6/14 bước từ trước ADR-0184 (thanh bên, chữ «Đang áp dụng», quyền xem chính sách); không do ADR-0184. Cùng nhóm với `BL-KB-DO-SAN` ở mục 64.~~ **ĐÃ LÀM 2026-12-06**: bản chép `docs/evidence/2026-12-06-chinh-sach-dieu-phoi/kich-ban/` đạt 14/14 bước trên bản chính d3b506407 (thanh bên theo Thiết lập › Danh mục vận chuyển, nút hộp hỏi theo G1, Quản trị ở chế độ hẹp ADR-0128); bảng `docs/KICH-BAN-CHROME.md` trỏ sang đó.
 
 ## 66. Nhà cung cấp và giá mua vé (mã `BL-VE-VON`, 2026-11-05)
 
