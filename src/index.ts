@@ -176,7 +176,7 @@ async function loDuyetDangKy(db: D1Database, v: LoDuyetDangKyVao): Promise<LoDuy
   const tk = vaiRieng === null
     ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: "Người làm cho tổ chức, đăng ký đợt 2" }, v.approverId, v.at)
     : v.laLoaiDoiTac
-      ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: `Loại đối tác do Kế toán thêm: ${v.roleLabel}`.slice(0, 200) }, v.approverId, v.at)
+      ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: `Vai người dùng do Kế toán thêm: ${v.roleLabel}`.slice(0, 200) }, v.approverId, v.at)
       : await createAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, roles: [vaiRieng as RoleCode] }, v.approverId, v.at);
   type MucXacMinh = { id: string; targetKind: "ATTRIBUTE" | "PERSON_DOCUMENT"; targetId: string | null; attributeCode: string | null };
   const mucXacMinh = v.mucDat.flatMap((m): MucXacMinh[] => {

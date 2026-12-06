@@ -121,7 +121,7 @@ const moVai = (sqlite: DatabaseSync) =>
 
 test("createPartnerAccountOnPartyStatements: tài khoản TẮT, đúng MỘT dòng quyền PARTNER và MỘT dòng chỉnh tay ADD PARTNER; PIN ngẫu nhiên không trả ra; câu chưa chạy", async () => {
   const { sqlite, db } = seedLoaiDoiTac();
-  const made = await staff.createPartnerAccountOnPartyStatements(db, { partyId: "p-moi", phone: "0933333333", reason: "Loại đối tác do Kế toán thêm: Loại thử" }, "s-hr", AT);
+  const made = await staff.createPartnerAccountOnPartyStatements(db, { partyId: "p-moi", phone: "0933333333", reason: "Vai người dùng do Kế toán thêm: Loại thử" }, "s-hr", AT);
   assert.equal("pin" in made, false);
   assert.equal(Number((sqlite.prepare("SELECT count(*) AS n FROM staff WHERE id = ?").get(made.id) as { n: number }).n), 0, "chưa chạy thì chưa có dòng nào");
   moVai(sqlite); // `parties` mở vai TRƯỚC trong cùng lô (LC-1c)
@@ -133,7 +133,7 @@ test("createPartnerAccountOnPartyStatements: tài khoản TẮT, đúng MỘT d�
   assert.equal(r.mfa_grace_until, null);
   assert.deepEqual(perms(sqlite, made.id), ["PARTNER"]);
   const dc = sqlite.prepare("SELECT permission_type_code AS c, direction AS d, reason AS ly, created_by AS by, valid_to_at AS den FROM stf_permission_adjustment WHERE staff_id = ?").all(made.id) as Record<string, unknown>[];
-  assert.deepEqual(dc.map((x) => ({ ...x })), [{ c: "PARTNER", d: "ADD", ly: "Loại đối tác do Kế toán thêm: Loại thử", by: "s-hr", den: null }]);
+  assert.deepEqual(dc.map((x) => ({ ...x })), [{ c: "PARTNER", d: "ADD", ly: "Vai người dùng do Kế toán thêm: Loại thử", by: "s-hr", den: null }]);
   for (const pin of ["000000", "123456"]) assert.equal(await staff.authenticate(db, "0933333333", pin), null, "tài khoản tắt không đăng nhập được");
 });
 

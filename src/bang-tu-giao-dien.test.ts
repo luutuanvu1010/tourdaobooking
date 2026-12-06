@@ -1,5 +1,5 @@
 // Bảng từ giao diện (ADR-0130): chữ đã loại ở `src/shared/bang-tu-giao-dien.ts` không được quay lại chữ người dùng nhìn thấy.
-// Quét CHUỖI (không quét chú thích, tên biến) trong: `web/**/*.ts`, `src/shared/*.ts`, `src/modules/**/*.ts` (trừ tệp test), và chữ của `public/*.html`.
+// Quét CHUỖI (không quét chú thích, tên biến) trong: `web/**/*.ts`, `src/*.ts` cấp ngoài cùng, `src/shared/*.ts`, `src/modules/**/*.ts` (trừ tệp test, `*.d.ts`), và chữ của `public/*.html`.
 // Ngoại lệ có tên: `src/shared/changelog.ts` (mục cũ là hồ sơ có ngày, giữ nguyên chữ lúc phát hành), chính tệp bảng từ.
 // Không phủ: migration SQL (câu báo của trigger — tệp đã áp remote không sửa được), kịch bản Chrome/e2e (chỉ là bài kiểm).
 import assert from "node:assert/strict";
@@ -92,11 +92,16 @@ const CHUOI_GIU_NGUYEN = new Set([
   KHAU_HIEU,
   // Lời chủ 2026-12-03 («… đây là thao tác không thể đảo ngược?», ADR-0238 «Bổ sung sau duyệt»): «đảo ngược» là không lấy lại được, không phải bút toán đảo.
   CAU_HOI_XOA,
+  // Lỗi NỘI BỘ của gốc lắp ráp (`loDuyetDangKy`, `src/index.ts`; 06/12): route duyệt chỉ dịch hai lỗi đã biết của staff (`loiDungLoDuyet`), lỗi này ném lên bộ định tuyến thành 500
+  // câu chung `cauLoiHeThong` kèm mã yêu cầu, chữ lỗi chỉ vào nhật ký máy — người dùng không bao giờ thấy. Bài (23) ở `src/modules/dang-ky/duyet-route.test.ts` dùng nguyên văn câu này.
+  "loDuyetDangKy: mã vai không hợp lệ",
 ]);
 const TEP = [
   ...tepTs("web"),
   ...readdirSync(join(ROOT, "src/shared")).filter((t) => t.endsWith(".ts") && !t.endsWith(".test.ts")).map((t) => `src/shared/${t}`),
   ...tepTs("src/modules"),
+  // `src/*.ts` cấp ngoài cùng (06/12): gốc lắp ráp `src/index.ts` (câu báo, nhật ký của lô duyệt phiếu đăng ký), `src/ban-dung-thu.ts` (câu 403) — đợt đổi tên «Toàn quyền» sót chữ ở đây.
+  ...readdirSync(join(ROOT, "src")).filter((t) => t.endsWith(".ts") && !t.endsWith(".test.ts") && !t.endsWith(".d.ts")).map((t) => `src/${t}`),
   ...readdirSync(join(ROOT, "public")).filter((t) => t.endsWith(".html")).map((t) => `public/${t}`),
 ].filter((t) => !NGOAI_LE.has(t));
 
