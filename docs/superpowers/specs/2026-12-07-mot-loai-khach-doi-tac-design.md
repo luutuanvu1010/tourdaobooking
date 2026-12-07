@@ -1,6 +1,6 @@
 # Một loại khách là đối tác: lập đơn, hoa hồng, phí đưa đón (phần một)
 
-- **Ngày:** 2026-12-07. **Trạng thái:** bản thiết kế chờ chủ dự án duyệt. Đã qua một lượt đọc soát độc lập ngày 7/12; còn hai câu chờ chủ ở mục 5. Chưa có dòng mã nào được viết.
+- **Ngày:** 2026-12-07. **Trạng thái:** chủ dự án đã duyệt ngày 7/12/2026, nguyên văn «1-a, 2-a, duyệt, lập kế hoạch đi» (câu 1 chọn A, câu 2 chọn A; chữ ở mục 7 chủ không chọn khác nên dùng phương án đứng đầu). Đã qua một lượt đọc soát độc lập ngày 7/12. Bảng việc thi công: `docs/superpowers/plans/2026-12-07-mot-loai-khach-danh-sach-viec.md`. Bản này đóng băng từ đây; điều gì đổi về sau thì ghi ở ADR của từng bản phát hành, không sửa lại ở đây.
 - **Nhánh:** `claude/simplify-registration-flow-0a004a`. **Loại:** việc lớn (dữ liệu, quyền, tiền) nên cần ADR do chủ duyệt và người kiểm độc lập sau thi công.
 - **Phạm vi:** phần một trong ba phần của yêu cầu ngày 7/12/2026 (ý 3, 5, 6). Phần hai (đăng ký, ý 1 và 2) và phần ba (Region, ý 4) viết sau, mỗi phần một bản riêng.
 - **Hai nửa:** mục 1 đến 7 là trang cho chủ dự án (lời thường). Mục 8 trở đi là phần cho người thi công (có tên tệp, số dòng).
@@ -54,7 +54,7 @@ Khách trả đối tác 1.000.000, đối tác chuyển Công ty 950.000 thì �
 
 ## 5. Điều cần bạn quyết
 
-**Hai câu chờ bạn trả lời.** Bản thiết kế đang viết theo phương án khuyến nghị; bạn chọn khác thì tôi sửa.
+**Hai câu đã có trả lời (chủ dự án, 7/12/2026): câu 1 chọn A, câu 2 chọn A.** Phần thiết kế bên dưới viết theo đúng hai phương án đó; các phương án còn lại giữ ở đây làm hồ sơ.
 
 - **Câu 1. Khách chỉ có số điện thoại nước ngoài thì đơn đứng tên ai?** Hôm nay hồ sơ chỉ nhận số Việt Nam, nên đơn của khách này được lưu không gắn hồ sơ. Luật mới bắt mọi đơn có đối tác đứng tên nên phải chọn một lối.
   - A (khuyến nghị): hồ sơ nhận cả số nước ngoài (dạng +mã nước). Mỗi khách vẫn một hồ sơ, tra trùng theo số như số Việt Nam. Thêm việc cho bản phát hành thứ ba, và trả luôn món nợ «chuẩn hoá số quốc tế» đã ghi từ 3/10.
@@ -208,7 +208,7 @@ Hệ quả phải biết: từ bản này, gỡ loại đối tác khỏi một 
 
 Người làm được: đúng người đang được lập hoặc sửa đơn đó, như ADR-0011 điều 1. Tài khoản Đối tác không bao giờ đi nhánh này. Nhật ký cùng lô: dòng `party_created` như cũ, thêm một dòng cho việc gắn loại đối tác khi lập đơn (ai, hồ sơ, loại; không số điện thoại). Thôi sinh vai `CUSTOMER` mới; dòng vai cũ giữ nguyên.
 
-**A4. Số nước ngoài** (đang giả định câu 1 = A). Hồ sơ nhận số dạng `+<mã nước><số>`, 8 đến 15 chữ số, lưu ở dạng đã chuẩn hoá; tra trùng theo số đầy đủ như số Việt Nam; số Việt Nam giữ dạng `0xxxxxxxxx` như hôm nay. Số đăng nhập của tài khoản không đổi luật. Nếu chủ chọn B: một hồ sơ đối tác dùng chung gieo sẵn, đơn của khách không có số Việt Nam đứng tên hồ sơ đó, tên và số khách chỉ nằm trên đơn.
+**A4. Số nước ngoài** (chủ chọn A ở câu 1, 7/12). Hồ sơ nhận số dạng `+<mã nước><số>`, 8 đến 15 chữ số, lưu ở dạng đã chuẩn hoá; tra trùng theo số đầy đủ như số Việt Nam; số Việt Nam giữ dạng `0xxxxxxxxx` như hôm nay. Số đăng nhập của tài khoản không đổi luật. Nếu chủ chọn B: một hồ sơ đối tác dùng chung gieo sẵn, đơn của khách không có số Việt Nam đứng tên hồ sơ đó, tên và số khách chỉ nằm trên đơn.
 
 **A5. Canh mức.** Kiểm dữ liệu mới, mức cảnh báo: loại dành cho người mua mới chưa được gán cấp, hoặc cấp của nó thiếu mức hoa hồng cho ít nhất một dịch vụ đang bán. Màn Cấp độ đại lý hiện câu nhắc tương ứng. Sổ phát hành ghi việc phải làm ngay sau khi áp migration và trước khi mở cho nhân viên dùng: gán cấp cho loại mới, đặt mức «mọi dịch vụ».
 
@@ -286,7 +286,7 @@ Lý do: hôm nay Đã thu chỉ đếm tiền của khách, và sổ không có 
 - **Route chỉ đọc**, cổng `orders`, đòi `order.create` và người gọi giữ quyền Đối tác; người khác 403. Thân giống thân lập đơn; máy chủ kiểm bằng đúng các bước của lập đơn (giá danh mục, tư cách) rồi tính, không ghi gì, không nhật ký.
 - **Cách tính:** dùng lại `docBangChoChup` + `chupDon` + `dungThuongMai` (cùng công thức với đơn nháp đã lưu và với lúc xác nhận) và đường tính phí nháp `tinhPhiNhap`. Không viết công thức thứ hai.
 - **Trả về:** từng dịch vụ (tên, thành tiền, hoa hồng, giá đại lý), tổng, phí đưa đón dự kiến, số trả Công ty (tổng giá đại lý cộng phí); cờ «chờ công ty cài mức» khi thiếu mức; phí chưa tính được (chưa tới ngày áp, thiếu giá gốc) thì trả rỗng, không trả 0. Chỉ số tiền, không tỷ lệ.
-- **Ai thấy** (đang giả định câu 2 = A): tài khoản Đối tác với đơn đứng tên chính hồ sơ của mình (như hôm nay), và người quản lý có hiệu lực của tổ chức với đơn thay mặt tổ chức đó. Thành viên không thấy. Luật này sửa trong MỘT hàm `cheDoThuongMai`, nên khối «Hoa hồng của bạn» ở trang đơn cũng mở cho người quản lý: màn tính thử không bao giờ cho thấy nhiều hơn trang đơn sau khi lưu. Nếu chủ chọn C thì không sửa hàm; chọn B thì thêm thành viên.
+- **Ai thấy** (chủ chọn A ở câu 2, 7/12): tài khoản Đối tác với đơn đứng tên chính hồ sơ của mình (như hôm nay), và người quản lý có hiệu lực của tổ chức với đơn thay mặt tổ chức đó. Thành viên không thấy. Luật này sửa trong MỘT hàm `cheDoThuongMai`, nên khối «Hoa hồng của bạn» ở trang đơn cũng mở cho người quản lý: màn tính thử không bao giờ cho thấy nhiều hơn trang đơn sau khi lưu. Nếu chủ chọn C thì không sửa hàm; chọn B thì thêm thành viên.
 - **Trên form:** một khối trong Tóm tắt, bốn dòng (tổng giá bán lẻ, hoa hồng, phí đưa đón, số trả Công ty), kèm chữ «Dự kiến, tính theo bảng mức hôm nay; số chốt khi đơn được xác nhận.» Tự tính lại sau khi đổi dịch vụ, số khách, đưa đón, có trễ ngắn. Lỗi mạng hay 4xx: «Chưa tính được, sẽ tính khi gửi.», không chặn gửi đơn.
 
 **Xong khi.**
