@@ -44,7 +44,7 @@ export function moChonNhieuDon(dons: readonly DonChon[], opener: HTMLElement, sa
     body: [
       h("p", { class: "muted" }, dons.length === 0 ? "Danh sách đang hiện không có đơn nào." : "Chỉ gồm đơn đang hiện; muốn thêm thì đóng, bấm «Tải thêm» hoặc lọc."),
       h("label", null, "Lý do xoá (không bắt buộc, không ghi số điện thoại)", lyDo),
-      tatCa,
+      h("p", null, tatCa), // khoảng cách trên / dưới của đoạn văn (S8, chấm giao diện 07/12) — không thêm luật bố cục riêng (trần ADR-0222 Đ7a)
       h("div", { class: "khoi" }, h("div", { class: "ds-dong" }, ...o.map((x) => x.dong))), // `.khoi` + `.ds-dong` của khung lo cỡ ô tích và vạch ngăn dòng
     ],
     foot: [dem, xoa],
