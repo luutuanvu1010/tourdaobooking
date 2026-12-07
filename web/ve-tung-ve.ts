@@ -56,6 +56,9 @@ export async function veTungVe(khu: HTMLElement, orderId: string, taiLai: () => 
       sauHuy: async (ok, guiLai) => { await taiLai(); bao.hidden = false; bao.textContent = guiLai ? `${ok} ${guiLai}` : ok; },
     });
     if (v.luot) {
+      // Chấm giao diện 08/12 (S1, S7): dòng phụ chung ghi «Đã dùng · dùng từ … đến …» lặp và lẫn với dòng «Đã dùng lúc …» ⇒ vé đã dùng chỉ giữ dịch vụ, nhóm khách rồi dòng giờ dùng.
+      const phu = el.querySelector(".dong-chu .o-phu");
+      if (phu) phu.textContent = `${v.tenDichVu} · ${v.nhomKhach}`;
       el.querySelector(".dong-chu")?.append(dungLuc(v.luot));
       const n = nutBo(v.luot, v.soSeri);
       if (n) el.append(n);
@@ -68,7 +71,7 @@ export async function veTungVe(khu: HTMLElement, orderId: string, taiLai: () => 
   });
   const coDung = r.ve.some((v) => v.luot) || r.luotLe.length > 0;
   const loiKhuyen = dangXacNhan
-    ? `${coDung ? "Vé đã dùng: bỏ lượt quét trước, rồi mới huỷ được đơn. " : ""}Muốn gỡ hết vé thì huỷ đơn: vé chưa gửi khách về kho, vé đã gửi khách bị huỷ.`
+    ? `${coDung ? (r.boLuotDuoc ? "Vé đã dùng: bỏ lượt quét trước, rồi mới huỷ được đơn. " : "Vé đã dùng: nhờ Quản trị bỏ lượt quét trước, rồi mới huỷ được đơn. ") : ""}Muốn gỡ hết vé thì huỷ đơn: vé chưa gửi khách về kho, vé đã gửi khách bị huỷ.`
     : null;
   replaceChildren(khu,
     h("h3", null, "Từng vé của đơn"),
