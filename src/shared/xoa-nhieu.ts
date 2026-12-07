@@ -104,7 +104,7 @@ export async function chayXoaNhieu(
 }
 
 /** Đợt 2: câu nối sau câu hỏi chung của hộp «Xoá <số> đơn?». */
-export const CAU_HUY_TRUOC_KHI_XOA = "Đơn còn vé hoặc còn khách trên chuyến (chưa có tiền) sẽ bị huỷ trước khi xoá; huỷ không đảo ngược được, vé đã gửi khách sẽ không dùng được nữa.";
+export const CAU_HUY_TRUOC_KHI_XOA = "Đơn còn vé hoặc còn khách trên chuyến (chưa có tiền) sẽ bị huỷ trước khi xoá; đơn đã huỷ không lấy lại được, vé đã gửi khách sẽ không dùng được nữa.";
 
 /** «Chọn tất cả» / «Bỏ chọn tất cả» (đợt 2): đã chọn đủ (mọi đơn đang hiện, hoặc đủ trần 50) ⇒ bỏ hết; chưa ⇒ chọn các đơn ĐẦU danh sách tới trần (giữ đơn đã chọn, không vượt 50). */
 export function chonTatCa(ids: readonly string[], daChon: ReadonlySet<string>): Set<string> {
