@@ -96,12 +96,12 @@ assert.deepEqual(r.body.lyDoTuChoi.map((l) => l.code).sort(), ["TCC_BAN_LICH_KHA
 for (const body of [{ requestId: uuid() }, { requestId: uuid(), lyDo: "BTX_OM" }, { requestId: uuid(), lyDo: "TCC_KHONG_CO" }]) {
   assert.equal((await call(TX.cookie, "POST", `${cua(TA.id)}/tu-choi`, body)).status, 400, JSON.stringify(body));
 }
-// cổng: tài xế công ty 403, Toàn quyền không lái 403 (câu riêng), tài xế đối tác khác 404, Kế toán 403, chuyến lạ 404
+// cổng: tài xế công ty 403, Quản trị hệ thống không lái 403 (câu riêng), tài xế đối tác khác 404, Kế toán 403, chuyến lạ 404
 assert.equal((await call(TXC.cookie, "POST", `${cua(TA.id)}/tu-choi`, { requestId: uuid(), lyDo: "TCC_KHAC" })).status, 403, "tài xế công ty");
 assert.equal((await call(KT, "POST", `${cua(TA.id)}/tu-choi`, { requestId: uuid(), lyDo: "TCC_KHAC" })).status, 403, "Kế toán");
 r = await call(TOAN_QUYEN, "POST", `${cua(TA.id)}/tu-choi`, { requestId: uuid(), lyDo: "TCC_KHAC" });
 assert.equal(r.status, 403, JSON.stringify(r.body));
-assert.equal(r.body.error.message, "Toàn quyền không từ chối thay — đổi người bằng xếp xe.");
+assert.equal(r.body.error.message, "Quản trị hệ thống không từ chối thay — đổi người bằng xếp xe.");
 assert.equal((await call(TX2.cookie, "POST", `${cua(TA.id)}/tu-choi`, { requestId: uuid(), lyDo: "TCC_KHAC" })).status, 404, "IDOR: chuyến của người khác");
 assert.equal((await call(TX.cookie, "POST", `${cua(uuid())}/tu-choi`, { requestId: uuid(), lyDo: "TCC_KHAC" })).status, 404, "chuyến không có");
 // quá hạn: TB bắt đầu sau 1 giờ, hạn = bắt đầu − 12 giờ đã qua
