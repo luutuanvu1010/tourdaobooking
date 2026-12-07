@@ -13,7 +13,8 @@ export const CAU_CHUA_TINH_DUOC = "Chưa tính được, sẽ tính khi gửi.";
 
 /** Kết quả một lần gọi: thân máy chủ trả, hoặc mã lỗi (`null` = mất mạng, hết giờ — không có phản hồi). */
 export type KetQuaGoiTinhThu = { ok: true; res: TinhThuHoaHongResponse } | { ok: false; status: number | null };
-export type KhoiTinhThu = { kieu: "an" } | { kieu: "loi"; cau: string } | { kieu: "co"; dong: { nhan: string; giaTri: string }[]; ghiChu: string };
+/** `laCau` (vòng sửa 1, R13): giá trị là CÂU («Chưa tính được…», «Chờ Công ty cài mức»), không phải số tiền — màn vẽ hàng thường cho câu xuống dòng, không vẽ hàng kiểu số. */
+export type KhoiTinhThu = { kieu: "an" } | { kieu: "loi"; cau: string } | { kieu: "co"; dong: { nhan: string; giaTri: string; laCau: boolean }[]; ghiChu: string };
 
 /**
  * 404 = không được xem (thành viên lập thay tổ chức, chưa có tư cách, không có người hưởng) ⇒ khối ẩn lặng lẽ; lỗi khác (thân chưa hợp lệ khi form đang điền dở) hoặc mất mạng
@@ -23,19 +24,30 @@ export function khoiTinhThu(kq: KetQuaGoiTinhThu, vnd: (n: number) => string): K
   if (!kq.ok) return kq.status === 404 ? { kieu: "an" } : { kieu: "loi", cau: CAU_CHUA_TINH_DUOC };
   const { doiTac, phiDon, phiChuaTinhDuoc, traCongTy } = kq.res;
   const dong = [
-    { nhan: "Thành tiền", giaTri: vnd(doiTac.tong.thanhTien) },
-    { nhan: "Hoa hồng", giaTri: chuHoaHongDoiTac(doiTac.tong.hoaHong, vnd) },
+    { nhan: "Thành tiền", giaTri: vnd(doiTac.tong.thanhTien), laCau: false },
+    { nhan: "Hoa hồng", giaTri: chuHoaHongDoiTac(doiTac.tong.hoaHong, vnd), laCau: doiTac.tong.hoaHong === null },
   ];
   // Phí chưa tính được (lượt đón thiếu giá gốc) thì câu, không bao giờ số; phí đang áp mà ra 0 đồng là số thật. `phiDon` null và tính được = hôm nay đơn không có dòng phí.
-  if (phiChuaTinhDuoc) dong.push({ nhan: TEN_PHI_DUA_DON, giaTri: CAU_CHUA_TINH_DUOC });
-  else if (phiDon !== null) dong.push({ nhan: TEN_PHI_DUA_DON, giaTri: vnd(phiDon) });
+  if (phiChuaTinhDuoc) dong.push({ nhan: TEN_PHI_DUA_DON, giaTri: CAU_CHUA_TINH_DUOC, laCau: true });
+  else if (phiDon !== null) dong.push({ nhan: TEN_PHI_DUA_DON, giaTri: vnd(phiDon), laCau: false });
   // Không cộng nửa vời: máy chủ trả null khi còn thiếu mức (nói điều này trước, cùng chữ với ô hoa hồng) hoặc phí chưa tính được.
-  dong.push({ nhan: NHAN_TRA_CONG_TY, giaTri: traCongTy !== null ? vnd(traCongTy) : doiTac.choCongTyCaiMuc ? chuHoaHongDoiTac(null, vnd) : CAU_CHUA_TINH_DUOC });
+  dong.push(traCongTy !== null
+    ? { nhan: NHAN_TRA_CONG_TY, giaTri: vnd(traCongTy), laCau: false }
+    : { nhan: NHAN_TRA_CONG_TY, giaTri: doiTac.choCongTyCaiMuc ? chuHoaHongDoiTac(null, vnd) : CAU_CHUA_TINH_DUOC, laCau: true });
   return { kieu: "co", dong, ghiChu: CAU_DU_KIEN_TINH_THU };
 }
 
 /** R6 (phán quyết điều phối 8/12): khối đang hiện dòng «Phí đưa đón» (số tiền, hoặc câu chưa tính được) ⇒ màn ẩn hàng cũ «Phí đưa đón: Tính khi lưu» — một khoản, một dòng. */
 export const khoiCoDongPhi = (k: KhoiTinhThu): boolean => k.kieu === "co" && k.dong.some((d) => d.nhan === TEN_PHI_DUA_DON);
+
+/**
+ * MỌI điều kiện màn KHÔNG gọi tính thử (khối ẩn lặng lẽ, không câu báo — ADR-0243 Đ2 (c)); vòng sửa 1, R13 của sổ điều phối. Máy chủ vẫn là cổng và vẫn trả 404 cho các trường
+ * hợp này, nhưng nó kiểm thân TRƯỚC, nên form đang điền dở của người không được xem nhận 400 / 409, tức câu «Chưa tính được…». Màn tính sẵn bốn giá trị (src/shared không biết DOM):
+ * `coDichVu` — đã có dịch vụ; `choChonTuCach` — màn đòi chọn tư cách mà chưa chọn; `laThanhVien` — tư cách đang chọn là thành viên tổ chức (`laTuCachThanhVien`, cùng hàm ẩn nút
+ * «Gửi đơn»); `thieuVaiTro` — tài khoản Đối tác chưa được gán vai trò (`doiTacThieuVaiTro` khi chưa có tư cách, cùng điều kiện hiện dải báo).
+ */
+export const khongGoiTinhThu = (v: { coDichVu: boolean; choChonTuCach: boolean; laThanhVien: boolean; thieuVaiTro: boolean }): boolean =>
+  !v.coDichVu || v.choChonTuCach || v.laThanhVien || v.thieuVaiTro;
 
 /** Chỉ phản hồi của lần gọi mới nhất được vẽ. */
 export function boChonMoiNhat(): { batDau(): number; conMoi(so: number): boolean } {

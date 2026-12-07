@@ -27,7 +27,7 @@ import { cauThieuPhiDon } from "../src/shared/phi-don-hien-thi";
 import { cauTranGiamGiaForm, oGiamGiaChiGiaDanhMuc } from "../src/shared/ben-kia-hien-thi";
 import { dongVuotThanhTien, tongTinhTran } from "../src/shared/hoa-hong-dong";
 import { coXemPhanDoiTac } from "../src/shared/phan-doi-tac-hien-thi";
-import { khoiCoDongPhi, type KhoiTinhThu } from "../src/shared/tinh-thu-hien-thi";
+import { khoiCoDongPhi, khongGoiTinhThu, type KhoiTinhThu } from "../src/shared/tinh-thu-hien-thi";
 import {
   apGiaTheoNgay, canAddService, chonDonGoiY, doiNgayThe, draftFromDto, draftIssues, soKhachNhap, newCatalogDraft, newManualDraft, orderIssues, orderSummary, refreshFromCatalog, toServiceInput, totalLines,
   type ServiceDraft,
@@ -1654,11 +1654,18 @@ if (khoiBenDat.kieu === "chi-doc") {
 }
 // ADR-0243 Đ3: khối «Hoa hồng của bạn (dự kiến)» — tài khoản giữ quyền Đối tác (hỏi danh tính; máy chủ quyết ai thấy số, 404 ⇒ khối ẩn) khi LẬP đơn mới. R11 của điều phối: sửa nháp
 // không gửi `tuCach` nên máy chủ sẽ tính theo tư cách mặc định, có thể lệch trang đơn. Thân = `services`, `tuCach` của chính `collect()` (không tác dụng phụ — `chupForm` cũng gọi);
-// chưa có dịch vụ, hoặc còn phải chọn tư cách mà chưa chọn ⇒ không gọi, khối ẩn.
+// không gọi (khối ẩn lặng lẽ) theo MỘT hàm `khongGoiTinhThu` (vòng sửa 1, R13): chưa có dịch vụ; còn phải chọn tư cách; đang lập với tư cách thành viên (cùng hàm ẩn nút «Gửi
+// đơn»); tài khoản thiếu vai trò (cùng điều kiện dải báo ở khối Khách hàng). Máy chủ kiểm thân trước khi trả 404, nên không chặn ở đây thì form điền dở hiện câu «chưa tính được».
 if (holdsPartner(staff) && !editId) {
   tinhThu = taoKhoiTinhThu({
     layThan: () => {
-      if (entries.length === 0 || (cheDoTC !== "khong" && tuCachChon === null)) return null;
+      const khong = khongGoiTinhThu({
+        coDichVu: entries.length > 0,
+        choChonTuCach: cheDoTC !== "khong" && tuCachChon === null,
+        laThanhVien: laTuCachThanhVien(tuCachChon),
+        thieuVaiTro: tuCachChon === null && doiTacThieuVaiTro(staff, benDatCuaToi()),
+      });
+      if (khong) return null;
       const { services, tuCach } = collect();
       return { services, tuCach };
     },

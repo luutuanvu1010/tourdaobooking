@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { TinhThuHoaHongResponse } from "./contracts.ts";
-import { CAU_CHUA_TINH_DUOC, CAU_DU_KIEN_TINH_THU, boChonMoiNhat, khoiCoDongPhi, khoiTinhThu, type KhoiTinhThu } from "./tinh-thu-hien-thi.ts";
+import { CAU_CHUA_TINH_DUOC, CAU_DU_KIEN_TINH_THU, boChonMoiNhat, khoiCoDongPhi, khoiTinhThu, khongGoiTinhThu, type KhoiTinhThu } from "./tinh-thu-hien-thi.ts";
 
 const res = (them: Partial<TinhThuHoaHongResponse>): TinhThuHoaHongResponse => ({ doiTac: { duKien: true, choCongTyCaiMuc: false, dong: [], tong: { thanhTien: 1_000_000, hoaHong: 100_000, giaDaiLy: 900_000 } }, phiDon: null, phiChuaTinhDuoc: false, traCongTy: 900_000, ...them });
 const nhan = (k: KhoiTinhThu) => (k.kieu === "co" ? k.dong.map((d) => `${d.nhan}=${d.giaTri}`) : k.kieu);
@@ -45,4 +45,28 @@ test("khoiCoDongPhi (R6 của điều phối): chỉ đúng khi khối đang có
   assert.equal(khoiCoDongPhi(khoiTinhThu({ ok: true, res: res({}) }, String)), false, "đơn không có dòng phí hôm nay");
   assert.equal(khoiCoDongPhi({ kieu: "an" }), false, "khối ẩn");
   assert.equal(khoiCoDongPhi({ kieu: "loi", cau: CAU_CHUA_TINH_DUOC }), false, "khối báo lỗi");
+});
+
+// ---- Vòng sửa 1, R13 của sổ điều phối ----
+// Máy chủ kiểm thân TRƯỚC rồi mới tới các lối 404 «không được xem»: form đang điền dở của thành viên (hay của tài khoản thiếu vai trò) nhận 400 / 409, tức câu «Chưa tính được…»,
+// trái ADR-0243 Đ2 (c) «khối ẩn lặng lẽ». Màn biết trước bốn điều này nên không gọi.
+const goiDuoc = { coDichVu: true, choChonTuCach: false, laThanhVien: false, thieuVaiTro: false };
+test("khongGoiTinhThu: đủ điều kiện ⇒ gọi; chưa có dịch vụ, hoặc màn đang đòi chọn tư cách mà chưa chọn ⇒ không gọi", () => {
+  assert.equal(khongGoiTinhThu(goiDuoc), false);
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, coDichVu: false }), true, "chưa có dịch vụ");
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, choChonTuCach: true }), true, "đang đòi chọn tư cách mà chưa chọn");
+});
+test("khongGoiTinhThu: thành viên lập đơn thay tổ chức ⇒ không gọi (khối ẩn, không câu «chưa tính được»)", () => {
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, laThanhVien: true }), true);
+});
+test("khongGoiTinhThu: tài khoản Đối tác thiếu vai trò ⇒ không gọi (khối ẩn, không câu «chưa tính được»)", () => {
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, thieuVaiTro: true }), true);
+});
+
+test("khoiTinhThu: dòng có giá trị là CÂU (chưa tính được, chờ cài mức) mang laCau — màn vẽ hàng thường để câu xuống dòng; dòng số tiền thì không", () => {
+  const cau = (k: KhoiTinhThu) => (k.kieu === "co" ? k.dong.map((d) => `${d.nhan}:${d.laCau}`) : k.kieu);
+  assert.deepEqual(cau(khoiTinhThu({ ok: true, res: res({ phiDon: 0 }) }, String)), ["Thành tiền:false", "Hoa hồng:false", "Phí đưa đón:false", "Bạn trả Công ty:false"]);
+  assert.deepEqual(cau(khoiTinhThu({ ok: true, res: res({ phiChuaTinhDuoc: true, traCongTy: null }) }, String)), ["Thành tiền:false", "Hoa hồng:false", "Phí đưa đón:true", "Bạn trả Công ty:true"]);
+  const thieuMuc = { duKien: true, choCongTyCaiMuc: true, dong: [], tong: { thanhTien: 1_000_000, hoaHong: null, giaDaiLy: null } };
+  assert.deepEqual(cau(khoiTinhThu({ ok: true, res: res({ doiTac: thieuMuc, traCongTy: null }) }, String)), ["Thành tiền:false", "Hoa hồng:true", "Bạn trả Công ty:true"]);
 });

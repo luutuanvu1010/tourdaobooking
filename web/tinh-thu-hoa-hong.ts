@@ -13,7 +13,7 @@ const TRE_TINH_THU_MS = 500;
 
 /**
  * `noiVe`: các khung vẽ khai sẵn ở public/order-form.html, mỗi khổ màn một khung (khung gốc ẩn khung của khổ kia). Khung mang `data-hang="kv"` (bảng chi tiết tiền, dưới 960px)
- * dựng hàng `.kv` như các hàng sẵn có ở đó; khung còn lại (Tóm tắt) dựng hàng `.cap` kiểu số của khung gốc. Khung có `aria-live="polite"`; `aria-labelledby` của khung là id
+ * dựng hàng `.kv` như các hàng sẵn có ở đó; khung còn lại (Tóm tắt) dựng hàng `.cap` của khung gốc (kiểu số cho số tiền). Khung có `aria-live="polite"`; `aria-labelledby` của khung là id
  * của tiêu đề `h3` dựng ở đây. `layThan()` trả null ⇒ không gọi, khối ẩn. `sauKhiVe(k)` chạy sau mỗi lần vẽ (màn ẩn / hiện hàng phí cũ theo R6 của điều phối) — chữ ký thêm
  * trường này so với kế hoạch (R12 của điều phối); nó KHÔNG được gọi lại `capNhat()`, kẻo thành vòng gọi máy chủ không dứt.
  * Phiên hết hạn: `api()` đưa về đăng nhập như mọi lời gọi khác của màn (R12 của điều phối) — form đã có bản chụp ADR-0192.
@@ -60,7 +60,9 @@ function veVao(noi: HTMLElement, k: KhoiTinhThu): void {
   }
   const kv = noi.dataset.hang === "kv";
   const cau = (chu: string): HTMLElement => h("p", { class: kv ? "muted summary-note" : "khoi-mo-ta" }, chu);
-  const hang = (d: { nhan: string; giaTri: string }): HTMLElement =>
-    kv ? h("div", { class: "kv" }, h("span", { class: "muted" }, d.nhan), h("span", null, d.giaTri)) : cap(d.nhan, d.giaTri, { kieu: "so" });
+  // Tóm tắt: số tiền là hàng `.cap` kiểu số (canh phải, một dòng); giá trị là câu thì hàng `.cap` thường, câu được xuống dòng, nhãn không bị bóp (vòng sửa 1, R13).
+  // Bảng chi tiết: hàng `.kv` sẵn cho giá trị xuống dòng (`overflow-wrap: anywhere`), nên một kiểu hàng cho cả hai.
+  const hang = (d: { nhan: string; giaTri: string; laCau: boolean }): HTMLElement =>
+    kv ? h("div", { class: "kv" }, h("span", { class: "muted" }, d.nhan), h("span", null, d.giaTri)) : cap(d.nhan, d.giaTri, d.laCau ? {} : { kieu: "so" });
   replaceChildren(noi, h("h3", { id: noi.getAttribute("aria-labelledby") }, TIEU_DE_TINH_THU), ...(k.kieu === "loi" ? [cau(k.cau)] : [...k.dong.map(hang), cau(k.ghiChu)]));
 }
