@@ -300,6 +300,41 @@ test("(3e) Đối tác A có hồ sơ được hưởng, đơn của mình, ngư
   }
 });
 
+test("(3i) ADR-0243 Đ2: người quản lý có hiệu lực của tổ chức mở đơn CHÍNH MÌNH lập thay tổ chức ⇒ 200 DTO Đối tác (không khoá vanPhong); thành viên mở đơn mình lập thay tổ chức ⇒ 404; người quản lý mở đơn do thành viên lập ⇒ 404", async () => {
+  const w = setup();
+  const QL = "66666666-6666-4666-8666-666666666601";
+  const TV = "66666666-6666-4666-8666-666666666603";
+  const ORG = "dda00000-0000-4000-8000-0000000000a1";
+  seedStaff(w.sqlite, { id: QL, phone: "0900000021", name: "Nam Quản Lý", perms: ["PARTNER"] });
+  seedStaff(w.sqlite, { id: TV, phone: "0900000023", name: "Tú Thành Viên", perms: ["PARTNER"] });
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Khách sạn Sunrise', 1, ?, ?)").run(ORG, AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-org', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)").run(ORG, AT, AT);
+  for (const [p, loai] of [[QL, "MANAGER_OF"], [TV, "MEMBER_OF"]] as const) {
+    w.sqlite.prepare("INSERT INTO pty_party_relationship (id, from_party_id, to_party_id, relationship_type_code, valid_from_date, created_at, updated_at) VALUES (?, ?, ?, ?, '2026-10-01', ?, ?)").run(`lk-${p}`, `pty-${p}`, ORG, loai, AT, AT);
+  }
+  await muc(w, mucVai(1000));
+  const dvs: [string | null, number][] = [["HONTAM", 2_000_000]];
+  const qlNhap = nhap(w, QL, ORG, dvs);
+  const qlXacNhan = nhap(w, QL, ORG, dvs);
+  assert.equal((await w.xacNhanDonCu(qlXacNhan, QL, SALES)).status, 200);
+  const tvNhap = nhap(w, TV, ORG, dvs);
+  const tvXacNhan = nhap(w, TV, ORG, dvs);
+  assert.equal((await w.xacNhanDonCu(tvXacNhan, TV, SALES)).status, 200);
+  for (const [ten, id, duKien] of [["nháp", qlNhap, true], ["đã xác nhận", qlXacNhan, false]] as const) {
+    const r = await xem(w, id, QL);
+    assert.equal(r.status, 200, `người quản lý, đơn mình lập thay tổ chức (${ten}): ${r.text}`);
+    assert.deepEqual(Object.keys(r.json), ["doiTac"], ten);
+    assert.equal(r.json.doiTac.duKien, duKien, ten);
+    assert.equal(r.json.vanPhong, undefined, ten);
+    assert.equal(r.json.doiTac.dong[0].hoaHong, 200_000, ten);
+  }
+  for (const [ten, id, ai] of [["thành viên, nháp mình lập", tvNhap, TV], ["thành viên, đơn mình lập", tvXacNhan, TV], ["người quản lý, đơn thành viên lập", tvXacNhan, QL]] as const) {
+    const r = await xem(w, id, ai);
+    assert.equal(r.status, 404, `${ten}: ${r.text}`);
+    assert.ok(!/200000|1800000/.test(r.text), ten);
+  }
+});
+
 test("(3f) Đối tác A, đơn của mình nhưng bên đặt là hồ sơ đại lý B (gieo bằng SQL) ⇒ 404 cả đơn xác nhận lẫn đơn nháp; không thân có số (số tiền riêng của B không lộ cho A)", async () => {
   const w = setup();
   noiGioiHanNhap(w); // ADR-0161 Đ3: dấu «số lạ» để dò rò rỉ KHÔNG chia hết 1.000 — nới giới hạn nhập, giữ nguyên số và đáp án.

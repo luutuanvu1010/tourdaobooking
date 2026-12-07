@@ -85,18 +85,22 @@ export type CheDoThuongMai = "404" | "403" | "doiTac" | "vanPhong";
  *  1. `laDoiTac` (= `holdsPartner(staff)`, KỂ CẢ tài khoản lai) mà đơn không phải của chính tài khoản ⇒ "404", đứng TRƯỚC mọi câu hỏi ô quyền (không còn 403 dò được sự tồn tại của đơn). (a)
  *  2. Không xem được đơn ⇒ "404" nếu tài khoản chỉ xem đơn được giao (như đơn không tồn tại), còn lại "403".
  *  3. Không xem được phần đối tác ⇒ "403".
- *  4. `laDoiTac` và có dòng mà người hưởng KHÁC null VÀ khác hồ sơ của tài khoản (kể cả tài khoản chưa gắn hồ sơ) ⇒ "404" cho cả đơn. (b2) Người hưởng null (khách lẻ) không phải lý do từ chối.
+ *  4. `laDoiTac` và có dòng mà người hưởng KHÁC null, khác hồ sơ của tài khoản (kể cả tài khoản chưa gắn hồ sơ) VÀ không nằm trong `quanLyCuaBen` ⇒ "404" cho cả đơn. (b2) Người hưởng null
+ *     (khách lẻ) không phải lý do từ chối. ADR-0243 Đ2: `quanLyCuaBen` = các hồ sơ trong `nguoiHuong` mà người gọi ĐANG là người quản lý có hiệu lực; luật 1 vẫn đứng trước nên chỉ đơn CHÍNH
+ *     người quản lý lập mới được mở (thành viên, hay đơn do người khác lập, vẫn 404).
  *  5. `laDoiTac` ⇒ "doiTac" (DTO hẹp); còn lại ⇒ "vanPhong".
  * `nguoiHuong` = người hưởng của từng dòng (bản chụp hiện hành, hoặc bản dự kiến của đơn nháp); gọi lần đầu với mảng rỗng để chặn TRƯỚC khi đọc đơn, rồi gọi lại với mảng thật.
  * Mặc định từ chối: route chỉ trả DTO khi kết quả đúng là "doiTac" hoặc "vanPhong".
  */
 export function cheDoThuongMai(v: {
   laDoiTac: boolean; laDonCuaMinh: boolean; coXemDon: boolean; coXemThuongMai: boolean; chiXemDonDuocGiao: boolean; partyId: string | null; nguoiHuong: readonly (string | null)[];
+  /** Các hồ sơ trong `nguoiHuong` mà người gọi ĐANG là người quản lý có hiệu lực. Bắt buộc; không biết thì truyền []. */
+  quanLyCuaBen: readonly string[];
 }): CheDoThuongMai {
   if (v.laDoiTac && !v.laDonCuaMinh) return "404";
   if (!v.coXemDon) return v.chiXemDonDuocGiao ? "404" : "403";
   if (!v.coXemThuongMai) return "403";
-  if (v.laDoiTac) return v.nguoiHuong.some((b) => b !== null && b !== v.partyId) ? "404" : "doiTac";
+  if (v.laDoiTac) return v.nguoiHuong.some((b) => b !== null && b !== v.partyId && !v.quanLyCuaBen.includes(b)) ? "404" : "doiTac";
   return "vanPhong";
 }
 

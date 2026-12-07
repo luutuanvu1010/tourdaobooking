@@ -133,6 +133,16 @@ export async function donThanhVienCungToChuc(db: D1Database, staff: PermissionHo
   return thanhVienCungToChucXemDonNguoiKhac({ laNguoiLap: false, actingLinkKind: meta.actingLinkKind, toChucCuaDon: meta.actingPartyId, toChucCuaToi: toChuc });
 }
 /**
+ * ADR-0243 Đ2: trong các người hưởng của một đơn, những hồ sơ mà người gọi ĐANG là người quản lý có hiệu lực (`ctx.laQuanLyCuaBen`, MỘT định nghĩa Đ2.8). Không giữ quyền Đối tác ⇒ [] ngay;
+ * bỏ qua null, hồ sơ của chính người gọi, và trùng lặp. Chỉ tham số của `cheDoThuongMai` — không phải cờ của `can`.
+ */
+async function quanLyCuaCacBen(staff: Pick<StaffProfile, "partyId" | "permissions">, nguoiHuong: readonly (string | null)[], laQuanLyCuaBen: (p: string | null) => Promise<boolean>): Promise<string[]> {
+  if (!holdsPartner(staff)) return [];
+  const khac = [...new Set(nguoiHuong.filter((b): b is string => b !== null && b !== staff.partyId))];
+  const kq = await Promise.all(khac.map((b) => laQuanLyCuaBen(b)));
+  return khac.filter((_, i) => kq[i]);
+}
+/**
  * ADR-0213 Đ5 (mốc B1 Task 12): cờ `quanLyBenDat` của đường ĐỌC một đơn — người gọi là người quản lý có hiệu lực của bên đặt (`ctx.laQuanLyCuaBen`, gốc lắp ráp tiêm) VÀ đơn đã gửi lên Tour Đảo
  * (`donDaGuiLen`: đã xác nhận / huỷ / nháp đang chờ). Người lập, tài khoản không giữ quyền Đối tác ⇒ false KHÔNG truy vấn. `dangCho` = nháp của người khác đang có yêu cầu mở (đọc khi cần).
  */
@@ -1636,18 +1646,19 @@ export const ordersModule: AppModule = {
         ? ((await findOrder(env.DB, order.id))?.services ?? []).filter((s) => s.catalogCode !== null).map((s) => ({ serviceId: s.id, loaiKhach: [...editablePaxCodesOf(s)] }))
         : null;
       // Task 7 (ADR-0079 điều 8 gạch 3): sau Xác nhận, giảm giá hiệu lực > tổng hoa hồng (bớt khách) ⇒ cảnh báo «vượt X», không chặn. Chỉ cho người xem được phần thương mại của
-      // đơn theo đúng luật `cheDoThuongMai` (số vượt suy ra được hoa hồng): tài khoản giữ quyền Đối tác (kể cả lai) chỉ thấy trên đơn của chính mình mà người hưởng là hồ sơ của mình.
+      // đơn theo đúng luật `cheDoThuongMai` (số vượt suy ra được hoa hồng): tài khoản giữ quyền Đối tác (kể cả lai) chỉ thấy trên đơn của chính mình mà người hưởng là hồ sơ của mình, hoặc là tổ chức mà tài khoản đang là người quản lý có hiệu lực (ADR-0243 Đ2).
       const canhBaoGiamGiaCuaDon = async (): Promise<{ vuot: number } | null> => {
         if (order.status === "draft" || order.status === "cancelled" || order.bookerPartyId === null || order.giamGiaHieuLuc <= 0) return null;
         const dauVao = {
           laDoiTac: holdsPartner(staff), laDonCuaMinh: order.staffId === staff.id, coXemDon: true, coXemThuongMai: can(staff, "order.terms.view", scope),
           chiXemDonDuocGiao: seesOnlyAssignedOrders(staff), partyId: staff.partyId,
         };
-        const truoc = cheDoThuongMai({ ...dauVao, nguoiHuong: [] });
+        const truoc = cheDoThuongMai({ ...dauVao, nguoiHuong: [], quanLyCuaBen: [] });
         if (truoc !== "doiTac" && truoc !== "vanPhong") return null;
         const phan = await phanThuongMaiCuaDon(env.DB, order.id);
         if (!phan || phan.duKien || phan.chuaChup) return null;
-        const che = cheDoThuongMai({ ...dauVao, nguoiHuong: phan.chup.map((c) => c.beneficiaryPartyId) });
+        const nguoiHuong = phan.chup.map((c) => c.beneficiaryPartyId);
+        const che = cheDoThuongMai({ ...dauVao, nguoiHuong, quanLyCuaBen: await quanLyCuaCacBen(staff, nguoiHuong, laQuanLyCuaBen) });
         if (che !== "doiTac" && che !== "vanPhong") return null;
         return canhBaoGiamGiaDon({ coNguoiHuong: coNguoiHuongDon(phan.chup), tongHoaHong: tongHoaHongDon(phan.chup, phan.dichVu, "null"), giamGiaHieuLuc: order.giamGiaHieuLuc });
       };
@@ -2454,9 +2465,10 @@ export const ordersModule: AppModule = {
     // ---- Phần thương mại của đơn (sổ đại lý đợt 1 — ADR-0077 điều 10–11; đặc tả §6). ĐỌC: khuôn chi tiết đơn — `order.view` theo phạm vi đơn (chỉ-FIELD không phụ trách → 404), rồi
     // `order.terms.view`. Tài khoản giữ quyền Đối tác (`holdsPartner`, KỂ CẢ tài khoản lai — "có quyền Đối tác là áp") nhận DTO HẸP: chỉ số tiền hoa hồng của mình (C9 = A), không tỷ lệ.
     // VÒNG SỬA 1 (Ruling 18): tài khoản giữ quyền Đối tác CHỈ mở được đơn của chính mình, và chỉ khi mọi dòng không có người hưởng khác ngoài hồ sơ của mình — còn lại 404 cho cả đơn
-    // (tài khoản lai Bán hàng / Kế toán + Đối tác từng thấy số tiền hoa hồng của đại lý khác). Luật nằm ở MỘT hàm thuần `cheDoThuongMai`; route gọi hai lần: lần đầu (chưa biết người hưởng) chặn
+    // (tài khoản lai Bán hàng / Kế toán + Đối tác từng thấy số tiền hoa hồng của đại lý khác). ADR-0243 Đ2: người quản lý có hiệu lực của tổ chức hưởng hoa hồng thấy phần của đơn CHÍNH MÌNH lập thay tổ chức
+    // (`quanLyCuaBen`); thành viên và đơn do người khác lập vẫn 404. Luật nằm ở MỘT hàm thuần `cheDoThuongMai`; route gọi hai lần: lần đầu (chưa biết người hưởng) chặn
     // TRƯỚC khi đọc đơn, lần hai với người hưởng thật của các dòng. Chỉ kết quả đúng "doiTac" / "vanPhong" mới ra DTO (mặc định từ chối).
-    route("GET", "/api/orders/:id/thuong-mai", "orders", async ({ env, params, staff, isAssigned }) => {
+    route("GET", "/api/orders/:id/thuong-mai", "orders", async ({ env, params, staff, isAssigned, laQuanLyCuaBen }) => {
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
       const [meta, assigned] = await Promise.all([getMeta(env.DB, id), isAssigned(id)]);
@@ -2469,12 +2481,13 @@ export const ordersModule: AppModule = {
         laDoiTac: holdsPartner(staff), laDonCuaMinh: meta.staffId === staff.id, coXemDon, coXemThuongMai: can(staff, "order.terms.view", scope),
         chiXemDonDuocGiao: seesOnlyAssignedOrders(staff), partyId: staff.partyId,
       };
-      const truoc = cheDoThuongMai({ ...dauVao, nguoiHuong: [] });
+      const truoc = cheDoThuongMai({ ...dauVao, nguoiHuong: [], quanLyCuaBen: [] });
       if (truoc === "404") return NOT_FOUND();
       if (truoc === "403") return coXemDon ? FORBIDDEN_VIEW() : FORBIDDEN();
       const phan = await phanThuongMaiCuaDon(env.DB, id);
       if (!phan) return NOT_FOUND();
-      const che = cheDoThuongMai({ ...dauVao, nguoiHuong: phan.chup.map((c) => c.beneficiaryPartyId) });
+      const nguoiHuong = phan.chup.map((c) => c.beneficiaryPartyId);
+      const che = cheDoThuongMai({ ...dauVao, nguoiHuong, quanLyCuaBen: await quanLyCuaCacBen(staff, nguoiHuong, laQuanLyCuaBen) });
       if (che !== "doiTac" && che !== "vanPhong") return NOT_FOUND();
       { const xoa = await xetDonDaXoa(env.DB, staff, id); if ("chan" in xoa) return xoa.chan; } // ADR-0238 Đ1: đơn ở Thùng rác — sau mọi cổng xem (Toàn quyền vẫn mở được)
       return json(dungThuongMai({ laDoiTac: che === "doiTac", xemNguoiBan: can(staff, "supply.terms.view"), ...phan }) satisfies ThuongMaiResponse);
