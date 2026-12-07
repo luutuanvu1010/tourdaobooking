@@ -71,6 +71,22 @@ export async function gieoDuLieuMau(w, seedStaff) {
   }
   const r = await w.call("POST", "/api/pricing/hoa-hong", { as: ID_TOAN_QUYEN_DEMO, body: { tuNgay: NGAY(), doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "RATE", tyLeBp: 1000 } });
   if (r.status !== 201) throw new Error(`gieo mức hoa hồng mẫu lỗi ${r.status}: ${r.text.slice(0, 300)}`);
-  // Danh mục để trống hạn đồng bộ: lượt lịch chạy ngay sau lần làm mới đọc Sheet thật.
-  w.sqlite.exec("UPDATE catalog_sync SET last_attempt_at = NULL, last_success_at = NULL");
+  // ADR-0242 Đ1.4: bản dùng thử không còn đọc Google Sheet — danh mục mẫu cố định viết sẵn ở đây, nằm trong bản mẫu nên vào CÙNG lô làm mới.
+  const them = w.sqlite.prepare(
+    "INSERT INTO catalog_item (code, name, unit, price_adult, price_child, price_senior, price_infant, note_child, note_senior, note_infant, sheet_row, in_sheet, first_seen_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, ?9, NULL, 1, ?10, ?10)",
+  );
+  for (const d of DANH_MUC_MAU) them.run(d.ma, d.ten, d.donVi, d.gia[0], d.gia[1], d.gia[2], d.gia[3], d.ghiChuTreEm, d.ghiChuEmBe, at);
 }
+
+/**
+ * Sáu dịch vụ mẫu của bản dùng thử (ADR-0242 Đ1.4): mã cố định đúng khuôn Hiến chương 5.26 (`DV_` + 8 chữ hoa — MA_DINH_DANH_RE), tên ghi «mẫu», giá VNĐ
+ * (người lớn, trẻ em, người cao tuổi, em bé; `null` = không bán cho loại khách đó). Bài src/ban-dung-thu.test.ts canh khuôn mã.
+ */
+export const DANH_MUC_MAU = [
+  { ma: "DV_MAUDAOBA", ten: "Tour 4 đảo Nha Trang (mẫu)", donVi: "perPax", gia: [450_000, 350_000, 400_000, null], ghiChuTreEm: "Trẻ 5–10 tuổi", ghiChuEmBe: null },
+  { ma: "DV_MAULANBI", ten: "Lặn biển Hòn Mun (mẫu)", donVi: "perPax", gia: [850_000, 650_000, null, null], ghiChuTreEm: "Từ 8 tuổi", ghiChuEmBe: null },
+  { ma: "DV_MAUVINPE", ten: "Vé VinWonders Nha Trang (mẫu)", donVi: "perPax", gia: [950_000, 710_000, 710_000, 0], ghiChuTreEm: "Cao 1m–1m4", ghiChuEmBe: "Dưới 1m" },
+  { ma: "DV_MAUTAMBU", ten: "Tắm bùn khoáng (mẫu)", donVi: "perPax", gia: [350_000, 200_000, 300_000, null], ghiChuTreEm: null, ghiChuEmBe: null },
+  { ma: "DV_MAUDUTHU", ten: "Du thuyền ngắm hoàng hôn (mẫu)", donVi: "perPax", gia: [750_000, 550_000, null, null], ghiChuTreEm: null, ghiChuEmBe: null },
+  { ma: "DV_MAUCANOA", ten: "Thuê cano riêng (mẫu)", donVi: "per10Pax", gia: [3_500_000, null, null, null], ghiChuTreEm: null, ghiChuEmBe: null },
+];

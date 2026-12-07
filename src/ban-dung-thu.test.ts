@@ -4,10 +4,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff, fakeD1, app } from "../tests/audit/harness.mjs";
-import { gieoDuLieuMau, xuatBanMau } from "../scripts/ban-mau-lib.mjs";
+import { DANH_MUC_MAU, gieoDuLieuMau, xuatBanMau } from "../scripts/ban-mau-lib.mjs";
+import { MA_DINH_DANH_RE } from "./shared/ma-dinh-danh.ts";
 import { ID_DUNG_THU, ID_TOAN_QUYEN_DEMO, SDT_DUNG_THU, SDT_TOAN_QUYEN_DEMO, BANG_DAU } from "./shared/ban-dung-thu.ts";
 
 const PIN = "482913";
@@ -161,6 +162,23 @@ test("làm sạch: xoá dữ liệu người thử, giữ tài khoản mẫu; PI
   assert.ok(w.q("SELECT mfa_grace_until g FROM staff WHERE id = ?", ID_TOAN_QUYEN_DEMO)[0].g, "ân hạn hai lớp của Toàn quyền tính lại");
   assert.equal((await dangNhap(w, SDT_DUNG_THU, PIN)).status, 200);
   assert.equal((await dangNhap(w, SDT_TOAN_QUYEN_DEMO, PIN_TQ)).status, 200);
+});
+
+test("ADR-0242 Đ1.4: danh mục mẫu cố định (6 dịch vụ, mã đúng khuôn 5.26) nằm trong bản mẫu nên về lại sau MỖI lần làm mới; không đặt lại hạn đồng bộ Sheet; người thử thêm dịch vụ thì làm mới xoá đi", async () => {
+  const w = await demo();
+  assert.equal((await lamMoi(w)).ok, true);
+  const ma = (w.q("SELECT code FROM catalog_item ORDER BY code") as { code: string }[]).map((r) => r.code);
+  assert.deepEqual(ma, DANH_MUC_MAU.map((d: { ma: string }) => d.ma).sort());
+  for (const m of ma) assert.match(m, MA_DINH_DANH_RE);
+  assert.ok(ma.every((m) => m.startsWith("DV_")));
+  assert.equal(w.q("SELECT count(*) n FROM catalog_item WHERE in_sheet = 1 AND sheet_row IS NULL AND name LIKE '%(mẫu)'")[0].n, 6);
+  assert.doesNotMatch(readFileSync(new URL("../scripts/ban-mau-lib.mjs", import.meta.url), "utf8"), /UPDATE catalog_sync/, "không còn đặt hạn đồng bộ về NULL (Cron không còn kéo Sheet)");
+  // Người thử thêm một dịch vụ qua route thật ⇒ lần làm mới sau trả về đúng sáu dịch vụ mẫu.
+  const them = await w.call("POST", "/api/catalog", { as: ID_TOAN_QUYEN_DEMO, body: { ten: "Do người thử thêm", donVi: "perPax", gia: { adult: 100_000 } } });
+  assert.equal(them.status, 201, them.text);
+  assert.equal(w.q("SELECT count(*) n FROM catalog_item")[0].n, 7);
+  assert.equal((await lamMoi(w)).ok, true);
+  assert.equal(w.q("SELECT count(*) n FROM catalog_item")[0].n, 6);
 });
 
 test("hai khoá an toàn: thiếu biến bật HOẶC thiếu bảng dấu HOẶC thiếu D1 khoá HOẶC thiếu PIN thì từ chối, không ghi", async () => {
