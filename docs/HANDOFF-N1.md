@@ -2,7 +2,88 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.70 ĐÃ LÊN PRODUCTION (xoá nhiều đơn một lượt cho Toàn quyền) — không migration — triển khai 2026-12-06 18:43 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.72 ĐÃ LÊN PRODUCTION (huỷ vé hoặc huỷ lô vé chỉ cấp vé thay cho đơn đang xác nhận; hai sửa ở màn kết quả xoá nhiều đơn; luật kiểm dữ liệu R-VDT-10) — không migration — triển khai 2026-12-07 09:10 giờ Việt Nam
+
+Chủ tự chạy `day-len` rồi `trien-khai` trong ô Terminal của phiên xoá nhiều đơn. Phiên đó chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» mà `trien-khai` in ra, rồi chuyển cho phiên điều phối ghi mục này. Báo cáo kết quả: `docs/superpowers/specs/2026-12-06-xoa-nhieu-don-no-3b-ket-qua.md`.
+
+Bản này nhập ngay sau 3.71 và gồm bốn phần:
+- phần sửa của nhánh `claude/xoa-nhieu-don-no-3b`;
+- kịch bản Chrome của hai nhánh con `claude/mystifying-wilbur-7c3acd` và `claude/peaceful-lamport-b3cf5a`;
+- máy quét chữ mở rộng của nhánh `claude/intelligent-davinci-719d7d`;
+- lần gộp bản sửa e2e bf9da97ec của 3.71.
+
+- Ngày giờ: 2026-12-07 09:10 (giờ Việt Nam)
+- Commit: 9a063ef82 Gộp bản sửa bài e2e Từ chối chuyến của 3.71 (bf9da97ec) vào bản 3.72
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-07T02:09:07Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/47732788995
+- Đổi quy trình kiểm — lý do của chủ: Thêm luật kiểm dữ liệu R-VDT-10 (mức cảnh báo, chỉ đọc): báo đơn đã huỷ hoặc đơn nháp còn giữ vé; bản 3.72 (tệp điều khiển việc kiểm đổi: scripts/audit-checks.mjs)
+- Migration đã áp: không có
+- Worker Version ID: 510798a8-0a9c-4765-89e0-93d717659f4c
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.72
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 7 phút 56 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 7 phút 49 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 37 giây (cổng chỉ-đọc 0 phút 09 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 00 giây; deploy 0 phút 24 giây; kiểm sau deploy 0 phút 02 giây); TỔNG 8 phút 33 giây
+- Kiểm dữ liệu, chi tiết (phiên xoá nhiều đơn đọc):
+  - Luật mới R-VDT-10 đạt: trên production không có đơn đã huỷ hay đơn nháp nào còn giữ vé.
+  - Mọi bất biến đạt, có 2 cảnh báo. Lần này chưa đọc lại tên hai cảnh báo; ở 3.71 đó là R-VC-14 và R-ORD-9.
+  - Không ghi số vi phạm vì kho công khai.
+- Kiểm trước lệnh nhập, trên đúng 9a063ef82:
+  - phiên điều phối chạy typecheck (0 lỗi) và đủ `npm test` (11.497 bài, 0 đỏ, bước 2 đạt);
+  - phiên xoá nhiều đơn chạy e2e `tu-choi-bao-ban`, `thung-rac`, `ve-dien-tu`, `ve-tour-dao`, `tra-sau`, `tra-sau-dich-vu`, `ve-ho-tro-tep`: tất cả xanh.
+  - `tra-sau` và `tra-sau-dich-vu` gọi `/api/ve/*`. Trước đó chưa ai chạy hai bài này trên bản có phần sửa cấp vé thay.
+- Phiên điều phối tự kiểm (07/12 ~09:11):
+  - GET công khai `/api/auth/config` báo 3.72.
+  - `/js/orders.js` trên production (125.256 byte, dưới trần 125.420) chứa `giuTrangKhiHetPhien` và thân lệnh xoá nhiều có `luot`.
+- Chế độ bảo trì: GET công khai lúc ~09:15 báo đang BẬT tới 2026-12-08 07:38 giờ Việt Nam. Bảo trì chỉ Quản trị hệ thống bật được, và tới giờ đó sẽ tự tắt. Phiên điều phối không kiểm ai đã bật.
+- **Chưa kiểm:**
+  - chưa bấm thử «Huỷ vé» hay «Huỷ lô» với đơn đã huỷ trên production;
+  - chưa thử xoá nhiều đơn bằng tài khoản không phải Quản trị hệ thống;
+  - chưa xác nhận trên iPhone thật.
+- **Còn treo:**
+  - Đợt 2 của xoá nhiều đơn (chọn tất cả; xoá cả đơn có tiền hay vé):
+    - đặc tả chủ duyệt ngày 06/12, câu 1 chọn A;
+    - đặc tả và dòng sổ hạn nằm ở nhánh `claude/xoa-nhieu-don-dot-2`, chưa vào `main`;
+    - chưa giao thi công. Điều kiện ghi trong đặc tả: phiên điều phối báo chủ kết luận của trang ghép, và chủ không phản đối.
+  - Các nợ nhỏ khác: xem mục «4. Chưa kiểm, còn nợ» và mục «Bổ sung tối 06/12» của báo cáo kết quả.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.71 ĐÃ LÊN PRODUCTION (quyền cao nhất đổi tên «Toàn quyền» thành «Quản trị hệ thống») — migration 0200 — triển khai 2026-12-07 08:58 giờ Việt Nam
+
+Chủ tự chạy `day-len` rồi `trien-khai` trong ô Terminal của phiên xoá nhiều đơn. Phiên đó chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» mà `trien-khai` in ra, rồi chuyển cho phiên điều phối ghi mục này. Đặc tả: `docs/superpowers/specs/2026-12-06-doi-ten-toan-quyen.md`; báo cáo kết quả: `docs/superpowers/specs/2026-12-06-doi-ten-toan-quyen-ket-qua.md`. Migration 0200 do chủ duyệt ngày 06/12, nguyên văn «Chọn A, duyệt migration 0200».
+
+- Ngày giờ: 2026-12-07 08:58 (giờ Việt Nam)
+- Commit: bf9da97ec Đổi tên quyền: sửa câu mong đợi sót ở bài e2e Từ chối chuyến
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-07T01:06:23Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/47725816813
+- Migration đã áp: 0200_super_admin_label_quan_tri_he_thong.sql
+- Điểm khôi phục Time Travel trước khi áp: 00003cfc-00000000-0000513a-5a385336556c27d73b3b2a6319b2d609
+- Worker Version ID: 57e94456-fa78-4c4b-912a-e55855315c78
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.71
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 9 phút 14 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 9 phút 07 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 42 giây (cổng chỉ-đọc 0 phút 11 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 03 giây; deploy 0 phút 24 giây; kiểm sau deploy 0 phút 02 giây); TỔNG 9 phút 56 giây
+- Kiểm dữ liệu, chi tiết (phiên xoá nhiều đơn đọc): mọi bất biến đạt; hai cảnh báo cũ R-VC-14 và R-ORD-9, giống bản 3.70 (không chặn). Không ghi số vi phạm vì kho công khai.
+- **Lần nhập đầu ĐỎ:**
+  - 07/12 07:15 chủ chạy `day-len` trên đỉnh 69725b791. Lượt kiểm 47721225951 đỏ hai lần (lần tự chạy lại cũng đỏ) ở e2e `tu-choi-bao-ban`.
+  - Nguyên nhân: dòng 104 của `tests/e2e/tu-choi-bao-ban.mjs` còn chờ câu cũ «Toàn quyền không từ chối thay — đổi người bằng xếp xe.», trong khi máy chủ và bài đơn vị đã dùng tên mới.
+  - `main` trên GitHub và production không đổi.
+  - Gốc: `npm test` không chạy `tests/e2e/`, và trước khi nhập không ai chạy e2e của kịch bản này.
+  - Sửa bằng bf9da97ec: chỉ đổi tệp e2e đó, gồm câu mong đợi ở dòng 104 và chú thích ở dòng 99.
+  - Kiểm lại trước khi đưa lệnh nhập lần hai:
+    - phiên đổi tên chạy lại e2e `tu-choi-bao-ban`: xanh;
+    - phiên điều phối chạy typecheck (0 lỗi) và đủ `npm test` (11.487 bài, 0 đỏ) trên đúng bf9da97ec.
+- Phiên điều phối tự kiểm (07/12 ~09:00):
+  - GET công khai `/api/auth/config` báo 3.71.
+  - `/js/account.js` trên production chứa «Quản trị hệ thống», không còn «Toàn quyền» (đếm sau khi giải mã `\uXXXX`).
+  - Lệnh đọc D1 remote (`wrangler d1 migrations list --remote`) bị bộ phân loại chặn ở cả hai phiên. Việc 0200 đã áp dựa vào hai điều: khối trên ghi «Migration đã áp: 0200…», và `trien-khai` chỉ deploy sau khi bước áp migration xong.
+- **Chưa kiểm:** chưa xác nhận trên iPhone thật.
+- **Còn treo:** mô tả của vài luật trong `scripts/audit-checks.mjs` (ví dụ R-VC-14, R-ABG-2, R-AUT-MFA-4) còn chữ «Toàn quyền».
+  - Chữ này chỉ hiện trong Terminal lúc triển khai, nhân viên không thấy.
+  - Đây là tệp điều khiển cách kiểm, nên khi đổi, `day-len` sẽ hỏi lý do.
+  - Máy quét chữ không quét `scripts/`.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.70 ĐÃ LÊN PRODUCTION (xoá nhiều đơn một lượt cho Toàn quyền) — không migration — triển khai 2026-12-06 18:43 giờ Việt Nam
 
 Chủ tự chạy `day-len` rồi `trien-khai`. Khối dưới do phiên điều phối «Thiết kế quản lý dữ liệu toàn hệ thống» chép từ khối «DÁN VÀO docs/HANDOFF-N1.md» mà `trien-khai` in ra rồi chuyển lại. Phiên ghi mục này (phiên thi công xoá nhiều đơn) không đọc được ô Terminal đó. Đặc tả: `docs/superpowers/specs/2026-12-05-xoa-nhieu-don.md`; báo cáo kết quả: `docs/superpowers/specs/2026-12-06-xoa-nhieu-don-ket-qua.md`. Phần phiên điều phối và phiên ghi tự kiểm nằm ở các dòng cuối.
 
