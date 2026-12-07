@@ -38,13 +38,13 @@ export const giaGocMoiNhat = async (db: D1Database): Promise<string | null> => (
 
 /**
  * ADR-0242 Đ2.6: giá gốc phí đưa đón do người sửa trên Nền tảng — CHÈN dòng mới (bảng chỉ-thêm), chỉ khi CHÍNH lô «Thêm / Sửa dịch vụ» đã ghi dòng dịch vụ
- * (`catalog_item.updated_at` = lúc ghi của lô, ?5). Lô thua khoá lạc quan thì câu này khớp 0 dòng.
+ * (`catalog_item.updated_at` = lúc ghi của lô, ?5). Lô thua khoá lạc quan thì câu này khớp 0 dòng. `changes() > 0`: xem `cauThemChiTietTheoDichVu` (chi-tiet-repo.ts) — chuỗi trong lô.
  */
 const GIA_GOC_THEM_THEO_DICH_VU = defineSql(
   "catalog",
   "transfer_price_insert_guarded",
   `INSERT INTO ctl_service_transfer_price (id, catalog_code, per_pax_price, private_price, valid_from_at, created_at, created_by, updated_at, updated_by)
-   SELECT ?1, ?2, ?3, ?4, ?5, ?5, ?6, ?5, ?6 WHERE EXISTS (SELECT 1 FROM catalog_item i WHERE i.code = ?2 AND i.updated_at = ?5)`,
+   SELECT ?1, ?2, ?3, ?4, ?5, ?5, ?6, ?5, ?6 WHERE changes() > 0 AND EXISTS (SELECT 1 FROM catalog_item i WHERE i.code = ?2 AND i.updated_at = ?5)`,
 );
 export const cauGhiGiaGocPhiDonTheoDichVu = (db: D1Database, v: { catalogCode: string; moiKhach: number | null; xeRieng: number | null; at: string; by: string }): D1PreparedStatement =>
   db.prepare(GIA_GOC_THEM_THEO_DICH_VU).bind(crypto.randomUUID(), v.catalogCode, v.moiKhach, v.xeRieng, v.at, v.by);

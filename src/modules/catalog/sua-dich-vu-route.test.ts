@@ -153,6 +153,19 @@ test("khoá lạc quan trong CHÍNH lô: người khác sửa chen giữa lúc �
   assert.equal(w.q("SELECT price_adult FROM catalog_item WHERE code = 'ZA1'")[0].price_adult, 777000);
 });
 
+test("khoá lạc quan khi lô thắng ghi CÙNG mốc (cùng mili giây): câu chỉ-thêm của lô thua vẫn không ghi (người kiểm độc lập 7/12)", async () => {
+  const w = setup();
+  const truoc = await admin(w, "ZA1");
+  // Người khác vừa sửa ZA1 và lô của họ mang ĐÚNG mốc `at` của lô này (mốc là tham số thứ 11 của câu UPDATE catalog_item).
+  w.chenTruocLo((stmts: { sql: string }[]) => stmts.some((s) => /UPDATE catalog_item/.test(s.sql)), async (stmts: { sql: string; args: unknown[] }[]) => {
+    const at = stmts.find((s) => /UPDATE catalog_item/.test(s.sql))!.args[10];
+    w.sqlite.prepare("UPDATE catalog_item SET updated_at = ? WHERE code = 'ZA1'").run(at);
+  });
+  const r = await w.call("PUT", "/api/catalog/ZA1", { as: ADM, body: { ...than(), expectedUpdatedAt: truoc.updatedAt } });
+  assert.equal(r.status, 409, r.text);
+  assert.deepEqual([dem(w, "ctl_service_transfer_price"), dem(w, "ctl_service_detail"), dem(w, "audit_log", "action = 'catalog_item_updated'")], [0, 0, 0]);
+});
+
 test("dịch vụ ở Thùng rác ⇒ PUT 410, không ghi; mã không có ⇒ 404", async () => {
   const w = setup();
   w.sqlite.exec("INSERT INTO catalog_override (code, hidden, prices_json, base_json, updated_at) VALUES ('ZA1', 1, '{}', '{}', '2026-01-01')");

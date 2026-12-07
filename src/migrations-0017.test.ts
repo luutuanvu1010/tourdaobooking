@@ -74,7 +74,7 @@ test("0017: nhật ký chỉ-thêm — thêm được, không sửa, không xoá
   fails(db, "UPDATE audit_log SET detail = 'sửa lén' WHERE id = 'l1'", /audit_append_only/);
   fails(db, "DELETE FROM audit_log WHERE id = 'l1'", /audit_append_only/);
   fails(db, "DELETE FROM audit_log", /audit_append_only/);
-  // 0055 (catalog_groups_seeded) và 0201 (catalog_source_migrated, ADR-0242) gieo mỗi tệp một dòng nhật ký hệ thống — không tính vào dòng của bài này.
+  // 0055 (catalog_groups_seeded) gieo một dòng nhật ký hệ thống — không tính vào dòng của bài này. `catalog_source_migrated` (ADR-0242) để sẵn phòng khi chủ cho 0201 ghi nhật ký; hiện 0201 không ghi.
   assert.equal((db.prepare("SELECT count(*) AS n FROM audit_log WHERE action NOT IN ('catalog_groups_seeded', 'catalog_source_migrated')").get() as { n: number }).n, 1);
 });
 

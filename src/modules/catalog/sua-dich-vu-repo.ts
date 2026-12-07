@@ -39,6 +39,6 @@ const DON_GIA_GHI_DE = defineSql(
   "catalog_override_clear_prices_guarded",
   `UPDATE catalog_override SET prices_json = '{}', base_json = '{}', updated_by = ?2, updated_at = ?3
    WHERE code = ?1 AND (prices_json IS NULL OR prices_json <> '{}' OR base_json IS NULL OR base_json <> '{}')
-     AND EXISTS (SELECT 1 FROM catalog_item i WHERE i.code = ?1 AND i.updated_at = ?3)`,
+     AND changes() > 0 AND EXISTS (SELECT 1 FROM catalog_item i WHERE i.code = ?1 AND i.updated_at = ?3)`,
 );
 export const cauDonGiaGhiDe = (db: D1Database, v: { ma: string; at: string; by: string }): D1PreparedStatement => db.prepare(DON_GIA_GHI_DE).bind(v.ma, v.by, v.at);
