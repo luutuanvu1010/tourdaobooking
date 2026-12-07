@@ -3,17 +3,16 @@
 import { cauTrongDoDichVuDaXoa } from "../../shared/thung-rac-cau-hinh";
 import { auditStatement, type AuditAction } from "../audit";
 import { error, json, readJson } from "../../shared/http";
-import { can, holdsPartner, isOffice, tacNhan } from "../../shared/permissions";
+import { can, holdsPartner, isOffice } from "../../shared/permissions";
 import { route, type AppModule } from "../../shared/router";
 import type {
   CatalogNgungBanResponse,
   CatalogAdminGroupDto, CatalogAdminItemDto, CatalogAdminResponse, CatalogConflictCountResponse, CatalogGroupAssignResponse, CatalogGroupHistoryResponse, CatalogGroupResponse,
-  CatalogGroupsResponse, CatalogItemResponse, CatalogPublicResponse, CatalogServiceDto, CatalogSyncResponse, DanhMucTraSauDichVu,
+  CatalogGroupsResponse, CatalogItemResponse, CatalogPublicResponse, CatalogServiceDto, DanhMucTraSauDichVu,
 } from "../../shared/contracts";
 import { CATALOG_CODE_RE as CODE_RE, MAX_AMOUNT_VND as MAX_PRICE, PAX_LABEL, PAX_ORDER, parseUnit, type EffectiveService, type PaxCode } from "../../shared/order-lines";
 import { getSyncState, loadAll, loadOne, saveOverride, type StoredItem } from "./repository";
 import { acknowledge, applyOverride, money, patchOverride, toEffective, type OverridePatch } from "./rules";
-import { bootstrapIfNeverSynced, syncCatalog, type BaoTinDongHong } from "./service";
 import {
   danhSachNhom, demDichVuGacTatNhom, demDichVuHienThiCuaNhom, doiQuyTacDuaDonStatements, ganNhomStatements, lichSuNhom, maDangKhongDon, maNhomMoi, nhomHienHanhTheoMa, nhomTheoMa, quyTacDuaDonCua, quyTacDuaDonTheoMa,
   suaNhom, tenNhomCuaCacMa, themNhom, type NhomRow,
@@ -66,8 +65,8 @@ export async function demVuongDichVuCatalog(db: D1Database, ma: string, homNay: 
 export const cauGacDichVuCatalog = (db: D1Database, ma: string, homNay: string): D1PreparedStatement[] =>
   [...cauGacGiaMuaVuTheoDichVu(db, ma, homNay), cauGacNgungBanNgayTheoDichVu(db, ma, homNay)];
 
-/** Tác nhân tự động của việc đồng bộ danh mục (ADR-0186 Đ1): Cron 15 phút và đồng bộ lần đầu chạy dưới định danh này, qua cùng cổng `catalog.sync` với nút. */
-const DONG_BO_DANH_MUC = tacNhan("DONG_BO_DANH_MUC");
+/** ADR-0242 Đ1.2: câu 410 của route đồng bộ đã ngừng. */
+export const CAU_DONG_BO_DA_NGUNG = "Danh mục không còn đồng bộ từ Google Sheet. Thêm, sửa dịch vụ ngay trên màn Dịch vụ và Giá.";
 
 export type { EffectiveService };
 
@@ -264,7 +263,7 @@ const FORBIDDEN_PRICES = () => error(403, "forbidden", "Tài khoản này không
 /**
  * Danh mục cho form lập đơn — MỘT nguồn cho cả `GET /api/catalog` (văn phòng) và `GET /api/catalog/for-order` (người lập đơn, ADR-0033):
  * giá bán lẻ hiệu lực (đã áp ghi đè), ghi chú cho khách, chỉ dịch vụ đang hiện; không giá gốc Sheet/thông tin ghi đè/cột nội bộ.
- * Lần gọi đầu khi CHƯA TỪNG đồng bộ tự kéo Sheet (`bootstrapIfNeverSynced`) — nên người gọi phải kiểm quyền TRƯỚC khi gọi hàm này.
+ * ADR-0242 Đ1.2: không còn tự kéo Sheet; trường `sync` giữ hình dạng (không phá hợp đồng), không còn ý nghĩa. Người gọi vẫn kiểm quyền TRƯỚC.
  * `showSyncError`: chữ lỗi đồng bộ Sheet là chuyện vận hành nội bộ — chỉ trả cho người qua cổng office; người khác nhận `null`.
  * `biChan` (ADR-0146 Đ4; T9): hàm tiêm `ctx.dichVuBiChanChoToi` — mã dịch vụ luật bán chặn cho bên đặt máy chủ ép của người gọi; bỏ TRƯỚC `nhomChoForm` để chip nhóm không còn dịch vụ
  * cũng biến mất. Văn phòng (`GET /api/catalog`) không truyền ⇒ không lọc.
@@ -278,11 +277,7 @@ async function catalogForOrderForm(
     muaVu?: { xemMucTang: boolean };
   },
 ): Promise<CatalogPublicResponse> {
-  try {
-    await bootstrapIfNeverSynced(env, DONG_BO_DANH_MUC);
-  } catch {
-    /* Sheet lỗi ở lần đầu: vẫn trả danh mục rỗng + cảnh báo bên dưới */
-  }
+  // ADR-0242 Đ1.2: Nền tảng là nguồn duy nhất — không còn lối «đồng bộ lần đầu» (`bootstrapIfNeverSynced`); D1 trống thì danh mục trống, người có quyền thêm tay.
   const [tatCa, state, nhomTheoDichVu, nhoms, quyTac, chiTiet, daXoa] = await Promise.all([loadAll(env.DB), getSyncState(env.DB), nhomHienHanhTheoMa(env.DB), danhSachNhom(env.DB), quyTacDuaDonTheoMa(env.DB), chiTietHienHanh(env.DB), maDichVuDaXoaNoi(env.DB)]);
   const items = tatCa.filter((s) => !daXoa.has(s.code)); // ADR-0238 Phần 3: dịch vụ ở Thùng rác rời danh mục lập đơn (vốn đã ngừng bán — lớp hai)
   // ADR-0201 Đ1: tên hiển thị thắng tên Sheet ở danh mục lập đơn (văn phòng và Đối tác).
@@ -553,13 +548,10 @@ export const catalogModule: AppModule = {
       return json({ item: await adminItemKemNhom(env.DB, item) } satisfies CatalogItemResponse);
     }),
 
-    // ADR-0186 Đ3: cổng office + ô catalog.sync (Quản lý bán hàng, Quản trị, Toàn quyền); CÙNG hàm lệnh với Cron và đồng bộ lần đầu.
-    route("POST", "/api/catalog/sync", "office", async ({ env, request, staff }) => {
+    // ADR-0242 Đ1.2: danh mục không còn đồng bộ từ Google Sheet — nút «Đồng bộ ngay» (bản PWA còn đệm có thể còn gọi) nhận 410. Kiểm quyền vẫn trước (ADR-0186 Đ3).
+    route("POST", "/api/catalog/sync", "office", async ({ staff }) => {
       if (!can(staff, "catalog.sync")) return error(403, "forbidden", "Tài khoản này không được bấm «Đồng bộ ngay từ Google Sheet».");
-      const body = await readJson(request);
-      const result = await syncCatalog(env, staff, { force: body?.force === true });
-      if (result.ok) return json(result satisfies CatalogSyncResponse);
-      return error(result.code === "forbidden" ? 403 : result.code === "sheet_unreachable" ? 502 : result.code === "sync_guard" ? 409 : 424, result.code, result.message);
+      return error(410, "da_ngung", CAU_DONG_BO_DA_NGUNG);
     }),
 
     // Ghi đè giá / ẩn / hiện
@@ -639,13 +631,3 @@ export const catalogModule: AppModule = {
     }),
   ],
 };
-
-/**
- * Cron Trigger: đồng bộ Sheet định kỳ dưới tác nhân DONG_BO_DANH_MUC (ADR-0186) — cùng hàm lệnh, cùng cổng với nút; nhật ký mang mã tác nhân, màn Nhật ký
- * vẫn hiện «Hệ thống (tự động)». Lỗi Sheet và bị từ chối chỉ ghi vào trạng thái đồng bộ, không ném ra.
- */
-/** Trả mã lỗi ngắn khi lượt đồng bộ không thành (để gốc lắp ráp báo thư lỗi việc định giờ — Đợt 2 sau kiểm toán), `null` khi thành. Lỗi lạ vẫn ném. */
-export async function runScheduledSync(env: Env, baoTin?: BaoTinDongHong): Promise<string | null> {
-  const r = await syncCatalog(env, DONG_BO_DANH_MUC, { baoTin });
-  return r.ok ? null : r.code;
-}
