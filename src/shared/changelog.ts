@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0242 (chủ duyệt 07/12, nguyên văn «Duyệt»; yêu cầu «hãy áp dụng việc thêm, xóa, sửa dịch vụ đi»): Nền tảng là nguồn duy nhất của danh mục dịch vụ. CÓ migration 0201
+    // (gộp giá ghi đè, tên hiển thị; dịch vụ rời Sheet thành «Đã ngừng bán») ⇒ áp migration remote rồi triển khai. Số 3.75 = sau 3.74 đang chạy thật (07/12 12:42).
+    version: "3.75",
+    date: "2026-12-07",
+    items: [
+      { kind: "moi", text: "Dịch vụ và Giá: Quản trị thêm dịch vụ mới ngay trên Nền tảng bằng nút «+ Thêm dịch vụ»; mã dịch vụ do Nền tảng tự cấp." },
+      { kind: "doi", text: "Dịch vụ và Giá: nút «Sửa» mở một bảng sửa đủ tên, đơn vị tính, giá, ghi chú, giá gốc phí đưa đón, mô tả và ảnh. Đơn đã lập giữ nguyên giá cũ." },
+      { kind: "doi", text: "Dịch vụ và Giá: nút «Xoá» hiện ngay trên dòng dịch vụ; máy tự ngừng bán rồi đưa vào «Dữ liệu đã xoá», khôi phục được. Còn đơn chưa xong thì chưa xoá được." },
+      { kind: "doi", text: "Danh mục dịch vụ không còn lấy từ Google Sheet: sửa Sheet không còn làm đổi giá trên Nền tảng. Giá đang ghi đè trở thành giá chính." },
+    ],
+  },
+  {
     // Ba điểm Nhỏ của người chấm giao diện cho xoá nhiều đơn đợt 2 (07/12; S8, S9, S10 — README docs/evidence/2026-12-07-xoa-nhieu-don-dot-2). Không migration; đổi CSS, chữ
     // giao diện ⇒ cần triển khai. Số 3.74 = sau 3.73 đang chạy thật (07/12 10:02).
     version: "3.74",
