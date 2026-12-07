@@ -201,6 +201,7 @@ export const KHONG_VOI_TOI_CAU_HINH = {
   "GET /api/parties/:id/to-chuc": "màn tổ chức của một hồ sơ — tham số Phần 1 không phải tổ chức ⇒ 403 / 404; vai của tổ chức: " + KHONG_AI_MANG_VAI,
   "POST /api/parties/:id/merge/preview": "xem trước gộp hai hồ sơ của thế giới Phần 1 — không hồ sơ nào mang vai LD; vai đã kết thúc của hồ sơ là dòng lịch sử như GET /api/parties/:id",
   "GET /api/ve/don/:orderId": "vé của đơn Y (dịch vụ ZV1 sống) — tên dịch vụ trên vé của đơn là bản chụp của đơn (ngoại lệ có chủ ý), không gieo đơn mang dịch vụ đã xoá",
+  "GET /api/ve/don/:orderId/tung-ve": "từng vé của đơn Y (đặc tả 2026-12-08; dịch vụ ZV1 sống) — tên dịch vụ lấy theo lô vé như sổ vé (GET /api/ve/tim); không gieo đơn mang dịch vụ đã xoá",
   "GET /ve/:token": "trang vé của khách theo token (token giả ⇒ 404) — tên dịch vụ trên vé là bản chụp của đơn",
   // Vòng sửa 1: lô vé kích hoạt (vé huỷ) và lô đã huỷ gieo bằng lệnh thật mà hai màn không thấy dấu ở S1. Đợt sửa cuối (n3 của soát Task 4): phần «chỉ tới được qua đơn… nếu có thì là sổ vé»
   // của hai lý do dưới CHỈ DỰA VÀO ĐỌC MÃ — chưa có ca chạy (lệnh quét gieo nhận 200 / 400 / 404 / 409, không gieo đơn đã giao có vé của dịch vụ đã xoá); phần «lô gieo không hiện» là quan sát.

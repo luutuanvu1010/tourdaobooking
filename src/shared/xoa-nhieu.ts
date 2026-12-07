@@ -14,6 +14,8 @@ export interface KetQuaXoaNhieu {
   huyTruoc: string[];
   /** Đợt 2: máy đã huỷ đơn nhưng xoá lại vẫn bị chặn (vd khách còn trên chuyến đang chạy). */
   daHuyChuaXoa: { maDon: string; lyDo: string }[];
+  /** Đặc tả 2026-12-08: đơn máy đã bỏ lượt quét «đã dùng» (kèm số lượt) — LUÔN liệt kê, kể cả đơn sau đó vẫn chưa xoá được (bỏ lượt không hoàn tác khi khôi phục đơn). */
+  boLuot: { maDon: string; soLuot: number }[];
   boQua: { maDon: string; lyDo: string }[];
   /** Mã đơn đã gửi lệnh mà không biết kết quả. */
   chuaRo: string | null;
@@ -29,6 +31,10 @@ const DUNG_CA_LUOT = new Set(["khong_co_quyen_xoa", "khong_co_quyen_xoa_nhieu", 
 const LOI_DI: Partial<Record<string, string>> = { don_con_ve_mo: " Huỷ đơn trước rồi mới xoá.", don_con_khach_tren_chuyen: " Chờ chuyến chạy xong rồi xoá lại." };
 /** Đợt 2: xoá bị chặn vì còn vé / còn khách ⇒ máy thử huỷ đơn trước (lệnh Huỷ đơn có sẵn), rồi xoá lại MỘT lần. */
 const HUY_TRUOC_KHI = new Set(["don_con_ve_mo", "don_con_khach_tren_chuyen"]);
+/** Mã từ chối của lệnh Huỷ đơn khi đơn có vé đã dùng (`chanVeDaDungTrongLo`, src/shared/chan-doi-tac-huy.ts). */
+const MA_VE_DA_DUNG = "don_co_ve_da_dung";
+/** Lý do máy ghi khi tự bỏ lượt quét (5–300 ký tự, không chữ số — luật của `POST /api/ve/quet/:id/bo`). Người bỏ là người bấm (cột `voided_by`). */
+export const LY_DO_BO_LUOT_KHI_XOA = "Xoá nhiều đơn: máy bỏ lượt quét để huỷ đơn trước khi xoá";
 
 type Loi = { status?: unknown; code?: string; message?: string };
 /** Máy chủ đã trả lời rõ (từ chối TRƯỚC khi ghi). 503 `unavailable` là câu máy chủ trả trước khi ghi (chưa kiểm được) ⇒ rõ. Mất mạng, 5xx khác, «đang xử lý» ⇒ không rõ. */
@@ -42,8 +48,10 @@ const cau = (l: Loi, coHuy = false): string => `${l.message ?? ""}${coHuy && l.c
  */
 export async function chayXoaNhieu(
   dons: readonly DonXoa[], gui: (id: string) => Promise<unknown>, tien?: (thu: number, tong: number) => void, huy?: (id: string) => Promise<unknown>,
+  /** Đặc tả 2026-12-08: bỏ mọi lượt «đã dùng» chưa bỏ của một đơn, trả số lượt đã bỏ. */
+  boLuot?: (id: string) => Promise<number>,
 ): Promise<KetQuaXoaNhieu> {
-  const kq: KetQuaXoaNhieu = { daXoa: [], huyTruoc: [], daHuyChuaXoa: [], boQua: [], chuaRo: null, chuaThu: [], viSaoDung: null };
+  const kq: KetQuaXoaNhieu = { daXoa: [], huyTruoc: [], daHuyChuaXoa: [], boLuot: [], boQua: [], chuaRo: null, chuaThu: [], viSaoDung: null };
   /** Lỗi của một lệnh: «dung» ⇒ đã ghi vào kq và phải dừng lượt; null ⇒ lỗi rõ, nơi gọi tự xếp. */
   const xet = (l: Loi, i: number, dangGui: boolean): "dung" | null => {
     if (!ro(l)) {
@@ -78,10 +86,32 @@ export async function chayXoaNhieu(
       kq.boQua.push({ maDon: d.maDon, lyDo: cau(l1) });
       continue;
     }
+    let l2: Loi | null = null;
     try {
       await huy(d.id);
     } catch (e) {
-      const l2 = (e ?? {}) as Loi;
+      l2 = (e ?? {}) as Loi;
+    }
+    // Đặc tả 2026-12-08 (chủ «Cho tự bỏ lượt quét»): huỷ bị từ chối ĐÚNG vì vé đã dùng ⇒ bỏ mọi lượt «đã dùng» của đơn rồi huỷ lại MỘT lần. Lỗi khác không bỏ lượt nào.
+    if (l2 && boLuot && l2.code === MA_VE_DA_DUNG) {
+      let n: number;
+      try {
+        n = await boLuot(d.id);
+      } catch (e) {
+        const l4 = (e ?? {}) as Loi;
+        if (xet(l4, i, false)) break;
+        kq.boQua.push({ maDon: d.maDon, lyDo: cau(l4, true) });
+        continue;
+      }
+      kq.boLuot.push({ maDon: d.maDon, soLuot: n });
+      l2 = null;
+      try {
+        await huy(d.id);
+      } catch (e) {
+        l2 = (e ?? {}) as Loi;
+      }
+    }
+    if (l2) {
       if (xet(l2, i, true)) break;
       kq.boQua.push({ maDon: d.maDon, lyDo: cau(l2.code === "invalid_transition" ? l1 : l2, true) });
       continue;
@@ -107,7 +137,7 @@ export async function chayXoaNhieu(
 }
 
 /** Đợt 2: câu nối sau câu hỏi chung của hộp «Xoá <số> đơn?». */
-export const CAU_HUY_TRUOC_KHI_XOA = "Riêng đơn còn vé hoặc còn khách trên chuyến (chưa có tiền): máy huỷ đơn trước rồi mới xoá, vé đã gửi khách sẽ không dùng được nữa.";
+export const CAU_HUY_TRUOC_KHI_XOA = "Riêng đơn còn vé hoặc còn khách trên chuyến (chưa có tiền): máy huỷ đơn trước rồi mới xoá, vé đã gửi khách sẽ không dùng được nữa. Vé khách đã dùng thì máy bỏ lượt quét trước (lượt vẫn lưu, ghi «đã bỏ»).";
 
 /** «Chọn tất cả» / «Bỏ chọn tất cả» (đợt 2): đã chọn đủ (mọi đơn đang hiện, hoặc đủ trần 50) ⇒ bỏ hết; chưa ⇒ chọn các đơn ĐẦU danh sách tới trần (giữ đơn đã chọn, không vượt 50). */
 export function chonTatCa(ids: readonly string[], daChon: ReadonlySet<string>): Set<string> {
@@ -140,5 +170,6 @@ export const thanLenhXoaNhieuDichVu = (lyDo: string, luot: string) => ({ lyDo, n
 /** `loai`: «đơn» (mặc định) hay «dịch vụ» (xoá nhiều dịch vụ, không có lệnh huỷ nên hai vế «huỷ» luôn rỗng). */
 export const cauTongKet = (kq: KetQuaXoaNhieu, loai = "đơn"): string =>
   `Đã xoá ${kq.daXoa.length} ${loai}${kq.huyTruoc.length > 0 ? ` (${kq.huyTruoc.length} đơn máy huỷ trước)` : ""}.` +
-  `${kq.daHuyChuaXoa.length > 0 ? ` Đã huỷ, chưa xoá ${kq.daHuyChuaXoa.length} đơn.` : ""} Bỏ qua ${kq.boQua.length} ${loai}.` +
+  `${kq.daHuyChuaXoa.length > 0 ? ` Đã huỷ, chưa xoá ${kq.daHuyChuaXoa.length} đơn.` : ""}` +
+  `${kq.boLuot.length > 0 ? ` Đã bỏ ${kq.boLuot.reduce((n, x) => n + x.soLuot, 0)} lượt quét của ${kq.boLuot.length} đơn.` : ""} Bỏ qua ${kq.boQua.length} ${loai}.` +
   `${kq.chuaRo !== null || kq.chuaThu.length > 0 ? " Đã dừng giữa chừng." : ""}`;

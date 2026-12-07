@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Đặc tả 2026-12-08-xem-tung-ve-cua-don (chủ 08/12 «Cho tự bỏ lượt quét», «Giữ, làm đi»). Không migration; thêm một đường ĐỌC vé, đổi trang Đơn hàng và trang đơn ⇒ cần triển khai.
+    // Số 3.77 = sau 3.76 đang chạy thật (08/12 05:00).
+    version: "3.77",
+    date: "2026-12-08",
+    items: [
+      { kind: "moi", text: "Trang đơn, khối Vé điện tử: người dùng được Kho vé thấy «Từng vé của đơn» — số sê-ri, đã gửi khách chưa, đã dùng lúc nào, ai quét." },
+      { kind: "moi", text: "Quản trị, Quản trị hệ thống bấm «Bỏ lượt quét» ngay trên từng vé đã dùng ở trang đơn." },
+      { kind: "moi", text: "Xoá nhiều đơn: đơn có vé khách đã dùng thì máy bỏ lượt quét trước (lượt vẫn lưu, ghi «đã bỏ»), rồi huỷ và xoá; kết quả liệt kê riêng." },
+      { kind: "sua", text: "Dịch vụ và Giá: chọn quá 50 dịch vụ thì dòng nhắc nói rõ mỗi lần chuyển hoặc xoá tối đa 50." },
+    ],
+  },
+  {
     // Đặc tả 2026-12-07-xoa-nhieu-dich-vu (chủ duyệt 07/12 «Duyệt cả hai»). Không migration; ô quyền `data.trash.bulk` nay phủ cả dịch vụ, đổi chữ giao diện ⇒ cần triển khai.
     // Số 3.76 = sau 3.75 đang chạy thật (07/12 20:33).
     version: "3.76",

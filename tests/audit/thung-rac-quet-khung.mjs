@@ -248,7 +248,7 @@ export const PHAI_NHAY = [
   "GET /api/van-chuyen/ban-xe", "GET /api/van-chuyen/chuyen/:id", "GET /api/van-chuyen/cuoc-cua-toi", "GET /api/van-chuyen/cuoc-cua-toi/:id", "GET /api/van-chuyen/lich",
   "GET /api/van-chuyen/xe-cua-don/:orderId", "GET /api/van-chuyen/chuyen/:id/cuu-ho",
   // Task 6 (1/12): vé điện tử (X10 giữ vé, đường dẫn khách, lượt quét; X7 dịch vụ vé Tour Đảo), ảnh bàn giao (X1).
-  "GET /api/ve/don/:orderId", "GET /api/ve/anh/:allocationId", "GET /ve/:token", "GET /api/ve-khach/:token/anh/:slot", "GET /api/ve/kho", "GET /api/ve/lo", "GET /api/ve/lo/:id/ve-trong-lo",
+  "GET /api/ve/don/:orderId", "GET /api/ve/don/:orderId/tung-ve", "GET /api/ve/anh/:allocationId", "GET /ve/:token", "GET /api/ve-khach/:token/anh/:slot", "GET /api/ve/kho", "GET /api/ve/lo", "GET /api/ve/lo/:id/ve-trong-lo",
   "GET /api/ve/tim", "GET /api/ve/doi-chieu", "GET /api/ve/nguoi-quet", "GET /api/ve/luot-quet",
   "GET /api/anh-ban-giao/don/:orderId", "GET /api/anh-ban-giao/don/:orderId/tom-tat", "GET /api/anh-ban-giao/anh/:anhId", "GET /api/anh-ban-giao/cho-xoa",
   // Task 5b (chủ C7): lần Từ chối của ghế Hướng dẫn viên trên X3; ba dòng mức X11, X12 chụp.
@@ -410,6 +410,7 @@ export const THAM_SO = {
   "GET /api/ve/lo/:id/xem-truoc-huy": (f) => ({ duong: `/api/ve/lo/${f.loVe ?? GIA}/xem-truoc-huy`, sinhSau: true }), // lô vé ZV1 của X10 (Task 6)
   "GET /api/ve/lo/:id/ve-trong-lo": (f) => ({ duong: `/api/ve/lo/${f.loVe ?? GIA}/ve-trong-lo`, sinhSau: true }),
   "GET /api/ve/don/:orderId": (_f, x) => ({ duong: `/api/ve/don/${x.id}`, ganDon: true }),
+  "GET /api/ve/don/:orderId/tung-ve": (_f, x) => ({ duong: `/api/ve/don/${x.id}/tung-ve`, ganDon: true }), // đặc tả 2026-12-08: từng vé của đơn (X10 giữ vé, có lượt quét)
   "GET /api/ve/anh/:allocationId": (_f, x) => ({ duong: `/api/ve/anh/${x.phanBo ?? "0".repeat(32)}`, ganDon: true }), // phân bổ vé của X10 (Task 6); đơn khác: mã giả
   // Đường dẫn công khai của X10 (Task 6 — Trọng tâm soát 3): `motLan` — gọi MỘT lần mỗi lượt (không lặp theo từng đơn đã xoá: token sai tính vào trần chống dò của trang khách).
   "GET /ve/:token": (f) => ({ duong: `/ve/${f.veToken ?? "khong-co-ve-nay"}`, ganDon: true, motLan: true }),

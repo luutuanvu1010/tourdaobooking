@@ -18,7 +18,7 @@ export interface VeTrongLo { soSeri: string; tuNgay: string; denNgay: string; ti
 export interface TrangVe { ve: VeTrongLo[]; trang: number; coTrangSau: boolean; tongVe: number }
 const NHAN_NHAP_LAI: Readonly<Record<NhapLai, string>> = { NHAP_LAI_DUOC: "Nhập lại được", DA_NHAP_LAI: "Đã nhập lại", KHONG_NHAP_LAI_DUOC: "Không nhập lại được" };
 /** «HH:mm ngày dd/MM» giờ Việt Nam của một mốc ISO UTC. */
-const gioNgayVn = (iso: string): string => { const [n, g] = new Date(new Date(iso).getTime() + 7 * 3600 * 1000).toISOString().split("T") as [string, string]; return `${g.slice(0, 5)} ngày ${ngayNgan(n, n)}`; };
+export const gioNgayVn = (iso: string): string => { const [n, g] = new Date(new Date(iso).getTime() + 7 * 3600 * 1000).toISOString().split("T") as [string, string]; return `${g.slice(0, 5)} ngày ${ngayNgan(n, n)}`; };
 /** Dòng «Trang N» và hai nút «Trang trước» / «Trang sau» (chia trang 50, chủ chốt 18/11). Không hiện khi chỉ có một trang. */
 export function thanhTrang(trang: number, coTrangSau: boolean, doi: (trangMoi: number) => void): HTMLElement | null {
   if (trang <= 1 && !coTrangSau) return null;

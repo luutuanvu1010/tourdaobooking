@@ -107,6 +107,7 @@ const MIEN_200: Record<string, string> = {
   "/api/anh-ban-giao/don/:orderId": "ADR-0232: danh sách Ảnh bàn giao — ảnh nhỏ base64, loại việc, ghi chú, người tải, giờ; không tiền; Đối tác 403; bài không gieo ảnh / kho nên không cần 200.",
   "/api/anh-ban-giao/anh/:anhId": "ADR-0232 Đ6: thân là byte ảnh JPEG (không phải JSON, không chở tiền); mã ảnh lạ ⇒ 404 / 403; bài không gieo ảnh.",
   "/api/ve/don/:orderId": "ADR-0153 (kho vé điện tử): danh sách vé của MỘT đơn có vé giữ — bài này không nhập kho vé nên mã đơn lạ ⇒ 404; DTO chỉ SỐ LƯỢNG theo nhóm khách + cờ thu đủ, không chở tiền; bangDien gọi bằng mã lạ nên thân 404 vẫn được quét",
+  "/api/ve/don/:orderId/tung-ve": "Đặc tả 2026-12-08-xem-tung-ve-cua-don: từng vé đơn đang giữ — số sê-ri, tình trạng, tên dịch vụ, nhóm khách, giờ quét, tên người quét; không tiền, không mã vé; Đối tác 403 (không giữ ve.kho.manage / ve.phat-hanh); bài này không nhập kho vé nên mã đơn lạ ⇒ 404.",
   "/api/ve/lo/:id/xem-truoc-huy": "ADR-0217 Đ3 mục 5: bản xem trước huỷ lô — chỉ số đếm vé (huỷ được, giữ nguyên, đơn cấp thay, vé đã gửi), không tiền, không mã; bài này không nhập kho vé nên mã lô lạ ⇒ 404 / 403; bangDien gọi bằng mã lạ nên thân vẫn được quét",
   "/api/ve/lo/:id/ve-trong-lo": "ADR-0217 A6: danh sách vé của lô — số sê-ri, hạn, tình trạng, mã đơn khi có order.view; không tiền, không mã vé; bài này không nhập kho vé nên mã lô lạ ⇒ 404 / 403; bangDien gọi bằng mã lạ nên thân vẫn được quét",
   "/api/staff/quyen-xoa-theo-vai/xem-truoc": "ADR-0240 L3: xem trước đổi công tắc «Quyền xoá» theo vai trò — chỉ Toàn quyền; cần hai tham số truy vấn (vaiTro, bat) nên gọi không tham số ⇒ 400; thân chỉ năm SỐ ĐẾM và hai cờ, không tiền, không tên, không mã tài khoản; bài này không có ô thương mại để lộ",
@@ -187,6 +188,7 @@ function bangDien(g: Gieo): Record<string, string[]> {
     "/api/feedback/:id/tep/:tid": [`/api/feedback/${g.gopY}/tep/${uuid()}`],
     // ADR-0153 (kho vé điện tử): danh sách vé của đơn B (chỉ số lượng), ảnh vé theo mã phân bổ lạ (404 / 403), trang và ảnh công khai theo token lạ (404) — vẫn GỌI để thân được quét.
     "/api/ve/don/:orderId": [`/api/ve/don/${uuid()}`],
+    "/api/ve/don/:orderId/tung-ve": [`/api/ve/don/${uuid()}/tung-ve`],
     "/api/ve/anh/:allocationId": [`/api/ve/anh/${"0".repeat(32)}`],
     "/api/ve/lo-da-huy/:veId/anh": [`/api/ve/lo-da-huy/${uuid()}/anh`],
     // ADR-0217: bản xem trước huỷ lô và danh sách vé của lô — chỉ số đếm, số sê-ri, hạn, tình trạng, mã đơn khi có order.view; không tiền. Mã lô lạ ⇒ 404 — vẫn GỌI để thân được quét.
