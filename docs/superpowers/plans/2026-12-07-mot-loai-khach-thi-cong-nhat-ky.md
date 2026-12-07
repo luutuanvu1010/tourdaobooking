@@ -64,6 +64,8 @@
 
 - **R6 (7/12; điều phải quyết lúc giao Task 3, ghi trước để khỏi quên).** Phần Tóm tắt của màn Tạo đơn hôm nay có dòng «Phí đưa đón: Tính khi lưu» khi đơn có lượt đưa đón (`web/order-form.ts`, trong `recompute()`). Khi khối «Hoa hồng của bạn (dự kiến)» đã hiện số phí thì hai dòng nói hai điều về cùng một khoản. Kế hoạch chưa nói gì. Người thi công Task 3 đọc đoạn đó rồi báo lại; điều phối quyết trước khi viết phần `web/`.
 
+- **Đính chính R2 (7/12, sau khi đã trình chủ).** R13 được ghi ở mục «Câu hỏi còn mở (đã tự quyết — Ruling)» của kế hoạch `docs/superpowers/plans/2026-11-16-dang-ky-dot-2-ke-hoach.md`, tức là AI tự quyết trong kế hoạch thi công ngày 16/11; sổ thi công cùng ngày chỉ dẫn lại. R2 ở trên ghi nguồn là sổ thi công, chưa đủ. Phiên lập kế hoạch (phiên gốc) đã tự mở lại, đã đính chính với chủ ở phiên của nó, và nhờ phiên này sửa hai câu ghi sai nguồn: bảng việc mục 2 điểm 1, và kế hoạch bản 1 ở dòng «Đơn do thành viên lập» cùng dòng Đ2 của Task 0. Điều phối đã tự kiểm nguồn rồi sửa đúng nguyên văn phiên gốc đưa, trong một lần lưu. Cùng lần lưu, câu tương ứng ở Bối cảnh của ADR-0243 (đang «proposed») ghi lại cho khớp; phần Quyết định không đổi chữ nào. Phạm vi thi công không đổi.
+
 ### 5. Lượt soát dữ kiện của ADR-0243 trước khi trình chủ (7/12)
 
 Một vòng, trợ lý `nguoi-kiem-doc-lap` chỉ đọc, soát lần lưu `650774c7d`. Kết luận «đạt có điều kiện»: chín khẳng định đều đúng với mã; không câu nào sai tới mức làm chủ quyết sai. Bốn phát hiện, đã xử lý trong cùng một lần ghi ADR:

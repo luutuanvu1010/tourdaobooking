@@ -33,7 +33,7 @@
 
 ## Người lập kế hoạch quyết
 
-- **Đơn do thành viên lập:** người quản lý giữ như hôm nay, tức không thấy khối hoa hồng của đơn đó (vẫn thấy phiếu công nợ theo ADR-0213 Đ5). Bản thiết kế viết «sửa trong MỘT hàm `cheDoThuongMai`», còn mở cho đơn thành viên lập thì phải sửa danh sách ô nhận cờ mà chủ đã chốt ở ADR-0213. ADR của bản này nêu rõ điều này và để phương án «mở cả đơn thành viên lập» cho chủ cân nhắc.
+- **Đơn do thành viên lập:** người quản lý giữ như hôm nay, tức không thấy khối hoa hồng của đơn đó (vẫn thấy phiếu công nợ theo ADR-0213 Đ5). Bản thiết kế viết «sửa trong MỘT hàm `cheDoThuongMai`», còn mở cho đơn thành viên lập thì phải sửa danh sách bảy ô nhận cờ (phán quyết R13 của kế hoạch 16/11, không phải lời chủ; xem R2 của sổ điều phối) hoặc để route tự hỏi thêm cờ. ADR của bản này nêu rõ điều này và để phương án «mở cả đơn thành viên lập» cho chủ cân nhắc.
 - **Tên route:** `POST /api/orders/tinh-thu`. Dùng POST vì thân giống thân lập đơn; là route chỉ đọc theo khuôn `POST /api/parties/:id/merge/preview`.
 - **Không có tư cách thì không có khối:** tài khoản Đối tác mà `benDangThayMat` trả `chon: null` (chưa có vai trò đối tác, ADR-0185) nhận 404. Bản tính thử không có người hưởng nào cũng 404.
 - **Phí hôm nay không có dòng** (không đưa đón, hoặc chưa tới ngày bắt đầu áp) ⇒ `phiDon: null`, dòng «Phí đưa đón» ẩn, «Bạn trả Công ty» bằng tổng giá đại lý. Phí đang áp mà ra 0 (chương trình miễn phí) ⇒ hiện 0.
@@ -47,7 +47,7 @@
 
 - [ ] **Bước 1: soạn ADR theo khuôn của `docs/adr/README.md`**, gồm đúng bốn điều:
   - Đ1. Có route tính thử chỉ đọc cho tài khoản giữ quyền Đối tác (kể cả tài khoản lai); cùng công thức với lệnh xác nhận; không ghi, không nhật ký.
-  - Đ2. Ai thấy: (a) đơn đứng tên chính hồ sơ của mình, như hôm nay; (b) người quản lý có hiệu lực của tổ chức, với đơn chính họ lập thay tổ chức đó, ở bản tính thử và ở khối «Hoa hồng của bạn» của trang đơn; (c) thành viên không thấy; (d) đơn do thành viên lập giữ như hôm nay. Ghi phương án khác cho (d): mở cả đơn thành viên lập, phải thêm `order.terms.view` vào danh sách ô nhận cờ của ADR-0213.
+  - Đ2. Ai thấy: (a) đơn đứng tên chính hồ sơ của mình, như hôm nay; (b) người quản lý có hiệu lực của tổ chức, với đơn chính họ lập thay tổ chức đó, ở bản tính thử và ở khối «Hoa hồng của bạn» của trang đơn; (c) thành viên không thấy; (d) đơn do thành viên lập giữ như hôm nay. Ghi phương án khác cho (d): mở cả đơn thành viên lập, phải thêm `order.terms.view` vào danh sách bảy ô nhận cờ (R13).
   - Đ3. Chỉ số tiền (giữ ADR-0077 C9, ADR-0081). «Bạn trả Công ty» = tổng giá đại lý + phí đưa đón dự kiến. Chưa biết thì không hiện 0.
   - Đ4. Mở rộng ADR-0213 Đ5 đúng ở vế (b) của Đ2; không văn bản nào khác đổi.
   - Kèm đoạn Đối chiếu (Oracle, MWG, Kernel 18 dòng 4), Hệ quả, Hoàn tác (phát hành lại bản trước; không dữ liệu nào đổi).
