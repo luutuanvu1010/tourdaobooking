@@ -419,13 +419,13 @@
       "name": "ctl_service_detail",
       "module": "catalog",
       "kind": "table",
-      "note": "chi tiết dịch vụ do Nền tảng giữ (ADR-0201 Đ1, migration 0160), CHỈ-THÊM; display_name = tên hiển thị thắng tên Sheet ở danh mục (NULL = dùng tên Sheet), description = mô tả, image_key = khoá ảnh (bước sau), sheet_name_at = tên Sheet lúc ghi (báo Sheet đổi tên); dòng hiệu lực = valid_from_at lớn nhất; đồng bộ Sheet không chạm; luật ở src/shared/chi-tiet-dich-vu.ts"
+      "note": "chi tiết dịch vụ do Nền tảng giữ (ADR-0201 Đ1, migration 0160), CHỈ-THÊM; display_name = tên hiển thị thắng tên Sheet ở danh mục (NULL = dùng tên Sheet), description = mô tả, image_key = khoá ảnh (bước sau), sheet_name_at = tên Sheet lúc ghi (báo Sheet đổi tên); dòng hiệu lực = valid_from_at lớn nhất; luật ở src/shared/chi-tiet-dich-vu.ts. ADR-0242: lệnh «Sửa dịch vụ» chèn dòng mới với display_name NULL (tên chính sửa thẳng ở catalog_item.name), sheet_name_at = tên chính lúc ghi"
     },
     {
       "name": "ctl_service_transfer_price",
       "module": "catalog",
       "kind": "table",
-      "note": "giá gốc phí đưa đón đọc từ hai cột Sheet «Phí đưa đón» (per_pax_price, mỗi khách đi chung, ≤ 500.000 đ) và «Phí đưa đón xe riêng» (private_price, cả chuyến, ≤ 5.000.000 đ) (ADR-0218 Đ1.3, migration 0178), CHỈ-THÊM; NULL = ô trống = chưa có giá, không bao giờ thành 0, số 0 = miễn phí; dòng hiệu lực = valid_from_at lớn nhất; chỉ ghi khi cặp giá đổi"
+      "note": "giá gốc phí đưa đón: per_pax_price (mỗi khách đi chung, ≤ 500.000 đ) và private_price (xe riêng, cả chuyến, ≤ 5.000.000 đ) (ADR-0218, migration 0178; trước ADR-0242 đọc từ hai cột Sheet, nay do lệnh «Thêm / Sửa dịch vụ» ghi — created_by = người sửa), CHỈ-THÊM; NULL = ô trống = chưa có giá, không bao giờ thành 0, số 0 = miễn phí; dòng hiệu lực = valid_from_at lớn nhất; chỉ ghi khi cặp giá đổi"
     },
     {
       "name": "prc_transfer_fee_tier_discount",
