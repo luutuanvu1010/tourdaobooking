@@ -75,7 +75,7 @@ export const XEP: Readonly<Record<string, XepNhom>> = {
     "Tài khoản": [["Tài khoản cho nhân viên mới", "taiKhoan"], ["Đổi vai trò, sửa tên hoặc số điện thoại", "taiKhoan"], ["Quên PIN, bị khoá, mất máy, nghỉ việc", "taiKhoan"]],
     "Danh bạ": [["Danh bạ: thêm và tìm hồ sơ", "danhBa"], ["Danh bạ: sửa chi tiết, liên hệ, công việc, tài xế", "danhBa"], ["Giấy tờ của người", "danhBa"]],
     "Đơn và dịch vụ": [
-      ["Dịch vụ & giá (Google Sheet)", "dichVu"], ["Đặc điểm dịch vụ và luật bán", "dacDiem"], ["Người phụ trách đơn", DON], ["Đặt gấp (giờ đón đã qua hạn chốt)", DON],
+      ["Dịch vụ & giá", "dichVu"], ["Đặc điểm dịch vụ và luật bán", "dacDiem"], ["Người phụ trách đơn", DON], ["Đặt gấp (giờ đón đã qua hạn chốt)", DON],
     ],
     "Xe": [["Xe và giấy tờ xe", "xe"], ["Điều chỉnh khẩn cấp và phá lệ", "dieuPhoi"]],
     "Tiền": [["Duyệt điều chỉnh công nợ", "dieuChinhCongNo"]],

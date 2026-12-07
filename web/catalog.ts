@@ -1,18 +1,19 @@
 import { can, dungManHepDichVu, holdsPartner, isOffice, type PermissionHolder } from "../src/shared/permissions";
-import { ApiError, api, type CatalogAdminItem, type CatalogSyncState, type PaxCode, type Api } from "./api";
+import { ApiError, api, type CatalogAdminItem, type PaxCode, type Api } from "./api";
 import { byId, h, replaceChildren } from "./dom";
 import { trangThaiHeThong } from "./trang-thai-he-thong";
 import { nhoKhoi } from "./giu-khoi";
-import { dateTime, grouped, parseMoney, vnd } from "./format";
+import { grouped, parseMoney, vnd } from "./format";
 import { PAX_LABEL, PAX_ORDER } from "../src/shared/order-lines";
 import { unitLabel } from "../src/shared/service-form";
+import { parseUnit } from "../src/shared/order-lines";
+import { GHI_CHU_TOI_DA, kiemDichVu } from "../src/shared/sua-dich-vu";
 import { CHUA_PHAN_LOAI_TEN, dongLichSuNhom } from "../src/shared/lich-su-nhom";
 import { CHE_DO_DUA_DON, type CheDoDuaDon } from "../src/shared/chang-mac-dinh";
 import { QUY_TAC_DUA_DON, type QuyTacDuaDon } from "../src/shared/dua-don-dich-vu";
 import { dongLichSuMauChang, nhanCheDoCua } from "../src/shared/lich-su-mau-chang";
 import { canhBaoDoiNhom } from "../src/shared/dac-diem-hien-thi";
-import { CAU_HOI_BO_GHI_DE_GIA } from "../src/shared/catalog-nut";
-import { dongPhuDichVu, giaSheetKhiGhiDe, tomTatNhom, trangThaiDichVu, type TrangThaiDichVu } from "../src/shared/catalog-dong";
+import { dongPhuDichVu, tomTatNhom, trangThaiDichVu, type TrangThaiDichVu } from "../src/shared/catalog-dong";
 import { cauHoiNgungBan, caNhomCanKiem, kiemVeCua, nhanNguonKiemVe } from "../src/shared/dich-vu-kiem-ve";
 import { hoiXacNhan, moBangTruot } from "./bang-truot";
 import { MO_TA_TOI_DA, TEN_TOI_DA } from "../src/shared/chi-tiet-dich-vu";
@@ -25,7 +26,7 @@ import { taoTraSauDichVu, type TraSauDichVu } from "./catalog-tra-sau-dich-vu";
 import { taoTraLucCheckinDv, type TraLucCheckinDv } from "./catalog-tra-luc-checkin";
 import { taoNgungBanNgay, type NgungBanNgay } from "./ngung-ban-ngay";
 import { taoGiaMuaVu, type GiaMuaVu, type QuyenGiaMuaVu } from "./gia-mua-vu";
-import { dongBoTuSheet, taoKiemVe, veManHep } from "./catalog-kiem-ve";
+import { taoKiemVe, veManHep } from "./catalog-kiem-ve";
 import { nutViecDong } from "./viec-dong";
 import { icon } from "./icons";
 import { initShell, showError } from "./shell";
@@ -35,13 +36,11 @@ import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-
 
 const errorEl = byId("error");
 const noticeEl = byId("notice");
-const statusEl = byId("status");
-/** Ba cảnh báo đồng bộ (dòng Sheet sai, lần đồng bộ lỗi, dòng bị bỏ qua) — ngay dưới đầu trang, chỉ hiện khi có (lô 2 DV-1). */
-const canhBaoEl = byId("canh-bao-dong-bo");
 const listCardsEl = byId("list-cards");
 const qEl = byId<HTMLInputElement>("q");
 const filterEl = byId<HTMLSelectElement>("filter");
-const pullBtn = byId<HTMLButtonElement>("pull");
+/** ADR-0242 Đ2.1: «+ Thêm dịch vụ» ở đầu khối danh sách (màn đủ chỉ mở cho người giữ `admin.manage`; máy chủ kiểm lại). */
+const themBtn = byId<HTMLButtonElement>("them-dv");
 const nhomEl = byId("nhom-dv");
 /** Khối dịch vụ và dải công tắc của nhóm đang chọn ở đầu khối (lô 2 DV-5). */
 const dvKhoiEl = byId("dv-khoi");
@@ -79,14 +78,19 @@ function renderTuKiem(): void {
   if (can(staff, "settings.ops")) replaceChildren(byId("kv-tu-kiem"), kiemVe.khoiTuKiem());
 }
 
-/** Ngừng bán hỏi lại (B-5, chủ duyệt 9/11) — cùng hộp với màn hẹp; Mở bán lại không hỏi. */
-async function doiBan(it: CatalogAdminItem, nut: HTMLButtonElement, update: (path: string, init: { method: string; body?: unknown }) => Promise<void>): Promise<void> {
+/**
+ * Ngừng bán hỏi lại (B-5, chủ duyệt 9/11) — cùng hộp và CÙNG route với màn hẹp (`PUT /api/catalog/:code/ngung-ban`, ADR-0169 Đ5); Mở bán lại không hỏi.
+ * ADR-0242 Đ2.3: `PATCH /api/catalog/:code` (lớp ghi đè cũ) nay trả 410 — không gọi nữa.
+ */
+async function doiBan(it: CatalogAdminItem, nut: HTMLButtonElement): Promise<void> {
   if (!it.hidden && !(await hoiXacNhan({ ...cauHoiNgungBan(tenCua(it)), opener: nut }))) return;
-  await update(`/api/catalog/${encodeURIComponent(it.code)}`, { method: "PATCH", body: { hidden: !it.hidden } });
+  const r = await act(() => api<Api.CatalogNgungBanResponse>(`/api/catalog/${encodeURIComponent(it.code)}/ngung-ban`, { method: "PUT", body: { ngungBan: !it.hidden } satisfies Api.CatalogNgungBanInput }));
+  if (!r) return;
+  items = items.map((x) => (x.code === r.code ? { ...x, hidden: r.ngungBan } : x));
+  render();
 }
 
 let items: CatalogAdminItem[] = [];
-let sync: CatalogSyncState;
 
 // ---- Nhóm dịch vụ (ADR-0058 Đ4, Đ8 — Task A7) ----
 type Nhom = Api.CatalogAdminGroupDto;
@@ -130,79 +134,31 @@ async function act<T>(fn: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
-/**
- * Đầu trang (lô 2 DV-1, theo bản vẽ): MỘT dòng phụ dưới tên trang ghép từ chữ cũ — nguồn (vế đầu của đoạn dẫn cũ), lần đồng bộ thành công cuối hay «chưa lần nào»,
- * lịch tự đồng bộ. Ý «ghi đè không bị đồng bộ đè, đơn đã lập giữ giá» của đoạn dẫn cũ nay ở bảng «Ghi đè giá» (`openEdit`). Ba cảnh báo đồng bộ đứng ngay dưới đầu trang.
- */
-function renderStatus(): void {
-  statusEl.textContent = [
-    "Nguồn chính là Google Sheet",
-    sync.lastSuccessAt ? `Đồng bộ thành công lần cuối: ${dateTime(sync.lastSuccessAt)}${sync.itemCount !== null ? ` · ${sync.itemCount} dịch vụ trong Sheet` : ""}` : "Chưa đồng bộ thành công lần nào",
-    "Hệ thống tự đồng bộ mỗi 15 phút.",
-  ].join(" · ");
-  // TT1: dòng Sheet sai của dịch vụ đang bán — cảnh báo RÕ ở đầu màn, không nằm trong khối chữ mờ.
-  const giuLai = sync.problems.filter((p) => p.giuLai && p.code);
-  const canhBao = ([
-    giuLai.length > 0 &&
-      h("div", { class: "alert", role: "alert" },
-        h("strong", null, `${giuLai.length} dịch vụ có dòng bị sai trong Sheet — đang bán theo bản đã lưu.`),
-        h("ul", { class: "history" }, ...giuLai.map((p) => h("li", null, `${items.find((x) => x.code === p.code)?.name ?? p.code} (${p.code}), dòng ${p.row}: ${p.message.replace(`${p.code}: `, "")}`))),
-        h("p", { class: "muted" }, "Sửa dòng đó trong Google Sheet; lần đồng bộ sau (tối đa 15 phút) sẽ tự cập nhật. Giá và tên đang dùng là bản lần đọc đúng gần nhất."),
-      ),
-    sync.lastError && h("div", { class: "alert" }, `Lần đồng bộ gần nhất lỗi: ${sync.lastError} Hệ thống vẫn dùng bản đã lưu.`),
-    sync.problems.length > 0 && h("details", null, h("summary", { class: "muted" }, `${sync.problems.length} dòng trong Sheet bị bỏ qua ở lần đồng bộ cuối`), h("ul", { class: "history" }, ...sync.problems.map((p) => h("li", null, p.row > 0 ? `Dòng ${p.row}: ${p.message}` : p.message)))),
-  ] as (HTMLElement | "" | false | null)[]).filter((x): x is HTMLElement => !!x);
-  replaceChildren(canhBaoEl, ...canhBao);
-  canhBaoEl.hidden = canhBao.length === 0;
-}
-
-/** Gửi một lệnh sửa dịch vụ rồi thay dòng bằng bản máy chủ trả về. */
-async function update(path: string, init: { method: string; body?: unknown }): Promise<void> {
-  const r = await act(() => api<Api.CatalogItemResponse>(path, init));
-  if (r) {
-    items = items.map((x) => (x.code === r.item.code ? r.item : x));
-    render();
-  }
-}
-
 /** Mọi trạng thái có huy hiệu của một dịch vụ, theo thứ tự ưu tiên (lô 2 DV-7; luật ở src/shared/catalog-dong.ts): phần tử đầu là huy hiệu chính của dòng. */
 const trangThaiCua = (it: CatalogAdminItem): TrangThaiDichVu[] =>
-  trangThaiDichVu({ hidden: it.hidden, inSheet: it.inSheet, supported: it.supported, coLechSheet: it.conflicts.length > 0, ngungTheoNgay: ngungNgay.nhanDichVu(it.code, it.groupCode).length > 0, coGhiDe: it.overridden.length > 0 });
+  trangThaiDichVu({ hidden: it.hidden, supported: it.supported, ngungTheoNgay: ngungNgay.nhanDichVu(it.code, it.groupCode).length > 0 });
 
 /**
- * Huy hiệu của một trạng thái dịch vụ. «Ngừng bán theo ngày» là huy hiệu của web/ngung-ban-ngay.ts (mang khoảng ngày), truyền vào qua `ngung`; «Ghi đè giá» thay dấu ✎ cũ.
- * Ba huy hiệu đầu giữ nguyên chữ, màu, hình như trước lô 2.
+ * Huy hiệu của một trạng thái dịch vụ. «Ngừng bán theo ngày» là huy hiệu của web/ngung-ban-ngay.ts (mang khoảng ngày), truyền vào qua `ngung`.
+ * ADR-0242: bỏ «Không còn trong Sheet», «Sheet đã đổi giá», «Đang ghi đè giá» (Nền tảng là nguồn duy nhất).
  */
 function huyHieuTrangThai(tt: TrangThaiDichVu, it: CatalogAdminItem, ngung: HTMLElement | undefined): HTMLElement | null {
   switch (tt) {
     case "da-ngung":
       return h("span", { class: "huy-hieu", "data-tong": "xam" }, icon("ban", 14), "Đã ngừng bán");
-    case "roi-sheet":
-      return h("span", { class: "huy-hieu", "data-tong": "cat" }, icon("alertCircle", 14), "Không còn trong Sheet");
     case "don-vi":
       return h("span", { class: "huy-hieu", "data-tong": "cat", title: "Chỉ nhập tay được" }, icon("alertCircle", 14), `Đơn vị ${it.unit} chưa hỗ trợ`);
-    case "lech-sheet":
-      return h("span", { class: "huy-hieu", "data-tong": "cat" }, icon("alertCircle", 14), "Sheet đã đổi giá");
     case "ngung-ngay":
       return ngung ?? null;
-    case "ghi-de":
-      // «Đang ghi đè giá» (cùng tên mục lọc): «Ghi đè giá» đã là tên NÚT mở hộp ghi đè — mỗi tên một nghĩa (Hiến chương 5.27, ADR-0167; người soát cuối 05/12).
-      return h("span", { class: "huy-hieu", "data-tong": "bien" }, icon("money", 14), "Đang ghi đè giá");
     case "dang-ban":
       return h("span", { class: "huy-hieu", "data-tong": "la" }, icon("check", 14), "Đang bán");
   }
 }
 
-const cauLechSheet = (it: CatalogAdminItem): HTMLElement | null => {
-  if (it.conflicts.length === 0) return null;
-  const conflicts = it.conflicts.map((c) => `${PAX_LABEL[c.code].toLowerCase()}: Sheet ${c.base === null ? "—" : vnd(c.base)} → ${c.current === null ? "—" : vnd(c.current)}`).join("; ");
-  return h("div", { class: "alert warn" }, `Sheet đã đổi giá kể từ khi ghi đè — ${conflicts}. Giá đang bán vẫn là giá ghi đè.`);
-};
-
 /**
- * Hàng việc của một dòng dịch vụ, cuối phần mở rộng: «Sửa chi tiết» là nút thật (bảng tham chiếu khai «web/catalog.ts: Sửa chi tiết»); các việc còn lại (Ghi đè giá,
- * Đưa đón, Giữ / Bỏ ghi đè giá, Ngừng bán / Mở bán lại, Ngừng bán theo ngày, Trả sau theo dịch vụ, Trả lúc check-in, Giá mùa vụ, «Xoá» — ADR-0238 Phần 3: chỉ dịch vụ
- * đã ngừng bán, theo CHÍNH hàm quyền của máy chủ) nằm trong bảng «⋯» như đợt D2.
+ * Hàng việc của một dòng dịch vụ, cuối phần mở rộng: «Sửa» (ADR-0242 Đ2.2, thay «Sửa chi tiết» và «Ghi đè giá») là nút thật; các việc còn lại (Đưa đón, Ngừng bán /
+ * Mở bán lại, Ngừng bán theo ngày, Trả sau theo dịch vụ, Trả lúc check-in, Giá mùa vụ, «Xoá» — ADR-0242 Đ3.1: không còn đòi ngừng bán trước, theo CHÍNH hàm quyền
+ * của máy chủ) nằm trong bảng «⋯» như đợt D2.
  */
 function viecDong(it: CatalogAdminItem): HTMLElement {
   const btn = (label: string, onclick: () => void, cap: "phu" | "loi" | "nguy-hiem" = "phu"): HTMLButtonElement => {
@@ -211,13 +167,11 @@ function viecDong(it: CatalogAdminItem): HTMLElement {
     return b;
   };
   let mo: HTMLButtonElement | null = null;
-  const sua = btn("Sửa chi tiết", () => moChiTiet(it, sua));
+  const sua = btn("Sửa", () => moFormDichVu(it, sua));
+  sua.dataset.action = "sua-dich-vu";
   mo = nutViecDong(tenCua(it), [
-    btn("Ghi đè giá", () => openEdit(it, mo)),
     duocSuaDuaDon && nutDuaDon(btn("Đưa đón", () => moDuaDon(it, mo)), it.code),
-    it.conflicts.length > 0 && btn("Giữ ghi đè", () => void update(`/api/catalog/${encodeURIComponent(it.code)}/ack`, { method: "POST" })),
-    it.overridden.length > 0 && btn("Bỏ ghi đè giá", async () => (await hoiXacNhan({ tieuDe: "Bỏ ghi đè giá", hauQua: CAU_HOI_BO_GHI_DE_GIA(it.code, it.hidden), nhanNguyHiem: "Bỏ ghi đè giá", opener: mo })) && update(`/api/catalog/${encodeURIComponent(it.code)}/override`, { method: "DELETE" }), "loi"),
-    btn(it.hidden ? "Mở bán lại" : "Ngừng bán", () => mo && void doiBan(it, mo, update), it.hidden ? "phu" : "nguy-hiem"),
+    btn(it.hidden ? "Mở bán lại" : "Ngừng bán", () => mo && void doiBan(it, mo), it.hidden ? "phu" : "nguy-hiem"),
     ngungNgay.nut("SERVICE", it.code, tenCua(it), "nut"),
     traSauDv.nut("SERVICE", it.code, tenCua(it), "nut"), traLucCheckinDv.nut("SERVICE", it.code, tenCua(it), "nut"),
     giaMuaVu.nut("SERVICE", it.code, tenCua(it), "nut"),
@@ -248,7 +202,7 @@ function card(it: CatalogAdminItem, f: string): HTMLElement {
   const nut = h(
     "button",
     { type: "button", class: "dv-mo", "aria-expanded": String(mo), "aria-controls": id },
-    h("span", { class: "dong-chu" }, h("strong", null, tenCua(it)), dongTenSheet(it), h("span", { class: "o-phu" }, phu)),
+    h("span", { class: "dong-chu" }, h("strong", null, tenCua(it)), h("span", { class: "o-phu" }, phu)),
     h("span", { class: "dv-hh" }, chinh),
     icon("next", 20),
   ) as HTMLButtonElement;
@@ -260,19 +214,15 @@ function card(it: CatalogAdminItem, f: string): HTMLElement {
     nut.setAttribute("aria-expanded", String(moi));
     rong.hidden = !moi;
   });
-  return h("div", { class: "dong", "data-ngung": it.hidden || !it.inSheet ? "" : undefined, "data-code": it.code }, oChon(it), nut, rong);
+  return h("div", { class: "dong", "data-ngung": it.hidden ? "" : undefined, "data-code": it.code }, oChon(it), nut, rong);
 }
 
 /**
- * Phần mở rộng tại chỗ của dòng dịch vụ (lô 2 DV-8): câu «Sheet đã đổi giá…», giá Sheet khi đang ghi đè (gạch ngang như ô giá cũ), MỌI huy hiệu (cả huy hiệu chính —
- * không huy hiệu nào mất khi trạng thái chồng nhau), ô vé (Cần kiểm vé, Có vé, Vé do ai phát, Hotline trên vé — để tại chỗ, không đưa vào bảng trượt: hộp hỏi lại không mở
- * chồng bảng), rồi «Sửa chi tiết» và «⋯».
+ * Phần mở rộng tại chỗ của dòng dịch vụ (lô 2 DV-8): MỌI huy hiệu (cả huy hiệu chính — không huy hiệu nào mất khi trạng thái chồng nhau), ô vé (Cần kiểm vé, Có vé, Vé
+ * do ai phát, Hotline trên vé — để tại chỗ, không đưa vào bảng trượt: hộp hỏi lại không mở chồng bảng), rồi «Sửa» và «⋯».
  */
 function phanMoRong(it: CatalogAdminItem, tt: readonly TrangThaiDichVu[]): (HTMLElement | null)[] {
-  const giaSheet = giaSheetKhiGhiDe(it, vnd);
   return [
-    cauLechSheet(it),
-    giaSheet.length > 0 ? h("p", { class: "o-phu" }, "Sheet: ", h("s", null, giaSheet.join(" · "))) : null,
     dongNhan([
       ...tt.filter((x) => x !== "ngung-ngay").map((x) => huyHieuTrangThai(x, it, undefined)),
       ...ngungNgay.nhanDichVu(it.code, it.groupCode),
@@ -291,10 +241,7 @@ function render(): void {
   const shown = items.filter((it) => {
     if (q && !it.code.toLowerCase().includes(q) && !it.name.toLowerCase().includes(q)) return false;
     if (f === "kiem-ve") return kiemVeCua(it.code, it.groupCode, kiemVe.dongCo()).can;
-    if (f === "overridden") return it.overridden.length > 0;
-    if (f === "conflict") return it.conflicts.length > 0;
     if (f === "hidden") return it.hidden;
-    if (f === "missing") return !it.inSheet;
     if (f.startsWith("nhom:")) return (it.groupCode ?? "") === f.slice("nhom:".length); // "nhom:" = Chưa phân loại
     return true;
   });
@@ -657,11 +604,8 @@ async function doiCho(a: Nhom, b: Nhom): Promise<void> {
   await load();
 }
 
-// ---- Chi tiết dịch vụ (ADR-0201 Đ1): tên hiển thị + mô tả do Nền tảng giữ; Sheet giữ mã, tên gốc, giá gốc. Máy chủ kiểm lại quyền admin.manage. ----
+// ---- Thêm / Sửa dịch vụ (ADR-0242 Đ2): Nền tảng là nguồn duy nhất — tên, giá, đơn vị sửa ngay ở đây. Máy chủ kiểm lại quyền admin.manage. ----
 const tenCua = (it: CatalogAdminItem): string => it.tenHienThi ?? it.name;
-/** Dòng phụ «Tên trên Sheet: …» khi dịch vụ đang dùng tên hiển thị khác tên Sheet. `span` vì nằm trong nút mở của dòng (nút chỉ chứa phần tử dòng chữ). */
-const dongTenSheet = (it: CatalogAdminItem): HTMLElement | null =>
-  it.tenHienThi && it.tenHienThi !== it.name ? h("span", { class: "muted", "data-khoi": "ten-sheet" }, `Tên trên Sheet: ${it.name}`) : null;
 
 /** Chuẩn bị ảnh đại diện trên máy: thu nhỏ (cạnh dài ≤ CANH_DAI_ANH_DICH_VU, JPG, bỏ thông tin ẩn); không thu nhỏ được thì gửi nguyên tệp JPG/PNG. Máy chủ kiểm lại. */
 async function chuanBiAnh(f: File): Promise<{ noiDung: string } | { loi: string }> {
@@ -673,7 +617,7 @@ async function chuanBiAnh(f: File): Promise<{ noiDung: string } | { loi: string 
   return { noiDung: maBase64(bytes) };
 }
 
-/** Khối «Ảnh đại diện» của bảng Chi tiết dịch vụ (ADR-0201 Đ3): xem ảnh hiện có, chọn ảnh mới là tải lên ngay, gỡ ảnh. */
+/** Khối «Ảnh đại diện» của bảng «Sửa dịch vụ» (ADR-0201 Đ3): xem ảnh hiện có, chọn ảnh mới là tải lên ngay, gỡ ảnh. */
 function khoiAnh(it: CatalogAdminItem, loi: HTMLElement): HTMLElement {
   const xem = h("img", { class: "ct-anh", alt: `Ảnh đại diện của ${tenCua(it)}`, hidden: !it.anh, ...(it.anh ? { src: it.anh } : {}) }) as HTMLImageElement;
   const trong = h("p", { class: "muted", hidden: !!it.anh }, "Chưa có ảnh đại diện.");
@@ -713,138 +657,112 @@ function khoiAnh(it: CatalogAdminItem, loi: HTMLElement): HTMLElement {
   return h("div", { "data-khoi": "ct-anh" }, h("p", null, "Ảnh đại diện"), xem, trong, h("label", null, "Chọn ảnh mới (JPG, PNG; máy tự thu nhỏ)", chon), go);
 }
 
-function moChiTiet(it: CatalogAdminItem, opener: HTMLElement): void {
-  const ten = h("input", { type: "text", class: "o", autocomplete: "off", maxlength: String(TEN_TOI_DA), id: "ct-ten", placeholder: it.name }) as HTMLInputElement;
-  const moTa = h("textarea", { rows: 5, class: "o", "data-loai": "nhieu-dong", maxlength: String(MO_TA_TOI_DA), id: "ct-mo-ta" }) as HTMLTextAreaElement;
-  ten.value = it.tenHienThi ?? "";
-  moTa.value = it.moTa ?? "";
-  const canhBao = h("p", { class: "alert warn", "data-khoi": "ct-sheet-doi", hidden: true });
-  const loi = h("p", { class: "alert danger", role: "alert", hidden: true });
-  const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "ct-luu" }, "Lưu chi tiết") as HTMLButtonElement;
-  const giaDong = PAX_ORDER.filter((c) => it.prices[c] !== null).map((c) => h("li", null, `${PAX_LABEL[c]}: ${vnd(it.prices[c]!)}${it.overridden.includes(c) ? " (giá ghi đè)" : ""}`));
+/**
+ * «Thêm dịch vụ» / «Sửa dịch vụ» (ADR-0242 Đ2): MỘT bảng trượt — tên, đơn vị tính (ô chọn), bốn giá, ba ghi chú, giá gốc phí đưa đón, mô tả; «Sửa» có thêm ảnh đại diện
+ * (khối ảnh sẵn có, `PUT /api/catalog/:code/anh`), tóm tắt giá mùa vụ và nhóm. Luật đầu vào là CHÍNH `kiemDichVu` của máy chủ (src/shared/sua-dich-vu.ts): trang kiểm trước
+ * để báo sớm, máy chủ kiểm lại; lỗi của máy chủ (400, 409 «vừa được người khác sửa», 410 dịch vụ đã xoá) hiện đúng câu của máy chủ. Sửa gửi `expectedUpdatedAt`
+ * (khoá lạc quan). `loiDau`: câu lỗi hiện sẵn khi mở lại sau lần đổi nhóm không thành.
+ */
+function moFormDichVu(it: CatalogAdminItem | null, opener: HTMLElement, loiDau?: string): void {
+  const ten = h("input", { type: "text", class: "o", autocomplete: "off", maxlength: String(TEN_TOI_DA), id: "dv-ten" }) as HTMLInputElement;
+  ten.value = it ? tenCua(it) : "";
+  const donVi = oDonVi(it?.unit ?? null);
+  const gia = new Map<PaxCode, HTMLInputElement>(PAX_ORDER.map((c) => [c, oTien(`dv-gia-${c}`, it ? it.prices[c] : null)]));
+  const ghiChu = new Map(LOAI_GHI_CHU.map((c) => {
+    const o = h("input", { type: "text", class: "o", autocomplete: "off", maxlength: String(GHI_CHU_TOI_DA), id: `dv-ghi-chu-${c}` }) as HTMLInputElement;
+    o.value = it?.notes[c] ?? "";
+    return [c, o] as const;
+  }));
+  const moiKhach = oTien("dv-phi-moi-khach", it?.phiDon.moiKhach ?? null);
+  const xeRieng = oTien("dv-phi-xe-rieng", it?.phiDon.xeRieng ?? null);
+  const moTa = h("textarea", { rows: 4, class: "o", "data-loai": "nhieu-dong", maxlength: String(MO_TA_TOI_DA), id: "dv-mo-ta" }) as HTMLTextAreaElement;
+  moTa.value = it?.moTa ?? "";
+  const loi = h("div", { class: "alert", role: "alert", hidden: !loiDau }, loiDau ?? "");
+  const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "dv-luu" }, "Lưu") as HTMLButtonElement;
+  const nhomKhoi = h("div", { class: "nhom-sua" });
+  const luoi = (...o: HTMLElement[]): HTMLElement => h("div", { class: "grid three" }, ...o);
   const bang = moBangTruot({
-    title: `Chi tiết dịch vụ: ${it.code}`,
+    title: it ? `Sửa dịch vụ: ${tenCua(it)}` : "Thêm dịch vụ",
     opener,
     body: [
-      h("section", { "data-khoi": "ct-thong-tin" },
-        h("h3", null, "Thông tin"),
-        h("p", { class: "muted" }, `Mã: ${it.code} (không sửa được — đơn, vé, hoa hồng đều theo mã). Tên trên Sheet: ${it.name}.`),
-        canhBao,
-        h("label", null, "Tên hiển thị (để trống = dùng tên trên Sheet)", ten),
-        h("label", null, "Mô tả", moTa),
-        khoiAnh(it, loi),
-        h("p", { class: "muted" }, "Tên hiển thị dùng cho đơn lập từ nay; đơn đã lập giữ tên cũ. Không ghi ngược vào Google Sheet."),
-        loi,
-      ),
-      h("section", { "data-khoi": "ct-gia" },
-        h("h3", null, "Giá"),
-        h("p", { class: "muted" }, `Tính bằng: ${unitLabel(it.unit)}. Đổi giá bằng nút «Ghi đè giá» ở dòng dịch vụ.`),
-        giaDong.length ? h("ul", null, ...giaDong) : h("p", { class: "muted" }, "Chưa có giá."),
-      ),
-      giaMuaVu.tomTat(it.code, it.groupCode), // ADR-0229 Đ9: chỗ «Giá theo mùa» (ADR-0201) — giá trên là giá gốc, chưa cộng mùa vụ
-      h("section", { "data-khoi": "ct-ban" },
-        h("h3", null, "Bán"),
-        h("ul", null,
-          h("li", null, it.hidden ? "Đã ngừng bán" : it.inSheet ? "Đang bán" : "Không còn trong Sheet"),
-          h("li", null, `Nhóm: ${tenNhomCua(it)}`),
-          h("li", null, `Đưa đón: ${it.transferRule === "ALWAYS" ? "luôn có" : it.transferRule === "NEVER" ? "không đón" : "theo nhóm"}`),
-        ),
-        h("p", { class: "muted" }, "Ngừng bán, Có vé, Cần kiểm vé, Đưa đón đổi ở dòng dịch vụ."),
-      ),
+      loi,
+      h("p", { class: "muted" }, it ? `Mã: ${it.code} (không sửa được — đơn, vé, hoa hồng đều theo mã).` : "Mã dịch vụ do Nền tảng cấp khi lưu."),
+      h("label", null, "Tên dịch vụ", ten),
+      h("label", null, "Đơn vị tính", donVi),
+      h("h3", null, "Giá bán (₫)"),
+      h("p", { class: "muted" }, "Giá người lớn bắt buộc; để trống giá loại khách nào là không bán cho loại khách đó. Đơn đã lập giữ giá lúc lập."),
+      luoi(...PAX_ORDER.map((c) => h("label", null, PAX_LABEL[c], gia.get(c)!))),
+      h("h3", null, "Ghi chú cho khách"),
+      luoi(...LOAI_GHI_CHU.map((c) => h("label", null, PAX_LABEL[c], ghiChu.get(c)!))),
+      h("h3", null, "Giá gốc phí đưa đón (₫)"),
+      h("p", { class: "muted" }, "Để trống = chưa có giá."),
+      luoi(h("label", null, "Mỗi khách (đi chung)", moiKhach), h("label", null, "Xe riêng (cả chuyến)", xeRieng)),
+      h("label", null, "Mô tả", moTa),
+      it && khoiAnh(it, loi),
+      it && giaMuaVu.tomTat(it.code, it.groupCode), // ADR-0229 Đ9: giá trên là giá gốc, chưa cộng mùa vụ
+      it && nhomKhoi,
     ],
     foot: [luu],
   });
   if (!bang) return;
-  // Câu «Tên trên Sheet đã đổi» do máy chủ tính (ADR-0201 Đ1 mục 4).
-  void api<Api.CatalogChiTietResponse>(`/api/catalog/${encodeURIComponent(it.code)}/chi-tiet`).then((r) => {
-    canhBao.textContent = r.cauTenSheetDoi ?? "";
-    canhBao.hidden = r.cauTenSheetDoi === null;
-  }).catch(() => undefined);
   luu.addEventListener("click", async () => {
-    loi.hidden = true;
-    luu.disabled = true;
-    try {
-      const r = await api<Api.CatalogChiTietResponse>(`/api/catalog/${encodeURIComponent(it.code)}/chi-tiet`, { method: "PUT", body: { tenHienThi: ten.value, moTa: moTa.value } });
-      items = items.map((x) => (x.code === it.code ? { ...x, tenHienThi: r.tenHienThi, moTa: r.moTa } : x));
-      bang.close();
-      render();
-    } catch (err) {
-      loi.textContent = loiChu(err);
-      loi.hidden = false;
-      luu.disabled = false;
-    }
-  });
-}
-
-/**
- * Bảng trượt «Ghi đè giá» (khung gốc, đợt D2: trước đây là khung #edit nằm ngay trên trang — nút «Lưu ghi đè» nền đặc thành nút đặc thứ hai của trang).
- * Cách tính thân gửi đi và lời gọi giữ nguyên; máy chủ tính giá. `loiDau`: câu lỗi hiện sẵn khi mở lại sau lần đổi nhóm không thành.
- */
-function openEdit(it: CatalogAdminItem, opener: HTMLElement | null, loiDau?: string): void {
-  const fields = new Map<PaxCode, HTMLInputElement>();
-  for (const c of PAX_ORDER) {
-    const el = h("input", { type: "text", class: "o", inputMode: "numeric", autocomplete: "off", placeholder: it.sheetPrices[c] === null ? "không có giá" : `Sheet: ${grouped(it.sheetPrices[c]!)}` });
-    el.value = it.prices[c] === null ? "" : grouped(it.prices[c]!);
-    el.addEventListener("input", () => (el.value = el.value.trim() === "" ? "" : grouped(parseMoney(el.value))));
-    fields.set(c, el);
-  }
-  const save = h("button", { type: "button", class: "nut", "data-cap": "chinh" }, "Lưu ghi đè");
-  const close = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "Đóng");
-  const loi = h("div", { class: "alert", role: "alert", hidden: !loiDau }, loiDau ?? "");
-  const unit = it.supported ? null : h("p", { class: "muted" }, `Đơn vị "${it.unit}" chưa được hỗ trợ nên dịch vụ này chỉ nhập tay được trong đơn.`);
-  const nhomKhoi = h("div", { class: "nhom-sua" });
-  const bang = moBangTruot({
-    title: `Ghi đè giá: ${it.code} — ${tenCua(it)}`,
-    opener,
-    body: [
-      // Câu «Đơn đã lập luôn giữ giá lúc lập.» dời từ đoạn dẫn cũ ở đầu trang vào đây (lô 2 DV-1: đầu trang chỉ còn một dòng tình trạng đồng bộ).
-      h("p", { class: "muted" }, "Giá ghi đè chỉ có hiệu lực trong hệ thống này (không ghi ngược vào Google Sheet) và không bị lần đồng bộ sau đè mất. Đơn đã lập luôn giữ giá lúc lập. Để trống hoặc nhập đúng giá Sheet để bỏ ghi đè loại đó."),
-      unit,
-      loi,
-      h("div", { class: "grid three" }, ...PAX_ORDER.map((c) => h("label", null, `${PAX_LABEL[c]} (₫)`, fields.get(c)!))),
-      nhomKhoi,
-    ],
-    foot: [close, save],
-  });
-  if (!bang) return;
-  close.addEventListener("click", () => bang.close());
-  save.addEventListener("click", async () => {
-    // Trống hoặc bằng giá Sheet → không ghi đè loại đó (nếu đang ghi đè thì bỏ); khác → ghi đè.
-    const prices: Partial<Record<PaxCode, number | null>> = {};
-    for (const c of PAX_ORDER) {
-      const raw = fields.get(c)!.value.trim();
-      const value = raw === "" ? null : parseMoney(raw);
-      const sheet = it.sheetPrices[c];
-      const overridden = it.overridden.includes(c);
-      if (value === sheet || value === null) {
-        if (overridden) prices[c] = null;
-      } else if (value !== it.prices[c] || !overridden) prices[c] = value;
-    }
-    if (Object.keys(prices).length === 0) {
-      bang.close();
-      return;
-    }
+    const k = kiemDichVu({
+      ten: ten.value, donVi: donVi.value,
+      gia: Object.fromEntries(PAX_ORDER.map((c) => [c, docTien(gia.get(c)!)])),
+      ghiChu: Object.fromEntries(LOAI_GHI_CHU.map((c) => [c, ghiChu.get(c)!.value])),
+      phiDon: { moiKhach: docTien(moiKhach), xeRieng: docTien(xeRieng) },
+      moTa: moTa.value,
+    });
+    if (!k.ok) return showError(loi, k.cau);
     showError(loi, null);
+    luu.disabled = true;
     bang.setBusy(true);
     try {
-      const r = await api<Api.CatalogItemResponse>(`/api/catalog/${encodeURIComponent(it.code)}`, { method: "PATCH", body: { prices } });
-      items = items.map((x) => (x.code === r.item.code ? r.item : x));
+      const r = it
+        ? await api<Api.CatalogItemResponse>(`/api/catalog/${encodeURIComponent(it.code)}`, { method: "PUT", body: { ...k.giaTri, expectedUpdatedAt: it.updatedAt } })
+        : await api<Api.CatalogItemResponse>("/api/catalog", { method: "POST", body: k.giaTri });
       bang.setBusy(false);
       bang.close();
-      render();
+      noticeEl.textContent = it ? `Đã lưu dịch vụ ${tenCua(r.item)}.` : `Đã thêm dịch vụ ${tenCua(r.item)} (${r.item.code}).`;
+      noticeEl.hidden = false;
+      if (it) {
+        items = items.map((x) => (x.code === r.item.code ? r.item : x));
+        render();
+      } else await load(); // dịch vụ mới: số «Chưa phân loại» của khối nhóm cũng đổi
     } catch (err) {
       bang.setBusy(false);
+      luu.disabled = false;
       showError(loi, loiChu(err));
     }
   });
-  renderNhomSua(nhomKhoi, it, bang, opener);
+  if (it) renderNhomSua(nhomKhoi, it, bang, opener);
+  queueMicrotask(() => ten.focus());
 }
+
+/** Đơn vị tính chọn được (đơn vị `parseUnit` tính được): theo người, theo nhóm 2–20 khách/lượt. Đơn vị đang có mà ngoài danh sách vẫn giữ làm một lựa chọn để không tự đổi. */
+const DON_VI = ["perPax", ...Array.from({ length: 19 }, (_, i) => `per${i + 2}Pax`)];
+function oDonVi(dangCo: string | null): HTMLSelectElement {
+  const ds = dangCo !== null && !DON_VI.includes(dangCo) ? [...DON_VI, dangCo] : DON_VI;
+  const o = h("select", { class: "o", id: "dv-don-vi" }, ...ds.map((u) => h("option", { value: u }, parseUnit(u).kind === "unknown" ? `${unitLabel(u)} (chưa tính được)` : unitLabel(u)))) as HTMLSelectElement;
+  o.value = dangCo ?? "perPax";
+  return o;
+}
+/** Ba loại khách có ghi chú (người lớn không có ghi chú riêng). */
+const LOAI_GHI_CHU = ["child", "senior", "infant"] as const;
+/** Ô tiền: số nguyên đồng, hiện có dấu nhóm nghìn khi gõ; để trống = `null`. */
+function oTien(id: string, giaTri: number | null): HTMLInputElement {
+  const el = h("input", { type: "text", class: "o", inputMode: "numeric", autocomplete: "off", id }) as HTMLInputElement;
+  el.value = giaTri === null ? "" : grouped(giaTri);
+  el.addEventListener("input", () => (el.value = el.value.trim() === "" ? "" : grouped(parseMoney(el.value))));
+  return el;
+}
+const docTien = (el: HTMLInputElement): number | null => (el.value.trim() === "" ? null : parseMoney(el.value));
 
 /** Lượt mở hộp sửa gần nhất — phản hồi lịch sử của lượt cũ (mở nhanh dịch vụ khác) bị bỏ. */
 let luotSua = 0;
 
 /** Phần "Nhóm dịch vụ" của hộp sửa: ô chọn nhóm (nhóm đang dùng + "Chưa phân loại") + "Đổi nhóm", rồi lịch sử nhóm (mới nhất trước). */
-function renderNhomSua(khoi: HTMLElement, it: CatalogAdminItem, bang: NonNullable<ReturnType<typeof moBangTruot>>, opener: HTMLElement | null): void {
+function renderNhomSua(khoi: HTMLElement, it: CatalogAdminItem, bang: NonNullable<ReturnType<typeof moBangTruot>>, opener: HTMLElement): void {
   const luot = ++luotSua;
   const chonNhom = h(
     "select",
@@ -862,21 +780,21 @@ function renderNhomSua(khoi: HTMLElement, it: CatalogAdminItem, bang: NonNullabl
     if (moi === it.groupCode) return;
     luu.disabled = true;
     showError(loi, null);
-    // Hộp hỏi lại không mở khi còn một bảng trượt đang mở: đóng bảng «Ghi đè giá», hỏi, gửi, rồi mở lại bảng với dữ liệu mới (giá đang gõ dở chưa lưu sẽ mất).
+    // Hộp hỏi lại không mở khi còn một bảng trượt đang mở: đóng bảng «Sửa dịch vụ», hỏi, gửi, rồi mở lại bảng với dữ liệu mới (chữ đang gõ dở chưa lưu sẽ mất).
     bang.close(false);
-    if (!(await dongYDoiNhom([it.code], moi, opener ?? luu, "Đổi nhóm dịch vụ này?"))) {
-      openEdit(it, opener);
+    if (!(await dongYDoiNhom([it.code], moi, opener, "Đổi nhóm dịch vụ này?"))) {
+      moFormDichVu(it, opener);
       return;
     }
     try {
       await api<Api.CatalogGroupAssignResponse>("/api/catalog/group-assignments", { method: "PUT", body: { codes: [it.code], groupCode: moi } });
     } catch (err) {
-      openEdit(it, opener, loiChu(err));
+      moFormDichVu(it, opener, loiChu(err));
       return;
     }
     await load();
     const sau = items.find((x) => x.code === it.code);
-    if (sau && luot === luotSua) openEdit(sau, opener);
+    if (sau && luot === luotSua) moFormDichVu(sau, opener);
   });
   replaceChildren(
     khoi,
@@ -1132,20 +1050,17 @@ async function load(): Promise<void> {
   const [dm, nh, mc] = r;
   mauChang = mc;
   items = dm.items;
-  sync = dm.sync;
   nhoms = [...nh.groups].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "vi"));
   chuaPhanLoai = nh.chuaPhanLoai;
   const coMa = new Set(items.map((x) => x.code));
   for (const c of chon) if (!coMa.has(c)) chon.delete(c);
   for (const c of moRong) if (!coMa.has(c)) moRong.delete(c);
-  renderStatus();
   renderNhom();
   renderLoc();
   render();
 }
 
-// ADR-0186 Đ5: cùng một hàm với nút ở màn hẹp của Quản lý bán hàng.
-pullBtn.addEventListener("click", () => void dongBoTuSheet({ nut: pullBtn, thongBaoEl: noticeEl, errorEl, sauKhi: load }));
+themBtn.addEventListener("click", () => moFormDichVu(null, themBtn));
 qEl.addEventListener("input", render);
 filterEl.addEventListener("change", render);
 
@@ -1155,14 +1070,13 @@ if (!can(staff, "admin.manage")) {
   byId("man-du").hidden = true;
   replaceChildren(nhomEl); // khung chờ viết sẵn trong HTML (aria-busy) nằm trong #man-du: gỡ đi để trang không «mãi đang tải» với màn hẹp (đo khung đợt D2)
   if (dungManHepDichVu(staff)) {
-    await veManHep(byId("man-hep"), errorEl, can(staff, "catalog.sync") ? noticeEl : null, quyenGiaMuaVu(staff), {
+    await veManHep(byId("man-hep"), errorEl, quyenGiaMuaVu(staff), {
       ngungBan: can(staff, "catalog.hidden.write"), kiemVe: can(staff, "catalog.confirm_flag.write"),
       checkinXem: can(staff, "checkin.service_rule.view") && !holdsPartner(staff), checkinSua: can(staff, "checkin.service_rule.write") && !holdsPartner(staff),
       xoa: () => coNutXoaDichVu(staff),
     });
   } else showError(errorEl, "Tài khoản này không vào được trang này.");
 } else {
-  pullBtn.hidden = !can(staff, "catalog.sync");
   // Vỏ khối của khung (.khoi) chỉ gắn cho người giữ ô: vỏ khung luôn hiện, kể cả khi rỗng, nên viết sẵn trong HTML thì người không giữ ô thấy một hộp trống
   // ở lần vẽ đầu rồi trang giật lên (N10). Chưa gắn thì `.kv-tu-kiem-the:empty` ẩn hộp; người giữ ô có chỗ giữ sẵn của tệp đầu trang (giu-cho-dai).
   if (can(staff, "settings.ops")) byId("kv-tu-kiem").classList.add("khoi");

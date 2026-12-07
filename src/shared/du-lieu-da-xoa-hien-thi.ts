@@ -75,7 +75,7 @@ export function cachKhoiPhucHoSo(who: PermissionHolder, hs: { ganTaiKhoan: boole
 // ---- Hộp «Khôi phục» của bốn loại cấu hình ở trang «Dữ liệu đã xoá» (ADR-0238 Phần 3, Task 5a Bước 2). CHỜ CHỦ CHỌN (AI viết 2026-12-05), khai bảng tham chiếu «Hộp xác nhận «Xoá» và
 // «Khôi phục»». Khôi phục không tự bật lại gì (ADR-0164 Đ5; kế hoạch Phần 3 «Mục tiêu»): dịch vụ vẫn ngừng bán và mang giá đang có trên Google Sheet (chủ chọn P3-1, 2026-12-03); vai trò vẫn tắt;
 // cấp vẫn khoá; mức giữ thời hạn cũ (đã ngừng hoặc đã thay) nên không áp cho đơn mới. ----------------------------------------------------------------------------------------
-export const HAU_QUA_KHOI_PHUC_DICH_VU = "Dịch vụ trở lại màn «Dịch vụ & giá» nhưng vẫn ngừng bán, mang giá đang có trên Google Sheet (giá ghi đè, nếu đã đặt, vẫn giữ). Muốn bán lại thì bấm «Mở bán lại».";
+export const HAU_QUA_KHOI_PHUC_DICH_VU = "Dịch vụ trở lại màn «Dịch vụ & giá» nhưng vẫn ngừng bán, giữ nguyên tên và giá như lúc xoá. Muốn bán lại thì bấm «Mở bán lại».";
 export const HAU_QUA_KHOI_PHUC_LOAI = "Vai trò trở lại trang «Hoa hồng đối tác» nhưng vẫn tắt. Muốn dùng lại thì bấm «Bật» ở thẻ «Vai người dùng».";
 export const HAU_QUA_KHOI_PHUC_CAP = "Cấp độ đại lý trở lại trang «Hoa hồng đối tác» nhưng vẫn khoá. Muốn dùng lại thì bấm «Mở lại cấp».";
 export const HAU_QUA_KHOI_PHUC_MUC = "Mức trở lại bảng hoa hồng với đúng thời hạn cũ (đã ngừng hoặc đã thay), nên không áp cho đơn mới.";

@@ -25,7 +25,7 @@ import { coVeHienHanh } from "./co-ve-repo";
 import { coVeRoutes } from "./co-ve-route";
 import { nguonVeCua, type NguonVe } from "../../shared/nguon-ve";
 import { nguonVeHienHanh } from "./nguon-ve-repo";
-import { giaGocPhiDonTheoMa } from "./phi-don-goc-repo";
+import { giaGocPhiDonHienTai, giaGocPhiDonTheoMa, type GiaGocPhiDon } from "./phi-don-goc-repo";
 import { nguonVeRoutes } from "./nguon-ve-route";
 import { soHoTroRoutes } from "./so-ho-tro-route";
 import { ngungBanNgayRoutes, trungDauTien } from "./ngung-ban-ngay-route";
@@ -194,7 +194,7 @@ function publicItem(e: EffectiveService, groupCode: string | null): Omit<Catalog
 }
 
 /** `groupCode`: nhóm hiện hành THẬT (ADR-0058 Đ5, kể cả nhóm đang tắt) — trộn ở đây từ nhom-repo, không sửa câu SELECT cũ của repository.ts. */
-function adminItem(s: StoredItem, groupCode: string | null, transferRule: QuyTacDuaDon, ct?: ChiTietDong): CatalogAdminItemDto {
+function adminItem(s: StoredItem, groupCode: string | null, transferRule: QuyTacDuaDon, ct?: ChiTietDong, phiDon?: GiaGocPhiDon): CatalogAdminItemDto {
   const eff = applyOverride(s.prices, s.override);
   return {
     code: s.code,
@@ -215,13 +215,14 @@ function adminItem(s: StoredItem, groupCode: string | null, transferRule: QuyTac
     tenHienThi: ct?.tenHienThi ?? null,
     moTa: ct?.moTa ?? null,
     anh: ct?.khoaAnh ? duongAnhDichVu(s.code, ct.khoaAnh) : null,
+    phiDon: phiDon ?? { moiKhach: null, xeRieng: null },
   };
 }
 
 /** Một dịch vụ cho phản hồi của route quản trị một dịch vụ (PATCH/ack/bỏ ghi đè): kèm nhóm hiện hành để khớp `GET /api/catalog/admin`. */
 async function adminItemKemNhom(db: D1Database, s: StoredItem): Promise<CatalogAdminItemDto> {
-  const [nhom, quyTac, chiTiet] = await Promise.all([nhomHienHanhTheoMa(db), quyTacDuaDonCua(db, s.code), chiTietHienHanh(db)]);
-  return adminItem(s, nhom.get(s.code) ?? null, quyTac, chiTiet.get(s.code));
+  const [nhom, quyTac, chiTiet, phiDon] = await Promise.all([nhomHienHanhTheoMa(db), quyTacDuaDonCua(db, s.code), chiTietHienHanh(db), giaGocPhiDonTheoMa(db, [s.code])]);
+  return adminItem(s, nhom.get(s.code) ?? null, quyTac, chiTiet.get(s.code), phiDon.get(s.code));
 }
 
 // ---- Nhóm dịch vụ (ADR-0058) ------------------------------------------------------------------------------------------------------------
@@ -344,11 +345,11 @@ export const catalogModule: AppModule = {
 
     route("GET", "/api/catalog/admin", "admin", async ({ env, staff }) => {
       if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
-      const [tatCa, state, nhomTheoDichVu, nhoms, quyTac, chiTiet, daXoa] = await Promise.all([loadAll(env.DB), getSyncState(env.DB), nhomHienHanhTheoMa(env.DB), danhSachNhom(env.DB), quyTacDuaDonTheoMa(env.DB), chiTietHienHanh(env.DB), maDichVuDaXoaNoi(env.DB)]);
+      const [tatCa, state, nhomTheoDichVu, nhoms, quyTac, chiTiet, daXoa, phiDon] = await Promise.all([loadAll(env.DB), getSyncState(env.DB), nhomHienHanhTheoMa(env.DB), danhSachNhom(env.DB), quyTacDuaDonTheoMa(env.DB), chiTietHienHanh(env.DB), maDichVuDaXoaNoi(env.DB), giaGocPhiDonHienTai(env.DB)]);
       // ADR-0238 Phần 3: dịch vụ ở Thùng rác rời màn Danh mục (Toàn quyền thấy ở «Thùng rác»), kể cả vấn đề đồng bộ đã lưu trước lúc xoá.
       const items = tatCa.filter((s) => !daXoa.has(s.code));
       return json({
-        items: items.map((s) => adminItem(s, nhomTheoDichVu.get(s.code) ?? null, quyTac.get(s.code) ?? "GROUP", chiTiet.get(s.code))),
+        items: items.map((s) => adminItem(s, nhomTheoDichVu.get(s.code) ?? null, quyTac.get(s.code) ?? "GROUP", chiTiet.get(s.code), phiDon.get(s.code))),
         sync: { ...state, problems: state.problems.filter((p) => p.code === undefined || !daXoa.has(p.code)) },
         groups: nhoms.map((g) => nhomDto(g, g.service_count)),
       } satisfies CatalogAdminResponse);

@@ -138,7 +138,7 @@ test("tiêu chí 7 + khôi phục: chỉ Toàn quyền, bắt buộc lý do; m�
   dichVu(w, "ZD1");
   w.sqlite.prepare("INSERT INTO ctl_service_ticket_flag (id, scope, code, has_ticket, valid_from_at, created_at, updated_at) VALUES ('cv-zd1', 'SERVICE', 'ZD1', 1, ?, ?, ?)").run(AT, AT, AT);
   await ngungBan(w, "ZD1");
-  // M3 (đợt sửa cuối): dịch vụ từng ghi đè giá — hộp «Khôi phục» hứa «giá ghi đè, nếu đã đặt, vẫn giữ»; bài canh đúng lời hứa đó.
+  // M3 (đợt sửa cuối): dịch vụ từng ghi đè giá — hộp «Khôi phục» hứa «giữ nguyên tên và giá như lúc xoá» (ADR-0242); bài canh đúng lời hứa đó (dòng ghi đè còn sót vẫn y nguyên).
   w.sqlite.prepare("UPDATE catalog_override SET prices_json = '{\"adult\":450000}', base_json = '{\"adult\":500000}' WHERE code = 'ZD1'").run();
   const chup = () => ({
     item: w.q("SELECT * FROM catalog_item WHERE code = 'ZD1'"),

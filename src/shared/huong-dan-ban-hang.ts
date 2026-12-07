@@ -229,10 +229,6 @@ Hoặc có lượt đưa đón đã qua hạn chốt chưa đặt gấp (dòng [
 
 Không. Một đơn một ngày khởi hành. Khác ngày thì lập hai đơn.
 
-### Danh mục báo chưa cập nhật được giá mới từ Google Sheet?
-
-Đang dùng giá đã lưu. Kiểm tra lại giá trước khi gửi khách và báo Quản trị.
-
 ### Có dịch vụ nhập tay không?
 
 Có khi Quản trị hệ thống bật "Dịch vụ nhập tay" (mặc định tắt): form lập đơn có nút "+ Dịch vụ nhập tay" để gõ tên, từng dòng tiền. Khi tắt, dịch vụ cũ chỉ xem. Đối tác không dùng được; đơn nháp của Đối tác có dịch vụ nhập tay thì văn phòng xác nhận thay.
