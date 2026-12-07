@@ -17,6 +17,15 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Ba điểm Nhỏ của người chấm giao diện cho xoá nhiều đơn đợt 2 (07/12; S8, S9, S10 — README docs/evidence/2026-12-07-xoa-nhieu-don-dot-2). Không migration; đổi CSS, chữ
+    // giao diện ⇒ cần triển khai. Số 3.74 = sau 3.73 đang chạy thật (07/12 10:02).
+    version: "3.74",
+    date: "2026-12-07",
+    items: [
+      { kind: "sua", text: "Xoá nhiều đơn: câu tóm tắt kết quả to và rõ hơn; câu báo máy huỷ đơn trước khi xoá ngắn, dễ hiểu hơn." },
+    ],
+  },
+  {
     // Xoá nhiều đơn đợt 2 (đặc tả docs/superpowers/specs/2026-12-06-xoa-nhieu-don-dot-2.md; chủ duyệt 06/12 «Duyệt cả hai, chọn A»; chủ giao sửa 07/12, nguyên văn «hãy sửa
     // lỗi Còn 1 vé đã cấp chưa đóng, khi thực hiện xóa đơn, làm hàng loạt»). Không migration; đổi mã máy chủ (lệnh Xoá và Huỷ đơn) và gói trang Đơn hàng ⇒ cần triển khai.
     // Số 3.73 = sau 3.72 đang chạy thật (07/12).
