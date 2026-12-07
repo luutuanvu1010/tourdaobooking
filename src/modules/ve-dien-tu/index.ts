@@ -30,7 +30,7 @@ import { bamDaCo, cauBoLo, cauChenLink, cauDemMoLink, cauDoiTranLo, cauRutVeCuaL
 
 export { demVeTheoTrangThai } from "./repository.ts";
 import { donCuaPhanBo, donDaXoa, donXacNhanConSong } from "./repository.ts";
-import { DAU_LOI_HUY_VE, cauBoLoDaCap, cauChanHuyVe, cauChenSoSeri, cauHuyVe, cauRutVeHangNgoaiSauHuy, cauRutVeHangNgoaiSauHuyLo, tongVeTrongLo, cauHuyVeCuaLo, cauThuHoiPhanBoCuaLo, cauThuHoiPhanBoCuaVe, dieuKienLenhHuyLoThang, docVeDeHuy, docVeQuetTheoSeri, donBiTraSuatCuaLo, loTungCap, soSeriConDungDuoc, veTheoSoSeri, veTrongLo, xemTruocHuyLo, type VeTrongLoRow } from "./repository.ts";
+import { DAU_LOI_HUY_VE, cauBoLoDaCap, cauChanHuyVe, cauChenSoSeri, cauHuyVe, cauRutVeHangNgoaiSauHuy, cauRutVeHangNgoaiSauHuyLo, tongVeTrongLo, cauHuyVeCuaLo, cauThuHoiPhanBoCuaLo, cauThuHoiPhanBoCuaVe, dieuKienLenhHuyLoThang, docVeDeHuy, docVeQuetTheoSeri, donBiTraSuatCuaLo, loTungCap, luotDaDungCuaDon, soSeriConDungDuoc, veCuaDon, veTheoSoSeri, veTrongLo, xemTruocHuyLo, type VeTrongLoRow } from "./repository.ts";
 import { daDungTheoDichVuLo, luotDaTinhTheoNgay, nguoiQuetTheoNgay, soVeTourDao, veDaMoCuaDon as docVeDaMoCuaDon, veHangNgoaiDaMoCuaDon as docVeHangNgoaiDaMoCuaDon, soVeDaDungTheoDichVu as docSoVeDaDung, cauChanVeDaDung, cauChanDuoiSoDaDung } from "./repository.ts";
 export { cauChanVeDaDung, cauChanDuoiSoDaDung };
 /** ADR-0170 Đ3: «đơn có vé đã mở không» (MỌI loại vé) cho gốc lắp ráp tiêm. Không đọc được ⇒ `null` (bên gọi CHẶN, không đoán «chưa mở»). */
@@ -819,6 +819,34 @@ export const veDienTuModule: AppModule = {
       // ADR-0175 Đ2.2: có vé Tour Đảo mở được trước khi cổng tiền đạt ⇒ giao diện hiện nút mở / gửi dù chưa thu đủ.
       const veTourDaoMoSom = coQuyenGui && !du && moDuoc.some((p) => p.nguon === "TOUR_DAO"); // vòng sửa 1 (Minor): không có ô gửi vé thì không có vé để mở sớm
       return json({ dichVu, thuDu: du, choDoiTacNop: choDoiTacNop(tien), nguoiXemLaDoiTac: holdsPartner(staff), nguoiLapCamTien: nguoiLapCamTien(staff, chu, d), traSauQuaHan: !!tien?.traSau && !du, duongDan, veXem, veTourDaoMoSom });
+    }),
+
+    // TỪNG VÉ CỦA ĐƠN (đặc tả 2026-12-08-xem-tung-ve-cua-don): chỉ ĐỌC. Cùng người thấy Kho vé (ve.kho.manage / ve.phat-hanh), và người đó phải xem được đơn. Mỗi vé đơn đang giữ:
+    // số sê-ri, tình trạng (cùng `dongVeTrongLo` của Kho vé), lượt «đã dùng» chưa bỏ (giờ, người quét, mã lượt để gọi `POST /api/ve/quet/:id/bo` — máy chủ kiểm lại ở đó).
+    // `luotLe`: lượt đã dùng của đơn trên vé đơn không còn giữ (vẫn chặn Huỷ đơn). Không mã vé, không tên khách.
+    route("GET", "/api/ve/don/:orderId/tung-ve", "office", async ({ env, staff, params, isAssigned, nhanNhanVien }) => {
+      if (!can(staff, "ve.kho.manage") && !can(staff, "ve.phat-hanh")) return KHONG_QUYEN();
+      const orderId = params.orderId!;
+      if (!UUID_RE.test(orderId)) return DON_KHONG_THAY();
+      const [chu, assigned] = await Promise.all([docChuDon(env.DB, orderId), isAssigned(orderId)]);
+      if (chu === null || !can(staff, "order.view", { ownerId: chu, assigned })) return DON_KHONG_THAY();
+      if (!can(staff, "data.restore") && (await donDaXoa(env.DB, orderId))) return error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA);
+      const [ve, luot, trangThaiDon] = await Promise.all([veCuaDon(env.DB, orderId), luotDaDungCuaDon(env.DB, orderId), docTrangThaiDon(env.DB, orderId)]);
+      const ids = [...new Set([...ve.flatMap((r) => (r.voided_by ? [r.voided_by] : [])), ...luot.flatMap((l) => (l.scanned_by ? [l.scanned_by] : []))])];
+      const ten = ids.length === 0 ? new Map<string, string>() : ((await nhanNhanVien(ids)) ?? new Map<string, string>());
+      const tenDv = await tenDichVuLichSu(env.DB, [...new Set(ve.map((r) => r.catalog_code))]);
+      const luotRa = (l: (typeof luot)[number]) => ({ id: l.id, luc: l.scanned_at, nguoi: (l.scanned_by ? ten.get(l.scanned_by) : null) || "Không rõ tên" });
+      const giu = new Set(ve.map((r) => r.so_seri));
+      return json({
+        trangThaiDon,
+        boLuotDuoc: passesAdminGate(staff) && (can(staff, "ve.quet.tinh") || can(staff, "ve.quet.xem")),
+        huyDuoc: Object.fromEntries(NGUON_VE.map((n) => [n, n === "HANG_NGOAI" ? can(staff, "ve.kho.manage") && can(staff, "ve.huy-hang-ngoai") : can(staff, "ve.phat-hanh")])),
+        ve: ve.map((r) => {
+          const l = luot.find((x) => x.so_seri === r.so_seri);
+          return { ...dongVeTrongLo(r, new Map(), ten), nguon: r.nguon, tenDichVu: tenDv.get(r.catalog_code) ?? r.printed_name, nhomKhach: NHAN_NHOM_LO[r.nhom_lo as keyof typeof NHAN_NHOM_LO] ?? r.nhom_lo, ...(l ? { luot: luotRa(l) } : {}) };
+        }),
+        luotLe: luot.filter((l) => !giu.has(l.so_seri)).map((l) => ({ soSeri: l.so_seri, ...luotRa(l) })),
+      });
     }),
 
     // ẢNH VÉ (ADR-0153 Đ3): chỉ khi đơn THU ĐỦ. Thứ tự cố định (bài khoá thứ tự ở xem-giao-ve.test.ts): sec-fetch-site → kho → mã → phân bổ → chủ đơn → `can(ve.cap.send)` → thu đủ

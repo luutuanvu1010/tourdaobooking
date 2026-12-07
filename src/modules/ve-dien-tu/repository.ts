@@ -805,6 +805,14 @@ export interface VeTrongLoRow { ve_id: string; so_seri: string; valid_from: stri
 export const veTrongLo = async (db: D1Database, batchId: string, gioiHan: number, boQua: number): Promise<VeTrongLoRow[]> => (await db.prepare(VE_TRONG_LO).bind(batchId, gioiHan, boQua).all<VeTrongLoRow>()).results;
 export const tongVeTrongLo = async (db: D1Database, batchId: string): Promise<number> => (await db.prepare(TONG_VE_TRONG_LO).bind(batchId).first<{ n: number }>())?.n ?? 0;
 export const veTheoSoSeri = (db: D1Database, soSeri: string): Promise<VeTrongLoRow | null> => db.prepare(VE_THEO_SO_SERI).bind(soSeri).first<VeTrongLoRow>();
+// Đặc tả 2026-12-08-xem-tung-ve-cua-don: vé ĐƠN ĐANG GIỮ (phân bổ mở — cùng điều kiện «vé đã cấp chưa đóng» của lệnh Xoá) và lượt «đã dùng» chưa bỏ của đơn (cùng điều kiện
+// câu chặn Huỷ đơn `CHAN_VE_DA_DUNG`: theo `order_id` của lượt, không theo phân bổ) — để giao diện bỏ đúng những lượt đang chặn huỷ.
+const VE_CUA_DON = defineSql("ve-dien-tu", "ve_cua_don", `${SELECT_VE_TRONG_LO}\n   WHERE a.order_id = ?1 ORDER BY b.catalog_code, a.pax_group, a.slot_no`);
+export const veCuaDon = async (db: D1Database, orderId: string): Promise<VeTrongLoRow[]> => (await db.prepare(VE_CUA_DON).bind(orderId).all<VeTrongLoRow>()).results;
+const LUOT_DA_DUNG_CUA_DON = defineSql("ve-dien-tu", "luot_da_dung_cua_don",
+  "SELECT s.id, t.serial AS so_seri, s.scanned_at, s.scanned_by FROM vdt_scan s JOIN vdt_ticket t ON t.id = s.ticket_id WHERE s.order_id = ?1 AND s.ket_qua = 'DA_TINH' AND s.voided_at IS NULL ORDER BY s.scanned_at, s.id");
+export interface LuotDaDungRow { id: string; so_seri: string; scanned_at: string; scanned_by: string | null }
+export const luotDaDungCuaDon = async (db: D1Database, orderId: string): Promise<LuotDaDungRow[]> => (await db.prepare(LUOT_DA_DUNG_CUA_DON).bind(orderId).all<LuotDaDungRow>()).results;
 
 // ---- Điều kiện chặn XOÁ DỊCH VỤ (ADR-0238 Phần 3, Task 2; kế hoạch «lô vé còn vé chưa dùng») — ?1 = mã dịch vụ, ?2 = hôm nay (ngày Việt Nam). CHỈ gốc lắp ráp gọi.
 /** Lô vé (chưa bỏ) của dịch vụ còn ít nhất một vé CHƯA DÙNG: chưa cấp cho đơn (`AVAILABLE`) và còn hạn. Vé đã cấp thuộc đơn — đơn chưa xong đã chặn ở orders. */
