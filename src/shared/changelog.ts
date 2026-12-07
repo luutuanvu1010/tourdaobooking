@@ -24,7 +24,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-07",
     items: [
       { kind: "moi", text: "Xoá nhiều đơn: nút «Chọn tất cả» tick một lần mọi đơn đang hiện, tối đa 50 đơn." },
-      { kind: "doi", text: "Xoá nhiều đơn: đơn còn vé hoặc còn khách trên chuyến mà chưa có tiền thì máy tự huỷ đơn (trả vé, rút khách) rồi xoá; đơn đã có tiền vẫn xoá được, tiền giữ nguyên." },
+      { kind: "doi", text: "Xoá nhiều đơn: đơn còn vé hoặc còn khách trên chuyến chưa có tiền thì máy tự huỷ (trả vé, rút khách) rồi xoá; đơn đã có tiền vẫn xoá được, tiền giữ nguyên." },
     ],
   },
   {
