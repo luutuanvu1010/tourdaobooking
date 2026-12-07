@@ -64,7 +64,7 @@ export async function veTungVe(khu: HTMLElement, orderId: string, taiLai: () => 
   });
   const le = r.luotLe.map((l) => {
     const n = nutBo(l, l.soSeri);
-    return h("div", { class: "dong", "data-so-seri": l.soSeri }, h("div", { class: "dong-chu" }, h("strong", null, l.soSeri), h("span", { class: "o-phu" }, "Vé không còn giữ cho đơn"), dungLuc(l)), n);
+    return h("div", { class: "dong", "data-so-seri": l.soSeri }, h("div", { class: "dong-chu" }, h("strong", null, l.soSeri), h("span", { class: "o-phu" }, r.ve.some((v) => v.soSeri === l.soSeri) ? "Lượt đã dùng khác của vé này" : "Vé không còn giữ cho đơn"), dungLuc(l)), n);
   });
   const coDung = r.ve.some((v) => v.luot) || r.luotLe.length > 0;
   const loiKhuyen = dangXacNhan

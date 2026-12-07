@@ -836,16 +836,17 @@ export const veDienTuModule: AppModule = {
       const ten = ids.length === 0 ? new Map<string, string>() : ((await nhanNhanVien(ids)) ?? new Map<string, string>());
       const tenDv = await tenDichVuLichSu(env.DB, [...new Set(ve.map((r) => r.catalog_code))]);
       const luotRa = (l: (typeof luot)[number]) => ({ id: l.id, luc: l.scanned_at, nguoi: (l.scanned_by ? ten.get(l.scanned_by) : null) || "Không rõ tên" });
-      const giu = new Set(ve.map((r) => r.so_seri));
+      const daGan = new Set<string>(); // mã lượt đã gắn vào dòng vé; lượt còn lại (vé đơn không còn giữ, hoặc lượt thứ hai của cùng vé) vào `luotLe` — không lượt chặn huỷ nào bị sót
       return json({
         trangThaiDon,
         boLuotDuoc: passesAdminGate(staff) && (can(staff, "ve.quet.tinh") || can(staff, "ve.quet.xem")),
         huyDuoc: Object.fromEntries(NGUON_VE.map((n) => [n, n === "HANG_NGOAI" ? can(staff, "ve.kho.manage") && can(staff, "ve.huy-hang-ngoai") : can(staff, "ve.phat-hanh")])),
         ve: ve.map((r) => {
           const l = luot.find((x) => x.so_seri === r.so_seri);
+          if (l) daGan.add(l.id);
           return { ...dongVeTrongLo(r, new Map(), ten), nguon: r.nguon, tenDichVu: tenDv.get(r.catalog_code) ?? r.printed_name, nhomKhach: NHAN_NHOM_LO[r.nhom_lo as keyof typeof NHAN_NHOM_LO] ?? r.nhom_lo, ...(l ? { luot: luotRa(l) } : {}) };
         }),
-        luotLe: luot.filter((l) => !giu.has(l.so_seri)).map((l) => ({ soSeri: l.so_seri, ...luotRa(l) })),
+        luotLe: luot.filter((l) => !daGan.has(l.id)).map((l) => ({ soSeri: l.so_seri, ...luotRa(l) })),
       });
     }),
 
