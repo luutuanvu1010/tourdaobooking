@@ -159,7 +159,7 @@ try {
 tr = await thungRacHoaHong();
 assert.ok(!tr.cap.some((x) => x.ma === CAP) && !tr.muc.some((x) => x.id === MUC.id) && !tr.loaiDoiTac.some((x) => x.ma === LOAI), "bảng hoa hồng: không còn bản ghi của kịch bản ở mục đã xoá");
 assert.ok(!(await thungRacDichVu()).some((x) => x.ma === DV.code), "dịch vụ: không còn ở mục đã xoá");
-console.log("✓ 4) dọn: mọi bản ghi của bước 1–3 đã khôi phục; dịch vụ thật về trạng thái bán lúc đầu");
+console.log("✓ 4) dọn: mọi bản ghi của bước 1–3 đã khôi phục; dịch vụ của kịch bản không còn ở mục đã xoá");
 
 // ---- 5) ĐỂ LẠI ở mục đã xoá một vai trò, một cấp, một mức (gieo bằng lệnh thật như bước 1–2) cho `audit-invariants --strict` cuối phần của bảng chia (Task 5b) ------------------
 const TEN_CAP_CON = `Cấp Để Lại ${CHU}`;
