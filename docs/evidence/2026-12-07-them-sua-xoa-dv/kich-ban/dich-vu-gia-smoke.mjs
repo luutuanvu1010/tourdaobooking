@@ -72,7 +72,14 @@ async function moViec(p, ma) {
   assert.ok(await p.ev(`(() => { const n = ${dongDv(ma)}.querySelector('.dv-mo-rong .hh-viec-khac'); if (!n) return false; n.click(); return true; })()`), `«⋯» của ${ma}`);
   await p.waitFor(coBangMo, `bảng «⋯» ${ma}`, 5000);
 }
-const coChuNho = `(() => { const a = [...document.querySelectorAll('.sheet input, .sheet select, .sheet textarea')].filter((e) => e.type !== 'file' && e.offsetParent !== null).map((e) => parseFloat(getComputedStyle(e).fontSize)); return a.length ? Math.min(...a) : 0; })()`;
+/** ADR-0242 Đ3.1: «Xoá» đứng THẲNG trên dòng (cạnh «Sửa»), không trong «⋯». Mở dòng rồi bấm nút đó. */
+const nutXoaTrenDong = (ma) => `${dongDv(ma)}.querySelector('.dv-mo-rong .hh-viec > button[data-action="xoa-dich-vu"]')`;
+async function bamXoaTrenDong(p, ma) {
+  await moDong(p, ma);
+  await p.waitFor(`!${coBangMo}`, "không còn bảng nào mở", 5000);
+  assert.ok(await p.ev(`(() => { const n = ${nutXoaTrenDong(ma)}; if (!n) return false; n.click(); return true; })()`), `«Xoá» trên dòng ${ma}`);
+}
+const coChuNho =`(() => { const a = [...document.querySelectorAll('.sheet input, .sheet select, .sheet textarea')].filter((e) => e.type !== 'file' && e.offsetParent !== null).map((e) => parseFloat(getComputedStyle(e).fontSize)); return a.length ? Math.min(...a) : 0; })()`;
 const putNgungBan = (p) => p.requests.filter((r) => r.method === "PUT" && /\/api\/catalog\/TD101\/ngung-ban$/.test(new URL(r.url).pathname)).length;
 const patchCu = (p) => p.requests.filter((r) => r.method === "PATCH" && /^\/api\/catalog\/[^/]+$/.test(new URL(r.url).pathname)).length;
 
@@ -187,8 +194,10 @@ try {
   // ---- 3) Ngừng bán / Mở bán lại -----------------------------------------------------------------------------------------------------------------------------------------
   await b.step("3", `390: «Ngừng bán» (hộp hỏi) ⇒ dòng đã ngừng; «Mở bán lại» ⇒ đang bán; đi PUT …/ngung-ban, không PATCH cũ${axeNote()}`, async () => {
     await doiKhung(p, MOB);
+    await moDong(p, "TD101");
+    assert.equal(await p.ev(`!!${nutXoaTrenDong("TD101")}`), true, "dịch vụ ĐANG BÁN có «Xoá» thẳng trên dòng (ADR-0242 Đ3.1)");
     await moViec(p, "TD101");
-    assert.equal(await p.ev(coViecTrongBang("Xoá")), true, "dịch vụ ĐANG BÁN có «Xoá» (ADR-0242 Đ3.1)");
+    assert.equal(await p.ev(coViecTrongBang("Xoá")), false, "«Xoá» không còn trong bảng «⋯»");
     await p.ev(bamViecTrongBang("Ngừng bán"));
     await p.waitFor(`(document.querySelector('.sheet-title')?.innerText ?? '') === 'Ngừng bán Tour 4 đảo Nha Trang?'`, "hộp hỏi Ngừng bán", 8000);
     await chupKhung(p, "3a-hoi-ngung-ban-390");
@@ -209,8 +218,7 @@ try {
   // ---- 4) Xoá dịch vụ đang bán, không vướng ------------------------------------------------------------------------------------------------------------------------------
   await b.step("4", `390: «Xoá» dịch vụ ĐANG BÁN không vướng (${"dịch vụ vừa thêm"}) ⇒ hộp «Xoá» ⇒ báo ngắn, rời danh sách${axeNote()}`, async () => {
     assert.ok(maMoi, "có mã dịch vụ vừa thêm ở bước 1");
-    await moViec(p, maMoi);
-    await p.ev(bamViecTrongBang("Xoá"));
+    await bamXoaTrenDong(p, maMoi);
     await p.waitFor(`!!document.querySelector('.sheet[role="alertdialog"] input.o')`, "hộp Xoá", 8000);
     assert.equal(await p.ev(chu(".sheet-title")), "Xoá dịch vụ Lặn ngắm san hô thử?");
     assert.ok((await p.ev(chu(".sheet-body"))).includes(CAU_HOI_XOA));
@@ -226,8 +234,7 @@ try {
   // ---- 5) Xoá dịch vụ đang bán còn vướng ---------------------------------------------------------------------------------------------------------------------------------
   await b.step("5", `390: «Xoá» TTB06 (đang bán, còn đơn nháp) ⇒ hộp giữ nguyên với câu «còn vướng»; dịch vụ VẪN đang bán${axeNote()}`, async () => {
     await p.waitFor(`!${coBangMo}`, "không còn bảng mở", 8000);
-    await moViec(p, "TTB06");
-    await p.ev(bamViecTrongBang("Xoá"));
+    await bamXoaTrenDong(p, "TTB06");
     await p.waitFor(`!!document.querySelector('.sheet[role="alertdialog"] input.o')`, "hộp Xoá TTB06", 8000);
     await p.ev(bamTrongHop("Xoá"));
     await p.waitFor(`!document.querySelector('.hop-ly-do-loi').hidden`, "hộp hiện câu còn vướng", 12000);

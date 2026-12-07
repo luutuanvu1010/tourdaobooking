@@ -161,11 +161,11 @@ export async function veManHep(
     const nutBan = h("button", { type: "button", class: "nut", "data-cap": d.dangBan ? "nguy-hiem" : "phu", "data-action": "ngung-ban" }, d.dangBan ? "Ngừng bán" : "Mở bán lại") as HTMLButtonElement;
     // ADR-0242 Đ3.1: «Xoá» hiện cả với dịch vụ đang bán (máy ngừng bán trong cùng lô Xoá); còn vướng thì máy chủ từ chối, dịch vụ vẫn đang bán.
     const nutXoa = quyenMan.xoa() ? (h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-dich-vu" }, "Xoá") as HTMLButtonElement) : null;
-    const viec = nutViecDong(d.ten, [quyenMan.ngungBan && nutBan, ngungNgay.nut("SERVICE", d.ma, d.ten, "nut"), giaMuaVu.nut("SERVICE", d.ma, d.ten, "nut"), checkin.nut("SERVICE", d.ma, d.ten, "nut"), nutXoa]);
-    // Nút nằm trong bảng «⋯» đã đóng khi việc chạy: hộp hỏi lấy nút «⋯» của dòng làm nút mở.
+    const viec = nutViecDong(d.ten, [quyenMan.ngungBan && nutBan, ngungNgay.nut("SERVICE", d.ma, d.ten, "nut"), giaMuaVu.nut("SERVICE", d.ma, d.ten, "nut"), checkin.nut("SERVICE", d.ma, d.ten, "nut")]);
+    // Nút nằm trong bảng «⋯» đã đóng khi việc chạy: hộp hỏi lấy nút «⋯» của dòng làm nút mở. «Xoá» hiện THẲNG trên dòng (ADR-0242 Đ3.1), là nút mở của chính hộp hỏi.
     nutBan.addEventListener("click", () => void doiBan(d, viec ?? nutBan));
     nutXoa?.addEventListener("click", () => hopXoaCauHinh({
-      tieuDe: `Xoá dịch vụ ${d.ten}?`, duong: `/api/catalog/${encodeURIComponent(d.ma)}/xoa`, baoXong: `Đã xoá dịch vụ ${d.ten}.`, opener: viec ?? nutXoa,
+      tieuDe: `Xoá dịch vụ ${d.ten}?`, duong: `/api/catalog/${encodeURIComponent(d.ma)}/xoa`, baoXong: `Đã xoá dịch vụ ${d.ten}.`, opener: nutXoa,
       sauKhiXoa: () => {
         dm = dm && { ...dm, dichVu: dm.dichVu.filter((x) => x.code !== d.ma) }; // dịch vụ đã xoá rời màn (máy chủ cũng không trả nó nữa)
         veDs();
@@ -176,6 +176,7 @@ export async function veManHep(
       { class: "kv-dong kv-dong-ve", "data-ngung": d.dangBan ? undefined : "", "data-ma": d.ma },
       h("div", { class: "kv-chu" }, h("span", { class: "kv-ten" }, d.ten), !d.dangBan && h("span", { class: "huy-hieu", "data-tong": "xam" }, icon("ban", 14), "Đã ngừng bán"), ...ngungNgay.nhanDichVu(d.ma, dm?.dichVu.find((x) => x.code === d.ma)?.groupCode ?? null), ...giaMuaVu.nhanDichVu(d.ma, dm?.dichVu.find((x) => x.code === d.ma)?.groupCode ?? null), ...checkin.nhanDichVu(d.ma, dm?.dichVu.find((x) => x.code === d.ma)?.groupCode ?? null)),
       viec,
+      nutXoa,
       quyenMan.kiemVe && kv.oKiemVe(d.ma, d.ten, d.can, nhanNguonKiemVe(d)),
     );
   };

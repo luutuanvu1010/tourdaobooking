@@ -175,11 +175,16 @@ function viecDong(it: CatalogAdminItem): HTMLElement {
     ngungNgay.nut("SERVICE", it.code, tenCua(it), "nut"),
     traSauDv.nut("SERVICE", it.code, tenCua(it), "nut"), traLucCheckinDv.nut("SERVICE", it.code, tenCua(it), "nut"),
     giaMuaVu.nut("SERVICE", it.code, tenCua(it), "nut"),
-    coNutXoaDichVu(staff) && btn("Xoá", () => hopXoaCauHinh({
-      tieuDe: `Xoá dịch vụ ${tenCua(it)}?`, duong: `/api/catalog/${encodeURIComponent(it.code)}/xoa`, baoXong: `Đã xoá dịch vụ ${tenCua(it)}.`, opener: mo, sauKhiXoa: load, // dịch vụ đã xoá rời danh sách
-    }), "nguy-hiem"),
   ]);
-  return h("div", { class: "hh-viec" }, sua, mo);
+  // ADR-0242 Đ3.1: «Xoá» hiện THẲNG trên dòng, cạnh «Sửa» (không giấu trong «⋯»); máy ngừng bán trong cùng lô Xoá.
+  let xoa: HTMLButtonElement | null = null;
+  if (coNutXoaDichVu(staff)) {
+    xoa = btn("Xoá", () => xoa && hopXoaCauHinh({
+      tieuDe: `Xoá dịch vụ ${tenCua(it)}?`, duong: `/api/catalog/${encodeURIComponent(it.code)}/xoa`, baoXong: `Đã xoá dịch vụ ${tenCua(it)}.`, opener: xoa, sauKhiXoa: load, // dịch vụ đã xoá rời danh sách
+    }), "nguy-hiem");
+    xoa.dataset.action = "xoa-dich-vu";
+  }
+  return h("div", { class: "hh-viec" }, sua, xoa, mo);
 }
 
 /** Hàng huy hiệu (hay hàng ô vé) xếp ngang, xuống dòng khi chật; không có gì thì không có hàng. */
