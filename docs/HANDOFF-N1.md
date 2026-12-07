@@ -2,7 +2,30 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.73 ĐÃ LÊN PRODUCTION (xoá nhiều đơn đợt 2: «Chọn tất cả»; đơn còn vé hoặc còn khách, chưa có tiền, máy huỷ trước rồi xoá; đơn có tiền xoá được, tiền giữ nguyên) — không migration — triển khai 2026-12-07 10:02 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.75 ĐÃ LÊN PRODUCTION (ADR-0242: Nền tảng là nguồn duy nhất của danh mục dịch vụ — «+ Thêm dịch vụ», «Sửa» đủ trường, «Xoá» một bước ngay trên dòng; thôi đồng bộ Google Sheet) — migration 0201 — triển khai 2026-12-07 20:33 giờ Việt Nam
+
+Chủ tự chạy `day-len` rồi `trien-khai` trong ô Terminal của phiên thi công ADR-0242 (nhánh `claude/them-sua-xoa-dich-vu`). Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md». Mục của bản 3.74 (đã lên 12:42) nằm ở lần lưu 1a784d797 trên nhánh `worktree-xoa-dot-2`, chưa vào main — khi nhập nhánh đó, đặt mục 3.74 DƯỚI mục này.
+
+- Ngày giờ: 2026-12-07 20:33 (giờ Việt Nam)
+- Commit: ebbceb8dc Hướng dẫn «Đánh dấu vé cần kiểm vé»: đã đọc lại sau khi dời nút Xoá trên màn hẹp (nội dung không đổi)
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-07T09:00:41Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/47784380222
+- Đổi quy trình kiểm — lý do của chủ: Bản 3.75 ADR-0242: luật kiểm dữ liệu R-CTL-1 sửa theo nghĩa mới của danh mục (không còn đồng bộ Sheet), vẫn ở mức cảnh báo. (tệp điều khiển việc kiểm đổi: scripts/audit-checks.mjs)
+- Tệp luật đã đổi — lý do của chủ: Bản 3.75 ADR-0242: luật kiểm dữ liệu R-CTL-1 sửa theo nghĩa mới của danh mục (không còn đồng bộ Sheet), vẫn ở mức cảnh báo. (docs/adr/ADR-0242-nen-tang-la-nguon-duy-nhat-cua-danh-muc-dich-vu.md; docs/adr/README.md) — *ghi chú: ô Terminal lấy câu lý do thứ nhất cho cả hai câu hỏi; lý do thật của tệp luật là «ADR-0242 mới, chủ duyệt 07/12 («Duyệt»), kèm dòng mục lục ADR».*
+- Migration đã áp: 0201_danh_muc_nguon_nen_tang.sql
+- Điểm khôi phục Time Travel trước khi áp: 00003d1f-00000038-0000513a-a8e2e55ac50beb392452cb9a04a7fad6
+- Worker Version ID: 35d306fa-218d-4a0e-829e-53652c4878ca
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 2 cảnh báo)
+- Phiên bản: 3.75
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 52 giây; trien-khai 0 phút 45 giây; TỔNG 9 phút 37 giây
+- Phiên thi công tự kiểm (07/12 ~20:35): `/js/help.js` trên production chứa «3.75»; `/js/catalog.js` trả 200.
+- Trước khi nhập: `npm test` đủ bộ 11.529/11.529 đạt trên ebbceb8dc; e2e 104/104 kịch bản xanh; kịch bản Chrome `docs/evidence/2026-12-07-them-sua-xoa-dv/kich-ban/dich-vu-gia-smoke.mjs` 5/5 (1280 và 390, có axe); người kiểm độc lập (chỉ đọc) ĐẠT CÓ ĐIỀU KIỆN cho 93cb96125 và ĐẠT cho phần sửa sau (93cb96125..ebbceb8dc); người chấm giao diện không có mục CHẶN.
+- **Chưa kiểm:** chủ chưa thử thêm / sửa / xoá trên bản chạy thật; chưa xem ở chủ đề «Tĩnh», chưa thử iPhone thật.
+- **Còn treo:** (1) migration 0201 KHÔNG ghi dòng nhật ký lần chuyển (bài acting-role (e), ADR-0180 Đ2 cấm; điều phối không nới hàng rào) — giá Sheet cũ bị thay không còn dấu; nay 0201 đã áp nên không bổ sung được bằng migration đó; (2) chữ mới ở bảng tham chiếu trạng thái «cho-chon» (Thêm dịch vụ, Sửa dịch vụ, nhãn ô của bảng sửa, ba nhãn nhật ký) chờ chủ chọn; (3) bố cục 390: khối «Nhóm dịch vụ» đẩy danh sách dịch vụ xuống sâu (có từ trước); (4) nợ lần phát hành sau: gỡ mã đồng bộ Sheet (`service.ts`, `sheet.ts`, ô `catalog.sync`), huy hiệu `dem-xung-dot` luôn 0, hai kịch bản Chrome cũ dựng dữ liệu bằng PATCH (nay 410). Nhật ký thi công: `docs/superpowers/plans/2026-12-07-adr-0242-thi-cong-nhat-ky.md`.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.73 ĐÃ LÊN PRODUCTION (xoá nhiều đơn đợt 2: «Chọn tất cả»; đơn còn vé hoặc còn khách, chưa có tiền, máy huỷ trước rồi xoá; đơn có tiền xoá được, tiền giữ nguyên) — không migration — triển khai 2026-12-07 10:02 giờ Việt Nam
 
 Chủ tự chạy `day-len` rồi `trien-khai` trong ô Terminal của phiên thi công đợt 2 (nhánh `worktree-xoa-dot-2`). Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả: `docs/superpowers/specs/2026-12-06-xoa-nhieu-don-dot-2.md` (chủ duyệt 06/12 «Duyệt cả hai, chọn A»; chủ giao sửa 07/12 «hãy sửa lỗi Còn 1 vé đã cấp chưa đóng, khi thực hiện xóa đơn, làm hàng loạt»).
 
