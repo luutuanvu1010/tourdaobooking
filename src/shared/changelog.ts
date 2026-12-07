@@ -17,6 +17,16 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Đặc tả 2026-12-07-xoa-nhieu-dich-vu (chủ duyệt 07/12 «Duyệt cả hai»). Không migration; ô quyền `data.trash.bulk` nay phủ cả dịch vụ, đổi chữ giao diện ⇒ cần triển khai.
+    // Số 3.76 = sau 3.75 đang chạy thật (07/12 20:33).
+    version: "3.76",
+    date: "2026-12-07",
+    items: [
+      { kind: "moi", text: "Dịch vụ và Giá: Quản trị hệ thống tick chọn nhiều dịch vụ rồi bấm «Xoá N dịch vụ» để xoá một lượt (tối đa 50); dịch vụ còn vướng thì máy bỏ qua và nói lý do." },
+      { kind: "sua", text: "Hộp «Xoá» nay nói đúng: dữ liệu đã xoá vẫn khôi phục được ở mục Dữ liệu đã xoá." },
+    ],
+  },
+  {
     // ADR-0242 (chủ duyệt 07/12, nguyên văn «Duyệt»; yêu cầu «hãy áp dụng việc thêm, xóa, sửa dịch vụ đi»): Nền tảng là nguồn duy nhất của danh mục dịch vụ. CÓ migration 0201
     // (gộp giá ghi đè, tên hiển thị; dịch vụ rời Sheet thành «Đã ngừng bán») ⇒ áp migration remote rồi triển khai. Số 3.75 = sau 3.74 đang chạy thật (07/12 12:42).
     version: "3.75",
