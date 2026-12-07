@@ -335,6 +335,28 @@ test("(3i) ADR-0243 Đ2: người quản lý có hiệu lực của tổ chức 
   }
 });
 
+test("(3j) ADR-0243 Đ2 (phán quyết R9): người quản lý thôi có hiệu lực (văn phòng gỡ người quản lý bằng route thật) ⇒ lần gọi sau 404, thân không có khoá doiTac", async () => {
+  const w = setup();
+  const QL = "66666666-6666-4666-8666-666666666601";
+  const ORG = "dda00000-0000-4000-8000-0000000000a1";
+  seedStaff(w.sqlite, { id: QL, phone: "0900000021", name: "Nam Quản Lý", perms: ["PARTNER"] });
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Khách sạn Sunrise', 1, ?, ?)").run(ORG, AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-org', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)").run(ORG, AT, AT);
+  // Không thành viên: route gỡ người quản lý từ chối khi tổ chức còn thành viên (409 org_has_members).
+  w.sqlite.prepare("INSERT INTO pty_party_relationship (id, from_party_id, to_party_id, relationship_type_code, valid_from_date, created_at, updated_at) VALUES (?, ?, ?, 'MANAGER_OF', '2026-10-01', ?, ?)").run(`lk-${QL}`, `pty-${QL}`, ORG, AT, AT);
+  await muc(w, mucVai(1000));
+  const id = nhap(w, QL, ORG, [["HONTAM", 2_000_000]]);
+  const truoc = await xem(w, id, QL);
+  assert.equal(truoc.status, 200, truoc.text);
+  assert.equal(truoc.json.doiTac.dong[0].hoaHong, 200_000, "răng: người quản lý có hiệu lực thấy số");
+  const go = await w.call("POST", `/api/parties/${ORG}/to-chuc/go-nguoi-quan-ly`, { as: ADM, body: { lyDo: "NGUOI_QUAN_LY_NGHI_VIEC" } }); // khuôn src/modules/parties/to-chuc-route.test.ts
+  assert.equal(go.status, 200, go.text);
+  const sau = await xem(w, id, QL);
+  assert.equal(sau.status, 404, sau.text);
+  assert.equal("doiTac" in (sau.json ?? {}), false);
+  assert.ok(!/200000|1800000/.test(sau.text));
+});
+
 test("(3f) Đối tác A, đơn của mình nhưng bên đặt là hồ sơ đại lý B (gieo bằng SQL) ⇒ 404 cả đơn xác nhận lẫn đơn nháp; không thân có số (số tiền riêng của B không lộ cho A)", async () => {
   const w = setup();
   noiGioiHanNhap(w); // ADR-0161 Đ3: dấu «số lạ» để dò rò rỉ KHÔNG chia hết 1.000 — nới giới hạn nhập, giữ nguyên số và đáp án.

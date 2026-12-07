@@ -3666,6 +3666,16 @@ export interface ThuongMaiDoiTacDto {
 }
 export type ThuongMaiResponse = { vanPhong: ThuongMaiVanPhongDto } | { doiTac: ThuongMaiDoiTacDto };
 /**
+ * ADR-0243 Đ1, Đ3: `POST /api/orders/tinh-thu` — tính thử hoa hồng của đơn CHƯA gửi (thân như thân lập đơn, không đòi khách), chỉ tài khoản giữ quyền Đối tác, chỉ đọc. Mọi số là dự kiến theo
+ * bảng mức hôm nay; chưa biết thì null, không bao giờ 0.
+ */
+export interface TinhThuHoaHongResponse {
+  doiTac: ThuongMaiDoiTacDto;        // duKien luôn true
+  phiDon: number | null;             // null = hôm nay đơn không có dòng phí, hoặc phí chưa tính được
+  phiChuaTinhDuoc: boolean;          // true = có lượt đón thiếu giá gốc
+  traCongTy: number | null;          // tổng giá đại lý + phí; null khi còn thiếu mức hoặc phí chưa tính được
+}
+/**
  * Sổ đại lý đợt 2, Task 6 (ADR-0079 điều 7 b2, C4 = A): `GET /api/orders/cho-chup-bu` — đơn ĐÃ XÁC NHẬN, chưa «Đã giao», CHƯA có bản chụp nào (xác nhận trước khi có bảng
  * mức), chờ Kế toán bấm «Chụp bù» (ô `order.terms.override`; tài khoản giữ quyền Đối tác không gọi được). `ngayXacNhan` = ngày giờ Việt Nam của lúc xác nhận (trống ⇒ lúc tạo
  * đơn) — chính là ngày «Chụp bù» lấy mức. `benDat` = tên hồ sơ bên đặt (null = khách lẻ không ghi bên đặt). `lyDo`: `nhap_tay` = đơn có dòng dịch vụ nhập tay («Chụp bù» chụp cả

@@ -29,6 +29,7 @@ const DON_KHONG_TINH = "lệnh trên ĐƠN không chọn cấu hình (trạng th
 const VE = "kho vé, sổ vé theo mã vé / lô / đơn (giao, cấp, huỷ, quét, đường dẫn, bỏ lô, cài đặt) — đơn còn cần vé (chưa giao xong) chặn Xoá dịch vụ (dv_don_chua_xong) nên không cấp vé cho dịch vụ đã xoá; vé thuộc sổ vé (ADR-0164 Đ2)";
 const TAO_MOI = "tạo cấu hình MỚI (vai trò, cấp, nhóm, đặc điểm) hoặc đổi cài đặt chung — không trỏ bản ghi đã xoá; tên trùng bản ghi đã xoá ⇒ 409 câu có sẵn (Trọng tâm 5)";
 const DONG_DONG = "đóng / kết thúc / gỡ một dòng theo mã dòng (rút ngắn, không thêm dòng mới); dòng con còn hiệu lực hoặc sắp áp chặn lệnh Xoá cấu hình nó trỏ tới (điều kiện Xoá) nên dòng còn đóng được không trỏ cấu hình đã xoá (Task 2 quyết định 11, Task 3 quyết định 17)";
+const CHI_DOC_TINH_THU = "route POST chỉ ĐỌC (ADR-0243 Đ1: tính thử hoa hồng) — không ghi dòng nào (bài tĩnh «hàng rào: thân route tính thử…» và ca (g) đếm dòng mọi bảng ở src/modules/orders/tinh-thu-route.test.ts) nên không thể ghi dòng trỏ cấu hình đã xoá; mã dịch vụ ở thân đi qua validationContext (danhMucConSong) như lệnh lập đơn";
 
 // ---- Lý do «miễn» ------------------------------------------------------------------------------------------------------------------------------------------------
 const XOA_CH = "chính lệnh Xoá cấu hình (ADR-0164 Đ4, ADR-0238 Đ3) — cổng riêng: bản ghi đã ở Thùng rác ⇒ 409 da_xoa (không 410), còn vướng ⇒ 409 nêu từng điều";
@@ -440,6 +441,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/pricing/loai-doi-tac": TAO_MOI,
   "POST /api/pricing/muc-ta": TAO_MOI,
   "POST /api/pricing/phi-don/bat-dau-ap": TAO_MOI,
+  "POST /api/orders/tinh-thu": CHI_DOC_TINH_THU,
   "PUT /api/catalog/groups/:code/dac-diem/:attr": TAO_MOI,
   "POST /api/kenh-thu-doi-tac": TRA_SAU_CHUNG,
   "POST /api/ledger/ky/:period/khoa": TRA_SAU_CHUNG,

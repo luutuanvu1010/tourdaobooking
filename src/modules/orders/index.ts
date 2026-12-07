@@ -8,7 +8,7 @@ import { taiKhoanTrongThungRac } from "../staff";
 import type {
   CanhBaoMocDto, CatalogChangeDto, ChoChupBuResponse, ChupBuResponse, CatalogChangedBody, DashboardResponse, DongBoChuyenDto, DongLichSuSoKhachDto, DraftCountResponse, KhungGioDonResponse, MoneyEditResponse, MyAssignmentDto, NhapTayResponse, OrderDetailDto,
   OrderDetailResponse, OrderListResponse, MocToiThieuResponse, ThanhVienTrenDonDto, PhiDonApResponse, NguoiLapResponse, OrderResponse, PassengerListResponse, PaxCounts, PoolResponse,
-  SuaSoKhachDichVuDto, StaffProfile, ThuongMaiResponse,
+  SuaSoKhachDichVuDto, StaffProfile, ThuongMaiResponse, TinhThuHoaHongResponse,
 } from "../../shared/contracts";
 import type { NhapThanhVienResponse } from "../../shared/contracts";
 import { UUID_RE, error, intParam, json, readJson, trangDon } from "../../shared/http";
@@ -64,10 +64,11 @@ import { lichSuNoiBo } from "../../shared/lich-su-noi-bo";
 import { apGhiTay, banChupTuDb, cheDoThuongMai, chuaCoBanChup, coDongVuotDon, coNguoiHuongDon, donChoTran, dongGhiTuChup, dungThuongMai, kiemGhiTayVoiBanChup, kiemThanGhiTay, moTaChup, moTaGhiTay, tongHoaHongDon, type PhanThuongMai } from "./thuong-mai";
 import { banChupHienHanh, cauChupChuoi, cauDoiMocSauGhiTay, cauGhiTayKemPax, cauKhoaChupBu, demBanChup, donChoChupBu, kemTangMuaVu, laNhaCungCap, nhomCuaMa, tangMuaVuTheoDichVu, tenHoSo } from "./thuong-mai-repo";
 import { laThanDonCu, laThanTripCu } from "./than-cu";
+import { chupThuTheoThan, dungTinhThu } from "./tinh-thu";
 import { canhBaoGiamGiaDon, cauDoiBenDatVuotHoaHong, duocNhapTay, holdsPartner, lyDoKhongNhapTay, manualFreezeViolation, viPhamGiaDanhMuc, viPhamTranGiamGia } from "./price-guards";
 import { NHAN_LY_DO_TRA_LAI, laMaLyDoTraLai } from "../../shared/to-chuc";
 import { chiNguoiLapGhiNhap, donDaGuiLen, ketQuaXemDon, quanLyThayNhapThanhVien, thanhVienCungToChucXemDonNguoiKhac, type CheDoThanhVien, type NgoaiLeToChuc } from "../../shared/xem-don-nhap";
-import { canTransition, coPhiDonKieuCu, coPhiDonTrongThan, hasHandlerPick, parseBanHangMoi, parseHandlerPick, validateBookerChange, validateOrder, type Failure, type OrderStatus, type ValidOrder } from "./rules";
+import { canTransition, coPhiDonKieuCu, coPhiDonTrongThan, hasHandlerPick, kiemDichVuCuaThan, parseBanHangMoi, parseHandlerPick, validateBookerChange, validateOrder, type Failure, type OrderStatus, type ValidOrder } from "./rules";
 import { doiTayTheoThan, moTaPhiDonNhatKy, tomTatTuKetQua, type PhiNhap, type TomTatPhi } from "./phi-don-don";
 import {
   keHoachChangTrip, kiemNhomChoPhepDuaDon, loadOrderView, passengerList, planAddLeg, planCloseLeg, planEditLeg, planPassengerChange, planPaxOverrideNhap, planReplaceLeg, resolveBooker, resolveLegPlaces,
@@ -460,7 +461,7 @@ async function legRaced(db: D1Database, orderId: string, legId: string): Promise
  * `batNhapTay` = công tắc nhập tay, route đọc MỘT lần mỗi request (`manualPolicy`). null = đạt. MỌI route gọi `validateOrder` phải gọi hàm này (bài tĩnh
  * `src/nhap-tay-guard.test.ts` — route sửa sau xác nhận C2 tương lai không lách được).
  */
-function priceGuard(staff: PermissionHolder, order: ValidOrder, ctx: OrderValidationContext, batNhapTay: boolean): Response | null {
+function priceGuard(staff: PermissionHolder, order: Pick<ValidOrder, "services" | "items">, ctx: OrderValidationContext, batNhapTay: boolean): Response | null {
   const lyDo = lyDoKhongNhapTay(staff, batNhapTay);
   const frozen = lyDo === null ? null : manualFreezeViolation(order.services, ctx.stored, lyDo);
   if (frozen) return error(400, "invalid_input", frozen);
@@ -479,15 +480,9 @@ async function tranGiamGiaNhap(db: D1Database, staff: PermissionHolder & { party
   if (order.discount === 0) return null;
   let don = { coNguoiHuong: false, tongHoaHong: 0, beneficiaryPartyId: null as string | null, benDatKhongHuong: false, coDongVuot: false };
   if (bookerPartyId !== null) {
-    const bang = await docBangChoChup(db, { bookerPartyId, catalogCodes: order.services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : [])), ngay: vnToday(new Date()) });
-    // Dịch vụ chưa lưu không có id: khoá tạm theo thứ tự (chỉ để ghép bản chụp dự kiến với tiền của dòng, không ghi).
-    const khoa = (i: number) => `dv-${i}`;
-    const chup = chupDon({
-      nguoiHuong: bang.nguoiHuong, ngay: vnToday(new Date()), muc: bang.muc, gan: bang.gan, ganRieng: bang.ganRieng, dieuKhoan: bang.dieuKhoan,
-      dong: order.services.map((s, i) => ({ serviceId: khoa(i), catalogCode: s.catalogCode, groupCode: s.catalogCode ? (bang.nhom.get(s.catalogCode) ?? null) : null })),
-    });
-    const tien = order.services.map((s, i) => ({ id: khoa(i), ...tienChoHoaHong(s) }));
-    don = donChoTran(chup, tien);
+    // ADR-0243 Đ1: MỘT chỗ dựng bản chụp dự kiến của dịch vụ chưa lưu (khoá tạm `dv-<thứ tự>`) — cùng hàm với route tính thử.
+    const { chup, dichVu } = await chupThuTheoThan(db, order.services, bookerPartyId, vnToday(new Date()));
+    don = donChoTran(chup, dichVu);
   }
   const v = viPhamTranGiamGia(staff, order.discount, don);
   return v ? TRAN_GIAM_GIA(v) : null;
@@ -1274,6 +1269,43 @@ export const ordersModule: AppModule = {
       if (!can(staff, "order.create")) return error(403, "forbidden", "Bạn không lập đơn nên không cần biết phí đưa đón có đang áp không.");
       const batDau = await ngayBatDauApPhiDon(env.DB);
       return json({ dangAp: batDau !== null && vnToday(new Date()) >= batDau } satisfies PhiDonApResponse);
+    }),
+
+    // ADR-0243 Đ1, Đ2, Đ3: TÍNH THỬ hoa hồng của đơn CHƯA gửi cho tài khoản giữ quyền Đối tác (kể cả lai). Thân như thân lập đơn, không đòi khách. CHỈ ĐỌC dạng POST: không lô, không nhật ký
+    // (hàng rào tĩnh ở src/modules/orders/tinh-thu-route.test.ts). Kiểm bằng ĐÚNG các hàm của lệnh lập đơn (`kiemDichVuCuaThan` = phần dịch vụ của validateOrder, `priceGuard`, tư cách
+    // `benDangThayMat`), tính bằng ĐÚNG công thức của đơn nháp và lệnh Xác nhận (`chupThuTheoThan` = docBangChoChup + chupDon, `dungThuongMai`, `tinhPhiNhap`). Ai thấy: MỘT hàm
+    // `cheDoThuongMai` như route đọc phần hoa hồng; mọi kết quả khác «doiTac» ⇒ 404. Không chạy lại luật bán theo loại, ngừng bán theo ngày, Trả sau, chính sách trường (phán quyết R5):
+    // các cổng đó từ chối lúc gửi, không đổi con số. PHẢI đứng TRƯỚC "/api/orders/:id" (cùng lý do với route mốc ở trên).
+    route("POST", "/api/orders/tinh-thu", "orders", async ({ env, request, staff, benDangThayMat, laQuanLyCuaBen }) => {
+      if (!can(staff, "order.create")) return CANNOT_CREATE();
+      if (!holdsPartner(staff)) return FORBIDDEN();
+      const thanGui = await readJson(request);
+      if (coPhiDonTrongThan(thanGui)) return TRANSFER_FEE_NOT_ALLOWED(); // ADR-0214 Đ2: Đối tác không gửi mức phí — cùng mã với lệnh lập đơn
+      const body = await thanKhiKhongNhapNoiDon(env.DB, staff, thanGui, new Date().toISOString());
+      if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "invalid_input", "Dữ liệu đơn không hợp lệ.");
+      const ctx = await validationContext(env.DB, null);
+      const kiem = kiemDichVuCuaThan(body, ctx);
+      if (!kiem.ok) return failure(kiem);
+      const guard = priceGuard(staff, kiem.value, ctx, (await manualPolicy(env.DB, new Date().toISOString())).bat); // ADR-0061: công tắc đọc một lần
+      if (guard) return guard;
+      const thayMat = await benDangThayMat(tuCachGui(thanGui));
+      if (!thayMat.ok) return loiTuCach(thayMat.loi);
+      if (thayMat.chon === null) return NOT_FOUND();
+      const benDat = thayMat.chon.partyId; // cùng hồ sơ mà `benDatCuaTaiKhoan` ép khi gửi (tư cách đã chọn)
+      const ngay = vnToday(new Date());
+      const { services } = kiem.value;
+      const { chup, dichVu } = await chupThuTheoThan(env.DB, services, benDat, ngay);
+      if (!coNguoiHuongDon(chup)) return NOT_FOUND();
+      const nguoiHuong = chup.map((c) => c.beneficiaryPartyId);
+      const che = cheDoThuongMai({
+        laDoiTac: true, laDonCuaMinh: true, coXemDon: true, coXemThuongMai: can(staff, "order.terms.view", { ownerId: staff.id }), chiXemDonDuocGiao: false, partyId: staff.partyId,
+        nguoiHuong, quanLyCuaBen: await quanLyCuaCacBen(staff, nguoiHuong, laQuanLyCuaBen),
+      });
+      if (che !== "doiTac") return NOT_FOUND();
+      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(services), { bookerPartyId: benDat, doiTay: doiTayTheoThan(services, new Map(), staff.id), ngay });
+      const tm = dungThuongMai({ laDoiTac: true, xemNguoiBan: false, duKien: true, chuaChup: false, chup, dichVu, ten: new Map(), congTyChuId: null, giamGiaHieuLuc: 0, phiDon: 0 });
+      if (!("doiTac" in tm)) return NOT_FOUND();
+      return json(dungTinhThu({ doiTac: tm.doiTac, phi }) satisfies TinhThuHoaHongResponse);
     }),
 
     // ADR-0067 (chủ duyệt 30/9): danh sách NHỮNG NGƯỜI ĐÃ TỪNG LẬP ĐƠN cho ô "Người lập" của bộ lọc danh sách đơn. Hỏi ĐÚNG ba câu của nhánh "xem mọi

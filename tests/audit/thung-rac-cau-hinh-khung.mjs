@@ -198,6 +198,9 @@ export const KHONG_VOI_TOI_CAU_HINH = {
   // chính phiếu đó khi chưa chọn vai (đã lọc ở dtoPhieu, lần lưu 00d3aba9e; cờ GET_PHIEU_CON_LO = false).
   "GET /api/dang-ky/phieu": "phiếu của chính người đăng ký — cần cookie đăng ký (ADR-0206); khung quét không có ⇒ 401 — ca chạy thật ở src/thung-rac-cau-hinh-ghi.test.ts",
   "GET /api/parties/cua-toi": KHONG_AI_MANG_VAI,
+  // ADR-0243 Đ1 (điều phối 8/12, Q2 của Task 2): khung chỉ gửi MỘT thân cố định cho route POST (THAN_GUI của khung Phần 1).
+  "POST /api/orders/tinh-thu":
+    "tính thử hoa hồng — quan sát (Task 2, 8/12): THAN_GUI chỉ gửi dịch vụ ZB1 còn sống (tuCach = tổ chức của khung); ở S0, S1, S2 chỉ ghế «PARTNER bên đặt + người quản lý tổ chức» nhận 200 (dòng «Tour thường», chờ cài mức vì mức M của ZB1 chỉ hiệu lực P1–P2), ghế lai 403 not_acting_for_org, mọi ghế khác 403 — thân không bao giờ nhắc DV nên không ghế nào thấy dấu. Ca chạy thật riêng: «Thùng rác: tính thử với mã dịch vụ đã xoá …» ở src/modules/orders/tinh-thu-route.test.ts — mã đã xoá trả GIỐNG HỆT từng byte mã không có (validationContext / danhMucConSong, cùng câu với POST /api/orders)",
   "GET /api/parties/:id/to-chuc": "màn tổ chức của một hồ sơ — tham số Phần 1 không phải tổ chức ⇒ 403 / 404; vai của tổ chức: " + KHONG_AI_MANG_VAI,
   "POST /api/parties/:id/merge/preview": "xem trước gộp hai hồ sơ của thế giới Phần 1 — không hồ sơ nào mang vai LD; vai đã kết thúc của hồ sơ là dòng lịch sử như GET /api/parties/:id",
   "GET /api/ve/don/:orderId": "vé của đơn Y (dịch vụ ZV1 sống) — tên dịch vụ trên vé của đơn là bản chụp của đơn (ngoại lệ có chủ ý), không gieo đơn mang dịch vụ đã xoá",
