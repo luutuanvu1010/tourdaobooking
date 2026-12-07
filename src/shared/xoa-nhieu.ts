@@ -2,6 +2,8 @@
 // đơn còn vé / còn khách thì gọi lệnh Huỷ đơn có sẵn trước rồi xoá lại.
 // Đơn bị từ chối thì bỏ qua kèm câu máy chủ. Không rõ máy chủ đã ghi chưa (mất mạng, 5xx, còn đang xử lý) thì DỪNG, không đoán.
 import { MA_DA_XOA } from "./thung-rac.ts";
+import { GHI_CHU_HUY_TOI_DA } from "./ly-do-huy.ts";
+import { hasLongDigitRun } from "./text-guards.ts";
 
 export const TOI_DA_XOA_NHIEU = 50;
 
@@ -31,7 +33,8 @@ const HUY_TRUOC_KHI = new Set(["don_con_ve_mo", "don_con_khach_tren_chuyen"]);
 type Loi = { status?: unknown; code?: string; message?: string };
 /** Máy chủ đã trả lời rõ (từ chối TRƯỚC khi ghi). 503 `unavailable` là câu máy chủ trả trước khi ghi (chưa kiểm được) ⇒ rõ. Mất mạng, 5xx khác, «đang xử lý» ⇒ không rõ. */
 const ro = ({ status, code }: Loi): boolean => typeof status === "number" && code !== "dang_xu_ly" && (status < 500 || code === "unavailable");
-const cau = (l: Loi): string => `${l.message ?? ""}${LOI_DI[l.code ?? ""] ?? ""}`;
+/** Câu một đơn bị chặn. Lượt có lệnh huỷ (`coHuy`): không nối «Huỷ đơn trước rồi mới xoá» — câu `don_con_ve_mo` khi đó chỉ còn hiện với đơn ĐÃ huỷ, lời khuyên đó sai. */
+const cau = (l: Loi, coHuy = false): string => `${l.message ?? ""}${coHuy && l.code === "don_con_ve_mo" ? "" : LOI_DI[l.code ?? ""] ?? ""}`;
 
 /**
  * Chạy một lượt. `huy` (đợt 2, tuỳ chọn): gọi lệnh «Huỷ đơn» kiểu nhiều đơn cho một đơn. Thứ tự mỗi đơn: thử xoá ⇒ bị chặn vì còn vé / còn khách ⇒ huỷ ⇒ xoá lại một lần.
@@ -80,7 +83,7 @@ export async function chayXoaNhieu(
     } catch (e) {
       const l2 = (e ?? {}) as Loi;
       if (xet(l2, i, true)) break;
-      kq.boQua.push({ maDon: d.maDon, lyDo: cau(l2.code === "invalid_transition" ? l1 : l2) });
+      kq.boQua.push({ maDon: d.maDon, lyDo: cau(l2.code === "invalid_transition" ? l1 : l2, true) });
       continue;
     }
     try {
@@ -97,7 +100,7 @@ export async function chayXoaNhieu(
       if (l3.code === MA_DA_XOA) {
         kq.daXoa.push(d.maDon);
         kq.huyTruoc.push(d.maDon);
-      } else kq.daHuyChuaXoa.push({ maDon: d.maDon, lyDo: cau(l3) });
+      } else kq.daHuyChuaXoa.push({ maDon: d.maDon, lyDo: cau(l3, true) });
     }
   }
   return kq;
@@ -123,7 +126,13 @@ export function chonTatCa(ids: readonly string[], daChon: ReadonlySet<string>): 
 export const thanLenhXoaNhieu = (lyDo: string, luot: string) => ({ lyDo, nhieuDon: true, luot });
 
 /** Đợt 2: thân lệnh «Huỷ đơn» kiểu nhiều đơn — lý do «Khác» kèm lý do người xoá gõ (trống ⇒ «Xoá nhiều đơn»); cùng mã lượt với lệnh xoá (vé chống ghi trùng theo lượt). */
-export const thanLenhHuyNhieu = (lyDo: string, luot: string) => ({ status: "cancelled", lyDo: "OTHER", ghiChu: lyDo.trim() || "Xoá nhiều đơn", nhieuDon: true, luot });
+// Lý do xoá đã qua bộ chặn của lệnh Xoá (`kiemLyDoTuyChon`: từ 9 chữ số), nhưng ghi chú huỷ chặn từ 8 chữ số (`hasLongDigitRun`, `docLyDoHuy`) và tối đa 300 ký tự ⇒ lý do không
+// qua được bộ chặn của lệnh Huỷ thì dùng chữ mặc định, để lệnh huỷ không trả 400 cho mọi đơn của lượt (phiên điều phối báo 07/12).
+export const thanLenhHuyNhieu = (lyDo: string, luot: string) => {
+  const g = lyDo.trim();
+  const ghiChu = g !== "" && g.length <= GHI_CHU_HUY_TOI_DA && !hasLongDigitRun(g) ? g : "Xoá nhiều đơn";
+  return { status: "cancelled", lyDo: "OTHER", ghiChu, nhieuDon: true, luot };
+};
 
 export const cauTongKet = (kq: KetQuaXoaNhieu): string =>
   `Đã xoá ${kq.daXoa.length} đơn${kq.huyTruoc.length > 0 ? ` (${kq.huyTruoc.length} đơn máy huỷ trước)` : ""}.` +

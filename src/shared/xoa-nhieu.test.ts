@@ -126,7 +126,8 @@ test("đợt 2: đơn đã huỷ sẵn mà còn vé ⇒ lệnh huỷ báo không
   const kq = await chayXoaNhieu(don("A"), async () => { throw loi(409, "don_con_ve_mo", "Còn 1 vé đã cấp chưa đóng."); }, undefined, async () => {
     throw loi(409, "invalid_transition", "Không đổi được từ Đã huỷ sang Đã huỷ.");
   });
-  assert.deepEqual(kq.boQua, [{ maDon: "A", lyDo: "Còn 1 vé đã cấp chưa đóng. Huỷ đơn trước rồi mới xoá." }]);
+  // Lượt có lệnh huỷ: KHÔNG nối câu khuyên «Huỷ đơn trước…» — đơn đã huỷ rồi, lời khuyên đó sai (phiên điều phối báo 07/12).
+  assert.deepEqual(kq.boQua, [{ maDon: "A", lyDo: "Còn 1 vé đã cấp chưa đóng." }]);
 });
 
 test("đợt 2: lệnh huỷ mất mạng ⇒ dừng «chưa rõ» (không biết đơn đã huỷ chưa); lệnh huỷ hết phiên ⇒ dừng cả lượt", async () => {
@@ -154,4 +155,7 @@ test("đợt 2: «Chọn tất cả» — danh sách 80 đơn tick 50 đơn đ�
 test("đợt 2: thân lệnh huỷ kiểu nhiều đơn — lý do «Khác» kèm lý do người xoá gõ, trống thì «Xoá nhiều đơn»; cùng mã lượt", () => {
   assert.deepEqual(thanLenhHuyNhieu("Khách huỷ", "l1"), { status: "cancelled", lyDo: "OTHER", ghiChu: "Khách huỷ", nhieuDon: true, luot: "l1" });
   assert.equal(thanLenhHuyNhieu("", "l1").ghiChu, "Xoá nhiều đơn");
+  // Lý do xoá qua được bộ chặn của lệnh Xoá (từ 9 chữ số) nhưng lệnh Huỷ chặn từ 8 chữ số (hasLongDigitRun) ⇒ ghi chú huỷ dùng chữ mặc định, không để lệnh huỷ trả 400 cho mọi đơn.
+  assert.equal(thanLenhHuyNhieu("Đơn 1234 5678", "l1").ghiChu, "Xoá nhiều đơn");
+  assert.equal(thanLenhHuyNhieu("Lý do 123-456-78", "l1").ghiChu, "Xoá nhiều đơn");
 });

@@ -23,6 +23,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-07",
     items: [
       { kind: "sua", text: "Xoá nhiều đơn: câu tóm tắt kết quả to và rõ hơn; câu báo máy huỷ đơn trước khi xoá ngắn, dễ hiểu hơn." },
+      { kind: "sua", text: "Xoá nhiều đơn: lý do xoá có dãy số không còn làm máy từ chối huỷ đơn còn vé; đơn đã huỷ mà còn vé không còn bị khuyên «huỷ đơn trước»." },
     ],
   },
   {
