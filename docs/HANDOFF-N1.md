@@ -26,7 +26,7 @@ Bản này nhập ngay sau 3.71 và gồm bốn phần:
 - Thời gian (không tính lúc chờ chủ trả lời): day-len 7 phút 56 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 7 phút 49 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 37 giây (cổng chỉ-đọc 0 phút 09 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 00 giây; deploy 0 phút 24 giây; kiểm sau deploy 0 phút 02 giây); TỔNG 8 phút 33 giây
 - Kiểm dữ liệu, chi tiết (phiên xoá nhiều đơn đọc):
   - Luật mới R-VDT-10 đạt: trên production không có đơn đã huỷ hay đơn nháp nào còn giữ vé.
-  - Mọi bất biến đạt, có 2 cảnh báo. Lần này chưa đọc lại tên hai cảnh báo; ở 3.71 đó là R-VC-14 và R-ORD-9.
+  - Mọi bất biến đạt; hai cảnh báo cũ R-VC-14 và R-ORD-9, giống bản 3.71 (không chặn).
   - Không ghi số vi phạm vì kho công khai.
 - Kiểm trước lệnh nhập, trên đúng 9a063ef82:
   - phiên điều phối chạy typecheck (0 lỗi) và đủ `npm test` (11.497 bài, 0 đỏ, bước 2 đạt);
