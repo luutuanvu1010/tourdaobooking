@@ -49,6 +49,10 @@
 | Task 2 ↔ Task 4 | Các ca (a)…(i) ↔ e2e | Khớp; e2e lặp đúng số |
 | Task 3 ↔ Task 4 | Khối trên form ↔ kịch bản Chrome | Chữ «1.000.000 ₫» phụ thuộc hàm định dạng tiền của `web/`; người thi công Task 4 đọc chữ thật trên màn rồi mới ghim |
 | Task 4 ↔ phiên khác | Mục nhật ký thay đổi ↔ nhánh `worktree-xoa-dot-2` | Trùng số 3.76, xem R4 |
+| Task 1 ↔ trang Chi tiết đơn (`web/`) | Luật 4 mới ↔ điều kiện trình duyệt gọi `GET …/thuong-mai` | Không phải sửa `web/`: `coXemPhanDoiTac` (`src/shared/phan-doi-tac-hien-thi.ts`) chỉ hỏi ô `order.terms.view` với người lập đơn, mà người quản lý chính là người lập ⇒ trang đã gọi sẵn, máy chủ trả 200 là khối hiện |
+| Task 3 ↔ trần cỡ gói | Tệp mới của màn Tạo đơn ↔ bài `src/goi-trang-nhe.test.ts` | Bài này chỉ có MỘT trần, cho gói trang Đơn hàng (`web/orders.ts`, 127.576 byte). Gói Tạo đơn (`web/order-form.ts`) không có trần byte. Việc phải giữ: không thêm gì vào tệp mà gói trang Đơn hàng nhập; chữ và luật hiển thị mới nằm ở tệp mới `src/shared/tinh-thu-hien-thi.ts`. Bước 4 và 7 của Task 3 vẫn chạy bài này để chứng minh gói Đơn hàng không đổi |
+
+**Mốc trước khi sửa (7/12, mã `650774c7d`):** `node --test src/modules/orders/thuong-mai.test.ts src/modules/orders/thuong-mai-route.test.ts src/quan-ly-ben-dat-truyen-co.test.ts` ra 48/48 xanh; `npm run typecheck` 0 lỗi. Thư viện trong `node_modules` khớp tệp khoá (0 gói lệch), không cần cài lại.
 
 ### 4. Phán quyết của điều phối
 
@@ -58,17 +62,30 @@
 - **R4 (7/12; số phiên bản nhật ký thay đổi).** Nhánh `worktree-xoa-dot-2` đã chiếm 3.76. Task 4 xem lại bản chính và nhánh đó rồi mới đặt số: bản chính còn 3.75 thì bản 1 ghi 3.76 và báo chủ rằng bản nào nhập sau phải đổi số; bản chính đã lên 3.76 thì nhập bản chính vào nhánh này rồi ghi 3.77. Trước khi đưa lệnh `npm run day-len` kiểm lại một lần nữa.
 - **R5 (7/12; phạm vi kiểm của route tính thử).** Theo mục «Người lập kế hoạch quyết»: route tính thử không chạy lại `resolveLegPlaces`, luật bán theo loại, ngừng bán theo ngày, Trả sau. Điều phối thêm vào cùng nhóm: chính sách hiện / ẩn trường cấp dịch vụ (`apTruongDichVu`) và ô phụ của nháp (`oPhuNhap`). Lý do: form thật không gửi giá trị của ô đang ẩn, nên số tính thử chỉ lệch với thân tự soạn tay; route chỉ đọc, không lộ thêm gì. Ca (h) của Task 2 và e2e ghim «số tính thử = số sau khi gửi».
 
-### 5. Nợ (không chặn phát hành)
+- **R6 (7/12; điều phải quyết lúc giao Task 3, ghi trước để khỏi quên).** Phần Tóm tắt của màn Tạo đơn hôm nay có dòng «Phí đưa đón: Tính khi lưu» khi đơn có lượt đưa đón (`web/order-form.ts`, trong `recompute()`). Khi khối «Hoa hồng của bạn (dự kiến)» đã hiện số phí thì hai dòng nói hai điều về cùng một khoản. Kế hoạch chưa nói gì. Người thi công Task 3 đọc đoạn đó rồi báo lại; điều phối quyết trước khi viết phần `web/`.
+
+### 5. Lượt soát dữ kiện của ADR-0243 trước khi trình chủ (7/12)
+
+Một vòng, trợ lý `nguoi-kiem-doc-lap` chỉ đọc, soát lần lưu `650774c7d`. Kết luận «đạt có điều kiện»: chín khẳng định đều đúng với mã; không câu nào sai tới mức làm chủ quyết sai. Bốn phát hiện, đã xử lý trong cùng một lần ghi ADR:
+
+- **T1 (Trung), đã sửa.** Câu «họ vốn tính ra được hoa hồng bằng phép trừ» nói quá. Đúng là: chỉ với đơn đã xác nhận, trừ tay từng dòng giữa hai màn; dịch vụ thiếu mức thì phép trừ ra 0 vì phiếu tính dòng đó theo giá bán lẻ (điều phối đã mở lại chú thích kiểu dòng phiếu ở `src/modules/orders/gia-dai-ly.ts`). Bối cảnh của ADR viết lại theo đúng mức đó.
+- **T2 (Trung), đã sửa.** Phần «Mất» của phương án khác cho (d) viết như thể bắt buộc thêm ô `order.terms.view` vào danh sách bảy ô. Thật ra còn cách để route tự hỏi thêm cờ. ADR nay nêu cả hai cách và nói cách nào cũng thêm việc cùng một lượt soát quyền. Điều phối thêm một ý người soát chưa nêu: trang Chi tiết đơn chỉ gọi phần hoa hồng khi `coXemPhanDoiTac` đúng, nên phương án đó còn phải sửa điều kiện gọi ở trình duyệt.
+- **T3 (Thấp), đã sửa.** Hai câu «Dự kiến, tính theo bảng mức hôm nay…» và «Chưa tính được, sẽ tính khi gửi.» nằm ở lát D (mục 12) của bản thiết kế, không ở bảng mục 7. ADR ghi lại nguồn cho đúng. Kế hoạch (mục «Ràng buộc riêng») cũng ghi «mục 7» cho cả bốn chữ; không sửa kế hoạch vì chữ không đổi.
+- **T4 (Thấp), đã kiểm.** Câu «phí đưa đón ghi Tính khi lưu» người soát chưa kiểm ở `web/`; điều phối đã mở `web/order-form.ts` và thấy đúng.
+
+Cùng lần ghi, mục «Quyền và cổng» của ADR đổi thành «Trang ghép ngắn» đủ ba ý của `docs/adr/README.md`, phòng khi chủ trả lời gộp với một câu duyệt đang chờ của phiên khác.
+
+### 6. Nợ (không chặn phát hành)
 
 Chưa có.
 
-### 6. Số đo thời gian
+### 7. Số đo thời gian
 
 | Việc | Bắt đầu | Xong | Ghi chú |
 |---|---|---|---|
-| Bước 0, đọc, kiểm phiên song song, kiểm kê lại, quét trước | 7/12 21:57 | 7/12 22:10 | |
-| Task 0: soạn ADR-0243 | 7/12 22:10 | | chờ chủ duyệt |
+| Bước 0, đọc, kiểm phiên song song, kiểm kê lại, quét trước | 7/12 21:57 | 7/12 22:04 | |
+| Task 0: soạn ADR-0243, một vòng soát dữ kiện, sửa | 7/12 22:04 | 7/12 22:14 | người soát chạy khoảng 2,5 phút; chờ chủ duyệt |
 
-### 7. Còn treo, trình chủ
+### 8. Còn treo, trình chủ
 
 - Duyệt ADR-0243, trong đó chọn cho đơn do thành viên lập: giữ như hôm nay (khuyến nghị) hay mở cho người quản lý.

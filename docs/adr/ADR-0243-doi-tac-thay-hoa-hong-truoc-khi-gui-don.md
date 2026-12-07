@@ -1,8 +1,8 @@
 # ADR-0243 — Đối tác thấy hoa hồng trước khi gửi đơn; người quản lý của tổ chức thấy hoa hồng của đơn mình lập thay tổ chức
 
-- **Trạng thái:** **proposed** 2026-12-07 — AI soạn, chờ chủ dự án duyệt; AI không tự duyệt (Hiến pháp N3). Nguồn: lời chủ 7/12 (ý 5, nguyên văn): *«Cho hiện hoa hồng đại lý ở màn đặt đơn, trước khi đơn được khởi tạo thành công, đối với màn của đối tác nói chung.»* Bản thiết kế chủ đã duyệt 7/12 (*«1-a, 2-a, duyệt, lập kế hoạch đi»*): `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md`, lát D; ở câu 2 chủ chọn A (người quản lý của tổ chức thấy, thành viên không thấy). Kế hoạch: `docs/superpowers/plans/2026-12-07-mot-loai-khach-ban-1-tinh-thu-hoa-hong.md`.
+- **Trạng thái:** **proposed** 2026-12-07 — AI soạn, chờ chủ dự án duyệt; AI không tự duyệt (Hiến pháp N3). Đã qua một lượt soát dữ kiện độc lập, chỉ đọc (kết luận «đạt có điều kiện»; đã sửa đủ hai phát hiện mức Trung và một mức Thấp). Nguồn: lời chủ 7/12 (ý 5, nguyên văn): *«Cho hiện hoa hồng đại lý ở màn đặt đơn, trước khi đơn được khởi tạo thành công, đối với màn của đối tác nói chung.»* Bản thiết kế chủ đã duyệt 7/12 (*«1-a, 2-a, duyệt, lập kế hoạch đi»*): `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md`, lát D; ở câu 2 chủ chọn A (người quản lý của tổ chức thấy, thành viên không thấy). Kế hoạch: `docs/superpowers/plans/2026-12-07-mot-loai-khach-ban-1-tinh-thu-hoa-hong.md`.
 - **Loại:** việc lớn (quyền: thêm người được thấy số tiền hoa hồng; tiền: chỉ hiển thị, không ghi). **Cửa:** hai chiều (không migration, không dữ liệu nào đổi).
-- **Số quyết định chạm quyền/dữ liệu trong lượt duyệt:** 1. Không cần trang ghép (một quyết định, không bảng nào nhận loại dữ liệu mới); mục «Quyền và cổng» bên dưới ghi chỗ ẩn / hiện bị đổi nghĩa.
+- **Số quyết định chạm quyền/dữ liệu trong lượt duyệt:** 1. Trang ghép ngắn ở cuối tệp, phòng khi lượt duyệt này được trả lời gộp với một câu duyệt khác đang chờ.
 - **Xây trên lỗ đang hở:** không (không migration, không chạm sổ).
 - **Sửa ADR cũ:** ADR-0213 Đ5 và ADR-0077 điều 11, mỗi nơi đúng một vế (Đ4). **Giữ:** ADR-0077 câu C9 và ADR-0081 (đối tác chỉ thấy số tiền, không thấy tỷ lệ); ADR-0213 Đ2, Đ3, Đ8; ADR-0135; ADR-0182; ADR-0214 Đ2 (thân của Đối tác không mang phí).
 
@@ -11,7 +11,7 @@
 - Tài khoản Đối tác hôm nay chỉ thấy hoa hồng SAU khi đơn đã lưu: khối «Hoa hồng của bạn» ở trang Chi tiết đơn (đơn nháp thì là bản dự kiến theo bảng mức hôm nay). Trên màn Tạo đơn, phần Tóm tắt chỉ có giá bán lẻ; phí đưa đón ghi «Tính khi lưu».
 - Đơn lập thay một tổ chức (ADR-0213): người hưởng hoa hồng là tổ chức, khác hồ sơ của người lập. Luật «của mình» của phần hoa hồng (hàm `cheDoThuongMai`, `src/modules/orders/thuong-mai.ts`) vì thế trả 404 cho mọi tài khoản Đối tác, kể cả người quản lý. Công ty lữ hành đều thuộc diện này, nên nếu giữ nguyên thì ý 5 không tới được họ.
 - ADR-0213 Đ5 kể người quản lý thấy đơn đã gửi, sổ công nợ, hạn mức Trả sau, cấp độ đại lý của tổ chức, và không nhắc khối hoa hồng. Lúc thi công, điều phối chọn không mở: ô `order.terms.view` nằm ngoài bảy ô nhận cờ người quản lý (bài `src/quan-ly-ben-dat-truyen-co.test.ts`).
-- Người quản lý có hiệu lực đã xem được «Phiếu công nợ với Tour Đảo» của mọi đơn đã xác nhận đứng tên tổ chức, kể cả đơn do thành viên lập (route `GET /api/orders/:id/cong-no-dai-ly`). Phiếu có giá đại lý từng dịch vụ, nên với đơn đã xác nhận họ vốn tính ra được hoa hồng bằng phép trừ. Điều họ chưa có là con số trước khi gửi, và con số hiện thẳng.
+- Người quản lý có hiệu lực đã xem được «Phiếu công nợ với Tour Đảo» của mọi đơn đã xác nhận đứng tên tổ chức, kể cả đơn do thành viên lập (route `GET /api/orders/:id/cong-no-dai-ly`). Phiếu có giá đại lý từng dịch vụ. Vì vậy với đơn ĐÃ XÁC NHẬN, họ suy ra được hoa hồng bằng cách lấy thành tiền ở trang đơn trừ giá đại lý ở phiếu, làm tay từng dòng; dịch vụ còn thiếu mức thì phép trừ ra 0, vì phiếu tính dòng đó theo giá bán lẻ. Đơn chưa xác nhận thì không có phiếu để trừ. Điều họ chưa có là con số trước khi gửi, và con số hiện sẵn, đúng cả khi thiếu mức.
 
 ## Quyết định
 
@@ -25,7 +25,7 @@
 - (d) Đơn do **thành viên** lập: người quản lý **giữ như hôm nay**, tức không thấy khối hoa hồng của đơn đó; họ vẫn thấy đơn và phiếu công nợ theo ADR-0213 Đ5.
 - Người quản lý thôi có hiệu lực (bị gỡ, tài khoản tắt, tổ chức thôi được hưởng) thì mất quyền xem ngay ở lần gọi sau, vì máy chủ tính lại ở mỗi lần gọi. Tài khoản Đối tác chưa có tư cách nào thì không có khối.
 
-**Phương án khác cho (d), chủ chọn được khi duyệt: mở cả đơn do thành viên lập cho người quản lý.** Được: người quản lý thấy thẳng hoa hồng của mọi đơn của tổ chức, khỏi tự trừ từ phiếu công nợ. Mất: phải thêm ô `order.terms.view` vào danh sách ô nhận cờ người quản lý (đang ghim đúng bảy ô), sửa thêm một luật của `cheDoThuongMai` và route đọc, tức thêm việc và thêm một lượt soát quyền. **Khuyến nghị: giữ (d) như trên.** Lý do: đây là bước nhỏ hơn và khớp sáu điều «Xong khi» của lát D đã duyệt; đã cho xem thì khó thu lại, còn mở thêm sau này chỉ cần một dòng quyết định mới.
+**Phương án khác cho (d), chủ chọn được khi duyệt: mở cả đơn do thành viên lập cho người quản lý.** Được: người quản lý thấy sẵn hoa hồng của mọi đơn của tổ chức, khỏi tự trừ từ phiếu công nợ. Mất: phải sửa thêm một luật nữa của `cheDoThuongMai` (luật «đơn không phải mình lập thì 404»), route đọc, và điều kiện trang Chi tiết đơn gọi phần hoa hồng. Cách đúng khuôn ADR-0213 Đ5 là thêm ô `order.terms.view` vào danh sách ô nhận cờ người quản lý (đang ghim đúng bảy ô); cũng có cách để route tự hỏi thêm cờ mà không đụng danh sách đó. Cách nào cũng thêm việc và thêm một lượt soát quyền. **Khuyến nghị: giữ (d) như trên.** Lý do: đây là bước nhỏ hơn và khớp sáu điều «Xong khi» của lát D đã duyệt; đã cho xem thì khó thu lại, còn mở thêm sau này chỉ cần một dòng quyết định mới.
 
 **Đ3 — Thấy gì.** Chỉ số tiền (giữ ADR-0077 câu C9, ADR-0081): từng dịch vụ có tên, thành tiền, hoa hồng, giá đại lý; tổng; phí đưa đón dự kiến; và «Bạn trả Công ty» = tổng giá đại lý + phí đưa đón dự kiến, khớp với «Phiếu công nợ với Tour Đảo». Không tỷ lệ, không số tiền mỗi khách, không giá vốn. **Chưa biết thì không bao giờ hiện 0:** dịch vụ chưa có mức thì hiện «Chờ Công ty cài mức» và tổng không cộng nửa vời; phí chưa tính được thì hiện «Chưa tính được, sẽ tính khi gửi.»; đơn không có đưa đón, hoặc phí chưa tới ngày bắt đầu áp, thì không có dòng phí. Mọi số là dự kiến theo bảng mức hôm nay; số chốt khi đơn được xác nhận (ADR-0077 điều 8).
 
@@ -33,13 +33,7 @@
 
 ## Chữ trên màn
 
-Theo mục 7 của bản thiết kế (chủ không chọn khác nên dùng phương án đứng đầu): «Hoa hồng của bạn (dự kiến)», «Bạn trả Công ty», «Dự kiến, tính theo bảng mức hôm nay; số chốt khi đơn được xác nhận.», «Chưa tính được, sẽ tính khi gửi.» Nhãn còn lại dùng chữ đang có ở khối «Hoa hồng của bạn»: «Thành tiền», «Hoa hồng», «Phí đưa đón», «Chờ Công ty cài mức».
-
-## Quyền và cổng
-
-- **Route mới:** cổng `orders`; trong thân hỏi lần lượt `order.create`, quyền Đối tác, tư cách (`benDangThayMat`, chỗ kiểm duy nhất của ADR-0213 Đ3.2), rồi `cheDoThuongMai`. Chỉ kết quả «doiTac» mới ra số; mọi kết quả khác là 404. Không thêm mã quyền, không thêm ô, không đổi ô nào của bảng quyền.
-- **Chỗ ẩn / hiện đổi nghĩa:** khối «Hoa hồng của bạn» và cảnh báo «giảm giá vượt hoa hồng» ở trang Chi tiết đơn. Trước: người hưởng phải là hồ sơ của tài khoản. Nay: hoặc là tổ chức mà người gọi đang là người quản lý có hiệu lực. Khối mới trên màn Tạo đơn chỉ gắn cho tài khoản giữ quyền Đối tác; máy chủ vẫn là nơi quyết.
-- Tài khoản không giữ quyền Đối tác gọi route tính thử: 403. Tính thử cho văn phòng không làm lần này.
+Theo mục 7 và lát D (mục 12) của bản thiết kế; ở mục 7 chủ không chọn khác nên dùng phương án đứng đầu: «Hoa hồng của bạn (dự kiến)», «Bạn trả Công ty», «Dự kiến, tính theo bảng mức hôm nay; số chốt khi đơn được xác nhận.», «Chưa tính được, sẽ tính khi gửi.» Nhãn còn lại dùng chữ đang có ở khối «Hoa hồng của bạn»: «Thành tiền», «Hoa hồng», «Phí đưa đón», «Chờ Công ty cài mức».
 
 ## Đối chiếu
 
@@ -64,3 +58,9 @@ Theo mục 7 của bản thiết kế (chủ không chọn khác nên dùng phư
 ## Hoàn tác
 
 Phát hành lại bản trước. Không dữ liệu nào đổi nên không có gì phải khôi phục.
+
+## Trang ghép ngắn (CLAUDE.md §9)
+
+1. **Bảng chạm và loại thực thể:** không bảng nào đổi, không bảng nào nhận loại dữ liệu mới. Route mới chỉ đọc những gì lệnh lập đơn đang đọc (danh mục, bảng mức hoa hồng, phí đưa đón, liên kết người quản lý và thành viên).
+2. **Bản đồ quyền:** không thêm mã quyền, không thêm ô, không đổi ô nào. Route mới hỏi hai ô sẵn có, `order.create` và `order.terms.view` (với đơn của chính mình).
+3. **Cổng canh cửa:** route mới ở cổng `orders`; trong thân hỏi lần lượt `order.create`, quyền Đối tác, tư cách (`benDangThayMat`, chỗ kiểm duy nhất của ADR-0213 Đ3.2), rồi `cheDoThuongMai`. Chỉ kết quả «doiTac» mới ra số; mọi kết quả khác là 404. Tài khoản không giữ quyền Đối tác: 403; tính thử cho văn phòng không làm lần này. **Chỗ ẩn / hiện đổi nghĩa:** khối «Hoa hồng của bạn» và cảnh báo «giảm giá vượt hoa hồng» ở trang Chi tiết đơn. Trước: người hưởng phải là hồ sơ của tài khoản. Nay: hoặc là tổ chức mà người gọi đang là người quản lý có hiệu lực. Khối mới trên màn Tạo đơn chỉ gắn cho tài khoản giữ quyền Đối tác; máy chủ vẫn là nơi quyết.
