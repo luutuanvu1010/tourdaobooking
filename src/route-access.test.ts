@@ -149,6 +149,8 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/catalog/for-order", access: "orders" }, // ADR-0033: danh mục cho form lập đơn (Đối tác, Thực tập); chốt chặn thật là can(order.create) trong thân
   { method: "GET", path: "/api/catalog/quan-ly-ban", access: "office" }, // ADR-0169 Đ5: mã, tên, nhóm, đã ngừng bán; thân hỏi admin.manage hoặc catalog.hidden.write, chặn tài khoản giữ Đối tác
   { method: "PUT", path: "/api/catalog/:code/ngung-ban", access: "office" }, // ADR-0169 Đ5: thân hỏi catalog.hidden.write, chặn tài khoản giữ Đối tác
+  { method: "POST", path: "/api/catalog", access: "admin" }, // ADR-0242 Đ2: Thêm dịch vụ — thân hỏi admin.manage, chặn tài khoản giữ Đối tác
+  { method: "PUT", path: "/api/catalog/:code", access: "admin" }, // ADR-0242 Đ2: Sửa dịch vụ — như trên + chanGhiCauHinhDaXoa
   { method: "PATCH", path: "/api/catalog/:code", access: "admin" },
   { method: "POST", path: "/api/catalog/:code/ack", access: "admin" },
   { method: "DELETE", path: "/api/catalog/:code/override", access: "admin" },
@@ -986,6 +988,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0238 Phần 2 (4/12/2026, Task 3): + GET /api/parties/thung-rac, POST /api/parties/:id/xoa, …/khoi-phuc, GET /api/staff/thung-rac, POST /api/staff/:id/xoa, …/khoi-phuc (office) = 623.
   // ADR-0238 Phần 3 (5/12/2026, Task 2): + GET /api/catalog/thung-rac, POST /api/catalog/:code/xoa, …/khoi-phuc (office) = 626.
   // ADR-0238 Phần 3 (5/12/2026, Task 3): + GET /api/pricing/thung-rac, POST /api/pricing/loai-doi-tac/:code/xoa, …/khoi-phuc, POST /api/pricing/muc-ta/:code/xoa, …/khoi-phuc, POST /api/pricing/hoa-hong/:id/xoa, …/khoi-phuc (office) = 633.
-  assert.equal(actual.length, 633, "số route thực tế lệch 633 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 633,"SNAPSHOT phải có đúng 633 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0242 Đ2 (7/12/2026): + POST /api/catalog, PUT /api/catalog/:code (admin; tệp phụ catalog/sua-dich-vu-route.ts) = 635.
+  assert.equal(actual.length, 635, "số route thực tế lệch 635 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 635,"SNAPSHOT phải có đúng 635 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

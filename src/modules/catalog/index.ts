@@ -41,6 +41,7 @@ import { duongAnhDichVu } from "../../shared/anh-dich-vu";
 import { anhRoutes } from "./anh-route";
 import { isQuyTacDuaDon, moTaDoiQuyTac, type QuyTacDuaDon } from "../../shared/dua-don-dich-vu";
 import { thungRacDichVuRoutes } from "./thung-rac-route";
+import { suaDichVuRoutes } from "./sua-dich-vu-route";
 import { dichVuTrongThungRac as dichVuTrongThungRacNoi, maDichVuDaXoa as maDichVuDaXoaNoi } from "./thung-rac-repo";
 import { xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import { cauGacGiaMuaVuTheoDichVu, demGiaMuaVuTheoDichVu } from "./gia-mua-vu-repo";
@@ -553,6 +554,9 @@ export const catalogModule: AppModule = {
       if (!can(staff, "catalog.sync")) return error(403, "forbidden", "Tài khoản này không được bấm «Đồng bộ ngay từ Google Sheet».");
       return error(410, "da_ngung", CAU_DONG_BO_DA_NGUNG);
     }),
+
+    // ADR-0242 Đ2: Thêm / Sửa dịch vụ (`POST /api/catalog`, `PUT /api/catalog/:code`) — SAU route tĩnh `PUT /api/catalog/group-assignments` (`:code` khớp cả «group-assignments»).
+    ...suaDichVuRoutes(adminItemKemNhom),
 
     // Ghi đè giá / ẩn / hiện
     route("PATCH", "/api/catalog/:code", "admin", async ({ env, request, params, staff, chanGhiCauHinhDaXoa }) => {

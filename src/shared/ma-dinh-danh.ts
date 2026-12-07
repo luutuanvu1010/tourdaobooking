@@ -6,6 +6,7 @@ export const TIEN_TO_MA: readonly { tienTo: string; loai: string }[] = [
   { tienTo: "DK", loai: "Phiếu đăng ký" },
   { tienTo: "MV", loai: "Lời mời vào tổ chức" }, // ADR-0213 Đ7 (mốc B2, Task 15)
   { tienTo: "VE", loai: "Số sê-ri vé điện tử" }, // ADR-0217 Đ1: không bí mật, khác mã vé
+  { tienTo: "DV", loai: "Dịch vụ danh mục" }, // ADR-0242 Đ2.1: dịch vụ thêm trên Nền tảng (mã cũ từ Sheet giữ nguyên)
 ];
 /** Hình dạng mã: tiền tố + `_` + 8 chữ hoa (khớp CODE_RE / MA_RE của các module). */
 export const MA_DINH_DANH_RE = /^[A-Z]{2,3}_[A-Z]{8}$/;
