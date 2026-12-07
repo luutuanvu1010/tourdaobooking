@@ -20,6 +20,12 @@
 - **Số ADR kế tiếp 0243, migration kế tiếp 0202:** không nhánh nào, không worktree nào (kể cả phần chưa lưu) giữ ADR từ 0243 trở lên hay migration từ 0202 trở lên. Bản 1 không có migration.
 - **Một phiên đang sống chạm tệp DÙNG CHUNG kiểu «thêm dòng»:** nhánh `worktree-xoa-dot-2` (đi trước bản chính 7 lần lưu, lần cuối `e11c1e3ca` lúc 21:57 ngày 7/12; việc «xoá nhiều dịch vụ») đã thêm mục nhật ký thay đổi **3.76** và sửa `docs/BANG-THAM-CHIEU.md`, `src/shared/bang-tham-chieu-*.ts`, `src/shared/changelog.ts`, `docs/KICH-BAN-CHROME.md`, `docs/SO-HANG-RAO.md`, `src/goi-trang-nhe.test.ts`, `docs/HANDOFF-N1.md`. Không chạm ba tệp lõi của bản 1 nên không phải lý do dừng; xem phán quyết R4.
 
+**Kiểm lại sáng 8/12, 04:50 (sau khi chủ duyệt, trước khi giao Task 1).**
+
+- Bản chính ở máy đã lên `e11c1e3ca`: đúng bảy lần lưu của nhánh `worktree-xoa-dot-2` (bản 3.76). `origin/main` còn `ebbceb8dc`, vì lệnh `npm run day-len worktree-xoa-dot-2` của chủ đang chạy (bắt đầu khoảng 04:47). Bảy lần lưu đó không chạm tệp lõi nào của bản 1; có chạm các tệp dùng chung đã kể ở trên. Xem R7.
+- Không worktree nào có phần chưa lưu ở năm tệp lõi.
+- Ba nhánh chưa nhập có sửa `src/modules/orders/index.ts` so với điểm tách khỏi bản chính: `claude/jolly-hugle-4b03ff` (dừng 7/12 vì trùng việc), `worktree-adr-0199-van-phong-nhap-coc` (13/11), `worktree-xac-nhan-don-2` (19/10). Cả ba không có worktree đang mở và đứng yên từ ngày ghi, nên không phải lý do dừng. Dòng «không nhánh chưa nhập nào sửa» của lượt kiểm tối 7/12 vì thế chưa đủ: đúng ra là «không nhánh nào còn người làm».
+
 ### 2. Kiểm kê lại chữ ký ở mục «Giao diện mã» (mã ở `77fc49e54`)
 
 | Tên trong kế hoạch | Mã thật | Kết luận |
@@ -66,6 +72,10 @@
 
 - **Đính chính R2 (7/12, sau khi đã trình chủ).** R13 được ghi ở mục «Câu hỏi còn mở (đã tự quyết — Ruling)» của kế hoạch `docs/superpowers/plans/2026-11-16-dang-ky-dot-2-ke-hoach.md`, tức là AI tự quyết trong kế hoạch thi công ngày 16/11; sổ thi công cùng ngày chỉ dẫn lại. R2 ở trên ghi nguồn là sổ thi công, chưa đủ. Phiên lập kế hoạch (phiên gốc) đã tự mở lại, đã đính chính với chủ ở phiên của nó, và nhờ phiên này sửa hai câu ghi sai nguồn: bảng việc mục 2 điểm 1, và kế hoạch bản 1 ở dòng «Đơn do thành viên lập» cùng dòng Đ2 của Task 0. Điều phối đã tự kiểm nguồn rồi sửa đúng nguyên văn phiên gốc đưa, trong một lần lưu. Cùng lần lưu, câu tương ứng ở Bối cảnh của ADR-0243 (đang «proposed») ghi lại cho khớp; phần Quyết định không đổi chữ nào. Phạm vi thi công không đổi.
 
+- **Chủ duyệt ADR-0243 (8/12, 04:47).** Nguyên văn: «duyệt và thi công», gõ ở khung trò chuyện của phiên này. Chủ không chọn phương án khác cho Đ2 (d), nên đơn do thành viên lập giữ như hôm nay; kế hoạch và đề bài Task 1 đã trích không phải sửa. Dòng Trạng thái của ADR và dòng mục lục đổi thành «accepted» trong cùng lần lưu với dòng này.
+
+- **R7 (8/12; lúc nào gộp bản chính vào nhánh, nối R4).** Bản chính ở máy đang đi trước GitHub vì một lệnh nhập của phiên khác còn chạy. Gộp lúc này thì lệnh nhập của bản 1 về sau có thể đẩy luôn phần chưa qua bộ kiểm của phiên kia (đã xảy ra thật ngày 21/11). Quyết: Task 1 làm trước, vì chỉ chạm `thuong-mai.ts`, `orders/index.ts` và hai bài kiểm, không tệp nào bản 3.76 sửa. Gộp bản chính vào nhánh ngay khi bản chính ở máy trùng `origin/main`, tốt nhất là trước Task 2 (Task 2 sửa `docs/SO-HANG-RAO.md`, Task 3 sửa bảng tham chiếu, Task 4 sửa nhật ký thay đổi và kịch bản Chrome: đều là tệp bản 3.76 đã sửa). Tới lúc giao Task 2 mà hai bên chưa trùng thì vẫn giao, gộp sau. Theo R4, mục nhật ký thay đổi của bản 1 là **3.77**. Giá nếu sai: một lần gộp có xung đột ở tệp kiểu «thêm dòng».
+
 ### 5. Lượt soát dữ kiện của ADR-0243 trước khi trình chủ (7/12)
 
 Một vòng, trợ lý `nguoi-kiem-doc-lap` chỉ đọc, soát lần lưu `650774c7d`. Kết luận «đạt có điều kiện»: chín khẳng định đều đúng với mã; không câu nào sai tới mức làm chủ quyết sai. Bốn phát hiện, đã xử lý trong cùng một lần ghi ADR:
@@ -87,7 +97,10 @@ Chưa có.
 |---|---|---|---|
 | Bước 0, đọc, kiểm phiên song song, kiểm kê lại, quét trước | 7/12 21:57 | 7/12 22:04 | |
 | Task 0: soạn ADR-0243, một vòng soát dữ kiện, sửa | 7/12 22:04 | 7/12 22:14 | người soát chạy khoảng 2,5 phút; chờ chủ duyệt |
+| Chờ chủ duyệt ADR-0243 | 7/12 22:15 | 8/12 04:47 | qua đêm; không tính vào thời gian thi công |
+| Ghi lời duyệt, kiểm lại phiên song song | 8/12 04:47 | 8/12 04:58 | |
 
 ### 8. Còn treo, trình chủ
 
 - Duyệt ADR-0243, trong đó chọn cho đơn do thành viên lập: giữ như hôm nay (khuyến nghị) hay mở cho người quản lý.
+- **8/12, 04:47: đã xong.** Chủ duyệt bằng lời «duyệt và thi công», giữ như hôm nay. Không còn điều nào treo.

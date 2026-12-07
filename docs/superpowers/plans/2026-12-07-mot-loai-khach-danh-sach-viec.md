@@ -1,7 +1,7 @@
 # Bảng việc: một loại khách là đối tác (phần một, bốn bản phát hành)
 
 - **Ngày lập:** 2026-12-07. **Bản thiết kế:** `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (chủ duyệt 7/12/2026: «1-a, 2-a, duyệt, lập kế hoạch đi»).
-- **Trạng thái:** xong 0 / 34 việc. Chưa có dòng mã nào. Việc kế tiếp: chủ duyệt ADR-0243 (Task 0 của bản 1; đã soạn 7/12, trạng thái «proposed»). Sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md`.
+- **Trạng thái:** xong 1 / 34 việc (việc 1.0: chủ duyệt ADR-0243 sáng 8/12, lời «duyệt và thi công»). Đang thi công bản 1, việc 1.1. Sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md`.
 - **Hai nửa:** mục 1 đến 3 là trang cho chủ dự án (lời thường). Mục 4 trở đi cho người thi công.
 - Bảng này là nơi duy nhất ghi «còn bao nhiêu việc». Thêm việc vào bảng phải hỏi chủ; phát hiện không chặn phát hành thì ghi vào mục Nợ của sổ điều phối.
 
@@ -20,7 +20,7 @@ Mỗi bản làm xong, phát hành xong mới sang bản sau. Mỗi lượt duy�
 
 ## 2. Bốn điều tôi thấy thêm khi lập kế hoạch
 
-1. **Bản 1, phạm vi của người quản lý.** Hôm nay người quản lý của tổ chức chưa thấy phần hoa hồng của đơn nào đứng tên tổ chức, kể cả đơn chính họ lập. Quyết định ngày 16/11 của bạn về người quản lý không nhắc tới phần hoa hồng; chỗ chưa mở này là lựa chọn của AI trong kế hoạch thi công ngày 16/11, văn bản bạn duyệt không ghi điều đó. Kế hoạch mở cho đơn chính họ lập thay tổ chức, còn đơn do thành viên lập thì giữ như hôm nay. Muốn mở cả đơn do thành viên lập thì bạn nói lúc duyệt văn bản quyết định 0243. (Sửa tối 7/12: bản đầu ghi nhầm rằng đây là «quyết định ngày 17/11 của bạn».)
+1. **Bản 1, phạm vi của người quản lý.** Hôm nay người quản lý của tổ chức chưa thấy phần hoa hồng của đơn nào đứng tên tổ chức, kể cả đơn chính họ lập. Quyết định ngày 16/11 của bạn về người quản lý không nhắc tới phần hoa hồng; chỗ chưa mở này là lựa chọn của AI trong kế hoạch thi công ngày 16/11, văn bản bạn duyệt không ghi điều đó. Kế hoạch mở cho đơn chính họ lập thay tổ chức, còn đơn do thành viên lập thì giữ như hôm nay. Muốn mở cả đơn do thành viên lập thì bạn nói lúc duyệt văn bản quyết định 0243. (Sửa tối 7/12: bản đầu ghi nhầm rằng đây là «quyết định ngày 17/11 của bạn».) **Đã quyết sáng 8/12:** bạn duyệt văn bản 0243 bằng lời «duyệt và thi công», không chọn mở thêm, nên đơn do thành viên lập giữ như hôm nay.
 2. **Bản 2, ai được ghi thay.** Kế hoạch đề nghị: Bán hàng với đơn mình lập hoặc được giao, Kế toán và Quản trị hệ thống với mọi đơn. Hướng dẫn viên, Thực tập và Quản trị không ghi thay. Ảnh gửi đối tác là ảnh mã QR đang có của phiếu (có số tiền và nội dung chuyển khoản); ảnh cả tờ phiếu chưa làm.
 3. **Bản 3 là bản nặng nhất**, vì bộ kiểm tự động hiện có khoảng 66 kịch bản và 50 bài đang lập đơn «khách lẻ» rồi xác nhận; tất cả phải chuyển sang đơn có đối tác. Từ bản 3, mã QR giá bán lẻ, chuyển khoản thẳng cho Công ty và giảm giá tự do chỉ còn ở đơn cũ, đúng như năm điều ở mục 4 của bản thiết kế. Loại «Khách lẻ» sẽ không tắt và không xoá được, vì tắt nó thì mọi đơn của người mua mới bị giữ.
 4. **Bản 4 là cửa một chiều với các đơn xác nhận sau ngày phát hành.** Nếu phải quay về bản cũ, các đơn đó vẫn giữ tổng không gồm phí. Thêm một hệ quả: đơn chưa bấm được «Hoàn thành» khi đối tác còn nợ phí của đơn đó.
@@ -71,8 +71,8 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 
 | Task | Việc | Xong khi | Trạng thái |
 |---|---|---|---|
-| 1.0 | ADR của bản 1 | Chủ duyệt | chờ chủ (ADR-0243 soạn xong 7/12) |
-| 1.1 | Luật «ai thấy» trong `cheDoThuongMai` | Người quản lý mở đơn mình lập thay tổ chức ra 200; thành viên và đơn do thành viên lập ra 404 | chưa |
+| 1.0 | ADR của bản 1 | Chủ duyệt | xong (chủ duyệt 8/12: «duyệt và thi công»; ADR-0243 accepted, văn bản ở lần lưu `4be960054`) |
+| 1.1 | Luật «ai thấy» trong `cheDoThuongMai` | Người quản lý mở đơn mình lập thay tổ chức ra 200; thành viên và đơn do thành viên lập ra 404 | đang |
 | 1.2 | Route tính thử chỉ đọc | 2 người lớn × 500.000, mức 10 % ⇒ 1.000.000, 100.000, 900.000; thêm phí ⇒ 50.000, 950.000; đếm dòng các bảng không đổi | chưa |
 | 1.3 | Khối «Hoa hồng của bạn (dự kiến)» trên màn đặt đơn | Bài hiển thị xanh; gói không vượt trần | chưa |
 | 1.4 | e2e, kịch bản Chrome, tài liệu, nhật ký thay đổi | `npm test`, e2e xanh một lần | chưa |
