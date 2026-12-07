@@ -14,7 +14,7 @@ test("khoiTinhThu: thiếu mức ⇒ «Chờ Công ty cài mức» ở cả hai 
 test("khoiTinhThu: 404 ⇒ ẩn; 409, 400, mất mạng ⇒ câu chưa tính được", () => { assert.equal(khoiTinhThu({ ok: false, status: 404 }, String).kieu, "an"); for (const s of [400, 409, 500, null]) assert.deepEqual(khoiTinhThu({ ok: false, status: s }, String), { kieu: "loi", cau: "Chưa tính được, sẽ tính khi gửi." }); });
 test("boChonMoiNhat: phản hồi của lần gọi cũ về muộn bị bỏ", () => { const b = boChonMoiNhat(); const a = b.batDau(); const c = b.batDau(); assert.equal(b.conMoi(a), false); assert.equal(b.conMoi(c), true); });
 
-test("khoiTinhThu: có số thì kèm câu «Dự kiến…»; phiên hết hạn (401, trang được giữ) cũng là câu chưa tính được", () => {
+test("khoiTinhThu: có số thì kèm câu «Dự kiến…»; lỗi 401 (phiên hết hạn) cũng là câu chưa tính được", () => {
   const k = khoiTinhThu({ ok: true, res: res({}) }, String);
   assert.equal(k.kieu === "co" ? k.ghiChu : null, CAU_DU_KIEN_TINH_THU);
   assert.deepEqual(khoiTinhThu({ ok: false, status: 401 }, String), { kieu: "loi", cau: CAU_CHUA_TINH_DUOC });
@@ -47,20 +47,36 @@ test("khoiCoDongPhi (R6 của điều phối): chỉ đúng khi khối đang có
   assert.equal(khoiCoDongPhi({ kieu: "loi", cau: CAU_CHUA_TINH_DUOC }), false, "khối báo lỗi");
 });
 
-// ---- Vòng sửa 1, R13 của sổ điều phối ----
+// ---- Vòng sửa 1, R13 của sổ điều phối; n2 của lượt soát Task 3 ----
 // Máy chủ kiểm thân TRƯỚC rồi mới tới các lối 404 «không được xem»: form đang điền dở của thành viên (hay của tài khoản thiếu vai trò) nhận 400 / 409, tức câu «Chưa tính được…»,
-// trái ADR-0243 Đ2 (c) «khối ẩn lặng lẽ». Màn biết trước bốn điều này nên không gọi.
-const goiDuoc = { coDichVu: true, choChonTuCach: false, laThanhVien: false, thieuVaiTro: false };
-test("khongGoiTinhThu: đủ điều kiện ⇒ gọi; chưa có dịch vụ, hoặc màn đang đòi chọn tư cách mà chưa chọn ⇒ không gọi", () => {
+// trái ADR-0243 Đ2 (c) «khối ẩn lặng lẽ». Màn biết trước các điều này nên không gọi. Hàm nhận dữ liệu THÔ của màn (n2): số dịch vụ, chế độ ô «Tư cách», tư cách đang chọn,
+// tài khoản, bên đặt máy chủ ép (`benDatCuaToi` của /api/auth/me); tự quyết «thành viên» và «thiếu vai trò» bằng đúng hai hàm màn dùng cho nút «Gửi đơn» và dải báo.
+const DT = { id: "s1", permissions: ["PARTNER"] as const };
+const CA_NHAN = { partyId: "pty-s1", ten: "Đại Lý Một" };
+const TC_CA_NHAN = { partyId: "pty-s1", ten: "Cá nhân", laToChuc: false, loai: "CA_NHAN" as const };
+const TC_QUAN_LY = { partyId: "org-1", ten: "Khách sạn Sunrise", laToChuc: true, loai: "MANAGER" as const };
+const TC_THANH_VIEN = { partyId: "org-1", ten: "Khách sạn Sunrise", laToChuc: true, loai: "MEMBER" as const };
+const goiDuoc = { soDichVu: 1, cheDoTC: "khong" as const, tuCachChon: null, staff: DT, benDatCuaToi: CA_NHAN };
+test("khongGoiTinhThu: Đối tác cá nhân có dịch vụ ⇒ gọi; chưa có dịch vụ ⇒ không gọi", () => {
   assert.equal(khongGoiTinhThu(goiDuoc), false);
-  assert.equal(khongGoiTinhThu({ ...goiDuoc, coDichVu: false }), true, "chưa có dịch vụ");
-  assert.equal(khongGoiTinhThu({ ...goiDuoc, choChonTuCach: true }), true, "đang đòi chọn tư cách mà chưa chọn");
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, soDichVu: 0 }), true, "chưa có dịch vụ");
 });
-test("khongGoiTinhThu: thành viên lập đơn thay tổ chức ⇒ không gọi (khối ẩn, không câu «chưa tính được»)", () => {
-  assert.equal(khongGoiTinhThu({ ...goiDuoc, laThanhVien: true }), true);
+test("khongGoiTinhThu: màn đang đòi chọn tư cách mà chưa chọn ⇒ không gọi; đã chọn tư cách cá nhân ⇒ gọi", () => {
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, cheDoTC: "chon", tuCachChon: null }), true);
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, cheDoTC: "chon", tuCachChon: TC_CA_NHAN }), false);
 });
-test("khongGoiTinhThu: tài khoản Đối tác thiếu vai trò ⇒ không gọi (khối ẩn, không câu «chưa tính được»)", () => {
-  assert.equal(khongGoiTinhThu({ ...goiDuoc, thieuVaiTro: true }), true);
+test("khongGoiTinhThu: tư cách đang chọn là thành viên tổ chức ⇒ không gọi (khối ẩn, không câu «chưa tính được»)", () => {
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, cheDoTC: "chon", tuCachChon: TC_THANH_VIEN }), true);
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, cheDoTC: "chi-doc", tuCachChon: TC_THANH_VIEN, benDatCuaToi: null }), true, "chỉ làm thành viên một tổ chức");
+});
+test("khongGoiTinhThu: tài khoản Đối tác thiếu vai trò, không tư cách nào ⇒ không gọi (khối ẩn, không câu «chưa tính được»)", () => {
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, benDatCuaToi: null }), true);
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, benDatCuaToi: undefined }), true, "/me chưa trả trường");
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, staff: { id: "s2", permissions: ["SALES", "PARTNER"] as const }, benDatCuaToi: null }), true, "tài khoản lai kiểu cũ");
+});
+test("khongGoiTinhThu: tài khoản CHỈ quản lý tổ chức, không có vai riêng (chi-doc, tư cách MANAGER, bên đặt null) ⇒ GỌI — khối hiện", () => {
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, cheDoTC: "chi-doc", tuCachChon: TC_QUAN_LY, benDatCuaToi: null }), false);
+  assert.equal(khongGoiTinhThu({ ...goiDuoc, cheDoTC: "chon", tuCachChon: TC_QUAN_LY }), false, "có vai riêng, đang chọn tư cách quản lý");
 });
 
 test("khoiTinhThu: dòng có giá trị là CÂU (chưa tính được, chờ cài mức) mang laCau — màn vẽ hàng thường để câu xuống dòng; dòng số tiền thì không", () => {

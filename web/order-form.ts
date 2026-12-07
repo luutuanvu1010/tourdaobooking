@@ -223,7 +223,7 @@ let guiDonKhiLuu = false;
  * ADR-0243 Đ3: khối «Hoa hồng của bạn (dự kiến)» (web/tinh-thu-hoa-hong.ts) — gắn sau khi biết tư cách, chỉ tài khoản giữ quyền Đối tác LẬP đơn mới (R11); null = không có khối.
  * `khoiTinhThuGanNhat` = khối vẽ gần nhất, để `recompute()` ẩn hàng phí cũ mà không chờ lần vẽ sau (R6). Khai ở đây vì `recompute()` có thể chạy trước dòng gắn.
  */
-let tinhThu: { capNhat(): void } | null = null;
+let tinhThu: { capNhat(): void; huy(): void } | null = null;
 let khoiTinhThuGanNhat: KhoiTinhThu = { kieu: "an" };
 
 // ---- mốc 6 giờ + đặt gấp (ADR-0049 V12; bản vẽ docs/design/van-chuyen-dieu-phoi/project/07; ruling R-P15) ----
@@ -679,7 +679,8 @@ function recompute(): void {
   const tooMany = ds.some((d) => draftIssues(d, { khongCanNoiDon: khongCanNoiDon(d) }).some((i) => i.code === "too_many_guests")); // vượt 50 khách khoá nút Lưu (đặc tả 5.1)
   saveBtn.disabled = formLocked || saving || tooMany;
   saveBtn.textContent = saving ? (guiDonKhiLuu && !editId ? "Đang gửi…" : "Đang lưu…") : editId ? "Lưu thay đổi" : guiDonKhiLuu ? NHAN_NUT_XAC_NHAN.submit : "Lưu đơn (chưa xác nhận)";
-  // ADR-0243: tính thử lại sau trễ ngắn. Đang lưu thì thôi: trang sắp chuyển đi, lần gọi bị cắt ngang để lại vé chống ghi trùng (nợ N1 của sổ điều phối).
+  // ADR-0243: tính thử lại sau trễ ngắn. Đang lưu thì không đặt hẹn mới (trang sắp chuyển đi, lần gọi bị cắt ngang để lại vé chống ghi trùng — nợ N1 của sổ điều phối);
+  // hẹn đã đặt TRƯỚC lúc bấm lưu thì `setSaving(true)` huỷ (m1 của lượt soát Task 3).
   if (!saving) tinhThu?.capNhat();
 }
 
@@ -843,6 +844,7 @@ function lockForm(b: Banner): void {
 
 function setSaving(value: boolean): void {
   saving = value;
+  if (value) tinhThu?.huy(); // m1: hẹn giờ tính thử 500 ms đã đặt trước lúc bấm lưu không được chạy giữa lúc lưu
   formEl.toggleAttribute("inert", value); // đang lưu: các ô nhập khoá (đặc tả 10)
   recompute();
 }
@@ -1659,13 +1661,7 @@ if (khoiBenDat.kieu === "chi-doc") {
 if (holdsPartner(staff) && !editId) {
   tinhThu = taoKhoiTinhThu({
     layThan: () => {
-      const khong = khongGoiTinhThu({
-        coDichVu: entries.length > 0,
-        choChonTuCach: cheDoTC !== "khong" && tuCachChon === null,
-        laThanhVien: laTuCachThanhVien(tuCachChon),
-        thieuVaiTro: tuCachChon === null && doiTacThieuVaiTro(staff, benDatCuaToi()),
-      });
-      if (khong) return null;
+      if (khongGoiTinhThu({ soDichVu: entries.length, cheDoTC, tuCachChon, staff, benDatCuaToi: benDatCuaToi() })) return null;
       const { services, tuCach } = collect();
       return { services, tuCach };
     },

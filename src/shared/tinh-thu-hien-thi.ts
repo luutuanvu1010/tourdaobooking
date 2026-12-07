@@ -2,8 +2,10 @@
 // giờ hiện 0». Thuần, có bài kiểm cạnh tệp. Trình duyệt chỉ VẼ số máy chủ trả (`POST /api/orders/tinh-thu`), không tự tính tiền (Hiến chương 5.4). Gọi máy chủ, chờ
 // trễ và vẽ: web/tinh-thu-hoa-hong.ts. Gói trang Đơn hàng (web/orders.ts, có trần dung lượng) không nhập tệp này.
 import type { TinhThuHoaHongResponse } from "./contracts.ts";
-import { chuHoaHongDoiTac } from "./phan-doi-tac-hien-thi.ts";
+import type { PermissionHolder } from "./permissions.ts";
+import { chuHoaHongDoiTac, doiTacThieuVaiTro, type BenDatChon } from "./phan-doi-tac-hien-thi.ts";
 import { TEN_PHI_DUA_DON } from "./phi-don-hien-thi.ts";
+import { laTuCachThanhVien, type CheDoTuCach, type TuCachHienThi } from "./tu-cach-hien-thi.ts";
 
 // Chữ mới: ADR-0243 mục «Chữ trên màn» (đã khai ở bảng tham chiếu). Nhãn dòng còn lại dùng chữ đang có ở khối «Hoa hồng của bạn» của trang đơn.
 export const TIEU_DE_TINH_THU = "Hoa hồng của bạn (dự kiến)";
@@ -41,13 +43,19 @@ export function khoiTinhThu(kq: KetQuaGoiTinhThu, vnd: (n: number) => string): K
 export const khoiCoDongPhi = (k: KhoiTinhThu): boolean => k.kieu === "co" && k.dong.some((d) => d.nhan === TEN_PHI_DUA_DON);
 
 /**
- * MỌI điều kiện màn KHÔNG gọi tính thử (khối ẩn lặng lẽ, không câu báo — ADR-0243 Đ2 (c)); vòng sửa 1, R13 của sổ điều phối. Máy chủ vẫn là cổng và vẫn trả 404 cho các trường
- * hợp này, nhưng nó kiểm thân TRƯỚC, nên form đang điền dở của người không được xem nhận 400 / 409, tức câu «Chưa tính được…». Màn tính sẵn bốn giá trị (src/shared không biết DOM):
- * `coDichVu` — đã có dịch vụ; `choChonTuCach` — màn đòi chọn tư cách mà chưa chọn; `laThanhVien` — tư cách đang chọn là thành viên tổ chức (`laTuCachThanhVien`, cùng hàm ẩn nút
- * «Gửi đơn»); `thieuVaiTro` — tài khoản Đối tác chưa được gán vai trò (`doiTacThieuVaiTro` khi chưa có tư cách, cùng điều kiện hiện dải báo).
+ * MỌI điều kiện màn KHÔNG gọi tính thử (khối ẩn lặng lẽ, không câu báo — ADR-0243 Đ2 (c)); vòng sửa 1, R13 của sổ điều phối; n2 của lượt soát Task 3. Máy chủ vẫn là cổng và vẫn
+ * trả 404 cho các trường hợp này, nhưng nó kiểm thân TRƯỚC, nên form đang điền dở của người không được xem nhận 400 / 409, tức câu «Chưa tính được…». Nhận dữ liệu THÔ của màn:
+ * chưa có dịch vụ (`soDichVu`); màn đòi chọn tư cách mà chưa chọn (`cheDoTC`, `tuCachChon`); tư cách đang chọn là thành viên tổ chức (`laTuCachThanhVien`, cùng hàm ẩn nút
+ * «Gửi đơn»); chưa có tư cách nào mà tài khoản Đối tác thiếu vai trò (`doiTacThieuVaiTro` với bên đặt máy chủ ép, cùng điều kiện hiện dải báo). Tài khoản chỉ quản lý một tổ chức,
+ * không có vai riêng, đã có tư cách (tổ chức) nên vẫn gọi.
  */
-export const khongGoiTinhThu = (v: { coDichVu: boolean; choChonTuCach: boolean; laThanhVien: boolean; thieuVaiTro: boolean }): boolean =>
-  !v.coDichVu || v.choChonTuCach || v.laThanhVien || v.thieuVaiTro;
+export const khongGoiTinhThu = (v: {
+  soDichVu: number; cheDoTC: CheDoTuCach; tuCachChon: TuCachHienThi | null; staff: PermissionHolder; benDatCuaToi: BenDatChon | null | undefined;
+}): boolean =>
+  v.soDichVu === 0
+  || (v.cheDoTC !== "khong" && v.tuCachChon === null)
+  || laTuCachThanhVien(v.tuCachChon)
+  || (v.tuCachChon === null && doiTacThieuVaiTro(v.staff, v.benDatCuaToi));
 
 /** Chỉ phản hồi của lần gọi mới nhất được vẽ. */
 export function boChonMoiNhat(): { batDau(): number; conMoi(so: number): boolean } {

@@ -17,8 +17,9 @@ const TRE_TINH_THU_MS = 500;
  * của tiêu đề `h3` dựng ở đây. `layThan()` trả null ⇒ không gọi, khối ẩn. `sauKhiVe(k)` chạy sau mỗi lần vẽ (màn ẩn / hiện hàng phí cũ theo R6 của điều phối) — chữ ký thêm
  * trường này so với kế hoạch (R12 của điều phối); nó KHÔNG được gọi lại `capNhat()`, kẻo thành vòng gọi máy chủ không dứt.
  * Phiên hết hạn: `api()` đưa về đăng nhập như mọi lời gọi khác của màn (R12 của điều phối) — form đã có bản chụp ADR-0192.
+ * `huy()` (m1 của lượt soát Task 3): bỏ hẹn giờ đang chờ — màn gọi lúc BẮT ĐẦU lưu, vì hẹn giờ đã đặt trước đó vẫn sẽ chạy dù `recompute()` không đặt hẹn mới khi đang lưu.
  */
-export function taoKhoiTinhThu(v: { layThan: () => { services: unknown[]; tuCach?: unknown } | null; noiVe: readonly HTMLElement[]; sauKhiVe?: (k: KhoiTinhThu) => void }): { capNhat(): void } {
+export function taoKhoiTinhThu(v: { layThan: () => { services: unknown[]; tuCach?: unknown } | null; noiVe: readonly HTMLElement[]; sauKhiVe?: (k: KhoiTinhThu) => void }): { capNhat(): void; huy(): void } {
   const boChon = boChonMoiNhat();
   let hen: ReturnType<typeof setTimeout> | undefined;
   let daVe = "";
@@ -47,6 +48,10 @@ export function taoKhoiTinhThu(v: { layThan: () => { services: unknown[]; tuCach
     capNhat() {
       clearTimeout(hen);
       hen = setTimeout(() => void tinh(), TRE_TINH_THU_MS);
+    },
+    huy() {
+      clearTimeout(hen);
+      hen = undefined;
     },
   };
 }
