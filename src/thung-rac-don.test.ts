@@ -554,7 +554,8 @@ test("m1: hàm «đơn đã có tiền» ném lỗi → người có mã nhận 
   assert.throws(() => setup({ tiemNemLoi: "mocToiThieu" }), /chỉ được làm hỏng/, "khung thử không cho làm hỏng hàm tiêm khác");
 });
 
-// Xoá nhiều đơn (đặc tả docs/superpowers/specs/2026-12-05-xoa-nhieu-don.md): lệnh Xoá nhận cờ `nhieuDon` — chỉ SIẾT: đòi ô `data.trash.bulk` và từ chối đơn đã có tiền.
+// Xoá nhiều đơn (đặc tả 2026-12-05-xoa-nhieu-don, đợt 2 2026-12-06-xoa-nhieu-don-dot-2): lệnh Xoá nhận cờ `nhieuDon` — chỉ SIẾT: đòi ô `data.trash.bulk` (đợt 2 T1: đơn có tiền KHÔNG còn bị bỏ qua).
+// Lệnh Huỷ đơn nhận cùng cờ (T2): đòi ô `data.trash.bulk` và từ chối đơn có tiền (câu 1 = A).
 const xoaNhieu = (w: W, as: string, id: string, nhieuDon: unknown = true) => w.call("POST", `/api/orders/${id}/xoa`, { as, body: { lyDo: LY_DO, nhieuDon } });
 const thuTien = async (w: W, id: string) => {
   const r = await w.call("POST", `/api/orders/${id}/payments`, { as: ACC, body: { soTien: 100000, hinhThuc: "CASH", nguoiThu: "cong_ty" } });
@@ -573,7 +574,7 @@ test("xoá nhiều: người chỉ có «Quyền xoá» gửi cờ → 403 khong
   assert.equal((await xoa(w, QT, d.id)).status, 200);
 });
 
-test("xoá nhiều: Toàn quyền — đơn sạch xoá được (một dòng nhật ký); đơn đã có tiền bị bỏ qua 409, tiền và đơn nguyên; xoá lẻ đơn đó vẫn được", async () => {
+test("xoá nhiều (đợt 2, T1): Toàn quyền — đơn sạch và đơn đã có tiền đều xoá được (một dòng nhật ký mỗi đơn); tiền giữ nguyên trong sổ", async () => {
   const w = setup();
   const sach = await donXacNhan(w, A);
   const tien = await donXacNhan(w, A);
@@ -581,56 +582,87 @@ test("xoá nhiều: Toàn quyền — đơn sạch xoá được (một dòng nh
   assert.equal((await xoaNhieu(w, SUP, sach.id)).status, 200);
   assert.equal(soNhatKy(w, sach.id, "order_trashed"), 1);
   const r = await xoaNhieu(w, SUP, tien.id);
-  assert.equal(r.status, 409, r.text);
-  assert.equal(ma(r), "bo_qua_don_co_tien");
-  assert.equal(soDongMo(w, tien.id), 0);
+  assert.equal(r.status, 200, r.text);
+  assert.equal(soNhatKy(w, tien.id, "order_trashed"), 1);
   assert.equal(dem(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ?", tien.id), 1);
-  assert.equal((await xoa(w, SUP, tien.id)).status, 200);
+  const nhap = await lap(w, SUP, [svc("ZB1", inDays(3))]);
+  w.sqlite.prepare("UPDATE orders SET declared_deposit = 100000 WHERE id = ?").run(nhap.id);
+  assert.equal((await xoaNhieu(w, SUP, nhap.id)).status, 200, "nháp có lời khai đặt cọc cũng xoá được");
 });
 
-// Ghim dòng `if (nhieu && coTien) return BO_QUA_CO_TIEN()` của src/modules/orders/thung-rac-route.ts (người kiểm lượt 3, báo cáo 2026-12-06 mục 4): bỏ dòng đó thì câu gác
-// trong lô vẫn chặn, nhưng đơn VỪA có tiền VỪA còn vé sẽ báo «còn vé» thay vì «đã có tiền» — người bấm sẽ đi huỷ đơn, trong khi đơn có tiền phải mở riêng để xoá.
-test("xoá nhiều: đơn vừa đã thu tiền vừa còn vé đã cấp → lý do là «đã có tiền» (409 bo_qua_don_co_tien), không phải «còn vé»; không ghi gì", async () => {
+/** Gắn một vé đã cấp (chưa đóng) cho dịch vụ đầu của đơn. */
+function ganVe(w: W, orderId: string, tag: string) {
+  const at = new Date().toISOString();
+  const dv = (w.q("SELECT id FROM order_service WHERE order_id = ?", orderId)[0] as { id: string }).id;
+  w.sqlite.prepare("INSERT INTO vdt_batch (id, catalog_code, pax_group, printed_name, status, created_at, updated_at) VALUES (?, 'ZB1', 'ADULT', 'Vé thử', 'ACTIVE', ?, ?)").run(`lo-${tag}`, at, at);
+  w.sqlite.prepare(`INSERT INTO vdt_ticket (id, batch_id, ticket_code, valid_from, valid_to, storage_key, content_kind, byte_size, content_hash, stored_at, status, created_at, updated_at)
+     VALUES (?, ?, ?, '2026-01-01', '2099-12-31', 'k', 'image/png', 10, 'h', ?, 'AVAILABLE', ?, ?)`).run(`ve-${tag}`, `lo-${tag}`, `BI.MAT.${tag}`, at, at, at);
+  w.sqlite.prepare("UPDATE vdt_ticket SET status = 'ALLOCATED' WHERE id = ?").run(`ve-${tag}`);
+  w.sqlite.prepare(`INSERT INTO vdt_allocation (id, ticket_id, order_id, order_service_id, pax_group, slot_no, allocated_at, created_at, updated_at) VALUES (?, ?, ?, ?, 'ADULT', 1, ?, ?, ?)`)
+    .run(`pb-${tag}`, `ve-${tag}`, orderId, dv, at, at, at);
+}
+const veMo = (w: W, orderId: string) => dem(w, "SELECT count(*) AS n FROM vdt_allocation WHERE order_id = ? AND released_at IS NULL", orderId);
+const trangThai = (w: W, id: string) => (w.q("SELECT status FROM orders WHERE id = ?", id)[0] as { status: string }).status;
+const huyNhieu = (w: W, as: string, id: string, nhieuDon: unknown = true, status = "cancelled") =>
+  w.call("POST", `/api/orders/${id}/status`, { as, body: { status, lyDo: "OTHER", ghiChu: "Xoá nhiều đơn", nhieuDon } });
+
+test("xoá nhiều (đợt 2, T2): đơn còn vé, chưa có tiền — xoá báo còn vé; huỷ kiểu nhiều đơn trả vé về kho; xoá lại được; đủ nhật ký huỷ và xoá", async () => {
+  const w = setup();
+  const d = await donXacNhan(w, A);
+  ganVe(w, d.id, "H1");
+  const r1 = await xoaNhieu(w, SUP, d.id);
+  assert.equal(ma(r1), "don_con_ve_mo", r1.text);
+  const h = await huyNhieu(w, SUP, d.id);
+  assert.equal(h.status, 200, h.text);
+  assert.equal(trangThai(w, d.id), "cancelled");
+  assert.equal(veMo(w, d.id), 0, "vé đã trả");
+  assert.equal(soNhatKy(w, d.id, "cancelled"), 1);
+  const r2 = await xoaNhieu(w, SUP, d.id);
+  assert.equal(r2.status, 200, r2.text);
+  assert.equal(soNhatKy(w, d.id, "order_trashed"), 1);
+});
+
+test("xoá nhiều (đợt 2, câu 1 = A): đơn vừa đã thu tiền vừa còn vé — xoá báo còn vé; huỷ kiểu nhiều đơn bị từ chối 409 bo_qua_don_co_tien; đơn, vé, tiền nguyên; huỷ tay (không cờ) vẫn theo đường cũ", async () => {
   const w = setup();
   const d = await donXacNhan(w, A);
   await thuTien(w, d.id);
-  const at = new Date().toISOString();
-  const dv = (w.q("SELECT id FROM order_service WHERE order_id = ?", d.id)[0] as { id: string }).id;
-  w.sqlite.prepare("INSERT INTO vdt_batch (id, catalog_code, pax_group, printed_name, status, created_at, updated_at) VALUES ('lo-tt', 'ZB1', 'ADULT', 'Vé thử', 'ACTIVE', ?, ?)").run(at, at);
-  w.sqlite.prepare(`INSERT INTO vdt_ticket (id, batch_id, ticket_code, valid_from, valid_to, storage_key, content_kind, byte_size, content_hash, stored_at, status, created_at, updated_at)
-     VALUES ('ve-tt', 'lo-tt', 'BI.MAT.TT', '2026-01-01', '2099-12-31', 'k', 'image/png', 10, 'h', ?, 'AVAILABLE', ?, ?)`).run(at, at, at);
-  w.sqlite.prepare("UPDATE vdt_ticket SET status = 'ALLOCATED' WHERE id = 've-tt'").run();
-  w.sqlite.prepare(`INSERT INTO vdt_allocation (id, ticket_id, order_id, order_service_id, pax_group, slot_no, allocated_at, created_at, updated_at) VALUES ('pb-tt', 've-tt', ?, ?, 'ADULT', 1, ?, ?, ?)`)
-    .run(d.id, dv, at, at, at);
-  const r = await xoaNhieu(w, SUP, d.id);
-  assert.equal(r.status, 409, r.text);
-  assert.equal(ma(r), "bo_qua_don_co_tien");
-  assert.equal(soDongMo(w, d.id), 0);
+  ganVe(w, d.id, "H2");
+  assert.equal(ma(await xoaNhieu(w, SUP, d.id)), "don_con_ve_mo");
+  const h = await huyNhieu(w, SUP, d.id);
+  assert.equal(h.status, 409, h.text);
+  assert.equal(ma(h), "bo_qua_don_co_tien");
+  assert.equal(h.json.error.message, "Đơn đã có tiền mà còn vé hoặc khách trên chuyến: huỷ tay trước để Kế toán lo phần tiền.");
+  assert.equal(trangThai(w, d.id), "confirmed");
+  assert.equal(veMo(w, d.id), 1);
+  const nhap = await lap(w, SUP, [svc("ZB1", inDays(3))]);
+  w.sqlite.prepare("UPDATE orders SET declared_deposit = 100000 WHERE id = ?").run(nhap.id);
+  assert.equal(ma(await huyNhieu(w, SUP, nhap.id)), "bo_qua_don_co_tien", "lời khai đặt cọc tính là có tiền");
 });
 
-test("xoá nhiều: khoản thu chen GIỮA lúc kiểm và lúc ghi → 409 bo_qua_don_co_tien, cả lô lui", async () => {
+test("xoá nhiều (đợt 2, T2): khoản thu chen GIỮA lúc kiểm và lúc ghi lô huỷ → 409 bo_qua_don_co_tien, cả lô lui (đơn vẫn xác nhận, vé vẫn giữ)", async () => {
   const w = setup();
   const d = await donXacNhan(w, A);
-  w.chenTruocLo(laLoXoa, () => thuTien(w, d.id));
-  const r = await xoaNhieu(w, SUP, d.id);
-  assert.equal(r.status, 409, r.text);
-  assert.equal(ma(r), "bo_qua_don_co_tien");
-  assert.equal(soDongMo(w, d.id), 0);
+  ganVe(w, d.id, "H3");
+  w.chenTruocLo((stmts: { sql: string }[]) => stmts.some((x) => /INSERT INTO ord_cancel_reason/.test(x.sql)), () => thuTien(w, d.id));
+  const h = await huyNhieu(w, SUP, d.id);
+  assert.equal(h.status, 409, h.text);
+  assert.equal(ma(h), "bo_qua_don_co_tien");
+  assert.equal(trangThai(w, d.id), "confirmed");
+  assert.equal(veMo(w, d.id), 1);
 });
 
-test("xoá nhiều: nháp có lời khai đặt cọc bị bỏ qua; lời khai cọc chen GIỮA lúc kiểm và lúc ghi → 409 bo_qua_don_co_tien, cả lô lui", async () => {
+test("xoá nhiều (đợt 2, T2): người chỉ có «Quyền xoá» gửi cờ khi huỷ → 403 khong_co_quyen_xoa_nhieu, đơn nguyên; cờ sai kiểu hoặc gửi cùng «xác nhận» → 400; không cờ thì huỷ như cũ", async () => {
   const w = setup();
-  const coc = (id: string) => w.sqlite.prepare("UPDATE orders SET declared_deposit = 100000 WHERE id = ?").run(id);
+  const d = await donXacNhan(w, A);
+  const r = await huyNhieu(w, QT, d.id);
+  assert.equal(r.status, 403, r.text);
+  assert.equal(ma(r), "khong_co_quyen_xoa_nhieu");
+  assert.equal((await huyNhieu(w, SUP, d.id, "true")).status, 400);
   const nhap = await lap(w, SUP, [svc("ZB1", inDays(3))]);
-  coc(nhap.id);
-  const r1 = await xoaNhieu(w, SUP, nhap.id);
-  assert.equal(ma(r1), "bo_qua_don_co_tien", r1.text);
-  const d = await lap(w, SUP, [svc("ZB1", inDays(3))]);
-  w.chenTruocLo(laLoXoa, () => { coc(d.id); });
-  const r2 = await xoaNhieu(w, SUP, d.id);
-  assert.equal(r2.status, 409, r2.text);
-  assert.equal(ma(r2), "bo_qua_don_co_tien");
-  assert.equal(soDongMo(w, nhap.id) + soDongMo(w, d.id), 0);
+  assert.equal((await huyNhieu(w, SUP, nhap.id, true, "confirmed")).status, 400);
+  assert.equal(trangThai(w, d.id), "confirmed");
+  const thuong = await w.call("POST", `/api/orders/${d.id}/status`, { as: QT, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } });
+  assert.equal(thuong.status, 200, thuong.text);
 });
 
 test("xoá nhiều: cờ không phải đúng / sai (vd chữ \"true\") → 400, không ghi gì (không âm thầm thành xoá lẻ)", async () => {

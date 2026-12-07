@@ -79,7 +79,7 @@ import type { ChanKhaiLai } from "../../shared/dat-coc-kieu";
 import { CAN_YEU_CAU, GIA_DANH_MUC, MOC_CHUA_CO, NOT_ACTING_FOR_ORG, RACED, chanGhiNhap, conThayMatToChuc, quyenGhiNhap, STALE, BAN_CU, TRANSFER_DISABLED, TRANSFER_FEE_NOT_ALLOWED, TRAN_GIAM_GIA, catChoXetDuyet, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, dichLoiXacNhan, kemChupXacNhan, khoaKhiCho, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tienChoHoaHong, tinhCanXacNhan, xacNhanTrenDon, type KetQuaLenhDon } from "./xac-nhan-chung";
 import { PHAI_GUI_DON, phaiGuiDon, xacNhanRoutes } from "./xac-nhan-route";
 import { thanhVienRoutes } from "./thanh-vien-route";
-import { nhapThungRacChoToanQuyen, thungRacRoutes, xetDonDaXoa } from "./thung-rac-route";
+import { congHuyNhieuDon, laChanTienHuyNhieu, nhapThungRacChoToanQuyen, thungRacRoutes, xetDonDaXoa } from "./thung-rac-route";
 import { congCungMua, congLuatBan, congNgungBanNgay } from "./cong-ban";
 import { congDoiBenDatTraSau, congHuyTraSau, congSuaTangTraSau, congTraSauKhiLuu, dichLoiLoHuy, dichLoiTraSau, VE_CHUA_SOAN_DUOC, type HamNoTraSau, type HamTraSau, type NguoiGuiTraSau } from "./tra-sau-cong";
 import { thanLapDonKhiAn, thanNhapKhiAn, type AnKhach } from "./an-thong-tin-khach";
@@ -2327,7 +2327,7 @@ export const ordersModule: AppModule = {
       return json({ order: (await loadOrderView(env.DB, id, xemDuDatGap(staff)))! } satisfies OrderResponse);
     }),
 
-    route("POST", "/api/orders/:id/status", "orders", async ({ chanGhiDonDaXoa, env, request, params, staff, isAssigned, baoThayDoi, mocToiThieu, dongBoChuyen, capVeSauXacNhan, traVeKhiHuy, cauCocKhiXacNhan, banHang, kiemTraSau, cauGacPhienBanTraSau, traSauCuaDon, veDaMoCuaDon, veHangNgoaiDaMoCuaDon, benDangThayMat, laQuanLyCuaBen, cheDoThanhVien }) => {
+    route("POST", "/api/orders/:id/status", "orders", async ({ chanGhiDonDaXoa, env, request, params, staff, isAssigned, baoThayDoi, mocToiThieu, dongBoChuyen, capVeSauXacNhan, traVeKhiHuy, cauCocKhiXacNhan, banHang, kiemTraSau, cauGacPhienBanTraSau, traSauCuaDon, veDaMoCuaDon, veHangNgoaiDaMoCuaDon, benDangThayMat, laQuanLyCuaBen, cheDoThanhVien, donDaCoTien, cauChanDonCoTien }) => {
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
       const body = await readJson(request);
@@ -2347,6 +2347,9 @@ export const ordersModule: AppModule = {
       if (meta.deliveredAt) return DA_GIAO();
       const from = meta.status;
       if (!canTransition(from, to)) return error(409, "invalid_transition", cauKhongDoiDuocTrangThai(from, to)); // nhãn tiếng Việt, không mã thô (Task 14, nợ (g)); mã `invalid_transition` giữ nguyên
+      // Xoá nhiều đơn đợt 2 (T2, câu 1 = A): cờ `nhieuDon` chỉ siết — đòi ô `data.trash.bulk`, đơn có tiền bị từ chối; câu gác tiền nối CUỐI lô huỷ (sau mọi câu của đơn, không đổi chỉ số câu).
+      const nhieu = await congHuyNhieuDon(env.DB, staff, body, id, to, { donDaCoTien, cauChanDonCoTien });
+      if ("loi" in nhieu) return nhieu.loi;
 
       let dongBo: DongBoChuyenDto | undefined;
       if (to === "cancelled") {
@@ -2363,10 +2366,10 @@ export const ordersModule: AppModule = {
         const khepMoi = cauKhepLoiMoi(banHang, { orderId: id, outcome: "HUY_DON", at: nextStamp(meta.updatedAt), actorId: staff.id, auditId: huy.auditId });
         const traVe = await traVeKhiHuy(id, "DON_HUY", congHuy.qua.chanVeDaMo);
         if (traVe === null) return VE_CHUA_SOAN_DUOC(); // Task 5 việc B: thiếu câu bảo vệ thì không chạy lô
-        const dong = await dongBoChuyen({ orderId: id, auditIdDon: huy.auditId, bayGioMs: Date.now(), sau: { trangThai: "cancelled" }, cauDon: [...huy.cau, ...traVe, khepMoi] }); // ADR-0153: trả vé cùng nguyên tử với việc huỷ
+        const dong = await dongBoChuyen({ orderId: id, auditIdDon: huy.auditId, bayGioMs: Date.now(), sau: { trangThai: "cancelled" }, cauDon: [...huy.cau, ...traVe, khepMoi, ...nhieu.gac] }); // ADR-0153: trả vé cùng nguyên tử với việc huỷ
         let r: KetQuaLenhDon;
         // ADR-0170 Đ3 + kế hoạch 2026-11-05 Task 2: vé vừa mở xen giữa (người giữ quyền Đối tác, hoặc đơn Trả sau còn nợ) ⇒ câu bảo vệ trong lô làm cả lô lui; câu gác phiên bản thua ⇒ 409.
-        try { r = await chayLoNoiChuyen(env.DB, dong, huy.thang); } catch (e) { const res = dichLoiLoHuy(e, congHuy.qua, holdsPartner(staff)); if (res) return res; throw e; }
+        try { r = await chayLoNoiChuyen(env.DB, dong, huy.thang); } catch (e) { const res = (nhieu.gac.length > 0 ? laChanTienHuyNhieu(e) : null) ?? dichLoiLoHuy(e, congHuy.qua, holdsPartner(staff)); if (res) return res; throw e; }
         if (r.kq === "loi") return r.res;
         if (r.kq === "thua") return RACED();
         dongBo = r.dongBoChuyen;

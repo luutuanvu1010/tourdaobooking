@@ -155,7 +155,9 @@ const CHO_PHEP_NHAT_KY = new Set(["web/help.ts"]);
 // Chủ dự án duyệt 05/12/2026 (chat ở phiên thi công), nguyên văn «Duyệt nới». Trần = đúng số đo.
 // Nới 124.971 → 125.420 (+449): sửa theo người chấm giao diện và kiểm độc lập (bảng chọn dùng khung danh sách, kết quả ghi tên khách và mở được đơn, câu hỏi chung của hộp Xoá).
 // Chủ dự án duyệt 05/12/2026 (chat ở phiên thi công), nguyên văn «Duyệt nới». Trần = đúng số đo.
-const TRAN_ORDERS = 125_420;
+// Nới 125.420 → 127.354 (+1.934, đặc tả 2026-12-06-xoa-nhieu-don-dot-2, T3): «Chọn tất cả», luồng «huỷ trước khi xoá» và nhóm «Đã huỷ, chưa xoá» của bảng kết quả.
+// Chủ dự án duyệt 06/12/2026 cùng đặc tả («Duyệt cả hai, chọn A»; T3: trần tối đa 128.000 byte). Trần = đúng số đo trên mã đã gộp main 9a063ef82.
+const TRAN_ORDERS = 127_354;
 
 function dung(trang: string) {
   const r = buildSync({

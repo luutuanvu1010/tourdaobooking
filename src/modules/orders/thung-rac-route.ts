@@ -19,6 +19,35 @@ import {
 
 const KHONG_THAY = () => error(404, "not_found", "Không tìm thấy đơn.");
 const BO_QUA_CO_TIEN = () => error(409, "bo_qua_don_co_tien", CAU_XOA_NHIEU.bo_qua_don_co_tien);
+/** Cờ `nhieuDon` của thân lệnh: thiếu ⇒ false; đúng / sai ⇒ giá trị; kiểu khác ⇒ «sai» (400, không âm thầm coi là lệnh lẻ). */
+const docCoNhieuDon = (raw: unknown): boolean | "sai" => {
+  const co = (raw as { nhieuDon?: unknown } | null)?.nhieuDon;
+  return co === undefined ? false : typeof co === "boolean" ? co : "sai";
+};
+
+/**
+ * CỔNG «HUỶ ĐƠN» KIỂU NHIỀU ĐƠN (đặc tả 2026-12-06-xoa-nhieu-don-dot-2, T2; câu 1 = A) — `POST /api/orders/:id/status` gọi ở nhánh huỷ, SAU mọi cổng chung của lệnh huỷ. Cờ CHỈ SIẾT:
+ * thiếu cờ ⇒ `{ gac: [] }` (huỷ như cũ); cờ sai kiểu, hoặc cờ đi cùng «xác nhận» ⇒ 400; thiếu ô `data.trash.bulk` ⇒ 403; đơn có tiền (CÙNG định nghĩa với lệnh Xoá: billing không trả
+ * đúng `false`, hoặc có lời khai đặt cọc) ⇒ 409 `bo_qua_don_co_tien` — huỷ đơn đã thu tiền kéo theo quyết định hoàn / giữ cọc, việc của người làm tay. Qua cổng ⇒ hai câu gác tiền
+ * (của billing và của orders) để nơi gọi nối vào lô huỷ: tiền chen giữa lúc kiểm và lúc ghi thì cả lô lui (`laChanTienHuyNhieu` dịch lỗi).
+ */
+export async function congHuyNhieuDon(
+  db: D1Database, staff: PermissionHolder, raw: unknown, id: string, to: string,
+  h: { donDaCoTien: (orderId: string) => Promise<boolean | null>; cauChanDonCoTien: (orderId: string) => D1PreparedStatement | null },
+): Promise<{ loi: Response } | { gac: D1PreparedStatement[] }> {
+  const co = docCoNhieuDon(raw);
+  if (co === false) return { gac: [] };
+  if (co === "sai" || to !== "cancelled") return { loi: error(400, "invalid_input", "Yêu cầu huỷ không hợp lệ.") };
+  if (!can(staff, "data.trash.bulk")) return { loi: error(403, "khong_co_quyen_xoa_nhieu", CAU_XOA_NHIEU.khong_co_quyen_xoa_nhieu) };
+  const [coDongTien, don] = await Promise.all([h.donDaCoTien(id), donDeXoa(db, id)]);
+  if (!don) return { loi: KHONG_THAY() };
+  if (don.declared_deposit > 0 || coDongTien === true) return { loi: BO_QUA_CO_TIEN() };
+  const gacTien = h.cauChanDonCoTien(id);
+  if (coDongTien === null || gacTien === null) return { loi: error(503, "unavailable", "Chưa kiểm được tiền của đơn. Thử lại sau ít phút.") };
+  return { gac: [gacTien, cauChanLoiKhaiCoc(db, id)] };
+}
+/** Lô huỷ kiểu nhiều đơn lui vì câu gác tiền ⇒ 409 `bo_qua_don_co_tien`; lỗi khác ⇒ null (nơi gọi dịch tiếp). */
+export const laChanTienHuyNhieu = (e: unknown): Response | null => (loaiChanXoa(e) === "tien" ? BO_QUA_CO_TIEN() : null);
 /** ADR-0238 Phần 2 (Task 6, ruling 10c): một BÊN của đơn (COT_BEN_DON) đang ở Thùng rác ⇒ đơn khôi phục sẽ trỏ hồ sơ đã xoá. Câu chờ chủ chọn (Task 7 Bước 3 khai bảng tham chiếu). */
 const KHOI_PHUC_HO_SO_TRUOC = () => error(409, "ho_so_cua_don_da_xoa", "Một hồ sơ của đơn này (bên đặt, bên thay mặt hoặc bên trong phần đối tác) đang ở mục dữ liệu đã xoá. Hãy khôi phục hồ sơ đó trước, rồi khôi phục đơn.");
 /** 503: chỉ nhắc «tiền» khi luật «đơn có tiền chỉ Toàn quyền xoá» áp cho người gọi (`luatDonCoTienApCho`) — Toàn quyền không cần kiểm tiền để xoá (Task 8, điểm hoãn từ soát Task 3). */
@@ -53,7 +82,7 @@ export const thungRacRoutes = () => [
   }),
 
   // XOÁ (Đ1, Đ3, Đ4): thứ tự mã CỐ ĐỊNH — 403 thiếu mã (trước mọi câu đọc) → 404 (mã sai / không có đơn / nháp của người khác) → 403 phạm vi / đơn có tiền (quyenXoaDon)
-  // → (cờ `nhieuDon`: 400 sai kiểu → 403 thiếu `data.trash.bulk`) → 400 lý do có số điện thoại / quá dài (để trống thì qua) → 409 đã ở Thùng rác → (cờ `nhieuDon`: 503 chưa đọc được tiền / 409 bỏ qua đơn có tiền) → 503 không kiểm được → 409 còn khách trên chuyến chưa kết thúc → 409 còn vé đã cấp chưa đóng → lô ghi (câu gác → chèn → nhật ký).
+  // → (cờ `nhieuDon`: 400 sai kiểu → 403 thiếu `data.trash.bulk`) → 400 lý do có số điện thoại / quá dài (để trống thì qua) → 409 đã ở Thùng rác → 503 không kiểm được → 409 còn khách trên chuyến chưa kết thúc → 409 còn vé đã cấp chưa đóng → lô ghi (câu gác → chèn → nhật ký).
   route("POST", "/api/orders/:id/xoa", "office", async ({ env, request, params, staff, isAssigned, donDaCoTien, donConKhachTrenChuyenMo, donConVeMo, cauChanKhachTrenChuyen, cauChanVeMo, cauChanDonCoTien }) => {
     if (!can(staff, "data.trash")) return error(403, "khong_co_quyen_xoa", CAU_TU_CHOI_XOA.khong_co_quyen_xoa);
     const id = params.id!;
@@ -67,18 +96,16 @@ export const thungRacRoutes = () => [
     const quyen = quyenXoaDon(staff, { ownerId: don.staff_id, assigned, coTien });
     if (!quyen.duoc) return error(403, quyen.ma, CAU_TU_CHOI_XOA[quyen.ma]);
     const raw = await readJson(request);
-    // Xoá nhiều đơn (đặc tả 2026-12-05): cờ `nhieuDon` CHỈ SIẾT — đòi ô `data.trash.bulk`, đơn đã có tiền bị bỏ qua kể cả với người xoá lẻ được. Sai kiểu ⇒ 400, không âm thầm coi là xoá lẻ.
-    const co = (raw as { nhieuDon?: unknown } | null)?.nhieuDon;
-    if (co !== undefined && typeof co !== "boolean") return error(400, "invalid_input", "Yêu cầu xoá không hợp lệ.");
-    const nhieu = co === true;
-    if (nhieu && !can(staff, "data.trash.bulk")) return error(403, "khong_co_quyen_xoa_nhieu", CAU_XOA_NHIEU.khong_co_quyen_xoa_nhieu);
+    // Xoá nhiều đơn (đặc tả 2026-12-05): cờ `nhieuDon` CHỈ SIẾT — đòi ô `data.trash.bulk`. Sai kiểu ⇒ 400, không âm thầm coi là xoá lẻ.
+    const co = docCoNhieuDon(raw);
+    if (co === "sai") return error(400, "invalid_input", "Yêu cầu xoá không hợp lệ.");
+    if (co && !can(staff, "data.trash.bulk")) return error(403, "khong_co_quyen_xoa_nhieu", CAU_XOA_NHIEU.khong_co_quyen_xoa_nhieu);
     const loiLyDo = kiemLyDoTuyChon(lyDoCua(raw)); // chủ 3/12: Xoá không bắt buộc lý do (ADR-0238 «Bổ sung sau duyệt»)
     if (loiLyDo) return error(400, "ly_do", loiLyDo);
     const lyDo = lyDoXoaDeLuu(lyDoCua(raw));
     if (await donTrongThungRac(env.DB, id)) return DA_XOA();
-    const luatTien = nhieu || luatDonCoTienApCho(staff);
-    if (nhieu && coDongTien === null && don.declared_deposit <= 0) return CHUA_KIEM_DUOC(true); // chưa đọc được tiền: không nói «đã có tiền»
-    if (nhieu && coTien) return BO_QUA_CO_TIEN();
+    // Đợt 2 (đặc tả 2026-12-06-xoa-nhieu-don-dot-2, T1): cờ `nhieuDon` KHÔNG còn bỏ qua đơn có tiền — luật tiền chỉ còn là luật của người gọi (quyenXoaDon), như xoá lẻ.
+    const luatTien = luatDonCoTienApCho(staff);
     // ADR-0164 Đ2 (giữ nguyên ở ADR-0238; chủ chọn C3 — hiểu HẸP): không còn khách trên chuyến chưa kết thúc, không còn vé đã cấp chưa đóng. Nói rõ còn vướng gì.
     const [khach, ve] = await Promise.all([donConKhachTrenChuyenMo(id), donConVeMo(id)]);
     if (khach === null || ve === null) return CHUA_KIEM_DUOC(luatTien);
@@ -101,7 +128,7 @@ export const thungRacRoutes = () => [
     } catch (e) {
       if (laVaDongMoThungRac(e)) return DA_XOA(); // hai lệnh Xoá cùng lúc: chỉ mục «một dòng mở mỗi đơn»
       const chan = loaiChanXoa(e);
-      if (chan === "tien") return nhieu ? BO_QUA_CO_TIEN() : error(403, "don_co_tien", CAU_TU_CHOI_XOA.don_co_tien);
+      if (chan === "tien") return error(403, "don_co_tien", CAU_TU_CHOI_XOA.don_co_tien);
       if (chan === "khach") return CON_KHACH(await donConKhachTrenChuyenMo(id)); // đọc lại để nói đúng số
       if (chan === "ve") return CON_VE(await donConVeMo(id));
       throw e;

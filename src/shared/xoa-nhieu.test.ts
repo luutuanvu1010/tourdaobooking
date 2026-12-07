@@ -1,7 +1,7 @@
 // Luật thuần «Xoá nhiều đơn» (đặc tả 2026-12-05-xoa-nhieu-don): xoá LẦN LƯỢT, đơn bị máy chủ từ chối thì bỏ qua kèm lý do; không rõ kết quả thì dừng.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TOI_DA_XOA_NHIEU, cauTongKet, chayXoaNhieu, thanLenhXoaNhieu } from "./xoa-nhieu.ts";
+import { TOI_DA_XOA_NHIEU, cauTongKet, chayXoaNhieu, chonTatCa, thanLenhHuyNhieu, thanLenhXoaNhieu } from "./xoa-nhieu.ts";
 
 const don = (...ma: string[]) => ma.map((m) => ({ id: m.toLowerCase(), maDon: m }));
 const loi = (status: number, code: string, message: string) => Object.assign(new Error(message), { status, code });
@@ -89,4 +89,69 @@ test("báo tiến độ trước mỗi đơn", async () => {
   const moc: string[] = [];
   await chayXoaNhieu(don("A", "B"), async () => {}, (i, n) => moc.push(`${i}/${n}`));
   assert.deepEqual(moc, ["1/2", "2/2"]);
+});
+
+// Đợt 2 (đặc tả 2026-12-06-xoa-nhieu-don-dot-2): đơn còn vé / còn khách ⇒ máy huỷ trước (lệnh Huỷ đơn có sẵn) rồi xoá lại MỘT lần.
+test("đợt 2: còn vé ⇒ huỷ rồi xoá lại; huỷ bị từ chối ⇒ bỏ qua kèm câu của lệnh huỷ; xoá lại vẫn vướng khách ⇒ «đã huỷ, chưa xoá»", async () => {
+  const daHuy = new Set<string>();
+  const goi: string[] = [];
+  const kq = await chayXoaNhieu(
+    don("A", "C", "D", "E", "F"),
+    async (id) => {
+      goi.push(`xoa:${id}`);
+      if (id === "c" && !daHuy.has(id)) throw loi(409, "don_con_ve_mo", "Còn 2 vé đã cấp chưa đóng.");
+      if (id === "d" || id === "e") throw loi(409, "don_con_ve_mo", "Còn 1 vé đã cấp chưa đóng.");
+      if (id === "f") throw loi(409, "don_con_khach_tren_chuyen", "Còn 3 khách trên chuyến chưa chạy xong.");
+    },
+    undefined,
+    async (id) => {
+      goi.push(`huy:${id}`);
+      if (id === "d") throw loi(409, "bo_qua_don_co_tien", "Đơn đã có tiền mà còn vé hoặc khách trên chuyến: huỷ tay trước để Kế toán lo phần tiền.");
+      if (id === "e") throw loi(409, "ve_da_dung", "Vé khách đã dùng.");
+      daHuy.add(id);
+    },
+  );
+  assert.deepEqual(goi, ["xoa:a", "xoa:c", "huy:c", "xoa:c", "xoa:d", "huy:d", "xoa:e", "huy:e", "xoa:f", "huy:f", "xoa:f"]);
+  assert.deepEqual(kq.daXoa, ["A", "C"]);
+  assert.deepEqual(kq.huyTruoc, ["C"]);
+  assert.deepEqual(kq.boQua, [
+    { maDon: "D", lyDo: "Đơn đã có tiền mà còn vé hoặc khách trên chuyến: huỷ tay trước để Kế toán lo phần tiền." },
+    { maDon: "E", lyDo: "Vé khách đã dùng." },
+  ]);
+  assert.deepEqual(kq.daHuyChuaXoa, [{ maDon: "F", lyDo: "Còn 3 khách trên chuyến chưa chạy xong. Chờ chuyến chạy xong rồi xoá lại." }]);
+  assert.equal(cauTongKet(kq), "Đã xoá 2 đơn (1 đơn máy huỷ trước). Đã huỷ, chưa xoá 1 đơn. Bỏ qua 2 đơn.");
+});
+
+test("đợt 2: đơn đã huỷ sẵn mà còn vé ⇒ lệnh huỷ báo không đổi được trạng thái ⇒ bỏ qua bằng câu của lệnh XOÁ (nói đúng chỗ vướng)", async () => {
+  const kq = await chayXoaNhieu(don("A"), async () => { throw loi(409, "don_con_ve_mo", "Còn 1 vé đã cấp chưa đóng."); }, undefined, async () => {
+    throw loi(409, "invalid_transition", "Không đổi được từ Đã huỷ sang Đã huỷ.");
+  });
+  assert.deepEqual(kq.boQua, [{ maDon: "A", lyDo: "Còn 1 vé đã cấp chưa đóng. Huỷ đơn trước rồi mới xoá." }]);
+});
+
+test("đợt 2: lệnh huỷ mất mạng ⇒ dừng «chưa rõ» (không biết đơn đã huỷ chưa); lệnh huỷ hết phiên ⇒ dừng cả lượt", async () => {
+  const k1 = await chayXoaNhieu(don("A", "B"), async () => { throw loi(409, "don_con_ve_mo", "Còn vé."); }, undefined, async () => { throw new TypeError("fetch failed"); });
+  assert.equal(k1.chuaRo, "A");
+  assert.deepEqual(k1.chuaThu, ["B"]);
+  const k2 = await chayXoaNhieu(don("A", "B"), async () => { throw loi(409, "don_con_ve_mo", "Còn vé."); }, undefined, async () => { throw loi(401, "unauthenticated", "Hết phiên."); });
+  assert.deepEqual(k2.chuaThu, ["A", "B"]);
+  assert.equal(k2.viSaoDung, "Hết phiên.");
+});
+
+test("đợt 2: «Chọn tất cả» — danh sách 80 đơn tick 50 đơn đầu; giữ đơn đã chọn; đủ rồi thì bấm lần nữa bỏ hết; danh sách 3 đơn chọn đủ 3", () => {
+  const ids = Array.from({ length: 80 }, (_, i) => `d${i}`);
+  const a = chonTatCa(ids, new Set());
+  assert.equal(a.size, 50);
+  assert.ok(a.has("d0") && a.has("d49") && !a.has("d50"));
+  const b = chonTatCa(ids, new Set(["d70"]));
+  assert.equal(b.size, 50);
+  assert.ok(b.has("d70") && !b.has("d49"), "đơn đã chọn được giữ, không vượt 50");
+  assert.equal(chonTatCa(ids, a).size, 0);
+  assert.deepEqual([...chonTatCa(["x", "y", "z"], new Set(["y"]))].sort(), ["x", "y", "z"]);
+  assert.equal(chonTatCa(["x", "y", "z"], new Set(["x", "y", "z"])).size, 0);
+});
+
+test("đợt 2: thân lệnh huỷ kiểu nhiều đơn — lý do «Khác» kèm lý do người xoá gõ, trống thì «Xoá nhiều đơn»; cùng mã lượt", () => {
+  assert.deepEqual(thanLenhHuyNhieu("Khách huỷ", "l1"), { status: "cancelled", lyDo: "OTHER", ghiChu: "Khách huỷ", nhieuDon: true, luot: "l1" });
+  assert.equal(thanLenhHuyNhieu("", "l1").ghiChu, "Xoá nhiều đơn");
 });

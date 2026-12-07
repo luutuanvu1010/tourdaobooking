@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Xoá nhiều đơn đợt 2 (đặc tả docs/superpowers/specs/2026-12-06-xoa-nhieu-don-dot-2.md; chủ duyệt 06/12 «Duyệt cả hai, chọn A»; chủ giao sửa 07/12, nguyên văn «hãy sửa
+    // lỗi Còn 1 vé đã cấp chưa đóng, khi thực hiện xóa đơn, làm hàng loạt»). Không migration; đổi mã máy chủ (lệnh Xoá và Huỷ đơn) và gói trang Đơn hàng ⇒ cần triển khai.
+    // Số 3.73 = sau 3.72 đang chạy thật (07/12).
+    version: "3.73",
+    date: "2026-12-07",
+    items: [
+      { kind: "moi", text: "Xoá nhiều đơn: nút «Chọn tất cả» tick một lần mọi đơn đang hiện, tối đa 50 đơn." },
+      { kind: "doi", text: "Xoá nhiều đơn: đơn còn vé hoặc còn khách trên chuyến mà chưa có tiền thì máy tự huỷ đơn (trả vé, rút khách) rồi xoá; đơn đã có tiền vẫn xoá được, tiền giữ nguyên." },
+    ],
+  },
+  {
     // Nợ của xoá nhiều đơn và lỗi cấp vé thay (báo cáo docs/superpowers/specs/2026-12-06-xoa-nhieu-don-ket-qua.md mục 4; mục tiêu chủ đặt 06/12, nguyên văn «hoàn thành phiên ,
     // những việc nào chưa làm thì làm nốt»). Nhánh claude/xoa-nhieu-don-no-3b. Không migration; đổi mã máy chủ và gói trang Đơn hàng ⇒ cần triển khai. Số 3.72 = sau 3.71
     // (đổi tên quyền cao nhất): nhánh này gộp sẵn 3.71 (69725b791) ngày 07/12 theo lời nhờ của phiên điều phối, nên nhập SAU 3.71. Chữ mục không gọi tên quyền.
