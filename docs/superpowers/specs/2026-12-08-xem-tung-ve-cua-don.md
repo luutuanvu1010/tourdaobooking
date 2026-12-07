@@ -34,5 +34,5 @@ Chỉ Quản trị hệ thống bấm xoá nhiều đơn; máy chỉ bỏ lượ
 ## 7. Ghi chú thi công (08/12, lệch so với bản trên)
 - Không có lối bấm «Xem vé của đơn». Thay vào đó: xoá lẻ ở trang đơn bị chặn vì còn vé thì câu báo nối «Đóng hộp này, xem «Từng vé của đơn» ở khối Vé điện tử.» (danh sách nằm ngay trên trang đó); bảng kết quả xoá nhiều vốn đã mở được đơn chưa xoá. Lý do: ít mã hơn, không thêm nút mới cần đặt tên.
 - Số sê-ri thật có dạng «VE_» + 8 chữ cái (không phải «…1234» như ví dụ mục 2).
-- Hộp «Xoá N đơn?» thêm câu «Vé khách đã dùng thì máy bỏ lượt quét trước (lượt vẫn lưu, ghi «đã bỏ»).» để người bấm biết trước. Trang Đơn hàng nặng thêm khoảng 1,3 KB, vượt trần gói: chờ chủ duyệt nới.
+- Hộp «Xoá N đơn?» thêm câu «Vé khách đã dùng thì máy bỏ lượt quét trước (lượt vẫn lưu, ghi «đã bỏ»).» để người bấm biết trước. Trang Đơn hàng nặng thêm khoảng 1,3 KB, vượt trần gói: chủ duyệt 08/12 «Duyệt nới» (trần 128.934).
 - Chọn quá 50 dịch vụ (người kiểm độc lập 3.76 báo lệch nhỏ): dòng nhắc nói «Mỗi lần chuyển hoặc xoá tối đa 50 dịch vụ» thay vì đổi chữ nút xoá.
