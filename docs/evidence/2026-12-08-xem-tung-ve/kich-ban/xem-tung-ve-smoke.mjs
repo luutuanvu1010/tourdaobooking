@@ -43,6 +43,8 @@ const chu = (sel) => `((el) => el ? el.innerText.replace(/\\s+/g, ' ').trim() : 
 const nutTrongDay = (nhan) => `(() => { const b = [...document.querySelectorAll('.sheet-root .sheet-foot button')].find((x) => x.innerText.trim() === ${JSON.stringify(nhan)}); return b ? { co: true, tat: b.disabled } : { co: false }; })()`;
 const bamTrongDay = (nhan) => `(() => { const b = [...document.querySelectorAll('.sheet-root .sheet-foot button')].find((x) => x.innerText.trim() === ${JSON.stringify(nhan)} && !x.disabled); if (!b) return false; b.click(); return true; })()`;
 const loiConsole = (p, ten) => assert.deepEqual(p.consoleErrors.filter((e) => !/40[349]|410|Gone|Not Found/.test(e)), [], `${ten}: lỗi console ${JSON.stringify(p.consoleErrors)}`);
+/** `noCode` của dp-lib, nhưng bỏ số sê-ri vé (VE_ + 8 chữ hoa): số này được hiện có chủ đích như ở Kho vé (ADR-0217; không bí mật). */
+const noCodeTruSeri = noCode.replace("document.querySelector('main').innerText", "document.querySelector('main').innerText.replace(/\\bVE_[A-Z]{8}\\b/g, '')");
 const idCua = (tk) => env.sql(`SELECT id FROM staff WHERE phone = '${tk.phone}'`)[0].id;
 
 async function lap(ten, sdt) {
@@ -92,7 +94,7 @@ try {
       assert.equal(await p.ev(`document.querySelectorAll('[data-khoi="tung-ve"] [data-action="huy-ve"]').length`), 0, "đơn đang xác nhận: không Huỷ vé từng dòng");
       assert.ok((await p.ev(chu('[data-khoi="loi-khuyen-go-ve"]'))).includes("bỏ lượt quét trước, rồi mới huỷ được đơn"));
       assert.ok(await p.ev(noOverflowX), "không tràn ngang");
-      assert.equal(await p.ev(noCode), "", "không lộ mã thô");
+      assert.equal(await p.ev(noCodeTruSeri), "", "không lộ mã thô");
       assert.ok(!(await p.ev("document.body.innerText")).includes("BI.MAT."), "không lộ mã vé");
       await p.ev(`document.querySelector('[data-khoi="tung-ve"]').scrollIntoView({ block: "center" })`);
       await chupKhung(p, `${nhan}a-tung-ve-${khung.width}`);
@@ -150,11 +152,12 @@ try {
     });
   };
 
-  // Dựng cả hai đơn trước khi mở trang (khuôn đợt 2: lập đơn sau lượt trình duyệt đầu từng đứt kết nối).
+  // Lập CẢ HAI đơn trước mọi lệnh SQL gieo: `env.sql` chạy đồng bộ, chặn vòng sự kiện ~1–2 giây ⇒ máy chủ đóng kết nối giữ sẵn, lời `call` kế tiếp gặp ECONNRESET
+  // (đã gặp ba lần 08/12; tests/e2e/lib.mjs `sql` ghi cùng nguyên nhân). Trình duyệt mở kết nối mới nên không vướng.
   const dHep = await lap("Khách Từng Vé Hẹp", "0903 881 001");
+  const dRong = await lap("Khách Từng Vé Rộng", "0903 881 002");
   const seriHep = ganHaiVe(dHep, "1");
   quetVe(dHep, "1");
-  const dRong = await lap("Khách Từng Vé Rộng", "0903 881 002");
   const seriRong = ganHaiVe(dRong, "2");
   quetVe(dRong, "2");
   await luot(MOB, "1", dHep, seriHep);
