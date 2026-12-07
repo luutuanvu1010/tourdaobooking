@@ -32,6 +32,7 @@ import { icon } from "./icons";
 import { initShell, showError } from "./shell";
 import { coNutXoaDichVu } from "../src/shared/du-lieu-da-xoa-hien-thi";
 import { hopXoaCauHinh } from "./xoa-cau-hinh";
+import { hopXoaNhieuDichVu } from "./xoa-nhieu-dich-vu";
 import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
 
 const errorEl = byId("error");
@@ -111,7 +112,9 @@ let nhomDich = "";
 let chonLoi = "";
 /** Tên người cho lịch sử nhóm và lịch sử mẫu đưa đón: `GET /api/staff` tải MỘT lần khi mở màn (lỗi → Map rỗng → "Người dùng cũ"). */
 let tenNguoi: Promise<Map<string, string>> = Promise.resolve(new Map());
-const LO_TOI_DA = 50; // = LO_GAN_TOI_DA của máy chủ (ADR-0058 Đ4)
+const LO_TOI_DA = 50; // = LO_GAN_TOI_DA của máy chủ (ADR-0058 Đ4); cũng là trần xoá nhiều dịch vụ (= TOI_DA_XOA_NHIEU)
+/** Nút «Xoá N dịch vụ» (đặc tả 2026-12-07-xoa-nhieu-dich-vu): gán sau khi có `staff`. */
+let duocXoaNhieu = false;
 
 // ---- Đưa đón theo dịch vụ (bản vẽ M7 docs/design/2026-10-01-dua-don-hanh-khach/; ADR-0054 D10.1, ADR-0076) ----
 /** Mẫu HIỆN HÀNH theo mã (`GET /api/van-chuyen/mau-chang`); mã vắng = Không đưa đón. `null` = chưa tải được → không vẽ chip (không đoán). */
@@ -308,6 +311,17 @@ function renderChon(): void {
   // Phụ, không phải nút nền đặc (trần một nút nền đặc mỗi màn, ADR-0234; từ lô 2 cả «Đồng bộ ngay từ Google Sheet» cũng là nút phụ như bản vẽ — trang không còn nút đặc).
   const nut = h("button", { id: "chuyen-nut", type: "button", class: "nut", "data-cap": "phu", disabled: quaTran }, quaTran ? `Tối đa ${LO_TOI_DA} dịch vụ một lần` : `Chuyển ${n} dịch vụ`);
   nut.addEventListener("click", () => void chuyenNhom(nut));
+  // Xoá nhiều dịch vụ (đặc tả 2026-12-07-xoa-nhieu-dich-vu): chỉ người giữ ô `data.trash.bulk` (Quản trị hệ thống); máy chủ kiểm lại ở từng dịch vụ.
+  const xoaNhieu = duocXoaNhieu && h("button", { id: "xoa-nhieu-dv", type: "button", class: "nut", "data-cap": "phu", "data-tong": "nguy-hiem", "data-action": "xoa-nhieu-dich-vu", disabled: quaTran }, `Xoá ${n} dịch vụ`);
+  if (xoaNhieu) {
+    xoaNhieu.addEventListener("click", () => {
+      const ds = items.filter((it) => chon.has(it.code)).map((it) => ({ code: it.code, ten: tenCua(it) }));
+      hopXoaNhieuDichVu(ds, xoaNhieu, () => {
+        chon.clear();
+        void load();
+      });
+    });
+  }
   const bo = h("button", { id: "bo-chon", type: "button", class: "nut", "data-cap": "loi" }, "Bỏ chọn");
   bo.addEventListener("click", () => {
     chon.clear();
@@ -319,7 +333,7 @@ function renderChon(): void {
     nhanHet,
     dem,
     h("label", { class: "chon-dich" }, "Chuyển sang nhóm", dich),
-    h("div", { class: "chon-nut" }, nut, bo),
+    h("div", { class: "chon-nut" }, nut, xoaNhieu, bo),
     quaTran && h("p", { class: "muted chon-ghi" }, `Mỗi lần chuyển tối đa ${LO_TOI_DA} dịch vụ — bỏ chọn bớt ${n - LO_TOI_DA} dịch vụ.`),
     loiEl,
   );
@@ -1070,6 +1084,7 @@ qEl.addEventListener("input", render);
 filterEl.addEventListener("change", render);
 
 const staff = await initShell();
+duocXoaNhieu = can(staff, "data.trash.bulk");
 if (!can(staff, "admin.manage")) {
   // ADR-0169 Đ4: Quản lý bán hàng dùng màn hẹp; còn lại máy chủ từ chối, trang báo lỗi.
   byId("man-du").hidden = true;

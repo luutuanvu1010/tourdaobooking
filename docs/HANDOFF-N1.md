@@ -2,7 +2,27 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.73 ĐÃ LÊN PRODUCTION (xoá nhiều đơn đợt 2: «Chọn tất cả»; đơn còn vé hoặc còn khách, chưa có tiền, máy huỷ trước rồi xoá; đơn có tiền xoá được, tiền giữ nguyên) — không migration — triển khai 2026-12-07 10:02 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.74 ĐÃ LÊN PRODUCTION (xoá nhiều đơn: sửa nhỏ theo người chấm giao diện; lý do có dãy số không làm hỏng lệnh huỷ trước; bỏ lời khuyên «huỷ đơn trước» sai; sổ bàn giao 3.71–3.73 và kịch bản Chrome đợt 2) — không migration — triển khai 2026-12-07 12:42 giờ Việt Nam
+
+Chủ tự chạy `day-len` (chọn `c`) rồi `trien-khai` trong ô Terminal của phiên thi công đợt 2 (nhánh `worktree-xoa-dot-2`). Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Chủ giao 07/12 «làm tiếp ba việc còn lại trong 1 lượt» (sổ bàn giao 3.73, kịch bản Chrome, ảnh duyệt).
+
+- Ngày giờ: 2026-12-07 12:42 (giờ Việt Nam)
+- Commit: a64d35ea8 Xoá nhiều đơn: khoảng cách nút «Chọn tất cả» bằng đoạn văn, không thêm luật bố cục riêng (trần ADR-0222 Đ7a); trần gói Đơn hàng 127.576
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-07T04:46:36Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/47750747865
+- Migration đã áp: không có
+- Worker Version ID: 6d9d76f5-05bf-4f87-8330-1e7b9cf8889a
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 2 cảnh báo)
+- Phiên bản: 3.74
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 01 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 7 phút 54 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 42 giây (cổng chỉ-đọc 0 phút 11 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 00 giây; deploy 0 phút 26 giây; kiểm sau deploy 0 phút 03 giây); TỔNG 8 phút 43 giây
+- Phiên thi công tự kiểm (07/12 ~12:45): GET công khai `/api/auth/config` báo 3.74, bảo trì vẫn BẬT tới 2026-12-08 07:38 giờ Việt Nam; `/js/orders.js` trên production chứa `xn-tom-tat`.
+- Trước khi nhập: `npm test` đủ bộ 11.499/11.499 đạt; e2e `thung-rac` 4/4; kịch bản Chrome `docs/evidence/2026-12-07-xoa-nhieu-don-dot-2/` 7/7 ở khổ 390 và 1280; người chấm giao diện báo S8–S10 (Nhỏ), đã sửa; hai lỗi phiên điều phối báo (lời khuyên «huỷ đơn trước» sai; lý do có dãy số qua cổng xoá nhưng hỏng cổng huỷ) đã sửa kèm bài kiểm.
+- **Chưa kiểm:** chủ chưa thử trên bản chạy thật; chưa xác nhận trên iPhone thật; kịch bản Chrome chưa phủ «Đã huỷ, chưa xoá», «chưa rõ», lượt 50 đơn.
+- **Còn treo:** chủ duyệt ảnh và câu «Chờ chuyến chạy xong rồi xoá lại.» (AI tự đặt); nhỏ — xoá lại sau khi máy huỷ mà mất mạng thì đơn vào nhóm «chưa rõ» không ghi «đã huỷ».
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.73 ĐÃ LÊN PRODUCTION (xoá nhiều đơn đợt 2: «Chọn tất cả»; đơn còn vé hoặc còn khách, chưa có tiền, máy huỷ trước rồi xoá; đơn có tiền xoá được, tiền giữ nguyên) — không migration — triển khai 2026-12-07 10:02 giờ Việt Nam
 
 Chủ tự chạy `day-len` rồi `trien-khai` trong ô Terminal của phiên thi công đợt 2 (nhánh `worktree-xoa-dot-2`). Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả: `docs/superpowers/specs/2026-12-06-xoa-nhieu-don-dot-2.md` (chủ duyệt 06/12 «Duyệt cả hai, chọn A»; chủ giao sửa 07/12 «hãy sửa lỗi Còn 1 vé đã cấp chưa đóng, khi thực hiện xóa đơn, làm hàng loạt»).
 

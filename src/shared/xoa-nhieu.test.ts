@@ -1,7 +1,7 @@
 // Luật thuần «Xoá nhiều đơn» (đặc tả 2026-12-05-xoa-nhieu-don): xoá LẦN LƯỢT, đơn bị máy chủ từ chối thì bỏ qua kèm lý do; không rõ kết quả thì dừng.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TOI_DA_XOA_NHIEU, cauTongKet, chayXoaNhieu, chonTatCa, thanLenhHuyNhieu, thanLenhXoaNhieu } from "./xoa-nhieu.ts";
+import { TOI_DA_XOA_NHIEU, cauTongKet, chayXoaNhieu, chonTatCa, thanLenhHuyNhieu, thanLenhXoaNhieu, thanLenhXoaNhieuDichVu } from "./xoa-nhieu.ts";
 
 const don = (...ma: string[]) => ma.map((m) => ({ id: m.toLowerCase(), maDon: m }));
 const loi = (status: number, code: string, message: string) => Object.assign(new Error(message), { status, code });
@@ -158,4 +158,21 @@ test("đợt 2: thân lệnh huỷ kiểu nhiều đơn — lý do «Khác» kè
   // Lý do xoá qua được bộ chặn của lệnh Xoá (từ 9 chữ số) nhưng lệnh Huỷ chặn từ 8 chữ số (hasLongDigitRun) ⇒ ghi chú huỷ dùng chữ mặc định, không để lệnh huỷ trả 400 cho mọi đơn.
   assert.equal(thanLenhHuyNhieu("Đơn 1234 5678", "l1").ghiChu, "Xoá nhiều đơn");
   assert.equal(thanLenhHuyNhieu("Lý do 123-456-78", "l1").ghiChu, "Xoá nhiều đơn");
+});
+
+// Xoá nhiều dịch vụ (đặc tả 2026-12-07-xoa-nhieu-dich-vu): cùng vòng xoá lần lượt, không lệnh huỷ; câu tổng kết nói «dịch vụ»; thân lệnh mang cờ `nhieuDichVu`.
+test("xoá nhiều dịch vụ: dịch vụ còn vướng bị bỏ qua kèm câu máy chủ, không thêm lời khuyên của đơn; câu tổng kết nói «dịch vụ»; mất quyền xoá nhiều thì dừng cả lượt", async () => {
+  const dv = don("Tour A", "Tour B", "Tour C");
+  const kq = await chayXoaNhieu(dv, async (id) => {
+    if (id === "tour b") throw loi(409, "con_vuong", "Dịch vụ còn 1 đơn chưa xong.");
+  });
+  assert.deepEqual(kq.daXoa, ["Tour A", "Tour C"]);
+  assert.deepEqual(kq.boQua, [{ maDon: "Tour B", lyDo: "Dịch vụ còn 1 đơn chưa xong." }]);
+  assert.equal(cauTongKet(kq, "dịch vụ"), "Đã xoá 2 dịch vụ. Bỏ qua 1 dịch vụ.");
+  const kq2 = await chayXoaNhieu(dv, async () => {
+    throw loi(403, "khong_co_quyen_xoa_nhieu", "Chỉ Quản trị hệ thống được xoá nhiều dịch vụ một lượt.");
+  });
+  assert.deepEqual(kq2.chuaThu, ["Tour A", "Tour B", "Tour C"]);
+  assert.equal(kq2.viSaoDung, "Chỉ Quản trị hệ thống được xoá nhiều dịch vụ một lượt.");
+  assert.deepEqual(thanLenhXoaNhieuDichVu("Dọn", "l1"), { lyDo: "Dọn", nhieuDichVu: true, luot: "l1" });
 });

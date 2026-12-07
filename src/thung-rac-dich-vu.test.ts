@@ -646,3 +646,26 @@ test("ruling 15 + soát Task 2 (quan trọng 1): số HIỂN THỊ của nhóm (
   assert.equal(r2.json.error.message, "Nhóm còn 2 dịch vụ, chuyển chúng sang nhóm khác trước. Trong đó 1 dịch vụ đã xoá — hãy nhờ Quản trị hệ thống khôi phục, chuyển sang nhóm khác rồi xoá lại.");
   assert.doesNotMatch(r2.json.error.message, /Thùng rác/);
 });
+
+// =================================================================================================================================================
+// Xoá nhiều dịch vụ (đặc tả 2026-12-07-xoa-nhieu-dich-vu, chủ duyệt 07/12 «Duyệt cả hai»): cờ `nhieuDichVu` CHỈ SIẾT — đòi ô `data.trash.bulk` (chỉ Quản trị hệ thống).
+test("xoá nhiều dịch vụ: cờ `nhieuDichVu` thiếu ô data.trash.bulk ⇒ 403 khong_co_quyen_xoa_nhieu, không dòng nào; cờ sai kiểu ⇒ 400; Quản trị hệ thống mang cờ xoá được; không cờ thì như xoá lẻ", async () => {
+  const w = setup();
+  dichVu(w, "NX1");
+  dichVu(w, "NX2");
+  const r1 = await w.call("POST", "/api/catalog/NX1/xoa", { as: QT, body: { nhieuDichVu: true } });
+  assert.equal(r1.status, 403, r1.text);
+  assert.equal(ma(r1), "khong_co_quyen_xoa_nhieu");
+  assert.equal(r1.json.error.message, "Chỉ Quản trị hệ thống được xoá nhiều dịch vụ một lượt.");
+  assert.deepEqual(dongMo(w, "NX1"), []);
+  assert.deepEqual(nhatKy(w, "service_trashed", "NX1"), []);
+  const r2 = await w.call("POST", "/api/catalog/NX1/xoa", { as: SUP, body: { nhieuDichVu: "co" } });
+  assert.equal(r2.status, 400, r2.text);
+  assert.deepEqual(dongMo(w, "NX1"), []);
+  const r3 = await w.call("POST", "/api/catalog/NX1/xoa", { as: SUP, body: { nhieuDichVu: true, lyDo: "Dọn danh mục" } });
+  assert.equal(r3.status, 200, r3.text);
+  assert.equal(dongMo(w, "NX1").length, 1);
+  assert.equal(nhatKy(w, "service_trashed", "NX1").length, 1);
+  const r4 = await xoaDv(w, QT, "NX2"); // không cờ: người có «Quyền xoá» vẫn xoá lẻ như hôm nay
+  assert.equal(r4.status, 200, r4.text);
+});

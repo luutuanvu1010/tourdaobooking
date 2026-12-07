@@ -9,7 +9,6 @@ import { test } from "node:test";
 import { CAM_THEO_TEP, CHO_PHEP_THEO_TEP, NGHIA_HON_DAO, TU_DA_LOAI } from "./shared/bang-tu-giao-dien.ts";
 import { CAU_O_TRONG, CAU_THU_TU_AP_MUC } from "./shared/hoa-hong-hien-thi.ts";
 import { KHAU_HIEU } from "./shared/order-confirmation.ts";
-import { CAU_HOI_XOA } from "./shared/thung-rac.ts";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -90,8 +89,6 @@ const CHUOI_GIU_NGUYEN = new Set([
   CAU_O_TRONG,
   // Đặc tả biên nhận đơn đối tác (2026-11-06) §3 ghim nguyên văn khẩu hiệu chủ đưa; «đảo» ở đây là hòn đảo, không phải bút toán đảo.
   KHAU_HIEU,
-  // Lời chủ 2026-12-03 («… đây là thao tác không thể đảo ngược?», ADR-0238 «Bổ sung sau duyệt»): «đảo ngược» là không lấy lại được, không phải bút toán đảo.
-  CAU_HOI_XOA,
   // Lỗi NỘI BỘ của gốc lắp ráp (`loDuyetDangKy`, `src/index.ts`; 06/12): route duyệt chỉ dịch hai lỗi đã biết của staff (`loiDungLoDuyet`), lỗi này ném lên bộ định tuyến thành 500
   // câu chung `cauLoiHeThong` kèm mã yêu cầu, chữ lỗi chỉ vào nhật ký máy — người dùng không bao giờ thấy. Bài (23) ở `src/modules/dang-ky/duyet-route.test.ts` dùng nguyên văn câu này.
   "loDuyetDangKy: mã vai không hợp lệ",

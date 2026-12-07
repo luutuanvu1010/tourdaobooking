@@ -19,10 +19,13 @@ test("S1 (người chấm giao diện 06/12): bảng KẾT QUẢ gọi đơn b�
   assert.match(doc("web/orders.ts"), /ten: o\.customerName/);
 });
 
-test("chỉ web/xoa-nhieu.ts xin giữ trang khi hết phiên, cho đúng lệnh xoá trong lượt nhiều đơn; thân lệnh theo mã lượt sinh MỘT lần mỗi lượt (M2)", () => {
+test("chỉ hai lượt xoá nhiều (đơn: web/xoa-nhieu.ts; dịch vụ: web/xoa-nhieu-dich-vu.ts — đặc tả 2026-12-07) xin giữ trang khi hết phiên, cho đúng lệnh xoá trong lượt; thân lệnh theo mã lượt sinh MỘT lần mỗi lượt (M2)", () => {
   const tep = readdirSync(new URL("../web/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".ts") && f !== "api.ts");
-  assert.deepEqual(tep.filter((f) => /\bgiuTrangKhiHetPhien\b/.test(doc(`web/${f}`))), ["xoa-nhieu.ts"]);
+  assert.deepEqual(tep.filter((f) => /\bgiuTrangKhiHetPhien\b/.test(doc(`web/${f}`))).sort(), ["xoa-nhieu-dich-vu.ts", "xoa-nhieu.ts"]);
   const t = doc("web/xoa-nhieu.ts");
   assert.match(t, /body: thanLenhXoaNhieu\(lyDo, luot\), giuTrangKhiHetPhien: true/);
   assert.match(t, /const luot = [^;]+;[\s\S]*chayXoaNhieu\(/, "mã lượt sinh trong `chay` trước vòng gửi, không trong hàm gửi từng đơn");
+  const d = doc("web/xoa-nhieu-dich-vu.ts");
+  assert.match(d, /body: thanLenhXoaNhieuDichVu\(lyDo, luot\), giuTrangKhiHetPhien: true/);
+  assert.match(d, /const luot = [^;]+;[\s\S]*chayXoaNhieu\(/, "lượt xoá nhiều dịch vụ: mã lượt sinh trước vòng gửi");
 });

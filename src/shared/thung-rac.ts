@@ -37,8 +37,9 @@ export function maHoacNhanDaXoa(ds: readonly { ma: string; daXoa: boolean }[]): 
  */
 export const veKhoiPhucTruoc = (maDon: readonly string[]): string => (maDon.includes(CHU_DON_DA_XOA) ? ` ${CHU_DON_DA_XOA} thì nhờ Quản trị hệ thống «Khôi phục» trước.` : "");
 
-/** Câu hỏi DUY NHẤT của hộp «Xoá», dùng chung cho mọi loại bản ghi (lời chủ 2026-12-03; ADR-0238 mục «Bổ sung sau duyệt»). */
-export const CAU_HOI_XOA = "Bạn có chắc chắn muốn xoá hay không? Đây là thao tác không thể đảo ngược.";
+/** Câu hỏi DUY NHẤT của hộp «Xoá», dùng chung cho mọi loại bản ghi (lời chủ 2026-12-03; ADR-0238 mục «Bổ sung sau duyệt»). Câu sau đổi 2026-12-07 (đặc tả
+ *  2026-12-07-xoa-nhieu-dich-vu câu 2, chủ «Duyệt cả hai»): câu cũ «Đây là thao tác không thể đảo ngược.» nói sai — bản ghi đã xoá khôi phục được. */
+export const CAU_HOI_XOA = "Bạn có chắc chắn muốn xoá hay không? Dữ liệu đã xoá vẫn khôi phục được ở mục Dữ liệu đã xoá.";
 
 /** Độ dài lý do Xoá / Khôi phục, tính sau khi cắt khoảng trắng hai đầu. */
 export const LY_DO_MIN = 3;
