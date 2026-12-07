@@ -43,7 +43,7 @@ export const thungRacDichVuRoutes = (): Route[] => [
   }),
 
   // XOÁ một dịch vụ. Thứ tự mã CỐ ĐỊNH (khuôn POST /api/parties/:id/xoa): 403 thiếu mã (trước mọi câu đọc) → 404 → 403 ngoài phạm vi (quyenXoaDichVu: ô ngừng bán, tài khoản giữ quyền Đối tác)
-  // → 400 lý do (để trống thì qua) → 409 đã ở Thùng rác → 503 không kiểm được → 409 còn vướng → lô ghi (câu gác → Ngừng bán → chèn dòng Thùng rác → nhật ký; ruling 12, ADR-0242 Đ3.2).
+  // → (cờ `nhieuDichVu`: 400 sai kiểu → 403 thiếu `data.trash.bulk`) → 400 lý do (để trống thì qua) → 409 đã ở Thùng rác → 503 không kiểm được → 409 còn vướng → lô ghi (câu gác → Ngừng bán → chèn dòng Thùng rác → nhật ký; ruling 12, ADR-0242 Đ3.2).
   route("POST", "/api/catalog/:code/xoa", "office", async (ctx) => {
     const { env, request, params, staff } = ctx;
     if (!can(staff, "data.trash")) return error(403, "khong_co_quyen_xoa", CAU_TU_CHOI_XOA.khong_co_quyen_xoa);

@@ -49,6 +49,10 @@ const tick = (ma) => `(() => { const c = document.querySelector('.chon-dv[data-c
 const coBangMo = `!!document.querySelector('.sheet-root')`;
 const bamTrongHop = (nhan) => `[...document.querySelectorAll('.sheet-foot button')].find((x) => x.innerText.trim() === ${JSON.stringify(nhan)}).click()`;
 const loiConsole = (p, ten) => assert.deepEqual(p.consoleErrors.filter((e) => !/40[349]|410|Gone|Not Found|Conflict|favicon/.test(e)), [], `${ten}: lỗi console ${JSON.stringify(p.consoleErrors)}`);
+/** Ảnh thanh chọn (người chấm giao diện 07/12): cuộn thanh chọn vào giữa khung trước khi chụp. */
+const cuonToiThanhChon = `(() => { document.getElementById('chon-bar').scrollIntoView({ block: 'center' }); return true; })()`;
+/** Mọi nút của thanh chọn nằm trọn trong khung ngang, cao ≥ 44px. */
+const nutVuaKhung = `[...document.querySelectorAll('#chon-bar button')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.height >= 44; })`;
 const lenhXoaNhieu = (p) => p.requests.filter((r) => r.method === "POST" && /^\/api\/catalog\/[^/]+\/xoa$/.test(new URL(r.url).pathname));
 
 /** Một dịch vụ sạch (không đơn, không mức) qua route thật «Thêm dịch vụ». */
@@ -86,6 +90,7 @@ try {
   await b.step("2", `1280: tick ${"hai dịch vụ sạch + TTB06"} ⇒ «Xoá 3 dịch vụ» ⇒ hộp câu mới ⇒ «Đã xoá 2 dịch vụ. Bỏ qua 1 dịch vụ.»; TTB06 vẫn đang bán${axeNote()}`, async () => {
     for (const ma of [a1, a2, "TTB06"]) assert.equal(await p.ev(tick(ma)), true, `tick ${ma}`);
     await p.waitFor(`(document.getElementById('xoa-nhieu-dv')?.innerText ?? '') === 'Xoá 3 dịch vụ'`, "nút «Xoá 3 dịch vụ»", 5000);
+    await p.ev(cuonToiThanhChon);
     await chupKhung(p, "2a-thanh-chon-1280");
     await axe(p, "thanh chọn có nút xoá nhiều 1280");
     await p.ev(`document.getElementById('xoa-nhieu-dv').click()`);
@@ -100,7 +105,9 @@ try {
     await p.waitFor(`(document.querySelector('.xn-tom-tat')?.innerText ?? '') === 'Đã xoá 2 dịch vụ. Bỏ qua 1 dịch vụ.'`, "bảng kết quả", 15000);
     const than = await p.ev(chu(".sheet-body"));
     assert.match(than, /Bỏ qua.*Motor.*\(TTB06\): .*đơn/i, `mục Bỏ qua nêu TTB06 và câu còn vướng: ${than}`);
-    assert.match(than, /Đã xoá.*Câu cá đêm thử.*Chèo thuyền thử/);
+    // Thứ tự trong mục «Đã xoá» theo thứ tự danh sách (mã DV_ ngẫu nhiên) — kiểm từng tên, không kiểm thứ tự.
+    const daXoa = than.slice(than.lastIndexOf("Đã xoá "));
+    for (const ten of ["Câu cá đêm thử", "Chèo thuyền thử"]) assert.ok(daXoa.includes(ten), `mục «Đã xoá» có ${ten}: ${daXoa}`);
     const lenh = lenhXoaNhieu(p);
     assert.equal(lenh.length, 3, "ba lệnh xoá lẻ");
     assert.ok(lenh.every((r) => JSON.parse(r.postData ?? "{}").nhieuDichVu === true), "mọi lệnh mang cờ nhieuDichVu");
@@ -119,6 +126,8 @@ try {
     for (const ma of [c1, c2]) assert.equal(await p.ev(tick(ma)), true, `tick ${ma}`);
     await p.waitFor(`(document.getElementById('xoa-nhieu-dv')?.innerText ?? '') === 'Xoá 2 dịch vụ'`, "nút «Xoá 2 dịch vụ»", 5000);
     assert.equal(await p.ev(noOverflowX), true);
+    assert.equal(await p.ev(nutVuaKhung), true, "hàng nút của thanh chọn không tràn khung ở 390");
+    await p.ev(cuonToiThanhChon);
     await chupKhung(p, "3a-thanh-chon-390");
     await axe(p, "thanh chọn 390");
     await p.ev(`document.getElementById('xoa-nhieu-dv').click()`);
