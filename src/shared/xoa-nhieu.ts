@@ -134,7 +134,11 @@ export const thanLenhHuyNhieu = (lyDo: string, luot: string) => {
   return { status: "cancelled", lyDo: "OTHER", ghiChu, nhieuDon: true, luot };
 };
 
-export const cauTongKet = (kq: KetQuaXoaNhieu): string =>
-  `Đã xoá ${kq.daXoa.length} đơn${kq.huyTruoc.length > 0 ? ` (${kq.huyTruoc.length} đơn máy huỷ trước)` : ""}.` +
-  `${kq.daHuyChuaXoa.length > 0 ? ` Đã huỷ, chưa xoá ${kq.daHuyChuaXoa.length} đơn.` : ""} Bỏ qua ${kq.boQua.length} đơn.` +
+/** Xoá nhiều dịch vụ (đặc tả 2026-12-07-xoa-nhieu-dich-vu): cùng khuôn `thanLenhXoaNhieu`, cờ `nhieuDichVu` (máy chủ đòi ô `data.trash.bulk`). */
+export const thanLenhXoaNhieuDichVu = (lyDo: string, luot: string) => ({ lyDo, nhieuDichVu: true, luot });
+
+/** `loai`: «đơn» (mặc định) hay «dịch vụ» (xoá nhiều dịch vụ, không có lệnh huỷ nên hai vế «huỷ» luôn rỗng). */
+export const cauTongKet = (kq: KetQuaXoaNhieu, loai = "đơn"): string =>
+  `Đã xoá ${kq.daXoa.length} ${loai}${kq.huyTruoc.length > 0 ? ` (${kq.huyTruoc.length} đơn máy huỷ trước)` : ""}.` +
+  `${kq.daHuyChuaXoa.length > 0 ? ` Đã huỷ, chưa xoá ${kq.daHuyChuaXoa.length} đơn.` : ""} Bỏ qua ${kq.boQua.length} ${loai}.` +
   `${kq.chuaRo !== null || kq.chuaThu.length > 0 ? " Đã dừng giữa chừng." : ""}`;

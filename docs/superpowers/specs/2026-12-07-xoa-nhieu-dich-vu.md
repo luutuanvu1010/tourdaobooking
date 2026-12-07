@@ -1,6 +1,6 @@
 # Xoá nhiều dịch vụ một lần
 
-> Đặc tả ngắn, **chờ chủ duyệt** (07/12/2026). Chủ giao 07/12, nguyên văn: «Có, làm tiếp», trả lời câu «Làm thêm nút xoá nhiều dịch vụ một lần không?» sau khi bản 3.75 (ADR-0242) lên production. Khuôn theo việc đã duyệt `2026-12-05-xoa-nhieu-don.md`.
+> Đặc tả ngắn, **chủ duyệt 07/12/2026**, nguyên văn «Duyệt cả hai» (câu 1: chỉ Quản trị hệ thống; câu 2: đổi câu hộp xoá cho mọi hộp xoá). Chủ giao 07/12, nguyên văn: «Có, làm tiếp», trả lời câu «Làm thêm nút xoá nhiều dịch vụ một lần không?» sau khi bản 3.75 (ADR-0242) lên production. Khuôn theo việc đã duyệt `2026-12-05-xoa-nhieu-don.md`.
 
 ## 1. Việc gì, cho ai, vì sao
 Bản 3.75 chỉ cho xoá từng dịch vụ một, bằng nút «Xoá» trên mỗi dòng. Màn «Dịch vụ & giá» đã có ô tick chọn nhiều dịch vụ, nhưng thanh chọn nhiều hiện chỉ có nút «Chuyển N dịch vụ» sang nhóm khác. Việc này thêm một nút để xoá các dịch vụ đã chọn trong một lượt. Dịch vụ nào bị chặn thì máy bỏ qua và nói lại lý do.
@@ -22,7 +22,7 @@ Không xoá hẳn khỏi cơ sở dữ liệu. Không khôi phục nhiều dịc
 - Không cần ADR: thay đổi chỉ siết thêm, dịch vụ xoá vẫn khôi phục được, và không có migration.
 - Kernel 18: chạm dòng 4 (quyền) và dòng 12 (nhật ký); soát lại tờ khai khi thi công.
 
-## 5. Câu hỏi cho chủ
+## 5. Câu hỏi cho chủ (đã trả lời 07/12: «Duyệt cả hai», theo khuyến nghị)
 1. **Ai được xoá nhiều dịch vụ?** Khuyến nghị: chỉ Quản trị hệ thống, giống luật xoá nhiều đơn, dùng chung ô quyền xoá nhiều. Lý do: xoá một lượt sai thì ảnh hưởng rộng, nên giữ cho quyền cao nhất như chủ đã chốt cho đơn ngày 5/12. Phương án khác: thêm người có «Quyền xoá». Phương án này rộng hơn, và người có «Quyền xoá» hiện chưa được xoá nhiều đơn.
 2. **Sửa câu «Đây là thao tác không thể đảo ngược.» trong hộp xoá?** Câu này sai với dịch vụ và đơn, vì cả hai đều khôi phục được. Câu đang dùng chung cho mọi hộp xoá. Khuyến nghị: đổi thành «Dữ liệu đã xoá vẫn khôi phục được ở mục Dữ liệu đã xoá.», áp cho mọi hộp xoá. Phương án khác: giữ nguyên câu, hoặc để chủ tự đặt câu khác.
 

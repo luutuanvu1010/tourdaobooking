@@ -14,6 +14,7 @@ import { can } from "../../shared/permissions";
 import { cauTuChoiXoa, CAU_TU_CHOI_XOA, quyenXoaDichVu } from "../../shared/quyen-xoa";
 import { route, type Route } from "../../shared/router";
 import { kiemLyDoTuyChon, kiemLyDoXoa, lyDoXoaDeLuu } from "../../shared/thung-rac";
+import { CAU_XOA_NHIEU_DICH_VU } from "../../shared/xoa-nhieu-chu";
 import { CAU_DICH_VU_CHUA_NGUNG_BAN, CAU_DICH_VU_KHONG_O_THUNG_RAC, laLoiChuaTat, MA_CHUA_NGUNG_BAN } from "../../shared/thung-rac-cau-hinh";
 import {
   CAU_CHUA_KIEM_XOA, CHI_TOAN_QUYEN, DA_XOA, HTTP_TU_CHOI_XOA_BAN_GHI, laLoiDaXoa, loaiVuongXoa, lyDoCotThungRac, lyDoCua, thanVuongXoa, vuongSauGac,
@@ -51,6 +52,10 @@ export const thungRacDichVuRoutes = (): Route[] => [
     const quyen = quyenXoaDichVu(staff);
     if (!quyen.duoc) return error(HTTP_TU_CHOI_XOA_BAN_GHI(quyen.ma), quyen.ma, cauTuChoiXoa(quyen.ma, "dich_vu"));
     const raw = await readJson(request);
+    // Xoá nhiều dịch vụ (đặc tả 2026-12-07-xoa-nhieu-dich-vu, khuôn cờ `nhieuDon` của lệnh xoá đơn): cờ CHỈ SIẾT — đòi ô `data.trash.bulk`. Sai kiểu ⇒ 400, không âm thầm coi là xoá lẻ.
+    const co = raw && typeof raw === "object" ? (raw as Record<string, unknown>).nhieuDichVu : undefined;
+    if (co !== undefined && typeof co !== "boolean") return error(400, "invalid_input", "Yêu cầu xoá không hợp lệ.");
+    if (co === true && !can(staff, "data.trash.bulk")) return error(403, "khong_co_quyen_xoa_nhieu", CAU_XOA_NHIEU_DICH_VU);
     const loiLyDo = kiemLyDoTuyChon(lyDoCua(raw)); // chủ 3/12: Xoá không bắt buộc lý do
     if (loiLyDo) return error(400, "ly_do", loiLyDo);
     if (await dichVuTrongThungRac(env.DB, dv.code)) return DA_XOA();

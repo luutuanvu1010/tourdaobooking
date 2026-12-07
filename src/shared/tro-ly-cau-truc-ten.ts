@@ -218,7 +218,7 @@ export const TEN_THAO_TAC: Readonly<Record<OperationCode, TenLoiThuong>> = {
   "auth.session.revoke": { ten: "đăng xuất máy của người khác", moTa: "Đăng xuất ngay một máy đang đăng nhập của tài khoản khác." },
   "auth.session.policy": { ten: "đặt chính sách đăng nhập", moTa: "Chọn quyền nào chỉ đăng nhập một máy, quyền nào được nhiều máy." },
   "data.trash": { ten: "xoá (chuyển sang Dữ liệu đã xoá)", moTa: "Xoá một đơn mình được sửa, chưa có tiền, không còn khách trên chuyến chưa chạy xong và không còn vé đã cấp; lý do không bắt buộc. Đơn biến khỏi mọi màn hình, chỉ Quản trị hệ thống thấy ở trang «Dữ liệu đã xoá». Cần Quản trị hệ thống cấp Quyền xoá." },
-  "data.trash.bulk": { ten: "xoá nhiều đơn một lượt", moTa: "Chọn nhiều đơn ở trang Đơn hàng rồi xoá một lượt; mỗi đơn vẫn qua đủ điều kiện như xoá lẻ; đơn còn vé hoặc khách mà chưa có tiền thì máy huỷ trước. Chỉ Quản trị hệ thống." },
+  "data.trash.bulk": { ten: "xoá nhiều đơn, nhiều dịch vụ một lượt", moTa: "Chọn nhiều đơn ở trang Đơn hàng, hoặc nhiều dịch vụ ở màn Dịch vụ & giá, rồi xoá một lượt; mỗi bản ghi vẫn qua đủ điều kiện như xoá lẻ; đơn còn vé hoặc khách mà chưa có tiền thì máy huỷ trước. Chỉ Quản trị hệ thống." },
   "data.restore": { ten: "xem dữ liệu đã xoá và khôi phục", moTa: "Xem các bản ghi đã xoá, ai xoá, lúc nào, lý do; khôi phục bản ghi về như cũ, kèm lý do." },
 };
 
