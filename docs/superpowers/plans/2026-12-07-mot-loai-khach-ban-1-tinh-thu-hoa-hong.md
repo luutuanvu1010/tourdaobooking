@@ -103,7 +103,10 @@
 - Dùng: `cheDoThuongMai`, `quanLyCuaCacBen` (Task 1); `docBangChoChup`, `chupDon` (`src/modules/pricing`); `dungThuongMai`, `coNguoiHuongDon` (`thuong-mai.ts`); `tienChoHoaHong` (`xac-nhan-chung.ts`); `tinhPhiNhap`, `dichVuNhapChoPhi`, `validationContext` (`service.ts`); `doiTayTheoThan`, `thanKhiKhongNhapNoiDon`, `coPhiDonTrongThan`, `tuCachGui`, `loiTuCach`, `failure`, `manualPolicy` (đang dùng trong `POST /api/orders`).
 - Sinh ra:
   ```ts
-  // src/modules/orders/rules.ts — khối giữa của validateOrder, tách NGUYÊN VĂN (từ «Đơn cần ít nhất một dịch vụ» tới hết phép cộng tạm tính); validateOrder gọi lại nó
+  // src/modules/orders/rules.ts — khối giữa của validateOrder, tách NGUYÊN VĂN thành HAI hàm con không xuất (sửa 7/12 khi kiểm kê lại, phán quyết R1 của sổ điều phối:
+  // khối này không liền mạch — đoạn kiểm danh sách hành khách nằm giữa bước ghép chặng và bước cộng dòng, và validateOrder còn cần `legsGiven`):
+  //   (1) «dịch vụ và chặng»: từ «Đơn cần ít nhất một dịch vụ» tới hết `withLegs`, trả `services` + `legsGiven`;  (2) «cộng dòng»: trả `items` + `subtotal`.
+  // validateOrder gọi (1) → đoạn hành khách (giữ nguyên chỗ) → (2): thứ tự câu báo lỗi không đổi. kiemDichVuCuaThan gọi (1) rồi (2).
   export type DichVuCuaThan = Pick<ValidOrder, "services" | "items" | "subtotal">;
   export function kiemDichVuCuaThan(b: Record<string, unknown>, ctx: ServiceContext): { ok: true; value: DichVuCuaThan } | Failure;
 
@@ -135,7 +138,7 @@
   test("dungTinhThu: không lộ tỷ lệ", () => assert.doesNotMatch(JSON.stringify(dungTinhThu({ doiTac: du, phi: { apDung: false, tong: 0, thieu: [] } })), /rateBp|perPax|tyLe|"muc"|giaVon/));
   ```
 - [ ] **Bước 2: chạy** `node --test src/modules/orders/tinh-thu.test.ts`. Mong: ĐỎ (chưa có tệp).
-- [ ] **Bước 3: tách `kiemDichVuCuaThan`** khỏi `validateOrder`, không đổi hành vi; `priceGuard` đổi kiểu tham số thành `Pick<ValidOrder, "services" | "items">`. Chạy `node --test src/modules/orders/rules.test.ts src/nhap-tay-guard.test.ts`: phải xanh y như trước (bài `nhap-tay-guard` đòi mọi route gọi `validateOrder` cũng gọi `priceGuard`; route mới gọi `kiemDichVuCuaThan` nên thêm tên hàm này vào chính bài đó để route tính thử cũng bị đòi).
+- [ ] **Bước 3: tách `kiemDichVuCuaThan`** khỏi `validateOrder` theo đúng hai hàm con ở mục «Giao diện mã» (R1), không đổi hành vi, không đổi thứ tự câu báo lỗi; `priceGuard` đổi kiểu tham số thành `Pick<ValidOrder, "services" | "items">`. Chạy `node --test src/modules/orders/rules.test.ts src/nhap-tay-guard.test.ts`: phải xanh y như trước (bài `nhap-tay-guard` đòi mọi route gọi `validateOrder` cũng gọi `priceGuard`; route mới gọi `kiemDichVuCuaThan` nên thêm tên hàm này vào chính bài đó để route tính thử cũng bị đòi).
 - [ ] **Bước 4: viết `chupThuTheoThan` và `dungTinhThu`**; `tranGiamGiaNhap` gọi `chupThuTheoThan` thay cho khối chép tay (kết quả phải y như cũ: chạy `node --test src/modules/orders/price-guards.test.ts` và các bài trần giảm giá đang có).
 - [ ] **Bước 5: bài kiểm route đỏ** (`tinh-thu-route.test.ts`, cùng khung thử và cách gieo của `src/quan-ly-ben-dat-route.test.ts`; mức hoa hồng 10% cho loại của đối tác, dịch vụ 2 người lớn × 500.000). `r` là phản hồi của `POST /api/orders/tinh-thu`:
   - (a) Đối tác cá nhân, thân CHỈ có `services`: `r.status === 200`; `r.body.doiTac.tong` bằng `{ thanhTien: 1_000_000, hoaHong: 100_000, giaDaiLy: 900_000 }`; `r.body.doiTac.duKien === true`; `r.body.phiDon === null`; `r.body.traCongTy === 900_000`.
