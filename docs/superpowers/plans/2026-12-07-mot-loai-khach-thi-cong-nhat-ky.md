@@ -76,6 +76,14 @@
 
 - **R7 (8/12; lúc nào gộp bản chính vào nhánh, nối R4).** Bản chính ở máy đang đi trước GitHub vì một lệnh nhập của phiên khác còn chạy. Gộp lúc này thì lệnh nhập của bản 1 về sau có thể đẩy luôn phần chưa qua bộ kiểm của phiên kia (đã xảy ra thật ngày 21/11). Quyết: Task 1 làm trước, vì chỉ chạm `thuong-mai.ts`, `orders/index.ts` và hai bài kiểm, không tệp nào bản 3.76 sửa. Gộp bản chính vào nhánh ngay khi bản chính ở máy trùng `origin/main`, tốt nhất là trước Task 2 (Task 2 sửa `docs/SO-HANG-RAO.md`, Task 3 sửa bảng tham chiếu, Task 4 sửa nhật ký thay đổi và kịch bản Chrome: đều là tệp bản 3.76 đã sửa). Tới lúc giao Task 2 mà hai bên chưa trùng thì vẫn giao, gộp sau. Theo R4, mục nhật ký thay đổi của bản 1 là **3.77**. Giá nếu sai: một lần gộp có xung đột ở tệp kiểu «thêm dòng».
 
+- **Task 1 xong (8/12, 04:57).** Lần lưu `611cd6f83`. Lượt soát theo task: đúng đặc tả, chất lượng đạt, không phát hiện mức Quan trọng trở lên. Hai mục «không kiểm được từ phần thay đổi», điều phối tự xử lý: (a) bài route có đỏ trước khi sửa mã hay không thì phần thay đổi không chứng minh được thứ tự; báo cáo của người thi công ghi đỏ đúng ca người quản lý (404 thay vì 200), và phép sửa cố ý số 1 của Task 5 sẽ thử lại bằng cách khác; (b) điều phối tự chạy lại Bước 6: 50/50 xanh, kiểm kiểu 0 lỗi. Dòng cảnh báo duy nhất trong đầu ra là «SQLite is an experimental feature» của Node, có từ trước. Người thi công dựng «đơn do thành viên lập» bằng đơn đã xác nhận (văn phòng xác nhận thay), vì thành viên không tự gửi đơn được; ca ghim vẫn đúng điều cần ghim.
+
+- **R7 đã làm (8/12, 04:57).** Lệnh nhập bản 3.76 thoát lúc 04:55; bản chính ở máy trùng `origin/main` (`e11c1e3ca`). Thử gộp trên giấy (`git merge-tree`) không xung đột; đã gộp bản chính vào nhánh ở lần lưu `6ca4e6d2d`. Sau gộp: kiểm kiểu 0 lỗi; ba bài của Task 1 và `src/route-access.test.ts` 52/52 xanh. Số route trên bản chính vẫn 635 (bản 3.76 không thêm route), không có migration mới, `package-lock.json` không đổi.
+
+- **R8 (8/12; Task 2, kế hoạch nói thiếu về chỗ phải khai route mới).** Bước 6 của Task 2 chỉ dặn «khai miễn ở bài quét lệnh ghi theo cách `POST /api/parties/:id/merge/preview`». Đã dò trong kho: một route POST chỉ đọc phải được khai ở nhiều nơi hơn. (1) `src/route-access.test.ts`: danh sách, hai số đếm, một dòng lịch sử. (2) Ba danh sách phân loại route ghi của bộ Thùng rác dưới `tests/audit/` (`thung-rac-route-ghi-ds.mjs`, `thung-rac-cau-hinh-ghi-ds.mjs`, `thung-rac-ho-so-ghi-ds.mjs`). (3) Route khai «chỉ đọc» tự vào bài quét đường đọc, nên phải khai cả tham số gieo ở `thung-rac-quet-khung.mjs`, có thể cả khung hồ sơ và khung cấu hình. Lớp chống ghi trùng (công thức z11 của `docs/CHANGE-GUIDE.md`) tự áp cho mọi POST có đăng nhập; route chỉ đọc không ghi dòng nào nên vé không bao giờ bị tiêu, không cần mục miễn (tệp miễn chỉ dành cho route công khai và phải chủ duyệt). Quyết: đưa cả danh sách này vào đề giao Task 2. Người thi công chạy bộ «canh danh sách route» (mốc 8/12 trước khi sửa: 390/390 xanh trong 14 giây, gồm `route-access`, `route-write-guard`, `nhap-tay-guard` và mọi `src/thung-rac-*.test.ts`) cùng các bài của công thức z11; phân loại route mới theo tiền lệ gần nhất; không nới hàng rào nào; báo lại cách phân loại kèm lý do. Chỗ nào khung đòi phán đoán «route này có để lộ dữ liệu đã xoá không» mà tiền lệ không trả lời được thì dừng, hỏi điều phối. Giá nếu sai: đỏ ở `npm test` của Task 4, sửa bằng vài dòng khai.
+
+- **R9 (8/12; thêm một bước vào ca (d) của bài route Task 2).** Người soát Task 1 nhận xét (mức Nhỏ): chưa có ca ở tầng route cho câu «người quản lý thôi có hiệu lực thì mất quyền xem ngay ở lần gọi sau» của ADR-0243 Đ2; Task 1 chỉ ghim ở hàm thuần (`quanLyCuaBen: []` ra 404). Quyết: ca (d) của Task 2 thêm một bước: gỡ người quản lý rồi gọi lại `POST /api/orders/tinh-thu` với cùng thân, khẳng định mã khác 200 và thân không có khoá `doiTac`. Lý do: đây là điểm 5 của «Trọng tâm soát» và là câu chữ của ADR; route mới và route đọc dùng chung `quanLyCuaCacBen` nên một ca đủ ghim dây nối. Giá nếu sai: một ca kiểm thừa.
+
 ### 5. Lượt soát dữ kiện của ADR-0243 trước khi trình chủ (7/12)
 
 Một vòng, trợ lý `nguoi-kiem-doc-lap` chỉ đọc, soát lần lưu `650774c7d`. Kết luận «đạt có điều kiện»: chín khẳng định đều đúng với mã; không câu nào sai tới mức làm chủ quyết sai. Bốn phát hiện, đã xử lý trong cùng một lần ghi ADR:
@@ -89,7 +97,9 @@ Cùng lần ghi, mục «Quyền và cổng» của ADR đổi thành «Trang gh
 
 ### 6. Nợ (không chặn phát hành)
 
-Chưa có.
+Chưa có. (Dòng này ghi tối 7/12; các mục dưới thêm từ 8/12.)
+
+- **N1 (8/12, mức Thấp; thấy lúc dò cho Task 2 và 3).** Trình duyệt tự mở một «vé chống ghi trùng» cho mọi lệnh POST và giữ vé ở máy tới khi máy chủ trả lời rõ. Lần tính thử nào đứt mạng, hoặc bị bỏ dở vì người dùng rời trang, để lại một mục; kho giữ tối đa 50 mục trong 24 giờ, mục cũ nhất bị đẩy ra. Trên lý thuyết, 50 lần tính thử hỏng với 50 nội dung khác nhau có thể đẩy mất vé của một lệnh ghi đang chờ bấm lại. Không sửa trong bản 1: cách sửa gọn nhất chạm `web/api.ts` hoặc danh sách route của lớp vé, là mã mọi gói trang đều nhúng, kể cả gói Đơn hàng đang sát trần cỡ gói. Nêu cho người kiểm độc lập ở Task 5 cân lại mức.
 
 ### 7. Số đo thời gian
 
@@ -98,7 +108,10 @@ Chưa có.
 | Bước 0, đọc, kiểm phiên song song, kiểm kê lại, quét trước | 7/12 21:57 | 7/12 22:04 | |
 | Task 0: soạn ADR-0243, một vòng soát dữ kiện, sửa | 7/12 22:04 | 7/12 22:14 | người soát chạy khoảng 2,5 phút; chờ chủ duyệt |
 | Chờ chủ duyệt ADR-0243 | 7/12 22:15 | 8/12 04:47 | qua đêm; không tính vào thời gian thi công |
-| Ghi lời duyệt, kiểm lại phiên song song | 8/12 04:47 | 8/12 04:58 | |
+| Ghi lời duyệt, kiểm lại phiên song song | 8/12 04:47 | 8/12 04:58 | giờ xong là ước lượng lúc ghi; lần lưu thật lúc 04:50 |
+| Task 1: thi công | 8/12 04:51 | 8/12 04:55 | một trợ lý tầm trung; một lần lưu; không vòng sửa |
+| Task 1: soát theo task, điều phối chạy lại Bước 6 | 8/12 04:55 | 8/12 04:57 | đạt |
+| Gộp bản chính (bản 3.76) vào nhánh, chạy lại bài; dò chỗ phải khai route cho Task 2 | 8/12 04:57 | 8/12 05:10 | bộ «canh danh sách route» 390 bài chạy 14 giây |
 
 ### 8. Còn treo, trình chủ
 
