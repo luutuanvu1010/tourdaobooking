@@ -1687,6 +1687,25 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     trangThai: "da-chot",
     chuChon: "2026-11-15 (chủ dự án «chốt theo đề xuất», câu 3 của kế hoạch Phí đưa đón Đợt C)",
   }),
+  // ---- Tính thử hoa hồng trước khi gửi đơn (ADR-0243, bản 1 Task 3): chữ ở mục «Chữ trên màn» của ADR; chủ dự án duyệt văn bản 2026-12-08, không chọn riêng từng chữ ----
+  KN({
+    ten: "Hoa hồng của bạn (dự kiến)",
+    giaiNghia: "Khối trên màn Tạo đơn của tài khoản Đối tác khi lập đơn mới, trước khi gửi đơn: nằm trong Tóm tắt (màn hẹp: trong phần «Chi tiết» mở từ thanh dính đáy). Các dòng «Thành tiền», «Hoa hồng», «Phí đưa đón» (chỉ khi hôm nay đơn có dòng phí) và «Bạn trả Công ty», kèm câu «Dự kiến, tính theo bảng mức hôm nay; số chốt khi đơn được xác nhận.». Nền tảng tính lại sau mỗi lần đổi dịch vụ, số khách, đưa đón, có trễ ngắn. Chưa biết thì không hiện 0: dịch vụ chưa có mức hiện «Chờ Công ty cài mức»; phí chưa tính được, form đang điền dở hoặc mất mạng hiện «Chưa tính được, sẽ tính khi gửi.» và không chặn gửi đơn. Người không được xem số của đơn (thành viên lập thay tổ chức, tài khoản chưa có tư cách) thì không có khối.",
+    khacVoi: "Khác khối «Hoa hồng của bạn» ở trang Chi tiết đơn (sau khi lưu): cùng cách tính và cùng luật ai được xem, nên gửi xong hai nơi ra cùng số. Khác hàng «Phí đưa đón: Tính khi lưu» của Tóm tắt: hàng đó ẩn khi khối này đã có dòng «Phí đưa đón».",
+    chuDaLoai: [],
+    maNoiBo: ["TIEU_DE_TINH_THU", "CAU_DU_KIEN_TINH_THU", "CAU_CHUA_TINH_DUOC", "POST /api/orders/tinh-thu", "src/shared/tinh-thu-hien-thi.ts", "web/tinh-thu-hoa-hong.ts"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-08 (ADR-0243 mục «Chữ trên màn»; chủ dự án duyệt văn bản ADR-0243, nguyên văn «duyệt và thi công»; không chọn riêng từng chữ)",
+  }),
+  KN({
+    ten: "Bạn trả Công ty",
+    giaiNghia: "Dòng cuối của khối «Hoa hồng của bạn (dự kiến)»: số tài khoản Đối tác sẽ trả Tour Đảo cho đơn, bằng tổng giá đại lý cộng phí đưa đón dự kiến — cùng cách tính với «Phiếu công nợ với Tour Đảo» (phiếu có sau khi đơn được xác nhận). Không cộng nửa vời: còn dịch vụ chưa có mức thì hiện «Chờ Công ty cài mức»; phí chưa tính được thì hiện «Chưa tính được, sẽ tính khi gửi.».",
+    khacVoi: "Khác «Thành tiền» (tổng giá bán lẻ của các dịch vụ) và khác «Tổng giá đại lý» ở trang Chi tiết đơn (chưa gồm phí đưa đón).",
+    chuDaLoai: [],
+    maNoiBo: ["NHAN_TRA_CONG_TY", "TinhThuHoaHongResponse.traCongTy"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-08 (ADR-0243 mục «Chữ trên màn»; chủ dự án duyệt văn bản ADR-0243, nguyên văn «duyệt và thi công»; không chọn riêng từng chữ)",
+  }),
 ];
 
 /**
