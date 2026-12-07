@@ -37,19 +37,22 @@
       "name": "catalog_item",
       "module": "catalog",
       "kind": "table",
-      "legacy": true
+      "legacy": true,
+      "note": "ADR-0242 (migration 0201): Nền tảng là nguồn duy nhất — dòng sinh và sửa bằng lệnh «Thêm / Sửa dịch vụ» (POST /api/catalog, PUT /api/catalog/:code; mã mới DV_ + 8 chữ hoa, mã cũ từ Sheet giữ), không còn đồng bộ Google Sheet. in_sheet: luôn 1 từ 0201 (dịch vụ từng «Không còn trong Sheet» đã chuyển thành «Đã ngừng bán»); «đang bán hay không» chỉ do catalog_override.hidden. sheet_row: số dòng Sheet cũ, chỉ để đọc lịch sử; dòng thêm / sửa trên Nền tảng là NULL. updated_at: khoá lạc quan của lệnh Sửa. Cột in_sheet, sheet_row gỡ ở lần phát hành sau."
     },
     {
       "name": "catalog_override",
       "module": "catalog",
       "kind": "table",
-      "legacy": true
+      "legacy": true,
+      "note": "ADR-0242 Đ2.3 (migration 0201): chỉ còn cờ Ngừng bán (hidden). prices_json, base_json: giá ghi đè đã gộp vào giá chính (catalog_item.price_*) và đặt '{}'; cột giữ tới lần phát hành sau, không route nào ghi giá vào đây (PATCH, ack, DELETE …/override trả 410). Ngoại lệ có tên: dịch vụ ở Thùng rác lúc chạy 0201 còn giá cũ (trigger 0199 chặn dọn, giá bằng giá chính) — lệnh Sửa dọn trong cùng lô."
     },
     {
       "name": "catalog_sync",
       "module": "catalog",
       "kind": "table",
-      "legacy": true
+      "legacy": true,
+      "note": "ADR-0242 Đ1.2: trạng thái đồng bộ Google Sheet cũ — không còn được ghi (Cron và đồng bộ lần đầu đã gỡ, POST /api/catalog/sync trả 410). Giữ để đọc lịch sử; gỡ ở lần phát hành sau."
     },
     {
       "name": "company_profile",

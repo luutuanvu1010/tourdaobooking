@@ -464,6 +464,7 @@ export const AUDIT_ACTIONS = {
   // ADR-0242 Đ2.5: Thêm / Sửa dịch vụ trên Nền tảng — targetId = mã dịch vụ, detail = các trường trước → sau (tiền qua money(); ghi chú, mô tả chỉ nói đã đổi). Nhãn CHỜ CHỦ CHỌN (ADR-0167).
   catalog_item_created: { label: "Thêm dịch vụ", group: "catalog" },
   catalog_item_updated: { label: "Sửa dịch vụ", group: "catalog" },
+  catalog_source_migrated: { label: "Chuyển danh mục sang Nền tảng", group: "catalog" }, // ADR-0242 Đ1.3: do migration 0201 ghi một lần (staff_id NULL). Nhãn CHỜ CHỦ CHỌN (ADR-0167).
   // ADR-0238 Phần 3 (Task 2): Xoá / Khôi phục dịch vụ — targetType "catalog", targetId = mã dịch vụ, detail = lý do (đã chặn SĐT, email, mã vé; «Không nêu lý do» khi trống). Không tên khách.
   service_trashed: { label: "Xoá dịch vụ", group: "catalog" },
   service_restored: { label: "Khôi phục dịch vụ", group: "catalog" },

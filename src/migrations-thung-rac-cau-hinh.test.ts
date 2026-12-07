@@ -320,7 +320,7 @@ const CAU_GHI_CAU_HINH: Record<string, Record<string, number>> = {
   "modules/catalog/repository.ts": { "DELETE catalog_override": 1, "INSERT catalog_item": 1, "INSERT catalog_override": 1, "UPDATE catalog_item": 1 },
   "modules/catalog/so-ho-tro-repo.ts": { "INSERT ctl_service_support_phone": 1 },
   // ADR-0242 Đ2: Thêm / Sửa MỘT dịch vụ do người bấm. Thêm: mã mới, chưa thể ở Thùng rác. Sửa: route chặn 410 (chanGhiCauHinhDaXoa) trước lô; catalog_item không trigger (MIỄN như cũ).
-  "modules/catalog/sua-dich-vu-repo.ts": { "INSERT catalog_item": 1, "UPDATE catalog_item": 1 },
+  "modules/catalog/sua-dich-vu-repo.ts": { "INSERT catalog_item": 1, "UPDATE catalog_item": 1, "UPDATE catalog_override": 1 }, // + dọn giá ghi đè còn sót (Đ2.3), cùng lô Sửa, trigger 0199 là lưới
   // ADR-0242 Đ3.2: câu Ngừng bán của CHÍNH lô Xoá (một dịch vụ do người bấm), đứng trước câu chèn Thùng rác; route trả 409 «đã xoá» trước nếu đã ở Thùng rác, trigger xoa_dv_catalog_override là lưới.
   "modules/catalog/thung-rac-repo.ts": { "INSERT catalog_override": 1 },
   "modules/dang-ky/repository.ts": { "INSERT dk_policy": 1, "INSERT dk_registration": 1, "UPDATE dk_registration": 16 },

@@ -29,3 +29,16 @@ export const cauSuaDichVu = (db: D1Database, v: { ma: string; dv: DichVuNhap; at
   db
     .prepare(SUA)
     .bind(v.ma, v.dv.ten, v.dv.donVi, v.dv.gia.adult, v.dv.gia.child, v.dv.gia.senior, v.dv.gia.infant, v.dv.ghiChu.child, v.dv.ghiChu.senior, v.dv.ghiChu.infant, v.at, v.updatedAtCu);
+
+/**
+ * ADR-0242 Đ2.3: dọn phần giá ghi đè CÒN SÓT (dịch vụ ở Thùng rác lúc migration 0201 — trigger 0199 chặn dọn, xem đầu tệp migration) trong lô «Sửa dịch vụ», để giá ghi đè cũ không đè
+ * giá vừa sửa. Giữ dấu Ngừng bán. Chỉ chạy khi CHÍNH lô đã ghi dòng dịch vụ (`catalog_item.updated_at` = ?3).
+ */
+const DON_GIA_GHI_DE = defineSql(
+  "catalog",
+  "catalog_override_clear_prices_guarded",
+  `UPDATE catalog_override SET prices_json = '{}', base_json = '{}', updated_by = ?2, updated_at = ?3
+   WHERE code = ?1 AND (prices_json IS NULL OR prices_json <> '{}' OR base_json IS NULL OR base_json <> '{}')
+     AND EXISTS (SELECT 1 FROM catalog_item i WHERE i.code = ?1 AND i.updated_at = ?3)`,
+);
+export const cauDonGiaGhiDe = (db: D1Database, v: { ma: string; at: string; by: string }): D1PreparedStatement => db.prepare(DON_GIA_GHI_DE).bind(v.ma, v.by, v.at);

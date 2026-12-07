@@ -178,3 +178,21 @@ test("thứ tự khớp route: PUT /api/catalog/group-assignments vẫn tới ro
   assert.equal(ngung.status, 200, ngung.text);
   assert.equal(w.q("SELECT price_adult FROM catalog_item WHERE code = 'ZA1'")[0].price_adult, 777000);
 });
+
+test("giá ghi đè cũ còn sót (dịch vụ ở Thùng rác lúc migration 0201, nay đã khôi phục): sửa giá ⇒ giá mới có hiệu lực, phần giá ghi đè rỗng trong cùng lô, dấu Ngừng bán giữ", async () => {
+  const w = setup();
+  w.sqlite.prepare("INSERT INTO catalog_override (code, hidden, prices_json, base_json, updated_at) VALUES ('ZA1', 1, ?, ?, '2026-01-01')").run(JSON.stringify({ adult: 777000 }), JSON.stringify({ adult: 900000 }));
+  const truoc = await admin(w, "ZA1");
+  assert.equal(truoc.prices.adult, 777000);
+  const r = await w.call("PUT", "/api/catalog/ZA1", { as: ADM, body: { ...than({ ten: "Tour đảo", gia: { adult: 650000 }, phiDon: null, moTa: null, ghiChu: null }), expectedUpdatedAt: truoc.updatedAt } });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.item.prices.adult, 650000, "giá ghi đè cũ không đè giá mới");
+  assert.deepEqual(r.json.item.overridden, []);
+  assert.deepEqual(q(w, "SELECT hidden, prices_json, base_json FROM catalog_override WHERE code = 'ZA1'"), [{ hidden: 1, prices_json: "{}", base_json: "{}" }]);
+  // Gửi đúng giá hiệu lực đang thấy, chỉ còn phần giá ghi đè sót: vẫn dọn (không để giá ghi đè chờ đè lần sửa sau).
+  w.sqlite.prepare("UPDATE catalog_override SET prices_json = ? WHERE code = 'ZA1'").run(JSON.stringify({ adult: 650000 }));
+  const lai = await admin(w, "ZA1");
+  const r2 = await w.call("PUT", "/api/catalog/ZA1", { as: ADM, body: { ...than({ ten: "Tour đảo", gia: { adult: 650000 }, phiDon: null, moTa: null, ghiChu: null }), expectedUpdatedAt: lai.updatedAt } });
+  assert.equal(r2.status, 200, r2.text);
+  assert.deepEqual(q(w, "SELECT prices_json FROM catalog_override WHERE code = 'ZA1'"), [{ prices_json: "{}" }]);
+});
