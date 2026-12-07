@@ -2,7 +2,27 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.72 ĐÃ LÊN PRODUCTION (huỷ vé hoặc huỷ lô vé chỉ cấp vé thay cho đơn đang xác nhận; hai sửa ở màn kết quả xoá nhiều đơn; luật kiểm dữ liệu R-VDT-10) — không migration — triển khai 2026-12-07 09:10 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.73 ĐÃ LÊN PRODUCTION (xoá nhiều đơn đợt 2: «Chọn tất cả»; đơn còn vé hoặc còn khách, chưa có tiền, máy huỷ trước rồi xoá; đơn có tiền xoá được, tiền giữ nguyên) — không migration — triển khai 2026-12-07 10:02 giờ Việt Nam
+
+Chủ tự chạy `day-len` rồi `trien-khai` trong ô Terminal của phiên thi công đợt 2 (nhánh `worktree-xoa-dot-2`). Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả: `docs/superpowers/specs/2026-12-06-xoa-nhieu-don-dot-2.md` (chủ duyệt 06/12 «Duyệt cả hai, chọn A»; chủ giao sửa 07/12 «hãy sửa lỗi Còn 1 vé đã cấp chưa đóng, khi thực hiện xóa đơn, làm hàng loạt»).
+
+- Ngày giờ: 2026-12-07 10:02 (giờ Việt Nam)
+- Commit: ccca5f59d Câu báo huỷ trước khi xoá: bỏ chữ đã loại «đảo ngược»; trần gói Đơn hàng theo số đo mới 127.367
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-07T02:55:14Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/47737962096
+- Migration đã áp: không có
+- Worker Version ID: 575026c8-7e78-4e5a-8612-a1656a22e248
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 2 cảnh báo)
+- Phiên bản: 3.73
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 08 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 8 phút 01 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 51 giây (cổng chỉ-đọc 0 phút 15 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 00 giây; deploy 0 phút 31 giây; kiểm sau deploy 0 phút 03 giây); TỔNG 8 phút 59 giây
+- Phiên thi công tự kiểm (07/12 ~10:10): GET công khai `/api/auth/config` báo 3.73, bảo trì BẬT tới 2026-12-08 07:38 giờ Việt Nam; `/js/orders.js` trên production chứa `chon-tat-ca` và `nhieuDon`.
+- Trước khi nhập: `npm test` đủ bộ 11.499/11.499 đạt trên ccca5f59d; e2e `thung-rac` đạt; người kiểm độc lập (chỉ đọc) soát 15c3a3ef1, một lỗi chặn ở bảng tham chiếu đã sửa ở ea212b36b.
+- **Chưa kiểm:** chủ chưa thử trên bản chạy thật; chưa xác nhận trên iPhone thật.
+- **Còn treo:** chủ duyệt ảnh nút «Chọn tất cả» và câu «Chờ chuyến chạy xong rồi xoá lại.» (AI tự đặt, S10); S9 của đặc tả (cỡ câu tóm tắt); nhỏ — xoá lại sau khi máy huỷ mà mất mạng thì đơn vào nhóm «chưa rõ» không ghi «đã huỷ».
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.72 ĐÃ LÊN PRODUCTION (huỷ vé hoặc huỷ lô vé chỉ cấp vé thay cho đơn đang xác nhận; hai sửa ở màn kết quả xoá nhiều đơn; luật kiểm dữ liệu R-VDT-10) — không migration — triển khai 2026-12-07 09:10 giờ Việt Nam
 
 Chủ tự chạy `day-len` rồi `trien-khai` trong ô Terminal của phiên xoá nhiều đơn. Phiên đó chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» mà `trien-khai` in ra, rồi chuyển cho phiên điều phối ghi mục này. Báo cáo kết quả: `docs/superpowers/specs/2026-12-06-xoa-nhieu-don-no-3b-ket-qua.md`.
 
