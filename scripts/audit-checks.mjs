@@ -2450,15 +2450,16 @@ export const CHECKS = [
     level: "fail",
     note: "ruling 7 (ADR-0238 Phần 3): dòng cấu hình mới trỏ bản ghi đã xoá — lệnh thiếu cổng hoặc SQL gõ tay; trình chủ dự án, không tự sửa dữ liệu (Toàn quyền khôi phục bản ghi rồi xử lý dòng)",
   },
-  // R-CTL-1 (ADR-0058, NT-A11): dịch vụ ĐANG HIỆN (in_sheet = 1, không bị catalog_override.hidden = 1) mà CHƯA PHÂN LOẠI — không có dòng gán hiện hành
-  // (seq lớn nhất của service_code), hoặc dòng hiện hành có group_code NULL, hoặc trỏ tới nhóm đang TẮT (form đơn hiện nó là "Chưa phân loại"). Mã mới trên
-  // Sheet ở lại "Chưa phân loại" cho tới khi Quản trị gán — tình trạng nghiệp vụ hợp lệ, cần người rà soát ⇒ mức warn (in số, không bao giờ đỏ). Chỉ đếm số.
+  // R-CTL-1 (ADR-0058, NT-A11; ADR-0242 Đ1.3): dịch vụ ĐANG BÁN (không bị catalog_override.hidden = 1, không ở Thùng rác) mà CHƯA PHÂN LOẠI — không có dòng gán hiện hành
+  // (seq lớn nhất của service_code), hoặc dòng hiện hành có group_code NULL, hoặc trỏ tới nhóm đang TẮT (form đơn hiện nó là "Chưa phân loại"). Từ ADR-0242 «đang bán» chỉ do công tắc
+  // Ngừng bán quyết (in_sheet luôn 1 sau migration 0201 — không còn dùng). Dịch vụ mới thêm trên Nền tảng ở lại "Chưa phân loại" cho tới khi Quản trị gán — tình trạng nghiệp vụ hợp lệ,
+  // cần người rà soát ⇒ mức warn (in số, không bao giờ đỏ). Chỉ đếm số.
   {
     code: "R-CTL-1",
-    what: "dịch vụ đang hiện mà chưa phân loại nhóm (Quản trị gán nhóm ở màn Danh mục)",
+    what: "dịch vụ đang bán mà chưa phân loại nhóm (Quản trị gán nhóm ở màn Dịch vụ và Giá)",
     sql: `SELECT count(*) FROM catalog_item i
-      WHERE i.in_sheet = 1
-        AND NOT EXISTS (SELECT 1 FROM catalog_override o WHERE o.code = i.code AND o.hidden = 1)
+      WHERE NOT EXISTS (SELECT 1 FROM catalog_override o WHERE o.code = i.code AND o.hidden = 1)
+        AND i.code NOT IN (SELECT t.catalog_code FROM v_ctl_service_trash t)
         AND NOT EXISTS (
           SELECT 1 FROM ctl_service_group sg JOIN ctl_group g ON g.code = sg.group_code AND g.active = 1
           WHERE sg.service_code = i.code
