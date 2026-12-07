@@ -50,8 +50,8 @@ export function cachXoaHoSo(who: PermissionHolder, hs: { ganTaiKhoan: boolean; c
 
 // ---- Nút «Xoá» của bốn loại cấu hình (ADR-0238 Phần 3, Task 5a Bước 1): hiện khi bản ghi ĐÃ TẮT (cùng định nghĩa máy chủ) VÀ CHÍNH hàm quyền của máy chủ cho phép. -----------------
 // Điều kiện «không còn gì đang áp theo» chỉ máy chủ biết ⇒ hộp hiện nguyên câu 409 «còn vướng» / 503 máy chủ trả. Mức hoa hồng: luật việc của dòng (`viecDongMuc`, hoa-hong-hien-thi.ts).
-/** Dịch vụ: đã ngừng bán (có ghi đè «ngừng bán» — `daNgungBan` của máy chủ; dịch vụ chỉ rời Sheet mà chưa ngừng bán thì không) VÀ `quyenXoaDichVu`. */
-export const coNutXoaDichVu = (who: PermissionHolder, daNgungBan: boolean): boolean => daNgungBan && quyenXoaDichVu(who).duoc;
+/** Dịch vụ (ADR-0242 Đ3.1): chỉ `quyenXoaDichVu` — không còn đòi «Ngừng bán» trước; lô Xoá của máy chủ tự ngừng bán. */
+export const coNutXoaDichVu = (who: PermissionHolder): boolean => quyenXoaDichVu(who).duoc;
 /** Vai trò (thẻ «Vai người dùng»): không phải vai có sẵn, đã tắt (`dangBat` = cả hai cờ; lệch một cờ máy chủ trả 409 «chưa tắt») VÀ `quyenXoaCauHinhHoaHong`. */
 export const coNutXoaLoai = (who: PermissionHolder, l: { coSan: boolean; dangBat: boolean }): boolean => !l.coSan && !l.dangBat && quyenXoaCauHinhHoaHong(who).duoc;
 /** Cấp độ đại lý: đã khoá VÀ `quyenXoaCauHinhHoaHong`. */

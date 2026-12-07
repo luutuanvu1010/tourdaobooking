@@ -57,3 +57,16 @@ const DANH_SACH = defineSql(
 export async function danhSachThungRacDichVu(db: D1Database): Promise<DichVuTrongThungRacRow[]> {
   return (await db.prepare(DANH_SACH).all<DichVuTrongThungRacRow>()).results;
 }
+
+/**
+ * ADR-0242 Đ3.2: «Ngừng bán» của lô Xoá — đặt `catalog_override.hidden = 1` (dòng mới: giá ghi đè rỗng `'{}'`; dòng có sẵn: chỉ đổi cờ và người, lúc sửa, giữ phần còn lại). Đã ngừng bán
+ * sẵn ⇒ khớp 0 dòng (`changes() = 0`), nhật ký «Ngừng bán dịch vụ» đi sau gác bằng `changes() > 0`. Đứng TRƯỚC câu chèn dòng Thùng rác (trigger `xoa_dv_trash_chua_tat` đòi hidden = 1;
+ * trigger `xoa_dv_catalog_override` chặn câu này khi dịch vụ đã ở Thùng rác — đua hai lệnh Xoá ⇒ cả lô lui).
+ */
+const NGUNG_BAN = defineSql(
+  "catalog",
+  "thung_rac_dich_vu_ngung_ban",
+  `INSERT INTO catalog_override (code, hidden, prices_json, base_json, updated_by, updated_at) VALUES (?1, 1, '{}', '{}', ?2, ?3)
+   ON CONFLICT(code) DO UPDATE SET hidden = 1, updated_by = excluded.updated_by, updated_at = excluded.updated_at WHERE catalog_override.hidden = 0`,
+);
+export const cauNgungBanKhiXoa = (db: D1Database, v: { code: string; at: string; by: string }): D1PreparedStatement => db.prepare(NGUNG_BAN).bind(v.code, v.by, v.at);

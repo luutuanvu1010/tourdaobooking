@@ -221,7 +221,7 @@ function viecDong(it: CatalogAdminItem): HTMLElement {
     ngungNgay.nut("SERVICE", it.code, tenCua(it), "nut"),
     traSauDv.nut("SERVICE", it.code, tenCua(it), "nut"), traLucCheckinDv.nut("SERVICE", it.code, tenCua(it), "nut"),
     giaMuaVu.nut("SERVICE", it.code, tenCua(it), "nut"),
-    coNutXoaDichVu(staff, it.hidden) && btn("Xoá", () => hopXoaCauHinh({
+    coNutXoaDichVu(staff) && btn("Xoá", () => hopXoaCauHinh({
       tieuDe: `Xoá dịch vụ ${tenCua(it)}?`, duong: `/api/catalog/${encodeURIComponent(it.code)}/xoa`, baoXong: `Đã xoá dịch vụ ${tenCua(it)}.`, opener: mo, sauKhiXoa: load, // dịch vụ đã xoá rời danh sách
     }), "nguy-hiem"),
   ]);
@@ -1158,7 +1158,7 @@ if (!can(staff, "admin.manage")) {
     await veManHep(byId("man-hep"), errorEl, can(staff, "catalog.sync") ? noticeEl : null, quyenGiaMuaVu(staff), {
       ngungBan: can(staff, "catalog.hidden.write"), kiemVe: can(staff, "catalog.confirm_flag.write"),
       checkinXem: can(staff, "checkin.service_rule.view") && !holdsPartner(staff), checkinSua: can(staff, "checkin.service_rule.write") && !holdsPartner(staff),
-      xoa: (daNgungBan: boolean) => coNutXoaDichVu(staff, daNgungBan),
+      xoa: () => coNutXoaDichVu(staff),
     });
   } else showError(errorEl, "Tài khoản này không vào được trang này.");
 } else {

@@ -88,14 +88,14 @@ test("dải hồ sơ đã xoá (đợt sửa cuối Task 7b mục 16): «Khôi p
 });
 
 // ---- ADR-0238 Phần 3 (Task 5a Bước 1): nút «Xoá» của bốn loại cấu hình — hiện khi bản ghi ĐÃ TẮT và CHÍNH hàm quyền của máy chủ cho phép ------------------------------------
-test("Phần 3: nút «Xoá» dịch vụ — chỉ khi đã ngừng bán VÀ CHÍNH quyenXoaDichVu cho phép (ô ngừng bán, không giữ quyền Đối tác)", () => {
-  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN", "DATA_TRASH"), true), true);
-  assert.equal(coNutXoaDichVu(ai("ql", "SALES_MANAGER", "SALES", "DATA_TRASH"), true), true, "Quản lý bán hàng giữ ô ngừng bán");
-  assert.equal(coNutXoaDichVu(ai("tq", "SUPER_ADMIN"), true), true, "Toàn quyền");
-  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN", "DATA_TRASH"), false), false, "đang bán: phải «Ngừng bán» trước");
-  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN"), true), false, "thiếu «Quyền xoá»");
-  assert.equal(coNutXoaDichVu(ai("kt", "ACCOUNTING", "DATA_TRASH"), true), false, "Kế toán không giữ ô ngừng bán");
-  assert.equal(coNutXoaDichVu(ai("lai", "ADMIN", "PARTNER", "DATA_TRASH"), true), false, "tài khoản lai giữ quyền Đối tác");
+test("Phần 3 + ADR-0242 Đ3.1: nút «Xoá» dịch vụ — CHÍNH quyenXoaDichVu cho phép (ô ngừng bán, không giữ quyền Đối tác); không còn đòi đã ngừng bán", () => {
+  // ADR-0242 Đ3.1: «Xoá» hiện thẳng, không còn đòi «Ngừng bán» trước — chỉ theo quyenXoaDichVu.
+  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN", "DATA_TRASH")), true, "đang bán hay đã ngừng bán đều hiện");
+  assert.equal(coNutXoaDichVu(ai("ql", "SALES_MANAGER", "SALES", "DATA_TRASH")), true, "Quản lý bán hàng giữ ô ngừng bán");
+  assert.equal(coNutXoaDichVu(ai("tq", "SUPER_ADMIN")), true, "Toàn quyền");
+  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN")), false, "thiếu «Quyền xoá»");
+  assert.equal(coNutXoaDichVu(ai("kt", "ACCOUNTING", "DATA_TRASH")), false, "Kế toán không giữ ô ngừng bán");
+  assert.equal(coNutXoaDichVu(ai("lai", "ADMIN", "PARTNER", "DATA_TRASH")), false, "tài khoản lai giữ quyền Đối tác");
 });
 
 test("Phần 3: nút «Xoá» vai trò, cấp độ đại lý — chỉ khi đã tắt / đã khoá, không phải vai có sẵn, VÀ CHÍNH quyenXoaCauHinhHoaHong cho phép (ô sửa bảng hoa hồng)", () => {

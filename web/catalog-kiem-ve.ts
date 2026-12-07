@@ -142,8 +142,8 @@ export async function veManHep(
   /** ADR-0229 (chủ 23/11): màn hẹp mở cả cho người chỉ giữ ô giá mùa vụ (Kế toán) — nút Ngừng bán, Ngừng bán theo ngày, Cần kiểm vé chỉ hiện khi giữ ô tương ứng (trang hỏi bảng quyền). */
   quyenMan: {
     ngungBan: boolean; kiemVe: boolean; /** ADR-0237: ô xem / ô bật-tắt dấu «Trả lúc check-in» (Quản lý bán hàng dùng màn này). */ checkinXem: boolean; checkinSua: boolean;
-    /** ADR-0238 Phần 3: có nút «Xoá» dịch vụ không — CHÍNH `coNutXoaDichVu` của người xem (đã ngừng bán + hàm quyền của máy chủ). */
-    xoa: (daNgungBan: boolean) => boolean;
+    /** ADR-0238 Phần 3, ADR-0242 Đ3.1: có nút «Xoá» dịch vụ không — CHÍNH `coNutXoaDichVu` của người xem (hàm quyền của máy chủ; không còn đòi ngừng bán). */
+    xoa: () => boolean;
   },
 ): Promise<void> {
   let dm: Api.CatalogQuanLyBanResponse | null = null;
@@ -183,7 +183,7 @@ export async function veManHep(
   const dongVe = (d: DongDichVuKiemVe): HTMLElement => {
     const nutBan = h("button", { type: "button", class: "nut", "data-cap": d.dangBan ? "nguy-hiem" : "phu", "data-action": "ngung-ban" }, d.dangBan ? "Ngừng bán" : "Mở bán lại") as HTMLButtonElement;
     // ADR-0238 Phần 3: «Xoá» chỉ dịch vụ đã ngừng bán (dịch vụ rời Sheet mà chưa ngừng bán không có ở màn này — kế hoạch: chỉ Quản trị xoá được loại đó).
-    const nutXoa = quyenMan.xoa(!d.dangBan) ? (h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-dich-vu" }, "Xoá") as HTMLButtonElement) : null;
+    const nutXoa = quyenMan.xoa() ? (h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-dich-vu" }, "Xoá") as HTMLButtonElement) : null;
     const viec = nutViecDong(d.ten, [quyenMan.ngungBan && nutBan, ngungNgay.nut("SERVICE", d.ma, d.ten, "nut"), giaMuaVu.nut("SERVICE", d.ma, d.ten, "nut"), checkin.nut("SERVICE", d.ma, d.ten, "nut"), nutXoa]);
     // Nút nằm trong bảng «⋯» đã đóng khi việc chạy: hộp hỏi lấy nút «⋯» của dòng làm nút mở.
     nutBan.addEventListener("click", () => void doiBan(d, viec ?? nutBan));

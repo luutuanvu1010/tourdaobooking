@@ -224,13 +224,13 @@ test("Phần 3: hộp «Xoá» cấu hình — MỘT hàm (web/xoa-cau-hinh.ts) 
   }
 });
 
-test("Phần 3: «Xoá» dịch vụ — màn của Quản trị (bảng «⋯») và màn hẹp (Quản lý bán hàng) hiện theo CHÍNH coNutXoaDichVu (đã ngừng bán + quyenXoaDichVu); gọi đúng route", () => {
+test("Phần 3 + ADR-0242 Đ3.1: «Xoá» dịch vụ — màn của Quản trị (bảng «⋯») và màn hẹp (Quản lý bán hàng) hiện theo CHÍNH coNutXoaDichVu (chỉ quyenXoaDichVu, không còn đòi ngừng bán); gọi đúng route", () => {
   const src = doc("web/catalog.ts");
-  assert.match(src, /coNutXoaDichVu\(staff, it\.hidden\) && btn\("Xoá", /, "bảng «⋯» của dòng: chỉ khi đã ngừng bán và hàm quyền cho phép");
+  assert.match(src, /coNutXoaDichVu\(staff\) && btn\("Xoá", /, "bảng «⋯» của dòng: theo hàm quyền chung, không theo it.hidden");
   assert.match(src, /duong: `\/api\/catalog\/\$\{encodeURIComponent\(it\.code\)\}\/xoa`/);
-  assert.match(src, /xoa: \(daNgungBan: boolean\) => coNutXoaDichVu\(staff, daNgungBan\)/, "màn hẹp nhận CHÍNH hàm chung");
+  assert.match(src, /xoa: \(\) => coNutXoaDichVu\(staff\)/, "màn hẹp nhận CHÍNH hàm chung");
   const hep = doc("web/catalog-kiem-ve.ts");
-  assert.match(hep, /quyenMan\.xoa\(!d\.dangBan\)/);
+  assert.match(hep, /quyenMan\.xoa\(\)/);
   assert.match(hep, /duong: `\/api\/catalog\/\$\{encodeURIComponent\(d\.ma\)\}\/xoa`/);
 });
 
