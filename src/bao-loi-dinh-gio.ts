@@ -7,7 +7,6 @@ import { cauHinhThu, guiThu } from "./shared/gui-thu.ts";
 import { laLuotBayGioSang } from "./shared/luot-bay-gio-sang.ts";
 
 export const TEN_VIEC_DINH_GIO = {
-  "dong-bo-danh-muc": "Đồng bộ danh mục dịch vụ từ Google Sheet",
   "don-anh-ve": "Xoá ảnh vé hết hạn lưu",
   "nhac-han-tra-sau": "Nhắc hạn trả sau",
   "don-phieu-dang-ky": "Dọn phiếu đăng ký",

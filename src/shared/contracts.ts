@@ -1101,6 +1101,8 @@ export interface CatalogAdminItemDto {
   moTa: string | null;
   /** ADR-0201 Đ3: đường xem ảnh đại diện; `null` = chưa có ảnh. */
   anh: string | null;
+  /** ADR-0242 Đ2.2: giá gốc phí đưa đón hiện hành (mỗi khách, xe riêng; `null` = chưa có giá) — form «Sửa dịch vụ» điền sẵn để lần lưu không xoá mất. */
+  phiDon: { moiKhach: number | null; xeRieng: number | null };
 }
 /** `GET|PUT /api/catalog/:code/chi-tiet` (ADR-0201 Đ1). PUT nhận `{ tenHienThi: string | null, moTa: string | null }`, trả cùng hình. */
 export interface CatalogChiTietResponse { ma: string; tenSheet: string; tenHienThi: string | null; moTa: string | null; cauTenSheetDoi: string | null; /** ADR-0201 Đ3: đường xem ảnh đại diện (có dấu phiên bản); `null` = chưa có ảnh. Tải/gỡ: `PUT /api/catalog/:code/anh` `{ noiDung: base64 | null }`. */ anh: string | null }

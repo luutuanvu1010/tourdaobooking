@@ -1,19 +1,18 @@
 // Module catalog — danh mục dịch vụ & giá, đồng bộ từ Google Sheet về D1 (spec §2.4-6). Route: /api/catalog*.
 // Sheet là nguồn chính; Admin có thể ghi đè giá/ẩn dịch vụ (ghi đè không bị lần đồng bộ sau đè mất). App KHÔNG BAO GIỜ ghi ngược vào Sheet.
 import { cauTrongDoDichVuDaXoa } from "../../shared/thung-rac-cau-hinh";
-import { auditStatement, type AuditAction } from "../audit";
+import { auditStatement } from "../audit";
 import { error, json, readJson } from "../../shared/http";
-import { can, holdsPartner, isOffice, tacNhan } from "../../shared/permissions";
+import { can, holdsPartner, isOffice } from "../../shared/permissions";
 import { route, type AppModule } from "../../shared/router";
 import type {
   CatalogNgungBanResponse,
   CatalogAdminGroupDto, CatalogAdminItemDto, CatalogAdminResponse, CatalogConflictCountResponse, CatalogGroupAssignResponse, CatalogGroupHistoryResponse, CatalogGroupResponse,
-  CatalogGroupsResponse, CatalogItemResponse, CatalogPublicResponse, CatalogServiceDto, CatalogSyncResponse, DanhMucTraSauDichVu,
+  CatalogGroupsResponse, CatalogItemResponse, CatalogPublicResponse, CatalogServiceDto, DanhMucTraSauDichVu,
 } from "../../shared/contracts";
-import { CATALOG_CODE_RE as CODE_RE, MAX_AMOUNT_VND as MAX_PRICE, PAX_LABEL, PAX_ORDER, parseUnit, type EffectiveService, type PaxCode } from "../../shared/order-lines";
+import { CATALOG_CODE_RE as CODE_RE, PAX_ORDER, parseUnit, type EffectiveService } from "../../shared/order-lines";
 import { getSyncState, loadAll, loadOne, saveOverride, type StoredItem } from "./repository";
-import { acknowledge, applyOverride, money, patchOverride, toEffective, type OverridePatch } from "./rules";
-import { bootstrapIfNeverSynced, syncCatalog, type BaoTinDongHong } from "./service";
+import { applyOverride, patchOverride, toEffective } from "./rules";
 import {
   danhSachNhom, demDichVuGacTatNhom, demDichVuHienThiCuaNhom, doiQuyTacDuaDonStatements, ganNhomStatements, lichSuNhom, maDangKhongDon, maNhomMoi, nhomHienHanhTheoMa, nhomTheoMa, quyTacDuaDonCua, quyTacDuaDonTheoMa,
   suaNhom, tenNhomCuaCacMa, themNhom, type NhomRow,
@@ -26,7 +25,7 @@ import { coVeHienHanh } from "./co-ve-repo";
 import { coVeRoutes } from "./co-ve-route";
 import { nguonVeCua, type NguonVe } from "../../shared/nguon-ve";
 import { nguonVeHienHanh } from "./nguon-ve-repo";
-import { giaGocPhiDonTheoMa } from "./phi-don-goc-repo";
+import { giaGocPhiDonHienTai, giaGocPhiDonTheoMa, type GiaGocPhiDon } from "./phi-don-goc-repo";
 import { nguonVeRoutes } from "./nguon-ve-route";
 import { soHoTroRoutes } from "./so-ho-tro-route";
 import { ngungBanNgayRoutes, trungDauTien } from "./ngung-ban-ngay-route";
@@ -42,6 +41,7 @@ import { duongAnhDichVu } from "../../shared/anh-dich-vu";
 import { anhRoutes } from "./anh-route";
 import { isQuyTacDuaDon, moTaDoiQuyTac, type QuyTacDuaDon } from "../../shared/dua-don-dich-vu";
 import { thungRacDichVuRoutes } from "./thung-rac-route";
+import { suaDichVuRoutes } from "./sua-dich-vu-route";
 import { dichVuTrongThungRac as dichVuTrongThungRacNoi, maDichVuDaXoa as maDichVuDaXoaNoi } from "./thung-rac-repo";
 import { xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import { cauGacGiaMuaVuTheoDichVu, demGiaMuaVuTheoDichVu } from "./gia-mua-vu-repo";
@@ -66,8 +66,8 @@ export async function demVuongDichVuCatalog(db: D1Database, ma: string, homNay: 
 export const cauGacDichVuCatalog = (db: D1Database, ma: string, homNay: string): D1PreparedStatement[] =>
   [...cauGacGiaMuaVuTheoDichVu(db, ma, homNay), cauGacNgungBanNgayTheoDichVu(db, ma, homNay)];
 
-/** Tác nhân tự động của việc đồng bộ danh mục (ADR-0186 Đ1): Cron 15 phút và đồng bộ lần đầu chạy dưới định danh này, qua cùng cổng `catalog.sync` với nút. */
-const DONG_BO_DANH_MUC = tacNhan("DONG_BO_DANH_MUC");
+/** ADR-0242 Đ1.2: câu 410 của route đồng bộ đã ngừng. */
+export const CAU_DONG_BO_DA_NGUNG = "Danh mục không còn đồng bộ từ Google Sheet. Thêm, sửa dịch vụ ngay trên màn Dịch vụ và Giá.";
 
 export type { EffectiveService };
 
@@ -194,7 +194,7 @@ function publicItem(e: EffectiveService, groupCode: string | null): Omit<Catalog
 }
 
 /** `groupCode`: nhóm hiện hành THẬT (ADR-0058 Đ5, kể cả nhóm đang tắt) — trộn ở đây từ nhom-repo, không sửa câu SELECT cũ của repository.ts. */
-function adminItem(s: StoredItem, groupCode: string | null, transferRule: QuyTacDuaDon, ct?: ChiTietDong): CatalogAdminItemDto {
+function adminItem(s: StoredItem, groupCode: string | null, transferRule: QuyTacDuaDon, ct?: ChiTietDong, phiDon?: GiaGocPhiDon): CatalogAdminItemDto {
   const eff = applyOverride(s.prices, s.override);
   return {
     code: s.code,
@@ -215,13 +215,14 @@ function adminItem(s: StoredItem, groupCode: string | null, transferRule: QuyTac
     tenHienThi: ct?.tenHienThi ?? null,
     moTa: ct?.moTa ?? null,
     anh: ct?.khoaAnh ? duongAnhDichVu(s.code, ct.khoaAnh) : null,
+    phiDon: phiDon ?? { moiKhach: null, xeRieng: null },
   };
 }
 
 /** Một dịch vụ cho phản hồi của route quản trị một dịch vụ (PATCH/ack/bỏ ghi đè): kèm nhóm hiện hành để khớp `GET /api/catalog/admin`. */
 async function adminItemKemNhom(db: D1Database, s: StoredItem): Promise<CatalogAdminItemDto> {
-  const [nhom, quyTac, chiTiet] = await Promise.all([nhomHienHanhTheoMa(db), quyTacDuaDonCua(db, s.code), chiTietHienHanh(db)]);
-  return adminItem(s, nhom.get(s.code) ?? null, quyTac, chiTiet.get(s.code));
+  const [nhom, quyTac, chiTiet, phiDon] = await Promise.all([nhomHienHanhTheoMa(db), quyTacDuaDonCua(db, s.code), chiTietHienHanh(db), giaGocPhiDonTheoMa(db, [s.code])]);
+  return adminItem(s, nhom.get(s.code) ?? null, quyTac, chiTiet.get(s.code), phiDon.get(s.code));
 }
 
 // ---- Nhóm dịch vụ (ADR-0058) ------------------------------------------------------------------------------------------------------------
@@ -235,36 +236,19 @@ const TRUNG_TEN = (ten: string) => error(409, "group_name_taken", `Tên "${ten}"
 const KHONG_CO_NHOM = () => error(404, "not_found", "Không tìm thấy nhóm dịch vụ.");
 const NHOM_VUA_DOI = () => error(409, "stale", "Nhóm vừa được người khác sửa. Tải lại rồi thử lại.");
 
-function parsePatch(body: Record<string, unknown> | null): { patch?: OverridePatch; error?: string } {
-  if (!body) return { error: "Dữ liệu không hợp lệ." };
-  const patch: OverridePatch = {};
-  if (body.hidden !== undefined) {
-    if (typeof body.hidden !== "boolean") return { error: "hidden phải là true/false." };
-    patch.hidden = body.hidden;
-  }
-  if (body.prices !== undefined) {
-    if (!body.prices || typeof body.prices !== "object" || Array.isArray(body.prices)) return { error: "prices không hợp lệ." };
-    patch.prices = {};
-    for (const [k, v] of Object.entries(body.prices as Record<string, unknown>)) {
-      if (!PAX_ORDER.includes(k as PaxCode)) return { error: `Loại khách "${k}" không hợp lệ.` };
-      if (v !== null && (typeof v !== "number" || !Number.isSafeInteger(v) || v < 0 || v > MAX_PRICE)) return { error: `Giá ${PAX_LABEL[k as PaxCode].toLowerCase()} phải là số nguyên VNĐ không âm.` };
-      patch.prices[k as PaxCode] = v as number | null;
-    }
-  }
-  return Object.keys(patch).length ? { patch } : { error: "Không có gì để thay đổi." };
-}
-
 /** Tải dịch vụ theo `:code`; mã sai dạng hoặc không có → null (route trả 404). */
 async function loadByParam(db: D1Database, code: string | undefined): Promise<StoredItem | null> {
   return code && CODE_RE.test(code) ? loadOne(db, code) : null;
 }
 const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy dịch vụ.");
+/** ADR-0242 Đ2.3: route ghi đè giá đã gỡ — bản PWA còn đệm có thể còn gọi. */
+const TRANG_CU = () => error(410, "trang_cu", "Trang đã cũ, hãy tải lại.");
 const FORBIDDEN_PRICES = () => error(403, "forbidden", "Tài khoản này không được xem bảng giá.");
 
 /**
  * Danh mục cho form lập đơn — MỘT nguồn cho cả `GET /api/catalog` (văn phòng) và `GET /api/catalog/for-order` (người lập đơn, ADR-0033):
  * giá bán lẻ hiệu lực (đã áp ghi đè), ghi chú cho khách, chỉ dịch vụ đang hiện; không giá gốc Sheet/thông tin ghi đè/cột nội bộ.
- * Lần gọi đầu khi CHƯA TỪNG đồng bộ tự kéo Sheet (`bootstrapIfNeverSynced`) — nên người gọi phải kiểm quyền TRƯỚC khi gọi hàm này.
+ * ADR-0242 Đ1.2: không còn tự kéo Sheet; trường `sync` giữ hình dạng (không phá hợp đồng), không còn ý nghĩa. Người gọi vẫn kiểm quyền TRƯỚC.
  * `showSyncError`: chữ lỗi đồng bộ Sheet là chuyện vận hành nội bộ — chỉ trả cho người qua cổng office; người khác nhận `null`.
  * `biChan` (ADR-0146 Đ4; T9): hàm tiêm `ctx.dichVuBiChanChoToi` — mã dịch vụ luật bán chặn cho bên đặt máy chủ ép của người gọi; bỏ TRƯỚC `nhomChoForm` để chip nhóm không còn dịch vụ
  * cũng biến mất. Văn phòng (`GET /api/catalog`) không truyền ⇒ không lọc.
@@ -278,11 +262,7 @@ async function catalogForOrderForm(
     muaVu?: { xemMucTang: boolean };
   },
 ): Promise<CatalogPublicResponse> {
-  try {
-    await bootstrapIfNeverSynced(env, DONG_BO_DANH_MUC);
-  } catch {
-    /* Sheet lỗi ở lần đầu: vẫn trả danh mục rỗng + cảnh báo bên dưới */
-  }
+  // ADR-0242 Đ1.2: Nền tảng là nguồn duy nhất — không còn lối «đồng bộ lần đầu» (`bootstrapIfNeverSynced`); D1 trống thì danh mục trống, người có quyền thêm tay.
   const [tatCa, state, nhomTheoDichVu, nhoms, quyTac, chiTiet, daXoa] = await Promise.all([loadAll(env.DB), getSyncState(env.DB), nhomHienHanhTheoMa(env.DB), danhSachNhom(env.DB), quyTacDuaDonTheoMa(env.DB), chiTietHienHanh(env.DB), maDichVuDaXoaNoi(env.DB)]);
   const items = tatCa.filter((s) => !daXoa.has(s.code)); // ADR-0238 Phần 3: dịch vụ ở Thùng rác rời danh mục lập đơn (vốn đã ngừng bán — lớp hai)
   // ADR-0201 Đ1: tên hiển thị thắng tên Sheet ở danh mục lập đơn (văn phòng và Đối tác).
@@ -365,11 +345,11 @@ export const catalogModule: AppModule = {
 
     route("GET", "/api/catalog/admin", "admin", async ({ env, staff }) => {
       if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
-      const [tatCa, state, nhomTheoDichVu, nhoms, quyTac, chiTiet, daXoa] = await Promise.all([loadAll(env.DB), getSyncState(env.DB), nhomHienHanhTheoMa(env.DB), danhSachNhom(env.DB), quyTacDuaDonTheoMa(env.DB), chiTietHienHanh(env.DB), maDichVuDaXoaNoi(env.DB)]);
+      const [tatCa, state, nhomTheoDichVu, nhoms, quyTac, chiTiet, daXoa, phiDon] = await Promise.all([loadAll(env.DB), getSyncState(env.DB), nhomHienHanhTheoMa(env.DB), danhSachNhom(env.DB), quyTacDuaDonTheoMa(env.DB), chiTietHienHanh(env.DB), maDichVuDaXoaNoi(env.DB), giaGocPhiDonHienTai(env.DB)]);
       // ADR-0238 Phần 3: dịch vụ ở Thùng rác rời màn Danh mục (Toàn quyền thấy ở «Thùng rác»), kể cả vấn đề đồng bộ đã lưu trước lúc xoá.
       const items = tatCa.filter((s) => !daXoa.has(s.code));
       return json({
-        items: items.map((s) => adminItem(s, nhomTheoDichVu.get(s.code) ?? null, quyTac.get(s.code) ?? "GROUP", chiTiet.get(s.code))),
+        items: items.map((s) => adminItem(s, nhomTheoDichVu.get(s.code) ?? null, quyTac.get(s.code) ?? "GROUP", chiTiet.get(s.code), phiDon.get(s.code))),
         sync: { ...state, problems: state.problems.filter((p) => p.code === undefined || !daXoa.has(p.code)) },
         groups: nhoms.map((g) => nhomDto(g, g.service_count)),
       } satisfies CatalogAdminResponse);
@@ -553,43 +533,22 @@ export const catalogModule: AppModule = {
       return json({ item: await adminItemKemNhom(env.DB, item) } satisfies CatalogItemResponse);
     }),
 
-    // ADR-0186 Đ3: cổng office + ô catalog.sync (Quản lý bán hàng, Quản trị, Toàn quyền); CÙNG hàm lệnh với Cron và đồng bộ lần đầu.
-    route("POST", "/api/catalog/sync", "office", async ({ env, request, staff }) => {
+    // ADR-0242 Đ1.2: danh mục không còn đồng bộ từ Google Sheet — nút «Đồng bộ ngay» (bản PWA còn đệm có thể còn gọi) nhận 410. Kiểm quyền vẫn trước (ADR-0186 Đ3).
+    route("POST", "/api/catalog/sync", "office", async ({ staff }) => {
       if (!can(staff, "catalog.sync")) return error(403, "forbidden", "Tài khoản này không được bấm «Đồng bộ ngay từ Google Sheet».");
-      const body = await readJson(request);
-      const result = await syncCatalog(env, staff, { force: body?.force === true });
-      if (result.ok) return json(result satisfies CatalogSyncResponse);
-      return error(result.code === "forbidden" ? 403 : result.code === "sheet_unreachable" ? 502 : result.code === "sync_guard" ? 409 : 424, result.code, result.message);
+      return error(410, "da_ngung", CAU_DONG_BO_DA_NGUNG);
     }),
 
-    // Ghi đè giá / ẩn / hiện
-    route("PATCH", "/api/catalog/:code", "admin", async ({ env, request, params, staff, chanGhiCauHinhDaXoa }) => {
-      if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
-      const item = await loadByParam(env.DB, params.code);
-      if (!item) return NOT_FOUND();
-      const daXoa = await chanGhiCauHinhDaXoa("dich_vu", item.code); // ADR-0238 Phần 3 (ruling 1)
-      if (daXoa) return daXoa;
-      const parsed = parsePatch(await readJson(request));
-      if (!parsed.patch) return error(400, "invalid_input", parsed.error!);
-      const before = applyOverride(item.prices, item.override);
-      const next = patchOverride(item.prices, item.override, parsed.patch);
-      const after = applyOverride(item.prices, next);
+    // ADR-0242 Đ2: Thêm / Sửa dịch vụ (`POST /api/catalog`, `PUT /api/catalog/:code`) — SAU route tĩnh `PUT /api/catalog/group-assignments` (`:code` khớp cả «group-assignments»).
+    ...suaDichVuRoutes(adminItemKemNhom),
 
-      const audits: { action: AuditAction; detail?: string }[] = [];
-      const priceNotes: string[] = [];
-      let cleared = false;
-      for (const c of PAX_ORDER) {
-        const v = parsed.patch.prices?.[c];
-        if (v === undefined) continue;
-        if (v === null) cleared = true;
-        else if (before.prices[c] !== after.prices[c]) priceNotes.push(`giá ${PAX_LABEL[c].toLowerCase()} ${money(before.prices[c])} → ${money(after.prices[c])} (Sheet: ${money(item.prices[c])})`);
-      }
-      if (priceNotes.length) audits.push({ action: "catalog_overridden", detail: priceNotes.join("; ") });
-      if (cleared) audits.push({ action: "catalog_override_cleared", detail: "bỏ ghi đè giá một số loại khách" });
-      if (parsed.patch.hidden !== undefined && parsed.patch.hidden !== before.hidden) audits.push({ action: parsed.patch.hidden ? "catalog_hidden" : "catalog_unhidden" });
-      if (audits.length === 0 && !cleared) return json({ item: await adminItemKemNhom(env.DB, item) } satisfies CatalogItemResponse); // không đổi gì
-      await saveOverride(env.DB, item.code, next, staff.id, new Date().toISOString(), audits);
-      return json({ item: await adminItemKemNhom(env.DB, (await loadOne(env.DB, item.code))!) } satisfies CatalogItemResponse);
+    // ADR-0242 Đ2.3: lớp giá ghi đè gộp vào giá chính — «Ghi đè giá» / «Ẩn» (PATCH), «Giữ ghi đè» (ack), «Bỏ ghi đè giá» (override) trả 410 `trang_cu` cho bản PWA còn đệm.
+    // Thứ tự: quyền → cổng dịch vụ đã xoá (giữ hàng rào ruling 1: mã ở Thùng rác vẫn 410 da_xoa) → 410 trang_cu. Không route nào ghi gì.
+    route("PATCH", "/api/catalog/:code", "admin", async ({ params, staff, chanGhiCauHinhDaXoa }) => {
+      if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
+      const daXoa = await chanGhiCauHinhDaXoa("dich_vu", params.code ?? ""); // ADR-0238 Phần 3 (ruling 1)
+      if (daXoa) return daXoa;
+      return TRANG_CU();
     }),
 
     // ADR-0169 Đ5: Ngừng bán, Mở bán lại cho Quản lý bán hàng. Tuyến riêng để không phải mở PATCH trên (PATCH còn sửa giá, chỉ admin.manage).
@@ -607,45 +566,18 @@ export const catalogModule: AppModule = {
       return json({ code: item.code, ngungBan } satisfies CatalogNgungBanResponse);
     }),
 
-    // "Giữ ghi đè": đã xem Sheet đổi giá, xác nhận giữ giá ghi đè
-    route("POST", "/api/catalog/:code/ack", "admin", async ({ env, params, staff, chanGhiCauHinhDaXoa }) => {
+    route("POST", "/api/catalog/:code/ack", "admin", async ({ params, staff, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
-      const item = await loadByParam(env.DB, params.code);
-      if (!item) return NOT_FOUND();
-      const daXoa = await chanGhiCauHinhDaXoa("dich_vu", item.code); // ADR-0238 Phần 3 (ruling 1)
+      const daXoa = await chanGhiCauHinhDaXoa("dich_vu", params.code ?? ""); // ADR-0238 Phần 3 (ruling 1)
       if (daXoa) return daXoa;
-      if (!item.override) return error(409, "no_override", "Dịch vụ này không có ghi đè.");
-      const eff = applyOverride(item.prices, item.override);
-      if (eff.conflicts.length === 0) return json({ item: await adminItemKemNhom(env.DB, item) } satisfies CatalogItemResponse);
-      await saveOverride(env.DB, item.code, acknowledge(item.prices, item.override), staff.id, new Date().toISOString(), [
-        { action: "catalog_overridden", detail: `giữ giá ghi đè sau khi Sheet đổi giá (${eff.conflicts.map((c) => `${PAX_LABEL[c.code].toLowerCase()}: Sheet ${money(c.base)} → ${money(c.current)}`).join("; ")})` },
-      ]);
-      return json({ item: await adminItemKemNhom(env.DB, (await loadOne(env.DB, item.code))!) } satisfies CatalogItemResponse);
+      return TRANG_CU();
     }),
 
-    // Bỏ ghi đè GIÁ, quay về giá theo Sheet (ADR-0166 câu 2). Dấu «Ngừng bán» (hidden) được GIỮ: dịch vụ đang ngừng bán vẫn ngừng bán.
-    // Không còn gì để giữ (không ngừng bán) thì dòng ghi đè bị xoá hẳn như trước (`patchOverride` trả null).
-    route("DELETE", "/api/catalog/:code/override", "admin", async ({ env, params, staff, chanGhiCauHinhDaXoa }) => {
+    route("DELETE", "/api/catalog/:code/override", "admin", async ({ params, staff, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
-      const item = await loadByParam(env.DB, params.code);
-      if (!item) return NOT_FOUND();
-      const daXoa = await chanGhiCauHinhDaXoa("dich_vu", item.code); // ADR-0238 Phần 3 (ruling 1)
+      const daXoa = await chanGhiCauHinhDaXoa("dich_vu", params.code ?? ""); // ADR-0238 Phần 3 (ruling 1)
       if (daXoa) return daXoa;
-      if (!item.override || Object.keys(item.override.prices).length === 0) return json({ item: await adminItemKemNhom(env.DB, item) } satisfies CatalogItemResponse); // không có giá ghi đè nào: không đổi gì
-      const conNgungBan = item.override.hidden;
-      const next = patchOverride(item.prices, item.override, { prices: Object.fromEntries(PAX_ORDER.map((c) => [c, null])) });
-      await saveOverride(env.DB, item.code, next, staff.id, new Date().toISOString(), [{ action: "catalog_override_cleared", detail: `bỏ ghi đè giá, quay về giá theo Sheet${conNgungBan ? " (dịch vụ vẫn ngừng bán)" : ""}` }]);
-      return json({ item: await adminItemKemNhom(env.DB, (await loadOne(env.DB, item.code))!) } satisfies CatalogItemResponse);
+      return TRANG_CU();
     }),
   ],
 };
-
-/**
- * Cron Trigger: đồng bộ Sheet định kỳ dưới tác nhân DONG_BO_DANH_MUC (ADR-0186) — cùng hàm lệnh, cùng cổng với nút; nhật ký mang mã tác nhân, màn Nhật ký
- * vẫn hiện «Hệ thống (tự động)». Lỗi Sheet và bị từ chối chỉ ghi vào trạng thái đồng bộ, không ném ra.
- */
-/** Trả mã lỗi ngắn khi lượt đồng bộ không thành (để gốc lắp ráp báo thư lỗi việc định giờ — Đợt 2 sau kiểm toán), `null` khi thành. Lỗi lạ vẫn ném. */
-export async function runScheduledSync(env: Env, baoTin?: BaoTinDongHong): Promise<string | null> {
-  const r = await syncCatalog(env, DONG_BO_DANH_MUC, { baoTin });
-  return r.ok ? null : r.code;
-}

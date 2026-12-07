@@ -10,7 +10,7 @@ import { A, ADM, PARTNER, SUP, inDays, svc } from "../tests/audit/xac-nhan-khung
 import { CAU_DA_XOA, CHU_KHONG_NEU_LY_DO } from "./shared/thung-rac.ts";
 import { CAU_NGOAI_PHAM_VI_THEO_LOAI, CAU_TU_CHOI_XOA } from "./shared/quyen-xoa.ts";
 import { CAU_CHUA_KIEM_XOA, CAU_VUONG_XOA, MA_CON_VUONG, type MaVuongXoa } from "./shared/thung-rac-ho-so.ts";
-import { CAU_DICH_VU_CHUA_NGUNG_BAN, CAU_DICH_VU_KHONG_O_THUNG_RAC } from "./shared/thung-rac-cau-hinh.ts";
+import { CAU_DICH_VU_KHONG_O_THUNG_RAC } from "./shared/thung-rac-cau-hinh.ts";
 
 interface Check { code: string; sql: string; level: string; mode?: "rows"; dem?: (rows: unknown[]) => number }
 const { CHECKS, demViPham } = (await import(new URL("../scripts/audit-checks.mjs", import.meta.url).href)) as { CHECKS: Check[]; demViPham: (c: Check, rows: unknown[]) => number };
@@ -77,19 +77,16 @@ test("tiêu chí 1, 5, 12: thiếu mã ⇒ 403 khong_co_quyen_xoa; Kế toán c�
   assert.equal((await xoaDv(w, PARTNER, "ZD1")).status, 403, "Đối tác không qua cổng văn phòng");
   assert.equal((await xoaDv(w, QL, "ma bad")).status, 404);
   assert.equal((await xoaDv(w, QL, "ZKHONGCO")).status, 404, "mã đúng dạng mà không có dịch vụ ⇒ 404");
-  // Đã ngừng bán là điều kiện bắt buộc (kế hoạch; ruling 11).
-  const dangBan = await xoaDv(w, QL, "ZD1");
-  assert.equal(dangBan.status, 409, dangBan.text);
-  assert.deepEqual(dangBan.json.error, { code: "chua_ngung_ban", message: CAU_DICH_VU_CHUA_NGUNG_BAN });
   assert.deepEqual(dongMo(w, "ZD1"), [], "mọi lần bị từ chối không ghi dòng Thùng rác");
-
-  await ngungBan(w, "ZD1");
+  // ADR-0242 Đ3: Xoá một bước — dịch vụ ĐANG BÁN xoá thẳng được; lô ghi Ngừng bán (hidden = 1) TRƯỚC câu chèn Thùng rác, nhật ký có thêm «Ngừng bán dịch vụ».
   const r = await xoaDv(w, QL, "ZD1");
   assert.equal(r.status, 200, r.text);
   assert.deepEqual(r.json, { ok: true });
   assert.deepEqual(dongMo(w, "ZD1"), [{ reason: null, deleted_by: QL }], "reason NULL khi không nêu lý do");
   const nk = nhatKy(w, "service_trashed", "ZD1");
   assert.deepEqual(nk, [{ staff_id: QL, target_type: "catalog", target_id: "ZD1", detail: CHU_KHONG_NEU_LY_DO }]);
+  assert.equal((w.q("SELECT hidden FROM catalog_override WHERE code = 'ZD1'")[0] as { hidden: number }).hidden, 1, "lô Xoá ghi Ngừng bán");
+  assert.deepEqual(nhatKy(w, "catalog_hidden", "ZD1").map((x) => x.staff_id), [QL], "đang bán ⇒ thêm một dòng «Ngừng bán dịch vụ» cùng lô");
   assert.equal(JSON.stringify(nk).includes("Zq7"), false, "nhật ký không mang tên dịch vụ");
 
   const lan2 = await xoaDv(w, QT, "ZD1");
@@ -103,14 +100,37 @@ test("tiêu chí 1, 5, 12: thiếu mã ⇒ 403 khong_co_quyen_xoa; Kế toán c�
   assert.deepEqual({ ...tr.json.dichVu[0], xoaLuc: typeof tr.json.dichVu[0].xoaLuc }, { ma: "ZD1", ten: "Tour Xoá Zq7", nguoiXoa: "Quản Lý Xoá", xoaLuc: "string", lyDo: null });
   for (const as of [QT, KT, QL, ADM, A]) assert.equal((await w.call("GET", "/api/catalog/thung-rac", { as })).status, 403, as);
 
-  // Lý do có số điện thoại ⇒ 400, không dòng nào; Quản trị có mã xoá được với lý do.
+  // Lý do có số điện thoại ⇒ 400, không dòng nào; Quản trị có mã xoá được với lý do. ZD2 đã ngừng bán sẵn ⇒ lô không ghi thêm «Ngừng bán dịch vụ».
   dichVu(w, "ZD2");
   await ngungBan(w, "ZD2");
+  const ghiDeTruoc = w.q("SELECT * FROM catalog_override WHERE code = 'ZD2'");
   const coSo = await xoaDv(w, QT, "ZD2", "khách 0912345678 nhờ xoá");
   assert.equal(coSo.status, 400, coSo.text);
   assert.deepEqual(dongMo(w, "ZD2"), []);
   assert.equal((await xoaDv(w, QT, "ZD2", "Dịch vụ cũ, không bán nữa")).status, 200);
   assert.deepEqual(dongMo(w, "ZD2"), [{ reason: "Dịch vụ cũ, không bán nữa", deleted_by: QT }]);
+  assert.deepEqual(w.q("SELECT * FROM catalog_override WHERE code = 'ZD2'"), ghiDeTruoc, "đã ngừng bán: dòng ngừng bán không bị chạm");
+  assert.deepEqual(nhatKy(w, "catalog_hidden", "ZD2").map((x) => x.staff_id), [QL], "chỉ dòng của lần ngừng bán trước, lô Xoá không ghi thêm");
+});
+
+test("ADR-0242 Đ3: dịch vụ ĐANG BÁN còn vướng (đơn chưa xong) ⇒ 409, cả lô lui — dịch vụ vẫn đang bán (hidden vẫn 0 / không có dòng), không nhật ký", async () => {
+  const w = setup();
+  dichVu(w, "ZD1");
+  VIEC.find((v) => v.ma === "dv_ngung_ban_ngay")!.dangAp(w, "ZD1");
+  const r = await xoaDv(w, QL, "ZD1");
+  assert.equal(r.status, 409, r.text);
+  assert.deepEqual(r.json.vuong, [{ ma: "dv_ngung_ban_ngay", cau: CAU_VUONG_XOA.dv_ngung_ban_ngay(1) }]);
+  assert.deepEqual(w.q("SELECT hidden FROM catalog_override WHERE code = 'ZD1' AND hidden = 1"), [], "vẫn đang bán");
+  assert.deepEqual(dongMo(w, "ZD1"), []);
+  assert.deepEqual([nhatKy(w, "catalog_hidden", "ZD1"), nhatKy(w, "service_trashed", "ZD1")], [[], []]);
+  // Vướng chen giữa lúc đọc và lúc ghi (câu gác): cả lô lui, kể cả câu Ngừng bán đứng trước câu chèn.
+  dichVu(w, "ZD3");
+  const loXoa = (stmts: { sql?: string; query?: string }[]) => stmts.some((s) => /INSERT INTO ctl_service_trash/.test(String(s.sql ?? s.query ?? s)));
+  w.chenTruocLo(loXoa, () => VIEC.find((v) => v.ma === "dv_ngung_ban_ngay")!.dangAp(w, "ZD3"));
+  const r3 = await xoaDv(w, QL, "ZD3");
+  assert.equal(r3.status, 409, r3.text);
+  assert.deepEqual(w.q("SELECT hidden FROM catalog_override WHERE code = 'ZD3' AND hidden = 1"), [], "câu gác vấp ⇒ câu Ngừng bán cùng lô cũng lui");
+  assert.deepEqual(dongMo(w, "ZD3"), []);
 });
 
 test("tiêu chí 7 + khôi phục: chỉ Toàn quyền, bắt buộc lý do; mọi dòng của dịch vụ y nguyên; vẫn ngừng bán (hidden = 1); luật fail của audit-checks = 0 trước / sau xoá / sau khôi phục; khôi phục hai lần ⇒ 409; xoá lại được", async () => {
@@ -118,7 +138,7 @@ test("tiêu chí 7 + khôi phục: chỉ Toàn quyền, bắt buộc lý do; m�
   dichVu(w, "ZD1");
   w.sqlite.prepare("INSERT INTO ctl_service_ticket_flag (id, scope, code, has_ticket, valid_from_at, created_at, updated_at) VALUES ('cv-zd1', 'SERVICE', 'ZD1', 1, ?, ?, ?)").run(AT, AT, AT);
   await ngungBan(w, "ZD1");
-  // M3 (đợt sửa cuối): dịch vụ từng ghi đè giá — hộp «Khôi phục» hứa «giá ghi đè, nếu đã đặt, vẫn giữ»; bài canh đúng lời hứa đó.
+  // M3 (đợt sửa cuối): dịch vụ từng ghi đè giá — hộp «Khôi phục» hứa «giữ nguyên tên và giá như lúc xoá» (ADR-0242); bài canh đúng lời hứa đó (dòng ghi đè còn sót vẫn y nguyên).
   w.sqlite.prepare("UPDATE catalog_override SET prices_json = '{\"adult\":450000}', base_json = '{\"adult\":500000}' WHERE code = 'ZD1'").run();
   const chup = () => ({
     item: w.q("SELECT * FROM catalog_item WHERE code = 'ZD1'"),
@@ -303,13 +323,14 @@ test("ruling 12: câu gác đứng TRƯỚC câu chèn — việc «đang áp» 
   assert.deepEqual(dongMo(w, "ZD1"), []);
   assert.deepEqual(nhatKy(w, "service_trashed", "ZD1"), [], "lô lui trọn — không nhật ký");
 
+  // ADR-0242 Đ3.2: «Mở bán lại» chen giữa lúc đọc và lúc ghi không còn làm lô thua — câu Ngừng bán của CHÍNH lô đứng trước câu chèn (trigger ruling 11 giữ nguyên, thấy hidden = 1).
   dichVu(w, "ZD2");
   await ngungBan(w, "ZD2");
   w.chenTruocLo(loXoa, () => w.sqlite.prepare("UPDATE catalog_override SET hidden = 0 WHERE code = 'ZD2'").run());
   const r2 = await xoaDv(w, QL, "ZD2");
-  assert.equal(r2.status, 409, r2.text);
-  assert.deepEqual(r2.json.error, { code: "chua_ngung_ban", message: CAU_DICH_VU_CHUA_NGUNG_BAN });
-  assert.deepEqual(dongMo(w, "ZD2"), []);
+  assert.equal(r2.status, 200, r2.text);
+  assert.equal((w.q("SELECT hidden FROM catalog_override WHERE code = 'ZD2'")[0] as { hidden: number }).hidden, 1);
+  assert.equal(dongMo(w, "ZD2").length, 1);
 });
 
 test("từ chối kín: điều kiện / câu gác của module khác không có ⇒ 503, không dòng nào; trang Thùng rác thiếu nhãn người xoá ⇒ 503", async () => {
@@ -442,6 +463,7 @@ test("ruling 1: mọi lệnh ghi nhận mã dịch vụ đã xoá ⇒ 410 «Dữ
     [ADM, "PUT", "/api/catalog/group-assignments", { codes: ["ZS1", "ZD1"], groupCode: "TDA" }],
     [ADM, "PUT", "/api/catalog/ZD1/transfer-rule", { transferRule: "ALWAYS", expectedTransferRule: "GROUP" }],
     [ADM, "PATCH", "/api/catalog/ZD1", { hidden: false }],
+    [ADM, "PUT", "/api/catalog/ZD1", { ten: "Tên mới", donVi: "perPax", gia: { adult: 1 }, expectedUpdatedAt: "x" }], // ADR-0242 Đ2.6
     [QL, "PUT", "/api/catalog/ZD1/ngung-ban", { ngungBan: false }],
     [ADM, "POST", "/api/catalog/ZD1/ack", {}],
     [ADM, "DELETE", "/api/catalog/ZD1/override", undefined],

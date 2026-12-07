@@ -4,9 +4,9 @@
 //       Thùng rác + nhật ký) chạy trọn trên D1; bản ghi rời danh sách; chỉ Toàn quyền đọc trang «Dữ liệu đã xoá» và khôi phục (lý do bắt buộc); khôi phục xong VẪN TẮT (vai trò vẫn tắt,
 //       cấp vẫn khoá, mức giữ thời hạn cũ, dịch vụ vẫn ngừng bán — ADR-0164 Đ5); khôi phục lần hai ⇒ 409;
 //   (b) từ chối có lý do: bản ghi chưa tắt ⇒ 409 «chưa tắt / chưa ngừng bán»; còn thứ đang áp theo ⇒ 409 `con_vuong` kèm danh sách mã + câu (cấp còn mức đang áp; vai trò còn hồ sơ mang);
-//   (c) dịch vụ đã xoá KHÔNG hiện lại khi đồng bộ Google Sheet THẬT (dòng còn trên Sheet): lần đồng bộ sau không «thêm» gì, dịch vụ vẫn ở mục đã xoá (ADR-0238 Đ7, tiêu chí 9). Cần mạng.
-// Dữ liệu riêng của kịch bản (tên theo hậu tố chữ suy từ Date.now()): hai cấp, hai mức, hai vai trò, hai hồ sơ tổ chức; dịch vụ là MỘT dòng thật của Sheet (dòng cuối, không phải mã giả
-// Z…) — khôi phục và mở bán lại nếu lúc đầu đang bán (cả trong `finally` nếu hỏng giữa chừng), để kịch bản sau cùng nhóm không thấy khác. Đứng SAU «catalog» (kịch bản đó
+//   (c) dịch vụ (ADR-0242: Nền tảng là nguồn duy nhất, không còn đồng bộ Sheet) thêm bằng lệnh thật POST /api/catalog, Xoá MỘT bước khi đang bán (lô tự ngừng bán).
+// Dữ liệu riêng của kịch bản (tên theo hậu tố chữ suy từ Date.now()): hai cấp, hai mức, hai vai trò, hai hồ sơ tổ chức; dịch vụ do kịch bản THÊM bằng lệnh thật (mã DV_…, ADR-0242)
+// — khôi phục cả trong `finally` nếu hỏng giữa chừng (nằm lại «Đã ngừng bán»), để kịch bản sau cùng nhóm không thấy khác. Đứng SAU «catalog» (kịch bản đó
 // `DELETE FROM catalog_item` — dòng ở `ctl_service_trash` trỏ mã dịch vụ sẽ làm câu đó hỏng) và sau «loai-doi-tac» (đếm «chỉ năm loại có sẵn» lúc đầu): tests/e2e/danh-sach.mjs.
 // Bất biến của cấu hình đã xoá (Task 5b): bốn kiểm R-CTL-XOA-1, R-PRC-XOA-1, R-BIL-XOA-1, R-CH-XOA-1 của scripts/audit-checks.mjs chạy trên D1 của nhóm khi dịch vụ thật đang ở mục đã xoá
 // (bước 3) và ở cuối; bước 5 ĐỂ LẠI ở mục đã xoá một vai trò, một cấp, một mức (gieo bằng lệnh thật như bước 1–2) để `audit-invariants --strict` cuối phần của bảng chia kiểm các luật đó
@@ -16,7 +16,7 @@ import { ACCOUNTS, call, gieoTaiKhoanLai, session, sqlRows, vnDate } from "./lib
 import { CHECKS, demViPham } from "../../scripts/audit-checks.mjs";
 import { CAU_NGOAI_PHAM_VI_THEO_LOAI, CAU_TU_CHOI_XOA } from "../../src/shared/quyen-xoa.ts";
 import { CAU_VUONG_XOA } from "../../src/shared/thung-rac-ho-so.ts";
-import { CAU_CAP_CHUA_KHOA, CAU_DICH_VU_CHUA_NGUNG_BAN, CAU_LOAI_CHUA_TAT, CAU_MUC_CON_AP } from "../../src/shared/thung-rac-cau-hinh.ts";
+import { CAU_CAP_CHUA_KHOA, CAU_LOAI_CHUA_TAT, CAU_MUC_CON_AP } from "../../src/shared/thung-rac-cau-hinh.ts";
 
 const SUPER = await session(ACCOUNTS.superAdmin);
 const ADMIN = await session(ACCOUNTS.admin);
@@ -123,27 +123,12 @@ const loaiSau = await loaiCua(LOAI);
 assert.ok(loaiSau && loaiSau.dangBat === false, `vai trò khôi phục VẪN TẮT: ${JSON.stringify(loaiSau)}`);
 console.log("✓ 2) vai trò: đang bật ⇒ 409; tắt mà còn hồ sơ mang ⇒ 409 con_vuong [ld_ho_so_mang]; kết thúc vai của hồ sơ rồi xoá ⇒ 200, rời màn; Toàn quyền khôi phục ⇒ vẫn tắt");
 
-// ---- 3) DỊCH VỤ + ĐỒNG BỘ SHEET THẬT ------------------------------------------------------------------------------------------------------------------------------------------
-/** Đồng bộ Google Sheet thật bằng nút «Đồng bộ ngay» (Quản trị); D1 có mã giả Z… của kịch bản khác thì máy chủ có thể dừng hỏi lại (`sync_guard`) — bấm «Vẫn đồng bộ» như người dùng. */
-async function dongBo(viec) {
-  let s = await call(ADMIN, "POST", "/api/catalog/sync", {});
-  if (s.status === 409 && s.body?.error?.code === "sync_guard") s = await call(ADMIN, "POST", "/api/catalog/sync", { force: true });
-  return dung(s, 200, viec);
-}
-await dongBo("đồng bộ lần đầu");
+// ---- 3) DỊCH VỤ (ADR-0242: Nền tảng là nguồn duy nhất — dịch vụ thêm bằng lệnh thật POST /api/catalog; Xoá MỘT bước, không còn đòi Ngừng bán trước) -----------------------------
 const dsAdmin = async () => dung(await call(ADMIN, "GET", "/api/catalog/admin"), 200, "màn Dịch vụ & giá").items;
-const truocXoa = (await dsAdmin()).filter((x) => x.inSheet && !/^Z/.test(x.code));
-assert.ok(truocXoa.length > 0, "Sheet thật có dịch vụ");
-const DV = truocXoa.at(-1); // dòng cuối của Sheet: ít kịch bản khác dùng
-const banTruoc = !DV.hidden;
+const DV = dung(await call(ADMIN, "POST", "/api/catalog", { ten: `Dịch vụ xoá thử ${CHU}`, donVi: "perPax", gia: { adult: 300000 } }), 201, "thêm dịch vụ của kịch bản").item;
 let daXoaDv = false;
 try {
-  if (banTruoc) {
-    r = await call(QTX.cookie, "POST", `/api/catalog/${DV.code}/xoa`, {});
-    dung(r, 409, "xoá dịch vụ đang bán");
-    assert.deepEqual([r.body.error.code, r.body.error.message], ["chua_ngung_ban", CAU_DICH_VU_CHUA_NGUNG_BAN]);
-    dung(await call(ADMIN, "PATCH", `/api/catalog/${DV.code}`, { hidden: true }), 200, "ngừng bán");
-  }
+  assert.equal(DV.hidden, false, "dịch vụ mới đang bán");
   r = await call(ACC, "POST", `/api/catalog/${DV.code}/xoa`, {});
   dung(r, 403, "Kế toán chưa có Quyền xoá");
   assert.deepEqual([r.body.error.code, r.body.error.message], ["khong_co_quyen_xoa", CAU_TU_CHOI_XOA.khong_co_quyen_xoa]);
@@ -151,39 +136,30 @@ try {
   dung(r, 403, "Kế toán có Quyền xoá vẫn không xoá dịch vụ (không giữ ô ngừng bán)");
   assert.deepEqual([r.body.error.code, r.body.error.message], ["ngoai_pham_vi", CAU_NGOAI_PHAM_VI_THEO_LOAI.dich_vu]);
   khongMaTho(r);
-  dung(await call(QTX.cookie, "POST", `/api/catalog/${DV.code}/xoa`, { lyDo: "Dịch vụ thử nghiệm" }), 200, "Quản trị có Quyền xoá xoá dịch vụ đã ngừng bán");
+  dung(await call(QTX.cookie, "POST", `/api/catalog/${DV.code}/xoa`, { lyDo: "Dịch vụ thử nghiệm" }), 200, "Quản trị có Quyền xoá xoá thẳng dịch vụ ĐANG BÁN (ADR-0242 Đ3)");
   daXoaDv = true;
+  assert.deepEqual(await sqlRows(`SELECT hidden FROM catalog_override WHERE code = '${DV.code}'`), [{ hidden: 1 }], "lô Xoá ghi Ngừng bán trên D1 thật");
   assert.ok(!(await dsAdmin()).some((x) => x.code === DV.code), "dịch vụ đã xoá rời màn Dịch vụ & giá");
   assert.ok(!dung(await call(SALES, "GET", "/api/catalog"), 200, "danh mục lập đơn").items.some((x) => x.code === DV.code), "không hiện cho người lập đơn");
-  let dvXoa = (await thungRacDichVu()).find((x) => x.ma === DV.code);
+  const dvXoa = (await thungRacDichVu()).find((x) => x.ma === DV.code);
   assert.ok(dvXoa && dvXoa.lyDo === "Dịch vụ thử nghiệm" && dvXoa.nguoiXoa.includes(`Quản Trị Xoá Cấu Hình ${CHU}`), `dòng dịch vụ: ${JSON.stringify(dvXoa)}`);
-  // (c) Đồng bộ lại khi dòng vẫn còn trên Sheet: không «thêm» gì, dịch vụ vẫn ở mục đã xoá, vẫn không hiện.
-  const lan2 = await dongBo("đồng bộ lại sau khi xoá");
-  assert.equal(lan2.added, 0, `lần đồng bộ sau không «thêm» dịch vụ đã xoá: ${JSON.stringify(lan2)}`);
-  assert.equal((await sqlRows(`SELECT in_sheet FROM catalog_item WHERE code = '${DV.code}'`))[0]?.in_sheet, 1, "dòng vẫn còn trên Sheet");
-  assert.ok(!(await dsAdmin()).some((x) => x.code === DV.code), "sau đồng bộ: vẫn không ở màn Dịch vụ & giá");
-  dvXoa = (await thungRacDichVu()).find((x) => x.ma === DV.code);
-  assert.ok(dvXoa, "sau đồng bộ: vẫn ở mục đã xoá");
-  await kiemDuLieu("dịch vụ thật đang ở mục đã xoá, sau lần đồng bộ Sheet thật");
+  await kiemDuLieu("dịch vụ đang ở mục đã xoá");
   assert.equal((await call(QTX.cookie, "POST", `/api/catalog/${DV.code}/khoi-phuc`, { lyDo: "Tự lấy lại" })).status, 403, "người xoá không tự khôi phục");
   dung(await call(SUPER, "POST", `/api/catalog/${DV.code}/khoi-phuc`, { lyDo: "Xoá nhầm, lấy lại dịch vụ" }), 200, "khôi phục dịch vụ");
   daXoaDv = false;
   const dvSau = (await dsAdmin()).find((x) => x.code === DV.code);
-  assert.ok(dvSau && dvSau.hidden === true, `dịch vụ khôi phục VẪN NGỪNG BÁN: ${JSON.stringify(dvSau)}`);
-  assert.deepEqual(dvSau.sheetPrices, (await sqlRows(`SELECT price_adult, price_child, price_senior, price_infant FROM catalog_item WHERE code = '${DV.code}'`)).map((x) => ({ adult: x.price_adult, child: x.price_child, senior: x.price_senior, infant: x.price_infant }))[0], "giá là giá đang có trên Sheet (P3-1)");
-  console.log(`✓ 3) dịch vụ ${DV.code}: đang bán ⇒ 409; Kế toán ⇒ 403 (chưa có Quyền xoá / có mà không giữ ô ngừng bán); Quản trị có Quyền xoá xoá ⇒ 200, rời màn và danh mục lập đơn; đồng bộ Sheet thật lại: thêm 0, vẫn ở mục đã xoá; bốn kiểm R-*-XOA-1 = 0; người xoá không tự khôi phục; Toàn quyền khôi phục ⇒ vẫn ngừng bán, giá Sheet`);
+  assert.ok(dvSau && dvSau.hidden === true && dvSau.prices.adult === 300000, `dịch vụ khôi phục VẪN NGỪNG BÁN, giá giữ: ${JSON.stringify(dvSau)}`);
+  console.log(`✓ 3) dịch vụ ${DV.code}: Kế toán ⇒ 403 (chưa có Quyền xoá / có mà không giữ ô ngừng bán); Quản trị có Quyền xoá xoá thẳng khi đang bán ⇒ 200, ngừng bán cùng lô, rời màn và danh mục lập đơn; bốn kiểm R-*-XOA-1 = 0; người xoá không tự khôi phục; Toàn quyền khôi phục ⇒ vẫn ngừng bán`);
 } finally {
-  // Dọn: dịch vụ thật trả về đúng trạng thái lúc đầu (kịch bản sau cùng nhóm không thấy khác).
+  // Dọn: dịch vụ của kịch bản không nằm lại ở mục đã xoá (kịch bản sau cùng nhóm không thấy khác).
   if (daXoaDv) await call(SUPER, "POST", `/api/catalog/${DV.code}/khoi-phuc`, { lyDo: "Dọn sau kịch bản thử" });
-  if (banTruoc) await call(ADMIN, "PATCH", `/api/catalog/${DV.code}`, { hidden: false });
 }
-assert.equal((await dsAdmin()).find((x) => x.code === DV.code)?.hidden, !banTruoc, "dịch vụ thật về đúng trạng thái bán lúc đầu");
 
 // ---- 4) Cuối: mục đã xoá không còn bản ghi của kịch bản --------------------------------------------------------------------------------------------------------------------
 tr = await thungRacHoaHong();
 assert.ok(!tr.cap.some((x) => x.ma === CAP) && !tr.muc.some((x) => x.id === MUC.id) && !tr.loaiDoiTac.some((x) => x.ma === LOAI), "bảng hoa hồng: không còn bản ghi của kịch bản ở mục đã xoá");
 assert.ok(!(await thungRacDichVu()).some((x) => x.ma === DV.code), "dịch vụ: không còn ở mục đã xoá");
-console.log("✓ 4) dọn: mọi bản ghi của bước 1–3 đã khôi phục; dịch vụ thật về trạng thái bán lúc đầu");
+console.log("✓ 4) dọn: mọi bản ghi của bước 1–3 đã khôi phục; dịch vụ của kịch bản không còn ở mục đã xoá");
 
 // ---- 5) ĐỂ LẠI ở mục đã xoá một vai trò, một cấp, một mức (gieo bằng lệnh thật như bước 1–2) cho `audit-invariants --strict` cuối phần của bảng chia (Task 5b) ------------------
 const TEN_CAP_CON = `Cấp Để Lại ${CHU}`;

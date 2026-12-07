@@ -3276,7 +3276,7 @@ test("R-BIL-M1/M2 (ADR-0025 NT 8): Hoàn thành mà chưa Đã giao; Đã giao m
 
 // ---------------------------------------------------------------------------------------------------------------------
 // ADR-0058 (NT-A11, Task A4): R-CTL-1 — dịch vụ ĐANG HIỆN mà chưa phân loại nhóm. Mức warn: in số, không chặn.
-test("R-CTL-1 (ADR-0058 NT-A11): dịch vụ đang hiện chưa có nhóm hiện hành → 1; có nhóm → 0; dòng hiện hành group_code NULL / nhóm đã tắt → vẫn 1; ẩn / rời Sheet → không đếm", () => {
+test("R-CTL-1 (ADR-0058 NT-A11): dịch vụ đang hiện chưa có nhóm hiện hành → 1; có nhóm → 0; dòng hiện hành group_code NULL / nhóm đã tắt → vẫn 1; ngừng bán / ở Thùng rác → không đếm; in_sheet không còn nghĩa (ADR-0242)", () => {
   const c = one("R-CTL-1");
   assert.equal(c.level, "warn");
   assert.ok(c.note, "mức warn có ghi chú");
@@ -3306,8 +3306,16 @@ test("R-CTL-1 (ADR-0058 NT-A11): dịch vụ đang hiện chưa có nhóm hiện
   assert.equal(violations(db, c), 0, "dịch vụ bị ẩn → không đếm");
   db.prepare("UPDATE catalog_override SET hidden = 0 WHERE code = 'X2'").run();
   assert.equal(violations(db, c), 1, "override không ẩn → vẫn đếm");
+  // ADR-0242 Đ1.3: «đang bán» chỉ do công tắc Ngừng bán — in_sheet không còn nghĩa; dịch vụ ở Thùng rác không đếm.
   dv("X3", 0);
-  assert.equal(violations(db, c), 1, "đã rời Sheet (in_sheet = 0) → không đếm");
+  assert.equal(violations(db, c), 2, "in_sheet = 0 không còn làm dịch vụ «ngừng bán» — vẫn đếm");
+  db.prepare("INSERT INTO catalog_override (code, hidden, updated_at) VALUES ('X3', 1, ?)").run(T1);
+  db.prepare("INSERT INTO ctl_service_trash (id, catalog_code, deleted_at, deleted_by, created_at, created_by, updated_at, updated_by) VALUES ('tr-x3', 'X3', ?, 'he-thong', ?, 'he-thong', ?, 'he-thong')").run(T1, T1, T1);
+  db.prepare("UPDATE catalog_override SET hidden = 1 WHERE code = 'X2'").run();
+  dv("X4");
+  db.prepare("INSERT INTO catalog_override (code, hidden, updated_at) VALUES ('X4', 1, ?)").run(T1);
+  db.prepare("INSERT INTO ctl_service_trash (id, catalog_code, deleted_at, deleted_by, created_at, created_by, updated_at, updated_by) VALUES ('tr-x4', 'X4', ?, 'he-thong', ?, 'he-thong', ?, 'he-thong')").run(T1, T1, T1);
+  assert.equal(violations(db, c), 0, "ngừng bán / ở Thùng rác → không đếm");
 });
 
 // ADR-0152 Đ1 + kế hoạch R-8 (T1): R-CTL-2 — dòng gắn đặc điểm ĐANG MỞ trỏ đặc điểm / giá trị đang tắt, hoặc giá trị không thuộc đặc điểm ghi trên dòng. Lưới thứ hai sau

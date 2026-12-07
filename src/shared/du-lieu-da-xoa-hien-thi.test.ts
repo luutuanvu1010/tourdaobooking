@@ -88,14 +88,14 @@ test("dải hồ sơ đã xoá (đợt sửa cuối Task 7b mục 16): «Khôi p
 });
 
 // ---- ADR-0238 Phần 3 (Task 5a Bước 1): nút «Xoá» của bốn loại cấu hình — hiện khi bản ghi ĐÃ TẮT và CHÍNH hàm quyền của máy chủ cho phép ------------------------------------
-test("Phần 3: nút «Xoá» dịch vụ — chỉ khi đã ngừng bán VÀ CHÍNH quyenXoaDichVu cho phép (ô ngừng bán, không giữ quyền Đối tác)", () => {
-  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN", "DATA_TRASH"), true), true);
-  assert.equal(coNutXoaDichVu(ai("ql", "SALES_MANAGER", "SALES", "DATA_TRASH"), true), true, "Quản lý bán hàng giữ ô ngừng bán");
-  assert.equal(coNutXoaDichVu(ai("tq", "SUPER_ADMIN"), true), true, "Toàn quyền");
-  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN", "DATA_TRASH"), false), false, "đang bán: phải «Ngừng bán» trước");
-  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN"), true), false, "thiếu «Quyền xoá»");
-  assert.equal(coNutXoaDichVu(ai("kt", "ACCOUNTING", "DATA_TRASH"), true), false, "Kế toán không giữ ô ngừng bán");
-  assert.equal(coNutXoaDichVu(ai("lai", "ADMIN", "PARTNER", "DATA_TRASH"), true), false, "tài khoản lai giữ quyền Đối tác");
+test("Phần 3 + ADR-0242 Đ3.1: nút «Xoá» dịch vụ — CHÍNH quyenXoaDichVu cho phép (ô ngừng bán, không giữ quyền Đối tác); không còn đòi đã ngừng bán", () => {
+  // ADR-0242 Đ3.1: «Xoá» hiện thẳng, không còn đòi «Ngừng bán» trước — chỉ theo quyenXoaDichVu.
+  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN", "DATA_TRASH")), true, "đang bán hay đã ngừng bán đều hiện");
+  assert.equal(coNutXoaDichVu(ai("ql", "SALES_MANAGER", "SALES", "DATA_TRASH")), true, "Quản lý bán hàng giữ ô ngừng bán");
+  assert.equal(coNutXoaDichVu(ai("tq", "SUPER_ADMIN")), true, "Toàn quyền");
+  assert.equal(coNutXoaDichVu(ai("qt", "ADMIN")), false, "thiếu «Quyền xoá»");
+  assert.equal(coNutXoaDichVu(ai("kt", "ACCOUNTING", "DATA_TRASH")), false, "Kế toán không giữ ô ngừng bán");
+  assert.equal(coNutXoaDichVu(ai("lai", "ADMIN", "PARTNER", "DATA_TRASH")), false, "tài khoản lai giữ quyền Đối tác");
 });
 
 test("Phần 3: nút «Xoá» vai trò, cấp độ đại lý — chỉ khi đã tắt / đã khoá, không phải vai có sẵn, VÀ CHÍNH quyenXoaCauHinhHoaHong cho phép (ô sửa bảng hoa hồng)", () => {
@@ -115,10 +115,10 @@ test("Phần 3: nút «Xoá» vai trò, cấp độ đại lý — chỉ khi đ�
   assert.equal(coNutXoaCap(ai("qt", "ADMIN"), { dangBat: false }), false, "thiếu «Quyền xoá»");
 });
 
-test("Phần 3 (Task 5a Bước 2): câu hậu quả của hộp «Khôi phục» bốn loại cấu hình — khôi phục KHÔNG tự bật lại (ADR-0164 Đ5); dịch vụ mang giá đang có trên Google Sheet (P3-1); chữ người dùng thấy, không «Thùng rác», không mã thô", () => {
+test("Phần 3 (Task 5a Bước 2): câu hậu quả của hộp «Khôi phục» bốn loại cấu hình — khôi phục KHÔNG tự bật lại (ADR-0164 Đ5); dịch vụ giữ tên và giá như lúc xoá (ADR-0242: không còn Google Sheet, không còn giá ghi đè); chữ người dùng thấy, không «Thùng rác», không mã thô", () => {
   assert.match(HAU_QUA_KHOI_PHUC_DICH_VU, /vẫn ngừng bán/);
-  assert.match(HAU_QUA_KHOI_PHUC_DICH_VU, /giá đang có trên Google Sheet/);
-  assert.match(HAU_QUA_KHOI_PHUC_DICH_VU, /giá ghi đè, nếu đã đặt, vẫn giữ/);
+  assert.match(HAU_QUA_KHOI_PHUC_DICH_VU, /giữ nguyên tên và giá như lúc xoá/);
+  assert.doesNotMatch(HAU_QUA_KHOI_PHUC_DICH_VU, /Google Sheet|ghi đè/);
   assert.match(HAU_QUA_KHOI_PHUC_DICH_VU, /«Mở bán lại»/);
   assert.match(HAU_QUA_KHOI_PHUC_LOAI, /vẫn tắt/);
   assert.match(HAU_QUA_KHOI_PHUC_LOAI, /«Bật»/);

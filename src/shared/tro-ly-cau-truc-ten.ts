@@ -125,7 +125,7 @@ export const TEN_THAO_TAC: Readonly<Record<OperationCode, TenLoiThuong>> = {
   "catalog.seasonal.write": { ten: "đặt, kết thúc giá mùa vụ", moTa: "Đặt mức tăng giá cho một dịch vụ hoặc cả nhóm trong một khoảng ngày đi; giá chỉ áp sau khi người khác duyệt." },
   "catalog.seasonal.approve": { ten: "duyệt giá mùa vụ", moTa: "Duyệt mức tăng giá mùa vụ do người khác đặt; không duyệt được mức do chính mình đặt." },
   "catalog.seasonal.cap": { ten: "đặt mức tăng tối đa của giá mùa vụ", moTa: "Đặt số phần trăm tăng giá mùa vụ cao nhất được phép." },
-  "catalog.sync": { ten: "đồng bộ danh mục từ Google Sheet ngay", moTa: "Bấm Đồng bộ ngay từ Google Sheet để lấy bảng giá mới nhất, không đợi lượt Nền tảng tự đồng bộ mỗi 15 phút. Quản lý bán hàng, Quản trị và Quản trị hệ thống." },
+  "catalog.sync": { ten: "đồng bộ danh mục từ Google Sheet (đã thôi dùng)", moTa: "Danh mục không còn đồng bộ từ Google Sheet: Quản trị thêm, sửa dịch vụ ngay ở Dịch vụ & giá. Ô quyền này còn giữ nhưng không mở việc gì." },
   "catalog.attribute.assign": { ten: "gắn đặc điểm cho dịch vụ", moTa: "Chọn giá trị đặc điểm (ví dụ có gồm vận chuyển hay không) cho từng dịch vụ, hoặc để dịch vụ theo giá trị chung của nhóm." },
   "sales.block.write": { ten: "đặt và kết thúc luật bán theo vai người dùng", moTa: "Thêm luật «vai trò này không được đặt dịch vụ, nhóm hoặc đặc điểm này», đặt ngày kết thúc luật (không sửa, không xoá)." },
   "credit.limit.write": { ten: "bật, đổi và ngừng Trả sau của đại lý", moTa: "Bật, đổi hoặc ngừng Trả sau của một đối tác: hạn mức, thời hạn trả và ân hạn tính bằng giờ, cả số gợi ý. Quản trị chỉ tới mức tối đa Quản trị hệ thống đặt." },

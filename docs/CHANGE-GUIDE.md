@@ -67,7 +67,7 @@ Mục lục: §1 Bảng tra nhanh · §2 Công thức a1–a3, b–v · §3 Ma t
 | Thêm / đổi người nhận tin CHUYẾN XE, thêm một loại tin chuyến (ADR-0052 D6) | `src/shared/tin-chuyen.ts` (`HANH_DONG_TIN_CHUYEN`, `loaiCho`, câu, `THAY_DOI_CUA`) + bài mọi tập con `src/shared/tin-chuyen.test.ts`; người nhận đổi = việc chạm quyền ⇒ chủ duyệt | f, w |
 | Thêm một loại tin mới về đơn (hành động nhật ký mới lên chuông/hộp thông báo) | `src/shared/thong-bao.ts` (`loaiTinDon`, `CAU`), `src/shared/contracts.ts` (`LoaiTin`), `migrations/00xx_*.sql` (view `v_aud_order_event`), `web/thong-bao-ui.ts` (icon/màu) | w |
 | Thêm biến môi trường / bí mật | `wrangler.jsonc` (`vars`), `.dev.vars`, `worker-configuration.d.ts` | l |
-| Đổi cách đồng bộ Sheet / danh mục / ghi đè admin | `src/modules/catalog/*`, `src/shared/sheets.ts` | k |
+| Thêm, sửa dịch vụ / danh mục (Nền tảng là nguồn duy nhất — ADR-0242) | `src/modules/catalog/sua-dich-vu-route.ts`, `src/shared/sua-dich-vu.ts`, `web/catalog.ts` | k |
 | Nhóm dịch vụ (thêm / đổi tên / sắp thứ tự / tắt nhóm, chuyển nhóm dịch vụ, `groupCode` / `groups` trong DTO danh mục) — ADR-0058 | `src/modules/catalog/{nhom-repo,nhom-rules,index}.ts`, `migrations/0055_nhom_dich_vu.sql`, `src/modules/catalog/{nhom-route,danh-muc-lap-don}.test.ts`, `tests/e2e/catalog.mjs`; giao diện quản trị nhóm: `web/catalog.ts`, `public/catalog.html`, `src/shared/lich-su-nhom.ts` (§3) | k |
 | Đổi ai tạo / xem / sửa tài khoản (vai Hành chính nhân sự, ô `account.*`, cổng `accounts`) | `src/shared/permissions.ts` (MATRIX, `ACCOUNTS_GATE`), `src/shared/roles.ts` (`canManageAccount`, `SUPER_ADMIN_GRANTED`), `src/modules/accounts/index.ts` — ADR-0071; nạp nhân viên từ Google Sheet đã GỠ | a |
 | Thêm bước vào Cron | `src/index.ts` (`scheduled`), `wrangler.jsonc` (`triggers.crons`) | k |
@@ -402,7 +402,16 @@ route("PUT", "/api/foo/:id", "office", async ({ env, request, params, staff }) =
 
 **Bẫy:** `pwa.mjs` kiểm tên/meta trên mọi trang của `PAGES` và tên trong bundle `web/shell.ts`, nhưng KHÔNG kiểm `document.title` ở `web/order.ts` — tự soát bằng `grep -rn "Tour Đảo" web public`. `APP_NAME` (`src/shared/app-info.ts`) phải trùng `name` của manifest (`app-info.test.ts` kiểm) nhưng `web/shell.ts`/`web/order.ts` giữ bản sao viết tay (import `app-info` kéo cả nhật ký thay đổi vào bundle của mọi trang); `web/help.ts` dùng `APP_NAME` + `formatReleaseLine()` ("Phiên bản 1.6 · ngày 24 tháng 9 năm 2026"), còn màn Đăng nhập (`web/login.ts`, bản thiết kế 2026-09-24) tự định dạng `releaseText()` từ `APP_VERSION`/`APP_RELEASE_DATE` thành "Phiên bản V1.6 · ngày 24/9/2026" — hai định dạng khác nhau là CÓ CHỦ Ý. `v1-dang-nhap.mjs` tính `EXPECT.release` theo định dạng của màn Đăng nhập; dữ liệu công ty trong `EXPECT` vẫn ghi cứng. Kế hoạch v1.0: `docs/superpowers/plans/2026-09-21-v1-0-thi-cong.md`; nhật ký thi công (ruling, chỗ mã lệch kế hoạch, việc của chủ dự án): `docs/superpowers/plans/2026-09-21-v1-0-thi-cong-nhat-ky.md`.
 
-### k. Đồng bộ danh mục / Sheet / Cron
+### k. Danh mục dịch vụ / Cron (đồng bộ Sheet đã thôi — ADR-0242)
+
+**Thêm, sửa dịch vụ (ADR-0242, từ 2026-12-07):** Nền tảng là nguồn duy nhất; Cron, nút đồng bộ, lối «đồng bộ lần đầu» thôi gọi Sheet.
+- Route: `catalog/sua-dich-vu-route.ts` (`POST /api/catalog`, `PUT /api/catalog/:code`), SQL nửa nghiêm `catalog/sua-dich-vu-repo.ts`. Luật đầu vào THUẦN `kiemDichVu` (`src/shared/sua-dich-vu.ts`) — form «Thêm dịch vụ» / «Sửa dịch vụ» ở `web/catalog.ts` gọi CHÍNH hàm này; đổi luật đầu vào thì đổi ở đây, bài `sua-dich-vu.test.ts` canh.
+- Thêm một trường vào dịch vụ: migration cột → `kiemDichVu` + `DichVuNhap` → câu `cauThemDichVu` / `cauSuaDichVu` → `moTaDoiDichVu` (nhật ký trước → sau) → DTO `CatalogAdminItemDto` (`adminItem` ở `index.ts`) → ô trong `moFormDichVu` (`web/catalog.ts`). Giá trị form phải ĐIỀN SẴN đủ mọi trường: thân PUT thiếu trường là ghi `null` (bẫy: giá gốc phí đưa đón — nên DTO mang `phiDon`).
+- Bảng chỉ-thêm (`ctl_service_transfer_price`, `ctl_service_detail`): chèn dòng mới CHỈ khi giá trị đổi, câu tự gác theo `catalog_item.updated_at` của chính lô.
+- Mã dịch vụ mới `sinhMa("DV", …)` (Hiến chương 5.26); mã cũ từ Sheet giữ nguyên.
+- Kiểm: `node --test src/shared/sua-dich-vu.test.ts src/modules/catalog/*.test.ts src/dich-vu-gia-bo-cuc.test.ts` → `npm test` → `npm run test:e2e -- catalog thung-rac-cau-hinh`.
+
+Phần dưới là mã đồng bộ CŨ còn trong kho (không còn đường gọi, gỡ ở lần phát hành sau) — đọc để hiểu, đừng nối lại.
 
 **Bản đồ `src/modules/catalog/`:**
 - `sheet.ts`: `parseCatalogSheet` đọc CSV thuần. Cột đọc: "Mã tour", "Tên tour", "Đơn vị", "Giá người lớn/trẻ em/người cao tuổi/em bé", "Ghi chú trẻ em/…". CỐ Ý không đọc "Khoá giá", "Đường dẫn", "Ghi chú nội bộ".
@@ -435,14 +444,12 @@ route("PUT", "/api/foo/:id", "office", async ({ env, request, params, staff }) =
 
 **Cron:**
 - Lịch ở `wrangler.jsonc` `triggers.crons` (hiện `*/15 * * * *`); ID Sheet ở `vars.SERVICES_SHEET_ID`.
-- `src/index.ts` `scheduled(_event, env, ctx)` gọi ba `ctx.waitUntil`: `runScheduledSync(env)`, `donHangChoXoaVe(env)`, `nhacHanTraSauAnToan(env)`.
+- `src/index.ts` `scheduled(_event, env, ctx)` gọi các `ctx.waitUntil` riêng: `donHangChoXoaVe(env)`, `nhacHanTraSauAnToan(env)`, `donPhieuDangKyDinhGio(env)` (ADR-0242: thôi gọi `runScheduledSync`).
 - **Tác nhân tự động (ADR-0186):** mỗi việc định giờ chạy dưới một tác nhân khai ở `MA_TAC_NHAN` / `QUYEN_TAC_NHAN` (`src/shared/permissions.ts`), giữ đúng MỘT ô quyền riêng; dựng bằng `tacNhan("<MÃ>")` CHỈ ở tệp của việc đó (danh sách chỗ cho phép ở `src/tac-nhan-tu-dong.test.ts`). Hàm lệnh của việc nhận `nguoiPhat` và tự hỏi `can(nguoiPhat, "<ô>")` trước khi đọc hay ghi; nhật ký ghi `...nguoiLam(nguoiPhat)` (module `audit`) → tác nhân thì `agent_code`, người thì `staff_id`. Màn Nhật ký vẫn hiện "Hệ thống (tự động)" (`SYSTEM_ACTOR_NAME`) cho dòng không có `staff_id`.
 - Thêm bước: thêm mã tác nhân + ô quyền mới (`chiToanQuyen()` nếu không người nào bấm, kèm dòng `O_HEP` `chiVai: []` ở `src/shared/tro-ly-cau-truc-ten.ts`), export `runXxx(env)` từ `index.ts` của module (tự bắt lỗi, không ném — như `runScheduledSync`); gọi bằng `ctx.waitUntil` RIÊNG để một bước lỗi không huỷ bước khác; nhiều lịch → phân biệt bằng `event.cron`. Sửa bài khoá `MA_TAC_NHAN`, `QUYEN_TAC_NHAN`, `CHO_DUNG_TAC_NHAN` cùng lúc.
 - Thử: e2e bật `--test-scheduled`; `tests/e2e/catalog.mjs` gọi `/__scheduled?cron=*/15+*+*+*+*`.
 
-**Kiểm:** `node --test src/modules/catalog/sheet.test.ts src/modules/catalog/rules.test.ts` → `npm test` → `npm run test:e2e -- catalog admin`.
-
-**Bẫy:** e2e đọc Google Sheet THẬT (cần mạng); đổi dữ liệu Sheet thì sửa assertion `TD101`, `TD103` ở `catalog.mjs`. Sheet phải để chế độ "Bất kỳ ai có liên kết – Người xem"; app không bao giờ ghi ngược vào Sheet.
+**Kiểm (mã đồng bộ cũ):** `node --test src/modules/catalog/sheet.test.ts src/modules/catalog/rules.test.ts` → `npm test`.
 
 ### l. Đăng nhập / PIN / phiên / biến môi trường / bí mật
 

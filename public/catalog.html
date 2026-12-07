@@ -5,29 +5,24 @@
 <div id="strips"></div>
 <main>
   <!-- Khuôn Danh sách của khung gốc (ADR-0222), bày theo bản vẽ (kế hoạch 2026-12-05 lô 2, Task 11; bản khảo sát dichVuGia.md):
-       đầu trang — MỘT dòng tình trạng đồng bộ (trái) và nút «Đồng bộ ngay từ Google Sheet» cấp phụ (phải; ô catalog.sync) → cảnh báo đồng bộ (chỉ khi có) →
-       khối «tự kiểm vé» (ô settings.ops) → khối «Nhóm dịch vụ» (mỗi nhóm một dòng: bấm dòng = chọn nhóm tại chỗ, «⋯» gom việc của nhóm; dòng cuối «Chưa phân loại») →
-       khối dịch vụ: tên khối và dải công tắc của nhóm đang chọn, thanh lọc, thanh chọn nhiều, rồi danh sách dòng ở MỌI bề rộng (không còn bảng); bấm dòng mở phần mở rộng
-       (huy hiệu, ô vé, «Sửa chi tiết», «⋯»). Nhóm đứng trước dịch vụ là đảo thứ tự đợt D2 — báo chủ ở báo cáo lô 2.
+       ADR-0242: không còn dòng tình trạng đồng bộ, nút đồng bộ và cảnh báo đồng bộ (Nền tảng là nguồn duy nhất) → khối «tự kiểm vé» (ô settings.ops) → khối «Nhóm dịch vụ» (mỗi nhóm một dòng: bấm dòng = chọn nhóm tại chỗ, «⋯» gom việc của nhóm; dòng cuối «Chưa phân loại») →
+       khối dịch vụ: nút «+ Thêm dịch vụ», tên khối và dải công tắc của nhóm đang chọn, thanh lọc, thanh chọn nhiều, rồi danh sách dòng ở MỌI bề rộng (không còn bảng); bấm dòng mở phần mở rộng
+       (huy hiệu, ô vé, «Sửa», «⋯»). Nhóm đứng trước dịch vụ là đảo thứ tự đợt D2 — báo chủ ở báo cáo lô 2.
        Quản lý bán hàng, Kế toán dùng màn hẹp #man-hep (web/catalog-kiem-ve.ts). -->
   <h1>Dịch vụ &amp; giá</h1>
   <div id="error" class="alert" role="alert" hidden></div>
   <div id="notice" class="alert ok" hidden></div>
   <div id="man-hep" class="vung-ve" hidden></div>
   <div id="man-du" class="vung-ve">
-  <div class="dau-trang">
-    <p id="status" class="doan-dan"></p>
-    <button id="pull" class="nut day-phai" data-cap="phu" type="button">Đồng bộ ngay từ Google Sheet</button>
-  </div>
-  <div id="canh-bao-dong-bo" hidden></div>
   <section id="kv-tu-kiem" class="kv-tu-kiem-the"></section>
   <section id="nhom-dv" class="khoi" aria-labelledby="nhom-dv-tieu-de"><section class="trang-thai-xuong" data-loai="dang-tai" data-giu-cho aria-busy="true"><span class="xuong" data-khuon="danh-sach"></span><span class="xuong" data-khuon="danh-sach"></span><span class="xuong" data-khuon="danh-sach"></span><span class="xuong" data-khuon="danh-sach"></span><span class="xuong" data-khuon="danh-sach"></span><span class="xuong" data-khuon="danh-sach"></span></section></section><!-- bước 1 khung chung (N10): khung chờ giữ chỗ viết sẵn trong HTML để có ngay ở lần vẽ đầu; web/catalog.ts thay bằng nhóm thật -->
   <section id="dv-khoi" class="khoi">
+    <div class="khoi-viec" data-cho="dau"><button id="them-dv" class="nut" data-cap="loi" type="button">+ Thêm dịch vụ</button></div>
     <div id="dai-nhom" class="kv-ngang" hidden></div>
     <div class="thanh-loc">
       <input id="q" class="o" type="search" aria-label="Tìm theo mã hoặc tên dịch vụ" placeholder="Tìm theo mã hoặc tên dịch vụ…" autocomplete="off">
       <select id="filter" class="o" aria-label="Lọc">
-        <option value="">Tất cả</option><option value="kiem-ve">Cần kiểm vé</option><option value="overridden">Đang ghi đè giá</option><option value="conflict">Sheet đã đổi giá (cần xem)</option><option value="hidden">Đã ngừng bán</option><option value="missing">Không còn trong Sheet</option>
+        <option value="">Tất cả</option><option value="kiem-ve">Cần kiểm vé</option><option value="hidden">Đã ngừng bán</option>
       </select>
     </div>
     <div id="chon-bar" class="chon-bar"></div>

@@ -47,9 +47,9 @@ test("số trùng phép đếm của màn Danh mục (số dịch vụ có xung 
     return dem.conflictCount as number;
   };
   assert.equal(await doiChieu(), 0);
-  for (const ma of ["ZA1", "ZA2"]) {
-    const r = await w.call("PATCH", `/api/catalog/${ma}`, { as: ADM, body: { prices: { adult: 400000 } } });
-    assert.equal(r.status, 200, r.text);
+  // ADR-0242 Đ2.3: route ghi đè giá trả 410 — dựng dòng ghi đè cũ thẳng bằng SQL (dữ liệu trước migration 0201) để giữ bài canh phép đếm.
+  for (const [ma, nen] of [["ZA1", 500000], ["ZA2", 600000]] as const) {
+    w.sqlite.prepare("INSERT INTO catalog_override (code, hidden, prices_json, base_json, updated_by, updated_at) VALUES (?, 0, ?, ?, ?, '2026-01-02')").run(ma, JSON.stringify({ adult: 400000 }), JSON.stringify({ adult: nen }), ADM);
   }
   assert.equal(await doiChieu(), 0, "vừa đặt ghi đè: giá nền = giá Sheet hiện tại");
   w.sqlite.exec("UPDATE catalog_item SET price_adult = 550000 WHERE code = 'ZA1'");

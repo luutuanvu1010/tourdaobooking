@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { world, seedStaff } from "../../../tests/audit/harness.mjs";
+import { app, world, seedStaff } from "../../../tests/audit/harness.mjs";
 
 const SALES = "11111111-1111-4111-8111-111111111111";
 const ADM = "33333333-3333-4333-8333-333333333333";
@@ -33,7 +33,7 @@ async function setup() {
   item(w, "DVC");
   item(w, "DVROI", { inSheet: 0 });
   item(w, "DVAN");
-  assert.equal((await w.call("PATCH", "/api/catalog/DVAN", { as: ADM, body: { hidden: true } })).status, 200);
+  assert.equal((await w.call("PUT", "/api/catalog/DVAN/ngung-ban", { as: ADM, body: { ngungBan: true } })).status, 200); // ADR-0242 Đ2.3: PATCH ghi đè đã gỡ
   const g = await w.call("POST", "/api/catalog/groups", { as: ADM, body: { name: "Nhóm đảo thử" } });
   assert.equal(g.status, 201, g.text);
   const nhom = g.json.group.code as string;
@@ -180,9 +180,9 @@ test("ADR-0152 tiêu chí 7: đồng bộ Sheet (thêm, đổi, mất dịch v�
   w.env.SERVICES_SHEET_ID = "s".repeat(30);
   globalThis.fetch = (async () => new Response(csv, { status: 200, headers: { "content-type": "text/csv; charset=utf-8" } })) as typeof fetch;
   try {
-    const r = await w.call("POST", "/api/catalog/sync", { as: ADM, body: { force: true } });
-    assert.equal(r.status, 200, r.text);
-    assert.ok(r.json.added >= 1 && r.json.changed >= 1 && r.json.hidden >= 1, r.text);
+    // ADR-0242 Đ1.2: route «Đồng bộ ngay» trả 410 — gọi thẳng hàm lệnh còn lại (gỡ ở lần phát hành sau) để giữ bài canh.
+    const r = await app.syncCatalog(w.env, { id: ADM, permissions: ["ADMIN"] }, { force: true });
+    assert.ok(r.ok && r.added >= 1 && r.changed >= 1 && r.hidden >= 1, JSON.stringify(r));
   } finally {
     globalThis.fetch = fetchGoc;
   }

@@ -8,7 +8,7 @@ export const HD_QUAN_TRI: NhomHuongDan = {
   gioiThieu: "Bạn làm mọi việc của văn phòng, cộng thêm: sửa, ngưng, gán vai trò, hỗ trợ đăng nhập cho tài khoản nhân viên, Danh bạ, danh mục dịch vụ, địa điểm, xe và giấy tờ. Bạn đặt gấp lượt đưa đón sát giờ và phá lệ khi điều xe.",
   batDauNhanh: `1. Mở [[Quản lý tài khoản]], xem cột [[Đăng nhập gần nhất]] để biết ai đã vào.
 2. Nhân viên mới: Hành chính nhân sự tạo tài khoản; bạn gán vai trò, đặt lại PIN khi họ cần.
-3. Mở [[Dịch vụ & giá]], xem lần đồng bộ gần nhất với Google Sheet có lỗi không.
+3. Mở [[Dịch vụ & giá]], xem dịch vụ nào đang bán, giá đúng chưa.
 4. Trên Trang chủ, xem thẻ [[Đang chờ bạn]] (dòng [[Cần xem lại]] đứng đầu).
 5. Mở [[Xe & giấy tờ]], chọn [[Giấy tờ sắp hết hạn]] để xem giấy tờ xe, tài xế sắp hết hạn.`,
   muc: [
@@ -89,23 +89,17 @@ Tìm: gõ tên hoặc số điện thoại, lọc theo loại, công việc, nơ
 > Lưu ý: mỗi lần xem đủ số đều được ghi nhật ký. Hồ sơ của Quản trị khác bạn chỉ xem, không sửa.`,
     },
     {
-      tieuDe: "Dịch vụ & giá (Google Sheet)",
-      noiDung: `Nguồn: Google Sheet; tự đồng bộ mỗi 15 phút. Đổi mã tour trên Sheet là một dịch vụ mới; Nền tảng không chặn được.
+      tieuDe: "Dịch vụ & giá",
+      noiDung: `Danh mục thêm, sửa ngay trên Nền tảng (không còn lấy từ Google Sheet). Mã dịch vụ do Nền tảng cấp, không sửa được.
 
-1. [[Dịch vụ & giá]]: đầu trang ghi lần đồng bộ gần nhất và lỗi nếu có.
-2. Lấy ngay: [[Đồng bộ ngay từ Google Sheet]].
-3. Nền tảng hỏi vì Sheet thiếu nhiều dịch vụ: chỉ đồng ý khi chắc Sheet đúng.
+1. [[Thêm dịch vụ]]: tên, đơn vị tính, giá từng loại khách (giá người lớn bắt buộc; để trống = không bán cho loại khách đó), ghi chú, giá gốc phí đưa đón, mô tả, rồi [[Lưu]].
+2. Sửa: tìm theo mã hoặc tên, bấm dòng → [[Sửa]], đổi rồi [[Lưu]]; ảnh đại diện cũng ở đây. Đơn đã lập luôn giữ giá lúc lập.
+3. Tạm ngưng bán: **⋯** → [[Ngừng bán]]; bán lại: [[Mở bán lại]]. [[Xoá]]: Nền tảng ngừng bán luôn rồi đưa dịch vụ vào Dữ liệu đã xoá; còn đơn chưa xong thì không xoá được.
 
-### Ghi đè giá (không ghi vào Sheet)
-1. Tìm theo mã hoặc tên, bấm dòng → **⋯** → [[Ghi đè giá]], gõ giá loại khách cần đổi, [[Lưu ghi đè]].
-2. Về giá Sheet: [[Bỏ ghi đè giá]].
-3. Sheet đổi giá sau khi bạn ghi đè: dòng có cảnh báo; giữ giá của bạn: [[Giữ ghi đè]].
-4. Tạm ngưng bán: **⋯** → [[Ngừng bán]]; bán lại: [[Mở bán lại]]; đã ngừng bán thì [[Xoá]] được.
+### Nhóm dịch vụ
+Khối [[Nhóm dịch vụ]]: [[Thêm nhóm]]; **⋯** của dòng nhóm: [[Lên]], [[Xuống]], [[Tắt]] (nhóm phải trống; dùng lại: [[Bật]]). Chuyển nhóm: tick ô chọn (tối đa 50), chọn nhóm đích; một dịch vụ: bấm dòng → [[Sửa]] → [[Đổi nhóm]], có lịch sử. Bấm dòng nhóm, tắt [[Có đưa đón]]: dịch vụ của nhóm mất phần Đưa đón.
 
-### Nhóm dịch vụ (không lấy từ Sheet)
-Khối [[Nhóm dịch vụ]]: [[Thêm nhóm]]; **⋯** của dòng nhóm: [[Lên]], [[Xuống]], [[Tắt]] (nhóm phải trống; dùng lại: [[Bật]]). Chuyển nhóm: tick ô chọn (tối đa 50), chọn nhóm đích; một dịch vụ: bấm dòng → **⋯** → [[Ghi đè giá]] → [[Đổi nhóm]], có lịch sử. Bấm dòng nhóm, tắt [[Có đưa đón]]: dịch vụ của nhóm mất phần Đưa đón.
-
-Lọc: [[Đang ghi đè giá]], [[Sheet đã đổi giá (cần xem)]], [[Đã ngừng bán]], [[Không còn trong Sheet]]. Đơn đã lập luôn giữ giá lúc lập.`,
+Lọc: [[Cần kiểm vé]], [[Đã ngừng bán]].`,
     },
     {
       tieuDe: "Đặc điểm dịch vụ và luật bán",
@@ -196,8 +190,6 @@ Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ l
     {
       tieuDe: "Tình huống hay gặp",
       noiDung: `- **Nhân viên không vào được Nền tảng**: xem dòng của họ. Bị khoá thì [[Mở khoá]]; có nhãn [[Ngưng]] thì hỏi lý do trước khi kích hoạt lại; quên PIN thì [[Đặt lại PIN]].
-- **Trang chủ báo Sheet đã đổi giá**: bấm vào, xem giá mới; đồng ý thì [[Bỏ ghi đè giá]], không thì [[Giữ ghi đè]].
-- **Đồng bộ báo lỗi**: vẫn dùng bản đã lưu. Kiểm tra Sheet, thử lại sau; vẫn lỗi thì báo ở Hỗ trợ.
 - **Nhân viên không xác nhận được đơn vì giờ đón sát**: bấm [[Đặt gấp]] (đơn đối tác đang chờ: ngay trong bảng [[Còn vé, xác nhận đơn]]).
 - **Hai hồ sơ trùng trong Danh bạ**: [[Danh bạ]] → [[Hồ sơ nghi trùng]] → [[Gộp…]] → [[Gộp hồ sơ]].`,
     },

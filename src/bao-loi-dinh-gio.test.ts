@@ -26,9 +26,7 @@ async function voiFetch<T>(f: typeof fetch, viec: () => Promise<T>): Promise<T> 
     globalThis.fetch = goc;
   }
 }
-const sheetHong = (async () => { throw new TypeError("mạng hỏng: chuỗi-bí-mật-của-nhà-cung-cấp"); }) as unknown as typeof fetch;
-const HEADER = "Mã tour,Tên tour,Khoá giá,Đường dẫn,Đơn vị,Giá người lớn,Giá trẻ em,Ghi chú trẻ em,Giá người cao tuổi,Ghi chú người cao tuổi,Giá em bé,Ghi chú em bé,Ghi chú nội bộ";
-const sheetTot = (async () => new Response([HEADER, "TD101,Tour 3 đảo,k,d,perPax,850000,595000,,850000,,0,,"].join("\n"), { status: 200, headers: { "content-type": "text/csv" } })) as unknown as typeof fetch;
+const khongGoiMang = (async () => { throw new TypeError("khung thử: không được gọi mạng"); }) as unknown as typeof fetch;
 
 async function chayCron(env: unknown, scheduledTime: number): Promise<void> {
   const cho: Promise<unknown>[] = [];
@@ -43,20 +41,22 @@ test("ketQuaViec: null/void = thành; chuỗi = mã lỗi; ném = tên lỗi; kh
   assert.equal(await ketQuaViec(Promise.reject(new RangeError("x"))), "RangeError");
 });
 
-test("Sheet hỏng: lượt 8 giờ không thư; lượt 7 giờ đúng MỘT thư nêu việc và mã lỗi, không câu lỗi thô; các việc khác vẫn chạy", async () => {
+// ADR-0242 Đ1.2: Cron thôi đồng bộ danh mục — việc hỏng mẫu nay là «Xoá ảnh vé hết hạn lưu» (gọi thẳng hàm báo như bài «nhiều việc hỏng» bên dưới).
+test("một việc hỏng: lượt 8 giờ không thư; lượt 7 giờ đúng MỘT thư nêu việc và mã lỗi, không câu lỗi thô", async () => {
   const { env, thu } = moiTruong();
-  await voiFetch(sheetHong, () => chayCron(env, TAM_GIO_SANG));
+  const hong = () => ({ "don-anh-ve": Promise.reject(new TypeError("mạng hỏng: chuỗi-bí-mật-của-nhà-cung-cấp")), "nhac-han-tra-sau": Promise.resolve(null) });
+  await baoLoiDinhGio(env, TAM_GIO_SANG, hong());
   assert.equal(thu.length, 0);
-  await voiFetch(sheetHong, () => chayCron(env, BAY_GIO_SANG));
+  await baoLoiDinhGio(env, BAY_GIO_SANG, hong());
   assert.equal(thu.length, 1);
   assert.match(thu[0]!.subject, /1 việc tự động đang lỗi \(sáng 16\/11\/2026\)/);
-  assert.match(thu[0]!.text ?? "", /Đồng bộ danh mục dịch vụ từ Google Sheet — mã lỗi: sheet_unreachable/);
+  assert.match(thu[0]!.text ?? "", /Xoá ảnh vé hết hạn lưu — mã lỗi: TypeError/);
   assert.ok(!(thu[0]!.text ?? "").includes("chuỗi-bí-mật"), "không đưa câu lỗi thô ra thư");
 });
 
 test("không việc nào hỏng ⇒ lượt 7 giờ không gửi thư báo lỗi", async () => {
   const { env, thu } = moiTruong();
-  await voiFetch(sheetTot, () => chayCron(env, BAY_GIO_SANG));
+  await voiFetch(khongGoiMang, () => chayCron(env, BAY_GIO_SANG));
   assert.equal(thu.filter((t) => /việc tự động đang lỗi/.test(t.subject)).length, 0);
 });
 

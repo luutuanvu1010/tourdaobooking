@@ -2,7 +2,7 @@
 //   GET  /api/cai-dat/xac-nhan-don → cờ theo dịch vụ / nhóm + công tắc tự kiểm;
 //   POST /api/cai-dat/xac-nhan-don { pham, ma, canXacNhan } | { tuXacNhanNoiBo };
 //   GET  /api/catalog/quan-ly-ban, PUT /api/catalog/:code/ngung-ban → màn hẹp của Quản lý bán hàng;
-//   POST /api/catalog/sync → «Đồng bộ ngay từ Google Sheet» (ADR-0186 Đ5), một hàm cho cả màn của Quản trị và màn hẹp.
+//   ADR-0242 Đ1.2: nút «Đồng bộ ngay từ Google Sheet» đã gỡ (route `POST /api/catalog/sync` trả 410) — Nền tảng là nguồn duy nhất của danh mục.
 // Ẩn/hiện hỏi `can()`; máy chủ kiểm lại. Luật ở src/shared/dich-vu-kiem-ve.ts. Không innerHTML.
 import { TEN_CHUA_PHAN_LOAI, cauHoiNgungBan, demKiemVe, locNhomKiemVe, moSanNhomKiemVe, nhanNguonKiemVe, xepNhomKiemVe, type DongDichVuKiemVe, type NhomKiemVe } from "../src/shared/dich-vu-kiem-ve";
 import { ApiError, api, type Api } from "./api";
@@ -111,39 +111,16 @@ export function taoKiemVe(errorEl: HTMLElement, sauKhiDoi: () => void): KiemVe {
 }
 
 /**
- * «Đồng bộ ngay từ Google Sheet» (ADR-0186 Đ5): MỘT hàm cho màn của Quản trị và màn hẹp của Quản lý bán hàng — cùng câu báo kết quả, cùng hộp hỏi của trình
- * duyệt khi máy chủ dừng vì Sheet sắp làm ẩn nhiều dịch vụ (`sync_guard`). Máy chủ hỏi ô `catalog.sync`; trang chỉ vẽ nút khi `can(staff, "catalog.sync")`.
- */
-export async function dongBoTuSheet(o: { nut: HTMLButtonElement; thongBaoEl: HTMLElement; errorEl: HTMLElement; sauKhi: () => Promise<void>; force?: boolean }): Promise<void> {
-  o.nut.disabled = true;
-  o.thongBaoEl.hidden = true;
-  showError(o.errorEl, null);
-  try {
-    const r = await api<Api.CatalogSyncResponse>("/api/catalog/sync", { method: "POST", body: { force: o.force === true } });
-    o.thongBaoEl.textContent = `Đã đồng bộ xong: thêm ${r.added}, đổi ${r.changed}, ẩn ${r.hidden}, giữ nguyên ${r.unchanged}.${r.problems.length ? ` ${r.problems.length} dòng bị bỏ qua.` : ""}${r.warnings.length ? ` Cảnh báo: ${r.warnings.map((w) => w.message).join("; ")}.` : ""}`;
-    o.thongBaoEl.hidden = false;
-  } catch (err) {
-    if (err instanceof ApiError && err.code === "sync_guard" && (await hoiXacNhan({ tieuDe: "Đồng bộ ngay từ Google Sheet", hauQua: `${err.message}\n\nChỉ tiếp tục nếu bạn chắc chắn Sheet đúng. Vẫn đồng bộ và ẩn các dịch vụ đó?`, nhanNguyHiem: "Vẫn đồng bộ", opener: o.nut }))) {
-      o.nut.disabled = false;
-      return dongBoTuSheet({ ...o, force: true });
-    }
-    showError(o.errorEl, lyDo(err));
-  }
-  o.nut.disabled = false;
-  await o.sauKhi();
-}
-
-/**
- * Màn hẹp của Quản lý bán hàng (ADR-0169 Đ4): tên vé theo nhóm, ô tìm, công tắc kiểm vé, Ngừng bán / Mở bán lại. Không giá, không sửa nhóm.
- * `thongBaoEl` khác null (người xem giữ ô `catalog.sync`) ⇒ có thêm nút «Đồng bộ ngay từ Google Sheet» ở đầu màn (ADR-0186 Đ5, lời chủ 8/11).
+ * Màn hẹp của Quản lý bán hàng (ADR-0169 Đ4): tên vé theo nhóm, ô tìm, công tắc kiểm vé, Ngừng bán / Mở bán lại, Xoá. Không giá, không sửa nhóm.
+ * ADR-0242 Đ1.2: không còn nút «Đồng bộ ngay từ Google Sheet» ở đầu màn.
  */
 export async function veManHep(
-  noiDungEl: HTMLElement, errorEl: HTMLElement, thongBaoEl: HTMLElement | null, quyenMuaVu: QuyenGiaMuaVu,
+  noiDungEl: HTMLElement, errorEl: HTMLElement, quyenMuaVu: QuyenGiaMuaVu,
   /** ADR-0229 (chủ 23/11): màn hẹp mở cả cho người chỉ giữ ô giá mùa vụ (Kế toán) — nút Ngừng bán, Ngừng bán theo ngày, Cần kiểm vé chỉ hiện khi giữ ô tương ứng (trang hỏi bảng quyền). */
   quyenMan: {
     ngungBan: boolean; kiemVe: boolean; /** ADR-0237: ô xem / ô bật-tắt dấu «Trả lúc check-in» (Quản lý bán hàng dùng màn này). */ checkinXem: boolean; checkinSua: boolean;
-    /** ADR-0238 Phần 3: có nút «Xoá» dịch vụ không — CHÍNH `coNutXoaDichVu` của người xem (đã ngừng bán + hàm quyền của máy chủ). */
-    xoa: (daNgungBan: boolean) => boolean;
+    /** ADR-0238 Phần 3, ADR-0242 Đ3.1: có nút «Xoá» dịch vụ không — CHÍNH `coNutXoaDichVu` của người xem (hàm quyền của máy chủ; không còn đòi ngừng bán). */
+    xoa: () => boolean;
   },
 ): Promise<void> {
   let dm: Api.CatalogQuanLyBanResponse | null = null;
@@ -182,13 +159,13 @@ export async function veManHep(
 
   const dongVe = (d: DongDichVuKiemVe): HTMLElement => {
     const nutBan = h("button", { type: "button", class: "nut", "data-cap": d.dangBan ? "nguy-hiem" : "phu", "data-action": "ngung-ban" }, d.dangBan ? "Ngừng bán" : "Mở bán lại") as HTMLButtonElement;
-    // ADR-0238 Phần 3: «Xoá» chỉ dịch vụ đã ngừng bán (dịch vụ rời Sheet mà chưa ngừng bán không có ở màn này — kế hoạch: chỉ Quản trị xoá được loại đó).
-    const nutXoa = quyenMan.xoa(!d.dangBan) ? (h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-dich-vu" }, "Xoá") as HTMLButtonElement) : null;
-    const viec = nutViecDong(d.ten, [quyenMan.ngungBan && nutBan, ngungNgay.nut("SERVICE", d.ma, d.ten, "nut"), giaMuaVu.nut("SERVICE", d.ma, d.ten, "nut"), checkin.nut("SERVICE", d.ma, d.ten, "nut"), nutXoa]);
-    // Nút nằm trong bảng «⋯» đã đóng khi việc chạy: hộp hỏi lấy nút «⋯» của dòng làm nút mở.
+    // ADR-0242 Đ3.1: «Xoá» hiện cả với dịch vụ đang bán (máy ngừng bán trong cùng lô Xoá); còn vướng thì máy chủ từ chối, dịch vụ vẫn đang bán.
+    const nutXoa = quyenMan.xoa() ? (h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-dich-vu" }, "Xoá") as HTMLButtonElement) : null;
+    const viec = nutViecDong(d.ten, [quyenMan.ngungBan && nutBan, ngungNgay.nut("SERVICE", d.ma, d.ten, "nut"), giaMuaVu.nut("SERVICE", d.ma, d.ten, "nut"), checkin.nut("SERVICE", d.ma, d.ten, "nut")]);
+    // Nút nằm trong bảng «⋯» đã đóng khi việc chạy: hộp hỏi lấy nút «⋯» của dòng làm nút mở. «Xoá» hiện THẲNG trên dòng (ADR-0242 Đ3.1), là nút mở của chính hộp hỏi.
     nutBan.addEventListener("click", () => void doiBan(d, viec ?? nutBan));
     nutXoa?.addEventListener("click", () => hopXoaCauHinh({
-      tieuDe: `Xoá dịch vụ ${d.ten}?`, duong: `/api/catalog/${encodeURIComponent(d.ma)}/xoa`, baoXong: `Đã xoá dịch vụ ${d.ten}.`, opener: viec ?? nutXoa,
+      tieuDe: `Xoá dịch vụ ${d.ten}?`, duong: `/api/catalog/${encodeURIComponent(d.ma)}/xoa`, baoXong: `Đã xoá dịch vụ ${d.ten}.`, opener: nutXoa,
       sauKhiXoa: () => {
         dm = dm && { ...dm, dichVu: dm.dichVu.filter((x) => x.code !== d.ma) }; // dịch vụ đã xoá rời màn (máy chủ cũng không trả nó nữa)
         veDs();
@@ -199,6 +176,7 @@ export async function veManHep(
       { class: "kv-dong kv-dong-ve", "data-ngung": d.dangBan ? undefined : "", "data-ma": d.ma },
       h("div", { class: "kv-chu" }, h("span", { class: "kv-ten" }, d.ten), !d.dangBan && h("span", { class: "huy-hieu", "data-tong": "xam" }, icon("ban", 14), "Đã ngừng bán"), ...ngungNgay.nhanDichVu(d.ma, dm?.dichVu.find((x) => x.code === d.ma)?.groupCode ?? null), ...giaMuaVu.nhanDichVu(d.ma, dm?.dichVu.find((x) => x.code === d.ma)?.groupCode ?? null), ...checkin.nhanDichVu(d.ma, dm?.dichVu.find((x) => x.code === d.ma)?.groupCode ?? null)),
       viec,
+      nutXoa,
       quyenMan.kiemVe && kv.oKiemVe(d.ma, d.ten, d.can, nhanNguonKiemVe(d)),
     );
   };
@@ -224,23 +202,6 @@ export async function veManHep(
     return the; // kế hoạch 2026-12-05 lô 2, DV-12: mọi nhóm chung MỘT khối (dưới), mỗi nhóm một dòng mở / đóng có mũi tên — trước đây mỗi nhóm một khối riêng
   };
 
-  /** Đầu màn (DV-12, cùng kiểu đầu trang màn đủ): câu nguồn bên trái, nút «Đồng bộ ngay từ Google Sheet» cấp phụ bên phải. API màn hẹp không trả giờ đồng bộ. */
-  const khoiDongBo = (): HTMLElement | null => {
-    if (!thongBaoEl) return null;
-    const nut = h("button", { type: "button", class: "nut day-phai", "data-cap": "phu", "data-action": "dong-bo" }, "Đồng bộ ngay từ Google Sheet") as HTMLButtonElement;
-    const taiLai = async (): Promise<void> => {
-      try {
-        dm = await api<Api.CatalogQuanLyBanResponse>("/api/catalog/quan-ly-ban");
-        veDs();
-      } catch (err) {
-        showError(errorEl, lyDo(err));
-      }
-    };
-    nut.addEventListener("click", () => void dongBoTuSheet({ nut, thongBaoEl, errorEl, sauKhi: taiLai }));
-    // Bỏ vế «cần lấy giá mới ngay thì bấm nút dưới»: nút nay đứng bên phải câu (màn rộng), không còn «dưới».
-    return h("div", { class: "dau-trang" }, h("p", { class: "doan-dan" }, "Nguồn chính là Google Sheet. Nền tảng tự đồng bộ mỗi 15 phút."), nut);
-  };
-
   try {
     const [, ds] = await Promise.all([quyenMan.kiemVe ? kv.tai() : Promise.resolve(), api<Api.CatalogQuanLyBanResponse>("/api/catalog/quan-ly-ban"), ngungNgay.tai(), giaMuaVu.tai(), checkin.tai()]);
     dm = ds;
@@ -249,7 +210,7 @@ export async function veManHep(
       tuKhoa = oTim.value;
       veDs();
     });
-    replaceChildren(noiDungEl, khoiDongBo(), h("section", { class: "khoi" }, h("div", { class: "thanh-loc" }, h("label", { class: "nhan", for: "kv-tim" }, "Tìm vé"), oTim), dsEl));
+    replaceChildren(noiDungEl, h("section", { class: "khoi" }, h("div", { class: "thanh-loc" }, h("label", { class: "nhan", for: "kv-tim" }, "Tìm vé"), oTim), dsEl));
     veDs();
     noiDungEl.hidden = false;
   } catch (err) {

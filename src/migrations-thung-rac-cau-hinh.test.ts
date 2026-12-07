@@ -309,7 +309,8 @@ test("quét lược đồ: trigger khoá bản ghi gốc đúng bảng, đúng c
  * Không gồm bốn bảng Thùng rác (Task 2, 3 thêm câu ghi của lệnh Xoá / Khôi phục).
  */
 const CAU_GHI_CAU_HINH: Record<string, Record<string, number>> = {
-  "modules/catalog/chi-tiet-repo.ts": { "INSERT ctl_service_detail": 1 },
+  // ADR-0242 Đ2: +1 INSERT ctl_service_detail (lô «Thêm / Sửa dịch vụ», một dịch vụ do người bấm — route chặn 410 trước, trigger xoa_dv_ctl_service_detail là lưới).
+  "modules/catalog/chi-tiet-repo.ts": { "INSERT ctl_service_detail": 2 },
   "modules/catalog/co-ve-repo.ts": { "INSERT ctl_service_ticket_flag": 1 },
   "modules/catalog/dac-diem-repo.ts": { "INSERT ctl_attribute_assignment": 2, "UPDATE ctl_attribute_assignment": 2 },
   "modules/catalog/gia-mua-vu-repo.ts": { "INSERT ctl_seasonal_price": 1, "UPDATE ctl_seasonal_price": 2 },
@@ -318,6 +319,10 @@ const CAU_GHI_CAU_HINH: Record<string, Record<string, number>> = {
   "modules/catalog/nhom-repo.ts": { "INSERT ctl_service_group": 1, "INSERT ctl_service_transfer_rule": 1, "UPDATE ctl_service_transfer_rule": 1 },
   "modules/catalog/repository.ts": { "DELETE catalog_override": 1, "INSERT catalog_item": 1, "INSERT catalog_override": 1, "UPDATE catalog_item": 1 },
   "modules/catalog/so-ho-tro-repo.ts": { "INSERT ctl_service_support_phone": 1 },
+  // ADR-0242 Đ2: Thêm / Sửa MỘT dịch vụ do người bấm. Thêm: mã mới, chưa thể ở Thùng rác. Sửa: route chặn 410 (chanGhiCauHinhDaXoa) trước lô; catalog_item không trigger (MIỄN như cũ).
+  "modules/catalog/sua-dich-vu-repo.ts": { "INSERT catalog_item": 1, "UPDATE catalog_item": 1, "UPDATE catalog_override": 1 }, // + dọn giá ghi đè còn sót (Đ2.3), cùng lô Sửa, trigger 0199 là lưới
+  // ADR-0242 Đ3.2: câu Ngừng bán của CHÍNH lô Xoá (một dịch vụ do người bấm), đứng trước câu chèn Thùng rác; route trả 409 «đã xoá» trước nếu đã ở Thùng rác, trigger xoa_dv_catalog_override là lưới.
+  "modules/catalog/thung-rac-repo.ts": { "INSERT catalog_override": 1 },
   "modules/dang-ky/repository.ts": { "INSERT dk_policy": 1, "INSERT dk_registration": 1, "UPDATE dk_registration": 16 },
   "modules/dispatch/repository.ts": { "INSERT dsp_assignment": 3, "UPDATE dsp_assignment": 3 },
   "modules/orders/chang-hanh-khach-repo.ts": { "INSERT ord_checkin_service_rule": 2, "UPDATE ord_checkin_service_rule": 1 },

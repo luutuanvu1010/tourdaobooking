@@ -96,6 +96,7 @@ export const DA_GAN_CONG_CAU_HINH = {
   "POST /api/ve/lo": ["dich_vu"],
   "POST /api/ve/lo/:id/sua-ma-tour": ["dich_vu"],
   "POST /api/ve/lo/:id/ve": ["dich_vu"], // Task 4 (việc hoãn soát Task 2, nhỏ 1): mã dịch vụ lấy GIÁN TIẾP từ lô; vdt_ticket không trigger — cổng là lớp duy nhất
+  "PUT /api/catalog/:code": ["dich_vu"], // ADR-0242 Đ2.6: Sửa dịch vụ
   "PUT /api/catalog/:code/anh": ["dich_vu"],
   "PUT /api/catalog/:code/chi-tiet": ["dich_vu"],
   "PUT /api/catalog/:code/dac-diem/:attr": ["dich_vu"],
@@ -137,6 +138,7 @@ export const MIEN_GHI_CAU_HINH = {
 export const CHUA_GAN_CONG_CAU_HINH = {};
 
 export const KHONG_CHAM_CAU_HINH = {
+  "POST /api/catalog": TAO_MOI, // ADR-0242 Đ2.1: Thêm dịch vụ — mã mới do máy cấp, không trỏ dịch vụ nào có sẵn
   "POST /api/dang-ky/ma": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/dat-pin": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/rut": DANG_KY_CUA_TOI,

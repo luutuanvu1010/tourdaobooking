@@ -65,7 +65,7 @@ function walk(dir: string): string[] {
   }
   return out;
 }
-const CHO_DUNG_TAC_NHAN = ["src/modules/audit/soat-tien-hang-ngay.ts", "src/modules/billing/tra-sau-nhac.ts", "src/modules/catalog/index.ts", "src/modules/dang-ky/index.ts", "src/modules/ve-dien-tu/index.ts", "src/shared/permissions.ts"];
+const CHO_DUNG_TAC_NHAN = ["src/modules/audit/soat-tien-hang-ngay.ts", "src/modules/billing/tra-sau-nhac.ts", "src/modules/dang-ky/index.ts", "src/modules/ve-dien-tu/index.ts", "src/shared/permissions.ts"];
 
 test("N7: chỉ năm việc định giờ dựng tác nhân — không route, không trang giao diện nào dựng được", () => {
   const co = [...walk(join(ROOT, "src")), ...walk(join(ROOT, "web"))]
@@ -105,38 +105,7 @@ test("N7: ngoài bản đồ quyền không chỗ nào viết tay đối tượn
 const SHEET = "1XPx1g0JVTdevdX35MeCpt6Cc6Dgxdmfer6okEWleD3s"; // dạng id hợp lệ; không gọi mạng — fetch bị thay bằng Sheet giả
 const HEADER = "Mã tour,Tên tour,Khoá giá,Đường dẫn,Đơn vị,Giá người lớn,Giá trẻ em,Ghi chú trẻ em,Giá người cao tuổi,Ghi chú người cao tuổi,Giá em bé,Ghi chú em bé,Ghi chú nội bộ";
 const csv = (giaNguoiLon: number) => [HEADER, `TD101,Tour 3 đảo,k,d,perPax,${giaNguoiLon},595000,,850000,,0,,`, "TD208,Vé Vinwonders,k,d,perPax,1190000,855000,,1000000,,0,,"].join("\n");
-
-async function voiSheetGia<T>(noiDung: string, viec: () => Promise<T>): Promise<T> {
-  const goc = globalThis.fetch;
-  globalThis.fetch = (async (url: RequestInfo | URL) => {
-    assert.match(String(url), /^https:\/\/docs\.google\.com\/spreadsheets\/d\//, "chỉ được gọi Google Sheet");
-    return new Response(noiDung, { status: 200, headers: { "content-type": "text/csv; charset=utf-8" } });
-  }) as typeof fetch;
-  try {
-    return await viec();
-  } finally {
-    globalThis.fetch = goc;
-  }
-}
-
-/** Gọi đúng `scheduled` của Worker (cả ba việc định giờ) và chờ mọi việc đã gửi vào `waitUntil`. */
-async function chayDinhGio(env: unknown): Promise<void> {
-  const cho: Promise<unknown>[] = [];
-  await app.default.scheduled({ cron: "*/15 * * * *", scheduledTime: Date.now() }, env, { waitUntil: (p: Promise<unknown>) => void cho.push(p), passThroughOnException() {} });
-  await Promise.all(cho);
-}
-
 const dongDongBo = (w: any): Record<string, unknown>[] => w.q("SELECT * FROM audit_log WHERE action = 'catalog_synced' ORDER BY rowid");
-
-test("N1: Cron 15 phút đồng bộ danh mục dưới tác nhân DONG_BO_DANH_MUC — nhật ký không rỗng người làm", async () => {
-  const w = world();
-  await voiSheetGia(csv(850000), () => chayDinhGio({ ...w.env, SERVICES_SHEET_ID: SHEET }));
-  assert.deepEqual(w.q("SELECT code FROM catalog_item ORDER BY code").map((r: { code: string }) => r.code), ["TD101", "TD208"], "đồng bộ vẫn chạy như cũ");
-  const nk = dongDongBo(w);
-  assert.equal(nk.length, 1);
-  assert.equal(nk[0]!.agent_code, "DONG_BO_DANH_MUC", "dòng nhật ký mang mã tác nhân");
-  assert.equal(nk[0]!.staff_id, null, "không mang mã người nào");
-});
 
 const SALES = "11111111-1111-4111-8111-111111111111";
 const KT = "22222222-2222-4222-8222-222222222222";
@@ -144,43 +113,8 @@ const SM = "33333333-3333-4333-8333-333333333333";
 const ADM = "44444444-4444-4444-8444-444444444444";
 const SUP = "55555555-5555-4555-8555-555555555555";
 
-test("N2: đồng bộ lần đầu do một người mở trang lập đơn — nhật ký mang tác nhân, không mang mã người đọc", async () => {
-  const w = world();
-  seedStaff(w.sqlite, { id: SALES, phone: "0900000101", name: "Bán Hàng", perms: ["SALES"] });
-  w.env.SERVICES_SHEET_ID = SHEET;
-  // Khung thử dựng sẵn dấu «đã đồng bộ» để bài khác không gọi Sheet; ca này cần đúng trạng thái «chưa từng đồng bộ».
-  w.sqlite.exec("UPDATE catalog_sync SET last_attempt_at = NULL, last_success_at = NULL WHERE id = 'default'");
-  const r = await voiSheetGia(csv(850000), () => w.call("GET", "/api/catalog/for-order", { as: SALES }));
-  assert.equal(r.status, 200, r.text);
-  const nk = dongDongBo(w);
-  assert.equal(nk.length, 1, "lần đọc đầu tự đồng bộ");
-  assert.equal(nk[0]!.agent_code, "DONG_BO_DANH_MUC");
-  assert.equal(nk[0]!.staff_id, null, "không dùng mã người đọc cho việc ghi do máy làm");
-});
-
-test("N4: «Đồng bộ ngay» — Quản lý bán hàng, Quản trị, Toàn quyền làm được, nhật ký mang mã người; Bán hàng thường, Kế toán 403 và không ghi gì", async () => {
-  const w = world();
-  for (const [id, phone, perms] of [[SALES, "0900000101", ["SALES"]], [KT, "0900000102", ["ACCOUNTING"]], [SM, "0900000103", ["SALES", "SALES_MANAGER"]], [ADM, "0900000104", ["ADMIN"]], [SUP, "0900000105", ["SUPER_ADMIN"]]] as [string, string, string[]][]) {
-    seedStaff(w.sqlite, { id, phone, name: `NV ${phone.slice(-3)}`, perms });
-  }
-  w.env.SERVICES_SHEET_ID = SHEET;
-  const trangThaiTruoc = w.q("SELECT * FROM catalog_sync WHERE id = 'default'");
-  for (const as of [SALES, KT]) {
-    const r = await voiSheetGia(csv(850000), () => w.call("POST", "/api/catalog/sync", { as, body: {} }));
-    assert.equal(r.status, 403, `${as}: ${r.text}`);
-  }
-  assert.equal(w.q("SELECT count(*) AS n FROM catalog_item")[0].n, 0, "bị từ chối thì không ghi danh mục");
-  assert.deepEqual(w.q("SELECT * FROM catalog_sync WHERE id = 'default'"), trangThaiTruoc, "bị từ chối thì không ghi cả trạng thái đồng bộ");
-  assert.equal(dongDongBo(w).length, 0);
-
-  for (const [as, gia] of [[SM, 850000], [ADM, 860000], [SUP, 870000]] as [string, number][]) {
-    const r = await voiSheetGia(csv(gia), () => w.call("POST", "/api/catalog/sync", { as, body: {} }));
-    assert.equal(r.status, 200, `${as}: ${r.text}`);
-  }
-  const nk = dongDongBo(w);
-  assert.deepEqual(nk.map((d) => d.staff_id), [SM, ADM, SUP], "mỗi lần bấm một dòng, mang mã người bấm");
-  assert.deepEqual(nk.map((d) => d.agent_code ?? null), [null, null, null], "lệnh của người không mang mã tác nhân");
-});
+// ADR-0242 Đ1.2: N1 (Cron đồng bộ), N2 (đồng bộ lần đầu khi mở trang lập đơn), N4 («Đồng bộ ngay» chạy) không còn — Cron và trang lập đơn thôi gọi Sheet, route trả 410.
+// Bài thay: src/modules/catalog/thoi-dong-bo.test.ts. Hàm lệnh `syncCatalog` còn (gỡ ở lần phát hành sau) nên N3 bên dưới giữ.
 
 // ---- Cổng nằm trong CHÍNH hàm lệnh (ADR-0186 Đ3), không chỉ ở route: gọi thẳng hàm bằng bên không giữ ô ⇒ từ chối trước khi đọc Sheet hay ghi ----------
 // N3: bên không giữ ô — người thường, hoặc tác nhân của việc KHÁC (y như một tác nhân bị bỏ ô của mình) — không ghi gì vào dữ liệu nghiệp vụ, không ném ra.

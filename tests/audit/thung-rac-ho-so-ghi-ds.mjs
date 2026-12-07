@@ -301,6 +301,8 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/dang-ky/phieu/:id/xem-so": PHIEU_DANG_KY,
   "DELETE /api/catalog/:code/override": CAI_DAT,
   "PATCH /api/catalog/:code": CAI_DAT,
+  "POST /api/catalog": CAI_DAT, // ADR-0242 Đ2: Thêm dịch vụ
+  "PUT /api/catalog/:code": CAI_DAT, // ADR-0242 Đ2: Sửa dịch vụ
   "PATCH /api/catalog/dac-diem/:code": CAI_DAT,
   "PATCH /api/catalog/dac-diem/gia-tri/:code": CAI_DAT,
   "PATCH /api/catalog/groups/:code": CAI_DAT,

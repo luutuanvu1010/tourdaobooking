@@ -50,8 +50,8 @@ export function cachXoaHoSo(who: PermissionHolder, hs: { ganTaiKhoan: boolean; c
 
 // ---- Nút «Xoá» của bốn loại cấu hình (ADR-0238 Phần 3, Task 5a Bước 1): hiện khi bản ghi ĐÃ TẮT (cùng định nghĩa máy chủ) VÀ CHÍNH hàm quyền của máy chủ cho phép. -----------------
 // Điều kiện «không còn gì đang áp theo» chỉ máy chủ biết ⇒ hộp hiện nguyên câu 409 «còn vướng» / 503 máy chủ trả. Mức hoa hồng: luật việc của dòng (`viecDongMuc`, hoa-hong-hien-thi.ts).
-/** Dịch vụ: đã ngừng bán (có ghi đè «ngừng bán» — `daNgungBan` của máy chủ; dịch vụ chỉ rời Sheet mà chưa ngừng bán thì không) VÀ `quyenXoaDichVu`. */
-export const coNutXoaDichVu = (who: PermissionHolder, daNgungBan: boolean): boolean => daNgungBan && quyenXoaDichVu(who).duoc;
+/** Dịch vụ (ADR-0242 Đ3.1): chỉ `quyenXoaDichVu` — không còn đòi «Ngừng bán» trước; lô Xoá của máy chủ tự ngừng bán. */
+export const coNutXoaDichVu = (who: PermissionHolder): boolean => quyenXoaDichVu(who).duoc;
 /** Vai trò (thẻ «Vai người dùng»): không phải vai có sẵn, đã tắt (`dangBat` = cả hai cờ; lệch một cờ máy chủ trả 409 «chưa tắt») VÀ `quyenXoaCauHinhHoaHong`. */
 export const coNutXoaLoai = (who: PermissionHolder, l: { coSan: boolean; dangBat: boolean }): boolean => !l.coSan && !l.dangBat && quyenXoaCauHinhHoaHong(who).duoc;
 /** Cấp độ đại lý: đã khoá VÀ `quyenXoaCauHinhHoaHong`. */
@@ -75,7 +75,7 @@ export function cachKhoiPhucHoSo(who: PermissionHolder, hs: { ganTaiKhoan: boole
 // ---- Hộp «Khôi phục» của bốn loại cấu hình ở trang «Dữ liệu đã xoá» (ADR-0238 Phần 3, Task 5a Bước 2). CHỜ CHỦ CHỌN (AI viết 2026-12-05), khai bảng tham chiếu «Hộp xác nhận «Xoá» và
 // «Khôi phục»». Khôi phục không tự bật lại gì (ADR-0164 Đ5; kế hoạch Phần 3 «Mục tiêu»): dịch vụ vẫn ngừng bán và mang giá đang có trên Google Sheet (chủ chọn P3-1, 2026-12-03); vai trò vẫn tắt;
 // cấp vẫn khoá; mức giữ thời hạn cũ (đã ngừng hoặc đã thay) nên không áp cho đơn mới. ----------------------------------------------------------------------------------------
-export const HAU_QUA_KHOI_PHUC_DICH_VU = "Dịch vụ trở lại màn «Dịch vụ & giá» nhưng vẫn ngừng bán, mang giá đang có trên Google Sheet (giá ghi đè, nếu đã đặt, vẫn giữ). Muốn bán lại thì bấm «Mở bán lại».";
+export const HAU_QUA_KHOI_PHUC_DICH_VU = "Dịch vụ trở lại màn «Dịch vụ & giá» nhưng vẫn ngừng bán, giữ nguyên tên và giá như lúc xoá. Muốn bán lại thì bấm «Mở bán lại».";
 export const HAU_QUA_KHOI_PHUC_LOAI = "Vai trò trở lại trang «Hoa hồng đối tác» nhưng vẫn tắt. Muốn dùng lại thì bấm «Bật» ở thẻ «Vai người dùng».";
 export const HAU_QUA_KHOI_PHUC_CAP = "Cấp độ đại lý trở lại trang «Hoa hồng đối tác» nhưng vẫn khoá. Muốn dùng lại thì bấm «Mở lại cấp».";
 export const HAU_QUA_KHOI_PHUC_MUC = "Mức trở lại bảng hoa hồng với đúng thời hạn cũ (đã ngừng hoặc đã thay), nên không áp cho đơn mới.";

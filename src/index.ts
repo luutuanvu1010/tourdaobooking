@@ -24,7 +24,7 @@ import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAtte
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
 import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai } from "./modules/billing";
 import { receiptModule } from "./modules/receipt";
-import { catalogModule, maDichVuDaXoa, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac, runScheduledSync } from "./modules/catalog";
+import { catalogModule, maDichVuDaXoa, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
 import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, donPhieuDangKyDinhGio, suKienDuyetStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
 import { banHangNoi, cauGacPhuTrachCuaTap, demPhuTrachCuaTap, dispatchModule, handledOrderIdsOf, handlerOf, isOrderHandler, newOrderHandler, ordersWithHandler, soDonDangPhuTrachCua } from "./modules/dispatch";
@@ -809,13 +809,13 @@ export function taoAppChoKhungThu(ghiDe: Partial<AppOptions["injected"]>): Retur
 export default {
   // BẢN DÙNG THỬ (ADR-0223): chỉ khi BAN_DUNG_THU = "bat" mới qua cửa vào riêng; bản chính thức và Development đi thẳng router như cũ.
   fetch: (request: Request, env: Env, ctx: ExecutionContext) => (laBanDungThu(env) ? fetchBanDungThu(request, env, ctx, app.fetch) : app.fetch(request, env, ctx)),
-  // Cron Trigger (wrangler.jsonc "triggers.crons"): tự đồng bộ danh mục dịch vụ từ Google Sheet; dọn ảnh vé còn ở hàng chờ xoá (ADR-0156); nhắc hạn trả sau (ADR-0173 Đ3 mục 2); dọn phiếu đăng ký (ADR-0208 Đ8).
+  // Cron Trigger (wrangler.jsonc "triggers.crons"): dọn ảnh vé còn ở hàng chờ xoá (ADR-0156); nhắc hạn trả sau (ADR-0173 Đ3 mục 2); dọn phiếu đăng ký (ADR-0208 Đ8).
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    // BẢN DÙNG THỬ (ADR-0223 Đ2): đúng mốc giờ chẵn giờ VN thì làm sạch TRƯỚC, các việc dưới (đồng bộ danh mục…) chạy trên dữ liệu mới. Bản khác: hàm trả về ngay.
+    // BẢN DÙNG THỬ (ADR-0223 Đ2): đúng mốc giờ chẵn giờ VN thì làm sạch TRƯỚC, các việc dưới (dọn ảnh vé…) chạy trên dữ liệu mới. Bản khác: hàm trả về ngay.
     if (laBanDungThu(env)) await lamMoiNeuDenMoc(env, event.scheduledTime).catch((e: unknown) => console.error(JSON.stringify({ level: "error", event: "ban_dung_thu_lam_moi", message: e instanceof Error ? e.message : String(e) })));
     // Đợt 2 sau kiểm toán: gom kết quả năm việc — việc hỏng vẫn log; lượt 7 giờ sáng giờ VN gửi MỘT thư liệt kê việc đang hỏng (src/bao-loi-dinh-gio.ts).
     const viec = {
-      "dong-bo-danh-muc": runScheduledSync(env),
+      // ADR-0242 Đ1.2: Cron thôi đồng bộ danh mục từ Google Sheet (Nền tảng là nguồn duy nhất).
       "don-anh-ve": donHangChoXoaVe(env),
       "nhac-han-tra-sau": nhacHanTraSauAnToan(env),
       "don-phieu-dang-ky": donPhieuDangKyDinhGio(env), // ADR-0208 Đ8 (đợt 1 Task 9): tác nhân dọn phiếu đăng ký

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acknowledge, applyOverride, kePhiDonGoc, patchOverride, planSync, summarizePlan, syncGuard, toEffective, type CatalogRecord } from "./rules.ts";
+import { acknowledge, applyOverride, kePhiDonGoc, moTaDoiDichVu, moTaThemDichVu, patchOverride, planSync, summarizePlan, syncGuard, toEffective, type CatalogRecord, type DichVuSoSanh } from "./rules.ts";
 import type { CatalogInput, CatalogParse } from "./sheet.ts";
 
 const P = (adult: number, child: number | null = null) => ({ adult, child, senior: null, infant: null });
@@ -173,4 +173,18 @@ test("kePhiDonGoc: cột vắng mà đã từng có giá → giữ nguyên mọi
 test("kePhiDonGoc: cột xe riêng vắng, chưa từng có giá xe riêng → im lặng", () => {
   const k = kePhiDonGoc(cu(["T1", 50000, null]), phi({ coCotXeRieng: false, theo: [["T1", 50000, null]] }));
   assert.deepEqual(k, { ghi: [], vanDe: [] });
+});
+
+// ADR-0242 Đ2.5: nhật ký «Thêm / Sửa dịch vụ».
+const DV: DichVuSoSanh = { ten: "Tour đảo", donVi: "perPax", gia: P(777000), ghiChu: N, phiDon: null, moTa: null };
+test("moTaDoiDichVu: không đổi ⇒ rỗng; đổi tên, giá, phí đưa đón ⇒ trước → sau bằng money(); ghi chú, mô tả chỉ nói đã đổi", () => {
+  assert.deepEqual(moTaDoiDichVu(DV, { ...DV }), []);
+  assert.deepEqual(moTaDoiDichVu(DV, { ...DV, phiDon: { moiKhach: null, xeRieng: null } }), [], "chưa có dòng = hai ô trống");
+  assert.deepEqual(
+    moTaDoiDichVu(DV, { ...DV, ten: "Tour VIP", gia: P(800000, 500000), ghiChu: { ...N, child: "Dưới 1m3" }, phiDon: { moiKhach: 50000, xeRieng: null }, moTa: "Mô tả dài bí mật" }),
+    ["tên Tour đảo → Tour VIP", "giá người lớn 777.000 ₫ → 800.000 ₫", "giá trẻ em (không có) → 500.000 ₫", "đổi ghi chú trẻ em", "giá gốc đưa đón mỗi khách (không có) → 50.000 ₫", "đổi mô tả"],
+  );
+});
+test("moTaThemDichVu: tên, đơn vị, giá có, phí đưa đón có — không chép ghi chú, mô tả", () => {
+  assert.equal(moTaThemDichVu({ ...DV, ghiChu: { ...N, child: "x" }, phiDon: { moiKhach: null, xeRieng: 800000 }, moTa: "bí mật" }), "tên Tour đảo; đơn vị perPax; giá người lớn 777.000 ₫; giá gốc xe riêng 800.000 ₫");
 });

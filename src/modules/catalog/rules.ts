@@ -172,3 +172,43 @@ export function kePhiDonGoc(
   }
   return { ghi, vanDe };
 }
+
+/** Một dịch vụ ở dạng so được cho nhật ký «Thêm / Sửa dịch vụ» (ADR-0242 Đ2.5). */
+export interface DichVuSoSanh {
+  ten: string;
+  donVi: string;
+  gia: Prices;
+  ghiChu: Record<Exclude<PaxCode, "adult">, string | null>;
+  /** `null` = chưa có dòng giá gốc (coi như hai ô trống). */
+  phiDon: { moiKhach: number | null; xeRieng: number | null } | null;
+  moTa: string | null;
+}
+
+/**
+ * ADR-0242 Đ2.5: các trường đổi, dạng «trước → sau» cho nhật ký `catalog_item_updated`. Tiền qua `money()`; ghi chú và mô tả chỉ nói đã đổi (không chép chữ dài).
+ * Mảng rỗng = không đổi gì. Dữ liệu danh mục, không có SĐT, email, MST.
+ */
+export function moTaDoiDichVu(cu: DichVuSoSanh, moi: DichVuSoSanh): string[] {
+  const out: string[] = [];
+  if (cu.ten !== moi.ten) out.push(`tên ${cu.ten} → ${moi.ten}`);
+  if (cu.donVi !== moi.donVi) out.push(`đơn vị ${cu.donVi} → ${moi.donVi}`);
+  for (const c of PAX_ORDER) if (cu.gia[c] !== moi.gia[c]) out.push(`giá ${PAX_LABEL[c].toLowerCase()} ${money(cu.gia[c])} → ${money(moi.gia[c])}`);
+  for (const c of ["child", "senior", "infant"] as const) if (cu.ghiChu[c] !== moi.ghiChu[c]) out.push(`đổi ghi chú ${PAX_LABEL[c].toLowerCase()}`);
+  const pdCu = cu.phiDon ?? { moiKhach: null, xeRieng: null };
+  const pdMoi = moi.phiDon ?? { moiKhach: null, xeRieng: null };
+  if (pdCu.moiKhach !== pdMoi.moiKhach) out.push(`giá gốc đưa đón mỗi khách ${money(pdCu.moiKhach)} → ${money(pdMoi.moiKhach)}`);
+  if (pdCu.xeRieng !== pdMoi.xeRieng) out.push(`giá gốc xe riêng ${money(pdCu.xeRieng)} → ${money(pdMoi.xeRieng)}`);
+  if (cu.moTa !== moi.moTa) out.push("đổi mô tả");
+  return out;
+}
+
+/** ADR-0242 Đ2.5: nhật ký `catalog_item_created` — tên, đơn vị, các giá có (không chép ghi chú, mô tả). */
+export function moTaThemDichVu(moi: DichVuSoSanh): string {
+  const gia = PAX_ORDER.filter((c) => moi.gia[c] !== null).map((c) => `giá ${PAX_LABEL[c].toLowerCase()} ${money(moi.gia[c])}`);
+  const pd = moi.phiDon ?? { moiKhach: null, xeRieng: null };
+  const phi = [
+    pd.moiKhach !== null ? `giá gốc đưa đón mỗi khách ${money(pd.moiKhach)}` : null,
+    pd.xeRieng !== null ? `giá gốc xe riêng ${money(pd.xeRieng)}` : null,
+  ].filter((x): x is string => x !== null);
+  return [`tên ${moi.ten}`, `đơn vị ${moi.donVi}`, ...gia, ...phi].join("; ");
+}

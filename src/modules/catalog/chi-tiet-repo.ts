@@ -27,3 +27,20 @@ export const cauThemChiTiet = (
   db: D1Database,
   v: { id: string; ma: string; tenHienThi: string | null; moTa: string | null; khoaAnh: string | null; tenSheet: string; at: string; by: string },
 ): D1PreparedStatement => db.prepare(THEM).bind(v.id, v.ma, v.tenHienThi, v.moTa, v.khoaAnh, v.tenSheet, v.at, v.by);
+
+/**
+ * ADR-0242 Đ2: dòng chi tiết mới của lô «Thêm / Sửa dịch vụ» — chỉ ghi khi CHÍNH lô đó đã ghi dòng dịch vụ (`catalog_item.updated_at` = lúc ghi của lô, ?7).
+ * Lô thua khoá lạc quan (câu sửa khớp 0 dòng) thì câu này cũng khớp 0 dòng — không để lại dòng chỉ-thêm của lệnh đã thua.
+ * `changes() > 0`: câu ĐỨNG NGAY TRƯỚC trong lô (chuỗi: sửa/thêm dịch vụ → nhật ký `changes() > 0` → các câu chỉ-thêm) phải vừa ghi được dòng — chặn cả ca lô thắng của người khác mang ĐÚNG
+ * cùng mốc `at` (cùng mili giây), khi riêng điều kiện `updated_at = at` không phân biệt được (người kiểm độc lập 7/12). Câu này phải xếp SAU một câu đã ghi dòng của chính lô.
+ */
+const THEM_THEO_DICH_VU = defineSql(
+  "catalog",
+  "service_detail_insert_guarded",
+  `INSERT INTO ctl_service_detail (id, code, display_name, description, image_key, sheet_name_at, valid_from_at, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?7, ?8 WHERE changes() > 0 AND EXISTS (SELECT 1 FROM catalog_item i WHERE i.code = ?2 AND i.updated_at = ?7)`,
+);
+export const cauThemChiTietTheoDichVu = (
+  db: D1Database,
+  v: { id: string; ma: string; tenHienThi: string | null; moTa: string | null; khoaAnh: string | null; tenSheet: string; at: string; by: string },
+): D1PreparedStatement => db.prepare(THEM_THEO_DICH_VU).bind(v.id, v.ma, v.tenHienThi, v.moTa, v.khoaAnh, v.tenSheet, v.at, v.by);

@@ -207,6 +207,8 @@ const NUA_NGHIEM: readonly { module: string; file: string }[] = [
   { module: "catalog", file: "modules/catalog/phi-don-goc-repo.ts" },
   // ADR-0238 Phần 3 Task 2: Thùng rác của dịch vụ (`ctl_service_trash`, migration 0199) — mọi câu qua defineSql + EXPLAIN, nửa nghiêm từ ngày đầu.
   { module: "catalog", file: "modules/catalog/thung-rac-repo.ts" },
+  // ADR-0242 Đ2: Thêm / Sửa dịch vụ (`catalog_item` do người ghi) — mọi câu qua defineSql + EXPLAIN, nửa nghiêm từ ngày đầu.
+  { module: "catalog", file: "modules/catalog/sua-dich-vu-repo.ts" },
   { module: "orders", file: "modules/orders/chang-hanh-khach-repo.ts" },
   // Sổ tiền lượt 1 (ADR-0024 điều 3–4 — SIẾT): câu mốc "Đã giao" / "Hoàn thành" + đọc trạng thái cho billing, mọi câu qua defineSql + EXPLAIN.
   { module: "orders", file: "modules/orders/hoan-tat-repo.ts" },
