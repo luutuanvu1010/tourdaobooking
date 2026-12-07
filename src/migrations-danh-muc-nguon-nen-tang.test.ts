@@ -8,7 +8,6 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { applyOverride, type Override } from "./modules/catalog/rules.ts";
 import { tenHieuLuc } from "./shared/chi-tiet-dich-vu.ts";
-import { isAuditAction } from "./shared/audit-actions.ts";
 
 const DIR = join(import.meta.dirname, "..", "migrations");
 const TEN = "0201_danh_muc_nguon_nen_tang.sql";
@@ -126,18 +125,9 @@ test("0201: dịch vụ ở Thùng rác — chỉ catalog_item đổi (giá, tê
   assert.deepEqual(rows(db, "SELECT count(*) AS n FROM ctl_service_detail WHERE code = 'XOA'"), [{ n: 1 }]);
 });
 
-test("0201: MỘT dòng nhật ký cho cả lần chuyển — hành động có khai, ghi mã ngừng bán, giá Sheet cũ → giá mới (định dạng tiền như money()), mã đổi tên", () => {
+test("0201: KHÔNG ghi thẳng audit_log (ADR-0180 Đ2, bài acting-role (e)) — dòng nhật ký của lần chuyển chờ chủ dự án quyết", () => {
   const db = dung();
+  const truoc = rows(db, "SELECT count(*) AS n FROM audit_log");
   db.exec(readFileSync(join(DIR, TEN), "utf8"));
-  const nk = rows<{ action: string; staff_id: string | null; target_type: string; detail: string }>(db, "SELECT action, staff_id, target_type, detail FROM audit_log WHERE action = 'catalog_source_migrated'");
-  assert.equal(nk.length, 1);
-  assert.ok(isAuditAction(nk[0]!.action));
-  assert.equal(nk[0]!.staff_id, null);
-  assert.equal(nk[0]!.target_type, "catalog");
-  const d = nk[0]!.detail;
-  assert.match(d, /MAT, MATGD/);
-  assert.match(d, /GD: giá người lớn 850\.000 ₫ → 800\.000 ₫, giá trẻ em 595\.000 ₫ → 560\.000 ₫/);
-  assert.match(d, /MATGD: giá trẻ em 300\.000 ₫ → 250\.000 ₫/);
-  assert.match(d, /XOA: giá người lớn 500\.000 ₫ → 410\.000 ₫/);
-  assert.match(d, /tên hiển thị thành tên chính: TEN, XOA/);
+  assert.deepEqual(rows(db, "SELECT count(*) AS n FROM audit_log"), truoc);
 });

@@ -1,7 +1,7 @@
 -- Migration 0201 — Nền tảng là nguồn duy nhất của danh mục dịch vụ (ADR-0242 Đ1.3, Đ2.3; chủ duyệt 2026-12-07). Một lần, chỉ dữ liệu: không DROP, không ALTER, cột giữ nguyên
 -- (catalog_override.prices_json / base_json gỡ ở lần phát hành sau — expand–contract).
---   0. MỘT dòng nhật ký `catalog_source_migrated` cho cả lần chuyển, ghi TRƯỚC khi đổi (để chép được giá Sheet cũ): mã «Không còn trong Sheet», giá Sheet cũ → giá mới của từng mã
---      có giá ghi đè (định dạng như money() của catalog/rules.ts), mã có tên hiển thị thành tên chính. staff_id NULL = hệ thống (khuôn 0055).
+--   0. KHÔNG ghi nhật ký trong tệp này: bài src/modules/audit/acting-role.test.ts (e) (ADR-0180 Đ2) cấm migration mới ghi thẳng audit_log; ADR-0242 Đ1.3 đòi «nhật ký một dòng
+--      cho cả lần chuyển» — hai luật lệch, chờ chủ dự án quyết (báo cáo thi công đợt 1). Giá Sheet cũ đọc được ở nhật ký catalog_synced / catalog_overridden cũ.
 --   1. Dịch vụ `in_sheet = 0` thành «Đã ngừng bán»: upsert catalog_override.hidden = 1 (dòng mới: giá rỗng '{}'), rồi (bước 4) in_sheet = 1. Từ đây in_sheet luôn 1 và «đang bán hay
 --      không» chỉ do công tắc Ngừng bán quyết.
 --   2. Giá ghi đè thành giá chính: catalog_item.price_* = giá ghi đè (json_extract, đúng luật applyOverride: khoá có mặt ⇒ áp), rồi prices_json = base_json = '{}'.
@@ -14,49 +14,6 @@
 --   - bước 3 vẫn đặt catalog_item.name (tên hiệu lực không đổi) nhưng KHÔNG chèn dòng chi tiết (bị chặn) — route «Sửa dịch vụ» gỡ tên hiển thị cũ khi dịch vụ được sửa.
 -- Bất biến (bài src/migrations-danh-muc-nguon-nen-tang.test.ts): tên, giá hiệu lực và «đang bán» của MỌI mã y nguyên trước / sau.
 -- Hoàn tác: không quay về bản Worker cũ (Cron cũ chép Sheet đè lên — ADR-0242 Đ1.5); dữ liệu cũ đọc được ở dòng nhật ký và dòng chi tiết cũ (chỉ-thêm).
-
--- 0. Nhật ký (trước mọi thay đổi).
-INSERT INTO audit_log (id, order_id, staff_id, action, target_type, target_id, detail, created_at)
-VALUES (
-  'chuyen-danh-muc-0201', NULL, NULL, 'catalog_source_migrated', 'catalog', NULL,
-  'Nền tảng là nguồn duy nhất của danh mục (ADR-0242). Không còn trong Sheet nay là «Đã ngừng bán»: '
-  || COALESCE((SELECT group_concat(code, ', ') FROM (SELECT code FROM catalog_item WHERE in_sheet = 0 ORDER BY code)), 'không có')
-  || '. Giá ghi đè thành giá chính (giá Sheet cũ → giá mới): '
-  || COALESCE((
-    SELECT group_concat(dong, '; ') FROM (
-      SELECT i.code || ': ' || (
-        SELECT group_concat(phan, ', ') FROM (
-          SELECT 1 AS k, 'giá người lớn ' || replace(printf('%,d', i.price_adult), ',', '.') || ' ₫ → '
-                 || replace(printf('%,d', json_extract(o.prices_json, '$.adult')), ',', '.') || ' ₫' AS phan
-          WHERE (CASE WHEN json_valid(o.prices_json) THEN json_type(o.prices_json, '$.adult') END) = 'integer'
-          UNION ALL
-          SELECT 2, 'giá trẻ em ' || CASE WHEN i.price_child IS NULL THEN '(không có)' ELSE replace(printf('%,d', i.price_child), ',', '.') || ' ₫' END || ' → '
-                 || CASE WHEN json_extract(o.prices_json, '$.child') IS NULL THEN '(không có)' ELSE replace(printf('%,d', json_extract(o.prices_json, '$.child')), ',', '.') || ' ₫' END
-          WHERE (CASE WHEN json_valid(o.prices_json) THEN json_type(o.prices_json, '$.child') END) IS NOT NULL
-          UNION ALL
-          SELECT 3, 'giá người cao tuổi ' || CASE WHEN i.price_senior IS NULL THEN '(không có)' ELSE replace(printf('%,d', i.price_senior), ',', '.') || ' ₫' END || ' → '
-                 || CASE WHEN json_extract(o.prices_json, '$.senior') IS NULL THEN '(không có)' ELSE replace(printf('%,d', json_extract(o.prices_json, '$.senior')), ',', '.') || ' ₫' END
-          WHERE (CASE WHEN json_valid(o.prices_json) THEN json_type(o.prices_json, '$.senior') END) IS NOT NULL
-          UNION ALL
-          SELECT 4, 'giá em bé ' || CASE WHEN i.price_infant IS NULL THEN '(không có)' ELSE replace(printf('%,d', i.price_infant), ',', '.') || ' ₫' END || ' → '
-                 || CASE WHEN json_extract(o.prices_json, '$.infant') IS NULL THEN '(không có)' ELSE replace(printf('%,d', json_extract(o.prices_json, '$.infant')), ',', '.') || ' ₫' END
-          WHERE (CASE WHEN json_valid(o.prices_json) THEN json_type(o.prices_json, '$.infant') END) IS NOT NULL
-          ORDER BY k
-        )
-      ) AS dong
-      FROM catalog_item i JOIN catalog_override o ON o.code = i.code
-      WHERE (CASE WHEN json_valid(o.prices_json) THEN json_type(o.prices_json, '$.adult') END) = 'integer'
-         OR (CASE WHEN json_valid(o.prices_json) THEN json_type(o.prices_json, '$.child') END) IS NOT NULL
-         OR (CASE WHEN json_valid(o.prices_json) THEN json_type(o.prices_json, '$.senior') END) IS NOT NULL
-         OR (CASE WHEN json_valid(o.prices_json) THEN json_type(o.prices_json, '$.infant') END) IS NOT NULL
-      ORDER BY i.code
-    )
-  ), 'không có')
-  || '. Đổi tên: tên hiển thị thành tên chính: '
-  || COALESCE((SELECT group_concat(code, ', ') FROM (SELECT code FROM v_ctl_service_detail WHERE display_name IS NOT NULL ORDER BY code)), 'không có')
-  || '.',
-  strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-);
 
 -- 1. «Không còn trong Sheet» ⇒ «Đã ngừng bán» (bỏ qua dịch vụ ở Thùng rác: đã ngừng bán, và trigger 0199 chặn ghi).
 INSERT INTO catalog_override (code, hidden, prices_json, base_json, updated_by, updated_at)
