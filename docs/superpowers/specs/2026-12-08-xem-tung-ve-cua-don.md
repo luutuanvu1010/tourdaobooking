@@ -15,7 +15,7 @@ Mã hiện có (đã đọc): vé đã dùng chặn cả Huỷ đơn lẫn Huỷ
 - Quyền: danh sách từng vé chỉ hiện cho người đang thấy Kho vé (Quản trị, Quản trị hệ thống, Kế toán, Quản lý bán hàng, Bán hàng). Nút «Bỏ lượt quét» chỉ hiện cho Quản trị, Quản trị hệ thống. Đối tác, Tài xế, Thực tập không thấy danh sách. Máy chủ kiểm lại từng lệnh như hôm nay.
 
 ## 3. Không làm lần này
-Không để lệnh xoá nhiều đơn tự bỏ lượt quét hay tự huỷ vé. Không đổi điều kiện xoá đơn. Không thêm quyền mới, không đổi cơ sở dữ liệu. Không đụng đơn có tiền (Huỷ đơn vẫn theo luật cũ).
+Lệnh xoá nhiều đơn không tự huỷ từng vé (chỉ huỷ đơn như hôm nay); tự bỏ lượt quét theo mục 5. Xoá lẻ ở trang đơn không tự làm gì thêm, chỉ có lối «Xem vé của đơn». Không đổi điều kiện xoá đơn. Không thêm quyền mới, không đổi cơ sở dữ liệu. Không đụng đơn có tiền (Huỷ đơn vẫn theo luật cũ).
 
 ## 4. Loại việc
 - [x] Việc lớn (đọc vé theo quyền, gọi lệnh ghi vé) ⇒ có người kiểm độc lập và người chấm giao diện.
@@ -23,6 +23,9 @@ Không để lệnh xoá nhiều đơn tự bỏ lượt quét hay tự huỷ v�
 
 ## 5. Câu hỏi cho chủ
 1. **Vé đã dùng: máy có tự bỏ lượt quét khi xoá đơn không?** Khuyến nghị: **không**, mỗi vé bỏ bằng tay, có lý do. Lý do: «đã dùng» nghĩa là khách đã đi thật. Tự bỏ hàng loạt sẽ xoá dấu vết đó và làm sai số đối chiếu khách thực tế.
+
+**Chủ trả lời 08/12: «Cho tự bỏ lượt quét»** (AI đã nói lý do khuyên không, một lần). Sau đó chủ hỏi: «cho tự bỏ lượt quét rồi vé đó đi đâu, làm sao để vẫn kiểm soát được nó». Mã hiện có trả lời như sau. Lượt quét không bị xoá: dòng quét giữ nguyên, chỉ ghi thêm «đã bỏ», ai bỏ, lúc nào, lý do; nhật ký có dòng «Bỏ lượt quét»; màn theo dõi người quét đếm riêng số lượt đã bỏ của từng người. Sau đó máy huỷ đơn: vé đã gửi khách thành «Đã huỷ», không về kho (ADR-0168 Đ3); vé chưa gửi về kho. Khách cầm vé đã huỷ đi quét thì máy báo vé đã huỷ, không cho dùng. Sổ vé Tour Đảo: ô «đã dùng» giảm, ô «đã huỷ» tăng. Khôi phục đơn không làm sống lại lượt quét hay vé. Lý do bỏ lượt do máy ghi là câu cố định nêu «Xoá nhiều đơn» và tên người bấm, để biết lượt nào bị bỏ vì xoá đơn. Bảng kết quả có nhóm riêng «Đã bỏ lượt quét» kèm số lượt; nếu đã bỏ lượt mà đơn vẫn chưa xoá được thì đơn đó hiện ở nhóm riêng, không im lặng.
+Chỉ Quản trị hệ thống bấm xoá nhiều đơn; máy chỉ bỏ lượt quét khi lệnh huỷ bị từ chối đúng vì «đơn có vé đã dùng».
 
 ## 6. Điều AI tự quyết (chủ bác được)
 - Hiện đủ số sê-ri, như Kho vé đang hiện cho cùng các vai. Không hiện tên khách hay số điện thoại.
