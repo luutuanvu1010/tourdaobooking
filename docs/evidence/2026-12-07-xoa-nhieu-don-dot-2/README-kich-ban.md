@@ -12,6 +12,8 @@ Lần chạy 07/12/2026, nhánh `worktree-xoa-dot-2` (mã của 3.73), D1 tạm,
 
 Quan sát chặn thật (P16), cùng ngày: tạm thay lệnh huỷ ở `web/xoa-nhieu.ts` bằng «không huỷ» thì bước 1b, 1c, 2b, 2c đỏ (3 ✓, 4 ✗, thoát 1); hoàn nguyên bằng `git checkout -- web/xoa-nhieu.ts`, dựng lại giao diện.
 
+Sau khi người chấm giao diện (07/12) báo ba điểm Nhỏ — S8 nút «Chọn tất cả» dính ô lý do, S9 câu tóm tắt kém nổi, S10 câu báo huỷ trước dài và dễ hiểu nhầm — đã sửa (khoảng cách `--s4`, cỡ `--fs-step-7`, câu ngắn lại) và chạy lại: 7/7 đạt.
+
 Ghi chú khung thử: lập đơn qua API sau lượt trình duyệt đầu đứt kết nối (ECONNRESET) hai lần liên tiếp, nên kịch bản dựng cả hai bộ đơn trước khi mở trang. Chưa tìm nguyên nhân.
 
 Không phủ: «Đã huỷ, chưa xoá» (cần chuyến đang chạy), «chưa rõ» (mất mạng), hết phiên giữa lượt, lượt 50 đơn; luật thuần ở `src/shared/xoa-nhieu.test.ts`, máy chủ ở `src/thung-rac-don.test.ts`.

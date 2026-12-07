@@ -3461,6 +3461,9 @@ label.check > input.o-tick { display: inline; width: auto; margin: 0 var(--s2) 0
 
 .chon-dong { display: flex; align-items: center; gap: var(--s2); min-height: var(--tap-min); }
 .chon-dong[hidden] { display: none; }
+/* Xoá nhiều đơn đợt 2 (chấm giao diện 07/12): nút «Chọn tất cả» cách ô lý do và danh sách như các khối khác (S8); câu tóm tắt kết quả nổi hơn tiêu đề nhóm (S9). */
+.sheet-body > [data-action="chon-tat-ca"] { margin-block: var(--s4); }
+.xn-tom-tat { font-size: var(--fs-step-7); }
 .dc-form[hidden] { display: none; }
 
 /* ---------- Ô có NHÃN NỔI (web/o-nhan-noi.ts; bảng việc 13/10, #4) — form Tạo/sửa đơn. Nhãn nằm trong khung ô: ô trống và chưa focus thì ở giữa ô (như chữ mờ), ô có giá trị / đang gõ thì thu

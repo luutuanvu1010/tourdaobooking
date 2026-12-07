@@ -92,7 +92,7 @@ function veKetQua(kq: KetQuaXoaNhieu, dons: readonly DonChon[]): HTMLElement[] {
   };
   const ds = (tieuDe: string, dong: (Node | string)[][]) => (dong.length === 0 ? [] : [h("h3", null, tieuDe), ...dong.map((c) => h("p", null, ...c))]);
   return [
-    h("p", { role: "status" }, h("strong", null, cauTongKet(kq))),
+    h("p", { role: "status", class: "xn-tom-tat" }, h("strong", null, cauTongKet(kq))),
     ...(kq.viSaoDung ? [h("p", { class: "alert", role: "alert" }, kq.viSaoDung)] : []),
     ...ds("Đã huỷ, chưa xoá", kq.daHuyChuaXoa.map((b) => [don(b.maDon, true), `: ${b.lyDo}`])),
     ...ds("Bỏ qua", kq.boQua.map((b) => [don(b.maDon, true), `: ${b.lyDo}`])),

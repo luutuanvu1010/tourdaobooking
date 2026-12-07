@@ -138,7 +138,7 @@ try {
       await p.waitFor(`(${nutTrongDay("Xoá")}).co`, "hộp xác nhận", 8000);
       assert.equal(await p.ev(chu(".sheet-root .sheet-title")), "Xoá 6 đơn?");
       const hop = await p.ev(chu(".sheet-root .sheet-body"));
-      assert.ok(hop.includes("sẽ bị huỷ trước khi xoá"), `hộp báo huỷ trước — ${hop}`);
+      assert.ok(hop.includes("máy huỷ đơn trước rồi mới xoá"), `hộp báo huỷ trước — ${hop}`);
       await chupKhung(p, `${nhan}a-hop-xac-nhan-${khung.width}`);
     });
     await b.step(`${nhan}b`, `${khung.width} «Xoá» → «Đã xoá 5 đơn (2 đơn máy huỷ trước). Bỏ qua 1 đơn.»; đơn có tiền còn vé bỏ qua với câu «huỷ tay trước…»; không tràn ngang, không lộ mã thô${axeNote()}`, async () => {
