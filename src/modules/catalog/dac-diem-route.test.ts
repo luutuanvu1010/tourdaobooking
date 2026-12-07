@@ -33,7 +33,7 @@ async function setup() {
   item(w, "DVC");
   item(w, "DVROI", { inSheet: 0 });
   item(w, "DVAN");
-  assert.equal((await w.call("PATCH", "/api/catalog/DVAN", { as: ADM, body: { hidden: true } })).status, 200);
+  assert.equal((await w.call("PUT", "/api/catalog/DVAN/ngung-ban", { as: ADM, body: { ngungBan: true } })).status, 200); // ADR-0242 Đ2.3: PATCH ghi đè đã gỡ
   const g = await w.call("POST", "/api/catalog/groups", { as: ADM, body: { name: "Nhóm đảo thử" } });
   assert.equal(g.status, 201, g.text);
   const nhom = g.json.group.code as string;

@@ -442,6 +442,7 @@ test("ruling 1: mọi lệnh ghi nhận mã dịch vụ đã xoá ⇒ 410 «Dữ
     [ADM, "PUT", "/api/catalog/group-assignments", { codes: ["ZS1", "ZD1"], groupCode: "TDA" }],
     [ADM, "PUT", "/api/catalog/ZD1/transfer-rule", { transferRule: "ALWAYS", expectedTransferRule: "GROUP" }],
     [ADM, "PATCH", "/api/catalog/ZD1", { hidden: false }],
+    [ADM, "PUT", "/api/catalog/ZD1", { ten: "Tên mới", donVi: "perPax", gia: { adult: 1 }, expectedUpdatedAt: "x" }], // ADR-0242 Đ2.6
     [QL, "PUT", "/api/catalog/ZD1/ngung-ban", { ngungBan: false }],
     [ADM, "POST", "/api/catalog/ZD1/ack", {}],
     [ADM, "DELETE", "/api/catalog/ZD1/override", undefined],
