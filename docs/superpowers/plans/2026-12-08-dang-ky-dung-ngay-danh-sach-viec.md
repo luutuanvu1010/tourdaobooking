@@ -60,7 +60,7 @@ Mỗi bản làm xong, phát hành xong mới sang bản sau. Thứ tự xen v�
 | `choGiayTo(db, partyId)`, `ctx.choGiayTo`, mã `cho_giay_to`, `CAU_CHO_GIAY_TO`, `ConDuocDungTraSauResponse.choGiayTo` | Bản 1, Task 3 | Bản 1 Task 5 |
 | Ô quyền `registration.self_complete`; route `/api/dang-ky/hoan-tat*`; `POST /api/dang-ky/phieu/:id/kiem-dat` | Bản 1, Task 4 | Bản 1 Task 5; Bản 3 Task 1 |
 | Tác nhân `TU_MO_TAI_KHOAN`, ô `registration.auto_open`; cột `dk_policy.auto_open`, `auto_open_daily_cap`, `instant_pin_minutes` | Bản 2, Task 1 | Bản 2 Task 2–4 |
-| `coHoSoMangLienHe` (của `parties`), `tuMoTaiKhoan` (của `dang-ky`) | Bản 2, Task 2 | Bản 2 Task 3–4 |
+| `coHoSoMangLienHe` (của `parties`), `tuMoSauKhiGui` (của `dang-ky`) | Bản 2, Task 2 | Bản 2 Task 3–4 |
 
 ## 6. Bảng việc
 
@@ -71,9 +71,9 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 | Task | Việc | Xong khi | Trạng thái |
 |---|---|---|---|
 | 1.0 | ADR lượt 1 (ba quyết định), diff Hiến chương 5.29, trang ghép, câu cho phép, mức nới trần gói | Chủ duyệt | chưa |
-| 1.1 | Dữ liệu và luật thuần: migration, hợp đồng trường, mục phải đạt, ô quyền | Bài migration, bài hợp đồng trường, bài quyền xanh; câu chốt đã quan sát chặn thật | chưa |
+| 1.1 | Dữ liệu và luật thuần: migration, hợp đồng trường, mục phải đạt, ô quyền | Bài migration, bài hợp đồng trường, bài quyền xanh; chỉ mục «một phiếu hoàn tất đang mở» và trigger dấu chờ giấy tờ đã quan sát chặn thật | chưa |
 | 1.2 | Phiếu ngắn và lệnh một người «Mở tài khoản» | Quản lý bán hàng mở một mình ra 200; Quản trị, Nhân sự ra 403; hồ sơ mới mang «Chưa xác minh» và dấu chờ giấy tờ | chưa |
-| 1.3 | Cổng trả sau và «Trả lúc check-in» | Bên đặt chờ giấy tờ: trả sau theo dịch vụ, theo hạn mức và check-in đều bị từ chối; đối tác cũ y như trước; sổ vàng không sửa đáp án | chưa |
+| 1.3 | Cổng trả sau và «Trả lúc check-in» | Bên đặt chờ giấy tờ: trả sau theo dịch vụ, theo hạn mức và check-in đều bị từ chối, kể cả khi đổi bên đặt và lúc xác nhận; đối tác cũ y như trước; sổ vàng không sửa đáp án | chưa |
 | 1.4 | Phiếu «Hoàn tất hồ sơ» và lệnh «Kiểm đạt» | Tài khoản chờ giấy tờ nộp được; người đã mở tài khoản đó kiểm thì 409; người khác kiểm đạt thì trả sau mở ngay | chưa |
 | 1.5 | Giao diện: trang đăng ký ngắn, màn văn phòng, trang «Hoàn tất hồ sơ», thẻ nhắc, câu ở form đặt đơn | Bài giao diện xanh; gói không vượt mức đã duyệt | chưa |
 | 1.6 | e2e, kịch bản Chrome, tài liệu, bảng tham chiếu, nhật ký thay đổi | `npm test`, e2e xanh một lần | chưa |

@@ -36,7 +36,7 @@
 - **Dùng chung handler với phiếu hoàn tất,** tham số hoá theo loại phiếu; đường dẫn riêng `/api/dang-ky/them-to-chuc*`; cùng ô `registration.self_complete`.
 - **Mục phải đạt của phiếu `THEM_TO_CHUC`** = mục bắt buộc của tổ chức theo ADR-0210 (`mucXacMinhBatBuocToChuc`); không có `CALLED` (số của tài khoản đã được gọi ở phiếu hoàn tất, hoặc chưa cần vì tài khoản chưa trả sau cá nhân).
 - **Trang giao diện dùng lại trang «Hoàn tất hồ sơ»** ở chế độ công ty, không thêm trang.
-- **Người đăng ký cho công ty không mang dấu chờ giấy tờ** (luật `choGiayTo` của bản 1 đã tính: vai cá nhân rỗng ⇒ 0).
+- **Người đăng ký cho công ty vẫn mang dấu chờ giấy tờ** như mọi hồ sơ mới không căn cước (lát C.1 của bản thiết kế). Họ đặt đơn đứng tên công ty nên không bị chặn; thẻ «Hoàn tất hồ sơ» vẫn hiện cho họ.
 
 ---
 
@@ -63,7 +63,7 @@
 
 Migration: tạo lại `dk_registration_kind_ins` nhận thêm `THEM_TO_CHUC` (đòi `owner_staff_id`); chỉ mục duy nhất «một phiếu thêm công ty đang mở mỗi tài khoản».
 
-- [ ] **Bước 0: kiểm kê lại** `hoan-tat-route.ts`, `kiem-dat-route.ts`, lô duyệt phần tổ chức ở `src/index.ts`, `dk_decision_guard` sau bản 2; sửa kế hoạch nếu khác.
+- [ ] **Bước 0: kiểm kê lại** `hoan-tat-route.ts`, `kiem-dat-route.ts`, lô duyệt phần tổ chức ở `src/index.ts`, `dk_decision_guard` sau bản 2; sửa kế hoạch nếu khác. Lưu ý đã biết: trigger `dk_submission_org_version` đòi có dòng `dk_submission` cùng phiên bản, nên phiếu `THEM_TO_CHUC` vẫn chèn bản khai cá nhân (chép họ tên và số của tài khoản như phiếu hoàn tất).
 - [ ] **Bước 1: bài kiểm đỏ:** (a) đối tác khai công ty mới, người kiểm `B` kết luận mục tổ chức, chọn «hồ sơ tổ chức mới» ⇒ một hồ sơ tổ chức mang vai đã chọn, một liên kết `MANAGER_OF` từ hồ sơ của người khai, dòng xác minh cho tên pháp lý, mã số thuế, GPKD, tệp thành tệp của tổ chức, cấp riêng theo chính sách của vai tổ chức; không tài khoản mới; (b) người đã mở tài khoản của người khai kiểm ⇒ 409 `verify_conflict`; (c) gắn công ty có sẵn ⇒ không liên kết quản lý nào mới, người khai gọi `GET /api/to-chuc/:id` của công ty đó ⇒ không thấy; (d) số GPKD hoặc mã số thuế trùng công ty khác mà người kiểm chọn «mới» ⇒ 409 trước lô; (e) tài khoản chờ giấy tờ: thêm công ty được; sau khi kiểm, đơn đứng tên công ty với dịch vụ trả sau ⇒ 201, đơn đứng tên cá nhân ⇒ 409 `cho_giay_to`; (f) phiếu thứ hai khi phiếu đầu đang mở ⇒ trả phiếu đầu; thêm lại công ty đang quản lý ⇒ 409; (g) rút, từ chối ⇒ tệp chờ có quyết gỡ, không dòng `pty_organization` mới; (h) chính sách riêng tư chưa có tích tổ chức ⇒ không mở được; (i) Bán hàng gọi route của người nộp ⇒ 403; nhật ký không chứa mã số thuế, số giấy phép.
 - [ ] **Bước 2–4:** chạy đỏ; viết; chạy xanh cùng `node --test src/modules/dang-ky/ src/audit-invariants.test.ts` và các bài rào; `npm run typecheck`; `npm run dict`. Bất biến `R-DK-10` mở rộng cho loại mới.
 - [ ] **Bước 5: quan sát chặn thật** lính gác ở ca (b) và chỉ mục một phiếu đang mở; ghi `docs/SO-HANG-RAO.md`. **Lưu** `git commit -m "Phiếu «Thêm công ty»: phần tổ chức khai sau, một người kiểm, người quản lý cho công ty mới"`.
@@ -72,7 +72,7 @@ Migration: tạo lại `dk_registration_kind_ins` nhận thêm `THEM_TO_CHUC` (�
 
 **Tệp:** sửa `src/modules/dang-ky/phieu-route.ts` (+ bài), `rules.ts`, bài của `tu-mo.ts`.
 
-- [ ] **Bước 1: bài kiểm đỏ:** (a) phiếu mới gửi lần đầu có phần tổ chức VÀ vai cá nhân ⇒ 400 có câu «Đăng ký cho công ty thì không chọn vai cá nhân.» (khai bảng tham chiếu); phiếu kiểu cũ đã có `current_version ≥ 1` gửi lại ⇒ được; (b) phiếu có phần tổ chức, vai cá nhân rỗng, công ty mới: Quản lý bán hàng «Mở tài khoản» ⇒ một lô: tài khoản, hồ sơ người, hồ sơ tổ chức, `MANAGER_OF`; `awaits_documents = 0`; (c) cùng phiếu, người kiểm chọn gắn công ty có sẵn ⇒ 409 `org_member_needs_invite`, không ghi gì; (d) công tắc tự mở bật, số và email mới ⇒ phiếu vẫn `CHO_XAC_MINH`, thân thường.
+- [ ] **Bước 1: bài kiểm đỏ:** (a) phiếu mới gửi lần đầu có phần tổ chức VÀ vai cá nhân ⇒ 400 có câu «Đăng ký cho công ty thì không chọn vai cá nhân.» (khai bảng tham chiếu); phiếu kiểu cũ đã có `current_version ≥ 1` gửi lại ⇒ được; (b) phiếu có phần tổ chức, vai cá nhân rỗng, công ty mới: Quản lý bán hàng «Mở tài khoản» ⇒ một lô: tài khoản, hồ sơ người, hồ sơ tổ chức, `MANAGER_OF`; `awaits_documents = 1`; (c) cùng phiếu, người kiểm chọn gắn công ty có sẵn ⇒ 409 `org_member_needs_invite`, không ghi gì; (d) công tắc tự mở bật, số và email mới ⇒ phiếu vẫn `CHO_XAC_MINH`, thân thường.
 - [ ] **Bước 2–4:** chạy đỏ; viết; chạy xanh; `npm run typecheck`. **Lưu** `git commit -m "«Đăng ký cho công ty»: phiếu có phần tổ chức không mang vai cá nhân, luôn đi văn phòng"`.
 
 ### Task 3: giao diện

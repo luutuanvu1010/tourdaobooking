@@ -18,10 +18,11 @@
 
 - **Không sửa dữ liệu `pty_verification_requirement`.** Phiếu ngắn rẽ khỏi danh sách mục của ADR-0210 theo HÌNH CỦA BẢN KHAI (có giấy tờ hay không), trong mã.
 - **Không thêm cạnh vào `dk_registration_transition`** và không thêm giá trị vào `CHECK` của `dk_decision.kind`.
-- **Dấu chờ giấy tờ chỉ đặt cho hồ sơ MỚI, có vai cá nhân, mà lô không ghi kết luận đạt mục `CCCD`.** Phiếu gắn hồ sơ có sẵn, phiếu cũ có giấy tờ, phiếu vai cá nhân rỗng (người chỉ làm cho tổ chức, không có tư cách cá nhân để đặt đơn), mọi dòng có trước migration: 0.
-- **`quyetTraSau`, `kiemTraSau`, `traLucCheckinHopLe`, `traLucCheckinDuocChon` nhận `choGiayTo` là tham số BẮT BUỘC**, để mọi chỗ gọi (kể cả bài kiểm) phải nói rõ. Không đặt mặc định.
+- **Dấu chờ giấy tờ chỉ đặt cho hồ sơ MỚI mà lô không ghi kết luận đạt mục `CCCD`** (đúng lát C.1 của bản thiết kế; kể cả người vào bằng mã mời và người chỉ làm cho tổ chức, để sau này họ nhận thêm vai cá nhân cũng chưa trả sau được khi chưa kiểm giấy tờ). Phiếu gắn hồ sơ có sẵn, phiếu cũ có giấy tờ, mọi dòng có trước migration: 0.
+- **`quyetTraSau`, `kiemTraSau`, `traLucCheckinHopLe`, `traLucCheckinDuocChon` nhận `choGiayTo` là tham số BẮT BUỘC**, để mọi chỗ gọi (kể cả bài kiểm) phải nói rõ. Không đặt mặc định. `npm run typecheck` KHÔNG phủ `src/**/*.test.ts`: tự `grep` mọi lời gọi bốn hàm này trong tệp bài kiểm và thêm tham số, nếu không `undefined` sẽ được hiểu là «không chờ giấy tờ».
 - **Route của phiếu hoàn tất nằm ở tệp mới** và không gọi `docPhienDangKy` (bài `src/dang-ky-route-dong.test.ts` ghim đúng ba tệp được gọi hàm đó).
-- **Mọi chỗ đang coi «phiếu `DA_DUYET` chưa có `activated_at`» là «chờ kích hoạt» phải lọc `kind = 'PERSON'`:** `CHUA_KICH_HOAT`, `HANG_CHO` (`src/modules/dang-ky/repository.ts`), các việc của `don-phieu.ts`, `R-DK-4`, `R-DK-5`.
+- **Mọi chỗ đang coi «phiếu `DA_DUYET` chưa có `activated_at`» là «chờ kích hoạt» phải lọc `kind = 'PERSON'`:** `CHUA_KICH_HOAT`, `TAI_KHOAN_CHUA_KICH_HOAT` (dùng ở danh sách tài khoản, `src/modules/accounts/index.ts`), `HANG_CHO` (`src/modules/dang-ky/repository.ts`), `guiLaiLoiMoi` (`duyet-route.ts`), các việc của `don-phieu.ts`, `R-DK-4`, `R-DK-5`.
+- **Trước Task 4, đọc ba chỗ lượt soát kế hoạch chưa đọc:** `src/modules/dang-ky/don-phieu.ts`; các trigger Thùng rác trên `dk_registration` (`migrations/0198…`, `0199…`) với cột mới `owner_staff_id`; phần hàng chờ ở `web/`. Thấy điều trái kế hoạch thì sửa kế hoạch trước, ghi sổ điều phối.
 - **Chữ:** dùng phương án đầu ở mục 7 của bản thiết kế: «Hoàn tất hồ sơ», «Mở tài khoản», «Kiểm đạt», câu `CAU_CHO_GIAY_TO` = «Tài khoản của bạn chưa được kiểm giấy tờ nên chưa trả sau được. Hãy chọn thanh toán ngay, hoặc vào Hoàn tất hồ sơ.». Câu cho văn phòng khi bên đặt chờ giấy tờ ghép từ chữ đang có («Bên đặt», «chưa được kiểm giấy tờ», «thanh toán ngay»).
 - **Trần cỡ gói:** `TRAN_ORDERS` (`src/goi-trang-nhe.test.ts`) chỉ nới theo đúng mức chủ duyệt ở Task 0, tối đa 600 byte; vượt thì dừng và hỏi lại.
 
@@ -37,15 +38,18 @@
 ## Người lập kế hoạch quyết
 
 - **Lệnh một người = ghép lô.** `[câu «đạt» → sự kiện → nhật ký xác minh → lô duyệt → câu xếp thư]`. Phiếu ở `CHO_DUYET` (đang dở lúc phát hành) thì bỏ ba câu đầu.
-- **Bốn lệnh còn lại của bước duyệt đổi cổng, không đổi đường dẫn:** `GET …/xem-duyet`, `POST …/tu-choi-duyet`, `POST …/tra-ve-xac-minh`, `POST …/gui-lai-loi-moi` sang cổng `office`, hỏi `registration.verify` (ba lệnh đầu thêm `party.view`). `POST …/duyet` gỡ. Ô `registration.approve` rời bảng quyền.
+- **Bốn lệnh còn lại của bước duyệt đổi cổng, không đổi đường dẫn:** `GET …/xem-duyet`, `POST …/tu-choi-duyet`, `POST …/tra-ve-xac-minh`, `POST …/gui-lai-loi-moi` sang cổng `office`, hỏi `registration.verify` VÀ `party.view` (cả bốn, vì bài ADR-0219 đòi mọi route cổng `office` của đăng ký hỏi cả hai). `POST …/duyet` và `POST …/dat` gỡ (lệnh «Mở tài khoản» thay cả hai). Ô `registration.approve` rời bảng quyền. Ô `registration.queue.view` bỏ cột Quản trị và Nhân sự (hết việc ở hàng chờ); nêu trong ADR Đ1.
 - **«Bản khai có giấy tờ»** = `document_type_code` của bản khai hiện hành khác rỗng. Có ⇒ mục phải đạt như hôm nay. Không ⇒ phiếu ngắn.
 - **Phiếu hoàn tất không có danh tính email.** Chủ phiếu là cột `owner_staff_id`. Kết luận Danh bạ do máy chủ đặt sẵn «gắn hồ sơ có sẵn» = hồ sơ của tài khoản, để câu chốt đang có dùng lại nguyên.
-- **Bản khai của phiếu hoàn tất chép họ tên và số đăng nhập của tài khoản ở máy chủ** (cột `given_name` bắt buộc; người kiểm cần tên để so ảnh, cần số để gọi). Người nộp không gõ lại.
+- **Bản khai của phiếu hoàn tất chép họ tên và số đăng nhập của tài khoản ở máy chủ** (cột `given_name` bắt buộc; người kiểm cần tên để so ảnh, cần số để gọi). Người nộp không gõ lại. Câu gửi đang có (`GUI_CHEN`) đòi phiếu có vai, vai tổ chức hoặc lời mời, nên với phiếu hoàn tất (vai rỗng) nó khớp 0 dòng một cách lặng lẽ: viết câu gửi RIÊNG cho loại phiếu này.
 - **Ảnh căn cước hai mặt bắt buộc bằng hằng trong mã** (`O_TEP_HOAN_TAT_BAT_BUOC`), không thêm dòng `dk_role_slot` (cột `part` có `CHECK` hai giá trị).
-- **Lính gác ADR-0125 đ5 ở «Kiểm đạt» kiểm ở máy chủ trước lô** bằng `chamCuaTaiKhoan` và luật ba tầng của `parties`; chưa đưa vào câu ghi. Ghi dòng ở `docs/SO-HANG-RAO.md` là «máy chủ», và một dòng Nợ «đưa vào câu ghi».
+- **Lính gác ADR-0125 đ5 ở «Kiểm đạt» kiểm ở máy chủ trước lô** bằng `chamCuaTaiKhoan` và luật ba tầng của `parties`; chưa đưa vào câu ghi. Ghi dòng ở `docs/SO-HANG-RAO.md` là «máy chủ», và một dòng Nợ «đưa vào câu ghi». Chỉ dùng `coChamTaiKhoan` (ba tầng), KHÔNG dùng `xetNguoiXacMinh`: hàm đó còn xét cấp bậc bằng `canManageAccount`, vốn chỉ nhận Quản trị hệ thống, Quản trị, Nhân sự, nên sẽ loại mọi Quản lý bán hàng. Quản trị hệ thống được miễn như ADR-0125, và khi miễn thì dòng xác minh mang dấu `verifier_touched_account`.
 - **«Trả lúc check-in» xét theo bên đặt**, kể cả đơn văn phòng lập: bên đặt chờ giấy tờ thì không chọn được.
 - **«Hồ sơ của tôi» chỉ đổi ở giao diện:** tài khoản chờ giấy tờ thấy lối sang «Hoàn tất hồ sơ» thay cho ba form tự khai. Route tự khai của `parties` không đổi (phiếu tự khai được duyệt cũng không gỡ dấu chờ giấy tờ).
-- **Thư của phiếu hoàn tất** gửi tới email liên hệ đang mở của hồ sơ; không có thì bỏ thư.
+- **Thư của phiếu hoàn tất** gửi tới email liên hệ đang mở của hồ sơ; không có thì bỏ thư. Câu xếp thư đang có (`cauXepThu`) đòi email của danh tính nên với phiếu hoàn tất nó khớp 0 dòng một cách lặng lẽ: viết câu xếp thư RIÊNG.
+- **Khi gắn hồ sơ có sẵn, số phải gọi là số ghi trên HỒ SƠ CŨ** (mục 4 của bản thiết kế), không phải số người đăng ký khai: màn hiện số liên hệ của hồ sơ được chọn, mục kết luận mang nhãn «Đã gọi số điện thoại ghi trên hồ sơ có sẵn» (chữ mới, đưa vào bảng chữ của ADR); đổi hồ sơ được chọn thì kết luận đó phải làm lại.
+- **Phiếu hoàn tất không có lưu nháp phía máy chủ** (bản thiết kế lát B.4 ghi «lưu nháp»): chữ đã gõ giữ ở trang như trang đăng ký; nêu trong ADR Đ2. Địa chỉ không bắt buộc. Giới tính ghi vào hồ sơ nếu câu ghi giá trị đang có nhận, không thì ghi Nợ.
+- **Hai ô ảnh căn cước của phiếu mở tài khoản chuyển sang chế độ ẩn** bằng hai dòng `dk_role_slot` mới (dữ liệu có ngày hiệu lực), để máy chủ thôi nhận ảnh căn cước ở phiếu ngắn. Phiếu hoàn tất không tra bảng ô tệp cho hai ô này mà dùng hằng `O_TEP_HOAN_TAT_BAT_BUOC`.
 - **Người giới thiệu:** trường `nguoiGioiThieu` đưa vào `CHO_O` (hạn 2027-06-30, lý do «phiếu ngắn, ADR lượt 1»); cột giữ.
 
 ## Hàng rào phải khai khi thêm, gỡ, đổi cổng route (dùng cho cả ba bản)
@@ -70,14 +74,14 @@
 **Tệp:** tạo `docs/adr/ADR-<số kế tiếp>-phieu-dang-ky-ngan-mot-nguoi-va-hoan-tat-ho-so.md`, `docs/superpowers/specs/2026-12-08-dang-ky-luot-1/DE-XUAT-HIEN-CHUONG.md`, `…/TRANG-GHEP.md`; sửa `docs/adr/README.md`, `docs/quyen-hoan.json`. Chỉ dùng công cụ sửa tệp. Việc của phiên điều phối.
 
 - [ ] **Bước 1: soạn ADR**, gồm đúng các điều:
-  - Đ1. Một người: mọi lệnh của phiếu thuộc người giữ `registration.verify` (Quản lý bán hàng, Quản trị hệ thống); bỏ ô `registration.approve`; câu chốt bỏ vế «người duyệt khác người xác minh». Thay ADR-0207 Đ1, Đ4, vế khác người của Đ5; thay bảng của ADR-0219 Đ1, Đ2.
+  - Đ1. Một người: mọi lệnh của phiếu thuộc người giữ `registration.verify` (Quản lý bán hàng, Quản trị hệ thống); bỏ ô `registration.approve`; ô `registration.queue.view` chỉ còn hai vai đó; câu chốt bỏ vế «người duyệt khác người xác minh». Thay ADR-0207 Đ1, Đ4, vế khác người của Đ5; thay bảng của ADR-0219 Đ1, Đ2.
   - Đ2. Phiếu ngắn và phiếu «Hoàn tất hồ sơ»: nội dung phiếu (thay ADR-0206 Đ11); mục phải đạt theo hình bản khai (thay ADR-0207 Đ2 mục 3, 6 và ADR-0210 Đ1 đoạn hai, Đ6 cho phiếu không giấy tờ); loại phiếu mới, ai mở, ai kiểm, lính gác ADR-0125 đ5 áp cho «Kiểm đạt», ảnh hai mặt bắt buộc bằng luật trong mã (lệch nhỏ so với bản thiết kế, nói rõ).
   - Đ3. Dấu «chờ giấy tờ» và cổng tiền: định nghĩa dấu; `quyetTraSau` từ chối trước mọi nhánh; «Trả lúc check-in» từ chối theo bên đặt (câu B = a); bất biến `R-DK-9`. Mở rộng ADR-0168, 0178, 0230.
-  - Bảng «Chữ trên màn» (mục 7 của bản thiết kế, phương án đầu). Đoạn Đối chiếu. Hệ quả (gồm: nới `TRAN_ORDERS` đúng bằng số byte tăng, tối đa 600; phiếu đang mở đi theo luật mới). Hoàn tác (phát hành lại bản trước; cột mới để nguyên; phiếu hoàn tất đang mở thì từ chối).
+  - Bảng «Chữ trên màn» (mục 7 của bản thiết kế, phương án đầu), cộng các câu kế hoạch thêm: câu cho văn phòng khi bên đặt chờ giấy tờ; câu khi chọn «Trả lúc check-in» mà chờ giấy tờ; «Hồ sơ của bạn không cần hoàn tất thêm.»; nhãn «Đã gọi số điện thoại ghi trên hồ sơ có sẵn». Mỗi câu đưa chủ hai phương án. Đoạn Đối chiếu. Hệ quả (gồm: nới `TRAN_ORDERS` đúng bằng số byte tăng, tối đa 600; phiếu đang mở đi theo luật mới). Hoàn tác (phát hành lại bản trước; cột mới để nguyên; phiếu hoàn tất đang mở thì từ chối).
   - Dòng «Xây trên lỗ đang hở: HC-5.19».
 - [ ] **Bước 2: diff Hiến chương 5.29** theo lát F «Lượt 1» của bản thiết kế, chép nguyên chữ; sửa dòng 5.29 của bảng thi hành.
 - [ ] **Bước 3: trang ghép** ba mục theo `docs/adr/README.md`: bảng `dk_registration` nay chứa hai loại phiếu; từng ô `registration.*` áp cho loại nào; cổng nào canh route nào, kể cả chỗ giao diện ẩn hiện theo ô bị đổi nghĩa (hàng chờ, màn Quản lý tài khoản).
-- [ ] **Bước 4: trình chủ một lượt duyệt**; nhận nguyên văn câu cho phép xây trên HC-5.19, ghi khoá vào `docs/quyen-hoan.json`; ghi lời duyệt vào dòng Trạng thái của ADR.
+- [ ] **Bước 4: trình chủ một lượt duyệt**; nhận nguyên văn câu cho phép xây trên HC-5.19, ghi khoá vào `docs/quyen-hoan.json`; ghi lời duyệt vào dòng Trạng thái của ADR. Sau lời duyệt, áp đúng diff đã duyệt vào `docs/ARCHITECTURE.md` (điều 5.29, dòng Trạng thái của Phần I, dòng 5.29 của bảng thi hành) trong cùng lần lưu ghi lời duyệt.
 - [ ] **Bước 5: lưu** `git commit -m "ADR-<số>: phiếu đăng ký ngắn, một người mở tài khoản, hoàn tất hồ sơ (đề xuất)"`.
 
 ### Task 1: dữ liệu và luật thuần
@@ -113,6 +117,7 @@ CREATE UNIQUE INDEX dk_registration_hoan_tat_open_uq ON dk_registration(owner_st
 -- Tạo lại: dk_registration_kind_ins (nhận 'PERSON', 'HOAN_TAT'; HOAN_TAT đòi owner_staff_id, PERSON cấm);
 --          dk_registration_immutable (thêm: owner_staff_id không sửa; awaits_documents chỉ đổi 0→1 trong đúng câu sang DA_DUYET, chỉ với kind PERSON);
 --          dk_decision_guard (chép nguyên bản 0174, BỎ vế dk_decision_same_person).
+-- Chèn hai dòng dk_role_slot (part 'CA_NHAN', role_code '', ô CCCD_MAT_TRUOC và CCCD_MAT_SAU, mode 'AN'), hiệu lực từ lúc áp.
 ```
 
 - [ ] **Bước 1: bài kiểm đỏ.**
@@ -136,14 +141,14 @@ CREATE UNIQUE INDEX dk_registration_hoan_tat_open_uq ON dk_registration(owner_st
 - Sinh ra:
 ```ts
 // src/shared/dang-ky-duyet.ts — LoDuyetDangKyVao thêm trường bắt buộc
-choGiayTo: 0 | 1; // 1 ⇔ hoSo.kieu === "MOI" && roleCode !== null && !mucDat.some((m) => m.ma === "CCCD")
+choGiayTo: 0 | 1; // 1 ⇔ hoSo.kieu === "MOI" && !mucDat.some((m) => m.ma === "CCCD")
 // src/modules/dang-ky/xac-minh.ts
 export function kiemMoTaiKhoan(body: Record<string, unknown> | null): Kiem<{ phienBan: number; hoSo: HoSoDich | null; hoSoToChuc: HoSoDich | null; nguoiGioiThieuPartyId: string | null; roleCode: string | null; roleCodeToChuc: string | null | undefined }>;
 // src/modules/dang-ky/mo-tai-khoan-route.ts
 /** POST /api/dang-ky/phieu/:id/mo-tai-khoan — cổng office; thân route hỏi registration.verify VÀ party.view. */
 export async function moTaiKhoanTuPhieu(ctx: Ctx<"office">, chanXoa: (...partyIds: (string | null | undefined)[]) => Promise<Response | null>, chanLoaiXoa: (...ma: (string | null | undefined)[]) => Promise<Response | null>): Promise<Response>;
 ```
-Thân `moTaiKhoanTuPhieu`: gộp mọi kiểm trước lô của `xacMinhDat` và của `duyetPhieu` hôm nay (giữ nguyên câu báo), với mục phải đạt = `mucPhaiDatKhiMo(…)` theo `hoSo` trong thân. Phiếu `CHO_XAC_MINH`: lô = `[datStatement, suKienNhanVienStatement("DAT"), auditStatement("registration_verified", "changes() > 0"), ...lo.statements, cauXepThu]`. Phiếu `CHO_DUYET`: dùng kết luận Danh bạ đã lưu (thân không được gửi `hoSo`), lô = `[...lo.statements, cauXepThu]`. Cờ `co` luôn 0. Trả `{ trangThai: "DA_DUYET", cap }` như `duyetPhieu`.
+Thân `moTaiKhoanTuPhieu`: gộp mọi kiểm trước lô của `xacMinhDat` và của `duyetPhieu` hôm nay (giữ nguyên câu báo), với mục phải đạt = `mucPhaiDatKhiMo(…)` theo `hoSo` trong thân. Phiếu `CHO_XAC_MINH`: lô = `[datStatement, suKienNhanVienStatement("DAT"), auditStatement("registration_verified", "changes() > 0"), ...lo.statements, cauXepThu]`. Phiếu `CHO_DUYET`: dùng kết luận Danh bạ đã lưu (thân không được gửi `hoSo`), lô = `[...lo.statements, cauXepThu]`. Cờ `co` luôn 0. `verifiedBy` truyền vào lô là NGƯỜI BẤM khi phiếu đang `CHO_XAC_MINH` (hôm nay `duyetPhieu` lấy `p.verified_by ?? ""`; ở lô ghép cột đó chưa có lúc dựng lô). Trả `{ trangThai: "DA_DUYET", cap }` như `duyetPhieu`.
 
 `guiPhieu`: `truongDung(body, "MO")`; danh sách mục lúc gửi = `["ROLE", ...mucRiêng, "HO_TEN"]` (bỏ danh sách của ADR-0210). `mucPhaiDat` cũ thay bằng `mucKetLuanDuoc` ở `ketLuanMuc` và ở màn `xemPhieu` (trả thêm `vaiChon`, `vaiChonToChuc` như `xemDeDuyet` đang trả).
 
@@ -156,18 +161,21 @@ Thân `moTaiKhoanTuPhieu`: gộp mọi kiểm trước lô của `xacMinhDat` v�
   - (f) phiếu `CHO_XAC_MINH` có giấy tờ, chưa kết luận `NGAY_SINH` ⇒ 409 `items_not_passed`.
   - (g) giả lỗi ở câu giữa lô (số đăng nhập vừa có tài khoản) ⇒ phiếu vẫn `CHO_XAC_MINH`, `verified_by` rỗng, không hồ sơ, không tài khoản.
   - (h) thân chọn vai nội bộ ⇒ 400 hoặc 403 như `duyetPhieu` hôm nay.
-  - (i) `POST …/duyet` ⇒ 404.
-  - (l) phiếu có phần tổ chức, vai cá nhân rỗng, công ty mới ⇒ mở được; `awaits_documents = 0`.
+  - (i) `POST …/duyet` và `POST …/dat` ⇒ 404.
+  - (l) phiếu có phần tổ chức, vai cá nhân rỗng, công ty mới ⇒ mở được; `awaits_documents = 1`.
+  - (m) phiếu `CHO_XAC_MINH` có giấy tờ, đã kết luận đủ mọi mục ⇒ 200; `awaits_documents = 0`; các dòng xác minh mang người xác minh là người bấm.
+  - (n) gắn hồ sơ có sẵn: màn `xemPhieu` trả số liên hệ của hồ sơ được chọn cho người có `party.view`; đổi hồ sơ được chọn sau khi đã kết luận «đã gọi» ⇒ lệnh mở bị từ chối cho tới khi kết luận lại.
+  - (o) tải ảnh vào ô căn cước của một phiếu mở tài khoản ⇒ bị từ chối (ô đã ẩn).
   - (k) sau mọi ca: `audit_log`, `dk_event` không chứa số điện thoại, email của phiếu.
 - [ ] **Bước 2: chạy, thấy đỏ.**
 - [ ] **Bước 3: viết `kiemMoTaiKhoan`, `moTaiKhoanTuPhieu`; thêm `choGiayTo` vào lô và `cauDuyetPhieu`; sửa `guiPhieu`, `ketLuanMuc`, `xemPhieu`; đổi cổng bốn route; gỡ `duyetPhieu` và ô cũ.**
 - [ ] **Bước 4: sửa các bài cũ đi qua `…/duyet`** sang `…/mo-tai-khoan` với tài khoản Quản lý bán hàng, không đổi đáp án tiền (`src/so-vang-dang-ky-loai-doi-tac.test.ts`: đáp án hoa hồng giữ nguyên).
-- [ ] **Bước 5: khai đủ bảng «Hàng rào phải khai»;** chạy các bài rào đó cùng `node --test src/modules/dang-ky/`; `npm run typecheck`.
+- [ ] **Bước 5: khai đủ bảng «Hàng rào phải khai»;** sửa các bài còn ghim luật hai người (`src/modules/dang-ky/duyet-route.test.ts`, `thu-bao-tra-ve.test.ts`, chỗ dùng ở `src/shared/dang-ky-chon-vai.ts`); chạy các bài rào đó cùng `node --test src/modules/dang-ky/`; `npm run typecheck`. **Quan sát chặn thật ba rào vừa đổi** (bài ADR-0219 trong `src/route-write-guard.test.ts`, `src/route-access.test.ts`, bảng quyền): sửa cố ý → đỏ → hoàn nguyên; ghi `docs/SO-HANG-RAO.md`.
 - [ ] **Bước 6: lưu** `git commit -m "Phiếu ngắn và lệnh một người «Mở tài khoản»; bước duyệt gộp về người kiểm"`.
 
 ### Task 3: cổng trả sau và «Trả lúc check-in»
 
-**Tệp:** sửa `src/shared/tra-sau.ts` (+ bài), `src/shared/tra-luc-checkin.ts` (+ bài), `src/shared/han-muc-tra-sau-hien-thi.ts` (+ bài), `src/shared/contracts.ts`, `src/modules/billing/tra-sau.ts`, `src/modules/billing/index.ts` (route `con-duoc-dung`), `src/modules/orders/tra-sau-cong.ts`, `src/modules/orders/index.ts` (hai chỗ gọi `traLucCheckinHopLe`), `src/modules/parties/index.ts` (`MA_CHAN_TRA_SAU`), `src/modules/dang-ky/repository.ts` và `index.ts`, `src/shared/router.ts`, `src/index.ts`, `scripts/audit-checks.mjs`, `src/audit-invariants.test.ts`; tạo `src/tra-sau-cho-giay-to.test.ts`.
+**Tệp:** sửa `src/shared/tra-sau.ts` (+ bài), `src/shared/tra-luc-checkin.ts` (+ bài), `src/shared/han-muc-tra-sau-hien-thi.ts` (+ bài), `src/shared/contracts.ts`, `src/modules/billing/tra-sau.ts`, `src/modules/billing/index.ts` (route `con-duoc-dung`), `src/modules/orders/tra-sau-cong.ts`, `src/modules/orders/index.ts` (hai chỗ gọi `traLucCheckinHopLe`, và route `PUT /api/orders/:id/booker`), `src/modules/orders/xac-nhan-chung.ts` (cổng xác nhận), `src/modules/parties/index.ts` (`MA_CHAN_TRA_SAU`), `src/modules/dang-ky/repository.ts` và `index.ts`, `src/shared/router.ts`, `src/index.ts`, `scripts/audit-checks.mjs`, `src/audit-invariants.test.ts`; tạo `src/tra-sau-cho-giay-to.test.ts`.
 
 **Giao diện mã (sinh ra):**
 ```ts
@@ -188,16 +196,16 @@ choGiayTo: (partyId: string | null) => Promise<boolean>; // null ⇒ false
 // src/shared/contracts.ts — ConDuocDungTraSauResponse thêm
 choGiayTo: boolean;
 ```
-`src/index.ts`: chỗ lắp `ctx.kiemTraSau` tra `choGiayTo(env.DB, benDat)` rồi truyền xuống; `orders` gọi `ctx.choGiayTo(bookerPartyId)` trước hai lời gọi `traLucCheckinHopLe`. Ba bảng `Record<MaKhongTraSau, …>` (`KetQuaKiemTraSau`, `CAU_DOI_BEN`, `MA_CHAN_TRA_SAU`) thêm mục mới; `trangThaiTuKetQua` thêm trạng thái riêng để form hiện câu (không rơi về «không có hạn mức», vì ca đó ẩn cả khối). Người gửi là chính đối tác thì câu trả về là `CAU_CHO_GIAY_TO` (qua `cauKhongTraSauChoNguoiGui`).
+`src/index.ts`: chỗ lắp `ctx.kiemTraSau` tra `choGiayTo(env.DB, benDat)` rồi truyền xuống; `orders` gọi `ctx.choGiayTo(bookerPartyId)` trước hai lời gọi `traLucCheckinHopLe`. Hai chỗ đó CHƯA ĐỦ, vì route đổi bên đặt và cổng xác nhận không gọi `traLucCheckinHopLe`: thêm cùng luật ở `PUT /api/orders/:id/booker` (đơn đang mang dòng «Trả lúc check-in» mà bên đặt mới chờ giấy tờ ⇒ 409) và ở cổng xác nhận (`kiemCongXacNhan`, lưới cuối). Kiểu `KetQuaKiemTraSau` và hai bảng `Record<MaKhongTraSau, …>` (`CAU_DOI_BEN`, `MA_CHAN_TRA_SAU`) thêm mục mới; `trangThaiTuKetQua` thêm trạng thái riêng để form hiện câu (không rơi về «không có hạn mức», vì ca đó ẩn cả khối). Người gửi là chính đối tác thì câu trả về là `CAU_CHO_GIAY_TO` (qua `cauKhongTraSauChoNguoiGui`).
 
-Bất biến `R-DK-9` (mức lỗi): không đơn nào mang hình thức trả sau hoặc dòng «Trả lúc check-in» mà bên đặt là hồ sơ của một phiếu `PERSON` có `awaits_documents = 1`, đơn lập sau `decided_at` của phiếu đó và trước `decided_at` của phiếu `HOAN_TAT` đã duyệt của cùng tài khoản (chưa có phiếu hoàn tất thì mọi đơn sau lúc mở đều vi phạm).
+Bất biến `R-DK-9` (mức lỗi): không đơn nào mang hình thức trả sau hoặc dòng «Trả lúc check-in» mà bên đặt là hồ sơ của một phiếu `PERSON` có `awaits_documents = 1`, và mốc đơn THÀNH trả sau (lúc xác nhận của đơn trả sau; `valid_from_at` của dòng «Trả lúc check-in» đang bật) nằm sau `decided_at` của phiếu đó và trước `decided_at` của phiếu `HOAN_TAT` đã duyệt của cùng tài khoản (chưa có phiếu hoàn tất thì mọi mốc sau lúc mở đều vi phạm). Không so ngày LẬP đơn: nháp thanh toán ngay lập lúc chờ giấy tờ rồi đổi sang trả sau sau khi kiểm đạt là hợp lệ.
 
 - [ ] **Bước 1: bài kiểm đỏ.**
   - `src/shared/tra-sau.test.ts`: `quyetTraSau({ …ca đủ điều kiện SERVICE…, choGiayTo: true })` ⇒ `cho_giay_to`; cùng ca với `LIMIT` có hạn mức dư ⇒ `cho_giay_to`; `choGiayTo: false` ⇒ kết quả cũ từng ca (mọi ca hiện có thêm `choGiayTo: false`, không sửa đáp án).
   - `src/shared/tra-luc-checkin.test.ts`: `traLucCheckinHopLe({ chon: true, hinhThuc: "PREPAID", congTyThuLucLap: 1, choGiayTo: true })` ⇒ `tra_luc_checkin_cho_giay_to`; `chon: false` ⇒ `ok`; `traLucCheckinDuocChon({ laDoiTac: false, …, choGiayTo: true }) === false`.
-  - `src/tra-sau-cho-giay-to.test.ts` (route thật, gieo phiếu `PERSON` đã duyệt có dấu): (a) đối tác chờ giấy tờ lưu đơn trả sau với dịch vụ có dấu «Trả sau theo dịch vụ» ⇒ 409, câu `CAU_CHO_GIAY_TO`; (b) cấp hạn mức cho hồ sơ đó rồi lưu ⇒ vẫn 409; (c) lưu đơn «Trả lúc check-in» ⇒ 409; đơn thanh toán ngay thường ⇒ 201; (d) Bán hàng lập đơn trả sau cho bên đặt đó ⇒ 409, câu `CAU_BEN_DAT_CHO_GIAY_TO`; (e) `PUT …/booker` đổi một đơn trả sau sang bên đặt đó ⇒ 409; (f) `GET /api/tra-sau/con-duoc-dung` ⇒ `choGiayTo: true`; (g) gieo thêm phiếu `HOAN_TAT` đã duyệt của tài khoản ⇒ (a) thành 201 và (f) thành `false`; (h) đối tác cũ có hạn mức, không phiếu nào ⇒ mọi thứ như trước.
-  - `src/audit-invariants.test.ts`: gieo một đơn vi phạm ⇒ `R-DK-9` báo đúng một dòng; gieo đúng ⇒ sạch.
-- [ ] **Bước 2: chạy, thấy đỏ** (typecheck sẽ chỉ ra mọi chỗ gọi thiếu tham số; đó là mục đích).
+  - `src/tra-sau-cho-giay-to.test.ts` (route thật, gieo phiếu `PERSON` đã duyệt có dấu): (a) đối tác chờ giấy tờ lưu đơn trả sau với dịch vụ có dấu «Trả sau theo dịch vụ» ⇒ 409, câu `CAU_CHO_GIAY_TO`; (b) cấp hạn mức cho hồ sơ đó rồi lưu ⇒ vẫn 409; (c) lưu đơn «Trả lúc check-in» ⇒ 409; đơn thanh toán ngay thường ⇒ 201; (d) Bán hàng lập đơn trả sau cho bên đặt đó ⇒ 409, câu `CAU_BEN_DAT_CHO_GIAY_TO`; (e) `PUT …/booker` đổi một đơn trả sau sang bên đặt đó ⇒ 409; đổi một đơn «Trả lúc check-in» sang bên đặt đó ⇒ 409; xác nhận một đơn «Trả lúc check-in» mà bên đặt đang chờ giấy tờ (gieo thẳng) ⇒ bị chặn ở cổng xác nhận; (f) `GET /api/tra-sau/con-duoc-dung` ⇒ `choGiayTo: true`; (g) gieo thêm phiếu `HOAN_TAT` đã duyệt của tài khoản ⇒ (a) thành 201 và (f) thành `false`; (h) đối tác cũ có hạn mức, không phiếu nào ⇒ mọi thứ như trước.
+  - `src/audit-invariants.test.ts`: gieo một đơn vi phạm ⇒ `R-DK-9` báo đúng một dòng; gieo đúng ⇒ sạch; nháp lập lúc chờ giấy tờ, xác nhận trả sau SAU khi kiểm đạt ⇒ sạch.
+- [ ] **Bước 2: chạy, thấy đỏ** (typecheck chỉ ra chỗ gọi thiếu tham số trong mã; với tệp bài kiểm thì `grep` tay, vì typecheck không phủ `*.test.ts`).
 - [ ] **Bước 3: viết `choGiayTo` và đường tiêm; sửa bốn hàm luật, `kiemTraSau`, route `con-duoc-dung`, hai chỗ gọi ở `orders`, ba bảng mã, `trangThaiTuKetQua`; thêm `R-DK-9`.**
 - [ ] **Bước 4: chạy lại xanh, cùng các bài sổ vàng** `node --test src/tra-sau-dich-vu-don.test.ts src/shared/tra-sau-loai.test.ts src/tra-sau-xac-nhan.test.ts src/tra-sau-duong-ghi.test.ts src/so-vang-thay-mat-to-chuc.test.ts src/tra-luc-checkin-don.test.ts`; không sửa đáp án nào.
 - [ ] **Bước 5: quan sát chặn thật** tham số bắt buộc (bỏ `choGiayTo` ở một chỗ gọi ⇒ typecheck đỏ) và `R-DK-9`; ghi `docs/SO-HANG-RAO.md`.
@@ -208,7 +216,7 @@ Bất biến `R-DK-9` (mức lỗi): không đơn nào mang hình thức trả s
 **Tệp:** tạo `src/modules/dang-ky/hoan-tat-route.ts`, `hoan-tat-route.test.ts`, `kiem-dat-route.ts`, `kiem-dat-route.test.ts`; sửa `src/modules/dang-ky/index.ts`, `repository.ts` (câu mở phiếu hoàn tất, lọc `kind` ở `CHUA_KICH_HOAT`, `HANG_CHO`), `tep-route.ts` (tách phần lõi tải tệp dùng chung), `don-phieu.ts`, `thu-bao.ts`, `xac-minh-route.ts` (màn và kết luận nhận loại phiếu), `src/modules/parties/index.ts` (xuất hàm cần), `src/index.ts` (lô kiểm đạt), `src/shared/router.ts`, `scripts/audit-checks.mjs` (`R-DK-1`, `R-DK-4`, `R-DK-5` đọc lại cho loại mới; thêm `R-DK-10`), các bài ở bảng «Hàng rào phải khai».
 
 **Giao diện mã:**
-- Dùng: `mucPhaiDatHoanTat`, `truongDung(body, "HOAN_TAT")`, `O_TEP_HOAN_TAT_BAT_BUOC` (Task 1); `ctx.choGiayTo` (Task 3); của `parties`: `cauGhiGiaTriDaXacMinh`, `cauXacMinhTuPhieu`, `cauDongYTuPhieu`, `cauChuyenTepCho`, `canCuocThuocHoSoKhac`, `chamCuaTaiKhoan`, `xetNguoiXacMinh` hoặc `coChamTaiKhoan`.
+- Dùng: `mucPhaiDatHoanTat`, `truongDung(body, "HOAN_TAT")`, `O_TEP_HOAN_TAT_BAT_BUOC` (Task 1); `ctx.choGiayTo` (Task 3); của `parties`: `cauGhiGiaTriDaXacMinh`, `cauXacMinhTuPhieu`, `cauDongYTuPhieu`, `cauChuyenTepCho`, `canCuocThuocHoSoKhac`, `chamCuaTaiKhoan`, `coChamTaiKhoan`.
 - Sinh ra (tài khoản, cổng `staff`, thân hỏi `can(staff, "registration.self_complete", { ownerId: staff.id })`):
 
 | Route | Việc |
@@ -219,12 +227,12 @@ Bất biến `R-DK-9` (mức lỗi): không đơn nào mang hình thức trả s
 | `POST /api/dang-ky/hoan-tat/gui` | `truongDung(body, "HOAN_TAT")`; đủ `ngaySinh`, căn cước còn hạn, hai ảnh bắt buộc, đồng ý đúng phiên bản chính sách; chép họ tên của hồ sơ và số đăng nhập vào bản khai; phiếu sang `CHO_XAC_MINH`, kết luận Danh bạ đặt sẵn `EXISTING` = hồ sơ của phiên |
 | `POST /api/dang-ky/hoan-tat/rut` | Rút; gỡ tệp chờ như `rutPhieu` |
 
-- Sinh ra (văn phòng): `POST /api/dang-ky/phieu/:id/kiem-dat`, cổng `office`, hỏi `registration.verify` + `party.view`, thân `{ phienBan }`. Kiểm trước lô: phiếu `HOAN_TAT` ở `CHO_XAC_MINH`; mọi mục của `mucPhaiDatHoanTat` có kết luận đạt; số căn cước không thuộc hồ sơ khác; **lính gác đ5**: người gọi đã tạo hoặc đã chạm tài khoản chủ phiếu theo ba tầng (`chamCuaTaiKhoan`, mốc là `submitted_at`) ⇒ 409 `verify_conflict`, câu `NHAN_LY_DO_CHAN.da_cham`. Lô: `[datStatement → sự kiện → nhật ký → câu chốt DUYET → cauGhiGiaTriDaXacMinh → cauXacMinhTuPhieu → cauDongYTuPhieu (khi khác phiên bản đã có) → cauChuyenTepCho → câu phiếu sang DA_DUYET (party_id, staff_id = chủ phiếu; ẩn danh bản khai) → nhật ký «registration_completed» → câu xếp thư]`. Không câu nào của `staff`, không câu cấp.
+- Sinh ra (văn phòng): `POST /api/dang-ky/phieu/:id/kiem-dat`, cổng `office`, hỏi `registration.verify` + `party.view`, thân `{ phienBan }`. Kiểm trước lô: phiếu `HOAN_TAT` ở `CHO_XAC_MINH`; mọi mục của `mucPhaiDatHoanTat` có kết luận đạt; số căn cước không thuộc hồ sơ khác; **lính gác đ5**: người gọi đã tạo hoặc đã chạm tài khoản chủ phiếu theo ba tầng (`chamCuaTaiKhoan` rồi `coChamTaiKhoan`, mốc là `submitted_at`; Quản trị hệ thống được miễn, có dấu) ⇒ 409 `verify_conflict`, câu `NHAN_LY_DO_CHAN.da_cham`. Lô: `[datStatement → sự kiện → nhật ký → câu chốt DUYET → cauGhiGiaTriDaXacMinh → cauXacMinhTuPhieu → cauDongYTuPhieu (khi khác phiên bản đã có) → cauChuyenTepCho → câu phiếu sang DA_DUYET (party_id, staff_id = chủ phiếu; ẩn danh bản khai) → nhật ký «registration_completed» → câu xếp thư]`. Không câu nào của `staff`, không câu cấp.
 - `xemPhieu`, `ketLuanMuc`, `xemSo`, `moTep`, `bo-sung`, `tu-choi` chạy được trên phiếu `HOAN_TAT` (mục kết luận được = `mucPhaiDatHoanTat`); `mo-tai-khoan` trên phiếu `HOAN_TAT` ⇒ 409.
 
 - [ ] **Bước 1: bài kiểm đỏ.**
   - `hoan-tat-route.test.ts`: (a) tài khoản chờ giấy tờ: `GET` ⇒ `duocMo: true`; mở, tải hai ảnh, gửi ⇒ `CHO_XAC_MINH`, bản khai có `given_name` của hồ sơ và số đăng nhập; (b) thân gửi có `hoTen` ⇒ 400; thiếu một ảnh ⇒ 400 nêu ô thiếu; chưa đồng ý đúng phiên bản ⇒ 409; (c) hai lời gọi mở phiếu song song ⇒ đúng một dòng `dk_registration`; (d) đối tác cũ (không chờ giấy tờ) mở ⇒ 409; Bán hàng gọi ⇒ 403; (e) rút ⇒ `DA_RUT`, tệp chờ có quyết gỡ; mở lại được phiếu mới; (f) cookie đăng ký (`td_dang_ky`) không mở được route nào ở đây (401), phiên Nền tảng không gọi được `POST /api/dang-ky/phieu/gui` thay cho cookie.
-  - `kiem-dat-route.test.ts`: (a) `A` mở tài khoản `X` (Task 2), `X` nộp phiếu, `A` kiểm đạt ⇒ 409 `verify_conflict`, không ghi gì; (b) `B` (Quản lý bán hàng khác) kết luận bốn mục rồi kiểm đạt ⇒ 200; hồ sơ có ngày sinh, một dòng căn cước, dòng xác minh cho `HO_TEN`, `NGAY_SINH`, `CCCD` mang người kiểm là `B`; tệp thành tệp của hồ sơ; không tài khoản, không hồ sơ mới; dấu của hồ sơ «Đã xác minh»; `choGiayTo` ⇒ `false`; (c) thiếu kết luận `CALLED` ⇒ 409; (d) số căn cước đã thuộc hồ sơ khác ⇒ 409 trước lô; (e) `mo-tai-khoan` trên phiếu này ⇒ 409; (f) Quản trị, Nhân sự gọi ⇒ 403; (g) sau (b): `chuaKichHoat(X) === false`, `PATCH` đặt lại PIN của `X` bởi Quản trị không bị từ chối vì «chưa kích hoạt», `GET /api/dang-ky/hang-cho` không còn phiếu đó, một lượt `donPhieuDangKy` không đổi gì ở phiếu đó; một phiếu hoàn tất `DANG_DIEN` bỏ quá hạn nháp thì được tác nhân cho `HET_HAN` và tệp chờ có quyết gỡ; (h) nhật ký và lịch sử không chứa số giấy tờ, ngày sinh.
+  - `kiem-dat-route.test.ts`: (a) `A` mở tài khoản `X` (Task 2), `X` nộp phiếu, `A` kiểm đạt ⇒ 409 `verify_conflict`, không ghi gì; (b) `B` (Quản lý bán hàng khác) kết luận bốn mục rồi kiểm đạt ⇒ 200; hồ sơ có ngày sinh, một dòng căn cước, dòng xác minh cho `HO_TEN`, `NGAY_SINH`, `CCCD` mang người kiểm là `B`; tệp thành tệp của hồ sơ; không tài khoản, không hồ sơ mới; dấu của hồ sơ «Đã xác minh»; `choGiayTo` ⇒ `false`; (c) thiếu kết luận `CALLED` ⇒ 409; (d) số căn cước đã thuộc hồ sơ khác ⇒ 409 trước lô; (e) `mo-tai-khoan` trên phiếu này ⇒ 409; (f) Quản trị, Nhân sự gọi ⇒ 403; (g) sau (b): `chuaKichHoat(X) === false`, `PATCH` đặt lại PIN của `X` bởi Quản trị không bị từ chối vì «chưa kích hoạt», `GET /api/dang-ky/hang-cho` không còn phiếu đó, một lượt `donPhieuDangKy` không đổi gì ở phiếu đó; một phiếu hoàn tất `DANG_DIEN` bỏ quá hạn nháp thì được tác nhân cho `HET_HAN` và tệp chờ có quyết gỡ; (h) nhật ký và lịch sử không chứa số giấy tờ, ngày sinh; (i) «kiểm đạt», «yêu cầu bổ sung», «từ chối» mỗi lệnh xếp đúng một thư tới email liên hệ của hồ sơ; hồ sơ không có email ⇒ không thư, lệnh vẫn thành công; (k) Quản trị hệ thống đã mở tài khoản `X` rồi kiểm phiếu của `X` ⇒ được, dòng xác minh mang `verifier_touched_account = 1`; (l) sau (b), danh sách tài khoản không hiện `X` là «chưa kích hoạt», và `gui-lai-loi-moi` trên phiếu hoàn tất ⇒ 409 có câu đúng nghĩa (không phải «quá hạn đặt mã PIN»).
   - `src/audit-invariants.test.ts`: cơ sở dữ liệu sau (b) sạch với `R-DK-1`, `R-DK-4`, `R-DK-5`; `R-DK-10` (phiếu `HOAN_TAT` có chủ, hồ sơ của phiếu là hồ sơ của chủ; phiếu `PERSON` không có chủ) bắt một dòng gieo sai.
 - [ ] **Bước 2: chạy, thấy đỏ.**
 - [ ] **Bước 3: viết năm route của tài khoản, route kiểm đạt, lô ở `src/index.ts`; lọc `kind = 'PERSON'` ở mọi chỗ «chờ kích hoạt»; thư tới email liên hệ của hồ sơ.**
@@ -240,7 +248,7 @@ Bất biến `R-DK-9` (mức lỗi): không đơn nào mang hình thức trả s
 
 - [ ] **Bước 1: bài kiểm đỏ** (DOM giả, không Chrome):
   - Trang đăng ký: biểu mẫu chỉ có ô của khu `thongTin`, `maVao`, ô chọn vai, ô đồng ý; không ô ngày sinh, căn cước, ô ảnh cá nhân. Gõ họ tên, để phiên hết (lời gọi trả 401 `registration_session_required`), nhập lại mã ⇒ ô họ tên còn nguyên chữ. Tệp `web/dang-ky.ts` không chứa `localStorage`, `sessionStorage`.
-  - Màn văn phòng: phiếu ngắn hiện ô chọn vai và nút «Mở tài khoản»; chọn «Gắn vào hồ sơ này» thì mục «Đã gọi số điện thoại đã khai» thành bắt buộc trước khi nút bật; không còn nút «Duyệt mở tài khoản»; phiếu loại hoàn tất hiện nút «Kiểm đạt», không có khối Danh bạ. Người không giữ `registration.verify` không thấy nút nào.
+  - Màn văn phòng: phiếu ngắn hiện ô chọn vai và nút «Mở tài khoản»; chọn «Gắn vào hồ sơ này» thì hiện số liên hệ của hồ sơ đó và mục «Đã gọi số điện thoại ghi trên hồ sơ có sẵn» thành bắt buộc trước khi nút bật; đổi hồ sơ được chọn thì mục đó trở lại chưa kết luận; không còn nút «Duyệt mở tài khoản»; phiếu loại hoàn tất hiện nút «Kiểm đạt», không có khối Danh bạ. Người không giữ `registration.verify` không thấy nút nào.
   - Trang «Hoàn tất hồ sơ»: ô của khu `hoSo`, `canCuoc`, hai ô ảnh có dấu bắt buộc; `duocMo: false` ⇒ câu «Hồ sơ của bạn không cần hoàn tất thêm.» (chữ ghép từ tên trang; khai bảng tham chiếu).
   - «Hồ sơ của tôi»: `duocMo: true` ⇒ ba form tự khai thay bằng một lối «Hoàn tất hồ sơ».
   - Form đặt đơn: `choGiayTo: true` ⇒ không lựa chọn trả sau, không «Trả lúc check-in», có câu `CAU_CHO_GIAY_TO` ở `#tra-sau-cau`.

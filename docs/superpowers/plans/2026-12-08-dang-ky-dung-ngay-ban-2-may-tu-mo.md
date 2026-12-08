@@ -10,7 +10,7 @@
 
 **Đặc tả:** `docs/superpowers/specs/2026-12-08-dang-ky-dung-ngay-design.md`, lát D. Kiểm kê mã ngày 8/12/2026 ở bản chính `c325b057` (trước bản 1).
 
-**Xây trên lỗ đang hở: HC-5.19** (có migration). **Kernel 18:** dòng 1, 9, 10, 12.
+**Xây trên lỗ đang hở: HC-5.19** (có migration). **Kernel 18:** dòng 1, 2, 4, 9, 10, 12.
 
 **Đối chiếu:** Oracle 6 và Hiến chương 5.11 (tác nhân có định danh, một ô, đi qua lệnh có kiểm quyền, có nhật ký, không quyết tiền), Oracle 3 (công tắc và trần ở câu chốt), MWG T4 (tự động hoá sau khi phần người làm đã chạy). Lệch có tên, chủ duyệt ở Task 0: ADR-0186 Đ1 (tác nhân chạy trong một lời gọi công khai), ADR-0206 Đ8 (phần lộ ở câu A), ADR-0207 Đ7 (không đòi mã mới trong số phút cho phép).
 
