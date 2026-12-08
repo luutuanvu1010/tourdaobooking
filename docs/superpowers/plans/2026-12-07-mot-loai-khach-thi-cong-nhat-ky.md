@@ -223,6 +223,18 @@ Từ lần lưu kiểm kê `2a6a029c5` tới nay, các tệp lõi tiền của b
 - **B2-R5 (8/12; nghĩa của «tài khoản đang hoạt động» ở Đ1 của ADR).** Kế hoạch ghi «có tài khoản ĐANG HOẠT ĐỘNG giữ quyền Đối tác». ADR-0246 nói rõ: tài khoản chưa bị ngưng, kể cả tài khoản đã duyệt mà người đăng ký chưa đặt PIN (ADR-0207 Đ7). Lý do: giữ một dòng luật đơn giản và nghiêng về «một lần chuyển tiền một nơi ghi»; trường hợp hiếm đó Kế toán vẫn có đường sẵn có (ghi khoản thu «bên đặt thu» rồi quyết toán «nộp»). Chủ bác được khi duyệt. Giá nếu sai: một điều kiện trong `benDatCoTaiKhoanDoiTac`.
 - **B2-R6 (8/12; cách chạy bộ kiểm dài, theo R14 của bản 1).** Người thi công Task 5 chạy riêng kịch bản e2e mới và các bài tập trung; điều phối chạy MỘT LẦN `TMPDIR=$(mktemp -d) npm test` rồi `npm run test:e2e` ở chế độ chạy nền sau lần lưu của Task 5, trước Task 6.
 
+- **Lượt soát dữ kiện của ADR-0246 (8/12, 14:50–14:56).** Một vòng, trợ lý `nguoi-kiem-doc-lap` chỉ đọc, soát lần lưu `d36f458d7`. Kết luận «đủ điều kiện sau khi sửa các mục Cao/Trung»: một Cao, bốn Trung, năm Thấp. Điều phối tự mở mã xác nhận cả năm mục Cao/Trung rồi viết lại ADR trong một lần ghi:
+  - **C1 (Cao), đã sửa.** Kế hoạch (và bản ADR đầu) cộng ô ghi thay cho «Bán hàng phụ trách». ADR-0142 QĐ1 đã duyệt ghi «Không mở bất kỳ ô tiền nào», và rào quét `src/ban-hang-khong-lan-o-tien.test.ts` cấm chữ `isSalesOwner` / `laBanHangPhuTrach` trong `billing`, `receipt`. Xem B2-R7.
+  - **T1 (Trung), đã sửa.** Câu «bên đặt đã có tài khoản thì tự xem phiếu, tự bấm» chỉ đúng khi chính tài khoản đó lập đơn: ô `order.view` của quyền Đối tác là «của mình» (người lập), route phiếu hỏi ô này trước. Xem B2-R8.
+  - **T2 (Trung), đã sửa.** Tài khoản chưa kích hoạt và tài khoản đã ngưng cùng một giá trị cột `active = 0` (ADR-0207 Đ5, Đ7; `insertStaffInactiveStatement`), nên câu «chưa đặt PIN vẫn tính là đang hoạt động» của B2-R5 không làm được với dữ liệu hiện có. **B2-R5 rút lại**; ADR nay ghi cả hai là tài khoản không hoạt động.
+  - **T3 (Trung), đã sửa.** «Bên đặt» của khoản nộp là `booker_party_id`, còn người thu của lời khai ghi kèm là `benDatHuong(phan)` (bên đặt được hưởng theo bản chụp), có thể `null`. ADR Đ3 nay nói rõ đơn như vậy thì ghi thay có X > 0 bị từ chối bằng câu rõ.
+  - **T4 (Trung), đã sửa.** Đ4 gộp bước «Bên kia đã nhận» của ADR-0132 điều 2 vào lần bấm xác nhận khoản nộp; ADR-0132 điều 2 chuyển từ «Giữ» sang «Mở rộng», kèm một câu «điều chủ cần biết».
+  - **Thấp (L1–L5), đã sửa cả năm:** trích mã `settlement_exceeds_held` thay cho chữ tự đặt; kể đủ trường người ghi thay thấy ở danh sách khoản nộp (có lý do từ chối); câu Bối cảnh về hai cách báo tiền sẵn có; bỏ chữ «như hôm nay» sai chỗ; trigger chạy lúc chèn và bài chèn thẳng phải sửa.
+  - Người soát chưa đo lại số 128.830 byte của gói (lệnh đo bị từ chối quyền); ADR ghi rõ đây là số điều phối đo.
+- **B2-R7 (8/12; nối C1).** ADR-0246 đề nghị **không** cộng ô ghi thay cho «Bán hàng phụ trách»; «đang phụ trách đơn» của bản thiết kế hiểu là người phụ trách của đơn (`ctx.isAssigned`). Lý do: cộng vào là sửa một ADR đã duyệt và nới một hàng rào có sổ, AI không tự làm (CLAUDE.md §3); phương án mở được ghi trong ADR để chủ chọn. Giá nếu chủ chọn mở: sửa ADR-0142 QĐ1, thêm ngoại lệ có tên ở rào quét, một dòng `docs/SO-HANG-RAO.md`.
+- **B2-R8 (8/12; nối T1, T2).** ADR-0246 đề nghị tính «đối tác tự ghi được» theo **người lập đơn**: văn phòng làm thay mọi đơn có bên đặt, trừ đơn do chính tài khoản Đối tác đang hoạt động là bên đặt lập. Lý do: đúng với việc ai thật sự mở được phiếu hôm nay; phủ được ca văn phòng lập giùm đối tác đã có tài khoản (ca thường gặp sau bản 3); dùng lại khuôn `moVeTheoGiaDaiLy` của cổng vé nên không phải đọc bảng tài khoản theo hồ sơ. Đây là chỗ khác chữ điều «Xong khi» số 3 của lát E, nên ADR nêu rõ và ghi phương án giữ đúng chữ bản thiết kế để chủ chọn.
+- **Kế hoạch chưa viết lại Task 1, 2, 4 theo B2-R7, B2-R8**: chờ chủ chọn; chỗ đổi đã liệt kê ở mục «Kiểm kê lại ngày 8/12» của kế hoạch.
+
 ### 4. Nợ (không chặn phát hành)
 
 Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ảnh biên lai mình gửi; trần 20 ảnh mỗi giờ mỗi tài khoản có thể chạm khi một nhân viên ghi thay nhiều đơn; ảnh cả tờ phiếu công nợ để gửi đối tác chưa có.
@@ -232,8 +244,10 @@ Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ản
 | Việc | Bắt đầu | Xong | Ghi chú |
 |---|---|---|---|
 | Đọc, kiểm phiên song song, kiểm kê lại, đo gói | 8/12 14:35 | 8/12 14:42 | cài lại thư viện (`npm ci`) rồi mới đo |
-| Task 0: soạn ADR-0246, sửa kế hoạch, bảng việc, sổ | 8/12 14:42 | | chờ chủ duyệt |
+| Task 0: soạn ADR-0246, sửa kế hoạch, bảng việc, sổ | 8/12 14:42 | 8/12 14:50 | lần lưu `d36f458d7` |
+| Task 0: một vòng soát dữ kiện, tự xác nhận, viết lại ADR | 8/12 14:50 | 8/12 15:10 | người soát chạy khoảng 6 phút; chờ chủ duyệt |
 
 ### 6. Còn treo, trình chủ
 
 - Duyệt ADR-0246, kèm câu cho phép xây trên HC-5.19 và mức nới trần gói trang Đơn hàng (đúng số đo, tối đa 600 byte; có thể không cần dùng).
+- Hai chỗ chủ chọn được trong ADR-0246: Đ1 (tính theo người lập đơn, khuyến nghị; hoặc giữ đúng chữ bản thiết kế) và Đ2 (chưa mở cho «Bán hàng phụ trách», khuyến nghị; hoặc mở, kèm sửa ADR-0142).

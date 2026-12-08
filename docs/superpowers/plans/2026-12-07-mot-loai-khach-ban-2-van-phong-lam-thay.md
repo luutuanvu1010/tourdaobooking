@@ -35,6 +35,12 @@ Số ADR của bản này là **0246** (0245 đã có ở nhánh `claude/ra1-del
 3. Route POST mới phải khai ở nhiều danh sách canh hơn kế hoạch kể (bài học R8, R16 của bản 1; Task 2 Bước 4).
 4. Trần cỡ gói: một trần, còn dư 104 byte (gạch trên).
 
+**Sau lượt soát dữ kiện của ADR-0246 (8/12): ADR khác kế hoạch này ở hai điểm, ADR thắng.** Các task bên dưới CHƯA viết lại theo hai điểm này, vì mỗi điểm còn một phương án khác chờ chủ chọn; ngay sau lời duyệt, điều phối sửa Task 1, 2, 4 theo đúng phương án chủ chọn rồi mới giao Task 1 (sổ điều phối, B2-R7 và B2-R8). Với phương án ADR đang đề nghị, chỗ đổi là:
+
+- **«Bán hàng phụ trách» không nhận ô ghi thay** (ADR-0142 QĐ1 cấm ô tiền; bài `src/ban-hang-khong-lan-o-tien.test.ts` cấm chữ `isSalesOwner` / `laBanHangPhuTrach` trong `billing`, `receipt`). Bỏ: dòng thêm vào `QUYEN_DUOC_GIAO_BAN_HANG`, bài `duocGiaoTheoO` ở Task 1 Bước 1, mọi lời gọi `duocGiaoTheoO` / `ctx.isSalesOwner` ở Task 2 và Task 4. `duocGiao` = `await isAssigned(id)`. Ca (d) Task 2: Bán hàng `B` được giao làm Bán hàng phụ trách vẫn 403; thêm ca `B` là người phụ trách của đơn (tài khoản lai Bán hàng + Hướng dẫn viên) ra 200.
+- **«Đối tác tự ghi được» tính theo người lập đơn**, không theo «bên đặt có tài khoản». Thay `benDatCoTaiKhoanDoiTac(db, partyId)` bằng một hàm của billing hỏi: người lập đơn có phải tài khoản Đối tác đang hoạt động mà hồ sơ là chính bên đặt không. Dùng lại đúng khuôn `moVeTheoGiaDaiLy` (`src/modules/billing/dat-coc.ts`): `quyenMoCua(db, nguoiLap)` + `hoSoNhanVien(db, nguoiLap)` + `coPhieuNopTien` với NGƯỜI LẬP; không cần `getStaffAccountOfParty`. Tham số của `lamThayBenDat` đổi tên cho đúng nghĩa (`doiTacTuGhi`). Ca (g) Task 2 thành ba ca: đơn do chính tài khoản đối tác là bên đặt lập ⇒ văn phòng 403; ngưng tài khoản đó ⇒ 201; đơn văn phòng lập giùm đối tác đang có tài khoản ⇒ 201. Ca `benDatCoTaiKhoanDoiTac` ở Task 1 Bước 4 viết lại theo hàm mới.
+- **Thêm ca cho Đ3 gạch 5 của ADR:** đơn mà bản chụp không chỉ ra bên đặt là người hưởng (`benDatHuong` trả `null` hoặc khác bên đặt), ghi thay với X > 0 ⇒ bị từ chối bằng câu rõ, đếm dòng không đổi; X = 0 ⇒ 201.
+
 ## Trọng tâm soát
 
 1. **Bên đặt có tài khoản đã ngưng, hoặc vừa được cấp tài khoản sau khi văn phòng đã ghi thay** ⇒ tài khoản ngưng thì văn phòng làm thay được; khoản đang chờ vẫn xác nhận hoặc từ chối được; không lúc nào một lần chuyển tiền có hai nơi ghi. Task 1 ca `benDatCoTaiKhoanDoiTac`, Task 2 ca (g).
