@@ -2,7 +2,27 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.76 ĐÃ LÊN PRODUCTION (xoá nhiều dịch vụ một lượt ở màn «Dịch vụ & giá», chỉ Quản trị hệ thống, tối đa 50; câu hộp «Xoá» dùng chung đổi thành «Bạn có chắc chắn muốn xoá hay không? Dữ liệu đã xoá vẫn khôi phục được ở mục Dữ liệu đã xoá.»; trần gói Đơn hàng 127.639) — không migration — triển khai 2026-12-08 05:00 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.77 ĐÃ LÊN PRODUCTION («Từng vé của đơn» trong khối Vé điện tử ở trang đơn: số sê-ri, đã dùng lúc nào, ai quét, nút «Bỏ lượt quét» cho Quản trị / Quản trị hệ thống; xoá nhiều đơn tự bỏ lượt quét của vé đã dùng rồi huỷ đơn trước khi xoá; dòng nhắc quá 50 dịch vụ nói «chuyển hoặc xoá»; trần gói Đơn hàng 128.934) — không migration — triển khai 2026-12-08 08:09 giờ Việt Nam
+
+Chủ tự chạy `day-len -- claude/xem-tung-ve` (chọn `c`) rồi `trien-khai` trong ô Terminal của phiên thi công. Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả: `docs/superpowers/specs/2026-12-08-xem-tung-ve-cua-don.md` (chủ 08/12 «Cho tự bỏ lượt quét», «Giữ, làm đi»; nới trần gói «Duyệt nới»).
+
+- Ngày giờ: 2026-12-08 08:09 (giờ Việt Nam)
+- Commit: 9623de0b4 Ghi lại dấu đã đọc bài hướng dẫn Kho vé, Đối chiếu vé sau sửa nhỏ ở máy chủ vé (nội dung bài không đổi)
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-08T01:04:37Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/47958322567
+- Migration đã áp: không có
+- Worker Version ID: 880be538-2038-48ba-8e61-957523efc34f
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 2 cảnh báo)
+- Phiên bản: 3.77
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 7 phút 56 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 7 phút 48 giây; so sánh và tóm tắt 0 phút 06 giây); trien-khai 0 phút 41 giây (cổng chỉ-đọc 0 phút 10 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 00 giây; deploy 0 phút 25 giây; kiểm sau deploy 0 phút 04 giây); TỔNG 8 phút 37 giây
+- Trước khi nhập: `npm test` đủ bộ 11.536 bài, 5 đỏ cùng một chỗ (dấu đọc lại bài hướng dẫn) đã sửa ở 9623de0b4 và chạy riêng xanh; GitHub kiểm đủ bộ XANH; kịch bản Chrome `docs/evidence/2026-12-08-xem-tung-ve/` 8/8, quan sát chặn thật nút «Bỏ lượt quét» ẩn với người không được bỏ; người kiểm độc lập ĐẠT CÓ ĐIỀU KIỆN (Minor 1 đã sửa, điều kiện typecheck đã chạy sạch); người chấm giao diện không có mục CHẶN (S1, S7 đã sửa).
+- Phiên thi công tự kiểm (08/12 ~08:12): GET công khai `/api/auth/config` báo 3.77; `/js/order.js` trên production chứa `tung-ve`; `GET /api/ve/don/<mã>/tung-ve` khi chưa đăng nhập trả 401.
+- **Chưa kiểm:** chủ chưa thử trên bản chạy thật (xem từng vé, bỏ lượt quét, xoá nhiều đơn có vé đã dùng, Kế toán không thấy nút); chưa thử iPhone thật; lượt 50 đơn chưa chạy thật.
+- **Còn treo:** ba góp ý nhỏ của người chấm giao diện chưa làm (S8 nút nằm dưới chữ ở khổ 390, S6 cách ghi nhóm kết quả, S9 câu hộp xoá dài); chữ «Xoá N dịch vụ» và câu khuyên gỡ vé ở bảng tham chiếu còn «cho-chon».
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.76 ĐÃ LÊN PRODUCTION (xoá nhiều dịch vụ một lượt ở màn «Dịch vụ & giá», chỉ Quản trị hệ thống, tối đa 50; câu hộp «Xoá» dùng chung đổi thành «Bạn có chắc chắn muốn xoá hay không? Dữ liệu đã xoá vẫn khôi phục được ở mục Dữ liệu đã xoá.»; trần gói Đơn hàng 127.639) — không migration — triển khai 2026-12-08 05:00 giờ Việt Nam
 
 Chủ tự chạy `day-len` (chọn `c`) rồi `trien-khai` trong ô Terminal của phiên thi công (nhánh `worktree-xoa-dot-2`). Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả: `docs/superpowers/specs/2026-12-07-xoa-nhieu-dich-vu.md` (chủ duyệt 07/12 «Duyệt cả hai»; nới trần gói «Duyệt nới»). Lần lưu này cũng nhập mục 3.75 từ nhánh `claude/them-sua-xoa-dich-vu` (60fa58d0d) để thứ tự 3.76 → 3.75 → 3.74 đúng.
 
