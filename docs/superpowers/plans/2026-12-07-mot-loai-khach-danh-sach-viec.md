@@ -83,7 +83,7 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 
 | Task | Việc | Xong khi | Trạng thái |
 |---|---|---|---|
-| 2.0 | ADR của bản 2, câu cho phép HC-5.19, nới trần gói | Chủ duyệt | chờ chủ (ADR-0246 soạn 8/12, trạng thái đề xuất) |
+| 2.0 | ADR của bản 2, câu cho phép HC-5.19, nới trần gói | Chủ duyệt | chờ chủ (ADR-0246 soạn 8/12, trạng thái đề xuất; tối 8/12 chủ gõ «ok duyệt, thi công» ở phiên lập kế hoạch, còn thiếu lời cho phép HC-5.19 và trần gói) |
 | 2.1 | Ô quyền, luật «ai làm thay», trigger người nộp là bên đặt | Bài luật thuần và bài migration xanh; trigger đã quan sát chặn thật | chưa |
 | 2.2 | Xem phiếu và ghi thay | Bán hàng lập đơn ghi thay 900.000 ra 201, người nộp là bên đặt; Bán hàng khác 403 | chưa |
 | 2.3 | Kế toán xác nhận một lần cho cả hai | Một lô: lời khai thành dòng giữ hộ 1.000.000, quyết toán 900.000, công nợ còn lại 0 | chưa |
