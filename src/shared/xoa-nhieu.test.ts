@@ -176,3 +176,44 @@ test("xoá nhiều dịch vụ: dịch vụ còn vướng bị bỏ qua kèm câ
   assert.equal(kq2.viSaoDung, "Chỉ Quản trị hệ thống được xoá nhiều dịch vụ một lượt.");
   assert.deepEqual(thanLenhXoaNhieuDichVu("Dọn", "l1"), { lyDo: "Dọn", nhieuDichVu: true, luot: "l1" });
 });
+
+// Đặc tả 2026-12-08-xem-tung-ve-cua-don (chủ 08/12 «Cho tự bỏ lượt quét», «Giữ, làm đi»): huỷ bị từ chối ĐÚNG vì vé đã dùng ⇒ máy bỏ lượt quét của đơn, huỷ lại, xoá lại.
+test("tự bỏ lượt quét: chỉ khi huỷ trả `don_co_ve_da_dung`; bỏ xong huỷ lại rồi xoá; đơn đã bỏ lượt luôn hiện ở nhóm riêng kèm số lượt, kể cả khi vẫn chưa xoá được", async () => {
+  const daBo = new Set<string>();
+  const daHuy = new Set<string>();
+  const goi: string[] = [];
+  const kq = await chayXoaNhieu(
+    don("A", "B", "C"),
+    async (id) => {
+      goi.push(`xoa:${id}`);
+      if (!daHuy.has(id)) throw loi(409, "don_con_ve_mo", "Còn 2 vé đã cấp chưa đóng.");
+      if (id === "c") throw loi(409, "don_con_khach_tren_chuyen", "Còn 1 khách trên chuyến chưa chạy xong.");
+    },
+    undefined,
+    async (id) => {
+      goi.push(`huy:${id}`);
+      if (id !== "b" && !daBo.has(id)) throw loi(409, "don_co_ve_da_dung", "Đơn có vé đã dùng. Bỏ lượt quét trước khi huỷ.");
+      daHuy.add(id);
+    },
+    async (id) => { goi.push(`bo:${id}`); daBo.add(id); return id === "a" ? 2 : 1; },
+  );
+  assert.deepEqual(goi, ["xoa:a", "huy:a", "bo:a", "huy:a", "xoa:a", "xoa:b", "huy:b", "xoa:b", "xoa:c", "huy:c", "bo:c", "huy:c", "xoa:c"]);
+  assert.deepEqual(kq.daXoa, ["A", "B"]);
+  assert.deepEqual(kq.huyTruoc, ["A", "B"]);
+  assert.deepEqual(kq.boLuot, [{ maDon: "A", soLuot: 2 }, { maDon: "C", soLuot: 1 }]);
+  assert.deepEqual(kq.daHuyChuaXoa.map((x) => x.maDon), ["C"]);
+  assert.match(cauTongKet(kq), /Đã bỏ 3 lượt quét của 2 đơn\./);
+});
+
+test("tự bỏ lượt quét: không có hàm bỏ lượt ⇒ như trước, bỏ qua bằng câu của lệnh huỷ; bỏ lượt lỗi rõ ⇒ bỏ qua đơn đó, đi tiếp; lỗi không rõ ⇒ dừng «chưa rõ»", async () => {
+  const huyChan = async () => { throw loi(409, "don_co_ve_da_dung", "Đơn có vé đã dùng. Bỏ lượt quét trước khi huỷ."); };
+  const xoaChan = async () => { throw loi(409, "don_con_ve_mo", "Còn 1 vé đã cấp chưa đóng."); };
+  const cu = await chayXoaNhieu(don("A"), xoaChan, undefined, huyChan);
+  assert.deepEqual(cu.boQua, [{ maDon: "A", lyDo: "Đơn có vé đã dùng. Bỏ lượt quét trước khi huỷ." }]);
+  assert.deepEqual(cu.boLuot, []);
+  const ro = await chayXoaNhieu(don("A", "B"), xoaChan, undefined, huyChan, async (id) => { if (id === "a") throw loi(404, "not_found", "Không tìm thấy lượt quét."); return 0; });
+  assert.deepEqual(ro.boQua.map((x) => x.maDon), ["A", "B"]);
+  const mat = await chayXoaNhieu(don("A", "B"), xoaChan, undefined, huyChan, async () => { throw new TypeError("Failed to fetch"); });
+  assert.equal(mat.chuaRo, "A");
+  assert.deepEqual(mat.chuaThu, ["B"]);
+});

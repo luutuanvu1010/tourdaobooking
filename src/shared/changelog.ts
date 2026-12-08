@@ -18,12 +18,24 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // ADR-0243 (chủ duyệt 08/12, nguyên văn «duyệt và thi công»). Không migration; thêm route chỉ đọc POST /api/orders/tinh-thu, đổi luật ai thấy hoa hồng, đổi chữ giao diện ⇒ cần triển khai.
-    // Số 3.77 = sau 3.76 của bản chính (kiểm 08/12). Nhánh chưa nhập claude/xem-tung-ve cũng ghi 3.77: bản nào nhập sau phải đổi số.
-    version: "3.77",
+    // Số 3.78 = sau 3.77 (nhánh «xem từng vé», đã nhập bản chính sáng 08/12). Bản 1 nhập sau nên đổi từ 3.77 thành 3.78 (phán quyết R4 của sổ điều phối).
+    version: "3.78",
     date: "2026-12-08",
     items: [
       { kind: "moi", text: "Đối tác: màn Tạo đơn có khối «Hoa hồng của bạn (dự kiến)» cho thấy thành tiền, hoa hồng, phí đưa đón và số bạn trả Công ty ngay trước khi gửi đơn.", bai: { id: "doi-tac/xem-hoa-hong-cua-ban", ten: "Xem hoa hồng của bạn" } },
       { kind: "moi", text: "Người quản lý của tổ chức thấy khối «Hoa hồng của bạn» ở trang đơn do chính mình lập thay tổ chức." },
+    ],
+  },
+  {
+    // Đặc tả 2026-12-08-xem-tung-ve-cua-don (chủ 08/12 «Cho tự bỏ lượt quét», «Giữ, làm đi»). Không migration; thêm một đường ĐỌC vé, đổi trang Đơn hàng và trang đơn ⇒ cần triển khai.
+    // Số 3.77 = sau 3.76 đang chạy thật (08/12 05:00).
+    version: "3.77",
+    date: "2026-12-08",
+    items: [
+      { kind: "moi", text: "Trang đơn, khối Vé điện tử: người dùng được Kho vé thấy «Từng vé của đơn» — số sê-ri, đã gửi khách chưa, đã dùng lúc nào, ai quét." },
+      { kind: "moi", text: "Quản trị, Quản trị hệ thống bấm «Bỏ lượt quét» ngay trên từng vé đã dùng ở trang đơn." },
+      { kind: "moi", text: "Xoá nhiều đơn: đơn có vé khách đã dùng thì máy bỏ lượt quét trước (lượt vẫn lưu, ghi «đã bỏ»), rồi huỷ và xoá; kết quả liệt kê riêng." },
+      { kind: "sua", text: "Dịch vụ và Giá: chọn quá 50 dịch vụ thì dòng nhắc nói rõ mỗi lần chuyển hoặc xoá tối đa 50." },
     ],
   },
   {

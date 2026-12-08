@@ -750,6 +750,7 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "POST", path: "/api/tra-sau/han-muc/:partyId/ngung", access: "office" }, // như trên
   { method: "GET", path: "/api/tra-sau/con-duoc-dung", access: "orders" }, // đường đọc hẹp cho người lập đơn: order.create; Đối tác bị ép về hồ sơ của phiên
   { method: "GET", path: "/api/ve/don/:orderId", access: "orders" }, // ADR-0153 Đ3 (Task 6); thân hỏi order.view rồi isOffice hoặc ve.cap.send (ADR-0170 Đ1: cổng orders mở cho Đối tác; FIELD, INTERN vẫn 403)
+  { method: "GET", path: "/api/ve/don/:orderId/tung-ve", access: "office" }, // đặc tả 2026-12-08-xem-tung-ve-cua-don: chỉ đọc; thân hỏi ve.kho.manage / ve.phat-hanh rồi order.view
   { method: "GET", path: "/api/ve/anh/:allocationId", access: "orders" }, // ADR-0153 Đ3 (Task 6); thân hỏi ve.cap.send + thu đủ
   { method: "POST", path: "/api/ve/giao", access: "orders" }, // ADR-0153 Đ3 (Task 6); thân hỏi ve.cap.send + thu đủ
   { method: "POST", path: "/api/ve/cap", access: "orders" }, // ADR-0153 Đ1 mục 3: cấp bù bằng tay; thân hỏi ve.cap.send
@@ -990,7 +991,9 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0238 Phần 3 (5/12/2026, Task 2): + GET /api/catalog/thung-rac, POST /api/catalog/:code/xoa, …/khoi-phuc (office) = 626.
   // ADR-0238 Phần 3 (5/12/2026, Task 3): + GET /api/pricing/thung-rac, POST /api/pricing/loai-doi-tac/:code/xoa, …/khoi-phuc, POST /api/pricing/muc-ta/:code/xoa, …/khoi-phuc, POST /api/pricing/hoa-hong/:id/xoa, …/khoi-phuc (office) = 633.
   // ADR-0242 Đ2 (7/12/2026): + POST /api/catalog, PUT /api/catalog/:code (admin; tệp phụ catalog/sua-dich-vu-route.ts) = 635.
+  // Đặc tả 2026-12-08-xem-tung-ve-cua-don: + GET /api/ve/don/:orderId/tung-ve (office; ve.kho.manage / ve.phat-hanh rồi order.view) = 636.
   // ADR-0243 Đ1 (8/12/2026): + POST /api/orders/tinh-thu (orders; POST chỉ-đọc) = 636.
-  assert.equal(actual.length, 636, "số route thực tế lệch 636 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 636,"SNAPSHOT phải có đúng 636 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // Gộp bản chính vào nhánh bản 1 (8/12/2026): 635 + 1 (xem từng vé) + 1 (tính thử hoa hồng) = 637.
+  assert.equal(actual.length, 637, "số route thực tế lệch 637 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 637,"SNAPSHOT phải có đúng 637 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

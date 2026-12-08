@@ -9,6 +9,7 @@
 import { ApiError, api } from "./api";
 import { h, replaceChildren } from "./dom";
 import { cauKhoaVe } from "../src/shared/ve-cau-khoa";
+import { veTungVe } from "./ve-tung-ve";
 
 interface NhomVe { nhom: string; nhan: string; can: number; giu: number; thieu: number }
 interface VeDonRes {
@@ -137,5 +138,8 @@ function veKhoi(el: HTMLElement, vao: VeDonVao, res: VeDonRes, dong: VeDonRes["d
     });
     khoi.push(h("div", { class: "handler-actions" }, nutLink), h("p", { class: "muted", "data-khoi": "ve-khong-ve-kho-link" }, CAU_VE_KHONG_VE_KHO), oLink, khuLink);
   }
-  replaceChildren(el, ...khoi, thongBao, loi);
+  // Đặc tả 2026-12-08: từng vé của đơn (chỉ người thấy Kho vé — máy chủ trả 403 thì khu này trống).
+  const khuTungVe = h("div", { "data-khoi": "khu-tung-ve" });
+  replaceChildren(el, ...khoi, khuTungVe, thongBao, loi);
+  void veTungVe(khuTungVe, vao.orderId, () => initVeDon(el, vao));
 }

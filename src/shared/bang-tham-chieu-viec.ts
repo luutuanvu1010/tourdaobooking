@@ -1687,6 +1687,9 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     noiDat: [
       { tep: "web/quet-ve.ts", chu: "Bỏ lượt quét" },
       { tep: "web/ve-doi-chieu.ts", chu: "Bỏ lượt quét" },
+      // Đặc tả 2026-12-08-xem-tung-ve-cua-don: trang chi tiết đơn › «Vé điện tử» › «Từng vé của đơn» — mỗi vé đã dùng có nút này (hộp lý do), chỉ Quản trị, Quản trị hệ thống.
+      // Lệnh «Xoá nhiều đơn» cũng tự gọi lệnh này cho đơn có vé đã dùng (chủ 08/12 «Cho tự bỏ lượt quét»), lý do máy ghi «Xoá nhiều đơn: máy bỏ lượt quét…».
+      { tep: "web/ve-tung-ve.ts", chu: "Bỏ lượt quét" },
     ],
     trangThai: "da-chot",
     nguonTen: "chủ chọn tên 2026-11-08 (ADR-0175 mục tên)",

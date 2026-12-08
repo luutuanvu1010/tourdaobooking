@@ -334,7 +334,7 @@ function renderChon(): void {
     dem,
     h("label", { class: "chon-dich" }, "Chuyển sang nhóm", dich),
     h("div", { class: "chon-nut" }, nut, xoaNhieu, bo),
-    quaTran && h("p", { class: "muted chon-ghi" }, `Mỗi lần chuyển tối đa ${LO_TOI_DA} dịch vụ — bỏ chọn bớt ${n - LO_TOI_DA} dịch vụ.`),
+    quaTran && h("p", { class: "muted chon-ghi" }, `Mỗi lần chuyển${duocXoaNhieu ? " hoặc xoá" : ""} tối đa ${LO_TOI_DA} dịch vụ — bỏ chọn bớt ${n - LO_TOI_DA} dịch vụ.`),
     loiEl,
   );
 }

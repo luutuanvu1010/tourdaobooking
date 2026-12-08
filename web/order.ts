@@ -1862,7 +1862,8 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
         try {
           await api(`/api/orders/${encodeURIComponent(order.id)}/xoa`, { method: "POST", body: { lyDo } });
         } catch (err) {
-          return loiCua(err);
+          // Đặc tả 2026-12-08-xem-tung-ve-cua-don: còn vé ⇒ chỉ chỗ xem từng vé (khối Vé điện tử của chính trang này; chỉ người thấy Kho vé mới có danh sách).
+          return err instanceof ApiError && err.code === "don_con_ve_mo" ? `${err.message} Đóng hộp này, xem «Từng vé của đơn» ở khối Vé điện tử.` : loiCua(err);
         }
         location.replace(TRANG.donHang.duong);
         return null;

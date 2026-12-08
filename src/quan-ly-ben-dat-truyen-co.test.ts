@@ -55,7 +55,7 @@ const gon = (x: string) => x.replace(/\s+/g, " ").trim();
  */
 const MIEN: Record<string, { so: number; lyDo: string }> = {
   // Kho vé (ADR-0170 Đ1): sau `order.view` route còn hỏi `ve.cap.send` (không nhận cờ — vé giữ cho người lập) ⇒ cờ không đổi kết quả; kho vé không đọc bên đặt của đơn.
-  "src/modules/ve-dien-tu/index.ts|order.view|{ ownerId: chu, assigned }": { so: 1, lyDo: "ADR-0170 Đ1: ve.cap.send chặn ngay sau" },
+  "src/modules/ve-dien-tu/index.ts|order.view|{ ownerId: chu, assigned }": { so: 2, lyDo: "ADR-0170 Đ1: ve.cap.send chặn ngay sau; GET …/tung-ve (đặc tả 2026-12-08): ô ve.kho.manage / ve.phat-hanh chặn TRƯỚC — Đối tác không giữ ô nào" },
   // Quét vé (ADR-0175 Đ3): Đối tác không có ô quét (`ve.quet.*` none) — không bao giờ tới đây.
   "src/index.ts|order.view|ctx": { so: 1, lyDo: "ADR-0175: Đối tác không quét vé" },
   "src/index.ts|money.view|ctx": { so: 1, lyDo: "ADR-0175: Đối tác không quét vé" },

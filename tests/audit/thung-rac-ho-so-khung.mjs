@@ -213,6 +213,7 @@ export const NGOAI_LE_CO_CHU_Y_HO_SO = {
   "GET /api/orders/thung-rac": { lyDo: "ruling 31 (khuôn ruling 28): trang Thùng rác của đơn — dấu vết ai đã xoá đơn, chỉ Toàn quyền", dauVetDuocPhep: [], chiToanQuyen: true },
   "GET /api/ve/lo/:id/ve-trong-lo": { lyDo: `${P21} — vé (ruling 31: vé là chứng từ tiền gắn đơn): danh sách vé của lô nêu người huỷ vé`, dauVetDuocPhep: [] },
   "GET /api/ve/tim": { lyDo: `${P21} — vé (ruling 31): tìm vé theo số sê-ri nêu người huỷ vé`, dauVetDuocPhep: [] },
+  "GET /api/ve/don/:orderId/tung-ve": { lyDo: `${P21} — vé (ruling 31; đặc tả 2026-12-08-xem-tung-ve-cua-don): từng vé của đơn cũ nêu người quét «đã dùng»`, dauVetDuocPhep: [] },
 };
 
 /**
@@ -282,6 +283,7 @@ export const PHAI_NHAY_HO_SO = [
   "GET /api/ledger", "GET /api/ledger/adjustment-requests", "GET /api/ledger/coc", "GET /api/ledger/khoan-nop-cho", "GET /api/ledger/tu-ghi",
   "GET /api/van-chuyen/chi-phi", "GET /api/van-chuyen/chuyen/:id/chi-phi", "GET /api/van-chuyen/xe-cua-don/:orderId",
   "GET /api/orders/:id/nhap-ke-toan", "GET /api/orders/thung-rac", "GET /api/ve/lo/:id/ve-trong-lo", "GET /api/ve/tim",
+  "GET /api/ve/don/:orderId/tung-ve", // đặc tả 2026-12-08: vé đơn cũ TK quét «đã dùng» (gieo (s))
   "GET /api/thong-bao/moi-nhat", // Task 6 phần 2 vòng 2: tin «chờ nhận» của đơn TK lập là tin chưa đọc mới nhất của Toàn quyền
   "GET /api/ledger/ky", // vòng sửa 1 (ruling 33(b)): số dư cuối tháng trước của HS trên bảng kiểm khoá tháng — gieo (u)
 ];
@@ -870,6 +872,19 @@ export async function gieoHoSoSeXoa(w, cookie, nen, ghe) {
      VALUES (?, ?, ?, '2026-01-01', '2099-12-31', ?, 'image/png', 19, ?, ?, 'AVAILABLE', ?, ?, ?)`).run(veTk, loVeTk, "TD1." + "S".repeat(26), `ve/${"7".repeat(32)}`, "7".repeat(64), at, SERI_VE_TK, at, at);
   // Đúng cột câu huỷ vé thật (ve-dien-tu/repository.ts: voided_*, updated_at, updated_by = người huỷ) — vòng sửa 1, soát m2.
   w.sqlite.prepare("UPDATE vdt_ticket SET status = 'VOID', voided_at = ?1, voided_by = ?2, void_reason = 'Vé in hỏng', updated_at = ?1, updated_by = ?2 WHERE id = ?3").run(at, TK.id, veTk);
+  // Đặc tả 2026-12-08-xem-tung-ve-cua-don: đơn cũ (Đã giao) giữ một vé Tour Đảo đã gửi khách, TK quét «đã dùng» — «Từng vé của đơn» nêu người quét (dòng lịch sử, P2-1).
+  // Đúng hình dòng của lệnh thật (cấp vé: phân bổ mở, vé ALLOCATED; giao: revealed_at; quét: vdt_scan DA_TINH). Giờ quét ở ngày XA (2026-01-02) để các màn theo NGÀY
+  // (đối chiếu, người quét, lượt quét — tham số ngày của khung) không đổi.
+  const loVeDung = crypto.randomUUID(), veDung = crypto.randomUUID(), pbDung = crypto.randomUUID(), luc = "2026-01-02T02:00:00.000Z";
+  const dvCu = w.q("SELECT id FROM order_service WHERE order_id = ?", donCu.id)[0].id;
+  w.sqlite.prepare("INSERT INTO vdt_batch (id, catalog_code, pax_group, printed_name, status, source, created_at, updated_at) VALUES (?, 'ZB1', 'ADULT', 'Vé đã dùng hồ sơ', 'ACTIVE', 'TOUR_DAO', ?, ?)").run(loVeDung, at, at);
+  w.sqlite.prepare(`INSERT INTO vdt_ticket (id, batch_id, ticket_code, valid_from, valid_to, storage_key, content_kind, byte_size, content_hash, stored_at, status, created_at, updated_at)
+     VALUES (?, ?, ?, '2026-01-01', '2099-12-31', ?, 'image/png', 19, ?, ?, 'AVAILABLE', ?, ?)`).run(veDung, loVeDung, "TD1." + "U".repeat(26), `ve/${"8".repeat(32)}`, "8".repeat(64), at, at, at);
+  w.sqlite.prepare("UPDATE vdt_ticket SET status = 'ALLOCATED' WHERE id = ?").run(veDung); // trigger 0131: vé mới vào kho là AVAILABLE, cấp vé đổi sau
+  w.sqlite.prepare("INSERT INTO vdt_allocation (id, ticket_id, order_id, order_service_id, pax_group, slot_no, allocated_at, revealed_at, created_at, updated_at) VALUES (?, ?, ?, ?, 'ADULT', 1, ?, ?, ?, ?)")
+    .run(pbDung, veDung, donCu.id, dvCu, at, at, at, at);
+  w.sqlite.prepare("INSERT INTO vdt_scan (id, ticket_id, allocation_id, order_id, order_service_id, ket_qua, so_khach, scanned_at, scanned_by, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, 'DA_TINH', 1, ?, ?, ?, ?, ?, ?)")
+    .run(crypto.randomUUID(), veDung, pbDung, donCu.id, dvCu, luc, TK.id, luc, TK.id, luc, TK.id);
   const ct = w.q("SELECT party_id FROM v_pty_owner_company")[0].party_id;
   const yc = (await goi(w, "POST", "/api/ledger/adjustments", KT, { loai: "dieu_chinh", loaiDong: "HELD", orderId: donCu.id, benNo: HS.id, benDuocNo: ct, soTien: 10_000, lyDo: "Ghi thử bên nợ" }, [201], "yêu cầu điều chỉnh bên nợ HS")).json.yeuCauId;
   await goi(w, "POST", `/api/ledger/adjustment-requests/${yc}/reject`, QT, { lyDo: "số tiền chưa đúng với biên nhận" }, [201], "từ chối yêu cầu điều chỉnh");
