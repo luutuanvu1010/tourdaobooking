@@ -23,7 +23,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-08",
     items: [
       { kind: "doi", text: "«Xem như vai trò» Quản trị, Kế toán hoặc Quản lý bán hàng: thấy nút «Xoá» đúng như nhân viên thật khi vai đó đã được bật «Quyền xoá»." },
-      { kind: "doi", text: "Xoá bị vướng: hộp liệt kê từng việc phải làm trước, có nút «Mở …» tới đúng màn xử lý, và cảnh báo chữ đỏ khi việc đó chạm tiền, chuyến sắp chạy hoặc vé đã gửi khách." },
+      { kind: "doi", text: "Xoá bị vướng: hộp liệt kê từng việc phải làm trước, có nút «Mở …» tới đúng màn xử lý, cảnh báo chữ đỏ khi chạm tiền, chuyến sắp chạy hoặc vé đã gửi." },
     ],
   },
   {
