@@ -252,9 +252,17 @@ Từ lần lưu kiểm kê `2a6a029c5` tới nay, các tệp lõi tiền của b
 - **B2-R16 (Task 3 phát hiện, sửa ở Task 4; cờ «còn khoản Công ty thu chờ» ở danh sách khoản nộp chờ của Kế toán).** Câu SQL cũ đếm MỌI lời khai còn chờ của đơn, nên khoản ghi thay có lời khai ghi kèm sẽ làm hiện «còn khoản Công ty thu chờ» dù đơn không có khoản Công ty thu nào: Kế toán đọc sai. Sửa: cờ không tính lời khai ghi kèm chính khoản nộp đó (cùng định nghĩa `dkLanThuKem`); lời khai khác của đơn vẫn tính như cũ. Có bài kiểm.
 - **Ngày phát sinh của dấu «đã nhận» và phiếu công nhận lời khai** lấy ngày chuyển của khoản nộp (như phiếu quyết toán của cùng lô). Chấp nhận; nêu cho người kiểm độc lập.
 
+- **Task 4: xong (lần lưu `05b68fc3f`; mốc trước `b6a693b2e`), 8/12 đêm.** Cùng trợ lý. 28 tệp, 369 bài, đỏ 0; typecheck 0 lỗi. **Trần gói trang Đơn hàng KHÔNG nới:** gói đo 128.900 byte, trần 128.934 giữ nguyên (lời cho phép nới tối đa 600 byte của chủ không phải dùng tới). Gói trang chi tiết đơn tăng 561 byte (471.507 lên 472.068), gói này không có trần. Sửa B2-R16 nằm cùng lần lưu. Màn mới chưa được nhìn bằng trình duyệt (Task 5, Task 6).
+- **B2-R17 (Task 4; khung thử không tiêm `doiTacTuGhiDuoc`).** Coi như đối tác tự ghi được, tức lối ghi thay đóng. Chấp nhận: đóng an toàn; mã chạy thật luôn tiêm ở `src/index.ts`.
+- **B2-R18 (Task 4; `git worktree remove --force` trên một worktree tạm trong thư mục nháp của phiên).** Trợ lý dựng worktree tạm để đo gói trước khi sửa rồi gỡ bằng `--force`. Không chạm nhánh hay thư mục nào của kho; điều phối đã kiểm `git worktree list` không còn dòng thừa. Ghi lại vì luật chung là không `--force`; các lượt giao sau dặn đo bằng `git stash`-không-dùng mà bằng `git show <mốc>:tệp` hoặc bỏ qua số «trước».
+
 ### 4. Nợ (không chặn phát hành)
 
 Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ảnh biên lai mình gửi; trần 20 ảnh mỗi giờ mỗi tài khoản có thể chạm khi một nhân viên ghi thay nhiều đơn; ảnh cả tờ phiếu công nợ để gửi đối tác chưa có.
+
+- **Form ghi thay của văn phòng chưa có câu giải thích** như form của đối tác («Gửi khoản này cũng ghi nhận số tiền trên là khách đã trả cho bạn.»), vì ADR-0246 chỉ chốt hai chữ mới. Nếu muốn thêm một câu cho văn phòng thì đưa chủ 2–3 phương án chọn (Hiến chương 5.27).
+- **Danh sách khoản nộp chờ ở Sổ công nợ** không có nút xác nhận nên không hiện dòng «Khách đã trả đối tác»; dữ liệu trả về đã có `khachDaTraKem`.
+- **`src/shared/tro-ly-cau-truc.ts` (máy sinh)** đổi theo ô quyền mới nằm ở lần lưu Task 4 thay vì Task 1.
 
 ### 5. Số đo thời gian
 
