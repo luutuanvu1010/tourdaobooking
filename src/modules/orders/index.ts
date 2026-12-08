@@ -564,6 +564,16 @@ export async function dichVuChoVe(db: D1Database, orderId: string): Promise<Dich
 }
 
 /**
+ * ADR-0213 Đ3.4 (cổng ghi nháp CHUNG) cho route ghi đơn của module KHÁC (billing — ghi thay khoản nộp, ADR-0246 Đ3): đọc `getMeta` rồi gọi đúng `chanGhiNhap` — nháp của người khác ⇒
+ * `khongThay()`, nháp thay mặt tổ chức đã thôi ⇒ 403. Đơn lạ ⇒ `khongThay()`. Không viết luật thứ hai; KHÔNG tự kiểm ô quyền của route.
+ */
+export async function chanGhiNhapCuaDon(db: D1Database, orderId: string, staff: { id: string }, benDangThayMat: (t: unknown) => Promise<KetQuaChonTuCach>, khongThay: () => Response): Promise<Response | null> {
+  const meta = await getMeta(db, orderId);
+  if (!meta) return khongThay();
+  return chanGhiNhap(meta, staff, benDangThayMat, khongThay);
+}
+
+/**
  * API công khai cho GỐC LẮP RÁP (ADR-0175 Đ2.2, Đ2.4) — diện đối tác của MỘT đơn cho cổng mở vé Tour Đảo: `doiTacLap` = người lập HIỆN GIỮ quyền Đối tác (ADR-0170 Đ2,
  * cùng hàm `nguoiLapGiuDoiTac`); `benDatDoiTac` = cùng nghĩa `bookerLaDoiTac` của chi tiết đơn. `null` = không có đơn. KHÔNG tự kiểm quyền: chỉ gọi từ hàm tiêm, trong
  * thân route vé (route đã hỏi `can(` hoặc là đường dẫn khách đã qua băm token).
@@ -1709,7 +1719,8 @@ export const ordersModule: AppModule = {
         ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" ? { traSau: await traSauTrenDon(traSauCuaDon, staff, order) } : {}),
         // ADR-0246 Đ1, Đ2: người xem làm thay bên đặt được (giao diện hiện nút mở phiếu công nợ) — chỉ đơn đối tác đã xác nhận có bên đặt, người xem không giữ quyền Đối tác;
         // `duocGiao` = người phụ trách (`assigned`), KHÔNG Bán hàng phụ trách. Không có thì không trả khoá. Máy chủ vẫn kiểm lại ở route phiếu và route ghi thay.
-        ...(!holdsPartner(staff) && order.status === "confirmed" && order.bookerPartyId !== null && order.bookerLaDoiTac
+        // Hỏi ô trước (không tốn lượt đọc), chỉ khi qua mới đọc tài khoản người lập (`doiTacTuGhiDuoc`).
+        ...(!holdsPartner(staff) && order.status === "confirmed" && order.bookerPartyId !== null && order.bookerLaDoiTac && can(staff, "dai-ly.nop.ghi-thay", { ownerId: order.staffId, assigned })
           && lamThayBenDat({ nguoi: staff, nguoiLapId: order.staffId, duocGiao: assigned, doiTacTuGhi: await doiTacTuGhiDuoc(order.staffId, order.bookerPartyId) }) ? { lamThayBenDat: true as const } : {}),
         ...(holdsPartner(staff) ? await coVeDaMoTrenDon(veDaMoCuaDon, order.id) : {}), // ADR-0170 Đ3: chỉ để giao diện ẩn nút Huỷ (không đọc được ⇒ bỏ khoá, nút còn và máy chủ nói «chưa kiểm tra được»); máy chủ vẫn chặn ở hai đường huỷ
         // ADR-0142: Bán hàng người lập đã mời — CHỈ người lập đơn nháp thấy (tên + mã tài khoản để chọn lại), và chỉ khi người đó còn mời được.

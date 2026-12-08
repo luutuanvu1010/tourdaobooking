@@ -18,7 +18,7 @@ import { dongTien } from "../../shared/tra-sau";
 import { docGhiChuKy, khoaKyStatements, kiemKhoaKy, thangDaKhoa } from "../ky-so";
 import { auditStatement } from "../audit";
 import { hoSoTrongThungRac } from "../parties";
-import { donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon } from "../orders";
+import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon } from "../orders";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
 import { donDaXoaTrong, nhanDonDaXoa } from "./don-da-xoa";
@@ -355,13 +355,13 @@ export const billingModule: AppModule = {
     // ADR-0246 Đ3: văn phòng ghi thay «đối tác đã chuyển tiền» — cổng `office`, cùng khuôn thân với route của đối tác ở trên (route đó không đổi). Thứ tự: cỡ thân → mã → đơn →
     // nháp của người khác 404 → ô `dai-ly.nop.ghi-thay` theo đơn (Bán hàng: người lập hoặc người phụ trách — `isAssigned`, KHÔNG Bán hàng phụ trách) + `lamThayBenDat` (không giữ quyền
     // Đối tác; đơn không do tài khoản Đối tác bên đặt đang hoạt động tự lập — `doiTacTuGhiDuoc`) + đơn có bên đặt (403) → phần thương mại → `ghiKhoanNop` với người nộp = bên đặt.
-    route("POST", "/api/orders/:id/khoan-nop-thay", "office", async ({ env, request, params, staff, isAssigned, baoThayDoi, chanGhiDonDaXoa }) => {
+    route("POST", "/api/orders/:id/khoan-nop-thay", "office", async ({ env, request, params, staff, isAssigned, baoThayDoi, chanGhiDonDaXoa, benDangThayMat }) => {
       if (Number(request.headers.get("content-length") ?? "0") > TOI_DA_THAN_KHOAN_THU_CO_ANH) return QUA_CO_THAN_BIEN_LAI();
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
       const don = await donNop(env.DB, id);
       if (!don) return NOT_FOUND();
-      if (!chiNguoiLapGhiNhap({ status: don.status, laNguoiLap: don.ownerId === staff.id })) return NOT_FOUND();
+      { const chan = await chanGhiNhapCuaDon(env.DB, id, staff, benDangThayMat, NOT_FOUND); if (chan) return chan; } // ADR-0213 Đ3.4: cổng ghi nháp chung (nháp người khác 404)
       const duocGiao = await isAssigned(id);
       if (!can(staff, "dai-ly.nop.ghi-thay", { ownerId: don.ownerId, assigned: duocGiao }) || don.bookerPartyId === null) return KHONG_GHI_THAY();
       if (!lamThayBenDat({ nguoi: staff, nguoiLapId: don.ownerId, duocGiao, doiTacTuGhi: await doiTacTuGhiDuoc(env.DB, don.ownerId, don.bookerPartyId) })) return KHONG_GHI_THAY();

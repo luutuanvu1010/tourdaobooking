@@ -4,7 +4,7 @@ import "./dat-out.mjs"; // đặt OUT TRƯỚC khi các thư viện gốc đọc
 //   1. Bán hàng mở trang đơn (bên đặt cá nhân CHƯA có tài khoản, đơn đã xác nhận) ⇒ có nút «Thanh toán đơn này cho công ty Tour Đảo».
 //   2. Mở phiếu ⇒ có QR; nút «Ghi đối tác đã chuyển tiền»; biểu mẫu có số còn phải nộp 2.430.000 ₫, «Khách đã trả đối tác 2.700.000 ₫», ô ảnh biên lai, ô gõ 16px.
 //   3. Chọn PNG, gửi ⇒ phiếu mở lại có khoản «Chờ Kế toán xác nhận».
-//   4. Kế toán (mở SAU CÙNG — các trang chung kho cookie) mở phiếu ⇒ dòng «Khách đã trả đối tác 2.700.000 ₫» ngay trên «Xác nhận đã nhận».
+//   4. Kế toán (mở SAU CÙNG — các trang chung kho cookie): thẻ Thanh toán không có nút «Bên kia đã nhận» cho lời khai ghi kèm (sửa sau kiểm); mở phiếu ⇒ dòng «Khách đã trả đối tác 2.700.000 ₫» ngay trên «Xác nhận đã nhận».
 //   5. Kế toán xác nhận (mã giao dịch + số thực chuyển) ⇒ «Kế toán đã xác nhận», Công nợ còn lại 0.
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS="$PWD/node_modules/axe-core/axe.min.js" CHROME_BIN=docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-08-van-phong-lam-thay/kich-ban/van-phong-lam-thay-smoke.mjs
@@ -121,7 +121,12 @@ const buoc = async (khung, hau) => {
   p.close();
   p = await env.as(KT, `/order?id=${don.id}`, khung);
   await p.waitFor(`[...document.querySelectorAll('button')].some((x) => x.innerText.trim() === ${JSON.stringify(NUT_PHIEU)})`, "đơn của Kế toán nạp xong");
-  await b.step(`${hau}-4`, `${hau}: Kế toán mở phiếu ⇒ dòng «Khách đã trả đối tác ${KHACH_TRA} ₫» ngay trên «Xác nhận đã nhận»${axeNote()}`, async () => {
+  await b.step(`${hau}-4`, `${hau}: Kế toán — thẻ Thanh toán KHÔNG có nút «Bên kia đã nhận» cho lời khai ghi kèm khoản nộp đang chờ (sửa sau kiểm); mở phiếu ⇒ dòng «Khách đã trả đối tác ${KHACH_TRA} ₫» ngay trên «Xác nhận đã nhận»${axeNote()}`, async () => {
+    // Sửa sau kiểm (ADR-0246 Đ4): lời khai được công nhận cùng lần «Xác nhận đã nhận» của khoản nộp ⇒ không có nút riêng. Đợi khối Kế toán của thẻ Thanh toán dựng xong rồi mới khẳng định vắng.
+    await p.waitFor(`[...document.querySelectorAll('button')].some((x) => x.innerText.trim() === 'Sửa khoản thu đã ghi')`, "khối Kế toán của thẻ Thanh toán");
+    assert.equal(await p.ev(`!!document.querySelector('[data-action="ben-kia-da-nhan"]')`), false, "không có nút «Bên kia đã nhận» khi khoản nộp còn chờ");
+    assert.equal(await nut(p, "Bên kia đã nhận"), false);
+    await chup(p, `04a-ke-toan-the-thanh-toan-${hau}`, khung);
     assert.equal(await bam(p, NUT_PHIEU), true);
     await p.waitFor(`!!document.querySelector('[data-action="xac-nhan-nop"]')`, "nút xác nhận khoản nộp");
     const kem = await p.ev(`(() => { const k = document.querySelector('[data-khoan-nop][data-trang-thai="PENDING"] [data-khoi="khach-da-tra-kem"]'); return k ? k.innerText.trim() : null; })()`);

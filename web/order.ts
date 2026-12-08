@@ -1023,7 +1023,8 @@ function nutKeToanLanThu(order: Order, t: Api.OrderPaymentsResponse, l: Api.LanT
   }
   // ADR-0132 điều 2: khoản khách trả cho đại lý / tại quầy nhà cung cấp do người không ghi sổ khai ⇒ «Bên kia đã nhận» (một lô: dấu xác nhận + nợ bên kia → Tour Đảo).
   // Bên kia báo không nhận ⇒ «Huỷ khoản thu» bên dưới (đơn chưa giao). Không mã giao dịch: tiền vào tài khoản của bên kia (ADR-0132 điều 4).
-  if (t.keToan!.choBenKia.includes(l.id)) {
+  // ADR-0246 Đ4: lời khai ghi kèm khoản nộp đang chờ được công nhận cùng lần «Xác nhận đã nhận» của khoản nộp ⇒ không có nút riêng (máy chủ gửi cờ `kemKhoanNopCho`).
+  if (t.keToan!.choBenKia.includes(l.id) && l.kemKhoanNopCho !== true) {
     nut.push(
       hangXacNhan({
         nhan: "Bên kia đã nhận", action: "ben-kia-da-nhan", nutGhi: "Bên kia đã nhận",

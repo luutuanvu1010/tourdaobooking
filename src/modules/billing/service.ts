@@ -28,7 +28,7 @@ import { datBienLai } from "./kho-bien-lai";
 import { trangThaiAnhCuaKhoan, type TrangThaiAnhRow } from "./bien-lai-repo";
 import { trangThaiBienLai } from "../../shared/bien-lai";
 import { CAU_CONG_TY_THU_TRUNG, CAU_QUYET_TOAN_TRUNG } from "../../shared/cong-no-dai-ly";
-import { coNopChoCuaBen, coNopChoCuaNguoi, laPhieuKhoanNopDaXacNhan } from "./khoan-nop-repo";
+import { coNopChoCuaBen, coNopChoCuaNguoi, laPhieuKhoanNopDaXacNhan, lanThuKemKhoanNop, nopCuaDon } from "./khoan-nop-repo";
 import { kenhThuCuaDon } from "./kenh-thu-repo";
 import { donTraSauTheoId } from "./tra-sau-repo";
 import { CAU_HOAN_SAU_GIAO } from "../../shared/phan-dinh";
@@ -384,6 +384,20 @@ const ganBienLai = (ds: LanThuDto[], anh: readonly TrangThaiAnhRow[]): LanThuDto
   return ds.map((l) => (theo.has(l.id) ? { ...l, bienLai: theo.get(l.id)! } : l));
 };
 
+/**
+ * ADR-0246 Đ4: khoản thu «Khách đã trả đối tác» ghi KÈM một khoản nộp ĐANG CHỜ (`lanThuKemKhoanNop`) — lần «Xác nhận đã nhận» của khoản nộp công nhận luôn lời khai đó, nên màn Kế toán
+ * ẩn nút «Bên kia đã nhận» riêng của nó (route «Bên kia đã nhận» vẫn nhận như ADR-0132). Khoản nộp đã quyết ⇒ không còn cờ.
+ */
+async function kemKhoanNopChoCuaDon(db: D1Database, orderId: string): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (const k of (await nopCuaDon(db, orderId)).filter((x) => x.status_code === "PENDING")) {
+    const kem = await lanThuKemKhoanNop(db, k);
+    if (kem) out.add(kem.id);
+  }
+  return out;
+}
+const ganKemKhoanNopCho = (ds: LanThuDto[], kem: ReadonlySet<string>): LanThuDto[] => (kem.size === 0 ? ds : ds.map((l) => (kem.has(l.id) ? { ...l, kemKhoanNopCho: true as const } : l)));
+
 /** Kế toán không hồ sơ ghi "Công ty thu" ⇒ không dòng nào (sinhDongLanThu trả rỗng khi người ghi là Kế toán) — id công ty chỉ để đủ kiểu. */
 const congTyNeuKeToan = (ai: NguoiGoi, congTyId: string): string => (ai.laKeToan ? congTyId : "");
 
@@ -507,10 +521,10 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     conLai: so.conLai,
     du: so.du,
     chuaRo: so.chuaRo,
-    lanThu: ganBienLai(
+    lanThu: ganKemKhoanNopCho(ganBienLai(
       lanThuDto(receipts, ai.laKeToan, maDon, quyen.laDoiTac ? { staffId: ai.staffId, partyId: ai.partyId } : null),
       quyen.xemBienLai ? await trangThaiAnhCuaKhoan(db, receipts.map((r) => r.id)) : [],
-    ),
+    ), ai.laKeToan ? await kemKhoanNopChoCuaDon(db, info.orderId) : new Set<string>()),
     bienLaiKhiCongTyCk: ai.laDoiTac && !ai.laKeToan,
     deliveredAt: info.deliveredAt,
     completedAt: info.completedAt,

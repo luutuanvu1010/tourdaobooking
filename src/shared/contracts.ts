@@ -2669,6 +2669,8 @@ export interface LanThuDto {
    * `CO` mở được; `CHUA_TAI_XONG` «ảnh chưa tải xong»; `DA_GO` «Biên lai đã được gỡ»; `CHUA_CO` «Chưa có biên lai». Không bao giờ mang khoá kho.
    */
   bienLai?: "CO" | "CHUA_TAI_XONG" | "DA_GO" | "CHUA_CO";
+  /** ADR-0246 Đ4: lời khai ghi KÈM một khoản nộp đang chờ — chỉ gửi cho người ghi sổ; giao diện ẩn nút «Bên kia đã nhận» (được công nhận cùng lần «Xác nhận đã nhận» của khoản nộp). Vắng = không. */
+  kemKhoanNopCho?: true;
 }
 
 /** `GET /api/ledger/bien-lai-cho-xoa` (ADR-0196 Đ2, chỉ Toàn quyền): ảnh biên lai tải dở dang quá hạn / chờ xoá khỏi kho — chỉ mã, không khoá kho. */

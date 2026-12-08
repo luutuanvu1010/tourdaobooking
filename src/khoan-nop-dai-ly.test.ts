@@ -927,3 +927,34 @@ test("Phán quyết B2-R16: danh sách khoản nộp chờ — lời khai ghi K�
   const d2 = ds.find((d) => d.orderId === hai)!;
   assert.deepEqual([d2.coCongTyCho, d2.khachDaTraKem], [true, 600_000]);
 });
+
+// ---- Lượt sửa sau kiểm (8/12/2026) ----
+test("Sửa sau kiểm (ADR-0246 Đ4): lời khai ghi kèm khoản nộp ĐANG CHỜ mang cờ `kemKhoanNopCho` ở danh sách khoản thu của Kế toán; khoản nộp bị từ chối ⇒ mất cờ", async () => {
+  const w = await dung();
+  const { id, nid, thuId } = await donGhiThay(w);
+  const lanThu = async () => ((await w.call("GET", `/api/orders/${id}/payments`, { as: ACC })).json.lanThu as { id: string; kemKhoanNopCho?: true }[]);
+  assert.equal((await lanThu()).find((l) => l.id === thuId)?.kemKhoanNopCho, true);
+  assert.equal(Object.hasOwn((await w.call("GET", `/api/orders/${id}/payments`, { as: A })).json.lanThu.find((l: { id: string }) => l.id === thuId), "kemKhoanNopCho"), false, "chỉ người ghi sổ nhận cờ");
+  assert.equal((await tuChoi(w, id, nid)).status, 200);
+  assert.equal(Object.hasOwn((await lanThu()).find((l) => l.id === thuId)!, "kemKhoanNopCho"), false, "khoản nộp đã từ chối ⇒ nút «Bên kia đã nhận» hiện lại theo luật cũ");
+});
+
+test("Sửa sau kiểm: ghi thay lần hai sau khi bị từ chối ⇒ «Khách đã trả đối tác» = 0 (lời khai cũ còn hiệu lực), không sinh khoản thu mới", async () => {
+  const w = await dung();
+  const { id, nid } = await donGhiThay(w);
+  assert.equal((await tuChoi(w, id, nid)).status, 200);
+  const p = (await phieuR(w, id, A)).json.phieu;
+  assert.deepEqual([p.nop.ghiThay, p.nop.khachDaTra], [true, 0]);
+  const soThu = dem(w, "bil_payment_receipt", id);
+  const r = await ghiThay(w, id, p.nop.tran, 0);
+  assert.equal(r.status, 201, r.text);
+  assert.equal(dem(w, "bil_payment_receipt", id), soThu);
+});
+
+test("Sửa sau kiểm: route ghi thay đi qua cổng ghi nháp chung — nháp của người khác ⇒ 404", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const nhap = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: BEN_LE, paymentTerm: "PREPAID", services: [svc("ZA1", inDays(3))] } });
+  assert.equal(nhap.status, 201, nhap.text);
+  for (const ai of [B, ACC]) assert.equal((await ghiThay(w, nhap.json.order.id, 800_000, 1_000_000, ai)).status, 404, ai);
+});

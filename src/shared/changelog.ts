@@ -22,7 +22,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.81",
     date: "2026-12-08",
     items: [
-      { kind: "moi", text: "Đơn đối tác chưa có tài khoản hoặc do văn phòng lập: người lập, người phụ trách đơn và Kế toán mở được «Thanh toán đơn này cho công ty Tour Đảo»." },
+      { kind: "moi", text: "Đơn đối tác chưa có tài khoản hoặc văn phòng lập: Bán hàng lập/phụ trách đơn, Kế toán, Quản trị hệ thống mở được «Thanh toán đơn này cho công ty Tour Đảo»." },
       { kind: "moi", text: "Nút «Ghi đối tác đã chuyển tiền»: văn phòng ghi thay khoản đối tác đã chuyển, kèm ảnh biên lai; máy tự điền «Khách đã trả đối tác»." },
       { kind: "doi", text: "Kế toán xác nhận khoản ghi thay một lần là xong, gồm cả phần khách đã trả đối tác; người ghi không tự xác nhận được." },
     ],
