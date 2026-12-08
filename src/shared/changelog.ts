@@ -17,6 +17,16 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0243 (chủ duyệt 08/12, nguyên văn «duyệt và thi công»). Không migration; thêm route chỉ đọc POST /api/orders/tinh-thu, đổi luật ai thấy hoa hồng, đổi chữ giao diện ⇒ cần triển khai.
+    // Số 3.77 = sau 3.76 của bản chính (kiểm 08/12). Nhánh chưa nhập claude/xem-tung-ve cũng ghi 3.77: bản nào nhập sau phải đổi số.
+    version: "3.77",
+    date: "2026-12-08",
+    items: [
+      { kind: "moi", text: "Đối tác: màn Tạo đơn có khối «Hoa hồng của bạn (dự kiến)» cho thấy thành tiền, hoa hồng, phí đưa đón và số bạn trả Công ty ngay trước khi gửi đơn.", bai: { id: "doi-tac/xem-hoa-hong-cua-ban", ten: "Xem hoa hồng của bạn" } },
+      { kind: "moi", text: "Người quản lý của tổ chức thấy khối «Hoa hồng của bạn» ở trang đơn do chính mình lập thay tổ chức." },
+    ],
+  },
+  {
     // Đặc tả 2026-12-07-xoa-nhieu-dich-vu (chủ duyệt 07/12 «Duyệt cả hai»). Không migration; ô quyền `data.trash.bulk` nay phủ cả dịch vụ, đổi chữ giao diện ⇒ cần triển khai.
     // Số 3.76 = sau 3.75 đang chạy thật (07/12 20:33).
     version: "3.76",
