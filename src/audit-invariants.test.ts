@@ -6104,6 +6104,16 @@ test("R-ORD-TV1 (ADR-0213 Đ8, CẢNH BÁO): dòng chờ người quản lý cò
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Trần độ dài lệnh (người kiểm độc lập 08/12/2026): scripts/audit-invariants.mjs ghép MỌI câu kiểm vào MỘT đối số `--command` của wrangler. Linux (máy kiểm GitHub) giới hạn một
+// đối số ở 131.072 byte; vượt thì lệnh không chạy được (thoát 2) và bước kiểm cuối của e2e đỏ mà không nói vì sao. macOS không có trần này nên máy của chủ dự án không báo trước.
+test("lệnh kiểm dữ liệu: mọi câu ghép lại còn cách trần 131.072 byte một đối số của Linux ít nhất 5.000 byte", () => {
+  const script = readFileSync(new URL("../scripts/audit-invariants.mjs", import.meta.url), "utf8");
+  assert.ok(script.includes('CHECKS.map(({ sql }) => `${sql.replace(/\\s+/g, " ").trim()};`).join(" ")'), "script đã đổi cách ghép lệnh: sửa phép đo của bài này cho khớp");
+  const byte = Buffer.byteLength(CHECKS.map(({ sql }) => `${sql.replace(/\s+/g, " ").trim()};`).join(" "), "utf8");
+  assert.ok(byte <= 131072 - 5000, `lệnh ghép đã dài ${byte} byte (trần Linux 131.072). TRƯỚC khi thêm câu kiểm: sửa scripts/audit-invariants.mjs chia CHECKS thành vài lượt gọi wrangler, rồi đổi bài này theo.`);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
 // R-TIEN-1 (Hiến chương 5.1, migration 0202): tiền là số nguyên đồng. Ca đỏ và ca xanh của TỪNG bảng nằm ở src/tien-la-so-nguyen.test.ts (khung chèn dòng tối thiểu).
 // Ở đây một ca trên dữ liệu khoẻ của tệp này: giá có từ TRƯỚC migration (dựng bằng cách gỡ rào) là vi phạm, và chỉ câu của đúng bảng đó báo.
 test("R-TIEN-1: giá dịch vụ số lẻ có từ trước migration 0202 là vi phạm của đúng bảng catalog_item; giá nguyên thì sạch; mọi câu R-TIEN-1 ở mức fail", () => {

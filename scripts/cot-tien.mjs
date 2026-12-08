@@ -9,7 +9,11 @@
 //     `…_money_integer_update` để danh sách `UPDATE OF` có cột mới), rồi thêm vào COT_TIEN_TRIGGER.
 // Cột số có tên giống tiền nhưng KHÔNG phải tiền đồng (tỷ lệ, số khách, cờ, đô la) thì ghi vào KHONG_PHAI_TIEN kèm lý do.
 
-/** Cột tiền của bảng có từ trước: rào bằng trigger `<bảng>_money_integer_insert` và `<bảng>_money_integer_update` (migration 0202). */
+/**
+ * Cột tiền của bảng có từ trước: rào bằng trigger `<bảng>_money_integer_insert` và `<bảng>_money_integer_update` (migration 0202).
+ * Trigger chèn xét mọi cột tiền của dòng mới. Trigger sửa chỉ xét cột có giá trị ĐỔI (`NEW.cột IS NOT OLD.cột`): dòng mang giá trị hỏng có từ trước migration vẫn sửa
+ * được các cột khác và sửa được chính cột đó về số nguyên, nhưng không ghi thêm được giá trị hỏng mới.
+ */
 export const COT_TIEN_TRIGGER = {
   // Sổ công nợ (module billing)
   bil_adjustment_request: ["amount", "cap_snapshot"],
@@ -40,23 +44,26 @@ export const COT_TIEN_TRIGGER = {
   prc_entry_limit_policy: ["amount_step"],
   prc_transfer_fee_rule: ["amount"],
   prc_transfer_fee_tier_discount: ["amount"],
-  // Chi phí chuyến xe (module van-chuyen)
-  vc_trip_cost_line: ["unit_amount_snapshot"],
+  // Giá thuê xe và chi phí chuyến (module van-chuyen). Hai cột `amount` đã có `CHECK (amount = round(amount))` từ lúc tạo bảng, nhưng điều kiện đó còn nhận số thực
+  // vượt cỡ số nguyên 64 bit (vd 1e30, vì 1e30 = round(1e30)) trong khi R-TIEN-1 coi giá trị ấy là vi phạm — nên cũng rào bằng trigger để lúc ghi và lúc soi cùng một luật.
+  vc_rental_rate: ["amount"],
+  vc_trip_cost_line: ["amount", "unit_amount_snapshot"],
 };
 
-/** Cột tiền đã có `CHECK` kiểu số ngay trong câu tạo bảng hoặc thêm cột (`typeof(cột) = 'integer'` hoặc `cột = round(cột)`) — cách làm cho cột MỚI. */
+/** Cột tiền đã có `CHECK (… typeof(cột) = 'integer' …)` ngay trong câu tạo bảng hoặc thêm cột — cách làm cho cột MỚI. */
 export const COT_TIEN_CHECK = {
   ctl_seasonal_price: ["amount"],
   order_item: ["base_price", "seasonal_increase"],
-  vc_rental_rate: ["amount"],
-  vc_trip_cost_line: ["amount"],
 };
 
 /** Cột số có tên giống tiền nhưng KHÔNG phải tiền đồng: `"<bảng>.<cột>": "<vì sao>"`. */
 export const KHONG_PHAI_TIEN = {
+  "ord_confirm_request.transfer_fee_missing": "cờ 0/1 «thiếu phí đưa đón»",
+  "ord_service_terms.commission_rate_bp": "tỷ lệ hoa hồng, phần vạn",
   "ord_service_terms.cost_rate_bp": "tỷ lệ giá vốn, phần vạn",
   "order_item.fee_return_pax": "số khách lượt về",
   "orders.company_collects_snapshot": "cờ 0/1 «công ty thu hộ»",
+  "orders.partner_cash_only": "cờ 0/1 «đối tác chỉ trả tiền mặt»",
   "prc_supply_term.cost_rate_bp": "tỷ lệ giá vốn, phần vạn",
   "tl_cai_dat.tran_thang_micro_usd": "trần chi phí trợ lý, phần triệu đô la",
   "tl_hoi_dap.chi_phi_micro_usd": "chi phí trợ lý, phần triệu đô la",

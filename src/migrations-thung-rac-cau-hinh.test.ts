@@ -299,7 +299,10 @@ test("quét lược đồ: trigger khoá bản ghi gốc đúng bảng, đúng c
     if (!/RAISE\s*\(\s*ABORT\s*,\s*'da_xoa: /.test(t.sql)) loi.push(`${k.ten}: lời báo phải mở đầu 'da_xoa: '`);
   }
   assert.deepEqual(loi, []);
-  assert.deepEqual([...trig.values()].filter((t) => t.tbl_name === "catalog_item").map((t) => t.name), [], "catalog_item: không trigger nào — đồng bộ Sheet sửa dòng của dịch vụ đã xoá (P3-1)");
+  // Từ migration 0202 catalog_item có đúng hai trigger «tiền là số nguyên» (chỉ soi kiểu của bốn cột giá). Ý của bài giữ nguyên: không trigger nào của bảng này đọc Thùng rác hay báo `da_xoa`.
+  const cuaDanhMuc = [...trig.values()].filter((t) => t.tbl_name === "catalog_item");
+  assert.deepEqual(cuaDanhMuc.map((t) => t.name).sort(), ["catalog_item_money_integer_insert", "catalog_item_money_integer_update"], "catalog_item: ngoài hai trigger tiền nguyên của 0202 không được có trigger nào khác");
+  assert.deepEqual(cuaDanhMuc.filter((t) => /trash|da_xoa/i.test(t.sql)).map((t) => t.name), [], "catalog_item: không trigger nào đọc Thùng rác — đồng bộ Sheet sửa dòng của dịch vụ đã xoá (P3-1)");
 });
 
 // ---- Khảo sát câu ghi (Bước 3) ----------------------------------------------------------------------------------------------------------------------------------

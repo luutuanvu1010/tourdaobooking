@@ -41,6 +41,7 @@ Ba câu chủ đã chốt 15/11 («chốt theo đề xuất»): (1) giảm giá 
 - `orders/thuong-mai-repo.ts` (1) — BỎ RA: dòng tiền cho hoa hồng chỉ lấy dịch vụ; phí cộng riêng ở `ghepGiaDaiLy`.
 - `src/shared/bang-tham-chieu-khai-niem.ts` (1) — BỎ QUA: chữ «mã nội bộ» của khái niệm, không truy vấn.
 - `scripts/audit-checks.mjs` (5): kiểm hoa hồng theo dịch vụ — BỎ RA (dòng phí không có dịch vụ); `R-ORD-15` / `15w` ×3 (tạm tính = mọi dòng, gồm phí) — TÍNH VÀO; `R-ORD-PD-1` — LUẬT RIÊNG.
+- `scripts/cot-tien.mjs` (3; thêm 08/12/2026 cùng migration `0202`) — TÍNH VÀO: danh sách tên cột tiền của rào «tiền là số nguyên đồng» và câu kiểm `R-TIEN-1`. Không đọc số tiền, chỉ soi kiểu của mọi dòng; dòng phí cũng là tiền đồng.
 - `scripts/don-du-lieu-thu/migrations/0001_…adr_0158.sql` (3) — BỎ QUA: kịch bản xoá dữ liệu thử một lần, đã chạy 2/11.
 - Không view nào đọc `order_item`. Không cần sửa (đọc qua phần dịch vụ đã lọc): `viPhamGiaDanhMuc`, `summarizeDeviations`, `validateOrder`, cổng Trả sau (nhận tổng đã gồm phí từ nơi gọi), `scripts/audit-thuong-mai.mjs`.
 

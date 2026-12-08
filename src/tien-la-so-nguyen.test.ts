@@ -18,7 +18,8 @@ const { COT_TIEN_TRIGGER, COT_TIEN_CHECK, KHONG_PHAI_TIEN, cotTienTheoBang } = (
 const { CHECKS, demViPham } = (await import(new URL("../scripts/audit-checks.mjs", import.meta.url).href)) as { CHECKS: Kiem[]; demViPham: (c: Kiem, rows: unknown[]) => number };
 
 /** Tên cột «giống tiền». Rộng có chủ ý: thà bắt nhầm (rồi ghi lý do vào KHONG_PHAI_TIEN) còn hơn sót một cột tiền mới. */
-const TEN_GIONG_TIEN = /amount|price|total|deposit|discount|increase|per_pax|_snapshot$|limit|ceiling|^fee_|cost|tien|^gia_|_gia$|^phi_|_phi$|coc|hoa_hong|cong_no|micro_usd/i;
+const TEN_GIONG_TIEN =
+  /amount|price|total|deposit|discount|increase|per_pax|_snapshot$|limit|ceiling|fee|cost|commission|paid|balance|charge|revenue|cash|refund|debt|credit|debit|vnd|(^|_)tip(_|$)|tien|^gia_|_gia$|^phi_|_phi$|coc|hoa_hong|cong_no|micro_usd/i;
 const KIEU_SO = /INT|REAL|NUM|DEC|FLOA|DOUB/;
 const HUONG_DAN =
   "Cột có tên giống tiền mà chưa xếp loại ở scripts/cot-tien.mjs. Là tiền đồng: (cột mới) khai CHECK (cột IS NULL OR typeof(cột) = 'integer') ngay trong migration rồi thêm vào " +
@@ -97,19 +98,20 @@ test("danh sách cột tiền khớp lược đồ: cột số nào có tên gi�
   assert.deepEqual(tien.filter((k) => coThat.get(k)?.type !== "INTEGER"), [], "cột tiền phải khai kiểu INTEGER (CLAUDE.md §7)");
   assert.deepEqual(Object.keys(KHONG_PHAI_TIEN).filter((k) => !giongTien.includes(k)), [], "KHONG_PHAI_TIEN có mục thừa: cột đó không còn bị bộ quét tên bắt, xoá mục đi");
   assert.deepEqual(Object.entries(KHONG_PHAI_TIEN).filter(([, lyDo]) => lyDo.trim().length < 5).map(([k]) => k), [], "mỗi mục KHONG_PHAI_TIEN phải có lý do");
-  // Con số của đặc tả (mục 6): 46 cột ở 26 bảng rào bằng trigger, trong đó 15 cột của sổ công nợ. Đổi danh sách thì đổi luôn ba số này một cách có chủ ý.
-  assert.equal(khoa(COT_TIEN_TRIGGER).length, 46);
-  assert.equal(Object.keys(COT_TIEN_TRIGGER).length, 26);
+  // Con số của đặc tả (mục 6): 48 cột ở 27 bảng rào bằng trigger, trong đó 15 cột của sổ công nợ; cộng 3 cột rào bằng CHECK là đủ 51 cột tiền. Đổi danh sách thì đổi
+  // luôn các số này một cách có chủ ý.
+  assert.equal(khoa(COT_TIEN_TRIGGER).length, 48);
+  assert.equal(Object.keys(COT_TIEN_TRIGGER).length, 27);
   assert.equal(khoa(COT_TIEN_TRIGGER).filter((k) => k.startsWith("bil_")).length, 15);
+  assert.equal(tien.length, 51);
 });
 
-test("cột tiền rào bằng CHECK: câu tạo bảng có điều kiện kiểu số cho đúng cột đó (typeof = 'integer' hoặc = round)", () => {
+test("cột tiền rào bằng CHECK: câu tạo bảng có điều kiện typeof(cột) = 'integer' cho đúng cột đó", () => {
   const db = csdl();
   for (const [bang, cots] of Object.entries(COT_TIEN_CHECK)) {
     const sql = hang<{ sql: string }>(db, "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", bang)[0]?.sql ?? "";
-    for (const c of cots) {
-      assert.match(sql, new RegExp(`typeof\\(\\s*${c}\\s*\\)\\s*=\\s*'integer'|\\b${c}\\s*=\\s*round\\(\\s*${c}\\s*\\)`), `${bang}.${c}: không thấy CHECK kiểu số trong câu tạo bảng`);
-    }
+    // Chỉ nhận typeof: điều kiện kiểu `cột = round(cột)` còn nhận số thực vượt cỡ số nguyên 64 bit (vd 1e30) — cột như vậy phải rào thêm bằng trigger (COT_TIEN_TRIGGER).
+    for (const c of cots) assert.match(sql, new RegExp(`typeof\\(\\s*${c}\\s*\\)\\s*=\\s*'integer'`), `${bang}.${c}: không thấy CHECK typeof trong câu tạo bảng`);
   }
 });
 
@@ -128,7 +130,16 @@ test("mỗi bảng trong danh sách có đúng hai trigger tiền nguyên; trigg
   assert.deepEqual(coThat, mong);
 });
 
-test("TỪNG cột tiền: chèn số lẻ, chèn chữ, chèn số quá lớn đều bị chặn; sửa thành số lẻ hay chữ cũng bị chặn; số nguyên (gửi dạng số thực tròn như D1) thì qua và lưu thành số nguyên", () => {
+/** Gỡ tạm hai trigger tiền của `bang`, chạy `viec` (ghi giá trị hỏng như thể «có từ trước migration»), rồi dựng lại ĐÚNG hai trigger đó từ câu tạo đã lưu. */
+function ghiNhuTruocMigration(db: DatabaseSync, bang: string, viec: () => void): void {
+  const cu = hang<{ name: string; sql: string }>(db, "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ? AND name GLOB '*_money_integer_*'", bang);
+  assert.equal(cu.length, 2, `${bang}: phải có đúng hai trigger tiền nguyên`);
+  for (const t of cu) db.exec(`DROP TRIGGER "${t.name}"`);
+  viec();
+  for (const t of cu) db.exec(t.sql);
+}
+
+test("TỪNG cột tiền: chèn số lẻ, chữ, số vượt cỡ 64 bit đều bị chặn; sửa thành số lẻ hay chữ cũng bị chặn; số nguyên (gửi dạng số thực tròn như D1) thì qua; dòng hỏng có từ trước không bị kẹt", () => {
   const db = csdl();
   for (const [bang, cots] of Object.entries(COT_TIEN_TRIGGER)) {
     coLap(db, bang, () => {
@@ -161,6 +172,16 @@ test("TỪNG cột tiền: chèn số lẻ, chèn chữ, chèn số quá lớn �
         if (batBuoc) assert.match(l, /NOT NULL constraint failed/, `${bang}.${c}: rỗng ở cột bắt buộc phải do NOT NULL chặn`);
         else assert.equal(l, "", `${bang}.${c}: cột cho rỗng thì rào tiền không được chặn giá trị rỗng`);
       }
+      // Dữ liệu hỏng CÓ TỪ TRƯỚC migration không bị kẹt (người kiểm độc lập, điểm N1): trigger sửa chỉ xét cột có giá trị ĐỔI. Dựng dòng mà MỌI cột tiền đều là 7.5.
+      ghiNhuTruocMigration(db, bang, () => db.exec(`UPDATE ${bang} SET ${cots.map((c) => `${c} = 7.5`).join(", ")}`));
+      for (const c of cots) {
+        assert.equal(loi(() => db.exec(`UPDATE ${bang} SET ${c} = ${c}`)), "", `${bang}.${c}: ghi lại đúng giá trị hỏng cũ không phải là thêm cái hỏng mới — không chặn`);
+        assert.match(loi(() => db.exec(`UPDATE ${bang} SET ${c} = 8.5`)), chan(c), `${bang}.${c}: đổi sang một giá trị hỏng KHÁC phải bị chặn`);
+      }
+      for (const c of cots) {
+        assert.equal(loi(() => db.exec(`UPDATE ${bang} SET ${c} = 600000`)), "", `${bang}.${c}: sửa về số nguyên phải qua dù các cột tiền khác của dòng còn hỏng`);
+      }
+      for (const c of cots) assert.deepEqual(hang(db, `SELECT ${c} AS v, typeof(${c}) AS kieu FROM ${bang}`), [{ v: 600000, kieu: "integer" }]);
     });
   }
 });
