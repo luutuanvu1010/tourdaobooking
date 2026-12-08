@@ -256,6 +256,12 @@ Từ lần lưu kiểm kê `2a6a029c5` tới nay, các tệp lõi tiền của b
 - **B2-R17 (Task 4; khung thử không tiêm `doiTacTuGhiDuoc`).** Coi như đối tác tự ghi được, tức lối ghi thay đóng. Chấp nhận: đóng an toàn; mã chạy thật luôn tiêm ở `src/index.ts`.
 - **B2-R18 (Task 4; `git worktree remove --force` trên một worktree tạm trong thư mục nháp của phiên).** Trợ lý dựng worktree tạm để đo gói trước khi sửa rồi gỡ bằng `--force`. Không chạm nhánh hay thư mục nào của kho; điều phối đã kiểm `git worktree list` không còn dòng thừa. Ghi lại vì luật chung là không `--force`; các lượt giao sau dặn đo bằng `git stash`-không-dùng mà bằng `git show <mốc>:tệp` hoặc bỏ qua số «trước».
 
+- **Task 5 (phần của người thi công): xong (lần lưu `b6975e29f`; mốc trước `5a9c5ffcd`), 8/12 đêm.** Ba kịch bản e2e chạy riêng đều xanh (`khoan-nop-thay` mới, `khoan-nop`, `cong-no-dai-ly`; không kỳ vọng cũ nào phải sửa). Kịch bản Chrome mới `docs/evidence/2026-12-08-van-phong-lam-thay/kich-ban/van-phong-lam-thay-smoke.mjs` đạt 10/10 bước ở khổ 390 và 1280, có chạy axe ở mọi bước; kịch bản của đối tác `khoan-nop-smoke` chạy lại 10/10. 57 tệp kiểm quét tài liệu 990 bài, đỏ 0; typecheck 0 lỗi. 12 ảnh thật nằm ở `docs/evidence/2026-12-08-van-phong-lam-thay/` (chỉ trên máy). Bộ kiểm dài (`npm test`, e2e đủ bộ) do điều phối chạy một lần (B2-R6), kết quả ghi bên dưới.
+- **B2-R19 (Task 5; số phiên bản).** Mục nhật ký thay đổi đặt **3.81** theo bản chính (3.80). Nhánh `claude/nut-xoa-xe-giay-to-dia-diem` cũng đã đặt 3.81. Bản nào nhập sau thì đổi số trước khi nhập; đã ghi ở mục nhật ký và `docs/HANDOFF-N1.md`.
+- **B2-R20 (Task 5; `docs/kernel-18.md` dòng 4).** Để nguyên. Dòng ghi «quyền tiền chỉ Toàn quyền ADR-0090»; ghi thay của Bán hàng là một lời khai chờ Kế toán xác nhận, không sinh dòng sổ cho tới khi Kế toán khác người ghi bấm, và ADR-0246 nêu rõ giữ ADR-0090. Nhờ người kiểm độc lập cho ý kiến riêng về dòng này.
+- **Tin từ phiên «tiền là số nguyên» (22:45 ngày 8/12; thông tin, không phải lời chủ).** Nhánh `claude/project-audit-ai-standards-e6d98d` (migration 0202) chưa vào bản chính; 0202 thêm hai trigger chặn số tiền lẻ lên chính bảng `bil_agent_remittance`, độc lập với trigger 0204 của bản này. Chỗ trùng tệp duy nhất khi ghép khô: `docs/SO-HANG-RAO.md` (giữ cả hai dòng). Phiên kia đề nghị nhập theo số: 0202, 0203, rồi 0204. Bộ câu của `scripts/audit-invariants.mjs` sau khi 0202 và 0203 vào còn dư khoảng 3.441 byte so với ngưỡng của bài canh; bản 2 không thêm câu nào vào `scripts/audit-checks.mjs`. Nếu bản chính đổi trước khi chủ nhập bản 2: gộp bản chính vào nhánh này, chạy lại `npm test`, rồi mới đưa lệnh.
+- **Nút «Bên kia đã nhận» vẫn hiện ở thẻ Thanh toán cho chính lời khai ghi kèm** (quan sát ở ảnh 04). Không sai: Kế toán bấm nút đó trước thì lệnh xác nhận khoản nộp vẫn chạy đúng (lô không sinh lại dấu và dòng giữ hộ). Nhờ người đánh giá giao diện xem có gây rối không.
+
 ### 4. Nợ (không chặn phát hành)
 
 Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ảnh biên lai mình gửi; trần 20 ảnh mỗi giờ mỗi tài khoản có thể chạm khi một nhân viên ghi thay nhiều đơn; ảnh cả tờ phiếu công nợ để gửi đối tác chưa có.
@@ -274,6 +280,8 @@ Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ản
 | Kiểm lời chủ, gộp bản chính, viết lại Task 1, 2, 4 | 8/12 tối | 8/12 tối | chưa viết mã |
 | Task 1 + Task 2 (một trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 23 phút, 130 thao tác |
 | Task 3 (cùng trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 6 phút máy chạy theo đồng hồ của trợ lý; 25 thao tác ở lượt cuối |
+| Task 4 (cùng trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 4 phút |
+| Task 5, phần người thi công (cùng trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 18 phút, 98 thao tác |
 
 ### 6. Còn treo, trình chủ
 
