@@ -70,7 +70,7 @@ Ba câu ở mục 1 đều là sửa giấy tờ. Số quyết định chạm qu
 
 ## 7. Cách kiểm
 
-Mỗi tệp `CLAUDE.md` ghi đúng một lần bằng công cụ sửa tệp, để chủ dự án được hỏi. Trước khi ghi, dựng bản mong đợi từ bản chép ở thư mục tạm bằng một danh sách thay chữ (mỗi chuỗi cũ phải xuất hiện đúng một lần), đo byte, rồi so từng byte với tệp sau khi ghi. Máy kiểm tờ khai của kho luật gốc chạy lại sau khi sửa: vẫn đúng một lỗi ở dòng 12, 0 cảnh báo. Kết quả bộ kiểm đủ ghi ở thông điệp lần lưu cuối.
+Ở bản đầu, mỗi tệp `CLAUDE.md` ghi đúng một lần bằng công cụ sửa tệp, để chủ dự án được hỏi. Trước khi ghi, dựng bản mong đợi từ bản chép ở thư mục tạm bằng một danh sách thay chữ (mỗi chuỗi cũ phải xuất hiện đúng một lần), đo byte, rồi so từng byte với tệp sau khi ghi. Sau vòng kiểm 1, tệp gốc và tệp phần máy chủ ghi thêm một lần, mỗi lần đúng một câu; hai lần này soát bằng `git diff`. Tổng cộng năm lần ghi vào tệp luật, đều bằng công cụ sửa tệp, là đường có hộp hỏi chủ dự án. Máy kiểm tờ khai của kho luật gốc chạy lại sau khi sửa: vẫn đúng một lỗi ở dòng 12, 0 cảnh báo. Kết quả bộ kiểm đủ ghi ở cuối mục 8.
 
 ## 8. Kết quả kiểm độc lập
 
@@ -83,6 +83,10 @@ Vòng 1: trợ lý `nguoi-kiem-doc-lap`, chỉ đọc, trên bản sao riêng �
 
 Người kiểm không kiểm được: `npm test` đủ bộ, e2e, kịch bản Chrome (đề bài dặn không chạy); việc tập lệnh ADR-0158 đã chạy trên bản chạy thật hay chưa.
 
+Vòng 2: cùng trợ lý đó soát lần lưu `4236b8b85` (phần sửa theo vòng 1). Kết luận: «sẵn sàng trình chủ». N1, N2, N3, M1, M3, M4 đã đóng; không có phát hiện mới ở mức chặn hay nên sửa. Người kiểm xác nhận vế «thêm tên là nới hàng rào, cần chủ duyệt» là luật đã có (chữ báo lỗi của chính bài kiểm ở `src/architecture.test.ts`, Hiến pháp Điều 9.4), và diff vòng 2 chỉ chạm hai dòng của Phần II. Một ghi nhận nhỏ, giữ nguyên: tên `XOA_CUNG_NHAP` nay chỉ còn ở `src/CLAUDE.md`, tệp chỉ tự nạp khi AI đọc tệp trong `src/`; câu «không xoá cứng» vẫn ở tệp gốc.
+
+Bộ kiểm đủ, phiên thi công chạy một lần trên `4236b8b85` (`TMPDIR=$(mktemp -d) npm test`, 08/12 lúc 14:37 đến 14:45): bước 1 có 11.594 bài, 11.590 đạt, 0 đỏ, 4 để sau; bước 2 (bài đo giờ của hook) 1 đạt; mã thoát 0. Không chạy e2e và kịch bản Chrome: lần này không đổi mã, đường lệnh, lược đồ hay giao diện. Lần lưu sau `4236b8b85` chỉ sửa tệp kết quả này (thêm vòng 2, kết quả bộ kiểm, và chỉnh mục 7, mục Đối chiếu cho khớp).
+
 ## Đối chiếu
 
-Việc này không có lựa chọn nào chạm dữ liệu, quyền, tiền, luồng hay ranh giới. Theo MWG (một sự thật, kiểm soát bằng thiết kế): danh sách module, module nghiêm, tiền tố bảng và ngoại lệ xoá chỉ còn một bản, nằm ở bài kiểm mà máy đã canh; tệp luật chỉ trỏ tới. Theo Anthropic: tệp luật không tả cấu trúc mà AI tự đọc được từ mã, và được gỡ câu đã cũ. Kernel 18: tờ khai sửa ba câu mô tả, không dòng nào đổi trạng thái.
+Việc này không có lựa chọn nào chạm dữ liệu, quyền, tiền, luồng hay ranh giới. Theo MWG (một sự thật, kiểm soát bằng thiết kế): danh sách module, module nghiêm và tiền tố bảng chỉ còn một bản, nằm ở bài kiểm mà máy đã canh; tệp luật chỉ trỏ tới. Riêng ngoại lệ xoá cứng, tệp luật nêu tên đã duyệt và trỏ tới bài kiểm giữ danh sách. Theo Anthropic: tệp luật không tả cấu trúc mà AI tự đọc được từ mã, và được gỡ câu đã cũ. Kernel 18: tờ khai sửa ba câu mô tả, không dòng nào đổi trạng thái.
