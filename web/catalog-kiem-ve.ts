@@ -4,6 +4,7 @@
 //   GET  /api/catalog/quan-ly-ban, PUT /api/catalog/:code/ngung-ban → màn hẹp của Quản lý bán hàng;
 //   ADR-0242 Đ1.2: nút «Đồng bộ ngay từ Google Sheet» đã gỡ (route `POST /api/catalog/sync` trả 410) — Nền tảng là nguồn duy nhất của danh mục.
 // Ẩn/hiện hỏi `can()`; máy chủ kiểm lại. Luật ở src/shared/dich-vu-kiem-ve.ts. Không innerHTML.
+import type { PermissionHolder } from "../src/shared/permissions";
 import { TEN_CHUA_PHAN_LOAI, cauHoiNgungBan, demKiemVe, locNhomKiemVe, moSanNhomKiemVe, nhanNguonKiemVe, xepNhomKiemVe, type DongDichVuKiemVe, type NhomKiemVe } from "../src/shared/dich-vu-kiem-ve";
 import { ApiError, api, type Api } from "./api";
 import { taoNgungBanNgay } from "./ngung-ban-ngay";
@@ -121,6 +122,8 @@ export async function veManHep(
     ngungBan: boolean; kiemVe: boolean; /** ADR-0237: ô xem / ô bật-tắt dấu «Trả lúc check-in» (Quản lý bán hàng dùng màn này). */ checkinXem: boolean; checkinSua: boolean;
     /** ADR-0238 Phần 3, ADR-0242 Đ3.1: có nút «Xoá» dịch vụ không — CHÍNH `coNutXoaDichVu` của người xem (hàm quyền của máy chủ; không còn đòi ngừng bán). */
     xoa: () => boolean;
+    /** Người xem — nút «Mở …» trong hộp Xoá bị vướng chỉ hiện khi người này mở được màn đích (đặc tả 2026-12-08). */
+    nguoi: PermissionHolder;
   },
 ): Promise<void> {
   let dm: Api.CatalogQuanLyBanResponse | null = null;
@@ -165,7 +168,7 @@ export async function veManHep(
     // Nút nằm trong bảng «⋯» đã đóng khi việc chạy: hộp hỏi lấy nút «⋯» của dòng làm nút mở. «Xoá» hiện THẲNG trên dòng (ADR-0242 Đ3.1), là nút mở của chính hộp hỏi.
     nutBan.addEventListener("click", () => void doiBan(d, viec ?? nutBan));
     nutXoa?.addEventListener("click", () => hopXoaCauHinh({
-      tieuDe: `Xoá dịch vụ ${d.ten}?`, duong: `/api/catalog/${encodeURIComponent(d.ma)}/xoa`, baoXong: `Đã xoá dịch vụ ${d.ten}.`, opener: nutXoa,
+      tieuDe: `Xoá dịch vụ ${d.ten}?`, duong: `/api/catalog/${encodeURIComponent(d.ma)}/xoa`, baoXong: `Đã xoá dịch vụ ${d.ten}.`, opener: nutXoa, nguoi: quyenMan.nguoi,
       sauKhiXoa: () => {
         dm = dm && { ...dm, dichVu: dm.dichVu.filter((x) => x.code !== d.ma) }; // dịch vụ đã xoá rời màn (máy chủ cũng không trả nó nữa)
         veDs();

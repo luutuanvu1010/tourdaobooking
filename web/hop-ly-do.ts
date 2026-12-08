@@ -7,6 +7,7 @@ import { moBangTruot } from "./bang-truot";
 import { h } from "./dom";
 import { icon } from "./icons";
 import { truong } from "./khung";
+import { dungChiDan, type KetQuaGui } from "./chi-dan-xoa";
 
 /** id của ô lý do sinh từ nhãn (bỏ dấu, chữ thường, gạch nối) — hai hộp khác nhãn không chung id. */
 const idO = (nhan: string): string =>
@@ -22,7 +23,8 @@ export function hopCoLyDo(o: {
   /** false ⇒ nút chốt là nút chính (vd «Khôi phục» — không phải việc nguy hiểm). Mặc định nút nguy hiểm. */
   nguyHiem?: boolean;
   opener?: HTMLElement | null;
-  gui: (lyDo: string) => Promise<string | null>;
+  /** Trả câu lỗi (hộp giữ, hiện câu), khối chỉ dẫn `{ cau, dong }` (lệnh Xoá bị vướng — web/chi-dan-xoa.ts), hoặc null (hộp đóng). */
+  gui: (lyDo: string) => Promise<KetQuaGui>;
 }): void {
   const batBuoc = o.batBuocLyDo !== false;
   const giu = h("button", { type: "button", class: "nut", "data-co": "lon" }, "Thôi");
@@ -30,11 +32,13 @@ export function hopCoLyDo(o: {
   const oLyDo = h("input", { type: "text", class: "o", id: idO(o.nhanLyDo), maxLength: LY_DO_MAX, autocomplete: "off", required: batBuoc });
   // Câu lỗi có thể nhiều dòng (409 «còn vướng» của Xoá hồ sơ / tài khoản nối các điều bằng xuống dòng — thanVuongXoa): lớp `hop-ly-do-loi` giữ xuống dòng (public/app.css).
   const loi = h("p", { class: "alert hop-ly-do-loi", role: "alert", hidden: true });
+  // Khối chỉ dẫn khi Xoá bị vướng (đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong): mỗi điều một dòng, cảnh báo an toàn, nút «Mở <tên màn>».
+  const chiDan = h("div", { class: "hop-chi-dan", hidden: true });
   // Biểu tượng cảnh báo chỉ cho hộp nguy hiểm: hộp «Khôi phục» (nguyHiem: false) là việc lành, không mang hình cảnh báo đỏ.
   const bieuTuongCanhBao = o.nguyHiem === false ? [] : [h("div", { class: "sheet-canh-bao" }, icon("alertCircle", 24))];
   const bang = moBangTruot({
     title: o.tieuDe,
-    body: [...bieuTuongCanhBao, ...o.hauQua.map((c) => h("p", null, c)), truong(o.nhanLyDo, oLyDo), loi],
+    body: [...bieuTuongCanhBao, ...o.hauQua.map((c) => h("p", null, c)), truong(o.nhanLyDo, oLyDo), loi, chiDan],
     foot: [giu, chot],
     footClass: "sheet-foot-xac-nhan",
     opener: o.opener,
@@ -45,6 +49,7 @@ export function hopCoLyDo(o: {
   const bao = (cau: string): void => {
     loi.textContent = cau;
     loi.hidden = false;
+    chiDan.hidden = true;
   };
   const khoa = (b: boolean): void => {
     bang.setBusy(b);
@@ -55,6 +60,7 @@ export function hopCoLyDo(o: {
   giu.addEventListener("click", () => bang.close());
   oLyDo.addEventListener("input", () => {
     loi.hidden = true;
+    chiDan.hidden = true;
   });
   chot.addEventListener("click", async () => {
     const sai = batBuoc ? kiemLyDoXoa(oLyDo.value) : kiemLyDoTuyChon(oLyDo.value);
@@ -64,7 +70,7 @@ export function hopCoLyDo(o: {
       return;
     }
     khoa(true);
-    let cau: string | null;
+    let cau: KetQuaGui;
     try {
       cau = await o.gui(oLyDo.value.trim());
     } catch {
@@ -72,7 +78,12 @@ export function hopCoLyDo(o: {
     }
     khoa(false);
     if (cau === null) bang.close(false); // nơi gọi dựng lại trang / chuyển trang: không trả tiêu điểm về nút cũ
-    else bao(cau);
+    else if (typeof cau === "string") bao(cau);
+    else {
+      bao(cau.cau);
+      chiDan.replaceChildren(dungChiDan(cau.dong));
+      chiDan.hidden = false;
+    }
   });
   (batBuoc ? oLyDo : giu).focus(); // lý do không bắt buộc: không bật bàn phím điện thoại, tiêu điểm ở nút an toàn
 }

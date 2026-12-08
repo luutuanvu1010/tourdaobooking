@@ -183,7 +183,7 @@ function viecDong(it: CatalogAdminItem): HTMLElement {
   let xoa: HTMLButtonElement | null = null;
   if (coNutXoaDichVu(staff)) {
     xoa = btn("Xoá", () => xoa && hopXoaCauHinh({
-      tieuDe: `Xoá dịch vụ ${tenCua(it)}?`, duong: `/api/catalog/${encodeURIComponent(it.code)}/xoa`, baoXong: `Đã xoá dịch vụ ${tenCua(it)}.`, opener: xoa, sauKhiXoa: load, // dịch vụ đã xoá rời danh sách
+      tieuDe: `Xoá dịch vụ ${tenCua(it)}?`, duong: `/api/catalog/${encodeURIComponent(it.code)}/xoa`, baoXong: `Đã xoá dịch vụ ${tenCua(it)}.`, opener: xoa, nguoi: staff, sauKhiXoa: load, // dịch vụ đã xoá rời danh sách
     }), "nguy-hiem");
     xoa.dataset.action = "xoa-dich-vu";
   }
@@ -1094,6 +1094,7 @@ if (!can(staff, "admin.manage")) {
       ngungBan: can(staff, "catalog.hidden.write"), kiemVe: can(staff, "catalog.confirm_flag.write"),
       checkinXem: can(staff, "checkin.service_rule.view") && !holdsPartner(staff), checkinSua: can(staff, "checkin.service_rule.write") && !holdsPartner(staff),
       xoa: () => coNutXoaDichVu(staff),
+      nguoi: staff,
     });
   } else showError(errorEl, "Tài khoản này không vào được trang này.");
 } else {

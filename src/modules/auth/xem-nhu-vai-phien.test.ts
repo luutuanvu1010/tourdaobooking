@@ -254,3 +254,31 @@ test("I-1: GET /api/account/mfa của Toàn quyền đang đóng vai trả đún
   assert.equal(vai.json.required, that.json.required);
   assert.equal(vai.json.graceUntil, that.json.graceUntil);
 });
+
+// ADR-0244 Đ1, Đ2 (proposed; đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong): dây nối công tắc «Quyền xoá theo vai trò» vào quyền hiệu lực — người kiểm độc lập 3.80, Vừa 1.
+const batCongTac = (w: any, goc: string, enabled: 0 | 1, luc: string) =>
+  w.sqlite.prepare("INSERT INTO stf_role_grant_policy (id, root_permission_code, granted_permission_code, enabled, valid_from_at, created_at, updated_at) VALUES (?, ?, 'DATA_TRASH', ?, ?, ?, ?)")
+    .run(`cs-${goc}-${luc}`, goc, enabled, luc, luc, luc);
+
+test("ADR-0244: đóng vai Quản trị, công tắc Quản trị BẬT → mang «Quyền xoá»; công tắc tắt (dòng mới hơn) → không", async () => {
+  const w = dung();
+  await w.token(CHU);
+  datVai(w, phienMoiNhat(w, CHU), "ADMIN");
+  batCongTac(w, "ADMIN", 1, "2026-12-01T00:00:00.000Z");
+  const r1 = await me(w, CHU);
+  assert.equal(r1.status, 200, r1.text);
+  assert.deepEqual(r1.json.staff.permissions, ["ADMIN", "DATA_TRASH"]);
+  batCongTac(w, "ADMIN", 0, "2026-12-02T00:00:00.000Z");
+  assert.deepEqual((await me(w, CHU)).json.staff.permissions, ["ADMIN"]);
+});
+
+test("ADR-0244: công tắc của vai KHÁC bật không cộng gì; không đóng vai thì công tắc không cộng gì", async () => {
+  const w = dung();
+  await w.token(CHU);
+  batCongTac(w, "ACCOUNTING", 1, "2026-12-01T00:00:00.000Z");
+  datVai(w, phienMoiNhat(w, CHU), "ADMIN");
+  assert.deepEqual((await me(w, CHU)).json.staff.permissions, ["ADMIN"]);
+  datVai(w, phienMoiNhat(w, CHU), null);
+  batCongTac(w, "ADMIN", 1, "2026-12-01T00:00:00.000Z");
+  assert.deepEqual((await me(w, CHU)).json.staff.permissions, ["SUPER_ADMIN"]);
+});

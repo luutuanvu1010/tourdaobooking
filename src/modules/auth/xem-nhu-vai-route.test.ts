@@ -210,3 +210,12 @@ test("POST thân rỗng hoặc không phải JSON → 400, phiên không đổi"
   assert.equal(vaiPhien(w, id), null);
   assert.equal(nhatKy(w, "acting_role_set").length, 0);
 });
+
+// ADR-0244 Đ2: lệnh BẬT xem như trả hồ sơ đã mang «Quyền xoá» theo công tắc của vai được chọn (cùng cách tính với nạp phiên) — người kiểm độc lập 3.80, Vừa 1.
+test("ADR-0244: bật xem như Quản lý bán hàng khi công tắc của vai đó bật → hồ sơ trả về mang «Quyền xoá»", async () => {
+  const w = dung();
+  w.sqlite.prepare("INSERT INTO stf_role_grant_policy (id, root_permission_code, granted_permission_code, enabled, valid_from_at, created_at, updated_at) VALUES ('cs-1', 'SALES_MANAGER', 'DATA_TRASH', 1, '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z')").run();
+  const r = await bat(w, CHU, "SALES_MANAGER");
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.json.staff.permissions, ["SALES_MANAGER", "SALES", "DATA_TRASH"]);
+});

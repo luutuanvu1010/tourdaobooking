@@ -3,6 +3,7 @@
 // Vai trò và quan hệ chỉ quản trị viên sửa (ADR-0007); hồ sơ khách/đại lý: mọi nhân sự văn phòng; hồ sơ có tài khoản: chỉ quản trị viên cấp trên (ADR-0013, máy chủ tính `editable`);
 // hồ sơ công ty chủ: chỉ người giữ ô company.legal.write (ADR-0024 6.4 — máy chủ tính `editable`). Lựa chọn "Công ty chủ" (= đổi công ty chủ, chủ dự án 2026-09-28)
 // chỉ hiện với người giữ ô đó, trên hồ sơ tổ chức, kèm câu xác nhận. Giao diện chỉ ẩn/hiện, máy chủ luôn kiểm lại.
+import { loiXoaCoChiDan } from "./chi-dan-xoa";
 import { capTheoChu, type CapNut } from "../src/shared/cap-nut";
 import { OWNER_COMPANY_ROLE } from "../src/shared/cong-ty-chu";
 import { chipHan, lichSuCua, ngayVN, tenGiayTo, xepTheoHan } from "../src/shared/giay-to-hien-thi";
@@ -509,7 +510,7 @@ function nutXoaHoSo(p: Api.PartyDto, cach: "xoa" | "sang-tai-khoan" | null): HTM
         try {
           await api(`/api/parties/${encodeURIComponent(p.id)}/xoa`, { method: "POST", body: { lyDo } });
         } catch (err) {
-          return loiCua(err);
+          return loiXoaCoChiDan(err, me); // còn vướng ⇒ từng điều một dòng, nút «Mở …» (đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong)
         }
         hienBaoNgan(`Đã xoá hồ sơ ${p.displayName}.`, { tong: "la" });
         dongChiTiet();

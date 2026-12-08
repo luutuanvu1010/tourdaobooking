@@ -1,4 +1,6 @@
 import { CHIP_CHUA_CHON_DON, KHONG_DUA_DON, nhanDuaDonTrangDon } from "../src/shared/dong-gap-the";
+import { dungChiDan, loiXoaCoChiDan } from "./chi-dan-xoa";
+import { dongChiDan } from "../src/shared/chi-dan-vuong-xoa";
 import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
 import { ApiError, api, vuaLamBoiTabNay, type Api, type AuditEntry, type Order, type Staff } from "./api";
 import { NHAN_DAT_COC_CHO } from "../src/shared/dat-coc-truoc";
@@ -1849,7 +1851,8 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
   nut.addEventListener("click", () => {
     if (coTien && luatDonCoTienApCho(staff!)) {
       const dong = h("button", { type: "button", class: "nut", "data-co": "lon" }, "Đóng");
-      const bang = moBangTruot({ title: `Xoá đơn ${order.orderCode}`, body: [h("p", null, CAU_TU_CHOI_XOA.don_co_tien)], foot: [dong], opener: nut, khongNutDong: true });
+      // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: cùng khối chỉ dẫn với hộp Xoá (câu + cảnh báo chạm tiền; không có màn tự xử lý ⇒ không nút).
+      const bang = moBangTruot({ title: `Xoá đơn ${order.orderCode}`, body: [dungChiDan([dongChiDan("don_co_tien", CAU_TU_CHOI_XOA.don_co_tien, staff!, location.pathname)])], foot: [dong], opener: nut, khongNutDong: true });
       dong.addEventListener("click", () => bang?.close());
       return;
     }
@@ -1880,8 +1883,13 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
         try {
           await api(`/api/orders/${encodeURIComponent(order.id)}/xoa`, { method: "POST", body: { lyDo } });
         } catch (err) {
-          // Đặc tả 2026-12-08-xem-tung-ve-cua-don: còn vé ⇒ chỉ chỗ xem từng vé (khối Vé điện tử của chính trang này; chỉ người thấy Kho vé mới có danh sách).
-          return err instanceof ApiError && err.code === "don_con_ve_mo" ? `${err.message} Đóng hộp này, xem «Từng vé của đơn» ở khối Vé điện tử.` : loiCua(err);
+          // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: lý do có trong bảng chỉ dẫn (còn khách trên chuyến, còn vé, đơn có tiền) ⇒ dòng chỉ dẫn + cảnh báo + nút «Mở …»;
+          // còn vé ⇒ câu chỉ tới «Từng vé của đơn» (đặc tả 2026-12-08-xem-tung-ve-cua-don). Lỗi khác ⇒ câu như cũ.
+          // «Mở Điều phối xe» mở ngày đi gần nhất chưa qua của đơn (máy chủ không trả ngày chuyến — người kiểm độc lập 3.80, Vừa 2).
+          const ngayDi = order.services.map((s) => s.departDate).filter((d): d is string => !!d).sort();
+          const ngay = ngayDi.find((d) => d >= vnToday(new Date())) ?? ngayDi[0];
+          const kq = loiXoaCoChiDan(err, staff!, ngay ? `?ngay=${ngay}` : "");
+          return typeof kq === "string" ? loiCua(err) : kq;
         }
         location.replace(TRANG.donHang.duong);
         return null;
