@@ -12,7 +12,7 @@
 | Bản | Bạn nhận được gì | Bạn cần làm gì |
 |---|---|---|
 | 1 | Danh sách Điểm đến (lúc đầu chỉ Khánh Hoà). Mọi nhóm dịch vụ, địa điểm, đơn, chuyến xe đang có được ghi là Khánh Hoà. Thêm được điểm đến mới, nhóm và dịch vụ của nó; mỗi đơn và mỗi chuyến xe thuộc một điểm đến; các màn có bộ lọc «Điểm đến» từ khi có điểm đến thứ hai. Khi chỉ có Khánh Hoà, màn hình không đổi | Duyệt một văn bản gồm hai quyết định, một câu thêm vào Hiến chương, lời cho phép phần danh mục đọc danh sách điểm đến, kèm câu cho phép. Xem ảnh thật rồi chạy lệnh nhập và lệnh triển khai |
-| 2 | Khung giờ đón và ngày bắt đầu thu phí đưa đón đặt riêng được cho từng điểm đến. Ảnh gửi khách mang dòng thương hiệu và khẩu hiệu của điểm đến của đơn | Duyệt một văn bản (một quyết định, chạm tiền ở ngày bắt đầu thu phí). Xem ảnh, chạy hai lệnh |
+| 2 | Khung giờ đón và ngày bắt đầu thu phí đưa đón đặt riêng được cho từng điểm đến. Ảnh gửi khách mang dòng thương hiệu và khẩu hiệu của điểm đến của đơn | Duyệt một văn bản gồm ba quyết định (một trong đó chạm tiền, ở ngày bắt đầu thu phí), kèm trang ghép. Xem ảnh, chạy hai lệnh |
 
 Sau bản 2, mở một điểm đến mới chỉ còn là nhập dữ liệu theo bảng ở mục 3 của bản thiết kế.
 
@@ -44,7 +44,7 @@ Thứ tự chung của cả ba phần (đề xuất ngày 8/12, chủ đã xem v
 - **Mã của điểm đến không viết cứng ở đâu** trong `src/`, `web/`, `scripts/`, `tests/` (kể cả bài kiểm: bài kiểm tìm điểm đến mặc định bằng cờ). Có bài quét canh.
 - **Một nguồn cho «dịch vụ thuộc điểm đến nào»:** view công bố của `catalog`. Không nơi nào tự nối nhóm với điểm đến.
 - **Điểm đến của đơn và của chuyến là bản chụp;** không tính lại từ nhóm lúc đọc.
-- **Khi chỉ có một điểm đến: không đổi gì.** Mọi bài kiểm, sổ vàng, kịch bản e2e hiện có phải xanh nguyên mà không sửa đáp án. Ca hai điểm đến là bài mới.
+- **Khi chỉ có một điểm đến: không đổi gì.** Mọi bài kiểm, sổ vàng, kịch bản e2e hiện có phải xanh mà không sửa ĐÁP ÁN (bài so nguyên hình một kiểu thì được thêm trường mới). Ca hai điểm đến là bài mới.
 - **Bài kiểm:** mỗi task đỏ trước, xanh sau. Giữa chừng chỉ chạy `node --test <tệp liên quan>` và `npm run typecheck`. `npm test` và `npm run test:e2e` mỗi bộ MỘT lần ở task áp chót của bản, với `TMPDIR=$(mktemp -d)`. Không nối lệnh lưu sau ống `| grep`.
 - **Route mới phải khai ở mọi danh sách rào:** bảng «Hàng rào phải khai» trong `docs/superpowers/plans/2026-12-08-dang-ky-dung-ngay-ban-1-phieu-ngan-mot-nguoi.md` (đọc lại các bài đó lúc làm, vì số đếm đã đổi).
 - **Giao việc, luật mã, hàng rào mới, tài liệu sửa cùng lần lưu, cấm AI tự chạy:** như mục 4 của `docs/superpowers/plans/2026-12-08-dang-ky-dung-ngay-danh-sach-viec.md`. Riêng phần ba: `docs/kernel-18.md` dòng 3, 10, 11; chữ ở mục 7 của bản thiết kế (phương án đầu), khai bảng tham chiếu «đã chốt», nguồn «chủ duyệt bản thiết kế 8/12/2026»; riêng tên «Điểm đến» là lời chủ chọn («1-a»).
@@ -56,7 +56,7 @@ Thứ tự chung của cả ba phần (đề xuất ngày 8/12, chủ đã xem v
 |---|---|---|
 | Bảng `loc_destination`, view `v_loc_destination`, route `/api/diem-den*` (quản bằng ô đang có `settings.ops`), tiền tố mã `DD`, hàm thuần `hienBoLocDiemDen`, `diemDenChonDuoc`, hàm `diemDenMacDinh`, `diemDenDangBat` | Bản 1, Task 1 | Bản 1 Task 2–5; Bản 2 |
 | Cột `ctl_group.destination_code`, `ctl_group.is_vehicle_rental`, `loc_location.destination_code`; view `v_ctl_service_destination` | Bản 1, Task 2 | Bản 1 Task 3–5 |
-| Cột `orders.destination_code`; trường `diemDen` của thân lệnh lưu đơn và của DTO đơn; tham số `diemDen` của `GET /api/catalog/for-order` | Bản 1, Task 3 | Bản 1 Task 4–5; Bản 2 mọi task |
+| Cột `orders.destination_code`; view `v_ord_order_destination`; trường `diemDen` của thân lệnh lưu đơn và của DTO đơn; tham số `diemDen` (mã hoặc `tat-ca`) của `GET /api/catalog/for-order` | Bản 1, Task 3 | Bản 1 Task 4–5; Bản 2 mọi task |
 | Cột `vc_trip.destination_code`; bộ lọc `diemDen` của điều phối và «Chờ nhận» | Bản 1, Task 4 | Bản 1 Task 5 |
 | Cột `destination_code`, `use_common` của `ord_pickup_slot_policy`, `prc_transfer_fee_start`; luật tra «riêng rồi chung»; `slotPolicy(…, diemDen)`, `ngayBatDauApPhiDon(db, diemDen)` | Bản 2, Task 1–2 | Bản 2 Task 4 |
 | Cột `loc_destination.brand_line`, `loc_destination.tagline` (gieo ở bản 1, dùng ở bản 2) | Bản 1, Task 1 | Bản 2 Task 3 |
@@ -72,8 +72,8 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 | 1.0 | ADR lượt 1 (hai quyết định), câu Hiến chương 2.4, một cạnh đọc `catalog → locations`, trang ghép, câu cho phép, mức nới trần gói | Chủ duyệt | chưa |
 | 1.1 | Danh sách Điểm đến: bảng, quyền, route, view, luật hiện và ẩn | Đúng một điểm đến mặc định; tắt mặc định bị chặn ở cơ sở dữ liệu; người khác Quản trị hệ thống gọi route quản ra 403 | chưa |
 | 1.2 | Nhóm dịch vụ và địa điểm thuộc điểm đến; dấu «nhóm thuê xe» thay mã viết cứng | Mọi nhóm, địa điểm mang điểm đến mặc định; nhóm thuê xe mã khác `TXE` vẫn bị luật riêng chặn ở cả ba nơi | chưa |
-| 1.3 | Một đơn một điểm đến | Đơn Phú Quốc mang dịch vụ Khánh Hoà ra 400; danh sách dịch vụ theo điểm đến; đổi điểm đến của nhóm không đổi đơn cũ | chưa |
-| 1.4 | Chuyến xe một điểm đến; bộ lọc điều phối và «Chờ nhận» | Xếp chặng khác điểm đến lên chuyến bị từ chối; lọc đúng | chưa |
+| 1.3 | Một đơn một điểm đến | Đơn Phú Quốc mang dịch vụ Khánh Hoà ra 400; danh sách dịch vụ theo điểm đến; đổi điểm đến của nhóm không đổi đơn cũ; sửa đơn giữ điểm đến đang lưu | chưa |
+| 1.4 | Chuyến xe một điểm đến; bộ lọc điều phối và «Chờ nhận» | Tạo được chuyến cho điểm đến thứ hai; xếp, thêm, đổi chặng khác điểm đến bị từ chối; lọc đúng | chưa |
 | 1.5 | Giao diện: màn Điểm đến, form nhóm và địa điểm, màn đặt đơn, bộ lọc dùng chung | Một điểm đến: không ô, không bộ lọc; hai điểm đến: hiện đúng theo luật «có» và «đang bật»; gói không vượt mức đã duyệt | chưa |
 | 1.6 | e2e, kịch bản Chrome, tài liệu, bảng tham chiếu, nhật ký thay đổi | `npm test`, e2e xanh một lần | chưa |
 | 1.7 | Kiểm độc lập, đánh giá giao diện, lệnh cho chủ | Không còn lỗi Cao, Trung; chủ đã có ảnh và lệnh | chưa |
@@ -82,7 +82,7 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 
 | Task | Việc | Xong khi | Trạng thái |
 |---|---|---|---|
-| 2.0 | ADR lượt 2 (một quyết định), câu cho phép | Chủ duyệt | chưa |
+| 2.0 | ADR lượt 2 (ba quyết định), trang ghép, câu cho phép | Chủ duyệt | chưa |
 | 2.1 | Khung giờ đón theo điểm đến | Đơn Phú Quốc theo khung riêng ở form lẫn cổng lưu, xác nhận; Khánh Hoà theo khung chung; quay về chung được | chưa |
 | 2.2 | Ngày bắt đầu thu phí đưa đón theo điểm đến | Hai đơn cùng ngày ở hai điểm đến: một có phí, một không; sổ vàng không sửa đáp án | chưa |
 | 2.3 | Ảnh gửi khách đọc dòng thương hiệu, khẩu hiệu của điểm đến | Ảnh Khánh Hoà y như trước; ảnh Phú Quốc mang chữ của Phú Quốc; hai hằng viết cứng đã gỡ | chưa |

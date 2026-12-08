@@ -18,6 +18,8 @@
 
 - **Chỉ ba thứ nhận giá trị riêng.** Mốc xếp xe và luật tài xế (`vc_dispatch_policy`), ba công tắc giờ đón, mức giảm phí theo cấp: không đụng; có bài kiểm ghim «hai điểm đến nhận cùng một giá trị».
 - **Dòng đang có của hai bảng giữ mã rỗng** và tiếp tục là giá trị chung; không gieo dòng riêng cho điểm đến nào.
+- **Khoá chống ghi đè và mốc «dòng mới nhất» hôm nay tính cho CẢ BẢNG** (`valid_from_at UNIQUE`; `phi-don-repo.ts` đọc dòng mới nhất; `phi-don-route.ts` so dòng hiện hành trước khi ghi). Từ bản này phải tính THEO PHẠM VI: dòng hiện hành của đúng điểm đến đang sửa (hoặc của «chung»). Hai người sửa hai phạm vi khác nhau không chặn nhau; hai người sửa cùng phạm vi thì người sau nhận 409 như hôm nay.
+- **Tham số `diemDen` của các route đọc nhận ba dạng:** một mã (tra riêng rồi chung), `chung` (đúng dòng chung, dùng cho màn cài đặt kể cả khi điểm đến mặc định đã đặt riêng), vắng (điểm đến mặc định).
 - **`ngayBatDauApPhiDon` và hàm tra khung giờ đón nhận điểm đến là tham số BẮT BUỘC,** để mọi chỗ gọi phải nói rõ đơn nào. Chỗ không có đơn (màn cài đặt, «Thử tra») truyền điểm đến người dùng đang chọn hoặc `null` cho «chung».
 - **Câu đọc ngày bắt đầu thu phí hôm nay không lọc `valid_from_at <= bây giờ`;** giữ đúng hành vi đó cho dòng chung, và áp cùng hành vi cho dòng riêng (không đổi nghĩa trong bản này).
 - **Sổ vàng phí đưa đón và mọi bài hiện có xanh nguyên, không sửa đáp án.**
@@ -44,9 +46,9 @@
 
 ### Task 0: ADR lượt 2 (cổng: chủ duyệt rồi mới làm Task 1)
 
-**Tệp:** tạo `docs/adr/ADR-<số kế tiếp>-cai-dat-theo-diem-den.md`; sửa `docs/adr/README.md`, `docs/quyen-hoan.json`. Chỉ dùng công cụ sửa tệp. Việc của phiên điều phối.
+**Tệp:** tạo `docs/adr/ADR-<số kế tiếp>-cai-dat-theo-diem-den.md`, `docs/superpowers/specs/2026-12-08-diem-den-luot-2/TRANG-GHEP.md`; sửa `docs/adr/README.md`, `docs/quyen-hoan.json`. Chỉ dùng công cụ sửa tệp. Việc của phiên điều phối.
 
-- [ ] **Bước 1: soạn ADR** một quyết định: Đ1 luật tra «riêng rồi chung» và cách quay về chung; Đ2 khung giờ đón theo điểm đến (mở rộng các ADR giờ đón; nơi đọc: form, cổng quyết định giờ đón); Đ3 ngày bắt đầu thu phí theo điểm đến (mở rộng ADR-0203 phần ngày áp, giữ ADR-0218 cách tính); Đ4 chữ trên ảnh gửi khách theo điểm đến; Đ5 danh sách thứ GIỮ CHUNG có tên (mốc xếp xe và luật tài xế, ba công tắc giờ đón, mức giảm phí theo cấp, chương trình miễn phí phạm vi «mọi dịch vụ», cấp đại lý) và điều kiện mở lại. Bảng «Chữ trên màn», Đối chiếu, Hệ quả, Hoàn tác (phát hành lại bản trước; dòng riêng để nguyên, không ai đọc). Dòng «Xây trên lỗ đang hở: HC-5.19».
+- [ ] **Bước 1: soạn ADR** BA quyết định (đúng trần một lượt duyệt), kèm trang ghép vì hai bảng chính sách dùng chung nhận thêm một chiều dữ liệu: Đ1 luật tra «riêng rồi chung», cách quay về chung, và khung giờ đón theo điểm đến (mở rộng các ADR giờ đón; nơi đọc: form, cổng quyết định giờ đón); Đ2 ngày bắt đầu thu phí theo điểm đến (mở rộng ADR-0203 phần ngày áp, giữ ADR-0218 cách tính; chạm tiền); Đ3 chữ trên ảnh gửi khách theo điểm đến. Điều phụ, không phải quyết định mới: danh sách thứ GIỮ CHUNG có tên (mốc xếp xe và luật tài xế, ba công tắc giờ đón, mức giảm phí theo cấp, chương trình miễn phí phạm vi «mọi dịch vụ», cấp đại lý) và điều kiện mở lại. Bảng «Chữ trên màn», Đối chiếu, Hệ quả, Hoàn tác (phát hành lại bản trước; dòng riêng để nguyên, không ai đọc). Dòng «Xây trên lỗ đang hở: HC-5.19».
 - [ ] **Bước 2: trình chủ;** ghi lời duyệt, câu cho phép; **lưu.**
 
 ### Task 1: khung giờ đón theo điểm đến
@@ -65,12 +67,12 @@ export function slotPolicyInsert(db, id, slotsJson, note, at, actorId, diemDen: 
 Migration: `ord_pickup_slot_policy` thêm `destination_code` (rỗng được), `use_common` (0/1, mặc định 0; chỉ có nghĩa khi có mã); `CHECK` dòng chung không mang `use_common`.
 
 - [ ] **Bước 0: kiểm kê lại** mọi chỗ đọc `ord_pickup_slot_policy` và `prc_transfer_fee_start` (`grep` tên bảng và tên hàm trong `src/`, `scripts/`, `web/`), mọi chỗ gọi `tinhPhiNhap`, mọi chỗ dùng `THUONG_HIEU`, `KHAU_HIEU`; đối chiếu với danh sách trong kế hoạch này; ghi sổ điều phối.
-- [ ] **Bước 1: bài kiểm đỏ:** (a) chỉ có dòng chung: tra với mọi điểm đến ra dòng chung, `rieng: false`; (b) đặt riêng cho PQ: tra PQ ra dòng riêng, tra mặc định ra dòng chung; (c) thêm dòng «dùng chung» cho PQ, rồi đổi dòng chung: tra PQ ra dòng chung MỚI; (d) dòng riêng có `slots_json` hỏng: route GET trả dòng chung, dòng chung hỏng nốt thì `KHUNG_MAC_DINH`; (e) cổng `POST /api/orders/:id/quyet-dinh` đổi giờ đón của đơn PQ kiểm theo khung của PQ, của đơn mặc định theo khung chung; (f) route ghi: người không giữ `settings.ops` ⇒ 403; mã điểm đến lạ ⇒ 400; nhật ký `pickup_slot_policy_changed` mang mã điểm đến.
+- [ ] **Bước 1: bài kiểm đỏ:** (a) chỉ có dòng chung: tra với mọi điểm đến ra dòng chung, `rieng: false`; (b) đặt riêng cho PQ: tra PQ ra dòng riêng, tra mặc định ra dòng chung; (c) thêm dòng «dùng chung» cho PQ, rồi đổi dòng chung: tra PQ ra dòng chung MỚI; (d) dòng riêng có `slots_json` hỏng: route GET trả dòng chung, dòng chung hỏng nốt thì `KHUNG_MAC_DINH`; (e) cổng `POST /api/orders/:id/quyet-dinh` đổi giờ đón của đơn PQ kiểm theo khung của PQ, của đơn mặc định theo khung chung; (f) route ghi: người không giữ `settings.ops` ⇒ 403; mã điểm đến lạ ⇒ 400; nhật ký `pickup_slot_policy_changed` mang mã điểm đến; (g) `GET …?diemDen=chung` trả dòng chung kể cả khi điểm đến mặc định đã đặt riêng; (h) hai lệnh ghi cho hai điểm đến khác nhau dựa trên cùng một lần đọc ⇒ cả hai được; hai lệnh cho cùng một điểm đến ⇒ lệnh sau 409; (i) bài ghim «giữ chung»: đơn của hai điểm đến nhận cùng mốc xếp xe (`ctx.mocToiThieu`), cùng kết quả ba công tắc giờ đón ở cổng xác nhận.
 - [ ] **Bước 2–4:** chạy đỏ; viết; chạy xanh; `npm run typecheck`; `npm run dict`. **Lưu** `git commit -m "Khung giờ đón theo điểm đến: tra riêng rồi chung"`.
 
 ### Task 2: ngày bắt đầu thu phí đưa đón theo điểm đến
 
-**Tệp:** tạo `migrations/<số kế tiếp>_ngay_thu_phi_theo_diem_den.sql`, `src/phi-don-theo-diem-den.test.ts`; sửa `src/modules/pricing/phi-don-repo.ts` (`ngayBatDauApPhiDon`, `batDauApMoiNhat`), `phi-don-route.ts`, `src/modules/orders/service.ts` (`tinhPhiNhap`), `src/modules/orders/index.ts` (route `phi-don-ap` và các chỗ gọi `tinhPhiNhap`).
+**Tệp:** tạo `migrations/<số kế tiếp>_ngay_thu_phi_theo_diem_den.sql`, `src/phi-don-theo-diem-den.test.ts`; sửa `src/modules/pricing/phi-don-repo.ts` (`ngayBatDauApPhiDon`, `batDauApMoiNhat`), `phi-don-route.ts` (BA chỗ đọc ngày áp: màn bảng phí, route đặt ngày, «Thử tra»), `src/modules/orders/service.ts` (`tinhPhiNhap`), `src/modules/orders/index.ts` (route `phi-don-ap` và các chỗ gọi `tinhPhiNhap`).
 
 **Giao diện mã (sinh ra):**
 ```ts
@@ -82,7 +84,7 @@ export const ngayBatDauApPhiDon = async (db: D1Database, diemDen: string | null)
 ```
 Migration: `prc_transfer_fee_start` thêm `destination_code`, `use_common` như Task 1. `pricing` không đọc bảng hay view của `locations`.
 
-- [ ] **Bước 1: bài kiểm đỏ** (`src/phi-don-theo-diem-den.test.ts`, route thật): (a) chỉ dòng chung: đơn PQ và đơn mặc định cùng ngày có phí như nhau; (b) PQ đặt ngày riêng ở tương lai: đơn PQ xác nhận hôm nay phí 0 (không dòng phí), đơn mặc định có phí như trước; (c) PQ quay về chung ⇒ như (a); (d) đơn PQ đã xác nhận có phí, sau đó PQ đặt ngày riêng ở tương lai ⇒ phí của đơn đó không đổi; (e) `GET /api/orders/phi-don-ap` vắng tham số bằng kết quả với mã mặc định; «Thử tra» nhận điểm đến; (f) người không giữ `admin.manage` đặt ngày ⇒ 403; nhật ký mang mã điểm đến. Thêm: mọi bài sổ vàng phí đưa đón hiện có chạy xanh với lời gọi đã thêm tham số, không sửa đáp án.
+- [ ] **Bước 1: bài kiểm đỏ** (`src/phi-don-theo-diem-den.test.ts`, route thật): (a) chỉ dòng chung: đơn PQ và đơn mặc định cùng ngày có phí như nhau; (b) PQ đặt ngày riêng ở tương lai: đơn PQ xác nhận hôm nay phí 0 (không dòng phí), đơn mặc định có phí như trước; (c) PQ quay về chung ⇒ như (a); (d) đơn PQ đã xác nhận có phí, sau đó PQ đặt ngày riêng ở tương lai ⇒ phí của đơn đó không đổi; (e) `GET /api/orders/phi-don-ap` vắng tham số bằng kết quả với mã mặc định; «Thử tra» nhận điểm đến; (f) người không giữ `admin.manage` đặt ngày ⇒ 403; nhật ký mang mã điểm đến; (g) khoá chống ghi đè theo phạm vi như Task 1 ca (h); (h) bài ghim «giữ chung»: mức giảm phí theo cấp của đơn hai điểm đến như nhau. Thêm: mọi bài sổ vàng phí đưa đón hiện có chạy xanh với lời gọi đã thêm tham số, không sửa đáp án.
 - [ ] **Bước 2–4:** chạy đỏ (typecheck chỉ ra mọi chỗ gọi thiếu tham số; đó là mục đích); viết; chạy xanh; `npm run dict`.
 - [ ] **Bước 5: quan sát chặn thật** tham số bắt buộc; ghi `docs/SO-HANG-RAO.md`. **Lưu** `git commit -m "Ngày bắt đầu thu phí đưa đón theo điểm đến; phí của đơn đã xác nhận không tính lại"`.
 
@@ -102,9 +104,9 @@ thuongHieu: string; khauHieu: string; // của điểm đến của đơn; trố
 
 ### Task 4: giao diện
 
-**Tệp:** sửa `web/diem-den.ts` (ô «Dòng thương hiệu», «Khẩu hiệu»; khối khung giờ đón chung và riêng), `web/phi-don.ts` (ô chọn điểm đến cho ngày bắt đầu thu), `web/order-form.ts` và `web/xac-nhan-don-ui.ts` (gọi khung giờ đón kèm điểm đến của đơn), bài giao diện.
+**Tệp:** sửa `web/diem-den.ts` (ô «Dòng thương hiệu», «Khẩu hiệu»; khối khung giờ đón chung và riêng), `web/phi-don.ts` (ô chọn điểm đến cho ngày bắt đầu thu), `web/order-form.ts` và `web/xac-nhan-don-ui.ts` (gọi khung giờ đón VÀ `GET /api/orders/phi-don-ap` kèm điểm đến của đơn), bài giao diện.
 
-- [ ] **Bước 1: bài kiểm đỏ** (DOM giả): một điểm đến ⇒ hai màn cài đặt không có ô chọn điểm đến, lưu gửi `diemDen: null`; hai điểm đến ⇒ có ô với lựa chọn đầu «Chung cho mọi điểm đến»; chọn một điểm đến đang dùng chung ⇒ hiện giá trị chung kèm chữ «Dùng giá trị chung» và nút đặt riêng; đang riêng ⇒ có lối quay về chung; form đặt đơn của đơn PQ gọi khung giờ đón với tham số PQ.
+- [ ] **Bước 1: bài kiểm đỏ** (DOM giả): một điểm đến ⇒ hai màn cài đặt không có ô chọn điểm đến, lưu gửi `diemDen: null`; hai điểm đến ⇒ có ô với lựa chọn đầu «Chung cho mọi điểm đến»; chọn một điểm đến đang dùng chung ⇒ hiện giá trị chung kèm chữ «Dùng giá trị chung» và nút đặt riêng; đang riêng ⇒ có lối quay về chung; form đặt đơn của đơn PQ gọi khung giờ đón và `phi-don-ap` với tham số PQ (khối phí đưa đón hiện hay ẩn theo ngày áp của PQ, không theo Khánh Hoà); đổi ô «Điểm đến» trên form thì gọi lại cả hai.
 - [ ] **Bước 2–4:** chạy đỏ; viết; `npm run build:web`; `npm run typecheck`. **Lưu.**
 
 ### Task 5: e2e, kịch bản Chrome, tài liệu
