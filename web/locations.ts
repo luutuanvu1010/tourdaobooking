@@ -216,7 +216,7 @@ function openEdit(l: Api.LocationDto, opener: HTMLElement | null): void {
       truong("Thứ tự", sort),
       truong("Chọn nhanh (1–99)", nhanh, { goiY: "Chọn nhanh: điền số (1–99) thì địa điểm này hiện thành nút bấm ở form Tạo đơn — dưới ô Nơi trả của chiều đi và ô Nơi đón của chiều về, xếp theo số nhỏ trước. Để trống nếu không cần." }),
       h("label", { class: "check" }, active, "Đang dùng"),
-      h("p", { class: "khoi-mo-ta" }, "Mã là định danh, không đổi được. Địa điểm đã dùng ở vai trò hồ sơ không xoá được — chỉ ngưng dùng."),
+      h("p", { class: "khoi-mo-ta" }, "Mã là định danh, không đổi được. Không dùng nữa thì bỏ tích «Đang dùng»; địa điểm còn đơn, chuyến xe hay hồ sơ đang dùng thì chưa xoá được."),
     ],
     nutGhi: save,
     opener,

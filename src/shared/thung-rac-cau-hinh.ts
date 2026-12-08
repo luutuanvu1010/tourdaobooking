@@ -101,9 +101,3 @@ export const laLoiGiayToDaAnDanh = (e: unknown): boolean => /\bda_an_danh:/.test
 export const CAU_XE_KHONG_O_THUNG_RAC = "Xe này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
 export const CAU_GIAY_TO_KHONG_O_THUNG_RAC = "Giấy tờ này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
 export const CAU_DIA_DIEM_KHONG_O_THUNG_RAC = "Địa điểm này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
-/**
- * Câu 503 của KHUNG route ADR-0247 khi phần thân nghiệp vụ chưa dựng (gói NỀN để lại; ba gói module thay bằng thân thật). Mã máy `chua_dung`. Người dùng chỉ thấy khi bản phát hành
- * lỡ mang khung chưa điền — gói GHÉP xoá hai hằng này khi không còn tệp route nào dùng (kế hoạch 2026-12-08, mục F9).
- */
-export const MA_CHUA_DUNG_XOA = "chua_dung";
-export const CAU_CHUA_DUNG_XOA = "Chức năng này chưa sẵn sàng. Thử lại sau.";

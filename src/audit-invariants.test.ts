@@ -6102,3 +6102,137 @@ test("R-ORD-TV1 (ADR-0213 Đ8, CẢNH BÁO): dòng chờ người quản lý cò
   assert.equal(violations(db, c), 2, "đơn đã huỷ mà dòng còn mở");
   assert.deepEqual(db.prepare(c.sql.replace(/\s+/g, " ").trim()).all().map((r) => Object.values(r as object)[0]).sort(), ["tv1-huy", "tv1-xn"]);
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// R-VH-XOA-1…4 (ADR-0247, migration 0203): xe, giấy tờ xe, giấy tờ của hồ sơ (người, tổ chức), địa điểm ở «Dữ liệu đã xoá». Bốn kiểm là LƯỚI cho dữ liệu sửa tay — dựng thô: bỏ khoá ngoại,
+// MỌI trigger của các bảng được gieo thẳng và chỉ mục «một dòng mở», để gieo theo mọi thứ tự như SQL gõ tay. Mọi tên / số GIẢ.
+// ---------------------------------------------------------------------------------------------------------------------
+const BANG_DAU_VH = {
+  xe: ["vc_vehicle_trash", "vehicle_id"],
+  giay_to_xe: ["vc_vehicle_document_trash", "vehicle_document_id"],
+  giay_to_nguoi: ["pty_person_document_trash", "person_document_id"],
+  giay_to_to_chuc: ["pty_organization_document_trash", "organization_document_id"],
+  dia_diem: ["loc_location_trash", "location_id"],
+} as const;
+function thoVanHanh(): DatabaseSync {
+  const db = build();
+  db.exec("PRAGMA foreign_keys = OFF");
+  boTrigger(db, ["vc_vehicle", "vc_vehicle_document", "pty_person_document", "pty_organization_document", "loc_location", "vc_trip_stop", "vc_leg_template", "vc_transfer_request", "ord_transfer_leg",
+    ...Object.values(BANG_DAU_VH).map(([bang]) => bang)]);
+  for (const [bang] of Object.values(BANG_DAU_VH)) db.exec(`DROP INDEX ${bang}_open_uq`);
+  return db;
+}
+let soVh = 0;
+/** Một dòng dấu «đã xoá» (mở, lúc xoá `luc` — mặc định T2) — chèn thẳng như SQL gõ tay. */
+function dauXoaVh(db: DatabaseSync, loai: keyof typeof BANG_DAU_VH, ma: string, luc = T2): string {
+  const [bang, cot] = BANG_DAU_VH[loai];
+  const id = `vhx-${++soVh}`;
+  db.prepare(`INSERT INTO ${bang} (id, ${cot}, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 's-admin', NULL, ?, 's-admin', ?, 's-admin')`).run(id, ma, luc, luc, luc);
+  return id;
+}
+function khoiPhucVh(db: DatabaseSync, loai: keyof typeof BANG_DAU_VH, id: string): void {
+  db.prepare(`UPDATE ${BANG_DAU_VH[loai][0]} SET restored_at = ?, restored_by = 's-admin', restore_reason = 'Lấy lại', updated_at = ? WHERE id = ?`).run(T4, T4, id);
+}
+const diaDiemVh = (db: DatabaseSync, id: string, active: 0 | 1): void => {
+  db.prepare("INSERT INTO loc_location (id, code, name, location_type_code, sort_order, active, created_at, updated_at) VALUES (?, ?, ?, 'OFFICE', 50, ?, ?, ?)").run(id, `DDVH_${id.toUpperCase().replace(/-/g, "_")}`, `Điểm ${id}`, active, T1, T1);
+};
+
+test("R-VH-XOA-1: hai dòng «đã xoá» cùng mở cho một bản ghi (chỉ mục *_open_uq bị gỡ) là vi phạm, đếm theo bản ghi, ở cả năm bảng dấu; dòng đã khôi phục không tính", () => {
+  const c = one("R-VH-XOA-1");
+  assert.equal(c.level, "fail");
+  const db = thoVanHanh();
+  const mo = (Object.keys(BANG_DAU_VH) as (keyof typeof BANG_DAU_VH)[]).map((loai) => [loai, dauXoaVh(db, loai, `${loai}-1`)] as const);
+  assert.equal(violations(db, c), 0, "mỗi bản ghi một dòng mở: sạch");
+  const cu = dauXoaVh(db, "xe", "xe-2");
+  khoiPhucVh(db, "xe", cu);
+  dauXoaVh(db, "xe", "xe-2");
+  assert.equal(violations(db, c), 0, "dòng cũ đã khôi phục + một dòng mở mới: sạch");
+  for (const [loai] of mo) dauXoaVh(db, loai, `${loai}-1`);
+  assert.equal(violations(db, c), 5, "mỗi bảng một bản ghi có hai dòng mở");
+  khoiPhucVh(db, "dia_diem", mo[4]![1]);
+  assert.equal(violations(db, c), 4, "khôi phục một trong hai dòng mở thì hết vi phạm");
+});
+
+test("R-VH-XOA-2: bản ghi ở «Dữ liệu đã xoá» mà không ở trạng thái nghỉ (xe chưa ngừng dùng, địa điểm còn dùng, dòng giấy tờ chưa huỷ) là vi phạm, đếm theo bản ghi; bản ghi nghỉ, đã khôi phục không tính", () => {
+  const c = one("R-VH-XOA-2");
+  assert.equal(c.level, "fail");
+  const db = thoVanHanh();
+  xe(db, "vh-xe-nghi", "79A90001", "retired");
+  xe(db, "vh-xe-chay", "79A90002", "active");
+  giayToXe(db, { id: "vh-gx-huy", xe: "vh-xe-chay", huy: true });
+  giayToXe(db, { id: "vh-gx-con", xe: "vh-xe-chay", type: "INSURANCE" });
+  giayToNguoi(db, { id: "vh-gn-huy", party: "pty-xa", huy: true });
+  giayToNguoi(db, { id: "vh-gn-con", party: "pty-xa", type: "GPLX" });
+  giayToToChuc(db, { id: "vh-gt-huy", party: "pty-xa" });
+  db.prepare("UPDATE pty_organization_document SET voided_at = ? WHERE id = 'vh-gt-huy'").run(T1);
+  giayToToChuc(db, { id: "vh-gt-con", party: "pty-xa", type: "GPKD2" });
+  diaDiemVh(db, "vh-dd-nghi", 0);
+  diaDiemVh(db, "vh-dd-dung", 1);
+  dauXoaVh(db, "xe", "vh-xe-nghi");
+  dauXoaVh(db, "giay_to_xe", "vh-gx-huy");
+  dauXoaVh(db, "giay_to_nguoi", "vh-gn-huy");
+  dauXoaVh(db, "giay_to_to_chuc", "vh-gt-huy");
+  dauXoaVh(db, "dia_diem", "vh-dd-nghi");
+  assert.equal(violations(db, c), 0, "năm bản ghi đã nghỉ ở «Dữ liệu đã xoá»: sạch");
+  const trXe = dauXoaVh(db, "xe", "vh-xe-chay");
+  dauXoaVh(db, "giay_to_xe", "vh-gx-con");
+  dauXoaVh(db, "giay_to_nguoi", "vh-gn-con");
+  dauXoaVh(db, "giay_to_to_chuc", "vh-gt-con");
+  dauXoaVh(db, "dia_diem", "vh-dd-dung");
+  assert.equal(violations(db, c), 5, "mỗi loại một bản ghi chưa nghỉ");
+  db.prepare("UPDATE loc_location SET active = 1 WHERE id = 'vh-dd-nghi'").run();
+  db.prepare("UPDATE pty_person_document SET voided_at = NULL WHERE id = 'vh-gn-huy'").run();
+  assert.equal(violations(db, c), 7, "bật lại địa điểm, bỏ dấu huỷ giấy tờ đang ở «Dữ liệu đã xoá» (SQL tay)");
+  khoiPhucVh(db, "xe", trXe);
+  assert.equal(violations(db, c), 6, "xe đã khôi phục không tính");
+});
+
+test("R-VH-XOA-2 dùng ĐÚNG điều kiện của năm trigger `*_trash_chua_tat` của migration 0203 (NEW. ⇒ x.) — sửa một bên quên bên kia ⇒ đỏ", () => {
+  const sql = sqlText(FILES.find((f) => f.endsWith("_thung_rac_van_hanh.sql"))!);
+  const kiem = gonCau(one("R-VH-XOA-2").sql);
+  for (const ten of ["vc_vehicle_trash_chua_tat", "vc_vehicle_document_trash_chua_tat", "xoa_gtn_trash_chua_tat", "xoa_gtt_trash_chua_tat", "xoa_dd_trash_chua_tat"]) {
+    const m = new RegExp(`CREATE TRIGGER ${ten} BEFORE INSERT ON \\w+\\s+WHEN NEW\\.restored_at IS NULL AND (NOT EXISTS [^;]+?)\\s+BEGIN SELECT RAISE\\(ABORT, 'chua_tat:`).exec(sql);
+    assert.ok(m, `không thấy trigger ${ten} ở 0203 — đổi dạng thì sửa bài này`);
+    assert.ok(kiem.includes(gonCau(m[1]!.replaceAll("NEW.", "x."))), `R-VH-XOA-2 lệch trigger ${ten}`);
+  }
+});
+
+test("R-VH-XOA-3: mẫu chặng, điểm dừng, đề nghị chuyển khách tạo SAU lúc địa điểm bị xoá là vi phạm, đếm theo dòng; dòng tạo trước, địa điểm đã khôi phục, dòng trỏ địa điểm khác không tính", () => {
+  const c = one("R-VH-XOA-3");
+  assert.equal(c.level, "fail");
+  const db = thoVanHanh();
+  diaDiemVh(db, "vh-ben", 0);
+  diaDiemVh(db, "vh-khac", 1);
+  const mau = (id: string, code: string, loc: string, at: string) =>
+    db.prepare("INSERT INTO vc_leg_template (id, code, mode, return_time_hint, default_dropoff_location_id, valid_from_at, created_at, updated_at) VALUES (?, ?, 'ONE_WAY', NULL, ?, ?, ?, ?)").run(id, code, loc, at, at, at);
+  mau("vh-m1", "VH1", "vh-ben", T1);
+  const diem = diemTho(db, { trip: "vh-tr-1", loc: "vh-ben" }); // tạo lúc T1
+  const dn = deNghiTho(db, { from: "vh-tr-1", to: "vh-tr-2", scope: "ONBOARD" });
+  db.prepare("UPDATE vc_transfer_request SET meet_location_id = 'vh-ben', meet_place_text = NULL, created_at = ? WHERE id = ?").run(T1, dn.id);
+  const tr = dauXoaVh(db, "dia_diem", "vh-ben", T2);
+  mau("vh-m2", "VH2", "vh-khac", T3);
+  diemTho(db, { trip: "vh-tr-1", seq: 2, loc: "vh-khac" });
+  assert.equal(violations(db, c), 0, "dòng tạo trước lúc xoá, dòng trỏ địa điểm khác: sạch");
+  mau("vh-m3", "VH1", "vh-ben", T3);
+  db.prepare("UPDATE vc_trip_stop SET created_at = ? WHERE id = ?").run(T3, diem);
+  db.prepare("UPDATE vc_transfer_request SET created_at = ? WHERE id = ?").run(T3, dn.id);
+  assert.equal(violations(db, c), 3, "mẫu chặng, điểm dừng, đề nghị tạo sau lúc xoá — mỗi dòng một");
+  khoiPhucVh(db, "dia_diem", tr);
+  assert.equal(violations(db, c), 0, "địa điểm đã khôi phục");
+});
+
+test("R-VH-XOA-4 (CẢNH BÁO): chặng còn mở của đơn tạo SAU lúc địa điểm đón / trả bị xoá thì báo, đếm theo dòng; chặng tạo trước, chặng đã đóng không tính", () => {
+  const c = one("R-VH-XOA-4");
+  assert.equal(c.level, "warn", "dữ liệu không phân biệt chắc chặng chọn mới với chặng đơn cũ lưu lại (ADR-0247 Bổ sung 1) — chỉ cảnh báo");
+  const db = thoVanHanh();
+  diaDiemVh(db, "vh-dd", 0);
+  const chen = (id: string, order: string, o: { dong?: boolean; luc: string }) =>
+    db.prepare(`INSERT INTO ord_transfer_leg (id, order_id, order_service_id, direction, pickup_date, pickup_time, pickup_location_id, pickup_place, dropoff_place, closed_at, close_reason_code, created_at, updated_at)
+        VALUES (?, ?, ?, 'OUT', '2026-10-05', '09:00', 'vh-dd', NULL, 'Bến', ?, ?, ?, ?)`).run(id, order, `${order}-sv`, o.dong ? T4 : null, o.dong ? "KHAC" : null, o.luc, o.luc);
+  chen("vh-leg-cu", "vh-o-1", { luc: T1 });
+  dauXoaVh(db, "dia_diem", "vh-dd", T2);
+  chen("vh-leg-dong", "vh-o-2", { luc: T3, dong: true });
+  assert.equal(violations(db, c), 0, "chặng tạo trước lúc xoá, chặng đã đóng: sạch");
+  chen("vh-leg-moi", "vh-o-3", { luc: T3 });
+  assert.equal(violations(db, c), 1, "chặng mở tạo sau lúc xoá");
+});

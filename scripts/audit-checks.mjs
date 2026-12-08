@@ -2450,6 +2450,52 @@ export const CHECKS = [
     level: "fail",
     note: "ruling 7 (ADR-0238 Phần 3): dòng cấu hình mới trỏ bản ghi đã xoá — lệnh thiếu cổng hoặc SQL gõ tay; trình chủ dự án, không tự sửa dữ liệu (Toàn quyền khôi phục bản ghi rồi xử lý dòng)",
   },
+  // R-VH-XOA-1…4 (ADR-0247, migration 0203; khuôn R-CTL-XOA-1, R-CH-XOA-1): xe, giấy tờ xe, giấy tờ của hồ sơ (người, tổ chức), địa điểm ở «Dữ liệu đã xoá» = dòng mở ở năm bảng dấu
+  // (đọc view công bố v_*_trash; riêng R-VH-XOA-1 đọc bảng dấu vì view đã lọc dòng mở). Lớp chặn: chỉ mục duy nhất một phần `*_open_uq`, trigger «đã nghỉ mới vào được» `*_trash_chua_tat`,
+  // trigger khoá bản ghi gốc, cổng ghi 410 của máy chủ. Bốn kiểm là LƯỚI cho dữ liệu sửa tay và cho hai chỗ ADR-0247 Đ7 nói «chỉ có lớp máy chủ và bài soát dữ liệu»: bảng vc_* trỏ địa
+  // điểm và chặng đưa đón của đơn. Vế trạng thái của R-VH-XOA-2 chép ĐÚNG điều kiện WHEN của năm trigger `*_trash_chua_tat` (NEW. ⇒ x.) — bài src/audit-invariants.test.ts so từng chữ.
+  {
+    code: "R-VH-XOA-1",
+    what: "mỗi xe, dòng giấy tờ, địa điểm có tối đa một dòng «đã xoá» đang mở",
+    sql: `SELECT ${[["vc_vehicle_trash", "vehicle_id"], ["vc_vehicle_document_trash", "vehicle_document_id"], ["pty_person_document_trash", "person_document_id"], ["pty_organization_document_trash", "organization_document_id"], ["loc_location_trash", "location_id"]]
+      .map(([bang, cot]) => `(SELECT count(*) FROM (SELECT t.${cot} FROM ${bang} t WHERE t.restored_at IS NULL GROUP BY t.${cot} HAVING count(*) > 1))`).join("\n      + ")}`,
+    level: "fail",
+    note: "ADR-0247: chỉ mục *_open_uq bị gỡ hoặc SQL gõ tay — khôi phục một lần sẽ để lại dòng mở thứ hai; trình chủ dự án, không tự sửa dữ liệu",
+  },
+  {
+    code: "R-VH-XOA-2",
+    what: "bản ghi ở «Dữ liệu đã xoá» vẫn ở trạng thái nghỉ: xe đã ngừng dùng, địa điểm đã ngưng dùng, dòng giấy tờ (xe, người, tổ chức) đã huỷ",
+    sql: `SELECT (SELECT count(*) FROM v_vc_vehicle_trash x WHERE NOT EXISTS (SELECT 1 FROM vc_vehicle v WHERE v.id = x.vehicle_id AND v.status = 'retired'))
+      + (SELECT count(*) FROM v_vc_vehicle_document_trash x WHERE NOT EXISTS (SELECT 1 FROM vc_vehicle_document d WHERE d.id = x.vehicle_document_id AND d.voided_at IS NOT NULL))
+      + (SELECT count(*) FROM v_pty_person_document_trash x WHERE NOT EXISTS (SELECT 1 FROM pty_person_document d WHERE d.id = x.person_document_id AND d.voided_at IS NOT NULL))
+      + (SELECT count(*) FROM v_pty_organization_document_trash x WHERE NOT EXISTS (SELECT 1 FROM pty_organization_document d WHERE d.id = x.organization_document_id AND d.voided_at IS NOT NULL))
+      + (SELECT count(*) FROM v_loc_location_trash x WHERE NOT EXISTS (SELECT 1 FROM loc_location l WHERE l.id = x.location_id AND l.active = 0))`,
+    level: "fail",
+    note: "ADR-0247 Đ3: bản ghi đã xoá bị bật lại / bỏ dấu huỷ (SQL tay, trigger bị gỡ) — khôi phục xong sẽ dùng ngay, giấy tờ có thể thành hiện hành mà không ai thấy; trình chủ dự án, không tự sửa dữ liệu",
+  },
+  // R-VH-XOA-3: mẫu chặng, điểm dừng của chuyến, đề nghị chuyển khách (ba bảng vc_* trỏ địa điểm, KHÔNG có trigger — ADR-0247 Đ7) TẠO SAU lúc địa điểm vào «Dữ liệu đã xoá». Không
+  // còn đường hợp lệ nào: lệnh Xoá địa điểm chỉ chạy khi không còn chặng mở của đơn chưa xong (KỂ CẢ đơn đang ở «Dữ liệu đã xoá» — người điều phối 08/12, tiền lệ dịch vụ), điểm dừng của
+  // chuyến chưa kết thúc, mẫu chặng hiện hành / hẹn áp, đề nghị đang chờ; mọi route ghi ba bảng này nhận mã địa điểm đều có cổng 410 «dia_diem» ⇒ fail. Mốc so bằng julianday như R-CH-XOA-1.
+  {
+    code: "R-VH-XOA-3",
+    what: "không mẫu chặng, điểm dừng của chuyến hay đề nghị chuyển khách nào tạo sau lúc địa điểm nó trỏ tới bị xoá",
+    sql: `SELECT (SELECT count(*) FROM vc_leg_template c JOIN v_loc_location_trash t ON t.location_id = c.default_dropoff_location_id WHERE julianday(c.created_at) > julianday(t.deleted_at))
+      + (SELECT count(*) FROM vc_trip_stop c JOIN v_loc_location_trash t ON t.location_id = c.location_id WHERE julianday(c.created_at) > julianday(t.deleted_at))
+      + (SELECT count(*) FROM vc_transfer_request c JOIN v_loc_location_trash t ON t.location_id = c.meet_location_id WHERE julianday(c.created_at) > julianday(t.deleted_at))`,
+    level: "fail",
+    note: "ADR-0247 Đ7 (bảng vc_* trỏ địa điểm không có trigger): lệnh thiếu cổng 410 hoặc SQL gõ tay; trình chủ dự án, không tự sửa dữ liệu (Quản trị hệ thống khôi phục địa điểm rồi đổi điểm ở màn xử lý)",
+  },
+  // R-VH-XOA-4 (CẢNH BÁO): chặng đưa đón CÒN MỞ của đơn TẠO SAU lúc địa điểm vào «Dữ liệu đã xoá». Không fail vì dữ liệu không phân biệt chắc dòng «chọn mới» với dòng chép lại: đơn cũ giữ
+  // điểm từ trước khi xoá vẫn sửa được phần khác (ADR-0247 Bổ sung 1) và chặng của đơn nháp được lưu lại bằng xoá rồi chèn (ADR-0047) nên mang giờ tạo mới. «Chọn mới» địa điểm đã xoá bị
+  // luật «điểm đã ngưng dùng» chặn ở máy chủ (400) — dòng ở đây cần người rà.
+  {
+    code: "R-VH-XOA-4",
+    what: "chặng đưa đón còn mở của đơn tạo sau lúc địa điểm đón hoặc trả của nó bị xoá (cần người rà: đơn cũ lưu lại hay chọn mới)",
+    sql: `SELECT count(*) FROM ord_transfer_leg c JOIN v_loc_location_trash t ON t.location_id IN (c.pickup_location_id, c.dropoff_location_id)
+      WHERE c.closed_at IS NULL AND julianday(c.created_at) > julianday(t.deleted_at)`,
+    level: "warn",
+    note: "cảnh báo (không chặn phát hành): ADR-0247 Đ7, Bổ sung 1 — mở đơn, đổi sang địa điểm đang dùng nếu dòng là chọn mới; trình chủ dự án, không tự sửa dữ liệu",
+  },
   // R-CTL-1 (ADR-0058, NT-A11; ADR-0242 Đ1.3): dịch vụ ĐANG BÁN (không bị catalog_override.hidden = 1, không ở Thùng rác) mà CHƯA PHÂN LOẠI — không có dòng gán hiện hành
   // (seq lớn nhất của service_code), hoặc dòng hiện hành có group_code NULL, hoặc trỏ tới nhóm đang TẮT (form đơn hiện nó là "Chưa phân loại"). Từ ADR-0242 «đang bán» chỉ do công tắc
   // Ngừng bán quyết (in_sheet luôn 1 sau migration 0201 — không còn dùng). Dịch vụ mới thêm trên Nền tảng ở lại "Chưa phân loại" cho tới khi Quản trị gán — tình trạng nghiệp vụ hợp lệ,

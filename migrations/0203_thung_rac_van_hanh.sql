@@ -51,7 +51,8 @@
 --   vc_unavailability: chèn khung bận của xe → CHẶN; rút khung (UPDATE) → đi qua (điều kiện Xoá: không còn khung chưa rút ở tương lai; cổng máy chủ 410 là lớp chặn).
 --   pty_person_document: update_person_document, void_person_document (sửa sai) → CHẶN khi dòng đã xoá (trigger *_voided có sẵn cũng chặn — dòng đã huỷ);
 --     gop_huy_giay_to → không với tới (chỉ dòng chưa huỷ); an_danh_giay_to → MIỄN CÓ TÊN (mục (3)); insert / gop_chep_giay_to → đi qua (không nối dòng đã xoá).
---   pty_organization_document: hôm nay chỉ có câu chèn của lô duyệt phiếu đăng ký (dk giấy tờ tổ chức — tự nối dòng hiện hành chưa huỷ) → không với tới dòng đã xoá.
+--   pty_organization_document: câu chèn của lô duyệt phiếu đăng ký (dk giấy tờ tổ chức — tự nối dòng hiện hành chưa huỷ) → không với tới dòng đã xoá; câu huỷ dòng của CHÍNH lô Xoá
+--     (gói Hồ sơ, parties/giay-to-thung-rac-repo.ts — chỉ dòng chưa huỷ, đứng TRƯỚC câu chèn dấu) → không với tới dòng đã xoá (dòng đã xoá luôn đã huỷ). Sửa chú thích 2026-12-08 (gói GHÉP).
 --   loc_location: update_location (PUT /api/locations/:id) → CHẶN khi địa điểm đã xoá. Không câu sửa nào khác.
 --   pty_party_role: insert_role, gop_mo_vai, vai mở từ phiếu đăng ký → CHẶN khi gắn địa điểm đã xoá; reopen_role → CHẶN; end_role, gop_dong_vai (rút ngắn) → đi qua.
 --     Hệ quả cho điều kiện Xoá địa điểm (gói Hồ sơ): phải đếm mọi dòng vai CHƯA KẾT THÚC gắn địa điểm (valid_to_date IS NULL hoặc còn ở tương lai), không chỉ dòng mở —

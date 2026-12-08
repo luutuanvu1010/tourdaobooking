@@ -298,7 +298,6 @@ export const CHUA_NHAY_HO_SO = {};
 
 /** Route ĐÃ ĐỌC mã và KHÔNG đọc tên / số liên lạc / giấy tờ của hồ sơ — ghi tay, CHỈ cho route máy không tự xếp được. Route có tên mà máy tự xếp được ⇒ đỏ «thừa». */
 export const KHONG_DOC_HO_SO = {
-  "GET /api/van-chuyen/thung-rac": "khối «Xe», «Giấy tờ xe» của trang «Dữ liệu đã xoá» (ADR-0247, chỉ ô data.restore): biển số, tên xe, loại và hạn giấy tờ, lúc xoá, lý do; người xoá là TÊN TÀI KHOẢN qua ctx.nhanNhanVien (như khối Dịch vụ) — không tên chủ xe, không số giấy tờ, không đọc bảng hồ sơ",
   "GET /api/account/passkeys": "khoá Face ID của chính người gọi (khung thử tắt Face ID ⇒ 503)",
   "GET /api/anh-ban-giao/anh/:anhId": "byte một ảnh bàn giao (tham số giả ⇒ 404 mọi ghế) — thân là ảnh, không tên / số liên lạc",
   "GET /api/bang-tin": "kênh WebSocket Bảng tin (khung thử không mở được — 426)",

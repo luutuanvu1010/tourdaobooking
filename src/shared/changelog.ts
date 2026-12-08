@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0247 (nút «Xoá» cho xe, giấy tờ, địa điểm — chủ chưa duyệt lúc soạn mục này). CÓ MIGRATION 0203 (năm bảng dấu đã xoá cùng trigger) ⇒ lần triển khai có bước áp thay đổi
+    // dữ liệu; đổi màn xe, Danh bạ, Địa điểm, «Dữ liệu đã xoá» ⇒ cần triển khai. Số 3.81 = sau 3.80 (mục đầu của bản chính lúc soạn, 08/12); bước A.0 đặt lại số và ngày nếu nhánh khác nhập trước.
+    version: "3.81",
+    date: "2026-12-08",
+    items: [
+      { kind: "moi", text: "Quản trị có «Quyền xoá» xoá được xe, giấy tờ của xe, giấy tờ trong hồ sơ Danh bạ và địa điểm; máy tự ngừng dùng hoặc huỷ dòng rồi mới xoá." },
+      { kind: "moi", text: "Xe, địa điểm còn đang dùng (chuyến chưa chạy xong, đơn chưa xong…) thì chưa xoá được; hộp nói rõ còn vướng gì và mở đúng màn để xử lý." },
+      { kind: "moi", text: "Quản trị hệ thống xem và «Khôi phục» xe, giấy tờ, địa điểm đã xoá ở trang «Dữ liệu đã xoá»; chuyến và đơn cũ vẫn hiện biển số, tên địa điểm." },
+    ],
+  },
+  {
     // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong (chủ «Duyệt cả ba»); phần xem như theo ADR-0244 (chủ duyệt 08/12 «Duyệt, …»); câu hộp Xoá chủ chọn lại cùng lời duyệt.
     // Không migration; thêm trường `error.vuong` vào 409 «còn vướng» (chỉ thêm), đổi quyền hiệu lực của chế độ xem như, đổi giao diện ⇒ cần triển khai.
     version: "3.80",

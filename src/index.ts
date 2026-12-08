@@ -428,7 +428,7 @@ async function cauGacMuc(db: D1Database, ma: string): Promise<D1PreparedStatemen
  * `ctx.*CauHinh*`. Xe: chuyến chưa kết thúc, khung bận chưa rút ở tương lai (van-chuyen). Giấy tờ (xe, người, tổ chức): KHÔNG có điều kiện «còn vướng» nào — danh sách rỗng, không câu gác (dòng
  * đã có dòng gia hạn, dòng đã ẩn danh là trạng thái của CHÍNH dòng, route xét). Địa điểm: mỗi điều kiện ở module chủ dữ liệu của nó — chặng của đơn chưa xong (orders); điểm dừng của chuyến
  * chưa kết thúc, mẫu chặng hiện hành, đề nghị chuyển khách đang chờ (van-chuyen); vai chưa kết thúc gắn địa điểm (parties); phân công đang mở (dispatch). locations không đọc bảng của module
- * nào. Hàm đếm / gác của gói chưa dựng ném `chua_dung:` ⇒ router trả 503 (từ chối kín).
+ * nào. Mọi hàm đếm / gác của năm loại đã dựng (gói ghép 2026-12-08); loại lạ vẫn ném ở cuối hàm ⇒ router trả 503 (từ chối kín).
  */
 async function demVuongXeGhep(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
   return demVuongXe(db, ma, vnToday(new Date()), new Date().toISOString());

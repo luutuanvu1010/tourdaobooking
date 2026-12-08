@@ -1,15 +1,14 @@
 // ADR-0247 (gói NỀN, 2026-12-08) — KHUNG route «Xoá» / «Khôi phục» / «Dữ liệu đã xoá» của xe, giấy tờ xe, giấy tờ của hồ sơ, địa điểm qua ROUTE THẬT (khung tests/audit/harness.mjs —
 // router + mọi module trên SQLite dựng từ migrations, gốc lắp ráp thật). Bài này ghim CỔNG QUYỀN và thứ tự mã đã chốt (kế hoạch docs/superpowers/plans/2026-12-08-nut-xoa-xe-giay-to-dia-diem.md,
 // mục F7): 403 thiếu ô `data.trash` → 404 → 403 ngoài phạm vi (ADR-0247 Đ2, tiêu chí 5: Kế toán, Quản lý bán hàng có «Quyền xoá» vẫn bị từ chối) → 400 lý do → 409 đã xoá; Khôi phục và
-// danh sách: chỉ ô `data.restore`. Sau các cổng đó thân nghiệp vụ CHƯA dựng: route trả 503 `chua_dung` — các dòng `KHUNG(...)` dưới đây ghim điều đó; gói Vận chuyển / Hồ sơ / Địa điểm dựng
-// thân thật thì những dòng ấy ĐỎ, thay bằng kết quả thật (các dòng cổng quyền giữ nguyên). Cuối tệp: các hàm ĐỌC dấu của ba tệp repo chạy trên lược đồ thật.
+// danh sách: chỉ ô `data.restore`. Thân nghiệp vụ đã dựng ở ba gói module (gói GHÉP 2026-12-08 bỏ các dòng `KHUNG(...)` ghim 503 `chua_dung`); ca thật của thân nằm ở bài của từng gói
+// (src/modules/van-chuyen/thung-rac-xe.test.ts, src/modules/parties/giay-to-thung-rac.test.ts, src/modules/locations/thung-rac.test.ts). Cuối tệp: các hàm ĐỌC dấu của ba tệp repo chạy trên lược đồ thật.
 // Tên, số ở đây là dữ liệu GIẢ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { seedStaff, world } from "../tests/audit/harness.mjs";
 import { CAU_NGOAI_PHAM_VI_THEO_LOAI, CAU_TU_CHOI_XOA } from "./shared/quyen-xoa.ts";
-import { MA_CHUA_DUNG_XOA } from "./shared/thung-rac-cau-hinh.ts";
 import { giayToXeTrongThungRac, laVaDongMoThungRacXe, maGiayToXeDaXoa, maXeDaXoa, xeTrongThungRac } from "./modules/van-chuyen/thung-rac-repo.ts";
 import { giayToNguoiTrongThungRac, giayToToChucTrongThungRac, maGiayToNguoiDaXoa, maGiayToToChucDaXoa } from "./modules/parties/giay-to-thung-rac-repo.ts";
 import { diaDiemTrongThungRac, laVaDongMoThungRacDiaDiem, maDiaDiemDaXoa } from "./modules/locations/thung-rac-repo.ts";
@@ -56,14 +55,6 @@ function setup() {
 type W = ReturnType<typeof setup>["w"];
 const goi = (w: W, as: string, method: string, duong: string, body?: unknown) => w.call(method, duong, { as, body });
 const ma = (r: { json: any }) => r.json?.error?.code as string | undefined;
-/** Thân nghiệp vụ chưa dựng: 503 `chua_dung`. Gói module dựng thân thật thì dòng gọi hàm này đỏ — thay bằng kết quả thật. */
-const KHUNG = (r: { status: number; json: any; text: string }, viec: string) => {
-  assert.equal(r.status, 503, `${viec}: ${r.text}`);
-  assert.equal(ma(r), MA_CHUA_DUNG_XOA, viec);
-};
-/** Đường dẫn của gói ĐÃ dựng thân thật — các dòng KHUNG bỏ qua chúng; ca thật nằm ở bài của gói (địa điểm: src/modules/locations/thung-rac.test.ts). Gói nào dựng xong thì thêm tiền tố của mình. */
-const DA_DUNG_THAN: readonly string[] = ["/api/locations/", "/api/van-chuyen/", "/api/parties/"]; // van-chuyen: ca thật ở src/modules/van-chuyen/thung-rac-xe.test.ts; parties: src/modules/parties/giay-to-thung-rac.test.ts
-const conKhung = (duong: string): boolean => !DA_DUNG_THAN.some((p) => duong.startsWith(p));
 const dau = (run: ReturnType<typeof setup>["run"], bang: string, cot: string, id: string) =>
   run(`INSERT INTO ${bang} (id, ${cot}, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 'nguoi-xoa', NULL, ?, 'nguoi-xoa', ?, 'nguoi-xoa')`, `dau-${id}`, id, T, T, T);
 
@@ -104,13 +95,10 @@ test("Xoá (năm loại): thiếu «Quyền xoá» ⇒ 403 khong_co_quyen_xoa TR
   assert.equal(w.q("SELECT (SELECT count(*) FROM vc_vehicle_trash) + (SELECT count(*) FROM vc_vehicle_document_trash) + (SELECT count(*) FROM pty_person_document_trash) + (SELECT count(*) FROM pty_organization_document_trash) + (SELECT count(*) FROM loc_location_trash) AS n")[0].n, 0, "không lệnh nào ghi dấu");
 });
 
-test("Xoá: Quản trị có «Quyền xoá» và Quản trị hệ thống qua đủ cổng quyền; lý do sai kiểu ⇒ 400 (xe, giấy tờ xe, địa điểm); thân nghiệp vụ chưa dựng ⇒ 503 chua_dung", async () => {
+test("Xoá: Quản trị có «Quyền xoá» qua đủ cổng quyền tới cổng lý do — lý do sai kiểu ⇒ 400 (xe, giấy tờ xe, địa điểm)", async () => {
   const { w } = setup();
   for (const x of XOA) {
     if (!x.ten.startsWith("giấy tờ của")) assert.equal((await goi(w, QT, "POST", x.duong, { lyDo: 5 })).status, 400, `${x.ten}: lý do không phải chữ`);
-    if (!conKhung(x.duong)) continue;
-    KHUNG(await goi(w, QT, "POST", x.duong, { lyDo: "Nhập nhầm" }), `${x.ten} — Quản trị có Quyền xoá`);
-    KHUNG(await goi(w, SUP, "POST", x.duong, {}), `${x.ten} — Quản trị hệ thống, không nêu lý do`);
   }
 });
 
@@ -152,7 +140,7 @@ test("giấy tờ của hồ sơ: luật cấp bậc — Quản trị có «Quy�
   assert.equal((await goi(w, KT, "POST", `/api/parties/${KHACH}/documents/${GTN}/xoa`, {})).status, 403, "ghế ngoài phạm vi vẫn 403, không dò được hồ sơ nào đã xoá");
 });
 
-test("Khôi phục và danh sách «Dữ liệu đã xoá»: chỉ ô data.restore — Quản trị (kể cả có «Quyền xoá»), Kế toán, Quản lý bán hàng ⇒ 403; Quản trị hệ thống: mã không có ⇒ 404, còn lại tới thân chưa dựng (503 chua_dung)", async () => {
+test("Khôi phục và danh sách «Dữ liệu đã xoá»: chỉ ô data.restore — Quản trị (kể cả có «Quyền xoá»), Kế toán, Quản lý bán hàng ⇒ 403; Quản trị hệ thống: mã không có ⇒ 404", async () => {
   const { w } = setup();
   for (const ghe of [QT, ADM, KT, QL]) {
     for (const d of DANH_SACH) assert.equal((await goi(w, ghe, "GET", d)).status, 403, `${ghe} GET ${d}`);
@@ -162,10 +150,8 @@ test("Khôi phục và danh sách «Dữ liệu đã xoá»: chỉ ô data.resto
       assert.equal(ma(r), "forbidden");
     }
   }
-  for (const d of DANH_SACH) if (conKhung(d)) KHUNG(await goi(w, SUP, "GET", d), `GET ${d}`);
   for (const k of KHOI_PHUC) {
     assert.equal((await goi(w, SUP, "POST", k.khongCo, { lyDo: "Xoá nhầm, lấy lại" })).status, 404, `${k.ten}: mã không có`);
-    if (conKhung(k.duong)) KHUNG(await goi(w, SUP, "POST", k.duong, { lyDo: "Xoá nhầm, lấy lại" }), `khôi phục ${k.ten}`);
   }
 });
 
