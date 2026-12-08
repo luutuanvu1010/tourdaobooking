@@ -9,6 +9,7 @@ import { route, type AppModule } from "../../shared/router";
 import { findLocation, insertLocationStatement, listLocationTypes, listLocations, locationTypeExists, updateLocationStatement, type LocationRow } from "./repository";
 import { validateLocationCreate, validateLocationUpdate } from "./rules";
 import { MA_NGOAI_VUNG, kiemThanVungSua, kiemThanVungTao } from "./vung-rules";
+import { thungRacDiaDiemRoutes } from "./thung-rac-route";
 import { findVung, insertVungStatement, khuVucCuaDiaDiem, listVung, listVungDangBat, updateVungStatement, vungDangBatTonTai, type VungRow } from "./vung-repo";
 
 const toDto = (r: LocationRow): LocationDto => ({
@@ -40,6 +41,9 @@ export function khuVucCuaDiaDiemDanhMuc(db: D1Database, ids: readonly string[]):
   return khuVucCuaDiaDiem(db, ids);
 }
 
+// ADR-0247 (gói NỀN): dấu «đã xoá» của địa điểm — cổng ghi `ctx.chanGhiCauHinhDaXoa("dia_diem", …)` và tập mã đã xoá cho module khác lọc ô chọn. CHỈ gốc lắp ráp gọi.
+export { diaDiemTrongThungRac, maDiaDiemDaXoa } from "./thung-rac-repo";
+
 const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy địa điểm.");
 const BAD_TYPE = () => error(400, "invalid_input", "Loại địa điểm không tồn tại.");
 const BAD_ZONE = () => error(400, "invalid_input", "Khu vực đón không có hoặc đã ngưng dùng.");
@@ -49,7 +53,9 @@ const CHI_QUAN_TRI = () => error(403, "forbidden", "Chỉ quản trị viên đ�
 export const locationsModule: AppModule = {
   name: "locations",
   routes: [
-    // Mọi tài khoản đăng nhập đọc được danh sách (nhãn không nhạy cảm; người làm việc ngoài hiện trường cũng cần thấy tên nơi).
+    ...thungRacDiaDiemRoutes(), // ADR-0247: Xoá / Khôi phục địa điểm và khối «Địa điểm» của trang «Dữ liệu đã xoá» (thung-rac-route.ts; TEP_ROUTE_PHU)
+    // Mọi tài khoản đăng nhập đọc được danh sách (nhãn không nhạy cảm; người làm việc ngoài hiện trường cũng cần thấy tên nơi). Địa điểm đã xoá KHÔNG có (ADR-0247 Đ1 — lọc ở `listLocations`);
+    // số địa điểm của khu vực (`listVung`) vẫn tính địa điểm đã xoá (ADR-0247 «Hệ quả»).
     route("GET", "/api/locations", "staff", async ({ env }) => {
       const [rows, types, zones] = await Promise.all([listLocations(env.DB), listLocationTypes(env.DB), listVung(env.DB)]);
       return json({ locations: rows.map(toDto), types, zones: zones.map(vungToDto) } satisfies LocationListResponse);
@@ -74,11 +80,14 @@ export const locationsModule: AppModule = {
       return json({ location: toDto((await findLocation(env.DB, id))!) } satisfies LocationResponse, 201, { location: "/locations" });
     }),
 
-    route("PUT", "/api/locations/:id", "admin", async ({ request, env, params, staff }) => {
+    route("PUT", "/api/locations/:id", "admin", async ({ request, env, params, staff, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
       const id = params.id!;
       const current = UUID_RE.test(id) ? await findLocation(env.DB, id) : null;
       if (!current) return NOT_FOUND();
+      // ADR-0247 Đ7: địa điểm đang ở «Dữ liệu đã xoá» ⇒ 410 (lớp hai: trigger xoa_dd_sua_loc_location — router dịch `da_xoa:` ra 410).
+      const daXoa = await chanGhiCauHinhDaXoa("dia_diem", id);
+      if (daXoa) return daXoa;
       const parsed = validateLocationUpdate(await readJson(request));
       if (!parsed.ok) return error(400, "invalid_input", parsed.message);
       if (!(await locationTypeExists(env.DB, parsed.value.locationTypeCode))) return BAD_TYPE();

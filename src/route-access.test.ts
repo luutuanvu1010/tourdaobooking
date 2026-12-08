@@ -166,6 +166,19 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "POST", path: "/api/pricing/muc-ta/:code/khoi-phuc", access: "office" },
   { method: "POST", path: "/api/pricing/hoa-hong/:id/xoa", access: "office" },
   { method: "POST", path: "/api/pricing/hoa-hong/:id/khoi-phuc", access: "office" },
+  // ADR-0247 (gói NỀN, 8/12/2026): Xoá / Khôi phục xe, giấy tờ xe, giấy tờ của hồ sơ (người và tổ chức chung đường dẫn), địa điểm và ba route của trang «Dữ liệu đã xoá» — cổng office;
+  // thân hỏi data.restore (danh sách, khôi phục) / data.trash rồi quyenXoaXe, quyenXoaGiayToXe, quyenXoaGiayToNguoi | quyenXoaGiayToToChuc, quyenXoaDiaDiem (xoá).
+  { method: "GET", path: "/api/van-chuyen/thung-rac", access: "office" },
+  { method: "POST", path: "/api/van-chuyen/xe/:id/xoa", access: "office" },
+  { method: "POST", path: "/api/van-chuyen/xe/:id/khoi-phuc", access: "office" },
+  { method: "POST", path: "/api/van-chuyen/xe/:id/giay-to/:did/xoa", access: "office" },
+  { method: "POST", path: "/api/van-chuyen/xe/:id/giay-to/:did/khoi-phuc", access: "office" },
+  { method: "GET", path: "/api/parties/documents/thung-rac", access: "office" },
+  { method: "POST", path: "/api/parties/:id/documents/:did/xoa", access: "office" },
+  { method: "POST", path: "/api/parties/:id/documents/:did/khoi-phuc", access: "office" },
+  { method: "GET", path: "/api/locations/thung-rac", access: "office" },
+  { method: "POST", path: "/api/locations/:id/xoa", access: "office" },
+  { method: "POST", path: "/api/locations/:id/khoi-phuc", access: "office" },
   { method: "GET", path: "/api/catalog/admin", access: "admin" },
   // ADR-0152 Đ3 (T7): đọc / gắn cho một dịch vụ cổng office (catalog.attribute.assign hoặc admin.manage, không Đối tác); định nghĩa và gắn theo nhóm cổng admin.
   { method: "GET", path: "/api/catalog/co-ve", access: "office" }, // ADR-0174 Đ4; thân hỏi catalog.ticket_flag.write
@@ -995,7 +1008,9 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // Đặc tả 2026-12-08-xem-tung-ve-cua-don: + GET /api/ve/don/:orderId/tung-ve (office; ve.kho.manage / ve.phat-hanh rồi order.view) = 636.
   // ADR-0243 Đ1 (8/12/2026): + POST /api/orders/tinh-thu (orders; POST chỉ-đọc) = 636.
   // Gộp bản chính vào nhánh bản 1 (8/12/2026): 635 + 1 (xem từng vé) + 1 (tính thử hoa hồng) = 637.
-  // ADR-0246 Đ3 (8/12/2026, bản 2 Task 2): + POST /api/orders/:id/khoan-nop-thay (office; thân hỏi dai-ly.nop.ghi-thay + lamThayBenDat) = 638.
-  assert.equal(actual.length, 638, "số route thực tế lệch 638 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 638,"SNAPSHOT phải có đúng 638 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0247 (gói NỀN, 8/12/2026): + 11 route cổng office — GET /api/van-chuyen/thung-rac, POST /api/van-chuyen/xe/:id/{xoa, khoi-phuc}, POST /api/van-chuyen/xe/:id/giay-to/:did/{xoa, khoi-phuc},
+  // GET /api/parties/documents/thung-rac, POST /api/parties/:id/documents/:did/{xoa, khoi-phuc}, GET /api/locations/thung-rac, POST /api/locations/:id/{xoa, khoi-phuc} = 648.
+  // ADR-0246 Đ3 (bản 2 Task 2; gộp sau ADR-0247 ngày 9/12/2026): + POST /api/orders/:id/khoan-nop-thay (office; thân hỏi dai-ly.nop.ghi-thay + lamThayBenDat) = 649.
+  assert.equal(actual.length, 649, "số route thực tế lệch 649 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 649,"SNAPSHOT phải có đúng 649 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

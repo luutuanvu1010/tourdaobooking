@@ -83,6 +83,16 @@ export const DICH_VUONG_XOA: Readonly<Record<MaVuongXoa | MaVuongDon, DichVuong>
   // Mức hoa hồng
   mh_don_cho_chup_bu: d("chupBu"),
   mh_don_da_xoa_cho_chup_bu: d(null),
+  // Xe (ADR-0247)
+  xe_chuyen_chua_xong: d("dieuPhoi", "chuyen"),
+  xe_khung_ban: d("lichXeBan"),
+  // Địa điểm (ADR-0247)
+  dd_chang_don: d("donHang"),
+  dd_diem_dung: d("dieuPhoi", "chuyen"),
+  dd_mau_chang: d("dichVu"),
+  dd_de_nghi_chuyen: d("deNghi", "chuyen"),
+  dd_vai_mo: d("danhBa"),
+  dd_phan_cong: d("donHang"),
   // Vừa đổi giữa lúc kiểm và lúc ghi: tải lại là đủ
   tap_ho_so_doi: d(null),
   ho_so_tai_khoan_doi: d(null),

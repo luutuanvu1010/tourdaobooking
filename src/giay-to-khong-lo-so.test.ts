@@ -78,6 +78,8 @@ test("số giấy tờ của người chỉ rời máy chủ ở 'xem đủ số
   const khac = (await w.call("POST", "/api/parties", { as: ADM, body: { kind: "PERSON", fullName: "Người Khác", contacts: [] } })).json.party.id as string;
   const xe = (await w.call("POST", "/api/van-chuyen/xe", { as: ADM, body: { plateNumber: "79B-777.77", chassisNumber: "KHUNGDOSO01", name: "Xe Dò Số", passengerCapacity: 15 } })).json.vehicle.id as string;
   const idCua = (r: any, type: string) => r.json.documents.find((d: any) => d.typeCode === type && d.current)?.id as string;
+  let gtxDaXoa = ""; // ADR-0247 (gói Vận chuyển): dòng giấy tờ xe ca «xoá» ghi lại cho ca «khôi phục»
+  let gtnDaXoa = ""; // ADR-0247 (gói Hồ sơ): dòng giấy tờ của người ca «xoá» ghi lại cho ca «khôi phục»
 
   const than: { khoa: string; text: string }[] = [];
   let lanXemSo = "";
@@ -214,6 +216,39 @@ test("số giấy tờ của người chỉ rời máy chủ ở 'xem đủ số
       const did = idCua(r, "INSPECTION");
       await doi();
       await goi("sửa sai số giấy tờ xe", "POST", `/api/van-chuyen/xe/${xe}/giay-to/${did}/sua-sai`, ADM, { reason: "SAI_SO", value: SO_XE_MOI, expectedUpdatedAt: moc(did, "vc_vehicle_document") }, 200);
+    },
+    // ADR-0247: năm route «Xoá» / «Khôi phục» / «Dữ liệu đã xoá» của giấy tờ. Gói NỀN (8/12/2026) dựng khung ghim 503; gói Vận chuyển / gói Hồ sơ đã thay bằng ca thật — xoá một dòng có số
+    // đánh dấu, đọc danh sách đã xoá, khôi phục — thân trả về vào bộ dò số như mọi ca khác.
+    // Gói Vận chuyển (8/12/2026): ca thật — xoá dòng hiện hành mang số đánh dấu (lô tự huỷ), đọc khối «Giấy tờ xe» của trang «Dữ liệu đã xoá», khôi phục; cả ba thân vào bộ dò số.
+    "POST /api/van-chuyen/xe/:id/giay-to/:did/xoa": async () => {
+      const r = await w.call("GET", `/api/van-chuyen/xe/${xe}`, { as: ADM });
+      gtxDaXoa = idCua(r, "INSPECTION");
+      await goi("xoá giấy tờ xe", "POST", `/api/van-chuyen/xe/${xe}/giay-to/${gtxDaXoa}/xoa`, SUP, { lyDo: "Nhập nhầm dòng" }, 200);
+      const ds = await goi("giấy tờ xe đã xoá", "GET", "/api/van-chuyen/thung-rac", SUP, undefined, 200);
+      assert.ok(ds.json.giayToXe.some((g: { id: string }) => g.id === gtxDaXoa), "chống bài rỗng: dòng vừa xoá có ở danh sách đã xoá");
+    },
+    "POST /api/van-chuyen/xe/:id/giay-to/:did/khoi-phuc": async () => {
+      assert.ok(gtxDaXoa, "chống bài rỗng: có dòng giấy tờ xe đã xoá");
+      await goi("khôi phục giấy tờ xe", "POST", `/api/van-chuyen/xe/${xe}/giay-to/${gtxDaXoa}/khoi-phuc`, SUP, { lyDo: "Xoá nhầm, lấy lại" }, 200);
+    },
+    // Gói Hồ sơ (8/12/2026): ca thật trên dòng khám sức khoẻ ĐÃ HUỶ ở ca «sửa sai» (mang SO_SUC_KHOE + nơi cấp đánh dấu; CCCD của TX giữ cho các ca sau) — xoá, đọc khối «Giấy tờ của
+    // hồ sơ» của trang «Dữ liệu đã xoá», đọc lại danh sách giấy tờ (dòng đã rời), khôi phục; mọi thân vào bộ dò số. Xoá dòng HIỆN HÀNH (lô tự huỷ): src/modules/parties/giay-to-thung-rac.test.ts.
+    "POST /api/parties/:id/documents/:did/xoa": async () => {
+      const r = await w.call("GET", `/api/parties/${P}/documents`, { as: ADM });
+      gtnDaXoa = r.json.documents.find((d: any) => d.typeCode === "HEALTH_CHECK" && d.voided)?.id ?? "";
+      assert.ok(gtnDaXoa, "chống bài rỗng: có dòng khám sức khoẻ đã huỷ");
+      await goi("xoá giấy tờ của hồ sơ", "POST", `/api/parties/${P}/documents/${gtnDaXoa}/xoa`, SUP, { lyDo: "Nhập nhầm dòng" }, 200);
+      const ds = await goi("giấy tờ của hồ sơ đã xoá", "GET", "/api/parties/documents/thung-rac", SUP, undefined, 200);
+      assert.ok(ds.json.giayTo.some((g: { id: string }) => g.id === gtnDaXoa), "chống bài rỗng: dòng vừa xoá có ở danh sách đã xoá");
+      const sau = await goi("giấy tờ của một người sau khi xoá", "GET", `/api/parties/${P}/documents`, SUP, undefined, 200);
+      assert.equal(sau.json.documents.some((d: { id: string }) => d.id === gtnDaXoa), false, "dòng đã xoá rời danh sách giấy tờ");
+    },
+    "POST /api/parties/:id/documents/:did/khoi-phuc": async () => {
+      assert.ok(gtnDaXoa, "chống bài rỗng: có dòng giấy tờ của người đã xoá");
+      await goi("khôi phục giấy tờ của hồ sơ", "POST", `/api/parties/${P}/documents/${gtnDaXoa}/khoi-phuc`, SUP, { lyDo: "Xoá nhầm, lấy lại" }, 200);
+    },
+    "GET /api/parties/documents/thung-rac": async () => {
+      await goi("giấy tờ của hồ sơ đã xoá (sau khôi phục)", "GET", "/api/parties/documents/thung-rac", SUP, undefined, 200);
     },
     // Lát H-5 (ADR-0126 đ2): hai route yêu cầu xoá của chính mình — chạy CUỐI (gửi xoá rút mọi phiếu tự khai đang chờ của TX và chặn phiếu mới tới khi rút). Phản hồi chỉ mã phiếu, không giá trị nào.
     "POST /api/parties/cua-toi/phieu-xoa": async () => {

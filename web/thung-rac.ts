@@ -1,5 +1,5 @@
 // Trang «Dữ liệu đã xoá» (/thung-rac — ADR-0238 Đ6; ADR-0240 Đ4 đổi tên, đường dẫn giữ nguyên). Chỉ Toàn quyền: chốt chặn trình duyệt là CHÍNH hàm của bảng mục
-// (`moTrang("thungRac")` = ô data.restore); máy chủ kiểm lại ở mọi route. Ba khối, đúng thứ tự `LOAI_DA_XOA`, và hàng nút lọc theo loại (Đ6 — ADR-0238 Phần 2, Task 7):
+// (`moTrang("thungRac")` = ô data.restore); máy chủ kiểm lại ở mọi route. Các khối, đúng thứ tự `LOAI_DA_XOA`, và hàng nút lọc theo loại (Đ6 — ADR-0238 Phần 2, Task 7):
 //   - «Đơn hàng»: `GET /api/orders/thung-rac` — mỗi đơn đã xoá một dòng (mã đơn mở trang đơn — Toàn quyền mở thẳng được, kể cả nháp người lập đã tự xoá (C6); tên khách; ai xoá;
 //     lúc nào; lý do), «Khôi phục» → `POST /api/orders/:id/khoi-phuc`.
 //   - «Hồ sơ»: `GET /api/parties/thung-rac` — hồ sơ khách / đại lý / đối tác KHÔNG gắn tài khoản (tên mở Danh bạ — Toàn quyền mở thẳng được; kiểu Cá nhân / Tổ chức), «Khôi phục» →
@@ -9,15 +9,20 @@
 //   - ADR-0238 Phần 3 (Task 5a Bước 2) — bốn loại cấu hình: «Dịch vụ» (`GET /api/catalog/thung-rac`, «Khôi phục» → `POST /api/catalog/:code/khoi-phuc` — VẪN NGỪNG BÁN, mang giá đang có
 //     trên Google Sheet: P3-1); «Vai người dùng», «Cấp độ đại lý», «Mức hoa hồng» (MỘT lời gọi `GET /api/pricing/thung-rac` cho ba khối; «Khôi phục» → `POST /api/pricing/loai-doi-tac/:code/…`,
 //     `…/muc-ta/:code/…`, `…/hoa-hong/:id/khoi-phuc` — vẫn tắt / vẫn khoá / giữ thời hạn cũ). Không màn nào mở thẳng cấu hình đã xoá: dòng hiện đủ loại, mã, tên, ai xoá, lúc nào, lý do (Đ6).
+//   - ADR-0247 — bốn khối: «Xe», «Giấy tờ xe» (MỘT lời gọi `GET /api/van-chuyen/thung-rac`; «Khôi phục» → `POST /api/van-chuyen/xe/:id/khoi-phuc`, `…/xe/:id/giay-to/:did/khoi-phuc`),
+//     «Giấy tờ của hồ sơ» (người và tổ chức chung — `GET /api/parties/documents/thung-rac`, «Khôi phục» → `POST /api/parties/:id/documents/:did/khoi-phuc`; không số giấy tờ, không nơi cấp),
+//     «Địa điểm» (`GET /api/locations/thung-rac`, «Khôi phục» → `POST /api/locations/:id/khoi-phuc`). Khôi phục không tự bật lại: xe vẫn ngừng dùng, địa điểm vẫn ngưng dùng, giấy tờ trở về
+//     như một dòng đã huỷ.
 //   Lý do NULL (người xoá để trống — 0198) ⇒ «Không nêu lý do». Hộp «Khôi phục» dùng chung (`hopCoLyDo`, lý do BẮT BUỘC — kiemLyDoXoa).
 // Khối «Người giữ Quyền xoá» đã chuyển sang Quản lý tài khoản (ADR-0240 Đ4): ở đây chỉ còn lối sang.
 // Khuôn Danh sách của khung gốc (ADR-0222): rỗng / đang tải / lỗi là khuôn trạng thái chung trong khối; mỗi khối tải riêng (một khối lỗi không chặn khối khác — ba khối của bảng hoa hồng chung
 // một lời gọi nên lỗi cùng nhau, «Thử lại» tải lại cả ba). Không innerHTML.
 import { ApiError, api, type Api } from "./api";
 import {
-  HAU_QUA_KHOI_PHUC_CAP, HAU_QUA_KHOI_PHUC_DICH_VU, HAU_QUA_KHOI_PHUC_HO_SO, HAU_QUA_KHOI_PHUC_LOAI, HAU_QUA_KHOI_PHUC_MUC, LOAI_DA_XOA, chuLyDoDaXoa, hienKhoiDaXoa, locDaXoaHopLe, nhanKieuHoSo,
-  nutLocDaXoa, type LoaiDaXoa, type LocDaXoa,
+  HAU_QUA_KHOI_PHUC_CAP, HAU_QUA_KHOI_PHUC_DIA_DIEM, HAU_QUA_KHOI_PHUC_DICH_VU, HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO, HAU_QUA_KHOI_PHUC_GIAY_TO_XE, HAU_QUA_KHOI_PHUC_HO_SO, HAU_QUA_KHOI_PHUC_LOAI,
+  HAU_QUA_KHOI_PHUC_MUC, HAU_QUA_KHOI_PHUC_XE, LOAI_DA_XOA, chuLyDoDaXoa, hienKhoiDaXoa, locDaXoaHopLe, nhanKieuHoSo, nutLocDaXoa, type LoaiDaXoa, type LocDaXoa,
 } from "../src/shared/du-lieu-da-xoa-hien-thi";
+import { ngayVN } from "../src/shared/giay-to-hien-thi";
 import { NHAN_TRANG_THAI, nhanHieuLuc } from "../src/shared/hoa-hong-hien-thi";
 import { moTrang } from "../src/shared/muc-giao-dien";
 import { can } from "../src/shared/permissions";
@@ -37,6 +42,10 @@ const khoi: Readonly<Record<LoaiDaXoa, { goc: HTMLElement; ds: HTMLElement; tt: 
   loai_doi_tac: { goc: byId("tr-loai-doi-tac"), ds: byId("tr-loai-doi-tac-danh-sach"), tt: byId("tr-loai-doi-tac-trang-thai") },
   cap: { goc: byId("tr-cap"), ds: byId("tr-cap-danh-sach"), tt: byId("tr-cap-trang-thai") },
   muc: { goc: byId("tr-muc"), ds: byId("tr-muc-danh-sach"), tt: byId("tr-muc-trang-thai") },
+  xe: { goc: byId("tr-xe"), ds: byId("tr-xe-danh-sach"), tt: byId("tr-xe-trang-thai") },
+  giay_to_xe: { goc: byId("tr-giay-to-xe"), ds: byId("tr-giay-to-xe-danh-sach"), tt: byId("tr-giay-to-xe-trang-thai") },
+  giay_to_ho_so: { goc: byId("tr-giay-to-ho-so"), ds: byId("tr-giay-to-ho-so-danh-sach"), tt: byId("tr-giay-to-ho-so-trang-thai") },
+  dia_diem: { goc: byId("tr-dia-diem"), ds: byId("tr-dia-diem-danh-sach"), tt: byId("tr-dia-diem-trang-thai") },
 };
 const locEl = byId("tr-loc");
 const lienKetQuyenXoa = byId("lien-ket-quyen-xoa");
@@ -202,6 +211,71 @@ function dongMuc(x: Api.MucTrongThungRacDto): HTMLElement {
   );
 }
 
+// ---- ADR-0247: xe, giấy tờ xe, giấy tờ của hồ sơ (người và tổ chức chung một khối), địa điểm. Dòng hiện đủ để nhận ra bản ghi; giấy tờ KHÔNG hiện số, không nơi cấp. --------------------
+function dongXe(x: Api.XeTrongThungRacDto): HTMLElement {
+  const nut = nutKhoiPhuc({
+    tieuDe: `Khôi phục xe ${x.bienSo}?`,
+    hauQua: HAU_QUA_KHOI_PHUC_XE,
+    duong: `/api/van-chuyen/xe/${encodeURIComponent(x.id)}/khoi-phuc`,
+    baoXong: `Đã khôi phục xe ${x.bienSo}.`,
+    taiLai: taiVanChuyen,
+  });
+  return h("div", { class: "dong", "data-nut-xuong": "", "data-xe-id": x.id }, h("span", { class: "dong-chu" }, h("span", null, `${x.bienSo} · ${x.ten}`), ...dongPhu(x, chuLyDoDaXoa(x.lyDo))), nut);
+}
+
+/** Dòng phụ «Hết hạn …» của một giấy tờ (không hạn ⇒ không dòng). */
+const dongHetHan = (hetHan: string | null): HTMLElement[] => (hetHan ? [h("span", { class: "o-phu" }, `Hết hạn ${ngayVN(hetHan)}`)] : []);
+
+function dongGiayToXe(x: Api.GiayToXeTrongThungRacDto): HTMLElement {
+  const nut = nutKhoiPhuc({
+    tieuDe: `Khôi phục giấy tờ «${x.tenLoai}» của xe ${x.bienSo}?`,
+    hauQua: HAU_QUA_KHOI_PHUC_GIAY_TO_XE,
+    duong: `/api/van-chuyen/xe/${encodeURIComponent(x.xeId)}/giay-to/${encodeURIComponent(x.id)}/khoi-phuc`,
+    baoXong: `Đã khôi phục giấy tờ «${x.tenLoai}» của xe ${x.bienSo}.`,
+    taiLai: taiVanChuyen,
+  });
+  return h(
+    "div",
+    { class: "dong", "data-nut-xuong": "", "data-giay-to-xe-id": x.id },
+    h("span", { class: "dong-chu" }, h("span", null, `${x.tenLoai} · xe ${x.bienSo}`), ...dongHetHan(x.hetHan), ...dongPhu(x, chuLyDoDaXoa(x.lyDo))),
+    nut,
+  );
+}
+
+function dongGiayToHoSo(x: Api.GiayToHoSoTrongThungRacDto): HTMLElement {
+  const kieu = nhanKieuHoSo(x.loaiHoSo);
+  const nut = nutKhoiPhuc({
+    tieuDe: `Khôi phục giấy tờ «${x.tenLoai}» của ${x.tenHoSo}?`,
+    hauQua: HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO,
+    duong: `/api/parties/${encodeURIComponent(x.hoSoId)}/documents/${encodeURIComponent(x.id)}/khoi-phuc`,
+    baoXong: `Đã khôi phục giấy tờ «${x.tenLoai}» của ${x.tenHoSo}.`,
+    taiLai: taiGiayToHoSo,
+  });
+  return h(
+    "div",
+    { class: "dong", "data-nut-xuong": "", "data-giay-to-ho-so-id": x.id },
+    h(
+      "span",
+      { class: "dong-chu" },
+      h("span", null, `${x.tenLoai} · `, h("a", { href: `/parties?id=${encodeURIComponent(x.hoSoId)}` }, x.tenHoSo), kieu ? ` · ${kieu}` : null),
+      ...dongHetHan(x.hetHan),
+      ...dongPhu(x, chuLyDoDaXoa(x.lyDo)),
+    ),
+    nut,
+  );
+}
+
+function dongDiaDiem(x: Api.DiaDiemTrongThungRacDto): HTMLElement {
+  const nut = nutKhoiPhuc({
+    tieuDe: `Khôi phục địa điểm ${x.ten}?`,
+    hauQua: HAU_QUA_KHOI_PHUC_DIA_DIEM,
+    duong: `/api/locations/${encodeURIComponent(x.id)}/khoi-phuc`,
+    baoXong: `Đã khôi phục địa điểm ${x.ten}.`,
+    taiLai: taiDiaDiem,
+  });
+  return h("div", { class: "dong", "data-nut-xuong": "", "data-dia-diem-id": x.id }, h("span", { class: "dong-chu" }, h("span", null, `${x.ten} · ${x.ma}`), ...dongPhu(x, chuLyDoDaXoa(x.lyDo))), nut);
+}
+
 /** Tải một khối: đếm cho hàng lọc, dòng hoặc câu rỗng; lỗi ⇒ khuôn lỗi máy chủ có «Thử lại» (`thuLai`: khối đó — ba khối của bảng hoa hồng tải lại cùng nhau). */
 async function taiKhoi<T>(loai: LoaiDaXoa, doc: () => Promise<T[]>, dong: (x: T) => HTMLElement, rong: string, thuLai: () => Promise<void>): Promise<void> {
   const k = khoi[loai];
@@ -240,7 +314,22 @@ async function taiHoaHong(): Promise<void> {
     taiKhoi("muc", async () => (await doc).muc, dongMuc, "Chưa có mức hoa hồng nào đã xoá.", taiHoaHong),
   ]);
 }
-const taiHet = (): Promise<unknown> => Promise.all([taiDon(), taiHoSo(), taiTaiKhoan(), taiDichVu(), taiHoaHong()]);
+/** Hai khối của vận chuyển: MỘT lời gọi, hai khối đọc chung kết quả (khuôn `taiHoaHong`). */
+async function taiVanChuyen(): Promise<void> {
+  const doc = api<Api.ThungRacVanChuyenResponse>("/api/van-chuyen/thung-rac");
+  doc.catch(() => undefined); // lỗi đọc ở từng khối bên dưới; không để lời hứa bị từ chối mà không ai bắt
+  await Promise.all([
+    taiKhoi("xe", async () => (await doc).xe, dongXe, "Chưa có xe nào đã xoá.", taiVanChuyen),
+    taiKhoi("giay_to_xe", async () => (await doc).giayToXe, dongGiayToXe, "Chưa có giấy tờ xe nào đã xoá.", taiVanChuyen),
+  ]);
+}
+function taiGiayToHoSo(): Promise<void> {
+  return taiKhoi("giay_to_ho_so", async () => (await api<Api.ThungRacGiayToHoSoResponse>("/api/parties/documents/thung-rac")).giayTo, dongGiayToHoSo, "Chưa có giấy tờ của hồ sơ nào đã xoá.", taiGiayToHoSo);
+}
+function taiDiaDiem(): Promise<void> {
+  return taiKhoi("dia_diem", async () => (await api<Api.ThungRacDiaDiemResponse>("/api/locations/thung-rac")).diaDiem, dongDiaDiem, "Chưa có địa điểm nào đã xoá.", taiDiaDiem);
+}
+const taiHet = (): Promise<unknown> => Promise.all([taiDon(), taiHoSo(), taiTaiKhoan(), taiDichVu(), taiHoaHong(), taiVanChuyen(), taiGiayToHoSo(), taiDiaDiem()]);
 
 if (!moTrang("thungRac", staff)) {
   trangThaiToanTrang("403", { cau: "Chỉ Quản trị hệ thống xem được dữ liệu đã xoá.", trangDau: homeRedirect(staff) ?? "/" });

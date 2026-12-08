@@ -121,6 +121,9 @@ export const LICH_SU_DOI_TAC_AN = [
   "service_trashed", "service_restored",
   // ADR-0238 Phần 3 (Task 3): Xoá / Khôi phục vai trò, cấp độ đại lý, mức hoa hồng — cấu hình, không gắn đơn; chỉ Toàn quyền đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
   "prc_partner_type_trashed", "prc_partner_type_restored", "prc_rate_tier_trashed", "prc_rate_tier_restored", "prc_commission_rule_trashed", "prc_commission_rule_restored",
+  // ADR-0247: Xoá / Khôi phục xe, giấy tờ xe, giấy tờ của hồ sơ (người, tổ chức), địa điểm — không gắn đơn; chỉ Quản trị hệ thống đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
+  "vehicle_trashed", "vehicle_restored", "vehicle_document_trashed", "vehicle_document_restored", "party_document_trashed", "party_document_restored",
+  "party_org_document_trashed", "party_org_document_restored", "location_trashed", "location_restored",
 ] as const satisfies readonly AuditAction[];
 
 /** Hành động mới trong `AUDIT_ACTIONS` chưa có ở danh sách nào ⇒ kiểu này khác `never` và dòng ngay dưới không biên dịch (`npm run typecheck` đỏ). */

@@ -21,6 +21,11 @@ export const CAU_NGOAI_PHAM_VI_THEO_LOAI = {
   dich_vu: "Bạn không ngừng bán được dịch vụ nên cũng không xoá được dịch vụ.",
   // ADR-0238 Phần 3 (Task 3) — MỘT câu cho ba loại của bảng hoa hồng (vai trò, cấp độ đại lý, mức). CHỜ CHỦ CHỌN, khai bảng tham chiếu («Câu báo của lệnh Xoá và Khôi phục vai trò, cấp độ đại lý, mức hoa hồng»).
   hoa_hong: "Bạn không sửa được bảng hoa hồng nên cũng không xoá được vai trò, cấp độ đại lý hay mức hoa hồng.",
+  // ADR-0247 Đ2 — CHỜ CHỦ CHỌN (AI viết 2026-12-08), gói GHÉP khai bảng tham chiếu. Giấy tờ của hồ sơ: MỘT câu cho cả thiếu ô ghi giấy tờ lẫn luật cấp bậc tài khoản — đúng như cửa sửa
+  // giấy tờ hôm nay trả cùng một câu 403 cho hai trường hợp.
+  xe: "Bạn không sửa được xe và giấy tờ xe nên cũng không xoá được.",
+  giay_to_ho_so: "Bạn không sửa được giấy tờ của hồ sơ này nên cũng không xoá được.",
+  dia_diem: "Bạn không sửa được địa điểm nên cũng không xoá được địa điểm.",
 } as const;
 
 /** Câu từ chối nói rõ lý do (tiêu chí 6) — một nguồn cho máy chủ (403) và giao diện (hộp báo). Tên «Quyền xoá», «Toàn quyền» theo bảng tham chiếu (ADR-0238 «Tên gọi», C4). */
@@ -102,5 +107,43 @@ export function quyenXoaDichVu(who: PermissionHolder): KetQuaQuyenXoa {
 export function quyenXoaCauHinhHoaHong(who: PermissionHolder): KetQuaQuyenXoa {
   if (!can(who, "data.trash")) return { duoc: false, ma: "khong_co_quyen_xoa" };
   if (!can(who, "partner.commission.write") || holdsPartner(who)) return { duoc: false, ma: "ngoai_pham_vi" };
+  return { duoc: true };
+}
+
+// ---- ADR-0247 Đ2: xe, giấy tờ xe, giấy tờ của hồ sơ (người, tổ chức), địa điểm. «Đủ cả hai, hỏi cùng một bảng quyền»: ô `data.trash` VÀ ô sửa của loại đó — KHÔNG thêm ô nào vào bản đồ
+// quyền. Hôm nay cả ba ô sửa đều chỉ Quản trị và Quản trị hệ thống giữ ⇒ Kế toán, Quản lý bán hàng có «Quyền xoá» vẫn «ngoài phạm vi» (tiêu chí nghiệm thu 5). Không thêm điều kiện nào
+// mà cửa sửa hôm nay không có (không `holdsPartner`). Điều kiện dữ liệu (còn chuyến, còn chặng, dòng đã có dòng gia hạn, đã ẩn danh…) do route xét SAU hàm này vì cần đọc CSDL. ----
+/** Xe. Thứ tự xét CỐ ĐỊNH: `data.trash` → `vehicle.manage`. */
+export function quyenXoaXe(who: PermissionHolder): KetQuaQuyenXoa {
+  if (!can(who, "data.trash")) return { duoc: false, ma: "khong_co_quyen_xoa" };
+  if (!can(who, "vehicle.manage")) return { duoc: false, ma: "ngoai_pham_vi" };
+  return { duoc: true };
+}
+/** Giấy tờ của xe: cùng ô với xe (`vehicle.manage` — ô của các cửa thêm, gia hạn, sửa sai giấy tờ xe hôm nay). Hàm riêng để hai loại tách luật được về sau. */
+export function quyenXoaGiayToXe(who: PermissionHolder): KetQuaQuyenXoa {
+  return quyenXoaXe(who);
+}
+/**
+ * Tài khoản gắn với hồ sơ mang giấy tờ — nhận thẳng kết quả `ctx.partyAccount` (`linked` = hồ sơ có tài khoản; `manageable` = người gọi quản lý được tài khoản đó theo cấp bậc). Hồ sơ
+ * không gắn tài khoản thì luật cấp bậc không áp. Gắn tài khoản mà thiếu `manageable` ⇒ coi như không quản lý được (từ chối kín).
+ */
+export interface TaiKhoanCuaHoSo { linked: boolean; manageable?: boolean }
+const quyenXoaGiayToHoSo = (who: PermissionHolder, tk: TaiKhoanCuaHoSo): KetQuaQuyenXoa => {
+  if (!can(who, "data.trash")) return { duoc: false, ma: "khong_co_quyen_xoa" };
+  if (!can(who, "party.document.write") || (tk.linked && tk.manageable !== true)) return { duoc: false, ma: "ngoai_pham_vi" };
+  return { duoc: true };
+};
+/** Giấy tờ của hồ sơ là NGƯỜI. Thứ tự xét CỐ ĐỊNH: `data.trash` → `party.document.write` → luật cấp bậc tài khoản (như cửa sửa giấy tờ hôm nay: Quản trị không ghi giấy tờ của tài khoản cấp trên). */
+export function quyenXoaGiayToNguoi(who: PermissionHolder, tk: TaiKhoanCuaHoSo): KetQuaQuyenXoa {
+  return quyenXoaGiayToHoSo(who, tk);
+}
+/** Giấy tờ của hồ sơ là TỔ CHỨC: cùng luật với giấy tờ của người (dùng chung màn — ADR-0247 «Điều AI tự quyết»). Hàm riêng để hai loại tách luật được về sau. */
+export function quyenXoaGiayToToChuc(who: PermissionHolder, tk: TaiKhoanCuaHoSo): KetQuaQuyenXoa {
+  return quyenXoaGiayToHoSo(who, tk);
+}
+/** Địa điểm. Thứ tự xét CỐ ĐỊNH: `data.trash` → `admin.manage` (ô của cửa thêm / sửa địa điểm hôm nay). */
+export function quyenXoaDiaDiem(who: PermissionHolder): KetQuaQuyenXoa {
+  if (!can(who, "data.trash")) return { duoc: false, ma: "khong_co_quyen_xoa" };
+  if (!can(who, "admin.manage")) return { duoc: false, ma: "ngoai_pham_vi" };
   return { duoc: true };
 }

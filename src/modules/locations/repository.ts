@@ -24,6 +24,7 @@ const LIST = defineSql(
   "list",
   `SELECT l.id, l.code, l.name, l.location_type_code, t.name AS type_name, l.address, l.sort_order, l.active, l.quick_pick_order, l.zone_code, l.updated_at
    FROM loc_location l JOIN loc_location_type t ON t.code = l.location_type_code
+   WHERE NOT EXISTS (SELECT 1 FROM v_loc_location_trash x WHERE x.location_id = l.id)
    ORDER BY l.active DESC, l.sort_order, l.name`,
 );
 const FIND = defineSql(
@@ -47,11 +48,16 @@ const UPDATE = defineSql(
    WHERE id = ? AND updated_at = ?`,
 );
 
+/** Danh sách địa điểm cho `GET /api/locations` — BỎ địa điểm đang ở «Dữ liệu đã xoá» (ADR-0247 Đ1: rời mọi danh sách, ô chọn, kể cả của người vừa xoá). */
 export async function listLocations(db: D1Database): Promise<LocationRow[]> {
   const { results } = await db.prepare(LIST).all<LocationRow>();
   return results;
 }
 
+/**
+ * Một địa điểm theo mã — KHÔNG lọc địa điểm đã xoá (cố ý): lệnh Xoá cần nó để trả 409 «đã xoá», Khôi phục cần nó để tìm dòng, `PUT` cần nó để trả 410 qua cổng
+ * `ctx.chanGhiCauHinhDaXoa("dia_diem", …)` thay vì 404.
+ */
 export function findLocation(db: D1Database, id: string): Promise<LocationRow | null> {
   return db.prepare(FIND).bind(id).first<LocationRow>();
 }

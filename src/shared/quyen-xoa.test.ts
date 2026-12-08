@@ -2,7 +2,11 @@
 // chỉ Toàn quyền» (ô `data.restore` — không viết cứng mã quyền). Thứ tự xét cố định: khong_co_quyen_xoa → ngoai_pham_vi → don_co_tien.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAU_NGOAI_PHAM_VI_THEO_LOAI, CAU_TU_CHOI_XOA, cauTuChoiXoa, quyenXoaCauHinhHoaHong, quyenXoaDichVu, quyenXoaDon, quyenXoaHoSo, quyenXoaTaiKhoan, type MaTuChoiXoa } from "./quyen-xoa.ts";
+import {
+  CAU_NGOAI_PHAM_VI_THEO_LOAI, CAU_TU_CHOI_XOA, cauTuChoiXoa, quyenXoaCauHinhHoaHong, quyenXoaDiaDiem, quyenXoaDichVu, quyenXoaDon, quyenXoaGiayToNguoi, quyenXoaGiayToToChuc, quyenXoaGiayToXe,
+  quyenXoaHoSo, quyenXoaTaiKhoan, quyenXoaXe, type MaTuChoiXoa,
+} from "./quyen-xoa.ts";
+import { PERMISSION_CODES, can } from "./permissions.ts";
 import { TIEN_CHI_TOAN_QUYEN_MESSAGE } from "./roles.ts";
 import type { PermissionCode } from "./permissions.ts";
 
@@ -170,4 +174,58 @@ test("vai trò / cấp / mức: tài khoản lai giữ quyền Đối tác bị 
   assert.deepEqual(quyenXoaCauHinhHoaHong(ai("lai", "ACCOUNTING", "PARTNER")), { duoc: false, ma: "khong_co_quyen_xoa" });
   assert.match(CAU_NGOAI_PHAM_VI_THEO_LOAI.hoa_hong, /hoa hồng/);
   assert.equal(cauTuChoiXoa("ngoai_pham_vi", "hoa_hong"), CAU_NGOAI_PHAM_VI_THEO_LOAI.hoa_hong);
+});
+
+// ---- ADR-0247 Đ2: xe, giấy tờ xe, giấy tờ của hồ sơ (người, tổ chức), địa điểm — «Quyền xoá» + ô sửa của loại đó; không ô quyền mới -----------------------------------------------
+const KHONG_TK = { linked: false, manageable: false };
+const TAP = (m: number) => ({ id: `tap-${m}`, permissions: PERMISSION_CODES.filter((_, i) => m & (1 << i)) });
+
+test("ADR-0247: xe, giấy tờ xe, giấy tờ của hồ sơ, địa điểm — Quản trị có «Quyền xoá» và Quản trị hệ thống xoá được; Kế toán, Quản lý bán hàng có «Quyền xoá» ⇒ ngoai_pham_vi (tiêu chí 5); thiếu mã ⇒ khong_co_quyen_xoa", () => {
+  const nam = [quyenXoaXe, quyenXoaGiayToXe, (w: ReturnType<typeof ai>) => quyenXoaGiayToNguoi(w, KHONG_TK), (w: ReturnType<typeof ai>) => quyenXoaGiayToToChuc(w, KHONG_TK), quyenXoaDiaDiem];
+  for (const [i, q] of nam.entries()) {
+    assert.deepEqual(q(ai("qt", "ADMIN", "DATA_TRASH")), { duoc: true }, `hàm ${i}: Quản trị có «Quyền xoá»`);
+    assert.deepEqual(q(ai("tq", "SUPER_ADMIN")), { duoc: true }, `hàm ${i}: Quản trị hệ thống`);
+    assert.deepEqual(q(ai("kt", "ACCOUNTING", "DATA_TRASH")), { duoc: false, ma: "ngoai_pham_vi" }, `hàm ${i}: Kế toán`);
+    assert.deepEqual(q(ai("ql", "SALES", "SALES_MANAGER", "DATA_TRASH")), { duoc: false, ma: "ngoai_pham_vi" }, `hàm ${i}: Quản lý bán hàng`);
+    assert.deepEqual(q(ai("hr", "HR", "DATA_TRASH")), { duoc: false, ma: "ngoai_pham_vi" }, `hàm ${i}: Nhân sự`);
+    for (const v of [["ADMIN"], ["ACCOUNTING"], ["SALES", "SALES_MANAGER"], ["PARTNER"], ["DRIVER"]] as PermissionCode[][]) {
+      assert.deepEqual(q(ai("x", ...v)), { duoc: false, ma: "khong_co_quyen_xoa" }, `hàm ${i}: ${v.join("+")} thiếu mã (thắng ngoài phạm vi)`);
+    }
+  }
+});
+
+test("ADR-0247: năm hàm quyền xoá bằng ĐÚNG «data.trash VÀ ô sửa của loại» trên đủ 4096 tập quyền — không điều kiện nào ngoài bản đồ quyền", () => {
+  let duoc = 0;
+  for (let m = 0; m < 1 << PERMISSION_CODES.length; m++) {
+    const w = TAP(m);
+    const xoa = can(w, "data.trash");
+    assert.equal(quyenXoaXe(w).duoc, xoa && can(w, "vehicle.manage"), w.permissions.join("+"));
+    assert.equal(quyenXoaGiayToXe(w).duoc, xoa && can(w, "vehicle.manage"), w.permissions.join("+"));
+    assert.equal(quyenXoaGiayToNguoi(w, KHONG_TK).duoc, xoa && can(w, "party.document.write"), w.permissions.join("+"));
+    assert.equal(quyenXoaGiayToToChuc(w, KHONG_TK).duoc, xoa && can(w, "party.document.write"), w.permissions.join("+"));
+    assert.equal(quyenXoaDiaDiem(w).duoc, xoa && can(w, "admin.manage"), w.permissions.join("+"));
+    if (quyenXoaXe(w).duoc) duoc++;
+  }
+  assert.ok(duoc > 0 && duoc < 1 << PERMISSION_CODES.length, "chống bài rỗng");
+});
+
+test("ADR-0247: giấy tờ của hồ sơ gắn tài khoản — luật cấp bậc như cửa sửa giấy tờ hôm nay: tài khoản không quản lý được ⇒ ngoai_pham_vi; quản lý được / không gắn tài khoản ⇒ được; thiếu mã thắng cấp bậc", () => {
+  const qt = ai("qt", "ADMIN", "DATA_TRASH");
+  for (const q of [quyenXoaGiayToNguoi, quyenXoaGiayToToChuc]) {
+    assert.deepEqual(q(qt, { linked: true, manageable: false }), { duoc: false, ma: "ngoai_pham_vi" });
+    assert.deepEqual(q(qt, { linked: true, manageable: true }), { duoc: true });
+    assert.deepEqual(q(qt, { linked: true }), { duoc: false, ma: "ngoai_pham_vi" }, "gắn tài khoản mà không rõ quản lý được hay không ⇒ từ chối kín");
+    assert.deepEqual(q(qt, { linked: false }), { duoc: true }, "nhận thẳng kết quả ctx.partyAccount của hồ sơ không gắn tài khoản");
+    assert.deepEqual(q(qt, { linked: false, manageable: false }), { duoc: true });
+    assert.deepEqual(q(ai("qt", "ADMIN"), { linked: true, manageable: false }), { duoc: false, ma: "khong_co_quyen_xoa" });
+  }
+});
+
+test("ADR-0247: câu «ngoài phạm vi» riêng cho xe, giấy tờ của hồ sơ, địa điểm — tiếng Việt có dấu, khác câu của đơn", () => {
+  for (const [loai, chu] of [["xe", /xe/], ["giay_to_ho_so", /giấy tờ/], ["dia_diem", /địa điểm/]] as const) {
+    assert.match(CAU_NGOAI_PHAM_VI_THEO_LOAI[loai], chu);
+    assert.equal(cauTuChoiXoa("ngoai_pham_vi", loai), CAU_NGOAI_PHAM_VI_THEO_LOAI[loai]);
+    assert.notEqual(CAU_NGOAI_PHAM_VI_THEO_LOAI[loai], CAU_TU_CHOI_XOA.ngoai_pham_vi);
+    assert.equal(cauTuChoiXoa("khong_co_quyen_xoa", loai), CAU_TU_CHOI_XOA.khong_co_quyen_xoa);
+  }
 });

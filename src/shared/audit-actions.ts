@@ -469,6 +469,19 @@ export const AUDIT_ACTIONS = {
   // ADR-0238 Phần 3 (Task 2): Xoá / Khôi phục dịch vụ — targetType "catalog", targetId = mã dịch vụ, detail = lý do (đã chặn SĐT, email, mã vé; «Không nêu lý do» khi trống). Không tên khách.
   service_trashed: { label: "Xoá dịch vụ", group: "catalog" },
   service_restored: { label: "Khôi phục dịch vụ", group: "catalog" },
+  // ADR-0247 (gói NỀN, 2026-12-08): Xoá / Khôi phục xe, giấy tờ xe, giấy tờ của hồ sơ (người, tổ chức), địa điểm — `detail` chỉ lý do (đã chặn SĐT, email, mã vé), KHÔNG số giấy tờ, KHÔNG
+  // nơi cấp; đích = mã bản ghi (giấy tờ của hồ sơ: targetType "party", targetId = mã HỒ SƠ như các dòng `party_document_*` — mã dòng giấy tờ không vào nhật ký). Nhãn CHỜ CHỦ CHỌN
+  // (khuôn «Xoá dịch vụ» / «Khôi phục dịch vụ»; gói GHÉP khai bảng tham chiếu).
+  vehicle_trashed: { label: "Xoá xe", group: "vehicle" },
+  vehicle_restored: { label: "Khôi phục xe", group: "vehicle" },
+  vehicle_document_trashed: { label: "Xoá giấy tờ xe", group: "vehicle" },
+  vehicle_document_restored: { label: "Khôi phục giấy tờ xe", group: "vehicle" },
+  party_document_trashed: { label: "Xoá giấy tờ của người", group: "party" },
+  party_document_restored: { label: "Khôi phục giấy tờ của người", group: "party" },
+  party_org_document_trashed: { label: "Xoá giấy tờ của tổ chức", group: "party" },
+  party_org_document_restored: { label: "Khôi phục giấy tờ của tổ chức", group: "party" },
+  location_trashed: { label: "Xoá địa điểm", group: "location" },
+  location_restored: { label: "Khôi phục địa điểm", group: "location" },
   // ADR-0058 Đ3: nhóm dịch vụ — targetType "catalog". Nhóm: targetId NULL (mã nhóm máy sinh không lên trang Nhật ký), detail = tên / trước → sau.
   // Gán: targetId = mã dịch vụ, detail "Tour đảo → Thể thao biển" (tên; "Chưa phân loại" khi không nhóm), mỗi dịch vụ một dòng cùng lô.
   catalog_group_created: { label: "Thêm nhóm dịch vụ", group: "catalog" },

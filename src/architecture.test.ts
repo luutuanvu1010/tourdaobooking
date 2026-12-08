@@ -108,6 +108,7 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "dispatch", file: "modules/dispatch/repository.ts" },
   { module: "dispatch", file: "modules/dispatch/han-muc-repo.ts" }, // ADR-0032 (kế hoạch 2026-10-23 mục 3c): sổ sự kiện phân công + cài đặt hạn mức Từ chối — EXPLAIN từng câu
   { module: "dispatch", file: "modules/dispatch/ban-hang.ts" }, // ADR-0142 (migration 0138): ô Bán hàng phụ trách, lời mời có ưu tiên, chính sách giờ hành chính — EXPLAIN từng câu
+  { module: "dispatch", file: "modules/dispatch/dia-diem-vuong-repo.ts" }, // ADR-0247 Đ4: «còn vướng» của Xoá địa điểm (phân công đang mở) — nghiêm từ ngày đầu
   { module: "dang-ky", file: "modules/dang-ky/repository.ts" }, // ADR-0206 Đ2 (migration 0170): nghiêm từ ngày đầu — SQL phiếu đăng ký đi qua defineSql + EXPLAIN
   { module: "feedback", file: "modules/feedback/repository.ts" },
   { module: "giao-dien", file: "modules/giao-dien/repository.ts" },
@@ -115,9 +116,11 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "lan-gui", file: "modules/lan-gui/repository.ts" }, // ADR-0094 đ2: nghiêm từ ngày đầu
   { module: "locations", file: "modules/locations/repository.ts" },
   { module: "locations", file: "modules/locations/vung-repo.ts" },
+  { module: "locations", file: "modules/locations/thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của địa điểm, migration 0203) — nghiêm từ ngày đầu
   { module: "maintenance", file: "modules/maintenance/repository.ts" },
   { module: "parties", file: "modules/parties/repository.ts" },
   { module: "parties", file: "modules/parties/thung-rac-repo.ts" }, // ADR-0238 Phần 2 Task 3 (Thùng rác của hồ sơ, migration 0198) — nghiêm từ ngày đầu
+  { module: "parties", file: "modules/parties/giay-to-thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của giấy tờ của hồ sơ là người / tổ chức, migration 0203) — nghiêm từ ngày đầu
   { module: "pricing", file: "modules/pricing/repository.ts" }, // ADR-0077 — sổ đại lý đợt 1: bảng mức, điều khoản người bán
   { module: "pricing", file: "modules/pricing/phi-don-repo.ts" }, // ADR-0147 Đ2: bảng phí đưa đón — nghiêm từ ngày đầu (defineSql)
   { module: "pricing", file: "modules/pricing/giam-phi-don-repo.ts" }, // ADR-0218 Đ1.4: mức giảm phí đưa đón theo cấp — nghiêm từ ngày đầu (defineSql)
@@ -133,6 +136,7 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "van-chuyen", file: "modules/van-chuyen/khung-ban-repo.ts" }, // ADR-0055 VK2-A (Đợt 3, K15): SQL khung bận — EXPLAIN từng câu
   { module: "van-chuyen", file: "modules/van-chuyen/khung-ban-tai-xe-repo.ts" }, // ADR-0053 D9 (kế hoạch A4 T4, G-A4-8): SQL khung bận TÀI XẾ — lọc subject = 'DRIVER' tường minh
   { module: "van-chuyen", file: "modules/van-chuyen/han-tu-choi-repo.ts" }, // ADR-0053 D7.2, D8 (kế hoạch A4 T3): SQL đọc hạn Từ chối, dấu Từ chối — EXPLAIN từng câu
+  { module: "van-chuyen", file: "modules/van-chuyen/thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của xe, giấy tờ xe, migration 0203; phần «còn vướng» của địa điểm thuộc van-chuyen) — nghiêm từ ngày đầu
   { module: "tro-ly", file: "modules/tro-ly/repository.ts" }, // ADR-0066: nghiêm từ ngày đầu
   { module: "ve-dien-tu", file: "modules/ve-dien-tu/repository.ts" }, // ADR-0153 Đ1 (đề xuất): nghiêm từ ngày đầu — SQL kho vé đi qua defineSql + EXPLAIN
 ];
@@ -222,6 +226,8 @@ const NUA_NGHIEM: readonly { module: string; file: string }[] = [
   { module: "orders", file: "modules/orders/xac-nhan-repo.ts" },
   // ADR-0238 Đ1, Đ6 (kế hoạch 2026-12-01 Task 3): Thùng rác của đơn (`ord_order_trash`, migration 0196) — mọi câu qua defineSql + EXPLAIN; đoạn lọc «đơn còn sống» cho câu cũ.
   { module: "orders", file: "modules/orders/thung-rac-repo.ts" },
+  // ADR-0247 Đ4, Đ7: «còn vướng» của Xoá địa điểm (chặng đưa đón còn mở của đơn chưa xong) — mọi câu qua defineSql + EXPLAIN, nửa nghiêm từ ngày đầu.
+  { module: "orders", file: "modules/orders/dia-diem-vuong-repo.ts" },
   // ADR-0058 Đ6: SQL MỚI của `catalog` (hai bảng `ctl_`) chỉ ở tệp này; `repository.ts` cũ còn LEGACY tới CATALOG_LEGACY_HAN.
   { module: "catalog", file: "modules/catalog/nhom-repo.ts" },
   // ADR-0152 Đ1, Đ6 (f): SQL của ba bảng đặc điểm dịch vụ (`ctl_attribute*`, migration 0128) chỉ ở tệp này — bài (f) `src/dac-diem-chi-mot-tep.test.ts` canh phần còn lại.
