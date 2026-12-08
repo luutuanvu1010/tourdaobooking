@@ -18,7 +18,7 @@
 
 - **Không sửa dữ liệu `pty_verification_requirement`.** Phiếu ngắn rẽ khỏi danh sách mục của ADR-0210 theo HÌNH CỦA BẢN KHAI (có giấy tờ hay không), trong mã.
 - **Không thêm cạnh vào `dk_registration_transition`** và không thêm giá trị vào `CHECK` của `dk_decision.kind`.
-- **Dấu chờ giấy tờ chỉ đặt cho hồ sơ MỚI mà lô không ghi kết luận đạt mục `CCCD`.** Phiếu gắn hồ sơ có sẵn, phiếu cũ có giấy tờ, mọi dòng có trước migration: 0.
+- **Dấu chờ giấy tờ chỉ đặt cho hồ sơ MỚI, có vai cá nhân, mà lô không ghi kết luận đạt mục `CCCD`.** Phiếu gắn hồ sơ có sẵn, phiếu cũ có giấy tờ, phiếu vai cá nhân rỗng (người chỉ làm cho tổ chức, không có tư cách cá nhân để đặt đơn), mọi dòng có trước migration: 0.
 - **`quyetTraSau`, `kiemTraSau`, `traLucCheckinHopLe`, `traLucCheckinDuocChon` nhận `choGiayTo` là tham số BẮT BUỘC**, để mọi chỗ gọi (kể cả bài kiểm) phải nói rõ. Không đặt mặc định.
 - **Route của phiếu hoàn tất nằm ở tệp mới** và không gọi `docPhienDangKy` (bài `src/dang-ky-route-dong.test.ts` ghim đúng ba tệp được gọi hàm đó).
 - **Mọi chỗ đang coi «phiếu `DA_DUYET` chưa có `activated_at`» là «chờ kích hoạt» phải lọc `kind = 'PERSON'`:** `CHUA_KICH_HOAT`, `HANG_CHO` (`src/modules/dang-ky/repository.ts`), các việc của `don-phieu.ts`, `R-DK-4`, `R-DK-5`.
@@ -136,7 +136,7 @@ CREATE UNIQUE INDEX dk_registration_hoan_tat_open_uq ON dk_registration(owner_st
 - Sinh ra:
 ```ts
 // src/shared/dang-ky-duyet.ts — LoDuyetDangKyVao thêm trường bắt buộc
-choGiayTo: 0 | 1; // 1 ⇔ hoSo.kieu === "MOI" && !mucDat.some((m) => m.ma === "CCCD")
+choGiayTo: 0 | 1; // 1 ⇔ hoSo.kieu === "MOI" && roleCode !== null && !mucDat.some((m) => m.ma === "CCCD")
 // src/modules/dang-ky/xac-minh.ts
 export function kiemMoTaiKhoan(body: Record<string, unknown> | null): Kiem<{ phienBan: number; hoSo: HoSoDich | null; hoSoToChuc: HoSoDich | null; nguoiGioiThieuPartyId: string | null; roleCode: string | null; roleCodeToChuc: string | null | undefined }>;
 // src/modules/dang-ky/mo-tai-khoan-route.ts
@@ -157,6 +157,7 @@ Thân `moTaiKhoanTuPhieu`: gộp mọi kiểm trước lô của `xacMinhDat` v�
   - (g) giả lỗi ở câu giữa lô (số đăng nhập vừa có tài khoản) ⇒ phiếu vẫn `CHO_XAC_MINH`, `verified_by` rỗng, không hồ sơ, không tài khoản.
   - (h) thân chọn vai nội bộ ⇒ 400 hoặc 403 như `duyetPhieu` hôm nay.
   - (i) `POST …/duyet` ⇒ 404.
+  - (l) phiếu có phần tổ chức, vai cá nhân rỗng, công ty mới ⇒ mở được; `awaits_documents = 0`.
   - (k) sau mọi ca: `audit_log`, `dk_event` không chứa số điện thoại, email của phiếu.
 - [ ] **Bước 2: chạy, thấy đỏ.**
 - [ ] **Bước 3: viết `kiemMoTaiKhoan`, `moTaiKhoanTuPhieu`; thêm `choGiayTo` vào lô và `cauDuyetPhieu`; sửa `guiPhieu`, `ketLuanMuc`, `xemPhieu`; đổi cổng bốn route; gỡ `duyetPhieu` và ô cũ.**
@@ -223,7 +224,7 @@ Bất biến `R-DK-9` (mức lỗi): không đơn nào mang hình thức trả s
 
 - [ ] **Bước 1: bài kiểm đỏ.**
   - `hoan-tat-route.test.ts`: (a) tài khoản chờ giấy tờ: `GET` ⇒ `duocMo: true`; mở, tải hai ảnh, gửi ⇒ `CHO_XAC_MINH`, bản khai có `given_name` của hồ sơ và số đăng nhập; (b) thân gửi có `hoTen` ⇒ 400; thiếu một ảnh ⇒ 400 nêu ô thiếu; chưa đồng ý đúng phiên bản ⇒ 409; (c) hai lời gọi mở phiếu song song ⇒ đúng một dòng `dk_registration`; (d) đối tác cũ (không chờ giấy tờ) mở ⇒ 409; Bán hàng gọi ⇒ 403; (e) rút ⇒ `DA_RUT`, tệp chờ có quyết gỡ; mở lại được phiếu mới; (f) cookie đăng ký (`td_dang_ky`) không mở được route nào ở đây (401), phiên Nền tảng không gọi được `POST /api/dang-ky/phieu/gui` thay cho cookie.
-  - `kiem-dat-route.test.ts`: (a) `A` mở tài khoản `X` (Task 2), `X` nộp phiếu, `A` kiểm đạt ⇒ 409 `verify_conflict`, không ghi gì; (b) `B` (Quản lý bán hàng khác) kết luận bốn mục rồi kiểm đạt ⇒ 200; hồ sơ có ngày sinh, một dòng căn cước, dòng xác minh cho `HO_TEN`, `NGAY_SINH`, `CCCD` mang người kiểm là `B`; tệp thành tệp của hồ sơ; không tài khoản, không hồ sơ mới; dấu của hồ sơ «Đã xác minh»; `choGiayTo` ⇒ `false`; (c) thiếu kết luận `CALLED` ⇒ 409; (d) số căn cước đã thuộc hồ sơ khác ⇒ 409 trước lô; (e) `mo-tai-khoan` trên phiếu này ⇒ 409; (f) Quản trị, Nhân sự gọi ⇒ 403; (g) sau (b): `chuaKichHoat(X) === false`, `PATCH` đặt lại PIN của `X` bởi Quản trị không bị từ chối vì «chưa kích hoạt», `GET /api/dang-ky/hang-cho` không còn phiếu đó, một lượt `donPhieuDangKy` không đổi gì ở phiếu đó; (h) nhật ký và lịch sử không chứa số giấy tờ, ngày sinh.
+  - `kiem-dat-route.test.ts`: (a) `A` mở tài khoản `X` (Task 2), `X` nộp phiếu, `A` kiểm đạt ⇒ 409 `verify_conflict`, không ghi gì; (b) `B` (Quản lý bán hàng khác) kết luận bốn mục rồi kiểm đạt ⇒ 200; hồ sơ có ngày sinh, một dòng căn cước, dòng xác minh cho `HO_TEN`, `NGAY_SINH`, `CCCD` mang người kiểm là `B`; tệp thành tệp của hồ sơ; không tài khoản, không hồ sơ mới; dấu của hồ sơ «Đã xác minh»; `choGiayTo` ⇒ `false`; (c) thiếu kết luận `CALLED` ⇒ 409; (d) số căn cước đã thuộc hồ sơ khác ⇒ 409 trước lô; (e) `mo-tai-khoan` trên phiếu này ⇒ 409; (f) Quản trị, Nhân sự gọi ⇒ 403; (g) sau (b): `chuaKichHoat(X) === false`, `PATCH` đặt lại PIN của `X` bởi Quản trị không bị từ chối vì «chưa kích hoạt», `GET /api/dang-ky/hang-cho` không còn phiếu đó, một lượt `donPhieuDangKy` không đổi gì ở phiếu đó; một phiếu hoàn tất `DANG_DIEN` bỏ quá hạn nháp thì được tác nhân cho `HET_HAN` và tệp chờ có quyết gỡ; (h) nhật ký và lịch sử không chứa số giấy tờ, ngày sinh.
   - `src/audit-invariants.test.ts`: cơ sở dữ liệu sau (b) sạch với `R-DK-1`, `R-DK-4`, `R-DK-5`; `R-DK-10` (phiếu `HOAN_TAT` có chủ, hồ sơ của phiếu là hồ sơ của chủ; phiếu `PERSON` không có chủ) bắt một dòng gieo sai.
 - [ ] **Bước 2: chạy, thấy đỏ.**
 - [ ] **Bước 3: viết năm route của tài khoản, route kiểm đạt, lô ở `src/index.ts`; lọc `kind = 'PERSON'` ở mọi chỗ «chờ kích hoạt»; thư tới email liên hệ của hồ sơ.**
