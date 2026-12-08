@@ -115,9 +115,11 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "lan-gui", file: "modules/lan-gui/repository.ts" }, // ADR-0094 đ2: nghiêm từ ngày đầu
   { module: "locations", file: "modules/locations/repository.ts" },
   { module: "locations", file: "modules/locations/vung-repo.ts" },
+  { module: "locations", file: "modules/locations/thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của địa điểm, migration 0203) — nghiêm từ ngày đầu
   { module: "maintenance", file: "modules/maintenance/repository.ts" },
   { module: "parties", file: "modules/parties/repository.ts" },
   { module: "parties", file: "modules/parties/thung-rac-repo.ts" }, // ADR-0238 Phần 2 Task 3 (Thùng rác của hồ sơ, migration 0198) — nghiêm từ ngày đầu
+  { module: "parties", file: "modules/parties/giay-to-thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của giấy tờ của hồ sơ là người / tổ chức, migration 0203) — nghiêm từ ngày đầu
   { module: "pricing", file: "modules/pricing/repository.ts" }, // ADR-0077 — sổ đại lý đợt 1: bảng mức, điều khoản người bán
   { module: "pricing", file: "modules/pricing/phi-don-repo.ts" }, // ADR-0147 Đ2: bảng phí đưa đón — nghiêm từ ngày đầu (defineSql)
   { module: "pricing", file: "modules/pricing/giam-phi-don-repo.ts" }, // ADR-0218 Đ1.4: mức giảm phí đưa đón theo cấp — nghiêm từ ngày đầu (defineSql)
@@ -133,6 +135,7 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "van-chuyen", file: "modules/van-chuyen/khung-ban-repo.ts" }, // ADR-0055 VK2-A (Đợt 3, K15): SQL khung bận — EXPLAIN từng câu
   { module: "van-chuyen", file: "modules/van-chuyen/khung-ban-tai-xe-repo.ts" }, // ADR-0053 D9 (kế hoạch A4 T4, G-A4-8): SQL khung bận TÀI XẾ — lọc subject = 'DRIVER' tường minh
   { module: "van-chuyen", file: "modules/van-chuyen/han-tu-choi-repo.ts" }, // ADR-0053 D7.2, D8 (kế hoạch A4 T3): SQL đọc hạn Từ chối, dấu Từ chối — EXPLAIN từng câu
+  { module: "van-chuyen", file: "modules/van-chuyen/thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của xe, giấy tờ xe, migration 0203; phần «còn vướng» của địa điểm thuộc van-chuyen) — nghiêm từ ngày đầu
   { module: "tro-ly", file: "modules/tro-ly/repository.ts" }, // ADR-0066: nghiêm từ ngày đầu
   { module: "ve-dien-tu", file: "modules/ve-dien-tu/repository.ts" }, // ADR-0153 Đ1 (đề xuất): nghiêm từ ngày đầu — SQL kho vé đi qua defineSql + EXPLAIN
 ];

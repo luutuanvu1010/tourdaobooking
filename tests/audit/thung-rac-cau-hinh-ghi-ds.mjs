@@ -29,6 +29,11 @@ const DON_KHONG_TINH = "lệnh trên ĐƠN không chọn cấu hình (trạng th
 const VE = "kho vé, sổ vé theo mã vé / lô / đơn (giao, cấp, huỷ, quét, đường dẫn, bỏ lô, cài đặt) — đơn còn cần vé (chưa giao xong) chặn Xoá dịch vụ (dv_don_chua_xong) nên không cấp vé cho dịch vụ đã xoá; vé thuộc sổ vé (ADR-0164 Đ2)";
 const TAO_MOI = "tạo cấu hình MỚI (vai trò, cấp, nhóm, đặc điểm) hoặc đổi cài đặt chung — không trỏ bản ghi đã xoá; tên trùng bản ghi đã xoá ⇒ 409 câu có sẵn (Trọng tâm 5)";
 const DONG_DONG = "đóng / kết thúc / gỡ một dòng theo mã dòng (rút ngắn, không thêm dòng mới); dòng con còn hiệu lực hoặc sắp áp chặn lệnh Xoá cấu hình nó trỏ tới (điều kiện Xoá) nên dòng còn đóng được không trỏ cấu hình đã xoá (Task 2 quyết định 11, Task 3 quyết định 17)";
+// ADR-0247 (gói NỀN, 2026-12-08). Tám lệnh Xoá / Khôi phục của năm loại mới xếp «không chạm» — KHÔNG xếp «miễn» như lệnh Xoá của bốn loại cấu hình: trần miễn chỉ co lại (bài ghim ≤ 25),
+// và với BỐN loại cấu hình bán hàng thì các lệnh này đúng là không chạm. Hệ quả phải biết: MANG_MA_CAU_HINH CHƯA phủ đường dẫn mang mã xe / giấy tờ / địa điểm, nên bài này CHƯA ép các route
+// cũ nhận xe, giấy tờ, địa điểm phải qua cổng — danh sách route cần gắn `chanGhiCauHinhDaXoa("<loại mới>", …)` nằm ở mục «Tên đã chốt» của kế hoạch 2026-12-08; gói nào gắn cổng thì chuyển
+// dòng của route đó từ KHONG_CHAM_CAU_HINH sang DA_GAN_CONG_CAU_HINH (loại mới đã có ở LOAI_CONG_CAU_HINH).
+const XOA_VAN_HANH = "chính lệnh Xoá / Khôi phục xe, giấy tờ xe, giấy tờ của hồ sơ, địa điểm (ADR-0247): theo mã của chính bản ghi, thân chỉ có lý do — không nhận, không chọn dịch vụ / vai trò / cấp / mức; lô chỉ ghi bước «về nghỉ» của bản ghi đó, bảng dấu của loại đó và nhật ký (bản ghi đã xoá ⇒ 409 da_xoa hoặc đóng dòng dấu), không thêm dòng nào trỏ một bản ghi đã xoá khác (giấy tờ của xe / hồ sơ đã xoá bị trigger 0203 và cổng chặn)";
 const CHI_DOC_TINH_THU = "route POST chỉ ĐỌC (ADR-0243 Đ1: tính thử hoa hồng) — không ghi dòng nào (bài tĩnh «hàng rào: thân route tính thử…» và ca (g) đếm dòng mọi bảng ở src/modules/orders/tinh-thu-route.test.ts) nên không thể ghi dòng trỏ cấu hình đã xoá; mã dịch vụ ở thân bị chặn HAI lớp như lệnh lập đơn: validationContext (danhMucConSong) bỏ dịch vụ đã xoá khỏi danh mục, và validateService từ chối dịch vụ đang ẩn bằng đúng câu của mã không có (dịch vụ đã xoá luôn đã ngừng bán) — bỏ một lớp thì lớp kia vẫn chặn, bài chạy thật không bắt được việc bỏ một lớp";
 
 // ---- Lý do «miễn» ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -40,9 +45,28 @@ const DON_NHAN_MA = "lập / sửa đơn NHẬN mã dịch vụ: validationConte
 const DANG_KY_CONG_KHAI = "route CÔNG KHAI của người đăng ký nhận mã vai: chỉ nhận vai đang mở VÀ đang bật (loaiMoHienTai) — vai trò đã xoá (luôn đã tắt, đã gỡ khỏi danh sách mở) đi đúng đường của mã không có, không 410 (ruling 2; khuôn ruling 17 Phần 2)";
 const KICH_HOAT_LO = "kích hoạt lô vé cũ (Task 1 quyết định 6): không thêm dòng trỏ dịch vụ — vé đã nằm trong lô; sổ vé (ADR-0164 Đ2)";
 
+/**
+ * ADR-0247 (người điều phối, 2026-12-08): đường dẫn mang mã xe, giấy tờ, địa điểm. Route ghi có đường dẫn khớp KHÔNG được ở «không chạm», trừ đúng tám lệnh
+ * Xoá / Khôi phục ở LENH_XOA_VAN_HANH. Luật này đứng RIÊNG, không đụng MANG_MA_CAU_HINH và trần «miễn» (chỉ siết thêm, không nới gì). GIỚI HẠN: route nhận mã xe / địa điểm
+ * trong THÂN (tạo, sửa chuyến; thêm điểm; vai gắn địa điểm; chặng của đơn) máy không thấy — dựa vào người soát và trigger của migration 0203.
+ */
+export const MANG_MA_VAN_HANH = /^\/api\/van-chuyen\/xe\/:id\b|^\/api\/locations\/:id\b|^\/api\/parties\/:id\/documents\/:did\b/;
+/** Đúng tám lệnh Xoá / Khôi phục của năm loại mới — CHỈ CO LẠI. */
+export const LENH_XOA_VAN_HANH = [
+  "POST /api/locations/:id/khoi-phuc",
+  "POST /api/locations/:id/xoa",
+  "POST /api/parties/:id/documents/:did/khoi-phuc",
+  "POST /api/parties/:id/documents/:did/xoa",
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/khoi-phuc",
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/xoa",
+  "POST /api/van-chuyen/xe/:id/khoi-phuc",
+  "POST /api/van-chuyen/xe/:id/xoa",
+];
+
 /** Đường dẫn mang mã cấu hình (khuôn MANG_MA_HO_SO): không được ở «không chạm». */
 export const MANG_MA_CAU_HINH = /^\/api\/catalog\/:code(?:\/|$)|^\/api\/pricing\/(?:loai-doi-tac|muc-ta)\/:code\b|^\/api\/pricing\/hoa-hong\/:id\b|^\/api\/tra-sau\/goi-y\/:cap\b/;
-export const LOAI_CONG_CAU_HINH = ["dich_vu", "loai_doi_tac", "cap", "muc"];
+// ADR-0247 (gói NỀN): năm loại mới dùng CHUNG cổng `ctx.chanGhiCauHinhDaXoa` — khai ở đây để route gắn cổng theo loại mới không bị bài báo «loại lạ».
+export const LOAI_CONG_CAU_HINH = ["dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_nguoi", "giay_to_to_chuc", "dia_diem"];
 /** Trần nhóm miễn — chỉ được GIẢM; số mục PHẢI BẰNG trần. Thêm mục miễn = nới hàng rào, trình người điều phối. */
 export const TRAN_MIEN_CAU_HINH = 25; // 25 lúc lập (Task 4, 2026-12-05)
 /** Trần nhóm tạm «chưa gắn cổng» — 0 lúc lập và luôn 0. */
@@ -139,6 +163,14 @@ export const MIEN_GHI_CAU_HINH = {
 export const CHUA_GAN_CONG_CAU_HINH = {};
 
 export const KHONG_CHAM_CAU_HINH = {
+  "POST /api/locations/:id/khoi-phuc": XOA_VAN_HANH,
+  "POST /api/locations/:id/xoa": XOA_VAN_HANH,
+  "POST /api/parties/:id/documents/:did/khoi-phuc": XOA_VAN_HANH,
+  "POST /api/parties/:id/documents/:did/xoa": XOA_VAN_HANH,
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/khoi-phuc": XOA_VAN_HANH,
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/xoa": XOA_VAN_HANH,
+  "POST /api/van-chuyen/xe/:id/khoi-phuc": XOA_VAN_HANH,
+  "POST /api/van-chuyen/xe/:id/xoa": XOA_VAN_HANH,
   "POST /api/catalog": TAO_MOI, // ADR-0242 Đ2.1: Thêm dịch vụ — mã mới do máy cấp, không trỏ dịch vụ nào có sẵn
   "POST /api/dang-ky/ma": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/dat-pin": DANG_KY_CUA_TOI,

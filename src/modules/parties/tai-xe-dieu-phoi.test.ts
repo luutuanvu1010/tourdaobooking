@@ -207,5 +207,8 @@ test("TC-3 parties/index.ts xuất đúng hai mươi hai hàm mới (sdtChinhCua
     // ADR-0238 Phần 3 (Task 3): Thùng rác của VAI TRÒ (loại đối tác) — dấu ở parties (chủ bảng pty_role_type); pricing chạy lô Xoá / Khôi phục với câu chưa chạy, gốc lắp ráp ghép điều kiện
     // chặn (hồ sơ mang vai theo conMo — ruling 10) và tiêm cổng ghi; danh sách mã đã xoá cho lọc đọc
     "cauChenThungRacLoaiDoiTac", "cauGacLoaiDoiTacParties", "cauKhoiPhucThungRacLoaiDoiTac", "danhSachThungRacLoaiDoiTac", "demVuongLoaiDoiTacParties", "laVaDongMoThungRacLoaiDoiTac",
-    "loaiDoiTacTrongThungRac", "maLoaiDoiTacDaXoa"].sort());
+    "loaiDoiTacTrongThungRac", "maLoaiDoiTacDaXoa",
+    // ADR-0247 (gói NỀN, 8/12/2026): dấu «đã xoá» của giấy tờ của hồ sơ (người, tổ chức) cho cổng ghi `ctx.chanGhiCauHinhDaXoa` và tập mã đã xoá; phần của parties trong điều kiện chặn Xoá địa
+    // điểm (vai của hồ sơ gắn địa điểm) — CHỈ gốc lắp ráp gọi
+    "cauGacDiaDiemParties", "demVuongDiaDiemParties", "giayToNguoiTrongThungRac", "giayToToChucTrongThungRac", "maGiayToNguoiDaXoa", "maGiayToToChucDaXoa"].sort());
 });

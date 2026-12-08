@@ -66,6 +66,10 @@ import { DO_DANG_SAU_MS, LOAI_NOI_DUNG, LY_DO_XOA_TEP, TOI_DA_THAN, bamSha256, d
 import { chepBanNgoai, ghiRoiXoaKho, xoaKhoiKho } from "./kho-tep";
 import { cauChenThungRacHoSo, cauKhoiPhucThungRacHoSo, hoSoDaXoaTrongDs, hoSoTrongThungRac, maLoaiDoiTacDaXoa } from "./thung-rac-repo";
 import { thungRacHoSoRoutes, xetHoSoDaXoa } from "./thung-rac-route";
+import { giayToThungRacRoutes } from "./giay-to-thung-rac-route";
+// ADR-0247 (gói NỀN): dấu «đã xoá» của giấy tờ của hồ sơ (cổng ghi `ctx.chanGhiCauHinhDaXoa("giay_to_nguoi" | "giay_to_to_chuc", …)`, tập mã đã xoá) và phần của parties trong điều kiện
+// chặn Xoá địa điểm (vai của hồ sơ gắn địa điểm) — CHỈ gốc lắp ráp gọi. Thân hàm đếm / gác do gói Hồ sơ điền (giay-to-thung-rac-repo.ts).
+export { cauGacDiaDiemParties, demVuongDiaDiemParties, giayToNguoiTrongThungRac, giayToToChucTrongThungRac, maGiayToNguoiDaXoa, maGiayToToChucDaXoa } from "./giay-to-thung-rac-repo";
 import { CAU_KHONG_GUI, kiemChinhSach, kiemPhieuTuKhai, lyDoKhongGhi, lyDoKhongGui, type LoaiPhieu, type TinhTrangTuKhai } from "./tu-khai";
 import { nhanLoaiPhieu } from "../../shared/tu-khai-hien-thi";
 import { CAU_KHONG_GUI_XOA, LY_DO_TU_CHOI_XOA } from "../../shared/xoa-an-danh-hien-thi";
@@ -1946,6 +1950,8 @@ export const partiesModule: AppModule = {
       if ((results[0]!.meta.changes ?? 0) === 0) return CATALOG_STALE();
       return respondDocMeta(env.DB);
     }),
+
+    ...giayToThungRacRoutes(), // ADR-0247: Xoá / Khôi phục giấy tờ của hồ sơ và khối «Giấy tờ của hồ sơ» của trang «Dữ liệu đã xoá» (giay-to-thung-rac-route.ts; TEP_ROUTE_PHU)
 
     route("GET", "/api/parties/:id/documents", "office", async ({ env, params, staff, nguongHetHan }) => {
       // ADR-0040 D2: party.view KHÔNG mở giấy tờ; người ghi giấy tờ (Quản trị, Toàn quyền) xem danh sách (số che) của người khác — đủ dòng lịch sử.

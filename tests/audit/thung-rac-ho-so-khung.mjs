@@ -297,6 +297,9 @@ export const CHUA_NHAY_HO_SO = {};
 
 /** Route ĐÃ ĐỌC mã và KHÔNG đọc tên / số liên lạc / giấy tờ của hồ sơ — ghi tay, CHỈ cho route máy không tự xếp được. Route có tên mà máy tự xếp được ⇒ đỏ «thừa». */
 export const KHONG_DOC_HO_SO = {
+  "GET /api/locations/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Địa điểm dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (khối giấy tờ của hồ sơ sẽ trả TÊN hồ sơ cho Quản trị hệ thống — khi đó thuộc nhóm trang «Dữ liệu đã xoá», không còn «không đọc»)",
+  "GET /api/parties/documents/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Hồ sơ dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (khối giấy tờ của hồ sơ sẽ trả TÊN hồ sơ cho Quản trị hệ thống — khi đó thuộc nhóm trang «Dữ liệu đã xoá», không còn «không đọc»)",
+  "GET /api/van-chuyen/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Vận chuyển dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (khối giấy tờ của hồ sơ sẽ trả TÊN hồ sơ cho Quản trị hệ thống — khi đó thuộc nhóm trang «Dữ liệu đã xoá», không còn «không đọc»)",
   "GET /api/account/passkeys": "khoá Face ID của chính người gọi (khung thử tắt Face ID ⇒ 503)",
   "GET /api/anh-ban-giao/anh/:anhId": "byte một ảnh bàn giao (tham số giả ⇒ 404 mọi ghế) — thân là ảnh, không tên / số liên lạc",
   "GET /api/bang-tin": "kênh WebSocket Bảng tin (khung thử không mở được — 426)",

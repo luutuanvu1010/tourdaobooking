@@ -31,7 +31,7 @@ Hệ quả: Kế toán và Quản lý bán hàng không xoá được năm loạ
 
 - Xe: còn chuyến chưa chạy xong (luật ngừng dùng xe có sẵn); còn khung bận chưa rút ở tương lai.
 - Địa điểm: còn chặng đưa đón của đơn chưa xong; còn điểm dừng của chuyến chưa chạy xong; còn mẫu chặng hiện hành; còn đề nghị chuyển khách đang chờ; còn vai đang mở gắn địa điểm; còn phân công đang mở.
-- Giấy tờ: dòng đã ẩn danh theo yêu cầu xoá dữ liệu cá nhân thì không vào «Dữ liệu đã xoá» (nó đã rỗng, và thuộc luồng khác).
+- Giấy tờ: dòng đã ẩn danh theo yêu cầu xoá dữ liệu cá nhân thì không vào «Dữ liệu đã xoá» (nó đã rỗng, và thuộc luồng khác). Dòng cũ đã được gia hạn (chưa huỷ, đã có dòng mới thay) thì chưa xoá riêng được: phải xoá dòng mới hơn trước. Xoá theo thứ tự từ mới tới cũ thì dòng nào cũng xoá được. Lý do: dấu đã xoá chỉ nhận dòng đã huỷ, để một dòng nằm trong «Dữ liệu đã xoá» không bao giờ tự thành hiện hành trở lại.
 
 **Đ5 — Lịch sử giữ tên** (tiền lệ ADR-0238 Phần 2, P2-1). Chuyến đã chạy, bảng kê tiền xe và đơn cũ vẫn hiện biển số xe và tên địa điểm. Biển số và số khung của xe đã xoá vẫn giữ chỗ, không nhập trùng được. Xoá xe thì giấy tờ và khung bận của xe ẩn theo xe, không thành dòng riêng trong «Dữ liệu đã xoá»; khôi phục xe thì chúng về nguyên.
 

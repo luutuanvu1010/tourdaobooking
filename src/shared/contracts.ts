@@ -932,6 +932,63 @@ export interface ThungRacHoaHongResponse {
   cap: CapTrongThungRacDto[];
   muc: MucTrongThungRacDto[];
 }
+/**
+ * ADR-0247 (gói NỀN, 2026-12-08): bốn khối mới của trang «Dữ liệu đã xoá» — chỉ người giữ ô `data.restore`. Mỗi dòng: đủ để nhận ra bản ghi và gọi đường Khôi phục, kèm ai xoá, lúc nào,
+ * lý do (`lyDo` null ⇒ «Không nêu lý do»). KHÔNG số điện thoại, email; giấy tờ của hồ sơ KHÔNG số giấy tờ, KHÔNG nơi cấp (hạng N3 — Hiến chương 5.20).
+ */
+export interface XeTrongThungRacDto {
+  id: string;
+  bienSo: string;
+  ten: string;
+  nguoiXoa: string;
+  xoaLuc: string;
+  lyDo: string | null;
+}
+export interface GiayToXeTrongThungRacDto {
+  id: string;
+  /** Xe của giấy tờ: mã để gọi `POST /api/van-chuyen/xe/:id/giay-to/:did/khoi-phuc`, biển số để hiện. */
+  xeId: string;
+  bienSo: string;
+  tenLoai: string;
+  hetHan: string | null;
+  nguoiXoa: string;
+  xoaLuc: string;
+  lyDo: string | null;
+}
+/** `GET /api/van-chuyen/thung-rac` — MỘT lời gọi cho hai khối «Xe», «Giấy tờ xe». */
+export interface ThungRacVanChuyenResponse {
+  xe: XeTrongThungRacDto[];
+  giayToXe: GiayToXeTrongThungRacDto[];
+}
+export interface GiayToHoSoTrongThungRacDto {
+  id: string;
+  /** Hồ sơ của giấy tờ: mã để gọi `POST /api/parties/:id/documents/:did/khoi-phuc`, tên để hiện. */
+  hoSoId: string;
+  tenHoSo: string;
+  /** `PERSON` | `ORGANIZATION` — giấy tờ của người và của tổ chức chung một khối. */
+  loaiHoSo: string;
+  tenLoai: string;
+  hetHan: string | null;
+  nguoiXoa: string;
+  xoaLuc: string;
+  lyDo: string | null;
+}
+/** `GET /api/parties/documents/thung-rac` — khối «Giấy tờ của hồ sơ». */
+export interface ThungRacGiayToHoSoResponse {
+  giayTo: GiayToHoSoTrongThungRacDto[];
+}
+export interface DiaDiemTrongThungRacDto {
+  id: string;
+  ma: string;
+  ten: string;
+  nguoiXoa: string;
+  xoaLuc: string;
+  lyDo: string | null;
+}
+/** `GET /api/locations/thung-rac` — khối «Địa điểm». */
+export interface ThungRacDiaDiemResponse {
+  diaDiem: DiaDiemTrongThungRacDto[];
+}
 export interface TaiKhoanTrongThungRacDto {
   id: string;
   tenHienThi: string;

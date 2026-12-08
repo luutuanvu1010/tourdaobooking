@@ -7,11 +7,16 @@ import { can, type PermissionHolder } from "./permissions.ts";
 import { quyenXoaCauHinhHoaHong, quyenXoaDichVu, quyenXoaHoSo } from "./quyen-xoa.ts";
 import { CHU_KHONG_NEU_LY_DO } from "./thung-rac.ts";
 
-/** Bảy loại bản ghi của trang, đúng thứ tự khối trên trang: ba của Phần 1, 2 rồi bốn loại cấu hình của Phần 3 (ADR-0238 Phần 3, Task 5a Bước 2). */
-export const LOAI_DA_XOA = ["don", "ho_so", "tai_khoan", "dich_vu", "loai_doi_tac", "cap", "muc"] as const;
+/**
+ * Mười một loại khối của trang, đúng thứ tự khối trên trang: ba của Phần 1, 2; bốn loại cấu hình của Phần 3 (ADR-0238 Phần 3, Task 5a Bước 2); rồi bốn khối của ADR-0247 — «Xe», «Giấy tờ
+ * xe», «Giấy tờ của hồ sơ» (giấy tờ của hồ sơ là người và là tổ chức CHUNG một khối; hai bảng dấu riêng ở cơ sở dữ liệu), «Địa điểm». Nhãn bốn khối mới: chữ của ADR-0247 Đ1, Đ2 —
+ * CHỜ CHỦ CHỌN, gói GHÉP khai bảng tham chiếu.
+ */
+export const LOAI_DA_XOA = ["don", "ho_so", "tai_khoan", "dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_ho_so", "dia_diem"] as const;
 export type LoaiDaXoa = (typeof LOAI_DA_XOA)[number];
 export const NHAN_LOAI_DA_XOA: Readonly<Record<LoaiDaXoa, string>> = {
   don: "Đơn hàng", ho_so: "Hồ sơ", tai_khoan: "Tài khoản", dich_vu: "Dịch vụ", loai_doi_tac: "Vai người dùng", cap: "Cấp độ đại lý", muc: "Mức hoa hồng",
+  xe: "Xe", giay_to_xe: "Giấy tờ xe", giay_to_ho_so: "Giấy tờ của hồ sơ", dia_diem: "Địa điểm",
 };
 export type LocDaXoa = "tat-ca" | LoaiDaXoa;
 
@@ -79,3 +84,10 @@ export const HAU_QUA_KHOI_PHUC_DICH_VU = "Dịch vụ trở lại màn «Dịch 
 export const HAU_QUA_KHOI_PHUC_LOAI = "Vai trò trở lại trang «Hoa hồng đối tác» nhưng vẫn tắt. Muốn dùng lại thì bấm «Bật» ở thẻ «Vai người dùng».";
 export const HAU_QUA_KHOI_PHUC_CAP = "Cấp độ đại lý trở lại trang «Hoa hồng đối tác» nhưng vẫn khoá. Muốn dùng lại thì bấm «Mở lại cấp».";
 export const HAU_QUA_KHOI_PHUC_MUC = "Mức trở lại bảng hoa hồng với đúng thời hạn cũ (đã ngừng hoặc đã thay), nên không áp cho đơn mới.";
+
+// ---- Hộp «Khôi phục» của bốn khối ADR-0247 ở trang «Dữ liệu đã xoá». CHỜ CHỦ CHỌN (AI viết 2026-12-08), gói GHÉP khai bảng tham chiếu. Khôi phục không tự bật lại gì (ADR-0247 Đ3): xe
+// vẫn ngừng dùng; địa điểm vẫn ngưng dùng; giấy tờ trở về như một dòng đã huỷ trong lịch sử, không thành hiện hành (ADR-0247 «Hệ quả chủ cần biết»). --------------------------------
+export const HAU_QUA_KHOI_PHUC_XE = "Xe trở lại màn «Xe & giấy tờ» cùng giấy tờ và lịch bận của nó nhưng vẫn ngừng dùng. Muốn dùng lại thì mở xe, bấm «Dùng lại xe».";
+export const HAU_QUA_KHOI_PHUC_GIAY_TO_XE = "Giấy tờ trở lại lịch sử giấy tờ của xe như một dòng đã huỷ, không thành giấy tờ hiện hành. Muốn dùng tiếp thì nhập dòng mới.";
+export const HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO = "Giấy tờ trở lại lịch sử giấy tờ của hồ sơ như một dòng đã huỷ, không thành giấy tờ hiện hành. Muốn dùng tiếp thì nhập dòng mới.";
+export const HAU_QUA_KHOI_PHUC_DIA_DIEM = "Địa điểm trở lại màn «Địa điểm» nhưng vẫn ngưng dùng. Muốn dùng lại thì bấm «Sửa», tích «Đang dùng» rồi lưu.";

@@ -13,6 +13,7 @@ import { PARTY_ID_RE } from "../../shared/party-id";
 import { can, holdsPartner, type PermissionHolder } from "../../shared/permissions";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { route, type AppModule } from "../../shared/router";
+import { thungRacVanChuyenRoutes } from "./thung-rac-route";
 import { addDays, vnToday } from "../../shared/vn-date";
 import {
   chassisHolder, currentWarnDays, expiringVehicleDocuments, findVehicle, findVehicleDocument, findVehicleDocumentType, hasCurrentVehicleDocOfType, insertPolicyStatement, insertVehicleDocStatement,
@@ -284,6 +285,9 @@ export { dongBoChuyenChoDon } from "./dong-bo-don";
 export { cauChanXoaKhachTrenChuyen, soKhachTrenChuyenChuaXong } from "./chuyen-repo";
 // ADR-0238 Phần 2 (Task 2): chuyến chưa kết thúc, xe đang dùng chặn Xoá hồ sơ / tài khoản + câu gác cùng định nghĩa — CHỈ gốc lắp ráp gọi.
 export { cauGacXeChuyenCuaTap, demXeChuyenCuaTap } from "./chuyen-repo";
+// ADR-0247 (gói NỀN): dấu «đã xoá» của xe, giấy tờ xe (cổng ghi `ctx.chanGhiCauHinhDaXoa("xe" | "giay_to_xe", …)`, tập mã đã xoá) và điều kiện chặn Xoá xe / phần của van-chuyen trong điều
+// kiện chặn Xoá địa điểm — CHỈ gốc lắp ráp gọi. Thân các hàm đếm / gác do gói Vận chuyển điền (thung-rac-repo.ts).
+export { cauGacDiaDiemVanChuyen, cauGacXe, demVuongDiaDiemVanChuyen, demVuongXe, giayToXeTrongThungRac, maGiayToXeDaXoa, maXeDaXoa, xeTrongThungRac } from "./thung-rac-repo";
 
 // ---- Chính sách điều phối, điều kiện xuất bến, hạng bằng, danh mục lý do (ADR-0049 D2; kế hoạch mục 1.7 route 9–18, Task A7) ------------------------------
 // Chính sách / điều kiện / hạng bằng: dòng có ngày hiệu lực, CHỈ THÊM, `valid_from_at` = lúc ghi (I28). Hai lần ghi cùng mili-giây vấp khoá duy nhất → 409
@@ -506,6 +510,7 @@ async function anMaTaiXeDaXoa<T extends { taiXe: { partyId: string } | null }>(d
 export const vanChuyenModule: AppModule = {
   name: "van-chuyen",
   routes: [
+    ...thungRacVanChuyenRoutes(), // ADR-0247: Xoá / Khôi phục xe, giấy tờ xe và hai khối của trang «Dữ liệu đã xoá» (thung-rac-route.ts; TEP_ROUTE_PHU)
     route("GET", "/api/van-chuyen/xe", "office", async ({ env, staff, url }) => {
       if (!can(staff, "vehicle.manage")) return FORBIDDEN();
       // ADR-0048 D1: `?chu=<partyId>` lọc theo chủ xe (vắng hoặc rỗng = mọi xe); sai khuôn → 400.

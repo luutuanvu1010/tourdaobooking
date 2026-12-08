@@ -586,6 +586,36 @@
       "note": "Thùng rác của mức hoa hồng (ADR-0238 Phần 3; migration 0199): mức «đã xoá» ⇔ có MỘT dòng mở (chỉ mục duy nhất một phần prc_commission_rule_trash_open_uq). «Xoá» khác «huỷ» (voided_at): xoá chỉ rời màn hình, không đổi phép tính — rulesOn, chụp bù không lọc (ruling 4). Trigger xoa_muc_sua_prc_commission_rule chặn mọi câu sửa; xoa_muc_* chặn dòng thay thế trỏ mức đã xoá (replaces_id) và số theo loại khách mới; ord_service_terms.commission_rule_id: miễn (bản chụp). Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần (trigger xoa_muc_trash_restore_once), không xoá dòng (xoa_muc_trash_no_delete) — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Danh sách cột trỏ có trigger / phủ / miễn và lý do: MIEN, PHU_BOI_DANG_BAT, KHONG_TRO ở src/migrations-thung-rac-cau-hinh.test.ts"
     },
     {
+      "name": "vc_vehicle_trash",
+      "module": "van-chuyen",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của xe (ADR-0247; migration 0203): xe «đã xoá» ⇔ có MỘT dòng mở (restored_at NULL — chỉ mục duy nhất một phần vc_vehicle_trash_open_uq). Xoá một bước: lô Xoá tự «Ngừng dùng» xe rồi mới chèn dấu; trigger vc_vehicle_trash_chua_tat chỉ nhận xe status = 'retired'. Xe đang ở đây: mọi câu sửa bị chặn (vc_vehicle_khong_sua_da_xoa); không gắn chuyến mới / đổi chuyến sang, khung bận mới, giấy tờ mới (vc_trip_khong_ghi_xe_da_xoa, vc_trip_khong_doi_sang_xe_da_xoa, vc_unavailability_khong_ghi_xe_da_xoa, vc_vehicle_document_khong_ghi_xe_da_xoa); giấy tờ có sẵn của xe bị khoá và không nhận dấu riêng (ẩn theo xe, khôi phục xe thì về nguyên — Đ5). Chuyến cũ, bảng kê vẫn đọc biển số theo id (không lọc). Khôi phục không tự dùng lại xe. Trigger trên bảng vc_* mang tên vc_ và chỉ đọc bảng vc_ (không đọc view). Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca hợp lệ ở src/migrations-thung-rac-van-hanh.test.ts"
+    },
+    {
+      "name": "vc_vehicle_document_trash",
+      "module": "van-chuyen",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của giấy tờ xe (ADR-0247; migration 0203): dòng «đã xoá» ⇔ có MỘT dòng mở (chỉ mục duy nhất một phần vc_vehicle_document_trash_open_uq). Chỉ dòng ĐÃ HUỶ (voided_at có giá trị) vào được (vc_vehicle_document_trash_chua_tat): dòng hiện hành thì lô Xoá tự huỷ trước; dòng đã có dòng gia hạn chưa huỷ thì xoá dòng gia hạn trước (định nghĩa «hiện hành» không đổi). Giấy tờ của xe đã xoá không nhận dấu riêng (vc_vehicle_document_trash_xe_da_xoa). Dòng đang ở đây và mọi giấy tờ của xe đã xoá: mọi câu sửa bị chặn (vc_vehicle_document_khong_sua_da_xoa); dòng gia hạn không nối dòng đã xoá (vc_vehicle_document_khong_noi_dong_da_xoa). Khôi phục: dòng trở về như một dòng đã huỷ trong lịch sử. Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca hợp lệ ở src/migrations-thung-rac-van-hanh.test.ts"
+    },
+    {
+      "name": "pty_person_document_trash",
+      "module": "parties",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của giấy tờ của hồ sơ là người (ADR-0247; migration 0203): dòng «đã xoá» ⇔ có MỘT dòng mở (chỉ mục duy nhất một phần pty_person_document_trash_open_uq). KHÔNG có cột trỏ hồ sơ (hồ sơ suy từ dòng giấy tờ). Chỉ dòng ĐÃ HUỶ vào được (xoa_gtn_trash_chua_tat — dòng hiện hành thì lô Xoá tự huỷ trước); dòng đã ẩn danh hoá theo yêu cầu xoá dữ liệu cá nhân không vào được (xoa_gtn_trash_da_an_danh, lời báo «da_an_danh: »); giấy tờ của hồ sơ đã xoá không nhận dấu riêng (xoa_gtn_trash_ho_so_da_xoa). Dòng đang ở đây: mọi câu sửa bị chặn (xoa_gtn_sua_pty_person_document) TRỪ phép ẩn danh của lô thực hiện phiếu xoá dữ liệu cá nhân (miễn có tên: erased_at từ NULL sang có giá trị và có phiếu DA_THUC_HIEN cùng mốc, cùng người); lô gộp hồ sơ không chạm dòng đã huỷ nên không cần miễn. Dòng gia hạn không nối dòng đã xoá (xoa_gtn_pty_person_document). Ảnh đính kèm giữ nguyên khi dòng ở đây (ADR-0247 Đ6 — phần lọc hàng «ảnh cần xoá» ở mã của parties). Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca hợp lệ ở src/migrations-thung-rac-van-hanh.test.ts"
+    },
+    {
+      "name": "pty_organization_document_trash",
+      "module": "parties",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của giấy tờ của hồ sơ là tổ chức (ADR-0247; migration 0203): dòng «đã xoá» ⇔ có MỘT dòng mở (chỉ mục duy nhất một phần pty_organization_document_trash_open_uq). KHÔNG có cột trỏ hồ sơ. Chỉ dòng ĐÃ HUỶ vào được (xoa_gtt_trash_chua_tat); giấy tờ của hồ sơ đã xoá không nhận dấu riêng (xoa_gtt_trash_ho_so_da_xoa). Dòng đang ở đây: mọi câu sửa bị chặn (xoa_gtt_sua_pty_organization_document — không miễn nào); dòng gia hạn không nối dòng đã xoá (xoa_gtt_pty_organization_document). Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca hợp lệ ở src/migrations-thung-rac-van-hanh.test.ts"
+    },
+    {
+      "name": "loc_location_trash",
+      "module": "locations",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của địa điểm (ADR-0247; migration 0203): địa điểm «đã xoá» ⇔ có MỘT dòng mở (chỉ mục duy nhất một phần loc_location_trash_open_uq). Xoá một bước: lô Xoá tự «Ngưng dùng» (active = 0) rồi mới chèn dấu; trigger xoa_dd_trash_chua_tat chỉ nhận địa điểm active = 0. Địa điểm đang ở đây: mọi câu sửa bị chặn (xoa_dd_sua_loc_location); vai của hồ sơ không gắn mới / mở lại / kéo dài / chuyển sang (xoa_dd_pty_party_role, xoa_dd_sua_pty_party_role), phân công không gắn mới (xoa_dd_dsp_assignment). KHÔNG trigger trên bảng vc_* trỏ địa điểm (vc_trip_stop, vc_leg_template, vc_transfer_request) và trên ord_transfer_leg — ADR-0247 Đ7: hai chỗ đó chỉ có cổng máy chủ và bài soát dữ liệu. v_loc_location_label không lọc: đơn cũ, chuyến cũ vẫn có tên. Khôi phục không tự dùng lại. Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca hợp lệ ở src/migrations-thung-rac-van-hanh.test.ts"
+    },
+    {
       "name": "pty_party_trash",
       "module": "parties",
       "kind": "table",
@@ -1682,6 +1712,46 @@
       ]
     },
     {
+      "name": "v_vc_vehicle_trash",
+      "module": "van-chuyen",
+      "columns": [
+        "vehicle_id",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_vc_vehicle_document_trash",
+      "module": "van-chuyen",
+      "columns": [
+        "vehicle_document_id",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_pty_person_document_trash",
+      "module": "parties",
+      "columns": [
+        "person_document_id",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_pty_organization_document_trash",
+      "module": "parties",
+      "columns": [
+        "organization_document_id",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_loc_location_trash",
+      "module": "locations",
+      "columns": [
+        "location_id",
+        "deleted_at"
+      ]
+    },
+    {
       "name": "v_pty_party_trash",
       "module": "parties",
       "columns": [
@@ -2456,6 +2526,11 @@
     "pty_role_type_trash": { "id": "N1", "role_type_code": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "prc_rate_tier_trash": { "id": "N1", "tier_code": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "prc_commission_rule_trash": { "id": "N1", "rule_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "vc_vehicle_trash": { "id": "N1", "vehicle_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "vc_vehicle_document_trash": { "id": "N1", "vehicle_document_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "pty_person_document_trash": { "id": "N1", "person_document_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "pty_organization_document_trash": { "id": "N1", "organization_document_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "loc_location_trash": { "id": "N1", "location_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_party_trash": { "id": "N1", "party_id": "N1", "nguon": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_person": { "party_id": "N1", "family_name": "N2", "middle_name": "N2", "given_name": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "gender": "N2", "birth_date": "N2" },
     "pty_person_document": { "id": "N1", "party_id": "N1", "document_type_code": "N1", "document_number": "N3", "number_key": "N3", "license_class_code": "N1", "issued_date": "N1", "issued_place": "N3", "expiry_date": "N1", "previous_id": "N1", "voided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "erased_at": "N1" },
@@ -2581,6 +2656,11 @@
     "v_pty_role_type_trash": { "role_type_code": "N1", "deleted_at": "N1" },
     "v_prc_rate_tier_trash": { "tier_code": "N1", "deleted_at": "N1" },
     "v_prc_commission_rule_trash": { "rule_id": "N1", "deleted_at": "N1" },
+    "v_vc_vehicle_trash": { "vehicle_id": "N1", "deleted_at": "N1" },
+    "v_vc_vehicle_document_trash": { "vehicle_document_id": "N1", "deleted_at": "N1" },
+    "v_pty_person_document_trash": { "person_document_id": "N1", "deleted_at": "N1" },
+    "v_pty_organization_document_trash": { "organization_document_id": "N1", "deleted_at": "N1" },
+    "v_loc_location_trash": { "location_id": "N1", "deleted_at": "N1" },
     "v_pty_party_trash": { "party_id": "N1", "deleted_at": "N1" },
     "v_pty_person_xung_ho": { "party_id": "N1", "given_name": "N2", "gender": "N2" },
     "v_pty_role_type": { "code": "N1", "role_group": "N1", "is_partner_label": "N1", "active": "N1" },

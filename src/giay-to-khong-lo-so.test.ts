@@ -215,6 +215,28 @@ test("số giấy tờ của người chỉ rời máy chủ ở 'xem đủ số
       await doi();
       await goi("sửa sai số giấy tờ xe", "POST", `/api/van-chuyen/xe/${xe}/giay-to/${did}/sua-sai`, ADM, { reason: "SAI_SO", value: SO_XE_MOI, expectedUpdatedAt: moc(did, "vc_vehicle_document") }, 200);
     },
+    // ADR-0247 (gói NỀN, 8/12/2026): năm route «Xoá» / «Khôi phục» / «Dữ liệu đã xoá» của giấy tờ — hôm nay mới là KHUNG (qua đủ cổng quyền rồi thân nghiệp vụ trả 503 `chua_dung`). Mỗi ca chạy
+    // route thật trên dòng giấy tờ CÓ số đánh dấu, ghim 503, và thân trả về vào bộ dò số như mọi ca khác. Gói Vận chuyển / gói Hồ sơ dựng thân thật thì các ca này ĐỎ (hết 503): thay bằng ca
+    // thật — xoá một dòng có số đánh dấu, đọc danh sách đã xoá, khôi phục — và bỏ chữ «khung».
+    "POST /api/van-chuyen/xe/:id/giay-to/:did/xoa": async () => {
+      const r = await w.call("GET", `/api/van-chuyen/xe/${xe}`, { as: ADM });
+      await goi("xoá giấy tờ xe (khung)", "POST", `/api/van-chuyen/xe/${xe}/giay-to/${idCua(r, "INSPECTION")}/xoa`, SUP, { lyDo: "Nhập nhầm dòng" }, 503);
+    },
+    "POST /api/van-chuyen/xe/:id/giay-to/:did/khoi-phuc": async () => {
+      const r = await w.call("GET", `/api/van-chuyen/xe/${xe}`, { as: ADM });
+      await goi("khôi phục giấy tờ xe (khung)", "POST", `/api/van-chuyen/xe/${xe}/giay-to/${idCua(r, "INSPECTION")}/khoi-phuc`, SUP, { lyDo: "Xoá nhầm, lấy lại" }, 503);
+    },
+    "POST /api/parties/:id/documents/:did/xoa": async () => {
+      const r = await w.call("GET", `/api/parties/${P}/documents`, { as: ADM });
+      await goi("xoá giấy tờ của hồ sơ (khung)", "POST", `/api/parties/${P}/documents/${idCua(r, "CCCD")}/xoa`, SUP, { lyDo: "Nhập nhầm dòng" }, 503);
+    },
+    "POST /api/parties/:id/documents/:did/khoi-phuc": async () => {
+      const r = await w.call("GET", `/api/parties/${P}/documents`, { as: ADM });
+      await goi("khôi phục giấy tờ của hồ sơ (khung)", "POST", `/api/parties/${P}/documents/${idCua(r, "CCCD")}/khoi-phuc`, SUP, { lyDo: "Xoá nhầm, lấy lại" }, 503);
+    },
+    "GET /api/parties/documents/thung-rac": async () => {
+      await goi("giấy tờ của hồ sơ đã xoá (khung)", "GET", "/api/parties/documents/thung-rac", SUP, undefined, 503);
+    },
     // Lát H-5 (ADR-0126 đ2): hai route yêu cầu xoá của chính mình — chạy CUỐI (gửi xoá rút mọi phiếu tự khai đang chờ của TX và chặn phiếu mới tới khi rút). Phản hồi chỉ mã phiếu, không giá trị nào.
     "POST /api/parties/cua-toi/phieu-xoa": async () => {
       const r = await goi("gửi yêu cầu xoá dữ liệu", "POST", "/api/parties/cua-toi/phieu-xoa", TX, { xacNhan: true }, 201);

@@ -4,8 +4,13 @@
 // Mã chặn «còn vướng» (`DAU_VUONG_XOA`, `CAU_VUONG_XOA`) ở src/shared/thung-rac-ho-so.ts (tiền tố dv_ cho dịch vụ) — dùng lại `loaiVuongXoa`, `vuongTuDem`, `thanVuongXoa`, `vuongSauGac`.
 // KHÔNG thêm gì vào src/shared/thung-rac.ts: tệp đó nằm trong gói trang Đơn hàng (trần dư 0 byte). Import kèm đuôi .ts. Test cạnh tệp: thung-rac-cau-hinh.test.ts.
 
-/** Loại cấu hình xoá được: dịch vụ (Task 2); vai trò — loại đối tác của bảng hoa hồng, cấp độ đại lý, mức hoa hồng (Task 3). */
-export type LoaiCauHinhXoa = "dich_vu" | "loai_doi_tac" | "cap" | "muc";
+/**
+ * Loại cấu hình xoá được: dịch vụ (Task 2); vai trò — loại đối tác của bảng hoa hồng, cấp độ đại lý, mức hoa hồng (Task 3). ADR-0247 (2026-12-08) thêm năm loại bản ghi vận hành dùng
+ * CHUNG cổng `ctx.*CauHinh*`: xe, giấy tờ xe (van-chuyen), giấy tờ của hồ sơ là người / là tổ chức (parties — hai bảng dấu riêng), địa điểm (locations).
+ */
+export type LoaiCauHinhXoa = "dich_vu" | "loai_doi_tac" | "cap" | "muc" | "xe" | "giay_to_xe" | "giay_to_nguoi" | "giay_to_to_chuc" | "dia_diem";
+/** Năm loại của ADR-0247, đúng thứ tự khối ở trang «Dữ liệu đã xoá» (giấy tờ người và tổ chức chung một khối). */
+export const LOAI_XOA_VAN_HANH = ["xe", "giay_to_xe", "giay_to_nguoi", "giay_to_to_chuc", "dia_diem"] as const satisfies readonly LoaiCauHinhXoa[];
 
 /**
  * Câu 503 của cổng ghi `ctx.chanGhiCauHinhDaXoa` khi không đọc được Thùng rác (hàm tiêm thiếu / đọc lỗi / loại chưa dựng) — từ chối kín, không đoán «còn sống» (khuôn `CAU_CHUA_KIEM_HO_SO`).
@@ -17,6 +22,12 @@ export const CAU_CHUA_KIEM_CAU_HINH: Readonly<Record<LoaiCauHinhXoa, string>> = 
   loai_doi_tac: "Chưa kiểm được vai trò này. Thử lại sau ít phút.",
   cap: "Chưa kiểm được cấp độ đại lý này. Thử lại sau ít phút.",
   muc: "Chưa kiểm được mức hoa hồng này. Thử lại sau ít phút.",
+  // ADR-0247 — CHỜ CHỦ CHỌN (AI viết 2026-12-08), gói GHÉP khai bảng tham chiếu.
+  xe: "Chưa kiểm được xe này. Thử lại sau ít phút.",
+  giay_to_xe: "Chưa kiểm được giấy tờ xe này. Thử lại sau ít phút.",
+  giay_to_nguoi: "Chưa kiểm được giấy tờ này. Thử lại sau ít phút.",
+  giay_to_to_chuc: "Chưa kiểm được giấy tờ này. Thử lại sau ít phút.",
+  dia_diem: "Chưa kiểm được địa điểm này. Thử lại sau ít phút.",
 };
 
 /**
@@ -68,3 +79,31 @@ export const CAU_CAP_KHONG_O_THUNG_RAC = "Cấp độ đại lý này không cò
 // ---- Mức hoa hồng — ADR-0238 Phần 3, Task 3. CHỜ CHỦ CHỌN (AI viết 2026-12-05). «Đã ngừng hoặc đã huỷ» là hàm `mucDaNgungHoacHuy` của pricing (cùng `hieuLuc` / `conApHoacSap`). ----
 export const CAU_MUC_CON_AP = "Mức này còn hiệu lực hoặc sắp áp. Hãy «Ngừng» mức (ngày cuối là hôm qua hoặc trước đó) rồi mới xoá.";
 export const CAU_MUC_KHONG_O_THUNG_RAC = "Mức hoa hồng này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+
+// ---- Xe, giấy tờ, địa điểm — ADR-0247 (kế hoạch docs/superpowers/plans/2026-12-08-nut-xoa-xe-giay-to-dia-diem.md, mục «Tên đã chốt»). CHỜ CHỦ CHỌN (AI viết 2026-12-08); gói GHÉP khai
+// bảng tham chiếu. Xoá MỘT bước (Đ3): lô Xoá tự đưa bản ghi về trạng thái nghỉ rồi mới chèn dấu, nên các câu «chưa …» dưới đây chỉ hiện khi trigger `*_chua_tat` của migration 0203 vấp
+// do đua (mã máy chung `MA_CHUA_TAT`). ----
+export const CAU_XE_CHUA_NGUNG_DUNG = "Xe này vừa được dùng lại nên chưa xoá được. Tải lại rồi thử xoá lần nữa.";
+export const CAU_DIA_DIEM_CHUA_NGUNG_DUNG = "Địa điểm này vừa được dùng lại nên chưa xoá được. Tải lại rồi thử xoá lần nữa.";
+export const CAU_GIAY_TO_CHUA_HUY = "Giấy tờ này vừa thay đổi nên chưa xoá được. Tải lại rồi thử xoá lần nữa.";
+/**
+ * Giấy tờ (xe, người, tổ chức) chỉ vào dữ liệu đã xoá khi dòng ĐÃ HUỶ (migration 0203 mục (2)): dòng hiện hành thì lô Xoá tự huỷ; dòng chưa huỷ mà đã có dòng gia hạn thì không tự huỷ
+ * được (trigger `*_superseded` có sẵn) ⇒ 409 mã này, người dùng xoá dòng gia hạn trước. Xoá theo thứ tự mới → cũ thì dòng nào cũng xoá được.
+ */
+export const MA_GIAY_TO_DA_GIA_HAN = "giay_to_da_gia_han";
+export const CAU_GIAY_TO_DA_GIA_HAN = "Giấy tờ này đã có dòng gia hạn. Hãy xoá dòng gia hạn trước rồi mới xoá dòng này.";
+/** ADR-0247 Đ4: dòng giấy tờ của người đã ẩn danh hoá theo yêu cầu xoá dữ liệu cá nhân không vào dữ liệu đã xoá (nó đã rỗng, thuộc luồng khác). */
+export const MA_GIAY_TO_DA_AN_DANH = "giay_to_da_an_danh";
+export const CAU_GIAY_TO_DA_AN_DANH = "Giấy tờ này đã được xoá dữ liệu theo yêu cầu của chính chủ nên không xoá thêm được.";
+/** Lời báo của trigger `xoa_gtn_trash_da_an_danh` (migration 0203): KHÁC «da_xoa: » và «chua_tat: » — route Xoá dịch sang 409 `MA_GIAY_TO_DA_AN_DANH` (chỉ vấp khi đua; route kiểm trước). */
+export const laLoiGiayToDaAnDanh = (e: unknown): boolean => /\bda_an_danh:/.test(e instanceof Error ? e.message : String(e));
+/** Lệnh Khôi phục không có dòng mở (đã khôi phục / chưa từng xoá). */
+export const CAU_XE_KHONG_O_THUNG_RAC = "Xe này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+export const CAU_GIAY_TO_KHONG_O_THUNG_RAC = "Giấy tờ này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+export const CAU_DIA_DIEM_KHONG_O_THUNG_RAC = "Địa điểm này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+/**
+ * Câu 503 của KHUNG route ADR-0247 khi phần thân nghiệp vụ chưa dựng (gói NỀN để lại; ba gói module thay bằng thân thật). Mã máy `chua_dung`. Người dùng chỉ thấy khi bản phát hành
+ * lỡ mang khung chưa điền — gói GHÉP xoá hai hằng này khi không còn tệp route nào dùng (kế hoạch 2026-12-08, mục F9).
+ */
+export const MA_CHUA_DUNG_XOA = "chua_dung";
+export const CAU_CHUA_DUNG_XOA = "Chức năng này chưa sẵn sàng. Thử lại sau.";

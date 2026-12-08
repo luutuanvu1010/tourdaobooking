@@ -191,6 +191,8 @@ export const banHangNoi = (db: D1Database): BanHangNoi => ({
 export { banHangThang } from "./ban-hang";
 // ADR-0238 Phần 2 (Task 2): «đang phụ trách» / «Bán hàng phụ trách» chặn Xoá hồ sơ / tài khoản + câu gác cùng định nghĩa — CHỈ gốc lắp ráp gọi.
 export { cauGacPhuTrachCuaTap, demPhuTrachCuaTap } from "./repository";
+// ADR-0247 (gói NỀN): phần của dispatch trong điều kiện chặn Xoá địa điểm (phân công đang mở gắn địa điểm) — CHỈ gốc lắp ráp gọi. Thân do gói Địa điểm điền (dia-diem-vuong-repo.ts).
+export { cauGacDiaDiemDispatch, demVuongDiaDiemDispatch } from "./dia-diem-vuong-repo";
 
 export const dispatchModule: AppModule = {
   name: "dispatch",
