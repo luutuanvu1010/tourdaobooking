@@ -1,6 +1,6 @@
 # Trục «Điểm đến» cho dịch vụ, đơn và cài đặt (phần ba)
 
-- **Ngày:** 2026-12-08. **Trạng thái:** bản nháp chờ chủ dự án duyệt. Đã qua một lượt đọc độc lập như người thi công ngày 8/12: bảy điểm, trong đó hai chỗ bản nháp viết sai về mã (cách tính phí đưa đón; mốc xếp xe); đã sửa cả bảy, phần đổi so với lời đã nêu với chủ ghi ở mục 5.
+- **Ngày:** 2026-12-08. **Trạng thái:** chủ dự án đã duyệt ngày 8/12/2026, nguyên văn «duyệt, lập kế hoạch đi» (chữ ở mục 7 chủ không chọn khác nên dùng phương án đứng đầu; chủ không xin tách thêm cài đặt nào ở bản 2). Bảng việc thi công: `docs/superpowers/plans/2026-12-08-diem-den-danh-sach-viec.md`. Bản này đóng băng từ đây; điều gì đổi về sau thì ghi ở ADR của từng bản phát hành, không sửa lại ở đây. Đã qua một lượt đọc độc lập như người thi công ngày 8/12: bảy điểm, trong đó hai chỗ bản nháp viết sai về mã (cách tính phí đưa đón; mốc xếp xe); đã sửa cả bảy, phần đổi so với lời đã nêu với chủ ghi ở mục 5.
 - **Nhánh:** `claude/simplify-registration-flow-0a004a`. **Loại:** việc lớn (dữ liệu, tiền, luật) nên cần ADR do chủ duyệt và người kiểm độc lập sau thi công.
 - **Phạm vi:** phần ba trong ba phần của yêu cầu ngày 7/12/2026 (ý 4). Phần một: `2026-12-07-mot-loai-khach-doi-tac-design.md`. Phần hai: `2026-12-08-dang-ky-dung-ngay-design.md`.
 - **Xây trên lỗ đang hở:** `HC-5.19` (mức HIGH, hạn 2027-06-30, chủ đã gia hạn có lý do). Mỗi lượt duyệt ADR cần một câu cho phép của chủ.
