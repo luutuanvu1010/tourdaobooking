@@ -147,6 +147,30 @@ try {
     await goiTrang("DELETE", "/api/auth/xem-nhu-vai");
     await congTacTrongTrang(true);
   }
+
+  // d) Xoá dịch vụ còn đơn chưa xong (thay bước 5 của docs/evidence/2026-12-07-them-sua-xoa-dv/kich-ban/dich-vu-gia-smoke.mjs — câu «còn vướng» nay nằm trong khối chỉ dẫn).
+  //    TTB06 có các đơn đã xác nhận ở trên ⇒ vướng `dv_don_chua_xong` ⇒ mục có nút «Mở Đơn hàng»; dịch vụ VẪN đang bán.
+  const dongDv = (ma) => `document.querySelector('#list-cards > .dong[data-code="${ma}"]')`;
+  const c = await env.as(CHU, "/catalog", MOB);
+  await b.step("3d", `390 Xoá dịch vụ TTB06 còn đơn chưa xong: mục chỉ dẫn có nút «Mở Đơn hàng»; dịch vụ vẫn đang bán${axeNote()}`, async () => {
+    await c.waitFor(`!!${dongDv("TTB06")}`, "dòng TTB06", 15000);
+    await c.ev(`(() => { const b = ${dongDv("TTB06")}.querySelector('.dv-mo'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); return true; })()`);
+    await c.waitFor(`!${dongDv("TTB06")}.querySelector('.dv-mo-rong').hidden`, "phần mở rộng TTB06", 5000);
+    await c.ev(`${dongDv("TTB06")}.querySelector('.dv-mo-rong .hh-viec > button[data-action="xoa-dich-vu"]').click()`);
+    await c.waitFor(`!!document.querySelector('.sheet[role="alertdialog"] input.o')`, "hộp Xoá TTB06", 8000);
+    assert.ok(await c.ev(bamTrongDay("Xoá")));
+    await c.waitFor(`!!(${chiDan})`, "khối chỉ dẫn", 20000);
+    const ds = await c.ev(chiDan);
+    const don = ds.find((x) => /đơn có dịch vụ này chưa xong/.test(x.chu));
+    assert.ok(don, JSON.stringify(ds));
+    assert.deepEqual(don.nut, { nhan: "Mở Đơn hàng", href: "/orders" });
+    assert.equal(await c.ev(noOverflowX), true);
+    await chupKhung(c, "3d-chi-dan-dich-vu-390");
+    await axe(c, "hộp chỉ dẫn dịch vụ 390");
+    const t6 = (await call(CHU, "GET", "/api/catalog/admin")).json.items.find((x) => x.code === "TTB06");
+    assert.equal(t6?.hidden, false, "TTB06 vẫn đang bán (cả lô Xoá lui)");
+    loiConsole(c, "xoá dịch vụ còn vướng");
+  });
 } finally {
   b.xong();
   await env.stop();
