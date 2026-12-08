@@ -78,6 +78,8 @@
           <div class="cap" data-kieu="so" data-nhan-manh data-dat-coc hidden><span>Khách còn phải trả</span><span id="sum-con-tra">0 ₫</span></div>
           <p class="khoi-mo-ta">Số này chỉ để xem trước; hệ thống tính lại khi lưu.</p>
         </div>
+        <!-- ADR-0243 Đ3: khối tính thử hoa hồng, chỉ tài khoản Đối tác lập đơn mới (web/tinh-thu-hoa-hong.ts vẽ; còn lại giữ ẩn). Hai nơi vẽ: đây và cuối #sum-chi-tiet. -->
+        <div id="tinh-thu-tom-tat" class="muc-con" role="group" aria-labelledby="tinh-thu-tom-tat-ten" aria-live="polite" hidden></div>
       </section>
       <section id="ban-hang-card" class="khoi" tabindex="-1" aria-labelledby="ban-hang-title" hidden></section>
       <section id="owner-card" class="khoi buoc" data-buoc-khoi="phu-trach" tabindex="-1" aria-labelledby="owner-title" hidden></section>
@@ -101,6 +103,7 @@
           <div class="kv" data-dat-coc hidden><span class="muted">Khách đặt cọc cho đối tác</span><span id="ct-dat-coc">0 ₫</span></div>
           <div class="kv strong" data-dat-coc hidden><span>Khách còn phải trả</span><span id="ct-con-tra">0 ₫</span></div>
           <p class="muted summary-note">Số này chỉ để xem trước; hệ thống tính lại khi lưu.</p>
+          <div id="tinh-thu-chi-tiet" class="muc-con" data-hang="kv" role="group" aria-labelledby="tinh-thu-chi-tiet-ten" aria-live="polite" hidden></div>
         </div>
         <button id="sum-mo" class="mobile-sum-nut" type="button" aria-expanded="false" aria-controls="sum-chi-tiet"><span class="mobile-sum-line"><span><span id="mobile-count">0 dịch vụ</span> · Tổng <span id="mobile-total">0 ₫</span></span></span><span class="mobile-sum-mo"><span id="sum-mo-chu">Chi tiết</span> <span id="sum-mo-dau" aria-hidden="true">▴</span></span></button>
       </div>

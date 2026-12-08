@@ -344,6 +344,11 @@ export const ROUTE_QUET = [...new Set(TAT_CA_ROUTE.filter((k) => k.startsWith("G
 /** Thân gửi lên của route POST được quét (mọi route không phải GET có đúng một dòng). */
 export const THAN_GUI = {
   "POST /api/ledger/balances": (f) => ({ orderIds: idsTra(f).split(",") }),
+  // ADR-0243 Đ1: tính thử hoa hồng — thân là đơn CHƯA lưu (dịch vụ ZB1 có từ trước S0), không nhận mã đơn; người quản lý tính thay tổ chức.
+  "POST /api/orders/tinh-thu": () => ({
+    tuCach: TO_CHUC,
+    services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZB1", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 300000 }, departDate: NGAY }],
+  }),
   "POST /api/parties/:id/merge/preview": () => ({ intoPartyId: TO_CHUC_MUC }),
 };
 

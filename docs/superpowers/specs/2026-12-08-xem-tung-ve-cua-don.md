@@ -37,7 +37,7 @@ Chỉ Quản trị hệ thống bấm xoá nhiều đơn; máy chỉ bỏ lượ
 - Hộp «Xoá N đơn?» thêm câu «Vé khách đã dùng thì máy bỏ lượt quét trước (lượt vẫn lưu, ghi «đã bỏ»).» để người bấm biết trước. Trang Đơn hàng nặng thêm khoảng 1,3 KB, vượt trần gói: chủ duyệt 08/12 «Duyệt nới» (trần 128.934).
 - Chọn quá 50 dịch vụ (người kiểm độc lập 3.76 báo lệch nhỏ): dòng nhắc nói «Mỗi lần chuyển hoặc xoá tối đa 50 dịch vụ» thay vì đổi chữ nút xoá.
 
-## 8. Bổ sung sau khi dùng thử 3.77 (08/12, bản 3.78)
+## 8. Bổ sung sau khi dùng thử 3.77 (08/12, bản 3.79 — thi công dưới số 3.78, đổi số khi gộp sau bản «tính thử hoa hồng»)
 Chủ dùng thử 3.77: «rất khó dùng, vì phải đi tìm thủ công xem vé đó ở ngày nào rồi mới có thể Bỏ lượt quét, tôi cần cách đơn giản nhất, trực quan nhất để bỏ lượt quét». AI đưa ba cách (1. xoá lẻ cũng tự bỏ lượt quét rồi huỷ đơn trước khi xoá; 2. nút ngay trong hộp báo; 3. ô tìm ở Đối chiếu vé). Chủ chọn: **«Xóa lẻ tự bỏ lượt và Có luôn nút ở vị trí thích hợp nếu xóa nhiều»**. Mục này thay câu «Xoá lẻ ở trang đơn không tự làm gì thêm» ở mục 3.
 
 Xong khi:

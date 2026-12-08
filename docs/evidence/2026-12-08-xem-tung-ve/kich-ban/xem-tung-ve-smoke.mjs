@@ -7,9 +7,9 @@
 //   c) Kế toán mở cùng trang: thấy danh sách, KHÔNG có nút «Bỏ lượt quét» (vé đã quét lại cho bước này).
 //   d) Quản trị hệ thống «Xoá nhiều đơn» trên đơn đó: hộp báo máy bỏ lượt quét trước; kết quả «Đã xoá 1 đơn (1 đơn máy huỷ trước). Đã bỏ 1 lượt quét của 1 đơn. …», nhóm
 //      «Đã bỏ lượt quét»; lượt mang lý do «Xoá nhiều đơn: máy bỏ lượt quét…», người bỏ là Quản trị hệ thống; hai vé thành «Đã huỷ».
-//   e) (3.78, đặc tả §8) Quản trị hệ thống «⋯» → «Xoá» ở trang một đơn khác (chưa có tiền, vé đã dùng): hộp báo trước máy huỷ + bỏ lượt; một lần bấm ⇒ về «Đơn hàng», đơn ở
+//   e) (3.79, đặc tả §8) Quản trị hệ thống «⋯» → «Xoá» ở trang một đơn khác (chưa có tiền, vé đã dùng): hộp báo trước máy huỷ + bỏ lượt; một lần bấm ⇒ về «Đơn hàng», đơn ở
 //      Dữ liệu đã xoá, đơn Đã huỷ, lượt mang lý do «Xoá đơn: máy bỏ lượt quét…».
-//   f) (3.78) Cùng việc trên đơn CÓ TIỀN (một khoản thu Kế toán ghi; đường lời khai đặt cọc chỉ kiểm bằng đọc mã — trigger khoá cột): hộp hiện câu từ chối của máy chủ; đơn vẫn Đã xác nhận, không ở Dữ liệu đã xoá, lượt quét KHÔNG bị bỏ.
+//   f) (3.79) Cùng việc trên đơn CÓ TIỀN (một khoản thu Kế toán ghi; đường lời khai đặt cọc chỉ kiểm bằng đọc mã — trigger khoá cột): hộp hiện câu từ chối của máy chủ; đơn vẫn Đã xác nhận, không ở Dữ liệu đã xoá, lượt quét KHÔNG bị bỏ.
 // Trình duyệt dùng chung kho cookie: tài khoản của bước nào thì mở trang của bước đó SAU CÙNG (env.as đặt cookie riêng trước khi mở).
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS=$PWD/node_modules/axe-core/axe.min.js CHROME_BIN=$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-08-xem-tung-ve/kich-ban/xem-tung-ve-smoke.mjs
@@ -163,7 +163,7 @@ try {
       await pg.waitFor(`!!document.querySelector('.sheet[role="alertdialog"] input.o')`, "hộp Xoá đơn", 8000);
     };
     const pe = await env.as(CHU, `/order?id=${dLe.id}`, khung);
-    await b.step(`${nhan}e`, `${khung.width} Xoá lẻ (3.78): hộp báo trước máy huỷ + bỏ lượt; một lần bấm ⇒ về Đơn hàng; đơn Đã huỷ, ở Dữ liệu đã xoá; lượt mang lý do «Xoá đơn…»${axeNote()}`, async () => {
+    await b.step(`${nhan}e`, `${khung.width} Xoá lẻ (3.79): hộp báo trước máy huỷ + bỏ lượt; một lần bấm ⇒ về Đơn hàng; đơn Đã huỷ, ở Dữ liệu đã xoá; lượt mang lý do «Xoá đơn…»${axeNote()}`, async () => {
       await moHopXoa(pe);
       const hop = await pe.ev(chu(".sheet-body"));
       assert.ok(hop.includes("máy tự huỷ đơn rồi mới xoá") && hop.includes("máy bỏ lượt quét trước") && hop.includes("kể cả khi khôi phục đơn"), hop);

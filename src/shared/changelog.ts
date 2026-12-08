@@ -18,12 +18,22 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // Đặc tả 2026-12-08-xem-tung-ve-cua-don §8 (chủ dùng thử 3.77: «Xóa lẻ tự bỏ lượt và Có luôn nút ở vị trí thích hợp nếu xóa nhiều»). Không migration; đổi trang đơn ⇒ cần triển khai.
-    // Số 3.78 = sau 3.77 đang chạy thật (08/12 08:09).
-    version: "3.78",
+    // Số 3.79 = sau 3.78 (bản 1 «tính thử hoa hồng», đã nhập bản chính trước, chưa triển khai lúc gộp 08/12). Ban đầu thi công là 3.78.
+    version: "3.79",
     date: "2026-12-08",
     items: [
       { kind: "doi", text: "Trang đơn, nút «Xoá» (Quản trị hệ thống): đơn còn vé thì máy tự bỏ lượt quét của vé đã dùng, huỷ đơn rồi xoá — một lần bấm, không phải đi tìm vé." },
       { kind: "doi", text: "Đơn đã có tiền thì máy không tự huỷ để xoá; hộp nói rõ lý do, đơn giữ nguyên." },
+    ],
+  },
+  {
+    // ADR-0243 (chủ duyệt 08/12, nguyên văn «duyệt và thi công»). Không migration; thêm route chỉ đọc POST /api/orders/tinh-thu, đổi luật ai thấy hoa hồng, đổi chữ giao diện ⇒ cần triển khai.
+    // Số 3.78 = sau 3.77 (nhánh «xem từng vé», đã nhập bản chính sáng 08/12). Bản 1 nhập sau nên đổi từ 3.77 thành 3.78 (phán quyết R4 của sổ điều phối).
+    version: "3.78",
+    date: "2026-12-08",
+    items: [
+      { kind: "moi", text: "Đối tác: màn Tạo đơn có khối «Hoa hồng của bạn (dự kiến)» cho thấy thành tiền, hoa hồng, phí đưa đón và số bạn trả Công ty ngay trước khi gửi đơn.", bai: { id: "doi-tac/xem-hoa-hong-cua-ban", ten: "Xem hoa hồng của bạn" } },
+      { kind: "moi", text: "Người quản lý của tổ chức thấy khối «Hoa hồng của bạn» ở trang đơn do chính mình lập thay tổ chức." },
     ],
   },
   {

@@ -254,7 +254,7 @@ test("moTaGhiTay: một dòng, mức trước → sau, người bán chỉ TÊN 
 
 // ===== Vòng sửa 1 của Task 5: luật "của mình" của GET /api/orders/:id/thuong-mai (Ruling 18) — một hàm thuần quyết 404 / 403 / DTO Đối tác / DTO văn phòng =====
 
-const dauVao = { laDoiTac: false, laDonCuaMinh: true, coXemDon: true, coXemThuongMai: true, chiXemDonDuocGiao: false, partyId: "pty-me" as string | null, nguoiHuong: [] as (string | null)[] };
+const dauVao = { laDoiTac: false, laDonCuaMinh: true, coXemDon: true, coXemThuongMai: true, chiXemDonDuocGiao: false, partyId: "pty-me" as string | null, nguoiHuong: [] as (string | null)[], quanLyCuaBen: [] as string[] };
 const che = (v: Partial<typeof dauVao>): CheDoThuongMai => cheDoThuongMai({ ...dauVao, ...v });
 
 test("cheDoThuongMai: thứ tự luật — Đối tác & đơn người khác ⇒ 404 TRƯỚC mọi câu hỏi ô quyền; rồi xem đơn; rồi xem phần đối tác; rồi người hưởng khác ⇒ 404", () => {
@@ -281,6 +281,17 @@ test("cheDoThuongMai: thứ tự luật — Đối tác & đơn người khác �
   assert.equal(che({ laDoiTac: true, partyId: null, nguoiHuong: [null] }), "doiTac");
 });
 
+test("cheDoThuongMai (lát D): người quản lý có hiệu lực thấy phần của đơn mình lập thay tổ chức; thành viên và đơn người khác lập vẫn 404", () => {
+  const goc = { laDoiTac: true, laDonCuaMinh: true, coXemDon: true, coXemThuongMai: true, chiXemDonDuocGiao: false, partyId: "toi" };
+  assert.equal(cheDoThuongMai({ ...goc, nguoiHuong: ["tc"], quanLyCuaBen: ["tc"] }), "doiTac");
+  assert.equal(cheDoThuongMai({ ...goc, nguoiHuong: ["tc"], quanLyCuaBen: [] }), "404");
+  assert.equal(cheDoThuongMai({ ...goc, nguoiHuong: ["tc", "khac"], quanLyCuaBen: ["tc"] }), "404");
+  assert.equal(cheDoThuongMai({ ...goc, laDonCuaMinh: false, nguoiHuong: ["tc"], quanLyCuaBen: ["tc"] }), "404");
+  assert.equal(cheDoThuongMai({ ...goc, coXemThuongMai: false, nguoiHuong: ["tc"], quanLyCuaBen: ["tc"] }), "403");
+  assert.equal(cheDoThuongMai({ ...goc, laDoiTac: false, nguoiHuong: ["tc"], quanLyCuaBen: ["tc"] }), "vanPhong");
+  assert.equal(cheDoThuongMai({ ...goc, nguoiHuong: ["toi", null], quanLyCuaBen: [] }), "doiTac");
+});
+
 // Tiêu chí 7 của đặc tả (kế hoạch bỏ sót; người kiểm Task 5 xác nhận hai bài 1024 cũ không chạm ô mới): duyệt MỌI tập con của 11 mã quyền, dùng can() / holdsPartner() /
 // seesOnlyAssignedOrders() THẬT của permissions.ts để dựng đầu vào — nên đổi một ô order.view / order.terms.view của cột nào làm lệch kết quả là bài này đỏ.
 test("cheDoThuongMai trên cả 4096 tập quyền × {đơn của mình, đơn người khác} × {được giao, không} × {hồ sơ có, không} × sáu dạng người hưởng: có PARTNER thì không bao giờ ra DTO văn phòng", () => {
@@ -305,8 +316,13 @@ test("cheDoThuongMai trên cả 4096 tập quyền × {đơn của mình, đơn 
       const scope = { ownerId: donCuaMinh ? "nv" : "nguoi-khac", assigned };
       const coXemDon = can(staff, "order.view", scope);
       const coXemThuongMai = can(staff, "order.terms.view", scope);
-      const kq = cheDoThuongMai({ laDoiTac: holdsPartner(staff), laDonCuaMinh: donCuaMinh, coXemDon, coXemThuongMai, chiXemDonDuocGiao: seesOnlyAssignedOrders(staff), partyId, nguoiHuong: dang.ds });
+      const kq = cheDoThuongMai({ laDoiTac: holdsPartner(staff), laDonCuaMinh: donCuaMinh, coXemDon, coXemThuongMai, chiXemDonDuocGiao: seesOnlyAssignedOrders(staff), partyId, nguoiHuong: dang.ds, quanLyCuaBen: [] });
       const nhan = `${permissions.join("+") || "(không quyền)"} · ${donCuaMinh ? "đơn của mình" : "đơn người khác"} · ${assigned ? "được giao" : "không giao"} · hồ sơ ${partyId ?? "null"} · ${dang.ten}`;
+      // ADR-0243 Đ2: truyền «là người quản lý của mọi người hưởng» — không giữ quyền Đối tác thì y như []; 403 không đổi; đơn người khác lập vẫn 404.
+      const kqQuanLy = cheDoThuongMai({ laDoiTac: holdsPartner(staff), laDonCuaMinh: donCuaMinh, coXemDon, coXemThuongMai, chiXemDonDuocGiao: seesOnlyAssignedOrders(staff), partyId, nguoiHuong: dang.ds, quanLyCuaBen: dang.ds.filter((b): b is string => b !== null) });
+      if (!coPartner) assert.equal(kqQuanLy, kq, `không giữ PARTNER: quanLyCuaBen không đổi kết quả: ${permissions.join("+")}`);
+      if (kq === "403") assert.equal(kqQuanLy, "403", "403 không bao giờ đổi");
+      if (!donCuaMinh && coPartner) assert.equal(kqQuanLy, "404", "đơn người khác lập vẫn 404");
       thay.add(kq);
       caKiem++;
       if (coPartner) {

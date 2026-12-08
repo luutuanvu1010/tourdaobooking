@@ -27,6 +27,7 @@ import { cauThieuPhiDon } from "../src/shared/phi-don-hien-thi";
 import { cauTranGiamGiaForm, oGiamGiaChiGiaDanhMuc } from "../src/shared/ben-kia-hien-thi";
 import { dongVuotThanhTien, tongTinhTran } from "../src/shared/hoa-hong-dong";
 import { coXemPhanDoiTac } from "../src/shared/phan-doi-tac-hien-thi";
+import { khoiCoDongPhi, khongGoiTinhThu, type KhoiTinhThu } from "../src/shared/tinh-thu-hien-thi";
 import {
   apGiaTheoNgay, canAddService, chonDonGoiY, doiNgayThe, draftFromDto, draftIssues, soKhachNhap, newCatalogDraft, newManualDraft, orderIssues, orderSummary, refreshFromCatalog, toServiceInput, totalLines,
   type ServiceDraft,
@@ -64,6 +65,7 @@ import { taoKhoiHanhKhach, type KhoiHanhKhach } from "./khoi-hanh-khach";
 import { moKhoiChua, moMoiKhoiGap, taoKhoiGap } from "./khoi-gap";
 import { taoThanhBuoc } from "./thanh-buoc";
 import { goiSom } from "./goi-som";
+import { taoKhoiTinhThu } from "./tinh-thu-hoa-hong";
 import { icon } from "./icons";
 import { layKhungNho } from "./khung-nho";
 import { benDatCuaToi, initShell, setBarTitle } from "./shell";
@@ -217,6 +219,12 @@ let coODatCoc = false;
 let saving = false;
 /** ADR-0136 Đ13: người lập giữ quyền Đối tác (kể cả tài khoản lai) — đơn MỚI có nút chính «Gửi đơn» (lưu rồi gửi). Gán sau `initShell()`; chỉ đổi chữ nút, máy chủ vẫn là cổng (`order.submit`). */
 let guiDonKhiLuu = false;
+/**
+ * ADR-0243 Đ3: khối «Hoa hồng của bạn (dự kiến)» (web/tinh-thu-hoa-hong.ts) — gắn sau khi biết tư cách, chỉ tài khoản giữ quyền Đối tác LẬP đơn mới (R11); null = không có khối.
+ * `khoiTinhThuGanNhat` = khối vẽ gần nhất, để `recompute()` ẩn hàng phí cũ mà không chờ lần vẽ sau (R6). Khai ở đây vì `recompute()` có thể chạy trước dòng gắn.
+ */
+let tinhThu: { capNhat(): void; huy(): void } | null = null;
+let khoiTinhThuGanNhat: KhoiTinhThu = { kieu: "an" };
 
 // ---- mốc 6 giờ + đặt gấp (ADR-0049 V12; bản vẽ docs/design/van-chuyen-dieu-phoi/project/07; ruling R-P15) ----
 // Mốc đọc từ GET /api/orders/moc-toi-thieu (đơn CHƯA lưu cũng cảnh báo được); chỉ để HIỆN — máy chủ quyết lúc lưu (canhBaoMoc) và lúc xác nhận (409).
@@ -604,6 +612,19 @@ function gapChiTietKhiLoi(): void {
   if (!wide() && !bangChiTiet.hidden) datMoChiTiet(false);
 }
 
+/**
+ * Hàng «Phí đưa đón: Tính khi lưu» (`[data-phi-don]` của Tóm tắt và bảng chi tiết tiền) hiện khi đơn có lượt đưa đón. R6 (điều phối 8/12): khối «Hoa hồng của bạn (dự kiến)» vẽ
+ * gần nhất đang có dòng «Phí đưa đón» thì ẩn hàng này — một khoản, một dòng. R17 (điều phối 8/12): cùng lúc đó ẩn luôn câu «Phí đưa đón: …» ở khung đưa đón của từng lượt
+ * (`p.dd-phi-nhac` của web/khoi-dua-don.ts, trừ câu gợi ý `.hint` «… chỉ văn phòng đổi được.»); khối không có dòng phí thì để câu đó như cũ. Gọi từ `recompute()` (và một
+ * microtask sau đó — khung đưa đón báo đổi TRƯỚC khi tự dựng lại, câu mới dựng phải theo trạng thái khối gần nhất) và sau mỗi lần khối vẽ.
+ */
+function datHangPhiCu(): void {
+  const coDongPhi = khoiCoDongPhi(khoiTinhThuGanNhat);
+  const an = !drafts().some((d) => d.legs.length > 0) || coDongPhi;
+  for (const dong of document.querySelectorAll<HTMLElement>("[data-phi-don]")) dong.hidden = an;
+  for (const cau of formEl.querySelectorAll<HTMLElement>("p.dd-phi-nhac:not(.hint)")) cau.hidden = coDongPhi;
+}
+
 // ---- tóm tắt tiền và trạng thái nút ----
 function recompute(): void {
   const ds = drafts();
@@ -622,8 +643,8 @@ function recompute(): void {
   // Đặc tả 2026-11-20 (không trùng lặp): không giảm giá thì «Tạm tính» = «Tổng cộng» và «Giảm giá» = 0 ⇒ ẩn hai dòng đó ở cả Tóm tắt lẫn bảng chi tiết.
   for (const id of ["sum-subtotal", "sum-discount", "ct-tam-tinh", "ct-giam-gia"]) byId(id).parentElement!.hidden = s.discount === 0;
   // Phí đưa đón Đợt C: trình duyệt KHÔNG tính phí (Hiến chương 5.4) — có lượt đưa đón thì chỉ nói «Phí đưa đón: Tính khi lưu»; lưu xong trang đơn hiện số máy chủ tính (đơn nháp ghi «dự kiến»).
-  const coLuot = ds.some((d) => d.legs.length > 0);
-  for (const dong of document.querySelectorAll<HTMLElement>("[data-phi-don]")) dong.hidden = !coLuot;
+  datHangPhiCu();
+  queueMicrotask(datHangPhiCu); // R17: khung đưa đón gọi onChange rồi mới dựng lại lượt (khoi-dua-don `commit`) — áp lại sau khi câu phí của lượt mới đã có
   if (coODatCoc) {
     // Hai dòng xem trước: không trừ gì vào sổ — máy chủ kiểm lại khi lưu, khoản thu chỉ sinh khi đơn được xác nhận.
     const coc = num("declaredDeposit");
@@ -663,6 +684,9 @@ function recompute(): void {
   const tooMany = ds.some((d) => draftIssues(d, { khongCanNoiDon: khongCanNoiDon(d) }).some((i) => i.code === "too_many_guests")); // vượt 50 khách khoá nút Lưu (đặc tả 5.1)
   saveBtn.disabled = formLocked || saving || tooMany;
   saveBtn.textContent = saving ? (guiDonKhiLuu && !editId ? "Đang gửi…" : "Đang lưu…") : editId ? "Lưu thay đổi" : guiDonKhiLuu ? NHAN_NUT_XAC_NHAN.submit : "Lưu đơn (chưa xác nhận)";
+  // ADR-0243: tính thử lại sau trễ ngắn. Đang lưu thì không đặt hẹn mới (trang sắp chuyển đi, lần gọi bị cắt ngang để lại vé chống ghi trùng — nợ N1 của sổ điều phối);
+  // hẹn đã đặt TRƯỚC lúc bấm lưu thì `setSaving(true)` huỷ (m1 của lượt soát Task 3).
+  if (!saving) tinhThu?.capNhat();
 }
 
 for (const id of ["discount", "declaredDeposit"]) {
@@ -825,6 +849,7 @@ function lockForm(b: Banner): void {
 
 function setSaving(value: boolean): void {
   saving = value;
+  if (value) tinhThu?.huy(); // m1: hẹn giờ tính thử 500 ms đã đặt trước lúc bấm lưu không được chạy giữa lúc lưu
   formEl.toggleAttribute("inert", value); // đang lưu: các ô nhập khoá (đặc tả 10)
   recompute();
 }
@@ -1633,6 +1658,24 @@ if (khoiBenDat.kieu === "chi-doc") {
 } else if (khoiBenDat.kieu === "tra-sdt-va-dat-qua") {
   datQua = oDatQuaDoiTac({ daChon: null, onDoi: datBenDat, theoSo: traDoiTacTheoSo(staff) }); // công tắc "Đơn của: Khách lẻ | Qua đối tác" ở hàng đầu khối Khách hàng
   byId("don-cua-slot").append(datQua); // hàng đầu của khối "Khách hàng"
+}
+// ADR-0243 Đ3: khối «Hoa hồng của bạn (dự kiến)» — tài khoản giữ quyền Đối tác (hỏi danh tính; máy chủ quyết ai thấy số, 404 ⇒ khối ẩn) khi LẬP đơn mới. R11 của điều phối: sửa nháp
+// không gửi `tuCach` nên máy chủ sẽ tính theo tư cách mặc định, có thể lệch trang đơn. Thân = `services`, `tuCach` của chính `collect()` (không tác dụng phụ — `chupForm` cũng gọi);
+// không gọi (khối ẩn lặng lẽ) theo MỘT hàm `khongGoiTinhThu` (vòng sửa 1, R13): chưa có dịch vụ; còn phải chọn tư cách; đang lập với tư cách thành viên (cùng hàm ẩn nút «Gửi
+// đơn»); tài khoản thiếu vai trò (cùng điều kiện dải báo ở khối Khách hàng). Máy chủ kiểm thân trước khi trả 404, nên không chặn ở đây thì form điền dở hiện câu «chưa tính được».
+if (holdsPartner(staff) && !editId) {
+  tinhThu = taoKhoiTinhThu({
+    layThan: () => {
+      if (khongGoiTinhThu({ soDichVu: entries.length, cheDoTC, tuCachChon, staff, benDatCuaToi: benDatCuaToi() })) return null;
+      const { services, tuCach } = collect();
+      return { services, tuCach };
+    },
+    noiVe: [byId("tinh-thu-tom-tat"), byId("tinh-thu-chi-tiet")],
+    sauKhiVe: (k) => {
+      khoiTinhThuGanNhat = k;
+      datHangPhiCu(); // KHÔNG gọi recompute(): recompute() gọi capNhat() ⇒ lại gọi máy chủ, thành vòng không dứt
+    },
+  });
 }
 // R-P15: mốc cho biểu mẫu chưa lưu — chỉ người được lập đơn (máy chủ hỏi order.create). Lỗi / chưa có chính sách (503) → không cảnh báo; máy chủ vẫn chặn lúc xác nhận.
 const layMoc = can(staff, "order.create")

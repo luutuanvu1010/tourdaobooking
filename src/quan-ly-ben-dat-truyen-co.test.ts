@@ -61,7 +61,7 @@ const MIEN: Record<string, { so: number; lyDo: string }> = {
   "src/index.ts|money.view|ctx": { so: 1, lyDo: "ADR-0175: Đối tác không quét vé" },
   // Bán hàng phụ trách (ADR-0142): thông tin người Bán hàng của đơn — việc của văn phòng; dispatch (module nghiêm) không đọc bên đặt. B1 không mở cho người quản lý tổ chức.
   "src/modules/dispatch/ban-hang-route.ts|order.view|{ ownerId: o.staffId, assigned: duocGiao }": { so: 1, lyDo: "ADR-0142: việc văn phòng, không thuộc Đ5" },
-  // Phần thương mại (hoa hồng) của đơn: `order.terms.view` không thuộc R13 và `cheDoThuongMai` chặn Đối tác trên đơn không phải của mình — B1 không mở hoa hồng tổ chức cho người quản lý.
+  // Phần thương mại (hoa hồng) của đơn: `order.terms.view` không thuộc R13 và `cheDoThuongMai` chặn Đối tác trên đơn không phải của mình — B1 không mở hoa hồng tổ chức cho người quản lý. ADR-0243 Đ2 mở riêng cho đơn CHÍNH người quản lý lập thay tổ chức, qua tham số `quanLyCuaBen` của `cheDoThuongMai`, không qua cờ của `can`.
   "src/modules/orders/index.ts|order.view|scope": { so: 1, lyDo: "order.terms.view ngoài R13 (thuong-mai)" },
   // Dấu nhập phần mềm kế toán: `accounting.entry.view` của Đối tác = none ⇒ 403 dù cờ đúng.
   "src/modules/billing/index.ts|order.view|scope": { so: 1, lyDo: "accounting.entry.view của Đối tác none (nhap-ke-toan)" },

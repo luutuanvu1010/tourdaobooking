@@ -35,6 +35,11 @@ const XEP: Record<string, Muc[]> = {
     { doan: "if (an.ten && staff.partyId === null) return PARTNER_NO_PARTY();", nhom: "CHINH_NGUOI", so: 1 }, // «Đối tác không nhập tên, SĐT khách» (ADR-0228 Đ1): tên của chính người lập trên biên nhận
     { doan: "chiXemDonDuocGiao: seesOnlyAssignedOrders(staff), partyId: staff.partyId,", nhom: "CHINH_NGUOI", so: 2 }, // Hướng dẫn viên: đơn mình phụ trách
     { doan: "nguoiLap: { id: staff.id, partyId: staff.partyId }", nhom: "CHINH_NGUOI", so: 1 }, // Bán hàng tự nhận phụ trách
+    // ADR-0243 (bản 1, vòng sửa 1 của Task 4 — R16): `quanLyCuaCacBen` bỏ hồ sơ của CHÍNH người gọi khỏi danh sách người hưởng trước khi hỏi «có là người quản lý của bên đó
+    // không» (vai người quản lý là của chính người đó trên tổ chức — cùng nhóm với `laQuanLyCoHieuLuc` ở src/index.ts); route tính thử truyền `partyId` của chính người gọi cho
+    // `cheDoThuongMai` y như hai lời gọi của trang đơn ở dòng «chiXemDonDuocGiao: seesOnlyAssignedOrders(staff), partyId: staff.partyId,» (luật «của mình»: bên hưởng là hồ sơ của tôi).
+    { doan: "const khac = [...new Set(nguoiHuong.filter((b): b is string => b !== null && b !== staff.partyId))];", nhom: "CHINH_NGUOI", so: 1 },
+    { doan: "chiXemDonDuocGiao: false, partyId: staff.partyId,", nhom: "CHINH_NGUOI", so: 1 },
   ],
   "src/modules/orders/xac-nhan-route.ts": [
     { doan: "moYeuCau(env.DB, { id, staffId: staff.id, partyId: staff.partyId,", nhom: "CHINH_NGUOI", so: 2 },

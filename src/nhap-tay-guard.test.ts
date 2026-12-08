@@ -36,30 +36,31 @@ function doanNgoac(s: string, open: number): string {
   return s.slice(open);
 }
 
-test("ADR-0061 (1): chỉ src/modules/orders/index.ts gọi validateOrder (ngoài định nghĩa ở rules.ts) — chỗ gọi mới phải vào bài này", () => {
+// ADR-0243 Đ1: `kiemDichVuCuaThan` (phần dịch vụ của validateOrder, route tính thử gọi) chịu CÙNG hai luật (1), (2) — route tính thử cũng phải qua priceGuard.
+test("ADR-0061 (1): chỉ src/modules/orders/index.ts gọi validateOrder / kiemDichVuCuaThan (ngoài định nghĩa ở rules.ts) — chỗ gọi mới phải vào bài này", () => {
   const goi = walk(join(SRC, "modules"))
     .map((f) => relative(ROOT, f))
-    .filter((rel) => /\bvalidateOrder\s*\(/.test(masked(rel).replace(/\bfunction\s+validateOrder\s*\(/g, "")));
+    .filter((rel) => /\b(?:validateOrder|kiemDichVuCuaThan)\s*\(/.test(masked(rel).replace(/\bfunction\s+(?:validateOrder|kiemDichVuCuaThan)\s*\(/g, "")));
   assert.deepEqual(goi, [INDEX]);
 });
 
-test("ADR-0061 (2): mọi route của orders gọi validateOrder đều gọi priceGuard SAU đó, truyền công tắc đọc bằng manualPolicy(…)", () => {
+test("ADR-0061 (2): mọi route của orders gọi validateOrder / kiemDichVuCuaThan đều gọi priceGuard SAU đó, truyền công tắc đọc bằng manualPolicy(…)", () => {
   const s = masked(INDEX);
   const moc = [...s.matchAll(/\broute\s*\(/g)].map((m) => m.index!);
   assert.ok(moc.length >= 15, `chống bài rỗng: ${moc.length} route`);
   let soRoute = 0;
   for (const [i, dau] of moc.entries()) {
     const than = s.slice(dau, moc[i + 1] ?? s.length);
-    const v = than.search(/\bvalidateOrder\s*\(/);
+    const v = than.search(/\b(?:validateOrder|kiemDichVuCuaThan)\s*\(/);
     if (v === -1) continue;
     soRoute++;
     const tieuDe = than.slice(0, 80).replace(/\s+/g, " ");
     const g = than.slice(v).search(/\bpriceGuard\s*\(/);
-    assert.notEqual(g, -1, `${tieuDe}: gọi validateOrder mà không gọi priceGuard sau đó`);
+    assert.notEqual(g, -1, `${tieuDe}: gọi validateOrder / kiemDichVuCuaThan mà không gọi priceGuard sau đó`);
     const doi = doanNgoac(than, v + g + than.slice(v + g).indexOf("("));
     assert.match(doi, /\bmanualPolicy\s*\(/, `${tieuDe}: priceGuard phải nhận công tắc đọc bằng manualPolicy(…) trong cùng request`);
   }
-  assert.ok(soRoute >= 2, `POST và PUT /api/orders phải có mặt (thấy ${soRoute})`);
+  assert.ok(soRoute >= 3, `POST, PUT /api/orders và POST /api/orders/tinh-thu phải có mặt (thấy ${soRoute})`);
 });
 
 test("ADR-0061 (3): priceGuard hỏi lyDoKhongNhapTay (Đối tác → công tắc → ô) trước manualFreezeViolation", () => {

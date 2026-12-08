@@ -25,6 +25,7 @@ for (const [dir, exp] of [["orders", "ordersModule"], ["dispatch", "dispatchModu
 /** Miễn trừ có tên: route ghi KHÔNG chạm một đơn đã có. */
 const MIEN: { route: string; lyDo: string }[] = [
   { route: "POST /api/orders", lyDo: "tạo đơn MỚI — không có đơn đã Đã giao nào để khoá" },
+  { route: "POST /api/orders/tinh-thu", lyDo: "tính thử hoa hồng trước khi gửi đơn (ADR-0243 Đ1): route chỉ đọc, không nhận mã đơn, không ghi dòng nào — không có đơn đã Đã giao nào để khoá" },
   // ADR-0061 điều 6 (miễn trừ có tên, chủ duyệt kèm ADR): bảng ord_manual_service_policy thuộc orders nên route nằm ở orders (chỉ module chủ ghi bảng).
   { route: "POST /api/cai-dat/nhap-tay", lyDo: "đổi chính sách nhập tay toàn hệ thống, không ghi đơn nào, không có đơn để khoá" },
   { route: "POST /api/cai-dat/xac-nhan-don", lyDo: "đổi cờ «cần xác nhận» / công tắc tự xác nhận toàn hệ thống (ADR-0136 Đ1, Đ5), không ghi đơn nào, không có đơn để khoá" },
