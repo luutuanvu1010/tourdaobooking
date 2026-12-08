@@ -2,12 +2,12 @@
 -- Chỉ chủ dự án chạy, theo README.md ở thư mục cha. Tệp này nằm NGOÀI migrations/ của Nền tảng: không lọt vào bộ kiểm hay lần triển khai nào.
 -- Chốt chặn: một loại có nhiều dòng hơn số chủ đã đếm thì câu SELECT tương ứng ném lỗi «bad JSON path: 'CHOT_CHAN_ADR_0245 …'» và tệp dừng TRƯỚC mọi câu gỡ trigger, sửa hay xoá.
 -- Câu chốt không tạo bảng tạm, nên dừng ở đây không để lại gì trong cơ sở dữ liệu.
-SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 don: số đơn nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM orders) > 0;
-SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 phieu_thu: số phiếu thu nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM bil_payment_receipt) > 0;
-SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 chuyen: số chuyến xe nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM vc_trip) > 0;
-SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 ve_da_cap: số vé đã cấp nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM vdt_allocation) > 0;
-SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 muc_hoa_hong: số mức hoa hồng nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM prc_commission_rule) > 0;
-SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 cap: số cấp độ đại lý nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM prc_rate_tier) > 0;
+SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 don: số đơn nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM orders) > 214;
+SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 phieu_thu: số phiếu thu nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM bil_payment_receipt) > 86;
+SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 chuyen: số chuyến xe nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM vc_trip) > 3;
+SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 ve_da_cap: số vé đã cấp nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM vdt_allocation) > 132;
+SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 muc_hoa_hong: số mức hoa hồng nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM prc_commission_rule) > 633;
+SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 cap: số cấp độ đại lý nhiều hơn số đã đếm, chưa xoá gì') WHERE (SELECT count(*) FROM prc_rate_tier) > 8;
 
 PRAGMA defer_foreign_keys = ON;
 
