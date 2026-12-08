@@ -290,6 +290,7 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/ledger/bien-lai-cho-xoa", access: "office" }, // ADR-0196 Đ2: payment.proof.purge
   { method: "POST", path: "/api/ledger/bien-lai-cho-xoa/chay-lai", access: "office" }, // ADR-0196 Đ2: payment.proof.purge — chạy lại dọn kho SAU lô quyết xoá
   { method: "POST", path: "/api/orders/:id/khoan-nop", access: "orders" }, // ADR-0182 phần B Đ2 mục 4: dai-ly.nop.ghi own + vị từ «đơn có phiếu» (người phiên là bên đặt)
+  { method: "POST", path: "/api/orders/:id/khoan-nop-thay", access: "office" }, // ADR-0246 Đ3: dai-ly.nop.ghi-thay { ownerId, assigned } + lamThayBenDat (không giữ quyền Đối tác)
   { method: "GET", path: "/api/orders/:id/khoan-nop/:nopId/bien-lai", access: "orders" }, // ADR-0182 Đ3: dai-ly.nop.xem (Đối tác: đơn có phiếu của chính mình)
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/bien-lai/go", access: "office" }, // ADR-0182 Đ2 mục 5: payment.proof.purge (chỉ Toàn quyền)
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/xac-nhan", access: "office" }, // ADR-0182 Đ2 mục 8: dai-ly.nop.xac-nhan, không Đối tác
@@ -994,6 +995,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // Đặc tả 2026-12-08-xem-tung-ve-cua-don: + GET /api/ve/don/:orderId/tung-ve (office; ve.kho.manage / ve.phat-hanh rồi order.view) = 636.
   // ADR-0243 Đ1 (8/12/2026): + POST /api/orders/tinh-thu (orders; POST chỉ-đọc) = 636.
   // Gộp bản chính vào nhánh bản 1 (8/12/2026): 635 + 1 (xem từng vé) + 1 (tính thử hoa hồng) = 637.
-  assert.equal(actual.length, 637, "số route thực tế lệch 637 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 637,"SNAPSHOT phải có đúng 637 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0246 Đ3 (8/12/2026, bản 2 Task 2): + POST /api/orders/:id/khoan-nop-thay (office; thân hỏi dai-ly.nop.ghi-thay + lamThayBenDat) = 638.
+  assert.equal(actual.length, 638, "số route thực tế lệch 638 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 638,"SNAPSHOT phải có đúng 638 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

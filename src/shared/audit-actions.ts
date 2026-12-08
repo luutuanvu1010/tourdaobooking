@@ -97,6 +97,7 @@ export const AUDIT_ACTIONS = {
   handover_photo_purge_retried: { label: "Chạy lại xoá ảnh bàn giao khỏi kho", group: "system" },
   // ADR-0182 phần B: khoản nộp của đại lý theo từng đơn.
   agent_remittance_recorded: { label: "Đại lý gửi khoản nộp kèm biên lai", group: "order" },
+  agent_remittance_recorded_for: { label: "Ghi đối tác đã chuyển tiền", group: "order" }, // ADR-0246 Đ3: văn phòng ghi thay — nhãn = chữ nút NUT_GHI_THAY
   agent_remittance_confirmed: { label: "Kế toán xác nhận khoản nộp của đại lý", group: "order" },
   agent_remittance_rejected: { label: "Kế toán từ chối khoản nộp của đại lý", group: "order" },
   agent_remittance_proof_viewed: { label: "Mở ảnh biên lai khoản nộp", group: "order" },
