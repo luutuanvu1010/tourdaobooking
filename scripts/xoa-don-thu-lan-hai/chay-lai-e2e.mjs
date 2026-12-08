@@ -1,15 +1,15 @@
 // Bằng chứng cho ADR-0245 «Xong khi» mục 4, làm trên bản thử: sau khi áp tệp xoá, Nền tảng còn lập đơn, xác nhận, ghi thu, cấp vé, điều xe được không?
 // Bật `wrangler dev` trên MỘT thư mục D1 local có sẵn (bản `chay-thu.mjs --giu` chép ra) rồi chạy lại các kịch bản e2e có tên. Cùng bộ biến như tests/e2e/run.mjs.
-// Dùng: node docs/evidence/2026-12-08-xoa-don-thu-lan-hai/chay-lai-sau-xoa.mjs <thư mục D1 local> <kịch bản> [kịch bản…]
+// Dùng: node scripts/xoa-don-thu-lan-hai/chay-lai-e2e.mjs <thư mục D1 local> <kịch bản> [kịch bản…]
 // Thư mục D1 bị GHI (kịch bản tạo dữ liệu mới): đưa một bản chép. Cần mạng (Turnstile thử). Thoát 0 = mọi kịch bản xanh.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TRO_LY_KHOA, TURNSTILE_TEST } from "../../../tests/e2e/lib.mjs";
+import { TRO_LY_KHOA, TURNSTILE_TEST } from "../../tests/e2e/lib.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const [persist, ...kichBan] = process.argv.slice(2);
 if (!persist || kichBan.length === 0) { console.error("Dùng: chay-lai-sau-xoa.mjs <thư mục D1 local> <kịch bản>…"); process.exit(2); }
 const freePort = () => new Promise((res, rej) => { const s = createServer(); s.unref(); s.on("error", rej); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => res(port)); }); });

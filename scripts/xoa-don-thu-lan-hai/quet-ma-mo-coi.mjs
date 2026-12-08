@@ -1,11 +1,11 @@
 // Bằng chứng cho ADR-0245 (việc 2 của bước thi công): sau khi áp tệp xoá, còn bảng nào GIỮ LẠI mà vẫn mang mã của dòng đã bị xoá không?
 // Khoá ngoại thì máy sinh đã lần; kịch bản này bắt phần gắn bằng MÃ (không khoá ngoại), bằng cách so dữ liệu thật trước và sau.
-// Dùng: node --experimental-sqlite --no-warnings docs/evidence/2026-12-08-xoa-don-thu-lan-hai/quet-ma-mo-coi.mjs <thư mục D1 TRƯỚC khi xoá> <thư mục D1 SAU khi xoá>
+// Dùng: node --experimental-sqlite --no-warnings scripts/xoa-don-thu-lan-hai/quet-ma-mo-coi.mjs <thư mục D1 TRƯỚC khi xoá> <thư mục D1 SAU khi xoá>
 // Hai thư mục là D1 local (thư mục `E2E_GIU_D1=1 npm run test:e2e` để lại, và bản `chay-thu.mjs --giu` chép ra). Chỉ đọc. Không in giá trị, chỉ in tên bảng, cột và số dòng.
 import { DatabaseSync } from "node:sqlite";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { sinhTepXoa } from "../../../scripts/xoa-don-thu-lan-hai/sinh-tep-xoa.mjs";
+import { sinhTepXoa } from "./sinh-tep-xoa.mjs";
 
 // Thư mục D1 local của wrangler còn chứa .sqlite của kho tệp, KV, nhật ký theo dõi: cơ sở dữ liệu D1 nằm ở v3/d1/miniflare-D1DatabaseObject/.
 const mo = (thuMuc) => {

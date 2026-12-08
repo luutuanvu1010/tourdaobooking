@@ -64,7 +64,7 @@ Lệnh này không chạm bản chạy thật. Nó giải mã bản sao lưu v�
 node scripts/xoa-don-thu-lan-hai/chay-thu.mjs --sao-luu "<thư mục cất>/<tên tệp tourdao-….tar.gz.enc vừa tạo>"
 ```
 
-Dán khối «DÁN CHO AI» cho AI. Chỉ đi tiếp khi dòng cuối là `KẾT LUẬN: ĐẠT`.
+Dán khối «DÁN CHO AI» cho AI. Chỉ đi tiếp khi dòng cuối là `KẾT LUẬN: ĐẠT`. Lệnh này soát ở mức chặt nhất, nên nếu dữ liệu vốn có sẵn một vi phạm từ trước thì nó báo `CHƯA ĐẠT` dù việc xoá không gây ra; khi đó xem dòng `viPhamMoiDoXoa` và để AI đọc rồi mới quyết.
 
 ## Bước 7. Lấy điểm khôi phục
 
@@ -127,5 +127,6 @@ Việc D1 trên bản chạy thật tự hoàn tác cả tệp khi hỏng giữa
 ## Dành cho AI
 
 - Sinh tệp với trần thật (đứng ở gốc kho): `node --experimental-sqlite --no-warnings scripts/xoa-don-thu-lan-hai/sinh-tep-xoa.mjs don=N phieu_thu=N chuyen=N ve_da_cap=N muc_hoa_hong=N cap=N`, rồi `node --test src/xoa-don-thu-lan-hai.test.ts`, rồi lưu. Tệp đang lưu mang trần 0 («chốt đóng») tới lúc đó.
+- Bằng chứng chạy thử 8/12 và các điều tìm thấy: `docs/evidence/2026-12-08-xoa-don-thu-lan-hai/BAO-CAO.md`.
 - Thử trên dữ liệu mẫu: `CI=1 E2E_GIU_D1=1 npm run test:e2e` giữ lại các thư mục `tourdao-e2e-*` trong thư mục tạm; `node scripts/xoa-don-thu-lan-hai/chay-thu.mjs --d1 <thư mục> --tran-theo-ban-thu` chạy trọn vòng, `--tran-thap` cho thấy chốt chặn dừng.
 - AI không chạy lệnh nào có `--remote` (`CLAUDE.md` §8). Thư mục này nằm ngoài `migrations/` nên không lọt vào bộ kiểm hay lần triển khai nào; quyết định hết hiệu lực khi tệp chạy xong (ADR-0245 Đ4).

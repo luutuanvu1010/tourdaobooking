@@ -35,6 +35,8 @@ if (saiCachDung) {
 }
 
 const tam = mkdtempSync(join(tmpdir(), "tourdao-chay-thu-xoa-"));
+// Bị dừng bằng Ctrl-C hay bị tắt: vẫn xoá thư mục tạm (dữ liệu đã giải mã) rồi mới thoát; `finally` không chạy khi tiến trình bị tín hiệu giết.
+for (const tin of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(tin, () => { rmSync(tam, { recursive: true, force: true }); process.exit(130); });
 const db = join(tam, "d1");
 const ketQua = { nguon: saoLuu ? `bản sao lưu ${basename(saoLuu)}` : "thư mục D1 mẫu", cheDo: tranThap ? "trần thấp hơn số thật (thử chốt chặn)" : tranTheoBanThu ? "trần theo bản thử" : "tệp thật đang lưu trong kho" };
 let dat = false;
@@ -78,6 +80,8 @@ try {
   const soatTruoc = soat();
   ketQua.soatTruoc = `${soatTruoc.dongCuoi} (mã thoát ${soatTruoc.ma})`;
   log(`trước khi xoá: ${JSON.stringify(truoc.chot)}; soát: ${soatTruoc.dongCuoi}`);
+  // Bản thử rỗng (tệp sao lưu hỏng, nạp thiếu) thì «đạt» không chứng minh gì: phải có tài khoản, hồ sơ và ít nhất một đơn.
+  if (!(truoc.bang.staff > 0 && truoc.bang.pty_party > 0 && truoc.chot.don > 0)) throw new Error("bản thử không có tài khoản, hồ sơ hoặc đơn nào: không dùng được để chạy thử");
 
   // 3. Chọn tệp xoá: tệp thật trong kho, hoặc tệp tạm có trần theo bản thử.
   let cauHinh = join(THU_MUC_XOA, "wrangler.jsonc");
