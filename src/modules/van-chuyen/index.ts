@@ -14,7 +14,7 @@ import { can, holdsPartner, type PermissionHolder } from "../../shared/permissio
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { route, type AppModule } from "../../shared/router";
 import { thungRacVanChuyenRoutes } from "./thung-rac-route";
-import { bienSoGiuChoXeDaXoa, maXeDaXoa as maXeTrongThungRac, xeTrongThungRac as xeDaXoa } from "./thung-rac-repo";
+import { maXeDaXoa as maXeTrongThungRac, xeTrongThungRac as xeDaXoa } from "./thung-rac-repo";
 import { addDays, vnToday } from "../../shared/vn-date";
 import {
   chassisHolder, currentWarnDays, expiringVehicleDocuments, findVehicle, findVehicleDocument, findVehicleDocumentType, hasCurrentVehicleDocOfType, insertPolicyStatement, insertVehicleDocStatement,
@@ -495,7 +495,6 @@ async function xacDinhChuXe(db: D1Database, ownerPartyId: string | null): Promis
 /** R15 điểm 1 (lớp route): biển số / số khung đã thuộc xe khác → phản hồi 409; `exceptId` = chính xe đang sửa (thêm xe: chuỗi rỗng). */
 async function trungXe(db: D1Database, v: XeNhap | XeSua, exceptId: string): Promise<Response | null> {
   if (v.status !== "retired" && (await plateHolder(db, v.plateKey, exceptId))) return PLATE_TAKEN();
-  if (await bienSoGiuChoXeDaXoa(db, v.plateKey, exceptId)) return PLATE_TAKEN(); // ADR-0247 Đ5: xe đã xoá vẫn giữ biển số
   if (await chassisHolder(db, v.chassisKey, exceptId)) return CHASSIS_TAKEN();
   return null;
 }

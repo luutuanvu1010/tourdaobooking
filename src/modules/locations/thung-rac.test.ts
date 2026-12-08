@@ -62,7 +62,7 @@ async function gacNem(db: D1Database, cau: D1PreparedStatement[]): Promise<strin
   }
 }
 
-test("orders `dd_chang_don`: chặng mở của đơn chưa xong (nháp, đã xác nhận) đếm; chặng đóng, đơn đã huỷ, đơn đã giao, đơn đang ở dữ liệu đã xoá không đếm; câu gác ném đúng dấu khi còn", async () => {
+test("orders `dd_chang_don`: chặng mở của đơn chưa xong (nháp, đã xác nhận) đếm; đơn đang ở dữ liệu đã xoá CŨNG đếm (tiền lệ dịch vụ); chặng đóng, đơn đã huỷ, đơn đã giao không đếm; câu gác ném đúng dấu khi còn", async () => {
   const { w, run } = setup();
   const db = w.env.DB as D1Database;
   const NAY = "2026-12-08", LUC = "2026-12-08T03:00:00.000Z";
@@ -84,14 +84,14 @@ test("orders `dd_chang_don`: chặng mở của đơn chưa xong (nháp, đã x�
   assert.equal(await dem(), 0, "đơn đã huỷ");
   const o3 = (await ok(lapDon(w, [OUT(DD)]), 201, "lập đơn sẽ xoá")).json.order;
   run("INSERT INTO ord_order_trash (id, order_id, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES ('thr-don', ?, ?, 'x', 'Thử', ?, 'x', ?, 'x')", o3.id, T, T, T);
-  assert.equal(await dem(), 0, "đơn đang ở dữ liệu đã xoá");
+  assert.equal(await dem(), 1, "đơn đang ở dữ liệu đã xoá vẫn cản (khôi phục đơn xong thì điều phối không bị 410 vì điểm đã xoá)");
   const o4 = (await ok(lapDon(w, [OUT(DD)]), 201, "lập đơn có chặng sẽ đóng")).json.order;
-  assert.equal(await dem(), 1);
+  assert.equal(await dem(), 2);
   run("UPDATE ord_transfer_leg SET closed_at = ?, close_reason_code = 'NOT_NEEDED' WHERE order_id = ?", T, o4.id);
-  assert.equal(await dem(), 0, "chặng đã đóng");
+  assert.equal(await dem(), 1, "chặng đã đóng không đếm; còn đơn đã xoá");
   // Nơi TRẢ cũng tính.
   await ok(lapDon(w, [{ ...OUT(BEN), dropoffLocationId: DD }]), 201, "lập đơn trả ở địa điểm");
-  assert.equal(await dem(), 1, "nơi trả");
+  assert.equal(await dem(), 2, "nơi trả");
 });
 
 test("dispatch `dd_phan_cong`: phân công MỞ gắn địa điểm đếm (kể cả dòng không gắn đơn); phân công đã đóng, của đơn đã giao không đếm; câu gác ném đúng dấu", async () => {
@@ -113,6 +113,12 @@ test("dispatch `dd_phan_cong`: phân công MỞ gắn địa điểm đếm (k�
   run("UPDATE orders SET delivered_at = ?, delivered_by = 'x' WHERE id = ?", T, don.id);
   assert.deepEqual(await demVuongDiaDiemDispatch(db, DD, NAY, LUC), { dd_phan_cong: 0 }, "đơn đã giao");
   assert.equal(await gacNem(db, cauGacDiaDiemDispatch(db, DD, NAY, LUC)), null);
+  // Đơn đang ở dữ liệu đã xoá CŨNG cản (tiền lệ dịch vụ).
+  const don2 = (await ok(lapDon(w, []), 201, "lập đơn sẽ xoá")).json.order;
+  run(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, location_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by)
+    VALUES ('pc-3', ?, 'HANDLE', ?, ?, 'PENDING', ?, ?, 'x', ?, 'x')`, don2.id, `pty-${SALES}`, DD, T, T, T);
+  run("INSERT INTO ord_order_trash (id, order_id, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES ('thr-don2', ?, ?, 'x', 'Thử', ?, 'x', ?, 'x')", don2.id, T, T, T);
+  assert.deepEqual(await demVuongDiaDiemDispatch(db, DD, NAY, LUC), { dd_phan_cong: 1 }, "đơn đang ở dữ liệu đã xoá vẫn cản");
 });
 
 test("Xoá địa điểm không còn được dùng (tiêu chí 4, 6, 7): lô tự Ngưng dùng rồi ghi dấu; rời GET /api/locations của mọi tài khoản; sửa ⇒ 410; khối «Dữ liệu đã xoá» có người xoá, lý do; Khôi phục ⇒ hiện lại, vẫn ngưng dùng", async () => {

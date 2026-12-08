@@ -1509,13 +1509,9 @@ const DONG_NOI_PHIEU = (dieuKien: string): string =>
   `EXISTS (SELECT 1 FROM pty_attachment_link l JOIN pty_self_submission s ON l.target_kind = 'SELF_SUBMISSION' AND s.id = l.target_id WHERE l.attachment_id = a.id AND ${dieuKien})`;
 const CHUA_GIA_HAN_NGUOI = "NOT EXISTS (SELECT 1 FROM pty_person_document n WHERE n.previous_id = d.id AND n.voided_at IS NULL)";
 const CHUA_GIA_HAN_TO_CHUC = "NOT EXISTS (SELECT 1 FROM pty_organization_document n WHERE n.previous_id = d.id AND n.voided_at IS NULL)";
-// ADR-0247 Đ6: tệp nối tới giấy tờ đang ở «Dữ liệu đã xoá» (người hoặc tổ chức) CÒN lý do giữ — khôi phục là về đủ ảnh. Đứng trong GIU_ANH nên phủ cả câu đọc lẫn lính gác lúc bấm.
-// Lô ẩn danh (AN_DANH_TEP) không đi qua đây: yêu cầu xoá dữ liệu cá nhân vẫn xoá ảnh (Hiến chương 5.24).
-const NOI_GIAY_TO_DA_XOA = `EXISTS (SELECT 1 FROM pty_attachment_link l WHERE l.attachment_id = a.id AND (
-     (l.target_kind = 'PERSON_DOCUMENT' AND l.target_id IN (SELECT x.person_document_id FROM v_pty_person_document_trash x))
-  OR (l.target_kind = 'ORG_DOCUMENT' AND l.target_id IN (SELECT x.organization_document_id FROM v_pty_organization_document_trash x))))`;
+// ADR-0247 (sửa 2026-12-08): KHÔNG có ngoại lệ «giữ ảnh» cho giấy tờ ở «Dữ liệu đã xoá». Dòng ở đó luôn là dòng đã huỷ, nên ảnh theo đúng Hiến chương 5.25: vào hàng «ảnh cần xoá»
+// với lý do DA_HUY như mọi dòng đã huỷ khác.
 const GIU_ANH = (n: number): string => [
-  NOI_GIAY_TO_DA_XOA,
   DONG_NOI_NGUOI(`d.voided_at IS NULL AND d.erased_at IS NULL AND ${CHUA_GIA_HAN_NGUOI} AND (d.expiry_date IS NULL OR d.expiry_date >= ?${n}) AND ${VAI_CON(n)}`),
   DONG_NOI_TO_CHUC(`d.voided_at IS NULL AND ${CHUA_GIA_HAN_TO_CHUC} AND (d.expiry_date IS NULL OR d.expiry_date >= ?${n}) AND ${VAI_CON(n)}`),
   DONG_NOI_PHIEU("s.status = 'CHO_XAC_MINH'"),

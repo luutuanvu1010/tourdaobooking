@@ -30,18 +30,8 @@ export async function maGiayToXeDaXoa(db: D1Database): Promise<Set<string>> {
 export const laVaDongMoThungRacXe = (e: unknown): boolean => /UNIQUE constraint failed: vc_vehicle_trash\.vehicle_id/.test(e instanceof Error ? e.message : String(e));
 export const laVaDongMoThungRacGiayToXe = (e: unknown): boolean => /UNIQUE constraint failed: vc_vehicle_document_trash\.vehicle_document_id/.test(e instanceof Error ? e.message : String(e));
 
-const BIEN_SO_XE_DA_XOA = defineSql(
-  "van-chuyen",
-  "thung_rac_xe_giu_bien_so",
-  `SELECT v.id FROM vc_vehicle v JOIN vc_vehicle_trash t ON t.vehicle_id = v.id AND t.restored_at IS NULL WHERE v.plate_key = ?1 AND v.id <> ?2 LIMIT 1`,
-);
-/**
- * ADR-0247 Đ5: biển số ?1 (đã chuẩn hoá) đang thuộc một xe ở dữ liệu đã xoá (khác xe ?2) — vẫn GIỮ CHỖ, không nhập trùng được. Xe đã xoá luôn đã ngừng dùng nên `plateHolder` (chỉ xe chưa ngừng)
- * không thấy nó; số khung đã giữ chỗ sẵn nhờ `chassisHolder` (mọi xe).
- */
-export async function bienSoGiuChoXeDaXoa(db: D1Database, plateKey: string, exceptId: string): Promise<boolean> {
-  return (await db.prepare(BIEN_SO_XE_DA_XOA).bind(plateKey, exceptId).first<{ id: string }>()) !== null;
-}
+// ADR-0247 Đ5 (sửa theo người kiểm độc lập 2026-12-08): xe đã xoá KHÔNG giữ chỗ biển số. Xe đã xoá luôn đã ngừng dùng, và luật có sẵn (chỉ mục vc_vehicle_plate_open_uq,
+// `plateHolder`) chỉ đòi biển số duy nhất trong xe CHƯA ngừng dùng — xe bán đi rồi đăng ký lại cùng biển là có thật. Số khung vẫn giữ chỗ nhờ `chassisHolder` (mọi xe).
 
 // ---- Ghi dấu, khôi phục, danh sách (GÓI 1) ------------------------------------------------------------------------------------------------------------------------
 /**

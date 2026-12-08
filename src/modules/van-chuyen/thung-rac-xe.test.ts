@@ -1,5 +1,5 @@
 // ADR-0247 (gói Vận chuyển, 2026-12-08) — «Xoá» / «Khôi phục» XE và GIẤY TỜ XE qua ROUTE THẬT (khung tests/audit/dieu-phoi-khung.mjs — mọi module trên SQLite dựng từ migrations; NGAY =
-// 2027-03-11, đồng hồ giả 06:00 VN). Tiêu chí nghiệm thu 1, 2, 3 (phần giấy tờ xe), 6, 7 của ADR-0247; Đ4 (còn vướng), Đ5 (lịch sử giữ biển số; biển số, số khung giữ chỗ; giấy tờ ẩn theo xe).
+// 2027-03-11, đồng hồ giả 06:00 VN). Tiêu chí nghiệm thu 1, 2, 3 (phần giấy tờ xe), 6, 7 của ADR-0247; Đ4 (còn vướng), Đ5 (lịch sử giữ biển số; số khung giữ chỗ, biển số thì không; giấy tờ ẩn theo xe).
 // Cổng quyền (403 thiếu «Quyền xoá», 403 ngoài phạm vi của Kế toán / Quản lý bán hàng, 404, 409 đã xoá) ở src/thung-rac-van-hanh-khung.test.ts. Tên, số ở đây là dữ liệu GIẢ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -97,11 +97,14 @@ test("Xoá xe một bước: lô tự «Ngừng dùng» + dấu + hai nhật ký
     assert.equal(tc.status, 410, tc.text);
     // Lịch sử: chuyến cũ vẫn hiện biển số.
     assert.equal((await goi(w, SALES, "GET", `/api/van-chuyen/chuyen/${c.id}`)).json.chuyen.xe.bienSo, bien);
-    // Biển số và số khung giữ chỗ (Đ5).
+    // Đ5 (sửa theo người kiểm độc lập, CAO-1): biển số KHÔNG giữ chỗ — xe đã xoá luôn đã ngừng dùng, luật có sẵn chỉ đòi biển số duy nhất trong xe chưa ngừng dùng. Số khung vẫn giữ chỗ.
     const so = w.q("SELECT chassis_number k FROM vc_vehicle WHERE id = ?", x)[0].k as string;
     const t1 = await goi(w, ADM, "POST", "/api/van-chuyen/xe", { plateNumber: bien, chassisNumber: "KHUNGMOI247", name: "Xe khác", modelYear: 2021, passengerCapacity: 16 });
-    assert.equal(t1.status, 409, t1.text);
-    assert.equal(ma(t1), "vehicle_plate_taken");
+    assert.equal(t1.status, 201, `xe mới cùng biển với xe đã xoá phải tạo được: ${t1.text}`);
+    // CAO-1: xe đang dùng cùng biển với một xe đã xoá vẫn SỬA được (bản đầu trả 409 vehicle_plate_taken cho mọi lần sửa).
+    const moi = t1.json.vehicle;
+    const suaMoi = await goi(w, ADM, "PUT", `/api/van-chuyen/xe/${moi.id}`, { ...moi, name: "Xe khác, đổi tên", expectedUpdatedAt: moi.updatedAt });
+    assert.equal(suaMoi.status, 200, `sửa xe cùng biển với xe đã xoá: ${suaMoi.text}`);
     const t2 = await goi(w, ADM, "POST", "/api/van-chuyen/xe", { plateNumber: "79B-777.77", chassisNumber: so, name: "Xe khác", modelYear: 2021, passengerCapacity: 16 });
     assert.equal(ma(t2), "vehicle_chassis_taken", t2.text);
     // Danh sách «Dữ liệu đã xoá».

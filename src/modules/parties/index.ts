@@ -2221,7 +2221,7 @@ export const partiesModule: AppModule = {
       const acc: PartyAccountVerdict = await ctx.partyAccount(id);
       if (acc.linked && !acc.manageable) return TEP_FORBIDDEN();
       if (!(await findPersonDocument(env.DB, did, id))) return DOC_NOT_FOUND();
-      // ADR-0247: danh sách ảnh của dòng ở «Dữ liệu đã xoá» ⇒ 410 cho mọi ghế (dòng rời mọi màn; ảnh được giữ để khôi phục — Đ6).
+      // ADR-0247: danh sách ảnh của dòng ở «Dữ liệu đã xoá» ⇒ 410 cho mọi ghế (dòng rời mọi màn; ảnh theo Hiến chương 5.25 — vào hàng «ảnh cần xoá» như mọi dòng đã huỷ, Đ6).
       const gtXoa = await ctx.chanGhiCauHinhDaXoa("giay_to_nguoi", did);
       if (gtXoa) return gtXoa;
       const ds = await listTepCuaGiayTo(env.DB, id, did);

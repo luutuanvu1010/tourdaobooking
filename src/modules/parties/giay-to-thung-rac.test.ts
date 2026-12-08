@@ -1,5 +1,5 @@
 // ADR-0247 (gói 2 — Hồ sơ): «Xoá» / «Khôi phục» giấy tờ của hồ sơ (người, tổ chức), khối «Giấy tờ của hồ sơ» của trang «Dữ liệu đã xoá», cổng 410 của các cửa ghi giấy tờ, ảnh giữ khi
-// giấy tờ ở dữ liệu đã xoá (Đ6), điều kiện «còn vướng» `dd_vai_mo` của địa điểm, lọc `?location=` của Danh bạ — chạy CẢ ứng dụng trên SQLite thật (tests/audit/harness.mjs).
+// ảnh của giấy tờ ở dữ liệu đã xoá (Đ6, theo Hiến chương 5.25), điều kiện «còn vướng» `dd_vai_mo` của địa điểm, lọc `?location=` của Danh bạ — chạy CẢ ứng dụng trên SQLite thật (tests/audit/harness.mjs).
 // Cổng quyền (403 / 404 / 410 hồ sơ đã xoá; Kế toán, Quản lý bán hàng có «Quyền xoá» ⇒ 403) đã ghim ở src/thung-rac-van-hanh-khung.test.ts. Số giấy tờ, tên ở đây là dữ liệu GIẢ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -98,6 +98,23 @@ test("dòng đã ẩn danh theo yêu cầu xoá dữ liệu cá nhân ⇒ 409 gi
   assert.equal((await goi(w, QT, "POST", `/api/parties/${KHACH}/documents/${GTT}/xoa`, {})).status, 404, "dòng của tổ chức không thuộc hồ sơ người này");
 });
 
+test("hồ sơ ĐÃ GỘP là chỉ đọc (ADR-0068 G16; người kiểm độc lập TRUNG-1): Xoá và Khôi phục giấy tờ của nó ⇒ 409 party_merged, không ghi gì", async () => {
+  const { w, run } = setup();
+  const did = giayTo(run, {});
+  run("UPDATE pty_person_document SET voided_at = ?, updated_at = ? WHERE id = ?", T, T, did); // dòng đã huỷ, như lô gộp để lại ở hồ sơ phụ
+  const chinh = ma(); // hồ sơ chính: cá nhân đang dùng (trigger party_merge_target chỉ nhận cá nhân → cá nhân)
+  run("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'PERSON', 'Khách Chính', 1, ?, ?)", chinh, T, T);
+  run("INSERT INTO pty_person (party_id, given_name, created_at, updated_at) VALUES (?, 'Khách Chính', ?, ?)", chinh, T, T);
+  run("UPDATE pty_party SET active = 0, merged_into_id = ?, merged_at = ? WHERE id = ?", chinh, T, KHACH);
+  const x = await goi(w, QT, "POST", `/api/parties/${KHACH}/documents/${did}/xoa`, { lyDo: "Nhập nhầm" });
+  assert.equal(x.status, 409, x.text);
+  assert.equal(maLoi(x), "party_merged");
+  assert.equal(coDau(w, "pty_person_document_trash", "person_document_id", did), 0, "không ghi dấu");
+  const k = await goi(w, SUP, "POST", `/api/parties/${KHACH}/documents/${did}/khoi-phuc`, { lyDo: "Khôi phục thử" });
+  assert.equal(k.status, 409, k.text);
+  assert.equal(maLoi(k), "party_merged");
+});
+
 test("cửa ghi vào giấy tờ ĐÃ XOÁ ⇒ 410 (gia hạn, sửa sai, xem đủ số, tải ảnh, danh sách ảnh) — kể cả Quản trị hệ thống", async () => {
   const { w, run } = setup();
   const did = giayTo(run, {});
@@ -167,7 +184,7 @@ test("giấy tờ của tài xế đã xoá rời cả màn «Giấy tờ của 
   assert.deepEqual((await goi(w, tx, "GET", "/api/parties/documents/mine")).json.documents, []);
 });
 
-test("ADR-0247 Đ6: ảnh của giấy tờ đã huỷ vào hàng «ảnh cần xoá» (DA_HUY); xoá giấy tờ thì ảnh rời hàng; khôi phục thì về như dòng đã huỷ", async () => {
+test("ADR-0247 Đ6 (theo Hiến chương 5.25): ảnh của giấy tờ đã huỷ vào hàng «ảnh cần xoá» (DA_HUY); giấy tờ vào dữ liệu đã xoá thì ảnh VẪN ở hàng đó; mở thẳng ảnh ⇒ 410; khôi phục không đổi gì", async () => {
   const { w, run } = setup();
   const did = giayTo(run, {});
   const tep = ma();
@@ -179,10 +196,8 @@ test("ADR-0247 Đ6: ảnh của giấy tờ đã huỷ vào hàng «ảnh cần 
   run("UPDATE pty_person_document SET voided_at = ?, updated_at = ? WHERE id = ?", T, T, did);
   assert.equal((await hang()).get(tep), "DA_HUY", "huỷ dòng thường ⇒ ảnh vào hàng");
   assert.equal((await goi(w, QT, "POST", `/api/parties/${KHACH}/documents/${did}/xoa`, {})).status, 200);
-  assert.equal((await hang()).has(tep), false, "giấy tờ ở dữ liệu đã xoá ⇒ ảnh KHÔNG vào hàng");
-  const bam = await goi(w, SUP, "POST", "/api/parties/anh-can-xoa/xoa", { ids: [tep] });
-  assert.equal(bam.status, 200, bam.text);
-  assert.equal(bam.json.daQuyet, 0, "lính gác lúc bấm cũng giữ ảnh");
+  assert.equal((await hang()).get(tep), "DA_HUY", "giấy tờ ở dữ liệu đã xoá là dòng đã huỷ ⇒ ảnh vẫn ở hàng cần xoá (không có ngoại lệ giữ ảnh)");
+  assert.equal((await goi(w, SUP, "GET", `/api/parties/${KHACH}/documents/${did}/tep`)).status, 410, "ảnh của giấy tờ đã xoá không mở được");
   assert.equal((await goi(w, SUP, "POST", `/api/parties/${KHACH}/documents/${did}/khoi-phuc`, { lyDo: "Xoá nhầm, lấy lại" })).status, 200);
   assert.equal((await hang()).get(tep), "DA_HUY", "khôi phục xong theo luật của dòng đã huỷ như cũ");
 });

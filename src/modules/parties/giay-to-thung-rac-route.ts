@@ -31,6 +31,8 @@ import { findParty, voidPersonDocStatement } from "./repository";
 import { PARTY_ID_RE } from "./rules";
 
 const KHONG_THAY_HO_SO = () => error(404, "not_found", "Không tìm thấy hồ sơ.");
+/** Cùng mã và cùng câu với `DA_GOP` của ./index.ts (tệp đó nhập tệp này nên không nhập ngược lại được). */
+const DA_GOP = () => error(409, "party_merged", "Hồ sơ này đã gộp vào hồ sơ khác — mở hồ sơ chính để sửa.");
 const KHONG_THAY_GIAY_TO = () => error(404, "not_found", "Không tìm thấy giấy tờ này ở hồ sơ.");
 const DA_GIA_HAN = () => error(409, MA_GIAY_TO_DA_GIA_HAN, CAU_GIAY_TO_DA_GIA_HAN);
 const DA_AN_DANH = () => error(409, MA_GIAY_TO_DA_AN_DANH, CAU_GIAY_TO_DA_AN_DANH);
@@ -67,6 +69,7 @@ export const giayToThungRacRoutes = (): Route[] => [
     const acc = await ctx.partyAccount(id);
     const quyen = hoSo.party_kind === "PERSON" ? quyenXoaGiayToNguoi(staff, acc) : quyenXoaGiayToToChuc(staff, acc);
     if (!quyen.duoc) return error(HTTP_TU_CHOI_XOA_BAN_GHI(quyen.ma), quyen.ma, cauTuChoiXoa(quyen.ma, "giay_to_ho_so"));
+    if (hoSo.merged_into_id !== null) return DA_GOP(); // ADR-0068 G16: hồ sơ đã gộp chỉ đọc, như mọi cửa ghi giấy tờ khác
     const hoSoDaXoa = await ctx.chanGhiHoSoDaXoa(id); // sau cổng xem (ô + cấp bậc), trước dòng giấy tờ và trạng thái — như các cửa ghi giấy tờ hôm nay
     if (hoSoDaXoa) return hoSoDaXoa;
     const loai = loaiCua(hoSo.party_kind);
@@ -108,6 +111,7 @@ export const giayToThungRacRoutes = (): Route[] => [
     const id = params.id ?? "";
     const hoSo = PARTY_ID_RE.test(id) ? await findParty(env.DB, id) : null;
     if (!hoSo) return KHONG_THAY_HO_SO();
+    if (hoSo.merged_into_id !== null) return DA_GOP(); // ADR-0068 G16: hồ sơ đã gộp chỉ đọc
     const hoSoDaXoa = await ctx.chanGhiHoSoDaXoa(id); // hồ sơ đã xoá: khôi phục hồ sơ trước
     if (hoSoDaXoa) return hoSoDaXoa;
     const loai = loaiCua(hoSo.party_kind);

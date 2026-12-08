@@ -12,7 +12,7 @@ import { cauDemVuongMau, gacTuDem, type MaVuongXoa } from "../../shared/thung-ra
  */
 export const DEM_PHAN_CONG_THEO_DIA_DIEM = `(SELECT count(*) FROM dsp_assignment a
    WHERE a.location_id = ?1 AND a.valid_to_at IS NULL
-     AND (a.order_id IS NULL OR EXISTS (SELECT 1 FROM v_ord_order_state o WHERE o.id = a.order_id AND o.status <> 'cancelled' AND o.delivered_at IS NULL AND o.is_trashed = 0)))`;
+     AND (a.order_id IS NULL OR EXISTS (SELECT 1 FROM v_ord_order_state o WHERE o.id = a.order_id AND o.status <> 'cancelled' AND o.delivered_at IS NULL)))`;
 const VUONG = defineSql("dispatch", "xoa_dia_diem_vuong", cauDemVuongMau([["dd_phan_cong", DEM_PHAN_CONG_THEO_DIA_DIEM]]));
 const GAC = defineSql("dispatch", "xoa_dia_diem_gac_phan_cong", gacTuDem("dd_phan_cong", DEM_PHAN_CONG_THEO_DIA_DIEM));
 
