@@ -58,7 +58,7 @@ export const BAI_VIEC: readonly BaiViec[] = [
 - Mỗi vé Tour Đảo có **số sê-ri** dạng VE_ và tám chữ cái, in trên ảnh vé và hiện ở danh sách vé của lô. Số này không bí mật nên gọi tên vé được, nhưng một mình nó không cho khách đi: mã trong QR mới là bí mật.
 - Huỷ vé hay huỷ lô mà vé đã gửi khách thì khách còn cầm vé cũ, vé đó quét ra đỏ «Vé đã huỷ». Máy cấp vé thay từ kho nhưng không tự báo ai: bạn phải gửi lại vé thay cho khách.
 - Đơn còn giữ vé thì chưa **Xoá** được: huỷ vé hoặc huỷ đơn trước (vé chưa gửi khách về lại kho, vé đã gửi bị vô hiệu). Sau khi đơn bị xoá, đường dẫn đã gửi khách chỉ hiện «Dữ liệu này đã bị xoá», và quét vé đã gửi của đơn đó cũng ra câu này. Khôi phục đơn không trả lại vé: mở đơn rồi bấm [[Cấp vé]] nếu khách vẫn đi.
-- Muốn biết vé nào đang chặn: mở đơn, xem «Từng vé của đơn» trong khối Vé điện tử. Mỗi vé ghi đã gửi khách chưa, đã dùng lúc nào, ai quét; Quản trị, Quản trị hệ thống bấm [[Bỏ lượt quét]] ngay tại đó. «Xoá nhiều đơn» tự bỏ lượt quét của vé đã dùng rồi mới huỷ và xoá; lượt vẫn lưu, ghi «đã bỏ», khôi phục đơn không làm lượt sống lại.
+- Muốn biết vé nào đang chặn: mở đơn, xem «Từng vé của đơn» trong khối Vé điện tử. Mỗi vé ghi đã gửi khách chưa, đã dùng lúc nào, ai quét; Quản trị, Quản trị hệ thống bấm [[Bỏ lượt quét]] ngay tại đó. Quản trị hệ thống bấm «Xoá» ở trang đơn, hay «Xoá nhiều đơn», thì máy tự bỏ lượt quét của vé đã dùng rồi mới huỷ và xoá (đơn chưa có tiền); lượt vẫn lưu, ghi «đã bỏ», khôi phục đơn không làm lượt sống lại.
 
 ### Khi gặp sự cố
 | Gặp | Làm gì |
@@ -126,7 +126,7 @@ export const BAI_VIEC: readonly BaiViec[] = [
 1. Mở **Đối chiếu vé** rồi chọn **Ngày đi**.
 2. Xem bảng **Khách theo đơn và vé đã dùng**: mỗi dịch vụ có vé Tour Đảo một dòng, gồm khách theo đơn đã xác nhận, khách đã quét «Đã dùng» và chênh lệch.
 3. Xem bảng **Người quét trong ngày** để biết mỗi người quét bao nhiêu lượt, bị từ chối và bỏ bao nhiêu.
-4. Quản trị và Quản trị hệ thống còn thấy **Lượt đã dùng có thể bỏ**: bấm [[Bỏ lượt quét]] ở lượt quét nhầm, ghi lý do rồi bấm lần nữa. Người khác chỉ tự bỏ được lượt của mình trong 5 phút ở màn **Quét vé**. Lượt cũng có thể bị bỏ ở trang đơn («Từng vé của đơn») hoặc do «Xoá nhiều đơn» tự bỏ trước khi huỷ đơn; lý do ghi «Xoá nhiều đơn: máy bỏ lượt quét…», nên số «đã dùng» của ngày đó giảm theo.
+4. Quản trị và Quản trị hệ thống còn thấy **Lượt đã dùng có thể bỏ**: bấm [[Bỏ lượt quét]] ở lượt quét nhầm, ghi lý do rồi bấm lần nữa. Người khác chỉ tự bỏ được lượt của mình trong 5 phút ở màn **Quét vé**. Lượt cũng có thể bị bỏ ở trang đơn («Từng vé của đơn») hoặc do nút «Xoá» đơn, «Xoá nhiều đơn» tự bỏ trước khi huỷ đơn; lý do ghi «Xoá đơn: máy bỏ lượt quét…» hay «Xoá nhiều đơn: máy bỏ lượt quét…», nên số «đã dùng» của ngày đó giảm theo.
 5. Cuối trang, **Sổ vé Tour Đảo** cho biết vé đang ở đâu: trong kho, đã cấp chưa mở, đã mở chưa dùng, đã dùng hay đã huỷ.
 
 ### Điều dễ sai

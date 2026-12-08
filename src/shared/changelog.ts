@@ -17,6 +17,16 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Đặc tả 2026-12-08-xem-tung-ve-cua-don §8 (chủ dùng thử 3.77: «Xóa lẻ tự bỏ lượt và Có luôn nút ở vị trí thích hợp nếu xóa nhiều»). Không migration; đổi trang đơn ⇒ cần triển khai.
+    // Số 3.78 = sau 3.77 đang chạy thật (08/12 08:09).
+    version: "3.78",
+    date: "2026-12-08",
+    items: [
+      { kind: "doi", text: "Trang đơn, nút «Xoá» (Quản trị hệ thống): đơn còn vé thì máy tự bỏ lượt quét của vé đã dùng, huỷ đơn rồi xoá — một lần bấm, không phải đi tìm vé." },
+      { kind: "doi", text: "Đơn đã có tiền thì máy không tự huỷ để xoá; hộp nói rõ lý do, đơn giữ nguyên." },
+    ],
+  },
+  {
     // Đặc tả 2026-12-08-xem-tung-ve-cua-don (chủ 08/12 «Cho tự bỏ lượt quét», «Giữ, làm đi»). Không migration; thêm một đường ĐỌC vé, đổi trang Đơn hàng và trang đơn ⇒ cần triển khai.
     // Số 3.77 = sau 3.76 đang chạy thật (08/12 05:00).
     version: "3.77",

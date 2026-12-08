@@ -7,6 +7,9 @@
 //   c) Kế toán mở cùng trang: thấy danh sách, KHÔNG có nút «Bỏ lượt quét» (vé đã quét lại cho bước này).
 //   d) Quản trị hệ thống «Xoá nhiều đơn» trên đơn đó: hộp báo máy bỏ lượt quét trước; kết quả «Đã xoá 1 đơn (1 đơn máy huỷ trước). Đã bỏ 1 lượt quét của 1 đơn. …», nhóm
 //      «Đã bỏ lượt quét»; lượt mang lý do «Xoá nhiều đơn: máy bỏ lượt quét…», người bỏ là Quản trị hệ thống; hai vé thành «Đã huỷ».
+//   e) (3.78, đặc tả §8) Quản trị hệ thống «⋯» → «Xoá» ở trang một đơn khác (chưa có tiền, vé đã dùng): hộp báo trước máy huỷ + bỏ lượt; một lần bấm ⇒ về «Đơn hàng», đơn ở
+//      Dữ liệu đã xoá, đơn Đã huỷ, lượt mang lý do «Xoá đơn: máy bỏ lượt quét…».
+//   f) (3.78) Cùng việc trên đơn CÓ TIỀN (khai đặt cọc): hộp hiện câu từ chối của máy chủ; đơn vẫn Đã xác nhận, không ở Dữ liệu đã xoá, lượt quét KHÔNG bị bỏ.
 // Trình duyệt dùng chung kho cookie: tài khoản của bước nào thì mở trang của bước đó SAU CÙNG (env.as đặt cookie riêng trước khi mở).
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS=$PWD/node_modules/axe-core/axe.min.js CHROME_BIN=$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-08-xem-tung-ve/kich-ban/xem-tung-ve-smoke.mjs
@@ -82,7 +85,7 @@ function quetVe(d, tag) {
 const dongVe = (soSeri) => `[...document.querySelectorAll('[data-khoi="tung-ve"] .dong')].find((x) => x.dataset.soSeri === ${JSON.stringify(soSeri)})`;
 
 try {
-  const luot = async (khung, nhan, d, seri) => {
+  const luot = async (khung, nhan, d, seri, dLe, dTien) => {
     const p = await env.as(CHU, `/order?id=${d.id}`, khung);
     await b.step(`${nhan}a`, `${khung.width} Quản trị hệ thống: «Từng vé của đơn» có 2 vé; vé đã dùng ghi giờ, người quét, có «Bỏ lượt quét»; không có «Huỷ vé» (đơn đang xác nhận)${axeNote()}`, async () => {
       await p.waitFor(`!!document.querySelector('[data-khoi="tung-ve"]')`, "khối Từng vé của đơn", 20000);
@@ -150,18 +153,65 @@ try {
       assert.ok(!(await fetchTrang(o, "GET", "/api/orders?limit=100")).text.includes(d.ma), "đơn đã rời danh sách");
       loiConsole(o, `${khung.width} xoá nhiều`);
     });
+    // «Xoá» của trang đơn nằm trong bảng «⋯» (CT-2, bản 3.68; khuôn docs/evidence/2026-12-06-xoa-nhieu-don/kich-ban/thung-rac-smoke.mjs).
+    const moHopXoa = async (pg) => {
+      const nutKhac = `[...document.querySelectorAll('main .hh-viec-khac')].find((x) => x.getClientRects().length > 0)`;
+      await pg.waitFor(`!!(${nutKhac})`, "nút «⋯» của đơn", 20000);
+      await pg.ev(`(${nutKhac}).click()`);
+      await pg.waitFor(`!!document.querySelector('.sheet-root [data-action="xoa-don"]')`, "«Xoá» trong bảng «⋯»", 8000);
+      await pg.ev(`document.querySelector('.sheet-root [data-action="xoa-don"]').click()`);
+      await pg.waitFor(`!!document.querySelector('.sheet[role="alertdialog"] input.o')`, "hộp Xoá đơn", 8000);
+    };
+    const pe = await env.as(CHU, `/order?id=${dLe.id}`, khung);
+    await b.step(`${nhan}e`, `${khung.width} Xoá lẻ (3.78): hộp báo trước máy huỷ + bỏ lượt; một lần bấm ⇒ về Đơn hàng; đơn Đã huỷ, ở Dữ liệu đã xoá; lượt mang lý do «Xoá đơn…»${axeNote()}`, async () => {
+      await moHopXoa(pe);
+      const hop = await pe.ev(chu(".sheet-body"));
+      assert.ok(hop.includes("máy huỷ đơn trước rồi mới xoá") && hop.includes("máy bỏ lượt quét trước (lượt vẫn lưu, ghi «đã bỏ»)"), hop);
+      await chupKhung(pe, `${nhan}e-hop-xoa-le-${khung.width}`);
+      await axe(pe, `hộp xoá lẻ ${khung.width}`);
+      assert.ok(await pe.ev(bamTrongDay("Xoá")));
+      await pe.waitFor(`location.pathname === '/orders'`, "về Đơn hàng", 45000);
+      assert.equal(env.sql(`SELECT status FROM orders WHERE id = '${q(dLe.id)}'`)[0].status, "cancelled");
+      assert.equal(Number(env.sql(`SELECT count(*) AS n FROM ord_order_trash WHERE order_id = '${q(dLe.id)}' AND restored_at IS NULL`)[0].n), 1, "đơn ở Dữ liệu đã xoá");
+      const l = env.sql(`SELECT voided_by, void_reason FROM vdt_scan WHERE ticket_id = 've-${nhan}L1'`)[0];
+      assert.equal(l.voided_by, idCua(CHU));
+      assert.equal(l.void_reason, "Xoá đơn: máy bỏ lượt quét để huỷ đơn trước khi xoá");
+      loiConsole(pe, `${khung.width} xoá lẻ`);
+    });
+    const pf = await env.as(CHU, `/order?id=${dTien.id}`, khung);
+    await b.step(`${nhan}f`, `${khung.width} Xoá lẻ đơn có tiền: máy không huỷ; hộp nói lý do; đơn và lượt quét giữ nguyên`, async () => {
+      await moHopXoa(pf);
+      assert.ok(await pf.ev(bamTrongDay("Xoá")));
+      await pf.waitFor(`(() => { const x = document.querySelector('.sheet .hop-ly-do-loi'); return !!x && !x.hidden && x.innerText.trim() !== ''; })()`, "câu từ chối trong hộp", 30000);
+      const cau = await pf.ev(chu(".sheet .hop-ly-do-loi"));
+      assert.ok(/tiền/.test(cau), cau);
+      await chupKhung(pf, `${nhan}f-co-tien-${khung.width}`);
+      assert.equal(env.sql(`SELECT status FROM orders WHERE id = '${q(dTien.id)}'`)[0].status, "confirmed");
+      assert.equal(Number(env.sql(`SELECT count(*) AS n FROM ord_order_trash WHERE order_id = '${q(dTien.id)}'`)[0].n), 0, "không vào Dữ liệu đã xoá");
+      assert.equal(env.sql(`SELECT voided_at FROM vdt_scan WHERE ticket_id = 've-${nhan}T1'`)[0].voided_at, null, "lượt quét không bị bỏ");
+      loiConsole(pf, `${khung.width} xoá lẻ có tiền`);
+    });
   };
 
   // Lập CẢ HAI đơn trước mọi lệnh SQL gieo: `env.sql` chạy đồng bộ, chặn vòng sự kiện ~1–2 giây ⇒ máy chủ đóng kết nối giữ sẵn, lời `call` kế tiếp gặp ECONNRESET
   // (đã gặp ba lần 08/12; tests/e2e/lib.mjs `sql` ghi cùng nguyên nhân). Trình duyệt mở kết nối mới nên không vướng.
   const dHep = await lap("Khách Từng Vé Hẹp", "0903 881 001");
   const dRong = await lap("Khách Từng Vé Rộng", "0903 881 002");
+  const le = { 1: await lap("Khách Xoá Lẻ Hẹp", "0903 881 003"), 2: await lap("Khách Xoá Lẻ Rộng", "0903 881 004") };
+  const tien = { 1: await lap("Khách Có Cọc Hẹp", "0903 881 005"), 2: await lap("Khách Có Cọc Rộng", "0903 881 006") };
+  // «Có tiền» = một khoản thu Kế toán ghi (lời khai đặt cọc đã khoá ở trigger, lối lập đơn có cọc đã đóng). Ghi TRƯỚC mọi lệnh SQL gieo (ECONNRESET).
+  for (const k of [1, 2]) dung(await call(KT, "POST", `/api/orders/${tien[k].id}/payments`, { soTien: 300000, hinhThuc: "CASH", nguoiThu: "cong_ty" }), 201, "ghi khoản thu");
   const seriHep = ganHaiVe(dHep, "1");
   quetVe(dHep, "1");
   const seriRong = ganHaiVe(dRong, "2");
   quetVe(dRong, "2");
-  await luot(MOB, "1", dHep, seriHep);
-  await luot(RONG, "2", dRong, seriRong);
+  for (const k of [1, 2]) {
+    ganHaiVe(le[k], `${k}L`);
+    quetVe(le[k], `${k}L`);
+    ganHaiVe(tien[k], `${k}T`);
+    quetVe(tien[k], `${k}T`);  }
+  await luot(MOB, "1", dHep, seriHep, le[1], tien[1]);
+  await luot(RONG, "2", dRong, seriRong, le[2], tien[2]);
 } finally {
   b.xong();
   await env.stop();

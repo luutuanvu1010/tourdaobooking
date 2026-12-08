@@ -1,7 +1,7 @@
 // Luật thuần «Xoá nhiều đơn» (đặc tả 2026-12-05-xoa-nhieu-don): xoá LẦN LƯỢT, đơn bị máy chủ từ chối thì bỏ qua kèm lý do; không rõ kết quả thì dừng.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TOI_DA_XOA_NHIEU, cauTongKet, chayXoaNhieu, chonTatCa, thanLenhHuyNhieu, thanLenhXoaNhieu, thanLenhXoaNhieuDichVu } from "./xoa-nhieu.ts";
+import { LY_DO_BO_LUOT_KHI_XOA, LY_DO_BO_LUOT_KHI_XOA_LE, TOI_DA_XOA_NHIEU, cauKetQuaXoaLe, cauTongKet, chayXoaNhieu, chonTatCa, thanLenhHuyNhieu, thanLenhHuyXoaLe, thanLenhXoaNhieu, thanLenhXoaNhieuDichVu } from "./xoa-nhieu.ts";
 
 const don = (...ma: string[]) => ma.map((m) => ({ id: m.toLowerCase(), maDon: m }));
 const loi = (status: number, code: string, message: string) => Object.assign(new Error(message), { status, code });
@@ -216,4 +216,32 @@ test("tự bỏ lượt quét: không có hàm bỏ lượt ⇒ như trước, b
   const mat = await chayXoaNhieu(don("A", "B"), xoaChan, undefined, huyChan, async () => { throw new TypeError("Failed to fetch"); });
   assert.equal(mat.chuaRo, "A");
   assert.deepEqual(mat.chuaThu, ["B"]);
+});
+
+test("xoá lẻ (đặc tả 2026-12-08 §8): cùng chuỗi xoá → huỷ → bỏ lượt → huỷ lại → xoá; câu kết quả null khi đã xoá, câu rõ khi chưa", async () => {
+  const daBo = new Set<string>();
+  let daHuy = false;
+  const kq = await chayXoaNhieu(don("A"), async () => { if (!daHuy) throw loi(409, "don_con_ve_mo", "Còn 2 vé đã cấp chưa đóng."); },
+    undefined, async () => { if (!daBo.has("a")) throw loi(409, "don_co_ve_da_dung", "Đơn có vé đã dùng."); daHuy = true; }, async (id) => { daBo.add(id); return 2; });
+  assert.deepEqual(kq.daXoa, ["A"]);
+  assert.equal(cauKetQuaXoaLe(kq), null);
+  // Đơn có tiền: máy chủ từ chối lệnh huỷ kiểu xoá (cờ nhiều đơn) ⇒ không huỷ, câu từ chối nguyên văn.
+  const tien = await chayXoaNhieu(don("A"), async () => { throw loi(409, "don_con_ve_mo", "Còn 1 vé đã cấp chưa đóng."); },
+    undefined, async () => { throw loi(409, "bo_qua_don_co_tien", "Đơn đã có tiền, không huỷ để xoá."); });
+  assert.equal(cauKetQuaXoaLe(tien), "Đơn đã có tiền, không huỷ để xoá.");
+  let huy2 = false;
+  const chuaXoa = await chayXoaNhieu(don("A"), async () => { if (huy2) throw loi(409, "don_con_khach_tren_chuyen", "Còn 1 khách trên chuyến chưa chạy xong."); throw loi(409, "don_con_ve_mo", "Còn 1 vé đã cấp chưa đóng."); },
+    undefined, async () => { huy2 = true; });
+  assert.equal(cauKetQuaXoaLe(chuaXoa), "Máy đã huỷ đơn nhưng chưa xoá được: Còn 1 khách trên chuyến chưa chạy xong. Chờ chuyến chạy xong rồi xoá lại.");
+  const mat = await chayXoaNhieu(don("A"), async () => { throw new TypeError("Failed to fetch"); });
+  assert.equal(cauKetQuaXoaLe(mat), "Chưa rõ đơn đã xoá chưa. Tải lại trang để xem.");
+  const quyen = await chayXoaNhieu(don("A"), async () => { throw loi(403, "khong_co_quyen_xoa", "Bạn không có quyền xoá."); });
+  assert.equal(cauKetQuaXoaLe(quyen), "Bạn không có quyền xoá.");
+});
+
+test("xoá lẻ: lý do bỏ lượt riêng (5–300 ký tự, không chữ số) và ghi chú huỷ mặc định «Xoá đơn»", () => {
+  assert.notEqual(LY_DO_BO_LUOT_KHI_XOA_LE, LY_DO_BO_LUOT_KHI_XOA);
+  assert.ok(LY_DO_BO_LUOT_KHI_XOA_LE.length >= 5 && LY_DO_BO_LUOT_KHI_XOA_LE.length <= 300 && !/\d/.test(LY_DO_BO_LUOT_KHI_XOA_LE));
+  assert.deepEqual(thanLenhHuyXoaLe("", "l1"), { status: "cancelled", lyDo: "OTHER", ghiChu: "Xoá đơn", nhieuDon: true, luot: "l1" });
+  assert.equal(thanLenhHuyNhieu("", "l1").ghiChu, "Xoá nhiều đơn");
 });

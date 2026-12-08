@@ -82,6 +82,8 @@ import type { SuKienDon } from "../src/shared/bang-tin";
 import { CAU_DON_DA_MO_VE, CAU_DON_DA_MO_VE_SUA_KHACH } from "../src/shared/chan-doi-tac-huy";
 import { CAU_TU_CHOI_XOA, luatDonCoTienApCho, quyenXoaDon } from "../src/shared/quyen-xoa";
 import { CAU_HOI_XOA } from "../src/shared/thung-rac";
+import { CAU_HUY_TRUOC_KHI_XOA_LE, LY_DO_BO_LUOT_KHI_XOA_LE, cauKetQuaXoaLe, chayXoaNhieu, thanLenhHuyXoaLe } from "../src/shared/xoa-nhieu";
+import { boLuotCuaDon } from "./bo-luot-don";
 import { hopCoLyDo } from "./hop-ly-do";
 import { nutViecDong } from "./viec-dong";
 
@@ -1851,14 +1853,29 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
       dong.addEventListener("click", () => bang?.close());
       return;
     }
+    // Đặc tả 2026-12-08 §8 (chủ «Xóa lẻ tự bỏ lượt»): người có ô xoá nhiều chạy CÙNG chuỗi của xoá nhiều cho một đơn — xoá; còn vé / còn khách ⇒ huỷ (cờ nhiều đơn: máy chủ
+    // từ chối đơn có tiền); vé đã dùng ⇒ bỏ lượt quét rồi huỷ lại; xoá lại. Người khác giữ như 3.77: câu báo chỉ tới «Từng vé của đơn».
+    const tuHuy = can(staff!, "data.trash.bulk");
     hopCoLyDo({
       tieuDe: `Xoá đơn ${order.orderCode}?`,
-      hauQua: [CAU_HOI_XOA],
+      hauQua: tuHuy && order.status !== "draft" ? [CAU_HOI_XOA, CAU_HUY_TRUOC_KHI_XOA_LE] : [CAU_HOI_XOA],
       nhanLyDo: "Lý do xoá (không bắt buộc, không ghi số điện thoại)",
       batBuocLyDo: false,
       nhanNguyHiem: "Xoá",
       opener: nut,
       gui: async (lyDo) => {
+        if (tuHuy) {
+          const luot = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+          const kq = await chayXoaNhieu([{ id: order.id, maDon: order.orderCode }],
+            (id) => api(`/api/orders/${encodeURIComponent(id)}/xoa`, { method: "POST", body: { lyDo } }),
+            undefined,
+            (id) => api(`/api/orders/${encodeURIComponent(id)}/status`, { method: "POST", body: thanLenhHuyXoaLe(lyDo, luot) }),
+            (id) => boLuotCuaDon(id, LY_DO_BO_LUOT_KHI_XOA_LE));
+          const cau = cauKetQuaXoaLe(kq);
+          if (cau === null) { location.replace(TRANG.donHang.duong); return null; }
+          if (kq.boLuot.length > 0 || kq.daHuyChuaXoa.length > 0) void load(true); // đơn đã đổi (bỏ lượt / đã huỷ) ⇒ vẽ lại trang dưới hộp
+          return cau;
+        }
         try {
           await api(`/api/orders/${encodeURIComponent(order.id)}/xoa`, { method: "POST", body: { lyDo } });
         } catch (err) {

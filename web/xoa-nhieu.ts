@@ -1,10 +1,11 @@
 // «Chọn nhiều đơn» ở trang Đơn hàng (đặc tả 2026-12-05-xoa-nhieu-don). Bảng chọn trên các đơn ĐANG HIỆN trong danh sách, hỏi xác nhận, rồi gọi lần lượt lệnh xoá lẻ
 // với cờ `nhieuDon` (máy chủ đòi ô `data.trash.bulk`). Đợt 2 (2026-12-06-xoa-nhieu-don-dot-2): «Chọn tất cả»; đơn còn vé / còn khách thì gọi lệnh Huỷ đơn (cùng cờ) trước rồi xoá lại.
 // Giao diện chỉ ẩn / hiện nút; máy chủ quyết từng đơn.
-import { CAU_HUY_TRUOC_KHI_XOA, LY_DO_BO_LUOT_KHI_XOA, TOI_DA_XOA_NHIEU, cauTongKet, chayXoaNhieu, chonTatCa, thanLenhHuyNhieu, thanLenhXoaNhieu, type DonXoa, type KetQuaXoaNhieu } from "../src/shared/xoa-nhieu";
+import { CAU_HUY_TRUOC_KHI_XOA, TOI_DA_XOA_NHIEU, cauTongKet, chayXoaNhieu, chonTatCa, thanLenhHuyNhieu, thanLenhXoaNhieu, type DonXoa, type KetQuaXoaNhieu } from "../src/shared/xoa-nhieu";
 import { CAU_HOI_XOA } from "../src/shared/thung-rac";
-import { ApiError, api } from "./api";
+import { api } from "./api";
 import { hoiXacNhan, moBangTruot } from "./bang-truot";
+import { boLuotCuaDon } from "./bo-luot-don";
 import { h, replaceChildren } from "./dom";
 
 /** `moTa` (tên khách · trạng thái) cho bảng chọn; `ten` (tên khách) cho bảng kết quả — trạng thái lúc chọn không còn đúng sau khi xoá (S1, người chấm giao diện 06/12). */
@@ -76,27 +77,12 @@ async function chay(ds: readonly DonChon[], lyDo: string, opener: HTMLElement, s
     (id) => api(`/api/orders/${encodeURIComponent(id)}/xoa`, { method: "POST", body: thanLenhXoaNhieu(lyDo, luot), giuTrangKhiHetPhien: true }),
     (thu, tong) => { tienDo.textContent = `Đang xoá đơn ${thu} / ${tong}…`; },
     (id) => api(`/api/orders/${encodeURIComponent(id)}/status`, { method: "POST", body: thanLenhHuyNhieu(lyDo, luot), giuTrangKhiHetPhien: true }),
-    boLuot,
+    boLuotCuaDon, // đặc tả 2026-12-08 (chủ «Cho tự bỏ lượt quét»): lý do mặc định = câu của xoá nhiều
   );
   replaceChildren(bang.body, ...veKetQua(kq, ds));
   bang.setBusy(false);
   dong.disabled = false;
   dong.addEventListener("click", () => bang.close());
-}
-
-/** Đặc tả 2026-12-08 (chủ «Cho tự bỏ lượt quét»): bỏ mọi lượt «đã dùng» chưa bỏ của đơn — mã lượt lấy từ danh sách từng vé, bỏ bằng lệnh có sẵn (máy chủ kiểm lại quyền,
- *  ghi nhật ký từng lượt). Lượt đã bỏ từ lượt trước (kết quả «chưa rõ») trả 409 `da_bo` ⇒ coi như đã bỏ. */
-async function boLuot(id: string): Promise<number> {
-  const r = await api<{ ve: { luot?: { id: string } }[]; luotLe: { id: string }[] }>(`/api/ve/don/${encodeURIComponent(id)}/tung-ve`, { giuTrangKhiHetPhien: true });
-  const ids = [...r.ve.flatMap((v) => (v.luot ? [v.luot.id] : [])), ...r.luotLe.map((l) => l.id)];
-  for (const l of ids) {
-    try {
-      await api(`/api/ve/quet/${encodeURIComponent(l)}/bo`, { method: "POST", body: { lyDo: LY_DO_BO_LUOT_KHI_XOA }, giuTrangKhiHetPhien: true });
-    } catch (e) {
-      if (!(e instanceof ApiError && e.code === "da_bo")) throw e;
-    }
-  }
-  return ids.length;
 }
 
 function veKetQua(kq: KetQuaXoaNhieu, dons: readonly DonChon[]): HTMLElement[] {
@@ -111,7 +97,8 @@ function veKetQua(kq: KetQuaXoaNhieu, dons: readonly DonChon[]): HTMLElement[] {
     h("p", { role: "status", class: "xn-tom-tat" }, h("strong", null, cauTongKet(kq))),
     ...(kq.viSaoDung ? [h("p", { class: "alert", role: "alert" }, kq.viSaoDung)] : []),
     ...ds("Đã huỷ, chưa xoá", kq.daHuyChuaXoa.map((b) => [don(b.maDon, true), `: ${b.lyDo}`])),
-    ...ds("Đã bỏ lượt quét", kq.boLuot.map((b) => [don(b.maDon, !kq.daXoa.includes(b.maDon)), `: ${b.soLuot} lượt${kq.daXoa.includes(b.maDon) ? "" : " (chưa xoá)"}`])),
+    // Tham số mặc định `chua` thay cho hai lần gọi `includes` — gọn byte (trang Đơn hàng ở trần dung lượng, §8 08/12).
+    ...ds("Đã bỏ lượt quét", kq.boLuot.map((b, _, __, chua = !kq.daXoa.includes(b.maDon)) => [don(b.maDon, chua), `: ${b.soLuot} lượt${chua ? " (chưa xoá)" : ""}`])),
     ...ds("Bỏ qua", kq.boQua.map((b) => [don(b.maDon, true), `: ${b.lyDo}`])),
     ...ds("Chưa rõ đã xoá chưa (tải lại để xem)", kq.chuaRo ? [[don(kq.chuaRo, true)]] : []),
     ...ds("Chưa thử", kq.chuaThu.map((m) => [don(m, true)])),
