@@ -1,6 +1,6 @@
 # Đăng ký xong dùng được ngay, giấy tờ nộp sau (phần hai)
 
-- **Ngày:** 2026-12-08. **Trạng thái:** bản nháp chờ chủ dự án duyệt. Đã qua một lượt đọc độc lập như người thi công ngày 8/12: sáu điểm; bốn điểm là lỗi của bản nháp, đã sửa; hai điểm thành câu A, câu B ở mục 5.
+- **Ngày:** 2026-12-08. **Trạng thái:** chủ dự án đã duyệt ngày 8/12/2026, nguyên văn «A-a, B-a, duyệt, lập kế hoạch đi» (câu A chọn a, câu B chọn a; chữ ở mục 7 chủ không chọn khác nên dùng phương án đứng đầu). Đã qua một lượt đọc độc lập như người thi công ngày 8/12: sáu điểm; bốn điểm là lỗi của bản nháp, đã sửa trước khi duyệt; hai điểm thành câu A, câu B ở mục 5. Bảng việc thi công: `docs/superpowers/plans/2026-12-08-dang-ky-dung-ngay-danh-sach-viec.md`. Bản này đóng băng từ đây; điều gì đổi về sau thì ghi ở ADR của từng bản phát hành, không sửa lại ở đây.
 - **Nhánh:** `claude/simplify-registration-flow-0a004a`. **Loại:** việc lớn (dữ liệu, quyền, tiền, luật) nên cần ADR do chủ duyệt và người kiểm độc lập sau thi công.
 - **Phạm vi:** phần hai trong ba phần của yêu cầu ngày 7/12/2026 (ý 1 và 2). Phần một: `2026-12-07-mot-loai-khach-doi-tac-design.md` (bản 1 đã lên bản 3.78, chạy ở 3.79). Phần ba (Region) viết sau.
 - **Xây trên lỗ đang hở:** `HC-5.19` (diễn tập khôi phục chưa đủ phần tệp; mức HIGH, hạn 2027-06-30, chủ đã gia hạn có lý do). Mỗi lượt duyệt ADR của phần này cần một câu cho phép của chủ.
@@ -58,7 +58,7 @@ Số «hôm nay» đếm từ mã ngày 8/12, chưa đo trên điện thoại th
 
 **Ba câu đã có trả lời (chủ dự án, 8/12/2026): câu 1 chọn a, câu 2 chọn a, cách 1.** Phần thiết kế bên dưới viết theo đúng các lựa chọn đó.
 
-**Hai câu chờ bạn trả lời** (nảy ra từ lượt đọc độc lập; thiết kế bên dưới đang viết theo phương án khuyến nghị):
+**Hai câu nảy ra từ lượt đọc độc lập, đã có trả lời (chủ dự án, 8/12/2026): câu A chọn a, câu B chọn a.** Thiết kế bên dưới viết theo đúng hai phương án đó; phương án còn lại giữ ở đây làm hồ sơ.
 
 - **Câu A. Máy tự mở thì người ngoài dò được một số điện thoại hay email đã quen với Công ty chưa.** Số mới thì mở ngay, số quen thì chờ văn phòng, nên người cố ý gõ thử số của người khác sẽ biết số đó đã có trong Danh bạ hay chưa. Mỗi lần thử tốn một hộp thư và để lại dấu cho văn phòng thấy (một tài khoản rác hoặc một phiếu chờ). Luật ngày 15/11 đang cấm lộ việc một số đã có tài khoản hay chưa.
   - a (khuyến nghị): chấp nhận. Bản 2 làm như thiết kế, công tắc tắt lúc phát hành; bạn bật công tắc là chấp nhận phần lộ này, tắt lại là hết.
