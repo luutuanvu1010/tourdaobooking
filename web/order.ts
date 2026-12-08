@@ -1,4 +1,5 @@
 import { CHIP_CHUA_CHON_DON, KHONG_DUA_DON, nhanDuaDonTrangDon } from "../src/shared/dong-gap-the";
+import { loiXoaCoChiDan } from "./chi-dan-xoa";
 import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
 import { ApiError, api, vuaLamBoiTabNay, type Api, type AuditEntry, type Order, type Staff } from "./api";
 import { NHAN_DAT_COC_CHO } from "../src/shared/dat-coc-truoc";
@@ -1880,8 +1881,10 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
         try {
           await api(`/api/orders/${encodeURIComponent(order.id)}/xoa`, { method: "POST", body: { lyDo } });
         } catch (err) {
-          // Đặc tả 2026-12-08-xem-tung-ve-cua-don: còn vé ⇒ chỉ chỗ xem từng vé (khối Vé điện tử của chính trang này; chỉ người thấy Kho vé mới có danh sách).
-          return err instanceof ApiError && err.code === "don_con_ve_mo" ? `${err.message} Đóng hộp này, xem «Từng vé của đơn» ở khối Vé điện tử.` : loiCua(err);
+          // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: lý do có trong bảng chỉ dẫn (còn khách trên chuyến, còn vé, đơn có tiền) ⇒ dòng chỉ dẫn + cảnh báo + nút «Mở …»;
+          // còn vé ⇒ câu chỉ tới «Từng vé của đơn» (đặc tả 2026-12-08-xem-tung-ve-cua-don). Lỗi khác ⇒ câu như cũ.
+          const kq = loiXoaCoChiDan(err, staff!);
+          return typeof kq === "string" ? loiCua(err) : kq;
         }
         location.replace(TRANG.donHang.duong);
         return null;

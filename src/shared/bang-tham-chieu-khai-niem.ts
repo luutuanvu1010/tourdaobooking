@@ -321,6 +321,15 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     chuChon: "AI viết 2026-12-05 (ADR-0238 Phần 3, Task 2), chờ chủ chọn",
   }),
   KN({
+    ten: "Chỉ dẫn khi xoá bị vướng",
+    giaiNghia: "Khối hiện trong hộp «Xoá» khi máy chủ từ chối vì còn vướng: câu đầu «Chưa xoá được. Làm xong các việc dưới đây rồi bấm «Xoá» lại.», rồi mỗi điều một mục gồm câu của máy chủ, cảnh báo chữ đỏ khi điều đó chạm tiền («Việc này chạm tiền: làm sai sẽ lệch sổ công nợ. Chưa chắc thì nhờ Kế toán, đừng huỷ hay đảo khoản tiền chỉ để xoá được.»), chuyến sắp chạy («Chuyến sắp chạy: đổi người hoặc gỡ khách thì báo tài xế và khách trước.») hoặc vé đã gửi khách («Vé đã gửi khách mà thu hồi hoặc huỷ thì khách không dùng được nữa.»), và nút «Mở <tên màn>» (ví dụ «Mở Điều phối xe») mở màn xử lý — chỉ hiện khi người bấm mở được màn đó và không đang đứng ở màn đó. Đơn còn khách trên chuyến thêm câu «Gỡ khách của đơn khỏi chuyến hoặc huỷ chuyến ở «Điều phối xe», rồi xoá lại.». Nút chỉ mở màn, không ghi gì.",
+    khacVoi: "Khác các «Câu «còn vướng» …» (câu máy chủ nêu điều vướng — khối này bọc chúng, thêm cảnh báo và nút) và «Từng vé của đơn» (danh sách vé trên trang đơn).",
+    chuDaLoai: [],
+    maNoiBo: ["CAU_DAU_CHI_DAN", "CANH_BAO_VUONG_XOA", "CAU_TIEP_VUONG_DON", "DICH_VUONG_XOA", "loiXoaCoChiDan", "dungChiDan", "chi-dan-xoa", "src/shared/chi-dan-vuong-xoa.ts"],
+    trangThai: "cho-chon",
+    chuChon: "Tên nút «Mở <tên màn>»: chủ chọn 2026-12-08 («Duyệt cả ba», câu 3 của đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong); câu đầu, ba câu cảnh báo và câu thêm cho đơn: AI viết 2026-12-08, chờ chủ chọn",
+  }),
+  KN({
     ten: "Câu «còn vướng» khi xoá dịch vụ",
     giaiNghia: "Câu 409 khi dịch vụ đã ngừng bán mà chưa xoá được vì còn thứ đang áp theo, mỗi điều một dòng, nói vướng gì, bao nhiêu và xử lý ở đâu: đơn có dịch vụ này chưa xong (nháp, chờ xác nhận, đã xác nhận mà chưa tới bước «Khách đã trả đủ»), kể cả đơn đã xoá, kèm dòng «Trong đó N đơn đã xoá — hãy nhờ Quản trị hệ thống xử lý các đơn đó.»; mức hoa hồng theo dịch vụ («Hoa hồng đối tác»); điều khoản nhà cung cấp («Nhà cung cấp»); luật bán («Luật bán»); dấu «Trả sau theo dịch vụ», dấu «Trả lúc check-in»; giá mùa vụ đang áp hoặc sắp áp, giá mùa vụ chờ duyệt; khoảng «Ngừng bán theo ngày» chưa qua; chương trình miễn phí đưa đón chưa kết thúc; mức phí đưa đón riêng («Phí đưa đón»); lô vé còn vé chưa dùng («Vé điện tử»). Nguyên văn từng câu ở `CAU_VUONG_XOA` (mã dv_…).",
     khacVoi: "Khác «Câu «còn vướng» khi xoá hồ sơ, tài khoản» (điều kiện của hồ sơ) và «Câu báo của lệnh Xoá và Khôi phục dịch vụ» (quyền, trạng thái của chính dịch vụ).",

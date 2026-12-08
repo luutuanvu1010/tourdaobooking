@@ -2,6 +2,7 @@
 // với nút «Thêm tài khoản» ở mép phải, MỘT khối bảng (khối từ 800 là bảng, hẹp hơn là danh sách dòng), rồi khối «Hàng chờ xác minh» (public/staff.html). Biểu mẫu thêm, sửa và hộp tắt bảo mật
 // hai lớp mở trong bảng trượt (web/bang-truot.ts); lỗi của thao tác hiện trong bảng đang mở. PIN mới hiện ở khối #secret trên trang, đúng một lần.
 // Đợt D1 chỉ đổi bố cục: mọi ô, nút, điều kiện hiện nút theo quyền và lời gọi máy chủ giữ nguyên.
+import { loiXoaCoChiDan } from "./chi-dan-xoa";
 import { ApiError, api, type StaffAccount, type Api } from "./api";
 import { NHAN_LY_DO_KHOP } from "../src/shared/ho-so-trung";
 import { PERMISSION_CODES, PERMISSION_LABEL, can, isExternalPermission, type PermissionCode } from "../src/shared/permissions";
@@ -271,7 +272,7 @@ function nutXoaTaiKhoan(s: Api.StaffListRowDto): HTMLButtonElement | null {
         try {
           await api(`/api/staff/${encodeURIComponent(s.id)}/xoa`, { method: "POST", body: { lyDo } });
         } catch (err) {
-          return reasonOf(err);
+          return loiXoaCoChiDan(err, me); // còn vướng ⇒ từng điều một dòng, nút «Mở …» (đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong)
         }
         hienBaoNgan(`Đã xoá tài khoản ${s.fullName}.`, { tong: "la" });
         void load();

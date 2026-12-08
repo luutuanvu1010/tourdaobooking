@@ -98,6 +98,7 @@ export const DICH_VUONG_XOA: Readonly<Record<MaVuongXoa | MaVuongDon, DichVuong>
 /** Câu chỉ dẫn THÊM cho lý do của lệnh Xoá đơn (câu máy chủ chỉ nêu điều vướng, chưa nói làm gì). CHO-CHON. */
 export const CAU_TIEP_VUONG_DON: Readonly<Partial<Record<MaVuongDon, string>>> = {
   don_con_khach_tren_chuyen: "Gỡ khách của đơn khỏi chuyến hoặc huỷ chuyến ở «Điều phối xe», rồi xoá lại.",
+  don_con_ve_mo: "Đóng hộp này, xem «Từng vé của đơn» ở khối Vé điện tử.", // câu 3.77 (đặc tả 2026-12-08-xem-tung-ve-cua-don mục 7), chuyển về bảng chung
 };
 
 export interface DongChiDan { cau: string; canhBao: string | null; mo: { nhan: string; href: string } | null }

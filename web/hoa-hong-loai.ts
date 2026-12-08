@@ -82,7 +82,7 @@ function cumLoai(it: { loai: DuLieuHoaHong["loai"][number]; dong: Api.Commission
   if (coNutXoaLoai(d.nguoiDung, loai)) {
     const xoa = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-vai-tro", "aria-label": `Xoá: ${loai.ten}` }, "Xoá");
     xoa.addEventListener("click", () => hopXoaCauHinh({
-      tieuDe: `Xoá vai trò ${loai.ten}?`, duong: `/api/pricing/loai-doi-tac/${encodeURIComponent(loai.code)}/xoa`, baoXong: `Đã xoá vai trò ${loai.ten}.`, opener: xoa, sauKhiXoa: () => mo.napLai(),
+      tieuDe: `Xoá vai trò ${loai.ten}?`, duong: `/api/pricing/loai-doi-tac/${encodeURIComponent(loai.code)}/xoa`, baoXong: `Đã xoá vai trò ${loai.ten}.`, opener: xoa, nguoi: d.nguoiDung, sauKhiXoa: () => mo.napLai(),
     }));
     dau.append(xoa);
   }

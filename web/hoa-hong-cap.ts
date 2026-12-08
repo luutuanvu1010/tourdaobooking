@@ -56,7 +56,7 @@ import {
 } from "../src/shared/hoa-hong-hien-thi";
 import { coNutXoaCap } from "../src/shared/du-lieu-da-xoa-hien-thi";
 import { dichVuThieuCuaCap, phuMucCap } from "../src/shared/hoa-hong-phu-muc";
-import { can } from "../src/shared/permissions";
+import { can, type PermissionHolder } from "../src/shared/permissions";
 import { quyenXoaCauHinhHoaHong } from "../src/shared/quyen-xoa";
 import type { Api } from "./api";
 import { hoiXacNhan } from "./bang-truot";
@@ -120,10 +120,10 @@ const khoaO = (cap: string, x: HangMaTran): string => `${cap}|${x.phamVi}|${x.co
  * «Xoá» một dòng mức đã ngừng / đã huỷ (ADR-0238 Phần 3): hộp chung, xong thì nạp lại trang. Nút mở là nút «⋯» của dòng, do `oViec` TRUYỀN XUỐNG (đợt sửa cuối — nhỏ 1 của soát Task 5a:
  * trước đây đoán bằng phần tử đang có tiêu điểm).
  */
-const xoaMuc = (r: Api.CommissionRuleDto, tenDong: string, mo: MoHop, nutMo: HTMLElement): void =>
+const xoaMuc = (r: Api.CommissionRuleDto, tenDong: string, mo: MoHop, nutMo: HTMLElement, nguoi: PermissionHolder): void =>
   hopXoaCauHinh({
     tieuDe: `Xoá mức hoa hồng «${tenDong}»?`, duong: `/api/pricing/hoa-hong/${encodeURIComponent(r.id)}/xoa`, baoXong: "Đã xoá mức hoa hồng.",
-    opener: nutMo, sauKhiXoa: () => mo.napLai(),
+    opener: nutMo, sauKhiXoa: () => mo.napLai(), nguoi,
   });
 /** Chữ của ô ngắt được SAU dấu «/» («50.000đ/» rồi «khách») bằng `<wbr>` — không đổi chữ đọc ra (innerText, đọc màn hình); cột cấp hẹp nên «50.000đ/khách» không bị cắt giữa chữ «khách». */
 const ngatSauGach = (chu: string): Child[] => chu.split("/").flatMap((phan, i, ds): Child[] => (i < ds.length - 1 ? [`${phan}/`, h("wbr", null)] : [phan]));
@@ -297,7 +297,7 @@ export function bangDongMuc(tatCa: readonly Api.CommissionRuleDto[], capDangBat:
         const cot = cotMucCap(r);
         const viec = viecDongMuc(r, { homNay: d.homNay, capDangBat, ghi, sua, xoa: quyenXoaCauHinhHoaHong(d.nguoiDung).duoc });
         const ten = `${pv} · ${nhanMucTheoDonVi(r, cachGhiTienCuaDong(r, d.dm.dichVu).donVi)}`;
-        const o = oViec(ten, viec, "dong", { DOI: () => mo.doi(r), SUA: () => mo.sua(r), NGUNG: () => mo.ngung(r, urlNgung(r)), XOA: (nutMo) => xoaMuc(r, ten, mo, nutMo) });
+        const o = oViec(ten, viec, "dong", { DOI: () => mo.doi(r), SUA: () => mo.sua(r), NGUNG: () => mo.ngung(r, urlNgung(r)), XOA: (nutMo) => xoaMuc(r, ten, mo, nutMo, d.nguoiDung) });
         return h(
           "tr",
           { "data-dong-id": r.id },
@@ -333,7 +333,7 @@ export function dsDongMuc(tatCa: readonly Api.CommissionRuleDto[], capDangBat: b
       const cot = cotMucCap(r);
       const viec = viecDongMuc(r, { homNay: d.homNay, capDangBat, ghi, sua, xoa: quyenXoaCauHinhHoaHong(d.nguoiDung).duoc });
       const ten = `${pv} · ${nhanMucTheoDonVi(r, cachGhiTienCuaDong(r, d.dm.dichVu).donVi)}`;
-      const o = oViec(ten, viec, "dong", { DOI: () => mo.doi(r), SUA: () => mo.sua(r), NGUNG: () => mo.ngung(r, urlNgung(r)), XOA: (nutMo) => xoaMuc(r, ten, mo, nutMo) });
+      const o = oViec(ten, viec, "dong", { DOI: () => mo.doi(r), SUA: () => mo.sua(r), NGUNG: () => mo.ngung(r, urlNgung(r)), XOA: (nutMo) => xoaMuc(r, ten, mo, nutMo, d.nguoiDung) });
       return h(
         "div",
         { class: "dong", "data-dong-id": r.id },
@@ -416,7 +416,7 @@ function chiTietCap(m: Api.MucTaDto, d: DuLieuHoaHong, mo: MoHop): HTMLElement {
     if (coNutXoaCap(d.nguoiDung, m)) {
       const xoa = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-cap", "aria-label": `Xoá: ${m.ten}` }, "Xoá");
       xoa.addEventListener("click", () => hopXoaCauHinh({
-        tieuDe: `Xoá cấp độ đại lý ${m.ten}?`, duong: `/api/pricing/muc-ta/${encodeURIComponent(m.code)}/xoa`, baoXong: `Đã xoá cấp độ đại lý ${m.ten}.`, opener: xoa, sauKhiXoa: () => mo.napLai(),
+        tieuDe: `Xoá cấp độ đại lý ${m.ten}?`, duong: `/api/pricing/muc-ta/${encodeURIComponent(m.code)}/xoa`, baoXong: `Đã xoá cấp độ đại lý ${m.ten}.`, nguoi: d.nguoiDung, opener: xoa, sauKhiXoa: () => mo.napLai(),
       }));
       nut.append(xoa);
     }

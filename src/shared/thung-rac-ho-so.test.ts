@@ -87,6 +87,8 @@ test("thanVuongXoa: 409 «còn vướng» nêu MỌI câu (mỗi câu một dòn
   assert.equal(than.error.code, MA_CON_VUONG);
   assert.equal(than.error.message, `${v[0]!.cau}\n${v[1]!.cau}`);
   assert.deepEqual(than.vuong, v);
+  // Đặc tả 2026-12-08 (chỉ dẫn khi vướng): danh sách mã cũng nằm TRONG `error` — trình duyệt chỉ giữ `error` (ApiError.details) để dựng từng dòng có nút «Mở …».
+  assert.deepEqual(than.error.vuong, v);
   assert.deepEqual(vuongSauGac(v, "so_du"), v, "đọc lại còn vướng ⇒ dùng câu đọc lại");
   assert.deepEqual(vuongSauGac([], "tap_ho_so_doi"), [{ ma: "tap_ho_so_doi", cau: CAU_VUONG_XOA.tap_ho_so_doi(0) }]);
   assert.deepEqual(vuongSauGac([], "don_chua_xoa"), [{ ma: "don_chua_xoa", cau: CAU_VUA_DOI_XOA }]);
