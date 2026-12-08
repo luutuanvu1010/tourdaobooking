@@ -303,7 +303,9 @@ test("khoá tháng ở CSDL: bốn bảng tiền từ chối dòng có ngày thu
   for (const t of trig) {
     const cols = db.prepare(`PRAGMA table_info(${t})`).all() as { name: string; notnull: number; dflt_value: string | null; pk: number }[];
     const can = cols.filter((c) => (c.notnull === 1 || c.pk === 1) && c.dflt_value === null).map((c) => c.name);
-    const sqlNgay = (ngay: string) => `INSERT INTO ${t} (${can.join(", ")}) VALUES (${can.map((c) => (c === "occurred_date" ? `'${ngay}'` : "'x'")).join(", ")})`;
+    // Cột tiền `amount` nhận số nguyên: từ migration 0202 rào «tiền là số nguyên» chặn chữ 'x' TRƯỚC khi trigger khoá tháng kịp bắn (trigger tạo sau chạy trước).
+    const giaTri = (c: string, ngay: string) => (c === "occurred_date" ? `'${ngay}'` : c === "amount" ? "1000" : "'x'");
+    const sqlNgay = (ngay: string) => `INSERT INTO ${t} (${can.join(", ")}) VALUES (${can.map((c) => giaTri(c, ngay)).join(", ")})`;
     assert.throws(() => db.exec("PRAGMA foreign_keys = OFF; " + sqlNgay("2026-09-30")), /period_closed:/, `${t}: phải chặn tháng đã khoá`);
     // Ca đối chứng: tháng 10 chưa khoá ⇒ trigger này KHÔNG bắn (dòng 'x' có thể rơi vì CHECK / khoá ngoại khác — chỉ cần lỗi không phải period_closed).
     try {
