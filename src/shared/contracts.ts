@@ -3251,6 +3251,8 @@ export interface KhoanNopDto {
   quyetLuc: string | null;
   bienLai: "CO" | "CHUA_TAI_XONG" | "DA_GO" | "CHUA_CO";
   laNguoiGhi: boolean;
+  /** ADR-0246 Đ4: số «Khách đã trả đối tác» còn là lời khai, ghi KÈM khoản nộp này và sẽ được xác nhận cùng nó; null = không có (khoản đã quyết, khoản kèm đã giữ hộ ngay, hoặc không ghi kèm). */
+  khachDaTraKem: number | null;
   /** Chỉ đúng với người giữ ô xác nhận và khoản còn chờ: ảnh biên lai trùng ảnh của một khoản nộp / khoản thu khác. Cảnh báo, không chặn. Băm ảnh không bao giờ ra ngoài. */
   bienLaiTrung?: boolean;
 }
@@ -3261,7 +3263,8 @@ export interface KhoanNopRequest { soTien: number; ngayChuyen: string; khachDaTr
 /** `GET /api/ledger/khoan-nop-cho` (Kế toán, Quản trị, Toàn quyền): khoản nộp đang chờ; `coCongTyCho` = đơn còn khoản «Công ty thu» chờ đối chiếu (Đ2 mục 4 — hiện cạnh nhau). */
 export interface KhoanNopChoResponse {
   /** `nhanDon` («Đơn đã xoá»): đơn đang ở Thùng rác — khoản nộp giữ nguyên, Kế toán vẫn xác nhận / từ chối được (ADR-0165 Đ3). */
-  ds: { id: string; orderId: string; maDon: string; daiLy: string; soTien: number; ngayChuyen: string; ghiLuc: string; coCongTyCho: boolean; nhanDon?: string }[];
+  /** `khachDaTraKem` (ADR-0246 Đ4): như `KhoanNopDto.khachDaTraKem`. */
+  ds: { id: string; orderId: string; maDon: string; daiLy: string; soTien: number; ngayChuyen: string; ghiLuc: string; coCongTyCho: boolean; khachDaTraKem: number | null; nhanDon?: string }[];
 }
 export interface PhieuCongNoResponse {
   phieu: PhieuCongNoDto;

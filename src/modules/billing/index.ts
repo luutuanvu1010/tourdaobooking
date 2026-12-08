@@ -168,6 +168,8 @@ const donCuaPhieu = async (db: D1Database, id: string): Promise<string | null> =
 // ADR-0182 phần B — khoản nộp của đại lý.
 const NOP_NOT_FOUND = () => error(404, "not_found", "Không tìm thấy khoản nộp này.");
 const KHONG_GHI_NOP = () => error(403, "forbidden", "Tài khoản này không ghi được khoản nộp cho đơn này. Chỉ đại lý đặt đơn ghi được, trên phiếu công nợ của đơn.");
+/** Phán quyết B2-R13 (8/12): câu riêng của route ghi thay (ADR-0246 Đ3); route của đối tác giữ `KHONG_GHI_NOP`. */
+const KHONG_GHI_THAY = () => error(403, "forbidden", "Tài khoản này không ghi thay được khoản nộp cho đơn này.");
 const KHONG_QUYET_NOP = () => error(403, "forbidden", "Chỉ Kế toán và Quản trị hệ thống xác nhận hay từ chối được khoản nộp của đại lý.");
 const KHONG_XEM_NOP = () => error(403, "forbidden", "Tài khoản này không được xem khoản nộp của đại lý.");
 /** Đơn của lệnh khoản nộp: trạng thái / mốc giao (orders `thongTinGiaoDon`) + bên đặt (view công bố `v_ord_order_booker`). null = đơn lạ. */
@@ -361,8 +363,8 @@ export const billingModule: AppModule = {
       if (!don) return NOT_FOUND();
       if (!chiNguoiLapGhiNhap({ status: don.status, laNguoiLap: don.ownerId === staff.id })) return NOT_FOUND();
       const duocGiao = await isAssigned(id);
-      if (!can(staff, "dai-ly.nop.ghi-thay", { ownerId: don.ownerId, assigned: duocGiao }) || don.bookerPartyId === null) return KHONG_GHI_NOP();
-      if (!lamThayBenDat({ nguoi: staff, nguoiLapId: don.ownerId, duocGiao, doiTacTuGhi: await doiTacTuGhiDuoc(env.DB, don.ownerId, don.bookerPartyId) })) return KHONG_GHI_NOP();
+      if (!can(staff, "dai-ly.nop.ghi-thay", { ownerId: don.ownerId, assigned: duocGiao }) || don.bookerPartyId === null) return KHONG_GHI_THAY();
+      if (!lamThayBenDat({ nguoi: staff, nguoiLapId: don.ownerId, duocGiao, doiTacTuGhi: await doiTacTuGhiDuoc(env.DB, don.ownerId, don.bookerPartyId) })) return KHONG_GHI_THAY();
       // Cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): route mới «qua cổng», không vào nhóm miễn (MIEN_CONG_DON_DA_XOA chỉ co lại) — đơn ở Thùng rác ⇒ 410, khôi phục rồi mới ghi thay.
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; }
       const phan = await phanThuongMaiCuaDon(env.DB, id);
@@ -463,7 +465,7 @@ export const billingModule: AppModule = {
       const daXoa = await donDaXoaTrong(env.DB, ds.map((r) => r.order_id)); // ADR-0165 Đ3: khoản nộp giữ nguyên, kèm «Đơn đã xoá»
       return json({
         ds: ds.map((r) => ({
-          id: r.id, orderId: r.order_id, maDon: r.order_code ?? "", daiLy: r.dai_ly ?? "Đại lý", soTien: r.amount, ngayChuyen: r.transfer_date, ghiLuc: r.created_at, coCongTyCho: r.co_cong_ty_cho === 1,
+          id: r.id, orderId: r.order_id, maDon: r.order_code ?? "", daiLy: r.dai_ly ?? "Đại lý", soTien: r.amount, ngayChuyen: r.transfer_date, ghiLuc: r.created_at, coCongTyCho: r.co_cong_ty_cho === 1, khachDaTraKem: r.khach_da_tra_kem ?? null,
           ...nhanDonDaXoa(daXoa, r.order_id),
         })),
       } satisfies KhoanNopChoResponse);
