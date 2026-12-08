@@ -6102,3 +6102,21 @@ test("R-ORD-TV1 (ADR-0213 Đ8, CẢNH BÁO): dòng chờ người quản lý cò
   assert.equal(violations(db, c), 2, "đơn đã huỷ mà dòng còn mở");
   assert.deepEqual(db.prepare(c.sql.replace(/\s+/g, " ").trim()).all().map((r) => Object.values(r as object)[0]).sort(), ["tv1-huy", "tv1-xn"]);
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// R-TIEN-1 (Hiến chương 5.1, migration 0202): tiền là số nguyên đồng. Ca đỏ và ca xanh của TỪNG bảng nằm ở src/tien-la-so-nguyen.test.ts (khung chèn dòng tối thiểu).
+// Ở đây một ca trên dữ liệu khoẻ của tệp này: giá có từ TRƯỚC migration (dựng bằng cách gỡ rào) là vi phạm, và chỉ câu của đúng bảng đó báo.
+test("R-TIEN-1: giá dịch vụ số lẻ có từ trước migration 0202 là vi phạm của đúng bảng catalog_item; giá nguyên thì sạch; mọi câu R-TIEN-1 ở mức fail", () => {
+  const ks = CHECKS.filter((c) => c.code === "R-TIEN-1");
+  assert.ok(ks.length > 20, "mỗi bảng có cột tiền một câu");
+  assert.deepEqual([...new Set(ks.map((c) => c.level))], ["fail"]);
+  const db = build();
+  const dv = (ma: string, gia: number) =>
+    db.prepare("INSERT INTO catalog_item (code, name, unit, price_adult, sheet_row, in_sheet, first_seen_at, updated_at) VALUES (?, ?, 'perPax', ?, 3, 1, ?, ?)").run(ma, `Tour ${ma}`, gia, T1, T1);
+  dv("TIEN-NGUYEN", 450000);
+  assert.deepEqual(ks.map((c) => violations(db, c)).filter((n) => n !== 0), [], "giá nguyên: không câu nào báo");
+  assert.throws(() => dv("TIEN-LE", 450000.5), /money_not_integer: catalog_item\.price_adult/, "từ 0202 cơ sở dữ liệu tự chặn lúc ghi");
+  db.exec("DROP TRIGGER catalog_item_money_integer_insert"); // dựng dòng «có từ trước migration»
+  dv("TIEN-LE", 450000.5);
+  assert.deepEqual(ks.filter((c) => violations(db, c) !== 0).map((c) => c.what), ["tiền là số nguyên đồng: catalog_item (price_adult, price_child, price_senior, price_infant)"]);
+});

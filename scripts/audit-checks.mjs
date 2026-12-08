@@ -11,6 +11,7 @@
 //                              Hiến chương 5.4). Script và bài kiểm đếm bằng CÙNG một hàm `demViPham` dưới đây.
 
 import { demRBil2, dsRBil2w, dsRORDDC1 } from "./audit-thuong-mai.mjs";
+import { cotTienTheoBang } from "./cot-tien.mjs";
 
 const OPEN_ADMIN = `SELECT s.id FROM staff s JOIN stf_permission p ON p.staff_id = s.id AND p.permission_type_code = 'ADMIN' AND p.valid_to_at IS NULL WHERE s.active = 1`;
 // `boHuy` (ADR-0148, migration 0126): bảng có dấu huỷ `voided_at` — dòng đã huỷ không giữ chỗ (cùng nghĩa trigger chồng ngày của bảng đó). Bảng khác không truyền.
@@ -2949,6 +2950,15 @@ export const CHECKS = [
     level: "fail",
     note: "ADR-0212 Đ1: lệnh đổi chính sách chỉ nhận mã có trong danh sách vai; mã lạ là SQL chạy tay hoặc loại bị xoá cứng khỏi pty_role_type",
   },
+  // R-TIEN-1 (Hiến chương 5.1; migration 0202): mọi cột TIỀN ĐỒNG chỉ chứa số nguyên, hoặc rỗng ở cột cho rỗng. Từ 0202 cơ sở dữ liệu tự chặn lúc ghi; các câu này soi dữ liệu
+  // CÓ TỪ TRƯỚC và mọi đường đi vòng (gỡ trigger, khôi phục từ bản sao). Mỗi bảng MỘT câu để dòng báo đỏ nêu luôn tên bảng và cột. Danh sách cột lấy từ scripts/cot-tien.mjs,
+  // một nguồn với bài src/tien-la-so-nguyen.test.ts (ca đỏ và ca xanh của TỪNG bảng nằm ở bài đó). Không ghép bằng UNION: D1 giới hạn số vế của SELECT ghép.
+  ...cotTienTheoBang().map(({ bang, cot }) => ({
+    code: "R-TIEN-1",
+    what: `tiền là số nguyên đồng: ${bang} (${cot.join(", ")})`,
+    sql: `SELECT count(*) FROM ${bang} WHERE ${cot.map((c) => `typeof(${c}) NOT IN ('integer', 'null')`).join(" OR ")}`,
+    level: "fail",
+  })),
 ];
 
 /**
