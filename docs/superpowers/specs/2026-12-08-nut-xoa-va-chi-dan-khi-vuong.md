@@ -14,7 +14,7 @@ Ngày 2026-12-08. Lời chủ: «sửa việc không hiện chức năng Xóa b�
 
 ## 2. Xong khi
 - **Xem như:** Quản trị hệ thống bật «Xem như vai trò Quản trị» (công tắc Quản trị đang bật). Mở một đơn chưa có tiền, bấm «⋯», thấy «Xoá». Tắt công tắc Quản trị ⇒ ở chế độ xem như không thấy nữa. Vai có công tắc tắt (Kế toán hôm nay): không thấy. Vai không thể có «Quyền xoá» (Bán hàng, Đối tác, Tài xế, Thực tập, Nhân sự): không thấy.
-- **Đơn còn khách trên chuyến:** Quản trị xoá đơn có 2 khách trên chuyến chưa chạy. Hộp hiện: «Còn 2 khách trên chuyến chưa chạy xong. Gỡ khách khỏi chuyến hoặc huỷ chuyến trước.» kèm nút «Mở Điều phối xe» mở đúng ngày của chuyến. Không xoá gì.
+- **Đơn còn khách trên chuyến:** Quản trị xoá đơn có 2 khách trên chuyến chưa chạy. Hộp hiện: «Còn 2 khách trên chuyến chưa chạy xong. Gỡ khách khỏi chuyến hoặc huỷ chuyến trước.» kèm nút «Mở Điều phối xe» mở ngày đi gần nhất chưa qua của đơn (máy chủ không trả ngày chuyến; thi công 08/12). Không xoá gì.
 - **Hồ sơ còn vướng nhiều điều:** Quản trị xoá một đại lý còn 3 đơn chưa xoá và 1 mức hoa hồng riêng. Hộp hiện hai dòng, mỗi dòng một nút: «Mở Đơn hàng» (lọc sẵn theo đại lý đó nếu màn đã có bộ lọc này — chưa kiểm) và «Mở Hoa hồng đối tác». Làm xong hai việc, bấm «Xoá» lại thì qua.
 - **Dịch vụ còn vướng:** tương tự, mỗi dòng (giá mùa vụ, ngừng bán theo ngày, luật bán, lô vé…) có nút mở đúng mục của dịch vụ đó.
 - **Cảnh báo an toàn** (chữ đỏ, đứng trước nút): đơn có tiền («chỉ Quản trị hệ thống xoá được; đừng huỷ khoản thu để lách»), công nợ chưa quyết toán («quyết toán sai làm lệch sổ; nhờ Kế toán»), vé đã gửi khách hoặc khách đã đi («khách đang cầm vé sẽ không dùng được nữa»).

@@ -30,6 +30,7 @@ Chủ dự án ba lần (4/12 hai lần, 8/12) báo «vai Quản trị không th
 
 - Đang «Xem như vai trò Quản trị», Quản trị hệ thống bấm «Xoá» thì **xoá thật** (vào «Dữ liệu đã xoá», khôi phục được), như mọi thao tác ghi khác ở chế độ xem như hôm nay.
 - Tắt công tắc của một vai thì lần tải trang sau, chế độ xem như vai đó mất nút Xoá ngay.
+- **Bản dùng thử** (ADR-0223 Đ3.1): tài khoản dùng thử chọn vai bằng CÙNG cột phiên, nên chọn Quản trị, Kế toán hoặc Quản lý bán hàng khi công tắc vai đó bật cũng mang «Quyền xoá». Chỉ có trên bản dùng thử (dữ liệu thử, không phải bản chạy thật); tài khoản dùng thử không phải Quản trị hệ thống, nên câu «không rộng hơn quyền thật của Quản trị hệ thống» ở Đối chiếu chỉ nói về chế độ xem như của bản chạy thật. Người kiểm độc lập 3.80, Nhỏ 3.
 
 ## Câu duyệt mẫu
 

@@ -1883,7 +1883,10 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
         } catch (err) {
           // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: lý do có trong bảng chỉ dẫn (còn khách trên chuyến, còn vé, đơn có tiền) ⇒ dòng chỉ dẫn + cảnh báo + nút «Mở …»;
           // còn vé ⇒ câu chỉ tới «Từng vé của đơn» (đặc tả 2026-12-08-xem-tung-ve-cua-don). Lỗi khác ⇒ câu như cũ.
-          const kq = loiXoaCoChiDan(err, staff!);
+          // «Mở Điều phối xe» mở ngày đi gần nhất chưa qua của đơn (máy chủ không trả ngày chuyến — người kiểm độc lập 3.80, Vừa 2).
+          const ngayDi = order.services.map((s) => s.departDate).filter((d): d is string => !!d).sort();
+          const ngay = ngayDi.find((d) => d >= vnToday(new Date())) ?? ngayDi[0];
+          const kq = loiXoaCoChiDan(err, staff!, ngay ? `?ngay=${ngay}` : "");
           return typeof kq === "string" ? loiCua(err) : kq;
         }
         location.replace(TRANG.donHang.duong);

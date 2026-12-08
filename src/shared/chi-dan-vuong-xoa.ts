@@ -9,7 +9,7 @@ import type { MaVuongXoa, VuongXoa } from "./thung-rac-ho-so.ts";
 
 /** Ba câu cảnh báo (trạng thái «cho-chon» ở bảng tham chiếu — AI viết 8/12). */
 export const CANH_BAO_VUONG_XOA = {
-  tien: "Việc này chạm tiền: làm sai sẽ lệch sổ công nợ. Chưa chắc thì nhờ Kế toán, đừng huỷ hay đảo khoản tiền chỉ để xoá được.",
+  tien: "Việc này chạm tiền: làm sai sẽ lệch sổ công nợ. Chưa chắc thì nhờ Kế toán, đừng huỷ khoản tiền chỉ để xoá được.",
   chuyen: "Chuyến sắp chạy: đổi người hoặc gỡ khách thì báo tài xế và khách trước.",
   ve: "Vé đã gửi khách mà thu hồi hoặc huỷ thì khách không dùng được nữa.",
 } as const;

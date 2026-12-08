@@ -259,13 +259,13 @@ test("Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: mọi hộp Xoá lẻ
   assert.match(doc("web/xoa-cau-hinh.ts"), /return loiXoaCoChiDan\(err, o\.nguoi\);/);
   assert.match(doc("web/parties.ts"), /return loiXoaCoChiDan\(err, me\);/);
   assert.match(doc("web/staff.ts"), /return loiXoaCoChiDan\(err, me\);/);
-  assert.match(doc("web/order.ts"), /const kq = loiXoaCoChiDan\(err, staff!\);/);
+  assert.match(doc("web/order.ts"), /const kq = loiXoaCoChiDan\(err, staff!, ngay \? `\?ngay=\$\{ngay\}` : ""\);/);
   for (const [tep, n] of [["web/catalog.ts", 1], ["web/catalog-kiem-ve.ts", 1], ["web/hoa-hong-loai.ts", 1], ["web/hoa-hong-cap.ts", 2]] as const) {
     assert.equal((doc(tep).match(/hopXoaCauHinh\(\{/g) ?? []).length, n, `${tep}: số hộp Xoá cấu hình`);
   }
   const hop = doc("web/hop-ly-do.ts");
   assert.match(hop, /chiDan\.replaceChildren\(dungChiDan\(cau\.dong\)\);/);
-  assert.match(tho("public/app.css"), /\.chi-dan-xoa \.chi-dan-canh-bao \{/);
+  assert.match(tho("public/app.css"), /\.chi-dan-canh-bao \{ color: var\(--c-danger-text\); font-weight: var\(--fw-semibold\); \}/);
 });
 
 test("Phần 3 (đợt sửa cuối — nhỏ 1 của soát Task 5a): hộp «Xoá» mức nhận nút mở do ô việc TRUYỀN XUỐNG (nút «⋯» của dòng, hay nút «Đổi» bày sẵn), không lấy `document.activeElement`", () => {
