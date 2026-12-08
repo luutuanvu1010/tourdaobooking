@@ -1,6 +1,6 @@
 // Nút «Xoá» ở chế độ «Xem như vai trò» và chỉ dẫn khi xoá bị vướng (đặc tả docs/superpowers/specs/2026-12-08-nut-xoa-va-chi-dan-khi-vuong.md, ADR-0244 proposed, bản 3.80)
 // trên Chrome thật, D1 tạm, khổ 390 + 1280 (ảnh chỉ nằm trên máy — ADR-0215 Đ3). Khuôn: docs/evidence/2026-12-08-xem-tung-ve/kich-ban/xem-tung-ve-smoke.mjs. Tên, SĐT đều GIẢ.
-// Đầu kịch bản: Quản trị hệ thống BẬT công tắc «Quyền xoá» của vai Quản trị (lệnh thật, có xem trước) ⇒ tài khoản Quản trị thử nhận Quyền xoá như trên bản chạy thật.
+// Đầu kịch bản: Quản trị hệ thống BẬT công tắc «Quyền xoá» của vai Quản trị (lệnh thật, có xem trước) — dùng cho bước c (xem như).
 // Mỗi khổ:
 //   a) Quản trị hệ thống xoá tài khoản Bán hàng thử còn đơn do mình lập chưa xong ⇒ hộp hiện «Chưa xoá được…», một mục với nút «Mở Đơn hàng» (/orders); bấm nút ⇒ sang
 //      màn Đơn hàng; tài khoản vẫn còn.
@@ -25,7 +25,8 @@ const axe = async (p, label) => {
 const RONG = { width: 1280, height: 860, mobile: false };
 const BH = { name: "Bán Hàng Chỉ Dẫn", phone: "0900000891", pin: "246891", permissions: ["SALES"] };
 const KT = { name: "Kế Toán Chỉ Dẫn", phone: "0900000892", pin: "246892", permissions: ["ACCOUNTING"] };
-const QT = { name: "Quản Trị Chỉ Dẫn", phone: "0900000893", pin: "246893", permissions: ["ADMIN"] };
+// Tài khoản dựng sẵn là «kiểu cũ» (chưa gán vai trò) nên KHÔNG nhận Quyền xoá qua công tắc (ADR-0240 Đ5) — cấp thẳng như «Cộng thêm».
+const QT = { name: "Quản Trị Chỉ Dẫn", phone: "0900000893", pin: "246893", permissions: ["ADMIN", "DATA_TRASH"] };
 const LOC = "a941dd7d-faab-4098-9ab9-1df7fa6dd551"; // Bến tàu du lịch Nha Trang (migration 0010)
 const NGAY = vnDate(3);
 const { env, call } = await dungMoiTruong([CHU, BH, KT, QT]);
@@ -73,7 +74,7 @@ try {
   const tien = { 1: await lap("Khách Có Tiền Hẹp", "0903 891 003"), 2: await lap("Khách Có Tiền Rộng", "0903 891 004") };
   const tron = { 1: await lap("Khách Không Tiền Hẹp", "0903 891 005"), 2: await lap("Khách Không Tiền Rộng", "0903 891 006") };
   for (const k of [1, 2]) dung(await call(KT, "POST", `/api/orders/${tien[k].id}/payments`, { soTien: 300000, hinhThuc: "CASH", nguoiThu: "cong_ty" }), 201, "ghi khoản thu");
-  assert.ok((await call(QT, "GET", "/api/auth/me")).json.staff.permissions.includes("DATA_TRASH"), "Quản trị thử nhận Quyền xoá qua công tắc");
+  assert.ok((await call(QT, "GET", "/api/auth/me")).json.staff.permissions.includes("DATA_TRASH"), "Quản trị thử có Quyền xoá");
 
   for (const [khung, nhan] of [[MOB, "1"], [RONG, "2"]]) {
     const p = await env.as(CHU, "/staff", khung);
@@ -103,11 +104,11 @@ try {
     const q = await env.as(QT, `/order?id=${tien[nhan].id}`, khung);
     await b.step(`${nhan}b`, `${khung.width} Quản trị thật: «⋯» có «Xoá»; đơn có tiền ⇒ mục nói nhờ Quản trị hệ thống, cảnh báo chạm tiền, không có nút «Mở …»`, async () => {
       assert.equal(await coXoaTrongBaCham(q), true, "Quản trị thật thấy «Xoá»");
-      await q.ev(`document.querySelector('.sheet-root [data-action="xoa-don"]').click()`);
-      await q.waitFor(`!!document.querySelector('.sheet[role="alertdialog"] input.o')`, "hộp Xoá đơn", 8000);
-      assert.ok(await q.ev(bamTrongDay("Xoá")));
-      await q.waitFor(`!!(${chiDan})`, "khối chỉ dẫn", 20000);
-      const ds = await q.ev(chiDan);
+      await q.ev(`document.querySelector('.sheet-root [data-action="xoa-don"]').click()`); // đơn có tiền: trang chặn sớm bằng hộp «Đóng» (không mở hộp lý do)
+      const chiDanSom = chiDan.replace(".sheet .hop-chi-dan:not([hidden]) .chi-dan-xoa", ".sheet .chi-dan-xoa");
+      await q.waitFor(`!!(${chiDanSom})`, "hộp chặn sớm có khối chỉ dẫn", 8000);
+      assert.equal(await q.ev(`!!document.querySelector('.sheet input.o')`), false, "không mở hộp lý do");
+      const ds = await q.ev(chiDanSom);
       assert.equal(ds.length, 1, JSON.stringify(ds));
       assert.match(ds[0].chu, /chỉ Quản trị hệ thống xoá được/);
       assert.match(ds[0].canhBao ?? "", /chạm tiền/);
@@ -117,22 +118,34 @@ try {
       loiConsole(q, `${khung.width} đơn có tiền`);
     });
 
-    dung(await call(CHU, "POST", "/api/auth/xem-nhu-vai", { role: "ADMIN" }), 200, "bật xem như Quản trị");
+    // Chế độ xem như gắn theo PHIÊN: lệnh bật / thoát và công tắc gọi TỪ CHÍNH trang (cùng phiên trình duyệt), không qua `call` (phiên khác).
     const x = await env.as(CHU, `/order?id=${tron[nhan].id}`, khung);
+    const goiTrang = async (method, path, body) => x.ev(`fetch(${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, headers: { "content-type": "application/json" }, body: ${body ? JSON.stringify(JSON.stringify(body)) : "undefined"} }).then(async (r) => ({ status: r.status, json: await r.json().catch(() => null) }))`);
+    const congTacTrongTrang = async (bat) => {
+      const xem = await goiTrang("GET", `/api/staff/quyen-xoa-theo-vai/xem-truoc?vaiTro=ADMIN&bat=${bat ? 1 : 0}`);
+      assert.equal(xem.status, 200, "xem trước công tắc");
+      assert.equal((await goiTrang("PUT", "/api/staff/quyen-xoa-theo-vai", { vaiTro: "ADMIN", bat, xemTruoc: xem.json })).status, 200, "đổi công tắc");
+    };
+    const moLaiTrang = async () => {
+      await x.ev("location.reload()");
+      await sleep(1200);
+      await x.waitFor(`document.readyState === 'complete' && !!document.querySelector('main')`, "trang đơn tải lại", 20000);
+    };
     await b.step(`${nhan}c`, `${khung.width} Xem như vai trò Quản trị: công tắc bật ⇒ có «Xoá»; tắt ⇒ không`, async () => {
-      assert.ok(await x.ev(`document.body.innerText.includes('Đang xem như')`), "dải «Đang xem như»");
+      assert.equal((await goiTrang("POST", "/api/auth/xem-nhu-vai", { role: "ADMIN" })).status, 200, "bật xem như Quản trị");
+      await moLaiTrang();
+      await x.waitFor(`document.body.innerText.includes('Đang xem như vai trò Quản trị')`, "dải «Đang xem như»", 15000);
       assert.equal(await coXoaTrongBaCham(x), true, "công tắc bật: xem như Quản trị thấy «Xoá»");
       await chupKhung(x, `${nhan}c-xem-nhu-co-xoa-${khung.width}`);
-      dung(await call(CHU, "DELETE", "/api/auth/xem-nhu-vai"), 200, "thoát xem như để tắt công tắc");
-      await congTacQuanTri(false);
-      dung(await call(CHU, "POST", "/api/auth/xem-nhu-vai", { role: "ADMIN" }), 200, "xem như Quản trị lần hai");
-      await x.ev("location.reload()");
-      await sleep(800);
+      assert.equal((await goiTrang("DELETE", "/api/auth/xem-nhu-vai")).status, 200, "thoát xem như để tắt công tắc");
+      await congTacTrongTrang(false);
+      assert.equal((await goiTrang("POST", "/api/auth/xem-nhu-vai", { role: "ADMIN" })).status, 200, "xem như Quản trị lần hai");
+      await moLaiTrang();
       assert.equal(await coXoaTrongBaCham(x), false, "công tắc tắt: xem như Quản trị không thấy «Xoá»");
       loiConsole(x, `${khung.width} xem như`);
     });
-    dung(await call(CHU, "DELETE", "/api/auth/xem-nhu-vai"), 200, "thoát xem như");
-    await congTacQuanTri(true);
+    await goiTrang("DELETE", "/api/auth/xem-nhu-vai");
+    await congTacTrongTrang(true);
   }
 } finally {
   b.xong();

@@ -1,5 +1,6 @@
 import { CHIP_CHUA_CHON_DON, KHONG_DUA_DON, nhanDuaDonTrangDon } from "../src/shared/dong-gap-the";
-import { loiXoaCoChiDan } from "./chi-dan-xoa";
+import { dungChiDan, loiXoaCoChiDan } from "./chi-dan-xoa";
+import { dongChiDan } from "../src/shared/chi-dan-vuong-xoa";
 import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
 import { ApiError, api, vuaLamBoiTabNay, type Api, type AuditEntry, type Order, type Staff } from "./api";
 import { NHAN_DAT_COC_CHO } from "../src/shared/dat-coc-truoc";
@@ -1850,7 +1851,8 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
   nut.addEventListener("click", () => {
     if (coTien && luatDonCoTienApCho(staff!)) {
       const dong = h("button", { type: "button", class: "nut", "data-co": "lon" }, "Đóng");
-      const bang = moBangTruot({ title: `Xoá đơn ${order.orderCode}`, body: [h("p", null, CAU_TU_CHOI_XOA.don_co_tien)], foot: [dong], opener: nut, khongNutDong: true });
+      // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: cùng khối chỉ dẫn với hộp Xoá (câu + cảnh báo chạm tiền; không có màn tự xử lý ⇒ không nút).
+      const bang = moBangTruot({ title: `Xoá đơn ${order.orderCode}`, body: [dungChiDan([dongChiDan("don_co_tien", CAU_TU_CHOI_XOA.don_co_tien, staff!, location.pathname)])], foot: [dong], opener: nut, khongNutDong: true });
       dong.addEventListener("click", () => bang?.close());
       return;
     }
