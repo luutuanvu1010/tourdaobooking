@@ -1,7 +1,7 @@
 # Bảng việc: một loại khách là đối tác (phần một, bốn bản phát hành)
 
 - **Ngày lập:** 2026-12-07. **Bản thiết kế:** `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (chủ duyệt 7/12/2026: «1-a, 2-a, duyệt, lập kế hoạch đi»).
-- **Trạng thái:** xong 4 / 34 việc (1.0: chủ duyệt ADR-0243 sáng 8/12, lời «duyệt và thi công»; 1.1: luật «ai thấy»; 1.2: route tính thử; 1.3: khối trên màn đặt đơn). Đang thi công bản 1, việc 1.4. Sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md`.
+- **Trạng thái:** xong 6 / 34 việc: bản 1 thi công và kiểm xong 8/12 (bản 3.78, nhánh `claude/dazzling-villani-8d2b36`). Việc kế tiếp: chủ chạy `npm run day-len` rồi `npm run trien-khai` cho bản 1; bản 2 chỉ bắt đầu sau khi bản 1 đã vào bản chính. Sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md`.
 - **Hai nửa:** mục 1 đến 3 là trang cho chủ dự án (lời thường). Mục 4 trở đi cho người thi công.
 - Bảng này là nơi duy nhất ghi «còn bao nhiêu việc». Thêm việc vào bảng phải hỏi chủ; phát hiện không chặn phát hành thì ghi vào mục Nợ của sổ điều phối.
 
@@ -75,8 +75,8 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 | 1.1 | Luật «ai thấy» trong `cheDoThuongMai` | Người quản lý mở đơn mình lập thay tổ chức ra 200; thành viên và đơn do thành viên lập ra 404 | xong (`611cd6f83`; soát theo task đạt) |
 | 1.2 | Route tính thử chỉ đọc | 2 người lớn × 500.000, mức 10 % ⇒ 1.000.000, 100.000, 900.000; thêm phí ⇒ 50.000, 950.000; đếm dòng các bảng không đổi | xong (`386cb841b`; soát theo task đạt) |
 | 1.3 | Khối «Hoa hồng của bạn (dự kiến)» trên màn đặt đơn | Bài hiển thị xanh; gói không vượt trần | xong (`bc4a7c6ff`, vòng sửa 1 `60ac06305`; soát lại đạt) |
-| 1.4 | e2e, kịch bản Chrome, tài liệu, nhật ký thay đổi | `npm test`, e2e xanh một lần | đang |
-| 1.5 | Kiểm độc lập, đánh giá giao diện, lệnh cho chủ | Không còn lỗi Cao, Trung; chủ đã có ảnh và lệnh | chưa |
+| 1.4 | e2e, kịch bản Chrome, tài liệu, nhật ký thay đổi | `npm test`, e2e xanh một lần | xong (`d1cb41235`, vòng sửa `48e75d161`; `npm test` đủ xanh trên `f1a2c6aff`, e2e đủ 105/105 trên `d1cb41235`) |
+| 1.5 | Kiểm độc lập, đánh giá giao diện, lệnh cho chủ | Không còn lỗi Cao, Trung; chủ đã có ảnh và lệnh | xong 8/12 (người kiểm độc lập: sẵn sàng; mục Nặng giao diện đã sửa ở `5c16650d9`; bản 1 là 3.78 sau khi gộp bản chính ở `f1a2c6aff`; ảnh và lệnh đã gửi chủ) |
 
 ### Bản 2 — `2026-12-07-mot-loai-khach-ban-2-van-phong-lam-thay.md`
 
