@@ -95,7 +95,10 @@ test("web/hop-ly-do.ts: dựng trên moBangTruot, kiểm lý do bằng CHÍNH ki
 test("hộp «Xoá» gọn (chủ 3/12): đúng MỘT câu hỏi chung CAU_HOI_XOA, không câu giải thích Thùng rác / đường dẫn; ô lý do không bắt buộc, tiêu điểm ở nút «Thôi»; «Khôi phục» vẫn bắt buộc", () => {
   const src = doc("web/order.ts");
   const hop = src.slice(src.indexOf("tieuDe: `Xoá đơn ${order.orderCode}?`"), src.indexOf("function daiThungRac"));
-  assert.match(hop, /hauQua: \[CAU_HOI_XOA\],/);
+  // Ngoại lệ có tên (chủ 08/12 chọn «Xóa lẻ tự bỏ lượt» — cách 1 AI trình bày gồm hộp báo trước việc máy huỷ đơn, bỏ lượt quét; đặc tả 2026-12-08-xem-tung-ve-cua-don §8):
+  // CHỈ người có ô xoá nhiều, đơn không phải nháp, hộp thêm hai câu CAU_HUY_TRUOC_KHI_XOA_LE. Mọi người khác vẫn đúng một câu.
+  assert.match(hop, /hauQua: tuHuy && order\.status !== "draft" \? \[CAU_HOI_XOA, \.\.\.CAU_HUY_TRUOC_KHI_XOA_LE\] : \[CAU_HOI_XOA\],/);
+  assert.match(src, /const tuHuy = can\(staff!, "data\.trash\.bulk"\);/);
   assert.match(hop, /batBuocLyDo: false,/);
   assert.match(hop, /nhanLyDo: "Lý do xoá \(không bắt buộc, không ghi số điện thoại\)"/);
   for (const cu of ["biến khỏi mọi màn hình", "sẽ hết hiệu lực cho tới khi đơn được khôi phục"]) assert.ok(!src.includes(cu), `còn câu cũ: ${cu}`);
