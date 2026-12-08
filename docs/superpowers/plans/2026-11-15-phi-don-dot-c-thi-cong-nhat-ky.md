@@ -43,6 +43,7 @@ Ba câu chủ đã chốt 15/11 («chốt theo đề xuất»): (1) giảm giá 
 - `scripts/audit-checks.mjs` (5): kiểm hoa hồng theo dịch vụ — BỎ RA (dòng phí không có dịch vụ); `R-ORD-15` / `15w` ×3 (tạm tính = mọi dòng, gồm phí) — TÍNH VÀO; `R-ORD-PD-1` — LUẬT RIÊNG.
 - `scripts/cot-tien.mjs` (3; thêm 08/12/2026 cùng migration `0202`) — TÍNH VÀO: danh sách tên cột tiền của rào «tiền là số nguyên đồng» và câu kiểm `R-TIEN-1`. Không đọc số tiền, chỉ soi kiểu của mọi dòng; dòng phí cũng là tiền đồng.
 - `scripts/don-du-lieu-thu/migrations/0001_…adr_0158.sql` (3) — BỎ QUA: kịch bản xoá dữ liệu thử một lần, đã chạy 2/11.
+- `scripts/xoa-don-thu-lan-hai/migrations/0001_…adr_0245.sql` (3, thêm 2026-12-08) — BỎ QUA: kịch bản xoá đơn thử lần hai một lần (ADR-0245), tệp sinh máy; một câu xoá hết dòng và hai trigger chặn xoá dựng lại nguyên văn.
 - Không view nào đọc `order_item`. Không cần sửa (đọc qua phần dịch vụ đã lọc): `viPhamGiaDanhMuc`, `summarizeDeviations`, `validateOrder`, cổng Trả sau (nhận tổng đã gồm phí từ nơi gọi), `scripts/audit-thuong-mai.mjs`.
 
 ## Ranh giới ADR-0203

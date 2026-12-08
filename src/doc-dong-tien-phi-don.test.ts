@@ -68,6 +68,11 @@ const DA_RA: Record<string, { soCho: number; cach: Cach[]; lyDo: string }> = {
     cach: ["BO_QUA"],
     lyDo: "kịch bản xoá dữ liệu thử MỘT LẦN (ADR-0158, đã chạy 2/11): gỡ trigger, xoá hết dòng, dựng lại trigger — không đọc tiền, xoá cả hai loại dòng như nhau.",
   },
+  "scripts/xoa-don-thu-lan-hai/migrations/0001_xoa_don_thu_lan_hai_adr_0245.sql": {
+    soCho: 3,
+    cach: ["BO_QUA"],
+    lyDo: "kịch bản xoá đơn thử lần hai MỘT LẦN (ADR-0245, tệp sinh máy): một câu xoá hết dòng và hai trigger chặn xoá được dựng lại nguyên văn — không đọc tiền, xoá cả hai loại dòng như nhau.",
+  },
 };
 
 function walk(dir: string, out: string[] = []): string[] {
