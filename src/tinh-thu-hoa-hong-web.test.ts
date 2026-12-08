@@ -24,11 +24,17 @@ const { taoKhoiTinhThu } = (await import(pathToFileURL(goi).href)) as typeof imp
 
 const thanTra = (traCongTy: number) => ({ doiTac: { duKien: true, choCongTyCaiMuc: false, dong: [], tong: { thanhTien: 1_000_000, hoaHong: 100_000, giaDaiLy: 900_000 } }, phiDon: null, phiChuaTinhDuoc: false, traCongTy });
 type Cho = { resolve: (r: Response) => void };
-/** `fetch` giả: mỗi lần gọi treo tới khi bài tự trả lời (`tra(i, traCongTy)`), để bài quyết thứ tự phản hồi về. */
-function fetchGia() {
+/**
+ * `fetch` giả của MỘT ca: mỗi lần gọi treo tới khi bài tự trả lời (`tra(i, traCongTy)`), để bài quyết thứ tự phản hồi về. Chỉ ghi lời gọi mang dấu `ca` của chính ca đó
+ * (thân `services[0].ca`, do `dungKhoi(ca)` gửi): `api()` băm vé (`crypto.subtle.digest`, luồng phụ) trước khi gọi `fetch`, nên một lời gọi của ca TRƯỚC có thể tới muộn,
+ * sau khi ca này đã cài `fetch` giả — lời gọi đó bị bỏ (treo mãi), không lẫn vào danh sách của ca này (vòng sửa 1 của Task 4, R15).
+ */
+function fetchGia(ca: number) {
   const dangCho: Cho[] = [];
   const goi: string[] = [];
-  globalThis.fetch = ((path: string) => {
+  globalThis.fetch = ((path: string, init?: RequestInit) => {
+    const than = JSON.parse(String(init?.body ?? "{}")) as { services?: { ca?: number }[] };
+    if (than.services?.[0]?.ca !== ca) return new Promise<Response>(() => {});
     goi.push(String(path));
     return new Promise<Response>((resolve) => dangCho.push({ resolve }));
   }) as typeof fetch;
@@ -36,15 +42,29 @@ function fetchGia() {
     dangCho[i]!.resolve(new Response(JSON.stringify(thanTra(traCongTy)), { status: 200, headers: { "content-type": "application/json" } }));
   return { goi, tra };
 }
-/** Nhường vòng sự kiện cho chuỗi `await` của `api()` chạy xong (đồng hồ giả chỉ giả setTimeout). */
-const nhuong = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise((r) => setImmediate(r)); };
-function dungKhoi(sauKhiVe?: () => void) {
+/**
+ * Chờ tới khi `dk()` đúng, có trần 3 giây đồng hồ thật (đồng hồ giả chỉ giả setTimeout; `setImmediate` và `Date` là thật). Thay cho «nhường 20 microtask + một setImmediate»
+ * cũ: bước băm vé của `api()` chạy ở luồng phụ, máy bận thì một vòng không đủ (R15 — người soát đo đỏ 1/20 lần khi tải 7–11 trên 10 lõi).
+ */
+async function choDen(dk: () => boolean, nhan: string): Promise<void> {
+  const het = Date.now() + 3_000;
+  while (!dk()) {
+    if (Date.now() > het) assert.fail(`hết 3 giây chờ: ${nhan}`);
+    await new Promise((r) => setImmediate(r));
+  }
+}
+/** Để vòng sự kiện chạy `ms` đồng hồ thật — chỉ dùng trước khi khẳng định điều KHÔNG xảy ra (máy bận thì có thể xanh nhầm, không bao giờ đỏ nhầm). */
+async function choThem(ms = 200): Promise<void> {
+  const het = Date.now() + ms;
+  while (Date.now() < het) await new Promise((r) => setImmediate(r));
+}
+function dungKhoi(ca: number, sauKhiVe?: () => void) {
   const noi = document.createElement("div") as unknown as NutGia;
   noi.setAttribute("aria-labelledby", "tt-ten");
   noi.hidden = true;
   const daVe: string[] = [];
   const k = taoKhoiTinhThu({
-    layThan: () => ({ services: [{ a: 1 }] }),
+    layThan: () => ({ services: [{ ca }] }),
     noiVe: [noi as unknown as HTMLElement],
     sauKhiVe: (x) => { daVe.push(x.kieu); sauKhiVe?.(); },
   });
@@ -57,50 +77,49 @@ describe("khối tính thử: phần nối trình duyệt", () => {
   afterEach(() => mock.timers.reset());
 
   it("phản hồi cũ về SAU phản hồi mới ⇒ chỉ số của lần gọi mới được vẽ", async () => {
-    const f = fetchGia();
-    const { k, traCongTyDangVe } = dungKhoi();
+    const f = fetchGia(1);
+    const { k, daVe, traCongTyDangVe } = dungKhoi(1);
     k.capNhat();
     mock.timers.tick(500);
-    await nhuong();
+    await choDen(() => f.goi.length === 1, "lần gọi thứ nhất");
     k.capNhat();
     mock.timers.tick(500);
-    await nhuong();
-    assert.deepEqual(f.goi, ["/api/orders/tinh-thu", "/api/orders/tinh-thu"], "hai lần gọi");
+    await choDen(() => f.goi.length === 2, "lần gọi thứ hai");
     f.tra(1, 222_000); // lần mới về trước
-    await nhuong();
+    await choDen(() => daVe.length === 1, "vẽ phản hồi mới");
     assert.match(traCongTyDangVe() ?? "", /222\.000/);
     f.tra(0, 111_000); // lần cũ về sau
-    await nhuong();
+    await choThem();
+    assert.deepEqual(daVe, ["co"], "phản hồi cũ không được vẽ");
     assert.match(traCongTyDangVe() ?? "", /222\.000/, "số của lần gọi cũ về muộn không được đè");
   });
 
   it("huy() bỏ hẹn giờ đang chờ ⇒ không gọi máy chủ (màn gọi lúc bắt đầu lưu)", async () => {
-    const f = fetchGia();
-    const { k, daVe } = dungKhoi();
+    const f = fetchGia(2);
+    const { k, daVe } = dungKhoi(2);
     k.capNhat();
     mock.timers.tick(300);
     k.huy();
     mock.timers.tick(5_000);
-    await nhuong();
-    assert.deepEqual(f.goi, [], "không lần gọi nào");
-    assert.deepEqual(daVe, [], "không vẽ gì");
     k.capNhat(); // huỷ không khoá khối: lần đổi sau vẫn tính
     mock.timers.tick(500);
-    await nhuong();
-    assert.equal(f.goi.length, 1);
+    await choDen(() => f.goi.length >= 1, "lần gọi của lần đổi sau");
+    await choThem();
+    assert.equal(f.goi.length, 1, "chỉ lần đổi sau gọi máy chủ; hẹn giờ đã huỷ không gọi");
+    assert.deepEqual(daVe, [], "chưa vẽ gì (máy chủ giả chưa trả lời)");
   });
 
   it("sauKhiVe chạy sau mỗi lần vẽ và không gọi lại capNhat: một lần đổi ⇒ đúng một lần gọi máy chủ", async () => {
-    const f = fetchGia();
+    const f = fetchGia(3);
     let soLanSauKhiVe = 0;
-    const { k, daVe } = dungKhoi(() => { soLanSauKhiVe++; });
+    const { k, daVe } = dungKhoi(3, () => { soLanSauKhiVe++; });
     k.capNhat();
     mock.timers.tick(500);
-    await nhuong();
+    await choDen(() => f.goi.length === 1, "lần gọi");
     f.tra(0, 900_000);
-    await nhuong();
+    await choDen(() => daVe.length === 1, "vẽ");
     mock.timers.tick(10_000);
-    await nhuong();
+    await choThem();
     assert.equal(f.goi.length, 1, "khối tự nó không gọi lại sau khi vẽ");
     assert.deepEqual(daVe, ["co"]);
     assert.equal(soLanSauKhiVe, 1);

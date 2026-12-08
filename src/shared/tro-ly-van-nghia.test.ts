@@ -242,7 +242,9 @@ test("C4: kho THẬT + mọi véc-tơ đoạn trực giao câu hỏi ⇒ chỉ c
   // Số đo, luật không đổi; 10 < trần 12 nên chọn đủ, đoạn «Trang Tôi, đổi PIN, đăng xuất» vẫn có (khoá ngay dưới).
   // 2026-12-07 (ADR-0242 đợt 2): mục «Dịch vụ & giá» của hướng dẫn Quản trị bỏ câu «Đổi mã tour trên Sheet…» (Nền tảng là nguồn duy nhất) ⇒ đoạn đó hết vượt ngưỡng của
   // câu đổi PIN, về lại số trước 2026-12-05: 11 / 9 / 51. Số đo, luật không đổi.
-  assert.deepEqual([dem("sao app khó dùng thế"), dem("đổi mã PIN thế nào"), dem("lập đơn mới ra sao")], [11, 9, 51]);
+  // 2026-12-08 (ADR-0243, bản 1 Task 4): bài Hướng dẫn Đối tác «Xem hoa hồng của bạn» thêm câu «Khi lập đơn mới, màn Tạo đơn có khối …» ⇒ đoạn «Đối tác › Xem hoa hồng
+  // của bạn» chứa «lập đơn mới» vượt ngưỡng của câu lập đơn; đo bằng chính hàm khopManh trên hai bản (trước Task 4 và sau): 11 / 9 / 52, đoạn thêm duy nhất là đoạn đó. Số đo, luật không đổi, trần 12 vẫn cắt.
+  assert.deepEqual([dem("sao app khó dùng thế"), dem("đổi mã PIN thế nào"), dem("lập đơn mới ra sao")], [11, 9, 52]);
   // 2026-10-05 (1.81, Đợt 7): Trợ giúp thêm câu về hai ô "Xe riêng" / "Xe tối thiểu" (Bán hàng, Quản trị) và bỏ vài dòng trùng ý ⇒ hai đoạn nữa vượt ngưỡng tương đối của câu than phiền (15 → 17); luật không đổi, trần 12 vẫn cắt.
   const thanPhien = chonDoanTron("sao app khó dùng thế", mot(0), kho, vec, ["SALES"]).map((x) => x.doan.ten);
   // 2026-11-23 (gộp main vào nhánh Việc 10): số khớp mạnh đo ở trên còn 11 < trần 12 ⇒ chọn đủ cả 11 (trước đó vượt trần nên bị cắt đúng bằng trần, 2026-11-15).
