@@ -61,7 +61,7 @@ Ba câu ở mục 1 đều là sửa giấy tờ. Số quyết định chạm qu
 ## 6. Thấy thêm khi làm, chưa sửa vì ngoài danh sách
 
 - Hằng `XOA_CUNG_KY_THUAT` của `src/architecture.test.ts` (xoá dòng cũ ở hai bảng đếm kỹ thuật của phần đăng ký) đã ở bản chính từ đợt 1 đăng ký, nhưng chú thích của nó và hàng 5.29 của bảng thi hành vẫn ghi «chờ chủ duyệt». Đây là một câu duyệt còn treo của chủ dự án, không thuộc việc này.
-- `src/CLAUDE.md` còn câu «Riêng `orders`: SQL mới chỉ ở tệp nửa nghiêm `orders/chang-hanh-khach-repo.ts`». Danh sách `NUA_NGHIEM` của bài kiểm nay có bảy tệp của `orders` và mười một tệp của `catalog`.
+- `src/CLAUDE.md` còn câu «Riêng `orders`: SQL mới chỉ ở tệp nửa nghiêm `orders/chang-hanh-khach-repo.ts`». Danh sách `NUA_NGHIEM` của bài kiểm nay có nhiều tệp của `orders` (không chỉ tệp đó) và của `catalog`; số tệp tăng dần theo từng bản phát hành, nên câu sửa không nên ghi số.
 - `tests/e2e/run.mjs:4` và `tests/e2e/README.md:29` còn ghi kịch bản đọc Google Sheet thật.
 - Chú thích ở `LEGACY_TABLES` của `src/architecture.test.ts` còn ghi «danh mục đồng bộ Sheet».
 - Mục «Token» của `web/CLAUDE.md` tả ba nhóm; phần `:root` của `public/app.css` nay có nhiều nhóm hơn thế.
@@ -94,6 +94,8 @@ Sáng 09/12 nhánh ép tiền vào bản chính (`ceba96f1d`). Nhánh này gộp
 Vòng 4: cùng trợ lý đó soát phần chênh từ `46eff03cb` tới `3f3da8bb9` (lần gộp nhánh ép tiền và vế 0202). Kết luận: «sẵn sàng trình chủ». Người kiểm tự đếm lại trên bản đã gộp: 27 bảng và 48 cột rào bằng trigger, 3 cột có `CHECK typeof`, 54 trigger; `R-TIEN-1` do `scripts/audit-invariants.mjs` chạy. Hai mốc chèn của chỗ 8 mỗi mốc có đúng một lần ở hàng 5.1, và 0202 không làm hàng nào khác của bảng thi hành hay câu nào đã sửa thành sai. Một điểm Nhẹ: đoạn trên từng ghi «17 tệp» mà không nói một tệp đã có sẵn; đã viết lại như trên.
 
 Bộ kiểm đủ, phiên thi công chạy lần hai trên `3f3da8bb9` (`TMPDIR=$(mktemp -d) npm test`, 09/12 lúc 05:16 đến 05:31): bước 1 có 11.618 bài, 11.614 đạt, 0 đỏ, 4 để sau; bước 2 (bài đo giờ của hook) 1 đạt; mã thoát 0.
+
+Sau đó nhánh này nhường hai bản phát hành có migration nhập trước: bản 0203 (nút «Xoá» cho xe, giấy tờ, địa điểm, ADR-0247) và bản 0204, vì bản 0204 sửa hàng 4 của `docs/kernel-18.md`, sát hàng 5 mà nhánh này sửa. Bản 0203 vào bản chính sáng 09/12 (`8659d9c5c`); nhánh này gộp nó (`595bde95d`), không tệp nào bị sửa ở cả hai phía. Rà lại sau lần gộp: các hằng `XOA_CUNG_*` không đổi; câu `DELETE` trên bảng `orders` vẫn chỉ ở hai tập lệnh mà Phần II nêu; danh sách `NUA_NGHIEM` có thêm một tệp của `orders`, nên câu ở mục 6 bỏ con số.
 
 ## Đối chiếu
 
