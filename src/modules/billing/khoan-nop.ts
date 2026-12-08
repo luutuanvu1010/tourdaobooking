@@ -13,7 +13,8 @@ import type { PhanThuongMai, ThongTinGiaoDon } from "../orders";
 import type { KhoanNopDto } from "../../shared/contracts";
 import { vnToday } from "../../shared/vn-date";
 import { CAU_BIEN_LAI_QUA_CO, kiemBienLai, trangThaiBienLai } from "../../shared/bien-lai";
-import { CAU_PHIEU_CHUA_XAC_NHAN, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
+import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
+import { getStaffAccount } from "../staff";
 import { bamSha256, taoKhoaNgauNhien, TEP_MOI_GIO } from "../../shared/tep-dinh-kem";
 import { dauCuaSoBienLai, KHO_BIEN_LAI_CHUA_BAT } from "./bien-lai";
 import { phieuCongNoCuaDon, type PhieuCongNo } from "./cong-no-dai-ly";
@@ -65,6 +66,17 @@ export async function soNopCuaDon(db: D1Database, d: { id: string; bookerPartyId
     tran: tranNop({ conLai: so.phieu.conLai, nopCho, congTyCho: so.phieu.congTyCho }),
     khachDaTra: Math.max(0, tien.get(d.id)?.conLai ?? 0),
   };
+}
+
+/**
+ * ADR-0246 Đ1: NGƯỜI LẬP đơn là tài khoản ĐANG HOẠT ĐỘNG, là tài khoản Đối tác (`laTaiKhoanDoiTac`), có hồ sơ bằng bên đặt của đơn không — tức đối tác tự ghi khoản nộp được, văn phòng
+ * không làm thay. Cùng vị từ với cổng mở vé (`coPhieuNopTien` với người lập — `moVeTheoGiaDaiLy`), thêm điều «còn hoạt động»: đọc bằng `getStaffAccount` của module staff (view
+ * `v_stf_quyen_mo` của `quyenMoCua` không lọc tài khoản đã ngưng). Không đọc được tài khoản, tài khoản ngưng / chưa kích hoạt, hoặc bên đặt null ⇒ false. KHÔNG tự kiểm quyền.
+ */
+export async function doiTacTuGhiDuoc(db: D1Database, nguoiLapId: string, bookerPartyId: string | null): Promise<boolean> {
+  if (bookerPartyId === null) return false;
+  const tk = await getStaffAccount(db, nguoiLapId);
+  return tk !== null && tk.active && coPhieuNopTien({ nguoi: tk, partyId: tk.partyId, bookerPartyId, laDonDaiLy: true });
 }
 
 /**

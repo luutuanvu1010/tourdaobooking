@@ -1292,6 +1292,8 @@ export { cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu } from "./tra-sau-dic
 export { phieuCongNoCuaDon } from "./cong-no-dai-ly";
 // ADR-0182 phần B: số của phiếu kèm phần khoản nộp + DTO khoản nộp — route phiếu của receipt gọi SAU `xemDuocPhieuCongNo`. KHÔNG tự kiểm quyền.
 export { khoanNopDto, soNopCuaDon } from "./khoan-nop";
+// ADR-0246 Đ1: «đối tác tự ghi được» theo NGƯỜI LẬP đơn — route phiếu của receipt (receipt không import staff) và route ghi thay dùng chung. KHÔNG tự kiểm quyền.
+export { doiTacTuGhiDuoc } from "./khoan-nop";
 /** ADR-0181 Đ2 (b): hồ sơ có dòng hạn mức ĐANG MỞ (không xét vai) — gốc lắp ráp tiêm cho đường gỡ vai (parties, accounts) để chỉ nối câu đóng khi cần. */
 export const coHanMucTraSauMo = (db: D1Database, partyId: string): Promise<boolean> => hanMucDangMo(db, partyId);
 /**

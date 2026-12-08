@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { seedStaff } from "../tests/audit/harness.mjs";
+import { app, seedStaff } from "../tests/audit/harness.mjs";
 import { doNhatKyHang } from "../tests/audit/nhat-ky-hang.mjs";
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
 import { A, ACC, ADM, LAI, PARTNER, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
@@ -481,4 +481,20 @@ test("T2(a) «huỷ dòng sổ» trên dòng quyết toán của khoản nộp �
   assert.equal(r.json.error.code, "remittance_line_needs_approval");
   assert.equal(Number(w.q("SELECT count(*) n FROM bil_debt_line")[0].n), dem, "không dòng đảo nào được ghi");
   assert.equal(trangThaiNop(w, nid), "CONFIRMED");
+});
+
+// ---- ADR-0246 Đ1 (chủ duyệt 8/12/2026): «đối tác tự ghi được» tính theo NGƯỜI LẬP đơn, tài khoản phải CÒN HOẠT ĐỘNG ----
+test("doiTacTuGhiDuoc: người lập là tài khoản Đối tác đang hoạt động có hồ sơ là bên đặt ⇒ true; ngưng, hồ sơ khác, văn phòng lập giùm, lai Kế toán + Đối tác, bên đặt null, mã lạ ⇒ false", async () => {
+  const w = setup();
+  const LAI_KT = "46464646-4646-4646-8646-464646464646";
+  seedStaff(w.sqlite, { id: LAI_KT, phone: "0900000046", name: "Lai Kế toán", perms: ["ACCOUNTING", "PARTNER"] });
+  const f = (nguoiLap: string, ben: string | null): Promise<boolean> => app.doiTacTuGhiDuoc(w.env.DB, nguoiLap, ben);
+  assert.equal(await f(PARTNER, BEN), true, "Đối tác đang hoạt động, hồ sơ là bên đặt");
+  assert.equal(await f(PARTNER, `pty-${A}`), false, "hồ sơ khác bên đặt");
+  assert.equal(await f(A, BEN), false, "Bán hàng lập giùm, kể cả khi bên đặt có tài khoản Đối tác đang hoạt động");
+  assert.equal(await f(LAI_KT, `pty-${LAI_KT}`), false, "lai Kế toán + Đối tác giữ ledger.write ⇒ không phải tài khoản Đối tác");
+  assert.equal(await f(PARTNER, null), false, "bên đặt null");
+  assert.equal(await f("00000000-0000-4000-8000-000000000000", BEN), false, "mã người lập không tồn tại");
+  w.sqlite.prepare("UPDATE staff SET active = 0 WHERE id = ?").run(PARTNER);
+  assert.equal(await f(PARTNER, BEN), false, "cùng tài khoản đó đã ngưng");
 });

@@ -176,6 +176,8 @@ export const MATRIX = {
   "dai-ly.nop.ghi": { ...chiToanQuyen(), PARTNER: "own" }, // Toàn quyền `any` theo luật ADR-0014 điều 2 (không ngoại lệ); route vẫn chỉ cho tài khoản Đối tác bên đặt (`coPhieuNopTien`)
   "dai-ly.nop.xac-nhan": { ...chiToanQuyen(), ACCOUNTING: "any" },
   "dai-ly.nop.xem": { ...quanTri(), ACCOUNTING: "any", PARTNER: "own" },
+  // ADR-0246 Đ2: ghi thay «đối tác đã chuyển tiền» — Bán hàng đơn mình lập / đang phụ trách, Kế toán, Toàn quyền; route còn đòi `lamThayBenDat` (không giữ quyền Đối tác, đơn không do Đối tác bên đặt tự lập).
+  "dai-ly.nop.ghi-thay": { ...chiToanQuyen(), SALES: "ownOrAssigned", ACCOUNTING: "any" },
   // Ghi HOÀN KHÁCH (route POST /api/ledger/refunds, module billing) — ADR-0026 điều 10: ADMIN any → none (H4 "Kế toán ghi", thận trọng).
   "payment.refund": row("none", "any", "none", "none", "none", "any", "none", "none", "none", "none"),
   // ADR-0089 đ4a, đ6, X-1, X-4 (cọc đơn huỷ — migration 0079): DUYỆT hoàn cọc / huỷ duyệt khoản hoàn / XÁC NHẬN hoặc từ chối dòng "đã hoàn

@@ -17,8 +17,15 @@ function moi(): DatabaseSync {
   for (const f of readdirSync(DIR).filter((x) => x.endsWith(".sql")).sort()) db.exec(readFileSync(new URL(f, DIR), "utf8"));
   return db;
 }
+/** Migration 0204 (ADR-0246 Đ5): khoản nộp phải trỏ đơn có bên đặt = người nộp — fixture dựng đơn (bên đặt 'dl') trước khi chèn khoản nộp. Đơn đã có thì thôi. */
+const donCuaDl = (db: DatabaseSync, order: string, at: string) => {
+  if (db.prepare("SELECT 1 FROM orders WHERE id = ?").get(order)) return;
+  db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, created_at, updated_at, booker_party_id) VALUES (?, ?, 's1', 'confirmed', 'K', '0900000009', ?, ?, 'dl')`)
+    .run(order, `TD-${order}`, at, at);
+};
 const nop = (db: DatabaseSync, order: string, amount = 800_000): string => {
   const i = id();
+  donCuaDl(db, order, T);
   db.prepare(`INSERT INTO bil_agent_remittance (id, order_id, agent_party_id, amount, transfer_date, status_code, created_at, created_by, updated_at, updated_by)
     VALUES (?1, ?2, 'dl', ?3, '2026-11-14', 'PENDING', ?4, ?5, ?4, ?5)`).run(i, order, amount, T, DT);
   return i;

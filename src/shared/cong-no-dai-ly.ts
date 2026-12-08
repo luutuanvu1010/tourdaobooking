@@ -50,6 +50,18 @@ export const NUT_DA_CHUYEN_TIEN = "Đã chuyển tiền";
 export const TEN_KHOAN_NOP = "Khoản nộp";
 /** Dòng khai trong form «Đã chuyển tiền» (Đ2 mục 9); `soTien` đã định dạng. */
 export const dongKhachDaTra = (soTien: string): string => `Khách đã trả bạn ${soTien}`;
+/** ADR-0246 «Chữ trên màn»: nút ghi thay của văn phòng; nhãn nhật ký dùng lại đúng chữ này. */
+export const NUT_GHI_THAY = "Ghi đối tác đã chuyển tiền";
+/** ADR-0246 «Chữ trên màn»: dòng khai trong form ghi thay (khuôn `dongKhachDaTra`); `soTien` đã định dạng. */
+export const dongKhachDaTraDoiTac = (soTien: string): string => `Khách đã trả đối tác ${soTien}`;
+/**
+ * ADR-0246 Đ1, Đ2: người này làm thay bên đặt của đơn này được không (ghi thay khoản nộp, xem phiếu và danh sách khoản nộp của đơn). Ô `dai-ly.nop.ghi-thay`
+ * (Bán hàng: đơn mình lập hoặc đang là người phụ trách — `duocGiao` chỉ là người phụ trách, KHÔNG «Bán hàng phụ trách»; Kế toán, Quản trị hệ thống: mọi đơn); tài khoản giữ
+ * quyền Đối tác (kể cả lai) không bao giờ; đơn do chính tài khoản Đối tác đang hoạt động là bên đặt lập (`doiTacTuGhi`) thì không ai làm thay. «Đơn có phiếu» do nơi gọi kiểm riêng.
+ */
+export function lamThayBenDat(v: { nguoi: Pick<PermissionHolder, "id" | "permissions">; nguoiLapId: string; duocGiao: boolean; doiTacTuGhi: boolean }): boolean {
+  return !holdsPartner(v.nguoi) && !v.doiTacTuGhi && can(v.nguoi, "dai-ly.nop.ghi-thay", { ownerId: v.nguoiLapId, assigned: v.duocGiao });
+}
 /** Câu thay QR khi đơn có khoản chờ (Đ2 mục 7). */
 export const CAU_CO_KHOAN_CHO = "Đơn đang có khoản chờ Kế toán xác nhận.";
 /** Câu chặn quyết toán «nộp» trùng (Đ2 mục 13). */

@@ -19,9 +19,17 @@ function moi(): DatabaseSync {
   for (const f of readdirSync(DIR).filter((x) => x.endsWith(".sql")).sort()) db.exec(readFileSync(new URL(f, DIR), "utf8"));
   return db;
 }
-const nop = (db: DatabaseSync, o: Partial<{ id: string; order: string; by: string; status: string; amount: number }> = {}) =>
-  db.prepare(`INSERT INTO bil_agent_remittance (id, order_id, agent_party_id, amount, transfer_date, status_code, created_at, created_by, updated_at, updated_by)
-    VALUES (?1, ?2, 'dl', ?3, '2026-11-13', ?4, ?5, ?6, ?5, ?6)`).run(o.id ?? crypto.randomUUID(), o.order ?? "o1", o.amount ?? 800_000, o.status ?? "PENDING", T, o.by ?? DT);
+/** Đơn `order` có bên đặt `ben` (migration 0204, ADR-0246 Đ5: người nộp phải là bên đặt của đơn — fixture dựng đơn thật thay vì chèn khoản nộp «mồ côi»). Đơn đã có thì thôi. */
+const don = (db: DatabaseSync, order: string, ben: string | null = "dl") => {
+  if (db.prepare("SELECT 1 FROM orders WHERE id = ?").get(order)) return;
+  db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, created_at, updated_at, booker_party_id) VALUES (?, ?, 's1', 'confirmed', 'K', '0900000009', ?, ?, ?)`)
+    .run(order, `TD-${order}`, T, T, ben);
+};
+const nop = (db: DatabaseSync, o: Partial<{ id: string; order: string; by: string; status: string; amount: number; payer: string }> = {}) => {
+  don(db, o.order ?? "o1");
+  return db.prepare(`INSERT INTO bil_agent_remittance (id, order_id, agent_party_id, amount, transfer_date, status_code, created_at, created_by, updated_at, updated_by)
+    VALUES (?1, ?2, ?7, ?3, '2026-11-13', ?4, ?5, ?6, ?5, ?6)`).run(o.id ?? crypto.randomUUID(), o.order ?? "o1", o.amount ?? 800_000, o.status ?? "PENDING", T, o.by ?? DT, o.payer ?? "dl");
+};
 const anh = (db: DatabaseSync, o: Partial<{ id: string; rem: string; key: string; by: string; at: string }> = {}) =>
   db.prepare(`INSERT INTO bil_remittance_proof (id, remittance_id, storage_key, content_kind, byte_size, content_hash, created_at, created_by, updated_at, updated_by)
     VALUES (?1, ?2, ?3, 'png', 100, ?4, ?5, ?6, ?5, ?6)`).run(o.id ?? crypto.randomUUID(), o.rem ?? "n1", o.key ?? khoa(), HASH, o.at ?? T, o.by ?? DT);
@@ -39,6 +47,7 @@ test("khoản nộp: chèn chờ được; chèn thẳng đã xác nhận / từ
   assert.throws(() => nop(db, { order: "o2", status: "CONFIRMED" }), /CHECK|remittance_insert_pending/);
   assert.throws(() => nop(db, { order: "o3", status: "REJECTED" }), /CHECK|remittance_insert_pending/);
   assert.throws(() => nop(db, { order: "o4", amount: 0 }), /CHECK/);
+  don(db, "o5");
   assert.throws(() => db.prepare(`INSERT INTO bil_agent_remittance (id, order_id, agent_party_id, amount, transfer_date, status_code, created_at, created_by, updated_at)
     VALUES ('x', 'o5', 'dl', 1, '13/11/2026', 'PENDING', ?, ?, ?)`).run(T, DT, T), /CHECK/);
 });
@@ -101,4 +110,17 @@ test("ảnh khoản nộp: tiền tố nop/, người tải = người ghi kho�
   }
   nop(db, { id: "n-tran", order: "o-tran" });
   assert.throws(() => anh(db, { rem: "n-tran" }), /proof_rate_limited/);
+});
+
+// Migration 0204 (ADR-0246 Đ5): trigger `bil_agent_remittance_payer_is_booker` — người nộp của MỌI khoản nộp phải là bên đặt của đơn lúc ghi (đọc view `v_ord_order_booker`).
+test("ADR-0246 Đ5: người nộp khác bên đặt ⇒ remittance_payer_not_booker; đúng bên đặt ⇒ qua; đơn không có bên đặt hoặc không tồn tại ⇒ chặn", () => {
+  const db = moi();
+  don(db, "o1", "dl");
+  assert.throws(() => nop(db, { order: "o1", payer: "nguoi-khac" }), /remittance_payer_not_booker/);
+  nop(db, { id: "n1", order: "o1", payer: "dl" });
+  don(db, "o-khong-ben", null);
+  assert.throws(() => nop(db, { order: "o-khong-ben", payer: "dl" }), /remittance_payer_not_booker/);
+  assert.throws(() => db.prepare(`INSERT INTO bil_agent_remittance (id, order_id, agent_party_id, amount, transfer_date, status_code, created_at, created_by, updated_at, updated_by)
+    VALUES ('x', 'o-khong-co', 'dl', 1, '2026-11-13', 'PENDING', ?, ?, ?, ?)`).run(T, DT, T, DT), /remittance_payer_not_booker/);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM bil_agent_remittance").get()!.n, 1);
 });
