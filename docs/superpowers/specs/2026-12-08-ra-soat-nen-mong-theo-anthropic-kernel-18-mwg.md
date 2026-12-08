@@ -18,10 +18,10 @@ So với thực hành của Anthropic, dự án đạt phần khó (máy chặn,
 
 | Mảng | Chấm | Vì sao |
 |---|---|---|
-| Cấu trúc dự án | Đạt | 25 module, mỗi module một cửa vào, không vòng phụ thuộc, có máy canh và hôm nay chạy xanh. Còn 11 tệp mã dài hơn 1.500 dòng, và module đơn hàng (lõi tiền) vẫn ở diện miễn kiểm ranh giới mà không có hạn |
-| Bộ nhớ của AI, tệp `CLAUDE.md` | Đạt một phần | Chia tầng đúng, tám tệp đều dưới 200 dòng, có máy canh cỡ tệp. Tệp gốc dày và còn câu cũ; tệp luật giao diện không nhắc khuôn trang và kho chủ đề; mục lục bộ nhớ sắp chạm trần nạp |
+| Cấu trúc dự án | Đạt | 25 module, mỗi module một cửa vào, không vòng phụ thuộc, có máy canh và hôm nay chạy xanh. Còn 11 tệp mã dài hơn 1.500 dòng, và module đơn hàng (lõi tiền) vẫn ở diện miễn kiểm ranh giới mà không có hạn theo ngày |
+| Bộ nhớ của AI, tệp `CLAUDE.md` | Đạt một phần | Chia tầng đúng, tám tệp đều dưới 200 dòng, có máy canh cỡ tệp. Tệp gốc dày và còn câu cũ; tệp luật giao diện không nhắc khuôn trang và kho chủ đề; mục lục bộ nhớ đã tới 80% trần nạp |
 | Hiến pháp | Đạt một phần | Nội dung rõ, không gắn công nghệ, khớp điều Anthropic khuyên. Nhưng dự án ghim bản 2.3.0 trong khi kho luật gốc đã ở 4.1.0 |
-| Mô hình dữ liệu | Đạt một phần | Lược đồ rất chặt: 234 bảng, 984 trigger, sổ tiền và nhật ký chặn sửa xoá thật, sổ dữ liệu khớp lược đồ có máy ép. Thiếu trang mô hình ở mức khái niệm; luật «tiền là số nguyên» mới chỉ máy chủ kiểm |
+| Mô hình dữ liệu | Đạt một phần | Lược đồ rất chặt: 234 bảng, 984 trigger, sổ tiền và nhật ký chặn sửa xoá thật, sổ dữ liệu khớp lược đồ có máy ép. Thiếu trang mô hình ở mức khái niệm; ở sổ công nợ và phần lớn cột tiền, luật «tiền là số nguyên» mới chỉ máy chủ kiểm |
 | Kiến trúc hệ thống | Đạt một phần | Hiến chương kiến trúc viết tốt và mã theo đúng phần lõi. Bảng thi hành trong Hiến chương đã cũ ở 10 trên 14 dòng lấy mẫu; danh sách module trong tệp luật ghi 16, thật có 25 |
 | Khung thực thi | Đạt một phần | Việc không đảo ngược được đều có máy chặn; sổ hạn làm bộ kiểm đỏ khi quá hạn. Văn bản luật thi hành đang ghim là bản cho dự án làm trang web; 8 trên 18 điều «phải» đã rà chỉ dựa vào kỷ luật; bản chính trên GitHub chưa khoá |
 | Hệ thống thiết kế | Đạt một phần | Hơn 540 token có máy canh, 67 trên 67 trang khai khuôn, chữ giao diện lấy từ một nguồn. Chưa có tầng thành phần dùng chung thật sự và chưa có một trang nền; mới 4 trên 67 màn theo hợp đồng thiết kế mới |
@@ -44,13 +44,13 @@ Về đường nâng bộ luật: trên GitHub, phần hợp nhất luật thi h
 
 ### 4. Triết lý Oracle, Kernel 18 và MWG trong mã
 
-Cả sáu nguyên lý Oracle và năm trụ MWG đều có bằng chứng trong mã, phần lớn có máy canh. Hai chỗ hở đáng kể nhất: luật «tiền là số nguyên» chưa xuống tới cơ sở dữ liệu, và Nền tảng được dựng nhanh hơn nhịp dùng thật.
+Cả sáu nguyên lý Oracle và năm trụ MWG đều có bằng chứng trong mã, phần lớn có máy canh. Hai chỗ hở đáng kể nhất: luật «tiền là số nguyên» chưa xuống tới cơ sở dữ liệu ở sổ công nợ, và Nền tảng được dựng nhanh hơn nhịp dùng thật.
 
 | Nguyên lý | Bằng chứng mạnh nhất trong mã | Chỗ hở lớn nhất |
 |---|---|---|
 | Oracle 1 · Danh tính trước vai trò | Mỗi người, mỗi tổ chức một hồ sơ; vai và quan hệ là dữ liệu riêng (32 bảng `pty_`); máy cấm lập bảng «danh sách khách» riêng | Tài khoản nhân viên chưa bị buộc gắn hồ sơ ở tầng dữ liệu; việc siết này chờ từ tháng 9 |
 | Oracle 2 · Mọi thay đổi là một lệnh có dấu vết | Xác nhận đơn và huỷ đơn mỗi việc chỉ có đúng một câu ghi; nhật ký ghi cùng một lô với dữ liệu | Ngoài phân hệ vận chuyển, chưa có máy ép «lô nào cũng kèm nhật ký» |
-| Oracle 3 · Luật nằm sát dữ liệu | 984 trigger; sổ tiền và nhật ký không sửa, không xoá được (đã thử trên bản sao) | «Tiền là số nguyên» chỉ máy chủ kiểm. Ở cơ sở dữ liệu, cột tiền vẫn nhận số lẻ và chữ; chỉ ba bảng tiền tự kiểm kiểu số |
+| Oracle 3 · Luật nằm sát dữ liệu | 984 trigger; sổ tiền và nhật ký không sửa, không xoá được (đã thử trên bản sao) | «Tiền là số nguyên» phần lớn chỉ máy chủ kiểm. Ở cơ sở dữ liệu mới có năm bảng tiền có rào; sổ công nợ thì chưa, vẫn nhận số lẻ và chữ |
 | Oracle 4 · Quyền = ai × việc × phạm vi dữ liệu | Một bản đồ quyền dùng chung cho máy chủ và giao diện, có máy canh | Còn một lớp điều kiện nằm ngoài bản đồ: 277 chỗ hỏi «có phải Đối tác»; phạm vi dữ liệu do từng nơi gọi tự truyền |
 | Oracle 5 · Điều hay đổi là dữ liệu, không sửa lõi | 75 bảng có ngày hiệu lực; bảng chính sách chỉ thêm, không sửa | Giá dịch vụ sửa đè tại chỗ, lịch sử giá chỉ còn trong nhật ký (nợ đã ghi) |
 | Oracle 6 · AI là tác nhân, không phải nguồn sự thật | 5 tác nhân tự động có định danh riêng, mỗi cái một ô quyền, không ô ghi tiền; trợ lý không có công cụ ghi và bị ẩn số tiền | Không thấy chỗ hở đáng kể |
@@ -58,7 +58,7 @@ Cả sáu nguyên lý Oracle và năm trụ MWG đều có bằng chứng trong 
 | MWG 2 · Một sự thật | Mỗi số tiền một hàm tính, có máy chặn đường tính thứ hai; không bảng nào lưu số dư | Cột và bảng cũ còn lại sau khi thôi đồng bộ Google Sheet chưa được đánh dấu là đã bỏ |
 | MWG 3 · Kiểm soát bằng thiết kế | Lớp chặn của máy có cả bài tự kiểm chính nó | Giấy tờ không có máy canh nên cũ dần: bảng thi hành, sổ hàng rào |
 | MWG 4 · Chuẩn hoá trước, lớn lên từng bước theo nhu cầu thật | Mọi lần đổi lược đồ đều chỉ thêm; quyết định nào cũng có bản ghi | Theo ghi chú phiên ngày 05/12 chép lời chủ dự án, dữ liệu trên bản chạy thật vẫn là dữ liệu thử. 25 module và 234 bảng đã dựng trước khi có vận hành thật; mỗi tháng thêm khoảng 50 đến 65 lần đổi lược đồ và 60 đến 80 ADR |
-| MWG 5 · Chủ sở hữu rõ | Mỗi bảng một module chủ; mọi cạnh phụ thuộc đều phải khai | Module đơn hàng, nơi giữ nhiều tiền nhất, còn ở diện miễn kiểm ranh giới, không có hạn |
+| MWG 5 · Chủ sở hữu rõ | Mỗi bảng một module chủ; mọi cạnh phụ thuộc đều phải khai | Module đơn hàng, nơi giữ nhiều tiền nhất, còn ở diện miễn kiểm ranh giới, không có hạn theo ngày |
 
 Tờ khai Kernel 18 ghi 14 dòng «Có», 2 «Gộp», 1 «Hoãn», 1 «Không áp dụng». Soát mẫu 49 bảng, trigger và bài kiểm mà tờ khai nêu: cả 49 đều có thật. Kernel 18 trong bộ luật là 16 khái niệm lõi của Hiến chương cộng 2 dòng ngoài lõi, chưng cất từ tư duy Oracle.
 
@@ -73,7 +73,7 @@ Tờ khai Kernel 18 ghi 14 dòng «Có», 2 «Gộp», 1 «Hoãn», 1 «Không �
 | Không tả kiến trúc, cây thư mục trong tệp luật | Tệp luật của phần máy chủ còn một danh sách module: ghi 16, thật có 25 | Chưa đạt |
 | Rà định kỳ để gỡ câu cũ, câu mâu thuẫn | Tệp gốc còn câu nói danh mục «đồng bộ Google Sheet», dù ADR-0242 ngày 07/12 đã thôi đồng bộ. Tệp luật giao diện chưa nhắc khuôn trang và kho chủ đề màu. Lệnh rà có sẵn của Claude Code (`/doctor prompt-audit`) chưa ai chạy | Chưa đạt |
 | Quy trình nhiều bước để thành gói hướng dẫn, mở khi cần | Mới có hai gói (đặc tả ngắn, phát hành). Phần lớn quy trình vẫn nằm trong tệp gốc và cuốn cẩm nang 628 KB | Đạt một phần |
-| Mục lục bộ nhớ của AI: máy chỉ nạp 200 dòng hoặc 25 KB đầu | 144 dòng, 23,8 KB, 255 tệp ghi nhớ. Còn khoảng 5% là chạm trần; chạm rồi thì dòng mới không được nạp | Sắp chạm trần |
+| Mục lục bộ nhớ của AI: máy chỉ nạp 200 dòng hoặc 25 KB đầu | 144 dòng, khoảng 20.000 ký tự trên trần 25.000, 255 tệp ghi nhớ. Máy đã nhắc phải rút gọn; phiên rà soát đã rút bớt ngay trong ngày | Đạt một phần |
 | Định kỳ gỡ bớt phần của bộ khung không còn cần | Chưa có nhịp gỡ. Năm tài liệu sống viết tay nặng gấp ba so với ngày 01/10, từ 1,4 MB lên 4,1 MB | Chưa đạt |
 
 Anthropic cũng đã rút lại vài lời khuyên cũ: nay không cần ép lượng chữ thật ít, cũng không cần viết hoa để nhấn mạnh. Vì vậy điều đáng lo không còn là tệp luật dài bao nhiêu, mà là trong đó có câu cũ và câu chỏi nhau.
@@ -109,8 +109,8 @@ Quy ước: «tôi đo» là lệnh do phiên điều phối tự chạy; «tr�
 - **Kiểm:** 1.162 tệp `*.test.ts` trong `src/`; 105 tệp `.mjs` trong `tests/e2e/` (kể cả `lib.mjs`, `run.mjs`). `src/architecture.test.ts` chạy lẻ: 61 đạt, 0 đỏ. Sáu lượt kiểm GitHub gần nhất (07–08/12) đều `success`, mỗi lượt 7 đến 8,5 phút.
 - **Lược đồ** (cơ sở dữ liệu SQLite tạm dựng từ 183 tệp `migrations/*.sql`): 234 bảng, 88 view, 984 trigger, 260 chỉ mục khai rõ; 75 bảng có cột `valid_from`; 32 bảng `pty_`.
 - **Giấy tờ:** 229 tệp ADR: 221 `accepted`, 7 còn đề xuất (0137, 0150, 0160, 0163, 0183, 0211, 0239), 1 `rejected`. ADR theo tháng tệp vào git: 09: 61; 10: 80; 11: 81; 12: 5. Migration theo tháng: 47; 66; 55; 7. `docs/superpowers/specs/` 321 mục, `docs/superpowers/plans/` 307 mục. 37 nhánh chưa nhập bản chính, 41 bản làm việc riêng.
-- **Bộ nhớ nạp lúc mở phiên:** `CLAUDE.md` 139 dòng, 27.994 byte (trần của `src/claude-md-gioi-han.test.ts`: 28.000), 32 dòng dài hơn 300 byte; `~/.claude/CLAUDE.md` 5.701 byte; `Projects/CLAUDE.md` 1.635 byte; mục lục bộ nhớ `MEMORY.md` 144 dòng, 23.780 byte (trần nạp 200 dòng hoặc 25 KB), 255 tệp ghi nhớ. `src/CLAUDE.md` 8.967 ký tự và `web/CLAUDE.md` 6.953 ký tự, dưới ngưỡng 40.000 ký tự mỗi tệp của tệp nạp theo nhu cầu.
-- **Tài liệu sống, KB theo mốc** (`git show <lần lưu cuối trước mốc>:<tệp> | wc -c`):
+- **Bộ nhớ nạp lúc mở phiên:** `CLAUDE.md` 139 dòng, 27.994 byte (trần của `src/claude-md-gioi-han.test.ts`: 28.000), 32 dòng dài hơn 300 byte; `~/.claude/CLAUDE.md` 5.701 byte; `Projects/CLAUDE.md` 1.635 byte; mục lục bộ nhớ `MEMORY.md` 144 dòng, 23.780 byte, khoảng 20.000 ký tự, 255 tệp ghi nhớ. Móc của máy đo theo ký tự: báo 19,6 KB trên ngưỡng đọc 24,4 KB và đòi rút xuống dưới 17,1 KB; cùng ngày phiên rà soát đã rút mục lục (bỏ chi tiết đã có trong tệp chủ đề, giữ đủ mục). `src/CLAUDE.md` 8.967 ký tự và `web/CLAUDE.md` 6.953 ký tự, dưới ngưỡng 40.000 ký tự mỗi tệp của tệp nạp theo nhu cầu.
+- **Tài liệu sống, KB theo mốc** (`git show <lần lưu cuối tính tới hết ngày mốc>:<tệp> | wc -c`, 1 KB = 1.024 byte; nếu lấy mốc đầu ngày 01/10 thì hai tệp đầu là 421 và 396):
 
 | Tệp trong `docs/` | 01/10 | 01/11 | 15/11 | 08/12 |
 |---|---|---|---|---|
@@ -138,8 +138,8 @@ Năm tệp viết tay cộng lại: 1.377 KB ngày 01/10, 4.110 KB ngày 08/12.
 Tôi đã mở từng dòng dưới đây, trừ chỗ ghi «trợ lý».
 
 1. `CLAUDE.md:7` «chọn từ danh mục đồng bộ Google Sheet». ADR-0242 Đ1 (accepted 2026-12-07): Sheet không còn được đọc.
-2. `CLAUDE.md:70` e2e «đọc Sheet thật». Chưa kết luận: `tests/e2e/run.mjs:4` còn ghi `admin.mjs`, `catalog.mjs` đọc Sheet thật; kiểm rồi mới sửa.
-3. `CLAUDE.md:108`, `src/CLAUDE.md:28`, `docs/ARCHITECTURE.md:225` «ngoại lệ có tên duy nhất» về xoá cứng. Mã chạy (bỏ tệp test) có `DELETE FROM` trên tám bảng: `ord_transfer_leg`, `ord_passenger` (`XOA_CUNG_NHAP`); `order_item`, `order_service` (đơn nháp); `login_attempt`, `dk_email_code`, `dk_upload_attempt` (bảng kỹ thuật, danh sách `XOA_CUNG_KY_THUAT` trong `src/architecture.test.ts`); `catalog_override` (ADR-0058 Đ6, hạn 2027-03-31).
+2. `CLAUDE.md:70` e2e «đọc Sheet thật». Đã cũ: `tests/e2e/catalog.mjs:3` ghi kịch bản không còn đọc Google Sheet; chú thích ở `tests/e2e/run.mjs:4` cũng cũ. E2e vẫn cần mạng vì bước đăng nhập gọi siteverify của Turnstile.
+3. `CLAUDE.md:108`, `src/CLAUDE.md:28`, `docs/ARCHITECTURE.md:225` «ngoại lệ có tên duy nhất» về xoá cứng. Mã chạy (bỏ tệp test) có `DELETE FROM` trên tám bảng: `ord_transfer_leg`, `ord_passenger` (`XOA_CUNG_NHAP`); `order_item`, `order_service` (đơn nháp); `login_attempt`, `dk_email_code`, `dk_upload_attempt` (bảng kỹ thuật, danh sách `XOA_CUNG_KY_THUAT` trong `src/architecture.test.ts`); `catalog_override` (ADR-0058 Đ6, hạn 2027-03-31). Việc tác nhân dọn phiếu đăng ký xoá và ẩn danh là ngoại lệ có tên ở Hiến chương 5.29 (chủ dự án duyệt 2026-11-15); riêng danh sách `XOA_CUNG_KY_THUAT` thì hàng 5.29 của bảng thi hành còn ghi «chờ chủ duyệt».
 4. `src/CLAUDE.md:6` liệt kê 16 module, thật có 25 (thiếu `anh-ban-giao`, `billing`, `dang-ky`, `ky-so`, `lan-gui`, `pricing`, `receipt`, `tro-ly`, `ve-dien-tu`). `src/CLAUDE.md:15` liệt kê 11 module «nghiêm»; bài kiểm khai 19 (trợ lý). `src/CLAUDE.md:28` «sau này `bil_`» (đã có 29 bảng `bil_`). Đề nghị bỏ hai danh sách, trỏ sang `src/architecture.test.ts`.
 5. `web/CLAUDE.md`: không nhắc ADR-0222, ADR-0234, ADR-0241, `src/shared/khung-goc.ts`, `src/shared/chu-de.ts` (grep: 0). Mục token ghi nhóm đầu «không đổi giá trị» trong khi kho chủ đề và bộ núm giao diện đè giá trị lúc chạy.
 6. `docs/ARCHITECTURE.md` (Phần I chỉ chủ dự án sửa): `:68`, `:71` K11, K14 còn «đồng bộ Sheet»; `:155` «cập nhật 2026-09-25»; các hàng đã cũ của bảng thi hành: 1.4 (`:160`, biên nhận nay do module `receipt` dựng), 4.2/5.5 (`:165`, «sổ công nợ chưa có»: `bil_posting` có ở 13 migration), 5.1 (`:167`, tiền đơn đã xác nhận đã khoá ở cơ sở dữ liệu: `migrations/0081_khoa_tien_don_xac_nhan.sql`), 5.11 (`:175`, «ba tác nhân»: `QUYEN_TAC_NHAN` có 5), 5.14 (`:178`, «chưa có»: đã có module `ky-so`, bảng `ky_period_close`), và theo trợ lý 5.17, 5.20, 5.22, 5.23, 5.24 (`:181-186`). Phần II: `:206` sơ đồ tầng nêu 13 module; `:223` danh sách 10 module nghiêm; `:225` «sau này `bil_`»; `:251` «Hiện mã không có đường xoá đơn» (nay có xoá mềm vào Thùng rác, ADR-0238).
@@ -153,13 +153,13 @@ Mức tuân thủ luật «mục Đối chiếu» (`CLAUDE.md` §2) kể từ ng
 
 ### II.4 Dữ liệu
 
-- Tiền là số nguyên, tôi đo: 0 tệp migration khai bảng `STRICT`; chỉ bốn bảng có `typeof(...)` trong câu tạo bảng (`order_item`, `ctl_seasonal_price`, `ctl_seasonal_price_cap`, và `tl_van_nghia` không phải tiền); 0 trigger kiểm `typeof`; `scripts/audit-checks.mjs` không có câu dò tiền không nguyên. Thử đúng khai báo `amount INTEGER NOT NULL CHECK (amount > 0)` (như `migrations/0045*.sql:70`) trên SQLite: chèn `100.5` lưu thành `real`, chèn `'12abc'` lưu thành `text`. Trợ lý đếm 52 cột tiền kiểu INTEGER và 54 tệp máy chủ có `Number.isInteger`. Hiến chương 5.1 đòi hai lớp; lớp cơ sở dữ liệu chưa có.
+- Tiền là số nguyên, tôi đo: 0 tệp migration khai bảng `STRICT`. Năm bảng tiền có rào ở cơ sở dữ liệu: ba bảng dùng `typeof(...)` (`order_item`, `ctl_seasonal_price`, `ctl_seasonal_price_cap`) và hai bảng dùng `CHECK (amount = round(amount))` (`vc_rental_rate` ở `migrations/0072_vc_bang_gia_thue.sql:55`, `vc_trip_cost_line` ở `migrations/0073_vc_chi_phi_chuyen.sql:39`; thử trên SQLite: `100.5` và `'12abc'` đều bị chặn). Các bảng tiền còn lại, kể cả sổ công nợ, không có rào: thử đúng khai báo `amount INTEGER NOT NULL CHECK (amount > 0)` (như `migrations/0045*.sql:70`) thì chèn `100.5` lưu thành `real`, chèn `'12abc'` lưu thành `text`; người kiểm độc lập chèn thẳng `100.5` vào `bil_debt_line.amount` trên cơ sở dữ liệu tạm và cũng không bị chặn. Không trigger nào kiểm `typeof`; `scripts/audit-checks.mjs` không có câu dò tiền không nguyên. Trợ lý đếm 52 cột tiền kiểu INTEGER và 54 tệp máy chủ có `Number.isInteger`. Hiến chương 5.1 đòi hai lớp; ở các bảng này lớp cơ sở dữ liệu chưa có. Không tìm thấy ADR, mục «lệch có chủ ý», mục `docs/BACKLOG.md` hay `docs/quyen-hoan.json` nào quyết rằng kiểm ở máy chủ là đủ, cũng chưa có nợ ghi sẵn.
 - Chỉ-thêm (trợ lý thử trên bản sao; tôi xem lại trigger của `audit_log`): `audit_log`, `bil_posting`, `bil_debt_line`, `vc_trip_cost_line`, `vc_trip_event`, `fbk_ticket_event`, `pty_verification`, `bil_accounting_entry`, `vdt_scan` chặn cả UPDATE lẫn DELETE.
 - Sổ dữ liệu ↔ lược đồ (trợ lý): tên bảng 234 trên 234, view 88 trên 88, có `src/architecture.test.ts` ép; mọi cột có hạng dữ liệu cá nhân (`src/hang-du-lieu.test.ts`, 3 trên 3 đạt). 52 trên 234 bảng không có ghi chú nghĩa cột.
 - Bên trước vai, tôi đo: `staff.party_id` cho phép rỗng; migration `staff_party_required` (B5) chưa có trong `migrations/`.
 - Khái niệm ↔ bảng (trợ lý): không văn bản nào của dự án chiếu Mô hình dữ liệu lõi sang bảng; `docs/so-do-kien-truc/README.md` §7 chỉ chiếu tiền tố sang module. Chưa có bảng cho: thực thể Sổ, số và phiên bản chứng từ, vết áp luật tách khỏi nhật ký (đều đã ghi nợ ở `docs/kernel-18.md`).
 - Sau ADR-0242 (trợ lý): `catalog_item.in_sheet`, `sheet_row`, bảng `catalog_sync` chưa vào danh sách cột chết của `docs/data-dictionary.json`.
-- Ba module `accounts`, `audit`, `orders` ở `LEGACY` không có hạn bằng ngày (`src/architecture.test.ts:146`); chỉ `catalog` có hạn 2027-03-31.
+- Ba module `accounts`, `audit`, `orders` ở `LEGACY` không có hạn bằng ngày (`src/architecture.test.ts:146`); hạn của `audit`, `orders` ghi theo sự kiện: «chuyển STRICT khi được chạm ở N2» (`:142`). Chỉ `catalog` có hạn bằng ngày, 2027-03-31, và có bài kiểm.
 
 ### II.5 Kiến trúc (trợ lý rà, tôi kiểm theo mẫu)
 
@@ -223,6 +223,8 @@ Một trợ lý đọc trực tiếp ngày 08/12 các trang `code.claude.com/doc
 - Mục Đối chiếu: phép đếm đầu «71 trên 80 ADR từ 0161 thiếu mục» là sai khung, vì luật chỉ vào bản chính ngày 24/11; tính từ đó là 7 trên 7.
 - Một trợ lý báo dòng 12 của tờ khai không còn nhắc `PH-TDS-01`: sai, vẫn còn ở `docs/kernel-18.md:24`.
 - Số module là 25, không phải 26 như đề giao cho trợ lý.
+- Bản đầu ghi «chỉ ba bảng tiền tự kiểm kiểu số»; người kiểm độc lập tìm ra thêm hai bảng dùng `round(`. Đã sửa thành năm.
+- Bản đầu đo mục lục bộ nhớ bằng byte (23,8 KB trên 25 KB, «còn 5%»); móc của máy đo theo ký tự (khoảng 20.000 trên 25.000). Đã sửa.
 
 ### II.10 Điều chưa kiểm
 
@@ -231,7 +233,6 @@ Một trợ lý đọc trực tiếp ngày 08/12 các trang `code.claude.com/doc
 - Không xem ảnh màn hình.
 - Chưa kiểm hai bảng Google Sheet (nhân viên, bảng giá) còn chia sẻ công khai hay không.
 - Chưa đọc từng dòng `docs/SYSTEM-DESIGN.md` §16 và `docs/SO-HANG-RAO.md`.
-- Chưa kiểm e2e còn đọc Sheet thật hay không sau ADR-0242.
 
 ### II.11 Cách làm
 
@@ -239,7 +240,14 @@ Sáu trợ lý chỉ đọc chạy song song: chuẩn Anthropic (đọc trang ch
 
 ### II.12 Kết quả kiểm độc lập
 
-Chưa có lúc lưu bản đầu. Kết quả ghi vào đây sau một vòng kiểm.
+Một vòng, trợ lý `nguoi-kiem-doc-lap` chỉ đọc, chạy trên bản sao riêng ở lần lưu `69a84cec2`, kiểm 18 nhận định và hai câu hỏi mở. Kết luận: «đủ đúng sau khi sửa». 14 nhận định đúng nguyên (số module, cỡ `CLAUDE.md`, phiên bản bộ luật ở hai kho, số điều 5.18 và 5.19, câu trích ADR-0239 trung thành với văn bản, máy kiểm tờ khai, tám bảng xoá cứng, bốn hàng bảng thi hành, trạng thái ADR-0211 và ADR-0160, kho công khai và bản chính chưa khoá, tệp luật giao diện, 250 và 27 chỗ `holdsPartner(`, `staff.party_id`, `wrangler.dev.jsonc`). Bốn chỗ phải chỉnh, đã chỉnh trong bản này:
+
+1. Số bảng tiền có rào kiểu số là năm, không phải ba: bản đầu chỉ dò `typeof(` nên sót hai bảng dùng `round(` (mục 4, II.4).
+2. Cỡ tài liệu ở mốc 01/10 phụ thuộc cách chốt mốc; bảng ở II.1 nay ghi rõ là cuối ngày.
+3. Kịch bản đầu–cuối không còn đọc Google Sheet (II.3 mục 2).
+4. Module `orders` có hạn theo sự kiện, không theo ngày (mục 2, mục 4, II.4).
+
+Người kiểm cũng nêu: con số «10 trên 14 dòng bảng thi hành» là số lấy mẫu của trợ lý, người kiểm chỉ xác nhận bốn hàng. Không kiểm được: số trigger, số tệp bài kiểm, cỡ bộ nhớ ngoài kho, việc dev.tourdao.vn không trả lời, và các nhận định đối chiếu Oracle, MWG, Anthropic (là nhận định, không phải số đo).
 
 ## Đối chiếu
 
