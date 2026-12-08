@@ -63,6 +63,18 @@ Chuyến xe (đã có «Huỷ»), vé, dòng sổ tiền, nhóm hỗ trợ và p
 - Địa điểm đã xoá vẫn tính là «khu vực còn địa điểm» khi xét tắt một khu vực (tiền lệ của nhóm dịch vụ).
 - Thêm năm bảng vào cơ sở dữ liệu, nên lần triển khai này có bước áp thay đổi dữ liệu.
 
+## Bổ sung khi thi công (2026-12-08, trước khi chủ duyệt)
+
+Các điểm dưới đây lộ ra khi viết mã. Người thi công chọn theo khuôn cũ; chủ duyệt ADR là duyệt cả các điểm này.
+
+1. **Đơn cũ giữ địa điểm đã xoá không bị khoá.** Đơn đó vẫn hiện tên địa điểm và vẫn sửa được phần khác. Chọn MỚI một địa điểm đã xoá thì bị từ chối bằng luật «điểm đã ngưng dùng» có sẵn (400), vì địa điểm đã xoá luôn ở trạng thái ngưng dùng và trigger khoá không cho bật lại.
+2. **Đơn đang ở «Dữ liệu đã xoá» không cản việc xoá địa điểm.** Khác tiền lệ của dịch vụ (ADR-0238 Phần 3: thứ dùng nó đang ở thùng rác vẫn cản). Lý do: người xoá không mở được đơn đã xoá để đổi nơi đón; khôi phục đơn sau đó vẫn hiện tên địa điểm.
+3. **Mã của bản ghi đã xoá vẫn giữ chỗ:** mã địa điểm, biển số, số khung. Nhập trùng thì báo «đã có», dù người dùng không thấy bản ghi đó.
+4. **Ẩn theo bản ghi cha.** Giấy tờ của xe đã xoá và giấy tờ của hồ sơ đã xoá không hiện thành dòng riêng trong «Dữ liệu đã xoá»; khôi phục bản ghi cha thì chúng hiện lại.
+5. **Giấy tờ của hồ sơ là tổ chức** hôm nay chưa có màn nào hiện, nên lệnh xoá và khôi phục mới chỉ có ở máy chủ; chưa có nút.
+6. **Xoá dòng giấy tờ hiện hành mới nhất** thì dòng cũ đã gia hạn trước đó thành hiện hành trở lại, giống «huỷ dòng» hôm nay.
+7. **Ảnh của giấy tờ đã xoá** không mở được (410) cho tới khi khôi phục.
+
 ## Tiêu chí nghiệm thu
 
 1. Quản trị có «Quyền xoá» mở một xe không còn chuyến chưa chạy, bấm «Xoá», ghi lý do: xe biến khỏi danh sách xe và ô chọn xe của mọi vai; chuyến đã chạy bằng xe đó vẫn hiện biển số.

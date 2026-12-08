@@ -422,6 +422,8 @@ interface CaAnh {
   mong: LyDoXoaAnh | null; // null = KHÔNG hiện (còn lý do giữ)
   loai?: "NGUOI" | "TO_CHUC" | "PHIEU" | "KHONG";
   han?: string | null; huy?: boolean; anDanh?: boolean; giaHan?: boolean;
+  /** ADR-0247 Đ6: dòng (đã huỷ) vào «Dữ liệu đã xoá»; «khoi_phuc» = vào rồi được khôi phục. */
+  xoa?: "dang_xoa" | "khoi_phuc";
   vai?: "mo" | "dong_hom_qua" | "dong_hom_nay";
   nguoiNgung?: boolean;
   phieu?: "CHO_XAC_MINH" | "TU_CHOI" | "RUT";
@@ -445,7 +447,21 @@ const CAC_CA: CaAnh[] = [
   { ten: "giấy tờ tổ chức hết hạn", mong: "HET_HAN", loai: "TO_CHUC", han: "2026-10-16" },
   { ten: "giấy tờ tổ chức hết vai", mong: "HET_QUAN_HE", loai: "TO_CHUC", han: "2030-01-01", vai: "dong_hom_qua" },
   { ten: "tệp không nối đâu", mong: "KHONG_NOI", loai: "KHONG" },
+  // ADR-0247 Đ6: giấy tờ ở «Dữ liệu đã xoá» giữ ảnh (kể cả khi chủ hết vai, giấy hết hạn); khôi phục xong theo luật của dòng đã huỷ như cũ.
+  { ten: "đã huỷ rồi xoá: giữ", mong: null, huy: true, xoa: "dang_xoa" },
+  { ten: "đã huỷ, xoá, hết hạn và hết vai: vẫn giữ", mong: null, huy: true, xoa: "dang_xoa", han: "2020-01-01", vai: "dong_hom_qua" },
+  { ten: "đã huỷ, xoá rồi khôi phục: như đã huỷ", mong: "DA_HUY", huy: true, xoa: "khoi_phuc" },
+  { ten: "giấy tờ tổ chức đã huỷ", mong: "DA_HUY", loai: "TO_CHUC", han: "2030-01-01", huy: true },
+  { ten: "giấy tờ tổ chức đã huỷ rồi xoá: giữ", mong: null, loai: "TO_CHUC", han: "2030-01-01", huy: true, xoa: "dang_xoa" },
+  { ten: "giấy tờ tổ chức xoá rồi khôi phục: như đã huỷ", mong: "DA_HUY", loai: "TO_CHUC", han: "2030-01-01", huy: true, xoa: "khoi_phuc" },
 ];
+/** Dòng dấu «đã xoá» của ADR-0247 (bảng 0203) — dòng phải đã huỷ (trigger *_trash_chua_tat). */
+function xoaGiayTo(d: DatabaseSync, bang: "pty_person_document_trash" | "pty_organization_document_trash", docId: string, khoiPhuc: boolean): void {
+  const cot = bang === "pty_person_document_trash" ? "person_document_id" : "organization_document_id";
+  d.prepare(`INSERT INTO ${bang} (id, ${cot}, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 's-1', NULL, ?, 's-1', ?, 's-1')`)
+    .run(`x-${docId}`, docId, T, T, T);
+  if (khoiPhuc) d.prepare(`UPDATE ${bang} SET restored_at = ?, restored_by = 's-1', restore_reason = 'khôi phục thử', updated_at = ? WHERE ${cot} = ?`).run(T, T, docId);
+}
 
 test("(8) hình chiếu ảnh hết lý do giữ: mỗi ca khớp luật thuần lyDoXoaAnh và lời mong; tệp đã quyết xoá / chưa lưu xong không hiện", async () => {
   const d = openDb();
@@ -468,10 +484,13 @@ test("(8) hình chiếu ảnh hết lý do giữ: mỗi ca khớp luật thuần
       if (ca.giaHan) giayTo(d, `d${so}-moi`, ho, { type: "HEALTH_CHECK", num: null, expiry: "2040-01-01", prev: `d${so}` });
       if (ca.huy) d.prepare("UPDATE pty_person_document SET voided_at = ?, updated_at = ? WHERE id = ?").run(T, T, `d${so}`);
       if (ca.anDanh) d.prepare("UPDATE pty_person_document SET erased_at = ?, updated_at = ? WHERE id = ?").run(T, T, `d${so}`);
+      if (ca.xoa) xoaGiayTo(d, "pty_person_document_trash", `d${so}`, ca.xoa === "khoi_phuc");
     } else if (loai === "TO_CHUC") {
       d.prepare(`INSERT INTO pty_organization_document (id, party_id, document_type_code, document_number, number_key, expiry_date, created_at, updated_at)
         VALUES (?, ?, 'TRANSPORT', NULL, NULL, ?, ?, ?)`).run(`d${so}`, ho, han, T, T);
       noiTep(d, tepId, "ORG_DOCUMENT", `d${so}`);
+      if (ca.huy) d.prepare("UPDATE pty_organization_document SET voided_at = ?, updated_at = ? WHERE id = ?").run(T, T, `d${so}`);
+      if (ca.xoa) xoaGiayTo(d, "pty_organization_document_trash", `d${so}`, ca.xoa === "khoi_phuc");
     } else if (loai === "PHIEU") {
       dongY(d, ho, "pol");
       phieuTK(d, `k${so}`, ho, "NGAY_SINH");
@@ -495,7 +514,7 @@ test("(8) hình chiếu ảnh hết lý do giữ: mỗi ca khớp luật thuần
     const han = ca.han === undefined ? "2035-01-01" : ca.han;
     const lienKet: LienKetXetAnh[] = loai === "KHONG" ? []
       : loai === "PHIEU" ? [{ loai: "SELF_SUBMISSION", trangThaiPhieu: ca.phieu! }]
-        : [{ loai: loai === "TO_CHUC" ? "ORG_DOCUMENT" : "PERSON_DOCUMENT", daHuy: ca.huy === true, daAnDanh: ca.anDanh === true, daGiaHan: ca.giaHan === true, hetHanNgay: han, coVaiMo }];
+        : [{ loai: loai === "TO_CHUC" ? "ORG_DOCUMENT" : "PERSON_DOCUMENT", daHuy: ca.huy === true, daAnDanh: ca.anDanh === true, daGiaHan: ca.giaHan === true, hetHanNgay: han, coVaiMo, daXoa: ca.xoa === "dang_xoa" }];
     assert.equal(lyDoXoaAnh(lienKet, HN), ca.mong, `luật thuần — ${ca.ten}`);
   }
   assert.equal(hien.size, CAC_CA.filter((c) => c.mong !== null).length);

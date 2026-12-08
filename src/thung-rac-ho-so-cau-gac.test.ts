@@ -38,6 +38,13 @@ import { DEM_CAP_TU_DANG_KY_THEO_CAP, DEM_GAN_DOI_TAC_DA_XOA_THEO_CAP, DEM_GAN_D
 import { DEM_GIAM_PHI_THEO_CAP } from "./modules/pricing/giam-phi-don-repo.ts";
 import { DEM_PHI_DON_THEO_CAP } from "./modules/pricing/phi-don-repo.ts";
 import { DEM_DON_CHO_CHUP_BU_THEO_MUC, DEM_DON_DA_XOA_CHO_CHUP_BU_THEO_MUC, DK_CHO_CHUP_BU_GOC } from "./modules/orders/thuong-mai-repo.ts";
+// ADR-0247 (gói Địa điểm): phần của orders và dispatch trong điều kiện chặn Xoá ĐỊA ĐIỂM.
+import { DEM_CHANG_DON_THEO_DIA_DIEM } from "./modules/orders/dia-diem-vuong-repo.ts";
+import { DEM_PHAN_CONG_THEO_DIA_DIEM } from "./modules/dispatch/dia-diem-vuong-repo.ts";
+// ADR-0247 (gói Hồ sơ): phần của parties trong điều kiện chặn Xoá ĐỊA ĐIỂM (vai của hồ sơ gắn địa điểm).
+import { DEM_VAI_CHUA_KET_THUC_THEO_DIA_DIEM } from "./modules/parties/giay-to-thung-rac-repo.ts";
+// ADR-0247 (gói Vận chuyển): điều kiện chặn Xoá XE và phần của van-chuyen trong điều kiện chặn Xoá ĐỊA ĐIỂM.
+import { DEM_DD_DE_NGHI_CHUYEN, DEM_DD_DIEM_DUNG, DEM_DD_MAU_CHANG, DEM_XE_CHUYEN_CHUA_XONG, DEM_XE_KHUNG_BAN } from "./modules/van-chuyen/thung-rac-repo.ts";
 
 const sqlCua = (khoa: string): string => {
   const e = registeredSql().find((x) => `${x.module}.${x.name}` === khoa);
@@ -139,6 +146,20 @@ const CAP: readonly Cap[] = [
     doc: "orders.thung_rac_muc_don_cho_chup_bu",
     cot: [["mh_don_cho_chup_bu", DEM_DON_CHO_CHUP_BU_THEO_MUC, "orders.thung_rac_muc_gac_don_cho_chup_bu"], ["mh_don_da_xoa_cho_chup_bu", DEM_DON_DA_XOA_CHO_CHUP_BU_THEO_MUC, "orders.thung_rac_muc_gac_don_da_xoa_chua_chup"]],
   },
+  // ---- ADR-0247 — Xoá XE; phần của van-chuyen trong Xoá ĐỊA ĐIỂM (gói Vận chuyển) ----
+  { doc: "van-chuyen.xoa_xe_vuong", cot: [["xe_chuyen_chua_xong", DEM_XE_CHUYEN_CHUA_XONG, "van-chuyen.xoa_xe_gac_chuyen"], ["xe_khung_ban", DEM_XE_KHUNG_BAN, "van-chuyen.xoa_xe_gac_khung_ban"]] },
+  {
+    doc: "van-chuyen.xoa_dia_diem_vuong",
+    cot: [
+      ["dd_diem_dung", DEM_DD_DIEM_DUNG, "van-chuyen.xoa_dia_diem_gac_diem_dung"], ["dd_mau_chang", DEM_DD_MAU_CHANG, "van-chuyen.xoa_dia_diem_gac_mau_chang"],
+      ["dd_de_nghi_chuyen", DEM_DD_DE_NGHI_CHUYEN, "van-chuyen.xoa_dia_diem_gac_de_nghi"],
+    ],
+  },
+  // ---- ADR-0247 — phần của orders, dispatch trong Xoá ĐỊA ĐIỂM (gói Địa điểm) ----
+  { doc: "orders.xoa_dia_diem_vuong", cot: [["dd_chang_don", DEM_CHANG_DON_THEO_DIA_DIEM, "orders.xoa_dia_diem_gac_chang_don"]] },
+  { doc: "dispatch.xoa_dia_diem_vuong", cot: [["dd_phan_cong", DEM_PHAN_CONG_THEO_DIA_DIEM, "dispatch.xoa_dia_diem_gac_phan_cong"]] },
+  // ---- ADR-0247 — phần của parties trong Xoá ĐỊA ĐIỂM (gói Hồ sơ) ----
+  { doc: "parties.xoa_dia_diem_vuong", cot: [["dd_vai_mo", DEM_VAI_CHUA_KET_THUC_THEO_DIA_DIEM, "parties.xoa_dia_diem_gac_vai"]] },
   {
     doc: "staff.xoa_tai_khoan_vuong",
     cot: [["toan_quyen_cuoi", DEM_TOAN_QUYEN_CUOI, "staff.xoa_tai_khoan_gac_toan_quyen"], ["quan_tri_cuoi", DEM_QUAN_TRI_CUOI, "staff.xoa_tai_khoan_gac_quan_tri"]],

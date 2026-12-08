@@ -255,6 +255,7 @@ export const PHAI_NHAY_HO_SO = [
   "GET /api/orders", "GET /api/orders/:id", "GET /api/orders/:id/payments",
   "GET /api/orders/dashboard", "GET /api/orders/nguoi-lap", "GET /api/parties",
   "GET /api/parties/:id", "GET /api/parties/:id/documents", "GET /api/parties/:id/documents/:did/tep",
+  "GET /api/parties/documents/thung-rac", // ADR-0247 (gói Hồ sơ): khối «Giấy tờ của hồ sơ» nêu tên HS ở S1 (gieo (r)); hồ sơ đã xoá thì giấy tờ của nó rời khối
   "GET /api/parties/lookup", "GET /api/parties/phieu-xoa", "GET /api/parties/phieu-xoa/:pid",
   "GET /api/pricing/cap-dai-ly", "GET /api/pricing/cap-hien-hanh", "GET /api/pricing/ho-so/:id/hoa-hong",
   "GET /api/pricing/nguoi-huong", "GET /api/sessions", "GET /api/staff",
@@ -297,9 +298,7 @@ export const CHUA_NHAY_HO_SO = {};
 
 /** Route ĐÃ ĐỌC mã và KHÔNG đọc tên / số liên lạc / giấy tờ của hồ sơ — ghi tay, CHỈ cho route máy không tự xếp được. Route có tên mà máy tự xếp được ⇒ đỏ «thừa». */
 export const KHONG_DOC_HO_SO = {
-  "GET /api/locations/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Địa điểm dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (khối giấy tờ của hồ sơ sẽ trả TÊN hồ sơ cho Quản trị hệ thống — khi đó thuộc nhóm trang «Dữ liệu đã xoá», không còn «không đọc»)",
-  "GET /api/parties/documents/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Hồ sơ dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (khối giấy tờ của hồ sơ sẽ trả TÊN hồ sơ cho Quản trị hệ thống — khi đó thuộc nhóm trang «Dữ liệu đã xoá», không còn «không đọc»)",
-  "GET /api/van-chuyen/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Vận chuyển dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (khối giấy tờ của hồ sơ sẽ trả TÊN hồ sơ cho Quản trị hệ thống — khi đó thuộc nhóm trang «Dữ liệu đã xoá», không còn «không đọc»)",
+  "GET /api/van-chuyen/thung-rac": "khối «Xe», «Giấy tờ xe» của trang «Dữ liệu đã xoá» (ADR-0247, chỉ ô data.restore): biển số, tên xe, loại và hạn giấy tờ, lúc xoá, lý do; người xoá là TÊN TÀI KHOẢN qua ctx.nhanNhanVien (như khối Dịch vụ) — không tên chủ xe, không số giấy tờ, không đọc bảng hồ sơ",
   "GET /api/account/passkeys": "khoá Face ID của chính người gọi (khung thử tắt Face ID ⇒ 503)",
   "GET /api/anh-ban-giao/anh/:anhId": "byte một ảnh bàn giao (tham số giả ⇒ 404 mọi ghế) — thân là ảnh, không tên / số liên lạc",
   "GET /api/bang-tin": "kênh WebSocket Bảng tin (khung thử không mở được — 426)",
@@ -750,6 +749,12 @@ export async function gieoHoSoSeXoa(w, cookie, nen, ghe) {
   w.sqlite.prepare(`INSERT INTO pty_attachment (id, party_id, storage_key, content_kind, byte_size, content_hash, stored_at, created_at, created_by, updated_at, updated_by)
      VALUES (?, ?, ?, 'png', 16, ?, ?, ?, 'x', ?, 'x')`).run(TEP_HS, HS.id, khoaTep, "d".repeat(64), at, at, at);
   w.sqlite.prepare("INSERT INTO pty_attachment_link (attachment_id, target_kind, target_id, created_at, created_by, updated_at, updated_by) VALUES (?, 'PERSON_DOCUMENT', ?, ?, 'x', ?, 'x')").run(TEP_HS, giayToHs, at, at);
+  // (r) ADR-0247 (gói Hồ sơ): một dòng khám sức khoẻ ĐÃ HUỶ của HS (không số) nằm ở «Dữ liệu đã xoá» ⇒ khối «Giấy tờ của hồ sơ» nêu tên HS ở S1; S2 (HS đã xoá) bỏ dòng.
+  const gtHsDaXoa = crypto.randomUUID();
+  w.sqlite.prepare(`INSERT INTO pty_person_document (id, party_id, document_type_code, document_number, number_key, issued_date, expiry_date, voided_at, created_at, updated_at)
+     VALUES (?, ?, 'HEALTH_CHECK', NULL, NULL, '2021-05-01', '2030-01-01', ?, ?, ?)`).run(gtHsDaXoa, HS.id, at, at, at);
+  w.sqlite.prepare(`INSERT INTO pty_person_document_trash (id, person_document_id, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by)
+     VALUES (?, ?, ?, 'x', NULL, ?, 'x', ?, 'x')`).run(crypto.randomUUID(), gtHsDaXoa, at, at, at);
   await w.r2.put(khoaTep, new TextEncoder().encode(`PNG ${HS.ten} ${HS.giayTo}`));
   // (e) vòng 3 (ruling 21): một ảnh của HS không nối giấy tờ nào (hết lý do giữ — KHONG_NOI) ⇒ hàng chờ dọn ảnh nêu tên HS ở S1; S2 giữ dòng, tên thay bằng chữ trung tính.
   w.sqlite.prepare(`INSERT INTO pty_attachment (id, party_id, storage_key, content_kind, byte_size, content_hash, stored_at, created_at, created_by, updated_at, updated_by)

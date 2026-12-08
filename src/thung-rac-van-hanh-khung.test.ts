@@ -61,6 +61,9 @@ const KHUNG = (r: { status: number; json: any; text: string }, viec: string) => 
   assert.equal(r.status, 503, `${viec}: ${r.text}`);
   assert.equal(ma(r), MA_CHUA_DUNG_XOA, viec);
 };
+/** Đường dẫn của gói ĐÃ dựng thân thật — các dòng KHUNG bỏ qua chúng; ca thật nằm ở bài của gói (địa điểm: src/modules/locations/thung-rac.test.ts). Gói nào dựng xong thì thêm tiền tố của mình. */
+const DA_DUNG_THAN: readonly string[] = ["/api/locations/", "/api/van-chuyen/", "/api/parties/"]; // van-chuyen: ca thật ở src/modules/van-chuyen/thung-rac-xe.test.ts; parties: src/modules/parties/giay-to-thung-rac.test.ts
+const conKhung = (duong: string): boolean => !DA_DUNG_THAN.some((p) => duong.startsWith(p));
 const dau = (run: ReturnType<typeof setup>["run"], bang: string, cot: string, id: string) =>
   run(`INSERT INTO ${bang} (id, ${cot}, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 'nguoi-xoa', NULL, ?, 'nguoi-xoa', ?, 'nguoi-xoa')`, `dau-${id}`, id, T, T, T);
 
@@ -105,6 +108,7 @@ test("Xoá: Quản trị có «Quyền xoá» và Quản trị hệ thống qua 
   const { w } = setup();
   for (const x of XOA) {
     if (!x.ten.startsWith("giấy tờ của")) assert.equal((await goi(w, QT, "POST", x.duong, { lyDo: 5 })).status, 400, `${x.ten}: lý do không phải chữ`);
+    if (!conKhung(x.duong)) continue;
     KHUNG(await goi(w, QT, "POST", x.duong, { lyDo: "Nhập nhầm" }), `${x.ten} — Quản trị có Quyền xoá`);
     KHUNG(await goi(w, SUP, "POST", x.duong, {}), `${x.ten} — Quản trị hệ thống, không nêu lý do`);
   }
@@ -136,7 +140,8 @@ test("giấy tờ của hồ sơ: luật cấp bậc — Quản trị có «Quy�
   assert.equal(capTren.status, 403, capTren.text);
   assert.equal(ma(capTren), "ngoai_pham_vi");
   assert.equal(capTren.json.error.message, CAU_NGOAI_PHAM_VI_THEO_LOAI.giay_to_ho_so);
-  KHUNG(await goi(w, SUP, "POST", `/api/parties/pty-${SUP}/documents/gt-cua-chu/xoa`, {}), "Quản trị hệ thống với giấy tờ của chính hồ sơ mình");
+  const cuaMinh = await goi(w, SUP, "POST", `/api/parties/pty-${SUP}/documents/gt-cua-chu/xoa`, {}); // gói 2: thân thật — Quản trị hệ thống xoá được giấy tờ của chính hồ sơ mình
+  assert.equal(cuaMinh.status, 200, cuaMinh.text);
   // Hồ sơ đã xoá: cổng hồ sơ trả 410 SAU cổng quyền, cho mọi người kể cả Quản trị hệ thống.
   run(`INSERT INTO pty_party_trash (id, party_id, nguon, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES ('thr-khach', ?, 'HO_SO', ?, 'nguoi-xoa', NULL, ?, 'nguoi-xoa', ?, 'nguoi-xoa')`, KHACH, T, T, T);
   for (const [ghe, d] of [[QT, `/api/parties/${KHACH}/documents/${GTN}/xoa`], [SUP, `/api/parties/${KHACH}/documents/${GTN}/xoa`], [SUP, `/api/parties/${KHACH}/documents/${GTN}/khoi-phuc`]] as const) {
@@ -157,10 +162,10 @@ test("Khôi phục và danh sách «Dữ liệu đã xoá»: chỉ ô data.resto
       assert.equal(ma(r), "forbidden");
     }
   }
-  for (const d of DANH_SACH) KHUNG(await goi(w, SUP, "GET", d), `GET ${d}`);
+  for (const d of DANH_SACH) if (conKhung(d)) KHUNG(await goi(w, SUP, "GET", d), `GET ${d}`);
   for (const k of KHOI_PHUC) {
     assert.equal((await goi(w, SUP, "POST", k.khongCo, { lyDo: "Xoá nhầm, lấy lại" })).status, 404, `${k.ten}: mã không có`);
-    KHUNG(await goi(w, SUP, "POST", k.duong, { lyDo: "Xoá nhầm, lấy lại" }), `khôi phục ${k.ten}`);
+    if (conKhung(k.duong)) KHUNG(await goi(w, SUP, "POST", k.duong, { lyDo: "Xoá nhầm, lấy lại" }), `khôi phục ${k.ten}`);
   }
 });
 

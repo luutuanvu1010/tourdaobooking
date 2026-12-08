@@ -108,6 +108,7 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "dispatch", file: "modules/dispatch/repository.ts" },
   { module: "dispatch", file: "modules/dispatch/han-muc-repo.ts" }, // ADR-0032 (kế hoạch 2026-10-23 mục 3c): sổ sự kiện phân công + cài đặt hạn mức Từ chối — EXPLAIN từng câu
   { module: "dispatch", file: "modules/dispatch/ban-hang.ts" }, // ADR-0142 (migration 0138): ô Bán hàng phụ trách, lời mời có ưu tiên, chính sách giờ hành chính — EXPLAIN từng câu
+  { module: "dispatch", file: "modules/dispatch/dia-diem-vuong-repo.ts" }, // ADR-0247 Đ4: «còn vướng» của Xoá địa điểm (phân công đang mở) — nghiêm từ ngày đầu
   { module: "dang-ky", file: "modules/dang-ky/repository.ts" }, // ADR-0206 Đ2 (migration 0170): nghiêm từ ngày đầu — SQL phiếu đăng ký đi qua defineSql + EXPLAIN
   { module: "feedback", file: "modules/feedback/repository.ts" },
   { module: "giao-dien", file: "modules/giao-dien/repository.ts" },
@@ -225,6 +226,8 @@ const NUA_NGHIEM: readonly { module: string; file: string }[] = [
   { module: "orders", file: "modules/orders/xac-nhan-repo.ts" },
   // ADR-0238 Đ1, Đ6 (kế hoạch 2026-12-01 Task 3): Thùng rác của đơn (`ord_order_trash`, migration 0196) — mọi câu qua defineSql + EXPLAIN; đoạn lọc «đơn còn sống» cho câu cũ.
   { module: "orders", file: "modules/orders/thung-rac-repo.ts" },
+  // ADR-0247 Đ4, Đ7: «còn vướng» của Xoá địa điểm (chặng đưa đón còn mở của đơn chưa xong) — mọi câu qua defineSql + EXPLAIN, nửa nghiêm từ ngày đầu.
+  { module: "orders", file: "modules/orders/dia-diem-vuong-repo.ts" },
   // ADR-0058 Đ6: SQL MỚI của `catalog` (hai bảng `ctl_`) chỉ ở tệp này; `repository.ts` cũ còn LEGACY tới CATALOG_LEGACY_HAN.
   { module: "catalog", file: "modules/catalog/nhom-repo.ts" },
   // ADR-0152 Đ1, Đ6 (f): SQL của ba bảng đặc điểm dịch vụ (`ctl_attribute*`, migration 0128) chỉ ở tệp này — bài (f) `src/dac-diem-chi-mot-tep.test.ts` canh phần còn lại.

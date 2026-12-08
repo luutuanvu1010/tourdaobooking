@@ -16,6 +16,8 @@ import { cap, khoi, luoi, thanhViec } from "./khung";
 import { TRANG } from "../src/shared/muc-giao-dien";
 import { initShell, showError } from "./shell";
 import { trangThaiToanTrang } from "./trang-thai-he-thong";
+import { quyenXoaGiayToXe, quyenXoaXe } from "../src/shared/quyen-xoa";
+import { hopXoaCauHinh } from "./xoa-cau-hinh";
 
 const errorEl = byId("error");
 const vungEl = byId("xe");
@@ -62,14 +64,27 @@ function moBang(kind: "add" | "renew" | "fix", opener: HTMLElement, d?: Api.Vehi
   });
 }
 
-/** Hai nút của một giấy tờ («Sửa sai», «Gia hạn»); xe đã ngừng hoặc giấy không hạn thì không có «Gia hạn». */
+/**
+ * ADR-0247: nút «Xoá» (hộp Xoá dùng chung — web/xoa-cau-hinh.ts) chỉ dựng khi CHÍNH hàm quyền của máy chủ cho phép (`quyenXoaXe` / `quyenXoaGiayToXe`); điều kiện «còn vướng» chỉ máy chủ
+ * biết — hộp hiện nguyên câu 409 / 410 máy chủ trả. Giao diện không phải cổng.
+ */
+function nutXoa(tieuDe: string, duong: string, baoXong: string, sauKhiXoa: () => unknown): HTMLButtonElement {
+  const b = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem" }, "Xoá");
+  b.addEventListener("click", () => hopXoaCauHinh({ tieuDe, duong, baoXong, opener: b, nguoi: staff, sauKhiXoa }));
+  return b;
+}
+
+/** Nút của một giấy tờ («Sửa sai», «Gia hạn», «Xoá»); xe đã ngừng hoặc giấy không hạn thì không có «Gia hạn». */
 function nutDong(d: Api.VehicleDocumentDto, ngung: boolean): HTMLButtonElement[] {
   const suaSai = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Sửa sai");
   suaSai.addEventListener("click", () => moBang("fix", suaSai, d));
-  if (!d.expiryDate || ngung) return [suaSai];
-  const giaHan = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Gia hạn");
-  giaHan.addEventListener("click", () => moBang("renew", giaHan, d));
-  return [suaSai, giaHan];
+  const xoa = quyenXoaGiayToXe(staff).duoc
+    ? nutXoa(`Xoá giấy tờ ${d.typeName} của xe ${xe.plateNumber}?`, `${url}/giay-to/${encodeURIComponent(d.id)}/xoa`, `Đã xoá giấy tờ ${d.typeName}.`, napLai)
+    : null;
+  if (xoa) xoa.dataset.action = "xoa-giay-to-xe";
+  const giaHan = !d.expiryDate || ngung ? null : h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Gia hạn");
+  giaHan?.addEventListener("click", () => moBang("renew", giaHan, d));
+  return [suaSai, giaHan, xoa].filter((x): x is HTMLButtonElement => x !== null);
 }
 
 /** Nút «Lịch sử (N)» mở / đóng các dòng cũ ngay dưới giấy tờ (chữ có số đếm nên không viết liền được). */
@@ -126,6 +141,10 @@ function ve(): void {
     ),
     alertEl(tomTat.tone, tomTat.text),
     h("div", { class: "hang", "data-chi": "hep" }, h("a", { class: "nut", "data-cap": "phu", href: sua }, "Sửa thông tin xe")),
+    // ADR-0247: «Xoá» xe — máy chủ tự «Ngừng dùng» trong cùng lô; xoá xong xe rời danh sách nên về trang Xe & giấy tờ.
+    quyenXoaXe(staff).duoc
+      ? h("div", { class: "hang" }, nutXoa(`Xoá xe ${xe.plateNumber}?`, `${url}/xoa`, `Đã xoá xe ${xe.plateNumber}.`, () => location.replace(TRANG.xe.duong)))
+      : null,
   );
 
   // Khối hẹp hơn 800 (điện thoại, máy tính bảng): mỗi giấy một dòng — loại + chip, dòng "Số · cấp · hết hạn", lịch sử mở ngay dưới; nút cuối dòng.
@@ -209,7 +228,7 @@ async function napLai(): Promise<void> {
   ve();
 }
 
-await initShell();
+const staff = await initShell();
 themDay.prepend(icon("plus", 20));
 themDay.addEventListener("click", () => moBang("add", themDay));
 if (!id) {

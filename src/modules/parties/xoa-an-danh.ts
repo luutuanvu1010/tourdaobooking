@@ -76,16 +76,17 @@ export function trangThaiHan(dueAt: string | null, nowIso: string): TrangThaiHan
 }
 
 export type LyDoXoaAnh = "HET_HAN" | "DA_GIA_HAN" | "DA_HUY" | "DA_AN_DANH" | "HET_QUAN_HE" | "PHIEU_DA_XU_LY" | "KHONG_NOI";
-/** Dữ kiện MỘT dòng nối tệp → đối tượng (đọc từ CSDL). Giấy tờ (người hoặc tổ chức): đã huỷ / đã ẩn danh / đã có dòng gia hạn / ngày hết hạn / chủ còn vai mở.
- *  Giấy tờ tổ chức không có cột ẩn danh (R4) nên `daAnDanh` luôn false. Phiếu tự khai: trạng thái. */
+/** Dữ kiện MỘT dòng nối tệp → đối tượng (đọc từ CSDL). Giấy tờ (người hoặc tổ chức): đã huỷ / đã ẩn danh / đã có dòng gia hạn / ngày hết hạn / chủ còn vai mở / đang ở
+ *  «Dữ liệu đã xoá» (`daXoa` — ADR-0247 Đ6: còn lý do giữ, khôi phục là về đủ ảnh; vắng = false). Giấy tờ tổ chức không có cột ẩn danh (R4) nên `daAnDanh` luôn false. Phiếu tự khai: trạng thái. */
 export type LienKetXetAnh =
-  | { loai: "PERSON_DOCUMENT" | "ORG_DOCUMENT"; daHuy: boolean; daAnDanh: boolean; daGiaHan: boolean; hetHanNgay: string | null; coVaiMo: boolean }
+  | { loai: "PERSON_DOCUMENT" | "ORG_DOCUMENT"; daHuy: boolean; daAnDanh: boolean; daGiaHan: boolean; hetHanNgay: string | null; coVaiMo: boolean; daXoa?: boolean }
   | { loai: "SELF_SUBMISSION"; trangThaiPhieu: string };
 
 const THU_TU_LY_DO: readonly LyDoXoaAnh[] = ["HET_QUAN_HE", "DA_AN_DANH", "DA_HUY", "DA_GIA_HAN", "HET_HAN", "PHIEU_DA_XU_LY", "KHONG_NOI"];
 
 function lyDoCuaLienKet(l: LienKetXetAnh, homNay: string): LyDoXoaAnh[] {
   if (l.loai === "SELF_SUBMISSION") return l.trangThaiPhieu === "CHO_XAC_MINH" ? [] : ["PHIEU_DA_XU_LY"];
+  if (l.daXoa === true) return []; // ADR-0247 Đ6
   const ds: LyDoXoaAnh[] = [];
   if (!l.coVaiMo) ds.push("HET_QUAN_HE");
   if (l.daAnDanh) ds.push("DA_AN_DANH");

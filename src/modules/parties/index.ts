@@ -23,6 +23,7 @@ import { normalizePhone } from "../../shared/phone";
 import { route, type AppModule, type Ctx } from "../../shared/router";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA, veKhoiPhucTruoc } from "../../shared/thung-rac";
 import { CHU_HO_SO_DA_XOA } from "../../shared/thung-rac-ho-so";
+import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
 import { cauConNoTraSau, laLoiPhienBanTraSau, type MaKhongTraSau } from "../../shared/tra-sau";
 import type { DonCuaNguoiDatTom, GopHoSoNoi, PartyAccountVerdict, TaiKhoanXacMinh, ViecDoKhiThoiVai } from "../../shared/router";
 import { vnToday } from "../../shared/vn-date";
@@ -1834,7 +1835,7 @@ export const partiesModule: AppModule = {
       return json({ daXoa: kq.daXoa, conLai: kq.loi } satisfies HoSoTepChayLaiResponse);
     }),
 
-    route("GET", "/api/parties", "office", async ({ env, url, staff, taiKhoanXacMinh }) => {
+    route("GET", "/api/parties", "office", async ({ env, url, staff, taiKhoanXacMinh, maCauHinhDaXoa }) => {
       if (!can(staff, "party.view")) return FORBIDDEN_VIEW();
       const kindRaw = url.searchParams.get("kind");
       if (kindRaw && kindRaw !== "PERSON" && kindRaw !== "ORGANIZATION") return error(400, "invalid_input", "Loại hồ sơ lọc không hợp lệ.");
@@ -1842,6 +1843,12 @@ export const partiesModule: AppModule = {
       if (role && !/^[A-Z][A-Z_]{1,29}$/.test(role)) return error(400, "invalid_input", "Mã công việc để lọc không hợp lệ.");
       const location = url.searchParams.get("location") || null;
       if (location && !UUID_RE.test(location)) return error(400, "invalid_input", "Địa điểm lọc không hợp lệ.");
+      // ADR-0247 Đ1: địa điểm ở «Dữ liệu đã xoá» rời mọi ô chọn ⇒ lọc theo nó trả danh sách RỖNG (không 410: đây là bộ lọc của danh sách, không mở bản ghi). Không đọc được ⇒ 503.
+      if (location) {
+        const ddXoa = await maCauHinhDaXoa("dia_diem");
+        if (ddXoa === null) return error(503, "unavailable", CAU_CHUA_KIEM_CAU_HINH.dia_diem);
+        if (ddXoa.has(location)) return json({ parties: [], hasMore: false } satisfies PartyListResponse);
+      }
       const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
       const digits = q.replace(/\D/g, "");
       const limit = intParam(url.searchParams.get("limit"), 30, 1, 100);
@@ -2015,6 +2022,8 @@ export const partiesModule: AppModule = {
       const did = idParam(params, "did", DOC_ID_RE);
       const cu = did ? await findPersonDocument(env.DB, did, id) : null;
       if (!did || !cu) return DOC_NOT_FOUND();
+      const gtXoa = await ctx.chanGhiCauHinhDaXoa("giay_to_nguoi", did); // ADR-0247 Đ7: dòng ở «Dữ liệu đã xoá» ⇒ 410, TRƯỚC 409 «không hiện hành» (dòng đã xoá luôn đã huỷ)
+      if (gtXoa) return gtXoa;
       if (cu.da_xoa === 1) return DOC_ERASED(); // gia hạn từ dòng đã ẩn danh sẽ chép dấu XOA… sang dòng sống mới — chặn; khai giấy tờ mới bằng dòng mới
       const now = new Date();
       const d = await danhMucGiayTo(env.DB, vnToday(now));
@@ -2054,6 +2063,8 @@ export const partiesModule: AppModule = {
       const did = idParam(params, "did", DOC_ID_RE);
       const cu = did ? await findPersonDocument(env.DB, did, id) : null;
       if (!did || !cu) return DOC_NOT_FOUND();
+      const gtXoa = await ctx.chanGhiCauHinhDaXoa("giay_to_nguoi", did); // ADR-0247 Đ7 (trigger xoa_gtn_sua_pty_person_document là lớp hai)
+      if (gtXoa) return gtXoa;
       if (cu.da_xoa === 1) return DOC_ERASED();
       const now = new Date();
       const d = await danhMucGiayTo(env.DB, vnToday(now));
@@ -2113,6 +2124,9 @@ export const partiesModule: AppModule = {
       const did = idParam(params, "did", DOC_ID_RE);
       const row = did ? await findPersonDocumentNumber(env.DB, did, id) : null;
       if (!did || !row) return DOC_NOT_FOUND();
+      // ADR-0247 Đ7: xem đủ số dòng ở «Dữ liệu đã xoá» ⇒ 410 cho mọi ghế, TRƯỚC khi ghi nhật ký xem số — lệnh chỉ ghi audit_log nên không trigger nào chặn thay.
+      const gtXoa = await ctx.chanGhiCauHinhDaXoa("giay_to_nguoi", did);
+      if (gtXoa) return gtXoa;
       if (row.da_xoa === 1) return DOC_ERASED_REVEAL(); // TRƯỚC khi ghi nhật ký xem số: dòng đã ẩn danh chỉ còn dấu, không có số để xem
       if (row.document_number === null) return error(409, "no_number", "Giấy tờ này không có số để xem.");
       await env.DB.batch([auditStatement(env.DB, { staffId: staff.id, action: "party_document_number_viewed", at: new Date().toISOString(), targetType: "party", targetId: id, detail: row.type_name })]);
@@ -2143,6 +2157,8 @@ export const partiesModule: AppModule = {
       const did = idParam(params, "did", DOC_ID_RE);
       const cu = did ? await findPersonDocument(env.DB, did, id) : null;
       if (!did || !cu) return DOC_NOT_FOUND();
+      const gtXoa = await ctx.chanGhiCauHinhDaXoa("giay_to_nguoi", did); // ADR-0247 Đ7: TRƯỚC lô D1 và kho
+      if (gtXoa) return gtXoa;
       if (cu.da_xoa === 1) return DOC_ERASED();
       if (cu.is_current !== 1) return DOC_NOT_CURRENT();
       if (Number(request.headers.get("content-length") ?? "0") > TOI_DA_THAN) return error(413, "file_too_large", "Tệp lớn hơn 10 MB.");
@@ -2205,6 +2221,9 @@ export const partiesModule: AppModule = {
       const acc: PartyAccountVerdict = await ctx.partyAccount(id);
       if (acc.linked && !acc.manageable) return TEP_FORBIDDEN();
       if (!(await findPersonDocument(env.DB, did, id))) return DOC_NOT_FOUND();
+      // ADR-0247: danh sách ảnh của dòng ở «Dữ liệu đã xoá» ⇒ 410 cho mọi ghế (dòng rời mọi màn; ảnh được giữ để khôi phục — Đ6).
+      const gtXoa = await ctx.chanGhiCauHinhDaXoa("giay_to_nguoi", did);
+      if (gtXoa) return gtXoa;
       const ds = await listTepCuaGiayTo(env.DB, id, did);
       return json({ tep: ds.map((r) => ({ id: r.id, loai: r.content_kind, kichThuoc: r.byte_size, taiLuc: r.stored_at })) } satisfies HoSoTepListResponse);
     }),
@@ -2232,6 +2251,8 @@ export const partiesModule: AppModule = {
       // rồi xem. Sau mọi cổng xem, TRƯỚC khi tra tệp, ghi nhật ký, đọc kho.
       const xoa = await ctx.chanGhiHoSoDaXoa(id);
       if (xoa) return xoa;
+      const gtXoa = await ctx.chanGhiCauHinhDaXoa("giay_to_nguoi", did); // ADR-0247: ảnh của dòng ở «Dữ liệu đã xoá» ⇒ 410 (khôi phục trước rồi xem), trước nhật ký và kho
+      if (gtXoa) return gtXoa;
       const tep = await findTepDeTai(env.DB, id, did, tid);
       if (!tep) return TEP_NOT_FOUND();
       await env.DB.batch([
@@ -2564,6 +2585,9 @@ export const partiesModule: AppModule = {
       // ADR-0238 Phần 3 (ruling 1): vai trò (loại đối tác) ở Thùng rác ⇒ 410 TRƯỚC kiểm trạng thái («đã ngưng dùng») và lô (trigger xoa_ld_pty_party_role là lớp hai).
       const loaiXoa = await ctx.chanGhiCauHinhDaXoa("loai_doi_tac", parsed.value.roleTypeCode);
       if (loaiXoa) return loaiXoa;
+      // ADR-0247: vai gắn địa điểm đã xoá ⇒ 410 (trigger xoa_dd_pty_party_role là lớp hai). Không gắn nơi (null) ⇒ cổng bỏ qua.
+      const ddXoa = await ctx.chanGhiCauHinhDaXoa("dia_diem", parsed.value.locationId);
+      if (ddXoa) return ddXoa;
       const loai = await roleTypeOf(env.DB, parsed.value.roleTypeCode);
       const moKTK = moKhongTaiKhoan(parsed.value.roleTypeCode, loai?.group ?? null, acc);
       if (isAccountGroup(loai?.group ?? null) && !moKTK) return ACCOUNT_ROLE();

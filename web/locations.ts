@@ -3,11 +3,13 @@
 // nút «thêm» ở đầu khối, «Sửa» ở cuối dòng; biểu mẫu thêm và sửa mở trong bảng trượt (web/bang-truot.ts), không còn nằm sẵn trên trang.
 import { docChonNhanh } from "../src/shared/chon-nhanh";
 import { moTrang } from "../src/shared/muc-giao-dien";
+import { quyenXoaDiaDiem } from "../src/shared/quyen-xoa";
 import { ApiError, api, type Api } from "./api";
 import { moBangTruot, type BangTruot } from "./bang-truot";
 import { byId, h, replaceChildren } from "./dom";
 import { truong } from "./khung";
 import { initShell, showError } from "./shell";
+import { hopXoaCauHinh } from "./xoa-cau-hinh";
 
 const errorEl = byId("error");
 const listEl = byId("list");
@@ -88,6 +90,24 @@ function zoneOptions(selected: string | null): HTMLElement[] {
 
 const typeOptions = (selected?: string) => types.map((t) => h("option", { value: t.code, selected: t.code === selected }, t.name));
 
+/**
+ * Nút «Xoá» (ADR-0247 Đ1–Đ3): chỉ dựng khi CHÍNH hàm quyền của máy chủ cho phép (có «Quyền xoá» và quản lý địa điểm); máy chủ tự ngưng dùng rồi đưa vào «Dữ liệu đã xoá», còn vướng
+ * thì hộp hiện nguyên câu 409 của máy chủ. Giao diện chỉ ẩn / hiện — máy chủ kiểm lại.
+ */
+function nutXoa(l: Api.LocationDto): HTMLButtonElement | null {
+  if (!quyenXoaDiaDiem(staff).duoc) return null;
+  const nut = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-dia-diem" }, "Xoá");
+  nut.addEventListener("click", () =>
+    hopXoaCauHinh({ tieuDe: `Xoá địa điểm ${l.name}?`, duong: `/api/locations/${l.id}/xoa`, baoXong: `Đã xoá địa điểm ${l.name}.`, opener: nut, nguoi: staff, sauKhiXoa: load }),
+  );
+  return nut;
+}
+/** «Sửa» một mình (giữ nguyên bố cục cũ) hoặc «Sửa» + «Xoá» xếp ngang khi người xem xoá được. */
+function cumViec(l: Api.LocationDto, edit: HTMLButtonElement): HTMLElement {
+  const xoa = nutXoa(l);
+  return xoa ? h("span", { class: "hh-viec" }, edit, xoa) : edit;
+}
+
 /** Dòng của bảng (khối rộng từ 800): mã nằm dưới tên; địa chỉ có cột riêng khi khối rộng từ 1040, hẹp hơn thì nằm dưới tên. */
 function row(l: Api.LocationDto): HTMLElement {
   const edit = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "Sửa");
@@ -101,7 +121,7 @@ function row(l: Api.LocationDto): HTMLElement {
     h("td", { class: "muted", "data-cot-phu": "" }, l.address ?? ""),
     h("td", { "data-so": "" }, String(l.sortOrder)),
     h("td", { "data-so": "" }, l.quickPickOrder === null ? "" : String(l.quickPickOrder)),
-    h("td", null, edit),
+    h("td", null, cumViec(l, edit)),
   );
 }
 
@@ -121,7 +141,7 @@ function card(l: Api.LocationDto): HTMLElement {
       l.active && l.address && h("div", { class: "o-phu" }, l.address),
       l.active && l.quickPickOrder !== null && h("div", { class: "o-phu" }, `Chọn nhanh: số ${l.quickPickOrder}`),
     ),
-    edit,
+    cumViec(l, edit),
   );
 }
 

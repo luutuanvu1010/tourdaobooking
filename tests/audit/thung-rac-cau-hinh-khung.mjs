@@ -173,9 +173,6 @@ export const CHUA_NHAY_CAU_HINH = {};
 /** Route ĐÃ ĐỌC mã và KHÔNG trả tên / mã cấu hình — ghi tay, CHỈ cho route máy không tự xếp được. */
 const THAM_GIA = "tham số giả của khung thử ⇒ 404 / 403 / 409 mọi ghế — byte ảnh / tệp hay bản ghi không thuộc cấu hình, không tên / mã cấu hình";
 export const KHONG_DOC_CAU_HINH = {
-  "GET /api/locations/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Địa điểm dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (không tên / mã dịch vụ, vai trò, cấp, mức)",
-  "GET /api/parties/documents/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Hồ sơ dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (không tên / mã dịch vụ, vai trò, cấp, mức)",
-  "GET /api/van-chuyen/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Vận chuyển dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (không tên / mã dịch vụ, vai trò, cấp, mức)",
   "GET /api/catalog/dac-diem/dem-chua-khai": "chỉ một số đếm ({ soChuaKhai }) — không tên / mã dịch vụ",
   "GET /api/catalog/dem-xung-dot": "chỉ một số đếm ({ conflictCount }) — không tên / mã dịch vụ",
   "GET /api/catalog/groups": "danh sách NHÓM và số dịch vụ hiển thị của nhóm (bỏ dịch vụ đã xoá — Task 3 lần lưu 7) — không tên / mã dịch vụ",

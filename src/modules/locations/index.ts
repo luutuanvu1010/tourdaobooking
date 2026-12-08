@@ -54,7 +54,8 @@ export const locationsModule: AppModule = {
   name: "locations",
   routes: [
     ...thungRacDiaDiemRoutes(), // ADR-0247: Xoá / Khôi phục địa điểm và khối «Địa điểm» của trang «Dữ liệu đã xoá» (thung-rac-route.ts; TEP_ROUTE_PHU)
-    // Mọi tài khoản đăng nhập đọc được danh sách (nhãn không nhạy cảm; người làm việc ngoài hiện trường cũng cần thấy tên nơi).
+    // Mọi tài khoản đăng nhập đọc được danh sách (nhãn không nhạy cảm; người làm việc ngoài hiện trường cũng cần thấy tên nơi). Địa điểm đã xoá KHÔNG có (ADR-0247 Đ1 — lọc ở `listLocations`);
+    // số địa điểm của khu vực (`listVung`) vẫn tính địa điểm đã xoá (ADR-0247 «Hệ quả»).
     route("GET", "/api/locations", "staff", async ({ env }) => {
       const [rows, types, zones] = await Promise.all([listLocations(env.DB), listLocationTypes(env.DB), listVung(env.DB)]);
       return json({ locations: rows.map(toDto), types, zones: zones.map(vungToDto) } satisfies LocationListResponse);
@@ -79,11 +80,14 @@ export const locationsModule: AppModule = {
       return json({ location: toDto((await findLocation(env.DB, id))!) } satisfies LocationResponse, 201, { location: "/locations" });
     }),
 
-    route("PUT", "/api/locations/:id", "admin", async ({ request, env, params, staff }) => {
+    route("PUT", "/api/locations/:id", "admin", async ({ request, env, params, staff, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
       const id = params.id!;
       const current = UUID_RE.test(id) ? await findLocation(env.DB, id) : null;
       if (!current) return NOT_FOUND();
+      // ADR-0247 Đ7: địa điểm đang ở «Dữ liệu đã xoá» ⇒ 410 (lớp hai: trigger xoa_dd_sua_loc_location — router dịch `da_xoa:` ra 410).
+      const daXoa = await chanGhiCauHinhDaXoa("dia_diem", id);
+      if (daXoa) return daXoa;
       const parsed = validateLocationUpdate(await readJson(request));
       if (!parsed.ok) return error(400, "invalid_input", parsed.message);
       if (!(await locationTypeExists(env.DB, parsed.value.locationTypeCode))) return BAD_TYPE();

@@ -94,7 +94,11 @@ export const DA_GAN_CONG_CAU_HINH = {
   "POST /api/catalog/so-ho-tro": ["dich_vu"],
   "POST /api/dang-ky/chinh-sach": ["loai_doi_tac"],
   "POST /api/dang-ky/phieu/:id/duyet": ["loai_doi_tac"],
-  "POST /api/parties/:id/roles": ["loai_doi_tac"],
+  "POST /api/parties/:id/documents/:did/correct": ["giay_to_nguoi"], // ADR-0247 (gói Hồ sơ): bốn cửa ghi giấy tờ của người
+  "POST /api/parties/:id/documents/:did/renew": ["giay_to_nguoi"],
+  "POST /api/parties/:id/documents/:did/reveal": ["giay_to_nguoi"],
+  "POST /api/parties/:id/documents/:did/tep": ["giay_to_nguoi"],
+  "POST /api/parties/:id/roles": ["dia_diem","loai_doi_tac"],
   "POST /api/pricing/cap-mac-dinh": ["cap","loai_doi_tac"],
   "POST /api/pricing/chuong-trinh-phi-don": ["dich_vu"],
   "POST /api/pricing/cung-ung": ["dich_vu"],
@@ -122,6 +126,21 @@ export const DA_GAN_CONG_CAU_HINH = {
   "POST /api/ve/lo/:id/sua-ma-tour": ["dich_vu"],
   "POST /api/ve/lo/:id/ve": ["dich_vu"], // Task 4 (việc hoãn soát Task 2, nhỏ 1): mã dịch vụ lấy GIÁN TIẾP từ lô; vdt_ticket không trigger — cổng là lớp duy nhất
   "PUT /api/catalog/:code": ["dich_vu"], // ADR-0242 Đ2.6: Sửa dịch vụ
+  "PUT /api/van-chuyen/xe/:id": ["xe"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/xe/:id/ban": ["xe"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/xe/:id/ban/:bid/rut": ["xe"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/xe/:id/giay-to": ["xe"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/gia-han": ["giay_to_xe","xe"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/sua-sai": ["giay_to_xe","xe"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/chuyen": ["xe"], // ADR-0247 (gói Vận chuyển)
+  "PUT /api/van-chuyen/chuyen/:id": ["xe"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/chuyen/:id/phan-bo": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/chuyen/:id/them-diem": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/chuyen/:id/cap-nhat-diem": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/chuyen/:id/cuu-ho": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/de-nghi": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/van-chuyen/mau-chang/:code": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
+  "PUT /api/locations/:id": ["dia_diem"], // ADR-0247 (gói Địa điểm): Sửa địa điểm đã xoá ⇒ 410
   "PUT /api/catalog/:code/anh": ["dich_vu"],
   "PUT /api/catalog/:code/chi-tiet": ["dich_vu"],
   "PUT /api/catalog/:code/dac-diem/:attr": ["dich_vu"],
@@ -203,20 +222,16 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/van-chuyen/chang/:legId/bo-danh-dau-goi-bao": DIEU_PHOI,
   "POST /api/van-chuyen/chang/:legId/da-goi-bao": DIEU_PHOI,
   "POST /api/van-chuyen/chinh-sach-dieu-phoi": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/cap-nhat-diem": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/cap-nhat-khach": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/chi-phi/chup-lai": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/chi-phi/dao": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/chi-phi/dieu-chinh": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/chi-phi/gia-thoa-thuan": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/cho-chay-thieu-giay": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/cuu-ho": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/diem/:sid/da-toi": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/doi": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/huy": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/ket-thuc-gian-doan": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/phan-bo": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/bao-huy": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/dieu-chinh": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/don": DIEU_PHOI,
@@ -224,12 +239,10 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/tra": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/vang": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/rut": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/them-diem": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/thu-hoi-xuat-ben": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/thu-tu": DIEU_PHOI,
   "POST /api/van-chuyen/chuyen/:id/xuat-ben": DIEU_PHOI,
   "POST /api/van-chuyen/co-xe": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/de-nghi": DIEU_PHOI,
   "POST /api/van-chuyen/cuoc-cua-toi/:id/diem/:sid/da-toi": DIEU_PHOI,
   "POST /api/van-chuyen/cuoc-cua-toi/:id/hanh-khach": DIEU_PHOI,
   "POST /api/van-chuyen/cuoc-cua-toi/:id/ket-thuc-gian-doan": DIEU_PHOI,
@@ -249,24 +262,16 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/van-chuyen/hang-bang": DIEU_PHOI,
   "POST /api/van-chuyen/loai-giay-to-xe": DIEU_PHOI,
   "POST /api/van-chuyen/ly-do": DIEU_PHOI,
-  "POST /api/van-chuyen/mau-chang/:code": DIEU_PHOI,
   "POST /api/van-chuyen/moc-ra-lenh": DIEU_PHOI,
   "POST /api/van-chuyen/nguong-het-han": DIEU_PHOI,
   "POST /api/van-chuyen/tuyen": DIEU_PHOI,
   "POST /api/van-chuyen/xe": DIEU_PHOI,
-  "POST /api/van-chuyen/xe/:id/ban": DIEU_PHOI,
-  "POST /api/van-chuyen/xe/:id/ban/:bid/rut": DIEU_PHOI,
-  "POST /api/van-chuyen/xe/:id/giay-to": DIEU_PHOI,
-  "POST /api/van-chuyen/xe/:id/giay-to/:did/gia-han": DIEU_PHOI,
-  "POST /api/van-chuyen/xe/:id/giay-to/:did/sua-sai": DIEU_PHOI,
   "PUT /api/orders/:id/ban-hang": DIEU_PHOI,
   "PUT /api/orders/:id/handler": DIEU_PHOI,
-  "PUT /api/van-chuyen/chuyen/:id": DIEU_PHOI,
   "PUT /api/van-chuyen/co-xe/:code": DIEU_PHOI,
   "PUT /api/van-chuyen/loai-giay-to-xe/:code": DIEU_PHOI,
   "PUT /api/van-chuyen/ly-do/:code": DIEU_PHOI,
   "PUT /api/van-chuyen/tuyen/:code": DIEU_PHOI,
-  "PUT /api/van-chuyen/xe/:id": DIEU_PHOI,
   "POST /api/orders/:id/cancel-reason": DON_KHONG_TINH,
   "POST /api/orders/:id/gui-don": DON_KHONG_TINH,
   "POST /api/orders/:id/gui-quan-ly": DON_KHONG_TINH,
@@ -304,10 +309,6 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/parties": HO_SO,
   "POST /api/parties/:id/contacts": HO_SO,
   "POST /api/parties/:id/documents": HO_SO,
-  "POST /api/parties/:id/documents/:did/correct": HO_SO,
-  "POST /api/parties/:id/documents/:did/renew": HO_SO,
-  "POST /api/parties/:id/documents/:did/reveal": HO_SO,
-  "POST /api/parties/:id/documents/:did/tep": HO_SO,
   "POST /api/parties/:id/khoi-phuc": HO_SO,
   "POST /api/parties/:id/merge": HO_SO,
   "POST /api/parties/:id/merge/preview": HO_SO,
@@ -374,7 +375,6 @@ export const KHONG_CHAM_CAU_HINH = {
   "PUT /api/feedback/admin/teams/:id/members/:staffId": NOI_BO,
   "PUT /api/giao-dien": NOI_BO,
   "PUT /api/location-zones/:code": NOI_BO,
-  "PUT /api/locations/:id": NOI_BO,
   "PUT /api/maintenance": NOI_BO,
   "PUT /api/maintenance/content": NOI_BO,
   "PUT /api/tro-ly/bo-nao": NOI_BO,

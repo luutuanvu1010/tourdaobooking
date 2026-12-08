@@ -28,7 +28,8 @@ const TU_XE = "vc_vehicle v LEFT JOIN v_pty_party_label l ON l.id = v.owner_part
 // Xe đang dùng / bảo dưỡng trước, xe đã ngừng sau; trong nhóm theo biển số.
 // ADR-0238 Phần 2 (Task 6 phần 2): danh sách BỎ xe đứng tên hồ sơ ở Thùng rác (view công bố v_pty_party_trash — cạnh van-chuyen → parties) — xe đó luôn đã ngừng (xe chưa ngừng
 // chặn lệnh Xoá chủ xe), để nguyên tới khi khôi phục (cổng ghi Task 6 chặn sửa) và rời màn hình nhờ lọc đọc (khuôn P2-2 «vai, liên hệ, giấy tờ để nguyên»).
-const CHU_XE_CON_SONG = "v.owner_party_id NOT IN (SELECT party_id FROM v_pty_party_trash)";
+// ADR-0247 (Đ1): danh sách cũng BỎ xe đang ở dữ liệu đã xoá (view của chính van-chuyen). FIND_VEHICLE không lọc — route mở thẳng trả 410, lịch sử vẫn tra biển số (Đ5).
+const CHU_XE_CON_SONG = "v.owner_party_id NOT IN (SELECT party_id FROM v_pty_party_trash) AND v.id NOT IN (SELECT vehicle_id FROM v_vc_vehicle_trash)";
 const LIST_VEHICLES = defineSql("van-chuyen", "list_vehicles", `SELECT ${COT_XE} FROM ${TU_XE} WHERE ${CHU_XE_CON_SONG} ORDER BY v.status = 'retired', v.plate_key, v.id`);
 const FIND_VEHICLE = defineSql("van-chuyen", "find_vehicle", `SELECT ${COT_XE} FROM ${TU_XE} WHERE v.id = ?1`);
 // ADR-0048 D1: danh sách xe lọc theo chủ ?1 (câu riêng — không ghép điều kiện động).
@@ -104,14 +105,15 @@ export interface VehicleDocRow {
   updated_at: string;
   is_current: number;
 }
-// Giấy tờ của một xe: hiện hành trước (ngày hết hạn tăng dần, không hạn cuối — quyết định thiết kế 3), rồi dòng lịch sử.
+// Giấy tờ của một xe: hiện hành trước (ngày hết hạn tăng dần, không hạn cuối — quyết định thiết kế 3), rồi dòng lịch sử. ADR-0247 (Đ1): bỏ dòng đang ở dữ liệu đã xoá (luôn đã huỷ —
+// không đổi dòng nào là hiện hành). FIND_VEHICLE_DOC không lọc: cửa ghi trả 410 qua cổng `chanGhiCauHinhDaXoa("giay_to_xe", …)`, lệnh Khôi phục phải tìm được dòng.
 const LIST_VEHICLE_DOCS = defineSql(
   "van-chuyen",
   "list_vehicle_documents",
   `SELECT d.id, d.vehicle_id, d.document_type_code, t.name AS type_name, d.document_number, d.issued_date, d.expiry_date, d.previous_id, d.voided_at, d.updated_at,
           ${HIEN_HANH} AS is_current
    FROM vc_vehicle_document d JOIN vc_vehicle_document_type t ON t.code = d.document_type_code
-   WHERE d.vehicle_id = ?1
+   WHERE d.vehicle_id = ?1 AND d.id NOT IN (SELECT vehicle_document_id FROM v_vc_vehicle_document_trash)
    ORDER BY is_current DESC, d.expiry_date IS NULL, d.expiry_date, t.sort_order, d.created_at, d.id`,
 );
 // Giấy HIỆN HÀNH có ngày hết hạn của mọi xe CHƯA NGỪNG, hạn ≤ ?1 — nguồn cảnh báo ở danh sách xe (canhBaoXe) và của danh sách "sắp hết hạn". Tên chủ xe + cờ

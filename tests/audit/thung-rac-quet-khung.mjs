@@ -275,9 +275,6 @@ export const TRANG_TOAN_QUYEN = {
  * có nhắc nguồn đơn mà thân không mang dữ liệu đơn). Khi không chắc thì GIEO cho route thấy đơn ở S1 rồi ghi PHAI_NHAY (CHUA_NHAY đã rỗng, có bài giữ rỗng — Task 5b), không ghi ở đây. Route có tên mà thấy đơn ở S1 ⇒ đỏ; route máy tự xếp được ⇒ đỏ «thừa».
  */
 export const KHONG_DOC_DON = {
-  "GET /api/locations/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Địa điểm dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (khối của trang «Dữ liệu đã xoá»: xe, giấy tờ, địa điểm — không dữ liệu đơn)",
-  "GET /api/parties/documents/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Hồ sơ dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (khối của trang «Dữ liệu đã xoá»: xe, giấy tờ, địa điểm — không dữ liệu đơn)",
-  "GET /api/van-chuyen/thung-rac": "KHUNG của ADR-0247 (gói NỀN, 8/12/2026): sau cổng data.restore thân trả 503 `chua_dung` — chưa đọc dòng nào, không ghế nào được 2xx nên máy chưa tự xếp được. Gói Vận chuyển dựng thân thật thì dòng này ĐỎ («thừa» hoặc «sai»): xếp lại theo đúng điều route đọc (khối của trang «Dữ liệu đã xoá»: xe, giấy tờ, địa điểm — không dữ liệu đơn)",
   "GET /api/staff/quyen-xoa-theo-vai/xem-truoc": "xem trước công tắc «Quyền xoá» theo vai trò (ADR-0240 L3): đếm tài khoản và quyền, chỉ Toàn quyền, không ghi gì, không nhắc nguồn đơn",
   "GET /api/account/passkeys": "khoá Face ID của chính người gọi (khung thử tắt Face ID ⇒ 503)",
   "GET /api/catalog/:code/anh": "ảnh đại diện của dịch vụ (kho ANH_DICH_VU)",

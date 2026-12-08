@@ -542,14 +542,15 @@ export interface PersonDocRow {
 // ADR-0126 (lát H-5): dòng đã ẨN DANH (erased_at) không còn là "hiện hành" — không gia hạn, không nhận phiếu tự khai, không chép dấu XOA… sang dòng sống mới.
 const HIEN_HANH = "(d.voided_at IS NULL AND d.erased_at IS NULL AND NOT EXISTS (SELECT 1 FROM pty_person_document n WHERE n.previous_id = d.id AND n.voided_at IS NULL))";
 // ?1 = hồ sơ; ?2 = 1 chỉ dòng hiện hành (giấy tờ của tôi — R15 điểm 6). Thứ tự (quyết định thiết kế 3 của bản vẽ): hiện hành trước; trong đó ngày hết hạn
-// tăng dần (đã hết → sắp hết → còn hạn), "không hạn" cuối; rồi thứ tự loại, mốc tạo.
+// tăng dần (đã hết → sắp hết → còn hạn), "không hạn" cuối; rồi thứ tự loại, mốc tạo. ADR-0247 Đ1: dòng ở «Dữ liệu đã xoá» rời danh sách của MỌI màn (văn phòng và «Giấy tờ của tôi»);
+// dòng đã xoá luôn đã huỷ nên không phải tổ tiên của dòng hiện hành nào — chuỗi «Lịch sử (N)» không đứt.
 const LIST_PERSON_DOCS = defineSql(
   "parties",
   "list_person_documents",
   `SELECT d.id, d.document_type_code, t.name AS type_name, d.license_class_code, c.name AS class_name, d.number_key, d.issued_date, d.issued_place, d.expiry_date,
           d.previous_id, d.voided_at, d.updated_at, ${HIEN_HANH} AS is_current, d.erased_at IS NOT NULL AS da_xoa
    FROM pty_person_document d JOIN pty_person_document_type t ON t.code = d.document_type_code LEFT JOIN pty_license_class c ON c.code = d.license_class_code
-   WHERE d.party_id = ?1 AND (?2 = 0 OR ${HIEN_HANH})
+   WHERE d.party_id = ?1 AND (?2 = 0 OR ${HIEN_HANH}) AND NOT EXISTS (SELECT 1 FROM v_pty_person_document_trash x WHERE x.person_document_id = d.id)
    ORDER BY is_current DESC, d.expiry_date IS NULL, d.expiry_date, t.sort_order, d.created_at, d.id`,
 );
 const LIST_DOC_TYPES = defineSql(
@@ -1508,7 +1509,13 @@ const DONG_NOI_PHIEU = (dieuKien: string): string =>
   `EXISTS (SELECT 1 FROM pty_attachment_link l JOIN pty_self_submission s ON l.target_kind = 'SELF_SUBMISSION' AND s.id = l.target_id WHERE l.attachment_id = a.id AND ${dieuKien})`;
 const CHUA_GIA_HAN_NGUOI = "NOT EXISTS (SELECT 1 FROM pty_person_document n WHERE n.previous_id = d.id AND n.voided_at IS NULL)";
 const CHUA_GIA_HAN_TO_CHUC = "NOT EXISTS (SELECT 1 FROM pty_organization_document n WHERE n.previous_id = d.id AND n.voided_at IS NULL)";
+// ADR-0247 Đ6: tệp nối tới giấy tờ đang ở «Dữ liệu đã xoá» (người hoặc tổ chức) CÒN lý do giữ — khôi phục là về đủ ảnh. Đứng trong GIU_ANH nên phủ cả câu đọc lẫn lính gác lúc bấm.
+// Lô ẩn danh (AN_DANH_TEP) không đi qua đây: yêu cầu xoá dữ liệu cá nhân vẫn xoá ảnh (Hiến chương 5.24).
+const NOI_GIAY_TO_DA_XOA = `EXISTS (SELECT 1 FROM pty_attachment_link l WHERE l.attachment_id = a.id AND (
+     (l.target_kind = 'PERSON_DOCUMENT' AND l.target_id IN (SELECT x.person_document_id FROM v_pty_person_document_trash x))
+  OR (l.target_kind = 'ORG_DOCUMENT' AND l.target_id IN (SELECT x.organization_document_id FROM v_pty_organization_document_trash x))))`;
 const GIU_ANH = (n: number): string => [
+  NOI_GIAY_TO_DA_XOA,
   DONG_NOI_NGUOI(`d.voided_at IS NULL AND d.erased_at IS NULL AND ${CHUA_GIA_HAN_NGUOI} AND (d.expiry_date IS NULL OR d.expiry_date >= ?${n}) AND ${VAI_CON(n)}`),
   DONG_NOI_TO_CHUC(`d.voided_at IS NULL AND ${CHUA_GIA_HAN_TO_CHUC} AND (d.expiry_date IS NULL OR d.expiry_date >= ?${n}) AND ${VAI_CON(n)}`),
   DONG_NOI_PHIEU("s.status = 'CHO_XAC_MINH'"),
