@@ -1,6 +1,6 @@
 # ADR-0244 — «Xem như vai trò» mang «Quyền xoá» theo công tắc của vai đó
 
-- **Trạng thái:** **proposed** 2026-12-08 — AI soạn, không tự duyệt (Hiến pháp N3). Chủ dự án đã trả lời câu hỏi dẫn tới quyết định này, nguyên văn: *«Duyệt cả ba»* (trả lời ba câu của đặc tả `docs/superpowers/specs/2026-12-08-nut-xoa-va-chi-dan-khi-vuong.md`, câu 1: «Chế độ «Xem như vai trò» có mang «Quyền xoá» theo công tắc của vai đó không? Khuyến nghị: có»). Theo tiền lệ ADR-0238 (trả lời câu hỏi khác với duyệt ADR), ADR này cần câu duyệt riêng ở cuối tệp trước khi nhập vào bản chính.
+- **Trạng thái:** **accepted** 2026-12-08 — chủ dự án, nguyên văn: *«Duyệt, nhưng điều chỉnh lại thông báo lúc xóa…»* (gõ ở khung trò chuyện, trả lời câu hỏi «Duyệt ADR-0244 để nhập bản 3.80?»; vế sau là việc riêng về câu hộp Xoá, làm cùng bản 3.80). Lịch sử: **proposed** 2026-12-08 — AI soạn, không tự duyệt (Hiến pháp N3). Chủ dự án đã trả lời câu hỏi dẫn tới quyết định này, nguyên văn: *«Duyệt cả ba»* (trả lời ba câu của đặc tả `docs/superpowers/specs/2026-12-08-nut-xoa-va-chi-dan-khi-vuong.md`, câu 1: «Chế độ «Xem như vai trò» có mang «Quyền xoá» theo công tắc của vai đó không? Khuyến nghị: có»). Theo tiền lệ ADR-0238 (trả lời câu hỏi khác với duyệt ADR), ADR này cần câu duyệt riêng ở cuối tệp trước khi nhập vào bản chính.
 - **Loại:** việc lớn (quyền hiệu lực của phiên). **Cửa:** hai chiều (không migration, không dữ liệu nào đổi).
 - **Số quyết định chạm quyền/dữ liệu trong lượt duyệt:** 1.
 - **Xây trên lỗ đang hở:** không.
