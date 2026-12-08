@@ -33,11 +33,9 @@ export const CAU_RA_DON_TUNG_DON = `SELECT o.order_code AS ma_don, date(o.create
 export const CAU_CHOT = `SELECT ${Object.entries(CHOT).map(([k, b]) => `(SELECT count(*) FROM ${b}) AS ${k}`).join(", ")}`;
 export const CAU_LUOC_DO = "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type, name";
 const laBangCuaD1 = (ten) => ten.startsWith("sqlite_") || ten.startsWith("_cf_") || ten === "d1_migrations";
-/** Câu đếm số dòng của từng bảng, chia lô 40 bảng một câu (tránh câu ghép quá dài). */
+/** Câu đếm số dòng, MỖI BẢNG MỘT CÂU. Không ghép bằng UNION: D1 đặt trần rất thấp cho số vế của câu ghép («too many terms in compound SELECT», gặp khi chạy thử 8/12). */
 export function cauDemBang(bang) {
-  const lo = [];
-  for (let i = 0; i < bang.length; i += 40) lo.push(bang.slice(i, i + 40).map((b) => `SELECT '${b}' AS bang, count(*) AS n FROM "${b}"`).join(" UNION ALL "));
-  return lo;
+  return bang.map((b) => `SELECT '${b}' AS bang, count(*) AS n FROM "${b}"`);
 }
 /** Dấu vân tay lược đồ: đếm theo loại và một mã băm trên toàn bộ câu định nghĩa (bảng, trigger, view, chỉ mục). Bỏ bảng riêng của D1. */
 export function vanTayLuocDo(dong) {
@@ -74,8 +72,10 @@ export function chupDem(doc, db) {
 
 // ---- (c) Khoá tệp ảnh còn nằm trong kho tệp (chưa bị dọn): ảnh bàn giao, ảnh biên lai, ảnh khoản nộp. ----
 export const CAU_KHOA_ANH = [
-  "SELECT 'tourdao-sales-anh-ban-giao' AS kho, thumb_key AS khoa FROM abg_photo WHERE r2_deleted_at IS NULL UNION ALL SELECT 'tourdao-sales-anh-ban-giao', view_key FROM abg_photo WHERE r2_deleted_at IS NULL",
-  "SELECT 'tourdao-sales-bien-lai' AS kho, storage_key AS khoa FROM bil_receipt_proof WHERE r2_deleted_at IS NULL UNION ALL SELECT 'tourdao-sales-bien-lai', storage_key FROM bil_remittance_proof WHERE r2_deleted_at IS NULL",
+  "SELECT 'tourdao-sales-anh-ban-giao' AS kho, thumb_key AS khoa FROM abg_photo WHERE r2_deleted_at IS NULL",
+  "SELECT 'tourdao-sales-anh-ban-giao' AS kho, view_key AS khoa FROM abg_photo WHERE r2_deleted_at IS NULL",
+  "SELECT 'tourdao-sales-bien-lai' AS kho, storage_key AS khoa FROM bil_receipt_proof WHERE r2_deleted_at IS NULL",
+  "SELECT 'tourdao-sales-bien-lai' AS kho, storage_key AS khoa FROM bil_remittance_proof WHERE r2_deleted_at IS NULL",
 ];
 
 function chay(db, persist, sql) {

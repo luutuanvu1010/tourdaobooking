@@ -121,7 +121,8 @@ try {
     ketQua.viPhamMoiDoXoa = viPhamMoi.length ? viPhamMoi.join(", ") : "(không)";
     if (soatSau.viPham.length) ketQua.viPhamConLai = soatSau.viPham.join(", ");
     dat = ap.status === 0 && lech.length === 0 && soLoiKhoaNgoai === 0 && soatSau.ma === 0;
-    if (dat && giu) { cpSync(db, resolve(giu), { recursive: true }); ketQua.daGiu = resolve(giu); }
+    // `--giu` (chỉ dữ liệu mẫu): chép bản đã xoá ra để chạy tiếp các phép thử sau khi xoá, kể cả khi soát còn vi phạm có từ trước.
+    if (giu && ap.status === 0) { cpSync(db, resolve(giu), { recursive: true }); ketQua.daGiu = resolve(giu); }
   }
 } catch (e) {
   khongChayDuoc = true;

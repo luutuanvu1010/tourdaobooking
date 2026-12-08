@@ -25,7 +25,9 @@ type Tran = Record<string, number>;
 interface KetQuaSinh { sql: string; bangXoa: string[]; trigger: string[] }
 
 const GOC_KHO = fileURLToPath(new URL("..", import.meta.url));
-const sinh = (tran: Tran): KetQuaSinh => sinhTepXoa({ tran }) as KetQuaSinh;
+// Máy sinh chỉ ĐỌC lược đồ (sqlite_master, PRAGMA), nên mọi bài dùng chung một cơ sở dữ liệu đã dựng: dựng lại từ 200 tệp migration mỗi lần gọi mất khoảng 2,5 giây.
+let dbSinh: DatabaseSync;
+const sinh = (tran: Tran): KetQuaSinh => sinhTepXoa({ tran, db: dbSinh }) as KetQuaSinh;
 const TRAN_LON: Tran = Object.fromEntries(Object.keys(CHOT as Record<string, string>).map((k) => [k, 1_000_000]));
 
 // Phụ lục ADR-0245 (đo 2026-12-08, lược đồ tới migration 0201). Máy dò ra khác danh sách này ⇒ đỏ: phạm vi xoá là việc chủ duyệt, không tự nở.
@@ -164,9 +166,9 @@ before(() => {
   assert.deepEqual(luocDo(db), luocDoGoc, "bộ gieo phải đặt lại mọi trigger nguyên văn");
   assert.deepEqual(moiDong(db, "PRAGMA foreign_key_check"), [], "dữ liệu gieo phải sạch khoá ngoại");
   db.exec(`VACUUM INTO '${tepGoc.replaceAll("'", "''")}'`);
-  db.close();
+  dbSinh = db; // lược đồ của nó giống hệt lược đồ gốc (vừa so ở trên)
 });
-after(() => rmSync(thuMucTam, { recursive: true, force: true }));
+after(() => { dbSinh.close(); rmSync(thuMucTam, { recursive: true, force: true }); });
 const moBan = (): DatabaseSync => {
   const tep = join(thuMucTam, `ban-${++soBan}.sqlite`);
   copyFileSync(tepGoc, tep);
@@ -318,9 +320,9 @@ test("chốt chặn: một trong sáu số đếm vượt trần thì dừng tr�
 });
 
 test("máy sinh từ chối trần thiếu hoặc không phải số nguyên không âm", () => {
-  assert.throws(() => sinhTepXoa({ tran: { ...TRAN_LON, don: undefined } }), /thiếu trần don/);
-  assert.throws(() => sinhTepXoa({ tran: { ...TRAN_LON, cap: -1 } }), /thiếu trần cap/);
-  assert.throws(() => sinhTepXoa({ tran: { ...TRAN_LON, chuyen: "12; DROP" } }), /thiếu trần chuyen/);
+  assert.throws(() => sinhTepXoa({ tran: { ...TRAN_LON, don: undefined }, db: dbSinh }), /thiếu trần don/);
+  assert.throws(() => sinhTepXoa({ tran: { ...TRAN_LON, cap: -1 }, db: dbSinh }), /thiếu trần cap/);
+  assert.throws(() => sinhTepXoa({ tran: { ...TRAN_LON, chuyen: "12; DROP" }, db: dbSinh }), /thiếu trần chuyen/);
 });
 
 test("tệp đã lưu trong kho khớp đúng máy sinh trên lược đồ hiện tại", () => {
@@ -336,7 +338,11 @@ const dem6 = (db: DatabaseSync): LanDem => chupDem(docTrong(db), "thử") as Lan
 test("lệnh chỉ đọc: mọi câu là SELECT, chạy được trên lược đồ đầy đủ; câu khác bị chặn trước khi gửi", () => {
   const db = moBan();
   const moiCau = [CAU_CHOT, CAU_LUOC_DO, CAU_RA_DON_GOM, CAU_RA_DON_TUNG_DON, ...(CAU_KHOA_ANH as string[]), ...(cauDemBang(tenBang(db)) as string[])] as string[];
-  for (const c of moiCau) { assert.match(c, /^SELECT\b/); assert.doesNotThrow(() => docTrong(db)(c), c.slice(0, 60)); }
+  for (const c of moiCau) {
+    assert.match(c, /^SELECT\b/);
+    assert.ok(!/\b(UNION|INTERSECT|EXCEPT)\b/i.test(c), `không dùng câu ghép (D1 đặt trần thấp cho số vế): ${c.slice(0, 60)}`);
+    assert.doesNotThrow(() => docTrong(db)(c), c.slice(0, 60));
+  }
   for (const xau of ["DELETE FROM orders", "SELECT 1; DROP TABLE orders", "UPDATE orders SET total = 0", "PRAGMA foreign_keys = OFF", "SELECT 1; INSERT INTO staff DEFAULT VALUES"]) assert.throws(() => chiDoc(xau), /chỉ được gửi câu SELECT/, xau);
   db.close();
 });
