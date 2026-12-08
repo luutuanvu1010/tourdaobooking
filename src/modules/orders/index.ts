@@ -14,6 +14,7 @@ import type { NhapThanhVienResponse } from "../../shared/contracts";
 import { UUID_RE, error, intParam, json, readJson, trangDon } from "../../shared/http";
 import { apCongTacAnKhach } from "../../shared/an-thong-tin-khach";
 import { can, seesOnlyAssignedOrders, type PermissionHolder } from "../../shared/permissions";
+import { lamThayBenDat } from "../../shared/cong-no-dai-ly";
 import { keToanThuan } from "../../shared/no-doi-tac-ke-toan";
 import { donDaiLyTrongTap } from "./gia-dai-ly";
 import { CAU_CHUA_KIEM_DUOC_VE_DA_DUNG, CAU_DUOI_SO_VE_DA_DUNG, chanDoiTacHuy, chanDoiTacSuaSoKhach, dichLoiDuoiSoVeDaDung } from "../../shared/chan-doi-tac-huy";
@@ -1611,7 +1612,7 @@ export const ordersModule: AppModule = {
       return json({ order: taoXong, ...(await phanHoiMoc(env.DB, id, taoXong, moc)) } satisfies OrderResponse, 201, { location: trangDon(id) });
     }),
 
-    route("GET", "/api/orders/:id", "orders", async ({ env, params, staff, isAssigned, isSalesOwner, mocToiThieu, banHang, veDaMoCuaDon, traSauCuaDon, laQuanLyCuaBen, cheDoThanhVien, benDangThayMat, tuCachCuaToi }) => {
+    route("GET", "/api/orders/:id", "orders", async ({ env, params, staff, isAssigned, isSalesOwner, mocToiThieu, banHang, veDaMoCuaDon, traSauCuaDon, laQuanLyCuaBen, cheDoThanhVien, benDangThayMat, tuCachCuaToi, doiTacTuGhiDuoc }) => {
       if (!UUID_RE.test(params.id!)) return NOT_FOUND();
       // ADR-0049 I31: kèm mốc tối thiểu đang hiệu lực (biểu mẫu cảnh báo trước khi xác nhận) — đọc không bị chặn khi chưa có mốc (null).
       const [order, assigned, laBanHang, moc] = await Promise.all([loadOrderView(env.DB, params.id!, xemDuDatGap(staff)), isAssigned(params.id!), isSalesOwner(params.id!), mocToiThieu()]);
@@ -1706,6 +1707,10 @@ export const ordersModule: AppModule = {
         canhBaoGiamGia: await canhBaoGiamGiaCuaDon(), xacNhan, laBanHangPhuTrach: laBanHang,
         thanhVien: await thanhVienTrenDon(env.DB, staff, order, ngoaiLeToChuc, thayNhap, { cheDoThanhVien, laQuanLyCuaBen, benDangThayMat, assigned }), // Task 17: nút thành viên / người quản lý ở trang đơn (chỉ đọc)
         ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" ? { traSau: await traSauTrenDon(traSauCuaDon, staff, order) } : {}),
+        // ADR-0246 Đ1, Đ2: người xem làm thay bên đặt được (giao diện hiện nút mở phiếu công nợ) — chỉ đơn đối tác đã xác nhận có bên đặt, người xem không giữ quyền Đối tác;
+        // `duocGiao` = người phụ trách (`assigned`), KHÔNG Bán hàng phụ trách. Không có thì không trả khoá. Máy chủ vẫn kiểm lại ở route phiếu và route ghi thay.
+        ...(!holdsPartner(staff) && order.status === "confirmed" && order.bookerPartyId !== null && order.bookerLaDoiTac
+          && lamThayBenDat({ nguoi: staff, nguoiLapId: order.staffId, duocGiao: assigned, doiTacTuGhi: await doiTacTuGhiDuoc(order.staffId, order.bookerPartyId) }) ? { lamThayBenDat: true as const } : {}),
         ...(holdsPartner(staff) ? await coVeDaMoTrenDon(veDaMoCuaDon, order.id) : {}), // ADR-0170 Đ3: chỉ để giao diện ẩn nút Huỷ (không đọc được ⇒ bỏ khoá, nút còn và máy chủ nói «chưa kiểm tra được»); máy chủ vẫn chặn ở hai đường huỷ
         // ADR-0142: Bán hàng người lập đã mời — CHỈ người lập đơn nháp thấy (tên + mã tài khoản để chọn lại), và chỉ khi người đó còn mời được.
         ...(order.status === "draft" && order.staffId === staff.id ? { banHangMoi: await banHangMoiCuaNhap(env.DB, banHang, order.id) } : {}),

@@ -71,7 +71,8 @@ const CHO_TAT_CA = defineSql(
   `SELECT a.id, a.order_id, ol.order_code, pl.display_name AS dai_ly, a.amount, a.transfer_date, a.created_at,
      EXISTS (SELECT 1 FROM bil_payment_receipt r JOIN bil_receipt_recon d ON d.receipt_id = r.id AND d.kind_code = 'DECLARED'
              WHERE r.order_id = a.order_id AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt y WHERE y.reverses_id = r.id)
-               AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon c WHERE c.receipt_id = r.id AND c.kind_code = 'CONFIRMED')) AS co_cong_ty_cho,
+               AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon c WHERE c.receipt_id = r.id AND c.kind_code = 'CONFIRMED')
+               AND NOT (${dkLanThuKem("a", "r")})) AS co_cong_ty_cho,
      (SELECT k.amount FROM bil_payment_receipt k JOIN bil_receipt_recon kd ON kd.receipt_id = k.id AND kd.kind_code = 'DECLARED'
       WHERE ${dkLanThuKem("a", "k")} AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt y WHERE y.reverses_id = k.id)
         AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon kc WHERE kc.receipt_id = k.id AND kc.kind_code = 'CONFIRMED')) AS khach_da_tra_kem

@@ -885,3 +885,45 @@ test("Phán quyết B2-R13: route ghi thay từ chối bằng câu riêng; route
   const dt = await ghiNop(w, id, 800_000, 1_000_000, {}, LAI);
   assert.equal(dt.json.error.message, "Tài khoản này không ghi được khoản nộp cho đơn này. Chỉ đại lý đặt đơn ghi được, trên phiếu công nợ của đơn.");
 });
+
+// ---- ADR-0246 (kế hoạch bản 2 Task 4): cờ `lamThayBenDat` của chi tiết đơn; phán quyết B2-R16: cờ «còn Công ty thu chờ» của danh sách khoản nộp chờ ----
+const chiTiet = async (w: W, id: string, as: string) => {
+  const r = await w.call("GET", `/api/orders/${id}`, { as });
+  assert.equal(r.status, 200, r.text);
+  return r.json;
+};
+
+test("ADR-0246 Task 4: GET /api/orders/:id có lamThayBenDat === true cho Bán hàng lập đơn (bên đặt chưa có tài khoản, hoặc đối tác đang có tài khoản mà văn phòng lập giùm); không có khoá với người khác, đơn nháp, đơn đối tác tự lập, tài khoản giữ quyền Đối tác", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  assert.equal((await chiTiet(w, id, A)).lamThayBenDat, true);
+  assert.equal((await chiTiet(w, id, ACC)).lamThayBenDat, true, "Kế toán mọi đơn");
+  const giup = await donVanPhong(w, BEN);
+  assert.equal((await chiTiet(w, giup, A)).lamThayBenDat, true, "lập giùm đối tác đang có tài khoản");
+  assert.equal(Object.hasOwn(await chiTiet(w, id, B), "lamThayBenDat"), false, "Bán hàng khác");
+  w.sqlite.prepare(`INSERT INTO dsp_sales_owner (id, order_id, party_id, valid_from_at, valid_to_at, created_at, created_by, updated_at, updated_by, closed_by) VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, NULL, NULL)`)
+    .run(crypto.randomUUID(), id, `pty-${B}`, AT0, AT0, AT0);
+  assert.equal(Object.hasOwn(await chiTiet(w, id, B), "lamThayBenDat"), false, "Bán hàng phụ trách (ADR-0142) không");
+  nguoiPhuTrach(w, id, LAI);
+  assert.equal(Object.hasOwn(await chiTiet(w, id, LAI), "lamThayBenDat"), false, "tài khoản giữ quyền Đối tác (lai) đang phụ trách đơn");
+  const nhap = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: BEN_LE, paymentTerm: "PREPAID", services: [svc("ZA1", inDays(3))] } });
+  assert.equal(nhap.status, 201, nhap.text);
+  assert.equal(Object.hasOwn(await chiTiet(w, nhap.json.order.id, A), "lamThayBenDat"), false, "đơn nháp");
+  const tuLap = await donDaiLy(w);
+  assert.equal(Object.hasOwn(await chiTiet(w, tuLap, ACC), "lamThayBenDat"), false, "đơn do tài khoản Đối tác bên đặt tự lập");
+  assert.equal(Object.hasOwn(await chiTiet(w, tuLap, PARTNER), "lamThayBenDat"), false, "chính tài khoản Đối tác");
+});
+
+test("Phán quyết B2-R16: danh sách khoản nộp chờ — lời khai ghi KÈM khoản nộp không làm bật cờ «còn Công ty thu chờ»; lời khai khác của đơn vẫn bật", async () => {
+  const w = await dung();
+  const mot = await donGhiThay(w);
+  const hai = await donVanPhong(w, BEN_LE);
+  assert.equal((await w.call("POST", `/api/orders/${hai}/payments`, { as: A, body: { soTien: 400_000, hinhThuc: "CASH", nguoiThu: "ben_dat" } })).status, 201);
+  assert.equal((await ghiThay(w, hai, 800_000, 600_000)).status, 201);
+  const ds = (await w.call("GET", "/api/ledger/khoan-nop-cho", { as: ACC })).json.ds as { orderId: string; coCongTyCho: boolean; khachDaTraKem: number | null }[];
+  const d1 = ds.find((d) => d.orderId === mot.id)!;
+  assert.deepEqual([d1.coCongTyCho, d1.khachDaTraKem], [false, 1_000_000]);
+  const d2 = ds.find((d) => d.orderId === hai)!;
+  assert.deepEqual([d2.coCongTyCho, d2.khachDaTraKem], [true, 600_000]);
+});

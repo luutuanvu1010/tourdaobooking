@@ -834,6 +834,8 @@ export interface DongLichSuSoKhachDto {
  * `lichSuSoKhach` (ADR-0114 D2): lịch sử số khách đủ dòng — CHỈ khi người xem qua `order.history.view` với đơn này (cùng điều kiện khối `history`), còn lại null. Luôn có mặt.
  */
 export interface OrderDetailResponse {
+  /** ADR-0246 Đ1, Đ2: người xem làm thay bên đặt được ở đơn này (xem phiếu công nợ, ghi thay khoản nộp). Vắng = không. */
+  lamThayBenDat?: true;
   order: OrderDetailDto; history: AuditEntryDto[]; canModify: boolean; mocToiThieuPhut: number | null; suaSoKhach: SuaSoKhachDichVuDto[] | null;
   canhBaoKhuyenMai: string | null; lichSuSoKhach: DongLichSuSoKhachDto[] | null;
   /**

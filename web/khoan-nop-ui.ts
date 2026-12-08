@@ -8,7 +8,7 @@ import { regroupMoney, setMoneyValue } from "./money-input";
 import { oMaGiaoDich } from "./o-ma-giao-dich";
 import { ACCEPT_ANH_PDF, chuanBiBienLai } from "./thu-nho-anh";
 import { NHAN_O_BIEN_LAI, NHAN_XEM_BIEN_LAI, cauTrangThaiBienLai } from "../src/shared/bien-lai";
-import { NHAN_TRANG_THAI_NOP, NUT_DA_CHUYEN_TIEN, TEN_KHOAN_NOP, dongKhachDaTra, duongBienLaiNop } from "../src/shared/cong-no-dai-ly";
+import { NHAN_TRANG_THAI_NOP, NUT_DA_CHUYEN_TIEN, NUT_GHI_THAY, TEN_KHOAN_NOP, dongKhachDaTra, dongKhachDaTraDoiTac, duongBienLaiNop } from "../src/shared/cong-no-dai-ly";
 import { ngayDayDu, vnToday } from "../src/shared/vn-date";
 
 const loiCua = (err: unknown): string => (err instanceof ApiError ? err.message : "Không gửi được — kiểm tra mạng rồi thử lại.");
@@ -93,12 +93,17 @@ function dongKhoan(orderId: string, k: Api.KhoanNopDto, xacNhanDuoc: boolean, ta
     li.append(form);
     o.focus();
   });
-  li.append(h("div", { class: "handler-actions" }, nhan, tu), loi);
+  // ADR-0246 Đ4: lời khai «Khách đã trả đối tác» ghi kèm khoản này được công nhận CÙNG lần bấm «Xác nhận đã nhận» — hiện ngay trên nút để Kế toán thấy trước khi bấm.
+  const kem = k.khachDaTraKem != null ? h("p", { "data-khoi": "khach-da-tra-kem" }, h("strong", null, dongKhachDaTraDoiTac(vnd(k.khachDaTraKem)))) : null;
+  li.append(...(kem ? [kem] : []), h("div", { class: "handler-actions" }, nhan, tu), loi);
   return li;
 }
 
-/** Form «Đã chuyển tiền» (Đ2 mục 4, 9): số tiền (điền sẵn số còn được nộp, sửa được), ngày chuyển, dòng «Khách đã trả bạn X ₫» (máy chủ tính), ảnh biên lai BẮT BUỘC. */
-function formNop(orderId: string, nop: Api.PhieuNopDto, wrap: HTMLElement, mo: HTMLElement, taiLai: () => void): HTMLFormElement {
+/**
+ * Form «Đã chuyển tiền» (Đ2 mục 4, 9): số tiền (điền sẵn số còn được nộp, sửa được), ngày chuyển, dòng «Khách đã trả bạn X ₫» (máy chủ tính), ảnh biên lai BẮT BUỘC.
+ * `thay` (ADR-0246 Đ3): văn phòng ghi thay — nút «Ghi đối tác đã chuyển tiền», dòng «Khách đã trả đối tác X ₫», gửi tới `…/khoan-nop-thay`; mọi ô khác như của đối tác.
+ */
+function formNop(orderId: string, nop: Api.PhieuNopDto, wrap: HTMLElement, mo: HTMLElement, taiLai: () => void, thay = false): HTMLFormElement {
   const so = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", id: "nop-so-tien" }) as HTMLInputElement;
   setMoneyValue(so, nop.tran);
   so.addEventListener("input", () => regroupMoney(so));
@@ -106,7 +111,9 @@ function formNop(orderId: string, nop: Api.PhieuNopDto, wrap: HTMLElement, mo: H
   const ngay = h("input", { type: "date", id: "nop-ngay", value: homNay, max: homNay }) as HTMLInputElement;
   const anh = h("input", { type: "file", accept: ACCEPT_ANH_PDF, id: "nop-bien-lai" }) as HTMLInputElement;
   const X = nop.khachDaTra ?? 0;
-  const gui = h("button", { type: "submit", class: "nut", "data-cap": "chinh", "data-action": "da-chuyen-tien-gui" }, NUT_DA_CHUYEN_TIEN);
+  const gui = thay
+    ? h("button", { type: "submit", class: "nut", "data-cap": "chinh", "data-action": "ghi-thay-gui" }, NUT_GHI_THAY)
+    : h("button", { type: "submit", class: "nut", "data-cap": "chinh", "data-action": "da-chuyen-tien-gui" }, NUT_DA_CHUYEN_TIEN);
   const thoi = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Thôi");
   const loi = h("p", { class: "alert danger", role: "alert", hidden: true });
   const baoLoi = (cau: string) => {
@@ -118,8 +125,8 @@ function formNop(orderId: string, nop: Api.PhieuNopDto, wrap: HTMLElement, mo: H
     { class: "stack", "data-khoi": "form-nop" },
     h("label", { for: "nop-so-tien" }, `Số tiền đã chuyển (còn phải nộp ${vnd(nop.tran)})`, so),
     h("label", { for: "nop-ngay" }, "Ngày chuyển", ngay),
-    X > 0 ? h("p", { "data-khoi": "khach-da-tra" }, h("strong", null, dongKhachDaTra(vnd(X)))) : null,
-    X > 0 ? h("p", { class: "muted" }, "Gửi khoản này cũng ghi nhận số tiền trên là khách đã trả cho bạn.") : null,
+    X > 0 ? h("p", { "data-khoi": "khach-da-tra" }, h("strong", null, thay ? dongKhachDaTraDoiTac(vnd(X)) : dongKhachDaTra(vnd(X)))) : null,
+    X > 0 && !thay ? h("p", { class: "muted" }, "Gửi khoản này cũng ghi nhận số tiền trên là khách đã trả cho bạn.") : null,
     h("label", { for: "nop-bien-lai" }, NHAN_O_BIEN_LAI, anh),
     loi,
     h("div", { class: "handler-actions" }, gui, thoi),
@@ -142,7 +149,7 @@ function formNop(orderId: string, nop: Api.PhieuNopDto, wrap: HTMLElement, mo: H
         return baoLoi(bl.loi);
       }
       const than: Api.KhoanNopRequest = { soTien, ngayChuyen: ngay.value, khachDaTra: X, bienLai: bl };
-      await api(`/api/orders/${encodeURIComponent(orderId)}/khoan-nop`, { method: "POST", body: than });
+      await api(`/api/orders/${encodeURIComponent(orderId)}/${thay ? "khoan-nop-thay" : "khoan-nop"}`, { method: "POST", body: than });
       taiLai();
     } catch (err) {
       gui.disabled = false;
@@ -154,14 +161,18 @@ function formNop(orderId: string, nop: Api.PhieuNopDto, wrap: HTMLElement, mo: H
 
 /** Khối khoản nộp của phiếu. `null` khi không có gì để hiện (không khoản nào, không bấm được). `taiLai` mở lại phiếu với số mới. */
 export function khoiKhoanNop(orderId: string, nop: Api.PhieuNopDto | undefined, taiLai: () => void): HTMLElement | null {
-  if (!nop || (nop.khoan.length === 0 && !nop.ghiDuoc)) return null;
+  if (!nop || (nop.khoan.length === 0 && !nop.ghiDuoc && !nop.ghiThay)) return null;
   const ds = nop.khoan.length ? h("ul", { class: "pay-list", "data-khoi": "khoan-nop" }, ...nop.khoan.map((k) => dongKhoan(orderId, k, nop.xacNhanDuoc, taiLai))) : null;
   let nut: HTMLElement | null = null;
-  if (nop.ghiDuoc) {
+  // ADR-0246 Đ1: một lần chuyển chỉ một nơi ghi — máy chủ không bao giờ bật cả hai cờ; `ghiDuoc` (đối tác tự ghi) xét trước.
+  const thay = !nop.ghiDuoc && nop.ghiThay === true;
+  if (nop.ghiDuoc || thay) {
     const wrap = h("div", { "data-khoi": "nop-wrap" });
-    const mo = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "da-chuyen-tien" }, NUT_DA_CHUYEN_TIEN);
+    const mo = thay
+      ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "ghi-thay" }, NUT_GHI_THAY)
+      : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "da-chuyen-tien" }, NUT_DA_CHUYEN_TIEN);
     mo.addEventListener("click", () => {
-      replaceChildren(wrap, formNop(orderId, nop, wrap, mo, taiLai));
+      replaceChildren(wrap, formNop(orderId, nop, wrap, mo, taiLai, thay));
       (wrap.querySelector("#nop-so-tien") as HTMLInputElement | null)?.focus();
     });
     replaceChildren(wrap, mo);

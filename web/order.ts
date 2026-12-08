@@ -435,6 +435,8 @@ let laBanHang = false;
 let coVeDaMo = false;
 /** Khối Trả sau của đơn Trả sau đã xác nhận (ADR-0172 Đ3, ADR-0173 Đ1 mục 3); null = không phải đơn đó. */
 let traSauDon: Api.OrderDetailResponse["traSau"] = null;
+/** ADR-0246 Đ1, Đ2: máy chủ báo người xem làm thay bên đặt được ⇒ hiện nút mở phiếu công nợ (máy chủ vẫn kiểm lại ở route phiếu). */
+let lamThayDon = false;
 let banHangMoiNhap: { staffId: string; name: string } | null = null;
 /**
  * ADR-0238 Đ1, Đ6: đơn đang ở Thùng rác — chỉ Toàn quyền mở được (máy chủ gửi `daXoa: true`; người khác nhận 410). Trang chia hai loại việc (chủ dự án 1/12, C8-1 = (a)):
@@ -739,7 +741,8 @@ function tienCard(order: Order): HTMLElement {
   // ADR-0182 Đ2 mục 3: tài khoản Đối tác không có nút này (QR giá bán lẻ); máy chủ cũng trả «không có QR».
   if (t && !t.coc && !t.deliveredAt && t.conLai > 0 && order.status === "confirmed" && t.kenhThu?.congTyThu !== false && !t.chiTienMat && !laTaiKhoanDoiTac(staff!) && !daXoaDon) nut.push(nutQr(order, t)); // ADR-0225 Đ2: đơn đối tác chỉ thu hộ tiền mặt ⇒ không QR
   // ADR-0182 Đ2 mục 2: phiếu công nợ với Tour Đảo (giá đại lý, QR do máy chủ tính) — đơn đại lý, người xem là đại lý chủ đơn hoặc Kế toán / Quản trị / Toàn quyền; máy chủ kiểm lại.
-  const coPhieu = (order.bookerLaDoiTac || laTaiKhoanDoiTac(staff!)) && xemDuocPhieuCongNo(staff!, order.bookerPartyId);
+  // ADR-0246 Đ2: thêm người làm thay bên đặt (Bán hàng lập / phụ trách đơn, Kế toán, Quản trị hệ thống) — cờ do máy chủ tính (`lamThayBenDat`), cùng nút, cùng chữ.
+  const coPhieu = ((order.bookerLaDoiTac || laTaiKhoanDoiTac(staff!)) && xemDuocPhieuCongNo(staff!, order.bookerPartyId)) || lamThayDon;
   // H3: với tài khoản Đối tác, nút phiếu công nợ nằm ở một chỗ riêng cuối thẻ này rồi được khối «Hoa hồng của bạn» dời xuống cuối khối đó khi dựng xong
   // (web/phan-doi-tac.ts `nutCuoi`); đơn không có khối hoa hồng, hoặc khối lỗi, thì nút ở lại đây — không bao giờ mất nút.
   let choCongNo: HTMLElement | null = null;
@@ -2042,7 +2045,7 @@ async function load(quiet = false): Promise<void> {
   const seq = ++loadSeq;
   try {
     // Người phụ trách tải song song với đơn; lời gọi của nó không bao giờ ném lỗi (xem loadHandler) nên đơn luôn hiển thị được.
-    const [{ order, history, canModify, mocToiThieuPhut, suaSoKhach: soKhach, canhBaoKhuyenMai: nhacKhuyenMai, canhBaoGiamGia: canhBaoHoaHong, lichSuSoKhach: lichSu, xacNhan: xn, laBanHangPhuTrach, banHangMoi, coVeDaMo: veDaMo, traSau: ts, thanhVien: tvDon, daXoa }, handlerDon, banHangDon, tienDon, xe, nhapKtDon, khach] = await Promise.all([layDon!(), layNguoiPhuTrach(id!), loadBanHang(id!), layTien(id!), layXe(id!), layNhapKt(id!), layKhach(id!)]);
+    const [{ order, history, canModify, mocToiThieuPhut, suaSoKhach: soKhach, canhBaoKhuyenMai: nhacKhuyenMai, canhBaoGiamGia: canhBaoHoaHong, lichSuSoKhach: lichSu, xacNhan: xn, laBanHangPhuTrach, banHangMoi, coVeDaMo: veDaMo, traSau: ts, thanhVien: tvDon, daXoa, lamThayBenDat: lamThay }, handlerDon, banHangDon, tienDon, xe, nhapKtDon, khach] = await Promise.all([layDon!(), layNguoiPhuTrach(id!), loadBanHang(id!), layTien(id!), layXe(id!), layNhapKt(id!), layKhach(id!)]);
     if (seq !== loadSeq) return;
     daXoaDon = daXoa === true;
     // ADR-0238 (đơn ở Thùng rác, chỉ Toàn quyền tới đây): bỏ dữ kiện của các việc SỬA ĐƠN — khối người phụ trách, bước xác nhận, thành viên, sửa số khách, ân hạn. Sổ tiền giữ nguyên.
@@ -2061,6 +2064,7 @@ async function load(quiet = false): Promise<void> {
     banHang = daXoaDon ? undefined : banHangDon;
     coVeDaMo = veDaMo === true;
     traSauDon = ts && daXoaDon ? { ...ts, coQuyenAnHan: false } : (ts ?? null);
+    lamThayDon = lamThay === true;
     laBanHang = laBanHangPhuTrach === true && !daXoaDon; // `=== true`: máy chủ cũ không gửi khoá
     banHangMoiNhap = daXoaDon ? null : (banHangMoi ?? null);
     show(null);

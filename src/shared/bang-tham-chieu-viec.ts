@@ -371,6 +371,21 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Khoản nộp của đại lý",
+    manHinh: "Chi tiết đơn › Phiếu công nợ với Tour Đảo (Bán hàng lập hoặc đang phụ trách đơn, Kế toán, Quản trị hệ thống; đơn đối tác không tự ghi được, đã xác nhận)",
+    ten: "Ghi đối tác đã chuyển tiền",
+    thatSuLam: "Văn phòng ghi thay đối tác khoản tiền họ đã chuyển cho Tour Đảo: mở biểu mẫu như «Đã chuyển tiền» (số tiền không quá số còn phải nộp, ngày chuyển, ảnh biên lai bắt buộc). Người nộp ghi là bên đặt của đơn. Cùng lần gửi, máy ghi «Khách đã trả đối tác X ₫» (máy tính, là lời khai chờ Kế toán; Kế toán ghi thì giữ hộ ngay). Khoản nộp chờ một Kế toán khác người ghi xác nhận; một lần «Xác nhận đã nhận» công nhận cả lời khai đó.",
+    hoiLai: "không (biểu mẫu là bước hỏi lại)",
+    hoanTac: "không tự huỷ được: Kế toán từ chối (có lý do) thì ghi khoản mới; lời khai «Khách đã trả đối tác» vẫn chờ nút «Bên kia đã nhận»",
+    duongLenh: ["/api/orders/:x/khoan-nop-thay"],
+    maNhatKy: ["agent_remittance_recorded_for", "payment_recorded"],
+    noiDat: [
+      { tep: "web/khoan-nop-ui.ts", chu: "Ghi đối tác đã chuyển tiền" },
+    ],
+    trangThai: "da-chot",
+    nguonTen: "ADR-0246 «Chữ trên màn» (chủ duyệt 2026-12-08, phương án đứng đầu mục 7 của bản thiết kế)",
+  },
+  {
+    nhom: "Khoản nộp của đại lý",
     manHinh: "Chi tiết đơn › Phiếu công nợ với Tour Đảo › dòng khoản nộp đang chờ (Kế toán, Quản trị hệ thống; không phải người ghi)",
     ten: "Xác nhận đã nhận · Từ chối",
     thatSuLam: "Kế toán đối chiếu sao kê rồi xác nhận công ty đã nhận khoản nộp của đại lý: máy ghi một phiếu quyết toán, khoản trừ vào công nợ của đơn. Kế toán phải nhập mã giao dịch và số tiền thực chuyển theo sao kê; một lần chuyển trả nhiều đơn thì tổng các khoản gắn mã không được vượt số thực chuyển. Máy kiểm lại trước khi ghi: không vượt công nợ còn lại, không vượt số đại lý đang giữ, đơn không còn khoản «Công ty thu» chờ đối chiếu. Từ chối phải có lý do; đại lý thấy lý do, không có dòng sổ nào.",
