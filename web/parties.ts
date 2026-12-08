@@ -759,7 +759,8 @@ async function veGiayTo(sec: HTMLElement, p: Api.PartyDto, daXoa = false): Promi
       },
     });
   const nutXoaGiayTo = (d: Api.PersonDocumentDto): HTMLButtonElement => {
-    const b = h("button", { type: "button", class: "vc-btn vc-btn-danger", "data-action": "xoa-giay-to" }, "Xoá");
+    // Viền đỏ như «Xoá» hồ sơ và «Xoá» ở các màn khác (luật nút đỏ chung 1/12: nền đỏ đặc chỉ dành cho nút chốt trong hộp hỏi) — người chấm giao diện 8/12.
+    const b = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-giay-to" }, "Xoá");
     b.addEventListener("click", () =>
       hopXoaCauHinh({
         tieuDe: `Xoá giấy tờ ${tenGiayTo(d)} của ${p.displayName}?`, duong: `${url}/${encodeURIComponent(d.id)}/xoa`, baoXong: `Đã xoá giấy tờ ${tenGiayTo(d)}.`, opener: b, nguoi: me,

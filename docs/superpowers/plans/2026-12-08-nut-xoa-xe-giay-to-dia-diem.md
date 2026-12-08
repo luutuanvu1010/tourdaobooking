@@ -208,3 +208,19 @@ Hàm đếm trả `Partial<Record<MaVuongXoa, number>>`; hàm gác trả `D1Prep
    - Gói 3: `PUT /api/locations/:id`.
    Route nhận mã xe / địa điểm trong THÂN (tạo, sửa chuyến; thêm điểm; mẫu chặng; đề nghị chuyển khách; vai gắn địa điểm; phân công; chặng của đơn) máy không thấy: mỗi gói tự gắn cổng theo F9 và ghi rõ trong báo cáo route nào đã gắn.
 3. **Tệp dùng chung khi ba gói chạy song song** (`tests/audit/*-ds.mjs`, `tests/audit/*-khung.mjs`, `src/architecture.test.ts`, `src/giay-to-khong-lo-so.test.ts`, `src/thung-rac-van-hanh-khung.test.ts`, `src/thung-rac-ho-so-cau-gac.test.ts`, `src/route-access.test.ts`, tệp này): chỉ sửa ĐÚNG dòng của gói mình bằng thao tác thay chuỗi nhỏ; không ghi đè cả tệp; không định dạng lại.
+
+## H. Kết quả chấm giao diện và rà kịch bản cũ (2026-12-08, tối)
+
+Người chấm giao diện (`nguoi-danh-gia-giao-dien`, chỉ đọc) chấm năm màn ở khổ 390 và 1280 trên lần lưu `7e211db3d`. Không có phát hiện «Chặn việc»; một phát hiện Nặng, còn lại Nhỏ.
+
+1. **Nặng, đã sửa:** nút «Xoá» giấy tờ ở mục «Giấy tờ» của Danh bạ là nút đỏ đặc (`vc-btn vc-btn-danger`), nổi hơn nút việc chính và khác dáng «Xoá» hồ sơ ngay bên dưới. Đổi sang `.nut[data-cap="nguy-hiem"]` (viền đỏ, như mọi nút «Xoá» khác của ADR-0247); luật cỡ của hàng nút `.vc-dt-actions` nhận thêm `.nut` để nút cùng cỡ với «Sửa sai», «Gia hạn». Ảnh sau sửa: `5a-danh-ba-giay-to-1280.png`, `5b-danh-ba-giay-to-390.png` (trên máy).
+2. **Nhỏ, không sửa ở đợt này (ghi lại, không chặn):**
+   - Sửa xe khổ rộng: «Ngừng dùng xe» và «Xoá» cùng dáng viền đỏ, đứng liền nhau.
+   - Sửa xe khổ hẹp: câu «Xe không bị xoá — giấy tờ và lịch sử vẫn giữ.» của khối «Ngừng dùng xe» nay dễ bị hiểu là xe không xoá được. Đổi câu là việc chữ, chờ chủ.
+   - Hộp «còn vướng» ở khổ 390: điều vướng thứ hai nằm dưới mép hộp; thân hộp cuộn được (`.sheet-body` có `overflow-y: auto`) nhưng không có dấu hiệu cuộn. Đặc điểm của hộp trượt dùng chung, có từ trước.
+   - Tiêu đề hộp: biển số bị ngắt dòng ở dấu gạch («79A-» / «852.01»). Có từ trước ở mọi hộp mang biển số.
+   - Địa điểm khổ rộng: mỗi dòng một nút «Xoá», thành một cột chín nút.
+   - «Dữ liệu đã xoá»: bốn khối mới nằm sau các khối rỗng; dòng địa điểm in `<tên> · <mã>` (chữ đang `cho-chon`).
+   - Máy đo: T9 (mã địa điểm in dưới tên ở màn Địa điểm) và T6 (số hình nút) không đạt; T9 và T6 ở `/xe` có từ trước.
+3. **Người chấm chưa kiểm được:** câu «còn vướng» của giấy tờ xe và giấy tờ hồ sơ (không dựng được ca vướng); khối «Giấy tờ xe» có dòng ở «Dữ liệu đã xoá»; «Khôi phục» giấy tờ hồ sơ và địa điểm chưa bấm ở lượt chấm (kịch bản `nut-xoa-van-hanh-smoke.mjs` và bộ thử đầu-cuối có bấm); iPhone thật.
+4. **Kịch bản Chrome cũ:** `giay-to-nguoi-smoke.mjs` có bản chép 08/12 (7/7 xanh, chạy lại sau khi sửa điểm 1 vẫn 7/7); `xe-smoke.mjs` đỏ bốn bước 2, 3, 8b, 9 — đối chứng trên bản chính `e650d7d32` đỏ đúng bốn bước đó, không do nhánh. Căn cứ: `docs/evidence/2026-12-08-nut-xoa-van-hanh/kich-ban/README-kich-ban.md`.
