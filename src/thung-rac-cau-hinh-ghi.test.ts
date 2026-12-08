@@ -17,8 +17,8 @@ import { maskSource } from "../scripts/source-mask-lib.mjs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { WRITE_METHODS, caTuKiemCong, collectRoutes, key, loiThuTuCong, viTriCongDaDung, type RouteInfo } from "../tests/audit/gom-route.mjs";
 import {
-  CHUA_GAN_CONG_CAU_HINH, DA_GAN_CONG_CAU_HINH, KHONG_CHAM_CAU_HINH, LOAI_CONG_CAU_HINH, MANG_MA_CAU_HINH, MIEN_GHI_CAU_HINH, SAN_CAN_CONG_CAU_HINH, TRAN_CHUA_GAN_CONG_CAU_HINH,
-  TRAN_MIEN_CAU_HINH,
+  CHUA_GAN_CONG_CAU_HINH, DA_GAN_CONG_CAU_HINH, KHONG_CHAM_CAU_HINH, LENH_XOA_VAN_HANH, LOAI_CONG_CAU_HINH, MANG_MA_CAU_HINH, MANG_MA_VAN_HANH, MIEN_GHI_CAU_HINH, SAN_CAN_CONG_CAU_HINH,
+  TRAN_CHUA_GAN_CONG_CAU_HINH, TRAN_MIEN_CAU_HINH,
 } from "../tests/audit/thung-rac-cau-hinh-ghi-ds.mjs";
 import { seedStaff, world } from "../tests/audit/harness.mjs";
 import { CAU_DA_XOA } from "./shared/thung-rac.ts";
@@ -113,6 +113,19 @@ test("CONG_CAU_HINH_DA_XOA: danh sách không thừa, rời nhau, có lý do; tr
   assert.equal(Object.keys(CHUA).length, TRAN_CHUA_GAN_CONG_CAU_HINH, "nhóm chưa gắn cổng ≠ trần");
   assert.equal(TRAN_CHUA_GAN_CONG_CAU_HINH, 0, "nhóm tạm luôn rỗng ở Phần 3: route sót cổng thì gắn cổng (bài đỏ trước)");
   assert.equal(SAN_CAN_CONG_CAU_HINH, 48, "SAN_CAN_CONG_CAU_HINH = 47 route Task 2, 3 + POST /api/ve/lo/:id/ve (Task 4); hạ sàn phải nói vì sao xếp lúc lập là sai");
+});
+
+test("ADR-0247: route ghi mang mã xe, giấy tờ, địa điểm trong đường dẫn không «không chạm», trừ đúng tám lệnh Xoá / Khôi phục", () => {
+  const lenh = new Set<string>(LENH_XOA_VAN_HANH as string[]);
+  const loi: string[] = [];
+  for (const k of Object.keys(KHONG_CHAM)) {
+    if (MANG_MA_VAN_HANH.test(k.slice(k.indexOf(" ") + 1)) && !lenh.has(k)) loi.push(`${k}: mang mã xe / giấy tờ / địa điểm — gắn cổng chanGhiCauHinhDaXoa rồi chuyển sang DA_GAN_CONG_CAU_HINH`);
+  }
+  for (const k of lenh) if (!ghiTheoKhoa.has(k)) loi.push(`LENH_XOA_VAN_HANH: ${k} không còn là route ghi — gỡ mục`);
+  assert.deepEqual(loi, []);
+  assert.ok(lenh.size <= 8, "LENH_XOA_VAN_HANH chỉ được co lại (8 lúc lập 08/12/2026)");
+  for (const p of ["/api/van-chuyen/xe/:id", "/api/van-chuyen/xe/:id/giay-to/:did/gia-han", "/api/locations/:id", "/api/parties/:id/documents/:did/renew"]) assert.ok(MANG_MA_VAN_HANH.test(p), p);
+  for (const p of ["/api/van-chuyen/xe", "/api/locations", "/api/parties/:id/documents", "/api/van-chuyen/chuyen/:id"]) assert.ok(!MANG_MA_VAN_HANH.test(p), p);
 });
 
 test("CONG_CAU_HINH_DA_XOA: bộ bắt nhận đúng khuôn, từ chối khuôn lách; đọc đúng loại viết sẵn; MANG_MA_CAU_HINH bắt đúng khuôn", () => {

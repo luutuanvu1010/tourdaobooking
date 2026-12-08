@@ -123,6 +123,10 @@ export const DA_GAN_CONG_HO_SO = {
   "POST /api/parties/:id/contacts/:cid/end": "hồ sơ",
   "POST /api/parties/:id/documents": "hồ sơ",
   "POST /api/parties/:id/documents/:did/correct": "hồ sơ",
+  // ADR-0247 (gói NỀN): giấy tờ của hồ sơ đã xoá không xoá / khôi phục riêng — cổng sau ô quyền và cấp bậc (Xoá) / sau ô data.restore (Khôi phục), trước dòng giấy tờ; trigger
+  // xoa_gtn_trash_ho_so_da_xoa, xoa_gtt_trash_ho_so_da_xoa (0203) là lớp CSDL.
+  "POST /api/parties/:id/documents/:did/khoi-phuc": "hồ sơ",
+  "POST /api/parties/:id/documents/:did/xoa": "hồ sơ",
   "POST /api/parties/:id/documents/:did/renew": "hồ sơ",
   "POST /api/parties/:id/documents/:did/reveal": "hồ sơ",
   "POST /api/parties/:id/documents/:did/tep": "hồ sơ", // trước lô D1 và kho ⇒ không câu «quyết xoá» TAI_LEN_LOI nào cho hồ sơ đã xoá (soát Task 1, nhỏ 4)
@@ -406,6 +410,9 @@ export const KHONG_CHAM_HO_SO = {
   "PUT /api/giao-dien": CAI_DAT,
   "PUT /api/location-zones/:code": CAI_DAT,
   "PUT /api/locations/:id": CAI_DAT,
+  // ADR-0247 (gói NỀN): Xoá / Khôi phục địa điểm theo mã địa điểm — thân chỉ có lý do, không nhận hồ sơ / tài khoản nào; vai của hồ sơ gắn địa điểm CHẶN lệnh Xoá, không bị sửa
+  "POST /api/locations/:id/khoi-phuc": CAI_DAT,
+  "POST /api/locations/:id/xoa": CAI_DAT,
   "PUT /api/maintenance": CAI_DAT,
   "PUT /api/maintenance/content": CAI_DAT,
   "PUT /api/parties/document-types/:code": CAI_DAT,
@@ -517,6 +524,12 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/van-chuyen/xe/:id/giay-to": XE,
   "POST /api/van-chuyen/xe/:id/giay-to/:did/gia-han": XE,
   "POST /api/van-chuyen/xe/:id/giay-to/:did/sua-sai": XE,
+  // ADR-0247 (gói NỀN): Xoá / Khôi phục xe, giấy tờ xe theo mã xe / mã dòng — thân chỉ có lý do, không nhận hồ sơ; không đổi chủ xe (xe của nhà xe đã xoá: gói Vận chuyển quyết có
+  // gắn thêm cổng hồ sơ theo chủ xe như PUT /api/van-chuyen/xe/:id hay không — gắn thì chuyển dòng sang DA_GAN_CONG_HO_SO)
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/khoi-phuc": XE,
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/xoa": XE,
+  "POST /api/van-chuyen/xe/:id/khoi-phuc": XE,
+  "POST /api/van-chuyen/xe/:id/xoa": XE,
   "POST /api/ve/huy-ve": VE,
   "POST /api/ve/lo": VE,
   "POST /api/ve/lo-da-huy/:veId/mo": VE,

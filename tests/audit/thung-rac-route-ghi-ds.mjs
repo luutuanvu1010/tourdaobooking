@@ -190,6 +190,11 @@ export const KHONG_CHAM_DON = {
   "POST /api/van-chuyen/xe/:id/giay-to": CAI_DAT,
   "POST /api/van-chuyen/xe/:id/giay-to/:did/gia-han": CAI_DAT,
   "POST /api/van-chuyen/xe/:id/giay-to/:did/sua-sai": CAI_DAT,
+  // ADR-0247 (gói NỀN): Xoá / Khôi phục xe, giấy tờ xe — lô chỉ ghi vc_vehicle / vc_vehicle_document (bước «về nghỉ»), bảng dấu vc_*_trash và nhật ký; không bảng ord_* nào
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/khoi-phuc": CAI_DAT,
+  "POST /api/van-chuyen/xe/:id/giay-to/:did/xoa": CAI_DAT,
+  "POST /api/van-chuyen/xe/:id/khoi-phuc": CAI_DAT,
+  "POST /api/van-chuyen/xe/:id/xoa": CAI_DAT,
   "PUT /api/catalog/:code/anh": CAI_DAT,
   "PUT /api/catalog/:code/chi-tiet": CAI_DAT,
   "PUT /api/catalog/:code/dac-diem/:attr": CAI_DAT,
@@ -200,6 +205,9 @@ export const KHONG_CHAM_DON = {
   "PUT /api/giao-dien": CAI_DAT,
   "PUT /api/location-zones/:code": CAI_DAT,
   "PUT /api/locations/:id": CAI_DAT,
+  // ADR-0247 (gói NỀN): Xoá / Khôi phục địa điểm — lô chỉ ghi loc_location (bước «Ngưng dùng»), loc_location_trash và nhật ký; chặng của đơn chưa xong trỏ địa điểm CHẶN lệnh Xoá, không bị sửa
+  "POST /api/locations/:id/khoi-phuc": CAI_DAT,
+  "POST /api/locations/:id/xoa": CAI_DAT,
   "PUT /api/maintenance": CAI_DAT,
   "PUT /api/maintenance/content": CAI_DAT,
   "PUT /api/tro-ly/bo-nao": CAI_DAT,
@@ -254,6 +262,9 @@ export const KHONG_CHAM_DON = {
   "POST /api/parties/:id/contacts/:cid/end": HO_SO,
   "POST /api/parties/:id/documents": HO_SO,
   "POST /api/parties/:id/documents/:did/correct": HO_SO,
+  // ADR-0247 (gói NỀN): Xoá / Khôi phục giấy tờ của hồ sơ — lô chỉ ghi pty_*_document (huỷ dòng), bảng dấu pty_*_document_trash và nhật ký; không bảng ord_* nào
+  "POST /api/parties/:id/documents/:did/khoi-phuc": HO_SO,
+  "POST /api/parties/:id/documents/:did/xoa": HO_SO,
   "POST /api/parties/:id/documents/:did/renew": HO_SO,
   "POST /api/parties/:id/documents/:did/reveal": HO_SO,
   "POST /api/parties/:id/documents/:did/tep": HO_SO,

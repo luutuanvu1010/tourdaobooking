@@ -301,6 +301,9 @@ const CAU_SUA_HO_SO_TAI_KHOAN: Record<string, Record<string, number>> = {
     pty_attachment: 5, pty_self_submission: 6, pty_erasure_request: 5, pty_org_transfer_request: 1, pty_org_invite: 7,
   },
   "modules/staff/repository.ts": { staff: 8 },
+  // ADR-0247 (gói Hồ sơ, 2026-12-08): «huỷ dòng» giấy tờ của tổ chức trong lô Xoá giấy tờ — một dòng, khoá lạc quan; hồ sơ đã xoá ⇒ route 410 trước (cổng chanGhiHoSoDaXoa), trigger
+  // xoa_hs_sua_pty_organization_document (0198) là lớp hai; không lô nhiều hồ sơ, không theo giờ.
+  "modules/parties/giay-to-thung-rac-repo.ts": { pty_organization_document: 1 },
 };
 const boChuThichMa = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")).replace(/(^|[\s;,(){}])\/\/.*$/gm, "$1");
 const maMayChu = (): string[] => {

@@ -81,6 +81,17 @@ export const DAU_VUONG_XOA = {
   // `DK_CHO_CHUP_BU`) — có câu gác riêng (phía an toàn của câu hỏi tiền ở báo cáo Task 3).
   mh_don_cho_chup_bu: "vuong_xoa_mhh_don_cho_chup_bu",
   mh_don_da_xoa_cho_chup_bu: "vuong_xoa_mhh_don_da_xoa_chua_chup",
+  // ADR-0247 Đ4 — XOÁ XE (van-chuyen đếm và gác). Tiền tố xe_ (khác `xe_dang_dung` của hồ sơ ở trên), dấu vuong_xoa_xev_… (không lồng dấu nào).
+  xe_chuyen_chua_xong: "vuong_xoa_xev_chuyen_chua_ket_thuc",
+  xe_khung_ban: "vuong_xoa_xev_khung_ban_chua_rut",
+  // ADR-0247 Đ4 — XOÁ ĐỊA ĐIỂM. Tiền tố dd_, dấu vuong_xoa_ddm_… Mỗi mã một module chủ dữ liệu: chặng của đơn (orders); điểm dừng, mẫu chặng, đề nghị chuyển khách (van-chuyen);
+  // vai của hồ sơ (parties); phân công (dispatch). Gốc lắp ráp ghép.
+  dd_chang_don: "vuong_xoa_ddm_chang_don_chua_xong",
+  dd_diem_dung: "vuong_xoa_ddm_diem_dung_chuyen",
+  dd_mau_chang: "vuong_xoa_ddm_mau_chang_hien_hanh",
+  dd_de_nghi_chuyen: "vuong_xoa_ddm_de_nghi_chuyen_khach",
+  dd_vai_mo: "vuong_xoa_ddm_vai_chua_ket_thuc",
+  dd_phan_cong: "vuong_xoa_ddm_phan_cong_dang_mo",
   tap_ho_so_doi: "vuong_xoa_tap_ho_so_vua_doi",
   ho_so_tai_khoan_doi: "vuong_xoa_tai_khoan_vua_doi_ho_so",
   tra_sau_doi: "vuong_xoa_tra_sau_vua_doi",
@@ -178,6 +189,16 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   // ADR-0238 Phần 3, Task 3 — XOÁ MỨC. CHỜ CHỦ CHỌN (AI viết 2026-12-05).
   mh_don_cho_chup_bu: (n) => `Còn ${n} đơn đã xác nhận chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn của mức này — «Chụp bù» theo ngày đó có thể cần tới mức. Hãy chụp bù các đơn đó ở màn «Chụp bù mức» trước.`,
   mh_don_da_xoa_cho_chup_bu: (n) => `Còn ${n} đơn đã xoá chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn của mức này. Hãy nhờ Quản trị hệ thống khôi phục rồi chụp bù các đơn đó trước.`,
+  // ADR-0247 Đ4 — XOÁ XE. CHỜ CHỦ CHỌN (AI viết 2026-12-08); gói GHÉP khai bảng tham chiếu. Tên màn theo menu hiện hành.
+  xe_chuyen_chua_xong: (n) => `Xe này còn ${n} chuyến chưa kết thúc. Hãy đổi xe của chuyến, huỷ chuyến hoặc chờ chuyến kết thúc ở màn «Điều phối xe» trước.`,
+  xe_khung_ban: (n) => `Xe này còn ${n} lịch bận chưa rút ở phía trước. Hãy rút các lịch đó ở màn «Lịch xe bận» trước.`,
+  // ADR-0247 Đ4 — XOÁ ĐỊA ĐIỂM. CHỜ CHỦ CHỌN (AI viết 2026-12-08). Gói module chủ dữ liệu của từng mã được sửa câu cho khớp đúng điều kiện đếm của mình.
+  dd_chang_don: (n) => `Còn ${n} lượt đưa đón của đơn chưa xong đón hoặc trả ở địa điểm này. Hãy đổi nơi đón, nơi trả của các đơn đó ở màn «Đơn hàng» trước.`,
+  dd_diem_dung: (n) => `Còn ${n} chuyến xe chưa kết thúc có điểm dừng ở địa điểm này. Hãy đổi điểm dừng, huỷ chuyến hoặc chờ chuyến kết thúc ở màn «Điều phối xe» trước.`,
+  dd_mau_chang: (n) => `Còn ${n} dịch vụ đang đặt địa điểm này làm nơi trả sẵn của lượt đưa đón. Hãy đổi ở nút «Đưa đón» của từng dịch vụ trong màn «Dịch vụ & giá» trước.`,
+  dd_de_nghi_chuyen: (n) => `Còn ${n} đề nghị chuyển khách đang chờ hẹn gặp ở địa điểm này. Hãy duyệt, bác hoặc chờ đề nghị được xử lý ở màn «Đề nghị chuyển khách» trước.`,
+  dd_vai_mo: (n) => `Còn ${n} hồ sơ đang mang vai trò gắn với địa điểm này (kể cả vai trò có ngày kết thúc ở tương lai). Hãy kết thúc vai trò đó trong từng hồ sơ ở màn «Danh bạ» trước.`,
+  dd_phan_cong: (n) => `Còn ${n} việc đang giao gắn với địa điểm này. Hãy đổi người phụ trách hoặc chờ đơn xong ở màn «Đơn hàng» trước.`,
   tap_ho_so_doi: () => "Hồ sơ vừa có thay đổi về gộp hồ sơ. Hãy tải lại rồi thử xoá lần nữa.",
   ho_so_tai_khoan_doi: () => "Tài khoản vừa đổi hồ sơ gắn kèm. Hãy tải lại rồi thử xoá lần nữa.",
   tra_sau_doi: () => "Công nợ trả sau của hồ sơ này vừa thay đổi. Hãy tải lại rồi thử xoá lần nữa.",

@@ -14,6 +14,8 @@ import { chipTrangThaiXe, datCrumb, loiCua } from "./giay-to-ui";
 import { icon } from "./icons";
 import { luoi, truong } from "./khung";
 import { initShell, setBarTitle, showError } from "./shell";
+import { quyenXoaXe } from "../src/shared/quyen-xoa";
+import { hopXoaCauHinh } from "./xoa-cau-hinh";
 
 const errorEl = byId("error");
 const form = byId<HTMLFormElement>("xe-form");
@@ -166,7 +168,16 @@ function dung(xeBanDau: Api.VehicleDto | null, chuXe: Api.CarrierListResponse | 
   luu.setAttribute("form", "xe-form");
   const luuDay = h("button", { type: "submit", class: "nut", "data-cap": "chinh" }, nhanLuu);
   luuDay.setAttribute("form", "xe-form");
-  replaceChildren(nutEl, ngungDesk, h("a", { class: "nut day-phai", href: xe ? `/xe-chi-tiet?id=${encodeURIComponent(xe.id)}` : "/xe" }, "Huỷ"), luu);
+  // ADR-0247: «Xoá» xe đã lưu, chỉ khi hàm quyền của máy chủ cho phép (máy chủ tự «Ngừng dùng» trong cùng lô; còn vướng thì hộp hiện câu 409).
+  const xoaXe = xe !== null && quyenXoaXe(staff).duoc ? h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem" }, "Xoá") : null;
+  if (xoaXe && xe) {
+    const daLuu = xe;
+    xoaXe.addEventListener("click", () => hopXoaCauHinh({
+      tieuDe: `Xoá xe ${daLuu.plateNumber}?`, duong: `/api/van-chuyen/xe/${encodeURIComponent(daLuu.id)}/xoa`, baoXong: `Đã xoá xe ${daLuu.plateNumber}.`, opener: xoaXe, nguoi: staff,
+      sauKhiXoa: () => location.replace("/xe"), // xe đã xoá rời danh sách; replace: Back không đưa về form của xe đã xoá
+    }));
+  }
+  replaceChildren(nutEl, ngungDesk, xoaXe, h("a", { class: "nut day-phai", href: xe ? `/xe-chi-tiet?id=${encodeURIComponent(xe.id)}` : "/xe" }, "Huỷ"), luu);
   replaceChildren(stopEl, h("p", { class: "khoi-mo-ta" }, "Xe không bị xoá — giấy tờ và lịch sử vẫn giữ."), ngungMob);
   replaceChildren(bottomEl, luuDay);
   form.hidden = false;

@@ -29,6 +29,8 @@ import { CAU_KHOI_PHUC_QUA_TAI_KHOAN, HAU_QUA_KHOI_PHUC_HO_SO, cachKhoiPhucHoSo,
 import { TRANG } from "../src/shared/muc-giao-dien";
 import { CAU_HOI_XOA } from "../src/shared/thung-rac";
 import { hopCoLyDo } from "./hop-ly-do";
+import { hopXoaCauHinh } from "./xoa-cau-hinh";
+import { quyenXoaGiayToNguoi } from "../src/shared/quyen-xoa";
 import { hienBaoNgan } from "./toast";
 import { initShell, showError } from "./shell";
 import { CHINH_SACH_DAY_DU, anPhanTu, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
@@ -716,6 +718,9 @@ async function veGiayTo(sec: HTMLElement, p: Api.PartyDto, daXoa = false): Promi
   }
   const ghi = can(me, "party.document.write") && p.editable;
   const xemSo = can(me, "party.document.reveal") && p.editable;
+  // ADR-0247: «Xoá» chỉ khi CHÍNH hàm quyền của máy chủ cho phép (ô «Quyền xoá» + ô ghi giấy tờ + cấp bậc tài khoản — `editable` là kết luận cấp bậc của máy chủ cho người đang xem).
+  // Chỉ dòng HIỆN HÀNH có nút: dòng cũ «Đã thay» máy chủ từ chối (xoá dòng gia hạn trước). Giao diện không phải cổng.
+  const xoaDuoc = ghi && !daXoa && quyenXoaGiayToNguoi(me, { linked: p.accountLinked, manageable: p.editable }).duoc;
   const url = `/api/parties/${encodeURIComponent(p.id)}/documents`;
   const dongCua = (d: Api.PersonDocumentDto): GiayToDong => ({
     typeCode: d.typeCode, typeName: d.typeName, className: d.className, classCode: d.classCode, soHien: d.maskedNumber, issuedDate: d.issuedDate, issuedPlace: d.issuedPlace, expiryDate: d.expiryDate, updatedAt: d.updatedAt,
@@ -753,6 +758,17 @@ async function veGiayTo(sec: HTMLElement, p: Api.PartyDto, daXoa = false): Promi
         [...sec.querySelectorAll<HTMLElement>(`[data-hide-for="${CSS.escape(d.id)}"]`)].find((x) => x.getClientRects().length > 0)?.focus();
       },
     });
+  const nutXoaGiayTo = (d: Api.PersonDocumentDto): HTMLButtonElement => {
+    // Viền đỏ như «Xoá» hồ sơ và «Xoá» ở các màn khác (luật nút đỏ chung 1/12: nền đỏ đặc chỉ dành cho nút chốt trong hộp hỏi) — người chấm giao diện 8/12.
+    const b = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-giay-to" }, "Xoá");
+    b.addEventListener("click", () =>
+      hopXoaCauHinh({
+        tieuDe: `Xoá giấy tờ ${tenGiayTo(d)} của ${p.displayName}?`, duong: `${url}/${encodeURIComponent(d.id)}/xoa`, baoXong: `Đã xoá giấy tờ ${tenGiayTo(d)}.`, opener: b, nguoi: me,
+        sauKhiXoa: () => veGiayTo(sec, p, daXoa), // dòng rời danh sách: nạp lại
+      }),
+    );
+    return b;
+  };
   const coMat = (b: HTMLButtonElement, size: number): HTMLButtonElement => {
     b.prepend(icon("eye", size));
     return b;
@@ -786,6 +802,7 @@ async function veGiayTo(sec: HTMLElement, p: Api.PartyDto, daXoa = false): Promi
       const nutDong = [
         ghi && d.expiryDate ? nut("Gia hạn", "vc-btn vc-btn-line", (b) => moBang("renew", b, d)) : null,
         ghi ? nut("Sửa sai", "vc-btn vc-btn-ghost", (b) => moBang("fix", b, d)) : null,
+        xoaDuoc ? nutXoaGiayTo(d) : null,
         cu.length ? nutLichSu(d, cu.length, "vc-btn vc-btn-text vc-hist-toggle") : null,
       ].filter((x): x is HTMLButtonElement => x !== null);
       return h(
@@ -841,6 +858,7 @@ async function veGiayTo(sec: HTMLElement, p: Api.PartyDto, daXoa = false): Promi
             { class: "vc-dt-actions" },
             ghi ? nut("Sửa sai", "vc-btn vc-btn-ghost", (b) => moBang("fix", b, d)) : null,
             ghi && d.expiryDate ? nut("Gia hạn", "vc-btn vc-btn-line", (b) => moBang("renew", b, d)) : null,
+            xoaDuoc ? nutXoaGiayTo(d) : null,
           ),
         ),
         ...(moLichSuGiayTo.has(d.id)
