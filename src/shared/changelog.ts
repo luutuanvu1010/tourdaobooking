@@ -17,6 +17,16 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong (chủ «Duyệt cả ba»); phần xem như theo ADR-0244 (proposed — cần câu duyệt trước khi nhập bản chính). Không migration;
+    // thêm trường `error.vuong` vào 409 «còn vướng» (chỉ thêm), đổi quyền hiệu lực của chế độ xem như, đổi giao diện ⇒ cần triển khai.
+    version: "3.80",
+    date: "2026-12-08",
+    items: [
+      { kind: "doi", text: "Quản trị hệ thống «Xem như vai trò» Quản trị, Kế toán hoặc Quản lý bán hàng: thấy nút «Xoá» đúng như nhân viên thật khi vai đó đã được bật «Quyền xoá»." },
+      { kind: "doi", text: "Xoá bị vướng: hộp liệt kê từng việc phải làm trước, có nút «Mở …» tới đúng màn xử lý, và cảnh báo chữ đỏ khi việc đó chạm tiền, chuyến sắp chạy hoặc vé đã gửi khách." },
+    ],
+  },
+  {
     // Đặc tả 2026-12-08-xem-tung-ve-cua-don §8 (chủ dùng thử 3.77: «Xóa lẻ tự bỏ lượt và Có luôn nút ở vị trí thích hợp nếu xóa nhiều»). Không migration; đổi trang đơn ⇒ cần triển khai.
     // Số 3.79 = sau 3.78 (bản 1 «tính thử hoa hồng», đã nhập bản chính trước, chưa triển khai lúc gộp 08/12). Ban đầu thi công là 3.78.
     version: "3.79",
