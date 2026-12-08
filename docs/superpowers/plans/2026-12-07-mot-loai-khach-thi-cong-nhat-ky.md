@@ -246,6 +246,12 @@ Từ lần lưu kiểm kê `2a6a029c5` tới nay, các tệp lõi tiền của b
 - **Bài cũ đổi có chủ đích:** `src/cong-no-dai-ly.test.ts` «Bán hàng lập đơn cho đại lý ⇒ phiếu 403» thành 200 (ADR-0246 Đ1, Đ2). Người kiểm độc lập soát chỗ này ở Task 6.
 - **Câu báo lỗi mới** (mã `ghi_thay_ben_dat_khong_huong`, 409): «Đơn này chưa ghi nhận bên đặt là người hưởng hoa hồng, nên chưa ghi kèm được khoản khách đã trả đối tác. Nhờ Kế toán ghi khoản nộp này.» Điều phối soát: đạt (lời thường, nói được việc cần làm).
 
+- **Task 3: xong (lần lưu `82db898e8`; mốc trước `1a4b03668`), 8/12 đêm.** Cùng trợ lý của Task 1, 2. Bài kiểm trợ lý chạy: 18 tệp, 528 bài, đỏ 0 (gồm bài EXPLAIN của `architecture`, `audit-invariants`); typecheck 0 lỗi. Điều phối đã đọc lô xác nhận ghép: bốn câu của phần lời khai (dấu «đã nhận», phiếu, dòng giữ hộ, nhật ký) đứng TRƯỚC phiếu quyết toán, dấu và phiếu đều có lính gác «khoản nộp còn chờ»; số dư kiểm quyết toán cộng trước số của lời khai ghi kèm. Câu 403 riêng của route ghi thay (B2-R12) đã vào.
+- **B2-R14 (Task 3; ca hai Kế toán bấm cùng lúc).** Kế hoạch dựng ca (d) bằng `Promise.all`; trợ lý thấy cách đó không đua thật (bỏ lính gác bài vẫn xanh) nên viết lại bằng `chenTruocLo` của khung thử, và đã quan sát lính gác chặn thật (bỏ ⇒ đỏ «200 ≠ 409»). Chấp nhận, đúng tinh thần P16.
+- **B2-R15 (Task 3; chặn `ben_dat_da_doi` cho MỌI khoản nộp).** Áp cả cho khoản đối tác tự ghi. Chấp nhận: là siết, và khớp trigger Đ5 (người nộp phải là bên đặt).
+- **B2-R16 (Task 3 phát hiện, sửa ở Task 4; cờ «còn khoản Công ty thu chờ» ở danh sách khoản nộp chờ của Kế toán).** Câu SQL cũ đếm MỌI lời khai còn chờ của đơn, nên khoản ghi thay có lời khai ghi kèm sẽ làm hiện «còn khoản Công ty thu chờ» dù đơn không có khoản Công ty thu nào: Kế toán đọc sai. Sửa: cờ không tính lời khai ghi kèm chính khoản nộp đó (cùng định nghĩa `dkLanThuKem`); lời khai khác của đơn vẫn tính như cũ. Có bài kiểm.
+- **Ngày phát sinh của dấu «đã nhận» và phiếu công nhận lời khai** lấy ngày chuyển của khoản nộp (như phiếu quyết toán của cùng lô). Chấp nhận; nêu cho người kiểm độc lập.
+
 ### 4. Nợ (không chặn phát hành)
 
 Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ảnh biên lai mình gửi; trần 20 ảnh mỗi giờ mỗi tài khoản có thể chạm khi một nhân viên ghi thay nhiều đơn; ảnh cả tờ phiếu công nợ để gửi đối tác chưa có.
@@ -259,6 +265,7 @@ Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ản
 | Task 0: một vòng soát dữ kiện, tự xác nhận, viết lại ADR | 8/12 14:50 | 8/12 15:10 | người soát chạy khoảng 6 phút; chờ chủ duyệt |
 | Kiểm lời chủ, gộp bản chính, viết lại Task 1, 2, 4 | 8/12 tối | 8/12 tối | chưa viết mã |
 | Task 1 + Task 2 (một trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 23 phút, 130 thao tác |
+| Task 3 (cùng trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 6 phút máy chạy theo đồng hồ của trợ lý; 25 thao tác ở lượt cuối |
 
 ### 6. Còn treo, trình chủ
 
