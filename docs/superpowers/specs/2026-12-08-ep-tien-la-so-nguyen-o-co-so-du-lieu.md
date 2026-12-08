@@ -6,11 +6,11 @@
 
 Luật «tiền là số nguyên đồng» (`CLAUDE.md` §7) có 51 cột tiền phải theo. Trước việc này cơ sở dữ liệu chỉ ép kiểu số ở 5 cột; các cột còn lại, gồm cả sổ công nợ, dựa hoàn toàn vào việc mã máy chủ nhớ kiểm. Một câu SQL chạy tay, một kịch bản nhập dữ liệu, hay một đoạn mã viết sau quên kiểm đều ghi được số lẻ hoặc chữ vào sổ công nợ. Hiến chương 5.1 đòi luật phải luôn đúng nằm ở cả máy chủ lẫn cơ sở dữ liệu. Việc này thêm lớp chặn ở cơ sở dữ liệu cho mọi cột tiền, trước ngày nhập dữ liệu thật. Người dùng không thấy gì khác.
 
-## 2. Xong khi (ví dụ nhìn thấy được)
+## 2. Xong khi (bảy ví dụ nhìn thấy được)
 
 - Ví dụ 1, sổ công nợ: chạy tay câu chèn một lần thu 100,5 đồng vào `bil_payment_receipt.amount` thì bị chặn, lỗi bắt đầu bằng `money_not_integer: bil_payment_receipt.amount`. Cũng câu đó với 500.000 thì qua.
 - Ví dụ 2, chữ: sửa `orders.total` thành `'12abc'` thì bị chặn.
-- Ví dụ 3, không chặn nhầm: máy chủ ghi 450.000 đồng (D1 gửi số dưới dạng số thực `450000.0`) thì lưu thành số nguyên 450000. Mọi bài kiểm và thử đầu-cuối đi qua mã máy chủ vẫn xanh mà không phải sửa mã máy chủ. Bài nào tự chèn chữ vào cột tiền bằng SQL tay, hoặc tự dựng cơ sở dữ liệu theo thứ tự riêng, thì sửa cho khớp và ghi rõ ở thông điệp lần lưu.
+- Ví dụ 3, không chặn nhầm: máy chủ ghi 450.000 đồng (D1 gửi số dưới dạng số thực `450000.0`) thì lưu thành số nguyên 450000. Mọi bài kiểm và thử đầu-cuối đi qua mã máy chủ vẫn xanh mà không phải sửa mã máy chủ. Bài nào tự ghi chữ hay số lẻ vào cột tiền bằng SQL tay (rồi chờ một câu lỗi khác), hoặc tự dựng cơ sở dữ liệu theo thứ tự riêng, thì sửa cho khớp và ghi rõ ở thông điệp lần lưu.
 - Ví dụ 4, đủ danh sách: với TỪNG cột trong 48 cột rào bằng trigger, chèn 100,5, chèn chữ và sửa thành 100,5 đều bị chặn; số nguyên thì qua.
 - Ví dụ 5, dữ liệu có sẵn: bộ kiểm dữ liệu định kỳ có câu `R-TIEN-1`. Cơ sở dữ liệu có một dòng tiền số lẻ có từ trước thì báo 1 vi phạm; dữ liệu sạch thì 0.
 - Ví dụ 6, về sau: một migration thêm cột `tip_amount INTEGER` không có rào thì `npm test` đỏ, nêu tên cột và cách sửa.
