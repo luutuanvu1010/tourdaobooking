@@ -1858,7 +1858,7 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
     const tuHuy = can(staff!, "data.trash.bulk");
     hopCoLyDo({
       tieuDe: `Xoá đơn ${order.orderCode}?`,
-      hauQua: tuHuy && order.status !== "draft" ? [CAU_HOI_XOA, CAU_HUY_TRUOC_KHI_XOA_LE] : [CAU_HOI_XOA],
+      hauQua: tuHuy && order.status !== "draft" ? [CAU_HOI_XOA, ...CAU_HUY_TRUOC_KHI_XOA_LE] : [CAU_HOI_XOA],
       nhanLyDo: "Lý do xoá (không bắt buộc, không ghi số điện thoại)",
       batBuocLyDo: false,
       nhanNguyHiem: "Xoá",

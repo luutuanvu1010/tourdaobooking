@@ -37,8 +37,12 @@ const MA_VE_DA_DUNG = "don_co_ve_da_dung";
 export const LY_DO_BO_LUOT_KHI_XOA = "Xoá nhiều đơn: máy bỏ lượt quét để huỷ đơn trước khi xoá";
 /** Đặc tả 2026-12-08 §8 (chủ «Xóa lẻ tự bỏ lượt»): lý do riêng của nút «Xoá» ở trang đơn — nhật ký phân biệt được với xoá nhiều. */
 export const LY_DO_BO_LUOT_KHI_XOA_LE = "Xoá đơn: máy bỏ lượt quét để huỷ đơn trước khi xoá";
-/** §8: câu báo trước trong hộp «Xoá đơn …?» (chỉ người có ô xoá nhiều — người khác không có chuỗi tự huỷ). Chữ AI đặt, «cho-chon» ở bảng tham chiếu. */
-export const CAU_HUY_TRUOC_KHI_XOA_LE = "Đơn còn vé hoặc còn khách trên chuyến (chưa có tiền) thì máy huỷ đơn trước rồi mới xoá; vé đã gửi khách sẽ không dùng được nữa. Vé khách đã dùng thì máy bỏ lượt quét trước (lượt vẫn lưu, ghi «đã bỏ»).";
+/** §8: hai câu báo trước trong hộp «Xoá đơn …?» (chỉ người có ô xoá nhiều — người khác không có chuỗi tự huỷ), mỗi câu một đoạn. Chấm giao diện 3.78 (S7, S9 Nặng): câu
+ *  hậu quả với khách tách riêng và nói rõ khôi phục đơn KHÔNG làm vé dùng lại được (vé đã gửi khách bị huỷ hẳn — ADR-0168 Đ3). Chữ AI đặt, chờ chủ duyệt ảnh. */
+export const CAU_HUY_TRUOC_KHI_XOA_LE = [
+  "Đơn còn vé hoặc còn khách trên chuyến, chưa có khoản thu nào: máy tự huỷ đơn rồi mới xoá. Vé khách đã dùng thì máy bỏ lượt quét trước.",
+  "Vé đã gửi khách sẽ không dùng được nữa, kể cả khi khôi phục đơn.",
+] as const;
 
 type Loi = { status?: unknown; code?: string; message?: string };
 /** Máy chủ đã trả lời rõ (từ chối TRƯỚC khi ghi). 503 `unavailable` là câu máy chủ trả trước khi ghi (chưa kiểm được) ⇒ rõ. Mất mạng, 5xx khác, «đang xử lý» ⇒ không rõ. */

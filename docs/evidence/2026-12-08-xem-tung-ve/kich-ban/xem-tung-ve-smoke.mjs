@@ -166,7 +166,7 @@ try {
     await b.step(`${nhan}e`, `${khung.width} Xoá lẻ (3.78): hộp báo trước máy huỷ + bỏ lượt; một lần bấm ⇒ về Đơn hàng; đơn Đã huỷ, ở Dữ liệu đã xoá; lượt mang lý do «Xoá đơn…»${axeNote()}`, async () => {
       await moHopXoa(pe);
       const hop = await pe.ev(chu(".sheet-body"));
-      assert.ok(hop.includes("máy huỷ đơn trước rồi mới xoá") && hop.includes("máy bỏ lượt quét trước (lượt vẫn lưu, ghi «đã bỏ»)"), hop);
+      assert.ok(hop.includes("máy tự huỷ đơn rồi mới xoá") && hop.includes("máy bỏ lượt quét trước") && hop.includes("kể cả khi khôi phục đơn"), hop);
       await chupKhung(pe, `${nhan}e-hop-xoa-le-${khung.width}`);
       await axe(pe, `hộp xoá lẻ ${khung.width}`);
       assert.ok(await pe.ev(bamTrongDay("Xoá")));
