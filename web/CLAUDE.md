@@ -2,12 +2,15 @@
 
 > Chỉ thêm ràng buộc cho `web/` và `public/`, không nới `CLAUDE.md` gốc. Bằng chứng giao diện thật cần trình duyệt (kịch bản Chrome, không nằm trong CI). Công thức: `docs/CHANGE-GUIDE.md`; thiết kế: `docs/SYSTEM-DESIGN.md` §9.
 
-## Hệ thống thiết kế (đọc đúng mục, đừng đọc hết)
+## Hệ thống thiết kế
 - **Token** (màu, chữ, khoảng cách…): đầu `public/app.css` (`:root`), gồm ba nhóm:
   - **Bản sao từ `tourdaovn`** (tên và giá trị chuẩn, không import): không đổi giá trị.
   - **MỚI cho app nội bộ** (màu nguy hiểm, kích thước ô nhập/bộ đếm): do chủ duyệt.
   - **"Riêng của Tour Đảo Booking"** (kích thước điện thoại/PWA): cần kích thước hay giá trị giao diện mới thì **thêm token vào nhóm này**, không viết cứng.
   - Màu/chữ mới (thương hiệu hay chức năng), hoặc đổi giá trị nhóm đầu: **hỏi chủ**.
+- **Khuôn trang:** `src/shared/khung-goc.ts` (ADR-0222).
+- **Ngôn ngữ thị giác:** ADR-0234.
+- **Kho chủ đề:** `src/shared/chu-de.ts` (ADR-0241). Giá trị token lúc chạy: núm đã đặt (ADR-0087) > chủ đề > `:root`.
 - **Thiết kế màn hình** (bố cục, trạng thái, nội dung chữ): `docs/superpowers/specs/2026-09-19-a2-giao-dien-design.md`; trang nào gọi API nào: `docs/SYSTEM-DESIGN.md` §9; iPhone/PWA: `docs/PWA-IPHONE.md`.
 - **Bản thiết kế gốc và ảnh tham chiếu:** `docs/design/a2-mockup/` (trong `refs/`: `tourdaovn-design-brief.md`, `tourdaovn-tokens.css`); ảnh giao diện thật: chụp vào `docs/evidence/<đợt>/`, chỉ nằm trên máy (`.gitignore` chặn, không commit — ADR-0215 Đ3); gửi chủ xem bằng tệp đính kèm trong phiên.
 

@@ -1,0 +1,76 @@
+# Sửa câu đã cũ trong các tệp luật AI đọc: kết quả và phần chờ duyệt — 2026-12-08
+
+Hồ sơ có ngày, viết xong đóng băng. Đây là việc 2 ở mục 6 của `2026-12-08-ra-soat-nen-mong-theo-anthropic-kernel-18-mwg.md`, làm theo đúng danh sách ở mục II.3 của hồ sơ đó. Người làm: phiên AI trên nhánh `claude/lucid-agnesi-04b7b4`, vai thi công, không tự nghiệm thu (Hiến pháp P15, N8). Bản chính lúc làm: `3f0349fcd`. Việc này không đổi nghĩa luật nào và không thêm luật mới: chỉ sửa câu mô tả hiện trạng đã sai, và thay danh sách dễ cũ bằng câu trỏ tới bài kiểm đang giữ danh sách đó.
+
+## 1. Trang cho chủ dự án
+
+Năm tệp đã được sửa trên nhánh và có hiệu lực khi bạn nhập nhánh vào bản chính: tệp luật gốc, tệp luật phần máy chủ, tệp luật giao diện, tờ khai Kernel 18 và Phần II của Hiến chương kiến trúc. Các câu nói danh mục «đồng bộ Google Sheet», danh sách module ghi thiếu, câu «ngoại lệ duy nhất» về xoá hẳn dữ liệu và câu «chưa có đường xoá đơn» đều đã đúng với mã hôm nay. Tệp luật gốc có thêm một chỗ nói rõ «Toàn quyền» trong các tệp luật chính là quyền mà màn hình nay ghi «Quản trị hệ thống».
+
+Ba việc còn chờ bạn, vì luật chỉ cho bạn quyết:
+
+1. **Phần I của Hiến chương kiến trúc.** Có 13 chỗ đã cũ, phần lớn ở bảng ghi hiện trạng cuối Phần I. Tôi soạn sẵn chữ mới ở mục 3 và chưa ghi vào tệp. Bạn nói «Duyệt Phần I» thì tôi ghi.
+2. **ADR-0160** (ba khung đối chiếu) còn ghi «đề xuất», dù nội dung đã ở bản chính từ 24/11 và chính ADR đó viết «nhập vào bản chính là duyệt». Bạn nói «Duyệt ADR-0160» thì tôi đổi dòng trạng thái và mục lục.
+3. **Dòng 12 của tờ khai Kernel 18** (che dãy số trong phần chữ tự do của nhật ký) quá hạn từ 31/10, nên máy kiểm tờ khai hôm nay vẫn báo không đạt. Hồ sơ rà soát khuyến nghị gia hạn tới ngày nhập dữ liệu thật và ghi vào sổ hạn để máy canh. Tôi để nguyên dòng này.
+
+## 2. Bảng việc theo mục II.3
+
+| Mục II.3 | Tệp | Kết quả |
+|---|---|---|
+| 1 | `CLAUDE.md` §1 | Đã sửa: «chọn từ danh mục nhập trên Nền tảng, ADR-0242» |
+| 2 | `CLAUDE.md` §5 | Đã sửa: e2e cần mạng chỉ vì siteverify của Turnstile. Kiểm: `tests/e2e/catalog.mjs:3`; không kịch bản nào gọi Google Sheet; `tests/e2e/admin.mjs:229` (đồng bộ nhân viên từ Sheet đã gỡ) |
+| 3 | `CLAUDE.md` §7, `src/CLAUDE.md`, `docs/ARCHITECTURE.md` Phần II | Đã sửa: «ngoại lệ chỉ theo tên: hằng `XOA_CUNG_*` ở `src/architecture.test.ts`». Không nêu tên `XOA_CUNG_KY_THUAT` trong tệp luật, vì chú thích của hằng đó còn ghi «chờ chủ duyệt»; câu mới chỉ nói nơi khai, không duyệt thay |
+| 4 | `src/CLAUDE.md` | Đã sửa: bỏ danh sách 16 module (thật có 25), trỏ `ALLOWED_EDGES`; bỏ danh sách 11 module nghiêm (bài kiểm khai 19), trỏ `STRICT`; bỏ «sau này `bil_`», trỏ `TABLE_PREFIX`. Trần byte trong bài kiểm giữ nguyên: tệp còn trong khoảng cho phép |
+| 5 | `web/CLAUDE.md` | Đã sửa: thêm ba dòng chỉ đường (khuôn trang, ngôn ngữ thị giác, kho chủ đề) và câu «giá trị token lúc chạy: núm đã đặt (ADR-0087) > chủ đề > `:root`». Để vừa trần 8.300 byte, bỏ phần «(đọc đúng mục, đừng đọc hết)» ở tiêu đề mục; ý đó đã có ở `CLAUDE.md` §6 |
+| 6, Phần I | `docs/ARCHITECTURE.md` | Chưa ghi: đề xuất ở mục 3, chờ chủ dự án (Hiến pháp N9, Hiến chương 6.4) |
+| 6, Phần II | `docs/ARCHITECTURE.md` | Đã sửa bốn dòng: sơ đồ tầng (thêm câu «danh sách đủ ở `ALLOWED_EDGES`», giữ nguyên ghi chú ranh giới của từng module); module nghiêm (trỏ `STRICT`); tiền tố bảng (bỏ «sau này `bil_`», thêm «danh sách đủ: `TABLE_PREFIX`»); «Hiện mã không có đường xoá đơn» thành «không có câu `DELETE` nào trên bảng `orders`; nút «Xoá» chỉ ghi dấu vào `ord_order_trash`» |
+| 7 | `docs/kernel-18.md` | Đã sửa ba chỗ: kết quả máy kiểm ngày 08/12 (không đạt, 1 lỗi ở dòng 12, 0 cảnh báo); dịch vụ khôi phục «mang giá đang có trên Nền tảng» (ADR-0242 Đ1, Đ3); bỏ câu trỏ mục F-02 (đã đóng 2026-10-05, lần lưu `3bf5fb7df`). Không sửa: «Người duyệt: chưa», dòng 12, mục «Kiểm lại bằng người» (việc của chủ dự án và của người kiểm) |
+| 8 | `docs/adr/ADR-0160-*.md`, `docs/adr/README.md` | Chưa sửa: đổi trạng thái ADR là quyền của chủ dự án (mục 4) |
+| 9 | `docs/adr/ADR-0211-*.md` | Ngoài phạm vi: dòng ghi lời duyệt nằm ở nhánh `claude/ai-agent-assistants-strategy-f05ea3` |
+| 10 | `CLAUDE.md` §1 | Đã sửa: `SUPER_ADMIN` («Toàn quyền»; nhãn màn hình «Quản trị hệ thống»). Các chỗ «Toàn quyền» khác giữ nguyên theo quyết định đã có: `2026-12-06-doi-ten-toan-quyen.md` mục 3 ghi không sửa `CLAUDE.md`, ADR, đặc tả cũ |
+| 11 | tệp ngoài kho | Ngoài phạm vi |
+
+Cỡ tệp sau khi sửa (trần của `src/claude-md-gioi-han.test.ts`): `CLAUDE.md` 27.997 byte (28.000), `src/CLAUDE.md` 10.386 (10.500), `web/CLAUDE.md` 8.291 (8.300).
+
+## 3. Đề xuất sửa Phần I của Hiến chương (chưa ghi vào `docs/ARCHITECTURE.md`)
+
+Không điều luật nào đổi chữ. Mười ba chỗ dưới đây là hai ô ví dụ của bảng lõi, tiêu đề bảng thi hành, và hai cột mô tả hiện trạng của bảng đó. Mỗi chỗ chỉ thay câu đã kiểm là sai bằng câu đã kiểm là đúng; hàng nào không nêu ở đây thì chưa rà lại. Bằng chứng kiểm ngày 08/12 trên `3f0349fcd`.
+
+1. **K11.** Hiện có: «danh mục dịch vụ (đồng bộ Sheet), bảng tra cứu, địa điểm». Đề xuất: «danh mục dịch vụ (nhập trên Nền tảng, ADR-0242), bảng tra cứu, địa điểm». Bằng chứng: ADR-0242 Đ1.
+2. **K14.** Hiện có: «Google Sheet, Cloudflare, email — chạy lại không sinh trùng (lặp an toàn)». Đề xuất: «Cloudflare, email, đăng nhập Google, tin đẩy — chạy lại không sinh trùng (lặp an toàn)». Bằng chứng: ADR-0242 Đ1.4 (không bản nào còn đọc Google Sheet); `docs/kernel-18.md` dòng 14.
+3. **Tiêu đề bảng thi hành.** Bỏ «— cập nhật 2026-09-25», thêm ngay dưới tiêu đề một dòng: «Mỗi hàng ghi hiện trạng lúc hàng đó được viết hoặc sửa lần cuối, không phải hôm nay. Hiện trạng sát nhất của từng thành phần lõi: `docs/kernel-18.md`; hạn của các chỗ còn hở: `docs/quyen-hoan.json`; từng hàng rào: `docs/SO-HANG-RAO.md`.»
+4. **Hàng 1.4, cột «Lệch hiện có».** Hiện có: «biên nhận hôm nay dựng ở trình duyệt từ cả đơn (`src/shared/order-confirmation.ts:220`)». Đề xuất: «—». Bằng chứng: module `receipt` dựng `ReceiptDto` ở máy chủ; `web/confirmation-dialog.ts` chỉ vẽ ảnh từ dữ liệu đó.
+5. **Hàng 4.4.** Hiện có: cột cưỡng chế «dựa vào kỷ luật», cột lệch «như 1.4», cột nguồn «—». Đề xuất: cột cưỡng chế «`src/modules/receipt/bien-nhan.test.ts` (bài NT-B1: máy chủ dựng biên nhận theo danh sách trường được phép)», cột lệch «—», cột nguồn «ADR-0024 đ1, ADR-0026 đ11».
+6. **Hàng K4 / 5.8, cột «Lệch hiện có».** Hiện có: «(hạn 15/10, 30/11, 31/12)». Đề xuất: «(hạn ghi trong tệp đó)». Bằng chứng: sổ hạn nay còn năm ô, hạn 2026-12-31 và 2027-06-30.
+7. **Hàng 4.2 / 5.5.** Cột cưỡng chế thêm: «; sổ công nợ: trigger chặn sửa, xoá `bil_posting` và `bil_debt_line` (0045)». Cột lệch bỏ: «sổ công nợ chưa có; ».
+8. **Hàng 5.1.** Cột cưỡng chế thêm: «, 0081 (khoá dòng tiền của đơn không còn nháp)». Cột lệch bỏ: «khoá tiền đơn đã xác nhận **chỉ ở mã** (đặc tả 2026-09-22 bước B chưa làm); ». Bằng chứng: `migrations/0081_khoa_tien_don_xac_nhan.sql`.
+9. **Hàng 5.11.** Hiện có: «ba tác nhân, mỗi tác nhân một ô, không ô tiền hay `admin.manage`, chỉ ba việc định giờ dựng tác nhân». Đề xuất: «các tác nhân khai ở `QUYEN_TAC_NHAN` (`src/shared/permissions.ts`), mỗi tác nhân một ô, không ô ghi tiền hay `admin.manage`, chỉ việc định giờ dựng được tác nhân». Bằng chứng: `QUYEN_TAC_NHAN` có năm tác nhân; tên bài ở `src/tac-nhan-tu-dong.test.ts`.
+10. **Hàng 5.14.** Hiện có: cột cưỡng chế «**chưa có**», cột lệch «sổ tiền chưa có; bảng hiện có dùng `created_at` + ngày dân sự riêng lẻ», cột nguồn «Enterprise OS». Đề xuất: cột cưỡng chế «cột `occurred_date` (ngày phát sinh) tách khỏi `created_at` trên bảng tiền; khoá tháng ở module `ky-so` (`ky_period_close`, migration 0090): trigger `*_period_closed` chặn ghi vào tháng đã khoá trên bốn bảng tiền có ngày phát sinh», cột lệch «—», cột nguồn «Enterprise OS, ADR-0080».
+11. **Hàng 5.17, cột «Lệch hiện có».** Hiện có: «các ca **chờ chủ/Kế toán xác nhận**; **chưa chạy trên mã sổ** (sổ công nợ chưa có)». Đề xuất: «một phần ca còn **chờ chủ/Kế toán xác nhận** (ca chờ không tính đạt); ca đã xác nhận chạy trên mã sổ thật (lớp 2 của `src/so-vang.test.ts`)».
+12. **Sáu hàng 5.20 đến 5.25** (viết ngày 2026-10-16, trước khi Gói 2 thi công). Cột cưỡng chế, hiện có: «dựa vào kỷ luật; hướng rào: … (lát H-x)». Đề xuất: «rào của lát H-x: các dòng «lát H-x» ở `docs/SO-HANG-RAO.md`» (5.20 là H-0, 5.21 là H-3, 5.22 là H-2, 5.23 là H-4, 5.24 và 5.25 là H-5). Cột lệch bỏ các câu «chưa có sổ hạng; chưa quan sát chặn thật», «chưa có chính sách có phiên bản», «chưa có kho tệp hồ sơ», «chưa có phiếu tự khai»; ở 5.24 thay «(chưa diễn tập khôi phục)» bằng «(diễn tập 2026-12-03 đạt phần cơ sở dữ liệu; mục còn mở ở `docs/quyen-hoan.json`)»; ở 5.25 giữ «thời hạn xoá theo luật chờ luật sư» (chưa kiểm). Bằng chứng: mọi tệp bài kiểm mà sổ hàng rào nêu cho các lát H-0 đến H-5 đều có trên bản chính; các bảng `pty_privacy_policy`, `pty_consent`, `pty_self_submission`, `pty_verification` và kho tệp `HO_SO` đã có.
+13. **Dòng «Trạng thái» đầu tệp** (Hiến chương 6.4 đòi ghi ngày và lý do mỗi lần sửa). Thêm một vế: «bảng thi hành và hai ô K11, K14: sửa câu mô tả hiện trạng đã cũ, không đổi điều nào (2026-12-08, chủ duyệt …)».
+
+## 4. Hai câu khác chờ chủ dự án
+
+- **ADR-0160.** Dòng trạng thái và dòng mục lục ở `docs/adr/README.md` còn ghi «proposed». Chữ đề xuất: «**accepted** 2026-11-24 — chủ dự án nhập vào bản chính (`92b8fc08e`); theo chính ADR này, nhập là duyệt». Nhánh `worktree-rut-gon-claude-md` (chưa nhập, lần lưu cuối 24/11) đã soạn sẵn dòng tương tự.
+- **Dòng 12 của tờ khai Kernel 18** (`PH-TDS-01`): xem mục 7 ở Phần I của hồ sơ rà soát.
+
+## 5. Trang ghép
+
+Ba câu ở mục 1 đều là sửa giấy tờ. Số quyết định chạm quyền hay dữ liệu: 0 (trần 3). Không bảng nào nhận thêm loại dữ liệu mới, không dòng nào của bản đồ quyền đổi, không cổng nào đổi. Ba câu không phụ thuộc nhau: duyệt câu nào thì ghi câu đó.
+
+## 6. Thấy thêm khi làm, chưa sửa vì ngoài danh sách
+
+- `src/CLAUDE.md` còn câu «Riêng `orders`: SQL mới chỉ ở tệp nửa nghiêm `orders/chang-hanh-khach-repo.ts`». Danh sách `NUA_NGHIEM` của bài kiểm nay có bảy tệp của `orders` và mười một tệp của `catalog`.
+- `tests/e2e/run.mjs:4` và `tests/e2e/README.md:29` còn ghi kịch bản đọc Google Sheet thật.
+- Chú thích ở `LEGACY_TABLES` của `src/architecture.test.ts` còn ghi «danh mục đồng bộ Sheet».
+- Mục «Token» của `web/CLAUDE.md` tả ba nhóm; phần `:root` của `public/app.css` nay có nhiều nhóm hơn thế.
+- Nhiều dòng của `docs/SO-HANG-RAO.md` cho Gói 2 còn ghi «CHƯA gộp» dù bài kiểm đã ở bản chính.
+- Nhánh `worktree-rut-gon-claude-md` (24/11, chưa nhập) cũng sửa `CLAUDE.md`, ADR-0160 và bài kiểm cỡ tệp. Nhập nhánh đó sau lần này sẽ phải ghép tay.
+
+## 7. Cách kiểm
+
+Mỗi tệp `CLAUDE.md` ghi đúng một lần bằng công cụ sửa tệp, để chủ dự án được hỏi. Trước khi ghi, dựng bản mong đợi từ bản chép ở thư mục tạm bằng một danh sách thay chữ (mỗi chuỗi cũ phải xuất hiện đúng một lần), đo byte, rồi so từng byte với tệp sau khi ghi. Máy kiểm tờ khai của kho luật gốc chạy lại sau khi sửa: vẫn đúng một lỗi ở dòng 12, 0 cảnh báo. Bộ kiểm và kết quả kiểm độc lập ghi ở thông điệp lần lưu.
+
+## Đối chiếu
+
+Việc này không có lựa chọn nào chạm dữ liệu, quyền, tiền, luồng hay ranh giới. Theo MWG (một sự thật, kiểm soát bằng thiết kế): danh sách module, module nghiêm, tiền tố bảng và ngoại lệ xoá chỉ còn một bản, nằm ở bài kiểm mà máy đã canh; tệp luật chỉ trỏ tới. Theo Anthropic: tệp luật không tả cấu trúc mà AI tự đọc được từ mã, và được gỡ câu đã cũ. Kernel 18: tờ khai sửa ba câu mô tả, không dòng nào đổi trạng thái.
