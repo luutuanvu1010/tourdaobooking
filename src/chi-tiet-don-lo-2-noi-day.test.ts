@@ -68,7 +68,9 @@ test("CT-3: «Huỷ đơn» mở bảng trượt chọn lý do — cùng danh s�
   assert.match(huy, /placeholder: "Ghi rõ lý do \(không nhập số điện thoại\)"/);
   // Màn có tiền: lệnh huỷ giữ nguyên đường và thân gửi máy chủ.
   assert.match(huy, /api<Api\.OrderResponse>\(`\/api\/orders\/\$\{encodeURIComponent\(id!\)\}\/status`, \{\n\s*method: "POST",\n\s*body: chon === "OTHER" \? \{ status: "cancelled", lyDo: chon, ghiChu: ghiChu\.value\.trim\(\) \} : \{ status: "cancelled", lyDo: chon \},\n\s*\}\)/);
-  assert.equal(don.split("/status`").length - 1, 2, "vẫn đúng hai lời gọi đổi trạng thái: Xác nhận đơn (change) và Huỷ đơn");
+  // Thứ ba (đặc tả 2026-12-08-xem-tung-ve-cua-don §8): lệnh huỷ trong chuỗi xoá lẻ của Quản trị hệ thống — thân `thanLenhHuyXoaLe` (cờ nhiều đơn: máy chủ từ chối đơn có tiền).
+  assert.equal(don.split("/status`").length - 1, 3, "đúng ba lời gọi đổi trạng thái: Xác nhận đơn (change), Huỷ đơn, huỷ trong chuỗi xoá lẻ");
+  assert.match(don, /\/status`, \{ method: "POST", body: thanLenhHuyXoaLe\(lyDo, luot\), giuTrangKhiHetPhien: true \}/);
   assert.match(huy, /bang\.setBusy\(b\)/, "đang gửi thì bảng không đóng được (lỗi máy chủ còn chỗ hiện)");
   // Người kiểm độc lập 05/12 (phát hiện TRUNG 1): nút chốt ở chân bảng, NGOÀI form, nên Enter trong ô «Lý do khác» vẫn gửi form khi nút đã khoá — gửi lệnh huỷ
   // lần hai. Bản cũ không bị vì nút gửi nằm trong form và bị khoá. Cờ `dangGui` chặn ngay đầu `gui()`; chỉ thả khi máy chủ báo lỗi (huỷ xong thì bảng đóng).

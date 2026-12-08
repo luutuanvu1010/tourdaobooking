@@ -98,8 +98,11 @@ export const TU_DA_LOAI: readonly TuDaLoai[] = [
   { cam: /Toàn [Qq]uyền|TOÀN QUYỀN/u, thay: "Quản trị hệ thống", nguon: "chủ 2026-12-05 (nguyên văn «Đồng ý cả 3 nhưng thêm lưu ý, Đổi chữ Toàn quyền thành Quản trị hệ thống để tế nhị hơn»); đặc tả docs/superpowers/specs/2026-12-06-doi-ten-toan-quyen.md, chủ duyệt 2026-12-06" },
 ];
 
-/** Chữ «đảo» là hòn đảo (tên công ty, tên tour) — gỡ khỏi chuỗi trước khi so với dòng «Đảo» ở trên. */
-export const NGHIA_HON_DAO = /(?:[Tt]our|TOUR)(?: \d+)? (?:đảo|Đảo|ĐẢO)|\d+ đảo|các đảo|ra đảo/gu;
+/**
+ * Chữ «đảo» KHÔNG theo nghĩa bút toán đảo — gỡ khỏi chuỗi trước khi so với dòng «Đảo» ở trên: hòn đảo (tên công ty, tên tour), và cụm «đảo ngược» của câu hỏi hộp «Xoá»
+ * (chủ chọn 2026-12-08: «Thao tác không thể đảo ngược, bạn có chắc chắn xóa» — `CAU_HOI_XOA`, src/shared/thung-rac.ts).
+ */
+export const NGHIA_HON_DAO = /(?:[Tt]our|TOUR)(?: \d+)? (?:đảo|Đảo|ĐẢO)|\d+ đảo|các đảo|ra đảo|đảo ngược/gu;
 
 export interface CamTheoTep {
   /** Mẫu đường dẫn tệp (tương đối gốc dự án) chịu luật. */

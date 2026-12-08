@@ -1,4 +1,6 @@
 import { CHIP_CHUA_CHON_DON, KHONG_DUA_DON, nhanDuaDonTrangDon } from "../src/shared/dong-gap-the";
+import { dungChiDan, loiXoaCoChiDan } from "./chi-dan-xoa";
+import { dongChiDan } from "../src/shared/chi-dan-vuong-xoa";
 import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
 import { ApiError, api, vuaLamBoiTabNay, type Api, type AuditEntry, type Order, type Staff } from "./api";
 import { NHAN_DAT_COC_CHO } from "../src/shared/dat-coc-truoc";
@@ -82,6 +84,8 @@ import type { SuKienDon } from "../src/shared/bang-tin";
 import { CAU_DON_DA_MO_VE, CAU_DON_DA_MO_VE_SUA_KHACH } from "../src/shared/chan-doi-tac-huy";
 import { CAU_TU_CHOI_XOA, luatDonCoTienApCho, quyenXoaDon } from "../src/shared/quyen-xoa";
 import { CAU_HOI_XOA } from "../src/shared/thung-rac";
+import { CAU_HUY_TRUOC_KHI_XOA_LE, LY_DO_BO_LUOT_KHI_XOA_LE, cauKetQuaXoaLe, chayXoaNhieu, thanLenhHuyXoaLe } from "../src/shared/xoa-nhieu";
+import { boLuotCuaDon } from "./bo-luot-don";
 import { hopCoLyDo } from "./hop-ly-do";
 import { nutViecDong } from "./viec-dong";
 
@@ -1847,23 +1851,45 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
   nut.addEventListener("click", () => {
     if (coTien && luatDonCoTienApCho(staff!)) {
       const dong = h("button", { type: "button", class: "nut", "data-co": "lon" }, "Đóng");
-      const bang = moBangTruot({ title: `Xoá đơn ${order.orderCode}`, body: [h("p", null, CAU_TU_CHOI_XOA.don_co_tien)], foot: [dong], opener: nut, khongNutDong: true });
+      // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: cùng khối chỉ dẫn với hộp Xoá (câu + cảnh báo chạm tiền; không có màn tự xử lý ⇒ không nút).
+      const bang = moBangTruot({ title: `Xoá đơn ${order.orderCode}`, body: [dungChiDan([dongChiDan("don_co_tien", CAU_TU_CHOI_XOA.don_co_tien, staff!, location.pathname)])], foot: [dong], opener: nut, khongNutDong: true });
       dong.addEventListener("click", () => bang?.close());
       return;
     }
+    // Đặc tả 2026-12-08 §8 (chủ «Xóa lẻ tự bỏ lượt»): người có ô xoá nhiều chạy CÙNG chuỗi của xoá nhiều cho một đơn — xoá; còn vé / còn khách ⇒ huỷ (cờ nhiều đơn: máy chủ
+    // từ chối đơn có tiền); vé đã dùng ⇒ bỏ lượt quét rồi huỷ lại; xoá lại. Người khác giữ như 3.77: câu báo chỉ tới «Từng vé của đơn».
+    const tuHuy = can(staff!, "data.trash.bulk");
     hopCoLyDo({
       tieuDe: `Xoá đơn ${order.orderCode}?`,
-      hauQua: [CAU_HOI_XOA],
+      hauQua: tuHuy && order.status !== "draft" ? [CAU_HOI_XOA, ...CAU_HUY_TRUOC_KHI_XOA_LE] : [CAU_HOI_XOA],
       nhanLyDo: "Lý do xoá (không bắt buộc, không ghi số điện thoại)",
       batBuocLyDo: false,
       nhanNguyHiem: "Xoá",
       opener: nut,
       gui: async (lyDo) => {
+        if (tuHuy) {
+          const luot = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+          const kq = await chayXoaNhieu([{ id: order.id, maDon: order.orderCode }],
+            // Giữ trang khi hết phiên (người kiểm độc lập 3.78, Nhỏ 3): hộp kịp báo «Đã bỏ N lượt quét» thay vì bị đưa thẳng về đăng nhập.
+            (id) => api(`/api/orders/${encodeURIComponent(id)}/xoa`, { method: "POST", body: { lyDo }, giuTrangKhiHetPhien: true }),
+            undefined,
+            (id) => api(`/api/orders/${encodeURIComponent(id)}/status`, { method: "POST", body: thanLenhHuyXoaLe(lyDo, luot), giuTrangKhiHetPhien: true }),
+            (id) => boLuotCuaDon(id, LY_DO_BO_LUOT_KHI_XOA_LE));
+          const cau = cauKetQuaXoaLe(kq);
+          if (cau === null) { location.replace(TRANG.donHang.duong); return null; }
+          if (kq.boLuot.length > 0 || kq.daHuyChuaXoa.length > 0) void load(true); // đơn đã đổi (bỏ lượt / đã huỷ) ⇒ vẽ lại trang dưới hộp
+          return cau;
+        }
         try {
           await api(`/api/orders/${encodeURIComponent(order.id)}/xoa`, { method: "POST", body: { lyDo } });
         } catch (err) {
-          // Đặc tả 2026-12-08-xem-tung-ve-cua-don: còn vé ⇒ chỉ chỗ xem từng vé (khối Vé điện tử của chính trang này; chỉ người thấy Kho vé mới có danh sách).
-          return err instanceof ApiError && err.code === "don_con_ve_mo" ? `${err.message} Đóng hộp này, xem «Từng vé của đơn» ở khối Vé điện tử.` : loiCua(err);
+          // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: lý do có trong bảng chỉ dẫn (còn khách trên chuyến, còn vé, đơn có tiền) ⇒ dòng chỉ dẫn + cảnh báo + nút «Mở …»;
+          // còn vé ⇒ câu chỉ tới «Từng vé của đơn» (đặc tả 2026-12-08-xem-tung-ve-cua-don). Lỗi khác ⇒ câu như cũ.
+          // «Mở Điều phối xe» mở ngày đi gần nhất chưa qua của đơn (máy chủ không trả ngày chuyến — người kiểm độc lập 3.80, Vừa 2).
+          const ngayDi = order.services.map((s) => s.departDate).filter((d): d is string => !!d).sort();
+          const ngay = ngayDi.find((d) => d >= vnToday(new Date())) ?? ngayDi[0];
+          const kq = loiXoaCoChiDan(err, staff!, ngay ? `?ngay=${ngay}` : "");
+          return typeof kq === "string" ? loiCua(err) : kq;
         }
         location.replace(TRANG.donHang.duong);
         return null;

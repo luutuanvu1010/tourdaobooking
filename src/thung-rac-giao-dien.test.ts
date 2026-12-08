@@ -95,7 +95,10 @@ test("web/hop-ly-do.ts: dựng trên moBangTruot, kiểm lý do bằng CHÍNH ki
 test("hộp «Xoá» gọn (chủ 3/12): đúng MỘT câu hỏi chung CAU_HOI_XOA, không câu giải thích Thùng rác / đường dẫn; ô lý do không bắt buộc, tiêu điểm ở nút «Thôi»; «Khôi phục» vẫn bắt buộc", () => {
   const src = doc("web/order.ts");
   const hop = src.slice(src.indexOf("tieuDe: `Xoá đơn ${order.orderCode}?`"), src.indexOf("function daiThungRac"));
-  assert.match(hop, /hauQua: \[CAU_HOI_XOA\],/);
+  // Ngoại lệ có tên (chủ 08/12 chọn «Xóa lẻ tự bỏ lượt» — cách 1 AI trình bày gồm hộp báo trước việc máy huỷ đơn, bỏ lượt quét; đặc tả 2026-12-08-xem-tung-ve-cua-don §8):
+  // CHỈ người có ô xoá nhiều, đơn không phải nháp, hộp thêm hai câu CAU_HUY_TRUOC_KHI_XOA_LE. Mọi người khác vẫn đúng một câu.
+  assert.match(hop, /hauQua: tuHuy && order\.status !== "draft" \? \[CAU_HOI_XOA, \.\.\.CAU_HUY_TRUOC_KHI_XOA_LE\] : \[CAU_HOI_XOA\],/);
+  assert.match(src, /const tuHuy = can\(staff!, "data\.trash\.bulk"\);/);
   assert.match(hop, /batBuocLyDo: false,/);
   assert.match(hop, /nhanLyDo: "Lý do xoá \(không bắt buộc, không ghi số điện thoại\)"/);
   for (const cu of ["biến khỏi mọi màn hình", "sẽ hết hiệu lực cho tới khi đơn được khôi phục"]) assert.ok(!src.includes(cu), `còn câu cũ: ${cu}`);
@@ -246,10 +249,23 @@ test("Phần 3: «Xoá» vai trò, cấp độ đại lý, mức hoa hồng — 
   assert.match(cap, /duong: `\/api\/pricing\/muc-ta\/\$\{encodeURIComponent\(m\.code\)\}\/xoa`/);
   assert.match(cap, /duong: `\/api\/pricing\/hoa-hong\/\$\{encodeURIComponent\(r\.id\)\}\/xoa`/);
   assert.equal((cap.match(/xoa: quyenXoaCauHinhHoaHong\(d\.nguoiDung\)\.duoc/g) ?? []).length, 2, "bảng dòng mức và danh sách dòng (thay bảng) cùng truyền cờ «Xoá»");
-  assert.equal((cap.match(/XOA: \(nutMo\) => xoaMuc\(r, ten, mo, nutMo\)/g) ?? []).length, 2, "hai nơi dựng dòng mức cùng gắn việc «Xoá», chuyển nút mở xuống hộp");
+  assert.equal((cap.match(/XOA: \(nutMo\) => xoaMuc\(r, ten, mo, nutMo, d\.nguoiDung\)/g) ?? []).length, 2, "hai nơi dựng dòng mức cùng gắn việc «Xoá», chuyển nút mở và người bấm (nút «Mở …» khi vướng — đặc tả 2026-12-08) xuống hộp");
   assert.doesNotMatch(cap.slice(cap.indexOf("function veMaTran("), cap.indexOf("function veChonCap(")), /xoa:/, "bảng nhập (ô ma trận) không có «Xoá» — chỉ dòng đang và sắp áp");
   for (const tep of ["web/hoa-hong-loai.ts", "web/hoa-hong-cap.ts"]) assert.match(doc(tep), /sauKhiXoa: \(\) => mo\.napLai\(\)/, `${tep}: xoá xong nạp lại trang`);
   assert.match(doc("web/hoa-hong-hop.ts"), /napLai: \(\) => ctx\.napLai\(\)/);
+});
+
+test("Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: mọi hộp Xoá lẻ trả lỗi qua loiXoaCoChiDan với người bấm; hộp dùng chung dựng khối chỉ dẫn", () => {
+  assert.match(doc("web/xoa-cau-hinh.ts"), /return loiXoaCoChiDan\(err, o\.nguoi\);/);
+  assert.match(doc("web/parties.ts"), /return loiXoaCoChiDan\(err, me\);/);
+  assert.match(doc("web/staff.ts"), /return loiXoaCoChiDan\(err, me\);/);
+  assert.match(doc("web/order.ts"), /const kq = loiXoaCoChiDan\(err, staff!, ngay \? `\?ngay=\$\{ngay\}` : ""\);/);
+  for (const [tep, n] of [["web/catalog.ts", 1], ["web/catalog-kiem-ve.ts", 1], ["web/hoa-hong-loai.ts", 1], ["web/hoa-hong-cap.ts", 2]] as const) {
+    assert.equal((doc(tep).match(/hopXoaCauHinh\(\{/g) ?? []).length, n, `${tep}: số hộp Xoá cấu hình`);
+  }
+  const hop = doc("web/hop-ly-do.ts");
+  assert.match(hop, /chiDan\.replaceChildren\(dungChiDan\(cau\.dong\)\);/);
+  assert.match(tho("public/app.css"), /\.chi-dan-canh-bao \{ color: var\(--c-danger-text\); font-weight: var\(--fw-semibold\); \}/);
 });
 
 test("Phần 3 (đợt sửa cuối — nhỏ 1 của soát Task 5a): hộp «Xoá» mức nhận nút mở do ô việc TRUYỀN XUỐNG (nút «⋯» của dòng, hay nút «Đổi» bày sẵn), không lấy `document.activeElement`", () => {

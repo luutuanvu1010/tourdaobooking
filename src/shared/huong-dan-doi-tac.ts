@@ -143,7 +143,9 @@ Bạn chỉ thấy vé của đơn do chính bạn lập, không thấy vé củ
 
 - Dòng ghi "Chờ Công ty cài mức" là Công ty chưa đặt mức hoa hồng cho dịch vụ đó. Bạn không cần làm gì; hoa hồng hiện khi Công ty đặt mức.
 - Đơn chưa xác nhận (nháp hoặc đang chờ xác nhận) ghi "Dự kiến — tính theo bảng mức hôm nay, chưa lưu". Số chốt sau khi đơn được xác nhận.
-- Bạn chỉ thấy tiền của chính mình, không thấy tỷ lệ hay giá vốn của Công ty.`,
+- Bạn chỉ thấy tiền của chính mình, không thấy tỷ lệ hay giá vốn của Công ty.
+
+Khi lập đơn mới, màn Tạo đơn có khối [[Hoa hồng của bạn (dự kiến)]] ngay khi bạn chọn dịch vụ. Số trong khối là dự kiến, chốt khi đơn được xác nhận.`,
     },
     {
       tieuDe: "Tình huống hay gặp",

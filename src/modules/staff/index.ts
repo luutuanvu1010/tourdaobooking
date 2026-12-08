@@ -595,6 +595,14 @@ export async function docChinhSachQuyenXoa(db: D1Database): Promise<{ chinhSach:
   const chinhSach = Object.fromEntries(hang.map((h) => [h.goc, h.bat])) as ChinhSachQuyenXoa;
   return { chinhSach, dau: dauVanChinhSach(chinhSach), hang };
 }
+/**
+ * ADR-0244 Đ2: công tắc «Quyền xoá theo vai trò» cho bộ quyền hiệu lực KHI ĐANG ĐÓNG VAI (`quyenHieuLuc`). Không đóng vai ⇒ không đọc (phiên thường không thêm lượt đọc), trả `null`.
+ * Đọc lỗi ⇒ `null` (từ chối kín: không cộng «Quyền xoá»). Một hàm cho mọi nơi dựng quyền hiệu lực (nạp phiên, bật xem như, bản dùng thử).
+ */
+export async function chinhSachXoaKhiDongVai(db: D1Database, vai: string | null): Promise<ChinhSachQuyenXoa | null> {
+  if (vai === null) return null;
+  try { return (await docChinhSachQuyenXoa(db)).chinhSach; } catch { return null; }
+}
 /** Dấu vân chính sách tính ở CSDL (cùng biểu thức câu chốt) — bài kiểm so với `dauVanChinhSach` phía TypeScript. */
 export const docDauVanChinhSachTuCSDL = docDauVanChinhSach;
 

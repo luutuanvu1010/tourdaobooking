@@ -206,6 +206,9 @@ body.tabbar-an .vc-bottom-bar, body.tabbar-dinh .vc-bottom-bar { bottom: 0; }
 .sheet-foot-xac-nhan .btn { min-height: var(--tap-min); }
 /* Hộp có ô lý do (web/hop-ly-do.ts): câu lỗi nhiều dòng (409 «còn vướng» của Xoá hồ sơ / tài khoản — ADR-0238 Phần 2) giữ xuống dòng, vẫn tự ngắt dòng dài. */
 .hop-ly-do-loi { white-space: pre-line; }
+/* Chỉ dẫn khi Xoá bị vướng (đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong): bố cục do lớp khung lo (.ds-dong, .dong-chu, .thanh-nut); ở đây chỉ màu và độ đậm cảnh báo. */
+.chi-dan-canh-bao { color: var(--c-danger-text); font-weight: var(--fw-semibold); }
+.chi-dan-canh-bao svg { vertical-align: text-bottom; }
 @media (min-width: 641px) {
   .sheet-foot.sheet-foot-xac-nhan { flex-direction: row; justify-content: space-between; }
 }

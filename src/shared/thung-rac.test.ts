@@ -59,8 +59,8 @@ test("lyDoXoaDeLuu: có chữ ⇒ bản cắt trắng; để trống ⇒ «Khôn
   assert.equal(CHU_KHONG_NEU_LY_DO, "Không nêu lý do");
 });
 
-test("CAU_HOI_XOA: một câu hỏi chung cho mọi thao tác xoá (lời chủ 3/12)", () => {
-  assert.equal(CAU_HOI_XOA, "Bạn có chắc chắn muốn xoá hay không? Dữ liệu đã xoá vẫn khôi phục được ở mục Dữ liệu đã xoá.");
+test("CAU_HOI_XOA: một câu hỏi chung cho mọi thao tác xoá (lời chủ 3/12; câu chủ chọn lại 8/12)", () => {
+  assert.equal(CAU_HOI_XOA, "Thao tác không thể đảo ngược, bạn có chắc chắn xoá?");
 });
 
 test("veKhoiPhucTruoc: danh sách có «Đơn đã xoá» ⇒ thêm câu chỉ cách gỡ (chủ chọn 3/12); chỉ đơn còn sống hoặc rỗng ⇒ không thêm gì", () => {

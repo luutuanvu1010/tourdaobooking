@@ -1,6 +1,7 @@
 // Luật thuần cho "Toàn quyền xem như vai khác" (ADR-0180).
 // Tệp thuần: không import module máy chủ hay giao diện.
 import { MA_VAI, type PermissionCode } from "./permissions.ts";
+import type { ChinhSachQuyenXoa, GocQuyenXoa } from "./roles.ts";
 
 /** Quá chừng này phút không hoạt động thì phiên tự thoát chế độ xem như vai khác. */
 export const HAN_XEM_NHU_VAI_PHUT = 60;
@@ -22,11 +23,19 @@ export function daHetHan(lastSeenIso: string, nowMs: number): boolean {
   return nowMs - t > HAN_XEM_NHU_VAI_PHUT * 60 * 1000;
 }
 
-/** Quyền có hiệu lực của phiên: đang xem như vai nào thì chỉ còn vai đó, không thì giữ quyền thật. */
-export function quyenHieuLuc(real: readonly PermissionCode[], acting: PermissionCode | null): PermissionCode[] {
+const GOC_QUYEN_XOA: readonly GocQuyenXoa[] = ["ADMIN", "ACCOUNTING", "SALES_MANAGER"];
+
+/**
+ * Quyền có hiệu lực của phiên: đang xem như vai nào thì chỉ còn vai đó, không thì giữ quyền thật.
+ * ADR-0244 Đ1 (sửa ADR-0180 Đ1.2): đóng vai Quản trị, Kế toán, Quản lý bán hàng thì cộng «Quyền xoá» (`DATA_TRASH`) khi công tắc «Quyền xoá theo vai trò» CỦA VAI ĐÓ bật
+ * (ADR-0240 Đ1). `chinhSachXoa` chỉ cần khi đang đóng vai; `null` = chưa đọc được ⇒ không cộng (từ chối kín). Tham số BẮT BUỘC để mọi nơi gọi phải tự nói đã đọc công tắc hay chưa.
+ */
+export function quyenHieuLuc(real: readonly PermissionCode[], acting: PermissionCode | null, chinhSachXoa: ChinhSachQuyenXoa | null): PermissionCode[] {
   if (acting === null) return [...real];
-  // ADR-0180 Đ1.2 "đúng bộ quyền của mã được chọn": tài khoản Quản lý bán hàng thật luôn kèm Bán hàng (ADR-0169 Đ1), thiếu SALES thì không qua cổng văn phòng / đơn.
-  return acting === "SALES_MANAGER" ? ["SALES_MANAGER", "SALES"] : [acting];
+  // ADR-0180 Đ1.2 "đúng bộ quyền của mã được chọn": tài khoản Quản lý bán hàng thật luôn kèm Bán hàng (ADR-0169 Đ1), thiếu SALES thì không qua cổng văn phòng / bán hàng.
+  const vai: PermissionCode[] = acting === "SALES_MANAGER" ? ["SALES_MANAGER", "SALES"] : [acting];
+  const goc = GOC_QUYEN_XOA.find((g) => g === acting);
+  return goc !== undefined && chinhSachXoa?.[goc] === true ? [...vai, "DATA_TRASH"] : vai;
 }
 
 /**

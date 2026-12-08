@@ -35,6 +35,14 @@ const HUY_TRUOC_KHI = new Set(["don_con_ve_mo", "don_con_khach_tren_chuyen"]);
 const MA_VE_DA_DUNG = "don_co_ve_da_dung";
 /** Lý do máy ghi khi tự bỏ lượt quét (5–300 ký tự, không chữ số — luật của `POST /api/ve/quet/:id/bo`). Người bỏ là người bấm (cột `voided_by`). */
 export const LY_DO_BO_LUOT_KHI_XOA = "Xoá nhiều đơn: máy bỏ lượt quét để huỷ đơn trước khi xoá";
+/** Đặc tả 2026-12-08 §8 (chủ «Xóa lẻ tự bỏ lượt»): lý do riêng của nút «Xoá» ở trang đơn — nhật ký phân biệt được với xoá nhiều. */
+export const LY_DO_BO_LUOT_KHI_XOA_LE = "Xoá đơn: máy bỏ lượt quét để huỷ đơn trước khi xoá";
+/** §8: hai câu báo trước trong hộp «Xoá đơn …?» (chỉ người có ô xoá nhiều — người khác không có chuỗi tự huỷ), mỗi câu một đoạn. Chấm giao diện 3.78 (S7, S9 Nặng): câu
+ *  hậu quả với khách tách riêng và nói rõ khôi phục đơn KHÔNG làm vé dùng lại được (vé đã gửi khách bị huỷ hẳn — ADR-0168 Đ3). Chữ AI đặt, chờ chủ duyệt ảnh. */
+export const CAU_HUY_TRUOC_KHI_XOA_LE = [
+  "Đơn còn vé hoặc còn khách trên chuyến, chưa có khoản thu nào: máy tự huỷ đơn rồi mới xoá. Vé khách đã dùng thì máy bỏ lượt quét trước.",
+  "Vé đã gửi khách sẽ không dùng được nữa, kể cả khi khôi phục đơn.",
+] as const;
 
 type Loi = { status?: unknown; code?: string; message?: string };
 /** Máy chủ đã trả lời rõ (từ chối TRƯỚC khi ghi). 503 `unavailable` là câu máy chủ trả trước khi ghi (chưa kiểm được) ⇒ rõ. Mất mạng, 5xx khác, «đang xử lý» ⇒ không rõ. */
@@ -163,6 +171,23 @@ export const thanLenhHuyNhieu = (lyDo: string, luot: string) => {
   const ghiChu = g !== "" && g.length <= GHI_CHU_HUY_TOI_DA && !hasLongDigitRun(g) ? g : "Xoá nhiều đơn";
   return { status: "cancelled", lyDo: "OTHER", ghiChu, nhieuDon: true, luot };
 };
+/** §8 (08/12): nút «Xoá» ở trang đơn dùng lại thân này — cờ `nhieuDon` là chỗ DUY NHẤT máy chủ từ chối huỷ đơn có tiền để xoá — với chữ mặc định «Xoá đơn». Hàm riêng, không
+ *  đụng `thanLenhHuyNhieu`, để gói trang Đơn hàng (đang ở trần dung lượng) không mang thêm byte. */
+export const thanLenhHuyXoaLe = (lyDo: string, luot: string) => {
+  const t = thanLenhHuyNhieu(lyDo, luot);
+  return t.ghiChu === lyDo.trim() ? t : { ...t, ghiChu: "Xoá đơn" };
+};
+
+/** §8: kết quả chuỗi xoá của MỘT đơn (nút «Xoá» ở trang đơn) thành một câu cho hộp; null ⇒ đã xoá. */
+export function cauKetQuaXoaLe(kq: KetQuaXoaNhieu): string | null {
+  if (kq.daXoa.length > 0) return null;
+  const bo = kq.boLuot.reduce((n, x) => n + x.soLuot, 0);
+  const truoc = bo > 0 ? `Đã bỏ ${bo} lượt quét. ` : "";
+  if (kq.viSaoDung) return `${truoc}${kq.viSaoDung}`;
+  if (kq.chuaRo !== null) return `${truoc}Chưa rõ đơn đã xoá chưa. Tải lại trang để xem.`;
+  if (kq.daHuyChuaXoa[0]) return `${truoc}Máy đã huỷ đơn nhưng chưa xoá được: ${kq.daHuyChuaXoa[0].lyDo}`;
+  return `${truoc}${kq.boQua[0]?.lyDo ?? ""}`;
+}
 
 /** Xoá nhiều dịch vụ (đặc tả 2026-12-07-xoa-nhieu-dich-vu): cùng khuôn `thanLenhXoaNhieu`, cờ `nhieuDichVu` (máy chủ đòi ô `data.trash.bulk`). */
 export const thanLenhXoaNhieuDichVu = (lyDo: string, luot: string) => ({ lyDo, nhieuDichVu: true, luot });

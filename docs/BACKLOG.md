@@ -903,3 +903,9 @@ Ghi 2026-10-29 khi đồng bộ bộ «Island Booking System — Design System v
   - Bước 2 và 3 của đặc tả làm trong mã (mục 83), ở phiên riêng, có người kiểm độc lập. Tệp Figma không chạy theo từng bản phát hành.
   - **BL-FIGMA-LAN-2** — sau bước 3: khổ 1280, bảy khuôn ở hai khổ, màn Điều phối xe, các thành phần mới; làm cùng lúc với bước 5 của đặc tả (cập nhật bộ Design System v2). Tới đây mới gọi là xong.
 - **Còn vướng:** chủ chưa chọn chủ đề và chưa nói «đạt» cho bốn màn. Tệp Figma không có máy canh: lệch mã thì chỉ biết khi đối chiếu bằng tay ở hai mốc trên — dựa vào kỷ luật.
+
+## 85. Nút «Xoá» cho xe, địa điểm (và có thể chuyến xe) — việc để sau (2026-12-08)
+
+- **Ai nêu · trạng thái:** chủ dự án 8/12/2026 nêu «tương tự với bản ghi khác như: tour, xe…» khi báo thiếu nút Xoá; đặc tả `docs/superpowers/specs/2026-12-08-nut-xoa-va-chi-dan-khi-vuong.md` câu 2, chủ chọn khuyến nghị «chưa, đặt vào việc sau» («Duyệt cả ba»). Trạng thái: `tạm gác`.
+- **Vì sao gác:** ADR-0238 Đ5 chỉ cho xoá đơn, hồ sơ, tài khoản, cấu hình (gồm dịch vụ «tour»). Xe đã có «Ngừng dùng»; xe còn gắn chuyến cũ, giấy tờ, chi phí. Thêm loại xoá mới phải lọc mọi đường đọc của loại đó.
+- **Khi làm lại phải tính:** một ADR ngắn (Đ5 đòi) nói xe đã xoá hiện thế nào ở chuyến đã chạy, bảng kê chi phí, giấy tờ sắp hết hạn; điều kiện xoá (không còn chuyến chưa kết thúc); mã vướng mới thêm vào bảng chỉ dẫn `src/shared/chi-dan-vuong-xoa.ts` (bài kiểm ép khai đích).

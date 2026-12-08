@@ -173,24 +173,11 @@ function validateCustomer(b: Record<string, unknown>): { ok: true; name: string;
   return { ok: true, name: name.value!, phone: phoneValue };
 }
 
-export function validateOrder(input: unknown, ctx: ServiceContext): Validated {
-  if (!input || typeof input !== "object" || Array.isArray(input)) return fail("Dữ liệu đơn không hợp lệ.");
-  const b = input as Record<string, unknown>;
-  // Tab mở từ trước khi triển khai vẫn gửi `items` phẳng kiểu cũ.
-  if (b.services === undefined && Array.isArray(b.items)) return { ok: false, code: "client_outdated", message: "Trang đã cũ, hãy tải lại trang rồi thử lại." };
-
-  const customer = validateCustomer(b);
-  if (!customer.ok) return customer;
-  const email = text(b.customerEmail, "Email khách", 200, false);
-  if (email.error) return fail(email.error);
-  if (email.value && !EMAIL_RE.test(email.value)) return fail("Email khách không hợp lệ.");
-  const note = text(b.customerNote, "Ghi chú khách", 2000, false);
-  if (note.error) return fail(note.error);
-  const paymentNote = text(b.paymentNote, "Ghi chú thanh toán", 1000, false);
-  if (paymentNote.error) return fail(paymentNote.error);
-  const booker = parseBooker(b.bookerPartyId, b.newBooker);
-  if (!booker.ok) return fail(booker.message);
-
+/**
+ * Khối giữa của `validateOrder`, phần (1) «dịch vụ và chặng» (ADR-0243 Đ1, phán quyết R1): kiểm từng dịch vụ, một ngày đi, có người lớn, khoá `pickupChoice` đồng nhất, rồi ghép chặng
+ * (`withLegs`). Tách NGUYÊN VĂN để route tính thử dùng ĐÚNG các luật của lệnh lập đơn — thứ tự câu báo lỗi không đổi.
+ */
+function dichVuVaChang(b: Record<string, unknown>, ctx: ServiceContext): { ok: true; services: ValidService[]; legsGiven: boolean } | Failure {
   if (!Array.isArray(b.services) || b.services.length === 0) return fail("Đơn cần ít nhất một dịch vụ.");
   if (b.services.length > MAX_SERVICES) return fail(`Đơn tối đa ${MAX_SERVICES} dịch vụ.`);
 
@@ -215,7 +202,52 @@ export function validateOrder(input: unknown, ctx: ServiceContext): Validated {
   if (coKhoaChonDon.some(Boolean) && !coKhoaChonDon.every(Boolean)) return fail("Dữ liệu chọn đưa đón không đồng nhất giữa các dịch vụ — hãy tải lại trang rồi thử lại.");
   const withLegsResult = withLegs(b.services, services, ctx);
   if (!withLegsResult.ok) return withLegsResult;
-  services.splice(0, services.length, ...withLegsResult.services);
+  return { ok: true, services: withLegsResult.services, legsGiven: withLegsResult.legsGiven };
+}
+
+/** Khối giữa của `validateOrder`, phần (2) «cộng dòng» (phán quyết R1): mọi dòng tiền của mọi dịch vụ và tạm tính dòng dịch vụ (trần số dòng, trần tổng). */
+function congDong(services: readonly ValidService[]): { ok: true; items: ValidItem[]; subtotal: number } | Failure {
+  const items = services.flatMap((s) => s.items);
+  if (items.length > MAX_LINES_PER_ORDER) return fail(`Đơn tối đa ${MAX_LINES_PER_ORDER} dòng tiền.`);
+  let subtotal = 0;
+  for (const it of items) {
+    subtotal += it.lineTotal;
+    if (subtotal > MAX_AMOUNT) return fail("Tổng tiền vượt giới hạn.");
+  }
+  return { ok: true, items, subtotal };
+}
+
+/** Dịch vụ, dòng tiền và tạm tính của thân lập đơn — phần của `validateOrder` mà route tính thử cần (ADR-0243 Đ1): không đòi khách, bên đặt, giảm giá, hành khách. */
+export type DichVuCuaThan = Pick<ValidOrder, "services" | "items" | "subtotal">;
+export function kiemDichVuCuaThan(b: Record<string, unknown>, ctx: ServiceContext): { ok: true; value: DichVuCuaThan } | Failure {
+  const dv = dichVuVaChang(b, ctx);
+  if (!dv.ok) return dv;
+  const tien = congDong(dv.services);
+  if (!tien.ok) return tien;
+  return { ok: true, value: { services: dv.services, items: tien.items, subtotal: tien.subtotal } };
+}
+
+export function validateOrder(input: unknown, ctx: ServiceContext): Validated {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return fail("Dữ liệu đơn không hợp lệ.");
+  const b = input as Record<string, unknown>;
+  // Tab mở từ trước khi triển khai vẫn gửi `items` phẳng kiểu cũ.
+  if (b.services === undefined && Array.isArray(b.items)) return { ok: false, code: "client_outdated", message: "Trang đã cũ, hãy tải lại trang rồi thử lại." };
+
+  const customer = validateCustomer(b);
+  if (!customer.ok) return customer;
+  const email = text(b.customerEmail, "Email khách", 200, false);
+  if (email.error) return fail(email.error);
+  if (email.value && !EMAIL_RE.test(email.value)) return fail("Email khách không hợp lệ.");
+  const note = text(b.customerNote, "Ghi chú khách", 2000, false);
+  if (note.error) return fail(note.error);
+  const paymentNote = text(b.paymentNote, "Ghi chú thanh toán", 1000, false);
+  if (paymentNote.error) return fail(paymentNote.error);
+  const booker = parseBooker(b.bookerPartyId, b.newBooker);
+  if (!booker.ok) return fail(booker.message);
+
+  const dv = dichVuVaChang(b, ctx);
+  if (!dv.ok) return dv;
+  const { services } = dv;
   let passengers: HanhKhachHopLe[] | null = null;
   if ("passengers" in b) {
     const p = kiemDanhSachHanhKhach(b.passengers, ctx.today ?? vnToday(new Date()));
@@ -225,13 +257,9 @@ export function validateOrder(input: unknown, ctx: ServiceContext): Validated {
     }
     passengers = p.value;
   }
-  const items = services.flatMap((s) => s.items);
-  if (items.length > MAX_LINES_PER_ORDER) return fail(`Đơn tối đa ${MAX_LINES_PER_ORDER} dòng tiền.`);
-  let subtotal = 0;
-  for (const it of items) {
-    subtotal += it.lineTotal;
-    if (subtotal > MAX_AMOUNT) return fail("Tổng tiền vượt giới hạn.");
-  }
+  const tien = congDong(services);
+  if (!tien.ok) return tien;
+  const { items, subtotal } = tien;
 
   const discount = int(b.discount, "Giảm giá", 0, MAX_AMOUNT, 0);
   if (discount.error) return fail(discount.error);
@@ -267,7 +295,7 @@ export function validateOrder(input: unknown, ctx: ServiceContext): Validated {
       traLucCheckin: typeof b.traLucCheckin === "boolean" ? b.traLucCheckin : null,
       expectedUpdatedAt: typeof b.expectedUpdatedAt === "string" && b.expectedUpdatedAt ? b.expectedUpdatedAt : null,
       passengers,
-      legsGiven: withLegsResult.legsGiven,
+      legsGiven: dv.legsGiven,
     },
   };
 }

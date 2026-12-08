@@ -244,9 +244,10 @@ export async function xetMoThangDaXoa(staff: PermissionHolder, trongThungRac: ()
   return can(staff, "data.restore") ? { daXoa: true } : { chan: error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA) };
 }
 
-/** Thân 409 «còn vướng»: mọi câu (mỗi câu một dòng) và danh sách mã cho giao diện (Task 7). */
-export const thanVuongXoa = (vuong: readonly VuongXoa[]): { error: { code: string; message: string }; vuong: VuongXoa[] } => ({
-  error: { code: MA_CON_VUONG, message: vuong.map((v) => v.cau).join("\n") },
+/** Thân 409 «còn vướng»: mọi câu (mỗi câu một dòng) và danh sách mã cho giao diện (Task 7) — ở cả gốc lẫn trong `error`. */
+export const thanVuongXoa = (vuong: readonly VuongXoa[]): { error: { code: string; message: string; vuong: VuongXoa[] }; vuong: VuongXoa[] } => ({
+  // `error.vuong` (thêm 8/12, đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong): trình duyệt chỉ giữ `error` (ApiError.details) — dựng từng dòng chỉ dẫn có nút «Mở …».
+  error: { code: MA_CON_VUONG, message: vuong.map((v) => v.cau).join("\n"), vuong: [...vuong] },
   vuong: [...vuong],
 });
 /** Câu gác `ma` vừa ném ⇒ danh sách để trả 409: đọc lại còn vướng thì dùng nó (câu nêu đúng số mới); rỗng thì câu «vừa đổi» của chính dấu (mã chỉ-câu-gác) hoặc câu chung — không «Còn 0 …». */

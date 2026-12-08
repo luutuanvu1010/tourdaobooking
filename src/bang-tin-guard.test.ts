@@ -8,7 +8,7 @@
 //       Chỉ tính return/lời gọi ở CẤP THÂN HANDLER: return hay lời gọi nằm trong hàm lồng (arrow có khối `{}`, hoặc `function` khai bên
 //       trong — ví dụ callback `(orderId, at) => { …; return handler ? [handler] : []; }` của `POST /api/orders`) bị loại, xác định bằng
 //       ĐỘ SÂU NGOẶC NHỌN so với thân (mỗi `{` được gán cờ "có phải mở thân hàm không" khi mở ra, return/lời gọi bên trong một khung có cờ
-//       đó — hoặc bên trong một khung lồng sâu hơn nó — bị loại). Route không có mặt và không nằm trong MIEN (rỗng hôm nay) → đỏ.
+//       đó — hoặc bên trong một khung lồng sâu hơn nó — bị loại). Route không có mặt và không nằm trong MIEN (chỉ route không ghi đơn nào) → đỏ.
 //   (2) Mục MIEN trỏ tới route không tồn tại → đỏ.
 //   (3) Số route ghi /api/orders bóc được phải bằng số đếm trực tiếp `route("POST|PUT|PATCH|DELETE", "/api/orders…"` trên bản che CHỈ chú
 //       thích (giữ chuỗi) của từng tệp — route viết khác khuôn (bộ bóc bỏ lọt) sẽ làm hai số này lệch, không im lặng bỏ qua.
@@ -35,8 +35,11 @@ const CALL_RE = /\bbaoThayDoi\s*\(/g;
 const BLOCK_KEYWORDS = /\b(if|for|while|switch|catch|do)\s*$/;
 const FUNCTION_KEYWORD = /\bfunction\s*[\w$*]*\s*$/;
 
-/** Không có mục nào hôm nay — mọi route ghi /api/orders* đều tự gọi đúng chỗ. Mục trỏ route không tồn tại phải làm bài kiểm đỏ (tự kiểm dưới). */
-const MIEN: { route: string; lyDo: string }[] = [];
+/** Route POST dưới /api/orders* KHÔNG ghi đơn nào nên không có gì để báo bảng tin. Mục trỏ route không tồn tại phải làm bài kiểm đỏ (tự kiểm dưới). */
+const MIEN: { route: string; lyDo: string }[] = [
+  // ADR-0243 Đ1 (vòng sửa 1 của Task 4, R16): route chỉ đọc — không ghi dòng nào (bài tĩnh và ca đếm dòng mọi bảng ở src/modules/orders/tinh-thu-route.test.ts), không đơn nào đổi.
+  { route: "POST /api/orders/tinh-thu", lyDo: "tính thử hoa hồng: route chỉ đọc, không ghi đơn nào" },
+];
 
 interface RouteInfo {
   file: string;
