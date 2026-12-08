@@ -88,8 +88,8 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 | 2.2 | Xem phiếu và ghi thay | Bán hàng lập đơn ghi thay 900.000 ra 201, người nộp là bên đặt; Bán hàng khác 403 | xong `847f37772` (bài dùng đơn mẫu của khung thử, giá đại lý 800.000; chờ kiểm độc lập ở 2.6) |
 | 2.3 | Kế toán xác nhận một lần cho cả hai | Một lô: lời khai thành dòng giữ hộ 1.000.000, quyết toán 900.000, công nợ còn lại 0 | xong `82db898e8` (chờ kiểm độc lập ở 2.6) |
 | 2.4 | Giao diện trang đơn, phiếu, màn Kế toán | Nút «Ghi đối tác đã chuyển tiền», dòng «Khách đã trả đối tác» hiện đúng | xong `05b68fc3f` (trần gói không phải nới; chờ ảnh thật và kiểm độc lập ở 2.6) |
-| 2.5 | e2e, kịch bản Chrome, tài liệu, nhật ký thay đổi | `npm test`, e2e xanh một lần | đang làm: e2e riêng, Chrome, tài liệu, nhật ký thay đổi xong `b6975e29f`; còn `npm test` và e2e đủ bộ do điều phối chạy |
-| 2.6 | Kiểm độc lập, đánh giá giao diện, lệnh cho chủ | Như 1.5 | chưa |
+| 2.5 | e2e, kịch bản Chrome, tài liệu, nhật ký thay đổi | `npm test`, e2e xanh một lần | xong `b6975e29f`; `npm test` đủ bộ xanh 11.639 bài và e2e đủ bộ xanh (hai kịch bản ngoài phạm vi đỏ do tải máy và mạng, chạy lại riêng xanh) trên `32f756ee3` |
+| 2.6 | Kiểm độc lập, đánh giá giao diện, lệnh cho chủ | Như 1.5 | xong: kiểm độc lập hai lượt ĐẠT (Cao 0, Trung 0), bốn phép sửa cố ý đều đỏ; đánh giá giao diện 3 Trung (một đã sửa ở `32f756ee3`, một chờ chủ chọn chữ, một có sẵn từ ADR-0182); ảnh thật và lệnh nhập đã đưa chủ 8/12 |
 
 ### Bản 3 — `2026-12-07-mot-loai-khach-ban-3-moi-don-co-doi-tac.md`
 

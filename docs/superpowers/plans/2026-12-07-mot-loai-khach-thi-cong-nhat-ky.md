@@ -271,6 +271,9 @@ Từ lần lưu kiểm kê `2a6a029c5` tới nay, các tệp lõi tiền của b
 - **Task 6, vòng kiểm độc lập (lượt 2 trên `32f756ee3`): ĐẠT, Cao 0, Trung 0, Thấp mới 2.** Bốn phép sửa cố ý của kế hoạch đều ĐỎ đúng chỗ rồi xanh lại sau khi hoàn nguyên (làm trong bản sao riêng của người kiểm): (1) người nộp = hồ sơ người bấm ⇒ 16 bài đỏ; (2) bỏ lính gác PENDING của dấu «đã nhận» ⇒ ca Đ4(d) đỏ; (3) bỏ `!doiTacTuGhi` ⇒ (g1)(g2)(g3) đỏ; (4) bỏ `!holdsPartner` ⇒ (d)(e)(f) đỏ. Ở phép 1 bài trigger riêng không đỏ (đúng: bài đó chèn thẳng), chỗ đỏ là các bài gọi API.
 - **Bộ kiểm đủ bộ, lần 2 (trên `32f756ee3`): XANH.** 11.639 bài, đỏ 0 (bước 1 thoát 0; bài đo giờ của hook chạy một mình thoát 0). E2e đủ bộ: chạy sau lần này, kết quả ghi ở dòng dưới.
 
+- **E2e đủ bộ (trên `32f756ee3`, cùng mã với `af056aa5f`): 104/106 xanh ở lần chạy đủ bộ (805 giây), `audit-invariants` xanh.** Hai kịch bản đỏ không thuộc phạm vi bản 2: `admin` (bước «song song 40»: 39 ≠ 40, một lời gọi rớt khi máy tải nặng) và `chang-hanh-khach` (đăng nhập 503 `turnstile_unavailable`: dịch vụ xác minh bên ngoài không trả lời). Chạy lại RIÊNG hai kịch bản đó: 5/5 xanh (55 giây). Kịch bản mới `khoan-nop-thay` và hai kịch bản cũ `khoan-nop`, `cong-no-dai-ly` xanh trong lần đủ bộ.
+- **Task 6: xong.** Điều kiện «người kiểm độc lập không còn lỗi Cao, Trung» đạt ở cả hai lượt. Ảnh thật hai khổ và khối lệnh `npm run day-len` đưa chủ ở báo cáo cuối của phiên điều phối (8/12 đêm). Bản này CẦN `npm run trien-khai` (migration 0204).
+
 ### 4. Nợ (không chặn phát hành)
 
 Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ảnh biên lai mình gửi; trần 20 ảnh mỗi giờ mỗi tài khoản có thể chạm khi một nhân viên ghi thay nhiều đơn; ảnh cả tờ phiếu công nợ để gửi đối tác chưa có.
