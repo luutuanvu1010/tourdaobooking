@@ -8,8 +8,11 @@
 //   D1) Đối tác: 2 người lớn × 500.000 (mức 10%) ⇒ khối «Hoa hồng của bạn (dự kiến)»: Thành tiền 1.000.000 ₫, Hoa hồng 100.000 ₫, Bạn trả Công ty 900.000 ₫ + câu dự kiến.
 //   D2) Gửi đơn ⇒ trang đơn, khối «Hoa hồng của bạn»: Tổng thành tiền / Tổng hoa hồng / Tổng giá đại lý cùng ba số.
 //   D3) R6: lượt đón, phí đang áp (giá gốc 25.000 mỗi khách) ⇒ khối có «Phí đưa đón 50.000 ₫», «Bạn trả Công ty 950.000 ₫»; mọi hàng `[data-phi-don]` ĐANG ẨN.
+//       R17: câu «Phí đưa đón: …» ở khung đưa đón của lượt (`p.dd-phi-nhac`, trừ câu gợi ý `.hint`) cũng ẩn; Bán hàng (bước B) vẫn thấy câu đó (đối chứng).
 //   D4) R13 (2): dịch vụ thiếu giá gốc đưa đón, có lượt đón ⇒ «Chưa tính được, sẽ tính khi gửi.»; nhãn «Bạn trả Công ty» nằm trên MỘT dòng (Range.getClientRects của khối đang hiện)
 //       ở 390, 820, 1060, 1280.
+//   L) chỉ 1280: Đối tác vai «Lễ tân khách sạn» (không có mức) ⇒ «Chờ Công ty cài mức» ở «Hoa hồng» và «Bạn trả Công ty».
+// Ảnh cho chủ (đợt sửa cuối): d1-gap-390 (thanh dính đáy chưa mở «Chi tiết»), b-ban-hang-1280 (Bán hàng, hàng «Phí đưa đón | Tính khi lưu»), d2-trang-don-* (đã đóng hộp «Ảnh gửi khách»).
 // Chạy từ GỐC repo (worktree), sau `npm run build:web` (không cần mạng ngoài); `KHO=390` hoặc `KHO=1280` chỉ chạy một khổ (mặc định cả hai, 390 trước):
 //   AXE_JS=$PWD/node_modules/axe-core/axe.min.js CHROME_BIN=$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-08-tinh-thu-hoa-hong/kich-ban/tinh-thu-hoa-hong-smoke.mjs
 import "./dat-out.mjs";
@@ -32,7 +35,8 @@ const RONG = { width: 1280, height: 900, mobile: false };
 const KHO = process.env.KHO ? [process.env.KHO === "390" ? MOB : RONG] : [MOB, RONG];
 const DT = { name: "Đại Lý Tính Thử", phone: "0900000861", pin: "246861", permissions: ["PARTNER"], vai: "TRAVEL_AGENCY" };
 const TV = { name: "Thành Viên Tính Thử", phone: "0900000862", pin: "246862", permissions: ["PARTNER"], vai: "TRAVEL_AGENCY" };
-const { env, call } = await dungMoiTruong([CHU, DT, TV]);
+const LT = { name: "Lễ Tân Tính Thử", phone: "0900000863", pin: "246863", permissions: ["PARTNER"], vai: "HOTEL_RECEPTION" }; // vai không có mức nào ⇒ «Chờ Công ty cài mức»
+const { env, call } = await dungMoiTruong([CHU, DT, TV, LT]);
 const b = boDem("TINH THU HOA HONG (ADR-0243 Đ3, bản 1 Task 4)");
 const dung = (r, ma, viec) => {
   assert.equal(r.status, ma, `${viec}: ${r.status} ${r.text}`);
@@ -97,6 +101,17 @@ const vietLoi = async (p, e) => {
   const tra = cuoi ? await p.ev(`fetch('/api/orders/tinh-thu', { method: 'POST', headers: { 'content-type': 'application/json' }, body: ${JSON.stringify(cuoi.postData)} }).then((r) => r.text())`) : null;
   return new Error(`${e.message}: ${JSON.stringify(await p.ev(docKhoi))}\n    thân gửi: ${cuoi?.postData}\n    máy chủ trả: ${tra}`);
 };
+/** R17: câu «Phí đưa đón: …» của khung đưa đón từng lượt (không tính câu gợi ý `.hint`): số câu có trên trang và số câu đang hiện. */
+const cauPhiLuot = `(() => { const ds = [...document.querySelectorAll('p.dd-phi-nhac:not(.hint)')]; return { co: ds.length, hien: ds.filter((e) => e.getClientRects().length > 0).length, chu: ds.map((e) => e.innerText.trim()) }; })()`;
+const CO_HOP_ANH = "!!document.querySelector('[aria-labelledby=\"confirm-sheet-title\"]')";
+/** Hộp «Ảnh gửi khách» tự mở sau khi gửi đơn đã xác nhận: chờ tối đa 5 giây cho nó mở, có thì bấm ✕, rồi chờ nó đóng. */
+const dongHopAnh = async (p) => {
+  await p.waitFor(CO_HOP_ANH, "hộp Ảnh gửi khách", 5000).catch(() => {});
+  if (await p.ev(CO_HOP_ANH)) {
+    await p.ev("document.querySelector('[aria-labelledby=\"confirm-sheet-title\"] .sheet-close').click(); true");
+    await p.waitFor(`!${CO_HOP_ANH}`, "đóng hộp Ảnh gửi khách", 5000);
+  }
+};
 const coChu = (chu) => `document.body.innerText.includes(${JSON.stringify(chu)})`;
 /** Gõ nơi đón tự do vào ô «Nơi đón» (ô có gợi ý, web/o-noi-goi-y.ts) của lượt vừa tạo rồi bấm ra ngoài — ô chỉ ghi chữ gõ tự do khi rời ô. */
 const dienNoiDon = (ten) => `(() => {
@@ -139,6 +154,12 @@ try {
         assert.equal(await p.ev(khongKhoi), true, "không có khối");
         assert.equal(goiTinhThu(p), 0, "không lần gọi tính thử nào");
         assert.equal(await p.ev(hangPhiCuHien), 1, "đối chứng R6: hàng cũ «Phí đưa đón | Tính khi lưu» đang hiện ở khung của khổ này");
+        const c = await p.ev(cauPhiLuot);
+        assert.ok(c.co >= 1 && c.hien === c.co, `đối chứng R17: câu phí của lượt đang hiện — ${JSON.stringify(c)}`);
+        if (!khung.mobile) {
+          await p.ev("document.getElementById('tom-tat-title').scrollIntoView({ block: 'center' }); true");
+          await chup(p, `b-ban-hang-${k}`);
+        }
         loiConsole(p, "Bán hàng");
       } finally {
         p.close();
@@ -170,12 +191,18 @@ try {
       await b.step(`D1-${k}`, `${k}: Đối tác chọn 2 người lớn × 500.000 ⇒ khối «${TIEU_DE_TINH_THU}»: 1.000.000 ₫ / 100.000 ₫ / 900.000 ₫ + câu dự kiến; axe`, async () => {
         await chonDichVu(p, MA_PHI, TEN_PHI);
         assert.equal(await p.ev(bam(TEN_PHI, "chon-khong-don")), true, "bấm Không đón");
+        if (khung.mobile) {
+          // Ảnh cho chủ: dạng GẬP — thanh dính đáy chưa mở «Chi tiết», khối nằm bên trong (chủ quyết chỗ đặt khối trên điện thoại).
+          await p.waitFor("document.getElementById('tinh-thu-chi-tiet').children.length > 0", "khối đã vẽ (đang gập)", 8000);
+          assert.equal(await p.ev("document.getElementById('sum-mo').getAttribute('aria-expanded')"), "false", "đang gập");
+          await chup(p, `d1-gap-${k}`);
+        }
         await p.ev(moChiTiet);
         await p.waitFor(`(${docKhoi}).soKhoiHien === 1 && (${docKhoi}).dong?.length === 3`, "khối có ba dòng", 8000);
         const s = await p.ev(docKhoi);
         console.log(`    khối (chữ thật): ${JSON.stringify(s)}`);
         assert.equal(s.tieuDe, TIEU_DE_TINH_THU);
-        assert.deepEqual(s.dong.map((d) => [d.nhan, d.giaTri.replace(/ /g, " ")]), [["Thành tiền", "1.000.000 ₫"], ["Hoa hồng", "100.000 ₫"], [NHAN_TRA_CONG_TY, "900.000 ₫"]]);
+        assert.deepEqual(s.dong.map((d) => [d.nhan, d.giaTri.replace(/\u00a0/g, " ")]), [["Thành tiền", "1.000.000 ₫"], ["Hoa hồng", "100.000 ₫"], [NHAN_TRA_CONG_TY, "900.000 ₫"]]);
         assert.deepEqual(s.cau, [CAU_DU_KIEN_TINH_THU]);
         assert.equal(s.ariaLive, "polite");
         assert.equal(s.soDongNhan, 1, "nhãn «Bạn trả Công ty» một dòng");
@@ -198,15 +225,16 @@ try {
           throw new Error(`${e.message}\n#save-error: ${loi}`);
         }
         await p.waitFor(`[...document.querySelectorAll('header.khoi-dau h2')].some((x) => x.textContent === ${JSON.stringify(TIEU_DE_DOI_TAC)}) && !!document.querySelector('.pdt-tong')`, "khối Hoa hồng của bạn", 15000);
-        const tong = await p.ev(`[...document.querySelectorAll('.pdt-tong > *')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim())`);
+        const tong = await p.ev(`[...document.querySelectorAll('.pdt-tong .pdt-o')].map((e) => [e.querySelector('dt').innerText.trim(), e.querySelector('dd').innerText.replace(/\\s+/g, ' ').trim()])`);
         console.log(`    trang đơn, tổng (chữ thật): ${JSON.stringify(tong)}`);
-        const chu = tong.join(" | ").replace(/ /g, " ");
-        for (const so of ["1.000.000 ₫", "100.000 ₫", "900.000 ₫"]) assert.ok(chu.includes(so), `có ${so}: ${chu}`);
+        assert.deepEqual(tong.map(([n, v]) => [n, v.replace(/\u00a0/g, " ")]), [["Tổng thành tiền", "1.000.000 ₫"], ["Tổng hoa hồng", "100.000 ₫"], ["Tổng giá đại lý", "900.000 ₫"]], "từng cặp nhãn ↔ số của khối");
         const id = await p.ev("new URLSearchParams(location.search).get('id')");
         const [don] = env.sql(`SELECT subtotal, booker_party_id AS ben FROM orders WHERE id = '${id}'`);
         const [ben] = env.sql(`SELECT party_id FROM staff WHERE phone = '${DT.phone}'`);
         assert.deepEqual([don.subtotal, don.ben], [1_000_000, ben.party_id], "đơn trên D1: tạm tính và bên đặt");
+        await dongHopAnh(p);
         await p.ev(`document.querySelector('.pdt-tong').scrollIntoView({ block: 'center' }); true`);
+        assert.equal(await p.ev(CO_HOP_ANH), false, "hộp Ảnh gửi khách đã đóng trước khi chụp");
         await chup(p, `d2-trang-don-${k}`);
         await axe(p, `trang đơn ${k}`);
         loiConsole(p, "Đối tác gửi đơn");
@@ -227,11 +255,20 @@ try {
         await q.waitFor(`(${docKhoi}).dong?.length === 4`, "khối có bốn dòng", 8000).catch(async (e) => { throw await vietLoi(q, e); });
         const s = await q.ev(docKhoi);
         console.log(`    khối (chữ thật): ${JSON.stringify(s)}`);
-        assert.deepEqual(s.dong.map((d) => [d.nhan, d.giaTri.replace(/ /g, " ")]), [["Thành tiền", "1.000.000 ₫"], ["Hoa hồng", "100.000 ₫"], ["Phí đưa đón", "50.000 ₫"], [NHAN_TRA_CONG_TY, "950.000 ₫"]]);
+        assert.deepEqual(s.dong.map((d) => [d.nhan, d.giaTri.replace(/\u00a0/g, " ")]), [["Thành tiền", "1.000.000 ₫"], ["Hoa hồng", "100.000 ₫"], ["Phí đưa đón", "50.000 ₫"], [NHAN_TRA_CONG_TY, "950.000 ₫"]]);
         assert.equal(await q.ev(hangPhiCuHien), 0, "hàng cũ «Phí đưa đón | Tính khi lưu» đang ẩn");
         assert.equal(await q.ev(`document.querySelectorAll('[data-phi-don]').length`), 2, "chống bài rỗng: có hai hàng [data-phi-don] trên trang");
+        const c = await q.ev(cauPhiLuot);
+        assert.ok(c.co >= 1, `R17 chống bài rỗng: có câu phí của lượt trên trang — ${JSON.stringify(c)}`);
+        assert.equal(c.hien, 0, `R17: câu «Phí đưa đón: …» của khung đưa đón đang ẩn — ${JSON.stringify(c)}`);
+        assert.equal(await q.ev("[...document.querySelectorAll('p.hint.dd-phi-nhac')].some((e) => e.getClientRects().length > 0)"), true, "câu gợi ý «… chỉ văn phòng đổi được.» giữ nguyên");
         await q.ev(cuonToiKhoi);
         await chup(q, `d3-co-phi-${k}`);
+        // R17, lượt dựng lại: thêm chiều về ⇒ khung đưa đón dựng lại SAU khi báo đổi; câu phí của lượt mới phải ẩn ngay theo khối vẽ gần nhất (trước lần tính thử kế, trễ 500 ms).
+        assert.equal(await q.ev(bam(TEN_PHI, "them-chieu-ve")), true, "bấm + Thêm chiều về");
+        await sleep(150);
+        const c2 = await q.ev(cauPhiLuot);
+        assert.ok(c2.co >= 2 && c2.hien === 0, `R17: sau khi dựng lại lượt, mọi câu phí của lượt vẫn ẩn — ${JSON.stringify(c2)}`);
       });
     } finally {
       q.close();
@@ -253,7 +290,7 @@ try {
           await r.ev(moChiTiet);
           const s = await r.ev(docKhoi);
           console.log(`    ${x.width}: ${JSON.stringify(s)}`);
-          assert.deepEqual(s.dong.map((d) => [d.nhan, d.giaTri.replace(/ /g, " ")]), [["Thành tiền", "1.000.000 ₫"], ["Hoa hồng", "100.000 ₫"], ["Phí đưa đón", CAU_CHUA_TINH_DUOC], [NHAN_TRA_CONG_TY, CAU_CHUA_TINH_DUOC]], `${x.width}`);
+          assert.deepEqual(s.dong.map((d) => [d.nhan, d.giaTri.replace(/\u00a0/g, " ")]), [["Thành tiền", "1.000.000 ₫"], ["Hoa hồng", "100.000 ₫"], ["Phí đưa đón", CAU_CHUA_TINH_DUOC], [NHAN_TRA_CONG_TY, CAU_CHUA_TINH_DUOC]], `${x.width}`);
           assert.equal(s.soDongNhan, 1, `${x.width}: nhãn «${NHAN_TRA_CONG_TY}» một dòng`);
           assert.equal(await r.ev(noOverflowX), true, `${x.width}: không tràn ngang`);
           await r.ev(cuonToiKhoi);
@@ -264,6 +301,27 @@ try {
       });
     } finally {
       r.close();
+    }
+
+    if (!khung.mobile) {
+      const l = await mo(LT, khung);
+      try {
+        await b.step(`L-${k}`, `${k}: Đối tác vai không có mức ⇒ «Hoa hồng» và «${NHAN_TRA_CONG_TY}» ghi «Chờ Công ty cài mức»`, async () => {
+          await chonDichVu(l, MA_PHI, TEN_PHI);
+          assert.equal(await l.ev(bam(TEN_PHI, "chon-khong-don")), true, "bấm Không đón");
+          await l.waitFor(`(${docKhoi}).dong?.length === 3`, "khối có ba dòng", 8000).catch(async (e) => { throw await vietLoi(l, e); });
+          const s = await l.ev(docKhoi);
+          console.log(`    khối (chữ thật): ${JSON.stringify(s)}`);
+          assert.deepEqual(s.dong.map((d) => [d.nhan, d.giaTri.replace(/\u00a0/g, " ")]), [["Thành tiền", "1.000.000 ₫"], ["Hoa hồng", "Chờ Công ty cài mức"], [NHAN_TRA_CONG_TY, "Chờ Công ty cài mức"]]);
+          assert.equal(s.soDongNhan, 1, "nhãn «Bạn trả Công ty» một dòng");
+          await l.ev(cuonToiKhoi);
+          await chup(l, `l-cho-cai-muc-${k}`);
+          await axe(l, `chờ cài mức ${k}`);
+          loiConsole(l, "Đối tác chưa có mức");
+        });
+      } finally {
+        l.close();
+      }
     }
   }
 } catch (e) {

@@ -614,11 +614,15 @@ function gapChiTietKhiLoi(): void {
 
 /**
  * Hàng «Phí đưa đón: Tính khi lưu» (`[data-phi-don]` của Tóm tắt và bảng chi tiết tiền) hiện khi đơn có lượt đưa đón. R6 (điều phối 8/12): khối «Hoa hồng của bạn (dự kiến)» vẽ
- * gần nhất đang có dòng «Phí đưa đón» thì ẩn hàng này — một khoản, một dòng. Gọi từ `recompute()` và sau mỗi lần khối vẽ (khối vẽ sau trễ, khi `recompute()` đã xong).
+ * gần nhất đang có dòng «Phí đưa đón» thì ẩn hàng này — một khoản, một dòng. R17 (điều phối 8/12): cùng lúc đó ẩn luôn câu «Phí đưa đón: …» ở khung đưa đón của từng lượt
+ * (`p.dd-phi-nhac` của web/khoi-dua-don.ts, trừ câu gợi ý `.hint` «… chỉ văn phòng đổi được.»); khối không có dòng phí thì để câu đó như cũ. Gọi từ `recompute()` (và một
+ * microtask sau đó — khung đưa đón báo đổi TRƯỚC khi tự dựng lại, câu mới dựng phải theo trạng thái khối gần nhất) và sau mỗi lần khối vẽ.
  */
 function datHangPhiCu(): void {
-  const an = !drafts().some((d) => d.legs.length > 0) || khoiCoDongPhi(khoiTinhThuGanNhat);
+  const coDongPhi = khoiCoDongPhi(khoiTinhThuGanNhat);
+  const an = !drafts().some((d) => d.legs.length > 0) || coDongPhi;
   for (const dong of document.querySelectorAll<HTMLElement>("[data-phi-don]")) dong.hidden = an;
+  for (const cau of formEl.querySelectorAll<HTMLElement>("p.dd-phi-nhac:not(.hint)")) cau.hidden = coDongPhi;
 }
 
 // ---- tóm tắt tiền và trạng thái nút ----
@@ -640,6 +644,7 @@ function recompute(): void {
   for (const id of ["sum-subtotal", "sum-discount", "ct-tam-tinh", "ct-giam-gia"]) byId(id).parentElement!.hidden = s.discount === 0;
   // Phí đưa đón Đợt C: trình duyệt KHÔNG tính phí (Hiến chương 5.4) — có lượt đưa đón thì chỉ nói «Phí đưa đón: Tính khi lưu»; lưu xong trang đơn hiện số máy chủ tính (đơn nháp ghi «dự kiến»).
   datHangPhiCu();
+  queueMicrotask(datHangPhiCu); // R17: khung đưa đón gọi onChange rồi mới dựng lại lượt (khoi-dua-don `commit`) — áp lại sau khi câu phí của lượt mới đã có
   if (coODatCoc) {
     // Hai dòng xem trước: không trừ gì vào sổ — máy chủ kiểm lại khi lưu, khoản thu chỉ sinh khi đơn được xác nhận.
     const coc = num("declaredDeposit");
