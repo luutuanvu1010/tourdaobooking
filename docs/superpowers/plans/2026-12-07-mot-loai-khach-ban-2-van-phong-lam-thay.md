@@ -24,7 +24,16 @@
 - **Bài `src/ben-thay-mat-xep-nhom.test.ts` đếm số lần chuỗi `coPhieuNopTien({ nguoi: staff, partyId: staff.partyId, bookerPartyId:` và mọi chỗ đọc `staff.partyId`:** không thêm chỗ đọc hồ sơ của phiên; nếu buộc phải thêm thì xếp nhóm theo đúng bài đó.
 - **Chữ:** nút «Ghi đối tác đã chuyển tiền», dòng «Khách đã trả đối tác» (mục 7 của bản thiết kế); nhãn nhật ký dùng lại đúng chữ nút. Câu báo lỗi ghép từ chữ đang có («Chờ Kế toán xác nhận», «Khoản nộp», «bên đặt»).
 - **Ảnh gửi đối tác** là ảnh QR sẵn có của phiếu (nút «Lưu ảnh»: mã QR kèm số tiền và nội dung chuyển khoản bắt đầu «DL»). Bản này không vẽ ảnh cả phiếu.
-- **Trần cỡ gói:** gói Đơn hàng (`TRAN_ORDERS`, `src/goi-trang-nhe.test.ts`) đang dư 0 byte và nhúng `permissions.ts`; ô quyền mới chắc chắn làm vượt. Nới trần là việc chủ duyệt trong Task 0, tối đa 600 byte mỗi gói; vượt số đó thì dừng và hỏi lại.
+- **Trần cỡ gói:** gói Đơn hàng (`TRAN_ORDERS`, `src/goi-trang-nhe.test.ts`) nhúng `permissions.ts`. Nới trần là việc chủ duyệt trong Task 0, tối đa 600 byte; vượt số đó thì dừng và hỏi lại. **Kiểm kê lại 8/12 (bản chính `3f0349fcd`):** bài chỉ có MỘT trần, cho gói trang Đơn hàng (`web/orders.ts`); gói trang Chi tiết đơn (`web/order.ts`) không có trần byte. Gói Đơn hàng đo 128.830 byte, trần 128.934, còn dư 104 byte (không còn «dư 0» như lúc lập kế hoạch). Trong các tệp bản này sửa, gói chỉ nhúng `permissions.ts`, nên chỉ hàng quyền mới làm gói lớn thêm: viết hàng theo dạng gọn (xem Task 1) và đo trước khi xin nới.
+
+## Kiểm kê lại ngày 8/12/2026 (trước Task 0; chi tiết ở sổ điều phối, mục Bản 2)
+
+Số ADR của bản này là **0246** (0245 đã có ở nhánh `claude/ra1-delete-all-orders-b88229`, chưa vào bản chính). Số migration kế tiếp vẫn là **0202**. Bốn chỗ kế hoạch lệch mã, đã sửa ngay tại chỗ ở dưới:
+
+1. `row()` của bảng quyền nay có 12 cột (thêm «Quản lý bán hàng», «Quyền xoá», mặc định «không»). Hàng mới viết gọn bằng `chiToanQuyen()` (Task 1).
+2. `postingIfRemittancePendingStatement` chỉ nhận kiểu phiếu `SETTLEMENT`; Task 3 phải nới kiểu tham số cho `COUNTERPARTY_CONFIRMED` (câu SQL không đổi).
+3. Route POST mới phải khai ở nhiều danh sách canh hơn kế hoạch kể (bài học R8, R16 của bản 1; Task 2 Bước 4).
+4. Trần cỡ gói: một trần, còn dư 104 byte (gạch trên).
 
 ## Trọng tâm soát
 
@@ -68,8 +77,8 @@
 
 **Giao diện mã (sinh ra):**
 ```ts
-// src/shared/permissions.ts — thêm vào MATRIX
-"dai-ly.nop.ghi-thay": row("ownOrAssigned", "any", "none", "none", "none", "any", "none", "none", "none", "none"),
+// src/shared/permissions.ts — thêm vào MATRIX (kiểm kê 8/12: dạng gọn, cùng giá trị với row("ownOrAssigned", "any", "none", "none", "none", "any", "none", "none", "none", "none"); cột SALES_MANAGER và DATA_TRASH là "none")
+"dai-ly.nop.ghi-thay": { ...chiToanQuyen(), SALES: "ownOrAssigned", ACCOUNTING: "any" },
 // src/shared/ban-hang-phu-trach.ts
 export const QUYEN_DUOC_GIAO_BAN_HANG = ["order.history.view", "order.trip.edit", "order.passenger.write", "dispatch.assign", "trip.call_ack", "dai-ly.nop.ghi-thay"] as const;
 // src/shared/cong-no-dai-ly.ts
@@ -145,7 +154,7 @@ BEGIN SELECT RAISE(ABORT, 'remittance_payer_not_booker: người nộp phải l�
   - (l) Đường của đối tác (`POST …/khoan-nop`) với mọi ca đang có của tệp: không đổi một kỳ vọng nào.
 - [ ] **Bước 2: chạy** `node --test src/khoan-nop-dai-ly.test.ts`. Mong: ĐỎ ở các ca mới.
 - [ ] **Bước 3: sửa `ghiKhoanNop`** theo «Luật khi có `thay`».
-- [ ] **Bước 4: route `POST /api/orders/:id/khoan-nop-thay`** (cổng `office`), cùng khuôn thân với route `…/khoan-nop`: trần cỡ thân; đơn không thấy ⇒ 404; `!lamThayBenDat({ nguoi: staff, nguoiLapId, duocGiao, benDatCoTaiKhoanDoiTac: await benDatCoTaiKhoanDoiTac(db, bookerPartyId) })` hoặc đơn không có bên đặt ⇒ 403 (câu của `KHONG_GHI_NOP`); rồi `phanThuongMaiCuaDon`, `ghiKhoanNop({ …, thay: { benDat: bookerPartyId } })`, `baoThayDoi`, 201 kèm `Location`. Khai route ở `src/route-access.test.ts` và lớp chống ghi trùng (công thức z11).
+- [ ] **Bước 4: route `POST /api/orders/:id/khoan-nop-thay`** (cổng `office`), cùng khuôn thân với route `…/khoan-nop`: trần cỡ thân; đơn không thấy ⇒ 404; `!lamThayBenDat({ nguoi: staff, nguoiLapId, duocGiao, benDatCoTaiKhoanDoiTac: await benDatCoTaiKhoanDoiTac(db, bookerPartyId) })` hoặc đơn không có bên đặt ⇒ 403 (câu của `KHONG_GHI_NOP`); rồi `phanThuongMaiCuaDon`, `ghiKhoanNop({ …, thay: { benDat: bookerPartyId } })`, `baoThayDoi`, 201 kèm `Location`. Khai route ở `src/route-access.test.ts` và lớp chống ghi trùng (công thức z11). **Kiểm kê 8/12:** route POST mới dưới `/api/orders` còn phải khai ở các danh sách canh mà bản 1 đã vấp (sổ điều phối, R8 và R16 của bản 1; gạch «Route POST» ở z11 của `docs/CHANGE-GUIDE.md`): hai số đếm và dòng lịch sử của `src/route-access.test.ts`, `src/lan-gui-phu-route.test.ts`, `src/xem-nhu-vai-khong-lo-toan-quyen.test.ts`; ba danh sách route ghi của bộ Thùng rác dưới `tests/audit/`; `src/bang-tin-guard.test.ts` (route này GHI nên phải gọi `baoThayDoi`, không xếp miễn); `src/dong-bo-chuyen-guard.test.ts`; bảng CA ∪ MIEN của `src/modules/billing/sau-da-giao.test.ts`; `src/kenh-thu-noi-goi.test.ts` (đường ghi khoản thu phải qua `kiemNguoiThuKenh`: `ghiKhoanNop` đã gọi). Xếp theo đúng sự thật của route và theo tiền lệ là route `POST /api/orders/:id/khoan-nop`; không nới trần, không thêm miễn. Chạy bộ «canh danh sách route» (`route-access`, `route-write-guard`, `nhap-tay-guard`, mọi `src/thung-rac-*.test.ts`) trước khi lưu.
 - [ ] **Bước 5: route phiếu** (`src/modules/receipt/index.ts`): bước kiểm người xem thành `xemDuocPhieuCongNo(…) || lamThay`; `ghiThay = lamThay && so.nopCho === 0 && so.tran > 0`; `khachDaTra` có giá trị khi `ghiDuoc || ghiThay`; danh sách `khoan` trả cho cả người có `lamThay`. Gọi `benDatCoTaiKhoanDoiTac` qua `index.ts` của billing (receipt không import `staff`).
 - [ ] **Bước 6: chạy** `node --test src/khoan-nop-dai-ly.test.ts src/cong-no-dai-ly.test.ts src/route-access.test.ts src/ben-thay-mat-xep-nhom.test.ts src/permission-enforcement.test.ts src/architecture.test.ts && npm run typecheck`. Mong: xanh.
 - [ ] **Bước 7: lưu** `git commit -m "Khoản nộp: văn phòng xem phiếu và ghi thay đối tác chưa có tài khoản (ADR-<số> Đ1–Đ3)"`.
@@ -168,7 +177,7 @@ khachDaTraKem: number | null;   // số «Khách đã trả đối tác» còn l
 `xacNhanKhoanNop` đổi ba chỗ:
 1. `don.bookerPartyId !== nop.agent_party_id` ⇒ 409 `ben_dat_da_doi`, câu «Bên đặt của đơn đã đổi — từ chối khoản nộp này kèm lý do.»
 2. `kem = await lanThuKemKhoanNop(db, nop)`; `kem` còn chờ đối chiếu (`khoanMoiDoiChieu`) thì `soDu` truyền vào `kiemQuyetToan` cộng thêm `kem.amount`.
-3. Lô, theo thứ tự: [dấu `CONFIRMED` của `kem`, có lính gác khoản còn PENDING] → [phiếu `COUNTERPARTY_CONFIRMED` bằng `postingIfRemittancePendingStatement`, ngày phát sinh = `nop.transfer_date`] → [dòng `HELD` bên đặt → Công ty, số = `kem.amount`, mang `receipt_id` của `kem`] → [nhật ký `ledger_counterparty_confirmed`, `changes() > 0`] → các câu đang có (phiếu `SETTLEMENT` …). Không có `kem` chờ đối chiếu thì lô y như hôm nay. `kq[0].meta.changes === 0` vẫn nghĩa là «khoản đã được quyết».
+3. Lô, theo thứ tự: [dấu `CONFIRMED` của `kem`, có lính gác khoản còn PENDING] → [phiếu `COUNTERPARTY_CONFIRMED` bằng `postingIfRemittancePendingStatement`, ngày phát sinh = `nop.transfer_date`; kiểm kê 8/12: hàm này đang khai kiểu `p: NewPosting & { kind: "SETTLEMENT" }`, nới thành `"SETTLEMENT" | "COUNTERPARTY_CONFIRMED"`, câu SQL `POSTING_IF_REMITTANCE_PENDING` giữ nguyên] → [dòng `HELD` bên đặt → Công ty, số = `kem.amount`, mang `receipt_id` của `kem`] → [nhật ký `ledger_counterparty_confirmed`, `changes() > 0`] → các câu đang có (phiếu `SETTLEMENT` …). Không có `kem` chờ đối chiếu thì lô y như hôm nay. `kq[0].meta.changes === 0` vẫn nghĩa là «khoản đã được quyết».
 
 - [ ] **Bước 1: bài kiểm đỏ** (tiếp trạng thái sau ca (b) của Task 2; Kế toán `K1`, `K2`):
   - (a) `K1` xác nhận kèm mã giao dịch và số thực chuyển 900.000: 200. Sau lô: dấu `CONFIRMED` của khoản thu 1.000.000; một phiếu `COUNTERPARTY_CONFIRMED` với một dòng `HELD` 1.000.000 (bên đặt nợ Công ty) mang `receipt_id` của khoản thu đó; một phiếu `SETTLEMENT` 900.000; khoản nộp `CONFIRMED`; `GET …/cong-no-dai-ly` ra `conLai === 0`; số dư bên đặt đang giữ ở đơn = 100.000.

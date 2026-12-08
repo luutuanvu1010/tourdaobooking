@@ -169,3 +169,71 @@ Chưa có. (Dòng này ghi tối 7/12; các mục dưới thêm từ 8/12.)
 
 - Duyệt ADR-0243, trong đó chọn cho đơn do thành viên lập: giữ như hôm nay (khuyến nghị) hay mở cho người quản lý.
 - **8/12, 04:47: đã xong.** Chủ duyệt bằng lời «duyệt và thi công», giữ như hôm nay. Không còn điều nào treo.
+
+---
+
+## Bản 2 — văn phòng làm thay đối tác chưa có tài khoản (lát E)
+
+- **Kế hoạch:** `docs/superpowers/plans/2026-12-07-mot-loai-khach-ban-2-van-phong-lam-thay.md`. **ADR:** `docs/adr/ADR-0246-van-phong-lam-thay-doi-tac-chua-co-tai-khoan.md` (đề xuất, chờ chủ).
+- **Worktree** `.claude/worktrees/sharp-bun-b6902c`, nhánh `claude/sharp-bun-b6902c`, cắt từ bản chính `3f0349fcd` (bản 3.80; bản chạy thật báo 3.80 lúc mở phiên, theo trang trạng thái máy sinh 14:35 ngày 8/12).
+- **Vai của phiên:** điều phối thi công. Không tự nghiệm thu (Hiến pháp N8): Task 6 giao người kiểm độc lập và người đánh giá giao diện.
+- **Bản 1 đã lên bản chạy thật** trong bản 3.79 ngày 8/12 (tờ ghi chú của phiên thi công bản 1, 11:04). Dòng Trạng thái của bảng việc sửa trong lần lưu đầu của bản 2.
+
+### 1. Kiểm phiên song song (8/12/2026, 14:36–14:40)
+
+Đã chạy đủ bốn phép của mục 4 bảng việc: `git worktree list` (45 worktree), các nhánh mới sửa nhất, danh sách phiên không lọc theo nhóm, số migration và số ADR trên bản chính lẫn 42 nhánh chưa nhập (kể cả nhánh ở xa).
+
+- **Số ADR kế tiếp là 0246.** ADR-0245 (xoá lần hai đơn thử) đã có ở nhánh `claude/ra1-delete-all-orders-b88229` và `claude/suspicious-fermat-eb4f89`, chưa vào bản chính. **Migration kế tiếp 0202:** không nhánh nào, không worktree nào giữ migration từ 0202 trở lên. Phiên «Soạn tệp xoá đơn thử theo ADR-0245» đang chạy; nếu nó thêm migration trước thì bên nhập sau đổi số (luật ở `docs/adr/README.md`).
+- **Không nhánh chưa nhập nào còn người làm mà sửa** `src/shared/permissions.ts`, `src/modules/billing/`, `src/modules/receipt/index.ts`, `src/shared/cong-no-dai-ly.ts`, `web/khoan-nop-ui.ts`, `web/order.ts`. Nhánh `claude/jolly-hugle-4b03ff` (dừng 7/12) có sửa `src/goi-trang-nhe.test.ts`, không có worktree đang mở.
+- **Ba phiên đang sống chạm tệp DÙNG CHUNG kiểu «thêm dòng»:** `claude/ra1-delete-all-orders-b88229` (thêm dòng ở `docs/adr/README.md` và khoá ở `docs/quyen-hoan.json`, đúng hai tệp Task 0 của bản 2 cũng sửa); `claude/lucid-agnesi-04b7b4` (sửa `CLAUDE.md`, `src/CLAUDE.md`, `web/CLAUDE.md`, `docs/kernel-18.md`, `docs/ARCHITECTURE.md`); `claude/ban-giao-380` (`docs/HANDOFF-N1.md`). Không chạm tệp lõi nào của bản 2 nên không phải lý do dừng; bên nhập sau gỡ xung đột kiểu «cùng thêm một dòng».
+- Phần hai «đăng ký dùng ngay» (nhánh `claude/simplify-registration-flow-0a004a`) mới có tài liệu, chưa thi công; bản 1 của phần đó sẽ chạm `src/shared/permissions.ts` nên chờ bản này vào bản chính.
+
+### 2. Kiểm kê lại chữ ký ở mục «Giao diện mã» (mã ở `3f0349fcd`)
+
+Từ lần lưu kiểm kê `2a6a029c5` tới nay, các tệp lõi tiền của bản 2 KHÔNG đổi: `src/shared/permissions.ts`, `src/shared/ban-hang-phu-trach.ts`, `src/shared/cong-no-dai-ly.ts`, cả thư mục `src/modules/billing/`, `src/modules/receipt/index.ts`, `web/khoan-nop-ui.ts`. Có đổi (do bản 1, 3.79, 3.80): `src/modules/orders/index.ts`, `web/order.ts`, `src/index.ts`, `src/shared/contracts.ts`, `src/shared/audit-actions.ts`, `src/shared/bang-tham-chieu-viec.ts`, `src/route-access.test.ts`, `src/goi-trang-nhe.test.ts`, `src/ben-thay-mat-xep-nhom.test.ts`, `src/modules/staff/index.ts`.
+
+| Tên trong kế hoạch | Mã thật | Kết luận |
+|---|---|---|
+| `ghiKhoanNop(db, { don, phan, raw, ai, kho? })` | Đúng chữ ký; người nộp lấy từ `ai.partyId`; khoản X dựng bằng `docLanThu(…, { nguoiThu: "ben_dat" })` rồi `cauLanThu` với `receiptWithRemittanceStatement` | Khớp. Task 2 thêm `thay?` |
+| `docLanThu`, nhánh `nguoiThu: "ben_dat"` | Người gọi không phải tài khoản Đối tác: người thu `BOOKER` = `benDatHuong(phan)`; `cauLanThu` chèn dấu `DECLARED` khi người ghi không phải Kế toán (`canDoiChieu`) | Khớp với «lời khai ADR-0132» của kế hoạch |
+| `coPhieuNopTien`, `xemDuocPhieuCongNo`, `laTaiKhoanDoiTac`, `tranNop` | Đúng chữ ký | Khớp |
+| `soNopCuaDon(db, { id, bookerPartyId, status })` trả `{ phieu, hanTra, khoan, nopCho, tran, khachDaTra }` | Đúng | Khớp |
+| `xacNhanKhoanNop`, `tuChoiKhoanNop` | Đúng; lô xác nhận: phiếu `SETTLEMENT` (lính gác khoản còn chờ) → dòng quyết toán → mã giao dịch → khoản sang `CONFIRMED` → nhật ký | Khớp |
+| `postingIfRemittancePendingStatement` | Kiểu tham số chỉ nhận `kind: "SETTLEMENT"`; câu SQL chèn mọi loại phiếu | **Lệch nhỏ.** Phán quyết B2-R1 |
+| `xacNhanBenKia` (thứ tự dấu → phiếu → dòng → nhật ký) | Đúng thứ tự; dùng `reconInsertStatement`, `postingPlainStatement`, `lineIfPostingStatement` | Khớp |
+| `QUYEN_DUOC_GIAO_BAN_HANG`, `duocGiaoTheoO(op, { laNguoiPhuTrach, laBanHangPhuTrach })` | Đúng; danh sách đang có năm ô | Khớp |
+| `row(…)` của bảng quyền | Nay 12 cột (thêm `SALES_MANAGER`, `DATA_TRASH`, mặc định `none`); các hàng `dai-ly.nop.*` viết bằng `chiToanQuyen()` / `quanTri()` | **Lệch nhỏ.** Phán quyết B2-R2 |
+| `getStaffAccountOfParty` (module `staff`), cạnh `billing → staff` | Có; cạnh đã khai ở `ALLOWED_EDGES` | Khớp |
+| View `v_ord_order_booker (id, staff_id, booker_party_id)` | Có (migration 0159) | Khớp |
+| `ctx.isAssigned`, `ctx.isSalesOwner`, `ctx.laQuanLyCuaBen` | Có | Khớp |
+| Route `POST /api/orders/:id/khoan-nop` (khuôn cho route mới) | Cổng `orders`; trần cỡ thân → mã đơn → `donNop` → `chiNguoiLapGhiNhap` → `coPhieuNopTien` + ô → `phanThuongMaiCuaDon` → `ghiKhoanNop` → `baoThayDoi` → 201 | Khớp |
+| Route `GET /api/orders/:id/cong-no-dai-ly` | Đúng các bước kế hoạch tả; `ghiDuoc`, `khachDaTra`, `xacNhanDuoc`, `khoan` | Khớp |
+| `PhieuNopDto`, `KhoanNopDto` | Có, đúng trường | Khớp |
+| `coPhieu` ở `web/order.ts` | `(order.bookerLaDoiTac \|\| laTaiKhoanDoiTac(staff)) && xemDuocPhieuCongNo(staff, order.bookerPartyId)` | Khớp; Task 4 thêm vế cờ |
+| `TRAN_ORDERS` | 128.934; gói đo 128.830 (dư 104); bài chỉ có một trần | **Lệch.** Phán quyết B2-R3 |
+| `src/shared/cong-no-dai-ly.test.ts` | Chưa có (kế hoạch ghi «tạo») | Khớp |
+| Script `npm run tham-chieu`, `src/permission-enforcement.test.ts` (mục hoãn ở `docs/quyen-hoan.json`) | Có | Khớp |
+
+### 3. Phán quyết của điều phối (bản 2)
+
+- **B2-R1 (8/12; Task 3).** Nới kiểu tham số của `postingIfRemittancePendingStatement` thành `"SETTLEMENT" | "COUNTERPARTY_CONFIRMED"`; không thêm câu SQL mới, không thêm hàm mới. Lý do: câu SQL vốn chèn mọi loại phiếu, lính gác «khoản nộp còn chờ» chính là điều Task 3 cần. Giá nếu sai: một dòng kiểu.
+- **B2-R2 (8/12; Task 1).** Hàng quyền mới viết `{ ...chiToanQuyen(), SALES: "ownOrAssigned", ACCOUNTING: "any" }`, cùng giá trị với hàng kế hoạch ghi, cột «Quản lý bán hàng» và «Quyền xoá» là «không». Người giữ Quản lý bán hàng luôn giữ kèm Bán hàng (ADR-0169) nên nhận phạm vi của Bán hàng. Lý do: gọn hơn về byte (gói trang Đơn hàng sát trần) và đúng khuôn ba hàng `dai-ly.nop.*` đang có. Bài ghim từng ô ở `src/shared/permissions.test.ts` canh giá trị.
+- **B2-R3 (8/12; trần cỡ gói).** Kế hoạch ghi «gói dư 0 byte, chắc chắn vượt» và «nới trần mỗi gói». Thật ra bài chỉ có một trần (gói trang Đơn hàng) và gói đang dư 104 byte. ADR-0246 xin chủ cho nới «đúng số đo, tối đa 600 byte» phòng khi vượt; Task 4 đo trước, không vượt thì không sửa trần và ghi số đo ở đây.
+- **B2-R4 (8/12; Task 2, danh sách canh route).** Đưa vào kế hoạch (Task 2 Bước 4) danh sách các bài canh route POST mà bản 1 đã vấp (R8, R16 của bản 1). Khác bản 1 ở một điểm: route mới GHI tiền, nên xếp theo tiền lệ `POST /api/orders/:id/khoan-nop`, không theo tiền lệ route chỉ đọc.
+- **B2-R5 (8/12; nghĩa của «tài khoản đang hoạt động» ở Đ1 của ADR).** Kế hoạch ghi «có tài khoản ĐANG HOẠT ĐỘNG giữ quyền Đối tác». ADR-0246 nói rõ: tài khoản chưa bị ngưng, kể cả tài khoản đã duyệt mà người đăng ký chưa đặt PIN (ADR-0207 Đ7). Lý do: giữ một dòng luật đơn giản và nghiêng về «một lần chuyển tiền một nơi ghi»; trường hợp hiếm đó Kế toán vẫn có đường sẵn có (ghi khoản thu «bên đặt thu» rồi quyết toán «nộp»). Chủ bác được khi duyệt. Giá nếu sai: một điều kiện trong `benDatCoTaiKhoanDoiTac`.
+- **B2-R6 (8/12; cách chạy bộ kiểm dài, theo R14 của bản 1).** Người thi công Task 5 chạy riêng kịch bản e2e mới và các bài tập trung; điều phối chạy MỘT LẦN `TMPDIR=$(mktemp -d) npm test` rồi `npm run test:e2e` ở chế độ chạy nền sau lần lưu của Task 5, trước Task 6.
+
+### 4. Nợ (không chặn phát hành)
+
+Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ảnh biên lai mình gửi; trần 20 ảnh mỗi giờ mỗi tài khoản có thể chạm khi một nhân viên ghi thay nhiều đơn; ảnh cả tờ phiếu công nợ để gửi đối tác chưa có.
+
+### 5. Số đo thời gian
+
+| Việc | Bắt đầu | Xong | Ghi chú |
+|---|---|---|---|
+| Đọc, kiểm phiên song song, kiểm kê lại, đo gói | 8/12 14:35 | 8/12 14:42 | cài lại thư viện (`npm ci`) rồi mới đo |
+| Task 0: soạn ADR-0246, sửa kế hoạch, bảng việc, sổ | 8/12 14:42 | | chờ chủ duyệt |
+
+### 6. Còn treo, trình chủ
+
+- Duyệt ADR-0246, kèm câu cho phép xây trên HC-5.19 và mức nới trần gói trang Đơn hàng (đúng số đo, tối đa 600 byte; có thể không cần dùng).

@@ -1,7 +1,7 @@
 # Bảng việc: một loại khách là đối tác (phần một, bốn bản phát hành)
 
 - **Ngày lập:** 2026-12-07. **Bản thiết kế:** `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (chủ duyệt 7/12/2026: «1-a, 2-a, duyệt, lập kế hoạch đi»).
-- **Trạng thái:** xong 6 / 34 việc: bản 1 thi công và kiểm xong 8/12 (bản 3.78, nhánh `claude/dazzling-villani-8d2b36`). Việc kế tiếp: chủ chạy `npm run day-len` rồi `npm run trien-khai` cho bản 1; bản 2 chỉ bắt đầu sau khi bản 1 đã vào bản chính. Sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md`.
+- **Trạng thái (sửa chiều 8/12):** xong 6 / 34 việc. Bản 1 đã vào bản chính và đã lên bản chạy thật trong bản 3.79 ngày 8/12/2026 (không có lần triển khai riêng 3.78). Bản 2 bắt đầu 8/12 trên nhánh `claude/sharp-bun-b6902c`: văn bản quyết định ADR-0246 đã soạn, **chờ chủ duyệt** kèm câu cho phép HC-5.19; chưa viết mã. Sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md`.
 - **Hai nửa:** mục 1 đến 3 là trang cho chủ dự án (lời thường). Mục 4 trở đi cho người thi công.
 - Bảng này là nơi duy nhất ghi «còn bao nhiêu việc». Thêm việc vào bảng phải hỏi chủ; phát hiện không chặn phát hành thì ghi vào mục Nợ của sổ điều phối.
 
@@ -82,7 +82,7 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 
 | Task | Việc | Xong khi | Trạng thái |
 |---|---|---|---|
-| 2.0 | ADR của bản 2, câu cho phép HC-5.19, nới trần gói | Chủ duyệt | chưa |
+| 2.0 | ADR của bản 2, câu cho phép HC-5.19, nới trần gói | Chủ duyệt | chờ chủ (ADR-0246 soạn 8/12, trạng thái đề xuất) |
 | 2.1 | Ô quyền, luật «ai làm thay», trigger người nộp là bên đặt | Bài luật thuần và bài migration xanh; trigger đã quan sát chặn thật | chưa |
 | 2.2 | Xem phiếu và ghi thay | Bán hàng lập đơn ghi thay 900.000 ra 201, người nộp là bên đặt; Bán hàng khác 403 | chưa |
 | 2.3 | Kế toán xác nhận một lần cho cả hai | Một lô: lời khai thành dòng giữ hộ 1.000.000, quyết toán 900.000, công nợ còn lại 0 | chưa |
