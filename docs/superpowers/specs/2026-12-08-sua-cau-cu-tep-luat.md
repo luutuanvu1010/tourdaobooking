@@ -89,7 +89,11 @@ Bộ kiểm đủ, phiên thi công chạy một lần trên `4236b8b85` (`TMPDI
 
 Vòng 3: cùng trợ lý đó soát phần chênh từ `4236b8b85` tới `d8b19f08e` (ngày 09/12). Kết luận: «sẵn sàng trình chủ», không có phát hiện mới. Người kiểm tìm câu xoá bảng `orders` rộng hơn phiên thi công (có ngoặc kép, ngoặc vuông, xuống dòng giữa hai chữ, chuỗi TypeScript; ở `src`, `migrations`, `web`, `scripts`, `tests`, trừ tệp kiểm thử): chỉ có đúng hai tập lệnh mà câu Phần II nêu. Người kiểm cũng xác nhận: hai lần nhập bản chính không đổi năm tệp đã sửa (từ `4236b8b85` chỉ `65977d5f0` đổi một dòng của Phần II); việc gác ADR-0239 và tập lệnh của ADR-0245 không làm câu nào đã sửa, hay chỗ nào trong 13 chỗ đề xuất, thành sai; ba bài canh 82 đạt, 21 bài liên quan 375 đạt, máy kiểm tờ khai ngày 09/12 vẫn đúng một lỗi ở dòng 12. Chưa soát: vế migration 0202 cho chỗ 8, chỉ ghi sau khi nhánh ép tiền vào bản chính.
 
-Sáng 09/12 nhánh ép tiền vào bản chính (`ceba96f1d`). Nhánh này gộp bản chính đó (`beb9a4507`): phần gộp vào là 17 tệp của nhánh ép tiền; tệp duy nhất có ở cả hai phía là hồ sơ rà soát 08/12, giống hệt nhau; lần gộp không đổi năm tệp đã sửa và tệp kết quả này. Sau đó vế 0202 được ghi vào chỗ 8 của mục 3, với số cột, bảng và trigger đếm lại trên bản đã gộp.
+Sáng 09/12 nhánh ép tiền vào bản chính (`ceba96f1d`). Nhánh này gộp bản chính đó (`beb9a4507`): nhánh ép tiền đổi 17 tệp, trong đó hồ sơ rà soát 08/12 đã có sẵn ở nhánh này và giống hệt, nên lần gộp đổi 16 tệp ở đây; lần gộp không đổi năm tệp đã sửa và tệp kết quả này. Sau đó vế 0202 được ghi vào chỗ 8 của mục 3, với số cột, bảng và trigger đếm lại trên bản đã gộp.
+
+Vòng 4: cùng trợ lý đó soát phần chênh từ `46eff03cb` tới `3f3da8bb9` (lần gộp nhánh ép tiền và vế 0202). Kết luận: «sẵn sàng trình chủ». Người kiểm tự đếm lại trên bản đã gộp: 27 bảng và 48 cột rào bằng trigger, 3 cột có `CHECK typeof`, 54 trigger; `R-TIEN-1` do `scripts/audit-invariants.mjs` chạy. Hai mốc chèn của chỗ 8 mỗi mốc có đúng một lần ở hàng 5.1, và 0202 không làm hàng nào khác của bảng thi hành hay câu nào đã sửa thành sai. Một điểm Nhẹ: đoạn trên từng ghi «17 tệp» mà không nói một tệp đã có sẵn; đã viết lại như trên.
+
+Bộ kiểm đủ, phiên thi công chạy lần hai trên `3f3da8bb9` (`TMPDIR=$(mktemp -d) npm test`, 09/12 lúc 05:16 đến 05:31): bước 1 có 11.618 bài, 11.614 đạt, 0 đỏ, 4 để sau; bước 2 (bài đo giờ của hook) 1 đạt; mã thoát 0.
 
 ## Đối chiếu
 
