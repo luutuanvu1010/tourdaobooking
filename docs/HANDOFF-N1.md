@@ -22,6 +22,17 @@ Chủ tự chạy `day-len -- claude/xem-tung-ve` (chọn `c`) rồi `trien-khai
 - **Chưa kiểm:** chủ chưa bấm thử xoá lẻ trên bản chạy thật (đơn có vé đã dùng; đơn có khoản thu phải bị từ chối); chưa thử khối hoa hồng dự kiến của 3.78; chưa thử iPhone thật.
 - **Còn treo:** câu từ chối đơn có tiền còn nhắc «huỷ tay» (S10 người chấm giao diện, nhỏ); S8, S6 từ 3.77; chữ «cho-chon» ở bảng tham chiếu.
 
+## ĐANG CHỜ PHÁT HÀNH — 3.81 «Văn phòng làm thay đối tác» (ADR-0246, bản 2 lát E; nhánh `claude/sharp-bun-b6902c`; migration `0204`)
+
+Ghi 8/12/2026 lúc chờ phát hành (người thi công bản 2, Task 5). Đổi tiêu đề khi đã lên production.
+
+- **Gì đổi:** đơn đối tác mà đối tác không tự ghi khoản nộp được (bên đặt chưa có tài khoản, tài khoản đã ngưng, tổ chức, hoặc văn phòng lập giùm): Bán hàng lập / đang phụ trách đơn, Kế toán, Quản trị hệ thống mở được phiếu công nợ và bấm «Ghi đối tác đã chuyển tiền»; Kế toán khác người ghi xác nhận một lần cho cả lời khai «Khách đã trả đối tác» lẫn khoản nộp. Mô tả mã: `docs/SYSTEM-DESIGN.md` §6 (s).
+- **Migration:** MỘT tệp `0204_khoan_nop_nguoi_nop_la_ben_dat.sql`, CHỈ thêm trigger (người nộp phải là bên đặt của đơn); không đổi bảng, không đụng dữ liệu. `npm run trien-khai` tự áp. Số 0204 đặt sau 0202, 0203 của hai nhánh khác chưa nhập: nhánh nào nhập trước cũng không đụng nhau (tên tệp khác); kiểm lại `ls migrations` ngay trước khi nhập.
+- **Số phiên bản:** 3.81 = kế tiếp bản chính 3.80. Nhánh `claude/nut-xoa-xe-giay-to-dia-diem` cũng đang giữ 3.81 — bản nào nhập sau thì đổi số (và gộp mục nhật ký thay đổi theo công thức t).
+- **Hoàn tác:** theo mục «Hoàn tác» của ADR-0246 — phát hành lại bản trước; trigger để nguyên (chỉ siết, đúng cả với mã cũ). Khoản ghi thay đang chờ: bản trước vẫn từ chối được; muốn xác nhận khoản do nhân viên không phải Kế toán ghi thì Kế toán bấm «Bên kia đã nhận» cho lời khai ghi kèm trước rồi mới xác nhận khoản nộp.
+- **Việc sau triển khai (chủ hoặc nhân viên thật):** Bán hàng mở một đơn đối tác chưa có tài khoản do chính mình lập, đã xác nhận ⇒ thẻ Thanh toán có nút «Thanh toán đơn này cho công ty Tour Đảo», phiếu có nút «Ghi đối tác đã chuyển tiền». Không ghi thử trên dữ liệu thật nếu chưa có lần chuyển thật.
+- **Đã kiểm lúc ghi:** e2e `khoan-nop-thay`, `khoan-nop`, `cong-no-dai-ly` chạy riêng, xanh; kịch bản Chrome `docs/evidence/2026-12-08-van-phong-lam-thay/` 10/10 (axe chạy). **Chưa:** `npm test` đủ bộ, e2e đủ bộ (điều phối chạy), người kiểm độc lập, người chấm giao diện.
+
 ## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.77 ĐÃ LÊN PRODUCTION («Từng vé của đơn» trong khối Vé điện tử ở trang đơn: số sê-ri, đã dùng lúc nào, ai quét, nút «Bỏ lượt quét» cho Quản trị / Quản trị hệ thống; xoá nhiều đơn tự bỏ lượt quét của vé đã dùng rồi huỷ đơn trước khi xoá; dòng nhắc quá 50 dịch vụ nói «chuyển hoặc xoá»; trần gói Đơn hàng 128.934) — không migration — triển khai 2026-12-08 08:09 giờ Việt Nam
 
 Chủ tự chạy `day-len -- claude/xem-tung-ve` (chọn `c`) rồi `trien-khai` trong ô Terminal của phiên thi công. Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả: `docs/superpowers/specs/2026-12-08-xem-tung-ve-cua-don.md` (chủ 08/12 «Cho tự bỏ lượt quét», «Giữ, làm đi»; nới trần gói «Duyệt nới»).

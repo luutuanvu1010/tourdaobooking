@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0246 (chủ duyệt 08/12 «ok duyệt, thi công»), bản 2 lát E của đặc tả 2026-12-07-mot-loai-khach-doi-tac. Có migration 0204 (chỉ thêm trigger) ⇒ cần triển khai.
+    // Số 3.81 = kế tiếp bản chính 3.80; nhánh claude/nut-xoa-xe-giay-to-dia-diem cũng đang giữ 3.81 — bản nào nhập sau thì đổi số lúc gộp.
+    version: "3.81",
+    date: "2026-12-08",
+    items: [
+      { kind: "moi", text: "Đơn đối tác chưa có tài khoản hoặc do văn phòng lập: người lập, người phụ trách đơn và Kế toán mở được «Thanh toán đơn này cho công ty Tour Đảo»." },
+      { kind: "moi", text: "Nút «Ghi đối tác đã chuyển tiền»: văn phòng ghi thay khoản đối tác đã chuyển, kèm ảnh biên lai; máy tự điền «Khách đã trả đối tác»." },
+      { kind: "doi", text: "Kế toán xác nhận khoản ghi thay một lần là xong, gồm cả phần khách đã trả đối tác; người ghi không tự xác nhận được." },
+    ],
+  },
+  {
     // Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong (chủ «Duyệt cả ba»); phần xem như theo ADR-0244 (chủ duyệt 08/12 «Duyệt, …»); câu hộp Xoá chủ chọn lại cùng lời duyệt.
     // Không migration; thêm trường `error.vuong` vào 409 «còn vướng» (chỉ thêm), đổi quyền hiệu lực của chế độ xem như, đổi giao diện ⇒ cần triển khai.
     version: "3.80",
