@@ -77,4 +77,5 @@ export async function veTungVe(khu: HTMLElement, orderId: string, taiLai: () => 
     h("h3", null, "Từng vé của đơn"),
     loiKhuyen ? h("p", { class: "muted", "data-khoi": "loi-khuyen-go-ve" }, loiKhuyen) : null,
     h("div", { class: "ds-dong", "data-khoi": "tung-ve" }, ...dong, ...le),
-    bao);}
+    bao);
+}
