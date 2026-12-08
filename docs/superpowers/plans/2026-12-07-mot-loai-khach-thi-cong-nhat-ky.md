@@ -262,6 +262,15 @@ Từ lần lưu kiểm kê `2a6a029c5` tới nay, các tệp lõi tiền của b
 - **Tin từ phiên «tiền là số nguyên» (22:45 ngày 8/12; thông tin, không phải lời chủ).** Nhánh `claude/project-audit-ai-standards-e6d98d` (migration 0202) chưa vào bản chính; 0202 thêm hai trigger chặn số tiền lẻ lên chính bảng `bil_agent_remittance`, độc lập với trigger 0204 của bản này. Chỗ trùng tệp duy nhất khi ghép khô: `docs/SO-HANG-RAO.md` (giữ cả hai dòng). Phiên kia đề nghị nhập theo số: 0202, 0203, rồi 0204. Bộ câu của `scripts/audit-invariants.mjs` sau khi 0202 và 0203 vào còn dư khoảng 3.441 byte so với ngưỡng của bài canh; bản 2 không thêm câu nào vào `scripts/audit-checks.mjs`. Nếu bản chính đổi trước khi chủ nhập bản 2: gộp bản chính vào nhánh này, chạy lại `npm test`, rồi mới đưa lệnh.
 - **Nút «Bên kia đã nhận» vẫn hiện ở thẻ Thanh toán cho chính lời khai ghi kèm** (quan sát ở ảnh 04). Không sai: Kế toán bấm nút đó trước thì lệnh xác nhận khoản nộp vẫn chạy đúng (lô không sinh lại dấu và dòng giữ hộ). Nhờ người đánh giá giao diện xem có gây rối không.
 
+- **Bộ kiểm đủ bộ, lần 1 (trên `88dea911c`): ĐỎ 1/11.636.** `src/cong-ghi-nhap-chung.test.ts` «Đ3.4: route ghi đơn không gọi thẳng chiNguoiLapGhiNhap…»: route ghi thay chép dòng gọi thẳng của route đối tác, thành chỗ gọi thứ hai trong khi bảng miễn ghi 1. Lỗi thật của bản này; lọt các lượt trước vì bài không nằm trong danh sách bài điều phối giao (bài học: danh sách «canh route» ở Task 2 Bước 4 của kế hoạch thiếu bài này; đã có ở `docs/CHANGE-GUIDE.md` z11 hay chưa thì phiên sau kiểm).
+- **Task 6, vòng kiểm độc lập (lượt 1 trên `88dea911c`): ĐẠT, Cao 0, Trung 0, Thấp 8.** Báo cáo: tệp nháp của phiên `kiem-doc-lap-ban-2.md` (không vào kho). Người kiểm tự chạy 16 tệp bài, 247 bài, xanh; typecheck 0 lỗi. Phán quyết B2-R1 đến B2-R20: «không thấy cái nào vượt quyền».
+- **Task 6, người đánh giá giao diện (trên `88dea911c`): Cao 0, Trung 3, Thấp 3.** Kịch bản Chrome 10/10, axe không lỗi nặng. Trung: (1) form ghi thay thiếu câu giải thích; (2) màn Kế toán có hai nút cùng công nhận một khoản; (3) phiếu «Công nợ còn lại 0 ₫» trong khi thẻ Thanh toán ghi «còn 270.000 ₫ chưa nộp về công ty». Chưa đo vùng chạm trong phiếu, chưa thử iPhone thật.
+- **B2-R21 (lượt sửa DUY NHẤT sau kiểm, lần lưu `32f756ee3`).** (a) Route ghi thay đi qua cổng chung bằng hàm công bố mới `chanGhiNhapCuaDon` của orders; bảng miễn KHÔNG đổi. Hệ quả siết thêm: nháp lập thay mặt tổ chức mà người lập đã thôi thay mặt ⇒ 403 như mọi route ghi đơn. (b) Điểm Trung (2) của giao diện: theo đúng chữ Đ4 của ADR-0246 («không còn bước «Bên kia đã nhận» riêng cho lời khai đó»), máy chủ gửi cờ `kemKhoanNopCho` cho người ghi sổ và giao diện ẩn nút «Bên kia đã nhận» khi khoản nộp ghi thay còn chờ; máy chủ không chặn thêm route nào (ADR-0132 giữ nguyên). (c) Năm điểm Thấp rẻ của người kiểm (lượt đọc thừa, câu 3.81 thiếu «Quản trị hệ thống», hai dòng sổ hàng rào, cụm ở tờ khai Kernel 18 dòng 4, bài khẳng định X = 0 ở lần ghi thay thứ hai). Trợ lý chạy 138 tệp, 1.890 bài, đỏ 0; kịch bản Chrome chạy lại 10/10 hai khổ, đã quan sát bước mới chặn thật.
+- **B2-R22 (điểm Trung (1) của giao diện: câu giải thích cho form ghi thay).** KHÔNG sửa trong bản này: là chữ mới, Hiến chương 5.27 đòi chủ chọn. Trình chủ ba phương án ở báo cáo cuối; ghi Nợ.
+- **B2-R23 (điểm Trung (3): số «còn … chưa nộp về công ty» bằng đúng hoa hồng).** Người kiểm độc lập xác nhận bằng mã và bài: CÓ SẴN từ ADR-0182 phần B (Đ2 mục 9 có ví dụ y hệt: giữ hộ 1.000.000, nộp 800.000, còn giữ 200.000; bù trừ ở bước «Đã giao», bài «Ví dụ 1.000.000 / 800.000» của `src/khoan-nop-dai-ly.test.ts` khẳng định số dư về 0). Không do bản 2 sinh ra, không sửa trong bản này. Nêu cho chủ như một việc để sau: trong khoảng từ xác nhận tới «Đã giao», Kế toán thấy dòng đó kèm nút «Đã nộp về công ty» và có thể bấm nhầm.
+- **Task 6, vòng kiểm độc lập (lượt 2 trên `32f756ee3`): ĐẠT, Cao 0, Trung 0, Thấp mới 2.** Bốn phép sửa cố ý của kế hoạch đều ĐỎ đúng chỗ rồi xanh lại sau khi hoàn nguyên (làm trong bản sao riêng của người kiểm): (1) người nộp = hồ sơ người bấm ⇒ 16 bài đỏ; (2) bỏ lính gác PENDING của dấu «đã nhận» ⇒ ca Đ4(d) đỏ; (3) bỏ `!doiTacTuGhi` ⇒ (g1)(g2)(g3) đỏ; (4) bỏ `!holdsPartner` ⇒ (d)(e)(f) đỏ. Ở phép 1 bài trigger riêng không đỏ (đúng: bài đó chèn thẳng), chỗ đỏ là các bài gọi API.
+- **Bộ kiểm đủ bộ, lần 2 (trên `32f756ee3`): XANH.** 11.639 bài, đỏ 0 (bước 1 thoát 0; bài đo giờ của hook chạy một mình thoát 0). E2e đủ bộ: chạy sau lần này, kết quả ghi ở dòng dưới.
+
 ### 4. Nợ (không chặn phát hành)
 
 Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ảnh biên lai mình gửi; trần 20 ảnh mỗi giờ mỗi tài khoản có thể chạm khi một nhân viên ghi thay nhiều đơn; ảnh cả tờ phiếu công nợ để gửi đối tác chưa có.
@@ -269,6 +278,12 @@ Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ản
 - **Form ghi thay của văn phòng chưa có câu giải thích** như form của đối tác («Gửi khoản này cũng ghi nhận số tiền trên là khách đã trả cho bạn.»), vì ADR-0246 chỉ chốt hai chữ mới. Nếu muốn thêm một câu cho văn phòng thì đưa chủ 2–3 phương án chọn (Hiến chương 5.27).
 - **Danh sách khoản nộp chờ ở Sổ công nợ** không có nút xác nhận nên không hiện dòng «Khách đã trả đối tác»; dữ liệu trả về đã có `khachDaTraKem`.
 - **`src/shared/tro-ly-cau-truc.ts` (máy sinh)** đổi theo ô quyền mới nằm ở lần lưu Task 4 thay vì Task 1.
+
+- **Câu giải thích cho form ghi thay (B2-R22):** chờ chủ chọn chữ.
+- **Dòng «còn … chưa nộp về công ty» bằng đúng hoa hồng, hiện từ lúc xác nhận tới «Đã giao» (B2-R23):** có sẵn từ ADR-0182; nếu chủ muốn đổi cách hiện thì là việc riêng.
+- **Th3:** nhánh kiểm thứ hai của `GHI_THAY_BEN_DAT_KHONG_HUONG` (sau `docLanThu`) chưa có bài phá thử. **Th8:** lời khai ghi kèm nhận ra bằng bốn trường trùng nhau, chưa có khoá nối (đã ghi ở `docs/HANDOFF-N1.md`). **Th9:** khoản nộp chờ mà không xác nhận được thì Kế toán phải từ chối trước, nút «Bên kia đã nhận» mới hiện lại. **Th10:** chưa có bài cho ca Quản trị hệ thống ghi thay (giữ hộ ngay).
+- **Vùng chạm bên trong phiếu công nợ chưa đo bằng máy đo; chưa thử iPhone thật.**
+- **Route ghi thay đọc thông tin đơn hai lần** (một lần ở `donNop`, một lần trong cổng chung).
 
 ### 5. Số đo thời gian
 
@@ -282,6 +297,11 @@ Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ản
 | Task 3 (cùng trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 6 phút máy chạy theo đồng hồ của trợ lý; 25 thao tác ở lượt cuối |
 | Task 4 (cùng trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 4 phút |
 | Task 5, phần người thi công (cùng trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 18 phút, 98 thao tác |
+| `npm test` đủ bộ, lần 1 | 8/12 đêm | 8/12 đêm | 384 giây, đỏ 1 |
+| Kiểm độc lập lượt 1 (song song) | 8/12 đêm | 8/12 đêm | khoảng 12 phút, 56 thao tác |
+| Đánh giá giao diện (song song) | 8/12 đêm | 8/12 đêm | khoảng 5 phút, 24 thao tác |
+| Lượt sửa sau kiểm | 8/12 đêm | 8/12 đêm | khoảng 7 phút |
+| Kiểm độc lập lượt 2 (phá thử) và `npm test` lần 2 (song song) | 8/12 đêm | 8/12 đêm | khoảng 3,5 phút và khoảng 6,5 phút |
 
 ### 6. Còn treo, trình chủ
 
