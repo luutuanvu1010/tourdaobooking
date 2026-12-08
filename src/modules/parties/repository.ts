@@ -541,6 +541,9 @@ export interface PersonDocRow {
 }
 // ADR-0126 (lát H-5): dòng đã ẨN DANH (erased_at) không còn là "hiện hành" — không gia hạn, không nhận phiếu tự khai, không chép dấu XOA… sang dòng sống mới.
 const HIEN_HANH = "(d.voided_at IS NULL AND d.erased_at IS NULL AND NOT EXISTS (SELECT 1 FROM pty_person_document n WHERE n.previous_id = d.id AND n.voided_at IS NULL))";
+/** Biểu thức «dòng giấy tờ của người đã ẩn danh» (bí danh bảng `d`) cho câu đọc ở giay-to-thung-rac-repo.ts — đặt Ở ĐÂY vì tên cột đó chỉ được xuất hiện trong tệp này
+ *  (bài src/xoa-mot-lenh-co-ten.test.ts điều 2). Chỉ ĐỌC; không câu nào ngoài lệnh ẩn danh có tên được ghi cột. */
+export const COT_GIAY_TO_NGUOI_DA_AN_DANH = "d.erased_at IS NOT NULL";
 // ?1 = hồ sơ; ?2 = 1 chỉ dòng hiện hành (giấy tờ của tôi — R15 điểm 6). Thứ tự (quyết định thiết kế 3 của bản vẽ): hiện hành trước; trong đó ngày hết hạn
 // tăng dần (đã hết → sắp hết → còn hạn), "không hạn" cuối; rồi thứ tự loại, mốc tạo. ADR-0247 Đ1: dòng ở «Dữ liệu đã xoá» rời danh sách của MỌI màn (văn phòng và «Giấy tờ của tôi»);
 // dòng đã xoá luôn đã huỷ nên không phải tổ tiên của dòng hiện hành nào — chuỗi «Lịch sử (N)» không đứt.

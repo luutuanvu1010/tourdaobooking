@@ -5,6 +5,7 @@
 // tệp này: câu đọc một dòng và câu danh sách không chọn hai cột đó. Import kèm đuôi .ts.
 import { defineSql } from "../../shared/sql-registry.ts";
 import { cauDemVuongMau, gacTuDem, type MaVuongXoa } from "../../shared/thung-rac-ho-so.ts";
+import { COT_GIAY_TO_NGUOI_DA_AN_DANH } from "./repository.ts";
 
 // ---- Đọc dấu (đã dựng) ------------------------------------------------------------------------------------------------------------------------------------------
 const GIAY_TO_NGUOI_DA_XOA = defineSql("parties", "thung_rac_giay_to_nguoi_da_xoa", "SELECT EXISTS (SELECT 1 FROM v_pty_person_document_trash t WHERE t.person_document_id = ?1) AS co");
@@ -43,7 +44,7 @@ export interface GiayToHoSoDong { id: string; type_name: string; expiry_date: st
 const DONG_NGUOI = defineSql(
   "parties",
   "thung_rac_giay_to_nguoi_dong",
-  `SELECT d.id, t.name AS type_name, d.expiry_date, d.updated_at, d.voided_at IS NOT NULL AS da_huy, d.erased_at IS NOT NULL AS da_an_danh,
+  `SELECT d.id, t.name AS type_name, d.expiry_date, d.updated_at, d.voided_at IS NOT NULL AS da_huy, ${COT_GIAY_TO_NGUOI_DA_AN_DANH} AS da_an_danh,
           EXISTS (SELECT 1 FROM pty_person_document n WHERE n.previous_id = d.id AND n.voided_at IS NULL) AS da_gia_han
    FROM pty_person_document d JOIN pty_person_document_type t ON t.code = d.document_type_code
    WHERE d.id = ?1 AND d.party_id = ?2`,
