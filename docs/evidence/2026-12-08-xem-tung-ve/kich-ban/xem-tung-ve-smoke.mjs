@@ -9,7 +9,7 @@
 //      «Đã bỏ lượt quét»; lượt mang lý do «Xoá nhiều đơn: máy bỏ lượt quét…», người bỏ là Quản trị hệ thống; hai vé thành «Đã huỷ».
 //   e) (3.78, đặc tả §8) Quản trị hệ thống «⋯» → «Xoá» ở trang một đơn khác (chưa có tiền, vé đã dùng): hộp báo trước máy huỷ + bỏ lượt; một lần bấm ⇒ về «Đơn hàng», đơn ở
 //      Dữ liệu đã xoá, đơn Đã huỷ, lượt mang lý do «Xoá đơn: máy bỏ lượt quét…».
-//   f) (3.78) Cùng việc trên đơn CÓ TIỀN (khai đặt cọc): hộp hiện câu từ chối của máy chủ; đơn vẫn Đã xác nhận, không ở Dữ liệu đã xoá, lượt quét KHÔNG bị bỏ.
+//   f) (3.78) Cùng việc trên đơn CÓ TIỀN (một khoản thu Kế toán ghi; đường lời khai đặt cọc chỉ kiểm bằng đọc mã — trigger khoá cột): hộp hiện câu từ chối của máy chủ; đơn vẫn Đã xác nhận, không ở Dữ liệu đã xoá, lượt quét KHÔNG bị bỏ.
 // Trình duyệt dùng chung kho cookie: tài khoản của bước nào thì mở trang của bước đó SAU CÙNG (env.as đặt cookie riêng trước khi mở).
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS=$PWD/node_modules/axe-core/axe.min.js CHROME_BIN=$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-08-xem-tung-ve/kich-ban/xem-tung-ve-smoke.mjs

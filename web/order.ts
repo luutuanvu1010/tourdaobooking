@@ -1867,9 +1867,10 @@ function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
         if (tuHuy) {
           const luot = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
           const kq = await chayXoaNhieu([{ id: order.id, maDon: order.orderCode }],
-            (id) => api(`/api/orders/${encodeURIComponent(id)}/xoa`, { method: "POST", body: { lyDo } }),
+            // Giữ trang khi hết phiên (người kiểm độc lập 3.78, Nhỏ 3): hộp kịp báo «Đã bỏ N lượt quét» thay vì bị đưa thẳng về đăng nhập.
+            (id) => api(`/api/orders/${encodeURIComponent(id)}/xoa`, { method: "POST", body: { lyDo }, giuTrangKhiHetPhien: true }),
             undefined,
-            (id) => api(`/api/orders/${encodeURIComponent(id)}/status`, { method: "POST", body: thanLenhHuyXoaLe(lyDo, luot) }),
+            (id) => api(`/api/orders/${encodeURIComponent(id)}/status`, { method: "POST", body: thanLenhHuyXoaLe(lyDo, luot), giuTrangKhiHetPhien: true }),
             (id) => boLuotCuaDon(id, LY_DO_BO_LUOT_KHI_XOA_LE));
           const cau = cauKetQuaXoaLe(kq);
           if (cau === null) { location.replace(TRANG.donHang.duong); return null; }
