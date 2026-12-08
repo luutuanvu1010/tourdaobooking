@@ -52,7 +52,7 @@ Số «hôm nay» đếm từ mã ngày 8/12, chưa đo trên điện thoại th
 2. Gắn vào hồ sơ cũ thì người kiểm vẫn phải gọi số điện thoại ghi trên hồ sơ cũ trước khi mở, vì gắn nhầm là trao lịch sử đơn và công nợ của người khác.
 3. Có danh sách «Tài khoản máy vừa mở» 30 ngày gần nhất để văn phòng soát; thấy tài khoản rác thì ngưng như hôm nay.
 4. Màn Chính sách đăng ký có công tắc «Tự mở tài khoản» (chỉ Quản trị hệ thống bật, tắt) và trần số tài khoản máy tự mở mỗi ngày. Tắt công tắc hoặc vượt trần thì mọi phiếu chờ văn phòng. Lúc phát hành công tắc ở trạng thái tắt.
-5. **Việc bạn làm trước khi bật công tắc:** đặt cấp 6 cho từng loại đối tác ở ô «Cấp cho đối tác tự đăng ký» (màn Hoa hồng đối tác). Không đặt thì tài khoản mới hưởng cấp của vai trò như hôm nay.
+5. **Việc bạn làm trước khi bật công tắc:** đặt cấp 6 cho từng loại đối tác ở ô «Cấp cho đối tác tự đăng ký» (màn Hoa hồng đối tác); không đặt thì tài khoản mới hưởng cấp của vai trò như hôm nay. Nếu Nền tảng đã lên App Store hay CH Play thì hai kho đòi lối xin xoá tài khoản ngay trong ứng dụng; lối này bạn để riêng ngày 13/11 và vẫn chưa làm, nên nên duyệt nó trước khi bật công tắc. Tôi chưa kiểm Nền tảng đã lên kho chưa.
 
 ## 5. Điều cần bạn quyết
 
@@ -94,7 +94,7 @@ Mỗi lượt cần thêm một câu cho phép xây trên lỗ đang hở HC-5.1
 10. Người có mã mời vào tổ chức vẫn nhập mã trên phiếu ngắn; từ bản 2 máy mở luôn nếu mã hợp lệ và số khớp với số được mời.
 11. Thứ tự phát hành: bản 1 (người làm, gọn lại) rồi bản 2 (máy tự mở) rồi bản 3 (phần công ty).
 12. Có cho người mua tự đăng ký dưới loại «Khách lẻ» (loại sẽ có từ bản 3 của phần một) hay không là cài đặt của bạn ở màn Chính sách đăng ký sau khi bản đó lên; thiết kế này không đổi gì cho loại đó.
-13. Người đã mở một tài khoản thì không kiểm giấy tờ của chính tài khoản đó. Đây là luật tách nhiệm vụ đã có cho việc kiểm hồ sơ tự khai, giữ nguyên cho phiếu «Hoàn tất hồ sơ», để một người không tự mở trả sau cho một đối tác do chính mình tạo. Hệ quả trong bản 1: nếu công ty chỉ có một Quản lý bán hàng, giấy tờ của tài khoản người đó mở sẽ do Quản trị hệ thống kiểm. Từ bản 2, tài khoản do máy mở thì ai trong hai vai kiểm cũng được.
+13. Người đã mở một tài khoản thì không kiểm giấy tờ của chính tài khoản đó. Đây là luật tách nhiệm vụ đã có cho việc kiểm hồ sơ tự khai, giữ nguyên cho phiếu «Hoàn tất hồ sơ», để một người không tự mở trả sau cho một đối tác do chính mình tạo. Hệ quả trong bản 1: nếu công ty chỉ có một Quản lý bán hàng, giấy tờ của tài khoản người đó mở sẽ do Quản trị hệ thống kiểm. Từ bản 2, tài khoản do máy mở thì ai trong hai vai kiểm cũng được. Giới hạn còn lại: với tài khoản do máy mở, luật này không bắt được việc một người giữ vai kiểm giấy tờ tự đăng ký một đối tác giả qua trang công khai rồi tự kiểm giấy tờ của nó; đối tác đó khi ấy được «Trả sau theo dịch vụ» mà không cần người thứ hai. Lớp bù là nhật ký và ảnh căn cước bắt buộc.
 14. «Đã gọi số điện thoại» chỉ bắt buộc khi ghép vào hồ sơ cũ (lúc mở) và ở phiếu «Hoàn tất hồ sơ» (lúc mở trả sau). Phiếu mở tài khoản cho hồ sơ mới không cần gọi, giống như khi máy mở.
 
 ## 7. Chữ chờ bạn chọn
