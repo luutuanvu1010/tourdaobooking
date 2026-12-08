@@ -239,6 +239,13 @@ Từ lần lưu kiểm kê `2a6a029c5` tới nay, các tệp lõi tiền của b
 - **Số migration (kiểm lại tối 8/12 sau `git fetch`).** 0202 do nhánh `claude/project-audit-ai-standards-e6d98d` giữ (`0202_tien_la_so_nguyen.sql`), 0203 do nhánh `claude/nut-xoa-xe-giay-to-dia-diem` giữ (`0203_thung_rac_van_hanh.sql`), đều chưa vào bản chính (bản chính tới 0201). Bản 2 dự kiến **0204**, liệt kê lại ngay trước khi tạo tệp. ADR-0246 ghi «số kế tiếp lúc làm; ngày 8/12 là 0202»: giữ nguyên chữ, vì là số của lúc soạn và ADR đã nói «lúc làm». Nhánh «tiền là số nguyên» thêm trigger lên các bảng tiền: người thi công Task 1 đọc tệp đó trên nhánh kia trước khi viết trigger của mình, để hai trigger trên `bil_agent_remittance` (nếu có) không trùng tên. ADR kế tiếp sau bản này là 0248 (0247 ở nhánh `claude/nut-xoa-xe-giay-to-dia-diem`).
 - **Gộp bản chính `e650d7d32` vào nhánh (lần lưu `9a79b17be`).** Một chỗ chạm ở `docs/adr/README.md` (dòng 0246 và dòng 0245 cùng vị trí): giữ cả hai, 0246 đứng trên. Bản chính mang về ADR-0245 đã duyệt, tài liệu phần hai và phần ba, kịch bản xoá đơn thử lần hai; không tệp nào thuộc phạm vi bản 2.
 
+- **Task 1 và Task 2: xong (lần lưu `c92daacf7`, `847f37772`; mốc trước `78f448124`), 8/12 đêm.** Một trợ lý thi công làm liền hai task (cùng tệp, cùng khung thử). Bài kiểm trợ lý chạy: bộ canh danh sách route cùng 27 tệp Thùng rác 550/550, 30 tệp liên quan 266/266, typecheck 0 lỗi; trần gói KHÔNG nới. Migration dùng số **0204**. Điều phối đã đọc phần mã chính (luật `lamThayBenDat`, `doiTacTuGhiDuoc`, trigger, hai route, `ghiKhoanNop`), chưa có người kiểm độc lập (Task 6).
+- **B2-R11 (Task 2; cổng đơn đã xoá).** Route ghi thay ĐI QUA cổng `chanGhiDonDaXoa` (đơn ở Thùng rác ⇒ 410), không vào nhóm miễn như route `…/khoan-nop` của đối tác, vì nhóm miễn có trần chỉ được co lại. Chấp nhận: đây là siết, không nới; trợ lý đã quan sát cổng chặn thật (bỏ tạm ⇒ đỏ «201 ≠ 410»).
+- **B2-R12 (Task 2; câu 403 của route ghi thay).** Kế hoạch dặn dùng câu `KHONG_GHI_NOP`, nhưng vế «Chỉ đại lý đặt đơn ghi được…» sai với văn phòng. Sửa ở Task 3: route ghi thay dùng câu riêng «Tài khoản này không ghi thay được khoản nộp cho đơn này.»; route của đối tác giữ nguyên câu cũ.
+- **B2-R13 (Task 2; ca (g3) của kế hoạch sai dữ kiện).** Kế hoạch ghi «đối tác gọi `…/khoan-nop` trên đơn văn phòng lập giùm vẫn bị từ chối như hôm nay»; mã thật nhận lệnh đó (vị từ chỉ xét hồ sơ của phiên bằng bên đặt), đúng như đoạn cuối Đ1 của ADR-0246. ADR thắng. Hai lối cùng mở cho loại đơn này không sinh ghi trùng: mỗi đơn chỉ một khoản chờ (bài khoá: văn phòng ghi thay rồi đối tác ghi thêm ⇒ 409 `nop_dang_cho`) và cùng một trần.
+- **Bài cũ đổi có chủ đích:** `src/cong-no-dai-ly.test.ts` «Bán hàng lập đơn cho đại lý ⇒ phiếu 403» thành 200 (ADR-0246 Đ1, Đ2). Người kiểm độc lập soát chỗ này ở Task 6.
+- **Câu báo lỗi mới** (mã `ghi_thay_ben_dat_khong_huong`, 409): «Đơn này chưa ghi nhận bên đặt là người hưởng hoa hồng, nên chưa ghi kèm được khoản khách đã trả đối tác. Nhờ Kế toán ghi khoản nộp này.» Điều phối soát: đạt (lời thường, nói được việc cần làm).
+
 ### 4. Nợ (không chặn phát hành)
 
 Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ảnh biên lai mình gửi; trần 20 ảnh mỗi giờ mỗi tài khoản có thể chạm khi một nhân viên ghi thay nhiều đơn; ảnh cả tờ phiếu công nợ để gửi đối tác chưa có.
@@ -251,6 +258,7 @@ Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ản
 | Task 0: soạn ADR-0246, sửa kế hoạch, bảng việc, sổ | 8/12 14:42 | 8/12 14:50 | lần lưu `d36f458d7` |
 | Task 0: một vòng soát dữ kiện, tự xác nhận, viết lại ADR | 8/12 14:50 | 8/12 15:10 | người soát chạy khoảng 6 phút; chờ chủ duyệt |
 | Kiểm lời chủ, gộp bản chính, viết lại Task 1, 2, 4 | 8/12 tối | 8/12 tối | chưa viết mã |
+| Task 1 + Task 2 (một trợ lý) | 8/12 đêm | 8/12 đêm | khoảng 23 phút, 130 thao tác |
 
 ### 6. Còn treo, trình chủ
 

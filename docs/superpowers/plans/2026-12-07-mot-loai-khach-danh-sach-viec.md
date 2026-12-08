@@ -84,8 +84,8 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 | Task | Việc | Xong khi | Trạng thái |
 |---|---|---|---|
 | 2.0 | ADR của bản 2, câu cho phép HC-5.19, nới trần gói | Chủ duyệt | xong 8/12: chủ gõ ở phiên lập kế hoạch 21:38 «ok duyệt, thi công» và 21:45 nguyên câu duyệt mẫu (phiên thi công tự kiểm bản ghi gốc); ADR-0246 accepted, khoá `xay_tren_cho_phep_adr_0246` đã ghi |
-| 2.1 | Ô quyền, luật «ai làm thay», trigger người nộp là bên đặt | Bài luật thuần và bài migration xanh; trigger đã quan sát chặn thật | chưa |
-| 2.2 | Xem phiếu và ghi thay | Bán hàng lập đơn ghi thay 900.000 ra 201, người nộp là bên đặt; Bán hàng khác 403 | chưa |
+| 2.1 | Ô quyền, luật «ai làm thay», trigger người nộp là bên đặt | Bài luật thuần và bài migration xanh; trigger đã quan sát chặn thật | xong `c92daacf7` (migration 0204; chờ kiểm độc lập ở 2.6) |
+| 2.2 | Xem phiếu và ghi thay | Bán hàng lập đơn ghi thay 900.000 ra 201, người nộp là bên đặt; Bán hàng khác 403 | xong `847f37772` (bài dùng đơn mẫu của khung thử, giá đại lý 800.000; chờ kiểm độc lập ở 2.6) |
 | 2.3 | Kế toán xác nhận một lần cho cả hai | Một lô: lời khai thành dòng giữ hộ 1.000.000, quyết toán 900.000, công nợ còn lại 0 | chưa |
 | 2.4 | Giao diện trang đơn, phiếu, màn Kế toán | Nút «Ghi đối tác đã chuyển tiền», dòng «Khách đã trả đối tác» hiện đúng | chưa |
 | 2.5 | e2e, kịch bản Chrome, tài liệu, nhật ký thay đổi | `npm test`, e2e xanh một lần | chưa |
