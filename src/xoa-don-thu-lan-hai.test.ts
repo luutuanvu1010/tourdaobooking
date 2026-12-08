@@ -16,6 +16,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error tệp .mjs không có khai báo kiểu; bài kiểm chạy bằng node --test (typecheck không phủ tệp kiểm)
 import { CHOT, DAU_CHOT, THU_MUC_XOA, TEN_TEP, docTran, dungLuocDo, sinhTepXoa } from "../scripts/xoa-don-thu-lan-hai/sinh-tep-xoa.mjs";
+// @ts-expect-error như trên
+import { CAU_CHOT, CAU_KHOA_ANH, CAU_LUOC_DO, CAU_RA_DON_GOM, CAU_RA_DON_TUNG_DON, cauDemBang, chiDoc, chupDem, soSanh } from "../scripts/xoa-don-thu-lan-hai/doc.mjs";
 
 type GiaTri = string | number | null;
 type Dong = Record<string, GiaTri>;
@@ -324,4 +326,56 @@ test("máy sinh từ chối trần thiếu hoặc không phải số nguyên kh�
 test("tệp đã lưu trong kho khớp đúng máy sinh trên lược đồ hiện tại", () => {
   const daLuu = readFileSync(join(THU_MUC_XOA as string, "migrations", TEN_TEP as string), "utf8");
   assert.equal(daLuu, sinh(docTran(daLuu) as Tran).sql, "có migration mới hoặc sửa máy sinh: chạy lại sinh-tep-xoa.mjs với đúng trần đang ghi trong tệp");
+});
+
+// ---- Ba lệnh chỉ đọc cho chủ dự án (scripts/xoa-don-thu-lan-hai/doc.mjs) ----
+interface LanDem { luc: string; chot: Tran; bang: Record<string, number>; luocDo: Record<string, string | number> }
+const docTrong = (db: DatabaseSync) => (sql: string): Dong[][] => (chiDoc(sql) as string).split(";").map((c) => c.trim()).filter(Boolean).map((c) => moiDong(db, c));
+const dem6 = (db: DatabaseSync): LanDem => chupDem(docTrong(db), "thử") as LanDem;
+
+test("lệnh chỉ đọc: mọi câu là SELECT, chạy được trên lược đồ đầy đủ; câu khác bị chặn trước khi gửi", () => {
+  const db = moBan();
+  const moiCau = [CAU_CHOT, CAU_LUOC_DO, CAU_RA_DON_GOM, CAU_RA_DON_TUNG_DON, ...(CAU_KHOA_ANH as string[]), ...(cauDemBang(tenBang(db)) as string[])] as string[];
+  for (const c of moiCau) { assert.match(c, /^SELECT\b/); assert.doesNotThrow(() => docTrong(db)(c), c.slice(0, 60)); }
+  for (const xau of ["DELETE FROM orders", "SELECT 1; DROP TABLE orders", "UPDATE orders SET total = 0", "PRAGMA foreign_keys = OFF", "SELECT 1; INSERT INTO staff DEFAULT VALUES"]) assert.throws(() => chiDoc(xau), /chỉ được gửi câu SELECT/, xau);
+  db.close();
+});
+
+test("lệnh rà đơn: có bên đặt, người lập, tên khách; KHÔNG có số điện thoại hay email", () => {
+  const db = moBan();
+  const don = moiDong(db, "SELECT customer_phone, customer_email FROM orders");
+  db.prepare("UPDATE orders SET customer_email = 'khach@example.com' WHERE id = ?").run(moc.donNhap!); // cột cho phép trống nên lượt gieo để trống
+  const [gom, tung] = docTrong(db)(`${CAU_RA_DON_GOM as string}; ${CAU_RA_DON_TUNG_DON as string}`) as [Dong[], Dong[]];
+  assert.equal(tung.length, dem(db, "orders"));
+  assert.equal(gom.reduce((n, r) => n + Number(r.so_don), 0), tung.length);
+  assert.deepEqual(Object.keys(tung[0]!), ["ma_don", "ngay_lap", "ngay_di", "trang_thai", "tong_tien", "so_phieu_thu", "da_xoa", "ben_dat", "ten_khach", "nguoi_lap"]);
+  assert.ok(tung.some((r) => r.da_xoa === 1), "đơn đang ở «Dữ liệu đã xoá» vẫn được liệt kê");
+  const chu = JSON.stringify([gom, tung]);
+  for (const r of don) assert.ok(!chu.includes(String(r.customer_phone)), "không in số điện thoại");
+  assert.ok(!chu.includes("khach@example.com"), "không in email");
+  db.close();
+});
+
+test("lệnh đếm: so trước và sau khi xoá thì khớp; chưa xoá, hoặc một bảng giữ lại bị đụng, thì báo lệch", () => {
+  const db = moBan();
+  const truoc = dem6(db);
+  assert.deepEqual({ ...truoc.chot }, tranDung(db), "sáu số của lệnh đếm đúng là sáu số chốt chặn so");
+  const { sql, bangXoa } = sinh(truoc.chot);
+  assert.ok((soSanh(truoc, dem6(db), bangXoa) as string[]).length > 6, "chưa chạy xoá: phải báo lệch");
+  db.exec(sql);
+  assert.deepEqual(soSanh(truoc, dem6(db), bangXoa), [], "sau khi chạy: phần xoá về 0, phần giữ nguyên số dòng, lược đồ giống hệt");
+  // Một bảng giữ lại mất một dòng, hoặc một trigger không được đặt lại: lệnh đếm phải thấy.
+  db.exec("DROP TRIGGER orders_no_delete");
+  assert.match((soSanh(truoc, dem6(db), bangXoa) as string[]).join(" | "), /lược đồ đổi/);
+  db.exec("DELETE FROM ord_xac_nhan_phi_gac WHERE rowid = (SELECT min(rowid) FROM ord_xac_nhan_phi_gac)");
+  assert.match((soSanh(truoc, dem6(db), bangXoa) as string[]).join(" | "), /bảng giữ lại ord_xac_nhan_phi_gac đổi từ 2 thành 1 dòng/);
+  db.close();
+});
+
+test("lệnh xuất khoá ảnh: đủ khoá của ảnh bàn giao, ảnh biên lai, ảnh khoản nộp còn trong kho", () => {
+  const db = moBan();
+  const khoa = docTrong(db)((CAU_KHOA_ANH as string[]).join("; ")).flat();
+  assert.equal(khoa.length, 2 * dem(db, "abg_photo") + dem(db, "bil_receipt_proof") + dem(db, "bil_remittance_proof"));
+  assert.deepEqual([...new Set(khoa.map((r) => r.kho))].sort(), ["tourdao-sales-anh-ban-giao", "tourdao-sales-bien-lai"]);
+  db.close();
 });
