@@ -115,23 +115,17 @@ test("(e) Đối tác gửi tuCach của tổ chức mình không thuộc ⇒ kh
 });
 
 // ADR-0243 Đ1 «kể cả tài khoản lai» (lượt soát Task 2, mục Nhỏ (b)). Tài khoản lai chỉ còn dựng được theo hình dạng KIỂU CŨ (ADR-0083 1b/1c; `seedStaff` của khung thử): vai
-// trò đối tác đã kết thúc nên không có tư cách cá nhân. Cổng 403 của route cho nó qua (giữ quyền Đối tác); tư cách cá nhân không có ⇒ 404 như ca (e) «chưa có vai trò»; làm người
-// quản lý của một tổ chức thì tính thử thay tổ chức ⇒ 200 với đúng số của ca (a).
-test("tài khoản lai Đối tác + Bán hàng: qua cổng 403; không tư cách ⇒ 404; người quản lý tổ chức ⇒ 200 với đúng số của ca (a)", async () => {
+// trò đối tác đã kết thúc nên không có tư cách cá nhân; nó cũng không gắn được vào tổ chức (lệnh giao người quản lý / thành viên trả 409 `org_account_invalid` «QUYEN_KHAC» cho
+// tài khoản giữ quyền nội bộ — parties/to-chuc-route.ts). Nên câu «kể cả tài khoản lai» đúng ở cổng 403 (route cho nó qua), còn lại theo Đ2 «chưa có tư cách nào thì không
+// có khối»: 404 như ca (e).
+test("tài khoản lai Đối tác + Bán hàng: qua cổng 403 (không phải 403); không có tư cách nào ⇒ 404, không khoá doiTac", async () => {
   const w = await setup();
   const LAI = "66666666-6666-4666-8666-666666666606";
-  const ORG2 = "dda00000-0000-4000-8000-0000000000a2";
   seedStaff(w.sqlite, { id: LAI, phone: "0900000026", name: "Lai Bán Hàng", perms: ["PARTNER", "SALES"] });
-  const truoc = await tinhThu(w, LAI, than());
-  assert.equal(truoc.status, 404, `chưa có tư cách nào: ${truoc.text}`);
-  assert.equal("doiTac" in (truoc.json ?? {}), false);
-  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Khách sạn Hai', 1, ?, ?)").run(ORG2, AT, AT);
-  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-org2', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)").run(ORG2, AT, AT);
-  w.sqlite.prepare("INSERT INTO pty_party_relationship (id, from_party_id, to_party_id, relationship_type_code, valid_from_date, created_at, updated_at) VALUES ('lk-lai', ?, ?, 'MANAGER_OF', '2026-10-01', ?, ?)").run(`pty-${LAI}`, ORG2, AT, AT);
-  const r = await tinhThu(w, LAI, than({ tuCach: ORG2 }));
-  assert.equal(r.status, 200, r.text);
-  assert.deepEqual(r.json.doiTac.tong, TONG_A);
-  assert.equal(r.json.traCongTy, 900_000);
+  const r = await tinhThu(w, LAI, than());
+  assert.equal(r.status, 404, r.text);
+  assert.equal(r.json.error.code, "not_found");
+  assert.equal("doiTac" in (r.json ?? {}), false);
 });
 
 test("(f) Bán hàng 403; Kế toán 403 (tính thử chỉ cho tài khoản giữ quyền Đối tác)", async () => {
