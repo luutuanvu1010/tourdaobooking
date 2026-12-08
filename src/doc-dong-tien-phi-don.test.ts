@@ -56,6 +56,13 @@ const DA_RA: Record<string, { soCho: number; cach: Cach[]; lyDo: string }> = {
       "COT_DICH_VU (kiểm hoa hồng định kỳ, audit-thuong-mai): chỉ dòng của một dịch vụ (service_id = dịch vụ) — dòng phí service_id rỗng nên bị bỏ, đúng luật hoa hồng; " +
       "R-ORD-15 / R-ORD-15w (ba chỗ): tạm tính đã lưu = Σ MỌI dòng, gồm dòng phí (Ruling R1); R-ORD-PD-1: chỉ dòng phí (chặng cùng đơn, mức còn, thành tiền, PER_TRIP số lượng 1).",
   },
+  "scripts/cot-tien.mjs": {
+    soCho: 3,
+    cach: ["TINH_VAO"],
+    lyDo:
+      "danh sách TÊN cột tiền của rào «tiền là số nguyên đồng» (migration 0202) và câu kiểm R-TIEN-1: ba chỗ là tên bảng ở COT_TIEN_TRIGGER, ở COT_TIEN_CHECK và một mục KHONG_PHAI_TIEN " +
+      "(fee_return_pax là số khách lượt về). Không đọc số tiền: rào và câu kiểm chỉ soi KIỂU của mọi dòng, và dòng phí cũng là tiền đồng nên tính vào.",
+  },
   "scripts/don-du-lieu-thu/migrations/0001_xoa_du_lieu_thu_adr_0158.sql": {
     soCho: 3,
     cach: ["BO_QUA"],
