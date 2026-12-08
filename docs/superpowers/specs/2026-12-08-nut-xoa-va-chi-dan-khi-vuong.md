@@ -1,4 +1,6 @@
-# Đặc tả ngắn: nút «Xoá» hiện đúng người có quyền, và chỉ dẫn bấm được khi xoá bị vướng (chờ chủ duyệt)
+# Đặc tả ngắn: nút «Xoá» hiện đúng người có quyền, và chỉ dẫn bấm được khi xoá bị vướng
+
+**Chủ duyệt 2026-12-08, nguyên văn: «Duyệt cả ba»** — câu 1 có, câu 2 xe để việc sau, câu 3 tên nút «Mở <tên màn>». Phần 1 cần thêm câu duyệt ADR-0244 trước khi nhập bản chính.
 
 Ngày 2026-12-08. Lời chủ: «sửa việc không hiện chức năng Xóa bản ghi với tài khoản có quyền xóa (ví dụ vai Quản trị không nhìn thấy nút xóa đối với đơn hàng), tương tự với bản ghi khác như: tour, xe… Đồng thời với việc xóa, nếu bị vướng không xóa được thì phải có chỉ dẫn cụ thể và nhanh, dễ thao tác để người dùng làm theo để có thể hành động xóa được, cảnh báo an toàn nếu cần».
 

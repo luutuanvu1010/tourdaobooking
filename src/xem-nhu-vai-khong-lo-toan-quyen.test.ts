@@ -29,7 +29,7 @@ const KHONG_CO = "00000000-0000-4000-8000-000000000000";
 const DUONG_VAI = "/api/auth/xem-nhu-vai";
 
 /** Bộ quyền của tài khoản thật "giữ đúng vai X" — cùng một định nghĩa với phiên đang đóng vai (Quản lý bán hàng luôn kèm Bán hàng, ADR-0169 Đ1). */
-const boThat = (vai: PermissionCode): PermissionCode[] => quyenHieuLuc([], vai);
+const boThat = (vai: PermissionCode): PermissionCode[] => quyenHieuLuc([], vai, null);
 
 test("danh sách vai được quét = đủ 10 mã chọn được (mọi mã trừ Toàn quyền và «Quyền xoá» — ADR-0238 Đ2: không phải vai)", () => {
   assert.equal(VAI_CHON_DUOC.length, 10);
@@ -40,7 +40,7 @@ test("danh sách vai được quét = đủ 10 mã chọn được (mọi mã tr
 test("(a) mọi thao tác MATRIX × mọi ngữ cảnh, bốn cổng: bộ hiệu lực của chủ đang đóng vai = tài khoản thật giữ đúng vai", () => {
   const ngữCảnh = [{}, { ownerId: CHU }, { ownerId: "khac" }, { assigned: true }, { assigned: false }, { ownerId: CHU, assigned: true }];
   for (const vai of VAI_CHON_DUOC) {
-    const dongVai = { id: CHU, permissions: quyenHieuLuc(["SUPER_ADMIN"], vai) };
+    const dongVai = { id: CHU, permissions: quyenHieuLuc(["SUPER_ADMIN"], vai, null) };
     const that = { id: CHU, permissions: boThat(vai) };
     assert.ok(!dongVai.permissions.includes("SUPER_ADMIN"), `${vai}: bộ hiệu lực còn SUPER_ADMIN`);
     for (const op of Object.keys(MATRIX) as OperationCode[]) {
@@ -157,7 +157,7 @@ test("(b) cổng router (admin, accounts, office, orders, staff) với route gi�
   for (const p of ["/x/staff", "/x/admin", "/x/accounts", "/x/office", "/x/orders"]) assert.equal(await goi(goc, p), 200, `Toàn quyền không đóng vai bị chặn ở ${p}`);
   let soChan = 0;
   for (const vai of VAI_CHON_DUOC) {
-    const dongVai: StaffProfile = { ...goc, permissions: quyenHieuLuc(["SUPER_ADMIN"], vai), actingRole: vai, realPermissions: ["SUPER_ADMIN"] };
+    const dongVai: StaffProfile = { ...goc, permissions: quyenHieuLuc(["SUPER_ADMIN"], vai, null), actingRole: vai, realPermissions: ["SUPER_ADMIN"] };
     const that: StaffProfile = { ...goc, permissions: boThat(vai) };
     for (const p of ["/x/staff", "/x/admin", "/x/accounts", "/x/office", "/x/orders"]) {
       const a = await goi(dongVai, p);
@@ -168,7 +168,7 @@ test("(b) cổng router (admin, accounts, office, orders, staff) với route gi�
   assert.ok(soChan >= 20, `cổng chặn quá ít (${soChan}) — bài không phân biệt được`);
   // Ghim Đ3: cổng bảo trì nhận quyền THẬT (Toàn quyền) dù phiên đang đóng vai — ngược với các cổng trên. Hành vi đầu-cuối khoá thêm ở src/modules/auth/xem-nhu-vai-phien.test.ts.
   quyenCongBaoTri.length = 0;
-  for (const vai of VAI_CHON_DUOC) await goi({ ...goc, permissions: quyenHieuLuc(["SUPER_ADMIN"], vai), actingRole: vai, realPermissions: ["SUPER_ADMIN"] }, "/x/staff");
+  for (const vai of VAI_CHON_DUOC) await goi({ ...goc, permissions: quyenHieuLuc(["SUPER_ADMIN"], vai, null), actingRole: vai, realPermissions: ["SUPER_ADMIN"] }, "/x/staff");
   assert.equal(quyenCongBaoTri.length, VAI_CHON_DUOC.length);
   for (const q of quyenCongBaoTri) assert.deepEqual(q, ["SUPER_ADMIN"], "cổng bảo trì phải nhận quyền THẬT khi đang đóng vai");
 });

@@ -3,7 +3,7 @@
 import { getMaintenanceState, maintenanceBlock, supportPhoneOf, toStatus, type MaintenanceState } from "../maintenance";
 import { ownerCompany } from "../parties";
 import {
-  accountRoleCodesOf, authenticate, findStaffByPhone, getActiveStaff, isValidPin, mfaDeadlinesOf, mfaEnrollWindowStatement, normalizePhone, recordLogin, type StaffProfile,
+  accountRoleCodesOf, authenticate, chinhSachXoaKhiDongVai, findStaffByPhone, getActiveStaff, isValidPin, mfaDeadlinesOf, mfaEnrollWindowStatement, normalizePhone, recordLogin, type StaffProfile,
 } from "../staff";
 import { APP_VERSION } from "../../shared/app-info";
 import type {
@@ -108,7 +108,8 @@ export async function currentStaff(request: Request, env: Env, exec?: ExecutionC
   const vai = coVai && !hetHan && (staff.permissions.includes("SUPER_ADMIN") || dungThu) && laVaiChonDuoc(row.acting_role) ? row.acting_role as PermissionCode : null;
   // ADR-0187 Đ2.3: đang đóng vai thì bỏ nút thanh dưới đã chọn của Toàn quyền — khung vẽ mặc định của vai đang xem (xem đúng giao diện người thật).
   const { thanhDuoi: _boGhim, ...khongGhim } = staff;
-  const hieuLuc: StaffProfile = vai === null ? staff : { ...khongGhim, permissions: quyenHieuLuc(staff.permissions, vai), actingRole: vai, realPermissions: [...staff.permissions] };
+  // ADR-0244 Đ2: công tắc «Quyền xoá theo vai trò» chỉ đọc khi đang đóng vai (chỉ Quản trị hệ thống / bản dùng thử) — phiên thường giữ một chuyến D1 như cũ.
+  const hieuLuc: StaffProfile = vai === null ? staff : { ...khongGhim, permissions: quyenHieuLuc(staff.permissions, vai, await chinhSachXoaKhiDongVai(env.DB, vai)), actingRole: vai, realPermissions: [...staff.permissions] };
   const canCham = Date.parse(row.last_seen_at) < now - SESSION_TOUCH_MS;
   if (canCham || hetHan) {
     // Ghi mốc hoạt động Ở NỀN (không chặn phản hồi): câu có điều kiện `last_seen_at < ?` nên lặp hay chậm đều vô hại; phiên đã bị lưới `credentials_changed_at` giết

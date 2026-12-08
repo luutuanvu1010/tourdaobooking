@@ -21,7 +21,7 @@ import {
   dauXacMinhTaiKhoan, generatePin, getAccountRoleState, getStaffAccount, isValidPin, listStaffAccounts, mfaDeadlinesOf, normalizePhone, renameAccountStatements, roleChangeStatements,
   setPermissionStatements, setPinStatement, tenVaiTaiKhoan, demTaiKhoanKieuCuGiuQuyen, docChinhSachQuyenXoa, docDauVaoDoiCongTac, docNguoiCapRiengQuyenXoa, doiCongTacStatements, touchCredentialsStatement, updateStaffStatement, validateFreshPin, validateNewPin, type StaffAccount,
   MFA_ENROLL_WINDOW_MS, mfaEnrollWindowStatement, mfaGraceIfNullStatement, mfaSauDoiQuyen, mfaGraceOnReactivate, mfaGraceTheoId, datThanhDuoiStatement,
-  taiKhoanDaXoaTatCa, taiKhoanTrongThungRac, CAU_TOAN_QUYEN_CUOI, demToanQuyenKhacHoatDong, cauChotToanQuyenKhac,
+  taiKhoanDaXoaTatCa, taiKhoanTrongThungRac, CAU_TOAN_QUYEN_CUOI, demToanQuyenKhacHoatDong, cauChotToanQuyenKhac, chinhSachXoaKhiDongVai,
 } from "../staff";
 import { xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import type {
@@ -1082,7 +1082,7 @@ export const accountsModule: AppModule = {
       ]);
       const that = quyenThat(ctx.staff);
       const { realPermissions: _a, actingRole: _b, ...goc } = ctx.staff;
-      return dungMeResponse(ctx, { ...goc, permissions: quyenHieuLuc(that, vai), actingRole: vai, realPermissions: [...that] });
+      return dungMeResponse(ctx, { ...goc, permissions: quyenHieuLuc(that, vai, await chinhSachXoaKhiDongVai(db, vai)), actingRole: vai, realPermissions: [...that] });
     }),
 
     route("DELETE", "/api/auth/xem-nhu-vai", "staff", async (ctx) => {
@@ -1119,7 +1119,7 @@ export const accountsModule: AppModule = {
       ]);
       const that = quyenThat(ctx.staff);
       const { realPermissions: _a, actingRole: _b, ...goc } = ctx.staff;
-      return dungMeResponse(ctx, { ...goc, permissions: quyenHieuLuc(that, vai), actingRole: vai, realPermissions: [...that] });
+      return dungMeResponse(ctx, { ...goc, permissions: quyenHieuLuc(that, vai, await chinhSachXoaKhiDongVai(db, vai)), actingRole: vai, realPermissions: [...that] });
     }),
 
     // ---- Nút thanh dưới điện thoại của CHÍNH MÌNH (ADR-0187 Đ2.3; đặc tả docs/superpowers/specs/2026-11-09-ghim-nut-thanh-duoi-design.md). Ở accounts vì lô ghi kèm nhật ký
