@@ -231,6 +231,8 @@ Cơ chế **đặt chỗ trước khi kiểm**: đếm → nếu đã đủ thì
 
 Module chủ sở hữu bảng của mình; bảng mới mang tiền tố module (ví dụ `pty_`, `loc_`, `stf_`, `bil_`, `prc_`; danh sách tiền tố đầy đủ là `TABLE_PREFIX` trong `src/architecture.test.ts`), bảng cũ giữ nguyên tên và được đánh dấu `legacy` trong `docs/data-dictionary.json` (**nguồn sự thật**, `src/architecture.test.ts` đối chiếu với schema thật).
 
+**Tiền là số nguyên đồng, ép ở cả cơ sở dữ liệu** (migration `0202`): mỗi bảng có cột tiền mang hai trigger `<bảng>_money_integer_insert` và `<bảng>_money_integer_update`, chặn số lẻ, chữ và số vượt cỡ số nguyên 64 bit. Trigger sửa chỉ xét cột có giá trị đổi, nên dòng mang giá trị hỏng có từ trước không bị kẹt. Cột tiền mới thì khai `CHECK (… typeof(cột) = 'integer')` ngay khi tạo. Danh sách cột tiền là `scripts/cot-tien.mjs`; bài `src/tien-la-so-nguyen.test.ts` ép danh sách khớp lược đồ, và câu kiểm định kỳ `R-TIEN-1` soi dữ liệu có sẵn.
+
 | Bảng / view | Module | Mục đích |
 |---|---|---|
 | `staff` | staff | tài khoản đăng nhập (SĐT, `pin_hash`, `active`, `credentials_changed_at`, `last_login_at`, `party_id`; từ `0101`: `mfa_grace_until` hạn ân hạn 14 ngày bật bảo mật hai lớp, `mfa_enroll_until` cửa sổ 24 giờ bật lại sau khi bị tắt — cả hai ISO UTC hoặc NULL, §4); `role` và `full_name` là **cột chết** |

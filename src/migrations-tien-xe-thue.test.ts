@@ -87,7 +87,7 @@ test("vc_rental_rate (vòng sửa 2 — B): tiền nguyên dương; BẮT BUỘC
   const nx = nhaXe(db);
   danhMuc(db);
   loi(() => gia(db, { nx, tien: 0 }), /CHECK constraint failed|NOT NULL constraint failed/);
-  loi(() => gia(db, { nx, tien: 1.5 }), /CHECK constraint failed/);
+  loi(() => gia(db, { nx, tien: 1.5 }), /CHECK constraint failed|money_not_integer: vc_rental_rate\.amount/); // từ migration 0202 rào «tiền là số nguyên» bắn trước CHECK `= round()`
   loi(() => gia(db, { nx, tuyen: null, co: null }), /CHECK constraint failed|NOT NULL constraint failed/, "thiếu cả tuyến lẫn cỡ");
   loi(() => gia(db, { nx, co: null }), /CHECK constraint failed|NOT NULL constraint failed/, "chỉ tuyến — không còn cho phép");
   loi(() => gia(db, { nx, tuyen: null }), /CHECK constraint failed|NOT NULL constraint failed/, "chỉ cỡ — không còn cho phép");
@@ -295,7 +295,7 @@ test("T2 ca 8: dòng chi phí chỉ-thêm; CHECK theo loại; lý do phải thu�
   loi(() => run(db, "UPDATE vc_trip_cost_line SET amount = 1 WHERE id = ?", s), /vc_cost_append_only/);
   loi(() => run(db, "DELETE FROM vc_trip_cost_line WHERE id = ?", s), /vc_cost_append_only/);
   loi(() => cp(db, { trip: t, kind: "ADJUSTMENT", amount: 0 }), /CHECK constraint failed/);
-  loi(() => cp(db, { trip: t, kind: "ADJUSTMENT", amount: 1.5 }), /CHECK constraint failed/);
+  loi(() => cp(db, { trip: t, kind: "ADJUSTMENT", amount: 1.5 }), /CHECK constraint failed|money_not_integer: vc_trip_cost_line\.amount/); // như trên: rào tiền của 0202 bắn trước CHECK
   const t2 = chuyen(db, { xe: xe(db, carrierOf(db, t)), tu: ms("12:00") });
   loi(() => cp(db, { trip: t2, kind: "SNAPSHOT", amount: 0, rate: g }), /CHECK constraint failed|vc_cost_snapshot_rate/);
   loi(() => cp(db, { trip: t2, kind: "SNAPSHOT", amount: 1_200_000, rate: null }), /CHECK constraint failed|vc_cost_snapshot_rate/, "SNAPSHOT thiếu rate_id");

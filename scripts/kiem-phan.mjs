@@ -108,6 +108,7 @@ export const TEP_DIEU_KHIEN = [
   "scripts/audit-invariants.mjs",
   "scripts/audit-checks.mjs",
   "scripts/audit-thuong-mai.mjs",
+  "scripts/cot-tien.mjs", // danh sách cột tiền: quyết định câu kiểm R-TIEN-1 soi những cột nào (audit-checks.mjs nạp)
   "src/claude-guard-thoi-gian.test.ts",
   "scripts/release-lib.mjs",
 ];
