@@ -349,3 +349,9 @@ Mọi chỗ ở mục «Giao diện mã» của kế hoạch khớp mã thật: 
 ### 5. Còn treo, trình chủ
 
 - Duyệt ADR-0250 kèm câu cho phép xây trên HC-5.19; một chỗ chọn được ở Đ6 (tài khoản Đối tác có thấy tên bên đặt trên đơn mình không).
+
+### 6. Lượt soát dữ kiện của ADR-0250 (9/12)
+
+- Người soát độc lập, chỉ đọc, trên `32d8801c5`: «đủ điều kiện sau khi sửa»; Cao 0, Trung 3, Thấp 5. Đã sửa: (T1) liệt kê đủ nơi đọc «đơn đối tác», thêm `CHO_CHUP_BU`; (T2) điền dấu đơn cũ theo cách bốn nơi đọc tính hôm nay (không loại công ty chủ), định nghĩa mới chỉ áp từ bản này; «một hàm SQL» đổi thành «một đoạn câu SQL»; (T3) ADR-0117 đ1 và ADR-0238 Phần 3 chuyển sang mục «Sửa»; Thấp 4–7 đã thêm. Thấp 8 (số migration) kiểm lại lúc nhập.
+- **B3-R5 (9/12; Task 2).** `CHO_CHUP_BU` (danh sách «đơn chờ chụp bù» của Kế toán) KHÔNG chuyển sang dấu chụp: nhãn lý do là gợi ý, định nghĩa rộng có chủ đích. Bài tĩnh `ben-dat-la-doi-tac-mot-dinh-nghia.test.ts` phải miễn đúng câu này theo tên.
+- **B3-R6 (9/12; Task 1).** Migration điền dấu bằng biểu thức CŨ (không vế công ty chủ), không bằng `benDatLaDoiTacSql`. Bài migration có ca «bên đặt là công ty chủ mang vai được hưởng» ⇒ dấu 1 (giữ như hôm nay). Kế hoạch Task 1 bước 1 ghi «công ty chủ ⇒ 0» — sửa theo phán quyết này.
