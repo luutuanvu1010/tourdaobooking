@@ -81,8 +81,8 @@ Phân quyền theo điểm đến; xe theo điểm đến; báo cáo tiền theo
 Bản cũ đọc dòng mới nhất của cả bảng (không biết cột điểm đến). Nếu đã có dòng riêng của một điểm đến, sau khi phát hành lại bản cũ dòng đó thành giá trị cho MỌI đơn; với phí đưa đón, phí đã chụp lên đơn xác nhận thì không tính lại. Vì vậy làm đúng thứ tự:
 
 1. **Trên bản mới, trước khi phát hành lại bản cũ:** chép giá trị chung đang hiện hành (bộ khung giờ đón và câu lưu ý; ngày bắt đầu thu phí), rồi lưu lại đúng giá trị đó ở lựa chọn «Chung cho mọi điểm đến» của cả hai chỗ. Dòng chung vừa ghi thành dòng mới nhất của cả bảng.
-2. Kiểm: `GET /api/pricing/phi-don` (trường `batDauAp.ngay`) và `GET /api/cai-dat/khung-gio-don?diemDen=chung` ra đúng giá trị chung.
-3. Phát hành lại bản trước, rồi kiểm lại bằng `GET /api/pricing/phi-don` và `GET /api/cai-dat/khung-gio-don`.
+2. Kiểm trên bản mới: `GET /api/pricing/phi-don` (trường `batDauAp.ngay`) và `GET /api/cai-dat/khung-gio-don?diemDen=chung` ra đúng giá trị chung. Hai lệnh này chỉ đọc dòng chung, nên không chứng minh dòng mới nhất cả bảng là dòng chung; điều đó do bước 1 bảo đảm (dòng mới luôn lấy mốc mới nhất cả bảng + 1 ms) cùng điều kiện ở bước 4.
+3. Phát hành lại bản trước, rồi kiểm lại bằng `GET /api/pricing/phi-don` và `GET /api/cai-dat/khung-gio-don` (bản cũ đọc dòng mới nhất cả bảng): đây là bước xác nhận thật.
 4. Không ai lưu cài đặt riêng nào giữa bước 1 và bước 3. Dòng riêng để nguyên, bản cũ không còn đọc tới.
 
 ## Tiêu chí nghiệm thu
