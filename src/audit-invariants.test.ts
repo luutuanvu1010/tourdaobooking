@@ -5028,21 +5028,26 @@ test("R-KY-2: các tháng đã khoá liền nhau (kể cả qua năm) → 0; có
 // biểu thức chính quy `isCompoundStatementStart` / `isCompoundStatementEnd`: mô phỏng có thể lệch khi wrangler đổi; hàm thật thì bài luôn kiểm đúng cái wrangler sẽ làm.
 // ---------------------------------------------------------------------------------------------------------------------
 test("tách câu của wrangler: chuỗi `--command` mà script gửi tách ra ĐÚNG bằng số kiểm, từng câu nguyên vẹn (không ` CASE … END)` / ` BEGIN … END)` nuốt dấu ;)", async () => {
-  // Dựng lại ĐÚNG cách script nối câu — và khoá để script không đổi cách nối mà bài không hay.
-  const GHEP = 'CHECKS.map(({ sql }) => `${sql.replace(/\\s+/g, " ").trim()};`).join(" ")';
+  // Dựng lại ĐÚNG cách script nối câu (từ 10/12/2026: nhiều lượt — scripts/audit-luot.mjs) — và khoá để script không đổi cách nối mà bài không hay.
+  const GHEP = '"--command", ds.map((i) => cauLenh(sqls[i])).join(" ")';
   const script = readFileSync(new URL("../scripts/audit-invariants.mjs", import.meta.url), "utf8");
-  assert.ok(script.includes(`"--command", ${GHEP}`), "script phải nối câu đúng cách bài này dựng lại — đổi cách nối thì sửa cả bài này");
-  const chuoi = CHECKS.map(({ sql }) => `${sql.replace(/\s+/g, " ").trim()};`).join(" ");
+  assert.ok(script.includes(GHEP), "script phải nối câu đúng cách bài này dựng lại — đổi cách nối thì sửa cả bài này");
+  const L = (await import(new URL("../scripts/audit-luot.mjs", import.meta.url).href)) as { cauLenh: (sql: string) => string; chiaLuot: (sqls: string[], tienTo: string[]) => number[][] };
+  const sqls = CHECKS.map(({ sql }) => sql);
+  const luot = L.chiaLuot(sqls, ["d1", "execute", "tourdao-sales-db", "--local", "--json", "--persist-to", "/tmp/tourdao-e2e-XXXXXX"]);
 
   const { unstable_splitSqlQuery: tach } = (await import("wrangler")) as unknown as { unstable_splitSqlQuery: (sql: string) => string[] };
   assert.equal(typeof tach, "function", "wrangler phải xuất hàm tách câu (unstable_splitSqlQuery) — nếu đổi tên thì cập nhật bài này");
-  const cau = tach(chuoi);
-  if (cau.length !== CHECKS.length) {
-    // chỉ ra kiểm đầu tiên bị nuốt dấu ; : câu tách ra thứ i không còn là câu kiểm thứ i
-    const lech = cau.findIndex((c, i) => c !== CHECKS[i]!.sql.replace(/\s+/g, " ").trim());
-    assert.fail(`wrangler tách ${cau.length} câu, phải đúng ${CHECKS.length} (một câu kiểm một kết quả); lệch đầu tiên ở kiểm ${CHECKS[lech]?.code ?? "?"} — kiểm tra ' CASE ' / ' BEGIN ' mà phần đóng là 'END)' (viết 'END )' hoặc bỏ CASE)`);
+  for (const ds of luot) {
+    const cau = tach(ds.map((i) => L.cauLenh(sqls[i])).join(" "));
+    if (cau.length !== ds.length) {
+      // chỉ ra kiểm đầu tiên bị nuốt dấu ; : câu tách ra thứ k không còn là câu kiểm thứ ds[k]
+      const lech = cau.findIndex((c, k) => c !== sqls[ds[k]!]!.replace(/\s+/g, " ").trim());
+      assert.fail(`wrangler tách ${cau.length} câu, phải đúng ${ds.length} (một câu kiểm một kết quả); lệch đầu tiên ở kiểm ${CHECKS[ds[lech] ?? -1]?.code ?? "?"} — kiểm tra ' CASE ' / ' BEGIN ' mà phần đóng là 'END)' (viết 'END )' hoặc bỏ CASE)`);
+    }
+    ds.forEach((i, k) => assert.equal(cau[k], sqls[i]!.replace(/\s+/g, " ").trim(), `câu tách thứ ${i} (${CHECKS[i]!.code}) phải là nguyên câu kiểm`));
   }
-  CHECKS.forEach((c, i) => assert.equal(cau[i], c.sql.replace(/\s+/g, " ").trim(), `câu tách thứ ${i} (${c.code}) phải là nguyên câu kiểm`));
+  assert.equal(luot.flat().length, CHECKS.length);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
