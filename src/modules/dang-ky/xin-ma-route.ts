@@ -18,6 +18,7 @@ import { chenMaEmail, chinhSachHienHanh, danhTinhTheoEmail, demLanNhapSai, maGan
 import { chuanHoaEmail, sinhMaEmail } from "./rules.ts";
 import { sinhMa } from "../../shared/ma-dinh-danh.ts";
 import { mucBatBuoc } from "./xac-minh.ts";
+import { docOBatBuoc } from "../../shared/dang-ky-truong.ts";
 
 const GIO_MS = 3_600_000;
 const CAU_TAM_NGUNG = "Tạm ngừng nhận đăng ký. Hãy thử lại sau ít phút.";
@@ -44,6 +45,7 @@ export async function cauHinhDangKy({ env }: Ctx<"public">): Promise<Response> {
       // Ô tệp theo vai (ADR-0233): dòng hiệu lực CÙNG lúc xét với máy chủ; trình duyệt chọn ô bằng cùng hàm thuần (src/shared/dang-ky-o-tep.ts) theo vai đang chọn. Không dữ liệu cá nhân.
       oTep,
       tepKhacMo: rtHienHanh?.coTepKhac === true, // «Tệp khác» chỉ khi chính sách riêng tư hiện hành đã nêu (Đ3)
+      oBatBuoc: docOBatBuoc(chinhSach?.form_required_fields), // ADR-0255: ô Quản trị hệ thống đặt «Bắt buộc» — trang gắn «*» bằng cùng hàm `oBatBuoc` máy chủ kiểm lúc gửi
     },
     200,
     { "cache-control": "no-store" },

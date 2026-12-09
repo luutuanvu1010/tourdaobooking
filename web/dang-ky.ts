@@ -21,6 +21,8 @@ type CauHinh = {
   phanToChucMo: boolean; giayPhepThem: { ma: string; ten: string; coHan: boolean }[];
   /** Ô tệp theo vai (ADR-0233): dòng hiệu lực của bảng; ô hiện ra chọn bằng `oTheoVai` (cùng hàm với máy chủ). «Tệp khác» chỉ khi `tepKhacMo`. */
   oTep: DongOTep[]; tepKhacMo: boolean;
+  /** Ô Quản trị hệ thống đặt «Bắt buộc» (ADR-0255); dấu «*» và luật máy chủ cùng đọc qua `oBatBuoc`. */
+  oBatBuoc?: string[];
 };
 class Loi extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -113,8 +115,8 @@ function datSao(nhan: Element, oEl: Element, co: boolean): void {
 }
 /** Câu chú thích đặt đầu bước có ô bắt buộc. */
 const chuThichSao = () => h("p", { class: "khoi-mo-ta dk-chu-thich-sao" }, CAU_O_BAT_BUOC);
-/** Mục bắt buộc đang có của chính sách (cùng danh sách lệnh gửi phiếu kiểm). */
-const mucBatBuoc = () => cauHinh.mucBatBuoc.map((m) => m.ma);
+/** Ô Quản trị hệ thống đã đặt «Bắt buộc» (cùng danh sách lệnh gửi phiếu kiểm — ADR-0255). */
+const dsChon = (): string[] => cauHinh.oBatBuoc ?? [];
 function o(nhan: string, input: HTMLInputElement | HTMLSelectElement, goiY?: string, batBuoc = false): HTMLElement {
   const wrap = truong(nhan, input, goiY ? { goiY } : {});
   if (batBuoc && wrap.firstElementChild) datSao(wrap.firstElementChild, input, true);
@@ -270,7 +272,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
   const daLuu = { loai: p.loai?.ma ?? "", tc: p.loaiToChuc?.ma ?? "" };
   const luuVai = async (): Promise<void> => {
     const tc = toChucBat() ? chonVaiTc.value : "";
-    if (khoaVai || (!chonVai.value && !tc)) return;
+    if (khoaVai || (!chonVai.value && !tc && oBatBuoc(KHOA_VAI, dsChon(), false))) return; // vai không bắt buộc (ADR-0255) ⇒ bỏ chọn vai cũng lưu
     if (chonVai.value === daLuu.loai && tc === daLuu.tc) return;
     await goiDk<PhieuDangKyDto>("/api/dang-ky/phieu", "PUT", { loai: chonVai.value, loaiToChuc: tc || null });
     daLuu.loai = chonVai.value;
@@ -299,7 +301,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
       const tick = h("input", { type: "checkbox", id: m.id, class: "o-tick" }) as HTMLInputElement;
       oVao.set(m.khoa, tick);
       const chu = h("span", null, m.nhan);
-      datSao(chu, tick, oBatBuoc(m.khoa, mucBatBuoc()));
+      datSao(chu, tick, oBatBuoc(m.khoa, dsChon()));
       return h("label", { class: "check dk-o" }, tick, chu);
     }
     const tuyChon = m.nguonTuyChon === "giayPhepThem" ? cauHinh.giayPhepThem.map((t) => ({ value: t.ma, label: t.ten })) : (m.tuyChon ?? []);
@@ -307,7 +309,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
       ? h("select", { id: m.id, class: "o" }, h("option", { value: "" }, "(để trống)"), ...tuyChon.map((t) => h("option", { value: t.value, selected: t.value === dau }, t.label))) as HTMLSelectElement
       : oGo(m.id, m.kieu, { ...m.thuocTinh, value: dau });
     oVao.set(m.khoa, el);
-    const wrap = o(m.nhan, el, goiY, oBatBuoc(m.khoa, mucBatBuoc()));
+    const wrap = o(m.nhan, el, goiY, oBatBuoc(m.khoa, dsChon()));
     if (m.nguonTuyChon === "giayPhepThem") { oLoaiGiayPhep = el as HTMLSelectElement; el.addEventListener("change", capNhatHien); }
     if (m.hienKhi) phuThuoc.push({ wrap, khi: m.hienKhi, el });
     return wrap;
@@ -379,7 +381,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
   const hoiBo = h("div", { class: "dk-hoi", id: "dk-hoi-bo-to-chuc", hidden: true });
   // Vai cá nhân bắt buộc trừ khi phiếu có phần tổ chức (cùng hàm máy chủ) ⇒ dấu «*» đổi theo công tắc.
   const oVai = o("Vai người dùng xin đăng ký", chonVai, khoaVai ? "Phiếu đã gửi một lần nên không đổi vai được." : undefined);
-  const capNhatSaoVai = () => { if (oVai.firstElementChild) datSao(oVai.firstElementChild, chonVai, oBatBuoc(KHOA_VAI, mucBatBuoc(), toChucBat())); };
+  const capNhatSaoVai = () => { if (oVai.firstElementChild) datSao(oVai.firstElementChild, chonVai, oBatBuoc(KHOA_VAI, dsChon(), toChucBat())); };
   capNhatSaoVai();
   const tatToChuc = () => { phanToChuc.hidden = true; hoiBo.hidden = true; capNhatSaoVai(); luuVaiBaoLoi(); };
   const goAnhVaBo = nut(h("button", B("chinh", { "data-tong": "nguy-hiem", id: "dk-go-anh-bo-to-chuc" }), "Bỏ ảnh và phần tổ chức") as HTMLButtonElement, () => void bamNutDk(goAnhVaBo, async () => {
@@ -398,7 +400,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
 
   const gui = nut(p.phienBan > 0 ? h("button", B("chinh", { id: "dk-gui-phieu", "data-co": "lon" }), "Gửi lại") as HTMLButtonElement : h("button", B("chinh", { id: "dk-gui-phieu", "data-co": "lon" }), "Gửi phiếu") as HTMLButtonElement, () => void bamNutDk(gui, async () => {
     // ADR-0213 Đ7.5: mã vào tổ chức thay mục «vai» — có mã thì không đòi vai ở trình duyệt (máy chủ vẫn kiểm mã).
-    if (!chonVai.value && !toChucBat() && !oCuaKhu("CA_NHAN", "maVao").some((m) => oVao.get(m.khoa)?.value.trim())) { hienLoi(CAU_CHON_VAI); return; }
+    if (!chonVai.value && oBatBuoc(KHOA_VAI, dsChon(), toChucBat()) && !oCuaKhu("CA_NHAN", "maVao").some((m) => oVao.get(m.khoa)?.value.trim())) { hienLoi(CAU_CHON_VAI); return; }
     if (toChucBat() && !chonVaiTc.value) { hienLoi(CHU_DANG_KY.hayChonVaiToChuc); return; }
     if (cauHinh.chinhSachRiengTu === null) { hienLoi("Chưa có chính sách riêng tư nên chưa gửi được thông tin. Hãy quay lại sau."); return; }
     if (!dongY.checked) { hienLoi("Bạn cần đọc và đồng ý chính sách riêng tư hiện hành trước khi gửi."); return; }

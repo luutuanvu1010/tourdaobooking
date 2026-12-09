@@ -64,7 +64,11 @@ const lenhThu = (w: any, id: string): string[] => w.q("SELECT command FROM dk_ev
 const goi = (w: any, as: string, id: string, viec: string, body?: unknown) => w.call("POST", `/api/dang-ky/phieu/${id}/${viec}`, { as, ...(body === undefined ? {} : { body }) });
 const hangCho = async (w: any, as: string) => (await w.call("GET", "/api/dang-ky/hang-cho", { as })).json;
 async function xacMinh(w: any, id: string, as = XM) {
-  for (const m of MUC) assert.equal((await goi(w, as, id, "ket-luan", { phienBan: 1, muc: m, dat: true })).status, 200, m);
+  for (const m of MUC) {
+    const k = await goi(w, as, id, "ket-luan", { phienBan: 1, muc: m, dat: true });
+    if (k.status === 400 && /không nằm trong các mục cần xác minh/.test(k.text)) continue; // ADR-0255 Đ5: mục bản khai để trống không phải kết luận
+    assert.equal(k.status, 200, m);
+  }
   const r = await goi(w, as, id, "dat", { phienBan: 1, hoSo: { kieu: "MOI" } });
   assert.equal(r.status, 200, r.text);
 }

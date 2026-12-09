@@ -1,6 +1,6 @@
 # ADR-0255 — Quản trị hệ thống chọn ô bắt buộc của phiếu đăng ký
 
-- **Trạng thái:** proposed 2026-12-09 — chờ chủ dự án duyệt.
+- **Trạng thái:** **accepted** 2026-12-09 — chủ dự án gõ trong khung trò chuyện, nguyên văn: *«Duyệt ADR-0255»*.
 - **Loại:** việc lớn (dữ liệu: thêm cột cho `dk_policy`, thêm dòng `dk_role_slot`; luật máy chủ nhận phiếu). **Cửa:** hai chiều (chỉ thêm cột, có giá trị mặc định giữ đúng hành vi hôm nay; quay lại bản cũ thì mã cũ bỏ qua cột mới).
 - **Số quyết định chạm quyền/dữ liệu trong lượt duyệt:** 1.
 - **Dựa trên:** ADR-0206 Đ9 (khối «Nhận đăng ký mới» của Quản trị hệ thống), ADR-0210 Đ1 (mục bắt buộc, dấu «Đã xác minh»), ADR-0212 Đ4 (phần tổ chức), ADR-0233 (ô tệp theo vai). Không sửa chữ nào của các ADR đó.

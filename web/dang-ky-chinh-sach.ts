@@ -6,8 +6,13 @@ import { ApiError, api, type Api } from "./api";
 import { can } from "../src/shared/permissions";
 import { h, replaceChildren } from "./dom";
 import { thanhNut } from "./khung";
+import { NHAN_O_BAT_BUOC, O_CHON_BAT_BUOC, O_LUON_BAT_BUOC, TEP_CHON_BAT_BUOC } from "../src/shared/dang-ky-truong";
+import { nhanOTep, phanCuaO } from "../src/shared/dang-ky-o-tep";
 
-type ChinhSach = { id: string | null; nhanDangKy: boolean; loaiMo: string[]; loaiCoThe: { ma: string; ten: string; laLoaiDoiTac: boolean; lyDoChuaMo: string | null }[]; coChinhSachRiengTu: boolean; tuLuc: string | null };
+type ChinhSach = { id: string | null; nhanDangKy: boolean; loaiMo: string[]; loaiCoThe: { ma: string; ten: string; laLoaiDoiTac: boolean; lyDoChuaMo: string | null }[]; coChinhSachRiengTu: boolean; tuLuc: string | null;
+  /** ADR-0255: ô Quản trị hệ thống đã đặt «Bắt buộc», ô ảnh đang bắt buộc. Máy chủ cũ (chưa có) ⇒ vắng. */
+  oBatBuoc?: string[]; tepBatBuoc?: string[] };
+const laToChuc = (khoa: string): boolean => khoa.startsWith("toChuc.");
 
 export function dungChinhSachDangKy(goc: HTMLElement, staff: Api.StaffProfile): void {
   if (!can(staff, "registration.policy.write")) return;
@@ -17,13 +22,24 @@ export function dungChinhSachDangKy(goc: HTMLElement, staff: Api.StaffProfile): 
     const bat = h("input", { type: "radio", name: "dk-cs-cong-tac", value: "1", id: "dk-cs-bat", checked: d.nhanDangKy }) as HTMLInputElement;
     const tat = h("input", { type: "radio", name: "dk-cs-cong-tac", value: "0", id: "dk-cs-tat", checked: !d.nhanDangKy }) as HTMLInputElement;
     const o = d.loaiCoThe.map((l) => h("label", { class: "xm-ly-do" }, h("input", { type: "checkbox", value: l.ma, name: "dk-cs-loai", checked: d.loaiMo.includes(l.ma), disabled: l.lyDoChuaMo !== null }), h("span", null, l.lyDoChuaMo ? `${l.ten} — ${l.lyDoChuaMo}` : l.ten)));
+    // ADR-0255 Đ1–Đ3: ô luôn bắt buộc hiện đã tích, không bấm được; ô còn lại tích = bắt buộc. Hai nhóm theo phần của phiếu.
+    const coMoi = d.oBatBuoc !== undefined && d.tepBatBuoc !== undefined;
+    const dongLuon = (k: string) => h("label", { class: "xm-ly-do" }, h("input", { type: "checkbox", checked: true, disabled: true }), h("span", null, `${NHAN_O_BAT_BUOC[k] ?? k} (luôn bắt buộc)`));
+    const dongO = (k: string) => h("label", { class: "xm-ly-do" }, h("input", { type: "checkbox", value: k, name: "dk-cs-o", checked: d.oBatBuoc?.includes(k) ?? false }), h("span", null, NHAN_O_BAT_BUOC[k] ?? k));
+    const dongTep = (o: string) => h("label", { class: "xm-ly-do" }, h("input", { type: "checkbox", value: o, name: "dk-cs-tep", checked: d.tepBatBuoc?.includes(o) ?? false }), h("span", null, nhanOTep(o)));
+    const nhomO = (toChuc: boolean, tieuDe: string, id: string) => h("fieldset", { class: "nhom-chon", id },
+      h("legend", null, tieuDe),
+      ...O_LUON_BAT_BUOC.filter((k) => laToChuc(k) === toChuc).map(dongLuon),
+      ...O_CHON_BAT_BUOC.filter((k) => laToChuc(k) === toChuc).map(dongO),
+      ...TEP_CHON_BAT_BUOC.filter((o) => (phanCuaO(o) === "TO_CHUC") === toChuc).map(dongTep));
     const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", id: "dk-cs-luu" }, "Lưu") as HTMLButtonElement;
     luu.addEventListener("click", async () => {
       luu.disabled = true;
       bao.hidden = true;
       try {
         const loaiMo = [...than.querySelectorAll<HTMLInputElement>("input[name=dk-cs-loai]:checked")].map((x) => x.value);
-        const moi = await api<ChinhSach>("/api/dang-ky/chinh-sach", { method: "POST", body: { nhanDangKy: bat.checked, loaiMo, dangHieuLuc: d.id } });
+        const chon = (ten: string) => [...than.querySelectorAll<HTMLInputElement>(`input[name=${ten}]:checked`)].map((x) => x.value);
+        const moi = await api<ChinhSach>("/api/dang-ky/chinh-sach", { method: "POST", body: { nhanDangKy: bat.checked, loaiMo, dangHieuLuc: d.id, ...(coMoi ? { oBatBuoc: chon("dk-cs-o"), tepBatBuoc: chon("dk-cs-tep") } : {}) } });
         ve(moi);
         bao.textContent = moi.nhanDangKy ? "Đã lưu: đang nhận đăng ký mới." : "Đã lưu: đã tạm ngừng nhận đăng ký mới.";
       } catch (e) {
@@ -38,6 +54,9 @@ export function dungChinhSachDangKy(goc: HTMLElement, staff: Api.StaffProfile): 
       h("fieldset", { class: "nhom-chon" }, h("legend", null, "Nhận đăng ký mới"),
         h("label", { class: "xm-ly-do" }, bat, h("span", null, "Bật")), h("label", { class: "xm-ly-do" }, tat, h("span", null, "Tắt"))),
       h("fieldset", { class: "nhom-chon" }, h("legend", null, "Vai người dùng được đăng ký"), ...o),
+      coMoi ? h("p", { class: "khoi-mo-ta" }, "Ô bắt buộc: tích ô nào thì người đăng ký phải điền ô đó mới gửi được phiếu; ô không tích để trống được.") : null,
+      coMoi ? nhomO(false, "Ô bắt buộc — thông tin cá nhân", "dk-cs-o-ca-nhan") : null,
+      coMoi ? nhomO(true, "Ô bắt buộc — thông tin tổ chức", "dk-cs-o-to-chuc") : null,
       d.coChinhSachRiengTu ? null : h("p", { class: "xm-chan", id: "dk-cs-chua-rieng-tu" }, "Chưa có chính sách riêng tư đang hiệu lực nên chưa bật được. Hãy đăng chính sách riêng tư trước."),
       thanhNut(null, luu));
   };

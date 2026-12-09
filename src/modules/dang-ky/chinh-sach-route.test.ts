@@ -163,12 +163,14 @@ test("(7) Câu đổi chính sách chép ĐỦ mọi cột của dk_policy (so P
   const m = /INSERT INTO dk_policy \(([^)]*)\)\s*SELECT ([\s\S]*?)\s+FROM dk_policy p\b/.exec(sql);
   assert.ok(m, "tìm thấy câu INSERT … SELECT … FROM dk_policy p");
   const chen = m![1]!.split(",").map((x) => x.trim());
-  const chon = m![2]!.split(",").map((x) => x.trim());
+  // ADR-0255: cột ô bắt buộc do route đặt khi có gửi, vắng thì chép dòng cũ — biểu thức COALESCE (có dấu phẩy) gói lại trước khi tách.
+  const chon = m![2]!.replace("COALESCE(?7, p.form_required_fields)", "COALESCE(?7|p.form_required_fields)").split(",").map((x) => x.trim());
   assert.equal(chen.length, chon.length, "số cột chèn = số biểu thức chọn");
   assert.deepEqual([...chen].sort(), [...cot].sort(), "câu chèn liệt kê ĐÚNG mọi cột của bảng (thêm cột vào bảng thì phải thêm vào câu)");
   const ROUTE_DAT = new Set(["id", "registration_open", "open_role_codes", "valid_from_at", "created_at", "created_by", "updated_at", "updated_by"]);
   for (const [i, c] of chen.entries()) {
-    if (ROUTE_DAT.has(c)) assert.match(chon[i]!, /^\?\d+$/, `${c}: route tự đặt bằng tham số`);
+    if (c === "form_required_fields") assert.equal(chon[i], "COALESCE(?7|p.form_required_fields)", "ô bắt buộc: tham số, vắng thì chép dòng cũ");
+    else if (ROUTE_DAT.has(c)) assert.match(chon[i]!, /^\?\d+$/, `${c}: route tự đặt bằng tham số`);
     else assert.equal(chon[i], `p.${c}`, `${c}: phải chép nguyên từ dòng hiện hành`);
   }
 });
@@ -219,4 +221,39 @@ test("(10) Cấu hình công khai: loaiMo là {ma, ten, phan}; loại đã tắt
   w.sqlite.exec("UPDATE pty_role_type SET active = 0 WHERE code = 'LD_TEST'");
   const ch2 = await w.call("GET", "/api/dang-ky/cau-hinh");
   assert.deepEqual(ch2.json.loaiMo.map((x: any) => x.ma), ["COLLABORATOR"]);
+});
+
+test("ADR-0255: lưu ô bắt buộc — cột của dòng chính sách mới, ô ảnh đổi cách thì thêm dòng «mọi vai» cùng mốc; không gửi khoá thì chép dòng cũ; mã lạ ⇒ 400; trang đăng ký đọc được", async () => {
+  const w = setup();
+  const r0 = await xem(w);
+  assert.deepEqual(r0.json.oBatBuoc, ["vai", "ngaySinh", "giayTo.number"], "mặc định migration 0218 = hành vi cũ");
+  assert.deepEqual(r0.json.tepBatBuoc, ["GPKD"], "gieo 0191: ảnh GPKD bắt buộc, ảnh căn cước không");
+  const tepTruoc = Number(w.q("SELECT count(*) n FROM dk_role_slot")[0].n);
+  const r = await doi(w, { nhanDangKy: false, loaiMo: [], dangHieuLuc: r0.json.id, oBatBuoc: ["gioiTinh", "toChuc.maSoThue"], tepBatBuoc: ["CCCD_MAT_TRUOC"] });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.json.oBatBuoc, ["gioiTinh", "toChuc.maSoThue"]);
+  assert.deepEqual(r.json.tepBatBuoc, ["CCCD_MAT_TRUOC"]);
+  const moi = moiNhat(w);
+  assert.equal(moi.form_required_fields, "gioiTinh,toChuc.maSoThue");
+  const dongMoi = w.q("SELECT slot, mode, role_code, valid_from_at FROM dk_role_slot ORDER BY slot").filter((d: any) => d.valid_from_at === moi.valid_from_at);
+  assert.deepEqual(dongMoi.map((d: any) => [d.slot, d.mode, d.role_code]), [["CCCD_MAT_TRUOC", "BAT_BUOC", ""], ["GPKD", "TUY_CHON", ""]], "chỉ hai ô đổi cách");
+  assert.equal(Number(w.q("SELECT count(*) n FROM dk_role_slot")[0].n), tepTruoc + 2);
+  const nk = w.q("SELECT detail FROM audit_log WHERE action = 'registration_policy_set' ORDER BY rowid DESC LIMIT 1")[0].detail;
+  assert.match(nk, /ô bắt buộc chọn: Giới tính, Mã số thuế, Ảnh mặt trước căn cước/);
+  // Trang cũ (không gửi hai khoá) ⇒ chép nguyên ô bắt buộc của dòng trước, không thêm dòng ô tệp.
+  await new Promise((x) => setTimeout(x, 3));
+  const cu = await doi(w, { nhanDangKy: false, loaiMo: [], dangHieuLuc: moi.id });
+  assert.equal(cu.status, 200, cu.text);
+  assert.equal(moiNhat(w).form_required_fields, "gioiTinh,toChuc.maSoThue");
+  assert.equal(Number(w.q("SELECT count(*) n FROM dk_role_slot")[0].n), tepTruoc + 2);
+  // Mã lạ, ô luôn bắt buộc, ô tệp lạ ⇒ 400, không thêm dòng.
+  const truoc = soDong(w);
+  for (const than of [{ oBatBuoc: ["hoTen"] }, { oBatBuoc: ["la"] }, { tepBatBuoc: ["TEP_KHAC"] }, { oBatBuoc: "vai" }]) {
+    const x = await doi(w, { nhanDangKy: false, loaiMo: [], dangHieuLuc: moiNhat(w).id, ...than });
+    assert.equal(x.status, 400, JSON.stringify(than));
+  }
+  assert.equal(soDong(w), truoc);
+  // Cấu hình công khai của trang đăng ký mang đúng danh sách.
+  const ch = await w.call("GET", "/api/dang-ky/cau-hinh", {});
+  assert.deepEqual(ch.json.oBatBuoc, ["gioiTinh", "toChuc.maSoThue"]);
 });

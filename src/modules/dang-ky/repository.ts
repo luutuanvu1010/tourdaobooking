@@ -26,27 +26,37 @@ export interface ChinhSachDangKyRow {
   photo_max_count: number;
   anonymize_days: number;
   files_per_network_hour: number;
+  /** Ô Quản trị hệ thống đặt «Bắt buộc» (ADR-0255; migration 0218), mã cách nhau dấu phẩy — đọc bằng `docOBatBuoc`. */
+  form_required_fields: string;
   valid_from_at: string;
 }
 
 const CHINH_SACH = defineSql("dang-ky", "policy_current", `SELECT id, registration_open, open_role_codes, code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network,
   ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count,
-  anonymize_days, files_per_network_hour, valid_from_at FROM dk_policy WHERE valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1`);
+  anonymize_days, files_per_network_hour, form_required_fields, valid_from_at FROM dk_policy WHERE valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1`);
 
 // Đổi công tắc «Nhận đăng ký mới» và danh sách loại mở (ADR-0206 Đ9; Task 12 vòng sửa 1, I-3). dk_policy CHỈ THÊM DÒNG (trigger dk_policy_no_update / no_delete, migration 0170): chép dòng
 // đang hiệu lực, chỉ đổi hai cột `registration_open`, `open_role_codes`; mọi con số khác GIỮ NGUYÊN. Khoá lạc quan: dòng người đặt đã thấy (?4) phải còn là dòng MỚI NHẤT (không xét mốc —
 // lệnh của người khác đã ghi thì 0 dòng ⇒ 409; `valid_from_at` UNIQUE là lưới cuối khi hai lệnh cùng mốc). Mở (?2 = 1) mà không có chính sách riêng tư đang hiệu lực ⇒ 0 dòng (lưới sau kiểm ở route).
 const DOI_CHINH_SACH = defineSql("dang-ky", "policy_switch_insert", `INSERT INTO dk_policy (id, registration_open, open_role_codes, code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox,
     ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb,
-    photo_max_count, anonymize_days, files_per_network_hour, phieu_required_items, valid_from_at, created_at, created_by, updated_at, updated_by)
+    photo_max_count, anonymize_days, files_per_network_hour, phieu_required_items, form_required_fields, valid_from_at, created_at, created_by, updated_at, updated_by)
   SELECT ?1, ?2, ?3, p.code_digits, p.code_ttl_minutes, p.code_max_attempts, p.ask_per_mailbox, p.ask_per_network, p.ask_window_minutes, p.ask_global_per_hour, p.session_idle_minutes,
     p.session_max_hours, p.draft_expire_days, p.supplement_expire_days, p.activation_days, p.activation_grace_days, p.photo_max_mb, p.photo_max_count, p.anonymize_days, p.files_per_network_hour,
-    p.phieu_required_items, ?5, ?5, ?6, ?5, ?6
+    p.phieu_required_items, COALESCE(?7, p.form_required_fields), ?5, ?5, ?6, ?5, ?6
   FROM dk_policy p
   WHERE p.id = ?4 AND p.id = (SELECT e.id FROM dk_policy e ORDER BY e.valid_from_at DESC LIMIT 1) AND p.valid_from_at < ?5
     AND (?2 = 0 OR EXISTS (SELECT 1 FROM v_pty_privacy_effective))`);
-export const doiChinhSachStatement = (db: D1Database, v: { id: string; mo: boolean; loaiMo: string; dangHieuLuc: string; at: string; by: string }): D1PreparedStatement =>
-  db.prepare(DOI_CHINH_SACH).bind(v.id, v.mo ? 1 : 0, v.loaiMo, v.dangHieuLuc, v.at, v.by);
+/** `oBatBuoc` null ⇒ chép danh sách ô bắt buộc của dòng cũ (trang cũ còn trong bộ nhớ đệm gửi thân không có khoá này — ADR-0255). */
+export const doiChinhSachStatement = (db: D1Database, v: { id: string; mo: boolean; loaiMo: string; dangHieuLuc: string; at: string; by: string; oBatBuoc: string | null }): D1PreparedStatement =>
+  db.prepare(DOI_CHINH_SACH).bind(v.id, v.mo ? 1 : 0, v.loaiMo, v.dangHieuLuc, v.at, v.by, v.oBatBuoc);
+
+// ADR-0255 Đ3: Quản trị hệ thống đặt ảnh giấy tờ bắt buộc / không bắt buộc = chèn dòng «mọi vai» mới của dk_role_slot (bảng chỉ-thêm), CÙNG mốc với dòng chính sách vừa chèn; chỉ chèn khi
+// dòng chính sách ?8 có thật (lô thua khoá lạc quan ⇒ 0 dòng, không để ô tệp đổi một mình).
+const DAT_O_TEP_MOI_VAI = defineSql("dang-ky", "role_slot_all_roles_set", `INSERT INTO dk_role_slot (id, part, role_code, slot, mode, sort_order, valid_from_at, created_at, created_by, updated_at, updated_by)
+  SELECT ?1, ?2, '', ?3, ?4, ?5, ?6, ?6, ?7, ?6, ?7 WHERE EXISTS (SELECT 1 FROM dk_policy WHERE id = ?8)`);
+export const datOTepMoiVaiStatement = (db: D1Database, v: { phan: string; o: string; batBuoc: boolean; thuTu: number; at: string; by: string; chinhSachId: string }): D1PreparedStatement =>
+  db.prepare(DAT_O_TEP_MOI_VAI).bind(crypto.randomUUID(), v.phan, v.o, v.batBuoc ? "BAT_BUOC" : "TUY_CHON", v.thuTu, v.at, v.by, v.chinhSachId);
 
 /** Dòng chính sách hiệu lực tại `at` (ISO UTC); chưa có dòng nào ⇒ null (người gọi coi là ĐÓNG đăng ký). */
 export const chinhSachHienHanh = (db: D1Database, at: string): Promise<ChinhSachDangKyRow | null> => db.prepare(CHINH_SACH).bind(at).first<ChinhSachDangKyRow>();
@@ -558,19 +568,20 @@ const GUI_CHEN = defineSql(
      license_class_code, issued_date, issued_place, expiry_date, referrer_text, policy_id, consented_at, created_at, created_by, updated_at, updated_by)
    SELECT ?1, r.id, r.current_version + 1, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?3, ?4, ?4, ?5, ?4, ?5
    FROM dk_registration r
-   WHERE r.id = ?2 AND r.status IN ('DANG_DIEN', 'CAN_BO_SUNG') AND r.current_version = ?22 AND (r.role_code <> '' OR r.org_role_code IS NOT NULL OR ?23 = 1)
+   WHERE r.id = ?2 AND r.status IN ('DANG_DIEN', 'CAN_BO_SUNG') AND r.current_version = ?22 AND (r.role_code <> '' OR r.org_role_code IS NOT NULL OR ?23 = 1 OR ?24 = 1)
      AND ?3 = (SELECT id FROM v_pty_privacy_effective)`,
 );
 /**
  * `coLoiMoi` (ADR-0213 Đ7.5; mốc B2 Task 15): phiếu có lời mời vào tổ chức hợp lệ ⇒ vai rỗng cả hai vẫn chèn được. Cờ này CHỈ đúng khi CÙNG lô có câu giữ chỗ lời mời của parties
  * (lính gác NULL-on-invalid làm CẢ lô hỏng khi lời mời không còn hợp lệ) — route gửi bảo đảm điều đó.
+ * `vaiKhongBatBuoc` (ADR-0255): dòng chính sách đăng ký route vừa đọc không đặt «Vai người dùng» bắt buộc ⇒ vai rỗng cả hai vẫn chèn được (người duyệt chọn vai lúc duyệt).
  */
 export const guiChenStatement = (
-  db: D1Database, v: { id: string; registrationId: string; policyId: string; at: string; identityId: string; phienBanDaDoc: number; b: BanKhaiMoi; coLoiMoi?: boolean },
+  db: D1Database, v: { id: string; registrationId: string; policyId: string; at: string; identityId: string; phienBanDaDoc: number; b: BanKhaiMoi; coLoiMoi?: boolean; vaiKhongBatBuoc?: boolean },
 ): D1PreparedStatement =>
   db.prepare(GUI_CHEN).bind(
     v.id, v.registrationId, v.policyId, v.at, v.identityId, v.b.family, v.b.middle, v.b.given, v.b.gender, v.b.birthDate, v.b.address, v.b.phoneValue, v.b.phoneKey, v.b.documentType,
-    v.b.documentNumber, v.b.numberKey, v.b.licenseClass, v.b.issuedDate, v.b.issuedPlace, v.b.expiryDate, v.b.referrer, v.phienBanDaDoc, v.coLoiMoi ? 1 : 0,
+    v.b.documentNumber, v.b.numberKey, v.b.licenseClass, v.b.issuedDate, v.b.issuedPlace, v.b.expiryDate, v.b.referrer, v.phienBanDaDoc, v.coLoiMoi ? 1 : 0, v.vaiKhongBatBuoc ? 1 : 0,
   );
 // Phần tổ chức (ADR-0212 Đ4): câu thứ HAI của lô gửi, CÙNG phiên bản với bản khai vừa chèn — chỉ chèn khi bản khai mã `?2` có thật và đúng phiên bản kế tiếp (khớp 0 dòng khi lô bấm
 // hai lần thua, thay vì để trigger dk_submission_org_version làm hỏng lô). Mọi giá trị đã kiểm ở `kiemPhanToChuc` (src/shared/to-chuc.ts).

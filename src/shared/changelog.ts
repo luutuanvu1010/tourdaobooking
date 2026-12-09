@@ -17,6 +17,16 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0255 (chủ duyệt 09/12 «Duyệt ADR-0255»). CÓ MIGRATION 0218 (thêm cột dk_policy.form_required_fields) ⇒ lần triển khai có bước áp thay đổi dữ liệu.
+    // Số 3.84 đặt lúc soạn; phiên điều phối xếp nhập sau Điểm đến 1 (cũng 3.84), Phí đưa đón, Mọi đơn có đối tác ⇒ bước A.0 đặt lại số và ngày lúc gộp.
+    version: "3.84",
+    date: "2026-12-09",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống tự chọn ô nào của phiếu đăng ký là bắt buộc, ở khối «Nhận đăng ký mới»; Họ tên, Số điện thoại, Tên tổ chức luôn bắt buộc." },
+      { kind: "doi", text: "Ô không bắt buộc mà người đăng ký để trống thì người xác minh không phải kết luận; hồ sơ vẫn cần bổ sung đủ mới có dấu «Đã xác minh»." },
+    ],
+  },
+  {
     // Chủ dự án 09/12: «làm cho việc đăng ký tài khoản của cá nhân và tổ chức được đơn giản nhất có thể. Hiển thị rõ trường nào là bắt buộc với dấu *». Chỉ giao diện, không migration.
     version: "3.83",
     date: "2026-12-09",
