@@ -20,7 +20,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     // ADR-0251 (chủ duyệt 09/12 «ok»), bản 4 lát C của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0224 (cột dấu, dựng lại trigger tiền, loại dòng sổ mới, viết lại
     // tổng của nháp có đối tác) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. Số TẠM (3.83 lúc soạn, 3.84 sau khi bản dấu «*» giữ 3.83; «Điểm đến» bản 1 nhập trước thì đổi 3.85) (sau 3.82 của bản chính lúc soạn 09/12): bước A.0 đặt lại số và ngày lúc nhập nếu nhánh khác nhập trước.
     version: "3.87",
-    date: "2026-12-09",
+    date: "2026-12-10",
     items: [
       { kind: "doi", text: "Đơn có đối tác đứng tên: phí đưa đón không còn nằm trong tổng tiền của khách, biên nhận và ảnh gửi khách; khách chỉ trả giá bán lẻ." },
       { kind: "moi", text: "Phí đưa đón của đơn đó do đối tác trả Công ty: khối hoa hồng ở trang đơn có «Phí đưa đón» và «Bạn trả Công ty», bằng số trên phiếu công nợ." },
