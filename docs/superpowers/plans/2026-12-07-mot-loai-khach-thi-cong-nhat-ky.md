@@ -318,3 +318,34 @@ Ba mục kế hoạch ghi sẵn: người ghi thay chưa xem lại được ản
 - Duyệt ADR-0246, kèm câu cho phép xây trên HC-5.19 và mức nới trần gói trang Đơn hàng (đúng số đo, tối đa 600 byte; có thể không cần dùng).
 - Hai chỗ chủ chọn được trong ADR-0246: Đ1 (tính theo người lập đơn, khuyến nghị; hoặc giữ đúng chữ bản thiết kế) và Đ2 (chưa mở cho «Bán hàng phụ trách», khuyến nghị; hoặc mở, kèm sửa ADR-0142). Tối 8/12 chủ gõ «ok duyệt, thi công» ở phiên lập kế hoạch, không thêm vế: điều phối coi là nhận khuyến nghị ở cả hai, chờ câu duyệt đủ để chốt.
 - ~~Còn thiếu hai lời cho phép~~ **ĐÃ CÓ, 8/12 21:45.** Chủ gõ ở phiên lập kế hoạch, nguyên văn cả tin: «vậy mở them phiên phụ với «Duyệt ADR-0246; cho phép xây trên HC-5.19, có ghi lý do; nới trần gói trang Đơn hàng đúng số đo, tối đa 600 byte.». Điều phối đọc thẳng tệp bản ghi của phiên đó: tin 21:38 («ok duyệt, thi công») và tin 21:45 đều là lượt của người dùng, mang dấu nguồn «human», không phải kết quả công cụ hay lời nhắn giữa phiên. **Phán quyết B2-R10:** lời chủ gõ ở phiên lập kế hoạch, đã kiểm ở bản ghi gốc, là lời duyệt hợp lệ của ADR-0246; không bắt chủ gõ lần thứ ba ở phiên này. Chủ bảo «mở thêm phiên phụ»; phiên lập kế hoạch chuyển về phiên này thay vì mở phiên mới (hai phiên cùng ghi một nhánh sẽ đè nhau), điều phối đồng ý. Lý do HC-5.19 là AI chép từ ADR, đã ghi rõ nguồn trong `docs/quyen-hoan.json` và sẽ nêu lại cho chủ ở báo cáo cuối. ADR-0246 và dòng mục lục đổi sang accepted; bảng việc 2.0 xong.
+
+---
+
+## Bản 3 — mọi đơn có đối tác đứng tên (lát A, B)
+
+- **Phiên thi công:** worktree `.claude/worktrees/mot-loai-khach-ban-3-9ab134`, nhánh `claude/mot-loai-khach-ban-3-9ab134`, cắt từ bản chính `aaafad79b` (bản chạy thật 3.82). Số giữ cho bản này: ADR-0250, migration 0208 (0209 dự phòng); số phiên bản đặt lúc nhập.
+
+### 1. Kiểm phiên song song (9/12/2026, sáng)
+
+- Chủ gõ 9/12 «vậy mở 6 phiên phụ độc lập và song song để thi công đến khi hoàn thành»: sáu bản chạy cùng lúc, trái thứ tự tuần tự ghi ở mục 4 của bảng việc (phần hai bản 1, 2 → phần một bản 3). Lời mới của chủ thắng; hệ quả là bản nào nhập sau thì gộp bản chính và kiểm lại.
+- Nhánh chưa nhập có lần lưu: `claude/dang-ky-ban-1-660f9e` (ADR-0248, migration 0205; chỉ chạm một bài của `orders`). Các nhánh `dang-ky-ban-2`, `dang-ky-ban-3`, `diem-den-ban-1`, `diem-den-ban-2`, `mot-loai-khach-ban-4` chưa có lần lưu lúc kiểm.
+- **Chạm chung đã biết:** phiên «Điểm đến» bản 1 dựng lại `orders_delivered_lock` và `orders_trash_frozen_update` (thêm `destination_code`). Phần hai dùng `vaiDangKyDuoc` (ADR-0212) mà bản này thêm một ngoại lệ.
+
+### 2. Kiểm kê lại (mã ở `aaafad79b`)
+
+Mọi chỗ ở mục «Giao diện mã» của kế hoạch khớp mã thật: `resolveBooker(db, booker, staffId, now, current)` vẫn sinh vai `CUSTOMER`, không tra trùng; `ORDER_CONFIRM` vẫn viết tay vế `EXISTS … v_prc_beneficiary_role` cho `partner_cash_only`, không vế bên đặt; `BOOKER_LA_DOI_TAC`, `DON_DAI_LY_NHIEU`, `dienDoiTacCuaDon`, `mauBienNhan` đọc vai hiện tại; `normalizePhone` chỉ số Việt Nam; `parseBooker` dùng nó; `GET /api/pricing/nguoi-huong` chỉ trả người hưởng; `vaiDangKyDuoc` nhận mọi loại đối tác đang bật. Bản 2 không đổi chỗ nào trong số này.
+
+### 3. Phán quyết (bản 3)
+
+- **B3-R1 (9/12; Task 1).** Thêm cột vào `orders` phải dựng lại CẢ `orders_trash_frozen_update` (chú thích migration 0196: «Thêm cột vào orders thì PHẢI tạo lại orders_trash_frozen_update liệt kê cột đó (bài cotLotThungRac bắt)»). Kế hoạch chỉ ghi `orders_delivered_lock`. ADR-0250 mục Hệ quả đã ghi hai trigger.
+- **B3-R2 (9/12; Task 1).** Dựng lại cả `v_pty_co_vai_khac_khach` cùng `v_pty_khach_thuan` (kế hoạch chỉ ghi view thứ nhất): `phan-dinh-repo.ts` đọc cả hai để nhận «hồ sơ có thể chịu trách nhiệm»; chỉ sửa một view thì hồ sơ chỉ mang «Khách lẻ» vừa là khách thuần vừa «có vai khác khách». ADR-0250 Đ7.
+- **B3-R3 (9/12; Task 0).** Có trang ghép dù chỉ một quyết định: hai bảng dùng chung (`pty_party_role`, `pty_contact_point`) nhận thêm loại dữ liệu mới (CLAUDE.md §9). Kế hoạch ghi «không cần trang ghép».
+- **B3-R4 (9/12; Task 0).** ADR-0250 ghi thêm hai văn bản bị sửa mà kế hoạch chưa kể: ADR-0212 Đ1 (`vaiDangKyDuoc` trừ loại mới) và ADR-0238 Phần 3 (loại mới không vào Thùng rác).
+
+### 4. Nợ (không chặn phát hành)
+
+- ADR-0098 Đ7 (chặn tạo trùng ở Danh bạ) chưa làm; «người lập là tài khoản Đối tác thuần» vẫn đọc quyền hiện tại; nút «Điền thông tin của tôi» chép số đăng nhập (có từ trước).
+
+### 5. Còn treo, trình chủ
+
+- Duyệt ADR-0250 kèm câu cho phép xây trên HC-5.19; một chỗ chọn được ở Đ6 (tài khoản Đối tác có thấy tên bên đặt trên đơn mình không).
