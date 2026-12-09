@@ -12,7 +12,7 @@ import { can, holdsPartner, isOffice, type PermissionHolder } from "./permission
 import { CAU_DON_BI_GIU, CAU_THIEU_MUC, CAU_THIEU_MUC_DA_CHUP, NHAN_LY_DO_THIEU } from "./so-dai-ly-nhan.ts";
 import { MOI_KHACH_TOI_DA, docTienMoiKhach, docTyLePhanTram } from "./so-dai-ly-nhap.ts";
 import { PHONE_IN_TEXT_MESSAGE, hasLongDigitRun } from "./text-guards.ts";
-import { normalizePhone } from "./phone.ts";
+import { chuanHoaSoHoSo, normalizePhone } from "./phone.ts";
 
 /** Bên đặt là một hồ sơ (id + tên) — dùng cho ô "Đặt qua đối tác" và dòng chỉ đọc của Đối tác. */
 export interface BenDatChon {
@@ -55,7 +55,8 @@ export function baoDoiTacChuaCoSdt(p: { id: string; editable: boolean }): { cau:
  */
 export const traDoiTacTheoSo = (who: PermissionHolder): boolean => isOffice(who) && can(who, "party.view");
 /** Việc 3: chữ tìm là một số Việt Nam đầy đủ (chuẩn hoá bằng `normalizePhone`) VÀ người tìm được tra theo số ⇒ số đã chuẩn hoá; ngược lại null (tìm theo tên như cũ). */
-export const soTimDoiTac = (who: PermissionHolder, q: string): string | null => (traDoiTacTheoSo(who) ? normalizePhone(q.trim()) : null);
+// ADR-0250 Đ5: số của hồ sơ — kể cả số nước ngoài (`chuanHoaSoHoSo`).
+export const soTimDoiTac = (who: PermissionHolder, q: string): string | null => (traDoiTacTheoSo(who) ? chuanHoaSoHoSo(q.trim()) : null);
 /** Việc 3: nhãn + chữ gợi ý của ô tìm đối tác (`theoSo` = `traDoiTacTheoSo(người xem)`). */
 export const chuOTimDoiTac = (theoSo: boolean): { nhan: string; goiY: string } =>
   theoSo ? { nhan: "Tìm đối tác theo tên hoặc số điện thoại", goiY: "Gõ tên hoặc số điện thoại" } : { nhan: "Tìm đối tác theo tên", goiY: "Gõ tên đại lý / cộng tác viên" };

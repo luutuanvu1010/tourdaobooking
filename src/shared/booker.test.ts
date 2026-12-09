@@ -18,11 +18,13 @@ test("parseBooker: gửi cả hai → lỗi", () => {
   assert.deepEqual(parseBooker(U, { fullName: "A", phone: "0901234567" }), { ok: false, message: "Chỉ chọn một: dùng hồ sơ có sẵn hoặc tạo hồ sơ mới." });
 });
 
-test("parseBooker: hồ sơ mới — gọn khoảng trắng tên, chuẩn hoá SĐT; thiếu tên / số không phải Việt Nam / sai dạng bị từ chối", () => {
+// ĐỔI CÓ CHỦ ĐÍCH 9/12/2026 (ADR-0250 Đ5, chủ chọn A): hồ sơ nhận số nước ngoài — «+1 415 555 0100» nay hợp lệ; số sai dạng nhận câu mới CAU_SO_HO_SO_SAI.
+test("parseBooker: hồ sơ mới — gọn khoảng trắng tên, chuẩn hoá SĐT (kể cả số nước ngoài); thiếu tên / số sai dạng bị từ chối", () => {
   assert.deepEqual(parseBooker(undefined, { fullName: "  Trần   Thị B ", phone: "+84 901 234 567" }), { ok: true, value: { kind: "new", fullName: "Trần Thị B", phone: "0901234567" } });
   assert.deepEqual(parseBooker(undefined, { fullName: " ", phone: "0901234567" }), { ok: false, message: "Cần tên khách để tạo hồ sơ." });
-  const r = parseBooker(undefined, { fullName: "A", phone: "+1 415 555 0100" });
-  assert.ok(!r.ok && /số điện thoại Việt Nam 10 số/.test(r.message));
+  assert.deepEqual(parseBooker(undefined, { fullName: "A", phone: "+1 415 555 0100" }), { ok: true, value: { kind: "new", fullName: "A", phone: "+14155550100" } });
+  const r = parseBooker(undefined, { fullName: "A", phone: "+1 41" });
+  assert.ok(!r.ok && /số nước ngoài dạng \+mã nước/.test(r.message));
   assert.deepEqual(parseBooker(undefined, ["A"]), { ok: false, message: "Thông tin tạo hồ sơ khách không hợp lệ." });
   assert.deepEqual(parseBooker(undefined, { fullName: "A".repeat(201), phone: "0901234567" }), { ok: false, message: "Tên khách tối đa 200 ký tự." });
 });

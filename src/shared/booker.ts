@@ -2,7 +2,7 @@
 // Thuần, dùng chung server (orders/rules.ts kiểm đầu vào, orders/service.ts ghi nhật ký) ↔ web (form đơn, bảng đổi khách): một nguồn cho dạng dữ liệu và câu chữ.
 import type { PartyListItemDto } from "./contracts.ts";
 import { PARTY_ID_RE } from "./party-id.ts";
-import { normalizePhone } from "./phone.ts";
+import { CAU_SO_HO_SO_SAI, chuanHoaSoHoSo, normalizePhone } from "./phone.ts";
 
 /** Đầu vào đã kiểm: không gắn / gắn hồ sơ có sẵn / tạo hồ sơ cá nhân mới cùng batch với đơn (ADR-0011 điều 1). `phone` đã chuẩn hoá 0xxxxxxxxx. */
 export type BookerInput = { kind: "none" } | { kind: "existing"; partyId: string } | { kind: "new"; fullName: string; phone: string };
@@ -87,8 +87,8 @@ export function parseBooker(bookerPartyId: unknown, newBooker: unknown): Parsed 
   const fullName = typeof b.fullName === "string" ? b.fullName.trim().replace(/\s+/g, " ") : "";
   if (!fullName) return { ok: false, message: "Cần tên khách để tạo hồ sơ." };
   if (fullName.length > MAX_NAME) return { ok: false, message: `Tên khách tối đa ${MAX_NAME} ký tự.` };
-  const phone = typeof b.phone === "string" ? normalizePhone(b.phone) : null;
-  if (!phone) return { ok: false, message: "Tạo hồ sơ khách cần số điện thoại Việt Nam 10 số (bắt đầu bằng 0 hoặc +84)." };
+  const phone = typeof b.phone === "string" ? chuanHoaSoHoSo(b.phone) : null; // ADR-0250 Đ5: số của hồ sơ nhận số nước ngoài
+  if (!phone) return { ok: false, message: CAU_SO_HO_SO_SAI };
   return { ok: true, value: { kind: "new", fullName, phone } };
 }
 

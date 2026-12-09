@@ -19,7 +19,7 @@ import { nhanLoaiLienHe } from "../../shared/lien-he";
 import { vaiMoChoHoSoKhongTaiKhoan, type RoleCode } from "../../shared/roles";
 import { UUID_RE, error, intParam, mauLikeChua, json, kemLocation, readJson } from "../../shared/http";
 import { can, holdsPartner, type PermissionCode } from "../../shared/permissions";
-import { normalizePhone } from "../../shared/phone";
+import { CAU_SO_HO_SO_SAI, chuanHoaSoHoSo, normalizePhone } from "../../shared/phone";
 import { route, type AppModule, type Ctx } from "../../shared/router";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA, veKhoiPhucTruoc } from "../../shared/thung-rac";
 import { CHU_HO_SO_DA_XOA } from "../../shared/thung-rac-ho-so";
@@ -1202,8 +1202,8 @@ export const partiesModule: AppModule = {
 
     route("GET", "/api/parties/lookup", "office", async ({ env, url, staff }) => {
       if (!can(staff, "party.view")) return FORBIDDEN_VIEW();
-      const phone = normalizePhone(url.searchParams.get("phone") ?? "");
-      if (!phone) return error(400, "invalid_input", "Số điện thoại không hợp lệ (cần 10 số, bắt đầu bằng 0 hoặc +84).");
+      const phone = chuanHoaSoHoSo(url.searchParams.get("phone") ?? ""); // ADR-0250 Đ5: tra theo số đầy đủ, kể cả số nước ngoài
+      if (!phone) return error(400, "invalid_input", CAU_SO_HO_SO_SAI);
       const [rows, loaiXoa] = await Promise.all([findPartiesByPhone(env.DB, phone, vnToday(new Date())), maLoaiDoiTacDaXoa(env.DB)]);
       return json({ matches: rows.map((r) => toListItem(r, loaiXoa)) } satisfies PartyLookupResponse);
     }),

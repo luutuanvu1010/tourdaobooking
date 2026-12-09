@@ -1,6 +1,6 @@
 // Luật thuần của module parties: tách/ghép tên người, kiểm liên hệ, thời hạn, đầu vào hồ sơ/vai trò/quan hệ. Không I/O.
 // Import bằng đuôi .ts (node --test chạy trực tiếp). Giới hạn độ dài khớp CHECK của migration 0011.
-import { normalizePhone } from "../../shared/phone.ts";
+import { CAU_SO_HO_SO_SAI, chuanHoaSoHoSo } from "../../shared/phone.ts";
 import { isISODate, vnToday } from "../../shared/vn-date.ts";
 import { khoaTen } from "../../shared/khoa-ten.ts";
 import { sinhMa } from "../../shared/ma-dinh-danh.ts";
@@ -124,8 +124,8 @@ export function validateContact(v: unknown): Result<ContactInput> {
   let value = b.value.trim();
   let valueNormalized: string;
   if (b.kind === "PHONE") {
-    const p = normalizePhone(value);
-    if (!p) return fail("Số điện thoại không hợp lệ (cần 10 số, bắt đầu bằng 0 hoặc +84).");
+    const p = chuanHoaSoHoSo(value); // ADR-0250 Đ5: số của hồ sơ nhận số nước ngoài
+    if (!p) return fail(CAU_SO_HO_SO_SAI);
     valueNormalized = p;
   } else if (b.kind === "EMAIL") {
     if (value.length > 200 || !EMAIL_RE.test(value)) return fail("Email không hợp lệ.");
