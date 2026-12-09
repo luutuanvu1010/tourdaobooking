@@ -1,7 +1,7 @@
 // Luật thuần khung giờ đón (ADR-0134 Đ5): danh sách 1–12 khung HH:MM, `tu < den`, không chồng nhau, sắp tăng; nhãn 24 giờ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAU_LUU_Y_MAC_DINH, KHUNG_MAC_DINH, chonKhungGioDon, kiemCauLuuY, kiemDanhSachKhung, laLuaChonDon, nhanKhung } from "./khung-gio-don.ts";
+import { CAU_LUU_Y_MAC_DINH, KHUNG_MAC_DINH, chonKhungGioDon, chuCuaKhung, docKhungTuChu, kiemCauLuuY, kiemDanhSachKhung, laLuaChonDon, nhanKhung } from "./khung-gio-don.ts";
 
 const MAC_DINH = [
   { tu: "07:30", den: "08:00" }, { tu: "08:00", den: "08:30" }, { tu: "08:30", den: "09:00" }, { tu: "09:00", den: "09:30" }, { tu: "09:30", den: "10:00" },
@@ -86,4 +86,17 @@ test("chonKhungGioDon: dòng chung hỏng hoặc không có ⇒ bộ mặc đị
   assert.deepEqual(chonKhungGioDon(null, null), { khung: [...KHUNG_MAC_DINH], luuY: CAU_LUU_Y_MAC_DINH, rieng: false });
   assert.deepEqual(chonKhungGioDon({ slotsJson: "{hỏng", note: "Riêng.", dungChung: false }, { slotsJson: "[]", note: "Chung." }), { khung: [...KHUNG_MAC_DINH], luuY: "Chung.", rieng: false });
   assert.deepEqual(chonKhungGioDon(null, { slotsJson: J(CHUNG), note: "" }), { khung: CHUNG, luuY: CAU_LUU_Y_MAC_DINH, rieng: false });
+});
+
+// ---- ADR-0254 Đ1.5: ô gõ khung giờ ở màn «Điểm đến» (mỗi dòng một khung) ----------------------------------------------------------------------------------
+test("chuCuaKhung / docKhungTuChu: mỗi dòng một khung, gạch nối thường hoặc dài; dòng trống bỏ qua; đọc lại đúng bộ đã in", () => {
+  assert.equal(chuCuaKhung([{ tu: "07:30", den: "08:00" }, { tu: "08:00", den: "08:30" }]), "07:30–08:00\n08:00–08:30");
+  assert.deepEqual(docKhungTuChu("07:30-08:00\n\n 08:00 – 08:30 \n"), { ok: true, khung: [{ tu: "07:30", den: "08:00" }, { tu: "08:00", den: "08:30" }] });
+  assert.deepEqual(docKhungTuChu(chuCuaKhung(KHUNG_MAC_DINH)), { ok: true, khung: [...KHUNG_MAC_DINH] });
+});
+
+test("docKhungTuChu: sai dạng, sai thứ tự, rỗng ⇒ đúng câu báo của kiemDanhSachKhung (máy chủ báo cùng câu)", () => {
+  assert.deepEqual(docKhungTuChu("07:30 08:00"), { ok: false, loi: "Khung thứ 1: giờ phải theo dạng HH:MM (24 giờ), ví dụ 07:30." });
+  assert.deepEqual(docKhungTuChu("09:00-08:00"), { ok: false, loi: "Khung thứ 1: giờ bắt đầu phải trước giờ kết thúc." });
+  assert.deepEqual(docKhungTuChu("  \n "), { ok: false, loi: "Cần ít nhất một khung giờ đón." });
 });

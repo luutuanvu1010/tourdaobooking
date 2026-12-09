@@ -2,7 +2,10 @@
 // Liệt kê mọi điểm đến; «Thêm điểm đến» (điểm đến mới sinh ra ở trạng thái TẮT — Đ1.4); «Sửa» tên, thứ tự, «Dòng thương hiệu», «Khẩu hiệu» (hai ô bản 2 mới dùng cho ảnh gửi
 // khách); «Bật» / «Tắt» ngay trên dòng. Dòng mặc định mang nhãn «Mặc định» và KHÔNG có nút tắt (máy chủ và trigger cũng chặn). Không xoá (Đ1.3). Khoá lạc quan `updatedAt`.
 // Khuôn trang theo web/ly-do-dieu-phoi.ts: khuôn Thiết lập, bảng trượt cho thêm / sửa, lỗi của thao tác hiện trong bảng.
-import type { DiemDenQuanDto, DiemDenQuanListResponse, DiemDenQuanResponse } from "../src/shared/contracts";
+import type { DiemDenQuanDto, DiemDenQuanListResponse, DiemDenQuanResponse, KhungGioDonResponse } from "../src/shared/contracts";
+import { hienBoLocDiemDen } from "../src/shared/diem-den";
+import { MAX_CAU_LUU_Y, chuCuaKhung, docKhungTuChu, kiemCauLuuY, nhanKhung } from "../src/shared/khung-gio-don";
+import { can } from "../src/shared/permissions";
 import { moTrang } from "../src/shared/muc-giao-dien";
 import { ApiError, api } from "./api";
 import { moBangTruot, type BangTruot } from "./bang-truot";
@@ -118,13 +121,123 @@ function dongDiemDen(d: DiemDenQuanDto): HTMLElement {
   );
 }
 
+// ---- Khối «Khung giờ đón» (ADR-0254 Đ1.5): chung và riêng từng điểm đến. Chỉ người giữ settings.ops (máy chủ kiểm lại ở POST /api/cai-dat/khung-gio-don). ----
+// Một điểm đến (hienBoLocDiemDen sai) ⇒ chỉ phần chung, không ô chọn. Điểm đến đang theo chung ⇒ dòng «Dùng giá trị chung» + nút «Đặt riêng cho điểm đến này»;
+// đang riêng ⇒ «Sửa» + «Quay về giá trị chung». Không khoá đọc-rồi-ghi (ADR-0254 «Điều đi kèm»): người lưu sau thắng.
+const CHUNG = "chung";
+let khungChon = CHUNG;
+let khungDang: KhungGioDonResponse | null = null;
+let khungLoi: string | null = null;
+let khungKhoi: HTMLElement = h("div", { hidden: true });
+
+async function napKhung(): Promise<void> {
+  try {
+    khungDang = await api<KhungGioDonResponse>(`/api/cai-dat/khung-gio-don?diemDen=${encodeURIComponent(khungChon)}`);
+    khungLoi = null;
+  } catch (err) {
+    khungDang = null;
+    khungLoi = loiCua(err);
+  }
+}
+
+/** Lệnh ghi khung giờ đón: xong ⇒ nạp lại khung đang chọn, vẽ lại khối, báo. Lỗi ⇒ câu máy chủ (trong bảng nếu có bảng). */
+async function ghiKhung(than: Record<string, unknown>, cau: string, bang?: { bang: BangTruot; loi: HTMLElement }): Promise<void> {
+  if (dangGui) return;
+  dangGui = true;
+  bao(null, null);
+  bang?.bang.setBusy(true);
+  try {
+    await api<KhungGioDonResponse>("/api/cai-dat/khung-gio-don", { method: "POST", body: than });
+    bang?.bang.close(false);
+    await napKhung();
+    veKhung();
+    bao(cau, null);
+  } catch (err) {
+    if (bang) showError(bang.loi, loiCua(err));
+    else bao(null, loiCua(err));
+  } finally {
+    bang?.bang.setBusy(false);
+    dangGui = false;
+  }
+}
+
+const tenPhamVi = (): string => (khungChon === CHUNG ? "Chung cho mọi điểm đến" : (ds.find((d) => d.ma === khungChon)?.ten ?? ""));
+const thanDiemDen = (): { diemDen?: string } => (khungChon === CHUNG ? {} : { diemDen: khungChon });
+
+/** Bảng trượt đặt khung giờ đón của phạm vi đang chọn (chung, hoặc riêng của một điểm đến). */
+function moKhung(opener: HTMLElement): void {
+  const dang = khungDang;
+  if (!dang) return;
+  const khung = h("textarea", { id: "dd-khung-gio", class: "o", "data-loai": "nhieu-dong", rows: 6, autocomplete: "off" }, chuCuaKhung(dang.khung)) as HTMLTextAreaElement;
+  const luuY = o("dd-luu-y", dang.luuY, MAX_CAU_LUU_Y);
+  const loi = h("div", { class: "alert", role: "alert", hidden: true });
+  const bieuMau = h("form", { id: "dd-khung-bieu-mau", class: "luoi", autocomplete: "off" },
+    truong("Khung giờ đón", khung, { goiY: "Mỗi dòng một khung, ví dụ 07:30–08:00." }), truong("Câu lưu ý", luuY));
+  const luu = h("button", { type: "submit", class: "nut", "data-co": "lon", "data-cap": "chinh", "data-action": "luu-khung" }, "Lưu");
+  luu.setAttribute("form", "dd-khung-bieu-mau");
+  const dongNut = h("button", { type: "button", class: "nut", "data-co": "lon", "data-action": "dong" }, "Đóng");
+  bao(null, null);
+  const bang = moBangTruot({ title: `Khung giờ đón — ${tenPhamVi()}`, body: [loi, bieuMau], foot: [dongNut, luu], footClass: "vc-foot-2", opener });
+  if (!bang) return;
+  dongNut.addEventListener("click", () => bang.close());
+  bieuMau.addEventListener("submit", (e) => {
+    e.preventDefault();
+    // Kiểm trước bằng CÙNG luật thuần với máy chủ (câu báo giống hệt); máy chủ vẫn kiểm lại.
+    const k = docKhungTuChu(khung.value);
+    const c = kiemCauLuuY(luuY.value);
+    if (!k.ok || !c.ok) return showError(loi, !k.ok ? k.loi : !c.ok ? c.loi : null);
+    void ghiKhung({ ...thanDiemDen(), khung: k.khung, luuY: c.cau }, `Đã lưu khung giờ đón — ${tenPhamVi()}.`, { bang, loi });
+  });
+  khung.focus();
+}
+
+function veKhung(): void {
+  const hai = hienBoLocDiemDen(ds);
+  const chon = hai
+    ? h("select", { id: "dd-khung-chon", class: "o" },
+      h("option", { value: CHUNG, selected: khungChon === CHUNG }, "Chung cho mọi điểm đến"),
+      ...ds.map((d) => h("option", { value: d.ma, selected: khungChon === d.ma }, d.ten)))
+    : null;
+  chon?.addEventListener("change", () => {
+    khungChon = (chon as HTMLSelectElement).value;
+    void napKhung().then(veKhung);
+  });
+  const dang = khungDang;
+  const viec: HTMLElement[] = [];
+  if (dang) {
+    const nut = (chu: string, action: string, bam: (n: HTMLButtonElement) => void): void => {
+      const n = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": action }, chu);
+      n.addEventListener("click", () => bam(n));
+      viec.push(n);
+    };
+    if (khungChon !== CHUNG && !dang.rieng) nut("Đặt riêng cho điểm đến này", "dat-rieng", (n) => moKhung(n));
+    else nut("Sửa", "sua-khung", (n) => moKhung(n));
+    if (khungChon !== CHUNG && dang.rieng) {
+      nut("Quay về giá trị chung", "ve-chung", () => void ghiKhung({ diemDen: khungChon, dungChung: true }, `Đã quay về giá trị chung — ${tenPhamVi()}.`));
+    }
+  }
+  const moi = khoi(
+    { tieuDe: "Khung giờ đón", idTieuDe: "dd-khung-tieu-de", viec, thuoc: { id: "dd-khung" } },
+    chon ? truong("Điểm đến", chon) : null,
+    khungLoi ? h("p", { class: "alert", role: "alert" }, khungLoi) : null,
+    dang && khungChon !== CHUNG && !dang.rieng ? h("p", { class: "o-phu", "data-o": "dung-chung" }, "Dùng giá trị chung") : null,
+    dang ? h("p", { "data-o": "khung" }, dang.khung.map(nhanKhung).join(" · ")) : null,
+    dang ? h("p", { class: "o-phu", "data-o": "luu-y" }, dang.luuY) : null,
+  );
+  khungKhoi.replaceWith(moi);
+  khungKhoi = moi;
+}
+
 function ve(): void {
   const them = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "them" }, "Thêm điểm đến"); // «Thêm…» là nút chính theo bảng động từ (ADR-0234 Đ4)
   them.addEventListener("click", () => moBieuMau(null, them));
   replaceChildren(khoiEl, khoi(
     { tieuDe: "Điểm đến", idTieuDe: "dd-tieu-de", viec: [them], viecODau: true, kieu: "bang", moTa: "Điểm đến mới sinh ra ở trạng thái tắt; bật khi đã có nhóm và dịch vụ. Điểm đến không xoá được." },
     dsDong(null, ...ds.map(dongDiemDen)),
-  ));
+  ), khungKhoi);
+  // Điểm đến đang chọn ở khối khung giờ vừa biến mất khỏi danh sách (không xảy ra — điểm đến không xoá được) ⇒ về chung.
+  if (khungChon !== CHUNG && !ds.some((d) => d.ma === khungChon)) khungChon = CHUNG;
+  if (can(staff, "settings.ops")) veKhung();
 }
 
 async function main(): Promise<void> {
@@ -134,6 +247,7 @@ async function main(): Promise<void> {
   } catch (err) {
     return showError(errorEl, loiCua(err));
   }
+  if (can(staff, "settings.ops")) await napKhung();
   ve();
 }
 await main();

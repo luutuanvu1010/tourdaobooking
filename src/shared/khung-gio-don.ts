@@ -98,3 +98,17 @@ export function chonKhungGioDon(rieng: DongKhungGioTho | null, chung: DongKhungG
   const luuY = chung ? kiemCauLuuY(chung.note) : null;
   return { khung: khung ?? [...KHUNG_MAC_DINH], luuY: luuY?.ok ? luuY.cau : CAU_LUU_Y_MAC_DINH, rieng: false };
 }
+
+// ---- ADR-0254 Đ1.5: ô gõ khung giờ ở màn «Điểm đến» — mỗi dòng một khung «07:30–08:00» (gạch nối thường hoặc dài) ----------------------------------------
+
+/** Bộ khung → chữ cho ô gõ (mỗi dòng một khung, nhãn `nhanKhung`). */
+export const chuCuaKhung = (khung: readonly KhungGio[]): string => khung.map(nhanKhung).join("\n");
+
+/** Chữ ô gõ → bộ khung đã kiểm (cùng luật, cùng câu báo với máy chủ: `kiemDanhSachKhung`). Dòng trống bỏ qua; dòng không tách được hai giờ thì báo sai dạng giờ. */
+export function docKhungTuChu(chu: string): { ok: true; khung: KhungGio[] } | { ok: false; loi: string } {
+  const dong = chu.split("\n").map((d) => d.trim()).filter((d) => d !== "");
+  return kiemDanhSachKhung(dong.map((d) => {
+    const m = /^(\S+)\s*[-–—]\s*(\S+)$/.exec(d);
+    return m ? { tu: m[1], den: m[2] } : { tu: d, den: "" };
+  }));
+}

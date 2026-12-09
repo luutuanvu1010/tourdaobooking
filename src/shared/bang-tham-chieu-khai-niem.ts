@@ -1743,6 +1743,24 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     trangThai: "da-chot",
     chuChon: "2026-12-08 (ADR-0243 mục «Chữ trên màn»; chủ dự án duyệt văn bản ADR-0243, nguyên văn «duyệt và thi công»; không chọn riêng từng chữ)",
   }),
+  KN({
+    ten: "Chung cho mọi điểm đến",
+    giaiNghia: "Giá trị cài đặt áp cho mọi điểm đến chưa đặt riêng (hôm nay: khung giờ đón và câu lưu ý). Là lựa chọn đầu của ô điểm đến ở màn cài đặt.",
+    khacVoi: "Khác giá trị riêng của một điểm đến: điểm đến đã đặt riêng thì không theo giá trị chung tới khi bấm «Quay về giá trị chung».",
+    chuDaLoai: [],
+    maNoiBo: ["destination_code IS NULL", "?diemDen=chung"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-09 (ADR-0254 bảng «Chữ trên màn», đã chốt 8/12 ở bản thiết kế điểm đến; chủ duyệt ADR-0254)",
+  }),
+  KN({
+    ten: "Dùng giá trị chung",
+    giaiNghia: "Dòng báo ở màn cài đặt: điểm đến đang chọn chưa có giá trị riêng (hoặc đã quay về chung) nên đang theo giá trị «Chung cho mọi điểm đến».",
+    khacVoi: "Là trạng thái, không phải nút. Nút đưa một điểm đến về trạng thái này là «Quay về giá trị chung».",
+    chuDaLoai: [],
+    maNoiBo: ["use_common", "rieng = false"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-09 (ADR-0254 bảng «Chữ trên màn», đã chốt 8/12 ở bản thiết kế điểm đến; chủ duyệt ADR-0254)",
+  }),
 ];
 
 /**
