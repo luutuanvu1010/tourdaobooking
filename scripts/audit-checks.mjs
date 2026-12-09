@@ -2717,8 +2717,10 @@ export const CHECKS = [
     // phải = 1. Cả hai dấu ghi ở cùng câu xác nhận bằng MỘT vị từ (`VE_BEN_DAT_HUONG` = `benDatLaDoiTacSql`); «Đổi khách» chụp lại dấu đối tác nhưng chỉ nhận bên đặt là đối tác.
     // Lọt qua chỉ khi SQL tay, Worker hoàn tác, hoặc đơn xác nhận ở bản 3.87 mà vai bên đặt bị gỡ trước lúc áp 0225 (câu điền dấu đối tác đọc vai lúc áp).
     code: "R-ORD-BD2",
-    what: "đơn mang dấu «phí đưa đón do bên đặt trả» = 1 mà dấu «đơn đối tác» khác 1",
-    sql: "SELECT count(*) FROM orders WHERE transfer_fee_on_booker = 1 AND booker_partner_snapshot IS NOT 1",
+    what: "đơn có phí đưa đón, mang dấu «phí đưa đón do bên đặt trả» = 1 mà dấu «đơn đối tác» khác 1",
+    // Chỉ đơn CÓ dòng phí > 0 (phán quyết B3-R23): B4-R10 cho đơn dấu 1 KHÔNG có phí đổi sang bên đặt không phải đối tác ở bản 3.87 — đơn đó không có tiền nào lệch.
+    sql: `SELECT count(*) FROM orders o WHERE o.transfer_fee_on_booker = 1 AND o.booker_partner_snapshot IS NOT 1
+      AND EXISTS (SELECT 1 FROM order_item i WHERE i.order_id = o.id AND i.line_kind = 'TRANSFER_FEE' AND i.line_total > 0)`,
     level: "fail",
     note: "ADR-0251 + ADR-0250 Đ4: phí đưa đón tính cho đối tác mà đơn không còn là đơn đối tác — trình chủ dự án, không tự sửa dữ liệu",
   },

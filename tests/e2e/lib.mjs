@@ -425,9 +425,12 @@ async function benDungDonCu() {
 export const truocMocBd1 = (duPhong) =>
   `COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ', julianday((SELECT cutoff_at FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1')) - 1.0 / 86400), ${duPhong})`;
 
+const CONG_PHI_CU = "(CASE WHEN subtotal = (SELECT COALESCE(SUM(line_total), 0) FROM order_item WHERE order_id = orders.id AND line_kind = 'SERVICE') THEN (SELECT COALESCE(SUM(line_total), 0) FROM order_item WHERE order_id = orders.id AND line_kind = 'TRANSFER_FEE') ELSE 0 END)";
 export async function xacNhanKhachLeCu(id, phienKeToan = null) {
   const at = new Date().toISOString();
-  await sql(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = ${truocMocBd1(`'${at}'`)}, updated_at = '${at}', booker_partner_snapshot = 0, partner_cash_only = 0 WHERE id = '${id}' AND status = 'draft'`);
+  // Gộp bản 4 (ADR-0251, B3-R23): đơn cũ theo LUẬT PHÍ CŨ — dấu phí 0, phí đưa đón nằm trong tổng; nháp đang để phí ngoài tổng (bên đặt tạm là đối tác) thì cộng lại.
+  await sql(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = ${truocMocBd1(`'${at}'`)}, updated_at = '${at}', booker_partner_snapshot = 0, partner_cash_only = 0,
+    transfer_fee_on_booker = 0, subtotal = subtotal + ${CONG_PHI_CU}, total = total + ${CONG_PHI_CU}, remaining_amount = remaining_amount + ${CONG_PHI_CU} WHERE id = '${id}' AND status = 'draft'`);
   if (phienKeToan) {
     const c = await call(phienKeToan, "POST", `/api/orders/${id}/chup-bu`, {});
     if (c.status !== 200 && c.status !== 201) throw new Error(`xacNhanKhachLeCu: chụp bù ${c.status} ${JSON.stringify(c.body)}`);

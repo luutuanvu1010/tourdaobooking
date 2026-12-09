@@ -609,9 +609,12 @@ export function world(tuyChon = {}) {
    * xác nhận bằng MỘT câu SQL (trigger 0184 / 0225 chỉ cho NULL → giá trị trong câu draft → confirmed), rồi `keToan` (nếu có) «Chụp bù» qua route thật ⇒ bản chụp NONE như lúc xác nhận
    * đơn khách lẻ cũ. Thiếu so với đường xác nhận thật: không vé, không chuyến, không khoản thu đặt cọc, không dòng nhật ký `confirmed`. Trả phản hồi chụp bù (hoặc null).
    */
+  const CONG_PHI_CU = "(CASE WHEN subtotal = (SELECT COALESCE(SUM(line_total), 0) FROM order_item WHERE order_id = orders.id AND line_kind = 'SERVICE') THEN (SELECT COALESCE(SUM(line_total), 0) FROM order_item WHERE order_id = orders.id AND line_kind = 'TRANSFER_FEE') ELSE 0 END)";
   async function xacNhanKhachLeCu(id, keToan = null) {
     const at = new Date().toISOString();
-    const r = sqlite.prepare(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = ${truocMocBd1("?2")}, updated_at = ?2, booker_partner_snapshot = 0, partner_cash_only = 0
+    // Gộp bản 4 (ADR-0251, B3-R23): đơn cũ theo LUẬT PHÍ CŨ — dấu phí 0, phí đưa đón nằm trong tổng; nháp đang để phí ngoài tổng (bên đặt tạm là đối tác) thì cộng lại.
+    const r = sqlite.prepare(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = ${truocMocBd1("?2")}, updated_at = ?2, booker_partner_snapshot = 0, partner_cash_only = 0,
+      transfer_fee_on_booker = 0, subtotal = subtotal + ${CONG_PHI_CU}, total = total + ${CONG_PHI_CU}, remaining_amount = remaining_amount + ${CONG_PHI_CU}
       WHERE id = ?1 AND status = 'draft'`).run(id, at);
     if (r.changes !== 1) throw new Error(`xacNhanKhachLeCu: đơn ${id} không còn nháp`);
     if (!keToan) return null;

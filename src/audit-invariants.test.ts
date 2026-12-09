@@ -6334,22 +6334,32 @@ test("R-PTY-SDT1 (ADR-0250 Đ6): hai hồ sơ cá nhân đang dùng cùng số c
   assert.equal(violations(db, c), base + 1, "hai hồ sơ đang dùng cùng số chính");
 });
 
-test("R-ORD-BD2 (ADR-0251 + ADR-0250 Đ4): dấu phí bên đặt trả = 1 mà dấu đơn đối tác khác 1 → đếm; hai dấu cùng 1, dấu phí 0 / trống → không", () => {
+test("R-ORD-BD2 (ADR-0251 + ADR-0250 Đ4; B3-R23): đơn có phí > 0, dấu phí bên đặt trả = 1 mà dấu đơn đối tác khác 1 → đếm; hai dấu cùng 1, dấu phí 0, đơn dấu 1 không phí → không", () => {
   const c = one("R-ORD-BD2");
   assert.equal(c.level, "fail");
   const db = build();
   assert.equal(violations(db, c), 0, "dữ liệu khoẻ");
+  // Dựng đơn đã xác nhận kèm dòng phí bằng SQL thẳng: gỡ hai khoá «đơn rời nháp không thêm dòng» (chỉ trong CSDL thử của bài này).
+  db.exec("DROP TRIGGER order_service_frozen_insert; DROP TRIGGER order_item_frozen_insert");
   db.exec(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-bd2', 'PERSON', 'Bên Đặt', 1, '${T1}', '${T1}')`);
-  const don = (id: string, phi: number | null, doiTac: number | null) =>
+  const don = (id: string, phi: number | null, doiTac: number | null, tienPhi: number) => {
     db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, booker_party_id, booker_partner_snapshot, transfer_fee_on_booker, confirmed_at, created_at, updated_at)
       VALUES (?, ?, 's-an', 'confirmed', 'K', '0900000009', 'pty-bd2', ?, ?, ?, ?, ?)`).run(id, `TD-${id}`, doiTac, phi, T1, T1, T1);
-  don("bd2-dung", 1, 1);
-  don("bd2-cu", 0, 0);
-  don("bd2-phi0", 0, 1);
-  assert.equal(violations(db, c), 0, "hai dấu cùng 1; dấu phí 0 với mọi dấu đối tác");
-  don("bd2-lech", 1, 0);
-  don("bd2-trong", 1, null);
-  assert.equal(violations(db, c), 2, "dấu phí 1 mà dấu đối tác 0 hoặc trống");
+    if (tienPhi === 0) return;
+    db.prepare("INSERT INTO order_service (id, order_id, sort_order, catalog_code, name, unit, pax_adult) VALUES (?, ?, 0, 'S1', 'Tour', 'perPax', 1)").run(`${id}-sv`, id);
+    db.prepare(`INSERT INTO ord_transfer_leg (id, order_id, order_service_id, direction, pickup_date, pickup_place, created_at, updated_at) VALUES (?, ?, ?, 'OUT', '2026-12-10', 'KS A', ?, ?)`)
+      .run(`${id}-l`, id, `${id}-sv`, T1, T1);
+    db.prepare(`INSERT INTO order_item (id, order_id, description, quantity, unit_price, line_total, line_kind, transfer_leg_id, fee_kind, fee_source, fee_choice)
+      VALUES (?, ?, 'Phí đưa đón', 1, ?, ?, 'TRANSFER_FEE', ?, 'PER_PAX', 'CHON', 'SO_KHAC')`).run(`${id}-f`, id, tienPhi, tienPhi, `${id}-l`);
+  };
+  don("bd2-dung", 1, 1, 50_000);
+  don("bd2-cu", 0, 0, 50_000);
+  don("bd2-phi0", 0, 1, 50_000);
+  don("bd2-khong-phi", 1, 0, 0); // B4-R10: đơn dấu 1 không phí đổi sang bên đặt không phải đối tác ở bản 3.87 — không lệch tiền
+  assert.equal(violations(db, c), 0, "hai dấu cùng 1; dấu phí 0; đơn dấu 1 không có phí");
+  don("bd2-lech", 1, 0, 50_000);
+  don("bd2-trong", 1, null, 50_000);
+  assert.equal(violations(db, c), 2, "có phí, dấu phí 1 mà dấu đối tác 0 hoặc trống");
 });
 
 test("R-PRC-MM1 (ADR-0250 Đ1): «Khách lẻ» chưa gán cấp → 1; gán cấp chưa có mức «mọi dịch vụ» → 1; có mức «mọi dịch vụ» đang hiệu lực → 0; mức đã đóng → 1", () => {

@@ -27,6 +27,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Người mua lần đầu: chạm «＋ Thêm đối tác mới», điền tên và số; khi lưu, Nền tảng tạo hồ sơ mang vai «Khách lẻ», số đã có hồ sơ thì dùng lại." },
       { kind: "moi", text: "Chọn đối tác xong, tên và số khách tự điền; ô đã sửa tay thì giữ, có nút «Điền lại theo đối tác». Hồ sơ nhận số điện thoại nước ngoài dạng +mã nước." },
       { kind: "doi", text: "Đơn đã xác nhận giữ nguyên là đơn đối tác hay không như lúc xác nhận, kể cả khi hồ sơ được gắn hay gỡ vai đối tác về sau." },
+      { kind: "doi", text: "Đơn của người mua lần đầu cũng là đơn đối tác: biên nhận và mã QR của khách không còn phí đưa đón; phí đưa đón thành khoản «Khách lẻ» trả Công ty." },
     ],
   },
   {
