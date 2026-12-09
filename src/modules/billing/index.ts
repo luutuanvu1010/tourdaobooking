@@ -18,7 +18,7 @@ import { dongTien } from "../../shared/tra-sau";
 import { docGhiChuKy, khoaKyStatements, kiemKhoaKy, thangDaKhoa } from "../ky-so";
 import { auditStatement } from "../audit";
 import { hoSoTrongThungRac } from "../parties";
-import { donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon } from "../orders";
+import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon } from "../orders";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
 import { donDaXoaTrong, nhanDonDaXoa } from "./don-da-xoa";
@@ -47,9 +47,9 @@ import { phanDinhTheoId } from "./phan-dinh-repo";
 import { danhSachTuGhi, soChuaSoat, soatTuGhi } from "./tu-ghi";
 import { anhChoXoa, anhCuaKhoan, quyetXoaAnhStatement } from "./bien-lai-repo";
 import { BANG_NOP, xoaBienLaiKhoiKho } from "./kho-bien-lai";
-import { ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type DonNop } from "./khoan-nop";
+import { doiTacTuGhiDuoc, ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type DonNop } from "./khoan-nop";
 import { anhCuaKhoanNop, anhNopChoXoa, benDatCuaDon, benDatNhieuDon, nopChoTatCa, quyetXoaAnhNopStatement } from "./khoan-nop-repo";
-import { coPhieuNopTien, laTaiKhoanDoiTac } from "../../shared/cong-no-dai-ly";
+import { coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat } from "../../shared/cong-no-dai-ly";
 import { NHAN_THU_HO_TIEN_MAT, keToanThuan, nhanNoDoiTac } from "../../shared/no-doi-tac-ke-toan";
 import { CAU_BIEN_LAI_QUA_CO, LY_DO_GO_BIEN_LAI, TOI_DA_THAN_KHOAN_THU_CO_ANH } from "../../shared/bien-lai";
 import { CHUA_TAI_DUOC_SAU_MS, dauPhanHoiTepChung } from "../../shared/tep-dinh-kem";
@@ -168,6 +168,8 @@ const donCuaPhieu = async (db: D1Database, id: string): Promise<string | null> =
 // ADR-0182 phần B — khoản nộp của đại lý.
 const NOP_NOT_FOUND = () => error(404, "not_found", "Không tìm thấy khoản nộp này.");
 const KHONG_GHI_NOP = () => error(403, "forbidden", "Tài khoản này không ghi được khoản nộp cho đơn này. Chỉ đại lý đặt đơn ghi được, trên phiếu công nợ của đơn.");
+/** Phán quyết B2-R13 (8/12): câu riêng của route ghi thay (ADR-0246 Đ3); route của đối tác giữ `KHONG_GHI_NOP`. */
+const KHONG_GHI_THAY = () => error(403, "forbidden", "Tài khoản này không ghi thay được khoản nộp cho đơn này.");
 const KHONG_QUYET_NOP = () => error(403, "forbidden", "Chỉ Kế toán và Quản trị hệ thống xác nhận hay từ chối được khoản nộp của đại lý.");
 const KHONG_XEM_NOP = () => error(403, "forbidden", "Tài khoản này không được xem khoản nộp của đại lý.");
 /** Đơn của lệnh khoản nộp: trạng thái / mốc giao (orders `thongTinGiaoDon`) + bên đặt (view công bố `v_ord_order_booker`). null = đơn lạ. */
@@ -350,6 +352,27 @@ export const billingModule: AppModule = {
       baoThayDoi({ orderId: id, thayDoi: "tien" });
       return json({ ok: true, id: kq.value.id, ...(kq.value.bienLaiChuaTaiXong ? { bienLaiChuaTaiXong: true } : {}) }, 201, { location: trangDon(id) });
     }),
+    // ADR-0246 Đ3: văn phòng ghi thay «đối tác đã chuyển tiền» — cổng `office`, cùng khuôn thân với route của đối tác ở trên (route đó không đổi). Thứ tự: cỡ thân → mã → đơn →
+    // nháp của người khác 404 → ô `dai-ly.nop.ghi-thay` theo đơn (Bán hàng: người lập hoặc người phụ trách — `isAssigned`, KHÔNG Bán hàng phụ trách) + `lamThayBenDat` (không giữ quyền
+    // Đối tác; đơn không do tài khoản Đối tác bên đặt đang hoạt động tự lập — `doiTacTuGhiDuoc`) + đơn có bên đặt (403) → phần thương mại → `ghiKhoanNop` với người nộp = bên đặt.
+    route("POST", "/api/orders/:id/khoan-nop-thay", "office", async ({ env, request, params, staff, isAssigned, baoThayDoi, chanGhiDonDaXoa, benDangThayMat }) => {
+      if (Number(request.headers.get("content-length") ?? "0") > TOI_DA_THAN_KHOAN_THU_CO_ANH) return QUA_CO_THAN_BIEN_LAI();
+      const id = params.id!;
+      if (!UUID_RE.test(id)) return NOT_FOUND();
+      const don = await donNop(env.DB, id);
+      if (!don) return NOT_FOUND();
+      { const chan = await chanGhiNhapCuaDon(env.DB, id, staff, benDangThayMat, NOT_FOUND); if (chan) return chan; } // ADR-0213 Đ3.4: cổng ghi nháp chung (nháp người khác 404)
+      const duocGiao = await isAssigned(id);
+      if (!can(staff, "dai-ly.nop.ghi-thay", { ownerId: don.ownerId, assigned: duocGiao }) || don.bookerPartyId === null) return KHONG_GHI_THAY();
+      if (!lamThayBenDat({ nguoi: staff, nguoiLapId: don.ownerId, duocGiao, doiTacTuGhi: await doiTacTuGhiDuoc(env.DB, don.ownerId, don.bookerPartyId) })) return KHONG_GHI_THAY();
+      // Cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): route mới «qua cổng», không vào nhóm miễn (MIEN_CONG_DON_DA_XOA chỉ co lại) — đơn ở Thùng rác ⇒ 410, khôi phục rồi mới ghi thay.
+      { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; }
+      const phan = await phanThuongMaiCuaDon(env.DB, id);
+      const kq = await ghiKhoanNop(env.DB, { don, phan, raw: await readJson(request), ai: nguoiGoi(staff), kho: env.BIEN_LAI, thay: { benDat: don.bookerPartyId } });
+      if (!kq.ok) return kq.res;
+      baoThayDoi({ orderId: id, thayDoi: "tien" });
+      return json({ ok: true, id: kq.value.id, ...(kq.value.bienLaiChuaTaiXong ? { bienLaiChuaTaiXong: true } : {}) }, 201, { location: trangDon(id) });
+    }),
     // Xem ảnh biên lai của khoản nộp (khuôn route xem ảnh khoản thu, ADR-0196 Đ6): sec-fetch-site → 503 kho → mã → đơn → ô xem (403) → ảnh thuộc khoản nộp CỦA ĐÚNG đơn, đã lưu,
     // chưa quyết xoá (mọi cách hỏng ⇒ CÙNG một 404) → GHI NHẬT KÝ chỉ mã → đọc kho → thân + header no-store, nosniff, CSP sandbox.
     route("GET", "/api/orders/:id/khoan-nop/:nopId/bien-lai", "orders", async ({ request, env, staff, params, laQuanLyCuaBen, tuCachCuaToi }) => {
@@ -442,7 +465,7 @@ export const billingModule: AppModule = {
       const daXoa = await donDaXoaTrong(env.DB, ds.map((r) => r.order_id)); // ADR-0165 Đ3: khoản nộp giữ nguyên, kèm «Đơn đã xoá»
       return json({
         ds: ds.map((r) => ({
-          id: r.id, orderId: r.order_id, maDon: r.order_code ?? "", daiLy: r.dai_ly ?? "Đại lý", soTien: r.amount, ngayChuyen: r.transfer_date, ghiLuc: r.created_at, coCongTyCho: r.co_cong_ty_cho === 1,
+          id: r.id, orderId: r.order_id, maDon: r.order_code ?? "", daiLy: r.dai_ly ?? "Đại lý", soTien: r.amount, ngayChuyen: r.transfer_date, ghiLuc: r.created_at, coCongTyCho: r.co_cong_ty_cho === 1, khachDaTraKem: r.khach_da_tra_kem ?? null,
           ...nhanDonDaXoa(daXoa, r.order_id),
         })),
       } satisfies KhoanNopChoResponse);
@@ -1292,6 +1315,8 @@ export { cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu } from "./tra-sau-dic
 export { phieuCongNoCuaDon } from "./cong-no-dai-ly";
 // ADR-0182 phần B: số của phiếu kèm phần khoản nộp + DTO khoản nộp — route phiếu của receipt gọi SAU `xemDuocPhieuCongNo`. KHÔNG tự kiểm quyền.
 export { khoanNopDto, soNopCuaDon } from "./khoan-nop";
+// ADR-0246 Đ1: «đối tác tự ghi được» theo NGƯỜI LẬP đơn — route phiếu của receipt (receipt không import staff) và route ghi thay dùng chung. KHÔNG tự kiểm quyền.
+export { doiTacTuGhiDuoc } from "./khoan-nop";
 /** ADR-0181 Đ2 (b): hồ sơ có dòng hạn mức ĐANG MỞ (không xét vai) — gốc lắp ráp tiêm cho đường gỡ vai (parties, accounts) để chỉ nối câu đóng khi cần. */
 export const coHanMucTraSauMo = (db: D1Database, partyId: string): Promise<boolean> => hanMucDangMo(db, partyId);
 /**

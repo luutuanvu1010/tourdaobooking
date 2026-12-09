@@ -5,10 +5,10 @@ import type { PhieuCongNoResponse, QrKhongCoResponse, QrThanhToanResponse, Recei
 import { UUID_RE, error, json } from "../../shared/http";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { can, seesOnlyAssignedOrders } from "../../shared/permissions";
-import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, laTaiKhoanDoiTac, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
+import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { route, type AppModule } from "../../shared/router";
 import { donDaGuiLen, ketQuaXemDon } from "../../shared/xem-don-nhap";
-import { congTyNhanTienKhach, khoanNopDto, soNopCuaDon, soTienBienNhan, soTienChoQr } from "../billing";
+import { congTyNhanTienKhach, doiTacTuGhiDuoc, khoanNopDto, soNopCuaDon, soTienBienNhan, soTienChoQr } from "../billing";
 import { congTyChoBienNhan } from "../company";
 import { donChoBienNhan, donThanhVienCungToChuc, donTrongThungRac, hienRiengPhiDonBienNhan, nguoiLapDoiTacThuan, phanThuongMaiCuaDon } from "../orders";
 import { taiKhoanNhanTienHienHanh } from "../parties";
@@ -101,7 +101,11 @@ export const receiptModule: AppModule = {
       if (xem !== "ok") return xem === "404" || (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? NOT_FOUND() : FORBIDDEN_VIEW(); // Q3 (chủ 17/11): thành viên cùng tổ chức ⇒ 404
       // ADR-0213 Đ5 (Task 11 vòng sửa 1): phiếu của tổ chức mở cho người quản lý có hiệu lực KỂ CẢ khi chính họ lập đơn thay mặt tổ chức (hồ sơ phiên ≠ bên đặt). Hồ sơ phiên = bên đặt ⇒ không hỏi thêm.
       const qlPhieu = quanLyBenDat || (staff.partyId !== order.bookerPartyId && (await laQuanLyCuaBen(order.bookerPartyId)));
-      if (!xemDuocPhieuCongNo(staff, order.bookerPartyId, qlPhieu)) return FORBIDDEN_VIEW();
+      // ADR-0246 Đ2: ai làm thay bên đặt được ở đơn này (ô `dai-ly.nop.ghi-thay` + `lamThayBenDat`; `assigned` = người phụ trách, không phải Bán hàng phụ trách) thì xem được phiếu
+      // và danh sách khoản nộp của đơn. Đơn không có bên đặt ⇒ không làm thay.
+      const lamThay = order.bookerPartyId !== null && can(staff, "dai-ly.nop.ghi-thay", { ownerId: order.staffId, assigned })
+        && lamThayBenDat({ nguoi: staff, nguoiLapId: order.staffId, duocGiao: assigned, doiTacTuGhi: await doiTacTuGhiDuoc(env.DB, order.staffId, order.bookerPartyId) });
+      if (!xemDuocPhieuCongNo(staff, order.bookerPartyId, qlPhieu) && !lamThay) return FORBIDDEN_VIEW();
       if (order.status !== "confirmed") return error(409, "phieu_requires_confirmed", CAU_PHIEU_CHUA_XAC_NHAN);
       const so = await soNopCuaDon(env.DB, { id: order.id, bookerPartyId: order.bookerPartyId, status: order.status });
       if (!so) return error(409, "khong_phai_don_dai_ly", "Đơn này không phải đơn đại lý, không có phiếu công nợ.");
@@ -109,9 +113,10 @@ export const receiptModule: AppModule = {
       // khoản nộp + trạng thái ảnh chỉ cho người giữ ô `dai-ly.nop.xem` (Đối tác: chính phạm vi phiếu).
       const ghiDuoc = coPhieuNopTien({ nguoi: staff, partyId: staff.partyId, bookerPartyId: order.bookerPartyId, laDonDaiLy: true }) && can(staff, "dai-ly.nop.ghi", { ownerId: staff.id })
         && so.nopCho === 0 && so.tran > 0;
-      const xemKhoan = laTaiKhoanDoiTac(staff) ? can(staff, "dai-ly.nop.xem", { ownerId: staff.id, quanLyBenDat }) : can(staff, "dai-ly.nop.xem");
+      const ghiThay = lamThay && so.nopCho === 0 && so.tran > 0;
+      const xemKhoan = (laTaiKhoanDoiTac(staff) ? can(staff, "dai-ly.nop.xem", { ownerId: staff.id, quanLyBenDat }) : can(staff, "dai-ly.nop.xem")) || lamThay;
       const nop = {
-        nopCho: so.nopCho, congTyCho: so.phieu.congTyCho, tran: so.tran, ghiDuoc, khachDaTra: ghiDuoc ? (order.deliveredAt ? 0 : so.khachDaTra) : null,
+        nopCho: so.nopCho, congTyCho: so.phieu.congTyCho, tran: so.tran, ghiDuoc, ghiThay, khachDaTra: ghiDuoc || ghiThay ? (order.deliveredAt ? 0 : so.khachDaTra) : null,
         xacNhanDuoc: !laTaiKhoanDoiTac(staff) && can(staff, "dai-ly.nop.xac-nhan"), khoan: xemKhoan ? await khoanNopDto(env.DB, so.khoan, staff.id, !laTaiKhoanDoiTac(staff) && can(staff, "dai-ly.nop.xac-nhan")) : [],
       };
       const tk = so.tran > 0 ? await taiKhoanNhanTienHienHanh(env.DB) : null;

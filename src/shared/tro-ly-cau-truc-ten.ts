@@ -106,6 +106,7 @@ export const TEN_THAO_TAC: Readonly<Record<OperationCode, TenLoiThuong>> = {
   "dai-ly.nop.ghi": { ten: "gửi khoản nộp kèm biên lai", moTa: "Bấm «Đã chuyển tiền» trên Phiếu công nợ với Tour Đảo của đơn mình đặt, kèm ảnh biên lai." },
   "dai-ly.nop.xac-nhan": { ten: "xác nhận khoản nộp của đại lý", moTa: "Đối chiếu với tài khoản ngân hàng rồi xác nhận hoặc từ chối khoản nộp đại lý gửi; khoản đã xác nhận được trừ vào công nợ." },
   "dai-ly.nop.xem": { ten: "xem khoản nộp của đại lý", moTa: "Xem khoản nộp và ảnh biên lai trên Phiếu công nợ với Tour Đảo." },
+  "dai-ly.nop.ghi-thay": { ten: "ghi đối tác đã chuyển tiền", moTa: "Ghi thay đối tác khoản tiền họ đã chuyển cho Tour Đảo, kèm ảnh biên lai, với đơn mà đối tác không tự ghi được; Kế toán khác người ghi xác nhận." },
   "payment.refund": { ten: "ghi hoàn tiền cho khách", moTa: "Ghi khoản trả lại khách trong sổ." },
   "order.handover": { ten: "bấm Xác nhận khách đã trả đủ", moTa: "Báo đơn đã phục vụ xong và đã thu đủ tiền." },
   "order.complete": { ten: "bấm Hoàn thành", moTa: "Kế toán chốt đơn sau khi đối chiếu tiền." },

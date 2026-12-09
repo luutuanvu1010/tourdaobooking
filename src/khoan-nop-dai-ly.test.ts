@@ -4,12 +4,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { seedStaff } from "../tests/audit/harness.mjs";
+import { app, seedStaff } from "../tests/audit/harness.mjs";
 import { doNhatKyHang } from "../tests/audit/nhat-ky-hang.mjs";
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
-import { A, ACC, ADM, LAI, PARTNER, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
+import { A, ACC, ADM, B, H, INTERN, LAI, PARTNER, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
 import { donTruocNgayAp } from "../tests/audit/chi-tien-mat.mjs";
-import { CAU_CO_KHOAN_CHO, CAU_QUYET_TOAN_TRUNG } from "./shared/cong-no-dai-ly.ts";
+import { CAU_CO_KHOAN_CHO, CAU_QUYET_TOAN_TRUNG, NUT_GHI_THAY } from "./shared/cong-no-dai-ly.ts";
+import { AUDIT_ACTIONS } from "./shared/audit-actions.ts";
 
 const BEN = `pty-${PARTNER}`;
 const ACC2 = "45454545-4545-4545-8545-454545454545";
@@ -481,4 +482,479 @@ test("T2(a) «huỷ dòng sổ» trên dòng quyết toán của khoản nộp �
   assert.equal(r.json.error.code, "remittance_line_needs_approval");
   assert.equal(Number(w.q("SELECT count(*) n FROM bil_debt_line")[0].n), dem, "không dòng đảo nào được ghi");
   assert.equal(trangThaiNop(w, nid), "CONFIRMED");
+});
+
+// ---- ADR-0246 Đ1 (chủ duyệt 8/12/2026): «đối tác tự ghi được» tính theo NGƯỜI LẬP đơn, tài khoản phải CÒN HOẠT ĐỘNG ----
+test("doiTacTuGhiDuoc: người lập là tài khoản Đối tác đang hoạt động có hồ sơ là bên đặt ⇒ true; ngưng, hồ sơ khác, văn phòng lập giùm, lai Kế toán + Đối tác, bên đặt null, mã lạ ⇒ false", async () => {
+  const w = setup();
+  const LAI_KT = "46464646-4646-4646-8646-464646464646";
+  seedStaff(w.sqlite, { id: LAI_KT, phone: "0900000046", name: "Lai Kế toán", perms: ["ACCOUNTING", "PARTNER"] });
+  const f = (nguoiLap: string, ben: string | null): Promise<boolean> => app.doiTacTuGhiDuoc(w.env.DB, nguoiLap, ben);
+  assert.equal(await f(PARTNER, BEN), true, "Đối tác đang hoạt động, hồ sơ là bên đặt");
+  assert.equal(await f(PARTNER, `pty-${A}`), false, "hồ sơ khác bên đặt");
+  assert.equal(await f(A, BEN), false, "Bán hàng lập giùm, kể cả khi bên đặt có tài khoản Đối tác đang hoạt động");
+  assert.equal(await f(LAI_KT, `pty-${LAI_KT}`), false, "lai Kế toán + Đối tác giữ ledger.write ⇒ không phải tài khoản Đối tác");
+  assert.equal(await f(PARTNER, null), false, "bên đặt null");
+  assert.equal(await f("00000000-0000-4000-8000-000000000000", BEN), false, "mã người lập không tồn tại");
+  w.sqlite.prepare("UPDATE staff SET active = 0 WHERE id = ?").run(PARTNER);
+  assert.equal(await f(PARTNER, BEN), false, "cùng tài khoản đó đã ngưng");
+});
+
+// ---- ADR-0246 Đ1–Đ3 (chủ duyệt 8/12/2026; kế hoạch bản 2 Task 2): văn phòng xem phiếu và ghi thay «đối tác đã chuyển tiền» ----
+// Số theo đơn ví dụ của tệp này (ZA1 2 × 500.000 = 1.000.000; hoa hồng vai «Đại lý du lịch» 100.000/khách ⇒ giá đại lý 800.000) thay cho 1.000.000 / 10% của kế hoạch.
+const BEN_LE = "pty-a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1"; // id hồ sơ dạng UUID (máy chủ chỉ nhận PARTY_ID_RE)
+const BEN_TC = "pty-b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2";
+const AT0 = "2026-01-01T00:00:00.000Z";
+/** Hồ sơ bên đặt KHÔNG có tài khoản, mở vai `vai` (mặc định «Đại lý du lịch» — vai được hưởng). */
+function benKhongTaiKhoan(w: W, id: string, kind: "PERSON" | "ORGANIZATION" = "PERSON", vai = "TRAVEL_AGENCY"): void {
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)").run(id, kind, kind === "PERSON" ? "Ba" : "Công ty Lữ Hành Thử", AT0, AT0); // tên hiển thị cá nhân = họ tên (luật R-N1-3)
+  if (kind === "PERSON") w.sqlite.prepare("INSERT INTO pty_person (party_id, given_name, created_at, updated_at) VALUES (?, 'Ba', ?, ?)").run(id, AT0, AT0);
+  else w.sqlite.prepare("INSERT INTO pty_organization (party_id, legal_name, created_at, updated_at) VALUES (?, 'Công ty Lữ Hành Thử', ?, ?)").run(id, AT0, AT0);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, location_id, valid_from_date, created_at, updated_at) VALUES (?, ?, ?, NULL, '2026-01-01', ?, ?)").run(`r-${id}-${vai}`, id, vai, AT0, AT0);
+}
+/** Đơn văn phòng lập (Bán hàng `as`) cho bên đặt `ben`, đã xác nhận. */
+async function donVanPhong(w: W, ben: string, as = A): Promise<string> {
+  const r = await w.call("POST", "/api/orders", { as, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: ben, paymentTerm: "PREPAID", services: [svc("ZA1", inDays(3))] } });
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id as string;
+  const c = await w.call("POST", `/api/orders/${id}/status`, { as, body: { status: "confirmed" } });
+  assert.equal(c.status, 200, c.text);
+  return id;
+}
+const ghiThay = (w: W, id: string, soTien: number, khachDaTra: number, as = A, them: Record<string, unknown> = {}) =>
+  w.call("POST", `/api/orders/${id}/khoan-nop-thay`, { as, body: { soTien, ngayChuyen: homNay(), khachDaTra, bienLai: anh(), ...them } });
+const phieuR = (w: W, id: string, as: string) => w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as });
+/** Đặt người phụ trách của đơn (mỗi đơn một dòng mở: đóng dòng đang mở trước). */
+const nguoiPhuTrach = (w: W, id: string, staffId: string) => {
+  w.sqlite.prepare("UPDATE dsp_assignment SET valid_to_at = ?, updated_at = ? WHERE order_id = ? AND valid_to_at IS NULL").run(AT0, AT0, id);
+  return w.sqlite.prepare(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, NULL, ?, NULL)`)
+    .run(crypto.randomUUID(), id, `pty-${staffId}`, AT0, AT0, AT0);
+};
+const dem = (w: W, bang: string, id: string): number => Number(w.q(`SELECT count(*) n FROM ${bang} WHERE ${bang === "bil_receipt_recon" ? "receipt_id IN (SELECT id FROM bil_payment_receipt WHERE order_id = ?)" : "order_id = ?"}`, id)[0].n);
+
+test("ADR-0246 (a)(b)(c): Bán hàng lập đơn cho bên đặt chưa có tài khoản xem phiếu, ghi thay một lô (người nộp = bên đặt, lời khai «Khách đã trả đối tác» có dấu chờ, chưa dòng giữ hộ), mở lại thấy khoản chờ", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  const p = await phieuR(w, id, A);
+  assert.equal(p.status, 200, p.text);
+  assert.equal(p.json.phieu.tong, 800_000);
+  assert.deepEqual([p.json.phieu.nop.ghiThay, p.json.phieu.nop.ghiDuoc, p.json.phieu.nop.khachDaTra, p.json.phieu.nop.tran], [true, false, 1_000_000, 800_000]);
+  assert.match(p.json.phieu.qr.noiDung, /^DL/);
+  const dongTruoc = dem(w, "bil_debt_line", id);
+  const r = await ghiThay(w, id, 800_000, 1_000_000);
+  assert.equal(r.status, 201, r.text);
+  assert.ok(String(r.headers.get("location") ?? "").includes(id), "Location trỏ trang đơn");
+  const nop = w.q("SELECT status_code s, agent_party_id ben, created_by nguoi, created_at luc FROM bil_agent_remittance WHERE order_id = ?", id);
+  assert.deepEqual(nop.map((x: any) => [x.s, x.ben, x.nguoi]), [["PENDING", BEN_LE, A]]);
+  const thu = w.q("SELECT id, amount, collector_role_code vai, collector_party_id ben, created_at luc FROM bil_payment_receipt WHERE order_id = ?", id);
+  assert.deepEqual(thu.map((x: any) => [x.amount, x.vai, x.ben]), [[1_000_000, "BOOKER", BEN_LE]]);
+  assert.equal(thu[0].luc, nop[0].luc, "khoản «Khách đã trả đối tác» và khoản nộp dùng CHUNG một mốc created_at (Task 3 nhận ra cặp bằng mốc này)");
+  assert.deepEqual(w.q("SELECT kind_code k FROM bil_receipt_recon WHERE receipt_id = ?", thu[0].id).map((x: any) => x.k), ["DECLARED"], "lời khai bên kia: có dấu chờ, chưa CONFIRMED");
+  assert.equal(dem(w, "bil_debt_line", id), dongTruoc, "chưa dòng giữ hộ nào");
+  const hanhDong = w.q("SELECT action FROM audit_log WHERE order_id = ?", id).map((x: any) => x.action);
+  assert.ok(hanhDong.includes("agent_remittance_recorded_for"));
+  assert.ok(!hanhDong.includes("agent_remittance_recorded"));
+  assert.equal(AUDIT_ACTIONS.agent_remittance_recorded_for.label, NUT_GHI_THAY, "nhãn nhật ký dùng đúng chữ nút");
+  const p2 = (await phieuR(w, id, A)).json.phieu;
+  assert.equal(p2.nop.ghiThay, false, "đang có khoản chờ");
+  assert.equal(p2.nop.khoan.length, 1);
+  assert.equal(p2.nop.khoan[0].trangThai, "PENDING");
+});
+
+test("ADR-0246 (d)(e)(f): Bán hàng khác 403 kể cả khi là «Bán hàng phụ trách»; người phụ trách lai Bán hàng + HDV 200; HDV, Thực tập, Quản trị, lai Bán hàng + Đối tác 403", async () => {
+  const w = await dung();
+  const C = "47474747-4747-4747-8747-474747474747";
+  seedStaff(w.sqlite, { id: C, phone: "0900000047", name: "Lai Bán HDV", perms: ["SALES", "FIELD"] });
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  assert.equal((await phieuR(w, id, B)).status, 403);
+  assert.equal((await ghiThay(w, id, 800_000, 1_000_000, B)).status, 403);
+  w.sqlite.prepare(`INSERT INTO dsp_sales_owner (id, order_id, party_id, valid_from_at, valid_to_at, created_at, created_by, updated_at, updated_by, closed_by) VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, NULL, NULL)`)
+    .run(crypto.randomUUID(), id, `pty-${B}`, AT0, AT0, AT0);
+  assert.equal((await phieuR(w, id, B)).status, 403, "Bán hàng phụ trách (ADR-0142) KHÔNG xem phiếu");
+  assert.equal((await ghiThay(w, id, 800_000, 1_000_000, B)).status, 403, "Bán hàng phụ trách KHÔNG ghi thay");
+  nguoiPhuTrach(w, id, C);
+  const pc = await phieuR(w, id, C);
+  assert.equal(pc.status, 200, pc.text);
+  assert.equal(pc.json.phieu.nop.ghiThay, true);
+  for (const ai of [H, LAI]) {
+    nguoiPhuTrach(w, id, ai);
+    assert.equal((await ghiThay(w, id, 800_000, 1_000_000, ai)).status, 403, `${ai} đang phụ trách đơn`);
+  }
+  for (const ai of [INTERN, ADM]) assert.equal((await ghiThay(w, id, 800_000, 1_000_000, ai)).status, 403, ai);
+  assert.equal(w.q("SELECT count(*) n FROM bil_agent_remittance")[0].n, 0);
+});
+
+test("ADR-0246 (g1)(g2)(g3): đơn do tài khoản Đối tác bên đặt tự lập ⇒ không ai ghi thay; ngưng tài khoản đó ⇒ Kế toán ghi thay được; đơn Bán hàng lập giùm Đối tác đang hoạt động ⇒ ghi thay được, đối tác ghi thêm thì 409", async () => {
+  const w = await dung();
+  const id = await donDaiLy(w);
+  assert.equal((await ghiThay(w, id, 800_000, 1_000_000, ACC)).status, 403, "(g1) Kế toán");
+  assert.equal((await phieuR(w, id, ACC)).json.phieu.nop.ghiThay, false);
+  const giup = await donVanPhong(w, BEN);
+  const pa = await phieuR(w, giup, A);
+  assert.equal(pa.status, 200, pa.text);
+  assert.equal(pa.json.phieu.nop.ghiThay, true, "(g3)");
+  assert.equal((await ghiThay(w, giup, 800_000, 1_000_000, A)).status, 201, "(g3) Bán hàng ghi thay");
+  const dt = await ghiNop(w, giup, 800_000, 0);
+  assert.equal(dt.status, 409, `(g3) đối tác ghi thêm khi còn khoản chờ: ${dt.text}`);
+  assert.equal(dt.json.error.code, "nop_dang_cho");
+  w.sqlite.prepare("UPDATE staff SET active = 0 WHERE id = ?").run(PARTNER);
+  const g2 = await ghiThay(w, id, 800_000, 1_000_000, ACC);
+  assert.equal(g2.status, 201, `(g2) ${g2.text}`);
+});
+
+test("ADR-0246 (h): đơn đã «Khách đã trả đủ» ⇒ «Khách đã trả đối tác» = 0, ghi thay không sinh khoản thu; khách trả thẳng Công ty 400.000 ⇒ 600.000; số gửi lệch ⇒ 409 stale", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: ACC, body: { soTien: 1_000_000, hinhThuc: "CASH", nguoiThu: "ben_dat" } })).status, 201);
+  w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(0), id);
+  const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} });
+  assert.equal(g.status, 200, g.text);
+  const p = (await phieuR(w, id, A)).json.phieu;
+  assert.equal(p.nop.khachDaTra, 0);
+  const soThu = dem(w, "bil_payment_receipt", id);
+  const r = await ghiThay(w, id, p.nop.tran, 0);
+  assert.equal(r.status, 201, r.text);
+  assert.equal(dem(w, "bil_payment_receipt", id), soThu, "X = 0 ⇒ không khoản thu kèm");
+  const id2 = await donVanPhong(w, BEN_LE);
+  assert.equal((await w.call("POST", `/api/orders/${id2}/payments`, { as: ACC, body: { soTien: 400_000, hinhThuc: "CASH", nguoiThu: "cong_ty" } })).status, 201);
+  assert.equal((await phieuR(w, id2, A)).json.phieu.nop.khachDaTra, 600_000);
+  const lech = await ghiThay(w, id2, 400_000, 1_000_000);
+  assert.equal(lech.status, 409, lech.text);
+  assert.equal(lech.json.error.code, "stale");
+});
+
+test("ADR-0246 (i): bên đặt là tổ chức ⇒ ghi thay 201; lần hai khi còn khoản chờ ⇒ nop_dang_cho; quyết toán «nộp» tay ⇒ 409; nhật ký không có dãy 8 chữ số", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_TC, "ORGANIZATION");
+  const id = await donVanPhong(w, BEN_TC);
+  const r = await ghiThay(w, id, 800_000, 1_000_000, A, { ghiChu: "0912345678", lyDo: "gọi 0912345678" });
+  assert.equal(r.status, 201, r.text);
+  const lan2 = await ghiThay(w, id, 100_000, 0);
+  assert.equal(lan2.status, 409, lan2.text);
+  assert.equal(lan2.json.error.code, "nop_dang_cho");
+  const qt = await w.call("POST", "/api/ledger/settlements", { as: ACC, body: { chieu: "nop", partyId: BEN_TC, phanBo: [{ orderId: id, soTien: 800_000 }] } });
+  assert.equal(qt.status, 409, qt.text);
+  assert.equal(qt.json.error.message, CAU_QUYET_TOAN_TRUNG);
+  // Mã ảnh (8 ký tự hex ngẫu nhiên) có thể toàn chữ số: bỏ đúng cụm «ảnh xxxxxxxx» trước khi soi (đỏ giả kiểu R7b).
+  for (const d of w.q("SELECT detail FROM audit_log WHERE order_id = ?", id)) assert.doesNotMatch(String(d.detail ?? "").replace(/ảnh [0-9a-f]{8}/g, ""), /\d{8,}/);
+});
+
+test("ADR-0246 (k): Kế toán ghi thay ⇒ khoản «Khách đã trả đối tác» thành dòng giữ hộ ngay (không dấu chờ); cần Kế toán khác xác nhận", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  assert.equal((await ghiThay(w, id, 800_000, 1_000_000, ACC)).status, 201);
+  const thu = w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ?", id);
+  assert.equal(thu.length, 1);
+  assert.equal(dem(w, "bil_receipt_recon", id), 0, "không dấu DECLARED");
+  const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
+  const giu = w.q("SELECT amount FROM bil_debt_line WHERE receipt_id = ? AND debtor_party_id = ? AND creditor_party_id = ?", thu[0].id, BEN_LE, ct);
+  assert.deepEqual(giu.map((x: any) => x.amount), [1_000_000], "HELD ngay trên bên đặt");
+  assert.equal((await xacNhan(w, id, nopId(w, id))).json.error.code, "tach_nguoi");
+});
+
+test("ADR-0246 (m): bản chụp không chỉ ra bên đặt là người hưởng ⇒ ghi thay có X > 0 bị từ chối 409 ghi_thay_ben_dat_khong_huong, không ghi dòng nào; X = 0 ⇒ 201", async () => {
+  const w = await dung();
+  const KH = "pty-c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3";
+  benKhongTaiKhoan(w, KH, "PERSON", "DRIVER_EXTERNAL");
+  const id = await donVanPhong(w, KH);
+  // Bên đặt nhận vai «Đại lý du lịch» SAU khi đơn xác nhận: đơn thành đơn đại lý (có phiếu) nhưng bản chụp ghi «bên đặt không được hưởng».
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, location_id, valid_from_date, created_at, updated_at) VALUES (?, ?, 'TRAVEL_AGENCY', NULL, '2026-01-01', ?, ?)").run(`r-${KH}-ta`, KH, AT0, AT0);
+  const p = await phieuR(w, id, A);
+  assert.equal(p.status, 200, p.text);
+  assert.equal(p.json.phieu.nop.khachDaTra, 1_000_000);
+  const truoc = ["bil_agent_remittance", "bil_payment_receipt", "bil_receipt_recon"].map((b) => dem(w, b, id));
+  const r = await ghiThay(w, id, p.json.phieu.nop.tran, 1_000_000);
+  assert.equal(r.status, 409, r.text);
+  assert.equal(r.json.error.code, "ghi_thay_ben_dat_khong_huong");
+  assert.match(r.json.error.message, /Kế toán/);
+  assert.deepEqual(["bil_agent_remittance", "bil_payment_receipt", "bil_receipt_recon"].map((b) => dem(w, b, id)), truoc);
+  // X = 0: đơn đã «Khách đã trả đủ» — đặt thẳng mốc giao trên SQLite tạm của bài (lệnh «Khách đã trả đủ» giữ đơn bên đặt không hưởng: booker_not_beneficiary).
+  w.sqlite.prepare("UPDATE orders SET delivered_at = ?, delivered_by = ? WHERE id = ?").run(new Date().toISOString(), SUP, id);
+  const p0 = (await phieuR(w, id, A)).json.phieu;
+  assert.equal(p0.nop.khachDaTra, 0);
+  const r0 = await ghiThay(w, id, p0.nop.tran, 0);
+  assert.equal(r0.status, 201, r0.text);
+});
+
+test("ADR-0246 Đ3 + ADR-0238 Đ1: đơn ở Thùng rác ⇒ ghi thay 410 «Dữ liệu này đã bị xoá», không khoản nộp nào", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  // X = 0 (mốc giao đặt thẳng trên SQLite tạm): lô chỉ có khoản nộp — trigger «khoản thu mới trên đơn đã xoá» (0196) không chen vào, nên 410 chỉ có thể do cổng của route.
+  w.sqlite.prepare("UPDATE orders SET delivered_at = ?, delivered_by = ? WHERE id = ?").run(new Date().toISOString(), SUP, id);
+  const x = await w.call("POST", `/api/orders/${id}/xoa`, { as: SUP, body: { lyDo: "Nhập trùng đơn, xoá thử" } });
+  assert.equal(x.status, 200, x.text);
+  const r = await ghiThay(w, id, 800_000, 0, ACC);
+  assert.equal(r.status, 410, r.text);
+  assert.equal(dem(w, "bil_agent_remittance", id), 0);
+  assert.equal(dem(w, "bil_payment_receipt", id), 0);
+});
+
+// ---- ADR-0246 Đ4 (kế hoạch bản 2 Task 3): Kế toán xác nhận MỘT lần cho lời khai «Khách đã trả đối tác» ghi kèm và khoản nộp ----
+// Số theo khung thử: nộp 800.000 (giá đại lý), «Khách đã trả đối tác» 1.000.000 ⇒ sau xác nhận bên đặt còn giữ 200.000 (kế hoạch: 900.000 / 100.000).
+const congTy = (w: W): string => String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
+const soDuBen = (w: W, id: string, ben: string): number => {
+  const ct = congTy(w);
+  let so = 0;
+  for (const l of w.q("SELECT debtor_party_id d, creditor_party_id c, amount a FROM bil_debt_line WHERE order_id = ?", id) as { d: string; c: string; a: number }[]) {
+    if (l.d === ben && l.c === ct) so += l.a;
+    else if (l.d === ct && l.c === ben) so -= l.a;
+  }
+  return so;
+};
+const loaiPhieu = (w: W, id: string): string[] => w.q("SELECT kind_code k FROM bil_posting WHERE order_id = ? ORDER BY rowid", id).map((x: any) => x.k);
+const dauKem = (w: W, id: string): string[] =>
+  w.q("SELECT d.kind_code k FROM bil_receipt_recon d JOIN bil_payment_receipt r ON r.id = d.receipt_id WHERE r.order_id = ? AND r.collector_role_code = 'BOOKER' ORDER BY d.rowid", id).map((x: any) => x.k);
+const dongGiuKem = (w: W, id: string): number =>
+  Number(w.q("SELECT count(*) n FROM bil_debt_line l JOIN bil_payment_receipt r ON r.id = l.receipt_id WHERE l.order_id = ? AND l.kind_code = 'HELD' AND r.collector_role_code = 'BOOKER'", id)[0].n);
+/** Đơn văn phòng cho bên đặt chưa có tài khoản, Bán hàng A đã ghi thay 800.000 kèm «Khách đã trả đối tác» 1.000.000. */
+async function donGhiThay(w: W): Promise<{ id: string; nid: string; thuId: string }> {
+  if (!w.q("SELECT 1 FROM pty_party WHERE id = ?", BEN_LE).length) benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  const r = await ghiThay(w, id, 800_000, 1_000_000);
+  assert.equal(r.status, 201, r.text);
+  return { id, nid: nopId(w, id), thuId: String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? AND collector_role_code = 'BOOKER'", id)[0].id) };
+}
+const benKiaNhan = (w: W, thuId: string, as = ACC) => w.call("POST", `/api/ledger/counterparty-receipts/${thuId}/confirm`, { as, body: {} });
+
+const viPhamMucLoi = (w: W): string[] =>
+  CHECKS.filter((c: any) => c.level === "fail").flatMap((c: any) => {
+    const n = demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all());
+    return n > 0 ? [`${c.code}: ${n}`] : [];
+  });
+test("ADR-0246 Đ4 (a): một lần xác nhận ⇒ dấu «đã nhận» của lời khai, phiếu COUNTERPARTY_CONFIRMED + dòng giữ hộ 1.000.000, phiếu SETTLEMENT 800.000; Công nợ còn lại 0, bên đặt còn giữ 200.000; dữ liệu sạch", async () => {
+  const w = await dung();
+  const nen = viPhamMucLoi(w);
+  const { id, nid, thuId } = await donGhiThay(w);
+  const x = await xacNhan(w, id, nid);
+  assert.equal(x.status, 200, x.text);
+  assert.deepEqual(dauKem(w, id), ["DECLARED", "CONFIRMED"]);
+  const cp = w.q("SELECT id FROM bil_posting WHERE order_id = ? AND kind_code = 'COUNTERPARTY_CONFIRMED'", id);
+  assert.equal(cp.length, 1);
+  const giu = w.q("SELECT debtor_party_id d, creditor_party_id c, amount a, kind_code k, receipt_id r FROM bil_debt_line WHERE posting_id = ?", cp[0].id).map((x: any) => [x.d, x.c, x.a, x.k, x.r]);
+  assert.deepEqual(giu, [[BEN_LE, congTy(w), 1_000_000, "HELD", thuId]]);
+  assert.deepEqual(w.q("SELECT l.amount a FROM bil_debt_line l JOIN bil_posting p ON p.id = l.posting_id WHERE p.order_id = ? AND p.kind_code = 'SETTLEMENT'", id).map((x: any) => x.a), [800_000]);
+  assert.equal(trangThaiNop(w, nid), "CONFIRMED");
+  assert.equal((await phieu(w, id, ACC)).conLai, 0);
+  assert.equal(soDuBen(w, id, BEN_LE), 200_000);
+  assert.ok(w.q("SELECT 1 FROM audit_log WHERE order_id = ? AND action = 'ledger_counterparty_confirmed'", id).length === 1, "nhật ký «Bên kia đã nhận»");
+  // (i) Mọi luật mức lỗi của scripts/audit-checks.mjs: không vi phạm MỚI so với lúc dựng khung (khung thử có sẵn tài khoản lai kiểu cũ LAI — R-LC-1c — từ trước bản này).
+  assert.deepEqual(viPhamMucLoi(w).filter((x) => !nen.includes(x)), [], "(i) audit-invariants mức lỗi: không vi phạm mới sau ca (a)");
+});
+
+test("ADR-0246 Đ4 (b): từ chối ⇒ không phiếu mới, lời khai vẫn chỉ DECLARED; «Bên kia đã nhận» sau đó vẫn dùng được", async () => {
+  const w = await dung();
+  const { id, nid, thuId } = await donGhiThay(w);
+  const truoc = loaiPhieu(w, id);
+  const t = await tuChoi(w, id, nid);
+  assert.equal(t.status, 200, t.text);
+  assert.deepEqual(loaiPhieu(w, id), truoc);
+  assert.deepEqual(dauKem(w, id), ["DECLARED"]);
+  assert.equal(trangThaiNop(w, nid), "REJECTED");
+  const bk = await benKiaNhan(w, thuId);
+  assert.equal(bk.status, 200, bk.text);
+  assert.deepEqual(dauKem(w, id), ["DECLARED", "CONFIRMED"]);
+});
+
+test("ADR-0246 Đ4 (c): Kế toán ghi thay thì không tự xác nhận; Kế toán khác xác nhận ⇒ lô chỉ có phiếu SETTLEMENT (khoản kèm đã giữ hộ từ lúc ghi)", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  assert.equal((await ghiThay(w, id, 800_000, 1_000_000, ACC)).status, 201);
+  const nid = nopId(w, id);
+  assert.equal((await xacNhan(w, id, nid)).json.error.code, "tach_nguoi");
+  const truoc = loaiPhieu(w, id);
+  const x = await xacNhan(w, id, nid, ACC2);
+  assert.equal(x.status, 200, x.text);
+  assert.deepEqual(loaiPhieu(w, id).slice(truoc.length), ["SETTLEMENT"]);
+  assert.deepEqual(dauKem(w, id), []);
+  assert.equal(dongGiuKem(w, id), 1);
+});
+
+test("ADR-0246 Đ4 (d): xác nhận và từ chối đua nhau ⇒ đúng một lệnh thắng; khoản bị từ chối thì không dấu «đã nhận», không dòng giữ hộ; hai lệnh xác nhận đua nhau ⇒ mỗi thứ đúng một", async () => {
+  // Đua dựng chắc chắn bằng `chenTruocLo`: lệnh kia chạy trọn NGAY TRƯỚC lô của lệnh này (sau mọi bước đọc và kiểm của nó) — lô chỉ còn lính gác «khoản nộp còn PENDING» để thua.
+  const loXacNhan = (stmts: { sql: string }[]) => stmts.some((x) => /INSERT INTO bil_receipt_recon/.test(x.sql));
+  const loTuChoi = (stmts: { sql: string }[]) => stmts.some((x) => /status_code = 'REJECTED'/.test(x.sql));
+  // (1) Từ chối chen vào trước lô xác nhận ⇒ xác nhận thua.
+  {
+    const w = await dung();
+    const { id, nid } = await donGhiThay(w);
+    let tc: any;
+    w.chenTruocLo(loXacNhan, async () => { tc = await tuChoi(w, id, nid, undefined, ACC2); });
+    const x = await xacNhan(w, id, nid);
+    assert.equal(tc?.status, 200, tc?.text);
+    assert.equal(x.status, 409, x.text);
+    assert.equal(x.json.error.code, "nop_da_quyet");
+    assert.equal(trangThaiNop(w, nid), "REJECTED");
+    assert.deepEqual(dauKem(w, id), ["DECLARED"], "không dấu «đã nhận» khi khoản nộp bị từ chối");
+    assert.equal(dongGiuKem(w, id), 0, "không dòng giữ hộ khi khoản nộp bị từ chối");
+    assert.deepEqual(loaiPhieu(w, id).filter((k) => k === "COUNTERPARTY_CONFIRMED" || k === "SETTLEMENT"), []);
+  }
+  // (2) Xác nhận chen vào trước lô từ chối ⇒ từ chối thua, mỗi thứ đúng một.
+  {
+    const w = await dung();
+    const { id, nid } = await donGhiThay(w);
+    let xn: any;
+    w.chenTruocLo(loTuChoi, async () => { xn = await xacNhan(w, id, nid); });
+    const t = await tuChoi(w, id, nid, undefined, ACC2);
+    assert.equal(xn?.status, 200, xn?.text);
+    assert.equal(t.status, 409, t.text);
+    assert.equal(t.json.error.code, "nop_da_quyet");
+    assert.equal(trangThaiNop(w, nid), "CONFIRMED");
+    assert.equal(dauKem(w, id).filter((k) => k === "CONFIRMED").length, 1);
+    assert.equal(dongGiuKem(w, id), 1);
+  }
+  // (3) Hai Kế toán cùng xác nhận ⇒ đúng một dấu, một dòng giữ hộ, một phiếu SETTLEMENT.
+  {
+    const w = await dung();
+    const { id, nid } = await donGhiThay(w);
+    let xn2: any;
+    w.chenTruocLo(loXacNhan, async () => { xn2 = await xacNhan(w, id, nid, ACC2); });
+    const x = await xacNhan(w, id, nid);
+    assert.equal(xn2?.status, 200, xn2?.text);
+    assert.equal(x.status, 409, x.text);
+    assert.equal(x.json.error.code, "nop_da_quyet");
+    assert.equal(dauKem(w, id).filter((k) => k === "CONFIRMED").length, 1);
+    assert.equal(dongGiuKem(w, id), 1);
+    assert.equal(loaiPhieu(w, id).filter((k) => k === "SETTLEMENT").length, 1);
+    assert.equal(loaiPhieu(w, id).filter((k) => k === "COUNTERPARTY_CONFIRMED").length, 1);
+  }
+});
+
+test("ADR-0246 Đ4 (e): bên đặt của đơn đổi sau khi ghi thay ⇒ xác nhận 409 ben_dat_da_doi đúng câu, khoản vẫn chờ; từ chối được", async () => {
+  const w = await dung();
+  const { id, nid } = await donGhiThay(w);
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(BEN, id);
+  const x = await xacNhan(w, id, nid);
+  assert.equal(x.status, 409, x.text);
+  assert.equal(x.json.error.code, "ben_dat_da_doi");
+  assert.equal(x.json.error.message, "Bên đặt của đơn đã đổi — từ chối khoản nộp này kèm lý do.");
+  assert.equal(trangThaiNop(w, nid), "PENDING");
+  assert.deepEqual(dauKem(w, id), ["DECLARED"]);
+  assert.equal((await tuChoi(w, id, nid)).status, 200);
+});
+
+test("ADR-0246 Đ4 (f): lời khai khác của đơn (400.000, khai từ trước) không vào lô ⇒ xác nhận 409 settlement_exceeds_held; «Bên kia đã nhận» khoản đó rồi xác nhận lại ⇒ 200", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  const cu = await w.call("POST", `/api/orders/${id}/payments`, { as: A, body: { soTien: 400_000, hinhThuc: "CASH", nguoiThu: "ben_dat" } });
+  assert.equal(cu.status, 201, cu.text);
+  const cuId = String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? ORDER BY rowid", id)[0].id);
+  assert.equal((await phieu(w, id, A)).nop.khachDaTra, 600_000);
+  assert.equal((await ghiThay(w, id, 800_000, 600_000)).status, 201);
+  const nid = nopId(w, id);
+  const x = await xacNhan(w, id, nid);
+  assert.equal(x.status, 409, x.text);
+  assert.equal(x.json.error.code, "settlement_exceeds_held");
+  assert.equal(trangThaiNop(w, nid), "PENDING");
+  assert.equal(dongGiuKem(w, id), 0, "lô thua không để lại dòng giữ hộ");
+  assert.equal((await benKiaNhan(w, cuId)).status, 200);
+  const lai = await xacNhan(w, id, nid);
+  assert.equal(lai.status, 200, lai.text);
+  assert.equal(soDuBen(w, id, BEN_LE), 200_000);
+});
+
+test("ADR-0246 Đ4 (g)(h): mốc chung của cặp ghi kèm; khachDaTraKem = 1.000.000 ở phiếu và danh sách chờ với khoản ghi thay, null với khoản đối tác tự ghi", async () => {
+  const w = await dung();
+  const { id, nid, thuId } = await donGhiThay(w);
+  assert.equal(w.q("SELECT created_at c FROM bil_payment_receipt WHERE id = ?", thuId)[0].c, w.q("SELECT created_at c FROM bil_agent_remittance WHERE id = ?", nid)[0].c);
+  assert.equal((await phieu(w, id, ACC)).nop.khoan[0].khachDaTraKem, 1_000_000);
+  assert.equal((await phieuR(w, id, A)).json.phieu.nop.khoan[0].khachDaTraKem, 1_000_000);
+  const dt = await donDaiLy(w);
+  assert.equal((await ghiNop(w, dt, 800_000, 1_000_000)).status, 201);
+  assert.equal((await phieu(w, dt, ACC)).nop.khoan[0].khachDaTraKem, null, "khoản đối tác tự ghi: khoản kèm đã giữ hộ ngay, không còn là lời khai");
+  const ds = (await w.call("GET", "/api/ledger/khoan-nop-cho", { as: ACC })).json.ds as { orderId: string; khachDaTraKem: number | null }[];
+  assert.equal(ds.find((d) => d.orderId === id)?.khachDaTraKem, 1_000_000);
+  assert.equal(ds.find((d) => d.orderId === dt)?.khachDaTraKem, null);
+  assert.equal((await xacNhan(w, id, nid)).status, 200);
+  assert.equal((await phieu(w, id, ACC)).nop.khoan[0].khachDaTraKem, null, "đã xác nhận ⇒ không còn lời khai chờ");
+});
+
+test("Phán quyết B2-R13: route ghi thay từ chối bằng câu riêng; route của đối tác giữ câu cũ", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  const r = await ghiThay(w, id, 800_000, 1_000_000, B);
+  assert.equal(r.status, 403, r.text);
+  assert.equal(r.json.error.message, "Tài khoản này không ghi thay được khoản nộp cho đơn này.");
+  const dt = await ghiNop(w, id, 800_000, 1_000_000, {}, LAI);
+  assert.equal(dt.json.error.message, "Tài khoản này không ghi được khoản nộp cho đơn này. Chỉ đại lý đặt đơn ghi được, trên phiếu công nợ của đơn.");
+});
+
+// ---- ADR-0246 (kế hoạch bản 2 Task 4): cờ `lamThayBenDat` của chi tiết đơn; phán quyết B2-R16: cờ «còn Công ty thu chờ» của danh sách khoản nộp chờ ----
+const chiTiet = async (w: W, id: string, as: string) => {
+  const r = await w.call("GET", `/api/orders/${id}`, { as });
+  assert.equal(r.status, 200, r.text);
+  return r.json;
+};
+
+test("ADR-0246 Task 4: GET /api/orders/:id có lamThayBenDat === true cho Bán hàng lập đơn (bên đặt chưa có tài khoản, hoặc đối tác đang có tài khoản mà văn phòng lập giùm); không có khoá với người khác, đơn nháp, đơn đối tác tự lập, tài khoản giữ quyền Đối tác", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const id = await donVanPhong(w, BEN_LE);
+  assert.equal((await chiTiet(w, id, A)).lamThayBenDat, true);
+  assert.equal((await chiTiet(w, id, ACC)).lamThayBenDat, true, "Kế toán mọi đơn");
+  const giup = await donVanPhong(w, BEN);
+  assert.equal((await chiTiet(w, giup, A)).lamThayBenDat, true, "lập giùm đối tác đang có tài khoản");
+  assert.equal(Object.hasOwn(await chiTiet(w, id, B), "lamThayBenDat"), false, "Bán hàng khác");
+  w.sqlite.prepare(`INSERT INTO dsp_sales_owner (id, order_id, party_id, valid_from_at, valid_to_at, created_at, created_by, updated_at, updated_by, closed_by) VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, NULL, NULL)`)
+    .run(crypto.randomUUID(), id, `pty-${B}`, AT0, AT0, AT0);
+  assert.equal(Object.hasOwn(await chiTiet(w, id, B), "lamThayBenDat"), false, "Bán hàng phụ trách (ADR-0142) không");
+  nguoiPhuTrach(w, id, LAI);
+  assert.equal(Object.hasOwn(await chiTiet(w, id, LAI), "lamThayBenDat"), false, "tài khoản giữ quyền Đối tác (lai) đang phụ trách đơn");
+  const nhap = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: BEN_LE, paymentTerm: "PREPAID", services: [svc("ZA1", inDays(3))] } });
+  assert.equal(nhap.status, 201, nhap.text);
+  assert.equal(Object.hasOwn(await chiTiet(w, nhap.json.order.id, A), "lamThayBenDat"), false, "đơn nháp");
+  const tuLap = await donDaiLy(w);
+  assert.equal(Object.hasOwn(await chiTiet(w, tuLap, ACC), "lamThayBenDat"), false, "đơn do tài khoản Đối tác bên đặt tự lập");
+  assert.equal(Object.hasOwn(await chiTiet(w, tuLap, PARTNER), "lamThayBenDat"), false, "chính tài khoản Đối tác");
+});
+
+test("Phán quyết B2-R16: danh sách khoản nộp chờ — lời khai ghi KÈM khoản nộp không làm bật cờ «còn Công ty thu chờ»; lời khai khác của đơn vẫn bật", async () => {
+  const w = await dung();
+  const mot = await donGhiThay(w);
+  const hai = await donVanPhong(w, BEN_LE);
+  assert.equal((await w.call("POST", `/api/orders/${hai}/payments`, { as: A, body: { soTien: 400_000, hinhThuc: "CASH", nguoiThu: "ben_dat" } })).status, 201);
+  assert.equal((await ghiThay(w, hai, 800_000, 600_000)).status, 201);
+  const ds = (await w.call("GET", "/api/ledger/khoan-nop-cho", { as: ACC })).json.ds as { orderId: string; coCongTyCho: boolean; khachDaTraKem: number | null }[];
+  const d1 = ds.find((d) => d.orderId === mot.id)!;
+  assert.deepEqual([d1.coCongTyCho, d1.khachDaTraKem], [false, 1_000_000]);
+  const d2 = ds.find((d) => d.orderId === hai)!;
+  assert.deepEqual([d2.coCongTyCho, d2.khachDaTraKem], [true, 600_000]);
+});
+
+// ---- Lượt sửa sau kiểm (8/12/2026) ----
+test("Sửa sau kiểm (ADR-0246 Đ4): lời khai ghi kèm khoản nộp ĐANG CHỜ mang cờ `kemKhoanNopCho` ở danh sách khoản thu của Kế toán; khoản nộp bị từ chối ⇒ mất cờ", async () => {
+  const w = await dung();
+  const { id, nid, thuId } = await donGhiThay(w);
+  const lanThu = async () => ((await w.call("GET", `/api/orders/${id}/payments`, { as: ACC })).json.lanThu as { id: string; kemKhoanNopCho?: true }[]);
+  assert.equal((await lanThu()).find((l) => l.id === thuId)?.kemKhoanNopCho, true);
+  assert.equal(Object.hasOwn((await w.call("GET", `/api/orders/${id}/payments`, { as: A })).json.lanThu.find((l: { id: string }) => l.id === thuId), "kemKhoanNopCho"), false, "chỉ người ghi sổ nhận cờ");
+  assert.equal((await tuChoi(w, id, nid)).status, 200);
+  assert.equal(Object.hasOwn((await lanThu()).find((l) => l.id === thuId)!, "kemKhoanNopCho"), false, "khoản nộp đã từ chối ⇒ nút «Bên kia đã nhận» hiện lại theo luật cũ");
+});
+
+test("Sửa sau kiểm: ghi thay lần hai sau khi bị từ chối ⇒ «Khách đã trả đối tác» = 0 (lời khai cũ còn hiệu lực), không sinh khoản thu mới", async () => {
+  const w = await dung();
+  const { id, nid } = await donGhiThay(w);
+  assert.equal((await tuChoi(w, id, nid)).status, 200);
+  const p = (await phieuR(w, id, A)).json.phieu;
+  assert.deepEqual([p.nop.ghiThay, p.nop.khachDaTra], [true, 0]);
+  const soThu = dem(w, "bil_payment_receipt", id);
+  const r = await ghiThay(w, id, p.nop.tran, 0);
+  assert.equal(r.status, 201, r.text);
+  assert.equal(dem(w, "bil_payment_receipt", id), soThu);
+});
+
+test("Sửa sau kiểm: route ghi thay đi qua cổng ghi nháp chung — nháp của người khác ⇒ 404", async () => {
+  const w = await dung();
+  benKhongTaiKhoan(w, BEN_LE);
+  const nhap = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: BEN_LE, paymentTerm: "PREPAID", services: [svc("ZA1", inDays(3))] } });
+  assert.equal(nhap.status, 201, nhap.text);
+  for (const ai of [B, ACC]) assert.equal((await ghiThay(w, nhap.json.order.id, 800_000, 1_000_000, ai)).status, 404, ai);
 });

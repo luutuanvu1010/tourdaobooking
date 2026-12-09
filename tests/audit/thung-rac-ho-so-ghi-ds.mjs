@@ -552,6 +552,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/orders/:id/coc/hoan-ngoai": SO_TIEN_THEO_DONG,
   "POST /api/orders/:id/coc/hoan-ngoai/:ghiId/xac-nhan": SO_TIEN_THEO_DONG,
   "POST /api/orders/:id/khoan-nop": SO_TIEN_THEO_DONG,
+  "POST /api/orders/:id/khoan-nop-thay": SO_TIEN_THEO_DONG, // ADR-0246 Đ3: theo tiền lệ …/khoan-nop — người nộp lấy từ bên đặt của ĐƠN, không từ thân / đường dẫn
   "POST /api/orders/:id/khoan-nop/:nopId/bien-lai/go": SO_TIEN_THEO_DONG,
   "POST /api/orders/:id/khoan-nop/:nopId/tu-choi": SO_TIEN_THEO_DONG,
   "POST /api/orders/:id/nhap-ke-toan": SO_TIEN_THEO_DONG,

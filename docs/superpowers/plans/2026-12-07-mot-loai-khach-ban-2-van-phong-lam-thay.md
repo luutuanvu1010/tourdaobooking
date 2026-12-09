@@ -24,11 +24,26 @@
 - **Bài `src/ben-thay-mat-xep-nhom.test.ts` đếm số lần chuỗi `coPhieuNopTien({ nguoi: staff, partyId: staff.partyId, bookerPartyId:` và mọi chỗ đọc `staff.partyId`:** không thêm chỗ đọc hồ sơ của phiên; nếu buộc phải thêm thì xếp nhóm theo đúng bài đó.
 - **Chữ:** nút «Ghi đối tác đã chuyển tiền», dòng «Khách đã trả đối tác» (mục 7 của bản thiết kế); nhãn nhật ký dùng lại đúng chữ nút. Câu báo lỗi ghép từ chữ đang có («Chờ Kế toán xác nhận», «Khoản nộp», «bên đặt»).
 - **Ảnh gửi đối tác** là ảnh QR sẵn có của phiếu (nút «Lưu ảnh»: mã QR kèm số tiền và nội dung chuyển khoản bắt đầu «DL»). Bản này không vẽ ảnh cả phiếu.
-- **Trần cỡ gói:** gói Đơn hàng (`TRAN_ORDERS`, `src/goi-trang-nhe.test.ts`) đang dư 0 byte và nhúng `permissions.ts`; ô quyền mới chắc chắn làm vượt. Nới trần là việc chủ duyệt trong Task 0, tối đa 600 byte mỗi gói; vượt số đó thì dừng và hỏi lại.
+- **Trần cỡ gói:** gói Đơn hàng (`TRAN_ORDERS`, `src/goi-trang-nhe.test.ts`) nhúng `permissions.ts`. Nới trần là việc chủ duyệt trong Task 0, tối đa 600 byte; vượt số đó thì dừng và hỏi lại. **Kiểm kê lại 8/12 (bản chính `3f0349fcd`):** bài chỉ có MỘT trần, cho gói trang Đơn hàng (`web/orders.ts`); gói trang Chi tiết đơn (`web/order.ts`) không có trần byte. Gói Đơn hàng đo 128.830 byte, trần 128.934, còn dư 104 byte (không còn «dư 0» như lúc lập kế hoạch). Trong các tệp bản này sửa, gói chỉ nhúng `permissions.ts`, nên chỉ hàng quyền mới làm gói lớn thêm: viết hàng theo dạng gọn (xem Task 1) và đo trước khi xin nới.
+
+## Kiểm kê lại ngày 8/12/2026 (trước Task 0; chi tiết ở sổ điều phối, mục Bản 2)
+
+Số ADR của bản này là **0246** (0245 đã có ở nhánh `claude/ra1-delete-all-orders-b88229`, chưa vào bản chính). Số migration **đặt lúc làm Task 1**: tối 8/12, 0202 do nhánh `claude/project-audit-ai-standards-e6d98d` giữ («tiền là số nguyên»), 0203 do nhánh `claude/nut-xoa-xe-giay-to-dia-diem` giữ, cả hai chưa vào bản chính, nên dự kiến là **0204**; liệt kê lại mọi nhánh ngay trước khi tạo tệp. Bốn chỗ kế hoạch lệch mã, đã sửa ngay tại chỗ ở dưới:
+
+1. `row()` của bảng quyền nay có 12 cột (thêm «Quản lý bán hàng», «Quyền xoá», mặc định «không»). Hàng mới viết gọn bằng `chiToanQuyen()` (Task 1).
+2. `postingIfRemittancePendingStatement` chỉ nhận kiểu phiếu `SETTLEMENT`; Task 3 phải nới kiểu tham số cho `COUNTERPARTY_CONFIRMED` (câu SQL không đổi).
+3. Route POST mới phải khai ở nhiều danh sách canh hơn kế hoạch kể (bài học R8, R16 của bản 1; Task 2 Bước 4).
+4. Trần cỡ gói: một trần, còn dư 104 byte (gạch trên).
+
+**Sau lượt soát dữ kiện của ADR-0246 (8/12): ADR khác kế hoạch này ở hai điểm, ADR thắng.** Các task bên dưới ĐÃ viết lại tối 8/12 theo phương án ADR đề nghị (sổ điều phối, B2-R7, B2-R8, B2-R9): chủ gõ «ok duyệt, thi công» ở phiên lập kế hoạch, không thêm vế chọn khác; lời cho phép HC-5.19 và mức nới trần gói còn chờ chủ gõ. Nếu câu duyệt cuối của chủ thêm vế chọn khác cho Đ1 hoặc Đ2 thì sửa lại các task trước khi giao Task 1. Chỗ đã đổi:
+
+- **«Bán hàng phụ trách» không nhận ô ghi thay** (ADR-0142 QĐ1 cấm ô tiền; bài `src/ban-hang-khong-lan-o-tien.test.ts` cấm chữ `isSalesOwner` / `laBanHangPhuTrach` trong `billing`, `receipt`). Bỏ: dòng thêm vào `QUYEN_DUOC_GIAO_BAN_HANG`, bài `duocGiaoTheoO` ở Task 1 Bước 1, mọi lời gọi `duocGiaoTheoO` / `ctx.isSalesOwner` ở Task 2 và Task 4. `duocGiao` = `await isAssigned(id)`. Ca (d) Task 2: Bán hàng `B` được giao làm Bán hàng phụ trách vẫn 403; thêm ca `B` là người phụ trách của đơn (tài khoản lai Bán hàng + Hướng dẫn viên) ra 200.
+- **«Đối tác tự ghi được» tính theo người lập đơn**, không theo «bên đặt có tài khoản». Thay `benDatCoTaiKhoanDoiTac(db, partyId)` bằng `doiTacTuGhiDuoc(db, nguoiLapId, bookerPartyId)` của billing: người lập đơn có phải tài khoản Đối tác ĐANG HOẠT ĐỘNG mà hồ sơ là chính bên đặt không. Cùng vị từ với `moVeTheoGiaDaiLy` (`src/modules/billing/dat-coc.ts`): `coPhieuNopTien` với NGƯỜI LẬP; khác một chỗ là phải kiểm thêm tài khoản còn hoạt động (view `v_stf_quyen_mo` mà `quyenMoCua` đọc KHÔNG lọc tài khoản đã ngưng), nên đọc bằng `getStaffAccount` của module `staff`. Tham số của `lamThayBenDat` đổi tên cho đúng nghĩa (`doiTacTuGhi`). Ca (g) Task 2 thành ba ca: đơn do chính tài khoản đối tác là bên đặt lập ⇒ văn phòng 403; ngưng tài khoản đó ⇒ 201; đơn văn phòng lập giùm đối tác đang có tài khoản ⇒ 201. Ca `benDatCoTaiKhoanDoiTac` ở Task 1 Bước 4 viết lại theo hàm mới.
+- **Thêm ca cho Đ3 gạch 5 của ADR:** đơn mà bản chụp không chỉ ra bên đặt là người hưởng (`benDatHuong` trả `null` hoặc khác bên đặt), ghi thay với X > 0 ⇒ bị từ chối bằng câu rõ, đếm dòng không đổi; X = 0 ⇒ 201.
 
 ## Trọng tâm soát
 
-1. **Bên đặt có tài khoản đã ngưng, hoặc vừa được cấp tài khoản sau khi văn phòng đã ghi thay** ⇒ tài khoản ngưng thì văn phòng làm thay được; khoản đang chờ vẫn xác nhận hoặc từ chối được; không lúc nào một lần chuyển tiền có hai nơi ghi. Task 1 ca `benDatCoTaiKhoanDoiTac`, Task 2 ca (g).
+1. **Bên đặt có tài khoản đã ngưng, hoặc vừa được cấp tài khoản sau khi văn phòng đã ghi thay** ⇒ tài khoản ngưng thì văn phòng làm thay được; khoản đang chờ vẫn xác nhận hoặc từ chối được; không lúc nào một lần chuyển tiền có hai nơi ghi. Task 1 ca `doiTacTuGhiDuoc`, Task 2 ca (g1), (g2), (g3).
 2. **Đơn đã «Khách đã trả đủ», hoặc khách đã trả một phần thẳng cho Công ty** ⇒ số «Khách đã trả đối tác» là 0 hoặc đúng phần còn thiếu, không có khoản thu kèm khi bằng 0. Task 2 ca (h).
 3. **Một Kế toán xác nhận trong lúc Kế toán khác từ chối** ⇒ không bao giờ còn dấu «đã nhận» hay dòng giữ hộ của khoản «Khách đã trả đối tác» khi khoản nộp bị từ chối. Task 3 ca (d).
 4. **Bên đặt của đơn bị đổi («Đổi khách») giữa lúc ghi thay và lúc xác nhận** ⇒ xác nhận bị từ chối bằng câu rõ, khoản vẫn chờ. Task 3 ca (e).
@@ -36,7 +51,7 @@
 
 ## Người lập kế hoạch quyết
 
-- **«Đang phụ trách đơn»** trong bản thiết kế, viết thành mã là: người phụ trách của đơn (`ctx.isAssigned`) hoặc Bán hàng phụ trách (`ctx.isSalesOwner`, ADR-0142). Chỉ cột Bán hàng nhận phạm vi này; Hướng dẫn viên, Thực tập, Quản trị không ghi thay. ADR của bản nêu rõ hàng quyền để chủ duyệt.
+- **«Đang phụ trách đơn»** trong bản thiết kế, viết thành mã là: người phụ trách của đơn (`ctx.isAssigned`). «Bán hàng phụ trách» của ADR-0142 KHÔNG tính (ADR-0246 Đ2; sửa 8/12, bản ngày 7/12 có tính). Chỉ cột Bán hàng nhận phạm vi này; Hướng dẫn viên, Thực tập, Quản trị không ghi thay.
 - **Một ô quyền `dai-ly.nop.ghi-thay`**, không thêm ô xem riêng: ai ghi thay được đơn nào thì xem được phiếu của đơn đó.
 - **Route riêng `POST /api/orders/:id/khoan-nop-thay`, cổng `office`**, để route của đối tác (`…/khoan-nop`, cổng `orders`) không đổi một chữ.
 - **Nhận ra khoản «Khách đã trả đối tác» ghi kèm một khoản nộp** bằng: cùng đơn, cùng người ghi, cùng mốc `created_at` (hai câu chèn dùng chung một mốc `at` của lô), người thu là bên đặt, còn chờ đối chiếu. Không thêm cột hay bảng nối. Bài kiểm ghim mốc chung này.
@@ -47,6 +62,8 @@
 ---
 
 ### Task 0: ADR của bản 2 (cổng: chủ duyệt rồi mới làm Task 1)
+
+> Đã soạn 8/12 thành ADR-0246. Các gạch Đ1, Đ2 dưới đây là đề bài ngày 7/12; nội dung thật của ADR khác ở hai điểm đã ghi ở mục «Kiểm kê lại». Đọc ADR, không đọc các gạch này.
 
 **Tệp:** tạo `docs/adr/ADR-<số kế tiếp>-van-phong-lam-thay-doi-tac-chua-co-tai-khoan.md`; sửa `docs/adr/README.md`, `docs/quyen-hoan.json`. Chỉ dùng công cụ sửa tệp. Việc của phiên điều phối.
 
@@ -64,24 +81,22 @@
 
 ### Task 1: ô quyền, luật thuần, trigger «người nộp là bên đặt»
 
-**Tệp:** sửa `src/shared/permissions.ts`, `src/shared/ban-hang-phu-trach.ts`, `src/shared/cong-no-dai-ly.ts`, `src/shared/tro-ly-cau-truc-ten.ts`, `src/modules/billing/khoan-nop-repo.ts`, `src/modules/billing/index.ts` (xuất hàm mới); tạo `migrations/<số kế tiếp>_khoan_nop_nguoi_nop_la_ben_dat.sql` (ngày 7/12 số kế tiếp là 0202; kiểm `ls migrations` và mọi nhánh chưa nhập), `src/shared/cong-no-dai-ly.test.ts`; sửa các bài ghim: `src/shared/permissions.test.ts`, `src/modules/orders/xem-don-theo-quyen.test.ts`, `src/permission-enforcement.test.ts` (ô mới phải có route hỏi: Task 2 làm xong mới xanh; trong lúc chờ khai hoãn theo đúng cách bài đó cho phép), `src/migrations-khoan-nop.test.ts`; thêm dòng `docs/SO-HANG-RAO.md`.
+**Tệp:** sửa `src/shared/permissions.ts`, `src/shared/cong-no-dai-ly.ts`, `src/shared/tro-ly-cau-truc-ten.ts`, `src/modules/billing/khoan-nop-repo.ts`, `src/modules/billing/index.ts` (xuất hàm mới); tạo `migrations/<số kế tiếp>_khoan_nop_nguoi_nop_la_ben_dat.sql` (tối 8/12 dự kiến 0204, xem mục «Kiểm kê lại»; kiểm `ls migrations` và mọi nhánh chưa nhập ngay trước khi tạo), `src/shared/cong-no-dai-ly.test.ts`; sửa các bài ghim: `src/shared/permissions.test.ts`, `src/modules/orders/xem-don-theo-quyen.test.ts`, `src/permission-enforcement.test.ts` (ô mới phải có route hỏi: Task 2 làm xong mới xanh; trong lúc chờ khai hoãn theo đúng cách bài đó cho phép), `src/migrations-khoan-nop.test.ts`; thêm dòng `docs/SO-HANG-RAO.md`. KHÔNG sửa `src/shared/ban-hang-phu-trach.ts` và không dùng chữ `isSalesOwner` / `laBanHangPhuTrach` trong `billing`, `receipt` (bài `src/ban-hang-khong-lan-o-tien.test.ts` phải xanh nguyên, không nới).
 
 **Giao diện mã (sinh ra):**
 ```ts
-// src/shared/permissions.ts — thêm vào MATRIX
-"dai-ly.nop.ghi-thay": row("ownOrAssigned", "any", "none", "none", "none", "any", "none", "none", "none", "none"),
-// src/shared/ban-hang-phu-trach.ts
-export const QUYEN_DUOC_GIAO_BAN_HANG = ["order.history.view", "order.trip.edit", "order.passenger.write", "dispatch.assign", "trip.call_ack", "dai-ly.nop.ghi-thay"] as const;
+// src/shared/permissions.ts — thêm vào MATRIX (kiểm kê 8/12: dạng gọn, cùng giá trị với row("ownOrAssigned", "any", "none", "none", "none", "any", "none", "none", "none", "none"); cột SALES_MANAGER và DATA_TRASH là "none")
+"dai-ly.nop.ghi-thay": { ...chiToanQuyen(), SALES: "ownOrAssigned", ACCOUNTING: "any" },
 // src/shared/cong-no-dai-ly.ts
 export const NUT_GHI_THAY = "Ghi đối tác đã chuyển tiền";
 export const dongKhachDaTraDoiTac = (soTien: string): string => `Khách đã trả đối tác ${soTien}`;
 /** Lát E: người này làm thay bên đặt của đơn này được không. «Đơn có phiếu» do nơi gọi kiểm riêng (`soNopCuaDon` khác null). */
-export function lamThayBenDat(v: { nguoi: Pick<PermissionHolder, "id" | "permissions">; nguoiLapId: string; duocGiao: boolean; benDatCoTaiKhoanDoiTac: boolean }): boolean;
+export function lamThayBenDat(v: { nguoi: Pick<PermissionHolder, "id" | "permissions">; nguoiLapId: string; duocGiao: boolean; doiTacTuGhi: boolean }): boolean;
 // src/modules/billing (xuất qua index.ts)
-/** Có tài khoản ĐANG HOẠT ĐỘNG giữ quyền Đối tác, không giữ `ledger.write`, mà hồ sơ là `partyId` không. null ⇒ false. */
-export async function benDatCoTaiKhoanDoiTac(db: D1Database, partyId: string | null): Promise<boolean>;
+/** ADR-0246 Đ1: NGƯỜI LẬP đơn là tài khoản ĐANG HOẠT ĐỘNG, là tài khoản Đối tác (`laTaiKhoanDoiTac`), có hồ sơ bằng bên đặt của đơn không. Không đọc được tài khoản, hoặc bên đặt null ⇒ false. */
+export async function doiTacTuGhiDuoc(db: D1Database, nguoiLapId: string, bookerPartyId: string | null): Promise<boolean>;
 ```
-`lamThayBenDat` = `!holdsPartner(nguoi) && !benDatCoTaiKhoanDoiTac && can(nguoi, "dai-ly.nop.ghi-thay", { ownerId: nguoiLapId, assigned: duocGiao })`. Nơi gọi tính `duocGiao = duocGiaoTheoO("dai-ly.nop.ghi-thay", { laNguoiPhuTrach, laBanHangPhuTrach })`. `benDatCoTaiKhoanDoiTac` dùng `getStaffAccountOfParty` của module `staff` (billing được import `staff`).
+`lamThayBenDat` = `!holdsPartner(nguoi) && !doiTacTuGhi && can(nguoi, "dai-ly.nop.ghi-thay", { ownerId: nguoiLapId, assigned: duocGiao })`. Nơi gọi tính `duocGiao = await ctx.isAssigned(orderId)` (chỉ người phụ trách của đơn). `doiTacTuGhiDuoc` = `tk = await getStaffAccount(db, nguoiLapId)` (module `staff`; billing được import `staff`) rồi `tk !== null && tk.active && coPhieuNopTien({ nguoi: tk, partyId: tk.partyId, bookerPartyId, laDonDaiLy: true })`; tên trường của `StaffAccount` theo mã thật lúc làm.
 
 Migration:
 ```sql
@@ -92,7 +107,7 @@ BEGIN SELECT RAISE(ABORT, 'remittance_payer_not_booker: người nộp phải l�
 
 - [ ] **Bước 1: bài kiểm đỏ** (`src/shared/cong-no-dai-ly.test.ts`); `nv(...quyền)` dựng `{ id: "nv", permissions: [...] }`:
   ```ts
-  const goc = { nguoiLapId: "nv", duocGiao: false, benDatCoTaiKhoanDoiTac: false };
+  const goc = { nguoiLapId: "nv", duocGiao: false, doiTacTuGhi: false };
   test("lamThayBenDat: Bán hàng lập đơn ⇒ được; Bán hàng khác không lập, không được giao ⇒ không", () => {
     assert.equal(lamThayBenDat({ ...goc, nguoi: nv("SALES") }), true);
     assert.equal(lamThayBenDat({ ...goc, nguoi: nv("SALES"), nguoiLapId: "khac" }), false);
@@ -102,14 +117,14 @@ BEGIN SELECT RAISE(ABORT, 'remittance_payer_not_booker: người nộp phải l�
     for (const q of ["ACCOUNTING", "SUPER_ADMIN"]) assert.equal(lamThayBenDat({ ...goc, nguoi: nv(q), nguoiLapId: "khac" }), true);
     for (const q of ["ADMIN", "FIELD", "INTERN", "HR"]) assert.equal(lamThayBenDat({ ...goc, nguoi: nv(q), duocGiao: true }), false);
   });
-  test("lamThayBenDat: bên đặt có tài khoản Đối tác đang hoạt động ⇒ không ai làm thay", () => { for (const q of ["SALES", "ACCOUNTING", "SUPER_ADMIN"]) assert.equal(lamThayBenDat({ ...goc, nguoi: nv(q), benDatCoTaiKhoanDoiTac: true }), false); });
+  test("lamThayBenDat: đơn do chính tài khoản Đối tác là bên đặt lập ⇒ không ai làm thay", () => { for (const q of ["SALES", "ACCOUNTING", "SUPER_ADMIN"]) assert.equal(lamThayBenDat({ ...goc, nguoi: nv(q), doiTacTuGhi: true }), false); });
   test("lamThayBenDat: giữ quyền Đối tác, kể cả tài khoản lai ⇒ không", () => { assert.equal(lamThayBenDat({ ...goc, nguoi: nv("SALES", "PARTNER") }), false); assert.equal(lamThayBenDat({ ...goc, nguoi: nv("ACCOUNTING", "PARTNER"), nguoiLapId: "khac" }), false); });
-  test("duocGiaoTheoO: Bán hàng phụ trách được cộng ô ghi thay; ô sửa đơn vẫn không", () => { assert.equal(duocGiaoTheoO("dai-ly.nop.ghi-thay", { laNguoiPhuTrach: false, laBanHangPhuTrach: true }), true); assert.equal(duocGiaoTheoO("order.modify", { laNguoiPhuTrach: false, laBanHangPhuTrach: true }), false); });
+  test("Bán hàng phụ trách KHÔNG được cộng ô ghi thay (ADR-0142 QĐ1, ADR-0246 Đ2)", () => { assert.equal((QUYEN_DUOC_GIAO_BAN_HANG as readonly string[]).includes("dai-ly.nop.ghi-thay"), false); assert.equal(duocGiaoTheoO("dai-ly.nop.ghi-thay", { laNguoiPhuTrach: false, laBanHangPhuTrach: true }), false); });
   ```
   Trong `src/migrations-khoan-nop.test.ts` thêm: chèn thẳng một khoản nộp có `agent_party_id` khác bên đặt của đơn ⇒ lỗi chứa `remittance_payer_not_booker`; chèn với đúng bên đặt ⇒ qua; đơn không có bên đặt ⇒ lỗi.
 - [ ] **Bước 2: chạy** `node --test src/shared/cong-no-dai-ly.test.ts src/migrations-khoan-nop.test.ts`. Mong: ĐỎ.
 - [ ] **Bước 3: viết mã và migration** theo «Giao diện mã». Sửa các bài ghim ma trận quyền cho khớp hàng mới (danh sách tệp ở trên); `TEN_THAO_TAC` của ô mới = «Ghi đối tác đã chuyển tiền».
-- [ ] **Bước 4: bài kiểm `benDatCoTaiKhoanDoiTac`** (trong `src/khoan-nop-dai-ly.test.ts`, cùng khung thử): hồ sơ không tài khoản ⇒ false; tài khoản Đối tác đang hoạt động ⇒ true; tài khoản Đối tác đã ngưng ⇒ false; tài khoản chỉ giữ Bán hàng ⇒ false; hồ sơ tổ chức ⇒ false; `null` ⇒ false.
+- [ ] **Bước 4: bài kiểm `doiTacTuGhiDuoc`** (trong `src/khoan-nop-dai-ly.test.ts`, cùng khung thử), theo NGƯỜI LẬP đơn: tài khoản Đối tác đang hoạt động, hồ sơ là bên đặt ⇒ true; cùng tài khoản đó đã ngưng ⇒ false; tài khoản Đối tác đang hoạt động nhưng hồ sơ KHÁC bên đặt ⇒ false; người lập là Bán hàng (văn phòng lập giùm), kể cả khi bên đặt có tài khoản Đối tác đang hoạt động ⇒ false; tài khoản lai Kế toán + Đối tác (giữ `ledger.write`) ⇒ false; bên đặt `null` ⇒ false; mã người lập không tồn tại ⇒ false.
 - [ ] **Bước 5: quan sát trigger chặn thật** (bài ở Bước 1 đỏ khi bỏ trigger khỏi migration tạm, xanh khi trả lại) rồi ghi dòng vào `docs/SO-HANG-RAO.md` kèm ngày.
 - [ ] **Bước 6: chạy** `node --test src/shared/cong-no-dai-ly.test.ts src/shared/permissions.test.ts src/modules/orders/xem-don-theo-quyen.test.ts src/migrations-khoan-nop.test.ts src/khoan-nop-dai-ly.test.ts src/architecture.test.ts && npm run typecheck`. Mong: xanh, 0 lỗi kiểu.
 - [ ] **Bước 7: lưu** `git commit -m "Khoản nộp: ô quyền ghi thay, luật «ai làm thay», trigger người nộp là bên đặt (ADR-<số> Đ2, Đ5)"`.
@@ -119,7 +134,7 @@ BEGIN SELECT RAISE(ABORT, 'remittance_payer_not_booker: người nộp phải l�
 **Tệp:** sửa `src/modules/billing/khoan-nop.ts`, `src/modules/billing/index.ts` (route mới), `src/modules/receipt/index.ts` (route phiếu), `src/shared/contracts.ts` (`PhieuNopDto`), `src/shared/audit-actions.ts`, `src/shared/lich-su-noi-bo.ts`, `src/route-access.test.ts`; bài kiểm `src/khoan-nop-dai-ly.test.ts`, `src/cong-no-dai-ly.test.ts`.
 
 **Giao diện mã:**
-- Dùng: `lamThayBenDat`, `benDatCoTaiKhoanDoiTac`, `duocGiaoTheoO` (Task 1); `ctx.isAssigned`, `ctx.isSalesOwner`.
+- Dùng: `lamThayBenDat`, `doiTacTuGhiDuoc` (Task 1); `ctx.isAssigned`. Không dùng `ctx.isSalesOwner`, `duocGiaoTheoO`.
 - Sinh ra:
   ```ts
   // khoan-nop.ts — thêm tham số tuỳ chọn; vắng = đường của đối tác, không đổi hành vi
@@ -129,24 +144,27 @@ BEGIN SELECT RAISE(ABORT, 'remittance_payer_not_booker: người nộp phải l�
   // audit-actions.ts
   agent_remittance_recorded_for: "Ghi đối tác đã chuyển tiền"
   ```
-- Luật khi có `thay`: người nộp = `thay.benDat`; người thu của khoản «Khách đã trả đối tác» (do `docLanThu` suy từ bản chụp) phải bằng `thay.benDat`, lệch ⇒ 409 `stale`; nhật ký dùng action `agent_remittance_recorded_for`; câu thiếu số X đổi «bạn» thành «đối tác». Mọi kiểm còn lại (trần, khoản đang chờ, ảnh, kho, trần ảnh mỗi giờ) dùng nguyên.
+- Luật khi có `thay`: người nộp = `thay.benDat`; người thu của khoản «Khách đã trả đối tác» (do `docLanThu` suy từ bản chụp) phải bằng `thay.benDat`; lệch hoặc không có người hưởng (`benDatHuong` trả `null`, `docLanThu` trả `KHONG_CO_DAI_LY`) mà X > 0 ⇒ 409 với mã riêng `ghi_thay_ben_dat_khong_huong` và một câu rõ (ADR-0246 Đ3 gạch 5: nói đơn này chưa ghi nhận bên đặt là người hưởng, nhờ Kế toán ghi), không ghi dòng nào; X = 0 thì không dựng khoản thu nên không vướng; nhật ký dùng action `agent_remittance_recorded_for`; câu thiếu số X đổi «bạn» thành «đối tác». Mọi kiểm còn lại (trần, khoản đang chờ, ảnh, kho, trần ảnh mỗi giờ) dùng nguyên.
 
 - [ ] **Bước 1: bài kiểm đỏ** (khung thử của `src/khoan-nop-dai-ly.test.ts`; đơn 1.000.000, mức 10%, bên đặt cá nhân CHƯA có tài khoản, Bán hàng `A` lập và đơn đã xác nhận). `p` = phản hồi `GET /api/orders/:id/cong-no-dai-ly`, `g` = phản hồi `POST /api/orders/:id/khoan-nop-thay`:
   - (a) `A` mở phiếu: 200; `p.body.phieu.tong === 900_000`; `p.body.phieu.nop.ghiThay === true`; `p.body.phieu.nop.ghiDuoc === false`; `p.body.phieu.nop.khachDaTra === 1_000_000`; `p.body.phieu.nop.tran === 900_000`; `p.body.phieu.qr.noiDung` bắt đầu bằng `"DL"`.
   - (b) `A` gửi `{ soTien: 900_000, ngayChuyen: <hôm nay>, khachDaTra: 1_000_000, bienLai }`: 201. Trong cơ sở dữ liệu: khoản nộp `PENDING`, `agent_party_id` = bên đặt, `created_by` = `A`; một khoản thu 1.000.000 người thu `BOOKER` = bên đặt có dấu `DECLARED`, KHÔNG có dấu `CONFIRMED`; không dòng `bil_debt_line` nào của đơn; nhật ký có `agent_remittance_recorded_for`, không có `agent_remittance_recorded`.
   - (c) `A` mở lại phiếu: `nop.ghiThay === false` (đang có khoản chờ), `nop.khoan.length === 1`, `nop.khoan[0].trangThai === "PENDING"`.
-  - (d) Bán hàng `B` (không lập, không được giao): phiếu 403, ghi thay 403. Giao `B` làm Bán hàng phụ trách: phiếu 200, `ghiThay` theo luật.
+  - (d) Bán hàng `B` (không lập, không được giao): phiếu 403, ghi thay 403. Giao `B` làm Bán hàng phụ trách (ADR-0142): phiếu VẪN 403, ghi thay VẪN 403. Tài khoản lai Bán hàng + Hướng dẫn viên `C` đang là người phụ trách của đơn: phiếu 200, `nop.ghiThay === true`.
   - (e) Hướng dẫn viên đang phụ trách đơn, Thực tập lập đơn, Quản trị: ghi thay 403.
   - (f) Tài khoản lai Bán hàng + Đối tác: ghi thay 403.
-  - (g) Bên đặt có tài khoản Đối tác đang hoạt động: `A` ghi thay 403 và phiếu vẫn 403 như hôm nay; ngưng tài khoản đó: `A` ghi thay 201.
+  - (g1) Đơn do chính tài khoản Đối tác `D` (hồ sơ là bên đặt, đang hoạt động) lập: Kế toán ghi thay 403, `nop.ghiThay === false` với Kế toán; `D` tự ghi qua `…/khoan-nop` 201 như hôm nay.
+  - (g2) Ngưng tài khoản `D` (đơn không còn khoản chờ): Kế toán ghi thay 201.
+  - (g3) Bên đặt là hồ sơ của `D` (tài khoản đang hoạt động) nhưng đơn do Bán hàng `A` lập giùm: `A` mở phiếu 200, `nop.ghiThay === true`, ghi thay 201; `D` gọi `…/khoan-nop` cho đơn này vẫn bị từ chối như hôm nay (không đổi một kỳ vọng nào của đường đối tác).
   - (h) Đơn đã «Khách đã trả đủ»: `nop.khachDaTra === 0`; ghi thay với `khachDaTra: 0` ⇒ 201, không sinh khoản thu nào. Khách đã trả thẳng Công ty 400.000 tiền mặt: `nop.khachDaTra === 600_000`. Gửi `khachDaTra` khác số máy chủ ⇒ 409 `stale`.
   - (i) Bên đặt là tổ chức: `A` ghi thay 201 (Xong khi 4). Ghi thay lần hai khi còn khoản chờ ⇒ 409 `nop_dang_cho`. Kế toán ghi quyết toán tay chiều «nộp» cho bên đặt khi còn khoản chờ ⇒ 409 `nop_dang_cho` (Xong khi 5). Cột `detail` của mọi dòng nhật ký do lệnh ghi thay sinh ra không khớp `/\d{8,}/`.
   - (k) Kế toán ghi thay: khoản «Khách đã trả đối tác» thành dòng `HELD` ngay (không dấu `DECLARED`), như ADR-0132 điều 3.
   - (l) Đường của đối tác (`POST …/khoan-nop`) với mọi ca đang có của tệp: không đổi một kỳ vọng nào.
+  - (m) Đơn mà bản chụp không chỉ ra bên đặt là người hưởng (`benDatHuong` trả `null`), khách chưa trả gì: `A` ghi thay với `khachDaTra` > 0 ⇒ 409 `ghi_thay_ben_dat_khong_huong`, số dòng của `bil_agent_remittance`, `bil_receipt`, `bil_receipt_recon` không đổi. Cùng loại đơn nhưng đã «Khách đã trả đủ» (X = 0) ⇒ 201.
 - [ ] **Bước 2: chạy** `node --test src/khoan-nop-dai-ly.test.ts`. Mong: ĐỎ ở các ca mới.
 - [ ] **Bước 3: sửa `ghiKhoanNop`** theo «Luật khi có `thay`».
-- [ ] **Bước 4: route `POST /api/orders/:id/khoan-nop-thay`** (cổng `office`), cùng khuôn thân với route `…/khoan-nop`: trần cỡ thân; đơn không thấy ⇒ 404; `!lamThayBenDat({ nguoi: staff, nguoiLapId, duocGiao, benDatCoTaiKhoanDoiTac: await benDatCoTaiKhoanDoiTac(db, bookerPartyId) })` hoặc đơn không có bên đặt ⇒ 403 (câu của `KHONG_GHI_NOP`); rồi `phanThuongMaiCuaDon`, `ghiKhoanNop({ …, thay: { benDat: bookerPartyId } })`, `baoThayDoi`, 201 kèm `Location`. Khai route ở `src/route-access.test.ts` và lớp chống ghi trùng (công thức z11).
-- [ ] **Bước 5: route phiếu** (`src/modules/receipt/index.ts`): bước kiểm người xem thành `xemDuocPhieuCongNo(…) || lamThay`; `ghiThay = lamThay && so.nopCho === 0 && so.tran > 0`; `khachDaTra` có giá trị khi `ghiDuoc || ghiThay`; danh sách `khoan` trả cho cả người có `lamThay`. Gọi `benDatCoTaiKhoanDoiTac` qua `index.ts` của billing (receipt không import `staff`).
+- [ ] **Bước 4: route `POST /api/orders/:id/khoan-nop-thay`** (cổng `office`), cùng khuôn thân với route `…/khoan-nop`: trần cỡ thân; đơn không thấy ⇒ 404; `!lamThayBenDat({ nguoi: staff, nguoiLapId, duocGiao: await ctx.isAssigned(id), doiTacTuGhi: await doiTacTuGhiDuoc(db, nguoiLapId, bookerPartyId) })` hoặc đơn không có bên đặt ⇒ 403 (câu của `KHONG_GHI_NOP`); rồi `phanThuongMaiCuaDon`, `ghiKhoanNop({ …, thay: { benDat: bookerPartyId } })`, `baoThayDoi`, 201 kèm `Location`. Khai route ở `src/route-access.test.ts` và lớp chống ghi trùng (công thức z11). **Kiểm kê 8/12:** route POST mới dưới `/api/orders` còn phải khai ở các danh sách canh mà bản 1 đã vấp (sổ điều phối, R8 và R16 của bản 1; gạch «Route POST» ở z11 của `docs/CHANGE-GUIDE.md`): hai số đếm và dòng lịch sử của `src/route-access.test.ts`, `src/lan-gui-phu-route.test.ts`, `src/xem-nhu-vai-khong-lo-toan-quyen.test.ts`; ba danh sách route ghi của bộ Thùng rác dưới `tests/audit/`; `src/bang-tin-guard.test.ts` (route này GHI nên phải gọi `baoThayDoi`, không xếp miễn); `src/dong-bo-chuyen-guard.test.ts`; bảng CA ∪ MIEN của `src/modules/billing/sau-da-giao.test.ts`; `src/kenh-thu-noi-goi.test.ts` (đường ghi khoản thu phải qua `kiemNguoiThuKenh`: `ghiKhoanNop` đã gọi). Xếp theo đúng sự thật của route và theo tiền lệ là route `POST /api/orders/:id/khoan-nop`; không nới trần, không thêm miễn. Chạy bộ «canh danh sách route» (`route-access`, `route-write-guard`, `nhap-tay-guard`, mọi `src/thung-rac-*.test.ts`) trước khi lưu.
+- [ ] **Bước 5: route phiếu** (`src/modules/receipt/index.ts`): bước kiểm người xem thành `xemDuocPhieuCongNo(…) || lamThay`; `ghiThay = lamThay && so.nopCho === 0 && so.tran > 0`; `khachDaTra` có giá trị khi `ghiDuoc || ghiThay`; danh sách `khoan` trả cho cả người có `lamThay`. Gọi `doiTacTuGhiDuoc` qua `index.ts` của billing (receipt không import `staff`); `duocGiao` lấy từ `ctx.isAssigned` (biến `assigned` route này đã tính sẵn), không lấy `ctx.isSalesOwner`.
 - [ ] **Bước 6: chạy** `node --test src/khoan-nop-dai-ly.test.ts src/cong-no-dai-ly.test.ts src/route-access.test.ts src/ben-thay-mat-xep-nhom.test.ts src/permission-enforcement.test.ts src/architecture.test.ts && npm run typecheck`. Mong: xanh.
 - [ ] **Bước 7: lưu** `git commit -m "Khoản nộp: văn phòng xem phiếu và ghi thay đối tác chưa có tài khoản (ADR-<số> Đ1–Đ3)"`.
 
@@ -168,7 +186,7 @@ khachDaTraKem: number | null;   // số «Khách đã trả đối tác» còn l
 `xacNhanKhoanNop` đổi ba chỗ:
 1. `don.bookerPartyId !== nop.agent_party_id` ⇒ 409 `ben_dat_da_doi`, câu «Bên đặt của đơn đã đổi — từ chối khoản nộp này kèm lý do.»
 2. `kem = await lanThuKemKhoanNop(db, nop)`; `kem` còn chờ đối chiếu (`khoanMoiDoiChieu`) thì `soDu` truyền vào `kiemQuyetToan` cộng thêm `kem.amount`.
-3. Lô, theo thứ tự: [dấu `CONFIRMED` của `kem`, có lính gác khoản còn PENDING] → [phiếu `COUNTERPARTY_CONFIRMED` bằng `postingIfRemittancePendingStatement`, ngày phát sinh = `nop.transfer_date`] → [dòng `HELD` bên đặt → Công ty, số = `kem.amount`, mang `receipt_id` của `kem`] → [nhật ký `ledger_counterparty_confirmed`, `changes() > 0`] → các câu đang có (phiếu `SETTLEMENT` …). Không có `kem` chờ đối chiếu thì lô y như hôm nay. `kq[0].meta.changes === 0` vẫn nghĩa là «khoản đã được quyết».
+3. Lô, theo thứ tự: [dấu `CONFIRMED` của `kem`, có lính gác khoản còn PENDING] → [phiếu `COUNTERPARTY_CONFIRMED` bằng `postingIfRemittancePendingStatement`, ngày phát sinh = `nop.transfer_date`; kiểm kê 8/12: hàm này đang khai kiểu `p: NewPosting & { kind: "SETTLEMENT" }`, nới thành `"SETTLEMENT" | "COUNTERPARTY_CONFIRMED"`, câu SQL `POSTING_IF_REMITTANCE_PENDING` giữ nguyên] → [dòng `HELD` bên đặt → Công ty, số = `kem.amount`, mang `receipt_id` của `kem`] → [nhật ký `ledger_counterparty_confirmed`, `changes() > 0`] → các câu đang có (phiếu `SETTLEMENT` …). Không có `kem` chờ đối chiếu thì lô y như hôm nay. `kq[0].meta.changes === 0` vẫn nghĩa là «khoản đã được quyết».
 
 - [ ] **Bước 1: bài kiểm đỏ** (tiếp trạng thái sau ca (b) của Task 2; Kế toán `K1`, `K2`):
   - (a) `K1` xác nhận kèm mã giao dịch và số thực chuyển 900.000: 200. Sau lô: dấu `CONFIRMED` của khoản thu 1.000.000; một phiếu `COUNTERPARTY_CONFIRMED` với một dòng `HELD` 1.000.000 (bên đặt nợ Công ty) mang `receipt_id` của khoản thu đó; một phiếu `SETTLEMENT` 900.000; khoản nộp `CONFIRMED`; `GET …/cong-no-dai-ly` ra `conLai === 0`; số dư bên đặt đang giữ ở đơn = 100.000.
@@ -187,10 +205,10 @@ khachDaTraKem: number | null;   // số «Khách đã trả đối tác» còn l
 
 ### Task 4: giao diện trang đơn, phiếu, màn Kế toán
 
-**Tệp:** sửa `src/shared/router.ts` và `src/index.ts` (tiêm `ctx.benDatCoTaiKhoanDoiTac`), `src/modules/orders/index.ts` (`GET /api/orders/:id` trả cờ), `src/shared/contracts.ts` (`OrderDetailResponse.lamThayBenDat?: true`), `web/order.ts` (điều kiện hiện nút phiếu), `web/khoan-nop-ui.ts` (form ghi thay, dòng của Kế toán), `src/shared/bang-tham-chieu-viec.ts`, `docs/BANG-THAM-CHIEU.md` (máy sinh), `src/goi-trang-nhe.test.ts` (trần, theo số chủ đã duyệt ở Task 0).
+**Tệp:** sửa `src/shared/router.ts` và `src/index.ts` (tiêm `ctx.doiTacTuGhiDuoc`), `src/modules/orders/index.ts` (`GET /api/orders/:id` trả cờ), `src/shared/contracts.ts` (`OrderDetailResponse.lamThayBenDat?: true`), `web/order.ts` (điều kiện hiện nút phiếu), `web/khoan-nop-ui.ts` (form ghi thay, dòng của Kế toán), `src/shared/bang-tham-chieu-viec.ts`, `docs/BANG-THAM-CHIEU.md` (máy sinh), `src/goi-trang-nhe.test.ts` (trần, theo số chủ đã duyệt ở Task 0).
 
-- [ ] **Bước 1: bài kiểm đỏ** cho cờ của trang đơn (cùng khung thử của bài route đơn): Bán hàng lập đơn đối tác chưa có tài khoản, đơn đã xác nhận ⇒ `GET /api/orders/:id` có `lamThayBenDat === true`; Bán hàng khác, đơn nháp, bên đặt có tài khoản đang hoạt động, tài khoản Đối tác ⇒ không có khoá này.
-- [ ] **Bước 2: máy chủ:** gốc lắp ráp tiêm `benDatCoTaiKhoanDoiTac` (hàm của billing) vào `ctx`; `GET /api/orders/:id` tính cờ bằng `lamThayBenDat` chỉ khi người gọi không giữ quyền Đối tác, đơn `confirmed`, có bên đặt và `bookerLaDoiTac`. `orders` không import `billing`.
+- [ ] **Bước 1: bài kiểm đỏ** cho cờ của trang đơn (cùng khung thử của bài route đơn): Bán hàng lập đơn đối tác chưa có tài khoản, đơn đã xác nhận ⇒ `GET /api/orders/:id` có `lamThayBenDat === true`; Bán hàng lập giùm đối tác ĐANG có tài khoản ⇒ cũng `true`; Bán hàng khác (kể cả đang là Bán hàng phụ trách), đơn nháp, đơn do chính tài khoản Đối tác là bên đặt lập, người gọi là tài khoản Đối tác ⇒ không có khoá này.
+- [ ] **Bước 2: máy chủ:** gốc lắp ráp tiêm `doiTacTuGhiDuoc` (hàm của billing) vào `ctx`; `duocGiao` = `ctx.isAssigned`; `GET /api/orders/:id` tính cờ bằng `lamThayBenDat` chỉ khi người gọi không giữ quyền Đối tác, đơn `confirmed`, có bên đặt và `bookerLaDoiTac`. `orders` không import `billing`.
 - [ ] **Bước 3: `web/order.ts`:** `coPhieu` thêm vế «phản hồi đơn có `lamThayBenDat`». Không đổi chữ nút mở phiếu.
 - [ ] **Bước 4: `web/khoan-nop-ui.ts`:** `nop.ghiThay` ⇒ form dùng `NUT_GHI_THAY`, dòng `dongKhachDaTraDoiTac(vnd(X))` (chỉ khi X > 0), gửi `POST …/khoan-nop-thay`; mọi ô khác như form của đối tác. Dòng của Kế toán (`dongKhoan`): khoản có `khachDaTraKem` khác null hiện thêm `dongKhachDaTraDoiTac(vnd(khachDaTraKem))` ngay trên nút «Xác nhận đã nhận». Không `innerHTML`; ô gõ 16px.
 - [ ] **Bước 5: bảng tham chiếu** (z34): khai nút «Ghi đối tác đã chuyển tiền» với `noiDat` là `web/khoan-nop-ui.ts`; chạy `npm run tham-chieu`.
@@ -209,7 +227,7 @@ khachDaTraKem: number | null;   // số «Khách đã trả đối tác» còn l
 
 ### Task 6: kiểm độc lập, đánh giá giao diện, giao lệnh cho chủ
 
-- [ ] **Bước 1:** giao `nguoi-kiem-doc-lap` (chỉ đọc) mã lần lưu cuối của Task 5, lát E, ADR và kế hoạch này. Trần sửa cố ý, đúng bốn phép: (1) gán người nộp bằng hồ sơ người bấm ⇒ ca (b) Task 2 và bài trigger đỏ; (2) bỏ lính gác PENDING của dấu `CONFIRMED` ⇒ ca (d) Task 3 đỏ; (3) bỏ vế `!benDatCoTaiKhoanDoiTac` ⇒ ca (g) Task 2 đỏ; (4) bỏ `!holdsPartner` ⇒ ca (f) Task 2 đỏ. Người kiểm không chạy `npm test`, e2e.
+- [ ] **Bước 1:** giao `nguoi-kiem-doc-lap` (chỉ đọc) mã lần lưu cuối của Task 5, lát E, ADR và kế hoạch này. Trần sửa cố ý, đúng bốn phép: (1) gán người nộp bằng hồ sơ người bấm ⇒ ca (b) Task 2 và bài trigger đỏ; (2) bỏ lính gác PENDING của dấu `CONFIRMED` ⇒ ca (d) Task 3 đỏ; (3) bỏ vế `!doiTacTuGhi` ⇒ ca (g1) Task 2 đỏ; (4) bỏ `!holdsPartner` ⇒ ca (f) Task 2 đỏ. Người kiểm không chạy `npm test`, e2e.
 - [ ] **Bước 2:** song song, giao `nguoi-danh-gia-giao-dien` chấm phiếu công nợ và form ghi thay ở 390 và 1280.
 - [ ] **Bước 3:** lỗi Cao hoặc Trung thì sửa và chạy lại đúng bài liên quan; lỗi Thấp ghi vào Nợ.
 - [ ] **Bước 4:** đưa chủ ảnh thật hai khổ, rồi MỘT khối lệnh `npm run day-len`, kèm câu «cần triển khai (có một migration, `npm run trien-khai` tự áp)» và việc sau triển khai: Bán hàng mở một đơn đối tác chưa có tài khoản, xem nút mở phiếu có hiện.

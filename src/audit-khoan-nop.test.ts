@@ -24,9 +24,16 @@ function moi(): DatabaseSync {
   for (const f of readdirSync(DIR).filter((x) => x.endsWith(".sql")).sort()) db.exec(readFileSync(new URL(f, DIR), "utf8"));
   return db;
 }
+/** Migration 0204 (ADR-0246 Đ5): khoản nộp phải trỏ đơn có bên đặt = người nộp — fixture dựng đơn (bên đặt 'dl') trước khi chèn khoản nộp. Đơn đã có thì thôi. */
+const donCuaDl = (db: DatabaseSync, order: string, at: string) => {
+  if (db.prepare("SELECT 1 FROM orders WHERE id = ?").get(order)) return;
+  db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, created_at, updated_at, booker_party_id) VALUES (?, ?, 's1', 'confirmed', 'K', '0900000009', ?, ?, 'dl')`)
+    .run(order, `TD-${order}`, at, at);
+};
 /** Khoản nộp 800.000 đã xác nhận qua đường đúng (mã, phiếu, một dòng quyết toán). `conMa` / `at` chỉnh được để dựng ca vi phạm. */
 function khoanXacNhan(db: DatabaseSync, o: { order: string; conMa?: boolean; at?: string; amountDong?: number } ): { rem: string; posting: string; dong: string } {
   const rem = id(), posting = id(), dong = id();
+  donCuaDl(db, o.order, TRUOC);
   db.prepare(`INSERT INTO bil_agent_remittance (id, order_id, agent_party_id, amount, transfer_date, status_code, created_at, created_by, updated_at, updated_by)
     VALUES (?1, ?2, 'dl', 800000, '2026-11-14', 'PENDING', ?3, 'dai-ly', ?3, 'dai-ly')`).run(rem, o.order, TRUOC);
   db.prepare(`INSERT INTO bil_posting (id, kind_code, order_id, reason, reverses_posting_id, occurred_date, due_snapshot, created_at, created_by, updated_at, updated_by)

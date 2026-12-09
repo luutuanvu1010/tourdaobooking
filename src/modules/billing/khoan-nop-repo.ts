@@ -50,6 +50,18 @@ const TU_CHOI = defineSql(
   `UPDATE bil_agent_remittance SET status_code = 'REJECTED', reject_reason = ?2, decided_at = ?3, decided_by = ?4, updated_at = ?3, updated_by = ?4
    WHERE id = ?1 AND status_code = 'PENDING'`,
 );
+/**
+ * ADR-0246 Đ4 — MỘT định nghĩa «khoản thu ghi KÈM khoản nộp» (dòng `r` của `bil_payment_receipt` với khoản nộp `a`): cùng đơn, cùng người ghi, cùng mốc `created_at` (hai câu chèn
+ * của lô ghi dùng chung mốc `at`), người thu là bên đặt = người nộp, khoản khách trả còn hiệu lực. Không cột hay bảng nối mới (người lập kế hoạch quyết).
+ */
+const dkLanThuKem = (a: string, r: string): string =>
+  `${r}.order_id = ${a}.order_id AND ${r}.created_by = ${a}.created_by AND ${r}.created_at = ${a}.created_at AND ${r}.collector_role_code = 'BOOKER'
+   AND ${r}.collector_party_id = ${a}.agent_party_id AND ${r}.kind_code = 'CUSTOMER_PAYMENT' AND ${r}.reverses_id IS NULL`;
+const LAN_THU_KEM = defineSql(
+  "billing",
+  "remittance_attached_receipt",
+  `SELECT r.id, r.amount FROM bil_agent_remittance a JOIN bil_payment_receipt r ON ${dkLanThuKem("a", "r")} WHERE a.id = ?1 ORDER BY r.rowid`,
+);
 /** MỘT định nghĩa «khoản nộp CHỜ Kế toán xác nhận» (dòng `a`): danh sách chờ bên dưới và điều kiện chặn Xoá hồ sơ «còn khoản nộp chờ» (repository.ts — bổ sung ruling 38) dùng chung. */
 export const dkNopCho = (a: string): string => `${a}.status_code = 'PENDING'`;
 // Danh sách khoản CHỜ cho Kế toán (màn Sổ công nợ): kèm mã đơn, tên đại lý, và đơn còn khoản «Công ty thu» đang chờ đối chiếu không (Đ2 mục 4 — hiện cạnh nhau). Tối đa 200.
@@ -59,7 +71,11 @@ const CHO_TAT_CA = defineSql(
   `SELECT a.id, a.order_id, ol.order_code, pl.display_name AS dai_ly, a.amount, a.transfer_date, a.created_at,
      EXISTS (SELECT 1 FROM bil_payment_receipt r JOIN bil_receipt_recon d ON d.receipt_id = r.id AND d.kind_code = 'DECLARED'
              WHERE r.order_id = a.order_id AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt y WHERE y.reverses_id = r.id)
-               AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon c WHERE c.receipt_id = r.id AND c.kind_code = 'CONFIRMED')) AS co_cong_ty_cho
+               AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon c WHERE c.receipt_id = r.id AND c.kind_code = 'CONFIRMED')
+               AND NOT (${dkLanThuKem("a", "r")})) AS co_cong_ty_cho,
+     (SELECT k.amount FROM bil_payment_receipt k JOIN bil_receipt_recon kd ON kd.receipt_id = k.id AND kd.kind_code = 'DECLARED'
+      WHERE ${dkLanThuKem("a", "k")} AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt y WHERE y.reverses_id = k.id)
+        AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon kc WHERE kc.receipt_id = k.id AND kc.kind_code = 'CONFIRMED')) AS khach_da_tra_kem
    FROM bil_agent_remittance a LEFT JOIN v_ord_order_label ol ON ol.id = a.order_id LEFT JOIN v_pty_party_label pl ON pl.id = a.agent_party_id
    WHERE ${dkNopCho("a")} ORDER BY a.created_at, a.rowid LIMIT 200`,
 );
@@ -135,7 +151,7 @@ export interface NopRow {
   id: string; order_id: string; agent_party_id: string; amount: number; transfer_date: string; status_code: TrangThaiNop; reject_reason: string | null; posting_id: string | null;
   created_at: string; created_by: string; decided_at: string | null; decided_by: string | null;
 }
-export interface NopChoRow { id: string; order_id: string; order_code: string | null; dai_ly: string | null; amount: number; transfer_date: string; created_at: string; co_cong_ty_cho: number }
+export interface NopChoRow { id: string; order_id: string; order_code: string | null; dai_ly: string | null; amount: number; transfer_date: string; created_at: string; co_cong_ty_cho: number; khach_da_tra_kem: number | null }
 export interface AnhNopCanXoaRow { id: string; storage_key: string }
 export interface AnhNopRow { id: string; storage_key: string; content_kind: LoaiTep; stored_at: string | null; purged_at: string | null }
 export interface TrangThaiAnhNopRow { remittance_id: string; stored_at: string | null; purged_at: string | null; purge_reason: string | null }
@@ -144,6 +160,12 @@ export interface AnhNopChoXoaRow { id: string; order_id: string; storage_key: st
 export const chenNopStatement = (
   db: D1Database, v: { id: string; orderId: string; partyId: string; soTien: number; ngayChuyen: string; by: string; at: string; coThuKem: boolean },
 ): D1PreparedStatement => db.prepare(CHEN_NOP).bind(v.id, v.orderId, v.partyId, v.soTien, v.ngayChuyen, v.by, v.at, v.coThuKem ? 1 : 0);
+/** ADR-0246 Đ4: khoản thu «Khách đã trả đối tác» ghi KÈM khoản nộp `nop` (định nghĩa `dkLanThuKem`), bất kể trạng thái đối chiếu — nơi gọi tự xét còn chờ hay không. Nhiều hơn một dòng ⇒ ném lỗi. */
+export async function lanThuKemKhoanNop(db: D1Database, nop: Pick<NopRow, "id">): Promise<{ id: string; amount: number } | null> {
+  const ds = (await db.prepare(LAN_THU_KEM).bind(nop.id).all<{ id: string; amount: number }>()).results;
+  if (ds.length > 1) throw new Error("lan_thu_kem_nhieu_dong");
+  return ds[0] ?? null;
+}
 export async function nopCuaDon(db: D1Database, orderId: string): Promise<NopRow[]> {
   return (await db.prepare(NOP_CUA_DON).bind(orderId).all<NopRow>()).results;
 }

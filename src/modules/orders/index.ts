@@ -14,6 +14,7 @@ import type { NhapThanhVienResponse } from "../../shared/contracts";
 import { UUID_RE, error, intParam, json, readJson, trangDon } from "../../shared/http";
 import { apCongTacAnKhach } from "../../shared/an-thong-tin-khach";
 import { can, seesOnlyAssignedOrders, type PermissionHolder } from "../../shared/permissions";
+import { lamThayBenDat } from "../../shared/cong-no-dai-ly";
 import { keToanThuan } from "../../shared/no-doi-tac-ke-toan";
 import { donDaiLyTrongTap } from "./gia-dai-ly";
 import { CAU_CHUA_KIEM_DUOC_VE_DA_DUNG, CAU_DUOI_SO_VE_DA_DUNG, chanDoiTacHuy, chanDoiTacSuaSoKhach, dichLoiDuoiSoVeDaDung } from "../../shared/chan-doi-tac-huy";
@@ -562,6 +563,16 @@ export async function dichVuChoVe(db: D1Database, orderId: string): Promise<Dich
   const ma = rows.map((r) => r.catalog_code);
   const [pax, coVe, nguon] = await Promise.all([effectivePax(db, rows), coVeTheoMa(db, ma), nguonVeTheoMa(db, ma)]);
   return rows.map((r) => ({ orderId, serviceId: r.id, catalogCode: r.catalog_code, ngayDi: r.depart_date, coVe: coVe.get(r.catalog_code) === true, nguonVe: nguon.get(r.catalog_code) ?? "HANG_NGOAI", pax: pax.get(r.id) ?? { adult: r.pax_adult, child: r.pax_child, senior: r.pax_senior, infant: r.pax_infant } }));
+}
+
+/**
+ * ADR-0213 Đ3.4 (cổng ghi nháp CHUNG) cho route ghi đơn của module KHÁC (billing — ghi thay khoản nộp, ADR-0246 Đ3): đọc `getMeta` rồi gọi đúng `chanGhiNhap` — nháp của người khác ⇒
+ * `khongThay()`, nháp thay mặt tổ chức đã thôi ⇒ 403. Đơn lạ ⇒ `khongThay()`. Không viết luật thứ hai; KHÔNG tự kiểm ô quyền của route.
+ */
+export async function chanGhiNhapCuaDon(db: D1Database, orderId: string, staff: { id: string }, benDangThayMat: (t: unknown) => Promise<KetQuaChonTuCach>, khongThay: () => Response): Promise<Response | null> {
+  const meta = await getMeta(db, orderId);
+  if (!meta) return khongThay();
+  return chanGhiNhap(meta, staff, benDangThayMat, khongThay);
 }
 
 /**
@@ -1613,7 +1624,7 @@ export const ordersModule: AppModule = {
       return json({ order: taoXong, ...(await phanHoiMoc(env.DB, id, taoXong, moc)) } satisfies OrderResponse, 201, { location: trangDon(id) });
     }),
 
-    route("GET", "/api/orders/:id", "orders", async ({ env, params, staff, isAssigned, isSalesOwner, mocToiThieu, banHang, veDaMoCuaDon, traSauCuaDon, laQuanLyCuaBen, cheDoThanhVien, benDangThayMat, tuCachCuaToi }) => {
+    route("GET", "/api/orders/:id", "orders", async ({ env, params, staff, isAssigned, isSalesOwner, mocToiThieu, banHang, veDaMoCuaDon, traSauCuaDon, laQuanLyCuaBen, cheDoThanhVien, benDangThayMat, tuCachCuaToi, doiTacTuGhiDuoc }) => {
       if (!UUID_RE.test(params.id!)) return NOT_FOUND();
       // ADR-0049 I31: kèm mốc tối thiểu đang hiệu lực (biểu mẫu cảnh báo trước khi xác nhận) — đọc không bị chặn khi chưa có mốc (null).
       const [order, assigned, laBanHang, moc] = await Promise.all([loadOrderView(env.DB, params.id!, xemDuDatGap(staff)), isAssigned(params.id!), isSalesOwner(params.id!), mocToiThieu()]);
@@ -1708,6 +1719,11 @@ export const ordersModule: AppModule = {
         canhBaoGiamGia: await canhBaoGiamGiaCuaDon(), xacNhan, laBanHangPhuTrach: laBanHang,
         thanhVien: await thanhVienTrenDon(env.DB, staff, order, ngoaiLeToChuc, thayNhap, { cheDoThanhVien, laQuanLyCuaBen, benDangThayMat, assigned }), // Task 17: nút thành viên / người quản lý ở trang đơn (chỉ đọc)
         ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" ? { traSau: await traSauTrenDon(traSauCuaDon, staff, order) } : {}),
+        // ADR-0246 Đ1, Đ2: người xem làm thay bên đặt được (giao diện hiện nút mở phiếu công nợ) — chỉ đơn đối tác đã xác nhận có bên đặt, người xem không giữ quyền Đối tác;
+        // `duocGiao` = người phụ trách (`assigned`), KHÔNG Bán hàng phụ trách. Không có thì không trả khoá. Máy chủ vẫn kiểm lại ở route phiếu và route ghi thay.
+        // Hỏi ô trước (không tốn lượt đọc), chỉ khi qua mới đọc tài khoản người lập (`doiTacTuGhiDuoc`).
+        ...(!holdsPartner(staff) && order.status === "confirmed" && order.bookerPartyId !== null && order.bookerLaDoiTac && can(staff, "dai-ly.nop.ghi-thay", { ownerId: order.staffId, assigned })
+          && lamThayBenDat({ nguoi: staff, nguoiLapId: order.staffId, duocGiao: assigned, doiTacTuGhi: await doiTacTuGhiDuoc(order.staffId, order.bookerPartyId) }) ? { lamThayBenDat: true as const } : {}),
         ...(holdsPartner(staff) ? await coVeDaMoTrenDon(veDaMoCuaDon, order.id) : {}), // ADR-0170 Đ3: chỉ để giao diện ẩn nút Huỷ (không đọc được ⇒ bỏ khoá, nút còn và máy chủ nói «chưa kiểm tra được»); máy chủ vẫn chặn ở hai đường huỷ
         // ADR-0142: Bán hàng người lập đã mời — CHỈ người lập đơn nháp thấy (tên + mã tài khoản để chọn lại), và chỉ khi người đó còn mời được.
         ...(order.status === "draft" && order.staffId === staff.id ? { banHangMoi: await banHangMoiCuaNhap(env.DB, banHang, order.id) } : {}),

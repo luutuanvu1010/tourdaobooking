@@ -1089,7 +1089,7 @@
       "name": "bil_agent_remittance",
       "module": "billing",
       "kind": "table",
-      "note": "KHOẢN NỘP của đại lý theo từng đơn (ADR-0182 phần B Đ2 mục 4–13; migration 0159), CHỈ-THÊM: gắn đúng một đơn, số > 0, ngày chuyển; trạng thái một chiều PENDING → CONFIRMED (posting_id trỏ phiếu SETTLEMENT của CHÍNH đơn — trigger bil_agent_remittance_posting) hoặc REJECTED (lý do bắt buộc). Mỗi đơn tối đa một khoản PENDING (chỉ mục duy nhất một phần bil_agent_remittance_one_pending — chặn bấm hai lần); người quyết KHÁC người ghi (CHECK). Khoản chờ CHƯA tính vào Đã thu của Công nợ đại lý. Trigger bil_payment_receipt_nop_cho_cong_ty chặn người đang có khoản chờ khai thêm «Công ty thu» cho đơn đó"
+      "note": "KHOẢN NỘP của đại lý theo từng đơn (ADR-0182 phần B Đ2 mục 4–13; migration 0159), CHỈ-THÊM: gắn đúng một đơn, số > 0, ngày chuyển; trạng thái một chiều PENDING → CONFIRMED (posting_id trỏ phiếu SETTLEMENT của CHÍNH đơn — trigger bil_agent_remittance_posting) hoặc REJECTED (lý do bắt buộc). Mỗi đơn tối đa một khoản PENDING (chỉ mục duy nhất một phần bil_agent_remittance_one_pending — chặn bấm hai lần); người quyết KHÁC người ghi (CHECK). Khoản chờ CHƯA tính vào Đã thu của Công nợ đại lý. Trigger bil_payment_receipt_nop_cho_cong_ty chặn người đang có khoản chờ khai thêm «Công ty thu» cho đơn đó. Trigger bil_agent_remittance_payer_is_booker (migration 0204, ADR-0246 Đ5): người nộp (agent_party_id) phải là bên đặt của đơn lúc chèn (view v_ord_order_booker) — cả khoản đối tác tự ghi lẫn khoản văn phòng ghi thay (created_by = người bấm)"
     },
     {
       "name": "bil_remittance_proof",

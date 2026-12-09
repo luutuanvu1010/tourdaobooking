@@ -303,6 +303,7 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/ledger/bien-lai-cho-xoa", access: "office" }, // ADR-0196 Đ2: payment.proof.purge
   { method: "POST", path: "/api/ledger/bien-lai-cho-xoa/chay-lai", access: "office" }, // ADR-0196 Đ2: payment.proof.purge — chạy lại dọn kho SAU lô quyết xoá
   { method: "POST", path: "/api/orders/:id/khoan-nop", access: "orders" }, // ADR-0182 phần B Đ2 mục 4: dai-ly.nop.ghi own + vị từ «đơn có phiếu» (người phiên là bên đặt)
+  { method: "POST", path: "/api/orders/:id/khoan-nop-thay", access: "office" }, // ADR-0246 Đ3: dai-ly.nop.ghi-thay { ownerId, assigned } + lamThayBenDat (không giữ quyền Đối tác)
   { method: "GET", path: "/api/orders/:id/khoan-nop/:nopId/bien-lai", access: "orders" }, // ADR-0182 Đ3: dai-ly.nop.xem (Đối tác: đơn có phiếu của chính mình)
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/bien-lai/go", access: "office" }, // ADR-0182 Đ2 mục 5: payment.proof.purge (chỉ Toàn quyền)
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/xac-nhan", access: "office" }, // ADR-0182 Đ2 mục 8: dai-ly.nop.xac-nhan, không Đối tác
@@ -1009,6 +1010,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // Gộp bản chính vào nhánh bản 1 (8/12/2026): 635 + 1 (xem từng vé) + 1 (tính thử hoa hồng) = 637.
   // ADR-0247 (gói NỀN, 8/12/2026): + 11 route cổng office — GET /api/van-chuyen/thung-rac, POST /api/van-chuyen/xe/:id/{xoa, khoi-phuc}, POST /api/van-chuyen/xe/:id/giay-to/:did/{xoa, khoi-phuc},
   // GET /api/parties/documents/thung-rac, POST /api/parties/:id/documents/:did/{xoa, khoi-phuc}, GET /api/locations/thung-rac, POST /api/locations/:id/{xoa, khoi-phuc} = 648.
-  assert.equal(actual.length, 648, "số route thực tế lệch 648 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 648,"SNAPSHOT phải có đúng 648 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0246 Đ3 (bản 2 Task 2; gộp sau ADR-0247 ngày 9/12/2026): + POST /api/orders/:id/khoan-nop-thay (office; thân hỏi dai-ly.nop.ghi-thay + lamThayBenDat) = 649.
+  assert.equal(actual.length, 649, "số route thực tế lệch 649 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 649,"SNAPSHOT phải có đúng 649 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

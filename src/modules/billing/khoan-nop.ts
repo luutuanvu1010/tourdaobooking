@@ -13,22 +13,23 @@ import type { PhanThuongMai, ThongTinGiaoDon } from "../orders";
 import type { KhoanNopDto } from "../../shared/contracts";
 import { vnToday } from "../../shared/vn-date";
 import { CAU_BIEN_LAI_QUA_CO, kiemBienLai, trangThaiBienLai } from "../../shared/bien-lai";
-import { CAU_PHIEU_CHUA_XAC_NHAN, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
+import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
+import { getStaffAccount } from "../staff";
 import { bamSha256, taoKhoaNgauNhien, TEP_MOI_GIO } from "../../shared/tep-dinh-kem";
 import { dauCuaSoBienLai, KHO_BIEN_LAI_CHUA_BAT } from "./bien-lai";
 import { phieuCongNoCuaDon, type PhieuCongNo } from "./cong-no-dai-ly";
 import { BANG_NOP, datBienLai } from "./kho-bien-lai";
 import { kiemNguoiThuKenh } from "./kenh-thu";
 import {
-  chenAnhNopStatement, chenNopStatement, demAnhNopGanDay, ganMaNopStatement, khoanNopTrungAnh, nopCuaDon, nopTheoId, trangThaiAnhNop, tuChoiNopStatement, xacNhanNopStatement, type NopRow,
+  chenAnhNopStatement, chenNopStatement, demAnhNopGanDay, ganMaNopStatement, khoanNopTrungAnh, lanThuKemKhoanNop, nopCuaDon, nopTheoId, trangThaiAnhNop, tuChoiNopStatement, xacNhanNopStatement, type NopRow,
 } from "./khoan-nop-repo";
 import { docGiaoDich } from "./ma-giao-dich";
 import {
-  lineIfPostingStatement, linesOfOrder, ownerCompanyId, postingIfRemittancePendingStatement, receiptWithRemittanceStatement, receiptsOfOrder,
+  lineIfPostingStatement, linesOfOrder, ownerCompanyId, postingIfRemittancePendingStatement, receiptWithRemittanceStatement, receiptsOfOrder, reconIfRemittancePendingStatement, reconOfOrder,
 } from "./repository";
-import { kiemQuyetToan, sinhDongQuyetToan, soDuCap } from "./rules";
+import { benDatHuong, khoanMoiDoiChieu, kiemQuyetToan, sinhDongQuyetToan, soDuCap } from "./rules";
 import {
-  CHUA_CO_CONG_TY, MAX_SO_TIEN, cauBoQuaTrung, cauLanThu, docLanThu, docLyDo, kiemCacMa, lineOf, loi, loiKhoaKy, loiMaTrigger, loiTrigger, tienNhieuDon, toLineRow, toReceiptRow, type KetQua, type NguoiGoi,
+  CHUA_CO_CONG_TY, MAX_SO_TIEN, cauBoQuaTrung, cauLanThu, docLanThu, docLyDo, kiemCacMa, lineOf, loi, loiKhoaKy, loiMaTrigger, loiTrigger, tienNhieuDon, toDoiChieuRow, toLineRow, toReceiptRow, type KetQua, type NguoiGoi,
 } from "./service";
 
 const dong = (n: number): string => `${n.toLocaleString("vi-VN")} ₫`;
@@ -42,6 +43,11 @@ const KHONG_PHAI_DAI_LY = () => loi(409, "khong_phai_don_dai_ly", "Đơn này kh
 const DANG_CHO = () => loi(409, "nop_dang_cho", "Đơn này đã có khoản nộp đang chờ Kế toán xác nhận. Chờ Kế toán xác nhận hoặc từ chối khoản đó rồi mới gửi khoản mới.");
 const STALE = () => loi(409, "stale", "Số tiền của đơn vừa thay đổi — tải lại phiếu rồi gửi lại.");
 const BIEN_LAI_BAT_BUOC = () => loi(400, "bien_lai_required", "Chọn ảnh biên lai chuyển khoản trước khi gửi.");
+/**
+ * ADR-0246 Đ3 gạch 5: ghi thay có «Khách đã trả đối tác» > 0 mà bản chụp của đơn không chỉ ra bên đặt là người hưởng hoa hồng (`benDatHuong` null hoặc khác bên đặt) ⇒ từ chối, không ghi gì.
+ */
+const GHI_THAY_BEN_DAT_KHONG_HUONG = () =>
+  loi(409, "ghi_thay_ben_dat_khong_huong", "Đơn này chưa ghi nhận bên đặt là người hưởng hoa hồng, nên chưa ghi kèm được khoản khách đã trả đối tác. Nhờ Kế toán ghi khoản nộp này.");
 const QUA_TRAN_ANH = () => loi(429, "rate_limited", "Chưa gửi được: bạn đã gửi quá 20 ảnh biên lai trong một giờ. Chờ khoảng một giờ rồi gửi lại.");
 
 /** Số của phiếu kèm phần khoản nộp — MỘT lượt đọc dùng cho phiếu (route receipt), lệnh ghi và lệnh xác nhận. `null` = không phải đơn đại lý. */
@@ -68,6 +74,37 @@ export async function soNopCuaDon(db: D1Database, d: { id: string; bookerPartyId
 }
 
 /**
+ * ADR-0246 Đ1: NGƯỜI LẬP đơn là tài khoản ĐANG HOẠT ĐỘNG, là tài khoản Đối tác (`laTaiKhoanDoiTac`), có hồ sơ bằng bên đặt của đơn không — tức đối tác tự ghi khoản nộp được, văn phòng
+ * không làm thay. Cùng vị từ với cổng mở vé (`coPhieuNopTien` với người lập — `moVeTheoGiaDaiLy`), thêm điều «còn hoạt động»: đọc bằng `getStaffAccount` của module staff (view
+ * `v_stf_quyen_mo` của `quyenMoCua` không lọc tài khoản đã ngưng). Không đọc được tài khoản, tài khoản ngưng / chưa kích hoạt, hoặc bên đặt null ⇒ false. KHÔNG tự kiểm quyền.
+ */
+export async function doiTacTuGhiDuoc(db: D1Database, nguoiLapId: string, bookerPartyId: string | null): Promise<boolean> {
+  if (bookerPartyId === null) return false;
+  const tk = await getStaffAccount(db, nguoiLapId);
+  return tk !== null && tk.active && coPhieuNopTien({ nguoi: tk, partyId: tk.partyId, bookerPartyId, laDonDaiLy: true });
+}
+
+/**
+ * ADR-0246 Đ4: lời khai «Khách đã trả đối tác» ghi KÈM khoản nộp `nop` mà CÒN CHỜ đối chiếu (dấu DECLARED, chưa CONFIRMED, chưa bị đảo — `khoanMoiDoiChieu`, cùng định nghĩa của
+ * nút «Bên kia đã nhận»). Khoản kèm do Kế toán ghi (giữ hộ ngay) hay của đối tác tự ghi (BOOKER chính mình) không có dấu chờ ⇒ null.
+ */
+async function loiKhaiKemCho(db: D1Database, nop: Pick<NopRow, "id" | "order_id">): Promise<{ id: string; amount: number } | null> {
+  const kem = await lanThuKemKhoanNop(db, nop);
+  if (!kem) return null;
+  const [rs, dc] = await Promise.all([receiptsOfOrder(db, nop.order_id), reconOfOrder(db, nop.order_id)]);
+  return khoanMoiDoiChieu(rs.map(toReceiptRow), dc.map(toDoiChieuRow)).has(kem.id) ? kem : null;
+}
+/** `khachDaTraKem` của từng khoản nộp đang chờ (khoản đã quyết: không có). */
+async function khachDaTraKemCua(db: D1Database, cho: readonly NopRow[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  for (const k of cho) {
+    const kem = await loiKhaiKemCho(db, k);
+    if (kem) out.set(k.id, kem.amount);
+  }
+  return out;
+}
+
+/**
  * DTO các khoản nộp của một đơn (người xem giữ ô `dai-ly.nop.xem` — route quyết). Không khoá kho, không băm; `laNguoiGhi` để giao diện ẩn nút xác nhận (máy chủ vẫn chặn).
  * `xacNhanDuoc` (route đã hỏi ô xác nhận, không tài khoản Đối tác): chỉ khi đó mới tính cờ `bienLaiTrung` cho khoản còn chờ — đại lý không được biết ảnh của mình trùng ảnh của ai.
  */
@@ -75,9 +112,10 @@ export async function khoanNopDto(db: D1Database, khoan: readonly NopRow[], staf
   const anh = new Map((await trangThaiAnhNop(db, khoan.map((k) => k.id))).map((a) => [a.remittance_id, trangThaiBienLai(a)]));
   const cho = khoan.filter((k) => k.status_code === "PENDING").map((k) => k.id);
   const trung = xacNhanDuoc ? await khoanNopTrungAnh(db, cho) : new Set<string>();
+  const kem = await khachDaTraKemCua(db, khoan.filter((k) => k.status_code === "PENDING"));
   return khoan.map((k) => ({
     id: k.id, soTien: k.amount, ngayChuyen: k.transfer_date, trangThai: k.status_code, lyDoTuChoi: k.reject_reason, ghiLuc: k.created_at, quyetLuc: k.decided_at,
-    bienLai: anh.get(k.id) ?? "CHUA_CO", laNguoiGhi: k.created_by === staffId,
+    bienLai: anh.get(k.id) ?? "CHUA_CO", laNguoiGhi: k.created_by === staffId, khachDaTraKem: kem.get(k.id) ?? null,
     ...(xacNhanDuoc && k.status_code === "PENDING" ? { bienLaiTrung: trung.has(k.id) } : {}),
   }));
 }
@@ -85,11 +123,14 @@ export async function khoanNopDto(db: D1Database, khoan: readonly NopRow[], staf
 /**
  * Ghi khoản nộp (Đ2 mục 4, 5, 9, 13). Route đã kiểm: ô `dai-ly.nop.ghi`, vị từ «đơn có phiếu» với người PHIÊN, cỡ thân. Thân: `{ soTien, ngayChuyen, khachDaTra, bienLai: { noiDung } }`.
  * `khachDaTra` là số X trình duyệt đã thấy — máy chủ tính lại, lệch ⇒ 409 (không nhận số X do người dùng tự gõ).
+ * `thay` (ADR-0246 Đ3 — văn phòng ghi thay, route `…/khoan-nop-thay` đã kiểm `lamThayBenDat`): người nộp = `thay.benDat` (bên đặt của đơn), người ghi = người bấm; khoản «Khách đã trả
+ * đối tác X ₫» đi đường «khách trả cho đại lý» (`nguoiThu: "ben_dat"` — lời khai có dấu chờ khi người bấm không phải Kế toán, giữ hộ ngay khi là Kế toán) và người thu phải đúng bên
+ * đặt được hưởng theo bản chụp, sai ⇒ 409 `ghi_thay_ben_dat_khong_huong`; nhật ký `agent_remittance_recorded_for`. Vắng `thay` ⇒ đường của đối tác, không đổi hành vi.
  */
 export async function ghiKhoanNop(
-  db: D1Database, input: { don: DonNop; phan: PhanThuongMai | null; raw: unknown; ai: NguoiGoi; kho?: R2Bucket },
+  db: D1Database, input: { don: DonNop; phan: PhanThuongMai | null; raw: unknown; ai: NguoiGoi; kho?: R2Bucket; thay?: { benDat: string } },
 ): Promise<KetQua<{ id: string; bienLaiChuaTaiXong: boolean }>> {
-  const { don, ai } = input;
+  const { don, ai, thay } = input;
   if (don.status !== "confirmed") return CHUA_XAC_NHAN();
   const b = (input.raw && typeof input.raw === "object" && !Array.isArray(input.raw) ? input.raw : {}) as Record<string, unknown>;
   const soTien = b.soTien;
@@ -98,7 +139,7 @@ export async function ghiKhoanNop(
   if (typeof b.ngayChuyen !== "string" || !NGAY_RE.test(b.ngayChuyen) || Number.isNaN(Date.parse(`${b.ngayChuyen}T00:00:00Z`))) return loi(400, "invalid_input", "Chọn ngày chuyển tiền.");
   if (b.ngayChuyen > homNay) return loi(400, "invalid_input", "Ngày chuyển tiền không được sau hôm nay.");
   const khachDaTra = b.khachDaTra;
-  if (typeof khachDaTra !== "number" || !Number.isInteger(khachDaTra) || khachDaTra < 0) return loi(400, "invalid_input", "Thiếu số tiền khách đã trả bạn — tải lại phiếu rồi gửi lại.");
+  if (typeof khachDaTra !== "number" || !Number.isInteger(khachDaTra) || khachDaTra < 0) return loi(400, "invalid_input", `Thiếu số tiền khách đã trả ${thay ? "đối tác" : "bạn"} — tải lại phiếu rồi gửi lại.`);
   const congTyId = await ownerCompanyId(db);
   if (!congTyId) return CHUA_CO_CONG_TY();
   const so = await soNopCuaDon(db, { id: don.id, bookerPartyId: don.bookerPartyId, status: don.status });
@@ -114,9 +155,12 @@ export async function ghiKhoanNop(
   // Khoản «Khách đã trả bạn X ₫» — ĐÚNG đường «Tôi thu» của tài khoản Đối tác (`ben_dat` tự ghi ⇒ BOOKER, HELD ngay, không dấu chờ). Hình thức «Khác»: đại lý không khai cách khách trả
   // (giả định của người thi công, ghi ở nhật ký thi công). Kiểm cùng cổng công tắc ADR-0178 Đ1 như lệnh ghi khoản thu.
   let lt: Awaited<ReturnType<typeof docLanThu>> | null = null;
+  // ADR-0246 Đ3 gạch 5: kiểm TRƯỚC `docLanThu` (đường «ben_dat» của văn phòng sẽ trả 400 «không có đại lý đặt» chung chung).
+  if (thay && X > 0 && benDatHuong(input.phan) !== thay.benDat) return GHI_THAY_BEN_DAT_KHONG_HUONG();
   if (X > 0) {
     lt = await docLanThu(db, { soTien: X, hinhThuc: "OTHER", nguoiThu: "ben_dat" }, ai, congTyId, { phan: input.phan, receipts: (await receiptsOfOrder(db, don.id)).map(toReceiptRow), kemDaGiao: false });
     if (!lt.ok) return lt;
+    if (thay && (lt.value.collectorRole !== "BOOKER" || lt.value.collectorPartyId !== thay.benDat)) return GHI_THAY_BEN_DAT_KHONG_HUONG();
     const kenh = await kiemNguoiThuKenh(db, don.id, lt.value);
     if (kenh) return { ok: false, res: kenh };
   }
@@ -132,15 +176,17 @@ export async function ghiKhoanNop(
   const anhId = crypto.randomUUID();
   const key = taoKhoaNgauNhien("nop");
   const bam = await bamSha256(k.tep.bytes);
-  if (!ai.partyId) return KHONG_PHAI_DAI_LY();
-  const stmts: D1PreparedStatement[] = [chenNopStatement(db, { id, orderId: don.id, partyId: ai.partyId, soTien, ngayChuyen: b.ngayChuyen, by: ai.staffId, at, coThuKem: X > 0 })];
+  // Người nộp: đường đối tác = hồ sơ của phiên (route đã kiểm bằng bên đặt); ghi thay = bên đặt của đơn (trigger 0204 canh cả hai).
+  const nguoiNop = thay ? thay.benDat : ai.partyId;
+  if (!nguoiNop) return KHONG_PHAI_DAI_LY();
+  const stmts: D1PreparedStatement[] = [chenNopStatement(db, { id, orderId: don.id, partyId: nguoiNop, soTien, ngayChuyen: b.ngayChuyen, by: ai.staffId, at, coThuKem: X > 0 })];
   if (lt?.ok) {
     stmts.push(...cauLanThu(db, { orderId: don.id, lt: lt.value, stage: "PREPAID", ai, congTyId, at, nhatKy: { staffId: ai.staffId, detail: `ghi kèm ${TEN_KHOAN_NOP.toLowerCase()} · ${dong(X)}` } }, (r) => receiptWithRemittanceStatement(db, r, id)));
   }
   const viTriAnh = stmts.length;
   stmts.push(
     chenAnhNopStatement(db, { id: anhId, remittanceId: id, key, loai: k.tep.loai, kichThuoc: k.tep.bytes.length, bam, by: ai.staffId, at }),
-    auditStatement(db, { orderId: don.id, staffId: ai.staffId, action: "agent_remittance_recorded", at, detail: `${TEN_KHOAN_NOP.toLowerCase()} ${dong(soTien)} · ngày chuyển ${b.ngayChuyen} · ảnh ${anhId.slice(0, 8)}` }, "changes() > 0"),
+    auditStatement(db, { orderId: don.id, staffId: ai.staffId, action: thay ? "agent_remittance_recorded_for" : "agent_remittance_recorded", at, detail: `${TEN_KHOAN_NOP.toLowerCase()} ${dong(soTien)} · ngày chuyển ${b.ngayChuyen} · ảnh ${anhId.slice(0, 8)}` }, "changes() > 0"),
   );
   let kq: D1Result[];
   try {
@@ -148,6 +194,7 @@ export async function ghiKhoanNop(
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e);
     if (/UNIQUE constraint failed: bil_agent_remittance\.order_id/.test(m)) return DANG_CHO();
+    if (/\bremittance_payer_not_booker:/.test(m)) return STALE(); // ADR-0246 Đ5: bên đặt vừa đổi giữa lúc đọc và lúc ghi
     const khoa = await loiKhoaKy(db, e, [homNay]);
     if (khoa) return khoa;
     if (/\bproof_rate_limited:/.test(m)) return QUA_TRAN_ANH();
@@ -175,6 +222,8 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; nopI
   if (nop.status_code !== "PENDING") return DA_QUYET();
   if (nop.created_by === ai.staffId) return loi(409, "tach_nguoi", "Người ghi khoản nộp không tự xác nhận được — cần một Kế toán khác.");
   if (don.status === "cancelled") return loi(409, "don_da_huy", "Đơn đã huỷ — từ chối khoản nộp này kèm lý do.");
+  // ADR-0246 Đ4: bên đặt của đơn đổi («Đổi khách») sau lúc ghi ⇒ không xác nhận (dòng quyết toán và dòng giữ hộ sẽ trỏ sai bên); khoản vẫn chờ, từ chối được.
+  if (don.bookerPartyId !== nop.agent_party_id) return loi(409, "ben_dat_da_doi", "Bên đặt của đơn đã đổi — từ chối khoản nộp này kèm lý do.");
   // Mã giao dịch ngân hàng + số thực chuyển theo sao kê: BẮT BUỘC (kiểm toán 14/11 — một lần chuyển không xác nhận được cho hai đơn vượt số thực chuyển). Thiếu ⇒ 400, khoản vẫn chờ.
   const b = (input.raw && typeof input.raw === "object" && !Array.isArray(input.raw) ? input.raw : {}) as { maGiaoDich?: unknown; soThucChuyen?: unknown; boQuaTrung?: unknown };
   const gd = docGiaoDich(b, { choPhep: true, batBuoc: true });
@@ -190,7 +239,10 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; nopI
     return loi(409, "nop_vuot_cong_no", `Khoản nộp ${dong(nop.amount)} vượt Công nợ còn lại của đơn (${dong(Math.max(0, so.phieu.conLai))}). Từ chối khoản này kèm lý do, hoặc dùng điều chỉnh có duyệt.`);
   }
   const lines = (await linesOfOrder(db, don.id)).map(toLineRow);
-  const kt = kiemQuyetToan({ chieu: "nop", soDu: soDuCap(lines, nop.agent_party_id, congTyId), soTien: nop.amount, maDon: don.maDon });
+  // ADR-0246 Đ4: lời khai «Khách đã trả đối tác» ghi KÈM chính khoản nộp này, còn chờ đối chiếu ⇒ được công nhận trong CÙNG lô (dòng giữ hộ bên đặt → Công ty), nên số dư
+  // kiểm quyết toán tính như thể dòng đó đã có. Lời khai khác của đơn không vào (vẫn chờ nút «Bên kia đã nhận»).
+  const kem = await loiKhaiKemCho(db, nop);
+  const kt = kiemQuyetToan({ chieu: "nop", soDu: soDuCap(lines, nop.agent_party_id, congTyId) + (kem?.amount ?? 0), soTien: nop.amount, maDon: don.maDon });
   if (!kt.ok) return loi(409, kt.ma, kt.cau);
   // Lớp 1 của mã (cả khoản thu «Công ty thu» lẫn khoản nộp khác cùng mã): trùng cùng đơn, số thực chuyển khác, tổng vượt; cùng mã ở đơn khác ⇒ cảnh báo, gửi lại kèm lý do thì qua.
   const k = await kiemCacMa(db, [{ gd: gd.value!, orderId: don.id, soTien: nop.amount }], new Set(), b.boQuaTrung);
@@ -198,7 +250,19 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; nopI
   const at = new Date().toISOString();
   const postingId = crypto.randomUUID();
   const drafts = sinhDongQuyetToan({ nguoiNopPartyId: nop.agent_party_id, congTyId, phanBo: [{ orderId: don.id, amount: nop.amount }] });
+  // ADR-0246 Đ4, thứ tự như `xacNhanBenKia` (trigger `bil_receipt_recon_confirmed` canh): dấu CONFIRMED → phiếu COUNTERPARTY_CONFIRMED → dòng giữ hộ mang receipt_id của lời khai →
+  // nhật ký. Dấu và phiếu đều có lính gác «khoản nộp còn PENDING»; dòng có lính gác «phiếu đã chèn». Thua đua ⇒ không câu nào của phần này chèn.
+  const kemPostingId = crypto.randomUUID();
+  const cauKem: D1PreparedStatement[] = kem
+    ? [
+      reconIfRemittancePendingStatement(db, { id: crypto.randomUUID(), receiptId: kem.id, kind: "CONFIRMED", occurredDate: nop.transfer_date, at, by: ai.staffId }, nop.id),
+      postingIfRemittancePendingStatement(db, { id: kemPostingId, kind: "COUNTERPARTY_CONFIRMED", orderId: don.id, reason: null, reversesPostingId: null, occurredDate: nop.transfer_date, dueSnapshot: null, at, by: ai.staffId, ghiTien: ai.ghiTien }, nop.id),
+      lineIfPostingStatement(db, lineOf({ debtorPartyId: nop.agent_party_id, creditorPartyId: congTyId, amount: kem.amount, kind: "HELD", reversesLineId: null }, kemPostingId, don.id, kem.id, at, ai.staffId)),
+      auditStatement(db, { orderId: don.id, staffId: ai.staffId, action: "ledger_counterparty_confirmed", at }, "changes() > 0"),
+    ]
+    : [];
   const stmts = [
+    ...cauKem,
     postingIfRemittancePendingStatement(db, { id: postingId, kind: "SETTLEMENT", orderId: don.id, reason: null, reversesPostingId: null, occurredDate: nop.transfer_date, dueSnapshot: null, at, by: ai.staffId, ghiTien: ai.ghiTien }, nop.id),
     ...drafts.map((d) => lineIfPostingStatement(db, lineOf(d, postingId, d.orderId, null, at, ai.staffId))),
     // Dòng mã TRƯỚC câu khoản sang CONFIRMED (trigger `bil_agent_remittance_txn_required`); khoản còn PENDING ở lúc này. Nhật ký KHÔNG chép mã.
@@ -215,6 +279,8 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; nopI
     const khoa = await loiKhoaKy(db, e, [nop.transfer_date]);
     if (khoa) return khoa;
     if (loiTrigger(e, "settlement_sign_flip") || loiTrigger(e, "settlement_exceeds_held")) return loi(409, "stale", "Số tiền đại lý đang giữ ở đơn vừa thay đổi — tải lại rồi thử lại.");
+    // ADR-0246 Đ4: lời khai ghi kèm vừa được «Bên kia đã nhận» bằng nút riêng giữa lúc đọc và lúc ghi (UNIQUE / trigger dấu đối chiếu) ⇒ tải lại rồi xác nhận lại.
+    if (/UNIQUE constraint failed: bil_receipt_recon\./.test(e instanceof Error ? e.message : String(e)) || loiTrigger(e, "recon_not_declared")) return loi(409, "stale", "Khoản khách đã trả đối tác vừa được xác nhận riêng — tải lại rồi thử lại.");
     const m = loiMaTrigger(e);
     if (m) return m;
     throw e;

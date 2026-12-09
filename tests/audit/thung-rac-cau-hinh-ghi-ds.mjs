@@ -406,6 +406,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/orders/:id/completed": SO_TIEN,
   "POST /api/orders/:id/delivered": SO_TIEN,
   "POST /api/orders/:id/khoan-nop": SO_TIEN,
+  "POST /api/orders/:id/khoan-nop-thay": SO_TIEN, // ADR-0246 Đ3: cùng hàm ghiKhoanNop với …/khoan-nop
   "POST /api/orders/:id/khoan-nop/:nopId/tu-choi": SO_TIEN,
   "POST /api/orders/:id/khoan-nop/:nopId/xac-nhan": SO_TIEN,
   "POST /api/orders/:id/nhap-ke-toan": SO_TIEN,

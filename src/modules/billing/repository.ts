@@ -230,6 +230,19 @@ const RECON_INSERT = defineSql(
 );
 export const reconInsertStatement = (db: D1Database, v: { id: string; receiptId: string; kind: "DECLARED" | "CONFIRMED"; occurredDate: string; at: string; by: string }) =>
   db.prepare(RECON_INSERT).bind(v.id, v.receiptId, v.kind, v.occurredDate, v.at, v.by);
+/**
+ * ADR-0246 Đ4: dấu CONFIRMED của lời khai «Khách đã trả đối tác» ghi kèm khoản nộp — chỉ chèn khi khoản nộp ?7 CÒN CHỜ (cùng lính gác với `POSTING_IF_REMITTANCE_PENDING`):
+ * Kế toán khác vừa từ chối / xác nhận khoản nộp thì lô thua không để lại dấu «đã nhận». Trigger `bil_receipt_recon_confirmed` (0099) vẫn canh «còn DECLARED, lần thu chưa bị đảo».
+ */
+const RECON_IF_REMITTANCE_PENDING = defineSql(
+  "billing",
+  "recon_if_remittance_pending",
+  `INSERT INTO bil_receipt_recon (id, receipt_id, kind_code, occurred_date, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?5, ?6 WHERE EXISTS (SELECT 1 FROM bil_agent_remittance WHERE id = ?7 AND status_code = 'PENDING')`,
+);
+export const reconIfRemittancePendingStatement = (
+  db: D1Database, r: { id: string; receiptId: string; kind: "CONFIRMED"; occurredDate: string; at: string; by: string }, remittanceId: string,
+): D1PreparedStatement => db.prepare(RECON_IF_REMITTANCE_PENDING).bind(r.id, r.receiptId, r.kind, r.occurredDate, r.at, r.by, remittanceId);
 
 /** Khoản thu người thu CHƯA RÕ còn hiệu lực (cọc cũ chuyển sang — việc của Kế toán, ADR-0026 đ9). */
 const UNKNOWN_RECEIPTS = defineSql(
@@ -441,7 +454,8 @@ export interface NewPosting {
 const bindPosting = (db: D1Database, sql: string, p: NewPosting, ...extra: string[]) =>
   db.prepare(sql).bind(p.id, p.kind, p.orderId, p.reason, p.reversesPostingId, p.occurredDate, p.dueSnapshot, p.at, p.by, p.ghiTien ? 1 : 0, ...extra);
 export const postingIfReceiptStatement = (db: D1Database, p: NewPosting, receiptId: string) => bindPosting(db, POSTING_IF_RECEIPT, p, receiptId);
-export const postingIfRemittancePendingStatement = (db: D1Database, p: NewPosting & { kind: "SETTLEMENT" }, remittanceId: string) =>
+/** ADR-0246 Đ4 (phán quyết B2-R1): nới KIỂU cho phiếu COUNTERPARTY_CONFIRMED của lời khai ghi kèm khoản nộp; câu SQL không đổi. */
+export const postingIfRemittancePendingStatement = (db: D1Database, p: NewPosting & { kind: "SETTLEMENT" | "COUNTERPARTY_CONFIRMED" }, remittanceId: string) =>
   bindPosting(db, POSTING_IF_REMITTANCE_PENDING, p, remittanceId);
 /** Phiếu "Đã giao": `grossSnapshot` BẮT BUỘC (kiểu, không mặc định) — CSDL không đòi cột này (giữ đường lùi), nên chính chữ ký là chỗ không quên được (R-P8). */
 export const postingIfDeliveredAtStatement = (db: D1Database, p: NewPosting & { kind: "DELIVERED"; dueSnapshot: number; grossSnapshot: number }, deliveredAt: string) =>

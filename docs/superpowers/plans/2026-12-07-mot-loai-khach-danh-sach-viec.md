@@ -1,7 +1,7 @@
 # Bảng việc: một loại khách là đối tác (phần một, bốn bản phát hành)
 
 - **Ngày lập:** 2026-12-07. **Bản thiết kế:** `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (chủ duyệt 7/12/2026: «1-a, 2-a, duyệt, lập kế hoạch đi»).
-- **Trạng thái:** xong 6 / 34 việc: bản 1 thi công và kiểm xong 8/12 (bản 3.78, nhánh `claude/dazzling-villani-8d2b36`). Việc kế tiếp: chủ chạy `npm run day-len` rồi `npm run trien-khai` cho bản 1; bản 2 chỉ bắt đầu sau khi bản 1 đã vào bản chính. Sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md`.
+- **Trạng thái (sửa đêm 8/12):** xong 13 / 34 việc. Bản 1 đã vào bản chính và đã lên bản chạy thật trong bản 3.79 ngày 8/12/2026 (không có lần triển khai riêng 3.78). Bản 2 thi công xong đêm 8/12 trên nhánh `claude/sharp-bun-b6902c` (đỉnh mã `32f756ee3`; ADR-0246 chủ duyệt tối 8/12; bộ kiểm đủ bộ và e2e đủ bộ xanh; kiểm độc lập đạt): **chờ chủ chạy `npm run day-len` rồi `npm run trien-khai`** (có migration 0204). Bản 3 chỉ bắt đầu sau khi bản 1 và bản 2 của phần hai đã vào bản chính (mục 4).
 - **Hai nửa:** mục 1 đến 3 là trang cho chủ dự án (lời thường). Mục 4 trở đi cho người thi công.
 - Bảng này là nơi duy nhất ghi «còn bao nhiêu việc». Thêm việc vào bảng phải hỏi chủ; phát hiện không chặn phát hành thì ghi vào mục Nợ của sổ điều phối.
 
@@ -36,6 +36,7 @@ Mỗi bản làm xong, phát hành xong mới sang bản sau. Mỗi lượt duy�
 ## 4. Ràng buộc chung (mọi task của cả bốn kế hoạch đều phải thoả)
 
 - **Thứ tự và nhánh:** bản 1 → 2 → 3 → 4. Mỗi bản thi công trong một worktree riêng cắt từ bản chính SAU khi bản trước đã vào bản chính. Phiên lập kế hoạch này không thi công (mỗi phiên một vai).
+- **Thứ tự chung với phần hai và phần ba (ghi 8/12/2026, theo đề nghị của phiên lập kế hoạch; phiên đó cho biết đã nêu với chủ dự án ngày 8/12 và chủ không đổi):** phần một bản 2 → phần hai bản 1 → phần hai bản 2 → phần một bản 3 → phần một bản 4 → phần hai bản 3 → phần ba bản 1 → phần ba bản 2. Tức là **sau bản 2, bản 3 của phần một chỉ bắt đầu khi bản 1 và bản 2 của phần hai («đăng ký dùng ngay») đã vào bản chính**. Lý do: phần hai bản 1 và phần một bản 4 cùng chạm `billing`; phần ba (trục «Điểm đến») chạm đúng form đặt đơn mà bản 3 sửa. Bảng việc phần hai: `docs/superpowers/plans/2026-12-08-dang-ky-dung-ngay-danh-sach-viec.md`; phần ba: `docs/superpowers/plans/2026-12-08-diem-den-danh-sach-viec.md` (hai tệp này lúc ghi còn ở nhánh `claude/simplify-registration-flow-0a004a`, chưa vào bản chính). Phiên thi công bản 3 kiểm lại hai bảng việc đó trước khi cắt worktree.
 - **Cổng:** Task 0 của mỗi bản là văn bản quyết định (ADR) do chủ duyệt; chưa duyệt thì không viết mã của bản đó. Bản 2, 3, 4 cần thêm câu cho phép «xây trên lỗ đang hở» ghi vào `docs/quyen-hoan.json`. Bản 4 cần chủ xác nhận sổ vàng trước Task 1.
 - **Trước khi bắt đầu mỗi bản, kiểm phiên song song:** `git worktree list`; `git for-each-ref --sort=-committerdate refs/heads | head -15`; liệt kê phiên đang mở không lọc theo nhóm; `ls migrations | tail -3` và `ls docs/adr | tail -3` trên bản chính lẫn mọi nhánh chưa nhập. Thấy phiên khác chạm cùng tệp thì dừng, báo chủ.
 - **Số migration và số ADR đặt lúc làm** (ngày 7/12: migration kế tiếp 0202, ADR kế tiếp 0243). Không sửa migration đã có trên bản chính.
@@ -82,13 +83,13 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 
 | Task | Việc | Xong khi | Trạng thái |
 |---|---|---|---|
-| 2.0 | ADR của bản 2, câu cho phép HC-5.19, nới trần gói | Chủ duyệt | chưa |
-| 2.1 | Ô quyền, luật «ai làm thay», trigger người nộp là bên đặt | Bài luật thuần và bài migration xanh; trigger đã quan sát chặn thật | chưa |
-| 2.2 | Xem phiếu và ghi thay | Bán hàng lập đơn ghi thay 900.000 ra 201, người nộp là bên đặt; Bán hàng khác 403 | chưa |
-| 2.3 | Kế toán xác nhận một lần cho cả hai | Một lô: lời khai thành dòng giữ hộ 1.000.000, quyết toán 900.000, công nợ còn lại 0 | chưa |
-| 2.4 | Giao diện trang đơn, phiếu, màn Kế toán | Nút «Ghi đối tác đã chuyển tiền», dòng «Khách đã trả đối tác» hiện đúng | chưa |
-| 2.5 | e2e, kịch bản Chrome, tài liệu, nhật ký thay đổi | `npm test`, e2e xanh một lần | chưa |
-| 2.6 | Kiểm độc lập, đánh giá giao diện, lệnh cho chủ | Như 1.5 | chưa |
+| 2.0 | ADR của bản 2, câu cho phép HC-5.19, nới trần gói | Chủ duyệt | xong 8/12: chủ gõ ở phiên lập kế hoạch 21:38 «ok duyệt, thi công» và 21:45 nguyên câu duyệt mẫu (phiên thi công tự kiểm bản ghi gốc); ADR-0246 accepted, khoá `xay_tren_cho_phep_adr_0246` đã ghi |
+| 2.1 | Ô quyền, luật «ai làm thay», trigger người nộp là bên đặt | Bài luật thuần và bài migration xanh; trigger đã quan sát chặn thật | xong `c92daacf7` (migration 0204; chờ kiểm độc lập ở 2.6) |
+| 2.2 | Xem phiếu và ghi thay | Bán hàng lập đơn ghi thay 900.000 ra 201, người nộp là bên đặt; Bán hàng khác 403 | xong `847f37772` (bài dùng đơn mẫu của khung thử, giá đại lý 800.000; chờ kiểm độc lập ở 2.6) |
+| 2.3 | Kế toán xác nhận một lần cho cả hai | Một lô: lời khai thành dòng giữ hộ 1.000.000, quyết toán 900.000, công nợ còn lại 0 | xong `82db898e8` (chờ kiểm độc lập ở 2.6) |
+| 2.4 | Giao diện trang đơn, phiếu, màn Kế toán | Nút «Ghi đối tác đã chuyển tiền», dòng «Khách đã trả đối tác» hiện đúng | xong `05b68fc3f` (trần gói không phải nới; chờ ảnh thật và kiểm độc lập ở 2.6) |
+| 2.5 | e2e, kịch bản Chrome, tài liệu, nhật ký thay đổi | `npm test`, e2e xanh một lần | xong `b6975e29f`; `npm test` đủ bộ xanh 11.639 bài và e2e đủ bộ xanh (hai kịch bản ngoài phạm vi đỏ do tải máy và mạng, chạy lại riêng xanh) trên `32f756ee3` |
+| 2.6 | Kiểm độc lập, đánh giá giao diện, lệnh cho chủ | Như 1.5 | xong: kiểm độc lập hai lượt ĐẠT (Cao 0, Trung 0), bốn phép sửa cố ý đều đỏ; đánh giá giao diện 3 Trung (một đã sửa ở `32f756ee3`, một chờ chủ chọn chữ, một có sẵn từ ADR-0182); ảnh thật và lệnh nhập đã đưa chủ 8/12 |
 
 ### Bản 3 — `2026-12-07-mot-loai-khach-ban-3-moi-don-co-doi-tac.md`
 

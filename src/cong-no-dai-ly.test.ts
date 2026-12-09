@@ -197,10 +197,11 @@ test("Đ2 mục 2 / Đ3 dòng «Xem phiếu»: đại lý chủ đơn, Kế toá
   await hanMuc(w, true);
   const id = await donDaiLy(w);
   for (const ai of [DT, ACC, ADM_, SA]) assert.equal((await phieu(w, id, ai)).status, 200, `${ai} xem được`);
-  // Bán hàng lập đơn cho đại lý: vẫn KHÔNG xem phiếu (xem đơn được nhưng không có ô xem công nợ).
+  // ĐỔI CÓ CHỦ ĐÍCH 8/12/2026 (ADR-0246 Đ1 ca «đơn do người khác lập giùm», Đ2): Bán hàng lập đơn cho đại lý NAY xem được phiếu của đơn mình lập (ô `dai-ly.nop.ghi-thay`,
+  // để gửi phiếu và ghi thay). Trước đây bài khoá 403. Bán hàng KHÔNG lập, không phụ trách vẫn 403 (bài «ADR-0246 (d)» ở src/khoan-nop-dai-ly.test.ts).
   const r = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Ba", customerPhone: "0912345670", bookerPartyId: BEN, paymentTerm: "CREDIT", services: [svc("ZB1", inDays(3))] } });
   assert.equal((await w.call("POST", `/api/orders/${r.json.order.id}/status`, { as: A, body: { status: "confirmed" } })).status, 200);
-  assert.equal((await phieu(w, r.json.order.id, A)).status, 403);
+  assert.equal((await phieu(w, r.json.order.id, A)).status, 200);
   assert.equal((await phieu(w, r.json.order.id, ACC)).status, 200);
   const khac = await phieu(w, id, DT_KHAC);
   assert.ok([403, 404].includes(khac.status), `đại lý khác: ${khac.status}`);

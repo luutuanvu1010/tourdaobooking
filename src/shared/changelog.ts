@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0246 (chủ duyệt 08/12 «ok duyệt, thi công»), bản 2 lát E của đặc tả 2026-12-07-mot-loai-khach-doi-tac. Có migration 0204 (chỉ thêm trigger) ⇒ cần triển khai.
+    // Số 3.82: lúc soạn (08/12) đặt 3.81; bản nút «Xoá» (ADR-0247) giữ 3.81 và vào bản chính trước (09/12) nên bản này đổi số lúc gộp.
+    version: "3.82",
+    date: "2026-12-09",
+    items: [
+      { kind: "moi", text: "Đơn đối tác chưa có tài khoản hoặc văn phòng lập: Bán hàng lập/phụ trách đơn, Kế toán, Quản trị hệ thống mở được «Thanh toán đơn này cho công ty Tour Đảo»." },
+      { kind: "moi", text: "Nút «Ghi đối tác đã chuyển tiền»: văn phòng ghi thay khoản đối tác đã chuyển, kèm ảnh biên lai; máy tự điền «Khách đã trả đối tác»." },
+      { kind: "doi", text: "Kế toán xác nhận khoản ghi thay một lần là xong, gồm cả phần khách đã trả đối tác; người ghi không tự xác nhận được." },
+    ],
+  },
+  {
     // ADR-0247 (nút «Xoá» cho xe, giấy tờ, địa điểm — chủ chưa duyệt lúc soạn mục này). CÓ MIGRATION 0203 (năm bảng dấu đã xoá cùng trigger) ⇒ lần triển khai có bước áp thay đổi
     // dữ liệu; đổi màn xe, Danh bạ, Địa điểm, «Dữ liệu đã xoá» ⇒ cần triển khai. Số 3.81 = sau 3.80 (mục đầu của bản chính lúc soạn, 08/12); bước A.0 đặt lại số và ngày nếu nhánh khác nhập trước.
     version: "3.81",
