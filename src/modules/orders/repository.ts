@@ -13,6 +13,7 @@ import {
   serviceMirrorUpdateGuarded, type DauChepNhap, type DauDatGapMoi, type DauGhi, type LegFields, type LegRow, type LegWrite, type OPhuGhi, type PassengerWrite, type ServicePaxRow,
   dongPhiTienNhieuDon, feeItemInsert, feeRowsStatement, type DongPhiGhi, type FeeRow,
   checkinInsert, checkinInsertIfDraft, checkinOfOrderStatement, laCheckinTuKetQua,
+  benDatLaDoiTacSql, donDoiTacSql,
 } from "./chang-hanh-khach-repo";
 import { phiDongDto, phiDuaDonDto, type PhiTheoChang } from "./phi-don-don";
 import type { LocDon } from "../../shared/loc-don";
@@ -106,10 +107,9 @@ const ORDER_SELECT = `SELECT o.*, s.label AS staff_name, b.display_name AS booke
 // được GHI KÉP ở phát hành 1 (R3).
 const SERVICE_SELECT = `SELECT id, catalog_code, name, unit, pax_adult, pax_child, pax_senior, pax_infant, depart_date, depart_time,
   checkin_date, checkin_time, checkin_place, note, pickup_choice FROM order_service WHERE order_id = ? ORDER BY sort_order`;
-// Sổ đại lý đợt 1: bên đặt có đang mang một vai được hưởng hoa hồng không (cờ `bookerLaDoiTac` của chi tiết đơn). Chỉ đọc view công bố của `parties` + `pricing`;
-// không đơn / không bên đặt ⇒ 0.
-const BOOKER_LA_DOI_TAC = `SELECT EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code
-  WHERE r.party_id = o.booker_party_id) AS la FROM orders o WHERE o.id = ?`;
+// Sổ đại lý đợt 1: cờ «đơn đối tác» (`bookerLaDoiTac` của chi tiết đơn — nguồn của mẫu biên nhận và diện đối tác của cổng vé). ADR-0250 Đ4: đơn đã rời nháp đọc DẤU CHỤP
+// `booker_partner_snapshot`, nháp đọc vai hiện tại (`donDoiTacSql`, MỘT định nghĩa). Chỉ đọc cột của `orders` + view công bố; không đơn ⇒ không dòng; không bên đặt ⇒ 0.
+const BOOKER_LA_DOI_TAC = `SELECT ${donDoiTacSql("o")} AS la FROM orders o WHERE o.id = ?`;
 const ITEM_SELECT = `SELECT id, line_kind, service_id, catalog_code, pax_code, description, detail, quantity, unit_price, catalog_price, line_total, base_price, seasonal_rule_id, seasonal_increase FROM order_item WHERE order_id = ? ORDER BY sort_order`;
 
 export interface ServiceSummaryRow {
@@ -1830,6 +1830,8 @@ export async function changeBooker(
 ): Promise<boolean> {
   const at = nextStamp(change.expectedUpdatedAt);
   // ADR-0225 Đ2 (đề xuất): đơn đã xác nhận mang dấu «chỉ thu hộ tiền mặt» ⇒ chụp lại theo bên đặt MỚI (cùng vế với câu xác nhận). Dấu NULL (nháp / đơn trước ngày áp) giữ NULL.
+  // ADR-0250 Đ4: dấu «đơn đối tác» `booker_partner_snapshot` chụp lại cùng cách. Biểu thức đọc bên đặt MỚI từ tham số (vế SET thấy dòng CŨ); bọc `(SELECT … FROM (SELECT ? AS pid) n)`
+  // vì `benDatLaDoiTacSql` nhắc cột hai lần — mỗi vế giữ đúng MỘT dấu `?`.
   const dau = booker.before.length + phiTruoc.length;
   const results = await db.batch([
     ...booker.before,
@@ -1839,10 +1841,12 @@ export async function changeBooker(
         `UPDATE orders SET customer_name = ?, customer_phone = ?, booker_party_id = ${BOOKER_VALUE}, updated_at = ?,
            acting_party_id = CASE WHEN ? = 1 THEN NULL ELSE acting_party_id END, acting_link_kind = CASE WHEN ? = 1 THEN NULL ELSE acting_link_kind END,
            partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL
-             ELSE (company_collects_snapshot IS NOT NULL OR EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = ?)) END
+             ELSE (company_collects_snapshot IS NOT NULL OR (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n)) END,
+           booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL
+             ELSE (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n) END
          WHERE id = ? AND status IN ('draft', 'confirmed') AND updated_at = ? AND (? IS NULL OR ${BOOKER_VALUE} IS NOT NULL)`,
       )
-      .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId),
+      .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, booker.partyId, orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId),
     auditStatement(db, { orderId, staffId, action: "booker_changed", at, detail }, "changes() > 0"),
     ...(alsoChange?.(at) ?? []),
     ...qua.kem(at),

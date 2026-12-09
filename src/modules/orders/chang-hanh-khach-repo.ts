@@ -500,12 +500,15 @@ export async function legDatGapByOrder(db: D1Database, orderId: string): Promise
  * ADR-0227: vế thứ hai chỉ áp khi ?8 = 1 (công tắc «Chặn đơn chưa có giờ đón khi sát ngày đón» Bật) — ?8 là giá trị route đọc MỘT lần, cùng giá trị đã đưa vào hàm thuần.
  */
 // ADR-0225 Đ2 (đề xuất; migration 0184): câu xác nhận chụp dấu «đơn đối tác chỉ thu hộ tiền mặt» — 1 khi đơn do tài khoản giữ quyền Đối tác lập (dấu kênh thu khác NULL) HOẶC
-// bên đặt đang mang vai được hưởng hoa hồng (CÙNG vế EXISTS với BOOKER_LA_DOI_TAC của repository.ts — bài don-doi-tac-chi-tien-mat.test.ts so chữ). Trigger 0184 chỉ cho NULL → giá trị trong câu này.
+// bên đặt là đối tác được hưởng (MỘT định nghĩa `benDatLaDoiTacSql` — ADR-0250 Đ4). Trigger 0184 chỉ cho NULL → giá trị trong câu này.
+// ADR-0250 Đ4 (migration 0208): cùng câu chụp dấu «đơn đối tác» `booker_partner_snapshot` theo cùng định nghĩa; trigger 0208 chỉ cho NULL → giá trị trong câu này
+// (và «Đổi khách» chụp lại 0 ↔ 1). Các nơi đọc «đơn đối tác» đọc dấu này với đơn đã rời nháp (`donDoiTacSql`). Bài tĩnh: src/ben-dat-la-doi-tac-mot-dinh-nghia.test.ts.
 const ORDER_CONFIRM = defineSql(
   "orders",
   "order_confirm",
   `UPDATE orders SET status = 'confirmed', updated_at = ?1, confirmed_at = ?1,
-     partner_cash_only = (company_collects_snapshot IS NOT NULL OR EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = orders.booker_party_id))
+     partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${benDatLaDoiTacSql("orders.booker_party_id")}),
+     booker_partner_snapshot = ${benDatLaDoiTacSql("orders.booker_party_id")}
    WHERE id = ?2 AND status = 'draft' AND updated_at = ?6
      AND EXISTS (SELECT 1 FROM order_service WHERE order_id = orders.id)
      AND NOT EXISTS (

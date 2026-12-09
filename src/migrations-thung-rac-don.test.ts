@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { registeredSql } from "./shared/sql-registry.ts";
+import { benDatLaDoiTacSql } from "./modules/orders/chang-hanh-khach-repo.ts";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts — hàm gieo DÙNG CHUNG mốc giờ hẹn (ADR-0051, 0043: suất khách đòi chặng có mốc)
 import { gieoMocXep } from "../tests/audit/gieo-vc.mjs";
 
@@ -656,7 +657,8 @@ function cauDoiBenDat(): string {
   const benDat = /const BOOKER_VALUE = `([\s\S]*?)`;/.exec(ma)?.[1];
   const cau = /`(UPDATE orders SET customer_name = \?, customer_phone = \?, booker_party_id = \$\{BOOKER_VALUE\}[\s\S]*?)`/.exec(ma)?.[1];
   assert.ok(benDat && cau, "không tìm thấy câu «Đổi bên đặt» (changeBooker) ở orders/repository.ts — đổi khuôn tìm của bài này");
-  return cau.replaceAll("${BOOKER_VALUE}", benDat);
+  // ADR-0250 Đ4: hai vế chụp lại dấu dựng bằng `benDatLaDoiTacSql("n.pid")` — thay đúng chuỗi hàm sinh.
+  return cau.replaceAll("${BOOKER_VALUE}", benDat).replaceAll('${benDatLaDoiTacSql("n.pid")}', benDatLaDoiTacSql("n.pid"));
 }
 
 test("«Đổi bên đặt» (nguyên câu changeBooker, tên / SĐT / tư cách giữ nguyên) trên đơn trong Thùng rác → da_xoa; đơn còn sống → được", () => {
@@ -666,8 +668,9 @@ test("«Đổi bên đặt» (nguyên câu changeBooker, tên / SĐT / tư cách
   const b = hoSo(db, "PERSON", "Bên đặt B");
   const doi = (o: string) => {
     const r = one<{ customer_name: string; customer_phone: string; updated_at: string }>(db, "SELECT customer_name, customer_phone, updated_at FROM orders WHERE id = ?", o);
-    // Thứ tự tham số đúng .bind(...) của changeBooker: tên, SĐT, bên đặt (BOOKER_VALUE), giờ sửa, xoá tư cách ×2, bên đặt (partner_cash_only), đơn, mốc cũ, bên đặt ×2.
-    return run(db, sql, r.customer_name, r.customer_phone, b, AT2, 0, 0, b, o, r.updated_at, b, b);
+    // Thứ tự tham số đúng .bind(...) của changeBooker: tên, SĐT, bên đặt (BOOKER_VALUE), giờ sửa, xoá tư cách ×2, bên đặt (partner_cash_only), bên đặt (booker_partner_snapshot
+    // — ADR-0250), đơn, mốc cũ, bên đặt ×2.
+    return run(db, sql, r.customer_name, r.customer_phone, b, AT2, 0, 0, b, b, o, r.updated_at, b, b);
   };
   const song = donNhap(db);
   const xoa = donNhap(db);
@@ -776,7 +779,7 @@ test("chỉ câu gộp hồ sơ (orders/nguoi-dat-gop-repo.ts) có vế SET gồ
     "câu sửa orders không đọc trọn vế SET (không thấy WHERE mức ngoài cùng / cột lạ) — viết câu trong MỘT chuỗi mã có WHERE");
   // Tự kiểm bộ tách cột trên câu «Đổi bên đặt» (cột đứng sau CASE … END vẫn phải thấy).
   const doiBen = cau.find((c) => c.cot.includes("acting_party_id") && c.cot.includes("booker_party_id"));
-  assert.deepEqual(doiBen?.cot, ["customer_name", "customer_phone", "booker_party_id", "updated_at", "acting_party_id", "acting_link_kind", "partner_cash_only"]);
+  assert.deepEqual(doiBen?.cot, ["customer_name", "customer_phone", "booker_party_id", "updated_at", "acting_party_id", "acting_link_kind", "partner_cash_only", "booker_partner_snapshot"]);
   const hinhMien = cau.filter((c) => c.cot.includes("booker_party_id") && c.cot.every((x) => x === "booker_party_id" || x === "updated_at"));
   assert.deepEqual(hinhMien.map((c) => c.tep), ["modules/orders/nguoi-dat-gop-repo.ts"],
     "câu mới chỉ đổi bên đặt (+ giờ sửa) sẽ lọt qua khoá Thùng rác như gộp hồ sơ — thêm cột khác vào SET, hoặc trình người điều phối");

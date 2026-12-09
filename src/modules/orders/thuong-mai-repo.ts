@@ -3,7 +3,7 @@
 import { defineSql } from "../../shared/sql-registry.ts";
 import type { HoiDaChup } from "../../shared/router.ts";
 import type { DongGhiChup, TermRowDb } from "./thuong-mai.ts";
-import { dongPhiTienNhieuDon, type FeeMoneyRow } from "./chang-hanh-khach-repo.ts";
+import { donDoiTacSql, dongPhiTienNhieuDon, type FeeMoneyRow } from "./chang-hanh-khach-repo.ts";
 import { DIEU_KIEN_DON_CON_SONG } from "./thung-rac-repo.ts";
 import { cauDemVuongMau, gacTuDem } from "../../shared/thung-rac-ho-so.ts";
 
@@ -71,9 +71,10 @@ const DICH_VU_NHIEU = defineSql("orders", "services_money_many",
 // Chỉ dòng DỊCH VỤ (Đợt C, Task 5): dòng phí đưa đón không vào hoa hồng / giá đại lý — đọc riêng bằng `dongPhiTienNhieuDon` (chang-hanh-khach-repo.ts) rồi cộng vào tổng công nợ.
 const DONG_TIEN_NHIEU = defineSql("orders", "items_money_many",
   `SELECT order_id, service_id, pax_code, quantity, unit_price, catalog_price, line_total, seasonal_increase FROM order_item WHERE order_id IN (SELECT value FROM json_each(?1)) AND line_kind = 'SERVICE' ORDER BY order_id, sort_order`);
-// «Đơn đại lý» (ADR-0182 Đ1 mục 1 = luật `mauBienNhan`): cờ bên đặt mang vai được hưởng — CÙNG câu với `BOOKER_LA_DOI_TAC` của chi tiết đơn — và người lập (để hỏi «Đối tác thuần»).
+// «Đơn đại lý» (ADR-0182 Đ1 mục 1 = luật `mauBienNhan`): cờ «đơn đối tác» — CÙNG biểu thức `donDoiTacSql` với `BOOKER_LA_DOI_TAC` của chi tiết đơn (ADR-0250 Đ4: đơn đã rời nháp
+// đọc dấu chụp, nháp đọc vai hiện tại) — và người lập (để hỏi «Đối tác thuần»).
 const DON_DAI_LY_NHIEU = defineSql("orders", "orders_agent_flags_many",
-  `SELECT o.id, o.staff_id, o.status, EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = o.booker_party_id) AS la
+  `SELECT o.id, o.staff_id, o.status, ${donDoiTacSql("o")} AS la
    FROM orders o WHERE o.id IN (SELECT value FROM json_each(?1))`);
 export interface DichVuTienRow { order_id: string; id: string; catalog_code: string | null; name: string; unit: string; pax_adult: number; pax_child: number; pax_senior: number; pax_infant: number }
 export interface DongTienRow { order_id: string; service_id: string | null; pax_code: string | null; quantity: number; unit_price: number; catalog_price: number | null; line_total: number; seasonal_increase: number | null }

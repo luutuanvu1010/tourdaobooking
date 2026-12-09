@@ -36,11 +36,7 @@ test("benDatLaDoiTacSql: vai được hưởng đang bật ⇒ 1; chỉ Khách h
 
 test("benDatLaDoiTacSql: công ty chủ mang vai được hưởng vẫn KHÔNG là đối tác (thống nhất theo nguoiHuongCua)", () => {
   const ctc = (db.prepare("SELECT party_id FROM v_pty_owner_company").get() as { party_id: string } | undefined)?.party_id ?? hoSo("ORGANIZATION", "OWNER_COMPANY");
-  try {
-    run("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('rctc', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)", ctc, AT, AT);
-  } catch {
-    return; // CSDL cấm công ty chủ mang vai được hưởng: ca này không dựng được.
-  }
+  run("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('rctc', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)", ctc, AT, AT);
   assert.equal(la(ctc), 0);
 });
 
@@ -60,4 +56,48 @@ test("hình của hai hàm: một đoạn SQL bọc ngoặc, nhắc đúng cột
   assert.match(s, /^\(.*\)$/s);
   assert.ok(s.includes("v_prc_beneficiary_role") && s.includes("v_pty_owner_company"));
   assert.equal(donDoiTacSql("o"), `COALESCE(o.booker_partner_snapshot, ${benDatLaDoiTacSql("o.booker_party_id")})`);
+});
+
+// ---- Task 2: mọi nơi xác nhận / đọc dùng MỘT định nghĩa (bài tĩnh) -------------------------------------------------------------------------------
+import { readdirSync as lietKe } from "node:fs";
+import { registeredSql } from "./shared/sql-registry.ts";
+import "./modules/orders/thuong-mai-repo.ts";
+
+const ORD = new URL("./modules/orders/", import.meta.url);
+const nguon = (ten: string) => readFileSync(new URL(ten, ORD), "utf8");
+const cau = (ten: string) => registeredSql().find((e) => e.module === "orders" && e.name === ten)?.sql ?? "";
+
+test("câu xác nhận ghi dấu và dấu «chỉ thu hộ tiền mặt» bằng benDatLaDoiTacSql; DON_DAI_LY_NHIEU đọc donDoiTacSql", () => {
+  const xn = cau("order_confirm");
+  assert.ok(xn.includes(`booker_partner_snapshot = ${benDatLaDoiTacSql("orders.booker_party_id")}`), "order_confirm ghi dấu");
+  assert.ok(xn.includes(`partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${benDatLaDoiTacSql("orders.booker_party_id")})`), "order_confirm: partner_cash_only");
+  assert.ok(cau("orders_agent_flags_many").includes(`${donDoiTacSql("o")} AS la`), "DON_DAI_LY_NHIEU");
+});
+
+test("repository.ts: BOOKER_LA_DOI_TAC đọc donDoiTacSql; changeBooker chụp lại dấu và partner_cash_only bằng benDatLaDoiTacSql", () => {
+  const repo = nguon("repository.ts");
+  assert.match(repo, /const BOOKER_LA_DOI_TAC = `SELECT \$\{donDoiTacSql\("o"\)\} AS la FROM orders o WHERE o\.id = \?`;/);
+  const doi = repo.slice(repo.indexOf("export async function changeBooker"), repo.indexOf("export async function demThanCu"));
+  assert.match(doi, /booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL\s+ELSE \(SELECT \$\{benDatLaDoiTacSql\("n\.pid"\)\} FROM \(SELECT \? AS pid\) n\) END/);
+  assert.match(doi, /partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL\s+ELSE \(company_collects_snapshot IS NOT NULL OR \(SELECT \$\{benDatLaDoiTacSql\("n\.pid"\)\} FROM \(SELECT \? AS pid\) n\)\) END/);
+});
+
+test("trong src/modules/orders không còn câu đọc v_prc_beneficiary_role viết tay ngoài benDatLaDoiTacSql — trừ ngoại lệ có tên (terms_backfill_pending, BOOKER_VALUE)", () => {
+  /** Ngoại lệ có tên: đoạn [mở, đóng) bị cắt khỏi nguồn trước khi quét. */
+  const NGOAI_LE: Record<string, [string, string, string][]> = {
+    "chang-hanh-khach-repo.ts": [["export function benDatLaDoiTacSql", "\n}\n", "chính định nghĩa"]],
+    "thuong-mai-repo.ts": [['defineSql("orders", "terms_backfill_pending"', "`);", "B3-R5: danh sách «đơn chờ chụp bù» gắn nhãn lý do theo định nghĩa rộng có chủ đích (ADR-0250 Bối cảnh)"]],
+    "repository.ts": [["const BOOKER_VALUE = `", "`;", "lọc giá trị ghi vào booker_party_id (tổ chức phải mang vai được hưởng) — không phải phán «đơn đối tác»; đổi sang định nghĩa mới thêm vế công ty chủ, để Task 6"]],
+  };
+  const vi: string[] = [];
+  for (const ten of lietKe(ORD).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))) {
+    let s = nguon(ten);
+    for (const [mo, dong] of NGOAI_LE[ten] ?? []) {
+      const i = s.indexOf(mo);
+      assert.ok(i >= 0, `${ten}: không thấy ngoại lệ «${mo}» (dòng thừa?)`);
+      s = s.slice(0, i) + s.slice(s.indexOf(dong, i) + dong.length);
+    }
+    if (/(JOIN|FROM)\s+v_prc_beneficiary_role/.test(s)) vi.push(ten);
+  }
+  assert.deepEqual(vi, []);
 });
