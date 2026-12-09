@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { benDatLaDoiTacSql, donDoiTacSql } from "./modules/orders/chang-hanh-khach-repo.ts";
+import { VE_BEN_DAT_HUONG, benDatLaDoiTacSql, donDoiTacSql } from "./modules/orders/chang-hanh-khach-repo.ts";
 
 const DIR = new URL("../migrations/", import.meta.url);
 const AT = "2026-12-09T03:00:00.000Z";
@@ -67,20 +67,22 @@ const ORD = new URL("./modules/orders/", import.meta.url);
 const nguon = (ten: string) => readFileSync(new URL(ten, ORD), "utf8");
 const cau = (ten: string) => registeredSql().find((e) => e.module === "orders" && e.name === ten)?.sql ?? "";
 
-test("câu xác nhận ghi dấu và dấu «chỉ thu hộ tiền mặt» bằng benDatLaDoiTacSql; DON_DAI_LY_NHIEU đọc donDoiTacSql", () => {
+test("câu xác nhận ghi dấu bằng benDatLaDoiTacSql, dấu «chỉ thu hộ tiền mặt» bằng VE_BEN_DAT_HUONG; DON_DAI_LY_NHIEU đọc donDoiTacSql", () => {
   const xn = cau("order_confirm");
   assert.ok(xn.includes(`booker_partner_snapshot = ${benDatLaDoiTacSql("orders.booker_party_id")}`), "order_confirm ghi dấu");
-  assert.ok(xn.includes(`partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${benDatLaDoiTacSql("orders.booker_party_id")})`), "order_confirm: partner_cash_only");
+  // ADR-0225 sửa đổi 2026-12-09: «chỉ thu hộ tiền mặt» theo «đối tác thật» (VE_BEN_DAT_HUONG), không theo «đơn đối tác».
+  assert.ok(xn.includes(`partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${VE_BEN_DAT_HUONG("orders.booker_party_id")})`), "order_confirm: partner_cash_only");
   assert.ok(cau("orders_agent_flags_many").includes(`${donDoiTacSql("o")} AS la`), "DON_DAI_LY_NHIEU");
 });
 
-test("repository.ts: BOOKER_LA_DOI_TAC đọc donDoiTacSql; changeBooker chụp lại dấu và partner_cash_only bằng benDatLaDoiTacSql", () => {
+test("repository.ts: BOOKER_LA_DOI_TAC đọc donDoiTacSql; changeBooker chụp lại dấu bằng benDatLaDoiTacSql, partner_cash_only bằng VE_BEN_DAT_HUONG", () => {
   const repo = nguon("repository.ts");
   // ADR-0251 sửa đổi 9/12: câu thêm cột `khach_le` (chọn mẫu biên nhận) sau cột `la` — cột «đơn đối tác» vẫn là CHÍNH donDoiTacSql.
   assert.match(repo, /const BOOKER_LA_DOI_TAC = `SELECT \$\{donDoiTacSql\("o"\)\} AS la,[\s\S]*?FROM orders o WHERE o\.id = \?`;/);
   const doi = repo.slice(repo.indexOf("export async function changeBooker"), repo.indexOf("export async function demThanCu"));
   assert.match(doi, /booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL\s+ELSE \(SELECT \$\{benDatLaDoiTacSql\("n\.pid"\)\} FROM \(SELECT \? AS pid\) n\) END/);
-  assert.match(doi, /partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL\s+ELSE \(company_collects_snapshot IS NOT NULL OR \(SELECT \$\{benDatLaDoiTacSql\("n\.pid"\)\} FROM \(SELECT \? AS pid\) n\)\) END/);
+  // ADR-0225 sửa đổi 2026-12-09: «chỉ thu hộ tiền mặt» theo «đối tác thật» (VE_BEN_DAT_HUONG — đối tác được hưởng có vai khác «Khách lẻ»), không theo «đơn đối tác».
+  assert.match(doi, /partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL\s+ELSE \(company_collects_snapshot IS NOT NULL OR \(SELECT \$\{VE_BEN_DAT_HUONG\("n\.pid"\)\} FROM \(SELECT \? AS pid\) n\)\) END/);
 });
 
 test("trong src/modules/orders không còn câu đọc v_prc_beneficiary_role viết tay ngoài benDatLaDoiTacSql — trừ ngoại lệ có tên (terms_backfill_pending, BOOKER_VALUE)", () => {

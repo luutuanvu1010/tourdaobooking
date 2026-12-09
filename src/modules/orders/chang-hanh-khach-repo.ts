@@ -532,11 +532,12 @@ export async function benDatHuong(db: D1Database, partyId: string | null): Promi
 
 // ADR-0251 Q1.1 (bản 4): câu xác nhận ghi MỘT lần dấu `transfer_fee_on_booker` = 1 ⟺ bên đặt lúc xác nhận là đối tác được hưởng (vị từ `VE_BEN_DAT_HUONG`, KHÔNG gồm vế
 // «đơn do tài khoản Đối tác lập» của partner_cash_only — Q1.7). Trigger 0224 chỉ cho NULL → giá trị trong câu này.
+// ADR-0251 bổ sung 2026-12-10 (sửa ADR-0225 Đ2): vế bên đặt của partner_cash_only cũng dùng `VE_BEN_DAT_HUONG` ⇒ bên đặt chỉ mang «Khách lẻ» có QR công ty.
 const ORDER_CONFIRM = defineSql(
   "orders",
   "order_confirm",
   `UPDATE orders SET status = 'confirmed', updated_at = ?1, confirmed_at = ?1,
-     partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${benDatLaDoiTacSql("orders.booker_party_id")}),
+     partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${VE_BEN_DAT_HUONG("orders.booker_party_id")}),
      booker_partner_snapshot = ${benDatLaDoiTacSql("orders.booker_party_id")},
      transfer_fee_on_booker = ${VE_BEN_DAT_HUONG("orders.booker_party_id")}
    WHERE id = ?2 AND status = 'draft' AND updated_at = ?6

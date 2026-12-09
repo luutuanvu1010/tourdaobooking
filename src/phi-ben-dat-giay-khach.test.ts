@@ -123,7 +123,7 @@ test("Q1.7 đơn dấu 0 (không bên đặt): biên nhận y như cũ — công
 
 // ADR-0251 sửa đổi 2026-12-09 (bản 3): người mua MỚI chỉ mang «Khách lẻ» trả phí trong tổng «như trước» — kể cả công tắc «Hiện riêng phí đưa đón trên biên nhận khách lẻ»: biên
 // nhận mẫu nội bộ (không phải mẫu đối tác dù đơn là đơn đối tác), công tắc tắt thì gộp phí vào đơn giá. Đơn đại lý (dấu 1) giữ mẫu đối tác, không phí.
-test("ADR-0251 sửa đổi: đơn người mua mới chỉ mang «Khách lẻ» (dấu 0) ⇒ biên nhận mẫu nội bộ, công tắc «Hiện riêng» có tác dụng; tổng gồm phí", async () => {
+test("ADR-0251 sửa đổi: đơn người mua mới chỉ mang «Khách lẻ» (dấu 0) ⇒ biên nhận mẫu nội bộ, công tắc «Hiện riêng» có tác dụng; tổng gồm phí; có QR chuyển khoản về Công ty", async () => {
   const w = await setup(1000);
   const o = await lapXacNhan(w, null);
   assert.deepEqual([w.q("SELECT transfer_fee_on_booker AS d, booker_partner_snapshot AS s FROM orders WHERE id = ?", o.id)[0].d, o.bookerLaDoiTac, o.total], [0, true, 1_050_000]);
@@ -134,11 +134,14 @@ test("ADR-0251 sửa đổi: đơn người mua mới chỉ mang «Khách lẻ»
   const gop = await bienNhan(w, o.id);
   assert.deepEqual([gop.mau, gop.total, gop.phiDuaDon], ["noi_bo", 1_050_000, []]);
   assert.deepEqual(gop.services[0].items.map((i: any) => [i.unitPrice, i.lineTotal]), [[525_000, 1_050_000]], "ADR-0218 Đ3: gộp phí vào đơn giá");
-  // Mã QR chuyển khoản về Công ty: đơn này mang dấu «đơn đối tác chỉ thu hộ tiền mặt» (partner_cash_only, ADR-0225 — bên đặt là đối tác) nên không có QR; là hành vi từ
-  // ADR-0250 (bản 3), nêu cho phiên điều phối — không thuộc phần sửa biên nhận này.
+  // ADR-0225 sửa đổi 2026-12-09: bên đặt chỉ mang «Khách lẻ» không áp «chỉ thu hộ tiền mặt» ⇒ có mã QR chuyển khoản về Công ty, số gồm phí, như trước.
+  assert.equal(w.q("SELECT partner_cash_only AS c FROM orders WHERE id = ?", o.id)[0].c, 0);
+  const qr = (await ok(w.call("GET", `/api/orders/${o.id}/qr-thanh-toan`, { as: SALES }), 200, "QR")).json;
+  assert.deepEqual([qr.coQr === false, qr.qr?.soTien], [false, 1_050_000], JSON.stringify(qr));
   const dl = await lapXacNhan(w, B);
   const bnDl = await bienNhan(w, dl.id);
   assert.deepEqual([bnDl.mau, bnDl.total, bnDl.phiDuaDon], ["doi_tac", 1_000_000, []], "đơn đại lý giữ mẫu đối tác, không phí");
+  assert.equal(w.q("SELECT partner_cash_only AS c FROM orders WHERE id = ?", dl.id)[0].c, 1, "đơn đại lý vẫn «chỉ thu hộ tiền mặt» (ADR-0225)");
   // Đơn CŨ của đại lý thật (xác nhận trước 3.88: dấu phí 0, phí trong tổng, bên đặt không mang «Khách lẻ») ⇒ vẫn mẫu đối tác như cũ — cờ «khách lẻ» đòi vai «Khách lẻ».
   const cu = (await ok(w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc], bookerPartyId: B } }), 201, "lập nháp đại lý")).json.order;
   const luc = "2026-01-05T00:00:00.000Z";

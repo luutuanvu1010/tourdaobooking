@@ -1876,7 +1876,7 @@ export async function changeBooker(
   phiTruoc: readonly D1PreparedStatement[] = [],
 ): Promise<boolean> {
   const at = nextStamp(change.expectedUpdatedAt);
-  // ADR-0225 Đ2 (đề xuất): đơn đã xác nhận mang dấu «chỉ thu hộ tiền mặt» ⇒ chụp lại theo bên đặt MỚI (cùng vế với câu xác nhận). Dấu NULL (nháp / đơn trước ngày áp) giữ NULL.
+  // ADR-0225 Đ2 (sửa bởi ADR-0251 bổ sung 2026-12-10): đơn đã xác nhận mang dấu «chỉ thu hộ tiền mặt» ⇒ chụp lại theo bên đặt MỚI (cùng vế `VE_BEN_DAT_HUONG` với câu xác nhận). Dấu NULL (nháp / đơn trước ngày áp) giữ NULL.
   // ADR-0250 Đ4: dấu «đơn đối tác» `booker_partner_snapshot` chụp lại cùng cách. Biểu thức đọc bên đặt MỚI từ tham số (vế SET thấy dòng CŨ); bọc `(SELECT … FROM (SELECT ? AS pid) n)`
   // vì `benDatLaDoiTacSql` nhắc cột hai lần — mỗi vế giữ đúng MỘT dấu `?`.
   const dau = booker.before.length + phiTruoc.length;
@@ -1889,7 +1889,7 @@ export async function changeBooker(
         `UPDATE orders SET customer_name = ?, customer_phone = ?, booker_party_id = ${BOOKER_VALUE}, updated_at = ?,
            acting_party_id = CASE WHEN ? = 1 THEN NULL ELSE acting_party_id END, acting_link_kind = CASE WHEN ? = 1 THEN NULL ELSE acting_link_kind END,
            partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL
-             ELSE (company_collects_snapshot IS NOT NULL OR (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n)) END,
+             ELSE (company_collects_snapshot IS NOT NULL OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)) END,
            booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL
              ELSE (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n) END
          WHERE id = ? AND status IN ('draft', 'confirmed') AND updated_at = ? AND (? IS NULL OR ${BOOKER_VALUE} IS NOT NULL)

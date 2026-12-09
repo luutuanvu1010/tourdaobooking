@@ -130,13 +130,20 @@ test("(f) nháp có bên đặt bị gộp sang hồ sơ cá nhân thường ⇒
   assert.equal(s2.status, 200, s2.text);
 });
 
-test("(g) đơn hợp lệ xác nhận: dấu «đơn đối tác» 1, «chỉ thu hộ tiền mặt» 1", async () => {
+test("(g) đơn hợp lệ xác nhận: dấu «đơn đối tác» 1; «chỉ thu hộ tiền mặt» 0 với người mua chỉ mang «Khách lẻ» (ADR-0225 sửa đổi 9/12), 1 khi bên đặt còn mang vai đại lý", async () => {
   const w = setup();
   const o = await lapCoBen(w);
   const s = await xacNhan(w, o.id);
   assert.equal(s.status, 200, s.text);
   const d = don(w, o.id);
-  assert.deepEqual([d.status, d.dau, d.tm], ["confirmed", 1, 1]);
+  assert.deepEqual([d.status, d.dau, d.tm], ["confirmed", 1, 0]);
+  const k = await lapCoBen(w);
+  const pid = w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", k.id)[0].b as string;
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-kep-g', ?, 'TRAVEL_AGENCY', '2020-01-01', '2020-01-01T00:00:00.000Z', '2020-01-01T00:00:00.000Z')").run(pid);
+  const s2 = await xacNhan(w, k.id);
+  assert.equal(s2.status, 200, s2.text);
+  const d2 = don(w, k.id);
+  assert.deepEqual([d2.status, d2.dau, d2.tm], ["confirmed", 1, 1]);
 });
 
 test("B3-R12 / Task 3 (h) phần che: Thực tập không nhận mã, tên bên đặt (lưu, chi tiết, lịch sử) — chỉ coBenDat; sửa nháp đã có bên đặt (thiếu khoá hoặc null) ⇒ bên đặt giữ nguyên", async () => {
