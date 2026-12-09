@@ -4,14 +4,18 @@
 // Cổng là cookie đăng ký (HttpOnly, máy chủ tự kiểm); trang không giữ dữ liệu khai ở đâu ngoài các ô đang mở (không localStorage). Ảnh thu nhỏ trên máy trước khi gửi (bỏ toạ độ chụp);
 // HEIC trình duyệt không mở được và PDF gửi nguyên (ADR-0208 Đ9). Trang KHÔNG xem lại được ảnh đã gửi (Đ3) — chỉ «Đã gửi» / «Chưa tải xong» theo ô. Chỉ dựng DOM bằng h().
 // Khuôn Biểu mẫu của khung gốc (ADR-0222, đợt E): mỗi phần của bước là một `khoi()`, ô bằng `truong()`; nút chính của bước đi vào thanh nút cuối biểu mẫu qua `datNutTrang()`.
-import type { PhieuDangKyDto } from "../src/shared/contracts";
+// Phần giới thiệu (web/dang-ky-gioi-thieu.ts, đặc tả 2026-12-09): chỉ ở bước email khi đang nhận đăng ký — thẻ email thành thẻ đăng ký của dải mở đầu, «Gửi mã» nằm trong thẻ;
+// mọi bước sau và trang đóng đăng ký gọi `tatGioiThieu()`. Trang gọi thêm `GET /api/company` (công khai) một lần, không chặn việc vẽ.
+import type { CompanyDto, PhieuDangKyDto } from "../src/shared/contracts";
 import { nhanLoaiTep } from "../src/shared/tep-dinh-kem";
 import { maBase64 } from "../src/shared/tep-hien-thi";
 import { CAU_O_BAT_BUOC, KHOA_VAI, KHU_TO_CHUC, NHOM_TO_CHUC, dungThanGui, giaTriTruoc, giaTriTruocToChuc, goiYTruoc, goiYTruocToChuc, oBatBuoc, oCuaKhu, type KhuO, type ODung } from "../src/shared/dang-ky-truong";
-import { CAU_DONG_DANG_KY, CHU_DANG_KY, O_TEP_CUA_KHU, TIEU_DE_KHU_TO_CHUC, anhToChucConLai } from "../src/shared/dang-ky-giao-dien";
+import { CAU_DONG_DANG_KY, CHU_DANG_KY, LOI_VAO_DANG_KY, O_TEP_CUA_KHU, TIEU_DE_KHU_TO_CHUC, anhToChucConLai } from "../src/shared/dang-ky-giao-dien";
 import { CAU_TEP_WORD, O_TEP, giongTepWord, nhanOTep, oTheoVai, phanCuaO, type DongOTep } from "../src/shared/dang-ky-o-tep";
 import { ApiError, api } from "./api";
+import { GIOI_THIEU } from "../src/shared/trang-gioi-thieu-noi-dung";
 import { byId, h, replaceChildren } from "./dom";
+import { batGioiThieu, tatGioiThieu } from "./dang-ky-gioi-thieu";
 import { khoi, luoi, thanhNut, truong } from "./khung";
 import { ACCEPT_ANH_PDF, thuNhoAnh } from "./thu-nho-anh";
 
@@ -43,6 +47,9 @@ async function goiDk<T>(duong: string, method = "GET", than?: unknown, henGioMs?
 const loiEl = byId("dk-loi");
 const baoEl = byId("dk-bao");
 const goc = byId("dk-goc");
+/** Hồ sơ công ty chủ cho phần giới thiệu (hotline, chân trang). Gọi một lần, lúc phần giới thiệu bật; lỗi (404, mạng) ⇒ null và các chỗ đó ẩn. */
+let congTyDk: Promise<CompanyDto | null> | null = null;
+const layCongTy = (): Promise<CompanyDto | null> => (congTyDk ??= goiDk<{ company: CompanyDto }>("/api/company").then((r) => r.company, () => null));
 const CAU_CHON_VAI = "Hãy chọn vai người dùng xin đăng ký, hoặc nhập mã vào tổ chức.";
 const hienLoi = (m: string | null) => { loiEl.hidden = m === null; loiEl.textContent = m ?? ""; };
 const hienBao = (m: string | null) => { baoEl.hidden = m === null; baoEl.textContent = m ?? ""; };
@@ -176,7 +183,8 @@ function buocEmail(loiTruoc: string | null = null): void {
   const dong = !cauHinh.nhanDangKy || cauHinh.loaiMo.length === 0;
   const email = oGo("dk-email", "email", { autocomplete: "email", inputmode: "email", value: emailDaNhap, required: true });
   const ts = khungTurnstile();
-  const gui = nut(h("button", B("chinh", { id: "dk-gui-ma", "data-co": "lon" }), "Gửi mã") as HTMLButtonElement, () => void bamNutDk(gui, async () => {
+  const gioiThieu = !dong; // đang nhận đăng ký: thẻ email là thẻ đăng ký của dải mở đầu, «Gửi mã» nằm trong thẻ
+  const gui = nut(h("button", B("chinh", { id: "dk-gui-ma", "data-co": "lon", "data-tong": gioiThieu ? "san-ho" : undefined }), "Gửi mã") as HTMLButtonElement, () => void bamNutDk(gui, async () => {
     const e = email.value.trim();
     if (!e) { hienLoi("Hãy nhập email."); return; }
     if (siteKey !== null && !ts.token()) { hienLoi("Hãy chờ bước xác minh người thật xong rồi bấm lại."); return; }
@@ -188,6 +196,17 @@ function buocEmail(loiTruoc: string | null = null): void {
     emailDaNhap = e;
     buocMa();
   }));
+  if (gioiThieu) {
+    email.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); gui.click(); } });
+    replaceChildren(goc,
+      khoi({ tieuDe: LOI_VAO_DANG_KY, idTieuDe: "dk-ten-email", moTa: CHU_DANG_KY.giaiThichEmail },
+        chuThichSao(), o("Email", email, undefined, true), ts.el, thanhNut(null, gui),
+        h("p", { class: "khoi-mo-ta gt-da-co" }, GIOI_THIEU.moDau.daCoTaiKhoan, " ", h("a", { href: "/login" }, "Đăng nhập"))));
+    datNutTrang(); // nút nằm trong thẻ: ẩn hai thanh nút của trang
+    batGioiThieu({ loaiMo: cauHinh.loaiMo, phanToChucMo: cauHinh.phanToChucMo, oBatBuoc: dsChon(), oTep: cauHinh.oTep, tepKhacMo: cauHinh.tepKhacMo }, { congTy: layCongTy });
+    return;
+  }
+  tatGioiThieu();
   replaceChildren(goc,
     dong ? h("div", { class: "alert warn", id: "dk-dong", role: "status" }, h("p", null, CAU_DONG_DANG_KY), h("p", null, CHU_DANG_KY.dongVaoLai)) : null,
     khoi({ tieuDe: dong ? CHU_DANG_KY.tieuDeVaoLai : CHU_DANG_KY.tieuDeEmail, idTieuDe: "dk-ten-email", moTa: CHU_DANG_KY.giaiThichEmail },
@@ -197,6 +216,7 @@ function buocEmail(loiTruoc: string | null = null): void {
 
 // ---- Bước 2: mã ----
 function buocMa(): void {
+  tatGioiThieu();
   hienBao(CHU_DANG_KY.daGuiMa);
   const ma = oGo("dk-ma", "text", { inputmode: "numeric", autocomplete: "one-time-code", maxlength: 6, pattern: "[0-9]{6}" });
   const xn = nut(h("button", B("chinh", { id: "dk-xac-nhan-ma", "data-co": "lon" }), "Xác nhận") as HTMLButtonElement, () => void bamNutDk(xn, async () => {
@@ -226,6 +246,7 @@ function dauPhieu(p: PhieuDangKyDto): HTMLElement {
 }
 
 function vePhieu(p: PhieuDangKyDto): void {
+  tatGioiThieu();
   if (p.trangThai === "DANG_DIEN" || p.trangThai === "CAN_BO_SUNG") { veBieuMau(p); return; }
   if (p.trangThai === "DA_DUYET") { veDatPin(p); return; }
   const rut = p.trangThai === "CHO_XAC_MINH" || p.trangThai === "CHO_DUYET" ? nutRut() : null;
