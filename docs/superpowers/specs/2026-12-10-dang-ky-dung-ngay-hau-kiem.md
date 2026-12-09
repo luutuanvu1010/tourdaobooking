@@ -1,6 +1,6 @@
 # Đăng ký xong dùng ngay, Tour Đảo hậu kiểm sau
 
-- **Ngày:** 2026-12-10. **Trạng thái:** bản nháp, chờ chủ dự án trả lời ba câu ở mục 5 rồi duyệt. Phiên lập kế hoạch (Hiến pháp P15): chưa có mã, chưa có ADR, chưa có migration.
+- **Ngày:** 2026-12-10. **Trạng thái:** **chủ dự án đã duyệt** ngày 10/12/2026, gõ trong khung trò chuyện của phiên lập kế hoạch, nguyên văn «1-a, 2-a, 3-a, duyệt đặc tả» (cả ba câu ở mục 5 chọn phương án khuyến nghị; mục 6 chủ không bác). Bản này đóng băng từ đây; điều đổi về sau ghi ở ADR. Lời duyệt đặc tả không phải lời duyệt ADR: ADR soạn tiếp, chủ duyệt riêng. Phiên lập kế hoạch (Hiến pháp P15): chưa có mã, chưa có migration.
 - **Loại:** việc lớn (đăng nhập, dữ liệu tài khoản, tiền, luật) ⇒ một ADR do chủ duyệt, người kiểm độc lập sau thi công.
 - **Xây trên lỗ đang hở:** HC-5.19 (sao lưu, khôi phục thử). ADR sẽ cần một câu cho phép của chủ như các lượt trước.
 - **Lời chủ dự án ngày 10/12/2026, nguyên văn:** «mở phiên phụ để tối ưu trải nghiệm người dùng sau khi tài khoản của đối tác được phê duyệt. Tức là ở bước đăng ký, cho phép người dùng Thiết lập mật khẩu luôn, và cho họ biết rằng số điện thoại và/hoặc Email chính là tài khoản (đăng nhập bằng cái nào cũng được). Sau khi được xác minh email thì lập tức đăng nhập được , phê duyệt là bước hậu kiểm, tức là sau đó cty tour đảo sẽ xem xét lại thông tin mà đối tác cung cấp để phê duyệt tài khoản này đã đầy đủ tư cách đối tác hay còn thiếu»
