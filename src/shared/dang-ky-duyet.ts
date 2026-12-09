@@ -51,7 +51,8 @@ export interface LoDuyetDangKyVao {
 }
 
 /** Một giấy tờ của tổ chức chép một–một từ bản khai (`dk_submission_org`) sang `pty_organization_document`. Số / khoá / nơi cấp là N3: không vào nhật ký. */
-export interface OrgDocValues { typeCode: string; number: string; numberKey: string; issuedDate: string | null; issuedPlace: string | null; expiryDate: string | null }
+/** `number`/`numberKey` null: giấy chứng nhận không số (ADR-0256 — số GPKD tuỳ chọn). */
+export interface OrgDocValues { typeCode: string; number: string | null; numberKey: string | null; issuedDate: string | null; issuedPlace: string | null; expiryDate: string | null }
 
 /** Phần tổ chức của lô duyệt (ADR-0212 Đ6). Mọi giá trị đọc TRƯỚC lô từ bản khai bất biến. */
 export interface LoDuyetToChucVao {

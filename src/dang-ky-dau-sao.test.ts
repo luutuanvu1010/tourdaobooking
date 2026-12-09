@@ -12,8 +12,10 @@ import { mucCoDuLieu } from "./modules/dang-ky/xac-minh.ts";
 
 const MAC_DINH = docOBatBuoc("vai,ngaySinh,giayTo.number"); // giá trị mặc định của cột (migration 0218)
 
-test("ba ô chủ chọn luôn bắt buộc, kể cả khi Quản trị hệ thống không chọn ô nào", () => {
+test("ba ô chủ chọn luôn bắt buộc, kể cả khi Quản trị hệ thống không chọn ô nào; số GPKD chọn được (ADR-0256)", () => {
   for (const k of ["hoTen", "dienThoai", "toChuc.tenToChuc"]) assert.equal(oBatBuoc(k, []), true, k);
+  assert.equal(oBatBuoc("toChuc.soGpkd", []), false);
+  assert.equal(oBatBuoc("toChuc.soGpkd", ["toChuc.soGpkd"]), true);
   assert.deepEqual(O_CHON_BAT_BUOC.filter((k) => oBatBuoc(k, [])), []);
 });
 
@@ -59,13 +61,12 @@ test("truongBatBuocThieu đọc đúng thân gửi của trang (dungThanGui) và
   assert.deepEqual(truongBatBuocThieu(du, ["giayTo.issuedDate"], false), []);
 });
 
-test("phần tổ chức: chỉ xét khi phiếu có phần tổ chức; ô luôn bắt buộc gồm tên, số giấy chứng nhận, xác nhận được cho phép", () => {
+test("phần tổ chức: chỉ xét khi phiếu có phần tổ chức; ô luôn bắt buộc gồm tên, xác nhận được cho phép; số giấy chứng nhận khi được chọn", () => {
   const caNhan = { hoTen: "A", dienThoai: "0905123456" };
   assert.deepEqual(truongBatBuocThieu(dungThanGui(caNhan, 1, false), ["toChuc.maSoThue"], false), []);
   const than = dungThanGui({ ...caNhan, "toChuc.tenToChuc": "Công ty A" }, 1, true);
-  assert.deepEqual(truongBatBuocThieu(than, ["toChuc.maSoThue"], true), [
-    "Số giấy chứng nhận đăng ký kinh doanh", "Xác nhận được tổ chức cho phép đăng ký thay", "Mã số thuế",
-  ]);
+  assert.deepEqual(truongBatBuocThieu(than, ["toChuc.maSoThue"], true), ["Xác nhận được tổ chức cho phép đăng ký thay", "Mã số thuế"]);
+  assert.deepEqual(truongBatBuocThieu(than, ["toChuc.soGpkd"], true), ["Xác nhận được tổ chức cho phép đăng ký thay", "Số giấy chứng nhận đăng ký kinh doanh"]);
 });
 
 test("ô luôn bắt buộc của phần tổ chức khớp luật kiemPhanToChuc (bỏ trống ⇒ máy chủ từ chối); ô chọn được thì kiemPhanToChuc cho trống", () => {
@@ -84,9 +85,9 @@ test("ô luôn bắt buộc của phần tổ chức khớp luật kiemPhanToChu
 
 test("bước xác minh bỏ mục mà bản khai để trống; mục luôn có dữ liệu và mã lạ giữ nguyên", () => {
   const ds = ["ROLE", "CALLED", "HO_TEN", "NGAY_SINH", "CCCD", "TEN_PHAP_LY", "MA_SO_THUE", "GPKD", "MA_LA"];
-  const khong = { vai: false, ngaySinh: false, cccd: false, dienThoai: true, tenPhapLy: false, maSoThue: false, diaChiToChuc: false, emailHoaDon: false };
-  assert.deepEqual(mucCoDuLieu(ds, khong), ["CALLED", "HO_TEN", "GPKD", "MA_LA"]);
-  assert.deepEqual(mucCoDuLieu(ds, { ...khong, vai: true, ngaySinh: true, cccd: true, tenPhapLy: true, maSoThue: true }), ds);
+  const khong = { vai: false, ngaySinh: false, cccd: false, dienThoai: true, tenPhapLy: false, maSoThue: false, diaChiToChuc: false, emailHoaDon: false, gpkd: false };
+  assert.deepEqual(mucCoDuLieu(ds, khong), ["CALLED", "HO_TEN", "MA_LA"]);
+  assert.deepEqual(mucCoDuLieu(ds, { ...khong, vai: true, ngaySinh: true, cccd: true, tenPhapLy: true, maSoThue: true, gpkd: true }), ds);
 });
 
 test("trang đăng ký và khối chọn dùng chung hàm, không khai tay", () => {

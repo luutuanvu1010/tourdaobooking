@@ -79,7 +79,7 @@ export function cauChuyenTepCho(
  * Dòng giấy tờ phải được chèn TRƯỚC trong cùng lô. Áp cho cả hồ sơ tổ chức mới lẫn có sẵn (dòng giấy tờ mới / dòng gia hạn là dòng hiện hành).
  */
 export function cauChuyenTepChoToChuc(
-  db: D1Database, v: { registrationId: string; orgPartyId: string; gpkdDocId: string; extraDocId: string | null; approverId: string; at: string },
+  db: D1Database, v: { registrationId: string; orgPartyId: string; gpkdDocId: string | null; extraDocId: string | null; approverId: string; at: string },
 ): D1PreparedStatement[] {
   return chuyenTepChoToChucStatements(db, v);
 }

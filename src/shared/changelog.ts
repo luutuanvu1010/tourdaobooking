@@ -17,6 +17,16 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0256 (chủ quyết 09/12) + ba điểm nhỏ người kiểm độc lập nêu ở 3.84. CÓ MIGRATION 0221 (dựng lại dk_submission_org, một dòng chính sách mới) ⇒ lần triển khai có bước áp.
+    // Số 3.85 đặt lúc soạn; nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.85",
+    date: "2026-12-09",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống bỏ được bắt buộc «Số giấy chứng nhận đăng ký kinh doanh» của phiếu đăng ký; lúc lên bản vẫn để bắt buộc." },
+      { kind: "sua", text: "Màn duyệt phiếu không còn báo nhầm «vai đã tắt» khi người đăng ký để trống vai; người duyệt chọn vai như thường." },
+    ],
+  },
+  {
     // ADR-0255 (chủ duyệt 09/12 «Duyệt ADR-0255»). CÓ MIGRATION 0218 (thêm cột dk_policy.form_required_fields) ⇒ lần triển khai có bước áp thay đổi dữ liệu.
     // Số 3.84 đặt lúc soạn; phiên điều phối xếp nhập sau Điểm đến 1 (cũng 3.84), Phí đưa đón, Mọi đơn có đối tác ⇒ bước A.0 đặt lại số và ngày lúc gộp.
     version: "3.84",

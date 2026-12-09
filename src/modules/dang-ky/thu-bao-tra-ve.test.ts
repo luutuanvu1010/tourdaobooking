@@ -63,10 +63,22 @@ const reg = (w: any, id: string) => w.q("SELECT * FROM dk_registration WHERE id 
 const lenhThu = (w: any, id: string): string[] => w.q("SELECT command FROM dk_event WHERE registration_id = ? AND command GLOB 'THU_*' ORDER BY at, rowid", id).map((x: any) => x.command);
 const goi = (w: any, as: string, id: string, viec: string, body?: unknown) => w.call("POST", `/api/dang-ky/phieu/${id}/${viec}`, { as, ...(body === undefined ? {} : { body }) });
 const hangCho = async (w: any, as: string) => (await w.call("GET", "/api/dang-ky/hang-cho", { as })).json;
+/** ADR-0255 Đ5: bản khai hiện hành để trống dữ liệu của mục `m` (khi đó máy chủ không đòi kết luận mục này). Đọc thẳng bảng — bỏ qua chỉ khi THẬT thiếu, không bỏ qua mù. */
+function thieuDuLieuMuc(w: any, id: string, m: string): boolean {
+  const r = w.q("SELECT role_code, org_role_code, invite_id, current_version FROM dk_registration WHERE id = ?", id)[0];
+  const s = w.q("SELECT birth_date, phone_key, number_key, document_type_code FROM dk_submission WHERE registration_id = ? AND version = ?", id, r.current_version)[0] ?? {};
+  const o = w.q("SELECT legal_name, tax_key, address, invoice_email, gpkd_key FROM dk_submission_org WHERE registration_id = ? AND version = ?", id, r.current_version)[0];
+  const thieu: Record<string, boolean> = {
+    ROLE: r.role_code === "" && r.org_role_code === null && r.invite_id === null, NGAY_SINH: s.birth_date == null, CALLED: s.phone_key == null,
+    CCCD: !(s.document_type_code === "CCCD" && s.number_key != null), TEN_PHAP_LY: !!o && o.legal_name == null, MA_SO_THUE: !!o && o.tax_key == null,
+    DIA_CHI_TO_CHUC: !!o && o.address == null, EMAIL_HOA_DON: !!o && o.invoice_email == null, GPKD: !!o && o.gpkd_key == null,
+  };
+  return thieu[m] === true;
+}
 async function xacMinh(w: any, id: string, as = XM) {
   for (const m of MUC) {
     const k = await goi(w, as, id, "ket-luan", { phienBan: 1, muc: m, dat: true });
-    if (k.status === 400 && /không nằm trong các mục cần xác minh/.test(k.text)) continue; // ADR-0255 Đ5: mục bản khai để trống không phải kết luận
+    if (k.status === 400 && thieuDuLieuMuc(w, id, m)) continue; // ADR-0255 Đ5: mục bản khai để trống không phải kết luận
     assert.equal(k.status, 200, m);
   }
   const r = await goi(w, as, id, "dat", { phienBan: 1, hoSo: { kieu: "MOI" } });

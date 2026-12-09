@@ -494,7 +494,7 @@ export const banKhaiTruoc = (db: D1Database, registrationId: string): Promise<Ba
 // DTO chỉ trả số che (từ khoá). Đã ẩn danh = tên gọi là dấu «(đã ẩn)» — route kiểm dấu (khuôn banKhaiTruoc).
 export interface BanKhaiToChucTruocRow {
   display_name: string; legal_name: string | null; tax_key: string | null; address: string | null; invoice_email: string | null; co_dien_thoai: number;
-  gpkd_key: string; gpkd_issued_date: string | null; extra_type_code: string | null; extra_key: string | null; extra_issued_date: string | null; extra_expiry_date: string | null;
+  gpkd_key: string | null; gpkd_issued_date: string | null; extra_type_code: string | null; extra_key: string | null; extra_issued_date: string | null; extra_expiry_date: string | null;
 }
 const BAN_KHAI_TO_CHUC_TRUOC = defineSql(
   "dang-ky",
@@ -510,7 +510,7 @@ export const banKhaiToChucTruoc = (db: D1Database, registrationId: string, versi
 // tổ chức). Chỉ gọi sau cổng quyền của route. Không ghi giá trị nào vào nhật ký / lịch sử.
 export interface BanKhaiToChucRow {
   id: string; display_name: string; legal_name: string | null; tax_code: string | null; tax_key: string | null; address: string | null; invoice_email: string | null;
-  phone_value: string | null; phone_key: string | null; gpkd_number: string; gpkd_key: string; gpkd_issued_date: string | null; gpkd_issued_place: string | null;
+  phone_value: string | null; phone_key: string | null; gpkd_number: string | null; gpkd_key: string | null; gpkd_issued_date: string | null; gpkd_issued_place: string | null;
   extra_type_code: string | null; extra_number: string | null; extra_key: string | null; extra_issued_date: string | null; extra_issued_place: string | null; extra_expiry_date: string | null;
 }
 const BAN_KHAI_TO_CHUC_DAY_DU = defineSql(
@@ -723,7 +723,8 @@ const AN_DANH_BAN_KHAI_TO_CHUC = defineSql(
           gpkd_issued_place = NULL, extra_issued_place = NULL,
           tax_code = CASE WHEN tax_code IS NULL THEN NULL ELSE 'XOA' || upper(replace(id, '-', '')) END,
           tax_key = CASE WHEN tax_key IS NULL THEN NULL ELSE 'XOA' || upper(replace(id, '-', '')) END,
-          gpkd_number = 'XOA' || upper(replace(id, '-', '')), gpkd_key = 'XOA' || upper(replace(id, '-', '')),
+          gpkd_number = CASE WHEN gpkd_number IS NULL THEN NULL ELSE 'XOA' || upper(replace(id, '-', '')) END,
+          gpkd_key = CASE WHEN gpkd_key IS NULL THEN NULL ELSE 'XOA' || upper(replace(id, '-', '')) END,
           extra_number = CASE WHEN extra_number IS NULL THEN NULL ELSE 'XOA' || upper(replace(id, '-', '')) END,
           extra_key = CASE WHEN extra_key IS NULL THEN NULL ELSE 'XOA' || upper(replace(id, '-', '')) END,
           updated_at = ?2, updated_by = ?3

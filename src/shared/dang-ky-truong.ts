@@ -104,7 +104,7 @@ export const TRUONG_DANG_KY: readonly TruongDangKy[] = [
   { khoa: "toChuc.diaChi", ...TO_CHUC, cot: ["address"], noiLuu: ["pty_organization.address"], batBuoc: false, o: { id: "dk-tc-dia-chi", nhan: "Địa chỉ tổ chức", kieu: "text", khu: "toChuc", thuocTinh: { maxlength: 300 } } },
   { khoa: "toChuc.emailHoaDon", ...TO_CHUC, cot: ["invoice_email"], noiLuu: ["pty_organization.invoice_email"], batBuoc: false, o: { id: "dk-tc-email", nhan: "Email nhận hoá đơn", kieu: "email", khu: "toChuc", thuocTinh: { autocomplete: "email" } } },
   { khoa: "toChuc.dienThoai", ...TO_CHUC, cot: ["phone_value"], noiLuu: ["pty_contact_point.value"], batBuoc: false, o: { id: "dk-tc-dien-thoai", nhan: "Số điện thoại tổ chức", kieu: "tel", khu: "toChuc", thuocTinh: { inputmode: "tel" } } },
-  { khoa: "toChuc.soGpkd", ...TO_CHUC, cot: ["gpkd_number"], noiLuu: [`${GIAY_TO_TC}.document_number`], batBuoc: true, o: { id: "dk-tc-so-gpkd", nhan: "Số giấy chứng nhận đăng ký kinh doanh", kieu: "text", khu: "gpkd", thuocTinh: { autocomplete: "off" } } },
+  { khoa: "toChuc.soGpkd", ...TO_CHUC, cot: ["gpkd_number"], noiLuu: [`${GIAY_TO_TC}.document_number`], batBuoc: false, o: { id: "dk-tc-so-gpkd", nhan: "Số giấy chứng nhận đăng ký kinh doanh", kieu: "text", khu: "gpkd", thuocTinh: { autocomplete: "off" } } },
   { khoa: "toChuc.ngayCapGpkd", ...TO_CHUC, cot: ["gpkd_issued_date"], noiLuu: [`${GIAY_TO_TC}.issued_date`], batBuoc: false, o: { id: "dk-tc-ngay-cap-gpkd", nhan: "Ngày cấp", kieu: "date", khu: "gpkd" } },
   { khoa: "toChuc.noiCapGpkd", ...TO_CHUC, cot: ["gpkd_issued_place"], noiLuu: [`${GIAY_TO_TC}.issued_place`], batBuoc: false, o: { id: "dk-tc-noi-cap-gpkd", nhan: "Nơi cấp", kieu: "text", khu: "gpkd" } },
   { khoa: "toChuc.loaiGiayPhep", ...GIAY_PHEP_THEM_TC, cot: ["extra_type_code"], noiLuu: [`${GIAY_TO_TC}.document_type_code`], o: { id: "dk-tc-loai-gp", nhan: "Giấy phép thêm (không bắt buộc)", kieu: "chon", khu: "giayPhepThem", nguonTuyChon: "giayPhepThem" } },
@@ -217,11 +217,11 @@ export const CAU_O_BAT_BUOC = "* là ô bắt buộc";
 export const KHOA_VAI = "vai";
 // ---- Ô bắt buộc do Quản trị hệ thống chọn (ADR-0255) — MỘT nguồn cho máy chủ (lệnh gửi phiếu), khối chọn và dấu «*» của trang ----
 /** Ô luôn bắt buộc, không chọn được: ba ô chủ chọn (Đ1) và hai điều của phần tổ chức mà bảng dữ liệu đã khoá NOT NULL (Đ2). */
-export const O_LUON_BAT_BUOC: readonly string[] = ["hoTen", "dienThoai", "toChuc.tenToChuc", "toChuc.soGpkd", "toChuc.duocUyQuyen"];
+export const O_LUON_BAT_BUOC: readonly string[] = ["hoTen", "dienThoai", "toChuc.tenToChuc", "toChuc.duocUyQuyen"]; // số GPKD chuyển sang chọn được (ADR-0256)
 /** Ô Quản trị hệ thống chọn «Bắt buộc» / «Không bắt buộc» (Đ3), đúng thứ tự hiện ở khối chọn. Ảnh giấy tờ chọn ở `TEP_CHON_BAT_BUOC` (ghi vào dk_role_slot). */
 export const O_CHON_BAT_BUOC: readonly string[] = [
   KHOA_VAI, "gioiTinh", "ngaySinh", "diaChi", "giayTo.number", "giayTo.issuedDate", "giayTo.issuedPlace", "giayTo.expiryDate",
-  "toChuc.tenPhapLy", "toChuc.maSoThue", "toChuc.diaChi", "toChuc.emailHoaDon", "toChuc.dienThoai", "toChuc.ngayCapGpkd", "toChuc.noiCapGpkd",
+  "toChuc.tenPhapLy", "toChuc.maSoThue", "toChuc.diaChi", "toChuc.emailHoaDon", "toChuc.dienThoai", "toChuc.soGpkd", "toChuc.ngayCapGpkd", "toChuc.noiCapGpkd",
 ];
 /** Ô ảnh Quản trị hệ thống chọn (Đ3): dòng «mọi vai» của dk_role_slot. */
 export const TEP_CHON_BAT_BUOC: readonly string[] = ["CCCD_MAT_TRUOC", "CCCD_MAT_SAU", "GPKD"];

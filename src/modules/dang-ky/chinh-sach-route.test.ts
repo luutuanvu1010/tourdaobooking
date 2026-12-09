@@ -226,7 +226,7 @@ test("(10) Cấu hình công khai: loaiMo là {ma, ten, phan}; loại đã tắt
 test("ADR-0255: lưu ô bắt buộc — cột của dòng chính sách mới, ô ảnh đổi cách thì thêm dòng «mọi vai» cùng mốc; không gửi khoá thì chép dòng cũ; mã lạ ⇒ 400; trang đăng ký đọc được", async () => {
   const w = setup();
   const r0 = await xem(w);
-  assert.deepEqual(r0.json.oBatBuoc, ["vai", "ngaySinh", "giayTo.number"], "mặc định migration 0218 = hành vi cũ");
+  assert.deepEqual(r0.json.oBatBuoc, ["vai", "ngaySinh", "giayTo.number", "toChuc.soGpkd"], "mặc định 0218 + dòng chính sách của 0221 (số GPKD giữ bắt buộc) = hành vi cũ");
   assert.deepEqual(r0.json.tepBatBuoc, ["GPKD"], "gieo 0191: ảnh GPKD bắt buộc, ảnh căn cước không");
   const tepTruoc = Number(w.q("SELECT count(*) n FROM dk_role_slot")[0].n);
   const r = await doi(w, { nhanDangKy: false, loaiMo: [], dangHieuLuc: r0.json.id, oBatBuoc: ["gioiTinh", "toChuc.maSoThue"], tepBatBuoc: ["CCCD_MAT_TRUOC"] });
