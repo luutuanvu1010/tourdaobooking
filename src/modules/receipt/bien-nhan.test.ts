@@ -81,6 +81,9 @@ test("HD-02-DT (luật): mauBienNhan — bên đặt là đối tác HOẶC ngư
   assert.equal(mauBienNhan({ bookerLaDoiTac: false, nguoiLapDoiTacThuan: false }), "noi_bo");
   assert.equal(mauBienNhan({ bookerLaDoiTac: true, nguoiLapDoiTacThuan: false }), "doi_tac");
   assert.equal(mauBienNhan({ bookerLaDoiTac: false, nguoiLapDoiTacThuan: true }), "doi_tac");
+  // ADR-0251 sửa đổi 2026-12-09: bên đặt «Khách lẻ» trả phí trong tổng ⇒ mẫu nội bộ; người lập là Đối tác thuần vẫn mẫu đối tác.
+  assert.equal(mauBienNhan({ bookerLaDoiTac: true, nguoiLapDoiTacThuan: false, benDatKhachLe: true }), "noi_bo");
+  assert.equal(mauBienNhan({ bookerLaDoiTac: true, nguoiLapDoiTacThuan: true, benDatKhachLe: true }), "doi_tac");
 });
 test("HD-02-DT (luật): giaKhacCongBo — đơn giá ≠ giá danh mục hoặc dòng không có giá danh mục ⇒ true; khớp mọi dòng ⇒ false; DTO không mang giá danh mục", () => {
   const khop = { ...donBiMat(), services: [{ ...donBiMat().services[0]!, items: [{ ...donBiMat().services[0]!.items[0]!, unitPrice: 500_000, catalogPrice: 500_000 }] }] };

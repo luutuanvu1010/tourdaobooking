@@ -1,4 +1,5 @@
 import { auditStatement, type AuditAction } from "../audit";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles";
 import type { KemTraSau } from "./tra-sau-cong";
 import type { HanhDongDoiSoKhach } from "../../shared/audit-actions";
 import { LY_DO_DAT_GAP, chieuDiDau, isLyDoDatGap, xepChang, type ChangDaLuu, type ChangHopLe, type LyDoDongChang } from "../../shared/chang-dua-don";
@@ -119,7 +120,12 @@ const SERVICE_SELECT = `SELECT id, catalog_code, name, unit, pax_adult, pax_chil
 // Sổ đại lý đợt 1: cờ «đơn đối tác» (`bookerLaDoiTac` của chi tiết đơn — nguồn của mẫu biên nhận và diện đối tác của cổng vé). ADR-0250 Đ4: đơn đã rời nháp đọc DẤU CHỤP
 // `booker_partner_snapshot`, nháp đọc vai hiện tại (`donDoiTacSql`, MỘT định nghĩa — cùng `benDatLaDoiTacSql` mà ADR-0251 dùng cho dấu phí đưa đón qua `VE_BEN_DAT_HUONG`).
 // Chỉ đọc cột của `orders` + view công bố; không đơn ⇒ không dòng; không bên đặt ⇒ 0.
-const BOOKER_LA_DOI_TAC = `SELECT ${donDoiTacSql("o")} AS la FROM orders o WHERE o.id = ?`;
+const BOOKER_LA_DOI_TAC = `SELECT ${donDoiTacSql("o")} AS la,
+  (EXISTS (SELECT 1 FROM v_pty_open_role k WHERE k.party_id = o.booker_party_id AND k.role_type_code = '${LOAI_NGUOI_MUA_MOI}')
+    AND COALESCE(o.transfer_fee_on_booker = 0, NOT ${VE_BEN_DAT_HUONG("o.booker_party_id")})) AS khach_le
+  FROM orders o WHERE o.id = ?`;
+// ADR-0251 sửa đổi 9/12 (cột `khach_le` → `benDatKhachLe` của chi tiết đơn): bên đặt mang «Khách lẻ» VÀ đơn để phí trong tổng (dấu đã chụp 0; nháp: không phải «đối tác trả
+// phí»). Chỉ để chọn MẪU biên nhận như trước bản 3 (mẫu nội bộ, công tắc «Hiện riêng» có tác dụng) — đơn cũ của đối tác thật (dấu 0, không mang «Khách lẻ») giữ mẫu đối tác.
 const ITEM_SELECT = `SELECT id, line_kind, service_id, catalog_code, pax_code, description, detail, quantity, unit_price, catalog_price, line_total, base_price, seasonal_rule_id, seasonal_increase FROM order_item WHERE order_id = ? ORDER BY sort_order`;
 
 export interface ServiceSummaryRow {
@@ -382,7 +388,7 @@ export async function findOrder(db: D1Database, id: string): Promise<OrderDetail
   // Đợt C, Task 5: giảm giá hiệu lực = min(giảm giá, Σ dòng dịch vụ) — phí không bao giờ bị giảm (chủ 15/11, SV-PD-29).
   const dichVu = services.reduce((t, s) => t + s.items.reduce((u, i) => u + i.lineTotal, 0), 0);
   const giamGiaHieuLuc = effectiveMoney(dichVu, row.discount, (phiDuaDon?.dong ?? []).reduce((t, d) => t + d.lineTotal, 0)).giamGiaHieuLuc;
-  return { ...toDto(row), giamGiaHieuLuc, phiDuaDon, services, bookerLaDoiTac: Number((laDoiTacRes!.results as { la: number }[])[0]?.la ?? 0) === 1, manifestExempt: row.manifest_exempt === 1, traLucCheckin: laCheckinTuKetQua(checkinRes?.results ?? []) };
+  return { ...toDto(row), giamGiaHieuLuc, phiDuaDon, services, bookerLaDoiTac: Number((laDoiTacRes!.results as { la: number }[])[0]?.la ?? 0) === 1, benDatKhachLe: Number((laDoiTacRes!.results as { khach_le: number | null }[])[0]?.khach_le ?? 0) === 1, manifestExempt: row.manifest_exempt === 1, traLucCheckin: laCheckinTuKetQua(checkinRes?.results ?? []) };
 }
 
 /**

@@ -76,7 +76,8 @@ test("câu xác nhận ghi dấu và dấu «chỉ thu hộ tiền mặt» bằn
 
 test("repository.ts: BOOKER_LA_DOI_TAC đọc donDoiTacSql; changeBooker chụp lại dấu và partner_cash_only bằng benDatLaDoiTacSql", () => {
   const repo = nguon("repository.ts");
-  assert.match(repo, /const BOOKER_LA_DOI_TAC = `SELECT \$\{donDoiTacSql\("o"\)\} AS la FROM orders o WHERE o\.id = \?`;/);
+  // ADR-0251 sửa đổi 9/12: câu thêm cột `khach_le` (chọn mẫu biên nhận) sau cột `la` — cột «đơn đối tác» vẫn là CHÍNH donDoiTacSql.
+  assert.match(repo, /const BOOKER_LA_DOI_TAC = `SELECT \$\{donDoiTacSql\("o"\)\} AS la,[\s\S]*?FROM orders o WHERE o\.id = \?`;/);
   const doi = repo.slice(repo.indexOf("export async function changeBooker"), repo.indexOf("export async function demThanCu"));
   assert.match(doi, /booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL\s+ELSE \(SELECT \$\{benDatLaDoiTacSql\("n\.pid"\)\} FROM \(SELECT \? AS pid\) n\) END/);
   assert.match(doi, /partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL\s+ELSE \(company_collects_snapshot IS NOT NULL OR \(SELECT \$\{benDatLaDoiTacSql\("n\.pid"\)\} FROM \(SELECT \? AS pid\) n\)\) END/);

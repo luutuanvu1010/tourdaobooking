@@ -121,6 +121,26 @@ test("Q1.7 đơn dấu 0 (không bên đặt): biên nhận y như cũ — công
   assert.equal(qr.soTien, 1_050_000);
 });
 
+// ADR-0251 sửa đổi 2026-12-09 (bản 3): người mua MỚI chỉ mang «Khách lẻ» trả phí trong tổng «như trước» — kể cả công tắc «Hiện riêng phí đưa đón trên biên nhận khách lẻ»: biên
+// nhận mẫu nội bộ (không phải mẫu đối tác dù đơn là đơn đối tác), công tắc tắt thì gộp phí vào đơn giá. Đơn đại lý (dấu 1) giữ mẫu đối tác, không phí.
+test("ADR-0251 sửa đổi: đơn người mua mới chỉ mang «Khách lẻ» (dấu 0) ⇒ biên nhận mẫu nội bộ, công tắc «Hiện riêng» có tác dụng; tổng gồm phí", async () => {
+  const w = await setup(1000);
+  const o = await lapXacNhan(w, null);
+  assert.deepEqual([w.q("SELECT transfer_fee_on_booker AS d, booker_partner_snapshot AS s FROM orders WHERE id = ?", o.id)[0].d, o.bookerLaDoiTac, o.total], [0, true, 1_050_000]);
+  await hienRieng(w, true);
+  const rieng = await bienNhan(w, o.id);
+  assert.deepEqual([rieng.mau, rieng.total, rieng.phiDuaDon.map((d: any) => d.lineTotal)], ["noi_bo", 1_050_000, [50_000]]);
+  await hienRieng(w, false);
+  const gop = await bienNhan(w, o.id);
+  assert.deepEqual([gop.mau, gop.total, gop.phiDuaDon], ["noi_bo", 1_050_000, []]);
+  assert.deepEqual(gop.services[0].items.map((i: any) => [i.unitPrice, i.lineTotal]), [[525_000, 1_050_000]], "ADR-0218 Đ3: gộp phí vào đơn giá");
+  // Mã QR chuyển khoản về Công ty: đơn này mang dấu «đơn đối tác chỉ thu hộ tiền mặt» (partner_cash_only, ADR-0225 — bên đặt là đối tác) nên không có QR; là hành vi từ
+  // ADR-0250 (bản 3), nêu cho phiên điều phối — không thuộc phần sửa biên nhận này.
+  const dl = await lapXacNhan(w, B);
+  const bnDl = await bienNhan(w, dl.id);
+  assert.deepEqual([bnDl.mau, bnDl.total, bnDl.phiDuaDon], ["doi_tac", 1_000_000, []], "đơn đại lý giữ mẫu đối tác, không phí");
+});
+
 // Vòng sửa 1 (B4-R35, giao diện Nặng): «Bạn trả Công ty» / «Đối tác trả Công ty» là số nổi nhất của khối đối tác — chữ to, đậm hơn các ô tổng khác, chỉ bằng token (sau dấu
 // mốc PWA của public/app.css). Kịch bản Chrome đo cỡ chữ thật (docs/evidence/2026-12-09-phi-don-ben-dat/kich-ban/phi-don-ben-dat-smoke.mjs).
 test("B4-R35: ô «… trả Công ty» của khối đối tác có luật CSS riêng (cỡ --fs-stat-sm, đậm --fw-heavy), nằm sau dấu mốc PWA, chỉ token", async () => {

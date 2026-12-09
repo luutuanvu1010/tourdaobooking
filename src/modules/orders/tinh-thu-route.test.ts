@@ -221,3 +221,29 @@ test("hàng rào: thân route tính thử gọi cheDoThuongMai và KHÔNG có .b
   assert.match(thanRoute, /\bcheDoThuongMai\(/);
   for (const cam of [".batch(", ".run(", "auditStatement", "createOrder"]) assert.equal(thanRoute.includes(cam), false, `thân route tính thử có «${cam}»`);
 });
+
+// ADR-0251 sửa đổi 2026-12-09 (bản 3): tài khoản Đối tác mà hồ sơ CHỈ mang «Khách lẻ» — đơn của họ để phí trong tổng (dấu 0). «Bạn trả Công ty» là MỘT hàm (`soTraCongTy`:
+// giá đại lý + phí) ở cả tính thử lẫn khối đối tác của trang đơn, và đúng với cả hai luật (dấu 0: khách trả phí trong tổng cho đối tác, đối tác nộp lại; dấu 1: đối tác tự gánh
+// phí) — nên tính thử không cần cờ phí; bài này ghim: số tính thử = số của đơn sau xác nhận, và đơn đó mang dấu 0, tổng gồm phí.
+test("ADR-0251 sửa đổi: Đối tác chỉ mang «Khách lẻ» ⇒ tính thử «Bạn trả Công ty» = số của đơn đã xác nhận (dấu 0, tổng gồm phí)", async () => {
+  const w = await setup({ phi: true });
+  w.gieoCapNguoiMuaMoi();
+  const KL = "66666666-6666-4666-8666-666666666606";
+  seedStaff(w.sqlite, { id: KL, phone: "0900000026", name: "Khách Lẻ Có Tài Khoản", perms: ["PARTNER"] });
+  w.sqlite.prepare("UPDATE pty_party_role SET valid_to_date = '2026-01-01' WHERE party_id = ? AND valid_to_date IS NULL").run(`pty-${KL}`);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-kl', ?, 'LD_MUA_MOI', '2026-01-02', ?, ?)").run(`pty-${KL}`, AT, AT);
+  const r = await tinhThu(w, KL, than({}, [OUT]));
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.phiDon, 50_000);
+  const lap = await w.call("POST", "/api/orders", { as: KL, body: { customerName: "Khách Thử", customerPhone: "0912345678", ...than({}, [OUT]) } });
+  assert.equal(lap.status, 201, lap.text);
+  const id = lap.json.order.id;
+  const gui = await w.call("POST", `/api/orders/${id}/gui-don`, { as: KL, body: {} }); // «Gửi đơn» của Đối tác: đơn không cần kiểm ⇒ xác nhận luôn (nhánh B)
+  assert.equal(gui.status, 200, gui.text);
+  assert.equal(w.q("SELECT status AS s FROM orders WHERE id = ?", id)[0].s, "confirmed");
+  assert.deepEqual([w.q("SELECT transfer_fee_on_booker AS d FROM orders WHERE id = ?", id)[0].d, w.q("SELECT total AS t FROM orders WHERE id = ?", id)[0].t], [0, 1_050_000]);
+  const tm = await w.call("GET", `/api/orders/${id}/thuong-mai`, { as: KL });
+  assert.equal(tm.status, 200, tm.text);
+  assert.equal(r.json.traCongTy, tm.json.doiTac.traCongTy, "tính thử = khối đối tác của đơn");
+  assert.equal(r.json.traCongTy, r.json.doiTac.tong.giaDaiLy + 50_000);
+});
