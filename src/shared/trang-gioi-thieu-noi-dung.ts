@@ -97,7 +97,7 @@ export function lienHeTuHotline(hotline: string | null | undefined): LienHe | nu
   const hien = (hotline ?? "").trim();
   const so = hien.replace(/\D/g, "");
   if (so.length < 8) return null;
-  return { hien, tel: `tel:${so}`, zalo: /^0[35789]\d{8}$/.test(so) ? `https://zalo.me/${so}` : null };
+  return { hien, tel: `tel:${hien.startsWith("+") ? "+" : ""}${so}`, zalo: /^0[35789]\d{8}$/.test(so) ? `https://zalo.me/${so}` : null };
 }
 
 export interface TheAi { ma: string; ten: string; hinh: string; moTa: string }

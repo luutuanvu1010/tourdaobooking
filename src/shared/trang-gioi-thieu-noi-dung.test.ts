@@ -20,7 +20,7 @@ test("lienHeTuHotline: số di động Việt Nam 10 chữ số có cả tel và
 test("lienHeTuHotline: số bàn, số có mã nước, đầu số lạ thì có tel nhưng không có Zalo", () => {
   assert.deepEqual(lienHeTuHotline("0258 3 123 456"), { hien: "0258 3 123 456", tel: "tel:02583123456", zalo: null });
   assert.equal(lienHeTuHotline("+84 849 256 256")?.zalo, null);
-  assert.equal(lienHeTuHotline("+84 849 256 256")?.tel, "tel:84849256256");
+  assert.equal(lienHeTuHotline("+84 849 256 256")?.tel, "tel:+84849256256");
   assert.equal(lienHeTuHotline("0149 256 256")?.zalo, null); // đầu 01 không phải di động hiện hành
   assert.equal(lienHeTuHotline("084925625")?.zalo, null); // 9 chữ số
 });
