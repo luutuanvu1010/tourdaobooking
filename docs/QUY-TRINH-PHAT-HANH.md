@@ -1,6 +1,6 @@
 # Quy trình phát hành phiên bản mới — Tour Đảo Booking
 
-> Tài liệu cho **chủ dự án**, viết bằng lời thường. Cập nhật 2026-09-24 (sau lần phát hành bản 1.4); bước 5–6 viết lại 2026-11-06 theo ADR-0179 (kiểm đủ bộ chuyển lên máy GitHub, mục tiêu cả lần phát hành khoảng 10 phút).
+> Tài liệu cho **chủ dự án**, viết bằng lời thường. Cập nhật 2026-09-24 (sau lần phát hành bản 1.4); bước 5–6 viết lại 2026-11-06 theo ADR-0179 (kiểm đủ bộ chuyển lên máy GitHub, mục tiêu cả lần phát hành khoảng 10 phút); 2026-12-09 thêm bước kiểm cuối trên máy ở bước 2.
 > Chi tiết kỹ thuật cho AI và lập trình viên: `docs/HANDOFF-N1.md` (mục "HAI LỆNH" và "bước A.0"), `docs/CHANGE-GUIDE.md` (công thức s và t).
 
 ## Tóm tắt một trang
@@ -8,7 +8,7 @@
 | Bước | Ai làm | Làm gì | Ở đâu |
 |---|---|---|---|
 | 1 | Bạn | Nói với AI: **"Chuẩn bị phát hành bản mới"** | Trong Claude |
-| 2 | AI | Thêm mục nhật ký (số mới, ví dụ 1.5), kiểm, báo **tên nhánh** | — |
+| 2 | AI | Thêm mục nhật ký (số mới, ví dụ 1.5), kiểm trên máy đúng như GitHub sẽ kiểm, báo **tên nhánh** | — |
 | 3 | Bạn | Đọc lướt mấy dòng nhật ký, đồng ý hoặc bảo sửa | Trong Claude |
 | 4 | Bạn | `cd …tourdao-sales` → `git checkout main` → `git pull --ff-only` | Ứng dụng **Terminal** |
 | 5 | Bạn | `npm run day-len -- <tên-nhánh>` → trả lời các câu trong phút đầu → gõ `c` (tự đẩy khi kiểm xanh, rời máy được) | Terminal |
@@ -38,6 +38,8 @@ Nếu lần này **không muốn lên số** (chỉ sửa bên trong, không có
 **AI sẽ làm:**
 - Thêm **một mục mới vào đầu nhật ký thay đổi**. Số phiên bản tăng 1 ở phần sau dấu chấm: 1.4 → 1.5, và 1.9 → 1.10 (không phải 2.0). Ngày ghi là ngày phát hành dự kiến. Nội dung là vài dòng **lời thường cho nhân viên**: họ thấy gì mới, cái gì đã sửa, cái gì đổi cách dùng.
 - Chạy kiểm thử. Máy tự chặn câu có chữ kỹ thuật (như "API", "deploy", tên tệp…), câu dài quá 160 ký tự, và số phiên bản sai thứ tự.
+- Chạy **bước kiểm cuối trên máy** (lệnh «kiểm trước nhập»): máy chạy đúng các phần GitHub sẽ kiểm ở bước 5, gồm cả đo khung giao diện trên trang thật, rồi ghi một báo cáo gắn với đúng bản sẽ nhập. Bước này mất khoảng 30–40 phút. AI chỉ báo tên nhánh khi báo cáo **đạt**.
+  **Vì sao:** ngày 9/12/2026 lệnh nhập của bạn bị đỏ ở GitHub vì phần đo khung giao diện trước đó chỉ chạy trên GitHub, không chạy trên máy. Đó là lần thứ tư cùng một kiểu lỗi; mỗi lần bạn mất một lượt nhập. Từ nay phần nào GitHub kiểm thì máy cũng kiểm trước, và máy tự báo lỗi nếu GitHub có thêm phần kiểm mà máy chưa có.
 - Báo bạn **tên nhánh** cần gộp, ví dụ `worktree-ten-viec`.
 
 **Bạn làm:** đọc lướt các dòng nhật ký. Đây là thứ nhân viên sẽ đọc, nên chỉ cần chắc là đúng và dễ hiểu. Đồng ý, hoặc bảo AI sửa câu nào.

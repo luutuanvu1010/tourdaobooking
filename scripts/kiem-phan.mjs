@@ -8,7 +8,10 @@
 // Máy ĐỎ khi (Đ1.3): hợp các phần ≠ toàn bộ; một tệp / kịch bản ở hai phần; thiếu bước riêng; thiếu báo cáo một phần hay báo cáo trùng; phần chạy khác bảng
 // chia; phần e2e không báo audit-invariants (hoặc audit đỏ); bất kỳ phần nào đỏ. Tệp này là TỆP ĐIỀU KHIỂN VIỆC KIỂM (Đ2.3): đổi nó thì day-len đòi lý do.
 //
-// Dòng lệnh (chỉ dùng trên máy GitHub; ở máy vẫn chạy `npm test` / `npm run test:e2e` như cũ):
+// Ở MÁY, bước kiểm cuối trước lệnh nhập là `npm run kiem-truoc-nhap` (scripts/kiem-truoc-nhap.mjs): chạy đủ các phần dưới đây — typecheck, npm test (Bước 0,
+// bài đo giờ một mình), e2e đủ bộ, đo khung gốc — cho phần nhánh chạm tới. Chỉ chạy `npm test` + e2e là THIẾU đo khung gốc (9/12/2026: lệnh nhập 3.86 đỏ ở
+// GitHub vì thế). Thêm một phần ở kiem.yml thì thêm bước ở đó (bài src/kiem-truoc-nhap.test.ts so mọi lệnh `run:` của kiem.yml với bước ở máy).
+// Dòng lệnh (chỉ dùng trên máy GitHub):
 //   node scripts/kiem-phan.mjs ma-tran                  → in "test=[1,…]" và "e2e=[1,…]"; bảng chia hỏng ⇒ thoát 1 (để thử ở máy; từ ADR-0215 quy trình
 //                                                          không gọi nữa — máy gom kiểm cùng điều đó)
 //   node scripts/kiem-phan.mjs rieng --ket-qua <tệp>    → Bước 0 + typecheck + bài đo giờ (--test-concurrency=1)
