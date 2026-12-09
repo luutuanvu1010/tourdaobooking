@@ -22,6 +22,16 @@ Chủ tự chạy `day-len -- claude/xem-tung-ve` (chọn `c`) rồi `trien-khai
 - **Chưa kiểm:** chủ chưa bấm thử xoá lẻ trên bản chạy thật (đơn có vé đã dùng; đơn có khoản thu phải bị từ chối); chưa thử khối hoa hồng dự kiến của 3.78; chưa thử iPhone thật.
 - **Còn treo:** câu từ chối đơn có tiền còn nhắc «huỷ tay» (S10 người chấm giao diện, nhỏ); S8, S6 từ 3.77; chữ «cho-chon» ở bảng tham chiếu.
 
+## ĐANG CHỜ PHÁT HÀNH — 3.83 «Phí đưa đón đối tác trả Công ty» (ADR-0251, bản 4 lát C; nhánh `claude/mot-loai-khach-ban-4-a2dca5`; migration `0210`)
+
+Ghi 9/12/2026 lúc chờ phát hành (người thi công bản 4, Task 8). Đổi tiêu đề khi đã lên production. Số 3.83 là TẠM: đặt lại lúc nhập (bước A.0) nếu nhánh khác nhập trước.
+
+- **Gì đổi:** đơn có đối tác đứng tên xác nhận TỪ bản này: phí đưa đón ra khỏi tổng tiền của khách, phải thu, biên nhận, ảnh gửi khách; đối tác nợ Công ty khoản phí (dòng «Phí đưa đón» trên sổ, ghi cùng lô với xác nhận / sửa số khách / huỷ / đổi khách); «Đã thu» của Công nợ đại lý tính phần đối tác nộp cho phí. Đơn xác nhận trước bản này (dấu 0) giữ nguyên mọi số. Mô tả mã: `docs/SYSTEM-DESIGN.md` §5 (mục ADR-0251) và §6 (d6).
+- **Runbook (thứ tự):** (1) **bật chế độ bảo trì** trước khi áp (mã cũ lưu nháp sẽ ghi lại tổng gồm phí trong lúc migration viết lại tổng của nháp có đối tác); (2) `npm run trien-khai` áp MỘT migration `0210_phi_don_ben_dat_tra.sql` (thêm cột dấu, điền 0 cho mọi đơn đã rời nháp, trừ phí khỏi tổng của nháp có đối tác — bỏ qua nháp có lời khai / cọc vượt tổng mới, dựng lại năm trigger, thêm trigger gác dấu, loại dòng / loại phiếu `PHI_DUA_DON`, hai view, mốc kiểm R-ORD-PD-4) rồi triển khai mã; (3) tắt bảo trì. Kiểm lại `ls migrations` ngay trước khi nhập (số 0210 giữ chỗ; 0205–0209 có thể thuộc nhánh khác).
+- **Hoàn tác:** CỬA MỘT CHIỀU với đơn đã xác nhận theo luật mới (ADR-0251 mục Hoàn tác): phát hành lại bản trước sẽ hiểu sai phải thu của các đơn dấu 1 (thiếu đúng số phí) và không đọc dòng `PHI_DUA_DON`. Có đơn dấu 1 rồi thì chỉ sửa tiến, không quay lùi. Trước khi có đơn dấu 1 nào: phát hành lại bản trước được (cột, trigger mới để nguyên; trigger khớp tạm tính coi dấu trống như luật cũ).
+- **Việc sau triển khai (chủ tự chạy, chỉ đọc):** `node scripts/audit-invariants.mjs --db remote` — kỳ vọng không lỗi; cảnh báo R-ORD-PD-5 (nếu có) liệt kê nháp mà migration bỏ qua vì lời khai / cọc vượt tổng mới (lưu lại nháp là tự tính lại). Mở một đơn mới có đối tác và đưa đón: biên nhận không có phí, khối hoa hồng có «Phí đưa đón» và số trả Công ty bằng phiếu công nợ.
+- **Đã kiểm lúc ghi:** xem báo cáo của người thi công bản 4 Task 8 ở sổ điều phối `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md` (mục Bản 4). **Chưa:** người kiểm độc lập, người chấm giao diện (Task 9).
+
 ## ĐANG CHỜ PHÁT HÀNH — 3.82 «Văn phòng làm thay đối tác» (ADR-0246, bản 2 lát E; nhánh `claude/sharp-bun-b6902c`; migration `0204`)
 
 Ghi 8/12/2026 lúc chờ phát hành (người thi công bản 2, Task 5). Đổi tiêu đề khi đã lên production.

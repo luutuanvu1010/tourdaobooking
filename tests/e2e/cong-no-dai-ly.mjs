@@ -87,11 +87,11 @@ try {
     const p2 = (await phieu(ACC, id2)).body.phieu;
     assert.deepEqual([p2.tong, p2.daThu, p2.conLai], [420000, 0, 420000], JSON.stringify(p2));
     const bn2 = (await call(DT, "GET", `/api/orders/${id2}/receipt`)).body.receipt;
-    // ADR-0203 ĐB3 (sửa sau kiểm độc lập): mỗi chặng một dòng phí, tên y như dòng phí của biên nhận. ADR-0214: mức văn phòng chọn không còn tên khu vực («Phí đưa đón — chiều đi»).
-    assert.equal(bn2.phiDuaDon[0]?.description, "Phí đưa đón — chiều đi");
-    assert.deepEqual(p2.dong.map((d) => [d.ten, d.giaDaiLy, d.mienPhi]), [["Dịch vụ công nợ thử", 270000, false], [bn2.phiDuaDon[0].description, 150000, false]], "các dòng cộng khớp tổng; hoa hồng không tính trên phí");
-    assert.deepEqual([bn2.total, bn2.phiDuaDon.map((d) => d.lineTotal)], [450000, [150000]], "khách trả 300.000 + phí 150.000");
-    console.log("✓ đơn đại lý có phí đưa đón: tổng công nợ 270.000 + phí 150.000 = 420.000, phiếu có dòng «Phí đưa đón»; biên nhận khách 450.000");
+    // ADR-0203 ĐB3: mỗi chặng một dòng phí trên phiếu công nợ. ADR-0214: mức văn phòng chọn không còn tên khu vực («Phí đưa đón — chiều đi»).
+    assert.deepEqual(p2.dong.map((d) => [d.ten, d.giaDaiLy, d.mienPhi]), [["Dịch vụ công nợ thử", 270000, false], ["Phí đưa đón — chiều đi", 150000, false]], "các dòng cộng khớp tổng; hoa hồng không tính trên phí");
+    // ĐỔI CÓ CHỦ ĐÍCH (ADR-0251 Q1.2, bản 4): đơn có đối tác đứng tên ⇒ phí không nằm trong tổng của khách và biên nhận; vẫn nằm trong công nợ (420.000 như trên).
+    assert.deepEqual([bn2.total, bn2.phiDuaDon], [300000, []], "khách trả 300.000, biên nhận không có phí");
+    console.log("✓ đơn đại lý có phí đưa đón: tổng công nợ 270.000 + phí 150.000 = 420.000, phiếu có dòng «Phí đưa đón»; biên nhận khách 300.000 không phí (ADR-0251)");
   } finally {
     await phi.donDep();
   }

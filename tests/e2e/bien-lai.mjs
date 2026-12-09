@@ -122,15 +122,16 @@ try {
     assert.equal(g2.status, 201, JSON.stringify(g2.body));
     const cv2 = await conVeKemPhi(ADM, id2, phi.phiDon);
     assert.equal(cv2.status, 200, JSON.stringify(cv2.body));
-    assert.equal((await call(ACC, "GET", `/api/orders/${id2}/payments`)).body.phaiThu, 450000, "phải thu = 300.000 + phí 150.000");
+    // ĐỔI CÓ CHỦ ĐÍCH (ADR-0251 Q1.2, bản 4): đơn có đối tác đứng tên ⇒ phí đưa đón do đối tác trả Công ty, không vào phải thu của khách và biên nhận.
+    assert.equal((await call(ACC, "GET", `/api/orders/${id2}/payments`)).body.phaiThu, 300000, "phải thu = 300.000, không gồm phí");
     const bn = (await call(DT, "GET", `/api/orders/${id2}/receipt`)).body.receipt;
-    assert.deepEqual([bn.subtotal, bn.total, bn.conLai], [450000, 450000, 450000]);
-    assert.deepEqual(bn.phiDuaDon.map((d) => [d.quantity, d.unitPrice, d.lineTotal]), [[3, 50000, 150000]], "biên nhận khách có dòng phí đưa đón");
+    assert.deepEqual([bn.subtotal, bn.total, bn.conLai], [300000, 300000, 300000]);
+    assert.deepEqual(bn.phiDuaDon, [], "biên nhận khách không có dòng phí đưa đón");
     await donTruocNgayAp(id2); // ADR-0225 Đ2: như trên
-    const ck2 = await call(DT, "POST", `/api/orders/${id2}/payments`, ck(450000, { bienLai: anh(PNG) }));
+    const ck2 = await call(DT, "POST", `/api/orders/${id2}/payments`, ck(300000, { bienLai: anh(PNG) }));
     assert.equal(ck2.status, 201, JSON.stringify(ck2.body));
-    assert.equal((await call(ACC, "GET", `/api/orders/${id2}/payments`)).body.lanThu.find((l) => l.soTien === 450000)?.bienLai, "CO", "khoản chuyển khoản đủ số gồm phí, có ảnh");
-    console.log("✓ đơn có phí đưa đón: phải thu và biên nhận khách 450.000 (gồm phí 150.000), chuyển khoản đủ số kèm ảnh 201");
+    assert.equal((await call(ACC, "GET", `/api/orders/${id2}/payments`)).body.lanThu.find((l) => l.soTien === 300000)?.bienLai, "CO", "khoản chuyển khoản đủ số, có ảnh");
+    console.log("✓ đơn đối tác có phí đưa đón: phải thu và biên nhận khách 300.000 (phí 150.000 đối tác trả Công ty — ADR-0251), chuyển khoản đủ số kèm ảnh 201");
   } finally {
     await phi.donDep();
   }
