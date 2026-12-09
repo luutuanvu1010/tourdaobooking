@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | `ord_pickup_slot_policy` (`orders`, 0115, chỉ thêm) | một loại dòng: bộ khung giờ đón chung cho cả Nền tảng | **ba** loại dòng: chung (mã rỗng); riêng của một điểm đến; «dùng giá trị chung» của một điểm đến (`use_common = 1`, hai ô bắt buộc chép từ dòng chung) | migration 0216: thêm `destination_code`, `use_common`; trigger mã phải có trong `v_loc_destination`; dòng chung không mang cờ | máy mới không đọc ô của dòng «dùng chung»; bản cũ (khi hoàn tác) đọc dòng mới nhất cả bảng |
 | `prc_transfer_fee_start` (`pricing`, 0165, chỉ thêm) | một loại dòng: ngày bắt đầu thu phí chung | **ba** loại dòng như trên; ô ngày của dòng «dùng chung» chép ngày chung | migration 0217: thêm hai cột; trigger dòng chung không mang cờ; **không** trigger kiểm mã (pricing không đọc `locations`) | kiểm mã chỉ ở máy chủ, qua hàm do gốc lắp ráp tiêm (khuôn `vungDon`) |
-| `loc_destination` / `v_loc_destination` (`locations`, bản 1) | (bản 1 dựng) điểm đến kèm dòng thương hiệu, khẩu hiệu | không đổi bảng; view cần có hai cột chữ | đã nhờ bản 1 đưa hai cột chữ vào view; nếu không thì bản 2 dựng lại view trong 0217 | `orders` đọc view qua cạnh đã có |
+| `loc_destination` / `v_loc_destination` (`locations`, bản 1) | (bản 1 dựng) điểm đến kèm dòng thương hiệu, khẩu hiệu | không đổi bảng; view cần có hai cột chữ | ADR-0253 (đề xuất) đã ghi view mang `brand_line`, `tagline`; bản 2 không phải dựng lại view | `orders` đọc view qua cạnh đã có |
 | `audit_log` | `pickup_slot_policy_changed`, `prc_transfer_fee_start_set` | cùng hai mã, chi tiết thêm tên điểm đến | không mã mới | không ghi chữ người gõ |
 
 ## (2) Dòng bản đồ quyền chạm các bảng / cửa trên
