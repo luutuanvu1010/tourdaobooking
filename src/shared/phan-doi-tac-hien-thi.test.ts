@@ -90,6 +90,7 @@ test("chữ hiển thị của khối: người hưởng, trạng thái, cảnh 
   const f = (n: number) => `${n}đ`;
   assert.equal(nhanNguoiHuong({ nguoiHuong: { ten: "Đại lý Một" } }), "Người hưởng: Đại lý Một");
   assert.equal(nhanNguoiHuong({ nguoiHuong: null }), "Không có người hưởng hoa hồng");
+  assert.equal(nhanNguoiHuong({ nguoiHuong: { ten: "" } }), "Người hưởng: Đã có đối tác", "B3-R18: người bị che nhận tên rỗng ⇒ chữ «Đã có đối tác»");
   assert.equal(ghiChuTrangThai({ duKien: true, chuaChup: false }), "Dự kiến — tính theo bảng mức hôm nay, chưa lưu");
   assert.equal(ghiChuTrangThai({ duKien: false, chuaChup: true }), "Đơn xác nhận trước khi có bảng mức");
   assert.equal(ghiChuTrangThai({ duKien: false, chuaChup: false }), null);

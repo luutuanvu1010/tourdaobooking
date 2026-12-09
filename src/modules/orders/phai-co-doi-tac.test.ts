@@ -167,6 +167,23 @@ test("B3-R12 / Task 3 (h) phần che: Thực tập không nhận mã, tên bên 
   assert.equal(a.json.order.coBenDat, undefined);
 });
 
+test("B3-R18: GET /thuong-mai — Thực tập nhận tên người hưởng rỗng, số tiền giữ nguyên; Bán hàng vẫn thấy tên", async () => {
+  const w = setup();
+  const r = await w.call("POST", "/api/orders", { as: INTERN, body: than({ newBooker: { fullName: "Bà Năm Kín Tên", phone: so() } }) });
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id; // nháp của chính Thực tập: phần đối tác «dự kiến» theo bên đặt hiện tại
+  const t = await w.call("GET", `/api/orders/${id}/thuong-mai`, { as: INTERN });
+  assert.equal(t.status, 200, t.text);
+  assert.deepEqual(t.json.vanPhong.nguoiHuong, { ten: "" });
+  assert.doesNotMatch(t.text, /Bà Năm Kín Tên/);
+  const o = await lapCoBen(w, A, { newBooker: { fullName: "Bà Sáu Thấy Tên", phone: so() } }); // cùng thân, người xem được hồ sơ (nháp người khác thì 404 — ADR-0135)
+  const a = await w.call("GET", `/api/orders/${o.id}/thuong-mai`, { as: A });
+  assert.equal(a.status, 200, a.text);
+  assert.deepEqual(a.json.vanPhong.nguoiHuong, { ten: "Bà Sáu Thấy Tên" });
+  assert.deepEqual(t.json.vanPhong.tong, a.json.vanPhong.tong, "số tiền giữ nguyên");
+  assert.deepEqual(t.json.vanPhong.dong.map((d: { hoaHong: unknown; thanhTien: unknown }) => [d.thanhTien, d.hoaHong]), a.json.vanPhong.dong.map((d: { hoaHong: unknown; thanhTien: unknown }) => [d.thanhTien, d.hoaHong]));
+});
+
 test("B3-R13: lần lưu ĐẦU của người mua mới, giảm giá vượt hoa hồng của cấp gán cho «Khách lẻ» (0 %) ⇒ bị chặn như đơn đối tác; không giảm giá ⇒ 201", async () => {
   const w = setup();
   w.gieoCapNguoiMuaMoi();

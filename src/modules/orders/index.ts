@@ -2607,7 +2607,10 @@ export const ordersModule: AppModule = {
       const che = cheDoThuongMai({ ...dauVao, nguoiHuong, quanLyCuaBen: await quanLyCuaCacBen(staff, nguoiHuong, laQuanLyCuaBen) });
       if (che !== "doiTac" && che !== "vanPhong") return NOT_FOUND();
       { const xoa = await xetDonDaXoa(env.DB, staff, id); if ("chan" in xoa) return xoa.chan; } // ADR-0238 Đ1: đơn ở Thùng rác — sau mọi cổng xem (Toàn quyền vẫn mở được)
-      return json(dungThuongMai({ laDoiTac: che === "doiTac", xemNguoiBan: can(staff, "supply.terms.view"), ...phan }) satisfies ThuongMaiResponse);
+      const ra = dungThuongMai({ laDoiTac: che === "doiTac", xemNguoiBan: can(staff, "supply.terms.view"), ...phan });
+      // ADR-0250 Đ6, phán quyết B3-R18: người bị che bên đặt nhận tên người hưởng RỖNG (giao diện hiện «Đã có đối tác»); số tiền giữ nguyên.
+      if ("vanPhong" in ra && ra.vanPhong.nguoiHuong && cheBenDat(staff)) ra.vanPhong.nguoiHuong = { ten: "" };
+      return json(ra satisfies ThuongMaiResponse);
     }),
 
     // GHI MỨC TAY (cổng `office`, ô `order.terms.override`; không bao giờ cho tài khoản giữ quyền Đối tác — kể cả lai, vì phản hồi là DTO văn phòng có tỷ lệ): chỉ đơn ĐÃ XÁC NHẬN, chưa "Đã giao", dòng
