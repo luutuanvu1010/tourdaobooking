@@ -1,7 +1,7 @@
 # Bảng việc: trục «Điểm đến» (phần ba)
 
 - **Ngày lập:** 2026-12-08. **Bản thiết kế:** `docs/superpowers/specs/2026-12-08-diem-den-design.md` (chủ duyệt 8/12/2026: «duyệt, lập kế hoạch đi»).
-- **Trạng thái:** xong 2 / 15 việc (9/12/2026: bản 1 việc 1.1, 1.2; chưa kiểm độc lập). Phần ba xếp sau các bản của phần một và phần hai. Tài liệu sống: người thi công sửa dòng này và cột «Trạng thái» ở mục 6 sau mỗi việc.
+- **Trạng thái:** xong 6 / 15 việc ở nhánh (9/12/2026: bản 1 việc 1.1 – 1.6; chưa kiểm độc lập, chưa vào bản chính). Phần ba xếp sau các bản của phần một và phần hai. Tài liệu sống: người thi công sửa dòng này và cột «Trạng thái» ở mục 6 sau mỗi việc.
 - **Hai kế hoạch:** `2026-12-08-diem-den-ban-1-truc-diem-den.md`, `2026-12-08-diem-den-ban-2-cai-dat-theo-diem-den.md` (cùng thư mục). Cả hai viết tới mức giao diện mã và tiêu chí, vì trước khi phần ba bắt đầu thì form đặt đơn, module `orders` và danh mục còn bị các bản của phần một và phần hai sửa. **Task 1 bước 0 của mỗi bản là kiểm kê lại mã rồi mới chốt từng bước.**
 - **Hai nửa:** mục 1 đến 3 cho chủ dự án (lời thường). Mục 4 trở đi cho người thi công.
 
@@ -75,7 +75,7 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 | 1.3 | Một đơn một điểm đến | Đơn Phú Quốc mang dịch vụ Khánh Hoà ra 400; danh sách dịch vụ theo điểm đến; đổi điểm đến của nhóm không đổi đơn cũ; sửa đơn giữ điểm đến đang lưu | xong ở nhánh (9/12), chưa kiểm độc lập |
 | 1.4 | Chuyến xe một điểm đến; bộ lọc điều phối và «Chờ nhận» | Tạo được chuyến cho điểm đến thứ hai; xếp, thêm, đổi chặng khác điểm đến bị từ chối; lọc đúng | xong ở nhánh (9/12), chưa kiểm độc lập |
 | 1.5 | Giao diện: màn Điểm đến, form nhóm và địa điểm, màn đặt đơn, bộ lọc dùng chung | Một điểm đến: không ô, không bộ lọc; hai điểm đến: hiện đúng theo luật «có» và «đang bật»; gói không vượt mức đã duyệt | xong ở nhánh (9/12), chưa kiểm độc lập, chưa chạy Chrome (Task 6) |
-| 1.6 | e2e, kịch bản Chrome, tài liệu, bảng tham chiếu, nhật ký thay đổi | `npm test`, e2e xanh một lần | chưa |
+| 1.6 | e2e, kịch bản Chrome, tài liệu, bảng tham chiếu, nhật ký thay đổi | `npm test`, e2e xanh một lần | xong ở nhánh (9/12, lần lưu cuối ghi ở sổ điều phối): `npm test` 11.784/11.788 đạt, 0 đỏ (4 bài «để sau»); e2e 108/108 kèm kiểm dữ liệu; Chrome `diem-den-smoke` 6/6 sau khi sửa một lỗi form đặt đơn; chưa kiểm độc lập; câu, nhãn mới chưa vào bảng tham chiếu (chờ chủ chọn) |
 | 1.7 | Kiểm độc lập, đánh giá giao diện, lệnh cho chủ | Không còn lỗi Cao, Trung; chủ đã có ảnh và lệnh | chưa |
 
 ### Bản 2 — `2026-12-08-diem-den-ban-2-cai-dat-theo-diem-den.md`

@@ -130,3 +130,20 @@
 - Xanh: 322 tệp bài (mọi bài nhắc tới các tệp web đã sửa, bảng mục, `PAGES`/`build:web`/`sw-policy`, bảng tham chiếu, khung gốc, lưới bố cục, cấp nút, hướng dẫn, BANG_CI, gói trang, cộng năm tệp bài mới / sửa của Task 5 và `chuyen-diem-den` có bài R2): 3.244 / 3.244. `npm run typecheck` 0 lỗi; `npm run build:web` xanh. KHÔNG chạy `npm test` đủ bộ, e2e, kịch bản Chrome (Task 6).
 - Chữ mới chưa có trong bảng tham chiếu (chờ chủ chọn, liệt kê trong báo cáo Task 5): «Chọn điểm đến» / «Chọn điểm đến.», dòng nhắc «Chưa phân loại», các câu báo của màn «Điểm đến», câu mô tả khối, nhãn ô «Tên», «Thứ tự», mục hướng dẫn; hàng «Điểm đến: sửa» khai `cho-chon`.
 - Sửa sau lần lưu `5b61d13e3` (tự rà trước khi giao): (a) ô chọn của form nhóm / form địa điểm từng ghi vào bộ nhớ chung của bộ lọc ⇒ gán một địa điểm cho Phú Quốc làm đổi điểm đến mà danh sách đơn, điều phối mở ra lần sau; nay chỉ bộ lọc (`boLocDiemDen`) và form đặt đơn ghi (`nho`), có bài, quan sát đỏ (bỏ điều kiện ⇒ 1 đỏ / 5) → hoàn nguyên; (b) thân tính thử hoa hồng (`POST /api/orders/tinh-thu`, form Đối tác) chưa mang `diemDen` ⇒ đơn Phú Quốc tính thử sẽ 400 «Dịch vụ này thuộc điểm đến khác…»; nay mang khoá khi ô hiện (bài nối dây). Ảnh chụp `src/muc-giao-dien-hien-trang.json` CHƯA chụp lại (công thức z16(e)): mục mới chưa được ghim.
+
+## Task 6 — e2e, kịch bản Chrome, tài liệu: lệch kế hoạch, quyết định lúc thi công (9/12/2026)
+
+1. **e2e `tests/e2e/diem-den.mjs`** đứng ngay trước `anh-ban-giao` (cuối danh sách, `passkey` vẫn cuối): cách ly cho kịch bản sau cùng nhóm — điểm đến thử để lại ở trạng thái TẮT (điểm đến không xoá được), dịch vụ thử NGỪNG BÁN ở `finally` (nhóm thử còn bật vì nhóm còn dịch vụ không tắt được — `group_not_empty`); chuyến chạy NGÀY KIA. Dịch vụ thêm qua `POST /api/catalog` (ADR-0242). Giây ước 71,6 ở `tests/e2e/thoi-gian.json` đo trên máy, chưa có số GitHub.
+2. **Lỗi thật do kịch bản Chrome bắt** (Task 5 để lọt): `veODiemDen` ở `web/order-form.ts` gắn ô sau chỗ giữ `#buoc-slot`, nhưng thanh bước đã `replaceWith` chỗ giữ đó lúc nạp trang ⇒ khi có từ hai điểm đến đang bật, `byId` ném lỗi, form không có ô. Sửa: gắn sau `thanhBuoc.root`. Bài canh văn bản mới trong `src/diem-den-giao-dien.test.ts` (đỏ trước 1/10, xanh sau); kịch bản Chrome đỏ B2 trước, 6/6 sau. Gói trang Đơn hàng không đổi (sửa ở form đặt đơn).
+3. **Kernel 18:** sửa dòng 3 và 11 theo ADR-0253 («Kernel 18: dòng 3 …, dòng 11 …»); dòng 10 mà mục 4 bảng việc nêu thuộc bản 2 (khung giờ đón, ngày thu phí theo điểm đến) — chưa sửa. Cột «Lệch có ADR» không thêm (ADR-0253 không phải lệch).
+4. **Nhật ký thay đổi:** mục 3.83, ngày 10/12 — SỐ TẠM sau 3.82 của bản chính; bài canh đòi số tăng nên không để trống được. Runbook triển khai (bước áp 0214, 0215) chưa viết ở `docs/HANDOFF-N1.md` — để Task 7 lúc đưa lệnh cho chủ.
+5. **Bảng tham chiếu:** không thêm tên mới. Câu, nhãn mới của Task 1–5 vẫn chờ chủ chọn (danh sách ở mục «Nợ» các task trên).
+6. **Kịch bản Chrome cũ:** chạy 13 kịch bản của các màn Task 5 đã đổi; đỏ đều có căn cứ là có sẵn trên bản chính, riêng `hdv-viec-cua-toi-smoke` dừng ở bước dựng dữ liệu (ghi lần thu 409) chưa chứng minh trên bản chính. Chi tiết: `docs/evidence/2026-12-09-diem-den/kich-ban/README-kich-ban.md`.
+7. Worktree thiếu `axe-core` trong `node_modules` (cây cũ) ⇒ chạy `npm ci` trước khi đo.
+
+## Kết quả Task 6
+
+- `TMPDIR=$(mktemp -d) npm test` một lần: 11.788 bài, 11.784 đạt, 0 đỏ, 4 «để sau» (todo); bài đo giờ của hook 1/1. Không bài đỏ giả nào phải chạy lại.
+- `TMPDIR=$(mktemp -d) npm run test:e2e` một lần: 108/108 kịch bản xanh (3 nhóm), `audit-invariants` cuối mỗi nhóm xanh, bốn bước kiểm log xanh. Lượt riêng `npm run test:e2e -- diem-den` trên D1 mới: xanh.
+- `npm run typecheck` 0 lỗi; `npm run build:web` xanh.
+- Kịch bản Chrome `diem-den-smoke.mjs` 6/6 (AXE_JS có đặt), ảnh ở `docs/evidence/2026-12-09-diem-den/anh/` (chỉ trên máy).
