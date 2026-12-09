@@ -848,12 +848,13 @@ export const CHECKS = [
     level: "fail",
   },
   {
-    // ADR-0251 Q1.3 (bản 4 Task 7): đơn NHÁP — tạm tính = Σ dòng dịch vụ khi bên đặt HIỆN là đối tác được hưởng, Σ mọi dòng khi không. Cảnh báo kèm mã đơn: nháp bị migration 0224
+    // ADR-0251 Q1.3 (bản 4 Task 7): đơn NHÁP — tạm tính = Σ dòng dịch vụ khi bên đặt HIỆN là đối tác được hưởng, Σ mọi dòng khi không. ADR-0251 sửa đổi 9/12: vai «Khách lẻ»
+    // (LD_MUA_MOI) không tính — người mua chỉ mang loại đó trả phí trong tổng (cùng vế VE_BEN_DAT_HUONG; vế loại Công ty chủ bỏ ở đây vì lệnh ghép sát trần — mức cảnh báo). Cảnh báo kèm mã đơn: nháp bị migration 0224
     // bỏ qua vì lời khai / cọc cũ lớn hơn tổng mới (phán quyết B4-R3) hiện ở đây cho tới lần lưu kế tiếp — danh sách trả lời câu Q-B4-3.
     code: "R-ORD-PD-5",
     what: "đơn nháp có tạm tính lệch luật nháp của phí đưa đón (lưu lại nháp sẽ tính lại)",
     sql: `SELECT o.order_code, o.subtotal FROM orders o WHERE o.status = 'draft' AND o.subtotal <> (SELECT COALESCE(SUM(i.line_total), 0) FROM order_item i WHERE i.order_id = o.id
-       AND (i.line_kind = 'SERVICE' OR NOT EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = o.booker_party_id)))`,
+       AND (i.line_kind = 'SERVICE' OR NOT EXISTS (SELECT 1 FROM v_pty_open_role JOIN v_prc_beneficiary_role USING (role_type_code) WHERE party_id = o.booker_party_id AND role_type_code <> 'LD_MUA_MOI')))`,
     mode: "rows",
     level: "warn",
   },
