@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff } from "../../../tests/audit/harness.mjs";
-import { dongPhiCanGhi, phiTrenSo } from "./rules.ts";
+import { LOAI_DONG_NGOAI_GIU_HO, dongPhiCanGhi, phiDaNop, phiTrenSo, soKhaiChuaNop, tinhConLai } from "./rules.ts";
 
 type W = ReturnType<typeof world>;
 type Res = { status: number; text: string; json: any };
@@ -201,4 +201,62 @@ test("Q2.5: không đường tay — «Điều chỉnh sổ» loại PHI_DUA_DON
   const dao = await w.call("POST", "/api/ledger/adjustments", { as: ACC, body: { loai: "dao_dong", lineId, lyDo: "huỷ riêng dòng phí thử" } });
   assert.deepEqual([dao.status, dao.json.error?.code], [409, "phi_dua_don_line"], dao.text);
   assert.equal(dongPhi(w, o.id).length, 1);
+});
+
+test("Task 5 luật thuần (ADR-0251 Q3.1): phiDaNop — khoản nộp trừ vào tiền khách đang giữ trước, phần dư mới vào phí, không vượt phí trên sổ; tinhConLai cộng phần đó", () => {
+  assert.equal(phiDaNop({ giuHo: 1_000_000, daNop: 950_000, phiTrenSo: 50_000 }), 0, "ca 40");
+  assert.equal(phiDaNop({ giuHo: 1_000_000, daNop: 1_050_000, phiTrenSo: 50_000 }), 50_000, "ca 42");
+  assert.equal(phiDaNop({ giuHo: 0, daNop: 80_000, phiTrenSo: 50_000 }), 50_000, "không vượt phí trên sổ");
+  assert.equal(phiDaNop({ giuHo: 0, daNop: 0, phiTrenSo: 0 }), 0);
+  assert.equal(phiDaNop({ giuHo: 0, daNop: 30_000, phiTrenSo: -10_000 }), 0, "phí trên sổ âm (Công ty nợ) ⇒ 0");
+  assert.deepEqual(tinhConLai({ tong: 950_000, daThuRong: 1_000_000, dangDoiChieu: 0, conGiu: 50_000, phiDaNop: 0 }), { daThu: 950_000, conLai: 0 }, "ca 40");
+  assert.deepEqual(tinhConLai({ tong: 1_050_000, daThuRong: 1_000_000, dangDoiChieu: 0, conGiu: 0, phiDaNop: 50_000 }), { daThu: 1_050_000, conLai: 0 }, "ca 42");
+  assert.deepEqual([...LOAI_DONG_NGOAI_GIU_HO].sort(), ["GIAM_GIA_BEN_DAT", "GIA_VON", "HOA_HONG", "PHI_DUA_DON"]);
+  // «cọc còn giữ» (soKhaiChuaNop): bỏ RIÊNG dòng phí, giữ hoa hồng như cũ.
+  const L = (no: string, co: string, so: number, kind: string) => ({ debtorPartyId: no, creditorPartyId: co, amount: so, kind } as any);
+  const khoan = [{ collectorPartyId: "B", soTien: 300_000 }];
+  assert.equal(soKhaiChuaNop(khoan, [L("B", "C", 300_000, "HELD"), L("B", "C", 50_000, "PHI_DUA_DON")], "C"), 300_000, "nợ phí không thành cọc còn giữ");
+  assert.equal(soKhaiChuaNop(khoan, [L("B", "C", 300_000, "HELD"), L("C", "B", 100_000, "HOA_HONG")], "C"), 200_000, "hoa hồng vẫn cấn trừ như cũ");
+});
+
+// Task 5 (ADR-0251 Q3; sổ vàng golden/phi-dua-don.json SV-PD-40, SV-PD-42): đường thật từ Đối tác lập đơn → Còn vé (phí 25.000 × 2) → «Đã chuyển tiền» → Kế toán xác nhận.
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 7, 7, 7]);
+let demMa = 0;
+async function donDoiTacCoPhi(w: W, hoaHongBp: number | null): Promise<string> {
+  const ct = congTy(w);
+  await ok(w.call("PUT", `/api/parties/${ct}/tai-khoan-nhan-tien`, { as: SUP, body: { maNganHang: "VCB", soTaiKhoan: "0011001234567", chuTaiKhoan: "CONG TY TNHH TOUR DAO", truocDo: null } }), 200, "tài khoản nhận tiền");
+  if (hoaHongBp !== null) await ok(w.call("POST", "/api/pricing/hoa-hong", { as: ACC, body: { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", tuNgay: "2026-01-01", kieu: "RATE", tyLeBp: hoaHongBp } }), 201, "hoa hồng");
+  const luot = { direction: "OUT", pickupDate: "", pickupTime: "06:30", pickupLocationId: KS_CR, pickupPlace: "", dropoffLocationId: BEN, dropoffPlace: "" };
+  const nhap = (await ok(w.call("POST", "/api/orders", { as: DT, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc([luot])] } }), 201, "Đối tác lập đơn")).json.order;
+  await ok(w.call("POST", `/api/orders/${nhap.id}/gui-don`, { as: DT, body: {} }), 201, "gửi đơn");
+  const v = (await ok(w.call("GET", `/api/orders/${nhap.id}`, { as: ADM }), 200)).json;
+  await ok(w.call("POST", `/api/orders/${nhap.id}/quyet-dinh`, { as: ADM, body: { ketQua: "CON_VE", yeuCauId: v.xacNhan.yeuCau.id, updatedAt: v.order.updatedAt, doiPhi: [{ legId: v.order.services[0].legs[0].id, donGia: 25_000, lyDo: "Văn phòng đổi" }] } }), 200, "Còn vé");
+  return nhap.id;
+}
+const phieuCN = async (w: W, id: string) => (await ok(w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: ACC }), 200, "phiếu công nợ")).json.phieu;
+async function nopVaXacNhan(w: W, id: string, soTien: number, khachDaTra: number) {
+  await ok(w.call("POST", `/api/orders/${id}/khoan-nop`, { as: DT, body: { soTien, ngayChuyen: HOM_NAY, khachDaTra, bienLai: { noiDung: Buffer.from(PNG).toString("base64") } } }), 201, `khoản nộp ${soTien}`);
+  const nid = String(w.q("SELECT id FROM bil_agent_remittance WHERE order_id = ? ORDER BY rowid DESC", id)[0].id);
+  await ok(w.call("POST", `/api/orders/${id}/khoan-nop/${nid}/xac-nhan`, { as: ACC, body: { maGiaoDich: `MAPD${String(++demMa).padStart(6, "0")}`, soThucChuyen: soTien } }), 200, "Kế toán xác nhận");
+}
+
+test("SV-PD-42 (đường thật): hoa hồng 0, phí 50.000 — phiếu 1.050.000; khách trả đối tác 1.000.000, đối tác nộp 1.050.000 ⇒ khoản nộp được nhận (không settlement_exceeds_held), Kế toán xác nhận xong công nợ 0", async () => {
+  const w = await setup();
+  const id = await donDoiTacCoPhi(w, null);
+  assert.deepEqual([(await don(w, id)).total, noPhi(w, id, B)], [1_000_000, 50_000]);
+  const p0 = await phieuCN(w, id);
+  assert.deepEqual([p0.tong, p0.conLai], [1_050_000, 1_050_000]);
+  await nopVaXacNhan(w, id, 1_050_000, 1_000_000);
+  const p1 = await phieuCN(w, id);
+  assert.deepEqual([p1.daThu, p1.conLai], [1_050_000, 0]);
+});
+
+test("SV-PD-40 (đường thật): hoa hồng 10% (100.000), phí 50.000 — phiếu 950.000; khách trả đối tác 1.000.000, đối tác nộp 950.000 ⇒ Đã thu 950.000, công nợ 0", async () => {
+  const w = await setup();
+  const id = await donDoiTacCoPhi(w, 1000);
+  const p0 = await phieuCN(w, id);
+  assert.deepEqual([p0.tong, p0.conLai], [950_000, 950_000]);
+  await nopVaXacNhan(w, id, 950_000, 1_000_000);
+  const p1 = await phieuCN(w, id);
+  assert.deepEqual([p1.daThu, p1.conLai], [950_000, 0]);
 });

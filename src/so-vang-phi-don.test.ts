@@ -268,10 +268,11 @@ test("sổ vàng phí đón — luật mới, lớp B: tiền của đơn dấu 
 });
 
 // Lớp C ĐỎ có chủ ý tới Task 5 của kế hoạch bản 4 (công thức «Đã thu» chưa tính phần bên đặt nộp cho dòng phí; `phiDaNop` chưa có).
-test("sổ vàng phí đón — luật mới, lớp C: công nợ còn lại theo công thức «Đã thu» mới (phiDaNop) [đỏ tới Task 5]", async () => {
-  const m = (await import("./modules/billing/cong-no-dai-ly.ts")) as Record<string, unknown>;
+test("sổ vàng phí đón — luật mới, lớp C: công nợ còn lại theo công thức «Đã thu» mới (phiDaNop)", async () => {
+  // Task 5: hai hàm thuần nằm ở billing/rules.ts (cong-no-dai-ly.ts import thư mục `../orders` nên `node --test` không nạp thẳng được; nó dùng lại đúng hai hàm này).
+  const m = (await import("./modules/billing/rules.ts")) as Record<string, unknown>;
   const phiDaNop = m.phiDaNop as ((i: { giuHo: number; daNop: number; phiTrenSo: number }) => number) | undefined;
-  assert.equal(typeof phiDaNop, "function", "billing/cong-no-dai-ly.ts chưa có `phiDaNop` (Task 5)");
+  assert.equal(typeof phiDaNop, "function", "billing/rules.ts chưa có `phiDaNop` (Task 5)");
   const tinhConLai = m.tinhConLai as (i: { tong: number; daThuRong: number; dangDoiChieu: number; conGiu: number; phiDaNop: number }) => { daThu: number; conLai: number };
   for (const c of caMoiDaXacNhan().filter((x) => x.dau_vao.thanh_toan)) {
     const s = soCongNo(c);
