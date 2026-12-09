@@ -303,3 +303,17 @@ test("B4-R31 (đường thật): trần hoàn khách của bên đặt bỏ dòn
   assert.match(r1.text, /còn 700\.000/, "câu báo nói đúng số bên đặt đang giữ (không cộng 50.000 nợ phí)");
   await ok(hoan(700_000), 201, "hoàn đúng số đang giữ");
 });
+
+// Vòng sửa 1 (B4-R33, giao diện Nặng): ô «Kế toán» của trang đơn ghi «<bên đặt> còn X chưa nộp về công ty» từ `keToan.dangGiu`. Nợ phí đưa đón không phải tiền khách bên
+// đặt đang cầm ⇒ đơn dấu 1 chưa có khoản thu nào thì không có dòng đó; khi bên đặt «Tôi thu» 1.000.000 thì dòng ghi đúng 1.000.000 (không 1.050.000).
+test("B4-R33: trang tiền của đơn — «còn … chưa nộp về công ty» (keToan.dangGiu) và banDangGiu bỏ dòng phí đưa đón", async () => {
+  const w = await setup();
+  const id = await donDoiTacCoPhi(w, 1000);
+  assert.equal(noPhi(w, id, B), 50_000);
+  const tien = async (as: string) => (await ok(w.call("GET", `/api/orders/${id}/payments`, { as }), 200, "trang tiền")).json;
+  assert.deepEqual((await tien(ACC)).keToan.dangGiu, [], "chưa thu đồng nào ⇒ không ai «còn … chưa nộp về công ty»");
+  assert.equal((await tien(DT)).banDangGiu, 0);
+  await toiThu(w, id, 1_000_000);
+  assert.deepEqual((await tien(ACC)).keToan.dangGiu.map((d: any) => [d.partyId, d.soTien]), [[B, 1_000_000]], "đúng tiền khách bên đặt cầm, không cộng nợ phí");
+  assert.equal((await tien(DT)).banDangGiu, 1_000_000);
+});

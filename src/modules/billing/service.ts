@@ -494,7 +494,9 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     cocConGiu: quyen.cocConGiu, // chủ dự án 12/11 «Chặn tới khi nộp»
   });
   const soDu = congTyId ? soDuTheoBen(boNoPhanDinh(lines.map(toLineRow)), congTyId) : new Map<string, number>();
-  const ten = await partyLabels(db, [...soDu.keys()]);
+  const ten = await partyLabels(db, [...soDu.keys()]); // khoá của soDuGiu nằm trong khoá của soDu (lọc bớt dòng)
+  // ADR-0251 Q3.2 (B4-R33): «còn … chưa nộp về công ty» (Kế toán) và «Bạn còn … chưa nộp» chỉ là tiền khách đang cầm — bỏ nợ phí đưa đón; lý do giữ «Hoàn thành» vẫn tính phí.
+  const soDuGiu = congTyId ? soDuTheoBen(boNoPhanDinh(lines.map(toLineRow)).filter((l) => l.kind !== "PHI_DUA_DON"), congTyId) : new Map<string, number>();
   // Khoản thu chờ Kế toán xác nhận — MỘT định nghĩa (`khoanChoXacNhan`, dùng chung với "đang đối chiếu" của đơn huỷ — ADR-0089 đ2), tách theo NÚT xác nhận:
   // `choXacNhan` = khoản «Công ty thu» (nút «Xác nhận đã nhận» → «Công ty đã nhận»); `choBenKia` = khoản khách trả cho bên đặt / tại quầy nhà cung cấp (nút «Bên kia đã nhận» — ADR-0132).
   const vaiCua = new Map(receipts.map((r) => [r.id, r.collector_role_code]));
@@ -530,7 +532,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     completedAt: info.completedAt,
     lyDoChuaGiao: info.deliveredAt ? null : (lyGiao as LyDoGiuDonDto | null),
     lyDoChuaHoanThanh: info.deliveredAt && !info.completedAt ? (lyHoan as LyDoGiuDonDto | null) : null,
-    banDangGiu: ai.partyId ? Math.max(0, soDu.get(ai.partyId) ?? 0) : 0,
+    banDangGiu: ai.partyId ? Math.max(0, soDuGiu.get(ai.partyId) ?? 0) : 0,
     coTheGhiThu: quyen.coTheGhiThu && info.deliveredAt === null,
     quyenGiao: quyen.coTheBamGiao,
     coTheGiao: quyen.coTheBamGiao && info.deliveredAt === null && lyGiao === null,
@@ -540,7 +542,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     keToan: ai.laKeToan
       ? {
           // Task 9: tài khoản lai Kế toán + Đối tác chỉ thấy dòng của chính hồ sơ mình (không tên, không số người khác giữ — ADR-0081 điều 4).
-          dangGiu: [...soDu].filter(([p, v]) => v > 0 && (!quyen.laDoiTac || p === ai.partyId)).map(([partyId, soTien]) => ({ partyId, ten: ten.get(partyId)?.label ?? "Một người", soTien, choXacNhan: Math.min(soTien, choCuaNguoi.get(partyId) ?? 0) })),
+          dangGiu: [...soDuGiu].filter(([p, v]) => v > 0 && (!quyen.laDoiTac || p === ai.partyId)).map(([partyId, soTien]) => ({ partyId, ten: ten.get(partyId)?.label ?? "Một người", soTien, choXacNhan: Math.min(soTien, choCuaNguoi.get(partyId) ?? 0) })),
           choXacNhan,
           choBenKia,
         }

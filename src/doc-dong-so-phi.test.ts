@@ -1,6 +1,6 @@
 // ADR-0251 Q3.2 (bản 4, Task 5; khuôn src/doc-dong-tien-phi-don.test.ts): «Người thi công lập bài quét xếp mọi nơi đọc số dư sổ vào một trong ba nhóm (tính phí / bỏ phí / không liên
 // quan)». Dòng PHI_DUA_DON là khoản bên đặt NỢ Công ty, không phải tiền khách bên đặt đang giữ hộ. Mọi tệp chạy thật trong src/modules gọi một hàm đọc số dư sổ (`soDuCap(`,
-// `soChuaVeCongTy(`, `soKhaiChuaNop(`, `soDuGiuHo(`, `linesOfOrder(`, `dongCuaCacDon(`) phải có mặt ở bảng dưới với ĐÚNG số lời gọi từng hàm và nhóm kèm lý do: nơi mới / nơi
+// `soChuaVeCongTy(`, `soKhaiChuaNop(`, `soDuGiuHo(`, `linesOfOrder(`, `dongCuaCacDon(`, `soDuTheoBen(` — thêm ở vòng sửa 1, B4-R33) phải có mặt ở bảng dưới với ĐÚNG số lời gọi từng hàm và nhóm kèm lý do: nơi mới / nơi
 // mất ⇒ đỏ, buộc người sửa xếp loại lại. Chỗ phải «bỏ phí» có bài hành vi riêng (src/modules/billing/phi-don-so.test.ts, src/migrations-phi-ben-dat.test.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import { join, relative } from "node:path";
 
 const GOC = new URL(".", import.meta.url).pathname;
 const che = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1 ");
-const HAM = /(?<!function )\b(soDuCap|soChuaVeCongTy|linesOfOrder|dongCuaCacDon|soKhaiChuaNop|soDuGiuHo)\(/g;
+const HAM = /(?<!function )\b(soDuCap|soChuaVeCongTy|linesOfOrder|dongCuaCacDon|soKhaiChuaNop|soDuGiuHo|soDuTheoBen)\(/g;
 
 type Nhom = "TINH_PHI" | "BO_PHI" | "KHONG_LIEN_QUAN";
 const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: string }> = {
@@ -31,11 +31,12 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
       "(phân định, không đọc phí); phiTrenSo: CHỈ dòng PHI_DUA_DON (tính phí).",
   },
   "modules/billing/service.ts": {
-    goi: { linesOfOrder: 5, soDuGiuHo: 1, soDuCap: 3 },
+    goi: { linesOfOrder: 5, soDuGiuHo: 1, soDuCap: 3, soDuTheoBen: 3 },
     nhom: ["TINH_PHI", "BO_PHI", "KHONG_LIEN_QUAN"],
     lyDo: "TÍNH PHÍ: số dư từng bên trên trang tiền của đơn và trên «Hoàn thành» (bil_posting_completed_settled tính mọi dòng trừ phân định — Hoàn thành bị giữ khi còn nợ phí, ADR nêu); " +
       "kiemQuyetToan nộp / trả (soDuCap mọi dòng — trần khoản nộp tính cả phí, cùng trigger settlement_no_flip). BỎ PHÍ: trần hoàn khách của người đang giữ (bỏ ATTRIBUTION, PHI_DUA_DON " +
-      "— cùng trigger bil_refund_within_held 0210). KHÔNG LIÊN QUAN: soDuGiuHo «Công ty đã nhận» (chỉ dòng giữ hộ), soDuCap ATTRIBUTION (tự nộp khoản phân định).",
+      "— cùng trigger bil_refund_within_held 0210); soDuTheoBen thứ hai của trang tiền (soDuGiu, B4-R33) cho «còn … chưa nộp về công ty» của Kế toán và «Bạn còn … chưa nộp» " +
+      "(lọc PHI_DUA_DON; bài «B4-R33» ở billing/phi-don-so.test.ts). soDuTheoBen thứ nhất (lý do giữ Hoàn thành) và của hoanThanh: TÍNH PHÍ. KHÔNG LIÊN QUAN: soDuGiuHo «Công ty đã nhận» (chỉ dòng giữ hộ), soDuCap ATTRIBUTION (tự nộp khoản phân định).",
   },
   "modules/billing/khoan-nop.ts": {
     goi: { linesOfOrder: 1, soDuCap: 1 },
@@ -58,7 +59,7 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
     lyDo: "Chính nơi ghi dòng phí: đọc dòng PHI_DUA_DON đang có để ghi phần chênh (dongPhiCanGhi).",
   },
   "modules/billing/coc.ts": {
-    goi: { linesOfOrder: 1 },
+    goi: { linesOfOrder: 1, soDuTheoBen: 1 },
     nhom: ["KHONG_LIEN_QUAN"],
     lyDo: "Cọc của đơn ĐÃ HUỶ: lệnh huỷ đơn dấu 1 đã bù dòng phí về 0 cùng lô (Q2.1), nên tổng ròng PHI_DUA_DON của mọi bên ở đơn huỷ là 0.",
   },
