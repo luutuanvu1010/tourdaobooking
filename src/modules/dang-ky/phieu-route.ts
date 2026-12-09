@@ -9,8 +9,8 @@ import type { PhieuDangKyDto } from "../../shared/contracts.ts";
 import { error, json, readJson } from "../../shared/http.ts";
 import { chanNguoiKhongTaiKhoan } from "../../shared/maintenance.ts";
 import type { Ctx } from "../../shared/router.ts";
-import { truongDung } from "../../shared/dang-ky-truong.ts";
-import { MOI_TRUONG_MO, phanCuaVai, vaiCaNhanRongDuoc } from "../../shared/dang-ky-vai.ts";
+import { KHOA_VAI, docOBatBuoc, oBatBuoc, truongBatBuocThieu, truongDung } from "../../shared/dang-ky-truong.ts";
+import { phanCuaVai } from "../../shared/dang-ky-vai.ts";
 import { CAU_MA_VAO_SAI, chuanHoaMaVao, kiemPhanToChuc, type PhanToChucMoi } from "../../shared/to-chuc.ts";
 import { isRoleCode, ROLES } from "../../shared/roles.ts";
 import { clearAttempts, reserveAttempts } from "../auth";
@@ -19,19 +19,18 @@ import { kiemGioiTinh } from "../../shared/xung-ho.ts";
 import { getMaintenanceState, maintenanceResponse } from "../maintenance";
 import {
   LOI_GAC_LOI_MOI, cauBoGiuChoLoiMoi, cauGiuChoLoiMoi, chinhSachLoiMoi, loiMoiTheoId, loiMoiTheoMa, type LoiMoiDong,
-  cauGoTepChoNeuTruocDoi, cheSo, danhMucGiayToChoDangKy, danhMucGiayToToChucChoDangKy, kiemNgaySinh, kiemThemGiayTo, maLoaiDoiTacDaXoa, mucXacMinhBatBuocCaNhan, tenLoaiVai, trangThaiTepChoTheoO, validateContact,
+  cauGoTepChoNeuTruocDoi, cheSo, danhMucGiayToChoDangKy, danhMucGiayToToChucChoDangKy, kiemNgaySinh, kiemThemGiayTo, maLoaiDoiTacDaXoa, tenLoaiVai, trangThaiTepChoTheoO, validateContact,
   validatePersonFullName, xoaKhoTepChoDaGo, type DanhMucGiayTo, type GiayToNhap,
 } from "../parties";
 import { cookiePhienDangKy, dkMoiKey, docPhienDangKy, taoPhienDangKy } from "./phien.ts";
 import {
-  banKhaiToChucTruoc, banKhaiTruoc, cauKeoDaiHanNhap, ganLoiMoiStatement, guiChotThangStatement, LOI_CHOT_GUI_THUA, chinhSachHienHanh, chinhSachRiengTuHienHanh, doiLoaiStatement, guiChenStatement, guiChenToChucStatement, guiTienStatement, mucRiengCuaPhieu,
+  banKhaiToChucTruoc, banKhaiTruoc, cauKeoDaiHanNhap, ganLoiMoiStatement, guiChotThangStatement, LOI_CHOT_GUI_THUA, chinhSachHienHanh, chinhSachRiengTuHienHanh, doiLoaiStatement, guiChenStatement, guiChenToChucStatement, guiTienStatement,
   dongOTepHieuLuc, phanToChucMo, phieuDeXem, rutStatement, suKienNguoiDangKyStatement,
   type BanKhaiMoi, type ChinhSachDangKyRow, type PhieuDeXemRow,
 } from "./repository.ts";
-import { mucChuaDapUng, type DuLieuKiemMuc } from "./rules.ts";
+import type { DuLieuKiemMuc } from "./rules.ts";
 import { O_TEP_TO_CHUC, oBatBuocThieu, oCuaPhieu, oNgoaiPhieu } from "../../shared/dang-ky-o-tep.ts";
 import { loaiMoHienTai } from "./vai.ts";
-import { mucBatBuoc } from "./xac-minh.ts";
 
 type Vao = { phien: { registrationId: string; identityId: string; startMs: number }; chinhSach: ChinhSachDangKyRow; phieu: PhieuDeXemRow; nowMs: number; at: string };
 
@@ -145,7 +144,8 @@ export async function luuNhapPhieu(ctx: Ctx<"public">): Promise<Response> {
     else return error(400, "invalid_input", CAU_PHIEU.loaiToChucDong);
   }
   // Vai cá nhân: đang mở và KHÔNG phải vai «chỉ tổ chức» (Công ty lữ hành chỉ đứng ở phần tổ chức — ADR-0212 Đ2). Rỗng được CHỈ khi phiếu «chỉ tổ chức» (vai của tổ chức đã chọn — Task 13).
-  const rongDuoc = loai === "" && vaiCaNhanRongDuoc(MOI_TRUONG_MO, loaiToChuc !== null);
+  // ADR-0255: Quản trị hệ thống bỏ bắt buộc vai ⇒ rỗng cũng được (`oBatBuoc` gồm luật «chỉ tổ chức» của `vaiCaNhanRongDuoc`).
+  const rongDuoc = loai === "" && !oBatBuoc(KHOA_VAI, docOBatBuoc(v.chinhSach.form_required_fields), loaiToChuc !== null);
   if (!rongDuoc && !mo.some((x) => x.ma === loai && x.phan !== "CHI_TO_CHUC")) return error(400, "invalid_input", CAU_PHIEU.loaiDong);
   if (loaiToChuc !== null && loaiToChuc !== v.phieu.org_role_code && !(await phanToChucMo(ctx.env.DB))) return error(409, "org_section_closed", CAU_PHIEU.toChucDong);
   const { env } = ctx;
@@ -303,7 +303,9 @@ export async function guiPhieu(ctx: Ctx<"public">): Promise<Response> {
   if (coToChuc && roleCaNhan === "DRIVER_EXTERNAL") return error(400, "driver_without_org", CAU_PHIEU.taiXeKhongKemToChuc);
   // Vai cá nhân rỗng chỉ đi kèm phần tổ chức có vai («chỉ tổ chức», Task 13; vai tổ chức đã kiểm ở trên).
   // ADR-0213 Đ7.5: mã vào tổ chức hợp lệ thay mục «vai» — vai cá nhân rỗng được.
-  if (roleCaNhan === "" && !loiMoi.hopLe && !vaiCaNhanRongDuoc(MOI_TRUONG_MO, coToChuc)) return error(400, "personal_role_required", CAU_PHIEU.chonVaiCaNhan);
+  // ADR-0255 Đ3, Đ5: Quản trị hệ thống bỏ bắt buộc vai ⇒ vai cá nhân rỗng được; người duyệt chọn vai lúc duyệt. `oBatBuoc` đã gồm luật `vaiCaNhanRongDuoc`.
+  const dsChon = docOBatBuoc(v.chinhSach.form_required_fields);
+  if (roleCaNhan === "" && !loiMoi.hopLe && oBatBuoc(KHOA_VAI, dsChon, coToChuc)) return error(400, "personal_role_required", CAU_PHIEU.chonVaiCaNhan);
   // Vai của tổ chức không đứng một mình: đã khoá (phiếu đã gửi kèm phần tổ chức) thì không bỏ phần đó được; chưa gửi thì phải khai phần tổ chức.
   if (!coToChuc && roleToChuc !== null) {
     return v.phieu.current_version > 0 ? error(400, "org_section_locked", CAU_PHIEU.khongBoToChuc) : error(400, "org_section_required", CAU_PHIEU.canPhanToChuc);
@@ -316,6 +318,9 @@ export async function guiPhieu(ctx: Ctx<"public">): Promise<Response> {
   if (oNgoaiPhieu(oPhieu, tepTheoO).length > 0) return error(400, "file_slot_not_allowed", CAU_PHIEU.tepNgoaiPhieu);
   const tepThieu = oBatBuocThieu(oPhieu, tepTheoO)[0];
   if (tepThieu) return tepThieu.o === "GPKD" ? error(400, "org_photo_missing", CAU_PHIEU.thieuAnhGpkd) : error(400, "required_file_missing", CAU_PHIEU.thieuTepBatBuoc(tepThieu.nhan));
+  // ADR-0256: tệp ô GPKD / «Tệp khác của tổ chức» nối vào dòng giấy chứng nhận lúc duyệt — Danh bạ chỉ nhận dòng GPKD có số ⇒ có tệp thì phải có số.
+  const coSoGpkd = coToChuc && typeof body.toChuc === "object" && body.toChuc !== null && co((body.toChuc as Record<string, unknown>).soGpkd);
+  if (coToChuc && !coSoGpkd && tepTheoO.some((t) => t.slot === "GPKD" || t.slot === "TEP_KHAC_TO_CHUC")) return error(400, "org_gpkd_number_required", CAU_PHIEU.anhGpkdCanSo);
 
   const homNay = vnToday(new Date(v.nowMs));
   const k = kiemBanKhai(body, await danhMucGiayToChoDangKy(env.DB, homNay), homNay);
@@ -327,18 +332,17 @@ export async function guiPhieu(ctx: Ctx<"public">): Promise<Response> {
     if (!t.ok) return error(400, "invalid_input", t.message);
     toChuc = t.value;
   }
-  // Mục bắt buộc = HỢP của mục chỉ phiếu cần (chính sách đăng ký) và mục bắt buộc của hồ sơ cá nhân (parties, view công bố) — ADR-0210 Đ1. Vai (ROLE) luôn bắt buộc;
-  // ADR-0212 Đ4: ROLE đạt khi có vai cá nhân HOẶC vai của tổ chức (đang mở, và phiếu có phần tổ chức).
-  const [rieng, hoSo] = await Promise.all([mucRiengCuaPhieu(env.DB, v.at), mucXacMinhBatBuocCaNhan(env.DB)]);
-  const batBuoc = [...new Set(["ROLE", ...mucBatBuoc(rieng, hoSo.map((m) => m.ma))])];
   const mo = await loaiMoHienTai(env.DB, v.chinhSach.open_role_codes);
   const loaiHopLe = roleCaNhan !== "" && mo.some((x) => x.ma === roleCaNhan);
   const loaiToChucHopLe = coToChuc && roleToChuc !== null && mo.some((x) => x.ma === roleToChuc && x.phan !== "CA_NHAN");
   // Mốc A kiểm cuối (m2): vai đã lưu phải TỰ NÓ còn mở — vai cá nhân đóng sau khi chọn không được lọt nhờ vai của tổ chức còn mở (và ngược lại).
   if (roleCaNhan !== "" && !loaiHopLe) return error(400, "invalid_input", CAU_PHIEU.loaiDong);
   if (coToChuc && roleToChuc !== null && !loaiToChucHopLe) return error(400, "invalid_input", CAU_PHIEU.loaiToChucDong);
-  const thieu = mucChuaDapUng(batBuoc, { loaiHopLe, loaiToChucHopLe, coLoiMoi: loiMoi.hopLe, ...k.muc });
-  if (thieu.length > 0) return error(400, "items_missing", `Chưa đủ thông tin để gửi: ${thieu.map(nhanMucChoNguoiDangKy).join(", ")}.`);
+  // ADR-0255 Đ4: ô bắt buộc = ô luôn bắt buộc + ô Quản trị hệ thống đã chọn (dòng chính sách đang hiệu lực) — CÙNG hàm thuần trang dùng để gắn «*». Thay luật ADR-0210 Đ1 «hợp mục
+  // phiếu cần và mục hồ sơ» ở bước GỬI (mục xác minh vẫn đòi ở bước xác minh khi phiếu có dữ liệu, Đ5). Số căn cước bắt buộc thì căn cước phải còn hạn (như mục CCCD cũ).
+  const thieu = truongBatBuocThieu(body, dsChon, coToChuc);
+  if (oBatBuoc("giayTo.number", dsChon, coToChuc) && thieu.length === 0 && !k.muc.cccdConHan) thieu.push(nhanMucChoNguoiDangKy("CCCD"));
+  if (thieu.length > 0) return error(400, "items_missing", `Chưa đủ thông tin để gửi: ${thieu.join(", ")}.`);
 
   const submissionId = crypto.randomUUID();
   // Thứ tự lô CỐ ĐỊNH (ADR-0212 Đ4): [chèn bản khai, chèn phần tổ chức cùng phiên bản (nếu có), đưa phiếu sang CHỜ XÁC MINH, dòng lịch sử]. Không câu nào chạm pty_*, staff.
@@ -346,7 +350,7 @@ export async function guiPhieu(ctx: Ctx<"public">): Promise<Response> {
   let kq: D1Result[] | null = null;
   try {
     kq = await env.DB.batch([
-      guiChenStatement(env.DB, { id: submissionId, registrationId, policyId: chinhSachRT.id, at: v.at, identityId, phienBanDaDoc: v.phieu.current_version, b: k.b, coLoiMoi: loiMoi.hopLe }),
+      guiChenStatement(env.DB, { id: submissionId, registrationId, policyId: chinhSachRT.id, at: v.at, identityId, phienBanDaDoc: v.phieu.current_version, b: k.b, coLoiMoi: loiMoi.hopLe, vaiKhongBatBuoc: !oBatBuoc(KHOA_VAI, dsChon, coToChuc) }),
       ...(toChuc ? [guiChenToChucStatement(env.DB, { id: crypto.randomUUID(), submissionId, at: v.at, identityId, t: toChuc })] : []),
       guiTienStatement(env.DB, { registrationId, submissionId, at: v.at, identityId }),
       suKienNguoiDangKyStatement(env.DB, { registrationId, identityId, command: v.phieu.current_version === 0 ? "GUI" : "GUI_LAI", at: v.at }),

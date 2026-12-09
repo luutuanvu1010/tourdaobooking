@@ -1784,7 +1784,7 @@ const CHUYEN_TEP_CHO_DANH_DAU = defineSql(
 // Tệp của phần tổ chức → hồ sơ tổ chức ?2. Ô GPKD nối dòng GPKD ?5; ô GIAY_PHEP_THEM nối dòng giấy phép thêm ?6 — CHỈ khi có dòng đó (không khai giấy phép thêm ⇒ ảnh ở lại, câu gỡ phần còn
 // lại của lô quyết gỡ). Cùng điều kiện ở cả ba câu ⇒ cùng tập dòng.
 const DIEU_KIEN_TEP_TO_CHUC = `registration_id = ?1 AND stored_at IS NOT NULL AND purged_at IS NULL AND transferred_at IS NULL
-     AND slot IN (${SQL_O_TO_CHUC}) AND (slot <> 'GIAY_PHEP_THEM' OR ?6 IS NOT NULL)`;
+     AND slot IN (${SQL_O_TO_CHUC}) AND (slot <> 'GIAY_PHEP_THEM' OR ?6 IS NOT NULL) AND (slot = 'GIAY_PHEP_THEM' OR ?5 IS NOT NULL)`; // ADR-0256: không dòng GPKD ⇒ không chuyển tệp ô GPKD
 const CHUYEN_TEP_CHO_CHEN_TO_CHUC = defineSql(
   "parties",
   "transfer_registration_attachment_insert_org",
@@ -1803,7 +1803,7 @@ const CHUYEN_TEP_CHO_DANH_DAU_TO_CHUC = defineSql(
   "parties",
   "transfer_registration_attachment_mark_org",
   `UPDATE pty_registration_attachment SET transferred_at = ?3, content_hash = NULL, updated_at = ?3, updated_by = ?4
-   WHERE ${DIEU_KIEN_TEP_TO_CHUC} AND ?2 IS NOT NULL AND ?5 IS NOT NULL`,
+   WHERE ${DIEU_KIEN_TEP_TO_CHUC} AND ?2 IS NOT NULL`,
 );
 
 export const insertTepChoStatement = (
@@ -1838,7 +1838,7 @@ export const chuyenTepChoStatements = (db: D1Database, v: { registrationId: stri
   db.prepare(CHUYEN_TEP_CHO_DANH_DAU).bind(v.registrationId, v.at, v.approverId),
 ];
 export const chuyenTepChoToChucStatements = (
-  db: D1Database, v: { registrationId: string; orgPartyId: string; gpkdDocId: string; extraDocId: string | null; approverId: string; at: string },
+  db: D1Database, v: { registrationId: string; orgPartyId: string; gpkdDocId: string | null; extraDocId: string | null; approverId: string; at: string },
 ): D1PreparedStatement[] => {
   const tham = [v.registrationId, v.orgPartyId, v.at, v.approverId, v.gpkdDocId, v.extraDocId] as const;
   return [CHUYEN_TEP_CHO_CHEN_TO_CHUC, CHUYEN_TEP_CHO_NOI_TO_CHUC, CHUYEN_TEP_CHO_DANH_DAU_TO_CHUC].map((q) => db.prepare(q).bind(...tham));
@@ -2077,7 +2077,7 @@ const DK_QUAN_LY_TO_CHUC = defineSql("parties", "registration_add_manager_of_org
    SELECT ?1, ?2, (SELECT g.id FROM pty_party g WHERE g.id = ?3 AND g.party_kind = 'ORGANIZATION' AND g.active = 1 AND g.merged_into_id IS NULL), 'MANAGER_OF', ?4, NULL, ?5, ?6, ?5, ?6`);
 export const dkQuanLyToChucStatement = (db: D1Database, v: { id: string; personPartyId: string; orgPartyId: string; today: string; actorId: string; at: string }): D1PreparedStatement =>
   db.prepare(DK_QUAN_LY_TO_CHUC).bind(v.id, v.personPartyId, v.orgPartyId, v.today, v.at, v.actorId);
-export interface OrgDocInsert { id: string; typeCode: string; number: string; numberKey: string; issuedDate: string | null; issuedPlace: string | null; expiryDate: string | null }
+export interface OrgDocInsert { id: string; typeCode: string; number: string | null; numberKey: string | null; issuedDate: string | null; issuedPlace: string | null; expiryDate: string | null }
 export const dkGiaTriToChucStatement = (db: D1Database, v: { partyId: string; legalName: string | null; taxCode: string | null; address: string | null; invoiceEmail: string | null; actorId: string; at: string }): D1PreparedStatement =>
   db.prepare(DK_GIA_TRI_TO_CHUC).bind(v.partyId, v.legalName, v.taxCode, v.address, v.invoiceEmail, v.at, v.actorId);
 export const dkGiayToToChucStatement = (db: D1Database, v: { partyId: string; doc: OrgDocInsert; actorId: string; at: string }): D1PreparedStatement =>
@@ -2095,6 +2095,14 @@ export async function dkToChucTheoGpkd(db: D1Database, gpkdKey: string): Promise
 }
 export async function dkToChucDeSoTen(db: D1Database): Promise<{ id: string; display_name: string; legal_name: string | null }[]> {
   return (await db.prepare(DK_TO_CHUC_DE_SO_TEN).all<{ id: string; display_name: string; legal_name: string | null }>()).results;
+}
+// ADR-0256: dòng giấy chứng nhận đăng ký kinh doanh HIỆN HÀNH (chưa huỷ, chưa bị dòng gia hạn thay) của một tổ chức — phiếu không số gắn tổ chức có sẵn thì nối tệp vào dòng này.
+const DK_GPKD_HIEN_HANH = defineSql("parties", "registration_org_current_gpkd",
+  `SELECT d.id FROM pty_organization_document d WHERE d.party_id = ?1 AND d.document_type_code = 'GPKD' AND d.voided_at IS NULL
+     AND NOT EXISTS (SELECT 1 FROM pty_organization_document n WHERE n.previous_id = d.id AND n.voided_at IS NULL)
+   ORDER BY d.created_at DESC, d.id DESC LIMIT 1`);
+export async function dkGpkdHienHanh(db: D1Database, partyId: string): Promise<string | null> {
+  return (await db.prepare(DK_GPKD_HIEN_HANH).bind(partyId).first<{ id: string }>())?.id ?? null;
 }
 export async function dkGpkdOToChucKhac(db: D1Database, gpkdKey: string, partyId: string | null): Promise<boolean> {
   return (await db.prepare(DK_GPKD_O_TO_CHUC_KHAC).bind(gpkdKey, partyId).first()) !== null;

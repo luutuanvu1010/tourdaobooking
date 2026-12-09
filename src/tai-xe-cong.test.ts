@@ -114,6 +114,7 @@ const BANG_STAFF: Record<string, MucBang | { DRIVER: MucBang; DRIVER_PARTNER: Mu
   "POST /api/ledger/phan-dinh-cua-toi/:id/phan-hoi": { ma: 403, ly_do: "ADR-0116: cùng ô ledger.view own với Sổ của tôi; tài xế không có" },
   "GET /api/ledger/mine": { ma: 403, ly_do: "sổ tiền lượt 1: \"Sổ của tôi\" — ô ledger.view của DRIVER, DRIVER_PARTNER là none (tài xế không thu tiền khách — bản làm mới §2)" },
   "GET /api/locations": { ma: 200, ly_do: "tên địa điểm (không nhạy cảm; mọi tài khoản đăng nhập — người làm hiện trường cũng cần)" },
+  "GET /api/diem-den": { ma: 200, ly_do: "ADR-0253 Đ1.6: danh sách điểm đến (mã, tên, đang bật, mặc định) — không nhạy cảm, mọi tài khoản nhân viên đọc để ẩn hiện ô «Điểm đến»" },
   "POST /api/orders/:id/handler-cancel": { ma: 403, ly_do: "huỷ đơn đang phụ trách — ô order.cancel của DRIVER là none (đơn có thật → 403, không dữ liệu)" },
   "POST /api/orders/:id/handler-money-edit": { ma: 403, ly_do: "sửa số khách đơn đang phụ trách — chỉ cấp hẹp đang được giao / Toàn quyền (đơn có thật → 403)" },
   "GET /api/parties/documents/mine": { ma: 200, ly_do: "giấy tờ của CHÍNH MÌNH, số che (Ruling R4, R5; ô party.document.view own)" },

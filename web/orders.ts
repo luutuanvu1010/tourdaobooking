@@ -55,7 +55,16 @@ function ghiNho(l: LocDonMan): void {
     /* bộ nhớ bị chặn: chỉ không nhớ, vẫn lọc được */
   }
 }
-let loc: LocDonMan = docLocDaNho(docNho());
+// ADR-0253: điểm đến KHÔNG lấy từ bộ lọc nhớ riêng ở trên — tệp phụ web/don-diem-den.ts (ngoài gói trang, vì trần dung lượng) dựng ô «Điểm đến» khi có từ hai điểm đến,
+// đọc bộ nhớ CHUNG của mọi màn (web/diem-den-nho.ts), kiểm bằng danh sách, rồi báo trang bằng sự kiện `dd-loc` (chi tiết = mã, "" = mọi điểm đến).
+let loc: LocDonMan = { ...docLocDaNho(docNho()), diemDen: null };
+/** Đã nhận `dd-loc` ⇒ có từ hai điểm đến: dòng đơn mang nhãn điểm đến. */
+let hienDD = false;
+addEventListener("dd-loc", (e) => {
+  hienDD = true;
+  loc = { ...loc, diemDen: (e as CustomEvent<string>).detail || null };
+  void load(true);
+});
 /** Mã tài khoản đang xem — cần cho "Đơn tôi lập" (và dấu "Đơn tôi lập" của bộ lọc nhớ từ bản cũ); có sau initShell(). */
 let toiId = "";
 
@@ -117,6 +126,7 @@ function row(o: OrderSummary, index: number): Row {
     ...(o.nhapKeToan ? { nhapKeToan: true as const } : {}),
     dangCho: o.dangCho,
   });
+  if (hienDD) el.querySelector(".order-row-when")?.append(` · ${o.diemDen.ten}`);
   const bh = h("div", { class: "order-row-handler is-pending" });
   handlerSlot.before(bh);
   return { id: o.id, el, slot: handlerSlot, bh, tien };
@@ -273,7 +283,7 @@ let danhMuc: Promise<{ code: string; name: string }[] | null> | null = null;
 const tenDv = new Map<string, string>();
 function layDanhMuc(who: Staff): Promise<{ code: string; name: string }[] | null> {
   danhMuc ??= (async () => {
-    const url = seesAllOrders(who) ? "/api/catalog" : can(who, "order.create") ? "/api/catalog/for-order" : null;
+    const url = seesAllOrders(who) ? "/api/catalog" : can(who, "order.create") ? "/api/catalog/for-order?diemDen=tat-ca" : null; // ADR-0253: tên dịch vụ của MỌI điểm đến (chỉ cho chip)
     if (!url) return null;
     try {
       const ds = (await api<Api.CatalogPublicResponse>(url)).items.map((x) => ({ code: x.code, name: x.name }));
@@ -306,7 +316,7 @@ function layNguoiLap(): Promise<Api.NguoiLapDto[] | null> {
 const NGUOI_TOI_DA = 50; // số dòng người lập hiện một lúc — hơn thì gõ tên để tìm (tài khoản Đối tác có thể nhiều)
 
 function apDungLoc(moi: LocDonMan): void {
-  loc = moi;
+  loc = { ...moi, diemDen: loc.diemDen }; // ADR-0253: điểm đến lọc bằng ô riêng cạnh nút «Lọc» — «Xoá lọc» không bỏ
   ghiNho(loc);
   veChip();
   void load(true);

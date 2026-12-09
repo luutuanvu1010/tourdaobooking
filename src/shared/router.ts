@@ -12,6 +12,7 @@ import { laMienLanGui } from "./lan-gui-mien.ts";
 import type { MocToiThieu } from "./moc-toi-thieu.ts";
 import type { LoDuyetDangKyRa, LoDuyetDangKyVao } from "./dang-ky-duyet.ts";
 import type { CauCocXacNhan, ChanKhaiLai, VaoCauCoc } from "./dat-coc-kieu.ts";
+import type { KetQuaPhiSo, VaoPhiSo } from "./phi-don-so-kieu.ts";
 import type { HoiTraSau, KetQuaKiemTraSau } from "./tra-sau.ts";
 import type { NguonVe } from "./nguon-ve.ts";
 import { dongBoDiThang, type DongBoTheoDon, type VaoDongBoTheoDon } from "./dong-bo-chuyen.ts";
@@ -410,6 +411,11 @@ export interface Ctx<A extends Access = Access> {
    */
   cauCocKhiXacNhan: (i: VaoCauCoc) => Promise<CauCocXacNhan | null>;
   /**
+   * ADR-0251 Q2.2: dựng câu dòng «Phí đưa đón» trên sổ cho lô của bốn lệnh làm phí đổi — gốc lắp ráp tiêm từ billing (`orders` không đọc, không ghi `bil_*`). `null` = không tiêm:
+   * lệnh của đơn mang dấu 1 trả 503, không đoán «không có phí».
+   */
+  cauPhiDonTrenSo: (i: VaoPhiSo) => Promise<KetQuaPhiSo | null>;
+  /**
    * ADR-0168 Đ2 mục 3, 4: cổng hạn mức Trả sau do billing dựng (`orders` không import billing). `null` = không tiêm: đơn Trả sau bị chặn 503, KHÔNG đoán «đủ hạn mức».
    * `cauGacPhienBanTraSau` dựng câu gác phiên bản của lô xác nhận (không tiêm ⇒ rỗng; chỉ dùng sau khi `kiemTraSau` đã trả `ok`). `traSauCuaDon`: hạn trả và nợ của MỘT đơn (`null` = không phải Trả sau / không đọc được).
    */
@@ -738,6 +744,8 @@ export interface AppOptions {
     daThuCuaDon: (env: Env, orderId: string) => Promise<number | null>;
     /** ADR-0159. BẮT BUỘC trong mã chạy thật (`src/index.ts`: billing); thiếu (khung thử cố ý) → `null` / câu chặn 503. */
     cauCocKhiXacNhan: (env: Env, i: VaoCauCoc) => Promise<CauCocXacNhan>;
+    /** ADR-0251 Q2.2. BẮT BUỘC trong mã chạy thật (`src/index.ts`: billing); thiếu (khung thử cố ý) → `null` (lệnh đơn dấu 1 bị chặn 503). */
+    cauPhiDonTrenSo: (env: Env, i: VaoPhiSo) => Promise<KetQuaPhiSo>;
     /** ADR-0168. BẮT BUỘC trong mã chạy thật (`src/index.ts`: billing); thiếu (khung thử cố ý) → `null` (đơn Trả sau bị chặn 503) / câu gác rỗng. */
     /** ADR-0230 Đ1: `null` = không đọc được danh mục khi đơn đã chụp loại SERVICE (không đoán). */
     kiemTraSau: (env: Env, i: HoiTraSau) => Promise<KetQuaKiemTraSau | null>;
@@ -1056,6 +1064,7 @@ export function createApp(opts: AppOptions) {
         typeof opts.injected.nhapKeToanCuaDon !== "function" ? Promise.resolve(null) : ids.length === 0 ? Promise.resolve(new Set<string>()) : opts.injected.nhapKeToanCuaDon(envH, ids),
       daThuCuaDon: (id) => (typeof opts.injected.daThuCuaDon !== "function" ? Promise.resolve(null) : opts.injected.daThuCuaDon(envH, id)),
       cauCocKhiXacNhan: (i) => (typeof opts.injected.cauCocKhiXacNhan !== "function" ? Promise.resolve(null) : opts.injected.cauCocKhiXacNhan(envH, i)),
+      cauPhiDonTrenSo: (i) => (typeof opts.injected.cauPhiDonTrenSo !== "function" ? Promise.resolve(null) : opts.injected.cauPhiDonTrenSo(envH, i)),
       kiemTraSau: (i) => (typeof opts.injected.kiemTraSau !== "function" ? Promise.resolve(null) : opts.injected.kiemTraSau(envH, i)),
       cauGacPhienBanTraSau: (partyId, version, at) => (typeof opts.injected.cauGacPhienBanTraSau !== "function" ? [] : opts.injected.cauGacPhienBanTraSau(envH, partyId, version, at)),
       traSauCuaDon: (id) => (typeof opts.injected.traSauCuaDon !== "function" ? Promise.resolve(null) : opts.injected.traSauCuaDon(envH, id)),

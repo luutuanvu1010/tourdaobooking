@@ -39,7 +39,7 @@ assert.equal(congTyTruoc.length, 1, "D1 phải có đúng một công ty chủ")
 const COSAN = ["TRAVEL_AGENCY", "HOTEL_RECEPTION"]; // hai trong năm vai bên ngoài có sẵn; danh sách phải có đủ năm, đều coSan
 let r = await call(ACC, "GET", "/api/pricing/loai-doi-tac");
 assert.equal(r.status, 200, JSON.stringify(r.body));
-// ADR-0250 Đ1 (migration 0208): loại «Khách lẻ» (LD_MUA_MOI) gieo sẵn, đang dùng — không thuộc năm vai có sẵn (coSan = false), không phải loại kịch bản này thêm.
+// ADR-0250 Đ1 (migration 0225): loại «Khách lẻ» (LD_MUA_MOI) gieo sẵn, đang dùng — không thuộc năm vai có sẵn (coSan = false), không phải loại kịch bản này thêm.
 const KHACH_LE = "LD_MUA_MOI";
 assert.ok(r.body.loai.some((x) => x.code === KHACH_LE && !x.coSan && x.dangBat), `có loại «Khách lẻ» gieo sẵn: ${JSON.stringify(r.body.loai)}`);
 const truoc = r.body.loai.filter((x) => x.code !== KHACH_LE);

@@ -463,6 +463,11 @@ export interface OrderDto {
    * khách làm tạm tính nhỏ hơn giảm giá. Trang đơn nội bộ vẫn hiện `discount` (giảm giá đã lưu) kèm cảnh báo; biên nhận gửi khách in số này.
    */
   giamGiaHieuLuc: number;
+  /**
+   * ADR-0251 Q1: phí đưa đón của đơn do BÊN ĐẶT (đối tác được hưởng) trả Công ty — phí KHÔNG nằm trong `subtotal`, `total`, phải thu của khách và giấy gửi khách. Máy chủ tính
+   * (`phiThuocBenDat`, src/shared/phi-ben-dat.ts): đơn đã rời nháp theo dấu chụp lúc xác nhận; nháp theo bên đặt hiện là đối tác. `false` = luật cũ (phí trong tổng của khách).
+   */
+  phiBenDatTra: boolean;
   paymentNote: string | null;
   /**
    * Lời khai «Khách đặt cọc trước» của người lập (ADR-0159): chỉ có nghĩa khi đơn còn NHÁP, không phải khoản thu. Đơn đã rời nháp luôn là 0 — tiền đã thu đọc từ sổ, không đọc cột.
@@ -486,6 +491,8 @@ export interface OrderDto {
    * trên đơn (đã cộng vào `subtotal`), không từ chặng đang mở. `thieu` chỉ có ở đơn nháp: chặng chưa tính được phí (tính lúc đọc). `duKien` = đơn còn nháp (chữ «dự kiến»).
    */
   phiDuaDon: PhiDuaDonCuaDonDto | null;
+  /** ADR-0253 Đ2.4: điểm đến CHỤP lúc lập (mã + tên hiện hành qua `v_loc_destination`). Màn chỉ hiện nhãn khi có từ hai điểm đến (`hienBoLocDiemDen`). */
+  diemDen: { ma: string; ten: string };
 }
 
 /**
@@ -551,7 +558,7 @@ export interface OrderSummaryTripDto {
 
 export type OrderSummaryDto = Pick<
   OrderDto,
-  "id" | "orderCode" | "status" | "customerName" | "customerPhone" | "customerNote" | "staffName" | "createdAt" | "deliveredAt" | "completedAt"
+  "id" | "orderCode" | "status" | "customerName" | "customerPhone" | "customerNote" | "staffName" | "createdAt" | "deliveredAt" | "completedAt" | "diemDen"
 > & {
   /** Tổng (giá bán cho khách, số hiện hành) — cùng `OrderDto.total`. VẮNG khi người xem là Kế toán thuần và đơn là đơn đối tác (ADR-0226): số nợ đối tác lấy ở `POST /api/ledger/balances`. */
   total?: number;
@@ -634,6 +641,8 @@ export interface OrderInput {
   traLucCheckin?: boolean;
   /** ADR-0213 Đ3.1: tư cách lập đơn (mã hồ sơ cá nhân hoặc tổ chức trong `GET /api/to-chuc/cua-toi`); chỉ khi lập đơn mới, người giữ quyền Đối tác; vắng = tư cách mặc định. */
   tuCach?: string;
+  /** ADR-0253 Đ2.5: mã điểm đến của đơn. Lập đơn vắng ⇒ điểm đến mặc định; sửa nháp vắng ⇒ giữ điểm đến đang lưu. Form chỉ gửi khi ô «Điểm đến» hiện. */
+  diemDen?: string;
   /** Gắn hồ sơ có sẵn (id `pty_party`, chỉ cá nhân đang hoạt động); null/vắng = không gắn. Không gửi kèm `newBooker`. */
   bookerPartyId?: string | null;
   /** Tạo hồ sơ cá nhân mới + vai CUSTOMER cùng lúc lưu đơn (ADR-0011 điều 1). Không gửi kèm `bookerPartyId`. */
@@ -1143,7 +1152,8 @@ export interface CatalogServiceDto extends CatalogService {
 /** ADR-0058 Đ5: nhóm cho form đơn — chỉ nhóm đang dùng có ≥ 1 dịch vụ đang hiện, xếp theo thứ tự. */
 export interface CatalogGroupDto { code: string; name: string }
 /** ADR-0058 Đ4: nhóm như Quản trị thấy (kể cả nhóm tắt); `soDichVu` = số dịch vụ hiện hành; `updatedAt` dùng làm `expectedUpdatedAt` khi sửa. */
-export interface CatalogAdminGroupDto extends CatalogGroupDto { sortOrder: number; active: boolean; /** ADR-0118 Đ1: cờ «Có đưa đón» của nhóm (mặc định bật). */ transferEnabled: boolean; soDichVu: number; updatedAt: string }
+export interface CatalogAdminGroupDto extends CatalogGroupDto { sortOrder: number; active: boolean; /** ADR-0118 Đ1: cờ «Có đưa đón» của nhóm (mặc định bật). */ transferEnabled: boolean; soDichVu: number; updatedAt: string;
+  /** ADR-0253 Đ2.1: mã điểm đến của nhóm. */ diemDen: string; /** ADR-0253 Đ2.7: dấu «nhóm thuê xe» (luật X3). */ laNhomThueXe: boolean }
 
 export interface CatalogConflictDto { code: PaxCode; base: number | null; current: number | null; override: number }
 
@@ -1173,6 +1183,8 @@ export interface CatalogAdminItemDto {
   anh: string | null;
   /** ADR-0242 Đ2.2: giá gốc phí đưa đón hiện hành (mỗi khách, xe riêng; `null` = chưa có giá) — form «Sửa dịch vụ» điền sẵn để lần lưu không xoá mất. */
   phiDon: { moiKhach: number | null; xeRieng: number | null };
+  /** ADR-0253 Đ2.3: điểm đến của dịch vụ, đọc từ view `v_ctl_service_destination` (nhóm hiện hành; chưa xếp nhóm ⇒ mặc định) — giao diện không tự nối. */
+  diemDen: string;
 }
 /** `GET|PUT /api/catalog/:code/chi-tiet` (ADR-0201 Đ1). PUT nhận `{ tenHienThi: string | null, moTa: string | null }`, trả cùng hình. */
 export interface CatalogChiTietResponse { ma: string; tenSheet: string; tenHienThi: string | null; moTa: string | null; cauTenSheetDoi: string | null; /** ADR-0201 Đ3: đường xem ảnh đại diện (có dấu phiên bản); `null` = chưa có ảnh. Tải/gỡ: `PUT /api/catalog/:code/anh` `{ noiDung: base64 | null }`. */ anh: string | null }
@@ -1382,6 +1394,8 @@ export interface LocationDto {
   quickPickOrder: number | null;
   /** ADR-0147 Đ1: khu vực đón (`null` = chưa xếp). Gửi lên `PUT /api/locations/:id`: mã khu vực, `null` (bỏ xếp) hoặc VẮNG (giữ nguyên). */
   zoneCode: string | null;
+  /** ADR-0253 Đ2.1: mã điểm đến của địa điểm. Gửi lên `POST`/`PUT /api/locations*`: mã điểm đến, hoặc VẮNG (thêm ⇒ mặc định; sửa ⇒ giữ nguyên). */
+  diemDen: string;
   /** Mốc cập nhật cuối — gửi lại làm `expectedUpdatedAt` khi sửa (khoá lạc quan). */
   updatedAt: string;
 }
@@ -1391,6 +1405,15 @@ export interface VungDonDto { code: string; name: string; sortOrder: number; act
 export interface VungDonResponse { zone: VungDonDto }
 export interface LocationListResponse { locations: LocationDto[]; types: LocationTypeDto[]; zones: VungDonDto[] }
 export interface LocationResponse { location: LocationDto }
+
+// ---- Điểm đến (module locations, ADR-0253 Đ1) ----------------------------------
+/** Một điểm đến cho mọi tài khoản nhân viên (`GET /api/diem-den`): chỉ mã, tên, đang bật, mặc định. */
+export interface DiemDenDto { ma: string; ten: string; dangBat: boolean; macDinh: boolean }
+/** Một điểm đến cho màn quản (`GET /api/diem-den/quan`, ô settings.ops). */
+export interface DiemDenQuanDto extends DiemDenDto { thuTu: number; dongThuongHieu: string; khauHieu: string; updatedAt: string }
+export interface DiemDenListResponse { diemDen: DiemDenDto[] }
+export interface DiemDenQuanListResponse { diemDen: DiemDenQuanDto[] }
+export interface DiemDenQuanResponse { diemDen: DiemDenQuanDto }
 
 // ---- Hồ sơ (module parties) --------------------------------------------------
 export type PartyKind = "PERSON" | "ORGANIZATION";
@@ -2136,6 +2159,8 @@ export interface CanhBaoLichDto { loai: string; nhan: string; legId: string | nu
 export interface ChuyenTomTatDto {
   id: string;
   ma: string;
+  /** ADR-0253 Đ2.4: mã điểm đến của chuyến (đặt lúc tạo, không sửa). Màn tra tên qua `GET /api/diem-den`; chỉ hiện khi có từ hai điểm đến. */
+  diemDen: string;
   trangThai: "PLANNED" | "RUNNING" | "ENDED" | "ENDED_INTERRUPTED" | "CANCELLED";
   trangThaiNhan: string;
   version: number;
@@ -2176,6 +2201,8 @@ export interface ChangLichDto {
   legId: string;
   orderId: string;
   maDon: string;
+  /** ADR-0253 Đ2.5: mã điểm đến chụp trên đơn của chặng — bộ lọc điều phối (`BoLoc.diemDen`), chọn chặng cùng điểm đến với chuyến. */
+  diemDen: string;
   tenDichVu: string;
   chieu: "OUT" | "RETURN";
   ngayDon: string;
@@ -3740,22 +3767,30 @@ export interface ThuongMaiDongVanPhong {
   /** Chỉ khi người gọi có `supply.terms.view` VÀ người bán là nhà cung cấp. */
   nhaCungCap?: { tyLeMua: string; giaVon: number };
 }
-export interface ThuongMaiVanPhongDto {
+/**
+ * ADR-0251 Q1.2: phần phí đưa đón của khối đối tác. `phiDon` = Σ phí đưa đón HIỆN HÀNH của đơn (0 = không dòng phí); `traCongTy` = tổng giá đại lý + `phiDon` (hàm `soTraCongTy`,
+ * src/shared/phi-ben-dat.ts — cùng số «Phiếu công nợ với Tour Đảo»); null khi còn dòng thiếu mức hoặc phí của đơn nháp chưa tính được (không cộng nửa vời). Giao diện chỉ
+ * vẽ hai dòng «Phí đưa đón» và «Bạn trả Công ty» / «Đối tác trả Công ty» khi đơn là đơn phí bên đặt trả (`OrderDto.phiBenDatTra`) và có dòng phí; đơn luật cũ giữ khối như cũ.
+ */
+export interface PhanPhiThuongMai { phiDon: number; traCongTy: number | null }
+export interface ThuongMaiVanPhongDto extends PhanPhiThuongMai {
   duKien: boolean; chuaChup: boolean; nguoiHuong: { ten: string } | null;
   dong: ThuongMaiDongVanPhong[]; tong: { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null };
 }
-export interface ThuongMaiDoiTacDto {
+/** Phần dòng + tổng của khối Đối tác — dùng chung cho tính thử trước khi gửi (`TinhThuHoaHongResponse`, có số phí riêng) và khối «Hoa hồng của bạn» của trang đơn. */
+export interface ThuongMaiDoiTacDongTong {
   duKien: boolean; choCongTyCaiMuc: boolean;
   dong: { serviceId: string; ten: string; thanhTien: number; hoaHong: number | null; giaDaiLy: number | null }[];
   tong: { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null };
 }
+export interface ThuongMaiDoiTacDto extends ThuongMaiDoiTacDongTong, PhanPhiThuongMai {}
 export type ThuongMaiResponse = { vanPhong: ThuongMaiVanPhongDto } | { doiTac: ThuongMaiDoiTacDto };
 /**
  * ADR-0243 Đ1, Đ3: `POST /api/orders/tinh-thu` — tính thử hoa hồng của đơn CHƯA gửi (thân như thân lập đơn, không đòi khách), chỉ tài khoản giữ quyền Đối tác, chỉ đọc. Mọi số là dự kiến theo
  * bảng mức hôm nay; chưa biết thì null, không bao giờ 0.
  */
 export interface TinhThuHoaHongResponse {
-  doiTac: ThuongMaiDoiTacDto;        // duKien luôn true
+  doiTac: ThuongMaiDoiTacDongTong;   // duKien luôn true
   phiDon: number | null;             // null = hôm nay đơn không có dòng phí, hoặc phí chưa tính được
   phiChuaTinhDuoc: boolean;          // true = có lượt đón thiếu giá gốc
   traCongTy: number | null;          // tổng giá đại lý + phí; null khi còn thiếu mức hoặc phí chưa tính được

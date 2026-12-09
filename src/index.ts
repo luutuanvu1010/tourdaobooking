@@ -22,7 +22,7 @@ import { accountsModule } from "./modules/accounts";
 import { auditModule, auditStatement, auditToChucStatement, soatTienHangNgay } from "./modules/audit";
 import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAttempts, currentStaff, reserveAttempts } from "./modules/auth";
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
-import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
+import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
 import { receiptModule } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
@@ -36,7 +36,7 @@ import { canBangVeTheoSoKhach, cauChanDuoiSoDaDung, cauGacLoVeTheoDichVu, demLoV
 import { maintenanceBlock, maintenanceModule, type MaintenanceState } from "./modules/maintenance";
 import {
   LY_DO_GO_TEP_CHO, cauChuyenTepCho, cauChuyenTepChoToChuc, cauDongYTuPhieu, cauGhiGiaTriDaXacMinh, cauGhiGiaTriToChuc, cauGoTepCho, cauLienKetNguoiToChuc, cauMoHoSoDangKy, cauMoHoSoToChucDangKy, cauQuanLyToChucDangKy,
-  cauQuanHeGioiThieu, cauXacMinhToChucTuPhieu, cauXacMinhTuPhieu, hanGiuPhienNgay, soNamGiuAnh, partiesModule, tcCheDo, tcQuanLyMo, tcToChucCuaNguoi, cauGacQuanHeCuaTap, cauGacTapHoSo, demQuanHeCuaTap, tapHoSoXoa, cauBoGiuChoLoiMoi, cauDungLoiMoiPhieu, cauThanhVienTuLoiMoi,
+  cauQuanHeGioiThieu, cauXacMinhToChucTuPhieu, cauXacMinhTuPhieu, giayChungNhanHienHanh, hanGiuPhienNgay, soNamGiuAnh, partiesModule, tcCheDo, tcQuanLyMo, tcToChucCuaNguoi, cauGacQuanHeCuaTap, cauGacTapHoSo, demQuanHeCuaTap, tapHoSoXoa, cauBoGiuChoLoiMoi, cauDungLoiMoiPhieu, cauThanhVienTuLoiMoi,
   cauHoSoTaiKhoanRaThungRac, cauHoSoTaiKhoanVaoThungRac, hoSoTrongThungRac, cauGacToChucCuaTap, demToChucCuaTap,
   cauGacLoaiDoiTacParties, demVuongLoaiDoiTacParties, loaiDoiTacTrongThungRac, maLoaiDoiTacDaXoa,
   cauGacDiaDiemParties, demVuongDiaDiemParties, giayToNguoiTrongThungRac, giayToToChucTrongThungRac, maGiayToNguoiDaXoa, maGiayToToChucDaXoa,
@@ -195,18 +195,21 @@ async function loDuyetDangKy(db: D1Database, v: LoDuyetDangKyVao): Promise<LoDuy
   // PHẦN TỔ CHỨC (ADR-0212 Đ6; đợt 2 Task 7). Mã hồ sơ tổ chức mới do parties sinh; mã dòng giấy tờ, dòng xác minh sinh ở đây. Gắn tổ chức CÓ SẴN không bao giờ sinh «người quản lý của»
   // (ADR-0212 Đ5 mục 3, Đ6; ADR-0213 Đ6; chủ 16/11) — không dòng liên kết nào (B2: «Thành viên của» khi có lời mời); tổ chức MỚI ⇒ «Người quản lý của» (mốc B1 Task 13, `tc.lienKet`).
   const tc = v.toChuc ?? null;
+  // ADR-0256 Đ3: phiếu không số GPKD gắn tổ chức CÓ SẴN đã có dòng giấy chứng nhận hiện hành ⇒ không thêm dòng (không bao giờ thay số đang có bằng dòng trống), tệp nối vào dòng đó.
+  const gpkdCoSan = tc && tc.gpkd.number === null && tc.hoSo.kieu === "CO_SAN" ? await giayChungNhanHienHanh(db, tc.hoSo.partyId) : null;
   const toChuc = tc ? (() => {
     const mo = cauMoHoSoToChucDangKy(db, {
       ...base, coSan: tc.hoSo.kieu === "CO_SAN" ? tc.hoSo.partyId : null, roleId: crypto.randomUUID(), roleCode: tc.roleCode, today: v.today,
       org: { displayName: tc.displayName, legalName: tc.legalName, taxCode: tc.taxCode, address: tc.address, invoiceEmail: tc.invoiceEmail },
     });
-    const gpkdId = crypto.randomUUID();
+    // Không số và không có dòng hiện hành để nối ⇒ không dòng GPKD (Danh bạ đòi dòng GPKD có số — CHECK 0103); lệnh gửi phiếu đã chặn ảnh ô GPKD không kèm số.
+    const gpkdId = gpkdCoSan ?? (tc.gpkd.number !== null ? crypto.randomUUID() : null);
     const extraId = tc.giayPhepThem ? crypto.randomUUID() : null;
     const giaTriKhai: Record<string, string | null> = { TEN_PHAP_LY: tc.legalName, MA_SO_THUE: tc.taxCode, DIA_CHI_TO_CHUC: tc.address, EMAIL_HOA_DON: tc.invoiceEmail };
     type MucToChuc = { id: string; loai: "ATTRIBUTE"; ma: string; giaTriKhai: string | null } | { id: string; loai: "DOCUMENT"; docId: string };
     const muc = tc.mucDat.flatMap((m): MucToChuc[] => m.loai === "ATTRIBUTE"
       ? [{ id: crypto.randomUUID(), loai: "ATTRIBUTE" as const, ma: m.ma, giaTriKhai: giaTriKhai[m.ma] ?? null }]
-      : m.ma === "GPKD" ? [{ id: crypto.randomUUID(), loai: "DOCUMENT" as const, docId: gpkdId }] : []);
+      : m.ma === "GPKD" && gpkdId ? [{ id: crypto.randomUUID(), loai: "DOCUMENT" as const, docId: gpkdId }] : []);
     return { partyId: mo.partyId, moStatements: mo.statements, gpkdId, extraId, muc };
   })() : null;
   const [capToChuc, duDoanToChuc] = await Promise.all([
@@ -248,7 +251,7 @@ async function loDuyetDangKy(db: D1Database, v: LoDuyetDangKyVao): Promise<LoDuy
       ...base, partyId: toChuc.partyId, coSan: tc.hoSo.kieu === "CO_SAN", today: v.today,
       legal: { legalName: tc.legalName, taxCode: tc.taxCode, address: tc.address, invoiceEmail: tc.invoiceEmail },
       phone: tc.phone ? { id: crypto.randomUUID(), ...tc.phone } : null,
-      giayTo: [{ id: toChuc.gpkdId, ...tc.gpkd }, ...(tc.giayPhepThem && toChuc.extraId ? [{ id: toChuc.extraId, ...tc.giayPhepThem }] : [])],
+      giayTo: [...(gpkdCoSan || !toChuc.gpkdId ? [] : [{ id: toChuc.gpkdId, ...tc.gpkd }]), ...(tc.giayPhepThem && toChuc.extraId ? [{ id: toChuc.extraId, ...tc.giayPhepThem }] : [])],
     }) : []),
     // 5 — parties: dòng xác minh (người + giờ XÁC MINH).
     ...cauXacMinhTuPhieu(db, { partyId, muc: mucXacMinh, co: v.co, verifiedBy: v.verifiedBy, verifiedAt: v.verifiedAt, tenKhai: v.ten }),
@@ -740,6 +743,8 @@ const APP_OPTIONS: AppOptions = {
     daThuCuaDon: (env, id) => daThuCuaDon(env.DB, id),
     // KHÁCH ĐẶT CỌC TRƯỚC (ADR-0159 Đ1 mục 3; ADR-0024 đ4): `orders` không đọc, không ghi bảng bil_ — billing dựng câu, lô xác nhận của `orders` chạy chung.
     cauCocKhiXacNhan: (env, i) => cauDatCocKhiXacNhan(env.DB, i),
+    // PHÍ ĐƯA ĐÓN BÊN ĐẶT TRẢ (ADR-0251 Q2.2): dòng PHI_DUA_DON của bốn lệnh làm phí đổi — billing dựng câu, lô của orders chạy chung.
+    cauPhiDonTrenSo: (env, i) => cauPhiDonTrenSo(env.DB, i),
     // TRẢ SAU THEO HẠN MỨC (ADR-0168): `orders` không import `billing` — gốc lắp ráp tiêm cổng hạn mức, câu gác phiên bản và hạn trả / nợ của một đơn.
     // ADR-0230 Đ1: đơn kèm mã dịch vụ ⇒ gốc lắp ráp dựng dòng xét «Trả sau theo dịch vụ» từ danh mục ĐÃ GỘP của catalog (billing không import catalog). Danh mục không đọc được ⇒
     // coi như không đủ điều kiện (phía an toàn về tiền); riêng đơn đã chụp loại SERVICE thì trả null (cổng chặn 503, không đoán «hết đủ điều kiện»).

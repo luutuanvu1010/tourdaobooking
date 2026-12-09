@@ -10,5 +10,5 @@ export const DAU_VAN: Readonly<Record<string, DauVanBai>> = {
   "han-muc-tra-sau": {"neo":"7b84ffb4fe51903d","chu":"39ddc9864f9bd73e","ban":"3.71","ngay":"2026-12-06"},
   "xem-no-tra-sau": {"neo":"afb2a8372769575f","chu":"87acc817cf3c3645","ban":"3.71","ngay":"2026-12-06"},
   "giao-dien": {"neo":"b3fbc9ccdc9e616c","chu":"4dcb38e93cd87deb","ban":"3.68","ngay":"2026-12-05"},
-  "phi-don": {"neo":"2e07e994476cdde4","chu":"19bd88ff8bec3e67","ban":"3.53","ngay":"2026-11-30"},
+  "phi-don": {"neo":"67cb1abfd99e6a0c","chu":"8fc11be47ffa034d","ban":"3.83","ngay":"2026-12-09"},
 };

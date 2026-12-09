@@ -45,7 +45,7 @@ import {
   tepChoXoaLyDoPhieu, timPhieuXoaCoTen, tuChoiPhieuXoaStatement, datChoXoaAnhHetGiuStatement, listAnhHetLyDoGiu, type AnhHetGiuRow,
   dauXacMinhTheoHoSo, canXacMinhLaiStatement, chamCuaTaiKhoan, ghiDiaChiTuPhieuStatement, ghiGiayToTuPhieuStatement, ghiNgaySinhTuPhieuStatement, ghiXacMinhTuPhieuStatement, lamMoiHoSoTuPhieuStatement, quyetPhieuStatement, listPhieuCho, listPhieuDaXuLy, soDuCuaPhieuCho, timPhieuChoXet, trungSoHoSoKhac,
   dkGiaTriToChucStatement, dkGiayToToChucStatement, dkLienHeCuaToChucStatement, dkQuanLyToChucStatement, dkXacMinhToChucStatement, type OrgDocInsert,
-  dkGpkdOToChucKhac, dkMstOToChucKhac, dkToChucDeSoTen, dkToChucTheoGpkd, dkToChucTheoMst,
+  dkGpkdHienHanh, dkGpkdOToChucKhac, dkMstOToChucKhac, dkToChucDeSoTen, dkToChucTheoGpkd, dkToChucTheoMst,
   dkDongYStatement, dkGiayToStatement, dkGioiThieuStatement, dkLienHeStatement, dkMoHoSoStatements, dkMoVaiStatement, dkNgaySinhStatement, dkSoCanCuocOHoSoKhac, dkXacMinhStatement, dkXacMinhTenStatement,
   datHoatDongLoaiDoiTacStatement, suaLoaiDoiTacStatement, hoSoMangNhan, openRoleCodesFor, themLoaiDoiTacStatement, ownerCompanyRows, relationshipEnds, renamePersonStatements, reopenRoleStatement, roleRowOf, roleTypeOf, updatePartyStatements, vaiDangMo,
   type BankAccountRow, type BankRow, type GopDocRow, type PartyListRow, type PartyRow, type ContactRow, type PersonDocFull, type PersonDocRow, type PersonDocValues, type RelationshipRow, type RoleRow,
@@ -424,8 +424,10 @@ export async function toChucDichHopLe(db: D1Database, partyId: string): Promise<
  * Kiểm phần tổ chức TRƯỚC lệnh ghi (ADR-0212 Đ5 mục 4): số GPKD đã thuộc tổ chức khác (lưới cuối là trigger một-GPKD-một-tổ-chức); mã số thuế đã ở hồ sơ tổ chức khác chưa gộp. `dich` = hồ sơ
  * được chọn để gắn (null = hồ sơ mới ⇒ mọi hồ sơ là «khác»). Câu báo không nhắc số.
  */
-export async function trungToChucKhac(db: D1Database, v: { gpkdKey: string; taxKey: string | null; dich: string | null }): Promise<{ code: string; message: string } | null> {
-  if (await dkGpkdOToChucKhac(db, v.gpkdKey, v.dich)) {
+/** ADR-0256: mã dòng giấy chứng nhận đăng ký kinh doanh hiện hành của tổ chức `partyId` (null = chưa có) — lô duyệt phiếu không số nối tệp vào đây thay vì thêm dòng trống. */
+export const giayChungNhanHienHanh = (db: D1Database, partyId: string): Promise<string | null> => dkGpkdHienHanh(db, partyId);
+export async function trungToChucKhac(db: D1Database, v: { gpkdKey: string | null; taxKey: string | null; dich: string | null }): Promise<{ code: string; message: string } | null> {
+  if (v.gpkdKey && (await dkGpkdOToChucKhac(db, v.gpkdKey, v.dich))) { // ADR-0256: phiếu không số GPKD ⇒ không có gì để so
     return { code: "org_gpkd_other_org", message: "Số giấy chứng nhận đăng ký kinh doanh của phiếu đã thuộc một hồ sơ tổ chức khác. Hãy gắn vào hồ sơ tổ chức đó, hoặc từ chối phiếu." };
   }
   if (v.taxKey && (await dkMstOToChucKhac(db, v.taxKey, v.dich))) {

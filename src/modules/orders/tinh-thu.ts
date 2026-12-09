@@ -1,7 +1,8 @@
 // ADR-0243 Đ1, Đ3 — tính thử hoa hồng trước khi gửi đơn (route chỉ đọc `POST /api/orders/tinh-thu`, orders/index.ts). Không công thức thứ hai: bản chụp dự kiến đi qua `docBangChoChup` +
 // `chupDon` như lệnh Xác nhận và đơn nháp; tiền dòng qua `tienChoHoaHong`; DTO qua `dungThuongMai`; phí đưa đón qua `tinhPhiNhap` (route gọi). Không ghi dòng nào.
 import { chupDon, docBangChoChup } from "../pricing";
-import type { ThuongMaiDoiTacDto, TinhThuHoaHongResponse } from "../../shared/contracts.ts";
+import type { ThuongMaiDoiTacDongTong, TinhThuHoaHongResponse } from "../../shared/contracts.ts";
+import { soTraCongTy } from "../../shared/phi-ben-dat.ts";
 import type { PhiNhap } from "./phi-don-don.ts";
 import type { ValidOrder } from "./rules.ts";
 import type { PhanThuongMai } from "./thuong-mai.ts";
@@ -23,7 +24,7 @@ export async function chupThuTheoThan(db: D1Database, services: ValidOrder["serv
  * Phản hồi tính thử (ADR-0243 Đ3) — chưa biết thì không bao giờ 0: lượt đón thiếu giá gốc ⇒ `phiChuaTinhDuoc`, phí và «Bạn trả Công ty» null; phí chưa áp / không đưa đón ⇒ không dòng phí
  * (`phiDon` null); còn dịch vụ thiếu mức ⇒ «Bạn trả Công ty» null. `doiTac` chép từng trường (danh sách trắng — không tỷ lệ, không giá vốn).
  */
-export function dungTinhThu(v: { doiTac: ThuongMaiDoiTacDto; phi: Pick<PhiNhap, "apDung" | "tong" | "thieu"> }): TinhThuHoaHongResponse {
+export function dungTinhThu(v: { doiTac: ThuongMaiDoiTacDongTong; phi: Pick<PhiNhap, "apDung" | "tong" | "thieu"> }): TinhThuHoaHongResponse {
   const phiChuaTinhDuoc = v.phi.apDung && v.phi.thieu.length > 0;
   const phiDon = !v.phi.apDung || phiChuaTinhDuoc ? null : v.phi.tong;
   const d = v.doiTac;
@@ -35,6 +36,6 @@ export function dungTinhThu(v: { doiTac: ThuongMaiDoiTacDto; phi: Pick<PhiNhap, 
     },
     phiDon,
     phiChuaTinhDuoc,
-    traCongTy: d.tong.giaDaiLy === null || phiChuaTinhDuoc ? null : d.tong.giaDaiLy + (phiDon ?? 0),
+    traCongTy: soTraCongTy(d.tong.giaDaiLy, phiChuaTinhDuoc ? null : (phiDon ?? 0)),
   };
 }

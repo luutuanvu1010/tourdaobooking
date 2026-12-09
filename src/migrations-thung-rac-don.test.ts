@@ -657,7 +657,7 @@ function cauDoiBenDat(): string {
   const benDat = /const BOOKER_VALUE = `([\s\S]*?)`;/.exec(ma)?.[1];
   const cau = /`(UPDATE orders SET customer_name = \?, customer_phone = \?, booker_party_id = \$\{BOOKER_VALUE\}[\s\S]*?)`/.exec(ma)?.[1];
   assert.ok(benDat && cau, "không tìm thấy câu «Đổi bên đặt» (changeBooker) ở orders/repository.ts — đổi khuôn tìm của bài này");
-  // ADR-0250 Đ4: hai vế chụp lại dấu dựng bằng `benDatLaDoiTacSql("n.pid")` — thay đúng chuỗi hàm sinh.
+  // ADR-0250 Đ4 + ADR-0251 Q1.4: ba vế (chụp lại hai dấu, gác phí đưa đón) dựng bằng `benDatLaDoiTacSql("n.pid")` — thay đúng chuỗi hàm sinh.
   return cau.replaceAll("${BOOKER_VALUE}", benDat).replaceAll('${benDatLaDoiTacSql("n.pid")}', benDatLaDoiTacSql("n.pid"));
 }
 
@@ -669,8 +669,8 @@ test("«Đổi bên đặt» (nguyên câu changeBooker, tên / SĐT / tư cách
   const doi = (o: string) => {
     const r = one<{ customer_name: string; customer_phone: string; updated_at: string }>(db, "SELECT customer_name, customer_phone, updated_at FROM orders WHERE id = ?", o);
     // Thứ tự tham số đúng .bind(...) của changeBooker: tên, SĐT, bên đặt (BOOKER_VALUE), giờ sửa, xoá tư cách ×2, bên đặt (partner_cash_only), bên đặt (booker_partner_snapshot
-    // — ADR-0250), đơn, mốc cũ, bên đặt ×2.
-    return run(db, sql, r.customer_name, r.customer_phone, b, AT2, 0, 0, b, b, o, r.updated_at, b, b);
+    // — ADR-0250), đơn, mốc cũ, bên đặt ×2, bên đặt (vế gác phí đưa đón ADR-0251 Q1.4).
+    return run(db, sql, r.customer_name, r.customer_phone, b, AT2, 0, 0, b, b, o, r.updated_at, b, b, b);
   };
   const song = donNhap(db);
   const xoa = donNhap(db);

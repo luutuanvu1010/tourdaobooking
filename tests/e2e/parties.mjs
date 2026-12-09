@@ -16,7 +16,7 @@ assert.equal(r.status, 200);
 // ADR-0018: meta trả MỌI loại vai (kể cả vai cũ đã ngưng) kèm nhóm và trạng thái; vai nội bộ/bên ngoài chỉ gán ở trang Nhân viên.
 // Loại đối tác do Kế toán thêm (ADR-0117: mã `LD_…`, partnerLabel = true) có thể đã do kịch bản chạy TRƯỚC trên cùng D1 của phần tạo ra (16/11, lượt
 // 43836327847: `phi-don-xac-nhan` tạo hai loại, `parties` cùng phần 12 ⇒ đỏ). Chỉ so loại CÓ SẴN; loại thêm thì phải đúng dạng `LD_…`.
-// ADR-0250 Đ1 (migration 0208): loại đối tác «Khách lẻ» mã cố định LD_MUA_MOI gieo sẵn — là loại đối tác (partnerLabel) có sẵn, không theo khuôn mã sinh của Kế toán.
+// ADR-0250 Đ1 (migration 0225): loại đối tác «Khách lẻ» mã cố định LD_MUA_MOI gieo sẵn — là loại đối tác (partnerLabel) có sẵn, không theo khuôn mã sinh của Kế toán.
 assert.deepEqual(r.body.roleTypes.find((t) => t.code === "LD_MUA_MOI"), { code: "LD_MUA_MOI", name: "Khách lẻ", group: "OTHER", active: true, partnerLabel: true });
 const loaiThem = r.body.roleTypes.filter((t) => t.partnerLabel === true && t.code !== "LD_MUA_MOI");
 for (const t of loaiThem) assert.match(t.code, /^LD_[A-Z]{8}$/, `loại đối tác thêm phải mang mã LD_…: ${t.code}`);

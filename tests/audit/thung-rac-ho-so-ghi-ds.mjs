@@ -347,6 +347,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/dispatch/han-muc-tu-choi/chinh-sach": CAI_DAT,
   "POST /api/kenh-thu-doi-tac": CAI_DAT,
   "POST /api/location-zones": CAI_DAT,
+  "POST /api/diem-den": CAI_DAT, // ADR-0253 Đ1
   "POST /api/locations": CAI_DAT,
   "POST /api/parties/chinh-sach-rieng-tu": CAI_DAT,
   "POST /api/parties/document-types": CAI_DAT,
@@ -409,6 +410,7 @@ export const KHONG_CHAM_HO_SO = {
   "PUT /api/catalog/groups/:code/dac-diem/:attr": CAI_DAT,
   "PUT /api/giao-dien": CAI_DAT,
   "PUT /api/location-zones/:code": CAI_DAT,
+  "PUT /api/diem-den/:ma": CAI_DAT, // ADR-0253 Đ1
   "PUT /api/locations/:id": CAI_DAT,
   // ADR-0247 (gói NỀN): Xoá / Khôi phục địa điểm theo mã địa điểm — thân chỉ có lý do, không nhận hồ sơ / tài khoản nào; vai của hồ sơ gắn địa điểm CHẶN lệnh Xoá, không bị sửa
   "POST /api/locations/:id/khoi-phuc": CAI_DAT,

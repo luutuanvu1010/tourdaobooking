@@ -22,12 +22,14 @@ const THIEU_BAN_CHUP = (o: string): string =>
 const GIAO_STATE = defineSql(
   "orders",
   "giao_state",
-  `SELECT o.id, o.status, o.staff_id, o.updated_at, o.delivered_at, o.delivered_by, o.completed_at, o.completed_by, o.booker_party_id, o.discount, o.total,
+  `SELECT o.id, o.status, o.staff_id, o.updated_at, o.delivered_at, o.delivered_by, o.completed_at, o.completed_by, o.booker_party_id, o.discount, o.total, o.transfer_fee_on_booker,
      COALESCE((SELECT MAX(a.seq) FROM order_money_adjustment a WHERE a.order_id = o.id), 0) AS adj_seq
    FROM orders o WHERE o.id = ?1`,
 );
 export interface GiaoStateRow {
   id: string;
+  /** ADR-0251: dấu «phí đưa đón do bên đặt trả» (0 / 1 / NULL) — phải thu của khách không gồm phí khi 1. */
+  transfer_fee_on_booker: number | null;
   status: "draft" | "confirmed" | "cancelled";
   staff_id: string;
   updated_at: string;
@@ -52,7 +54,7 @@ export async function serviceDates(db: D1Database, orderId: string): Promise<{ n
 const MONEY_BASE_MANY = defineSql(
   "orders",
   "money_base_many",
-  `SELECT o.id, o.status, o.discount, o.total, o.delivered_at, o.completed_at,
+  `SELECT o.id, o.status, o.discount, o.total, o.transfer_fee_on_booker, o.delivered_at, o.completed_at,
      (SELECT MIN(s.depart_date) FROM order_service s WHERE s.order_id = o.id AND s.depart_date IS NOT NULL) AS earliest_depart
    FROM orders o WHERE o.id IN (SELECT value FROM json_each(?1))`,
 );
@@ -61,6 +63,8 @@ export interface MoneyBaseRow {
   status: "draft" | "confirmed" | "cancelled";
   discount: number;
   total: number;
+  /** ADR-0251: dấu «phí đưa đón do bên đặt trả» (0 / 1 / NULL). */
+  transfer_fee_on_booker: number | null;
   delivered_at: string | null;
   completed_at: string | null;
   earliest_depart: string | null;

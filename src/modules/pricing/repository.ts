@@ -307,7 +307,7 @@ export const openRolesOf = async (db: D1Database, partyId: string) => (await db.
 /**
  * ADR-0250 (phán quyết B3-R13): vai đang mở của bên đặt CỘNG loại đối tác `vaiSeCo` mà CHÍNH lô lưu đơn sắp mở cho hồ sơ (tạo hồ sơ người mua mới, hoặc gắn thêm loại «Khách lẻ»)
  * — các luật đọc cơ sở dữ liệu TRƯỚC lô (luật «không bán», trần giảm giá theo hoa hồng, phí đưa đón theo cấp) tính như hồ sơ đã mang loại đó. `vaiSeCo` chỉ là mã loại đối tác
- * (nhóm OTHER, cờ loại đối tác — như dòng gieo của migration 0208); `partyId` null hoặc hồ sơ chưa có ⇒ chỉ vai sẽ có. Không có `vaiSeCo` ⇒ y như `openRolesOf`.
+ * (nhóm OTHER, cờ loại đối tác — như dòng gieo của migration 0225); `partyId` null hoặc hồ sơ chưa có ⇒ chỉ vai sẽ có. Không có `vaiSeCo` ⇒ y như `openRolesOf`.
  */
 export async function vaiMoKemSeCo(db: D1Database, partyId: string | null, vaiSeCo: string | null | undefined) {
   const vai = partyId ? await openRolesOf(db, partyId) : [];

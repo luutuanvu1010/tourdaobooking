@@ -167,6 +167,7 @@ export interface LenhTaoChuyen extends LenhChung {
   chuyen: {
     id: string; ma: string; xeId: string; chuXePartyId: string; ngayChay: string; batDauMs: number; ketThucMs: number; nghiChup: number; nghiPhaLeLyDo: string | null;
     /** ADR-0057 C2a: cờ xe thuê (`phanLoaiThue`). */ thue: 0 | 1; /** ADR-0057 C2: tuyến (nhãn tra giá). */ tuyen: string | null;
+    /** ADR-0253 Đ2.4: điểm đến của chuyến — route đã chốt (thân vắng ⇒ mặc định; mã có trong danh sách). */ diemDen: string;
   };
   taiXePartyId: string;
   policyId: string | null;
@@ -180,7 +181,7 @@ export function loTaoChuyen(db: D1Database, l: LenhTaoChuyen): CauCoNhan[] {
   const c = l.chuyen;
   const cp = cauChiPhi(db, l, c.id, l.chiPhi);
   return [
-    { nhan: "CONG", stmt: db.prepare(TRIP_INSERT).bind(c.id, c.ma, c.xeId, c.chuXePartyId, c.ngayChay, c.batDauMs, c.ketThucMs, c.nghiChup, c.nghiPhaLeLyDo, l.cmd, l.lucIso, l.nguoiId, c.thue, c.tuyen) },
+    { nhan: "CONG", stmt: db.prepare(TRIP_INSERT).bind(c.id, c.ma, c.xeId, c.chuXePartyId, c.ngayChay, c.batDauMs, c.ketThucMs, c.nghiChup, c.nghiPhaLeLyDo, l.cmd, l.lucIso, l.nguoiId, c.thue, c.tuyen, c.diemDen) },
     nhatKy(db, l, "trip_created", c.id, l.detail),
     suKien(db, l, { tripId: c.id, loai: "CREATED", phaLe: l.phaLeNghi, policyId: l.policyId }),
     ghi(db.prepare(DRIVER_INSERT).bind(crypto.randomUUID(), c.id, l.taiXePartyId, l.cmd, l.lucIso, l.nguoiId)),

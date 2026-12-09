@@ -10,7 +10,7 @@
 // GIỚI HẠN (đọc trước khi tin): kiểm này bắt DỮ LIỆU lệch mã (SQL chạy tay, lô ghi chen giữa, trigger bị gỡ), KHÔNG bắt mã tính sai — mã sai thì cả lô lẫn kiểm cùng sai
 // (việc của sổ vàng). Phép GHÉP tiền dòng ở đây là bản chép của `tienChoHoaHong` + `loadOrderView` (chỉ ghép, không có phép tính tiền riêng); hai chỗ đó đổi cách ghép
 // thì kiểm này báo lệch ngay (báo to, không im lặng). Hàng rào K-A-3 (src/hoa-hong-mot-nguon.test.ts) không quét `scripts/` — tệp này KHÔNG nhân / chia tỷ lệ nào.
-import { effectiveMoney, effectiveService, parseAdjustmentAfter } from "../src/modules/orders/money-adjustment.ts";
+import { effectiveMoney, effectiveService, parseAdjustmentAfter, phiHieuLuc } from "../src/modules/orders/money-adjustment.ts";
 import { banChupTuDb, chuaCoBanChup, coNguoiHuongDon, tongHoaHongDon } from "../src/modules/orders/thuong-mai.ts";
 import { discountWithinCap } from "../src/modules/orders/price-guards.ts";
 import { soKhachTinhHoaHong } from "../src/modules/pricing/rules.ts";
@@ -187,4 +187,27 @@ export function dsRORDDC1(rows) {
     if (vuotLucXacNhan && vuotHienHanh) vp.push(dongDon[0].ma_don);
   }
   return vp;
+}
+
+/**
+ * R-BIL-PD-1 (ADR-0251 Q2.4; bản 4 Task 7): mỗi đơn dấu 1 — tổng ròng dòng PHI_DUA_DON giữa từng hồ sơ và Công ty (bên nợ Công ty cộng, Công ty nợ trừ) phải bằng: phí hiện hành
+ * với bên đặt HIỆN TẠI (0 nếu đơn huỷ), 0 với mọi hồ sơ khác (bên đặt cũ sau «Đổi khách» — B4-R14). Phí hiện hành = `phiHieuLuc` (CHÍNH hàm của máy chủ, `loadOrderView`) trên dòng phí
+ * đã lưu + số khách của dòng điều chỉnh gần nhất. Đơn không có bên đặt mà phí > 0 cũng là vi phạm (phí không ai nợ — B4-R10). Đếm ĐƠN lệch. Cột: don, tt, ben, sau, phi, so, ct.
+ */
+export function demRBilPd1(rows) {
+  let n = 0;
+  for (const r of rows) {
+    const ct = new Set(docJson(r.ct, []));
+    const dong = docJson(r.phi, []).map(([serviceId, kind, returnPax, quantity, unitPrice, lineTotal]) => ({ serviceId, kind, returnPax, quantity, unitPrice, lineTotal }));
+    const phi = r.tt === "cancelled" ? 0 : phiHieuLuc(dong, r.sau ? parseAdjustmentAfter(r.sau) : []).tong;
+    const rong = new Map();
+    for (const [no, co, so] of docJson(r.so, [])) {
+      if (ct.has(co) && !ct.has(no)) rong.set(no, (rong.get(no) ?? 0) + so);
+      else if (ct.has(no) && !ct.has(co)) rong.set(co, (rong.get(co) ?? 0) - so);
+    }
+    const ben = r.ben ?? null;
+    const lech = (ben === null && phi !== 0) || (ben !== null && (rong.get(ben) ?? 0) !== phi) || [...rong].some(([p, v]) => p !== ben && v !== 0);
+    if (lech) n++;
+  }
+  return n;
 }

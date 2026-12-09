@@ -28,7 +28,7 @@ import { DIEU_KIEN_DON_CON_SONG } from "./thung-rac-repo.ts";
 export function benDatLaDoiTacSql(cot: string): string {
   return `(EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = ${cot}) AND ${cot} NOT IN (SELECT party_id FROM v_pty_owner_company))`;
 }
-/** «Đơn đối tác» của đơn bí danh `a`: đơn đã rời nháp đọc dấu chụp `booker_partner_snapshot` (migration 0208), đơn nháp (dấu NULL) đọc vai hiện tại. */
+/** «Đơn đối tác» của đơn bí danh `a`: đơn đã rời nháp đọc dấu chụp `booker_partner_snapshot` (migration 0225), đơn nháp (dấu NULL) đọc vai hiện tại. */
 export function donDoiTacSql(a: string): string {
   return `COALESCE(${a}.booker_partner_snapshot, ${benDatLaDoiTacSql(`${a}.booker_party_id`)})`;
 }
@@ -506,15 +506,31 @@ export async function legDatGapByOrder(db: D1Database, orderId: string): Promise
  */
 // ADR-0225 Đ2 (đề xuất; migration 0184): câu xác nhận chụp dấu «đơn đối tác chỉ thu hộ tiền mặt» — 1 khi đơn do tài khoản giữ quyền Đối tác lập (dấu kênh thu khác NULL) HOẶC
 // bên đặt là đối tác được hưởng (MỘT định nghĩa `benDatLaDoiTacSql` — ADR-0250 Đ4). Trigger 0184 chỉ cho NULL → giá trị trong câu này.
-// ADR-0250 Đ4 (migration 0208): cùng câu chụp dấu «đơn đối tác» `booker_partner_snapshot` theo cùng định nghĩa; trigger 0208 chỉ cho NULL → giá trị trong câu này
+// ADR-0250 Đ4 (migration 0225): cùng câu chụp dấu «đơn đối tác» `booker_partner_snapshot` theo cùng định nghĩa; trigger 0225 chỉ cho NULL → giá trị trong câu này
 // (và «Đổi khách» chụp lại 0 ↔ 1). Các nơi đọc «đơn đối tác» đọc dấu này với đơn đã rời nháp (`donDoiTacSql`). Bài tĩnh: src/ben-dat-la-doi-tac-mot-dinh-nghia.test.ts.
 // ADR-0250 Đ3 (lớp cơ sở dữ liệu): WHERE đòi bên đặt là đối tác được hưởng (cùng định nghĩa) — chạy thẳng câu cho nháp không bên đặt thì 0 dòng (bài phai-co-doi-tac.test.ts ca (b)).
+/**
+ * Vị từ SQL «hồ sơ `cot` đang mang vai được hưởng hoa hồng» của ADR-0251 — dùng cho cột `booker_huong` của `ORDER_SELECT`, câu đọc theo hồ sơ `benDatHuong` và dấu
+ * `transfer_fee_on_booker` của câu xác nhận (Q1.1). ADR-0251 Q1.1 dặn «khi bản 3 vào thì dùng chung một hàm SQL»: nay là CHÍNH `benDatLaDoiTacSql` (ADR-0250 Đ4, có vế loại
+ * Công ty chủ — ADR-0251 Q1.1 cũng ghi dấu 0 khi bên đặt là Công ty chủ). Vị từ nhắc `cot` HAI lần: tham số `?` phải bọc `(SELECT … FROM (SELECT ? AS pid) n)`.
+ * Máy chủ quyết dấu trước lô (`chuanBiPhiDonXacNhan`) bằng cùng vị từ, trigger khớp tạm tính (0224) huỷ lô nếu vai đổi chen giữa.
+ */
+export const VE_BEN_DAT_HUONG = (cot: string): string => benDatLaDoiTacSql(cot);
+/** Hồ sơ `partyId` (bên đặt sẽ ghi — lập đơn, lưu nháp, đổi bên đặt) có đang là đối tác được hưởng không — CHÍNH `hoSoLaDoiTac`. `null` (không bên đặt / hồ sơ mới chưa có) ⇒ false.
+ * Hồ sơ mà chính lô sắp mở loại «Khách lẻ» (ADR-0250 B3-R13) chưa mang vai: nơi gọi tự cộng `seCo !== null`. */
+export async function benDatHuong(db: D1Database, partyId: string | null): Promise<boolean> {
+  return partyId === null ? false : hoSoLaDoiTac(db, partyId);
+}
+
+// ADR-0251 Q1.1 (bản 4): câu xác nhận ghi MỘT lần dấu `transfer_fee_on_booker` = 1 ⟺ bên đặt lúc xác nhận là đối tác được hưởng (vị từ `VE_BEN_DAT_HUONG`, KHÔNG gồm vế
+// «đơn do tài khoản Đối tác lập» của partner_cash_only — Q1.7). Trigger 0224 chỉ cho NULL → giá trị trong câu này.
 const ORDER_CONFIRM = defineSql(
   "orders",
   "order_confirm",
   `UPDATE orders SET status = 'confirmed', updated_at = ?1, confirmed_at = ?1,
      partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${benDatLaDoiTacSql("orders.booker_party_id")}),
-     booker_partner_snapshot = ${benDatLaDoiTacSql("orders.booker_party_id")}
+     booker_partner_snapshot = ${benDatLaDoiTacSql("orders.booker_party_id")},
+     transfer_fee_on_booker = ${VE_BEN_DAT_HUONG("orders.booker_party_id")}
    WHERE id = ?2 AND status = 'draft' AND updated_at = ?6
      AND ${benDatLaDoiTacSql("orders.booker_party_id")}
      AND EXISTS (SELECT 1 FROM order_service WHERE order_id = orders.id)
@@ -728,7 +744,7 @@ const LEG_LICH_CHUNG = defineSql(
   `SELECT l.id, l.order_id, o.order_code, s.id AS service_id, s.name AS service_name, l.direction, l.pickup_date, l.pickup_time,
      l.pickup_location_id, l.pickup_place, COALESCE(pl.name, l.pickup_place) AS noi_don,
      l.dropoff_location_id, l.dropoff_place, COALESCE(dl.name, l.dropoff_place) AS noi_tra,
-     l.short_notice_reason IS NOT NULL AS dat_gap, l.flight_code, l.pax_override, l.exclusive_vehicle, l.min_vehicle_seats, o.manifest_exempt
+     l.short_notice_reason IS NOT NULL AS dat_gap, l.flight_code, l.pax_override, l.exclusive_vehicle, l.min_vehicle_seats, o.manifest_exempt, o.destination_code
    FROM ord_transfer_leg l
    JOIN orders o ON o.id = l.order_id
    JOIN order_service s ON s.id = l.order_service_id
@@ -761,6 +777,8 @@ export interface LegLichChungRow {
   min_vehicle_seats: number | null;
   /** Dấu miễn danh sách khách của ĐƠN (`orders.manifest_exempt`, ADR-0154 Đ3 → khoá `mienDanhSach`): chụp lúc lập đơn, không đổi sau đó. Chỉ cờ 0 / 1. */
   manifest_exempt: number;
+  /** Điểm đến CHỤP trên đơn (0223, ADR-0253 Đ2.4 → khoá `diemDen`). */
+  destination_code: string;
 }
 export async function legLichChungRows(db: D1Database, tuNgay: string, denNgay: string): Promise<LegLichChungRow[]> {
   return (await db.prepare(LEG_LICH_CHUNG).bind(tuNgay, denNgay).all<LegLichChungRow>()).results;
@@ -1245,4 +1263,30 @@ const CK_NHOM = defineSql("orders", "checkin_service_groups", `SELECT catalog_co
 export async function nhomHienHanhChoCheckin(db: D1Database): Promise<Map<string, string | null>> {
   const r = (await db.prepare(CK_NHOM).all<{ catalog_code: string; group_code: string | null }>()).results;
   return new Map(r.map((x) => [x.catalog_code, x.group_code]));
+}
+
+// ---- Điểm đến (ADR-0253 Đ2.4, Đ2.5 — phần ba bản 1, Task 3) -------------------------------------------------------------------------------------
+/** Điểm đến của MỌI dịch vụ danh mục — nguồn DUY NHẤT là view công bố `v_ctl_service_destination` của catalog (không tự nối nhóm với điểm đến). */
+const DD_DICH_VU = defineSql("orders", "destination_by_service", `SELECT catalog_code, destination_code FROM v_ctl_service_destination`);
+export async function diemDenTheoDichVu(db: D1Database): Promise<Map<string, string>> {
+  const r = (await db.prepare(DD_DICH_VU).all<{ catalog_code: string; destination_code: string }>()).results;
+  return new Map(r.map((x) => [x.catalog_code, x.destination_code] as const));
+}
+/** Điểm đến ĐANG LƯU của một đơn (bản chụp lúc lập); đơn không có ⇒ null. */
+const DD_CUA_DON = defineSql("orders", "destination_of_order", `SELECT destination_code FROM orders WHERE id = ?1`);
+export async function diemDenCuaDon(db: D1Database, orderId: string): Promise<string | null> {
+  return (await db.prepare(DD_CUA_DON).bind(orderId).first<{ destination_code: string }>())?.destination_code ?? null;
+}
+/** Tên hai điểm đến (trước, sau) qua view công bố `v_loc_destination` — nhật ký «updated» khi nháp đổi điểm đến ghi TÊN (ADR-0253, khuôn nhật ký nhóm / địa điểm). Mã lạ: vắng. */
+const TEN_HAI_DD = defineSql("orders", "destination_names_pair", `SELECT code, name FROM v_loc_destination WHERE code IN (?1, ?2)`);
+export async function tenHaiDiemDen(db: D1Database, truoc: string, sau: string): Promise<Map<string, string>> {
+  const r = (await db.prepare(TEN_HAI_DD).bind(truoc, sau).all<{ code: string; name: string }>()).results;
+  return new Map(r.map((x) => [x.code, x.name] as const));
+}
+/** Điểm đến của các đơn theo id (mảng JSON ở ?1) — lọc hàng chờ nhận, chặng lịch chung. Id lạ: không dòng. */
+const DD_CUA_CAC_DON = defineSql("orders", "destination_of_orders", `SELECT id, destination_code FROM orders WHERE id IN (SELECT value FROM json_each(?1))`);
+export async function diemDenCuaCacDon(db: D1Database, ids: readonly string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const r = (await db.prepare(DD_CUA_CAC_DON).bind(JSON.stringify(ids)).all<{ id: string; destination_code: string }>()).results;
+  return new Map(r.map((x) => [x.id, x.destination_code] as const));
 }

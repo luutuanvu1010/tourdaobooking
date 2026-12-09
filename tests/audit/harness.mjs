@@ -17,7 +17,7 @@ const MIG = `${ROOT}/migrations/`;
 /** Dựng THẲNG một CSDL mới từ migrations/*.sql (chậm: ~0,4–1 giây cho ~150 tệp). Chỉ dùng để dựng bản mẫu, và cho bài khoá bản mẫu so với nó. */
 /**
  * ADR-0250, phán quyết B3-R19: lúc xác nhận của «đơn khách lẻ kiểu cũ» dựng bằng SQL = MỘT GIÂY TRƯỚC mốc `R-ORD-BD1` (đúng nghĩa «đơn xác nhận trước bản 3»), để kiểm dữ liệu
- * R-ORD-BD1 không coi đơn dựng là đơn mới thiếu đối tác. Không có mốc (CSDL dựng trước 0208) ⇒ `duPhong` (biểu thức SQL). Dùng cho CẢ «cách dựng thứ hai» (xác nhận qua route rồi
+ * R-ORD-BD1 không coi đơn dựng là đơn mới thiếu đối tác. Không có mốc (CSDL dựng trước 0225) ⇒ `duPhong` (biểu thức SQL). Dùng cho CẢ «cách dựng thứ hai» (xác nhận qua route rồi
  * SQL gỡ bên đặt, hai dấu về 0): ghi `confirmed_at = ${truocMocBd1("confirmed_at")}` cùng câu.
  */
 export const truocMocBd1 = (duPhong) =>
@@ -606,7 +606,7 @@ export function world(tuyChon = {}) {
   /**
    * ADR-0250: biến một NHÁP có sẵn (lập qua route, hoặc chèn SQL như `nhap(w, null)` của các khung) thành «ĐƠN KHÁCH LẺ KIỂU CŨ» ĐÃ XÁC NHẬN — như đơn xác nhận trước bản 3: không bên đặt,
    * dấu «đơn đối tác» 0, dấu «chỉ thu hộ tiền mặt» 0. Từ bản 3 không lối nào của API sinh được đơn này (lưu thiếu đối tác 400; câu xác nhận đòi bên đặt là đối tác), nên gỡ bên đặt và
-   * xác nhận bằng MỘT câu SQL (trigger 0184 / 0208 chỉ cho NULL → giá trị trong câu draft → confirmed), rồi `keToan` (nếu có) «Chụp bù» qua route thật ⇒ bản chụp NONE như lúc xác nhận
+   * xác nhận bằng MỘT câu SQL (trigger 0184 / 0225 chỉ cho NULL → giá trị trong câu draft → confirmed), rồi `keToan` (nếu có) «Chụp bù» qua route thật ⇒ bản chụp NONE như lúc xác nhận
    * đơn khách lẻ cũ. Thiếu so với đường xác nhận thật: không vé, không chuyến, không khoản thu đặt cọc, không dòng nhật ký `confirmed`. Trả phản hồi chụp bù (hoặc null).
    */
   async function xacNhanKhachLeCu(id, keToan = null) {

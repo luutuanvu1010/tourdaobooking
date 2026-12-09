@@ -170,7 +170,7 @@ test("ADR-0058 Đ5: nhóm đang TẮT → dịch vụ của nó groupCode null �
   assert.ok(ttb, "danh sách quản trị có cả nhóm tắt");
   assert.equal(ttb.active, false);
   assert.equal(ttb.soDichVu, 1);
-  assert.deepEqual(Object.keys(ttb).sort(), ["active", "code", "name", "soDichVu", "sortOrder", "transferEnabled", "updatedAt"]);
+  assert.deepEqual(Object.keys(ttb).sort(), ["active", "code", "diemDen", "laNhomThueXe", "name", "soDichVu", "sortOrder", "transferEnabled", "updatedAt"]);
   assert.equal(adm.json.groups.length, 14, "đủ 14 nhóm gieo");
   assert.equal(adm.json.items.find((i: any) => i.code === "PHAO").groupCode, "TTB", "quản trị thấy nhóm hiện hành thật (kể cả nhóm tắt)");
   assert.equal(adm.json.items.find((i: any) => i.code === "AN").groupCode, null);

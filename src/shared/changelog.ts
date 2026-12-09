@@ -17,16 +17,68 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
-    // ADR-0250 (chủ duyệt 09/12 «Duyệt ADR-0250»), bản 3 lát A + B của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0208 ⇒ cần triển khai, bật bảo trì trước; ngay sau
-    // khi áp, gán cấp và mức «mọi dịch vụ» cho «Khách lẻ» rồi mới tắt bảo trì (runbook ở docs/HANDOFF-N1.md). Số 3.83 TẠM (sau 3.82 của bản chính lúc soạn, 09/12): đổi số và ngày
-    // lúc nhập nếu bản khác vào trước.
-    version: "3.83",
-    date: "2026-12-09",
+    // ADR-0250 (chủ duyệt 09/12 «Duyệt ADR-0250»), bản 3 lát A + B của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0225 (soạn là 0208; đổi số lúc gộp sau 0224)
+    // ⇒ cần triển khai, bật bảo trì trước; ngay sau khi áp, gán cấp và mức «mọi dịch vụ» cho «Khách lẻ» rồi mới tắt bảo trì (runbook ở docs/HANDOFF-N1.md). Số 3.88: lúc soạn
+    // đặt 3.83; các bản 3.83–3.87 vào bản chính trước nên đổi số lúc gộp (sau 3.87 phí đưa đón). Bước A.0 đặt lại số và ngày nếu nhánh khác nhập trước.
+    version: "3.88",
+    date: "2026-12-10",
     items: [
       { kind: "doi", text: "Mọi đơn mới cần một đối tác đứng tên. Màn Tạo đơn và bảng «Đổi khách» chỉ còn một ô «Đối tác», không còn công tắc «Khách lẻ / Qua đối tác»." },
       { kind: "moi", text: "Người mua lần đầu: chạm «＋ Thêm đối tác mới», điền tên và số; khi lưu, Nền tảng tạo hồ sơ mang vai «Khách lẻ», số đã có hồ sơ thì dùng lại." },
       { kind: "moi", text: "Chọn đối tác xong, tên và số khách tự điền; ô đã sửa tay thì giữ, có nút «Điền lại theo đối tác». Hồ sơ nhận số điện thoại nước ngoài dạng +mã nước." },
       { kind: "doi", text: "Đơn đã xác nhận giữ nguyên là đơn đối tác hay không như lúc xác nhận, kể cả khi hồ sơ được gắn hay gỡ vai đối tác về sau." },
+    ],
+  },
+  {
+    // ADR-0251 (chủ duyệt 09/12 «ok»), bản 4 lát C của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0224 (cột dấu, dựng lại trigger tiền, loại dòng sổ mới, viết lại
+    // tổng của nháp có đối tác) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. Số TẠM (3.83 lúc soạn, 3.84 sau khi bản dấu «*» giữ 3.83; «Điểm đến» bản 1 nhập trước thì đổi 3.85) (sau 3.82 của bản chính lúc soạn 09/12): bước A.0 đặt lại số và ngày lúc nhập nếu nhánh khác nhập trước.
+    version: "3.87",
+    date: "2026-12-10",
+    items: [
+      { kind: "doi", text: "Đơn có đối tác đứng tên: phí đưa đón không còn nằm trong tổng tiền của khách, biên nhận và ảnh gửi khách; khách chỉ trả giá bán lẻ." },
+      { kind: "moi", text: "Phí đưa đón của đơn đó do đối tác trả Công ty: khối hoa hồng ở trang đơn có «Phí đưa đón» và «Bạn trả Công ty», bằng số trên phiếu công nợ." },
+      { kind: "doi", text: "Đối tác nộp tiền cho Công ty được gồm cả phí đưa đón; công nợ về 0 khi nộp đủ. Đơn xác nhận trước bản này giữ nguyên mọi số." },
+    ],
+  },
+  {
+    // ADR-0253 (trục «Điểm đến», phần ba bản 1; chủ duyệt 9/12). CÓ MIGRATION 0222, 0223 (soạn là 0214, 0215; đổi số lúc gộp sau 0221) ⇒ lần triển khai có bước áp thay đổi dữ liệu; cần triển khai.
+    // Số 3.86: lúc soạn đặt 3.83; bản dấu «*» (3.83), ADR-0255 (3.84), ADR-0256 (3.85) vào bản chính trước (9/12) nên bản này đổi số lúc gộp.
+    version: "3.86",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống có màn «Điểm đến» (Thiết lập › Hệ thống): thêm, sửa, bật, tắt điểm đến; điểm đến mới thêm vào ở trạng thái tắt." },
+      { kind: "moi", text: "Khi có từ hai điểm đến đang bật, form tạo đơn có ô «Điểm đến» ở đầu và nhớ lựa chọn gần nhất." },
+      { kind: "moi", text: "Danh sách đơn, Điều phối xe, Danh mục có bộ lọc «Điểm đến» ngay khi có điểm đến thứ hai, kể cả lúc điểm đến đó còn tắt." },
+      { kind: "doi", text: "Mỗi đơn, mỗi chuyến xe thuộc một điểm đến: không lập chung một đơn cho dịch vụ của hai điểm đến, không xếp khách vào chuyến của điểm đến khác." },
+      { kind: "doi", text: "Khi chỉ có một điểm đến (như hiện nay), các màn hình giữ nguyên như trước." },
+    ],
+  },
+  {
+    // ADR-0256 (chủ quyết 09/12) + ba điểm nhỏ người kiểm độc lập nêu ở 3.84. CÓ MIGRATION 0221 (dựng lại dk_submission_org, một dòng chính sách mới) ⇒ lần triển khai có bước áp.
+    // Số 3.85 đặt lúc soạn; nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.85",
+    date: "2026-12-09",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống bỏ được bắt buộc «Số giấy chứng nhận đăng ký kinh doanh» của phiếu đăng ký; lúc lên bản vẫn để bắt buộc." },
+      { kind: "sua", text: "Màn duyệt phiếu không còn báo nhầm «vai đã tắt» khi người đăng ký để trống vai; người duyệt chọn vai như thường." },
+    ],
+  },
+  {
+    // ADR-0255 (chủ duyệt 09/12 «Duyệt ADR-0255»). CÓ MIGRATION 0218 (thêm cột dk_policy.form_required_fields) ⇒ lần triển khai có bước áp thay đổi dữ liệu.
+    // Số 3.84 đặt lúc soạn; phiên điều phối xếp nhập sau Điểm đến 1 (cũng 3.84), Phí đưa đón, Mọi đơn có đối tác ⇒ bước A.0 đặt lại số và ngày lúc gộp.
+    version: "3.84",
+    date: "2026-12-09",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống tự chọn ô nào của phiếu đăng ký là bắt buộc, ở khối «Nhận đăng ký mới»; Họ tên, Số điện thoại, Tên tổ chức luôn bắt buộc." },
+      { kind: "doi", text: "Ô không bắt buộc mà người đăng ký để trống thì người xác minh không phải kết luận; hồ sơ vẫn cần bổ sung đủ mới có dấu «Đã xác minh»." },
+    ],
+  },
+  {
+    // Chủ dự án 09/12: «làm cho việc đăng ký tài khoản của cá nhân và tổ chức được đơn giản nhất có thể. Hiển thị rõ trường nào là bắt buộc với dấu *». Chỉ giao diện, không migration.
+    version: "3.83",
+    date: "2026-12-09",
+    items: [
+      { kind: "doi", text: "Trang đăng ký đối tác: ô bắt buộc có dấu «*», kể cả phần tổ chức; đầu mỗi bước ghi «* là ô bắt buộc». Ô không có dấu để trống được." },
     ],
   },
   {

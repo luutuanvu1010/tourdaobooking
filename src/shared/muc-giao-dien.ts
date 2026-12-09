@@ -64,6 +64,8 @@ const quanTri = (s: PermissionHolder): boolean => can(s, "admin.manage");
 /** Khung tạm của mục chỉ Quản trị (một chỗ viết, gói Đơn hàng có trần dung lượng). */
 const tamQuanTri = (k: CoKhungNho): boolean => k.admin;
 const vaoSoDieuChinh = (s: PermissionHolder): boolean => (can(s, "ledger.write") || can(s, "ledger.adjust.approve")) && !holdsPartner(s);
+/** Ô settings.ops (chỉ Quản trị hệ thống) — một lời gọi cho cả `hien` và `moTrang` của màn «Điểm đến» (gói Đơn hàng có trần dung lượng). */
+const veCaiDat = ve("settings.ops");
 export const TRANG = {
   trangChu: { duong: "/", hien: seesAllOrders, tam: (k) => k.seesAll },
   donHang: {
@@ -149,6 +151,8 @@ export const TRANG = {
   giaoDien: { duong: "/giao-dien", hien: ve("settings.ops") }, // ADR-0087
   // Cài đặt lập đơn (đặc tả 2026-11-26 menu Thiết lập, câu 3): mười một công tắc lập đơn của Toàn quyền, trước nằm ở trang Tôi. Đường gọi chính rộng hơn (cổng `orders`, trả doiDuoc) nên trang tự chặn bằng `moTrang`.
   caiDatLapDon: { duong: "/cai-dat-lap-don", hien: ve("settings.ops"), moTrang: ve("settings.ops") },
+  // Điểm đến (ADR-0253 Đ1.4): chỉ Quản trị hệ thống (ô settings.ops). Đường gọi chính `GET /api/diem-den/quan` cổng `admin` rộng hơn ô — route tự trả 403 — nên trang tự chặn bằng `moTrang`.
+  diemDen: { duong: "/diem-den", hien: veCaiDat, moTrang: veCaiDat },
   // Thùng rác (ADR-0238 Đ6): chỉ Toàn quyền (ô data.restore). Đường gọi chính cổng `office` rộng hơn ô — route tự trả 403 — nên trang tự chặn bằng `moTrang` (cùng hàm).
   thungRac: { duong: "/thung-rac", hien: ve("data.restore"), moTrang: ve("data.restore") },
   // Trang đầu của tài khoản "chỉ tài xế" (ADR-0040 D3) — web/tai-xe.ts tự chuyển người khác về "/"; giấy tờ của tôi (đường gọi chính) mở cho mọi nhân viên nội bộ.
@@ -233,6 +237,8 @@ const TL_VE: NhomGap = { ma: "tl-ve", nhan: "Vé" };
 const TL_VC: NhomGap = { ma: "tl-vc", nhan: "Danh mục vận chuyển" };
 const TL_TK: NhomGap = { ma: "tl-tk", nhan: "Tài khoản & an toàn" };
 const TL_HT: NhomGap = { ma: "tl-ht", nhan: "Hệ thống" };
+/** Tên màn «Điểm đến» (ADR-0253, chủ chọn): một hằng cho thanh bên và trang Tôi — gói Đơn hàng có trần dung lượng (chữ có dấu thành \uXXXX). */
+const NHAN_DIEM_DEN = "Điểm đến";
 const tl = <T extends string, N extends string, B extends string>(trang: T, nhan: N, bieuTuong: B, nhomGap: NhomGap) => ({ nhom: THIET_LAP, trang, nhan, bieuTuong, nhomGap }) as const;
 export const THANH_BEN = [
   { nhom: "HẰNG NGÀY", trang: "trangChu", nhan: "Trang chủ", bieuTuong: "home" },
@@ -279,6 +285,7 @@ export const THANH_BEN = [
   tl("guiThongBao", "Gửi thông báo", "bell", TL_HT),
   tl("troLy", "Trợ lý Hỗ trợ", "chat", TL_HT),
   tl("giaoDien", "Giao diện", "palette", TL_HT),
+  tl("diemDen", NHAN_DIEM_DEN, "grid", TL_HT),
   tl("caiDatLapDon", "Cài đặt lập đơn", "filePlus", TL_HT),
   { nhom: "CHÂN MENU", trang: "toi", nhan: "Của tôi", bieuTuong: "me" },
   { nhom: "CHÂN MENU", trang: "gopY", nhan: "Hỗ trợ", bieuTuong: "handset", moTu: (p: string) => `/huong-dan?from=${encodeURIComponent(p)}` },
@@ -373,6 +380,7 @@ export const TRANG_TOI = [
   { phan: "sau", trang: "troLy", nhan: "Trợ lý Hỗ trợ" },
   { phan: "sau", trang: "giaoDien", nhan: "Giao diện" },
   { phan: "sau", trang: "caiDatLapDon", nhan: "Cài đặt lập đơn" },
+  { phan: "sau", trang: "diemDen", nhan: NHAN_DIEM_DEN },
   { phan: "sau", trang: "gopY", nhan: "Hỗ trợ", khongSangTabToi: true },
   { phan: "sau", trang: "troGiup", nhan: "Nhật ký thay đổi" },
 ] as const satisfies readonly ChoTrangToi[];

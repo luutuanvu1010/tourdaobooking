@@ -68,11 +68,11 @@ test("có đúng một tệp migration loại đối tác; cột is_partner_labe
   assert.ok(cot, "thiếu cột is_partner_label");
   assert.equal(cot.notnull, 1);
   assert.equal(String(cot.dflt_value), "0");
-  // ADR-0250 Đ1 (migration 0208): loại «Khách lẻ» LD_MUA_MOI là loại đối tác DUY NHẤT gieo sẵn — mọi loại khác mặc định không phải nhãn.
+  // ADR-0250 Đ1 (migration 0225): loại «Khách lẻ» LD_MUA_MOI là loại đối tác DUY NHẤT gieo sẵn — mọi loại khác mặc định không phải nhãn.
   assert.equal(one<{ c: number }>(db, "SELECT count(*) AS c FROM pty_role_type WHERE is_partner_label <> 0 AND code <> 'LD_MUA_MOI'").c, 0, "mọi loại có sẵn mặc định không phải nhãn");
   assert.match(loi(() => run(db, "UPDATE pty_role_type SET is_partner_label = 2 WHERE code = 'CUSTOMER'")), /CHECK/);
   const vaiHuong = all<{ role_type_code: string }>(db, "SELECT role_type_code FROM prc_beneficiary_role ORDER BY 1").map((r) => r.role_type_code);
-  // ADR-0250 Đ1 (migration 0208): thêm «Khách lẻ» LD_MUA_MOI vào danh sách được hưởng.
+  // ADR-0250 Đ1 (migration 0225): thêm «Khách lẻ» LD_MUA_MOI vào danh sách được hưởng.
   assert.deepEqual(vaiHuong, ["COLLABORATOR", "GUIDE_FREELANCE", "HOTEL_RECEPTION", "LD_MUA_MOI", "TAXI_DRIVER", "TRAVEL_AGENCY"]);
 });
 

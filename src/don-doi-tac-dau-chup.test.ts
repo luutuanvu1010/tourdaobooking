@@ -1,4 +1,4 @@
-// ADR-0250 Đ4 (Task 2 của kế hoạch bản 3): «đơn đối tác» đọc theo DẤU CHỤP của đơn (`orders.booker_partner_snapshot`, migration 0208) với đơn đã rời nháp; đơn nháp
+// ADR-0250 Đ4 (Task 2 của kế hoạch bản 3): «đơn đối tác» đọc theo DẤU CHỤP của đơn (`orders.booker_partner_snapshot`, migration 0225) với đơn đã rời nháp; đơn nháp
 // đọc vai hiện tại của bên đặt. Các nơi đọc: cờ `bookerLaDoiTac` của chi tiết đơn (câu BOOKER_LA_DOI_TAC — cũng là nguồn của mẫu biên nhận và diện đối tác của cổng vé
 // `dienDoiTacCuaDon`), phiếu công nợ đại lý (DON_DAI_LY_NHIEU). Câu xác nhận ghi dấu; «Đổi khách» chụp lại dấu theo bên đặt mới.
 // Khung thử thật (tests/audit/xac-nhan-khung.mjs). Tên người, SĐT là GIẢ.

@@ -2,15 +2,17 @@
 // "đơn đã chốt" (hai cột mốc) và "phải thu hiện hành" (một cách tính tiền của đơn — Hiến chương 5.4); billing giữ tiền đã thu. Tệp này KHÔNG đọc bảng của
 // billing (ADR-0024 điều 4).
 import { computeEffectiveMoney, getLatestAdjustments } from "./repository";
+import { docDau } from "../../shared/phi-ben-dat";
 import { confirmedOpenIds, giaoState, moneyBaseMany, serviceDates, type MoneyBaseRow } from "./hoan-tat-repo";
 
 /**
  * "Phải thu hiện hành" = tổng khách phải trả SAU điều chỉnh số khách — đi qua `computeEffectiveMoney` → `effectiveMoney` (MỘT hàm phải thu, cùng đường với chi tiết
  * đơn / danh sách / Trang chủ — ADR-0109 QĐ1; bài tĩnh `src/phai-thu-mot-ham.test.ts`). KHÔNG tự trừ giảm giá ở đây (TNV-G1 từng trích đúng chỗ này).
  */
-async function phaiThuCua(db: D1Database, rows: readonly Pick<MoneyBaseRow, "id" | "discount" | "total">[]): Promise<Map<string, number>> {
+async function phaiThuCua(db: D1Database, rows: readonly Pick<MoneyBaseRow, "id" | "discount" | "total" | "transfer_fee_on_booker">[]): Promise<Map<string, number>> {
   const latest = await getLatestAdjustments(db, rows.map((r) => r.id));
-  const tien = await computeEffectiveMoney(db, rows, latest);
+  // ADR-0251: đơn dấu 1 ⇒ phí đưa đón hiệu lực không vào phải thu của khách (dấu đã chụp; đơn đã điều chỉnh luôn đã rời nháp).
+  const tien = await computeEffectiveMoney(db, rows.map((r) => ({ id: r.id, discount: r.discount, total: r.total, phiBenDatTra: docDau(r.transfer_fee_on_booker) === 1 })), latest);
   const out = new Map<string, number>();
   for (const r of rows) out.set(r.id, tien.get(r.id)!.total);
   return out;

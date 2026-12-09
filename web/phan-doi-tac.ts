@@ -4,10 +4,12 @@
 // 404 ⇒ ẩn khối LẶNG LẼ (Đối tác không có phần ở đơn này, hoặc đơn không có phần đối tác — Ruling 18); lỗi khác ⇒ dòng lỗi trong khối kèm nút tải lại.
 // Quyết định ẩn/hiện, chữ và dựng thân ghi tay ở src/shared/phan-doi-tac-hien-thi.ts (có bài, và bài nối với route thật); tệp này chỉ dựng DOM. Không innerHTML.
 import {
-  CAU_CHO_CAI_MUC, TIEU_DE_DOI_TAC, TIEU_DE_LOI, TIEU_DE_VAN_PHONG, canhBaoHaMucTay, canhBaoThieuMuc, chuGiaDaiLy, chuHoaHongDoiTac, chuNhaCungCap, chuTongGiaDaiLy, chuTongHoaHong, demLyDo, docThanGhiTay, ghiChuTrangThai, hienNutGhiTay, nhanNguoiHuong,
+  CAU_CHO_CAI_MUC, NHAN_DOI_TAC_TRA_CONG_TY, TIEU_DE_DOI_TAC, TIEU_DE_LOI, TIEU_DE_VAN_PHONG, canhBaoHaMucTay, canhBaoThieuMuc, chuGiaDaiLy, chuHoaHongDoiTac, chuNhaCungCap, chuTongGiaDaiLy, chuTongHoaHong, chuTraCongTy, demLyDo, docThanGhiTay, ghiChuTrangThai, hienNutGhiTay, nhanNguoiHuong,
   type FormGhiTay, type LoiGhiTay, type NguoiBanForm, type TruongGhiTay,
 } from "../src/shared/phan-doi-tac-hien-thi";
 import { hienNutChupBu } from "../src/shared/ben-kia-hien-thi";
+import { TEN_PHI_DUA_DON } from "../src/shared/phi-don-hien-thi";
+import { NHAN_TRA_CONG_TY } from "../src/shared/tinh-thu-hien-thi";
 import { ApiError, api, type Api } from "./api";
 import { moBangTruot } from "./bang-truot";
 import { h, replaceChildren, type Child } from "./dom";
@@ -28,6 +30,8 @@ export interface PhanDoiTacVao {
    * xuống cuối khối (dưới «Tổng giá đại lý»); khối ẩn hoặc lỗi thì trả nút về chỗ gốc `veCho` ở thẻ Thanh toán — nút không bao giờ mất.
    */
   nutCuoi?: { el: HTMLElement; veCho: HTMLElement } | null;
+  /** ADR-0251 Q1.2: đơn phí bên đặt trả có dòng phí (`hienPhiBenDat`) ⇒ khối thêm «Phí đưa đón» và dòng tổng trả Công ty. Vắng / false ⇒ khối như cũ. */
+  phiBenDat?: boolean;
 }
 
 type Ket = { kieu: "co"; res: Api.ThuongMaiResponse } | { kieu: "an" } | { kieu: "loi"; message: string };
@@ -126,8 +130,15 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
         o("Tổng thành tiền", vnd(d.tong.thanhTien)),
         o("Tổng hoa hồng", chuTongHoaHong(d.tong.hoaHong, vnd)),
         o("Tổng giá đại lý", chuTongGiaDaiLy(d.tong, d.dong, vnd)),
+        ...dongPhiBenDat(d, NHAN_DOI_TAC_TRA_CONG_TY),
       ),
     ];
+  }
+
+  /** ADR-0251 Q1.2: hai ô cuối lưới tổng — số do máy chủ trả (`phiDon`, `traCongTy`), trình duyệt không cộng. */
+  function dongPhiBenDat(d: Api.PhanPhiThuongMai & { tong: { giaDaiLy: number | null } }, nhanTong: string): HTMLElement[] {
+    if (!v.phiBenDat) return [];
+    return [o(TEN_PHI_DUA_DON, vnd(d.phiDon)), h("div", { class: "pdt-o", "data-khoi": "tra-cong-ty" }, h("dt", { class: "muted" }, nhanTong), h("dd", null, h("strong", null, chuTraCongTy(d, vnd))))];
   }
 
   // ---- «Chụp bù» (ADR-0079 điều 7 b2; Task 6): đơn xác nhận trước khi có bảng mức — chụp mức của NGÀY XÁC NHẬN, cùng hàm với lúc Xác nhận. Thiếu mức ⇒ 409 nêu dịch vụ, không ghi gì.
@@ -180,6 +191,7 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
         o("Tổng thành tiền", vnd(d.tong.thanhTien)),
         o("Tổng hoa hồng", chuTongHoaHong(d.tong.hoaHong, vnd)),
         o("Tổng giá đại lý", chuTongGiaDaiLy(d.tong, d.dong, vnd)),
+        ...dongPhiBenDat(d, NHAN_TRA_CONG_TY),
       ),
     ];
   }

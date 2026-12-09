@@ -22,7 +22,7 @@ import {
   banKhaiToChucDayDu, banKhaiXet, boSungStatement, cauXepThu, chinhSachHienHanh, datStatement, hangCho, ketLuanMoiNhat, ketLuanMucStatement, mucRiengCuaPhieu, phieuXet, soDayDuCuaBanKhai, suKienNhanVienStatement, tuChoiStatement,
   type BanKhaiRow, type PhieuXetRow,
 } from "./repository.ts";
-import { kiemDat, kiemKetLuan, kiemLyDo, laMaPhieu, laMaTep, loiLoXacMinh, mucBatBuoc, mucChuaDat, type KetQuaMuc } from "./xac-minh.ts";
+import { kiemDat, kiemKetLuan, kiemLyDo, laMaPhieu, laMaTep, loiLoXacMinh, mucBatBuoc, mucChuaDat, mucCoDuLieu, type KetQuaMuc } from "./xac-minh.ts";
 import { TRANG_THAI_CUA_THU, docLenhThu, maLenhThu } from "./rules.ts";
 import { guiThuSauLo } from "./thu-bao.ts";
 import { kiemVaiKhiDuyet, laPhieuChiToChuc, vaiPhieuChoVanPhong } from "./vai.ts";
@@ -44,12 +44,20 @@ const idPhieu = (params: Record<string, string>): string | null => (laMaPhieu(pa
  * Mục phải «đạt» cho phiếu: hợp của mục chỉ phiếu cần (chính sách đang hiệu lực), mục bắt buộc của hồ sơ cá nhân (parties) và — CHỈ khi bản khai `version` có phần tổ chức — mục bắt buộc
  * của hồ sơ tổ chức (ADR-0212 Đ5 mục 2). Phiếu không có phần tổ chức không bao giờ bị đòi mục tổ chức.
  */
-export async function mucPhaiDat(db: D1Database, at: string, p: { id: string; current_version: number }): Promise<string[]> {
-  const [rieng, hoSo, toChuc] = await Promise.all([
+export async function mucPhaiDat(db: D1Database, at: string, p: { id: string; current_version: number; role_code: string; org_role_code: string | null; invite_id: string | null }): Promise<string[]> {
+  const [rieng, hoSo, bk, tc] = await Promise.all([
     mucRiengCuaPhieu(db, at), mucXacMinhBatBuocCaNhan(db),
-    p.current_version >= 1 ? banKhaiToChucDayDu(db, p.id, p.current_version).then((o) => (o ? mucXacMinhBatBuocToChuc(db) : [])) : Promise.resolve([]),
+    p.current_version >= 1 ? banKhaiXet(db, p.id, p.current_version) : Promise.resolve(null),
+    p.current_version >= 1 ? banKhaiToChucDayDu(db, p.id, p.current_version) : Promise.resolve(null),
   ]);
-  return mucBatBuoc(rieng, [...hoSo.map((m) => m.ma), ...toChuc.map((m) => m.ma)]);
+  const toChuc = tc ? await mucXacMinhBatBuocToChuc(db) : [];
+  const ds = mucBatBuoc(rieng, [...hoSo.map((m) => m.ma), ...toChuc.map((m) => m.ma)]);
+  if (!bk) return ds; // chưa có bản khai: giữ danh sách đầy đủ (đóng khi không rõ)
+  // ADR-0255 Đ5: mục mà bản khai để trống (ô không bắt buộc) thì không đòi kết luận. Vai: có vai cá nhân, vai của tổ chức hoặc lời mời giữ chỗ (ADR-0213 Đ7.5).
+  return mucCoDuLieu(ds, {
+    vai: p.role_code !== "" || p.org_role_code !== null || p.invite_id !== null, ngaySinh: bk.birth_date !== null, cccd: bk.document_type_code === "CCCD" && bk.number_key !== null,
+    dienThoai: bk.phone_key !== null, tenPhapLy: tc?.legal_name != null, maSoThue: tc?.tax_key != null, diaChiToChuc: tc?.address != null, emailHoaDon: tc?.invoice_email != null, gpkd: tc?.gpkd_key != null,
+  });
 }
 /** Tách danh sách mục thành hai nhóm của màn xác minh (ADR-0212 Đ5 mục 1): tổ chức = mã thuộc phần tổ chức của tập đóng; còn lại (kể cả mục chỉ phiếu cần) là nhóm cá nhân. */
 export const tachMuc = <T extends { ma: string }>(ds: readonly T[]): { muc: T[]; mucToChuc: T[] } => ({ muc: ds.filter((m) => !MA_MUC_TO_CHUC.has(m.ma)), mucToChuc: ds.filter((m) => MA_MUC_TO_CHUC.has(m.ma)) });

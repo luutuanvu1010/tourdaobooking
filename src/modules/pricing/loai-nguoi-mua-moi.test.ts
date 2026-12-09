@@ -1,4 +1,4 @@
-// ADR-0250 Đ1 (kế hoạch bản 3, Task 8): loại đối tác «Khách lẻ» (`LD_MUA_MOI`, gieo ở migration 0208) đổi tên được; KHÔNG tắt được, KHÔNG đưa vào Thùng rác được (máy chủ 409,
+// ADR-0250 Đ1 (kế hoạch bản 3, Task 8): loại đối tác «Khách lẻ» (`LD_MUA_MOI`, gieo ở migration 0225) đổi tên được; KHÔNG tắt được, KHÔNG đưa vào Thùng rác được (máy chủ 409,
 // vì tắt nó thì mọi đơn của người mua mới bị giữ); không vào danh sách vai mở đăng ký công khai. Màn Cấp độ đại lý (`GET /api/pricing/muc-ta`) trả `nhacNguoiMuaMoi` khi loại này
 // chưa gán cấp, hoặc cấp của nó chưa có mức «mọi dịch vụ» đang hiệu lực (cùng điều kiện với luật kiểm dữ liệu R-PRC-MM1). Route thật qua khung thử.
 import { test } from "node:test";

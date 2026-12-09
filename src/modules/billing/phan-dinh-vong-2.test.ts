@@ -75,13 +75,13 @@ async function deNghiVaQuyet(w: W, orderId: string, soTien: number, body: Record
 }
 const lanThuId = (w: W, orderId: string, soTien: number) => String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? AND amount = ? AND reverses_id IS NULL AND kind_code = 'CUSTOMER_PAYMENT' ORDER BY created_at", orderId, soTien)[0].id);
 
-import { CHECKS } from "../../../scripts/audit-checks.mjs";
+import { CHECKS, demViPham } from "../../../scripts/audit-checks.mjs";
 import { buildConfirmation } from "../../shared/order-confirmation.ts";
 
 const viPham = (w: W): string[] => (CHECKS as any[]).flatMap((c) => {
   if (!c.code.startsWith("R-BIL") || c.level !== "fail") return [];
-  const r = w.sqlite.prepare(c.sql).get() as Record<string, unknown>;
-  return Number(Object.values(r)[0]) > 0 ? [c.code] : [];
+  // Đếm bằng CÙNG hàm của scripts/audit-invariants.mjs: kiểm có hàm đếm (`dem` — R-BIL-2, R-BIL-PD-1 của ADR-0251) nhận mọi dòng thô, không phải một ô đếm.
+  return demViPham(c, w.sqlite.prepare(c.sql).all()) > 0 ? [c.code] : [];
 });
 const pd = (id: string, duoi: string) => `/api/ledger/phan-dinh/${id}/${duoi}`;
 const nop = (w: W, id: string, so: number, partyId = hdv) => w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId, phanBo: [{ orderId: id, soTien: so }] } });

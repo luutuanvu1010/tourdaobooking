@@ -90,9 +90,9 @@ export const nhacXeDangChay = (c: Pick<ChuyenTomTatDto, "trangThai" | "coKhachDo
 
 export interface LuaChonThemDiem { legId: string; nhan: string; phu: string; noiDon: string; conLai: number; datGap: boolean }
 /** Form "Thêm điểm đón / thêm khách" (V11 bảng 11.4): chặng chờ xếp; điểm đón chỉ đọc (suy từ chặng); số khách ≤ người còn lại của chặng. */
-export function chonThemDiem(l: Pick<LichChungResponse, "chang">): LuaChonThemDiem[] {
+export function chonThemDiem(l: Pick<LichChungResponse, "chang">, diemDen?: string): LuaChonThemDiem[] {
   return changChuaXep(l)
-    .filter((x) => x.conLai > 0)
+    .filter((x) => x.conLai > 0 && (diemDen === undefined || x.chang.diemDen === diemDen)) // ADR-0253 Đ2.5: chỉ chặng cùng điểm đến với chuyến
     .map(({ chang: c, conLai }: { chang: ChangLichDto; conLai: number }) => ({
       legId: c.legId,
       nhan: `${c.maDon} · ${c.tenDichVu}`,

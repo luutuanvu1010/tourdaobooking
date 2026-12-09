@@ -40,6 +40,11 @@ import { chip, dai, docLoiLenh, moPhaLe, nhomChon, taoLenh } from "./dieu-phoi-u
 import { datCrumb, loiCua } from "./giay-to-ui";
 import { icon } from "./icons";
 import { initShell, showError } from "./shell";
+import type { DiemDenDto } from "../src/shared/contracts";
+import { diemDenLoc, diemDenTaoChuyen } from "../src/shared/diem-den";
+import { docDiemDen } from "./diem-den-nho";
+import { layDiemDen } from "./diem-den-tai";
+import { boLocDiemDen } from "./o-diem-den";
 import { taoBoLamMoi } from "./lam-moi-logic";
 
 const errorEl = byId("error");
@@ -98,7 +103,7 @@ function doiNgay(moi: string): void {
   ngay = moi;
   chon = null;
   daChon = new Set();
-  boLoc = { ...LOC_TRONG };
+  boLoc = { ...LOC_TRONG, diemDen: boLoc.diemDen }; // ADR-0253: điểm đến là bộ lọc của cả màn, đổi ngày vẫn giữ
   replaceChildren(bannerEl);
   history.replaceState(null, "", `/dieu-phoi?ngay=${ngay}`);
   void nap();
@@ -186,6 +191,8 @@ const dauCot = (tieuDe: string, n: number | null, them: Child = null) =>
 /** C3 — chặng đang chọn (C34) và bộ lọc (C35): giữ qua mỗi lần tải lại lịch (tin đơn đổi, chuyến đổi); đổi ngày thì bỏ. Chọn / lọc chỉ là việc của màn — máy chủ không biết. */
 let daChon = new Set<string>();
 let boLoc: BoLoc = { ...LOC_TRONG };
+/** ADR-0253 Đ1.6 (Task 5): danh sách điểm đến (tải ở `main`). Bộ lọc «Điểm đến» ở đầu trang khi có từ hai; lọc cột «Chưa xếp» (`BoLoc.diemDen`) và dòng thời gian theo xe. */
+let dsDD: DiemDenDto[] = [];
 let thanhChonEl: HTMLElement | null = null;
 const CHIEU_LOC = [{ ma: "OUT", nhan: NHAN_CHIEU.OUT }, { ma: "RETURN", nhan: NHAN_CHIEU.RETURN }];
 
@@ -220,9 +227,9 @@ function veLoc(tatCa: { chang: ChangLichDto }[], soHien: number): HTMLElement {
     });
     return h("label", { class: "dp-loc-o" }, nhan, sel);
   };
-  const boLocNut = dangLoc(boLoc) ? h("button", { type: "button", class: "nut dp-loc-bo", "data-cap": "loi", "data-action": "bo-loc" }, `Bỏ lọc · đang hiện ${soHien}/${tatCa.length} lượt`) : null;
+  const boLocNut = dangLoc({ ...boLoc, diemDen: "" }) ? h("button", { type: "button", class: "nut dp-loc-bo", "data-cap": "loi", "data-action": "bo-loc" }, `Bỏ lọc · đang hiện ${soHien}/${tatCa.length} lượt`) : null;
   boLocNut?.addEventListener("click", () => {
-    boLoc = { ...LOC_TRONG };
+    boLoc = { ...LOC_TRONG, diemDen: boLoc.diemDen }; // «Bỏ lọc» của cột không bỏ điểm đến (ô riêng ở đầu trang)
     veChuaXep();
     document.getElementById("dp-loc-ca")?.focus();
   });
@@ -307,7 +314,7 @@ function theChang(c: ChangLichDto, conLai: number): HTMLElement {
 }
 
 function veXe(): void {
-  const l = lich!;
+  const l = boLoc.diemDen ? { ...lich!, chuyen: lich!.chuyen.filter((c) => c.diemDen === boLoc.diemDen) } : lich!; // ADR-0253: chỉ chuyến của điểm đến đang lọc
   const hinh = hinhDongThoiGian(l, Date.now());
   const soChuyen = l.chuyen.filter((c) => c.trangThai !== "CANCELLED").length;
   const tl = h("div", { class: "dp-tl" });
@@ -704,6 +711,9 @@ function moXep(doi: DoiXep[], chuyenId: string | null, opener: HTMLElement): voi
 function moTaoChuyen(o: { opener: HTMLElement | null; onTao: (r: ChuyenChiTietResponse) => Promise<void>; onHuy?: () => void }): void {
   const l = lich!;
   const st = { xe: "", tx: "", tu: "", den: "" };
+  // ADR-0253 Đ2.4 (Task 5): có từ hai điểm đến ⇒ chuyến mang điểm đến đang lọc; đang «Mọi điểm đến» ⇒ phải chọn một điểm đến trước khi tạo (`diemDenTaoChuyen`).
+  const tc = diemDenTaoChuyen(dsDD, boLoc.diemDen);
+  let diemDen = tc.gui ?? "";
   let tao = false;
   let sangPhaLe = false;
   const oLoi = (id: string) => h("div", { id: `${id}-error`, class: "vc-field-error", role: "alert", hidden: true });
@@ -717,6 +727,14 @@ function moTaoChuyen(o: { opener: HTMLElement | null; onTao: (r: ChuyenChiTietRe
     h("div", { class: "vc-field" }, h("label", { for: id }, nhan), el, goiY, loiEl);
   const loiChung = h("div", { class: "vc-field-error", role: "alert", hidden: true });
 
+  const selDD = tc.phaiChon
+    ? h("select", { id: "dp-tao-diem-den", class: "o", "aria-describedby": "dp-tao-diem-den-error" }, h("option", { value: "" }, "Chọn điểm đến"), ...dsDD.map((d) => h("option", { value: d.ma }, d.ten)))
+    : null;
+  const loiDD = oLoi("dp-tao-diem-den");
+  selDD?.addEventListener("change", () => {
+    diemDen = selDD.value;
+    baoLoi(selDD, loiDD, []);
+  });
   const selXe = h("select", { id: "dp-tao-xe", class: "o", "aria-describedby": "dp-tao-xe-error" },
     h("option", { value: "" }, "Chọn xe"),
     ...l.xe.map((x) => h("option", { value: x.id, disabled: x.trangThai !== "active" }, `${x.bienSo} · ${x.soCho} chỗ · ${x.chuLaCongTy ? "xe công ty" : x.chuXe}${x.trangThai !== "active" ? " · đang bảo dưỡng" : ""}`)));
@@ -765,6 +783,7 @@ function moTaoChuyen(o: { opener: HTMLElement | null; onTao: (r: ChuyenChiTietRe
   const bang = moBangTruot({
     title: `Chuyến mới · ${ngayNgan(ngay, homNay)}`,
     body: [
+      selDD ? truong("dp-tao-diem-den", "Điểm đến", selDD, null, loiDD) : null,
       truong("dp-tao-xe", "Xe", selXe, null, loiXe),
       truong("dp-tao-tai-xe", "Tài xế", selTx, null, loiTx),
       h("div", { class: "dp-cx-gio" }, truong("dp-tao-tu", "Giờ bắt đầu", oTu, null, loiTu), truong("dp-tao-den", "Giờ kết thúc", oDen, goiYDen, loiDen)),
@@ -781,11 +800,12 @@ function moTaoChuyen(o: { opener: HTMLElement | null; onTao: (r: ChuyenChiTietRe
   bang.dialog.classList.add("dp-sheet-tao");
   dong.addEventListener("click", () => bang.close());
   const thanTao = (phaLe?: Record<string, { lyDo: string }>): Record<string, unknown> => ({
-    xeId: st.xe, taiXePartyId: st.tx, batDau: { ngay, gio: st.tu }, ketThuc: { ngay: st.den <= st.tu ? addDays(ngay, 1) : ngay, gio: st.den }, ...(phaLe ?? {}),
+    xeId: st.xe, taiXePartyId: st.tx, batDau: { ngay, gio: st.tu }, ketThuc: { ngay: st.den <= st.tu ? addDays(ngay, 1) : ngay, gio: st.den }, ...(diemDen ? { diemDen } : {}), ...(phaLe ?? {}),
   });
   const gui = (phaLe?: Record<string, { lyDo: string }>) => lenhTao.gui<ChuyenChiTietResponse>("/api/van-chuyen/chuyen", "POST", thanTao(phaLe));
   chinh.addEventListener("click", async () => {
-    const thieu = { xe: st.xe ? [] : ["Chọn xe."], tx: st.tx ? [] : ["Chọn tài xế."], tu: st.tu ? [] : ["Nhập giờ bắt đầu."], den: st.den ? [] : ["Nhập giờ kết thúc."] };
+    const thieu = { dd: selDD && !diemDen ? ["Chọn điểm đến."] : [], xe: st.xe ? [] : ["Chọn xe."], tx: st.tx ? [] : ["Chọn tài xế."], tu: st.tu ? [] : ["Nhập giờ bắt đầu."], den: st.den ? [] : ["Nhập giờ kết thúc."] };
+    if (selDD) baoLoi(selDD, loiDD, thieu.dd);
     baoLoi(selXe, loiXe, thieu.xe);
     baoLoi(selTx, loiTx, thieu.tx);
     baoLoi(oTu, loiTu, thieu.tu);
@@ -836,6 +856,13 @@ async function main(): Promise<void> {
     byId("dp-ngay-nhan").hidden = true;
     return showError(errorEl, "Tài khoản này không xem được lịch xe.");
   }
+  dsDD = await layDiemDen();
+  boLoc = { ...boLoc, diemDen: diemDenLoc(dsDD, docDiemDen()) };
+  const oDD = boLocDiemDen({ id: "dp-diem-den", ds: dsDD, giaTri: boLoc.diemDen, lop: "dp-loc-o", onDoi: (m) => {
+    boLoc = { ...boLoc, diemDen: m };
+    if (lich) ve();
+  } });
+  if (oDD) byId("dp-ngay-nhan").closest(".hang")!.after(oDD); // hàng riêng dưới bộ chọn ngày (public/app.css); một điểm đến ⇒ không dựng gì
   await nap();
 }
 await main();

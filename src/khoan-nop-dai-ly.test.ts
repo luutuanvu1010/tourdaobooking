@@ -673,7 +673,7 @@ test("ADR-0246 (m): bản chụp không chỉ ra bên đặt là người hưở
   // Bên đặt nhận vai «Đại lý du lịch» SAU khi đơn xác nhận: đơn thành đơn đại lý (có phiếu) nhưng bản chụp ghi «bên đặt không được hưởng».
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, location_id, valid_from_date, created_at, updated_at) VALUES (?, ?, 'TRAVEL_AGENCY', NULL, '2026-01-01', ?, ?)").run(`r-${KH}-ta`, KH, AT0, AT0);
   // ĐỔI CÓ CHỦ ĐÍCH 9/12/2026 (ADR-0250 Đ4): «đơn đại lý» nay đọc DẤU CHỤP lúc xác nhận (0 ở đây), gắn vai sau không còn biến đơn thành đơn đại lý. Dựng lại tình huống lệch
-  // (dấu 1 mà bản chụp hoa hồng không chỉ ra bên đặt — như đơn cũ điền dấu lúc áp 0208, hoặc «Đổi khách» qua lại) bằng câu đổi dấu 0 → 1 mà trigger 0208 cho phép.
+  // (dấu 1 mà bản chụp hoa hồng không chỉ ra bên đặt — như đơn cũ điền dấu lúc áp 0225, hoặc «Đổi khách» qua lại) bằng câu đổi dấu 0 → 1 mà trigger 0225 cho phép.
   w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 1 WHERE id = ?").run(id);
   const p = await phieuR(w, id, A);
   assert.equal(p.status, 200, p.text);

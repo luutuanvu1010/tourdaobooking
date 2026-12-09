@@ -77,7 +77,7 @@ test("(b) chính sách: gieo đúng một dòng, registration_open = 0, con số
     [6, 10, 5, 3, 10, 15, 60]);
   assert.deepEqual([p.session_idle_minutes, p.session_max_hours, p.draft_expire_days, p.supplement_expire_days, p.activation_days], [30, 12, 7, 14, 14]);
   assert.equal(p.activation_grace_days, 30, "ân hạn sau hạn đặt PIN: 30 ngày (phán quyết điều phối đợt 1 Task 9, chủ xác nhận sau)");
-  assert.throws(() => db.prepare("INSERT INTO dk_policy SELECT 'g0', registration_open, open_role_codes, code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, 0, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, phieu_required_items, '2099-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by FROM dk_policy LIMIT 1").run(), /CHECK/);
+  assert.throws(() => db.prepare("INSERT INTO dk_policy SELECT 'g0', registration_open, open_role_codes, code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, 0, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, phieu_required_items, '2099-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by, form_required_fields FROM dk_policy LIMIT 1").run(), /CHECK/); // form_required_fields: cột thêm ở 0218 (ADR-0255) nằm cuối bảng
   assert.deepEqual([p.photo_max_mb, p.photo_max_count, p.anonymize_days, p.files_per_network_hour, p.phieu_required_items], [5, 8, 30, 20, "ROLE,CALLED"]);
   assert.throws(() => db.prepare("UPDATE dk_policy SET registration_open = 1").run(), loi(/dk_policy_append_only/));
   assert.throws(() => db.prepare("DELETE FROM dk_policy").run(), loi(/dk_policy_append_only/));
@@ -355,4 +355,26 @@ test("(o) quyết định DUYỆT khi bản khai đang duyệt có phần tổ c
   db.prepare("UPDATE dk_registration SET org_match_kind = 'NEW' WHERE id = ?").run(b);
   assert.doesNotThrow(() => quyetDinh(db, b));
   assert.doesNotThrow(() => quyetDinh(db, choDuyet(db)), "phiếu không có phần tổ chức: không đòi org_match_kind");
+});
+
+test("0221 (ADR-0256): dựng lại dk_submission_org — đủ cột như cũ, đúng thứ tự; số GPKD nhận NULL nhưng cùng NULL hoặc cùng có; đủ bốn trigger + dk_decision_guard; dòng chính sách mới giữ số GPKD bắt buộc", () => {
+  const truoc = new DatabaseSync(":memory:");
+  for (const f of files.filter((x) => x < "0221")) truoc.exec(sqlOf(f));
+  const cotTruoc = rows(truoc, "PRAGMA table_info(dk_submission_org)");
+  const db = all();
+  const cot = rows(db, "PRAGMA table_info(dk_submission_org)");
+  assert.deepEqual(cot.map((c) => c.name), cotTruoc.map((c) => c.name), "cùng cột, cùng thứ tự");
+  for (const c of cot) {
+    const cu = cotTruoc.find((x) => x.name === c.name)!;
+    if (c.name === "gpkd_number" || c.name === "gpkd_key") assert.equal(c.notnull, 0, `${c.name} nhận NULL`);
+    else assert.equal(c.notnull, cu.notnull, `${c.name}: NOT NULL giữ như cũ`);
+  }
+  const trig = rows(db, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND (tbl_name = 'dk_submission_org' OR name = 'dk_decision_guard') ORDER BY name").map((r) => r.name);
+  assert.deepEqual(trig, ["dk_decision_guard", "dk_submission_org_content", "dk_submission_org_erase_shape", "dk_submission_org_no_delete", "dk_submission_org_version"]);
+  assert.match(String(rows(db, "SELECT sql FROM sqlite_master WHERE name = 'dk_decision_guard'")[0]!.sql), /dk_decision_no_org_match[\s\S]*dk_submission_org/);
+  const ddl = String(rows(db, "SELECT sql FROM sqlite_master WHERE name = 'dk_submission_org'")[0]!.sql);
+  assert.match(ddl, /CHECK \(\(gpkd_number IS NULL\) = \(gpkd_key IS NULL\)\)/);
+  const moi = rows(db, "SELECT id, form_required_fields FROM dk_policy ORDER BY valid_from_at DESC LIMIT 1")[0]!;
+  assert.equal(moi.id, "mig-0221");
+  assert.equal(moi.form_required_fields, "vai,ngaySinh,giayTo.number,toChuc.soGpkd");
 });

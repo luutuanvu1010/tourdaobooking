@@ -651,6 +651,22 @@ test("(6f) luật X3 ở đường ghi tay: dòng nhóm Thuê xe mà thân ghi n
   assert.equal((await ghi(w, id, dv(id), KT, tay15)).status, 200);
 });
 
+test("(6g) ADR-0253 Đ2.7: luật X3 ở đường ghi tay đọc DẤU nhóm thuê xe — nhóm mang dấu mã khác TXE ⇒ 409 như TXE; bỏ dấu ⇒ được", async () => {
+  const w = setup();
+  w.sqlite.prepare("INSERT INTO ctl_group (code, name, sort_order, active, is_vehicle_rental, created_at, updated_at) VALUES ('gXEMOI', 'Thuê xe nơi mới', 90, 1, 1, ?, ?)").run(AT, AT);
+  w.sqlite.exec(`INSERT INTO catalog_item (code, name, unit, price_adult, price_child, price_infant, in_sheet, first_seen_at, updated_at) VALUES ('XEM16', 'Xe 16 chỗ nơi mới', 'perPax', 1000000, 0, 0, 1, '2026-01-01', '2026-01-01')`);
+  w.sqlite.prepare("INSERT INTO ctl_service_group (id, service_code, group_code, seq, valid_from_at, created_at, updated_at) VALUES ('g-xem16', 'XEM16', 'gXEMOI', 1, ?, ?, ?)").run(AT, AT, AT);
+  const id = await daXacNhan(w, "pty-dla", [["XEM16", 1_000_000]]);
+  const truoc = bangChup(w, id).length;
+  const than = { lyDo: "mua lại xe theo hợp đồng", nguoiBan: { partyId: "pty-ncc", tyLeMuaBp: 8000 } };
+  const r = await ghi(w, id, dv(id), KT, than);
+  assert.equal(r.status, 409, r.text);
+  assert.equal(r.json.error.code, "prc_transfer_no_supplier");
+  assert.equal(bangChup(w, id).length, truoc);
+  w.sqlite.prepare("UPDATE ctl_group SET is_vehicle_rental = 0 WHERE code = 'gXEMOI'").run();
+  assert.equal((await ghi(w, id, dv(id), KT, than)).status, 200, "bỏ dấu ⇒ luật X3 thôi áp");
+});
+
 // ---- (7) hai người cùng ghi ----
 
 test("(7a) hai Kế toán ghi cùng một dòng cùng lúc ⇒ không 500; mỗi lệnh thắng thêm đúng một bản + một dòng nhật ký; luôn đúng một bản hiện hành", async () => {

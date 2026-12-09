@@ -6,6 +6,7 @@ import { PERMISSION_CODES, can, isOffice, type PermissionCode } from "./permissi
 import {
   CAU_CHO_CAI_MUC, CAU_DAI_BAO_DOI_TAC_THIEU_VAI_TRO, MOI_KHACH_TOI_DA, TIEU_DE_DOI_TAC, TIEU_DE_LOI, TIEU_DE_VAN_PHONG, canhBaoThieuMuc, chuHoaHongDoiTac, chuNhaCungCap, chuTongHoaHong, coODatQuaDoiTac, coXemNguoiBan, coXemPhanDoiTac, demLyDo, docThanGhiTay,
   CAU_DOI_TAC_CHUA_CO_SDT, baoDoiTacChuaCoSdt, cauTimDoiTacRong, chuOTimDoiTac, soTimDoiTac, traDoiTacTheoSo, doiTacThieuVaiTro, docTienTay, docTyLeTay, duocGhiTay, ghiChuTrangThai, gopBenDat, hienNutGhiTay, khoiBenDatForm, nhanBenDat, nhanNguoiHuong, nhanSdtKhach, nhanTenKhach, type FormGhiTay,
+  NHAN_DOI_TAC_TRA_CONG_TY, chuTraCongTy, hienPhiBenDat,
 } from "./phan-doi-tac-hien-thi.ts";
 
 const staff = (...permissions: PermissionCode[]) => ({ id: "s1", permissions });
@@ -304,4 +305,16 @@ test("baoDoiTacChuaCoSdt: người xem sửa được hồ sơ → câu + lối 
   const khong = baoDoiTacChuaCoSdt({ id: "pty-1", editable: false });
   assert.deepEqual(khong, { cau: `${CAU_DOI_TAC_CHUA_CO_SDT} Nhờ Quản trị hoặc Quản trị hệ thống thêm số.`, nhanLienKet: "Mở hồ sơ ở Danh bạ", href: "/parties?id=pty-1" });
   assert.equal(baoDoiTacChuaCoSdt({ id: "a b&c", editable: true }).href, "/parties?id=a%20b%26c", "mã hồ sơ được mã hoá vào đường dẫn");
+});
+
+test("ADR-0251 Q1.2: hienPhiBenDat — chỉ đơn phí bên đặt trả CÓ dòng phí; chuTraCongTy — số máy chủ, thiếu mức «Chưa đủ mức», phí chưa tính «—»", () => {
+  assert.equal(hienPhiBenDat({ phiBenDatTra: true, phiDuaDon: { dong: [1] } }), true);
+  assert.equal(hienPhiBenDat({ phiBenDatTra: true, phiDuaDon: { dong: [] } }), false, "đơn không đưa đón: khối như cũ");
+  assert.equal(hienPhiBenDat({ phiBenDatTra: true, phiDuaDon: null }), false);
+  assert.equal(hienPhiBenDat({ phiBenDatTra: false, phiDuaDon: { dong: [1] } }), false, "đơn luật cũ: khối như cũ");
+  const vnd = (n: number) => `${n} ₫`;
+  assert.equal(chuTraCongTy({ traCongTy: 950_000, tong: { giaDaiLy: 900_000 } }, vnd), "950000 ₫");
+  assert.equal(chuTraCongTy({ traCongTy: null, tong: { giaDaiLy: null } }, vnd), "Chưa đủ mức");
+  assert.equal(chuTraCongTy({ traCongTy: null, tong: { giaDaiLy: 900_000 } }, vnd), "—");
+  assert.equal(NHAN_DOI_TAC_TRA_CONG_TY, "Đối tác trả Công ty");
 });

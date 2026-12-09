@@ -38,16 +38,18 @@ export function caCuaGio(gio: string | null): CaDon {
 }
 /** Giá trị ô chọn "nơi trả chưa chốt" (nơi trả null) — không trùng tên một điểm thật. */
 export const NOI_TRA_CHUA_CHOT = "__chua-chot__";
-export interface BoLoc { ca: CaDon | ""; chieu: "OUT" | "RETURN" | ""; noiTra: string }
-export const LOC_TRONG: BoLoc = { ca: "", chieu: "", noiTra: "" };
-export const dangLoc = (b: BoLoc): boolean => b.ca !== "" || b.chieu !== "" || b.noiTra !== "";
+/** `diemDen` (ADR-0253 Đ2.5): mã điểm đến của chặng; "" = mọi điểm đến. */
+export interface BoLoc { ca: CaDon | ""; chieu: "OUT" | "RETURN" | ""; noiTra: string; diemDen: string }
+export const LOC_TRONG: BoLoc = { ca: "", chieu: "", noiTra: "", diemDen: "" };
+export const dangLoc = (b: BoLoc): boolean => b.ca !== "" || b.chieu !== "" || b.noiTra !== "" || b.diemDen !== "";
 export const NHAN_CHIEU = CHIEU_LABEL;
-/** Lọc theo cả ba tiêu chí (VÀ). Giữ nguyên thứ tự đầu vào (đã xếp theo giờ đón ở `changChuaXep`). */
+/** Lọc theo mọi tiêu chí (VÀ). Giữ nguyên thứ tự đầu vào (đã xếp theo giờ đón ở `changChuaXep`). */
 export function locChangChuaXep<T extends { chang: ChangLichDto }>(ds: readonly T[], b: BoLoc): T[] {
   return ds.filter(({ chang: c }) =>
     (b.ca === "" || caCuaGio(c.gioDon) === b.ca)
     && (b.chieu === "" || c.chieu === b.chieu)
-    && (b.noiTra === "" || (b.noiTra === NOI_TRA_CHUA_CHOT ? c.noiTra === null : c.noiTra === b.noiTra)));
+    && (b.noiTra === "" || (b.noiTra === NOI_TRA_CHUA_CHOT ? c.noiTra === null : c.noiTra === b.noiTra))
+    && (b.diemDen === "" || c.diemDen === b.diemDen));
 }
 /** Các nơi trả đang có ở cột "Chưa xếp" (cho ô chọn): theo thứ tự chữ tiếng Việt; thêm mục "chưa chốt" khi có chặng chưa có nơi trả. */
 export function noiTraCuaCot(ds: readonly { chang: ChangLichDto }[]): { ma: string; nhan: string }[] {

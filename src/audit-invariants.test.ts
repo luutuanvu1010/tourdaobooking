@@ -176,7 +176,7 @@ test("dữ liệu khoẻ: MỌI kiểm (N1 và dispatch) chạy được trên s
   const db = build();
   // ADR-0185 Đ3: tài khoản lai kiểu cũ s-lai (giữ Đối tác, hồ sơ không còn vai trò đối tác) ĐÚNG là vi phạm R-LC-1c — dữ liệu khoẻ là dữ liệu đã soát: đóng dòng Đối tác.
   db.exec("UPDATE stf_permission SET valid_to_at = valid_from_at WHERE staff_id = 's-lai' AND permission_type_code = 'PARTNER'");
-  // ADR-0250 Đ1 (R-PRC-MM1): dữ liệu khoẻ có cấp và mức «mọi dịch vụ» cho loại «Khách lẻ» — như runbook (Kế toán gán ngay sau khi áp 0208); cùng câu gieo với khung thử và e2e.
+  // ADR-0250 Đ1 (R-PRC-MM1): dữ liệu khoẻ có cấp và mức «mọi dịch vụ» cho loại «Khách lẻ» — như runbook (Kế toán gán ngay sau khi áp 0225); cùng câu gieo với khung thử và e2e.
   db.exec(CAU_GIEO_CAP_NGUOI_MUA_MOI);
   withHandler(db, "pty-s-an", "o-1");
   withHandler(db, "pty-s-admin", "o-2");
@@ -4591,6 +4591,23 @@ test("R-PRC-4: điều khoản có tỷ lệ mua lại cho nhóm Thuê xe (TXE) 
   assert.equal(violations(db, c), 0, "đóng hai dòng sai → hết");
 });
 
+test("R-PRC-4 (ADR-0253 Đ2.7): đọc DẤU nhóm thuê xe — nhóm mang dấu mã KHÁC TXE cũng bị bắt (theo nhóm và theo dịch vụ); bỏ dấu của TXE ⇒ TXE thôi bị bắt", () => {
+  const c = one("R-PRC-4");
+  const db = build();
+  const ncc = toChucSdl(db, "ncc-2", "SUPPLIER");
+  db.prepare("INSERT INTO ctl_group (code, name, sort_order, active, is_vehicle_rental, created_at, updated_at) VALUES ('gXE2', 'Thuê xe nơi mới', 90, 1, 1, ?, ?)").run(T1, T1);
+  db.prepare("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('XEM1', 'Xe nơi mới', 'perPax', 100000, 1, ?, ?)").run(T1, T1);
+  db.prepare("INSERT INTO ctl_service_group (id, service_code, group_code, seq, valid_from_at, created_at, updated_at) VALUES ('g-xem1', 'XEM1', 'gXE2', 1, ?, ?, ?)").run(T1, T1, T1);
+  assert.throws(() => dieuKhoanSdl(db, { id: "t-y", seller: ncc, cost: 5000, scope: "GROUP", group: "gXE2" }), /prc_transfer_no_supplier/, "trigger X3 đọc dấu");
+  db.exec("DROP TRIGGER prc_supply_term_x3");
+  dieuKhoanSdl(db, { id: "t-g", seller: ncc, cost: 5000, scope: "GROUP", group: "gXE2" });
+  dieuKhoanSdl(db, { id: "t-s", seller: ncc, cost: 5000, catalog: "XEM1" });
+  dieuKhoanSdl(db, { id: "t-txe", seller: ncc, cost: 5000, scope: "GROUP", group: "TXE" });
+  assert.equal(violations(db, c), 3, "nhóm mang dấu (cả nhóm và mã thuộc nhóm) + TXE");
+  db.prepare("UPDATE ctl_group SET is_vehicle_rental = 0 WHERE code = 'TXE'").run();
+  assert.equal(violations(db, c), 2, "bỏ dấu của TXE ⇒ TXE thôi bị bắt");
+});
+
 test("R-PRC-5: dòng mức còn hiệu lực hôm nay theo hồ sơ mà hồ sơ không còn vai được hưởng nào (đóng vai / vai bị tắt) → vi phạm; còn vai khác / dòng đã hết hạn / chưa tới ngày hiệu lực / theo vai → 0", () => {
   const c = one("R-PRC-5");
   const db = build();
@@ -5941,7 +5958,7 @@ test("R-DK-7 (ADR-0212 Đ1 mục 5 c): chính sách đăng ký hiện hành ch�
   db.prepare("UPDATE dk_policy SET open_role_codes = ''").run();
   assert.equal(violations(db, c), 0, "chưa mở loại nào");
   db.prepare("UPDATE dk_policy SET open_role_codes = 'GUIDE_FREELANCE'").run();
-  db.prepare("INSERT INTO dk_policy SELECT 'tuong-lai', registration_open, 'MA_LA', code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, 'ROLE,CALLED', '2999-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by FROM dk_policy LIMIT 1").run();
+  db.prepare("INSERT INTO dk_policy SELECT 'tuong-lai', registration_open, 'MA_LA', code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, 'ROLE,CALLED', '2999-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by, form_required_fields FROM dk_policy LIMIT 1").run();
   assert.equal(violations(db, c), 0, "dòng có mốc ở tương lai chưa hiện hành");
 });
 
@@ -6269,7 +6286,7 @@ test("R-TIEN-1: giá dịch vụ số lẻ có từ trước migration 0202 là 
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// ADR-0250 Đ4, Đ6, Đ1 (kế hoạch bản 3, Task 8): ba luật kiểm dữ liệu mới. R-ORD-BD1 (lỗi): đơn xác nhận TỪ mốc `ord_audit_cutoff` 'R-ORD-BD1' (gieo ở 0208) mà dấu «đơn đối tác»
+// ADR-0250 Đ4, Đ6, Đ1 (kế hoạch bản 3, Task 8): ba luật kiểm dữ liệu mới. R-ORD-BD1 (lỗi): đơn xác nhận TỪ mốc `ord_audit_cutoff` 'R-ORD-BD1' (gieo ở 0225) mà dấu «đơn đối tác»
 // khác 1 hoặc không có bên đặt; thiếu mốc cũng tính lỗi. R-PTY-SDT1 (cảnh báo): hai hồ sơ cá nhân đang dùng, chưa gộp, không ở Thùng rác, cùng số chính đang mở (ADR-0098 Đ6).
 // R-PRC-MM1 (cảnh báo): loại «Khách lẻ» chưa gán cấp hôm nay, hoặc cấp của nó không có mức phạm vi «mọi dịch vụ» đang hiệu lực (cùng điều kiện với cờ `nhacNguoiMuaMoi` của màn Cấp độ đại lý).
 // ---------------------------------------------------------------------------------------------------------------------
@@ -6317,6 +6334,24 @@ test("R-PTY-SDT1 (ADR-0250 Đ6): hai hồ sơ cá nhân đang dùng cùng số c
   assert.equal(violations(db, c), base + 1, "hai hồ sơ đang dùng cùng số chính");
 });
 
+test("R-ORD-BD2 (ADR-0251 + ADR-0250 Đ4): dấu phí bên đặt trả = 1 mà dấu đơn đối tác khác 1 → đếm; hai dấu cùng 1, dấu phí 0 / trống → không", () => {
+  const c = one("R-ORD-BD2");
+  assert.equal(c.level, "fail");
+  const db = build();
+  assert.equal(violations(db, c), 0, "dữ liệu khoẻ");
+  db.exec(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-bd2', 'PERSON', 'Bên Đặt', 1, '${T1}', '${T1}')`);
+  const don = (id: string, phi: number | null, doiTac: number | null) =>
+    db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, booker_party_id, booker_partner_snapshot, transfer_fee_on_booker, confirmed_at, created_at, updated_at)
+      VALUES (?, ?, 's-an', 'confirmed', 'K', '0900000009', 'pty-bd2', ?, ?, ?, ?, ?)`).run(id, `TD-${id}`, doiTac, phi, T1, T1, T1);
+  don("bd2-dung", 1, 1);
+  don("bd2-cu", 0, 0);
+  don("bd2-phi0", 0, 1);
+  assert.equal(violations(db, c), 0, "hai dấu cùng 1; dấu phí 0 với mọi dấu đối tác");
+  don("bd2-lech", 1, 0);
+  don("bd2-trong", 1, null);
+  assert.equal(violations(db, c), 2, "dấu phí 1 mà dấu đối tác 0 hoặc trống");
+});
+
 test("R-PRC-MM1 (ADR-0250 Đ1): «Khách lẻ» chưa gán cấp → 1; gán cấp chưa có mức «mọi dịch vụ» → 1; có mức «mọi dịch vụ» đang hiệu lực → 0; mức đã đóng → 1", () => {
   const c = one("R-PRC-MM1");
   assert.equal(c.level, "warn");
@@ -6332,4 +6367,38 @@ test("R-PRC-MM1 (ADR-0250 Đ1): «Khách lẻ» chưa gán cấp → 1; gán c�
   assert.equal(violations(db, c), 0, "mức 0 % «mọi dịch vụ» cũng là một mức");
   db.exec(`UPDATE prc_commission_rule SET valid_to_date = '2021-01-01' WHERE id = 'm-all'`);
   assert.equal(violations(db, c), 1, "mức đã đóng");
+});
+
+test("R-ORD-18w (ADR-0253 Đ2.8): đơn mở có dịch vụ danh mục mà điểm đến hiện tại của dịch vụ khác điểm đến của đơn → đếm (đúng một đơn); dòng nhập tay, đơn huỷ, đơn khớp → 0; mức warn (không đỏ kể cả --strict)", () => {
+  const c = one("R-ORD-18w");
+  assert.equal(c.level, "warn", "cảnh báo vĩnh viễn: lệch hợp lệ khi chuyển nhóm sang điểm đến khác — không chặn phát hành");
+  assert.ok(c.sql.includes("v_ctl_service_destination") && c.sql.includes("completed_at IS NULL") && c.sql.includes("v_ord_order_trash"), "nguồn duy nhất là view; bỏ đơn đã hoàn tất, đơn ở Thùng rác");
+  const db = build();
+  const pq = "DD_PPPPPPPP"; // mã bất kỳ KHÁC mã gieo (mặc định tìm bằng cờ)
+  db.prepare("INSERT INTO loc_destination (code, name, sort_order, active, is_default, created_at, updated_at) VALUES (?, 'Phú Quốc', 1, 1, 0, ?, ?)").run(pq, T1, T1);
+  db.prepare("INSERT INTO ctl_group (code, name, sort_order, active, destination_code, created_at, updated_at) VALUES ('gPQ', 'Tour Phú Quốc', 91, 1, ?, ?, ?)").run(pq, T1, T1);
+  db.prepare("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('ZPQ1', 'Tour PQ', 'perPax', 100000, 1, ?, ?)").run(T1, T1);
+  db.prepare("INSERT INTO ctl_service_group (id, service_code, group_code, seq, valid_from_at, created_at, updated_at) VALUES ('g-zpq1', 'ZPQ1', 'gPQ', 1, ?, ?, ?)").run(T1, T1, T1);
+  let n = 0;
+  const don = (diemDen: string | null, dichVu: (string | null)[], huy = false): string => {
+    const id = `o18-${++n}`;
+    db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, created_at, updated_at${diemDen ? ", destination_code" : ""}) VALUES (?, ?, 's-an', 'draft', 'K', '0900000009', ?, ?${diemDen ? ", ?" : ""})`)
+      .run(id, `TD18-${n}`, T1, T1, ...(diemDen ? [diemDen] : []));
+    dichVu.forEach((ma, i) => db.prepare("INSERT INTO order_service (id, order_id, sort_order, catalog_code, name, unit, pax_adult, depart_date) VALUES (?, ?, ?, ?, 'Tour', ?, 1, '2026-10-05')")
+      .run(`${id}-s${i}`, id, i, ma, ma === null ? "manual" : "perPax"));
+    if (huy) {
+      gieoLyDoHuy(db, id);
+      db.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(id);
+    }
+    return id;
+  };
+  don(pq, ["ZPQ1", null]); // khớp + nhập tay
+  don(null, [null]); // mặc định, chỉ nhập tay
+  don(null, ["ZPQ1"], true); // lệch nhưng đã huỷ
+  assert.equal(violations(db, c), 0);
+  don(null, ["ZPQ1", "ZPQ1"]); // lệch: hai dòng cùng đơn vẫn là MỘT đơn
+  assert.equal(violations(db, c), 1, "đúng một đơn lệch");
+  // Chuyển nhóm PQ về điểm đến mặc định: đơn PQ đang mở thành lệch, đơn mặc định hết lệch.
+  db.prepare("UPDATE ctl_group SET destination_code = (SELECT code FROM loc_destination WHERE is_default = 1) WHERE code = 'gPQ'").run();
+  assert.equal(violations(db, c), 1, "đơn PQ còn mở lệch sau khi chuyển nhóm; đơn mặc định hết lệch");
 });

@@ -38,7 +38,8 @@ export interface DanhMucGiayToToChuc {
 export interface PhanToChucMoi {
   displayName: string; legalName: string | null; taxCode: string | null; taxKey: string | null; address: string | null; invoiceEmail: string | null;
   phoneValue: string | null; phoneKey: string | null;
-  gpkdNumber: string; gpkdKey: string; gpkdIssuedDate: string | null; gpkdIssuedPlace: string | null;
+  /** null = không khai (Quản trị hệ thống bỏ bắt buộc — ADR-0256). */
+  gpkdNumber: string | null; gpkdKey: string | null; gpkdIssuedDate: string | null; gpkdIssuedPlace: string | null;
   extraTypeCode: string | null; extraNumber: string | null; extraKey: string | null; extraIssuedDate: string | null; extraIssuedPlace: string | null; extraExpiryDate: string | null;
 }
 
@@ -52,7 +53,7 @@ function chuTuyChon(v: unknown, nhan: string, max: number): KetQua<string | null
 const TRUONG_GIAY_PHEP = ["soGiayPhep", "ngayCapGiayPhep", "noiCapGiayPhep", "hetHanGiayPhep"] as const;
 
 /**
- * Kiểm HÌNH THỨC phần tổ chức của bản khai (`toChuc` trong thân «gửi phiếu»). Bắt buộc: tên tổ chức, số GPKD, xác nhận «được tổ chức cho phép đăng ký thay». Mục bắt buộc để
+ * Kiểm HÌNH THỨC phần tổ chức của bản khai (`toChuc` trong thân «gửi phiếu»). Bắt buộc: tên tổ chức, xác nhận «được tổ chức cho phép đăng ký thay» (số GPKD tuỳ chọn từ ADR-0256). Mục bắt buộc để
  * được xác minh (tên pháp lý, mã số thuế…) là dữ liệu của `parties`, không kiểm ở đây. Giấy phép thêm: chọn loại thì mới khai số / ngày / nơi cấp; loại phải đang bật và khác GPKD.
  */
 export function kiemPhanToChuc(raw: Record<string, unknown>, dm: DanhMucGiayToToChuc, homNay: string): KetQua<PhanToChucMoi> {
@@ -85,9 +86,10 @@ export function kiemPhanToChuc(raw: Record<string, unknown>, dm: DanhMucGiayToTo
     phoneValue = (raw.dienThoai as string).trim();
     phoneKey = p;
   }
-  if (rong(raw.soGpkd)) return loi("Số giấy chứng nhận đăng ký kinh doanh là bắt buộc.");
-  const gpkd = typeof raw.soGpkd === "string" ? chuanHoaSoGpkd(raw.soGpkd) : null;
-  if (!gpkd) return loi("Số giấy chứng nhận đăng ký kinh doanh chỉ gồm chữ số và chữ cái không dấu (có thể có khoảng trắng, dấu chấm, gạch), tối đa 40 ký tự.");
+  // ADR-0256: số GPKD tuỳ chọn ở đây; có bắt buộc hay không là luật của lệnh gửi phiếu (danh sách ô Quản trị hệ thống chọn).
+  const coSoGpkd = !rong(raw.soGpkd);
+  const gpkd = coSoGpkd && typeof raw.soGpkd === "string" ? chuanHoaSoGpkd(raw.soGpkd) : null;
+  if (coSoGpkd && !gpkd) return loi("Số giấy chứng nhận đăng ký kinh doanh chỉ gồm chữ số và chữ cái không dấu (có thể có khoảng trắng, dấu chấm, gạch), tối đa 40 ký tự.");
   const ngayCapGpkd = kiemNgayCap(raw.ngayCapGpkd, homNay);
   if (!ngayCapGpkd.ok) return ngayCapGpkd;
   const noiCapGpkd = chuTuyChon(raw.noiCapGpkd, "Nơi cấp", 200);
@@ -120,7 +122,7 @@ export function kiemPhanToChuc(raw: Record<string, unknown>, dm: DanhMucGiayToTo
     ok: true,
     value: {
       displayName, legalName: legal.value, taxCode, taxKey, address: address.value, invoiceEmail, phoneValue, phoneKey,
-      gpkdNumber: gpkd.hien, gpkdKey: gpkd.khoa, gpkdIssuedDate: ngayCapGpkd.value, gpkdIssuedPlace: noiCapGpkd.value, ...extra,
+      gpkdNumber: gpkd?.hien ?? null, gpkdKey: gpkd?.khoa ?? null, gpkdIssuedDate: ngayCapGpkd.value, gpkdIssuedPlace: noiCapGpkd.value, ...extra,
     },
   };
 }
