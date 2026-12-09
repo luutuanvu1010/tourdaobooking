@@ -273,6 +273,7 @@ Khách xin thêm thời gian: mở đơn, ở khối Thanh toán bấm [[Ân h�
 ### Điều dễ sai
 - Phí của đơn tính từ giá gốc trên Sheet, trừ mức giảm theo cấp (Kế toán đặt ở màn Cấp độ đại lý); đổi cấp độ cũng đổi phí của các đơn chưa xác nhận.
 - Ô giá gốc để trống khác số 0: trống là chưa có giá, đơn bị giữ; số 0 là miễn phí.
+- Đơn có đối tác đứng tên (ADR-0251): phí đưa đón không nằm trong tổng tiền của khách, biên nhận và ảnh gửi khách; đối tác trả phí cho Công ty cùng giá đại lý (dòng «Phí đưa đón» và «Đối tác trả Công ty» ở khối Phần đối tác của đơn). Đơn không có đối tác vẫn tính phí vào tổng của khách như trước.
 - Bảng mức theo khu vực và khối **Thử tra** nay nằm trong khối gập «luật cũ, không dùng cho đơn»; vẫn còn để tra cứu, không tính vào đơn.`,
   },
 ];

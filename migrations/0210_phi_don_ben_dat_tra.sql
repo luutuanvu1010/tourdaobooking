@@ -124,3 +124,8 @@ CREATE VIEW v_aud_phi_don_cmd AS
   SELECT id, order_id, action FROM audit_log
    WHERE order_id IS NOT NULL
      AND action IN ('confirmed', 'cancelled', 'order_cancelled_by_field', 'order_money_adjusted', 'order_money_adjusted_by_field', 'booker_changed');
+
+-- 11. Mốc của kiểm định kỳ R-ORD-PD-4 (khuôn ord_audit_cutoff 0090 / 0112; kế hoạch bản 4 Task 7): đơn xác nhận TỪ lúc áp migration này phải mang dấu (0 hoặc 1) — mã luôn ghi dấu
+-- trong câu xác nhận (phán quyết B4-R5); dấu trống sau mốc là đơn xác nhận ngoài đường của mã. Mốc = lúc áp.
+INSERT INTO ord_audit_cutoff (code, cutoff_at, created_at, created_by, updated_at, updated_by)
+VALUES ('R-ORD-PD-4', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'he-thong', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'he-thong');
