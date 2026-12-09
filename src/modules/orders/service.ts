@@ -525,7 +525,7 @@ export async function loadOrderView(db: D1Database, id: string, xemDuDatGap: boo
     const [catalog, muaVu] = await Promise.all([getEffectiveServices(db, codes), giaMuaVuChoDon(db, { tuNgay: TU_NGAY_MOI_QUY_TAC })]); // ADR-0229 Đ7b
     // Phí đưa đón của NHÁP: dòng đã lưu (dự kiến) + lượt đón mở máy chưa tính được (O_TRONG / HAI_CAP) — tính lúc đọc theo công tắc hôm nay; số đổi của văn phòng giữ theo id chặng (ADR-0218).
     const dvNhap = order.services.map((s) => ({ ref: s.id, ten: s.name, catalogCode: s.catalogCode, pax: s.pax, legs: s.legs.map((l) => ({ ...l, legKey: l.id })) }));
-    const song = await tinhPhiNhap(db, dvNhap, { bookerPartyId: order.bookerPartyId, doiTay: (await docPhiDaLuu(db, id)).doiTay, ngay: vnToday(new Date()) });
+    const song = await tinhPhiNhap(db, dvNhap, { bookerPartyId: order.bookerPartyId, doiTay: (await docPhiDaLuu(db, id)).doiTay, ngay: vnToday(new Date()), diemDen: order.diemDen.ma });
     return datGapTheoVai(
       {
         ...order,
@@ -580,7 +580,9 @@ export async function resolveBooker(
 // ---- Phí đưa đón trên đơn NHÁP (Đợt C; từ ADR-0218: máy tính từ giá gốc Sheet) -----------------------------------------------------------------------
 
 /** Bối cảnh của một lần tính phí: bên đặt (cấp, chương trình theo đối tác), số đổi của văn phòng theo khoá chặng của `dv`, ngày tính (giờ Việt Nam — ngày xác nhận, hoặc hôm nay với nháp). */
-export interface BoiCanhPhiNhap { bookerPartyId: string | null; doiTay: ReadonlyMap<string, DoiTayLuu>; ngay: string }
+export interface BoiCanhPhiNhap { bookerPartyId: string | null; doiTay: ReadonlyMap<string, DoiTayLuu>; ngay: string;
+  /** ADR-0254 Đ2.2: điểm đến CỦA ĐƠN (bắt buộc) — ngày bắt đầu thu phí tra theo điểm đến này (riêng rồi chung). */
+  diemDen: string }
 
 /**
  * Phí đưa đón của một đơn ở ngày `v.ngay`: công tắc «ngày bắt đầu áp» của pricing (`ngayBatDauApPhiDon`, chỉ đọc) — chưa bật hoặc `ngay` trước ngày đó ⇒ `KHONG_PHI` (không dòng, không thiếu, số đổi trong thân
@@ -589,7 +591,7 @@ export interface BoiCanhPhiNhap { bookerPartyId: string | null; doiTay: Readonly
  */
 export async function tinhPhiNhap(db: D1Database, dv: readonly DichVuChoPhi[], v: BoiCanhPhiNhap): Promise<PhiNhap> {
   if (!dv.some((s) => s.legs.some((l) => !l.closed))) return KHONG_PHI;
-  const batDau = await ngayBatDauApPhiDon(db);
+  const batDau = await ngayBatDauApPhiDon(db, v.diemDen);
   if (batDau === null || v.ngay < batDau) return KHONG_PHI;
   const luot = luotDauVao(dv, v.doiTay);
   const ketQua = await tinhPhiDonGiaGoc(db, { bookerPartyId: v.bookerPartyId, ngayXacNhan: v.ngay, luot });
@@ -689,7 +691,7 @@ export async function chuanBiPhiDonXacNhan(
   // `doiTayThem`: số đổi mới ghi đè số đã lưu; giá trị null = BỎ số đã đổi (Còn vé `{ legId, bo: true }`).
   const doiTay = new Map<string, DoiTayLuu>((await docPhiDaLuu(db, don.id)).doiTay);
   for (const [k, v] of doiTayThem) { if (v === null) doiTay.delete(k); else doiTay.set(k, v); }
-  const phi = await tinhPhiNhap(db, dv, { bookerPartyId: don.bookerPartyId, doiTay, ngay });
+  const phi = await tinhPhiNhap(db, dv, { bookerPartyId: don.bookerPartyId, doiTay, ngay, diemDen: don.diemDen.ma });
   const coDongCu = (don.phiDuaDon?.dong.length ?? 0) > 0;
   if (!phi.apDung && !coDongCu) return { apDung: false, thieu: [], subtotalMoi: don.subtotal, totalMoi: don.total, chiTiet: new Map(), cauLenh: () => [] };
   const tongDichVu = don.services.reduce((t, s) => t + s.items.reduce((u, i) => u + i.lineTotal, 0), 0);

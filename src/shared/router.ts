@@ -263,6 +263,11 @@ export interface Ctx<A extends Access = Access> {
    */
   vungDon: () => Promise<{ code: string; name: string }[]>;
   /**
+   * MỌI ĐIỂM ĐẾN (ADR-0254 Đ2.3) — do gốc lắp ráp tiêm (`locations.diemDenChoPhiDon`; khuôn `vungDon`): `pricing` kiểm mã điểm đến của ngày bắt đầu thu phí đưa đón và ghi tên vào
+   * nhật ký. Không tiêm (khung thử cũ) ⇒ `[]`: mọi mã điểm đến bị từ chối (đóng kín); phạm vi «chung» vẫn dùng được.
+   */
+  diemDenPhiDon: () => Promise<{ ma: string; ten: string; macDinh: boolean }[]>;
+  /**
    * ĐỒNG BỘ CHUYẾN THEO ĐƠN (ADR-0104 Đ2.1) — do gốc lắp ráp tiêm (`van-chuyen.dongBoChuyenChoDon`; orders / dispatch KHÔNG import van-chuyen). Nhận câu đơn ĐÃ
    * SOẠN chưa chạy, trả danh sách đầy đủ `[câu đơn…, khúc chuyến…]` để điểm gọi chạy MỘT `db.batch`. `sauKhiGhi(kq)` (gọi khi lệnh đơn thắng) trả phần "chuyến"
    * của phản hồi và — bản router bọc — tự báo Bảng tin / tin chuyến (`baoThayDoiChuyen`) cho từng khúc thắng. Câu đi vào CHÍNH lô của handler ⇒ dùng `envH`.
@@ -683,6 +688,8 @@ export interface AppOptions {
     chinhSachGiaoDien?: (env: Env, actor: StaffProfile) => Promise<TruongDaGiai[]>;
     /** KHU VỰC ĐÓN ĐANG BẬT (Task 4). Bản thật ở `src/index.ts` (`vungDangBat` của locations); thiếu (khung thử cũ) ⇒ `[]`. */
     vungDon?: (env: Env) => Promise<{ code: string; name: string }[]>;
+    /** MỌI ĐIỂM ĐẾN cho phí đưa đón (ADR-0254 Đ2.3). Bản thật ở `src/index.ts` (`diemDenChoPhiDon` của locations); thiếu (khung thử cũ) ⇒ `[]`. */
+    diemDenPhiDon?: (env: Env) => Promise<{ ma: string; ten: string; macDinh: boolean }[]>;
     /** ĐỒNG BỘ CHUYẾN THEO ĐƠN (ADR-0104 Đ2.1). BẮT BUỘC trong mã chạy thật (`src/index.ts`: `dongBoChuyenChoDon` của van-chuyen); thiếu (khung thử cố ý) → `dongBoDiThang`. */
     dongBoChuyen: (env: Env, actor: StaffProfile, x: VaoDongBoTheoDon) => Promise<DongBoTheoDon>;
     /** Mốc sắp hết hạn (ADR-0040 D1). BẮT BUỘC trong mã chạy thật (`src/index.ts`: `nguongHetHanHienHanh(env.DB)`). */
@@ -984,6 +991,7 @@ export function createApp(opts: AppOptions) {
       taiKhoanChuaKichHoat: () => opts.injected.taiKhoanChuaKichHoat(envH),
       loDuyetDangKy: (v) => opts.injected.loDuyetDangKy(envH, v),
       vungDon: () => (typeof opts.injected.vungDon === "function" ? opts.injected.vungDon(envH) : Promise.resolve([])),
+      diemDenPhiDon: () => (typeof opts.injected.diemDenPhiDon === "function" ? opts.injected.diemDenPhiDon(envH) : Promise.resolve([])),
       chinhSachGiaoDien: async () => {
         if (!who || typeof opts.injected.chinhSachGiaoDien !== "function") return [];
         try {

@@ -3644,14 +3644,15 @@ export interface MucPhiDonDto { id: string; kieu: "PER_PAX" | "PER_TRIP"; tien: 
 /** Cảnh báo KHÔNG CHẶN: cấp `cap` đang trả `tienCap` đ, CAO HƠN mức không có cấp `tienKhongCap` đ ở cùng chặng (vùng, chiều, xe riêng, dịch vụ hoặc nhóm). */
 export interface CanhBaoPhiDonDto { cap: string; vung: string; chieu: "OUT" | "RETURN"; xeRieng: boolean; dichVu: string | null; nhom: string | null; tienCap: number; tienKhongCap: number }
 /** `vungThieuMucChung`: vùng đón đang bật chưa có mức chung còn hiệu lực hôm nay (hoặc vào ngày bắt đầu áp, nếu ở tương lai) — màn hiện băng báo, không chặn. */
-export interface PhiDonResponse { muc: MucPhiDonDto[]; vungThieuMucChung: { code: string; name: string }[]; batDauAp: { ngay: string | null; tuLuc: string | null }; canhBao: CanhBaoPhiDonDto[];
+export interface PhiDonResponse { muc: MucPhiDonDto[]; vungThieuMucChung: { code: string; name: string }[]; batDauAp: { ngay: string | null; tuLuc: string | null; rieng: boolean }; canhBao: CanhBaoPhiDonDto[];
   vung: { code: string; name: string }[]; cap: { code: string; name: string }[]; nhom: { code: string; name: string }[]; dichVu: { code: string; name: string; nhom: string | null }[] }
 /** Thân `POST /api/pricing/phi-don`: `thayCho` (tuỳ chọn) = đổi mức — đóng dòng `id` ngày liền trước `validFrom` rồi thêm dòng mới trong một lần ghi; dòng mới phải cùng kiểu tính và cùng bộ điều kiện. `expectedUpdatedAt` = `updatedAt` đã đọc của dòng cũ. */
 export interface PhiDonThayCho { id: string; expectedUpdatedAt: string }
 export interface PhiDonThemBody { kind: "PER_PAX" | "PER_TRIP"; amount: number; validFrom: string; validTo: string | null; note: string | null; dieuKien: { khoa: string; giaTri: string }[]; thayCho?: PhiDonThayCho }
 export interface PhiDonGhiResponse { muc: MucPhiDonDto; canhBao: CanhBaoPhiDonDto[] }
 /** `POST …/bat-dau-ap`: dòng ngày bắt đầu áp mới nhất sau khi ghi (`ngay` null = đang tắt). `tuLuc` gửi lại làm `tuLucDaDoc` ở lần đổi sau. */
-export interface PhiDonBatDauApResponse { batDauAp: { ngay: string | null; tuLuc: string } }
+/** ADR-0254 Đ2: `ngay` = ngày của PHẠM VI vừa ghi (dòng «dùng giá trị chung» ⇒ ngày chung đã chép); `rieng` = điểm đến đang theo dòng riêng (phạm vi chung luôn false). */
+export interface PhiDonBatDauApResponse { batDauAp: { ngay: string | null; tuLuc: string; rieng: boolean } }
 /** Mức giảm phí đưa đón theo cấp (ADR-0218 Đ1.4): số tiền trừ mỗi khách đi chung, áp chung mọi dịch vụ. */
 export interface GiamPhiDonDto { id: string; tierCode: string; tierName: string; amount: number; validFromDate: string; validToDate: string | null; updatedAt: string }
 export interface GiamPhiDonResponse { dong: GiamPhiDonDto[]; cap: { code: string; name: string }[]; doiDuoc: boolean }

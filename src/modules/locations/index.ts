@@ -49,6 +49,14 @@ export function diemDenCoThat(db: D1Database, ma: string): Promise<boolean> {
   return diemDenTonTai(db, ma);
 }
 
+/**
+ * ADR-0254 Đ2.3: MỌI điểm đến (kể cả đang tắt — đặt ngày riêng trước khi bật) cho `pricing` kiểm mã và ghi tên vào nhật ký — hàm công bố cho gốc lắp ráp tiêm (khuôn `vungDangBat`);
+ * `pricing` không import locations, không đọc view của locations.
+ */
+export async function diemDenChoPhiDon(db: D1Database): Promise<{ ma: string; ten: string; macDinh: boolean }[]> {
+  return (await danhSachDiemDenRows(db)).map((d) => ({ ma: d.code, ten: d.name, macDinh: d.is_default === 1 }));
+}
+
 /** Khu vực đón đang bật (sắp theo thứ tự, rồi mã) — hàm công bố cho gốc lắp ráp (ADR-0147 Đ1). Module khác KHÔNG import repository. */
 export function vungDangBat(db: D1Database): Promise<{ code: string; name: string }[]> {
   return listVungDangBat(db);

@@ -392,7 +392,7 @@ async function phiSauSuaChang(
   const dv = dichVuDangLuuChoPhi(stored, sua);
   if (!stored.some((s) => s.legs.length > 0) && !dv.some((s) => s.legs.length > 0)) return null;
   // ADR-0218: số đổi của chặng ĐÃ CÓ = số đã lưu trong dòng phí theo id chặng (lệnh sửa chặng không mang số đổi); chặng THÊM chưa có số đổi ⇒ máy tính; ngày đón mới (lệnh «update») tính theo ngày MỚI.
-  const phi = await tinhPhiNhap(db, dv, { bookerPartyId, doiTay: (await docPhiDaLuu(db, id)).doiTay, ngay: vnToday(new Date()) });
+  const phi = await tinhPhiNhap(db, dv, { bookerPartyId, doiTay: (await docPhiDaLuu(db, id)).doiTay, ngay: vnToday(new Date()), diemDen: (await diemDenCuaDon(db, id)) ?? (await diemDenMacDinh(db)) });
   const dongDichVu = stored.flatMap((s) => s.lines);
   // Tạm tính = Σ thành tiền dòng dịch vụ đang lưu (một hàm `thanhTienDong`) + phí; tổng qua hàm phải thu duy nhất `effectiveMoney` (giảm giá ≤ dòng dịch vụ ⇒ = tạm tính − giảm giá).
   const dichVu = dongDichVu.reduce((t, l) => t + thanhTienDong(l), 0);
@@ -1314,9 +1314,12 @@ export const ordersModule: AppModule = {
 
     // ADR-0214 Đ3 (Task 6): công tắc phí đưa đón cho biểu mẫu đơn CHƯA lưu — người lập đơn đọc «phí có đang áp hôm nay không» để hiện / ẩn ô chọn phí của mỗi lượt đón. Máy chủ so ngày (giờ
     // Việt Nam), trình duyệt không tính. CHỈ hiển thị: máy chủ vẫn quyết lúc lưu / xác nhận. PHẢI đứng TRƯỚC "GET /api/orders/:id" (cùng lý do với route mốc ở trên).
-    route("GET", "/api/orders/phi-don-ap", "orders", async ({ env, staff }) => {
+    // ADR-0254 Đ2.6: `?diemDen=` = điểm đến của biểu mẫu (vắng = điểm đến mặc định); mã lạ ⇒ 400.
+    route("GET", "/api/orders/phi-don-ap", "orders", async ({ env, staff, url }) => {
       if (!can(staff, "order.create")) return error(403, "forbidden", "Bạn không lập đơn nên không cần biết phí đưa đón có đang áp không.");
-      const batDau = await ngayBatDauApPhiDon(env.DB);
+      const q = (url.searchParams.get("diemDen") ?? "").trim();
+      if (q !== "" && !(MA_DIEM_DEN_RE.test(q) && (await diemDenCoThat(env.DB, q)))) return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
+      const batDau = await ngayBatDauApPhiDon(env.DB, q === "" ? await diemDenMacDinh(env.DB) : q);
       return json({ dangAp: batDau !== null && vnToday(new Date()) >= batDau } satisfies PhiDonApResponse);
     }),
 
@@ -1356,7 +1359,7 @@ export const ordersModule: AppModule = {
         nguoiHuong, quanLyCuaBen: await quanLyCuaCacBen(staff, nguoiHuong, laQuanLyCuaBen),
       });
       if (che !== "doiTac") return NOT_FOUND();
-      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(services), { bookerPartyId: benDat, doiTay: doiTayTheoThan(services, new Map(), staff.id), ngay });
+      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(services), { bookerPartyId: benDat, doiTay: doiTayTheoThan(services, new Map(), staff.id), ngay, diemDen: dd.ma });
       const tm = dungThuongMai({ laDoiTac: true, xemNguoiBan: false, duKien: true, chuaChup: false, chup, dichVu, ten: new Map(), congTyChuId: null, giamGiaHieuLuc: 0, phiDon: 0 });
       if (!("doiTac" in tm)) return NOT_FOUND();
       return json(dungTinhThu({ doiTac: tm.doiTac, phi }) satisfies TinhThuHoaHongResponse);
@@ -1639,7 +1642,7 @@ export const ordersModule: AppModule = {
       // Phí đưa đón (Đợt C; ADR-0214: mức văn phòng chọn trong thân): tính TRƯỚC lô theo công tắc HÔM NAY, cộng vào tạm tính / tổng TRƯỚC các cổng đọc tổng (lời khai đặt cọc,
       // Trả sau) — số cổng thấy = số được ghi. Giảm giá đã kiểm trên dòng dịch vụ ở `validateOrder` (phí không bị giảm giá trừ). Chặng không mức ⇒ «chưa chọn», không dòng.
       const doiTayLap = doiTayTheoThan(placed.value.services, new Map(), staff.id);
-      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLap, ngay: vnToday(new Date()) });
+      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLap, ngay: vnToday(new Date()), diemDen: dd.ma });
       const donGhi = congPhiVaoDon(placed.value, phi);
       // ADR-0049 D2 (I25, I27): nháp CÓ chặng cần mốc tối thiểu để cảnh báo (không chặn lưu) — gọi ĐÚNG MỘT lần; chưa có mốc → 503 (không đoán).
       const coChang = placed.value.services.some((s) => s.legs.length > 0);
@@ -1879,7 +1882,7 @@ export const ordersModule: AppModule = {
       // tổng TRƯỚC các cổng đọc tổng; dòng phí cũ xoá cùng mọi dòng tiền (lô xoá–chèn: dòng tiền trước chặng — khoá ngoại).
       const phiCu = await docPhiDaLuu(env.DB, id);
       const doiTayLuu = doiTayTheoThan(placed.value.services, phiCu.doiTay, staff.id);
-      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLuu, ngay: vnToday(new Date()) });
+      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLuu, ngay: vnToday(new Date()), diemDen: dd.ma });
       const donGhi = congPhiVaoDon(placed.value, phi);
       // ADR-0047: lưu nháp xoá–chèn lại chặng — giữ `created_*` của chặng gửi lại cùng id.
       const legMeta = new Map(ctx.stored.flatMap((s) => s.legs.map((l) => [l.id, { createdAt: l.createdAt, createdBy: l.createdBy }] as const)));
@@ -2412,7 +2415,7 @@ export const ordersModule: AppModule = {
         const stored = await getStoredServices(env.DB, id);
         if (stored.some((sv) => sv.legs.length > 0) || ((await docPhiDaLuu(env.DB, id)).tomTat.size > 0)) {
           const luu = await docPhiDaLuu(env.DB, id);
-          const phi = await tinhPhiNhap(env.DB, dichVuDangLuuChoPhi(stored), { bookerPartyId: benMoi, doiTay: luu.doiTay, ngay: vnToday(new Date()) });
+          const phi = await tinhPhiNhap(env.DB, dichVuDangLuuChoPhi(stored), { bookerPartyId: benMoi, doiTay: luu.doiTay, ngay: vnToday(new Date()), diemDen: (await diemDenCuaDon(env.DB, id)) ?? (await diemDenMacDinh(env.DB)) });
           const dongDichVu = stored.flatMap((sv) => sv.lines);
           const dichVu = dongDichVu.reduce((t, l) => t + thanhTienDong(l), 0);
           const tien = { subtotal: dichVu + phi.tong, total: effectiveMoney(dichVu, await getGiamGia(env.DB, id), phi.tong).total };
