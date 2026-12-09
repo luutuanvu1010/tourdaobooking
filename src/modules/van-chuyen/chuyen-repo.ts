@@ -47,12 +47,14 @@ export interface TripRow {
   commitment_override_reason_code: string | null;
   /** ADR-0056 VK3-A (0077, C4): khoá tập vi phạm lúc phá lệ — CHỈ để so, không bao giờ vào DTO / nhật ký. */
   commitment_override_key: string | null;
+  /** ADR-0253 Đ2.4 (0215): điểm đến của chuyến — đặt lúc tạo, trigger `vc_trip_identity` cấm sửa. */
+  destination_code: string;
 }
 const COT_CHUYEN = `t.id, t.code, t.vehicle_id, t.carrier_party_id, t.service_date, t.planned_start_ms, t.planned_end_ms, t.earliest_start_ms, t.rest_minutes_snapshot,
   t.rest_override_reason_code, t.status, t.departed_at, t.departed_ms, t.ended_at, t.ended_ms, t.cancel_reason_code, t.end_reason_code, t.version, t.last_cmd_id, t.updated_at,
   (SELECT d.driver_party_id FROM vc_trip_driver d WHERE d.trip_id = t.id AND d.valid_to_at IS NULL) AS driver_party_id, t.rented, t.route_code,
   EXISTS (SELECT 1 FROM vc_trip_cost_line l WHERE l.trip_id = t.id AND l.kind IN ('SNAPSHOT', 'AGREED')
-    AND NOT EXISTS (SELECT 1 FROM vc_trip_cost_line r WHERE r.reverses_id = l.id)) AS co_nguon_gia, t.commitment_override_reason_code, t.commitment_override_key`;
+    AND NOT EXISTS (SELECT 1 FROM vc_trip_cost_line r WHERE r.reverses_id = l.id)) AS co_nguon_gia, t.commitment_override_reason_code, t.commitment_override_key, t.destination_code`;
 const TRIP_BY_ID = defineSql("van-chuyen", "trip_by_id", `SELECT ${COT_CHUYEN} FROM vc_trip t WHERE t.id = ?1`);
 /** Chuyến của MỘT ngày chạy (lịch chung ngày D). */
 const TRIPS_BY_DATE = defineSql("van-chuyen", "trips_by_date", `SELECT ${COT_CHUYEN} FROM vc_trip t WHERE t.service_date = ?1 ORDER BY t.planned_start_ms, t.code`);
@@ -458,8 +460,8 @@ export const TRIP_INSERT = defineSql(
   "van-chuyen",
   "trip_insert",
   `INSERT INTO vc_trip (id, code, vehicle_id, carrier_party_id, service_date, planned_start_ms, planned_end_ms, earliest_start_ms, rest_minutes_snapshot, rest_override_reason_code,
-     status, version, last_cmd_id, created_at, created_by, updated_at, updated_by, rented, route_code)
-   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6, ?8, ?9, 'PLANNED', 1, ?10, ?11, ?12, ?11, ?12, ?13, ?14)`,
+     status, version, last_cmd_id, created_at, created_by, updated_at, updated_by, rented, route_code, destination_code)
+   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6, ?8, ?9, 'PLANNED', 1, ?10, ?11, ?12, ?11, ?12, ?13, ?14, ?15)`,
 );
 /** Câu cổng lệnh KẾ HOẠCH: version đúng + còn PLANNED → tăng version, đặt dấu lệnh. ?1 chuyến, ?2 version đã đọc, ?3 dấu lệnh, ?4 lúc, ?5 người. */
 export const TRIP_GATE = defineSql(

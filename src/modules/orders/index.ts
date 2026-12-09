@@ -38,7 +38,7 @@ import {
 } from "./chang-hanh-khach-repo";
 import { coVeTheoMa, nguonVeTheoMa } from "../catalog";
 import type { NguonVe } from "../../shared/nguon-ve.ts";
-import { checkinDangLuu, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu } from "./chang-hanh-khach-repo";
+import { checkinDangLuu, diemDenCuaCacDon, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu } from "./chang-hanh-khach-repo";
 import { kiemNoiHan, laDoiTacTraSau, ngayCuaMoc, trangThaiHan } from "../../shared/tra-sau";
 import { traLucCheckinHopLe } from "../../shared/tra-luc-checkin";
 import { checkinDichVuChoPhep, checkinDichVuRoutes } from "./checkin-dich-vu-route";
@@ -731,6 +731,8 @@ export interface ChangLichChung {
    * không qua `v_ord_order_flag`). Chỉ là cờ đúng / sai: cổng xuất bến dùng nó để NHẮC thay vì giữ vì thiếu tên.
    */
   mienDanhSach: boolean;
+  /** ADR-0253 Đ2.5: mã điểm đến CHỤP trên đơn của chặng — luật «một chuyến một điểm đến» (`kiemXep`) và bộ lọc điều phối. */
+  diemDen: string;
   /**
    * ADR-0050 VK1-B: KHOÁ SO SÁNH NƠI (`khoaNoi`, src/shared/khoa-noi.ts) tính trên chữ CHƯA che — CHỈ để so với `vc_trip_stop.place_key`; KHÔNG BAO GIỜ vào
    * DTO, nhật ký, bản chụp của van-chuyen. `khoaNoiTra` null = chặng chưa có nơi trả.
@@ -787,6 +789,7 @@ export async function lichChungChang(db: D1Database, tuNgay: string, denNgay: st
       nguoiCuaDon: [...(khoaNguoi.get(l.order_id) ?? [])],
       datGap: l.dat_gap === 1,
       mienDanhSach: l.manifest_exempt === 1,
+      diemDen: l.destination_code,
       khoaNoiDon: (await khoaNoi({ locationId: l.pickup_location_id, placeText: l.pickup_place }))!,
       khoaNoiTra: await khoaNoi({ locationId: l.dropoff_location_id, placeText: l.dropoff_place }),
     };
@@ -1257,10 +1260,15 @@ export const ordersModule: AppModule = {
     // qua `order.view`) VÀ không mang quyền Đối tác (tài khoản lai, Q-M — một trong "bốn cửa" của S20-5). Không đòi `contact.view`: nơi đón/giờ đón ở
     // phần hẹp là ngoại lệ có tên của ô đó, bù bằng che dãy số (`pool.ts`). Tập đơn đang có người hỏi qua `ordersWithHandler` (gốc lắp ráp nối vào
     // dispatch — S20-13), không SQL nào của orders đọc view của dispatch.
-    route("GET", "/api/orders/pool", "orders", async ({ env, staff, ordersWithHandler }) => {
+    route("GET", "/api/orders/pool", "orders", async ({ env, url, staff, ordersWithHandler }) => {
       if (!can(staff, "order.pool.view") || holdsPartner(staff)) return FORBIDDEN_VIEW();
+      // ADR-0253 Đ2.5: «Chờ nhận» lọc theo điểm đến chụp trên đơn — vắng / rỗng ⇒ mọi điểm đến; sai dạng ⇒ 400. Lọc ở máy chủ, không thêm trường vào phần hẹp (`pool.ts`).
+      const ddLoc = (url.searchParams.get("diemDen") ?? "").trim();
+      if (ddLoc !== "" && !MA_DIEM_DEN_RE.test(ddLoc)) return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
       const today = vnToday(new Date());
-      const sources = await listPoolSources(env.DB, today);
+      const tatCa = await listPoolSources(env.DB, today);
+      const ddCua = ddLoc === "" ? null : await diemDenCuaCacDon(env.DB, tatCa.map((o) => o.id));
+      const sources = ddCua === null ? tatCa : tatCa.filter((o) => ddCua.get(o.id) === ddLoc);
       const ids = sources.map((o) => o.id);
       const [withHandler, traLai] = await Promise.all([ordersWithHandler(ids), donDuocTraLai(env.DB, ids)]);
       return json({ orders: toPoolOrders(sources, withHandler, today, traLai) } satisfies PoolResponse);

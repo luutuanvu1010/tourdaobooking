@@ -2141,6 +2141,8 @@ export interface CanhBaoLichDto { loai: string; nhan: string; legId: string | nu
 export interface ChuyenTomTatDto {
   id: string;
   ma: string;
+  /** ADR-0253 Đ2.4: mã điểm đến của chuyến (đặt lúc tạo, không sửa). Màn tra tên qua `GET /api/diem-den`; chỉ hiện khi có từ hai điểm đến. */
+  diemDen: string;
   trangThai: "PLANNED" | "RUNNING" | "ENDED" | "ENDED_INTERRUPTED" | "CANCELLED";
   trangThaiNhan: string;
   version: number;
@@ -2181,6 +2183,8 @@ export interface ChangLichDto {
   legId: string;
   orderId: string;
   maDon: string;
+  /** ADR-0253 Đ2.5: mã điểm đến chụp trên đơn của chặng — bộ lọc điều phối (`BoLoc.diemDen`), chọn chặng cùng điểm đến với chuyến. */
+  diemDen: string;
   tenDichVu: string;
   chieu: "OUT" | "RETURN";
   ngayDon: string;

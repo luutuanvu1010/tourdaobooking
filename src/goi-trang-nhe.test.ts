@@ -162,8 +162,10 @@ const CHO_PHEP_NHAT_KY = new Set(["web/help.ts"]);
 // Nới 127.639 → 128.934 (+1.295, đặc tả 2026-12-08-xem-tung-ve-cua-don): «Xoá nhiều đơn» tự bỏ lượt quét của vé đã dùng (`boLuot`), nhóm kết quả «Đã bỏ lượt quét», câu báo trước trong hộp.
 // Chủ dự án duyệt 08/12/2026 (chat ở phiên thi công), nguyên văn «Duyệt nới». Trần = đúng số đo.
 // Nới 128.934 → 129.030 (+96, ADR-0253 phần ba bản 1 Task 3): bộ lọc danh sách đơn mang khoá `diemDen` (src/shared/loc-don.ts — đọc tham số, nhớ trên máy; dạng mã kiểm ở route).
-// Chủ dự án duyệt 09/12/2026 trong câu duyệt ADR-0253, nguyên văn «nới trần gói trang Đơn hàng đúng số đo, tối đa 600 byte». Trần = đúng số đo; cả bản 1 còn tối đa 504 byte.
-const TRAN_ORDERS = 129_030;
+// Chủ dự án duyệt 09/12/2026 trong câu duyệt ADR-0253, nguyên văn «nới trần gói trang Đơn hàng đúng số đo, tối đa 600 byte». Trần = đúng số đo.
+// Nới 129.030 → 129.143 (+113, ADR-0253 phần ba bản 1 Task 4): mã lý do chặn mới `DIEM_DEN_KHAC` («Chuyến này thuộc điểm đến khác.») trong bộ mã đóng `MA_GIU` (src/shared/ly-do-giu.ts — trang
+// Đơn hàng nhúng bộ mã này cho cảnh báo lúc xác nhận). Cùng câu duyệt ADR-0253 ở trên. Trần = đúng số đo; cả bản 1 đã dùng 209 / 600 byte.
+const TRAN_ORDERS = 129_143;
 
 function dung(trang: string) {
   const r = buildSync({

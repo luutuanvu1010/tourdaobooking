@@ -74,5 +74,31 @@
 
 ## Kết quả Task 3
 
-- Đỏ trước: `src/don-mot-diem-den.test.ts` viết trước mã route (chưa có `diemDen`); quan sát chặn thật ghi ở `docs/SO-HANG-RAO.md` (khoá sau nháp; hai trigger liệt kê cột; luật khớp).
+- **Không đỏ trước theo nghĩa chặt:** migration và mã route viết TRƯỚC bài (`src/migrations-don-diem-den.test.ts`, `src/don-mot-diem-den.test.ts` viết sau, xanh ngay khi chạy đúng thân). Đỏ chỉ được quan sát bằng sửa cố ý → đỏ → hoàn nguyên, ghi ở `docs/SO-HANG-RAO.md` (khoá sau nháp; hai trigger liệt kê cột; luật khớp).
 - Xanh: 340 tệp bài (mọi bài `orders`, `catalog`, bài nhắc `/api/orders`, `/api/catalog`, `loc-don`, hai bài trigger, kiến trúc, bất biến, hạng dữ liệu, hàng rào route): 3.951/3.972; 18 đỏ = 3 bài sổ dữ liệu / tệp sinh (chạy trước khi `npm run dict`, chạy lại xanh) + 15 bài `tests/audit/doi-tac.test.mjs`, `tests/audit/redteam.test.mjs` (KHÔNG thuộc `npm test`; đỏ y hệt trên bản `7b644216b` sạch — 15/35). `npm run typecheck` 0 lỗi.
+- Lần lưu Task 3: `3a9444066`.
+
+## Task 4 — chuyến xe một điểm đến; bộ lọc điều phối và «Chờ nhận»: lệch kế hoạch, quyết định lúc thi công (9/12/2026)
+
+1. **Không migration mới:** cột `vc_trip.destination_code` và `vc_trip_identity` đã ở `0215` (lần lưu Task 3). Trigger `vc_*` không đọc view của locations.
+2. **`ChangLichChung.diemDen`** (orders, câu `leg_lich_chung` đọc thêm `o.destination_code`; bài liệt kê khoá `lich-chung-chang.test.ts` thêm khoá). `ChangVao.diemDen` và `KiemXepVao.chuyen.diemDen` khai BẮT BUỘC (tsc chỉ đúng ba nơi gọi `kiemXep` + `changVao`).
+3. **Lý do chặn mới** `DIEM_DEN_KHAC` trong bộ mã đóng `MA_GIU` (`src/shared/ly-do-giu.ts`, «Chuyến này thuộc điểm đến khác.», văn phòng xử lý) — chỉ là lý do CHẶN lệnh, không bao giờ là lý do giữ. Route trả 409 mã `diem_den_khac`, câu `CAU_CHUYEN_KHAC_DIEM_DEN` (bảng `MA_LOI_THEO_GIU`, `THONG_BAO_409` ở `dieu-phoi-route.ts`).
+4. **Tạo chuyến:** `docTaoChuyen` nhận `diemDen?` (sai dạng ⇒ 400); route: vắng ⇒ `diemDenMacDinh`, mã phải có trong danh sách qua `diemDenCoThat` (export mới của `locations/index.ts`; kể cả điểm đến đang tắt — đơn có sẵn vẫn cần xe) ⇒ 400 «Điểm đến không có trong danh sách điểm đến.»; lệnh lặp (cùng `requestId`) không kiểm lại. `TRIP_INSERT` ghi `destination_code`.
+5. **DTO:** `ChuyenTomTatDto.diemDen` (mã), `ChangLichDto.diemDen` (mã) — màn tra tên qua `GET /api/diem-den` (Task 5). DTO tài xế không đổi.
+6. **Bộ lọc:** `BoLoc.diemDen` ("" = mọi), `LOC_TRONG`, `dangLoc`, `locChangChuaXep`. `GET /api/orders/pool?diemDen=` lọc ở máy chủ qua `diemDenCuaCacDon` (không thêm trường vào phần hẹp `pool.ts`); `GET /api/dispatch/mine?diemDen=` lọc qua câu mới `don_theo_diem_den` (dispatch, đọc `v_ord_order_destination`). Mã sai dạng ở hai route ⇒ 400 câu của Task 2. Lịch chung `GET /api/van-chuyen/lich` KHÔNG lọc ở máy chủ (màn lọc bằng `BoLoc`, như ca / chiều / nơi trả).
+7. **Bài so nguyên hình được THÊM khoá** (không đổi đáp án khác): danh sách khoá của `lichChungChang` (`lich-chung-chang.test.ts`), danh sách trắng khoá chặng của `GET /lich` (`dieu-phoi.test.ts`); hai khuôn dữ liệu thuần (`dieu-phoi-kiem.test.ts`, `dieu-phoi-loc.test.ts`) thêm trường `diemDen`.
+8. **Trần gói trang Đơn hàng** tăng thêm 113 byte (trang nhúng bộ mã `MA_GIU` cho cảnh báo lúc xác nhận) ⇒ `TRAN_ORDERS` 129.030 → 129.143; cả bản 1 đã dùng 209 / 600 byte được duyệt.
+
+## Kết quả Task 4
+
+- **Không đỏ trước theo nghĩa chặt:** `kiemXep` và lý do `DIEM_DEN_KHAC` viết TRƯỚC bài thuần và `src/modules/van-chuyen/chuyen-diem-den.test.ts`. Đỏ chỉ quan sát bằng sửa cố ý (bỏ điều kiện trong `kiemXep` ⇒ 4 bài đỏ) → hoàn nguyên, ghi ở `docs/SO-HANG-RAO.md`.
+- Xanh: 118 tệp bài (mọi bài `van-chuyen`, `dispatch`, `src/shared/dieu-phoi*`, `ly-do-giu`, bảng tham chiếu, bài nhắc lịch chung / pool / `dispatch/mine` / `BoLoc`, `orders-cong-bo`, kiến trúc, bất biến, hạng dữ liệu, hàng rào route, gói trang, hai bài Task 3): 1.471/1.473 lần đầu, 2 đỏ là bài so khoá DTO lịch chung (thêm khoá) và trần gói (nới) — chạy lại xanh. `npm run typecheck` 0 lỗi.
+
+## Nợ sau Task 3–4
+
+- Câu mới chưa có trong bảng tham chiếu (Task 5/6 đưa chủ chọn): mã 409 `diem_den_khac` dùng đúng câu ADR; không có câu mới nào khác ngoài các câu ADR và câu Task 2.
+- Nhật ký `updated` của lưu nháp chưa ghi «điểm đến A → B» khi nháp đổi điểm đến (cần chữ mới — để chủ chọn ở Task 5/6).
+- Chưa quan sát chặn thật trigger `vc_trip_identity` vế điểm đến bằng sửa cố ý (bài `migrations-don-diem-den.test.ts` kiểm thân trigger, `chuyen-diem-den.test.ts` kiểm `UPDATE` bị chặn).
+- Lý do `DIEM_DEN_KHAC` chỉ chặn lệnh; suất chèn bằng SQL tay không bị trigger nào so điểm đến.
+- «Hoàn tất» đơn PQ sau khi chuyển nhóm (Trọng tâm soát 1) chỉ kiểm bằng trigger `orders_delivered_lock` (cột không đổi khi hoàn tất); chưa có bài route đi hết Đã giao → Hoàn thành cho đơn đó.
+- `docLocDaNho` (src/shared/loc-don.ts) không kiểm dạng `diemDen` nhớ trên máy (bỏ để giữ trần gói): giá trị hỏng do sửa tay bộ nhớ trình duyệt sẽ làm danh sách đơn nhận 400 thay vì rơi về «không lọc»; chú thích đầu hàm còn nói «cùng luật máy chủ» — lệch nhỏ, Task 5 xử lý cùng màn lọc.
