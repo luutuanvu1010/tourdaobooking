@@ -285,6 +285,14 @@ const GAN_LOAI_MUA_MOI = defineSql("parties", "add_new_buyer_type",
   `INSERT INTO pty_party_role (id, party_id, role_type_code, location_id, valid_from_date, valid_to_date, created_at, created_by, updated_at, updated_by)
    SELECT ?1, ?2, '${LOAI_NGUOI_MUA_MOI}', NULL, ?3, NULL, ?4, ?5, ?4, ?5
    WHERE NOT EXISTS (SELECT 1 FROM pty_party_role r WHERE r.party_id = ?2 AND r.role_type_code = '${LOAI_NGUOI_MUA_MOI}' AND r.valid_to_date IS NULL)`);
+// ADR-0250 (phán quyết B3-R14): dòng «Khách lẻ» của hồ sơ đã đóng mà ngày đóng chưa qua `?2` (đóng hôm nay) — gắn lại trong cùng ngày phải MỞ LẠI dòng này (câu REOPEN_ROLE), chèn dòng mới thì
+// vấp trigger `party_role_overlap` (0011). Chỉ khi hồ sơ không còn dòng «Khách lẻ» đang mở.
+const LOAI_MUA_MOI_DONG_TU_NGAY = defineSql("parties", "new_buyer_type_closed_since",
+  `SELECT r.id FROM pty_party_role r WHERE r.party_id = ?1 AND r.role_type_code = '${LOAI_NGUOI_MUA_MOI}' AND r.valid_to_date IS NOT NULL AND r.valid_to_date >= ?2
+     AND NOT EXISTS (SELECT 1 FROM pty_party_role o WHERE o.party_id = ?1 AND o.role_type_code = '${LOAI_NGUOI_MUA_MOI}' AND o.valid_to_date IS NULL)
+   ORDER BY r.valid_to_date DESC LIMIT 1`);
+export const loaiMuaMoiDongTuNgay = async (db: D1Database, partyId: string, ngay: string): Promise<string | null> =>
+  (await db.prepare(LOAI_MUA_MOI_DONG_TU_NGAY).bind(partyId, ngay).first<{ id: string }>())?.id ?? null;
 export interface HoSoKhopRow { id: string; display_name: string; active: number }
 export const hoSoCaNhanTrungSo = async (db: D1Database, soChuan: string): Promise<HoSoKhopRow[]> => (await db.prepare(HO_SO_CA_NHAN_KHOP).bind(soChuan).all<HoSoKhopRow>()).results;
 export interface DacDiemBenDatRow { party_kind: "PERSON" | "ORGANIZATION"; active: number; noi_bo: number; co_vai_ngoai: number }

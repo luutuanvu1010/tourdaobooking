@@ -4,7 +4,7 @@
 //  2) Quản trị gắn loại cho hồ sơ TỔ CHỨC ⇒ 201 (khác năm vai bên ngoài có sẵn: loại mới nhóm «khác» nên đi qua route Danh bạ); Kế toán gắn ⇒ 403 (ô admin.manage);
 //     gắn cho hồ sơ NHÂN VIÊN Bán hàng ⇒ 409 role_partner_label_conflict (luật «nội bộ», câu tiếng Việt, không mã thô); không có dòng loại nào lọt vào hồ sơ đó;
 //  3) Kế toán đặt mức 15% theo loại mới ⇒ 201; Bán hàng lập đơn với bên đặt là tổ chức đó, xác nhận ⇒ bản chụp SET đúng 15%, đúng người hưởng (đối chiếu SQL);
-//  4) Kế toán TẮT loại ⇒ 200, hai cờ cùng tắt; gắn mới ⇒ 409 role_type_inactive; đơn đã xác nhận GIỮ bản chụp (ADR điều 7); đơn xác nhận SAU khi tắt ⇒ bản chụp MISSING, không 0;
+//  4) Kế toán TẮT loại ⇒ 200, hai cờ cùng tắt; gắn mới ⇒ 409 role_type_inactive; đơn đã xác nhận GIỮ bản chụp (ADR điều 7); đơn xác nhận SAU khi tắt ⇒ 409 ben_dat_khong_huong (ADR-0250; trước bản 3: bản chụp MISSING);
 //     /tat lần hai ⇒ 409 stale; /tat một vai có sẵn ⇒ 404; Bán hàng /tat ⇒ 403; BẬT lại ⇒ 200 và gắn mới được.
 //  4b) A9 (mã định danh 5.26): đổi tên + ghi chú ⇒ mã giữ, tên mới theo mã; đơn đã xác nhận giữ tiền hoa hồng; nhật ký mang mã, không chép ghi chú; lưu trên bản cũ 409.
 // Dùng accountant / admin / salesA / field (không đổi tài khoản dùng chung). Tên loại và hồ sơ tổ chức dùng một lần (hậu tố chữ suy từ Date.now() — tên loại không được chứa dãy ≥ 8 chữ số).
@@ -39,7 +39,10 @@ assert.equal(congTyTruoc.length, 1, "D1 phải có đúng một công ty chủ")
 const COSAN = ["TRAVEL_AGENCY", "HOTEL_RECEPTION"]; // hai trong năm vai bên ngoài có sẵn; danh sách phải có đủ năm, đều coSan
 let r = await call(ACC, "GET", "/api/pricing/loai-doi-tac");
 assert.equal(r.status, 200, JSON.stringify(r.body));
-const truoc = r.body.loai;
+// ADR-0250 Đ1 (migration 0208): loại «Khách lẻ» (LD_MUA_MOI) gieo sẵn, đang dùng — không thuộc năm vai có sẵn (coSan = false), không phải loại kịch bản này thêm.
+const KHACH_LE = "LD_MUA_MOI";
+assert.ok(r.body.loai.some((x) => x.code === KHACH_LE && !x.coSan && x.dangBat), `có loại «Khách lẻ» gieo sẵn: ${JSON.stringify(r.body.loai)}`);
+const truoc = r.body.loai.filter((x) => x.code !== KHACH_LE);
 assert.equal(truoc.filter((x) => x.coSan).length, 5, `năm loại có sẵn: ${JSON.stringify(truoc)}`);
 assert.ok(truoc.every((x) => x.coSan && x.dangBat), "trước khi thêm: chỉ có năm loại có sẵn, đều đang dùng");
 for (const code of COSAN) assert.ok(truoc.some((x) => x.code === code), `có loại có sẵn ${code}`);
@@ -50,8 +53,8 @@ const MA = r.body.loai.code;
 assert.match(MA, /^LD_[A-Z]{8}$/);
 assert.deepEqual(r.body.loai, dtoDu(r.body.loai, { code: MA, dangBat: true, soHoSo: 0 }));
 r = await call(ACC, "GET", "/api/pricing/loai-doi-tac");
-assert.equal(r.body.loai.length, 6);
-const loaiMoi = r.body.loai.filter((x) => !x.coSan);
+assert.equal(r.body.loai.length, 7, "năm loại có sẵn + «Khách lẻ» + loại mới");
+const loaiMoi = r.body.loai.filter((x) => !x.coSan && x.code !== KHACH_LE);
 assert.deepEqual(loaiMoi, [dtoDu(loaiMoi[0], { code: MA, dangBat: true, soHoSo: 0 })]);
 // DB: một dòng loại vai (nhóm «khác», nhãn), một dòng danh sách được hưởng, một dòng nhật ký không số / @
 const dongLoai = await sqlRows(`SELECT role_group AS g, is_partner_label AS n, active AS a FROM pty_role_type WHERE code = '${MA}'`);
@@ -70,7 +73,7 @@ assert.doesNotMatch(thongBao(r), MA_THO);
 assert.equal((await call(A, "GET", "/api/pricing/loai-doi-tac")).status, 200, "Bán hàng xem được");
 assert.equal((await call(A, "POST", "/api/pricing/loai-doi-tac", { ten: `Loại Bán hàng ${CHU}` })).status, 403, "Bán hàng không thêm được");
 assert.equal((await call(F, "GET", "/api/pricing/loai-doi-tac")).status, 403, "Hướng dẫn viên không xem được");
-assert.equal((await sqlRows(`SELECT count(*) AS n FROM pty_role_type WHERE is_partner_label = 1`))[0].n, 1, "D1 chỉ có MỘT loại do người dùng thêm");
+assert.equal((await sqlRows(`SELECT count(*) AS n FROM pty_role_type WHERE is_partner_label = 1 AND code <> '${KHACH_LE}'`))[0].n, 1, "D1 chỉ có MỘT loại do người dùng thêm (ngoài «Khách lẻ» gieo sẵn)");
 console.log("✓ 1) Kế toán thêm loại ⇒ 201 + Location /hoa-hong (mã LD_ + 8 chữ do máy chủ sinh); danh sách = 5 có sẵn + 1 mới; D1: nhóm OTHER, nhãn, 1 dòng được hưởng, 1 dòng nhật ký; trùng 409 loai_trung; tên có SĐT 400; Bán hàng đọc 200 / ghi 403; HDV 403");
 
 // ---- 2) Gắn loại cho hồ sơ
@@ -154,11 +157,14 @@ assert.equal(r.body.loai.find((x) => x.code === MA).dangBat, false, "danh sách 
 r = await call(A, "POST", "/api/orders", orderInput({ customerName: "Khách Đi Spa E2E", customerPhone: "0901 234 567", bookerPartyId: SPA.id, services: [catalogService({ pax: { adult: 2 }, departDate: vnDate(10) })] }));
 assert.equal(r.status, 400, `lập đơn mới với bên đặt mang loại đã tắt: ${JSON.stringify(r.body)}`);
 assert.doesNotMatch(thongBao(r), MA_THO);
-// đơn nháp lập TRƯỚC khi tắt, xác nhận SAU khi tắt: bản chụp thiếu mức (có người hưởng), KHÔNG 0 lặng lẽ
-await xacNhan(don2.id);
-const chup2 = await banChup(don2.id);
-assert.equal(chup2.length, 1);
-assert.deepEqual([chup2[0].st, chup2[0].mr, chup2[0].bp, chup2[0].ben], ["MISSING", "BOOKER_NOT_BENEFICIARY", null, SPA.id], "xác nhận sau khi tắt ⇒ MISSING, không 0");
+// đơn nháp lập TRƯỚC khi tắt, xác nhận SAU khi tắt: ADR-0250 — cửa xác nhận đòi bên đặt còn là đối tác được hưởng ⇒ 409 `ben_dat_khong_huong`, đơn vẫn nháp, không bản chụp
+// (trước bản 3: xác nhận được, bản chụp MISSING / BOOKER_NOT_BENEFICIARY)
+r = await call(A, "POST", `/api/orders/${don2.id}/status`, { status: "confirmed" });
+assert.equal(r.status, 409, `xác nhận sau khi tắt: ${JSON.stringify(r.body)}`);
+assert.equal(maLoi(r), "ben_dat_khong_huong");
+assert.doesNotMatch(thongBao(r), MA_THO);
+assert.equal((await sqlRows(`SELECT status AS s FROM orders WHERE id = '${don2.id}'`))[0].s, "draft", "đơn vẫn nháp");
+assert.equal((await banChup(don2.id)).length, 0, "không bản chụp");
 // /tat lần hai, vai có sẵn, quyền
 r = await call(ACC, "POST", `/api/pricing/loai-doi-tac/${MA}/tat`, {});
 assert.equal(r.status, 409, JSON.stringify(r.body));
@@ -176,7 +182,7 @@ assert.equal((await call(ADM, "POST", `/api/parties/${SPA2.id}/roles`, { roleTyp
 assert.equal((await call(ACC, "POST", `/api/pricing/loai-doi-tac/${MA}/bat`, {})).status, 409, "/bat lần hai ⇒ stale");
 const nk = await sqlRows(`SELECT action, count(*) AS n FROM audit_log WHERE action IN ('prc_partner_type_off', 'prc_partner_type_on') GROUP BY action ORDER BY action`);
 assert.deepEqual(nk.map((x) => [x.action, x.n]), [["prc_partner_type_off", 1], ["prc_partner_type_on", 1]], "mỗi lần đổi thật một dòng nhật ký; lần thua (409) không ghi");
-console.log("✓ 4) Tắt loại ⇒ 200, hai cờ cùng tắt; gắn mới 409 role_type_inactive; đơn đã xác nhận giữ bản chụp 15%; đơn mới với bên đặt mang loại đã tắt ⇒ 400; đơn nháp lập trước, xác nhận sau khi tắt ⇒ MISSING / BOOKER_NOT_BENEFICIARY; /tat lần hai 409 stale; vai có sẵn 404; Bán hàng 403; bật lại ⇒ 200 và gắn mới được");
+console.log("✓ 4) Tắt loại ⇒ 200, hai cờ cùng tắt; gắn mới 409 role_type_inactive; đơn đã xác nhận giữ bản chụp 15%; đơn mới với bên đặt mang loại đã tắt ⇒ 400; đơn nháp lập trước, xác nhận sau khi tắt ⇒ 409 ben_dat_khong_huong (ADR-0250); /tat lần hai 409 stale; vai có sẵn 404; Bán hàng 403; bật lại ⇒ 200 và gắn mới được");
 
 // ---- 4b) A9 (mã định danh 5.26, đặc tả 2026-10-31 §3, §6): đổi tên + ghi chú loại tự thêm ⇒ mã giữ, tên mới hiện ở mọi chỗ tra tên theo mã; đơn đã xác nhận GIỮ tiền hoa hồng.
 // Bản chụp đơn KHÔNG chép chữ tên loại: `ord_service_terms` (migration 0090) chỉ lưu mã — người hưởng (party id), dòng mức (`commission_rule_id`), tỷ lệ, trạng thái —

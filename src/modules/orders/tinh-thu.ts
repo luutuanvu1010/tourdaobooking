@@ -8,8 +8,8 @@ import type { PhanThuongMai } from "./thuong-mai.ts";
 import { tienChoHoaHong } from "./xac-nhan-chung.ts";
 
 /** Bản chụp DỰ KIẾN của các dịch vụ chưa lưu theo bảng mức ngày `ngay` (khoá tạm `dv-<thứ tự>`); không ghi. MỘT chỗ cho trần giảm giá lúc lập đơn và cho route tính thử. */
-export async function chupThuTheoThan(db: D1Database, services: ValidOrder["services"], bookerPartyId: string, ngay: string): Promise<Pick<PhanThuongMai, "chup" | "dichVu">> {
-  const bang = await docBangChoChup(db, { bookerPartyId, catalogCodes: services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : [])), ngay });
+export async function chupThuTheoThan(db: D1Database, services: ValidOrder["services"], bookerPartyId: string, ngay: string, /** ADR-0250 B3-R13 */ vaiSeCo: string | null = null): Promise<Pick<PhanThuongMai, "chup" | "dichVu">> {
+  const bang = await docBangChoChup(db, { bookerPartyId, catalogCodes: services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : [])), ngay, vaiSeCo });
   // Dịch vụ chưa lưu không có id: khoá tạm theo thứ tự (chỉ để ghép bản chụp dự kiến với tiền của dòng, không ghi).
   const khoa = (i: number) => `dv-${i}`;
   const chup = chupDon({

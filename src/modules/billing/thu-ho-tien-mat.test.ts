@@ -38,8 +38,13 @@ async function don(w: W, o: { owner?: string; booker?: string | null; dau?: 0 | 
   w.sqlite.prepare(`INSERT INTO order_item (id, order_id, service_id, catalog_code, pax_code, description, quantity, unit_price, catalog_price, line_total) VALUES (?, ?, ?, 'IRESORT', 'adult', 'Người lớn', 1, ?, ?, ?)`)
     .run(`${id}-i`, id, `${id}-s`, tong, tong, tong);
   if (o.xacNhan !== false) {
-    const xn = o.booker === null && owner === PT ? await w.xacNhanDonCu(id, owner, SALES) : await w.xacNhanDon(id, owner);
-    assert.equal(xn.status, 200, xn.text);
+    if (o.booker === null) {
+      // ADR-0250: đơn không bên đặt không còn xác nhận qua route ⇒ «đơn khách lẻ kiểu cũ» (dấu chụp 0, như đơn văn phòng khách lẻ xác nhận trước bản 3).
+      await w.xacNhanKhachLeCu(id);
+    } else {
+      const xn = await w.xacNhanDon(id, owner);
+      assert.equal(xn.status, 200, xn.text);
+    }
   }
   w.sqlite.prepare(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by)
     VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, NULL, ?, NULL)`).run(uuid(), id, `pty-${HDV}`, AT, AT, AT);
@@ -55,12 +60,19 @@ function chan(r: { status: number; text: string; json: any }) {
   assert.equal(r.json.error.message, "Đơn của đối tác chỉ nhận khoản thu hộ bằng tiền mặt. Công ty không nhận chuyển khoản cho đơn này.");
 }
 
-test("chụp dấu lúc xác nhận: đơn Đối tác lập ⇒ 1; văn phòng lập «Qua đối tác» (bên đặt được hưởng) ⇒ 1; văn phòng khách lẻ ⇒ 0; nháp ⇒ NULL", async () => {
+test("chụp dấu lúc xác nhận: đơn Đối tác lập ⇒ 1; văn phòng lập «Qua đối tác» (bên đặt được hưởng) ⇒ 1; nháp không bên đặt (Đối tác hay văn phòng lập) ⇒ 409 don_chua_co_doi_tac, dấu vẫn NULL (ADR-0250); nháp ⇒ NULL", async () => {
   const w = setup();
   assert.equal(dau(w, await don(w)), 1, "Đối tác tự lập");
-  assert.equal(dau(w, await don(w, { booker: null })), 1, "Đối tác tự lập, bên đặt không phải đối tác được hưởng — vẫn là đơn đối tác (vế dấu kênh thu)");
   assert.equal(dau(w, await don(w, { owner: SALES, dau: null })), 1, "văn phòng lập Qua đối tác");
-  assert.equal(dau(w, await don(w, { owner: SALES, dau: null, booker: null })), 0, "văn phòng lập khách lẻ");
+  // ADR-0250 Đ2: trước bản 3 hai nháp này xác nhận được (dấu 1 / 0); nay câu xác nhận đòi bên đặt là đối tác được hưởng ⇒ 409, không chụp dấu.
+  const ptLe = await don(w, { booker: null, xacNhan: false });
+  const xnPt = await w.xacNhanDonCu(ptLe, PT, SALES);
+  assert.deepEqual([xnPt.status, ma(xnPt)], [409, "don_chua_co_doi_tac"], xnPt.text);
+  assert.equal(dau(w, ptLe), null, "Đối tác lập, bên đặt trống — không xác nhận được");
+  const vpLe = await don(w, { owner: SALES, dau: null, booker: null, xacNhan: false });
+  const xnVp = await w.xacNhanDon(vpLe, SALES);
+  assert.deepEqual([xnVp.status, ma(xnVp)], [409, "don_chua_co_doi_tac"], xnVp.text);
+  assert.equal(dau(w, vpLe), null, "văn phòng lập khách lẻ — không xác nhận được");
   assert.equal(dau(w, await don(w, { xacNhan: false })), null, "nháp chưa chụp");
 });
 
@@ -114,20 +126,22 @@ test("QR thanh toán: đơn mang dấu ⇒ { coQr: false } (kể cả với văn
   assert.deepEqual([q.status, ma(q)], [409, "bank_account_missing"], q.text); // chưa cài tài khoản nhận tiền: như hôm nay
 });
 
-test("«Đổi khách» sau xác nhận chụp lại dấu theo bên đặt mới; đơn văn phòng khách lẻ → Qua đối tác ⇒ 1 rồi bị chặn chuyển khoản", async () => {
+test("«Đổi khách» sau xác nhận chụp lại dấu theo bên đặt mới; đơn văn phòng khách lẻ (kiểu cũ) → Qua đối tác ⇒ 1 rồi bị chặn chuyển khoản; bỏ gắn bên đặt ⇒ 400, dấu giữ 1 (ADR-0250)", async () => {
   const w = setup();
   const id = await don(w, { owner: SALES, dau: null, booker: null });
   assert.equal(dau(w, id), 0);
   const doi = async (bookerPartyId: string | null) => {
     const d = (await w.call("GET", `/api/orders/${id}`, { as: SUPER })).json.order;
-    const r = await w.call("PUT", `/api/orders/${id}/booker`, { as: SUPER, body: { customerName: "Khách Giả", customerPhone: "0900000099", bookerPartyId, expectedUpdatedAt: d.updatedAt } });
-    assert.equal(r.status, 200, r.text);
+    return w.call("PUT", `/api/orders/${id}/booker`, { as: SUPER, body: { customerName: "Khách Giả", customerPhone: "0900000099", bookerPartyId, expectedUpdatedAt: d.updatedAt } });
   };
-  await doi(`pty-${PT}`);
+  const gan = await doi(`pty-${PT}`);
+  assert.equal(gan.status, 200, gan.text);
   assert.equal(dau(w, id), 1);
   chan(await thu(w, HDV, id, "toi", "BANK_TRANSFER"));
-  await doi(null);
-  assert.equal(dau(w, id), 0);
+  // ADR-0250: «Đổi khách» không còn bỏ gắn bên đặt (trước bản 3: 200, dấu về 0).
+  const bo = await doi(null);
+  assert.equal(bo.status, 400, bo.text);
+  assert.equal(dau(w, id), 1);
 });
 
 test("lớp CSDL: chèn thẳng khoản chuyển khoản phía Tour Đảo vào đơn mang dấu bị chặn; dấu không gắn được cho đơn đã xác nhận, không gỡ được", async () => {

@@ -441,6 +441,11 @@ export interface OrderDto {
   bookerPartyId: string | null;
   /** Nhãn hồ sơ người đặt (view `v_pty_party_label`); null khi chưa gắn. */
   bookerName: string | null;
+  /**
+   * ADR-0250 Đ6 + phán quyết B3-R12: CHỈ có khi người xem không có quyền xem hồ sơ và không giữ quyền Đối tác (Thực tập) — khi đó `bookerPartyId`, `bookerName` là null và cờ này nói đơn
+   * đã có bên đặt chưa. Biểu mẫu thấy cờ thì không gửi khoá bên đặt (máy chủ giữ bên đặt đang lưu).
+   */
+  coBenDat?: boolean;
   status: OrderStatus;
   customerName: string;
   customerPhone: string;

@@ -835,9 +835,16 @@ function collect(): OrderInput | OrderInputAn {
     customerNote: field("customerNote").value,
     ...ds,
     // Bên đặt (sổ đại lý đợt 1, Task 11): dòng chỉ đọc của Đối tác hoặc đại lý đã chọn ở ô "Đặt qua đối tác" thắng ô tra SĐT; không thì như hôm nay.
-    ...gopBenDat({ chiDoc: khoiBenDat.kieu === "chi-doc" ? khoiBenDat.benDat : null, daChon: daChonBenDat, tra: bookerPicker.payload() }),
+    ...benDatGui(gopBenDat({ chiDoc: khoiBenDat.kieu === "chi-doc" ? khoiBenDat.benDat : null, daChon: daChonBenDat, tra: bookerPicker.payload() })),
   };
 }
+/**
+ * ADR-0250 Đ6 + phán quyết B3-R12: người không xem được hồ sơ (Thực tập) chỉ nhận cờ `coBenDat` — đơn đã có bên đặt mà ô tra chưa chọn gì mới thì KHÔNG gửi khoá bên đặt
+ * (máy chủ giữ bên đặt đang lưu; gửi `bookerPartyId: null` cũng được giữ, nhưng thân rõ nghĩa hơn). Giao diện một ô «Đối tác» (Task 7) thay chỗ này.
+ */
+let chiCoBenDat = false;
+const benDatGui = (g: ReturnType<typeof gopBenDat>): ReturnType<typeof gopBenDat> | Record<string, never> =>
+  chiCoBenDat && "bookerPartyId" in g && g.bookerPartyId === null && !("newBooker" in g) ? {} : g;
 
 // ---- khoá form, banner lỗi ----
 function lockForm(b: Banner): void {
@@ -1076,6 +1083,7 @@ async function loadCatalog(): Promise<void> {
  */
 let datTuCachTheoDon: ((o: Api.OrderDetailDto) => void) | null = null;
 function napBenDat(o: Api.OrderDetailDto): void {
+  chiCoBenDat = o.coBenDat === true;
   if (khoiBenDat.kieu === "chi-doc") { datTuCachTheoDon?.(o); return; }
   if (noiNapBenDat({ coODatQua: datQua !== null, bookerLaDoiTac: o.bookerLaDoiTac, bookerPartyId: o.bookerPartyId }) === "dat-qua" && o.bookerPartyId) {
     const chon: BenDatChon = { partyId: o.bookerPartyId, ten: o.bookerName ?? "" };

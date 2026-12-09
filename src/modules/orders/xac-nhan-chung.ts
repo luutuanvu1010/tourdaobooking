@@ -24,7 +24,7 @@ import { chiNguoiLapGhiNhap, type CheDoThanhVien, type NgoaiLeToChuc } from "../
 import { canhBaoMocCua } from "./dat-gap";
 import { coHienHanh, docChanChuaGioSatNgay, docKhongCanGioDon, nhomTheoMa, quyenMoCuaNguoiLap, tuXacNhanNoiBo, yeuCauMoCuaDon, type YeuCauRow } from "./xac-nhan-repo";
 import { diNhanhAViThieuGio } from "./gio-don-cai-dat";
-import { legDatGapByOrder } from "./chang-hanh-khach-repo";
+import { hoSoLaDoiTac, legDatGapByOrder } from "./chang-hanh-khach-repo";
 import { checkinDichVuChoPhep } from "./checkin-dich-vu-route";
 import { KHONG_COC, findOrder, getMeta, getStoredServices, type KemCoc } from "./repository";
 import { CAU_VUOT_TONG, vuotTong } from "../../shared/dat-coc-truoc";
@@ -35,7 +35,7 @@ import { donChoTran, dongGhiTuChup, moTaChup } from "./thuong-mai";
 import { catalogStatusOf, confirmGaps, giaDanhMucHienHanh, summarizeDeviations } from "./service-rules";
 import { getEffectiveServices, giaMuaVuChoDon } from "../catalog";
 import { coSoHoaHong } from "../../shared/gia-mua-vu";
-import { chuanBiPhiDonXacNhan, kiemNhomChoPhepDuaDon, type PhiDonXacNhan } from "./service";
+import { CAU_BEN_DAT_KHONG_HUONG, chuanBiPhiDonXacNhan, kiemNhomChoPhepDuaDon, type PhiDonXacNhan } from "./service";
 import { moTaPhiDonNhatKy, tomTatTuDto, tomTatTuKetQua, type DoiTayLuu } from "./phi-don-don";
 import { cauThieuPhiDon } from "./phi-don-don";
 import { CAU_BAN_CU, CAU_VAN_PHONG_DOI_PHI_DON } from "../../shared/phi-don-gia-goc";
@@ -269,6 +269,19 @@ export async function chayLoNoiChuyen(db: D1Database, dong: DongBoTheoDon, thang
  * `nguoiLapDoiTac` BẮT BUỘC (ADR-0185): `nguoiLapLaNguoiBam(staff)` ở Gửi đơn và `/status`; ở Còn vé tính theo quyền thật của người lập (`nguoiLapGiuDoiTac`).
  * Trả `{ loi }` (Response đã dịch) hoặc `{ ok, chup, detail, today }`: `chup` + `detail` đưa vào `kemChupXacNhan` / `soanXacNhan`.
  */
+/** ADR-0250 Đ3 — câu của luật «đơn mới phải có đối tác» (chữ mục 7 bản thiết kế). */
+export const CAU_LUU_THIEU_DOI_TAC = "Chọn đối tác cho đơn.";
+export const CAU_XAC_NHAN_THIEU_DOI_TAC = "Đơn chưa có đối tác. Chọn đối tác rồi xác nhận.";
+/**
+ * ADR-0250 Đ3 — cổng «phải có đối tác» của ba cửa xác nhận (`/status`, «Còn vé, xác nhận đơn», «Gửi đơn» — gọi trong `kiemCongXacNhan`, ĐỨNG SAU cổng tài khoản Đối tác chưa có vai trò
+ * của ADR-0185 để mã đó không bị che). Không bên đặt ⇒ 409 `don_chua_co_doi_tac`; bên đặt không còn là đối tác được hưởng (MỘT định nghĩa `benDatLaDoiTacSql` — vd vừa bị gỡ loại, bị
+ * gộp sang hồ sơ thường, công ty chủ) ⇒ 409 `ben_dat_khong_huong`. Lưới ở cơ sở dữ liệu: chính câu `ORDER_CONFIRM` mang cùng vế.
+ */
+export async function congPhaiCoDoiTac(db: D1Database, don: { bookerPartyId: string | null }): Promise<Response | null> {
+  if (don.bookerPartyId === null) return error(409, "don_chua_co_doi_tac", CAU_XAC_NHAN_THIEU_DOI_TAC);
+  return (await hoSoLaDoiTac(db, don.bookerPartyId)) ? null : error(409, "ben_dat_khong_huong", CAU_BEN_DAT_KHONG_HUONG);
+}
+
 export async function kiemCongXacNhan(
   db: D1Database,
   i: { actor: StaffProfile; order: DonXacNhan; kiemMoc: boolean; mocToiThieu: MocToiThieu | null; cuaDuaDon?: CuaDuaDon; traSau: HamTraSau; nguoiLapDoiTac: NguoiLapDoiTac; cheDoThieuPhi: "TU_CHOI" | "NHANH_A"; /** ADR-0221 Đ3: Còn vé kèm `noiDon` — id các lượt mà CHÍNH lô này sẽ ghi nơi đón thật (cổng xét trạng thái SAU lệnh). */ noiDonSeGhi?: ReadonlySet<string>; /** ADR-0220: Còn vé kèm ngày đi mới — cổng ngừng bán theo ngày xét ngày SẼ GHI thay ngày đang lưu. */ ngayKhoiHanhMoi?: string; doiTayThem?: ReadonlyMap<string, DoiTayLuu | null> },
@@ -286,6 +299,8 @@ export async function kiemCongXacNhan(
   // đây là chỗ chặn; ở Còn vé route đã gọi sớm (kế hoạch K3), lần này là lưới. `vaiTro.bang` (khác null khi người lập giữ quyền Đối tác) dùng lại cho bản chụp bên dưới.
   const vaiTro = await congDoiTacChuaCoVaiTro(db, { nguoiLap: i.nguoiLapDoiTac, order, today });
   if ("loi" in vaiTro) return { loi: vaiTro.loi };
+  // ADR-0250 Đ3: mọi đơn xác nhận từ bản này phải có bên đặt là đối tác được hưởng — sau cổng ADR-0185 (mã của nó đứng trước), trước các cổng đọc bên đặt (Trả sau, trần giảm giá).
+  { const chan = await congPhaiCoDoiTac(db, order); if (chan) return { loi: chan }; }
   // ADR-0168 Đ2 mục 3, 4: cổng hạn mức Trả sau — MỘT chỗ cho cả ba đường xác nhận (`/status`, `quyet-dinh` Còn vé, `gui-don` nhánh B). Đơn Trả trước: không tốn một câu đọc.
   // Thứ tự (kế hoạch ADR-0185 K4): ADR-0168 ghi cổng này «ngay sau luật bán»; từ ADR-0185 cổng vai trò đối tác xen giữa, vì cổng này đọc bên đặt.
   const traSau = await traSauChoXacNhan({ ...i.traSau, nguoiGuiLaDoiTac: laDoiTacTraSau(actor) }, db, { order: { id: order.id, paymentTerm: order.paymentTerm, bookerPartyId: order.bookerPartyId, total: phiDon.totalMoi, maDichVu: order.services.map((s) => s.catalogCode ?? null) } });

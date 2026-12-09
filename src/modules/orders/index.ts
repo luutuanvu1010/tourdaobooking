@@ -78,7 +78,7 @@ import {
 } from "./service";
 import { CAU_CHUA_GAN_HO_SO, CAU_KHONG_PHAI_DOI_TAC, CAU_VUOT_TONG, vuotTong } from "../../shared/dat-coc-truoc";
 import type { ChanKhaiLai } from "../../shared/dat-coc-kieu";
-import { CAN_YEU_CAU, GIA_DANH_MUC, MOC_CHUA_CO, NOT_ACTING_FOR_ORG, RACED, chanGhiNhap, conThayMatToChuc, quyenGhiNhap, STALE, BAN_CU, TRANSFER_DISABLED, TRANSFER_FEE_NOT_ALLOWED, TRAN_GIAM_GIA, catChoXetDuyet, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, dichLoiXacNhan, kemChupXacNhan, khoaKhiCho, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tienChoHoaHong, tinhCanXacNhan, xacNhanTrenDon, type KetQuaLenhDon } from "./xac-nhan-chung";
+import { CAN_YEU_CAU, CAU_LUU_THIEU_DOI_TAC, GIA_DANH_MUC, MOC_CHUA_CO, NOT_ACTING_FOR_ORG, RACED, chanGhiNhap, conThayMatToChuc, quyenGhiNhap, STALE, BAN_CU, TRANSFER_DISABLED, TRANSFER_FEE_NOT_ALLOWED, TRAN_GIAM_GIA, catChoXetDuyet, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, dichLoiXacNhan, kemChupXacNhan, khoaKhiCho, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tienChoHoaHong, tinhCanXacNhan, xacNhanTrenDon, type KetQuaLenhDon } from "./xac-nhan-chung";
 import { PHAI_GUI_DON, phaiGuiDon, xacNhanRoutes } from "./xac-nhan-route";
 import { thanhVienRoutes } from "./thanh-vien-route";
 import { congHuyNhieuDon, laChanTienHuyNhieu, nhapThungRacChoToanQuyen, thungRacRoutes, xetDonDaXoa } from "./thung-rac-route";
@@ -306,6 +306,21 @@ async function chanBenDatDoiTac(
 /** ADR-0250 Đ2: người đang lập / sửa đơn cho `resolveBooker` — `xemHoSo` theo ô `party.view`; người giữ quyền Đối tác không bao giờ đi nhánh tạo / gắn loại. */
 const nguoiGhiBenDat = (staff: Pick<StaffProfile, "id" | "permissions">): NguoiGhiBenDat =>
   ({ staffId: staff.id, xemHoSo: can(staff, "party.view"), giuDoiTac: holdsPartner(staff), permissions: staff.permissions });
+/** ADR-0250 Đ3: lưu đơn / «Đổi khách» thiếu bên đặt (người không giữ quyền Đối tác). */
+const THIEU_DOI_TAC = () => error(400, "invalid_input", CAU_LUU_THIEU_DOI_TAC);
+/** ADR-0250 B3-R13: loại đối tác mà CHÍNH lô lưu sắp mở cho bên đặt (null = không mở gì). */
+const loaiSeMo = (b: Exclude<ResolvedBooker, { ok: false }>): string | null => (b.ok === true ? (b.seMangLoai ?? null) : null);
+/**
+ * ADR-0250 Đ6 (thu hẹp ADR-0098 Đ3b) + phán quyết B3-R12: người KHÔNG có `party.view` VÀ không giữ quyền Đối tác (Thực tập) không nhận mã, tên bên đặt qua phản hồi lưu đơn, chi tiết đơn,
+ * lịch sử đơn — chỉ cờ `coBenDat`. Tài khoản Đối tác vẫn thấy bên đặt trên đơn của mình.
+ */
+const cheBenDat = (staff: PermissionHolder): boolean => !can(staff, "party.view") && !holdsPartner(staff);
+function dtoBenDat<T extends { bookerPartyId: string | null; bookerName: string | null }>(staff: PermissionHolder, o: T): T {
+  return cheBenDat(staff) ? { ...o, bookerPartyId: null, bookerName: null, coBenDat: o.bookerPartyId !== null } : o;
+}
+/** Lịch sử đơn cho người bị che bên đặt: bỏ tên hồ sơ trong mẩu «gắn / bỏ gắn / đổi hồ sơ khách “…”» (`describeBookerChange`), giữ nguyên phần còn lại. */
+const cheTenBenDatTrongChu = (s: string | null): string | null => (s === null ? null : s.replace(/hồ sơ khách “[^”]*”(?: → “[^”]*”)?/g, "hồ sơ khách"));
+
 /** 400 / 409 của «bảo đảm là đối tác»; trùng số kèm danh sách (chỉ mã và tên — chỉ người xem được hồ sơ mới tới nhánh này). */
 const loiBenDat = (b: Extract<ResolvedBooker, { ok: false }>): Response =>
   b.trung ? json({ error: { code: b.code, message: b.message, trung: b.trung } }, b.status) : error(b.status, b.code, b.message);
@@ -504,12 +519,12 @@ function priceGuard(staff: PermissionHolder, order: Pick<ValidOrder, "services" 
  * chính mình nên trần không xét được trước bước đó). Đơn có người hưởng ⇒ trần = tổng hoa hồng tính thử theo bảng mức HÔM NAY (cùng `docBangChoChup` + `chupDon` với Xác nhận; dòng
  * thiếu mức tính 0, không lưu gì); đơn không người hưởng ⇒ luật hôm nay (Đối tác kể cả lai 0, Thực tập 0). Giảm giá 0 thì không đọc bảng (0 luôn trong trần). null = đạt.
  */
-async function tranGiamGiaNhap(db: D1Database, staff: PermissionHolder & { partyId: string | null }, order: ValidOrder, bookerPartyId: string | null): Promise<Response | null> {
+async function tranGiamGiaNhap(db: D1Database, staff: PermissionHolder & { partyId: string | null }, order: ValidOrder, bookerPartyId: string | null, /** ADR-0250 B3-R13 */ vaiSeCo: string | null = null): Promise<Response | null> {
   if (order.discount === 0) return null;
   let don = { coNguoiHuong: false, tongHoaHong: 0, beneficiaryPartyId: null as string | null, benDatKhongHuong: false, coDongVuot: false };
   if (bookerPartyId !== null) {
     // ADR-0243 Đ1: MỘT chỗ dựng bản chụp dự kiến của dịch vụ chưa lưu (khoá tạm `dv-<thứ tự>`) — cùng hàm với route tính thử.
-    const { chup, dichVu } = await chupThuTheoThan(db, order.services, bookerPartyId, vnToday(new Date()));
+    const { chup, dichVu } = await chupThuTheoThan(db, order.services, bookerPartyId, vnToday(new Date()), vaiSeCo);
     don = donChoTran(chup, dichVu);
   }
   const v = viPhamTranGiamGia(staff, order.discount, don);
@@ -1597,6 +1612,8 @@ export const ordersModule: AppModule = {
       if (!thayMat.ok) return loiTuCach(thayMat.loi);
       const ben = await benDatCuaTaiKhoan(env.DB, staff, thayMat.chon, placed.value.booker, null);
       if (!ben.ok) return ben.res;
+      // ADR-0250 Đ3: đơn mới phải có đối tác — người không giữ quyền Đối tác gửi thân không bên đặt ⇒ 400 (tài khoản Đối tác: máy chủ ép bên đặt theo tư cách như hôm nay).
+      if (!holdsPartner(staff) && ben.booker.kind === "none") return THIEU_DOI_TAC();
       // ADR-0238 Phần 2 (Task 6): bên đặt có sẵn (đã qua luật bên đặt theo ghế — Đối tác chỉ tới hồ sơ được phép), người phụ trách chọn sẵn, Bán hàng được mời ở Thùng rác ⇒ 410, trước
       // resolveBooker / newOrderHandler / kiemBanHangMoi (ba hàm báo «không còn dùng được», «đã ngưng hoạt động» với mọi bản ghi ngưng) và lô. Lỡ giữa lúc kiểm và lúc ghi: câu gác của lô.
       const daXoaBen = await chanGhiHoSoDaXoa(ben.booker.kind === "existing" ? ben.booker.partyId : null);
@@ -1608,16 +1625,17 @@ export const ordersModule: AppModule = {
       if (daXoaNguoi) return daXoaNguoi;
       const booker = await resolveBooker(env.DB, ben.booker, nguoiGhiBenDat(staff), new Date());
       if (booker.ok === false) return loiBenDat(booker);
+      const seCo = loaiSeMo(booker); // ADR-0250 B3-R13: luật đọc trước lô tính như hồ sơ đã mang loại «Khách lẻ» mà chính lô này mở
       // ADR-0146 Đ3 (cửa 1 — lập đơn): luật bán theo loại đối tác của bên đặt đã chốt; 409 không ghi dòng nào.
-      const chanBanLap = await congLuatBan(env.DB, { bookerPartyId: booker.write.partyId, dong: placed.value.services });
+      const chanBanLap = await congLuatBan(env.DB, { bookerPartyId: booker.write.partyId, dong: placed.value.services, vaiSeCo: seCo });
       if (chanBanLap) return chanBanLap;
       { const ngung = await congNgungBanNgay(env.DB, placed.value.services.map((s) => ({ catalogCode: s.catalogCode, name: s.name, departDate: s.trip.departDate }))); if (ngung) return ngung; } // ADR-0220 Đ3 (lập đơn)
-      const tranLoi = await tranGiamGiaNhap(env.DB, staff, placed.value, booker.write.partyId); // Task 7: trần giảm giá theo người hưởng của đơn
+      const tranLoi = await tranGiamGiaNhap(env.DB, staff, placed.value, booker.write.partyId, seCo); // Task 7: trần giảm giá theo người hưởng của đơn
       if (tranLoi) return tranLoi;
       // Phí đưa đón (Đợt C; ADR-0214: mức văn phòng chọn trong thân): tính TRƯỚC lô theo công tắc HÔM NAY, cộng vào tạm tính / tổng TRƯỚC các cổng đọc tổng (lời khai đặt cọc,
       // Trả sau) — số cổng thấy = số được ghi. Giảm giá đã kiểm trên dòng dịch vụ ở `validateOrder` (phí không bị giảm giá trừ). Chặng không mức ⇒ «chưa chọn», không dòng.
       const doiTayLap = doiTayTheoThan(placed.value.services, new Map(), staff.id);
-      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLap, ngay: vnToday(new Date()) });
+      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLap, ngay: vnToday(new Date()), vaiSeCo: seCo });
       const donGhi = congPhiVaoDon(placed.value, phi);
       // ADR-0049 D2 (I25, I27): nháp CÓ chặng cần mốc tối thiểu để cảnh báo (không chặn lưu) — gọi ĐÚNG MỘT lần; chưa có mốc → 503 (không đoán).
       const coChang = placed.value.services.some((s) => s.legs.length > 0);
@@ -1635,7 +1653,7 @@ export const ordersModule: AppModule = {
       // ADR-0237 Đ3: mọi dịch vụ của đơn phải được bật «Trả lúc check-in» (dấu theo nhóm / dịch vụ).
       if (donGhi.traLucCheckin === true) { const chan = await checkinDichVuChoPhep(env.DB, placed.value.services.map((s) => s.catalogCode ?? null)); if (chan) return chan; }
       // ADR-0168 Đ2 mục 1, 3: Trả sau chỉ nhận khi bên đặt có hạn mức còn hiệu lực và đơn không kèm lời khai đặt cọc — báo sớm lúc lưu, chốt thật ở lô xác nhận.
-      const chanTraSauLap = await congTraSauKhiLuu({ kiemTraSau, nguoiGuiLaDoiTac: laDoiTacTraSau(staff) }, { id: null, paymentTerm: donGhi.paymentTerm ?? "PREPAID", bookerPartyId: booker.write.partyId, total: donGhi.total, maDichVu: placed.value.services.map((s) => s.catalogCode ?? null) });
+      const chanTraSauLap = await congTraSauKhiLuu({ kiemTraSau, nguoiGuiLaDoiTac: laDoiTacTraSau(staff) }, { id: null, paymentTerm: donGhi.paymentTerm ?? "PREPAID", bookerPartyId: booker.write.partyId, total: donGhi.total, maDichVu: placed.value.services.map((s) => s.catalogCode ?? null), benDatSeLaDoiTac: seCo !== null });
       if (chanTraSauLap) return chanTraSauLap;
       // ADR-0142: người được mời (đã đọc ở trên, trước cổng) — có hồ sơ, giữ Bán hàng, không giữ Đối tác, đang hoạt động; sai ⇒ 400, không tạo đơn. Ghi hồ sơ của họ trên đơn nháp CÙNG lô tạo đơn (chưa có lời mời — chỉ có từ lúc ghi nhận).
       if (xMoi && !xMoi.ok) return error(400, "invalid_invitee", xMoi.message);
@@ -1651,7 +1669,7 @@ export const ordersModule: AppModule = {
       // "tao_cho_nhan" khi đơn không có người phụ trách (chỉ làm mới màn hình, KHÔNG thông báo nổi/gõ cửa — ADR-0045). Không bao giờ phát "giao" cho đơn vừa lập.
       baoThayDoi({ orderId: id, thayDoi: "tao" });
       const taoXong = (await loadOrderView(env.DB, id, xemDuDatGap(staff)))!;
-      return json({ order: taoXong, ...(await phanHoiMoc(env.DB, id, taoXong, moc)), ...dauBenDat(tao.ben) } satisfies OrderResponse, 201, { location: trangDon(id) });
+      return json({ order: dtoBenDat(staff, taoXong), ...(await phanHoiMoc(env.DB, id, taoXong, moc)), ...dauBenDat(tao.ben) } satisfies OrderResponse, 201, { location: trangDon(id) });
     }),
 
     route("GET", "/api/orders/:id", "orders", async ({ env, params, staff, isAssigned, isSalesOwner, mocToiThieu, banHang, veDaMoCuaDon, traSauCuaDon, laQuanLyCuaBen, cheDoThanhVien, benDangThayMat, tuCachCuaToi, doiTacTuGhiDuoc }) => {
@@ -1714,6 +1732,7 @@ export const ordersModule: AppModule = {
           : can(staff, "audit.view")
             ? lichSuTheoVai(await getAuditTrail(env.DB, order.id), xemDuDatGap(staff)).filter((e) => xemNhapKeToan || !laDongNhapKeToan(e.action))
             : lichSuNoiBo(lichSuTheoVai(await getAuditTrail(env.DB, order.id), xemDuDatGap(staff)), xemNhapKeToan, can(staff, "ledger.write"))
+              .map((e) => (cheBenDat(staff) ? { ...e, detail: cheTenBenDatTrongChu(e.detail ?? null) ?? e.detail } : e)) // ADR-0250 Đ6, B3-R12: không tên bên đặt cho Thực tập
         : [];
       // ADR-0063 D1: dữ liệu bảng "Sửa số khách dịch vụ" — chỉ khi người xem sửa được (cùng hàm ẩn/hiện của giao diện); loại khách sửa được tính từ BẢN CHỤP GỐC
       // (`findOrder`, trước điều chỉnh — loại đã về 0 vẫn còn ô, cùng cách "Việc của tôi").
@@ -1740,7 +1759,7 @@ export const ordersModule: AppModule = {
       // Đơn đã "Đã giao" bị khoá (ADR-0025 đ5) ⇒ không còn nút sửa (giao diện chỉ ẩn/hiện; máy chủ từ chối ở mọi route ghi).
       // Ruling 7d (ADR-0238 Phần 2, Task 6): ghế bên ngoài (giữ quyền Đối tác, kể cả tài khoản lai) không nhận MÃ tài khoản người lập đã xoá — chỉ tên (đơn cũ, P2-1); khuôn mã rỗng của
       // Phần 1. Mọi ô quyền ở trên đã tính trên mã thật.
-      const orderRa = holdsPartner(staff) && (await taiKhoanTrongThungRac(env.DB, order.staffId)) ? { ...order, staffId: "" } : order;
+      const orderRa = dtoBenDat(staff, holdsPartner(staff) && (await taiKhoanTrongThungRac(env.DB, order.staffId)) ? { ...order, staffId: "" } : order); // ADR-0250 Đ6, B3-R12
       return json({
         order: orderRa, history, canModify: can(staff, "order.modify", { ownerId: thayNhap ? staff.id : order.staffId, assigned }) && order.deliveredAt === null, mocToiThieuPhut: moc?.phut ?? null, suaSoKhach,
         canhBaoKhuyenMai: await nhacKhuyenMaiCuaDon(env.DB, order), // ADR-0114 D1: người xem đã qua `money.view` ở trên (giảm giá là dữ liệu tiền) — không lộ thêm gì
@@ -1841,21 +1860,26 @@ export const ordersModule: AppModule = {
       const daXoaBen = await chanGhiHoSoDaXoa(!chot && !noBookerKeys && ben.booker.kind === "existing" ? ben.booker.partyId : null);
       if (daXoaBen) return daXoaBen;
       const xetBen = (): Promise<ResolvedBooker> => resolveBooker(env.DB, ben.booker, nguoiGhiBenDat(staff), new Date(), { id: meta.bookerPartyId, name: meta.bookerName });
-      const booker: ResolvedBooker = chot || (noBookerKeys && !ben.ep)
+      // ADR-0250 Đ3 + phán quyết B3-R12: người không giữ quyền Đối tác — thân thiếu khoá bên đặt ⇒ giữ bên đặt đang lưu (như hôm nay); người KHÔNG xem được hồ sơ (dữ liệu đơn chỉ trả
+      // `coBenDat`, không mã) gửi `bookerPartyId: null` cũng là «giữ», không bao giờ bỏ gắn. Không còn bên đặt nào để giữ, hoặc người xem được hồ sơ gửi `null` ⇒ 400 «Chọn đối tác cho đơn.».
+      const giuBenDat = !chot && !ben.ep && !holdsPartner(staff) && (noBookerKeys || (ben.booker.kind === "none" && cheBenDat(staff)));
+      if (!chot && !ben.ep && !holdsPartner(staff) && (giuBenDat ? meta.bookerPartyId === null : ben.booker.kind === "none")) return THIEU_DOI_TAC();
+      const booker: ResolvedBooker = chot || giuBenDat || (noBookerKeys && !ben.ep)
         ? { ok: true as const, write: { partyId: meta.bookerPartyId, before: [], note: null }, dungLai: false, taoMoi: false }
         : await xetBen();
       if (booker.ok === false) return loiBenDat(booker);
+      const seCo = loaiSeMo(booker); // ADR-0250 B3-R13
       // ADR-0146 Đ3 (cửa 2 — lưu nháp): xét lại cả nháp lập trước luật («nháp cũ bị chặn khi lưu»).
-      const chanBanLuu = await congLuatBan(env.DB, { bookerPartyId: booker.write.partyId, dong: placed.value.services });
+      const chanBanLuu = await congLuatBan(env.DB, { bookerPartyId: booker.write.partyId, dong: placed.value.services, vaiSeCo: seCo });
       if (chanBanLuu) return chanBanLuu;
       { const ngung = await congNgungBanNgay(env.DB, placed.value.services.map((s) => ({ catalogCode: s.catalogCode, name: s.name, departDate: s.trip.departDate }))); if (ngung) return ngung; } // ADR-0220 Đ3 (lưu nháp — nháp cũ trúng khoảng bị chặn)
-      const tranLoi = await tranGiamGiaNhap(env.DB, staff, placed.value, booker.write.partyId); // Task 7: trần giảm giá theo người hưởng của đơn
+      const tranLoi = await tranGiamGiaNhap(env.DB, staff, placed.value, booker.write.partyId, seCo); // Task 7: trần giảm giá theo người hưởng của đơn
       if (tranLoi) return tranLoi;
       // Phí đưa đón (Đợt C; ADR-0214): như lúc lập — mức theo thân (khoá `phiDon` vắng ⇒ giữ mức đã lưu của chặng cùng id; null ⇒ bỏ chọn), tính lại theo số khách mới, cộng vào
       // tổng TRƯỚC các cổng đọc tổng; dòng phí cũ xoá cùng mọi dòng tiền (lô xoá–chèn: dòng tiền trước chặng — khoá ngoại).
       const phiCu = await docPhiDaLuu(env.DB, id);
       const doiTayLuu = doiTayTheoThan(placed.value.services, phiCu.doiTay, staff.id);
-      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLuu, ngay: vnToday(new Date()) });
+      const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLuu, ngay: vnToday(new Date()), vaiSeCo: seCo });
       const donGhi = congPhiVaoDon(placed.value, phi);
       // ADR-0047: lưu nháp xoá–chèn lại chặng — giữ `created_*` của chặng gửi lại cùng id.
       const legMeta = new Map(ctx.stored.flatMap((s) => s.legs.map((l) => [l.id, { createdAt: l.createdAt, createdBy: l.createdBy }] as const)));
@@ -1882,7 +1906,7 @@ export const ordersModule: AppModule = {
         // ADR-0237 Đ3: mọi dịch vụ SẼ lưu phải được bật «Trả lúc check-in» (dấu theo nhóm / dịch vụ hôm nay).
         if (chonCk) { const chan = await checkinDichVuChoPhep(env.DB, placed.value.services.map((s) => s.catalogCode ?? null)); if (chan) return chan; }
       }
-      const chanTraSauLuu = await congTraSauKhiLuu({ kiemTraSau, nguoiGuiLaDoiTac: laDoiTacTraSau(staff) }, { id, paymentTerm: donGhi.paymentTerm ?? meta.paymentTerm, bookerPartyId: booker.write.partyId, total: donGhi.total, maDichVu: placed.value.services.map((s) => s.catalogCode ?? null) });
+      const chanTraSauLuu = await congTraSauKhiLuu({ kiemTraSau, nguoiGuiLaDoiTac: laDoiTacTraSau(staff) }, { id, paymentTerm: donGhi.paymentTerm ?? meta.paymentTerm, bookerPartyId: booker.write.partyId, total: donGhi.total, maDichVu: placed.value.services.map((s) => s.catalogCode ?? null), benDatSeLaDoiTac: seCo !== null });
       if (chanTraSauLuu) return chanTraSauLuu;
       const ghiChuKhai = khai.giaTri !== null && khai.giaTri !== dangKhai ? `đổi khai khách đặt cọc cho đối tác ${dangKhai.toLocaleString("vi-VN")} ₫ → ${khai.giaTri.toLocaleString("vi-VN")} ₫` : null;
       let luuDuoc: boolean;
@@ -1906,7 +1930,7 @@ export const ordersModule: AppModule = {
       }
       baoThayDoi({ orderId: id, thayDoi: "sua" });
       const suaXong = (await loadOrderView(env.DB, id, xemDuDatGap(staff)))!;
-      return json({ order: suaXong, ...(await phanHoiMoc(env.DB, id, suaXong, moc)), ...dauBenDat(benLuu) } satisfies OrderResponse);
+      return json({ order: dtoBenDat(staff, suaXong), ...(await phanHoiMoc(env.DB, id, suaXong, moc)), ...dauBenDat(benLuu) } satisfies OrderResponse);
     }),
 
     // Sửa trường vận hành (ngày giờ khởi hành, đón, check-in, ghi chú) — kể cả đơn ĐÃ XÁC NHẬN (Q9). Không đổi khách/tiền.
@@ -2326,6 +2350,8 @@ export const ordersModule: AppModule = {
       const parsed = validateBookerChange(await readJson(request));
       if (!parsed.ok) return error(400, "invalid_input", parsed.message);
       const v = parsed.value;
+      // ADR-0250 Đ3: «Đổi khách» không còn lối bỏ gắn — bên đặt mới phải là đối tác (người không giữ quyền Đối tác; tài khoản Đối tác đi đường cũ như ở lệnh lưu).
+      if (v.booker.kind === "none" && !holdsPartner(staff)) return THIEU_DOI_TAC();
       // K1 (lời chủ 2026-10-09): tài khoản giữ quyền Đối tác (kể cả lai, qua ô `order.trip.edit`) không tự chọn đại lý / cộng tác viên khác — văn phòng lập hộ. Đường này
       // KHÔNG ép bên đặt (đổi khách là việc của người sửa đơn) và không có 409 chưa gắn hồ sơ: chỉ luật 403, đứng TRƯỚC mọi đọc / ghi khác.
       const cam = await chanBenDatDoiTac(env.DB, staff, v.booker, meta.bookerPartyId);
@@ -2337,11 +2363,12 @@ export const ordersModule: AppModule = {
       if (booker.ok === false) return loiBenDat(booker);
       // ADR-0250 Đ2/Đ3: «Đổi khách» không có nhánh «nháp không bên đặt» — người không xem được hồ sơ gặp hồ sơ không gắn được thì 409 câu chung, bên đặt đang lưu giữ nguyên.
       if (booker.ok === "khong_gan") return error(409, "ben_dat_chua_gan", booker.message);
+      const seCo = loaiSeMo(booker); // ADR-0250 B3-R13: luật bán, bản chụp lại, phí đọc trước lô tính như hồ sơ đã mang loại lô này mở
       // ADR-0146 Đ3 tiêu chí 3 (cửa 3 — đổi bên đặt): chỉ khi bên đặt ĐỔI THẬT, cả nháp lẫn đơn đã xác nhận; không đổi bên đặt ⇒ không xét.
       if (booker.write.partyId !== meta.bookerPartyId && booker.write.partyId) {
         const donBen = await findOrder(env.DB, id);
         if (!donBen) return NOT_FOUND();
-        const chanBanBen = await congLuatBan(env.DB, { bookerPartyId: booker.write.partyId, dong: donBen.services });
+        const chanBanBen = await congLuatBan(env.DB, { bookerPartyId: booker.write.partyId, dong: donBen.services, vaiSeCo: seCo });
         if (chanBanBen) return chanBanBen;
       }
       const snapshotChanged = v.customerName !== meta.customerName || v.customerPhone !== meta.customerPhone;
@@ -2363,7 +2390,7 @@ export const ordersModule: AppModule = {
         if (!order) return NOT_FOUND();
         const cu = new Map((await banChupHienHanh(env.DB, id)).map((r) => [r.order_service_id, r.id]));
         const homNay = vnToday(new Date());
-        const bang = await docBangChoChup(env.DB, { bookerPartyId: benMoi, catalogCodes: order.services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : [])), ngay: homNay });
+        const bang = await docBangChoChup(env.DB, { bookerPartyId: benMoi, catalogCodes: order.services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : [])), ngay: homNay, vaiSeCo: seCo });
         const chup = chupDon({
           nguoiHuong: bang.nguoiHuong, ngay: homNay, muc: bang.muc, gan: bang.gan, ganRieng: bang.ganRieng, dieuKhoan: bang.dieuKhoan,
           dong: order.services.map((s) => ({ serviceId: s.id, catalogCode: s.catalogCode, groupCode: s.catalogCode ? (bang.nhom.get(s.catalogCode) ?? null) : null })),
@@ -2388,7 +2415,7 @@ export const ordersModule: AppModule = {
         const stored = await getStoredServices(env.DB, id);
         if (stored.some((sv) => sv.legs.length > 0) || ((await docPhiDaLuu(env.DB, id)).tomTat.size > 0)) {
           const luu = await docPhiDaLuu(env.DB, id);
-          const phi = await tinhPhiNhap(env.DB, dichVuDangLuuChoPhi(stored), { bookerPartyId: benMoi, doiTay: luu.doiTay, ngay: vnToday(new Date()) });
+          const phi = await tinhPhiNhap(env.DB, dichVuDangLuuChoPhi(stored), { bookerPartyId: benMoi, doiTay: luu.doiTay, ngay: vnToday(new Date()), vaiSeCo: seCo });
           const dongDichVu = stored.flatMap((sv) => sv.lines);
           const dichVu = dongDichVu.reduce((t, l) => t + thanhTienDong(l), 0);
           const tien = { subtotal: dichVu + phi.tong, total: effectiveMoney(dichVu, await getGiamGia(env.DB, id), phi.tong).total };

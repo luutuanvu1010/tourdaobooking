@@ -121,6 +121,8 @@ export interface HoiTraSau {
   loai?: "sua_tang" | "doi_ben";
   maDichVu?: readonly (string | null)[];
   coSo?: CoSoTraSau;
+  /** ADR-0250 B3-R13: lô lưu đơn sắp mở loại «Khách lẻ» cho bên đặt ⇒ xét «Trả sau theo dịch vụ» như bên đặt đã được hưởng (chỉ cổng lúc lưu). */
+  seLaDoiTac?: boolean;
 }
 
 /** Kết quả cổng hạn mức (billing dựng, orders đọc qua `ctx` do gốc lắp ráp tiêm): `version` là phiên bản đã đọc, đưa vào câu gác của lô xác nhận. */

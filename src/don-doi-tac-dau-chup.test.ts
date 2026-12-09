@@ -33,6 +33,18 @@ async function lapXacNhan(w: W, ben: string): Promise<string> {
   assert.equal(c.status, 200, c.text);
   return id;
 }
+/**
+ * ADR-0250 (Task 5): đơn của khách thường (hồ sơ CHỈ mang CUSTOMER) không còn xác nhận được qua route (409 ben_dat_khong_huong) — dấu 0 nay chỉ còn ở «đơn kiểu cũ»:
+ * `xacNhanKhachLeCu` (xác nhận bằng SQL, dấu 0), trả lại bên đặt khách bằng SQL, rồi Kế toán «Chụp bù» qua route thật (bản chụp NONE như lúc xác nhận cũ).
+ */
+async function lapXacNhanCu(w: W, ben: string): Promise<string> {
+  const id = await lap(w, ben);
+  await w.xacNhanKhachLeCu(id);
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(ben, id);
+  const c = await w.call("POST", `/api/orders/${id}/chup-bu`, { as: ACC, body: {} });
+  assert.ok(c.status === 200 || c.status === 201, c.text);
+  return id;
+}
 const dau = (w: W, id: string) => w.q("SELECT booker_partner_snapshot AS d FROM orders WHERE id = ?", id)[0].d as number | null;
 const laDoiTac = async (w: W, id: string, as = ADM): Promise<boolean> => {
   const r = await w.call("GET", `/api/orders/${id}`, { as });
@@ -58,7 +70,7 @@ test("(a) xác nhận đơn của đại lý ghi dấu 1 (cùng lúc dấu «ch�
   const daiLy = hoSo(w, "ORGANIZATION", "TRAVEL_AGENCY");
   const khach = hoSo(w, "PERSON", "CUSTOMER");
   const a = await lapXacNhan(w, daiLy);
-  const b = await lapXacNhan(w, khach);
+  const b = await lapXacNhanCu(w, khach); // ADR-0250: đơn khách thường dấu 0 = đơn kiểu cũ
   assert.equal(dau(w, a), 1);
   assert.equal(w.q("SELECT partner_cash_only AS p FROM orders WHERE id = ?", a)[0].p, 1);
   assert.equal(dau(w, b), 0);
@@ -69,7 +81,7 @@ test("(a) xác nhận đơn của đại lý ghi dấu 1 (cùng lúc dấu «ch�
 test("(c) đơn đã xác nhận dấu 0 mà bên đặt nay được gắn «Khách lẻ» ⇒ ba nơi vẫn trả «không phải đơn đối tác»", async () => {
   const w = setup();
   const khach = hoSo(w, "PERSON", "CUSTOMER");
-  const id = await lapXacNhan(w, khach);
+  const id = await lapXacNhanCu(w, khach); // ADR-0250: đơn khách thường dấu 0 = đơn kiểu cũ
   assert.equal(dau(w, id), 0);
   ganVai(w, khach, "LD_MUA_MOI");
   assert.deepEqual(await bonNoi(w, id), [false, "noi_bo", false]);
@@ -87,23 +99,26 @@ test("(d) đơn đã xác nhận dấu 1 mà bên đặt bị gỡ vai được 
   assert.deepEqual(await bonNoi(w, id), [true, "doi_tac", true], "bên đặt bị đóng vai");
 });
 
-// ĐỔI CÓ CHỦ ĐÍCH (Task 3, ADR-0250 Đ2): «Đổi khách» sang hồ sơ khách nay gắn «Khách lẻ» (thành đối tác) — chiều 1 → 0 dựng bằng bỏ gắn bên đặt (lối bỏ gắn còn tới Task 6).
-test("(e) «Đổi khách» của đơn đã xác nhận chụp lại dấu theo bên đặt mới (0 → 1 → 0)", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH (Task 3, ADR-0250 Đ2): «Đổi khách» sang hồ sơ khách nay gắn «Khách lẻ» (thành đối tác). ĐỔI KỲ VỌNG (Task 6, ADR-0250): lối bỏ gắn bên đặt
+// (`bookerPartyId: null`) nay 400 — chiều 1 → 0 không còn lối nào của API; bài khoá: 0 → 1 chụp lại dấu, bỏ gắn bị từ chối và dấu giữ 1.
+test("(e) «Đổi khách» của đơn đã xác nhận chụp lại dấu theo bên đặt mới (0 → 1); bỏ gắn bên đặt ⇒ 400, dấu giữ 1", async () => {
   const w = setup();
   const khach = hoSo(w, "PERSON", "CUSTOMER");
   const daiLy = hoSo(w, "ORGANIZATION", "TRAVEL_AGENCY");
-  const id = await lapXacNhan(w, khach);
+  const id = await lapXacNhanCu(w, khach); // ADR-0250: đơn khách thường dấu 0 = đơn kiểu cũ
+  assert.equal(dau(w, id), 0);
   const doi = async (ben: string | null) => {
     const cur = (await w.call("GET", `/api/orders/${id}`, { as: A })).json.order;
-    const r = await w.call("PUT", `/api/orders/${id}/booker`, { as: A, body: { customerName: cur.customerName, customerPhone: cur.customerPhone, bookerPartyId: ben, expectedUpdatedAt: cur.updatedAt } });
-    assert.equal(r.status, 200, r.text);
+    return w.call("PUT", `/api/orders/${id}/booker`, { as: A, body: { customerName: cur.customerName, customerPhone: cur.customerPhone, bookerPartyId: ben, expectedUpdatedAt: cur.updatedAt } });
   };
-  await doi(daiLy);
+  const r1 = await doi(daiLy);
+  assert.equal(r1.status, 200, r1.text);
   assert.equal(dau(w, id), 1);
   assert.equal(await laDoiTac(w, id), true);
-  await doi(null);
-  assert.equal(dau(w, id), 0);
-  assert.equal(await laDoiTac(w, id), false);
+  const r2 = await doi(null);
+  assert.equal(r2.status, 400, r2.text);
+  assert.equal(dau(w, id), 1);
+  assert.equal(await laDoiTac(w, id), true);
 });
 
 test("(f) đơn nháp: đọc vai hiện tại như trước — gắn «Khách lẻ» cho bên đặt của nháp thì nháp thành đơn đối tác; dấu vẫn NULL", async () => {

@@ -185,7 +185,9 @@ test("ADR-0188 T3-b: hết nợ, đổi sang khách lẻ (bên đặt rỗng) �
   assert.equal((await hanMuc(w, 1_000_000)).status, 201);
   const d = await donHetNo(w);
   const r = await doiBen(w, d.id, d.updatedAt, null);
-  assert.deepEqual([r.status, r.json.error?.code], [409, "tra_sau_thieu_ben_dat"], r.text);
+  // ADR-0250 (bản 3): «Đổi khách» với `bookerPartyId: null` (bỏ gắn, đổi sang khách lẻ) bị luật chung chặn 400 «Chọn đối tác cho đơn.» TRƯỚC cổng Trả sau (trước bản 3: 409
+  // tra_sau_thieu_ben_dat). Ý bài giữ: không đổi được, đơn không đổi.
+  assert.deepEqual([r.status, r.json.error?.code, r.json.error?.message], [400, "invalid_input", "Chọn đối tác cho đơn."], r.text);
   assert.equal(benDatCua(w, d.id), BEN);
 });
 

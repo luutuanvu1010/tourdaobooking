@@ -11,7 +11,7 @@ import { auditStatement } from "../audit";
 import { datGapTheoVai } from "./dat-gap";
 import { danhMucConSong, getEffectiveServices, giaMuaVuChoDon, maDatKhongDon, tenNhomHienHanh } from "../catalog";
 import { accountOfParty } from "../staff";
-import { LOI_CONG_HO_SO_TRUNG_SO, composePersonName, dacDiemBenDat, ganLoaiMuaMoiStatement, hoSoCaNhanTrungSo, newPersonStatements, validatePersonFullName, xetBenDat, type ContactInput, type RoleInput } from "../parties";
+import { LOI_CONG_HO_SO_TRUNG_SO, composePersonName, dacDiemBenDat, ganLoaiMuaMoiStatement, hoSoCaNhanTrungSo, loaiMuaMoiDongTuNgay, newPersonStatements, reopenAccountRoleStatement, validatePersonFullName, xetBenDat, type ContactInput, type RoleInput } from "../parties";
 import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles";
 import { laNguoiHuong, ngayBatDauApPhiDon, tinhPhiDonGiaGoc } from "../pricing";
 import {
@@ -538,7 +538,7 @@ const CAU_TO_CHUC_KHONG_HUONG = "Hồ sơ tổ chức này không phải đối 
  * được hồ sơ: nháp lưu không bên đặt, câu chung (không lộ tên / mã / vai hồ sơ nào).
  */
 export type ResolvedBooker =
-  | { ok: true; write: BookerWrite; dungLai: boolean; taoMoi: boolean }
+  | { ok: true; write: BookerWrite; dungLai: boolean; taoMoi: boolean; /** ADR-0250 B3-R13: loại đối tác CHÍNH lô này mở cho bên đặt (tạo mới / gắn thêm «Khách lẻ») — luật đọc trước lô tính như đã có. */ seMangLoai?: string }
   | { ok: false; status: 400 | 409; code: "invalid_input" | "ben_dat_noi_bo" | "ben_dat_khong_huong" | "ben_dat_trung_so"; message: string; trung?: { partyId: string; ten: string }[] }
   | { ok: "khong_gan"; message: string; write: BookerWrite };
 
@@ -609,9 +609,11 @@ export async function resolveBooker(
       case "LA_DOI_TAC": return { ok: true, write: ghi(partyId, tenHoSo), dungLai, taoMoi: false };
       case "GAN_DUOC": {
         // Mở loại «Khách lẻ» + nhật ký ngay sau (`changes() > 0`: dòng đã có ⇒ không ghi). Chi tiết chỉ mã loại — không tên, không số.
-        const gan = ganLoaiMuaMoiStatement(db, partyId, today, staffId, at);
+        // B3-R14: «Khách lẻ» đóng trong hôm nay rồi gắn lại cùng ngày ⇒ mở lại đúng dòng đó (câu mở lại vai trong ngày của parties), không chèn dòng chồng lấn (trigger party_role_overlap ⇒ 500).
+        const dongHomNay = await loaiMuaMoiDongTuNgay(db, partyId, today);
+        const gan = dongHomNay ? reopenAccountRoleStatement(db, partyId, dongHomNay, staffId, at) : ganLoaiMuaMoiStatement(db, partyId, today, staffId, at);
         const log = auditStatement(db, { staffId, action: "party_partner_type_added_on_order", at, targetType: "party", targetId: partyId, detail: LOAI_NGUOI_MUA_MOI }, "changes() > 0");
-        return { ok: true, write: ghi(partyId, tenHoSo, [gan, log]), dungLai, taoMoi: false };
+        return { ok: true, write: ghi(partyId, tenHoSo, [gan, log]), dungLai, taoMoi: false, seMangLoai: LOAI_NGUOI_MUA_MOI };
       }
     }
   };
@@ -631,13 +633,13 @@ export async function resolveBooker(
   const display = composePersonName(name.value);
   // Nhật ký của hồ sơ: như POST /api/parties (loại + tên), KHÔNG SĐT.
   const log = auditStatement(db, { staffId, action: "party_created", at, targetType: "party", targetId: made.partyId, detail: `cá nhân "${display}" (tạo khi lập/sửa đơn)` });
-  return { ok: true, write: ghi(made.partyId, display, [...made.statements, log]), dungLai: false, taoMoi: true };
+  return { ok: true, write: ghi(made.partyId, display, [...made.statements, log]), dungLai: false, taoMoi: true, seMangLoai: LOAI_NGUOI_MUA_MOI };
 }
 
 // ---- Phí đưa đón trên đơn NHÁP (Đợt C; từ ADR-0218: máy tính từ giá gốc Sheet) -----------------------------------------------------------------------
 
 /** Bối cảnh của một lần tính phí: bên đặt (cấp, chương trình theo đối tác), số đổi của văn phòng theo khoá chặng của `dv`, ngày tính (giờ Việt Nam — ngày xác nhận, hoặc hôm nay với nháp). */
-export interface BoiCanhPhiNhap { bookerPartyId: string | null; doiTay: ReadonlyMap<string, DoiTayLuu>; ngay: string }
+export interface BoiCanhPhiNhap { bookerPartyId: string | null; doiTay: ReadonlyMap<string, DoiTayLuu>; ngay: string; /** ADR-0250 B3-R13: loại lô lưu sắp mở cho bên đặt */ vaiSeCo?: string | null }
 
 /**
  * Phí đưa đón của một đơn ở ngày `v.ngay`: công tắc «ngày bắt đầu áp» của pricing (`ngayBatDauApPhiDon`, chỉ đọc) — chưa bật hoặc `ngay` trước ngày đó ⇒ `KHONG_PHI` (không dòng, không thiếu, số đổi trong thân
@@ -649,7 +651,7 @@ export async function tinhPhiNhap(db: D1Database, dv: readonly DichVuChoPhi[], v
   const batDau = await ngayBatDauApPhiDon(db);
   if (batDau === null || v.ngay < batDau) return KHONG_PHI;
   const luot = luotDauVao(dv, v.doiTay);
-  const ketQua = await tinhPhiDonGiaGoc(db, { bookerPartyId: v.bookerPartyId, ngayXacNhan: v.ngay, luot });
+  const ketQua = await tinhPhiDonGiaGoc(db, { bookerPartyId: v.bookerPartyId, ngayXacNhan: v.ngay, luot, vaiSeCo: v.vaiSeCo ?? null });
   return phiNhapMay(dv, ketQua);
 }
 

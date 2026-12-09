@@ -92,6 +92,21 @@ async function xacNhan(w: W, id: string): Promise<void> {
   const xn = await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } });
   assert.equal(xn.status, 200, xn.text);
 }
+/**
+ * ADR-0250 (bản 3): bên đặt KHÔNG được hưởng (khách thường, loại chưa hiệu lực / đã tắt) ⇒ cửa xác nhận nay 409 `ben_dat_khong_huong`, đơn vẫn nháp. Để vẫn khoá phía tiền
+ * (bản chụp tính theo vai «đang mở» của bên đặt), dựng «đơn kiểu cũ»: `xacNhanKhachLeCu` (xác nhận bằng SQL), trả lại bên đặt bằng SQL, rồi Kế toán «Chụp bù» qua route thật
+ * — cùng hàm chụp với lúc xác nhận.
+ */
+async function xacNhanBiChanRoiChupBu(w: W, id: string): Promise<void> {
+  const xn = await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } });
+  assert.equal(xn.status, 409, xn.text);
+  assert.equal(xn.json.error.code, "ben_dat_khong_huong");
+  const b = w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", id)[0].b as string;
+  await w.xacNhanKhachLeCu(id);
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(b, id);
+  const c = await w.call("POST", `/api/orders/${id}/chup-bu`, { as: KT, body: {} });
+  assert.ok(c.status === 200 || c.status === 201, c.text);
+}
 const thuDu = async (w: W, id: string): Promise<void> => {
   const t = await w.call("POST", `/api/orders/${id}/payments`, { as: SA, body: { soTien: 2_000_000, hinhThuc: "CASH", nguoiThu: "cong_ty" } });
   assert.equal(t.status, 201, t.text);
@@ -361,7 +376,7 @@ test("Ruling 9: gắn loại đối tác với ngày bắt đầu TƯƠNG LAI �
   const r = await w.call("POST", `/api/parties/${ORG}/roles`, { as: ADM, body: { roleTypeCode: ma, validFrom: inDays(30) } });
   // Bằng chứng hậu quả (đỏ trên mã trước sửa: dòng được chèn, bản chụp SET 1500 trỏ ORG).
   const id = nhap(w, ORG);
-  await xacNhan(w, id);
+  await xacNhanBiChanRoiChupBu(w, id); // ADR-0250: bên đặt chưa được hưởng ⇒ cửa xác nhận 409; bản chụp kiểm qua Chụp bù
   const c = chup(w, id);
   assert.equal(c.length, 1);
   assert.equal(c[0].commission_status, "NONE", `bản chụp không được là SET cho dòng loại chưa hiệu lực: ${c[0].commission_status} / ${c[0].commission_rate_bp} / ${c[0].beneficiary_party_id}`);
@@ -527,7 +542,7 @@ test("Q1 (A): đơn xác nhận SAU khi loại bị tắt (bên đặt là cá n
   assert.equal((await mucVai(w, ma)).status, 201);
   assert.equal((await tat(w, ma)).status, 200);
   const id = nhap(w, NGUOI);
-  await xacNhan(w, id);
+  await xacNhanBiChanRoiChupBu(w, id); // ADR-0250: loại đã tắt ⇒ cửa xác nhận 409 (giữ sớm hơn); bản chụp kiểm qua Chụp bù
   const c = chup(w, id);
   assert.equal(c.length, 1);
   assert.equal(c[0].commission_status, "MISSING", "không NONE, không 0");
@@ -542,6 +557,6 @@ test("Q1 (A): đơn xác nhận SAU khi loại bị tắt (bên đặt là cá n
   w.sqlite.prepare("INSERT INTO pty_person (party_id, given_name, created_at, updated_at) VALUES ('dda00000-0000-4000-8000-0000000000c1', 'Khách', ?, ?)").run(AT, AT);
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-c1', 'dda00000-0000-4000-8000-0000000000c1', 'CUSTOMER', '2026-01-01', ?, ?)").run(AT, AT);
   const thuong = nhap(w, "dda00000-0000-4000-8000-0000000000c1");
-  await xacNhan(w, thuong);
+  await xacNhanBiChanRoiChupBu(w, thuong); // ADR-0250: khách thường ⇒ cửa xác nhận 409; đơn kiểu cũ chụp NONE
   assert.equal(chup(w, thuong)[0].commission_status, "NONE");
 });

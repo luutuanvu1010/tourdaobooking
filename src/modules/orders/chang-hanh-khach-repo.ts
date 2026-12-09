@@ -508,6 +508,7 @@ export async function legDatGapByOrder(db: D1Database, orderId: string): Promise
 // bên đặt là đối tác được hưởng (MỘT định nghĩa `benDatLaDoiTacSql` — ADR-0250 Đ4). Trigger 0184 chỉ cho NULL → giá trị trong câu này.
 // ADR-0250 Đ4 (migration 0208): cùng câu chụp dấu «đơn đối tác» `booker_partner_snapshot` theo cùng định nghĩa; trigger 0208 chỉ cho NULL → giá trị trong câu này
 // (và «Đổi khách» chụp lại 0 ↔ 1). Các nơi đọc «đơn đối tác» đọc dấu này với đơn đã rời nháp (`donDoiTacSql`). Bài tĩnh: src/ben-dat-la-doi-tac-mot-dinh-nghia.test.ts.
+// ADR-0250 Đ3 (lớp cơ sở dữ liệu): WHERE đòi bên đặt là đối tác được hưởng (cùng định nghĩa) — chạy thẳng câu cho nháp không bên đặt thì 0 dòng (bài phai-co-doi-tac.test.ts ca (b)).
 const ORDER_CONFIRM = defineSql(
   "orders",
   "order_confirm",
@@ -515,6 +516,7 @@ const ORDER_CONFIRM = defineSql(
      partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${benDatLaDoiTacSql("orders.booker_party_id")}),
      booker_partner_snapshot = ${benDatLaDoiTacSql("orders.booker_party_id")}
    WHERE id = ?2 AND status = 'draft' AND updated_at = ?6
+     AND ${benDatLaDoiTacSql("orders.booker_party_id")}
      AND EXISTS (SELECT 1 FROM order_service WHERE order_id = orders.id)
      AND NOT EXISTS (
        SELECT 1 FROM order_service s WHERE s.order_id = orders.id

@@ -112,12 +112,13 @@ function chenTruocLoCho(w: W, re: RegExp, truoc: () => Promise<void>): void {
 }
 const LO_DOI_BEN = /UPDATE orders SET customer_name = \?, customer_phone = \?, booker_party_id/;
 /** Đơn khách lẻ hai dịch vụ ĐÃ xác nhận qua route (có hai bản chụp NONE) + một mức 10% cho đại lý. */
+/**
+ * Đơn KHÁCH LẺ (không bên đặt) đã xác nhận, hai dòng dịch vụ, bản chụp NONE. ADR-0250: không lối API nào sinh được đơn này nữa — chỉ còn là đơn cũ ⇒ `donKhachLeCu` (Kế toán «Chụp bù»
+ * ⇒ hai bản chụp NONE như lúc xác nhận đơn khách lẻ cũ).
+ */
 async function donDaXacNhan(w: W): Promise<string> {
   assert.equal((await muc(w, { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "RATE", tyLeBp: 1000 })).status, 201);
-  const r = await lap(w, SALES, {}, true);
-  assert.equal(r.status, 201, r.text);
-  const id = r.json.order.id as string;
-  assert.equal((await xacNhan(w, id)).status, 200);
+  const id = await w.donKhachLeCu({ as: SALES, keToan: KT, body: thanDon({}, true) });
   assert.equal(chup(w, id).length, 2);
   return id;
 }
@@ -297,8 +298,9 @@ test("ca 3e (K1): tài khoản lai gửi đại lý ở CẢ BA đường — l�
   assert.deepEqual(dauVet(w), truocNhap);
   const xn = await lap(w, LAI, {});
   const idXn = xn.json.order.id as string;
-  // ADR-0185: đơn khách lẻ của tài khoản lai không xác nhận được nữa — đơn đã xác nhận của nó chỉ còn là dữ liệu cũ (Bán hàng xác nhận thay rồi trả người lập, `xacNhanDonCu`).
-  assert.equal((await w.xacNhanDonCu(idXn, LAI, SALES)).status, 200);
+  // ADR-0185: đơn khách lẻ của tài khoản lai không xác nhận được nữa — đơn đã xác nhận của nó chỉ còn là dữ liệu cũ. ADR-0250: không lối API nào xác nhận đơn không bên đặt
+  // ⇒ dựng bằng `xacNhanKhachLeCu` (Kế toán «Chụp bù» bản NONE).
+  await w.xacNhanKhachLeCu(idXn, KT);
   const truocXn = dauVet(w);
   laCam(await doiBen(w, idXn, DLA, LAI));
   assert.deepEqual(dauVet(w), truocXn, "không bản chụp mới, không nhật ký đổi khách / chụp lại");
@@ -370,17 +372,20 @@ test("ca 4: đơn khách lẻ đã xác nhận, đổi sang đại lý ⇒ 200; 
   assert.equal(chiTiet, "2 dòng: 2 có mức, 0 thiếu mức", "nhật ký chỉ đếm dòng — không tỷ lệ, không tiền, không tên đối tác");
 });
 
-test("ca 4b: đổi tiếp sang đại lý khác rồi về khách lẻ ⇒ mỗi lần một thế hệ bản chụp mới; về khách lẻ ⇒ NONE không người hưởng", async () => {
+test("ca 4b: đổi tiếp sang đại lý khác ⇒ mỗi lần một thế hệ bản chụp mới; về khách lẻ (bỏ bên đặt) ⇒ ADR-0250: 400, không đổi gì", async () => {
   const w = setup();
   const id = await donDaXacNhan(w);
   assert.equal((await doiBen(w, id, DLA)).status, 200);
   assert.equal((await doiBen(w, id, DLB)).status, 200);
   assert.deepEqual(hienHanh(w, id).map((c) => c.beneficiary_party_id), [DLB, DLB]);
-  assert.equal((await doiBen(w, id, null)).status, 200);
-  assert.equal(bookerCua(w, id), null);
-  assert.deepEqual(hienHanh(w, id).map((c) => [c.commission_status, c.beneficiary_party_id]), [["NONE", null], ["NONE", null]]);
-  assert.equal(chup(w, id).length, 8, "bốn thế hệ × hai dòng, không bản nào bị sửa hay xoá");
-  assert.equal(nhatKy(w, id, "order_terms_recaptured"), 3);
+  // ADR-0250: «Đổi khách» không còn bỏ gắn bên đặt (trước bản 3: 200, chụp lại NONE không người hưởng) ⇒ 400 «Chọn đối tác cho đơn.», bên đặt, bản chụp, nhật ký giữ nguyên.
+  const veKhachLe = await doiBen(w, id, null);
+  assert.equal(veKhachLe.status, 400, veKhachLe.text);
+  assert.equal(veKhachLe.json.error.message, "Chọn đối tác cho đơn.");
+  assert.equal(bookerCua(w, id), DLB);
+  assert.deepEqual(hienHanh(w, id).map((c) => [c.commission_status, c.beneficiary_party_id]), [["SET", DLB], ["SET", DLB]]);
+  assert.equal(chup(w, id).length, 6, "ba thế hệ × hai dòng, không bản nào bị sửa hay xoá");
+  assert.equal(nhatKy(w, id, "order_terms_recaptured"), 2);
 });
 
 test("ca 4c: chỉ sửa tên/SĐT khách trên đơn (bên đặt giữ nguyên) ⇒ KHÔNG chụp lại, không nhật ký order_terms_recaptured", async () => {
@@ -495,16 +500,19 @@ test("tranh chấp (iv): bản chụp hiện hành bị thay (ghi mức tay chen
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // Ca 5 — cờ DTO và biên nhận
 // ---------------------------------------------------------------------------------------------------------------------------------------------
-test("ca 5: GET chi tiết đơn — bên đặt tổ chức được hưởng ⇒ bookerLaDoiTac true; khách lẻ / cá nhân khách ⇒ false; cá nhân mang vai được hưởng ⇒ true; tắt loại vai ⇒ false", async () => {
+test("ca 5: GET chi tiết đơn — bên đặt tổ chức được hưởng ⇒ bookerLaDoiTac true; khách lẻ (đơn cũ) ⇒ false; cá nhân khách ⇒ true (ADR-0250: gắn «Khách lẻ»); cá nhân mang vai được hưởng ⇒ true; tắt loại vai ⇒ false", async () => {
   const w = setup();
   const dla = (await lap(w, SALES, { bookerPartyId: DLA })).json.order.id as string;
-  const le = (await lap(w, SALES, {})).json.order.id as string;
+  // ADR-0250: đơn khách lẻ (không bên đặt) chỉ còn là đơn cũ đã xác nhận ⇒ `donKhachLeCu` (dấu «đơn đối tác» 0).
+  const le = await w.donKhachLeCu({ as: SALES, body: thanDon() });
   const khach = (await lap(w, SALES, { bookerPartyId: KHACH })).json.order.id as string;
   const hdv = (await lap(w, SALES, { bookerPartyId: HDV })).json.order.id as string;
   const co = async (id: string) => (await w.call("GET", `/api/orders/${id}`, { as: SALES })).json.order.bookerLaDoiTac;
   assert.equal(await co(dla), true);
   assert.equal(await co(le), false);
-  assert.equal(await co(khach), false);
+  // ADR-0250 Đ2: cá nhân chỉ mang CUSTOMER đứng tên đơn mới được gắn thêm loại «Khách lẻ» (LD_MUA_MOI, được hưởng) cùng lô ⇒ là đối tác (trước bản 3: false).
+  assert.equal(dem(w, "SELECT count(*) AS n FROM pty_party_role WHERE party_id = ? AND role_type_code = 'LD_MUA_MOI' AND valid_to_date IS NULL", KHACH), 1, "cá nhân khách được gắn «Khách lẻ»");
+  assert.equal(await co(khach), true);
   assert.equal(await co(hdv), true);
   w.sqlite.prepare("UPDATE pty_party_role SET valid_to_date = '2026-02-01' WHERE party_id = ?").run(DLA);
   assert.equal(await co(dla), false, "vai đã kết thúc ⇒ không còn 'đang mở'");
@@ -606,12 +614,15 @@ for (const [ten, phaMat] of MAT_DIEU_KIEN) {
   });
 }
 
-test("I1c: bỏ gắn bên đặt (null) và đổi sang khách lẻ vẫn chạy khi không bên đặt nào mất điều kiện — vế mới của câu UPDATE không chặn nhầm", async () => {
+test("I1c: đổi sang khách lẻ vẫn chạy khi không bên đặt nào mất điều kiện — vế mới của câu UPDATE không chặn nhầm; bỏ gắn bên đặt (null) ⇒ ADR-0250: 400", async () => {
   const w = setup();
   const id = await donDaXacNhan(w);
   assert.equal((await doiBen(w, id, DLA)).status, 200);
-  assert.equal((await doiBen(w, id, null)).status, 200);
-  assert.equal(bookerCua(w, id), null);
+  // ADR-0250: bỏ gắn bên đặt không còn được (trước bản 3: 200, bên đặt về null) ⇒ 400, bên đặt giữ nguyên.
+  const boGan = await doiBen(w, id, null);
+  assert.equal(boGan.status, 400, boGan.text);
+  assert.equal(boGan.json.error.message, "Chọn đối tác cho đơn.");
+  assert.equal(bookerCua(w, id), DLA);
   assert.equal((await doiBen(w, id, KHACH)).status, 200);
   assert.equal(bookerCua(w, id), KHACH);
   const moi = await w.call("PUT", `/api/orders/${id}/booker`, { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", newBooker: { fullName: "Người Mới Hoàn Toàn", phone: "0977777777" }, expectedUpdatedAt: mocCua(w, id) } });

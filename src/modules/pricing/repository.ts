@@ -302,6 +302,15 @@ export const insertTermStatement = (db: D1Database, id: string, v: { scope: stri
 export const closeTermStatement = (db: D1Database, id: string, den: string, at: string, by: string) => db.prepare(DK_DONG).bind(id, den, at, by);
 export const beneficiaryRoles = async (db: D1Database): Promise<string[]> => (await db.prepare(VAI_HUONG).all<{ role_type_code: string }>()).results.map((r) => r.role_type_code);
 export const openRolesOf = async (db: D1Database, partyId: string) => (await db.prepare(VAI_MO).bind(partyId).all<{ role_type_code: string; role_group: string; is_partner_label: number }>()).results;
+/**
+ * ADR-0250 (phán quyết B3-R13): vai đang mở của bên đặt CỘNG loại đối tác `vaiSeCo` mà CHÍNH lô lưu đơn sắp mở cho hồ sơ (tạo hồ sơ người mua mới, hoặc gắn thêm loại «Khách lẻ»)
+ * — các luật đọc cơ sở dữ liệu TRƯỚC lô (luật «không bán», trần giảm giá theo hoa hồng, phí đưa đón theo cấp) tính như hồ sơ đã mang loại đó. `vaiSeCo` chỉ là mã loại đối tác
+ * (nhóm OTHER, cờ loại đối tác — như dòng gieo của migration 0208); `partyId` null hoặc hồ sơ chưa có ⇒ chỉ vai sẽ có. Không có `vaiSeCo` ⇒ y như `openRolesOf`.
+ */
+export async function vaiMoKemSeCo(db: D1Database, partyId: string | null, vaiSeCo: string | null | undefined) {
+  const vai = partyId ? await openRolesOf(db, partyId) : [];
+  return vaiSeCo && !vai.some((r) => r.role_type_code === vaiSeCo) ? [...vai, { role_type_code: vaiSeCo, role_group: "OTHER", is_partner_label: 1 }] : vai;
+}
 /** ADR-0155 Đ2.5: mọi (hồ sơ, vai trò được hưởng) đang mở — đầu vào của `GET /api/pricing/cap-hien-hanh`. */
 export const openBeneficiaryRolesAll = async (db: D1Database): Promise<{ party_id: string; role_type_code: string }[]> =>
   (await db.prepare(VAI_MO_CUA_NGUOI_HUONG).all<{ party_id: string; role_type_code: string }>()).results;

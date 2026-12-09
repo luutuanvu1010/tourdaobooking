@@ -274,7 +274,7 @@ export { composePersonName, newOrganizationStatements, newPersonStatements, find
  * điều kiện với cổng `chiKhiChuaCoSo` của `newPersonStatements`), dữ kiện xét bên đặt (`dacDiemBenDat` → luật thuần `xetBenDat`), câu mở loại «Khách lẻ» (`ganLoaiMuaMoiStatement`).
  * Không tự kiểm quyền: nơi gọi là route lập / sửa đơn đã qua cổng của nó.
  */
-export { LOI_CONG_HO_SO_TRUNG_SO, dacDiemBenDat, ganLoaiMuaMoiStatement, hoSoCaNhanTrungSo, type DacDiemBenDatRow, type HoSoKhopRow } from "./repository";
+export { LOI_CONG_HO_SO_TRUNG_SO, dacDiemBenDat, ganLoaiMuaMoiStatement, hoSoCaNhanTrungSo, loaiMuaMoiDongTuNgay, type DacDiemBenDatRow, type HoSoKhopRow } from "./repository";
 export { xetBenDat, type XetBenDat } from "./rules";
 export type { ContactInput, OrgFields, PersonName, RoleInput } from "./rules";
 

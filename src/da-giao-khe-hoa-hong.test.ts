@@ -52,6 +52,17 @@ async function xacNhan(w: W, id: string): Promise<void> {
   const xn = await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } });
   assert.equal(xn.status, 200, xn.text);
 }
+/**
+ * ADR-0250 (bản 3): đơn khách lẻ (không bên đặt) và đơn nội bộ (bên đặt là nhân viên) không còn xác nhận được qua route — dựng «đơn kiểu cũ» như trước bản 3: `xacNhanKhachLeCu`
+ * (gỡ bên đặt, xác nhận bằng SQL), trả lại bên đặt cũ (nếu có) bằng SQL, rồi Kế toán «Chụp bù» qua route thật ⇒ bản chụp tính theo bên đặt đó (NONE).
+ */
+async function xacNhanDonCu(w: W, id: string): Promise<void> {
+  const b = w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", id)[0].b as string | null;
+  await w.xacNhanKhachLeCu(id);
+  if (b !== null) w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(b, id);
+  const c = await w.call("POST", `/api/orders/${id}/chup-bu`, { as: KT, body: {} });
+  assert.ok(c.status === 200 || c.status === 201, c.text);
+}
 /** Đơn của đối tác, ĐÃ xác nhận (bản chụp có người hưởng). `coMuc` = có đặt mức hoa hồng cho vai đại lý lữ hành trước khi xác nhận. */
 async function donDoiTacDaXacNhan(w: W, coMuc = true): Promise<string> {
   if (coMuc) await datMuc(w, { loai: "VAI", code: "TRAVEL_AGENCY" });
@@ -160,7 +171,7 @@ test("4 — loại đối tác nhóm OTHER (tương lai) có người hưởng: 
 test("5 — không chặn quá tay: đơn KHÁCH LẺ (bản chụp «không người hưởng») đủ điều kiện ⇒ «Đã giao» 200", async () => {
   const w = setup();
   const id = nhap(w, null);
-  await xacNhan(w, id);
+  await xacNhanDonCu(w, id); // ADR-0250: đơn khách lẻ kiểu cũ
   assert.equal(chup(w, id)[0]!.commission_status, "NONE");
   await thuDu(w, id);
   const g = await daGiao(w, id);
@@ -172,7 +183,7 @@ test("6 — đơn nội bộ bình thường (bên đặt là nhân viên bán h
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('ptr-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', ?, 'SALES_STAFF', '2026-01-01', ?, ?)").run(`pty-${SALES}`, AT, AT);
   await datMuc(w, { loai: "VAI", code: "TRAVEL_AGENCY" }); // có bảng mức nhưng bên đặt nội bộ không được hưởng
   const id = nhap(w, `pty-${SALES}`);
-  await xacNhan(w, id);
+  await xacNhanDonCu(w, id); // ADR-0250: đơn nội bộ là hình dạng đơn cũ
   assert.equal(chup(w, id)[0]!.commission_status, "NONE");
   await thuDu(w, id);
   const g = await daGiao(w, id);
@@ -202,7 +213,7 @@ test("7 — lớp SQL của câu «Đã giao»: đơn có bản chụp người 
   assert.equal((await doiVai(w, ADMIN, ["SALES_STAFF"])).status, 200);
   assert.equal(await chayCauDaGiao(w, id), 1, "đơn đủ mức: lớp 1 không còn chặn đơn có người hưởng (đợt 2)");
   const le = nhap(w, null);
-  await xacNhan(w, le);
+  await xacNhanDonCu(w, le); // ADR-0250: đơn khách lẻ kiểu cũ
   assert.equal(await chayCauDaGiao(w, le), 1);
 });
 
@@ -216,20 +227,24 @@ function themKhachLe(w: W): string {
   return K;
 }
 
-test("8 — «bản chụp HIỆN HÀNH»: đổi bên đặt sang khách lẻ (PUT /booker) làm máy chụp lại bản NONE ⇒ «Đã giao» 200, KHÔNG dòng hoa hồng từ bản cũ đã bị thay (ADR-0077 điều 9); đơn khác khôi phục vai ngoài ⇒ 200 + HOA_HONG (ĐẢO CÓ CHỦ ĐÍCH — Task 4: trước là 409)", async () => {
+test("8 — «bản chụp HIỆN HÀNH»: đổi bên đặt sang hồ sơ khách (PUT /booker; ADR-0250: khách được gắn «Khách lẻ») làm máy chụp lại bản mới ⇒ «Đã giao» 200, KHÔNG dòng hoa hồng từ bản cũ đã bị thay (ADR-0077 điều 9); đơn khác khôi phục vai ngoài ⇒ 200 + HOA_HONG (ĐẢO CÓ CHỦ ĐÍCH — Task 4: trước là 409)", async () => {
   const w = setup();
   const K = themKhachLe(w);
+  w.gieoCapNguoiMuaMoi(); // ADR-0250: cấp người mua mới (mức 0 %) để bản chụp của khách «Khách lẻ» đủ mức
   const id = await donDoiTacDaXacNhan(w);
   assert.equal(chup(w, id).length, 1);
   const up = w.q("SELECT updated_at FROM orders WHERE id = ?", id)[0].updated_at as string;
   const r = await w.call("PUT", `/api/orders/${id}/booker`, { as: SALES, body: { bookerPartyId: K, customerName: "Khách Giả", customerPhone: "0900000099", expectedUpdatedAt: up } });
   assert.equal(r.status, 200, r.text);
+  // ĐỔI KỲ VỌNG (ADR-0250 Đ3, bản 3): hồ sơ khách chỉ mang CUSTOMER khi đứng tên đơn được gắn thêm loại «Khách lẻ» (LD_MUA_MOI) ⇒ bản chụp mới KHÔNG còn NONE mà mang người
+  // hưởng là chính khách đó (mức người mua mới 0 %). Ý bài giữ nguyên: bản cũ (SET cho đối tác) đã bị thay KHÔNG được tính — không dòng hoa hồng nào cho đối tác cũ.
   assert.equal(chup(w, id).length, 2, "bản chụp cũ giữ nguyên, bản mới thay thế");
-  assert.equal(w.q("SELECT count(*) AS n FROM ord_service_terms o WHERE o.order_id = ? AND NOT EXISTS (SELECT 1 FROM ord_service_terms n WHERE n.supersedes_id = o.id) AND o.commission_status = 'NONE'", id)[0].n, 1);
+  assert.deepEqual(w.q("SELECT o.beneficiary_party_id AS b FROM ord_service_terms o WHERE o.order_id = ? AND NOT EXISTS (SELECT 1 FROM ord_service_terms n WHERE n.supersedes_id = o.id)", id)
+    .map((x: { b: string }) => x.b), [K], "bản chụp hiện hành mang người hưởng là bên đặt mới");
   await thuDu(w, id);
   const g = await daGiao(w, id);
-  assert.equal(g.status, 200, `bản chụp hiện hành là NONE; bản cũ (SET) đã bị thay phải KHÔNG được tính: ${g.text}`);
-  assert.deepEqual(dongHoaHong(w, id), [], "bản chụp SET đã bị thay không sinh dòng hoa hồng");
+  assert.equal(g.status, 200, `bản cũ (SET) đã bị thay phải KHÔNG được tính: ${g.text}`);
+  assert.deepEqual(dongHoaHong(w, id).filter(([, co]) => co === `pty-${PT}`), [], "bản chụp SET đã bị thay không sinh dòng hoa hồng cho đối tác cũ");
   // đối chiếu: đơn khác, vai ngoài đổi rồi KHÔI PHỤC — bản chụp vẫn là SET hiện hành ⇒ «Đã giao» ghi hoa hồng cho người hưởng đã chụp
   const id2 = nhap(w, `pty-${PT}`); // bảng mức đã đặt ở trên (một lần)
   await xacNhan(w, id2);
