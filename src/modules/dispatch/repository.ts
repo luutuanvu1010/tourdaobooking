@@ -104,6 +104,18 @@ export async function donDaXoaTrong(db: D1Database, orderIds: readonly string[])
   return new Set(results.map((r) => r.order_id));
 }
 
+const DON_THEO_DIEM_DEN = defineSql(
+  "dispatch",
+  "don_theo_diem_den",
+  `SELECT id FROM v_ord_order_destination WHERE destination_code = ?2 AND id IN (SELECT value FROM json_each(?1))`,
+);
+/** ADR-0253 Đ2.5: trong `orderIds`, các đơn mang điểm đến `diemDen` (view công bố `v_ord_order_destination` của orders). Mảng rỗng ⇒ tập rỗng, không truy vấn. */
+export async function donTheoDiemDen(db: D1Database, orderIds: readonly string[], diemDen: string): Promise<Set<string>> {
+  if (orderIds.length === 0) return new Set();
+  const { results } = await db.prepare(DON_THEO_DIEM_DEN).bind(JSON.stringify([...new Set(orderIds)]), diemDen).all<{ id: string }>();
+  return new Set(results.map((r) => r.id));
+}
+
 /** Dòng HANDLE mới. `at` (UTC) = lúc có hiệu lực; `actorId` = người thao tác (cột WHO). */
 export interface NewHandler {
   id: string;

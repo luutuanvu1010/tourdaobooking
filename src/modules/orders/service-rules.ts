@@ -88,6 +88,12 @@ export interface ServiceContext {
    * (bài thuần cũ); mọi đường ghi thật lấy ngữ cảnh từ `validationContext` (orders/service.ts) — luôn có khoá này.
    */
   muaVu?: { quyTac: readonly QuyTacMuaVu[]; nhomCua: ReadonlyMap<string, string | null> };
+  /**
+   * ADR-0253 Đ2.5 «một đơn một điểm đến»: điểm đến HIỆN TẠI của từng mã dịch vụ (view `v_ctl_service_destination`) và điểm đến của ĐƠN (lập: thân hoặc mặc định; sửa: thân hoặc
+   * đang lưu). TUỲ CHỌN: vắng một trong hai = luật khớp không chạy (chỉ bài thuần cũ); mọi đường ghi / tính thử thật lấy ngữ cảnh từ `validationContext` — luôn điền (bài canh).
+   */
+  diemDenCuaDichVu?: ReadonlyMap<string, string>;
+  diemDenCuaDon?: string;
 }
 
 export type ServiceFailure = { ok: false; message: string; code?: "catalog_changed" | "catalog_unavailable"; details?: unknown };

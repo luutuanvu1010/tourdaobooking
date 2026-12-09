@@ -35,7 +35,7 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
     nhom: ["TINH_PHI", "BO_PHI", "KHONG_LIEN_QUAN"],
     lyDo: "TÍNH PHÍ: số dư từng bên trên trang tiền của đơn và trên «Hoàn thành» (bil_posting_completed_settled tính mọi dòng trừ phân định — Hoàn thành bị giữ khi còn nợ phí, ADR nêu); " +
       "kiemQuyetToan nộp / trả (soDuCap mọi dòng — trần khoản nộp tính cả phí, cùng trigger settlement_no_flip). BỎ PHÍ: trần hoàn khách của người đang giữ (bỏ ATTRIBUTION, PHI_DUA_DON " +
-      "— cùng trigger bil_refund_within_held 0210); soDuTheoBen thứ hai của trang tiền (soDuGiu, B4-R33) cho «còn … chưa nộp về công ty» của Kế toán và «Bạn còn … chưa nộp» " +
+      "— cùng trigger bil_refund_within_held 0224); soDuTheoBen thứ hai của trang tiền (soDuGiu, B4-R33) cho «còn … chưa nộp về công ty» của Kế toán và «Bạn còn … chưa nộp» " +
       "(lọc PHI_DUA_DON; bài «B4-R33» ở billing/phi-don-so.test.ts). soDuTheoBen thứ nhất (lý do giữ Hoàn thành) và của hoanThanh: TÍNH PHÍ. KHÔNG LIÊN QUAN: soDuGiuHo «Công ty đã nhận» (chỉ dòng giữ hộ), soDuCap ATTRIBUTION (tự nộp khoản phân định).",
   },
   "modules/billing/khoan-nop.ts": {
@@ -102,6 +102,6 @@ test("hai nơi «bỏ phí» khớp nhau: trần hoàn khách ở máy chủ và
   const sv = che(readFileSync(join(GOC, "modules/billing/service.ts"), "utf8"));
   assert.match(sv, /kiemHoanNguoiGiu\(\{ dangGiu: soDuCap\([^;]*\.filter\(\(l\) => l\.kind !== "ATTRIBUTION" && l\.kind !== "PHI_DUA_DON"\)/);
   assert.match(sv, /kiemQuyetToan\(\{ chieu: b\.chieu, soDu: soDuCap\(dongDon\.map\(toLineRow\), b\.partyId, congTyId\)/, "trần nộp / trả tính mọi dòng");
-  const mig = readFileSync(join(GOC, "../migrations/0210_phi_don_ben_dat_tra.sql"), "utf8");
+  const mig = readFileSync(join(GOC, "../migrations/0224_phi_don_ben_dat_tra.sql"), "utf8");
   assert.match(mig, /l\.kind_code NOT IN \('ATTRIBUTION', 'PHI_DUA_DON'\)/);
 });

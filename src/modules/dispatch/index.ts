@@ -19,6 +19,7 @@ import { assigneeRoleLabel } from "../../shared/assignee-pick";
 import { duocGiaoTheoO } from "../../shared/ban-hang-phu-trach";
 import { thayDoiCuaHandler, type TrangThaiPhuTrach } from "../../shared/bang-tin";
 import { UUID_RE, error, json, readJson } from "../../shared/http";
+import { CAU_DIEM_DEN_KHONG_CO, MA_DIEM_DEN_RE } from "../../shared/diem-den";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { can, hasPermission, holdsPartner, MATRIX } from "../../shared/permissions";
 import { chanDoiTacHuy, chanDoiTacSuaSoKhach } from "../../shared/chan-doi-tac-huy";
@@ -28,7 +29,7 @@ import { chiNguoiLapGhiNhap } from "../../shared/xem-don-nhap";
 import { route, type AppModule, type BanHangNoi, type NewOrderHandler } from "../../shared/router";
 import { tripDeparted, tuChoiQuaMuon } from "../../shared/trip-rules";
 import { vnToday } from "../../shared/vn-date";
-import { donDaXoaTrong, findHandledOrderIds, findHandlerOf, findHandlersOf, guardHandlerStatement, isHandler, orderDelivered, soDonDangPhuTrach, type HandlerRow } from "./repository";
+import { donDaXoaTrong, donTheoDiemDen, findHandledOrderIds, findHandlerOf, findHandlersOf, guardHandlerStatement, isHandler, orderDelivered, soDonDangPhuTrach, type HandlerRow } from "./repository";
 import {
   CANCEL_REASON_LABEL, checkAssignee, handlerChangeVerdict, isDeliveredLock, isOpenHandlerCollision, parseCancelReason, parseOrderIds, parseSetHandler,
 } from "./rules";
@@ -249,12 +250,17 @@ export const dispatchModule: AppModule = {
     // một ô → 403 cả phản hồi, không cắt bớt trường). Mọi mã làm người phụ trách được đều có hai ô ⊇ assigned; Thực tập (`own`) và Đối tác thuần
     // (`money.view` = own; không bao giờ làm người phụ trách được — `checkAssignee`) → 403. Giao diện chỉ gọi route này cho tài khoản có quyền Hướng
     // dẫn viên (`web/account.ts`).
-    route("GET", "/api/dispatch/mine", "staff", async ({ env, staff }) => {
+    route("GET", "/api/dispatch/mine", "staff", async ({ env, url, staff }) => {
       if (!can(staff, "contact.view", { assigned: true })) return VIEW_FORBIDDEN();
       if (!can(staff, "money.view", { assigned: true })) return VIEW_FORBIDDEN();
+      // ADR-0253 Đ2.5: lọc theo điểm đến chụp trên đơn (view v_ord_order_destination) — vắng / rỗng ⇒ mọi điểm đến; sai dạng ⇒ 400.
+      const ddLoc = (url.searchParams.get("diemDen") ?? "").trim();
+      if (ddLoc !== "" && !MA_DIEM_DEN_RE.test(ddLoc)) return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
       const dangPhuTrach = await findHandledOrderIds(env.DB, staff.id);
       const daXoa = await donDaXoaTrong(env.DB, dangPhuTrach); // ADR-0164 Đ3 «Việc của bạn»: đơn đã xoá không còn hiện (dòng phụ trách giữ nguyên — C3)
-      const assignments = await getMyAssignments(env.DB, dangPhuTrach.filter((id) => !daXoa.has(id)));
+      const conSong = dangPhuTrach.filter((id) => !daXoa.has(id));
+      const cungDiemDen = ddLoc === "" ? null : await donTheoDiemDen(env.DB, conSong, ddLoc);
+      const assignments = await getMyAssignments(env.DB, cungDiemDen === null ? conSong : conSong.filter((id) => cungDiemDen.has(id)));
       return json({ assignments } satisfies MyAssignmentsResponse);
     }),
 

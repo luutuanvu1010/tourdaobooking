@@ -23,6 +23,10 @@ import {
   EDIT_REASON_QUICK, departLabel, moneyEditServices, myJobChip, orderDepartDate, paxSummary, relLabel, sortMyJobs, telHref, type MyJobChipTone,
 } from "../src/shared/viec-cua-toi";
 import { ApiError, api, type Api, type Staff } from "./api";
+import { diemDenLoc } from "../src/shared/diem-den";
+import { docDiemDen } from "./diem-den-nho";
+import { layDiemDen } from "./diem-den-tai";
+import { boLocDiemDen } from "./o-diem-den";
 import { renderBanner } from "./banner";
 import { counter } from "./counter";
 import { h, replaceChildren, type Child } from "./dom";
@@ -423,6 +427,16 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
     mineSec,
   );
 
+  // ADR-0253 Đ1.6 (Task 5): bộ lọc «Điểm đến» cho «Chờ nhận» và «Đơn của tôi» (một ô chung, nhớ trên máy) khi có từ hai điểm đến; một điểm đến ⇒ không ô, lời gọi y như trước.
+  const dsDD = await layDiemDen();
+  let diemDen = diemDenLoc(dsDD, docDiemDen());
+  const qDD = (): string => (diemDen ? `?diemDen=${diemDen}` : "");
+  const oDD = boLocDiemDen({ id: "hdv-diem-den", ds: dsDD, giaTri: diemDen, onDoi: (m) => {
+    diemDen = m;
+    void lamMoi.yeuCau();
+  } });
+  if (oDD) el.querySelector(".hdv-nav")?.after(oDD);
+
   let claiming = false;
   let pending = false;
   let lastPool: Api.PoolOrderDto[] = [];
@@ -469,7 +483,7 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
   }
   async function loadPool(): Promise<boolean> {
     try {
-      const { orders } = await api<Api.PoolResponse>("/api/orders/pool");
+      const { orders } = await api<Api.PoolResponse>(`/api/orders/pool${qDD()}`);
       lastPool = orders;
       poolError.hidden = true;
       renderPool(orders);
@@ -586,7 +600,7 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
   }
   async function loadMine(): Promise<boolean> {
     try {
-      const { assignments } = await api<Api.MyAssignmentsResponse>("/api/dispatch/mine");
+      const { assignments } = await api<Api.MyAssignmentsResponse>(`/api/dispatch/mine${qDD()}`);
       // Tiền từng đơn: MỘT lời gọi billing cho cả danh sách; lỗi thì thẻ hiện "—" (không đoán số) — danh sách vẫn hiện.
       const tien = assignments.length
         ? await api<Api.LedgerBalancesResponse>("/api/ledger/balances", { method: "POST", body: { orderIds: assignments.map((a) => a.orderId) } }).then((r) => r.balances, () => ({}) as Api.LedgerBalancesResponse["balances"])

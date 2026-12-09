@@ -805,7 +805,7 @@ export const CHECKS = [
     // F-03 (GD-B-02; Hiến chương 5.1, 5.4): đơn hết nháp (xác nhận, đã giao, hoàn tất, huỷ — kể cả đơn CHÈN THẲNG khác nháp bằng SQL tay, 0081 không chặn) có tạm tính đã lưu = Σ thành tiền các dòng. Lưới thứ
     // hai của trigger 0081 (`orders_confirm_subtotal_matches` + khoá dòng tiền / cột tiền khi đơn hết nháp). Mốc: MƯỢN mốc R-BIL-13 của 0080 (cùng một lần
     // phát hành với 0081 — module orders không ghi bảng của billing): đơn xác nhận (không có mốc xác nhận: lúc tạo) TỪ mốc lệch = LỖI; trước mốc = cảnh báo (R-ORD-15w, kèm danh sách).
-    // ADR-0251 Q1.2 (bản 4 Task 7): đơn dấu 1 (phí đưa đón do bên đặt trả) ⇒ tạm tính = Σ dòng DỊCH VỤ; dấu 0 / trống ⇒ Σ MỌI dòng — cùng vế với trigger 0210 mục 6.
+    // ADR-0251 Q1.2 (bản 4 Task 7): đơn dấu 1 (phí đưa đón do bên đặt trả) ⇒ tạm tính = Σ dòng DỊCH VỤ; dấu 0 / trống ⇒ Σ MỌI dòng — cùng vế với trigger 0224 mục 6.
     code: "R-ORD-15",
     what: "đơn đã xác nhận có tạm tính khác tổng thành tiền các dòng (dấu phí bên đặt trả: chỉ dòng dịch vụ; xác nhận từ mốc 0080/0081)",
     sql: `SELECT count(*) FROM orders o WHERE o.status <> 'draft'
@@ -840,15 +840,15 @@ export const CHECKS = [
     level: "fail",
   },
   {
-    // ADR-0251 Q1.1 (bản 4 Task 7; phán quyết B4-R5): đơn xác nhận TỪ mốc 0210 (ord_audit_cutoff 'R-ORD-PD-4') phải mang dấu phí 0 hoặc 1 — câu xác nhận của mã luôn ghi dấu.
-    // Vế «dấu 1 ⟹ bên đặt được hưởng LÚC xác nhận» KHÔNG kiểm được (vai có thể kết thúc sau xác nhận; không có bản chụp vai) — dựa vào câu xác nhận + trigger gác dấu 0210.
+    // ADR-0251 Q1.1 (bản 4 Task 7; phán quyết B4-R5): đơn xác nhận TỪ mốc 0224 (ord_audit_cutoff 'R-ORD-PD-4') phải mang dấu phí 0 hoặc 1 — câu xác nhận của mã luôn ghi dấu.
+    // Vế «dấu 1 ⟹ bên đặt được hưởng LÚC xác nhận» KHÔNG kiểm được (vai có thể kết thúc sau xác nhận; không có bản chụp vai) — dựa vào câu xác nhận + trigger gác dấu 0224.
     code: "R-ORD-PD-4",
-    what: "đơn xác nhận từ mốc 0210 không mang dấu «phí đưa đón do bên đặt trả»",
+    what: "đơn xác nhận từ mốc 0224 không mang dấu «phí đưa đón do bên đặt trả»",
     sql: `SELECT count(*) FROM orders WHERE transfer_fee_on_booker IS NULL AND confirmed_at >= (SELECT cutoff_at FROM ord_audit_cutoff WHERE code = 'R-ORD-PD-4')`,
     level: "fail",
   },
   {
-    // ADR-0251 Q1.3 (bản 4 Task 7): đơn NHÁP — tạm tính = Σ dòng dịch vụ khi bên đặt HIỆN là đối tác được hưởng, Σ mọi dòng khi không. Cảnh báo kèm mã đơn: nháp bị migration 0210
+    // ADR-0251 Q1.3 (bản 4 Task 7): đơn NHÁP — tạm tính = Σ dòng dịch vụ khi bên đặt HIỆN là đối tác được hưởng, Σ mọi dòng khi không. Cảnh báo kèm mã đơn: nháp bị migration 0224
     // bỏ qua vì lời khai / cọc cũ lớn hơn tổng mới (phán quyết B4-R3) hiện ở đây cho tới lần lưu kế tiếp — danh sách trả lời câu Q-B4-3.
     code: "R-ORD-PD-5",
     what: "đơn nháp có tạm tính lệch luật nháp của phí đưa đón (lưu lại nháp sẽ tính lại)",
@@ -2222,6 +2222,20 @@ export const CHECKS = [
     level: "warn",
     note: "cảnh báo (KHÔNG chặn phát hành — ADR-0154 Đ1.7): đơn của tài khoản từng là Đối tác xác nhận qua /status khi lượt đón đầu chưa có giờ; văn phòng rà tay theo mã đơn và ghi giờ ở bảng Đưa đón",
   },
+  // R-ORD-18w (ADR-0253 Đ2.8, phần ba bản 1 Task 3): đơn CHƯA hoàn tất, CHƯA huỷ, không ở Thùng rác có dòng dịch vụ DANH MỤC mà điểm đến HIỆN TẠI của dịch vụ (view công bố
+  // v_ctl_service_destination — nguồn duy nhất) khác điểm đến CHỤP trên đơn. Máy chủ chặn lúc lập / lưu / tính thử; lệch chỉ sinh ra hợp lệ khi người quản chuyển một nhóm sang điểm đến
+  // khác lúc nhóm còn đơn mở — văn phòng cần biết, không chặn phát hành ⇒ mức "warn" VĨNH VIỄN (thoát 0 kể cả --strict). Dòng nhập tay (catalog_code NULL) không đếm. Đếm SỐ ĐƠN.
+  {
+    code: "R-ORD-18w",
+    what: "đơn chưa hoàn tất, chưa huỷ có dịch vụ danh mục mà điểm đến hiện tại của dịch vụ khác điểm đến của đơn (ADR-0253 Đ2.8)",
+    sql: `SELECT count(*) FROM orders o
+      WHERE o.status <> 'cancelled' AND o.completed_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM v_ord_order_trash x WHERE x.order_id = o.id)
+        AND EXISTS (SELECT 1 FROM order_service s JOIN v_ctl_service_destination d ON d.catalog_code = s.catalog_code
+          WHERE s.order_id = o.id AND d.destination_code <> o.destination_code)`,
+    level: "warn",
+    note: "cảnh báo (KHÔNG chặn phát hành — ADR-0253 Đ2.8): nhóm dịch vụ đã chuyển sang điểm đến khác khi đơn còn mở; văn phòng rà theo mã đơn (đơn đã xác nhận giữ điểm đến cũ, đơn nháp phải đổi dịch vụ hoặc lập đơn riêng)",
+  },
   // R-AUT-1 (ADR-0016 điều 6/8): một tài khoản bị ngưng (`active = 0`) không được còn Face ID nào CÒN HIỆU LỰC (`valid_to_at IS NULL`) — đăng nhập
   // Face ID còn bị `getActiveStaff` chặn ở tầng ứng dụng, kiểm này là LƯỚI DỮ LIỆU cho bất biến đó, không phải đường chặn đăng nhập.
   // `PATCH /api/staff/:id` với `active: false` (ngưng tài khoản) gỡ mọi passkey trong CÙNG lô ghi với câu ngưng ("8b", chủ chọn A-4 phương án 1),
@@ -2619,12 +2633,14 @@ export const CHECKS = [
     note: "đặc tả sổ đại lý đợt 1 §9, §13: Kế toán đóng điều khoản sai rồi mở dòng đúng (đổi công ty chủ thì đóng dòng 'mọi dịch vụ' cũ, mở dòng cho công ty mới)",
   },
   {
-    // R-PRC-4 (luật X3, điều A2): không ghi tỷ lệ mua lại cho nhóm Thuê xe (TXE) hay mã ĐANG thuộc nhóm đó (nhóm hiện hành = dòng seq lớn nhất, view v_ctl_service_group).
-    // Trigger `prc_supply_term_x3` chỉ chạy lúc chèn điều khoản; mã đổi sang nhóm TXE SAU khi ghi thì chỉ kiểm này thấy.
+    // R-PRC-4 (luật X3, điều A2): không ghi tỷ lệ mua lại cho nhóm Thuê xe hay mã ĐANG thuộc nhóm đó (nhóm hiện hành = dòng seq lớn nhất).
+    // ADR-0253 Đ2.7: nhóm Thuê xe nhận ra bằng DẤU «nhóm thuê xe» (view v_ctl_vehicle_rental_group, v_ctl_vehicle_rental_service), không so mã nhóm.
+    // Trigger `prc_supply_term_x3` chỉ chạy lúc chèn điều khoản; mã đổi sang nhóm thuê xe (hoặc nhóm được gắn dấu) SAU khi ghi thì chỉ kiểm này thấy.
     code: "R-PRC-4",
-    what: "điều khoản còn hiệu lực có tỷ lệ mua lại cho nhóm Thuê xe (TXE) hoặc cho dịch vụ đang thuộc nhóm Thuê xe",
+    what: "điều khoản còn hiệu lực có tỷ lệ mua lại cho nhóm thuê xe hoặc cho dịch vụ đang thuộc nhóm thuê xe",
     sql: `SELECT count(*) FROM prc_supply_term t WHERE t.cost_rate_bp IS NOT NULL AND ${CHUA_HET_HAN("t")}
-       AND (t.group_code = 'TXE' OR EXISTS (SELECT 1 FROM v_ctl_service_group g WHERE g.catalog_code = t.catalog_code AND g.group_code = 'TXE'))`,
+       AND (EXISTS (SELECT 1 FROM v_ctl_vehicle_rental_group v WHERE v.group_code = t.group_code)
+         OR EXISTS (SELECT 1 FROM v_ctl_vehicle_rental_service s WHERE s.catalog_code = t.catalog_code))`,
     level: "fail",
     note: "đặc tả sổ đại lý đợt 1 §9 (luật X3): dịch vụ Thuê xe không ghi nhà cung cấp mua lại — Kế toán đóng điều khoản đó",
   },

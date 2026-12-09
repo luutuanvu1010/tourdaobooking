@@ -394,10 +394,11 @@ test("GET /lich: chặng có ĐÚNG các khoá trong danh sách trắng; soHieuC
   const doc = async () => (await w.call("GET", `/api/van-chuyen/lich?ngay=${inDays(2)}`, { as: SALES })).json.chang[0];
   const c0 = await doc();
   assert.deepEqual(Object.keys(c0).sort(), [
-    "chieu", "choToiThieu", "chuyen", "datGap", "gioDon", "legId", "maDon", "ngayDon", "nhan", "noiDon", "noiTra", "orderId", "soDaDon", "soDaTra", "soDaXep", "soHieuChuyenBay",
+    "chieu", "choToiThieu", "chuyen", "datGap", "diemDen", "gioDon", "legId", "maDon", "ngayDon", "nhan", "noiDon", "noiTra", "orderId", "soDaDon", "soDaTra", "soDaXep", "soHieuChuyenBay",
     "soKhachHuy", "soNguoi", "soNguoiCoTen", "soVang", "tenDichVu", "trangThai", "trangThaiNhan", "xeRieng",
   ]);
   assert.equal(c0.soHieuChuyenBay, null);
+  assert.equal(c0.diemDen, w.q("SELECT code FROM loc_destination WHERE is_default = 1")[0].code, "ADR-0253 Đ2.5: khoá mới `diemDen` = mã điểm đến chụp trên đơn (chỉ mã, không tên khách)");
   w.sqlite.prepare("UPDATE ord_transfer_leg SET flight_code = 'VN1553' WHERE id = ?").run(d.legId);
   assert.equal((await doc()).soHieuChuyenBay, "VN1553");
 });

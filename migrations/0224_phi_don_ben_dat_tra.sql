@@ -1,4 +1,4 @@
--- Migration 0210 — ADR-0251 Q1, Q2, Q3.2 (accepted 2026-12-09; kế hoạch bản 4 Task 2): phí đưa đón chỉ đối tác trả Công ty. Module `orders` (dấu, trigger tiền) và `billing`
+-- Migration 0224 — ADR-0251 Q1, Q2, Q3.2 (accepted 2026-12-09; kế hoạch bản 4 Task 2): phí đưa đón chỉ đối tác trả Công ty. Module `orders` (dấu, trigger tiền) và `billing`
 -- (loại dòng / loại phiếu, trigger sổ). Xây trên lỗ đang hở HC-5.19 và HC-4.2 — khoá `xay_tren_cho_phep_adr_0251` ở docs/quyen-hoan.json.
 -- CHỈ MỞ RỘNG: một cột cho phép trống, một view, một trigger gác mới; TẠO LẠI (giữ tên) năm trigger: orders_delivered_lock (chép NGUYÊN thân 0187, thêm cột mới ở cả hai
 -- nhánh — NT-R6), orders_trash_frozen_update (0196, thêm cột mới), orders_confirm_subtotal_matches (0081, hiểu dấu), bil_posting_order_required (0112, thêm loại phiếu), bil_refund_within_held (0135, bỏ dòng phí).
@@ -38,7 +38,7 @@ WHEN NEW.transfer_fee_on_booker IS NOT OLD.transfer_fee_on_booker
   AND (OLD.transfer_fee_on_booker IS NOT NULL OR NOT (OLD.status = 'draft' AND NEW.status = 'confirmed'))
 BEGIN SELECT RAISE(ABORT, 'transfer_fee_on_booker_locked: dấu «phí đưa đón do bên đặt trả» chỉ ghi một lần lúc xác nhận, không đổi được'); END;
 
--- 5. Khoá «đơn đã xong» phủ MỌI cột (NT-R6, NT-R6b ở src/migrations-orders-da-giao.test.ts): chép NGUYÊN thân 0187, thêm transfer_fee_on_booker ở cả hai nhánh. (Bản cũ đã gỡ ở mục 2.)
+-- 5. Khoá «đơn đã xong» phủ MỌI cột (NT-R6, NT-R6b ở src/migrations-orders-da-giao.test.ts): chép NGUYÊN thân 0223 (bản 0187 + destination_code), thêm transfer_fee_on_booker ở cả hai nhánh. (Bản cũ đã gỡ ở mục 2.)
 CREATE TRIGGER orders_delivered_lock BEFORE UPDATE ON orders
 WHEN OLD.delivered_at IS NOT NULL
   AND NOT (OLD.completed_at IS NULL AND NEW.completed_at IS NOT NULL
@@ -54,6 +54,7 @@ WHEN OLD.delivered_at IS NOT NULL
     AND NEW.company_collects_snapshot IS OLD.company_collects_snapshot
     AND NEW.acting_party_id IS OLD.acting_party_id AND NEW.acting_link_kind IS OLD.acting_link_kind
     AND NEW.partner_cash_only IS OLD.partner_cash_only AND NEW.credit_basis IS OLD.credit_basis
+    AND NEW.destination_code IS OLD.destination_code
     AND NEW.transfer_fee_on_booker IS OLD.transfer_fee_on_booker)
   AND NOT (OLD.payment_term = 'CREDIT' AND NEW.credit_due_at IS NOT NULL AND NEW.credit_due_at IS NOT OLD.credit_due_at
     AND NEW.id IS OLD.id AND NEW.order_code IS OLD.order_code AND NEW.staff_id IS OLD.staff_id AND NEW.status IS OLD.status
@@ -68,17 +69,18 @@ WHEN OLD.delivered_at IS NOT NULL
     AND NEW.company_collects_snapshot IS OLD.company_collects_snapshot
     AND NEW.acting_party_id IS OLD.acting_party_id AND NEW.acting_link_kind IS OLD.acting_link_kind
     AND NEW.partner_cash_only IS OLD.partner_cash_only AND NEW.credit_basis IS OLD.credit_basis
+    AND NEW.destination_code IS OLD.destination_code
     AND NEW.transfer_fee_on_booker IS OLD.transfer_fee_on_booker)
 BEGIN SELECT RAISE(ABORT, 'order_delivered: đơn đã tới bước Khách đã trả đủ, không sửa được'); END;
 
 -- 5b. Khoá Thùng rác phủ MỌI cột trừ hai cột của hình gộp hồ sơ (0196; bài cotLotThungRac ở src/migrations-thung-rac-don.test.ts): TẠO LẠI orders_trash_frozen_update, chép
--- NGUYÊN danh sách 0196, thêm transfer_fee_on_booker. Thân, điều kiện, lời báo không đổi.
+-- NGUYÊN danh sách 0223 (bản 0196 + destination_code), thêm transfer_fee_on_booker. Thân, điều kiện, lời báo không đổi.
 DROP TRIGGER orders_trash_frozen_update;
 CREATE TRIGGER orders_trash_frozen_update BEFORE UPDATE OF
     id, order_code, staff_id, status, customer_name, customer_phone, customer_email, customer_note, subtotal, discount, total,
     deposit_amount, deposit_method, remaining_amount, payment_note, created_at, confirmed_at, delivered_at, delivered_by, completed_at, completed_by,
     manifest_exempt, declared_deposit, sales_invitee_party_id, payment_term, credit_due_date, credit_due_at, credit_grace_until,
-    company_collects_snapshot, acting_party_id, acting_link_kind, partner_cash_only, credit_basis, transfer_fee_on_booker
+    company_collects_snapshot, acting_party_id, acting_link_kind, partner_cash_only, credit_basis, destination_code, transfer_fee_on_booker
   ON orders
 WHEN EXISTS (SELECT 1 FROM v_ord_order_trash t WHERE t.order_id = OLD.id)
 BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;

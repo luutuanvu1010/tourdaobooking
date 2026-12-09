@@ -3,6 +3,7 @@
 import { GHI_CHU_TOI_DA } from "../../shared/cho-chay-thieu-giay";
 import { TOI_DA_CHANG_MOT_LAN } from "../../shared/dieu-phoi-loc";
 import { UUID_RE } from "../../shared/http";
+import { CAU_DIEM_DEN_KHONG_CO, MA_DIEM_DEN_RE } from "../../shared/diem-den";
 import { vnLocalToMs } from "../../shared/vn-date";
 
 export type KetQua<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -34,7 +35,11 @@ const idHopLe = (v: unknown): v is string => typeof v === "string" && v.length >
 const MA_TUYEN_RE = /^[A-Z0-9][A-Z0-9_-]{1,29}$/;
 const tuyenHopLe = (v: unknown): v is string | null => v === null || (typeof v === "string" && MA_TUYEN_RE.test(v));
 
-export interface TaoChuyenThan { requestId: string; xeId: string; taiXePartyId: string; batDauMs: number; ketThucMs: number; nghiPhaLe: { lyDo: string } | null; tuyen: string | null }
+export interface TaoChuyenThan {
+  requestId: string; xeId: string; taiXePartyId: string; batDauMs: number; ketThucMs: number; nghiPhaLe: { lyDo: string } | null; tuyen: string | null;
+  /** ADR-0253 Đ2.4: mã điểm đến của chuyến; null = thân vắng ⇒ route dùng điểm đến mặc định. Có trong danh sách hay không: route kiểm. */
+  diemDen: string | null;
+}
 export function docTaoChuyen(body: Record<string, unknown> | null): KetQua<TaoChuyenThan> {
   if (!body) return fail("Dữ liệu không hợp lệ.");
   const rid = docRequestId(body);
@@ -47,7 +52,14 @@ export function docTaoChuyen(body: Record<string, unknown> | null): KetQua<TaoCh
   const nghi = docPhaLe(body.nghiPhaLe, "Phá lệ khoảng nghỉ");
   if (!nghi.ok) return nghi;
   if (body.tuyen !== undefined && !tuyenHopLe(body.tuyen)) return fail("Tuyến không hợp lệ.");
-  return { ok: true, value: { requestId: rid.value, xeId: body.xeId, taiXePartyId: body.taiXePartyId, batDauMs, ketThucMs, nghiPhaLe: nghi.value, tuyen: (body.tuyen as string | null | undefined) ?? null } };
+  if (body.diemDen !== undefined && body.diemDen !== null && (typeof body.diemDen !== "string" || !MA_DIEM_DEN_RE.test(body.diemDen))) return fail(CAU_DIEM_DEN_KHONG_CO);
+  return {
+    ok: true,
+    value: {
+      requestId: rid.value, xeId: body.xeId, taiXePartyId: body.taiXePartyId, batDauMs, ketThucMs, nghiPhaLe: nghi.value, tuyen: (body.tuyen as string | null | undefined) ?? null,
+      diemDen: typeof body.diemDen === "string" ? body.diemDen : null,
+    },
+  };
 }
 
 export interface SuaChuyenThan {

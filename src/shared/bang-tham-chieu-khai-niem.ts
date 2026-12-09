@@ -679,12 +679,12 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Dấu * của ô bắt buộc (trang đăng ký)",
-    giaiNghia: "Dấu «*» sau tên ô trên trang đăng ký đối tác: ô đó phải điền thì mới gửi được. Đầu mỗi bước có câu «* là ô bắt buộc». Ô không có dấu thì để trống được.",
-    khacVoi: "Dấu đi theo đúng điều máy chủ đòi lúc gửi (mục bắt buộc của chính sách đăng ký, ô tệp bắt buộc theo vai), nên đổi chính sách thì dấu đổi theo.",
+    giaiNghia: "Dấu «*» sau tên ô trên trang đăng ký đối tác: ô đó phải điền thì mới gửi được. Đầu mỗi bước có câu «* là ô bắt buộc». Ô không có dấu thì để trống được. Họ tên, Số điện thoại, Tên tổ chức luôn bắt buộc; các ô khác do Quản trị hệ thống chọn ở khối «Nhận đăng ký mới» (hai nhóm «Ô bắt buộc — thông tin cá nhân», «Ô bắt buộc — thông tin tổ chức»; ô luôn bắt buộc ghi «(luôn bắt buộc)»).",
+    khacVoi: "Khác «Mục xác minh của phiếu đăng ký»: ô bỏ trống được thì người xác minh không phải kết luận mục đó, nhưng dấu «Đã xác minh» của hồ sơ vẫn đòi đủ mục (ADR-0255 Đ5).",
     chuDaLoai: [],
-    maNoiBo: ["CAU_O_BAT_BUOC", "oBatBuoc", "dau-sao"],
+    maNoiBo: ["CAU_O_BAT_BUOC", "oBatBuoc", "dau-sao", "O_LUON_BAT_BUOC", "O_CHON_BAT_BUOC", "NHAN_O_BAT_BUOC", "form_required_fields"],
     trangThai: "cho-chon",
-    chuChon: "Chủ dự án 2026-12-09: «Hiển thị rõ trường nào là bắt buộc với dấu *, còn lại thì hiển thị mặc định»; câu chú thích AI viết, chờ chủ chọn",
+    chuChon: "Chủ dự án 2026-12-09: «Hiển thị rõ trường nào là bắt buộc với dấu *, còn lại thì hiển thị mặc định»; ADR-0255 (chủ duyệt 2026-12-09). Câu chú thích, tên hai nhóm và tên ô ở khối chọn: AI viết, chờ chủ chọn",
   }),
   KN({
     ten: "Nhật ký duyệt phiếu đăng ký",

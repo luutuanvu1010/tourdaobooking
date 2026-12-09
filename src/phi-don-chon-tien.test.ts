@@ -79,7 +79,7 @@ test("SV-PC-11: chọn 15.000, 2 người lớn ⇒ 30.000; sửa số khách th
 });
 
 /**
- * B4-R11 (điều phối 9/12): SV-PC-12 (chủ xác nhận 16/11) là ca LUẬT CŨ — đơn đã xác nhận trước bản 4 (migration 0210 điền dấu 0). Đơn mới cùng tình huống theo ADR-0251 đi luật mới
+ * B4-R11 (điều phối 9/12): SV-PC-12 (chủ xác nhận 16/11) là ca LUẬT CŨ — đơn đã xác nhận trước bản 4 (migration 0224 điền dấu 0). Đơn mới cùng tình huống theo ADR-0251 đi luật mới
  * (tổng của khách không gồm phí, cùng tình huống SV-PD-25m). Gieo thẳng trạng thái của đơn xác nhận trước bản 4: dấu 0, tổng gồm phí, không dòng phí trên sổ. Không đổi đáp án sổ vàng.
  */
 function veLuatCu(w: W, id: string): void {

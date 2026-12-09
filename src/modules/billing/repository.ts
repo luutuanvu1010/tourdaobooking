@@ -467,7 +467,7 @@ export const postingPlainStatement = (db: D1Database, p: NewPosting & { kind: Ex
 
 /**
  * ADR-0251 Q2: phiếu «Phí đưa đón» — chỉ áp khi dòng nhật ký ?11 của CHÍNH lệnh (xác nhận, sửa số khách, huỷ, đổi khách) đã ghi cho đúng đơn ?3 (view công bố `v_aud_phi_don_cmd`
- * của audit, 0210): lệnh thua khoá lạc quan thì không phiếu, không dòng. Tháng của ngày phát sinh đã khoá: trigger `bil_posting_period_closed` huỷ CẢ lô của lệnh.
+ * của audit, 0224): lệnh thua khoá lạc quan thì không phiếu, không dòng. Tháng của ngày phát sinh đã khoá: trigger `bil_posting_period_closed` huỷ CẢ lô của lệnh.
  */
 const POSTING_IF_LENH_PHI = defineSql(
   "billing",

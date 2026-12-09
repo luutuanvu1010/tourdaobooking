@@ -13,6 +13,8 @@ export interface DiemCoChonNhanh {
   name: string;
   active: boolean;
   quickPickOrder: number | null;
+  /** ADR-0253 Đ2.6: mã điểm đến của địa điểm (chỉ để xếp trước; không ẩn địa điểm khác). */
+  diemDen?: string;
 }
 export interface DiemNhanh {
   id: string;
@@ -22,11 +24,18 @@ export interface DiemNhanh {
 
 const soTen = (a: string, b: string): number => a.localeCompare(b, "vi");
 
-export function diemChonNhanh(ds: readonly DiemCoChonNhanh[]): DiemNhanh[] {
-  return ds
+/** `uuTien` (ADR-0253 Đ2.6): mã điểm đến của đơn — điểm cùng điểm đến lên trước, điểm khác VẪN có; vắng / rỗng ⇒ thứ tự cũ. */
+export function diemChonNhanh(ds: readonly DiemCoChonNhanh[], uuTien = ""): DiemNhanh[] {
+  const xep = ds
     .filter((d) => d.active && d.quickPickOrder !== null)
-    .map((d) => ({ id: d.id, ten: d.name, thuTu: d.quickPickOrder as number }))
+    .map((d) => ({ id: d.id, ten: d.name, thuTu: d.quickPickOrder as number, diemDen: d.diemDen }))
     .sort((a, b) => a.thuTu - b.thuTu || soTen(a.ten, b.ten) || (a.id < b.id ? -1 : 1));
+  return uuTienDiemDen(xep, uuTien).map(({ id, ten, thuTu }) => ({ id, ten, thuTu }));
+}
+
+/** Xếp phần tử cùng điểm đến `ma` lên trước, giữ thứ tự trong mỗi phần, không bỏ phần tử nào (gợi ý nơi đón, nơi trả — ADR-0253 Đ2.6). `ma` rỗng ⇒ bản sao y nguyên. */
+export function uuTienDiemDen<T extends { diemDen?: string }>(ds: readonly T[], ma: string): T[] {
+  return ma ? [...ds.filter((d) => d.diemDen === ma), ...ds.filter((d) => d.diemDen !== ma)] : [...ds];
 }
 
 /** Ô «Chọn nhanh» của màn Địa điểm: trống → `null` (bỏ chọn nhanh); số nguyên 1–99 → số; còn lại → câu lỗi tiếng Việt. Cùng khoảng với máy chủ (`validateLocationUpdate`) và CSDL (CHECK). */

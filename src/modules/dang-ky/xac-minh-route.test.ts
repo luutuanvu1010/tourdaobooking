@@ -471,8 +471,9 @@ test("(4b) Câu «đạt» tự canh: mục chưa đạt hoặc chưa có kết 
 /** Người đăng ký gửi lại: bản khai 2, phiếu về CHỜ XÁC MINH (đi đường hợp lệ của trigger). */
 function guiLai(w: any, id: string, soMoi = "079999999999") {
   w.sqlite.prepare("UPDATE dk_registration SET status = 'CAN_BO_SUNG' WHERE id = ?").run(id);
-  w.sqlite.prepare(`INSERT INTO dk_submission (id, registration_id, version, given_name, document_type_code, document_number, number_key, policy_id, consented_at, created_at, updated_at)
-    VALUES (?, ?, 2, 'Đã Đổi', 'CCCD', ?, ?, (SELECT id FROM pty_privacy_policy LIMIT 1), ?, ?, ?)`).run(`sub2-${id}`, id, soMoi, soMoi, AT, AT, AT);
+  // Bản 2 có đủ dữ liệu của năm mục (ADR-0255 Đ5: mục mà bản khai để trống không còn được đòi kết luận).
+  w.sqlite.prepare(`INSERT INTO dk_submission (id, registration_id, version, given_name, birth_date, phone_value, phone_key, document_type_code, document_number, number_key, policy_id, consented_at, created_at, updated_at)
+    VALUES (?, ?, 2, 'Đã Đổi', '1990-05-06', '0912 345 678', '0912345678', 'CCCD', ?, ?, (SELECT id FROM pty_privacy_policy LIMIT 1), ?, ?, ?)`).run(`sub2-${id}`, id, soMoi, soMoi, AT, AT, AT);
   w.sqlite.prepare("UPDATE dk_registration SET current_version = 2 WHERE id = ?").run(id);
   w.sqlite.prepare("UPDATE dk_registration SET status = 'CHO_XAC_MINH' WHERE id = ?").run(id);
 }
@@ -786,4 +787,16 @@ test("(ruling 23) tệp đính kèm phiếu theo đúng luật hiển thị củ
   // Chống bài rỗng: phiếu khai số của hồ sơ đã xoá vẫn mở được (màn và tệp) — xoá hồ sơ không giấu phiếu sống của người khác.
   const songId = ca.find((c) => c.ten.startsWith("chờ xác minh, khai"))!.id;
   assert.equal((await mo(w, XM, songId, tepCua.get(songId)!)).status, 200);
+});
+
+test("ADR-0255 Đ5: bản khai không có số căn cước ⇒ mục «Căn cước» không phải kết luận (400 «không nằm trong…»), bốn mục còn lại đạt là «Xác minh đạt» được", async () => {
+  const w = setup();
+  const id = phieu(w, { so: null });
+  const cccd = await ketLuan(w, XM, id, { muc: "CCCD", dat: true });
+  assert.equal(cccd.status, 400, cccd.text);
+  assert.match(cccd.json.error.message, /không nằm trong các mục cần xác minh/);
+  for (const m of ["ROLE", "CALLED", "HO_TEN", "NGAY_SINH"]) assert.equal((await ketLuan(w, XM, id, { muc: m, dat: true })).status, 200, m);
+  const r = await dat(w, XM, id, { hoSo: { kieu: "MOI" } });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(reg(w, id).status, "CHO_DUYET");
 });

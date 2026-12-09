@@ -12,6 +12,7 @@ import type {
 } from "../../shared/contracts";
 import type { NhapThanhVienResponse } from "../../shared/contracts";
 import { UUID_RE, error, intParam, json, readJson, trangDon } from "../../shared/http";
+import { CAU_DIEM_DEN_KHONG_CO, MA_DIEM_DEN_RE } from "../../shared/diem-den";
 import { apCongTacAnKhach } from "../../shared/an-thong-tin-khach";
 import { can, seesOnlyAssignedOrders, type PermissionHolder } from "../../shared/permissions";
 import { lamThayBenDat } from "../../shared/cong-no-dai-ly";
@@ -39,7 +40,7 @@ import {
 } from "./chang-hanh-khach-repo";
 import { coVeTheoMa, nguonVeTheoMa } from "../catalog";
 import type { NguonVe } from "../../shared/nguon-ve.ts";
-import { benDatHuong, checkinDangLuu, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu } from "./chang-hanh-khach-repo";
+import { benDatHuong, checkinDangLuu, diemDenCuaCacDon, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu, tenHaiDiemDen } from "./chang-hanh-khach-repo";
 import { kiemNoiHan, laDoiTacTraSau, ngayCuaMoc, trangThaiHan } from "../../shared/tra-sau";
 import { traLucCheckinHopLe } from "../../shared/tra-luc-checkin";
 import { checkinDichVuChoPhep, checkinDichVuRoutes } from "./checkin-dich-vu-route";
@@ -61,21 +62,21 @@ import { lyDoHienHanh, phanLoaiStatement } from "./huy-don-repo";
 import { toPoolOrders } from "./pool";
 import { soNguoiSauSuaKhach, type ChangSoNguoi } from "./dong-bo-chuyen-don";
 import type { NoiChuyen } from "../../shared/dong-bo-chuyen";
-import { CAU_X3_THUE_XE, NHOM_THUE_XE } from "../../shared/so-dai-ly-nhan";
+import { CAU_X3_THUE_XE } from "../../shared/so-dai-ly-nhan";
 import { lichSuChoDoiTac } from "../../shared/lich-su-doi-tac";
 import { lichSuNoiBo } from "../../shared/lich-su-noi-bo";
 import { apGhiTay, banChupTuDb, cheDoThuongMai, chuaCoBanChup, coDongVuotDon, coNguoiHuongDon, donChoTran, dongGhiTuChup, dungThuongMai, kiemGhiTayVoiBanChup, kiemThanGhiTay, moTaChup, moTaGhiTay, tongHoaHongDon, type PhanThuongMai } from "./thuong-mai";
-import { banChupHienHanh, cauChupChuoi, cauDoiMocSauGhiTay, cauGhiTayKemPax, cauKhoaChupBu, demBanChup, donChoChupBu, kemTangMuaVu, laNhaCungCap, nhomCuaMa, tangMuaVuTheoDichVu, tenHoSo } from "./thuong-mai-repo";
+import { banChupHienHanh, cauChupChuoi, cauDoiMocSauGhiTay, cauGhiTayKemPax, cauKhoaChupBu, demBanChup, donChoChupBu, kemTangMuaVu, laDichVuThueXe, laNhaCungCap, tangMuaVuTheoDichVu, tenHoSo } from "./thuong-mai-repo";
 import { laThanDonCu, laThanTripCu } from "./than-cu";
 import { chupThuTheoThan, dungTinhThu } from "./tinh-thu";
 import { canhBaoGiamGiaDon, cauDoiBenDatVuotHoaHong, duocNhapTay, holdsPartner, lyDoKhongNhapTay, manualFreezeViolation, viPhamGiaDanhMuc, viPhamTranGiamGia } from "./price-guards";
 import { NHAN_LY_DO_TRA_LAI, laMaLyDoTraLai } from "../../shared/to-chuc";
 import { chiNguoiLapGhiNhap, donDaGuiLen, ketQuaXemDon, quanLyThayNhapThanhVien, thanhVienCungToChucXemDonNguoiKhac, type CheDoThanhVien, type NgoaiLeToChuc } from "../../shared/xem-don-nhap";
-import { canTransition, coPhiDonKieuCu, coPhiDonTrongThan, hasHandlerPick, kiemDichVuCuaThan, parseBanHangMoi, parseHandlerPick, validateBookerChange, validateOrder, type Failure, type OrderStatus, type ValidOrder } from "./rules";
+import { canTransition, coPhiDonKieuCu, coPhiDonTrongThan, docDiemDen, hasHandlerPick, kiemDichVuCuaThan, parseBanHangMoi, parseHandlerPick, validateBookerChange, validateOrder, type Failure, type OrderStatus, type ValidOrder } from "./rules";
 import { doiTayTheoThan, moTaPhiDonNhatKy, tomTatTuKetQua, type PhiNhap, type TomTatPhi } from "./phi-don-don";
 import {
   keHoachChangTrip, kiemNhomChoPhepDuaDon, loadOrderView, passengerList, planAddLeg, planCloseLeg, planEditLeg, planPassengerChange, planPaxOverrideNhap, planReplaceLeg, resolveBooker, resolveLegPlaces,
-  validationContext, cauPhiNhap, congPhiVaoDon, dichVuDangLuuChoPhi, dichVuNhapChoPhi, docPhiDaLuu, idChangMoi, tinhPhiNhap,
+  validationContext, diemDenChoLenh, cauPhiNhap, congPhiVaoDon, dichVuDangLuuChoPhi, dichVuNhapChoPhi, docPhiDaLuu, idChangMoi, tinhPhiNhap,
   type OrderValidationContext,
 } from "./service";
 import { CAU_CHUA_GAN_HO_SO, CAU_KHONG_PHAI_DOI_TAC, CAU_VUOT_TONG, vuotTong } from "../../shared/dat-coc-truoc";
@@ -742,6 +743,8 @@ export interface ChangLichChung {
    * không qua `v_ord_order_flag`). Chỉ là cờ đúng / sai: cổng xuất bến dùng nó để NHẮC thay vì giữ vì thiếu tên.
    */
   mienDanhSach: boolean;
+  /** ADR-0253 Đ2.5: mã điểm đến CHỤP trên đơn của chặng — luật «một chuyến một điểm đến» (`kiemXep`) và bộ lọc điều phối. */
+  diemDen: string;
   /**
    * ADR-0050 VK1-B: KHOÁ SO SÁNH NƠI (`khoaNoi`, src/shared/khoa-noi.ts) tính trên chữ CHƯA che — CHỈ để so với `vc_trip_stop.place_key`; KHÔNG BAO GIỜ vào
    * DTO, nhật ký, bản chụp của van-chuyen. `khoaNoiTra` null = chặng chưa có nơi trả.
@@ -798,6 +801,7 @@ export async function lichChungChang(db: D1Database, tuNgay: string, denNgay: st
       nguoiCuaDon: [...(khoaNguoi.get(l.order_id) ?? [])],
       datGap: l.dat_gap === 1,
       mienDanhSach: l.manifest_exempt === 1,
+      diemDen: l.destination_code,
       khoaNoiDon: (await khoaNoi({ locationId: l.pickup_location_id, placeText: l.pickup_place }))!,
       khoaNoiTra: await khoaNoi({ locationId: l.dropoff_location_id, placeText: l.dropoff_place }),
     };
@@ -1283,10 +1287,15 @@ export const ordersModule: AppModule = {
     // qua `order.view`) VÀ không mang quyền Đối tác (tài khoản lai, Q-M — một trong "bốn cửa" của S20-5). Không đòi `contact.view`: nơi đón/giờ đón ở
     // phần hẹp là ngoại lệ có tên của ô đó, bù bằng che dãy số (`pool.ts`). Tập đơn đang có người hỏi qua `ordersWithHandler` (gốc lắp ráp nối vào
     // dispatch — S20-13), không SQL nào của orders đọc view của dispatch.
-    route("GET", "/api/orders/pool", "orders", async ({ env, staff, ordersWithHandler }) => {
+    route("GET", "/api/orders/pool", "orders", async ({ env, url, staff, ordersWithHandler }) => {
       if (!can(staff, "order.pool.view") || holdsPartner(staff)) return FORBIDDEN_VIEW();
+      // ADR-0253 Đ2.5: «Chờ nhận» lọc theo điểm đến chụp trên đơn — vắng / rỗng ⇒ mọi điểm đến; sai dạng ⇒ 400. Lọc ở máy chủ, không thêm trường vào phần hẹp (`pool.ts`).
+      const ddLoc = (url.searchParams.get("diemDen") ?? "").trim();
+      if (ddLoc !== "" && !MA_DIEM_DEN_RE.test(ddLoc)) return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
       const today = vnToday(new Date());
-      const sources = await listPoolSources(env.DB, today);
+      const tatCa = await listPoolSources(env.DB, today);
+      const ddCua = ddLoc === "" ? null : await diemDenCuaCacDon(env.DB, tatCa.map((o) => o.id));
+      const sources = ddCua === null ? tatCa : tatCa.filter((o) => ddCua.get(o.id) === ddLoc);
       const ids = sources.map((o) => o.id);
       const [withHandler, traLai] = await Promise.all([ordersWithHandler(ids), donDuocTraLai(env.DB, ids)]);
       return json({ orders: toPoolOrders(sources, withHandler, today, traLai) } satisfies PoolResponse);
@@ -1323,7 +1332,12 @@ export const ordersModule: AppModule = {
       if (coPhiDonTrongThan(thanGui)) return TRANSFER_FEE_NOT_ALLOWED(); // ADR-0214 Đ2: Đối tác không gửi mức phí — cùng mã với lệnh lập đơn
       const body = await thanKhiKhongNhapNoiDon(env.DB, staff, thanGui, new Date().toISOString());
       if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "invalid_input", "Dữ liệu đơn không hợp lệ.");
-      const ctx = await validationContext(env.DB, null);
+      // ADR-0253 Đ2.5: cùng luật điểm đến với lệnh lập đơn (đọc từ thân GỐC).
+      const ddGui = docDiemDen(thanGui);
+      if (!ddGui.ok) return failure(ddGui);
+      const dd = await diemDenChoLenh(env.DB, ddGui.ma, null);
+      if (!dd.ok) return error(400, "invalid_input", dd.message);
+      const ctx = await validationContext(env.DB, null, dd.ma);
       const kiem = kiemDichVuCuaThan(body, ctx);
       if (!kiem.ok) return failure(kiem);
       const guard = priceGuard(staff, kiem.value, ctx, (await manualPolicy(env.DB, new Date().toISOString())).bat); // ADR-0061: công tắc đọc một lần
@@ -1467,6 +1481,9 @@ export const ordersModule: AppModule = {
       // Bộ lọc nhiều điều kiện (góp ý T4): kiểm ở `docLocDon` (thuần) SAU mọi câu hỏi quyền; listOrders AND bộ lọc với phạm vi ở trên — không bao giờ nới.
       const loc = docLocDon(url.searchParams);
       if (!loc.ok) return error(400, "invalid_input", loc.message);
+      // ADR-0253: dạng mã điểm đến kiểm ở đây (không ở loc-don — trần gói trang Đơn hàng); hai giá trị cũng 400.
+      const ddLoc = url.searchParams.getAll("diemDen").filter((v) => v.trim() !== "");
+      if (ddLoc.length > 1 || (loc.loc.diemDen !== null && !MA_DIEM_DEN_RE.test(loc.loc.diemDen))) return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
       let locNhap: "da" | "chua" | null = null;
       if (locNhapTho !== null) {
         if (locNhapTho !== "da" && locNhapTho !== "chua") return error(400, "invalid_input", "Bộ lọc nhập phần mềm kế toán không hợp lệ.");
@@ -1577,7 +1594,12 @@ export const ordersModule: AppModule = {
       // ADR-0142 L1: mọi người giữ `order.create` mời được một Bán hàng (ô riêng, không phải `dispatch.assign`). Đọc từ thân GỐC (thân «Ẩn thông tin khách» được viết lại không cần giữ khoá này).
       const moi = parseBanHangMoi(thanGui);
       if (!moi.ok) return error(400, "invalid_invitee", moi.message);
-      const ctx = await validationContext(env.DB, null);
+      // ADR-0253 Đ1.5, Đ2.5: điểm đến đọc từ thân GỐC (thân «Ẩn thông tin khách» được viết lại); vắng ⇒ mặc định; điểm đến đang tắt ⇒ 400, không ghi.
+      const ddGui = docDiemDen(thanGui);
+      if (!ddGui.ok) return failure(ddGui);
+      const dd = await diemDenChoLenh(env.DB, ddGui.ma, null);
+      if (!dd.ok) return error(400, "invalid_input", dd.message);
+      const ctx = await validationContext(env.DB, null, dd.ma);
       const parsed = validateOrder(body, ctx);
       if (!parsed.ok) return failure(parsed);
       { const thieu = thieuBatBuoc(parsed.value, cs.batBuoc, null); if (thieu) return error(400, "invalid_input", thieu); } // ADR-0194: trường chính sách đòi bắt buộc
@@ -1645,7 +1667,7 @@ export const ordersModule: AppModule = {
         ? (orderId: string, at: string) => [...(handler?.statements(orderId, at) ?? []), ...(xMoi?.ok ? [cauGhiNguoiMoi(env.DB, { orderId, partyId: xMoi.partyId })] : [])]
         : undefined;
       const tuCachDon = thayMat.chon ? { partyId: thayMat.chon.partyId, loai: thayMat.chon.loai } : null; // Đ3.4: loại liên kết LÚC LẬP, ghi trong chính câu chèn đơn
-      const id = await createOrder(env.DB, staff.id, { ...donGhi, declaredDeposit: khai.giaTri }, taoThem, booker.write, mien, kenhThu, phi.theoChang, tuCachDon, nhatKyPhiDon(phi, placed.value.services, new Map()));
+      const id = await createOrder(env.DB, staff.id, { ...donGhi, declaredDeposit: khai.giaTri, diemDen: dd.ma }, taoThem, booker.write, mien, kenhThu, phi.theoChang, tuCachDon, nhatKyPhiDon(phi, placed.value.services, new Map()));
       // Bảng tin (ADR-0022 điều 4/7): "tao" — KHÔNG truyền `handlerTruoc` (ADR-0030 Review Focus 5); gốc lắp ráp (src/index.ts) tự đổi thành
       // "tao_cho_nhan" khi đơn không có người phụ trách (chỉ làm mới màn hình, KHÔNG thông báo nổi/gõ cửa — ADR-0045). Không bao giờ phát "giao" cho đơn vừa lập.
       baoThayDoi({ orderId: id, thayDoi: "tao" });
@@ -1798,7 +1820,13 @@ export const ordersModule: AppModule = {
       // ("chặng không thuộc dịch vụ"); trả 409 stale cho form bảo tải lại. Lính gác `updated_at = ?` trong câu ghi vẫn giữ (đua sau bước này).
       const mocGui = body?.expectedUpdatedAt;
       if (typeof mocGui === "string" && mocGui !== "" && mocGui !== meta.updatedAt) return STALE();
-      const ctx = await validationContext(env.DB, id);
+      // ADR-0253 Đ2.4, Đ2.5: thân vắng `diemDen` ⇒ GIỮ điểm đến đang lưu (kể cả đã tắt); nháp đổi sang mã khác ⇒ mã đó phải có thật và đang bật.
+      const ddGui = docDiemDen(thanGui);
+      if (!ddGui.ok) return failure(ddGui);
+      const ddDangLuu = await diemDenCuaDon(env.DB, id);
+      const dd = await diemDenChoLenh(env.DB, ddGui.ma, ddDangLuu);
+      if (!dd.ok) return error(400, "invalid_input", dd.message);
+      const ctx = await validationContext(env.DB, id, dd.ma);
       const parsed = validateOrder(body, ctx);
       if (!parsed.ok) return failure(parsed);
       { const thieu = thieuBatBuoc(parsed.value, cs.batBuoc, cs.batBuoc.has("passengers") ? await soHanhKhachDangLuu(env.DB, id) : null); if (thieu) return error(400, "invalid_input", thieu); } // ADR-0194
@@ -1885,10 +1913,16 @@ export const ordersModule: AppModule = {
       const chanTraSauLuu = await congTraSauKhiLuu({ kiemTraSau, nguoiGuiLaDoiTac: laDoiTacTraSau(staff) }, { id, paymentTerm: donGhi.paymentTerm ?? meta.paymentTerm, bookerPartyId: booker.write.partyId, total: donGhi.total + (phiBenDatTraLuu ? phi.tong : 0), maDichVu: placed.value.services.map((s) => s.catalogCode ?? null) });
       if (chanTraSauLuu) return chanTraSauLuu;
       const ghiChuKhai = khai.giaTri !== null && khai.giaTri !== dangKhai ? `đổi khai khách đặt cọc cho đối tác ${dangKhai.toLocaleString("vi-VN")} ₫ → ${khai.giaTri.toLocaleString("vi-VN")} ₫` : null;
+      // ADR-0253: nháp đổi điểm đến ⇒ nhật ký «updated» ghi trước → sau bằng TÊN (khuôn nhật ký đổi điểm đến của nhóm / địa điểm).
+      let ghiChuDD: string | null = null;
+      if (dd.doi && ddDangLuu !== null && ddDangLuu !== dd.ma) {
+        const ten = await tenHaiDiemDen(env.DB, ddDangLuu, dd.ma);
+        ghiChuDD = `điểm đến: ${ten.get(ddDangLuu) ?? ddDangLuu} → ${ten.get(dd.ma) ?? dd.ma}`;
+      }
       let luuDuoc: boolean;
       try {
-        luuDuoc = await updateDraftOrder(env.DB, id, staff.id, { ...donGhi, declaredDeposit: khai.giaTri, expectedUpdatedAt: expected }, booker.write, legMeta, datGapNhap,
-          [ghiChuCoc, ghiChuKhai, nhatKyPhiDon(phi, placed.value.services, phiCu.tomTat)].filter(Boolean).join("; ") || null,
+        luuDuoc = await updateDraftOrder(env.DB, id, staff.id, { ...donGhi, declaredDeposit: khai.giaTri, expectedUpdatedAt: expected, diemDen: dd.doi ? dd.ma : null }, booker.write, legMeta, datGapNhap,
+          [ghiChuDD, ghiChuCoc, ghiChuKhai, nhatKyPhiDon(phi, placed.value.services, phiCu.tomTat)].filter(Boolean).join("; ") || null,
           moi.co ? { partyId: partyMoi } : undefined, phi.theoChang);
       } catch (e) {
         const loiGhi = e instanceof Error ? e.message : String(e);
@@ -2625,9 +2659,9 @@ export const ordersModule: AppModule = {
       const sau = apGhiTay(truoc, than.value, cty?.partyId ?? null);
       const [view, ten] = await Promise.all([loadOrderView(env.DB, id, false), tenHoSo(env.DB, [truoc, sau].flatMap((c) => (c.cungUng.status === "SET" ? [c.cungUng.sellerPartyId] : [])))]);
       const dichVu = view?.services.find((s) => s.id === params.serviceId);
-      // Luật X3 (đặc tả Phần A điểm 2): dòng nhóm Thuê xe không ghi nhà cung cấp mua lại. Trigger `prc_supply_term_x3` chỉ phủ bảng điều khoản, không phủ bản chụp của đơn ⇒ kiểm ở đây, cùng nguồn nhóm
-      // (view v_ctl_service_group) và cùng câu với route điều khoản. Chỉ khi THÂN ghi người bán là nhà cung cấp (đổi riêng mức hoa hồng của dòng Thuê xe vẫn được).
-      if (than.value.nguoiBan && sau.cungUng.status === "SET" && sau.cungUng.supplierPartyId !== null && dichVu?.catalogCode && (await nhomCuaMa(env.DB, dichVu.catalogCode)) === NHOM_THUE_XE) {
+      // Luật X3 (đặc tả Phần A điểm 2): dòng nhóm Thuê xe không ghi nhà cung cấp mua lại. Trigger `prc_supply_term_x3` chỉ phủ bảng điều khoản, không phủ bản chụp của đơn ⇒ kiểm ở đây, cùng nguồn
+      // (dấu «nhóm thuê xe» qua view v_ctl_vehicle_rental_service — ADR-0253 Đ2.7) và cùng câu với route điều khoản. Chỉ khi THÂN ghi người bán là nhà cung cấp (đổi riêng mức hoa hồng của dòng Thuê xe vẫn được).
+      if (than.value.nguoiBan && sau.cungUng.status === "SET" && sau.cungUng.supplierPartyId !== null && dichVu?.catalogCode && (await laDichVuThueXe(env.DB, dichVu.catalogCode))) {
         return error(409, "prc_transfer_no_supplier", CAU_X3_THUE_XE);
       }
       const at = new Date().toISOString();

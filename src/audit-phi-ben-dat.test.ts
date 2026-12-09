@@ -1,4 +1,4 @@
-// Kiểm dữ liệu của bản 4 (ADR-0251; kế hoạch Task 7): R-ORD-15 theo dấu, R-ORD-6a/6b theo dấu (Q1.5), R-BIL-13 cộng PHI_DUA_DON, R-ORD-PD-4 (dấu sau mốc 0210),
+// Kiểm dữ liệu của bản 4 (ADR-0251; kế hoạch Task 7): R-ORD-15 theo dấu, R-ORD-6a/6b theo dấu (Q1.5), R-BIL-13 cộng PHI_DUA_DON, R-ORD-PD-4 (dấu sau mốc 0224),
 // R-BIL-PD-1 (dòng phí trên sổ khớp phí hiện hành — hàm `demRBilPd1` của scripts/audit-thuong-mai.mjs), R-ORD-PD-5 (cảnh báo nháp). Chạy CHÍNH câu kiểm + hàm đếm của
 // scripts/audit-checks.mjs trên dữ liệu dựng qua route thật (luồng sạch ⇒ 0), rồi phá dữ liệu bằng SQL tay (gỡ trigger) ⇒ đếm ra. Tên người dùng GIẢ.
 import { test } from "node:test";
@@ -102,7 +102,7 @@ test("R-ORD-15 theo dấu: đơn dấu 1 mà tạm tính gồm phí ⇒ 1; đơn
   assert.equal(dem(w, "R-ORD-15"), 1, "dấu 0: tạm tính phải là Σ mọi dòng");
 });
 
-test("R-ORD-PD-4: đơn xác nhận từ mốc 0210 mà dấu trống ⇒ 1; dấu 0 ⇒ 0; nháp huỷ thẳng (không mốc xác nhận) dấu trống ⇒ 0", async () => {
+test("R-ORD-PD-4: đơn xác nhận từ mốc 0224 mà dấu trống ⇒ 1; dấu 0 ⇒ 0; nháp huỷ thẳng (không mốc xác nhận) dấu trống ⇒ 0", async () => {
   const w = await setup();
   const luc = new Date(Date.now() + 60_000).toISOString();
   const chen = (id: string, dau: number | null, xn: string | null) => w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, created_at, updated_at, confirmed_at, transfer_fee_on_booker)

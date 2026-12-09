@@ -88,6 +88,8 @@ import { CAU_HUY_TRUOC_KHI_XOA_LE, LY_DO_BO_LUOT_KHI_XOA_LE, cauKetQuaXoaLe, cha
 import { boLuotCuaDon } from "./bo-luot-don";
 import { hopCoLyDo } from "./hop-ly-do";
 import { nutViecDong } from "./viec-dong";
+import { hienBoLocDiemDen } from "../src/shared/diem-den";
+import { layDiemDen } from "./diem-den-tai";
 
 const id = new URLSearchParams(location.search).get("id");
 const bannerEl = byId("error");
@@ -632,7 +634,7 @@ function dauDon(order: Order): HTMLElement {
     h(
       "div",
       { class: "dong-chu" },
-      h("div", { class: "hang" }, badgeTrangThai(order), h("span", null, khach ? `${ngay} · ${khach}` : ngay)),
+      h("div", { class: "hang" }, badgeTrangThai(order), h("span", null, khach ? `${ngay} · ${khach}` : ngay), hienDiemDen ? h("span", { class: "o-phu", "data-o": "diem-den" }, order.diemDen.ten) : null),
       // ADR-0195: tên người lập theo chính sách ẩn hiển thị của màn này.
       h("span", { class: "o-phu" }, anChiTiet("staffName") ? `Lập ${dateTime(order.createdAt)}` : `Lập ${dateTime(order.createdAt)} bởi ${order.staffName}`, order.confirmedAt && ` · Xác nhận ${dateTime(order.confirmedAt)}`),
     ),
@@ -2137,6 +2139,9 @@ const layNhapKt = (orderId: string): Promise<Api.NhapKeToanResponse | null> =>
     : Promise.resolve(null);
 
 // Gọi sớm (web/goi-som.ts): đơn gửi NGAY, song song với /api/auth/me của initShell(); chỉ dựng trang sau khi initShell() xong.
+const layDiemDenTrang = layDiemDen();
+/** ADR-0253 Đ1.6: có từ hai điểm đến (kể cả đang tắt) ⇒ đầu trang mang tên điểm đến của đơn. */
+let hienDiemDen = false;
 const layDon = id ? goiSom(() => api<Api.OrderDetailResponse>(`/api/orders/${encodeURIComponent(id)}`)) : null;
 // Người phụ trách (vòng sửa 1 sau kiểm độc lập lượt 1 ADR-0030, phát hiện I-2): GET /api/dispatch/handlers chỉ mở cho người XEM ĐƯỢC MỌI ĐƠN (cổng `order.view`
 // không ngữ cảnh — đúng cờ `seesAll` của bản nhớ khung ADR-0035) → chỉ gọi SỚM khi bản nhớ khung nói vậy (tiền lệ web/order-form.ts). Quyết định thật đợi
@@ -2151,6 +2156,7 @@ function layNguoiPhuTrach(orderId: string): Promise<Handler> {
   return layNguoiPhuTrachSom ? layNguoiPhuTrachSom() : loadHandler(orderId);
 }
 staff = await initShell();
+hienDiemDen = hienBoLocDiemDen(await layDiemDenTrang); // ADR-0253: nhãn điểm đến ở đầu trang đơn chỉ khi có từ hai điểm đến
 chinhSach = await taiChinhSach(); // ADR-0195: trước lần dựng đầu; lỗi tải đã thành mặc định đầy đủ
 if (!id) trangThaiToanTrang("thieu-ma", { doiTuong: "đơn", trangCha: { nhan: "Đơn hàng", href: TRANG.donHang.duong } });
 else {

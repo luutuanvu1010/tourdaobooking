@@ -1,4 +1,4 @@
-// Kiểm migration 0210 (ADR-0251 Q1, Q2; kế hoạch bản 4 Task 2): dấu `orders.transfer_fee_on_booker`, trigger gác dấu, trigger khớp tạm tính lúc xác nhận theo dấu,
+// Kiểm migration 0224 (ADR-0251 Q1, Q2; kế hoạch bản 4 Task 2): dấu `orders.transfer_fee_on_booker`, trigger gác dấu, trigger khớp tạm tính lúc xác nhận theo dấu,
 // viết lại tổng của đơn NHÁP có bên đặt là đối tác được hưởng, loại dòng / loại phiếu `PHI_DUA_DON`, phiếu phí phải gắn đơn, trần hoàn tiền không đếm dòng phí, view cho billing.
 // Chèn/sửa THẲNG bằng SQL: chứng minh luật nằm ở CSDL. Khoá ngoại TẮT (không dựng đủ hồ sơ người). Tên, SĐT là GIẢ.
 import { test } from "node:test";
@@ -10,7 +10,7 @@ import { gieoLyDoHuy } from "../tests/audit/huy-don.mjs";
 
 const DIR = new URL("../migrations/", import.meta.url);
 const files = readdirSync(DIR).filter((f) => f.endsWith(".sql")).sort();
-const FILE = "0210_phi_don_ben_dat_tra.sql";
+const FILE = "0224_phi_don_ben_dat_tra.sql";
 const AT = "2026-12-09T03:00:00.000Z";
 type V = string | number | null;
 type Row = Record<string, unknown>;
@@ -51,9 +51,9 @@ function don(db: DatabaseSync, id: string, o: { status?: string; booker?: string
 }
 const tien = (db: DatabaseSync, id: string) => one(db, "SELECT subtotal, total, remaining_amount, transfer_fee_on_booker AS dau FROM orders WHERE id = ?", id);
 
-test("migration 0210 có mặt, đúng tên, là số lớn nhất", () => {
+test("migration 0224 có mặt, đúng tên, là số lớn nhất", () => {
   assert.ok(files.includes(FILE), `thiếu migrations/${FILE}`);
-  assert.equal(files.filter((f) => f.startsWith("0210_")).length, 1);
+  assert.equal(files.filter((f) => f.startsWith("0224_")).length, 1);
 });
 
 test("điền dấu: mọi đơn đã rời nháp (xác nhận, huỷ, đã giao) = 0, tiền không đổi; nháp để trống", () => {

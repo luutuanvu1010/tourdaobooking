@@ -10,6 +10,15 @@ import { byId, h, replaceChildren } from "./dom";
 import { truong } from "./khung";
 import { initShell, showError } from "./shell";
 import { hopXoaCauHinh } from "./xoa-cau-hinh";
+import type { DiemDenDto } from "../src/shared/contracts";
+import { hienBoLocDiemDen } from "../src/shared/diem-den";
+import { layDiemDen } from "./diem-den-tai";
+import { chonDiemDen, tenDiemDen } from "./o-diem-den";
+
+// ADR-0253 Đ2.1 (Task 5): có từ hai điểm đến (kể cả đang tắt — `hienBoLocDiemDen`) ⇒ form thêm / sửa có ô «Điểm đến», dòng địa điểm ghi tên điểm đến. Một điểm đến ⇒ như trước.
+let dsDD: DiemDenDto[] = [];
+const oDiemDen = (id: string, giaTri: string): HTMLSelectElement | null => (hienBoLocDiemDen(dsDD) ? chonDiemDen({ id, ds: dsDD, giaTri, onDoi: () => undefined }) : null);
+const nhanDiemDen = (l: Api.LocationDto): string => (hienBoLocDiemDen(dsDD) ? ` · ${tenDiemDen(dsDD, l.diemDen)}` : "");
 
 const errorEl = byId("error");
 const listEl = byId("list");
@@ -115,7 +124,7 @@ function row(l: Api.LocationDto): HTMLElement {
   return h(
     "tr",
     { "data-ngung": l.active ? undefined : "" },
-    h("td", null, l.name, !l.active && " ", !l.active && huyHieuNgung(), h("span", { class: "o-phu" }, l.code), l.address ? h("span", { class: "o-phu", "data-thay-cot": "" }, l.address) : null),
+    h("td", null, l.name, !l.active && " ", !l.active && huyHieuNgung(), h("span", { class: "o-phu" }, l.code + nhanDiemDen(l)), l.address ? h("span", { class: "o-phu", "data-thay-cot": "" }, l.address) : null),
     h("td", { "data-gon": "" }, l.locationTypeName),
     h("td", null, ...zoneCell(l, "o-phu")),
     h("td", { class: "muted", "data-cot-phu": "" }, l.address ?? ""),
@@ -136,7 +145,7 @@ function card(l: Api.LocationDto): HTMLElement {
       "div",
       { class: "dong-chu" },
       h("strong", null, l.name),
-      !l.active ? h("div", null, huyHieuNgung()) : h("div", { class: "o-phu" }, l.code, " · ", l.locationTypeName),
+      !l.active ? h("div", null, huyHieuNgung()) : h("div", { class: "o-phu" }, l.code, " · ", l.locationTypeName + nhanDiemDen(l)),
       l.active && h("div", { class: "o-phu" }, "Khu vực: ", ...zoneCell(l, "muted")),
       l.active && l.address && h("div", { class: "o-phu" }, l.address),
       l.active && l.quickPickOrder !== null && h("div", { class: "o-phu" }, `Chọn nhanh: số ${l.quickPickOrder}`),
@@ -180,14 +189,15 @@ function openAdd(opener: HTMLElement): void {
   const type = h("select", { id: "add-type", class: "o" }, ...typeOptions());
   const address = oGo("add-address", { maxLength: 300 });
   const sort = oGo("add-sort", { type: "number", min: 0, max: 9999, value: "0" });
+  const dd = oDiemDen("add-diem-den", dsDD.find((d) => d.macDinh)?.ma ?? "");
   const them = h("button", { type: "submit", class: "nut", "data-co": "lon", "data-cap": "chinh" }, "Thêm");
   moBieuMau({
     tieuDe: "Thêm địa điểm",
-    than: [truong("Mã (chữ HOA, số, gạch dưới)", code), truong("Tên", name), truong("Loại", type), truong("Địa chỉ", address), truong("Thứ tự", sort)],
+    than: [truong("Mã (chữ HOA, số, gạch dưới)", code), truong("Tên", name), truong("Loại", type), truong("Địa chỉ", address), dd ? truong("Điểm đến", dd) : null, truong("Thứ tự", sort)],
     nutGhi: them,
     opener,
     gui: async (bang) => {
-      const body = { code: code.value.trim(), name: name.value, locationTypeCode: type.value, address: address.value || null, sortOrder: Number(sort.value || 0) };
+      const body = { code: code.value.trim(), name: name.value, locationTypeCode: type.value, address: address.value || null, sortOrder: Number(sort.value || 0), ...(dd ? { diemDen: dd.value } : {}) };
       await act(async () => {
         await api<Api.LocationResponse>("/api/locations", { method: "POST", body });
         bang.close();
@@ -205,6 +215,7 @@ function openEdit(l: Api.LocationDto, opener: HTMLElement | null): void {
   const sort = oGo("sua-thu-tu", { type: "number", value: String(l.sortOrder), min: 0, max: 9999 });
   const nhanh = oGo("sua-chon-nhanh", { inputMode: "numeric", maxLength: 2, autocomplete: "off", placeholder: "Trống = không", value: l.quickPickOrder === null ? "" : String(l.quickPickOrder) });
   const active = oTich("sua-dang-dung", l.active);
+  const dd = oDiemDen("sua-diem-den", l.diemDen);
   const save = h("button", { type: "submit", class: "nut", "data-co": "lon", "data-cap": "chinh" }, "Lưu");
   moBieuMau({
     tieuDe: `Sửa: ${l.code}`,
@@ -213,6 +224,7 @@ function openEdit(l: Api.LocationDto, opener: HTMLElement | null): void {
       truong("Loại", type),
       truong("Địa chỉ", address),
       truong("Khu vực đón", zone),
+      dd ? truong("Điểm đến", dd) : null,
       truong("Thứ tự", sort),
       truong("Chọn nhanh (1–99)", nhanh, { goiY: "Chọn nhanh: điền số (1–99) thì địa điểm này hiện thành nút bấm ở form Tạo đơn — dưới ô Nơi trả của chiều đi và ô Nơi đón của chiều về, xếp theo số nhỏ trước. Để trống nếu không cần." }),
       h("label", { class: "check" }, active, "Đang dùng"),
@@ -224,7 +236,7 @@ function openEdit(l: Api.LocationDto, opener: HTMLElement | null): void {
       const q = docChonNhanh(nhanh.value);
       if (!q.ok) return baoLoi(q.message);
       // `quickPickOrder` LUÔN gửi (số hoặc null): ô trống = người dùng muốn bỏ chọn nhanh (khoá vắng mới là «giữ» — dành cho màn bản cũ).
-      const body = { name: name.value, locationTypeCode: type.value, address: address.value || null, sortOrder: Number(sort.value), active: active.checked, quickPickOrder: q.value, zoneCode: zone.value === "" ? null : zone.value, expectedUpdatedAt: l.updatedAt };
+      const body = { name: name.value, locationTypeCode: type.value, address: address.value || null, sortOrder: Number(sort.value), active: active.checked, quickPickOrder: q.value, zoneCode: zone.value === "" ? null : zone.value, expectedUpdatedAt: l.updatedAt, ...(dd && dd.value !== l.diemDen ? { diemDen: dd.value } : {}) };
       await act(
         async () => {
           await api<Api.LocationResponse>(`/api/locations/${l.id}`, { method: "PUT", body });
@@ -311,6 +323,7 @@ function openZoneEdit(z: Api.VungDonDto, opener: HTMLElement): void {
 async function load(): Promise<void> {
   const r = await act(() => api<Api.LocationListResponse>("/api/locations"));
   if (!r) return;
+  dsDD = await layDiemDen();
   types = r.types;
   current = r.locations;
   zones = r.zones;

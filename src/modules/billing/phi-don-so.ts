@@ -17,7 +17,7 @@ const NHAN_LY_DO: Record<LyDoPhiSo, string> = { xac_nhan: "Xác nhận đơn", s
 
 /**
  * Dựng câu sổ đưa nợ phí của đơn về đúng `phiMoi` cho `benDat` (bên đặt cũ về 0). Đơn luật cũ (dấu 0) và nháp: không câu nào. Lệnh xác nhận: dấu chưa ghi — quyết theo bên đặt lúc xác
- * nhận bằng CÙNG vị từ với câu xác nhận (`benDatHuong` của orders); vai đổi chen giữa thì trigger khớp tạm tính (0210) huỷ cả lô.
+ * nhận bằng CÙNG vị từ với câu xác nhận (`benDatHuong` của orders); vai đổi chen giữa thì trigger khớp tạm tính (0224) huỷ cả lô.
  * Lớp an toàn (B4-R10): đơn dấu 1 mà bên đặt sau lệnh không phải đối tác được hưởng (hoặc không có) trong khi phí > 0 ⇒ `ok: false` 409 — lệnh bị từ chối, không bao giờ im lặng
  * bỏ dòng phí. Không đọc được hồ sơ công ty chủ khi có dòng phải ghi ⇒ 503.
  */

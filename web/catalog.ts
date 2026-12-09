@@ -34,6 +34,11 @@ import { coNutXoaDichVu } from "../src/shared/du-lieu-da-xoa-hien-thi";
 import { hopXoaCauHinh } from "./xoa-cau-hinh";
 import { hopXoaNhieuDichVu } from "./xoa-nhieu-dich-vu";
 import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
+import type { DiemDenDto } from "../src/shared/contracts";
+import { diemDenLoc, hienBoLocDiemDen } from "../src/shared/diem-den";
+import { docDiemDen } from "./diem-den-nho";
+import { layDiemDen } from "./diem-den-tai";
+import { boLocDiemDen, chonDiemDen, tenDiemDen } from "./o-diem-den";
 
 const errorEl = byId("error");
 const noticeEl = byId("notice");
@@ -95,6 +100,10 @@ let items: CatalogAdminItem[] = [];
 
 // ---- Nhóm dịch vụ (ADR-0058 Đ4, Đ8 — Task A7) ----
 type Nhom = Api.CatalogAdminGroupDto;
+// ADR-0253 Đ1.6, Đ2.1, Đ2.7 (Task 5): danh sách điểm đến (tải ở `load`) và điểm đến đang lọc ("" = mọi). Có từ hai điểm đến (`hienBoLocDiemDen`) ⇒ bộ lọc ở đầu khối nhóm,
+// ô «Điểm đến» trong form nhóm, tên điểm đến trên dòng nhóm, dòng nhắc «Chưa phân loại». Một điểm đến ⇒ không gì trong số đó.
+let dsDD: DiemDenDto[] = [];
+let locDD = "";
 /** Mọi nhóm (cả nhóm tắt), xếp `sortOrder` rồi tên — nguồn: `GET /api/catalog/groups`. */
 let nhoms: Nhom[] = [];
 /** Số dịch vụ không có nhóm hiện hành — máy chủ đếm CẢ dịch vụ ẩn / đã rời Sheet (nợ N-2: nhãn phải nói rõ để không lệch chip ở form đơn). */
@@ -251,7 +260,7 @@ function render(): void {
     if (f === "kiem-ve") return kiemVeCua(it.code, it.groupCode, kiemVe.dongCo()).can;
     if (f === "hidden") return it.hidden;
     if (f.startsWith("nhom:")) return (it.groupCode ?? "") === f.slice("nhom:".length); // "nhom:" = Chưa phân loại
-    return true;
+    return !locDD || it.diemDen === locDD; // ADR-0253: lọc theo điểm đến (dịch vụ chưa phân loại tính về điểm đến mặc định — máy chủ đã tính sẵn)
   });
   dangHien = shown;
   renderDauKhoiDv(f);
@@ -396,21 +405,28 @@ function nutNhom(label: string, act: string, onclick: () => void, opts: { disabl
  * Bảng trượt một ô tên nhóm (khung gốc, đợt D2 — thay ô đổi tên / thêm nhóm nằm ngay trong khối, để nút «Lưu» nền đặc không đứng cạnh nút chính của trang).
  * `gui` trả câu lỗi của máy chủ (400/409) hay `null` khi xong; lỗi thì bảng giữ nguyên chữ đã gõ và hiện câu lỗi.
  */
-function moOTenNhom(o: { tieuDe: string; nhan: string; giaTri: string; nhanLuu: "Lưu" | "Lưu nhóm"; act: string; opener: HTMLElement; gui: (ten: string) => Promise<string | null> }): void {
+/** Giá trị form nhóm: tên; điểm đến (chỉ khi ô hiện — có từ hai điểm đến); dấu «Nhóm thuê xe» (ADR-0253 Đ2.7). */
+interface GiaTriNhom { ten: string; diemDen: string | null; thueXe: boolean }
+function moOTenNhom(o: { tieuDe: string; nhan: string; giaTri: string; diemDen: string; thueXe: boolean; nhanLuu: "Lưu" | "Lưu nhóm"; act: string; opener: HTMLElement; gui: (v: GiaTriNhom) => Promise<string | null> }): void {
   const oTen = h("input", { type: "text", class: "o", id: "nhom-ten-moi", maxLength: 40, autocomplete: "off" }) as HTMLInputElement;
   oTen.value = o.giaTri;
+  // ADR-0253 Đ2.1: ô «Điểm đến» chỉ khi có từ hai điểm đến (kể cả đang tắt — nhóm được gán cho điểm đến chưa bật để chuẩn bị); Đ2.7: ô đánh dấu «Nhóm thuê xe».
+  const oDD = hienBoLocDiemDen(dsDD) ? chonDiemDen({ id: "nhom-diem-den", ds: dsDD, giaTri: o.diemDen, onDoi: () => undefined }) : null;
+  const oThueXe = h("input", { type: "checkbox", class: "o-tick", id: "nhom-thue-xe", checked: o.thueXe }) as HTMLInputElement;
   const loi = h("div", { id: "nhom-loi-bang", class: "alert", role: "alert", hidden: true });
   const luu = o.nhanLuu === "Lưu"
     ? (h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-act": o.act }, "Lưu") as HTMLButtonElement)
     : (h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-act": o.act }, "Lưu nhóm") as HTMLButtonElement);
   const huy = h("button", { type: "button", class: "nut", "data-cap": "loi", "data-act": o.act === "luu-moi" ? "huy-moi" : "huy-ten" }, "Huỷ") as HTMLButtonElement;
-  const bang = moBangTruot({ title: o.tieuDe, opener: o.opener, body: [h("div", { class: "nhom-form" }, h("label", { for: "nhom-ten-moi" }, o.nhan), oTen, loi)], foot: [huy, luu] });
+  const bang = moBangTruot({ title: o.tieuDe, opener: o.opener, body: [h("div", { class: "nhom-form" }, h("label", { for: "nhom-ten-moi" }, o.nhan), oTen,
+    oDD ? h("label", { for: "nhom-diem-den" }, "Điểm đến") : null, oDD,
+    h("label", { class: "check" }, oThueXe, "Nhóm thuê xe"), loi)], foot: [huy, luu] });
   if (!bang) return;
   const gui = async (): Promise<void> => {
     luu.disabled = true;
     bang.setBusy(true);
     showError(loi, null);
-    const cau = await o.gui(oTen.value.trim());
+    const cau = await o.gui({ ten: oTen.value.trim(), diemDen: oDD ? oDD.value : null, thueXe: oThueXe.checked });
     bang.setBusy(false);
     luu.disabled = false;
     if (cau === null) bang.close(false);
@@ -430,9 +446,14 @@ function moOTenNhom(o: { tieuDe: string; nhan: string; giaTri: string; nhanLuu: 
 function moDoiTen(g: Nhom, opener: HTMLElement): void {
   let dang = g;
   moOTenNhom({
-    tieuDe: `Đổi tên nhóm ${g.name}`, nhan: `Tên mới cho nhóm ${g.name}`, giaTri: g.name, nhanLuu: "Lưu", act: "luu-ten", opener,
-    gui: async (name) => {
-      const xong = await patchNhom(dang, { name });
+    tieuDe: `Đổi tên nhóm ${g.name}`, nhan: `Tên mới cho nhóm ${g.name}`, giaTri: g.name, diemDen: g.diemDen, thueXe: g.laNhomThueXe, nhanLuu: "Lưu", act: "luu-ten", opener,
+    gui: async (v) => {
+      // Chỉ gửi khoá đã đổi (máy chủ: vắng = giữ) — đổi điểm đến, dấu thuê xe có nhật ký trước → sau ở máy chủ.
+      const xong = await patchNhom(dang, {
+        ...(v.ten !== dang.name ? { name: v.ten } : {}),
+        ...(v.diemDen && v.diemDen !== dang.diemDen ? { diemDen: v.diemDen } : {}),
+        ...(v.thueXe !== dang.laNhomThueXe ? { laNhomThueXe: v.thueXe } : {}),
+      });
       const cau = xong ? null : nhomLoi;
       nhomLoi = "";
       await load();
@@ -490,7 +511,8 @@ function dongNhom(g: Nhom, i: number): HTMLElement {
     ...traSauDv.nhanNhom(g.code), ...traLucCheckinDv.nhanNhom(g.code),
     ...giaMuaVu.nhanNhom(g.code),
   ].filter((x): x is HTMLElement => !!x);
-  const tom = tomTatNhom({ soDichVu: g.soDichVu, duaDon: g.transferEnabled, canKiem: caNhomCanKiem(g.code, kiemVe.dongCo()), ve: coVe.tomTatNhom(g.code) });
+  const tom0 = tomTatNhom({ soDichVu: g.soDichVu, duaDon: g.transferEnabled, canKiem: caNhomCanKiem(g.code, kiemVe.dongCo()), ve: coVe.tomTatNhom(g.code) });
+  const tom = hienBoLocDiemDen(dsDD) ? `${tenDiemDen(dsDD, g.diemDen)} · ${tom0}` : tom0; // ADR-0253: tên điểm đến của nhóm khi có từ hai
   return h(
     "div",
     { class: "dong nhom-dong", "data-nhom": g.code, "data-ngung": g.active ? undefined : "" },
@@ -544,18 +566,30 @@ function renderNhom(): void {
   const them = h("button", { id: "nhom-them", type: "button", class: "nut", "data-cap": "loi" }, "+ Thêm nhóm") as HTMLButtonElement;
   them.addEventListener("click", () => {
     nhomLoi = "";
-    moOTenNhom({ tieuDe: "Thêm nhóm", nhan: "Tên nhóm mới (tối đa 40 ký tự)", giaTri: "", nhanLuu: "Lưu nhóm", act: "luu-moi", opener: them, gui: themNhom });
+    moOTenNhom({ tieuDe: "Thêm nhóm", nhan: "Tên nhóm mới (tối đa 40 ký tự)", giaTri: "", diemDen: locDD || (dsDD.find((d) => d.macDinh)?.ma ?? ""), thueXe: false, nhanLuu: "Lưu nhóm", act: "luu-moi", opener: them, gui: themNhom });
   });
+  const hai = hienBoLocDiemDen(dsDD);
+  const locEl = boLocDiemDen({ id: "nhom-loc-diem-den", ds: dsDD, giaTri: locDD, lop: "khoi-loc", onDoi: (m) => {
+    locDD = m;
+    renderNhom();
+    render();
+  } });
+  const nhomHien = locDD ? nhoms.filter((g) => g.diemDen === locDD) : nhoms;
   replaceChildren(
     nhomEl,
     h("header", { class: "khoi-dau" }, h("h2", { id: "nhom-dv-tieu-de" }, "Nhóm dịch vụ")),
     h("div", { class: "khoi-viec", "data-cho": "dau" }, them),
+    locEl, // bộ lọc đứng riêng (.khoi-loc): hẹp ⇒ hàng dưới tiêu đề, rộng ⇒ cùng hàng tiêu đề (public/app.css)
     h("p", { class: "khoi-mo-ta" }, "Nhóm giúp người lập đơn lọc nhanh dịch vụ. Nhóm không xoá được: không dùng nữa thì chuyển hết dịch vụ sang nhóm khác rồi tắt."),
+    // ADR-0253 bản thiết kế mục 4.5: có từ hai điểm đến thì nhắc số dịch vụ chưa xếp nhóm (đang tính về điểm đến mặc định).
+    hai && chuaPhanLoai > 0
+      ? h("p", { class: "khoi-mo-ta", "data-nhac": "chua-phan-loai" }, `${chuaPhanLoai} dịch vụ «${CHUA_PHAN_LOAI_TEN}» đang tính vào điểm đến ${dsDD.find((d) => d.macDinh)?.ten ?? ""}. Xếp nhóm để dịch vụ đi đúng điểm đến.`)
+      : null,
     h("div", { id: "nhom-loi", class: "alert", role: "alert", hidden: !nhomLoi }, nhomLoi),
     h(
       "div",
       { class: "ds-dong" },
-      ...nhoms.map(dongNhom),
+      ...nhomHien.map((g) => dongNhom(g, nhoms.indexOf(g))),
       // Dòng cuối: dịch vụ chưa có nhóm — bấm để xem chúng (lọc «Chưa phân loại»). Số máy chủ đếm cả dịch vụ ẩn / đã rời Sheet (nợ N-2) nên chữ nói rõ.
       h("div", { id: "nhom-chua", class: "dong" }, nutChonNhom("nhom:", h("span", { class: "dong-chu" }, h("strong", null, CHUA_PHAN_LOAI_TEN), h("span", { class: "o-phu" }, `${chuaPhanLoai} dịch vụ (kể cả dịch vụ đã ngừng bán)`)))),
     ),
@@ -581,10 +615,10 @@ function renderLoc(): void {
 }
 
 /** Thêm nhóm: trả câu lỗi của máy chủ, hay `null` khi xong. Thành công hay không đều tải lại danh mục. */
-async function themNhom(name: string): Promise<string | null> {
+async function themNhom(v: GiaTriNhom): Promise<string | null> {
   let cau: string | null = null;
   try {
-    await api<Api.CatalogGroupResponse>("/api/catalog/groups", { method: "POST", body: { name } });
+    await api<Api.CatalogGroupResponse>("/api/catalog/groups", { method: "POST", body: { name: v.ten, ...(v.diemDen ? { diemDen: v.diemDen } : {}), ...(v.thueXe ? { laNhomThueXe: true } : {}) } });
     nhomLoi = "";
   } catch (err) {
     cau = loiChu(err);
@@ -594,7 +628,7 @@ async function themNhom(name: string): Promise<string | null> {
 }
 
 /** PATCH một nhóm kèm mốc sửa gần nhất (khoá lạc quan). 409 / 400 → hiện đúng câu tiếng Việt của máy chủ. */
-async function patchNhom(g: Nhom, body: { name?: string; sortOrder?: number; active?: boolean; transferEnabled?: boolean }): Promise<boolean> {
+async function patchNhom(g: Nhom, body: { name?: string; sortOrder?: number; active?: boolean; transferEnabled?: boolean; diemDen?: string; laNhomThueXe?: boolean }): Promise<boolean> {
   try {
     await api<Api.CatalogGroupResponse>(`/api/catalog/groups/${encodeURIComponent(g.code)}`, { method: "PATCH", body: { expectedUpdatedAt: g.updatedAt, ...body } });
     return true;
@@ -1064,9 +1098,12 @@ async function load(): Promise<void> {
     api<Api.CatalogGroupsResponse>("/api/catalog/groups"),
     // Chip chế độ đưa đón: lỗi riêng phần này không chặn danh mục — chỉ không vẽ chip.
     duocSuaDuaDon ? api<Api.MauChangFormResponse>("/api/van-chuyen/mau-chang").then((x) => x.mauChang).catch(() => null) : Promise.resolve(null),
+    layDiemDen(),
   ]));
   if (!r) return;
-  const [dm, nh, mc] = r;
+  const [dm, nh, mc, dd] = r;
+  if (dsDD !== dd) locDD = diemDenLoc(dd, docDiemDen()); // lần tải đầu: điểm đến đang lọc = lựa chọn nhớ trên máy, kiểm bằng danh sách
+  dsDD = dd;
   mauChang = mc;
   items = dm.items;
   nhoms = [...nh.groups].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "vi"));

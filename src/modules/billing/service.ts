@@ -1049,7 +1049,7 @@ export async function ghiHoanKhach(db: D1Database, input: { raw: unknown; ai: Ng
   if (so.value > daThu) return loi(400, "invalid_input", "Không hoàn quá số khách đã trả.");
   if (nguoiTra !== congTyId) {
     // ADR-0092 Đ3 (KT09): người trả không phải công ty chỉ hoàn trong số đang giữ cho đơn (lớp CSDL: trigger bil_refund_within_held, 0082).
-    // ADR-0251 Q3.2: số đang giữ để hoàn khách bỏ dòng phân định và dòng phí đưa đón — đúng tập của trigger `bil_refund_within_held` (0210); nợ phí không thành «tiền giữ».
+    // ADR-0251 Q3.2: số đang giữ để hoàn khách bỏ dòng phân định và dòng phí đưa đón — đúng tập của trigger `bil_refund_within_held` (0224); nợ phí không thành «tiền giữ».
     const giu = kiemHoanNguoiGiu({ dangGiu: soDuCap((await linesOfOrder(db, b.orderId)).map(toLineRow).filter((l) => l.kind !== "ATTRIBUTION" && l.kind !== "PHI_DUA_DON"), nguoiTra, congTyId), soTien: so.value });
     if (!giu.ok) return loi(409, giu.ma, giu.cau);
   }
