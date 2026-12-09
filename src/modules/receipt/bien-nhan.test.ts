@@ -14,11 +14,12 @@ const LA = "480017";
 const coLo = (json: string) => json.includes(LA) || json.includes("480.017");
 const COMPANY: CompanyDto = { name: "CÔNG TY TNHH TOUR ĐẢO", taxCode: "4201969169", address: "Nha Trang", hotline: "0845 256 256", email: null };
 
-const donBiMat = (): OrderDetailDto => ({
+const donBiMat = (): OrderDetailDto & { chuAnh: { thuongHieu: string; khauHieu: string } } => ({
   id: `ord-${LA}`, orderCode: "TD-20260930-0001", staffId: `stf-${LA}`, staffName: `NV ${LA}`, bookerPartyId: `pty-${LA}`, bookerName: `Đại lý ${LA}`, bookerLaDoiTac: true, manifestExempt: false,
   status: "confirmed", customerName: "Trần Văn Bình", customerPhone: "0901234567", customerEmail: null, customerNote: null,
   subtotal: 1_000_000, discount: 0, total: 1_000_000, giamGiaHieuLuc: 0, paymentNote: `ghi chú thanh toán ${LA}`, createdAt: "2026-09-30T01:00:00.000Z", updatedAt: `upd-${LA}`,
   confirmedAt: `cf-${LA}`, deliveredAt: null, completedAt: null,
+  chuAnh: { thuongHieu: "Thương hiệu thử", khauHieu: "Khẩu hiệu thử" },
   services: [{
     id: `svc-${LA}`, kind: "catalog", catalogCode: `TD${LA}`, name: "Vé Hòn Tằm", unit: "perPax", pax: { adult: 2, child: 0, senior: 0, infant: 0 },
     items: [{ id: `it-${LA}`, catalogCode: `TD${LA}`, paxCode: "adult", description: "Người lớn", detail: null, quantity: 2, unitPrice: 500_000, catalogPrice: Number(LA), lineTotal: 1_000_000 }],
@@ -32,8 +33,10 @@ test("NT-B1 (luật): số lạ 480017 ở mọi ô KHÔNG được phép của 
   const r = dungBienNhan({ ...donBiMat(), phiDuaDon: { dong: [{ id: `fee-${LA}`, legId: `leg-${LA}`, serviceId: `svc-${LA}`, direction: "OUT", zoneCode: `Z${LA}`, zoneName: `Vùng ${LA}`, kind: "PER_PAX", returnPax: Number(LA), quantity: 2, unitPrice: 0, lineTotal: 0, description: "Phí đưa đón — chiều đi, Trung tâm" }], thieu: [], duKien: false } }, COMPANY, { daTra: 300_000, conLai: 700_000 }, null);
   assert.equal(coLo(JSON.stringify(r)), false, JSON.stringify(r));
   assert.deepEqual(Object.keys(r).sort(), [
-    "company", "conLai", "createdAt", "customerEmail", "customerName", "customerNote", "customerPhone", "daTra", "discount", "huy", "mau", "orderCode", "phan", "phiDuKien", "phiDuaDon", "services", "status", "subtotal", "total",
-  ]); // Đợt C, Task 5: thêm CÓ CHỦ ĐÍCH khoá `phiDuaDon` (dòng phí đưa đón trên biên nhận — SV-PD-01; bốn trường mỗi dòng, khoá dưới) và cờ `phiDuKien` (phí của đơn nháp).
+    "company", "conLai", "createdAt", "customerEmail", "customerName", "customerNote", "customerPhone", "daTra", "discount", "huy", "khauHieu", "mau", "orderCode", "phan", "phiDuKien", "phiDuaDon", "services", "status", "subtotal", "thuongHieu", "total",
+  ]); // ADR-0254 Đ3: thêm CÓ CHỦ ĐÍCH `thuongHieu`, `khauHieu` (hai câu của điểm đến của đơn cho đầu ảnh mẫu đối tác).
+  assert.equal(r.thuongHieu, "Thương hiệu thử");
+  assert.equal(r.khauHieu, "Khẩu hiệu thử"); // Đợt C, Task 5: thêm CÓ CHỦ ĐÍCH khoá `phiDuaDon` (dòng phí đưa đón trên biên nhận — SV-PD-01; bốn trường mỗi dòng, khoá dưới) và cờ `phiDuKien` (phí của đơn nháp).
   assert.equal(r.phiDuKien, false, "đơn đã xác nhận: phí đã chụp");
   assert.deepEqual(Object.keys(r.phiDuaDon![0]!).sort(), ["description", "lineTotal", "quantity", "unitPrice"]);
   assert.deepEqual(Object.keys(r.services[0]!).sort(), ["checkinDate", "checkinPlace", "checkinTime", "departDate", "departTime", "giaKhacCongBo", "items", "name", "pax", "pickupPlace", "pickupTime", "unit"]);

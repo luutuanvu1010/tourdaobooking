@@ -119,7 +119,10 @@ export function mauBienNhan(i: { bookerLaDoiTac: boolean; nguoiLapDoiTacThuan: b
   return i.bookerLaDoiTac || i.nguoiLapDoiTacThuan ? "doi_tac" : "noi_bo";
 }
 
-export function dungBienNhan(order: OrderDetailDto, company: CompanyDto, tien: TienBienNhan, ban: NguoiBanChoBienNhan | null, nguoiLapDoiTacThuan: boolean, hienRiengPhiDon = false): ReceiptDto {
+/**
+ * ADR-0254 Đ3: `order.chuAnh` = hai câu của điểm đến của đơn do `orders` đọc sẵn (`donChoBienNhan`) — receipt không đọc locations, không thêm cạnh.
+ */
+export function dungBienNhan(order: OrderDetailDto & { chuAnh: { thuongHieu: string; khauHieu: string } }, company: CompanyDto, tien: TienBienNhan, ban: NguoiBanChoBienNhan | null, nguoiLapDoiTacThuan: boolean, hienRiengPhiDon = false): ReceiptDto {
   const mau = mauBienNhan({ bookerLaDoiTac: order.bookerLaDoiTac, nguoiLapDoiTacThuan });
   // ADR-0218 Đ3: khách lẻ (mẫu nội bộ) gộp phí đưa đón vào giá dịch vụ khi công tắc «Hiện riêng» tắt; tiền của đơn không đổi (`subtotal`, `total`, đã trả, còn lại đọc đúng số cũ).
   const gop = gopPhiDonVaoDichVu(order, mau, hienRiengPhiDon, ban);
@@ -135,6 +138,8 @@ export function dungBienNhan(order: OrderDetailDto, company: CompanyDto, tien: T
     customerPhone: order.customerPhone,
     customerEmail: order.customerEmail,
     customerNote: order.customerNote,
+    thuongHieu: order.chuAnh.thuongHieu,
+    khauHieu: order.chuAnh.khauHieu,
     services: order.services.map((s) => ({
       name: s.name,
       unit: s.unit,

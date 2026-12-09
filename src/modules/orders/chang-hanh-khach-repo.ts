@@ -1249,6 +1249,20 @@ const DD_CUA_DON = defineSql("orders", "destination_of_order", `SELECT destinati
 export async function diemDenCuaDon(db: D1Database, orderId: string): Promise<string | null> {
   return (await db.prepare(DD_CUA_DON).bind(orderId).first<{ destination_code: string }>())?.destination_code ?? null;
 }
+/**
+ * ADR-0254 Đ3.2: «Dòng thương hiệu», «Khẩu hiệu» cho ảnh gửi khách mẫu đối tác của điểm đến ?1 (điểm đến CỦA ĐƠN) qua view công bố `v_loc_destination` — TỪNG Ô: trống
+ * (hoặc mã lạ) ⇒ ô đó của điểm đến mặc định. Không có điểm đến mặc định (không thể — chỉ mục + trigger 0222) ⇒ chuỗi rỗng.
+ */
+const CHU_ANH_DIEM_DEN = defineSql(
+  "orders",
+  "destination_receipt_lines",
+  `SELECT COALESCE(NULLIF(d.brand_line, ''), m.brand_line) AS thuong_hieu, COALESCE(NULLIF(d.tagline, ''), m.tagline) AS khau_hieu
+   FROM v_loc_destination m LEFT JOIN v_loc_destination d ON d.code = ?1 WHERE m.is_default = 1`,
+);
+export async function chuAnhCuaDiemDen(db: D1Database, diemDen: string): Promise<{ thuongHieu: string; khauHieu: string }> {
+  const r = await db.prepare(CHU_ANH_DIEM_DEN).bind(diemDen).first<{ thuong_hieu: string | null; khau_hieu: string | null }>();
+  return { thuongHieu: r?.thuong_hieu ?? "", khauHieu: r?.khau_hieu ?? "" };
+}
 /** Tên hai điểm đến (trước, sau) qua view công bố `v_loc_destination` — nhật ký «updated» khi nháp đổi điểm đến ghi TÊN (ADR-0253, khuôn nhật ký nhóm / địa điểm). Mã lạ: vắng. */
 const TEN_HAI_DD = defineSql("orders", "destination_names_pair", `SELECT code, name FROM v_loc_destination WHERE code IN (?1, ?2)`);
 export async function tenHaiDiemDen(db: D1Database, truoc: string, sau: string): Promise<Map<string, string>> {

@@ -3191,6 +3191,12 @@ export interface ReceiptDto {
   customerNote: string | null;
   services: ReceiptServiceDto[];
   /**
+   * ADR-0254 Đ3: «Dòng thương hiệu», «Khẩu hiệu» của điểm đến CỦA ĐƠN (orders đọc qua `v_loc_destination`; ô trống ⇒ của điểm đến mặc định). Chỉ đầu ảnh mẫu đối tác
+   * (HD-02-DT) in hai câu này; mẫu nội bộ / khách lẻ không đọc. Chuỗi rỗng = cả điểm đến mặc định cũng để trống (bộ dựng không in dòng trống).
+   */
+  thuongHieu: string;
+  khauHieu: string;
+  /**
    * Phí đưa đón (Đợt C, Task 5; ADR-0147 Đ3, ADR-0203 ĐB3; sổ vàng SV-PD-01): mỗi dòng phí ĐÃ LƯU trên đơn một dòng (đơn đã sửa số khách: số lượng / thành tiền hiện hành) — kể cả chặng đã
    * đóng sau xác nhận. Danh sách trắng: mô tả («Phí đưa đón — chiều đi/về, <khu vực>»), số lượng, đơn giá, thành tiền; không mã mức, cấp, vùng. Dòng 0 đồng in chữ «Miễn phí».
    * Rỗng = đơn không phí (hoặc máy chủ cũ). `subtotal` đã gồm các dòng này.
