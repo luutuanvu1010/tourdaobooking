@@ -120,3 +120,9 @@ test("màn «Điểm đến»: lối vào và trang cùng hàm moTrang (ô setti
   assert.match(m, /diemDen: \{ duong: "\/diem-den", hien: veCaiDat, moTrang: veCaiDat \}/);
   assert.match(m, /const veCaiDat = ve\("settings\.ops"\)/);
 });
+
+test("form đặt đơn: ô «Điểm đến» gắn sau THANH BƯỚC, không tìm lại chỗ giữ `#buoc-slot` (thanh bước đã thay chỗ giữ lúc nạp trang — tìm lại ném lỗi, form hỏng khi có từ hai điểm đến; kịch bản Chrome 9/12 bắt)", () => {
+  const s = ma("web/order-form.ts");
+  assert.equal(s.match(/byId\("buoc-slot"\)/g)?.length, 1, "chỉ một lần tìm `#buoc-slot` — lần thay bằng thanh bước");
+  assert.match(s, /thanhBuoc\.root\.after\(h\("div", \{ id: "o-diem-den-khoi"/);
+});

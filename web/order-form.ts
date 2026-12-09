@@ -255,7 +255,7 @@ function xepDiemTheoDiemDen(): void {
   diemNhanh = diemChonNhanh(diemTho.ds, dd.giaTri);
 }
 const baoDiemDen = h("p", { class: "field-error", id: "o-diem-den-bao", role: "status", hidden: true });
-/** Dựng ô ở đầu form (một lần; ô ẩn ⇒ không dựng gì, DOM như trước). Đổi khi còn dịch vụ danh mục ⇒ câu báo, ô quay về giá trị cũ; trống ⇒ nạp lại danh mục. */
+/** Dựng ô ở đầu form, ngay sau thanh bước (chỗ giữ `#buoc-slot` đã bị thanh bước thay lúc nạp trang). Một lần; ô ẩn ⇒ không dựng gì, DOM như trước. Đổi khi còn dịch vụ danh mục ⇒ câu báo, ô quay về giá trị cũ; trống ⇒ nạp lại danh mục. */
 function veODiemDen(): void {
   document.getElementById("o-diem-den-khoi")?.remove();
   if (!dd.hien) return;
@@ -268,7 +268,7 @@ function veODiemDen(): void {
     if (kq.napLai) void doiDiemDen(kq.giaTri);
   } });
   sel.setAttribute("aria-describedby", baoDiemDen.id);
-  byId("buoc-slot").after(h("div", { id: "o-diem-den-khoi", class: "khoi o-diem-den-form" }, h("label", { class: "o-diem-den" }, "Điểm đến", sel), baoDiemDen));
+  thanhBuoc.root.after(h("div", { id: "o-diem-den-khoi", class: "khoi o-diem-den-form" }, h("label", { class: "o-diem-den" }, "Điểm đến", sel), baoDiemDen));
 }
 /** Đổi điểm đến của form (đơn chưa có dịch vụ danh mục, hoặc khôi phục bản chụp): nạp lại danh mục theo điểm đến mới, xếp lại địa điểm. */
 async function doiDiemDen(ma: string): Promise<void> {
