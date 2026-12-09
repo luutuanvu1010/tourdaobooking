@@ -162,6 +162,17 @@ try {
       // axe + ảnh
       await axe(p, `giới thiệu ${hau}`);
       await chup(p, `gioi-thieu-${hau}`, khung);
+      // Tuỳ chọn: chụp thêm một ảnh theo bộ núm giao diện của bản chạy thật (ảnh gửi chủ dự án xem). GIAO_DIEN_CSS = đường dẫn tệp đã tải từ /giao-dien.css của bản chạy thật,
+      // để NGOÀI kho. Kịch bản chỉ tiêm tệp đó vào trang lúc chụp (thẻ style cuối head), không đổi mã sản phẩm, rồi gỡ ra để các bước sau chạy như cũ.
+      if (process.env.GIAO_DIEN_CSS) {
+        const css = readFileSync(process.env.GIAO_DIEN_CSS, "utf8");
+        await p.ev(`(() => { const s = document.createElement('style'); s.id = 'chup-theo-ban-that'; s.textContent = ${JSON.stringify(css)}; document.head.append(s); return 1; })()`);
+        await p.ev("document.fonts.ready.then(() => 1)");
+        await sleep(600);
+        await chup(p, `gioi-thieu-ban-that-${hau}`, khung);
+        await p.ev("(() => { document.getElementById('chup-theo-ban-that')?.remove(); return 1; })()");
+        await sleep(300);
+      }
     });
     await b.step(`${hau}-B`, `${hau}: «Đăng ký ngay» ⇒ con trỏ ở #dk-email (điều 7)`, async () => {
       await p.ev("window.scrollTo(0, document.documentElement.scrollHeight)");
