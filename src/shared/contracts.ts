@@ -1132,7 +1132,8 @@ export interface CatalogServiceDto extends CatalogService {
 /** ADR-0058 Đ5: nhóm cho form đơn — chỉ nhóm đang dùng có ≥ 1 dịch vụ đang hiện, xếp theo thứ tự. */
 export interface CatalogGroupDto { code: string; name: string }
 /** ADR-0058 Đ4: nhóm như Quản trị thấy (kể cả nhóm tắt); `soDichVu` = số dịch vụ hiện hành; `updatedAt` dùng làm `expectedUpdatedAt` khi sửa. */
-export interface CatalogAdminGroupDto extends CatalogGroupDto { sortOrder: number; active: boolean; /** ADR-0118 Đ1: cờ «Có đưa đón» của nhóm (mặc định bật). */ transferEnabled: boolean; soDichVu: number; updatedAt: string }
+export interface CatalogAdminGroupDto extends CatalogGroupDto { sortOrder: number; active: boolean; /** ADR-0118 Đ1: cờ «Có đưa đón» của nhóm (mặc định bật). */ transferEnabled: boolean; soDichVu: number; updatedAt: string;
+  /** ADR-0253 Đ2.1: mã điểm đến của nhóm. */ diemDen: string; /** ADR-0253 Đ2.7: dấu «nhóm thuê xe» (luật X3). */ laNhomThueXe: boolean }
 
 export interface CatalogConflictDto { code: PaxCode; base: number | null; current: number | null; override: number }
 
@@ -1162,6 +1163,8 @@ export interface CatalogAdminItemDto {
   anh: string | null;
   /** ADR-0242 Đ2.2: giá gốc phí đưa đón hiện hành (mỗi khách, xe riêng; `null` = chưa có giá) — form «Sửa dịch vụ» điền sẵn để lần lưu không xoá mất. */
   phiDon: { moiKhach: number | null; xeRieng: number | null };
+  /** ADR-0253 Đ2.3: điểm đến của dịch vụ, đọc từ view `v_ctl_service_destination` (nhóm hiện hành; chưa xếp nhóm ⇒ mặc định) — giao diện không tự nối. */
+  diemDen: string;
 }
 /** `GET|PUT /api/catalog/:code/chi-tiet` (ADR-0201 Đ1). PUT nhận `{ tenHienThi: string | null, moTa: string | null }`, trả cùng hình. */
 export interface CatalogChiTietResponse { ma: string; tenSheet: string; tenHienThi: string | null; moTa: string | null; cauTenSheetDoi: string | null; /** ADR-0201 Đ3: đường xem ảnh đại diện (có dấu phiên bản); `null` = chưa có ảnh. Tải/gỡ: `PUT /api/catalog/:code/anh` `{ noiDung: base64 | null }`. */ anh: string | null }
@@ -1371,6 +1374,8 @@ export interface LocationDto {
   quickPickOrder: number | null;
   /** ADR-0147 Đ1: khu vực đón (`null` = chưa xếp). Gửi lên `PUT /api/locations/:id`: mã khu vực, `null` (bỏ xếp) hoặc VẮNG (giữ nguyên). */
   zoneCode: string | null;
+  /** ADR-0253 Đ2.1: mã điểm đến của địa điểm. Gửi lên `POST`/`PUT /api/locations*`: mã điểm đến, hoặc VẮNG (thêm ⇒ mặc định; sửa ⇒ giữ nguyên). */
+  diemDen: string;
   /** Mốc cập nhật cuối — gửi lại làm `expectedUpdatedAt` khi sửa (khoá lạc quan). */
   updatedAt: string;
 }

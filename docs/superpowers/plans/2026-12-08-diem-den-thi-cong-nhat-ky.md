@@ -31,6 +31,29 @@
 - Xanh: năm tệp bài mới 28/28; `src/architecture.test.ts`, `src/hang-du-lieu.test.ts`, `src/audit-invariants.test.ts` 332/332; mười tệp hàng rào route 157/157; bảng tham chiếu, nhật ký, mã định danh, mọi bài của `locations` 112/112; `npm run typecheck` 0 lỗi.
 - Quan sát chặn thật (ghi ở `docs/SO-HANG-RAO.md`): trigger mặc định luôn bật; bài quét mã gieo.
 
+- Lần lưu Task 1: `66f460857`. Bỏ sót ở lần lưu đó, sửa ở lần lưu Task 2: bảng `BANG_STAFF` của `src/tai-xe-cong.test.ts` (mọi route cổng staff phải có một dòng mã trả cho Tài xế) chưa có `GET /api/diem-den` — thêm dòng (200, không nhạy cảm). Bảng «Hàng rào phải khai» của kế hoạch đăng ký không liệt kê bài này; nên thêm vào bảng đó khi có route cổng staff mới.
+
+## Task 2 — nhóm dịch vụ và địa điểm thuộc điểm đến; dấu «nhóm thuê xe»: lệch kế hoạch, quyết định lúc thi công
+
+1. **Cùng tệp 0214** (ruling 1): cột `ctl_group.destination_code`, `ctl_group.is_vehicle_rental` (gieo 1 cho `TXE`), `loc_location.destination_code` (NOT NULL DEFAULT mã gieo); bốn trigger `*_destination_co_that_ins/_upd` đọc `v_loc_destination`; chỉ mục `ctl_group_name_active` thay bằng `ctl_group_dest_name_active (destination_code, name) WHERE active = 1`.
+2. **View công bố của `catalog`:** `v_ctl_service_destination(catalog_code, destination_code)` (mỗi dòng `catalog_item` một dòng; nhóm hiện hành theo `v_ctl_service_group`, kể cả nhóm tắt; không nhóm ⇒ mặc định tìm bằng `is_default = 1`); hai view dấu thuê xe `v_ctl_vehicle_rental_group(group_code)`, `v_ctl_vehicle_rental_service(catalog_code)` — không xét nhóm bật hay tắt, cùng nghĩa so `'TXE'` cũ.
+3. **Luật X3 ba nơi:** trigger `prc_supply_term_x3` DROP + CREATE đọc hai view (giữ nguyên câu báo); `R-PRC-4` đọc hai view; `orders`: `nhomCuaMa` + `NHOM_THUE_XE` thay bằng `laDichVuThueXe(db, catalogCode)` ở tệp nửa nghiêm `thuong-mai-repo.ts` (đúng tệp kế hoạch nêu; câu cũ `NHOM_CUA_MA` sửa tại chỗ, không câu SQL thô mới ở `repository.ts`). `NHOM_THUE_XE` gỡ khỏi `src/shared/so-dai-ly-nhan.ts` (không bài nào dùng).
+4. **Route nhóm** (`POST`, `PATCH /api/catalog/groups*`): nhận `diemDen?` (mã `DD_…`; lạ ⇒ 400 «Điểm đến không có trong danh sách điểm đến.»), `laNhomThueXe?` (sai kiểu ⇒ 400). Vắng ⇒ POST: mặc định / không phải thuê xe; PATCH: giữ (câu `GROUP_UPDATE` thêm `COALESCE(?9…)`, `COALESCE(?10…)`). Kiểm trùng tên theo điểm đến ở cả POST, PATCH (đổi tên, bật lại, CHUYỂN sang điểm đến khác). Nhật ký dùng hành động có sẵn `catalog_group_updated` với «điểm đến A → B», «nhóm thuê xe: không → có»; `catalog_group_created` nêu điểm đến (khi có từ hai điểm đến) và «nhóm thuê xe» khi bật. Câu 409 trùng tên thêm «ở cùng điểm đến».
+5. **`catalog` kiểm mã điểm đến bằng SQL** (`nhanDiemDen` ở `nhom-repo.ts` đọc `v_loc_destination`), KHÔNG import `locations` — đúng «chỉ tầng SQL».
+6. **Route địa điểm** (`POST /api/locations`, `PUT /api/locations/:id`): nhận `diemDen?`; vắng ⇒ thêm: mặc định (câu chèn tự lấy theo cờ), sửa: giữ; mã lạ ⇒ 400; đổi ghi vào nhật ký `location_updated` « — điểm đến: A → B». Điểm đến đang tắt vẫn gán được (trang ghép mục 5).
+7. **DTO:** `CatalogAdminGroupDto` + `diemDen`, `laNhomThueXe`; `CatalogAdminItemDto` + `diemDen` (từ `v_ctl_service_destination`, qua `diemDenTheoDichVu`); `LocationDto` + `diemDen`. Ba bài so nguyên hình khoá DTO nhóm (`danh-muc-lap-don`, `dua-don-nhom-route`, `nhom-route`) thêm hai khoá mới vào giá trị mong đợi (đúng ràng buộc «không sửa đáp án, được thêm trường»).
+8. **`ALLOWED_EDGES`:** `catalog: ["audit", "locations"]` kèm chú thích ADR-0253 và lời cho phép của chủ.
+9. **Sổ dữ liệu:** ba view mới, bốn cột mới (hạng N1), `logicalRefs` cho `ctl_group.destination_code` → `loc_destination` qua `v_loc_destination`; `npm run dict`.
+
+## Kết quả Task 2
+
+- Đỏ trước: 10 bài đỏ ở ba tệp mới / sửa (`migrations-diem-den` phần Task 2, `khong-con-ma-txe`, `nhom-diem-den-route`) + 2 bài (`R-PRC-4 (ADR-0253 Đ2.7)`, `(6g)`).
+- Xanh: bài Task 1 + Task 2 30/30; lượt kiểm cuối 1664/1664 bài: 106 tệp bài chạm nhóm, địa điểm, điều khoản cung ứng, danh mục cộng mọi bài của `catalog`, `locations`, `src/architecture.test.ts`, `src/audit-invariants.test.ts`, `src/hang-du-lieu.test.ts`, mười hai tệp hàng rào route, nhật ký, bảng tham chiếu, mã định danh; `npm run typecheck` 0 lỗi.
+- Quan sát chặn thật (ghi ở `docs/SO-HANG-RAO.md`): trigger X3 mới; cạnh `catalog → locations`.
+
 ## Nợ
 
-- Câu lỗi và nhãn nhật ký mới chưa có dòng ở bảng tham chiếu (`src/shared/bang-tham-chieu*.ts`) — Task 5/6 (màn «Điểm đến»).
+- Câu lỗi và nhãn nhật ký mới chưa có dòng ở bảng tham chiếu (`src/shared/bang-tham-chieu*.ts`) — Task 5/6 (màn «Điểm đến»); nhãn ô «Nhóm thuê xe» (phương án đầu của ADR) chưa dùng ở đâu vì chưa có giao diện.
+- `GET /api/catalog/for-order` chưa lọc theo điểm đến, `catalogForOrderForm` chưa nhận tham số — Task 3 (kế hoạch xếp vào đó).
+- Bài cạnh `ALLOWED_EDGES` cho phép cả import mã `catalog → locations`; «chỉ tầng SQL» dựa vào kỷ luật (ghi ở sổ hàng rào).
+- Bất biến «đơn khớp điểm đến» (Đ2.8) thuộc Task 3.

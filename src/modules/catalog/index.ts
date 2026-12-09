@@ -14,7 +14,7 @@ import { CATALOG_CODE_RE as CODE_RE, PAX_ORDER, parseUnit, type EffectiveService
 import { getSyncState, loadAll, loadOne, saveOverride, type StoredItem } from "./repository";
 import { applyOverride, patchOverride, toEffective } from "./rules";
 import {
-  danhSachNhom, demDichVuGacTatNhom, demDichVuHienThiCuaNhom, doiQuyTacDuaDonStatements, ganNhomStatements, lichSuNhom, maDangKhongDon, maNhomMoi, nhomHienHanhTheoMa, nhomTheoMa, quyTacDuaDonCua, quyTacDuaDonTheoMa,
+  danhSachNhom, demDichVuGacTatNhom, demDichVuHienThiCuaNhom, diemDenTheoDichVu, doiQuyTacDuaDonStatements, ganNhomStatements, lichSuNhom, maDangKhongDon, maNhomMoi, nhanDiemDen, nhomHienHanhTheoMa, nhomTheoMa, quyTacDuaDonCua, quyTacDuaDonTheoMa,
   suaNhom, tenNhomCuaCacMa, themNhom, type NhomRow,
 } from "./nhom-repo";
 import { choPhepDuaDon, kiemLoGan, kiemTenNhom, moTaDoiNhom, nhomChoForm } from "./nhom-rules";
@@ -194,7 +194,8 @@ function publicItem(e: EffectiveService, groupCode: string | null): Omit<Catalog
 }
 
 /** `groupCode`: nhóm hiện hành THẬT (ADR-0058 Đ5, kể cả nhóm đang tắt) — trộn ở đây từ nhom-repo, không sửa câu SELECT cũ của repository.ts. */
-function adminItem(s: StoredItem, groupCode: string | null, transferRule: QuyTacDuaDon, ct?: ChiTietDong, phiDon?: GiaGocPhiDon): CatalogAdminItemDto {
+/** `diemDen`: điểm đến của dịch vụ từ view `v_ctl_service_destination` (ADR-0253 Đ2.3) — "" chỉ ở phép đếm lệch giá (không trả DTO). */
+function adminItem(s: StoredItem, groupCode: string | null, transferRule: QuyTacDuaDon, ct?: ChiTietDong, phiDon?: GiaGocPhiDon, diemDen = ""): CatalogAdminItemDto {
   const eff = applyOverride(s.prices, s.override);
   return {
     code: s.code,
@@ -216,23 +217,30 @@ function adminItem(s: StoredItem, groupCode: string | null, transferRule: QuyTac
     moTa: ct?.moTa ?? null,
     anh: ct?.khoaAnh ? duongAnhDichVu(s.code, ct.khoaAnh) : null,
     phiDon: phiDon ?? { moiKhach: null, xeRieng: null },
+    diemDen,
   };
 }
 
 /** Một dịch vụ cho phản hồi của route quản trị một dịch vụ (PATCH/ack/bỏ ghi đè): kèm nhóm hiện hành để khớp `GET /api/catalog/admin`. */
 async function adminItemKemNhom(db: D1Database, s: StoredItem): Promise<CatalogAdminItemDto> {
-  const [nhom, quyTac, chiTiet, phiDon] = await Promise.all([nhomHienHanhTheoMa(db), quyTacDuaDonCua(db, s.code), chiTietHienHanh(db), giaGocPhiDonTheoMa(db, [s.code])]);
-  return adminItem(s, nhom.get(s.code) ?? null, quyTac, chiTiet.get(s.code), phiDon.get(s.code));
+  const [nhom, quyTac, chiTiet, phiDon, diemDen] = await Promise.all([nhomHienHanhTheoMa(db), quyTacDuaDonCua(db, s.code), chiTietHienHanh(db), giaGocPhiDonTheoMa(db, [s.code]), diemDenTheoDichVu(db)]);
+  return adminItem(s, nhom.get(s.code) ?? null, quyTac, chiTiet.get(s.code), phiDon.get(s.code), diemDen.get(s.code) ?? "");
 }
 
 // ---- Nhóm dịch vụ (ADR-0058) ------------------------------------------------------------------------------------------------------------
 function nhomDto(g: NhomRow, soDichVu: number): CatalogAdminGroupDto {
-  return { code: g.code, name: g.name, sortOrder: g.sort_order, active: g.active === 1, transferEnabled: g.transfer_enabled === 1, soDichVu, updatedAt: g.updated_at };
+  return {
+    code: g.code, name: g.name, sortOrder: g.sort_order, active: g.active === 1, transferEnabled: g.transfer_enabled === 1, soDichVu, updatedAt: g.updated_at,
+    diemDen: g.destination_code, laNhomThueXe: g.is_vehicle_rental === 1,
+  };
 }
+const MA_DIEM_DEN_RE = /^DD_[A-Z]{8}$/;
+const DIEM_DEN_LA = () => error(400, "invalid_input", "Điểm đến không có trong danh sách điểm đến.");
+const LOI_DAU_THUE_XE = "Dấu «Nhóm thuê xe» phải là bật hoặc tắt.";
 const THU_TU_TOI_DA = 9999;
 const laThuTu = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= THU_TU_TOI_DA;
 const LOI_THU_TU = `Thứ tự phải là số nguyên từ 0 đến ${THU_TU_TOI_DA}.`;
-const TRUNG_TEN = (ten: string) => error(409, "group_name_taken", `Tên "${ten}" trùng — đã có nhóm đang dùng tên này.`);
+const TRUNG_TEN = (ten: string) => error(409, "group_name_taken", `Tên "${ten}" trùng — đã có nhóm đang dùng tên này ở cùng điểm đến.`);
 const KHONG_CO_NHOM = () => error(404, "not_found", "Không tìm thấy nhóm dịch vụ.");
 const NHOM_VUA_DOI = () => error(409, "stale", "Nhóm vừa được người khác sửa. Tải lại rồi thử lại.");
 
@@ -345,11 +353,11 @@ export const catalogModule: AppModule = {
 
     route("GET", "/api/catalog/admin", "admin", async ({ env, staff }) => {
       if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
-      const [tatCa, state, nhomTheoDichVu, nhoms, quyTac, chiTiet, daXoa, phiDon] = await Promise.all([loadAll(env.DB), getSyncState(env.DB), nhomHienHanhTheoMa(env.DB), danhSachNhom(env.DB), quyTacDuaDonTheoMa(env.DB), chiTietHienHanh(env.DB), maDichVuDaXoaNoi(env.DB), giaGocPhiDonHienTai(env.DB)]);
+      const [tatCa, state, nhomTheoDichVu, nhoms, quyTac, chiTiet, daXoa, phiDon, diemDen] = await Promise.all([loadAll(env.DB), getSyncState(env.DB), nhomHienHanhTheoMa(env.DB), danhSachNhom(env.DB), quyTacDuaDonTheoMa(env.DB), chiTietHienHanh(env.DB), maDichVuDaXoaNoi(env.DB), giaGocPhiDonHienTai(env.DB), diemDenTheoDichVu(env.DB)]);
       // ADR-0238 Phần 3: dịch vụ ở Thùng rác rời màn Danh mục (Toàn quyền thấy ở «Thùng rác»), kể cả vấn đề đồng bộ đã lưu trước lúc xoá.
       const items = tatCa.filter((s) => !daXoa.has(s.code));
       return json({
-        items: items.map((s) => adminItem(s, nhomTheoDichVu.get(s.code) ?? null, quyTac.get(s.code) ?? "GROUP", chiTiet.get(s.code), phiDon.get(s.code))),
+        items: items.map((s) => adminItem(s, nhomTheoDichVu.get(s.code) ?? null, quyTac.get(s.code) ?? "GROUP", chiTiet.get(s.code), phiDon.get(s.code), diemDen.get(s.code) ?? "")),
         sync: { ...state, problems: state.problems.filter((p) => p.code === undefined || !daXoa.has(p.code)) },
         groups: nhoms.map((g) => nhomDto(g, g.service_count)),
       } satisfies CatalogAdminResponse);
@@ -373,15 +381,24 @@ export const catalogModule: AppModule = {
       const ten = kiemTenNhom(body?.name);
       if (!ten.ok) return error(400, "invalid_input", ten.message);
       if (body?.sortOrder !== undefined && !laThuTu(body.sortOrder)) return error(400, "invalid_input", LOI_THU_TU);
-      const nhoms = await danhSachNhom(env.DB);
-      if (nhoms.some((g) => g.active === 1 && g.name === ten.value)) return TRUNG_TEN(ten.value);
+      // ADR-0253 Đ2.1, Đ2.7: điểm đến (vắng ⇒ mặc định), dấu «nhóm thuê xe» (vắng ⇒ không). Mã lạ ⇒ 400; điểm đến đang tắt vẫn gán được (trang ghép mục 5).
+      if (body?.diemDen !== undefined && (typeof body.diemDen !== "string" || !MA_DIEM_DEN_RE.test(body.diemDen))) return DIEM_DEN_LA();
+      if (body?.laNhomThueXe !== undefined && typeof body.laNhomThueXe !== "boolean") return error(400, "invalid_input", LOI_DAU_THUE_XE);
+      const [nhoms, dd] = await Promise.all([danhSachNhom(env.DB), nhanDiemDen(env.DB)]);
+      const diemDen = typeof body?.diemDen === "string" ? body.diemDen : dd.macDinh;
+      if (diemDen === null || !dd.ten.has(diemDen)) return DIEM_DEN_LA();
+      const laNhomThueXe = body?.laNhomThueXe === true;
+      // ADR-0253 Đ2.2: tên chỉ cấm trùng giữa các nhóm đang dùng CÙNG điểm đến.
+      if (nhoms.some((g) => g.active === 1 && g.name === ten.value && g.destination_code === diemDen)) return TRUNG_TEN(ten.value);
       const sortOrder = laThuTu(body?.sortOrder) ? body.sortOrder : nhoms.reduce((m, g) => Math.max(m, g.sort_order), 0) + 1;
       const code = maNhomMoi();
       const now = new Date().toISOString();
+      // Chữ nhật ký: tên (như cũ); nêu điểm đến khi có từ hai điểm đến, nêu dấu thuê xe khi bật.
+      const them = [dd.ten.size >= 2 ? `điểm đến ${dd.ten.get(diemDen)}` : "", laNhomThueXe ? "nhóm thuê xe" : ""].filter((x) => x !== "");
       try {
         await env.DB.batch([
-          themNhom(env.DB, { code, name: ten.value, sortOrder, staffId: staff.id, now }),
-          auditStatement(env.DB, { staffId: staff.id, action: "catalog_group_created", at: now, targetType: "catalog", detail: ten.value }),
+          themNhom(env.DB, { code, name: ten.value, sortOrder, diemDen, laNhomThueXe, staffId: staff.id, now }),
+          auditStatement(env.DB, { staffId: staff.id, action: "catalog_group_created", at: now, targetType: "catalog", detail: them.length > 0 ? `${ten.value} (${them.join("; ")})` : ten.value }),
         ]);
       } catch {
         return error(409, "conflict", "Chưa thêm được nhóm — có thể vừa có người thêm nhóm cùng tên. Tải lại rồi thử lại.");
@@ -406,7 +423,13 @@ export const catalogModule: AppModule = {
       if (body.sortOrder !== undefined && !laThuTu(body.sortOrder)) return error(400, "invalid_input", LOI_THU_TU);
       if (body.active !== undefined && typeof body.active !== "boolean") return error(400, "invalid_input", "Trạng thái dùng / tắt không hợp lệ.");
       if (body.transferEnabled !== undefined && typeof body.transferEnabled !== "boolean") return error(400, "invalid_input", "Cờ «Có đưa đón» của nhóm phải là bật hoặc tắt.");
-      if (name === undefined && body.sortOrder === undefined && body.active === undefined && body.transferEnabled === undefined) return error(400, "invalid_input", "Không có gì để thay đổi.");
+      if (body.diemDen !== undefined && (typeof body.diemDen !== "string" || !MA_DIEM_DEN_RE.test(body.diemDen))) return DIEM_DEN_LA();
+      if (body.laNhomThueXe !== undefined && typeof body.laNhomThueXe !== "boolean") return error(400, "invalid_input", LOI_DAU_THUE_XE);
+      if (name === undefined && body.sortOrder === undefined && body.active === undefined && body.transferEnabled === undefined && body.diemDen === undefined && body.laNhomThueXe === undefined) {
+        return error(400, "invalid_input", "Không có gì để thay đổi.");
+      }
+      const dd = await nhanDiemDen(env.DB);
+      if (typeof body.diemDen === "string" && !dd.ten.has(body.diemDen)) return DIEM_DEN_LA();
       const cu = params.code ? await nhomTheoMa(env.DB, params.code) : null;
       if (!cu) return KHONG_CO_NHOM();
       if (cu.updated_at !== expected) return NHOM_VUA_DOI();
@@ -415,16 +438,22 @@ export const catalogModule: AppModule = {
       const moi = {
         name: name ?? cu.name, sortOrder: laThuTu(body.sortOrder) ? body.sortOrder : cu.sort_order, active: typeof body.active === "boolean" ? body.active : dangBat,
         transferEnabled: typeof body.transferEnabled === "boolean" ? body.transferEnabled : coDuaDon,
+        diemDen: typeof body.diemDen === "string" ? body.diemDen : cu.destination_code,
+        laNhomThueXe: typeof body.laNhomThueXe === "boolean" ? body.laNhomThueXe : cu.is_vehicle_rental === 1,
       };
       const doi: string[] = [];
       if (moi.name !== cu.name) doi.push(`tên ${cu.name} → ${moi.name}`);
       if (moi.sortOrder !== cu.sort_order) doi.push(`thứ tự ${cu.sort_order} → ${moi.sortOrder}`);
       if (moi.active !== dangBat) doi.push(moi.active ? "đã tắt → đang dùng" : "đang dùng → đã tắt");
       if (moi.transferEnabled !== coDuaDon) doi.push(moi.transferEnabled ? "đưa đón: tắt → bật" : "đưa đón: bật → tắt"); // ADR-0118 Đ1: dùng hành động nhật ký sẵn có
+      // ADR-0253 Đ2.1, Đ2.7: đổi điểm đến, đổi dấu thuê xe — dùng hành động nhật ký sẵn có, trước → sau bằng TÊN điểm đến.
+      if (moi.diemDen !== cu.destination_code) doi.push(`điểm đến ${dd.ten.get(cu.destination_code) ?? cu.destination_code} → ${dd.ten.get(moi.diemDen) ?? moi.diemDen}`);
+      if (moi.laNhomThueXe !== (cu.is_vehicle_rental === 1)) doi.push(moi.laNhomThueXe ? "nhóm thuê xe: không → có" : "nhóm thuê xe: có → không");
       if (doi.length === 0) return json({ group: nhomDto(cu, await demDichVuHienThiCuaNhom(env.DB, cu.code)) } satisfies CatalogGroupResponse); // không đổi gì
-      if (moi.active && (moi.name !== cu.name || !dangBat)) {
-        // Tên chỉ cấm trùng giữa các nhóm ĐANG DÙNG (chỉ mục duy nhất một phần WHERE active = 1): đổi tên, hoặc BẬT LẠI nhóm tắt, đều phải kiểm.
-        const trung = (await danhSachNhom(env.DB)).some((g) => g.code !== cu.code && g.active === 1 && g.name === moi.name);
+      if (moi.active && (moi.name !== cu.name || !dangBat || moi.diemDen !== cu.destination_code)) {
+        // Tên chỉ cấm trùng giữa các nhóm ĐANG DÙNG cùng điểm đến (chỉ mục duy nhất một phần WHERE active = 1 theo (điểm đến, tên) — ADR-0253 Đ2.2): đổi tên, BẬT LẠI nhóm tắt,
+        // hoặc chuyển nhóm sang điểm đến khác đều phải kiểm.
+        const trung = (await danhSachNhom(env.DB)).some((g) => g.code !== cu.code && g.active === 1 && g.name === moi.name && g.destination_code === moi.diemDen);
         if (trung && !dangBat) return error(409, "group_name_taken", `Không bật lại được: đã có nhóm đang dùng tên "${moi.name}". Đổi tên một trong hai nhóm trước.`);
         if (trung) return TRUNG_TEN(moi.name);
       }
@@ -436,7 +465,10 @@ export const catalogModule: AppModule = {
       let changes = 0;
       try {
         const res = await env.DB.batch([
-          suaNhom(env.DB, { code: cu.code, name: moi.name, sortOrder: moi.sortOrder, active: moi.active, transferEnabled: moi.transferEnabled, staffId: staff.id, now, updatedAtCu: expected }),
+          suaNhom(env.DB, {
+            code: cu.code, name: moi.name, sortOrder: moi.sortOrder, active: moi.active, transferEnabled: moi.transferEnabled, diemDen: moi.diemDen, laNhomThueXe: moi.laNhomThueXe,
+            staffId: staff.id, now, updatedAtCu: expected,
+          }),
           auditStatement(env.DB, { staffId: staff.id, action: "catalog_group_updated", at: now, targetType: "catalog", detail: `${cu.name}: ${doi.join("; ")}` }, "changes() > 0"),
         ]);
         changes = res[0]?.meta.changes ?? 0;

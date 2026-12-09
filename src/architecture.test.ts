@@ -34,7 +34,9 @@ const ALLOWED_EDGES: Record<string, readonly string[]> = {
   // staff). NỚI hàng rào đã duyệt (Điều 9.4) — đã duyệt 2026-09-28 (chủ trả lời 'duyệt luật T2b'), xem docs/superpowers/plans/2026-09-28-t2b-de-xuat-luat.md.
   auth: ["staff", "maintenance", "parties"],
   bangtin: [], // ADR-0022: lá, không import module nào — dữ liệu đơn (mã đơn, ai lập/phụ trách) do gốc lắp ráp đọc qua orders/dispatch rồi truyền vào, không phải bangtin tự đọc
-  catalog: ["audit"],
+  // + locations (ADR-0253 «Điều phụ», chủ cho phép 9/12/2026: «cho phép cạnh đọc catalog → locations»; NỚI hàng rào theo Điều 9.4): CHỈ tầng SQL — trigger
+  // ctl_group_destination_co_that_* và view v_ctl_service_destination, câu của nhom-repo.ts đọc view công bố v_loc_destination. Không import mã của locations.
+  catalog: ["audit", "locations"],
   // ADR-0024 điều 6 (6.2): GET /api/company đọc định danh Tour Đảo qua hàm công bố ownerCompany của parties; company_profile chỉ còn logo_url (6.3).
   // NỚI hàng rào đã duyệt (Điều 9.4) — đã duyệt 2026-09-28 (chủ trả lời 'duyệt luật T2b'), xem docs/superpowers/plans/2026-09-28-t2b-de-xuat-luat.md.
   company: ["parties"],

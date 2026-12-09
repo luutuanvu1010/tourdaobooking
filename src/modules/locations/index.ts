@@ -11,7 +11,7 @@ import { findLocation, insertLocationStatement, listLocationTypes, listLocations
 import { validateLocationCreate, validateLocationUpdate } from "./rules";
 import { MA_NGOAI_VUNG, kiemThanVungSua, kiemThanVungTao } from "./vung-rules";
 import { thungRacDiaDiemRoutes } from "./thung-rac-route";
-import { danhSachDiemDenRows, diemDenDangBatTonTai, maDiemDenMacDinh, suaDiemDenStatement, tenDiemDenDangBatBiTrung, themDiemDenStatement, timDiemDen, type DiemDenRow } from "./diem-den-repo";
+import { danhSachDiemDenRows, diemDenDangBatTonTai, diemDenTonTai, maDiemDenMacDinh, suaDiemDenStatement, tenDiemDenDangBatBiTrung, themDiemDenStatement, timDiemDen, type DiemDenRow } from "./diem-den-repo";
 import { kiemThanDiemDenSua, kiemThanDiemDenTao, moTaSuaDiemDen } from "./diem-den-rules";
 import { findVung, insertVungStatement, khuVucCuaDiaDiem, listVung, listVungDangBat, updateVungStatement, vungDangBatTonTai, type VungRow } from "./vung-repo";
 
@@ -26,6 +26,7 @@ const toDto = (r: LocationRow): LocationDto => ({
   active: r.active === 1,
   quickPickOrder: r.quick_pick_order,
   zoneCode: r.zone_code,
+  diemDen: r.destination_code,
   updatedAt: r.updated_at,
 });
 
@@ -61,6 +62,7 @@ export { diaDiemTrongThungRac, maDiaDiemDaXoa } from "./thung-rac-repo";
 
 const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy địa điểm.");
 const BAD_TYPE = () => error(400, "invalid_input", "Loại địa điểm không tồn tại.");
+const BAD_DIEM_DEN = () => error(400, "invalid_input", "Điểm đến không có trong danh sách điểm đến.");
 const BAD_ZONE = () => error(400, "invalid_input", "Khu vực đón không có hoặc đã ngưng dùng.");
 const ZONE_NOT_FOUND = () => error(404, "not_found", "Không tìm thấy khu vực đón.");
 const CHI_QUAN_TRI = () => error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
@@ -83,6 +85,8 @@ export const locationsModule: AppModule = {
       const parsed = validateLocationCreate(await readJson(request));
       if (!parsed.ok) return error(400, "invalid_input", parsed.message);
       if (!(await locationTypeExists(env.DB, parsed.value.locationTypeCode))) return BAD_TYPE();
+      // ADR-0253 Đ2.1: khoá `diemDen` vắng ⇒ điểm đến mặc định (câu chèn tự lấy theo cờ); có ⇒ phải có trong danh sách (đang tắt vẫn gán được — trang ghép mục 5).
+      if (parsed.value.diemDen !== undefined && !(await diemDenTonTai(env.DB, parsed.value.diemDen))) return BAD_DIEM_DEN();
       const id = crypto.randomUUID();
       const at = new Date().toISOString();
       try {
@@ -114,19 +118,27 @@ export const locationsModule: AppModule = {
       // ADR-0147 Đ1: cùng luật với quickPickOrder — khoá `zoneCode` VẮNG = giữ vùng đang lưu; `null` = bỏ xếp vùng; mã phải là vùng đang bật.
       const zone = parsed.value.zoneCode === undefined ? current.zone_code : parsed.value.zoneCode;
       if (zone !== null && zone !== current.zone_code && !(await vungDangBatTonTai(env.DB, zone))) return BAD_ZONE();
+      // ADR-0253 Đ2.1: cùng luật khoá vắng = giữ điểm đến đang lưu; mã mới phải có trong danh sách.
+      const diemDen = parsed.value.diemDen ?? current.destination_code;
+      if (diemDen !== current.destination_code && !(await diemDenTonTai(env.DB, diemDen))) return BAD_DIEM_DEN();
       let detail = current.code;
       if (quickPick !== current.quick_pick_order) detail += ` — chọn nhanh: ${current.quick_pick_order ?? "chưa có"} → ${quickPick ?? "bỏ"}`;
       if (zone !== current.zone_code) detail += ` — khu vực: ${current.zone_code ?? "chưa xếp"} → ${zone ?? "chưa xếp"}`;
+      if (diemDen !== current.destination_code) {
+        const [truoc, sau] = await Promise.all([timDiemDen(env.DB, current.destination_code), timDiemDen(env.DB, diemDen)]);
+        detail += ` — điểm đến: ${truoc?.name ?? current.destination_code} → ${sau?.name ?? diemDen}`;
+      }
       let results;
       try {
         results = await env.DB.batch([
-          updateLocationStatement(env.DB, id, parsed.value, quickPick, zone, staff.id, at),
+          updateLocationStatement(env.DB, id, parsed.value, quickPick, zone, diemDen, staff.id, at),
           // Chỉ ghi nhật ký khi UPDATE thật sự áp dụng (thắng khoá lạc quan).
           auditStatement(env.DB, { staffId: staff.id, action: "location_updated", at, targetType: "location", targetId: id, detail }, "changes() > 0"),
         ]);
       } catch (e) {
         // Lớp hai: trigger 0164 chặn gán vùng vừa bị ngưng giữa lúc kiểm và lúc ghi.
         if (e instanceof Error && /loc_location_zone_dang_bat/.test(e.message)) return BAD_ZONE();
+        if (e instanceof Error && /loc_location_destination_co_that/.test(e.message)) return BAD_DIEM_DEN();
         throw e;
       }
       if ((results[0]!.meta.changes ?? 0) === 0) return error(409, "stale", "Địa điểm vừa được người khác sửa, hãy tải lại rồi sửa tiếp.");

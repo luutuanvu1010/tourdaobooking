@@ -2583,12 +2583,14 @@ export const CHECKS = [
     note: "đặc tả sổ đại lý đợt 1 §9, §13: Kế toán đóng điều khoản sai rồi mở dòng đúng (đổi công ty chủ thì đóng dòng 'mọi dịch vụ' cũ, mở dòng cho công ty mới)",
   },
   {
-    // R-PRC-4 (luật X3, điều A2): không ghi tỷ lệ mua lại cho nhóm Thuê xe (TXE) hay mã ĐANG thuộc nhóm đó (nhóm hiện hành = dòng seq lớn nhất, view v_ctl_service_group).
-    // Trigger `prc_supply_term_x3` chỉ chạy lúc chèn điều khoản; mã đổi sang nhóm TXE SAU khi ghi thì chỉ kiểm này thấy.
+    // R-PRC-4 (luật X3, điều A2): không ghi tỷ lệ mua lại cho nhóm Thuê xe hay mã ĐANG thuộc nhóm đó (nhóm hiện hành = dòng seq lớn nhất).
+    // ADR-0253 Đ2.7: nhóm Thuê xe nhận ra bằng DẤU «nhóm thuê xe» (view v_ctl_vehicle_rental_group, v_ctl_vehicle_rental_service), không so mã nhóm.
+    // Trigger `prc_supply_term_x3` chỉ chạy lúc chèn điều khoản; mã đổi sang nhóm thuê xe (hoặc nhóm được gắn dấu) SAU khi ghi thì chỉ kiểm này thấy.
     code: "R-PRC-4",
-    what: "điều khoản còn hiệu lực có tỷ lệ mua lại cho nhóm Thuê xe (TXE) hoặc cho dịch vụ đang thuộc nhóm Thuê xe",
+    what: "điều khoản còn hiệu lực có tỷ lệ mua lại cho nhóm thuê xe hoặc cho dịch vụ đang thuộc nhóm thuê xe",
     sql: `SELECT count(*) FROM prc_supply_term t WHERE t.cost_rate_bp IS NOT NULL AND ${CHUA_HET_HAN("t")}
-       AND (t.group_code = 'TXE' OR EXISTS (SELECT 1 FROM v_ctl_service_group g WHERE g.catalog_code = t.catalog_code AND g.group_code = 'TXE'))`,
+       AND (EXISTS (SELECT 1 FROM v_ctl_vehicle_rental_group v WHERE v.group_code = t.group_code)
+         OR EXISTS (SELECT 1 FROM v_ctl_vehicle_rental_service s WHERE s.catalog_code = t.catalog_code))`,
     level: "fail",
     note: "đặc tả sổ đại lý đợt 1 §9 (luật X3): dịch vụ Thuê xe không ghi nhà cung cấp mua lại — Kế toán đóng điều khoản đó",
   },

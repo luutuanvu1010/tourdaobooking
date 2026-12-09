@@ -4588,6 +4588,23 @@ test("R-PRC-4: điều khoản có tỷ lệ mua lại cho nhóm Thuê xe (TXE) 
   assert.equal(violations(db, c), 0, "đóng hai dòng sai → hết");
 });
 
+test("R-PRC-4 (ADR-0253 Đ2.7): đọc DẤU nhóm thuê xe — nhóm mang dấu mã KHÁC TXE cũng bị bắt (theo nhóm và theo dịch vụ); bỏ dấu của TXE ⇒ TXE thôi bị bắt", () => {
+  const c = one("R-PRC-4");
+  const db = build();
+  const ncc = toChucSdl(db, "ncc-2", "SUPPLIER");
+  db.prepare("INSERT INTO ctl_group (code, name, sort_order, active, is_vehicle_rental, created_at, updated_at) VALUES ('gXE2', 'Thuê xe nơi mới', 90, 1, 1, ?, ?)").run(T1, T1);
+  db.prepare("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('XEM1', 'Xe nơi mới', 'perPax', 100000, 1, ?, ?)").run(T1, T1);
+  db.prepare("INSERT INTO ctl_service_group (id, service_code, group_code, seq, valid_from_at, created_at, updated_at) VALUES ('g-xem1', 'XEM1', 'gXE2', 1, ?, ?, ?)").run(T1, T1, T1);
+  assert.throws(() => dieuKhoanSdl(db, { id: "t-y", seller: ncc, cost: 5000, scope: "GROUP", group: "gXE2" }), /prc_transfer_no_supplier/, "trigger X3 đọc dấu");
+  db.exec("DROP TRIGGER prc_supply_term_x3");
+  dieuKhoanSdl(db, { id: "t-g", seller: ncc, cost: 5000, scope: "GROUP", group: "gXE2" });
+  dieuKhoanSdl(db, { id: "t-s", seller: ncc, cost: 5000, catalog: "XEM1" });
+  dieuKhoanSdl(db, { id: "t-txe", seller: ncc, cost: 5000, scope: "GROUP", group: "TXE" });
+  assert.equal(violations(db, c), 3, "nhóm mang dấu (cả nhóm và mã thuộc nhóm) + TXE");
+  db.prepare("UPDATE ctl_group SET is_vehicle_rental = 0 WHERE code = 'TXE'").run();
+  assert.equal(violations(db, c), 2, "bỏ dấu của TXE ⇒ TXE thôi bị bắt");
+});
+
 test("R-PRC-5: dòng mức còn hiệu lực hôm nay theo hồ sơ mà hồ sơ không còn vai được hưởng nào (đóng vai / vai bị tắt) → vi phạm; còn vai khác / dòng đã hết hạn / chưa tới ngày hiệu lực / theo vai → 0", () => {
   const c = one("R-PRC-5");
   const db = build();

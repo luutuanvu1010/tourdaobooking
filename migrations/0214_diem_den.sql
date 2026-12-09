@@ -45,3 +45,63 @@ END;
 
 CREATE VIEW v_loc_destination AS
   SELECT code, name, active, is_default, brand_line, tagline FROM loc_destination;
+
+-- ===== Task 2 (ADR-0253 Đ2.1–Đ2.3, Đ2.7): nhóm dịch vụ và địa điểm thuộc điểm đến; dấu «nhóm thuê xe» =========================================
+-- Cột mới bắt buộc, DEFAULT là mã gieo viết hằng (SQLite đòi DEFAULT hằng; ALTER … ADD COLUMN có DEFAULT khác NULL thì không kèm được khoá ngoại) — mọi dòng
+-- đang có mang Khánh Hoà; bài cũ chèn thẳng không nêu cột vẫn chạy. «Mã có thật» kiểm bằng trigger đọc view công bố v_loc_destination (cạnh catalog → locations
+-- chỉ tầng SQL, chủ cho phép 9/12/2026). Điểm đến đang TẮT vẫn gán được (trang ghép mục 5: chuẩn bị xong rồi mới bật).
+ALTER TABLE ctl_group ADD COLUMN destination_code TEXT NOT NULL DEFAULT 'DD_KQHWMTRA';
+ALTER TABLE ctl_group ADD COLUMN is_vehicle_rental INTEGER NOT NULL DEFAULT 0 CHECK (is_vehicle_rental IN (0, 1));
+ALTER TABLE loc_location ADD COLUMN destination_code TEXT NOT NULL DEFAULT 'DD_KQHWMTRA';
+
+-- Đ2.7: nhóm Thuê xe gieo từ 0055 mang dấu (thay so mã ở ba nơi của luật X3).
+UPDATE ctl_group SET is_vehicle_rental = 1 WHERE code = 'TXE';
+
+CREATE TRIGGER ctl_group_destination_co_that_ins BEFORE INSERT ON ctl_group
+WHEN NOT EXISTS (SELECT 1 FROM v_loc_destination d WHERE d.code = NEW.destination_code)
+BEGIN
+  SELECT RAISE(ABORT, 'ctl_group_destination_co_that: điểm đến của nhóm không có trong danh sách điểm đến.');
+END;
+CREATE TRIGGER ctl_group_destination_co_that_upd BEFORE UPDATE OF destination_code ON ctl_group
+WHEN NOT EXISTS (SELECT 1 FROM v_loc_destination d WHERE d.code = NEW.destination_code)
+BEGIN
+  SELECT RAISE(ABORT, 'ctl_group_destination_co_that: điểm đến của nhóm không có trong danh sách điểm đến.');
+END;
+CREATE TRIGGER loc_location_destination_co_that_ins BEFORE INSERT ON loc_location
+WHEN NOT EXISTS (SELECT 1 FROM v_loc_destination d WHERE d.code = NEW.destination_code)
+BEGIN
+  SELECT RAISE(ABORT, 'loc_location_destination_co_that: điểm đến của địa điểm không có trong danh sách điểm đến.');
+END;
+CREATE TRIGGER loc_location_destination_co_that_upd BEFORE UPDATE OF destination_code ON loc_location
+WHEN NOT EXISTS (SELECT 1 FROM v_loc_destination d WHERE d.code = NEW.destination_code)
+BEGIN
+  SELECT RAISE(ABORT, 'loc_location_destination_co_that: điểm đến của địa điểm không có trong danh sách điểm đến.');
+END;
+
+-- Đ2.2: tên nhóm đang bật không trùng TRONG MỘT điểm đến (thay chỉ mục 0055).
+DROP INDEX ctl_group_name_active;
+CREATE UNIQUE INDEX ctl_group_dest_name_active ON ctl_group (destination_code, name) WHERE active = 1;
+
+-- Đ2.3: điểm đến của một dịch vụ = điểm đến của nhóm HIỆN HÀNH (v_ctl_service_group, kể cả nhóm đã tắt); chưa xếp nhóm / Chưa phân loại ⇒ điểm đến mặc định
+-- (tìm bằng cờ). MỘT nguồn duy nhất — không nơi nào tự nối nhóm với điểm đến. Mỗi dịch vụ của catalog_item đúng một dòng.
+CREATE VIEW v_ctl_service_destination AS
+  SELECT i.code AS catalog_code,
+         COALESCE(g.destination_code, (SELECT d.code FROM v_loc_destination d WHERE d.is_default = 1)) AS destination_code
+  FROM catalog_item i
+  LEFT JOIN v_ctl_service_group sg ON sg.catalog_code = i.code
+  LEFT JOIN ctl_group g ON g.code = sg.group_code;
+
+-- Đ2.7: dấu «nhóm thuê xe» công bố cho module khác (trigger của pricing, orders, bất biến R-PRC-4 không đọc thẳng ctl_group). Không xét nhóm đang bật hay tắt
+-- (cùng nghĩa so mã 'TXE' cũ).
+CREATE VIEW v_ctl_vehicle_rental_group AS
+  SELECT code AS group_code FROM ctl_group WHERE is_vehicle_rental = 1;
+CREATE VIEW v_ctl_vehicle_rental_service AS
+  SELECT sg.catalog_code FROM v_ctl_service_group sg JOIN ctl_group g ON g.code = sg.group_code WHERE g.is_vehicle_rental = 1;
+
+-- Luật X3 (ADR-0057, ADR-0078 mục 4; trigger gốc ở 0090): giữ NGHĨA, đổi cách nhận ra nhóm Thuê xe — đọc dấu qua view thay cho so mã. Hai nhánh như cũ:
+-- điều khoản theo nhóm mang dấu, hoặc theo mã dịch vụ đang thuộc nhóm mang dấu.
+DROP TRIGGER prc_supply_term_x3;
+CREATE TRIGGER prc_supply_term_x3 BEFORE INSERT ON prc_supply_term
+WHEN NEW.supplier_party_id IS NOT NULL AND (EXISTS (SELECT 1 FROM v_ctl_vehicle_rental_group v WHERE v.group_code = NEW.group_code)
+  OR EXISTS (SELECT 1 FROM v_ctl_vehicle_rental_service s WHERE s.catalog_code = NEW.catalog_code))
+BEGIN SELECT RAISE(ABORT, 'prc_transfer_no_supplier: dịch vụ nhóm Thuê xe không ghi nhà cung cấp mua lại (luật X3)'); END;
