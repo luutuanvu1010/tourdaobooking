@@ -130,9 +130,11 @@ const HUONG_CUA_HO_SO = defineSql("pricing", "beneficiary_of_party",
    WHERE l.id = ?1 AND EXISTS (SELECT 1 FROM v_pty_open_role r JOIN prc_beneficiary_role b ON b.role_type_code = r.role_type_code AND b.active = 1 WHERE r.party_id = l.id)`);
 const NHOM_CUA = defineSql("pricing", "groups_of", "SELECT catalog_code, group_code FROM v_ctl_service_group WHERE catalog_code IN (SELECT value FROM json_each(?1))");
 // ?1 đã thoát ký tự đặc biệt của LIKE và cắt ≤ 48 byte (phần giữa của mauLikeChua ở nơi gọi); rỗng = không lọc theo tên.
+// ?2 = mã loại được hưởng KHÔNG tính khi xét «có vai được hưởng» ('' = tính mọi loại). Người không có party.view truyền `LD_MUA_MOI` (sửa sau kiểm độc lập bản 3, ADR-0250 Đ6):
+// hồ sơ mà mọi vai được hưởng đang mở chỉ là «Khách lẻ» (khách mua lẻ người khác lập) không ra; hồ sơ còn mang loại đối tác khác vẫn ra như trước bản 3.
 const TIM_HUONG = defineSql("pricing", "find_beneficiaries",
   `SELECT l.id, l.display_name, l.party_kind FROM v_pty_party_label l
-   WHERE l.active = 1 AND EXISTS (SELECT 1 FROM v_pty_open_role r JOIN prc_beneficiary_role b ON b.role_type_code = r.role_type_code AND b.active = 1 WHERE r.party_id = l.id)
+   WHERE l.active = 1 AND EXISTS (SELECT 1 FROM v_pty_open_role r JOIN prc_beneficiary_role b ON b.role_type_code = r.role_type_code AND b.active = 1 WHERE r.party_id = l.id AND r.role_type_code <> ?2)
      AND (?1 = '' OR l.display_name LIKE '%' || ?1 || '%' ESCAPE '\\') ORDER BY l.display_name LIMIT 20`);
 // Việc 3 (kế hoạch 16 việc, 21/11/2026): tìm người hưởng theo SỐ ĐIỆN THOẠI. ?1 = mảng JSON id hồ sơ do parties trả theo số liên hệ đang mở (`findPartiesByPhone` —
 // pricing không đọc bảng liên hệ); giữ ĐÚNG hai điều kiện của TIM_HUONG (hồ sơ còn dùng + mang vai được hưởng đang bật). Không trả liên hệ.
@@ -330,7 +332,7 @@ export const huongCuaHoSo = async (db: D1Database, partyId: string): Promise<{ p
 };
 export const groupsOf = async (db: D1Database, codes: readonly string[]): Promise<Map<string, string | null>> =>
   new Map((await db.prepare(NHOM_CUA).bind(JSON.stringify(codes)).all<{ catalog_code: string; group_code: string | null }>()).results.map((r) => [r.catalog_code, r.group_code]));
-export const findBeneficiaries = async (db: D1Database, q: string) => (await db.prepare(TIM_HUONG).bind(q).all<{ id: string; display_name: string; party_kind: "PERSON" | "ORGANIZATION" }>()).results;
+export const findBeneficiaries = async (db: D1Database, q: string, /** mã loại không tính là «được hưởng» khi tìm; '' = mọi loại */ boLoai = "") => (await db.prepare(TIM_HUONG).bind(q, boLoai).all<{ id: string; display_name: string; party_kind: "PERSON" | "ORGANIZATION" }>()).results;
 export const findBeneficiariesAmong = async (db: D1Database, partyIds: readonly string[]) =>
   partyIds.length ? (await db.prepare(TIM_HUONG_TRONG).bind(JSON.stringify(partyIds)).all<{ id: string; display_name: string; party_kind: "PERSON" | "ORGANIZATION" }>()).results : [];
 export const suppliers = async (db: D1Database) => (await db.prepare(NHA_CUNG_CAP).all<{ id: string; display_name: string }>()).results;

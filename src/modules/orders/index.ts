@@ -2351,8 +2351,9 @@ export const ordersModule: AppModule = {
       const parsed = validateBookerChange(await readJson(request));
       if (!parsed.ok) return error(400, "invalid_input", parsed.message);
       const v = parsed.value;
-      // ADR-0250 Đ3: «Đổi khách» không còn lối bỏ gắn — bên đặt mới phải là đối tác (người không giữ quyền Đối tác; tài khoản Đối tác đi đường cũ như ở lệnh lưu).
-      if (v.booker.kind === "none" && !holdsPartner(staff)) return THIEU_DOI_TAC();
+      // ADR-0250 Đ3: «Đổi khách» không còn lối bỏ gắn — với MỌI người gọi, kể cả tài khoản lai Bán hàng + Đối tác (sửa sau kiểm độc lập bản 3). Tài khoản Đối tác thuần không có
+      // `order.trip.edit` nên không tới đây; luật «lưu» của Đ3 (chỉ áp người không giữ quyền Đối tác) không áp cho route này.
+      if (v.booker.kind === "none") return THIEU_DOI_TAC();
       // K1 (lời chủ 2026-10-09): tài khoản giữ quyền Đối tác (kể cả lai, qua ô `order.trip.edit`) không tự chọn đại lý / cộng tác viên khác — văn phòng lập hộ. Đường này
       // KHÔNG ép bên đặt (đổi khách là việc của người sửa đơn) và không có 409 chưa gắn hồ sơ: chỉ luật 403, đứng TRƯỚC mọi đọc / ghi khác.
       const cam = await chanBenDatDoiTac(env.DB, staff, v.booker, meta.bookerPartyId);

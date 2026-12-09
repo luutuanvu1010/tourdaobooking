@@ -1449,7 +1449,7 @@ export const pricingModule: AppModule = {
       // Câu SQL tự bọc '%' || ?1 || '%': đưa vào phần giữa của mauLikeChua (≤ 48 byte) để cả mẫu ≤ 50 byte (D1 từ chối quá giới hạn).
       const rows = so
         ? await findBeneficiariesAmong(env.DB, (await findPartiesByPhone(env.DB, so, vnToday(new Date()))).map((p) => p.id))
-        : await findBeneficiaries(env.DB, mauLikeChua(q).slice(1, -1));
+        : await findBeneficiaries(env.DB, mauLikeChua(q).slice(1, -1), can(staff, "party.view") ? "" : LOAI_NGUOI_MUA_MOI); // sửa sau kiểm độc lập bản 3: không lộ khách mua lẻ cho người không xem được hồ sơ (ADR-0250 Đ6)
       // ADR-0250 lát B: tìm theo số (chỉ người có party.view — `soTimDoiTac`) ⇒ thêm hồ sơ cá nhân trùng số CHƯA là đối tác mà lô lưu đơn SẼ gắn được «Khách lẻ» — cùng luật thuần
       // `xetBenDat` của parties mà `resolveBooker` (orders) dùng, để màn không hứa «sẽ thành đối tác khi lưu» rồi lưu ra 409. Chỉ mã và tên.
       const daLa = new Set(rows.map((r) => r.id));

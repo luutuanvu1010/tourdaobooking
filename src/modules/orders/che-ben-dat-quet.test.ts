@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { A, ADM, H, INTERN, inDays, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
+import { A, ADM, H, INTERN, LAI, inDays, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
 
 type W = ReturnType<typeof setup>;
 const TEN = "Bà Tư Bí Mật";
@@ -82,4 +82,43 @@ test("tĩnh: mọi phản hồi OrderResponse / MoneyEditResponse / OrderDetailR
     }
   }
   assert.ok(dem >= 15, `quét được ${dem} phản hồi — ít bất thường, bài có thể đã hỏng`);
+});
+
+// Sửa sau kiểm độc lập bản 3 (phát hiện CAO): ô tìm đối tác `GET /api/pricing/nguoi-huong` không được trả cho người KHÔNG có `party.view` (Thực tập) hồ sơ mà mọi vai được hưởng
+// đang mở chỉ là «Khách lẻ» (`LD_MUA_MOI`) — đó là tên khách mua lẻ người khác lập, điều ADR-0250 Đ6 che. Hồ sơ mang loại đối tác khác (đại lý) vẫn hiện như trước bản 3.
+test("ô tìm đối tác — Thực tập không thấy khách mua lẻ (chỉ «Khách lẻ»); Bán hàng thấy; đại lý vẫn hiện với Thực tập", async () => {
+  const w = setup();
+  w.gieoCapNguoiMuaMoi();
+  const r = await w.call("POST", "/api/orders", { as: A, body: than({ newBooker: { fullName: "Nguyen Van Mua", phone: "0905777888" } }) });
+  assert.equal(r.status, 201, r.text);
+  const khach = benDat(w, r.json.order.id as string);
+  const NOW = "2026-10-01T00:00:00.000Z";
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-nguyen-dl', 'ORGANIZATION', 'Nguyen Travel Đại Lý', 1, ?, ?)").run(NOW, NOW);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-nguyen-dl', 'pty-nguyen-dl', 'COLLABORATOR', '2026-01-01', ?, ?)").run(NOW, NOW);
+  const tim = async (as: string) => {
+    const t = await w.call("GET", `/api/pricing/nguoi-huong?q=${encodeURIComponent("Nguyen")}`, { as });
+    assert.equal(t.status, 200, t.text);
+    return { ids: (t.json.ketQua as { partyId: string }[]).map((x) => x.partyId).sort(), text: t.text };
+  };
+  const tt = await tim(INTERN);
+  assert.ok(!tt.ids.includes(khach), `Thực tập thấy khách mua lẻ: ${tt.text}`);
+  assert.doesNotMatch(tt.text, /Nguyen Van Mua/);
+  assert.ok(tt.ids.includes("pty-nguyen-dl"), `đại lý phải hiện với Thực tập: ${tt.text}`);
+  const bh = await tim(A);
+  assert.deepEqual(bh.ids, [khach, "pty-nguyen-dl"].sort(), "Bán hàng (party.view) giữ nguyên: thấy cả hai");
+});
+
+// Sửa sau kiểm độc lập bản 3 (phát hiện THẤP/TRUNG): ADR-0250 Đ3 «Đổi khách … không còn lối bỏ gắn» — với MỌI người gọi, kể cả tài khoản lai Bán hàng + Đối tác.
+test("«Đổi khách» — tài khoản lai Bán hàng + Đối tác gửi bookerPartyId: null ⇒ 400 «Chọn đối tác cho đơn.», bên đặt giữ nguyên", async () => {
+  const w = setup();
+  w.gieoCapNguoiMuaMoi();
+  const r = await w.call("POST", "/api/orders", { as: LAI, body: than({ newBooker: { fullName: "Khách Của Lai", phone: "0905999111" } }) });
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id as string;
+  const truoc = benDat(w, id);
+  assert.ok(truoc, "nháp của tài khoản lai có bên đặt");
+  const d = await w.call("PUT", `/api/orders/${id}/booker`, { as: LAI, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: null, expectedUpdatedAt: capNhat(w, id) } });
+  assert.equal(d.status, 400, d.text);
+  assert.match(d.text, /Chọn đối tác cho đơn\./);
+  assert.equal(benDat(w, id), truoc, "bên đặt giữ nguyên");
 });
