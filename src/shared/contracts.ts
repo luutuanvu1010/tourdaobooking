@@ -3608,7 +3608,11 @@ export interface MucTaDto {
 }
 /** Mức TA gắn RIÊNG cho một hồ sơ (ADR-0138), đang hoặc sắp hiệu lực. Chỉ mã, tên hồ sơ, tên mức, ngày — không SĐT/email. */
 export interface GanRiengDto { id: string; partyId: string; ten: string; muc: string; tenMuc: string; tuNgay: string; denNgay: string | null }
-export interface MucTaListResponse { homNay: string; muc: MucTaDto[]; loai: { code: string; ten: string }[]; ganRieng: GanRiengDto[] }
+export interface MucTaListResponse {
+  homNay: string; muc: MucTaDto[]; loai: { code: string; ten: string }[]; ganRieng: GanRiengDto[];
+  /** ADR-0250 Đ1: loại «Khách lẻ» (người mua mới) chưa gán cấp hôm nay, hoặc cấp của nó chưa có mức «mọi dịch vụ» đang hiệu lực — màn Cấp độ đại lý hiện câu nhắc (cùng điều kiện R-PRC-MM1). */
+  nhacNguoiMuaMoi: boolean;
+}
 export interface MucTaResponse { muc: MucTaDto }
 /**
  * Giới hạn nhập mức hoa hồng (ADR-0161 Đ3): `GET`/`POST /api/pricing/gioi-han-nhap`. `tranTyLeBp` = trần phần trăm khi nhập (phần vạn, 5000 = 50%); `buocTien` = bước số tiền (đồng);

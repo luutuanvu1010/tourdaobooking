@@ -732,3 +732,11 @@ export const CAU_CHON_NGAY_BAT_DAU = "Chọn ngày bắt đầu.";
 /** Câu dưới ô «Từ»: cấp cũ ngừng đến hết ngày trước ngày bắt đầu; ngày chưa hợp lệ thì để trống. */
 export const cauCapCuSeNgung = (tenCapCu: string, tuNgay: string): string =>
   /^\d{4}-\d{2}-\d{2}$/.test(tuNgay) ? `Cấp cũ ${tenCapCu} sẽ ngừng, đến hết ${ngayDayDu(addDays(tuNgay, -1))}.` : "";
+
+/**
+ * ADR-0250 «Chữ trên màn» câu 3: câu nhắc ở màn Cấp độ đại lý khi máy chủ báo `nhacNguoiMuaMoi` (loại người mua mới chưa gán cấp, hoặc cấp chưa có mức «mọi dịch vụ»). `ten` = tên HIỆN
+ * TẠI của loại (đổi tên được — ADR-0250 Đ1); câu đã duyệt dùng tên gieo «Khách lẻ». Chữ «Loại» đầu câu đã duyệt thay bằng «Vai trò» theo bảng từ (trang Hoa hồng: «loại» = «vai trò»,
+ * chủ 2026-11-01) — cùng cách phán quyết B3-R17.
+ */
+export const cauNhacNguoiMuaMoi = (ten: string): string =>
+  `Vai trò «${ten}» chưa được gán cấp, hoặc cấp của nó chưa có mức cho mọi dịch vụ. Đơn của người mua mới sẽ bị giữ ở bước «Khách đã trả đủ».`;

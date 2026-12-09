@@ -18,6 +18,7 @@ import { gieoMocXep } from "../tests/audit/gieo-vc.mjs";
 import { gieoLyDoHuy } from "../tests/audit/huy-don.mjs";
 import { gieoDongTienKhop } from "../tests/audit/dong-tien.mjs";
 import { gieoBanChup } from "../tests/audit/gieo-ban-chup.mjs";
+import { CAU_GIEO_CAP_NGUOI_MUA_MOI } from "../tests/audit/gieo-cap-mua-moi.mjs";
 
 interface Check {
   code: string;
@@ -175,6 +176,8 @@ test("dữ liệu khoẻ: MỌI kiểm (N1 và dispatch) chạy được trên s
   const db = build();
   // ADR-0185 Đ3: tài khoản lai kiểu cũ s-lai (giữ Đối tác, hồ sơ không còn vai trò đối tác) ĐÚNG là vi phạm R-LC-1c — dữ liệu khoẻ là dữ liệu đã soát: đóng dòng Đối tác.
   db.exec("UPDATE stf_permission SET valid_to_at = valid_from_at WHERE staff_id = 's-lai' AND permission_type_code = 'PARTNER'");
+  // ADR-0250 Đ1 (R-PRC-MM1): dữ liệu khoẻ có cấp và mức «mọi dịch vụ» cho loại «Khách lẻ» — như runbook (Kế toán gán ngay sau khi áp 0208); cùng câu gieo với khung thử và e2e.
+  db.exec(CAU_GIEO_CAP_NGUOI_MUA_MOI);
   withHandler(db, "pty-s-an", "o-1");
   withHandler(db, "pty-s-admin", "o-2");
   assert.deepEqual(CHECKS.map((c) => [c.code, c.what, violations(db, c)]).filter((r) => r[2] !== 0), []);
@@ -6263,4 +6266,70 @@ test("R-TIEN-1: giá dịch vụ số lẻ có từ trước migration 0202 là 
   db.exec("DROP TRIGGER catalog_item_money_integer_insert"); // dựng dòng «có từ trước migration»
   dv("TIEN-LE", 450000.5);
   assert.deepEqual(ks.filter((c) => violations(db, c) !== 0).map((c) => c.what), ["tiền là số nguyên đồng: catalog_item (price_adult, price_child, price_senior, price_infant)"]);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// ADR-0250 Đ4, Đ6, Đ1 (kế hoạch bản 3, Task 8): ba luật kiểm dữ liệu mới. R-ORD-BD1 (lỗi): đơn xác nhận TỪ mốc `ord_audit_cutoff` 'R-ORD-BD1' (gieo ở 0208) mà dấu «đơn đối tác»
+// khác 1 hoặc không có bên đặt; thiếu mốc cũng tính lỗi. R-PTY-SDT1 (cảnh báo): hai hồ sơ cá nhân đang dùng, chưa gộp, không ở Thùng rác, cùng số chính đang mở (ADR-0098 Đ6).
+// R-PRC-MM1 (cảnh báo): loại «Khách lẻ» chưa gán cấp hôm nay, hoặc cấp của nó không có mức phạm vi «mọi dịch vụ» đang hiệu lực (cùng điều kiện với cờ `nhacNguoiMuaMoi` của màn Cấp độ đại lý).
+// ---------------------------------------------------------------------------------------------------------------------
+test("R-ORD-BD1 (ADR-0250 Đ4): đơn xác nhận từ mốc mà dấu khác 1 hoặc không bên đặt → đếm; đơn trước mốc, đơn nháp, đơn đúng → không; thiếu mốc → 1", () => {
+  const c = one("R-ORD-BD1");
+  assert.equal(c.level, "fail");
+  const db = build();
+  assert.equal(violations(db, c), 0, "dữ liệu khoẻ");
+  db.exec(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-bd', 'PERSON', 'Bên Đặt', 1, '${T1}', '${T1}')`);
+  const sau = new Date(Date.now() + 3600e3).toISOString();
+  const don = (id: string, status: string, luc: string | null, ben: string | null, dau: number | null) =>
+    db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, booker_party_id, booker_partner_snapshot, confirmed_at, created_at, updated_at)
+      VALUES (?, ?, 's-an', ?, 'K', '0900000009', ?, ?, ?, ?, ?)`).run(id, `TD-${id}`, status, ben, dau, luc, luc ?? T1, luc ?? T1);
+  don("bd-dung", "confirmed", sau, "pty-bd", 1);
+  don("bd-nhap", "draft", null, null, null);
+  don("bd-cu", "confirmed", "2026-01-01T00:00:00.000Z", null, 0); // trước mốc: đơn khách lẻ kiểu cũ hợp lệ
+  assert.equal(violations(db, c), 0, "đơn đúng, nháp, đơn trước mốc không đếm");
+  don("bd-dau0", "confirmed", sau, "pty-bd", 0);
+  don("bd-khong-ben", "cancelled", sau, null, 1);
+  assert.equal(violations(db, c), 2, "dấu 0, và không bên đặt (kể cả đơn đã huỷ sau xác nhận)");
+  db.exec("DROP TRIGGER ord_audit_cutoff_no_delete"); // dựng dữ liệu «mốc bị mất» (trigger chỉ-thêm chặn trước)
+  db.exec("DELETE FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1'");
+  assert.ok(violations(db, c) >= 1, "thiếu mốc ⇒ lỗi, không im lặng xanh");
+});
+
+test("R-PTY-SDT1 (ADR-0250 Đ6): hai hồ sơ cá nhân đang dùng cùng số chính → đếm một số; đã gộp / đã ngưng / số đã đóng / số phụ → không", () => {
+  const c = one("R-PTY-SDT1");
+  assert.equal(c.level, "warn");
+  const db = build();
+  const base = violations(db, c);
+  const hs = (id: string, active = 1, gop: string | null = null) => {
+    db.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, merged_into_id, created_at, updated_at) VALUES (?, 'PERSON', ?, ?, ?, ?, ?)").run(id, id, active, gop, T1, T1);
+  };
+  const so = (id: string, partyId: string, chinh = 1, dong: string | null = null) =>
+    db.prepare(`INSERT INTO pty_contact_point (id, party_id, contact_kind_code, value, value_normalized, is_primary, valid_from_date, valid_to_date, created_at, updated_at)
+      VALUES (?, ?, 'PHONE', '0905777000', '0905777000', ?, '2026-01-01', ?, ?, ?)`).run(id, partyId, chinh, dong, T1, T1);
+  hs("sdt-a"); so("c-a", "sdt-a");
+  hs("sdt-b"); so("c-b", "sdt-b", 0); // số phụ
+  hs("sdt-gop"); so("c-gop", "sdt-gop");
+  db.prepare("UPDATE pty_party SET merged_into_id = 'sdt-a', active = 0, merged_at = ? WHERE id = 'sdt-gop'").run(T2); // gộp hợp lệ: kèm ngưng dùng và mốc gộp
+  hs("sdt-ngung", 0); so("c-ngung", "sdt-ngung");
+  hs("sdt-dong"); so("c-dong", "sdt-dong", 1, "2026-02-01");
+  assert.equal(violations(db, c), base, "chỉ một hồ sơ đang dùng mang số chính này");
+  hs("sdt-c"); so("c-c", "sdt-c");
+  assert.equal(violations(db, c), base + 1, "hai hồ sơ đang dùng cùng số chính");
+});
+
+test("R-PRC-MM1 (ADR-0250 Đ1): «Khách lẻ» chưa gán cấp → 1; gán cấp chưa có mức «mọi dịch vụ» → 1; có mức «mọi dịch vụ» đang hiệu lực → 0; mức đã đóng → 1", () => {
+  const c = one("R-PRC-MM1");
+  assert.equal(c.level, "warn");
+  const db = build();
+  assert.equal(violations(db, c), 1, "migration không gieo cấp");
+  db.exec(`INSERT INTO prc_rate_tier (code, name, name_key, created_at, updated_at) VALUES ('MT_MUAMOI', 'Cấp sáu', 'cap sau', '${T1}', '${T1}')`);
+  db.exec(`INSERT INTO prc_role_tier (id, role_type_code, tier_code, valid_from_date, created_at, updated_at) VALUES ('g-mm', 'LD_MUA_MOI', 'MT_MUAMOI', '2020-01-01', '${T1}', '${T1}')`);
+  assert.equal(violations(db, c), 1, "có cấp nhưng chưa có mức");
+  db.exec(`INSERT INTO prc_commission_rule (id, target_tier_code, scope, catalog_code, group_code, kind, rate_bp, valid_from_date, created_at, updated_at)
+    VALUES ('m-dv', 'MT_MUAMOI', 'SERVICE', 'ZH1', NULL, 'RATE', 500, '2020-01-01', '${T1}', '${T1}')`);
+  assert.equal(violations(db, c), 1, "mức theo một dịch vụ không đủ");
+  db.exec(`INSERT INTO prc_commission_rule (id, target_tier_code, scope, kind, rate_bp, valid_from_date, created_at, updated_at) VALUES ('m-all', 'MT_MUAMOI', 'ALL', 'RATE', 0, '2020-01-01', '${T1}', '${T1}')`);
+  assert.equal(violations(db, c), 0, "mức 0 % «mọi dịch vụ» cũng là một mức");
+  db.exec(`UPDATE prc_commission_rule SET valid_to_date = '2021-01-01' WHERE id = 'm-all'`);
+  assert.equal(violations(db, c), 1, "mức đã đóng");
 });

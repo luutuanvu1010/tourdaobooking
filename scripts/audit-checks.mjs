@@ -2646,6 +2646,43 @@ export const CHECKS = [
     level: "fail",
     note: "ADR-0146 Đ1: loại bị tắt khi còn luật bán — Đối tác loại đó để trống bên đặt là luật mất tác dụng; kết thúc luật hoặc bật lại loại (trình chủ dự án, không tự sửa dữ liệu)",
   },
+  // ---- ADR-0250 (mọi đơn mới có một đối tác đứng tên; kế hoạch bản 3 Task 8). Ba mã mới, đã grep trước khi đặt: chưa dùng. ----
+  {
+    // R-ORD-BD1 (Đ4): đơn xác nhận TỪ mốc 'R-ORD-BD1' (0208 gieo lúc áp) mà dấu «đơn đối tác» khác 1 hoặc không có bên đặt. Trigger gác dấu và vế «bên đặt là đối tác» của câu
+    // xác nhận (ORDER_CONFIRM) là đường chặn thứ nhất; kiểm này bắt đơn lọt qua (Worker hoàn tác về bản cũ, SQL tay). Đơn trước mốc là đơn «khách lẻ» kiểu cũ — hợp lệ.
+    // Thiếu mốc thì tính một lỗi (khuôn R-ORD-T1: viết bằng `NOT EXISTS`, không `CASE … END)`).
+    code: "R-ORD-BD1",
+    what: "đơn xác nhận từ mốc phát hành ADR-0250 mà dấu «đơn đối tác» khác 1 hoặc không có bên đặt (mốc thiếu cũng tính lỗi)",
+    sql: `SELECT (SELECT count(*) FROM orders o WHERE o.confirmed_at IS NOT NULL
+        AND julianday(o.confirmed_at) >= julianday((SELECT cutoff_at FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1'))
+        AND (o.booker_party_id IS NULL OR o.booker_partner_snapshot IS NOT 1))
+      + (SELECT NOT EXISTS (SELECT 1 FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1'))`,
+    level: "fail",
+    note: "ADR-0250 Đ3, Đ4: đơn mới phải có đối tác — trình chủ dự án, không tự sửa dữ liệu; Worker không được hoàn tác về bản trước ADR-0250 sau khi đã áp migration 0208",
+  },
+  {
+    // R-PTY-SDT1 (Đ6, thay mã R-PTY-7 của ADR-0098 Đ6 đã bị luật khác dùng): hai hồ sơ CÁ NHÂN đang dùng, chưa gộp, không ở Thùng rác, cùng số CHÍNH đang mở. Lô lưu đơn tra
+    // trùng theo số trước khi tạo (ADR-0098 Đ1, Đ5) nhưng Danh bạ chưa chặn tạo trùng (Đ7 chưa làm) — cảnh báo để văn phòng gộp. Đếm theo SỐ.
+    code: "R-PTY-SDT1",
+    what: "số điện thoại chính đang mở thuộc từ hai hồ sơ cá nhân đang dùng (chưa gộp, không ở Thùng rác) trở lên",
+    sql: `SELECT count(*) FROM (SELECT c.value_normalized FROM pty_contact_point c JOIN pty_party p ON p.id = c.party_id
+        WHERE c.contact_kind_code = 'PHONE' AND c.is_primary = 1 AND c.valid_to_date IS NULL AND c.value_normalized IS NOT NULL
+          AND p.party_kind = 'PERSON' AND p.active = 1 AND p.merged_into_id IS NULL AND p.id NOT IN (SELECT x.party_id FROM v_pty_party_trash x)
+        GROUP BY c.value_normalized HAVING count(DISTINCT p.id) > 1)`,
+    level: "warn",
+    note: "cảnh báo, không chặn phát hành (ADR-0098 Đ6, ADR-0250 Đ6): văn phòng xem lại và gộp hồ sơ trùng ở Danh bạ — lưu đơn với số này sẽ hỏi chọn một hồ sơ",
+  },
+  {
+    // R-PRC-MM1 (Đ1): loại «Khách lẻ» (LD_MUA_MOI) phải có cấp gán hôm nay VÀ cấp đó có mức phạm vi «mọi dịch vụ» đang hiệu lực (0 % cũng là một mức). Thiếu thì đơn của người mua
+    // mới kẹt ở bước «Khách đã trả đủ». CÙNG điều kiện với cờ `nhacNguoiMuaMoi` của `GET /api/pricing/muc-ta` (hai cách viết, một bài cho cả hai: loai-nguoi-mua-moi.test.ts + bài này).
+    code: "R-PRC-MM1",
+    what: "loại «Khách lẻ» (người mua mới) chưa được gán cấp hôm nay, hoặc cấp của nó không có mức hoa hồng phạm vi «mọi dịch vụ» đang hiệu lực",
+    sql: `SELECT NOT EXISTS (SELECT 1 FROM prc_role_tier g JOIN prc_commission_rule r ON r.target_tier_code = g.tier_code AND r.scope = 'ALL' AND ${CHUA_HUY("r")}
+        AND r.valid_from_date <= ${HOM_NAY_VN} AND ${CHUA_HET_HAN("r")}
+      WHERE g.role_type_code = 'LD_MUA_MOI' AND ${CHUA_HUY("g")} AND g.valid_from_date <= ${HOM_NAY_VN} AND ${CHUA_HET_HAN("g")})`,
+    level: "warn",
+    note: "cảnh báo (ADR-0250 Đ1, mục Triển khai): Kế toán gán loại «Khách lẻ» vào một cấp ở màn Cấp độ đại lý và đặt mức «mọi dịch vụ» cho cấp đó, rồi mới tắt bảo trì",
+  },
   {
     // R-ORD-T1 (đặc tả §9 sau kiểm độc lập N4): MỖI dòng dịch vụ của đơn đã xác nhận, xác nhận TỪ (mốc + 60 phút) trở đi, phải có ĐÚNG MỘT bản chụp hiện hành. Mốc = lúc áp migration
     // (bảng `ord_audit_cutoff`), KHÔNG suy từ bản chụp đầu — cách cũ tự tắt khi mã chụp không bao giờ chạy. 60 phút che quãng migration → deploy của runbook và lúc bản mới chưa lan tới

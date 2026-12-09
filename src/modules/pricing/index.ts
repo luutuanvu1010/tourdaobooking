@@ -17,6 +17,8 @@ import { coTheTimDoiTac } from "../../shared/hoa-hong-hien-thi";
 import { soTimDoiTac } from "../../shared/phan-doi-tac-hien-thi";
 import { can, holdsPartner, type PermissionHolder } from "../../shared/permissions";
 import { accountOfParty } from "../staff";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles";
+import { CAU_LOAI_CO_SAN as CAU_LOAI_CO_SAN_NEN_TANG, MA_LOAI_CO_SAN } from "../../shared/thung-rac-cau-hinh";
 import { route, type AppModule, type HoiDaChup } from "../../shared/router";
 import { CAU_X3_THUE_XE, NHAN_LY_DO_THIEU } from "../../shared/so-dai-ly-nhan";
 import { ngayDayDu, vnToday } from "../../shared/vn-date";
@@ -224,6 +226,15 @@ async function ganDuocKhachLe(db: D1Database, ai: PermissionHolder, ds: readonly
   return xet.flat();
 }
 
+/**
+ * ADR-0250 Đ1: loại «Khách lẻ» thiếu cấp hôm nay, hoặc cấp của nó không có mức phạm vi «mọi dịch vụ» hôm nay (0 % cũng là một mức). `gan` = gắn loại ↔ cấp còn hiệu lực hôm nay
+ * (`roleTiersOn`), `muc` = dòng mức còn hiệu lực hôm nay (`rulesOn`) — cả hai đã loại dòng huỷ. CÙNG điều kiện với luật kiểm dữ liệu R-PRC-MM1 (scripts/audit-checks.mjs).
+ */
+function thieuMucNguoiMuaMoi(gan: readonly { role_type_code: string; tier_code: string }[], muc: readonly { target_tier_code: string | null; scope: string }[]): boolean {
+  const cap = new Set(gan.filter((g) => g.role_type_code === LOAI_NGUOI_MUA_MOI).map((g) => g.tier_code));
+  return !muc.some((r) => r.target_tier_code !== null && cap.has(r.target_tier_code) && r.scope === "ALL");
+}
+
 function loiBang(e: unknown): Response | null {
   const m = e instanceof Error ? e.message : String(e);
   if (/\bprc_overlap:/.test(m)) return error(409, "prc_overlap", "Đã có mức / điều khoản cùng đối tượng, cùng phạm vi trong khoảng ngày này — đóng dòng cũ trước.");
@@ -379,6 +390,8 @@ const LOAI_KHONG_CO = () => error(404, "not_found", "Không tìm thấy vai trò
 async function doiTrangThaiLoai(db: D1Database, code: string, bat: boolean, staffId: string): Promise<Response> {
   const loai = MA_RE.test(code) ? (await loaiVaiChiTiet(db)).find((t) => t.code === code) : undefined;
   if (!loai || !loai.partnerLabel) return LOAI_KHONG_CO();
+  // ADR-0250 Đ1: loại «Khách lẻ» (người mua mới) không tắt được — tắt nó thì mọi đơn của người mua mới bị giữ. Câu của vai trò có sẵn (Thùng rác cấu hình).
+  if (!bat && code === LOAI_NGUOI_MUA_MOI) return error(409, MA_LOAI_CO_SAN, CAU_LOAI_CO_SAN_NEN_TANG);
   if (!bat) {
     // ADR-0146 Đ1: loại còn luật bán đang hoặc SẮP áp dụng thì không tắt được — CÙNG vị từ với kiểm định kỳ R-PRC-8 (luat-ban-repo.ts). Khe đua kiểm → ghi do R-PRC-8 bắt.
     const n = await demLuatBanChuaHetHan(db, code, vnToday(new Date()));
@@ -932,9 +945,10 @@ export const pricingModule: AppModule = {
     route("GET", "/api/pricing/muc-ta", "office", async ({ env, staff }) => {
       if (!can(staff, "partner.commission.view") || holdsPartner(staff)) return FORBIDDEN();
       const homNay = vnToday(new Date());
-      const [muc, vaiHuong, tenVai, ganRieng] = await Promise.all([docMucTa(env.DB, homNay), beneficiaryRoles(env.DB), tenLoaiVai(env.DB), partyTiersCurrent(env.DB, homNay)]);
+      const [muc, vaiHuong, tenVai, ganRieng, ganLoai, mucHomNay] = await Promise.all([docMucTa(env.DB, homNay), beneficiaryRoles(env.DB), tenLoaiVai(env.DB), partyTiersCurrent(env.DB, homNay), roleTiersOn(env.DB, homNay), rulesOn(env.DB, homNay)]);
       return json({ homNay, muc, loai: vaiHuong.map((code) => ({ code, ten: tenVai.get(code) ?? code })),
-        ganRieng: ganRieng.map((g) => ({ id: g.id, partyId: g.party_id, ten: g.party_name, muc: g.tier_code, tenMuc: g.tier_name, tuNgay: g.valid_from_date, denNgay: g.valid_to_date })) } satisfies MucTaListResponse);
+        ganRieng: ganRieng.map((g) => ({ id: g.id, partyId: g.party_id, ten: g.party_name, muc: g.tier_code, tenMuc: g.tier_name, tuNgay: g.valid_from_date, denNgay: g.valid_to_date })),
+        nhacNguoiMuaMoi: thieuMucNguoiMuaMoi(ganLoai, mucHomNay) } satisfies MucTaListResponse);
     }),
     route("POST", "/api/pricing/muc-ta", "office", async ({ env, request, staff }) => {
       if (!can(staff, "partner.commission.write") || holdsPartner(staff)) return FORBIDDEN();

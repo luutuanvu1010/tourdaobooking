@@ -16,7 +16,7 @@ import { LOAI_CO_DINH, MA_LOAI_GIAY_TO_RE, kiemLoaiGiayToMoi, kiemSuaLoaiGiayTo,
 import { OWNER_COMPANY_ROLE, thieuChoCongTyChu } from "../../shared/cong-ty-chu";
 import { capNghiTrung, chuanHoaTen } from "../../shared/ho-so-trung";
 import { nhanLoaiLienHe } from "../../shared/lien-he";
-import { vaiMoChoHoSoKhongTaiKhoan, type RoleCode } from "../../shared/roles";
+import { LOAI_NGUOI_MUA_MOI, vaiMoChoHoSoKhongTaiKhoan, type RoleCode } from "../../shared/roles";
 import { UUID_RE, error, intParam, mauLikeChua, json, kemLocation, readJson } from "../../shared/http";
 import { can, holdsPartner, type PermissionCode } from "../../shared/permissions";
 import { CAU_SO_HO_SO_SAI, chuanHoaSoHoSo, normalizePhone } from "../../shared/phone";
@@ -315,7 +315,8 @@ export async function loaiVaiChiTiet(db: D1Database): Promise<{ code: string; te
  */
 export async function vaiDangKyDuoc(db: D1Database): Promise<{ ma: string; ten: string; nhom: string; laLoaiDoiTac: boolean }[]> {
   return (await listRoleTypes(db))
-    .filter((t) => t.active === 1 && (t.role_group === "EXTERNAL" || t.partnerLabel))
+    // ADR-0250 Đ1 (sửa ADR-0212 Đ1): loại «Khách lẻ» (`LOAI_NGUOI_MUA_MOI`) chỉ sinh trong lô lưu đơn — không bao giờ mở đăng ký công khai.
+    .filter((t) => t.active === 1 && (t.role_group === "EXTERNAL" || t.partnerLabel) && t.code !== LOAI_NGUOI_MUA_MOI)
     .map((t) => ({ ma: t.code, ten: t.name, nhom: t.role_group, laLoaiDoiTac: t.partnerLabel }));
 }
 /** CÂU CHƯA CHẠY: thêm một loại đối tác (nhóm OTHER, nhãn, đang dùng) — pricing gộp vào cùng `db.batch()` với dòng danh sách được hưởng và nhật ký. Chỉ module parties ghi `pty_role_type`. */

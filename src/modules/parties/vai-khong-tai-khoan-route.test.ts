@@ -366,7 +366,8 @@ async function kiemDinhKyDo(w: W): Promise<string[]> {
     CHECKS: { code: string; sql: string; mode?: string; dem?: unknown }[];
     demViPham: (c: unknown, rows: unknown[]) => number;
   };
-  return CHECKS.filter((c) => /^R-(LC-1|PRC-)/.test(c.code) && c.code !== "R-PRC-5")
+  // R-PRC-MM1 (ADR-0250 Đ1): cảnh báo cấu hình «Khách lẻ» chưa có cấp — khung không gieo, ngoài ý bài này.
+  return CHECKS.filter((c) => /^R-(LC-1|PRC-)/.test(c.code) && c.code !== "R-PRC-5" && c.code !== "R-PRC-MM1")
     .filter((c) => demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all()) > 0).map((c) => c.code);
 }
 
