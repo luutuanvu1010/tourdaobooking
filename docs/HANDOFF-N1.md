@@ -2,7 +2,30 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.79 ĐÃ LÊN PRODUCTION, kèm 3.78 (3.79: nút «Xoá» ở trang đơn của Quản trị hệ thống tự bỏ lượt quét, huỷ đơn rồi xoá trong một lần bấm, đơn có khoản thu thì máy không huỷ; 3.78: «tính thử hoa hồng» bản 1 của phiên khác, ADR-0243, lên cùng lần này) — không migration — triển khai 2026-12-08 10:51 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.81 ĐÃ LÊN PRODUCTION (ADR-0247: nút «Xoá» cho xe, giấy tờ của xe, giấy tờ của hồ sơ là người và là tổ chức, địa điểm; trang «Dữ liệu đã xoá» thêm các khối đó, khôi phục được; còn được dùng thì chưa xoá được) — migration 0202 và 0203 — triển khai 2026-12-09 06:46 giờ Việt Nam
+
+Chủ tự chạy `day-len -- claude/nut-xoa-xe-giay-to-dia-diem` (chọn `c`) rồi `trien-khai` trong ô Terminal của phiên thi công. Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. ADR-0247 chủ duyệt 2026-12-09, nguyên văn «Duyệt ADR-0247; cho phép xây trên HC-5.19, có ghi lý do.»; kế hoạch và kết quả kiểm: `docs/superpowers/plans/2026-12-08-nut-xoa-xe-giay-to-dia-diem.md`. Migration 0202 thuộc việc «ép tiền là số nguyên» của phiên khác: đã vào bản chính ở `ceba96f1d` nhưng không lên số phiên bản nên chưa có lần triển khai riêng; lần này áp cùng 0203. Bản 3.80 (phiên khác, 08/12) chưa có mục riêng trong tệp này lúc ghi.
+
+- Ngày giờ: 2026-12-09 06:46 (giờ Việt Nam)
+- Commit: 8659d9c5c ADR-0247 nút «Xoá» cho xe, giấy tờ, địa điểm: ghi lời duyệt của chủ dự án ngày 09/12
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-08T23:34:16Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48186709090
+- Đổi quy trình kiểm — lý do của chủ: Thêm bốn câu kiểm dữ liệu và kịch bản thử API cho nút Xoá xe, giấy tờ, địa điểm theo ADR-0247 (tệp điều khiển việc kiểm đổi: scripts/audit-checks.mjs; tệp điều khiển việc kiểm đổi: tests/e2e/danh-sach.mjs; tệp điều khiển việc kiểm đổi: tests/e2e/thoi-gian.json)
+- Tệp luật đã đổi — lý do của chủ: Thêm ADR-0247 nút Xoá xe, giấy tờ, địa điểm; chủ dự án duyệt ngày 9/12 (docs/adr/ADR-0247-nut-xoa-cho-xe-giay-to-va-dia-diem.md; docs/adr/README.md)
+- Migration đã áp: 0202_tien_la_so_nguyen.sql, 0203_thung_rac_van_hanh.sql
+- Điểm khôi phục Time Travel trước khi áp: 00003e54-00000002-0000513b-ca37cddf7d69e0b226612dc33cddec27
+- Worker Version ID: 1f275d7d-b9d8-4532-be5f-1461d584524c
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 1 cảnh báo)
+- Phiên bản: 3.81
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 06 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 7 phút 59 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 54 giây (cổng chỉ-đọc 0 phút 16 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 05 giây; deploy 0 phút 28 giây; kiểm sau deploy 0 phút 03 giây); TỔNG 9 phút 00 giây
+- Trước khi nhập: `npm test` đủ bộ trên nhánh đã gộp bản chính `ceba96f1d` (lần lưu `a603a2d06`) 11.673 bài, 0 đỏ, 4 todo; typecheck 0 lỗi; e2e 106/106. Sau lần ghi lời duyệt (chỉ tài liệu) chạy lại 16 tệp bài có đọc các tệp đã sửa, 535 bài xanh. Người kiểm độc lập: vòng 1 «đạt có điều kiện» (một Cao, hai Trung, đã sửa), vòng 2 «đạt» cho phần máy chủ (ở `7e211db3d`). Người chấm giao diện chấm năm màn: một phát hiện Nặng (nút «Xoá» giấy tờ ở Danh bạ tô đỏ đặc) đã sửa thành viền đỏ; chỗ sửa đó chưa qua người chấm lần hai. Lần gộp bản chính sáng 09/12 và lần ghi lời duyệt chỉ qua bộ kiểm, chưa qua người kiểm độc lập. Kịch bản Chrome ở `docs/evidence/2026-12-08-nut-xoa-van-hanh/`: kịch bản mới 7/7, bản chép `giay-to-nguoi-smoke` 7/7.
+- Phiên thi công tự kiểm (09/12 06:47): GET công khai `/api/auth/config` báo 3.81, bảo trì tắt; `/thung-rac` và `/js/xe-chi-tiet.js` trả 200; `GET /api/van-chuyen/xe` khi chưa đăng nhập trả 401. Trong bước kiểm dữ liệu của `trien-khai`, bốn câu `R-VH-XOA-1…4` và mọi câu `R-TIEN-1` đều ✓ trên D1 remote.
+- **Chưa kiểm:** chủ chưa bấm thử «Xoá», «Khôi phục» năm loại trên bản chạy thật; chưa thử iPhone thật; hộp «còn vướng» của giấy tờ và khối «Giấy tờ xe» khi có dòng chưa qua người chấm giao diện.
+- **Còn treo:** giấy tờ của hồ sơ tổ chức xoá được ở máy chủ nhưng chưa có màn; các điểm Nhỏ của người chấm giao diện (mục H của tệp kế hoạch); câu «Xe không bị xoá — giấy tờ và lịch sử vẫn giữ.» ở màn Sửa xe nay dễ hiểu nhầm, đổi câu là việc chữ của chủ; chữ «cho-chon» ở bảng tham chiếu; kịch bản `xe-smoke` đỏ sẵn bốn bước (2, 3, 8b, 9) trên bản chính, không do bản này.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.79 ĐÃ LÊN PRODUCTION, kèm 3.78 (3.79: nút «Xoá» ở trang đơn của Quản trị hệ thống tự bỏ lượt quét, huỷ đơn rồi xoá trong một lần bấm, đơn có khoản thu thì máy không huỷ; 3.78: «tính thử hoa hồng» bản 1 của phiên khác, ADR-0243, lên cùng lần này) — không migration — triển khai 2026-12-08 10:51 giờ Việt Nam
 
 Chủ tự chạy `day-len -- claude/xem-tung-ve` (chọn `c`) rồi `trien-khai` trong ô Terminal của phiên thi công xoá lẻ. Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả xoá lẻ: `docs/superpowers/specs/2026-12-08-xem-tung-ve-cua-don.md` mục 8 (chủ 08/12 «Xóa lẻ tự bỏ lượt và Có luôn nút ở vị trí thích hợp nếu xóa nhiều»). Bản 3.78 không có lần triển khai riêng: phần xoá lẻ thi công dưới số 3.78, gộp bản chính có 3.78 «tính thử hoa hồng» thì đổi thành 3.79.
 
