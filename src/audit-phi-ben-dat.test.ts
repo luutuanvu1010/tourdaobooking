@@ -64,6 +64,25 @@ async function lapXacNhan(w: W, booker: string | null) {
   await ok(w.call("POST", `/api/orders/${n.id}/status`, { as: SALES, body: { status: "confirmed" } }), 200, "xác nhận");
   return don(w, n.id);
 }
+/**
+ * ADR-0250 (bản 3): đơn mới luôn có đối tác đứng tên (khung thử tự thêm người mua mới) ⇒ đơn DẤU 0 (luật phí cũ: phí trong tổng) chỉ còn là dữ liệu có trước hai lần phát hành.
+ * Dựng bằng trợ giúp «đơn khách lẻ kiểu cũ» của khung thử: nháp với bên đặt tạm, rồi `xacNhanKhachLeCu` (gỡ bên đặt, dấu 0, cộng phí lại vào tổng).
+ */
+async function lapXacNhanCu(w: W) {
+  const n = await lapNhap(w, w.benDungDonCu());
+  await w.xacNhanKhachLeCu(n.id);
+  return don(w, n.id);
+}
+/**
+ * Nháp KHÔNG đối tác kiểu cũ (nháp có trước bản 3, migration không gắn đối tác): API không còn lập được (lưu thiếu đối tác 400) ⇒ lập nháp qua route rồi SQL gỡ bên đặt và cộng
+ * Σ dòng phí lại vào tổng — đúng trạng thái nháp khách lẻ theo luật phí cũ (tạm tính = Σ mọi dòng).
+ */
+async function lapNhapLeCu(w: W) {
+  const n = await lapNhap(w, w.benDungDonCu());
+  w.sqlite.prepare(`UPDATE orders SET booker_party_id = NULL, subtotal = subtotal + p.n, total = total + p.n, remaining_amount = remaining_amount + p.n
+    FROM (SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ?1 AND line_kind = 'TRANSFER_FEE') p WHERE orders.id = ?1 AND orders.status = 'draft'`).run(n.id);
+  return don(w, n.id);
+}
 const MOI = ["R-ORD-15", "R-ORD-6a", "R-ORD-6b", "R-BIL-13", "R-ORD-PD-4", "R-BIL-PD-1", "R-ORD-PD-5"];
 
 /** Luồng sạch qua route thật: dấu 1 xác nhận + sửa số khách hai lần (văn phòng tăng, hướng dẫn viên giảm) + Đổi khách; dấu 1 huỷ; dấu 0; hai nháp (có / không đối tác). */
@@ -76,9 +95,9 @@ async function luongSach(w: W) {
   await ok(w.call("PUT", `/api/orders/${a.id}/booker`, { as: ADM, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: B2, expectedUpdatedAt: a2.updatedAt } }), 200, "đổi khách");
   const huy = await lapXacNhan(w, B);
   await ok(w.call("POST", `/api/orders/${huy.id}/status`, { as: SALES, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } }), 200, "huỷ");
-  const cu = await lapXacNhan(w, null);
+  const cu = await lapXacNhanCu(w);
   const nhapDoiTac = await lapNhap(w, B);
-  const nhapLe = await lapNhap(w, null);
+  const nhapLe = await lapNhapLeCu(w);
   return { a, huy, cu, nhapDoiTac, nhapLe };
 }
 

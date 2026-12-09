@@ -86,8 +86,9 @@ test("GG-02 lập đơn khách lẻ: 2 người lớn + 1 em bé đi chung ⇒ G
   const o = await lap(w, [svc({ adult: 2, infant: 1 }, [OUT()])], { bookerPartyId: w.benDungDonCu() });
   assert.deepEqual(dong(w, o.id), [{ direction: "OUT", nguon: "GIA_GOC", goc: 50_000, giam: 0, cap: null, ct: null, tenCt: null, lyDo: null, nguoi: null, kind: "PER_PAX", sl: 2, gia: 50_000, tien: 100_000,
     fee_source: null, fee_choice: null, fee_rule_id: null, fee_zone_code: null }]);
-  assert.equal(tienDon(w, o.id).subtotal, 1_000_000 + 100_000);
-  assert.equal(tongDong(w, o.id), tienDon(w, o.id).subtotal);
+  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
+  assert.equal(tienDon(w, o.id).subtotal, 1_000_000);
+  assert.equal(tongDong(w, o.id), tienDon(w, o.id).subtotal + 100_000);
   assert.deepEqual(o.phiDuaDon.dong.map((d: any) => [d.nguon, d.lyDoDoi, d.tenChuongTrinh, d.unitPrice, d.lineTotal]), [["GIA_GOC", null, null, 50_000, 100_000]]);
   assert.equal(o.phiDuaDon.duKien, true);
   assert.match(nhatKy(w, o.id, "created"), /phí đưa đón chiều đi · Tour lặn biển: chưa có → 50\.000 ₫ × 2 \(giá gốc\)/);
@@ -267,7 +268,9 @@ test("sửa chặng trên NHÁP: sửa số người chiều về ⇒ tính lạ
   const ret = o.services[0].legs.find((l: any) => l.direction === "RETURN");
   await ok(w.call("PUT", `/api/orders/${o.id}/legs/${ret.id}`, { as: SALES, body: { paxOverride: 1, expectedUpdatedAt: ret.updatedAt } }), 200, "số người về");
   assert.deepEqual(dong(w, o.id).map((d: any) => [d.direction, d.sl, d.tien, d.nguon]).sort(), [["OUT", 3, 150_000, "GIA_GOC"], ["RETURN", 1, 50_000, "GIA_GOC"]]);
-  assert.equal(tienDon(w, o.id).subtotal, tongDong(w, o.id));
+  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
+  assert.equal(tienDon(w, o.id).subtotal, tongDongDichVu(w, o.id));
+  assert.equal(tongDong(w, o.id), tienDon(w, o.id).subtotal + 200_000);
   // chương trình chỉ phủ ngày đi D+8…D+10; nháp đang đi D+5 ⇒ chưa khớp; PUT /trip dời ngày đi sang D+8 ⇒ chặng đi dời theo ⇒ khớp chương trình ngay lúc lưu
   await ok(w.call("POST", "/api/pricing/chuong-trinh-phi-don", { as: ADM, body: { name: "Miễn phí đón tuần sau", scope: "ALL", tripFrom: ngayVN(8), tripTo: ngayVN(10), includePrivate: false } }), 201, "tạo chương trình");
   assert.ok(dong(w, o.id).every((d: any) => d.nguon === "GIA_GOC"));
@@ -275,5 +278,6 @@ test("sửa chặng trên NHÁP: sửa số người chiều về ⇒ tính lạ
   await ok(w.call("PUT", `/api/orders/${o.id}/trip`, { as: SALES, body: { expectedUpdatedAt: v.updatedAt, services: [{ id: v.services[0].id, departDate: ngayVN(8) }] } }), 200, "dời ngày đi");
   const sau = dong(w, o.id).map((d: any) => [d.direction, d.nguon, d.tien]).sort();
   assert.deepEqual(sau.find((d: any) => d[0] === "OUT"), ["OUT", "CHUONG_TRINH", 0], "chặng đi dời theo ngày đi mới ⇒ khớp chương trình");
-  assert.equal(tienDon(w, o.id).subtotal, tongDong(w, o.id));
+  assert.equal(tienDon(w, o.id).subtotal, tongDongDichVu(w, o.id));
+  assert.equal(tongDong(w, o.id), tienDon(w, o.id).subtotal + sau.reduce((t: number, d: any) => t + d[2], 0));
 });

@@ -111,7 +111,9 @@ test("[Điểm 4] lưu nháp khi phí CHƯA áp (mức trong thân bị bỏ qua
   const r = await ok(xacNhan(w, o.id), 200, "xác nhận");
   assert.equal(trangThai(w, o.id), "confirmed");
   assert.deepEqual(dongPhi(w, o.id), [DONG_30K]);
-  assert.deepEqual(tien(w, o.id), { subtotal: 1_060_000, discount: 0, total: 1_060_000, remaining_amount: 1_060_000 });
+  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
+  assert.deepEqual(tien(w, o.id), { subtotal: 1_000_000, discount: 0, total: 1_000_000, remaining_amount: 1_000_000 });
+  assert.equal(Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ?", o.id)[0].n), 1_060_000, "Σ mọi dòng = tạm tính + phí 60.000");
   assert.equal(soXacNhan(w, o.id), 1, "nhật ký confirmed vẫn ghi (câu chốt không chen vào chuỗi changes())");
   assert.equal(soChot(w), 0, "bảng chốt không bao giờ giữ dòng");
   assert.equal(r.json.order.phiDuaDon.duKien, false);
@@ -143,7 +145,9 @@ test("xác nhận tính lại SỐ LƯỢNG theo số khách hiện tại với 
   w.sqlite.prepare("UPDATE orders SET subtotal = 1150000, total = 1150000, remaining_amount = 1150000 WHERE id = ?").run(o.id);
   await ok(xacNhan(w, o.id), 200);
   assert.deepEqual(dongPhi(w, o.id), [DONG_30K]);
-  assert.equal(tien(w, o.id).total, 1_060_000);
+  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
+  assert.equal(tien(w, o.id).total, 1_000_000);
+  assert.equal(Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ?", o.id)[0].n), 1_060_000, "Σ mọi dòng = tạm tính + phí 60.000");
 });
 
 test("đơn KHÔNG có phí (phí chưa áp, không dòng cũ) ⇒ lô xác nhận như hôm nay: không câu phí, không câu chốt", async () => {
@@ -226,14 +230,16 @@ test("[Review Focus 4] SV-PD-29: giảm giá không trừ vào phí — dịch v
   const w = await setup();
   // ADR-0250: đơn mới phải có bên đặt là đối tác, giảm giá không vượt hoa hồng. Bài nói về giảm giá không trừ vào phí ⇒ bên đặt là đối tác mức 100 % của khung thử
   // (`benDungDonCu`) để trần hoa hồng không che trần «tối đa bằng tiền dịch vụ» của bài.
+  // ADR-0251 (gộp bản 4): SV-PD-29 là ca LUẬT PHÍ CŨ (phí nằm trong tổng của khách) — đơn mới có đối tác đứng tên đi luật mới (phí không trong tổng) ⇒ xác nhận kiểu
+  // «đơn khách lẻ cũ» (`w.xacNhanKhachLeCu`: gỡ bên đặt, dấu 0, phí cộng lại vào tổng) để giữ đáp án sổ vàng.
   const ben = { bookerPartyId: w.benDungDonCu() };
   const o = await lap(w, [OUT(SK(70_000))], { ...ben, discount: 100_000 });
   const toiDa = await lap(w, [OUT(SK(70_000))], { ...ben, discount: 1_000_000 });
   assert.equal((await w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(SK(70_000))])], ...ben, discount: 1_000_001 } })).status, 400);
-  await ok(xacNhan(w, o.id), 200);
+  await w.xacNhanKhachLeCu(o.id);
   assert.deepEqual(tien(w, o.id), { subtotal: 1_140_000, discount: 100_000, total: 1_040_000, remaining_amount: 1_040_000 });
   assert.deepEqual(dongPhi(w, o.id), [{ fee_calc_source: "DOI_TAY", fee_zone_code: null, quantity: 2, unit_price: 70_000, line_total: 140_000 }]);
-  await ok(xacNhan(w, toiDa.id), 200);
+  await w.xacNhanKhachLeCu(toiDa.id);
   assert.deepEqual(tien(w, toiDa.id), { subtotal: 1_140_000, discount: 1_000_000, total: 140_000, remaining_amount: 140_000 });
 });
 
@@ -517,7 +523,9 @@ test("[kiểm độc lập Đợt 2, thấp-1] Còn vé BỎ số đã đổi: `
   await ok(bo.conVe({ doiPhi: [{ legId: bo.legId, bo: true }] }), 200, "Còn vé bỏ số đổi");
   assert.deepEqual(dongPhi(w, bo.k.id).map((d: any) => [d.fee_calc_source, d.unit_price, d.line_total]), [["GIA_GOC", 50_000, 100_000]], "bỏ đổi ⇒ giá gốc");
   assert.match(String(nhatKyXacNhan(w, bo.k.id)[0].detail), /30\.000 ₫ × 2 \(đổi số: Văn phòng đổi\) → 50\.000 ₫ × 2 \(giá gốc\)/);
-  assert.deepEqual(tien(w, bo.k.id).total, 1_100_000);
+  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
+  assert.deepEqual(tien(w, bo.k.id).total, 1_000_000);
+  assert.equal(Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ?", bo.k.id)[0].n), 1_100_000, "Σ mọi dòng = tạm tính + phí giá gốc 100.000");
   const sai = await mo();
   const r = await sai.conVe({ doiPhi: [{ legId: sai.legId, bo: true }, { legId: sai.legId, bo: true }] });
   assert.equal(r.status, 400, "nhắc hai lần ⇒ 400");
@@ -590,13 +598,22 @@ test("ADR-0251: Còn vé đơn của Đối tác kèm mức 25.000 ⇒ dấu 1, 
   assert.deepEqual(tien(w, o.id), { subtotal: 1_000_000, discount: 0, total: 1_000_000, remaining_amount: 1_000_000 });
   assert.deepEqual(dongPhi(w, o.id).map((d: any) => d.line_total), [50_000]);
 });
-test("ADR-0251: Gửi đơn nhánh B (đơn Đối tác không lượt đón) ⇒ dấu 1; /status đơn văn phòng không bên đặt ⇒ dấu 0", async () => {
+test("ADR-0251: Gửi đơn nhánh B (đơn Đối tác không lượt đón) ⇒ dấu 1; /status đơn văn phòng (người mua mới) ⇒ dấu 1; nháp không bên đặt ⇒ 409, không ghi dấu", async () => {
   const w = await setup();
   const b = await lap(w, [], {}, DT);
   await ok(w.call("POST", `/api/orders/${b.id}/gui-don`, { as: DT, body: {} }), 200, "gửi đơn");
   assert.equal(dau(w, b.id), 1);
+  // Gộp bản 3 (ADR-0250, B3-R23): đơn văn phòng nay có đối tác đứng tên (người mua mới, loại «Khách lẻ») ⇒ dấu 1, phí không trong tổng của khách. Đơn dấu 0 chỉ còn là đơn cũ
+  // (kiểm ở các bài dùng `xacNhanKhachLeCu`).
   const c = await lap(w, [OUT(DS(30_000))]);
   await ok(xacNhan(w, c.id), 200, "xác nhận");
-  assert.equal(dau(w, c.id), 0);
-  assert.equal(tien(w, c.id).total, 1_060_000, "luật cũ: tổng gồm phí");
+  assert.equal(dau(w, c.id), 1);
+  assert.equal(tien(w, c.id).total, 1_000_000, "luật mới: tổng không gồm phí");
+  // Nháp mất bên đặt (dựng bằng SQL — API không lập được) ⇒ cửa xác nhận chặn trước lô, dấu vẫn trống.
+  const d = await lap(w, [OUT(DS(30_000))]);
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = NULL WHERE id = ?").run(d.id);
+  const r = await xacNhan(w, d.id);
+  assert.equal(r.status, 409, r.text);
+  assert.equal(r.json.error.code, "don_chua_co_doi_tac", r.text);
+  assert.equal(dau(w, d.id), null);
 });

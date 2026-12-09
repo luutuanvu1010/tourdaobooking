@@ -2705,10 +2705,10 @@ export const CHECKS = [
     // Thiếu mốc thì tính một lỗi (khuôn R-ORD-T1: viết bằng `NOT EXISTS`, không `CASE … END)`).
     code: "R-ORD-BD1",
     what: "đơn xác nhận từ mốc phát hành ADR-0250 mà dấu «đơn đối tác» khác 1 hoặc không có bên đặt (mốc thiếu cũng tính lỗi)",
-    sql: `SELECT (SELECT count(*) FROM orders o WHERE o.confirmed_at IS NOT NULL
-        AND julianday(o.confirmed_at) >= julianday((SELECT cutoff_at FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1'))
-        AND (o.booker_party_id IS NULL OR o.booker_partner_snapshot IS NOT 1))
-      + (SELECT NOT EXISTS (SELECT 1 FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1'))`,
+    // Không cần «confirmed_at IS NOT NULL»: julianday(NULL) so sánh ra NULL, không đếm (viết gọn — lệnh ghép sát trần, xem R-ORD-BD2).
+    sql: `SELECT (SELECT count(*) FROM orders WHERE julianday(confirmed_at)>=julianday((SELECT cutoff_at FROM ord_audit_cutoff WHERE code='R-ORD-BD1'))
+        AND (booker_party_id IS NULL OR booker_partner_snapshot IS NOT 1))
+      + (SELECT NOT EXISTS (SELECT 1 FROM ord_audit_cutoff WHERE code='R-ORD-BD1'))`,
     level: "fail",
     note: "ADR-0250 Đ3, Đ4: đơn mới phải có đối tác — trình chủ dự án, không tự sửa dữ liệu; Worker không được hoàn tác về bản trước ADR-0250 sau khi đã áp migration 0225",
   },
@@ -2719,8 +2719,8 @@ export const CHECKS = [
     code: "R-ORD-BD2",
     what: "đơn có phí đưa đón, mang dấu «phí đưa đón do bên đặt trả» = 1 mà dấu «đơn đối tác» khác 1",
     // Chỉ đơn CÓ dòng phí > 0 (phán quyết B3-R23): B4-R10 cho đơn dấu 1 KHÔNG có phí đổi sang bên đặt không phải đối tác ở bản 3.87 — đơn đó không có tiền nào lệch.
-    sql: `SELECT count(*) FROM orders o WHERE o.transfer_fee_on_booker = 1 AND o.booker_partner_snapshot IS NOT 1
-      AND EXISTS (SELECT 1 FROM order_item i WHERE i.order_id = o.id AND i.line_kind = 'TRANSFER_FEE' AND i.line_total > 0)`,
+    // Viết gọn có chủ đích: lệnh ghép mọi câu kiểm sát trần một đối số của Linux (bài «cách trần 131.072 byte»; nợ: chia CHECKS thành nhiều lượt gọi).
+    sql: "SELECT count(*) FROM orders WHERE transfer_fee_on_booker=1 AND booker_partner_snapshot IS NOT 1 AND id IN (SELECT order_id FROM order_item WHERE line_kind='TRANSFER_FEE' AND line_total>0)",
     level: "fail",
     note: "ADR-0251 + ADR-0250 Đ4: phí đưa đón tính cho đối tác mà đơn không còn là đơn đối tác — trình chủ dự án, không tự sửa dữ liệu",
   },

@@ -102,7 +102,10 @@ test("Q1.2 khối đối tác: phiDon 50.000, traCongTy = tổng giá đại lý
 
 test("Q1.7 đơn dấu 0 (không bên đặt): biên nhận y như cũ — công tắc bật in dòng phí riêng, tắt thì gộp vào giá; tổng 1.050.000", async () => {
   const w = await setup(1000);
-  const o = await lapXacNhan(w, null);
+  // ADR-0250 (bản 3): đơn mới luôn có đối tác đứng tên ⇒ đơn dấu 0 không bên đặt chỉ còn là đơn có trước hai lần phát hành. Dựng bằng trợ giúp «đơn khách lẻ kiểu cũ»
+  // của khung thử (nháp với bên đặt tạm, gỡ bên đặt, dấu 0, phí cộng lại vào tổng; Kế toán «Chụp bù»).
+  const id = await w.donKhachLeCu({ as: SALES, keToan: ACC, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc] } });
+  const o = (await ok(w.call("GET", `/api/orders/${id}`, { as: SALES }), 200, "đọc đơn")).json.order;
   assert.equal(w.q("SELECT transfer_fee_on_booker AS d FROM orders WHERE id = ?", o.id)[0].d, 0);
   assert.deepEqual([o.total, o.phiBenDatTra], [1_050_000, false]);
   await hienRieng(w, true);
