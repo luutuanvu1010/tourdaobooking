@@ -1370,7 +1370,8 @@ test("(46) ruling 18: mã số thuế / số GPKD của tổ chức ĐÃ XOÁ v�
 test("ADR-0256: phiếu tổ chức KHÔNG số GPKD — xác minh không đòi mục GPKD; tổ chức MỚI không có dòng giấy chứng nhận (Danh bạ đòi số); tổ chức CÓ SẴN không thêm dòng, ảnh nối vào dòng hiện hành, số cũ giữ nguyên", async () => {
   const w = setup();
   // Tổ chức MỚI
-  const id = phieu(w, { toChuc: { gpkd: null as any, gpkdKhoa: null as any } });
+  const id = phieu(w, { toChuc: { gpkd: null as any, gpkdKhoa: null as any, giayPhep: true } });
+  const anhGp = await tep(w, id, "GIAY_PHEP_THEM"); // trước ADR-0256 câu đánh dấu tệp tổ chức đòi dòng GPKD (?5) — không dòng GPKD vẫn phải chuyển ảnh giấy phép thêm
   const gpkd = await ketLuan(w, XM, id, { muc: "GPKD", dat: true });
   assert.equal(gpkd.status, 400, "mục GPKD không còn trong danh sách khi phiếu không có số");
   await xacMinhTC(w, id);
@@ -1378,7 +1379,9 @@ test("ADR-0256: phiếu tổ chức KHÔNG số GPKD — xác minh không đòi 
   assert.equal(r.status, 200, r.text);
   const org = w.q("SELECT party_id FROM pty_party_role r JOIN pty_party p ON p.id = r.party_id WHERE p.party_kind = 'ORGANIZATION' ORDER BY r.created_at DESC LIMIT 1")[0]?.party_id;
   assert.ok(org, "có hồ sơ tổ chức mới");
-  assert.equal(w.q("SELECT count(*) n FROM pty_organization_document WHERE party_id = ?", org)[0].n, 0, "không dòng giấy chứng nhận không số");
+  assert.deepEqual(w.q("SELECT document_type_code t FROM pty_organization_document WHERE party_id = ?", org).map((d: any) => d.t), ["TRAVEL_DOMESTIC"], "không dòng giấy chứng nhận không số; dòng giấy phép thêm có");
+  assert.equal(w.q("SELECT party_id FROM pty_attachment WHERE id = ?", anhGp.id)[0].party_id, org, "ảnh giấy phép thêm về hồ sơ tổ chức");
+  assert.ok(w.q("SELECT transferred_at FROM pty_registration_attachment WHERE id = ?", anhGp.id)[0].transferred_at, "tệp chờ đánh dấu đã chuyển");
   // Tổ chức CÓ SẴN (đã có dòng GPKD có số)
   const coSan = toChucCoSan(w, "org-co-san-2", { ten: "Có Sẵn Không Số", gpkdKhoa: "9988776655" });
   const id2 = phieu(w, { toChuc: { gpkd: null as any, gpkdKhoa: null as any, mst: "0399887766", mstKhoa: "0399887766" }, dienThoai: "0912 777 888", so: null });
