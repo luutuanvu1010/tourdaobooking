@@ -273,3 +273,33 @@ test("SV-PD-40 (đường thật): hoa hồng 10% (100.000), phí 50.000 — phi
   assert.deepEqual([p1.daThu, p1.conLai], [950_000, 0]);
   assert.equal(await giaoVaHoanThanh(w, id), 0, "sau «Khách đã trả đủ» sổ đối tác ↔ Công ty về 0 (hoa hồng 100.000 cấn phần còn giữ), Hoàn thành được");
 });
+
+// Vòng sửa 1 (B4-R31, kiểm mã Trung 1): hai nơi «bỏ phí» khỏi tiền bên đặt đang giữ hộ, đi đường thật với khoản thu do CHÍNH bên đặt cầm (receipt người thu = bên đặt) — khác
+// SV-PD-40/42 (khoản khai lúc nộp). Đột biến «bỏ lọc LOAI_DONG_NGOAI_GIU_HO ở congNoNhieuDon» và «bỏ lọc PHI_DUA_DON ở kiemHoanNguoiGiu» phải làm hai bài này đỏ.
+const toiThu = (w: W, id: string, soTien: number) =>
+  ok(w.call("POST", `/api/orders/${id}/payments`, { as: DT, body: { soTien, hinhThuc: "CASH", nguoiThu: "toi" } }), 201, `Tôi thu ${soTien}`);
+
+test("B4-R31 (đường thật): bên đặt TỰ CẦM 1.000.000 của khách, hoa hồng 100.000, phí 50.000, nộp 950.000 ⇒ Công nợ đại lý Đã thu 950.000, Còn lại 0", async () => {
+  const w = await setup();
+  const id = await donDoiTacCoPhi(w, 1000);
+  await toiThu(w, id, 1_000_000);
+  const p0 = await phieuCN(w, id);
+  assert.deepEqual([p0.tong, p0.daThu, p0.conLai], [950_000, 0, 950_000], "bên đặt còn giữ cả 1.000.000 ⇒ chưa thu đồng nào về Công ty");
+  await nopVaXacNhan(w, id, 950_000, 0);
+  const p1 = await phieuCN(w, id);
+  assert.deepEqual([p1.daThu, p1.conLai], [950_000, 0], "nợ phí 50.000 không được coi là tiền khách bên đặt còn giữ");
+});
+
+test("B4-R31 (đường thật): trần hoàn khách của bên đặt bỏ dòng phí — bên đặt cầm 1.000.000, nộp 300.000, phí 50.000 ⇒ hoàn 700.000 được, 700.001 bị chặn ở máy chủ (refund_exceeds_held)", async () => {
+  const w = await setup();
+  const id = await donDoiTacCoPhi(w, 1000);
+  await toiThu(w, id, 1_000_000);
+  await nopVaXacNhan(w, id, 300_000, 0);
+  assert.equal(noPhi(w, id, B), 50_000);
+  const hoan = (soTien: number) => w.call("POST", "/api/ledger/refunds", { as: ACC, body: { orderId: id, soTien, hinhThuc: "CASH", nguoiTra: { partyId: B } } });
+  const r1 = await hoan(700_001);
+  assert.equal(r1.status, 409, r1.text);
+  assert.equal(r1.json.error.code, "refund_exceeds_held", r1.text);
+  assert.match(r1.text, /còn 700\.000/, "câu báo nói đúng số bên đặt đang giữ (không cộng 50.000 nợ phí)");
+  await ok(hoan(700_000), 201, "hoàn đúng số đang giữ");
+});
