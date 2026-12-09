@@ -26,12 +26,12 @@ Gửi mã qua tin nhắn SMS hay Zalo để xác nhận số điện thoại. «
 
 ## 4. Loại việc
 
-Việc lớn. Một ADR mới sửa Hiến chương 5.29 và các điều bị thay của ADR-0206, ADR-0207, ADR-0219; tối đa ba quyết định chạm quyền, dữ liệu trong một lượt duyệt, kèm trang ghép. Người kiểm độc lập sau thi công.
+Việc lớn. Một ADR mới sửa Hiến chương 5.29 và các điều bị thay của ADR-0206, ADR-0207, ADR-0219, kèm trang ghép; người kiểm độc lập sau thi công. Gom thành ba quyết định chạm quyền, dữ liệu để vừa trần ba của một lượt duyệt: **(A)** máy mở tài khoản trước khi duyệt, đặt mã PIN trên phiếu, một người hậu kiểm thay hai người; **(B)** cổng chặn trả sau cho tài khoản chưa hậu kiểm (nếu câu 1 chọn a); **(C)** email thành một cách đăng nhập (nếu câu 3 chọn a).
 
 ## 5. Câu hỏi cho chủ (ba câu, khuyến nghị đứng đầu)
 
 **Câu 1. Tài khoản chưa hậu kiểm được làm gì?** Câu này quyết cổng tiền và mức sửa luật.
-- **a (khuyến nghị):** lập và gửi đơn, thấy hoa hồng, thanh toán ngay; chưa trả sau kiểu nào, kể cả «Trả lúc check-in», cho tới khi một người hậu kiểm «Đạt». Được: đúng ý bạn mà công ty không gánh nợ của người chưa ai biết là ai. Mất: thêm một luật tiền; một người hậu kiểm thay cho hai người như luật hôm nay (nới luật tách nhiệm vụ, Hiến chương 5.28, 5.29). Giống lựa chọn 1-a và B-a của bạn ngày 8/12.
+- **a (khuyến nghị):** lập và gửi đơn, thấy hoa hồng, thanh toán ngay; chưa trả sau kiểu nào, kể cả «Trả lúc check-in», cho tới khi một người hậu kiểm «Đạt». Được: đúng ý bạn mà công ty không gánh nợ của người chưa ai biết là ai. Mất: thêm một luật tiền; một người hậu kiểm thay cho hai người như luật hôm nay (nới luật tách nhiệm vụ, Hiến chương 5.28, 5.29); ai có một hộp thư cũng xem được giá đối tác và hoa hồng. Giống lựa chọn 1-a và B-a của bạn ngày 8/12.
 - **b:** dùng như mọi đối tác ngay, kể cả trả sau theo dịch vụ và «Trả lúc check-in»; hậu kiểm chỉ để ngưng tài khoản sai. Được: đơn giản nhất. Mất: người lạ đặt tour trả sau rồi bỏ thì công ty chịu nợ.
 - **c:** giữ luật 15/11 (duyệt trước), chỉ gộp bước đặt mã PIN vào phiếu và thêm đăng nhập bằng email. Được: không sửa luật. Mất: vẫn chờ hai người, không đạt ý «đăng nhập lập tức».
 
@@ -46,10 +46,10 @@ Việc lớn. Một ADR mới sửa Hiến chương 5.29 và các điều bị t
 ## 6. Điều AI tự quyết (bạn bác được)
 
 1. «Mật khẩu» trong lời bạn là **mã PIN 6 số** (tên trong bảng từ, mục «Tài khoản»); Face ID và bộ chống dò mã đều xây trên nó. Không đổi sang mật khẩu chữ.
-2. Đặt mã PIN ngay trên phiếu, trong cùng lần nhập mã email; quá 30 phút kể từ lúc nhập mã thì xin mã mới như hôm nay (30 là số đề xuất, chưa đo).
+2. Đặt mã PIN ngay trên phiếu, trong cùng lần nhập mã email; quá 30 phút kể từ lúc nhập mã thì xin mã mới như hôm nay (30 là số đề xuất, chưa đo). Ô mã PIN và câu «Bạn sẽ đăng nhập bằng…» chỉ hiện khi công tắc bật và phiếu không có phần công ty. Phiếu nào không mở ngay (trùng Danh bạ, công tắc vừa tắt) thì máy không giữ mã PIN đã gõ: người đó đặt lại sau khi được duyệt, như hôm nay. Nhờ vậy không có bí mật đăng nhập nào nằm trong phiếu trước khi có tài khoản.
 3. Gửi phiếu xong vẫn qua màn Đăng nhập một lần (điền sẵn email hoặc số), không vào thẳng. «Lập tức đăng nhập được» hiểu là được đăng nhập ngay; vào thẳng sẽ thêm cửa cấp phiên thứ năm, trong khi bài kiểm hôm nay canh đúng bốn cửa.
 4. Có công tắc «Mở tài khoản ngay» ở màn Chính sách đăng ký, chỉ Quản trị hệ thống đổi, tắt lúc phát hành. Không đặt trần số tài khoản mỗi ngày: thấy tài khoản rác thì tắt công tắc, và tài khoản rác không trả sau được nếu câu 1 chọn a. Câu 1 chọn b thì tôi thêm trần.
-5. Người hậu kiểm là người đang xác minh phiếu hôm nay: Quản lý bán hàng, Quản trị hệ thống (ADR-0219). Hậu kiểm phải gọi số điện thoại, vì chưa có tin nhắn xác nhận nên một người có thể lấy số của người khác làm số đăng nhập.
+5. Người hậu kiểm là người đang xác minh phiếu hôm nay: Quản lý bán hàng, Quản trị hệ thống (ADR-0219). Hậu kiểm phải gọi số điện thoại, vì chưa có tin nhắn xác nhận nên một người có thể lấy số của người khác làm số đăng nhập. Phần đối tác bổ sung ở «Hồ sơ của tôi» hôm nay do Quản trị, Nhân sự, Quản trị hệ thống kiểm (ADR-0125), không phải Quản lý bán hàng; ADR phải nối chỗ này để người bấm «Cần bổ sung» thấy được phần bổ sung và bấm «Đạt» sau đó.
 6. Cấp hoa hồng dùng ô sẵn có «Cấp cho đối tác tự đăng ký» (ADR-0209), áp lúc mở tài khoản. Muốn mọi tài khoản mới ở cấp 6 thì bạn đặt cấp 6 ở ô đó.
 7. Luật «chưa trả sau» chỉ áp cho tài khoản mở theo đường này mà chưa «Đạt». Đối tác cũ và tài khoản văn phòng tạo không đổi gì.
 8. Việc mở tài khoản do một tác nhân tự động có tên riêng làm, đứng tên trong nhật ký, dùng lại lô duyệt sẵn có, không bao giờ gắn vào hồ sơ có sẵn.
@@ -64,7 +64,7 @@ Việc lớn. Một ADR mới sửa Hiến chương 5.29 và các điều bị t
 
 ## 8. Ghi chú cho người lập kế hoạch thi công
 
-- **Hiện trạng** (đọc 10/12 trên bản chính máy `295180d12`): `POST /api/auth/login` chỉ nhận số điện thoại và PIN 6 số; `staff.phone` duy nhất, tài khoản chưa có cột email đăng nhập; `pty_contact_point` tra không duy nhất (ADR-0001 mục 8); email đã chứng minh của phiếu nằm ở `dk_identity`, chỉ duy nhất khi phiếu còn mở; trạng thái phiếu ở `src/modules/dang-ky/rules.ts`; cổng trả sau là một hàm `quyetTraSau` (`src/shared/tra-sau.ts`); bài «bốn cửa cấp phiên» ở `src/modules/auth/cap-phien-bon-cua.test.ts`.
+- **Hiện trạng** (đọc 10/12 trên bản chính máy `295180d12`): `POST /api/auth/login` chỉ nhận số điện thoại và PIN 6 số; `staff.phone` duy nhất, tài khoản chưa có cột email đăng nhập; `pty_contact_point` tra không duy nhất (ADR-0001 mục 8); email đã chứng minh của phiếu nằm ở `dk_identity`, chỉ duy nhất khi phiếu còn mở; trạng thái phiếu ở `src/modules/dang-ky/rules.ts`; trả sau theo hạn mức và theo dịch vụ đi qua một hàm `quyetTraSau` (`src/shared/tra-sau.ts`), còn «Trả lúc check-in» là đường riêng (ADR-0237). Cổng chặn của quyết định (B) phải phủ cả hai đường, ở cổng lưu đơn, cổng xác nhận và route đổi bên đặt, kể cả khi văn phòng lập đơn thay cho đối tác chưa hậu kiểm (soát độc lập kế hoạch 8/12 đã chỉ ra hai cổng sau); bài «bốn cửa cấp phiên» ở `src/modules/auth/cap-phien-bon-cua.test.ts`.
 - **Chưa kiểm:** dữ liệu thật có email trùng giữa các hồ sơ không; đăng nhập Google của ADR-0016 có còn trong mã không (phần đăng nhập không thấy, chưa tìm hết).
 - **Khuôn có sẵn:** ADR-0249 và kế hoạch `docs/superpowers/plans/2026-12-08-dang-ky-dung-ngay-ban-2-may-tu-mo.md` (tác nhân, câu chốt ở cơ sở dữ liệu, bài kiểm tác nhân chạy trong lời gọi công khai) dùng làm khuôn. ADR-0249 không còn là lời duyệt hiệu lực: chữ sửa 5.29 của nó so với ADR-0248 chưa nhập.
 - **Chỗ giao nhau:** phiên «Thiết kế lại trang đăng ký» sửa phần giới thiệu ở cùng `web/dang-ky.ts` (và `src/shared/trang-gioi-thieu-noi-dung.ts`); việc này sửa các bước phiếu ở nửa dưới tệp. Thi công sau khi bản của phiên kia vào bản chính, hoặc gộp bản chính ngay trước khi sửa.
