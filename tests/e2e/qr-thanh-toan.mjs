@@ -10,7 +10,7 @@
 // thường chạy nối đuôi nhau (người kiểm đã thử: bỏ trigger chống trùng mà không chèn độ trễ thì bài vẫn xanh; chèn trễ ~500ms mới đỏ). Lớp CSDL được ghim ở chỗ khác:
 // src/migrations-ma-giao-dich.test.ts (từng trigger) và src/modules/billing/ma-giao-dich-may-chu.test.ts (kiểm trước lô của máy chủ đứng riêng).
 import assert from "node:assert/strict";
-import { ACCOUNTS, call, catalogService, ensureFakeCatalog, orderInput, session, sqlRows, vnDate } from "./lib.mjs";
+import { ACCOUNTS, call, catalogService, donKhachLeCu, ensureFakeCatalog, orderInput, session, sqlRows, vnDate, xacNhanKhachLeCu } from "./lib.mjs";
 import { dungPhiDon, luotDon } from "./lib-phi-don.mjs";
 
 await ensureFakeCatalog();
@@ -41,13 +41,15 @@ const crc16 = (s) => {
   return c.toString(16).toUpperCase().padStart(4, "0");
 };
 
-/** Đơn ĐÃ XÁC NHẬN `soNguoi` × 100.000 do salesA lập, người phụ trách = HDV field. */
+/**
+ * Đơn ĐÃ XÁC NHẬN `soNguoi` × 100.000 do salesA lập, người phụ trách = HDV field. ADR-0250: QR giá bán lẻ và «Công ty thu – CK» chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác
+ * không QR, chỉ thu hộ tiền mặt) ⇒ dựng bằng `donKhachLeCu` (Kế toán chụp bù). Không vé, không chuyến, không khoản thu đặt cọc, không nhật ký `confirmed`.
+ */
 async function donXacNhan(soNguoi) {
-  const r = await call(A, "POST", "/api/orders", { ...orderInput({ services: [catalogService({ pax: { adult: soNguoi }, departDate: vnDate(10) })] }), handlerStaffId: fld.id });
-  assert.equal(r.status, 201, JSON.stringify(r.body));
-  assert.equal((await call(A, "POST", `/api/orders/${r.body.order.id}/status`, { status: "confirmed" })).status, 200);
-  assert.equal(r.body.order.total, soNguoi * 100000);
-  return r.body.order;
+  const id = await donKhachLeCu(A, ACC, { services: [catalogService({ pax: { adult: soNguoi }, departDate: vnDate(10) })], handlerStaffId: fld.id });
+  const o = (await call(A, "GET", `/api/orders/${id}`)).body.order;
+  assert.equal(o.total, soNguoi * 100000);
+  return o;
 }
 const qr = (c, id, soTien) => call(c, "GET", `/api/orders/${id}/qr-thanh-toan${soTien === undefined ? "" : `?soTien=${encodeURIComponent(soTien)}`}`);
 const khai = (c, id, soTien, extra = {}) => call(c, "POST", `/api/orders/${id}/payments`, { soTien, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty", ...extra });
@@ -99,7 +101,7 @@ console.log("✓ cài tài khoản nhận tiền: Kế toán/Quản trị/Bán h
   assert.deepEqual([q.status, maLoi(q)], [409, "qr_requires_confirmed"]);
   assert.equal((await qr(B, id)).status, 404, "nháp của người khác: 404, không lộ 409");
   assert.equal((await call(A, "GET", `/api/orders/${id}/payments`)).body.coTheGhiThu, false);
-  assert.equal((await call(A, "POST", `/api/orders/${id}/status`, { status: "confirmed" })).status, 200);
+  await xacNhanKhachLeCu(id, ACC); // ADR-0250: QR chỉ còn ở đơn khách lẻ kiểu cũ — xác nhận nháp thành đơn kiểu cũ (SQL + Kế toán chụp bù)
   assert.equal((await qr(A, id)).status, 200, "sau xác nhận có QR");
   assert.equal((await call(A, "POST", `/api/orders/${id}/payments`, { soTien: 10000, hinhThuc: "CASH", nguoiThu: "toi" })).status, 201);
   console.log("✓ đơn nháp: ghi thu 409 order_draft_no_payment, QR 409 qr_requires_confirmed; sau xác nhận cả hai được");
@@ -130,10 +132,8 @@ console.log("✓ QR mặc định bằng còn lại, nội dung = mã đơn bỏ
 {
   const phi = await dungPhiDon(ADM, { nhan: "QR", muc: 50_000 });
   try {
-    const r = await call(A, "POST", "/api/orders", { ...orderInput({ services: [catalogService({ pax: { adult: 2 }, departDate: vnDate(10), legs: [luotDon(phi.ks.id, phi.phiDon)] })] }), handlerStaffId: fld.id });
-    assert.equal(r.status, 201, JSON.stringify(r.body));
-    const id = r.body.order.id;
-    assert.equal((await call(A, "POST", `/api/orders/${id}/status`, { status: "confirmed" })).status, 200);
+    // ADR-0250: QR chỉ còn ở đơn khách lẻ kiểu cũ ⇒ `donKhachLeCu` (cùng thân).
+    const id = await donKhachLeCu(A, ACC, { services: [catalogService({ pax: { adult: 2 }, departDate: vnDate(10), legs: [luotDon(phi.ks.id, phi.phiDon)] })], handlerStaffId: fld.id });
     const don = (await call(A, "GET", `/api/orders/${id}`)).body.order;
     assert.deepEqual([don.subtotal, don.total, don.phiDuaDon.dong.map((d) => d.lineTotal)], [300000, 300000, [100000]], "2 × 100.000 + phí 2 × 50.000");
     const q3 = await qr(A, id);

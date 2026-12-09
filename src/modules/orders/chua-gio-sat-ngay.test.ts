@@ -137,13 +137,16 @@ function dbMau(): DatabaseSync {
   d.exec(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-s1', 'PERSON', 'Nhân Viên', 1, '${AT}', '${AT}')`);
   d.exec(`INSERT INTO pty_person (party_id, given_name, created_at, updated_at) VALUES ('pty-s1', 'Nhân Viên', '${AT}', '${AT}')`);
   d.exec(`INSERT INTO staff (id, full_name, phone, pin_hash, role, active, created_at, party_id) VALUES ('s1', '', '0900000001', 'x', 'sales', 1, '${AT}', 'pty-s1')`);
+  // ADR-0250 Đ3: câu xác nhận đòi bên đặt là đối tác được hưởng — đơn mẫu có bên đặt là một Công ty lữ hành (bài không nói về bên đặt).
+  d.exec(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-dl', 'ORGANIZATION', 'Đại Lý Mẫu', 1, '${AT}', '${AT}')`);
+  d.exec(`INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-dl', 'pty-dl', 'TRAVEL_AGENCY', '2020-01-01', '${AT}', '${AT}')`);
   return d;
 }
 /** Chạy [điền ngày đón] → [xác nhận] trong một giao dịch rồi lui; trả `true` khi câu xác nhận đổi một dòng. */
 function sqlXacNhanDuoc(d: DatabaseSync, c: { pickupDate: string | null; pickupTime: string | null; departDate: string; closed: boolean }, nowMs: number, phut: number): boolean {
   d.exec("BEGIN");
   try {
-    d.exec(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, created_at, updated_at) VALUES ('o1', 'TD-o1', 's1', 'draft', 'Khách Giả', '0900000009', '${AT}', '${AT}')`);
+    d.exec(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, created_at, updated_at, booker_party_id) VALUES ('o1', 'TD-o1', 's1', 'draft', 'Khách Giả', '0900000009', '${AT}', '${AT}', 'pty-dl')`);
     d.prepare("INSERT INTO order_service (id, order_id, sort_order, name, unit, pax_adult, pax_child, pax_senior, pax_infant, depart_date, pickup_choice) VALUES ('sv1', 'o1', 0, 'Tour', 'perPax', 2, 0, 0, 0, ?, 'DON')").run(c.departDate);
     d.prepare("INSERT INTO ord_transfer_leg (id, order_id, order_service_id, direction, pickup_date, pickup_time, pickup_place, dropoff_place, closed_at, close_reason_code, created_at, updated_at) VALUES ('l1', 'o1', 'sv1', 'OUT', ?, ?, 'Nơi đón', NULL, ?, ?, ?, ?)")
       .run(c.pickupDate, c.pickupTime, c.closed ? AT : null, c.closed ? "REMOVED" : null, AT, AT);

@@ -26,6 +26,9 @@ async function donDaMo(w: any, ngay?: string, mo = true, thu = true) {
   NGUON(w, "TOUR_DAO");
   await loVaoKho(w, "TOUR_DAO", 4, 0);
   const d = await don(w, { soNguoi: 2, ...(ngay ? { ngay } : {}) });
+  // ADR-0250 (cách dựng thứ hai): đơn văn phòng lập nay là đơn đối tác (người mua mới) — vé Tour Đảo chờ thu đủ. Vé mở khi CHƯA thu chỉ còn ở đơn khách lẻ kiểu cũ ⇒
+  // ca chưa thu: đơn đã xác nhận qua route (vé thật của lô) đưa về hình dạng đơn cũ — bên đặt trống, hai dấu 0. Bài không đọc bản chụp / sổ hoa hồng.
+  if (!thu) w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(d.id);
   if (thu) {
     const tong = (await w.call("GET", `/api/orders/${d.id}`, { as: SALES })).json.order.total as number;
     assert.equal((await w.call("POST", `/api/orders/${d.id}/payments`, { as: ADM, body: { soTien: tong, hinhThuc: "CASH", nguoiThu: "cong_ty" } })).status, 201);

@@ -45,6 +45,9 @@ async function loVe(w: W, ma: readonly string[]): Promise<string[]> {
 async function donCoDuongDan(w: W): Promise<{ id: string; code: string; token: string; seri: string[] }> {
   const d = await lap(w, A, [svc("ZA1", inDays(3))]);
   assert.equal((await w.xacNhanDon(d.id, A)).status, 200);
+  // ADR-0250 (bản 3) — cách dựng thứ hai: vé TỰ MỞ khi đơn đã xác nhận (không cổng «chưa thu đủ») chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ, mà bài cần lô xác nhận thật (máy giữ vé) ⇒
+  // xác nhận qua route với bên đặt người mua mới (mặc định của khung), rồi đưa đơn về dấu đơn cũ. Bản chụp thương mại vẫn mang người hưởng — bài không đọc bản chụp / sổ hoa hồng.
+  w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(d.id);
   const dd = await w.call("POST", "/api/ve/duong-dan", { as: A, body: { orderId: d.id } });
   assert.equal(dd.status, 200, dd.text);
   const seri = w.q("SELECT t.serial FROM vdt_allocation a JOIN vdt_ticket t ON t.id = a.ticket_id WHERE a.order_id = ? AND a.released_at IS NULL ORDER BY t.serial", d.id).map((r: any) => r.serial);

@@ -35,8 +35,12 @@ async function donDaXacNhan(w: any, dat: string, handler?: string) {
   const id = r.json.order.id as string;
   // người giữ quyền Đối tác đi đường «Gửi đơn». ADR-0185: tài khoản lai (kiểu cũ, không vai trò đối tác) không Gửi đơn được nữa — đơn đã xác nhận của nó chỉ còn là
   // dữ liệu cũ ⇒ Bán hàng xác nhận thay rồi trả người lập (`xacNhanDonCu`); vé vẫn cấp sau lô xác nhận như đường thật.
+  // ADR-0250 (cách dựng thứ hai): nháp của tài khoản lai không bên đặt ⇒ câu xác nhận đòi đối tác (409 don_chua_co_doi_tac). Cần vé THẬT của lô xác nhận ⇒ gắn tạm
+  // bên đặt là đối tác được hưởng (hồ sơ của PARTNER), xác nhận qua route, rồi đưa về hình dạng đơn cũ (bên đặt trống, hai dấu 0). Bài không đọc bản chụp / sổ hoa hồng.
+  if (dat === LAI) w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(`pty-${PARTNER}`, id);
   const x = dat === LAI ? await w.xacNhanDonCu(id, dat, A) : await w.xacNhanDon(id, dat);
   assert.equal(x.status, 200, x.text);
+  if (dat === LAI) w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(id);
   if (handler) w.sqlite.prepare("INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, updated_at) VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, ?)").run(crypto.randomUUID(), id, `pty-${handler}`, AT, AT, AT);
   return id;
 }

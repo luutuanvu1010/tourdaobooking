@@ -26,6 +26,15 @@ const phanBo = (w: any, id: string) =>
   w.q(`SELECT a.id, b.source AS nguon, a.revealed_at AS lo FROM vdt_allocation a JOIN vdt_ticket t ON t.id = a.ticket_id JOIN vdt_batch b ON b.id = t.batch_id
        WHERE a.order_id = ? AND a.released_at IS NULL ORDER BY b.source`, id) as { id: string; nguon: Nguon; lo: string | null }[];
 const cua = (w: any, id: string, nguon: Nguon) => phanBo(w, id).find((p) => p.nguon === nguon)!;
+/**
+ * ADR-0250 (cách dựng thứ hai): «đơn nội bộ» (khách lẻ, văn phòng lập) không còn xác nhận được qua route — vé tự mở chỉ còn ở đơn khách lẻ kiểu cũ. Bài cần vé THẬT của lô
+ * xác nhận ⇒ xác nhận qua route với bên đặt mặc định của khung thử (người mua mới), rồi đưa về hình dạng đơn cũ: bên đặt trống, hai dấu 0. Bài không đọc bản chụp / sổ hoa hồng.
+ */
+async function donNoiBo(w: any, v: Record<string, unknown>) {
+  const d = await don(w, v);
+  w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(d.id);
+  return d;
+}
 
 /** Kho: 1 vé hãng ngoài trước, xác nhận đơn (qua `lap`), đổi ô sang Tour Đảo, lô Tour Đảo 1 vé (cấp bù). Đơn có đúng một vé mỗi loại. */
 async function donHaiLoaiVe(w: any, lap: () => Promise<{ id: string }>) {
@@ -41,7 +50,7 @@ test("đơn nội bộ, chưa thu đủ, có cả hai loại vé: tạo đườn
   const tat = batDongHo();
   try {
     const w = setup();
-    const d = await donHaiLoaiVe(w, () => don(w, { soNguoi: 2 }));
+    const d = await donHaiLoaiVe(w, () => donNoiBo(w, { soNguoi: 2 }));
     const xem = await w.call("GET", `/api/ve/don/${d.id}`, { as: SALES });
     assert.equal(xem.status, 200, xem.text);
     assert.equal(xem.json.thuDu, false, "cổng tiền của vé hãng ngoài chưa đạt");
@@ -81,7 +90,7 @@ test("đơn chỉ vé Tour Đảo, nội bộ, chưa thu đủ: xem ảnh đư�
     const w = setup();
     datNguon(w, "TOUR_DAO");
     await loVaoKho(w, "TOUR_DAO", 2, 0);
-    const d = await don(w, { soNguoi: 1 });
+    const d = await donNoiBo(w, { soNguoi: 1 });
     const anh = await w.call("GET", `/api/ve/anh/${cua(w, d.id, "TOUR_DAO").id}`, { as: SALES });
     assert.equal(anh.status, 200, anh.text);
   } finally { tat(); }

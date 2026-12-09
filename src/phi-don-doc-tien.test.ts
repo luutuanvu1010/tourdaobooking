@@ -225,7 +225,13 @@ test("Bán hàng đang phụ trách mà KHÔNG phải người lập sửa số 
 
 test("đơn có giảm giá + phí, sửa số khách bớt người: giảm giá chỉ trừ phần dịch vụ — phí không bị giảm, giảm giá hiệu lực ≤ tiền dịch vụ hiện hành", async () => {
   const w = await setup({ cr: 70_000 });
-  const o = await lapXacNhan(w, [OUT(KS_CR)], { extra: { discount: 900_000 } });
+  // ADR-0250 (bản 3) — dữ liệu: đơn mới là đơn đối tác, giảm giá không vượt hoa hồng ⇒ bên đặt là một đại lý có mức riêng 100 % để giảm 900.000 qua được; ý bài giữ nguyên.
+  const DL = "pty-0e250000-0000-4000-8000-0000000000d1";
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Đại Lý Mức Lớn', 1, ?, ?)").run(DL, AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-dl-muc-lon', ?, 'TRAVEL_AGENCY', '2020-01-01', ?, ?)").run(DL, AT, AT);
+  w.sqlite.prepare(`INSERT INTO prc_commission_rule (id, target_party_id, target_role_code, target_tier_code, scope, catalog_code, group_code, kind, rate_bp, per_pax_amount, valid_from_date, valid_to_date, note, created_at, created_by, updated_at, updated_by)
+    VALUES ('muc-dl-muc-lon', ?, NULL, NULL, 'ALL', NULL, NULL, 'RATE', 10000, NULL, '2020-01-01', NULL, NULL, ?, NULL, ?, NULL)`).run(DL, AT, AT);
+  const o = await lapXacNhan(w, [OUT(KS_CR)], { extra: { discount: 900_000, bookerPartyId: DL } });
   assert.deepEqual([o.subtotal, o.giamGiaHieuLuc, o.total], [1_140_000, 900_000, 240_000]);
   const bot = await ok(w.call("POST", `/api/orders/${o.id}/money-edit`, { as: SALES, body: { lyDo: "BOT_NGUOI", services: [{ id: o.services[0].id, pax: P({ adult: 1 }) }] } }), 200, "bớt khách");
   // Kiểm độc lập Nên sửa 2: câu cảnh báo giảm giá vượt của đơn có phí không được nói «khách không còn phải trả gì» (khách còn nợ 70.000 phí).

@@ -61,10 +61,15 @@ function nhap(w: W, o: { owner?: string; booker?: string | null; dichVu?: DvNhap
   });
   return { id, svc };
 }
-/** `cu`: đơn của Đối tác cho khách lẻ (không người hưởng) — ADR-0185 không cho xác nhận nữa, chỉ còn là dữ liệu cũ ⇒ dựng bằng `xacNhanDonCu` (Bán hàng xác nhận thay). */
-async function xacNhan(w: W, id: string, cu = false): Promise<void> {
-  const nguoiLap = String((w.sqlite.prepare("SELECT staff_id AS s FROM orders WHERE id = ?").get(id) as any).s);
-  const xn = cu ? await w.xacNhanDonCu(id, nguoiLap, SALES) : await w.xacNhanDon(id, nguoiLap); // ADR-0135: nháp chỉ người lập xác nhận
+/** Đơn khách lẻ (bên đặt trống — `cu`: do Đối tác lập) — ADR-0185 / ADR-0250 không cho xác nhận nữa, chỉ còn là dữ liệu cũ ⇒ «đơn khách lẻ kiểu cũ»
+ * (`xacNhanKhachLeCu`, người lập giữ nguyên; Kế toán «Chụp bù» ⇒ bản chụp NONE và người bán từng dòng). */
+async function xacNhan(w: W, id: string, _cu = false): Promise<void> {
+  const don = w.sqlite.prepare("SELECT staff_id AS s, booker_party_id AS b FROM orders WHERE id = ?").get(id) as any;
+  if (don.b === null) {
+    await w.xacNhanKhachLeCu(id, KT);
+    return;
+  }
+  const xn = await w.xacNhanDon(id, String(don.s)); // ADR-0135: nháp chỉ người lập xác nhận
   assert.equal(xn.status, 200, xn.text);
 }
 const phanCong = (w: W, id: string) => w.sqlite.prepare(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by)
@@ -443,7 +448,10 @@ test("ADR-0132 tiêu chí 4: BOOKER chuyển khoản — Kế toán «Bên kia �
 test("Kế toán chọn hồ sơ: hồ sơ khách trên đơn khách lẻ ⇒ STAFF, không BOOKER; nhà cung cấp của dòng ⇒ SUPPLIER ghi thẳng (thu cho NCC); vượt phần chưa thu ⇒ 400", async () => {
   const { w, ct } = await setup();
   w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-khach-le', 'PERSON', 'Khách Lẻ', 1, ?, ?)").run(AT, AT);
-  const le = await donXacNhan(w, { booker: "pty-khach-le", dichVu: [{ ten: "Vé tắm bùn i-resort", catalog: "IRESORT", khach: 2, donGia: 300_000 }] });
+  // ADR-0250: bên đặt là hồ sơ khách (không phải đối tác được hưởng) không xác nhận được nữa (409 ben_dat_khong_huong) ⇒ đơn khách lẻ kiểu cũ (xác nhận trước bản 3,
+  // dấu «đơn đối tác» 0) rồi gắn lại hồ sơ khách bằng SQL như dữ liệu cũ.
+  const le = await donXacNhan(w, { booker: null, dichVu: [{ ten: "Vé tắm bùn i-resort", catalog: "IRESORT", khach: 2, donGia: 300_000 }] });
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = 'pty-khach-le' WHERE id = ?").run(le.id);
   assert.equal((await thu(w, KT, le.id, mat(100_000, { partyId: "pty-khach-le" }))).status, 201);
   assert.deepEqual(lanThu(w, cuoi(w, le.id)), { vai: "STAFF", nguoi: "pty-khach-le", cho: ct }, "khách lẻ không thành BOOKER");
   assert.equal((await thu(w, KT, le.id, mat(100_000, "ben_dat"))).status, 400, "đơn khách lẻ không có đại lý đặt");

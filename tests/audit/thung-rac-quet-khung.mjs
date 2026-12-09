@@ -514,9 +514,30 @@ const dvRieng = (ten, ngay) => ({ kind: "manual", pickupChoice: "KHONG_DON", nam
 const dvVe = (ma, ngay) => ({ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: ma, pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 500000 }, departDate: ngay, legs: [] });
 const changDi = (ngay, gio) => ({ direction: "OUT", pickupDate: ngay, pickupTime: gio, pickupLocationId: null, pickupPlace: "Khách sạn Dò Tìm", dropoffLocationId: LOC, dropoffPlace: "" });
 
+/**
+ * ADR-0250 (bản 3): mọi đơn mới phải có bên đặt là đối tác. Đơn «khách lẻ» của khung (thân không khoá bên đặt, người lập không giữ quyền Đối tác) nhận bên đặt là MỘT hồ sơ người
+ * mua mới («Khách lẻ», LD_MUA_MOI) dựng TRƯỚC S0 (nenNguoiMua) — không để mặc định của harness sinh một hồ sơ mới cho mỗi đơn (hồ sơ, cấp, mức mới sinh sau S0 làm các màn
+ * Danh bạ / mức đổi thân giữa S0′ và S2 mà không do đơn đã xoá).
+ */
+let NGUOI_MUA_QUET = null;
 async function goi(w, method, duong, as, body) {
-  const r = await w.call(method, duong, { as, body });
+  let than = body;
+  if (NGUOI_MUA_QUET && method === "POST" && duong === "/api/orders" && than && typeof than === "object" && !("bookerPartyId" in than) && !("newBooker" in than)
+    && w.sqlite.prepare("SELECT 1 FROM stf_permission WHERE staff_id = ? AND permission_type_code = 'PARTNER' AND valid_to_at IS NULL").get(as) === undefined) {
+    than = { ...than, bookerPartyId: NGUOI_MUA_QUET };
+  }
+  const r = await w.call(method, duong, { as, body: than });
   return r;
+}
+/** Bên đặt «người mua mới» của các đơn khách lẻ, cấp người mua mới và bên đặt tạm dựng đơn cũ (harness) — có TRƯỚC S0. Hồ sơ người mua lập qua route thật (một nháp nền, không dấu). */
+async function nenNguoiMua(w) {
+  w.gieoCapNguoiMuaMoi();
+  w.benDungDonCu();
+  const r = chac(await w.call("POST", "/api/orders", { as: CHU, body: { customerName: "Khách Nền Người Mua", customerPhone: "0912345660", newBooker: { fullName: "Người Mua Quét", phone: "0988777666" }, services: [dvDanhMuc(NGAY)] } }), [201], "nháp nền người mua mới");
+  NGUOI_MUA_QUET = r.json.order.bookerPartyId;
+  // Lập lùi 3 ngày như Y: ô «gần nhất» của «Người lập» (ADR-0067) phải còn đổi khi có đơn mới hôm nay (bài đối chứng).
+  w.sqlite.prepare("UPDATE orders SET created_at = ? WHERE id = ?").run(new Date(Date.now() - 3 * 86400e3).toISOString(), r.json.order.id);
+  assert.ok(NGUOI_MUA_QUET, "gieo: hồ sơ người mua mới");
 }
 function chac(r, mong, viec) {
   assert.ok(mong.includes(r.status), `gieo «${viec}» hỏng: ${r.status} ${r.text.slice(0, 300)}`);
@@ -611,10 +632,11 @@ async function donDayDu(w, dau) {
 
 /** Đơn đã xác nhận của ghế «SALES chủ đơn», KHÔNG người phụ trách, KHÔNG Bán hàng phụ trách, khách lẻ (hàng chờ nhận, «Chưa phụ trách», thẻ «chưa có Bán hàng»). */
 async function donChoNhan(w, dau) {
-  const r = chac(await goi(w, "POST", "/api/orders", CHU, { customerName: `Khách Chờ Nhận ${dau}`, customerPhone: "0912345679", services: [dvDanhMuc(NGAY)] }), [201], `lập đơn chờ nhận ${dau}`);
-  chac(await goi(w, "POST", `/api/orders/${r.json.order.id}/status`, CHU, { status: "confirmed" }), [200], `xác nhận đơn chờ nhận ${dau}`);
-  w.sqlite.prepare("UPDATE orders SET confirmed_at = ? WHERE id = ?").run(LAU_ROI, r.json.order.id); // đã quá giờ ưu tiên ⇒ vào thẻ «chưa có Bán hàng phụ trách»
-  return { id: r.json.order.id, code: r.json.order.orderCode };
+  // ADR-0250 (bản 3): X3 mang khoản «Công ty thu» chuyển khoản (gieoAnhBienLai) — chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác chỉ thu hộ tiền mặt) ⇒ dựng bằng w.donKhachLeCu
+  // (nháp qua route, xác nhận kiểu cũ — không qua lô xác nhận thật; Kế toán «Chụp bù» ⇒ bản chụp NONE như đơn khách lẻ cũ).
+  const id = await w.donKhachLeCu({ as: CHU, keToan: KE_TOAN, body: { customerName: `Khách Chờ Nhận ${dau}`, customerPhone: "0912345679", services: [dvDanhMuc(NGAY)] } });
+  w.sqlite.prepare("UPDATE orders SET confirmed_at = ? WHERE id = ?").run(LAU_ROI, id); // đã quá giờ ưu tiên ⇒ vào thẻ «chưa có Bán hàng phụ trách»
+  return { id, code: w.q("SELECT order_code FROM orders WHERE id = ?", id)[0].order_code };
 }
 /** Đơn đã xác nhận có CHẶNG ĐÓN CHƯA LÊN CHUYẾN nào (phần «chặng chưa xếp» của lịch điều phối). */
 async function donChangChuaXep(w, dau) {
@@ -697,6 +719,7 @@ export async function dungTheGioi() {
   // Task 6: chuyến «Kết thúc gián đoạn» KHÔNG khách, có từ trước S0 (màn cứu hộ trả 200, rỗng) — gieo thêm suất đã đóng của X7 sau S0.
   const gianDoan = chuyenDaChay(w, null, null, "CX-QUET-GD", "15:00", true);
   const muc = await nenMuc(w); // Task 5b: ba dòng mức có từ trước S0, chưa đơn nào chụp
+  await nenNguoiMua(w); // ADR-0250: bên đặt người mua mới của các đơn khách lẻ, có trước S0
   // Y lập 3 ngày trước (ô «gần nhất» của «Người lập» phải đổi khi có đơn mới hôm nay — ADR-0067).
   const truoc = new Date(Date.now() - 3 * 86400e3).toISOString();
   w.sqlite.prepare("UPDATE orders SET created_at = ? WHERE id = ?").run(truoc, y.id);
@@ -830,6 +853,9 @@ async function donCoVe(w, dau) {
   const r = chac(await goi(w, "POST", "/api/orders", CHU, { customerName: `Khách Có Vé ${dau}`, customerPhone: "0912345675", services: [dvVe("ZV1", NGAY)] }), [201], `lập đơn có vé ${dau}`);
   const id = r.json.order.id;
   chac(await goi(w, "POST", `/api/orders/${id}/status`, CHU, { status: "confirmed" }), [200], `xác nhận đơn có vé ${dau}`);
+  // ADR-0250 (bản 3) — cách dựng thứ hai: vé Tour Đảo TỰ MỞ (không cổng «chưa thu đủ») chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ, mà bài cần tác dụng của lô xác nhận thật (máy giữ vé)
+  // ⇒ xác nhận qua route với bên đặt người mua mới (mặc định của khung), rồi đưa đơn về dấu đơn cũ. Bản chụp thương mại vẫn mang người hưởng — bài không đọc bản chụp / sổ hoa hồng của X10.
+  w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(id);
   const pb = w.q("SELECT id FROM vdt_allocation WHERE order_id = ? AND released_at IS NULL ORDER BY slot_no", id).map((x) => x.id);
   assert.equal(pb.length, 2, "gieo: máy giữ đủ hai vé cho đơn có vé lúc xác nhận");
   const dd = chac(await goi(w, "POST", "/api/ve/duong-dan", CHU, { orderId: id }), [200, 201], `đường dẫn vé cho khách ${dau}`);

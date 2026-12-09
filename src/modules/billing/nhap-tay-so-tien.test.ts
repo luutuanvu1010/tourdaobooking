@@ -24,6 +24,8 @@ test("ADR-0061 điều 7: đơn danh mục + nhập tay — biên nhận, còn l
   const lap = await w.call("POST", "/api/orders", {
     as: SALES,
     body: {
+      // ADR-0250: giảm 100.000 chỉ là số đầu vào; bên đặt mặc định (người mua mới, mức 0 %) chặn giảm giá ⇒ dựng «đơn khách lẻ kiểu cũ» (bên đặt tạm, xác nhận `xacNhanKhachLeCu`).
+      bookerPartyId: w.benDungDonCu(),
       customerName: "Khách Thử", customerPhone: "0912345678", discount: 100000,
       services: [
         { kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZA1", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 500000 }, departDate: homNay() },
@@ -34,7 +36,7 @@ test("ADR-0061 điều 7: đơn danh mục + nhập tay — biên nhận, còn l
   assert.equal(lap.status, 201, lap.text);
   const id = lap.json.order.id;
   assert.deepEqual([lap.json.order.subtotal, lap.json.order.total], [1_800_000, 1_700_000]);
-  assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } })).status, 200);
+  await w.xacNhanKhachLeCu(id, SUPER);
   assert.equal((await w.call("PUT", `/api/orders/${id}/handler`, { as: SALES, body: { staffId: HDV } })).status, 200);
   // A-14 (ADR-0078 điều 5; sổ đại lý đợt 2 — migration 0112, lớp 2 `bil_posting_delivered_terms`): dòng nhập tay không có người bán ⇒ đơn bị giữ ở «Đã giao» tới
   // khi người giữ ô order.terms.override ghi tay «dòng này Tour Đảo bán» — đi đúng route ghi mức tay của orders.

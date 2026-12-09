@@ -167,6 +167,9 @@ test("(l) tài khoản lai thôi giữ quyền Đối tác khi đơn còn nháp,
   assert.equal(truoc.json.error.code, "partner_submit_required");
   assert.equal(trangThai(w, o.id), "draft");
   w.sqlite.prepare("UPDATE stf_permission SET valid_to_at = ?, updated_at = ? WHERE staff_id = ? AND permission_type_code = 'PARTNER'").run(new Date().toISOString(), new Date().toISOString(), LAI);
+  // ADR-0250 Đ3: cửa xác nhận đòi bên đặt là đối tác — nháp khách lẻ của tài khoản lai được gắn bên đặt là một đối tác (bằng SQL, `benDungDonCu` của khung thử) để bài vẫn
+  // kiểm đúng ý: thôi quyền Đối tác thì hết `partner_submit_required`.
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(w.benDungDonCu(), o.id);
   const sau = await status(w, o.id, LAI);
   assert.equal(sau.status, 200, sau.text);
   assert.equal(trangThai(w, o.id), "confirmed");

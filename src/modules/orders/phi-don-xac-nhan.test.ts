@@ -224,9 +224,12 @@ test("[Review Focus 3] Trả sau: phí đã chọn đẩy tổng vượt hạn m
 
 test("[Review Focus 4] SV-PD-29: giảm giá không trừ vào phí — dịch vụ 1.000.000 + phí 140.000 (số khác 70.000 × 2) − giảm giá 100.000 ⇒ tổng 1.040.000; giảm giá tối đa 1.000.000", async () => {
   const w = await setup();
-  const o = await lap(w, [OUT(SK(70_000))], { discount: 100_000 });
-  const toiDa = await lap(w, [OUT(SK(70_000))], { discount: 1_000_000 });
-  assert.equal((await w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(SK(70_000))])], discount: 1_000_001 } })).status, 400);
+  // ADR-0250: đơn mới phải có bên đặt là đối tác, giảm giá không vượt hoa hồng. Bài nói về giảm giá không trừ vào phí ⇒ bên đặt là đối tác mức 100 % của khung thử
+  // (`benDungDonCu`) để trần hoa hồng không che trần «tối đa bằng tiền dịch vụ» của bài.
+  const ben = { bookerPartyId: w.benDungDonCu() };
+  const o = await lap(w, [OUT(SK(70_000))], { ...ben, discount: 100_000 });
+  const toiDa = await lap(w, [OUT(SK(70_000))], { ...ben, discount: 1_000_000 });
+  assert.equal((await w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(SK(70_000))])], ...ben, discount: 1_000_001 } })).status, 400);
   await ok(xacNhan(w, o.id), 200);
   assert.deepEqual(tien(w, o.id), { subtotal: 1_140_000, discount: 100_000, total: 1_040_000, remaining_amount: 1_040_000 });
   assert.deepEqual(dongPhi(w, o.id), [{ fee_calc_source: "DOI_TAY", fee_zone_code: null, quantity: 2, unit_price: 70_000, line_total: 140_000 }]);

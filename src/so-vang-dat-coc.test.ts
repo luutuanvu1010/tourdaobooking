@@ -46,11 +46,17 @@ for (const c of cases) {
       assert.equal(goc.status, 409, goc.text);
       assert.equal(goc.json.error.code, "doi_tac_chua_co_vai_tro", c.ma);
       w.sqlite.prepare("UPDATE stf_permission SET permission_type_code = 'SALES' WHERE staff_id = ? AND permission_type_code = 'PARTNER'").run(nguoi);
+      // ADR-0250 (bản 3): nháp không bên đặt không còn xác nhận được qua route (409 don_chua_co_doi_tac). Ca cần tác dụng của lô xác nhận thật (khoản thu đặt cọc, dòng giữ hộ)
+      // nên dựng theo CÁCH THỨ HAI của khung thử: gắn bên đặt tạm (hồ sơ đối tác dựng đơn cũ — không phải người lập) cho nháp, xác nhận qua route, rồi đưa đơn về hình dạng
+      // đơn khách lẻ cũ bằng SQL (bên đặt NULL, dấu đơn đối tác 0, dấu tiền mặt 0 — trigger cho 1 → 0). Bản chụp thương mại vẫn mang người hưởng tạm: ca không đọc bản chụp
+      // hay sổ hoa hồng (không «Đã giao»), sổ vàng chỉ đọc khoản thu, dòng giữ hộ / nợ của người lập và «còn phải trả».
+      w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(w.benDungDonCu(), id);
     }
     const gui = thoiQuyen
       ? await w.call("POST", `/api/orders/${id}/status`, { as: nguoi, body: { status: "confirmed" } })
       : await w.call("POST", `/api/orders/${id}/gui-don`, { as: nguoi, body: {} });
     assert.equal(gui.status, canXet ? 201 : 200, gui.text);
+    if (thoiQuyen) w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(id);
     if (canXet) {
       const xem = (await w.call("GET", `/api/orders/${id}`, { as: ADM })).json;
       const ket = d.duong === "con_ve" ? "CON_VE" : "HET_VE";

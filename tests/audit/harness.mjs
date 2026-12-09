@@ -9,6 +9,7 @@ import * as esbuild from "esbuild";
 import { mfaGraceOnCreate } from "../../src/modules/staff/rules.ts";
 import { isExternalPermission } from "../../src/shared/permissions.ts";
 import { KHONG_CHAM_DON, MIEN_CONG_DON_DA_XOA, ROUTE_CHI_DOC, TRA_DON_CON_LO, TRA_MA_DON } from "./thung-rac-route-ghi-ds.mjs";
+import { CAU_GIEO_CAP_NGUOI_MUA_MOI } from "./gieo-cap-mua-moi.mjs";
 
 export const ROOT = process.env.AUDIT_ROOT ?? new URL("../../", import.meta.url).pathname;
 const MIG = `${ROOT}/migrations/`;
@@ -513,7 +514,33 @@ export function world(tuyChon = {}) {
     }
     return app.createSessionToken(SECRET, as, id, now);
   }
-  async function call(method, path, { as, body, headers = {} } = {}) {
+  /** ADR-0250 (kế hoạch bản 3 Task 5): gieo «cấp cho người mua mới» (một cấp gán loại LD_MUA_MOI, mức 0 % mọi dịch vụ) — LƯỜI, lần đầu cần, không gieo vào bản mẫu. */
+  let daGieoCap = false;
+  function gieoCapNguoiMuaMoi() {
+    if (daGieoCap) return;
+    sqlite.exec(CAU_GIEO_CAP_NGUOI_MUA_MOI);
+    daGieoCap = true;
+  }
+  let soMuaMoi = 0;
+  /**
+   * ADR-0250 Đ3 — MẶC ĐỊNH MỚI của đơn thử: `POST /api/orders` mà thân không có CẢ HAI khoá bên đặt (`bookerPartyId`, `newBooker`) do người KHÔNG giữ quyền Đối tác gửi ⇒ khung thử
+   * thêm `newBooker` (người mua mới, số riêng cho mỗi lệnh) và gieo cấp người mua mới. Cùng mặc định với `orderInput` của e2e. Khoá có mặt (kể cả `bookerPartyId: null`) thì giữ
+   * nguyên thân; bài cần thân KHÔNG bên đặt thật (thử luật 400) truyền `khongBenDatMacDinh: true`. Số theo vé chống ghi trùng khi có (gửi lại cùng vé = cùng thân).
+   * Không nới luật: máy chủ vẫn xét bên đặt như với mọi thân khác. Tài khoản giữ quyền Đối tác: không thêm (máy chủ ép bên đặt theo tư cách — ADR-0077 đ3, ADR-0185).
+   */
+  function thanMacDinh(method, path, as, body, headers, khongBenDatMacDinh) {
+    if (khongBenDatMacDinh || method !== "POST" || path !== "/api/orders" || body === null || typeof body !== "object" || Array.isArray(body)) return body;
+    if ("bookerPartyId" in body || "newBooker" in body) return body;
+    if (as && sqlite.prepare("SELECT 1 FROM stf_permission WHERE staff_id = ? AND permission_type_code = 'PARTNER' AND valid_to_at IS NULL").get(as) !== undefined) return body;
+    gieoCapNguoiMuaMoi();
+    const ve = headers["idempotency-key"];
+    const so = ve !== undefined
+      ? `0987${String(parseInt(createHash("sha256").update(`${ve}|${JSON.stringify(body)}`).digest("hex").slice(0, 8), 16) % 1_000_000).padStart(6, "0")}`
+      : `0988${String(++soMuaMoi).padStart(6, "0")}`;
+    return { ...body, newBooker: { fullName: "Người Mua Thử", phone: so } };
+  }
+  async function call(method, path, { as, body: thanGoc, headers = {}, khongBenDatMacDinh = false } = {}) {
+    const body = thanMacDinh(method, path, as, thanGoc, headers, khongBenDatMacDinh);
     const h = { ...headers };
     if (as) h.cookie = `td_session=${await token(as)}`;
     if (body !== undefined && h["content-type"] === undefined) h["content-type"] = "application/json";
@@ -551,6 +578,50 @@ export function world(tuyChon = {}) {
     try { return await goi(); } finally { sqlite.prepare("UPDATE orders SET staff_id = ? WHERE id = ?").run(nguoiLap, id); }
   }
   const xacNhanDonCu = (id, nguoiLap, vanPhong) => quaVanPhong(id, nguoiLap, vanPhong, () => call("POST", `/api/orders/${id}/status`, { as: vanPhong, body: { status: "confirmed" } }));
+  /**
+   * ADR-0250 (kế hoạch bản 3 Task 5): bên đặt DỰNG ĐƠN CŨ — hồ sơ tổ chức «Đối tác dựng đơn cũ (khung thử)» mang vai Công ty lữ hành, mức riêng 100 % mọi dịch vụ (LƯỜI, lần đầu cần).
+   * CHỈ dùng làm bên đặt TẠM khi lập nháp của «đơn khách lẻ kiểu cũ»: mức 100 % để trần giảm giá theo hoa hồng (đơn đối tác) không chặn giảm giá tự do của đơn cũ; bên đặt bị gỡ trước khi
+   * đơn rời nháp (`xacNhanKhachLeCu`). Không phải dữ liệu thật của bài nào.
+   */
+  const BEN_DUNG_DON_CU = "dddc0000-0000-4000-8000-00000000d0c0";
+  function benDungDonCu() {
+    if (sqlite.prepare("SELECT 1 FROM pty_party WHERE id = ?").get(BEN_DUNG_DON_CU) === undefined) {
+      const at = "2020-01-01T00:00:00.000Z";
+      sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Đối tác dựng đơn cũ (khung thử)', 1, ?, ?)").run(BEN_DUNG_DON_CU, at, at);
+      sqlite.prepare("INSERT INTO pty_organization (party_id, created_at, updated_at) VALUES (?, ?, ?)").run(BEN_DUNG_DON_CU, at, at); // R-N1-2: hồ sơ tổ chức có dòng tổ chức
+      sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-dung-don-cu', ?, 'TRAVEL_AGENCY', '2020-01-01', ?, ?)").run(BEN_DUNG_DON_CU, at, at);
+      sqlite.prepare(`INSERT INTO prc_commission_rule (id, target_party_id, target_role_code, target_tier_code, scope, catalog_code, group_code, kind, rate_bp, per_pax_amount, valid_from_date, valid_to_date, note, created_at, created_by, updated_at, updated_by)
+        VALUES ('muc-dung-don-cu', ?, NULL, NULL, 'ALL', NULL, NULL, 'RATE', 10000, NULL, '2020-01-01', NULL, NULL, ?, NULL, ?, NULL)`).run(BEN_DUNG_DON_CU, at, at);
+    }
+    return BEN_DUNG_DON_CU;
+  }
+  /**
+   * ADR-0250: biến một NHÁP có sẵn (lập qua route, hoặc chèn SQL như `nhap(w, null)` của các khung) thành «ĐƠN KHÁCH LẺ KIỂU CŨ» ĐÃ XÁC NHẬN — như đơn xác nhận trước bản 3: không bên đặt,
+   * dấu «đơn đối tác» 0, dấu «chỉ thu hộ tiền mặt» 0. Từ bản 3 không lối nào của API sinh được đơn này (lưu thiếu đối tác 400; câu xác nhận đòi bên đặt là đối tác), nên gỡ bên đặt và
+   * xác nhận bằng MỘT câu SQL (trigger 0184 / 0208 chỉ cho NULL → giá trị trong câu draft → confirmed), rồi `keToan` (nếu có) «Chụp bù» qua route thật ⇒ bản chụp NONE như lúc xác nhận
+   * đơn khách lẻ cũ. Thiếu so với đường xác nhận thật: không vé, không chuyến, không khoản thu đặt cọc, không dòng nhật ký `confirmed`. Trả phản hồi chụp bù (hoặc null).
+   */
+  async function xacNhanKhachLeCu(id, keToan = null) {
+    const at = new Date().toISOString();
+    const r = sqlite.prepare(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = ?2, updated_at = ?2, booker_partner_snapshot = 0, partner_cash_only = 0
+      WHERE id = ?1 AND status = 'draft'`).run(id, at);
+    if (r.changes !== 1) throw new Error(`xacNhanKhachLeCu: đơn ${id} không còn nháp`);
+    if (!keToan) return null;
+    const c = await call("POST", `/api/orders/${id}/chup-bu`, { as: keToan, body: {} });
+    if (c.status !== 200 && c.status !== 201) throw new Error(`xacNhanKhachLeCu: chụp bù ${c.status} ${c.text}`);
+    return c;
+  }
+  /**
+   * ADR-0250 (kế hoạch bản 3 Task 5): «ĐƠN KHÁCH LẺ KIỂU CŨ» đã xác nhận, lập từ đầu: nháp qua route `as` (`body` = thân lập đơn; không khoá bên đặt ⇒ bên đặt tạm `benDungDonCu`, giảm giá
+   * tự do qua được), rồi `xacNhanKhachLeCu`. CHỈ cho bài kiểm hành vi chỉ còn ở đơn cũ (QR giá bán lẻ, «Công ty thu» chuyển khoản, giảm giá tự do, mẫu biên nhận nội bộ…). Trả id đơn.
+   */
+  async function donKhachLeCu({ as, keToan = null, body }) {
+    const than = body && !("bookerPartyId" in body) && !("newBooker" in body) ? { ...body, bookerPartyId: benDungDonCu() } : body;
+    const r = await call("POST", "/api/orders", { as, body: than });
+    if (r.status !== 201) throw new Error(`donKhachLeCu: lập nháp ${r.status} ${r.text}`);
+    await xacNhanKhachLeCu(r.json.order.id, keToan);
+    return r.json.order.id;
+  }
   const guiKiemVeCu = (id, nguoiLap, vanPhong) => quaVanPhong(id, nguoiLap, vanPhong, () => call("POST", `/api/orders/${id}/gui-xac-nhan`, { as: vanPhong, body: {} }));
-  return { sqlite, env, r2, r2HoTro, r2VeDienTu, r2BienLai, r2AnhDichVu, r2AnhBanGiao, call, xacNhanDon, xacNhanDonCu, guiKiemVeCu, token, choNen, raoTraVe, chenTruocLo, q:(sql, ...a) => sqlite.prepare(sql).all(...a), soLanGoiMoc: () => soLanGoiMoc, soLanGoiNhan: () => goiNhan.length, goiNhan: () => goiNhan };
+  return { sqlite, env, r2, r2HoTro, r2VeDienTu, r2BienLai, r2AnhDichVu, r2AnhBanGiao, call, xacNhanDon, xacNhanDonCu, guiKiemVeCu, donKhachLeCu, xacNhanKhachLeCu, benDungDonCu, gieoCapNguoiMuaMoi, token, choNen, raoTraVe, chenTruocLo, q:(sql, ...a) => sqlite.prepare(sql).all(...a), soLanGoiMoc: () => soLanGoiMoc, soLanGoiNhan: () => goiNhan.length, goiNhan: () => goiNhan };
 }

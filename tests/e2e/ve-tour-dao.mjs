@@ -74,6 +74,10 @@ async function lap(cookie, dichVu, { thu = true, doiTac = false } = {}) {
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const x = await call(cookie, "POST", `/api/orders/${r.body.order.id}/${doiTac ? "gui-don" : "status"}`, doiTac ? {} : { status: "confirmed" });
   assert.equal(x.status, 200, JSON.stringify(x.body));
+  // ADR-0250: đơn mới luôn có đối tác (người mua mới mặc định của orderInput) nên vé Tour Đảo mở theo cổng tiền; «đơn nội bộ» (vé Tour Đảo mở ngay khi chưa thu đủ, Công ty thu)
+  // chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ. Cách dựng thứ hai của hướng dẫn: xác nhận qua route (giữ vé thật), rồi SQL gỡ bên đặt + hai dấu về 0 (trigger cho 1→0). Bản chụp thương mại
+  // vẫn mang người hưởng — kịch bản này không đọc bản chụp / sổ hoa hồng. Diện đối tác của vé tính lúc đọc từ dấu này (`donDoiTacSql`).
+  if (!doiTac) await sql(`UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = '${r.body.order.id}'`);
   const don = { id: r.body.order.id, total: r.body.order.total, svc: r.body.order.services[0].id };
   if (thu) await thuDu(don);
   return don;

@@ -29,7 +29,20 @@ const ZE1 = FAKE_CATALOG.ZE1.prices.adult; // giá danh mục người lớn c�
 const tag = Date.now().toString(36);
 const lines = (o) => o.services.flatMap((s) => s.items);
 const get = async (who, id) => (await call(who, "GET", `/api/orders/${id}`)).body.order;
-const put = (who, order, services, extra = {}) => call(who, "PUT", `/api/orders/${order.id}`, orderInput({ services, expectedUpdatedAt: order.updatedAt, ...extra }));
+// ADR-0250: PUT gửi thân KHÔNG khoá bên đặt (như trước bản 3 — orderInput nay mặc định có người mua mới): máy chủ giữ bên đặt đang lưu; tài khoản Đối tác có tư cách đã chốt
+// gửi kèm người mua mới thì 409 `booker_locked`.
+const put = (who, order, services, extra = {}) => call(who, "PUT", `/api/orders/${order.id}`, orderInput({ services, expectedUpdatedAt: order.updatedAt, newBooker: undefined, ...extra }));
+// ADR-0250 (dữ liệu thử): đơn mới của văn phòng phải có đối tác, giảm giá không vượt hoa hồng. Đơn ĐỐI CHỨNG của Bán hàng (mục 7, đối chứng Thực tập) giảm tới gần hết tiền ⇒ bên
+// đặt là một đại lý tổ chức mức riêng 100 % mọi dịch vụ (gieo SQL, chạy lại không sinh dòng thứ hai). Bài nói về luật giá của Đối tác / Thực tập, không về bên đặt.
+const DAI_LY_DU = "0dd00000-0000-4000-8000-0000000e2e02";
+{
+  const at = "2020-01-01T00:00:00.000Z";
+  await sql(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) SELECT '${DAI_LY_DU}', 'ORGANIZATION', 'Đại lý đối chứng nhập tay (e2e)', 1, '${at}', '${at}' WHERE NOT EXISTS (SELECT 1 FROM pty_party WHERE id = '${DAI_LY_DU}');
+    INSERT INTO pty_organization (party_id, created_at, updated_at) SELECT '${DAI_LY_DU}', '${at}', '${at}' WHERE NOT EXISTS (SELECT 1 FROM pty_organization WHERE party_id = '${DAI_LY_DU}');
+    INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) SELECT 'r-dai-ly-nhap-tay-e2e', '${DAI_LY_DU}', 'TRAVEL_AGENCY', '2020-01-01', '${at}', '${at}' WHERE NOT EXISTS (SELECT 1 FROM pty_party_role WHERE id = 'r-dai-ly-nhap-tay-e2e');
+    INSERT INTO prc_commission_rule (id, target_party_id, target_role_code, target_tier_code, scope, catalog_code, group_code, kind, rate_bp, per_pax_amount, valid_from_date, valid_to_date, note, created_at, created_by, updated_at, updated_by)
+      SELECT 'muc-dai-ly-nhap-tay-e2e', '${DAI_LY_DU}', NULL, NULL, 'ALL', NULL, NULL, 'RATE', 10000, NULL, '2020-01-01', NULL, NULL, '${at}', NULL, '${at}', NULL WHERE NOT EXISTS (SELECT 1 FROM prc_commission_rule WHERE id = 'muc-dai-ly-nhap-tay-e2e');`);
+}
 // ADR-0136 Đ13.5: người LẬP đơn giữ quyền Đối tác (kể cả tài khoản lai, «Thực tập + Đối tác») bị chặn ở /status bằng 409 `partner_submit_required` — họ «Gửi đơn». Giúp dựng bài: thử /status,
 // gặp đúng mã đó thì gửi đơn (đơn thường → nhánh B, 200, cùng mọi cổng R2/R3/người lớn/chọn Đón theo người gửi nên các kỳ vọng 403/200 của kịch bản này giữ nguyên). Cặp 409 → gửi đơn cũng chứng
 // minh cổng Đối tác đang chặn ở /status; ca khẳng định riêng nằm ở tests/e2e/gui-don.mjs.
@@ -279,7 +292,7 @@ assert.equal(r.status, 201, JSON.stringify(r.body));
 assert.equal(lines(r.body.order)[0].unitPrice, ZE1 - 10000);
 assert.equal((await confirm(SALES, r.body.order)).status, 200);
 for (const d of [1, 2 * ZE1 - 1000]) {
-  r = await call(SALES, "POST", "/api/orders", discountedBody(d));
+  r = await call(SALES, "POST", "/api/orders", { ...discountedBody(d), bookerPartyId: DAI_LY_DU, newBooker: undefined });
   assert.equal(r.status, 201, `nhân viên, giảm ${d}: ${JSON.stringify(r.body)}`);
   assert.deepEqual([r.body.order.discount, r.body.order.total], [d, 2 * ZE1 - d]);
 }
@@ -477,7 +490,7 @@ r = await put(INTERN, ttLeg, [catalogAsStored(ttLeg.services[0])]);
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal((await confirm(INTERN, r.body.order)).status, 200);
 // 10h) Đối chứng: CÙNG thân yêu cầu bị Thực tập chặn thì Bán hàng thường vẫn 201 (giá thoả thuận / giảm giá); Đối tác (đơn không người hưởng — P0, Task 7) vẫn 403 nhưng bằng câu của Đối tác
-r = await call(SALES, "POST", "/api/orders", orderInput({ customerName: `TT đối chứng Bán hàng ${tag}`, services: [catalogService({ pax: { adult: 2 }, unitPrices: { adult: ZE1 - 10000 } })], discount: 5000 }));
+r = await call(SALES, "POST", "/api/orders", orderInput({ customerName: `TT đối chứng Bán hàng ${tag}`, services: [catalogService({ pax: { adult: 2 }, unitPrices: { adult: ZE1 - 10000 } })], discount: 5000, bookerPartyId: DAI_LY_DU }));
 assert.equal(r.status, 201, JSON.stringify(r.body));
 r = await call(P0, "POST", "/api/orders", orderInput({ customerName: `TT đối chứng Đối tác ${tag}`, services: [catalogService({ pax: { adult: 2 } })], discount: 1 }));
 assert.equal(r.status, 403, JSON.stringify(r.body));

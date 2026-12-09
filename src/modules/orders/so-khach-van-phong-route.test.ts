@@ -75,12 +75,16 @@ async function taoDon(w: any, o: { pax?: Pax; discount?: number; nhap?: boolean;
     as: ID.SALES,
     body: {
       customerName: "Khách Thử", customerPhone: "0912345678", discount: o.discount ?? 0,
+      // ADR-0250: đơn mới phải có đối tác, giảm giá không vượt hoa hồng, chỉ thu hộ tiền mặt. Đơn CÓ giảm giá của bài (TC4, TC8…) là đơn khách lẻ kiểu cũ (giảm giá tự do,
+      // «Công ty thu» chuyển khoản) ⇒ lập nháp với bên đặt tạm `benDungDonCu` rồi `xacNhanKhachLeCu` (Kế toán chụp bù bản NONE); đơn không giảm giá giữ bên đặt mặc định của khung thử.
+      ...(o.discount ? { bookerPartyId: w.benDungDonCu() } : {}),
       services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZA1", pax: o.pax ?? P(2), catalogPriceSeen: { adult: 500000, child: 300000, infant: 50000 }, departDate: vnDay(3) }, ...(o.extra ?? [])],
     },
   });
   assert.equal(r.status, 201, r.text);
   const id = r.json.order.id as string;
-  if (!o.nhap) assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: ID.SALES, body: { status: "confirmed" } })).status, 200);
+  if (!o.nhap && o.discount) await w.xacNhanKhachLeCu(id, ID.ACC);
+  else if (!o.nhap) assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: ID.SALES, body: { status: "confirmed" } })).status, 200);
   return { id, code: r.json.order.orderCode as string, svc: r.json.order.services[0].id as string, services: r.json.order.services as { id: string }[] };
 }
 const giao = async (w: any, orderId: string, staffId: string) => assert.equal((await w.call("PUT", `/api/orders/${orderId}/handler`, { as: ID.SALES, body: { staffId } })).status, 200);
