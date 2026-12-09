@@ -344,7 +344,11 @@ test("ADR-0203 ĐB3 (sửa sau kiểm độc lập, Nên sửa 4): phiếu công
     ["Phí đưa đón — chiều đi", 160_000, false],
     ["Phí đưa đón — chiều về", 0, true],
   ]);
-  assert.deepEqual(p.dong.slice(1).map((d: any) => d.ten), bn.phiDuaDon.map((d: any) => d.description), "tên dòng phí trùng biên nhận");
+  // ĐỔI CÓ CHỦ ĐÍCH (ADR-0251 Q1.2, bản 4 Task 6): đơn có đối tác đứng tên ⇒ biên nhận gửi khách không còn dòng phí; tên dòng phí của phiếu so với dòng phí của ĐƠN (cùng mô tả
+  // mà biên nhận đơn luật cũ in — `ReceiptDto.phiDuaDon` chép nguyên `description`).
+  assert.deepEqual(bn.phiDuaDon, [], "biên nhận đơn dấu 1 không có dòng phí");
+  const donDoc = (await ok(w.call("GET", `/api/orders/${o.id}`, { as: ACC }), 200, "đọc đơn")).json.order;
+  assert.deepEqual(p.dong.slice(1).map((d: any) => d.ten), donDoc.phiDuaDon.dong.map((d: any) => d.description), "tên dòng phí trùng dòng phí của đơn");
   assert.equal(p.tong, p.dong.reduce((t: number, d: any) => t + d.giaDaiLy, 0), "các dòng cộng khớp tổng");
   await ok(w.call("POST", `/api/orders/${o.id}/money-edit`, { as: ACC, body: { lyDo: "THEM_NGUOI", services: [{ id: o.services[0].id, pax: P({ adult: 3 }) }] } }), 200, "sửa số khách");
   const p2 = (await ok(w.call("GET", `/api/orders/${o.id}/cong-no-dai-ly`, { as: ACC }), 200, "phiếu sau sửa")).json.phieu;

@@ -22,8 +22,8 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.83",
     date: "2026-12-09",
     items: [
-      { kind: "doi", text: "Đơn có đối tác đứng tên: phí đưa đón không còn nằm trong tổng tiền của khách, biên nhận và ảnh gửi khách; khách chỉ trả giá bán lẻ.", bai: { id: "phi-don", ten: "Bật phí đưa đón trên đơn" } },
-      { kind: "moi", text: "Phí đưa đón của đơn đó do đối tác trả Công ty: khối hoa hồng ở trang đơn có dòng «Phí đưa đón» và «Bạn trả Công ty» / «Đối tác trả Công ty», bằng số trên phiếu công nợ." },
+      { kind: "doi", text: "Đơn có đối tác đứng tên: phí đưa đón không còn nằm trong tổng tiền của khách, biên nhận và ảnh gửi khách; khách chỉ trả giá bán lẻ." },
+      { kind: "moi", text: "Phí đưa đón của đơn đó do đối tác trả Công ty: khối hoa hồng ở trang đơn có «Phí đưa đón» và «Bạn trả Công ty», bằng số trên phiếu công nợ." },
       { kind: "doi", text: "Đối tác nộp tiền cho Công ty được gồm cả phí đưa đón; công nợ về 0 khi nộp đủ. Đơn xác nhận trước bản này giữ nguyên mọi số." },
     ],
   },
