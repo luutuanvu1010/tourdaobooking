@@ -1397,6 +1397,7 @@
     },
     {
       "ma": "SV-PD-25",
+      "luat": "cu",
       "mo_ta": "Phí đón trong số đại lý nợ công ty. Đại lý cấp 3, đơn trả sau: Tour lặn biển 600.000 đ × 2 khách = 1.200.000 đ, hoa hồng 10% = 120.000 đ, đón ở Bãi Dài 80.000 đ × 2 = 160.000 đ. Khách trả tổng 1.360.000 đ. Đại lý nợ công ty: 1.200.000 − 120.000 + 160.000 = 1.240.000 đ. Hoa hồng vẫn 120.000 đ, không tính trên phí đón.",
       "nguon": "ADR-0203 ĐB3; ADR-0182; chủ chọn 14/11 «có, cộng vào số đại lý nợ»",
       "xac_nhan": {
@@ -1452,6 +1453,7 @@
     },
     {
       "ma": "SV-PD-26",
+      "luat": "cu",
       "mo_ta": "Phí đón thuộc phần của Tour Đảo. Khách lẻ, Tắm bùn Hòn Tằm (do Hòn Tằm bán) 500.000 đ × 2 = 1.000.000 đ, đón ở Bãi Dài 70.000 đ × 2 = 140.000 đ. Trên biên nhận: phần của Hòn Tằm 1.000.000 đ, phần của Tour Đảo 140.000 đ. Tổng 1.140.000 đ.",
       "nguon": "ADR-0147 Đ3 «Tiền đi đâu» [người soạn; Kế toán xác nhận]",
       "xac_nhan": {
@@ -1602,6 +1604,7 @@
     },
     {
       "ma": "SV-PD-29",
+      "luat": "cu",
       "mo_ta": "Giảm giá của đơn không trừ vào phí đón. Như ca 26 (khách lẻ, Tắm bùn Hòn Tằm 1.000.000 đ, đón ở Bãi Dài 140.000 đ), đơn được giảm giá 100.000 đ. Giảm giá chỉ trừ vào tiền dịch vụ: phần của Hòn Tằm 900.000 đ, phần của Tour Đảo 140.000 đ (phí đón thu đủ). Khách trả 1.040.000 đ. Giảm giá tối đa của đơn này là 1.000.000 đ (tổng tiền dịch vụ, không gồm phí đón).",
       "nguon": "Trang ghép 2026-10-28 §1 («giảm giá cấp đơn: bỏ ra ngoài» phí đón); chủ dự án chốt 15/11 trong chat: «chốt theo đề xuất»",
       "xac_nhan": {
@@ -1654,6 +1657,150 @@
           "tong_don": 1040000,
           "giam_gia_toi_da": 1000000
         }
+      }
+    }
+  ],
+  "_mo_ta_ben_dat_tra": "Ca LUẬT MỚI của ADR-0251 (phí đưa đón do bên đặt là đối tác được hưởng trả Công ty; đơn mang dấu `orders.transfer_fee_on_booker = 1`). Khác khuôn `cac_ca` (không chọn mức phí; phí cho sẵn): mỗi ca là MỘT đơn đối tác, đầu vào = tiền dịch vụ, hoa hồng, giảm giá, phí, (tuỳ chọn) ai trả gì; đáp án = tổng đơn, phải thu khách, công nợ đại lý, (tuỳ chọn) công nợ còn lại và số dư sổ sau «Khách đã trả đủ». Ca `cac_ca` mang `luat: \"cu\"` (SV-PD-25, 26, 29) giữ đáp án cho đơn xác nhận trước bản 4. SV-PD-26m, 29m KHÔNG có ở đây (ADR-0251 mục «Năm ca»: chưa đưa chủ). Bài: `src/so-vang-phi-don.test.ts` (khối «luật mới»).",
+  "cac_ca_ben_dat_tra": [
+    {
+      "ma": "SV-PD-40",
+      "luat": "moi",
+      "mo_ta": "Ca 1 của lát C. Đơn đối tác: dịch vụ 1.000.000 đ, hoa hồng 100.000 đ, phí đưa đón 50.000 đ. Khách trả đối tác 1.000.000 đ; đối tác nộp Công ty 950.000 đ. Tổng đơn và phải thu của khách 1.000.000 đ (không gồm phí); công nợ đại lý 950.000 đ rồi về 0; sau «Khách đã trả đủ» sổ giữa đối tác và Công ty về 0.",
+      "nguon": "ADR-0251 Q1–Q3 (accepted 2026-12-09); bảng «Năm ca sổ vàng»; chủ xác nhận 2026-12-09 («ok» dưới câu duyệt ADR-0251)",
+      "xac_nhan": {
+        "trang_thai": "da_xac_nhan",
+        "nguoi": "Lưu Tuấn Vũ / Chủ dự án",
+        "ngay": "2026-12-09"
+      },
+      "dau_vao": {
+        "dich_vu": 1000000,
+        "hoa_hong": 100000,
+        "giam_gia": 0,
+        "phi_don": 50000,
+        "thanh_toan": {
+          "khach_tra": 1000000,
+          "nguoi_nhan": "DOI_TAC",
+          "doi_tac_nop": 950000
+        }
+      },
+      "dap_an": {
+        "tong_don": 1000000,
+        "phai_thu_khach": 1000000,
+        "tong_cong_no_dai_ly": 950000,
+        "cong_no_con_lai": 0,
+        "so_du_so": 0
+      }
+    },
+    {
+      "ma": "SV-PD-41",
+      "luat": "moi",
+      "mo_ta": "Ca 2 của lát C. Như ca 40, nhưng khách trả tiền mặt cho hướng dẫn viên (phía Tour Đảo) 1.000.000 đ; đối tác không nộp gì. Công nợ còn lại −50.000 đ (Tour Đảo nợ đối tác 50.000 đ = hoa hồng 100.000 − phí 50.000); sau «Khách đã trả đủ» sổ cũng −50.000 đ.",
+      "nguon": "ADR-0251 Q1–Q3 (accepted 2026-12-09); bảng «Năm ca sổ vàng»; chủ xác nhận 2026-12-09 («ok» dưới câu duyệt ADR-0251)",
+      "xac_nhan": {
+        "trang_thai": "da_xac_nhan",
+        "nguoi": "Lưu Tuấn Vũ / Chủ dự án",
+        "ngay": "2026-12-09"
+      },
+      "dau_vao": {
+        "dich_vu": 1000000,
+        "hoa_hong": 100000,
+        "giam_gia": 0,
+        "phi_don": 50000,
+        "thanh_toan": {
+          "khach_tra": 1000000,
+          "nguoi_nhan": "HDV",
+          "doi_tac_nop": 0
+        }
+      },
+      "dap_an": {
+        "tong_don": 1000000,
+        "phai_thu_khach": 1000000,
+        "tong_cong_no_dai_ly": 950000,
+        "cong_no_con_lai": -50000,
+        "so_du_so": -50000
+      }
+    },
+    {
+      "ma": "SV-PD-42",
+      "luat": "moi",
+      "mo_ta": "Ca 3 của lát C (phí lớn hơn hoa hồng). Đơn đối tác hoa hồng 0, dịch vụ 1.000.000 đ, phí 50.000 đ. Khách trả đối tác 1.000.000 đ; đối tác nộp 1.050.000 đ (bù 50.000 phí). Phiếu công nợ 1.050.000 đ; khoản nộp được nhận (không bị chặn «vượt số đang giữ»); Kế toán xác nhận xong công nợ 0, sổ 0.",
+      "nguon": "ADR-0251 Q1–Q3 (accepted 2026-12-09); bảng «Năm ca sổ vàng»; chủ xác nhận 2026-12-09 («ok» dưới câu duyệt ADR-0251)",
+      "xac_nhan": {
+        "trang_thai": "da_xac_nhan",
+        "nguoi": "Lưu Tuấn Vũ / Chủ dự án",
+        "ngay": "2026-12-09"
+      },
+      "dau_vao": {
+        "dich_vu": 1000000,
+        "hoa_hong": 0,
+        "giam_gia": 0,
+        "phi_don": 50000,
+        "thanh_toan": {
+          "khach_tra": 1000000,
+          "nguoi_nhan": "DOI_TAC",
+          "doi_tac_nop": 1050000
+        }
+      },
+      "dap_an": {
+        "tong_don": 1000000,
+        "phai_thu_khach": 1000000,
+        "tong_cong_no_dai_ly": 1050000,
+        "cong_no_con_lai": 0,
+        "so_du_so": 0,
+        "khoan_nop_duoc_nhan": true
+      }
+    },
+    {
+      "ma": "SV-PD-43",
+      "luat": "moi",
+      "mo_ta": "Ca 4 của lát C (không đưa đón). Đơn đối tác hoa hồng 100.000 đ, dịch vụ 1.000.000 đ, không phí. Khách trả đối tác 1.000.000 đ; đối tác nộp 900.000 đ. Mọi số như hôm nay: tổng 1.000.000 đ, công nợ 900.000 đ rồi về 0.",
+      "nguon": "ADR-0251 Q1–Q3 (accepted 2026-12-09); bảng «Năm ca sổ vàng»; chủ xác nhận 2026-12-09 («ok» dưới câu duyệt ADR-0251)",
+      "xac_nhan": {
+        "trang_thai": "da_xac_nhan",
+        "nguoi": "Lưu Tuấn Vũ / Chủ dự án",
+        "ngay": "2026-12-09"
+      },
+      "dau_vao": {
+        "dich_vu": 1000000,
+        "hoa_hong": 100000,
+        "giam_gia": 0,
+        "phi_don": 0,
+        "thanh_toan": {
+          "khach_tra": 1000000,
+          "nguoi_nhan": "DOI_TAC",
+          "doi_tac_nop": 900000
+        }
+      },
+      "dap_an": {
+        "tong_don": 1000000,
+        "phai_thu_khach": 1000000,
+        "tong_cong_no_dai_ly": 900000,
+        "cong_no_con_lai": 0,
+        "so_du_so": 0
+      }
+    },
+    {
+      "ma": "SV-PD-25m",
+      "luat": "moi",
+      "mo_ta": "Bản luật mới của SV-PD-25: đại lý cấp 3, đơn Trả sau, Tour lặn biển 600.000 đ × 2 = 1.200.000 đ, hoa hồng 120.000 đ, phí đón 160.000 đ. Tổng đơn 1.200.000 đ (luật cũ 1.360.000 đ: phí nay không nằm trong tổng của khách); công nợ đại lý 1.240.000 đ (không đổi). Hạn mức Trả sau vẫn đo 1.360.000 đ (dịch vụ sau giảm + phí, ADR-0251 Q1.6).",
+      "nguon": "ADR-0251 Q1–Q3 (accepted 2026-12-09); bảng «Năm ca sổ vàng»; chủ xác nhận 2026-12-09 («ok» dưới câu duyệt ADR-0251)",
+      "xac_nhan": {
+        "trang_thai": "da_xac_nhan",
+        "nguoi": "Lưu Tuấn Vũ / Chủ dự án",
+        "ngay": "2026-12-09"
+      },
+      "dau_vao": {
+        "dich_vu": 1200000,
+        "hoa_hong": 120000,
+        "giam_gia": 0,
+        "phi_don": 160000,
+        "tra_sau": true
+      },
+      "dap_an": {
+        "tong_don": 1200000,
+        "phai_thu_khach": 1200000,
+        "tong_cong_no_dai_ly": 1240000,
+        "so_do_tra_sau": 1360000
       }
     }
   ]
