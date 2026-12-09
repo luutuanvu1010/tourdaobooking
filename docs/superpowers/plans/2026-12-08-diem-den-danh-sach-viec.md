@@ -74,7 +74,7 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 | 1.2 | Nhóm dịch vụ và địa điểm thuộc điểm đến; dấu «nhóm thuê xe» thay mã viết cứng | Mọi nhóm, địa điểm mang điểm đến mặc định; nhóm thuê xe mã khác `TXE` vẫn bị luật riêng chặn ở cả ba nơi | xong (9/12, lần lưu kế tiếp sau `66f460857`; chưa kiểm độc lập) |
 | 1.3 | Một đơn một điểm đến | Đơn Phú Quốc mang dịch vụ Khánh Hoà ra 400; danh sách dịch vụ theo điểm đến; đổi điểm đến của nhóm không đổi đơn cũ; sửa đơn giữ điểm đến đang lưu | xong ở nhánh (9/12), chưa kiểm độc lập |
 | 1.4 | Chuyến xe một điểm đến; bộ lọc điều phối và «Chờ nhận» | Tạo được chuyến cho điểm đến thứ hai; xếp, thêm, đổi chặng khác điểm đến bị từ chối; lọc đúng | xong ở nhánh (9/12), chưa kiểm độc lập |
-| 1.5 | Giao diện: màn Điểm đến, form nhóm và địa điểm, màn đặt đơn, bộ lọc dùng chung | Một điểm đến: không ô, không bộ lọc; hai điểm đến: hiện đúng theo luật «có» và «đang bật»; gói không vượt mức đã duyệt | chưa |
+| 1.5 | Giao diện: màn Điểm đến, form nhóm và địa điểm, màn đặt đơn, bộ lọc dùng chung | Một điểm đến: không ô, không bộ lọc; hai điểm đến: hiện đúng theo luật «có» và «đang bật»; gói không vượt mức đã duyệt | xong ở nhánh (9/12), chưa kiểm độc lập, chưa chạy Chrome (Task 6) |
 | 1.6 | e2e, kịch bản Chrome, tài liệu, bảng tham chiếu, nhật ký thay đổi | `npm test`, e2e xanh một lần | chưa |
 | 1.7 | Kiểm độc lập, đánh giá giao diện, lệnh cho chủ | Không còn lỗi Cao, Trung; chủ đã có ảnh và lệnh | chưa |
 

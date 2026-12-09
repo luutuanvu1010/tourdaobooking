@@ -8,7 +8,7 @@ import { canhBaoChangForm } from "../src/shared/dat-gap-hien-thi";
 import { chipDatGap, theMoKhiNap } from "../src/shared/dong-gap-the";
 import { CHIEU_LABEL, type LyDoDatGap } from "../src/shared/chang-dua-don";
 import { dichVuThieuChonDon, cauThieuChonDon } from "../src/shared/cong-chon-don";
-import { boChangKhiTatDuaDon, cauBoChangNhomTat, chonDonTheoNhom, diemChonNhanh, type DiemNhanh } from "../src/shared/chon-nhanh";
+import { boChangKhiTatDuaDon, cauBoChangNhomTat, chonDonTheoNhom, diemChonNhanh, uuTienDiemDen, type DiemNhanh } from "../src/shared/chon-nhanh";
 import { cauDoiNgay, changTaoSan, coOSoHieu, doiNgayDi, giuDatGapNhap, legsGuiFormGon, type ChangNhap } from "../src/shared/chang-form";
 import { canHienLaiKhoiKhach } from "../src/shared/an-thong-tin-khach";
 import type { MauChang } from "../src/shared/chang-mac-dinh";
@@ -48,6 +48,10 @@ import { canhBaoDoiTac } from "./canh-bao-doi-tac";
 import { createCatalogPicker } from "./catalog-picker";
 import { dongBenDatChiDoc, oDatQuaDoiTac, type DatQuaDoiTac } from "./dat-qua-doi-tac";
 import { docTuCachCuoi, luuTuCachCuoi } from "./tu-cach-nho";
+import { doiDiemDenForm, oDiemDenForm, thamSoDiemDen } from "../src/shared/diem-den";
+import { docDiemDen, luuDiemDen } from "./diem-den-nho";
+import { layDiemDen } from "./diem-den-tai";
+import { chonDiemDen } from "./o-diem-den";
 import { cheDoTuCach, laTuCachThanhVien, nhanMucTuCach, tuCachBanDau, type TuCachHienThi } from "../src/shared/tu-cach-hien-thi";
 import { byId, h, replaceChildren } from "./dom";
 import { grouped, parseMoney, vnd } from "./format";
@@ -237,6 +241,48 @@ let duocDatGap = false;
 let diem: DiemChon[] = [];
 /** ADR-0118 Đ4: điểm «Chọn nhanh» (đang dùng, đã xếp theo số) — cùng lời gọi `/api/locations` với `diem`. Lỗi → rỗng (không hiện hàng nút). */
 let diemNhanh: DiemNhanh[] = [];
+/** Địa điểm thô (`GET /api/locations`) — xếp lại `diem`, `diemNhanh` theo điểm đến của đơn mỗi khi điểm đến đổi (ADR-0253 Đ2.6). */
+let diemTho: { diem: DiemChon[]; ds: Api.LocationDto[] } = { diem: [], ds: [] };
+
+// ---- ô «Điểm đến» (ADR-0253 Đ1.6, Đ2.5; Task 5) ----
+// Hiện hay ẩn và giá trị đầu CHỈ do `oDiemDenForm` (src/shared/diem-den.ts) quyết: đơn mới ⇒ lựa chọn nhớ trên máy khi có từ hai điểm đến đang bật; sửa nháp ⇒ điểm đến của đơn.
+// Ô ẩn ⇒ thân lưu KHÔNG mang khoá (máy chủ: lập ⇒ mặc định, sửa ⇒ giữ) và danh mục gọi đúng như trước khi có điểm đến (`thamSoDiemDen` rỗng với mặc định).
+let dd: ReturnType<typeof oDiemDenForm> = { hien: false, chon: [], giaTri: "", macDinh: "" };
+const urlDanhMuc = (): string => `/api/catalog/for-order${thamSoDiemDen(dd.giaTri, dd.macDinh)}`;
+/** Xếp địa điểm cùng điểm đến của đơn lên trước (gợi ý nơi đón, nơi trả và «Chọn nhanh»); không ẩn địa điểm khác. */
+function xepDiemTheoDiemDen(): void {
+  diem = uuTienDiemDen(diemTho.diem, dd.giaTri);
+  diemNhanh = diemChonNhanh(diemTho.ds, dd.giaTri);
+}
+const baoDiemDen = h("p", { class: "field-error", id: "o-diem-den-bao", role: "status", hidden: true });
+/** Dựng ô ở đầu form (một lần; ô ẩn ⇒ không dựng gì, DOM như trước). Đổi khi còn dịch vụ danh mục ⇒ câu báo, ô quay về giá trị cũ; trống ⇒ nạp lại danh mục. */
+function veODiemDen(): void {
+  document.getElementById("o-diem-den-khoi")?.remove();
+  if (!dd.hien) return;
+  const sel = chonDiemDen({ id: "o-diem-den", ds: dd.chon, giaTri: dd.giaTri, onDoi: (moi, o) => {
+    const kq = doiDiemDenForm({ hienTai: dd.giaTri, moi, soDichVu: entries.filter((e) => e.draft.kind === "catalog").length });
+    o.value = kq.giaTri;
+    luuDiemDen(kq.giaTri);
+    baoDiemDen.textContent = kq.bao ?? "";
+    baoDiemDen.hidden = !kq.bao;
+    if (kq.napLai) void doiDiemDen(kq.giaTri);
+  } });
+  sel.setAttribute("aria-describedby", baoDiemDen.id);
+  byId("buoc-slot").after(h("div", { id: "o-diem-den-khoi", class: "khoi o-diem-den-form" }, h("label", { class: "o-diem-den" }, "Điểm đến", sel), baoDiemDen));
+}
+/** Đổi điểm đến của form (đơn chưa có dịch vụ danh mục, hoặc khôi phục bản chụp): nạp lại danh mục theo điểm đến mới, xếp lại địa điểm. */
+async function doiDiemDen(ma: string): Promise<void> {
+  dd = { ...dd, giaTri: ma };
+  const o = document.getElementById("o-diem-den") as HTMLSelectElement | null;
+  if (o) o.value = ma;
+  xepDiemTheoDiemDen();
+  try {
+    setCatalog(await api<Api.CatalogPublicResponse>(urlDanhMuc()));
+    picker.setNotice(null);
+  } catch {
+    picker.setNotice("Không tải được danh mục dịch vụ — tải lại trang để thử lại.");
+  }
+}
 /**
  * ADR-0118 Đ5 / Ruling R-H: mã dịch vụ → «nhóm của nó có cho đưa đón không» (từ `GET /api/catalog/for-order` — CHỈ dịch vụ đang hiện). Chỉ để ẨN khối Đưa đón và bỏ chặng; cổng thật là máy chủ (409 `transfer_disabled`).
  * Mã vắng (dịch vụ nhập tay, đã rời danh mục, đã bị Quản trị ẩn) → coi là cho đưa đón: nháp cũ của dịch vụ đã ẩn mà thuộc nhóm tắt thì khối vẫn hiện,
@@ -819,6 +865,7 @@ function collect(): OrderInput | OrderInputAn {
     ...(orderUpdatedAt ? { expectedUpdatedAt: orderUpdatedAt } : {}),
     // Tư cách (ADR-0213 Đ3.1): chỉ khi LẬP đơn mà có tư cách để chọn; sửa đơn không gửi (đơn đã lập theo một tư cách thì không đổi bên đặt — máy chủ 409).
     ...(tuCachChon && !editId ? { tuCach: tuCachChon.partyId } : {}),
+    ...(dd.hien ? { diemDen: dd.giaTri } : {}), // ADR-0253: ô ẩn ⇒ không gửi (lập ⇒ mặc định, sửa ⇒ giữ)
     // Chỉ khi LẬP đơn và đã chọn người: chưa chọn → KHÔNG gửi trường này (đơn "Chờ nhận"), sửa đơn → không bao giờ gửi (PUT không đổi người phụ trách).
     ...(canPickHandler && !editId && handlerPick ? { handlerStaffId: handlerPick.staffId } : {}),
     // ADR-0142 L1: lập mới chỉ gửi khi đã mời; sửa nháp chỉ gửi khi người dùng đã đổi (vắng khoá = giữ lời mời đang lưu; null = bỏ lời mời).
@@ -856,7 +903,7 @@ function setSaving(value: boolean): void {
 
 async function refreshCatalogAfterConflict(): Promise<void> {
   try {
-    const res = await api<Api.CatalogPublicResponse>("/api/catalog/for-order"); // ADR-0033: route cho người lập đơn (cả Đối tác, Thực tập)
+    const res = await api<Api.CatalogPublicResponse>(urlDanhMuc()); // ADR-0033: route cho người lập đơn (cả Đối tác, Thực tập)
     setCatalog(res);
     for (const en of entries) {
       const d = en.draft;
@@ -1060,7 +1107,12 @@ function setCatalog(res: Api.CatalogPublicResponse): void {
 
 async function loadCatalog(): Promise<void> {
   try {
-    const res = await layDanhMuc(); // ADR-0033: route cho người lập đơn (cả Đối tác, Thực tập)
+    // ADR-0253: biết điểm đến trước khi chọn danh mục — sửa nháp lấy điểm đến của đơn (lời gọi sớm `donDau`), đơn mới lấy lựa chọn nhớ trên máy.
+    const cuaDon = donDau ? await donDau.then((r) => r.order.diemDen.ma, () => null) : null;
+    dd = oDiemDenForm(await layDiemDen(), { nho: docDiemDen(), cuaDon });
+    veODiemDen();
+    xepDiemTheoDiemDen();
+    const res = thamSoDiemDen(dd.giaTri, dd.macDinh) ? await api<Api.CatalogPublicResponse>(urlDanhMuc()) : await layDanhMuc(); // ADR-0033: route cho người lập đơn (cả Đối tác, Thực tập)
     setCatalog(res);
     if (res.items.length === 0) picker.setNotice("Danh mục dịch vụ đang trống — báo quản trị viên.");
     else if (res.sync.error) picker.setNotice(`Chưa cập nhật được giá mới từ Google Sheet (${res.sync.error.replace(/[.\s]+$/, "")}). Đang dùng bản đã lưu — hãy kiểm tra lại giá trước khi gửi khách.`);
@@ -1173,8 +1225,10 @@ function theTuBanChup(d: ServiceDraft): ServiceDraft {
   return moi && the.source === "live" ? refreshFromCatalog(the, moi) : the;
 }
 /** Điền lại form từ bản chụp qua chính đường nạp đơn (`napO`, `napThe` mà `fill` dùng; hành khách qua `dungKhoiKhach`). Ô khách đang ẩn (thân không mang) giữ giá trị đang có. */
-function apBanChup(g: GiaTriForm): void {
+async function apBanChup(g: GiaTriForm): Promise<void> {
   const t = g.than as Partial<OrderInput>;
+  // ADR-0253: bản chụp mang điểm đến (khoá `diemDen` của thân lưu khi ô hiện) ⇒ đặt điểm đến và nạp danh mục của nó TRƯỚC khi dựng lại thẻ dịch vụ.
+  if (dd.hien && t.diemDen && t.diemDen !== dd.giaTri && dd.chon.some((d) => d.ma === t.diemDen)) await doiDiemDen(t.diemDen);
   const o: GiaTriO = {
     customerName: t.customerName ?? field("customerName").value,
     customerPhone: t.customerPhone ?? field("customerPhone").value,
@@ -1230,7 +1284,7 @@ async function loadOrder(): Promise<void> {
   renderBanner(errorEl, null);
   renderBanner(saveErrorEl, null);
   try {
-    const { order, canModify, laBanHangPhuTrach, banHangMoi, daXoa } = await layDon!();
+    const { order, canModify, laBanHangPhuTrach, banHangMoi, daXoa } = await (donDau && !donDauDaDung ? ((donDauDaDung = true), donDau) : layDon!());
     // `canModify` do MÁY CHỦ quyết (người lập, người phụ trách đơn — ADR-0009 — hoặc quản trị); câu chỉ giải thích khi bị từ chối. ADR-0238: đơn ở Thùng rác (chỉ Toàn quyền
     // tới đây, `daXoa`) không sửa được dù `canModify` — CSDL từ chối mọi lệnh ghi; câu chỉ về trang đơn để «Khôi phục».
     const khongSua = lyDoKhongSuaBieuMau({ canModify, status: order.status, daXoa });
@@ -1385,6 +1439,9 @@ async function hienLaiNoiDonNeuCan(err: unknown): Promise<void> {
 // quyền bên dưới. Danh mục chỉ gọi sớm khi bản nhớ khung (ADR-0035) nói máy này thuộc người được lập đơn — Kế toán không gọi route này như cũ.
 const layDanhMuc = layKhungNho()?.canCreate === true ? goiSom(() => api<Api.CatalogPublicResponse>("/api/catalog/for-order")) : () => api<Api.CatalogPublicResponse>("/api/catalog/for-order");
 const layDon = editId ? goiSom(() => api<Api.OrderDetailResponse>(`/api/orders/${encodeURIComponent(editId)}`)) : null;
+/** Lời gọi sớm của đơn đang sửa — `loadCatalog` đọc điểm đến của đơn từ đây, `loadOrder` dùng nó cho lần nạp đầu (không gọi hai lần). */
+const donDau = layDon ? layDon() : null;
+let donDauDaDung = false;
 const staff = await initShell();
 // ADR-0236 Đ1: công tắc «Ô khách đặt cọc cho đối tác» — chỉ tài khoản giữ quyền Đối tác hỏi (người khác không bao giờ có ô). Hỏi NGAY, chờ ở chỗ gán `coODatCoc`. Lỗi mạng ⇒ ẩn ô
 // (không khai được thì vô hại; máy chủ vẫn quyết lại lời khai ở lần lưu).
@@ -1734,10 +1791,11 @@ byId("use-partner").addEventListener("click", async () => {
 // ADR-0047 Phần B: điểm danh mục cho ô Nơi đón / Nơi trả (cổng staff — mọi tài khoản) và mẫu chặng theo dịch vụ (chỉ người lập đơn). Lỗi → rỗng.
 const layDiem = api<Api.LocationListResponse>("/api/locations").then(
   (r) => ({
-    diem: r.locations.filter((l) => l.active).map((l): DiemChon => ({ id: l.id, nhan: `${l.name} · ${l.locationTypeName.toLowerCase()}`, sanBay: l.locationTypeCode === "AIRPORT" })),
+    diem: r.locations.filter((l) => l.active).map((l): DiemChon => ({ id: l.id, nhan: `${l.name} · ${l.locationTypeName.toLowerCase()}`, sanBay: l.locationTypeCode === "AIRPORT", diemDen: l.diemDen })),
     nhanh: diemChonNhanh(r.locations),
+    ds: r.locations,
   }),
-  () => ({ diem: [] as DiemChon[], nhanh: [] as DiemNhanh[] }),
+  () => ({ diem: [] as DiemChon[], nhanh: [] as DiemNhanh[], ds: [] as Api.LocationDto[] }),
 );
 const layMau = can(staff, "order.create")
   ? api<Api.MauChangFormResponse>("/api/van-chuyen/mau-chang").then((r) => new Map(Object.entries(r.mauChang)), () => new Map<string, MauChang>())
@@ -1771,6 +1829,7 @@ datAnKhach(anKhachMay === true);
 datAnDs(anDsMay === true);
 diem = viTri.diem;
 diemNhanh = viTri.nhanh;
+diemTho = { diem: viTri.diem, ds: viTri.ds };
 mauChang = mauVe;
 khungGio = khungVe;
 if (can(staff, "order.create")) await loadCatalog(); // trước loadOrder: thẻ đã lưu cần danh mục hiện tại để biết còn đổi số khách được không
@@ -1794,7 +1853,7 @@ if (banChup) {
   xoaNhapTam();
   if (kq.lam === "dien" && !formLocked) {
     try {
-      apBanChup(kq.o as unknown as GiaTriForm);
+      await apBanChup(kq.o as unknown as GiaTriForm);
     } catch {
       // bản chụp sai dạng: bỏ, form giữ như vừa nạp
     }

@@ -631,6 +631,8 @@ export interface OrderInput {
   traLucCheckin?: boolean;
   /** ADR-0213 Đ3.1: tư cách lập đơn (mã hồ sơ cá nhân hoặc tổ chức trong `GET /api/to-chuc/cua-toi`); chỉ khi lập đơn mới, người giữ quyền Đối tác; vắng = tư cách mặc định. */
   tuCach?: string;
+  /** ADR-0253 Đ2.5: mã điểm đến của đơn. Lập đơn vắng ⇒ điểm đến mặc định; sửa nháp vắng ⇒ giữ điểm đến đang lưu. Form chỉ gửi khi ô «Điểm đến» hiện. */
+  diemDen?: string;
   /** Gắn hồ sơ có sẵn (id `pty_party`, chỉ cá nhân đang hoạt động); null/vắng = không gắn. Không gửi kèm `newBooker`. */
   bookerPartyId?: string | null;
   /** Tạo hồ sơ cá nhân mới + vai CUSTOMER cùng lúc lưu đơn (ADR-0011 điều 1). Không gửi kèm `bookerPartyId`. */
