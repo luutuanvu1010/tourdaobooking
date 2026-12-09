@@ -3,11 +3,12 @@
 // Đọc địa điểm CHỈ qua view công bố v_loc_location_label (ADR-0008); không đụng bảng loc_* trực tiếp.
 import { O_TEP_TO_CHUC } from "../../shared/dang-ky-o-tep.ts";
 import { defineSql } from "../../shared/sql-registry.ts";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles.ts";
 import { cauDemVuongMau, cauGacVuongMau, gacTuDem, trongTap } from "../../shared/thung-rac-ho-so.ts";
 import type { ContactInput, OrgFields, PersonName, RelationshipInput, RoleInput } from "./rules.ts";
 import type { GioiTinh } from "../../shared/xung-ho.ts";
 import { dkienTuView, tinhDauXacMinh, type DauXacMinh, type DuKienXacMinh } from "../../shared/dau-xac-minh.ts";
-import { composePersonName } from "./rules.ts";
+import { VAI_CU_NOI_BO, composePersonName } from "./rules.ts";
 import type { LoaiTep } from "./tep.ts";
 import type { ChamTaiKhoan, LoaiCham } from "./xac-minh.ts";
 import { DAU_DIA_CHI_PHIEU, DAU_LIEN_HE, DAU_NGAY_SINH_PHIEU, DAU_TEN, LY_DO_XOA_TEP_HET_GIU, LY_DO_XOA_TEP_PHIEU } from "./xoa-an-danh.ts";
@@ -251,6 +252,46 @@ const INSERT_PARTY = defineSql(
   "insert_party",
   "INSERT INTO pty_party (id, party_kind, display_name, active, created_at, created_by, updated_at, updated_by) VALUES (?1, ?2, ?3, 1, ?4, ?5, ?4, ?5)",
 );
+// ---- Bảo đảm bên đặt là đối tác (ADR-0250 Đ2; ADR-0098 Đ1, Đ5) -------------------------------------------------------------------------------
+/**
+ * MỘT điều kiện «hồ sơ cá nhân mang số này» cho cả câu tra trùng (`persons_by_phone_for_booker`) lẫn cổng của câu chèn hồ sơ mới (`insert_party_if_phone_free`): số chính đang mở,
+ * hồ sơ CÁ NHÂN, chưa bị gộp, không ở Thùng rác — KỂ CẢ hồ sơ đã ngưng (gặp hồ sơ ngưng thì từ chối như hôm nay, không tạo hồ sơ thứ hai). `so` = tên tham số (vd "?1").
+ * Hai câu lệch điều kiện thì hoặc sinh hồ sơ trùng, hoặc mọi lần lưu vấp cổng (bài src/modules/orders/ben-dat-bao-dam.test.ts).
+ */
+const HO_SO_CA_NHAN_CO_SO = (so: string): string =>
+  `FROM pty_contact_point c JOIN pty_party p ON p.id = c.party_id
+   WHERE c.contact_kind_code = 'PHONE' AND c.value_normalized = ${so} AND c.valid_to_date IS NULL
+     AND p.party_kind = 'PERSON' AND p.merged_into_id IS NULL AND p.id NOT IN (SELECT x.party_id FROM v_pty_party_trash x)`;
+const HO_SO_CA_NHAN_KHOP = defineSql("parties", "persons_by_phone_for_booker",
+  `SELECT DISTINCT p.id, p.display_name, p.active ${HO_SO_CA_NHAN_CO_SO("?1")} ORDER BY p.id LIMIT 20`);
+// Câu chèn hồ sơ mới CÓ CỔNG (ADR-0098 Đ5): đã có hồ sơ cá nhân mang số ?6 ⇒ loại hồ sơ thành NULL ⇒ câu vấp NOT NULL ⇒ cả lô lui (nơi gọi nhận lỗi
+// `NOT NULL constraint failed: pty_party.party_kind` — `laLoiDuaHoSo` của orders — tra lại một lần và dùng hồ sơ kia). Không viết `INSERT … SELECT … WHERE NOT EXISTS`: dạng đó khiến
+// SQLite mở mọi bảng con của pty_party để đếm khoá ngoại (bài EXPLAIN của src/architecture.test.ts đọc là «đọc trực tiếp bảng module khác»), và 0 dòng chèn không tự làm lô lui.
+export const LOI_CONG_HO_SO_TRUNG_SO = "NOT NULL constraint failed: pty_party.party_kind";
+const INSERT_PARTY_KHI_CHUA_CO_SO = defineSql("parties", "insert_party_if_phone_free",
+  `INSERT INTO pty_party (id, party_kind, display_name, active, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, CASE WHEN EXISTS (SELECT 1 ${HO_SO_CA_NHAN_CO_SO("?6")}) THEN NULL ELSE ?2 END, ?3, 1, ?4, ?5, ?4, ?5)`);
+// Đặc điểm của một hồ sơ để xét nó đứng tên đơn được không (luật thuần `xetBenDat`, rules.ts). «Nội bộ» = ĐÚNG điều kiện trigger 0095 (vai nhóm INTERNAL đang mở, hoặc vai cũ
+// STAFF/SALES); «có vai bên ngoài» = vai nhóm EXTERNAL, loại đối tác (cờ), hoặc vai công ty chủ đang mở. Hồ sơ đã gộp / ở Thùng rác ⇒ không dòng (không dùng được).
+const DAC_DIEM_BEN_DAT = defineSql("parties", "booker_facts",
+  `SELECT p.party_kind, p.active,
+     EXISTS (SELECT 1 FROM pty_party_role r JOIN pty_role_type t ON t.code = r.role_type_code WHERE r.party_id = p.id AND r.valid_to_date IS NULL
+       AND (t.role_group = 'INTERNAL' OR r.role_type_code IN (${VAI_CU_NOI_BO.map((c) => `'${c}'`).join(", ")}))) AS noi_bo,
+     EXISTS (SELECT 1 FROM pty_party_role r JOIN pty_role_type t ON t.code = r.role_type_code WHERE r.party_id = p.id AND r.valid_to_date IS NULL
+       AND (t.role_group = 'EXTERNAL' OR t.is_partner_label = 1 OR r.role_type_code = 'OWNER_COMPANY')) AS co_vai_ngoai
+   FROM pty_party p WHERE p.id = ?1 AND p.merged_into_id IS NULL AND p.id NOT IN (SELECT x.party_id FROM v_pty_party_trash x)`);
+// Mở loại «Khách lẻ» cho hồ sơ có sẵn trong lô lưu đơn (ADR-0250 Đ2). Đã có dòng mở ⇒ 0 dòng (hai lần lưu đua nhau không sinh hai dòng); nhật ký đứng ngay sau với `changes() > 0`.
+const GAN_LOAI_MUA_MOI = defineSql("parties", "add_new_buyer_type",
+  `INSERT INTO pty_party_role (id, party_id, role_type_code, location_id, valid_from_date, valid_to_date, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, ?2, '${LOAI_NGUOI_MUA_MOI}', NULL, ?3, NULL, ?4, ?5, ?4, ?5
+   WHERE NOT EXISTS (SELECT 1 FROM pty_party_role r WHERE r.party_id = ?2 AND r.role_type_code = '${LOAI_NGUOI_MUA_MOI}' AND r.valid_to_date IS NULL)`);
+export interface HoSoKhopRow { id: string; display_name: string; active: number }
+export const hoSoCaNhanTrungSo = async (db: D1Database, soChuan: string): Promise<HoSoKhopRow[]> => (await db.prepare(HO_SO_CA_NHAN_KHOP).bind(soChuan).all<HoSoKhopRow>()).results;
+export interface DacDiemBenDatRow { party_kind: "PERSON" | "ORGANIZATION"; active: number; noi_bo: number; co_vai_ngoai: number }
+export const dacDiemBenDat = (db: D1Database, partyId: string): Promise<DacDiemBenDatRow | null> => db.prepare(DAC_DIEM_BEN_DAT).bind(partyId).first<DacDiemBenDatRow>();
+export const ganLoaiMuaMoiStatement = (db: D1Database, partyId: string, from: string, actorId: string, at: string): D1PreparedStatement =>
+  db.prepare(GAN_LOAI_MUA_MOI).bind(crypto.randomUUID(), partyId, from, at, actorId);
+
 const INSERT_PERSON = defineSql(
   "parties",
   "insert_person",
@@ -352,13 +393,17 @@ export function newPersonStatements(
   input: { name: PersonName; gender?: GioiTinh | null; birthDate?: string | null; contacts?: ContactInput[]; roles?: RoleInput[]; contactsFrom: string },
   actorId: string | null,
   at: string,
+  /** ADR-0098 Đ5 (ADR-0250 Đ2): `chiKhiChuaCoSo` = số đã chuẩn hoá — chỉ chèn hồ sơ khi CHƯA có hồ sơ cá nhân mang số này (câu chèn có cổng; cổng chặn thì câu vấp NOT NULL, cả lô lui). */
+  opts: { chiKhiChuaCoSo?: string } = {},
 ): { partyId: string; statements: D1PreparedStatement[] } {
   const partyId = crypto.randomUUID();
   const { name } = input;
   return {
     partyId,
     statements: [
-      db.prepare(INSERT_PARTY).bind(partyId, "PERSON", composePersonName(name), at, actorId),
+      opts.chiKhiChuaCoSo === undefined
+        ? db.prepare(INSERT_PARTY).bind(partyId, "PERSON", composePersonName(name), at, actorId)
+        : db.prepare(INSERT_PARTY_KHI_CHUA_CO_SO).bind(partyId, "PERSON", composePersonName(name), at, actorId, opts.chiKhiChuaCoSo),
       db.prepare(INSERT_PERSON).bind(partyId, name.family, name.middle, name.given, at, actorId, input.gender ?? null, input.birthDate ?? null),
       ...(input.contacts ?? []).map((c) => contactStatement(db, partyId, c, input.contactsFrom, actorId, at)),
       ...(input.roles ?? []).map((r) => roleStatement(db, partyId, r, actorId, at)),

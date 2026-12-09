@@ -269,6 +269,13 @@ export async function chinhSachRiengTuCongKhai(db: D1Database, nowIso: string): 
  */
 export { sdtChinhCuaHoSo } from "./repository";
 export { composePersonName, newOrganizationStatements, newPersonStatements, findPartiesByPhone, renamePersonStatements, splitPersonName, validatePersonFullName };
+/**
+ * ADR-0250 Đ2 — công bố cho lô lưu đơn của `orders` (Hiến chương 5.3: câu ghi của parties do parties dựng, orders ghép lô): tra hồ sơ cá nhân trùng số (`hoSoCaNhanTrungSo`, cùng
+ * điều kiện với cổng `chiKhiChuaCoSo` của `newPersonStatements`), dữ kiện xét bên đặt (`dacDiemBenDat` → luật thuần `xetBenDat`), câu mở loại «Khách lẻ» (`ganLoaiMuaMoiStatement`).
+ * Không tự kiểm quyền: nơi gọi là route lập / sửa đơn đã qua cổng của nó.
+ */
+export { LOI_CONG_HO_SO_TRUNG_SO, dacDiemBenDat, ganLoaiMuaMoiStatement, hoSoCaNhanTrungSo, type DacDiemBenDatRow, type HoSoKhopRow } from "./repository";
+export { xetBenDat, type XetBenDat } from "./rules";
 export type { ContactInput, OrgFields, PersonName, RoleInput } from "./rules";
 
 /** Một dòng vai với Tour Đảo (không gắn nơi) của hồ sơ gắn tài khoản. */

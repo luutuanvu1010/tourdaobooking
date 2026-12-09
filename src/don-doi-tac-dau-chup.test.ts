@@ -20,9 +20,11 @@ function hoSo(w: W, kind: "PERSON" | "ORGANIZATION", ...vai: string[]): string {
 function ganVai(w: W, p: string, code: string): void {
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES (?, ?, ?, '2026-01-01', ?, ?)").run(`r-${++n}`, p, code, AT, AT);
 }
+/** Nháp lập qua route KHÔNG bên đặt rồi gắn bên đặt bằng SQL: từ Task 3 (ADR-0250 Đ2) lô lưu đơn gắn «Khách lẻ» cho hồ sơ khách — bài này cần đơn của hồ sơ CHỈ mang CUSTOMER. */
 async function lap(w: W, ben: string): Promise<string> {
-  const r = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))], bookerPartyId: ben } });
+  const r = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))] } });
   assert.equal(r.status, 201, r.text);
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(ben, r.json.order.id);
   return r.json.order.id as string;
 }
 async function lapXacNhan(w: W, ben: string): Promise<string> {
@@ -85,13 +87,13 @@ test("(d) đơn đã xác nhận dấu 1 mà bên đặt bị gỡ vai được 
   assert.deepEqual(await bonNoi(w, id), [true, "doi_tac", true], "bên đặt bị đóng vai");
 });
 
+// ĐỔI CÓ CHỦ ĐÍCH (Task 3, ADR-0250 Đ2): «Đổi khách» sang hồ sơ khách nay gắn «Khách lẻ» (thành đối tác) — chiều 1 → 0 dựng bằng bỏ gắn bên đặt (lối bỏ gắn còn tới Task 6).
 test("(e) «Đổi khách» của đơn đã xác nhận chụp lại dấu theo bên đặt mới (0 → 1 → 0)", async () => {
   const w = setup();
   const khach = hoSo(w, "PERSON", "CUSTOMER");
   const daiLy = hoSo(w, "ORGANIZATION", "TRAVEL_AGENCY");
-  const khach2 = hoSo(w, "PERSON", "CUSTOMER");
   const id = await lapXacNhan(w, khach);
-  const doi = async (ben: string) => {
+  const doi = async (ben: string | null) => {
     const cur = (await w.call("GET", `/api/orders/${id}`, { as: A })).json.order;
     const r = await w.call("PUT", `/api/orders/${id}/booker`, { as: A, body: { customerName: cur.customerName, customerPhone: cur.customerPhone, bookerPartyId: ben, expectedUpdatedAt: cur.updatedAt } });
     assert.equal(r.status, 200, r.text);
@@ -99,7 +101,7 @@ test("(e) «Đổi khách» của đơn đã xác nhận chụp lại dấu theo
   await doi(daiLy);
   assert.equal(dau(w, id), 1);
   assert.equal(await laDoiTac(w, id), true);
-  await doi(khach2);
+  await doi(null);
   assert.equal(dau(w, id), 0);
   assert.equal(await laDoiTac(w, id), false);
 });

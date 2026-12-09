@@ -808,7 +808,13 @@ export interface CanhBaoMocDto { legKey: string; phutConLai: number }
  * route khác. `mocToiThieuPhut` null = nháp không chặng (không hỏi mốc). `dongBoChuyen` (ADR-0104 Đ2) chỉ có ở phản hồi lệnh đơn nối máy đồng bộ chuyến (huỷ đơn,
  * bỏ / thay / sửa chặng).
  */
-export interface OrderResponse { order: OrderDetailDto; canhBaoMoc?: CanhBaoMocDto[]; mocToiThieuPhut?: number | null; dongBoChuyen?: DongBoChuyenDto }
+export interface OrderResponse {
+  order: OrderDetailDto; canhBaoMoc?: CanhBaoMocDto[]; mocToiThieuPhut?: number | null; dongBoChuyen?: DongBoChuyenDto;
+  /** ADR-0098 Đ3 / ADR-0250 Đ2: máy chủ dùng lại hồ sơ có sẵn trùng số («Khách này đã có hồ sơ, hệ thống dùng lại.»). */
+  bookerReused?: true;
+  /** ADR-0250 Đ2: người không xem được hồ sơ — nháp lưu không bên đặt, câu chung («Chưa gắn được đối tác cho số này. Văn phòng sẽ gắn.»). */
+  benDatChuaGan?: string;
+}
 /** `mocToiThieuPhut` (ADR-0049 I31): mốc tối thiểu đang hiệu lực (phút) để biểu mẫu cảnh báo trước khi xác nhận; null = chưa có chính sách. */
 /**
  * ADR-0063 D1 — một dịch vụ TỪ DANH MỤC của bảng "Sửa số khách dịch vụ" (văn phòng): loại khách sửa được tính từ BẢN CHỤP GỐC (`editablePaxCodesOf` — loại đã về 0

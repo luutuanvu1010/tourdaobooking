@@ -33,6 +33,11 @@ export function donDoiTacSql(a: string): string {
   return `COALESCE(${a}.booker_partner_snapshot, ${benDatLaDoiTacSql(`${a}.booker_party_id`)})`;
 }
 
+/** Một hồ sơ có đang là đối tác được hưởng không — câu tra bằng ĐÚNG định nghĩa trên (ADR-0250 Đ2: xét bên đặt trước lô lưu đơn). */
+const HO_SO_LA_DOI_TAC = defineSql("orders", "party_is_partner", `SELECT ${benDatLaDoiTacSql("?1")} AS la`);
+export const hoSoLaDoiTac = async (db: D1Database, partyId: string): Promise<boolean> =>
+  Number((await db.prepare(HO_SO_LA_DOI_TAC).bind(partyId).first<{ la: number }>())?.la ?? 0) === 1;
+
 // ---- Số khách hiệu lực (ADR-0047 A3) -----------------------------------------------------------------------------------------------------------
 
 /** Số khách ĐÃ LƯU của các dịch vụ theo id (mảng JSON ở ?1 — câu vẫn tĩnh dù số id đổi). */

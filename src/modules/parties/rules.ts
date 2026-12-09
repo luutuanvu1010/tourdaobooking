@@ -355,6 +355,25 @@ export const VAI_CU_NOI_BO: readonly string[] = ["STAFF", "SALES"];
 export const hoSoNoiBo = (v: { vaiMo: readonly { code: string; group: string }[]; coQuyenNoiBo: boolean }): boolean =>
   v.coQuyenNoiBo || v.vaiMo.some((r) => r.group === "INTERNAL" || VAI_CU_NOI_BO.includes(r.code));
 
+/**
+ * ADR-0250 Đ2: hồ sơ có sẵn đứng tên đơn được không (luật thuần; dữ kiện do `dacDiemBenDat` đọc). Thứ tự: không dùng được (không có / đã ngưng / đã gộp / ở Thùng rác) → nội bộ
+ * (`hoSoNoiBo`: vai nội bộ hoặc tài khoản giữ quyền nội bộ — nhân viên không bao giờ đứng tên đơn) → đã là đối tác được hưởng (`laDoiTac`: MỘT định nghĩa `benDatLaDoiTacSql` của
+ * orders, có vế công ty chủ) → tổ chức chưa là đối tác → có vai bên ngoài / loại đối tác / công ty chủ mà không được hưởng → còn lại (cá nhân chưa vai bên ngoài) gắn được «Khách lẻ».
+ */
+export type XetBenDat = "LA_DOI_TAC" | "GAN_DUOC" | "NOI_BO" | "KHONG_HUONG" | "KHONG_DUNG_DUOC" | "TO_CHUC_CHUA_LA_DOI_TAC";
+export function xetBenDat(
+  f: { partyKind: "PERSON" | "ORGANIZATION"; active: boolean; noiBoTheoVai: boolean; coVaiNgoai: boolean } | null,
+  coQuyenNoiBo: boolean,
+  laDoiTac: boolean,
+): XetBenDat {
+  if (!f || !f.active) return "KHONG_DUNG_DUOC";
+  if (f.noiBoTheoVai || coQuyenNoiBo) return "NOI_BO";
+  if (laDoiTac) return "LA_DOI_TAC";
+  if (f.partyKind !== "PERSON") return "TO_CHUC_CHUA_LA_DOI_TAC";
+  if (f.coVaiNgoai) return "KHONG_HUONG";
+  return "GAN_DUOC";
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // ADR-0117 lần 1, điều 1: loại đối tác là DỮ LIỆU — Kế toán / Quản trị / Toàn quyền thêm trên màn hình, mã do máy chủ sinh
 // ---------------------------------------------------------------------------------------------------------------------
