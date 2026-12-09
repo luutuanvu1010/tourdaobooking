@@ -569,7 +569,7 @@ function renderNhom(): void {
     moOTenNhom({ tieuDe: "Thêm nhóm", nhan: "Tên nhóm mới (tối đa 40 ký tự)", giaTri: "", diemDen: locDD || (dsDD.find((d) => d.macDinh)?.ma ?? ""), thueXe: false, nhanLuu: "Lưu nhóm", act: "luu-moi", opener: them, gui: themNhom });
   });
   const hai = hienBoLocDiemDen(dsDD);
-  const locEl = boLocDiemDen({ id: "nhom-loc-diem-den", ds: dsDD, giaTri: locDD, onDoi: (m) => {
+  const locEl = boLocDiemDen({ id: "nhom-loc-diem-den", ds: dsDD, giaTri: locDD, lop: "khoi-loc", onDoi: (m) => {
     locDD = m;
     renderNhom();
     render();
@@ -578,7 +578,8 @@ function renderNhom(): void {
   replaceChildren(
     nhomEl,
     h("header", { class: "khoi-dau" }, h("h2", { id: "nhom-dv-tieu-de" }, "Nhóm dịch vụ")),
-    h("div", { class: "khoi-viec", "data-cho": "dau" }, locEl, them),
+    h("div", { class: "khoi-viec", "data-cho": "dau" }, them),
+    locEl, // bộ lọc đứng riêng (.khoi-loc): hẹp ⇒ hàng dưới tiêu đề, rộng ⇒ cùng hàng tiêu đề (public/app.css)
     h("p", { class: "khoi-mo-ta" }, "Nhóm giúp người lập đơn lọc nhanh dịch vụ. Nhóm không xoá được: không dùng nữa thì chuyển hết dịch vụ sang nhóm khác rồi tắt."),
     // ADR-0253 bản thiết kế mục 4.5: có từ hai điểm đến thì nhắc số dịch vụ chưa xếp nhóm (đang tính về điểm đến mặc định).
     hai && chuaPhanLoai > 0

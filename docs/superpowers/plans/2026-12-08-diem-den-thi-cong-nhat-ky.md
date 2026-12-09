@@ -147,3 +147,14 @@
 - `TMPDIR=$(mktemp -d) npm run test:e2e` một lần: 108/108 kịch bản xanh (3 nhóm), `audit-invariants` cuối mỗi nhóm xanh, bốn bước kiểm log xanh. Lượt riêng `npm run test:e2e -- diem-den` trên D1 mới: xanh.
 - `npm run typecheck` 0 lỗi; `npm run build:web` xanh.
 - Kịch bản Chrome `diem-den-smoke.mjs` 8/8 (AXE_JS có đặt; thêm trạng thái hai điểm đến mà một tắt sau lượt bộ kiểm đủ — chỉ đổi kịch bản và chữ nhật ký thay đổi, không đổi mã chạy), ảnh ở `docs/evidence/2026-12-09-diem-den/anh/` (chỉ trên máy).
+
+## Sửa sau lượt chấm giao diện (9/12/2026, sau lần lưu 6231e0f25)
+
+Năm phát hiện của người chấm (ảnh chấm ở thư mục nháp của phiên điều phối, không vào kho):
+1. **Nặng — Danh mục 390, hai điểm đến:** bộ lọc «Điểm đến» chen vào hàng tiêu đề khối «Nhóm dịch vụ» bóp tiêu đề ba dòng. Sửa: bộ lọc rời khỏi `.khoi-viec` thành phần tử riêng `.khoi-loc` (nhãn đứng trước ô, cùng đường cơ sở); khối hẹp ⇒ hàng riêng dưới tiêu đề, tiêu đề và «+ Thêm nhóm» giữ một hàng; khung trang từ 560 ⇒ lưới khối thêm cột giữa (`:has(> .khoi-loc)`), ba phần tử hàng đầu canh `baseline`. Một điểm đến: `locEl` null ⇒ DOM y như trước (khoi-viec chỉ có nút).
+2. **Điều phối 390:** ô «Điểm đến» gắn sau cả hàng bộ chọn ngày (`.hang`), không còn chen sau «Thứ Tư · hôm nay»; CSS: hàng riêng kín bề ngang, canh trái; từ 560 `order: 1` để bộ chọn ngày và «+ Chuyến mới» giữ một hàng. Bài nối dây ở `src/diem-den-giao-dien.test.ts` đổi theo.
+3. **Đơn hàng 390 + 1280:** thanh lọc có ô «Điểm đến» (nhãn trên) canh đáy (`.thanh-loc:has(> .o-diem-den)`), nút «Lọc» ngang đáy ô. Chỉ CSS — `web/orders.ts` không đổi, gói trang Đơn hàng không đổi byte.
+4. **Mũi tên ô chọn:** mọi ô «Điểm đến» (ô dùng chung `chonDiemDen`, ô bảng «Chuyến mới» ở Điều phối, ô form chuyến) mang dấu `data-mui-ve`; luật mũi tên vẽ sẵn có của khung gốc (`:is(.khoi, .thanh-loc) select…`) thêm bộ chọn `select[data-mui-ve]`, không giá trị mới. Ô «Xe», «Tài xế» cùng bảng vẫn mũi tên mặc định (ngoài phạm vi). Bundle bộ v2 sinh lại (`scripts/sinh-bundle-bo-v2.mjs`).
+5. **Máy chủ:** `PUT /api/orders/:id` nháp đổi điểm đến ghi thêm «điểm đến: A → B» (TÊN, đọc qua view `v_loc_destination` bằng câu mới `destination_names_pair` ở `chang-hanh-khach-repo.ts`) vào nhật ký `updated`. Bài (d) ở `src/don-mot-diem-den.test.ts` đỏ trước (detail null), xanh sau; lưu lại không đổi điểm đến ⇒ không có đoạn này.
+
+Kịch bản Chrome `diem-den-smoke.mjs` thêm: B3 mở hộp «Thêm nhóm», đòi `appearance: none` cho ô trong hộp và bộ lọc, chụp `b3-them-nhom-hai-*`; B2 dò ô mẫu `select[data-mui-ve]` ở Điều phối. Chạy lại 8/8.

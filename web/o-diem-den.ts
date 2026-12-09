@@ -11,7 +11,7 @@ import { h } from "./dom.ts";
  * gán một địa điểm cho Phú Quốc không được đổi điểm đến mà danh sách đơn, điều phối, form đặt đơn mở ra lần sau.
  */
 export function chonDiemDen(o: { id: string; ds: readonly DiemDenDto[]; giaTri: string; tatCa?: boolean; nho?: boolean; onDoi: (ma: string, sel: HTMLSelectElement) => void }): HTMLSelectElement {
-  const sel = h("select", { id: o.id, class: "o" },
+  const sel = h("select", { id: o.id, class: "o", "data-mui-ve": "" }, // mũi tên vẽ chung của hệ thống (public/app.css)
     o.tatCa ? h("option", { value: "", selected: o.giaTri === "" }, "Mọi điểm đến") : null,
     ...o.ds.map((d) => h("option", { value: d.ma, selected: d.ma === o.giaTri }, d.ten)));
   sel.value = o.giaTri;

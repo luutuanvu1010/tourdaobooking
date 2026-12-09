@@ -38,7 +38,7 @@ import {
 } from "./chang-hanh-khach-repo";
 import { coVeTheoMa, nguonVeTheoMa } from "../catalog";
 import type { NguonVe } from "../../shared/nguon-ve.ts";
-import { checkinDangLuu, diemDenCuaCacDon, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu } from "./chang-hanh-khach-repo";
+import { checkinDangLuu, diemDenCuaCacDon, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu, tenHaiDiemDen } from "./chang-hanh-khach-repo";
 import { kiemNoiHan, laDoiTacTraSau, ngayCuaMoc, trangThaiHan } from "../../shared/tra-sau";
 import { traLucCheckinHopLe } from "../../shared/tra-luc-checkin";
 import { checkinDichVuChoPhep, checkinDichVuRoutes } from "./checkin-dich-vu-route";
@@ -1794,7 +1794,8 @@ export const ordersModule: AppModule = {
       // ADR-0253 Đ2.4, Đ2.5: thân vắng `diemDen` ⇒ GIỮ điểm đến đang lưu (kể cả đã tắt); nháp đổi sang mã khác ⇒ mã đó phải có thật và đang bật.
       const ddGui = docDiemDen(thanGui);
       if (!ddGui.ok) return failure(ddGui);
-      const dd = await diemDenChoLenh(env.DB, ddGui.ma, await diemDenCuaDon(env.DB, id));
+      const ddDangLuu = await diemDenCuaDon(env.DB, id);
+      const dd = await diemDenChoLenh(env.DB, ddGui.ma, ddDangLuu);
       if (!dd.ok) return error(400, "invalid_input", dd.message);
       const ctx = await validationContext(env.DB, id, dd.ma);
       const parsed = validateOrder(body, ctx);
@@ -1881,10 +1882,16 @@ export const ordersModule: AppModule = {
       const chanTraSauLuu = await congTraSauKhiLuu({ kiemTraSau, nguoiGuiLaDoiTac: laDoiTacTraSau(staff) }, { id, paymentTerm: donGhi.paymentTerm ?? meta.paymentTerm, bookerPartyId: booker.write.partyId, total: donGhi.total, maDichVu: placed.value.services.map((s) => s.catalogCode ?? null) });
       if (chanTraSauLuu) return chanTraSauLuu;
       const ghiChuKhai = khai.giaTri !== null && khai.giaTri !== dangKhai ? `đổi khai khách đặt cọc cho đối tác ${dangKhai.toLocaleString("vi-VN")} ₫ → ${khai.giaTri.toLocaleString("vi-VN")} ₫` : null;
+      // ADR-0253: nháp đổi điểm đến ⇒ nhật ký «updated» ghi trước → sau bằng TÊN (khuôn nhật ký đổi điểm đến của nhóm / địa điểm).
+      let ghiChuDD: string | null = null;
+      if (dd.doi && ddDangLuu !== null && ddDangLuu !== dd.ma) {
+        const ten = await tenHaiDiemDen(env.DB, ddDangLuu, dd.ma);
+        ghiChuDD = `điểm đến: ${ten.get(ddDangLuu) ?? ddDangLuu} → ${ten.get(dd.ma) ?? dd.ma}`;
+      }
       let luuDuoc: boolean;
       try {
         luuDuoc = await updateDraftOrder(env.DB, id, staff.id, { ...donGhi, declaredDeposit: khai.giaTri, expectedUpdatedAt: expected, diemDen: dd.doi ? dd.ma : null }, booker.write, legMeta, datGapNhap,
-          [ghiChuCoc, ghiChuKhai, nhatKyPhiDon(phi, placed.value.services, phiCu.tomTat)].filter(Boolean).join("; ") || null,
+          [ghiChuDD, ghiChuCoc, ghiChuKhai, nhatKyPhiDon(phi, placed.value.services, phiCu.tomTat)].filter(Boolean).join("; ") || null,
           moi.co ? { partyId: partyMoi } : undefined, phi.theoChang);
       } catch (e) {
         const loiGhi = e instanceof Error ? e.message : String(e);

@@ -91,7 +91,7 @@ test("điều phối, sửa chuyến: tạo chuyến theo diemDenTaoChuyen (đan
   assert.match(d, /dd: selDD && !diemDen \? \["Chọn điểm đến\."\] : \[\]/);
   assert.match(d, /boLoc = \{ \.\.\.LOC_TRONG, diemDen: boLoc\.diemDen \}/);
   assert.match(d, /c\.diemDen === boLoc\.diemDen/);
-  assert.match(d, /if \(oDD\) byId\("dp-ngay-nhan"\)\.after\(oDD\)/);
+  assert.match(d, /if \(oDD\) byId\("dp-ngay-nhan"\)\.closest\("\.hang"\)!\.after\(oDD\)/);
   const cs = ma("web/chuyen-sua.ts");
   assert.match(cs, /diemDenTaoChuyen\(dsDD, diemDenLoc\(dsDD, docDiemDen\(\)\)\)/);
   assert.match(cs, /\.\.\.\(selDD \? \{ diemDen \} : \{\}\)/);

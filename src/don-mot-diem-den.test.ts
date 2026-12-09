@@ -114,6 +114,15 @@ test("(d) đơn nháp đổi diemDen (đổi hết dịch vụ) ⇒ được; đ
   const doi = await w.call("PUT", `/api/orders/${o.id}`, { as: SALES, body: than([svc("ZPQ")], { expectedUpdatedAt: o.updatedAt, diemDen: pq }) });
   assert.equal(doi.status, 200, doi.text);
   assert.equal(doi.json.order.diemDen.ma, pq);
+  // Nhật ký «updated» của lần lưu đổi điểm đến ghi trước → sau bằng TÊN (khuôn nhật ký nhóm / địa điểm), không mã thô.
+  const tenMd = w.q("SELECT name FROM loc_destination WHERE is_default = 1")[0].name;
+  const nk = w.q(`SELECT detail FROM audit_log WHERE order_id = '${o.id}' AND action = 'updated' ORDER BY rowid DESC LIMIT 1`)[0].detail;
+  assert.ok(String(nk ?? "").includes(`điểm đến: ${tenMd} → Phú Quốc`), nk);
+  // Lưu lại không đổi điểm đến ⇒ không thêm đoạn điểm đến.
+  const giu = await w.call("PUT", `/api/orders/${o.id}`, { as: SALES, body: than([svc("ZPQ")], { expectedUpdatedAt: doi.json.order.updatedAt, diemDen: pq, customerName: "Khách Giữ" }) });
+  assert.equal(giu.status, 200, giu.text);
+  const nk2 = w.q(`SELECT detail FROM audit_log WHERE order_id = '${o.id}' AND action = 'updated' ORDER BY rowid DESC LIMIT 1`)[0].detail;
+  assert.ok(!String(nk2 ?? "").includes("điểm đến:"), String(nk2));
   await xacNhan(w, o.id);
   const sau = (await w.call("GET", `/api/orders/${o.id}`, { as: SALES })).json.order;
   const r = await w.call("PUT", `/api/orders/${o.id}`, { as: SALES, body: than([svc("ZMD")], { expectedUpdatedAt: sau.updatedAt, diemDen: md }) });

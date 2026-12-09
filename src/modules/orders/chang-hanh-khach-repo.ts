@@ -1235,6 +1235,12 @@ const DD_CUA_DON = defineSql("orders", "destination_of_order", `SELECT destinati
 export async function diemDenCuaDon(db: D1Database, orderId: string): Promise<string | null> {
   return (await db.prepare(DD_CUA_DON).bind(orderId).first<{ destination_code: string }>())?.destination_code ?? null;
 }
+/** Tên hai điểm đến (trước, sau) qua view công bố `v_loc_destination` — nhật ký «updated» khi nháp đổi điểm đến ghi TÊN (ADR-0253, khuôn nhật ký nhóm / địa điểm). Mã lạ: vắng. */
+const TEN_HAI_DD = defineSql("orders", "destination_names_pair", `SELECT code, name FROM v_loc_destination WHERE code IN (?1, ?2)`);
+export async function tenHaiDiemDen(db: D1Database, truoc: string, sau: string): Promise<Map<string, string>> {
+  const r = (await db.prepare(TEN_HAI_DD).bind(truoc, sau).all<{ code: string; name: string }>()).results;
+  return new Map(r.map((x) => [x.code, x.name] as const));
+}
 /** Điểm đến của các đơn theo id (mảng JSON ở ?1) — lọc hàng chờ nhận, chặng lịch chung. Id lạ: không dòng. */
 const DD_CUA_CAC_DON = defineSql("orders", "destination_of_orders", `SELECT id, destination_code FROM orders WHERE id IN (SELECT value FROM json_each(?1))`);
 export async function diemDenCuaCacDon(db: D1Database, ids: readonly string[]): Promise<Map<string, string>> {

@@ -113,12 +113,23 @@ try {
     });
     await haiKho(ACCOUNTS.salesA, "/dieu-phoi", co("#dp-diem-den"), "b2-dieu-phoi-hai", async (p) => {
       assert.equal((await p.ev(soLuaChon("#dp-diem-den")))[0], "Mọi điểm đến");
+      // Ô «Điểm đến» ở bảng «Chuyến mới» mang cùng dấu data-mui-ve: dò bằng một ô mẫu cùng dấu (không mở bảng).
+      assert.equal(await p.ev("(() => { const s = document.createElement('select'); s.className = 'o'; s.setAttribute('data-mui-ve', ''); document.body.append(s); const a = getComputedStyle(s).appearance; s.remove(); return [a, getComputedStyle(document.getElementById('dp-diem-den')).appearance].join(); })()"), "none,none");
     });
   });
   await b.step("B3", `Quản trị, hai điểm đến: Danh mục có bộ lọc «Điểm đến», dòng nhóm mới ghi tên điểm đến (1280 + 390)${axeNote()}`, async () => {
-    await haiKho(ACCOUNTS.admin, "/catalog", co("#nhom-loc-diem-den"), "b3-danh-muc-hai", async (p) => {
+    await haiKho(ACCOUNTS.admin, "/catalog", co("#nhom-loc-diem-den"), "b3-danh-muc-hai", async (p, khung) => {
       assert.equal((await p.ev(soLuaChon("#nhom-loc-diem-den")))[0], "Mọi điểm đến");
       assert.match(await p.ev("document.querySelector('main').innerText"), /Tour Phú Quốc[\s\S]{0,200}Phú Quốc/);
+      // Hộp «Thêm nhóm»: ô «Điểm đến» dùng mũi tên vẽ chung (appearance: none) như bộ lọc, không mũi tên mặc định của trình duyệt. Chụp rồi đóng hộp.
+      await p.ev("document.getElementById('nhom-them').click()");
+      await p.waitFor(co("#nhom-diem-den"), "hộp Thêm nhóm có ô Điểm đến");
+      await sleep(400);
+      const kieu = await p.ev("[getComputedStyle(document.getElementById('nhom-diem-den')).appearance, getComputedStyle(document.getElementById('nhom-loc-diem-den')).appearance]");
+      assert.deepEqual(kieu, ["none", "none"], `kiểu ô chọn ${khung}`);
+      await chup(p, `b3-them-nhom-hai-${khung}`);
+      await p.ev("document.getElementById('nhom-diem-den').closest('dialog, .sheet, [role=dialog]').querySelector('button[aria-label], .nut[data-cap=loi]').click()");
+      await p.waitFor("!document.getElementById('nhom-diem-den')", "đóng hộp Thêm nhóm");
     });
   });
 

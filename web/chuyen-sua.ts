@@ -106,7 +106,7 @@ function dung(ngay: string, chuyen: ChuyenChiTietResponse["chuyen"] | null, xe: 
   const tc = diemDenTaoChuyen(dsDD, diemDenLoc(dsDD, docDiemDen()));
   let diemDen = tc.gui ?? "";
   const selDD = hienBoLocDiemDen(dsDD)
-    ? h("select", { id: "cx-diem-den", class: "o", "aria-describedby": "cx-diem-den-error" }, h("option", { value: "" }, "Chọn điểm đến"), ...dsDD.map((d) => h("option", { value: d.ma }, d.ten)))
+    ? h("select", { id: "cx-diem-den", class: "o", "data-mui-ve": "", "aria-describedby": "cx-diem-den-error" }, h("option", { value: "" }, "Chọn điểm đến"), ...dsDD.map((d) => h("option", { value: d.ma }, d.ten)))
     : null;
   if (selDD) selDD.value = diemDen;
 
