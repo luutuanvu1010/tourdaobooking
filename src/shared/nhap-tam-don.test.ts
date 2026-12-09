@@ -70,3 +70,11 @@ test("docBanChup: JSON hỏng / thiếu trường ⇒ null; đúng dạng ⇒ b�
   assert.deepEqual(docBanChup(JSON.stringify(formSua())), formSua());
   assert.deepEqual(docBanChup(JSON.stringify({ loai: "da-tao", staffId: "s1", at: T0, orderId: "D9" })), { loai: "da-tao", staffId: "s1", at: T0, orderId: "D9" });
 });
+
+test("ADR-0253: bản chụp form mang điểm đến của thân lưu nháp (`o.diemDen`) — đọc lại và khôi phục giữ nguyên mã", () => {
+  const b: BanChup = { loai: "form", staffId: "s1", at: T0, orderId: null, updatedAt: null, o: { ...o, diemDen: "DD_PPPPPPPP" } };
+  const doc = docBanChup(JSON.stringify(b));
+  assert.equal(doc?.loai === "form" ? doc.o.diemDen : null, "DD_PPPPPPPP");
+  const k = quyetKhoiPhuc(doc, "s1", T0 + PHUT, null, null);
+  assert.equal(k.lam === "dien" ? k.o.diemDen : null, "DD_PPPPPPPP");
+});

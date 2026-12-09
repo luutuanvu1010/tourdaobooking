@@ -481,6 +481,8 @@ export interface OrderDto {
    * trên đơn (đã cộng vào `subtotal`), không từ chặng đang mở. `thieu` chỉ có ở đơn nháp: chặng chưa tính được phí (tính lúc đọc). `duKien` = đơn còn nháp (chữ «dự kiến»).
    */
   phiDuaDon: PhiDuaDonCuaDonDto | null;
+  /** ADR-0253 Đ2.4: điểm đến CHỤP lúc lập (mã + tên hiện hành qua `v_loc_destination`). Màn chỉ hiện nhãn khi có từ hai điểm đến (`hienBoLocDiemDen`). */
+  diemDen: { ma: string; ten: string };
 }
 
 /**
@@ -546,7 +548,7 @@ export interface OrderSummaryTripDto {
 
 export type OrderSummaryDto = Pick<
   OrderDto,
-  "id" | "orderCode" | "status" | "customerName" | "customerPhone" | "customerNote" | "staffName" | "createdAt" | "deliveredAt" | "completedAt"
+  "id" | "orderCode" | "status" | "customerName" | "customerPhone" | "customerNote" | "staffName" | "createdAt" | "deliveredAt" | "completedAt" | "diemDen"
 > & {
   /** Tổng (giá bán cho khách, số hiện hành) — cùng `OrderDto.total`. VẮNG khi người xem là Kế toán thuần và đơn là đơn đối tác (ADR-0226): số nợ đối tác lấy ở `POST /api/ledger/balances`. */
   total?: number;

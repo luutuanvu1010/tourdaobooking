@@ -57,3 +57,22 @@
 - `GET /api/catalog/for-order` chưa lọc theo điểm đến, `catalogForOrderForm` chưa nhận tham số — Task 3 (kế hoạch xếp vào đó).
 - Bài cạnh `ALLOWED_EDGES` cho phép cả import mã `catalog → locations`; «chỉ tầng SQL» dựa vào kỷ luật (ghi ở sổ hàng rào).
 - Bất biến «đơn khớp điểm đến» (Đ2.8) thuộc Task 3.
+
+## Task 3 — một đơn một điểm đến: lệch kế hoạch, quyết định lúc thi công (9/12/2026)
+
+1. **Migration chung Task 3 + 4** (ruling của điều phối): `migrations/0215_don_va_chuyen_theo_diem_den.sql` gồm cả phần `vc_trip` (cột + dựng lại `vc_trip_identity`), lưu ở lần lưu Task 3; mã Task 4 đọc cột ở lần lưu sau. Kiểm kê trigger sống (dựng mọi migration, đọc `sqlite_master`): chỉ `orders_delivered_lock` (bản mới nhất 0187) và `orders_trash_frozen_update` (0196) liệt kê từng cột của `orders`; `vc_trip` chỉ `vc_trip_identity` cần thêm. Hai trigger khoá liệt kê cột được tạo SAU các trigger mới của cột trong tệp (SQLite chạy trigger tạo sau trước) để câu «đã giao» / «đã xoá» vẫn là câu báo đầu.
+2. **Trigger mới:** `orders_destination_co_that_ins/_upd` (đọc `v_loc_destination`), `orders_destination_locked` (khuôn 0141); view `v_ord_order_destination(id, destination_code)`; chỉ mục `orders_destination_created (destination_code, created_at)`.
+3. **Thân lệnh:** `docDiemDen` (rules.ts) đọc khoá `diemDen` của thân GỐC (trước khi «Ẩn thông tin khách» viết lại), sau mọi cổng 403. `diemDenChoLenh` (service.ts): lập ⇒ vắng = mặc định, mã phải có thật và đang bật; sửa nháp ⇒ vắng hoặc trùng = giữ (kể cả đã tắt); mã KHÁC ⇒ như lập. **Chọn chặt hơn (kế hoạch không nói):** nháp đổi SANG điểm đến đang tắt ⇒ 400 «Điểm đến này chưa nhận đơn.»; mã sai dạng hoặc không có ⇒ 400 «Điểm đến không có trong danh sách điểm đến.» (câu của Task 2).
+4. **Luật khớp** đặt trong `dichVuVaChang` ngay sau vòng kiểm từng dịch vụ, trước câu «một ngày đi» (thứ tự câu cũ không đổi). `validationContext(db, orderId, diemDenCuaDon)` — tham số BẮT BUỘC, luôn điền `diemDenCuaDichVu` (view `v_ctl_service_destination`, câu mới ở `chang-hanh-khach-repo.ts`) và `diemDenCuaDon`. Bài canh trong `src/don-mot-diem-den.test.ts` (ba nơi gọi đều truyền `dd.ma`). Lập đơn ghi `destination_code` trong câu chèn; lưu nháp `COALESCE(?, destination_code)`.
+5. **Đường lập đơn khác:** chỉ `createOrder` / `updateDraftOrder` chèn / sửa `orders` (kiểm kê `INSERT INTO orders`); đơn thành viên soạn và Đối tác thay mặt tổ chức đi cùng route `POST/PUT /api/orders` nên theo thân như đơn thường; khung thử chèn thẳng dùng DEFAULT của cột.
+6. **`for-order`:** mã kiểm bằng SQL của catalog (`nhanDiemDen`), không import locations; lọc dịch vụ theo `v_ctl_service_destination` (qua `diemDenTheoDichVu` có sẵn) và nhóm theo `ctl_group.destination_code`; điểm đến đang tắt vẫn đọc được (sửa nháp có sẵn).
+7. **DTO:** `OrderDto.diemDen: { ma, ten }` (tên qua `LEFT JOIN v_loc_destination` trong `ORDER_SELECT`), `OrderSummaryDto` Pick thêm `diemDen` (danh sách đơn và Trang chủ). Không bài so nguyên hình DTO đơn nào phải sửa.
+8. **Bộ lọc danh sách:** `LocDon`/`LocDonMan` thêm `diemDen`; **lệch nhẹ:** dạng mã (`^DD_[A-Z]{8}$`) và «hai giá trị» kiểm ở ROUTE `GET /api/orders` (400 câu Task 2), không ở `docLocDon` — để gói trang Đơn hàng khỏi mang thêm câu báo. Chưa có chip lọc (cần chữ mới — Task 5). Gói trang Đơn hàng vẫn tăng 96 byte ⇒ nới `TRAN_ORDERS` 128.934 → 129.030 theo câu duyệt ADR-0253 (tối đa 600 byte cả bản 1; còn 504).
+9. **Bản chụp form** (`src/shared/nhap-tam-don.ts`) chụp nguyên thân lưu nháp (`o`) nên tự mang `diemDen` khi Task 5 gửi khoá này — không sửa mã, thêm một bài.
+10. **Bất biến `R-ORD-18w`** (warn vĩnh viễn, đếm SỐ ĐƠN; bỏ đơn huỷ, đơn đã hoàn tất, đơn ở Thùng rác; dòng nhập tay không đếm).
+11. **Tệp sinh** `src/shared/tro-ly-cau-truc.ts` chạy lại bộ sinh (cũ từ Task 2 — mô tả phân hệ Dịch vụ, Địa điểm có cạnh mới); `npm test` vốn tự sinh trước bước 1.
+
+## Kết quả Task 3
+
+- Đỏ trước: `src/don-mot-diem-den.test.ts` viết trước mã route (chưa có `diemDen`); quan sát chặn thật ghi ở `docs/SO-HANG-RAO.md` (khoá sau nháp; hai trigger liệt kê cột; luật khớp).
+- Xanh: 340 tệp bài (mọi bài `orders`, `catalog`, bài nhắc `/api/orders`, `/api/catalog`, `loc-don`, hai bài trigger, kiến trúc, bất biến, hạng dữ liệu, hàng rào route): 3.951/3.972; 18 đỏ = 3 bài sổ dữ liệu / tệp sinh (chạy trước khi `npm run dict`, chạy lại xanh) + 15 bài `tests/audit/doi-tac.test.mjs`, `tests/audit/redteam.test.mjs` (KHÔNG thuộc `npm test`; đỏ y hệt trên bản `7b644216b` sạch — 15/35). `npm run typecheck` 0 lỗi.

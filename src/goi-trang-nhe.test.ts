@@ -161,7 +161,9 @@ const CHO_PHEP_NHAT_KY = new Set(["web/help.ts"]);
 // Chủ dự án duyệt 07/12/2026 (chat ở phiên thi công), nguyên văn «Duyệt nới». Trần = đúng số đo.
 // Nới 127.639 → 128.934 (+1.295, đặc tả 2026-12-08-xem-tung-ve-cua-don): «Xoá nhiều đơn» tự bỏ lượt quét của vé đã dùng (`boLuot`), nhóm kết quả «Đã bỏ lượt quét», câu báo trước trong hộp.
 // Chủ dự án duyệt 08/12/2026 (chat ở phiên thi công), nguyên văn «Duyệt nới». Trần = đúng số đo.
-const TRAN_ORDERS = 128_934;
+// Nới 128.934 → 129.030 (+96, ADR-0253 phần ba bản 1 Task 3): bộ lọc danh sách đơn mang khoá `diemDen` (src/shared/loc-don.ts — đọc tham số, nhớ trên máy; dạng mã kiểm ở route).
+// Chủ dự án duyệt 09/12/2026 trong câu duyệt ADR-0253, nguyên văn «nới trần gói trang Đơn hàng đúng số đo, tối đa 600 byte». Trần = đúng số đo; cả bản 1 còn tối đa 504 byte.
+const TRAN_ORDERS = 129_030;
 
 function dung(trang: string) {
   const r = buildSync({

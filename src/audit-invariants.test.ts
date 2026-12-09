@@ -6281,3 +6281,37 @@ test("R-TIEN-1: giá dịch vụ số lẻ có từ trước migration 0202 là 
   dv("TIEN-LE", 450000.5);
   assert.deepEqual(ks.filter((c) => violations(db, c) !== 0).map((c) => c.what), ["tiền là số nguyên đồng: catalog_item (price_adult, price_child, price_senior, price_infant)"]);
 });
+
+test("R-ORD-18w (ADR-0253 Đ2.8): đơn mở có dịch vụ danh mục mà điểm đến hiện tại của dịch vụ khác điểm đến của đơn → đếm (đúng một đơn); dòng nhập tay, đơn huỷ, đơn khớp → 0; mức warn (không đỏ kể cả --strict)", () => {
+  const c = one("R-ORD-18w");
+  assert.equal(c.level, "warn", "cảnh báo vĩnh viễn: lệch hợp lệ khi chuyển nhóm sang điểm đến khác — không chặn phát hành");
+  assert.ok(c.sql.includes("v_ctl_service_destination") && c.sql.includes("completed_at IS NULL") && c.sql.includes("v_ord_order_trash"), "nguồn duy nhất là view; bỏ đơn đã hoàn tất, đơn ở Thùng rác");
+  const db = build();
+  const pq = "DD_PPPPPPPP"; // mã bất kỳ KHÁC mã gieo (mặc định tìm bằng cờ)
+  db.prepare("INSERT INTO loc_destination (code, name, sort_order, active, is_default, created_at, updated_at) VALUES (?, 'Phú Quốc', 1, 1, 0, ?, ?)").run(pq, T1, T1);
+  db.prepare("INSERT INTO ctl_group (code, name, sort_order, active, destination_code, created_at, updated_at) VALUES ('gPQ', 'Tour Phú Quốc', 91, 1, ?, ?, ?)").run(pq, T1, T1);
+  db.prepare("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('ZPQ1', 'Tour PQ', 'perPax', 100000, 1, ?, ?)").run(T1, T1);
+  db.prepare("INSERT INTO ctl_service_group (id, service_code, group_code, seq, valid_from_at, created_at, updated_at) VALUES ('g-zpq1', 'ZPQ1', 'gPQ', 1, ?, ?, ?)").run(T1, T1, T1);
+  let n = 0;
+  const don = (diemDen: string | null, dichVu: (string | null)[], huy = false): string => {
+    const id = `o18-${++n}`;
+    db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, created_at, updated_at${diemDen ? ", destination_code" : ""}) VALUES (?, ?, 's-an', 'draft', 'K', '0900000009', ?, ?${diemDen ? ", ?" : ""})`)
+      .run(id, `TD18-${n}`, T1, T1, ...(diemDen ? [diemDen] : []));
+    dichVu.forEach((ma, i) => db.prepare("INSERT INTO order_service (id, order_id, sort_order, catalog_code, name, unit, pax_adult, depart_date) VALUES (?, ?, ?, ?, 'Tour', ?, 1, '2026-10-05')")
+      .run(`${id}-s${i}`, id, i, ma, ma === null ? "manual" : "perPax"));
+    if (huy) {
+      gieoLyDoHuy(db, id);
+      db.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(id);
+    }
+    return id;
+  };
+  don(pq, ["ZPQ1", null]); // khớp + nhập tay
+  don(null, [null]); // mặc định, chỉ nhập tay
+  don(null, ["ZPQ1"], true); // lệch nhưng đã huỷ
+  assert.equal(violations(db, c), 0);
+  don(null, ["ZPQ1", "ZPQ1"]); // lệch: hai dòng cùng đơn vẫn là MỘT đơn
+  assert.equal(violations(db, c), 1, "đúng một đơn lệch");
+  // Chuyển nhóm PQ về điểm đến mặc định: đơn PQ đang mở thành lệch, đơn mặc định hết lệch.
+  db.prepare("UPDATE ctl_group SET destination_code = (SELECT code FROM loc_destination WHERE is_default = 1) WHERE code = 'gPQ'").run();
+  assert.equal(violations(db, c), 1, "đơn PQ còn mở lệch sau khi chuyển nhóm; đơn mặc định hết lệch");
+});

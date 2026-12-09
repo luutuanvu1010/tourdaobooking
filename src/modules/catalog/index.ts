@@ -3,6 +3,7 @@
 import { cauTrongDoDichVuDaXoa } from "../../shared/thung-rac-cau-hinh";
 import { auditStatement } from "../audit";
 import { error, json, readJson } from "../../shared/http";
+import { TAT_CA_DIEM_DEN } from "../../shared/diem-den";
 import { can, holdsPartner, isOffice } from "../../shared/permissions";
 import { route, type AppModule } from "../../shared/router";
 import type {
@@ -263,8 +264,10 @@ const FORBIDDEN_PRICES = () => error(403, "forbidden", "Tài khoản này không
  */
 async function catalogForOrderForm(
   env: Env,
-  { showSyncError, biChan, muaVu }: {
+  { showSyncError, biChan, muaVu, diemDen }: {
     showSyncError: boolean;
+    /** ADR-0253 Đ2.5: chỉ dịch vụ (và nhóm) của điểm đến này — nguồn `v_ctl_service_destination`. Vắng = mọi điểm đến (`GET /api/catalog`, `for-order?diemDen=tat-ca`). */
+    diemDen?: string;
     biChan?: (codes: readonly string[]) => Promise<ReadonlySet<string>>;
     /** ADR-0229 Đ7: kèm giá mùa vụ theo đoạn ngày (form lập đơn); `xemMucTang` = gửi % và số tiền tăng (chỉ văn phòng — Đ9). Vắng = giá gốc (`GET /api/catalog`). */
     muaVu?: { xemMucTang: boolean };
@@ -272,14 +275,15 @@ async function catalogForOrderForm(
 ): Promise<CatalogPublicResponse> {
   // ADR-0242 Đ1.2: Nền tảng là nguồn duy nhất — không còn lối «đồng bộ lần đầu» (`bootstrapIfNeverSynced`); D1 trống thì danh mục trống, người có quyền thêm tay.
   const [tatCa, state, nhomTheoDichVu, nhoms, quyTac, chiTiet, daXoa] = await Promise.all([loadAll(env.DB), getSyncState(env.DB), nhomHienHanhTheoMa(env.DB), danhSachNhom(env.DB), quyTacDuaDonTheoMa(env.DB), chiTietHienHanh(env.DB), maDichVuDaXoaNoi(env.DB)]);
-  const items = tatCa.filter((s) => !daXoa.has(s.code)); // ADR-0238 Phần 3: dịch vụ ở Thùng rác rời danh mục lập đơn (vốn đã ngừng bán — lớp hai)
+  const ddDichVu = diemDen === undefined ? null : await diemDenTheoDichVu(env.DB);
+  const items = tatCa.filter((s) => !daXoa.has(s.code) && (ddDichVu === null || ddDichVu.get(s.code) === diemDen)); // ADR-0238 Phần 3: dịch vụ ở Thùng rác rời danh mục lập đơn (vốn đã ngừng bán — lớp hai); ADR-0253: lọc điểm đến
   // ADR-0201 Đ1: tên hiển thị thắng tên Sheet ở danh mục lập đơn (văn phòng và Đối tác).
   const dangHien = items.map((s) => ({ ...toEffective(s), name: tenHieuLuc(s.name, chiTiet.get(s.code)) })).filter((e) => e.visible);
   const bo = biChan ? await biChan(dangHien.map((e) => e.code)) : new Set<string>();
   const visible = dangHien.filter((e) => !bo.has(e.code)).map((e) => publicItem(e, nhomTheoDichVu.get(e.code) ?? null));
   // ADR-0058 Đ5: dịch vụ của nhóm đang tắt → groupCode null; `groups` chỉ nhóm đang dùng có ≥ 1 dịch vụ đang hiện, xếp sort_order.
   const form = nhomChoForm(
-    nhoms.map((g) => ({ code: g.code, name: g.name, sortOrder: g.sort_order, active: g.active === 1 })),
+    nhoms.filter((g) => diemDen === undefined || g.destination_code === diemDen).map((g) => ({ code: g.code, name: g.name, sortOrder: g.sort_order, active: g.active === 1 })),
     visible,
   );
   // ADR-0118 Đ1: cờ «Có đưa đón» theo nhóm hiện hành đã qua `nhomChoForm` (nhóm tắt dùng → groupCode null → luôn cho). Cùng luật với view `v_ctl_service_transfer` mà máy chủ `orders` dùng.
@@ -323,11 +327,17 @@ export const catalogModule: AppModule = {
     // đúng ADR-0019 điều 3 "hướng dẫn viên không đọc danh mục giá cho form lập đơn". Rồi mới hỏi `money.view` phạm vi "của mình" (người lập đơn
     // thấy giá của đơn mình lập; Đối tác/Thực tập `own` qua — bài khoá "order.create ⇒ money.view" ở src/shared/permissions.test.ts).
     // CHỈ ĐỌC, cùng nội dung văn phòng thấy (ADR-0028 điều 2 giữ); chữ lỗi đồng bộ Sheet chỉ cho người văn phòng.
-    route("GET", "/api/catalog/for-order", "orders", async ({ env, staff, dichVuBiChanChoToi }) => {
+    route("GET", "/api/catalog/for-order", "orders", async ({ env, url, staff, dichVuBiChanChoToi }) => {
       if (!can(staff, "order.create")) return error(403, "forbidden", "Tài khoản này không lập đơn nên không xem được danh mục dịch vụ.");
       if (!can(staff, "money.view", { ownerId: staff.id })) return FORBIDDEN_PRICES();
+      // ADR-0253 Đ2.5: `diemDen` vắng ⇒ điểm đến mặc định; mã ⇒ chỉ dịch vụ và nhóm của điểm đến đó (kể cả điểm đến đang tắt — sửa nháp có sẵn); `tat-ca` ⇒ mọi điểm đến.
+      // Mã kiểm bằng SQL của catalog (`nhanDiemDen` đọc view công bố v_loc_destination) — không import locations.
+      const ddTho = url.searchParams.get("diemDen");
+      const dsDd = await nhanDiemDen(env.DB);
+      if (ddTho !== null && ddTho !== TAT_CA_DIEM_DEN && !dsDd.ten.has(ddTho)) return DIEM_DEN_LA();
+      const diemDen = ddTho === TAT_CA_DIEM_DEN ? undefined : (ddTho ?? dsDd.macDinh ?? undefined);
       // ADR-0146 Đ4: Đối tác (kể cả lai) bị ép bên đặt không thấy dịch vụ luật bán chặn cho loại của mình.
-      return json((await catalogForOrderForm(env, { showSyncError: isOffice(staff), biChan: dichVuBiChanChoToi, muaVu: { xemMucTang: isOffice(staff) && !holdsPartner(staff) } })) satisfies CatalogPublicResponse);
+      return json((await catalogForOrderForm(env, { showSyncError: isOffice(staff), biChan: dichVuBiChanChoToi, muaVu: { xemMucTang: isOffice(staff) && !holdsPartner(staff) }, diemDen })) satisfies CatalogPublicResponse);
     }),
 
     // ---- Đặc điểm dịch vụ (ADR-0152; kế hoạch 2026-10-30 T7) — khai TRƯỚC mọi route `/api/catalog/:code…` ----------------------------

@@ -2186,6 +2186,20 @@ export const CHECKS = [
     level: "warn",
     note: "cảnh báo (KHÔNG chặn phát hành — ADR-0154 Đ1.7): đơn của tài khoản từng là Đối tác xác nhận qua /status khi lượt đón đầu chưa có giờ; văn phòng rà tay theo mã đơn và ghi giờ ở bảng Đưa đón",
   },
+  // R-ORD-18w (ADR-0253 Đ2.8, phần ba bản 1 Task 3): đơn CHƯA hoàn tất, CHƯA huỷ, không ở Thùng rác có dòng dịch vụ DANH MỤC mà điểm đến HIỆN TẠI của dịch vụ (view công bố
+  // v_ctl_service_destination — nguồn duy nhất) khác điểm đến CHỤP trên đơn. Máy chủ chặn lúc lập / lưu / tính thử; lệch chỉ sinh ra hợp lệ khi người quản chuyển một nhóm sang điểm đến
+  // khác lúc nhóm còn đơn mở — văn phòng cần biết, không chặn phát hành ⇒ mức "warn" VĨNH VIỄN (thoát 0 kể cả --strict). Dòng nhập tay (catalog_code NULL) không đếm. Đếm SỐ ĐƠN.
+  {
+    code: "R-ORD-18w",
+    what: "đơn chưa hoàn tất, chưa huỷ có dịch vụ danh mục mà điểm đến hiện tại của dịch vụ khác điểm đến của đơn (ADR-0253 Đ2.8)",
+    sql: `SELECT count(*) FROM orders o
+      WHERE o.status <> 'cancelled' AND o.completed_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM v_ord_order_trash x WHERE x.order_id = o.id)
+        AND EXISTS (SELECT 1 FROM order_service s JOIN v_ctl_service_destination d ON d.catalog_code = s.catalog_code
+          WHERE s.order_id = o.id AND d.destination_code <> o.destination_code)`,
+    level: "warn",
+    note: "cảnh báo (KHÔNG chặn phát hành — ADR-0253 Đ2.8): nhóm dịch vụ đã chuyển sang điểm đến khác khi đơn còn mở; văn phòng rà theo mã đơn (đơn đã xác nhận giữ điểm đến cũ, đơn nháp phải đổi dịch vụ hoặc lập đơn riêng)",
+  },
   // R-AUT-1 (ADR-0016 điều 6/8): một tài khoản bị ngưng (`active = 0`) không được còn Face ID nào CÒN HIỆU LỰC (`valid_to_at IS NULL`) — đăng nhập
   // Face ID còn bị `getActiveStaff` chặn ở tầng ứng dụng, kiểm này là LƯỚI DỮ LIỆU cho bất biến đó, không phải đường chặn đăng nhập.
   // `PATCH /api/staff/:id` với `active: false` (ngưng tài khoản) gỡ mọi passkey trong CÙNG lô ghi với câu ngưng ("8b", chủ chọn A-4 phương án 1),

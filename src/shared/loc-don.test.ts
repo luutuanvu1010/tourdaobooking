@@ -5,11 +5,11 @@ import { boDieuKien, chipLocDon, chotLocDon, dsNguoiLapChon, docLocDaNho, docLoc
 const doc = (qs: string) => docLocDon(new URLSearchParams(qs));
 
 test("docLocDon: không tham số → không lọc gì (giữ hành vi cũ)", () => {
-  assert.deepEqual(doc(""), { ok: true, loc: { tu: null, den: null, dichVu: [], trangThai: [], nguoiLap: null } });
+  assert.deepEqual(doc(""), { ok: true, loc: { tu: null, den: null, dichVu: [], trangThai: [], nguoiLap: null, diemDen: null } });
 });
 
 test("docLocDon: khoảng ngày đi — một đầu hoặc hai đầu; sai dạng, sai lịch, đảo đầu → câu tiếng Việt", () => {
-  assert.deepEqual(doc("tu=2026-10-01&den=2026-10-03"), { ok: true, loc: { tu: "2026-10-01", den: "2026-10-03", dichVu: [], trangThai: [], nguoiLap: null } });
+  assert.deepEqual(doc("tu=2026-10-01&den=2026-10-03"), { ok: true, loc: { tu: "2026-10-01", den: "2026-10-03", dichVu: [], trangThai: [], nguoiLap: null, diemDen: null } });
   assert.equal((doc("tu=2026-10-01") as any).loc.den, null);
   assert.equal((doc("den=2026-10-01") as any).loc.tu, null);
   assert.equal((doc("tu=2026-10-01&den=2026-10-01") as any).ok, true, "một ngày");
@@ -24,7 +24,7 @@ test("docLocDon: khoảng ngày đi — một đầu hoặc hai đầu; sai dạ
 });
 
 test("docLocDon: ô trống (?tu=&status=) = không lọc ô đó", () => {
-  assert.deepEqual(doc("tu=&den=&status=&dichVu=&nguoiLap="), { ok: true, loc: { tu: null, den: null, dichVu: [], trangThai: [], nguoiLap: null } });
+  assert.deepEqual(doc("tu=&den=&status=&dichVu=&nguoiLap="), { ok: true, loc: { tu: null, den: null, dichVu: [], trangThai: [], nguoiLap: null, diemDen: null } });
 });
 
 test("docLocDon: trạng thái chọn nhiều (lặp tham số), bỏ trùng; mã lạ → 400", () => {
@@ -63,7 +63,7 @@ const L = (x: Partial<LocDonMan>): LocDonMan => ({ ...LOC_TRONG, ...x });
 test("thamSoLocDon: bộ lọc màn → tham số máy chủ đọc lại được bằng docLocDon (cùng một luật); 'đơn tôi lập' = mã của người xem", () => {
   const loc = L({ tu: "2026-10-01", den: "2026-10-03", dichVu: ["TD101", "ZE1"], trangThai: ["draft", "confirmed"], nguoiLap: TOI });
   const p = new URLSearchParams(thamSoLocDon(loc, TOI));
-  assert.deepEqual(docLocDon(p), { ok: true, loc: { tu: "2026-10-01", den: "2026-10-03", dichVu: ["TD101", "ZE1"], trangThai: ["draft", "confirmed"], nguoiLap: TOI } });
+  assert.deepEqual(docLocDon(p), { ok: true, loc: { tu: "2026-10-01", den: "2026-10-03", dichVu: ["TD101", "ZE1"], trangThai: ["draft", "confirmed"], nguoiLap: TOI, diemDen: null } });
   assert.deepEqual(thamSoLocDon(LOC_TRONG, TOI), [], "không lọc → không tham số");
 });
 
@@ -174,4 +174,12 @@ test("YC-0013: bộ lọc đã nhớ giữ «Chưa có người phụ trách»; 
 test("YC-0013: người không xem mọi đơn — chotLocDon bỏ «Chưa có người phụ trách» (máy chủ 403 với họ)", () => {
   assert.equal(chotLocDon({ ...LOC_TRONG, phuTrach: "chua" }, "me", false).phuTrach, null);
   assert.equal(chotLocDon({ ...LOC_TRONG, phuTrach: "chua" }, "me", true).phuTrach, "chua");
+});
+
+test("ADR-0253: tham số diemDen — đọc một giá trị đầu (dạng mã do route kiểm, 400 ở src/don-mot-diem-den.test.ts); bộ lọc màn đi qua URL và bộ nhớ máy giữ nguyên mã", () => {
+  const r = docLocDon(new URLSearchParams("diemDen=DD_PPPPPPPP"));
+  assert.equal(r.ok && r.loc.diemDen, "DD_PPPPPPPP");
+  const loc = L({ diemDen: "DD_PPPPPPPP" });
+  assert.deepEqual(thamSoLocDon(loc, TOI), [["diemDen", "DD_PPPPPPPP"]]);
+  assert.deepEqual(docLocDaNho(JSON.stringify(loc)), loc);
 });

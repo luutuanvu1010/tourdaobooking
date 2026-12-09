@@ -44,6 +44,11 @@ export function diemDenDangBat(db: D1Database, ma: string): Promise<boolean> {
   return diemDenDangBatTonTai(db, ma);
 }
 
+/** ADR-0253 Đ2.4: mã `ma` có trong danh sách điểm đến không (kể cả đang tắt) — tạo chuyến cho đơn đã có của điểm đến đã tắt vẫn được. */
+export function diemDenCoThat(db: D1Database, ma: string): Promise<boolean> {
+  return diemDenTonTai(db, ma);
+}
+
 /** Khu vực đón đang bật (sắp theo thứ tự, rồi mã) — hàm công bố cho gốc lắp ráp (ADR-0147 Đ1). Module khác KHÔNG import repository. */
 export function vungDangBat(db: D1Database): Promise<{ code: string; name: string }[]> {
   return listVungDangBat(db);
