@@ -2,7 +2,36 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.82 ĐÃ LÊN PRODUCTION (ADR-0246: văn phòng làm thay đối tác không tự ghi được — xem «Phiếu công nợ với Tour Đảo», «Ghi đối tác đã chuyển tiền», Kế toán xác nhận một lần; migration `0204`)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.85 ĐÃ LÊN PRODUCTION (ADR-0256: Quản trị hệ thống bỏ được bắt buộc «Số giấy chứng nhận đăng ký kinh doanh» của phiếu đăng ký; màn duyệt không còn báo nhầm «vai đã tắt») — migration `0221` — triển khai 2026-12-09 18:32 giờ Việt Nam
+
+Chủ tự chạy `day-len -- claude/dang-ky-dau-sao-290ae7` (chọn `c`) rồi `trien-khai` trong ô Terminal; phiên `claude/dang-ky-dau-sao-290ae7` đọc ô Terminal và chép nguyên văn khối dưới. Kiểm lại chỉ đọc sau đó: `GET /api/auth/config` trả `3.85`.
+- Ngày giờ: 2026-12-09 18:32 (giờ Việt Nam)
+- Commit: d9a4d1b7d Bài kiểm 0097 (dựng lại bảng mức): bỏ qua migration 0221 như các tệp áp sau 0097 khác
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-09T11:25:43Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48289901426
+- Tệp luật đã đổi — lý do của chủ: Thêm ADR-0256 chủ đã quyết (docs/adr/ADR-0256-so-giay-chung-nhan-dang-ky-kinh-doanh-chon-duoc-bat-buoc.md; docs/adr/README.md)
+- Migration đã áp: 0221_so_gpkd_chon_duoc_bat_buoc.sql (dựng lại `dk_submission_org`, một dòng `dk_policy` mới `mig-0221`)
+- Điểm khôi phục Time Travel trước khi áp: 00003edf-00000080-0000513c-d84952e2cdc09aafd1c161c19d98cf65
+- Worker Version ID: 50b2b803-fdd6-406c-a75e-aed68f6bdca2
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Cổng phiên bản trước deploy: ĐẠT; sau deploy: ĐẠT. Tổng 9 phút 16 giây.
+- **Chưa kiểm:** `GET /api/dang-ky/cau-hinh` sau triển khai trả ô bắt buộc chọn = chỉ «vai» (không có `toChuc.soGpkd` mà dòng `mig-0221` lẽ ra thêm) — hoặc chủ đã lưu lại khối «Nhận đăng ký mới» sau khi áp, hoặc dòng `mig-0221` không đứng đầu; chưa đọc được bảng trên bản thật (luật cấm `d1 execute` remote). Chủ chưa bấm thử phiếu tổ chức không số.
+- Điểm quay lại: Worker `a5b8dab3…` (3.84); mã 3.84 đọc được bảng mới (chỉ nới NOT NULL), nhưng phiếu không số GPKD đã gửi sau 3.85 sẽ vấp mã 3.84 ở bước duyệt.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.84 ĐÃ LÊN PRODUCTION (ADR-0255: Quản trị hệ thống chọn ô bắt buộc của phiếu đăng ký ở khối «Nhận đăng ký mới»; Họ tên, Số điện thoại, Tên tổ chức luôn bắt buộc) — migration `0218` — triển khai 2026-12-09 khoảng 17:00 giờ Việt Nam
+
+- Commit: 199da02fa Bài kiểm bất biến R-DK-7: câu chèn dk_policy theo vị trí thêm cột form_required_fields (migration 0218)
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-09T09:55:04Z (lượt nhập đầu ĐỎ ở R-DK-7, sửa rồi nhập lại)
+- Tệp luật đã đổi — lý do của chủ: Thêm ADR-0255 chủ đã duyệt
+- Migration đã áp: 0218_o_bat_buoc_phieu_dang_ky.sql. Điểm khôi phục Time Travel trước khi áp: 00003eca-00000000-0000513c-cfa998281562d7e229ffc488c938c500
+- Worker Version ID: a5b8dab3-e435-4230-a7e8-05775c408c69. Kiểm dữ liệu (remote): ĐẠT. Tổng 17 phút 25 giây (chờ GitHub 16 phút 34 giây).
+- Người kiểm độc lập: ĐẠT, ba điểm nhỏ — đã sửa ở 3.85.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.83 ĐÃ LÊN PRODUCTION (trang đăng ký: dấu «*» cho ô bắt buộc, câu «* là ô bắt buộc») — không migration — triển khai 2026-12-09 khoảng 15:50 giờ Việt Nam
+
+- Commit: cd6b5a394. Kiểm đủ bộ (GitHub): XANH lúc 2026-12-09T08:49:04Z. Worker Version ID: không chép được (khối cuối của trien-khai không được dán). Kiểm lại chỉ đọc: `GET /api/auth/config` trả `3.83`.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.82 ĐÃ LÊN PRODUCTION (ADR-0246: văn phòng làm thay đối tác không tự ghi được — xem «Phiếu công nợ với Tour Đảo», «Ghi đối tác đã chuyển tiền», Kế toán xác nhận một lần; migration `0204`)
 
 Chủ tự chạy `day-len -- claude/sharp-bun-b6902c` (chọn `c`) rồi `trien-khai` trong ô Terminal. Phiên điều phối bản 2 đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả: `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (lát E); kế hoạch và sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-ban-2-van-phong-lam-thay.md`, `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md` (mục «Bản 2»).
 
