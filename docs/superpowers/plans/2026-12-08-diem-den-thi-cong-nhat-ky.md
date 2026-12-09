@@ -158,3 +158,7 @@ Năm phát hiện của người chấm (ảnh chấm ở thư mục nháp của
 5. **Máy chủ:** `PUT /api/orders/:id` nháp đổi điểm đến ghi thêm «điểm đến: A → B» (TÊN, đọc qua view `v_loc_destination` bằng câu mới `destination_names_pair` ở `chang-hanh-khach-repo.ts`) vào nhật ký `updated`. Bài (d) ở `src/don-mot-diem-den.test.ts` đỏ trước (detail null), xanh sau; lưu lại không đổi điểm đến ⇒ không có đoạn này.
 
 Kịch bản Chrome `diem-den-smoke.mjs` thêm: B3 mở hộp «Thêm nhóm», đòi `appearance: none` cho ô trong hộp và bộ lọc, chụp `b3-them-nhom-hai-*`; B2 dò ô mẫu `select[data-mui-ve]` ở Điều phối. Chạy lại 8/8.
+
+## Gộp bản chính cd6b5a394 (9/12) — đổi số phiên bản
+
+Bản dấu «*» của trang đăng ký giữ 3.83 và vào bản chính trước; bản này đổi số thành **3.84** lúc gộp (chỗ vướng duy nhất ở `src/shared/changelog.ts`, gỡ bằng tay: mục 3.84 đứng trên 3.83). Các chỗ ghi «3.83» ở trên trong sổ này là số tạm cũ. Bản 3.84 phải triển khai SAU 3.83.

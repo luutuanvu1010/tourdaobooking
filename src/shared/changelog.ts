@@ -18,8 +18,8 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // ADR-0253 (trục «Điểm đến», phần ba bản 1; chủ duyệt 9/12). CÓ MIGRATION 0214, 0215 ⇒ lần triển khai có bước áp thay đổi dữ liệu; cần triển khai.
-    // Số 3.83 là SỐ TẠM = sau 3.82 (mục đầu của bản chính lúc soạn, 9/12); phiên khác nhập trước thì bước A.0 đặt lại số và ngày lúc gộp.
-    version: "3.83",
+    // Số 3.84: lúc soạn đặt 3.83; bản dấu «*» của trang đăng ký giữ 3.83 và vào bản chính trước (9/12) nên bản này đổi số lúc gộp.
+    version: "3.84",
     date: "2026-12-10",
     items: [
       { kind: "moi", text: "Quản trị hệ thống có màn «Điểm đến» (Thiết lập › Hệ thống): thêm, sửa, bật, tắt điểm đến; điểm đến mới thêm vào ở trạng thái tắt." },
@@ -27,6 +27,14 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Danh sách đơn, Điều phối xe, Danh mục có bộ lọc «Điểm đến» ngay khi có điểm đến thứ hai, kể cả lúc điểm đến đó còn tắt." },
       { kind: "doi", text: "Mỗi đơn, mỗi chuyến xe thuộc một điểm đến: không lập chung một đơn cho dịch vụ của hai điểm đến, không xếp khách vào chuyến của điểm đến khác." },
       { kind: "doi", text: "Khi chỉ có một điểm đến (như hiện nay), các màn hình giữ nguyên như trước." },
+    ],
+  },
+  {
+    // Chủ dự án 09/12: «làm cho việc đăng ký tài khoản của cá nhân và tổ chức được đơn giản nhất có thể. Hiển thị rõ trường nào là bắt buộc với dấu *». Chỉ giao diện, không migration.
+    version: "3.83",
+    date: "2026-12-09",
+    items: [
+      { kind: "doi", text: "Trang đăng ký đối tác: ô bắt buộc có dấu «*», kể cả phần tổ chức; đầu mỗi bước ghi «* là ô bắt buộc». Ô không có dấu để trống được." },
     ],
   },
   {
