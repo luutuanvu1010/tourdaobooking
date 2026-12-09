@@ -117,3 +117,18 @@ test("Q1.7 đơn dấu 0 (không bên đặt): biên nhận y như cũ — công
   const qr = (await ok(w.call("GET", `/api/orders/${o.id}/qr-thanh-toan`, { as: SALES }), 200, "QR")).json.qr;
   assert.equal(qr.soTien, 1_050_000);
 });
+
+// Vòng sửa 1 (B4-R35, giao diện Nặng): «Bạn trả Công ty» / «Đối tác trả Công ty» là số nổi nhất của khối đối tác — chữ to, đậm hơn các ô tổng khác, chỉ bằng token (sau dấu
+// mốc PWA của public/app.css). Kịch bản Chrome đo cỡ chữ thật (docs/evidence/2026-12-09-phi-don-ben-dat/kich-ban/phi-don-ben-dat-smoke.mjs).
+test("B4-R35: ô «… trả Công ty» của khối đối tác có luật CSS riêng (cỡ --fs-stat-sm, đậm --fw-heavy), nằm sau dấu mốc PWA, chỉ token", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new globalThis.URL("../public/app.css", import.meta.url), "utf8");
+  const moc = css.indexOf("/* ---------- app iPhone (PWA)");
+  const m = /\.pdt-o\[data-khoi="tra-cong-ty"\] dd \{([^}]*)\}/.exec(css);
+  assert.ok(m && m.index > moc, "thiếu luật .pdt-o[data-khoi=\"tra-cong-ty\"] dd sau dấu mốc PWA");
+  assert.match(m![1]!, /font-size: var\(--fs-stat-sm\)/);
+  assert.match(m![1]!, /font-weight: var\(--fw-heavy\)/);
+  assert.doesNotMatch(m![1]!, /#|rgb|hsl|\d+px|rem\b/, "chỉ token");
+  const web = readFileSync(new globalThis.URL("../web/phan-doi-tac.ts", import.meta.url), "utf8");
+  assert.match(web, /"data-khoi": "tra-cong-ty"/, "ô tổng trả Công ty mang data-khoi");
+});

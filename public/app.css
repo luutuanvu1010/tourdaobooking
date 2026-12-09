@@ -3447,6 +3447,8 @@ label.check > input.o-tick { display: inline; width: auto; margin: 0 var(--s2) 0
 .pdt-ncc { margin: var(--s2) 0 0; font-size: var(--fs-label); }
 .pdt-nut { margin-top: var(--s3); }
 .pdt-tong { padding-top: var(--s3); border-top: 1px solid var(--c-border); }
+/* ADR-0251 Q1.2 (B4-R35): «Bạn trả Công ty» / «Đối tác trả Công ty» là số nổi nhất của khối đối tác. */
+.pdt-o[data-khoi="tra-cong-ty"] dd { font-size: var(--fs-stat-sm); font-weight: var(--fw-heavy); font-variant-numeric: tabular-nums; }
 .pdt-ncc-o { display: flex; flex-direction: column; gap: var(--s2); margin: var(--s2) 0; }
 @media (min-width: 900px) { .pdt-luoi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 

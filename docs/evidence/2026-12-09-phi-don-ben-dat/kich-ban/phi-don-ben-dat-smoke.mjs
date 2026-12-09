@@ -6,6 +6,9 @@
 //   K) Kế toán mở trang đơn: thẻ Thanh toán KHÔNG có mục «Phí đưa đón», «Tạm tính» 2.700.000; khối «Phần đối tác» có «Phí đưa đón 50.000 ₫» và «Đối tác trả Công ty 2.480.000 ₫».
 //      Biên nhận máy chủ trả: tổng 2.700.000, không dòng phí; ảnh gửi khách (PNG thật của hộp «Xem ảnh gửi khách») được lưu, chữ của ảnh không có «đưa đón».
 //   D) Đối tác mở trang đơn: thẻ Thanh toán không có mục phí; khối «Hoa hồng của bạn» có «Phí đưa đón 50.000 ₫» và «Bạn trả Công ty 2.480.000 ₫».
+//   Vòng sửa 1 (B4-R33, B4-R34, B4-R35): Kế toán — ô Kế toán không có dòng «còn … chưa nộp về công ty» (đơn chưa thu, chỉ nợ phí); ô «… trả Công ty» to hơn mọi ô tổng
+//   khác (đo cỡ chữ thật). C) Chủ mở Cài đặt lập đơn: khối công tắc có MỘT câu phạm vi, không còn câu «… kể cả đơn đã xác nhận.» đứng riêng; chụp 390 và 1280.
+//   Ảnh vòng sửa 1: OUT=docs/evidence/2026-12-09-phi-don-ben-dat/sua-vong-1 (ảnh vào sua-vong-1/anh/).
 // Chạy từ GỐC repo (worktree), sau `npm run build:web` (không cần mạng ngoài):
 //   AXE_JS=$PWD/node_modules/axe-core/axe.min.js CHROME_BIN=$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-09-phi-don-ben-dat/kich-ban/phi-don-ben-dat-smoke.mjs
 import "./dat-out.mjs";
@@ -41,6 +44,12 @@ const loiConsole = (p, ten) => assert.deepEqual(p.consoleErrors.filter((e) => !/
 /** Khối đối tác: các cặp nhãn — giá trị của lưới tổng. */
 const TONG_DOI_TAC = "[...document.querySelectorAll('.pdt-tong .pdt-o')].map((o) => [o.querySelector('dt').innerText.trim(), o.querySelector('dd').innerText.trim()])";
 const THE_TIEN = "[data-khoi=thanh-toan]";
+/** Cỡ chữ (px) của số «… trả Công ty» và lớn nhất của các ô tổng còn lại. */
+const CO_CHU = "(() => { const px = (e) => parseFloat(getComputedStyle(e).fontSize); const o = [...document.querySelectorAll('.pdt-tong .pdt-o')]; const t = o.find((x) => x.dataset.khoi === 'tra-cong-ty'); return { tra: px(t.querySelector('dd strong') ?? t.querySelector('dd')), khac: Math.max(...o.filter((x) => x !== t).map((x) => px(x.querySelector('dd')))) }; })()";
+const soNoi = async (p, ten) => {
+  const c = await p.ev(CO_CHU);
+  assert.ok(c.tra > c.khac, `«trả Công ty» phải to hơn ô tổng khác (${ten}): ${JSON.stringify(c)}`);
+};
 const tamTinh = `[...document.querySelectorAll('${THE_TIEN} .cap')].find((d) => d.firstChild.textContent === 'Tạm tính')?.lastChild.textContent ?? null`;
 
 try {
@@ -63,6 +72,22 @@ try {
 
   for (const khung of [MOB, RONG]) {
     const ten = khung === MOB ? "390" : "1280";
+    // ---- C) Chủ: Cài đặt lập đơn, khối công tắc phí đưa đón trên biên nhận (B4-R34) ----
+    {
+      const p = await env.as(CHU, "/cai-dat-lap-don", khung);
+      await p.waitFor("!!document.querySelector('#phi-don-bien-nhan-chi-don-cu')", `khối công tắc (${ten})`, 15000);
+      const chu = await p.ev("document.querySelector('#phi-don-bien-nhan-heading').closest('section').innerText");
+      assert.equal((chu.match(/kể cả đơn đã xác nhận/g) ?? []).length, 1, "một câu phạm vi");
+      assert.match(chu, /kể cả đơn đã xác nhận, nhưng chỉ với đơn không có đối tác đứng tên/);
+      assert.doesNotMatch(chu, /Chỉ áp cho đơn xác nhận trước khi/, "câu ADR rời đã gộp");
+      await p.ev("document.querySelector('#phi-don-bien-nhan-heading').scrollIntoView({ block: 'start' })");
+      assert.equal(await p.ev(noOverflowX), true, `không tràn ngang (${ten})`);
+      await chup(p, `cai-dat-lap-don-${ten}`);
+      await axe(p, `Cài đặt lập đơn ${ten}`);
+      loiConsole(p, `Cài đặt lập đơn ${ten}`);
+      p.close();
+      ghi(`Chủ (${ten}): khối công tắc có một câu phạm vi; axe sạch`);
+    }
     // ---- K) Kế toán ----
     {
       const p = await env.as(ACCOUNTS.accounting, `/order?id=${id}`, khung);
@@ -72,6 +97,11 @@ try {
       assert.equal(await p.ev(tamTinh), "2.700.000 ₫", "Tạm tính không gồm phí");
       const tong = await p.ev(TONG_DOI_TAC);
       assert.deepEqual(tong.slice(-2), [["Phí đưa đón", "50.000 ₫"], ["Đối tác trả Công ty", "2.480.000 ₫"]], `khối Phần đối tác (${ten})`);
+      await soNoi(p, `Kế toán ${ten}`);
+      await p.waitFor("!!document.querySelector('[data-khoi=thanh-toan]')", "thẻ Thanh toán", 15000);
+      const kt = await p.ev(`fetch('/api/orders/${id}/payments').then((r) => r.json()).then((j) => j.keToan)`);
+      assert.deepEqual(kt.dangGiu, [], "máy chủ: không ai «còn … chưa nộp về công ty»");
+      assert.equal(await p.ev("document.querySelectorAll('[data-khoi=dang-giu]').length"), 0, "ô Kế toán không có «còn … chưa nộp về công ty» (chỉ nợ phí, chưa thu)");
       assert.equal(await p.ev(noOverflowX), true, `không tràn ngang (${ten})`);
       await chup(p, `ke-toan-trang-don-${ten}`);
       await axe(p, `Kế toán trang đơn ${ten}`);
@@ -98,6 +128,7 @@ try {
       assert.equal(await p.ev("!!document.querySelector('[data-khoi=phi-dua-don]')"), false, "thẻ Thanh toán không có mục Phí đưa đón");
       const tong = await p.ev(TONG_DOI_TAC);
       assert.deepEqual(tong, [["Tổng thành tiền", "2.700.000 ₫"], ["Tổng hoa hồng", "270.000 ₫"], ["Tổng giá đại lý", "2.430.000 ₫"], ["Phí đưa đón", "50.000 ₫"], ["Bạn trả Công ty", "2.480.000 ₫"]], `khối Hoa hồng của bạn (${ten})`);
+      await soNoi(p, `Đối tác ${ten}`);
       assert.equal(await p.ev(noOverflowX), true, `không tràn ngang (${ten})`);
       await chup(p, `doi-tac-trang-don-${ten}`);
       await axe(p, `Đối tác trang đơn ${ten}`);
