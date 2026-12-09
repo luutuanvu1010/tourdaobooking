@@ -1,6 +1,6 @@
 # Đề xuất thêm một câu vào Hiến chương 2.4 (ADR-0253 Đ3)
 
-- **Ngày:** 2026-12-09. **Trạng thái:** đề xuất, chờ chủ dự án duyệt cùng ADR-0253. Chưa sửa `docs/ARCHITECTURE.md`; sau lời duyệt, người thi công chép câu dưới vào cuối đoạn 2.4 bằng công cụ sửa tệp, trong cùng lần lưu đầu tiên của bản 1.
+- **Ngày:** 2026-12-09. **Trạng thái:** chủ duyệt cùng ADR-0253 ngày 9/12; câu đã chép vào cuối đoạn 2.4 của `docs/ARCHITECTURE.md` cùng lần lưu ghi lời duyệt.
 
 ## Đoạn 2.4 hôm nay (nguyên văn, `docs/ARCHITECTURE.md`)
 
