@@ -7,7 +7,8 @@
 | Bảng (module chủ) | Hôm nay chứa | Sau ADR-0257 |
 |---|---|---|
 | `staff` (`staff`) | tài khoản do văn phòng tạo, hoặc do lệnh duyệt phiếu tạo ở trạng thái tắt | thêm: tài khoản do **tác nhân** mở, **bật ngay**, PIN do người đăng ký đặt; cột mới **email đăng nhập** (duy nhất khi có giá trị), chỉ tài khoản loại này có (quyết định C) |
-| `dk_decision` (`dang-ky`) | quyết định duyệt, kích hoạt của người | thêm: quyết định duyệt do tác nhân ghi; kết luận hậu kiểm của người («Đạt», «Cần bổ sung», «Ngưng tài khoản») |
+| `dk_decision` (`dang-ky`) | quyết định duyệt, kích hoạt của người | thêm: quyết định duyệt và kích hoạt do tác nhân ghi (người xác minh và người quyết cùng là tác nhân — chỗ nới có tên ở vế «cùng người» của trigger) |
+| bảng kết luận hậu kiểm (`dang-ky`, mới, tên giữ chỗ `dk_post_review`) | — | kết luận của người: «Đạt», «Cần bổ sung» (nhiều lần), «Ngưng tài khoản»; chỉ cho phiếu có quyết định duyệt của tác nhân; chỉ thêm dòng |
 | `dk_policy` (`dang-ky`) | công tắc «Nhận đăng ký mới», các con số chống lạm dụng, ô bắt buộc (ADR-0255) | thêm: công tắc «Mở tài khoản ngay» (gieo tắt) |
 | bảng dấu «chờ hậu kiểm» (`parties`, mới) | — | một dòng cho mỗi hồ sơ do tác nhân sinh, gỡ khi «Đạt»; chỉ thêm dòng |
 | `pty_party` và các bảng hồ sơ (`parties`) | hồ sơ do người tạo hoặc do lệnh duyệt của người | thêm: hồ sơ cá nhân do lệnh duyệt của tác nhân sinh (luôn «hồ sơ mới», mang «Chưa xác minh» theo ADR-0210 vì không có dòng xác minh) |
@@ -35,8 +36,9 @@ Không ô quyền nào của người được thêm. Tác nhân không giữ ô
 | Cấp phiên | không thêm cửa: bài «bốn cửa cấp phiên» giữ bốn | — | sau khi gửi phiếu vẫn qua màn Đăng nhập |
 | Trả sau (lưu, xác nhận, sửa tăng) | hàm quyết trả sau nhận dữ kiện «chờ hậu kiểm» **bắt buộc**, từ chối trước mọi nhánh | trigger câu xác nhận đơn | lựa chọn trả sau ẩn với bên đặt chờ hậu kiểm, kèm câu báo |
 | «Trả lúc check-in» (lập, lưu nháp, mọi cửa xác nhận) | cùng dữ kiện, theo bên đặt | cùng trigger trên | lựa chọn ẩn |
-| Đổi bên đặt | đơn trả sau hoặc «Trả lúc check-in» đổi sang bên đặt chờ hậu kiểm ⇒ 409 | cùng trigger (đơn đã xác nhận) | — |
-| Hậu kiểm (route mới, cổng `office`) | `registration.verify` + `party.view`; «Đạt» đòi đánh dấu «Đã gọi số điện thoại» | câu chốt cùng khuôn: chỉ kết luận cho tài khoản do tác nhân mở và chưa có «Đạt» | danh sách «Chờ hậu kiểm»; nút chỉ hiện cho người giữ ô |
+| Đổi bên đặt (`PUT /api/orders/:id/booker`) | đơn trả sau hoặc «Trả lúc check-in» đổi sang bên đặt chờ hậu kiểm ⇒ 409 | cùng trigger, gắn cả cột bên đặt (trigger «Trả lúc check-in» hôm nay chỉ gắn cột trạng thái) | — |
+| Gộp hồ sơ (ADR-0068) | một trong hai hồ sơ chờ hậu kiểm ⇒ 409, hậu kiểm trước | — | — |
+| Hậu kiểm (route mới, cổng `office`) | `registration.verify` + `party.view`; «Đạt» đòi đánh dấu «Đã gọi số điện thoại» | trigger của bảng kết luận: chỉ phiếu có quyết định duyệt của tác nhân, chưa có «Đạt» hay «Ngưng tài khoản» | danh sách «Chờ hậu kiểm»; nút chỉ hiện cho người giữ ô |
 
 ## 4. Chỗ ghép dễ hở (đã xét)
 

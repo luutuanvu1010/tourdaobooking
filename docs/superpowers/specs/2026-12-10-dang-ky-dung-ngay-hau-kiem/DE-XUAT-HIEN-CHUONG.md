@@ -16,7 +16,7 @@ Lý do giữ cách «thêm ngoại lệ» thay cho viết lại cả điều: m�
 
 ## 2. Bảng thi hành, dòng 5.29 — thêm vào hai cột, không xoá chữ nào
 
-- **Cột «Cưỡng chế bằng»**, thêm cuối: «Ngoại lệ mở ngay (ADR-0257): vế tác nhân của trigger câu chốt `dk_decision_guard` (công tắc bật, không phần tổ chức, kết luận «hồ sơ mới», lần gửi đầu); bài «mọi ca không mở trả cùng thân» (so `deepEqual`); cổng trả sau đọc dấu «chờ hậu kiểm» ở hàm quyết trả sau, cổng «Trả lúc check-in», route đổi bên đặt, và trigger ở câu xác nhận đơn; bất biến kiểm dữ liệu (số giữ chỗ `R-DK-9`); tên bài và ngày thấy chặn ghi ở `docs/SO-HANG-RAO.md` lúc thi công.»
+- **Cột «Cưỡng chế bằng»**, thêm cuối: «Ngoại lệ mở ngay (ADR-0257): vế tác nhân của trigger câu chốt `dk_decision_guard` (công tắc bật, không phần tổ chức, kết luận «hồ sơ mới», lần gửi đầu), và chỗ nới có tên duy nhất ở vế «cùng người» (chỉ khi người xác minh và người quyết cùng là tác nhân); trigger bảng kết luận hậu kiểm; bài «mọi ca không mở trả cùng thân» (so `deepEqual`); cổng trả sau đọc dấu «chờ hậu kiểm» ở hàm quyết trả sau, cổng «Trả lúc check-in», route đổi bên đặt, và trigger ở câu xác nhận đơn; bất biến kiểm dữ liệu (số giữ chỗ `R-DK-9`); tên bài và ngày thấy chặn ghi ở `docs/SO-HANG-RAO.md` lúc thi công.»
 - **Cột «Chưa cưỡng chế / dựa vào kỷ luật»**, thêm cuối: «Ngoại lệ mở ngay: điều kiện "không trùng liên hệ hồ sơ" là kiểm ở máy chủ, không nằm trong câu chốt (trigger của `dang-ky` không đọc bảng của `parties`); số điện thoại chưa được xác nhận bằng tin nhắn nên người hậu kiểm phải gọi số (kỷ luật); một người giữ quyền xác minh tự đăng ký đối tác giả rồi tự «Đạt» không bị máy bắt (lớp bù: nhật ký).»
 - **Cột ADR**, thêm «ADR-0257».
 
