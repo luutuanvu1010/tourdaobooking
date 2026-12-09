@@ -2,7 +2,20 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.82 ĐÃ LÊN PRODUCTION (ADR-0246: văn phòng làm thay đối tác không tự ghi được — xem «Phiếu công nợ với Tour Đảo», «Ghi đối tác đã chuyển tiền», Kế toán xác nhận một lần; migration `0204`)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.86 ĐÃ LÊN PRODUCTION (ADR-0253: trục «Điểm đến» bản 1 — danh sách điểm đến, nhóm dịch vụ và địa điểm thuộc một điểm đến, đơn và chuyến xe chụp điểm đến; migration `0222`, `0223`), cùng lần với 3.87
+
+Chủ tự chạy `day-len` cho nhánh `claude/diem-den-ban-1-999e07` (đỉnh `a6101ca28`), sau đó nhập 3.87 (trang giới thiệu đối tác, không migration, bản chính `682f0a056`). Lúc 22:16–22:17 chủ chạy một lần `npm run trien-khai` cho cả hai bản. Mục này do phiên thi công Điểm đến ghi từ báo cáo của phiên điều phối. Khối «DÁN VÀO docs/HANDOFF-N1.md» trong Terminal của chủ (điểm khôi phục Time Travel, Worker Version ID, kết quả kiểm dữ liệu, thời gian) **chưa chép vào đây**, vì phiên này không đọc được ô Terminal đó. Ai có khối thì dán vào ngay dưới dòng này. ADR: `docs/adr/ADR-0253-truc-diem-den.md`. Trang ghép: `docs/superpowers/specs/2026-12-08-diem-den-luot-1/TRANG-GHEP.md`. Sổ điều phối: `docs/superpowers/plans/2026-12-08-diem-den-thi-cong-nhat-ky.md`.
+
+- Ngày giờ: 2026-12-09 22:16–22:17 (giờ Việt Nam)
+- Migration áp lần này: `0222_diem_den.sql`, `0223_don_va_chuyen_theo_diem_den.sql` (lúc soạn mang số 0214, 0215; đổi số khi gộp bản chính)
+- Phiên điều phối tự kiểm (09/12 22:18) và phiên này kiểm lại: GET công khai `/api/auth/config` báo `3.87` (lớn hơn 3.86, tức là đã chứa 3.86), bảo trì tắt.
+- **Gì đổi:** thêm màn «Điểm đến» ở Thiết lập. Có đúng một điểm đến mặc định, không tắt được. Nhóm dịch vụ và địa điểm mang điểm đến. Đơn chụp điểm đến lúc lập; một đơn một điểm đến, khoá sau khi xác nhận. Chuyến xe chụp điểm đến và từ chối xếp đơn của điểm đến khác. Bộ lọc điểm đến ở Đơn hàng, Điều phối và Việc của tôi chỉ hiện khi có từ hai điểm đến trở lên. Cờ «nhóm thuê xe» thay cách nhận biết cũ. Luật kiểm dữ liệu mới R-ORD-18w chỉ ở mức cảnh báo. Dữ liệu cũ được gán điểm đến mặc định nên người dùng chưa thấy khác.
+- **Hoàn tác:** phát hành lại bản trước. Hai migration chỉ thêm (cột có mặc định, bảng mới, trigger), nên mã cũ vẫn chạy trên đó, đúng kiểu expand. Riêng hai trigger `orders_delivered_lock` và `orders_trash_frozen_update` được dựng lại để kê thêm cột mới, nhưng vẫn giữ nguyên các luật cũ.
+- Trước khi nhập: `npm test` đủ bộ trên `fc09f87ac` có 11.802 bài đạt, 0 đỏ. e2e đạt 108/108. Kiểm độc lập ĐẠT, bảy phép sửa cố ý đều đỏ. Đánh giá giao diện ở khổ 390 và 1280. GitHub báo xanh mảnh đo khung sau lần sửa chữ đậm `a6101ca28`.
+- **Chưa kiểm (chủ tự chạy):** trên D1 thật còn migration nào chờ áp không (`wrangler d1 migrations list tourdao-sales-db --remote`). Kiểm dữ liệu `audit-invariants --db remote`: kết quả nằm trong khối tóm tắt cuối lệnh triển khai ở Terminal của chủ, phiên này chưa đọc được. Chưa ai bấm thử trên bản chạy thật hay trên iPhone thật.
+- **Còn treo:** vài chữ mới đang chờ chủ chọn. Sổ và công nợ chưa có bộ lọc điểm đến. Số đếm ở đầu màn Điều phối chưa lọc theo điểm đến. Hộp «Xếp vào chuyến…» chưa ẩn chuyến của điểm đến khác. Ảnh chụp `muc-giao-dien-hien-trang.json` chưa chụp lại. Chi tiết ở mục «Nợ» của sổ điều phối.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.82 ĐÃ LÊN PRODUCTION (ADR-0246: văn phòng làm thay đối tác không tự ghi được — xem «Phiếu công nợ với Tour Đảo», «Ghi đối tác đã chuyển tiền», Kế toán xác nhận một lần; migration `0204`)
 
 Chủ tự chạy `day-len -- claude/sharp-bun-b6902c` (chọn `c`) rồi `trien-khai` trong ô Terminal. Phiên điều phối bản 2 đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả: `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (lát E); kế hoạch và sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-ban-2-van-phong-lam-thay.md`, `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md` (mục «Bản 2»).
 
