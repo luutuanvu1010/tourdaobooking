@@ -18,13 +18,21 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // ADR-0251 (chủ duyệt 09/12 «ok»), bản 4 lát C của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0210 (cột dấu, dựng lại trigger tiền, loại dòng sổ mới, viết lại
-    // tổng của nháp có đối tác) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. Số 3.83 TẠM (sau 3.82 của bản chính lúc soạn 09/12): bước A.0 đặt lại số và ngày lúc nhập nếu nhánh khác nhập trước.
-    version: "3.83",
+    // tổng của nháp có đối tác) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. Số TẠM (3.83 lúc soạn, 3.84 sau khi bản dấu «*» giữ 3.83; «Điểm đến» bản 1 nhập trước thì đổi 3.85) (sau 3.82 của bản chính lúc soạn 09/12): bước A.0 đặt lại số và ngày lúc nhập nếu nhánh khác nhập trước.
+    version: "3.84",
     date: "2026-12-09",
     items: [
       { kind: "doi", text: "Đơn có đối tác đứng tên: phí đưa đón không còn nằm trong tổng tiền của khách, biên nhận và ảnh gửi khách; khách chỉ trả giá bán lẻ." },
       { kind: "moi", text: "Phí đưa đón của đơn đó do đối tác trả Công ty: khối hoa hồng ở trang đơn có «Phí đưa đón» và «Bạn trả Công ty», bằng số trên phiếu công nợ." },
       { kind: "doi", text: "Đối tác nộp tiền cho Công ty được gồm cả phí đưa đón; công nợ về 0 khi nộp đủ. Đơn xác nhận trước bản này giữ nguyên mọi số." },
+    ],
+  },
+  {
+    // Chủ dự án 09/12: «làm cho việc đăng ký tài khoản của cá nhân và tổ chức được đơn giản nhất có thể. Hiển thị rõ trường nào là bắt buộc với dấu *». Chỉ giao diện, không migration.
+    version: "3.83",
+    date: "2026-12-09",
+    items: [
+      { kind: "doi", text: "Trang đăng ký đối tác: ô bắt buộc có dấu «*», kể cả phần tổ chức; đầu mỗi bước ghi «* là ô bắt buộc». Ô không có dấu để trống được." },
     ],
   },
   {

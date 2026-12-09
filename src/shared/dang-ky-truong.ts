@@ -4,6 +4,7 @@
 // Tệp thuần: không đọc CSDL, không chạm DOM; `web/` và `src/modules/` cùng import được.
 import type { PhieuDangKyDto } from "./contracts.ts";
 import { GIOI_TINH, GIOI_TINH_NHAN } from "./xung-ho.ts";
+import { MOI_TRUONG_MO, vaiCaNhanRongDuoc } from "./dang-ky-vai.ts";
 
 export type PhanDangKy = "CA_NHAN" | "TO_CHUC";
 export type NhomTruong = "giayTo" | "toChuc" | "giayPhepThem";
@@ -208,6 +209,26 @@ export function dungThanGui(giaTri: Readonly<Record<string, string>>, chinhSachP
 }
 /** Tên nhóm lồng của phần tổ chức trong thân gửi (một nơi; web không viết tay tên trường). */
 export const NHOM_TO_CHUC: string = NHOM_LONG.find((n) => TRUONG_DANG_KY.some((t) => t.phan === "TO_CHUC" && t.khoa.startsWith(`${n}.`)))!;
+
+// ---- Dấu «*» của ô bắt buộc (chủ dự án 2026-12-09: «Hiển thị rõ trường nào là bắt buộc với dấu *, còn lại thì hiển thị mặc định») ----
+/** Câu chú thích ở đầu mỗi bước của trang đăng ký. */
+export const CAU_O_BAT_BUOC = "* là ô bắt buộc";
+/** Khoá của ô chọn vai cá nhân (không nằm trong `TRUONG_DANG_KY` — vai đi qua lệnh lưu nháp, không ở thân gửi). */
+export const KHOA_VAI = "vai";
+/**
+ * Mục bắt buộc của phiếu (cấu hình công khai `mucBatBuoc` — CÙNG danh sách lệnh gửi phiếu kiểm bằng `mucChuaDapUng` ở `dang-ky/rules.ts`) → khoá ô khai đáp ứng mục đó.
+ * Bài `src/dang-ky-dau-sao.test.ts` đỏ khi máy chủ có mục mà bảng này chưa nối với ô.
+ */
+export const O_CUA_MUC: Readonly<Record<string, string>> = { HO_TEN: "hoTen", NGAY_SINH: "ngaySinh", CALLED: "dienThoai", CCCD: "giayTo.number", ROLE: KHOA_VAI };
+/**
+ * Ô `khoa` có phải ô bắt buộc lúc gửi không: trường bắt buộc của bảng trường (máy chủ luôn đòi), hoặc ô đáp ứng một mục bắt buộc đang có trong `mucBatBuoc`.
+ * Vai cá nhân: máy chủ luôn đòi (mục ROLE luôn có, lỗi `personal_role_required`), trừ khi phiếu có phần tổ chức (`vaiCaNhanRongDuoc`, cùng hàm máy chủ) — hay có mã vào tổ chức
+ * hợp lệ, điều trang không biết trước khi gửi. Ô tệp không đi qua đây — dùng `batBuoc` của `oTheoVai`.
+ */
+export function oBatBuoc(khoa: string, mucBatBuoc: readonly string[], coToChuc = false): boolean {
+  if (khoa === KHOA_VAI) return !vaiCaNhanRongDuoc(MOI_TRUONG_MO, coToChuc);
+  return TRUONG_DANG_KY.some((t) => t.khoa === khoa && t.batBuoc) || mucBatBuoc.some((m) => O_CUA_MUC[m] === khoa);
+}
 
 /** Giá trị điền sẵn của ô tổ chức từ phần tổ chức của bản khai trước (phiếu CẦN BỔ SUNG). Mã số thuế, số GPKD, số giấy phép, số điện thoại KHÔNG điền lại (máy chủ chỉ trả bản che). */
 export function giaTriTruocToChuc(khoa: string, tc: PhieuDangKyDto["toChuc"]): string {
