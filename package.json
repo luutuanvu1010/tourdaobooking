@@ -21,6 +21,7 @@
     "len-demo": "node scripts/len-demo.mjs",
     "tham-chieu": "node scripts/gen-bang-tham-chieu.mjs",
     "do-khung": "node scripts/giao-dien/do-khung-goc.mjs",
+    "kiem-truoc-nhap": "node scripts/kiem-truoc-nhap.mjs",
     "day-len": "node scripts/day-len.mjs",
     "trien-khai": "node scripts/trien-khai.mjs"
   },
