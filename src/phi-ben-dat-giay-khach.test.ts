@@ -139,6 +139,14 @@ test("ADR-0251 sửa đổi: đơn người mua mới chỉ mang «Khách lẻ»
   const dl = await lapXacNhan(w, B);
   const bnDl = await bienNhan(w, dl.id);
   assert.deepEqual([bnDl.mau, bnDl.total, bnDl.phiDuaDon], ["doi_tac", 1_000_000, []], "đơn đại lý giữ mẫu đối tác, không phí");
+  // Đơn CŨ của đại lý thật (xác nhận trước 3.88: dấu phí 0, phí trong tổng, bên đặt không mang «Khách lẻ») ⇒ vẫn mẫu đối tác như cũ — cờ «khách lẻ» đòi vai «Khách lẻ».
+  const cu = (await ok(w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc], bookerPartyId: B } }), 201, "lập nháp đại lý")).json.order;
+  const luc = "2026-01-05T00:00:00.000Z";
+  const PHI = "(SELECT COALESCE(SUM(line_total), 0) FROM order_item WHERE order_id = orders.id AND line_kind = 'TRANSFER_FEE')";
+  w.sqlite.prepare(`UPDATE orders SET status = 'confirmed', confirmed_at = ?, updated_at = ?, transfer_fee_on_booker = 0, booker_partner_snapshot = 1, partner_cash_only = 1,
+    subtotal = subtotal + ${PHI}, total = total + ${PHI}, remaining_amount = remaining_amount + ${PHI} WHERE id = ? AND status = 'draft'`).run(luc, luc, cu.id);
+  const bnCu = await bienNhan(w, cu.id);
+  assert.deepEqual([bnCu.mau, bnCu.total, bnCu.phiDuaDon.map((d: any) => d.lineTotal)], ["doi_tac", 1_050_000, [50_000]], "đơn cũ của đại lý: mẫu đối tác, phí riêng như trước");
 });
 
 // Vòng sửa 1 (B4-R35, giao diện Nặng): «Bạn trả Công ty» / «Đối tác trả Công ty» là số nổi nhất của khối đối tác — chữ to, đậm hơn các ô tổng khác, chỉ bằng token (sau dấu

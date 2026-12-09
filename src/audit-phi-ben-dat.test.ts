@@ -198,6 +198,10 @@ test("R-ORD-PD-5 (cảnh báo, liệt kê mã đơn): nháp có đối tác mà 
   const w = await setup();
   const n = await lapNhap(w, B);
   assert.equal(dem(w, "R-ORD-PD-5"), 0);
+  // ADR-0251 sửa đổi 9/12: nháp của người mua mới chỉ mang «Khách lẻ» để phí TRONG tổng — không bị báo (vế loại trừ LD_MUA_MOI của R-ORD-PD-5).
+  const le = await lapNhap(w, null);
+  assert.ok(Number(w.q("SELECT subtotal AS s FROM orders WHERE id = ?", le.id)[0].s) > Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS s FROM order_item WHERE order_id = ? AND line_kind = 'SERVICE'", le.id)[0].s), "nháp khách lẻ có phí trong tổng");
+  assert.equal(dem(w, "R-ORD-PD-5"), 0, "nháp khách lẻ (phí trong tổng) không bị báo");
   for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'orders'")) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
   w.sqlite.prepare("UPDATE orders SET subtotal = 1050000, total = 1050000 WHERE id = ?").run(n.id);
   assert.deepEqual(w.sqlite.prepare(check("R-ORD-PD-5").sql).all().map((r: any) => r.order_code), [n.orderCode]);
