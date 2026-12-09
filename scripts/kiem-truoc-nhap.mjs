@@ -2,9 +2,9 @@
 // `npm run kiem-truoc-nhap` — BƯỚC KIỂM CUỐI trên máy, trước khi đưa lệnh nhập (`npm run day-len`) cho chủ dự án (9/12/2026). Lần thứ tư một phần chỉ GitHub
 // kiểm làm đỏ lệnh nhập (9/11 mục nhật ký, 3/12 NT-F7, 7/12 e2e, 9/12 đo khung gốc — màn «Điểm đến» 79/79 ô «chữ đậm vượt trần: 29 % > 28 %»): lệnh này
 // chạy trên máy ĐÚNG các phần lượt kiểm GitHub (.github/workflows/kiem.yml) chạy — typecheck, npm test (gồm Bước 0 và bài đo giờ chạy một mình), e2e đủ bộ
-// (cuối có audit-invariants --strict), đo khung gốc cả bảng màn — cho phần nhánh chạm tới, rồi ghi BÁO CÁO gắn mã lần lưu vào
+// (cuối có audit-invariants --strict), đo khung gốc cả bảng màn như MỘT mảnh — cho phần nhánh chạm tới, rồi ghi BÁO CÁO gắn mã lần lưu vào
 // `<.git dùng chung>/tourdao-truoc-nhap/<mã>.json` (ngoài cây mã, không bao giờ lên GitHub; checkout gốc và mọi worktree cùng thấy).
-// Lệnh này THAY lần chạy npm test / e2e cuối của phiên, không phải chạy thêm. Bộ kiểm ~30–40 phút: chạy nền, ghi đầu ra ra tệp.
+// Lệnh này THAY lần chạy npm test / e2e cuối của phiên, không phải chạy thêm. Khoảng 40–50 phút (máy bận thì lâu hơn): chạy nền, ghi đầu ra ra tệp.
 //
 //   node scripts/kiem-truoc-nhap.mjs              kiểm HEAD. Cây làm việc phải sạch (báo cáo gắn MỘT mã lần lưu) và gói cài khớp package-lock (máy GitHub cài bằng
 //                                                  `npm ci`). Mã thoát 0 = ĐẠT, 1 = có bước đỏ (vẫn ghi báo cáo), 2 = không chạy được (không ghi báo cáo).
@@ -20,7 +20,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { BUOC_KHUNG_CI, THE_KHUNG } from "./kiem-phan.mjs";
+import { BANG_CI } from "./giao-dien/do-khung-ci.mjs";
+import { BUOC_KHUNG_CI, BUOC_RIENG, TEP_DO_GIO, THE_KHUNG, trangDaKhaiKhuon } from "./kiem-phan.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Bốn bước, đúng thứ tự chạy. Hai bước đầu luôn chạy; hai bước sau chỉ bỏ khi mọi tệp đổi đều trơ. */
@@ -28,8 +29,10 @@ export const TEN_BUOC = ["typecheck", "npm test", "e2e", "đo khung gốc"];
 const LUON_CHAY = new Set(["typecheck", "npm test"]);
 /** Thư mục báo cáo trong `.git` dùng chung. Tên KHÔNG chứa «tourdao-kiem»: thư mục đó là bản ghi kết luận chỉ day-len (chủ gõ) ghi. */
 export const THU_MUC_BAO_CAO = "tourdao-truoc-nhap";
-/** Trần giờ của máy thử lệnh đo (phút): đo cả bảng màn một lượt (~11 phút khi máy rảnh) — rộng để tải cao không cắt ngang; không đổi phép đo. */
+/** Trần giờ của máy thử lệnh đo (phút): đo cả bảng màn (818 giây khi máy rảnh, 9/12) — rộng để tải cao không cắt ngang; không đổi phép đo. */
 const HAN_PHUT_DO = 45;
+/** Khoá chạy giữ quá chừng này (giây) thì coi là mồ côi dù số tiến trình còn sống (bước treo, số bị dùng lại). Lớn hơn tổng trần phút của mọi bước. */
+export const TUOI_KHOA_TOI_DA_GIAY = 4 * 3600;
 
 /**
  * Tệp «trơ»: đổi nó không đổi được thứ e2e và lệnh đo khung thấy (trang, mã máy chủ, dữ liệu gieo, máy thử, máy đo). Danh sách ĐÓNG: tệp không khớp dòng nào
@@ -46,7 +49,10 @@ export function laTepTro(p) {
   return p.startsWith("tests/audit/");
 }
 
-/** Kế hoạch chạy cho danh sách tệp khác origin/main: { dayDu, lyDo, buoc: [{ ten, lenh, thamSo, boQua }] } — `boQua` = lý do (chuỗi) hoặc null. */
+/**
+ * Kế hoạch chạy cho danh sách tệp khác origin/main: { dayDu, lyDo, buoc: [{ ten, lenh, thamSo, boQua, phutToiDa }] } — `boQua` = lý do (chuỗi) hoặc null;
+ * `phutToiDa` = trần một bước (bước treo thì bị cắt, đỏ, không giữ khoá mãi).
+ */
 export function keHoach(tepDoi) {
   const khongTro = tepDoi.filter((p) => !laTepTro(p));
   const dayDu = khongTro.length > 0;
@@ -60,11 +66,13 @@ export function keHoach(tepDoi) {
     dayDu,
     lyDo,
     buoc: [
-      { ten: "typecheck", lenh: "npm", thamSo: ["run", "typecheck"], boQua: null },
-      { ten: "npm test", lenh: "npm", thamSo: ["test"], boQua: null },
-      { ten: "e2e", lenh: "npm", thamSo: ["run", "test:e2e"], boQua },
-      // Cả bảng màn một lượt = hợp mọi mảnh của GitHub; lệnh tự báo «đo thiếu» trên mọi trang đã khai khuôn. Bước bề rộng và số thẻ như lượt kiểm GitHub.
-      { ten: "đo khung gốc", lenh: "node", thamSo: ["scripts/giao-dien/do-khung-ci.mjs", "--buoc", String(BUOC_KHUNG_CI), "--song-song", String(THE_KHUNG), "--han-phut", String(HAN_PHUT_DO)], boQua },
+      { ten: "typecheck", lenh: "npm", thamSo: ["run", "typecheck"], boQua: null, phutToiDa: 15 },
+      { ten: "npm test", lenh: "npm", thamSo: ["test"], boQua: null, phutToiDa: 60 },
+      { ten: "e2e", lenh: "npm", thamSo: ["run", "test:e2e"], boQua, phutToiDa: 90 },
+      // Cả bảng màn như MỘT mảnh (`--manh 1/1`): mảnh đỏ khi một MÀN được giao không được đo (gieo hỏng ⇒ màn bị bỏ), như từng mảnh trên GitHub; chế độ không
+      // mảnh chỉ đỏ khi thiếu TRANG nên bỏ sót màn có trang chung (/order-form, /account — người kiểm độc lập 9/12). Việc «hợp các mảnh phủ mọi trang đã khai
+      // khuôn» của máy gom GitHub làm ở ketLuanDoKhung. Bước bề rộng và số thẻ như lượt kiểm GitHub; `--han-phut` phải đứng cuối (bài đọc nó).
+      { ten: "đo khung gốc", lenh: "node", thamSo: ["scripts/giao-dien/do-khung-ci.mjs", "--manh", "1/1", "--buoc", String(BUOC_KHUNG_CI), "--song-song", String(THE_KHUNG), "--han-phut", String(HAN_PHUT_DO)], boQua, phutToiDa: HAN_PHUT_DO + 15 },
     ],
   };
 }
@@ -82,32 +90,71 @@ export const BUOC_GITHUB = [
   { khop: /^node scripts\/kiem-phan\.mjs gom(?:\s|$)/, oMay: "kết luận + báo cáo" },
 ];
 
-/** Các lệnh `run:` của một tệp quy trình GitHub (một dòng, hoặc từng dòng của khối `run: |`). Tách theo `&&`; bỏ phần `mkdir -p <thư mục>` (chỉ dọn chỗ ghi). */
-function lenhRunCua(yaml) {
+/** Action GitHub chỉ dọn máy / chuyển tệp, không kiểm gì (`uses:`). Action khác có thể là một phần kiểm chỉ GitHub chạy ⇒ soBuocGithub đỏ. */
+const USES_KHONG_KIEM = ["actions/checkout", "actions/setup-node", "actions/upload-artifact", "actions/download-artifact"];
+
+/**
+ * Các lệnh `run:` (một dòng, hay từng dòng của khối `run: |`) và các action `uses:` của một tệp quy trình GitHub. Lệnh tách theo `&&`, `||`, `;`, `|` (lệnh
+ * nối sau một lệnh cũ không được trốn trong dòng của lệnh cũ); bỏ phần `mkdir -p <thư mục>` (chỉ dọn chỗ ghi báo cáo).
+ */
+function docQuyTrinh(yaml) {
   const dong = String(yaml).split("\n");
-  const ra = [];
+  const lenh = [];
+  const uses = [];
   for (let i = 0; i < dong.length; i++) {
+    const u = /^\s*(?:-\s+)?uses:\s*["']?([^\s"'@]+)/.exec(dong[i]);
+    if (u) uses.push(u[1]);
     const m = /^(\s*)(?:-\s+)?run:\s*(.*)$/.exec(dong[i]);
     if (!m) continue;
     const giaTri = m[2].trim();
     if (/^[|>][+-]?$/.test(giaTri)) {
-      for (let j = i + 1; j < dong.length && (dong[j].trim() === "" || dong[j].search(/\S/) > m[1].length); j++, i++) if (dong[j].trim()) ra.push(dong[j].trim());
-    } else if (giaTri) ra.push(giaTri.replace(/^(["'])(.*)\1$/, "$2"));
+      for (let j = i + 1; j < dong.length && (dong[j].trim() === "" || dong[j].search(/\S/) > m[1].length); j++, i++) if (dong[j].trim()) lenh.push(dong[j].trim());
+    } else if (giaTri) lenh.push(giaTri.replace(/^(["'])(.*)\1$/, "$2"));
   }
-  return ra.flatMap((l) => l.split(/\s*&&\s*/)).filter((l) => l && !/^mkdir -p \S+$/.test(l));
+  return { lenh: lenh.flatMap((l) => l.split(/\s*(?:&&|\|\||;|\|)\s*/)).filter((l) => l && !/^mkdir -p \S+$/.test(l)), uses };
 }
 
-/** Đối chiếu kiem.yml với BUOC_GITHUB: lệnh GitHub không khớp đúng một dòng ⇒ lỗi; dòng không còn lệnh nào khớp ⇒ lỗi (bảng không được cũ). Rỗng = khớp. */
-export function soBuocGithub(yaml) {
+/**
+ * Đối chiếu kiem.yml với bảng ánh xạ (mặc định BUOC_GITHUB): lệnh GitHub không khớp ĐÚNG một dòng ⇒ lỗi; dòng không còn lệnh nào khớp ⇒ lỗi (bảng không được
+ * cũ); action ngoài USES_KHONG_KIEM ⇒ lỗi. Rỗng = khớp.
+ */
+export function soBuocGithub(yaml, bang = BUOC_GITHUB) {
   const loi = [];
   const daDung = new Set();
-  for (const lenh of lenhRunCua(yaml)) {
-    const khop = BUOC_GITHUB.filter((b) => b.khop.test(lenh));
+  const { lenh: cacLenh, uses } = docQuyTrinh(yaml);
+  for (const lenh of cacLenh) {
+    const khop = bang.filter((b) => b.khop.test(lenh));
     if (khop.length === 1) daDung.add(khop[0]);
     else loi.push(khop.length ? `lệnh GitHub «${lenh}» khớp ${khop.length} dòng của BUOC_GITHUB (phải đúng một)` : `lệnh GitHub «${lenh}» chưa có bước ở máy làm cùng việc — thêm bước vào keHoach của scripts/kiem-truoc-nhap.mjs rồi thêm dòng BUOC_GITHUB`);
   }
-  for (const b of BUOC_GITHUB) if (!daDung.has(b)) loi.push(`dòng BUOC_GITHUB «${b.oMay}» không còn lệnh GitHub nào khớp — sửa cho khớp kiem.yml hoặc bỏ dòng`);
+  for (const b of bang) if (!daDung.has(b)) loi.push(`dòng BUOC_GITHUB «${b.oMay}» không còn lệnh GitHub nào khớp — sửa cho khớp kiem.yml hoặc bỏ dòng`);
+  for (const a of uses) if (!USES_KHONG_KIEM.includes(a)) loi.push(`bước GitHub dùng action «${a}» — nếu nó kiểm gì thì đó là phần chỉ GitHub chạy: thêm bước ở máy; nếu không, thêm vào USES_KHONG_KIEM kèm lý do`);
   return loi;
+}
+
+/** Các việc trong phần riêng của GitHub (BUOC_RIENG ở kiem-phan.mjs) ↔ bước ở máy làm việc đó. Thêm việc vào phần riêng ⇒ thêm dòng ở đây (và bước ở keHoach nếu cần). */
+const RIENG_O_MAY = { "buoc-0": "npm test", typecheck: "typecheck", [TEP_DO_GIO]: "npm test" };
+/** Việc của phần riêng GitHub mà máy chưa có bước làm (rỗng = đủ). */
+export function soPhanRieng(buocRieng = BUOC_RIENG) {
+  return buocRieng.filter((b) => !TEN_BUOC.includes(RIENG_O_MAY[b])).map((b) => `phần riêng của GitHub có việc «${b}» mà máy chưa có bước làm — thêm bước vào keHoach và dòng RIENG_O_MAY của scripts/kiem-truoc-nhap.mjs`);
+}
+
+/**
+ * Kết luận bước đo khung từ tệp kết quả của do-khung-ci.mjs `--manh 1/1`, như máy gom GitHub xét một mảnh rồi xét hợp các mảnh: mã thoát 0 và cờ đạt, đo
+ * ít nhất một ô, đo ĐỦ mọi màn của bảng màn (`can.man`) và mọi trang đã khai khuôn (`can.trang`). Trả { ok, loi }.
+ */
+export function ketLuanDoKhung(d, can) {
+  if (!d || typeof d !== "object") return { ok: false, loi: "lệnh đo không ghi kết quả" };
+  const loi = [];
+  if (d.ok !== true || d.maThoat !== 0) loi.push(d.loi ?? `mã thoát ${d.maThoat}`);
+  if (!(Number.isInteger(d.soO) && d.soO > 0)) loi.push("không đo ô nào");
+  const daDoMan = new Set(Array.isArray(d.khoa) ? d.khoa : []);
+  const thieuMan = can.man.filter((m) => !daDoMan.has(m));
+  if (thieuMan.length) loi.push(`đo thiếu màn: ${thieuMan.join(", ")}`);
+  const daDoTrang = new Set(Array.isArray(d.trang) ? d.trang : []);
+  const thieuTrang = can.trang.filter((t) => !daDoTrang.has(t));
+  if (thieuTrang.length) loi.push(`đo thiếu trang đã khai khuôn: ${thieuTrang.join(", ")}`);
+  return { ok: loi.length === 0, loi: loi.length ? [...new Set(loi)].join("; ") : null };
 }
 
 /** Lỗi của một báo cáo so với mã lần lưu `sha` (rỗng = ĐẠT): đúng mã; đủ bốn bước, mỗi bước xanh hoặc được bỏ qua hợp lệ (chỉ e2e / đo khung, khi nhánh không phải chạy đủ). */
@@ -153,6 +200,7 @@ export function kiemGoiCai(pkg, lock, phienBanCai) {
 export function quyetChoKhoa({ chu, tuoiGiay = 0, conSong = () => false, lenhNhap }) {
   if (lenhNhap) return "cho-nhap";
   if (!chu) return "lay";
+  if (tuoiGiay > TUOI_KHOA_TOI_DA_GIAY) return "don";
   if (Number.isInteger(chu.pid)) return conSong(chu.pid) ? "cho" : "don";
   return tuoiGiay < 60 ? "cho" : "don";
 }
@@ -249,12 +297,14 @@ async function giuKhoa(thuMuc, chu) {
   }
 }
 
-function inBaoCao(bc, tep) {
-  const loi = kiemBaoCao(bc, bc?.sha);
+/** In báo cáo và kết luận so với mã lần lưu `sha` (với `--doc`: mã tra từ tên nhánh — tệp báo cáo chép nhầm mang mã khác thì ĐỎ). Trả danh sách lỗi. */
+function inBaoCao(bc, tep, sha) {
+  const loi = kiemBaoCao(bc, sha);
   console.log(`\n══════════ KIỂM TRƯỚC NHẬP: ${loi.length ? "ĐỎ" : "ĐẠT"} ══════════`);
   console.log(`mã ${String(bc.sha).slice(0, 8)}${bc.nhanh ? ` (nhánh ${bc.nhanh})` : ""}, so với origin/main ${String(bc.goc).slice(0, 8)}: ${bc.soTepDoi} tệp khác — ${bc.lyDo}`);
   for (const b of bc.buoc ?? []) console.log(`  ${b.boQua ? "–" : b.ok ? "✔" : "✘"} ${b.ten}${b.boQua ? `: ${b.boQua}` : ` (${b.giay} giây)${b.ok ? "" : ` — ĐỎ${Number.isInteger(b.maThoat) ? `, mã thoát ${b.maThoat}` : ""}${b.loi ? `: ${b.loi}` : ""}`}`}`);
-  for (const l of bc.loi ?? []) console.log(`  ✘ ${l}`);
+  // Lỗi ngoài các dòng bước đã in (mã khác, thiếu bước, cây đổi giữa chừng…).
+  for (const l of loi.filter((l) => !TEN_BUOC.some((t) => l.startsWith(`${t}: ĐỎ`)))) console.log(`  ✘ ${l}`);
   console.log(`Báo cáo: ${tep}${bc.xong ? ` (xong lúc ${bc.xong})` : ""}`);
   return loi;
 }
@@ -271,9 +321,7 @@ function docMode(ref) {
     console.log(`✘ ${kiemBaoCao(null, sha)[0]}`);
     return 1;
   }
-  const loi = inBaoCao(bc, tep);
-  for (const l of loi.filter((l) => !(bc.loi ?? []).includes(l))) console.log(`  ✘ ${l}`);
-  return loi.length ? 1 : 0;
+  return inBaoCao(bc, tep, sha).length ? 1 : 0;
 }
 
 async function chay() {
@@ -315,19 +363,17 @@ async function chay() {
       }
       const tepDo = join(tam, "do-khung.json");
       const thamSo = b.ten === "đo khung gốc" ? [...b.thamSo, "--ket-qua", tepDo] : b.thamSo;
-      console.log(`\n▶ ${b.ten}: ${b.lenh} ${thamSo.join(" ")}`);
+      console.log(`\n▶ ${b.ten} (trần ${b.phutToiDa} phút): ${b.lenh} ${thamSo.join(" ")}`);
       const t0 = Date.now();
-      const r = spawnSync(b.lenh === "node" ? process.execPath : b.lenh, thamSo, { cwd: ROOT, env, stdio: "inherit" });
+      const r = spawnSync(b.lenh === "node" ? process.execPath : b.lenh, thamSo, { cwd: ROOT, env, stdio: "inherit", timeout: b.phutToiDa * 60_000, killSignal: "SIGTERM" });
       const kq = { ten: b.ten, ok: r.status === 0, boQua: null, giay: Math.round((Date.now() - t0) / 1000), maThoat: r.status ?? null };
-      if (r.error) kq.loi = String(r.error.message ?? r.error).slice(0, 300);
+      if (r.error) kq.loi = r.error.code === "ETIMEDOUT" ? `quá ${b.phutToiDa} phút — đã dừng bước này` : String(r.error.message ?? r.error).slice(0, 300);
       if (b.ten === "đo khung gốc") {
         const d = docJson(tepDo);
-        if (!d) kq.loi = kq.loi ?? "lệnh đo không ghi kết quả";
-        else {
-          kq.ok = kq.ok && d.ok === true;
-          kq.chiTiet = { soMan: d.soMan, soO: d.soO, khongDat: d.khongDat, doThieu: d.doThieu };
-          if (d.loi) kq.loi = d.loi;
-        }
+        const kl = ketLuanDoKhung(d, { man: BANG_CI.map((x) => x.khoa), trang: trangDaKhaiKhuon(ROOT) });
+        kq.ok = kq.ok && kl.ok;
+        if (kl.loi) kq.loi = kq.loi ? `${kq.loi}; ${kl.loi}` : kl.loi;
+        if (d) kq.chiTiet = { soMan: d.soMan, soO: d.soO, khongDat: d.khongDat, thieuKhoa: d.thieuKhoa };
       }
       ketQua.push(kq);
     }
@@ -361,7 +407,7 @@ async function chay() {
   };
   const tep = join(thuMuc, `${sha}.json`);
   writeFileSync(tep, `${JSON.stringify(bc, null, 1)}\n`);
-  return inBaoCao(bc, tep).length ? 1 : 0;
+  return inBaoCao(bc, tep, sha).length ? 1 : 0;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

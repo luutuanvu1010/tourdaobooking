@@ -38,7 +38,7 @@ Nếu lần này **không muốn lên số** (chỉ sửa bên trong, không có
 **AI sẽ làm:**
 - Thêm **một mục mới vào đầu nhật ký thay đổi**. Số phiên bản tăng 1 ở phần sau dấu chấm: 1.4 → 1.5, và 1.9 → 1.10 (không phải 2.0). Ngày ghi là ngày phát hành dự kiến. Nội dung là vài dòng **lời thường cho nhân viên**: họ thấy gì mới, cái gì đã sửa, cái gì đổi cách dùng.
 - Chạy kiểm thử. Máy tự chặn câu có chữ kỹ thuật (như "API", "deploy", tên tệp…), câu dài quá 160 ký tự, và số phiên bản sai thứ tự.
-- Chạy **bước kiểm cuối trên máy** (lệnh «kiểm trước nhập»): máy chạy đúng các phần GitHub sẽ kiểm ở bước 5, gồm cả đo khung giao diện trên trang thật, rồi ghi một báo cáo gắn với đúng bản sẽ nhập. Bước này mất khoảng 30–40 phút. AI chỉ báo tên nhánh khi báo cáo **đạt**.
+- Chạy **bước kiểm cuối trên máy** (lệnh «kiểm trước nhập»): máy chạy đúng các phần GitHub sẽ kiểm ở bước 5, gồm cả đo khung giao diện trên trang thật, rồi ghi một báo cáo gắn với đúng bản sẽ nhập. Bước này mất khoảng 40–50 phút (máy bận thì lâu hơn). AI chỉ báo tên nhánh khi báo cáo **đạt**.
   **Vì sao:** ngày 9/12/2026 lệnh nhập của bạn bị đỏ ở GitHub vì phần đo khung giao diện trước đó chỉ chạy trên GitHub, không chạy trên máy. Đó là lần thứ tư cùng một kiểu lỗi; mỗi lần bạn mất một lượt nhập. Từ nay phần nào GitHub kiểm thì máy cũng kiểm trước, và máy tự báo lỗi nếu GitHub có thêm phần kiểm mà máy chưa có.
 - Báo bạn **tên nhánh** cần gộp, ví dụ `worktree-ten-viec`.
 

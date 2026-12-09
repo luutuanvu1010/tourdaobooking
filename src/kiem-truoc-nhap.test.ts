@@ -6,18 +6,23 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-type Buoc = { ten: string; lenh: string; thamSo: string[]; boQua: string | null };
+type Buoc = { ten: string; lenh: string; thamSo: string[]; boQua: string | null; phutToiDa: number };
 type KeHoach = { dayDu: boolean; lyDo: string; buoc: Buoc[] };
+type DongAnhXa = { khop: RegExp; oMay: string };
 type Lib = {
   keHoach: (tepDoi: string[]) => KeHoach;
-  soBuocGithub: (yaml: string) => string[];
+  BUOC_GITHUB: DongAnhXa[];
+  soBuocGithub: (yaml: string, bang?: DongAnhXa[]) => string[];
+  soPhanRieng: (buocRieng: string[]) => string[];
+  ketLuanDoKhung: (d: unknown, can: { man: string[]; trang: string[] }) => { ok: boolean; loi: string | null };
   kiemBaoCao: (bc: unknown, sha: string) => string[];
   kiemGoiCai: (pkg: unknown, lock: unknown, phienBanCai: (ten: string) => string | null) => string[];
   quyetChoKhoa: (o: { chu: Record<string, unknown> | null; tuoiGiay?: number; conSong?: (pid: number) => boolean; lenhNhap: boolean }) => string;
+  TUOI_KHOA_TOI_DA_GIAY: number;
   dangCoLenhNhap: (ps: string) => boolean;
 };
 const lib = (await import(new URL("../scripts/kiem-truoc-nhap.mjs", import.meta.url).href)) as Lib;
-const { BUOC_KHUNG_CI, THE_KHUNG } = (await import(new URL("../scripts/kiem-phan.mjs", import.meta.url).href)) as { BUOC_KHUNG_CI: number; THE_KHUNG: number };
+const { BUOC_KHUNG_CI, THE_KHUNG, BUOC_RIENG } = (await import(new URL("../scripts/kiem-phan.mjs", import.meta.url).href)) as { BUOC_KHUNG_CI: number; THE_KHUNG: number; BUOC_RIENG: string[] };
 
 const tenVaBoQua = (kh: KeHoach) => kh.buoc.map((b) => [b.ten, b.boQua !== null]);
 const CHAY_DU = [["typecheck", false], ["npm test", false], ["e2e", false], ["đo khung gốc", false]];
@@ -52,14 +57,41 @@ test("mỗi loại tệp có thể đổi trang được đo (giao diện, mã d
   }
 });
 
-test("bước đo khung chạy CẢ bảng màn (= hợp mọi mảnh của GitHub, tự kiểm đo thiếu) với đúng bề rộng bước và số thẻ của lượt kiểm GitHub", () => {
+test("bước đo khung đo CẢ bảng màn như MỘT mảnh (`--manh 1/1`: thiếu một MÀN là đỏ, như từng mảnh trên GitHub) với đúng bề rộng bước và số thẻ của GitHub", () => {
   const b = lib.keHoach(["web/orders.ts"]).buoc.find((x) => x.ten === "đo khung gốc")!;
   assert.equal(b.lenh, "node");
   assert.equal(b.thamSo[0], "scripts/giao-dien/do-khung-ci.mjs");
   const co = (ten: string) => b.thamSo[b.thamSo.indexOf(ten) + 1];
+  assert.equal(co("--manh"), "1/1", "chế độ không mảnh chỉ đỏ khi thiếu TRANG — bỏ sót màn có trang chung (người kiểm độc lập 9/12, V1)");
   assert.equal(co("--buoc"), String(BUOC_KHUNG_CI), "bước bề rộng phải bằng của GitHub — bước thưa hơn bỏ sót bề rộng GitHub đo");
   assert.equal(co("--song-song"), String(THE_KHUNG));
-  assert.ok(!b.thamSo.includes("--manh"), "đo cả bảng màn một lượt, không đo một mảnh");
+});
+
+test("mọi bước có trần phút (bước treo không giữ khoá mãi); tổng các trần dưới tuổi tối đa của khoá (lần chạy còn sống không bao giờ bị coi là khoá mồ côi)", () => {
+  const kh = lib.keHoach(["web/orders.ts"]);
+  for (const b of kh.buoc) assert.ok(Number.isInteger(b.phutToiDa) && b.phutToiDa > 0, `${b.ten} thiếu trần phút`);
+  const han = Number(kh.buoc.find((b) => b.ten === "đo khung gốc")!.thamSo.at(-1));
+  assert.ok(kh.buoc.find((b) => b.ten === "đo khung gốc")!.phutToiDa > han, "trần của bước đo khung phải lớn hơn trần máy thử của chính lệnh đo (--han-phut)");
+  assert.ok(kh.buoc.reduce((s, b) => s + b.phutToiDa, 0) * 60 < lib.TUOI_KHOA_TOI_DA_GIAY);
+});
+
+test("ketLuanDoKhung: đỏ khi một MÀN không được đo dù trang của nó vẫn được đo (gieo hỏng), khi thiếu trang đã khai khuôn, khi có ô không đạt, khi không đo ô nào", () => {
+  const can = { man: ["tao-don", "sua-don", "dia-diem"], trang: ["/order-form", "/locations"] };
+  const dat = { ok: true, maThoat: 0, soO: 237, khoa: ["tao-don", "sua-don", "dia-diem"], trang: ["/order-form", "/locations"], loi: null };
+  assert.deepEqual(lib.ketLuanDoKhung(dat, can), { ok: true, loi: null });
+  // V1 (người kiểm độc lập 9/12): gieo đơn nháp hỏng ⇒ màn sua-don bị bỏ khỏi bảng màn, trang /order-form vẫn được đo nhờ tao-don. GitHub: «đo thiếu màn».
+  const boMan = lib.ketLuanDoKhung({ ...dat, khoa: ["tao-don", "dia-diem"] }, can);
+  assert.equal(boMan.ok, false);
+  assert.match(boMan.loi!, /sua-don/);
+  const thieuTrang = lib.ketLuanDoKhung({ ...dat, trang: ["/order-form"] }, can);
+  assert.equal(thieuTrang.ok, false);
+  assert.match(thieuTrang.loi!, /\/locations/);
+  const oDo = lib.ketLuanDoKhung({ ...dat, ok: false, maThoat: 1, khongDat: 44, loi: "44 ô không đạt" }, can);
+  assert.equal(oDo.ok, false);
+  assert.match(oDo.loi!, /44 ô không đạt/);
+  assert.equal(lib.ketLuanDoKhung({ ...dat, soO: 0 }, can).ok, false);
+  assert.equal(lib.ketLuanDoKhung({ ...dat, maThoat: 2 }, can).ok, false, "mã thoát khác 0 là đỏ dù cờ ok nói gì");
+  assert.equal(lib.ketLuanDoKhung(null, can).ok, false);
 });
 
 const YAML_DU = `jobs:
@@ -100,6 +132,24 @@ test("kiem.yml thêm một bước kiểm mà máy không có ⇒ ĐỎ, nêu l�
   assert.ok(lib.soBuocGithub(boE2e).some((l) => l.includes("e2e")), "ánh xạ không còn bước GitHub nào khớp ⇒ đỏ (bảng ánh xạ không được cũ)");
 });
 
+test("kiem.yml: lệnh mới nối sau lệnh cũ bằng `;` / `||` / `|`, hay một action lạ (`uses:`) ⇒ ĐỎ; một lệnh khớp hai dòng ánh xạ ⇒ ĐỎ", () => {
+  for (const noi of ["; ", " || ", " | "]) {
+    const yaml = YAML_DU.replace("--ket-qua bao-cao/test.json", `--ket-qua bao-cao/test.json${noi}node scripts/kiem-them.mjs`);
+    assert.ok(lib.soBuocGithub(yaml).some((l) => l.includes("node scripts/kiem-them.mjs")), `nối bằng «${noi.trim()}» phải bị bắt`);
+  }
+  const action = `${YAML_DU}  moi:\n    steps:\n      - uses: github/codeql-action/analyze@v3\n`;
+  assert.ok(lib.soBuocGithub(action).some((l) => l.includes("github/codeql-action")), "action lạ có thể là một phần kiểm chỉ GitHub chạy");
+  const trung = [...lib.BUOC_GITHUB, { khop: /^npm ci$/, oMay: "dòng trùng" }];
+  assert.ok(lib.soBuocGithub(YAML_DU, trung).some((l) => /khớp 2 dòng/.test(l)));
+});
+
+test("phần riêng của GitHub (BUOC_RIENG ở kiem-phan.mjs) — mọi bước đều có bước ở máy; thêm bước mới vào phần riêng mà máy chưa có ⇒ đỏ", () => {
+  assert.deepEqual(lib.soPhanRieng(BUOC_RIENG), []);
+  const loi = lib.soPhanRieng([...BUOC_RIENG, "lint"]);
+  assert.equal(loi.length, 1, loi.join(" | "));
+  assert.ok(loi[0]!.includes("lint"));
+});
+
 const SHA = "a".repeat(40);
 const buoc = (ten: string, o: Record<string, unknown> = {}) => ({ ten, ok: true, giay: 1, maThoat: 0, boQua: null, ...o });
 const DAT = () => ({ phienBan: 1, sha: SHA, ok: true, dayDu: true, loi: [], buoc: [buoc("typecheck"), buoc("npm test"), buoc("e2e"), buoc("đo khung gốc")] });
@@ -125,6 +175,7 @@ test("kiemBaoCao: chưa có / mã khác / một bước đỏ / thiếu bước 
   coLoi({ ...DAT(), buoc: [buoc("typecheck"), buoc("npm test"), buoc("e2e"), buoc("đo khung gốc", { ok: null, boQua: "x" })] }, /đo khung gốc/);
   coLoi({ ...DAT(), dayDu: false, buoc: [buoc("typecheck", { ok: null, boQua: "x" }), buoc("npm test"), buoc("e2e"), buoc("đo khung gốc")] }, /typecheck/);
   coLoi({ ...DAT(), ok: false, loi: ["mã đổi giữa chừng"] }, /mã đổi giữa chừng/);
+  coLoi({ ...DAT(), ok: false }, /không phải ĐẠT/);
 });
 
 test("kiemGoiCai: gói cài lệch tệp khoá hay chưa cài ⇒ nêu tên gói và hai phiên bản (GitHub cài bằng `npm ci`); khớp hết ⇒ rỗng", () => {
@@ -147,6 +198,8 @@ test("quyetChoKhoa: đang có lệnh nhập ⇒ chờ; khoá của tiến trình
   assert.equal(lib.quyetChoKhoa({ chu: { pid: 4242 }, conSong: chet, lenhNhap: false }), "don");
   assert.equal(lib.quyetChoKhoa({ chu: {}, tuoiGiay: 5, conSong: song, lenhNhap: false }), "cho");
   assert.equal(lib.quyetChoKhoa({ chu: {}, tuoiGiay: 600, conSong: song, lenhNhap: false }), "don");
+  // Khoá quá tuổi tối đa (bước treo, hay số tiến trình đã bị tiến trình khác dùng lại) ⇒ dọn dù số tiến trình còn sống.
+  assert.equal(lib.quyetChoKhoa({ chu: { pid: 4242 }, tuoiGiay: lib.TUOI_KHOA_TOI_DA_GIAY + 1, conSong: song, lenhNhap: false }), "don");
 });
 
 test("dangCoLenhNhap: thấy tiến trình node của day-len / trien-khai (đường dẫn nào cũng được); không nhầm grep, trình soạn, bài kiểm, lệnh khác", () => {
