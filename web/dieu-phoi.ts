@@ -728,7 +728,7 @@ function moTaoChuyen(o: { opener: HTMLElement | null; onTao: (r: ChuyenChiTietRe
   const loiChung = h("div", { class: "vc-field-error", role: "alert", hidden: true });
 
   const selDD = tc.phaiChon
-    ? h("select", { id: "dp-tao-diem-den", class: "o", "data-mui-ve": "", "aria-describedby": "dp-tao-diem-den-error" }, h("option", { value: "" }, "Chọn điểm đến"), ...dsDD.map((d) => h("option", { value: d.ma }, d.ten)))
+    ? h("select", { id: "dp-tao-diem-den", class: "o", "aria-describedby": "dp-tao-diem-den-error" }, h("option", { value: "" }, "Chọn điểm đến"), ...dsDD.map((d) => h("option", { value: d.ma }, d.ten)))
     : null;
   const loiDD = oLoi("dp-tao-diem-den");
   selDD?.addEventListener("change", () => {
