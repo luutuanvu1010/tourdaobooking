@@ -127,7 +127,8 @@ for (const [ten, as, nguoi] of [["Kế toán", KT, "Lan Kế Toán"], ["Quản t
     assert.deepEqual(r.json.loai, dtoDu(r.json.loai, { code: r.json.loai.code, dangBat: true, taoBoi: nguoi, suaBoi: nguoi, soHoSo: 0, daSua: false }));
     assert.equal(r.headers.get("location"), "/hoa-hong", "Location trỏ trang có thật (không phải /loai-doi-tac)");
     assert.equal(dem(w, "SELECT count(*) AS n FROM pty_role_type"), truoc + 1);
-    const loai = w.q("SELECT code, name, role_group, is_partner_label, active FROM pty_role_type WHERE is_partner_label = 1");
+    // ADR-0250 Đ1: «Khách lẻ» LD_MUA_MOI gieo sẵn ở migration 0208 — bài này canh loại VỪA THÊM.
+    const loai = w.q("SELECT code, name, role_group, is_partner_label, active FROM pty_role_type WHERE is_partner_label = 1 AND code <> 'LD_MUA_MOI'");
     assert.equal(loai.length, 1);
     assert.deepEqual({ ...loai[0] }, { code: r.json.loai.code, name: TEN, role_group: "OTHER", is_partner_label: 1, active: 1 });
     const huong = w.q("SELECT role_type_code, active, created_by FROM prc_beneficiary_role WHERE role_type_code = ?", r.json.loai.code);
@@ -180,7 +181,7 @@ test("N-1: GET liệt kê năm vai bên ngoài có sẵn (coSan, đang bật) v�
   const sanCo = r.json.loai.filter((x: { coSan: boolean }) => x.coSan);
   assert.deepEqual(sanCo.map((x: { code: string }) => x.code).sort(), ["COLLABORATOR", "GUIDE_FREELANCE", "HOTEL_RECEPTION", "TAXI_DRIVER", "TRAVEL_AGENCY"]);
   assert.ok(sanCo.every((x: { dangBat: boolean }) => x.dangBat));
-  const moi = r.json.loai.filter((x: { coSan: boolean }) => !x.coSan);
+  const moi = r.json.loai.filter((x: { coSan: boolean; code: string }) => !x.coSan && x.code !== "LD_MUA_MOI"); // LD_MUA_MOI gieo sẵn (ADR-0250, 0208)
   assert.deepEqual(moi, [dtoDu(moi[0], { code: ma, dangBat: true, taoBoi: "Lan Kế Toán", suaBoi: "Lan Kế Toán", soHoSo: 0, daSua: false })]);
   const dto = async () => (await w.call("GET", "/api/pricing/loai-doi-tac", { as: KT })).json.loai.find((x: { code: string }) => x.code === ma).dangBat;
   w.sqlite.prepare("UPDATE prc_beneficiary_role SET active = 0 WHERE role_type_code = ?").run(ma);

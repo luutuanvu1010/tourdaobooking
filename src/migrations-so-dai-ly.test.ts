@@ -68,7 +68,8 @@ test("có đúng một tệp migration sổ đại lý; vai SUPPLIER, năm vai �
   assert.equal(files.filter((f) => f.endsWith("_so_dai_ly_dot_1.sql")).length, 1, "chỉ được có MỘT tệp migration sổ đại lý đợt 1");
   const { db, ct } = moi();
   assert.equal(one<{ role_group: string }>(db, "SELECT role_group FROM pty_role_type WHERE code = 'SUPPLIER'").role_group, "OTHER");
-  const vai = (db.prepare("SELECT role_type_code FROM v_prc_beneficiary_role ORDER BY 1").all() as { role_type_code: string }[]).map((r) => r.role_type_code);
+  // ADR-0250 Đ1: «Khách lẻ» LD_MUA_MOI gieo sau, ở migration 0208 — bài này canh năm vai của 0090.
+  const vai = (db.prepare("SELECT role_type_code FROM v_prc_beneficiary_role WHERE role_type_code <> 'LD_MUA_MOI' ORDER BY 1").all() as { role_type_code: string }[]).map((r) => r.role_type_code);
   assert.deepEqual(vai, ["COLLABORATOR", "GUIDE_FREELANCE", "HOTEL_RECEPTION", "TAXI_DRIVER", "TRAVEL_AGENCY"]);
   const g = one<{ seller_party_id: string; supplier_party_id: string | null; valid_from_date: string }>(db, "SELECT seller_party_id, supplier_party_id, valid_from_date FROM prc_supply_term WHERE scope = 'ALL'");
   assert.equal(g.seller_party_id, ct);
@@ -124,7 +125,7 @@ test("prc_beneficiary_role: không xoá, chỉ tắt (active = 0); view chỉ tr
   assert.throws(() => run(db, "UPDATE prc_beneficiary_role SET created_by = 'ai-do' WHERE role_type_code = 'TAXI_DRIVER'"), /prc_append_only:/);
   assert.throws(() => run(db, "UPDATE prc_beneficiary_role SET created_at = '2020-01-01T00:00:00.000Z' WHERE role_type_code = 'TAXI_DRIVER'"), /prc_append_only:/);
   run(db, "UPDATE prc_beneficiary_role SET active = 0, updated_at = ? WHERE role_type_code = 'TAXI_DRIVER'", AT);
-  const vai = (db.prepare("SELECT role_type_code FROM v_prc_beneficiary_role ORDER BY 1").all() as { role_type_code: string }[]).map((r) => r.role_type_code);
+  const vai = (db.prepare("SELECT role_type_code FROM v_prc_beneficiary_role WHERE role_type_code <> 'LD_MUA_MOI' ORDER BY 1").all() as { role_type_code: string }[]).map((r) => r.role_type_code); // LD_MUA_MOI: ADR-0250, 0208
   assert.deepEqual(vai, ["COLLABORATOR", "GUIDE_FREELANCE", "HOTEL_RECEPTION", "TRAVEL_AGENCY"]);
 });
 

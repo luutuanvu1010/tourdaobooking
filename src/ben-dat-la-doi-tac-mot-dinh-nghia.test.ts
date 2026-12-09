@@ -1,0 +1,63 @@
+// MỘT định nghĩa «bên đặt là đối tác» (ADR-0250 Đ4): hồ sơ đang mở một vai có trong danh sách được hưởng đang bật VÀ không phải công ty chủ (thống nhất theo
+// `nguoiHuongCua` của pricing). Một đoạn SQL dựng sẵn bằng hàm TypeScript (`benDatLaDoiTacSql`); «đơn đối tác» của một đơn (`donDoiTacSql`): đơn đã rời nháp
+// đọc dấu chụp `booker_partner_snapshot`, đơn nháp đọc vai hiện tại. Chạy thật trên SQLite mọi migration.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { benDatLaDoiTacSql, donDoiTacSql } from "./modules/orders/chang-hanh-khach-repo.ts";
+
+const DIR = new URL("../migrations/", import.meta.url);
+const AT = "2026-12-09T03:00:00.000Z";
+type V = string | number | null;
+const db = new DatabaseSync(":memory:");
+for (const f of readdirSync(DIR).filter((n) => n.endsWith(".sql")).sort()) db.exec(readFileSync(new URL(f, DIR), "utf8"));
+const run = (sql: string, ...a: V[]) => db.prepare(sql).run(...a);
+let n = 0;
+function hoSo(kind = "PERSON", ...vai: string[]): string {
+  const p = `p${++n}`;
+  run("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)", p, kind, `Hồ Sơ ${n}`, AT, AT);
+  for (const c of vai) run("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES (?, ?, ?, '2026-01-01', ?, ?)", `r${++n}`, p, c, AT, AT);
+  return p;
+}
+const la = (p: string | null): number => (db.prepare(`SELECT ${benDatLaDoiTacSql("?1")} AS la`).get(p) as { la: number }).la;
+
+test("benDatLaDoiTacSql: vai được hưởng đang bật ⇒ 1; chỉ Khách hàng, không bên đặt, vai đã tắt ⇒ 0; «Khách lẻ» ⇒ 1", () => {
+  assert.equal(la(hoSo("ORGANIZATION", "TRAVEL_AGENCY")), 1);
+  assert.equal(la(hoSo("PERSON", "LD_MUA_MOI")), 1);
+  assert.equal(la(hoSo("PERSON", "CUSTOMER")), 0);
+  assert.equal(la(hoSo("PERSON")), 0);
+  assert.equal(la(null), 0);
+  const tat = hoSo("PERSON", "TAXI_DRIVER");
+  run("UPDATE prc_beneficiary_role SET active = 0 WHERE role_type_code = 'TAXI_DRIVER'");
+  assert.equal(la(tat), 0, "vai đã tắt khỏi danh sách được hưởng");
+  run("UPDATE prc_beneficiary_role SET active = 1 WHERE role_type_code = 'TAXI_DRIVER'");
+});
+
+test("benDatLaDoiTacSql: công ty chủ mang vai được hưởng vẫn KHÔNG là đối tác (thống nhất theo nguoiHuongCua)", () => {
+  const ctc = (db.prepare("SELECT party_id FROM v_pty_owner_company").get() as { party_id: string } | undefined)?.party_id ?? hoSo("ORGANIZATION", "OWNER_COMPANY");
+  try {
+    run("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('rctc', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)", ctc, AT, AT);
+  } catch {
+    return; // CSDL cấm công ty chủ mang vai được hưởng: ca này không dựng được.
+  }
+  assert.equal(la(ctc), 0);
+});
+
+test("donDoiTacSql: đơn có dấu đọc dấu; dấu NULL đọc vai hiện tại", () => {
+  const sql = (dau: string, ben: string) => `SELECT ${donDoiTacSql("o")} AS la FROM (SELECT ${dau} AS booker_partner_snapshot, ${ben} AS booker_party_id) o`;
+  const daiLy = hoSo("ORGANIZATION", "TRAVEL_AGENCY");
+  const khach = hoSo("PERSON", "CUSTOMER");
+  const doc = (dau: string, ben: string) => (db.prepare(sql(dau, `'${ben}'`)).get() as { la: number }).la;
+  assert.equal(doc("0", daiLy), 0, "dấu 0 thắng vai hiện tại");
+  assert.equal(doc("1", khach), 1, "dấu 1 thắng vai hiện tại");
+  assert.equal(doc("NULL", daiLy), 1);
+  assert.equal(doc("NULL", khach), 0);
+});
+
+test("hình của hai hàm: một đoạn SQL bọc ngoặc, nhắc đúng cột truyền vào", () => {
+  const s = benDatLaDoiTacSql("orders.booker_party_id");
+  assert.match(s, /^\(.*\)$/s);
+  assert.ok(s.includes("v_prc_beneficiary_role") && s.includes("v_pty_owner_company"));
+  assert.equal(donDoiTacSql("o"), `COALESCE(o.booker_partner_snapshot, ${benDatLaDoiTacSql("o.booker_party_id")})`);
+});

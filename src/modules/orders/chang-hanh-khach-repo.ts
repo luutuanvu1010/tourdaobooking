@@ -17,6 +17,22 @@ import { defineSql } from "../../shared/sql-registry.ts";
 import { CON_MO } from "./xac-nhan-repo.ts";
 import { DIEU_KIEN_DON_CON_SONG } from "./thung-rac-repo.ts";
 
+// ---- «Bên đặt là đối tác» — MỘT định nghĩa (ADR-0250 Đ4) ------------------------------------------------------------------------------------------
+
+/**
+ * MỘT định nghĩa: hồ sơ `cot` đang là đối tác được hưởng — đang mở một vai có trong danh sách được hưởng đang bật (view công bố của `parties` và `pricing`) VÀ không phải
+ * công ty chủ (thống nhất theo `nguoiHuongCua` của pricing). D1 không có hàm SQL tự định nghĩa nên đây là một đoạn câu dựng sẵn; dùng cho câu xác nhận, «Đổi khách» và các
+ * nơi đọc đơn nháp. `cot` xuất hiện HAI lần (tham số `?` không đánh số thì phải bọc — xem `changeBooker`). Khai bằng `function` (không phải hằng mũi tên) để câu `defineSql`
+ * của tệp khác gọi lúc nạp mô-đun không vướng thứ tự nạp. Ngoại lệ có tên ở bài `src/ben-dat-la-doi-tac-mot-dinh-nghia.test.ts`: `terms_backfill_pending` (B3-R5) và `BOOKER_VALUE`.
+ */
+export function benDatLaDoiTacSql(cot: string): string {
+  return `(EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = ${cot}) AND ${cot} NOT IN (SELECT party_id FROM v_pty_owner_company))`;
+}
+/** «Đơn đối tác» của đơn bí danh `a`: đơn đã rời nháp đọc dấu chụp `booker_partner_snapshot` (migration 0208), đơn nháp (dấu NULL) đọc vai hiện tại. */
+export function donDoiTacSql(a: string): string {
+  return `COALESCE(${a}.booker_partner_snapshot, ${benDatLaDoiTacSql(`${a}.booker_party_id`)})`;
+}
+
 // ---- Số khách hiệu lực (ADR-0047 A3) -----------------------------------------------------------------------------------------------------------
 
 /** Số khách ĐÃ LƯU của các dịch vụ theo id (mảng JSON ở ?1 — câu vẫn tĩnh dù số id đổi). */
