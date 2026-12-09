@@ -1,0 +1,19 @@
+/**
+ * Phí đưa đón do bên đặt trả Công ty (ADR-0251 Q1, accepted 2026-12-09) — luật THUẦN, một nơi cho máy chủ và giao diện.
+ * Dấu `orders.transfer_fee_on_booker`: 0 = luật cũ (phí trong tổng của khách); 1 = luật mới (bên đặt lúc xác nhận là đối tác được hưởng — phí không nằm trong tổng, tạm tính,
+ * phải thu của khách; bên đặt nợ Công ty khoản phí trên sổ); NULL = đơn chưa từng xác nhận (nháp): theo luật mới ⟺ bên đặt HIỆN là đối tác được hưởng (Q1.3; phán quyết B4-R1).
+ * `benDatLaDoiTac` = cờ «bên đặt mang vai được hưởng hoa hồng» do máy chủ tính bằng MỘT vị từ SQL (`BOOKER_LA_DOI_TAC`, orders/repository.ts) — cùng vế với câu xác nhận.
+ */
+export interface DauPhiBenDat { dau: 0 | 1 | null; benDatLaDoiTac: boolean }
+
+/** Luật mới (phí do bên đặt trả Công ty, ngoài tổng của khách)? */
+export const phiThuocBenDat = (i: DauPhiBenDat): boolean => i.dau === 1 || (i.dau === null && i.benDatLaDoiTac);
+
+/** Phần phí nằm TRONG phải thu của khách: đối số thứ ba của `effectiveMoney`. Số đo Trả sau KHÔNG dùng hàm này (luôn cộng đủ phí — Q1.6). */
+export const phiTrongPhaiThu = (i: DauPhiBenDat, phi: number): number => (phiThuocBenDat(i) ? 0 : phi);
+
+/** Giá trị câu xác nhận ghi vào dấu (Q1.1): 1 ⟺ bên đặt lúc xác nhận là đối tác được hưởng. */
+export const dauKhiXacNhan = (benDatLaDoiTac: boolean): 0 | 1 => (benDatLaDoiTac ? 1 : 0);
+
+/** Đọc cột dấu từ CSDL (INTEGER | NULL) về kiểu chặt; giá trị lạ coi như luật cũ (0) — CHECK của cột đã chặn ở CSDL. */
+export const docDau = (v: unknown): 0 | 1 | null => (v === null || v === undefined ? null : Number(v) === 1 ? 1 : 0);
