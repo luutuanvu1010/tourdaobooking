@@ -1,11 +1,11 @@
 # ADR-0253 — Trục «Điểm đến» (phần ba, bản 1)
 
-- **Trạng thái:** **proposed** 2026-12-09 — AI soạn, không tự duyệt (Hiến pháp N3). Chờ chủ dự án gõ câu duyệt ở mục «Câu duyệt mẫu» trong khung trò chuyện của phiên thi công phần ba bản 1.
+- **Trạng thái:** **proposed** 2026-12-09 — AI soạn, không tự duyệt (Hiến pháp N3). Chờ chủ dự án gõ câu duyệt ở mục «Câu duyệt mẫu» trong khung trò chuyện của phiên thi công phần ba bản 1. Người kiểm dữ kiện độc lập (chỉ đọc) soát bản `c20c760d4` ngày 9/12: không điểm Cao, hai điểm Trung (bảng quyền ở trang ghép nói thiếu việc ô `settings.ops` đang canh; Đ1.4 lệch bản thiết kế mà chưa tự nhận) và ba điểm Thấp; đã sửa cả năm ở bản này.
 - **Loại:** việc lớn (dữ liệu: một bảng mới, bốn bảng thêm cột, dựng lại trigger trên `orders`; luật: một câu thêm vào Hiến chương 2.4, một cạnh đọc mới giữa module). **Cửa:** hai chiều về hành vi (chỉ có một điểm đến thì không màn hình, con số nào đổi; bỏ tính năng thì cột mới để nguyên), một chiều về cột (cột đã thêm vào bảng đang có dữ liệu không gỡ).
 - **Số quyết định chạm quyền/dữ liệu trong lượt duyệt:** 2 (Đ1, Đ2). Đ3 là câu luật đi kèm. Trang ghép: `docs/superpowers/specs/2026-12-08-diem-den-luot-1/TRANG-GHEP.md`.
 - **Xây trên lỗ đang hở: HC-5.19** (sao lưu, khôi phục thử theo lịch; `docs/quyen-hoan.json`). Lý do xin xây: hai migration của bản này chỉ thêm một bảng (gieo một dòng), thêm cột có giá trị mặc định vào bốn bảng và dựng lại trigger; không xoá, không đổi nghĩa dòng dữ liệu nào đang có, không chạm số tiền; phần cơ sở dữ liệu đã diễn tập khôi phục đạt ngày 2026-12-03. Cần câu cho phép của chủ trong câu duyệt.
 - **Dựa trên:** bản thiết kế `docs/superpowers/specs/2026-12-08-diem-den-design.md` (chủ duyệt 8/12/2026, «duyệt, lập kế hoạch đi»; ba lựa chọn «1-a», «2-a», «cách 1»); kế hoạch `docs/superpowers/plans/2026-12-08-diem-den-ban-1-truc-diem-den.md`. ADR-0010 (phạm vi quyền theo nơi chờ chi nhánh thứ hai), ADR-0058 (nhóm dịch vụ), ADR-0242 (Nền tảng là nguồn danh mục), ADR-0008 và ADR-0147 (địa điểm, khu vực đón), Hiến chương 2.4, 5.6, 5.26.
-- **Sửa ADR cũ:** không đổi chữ nào của ADR đã duyệt. Luật X3 của sổ đại lý (nhóm Thuê xe không ghi nhà cung cấp mua lại, ADR-0090 đợt 1) giữ nguyên NGHĨA; chỉ đổi cách máy nhận ra «nhóm Thuê xe» (Đ2.6).
+- **Sửa ADR cũ:** không đổi chữ nào của ADR đã duyệt. Luật X3 (nhóm Thuê xe không ghi nhà cung cấp mua lại; ADR-0057, ADR-0078 mục 4; trigger ở migration 0090) giữ nguyên NGHĨA; chỉ đổi cách máy nhận ra «nhóm Thuê xe» (Đ2.6).
 
 ## Bối cảnh
 
@@ -20,7 +20,7 @@ Kiểm kê mã ngày 9/12/2026 (bản chính `aaafad79`): chưa bảng hay cột
 1. Bảng mới `loc_destination` thuộc module `locations`: mã, tên, thứ tự, đang bật, là mặc định, dòng thương hiệu, khẩu hiệu (hai cột chữ để bản 2 dùng; bản 1 gieo đúng hai câu đang viết cứng trên ảnh gửi khách, chưa đọc). Công bố qua view `v_loc_destination` (mã, tên, đang bật, là mặc định).
 2. **Mã do máy cấp** (Hiến chương 5.26), tiền tố mới `DD` trong bảng tiền tố mã; dòng gieo «Khánh Hoà» mang một mã đúng khuôn viết sẵn trong migration. Không tệp nào trong `src/`, `web/`, `scripts/`, `tests/` chứa mã đó; điểm đến mặc định nhận ra bằng cờ «mặc định». Có bài quét canh.
 3. **Đúng một điểm đến mặc định** (chỉ mục duy nhất có điều kiện); điểm đến mặc định không tắt được và cờ mặc định không chuyển được (trigger). **Không xoá** (trigger). Tên đang bật không trùng.
-4. **Ai quản:** chỉ Quản trị hệ thống thêm, đổi tên, đổi thứ tự, sửa chữ, bật, tắt; máy chủ hỏi ô đang có `settings.ops` (chỉ Quản trị hệ thống giữ), **không thêm ô quyền mới**. Lý do: gói trang Đơn hàng nhúng bảng quyền và đang sát trần cỡ; kết quả với người dùng như nhau. Điểm đến mới sinh ra ở trạng thái TẮT. Mọi lệnh ghi nhật ký trước → sau, khoá lạc quan.
+4. **Ai quản:** chỉ Quản trị hệ thống thêm, đổi tên, đổi thứ tự, sửa chữ, bật, tắt; máy chủ hỏi ô đang có `settings.ops` (chỉ Quản trị hệ thống giữ), **không thêm ô quyền mới**. Lý do: gói trang Đơn hàng nhúng bảng quyền và đang sát trần cỡ; kết quả với người dùng như nhau. **Đây là lệch bản thiết kế đã duyệt** (Lát A.3 ghi một ô mới `destination.manage`); kế hoạch ngày 8/12 đã nêu sẵn đổi này để chủ quyết. Chủ muốn ô riêng thì nói trong câu duyệt (vế «ô quyền riêng» ở mục «Câu duyệt mẫu»): khi đó thêm một hàng vào bảng quyền và nới trần gói đúng số byte tăng, trong mức 600 byte ở «Điều phụ». Điểm đến mới sinh ra ở trạng thái TẮT. Mọi lệnh ghi nhật ký trước → sau, khoá lạc quan.
 5. **Tắt nghĩa là:** không lập được đơn mới cho điểm đến đó; đơn, chuyến đã có chạy tiếp tới xong (xác nhận, sửa, hoàn tất được).
 6. **Đọc:** một route cổng nhân viên trả mọi điểm đến (mã, tên, đang bật, mặc định) cho mọi tài khoản nhân viên. Luật hiện hay ẩn là MỘT hàm thuần dùng chung máy chủ và giao diện: màn quản lý, danh sách đơn, điều phối, «Chờ nhận» hiện ô và bộ lọc «Điểm đến» khi CÓ từ hai điểm đến (kể cả đang tắt); form đặt đơn hiện ô chọn khi có từ hai điểm đến ĐANG BẬT và chỉ liệt kê điểm đến đang bật.
 
@@ -35,12 +35,13 @@ Kiểm kê mã ngày 9/12/2026 (bản chính `aaafad79`): chưa bảng hay cột
 7. **Dấu «nhóm thuê xe»:** `ctl_group` thêm cột cờ, gieo 1 cho nhóm `TXE`. Cả ba nơi của luật X3 (trigger, route sổ đại lý, bất biến `R-PRC-4`) đọc cờ thay cho so chữ `'TXE'`, đổi cùng một bản phát hành. Nhóm `TXE` hành xử y như trước; nhóm thuê xe của nơi mới đánh dấu là theo luật. Form nhóm có ô đánh dấu, người giữ `admin.manage` đổi được, có nhật ký.
 8. **Bất biến mới ở mức CẢNH BÁO** (không làm đỏ lần phát hành): liệt kê đơn chưa hoàn tất, chưa huỷ có dòng dịch vụ danh mục mà điểm đến hiện tại của dịch vụ khác điểm đến của đơn. Lý do không để mức lỗi: chụp ở mức đơn, không ở từng dòng; khi người quản chuyển một nhóm sang điểm đến khác (việc hợp lệ, mục 4 của bản thiết kế), các đơn còn mở của nhóm đó lệch một cách hợp lệ, và văn phòng cần biết chứ không cần chặn phát hành.
 
-**Đ3 — Một câu thêm vào Hiến chương 2.4** (đề xuất; chép ở `docs/superpowers/specs/2026-12-08-diem-den-luot-1/DE-XUAT-HIEN-CHUONG.md`): *«Điểm đến là danh sách phẳng các nơi Nền tảng bán dịch vụ; nó phân loại nhóm dịch vụ, địa điểm, đơn và chuyến xe, không phải đơn vị kinh doanh, không mang quyền, không mang pháp nhân.»* Câu hiện có về đơn vị kinh doanh giữ nguyên.
+**Đ3 — Một câu thêm vào Hiến chương 2.4** (chữ chính thức, kèm chỗ đặt, ở `docs/superpowers/specs/2026-12-08-diem-den-luot-1/DE-XUAT-HIEN-CHUONG.md`; hai nơi cùng một câu): *«**Điểm đến** (`loc_destination`, ADR-0253) là danh sách phẳng các nơi Nền tảng bán dịch vụ; nó phân loại nhóm dịch vụ, địa điểm, đơn và chuyến xe, không phải đơn vị kinh doanh, không mang quyền, không mang pháp nhân.»* Câu hiện có về đơn vị kinh doanh giữ nguyên.
 
 **Điều phụ (đi kèm, không phải quyết định riêng).**
 
 - **Một cạnh đọc mới, chỉ tầng SQL:** `catalog → locations` (trigger của `ctl_group` và view `v_ctl_service_destination` đọc `v_loc_destination`); nới `ALLOWED_EDGES` theo Hiến pháp 9.4 sau khi ADR này có lời duyệt. `orders`, `van-chuyen`, `dispatch` đã có cạnh tới `locations`; `pricing` không nhận cạnh mới. `orders` công bố thêm view `v_ord_order_destination(id, destination_code)` cho «Đơn của tôi».
 - **Thêm cột vào `orders` thì dựng lại hai trigger liệt kê từng cột** (`orders_delivered_lock`, `orders_trash_frozen_update`) để cột mới cũng bị khoá ở đơn đã giao và đơn ở Thùng rác. Đây là đổi trên trigger đang chạy, nên làm theo khuôn đã có (DROP rồi CREATE trong cùng tệp migration), có bài kiểm của từng trigger chạy ngay, và chạy `scripts/audit-invariants.mjs` trên bản thử.
+- **Ba trigger khác cũng dựng lại, một view mới:** `prc_supply_term_x3` (đọc cờ thay `'TXE'`, cả nhánh `NEW.group_code` lẫn nhánh mã dịch vụ); `vc_trip_identity` (thêm «không sửa điểm đến của chuyến»). Cờ «nhóm thuê xe» công bố qua một view của `catalog` (theo mã nhóm và theo mã dịch vụ), vì trigger của `pricing` không được đọc thẳng `ctl_group`.
 - **Số migration:** `0214` (điểm đến, nhóm, địa điểm), `0215` (đơn, chuyến). Số phiên bản đặt lúc nhập.
 - **Mức nới trần gói trang Đơn hàng:** tối đa 600 byte so với trần lúc nhập; vượt mức đó thì dừng và hỏi lại.
 
@@ -78,4 +79,6 @@ Phát hành lại bản trước. Cột và bảng mới để nguyên (giá tr�
 
 Chủ gõ trong khung trò chuyện của phiên thi công phần ba bản 1 (đổi phần trong ngoặc nếu chọn khác):
 
-> «Duyệt ADR-0253 và câu thêm vào Hiến chương 2.4; cho phép cạnh đọc catalog → locations; cho phép xây trên HC-5.19, có ghi lý do; nới trần gói trang Đơn hàng đúng số đo, tối đa 600 byte. (Chữ: dùng phương án đầu.)»
+> «Duyệt ADR-0253 và câu thêm vào Hiến chương 2.4; cho phép cạnh đọc catalog → locations; cho phép xây trên HC-5.19, có ghi lý do; nới trần gói trang Đơn hàng đúng số đo, tối đa 600 byte.»
+
+Vế tuỳ chọn (thêm vào cuối câu nếu muốn khác đề nghị): «dùng ô quyền riêng cho điểm đến» (thay vì ô cài đặt vận hành có sẵn, Đ1.4); «chữ: …» (chọn chữ khác phương án đầu trong bảng «Chữ trên màn»).

@@ -19,7 +19,7 @@ Không bảng nào chứa thêm loại thực thể mới (không người, khô
 
 | Ô quyền | Hôm nay canh | Nay canh thêm | Ai giữ |
 |---|---|---|---|
-| `settings.ops` | chế độ bảo trì, thời hạn nhận, giờ làm việc, các cột chính sách điều phối, ngưỡng giấy tờ xe | thêm, sửa, bật, tắt điểm đến | chỉ Quản trị hệ thống |
+| `settings.ops` | mọi cài đặt chỉ Quản trị hệ thống làm: chế độ bảo trì, thời hạn nhận, giờ làm việc, các cột chính sách điều phối, ngưỡng giấy tờ xe, cài đặt vé điện tử, trợ lý, giao diện và hiển thị trường, các công tắc lập đơn và tự kiểm vé, người phụ trách, hạn mức từ chối, «xem như vai trò» (danh sách đủ: tìm `"settings.ops"` trong `src/`) | thêm, sửa, bật, tắt điểm đến | chỉ Quản trị hệ thống |
 | `admin.manage` | sửa nhóm dịch vụ, sửa địa điểm | chọn điểm đến của nhóm, của địa điểm; bật dấu «nhóm thuê xe» | Quản trị, Quản trị hệ thống |
 | quyền lập, sửa đơn đang có | thân lệnh đơn | trường `diemDen` của thân | không đổi |
 | quyền tạo, xếp chuyến đang có | lệnh điều phối | trường `diemDen` lúc tạo chuyến; luật khớp khi xếp | không đổi |
