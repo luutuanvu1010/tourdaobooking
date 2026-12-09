@@ -412,3 +412,15 @@ Mọi chỗ ở mục «Giao diện mã» của kế hoạch khớp mã thật: 
 - **Nợ chuyển Task 7:** B3-R12 mới che tên bên đặt ở phản hồi lưu, chi tiết đơn, lịch sử; các phản hồi đơn khác (sửa chặng, sửa tiền…) và danh sách đơn còn trả `bookerName` cho Thực tập. Đây là lỗ ra tên hồ sơ người khác (điều phải tránh ở mục 8 bản thiết kế), không phải nợ thấp: đóng ở Task 7.
 - **Còn đỏ chờ Task 8:** `src/modules/dang-ky/chinh-sach-route.test.ts` (`LD_MUA_MOI` lọt danh sách vai đăng ký). R-LC-1c của lần chạy dài kiểm lại ở lần chạy dài thứ hai (Task 9).
 - **Người kiểm độc lập xem lại:** kỳ vọng nhóm (C) của `tra-sau-dich-vu-don` sổ vàng (d) (hồ sơ chỉ mang vai Khách nay lập được đơn và đi nhánh theo dịch vụ).
+
+### 10. Task 7, 8: xong (9/12 chiều)
+
+- **Task 7 `2312e7f45`, Task 8 `62dd0f261`, sửa thêm `9f33cb211`** (một trợ lý, khoảng 40 phút, 202 thao tác). Điều phối chạy lại năm tệp (24/24 xanh) và typecheck (0). Gói trang Đơn hàng 128.905, không đổi (dư 34). Gộp bản chính `ac5ab2037` (chỉ tài liệu sổ bàn giao 3.81, 3.82), không xung đột.
+- **B3-R12 đóng:** hàm chung `dtoBenDat` ở mọi phản hồi dữ liệu đơn; bài tĩnh ép mọi `json({…} satisfies OrderResponse|MoneyEditResponse|OrderDetailResponse)` đi qua nó (đỏ trước, xanh sau).
+- **B3-R18 (lỗ còn lại: `GET /api/orders/:id/thuong-mai` trả tên người hưởng cho người bị che).** Không chọn 404 (sẽ lấy mất các con số tiền mà Thực tập đang thấy: là thu hẹp quyền xem tiền, ngoài ADR). Phán quyết: với người bị che, trường tên người hưởng trả rỗng và giao diện hiện chữ sẵn có «Đã có đối tác» ở chỗ tên; số tiền giữ nguyên. Làm ở Task 9, có bài.
+- **B3-R19 (hàm dựng đơn kiểu cũ làm `R-ORD-BD1` đỏ).** `xacNhanKhachLeCu` (khung thử) và hàm tương ứng ở `tests/e2e/lib.mjs` ghi `confirmed_at` ngay TRƯỚC mốc `R-ORD-BD1` (đúng nghĩa «đơn xác nhận trước bản 3»); soát cả «cách dựng thứ hai». Không nới luật kiểm.
+- **B3-R20 (che tên áp cả Hướng dẫn viên).** Đúng chữ Đ6 đã duyệt («không có quyền xem hồ sơ VÀ không giữ quyền Đối tác»), quyền Hướng dẫn viên không có `party.view`. Giữ; báo chủ một lần.
+- **B3-R21 (hồ sơ cá nhân chỉ mang vai «Nhà cung cấp» được gắn «Khách lẻ»).** Đúng chữ bảng A3 («chưa mang vai bên ngoài hay loại đối tác nào»: Nhà cung cấp thuộc nhóm OTHER, không cờ đối tác). Giữ.
+- **Chữ ghép mới, báo chủ:** «Gõ đủ số điện thoại (số Việt Nam 10 số, hoặc số nước ngoài dạng +mã nước) để tìm theo số.»; câu nhắc màn Cấp độ đại lý đổi «Loại» đầu câu thành «Vai trò» (bảng từ).
+- **Hàng rào quan sát chặn thật 9/12:** 409 tắt «Khách lẻ»; 409 Xoá «Khách lẻ»; `R-ORD-BD1`; bài tĩnh `dtoBenDat`.
+- **Sự cố đã hoàn nguyên:** một lần `node --test` với danh sách tệp rỗng chạy cả bộ và ghi đè `docs/evidence`; trợ lý dừng tiến trình của mình và `git restore docs/evidence`.
