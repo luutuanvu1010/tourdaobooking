@@ -118,7 +118,9 @@ function dongDiemDen(d: DiemDenQuanDto): HTMLElement {
 }
 
 function ve(): void {
-  const them = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "them" }, "Thêm điểm đến");
+  // Nút thêm ở đầu khối là nút PHỤ như mọi màn khuôn Thiết lập (web/danh-muc-giay-to-khoi.ts «+ Thêm», web/ly-do-dieu-phoi.ts «+ Thêm lý do»):
+  // khối chỉ một dòng nên nút chính (chữ đậm) cộng tiêu đề khối đẩy tỉ lệ chữ đậm lên 2/7 > trần 28 % của khuôn (cham-khung-goc.mjs).
+  const them = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "them" }, "Thêm điểm đến");
   them.addEventListener("click", () => moBieuMau(null, them));
   replaceChildren(khoiEl, khoi(
     { tieuDe: "Điểm đến", idTieuDe: "dd-tieu-de", viec: [them], viecODau: true, kieu: "bang", moTa: "Điểm đến mới sinh ra ở trạng thái tắt; bật khi đã có nhóm và dịch vụ. Điểm đến không xoá được." },

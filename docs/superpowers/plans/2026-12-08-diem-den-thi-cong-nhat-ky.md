@@ -170,3 +170,7 @@ Số phiên bản đổi thành **3.85**. Theo luật «ai gộp sau tự đổi
 ## Gộp bản chính d9a4d1b7d (9/12, có ADR-0256 3.85, migration 0221)
 
 Số phiên bản đổi thành **3.86**; hai migration đổi tên lần nữa: `0219_diem_den.sql` → **`0222_diem_den.sql`**, `0220_don_va_chuyen_theo_diem_den.sql` → **`0223_don_va_chuyen_theo_diem_den.sql`** (nội dung không đổi). Bản 3.86 triển khai SAU 3.85.
+
+## Sửa lỗi đo «chữ đậm vượt trần» ở màn Điểm đến (9/12)
+
+Lượt kiểm GitHub báo `diem-den` 29 % > 28 % (khuôn Thiết lập) ở mọi bề rộng: với một điểm đến, vùng nội dung có 7 đoạn chữ hiện (h1 ẩn khỏi mắt), 2 đậm — tiêu đề khối «Điểm đến» và nút «Thêm điểm đến» mang `data-cap="chinh"`. Sửa gốc ở `web/diem-den.ts`: nút thêm ở đầu khối thành nút phụ như mọi màn Thiết lập khác (`danh-muc-giay-to-khoi.ts`, `ly-do-dieu-phoi.ts`); chữ nút không đổi. Còn 1/7 ≈ 14 %. Đo mảnh 1/5 (`do-khung-ci.mjs --manh 1/5 --song-song 8`): mã thoát 0, `diem-den` 79 bề rộng 0 ô không đạt. Bài học: `do-man.mjs` (cham-may.mjs) không đo tỉ lệ chữ đậm, kịch bản Chrome của Điểm đến chỉ kiểm hành vi; phép đo này chỉ có ở `do-khung-goc.mjs` / `do-khung-ci.mjs`.
