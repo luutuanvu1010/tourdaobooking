@@ -1381,6 +1381,15 @@ export interface VungDonResponse { zone: VungDonDto }
 export interface LocationListResponse { locations: LocationDto[]; types: LocationTypeDto[]; zones: VungDonDto[] }
 export interface LocationResponse { location: LocationDto }
 
+// ---- Điểm đến (module locations, ADR-0253 Đ1) ----------------------------------
+/** Một điểm đến cho mọi tài khoản nhân viên (`GET /api/diem-den`): chỉ mã, tên, đang bật, mặc định. */
+export interface DiemDenDto { ma: string; ten: string; dangBat: boolean; macDinh: boolean }
+/** Một điểm đến cho màn quản (`GET /api/diem-den/quan`, ô settings.ops). */
+export interface DiemDenQuanDto extends DiemDenDto { thuTu: number; dongThuongHieu: string; khauHieu: string; updatedAt: string }
+export interface DiemDenListResponse { diemDen: DiemDenDto[] }
+export interface DiemDenQuanListResponse { diemDen: DiemDenQuanDto[] }
+export interface DiemDenQuanResponse { diemDen: DiemDenQuanDto }
+
 // ---- Hồ sơ (module parties) --------------------------------------------------
 export type PartyKind = "PERSON" | "ORGANIZATION";
 

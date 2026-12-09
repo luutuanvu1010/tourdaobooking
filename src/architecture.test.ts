@@ -116,7 +116,8 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "lan-gui", file: "modules/lan-gui/repository.ts" }, // ADR-0094 đ2: nghiêm từ ngày đầu
   { module: "locations", file: "modules/locations/repository.ts" },
   { module: "locations", file: "modules/locations/vung-repo.ts" },
-  { module: "locations", file: "modules/locations/thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của địa điểm, migration 0203) — nghiêm từ ngày đầu
+  { module: "locations", file: "modules/locations/thung-rac-repo.ts" },
+  { module: "locations", file: "modules/locations/diem-den-repo.ts" }, // ADR-0253 Đ1: danh sách Điểm đến (loc_destination, migration 0214) — nghiêm từ ngày đầu // ADR-0247 (dấu «đã xoá» của địa điểm, migration 0203) — nghiêm từ ngày đầu
   { module: "maintenance", file: "modules/maintenance/repository.ts" },
   { module: "parties", file: "modules/parties/repository.ts" },
   { module: "parties", file: "modules/parties/thung-rac-repo.ts" }, // ADR-0238 Phần 2 Task 3 (Thùng rác của hồ sơ, migration 0198) — nghiêm từ ngày đầu

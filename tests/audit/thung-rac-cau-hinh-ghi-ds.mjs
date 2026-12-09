@@ -362,6 +362,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/feedback/admin/teams": NOI_BO,
   "POST /api/feedback/tep-cho-xoa/chay-lai": NOI_BO,
   "POST /api/location-zones": NOI_BO,
+  "POST /api/diem-den": NOI_BO, // ADR-0253 Đ1: điểm đến — không nhận, không chọn cấu hình bán hàng
   "POST /api/locations": NOI_BO,
   "POST /api/thong-bao": NOI_BO,
   "POST /api/thong-bao/:id/thu-hoi": NOI_BO,
@@ -375,6 +376,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "PUT /api/feedback/admin/teams/:id/members/:staffId": NOI_BO,
   "PUT /api/giao-dien": NOI_BO,
   "PUT /api/location-zones/:code": NOI_BO,
+  "PUT /api/diem-den/:ma": NOI_BO, // ADR-0253 Đ1
   "PUT /api/maintenance": NOI_BO,
   "PUT /api/maintenance/content": NOI_BO,
   "PUT /api/tro-ly/bo-nao": NOI_BO,
