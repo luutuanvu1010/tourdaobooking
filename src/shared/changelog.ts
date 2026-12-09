@@ -17,6 +17,14 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Chủ dự án 09/12: «làm cho việc đăng ký tài khoản của cá nhân và tổ chức được đơn giản nhất có thể. Hiển thị rõ trường nào là bắt buộc với dấu *». Chỉ giao diện, không migration.
+    version: "3.83",
+    date: "2026-12-09",
+    items: [
+      { kind: "doi", text: "Trang đăng ký đối tác: ô bắt buộc có dấu «*», kể cả phần tổ chức; đầu mỗi bước ghi «* là ô bắt buộc». Ô không có dấu để trống được." },
+    ],
+  },
+  {
     // ADR-0246 (chủ duyệt 08/12 «ok duyệt, thi công»), bản 2 lát E của đặc tả 2026-12-07-mot-loai-khach-doi-tac. Có migration 0204 (chỉ thêm trigger) ⇒ cần triển khai.
     // Số 3.82: lúc soạn (08/12) đặt 3.81; bản nút «Xoá» (ADR-0247) giữ 3.81 và vào bản chính trước (09/12) nên bản này đổi số lúc gộp.
     version: "3.82",
