@@ -27,6 +27,33 @@ Chủ tự chạy `day-len -- claude/sharp-bun-b6902c` (chọn `c`) rồi `trien
 - **Chưa kiểm:** chủ hoặc nhân viên thật chưa bấm thử trên bản chạy thật (Bán hàng mở một đơn đối tác do chính mình lập, đã xác nhận ⇒ thẻ Thanh toán có nút mở phiếu công nợ, trong phiếu có nút «Ghi đối tác đã chuyển tiền»; Kế toán thấy dòng «Khách đã trả đối tác … ₫» trên «Xác nhận đã nhận»); chưa thử iPhone thật; vùng chạm bên trong phiếu chưa đo.
 - **Còn treo:** câu giải thích cho form ghi thay (chữ mới, chờ chủ chọn); dòng «còn … chưa nộp về công ty» bằng đúng hoa hồng hiện từ lúc xác nhận tới «Đã giao» (có sẵn từ ADR-0182, dễ bấm nhầm «Đã nộp về công ty»); lời khai ghi kèm khoản nộp được nhận ra bằng bốn trường trùng nhau, chưa có khoá nối — sửa mã quanh `ghiKhoanNop` phải giữ mốc `created_at` chung. Chi tiết: mục «Nợ» của sổ điều phối.
 
+## ĐANG CHỜ NHẬP: Mọi đơn mới có đối tác đứng tên (ADR-0250, phần một «Một loại khách là đối tác» bản 3, lát A + B); migration `0208_don_co_doi_tac`; mục nhật ký thay đổi 3.83 (số tạm) — RUNBOOK
+
+**Trạng thái (ghi 9/12/2026, người thi công Task 9):** nhánh `claude/mot-loai-khach-ban-3-9ab134`, CHƯA gộp bản chính, CHƯA lên production; còn chờ Task 10 (người kiểm độc lập, người chấm giao diện, ảnh hai khổ chủ duyệt). Đặc tả: `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (lát A, B); kế hoạch: `docs/superpowers/plans/2026-12-07-mot-loai-khach-ban-3-moi-don-co-doi-tac.md`; sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md` (mục «Bản 3»).
+
+0. **Điều kiện trước:** người kiểm độc lập «đạt»; chủ duyệt ảnh hai khổ. Lúc nhập: lấy lại số migration và số bản trên bản chính mới nhất và mọi nhánh chưa gộp (`0205`–`0207` đã giữ cho nhánh khác; bản nào vào trước thì đổi số mục nhật ký 3.83 cho khớp). Phiên «Điểm đến» bản 1 cũng dựng lại `orders_delivered_lock` và `orders_trash_frozen_update`: bản nào nhập sau dựng lại trigger với cột của cả hai rồi chạy lại đủ bộ kiểm. Hai tệp điều khiển việc kiểm (`tests/e2e/lib.mjs`, `scripts/audit-checks.mjs`, cùng `tests/e2e/danh-sach.mjs`, `tests/e2e/thoi-gian.json`) đổi nên `day-len` sẽ hỏi lý do: «ADR-0250 Đ3 cấm lưu, xác nhận đơn mới không đối tác: mặc định của đơn thử đổi sang có bên đặt người mua mới; thêm hàm dựng đơn khách lẻ kiểu cũ; thêm ba luật kiểm dữ liệu R-ORD-BD1, R-PTY-SDT1, R-PRC-MM1 và kịch bản mot-loai-khach.»
+1. **Bật bảo trì TRƯỚC khi triển khai** (chủ, tài khoản Quản trị hệ thống): Tôi › Chế độ bảo trì, chọn 120 phút. Lý do: từ lúc Worker mới chạy, đơn của người mua mới cần cấp có mức; chưa gán cấp thì nhân viên lập đơn sẽ kẹt ở bước «Khách đã trả đủ».
+2. **Nhập và triển khai** (ở thư mục gốc dự án; một migration `0208`; `trien-khai` lấy điểm Time Travel TRƯỚC khi áp):
+   ```
+   cd /Users/tuanbao/Documents/Projects/ctytnhhtourdao/tourdao-sales
+   ```
+   ```
+   npm run day-len -- claude/mot-loai-khach-ban-3-9ab134
+   ```
+   ```
+   npm run trien-khai
+   ```
+3. **NGAY SAU khi áp migration, trong lúc bảo trì còn bật:** gán loại «Khách lẻ» vào một cấp (ý chủ: cấp 6) bằng nút «Gán cho vai trò» ở màn Cấp độ đại lý, rồi đặt mức hoa hồng phạm vi «mọi dịch vụ» cho cấp đó (0 % cũng là một mức). Trong lúc bảo trì chỉ tài khoản Quản trị hệ thống vào được, nên chủ làm bước này bằng tài khoản đó (Quản trị hệ thống có quyền ghi mức như Kế toán); muốn Kế toán tự làm thì phải tắt bảo trì trước, khi đó nhân viên đã lập đơn được.
+4. **Chủ chạy kiểm dữ liệu chỉ đọc** và xem dòng `R-PRC-MM1` đã hết (cảnh báo này còn là bước 3 chưa xong):
+   ```
+   cd /Users/tuanbao/Documents/Projects/ctytnhhtourdao/tourdao-sales && node scripts/audit-invariants.mjs --db remote
+   ```
+   Thoát 1 = vi phạm, 2 = không chạy được (không phải dữ liệu sạch). `R-ORD-BD1` phải sạch ngay sau khi áp (mốc đặt lúc áp).
+5. **Tắt bảo trì** (Tôi › Chế độ bảo trì). Rồi mới báo nhân viên dùng.
+
+**Hoàn tác:** theo mục «Hoàn tác» của ADR-0250 — phát hành lại bản trước; cột mới, loại «Khách lẻ», hồ sơ đã mang loại đó để nguyên. Sau khi đã áp 0208 mà chạy lại Worker cũ thì đơn xác nhận trong lúc đó không có dấu ⇒ `R-ORD-BD1` báo lỗi (đúng, trình chủ, không tự sửa dữ liệu).
+**Chưa kiểm:** chưa chạy trên bản chạy thật; chưa kiểm bản chạy thật hiện còn cấp nào (ADR-0245 đã xoá cấp và mức ngày 8/12); chưa thử iPhone thật.
+
 ## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.81 ĐÃ LÊN PRODUCTION (ADR-0247: nút «Xoá» cho xe, giấy tờ của xe, giấy tờ của hồ sơ là người và là tổ chức, địa điểm; trang «Dữ liệu đã xoá» thêm các khối đó, khôi phục được; còn được dùng thì chưa xoá được) — migration 0202 và 0203 — triển khai 2026-12-09 06:46 giờ Việt Nam
 
 Chủ tự chạy `day-len -- claude/nut-xoa-xe-giay-to-dia-diem` (chọn `c`) rồi `trien-khai` trong ô Terminal của phiên thi công. Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. ADR-0247 chủ duyệt 2026-12-09, nguyên văn «Duyệt ADR-0247; cho phép xây trên HC-5.19, có ghi lý do.»; kế hoạch và kết quả kiểm: `docs/superpowers/plans/2026-12-08-nut-xoa-xe-giay-to-dia-diem.md`. Migration 0202 thuộc việc «ép tiền là số nguyên» của phiên khác: đã vào bản chính ở `ceba96f1d` nhưng không lên số phiên bản nên chưa có lần triển khai riêng; lần này áp cùng 0203. Bản 3.80 (phiên khác, 08/12) chưa có mục riêng trong tệp này lúc ghi.

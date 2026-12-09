@@ -1,3 +1,4 @@
+// THAY BẰNG (9/12/2026): bước 4 (Bán hàng «có công tắc “Đơn của”») thay bằng docs/evidence/2026-12-09-mot-loai-khach/kich-ban/mot-loai-khach-smoke.mjs (ADR-0250 lát B, 9/12/2026: công tắc đã bỏ, thay bằng ô «Đối tác *»); phần của Đối tác (bước 1–3, 5…) vẫn dùng được.
 // BẢN CHÉP ĐỢT G2 (gỡ lớp kiểu cũ họ Đơn hàng, 1/12/2026): bản gốc là hồ sơ có ngày, không sửa. Chỉ đổi đường nhập tương đối và bộ chọn lớp cũ đợt G2 đã gỡ
 // (.badge → .huy-hieu, .badge-cancelled → data-trang-thai, .btn-block → [data-rong="day"], «Xoá dòng» .btn-link → .nut[data-cap="nguy-hiem"]). Chạy với OUT=<thư mục ngoài kho>.
 // Kịch bản Chrome (bằng chứng giao diện) cho commit c8d3349 trên nhánh mo-danh-muc-doi-tac: tài khoản Đối tác (quyền PARTNER) lập đơn từ danh mục.

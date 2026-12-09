@@ -17,6 +17,19 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0250 (chủ duyệt 09/12 «Duyệt ADR-0250»), bản 3 lát A + B của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0208 ⇒ cần triển khai, bật bảo trì trước; ngay sau
+    // khi áp, gán cấp và mức «mọi dịch vụ» cho «Khách lẻ» rồi mới tắt bảo trì (runbook ở docs/HANDOFF-N1.md). Số 3.83 TẠM (sau 3.82 của bản chính lúc soạn, 09/12): đổi số và ngày
+    // lúc nhập nếu bản khác vào trước.
+    version: "3.83",
+    date: "2026-12-09",
+    items: [
+      { kind: "doi", text: "Mọi đơn mới cần một đối tác đứng tên. Màn Tạo đơn và bảng «Đổi khách» chỉ còn một ô «Đối tác», không còn công tắc «Khách lẻ / Qua đối tác»." },
+      { kind: "moi", text: "Người mua lần đầu: chạm «＋ Thêm đối tác mới», điền tên và số; khi lưu, Nền tảng tạo hồ sơ mang vai «Khách lẻ», số đã có hồ sơ thì dùng lại." },
+      { kind: "moi", text: "Chọn đối tác xong, tên và số khách tự điền; ô đã sửa tay thì giữ, có nút «Điền lại theo đối tác». Hồ sơ nhận số điện thoại nước ngoài dạng +mã nước." },
+      { kind: "doi", text: "Đơn đã xác nhận giữ nguyên là đơn đối tác hay không như lúc xác nhận, kể cả khi hồ sơ được gắn hay gỡ vai đối tác về sau." },
+    ],
+  },
+  {
     // ADR-0246 (chủ duyệt 08/12 «ok duyệt, thi công»), bản 2 lát E của đặc tả 2026-12-07-mot-loai-khach-doi-tac. Có migration 0204 (chỉ thêm trigger) ⇒ cần triển khai.
     // Số 3.82: lúc soạn (08/12) đặt 3.81; bản nút «Xoá» (ADR-0247) giữ 3.81 và vào bản chính trước (09/12) nên bản này đổi số lúc gộp.
     version: "3.82",

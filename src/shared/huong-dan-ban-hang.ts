@@ -34,10 +34,9 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Tạo đơn]], [[Da
 
 1. Bấm [[Tạo đơn]]. Trang chia bốn bước; chạm tên bước trên thanh đầu trang để nhảy tới.
 2. Chọn [[Ngày khởi hành]]; ngày này áp cho **mọi dịch vụ** trong đơn.
-3. Khối [[Khách hàng]]: điền **Tên khách đi tour**, [[Số điện thoại]] (bắt buộc). Ghi [[Email]] hoặc [[Ghi chú / yêu cầu đặc biệt]] thì bấm [[Email, ghi chú]].
-   - Gõ xong số điện thoại sẽ hiện hồ sơ trùng số: đúng người thì bấm [[Dùng hồ sơ này]], khách mới thì [[Tạo hồ sơ mới]]; không chọn vẫn lưu được.
-   - Nút [[Điền thông tin của tôi]] điền tên và số của chính bạn.
-   - Khách qua đại lý, cộng tác viên: ở hàng [[Đơn của]] bấm [[Qua đối tác]] (mặc định [[Khách lẻ]]), chọn người đó để tính hoa hồng; [[Điền thông tin đối tác]] điền sẵn tên, số.
+3. Khối [[Khách hàng]]: mọi đơn cần một đối tác. Ở ô [[Đối tác *]] gõ tên hoặc số rồi chạm đúng người; người mua lần đầu thì chạm [[＋ Thêm đối tác mới]], điền tên và số (số nước ngoài gõ +mã nước).
+   - Tên và số khách tự điền theo đối tác; ô đã sửa tay thì giữ, bấm [[Điền lại theo đối tác]] để điền lại.
+   - Ghi [[Email]] hoặc [[Ghi chú / yêu cầu đặc biệt]] thì bấm [[Email, ghi chú]]. [[Điền thông tin của tôi]] điền tên và số của bạn.
 4. Ở khối [[Dịch vụ]], gõ vào ô [[Tìm theo tên hoặc mã dịch vụ]] (ví dụ "4 đảo"), rồi chạm dịch vụ đúng: dòng hiện "✓ đã thêm" và thẻ dịch vụ hiện ra.
    - Danh mục dài: chạm một nhóm dưới ô tìm ([[Tất cả]] để xem lại). Dịch vụ gắn ☆ nằm ở mục "★ Hay dùng".
    - Dịch vụ mờ, ghi "chưa có giá" hoặc "chưa hỗ trợ", không chọn được — báo Quản trị.
@@ -150,7 +149,7 @@ Mục "Giờ hẹn đổi — gọi báo khách" ở [[Cần xử lý]]: gọi k
 4. Nền tảng nhắc bản xác nhận đã gửi khách có thể lỗi thời → bấm [[Xem ảnh gửi khách]] và gửi lại ảnh.
 5. Tự gọi hoặc nhắn hướng dẫn viên phụ trách: họ chưa được tự báo khi giờ hoặc nơi đón đổi.
 
-> Lưu ý: nếu giờ đón cũ hoặc mới đã qua hạn chốt, bảng mở khung [[Đặt gấp]]: chọn lý do rồi bấm [[Ghi đặt gấp]]. Muốn đổi hồ sơ khách của đơn đã xác nhận thì bấm [[Đổi khách]].
+> Lưu ý: nếu giờ đón cũ hoặc mới đã qua hạn chốt, bảng mở khung [[Đặt gấp]]: chọn lý do rồi bấm [[Ghi đặt gấp]]. Muốn đổi đối tác của đơn đã xác nhận thì bấm [[Đổi khách]].
 
 ### Khách đổi số người hoặc dịch vụ sau khi đã xác nhận
 

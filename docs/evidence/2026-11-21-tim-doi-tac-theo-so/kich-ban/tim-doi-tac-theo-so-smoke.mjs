@@ -1,3 +1,4 @@
+// THAY BẰNG (9/12/2026): thay bằng docs/evidence/2026-12-09-mot-loai-khach/kich-ban/mot-loai-khach-smoke.mjs (ADR-0250 lát B, 9/12/2026): công tắc «Đơn của», khung «Qua đối tác», nút «Điền thông tin đối tác» đã bỏ; ô «Đối tác *» vẫn tìm theo tên hoặc số.
 // Kịch bản Chrome — Việc 3 (kế hoạch 16 việc, 21/11/2026): ô «Tìm đối tác» ở màn Tạo đơn nhận cả số điện thoại; «Điền thông tin đối tác» gặp hồ sơ chưa có số thì báo rõ
 // kèm lối mở hồ sơ ở Danh bạ (tab mới). Hai khổ 390 và 1280. D1 local tạm (startEnv), tên và SĐT là GIẢ, không đụng dữ liệu thật; không cần mạng ngoài.
 // Chạy từ GỐC repo, sau `npm run build:web`:
