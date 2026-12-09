@@ -182,3 +182,22 @@ test("«Chờ nhận» GET /api/orders/pool?diemDen= và «Việc của tôi» G
     tat();
   }
 });
+
+test("R2 (ruling điều phối 9/12): tạo chuyến cho điểm đến ĐANG TẮT ⇒ được (201), chuyến mang mã đó — Đ1.5 «đơn, chuyến đã có chạy tiếp tới xong» cần xếp xe được", async () => {
+  const tat = batDongHo();
+  try {
+    const w = setup();
+    const pq = await themPQ(w);
+    const d = (await w.call("GET", "/api/diem-den/quan", { as: SUP })).json.diemDen.find((x: any) => x.ma === pq);
+    const tat2 = await w.call("PUT", `/api/diem-den/${pq}`, { as: SUP, body: { ten: d.ten, thuTu: d.thuTu, dongThuongHieu: d.dongThuongHieu, khauHieu: d.khauHieu, dangBat: false, expectedUpdatedAt: d.updatedAt } });
+    assert.equal(tat2.status, 200, tat2.text);
+    const r = await w.call("POST", "/api/van-chuyen/chuyen", {
+      as: SALES, body: { requestId: uuid(), xeId: xe(w), taiXePartyId: `pty-${DRIVER}`, batDau: { ngay: NGAY, gio: "16:00" }, ketThuc: { ngay: NGAY, gio: "18:00" }, diemDen: pq },
+    });
+    assert.equal(r.status, 201, r.text);
+    assert.equal(r.json.chuyen.diemDen, pq);
+    assert.equal(w.q("SELECT destination_code d FROM vc_trip WHERE id = ?", r.json.chuyen.id)[0].d, pq);
+  } finally {
+    tat();
+  }
+});

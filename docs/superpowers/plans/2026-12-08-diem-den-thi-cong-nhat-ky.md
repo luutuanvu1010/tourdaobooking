@@ -102,3 +102,8 @@
 - Lý do `DIEM_DEN_KHAC` chỉ chặn lệnh; suất chèn bằng SQL tay không bị trigger nào so điểm đến.
 - «Hoàn tất» đơn PQ sau khi chuyển nhóm (Trọng tâm soát 1) chỉ kiểm bằng trigger `orders_delivered_lock` (cột không đổi khi hoàn tất); chưa có bài route đi hết Đã giao → Hoàn thành cho đơn đó.
 - `docLocDaNho` (src/shared/loc-don.ts) không kiểm dạng `diemDen` nhớ trên máy (bỏ để giữ trần gói): giá trị hỏng do sửa tay bộ nhớ trình duyệt sẽ làm danh sách đơn nhận 400 thay vì rơi về «không lọc»; chú thích đầu hàm còn nói «cùng luật máy chủ» — lệch nhỏ, Task 5 xử lý cùng màn lọc.
+
+## Ruling của điều phối trước Task 5 (9/12/2026; đã chốt, không hỏi chủ)
+
+- **R1:** đơn nháp đổi SANG điểm đến đang tắt ⇒ 400 «Điểm đến này chưa nhận đơn.» — giữ cách Task 3 đã làm (mục 3 ở trên), theo ADR Đ1.5 «tắt = không lập đơn mới cho nó». Nháp giữ nguyên điểm đến đã tắt của chính nó thì vẫn lưu được.
+- **R2:** tạo chuyến nhận điểm đến đang tắt (chỉ đòi có trong danh sách), vì Đ1.5 «đơn, chuyến đã có chạy tiếp tới xong» cần xếp xe được. Bài route Task 4 còn thiếu, viết ở Task 5: `src/modules/van-chuyen/chuyen-diem-den.test.ts` bài «R2 …» (tắt PQ qua route rồi tạo chuyến PQ ⇒ 201, `vc_trip.destination_code` = PQ). Quan sát đỏ thật: cho `diemDenTonTai` đòi `active = 1` ⇒ bài R2 đỏ (1/1) → hoàn nguyên → xanh.
