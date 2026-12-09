@@ -148,6 +148,33 @@ test("R-BIL-13 cộng PHI_DUA_DON: khoản nộp gồm cả phí (giữ 1.000.00
   assert.equal(dem(w, "R-BIL-13"), 1, "nộp vượt cả phí ⇒ âm");
 });
 
+// Vòng sửa 1 (B4-R32, kiểm mã Trung 2): phí GIẢM sau khi đối tác đã nộp đủ (SV-PD-42 rồi sửa số khách 2 → 1: phí 50.000 → 25.000, dòng bù Công ty → bên đặt 25.000) ⇒ số dư
+// −25.000 là Công ty nợ lại bên đặt, hợp lệ. Phần phí của phép «không âm» chỉ cộng dòng PHI_DUA_DON chiều bên đặt → Công ty (nợ gốc); nộp vượt nợ gốc vẫn báo.
+test("R-BIL-13 / R-BIL-13w: phí giảm sau khi đối tác đã nộp đủ (dòng bù Công ty → bên đặt) không báo; nộp vượt phí gốc vẫn báo", async () => {
+  const w = await setup();
+  const a = await lapXacNhan(w, B);
+  await ok(w.call("POST", `/api/orders/${a.id}/money-edit`, { as: SALES, body: { lyDo: "THEM_NGUOI", services: [{ id: a.services[0].id, pax: P(1) }] } }), 200, "sửa số khách 2 → 1");
+  const ct = w.q("SELECT party_id AS p FROM v_pty_owner_company")[0].p;
+  assert.deepEqual(w.q("SELECT debtor_party_id AS no, amount AS so FROM bil_debt_line WHERE order_id = ? AND kind_code = 'PHI_DUA_DON' ORDER BY rowid", a.id).map((r: any) => [r.no, r.so]),
+    [[B, 50_000], [ct, 25_000]], "phí trên sổ: nợ gốc 50.000, bù lại 25.000");
+  for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'bil_debt_line'")) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
+  const pid = w.q("SELECT posting_id AS p FROM bil_debt_line WHERE order_id = ? AND kind_code = 'PHI_DUA_DON'", a.id)[0].p;
+  const dong = (id: string, no: string, co: string, so: number, kind: string, luc = new Date().toISOString()) => w.sqlite.prepare(`INSERT INTO bil_debt_line (id, posting_id, debtor_party_id, creditor_party_id, amount, kind_code, order_id, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, pid, no, co, so, kind, a.id, luc, luc);
+  dong("giu", B, ct, 1_000_000, "HELD");
+  dong("nop", ct, B, 1_050_000, "SETTLEMENT");
+  assert.equal(dem(w, "R-BIL-13"), 0, "nộp đủ theo phí gốc rồi phí giảm: số dư −25.000 là Công ty nợ bên đặt, không phải nộp hai lần");
+  dong("nop-them", ct, B, 10_000, "SETTLEMENT");
+  assert.equal(dem(w, "R-BIL-13"), 1, "nộp vượt cả phí gốc ⇒ âm");
+  // R-BIL-13w: cùng phép tính, cặp chỉ có dòng TRƯỚC mốc 0080.
+  w.sqlite.prepare("DELETE FROM bil_debt_line WHERE id = 'nop-them'").run();
+  w.sqlite.prepare("UPDATE bil_debt_line SET created_at = '2020-01-01T00:00:00.000Z' WHERE order_id = ?").run(a.id);
+  assert.equal(dem(w, "R-BIL-13"), 0);
+  assert.equal(dem(w, "R-BIL-13w"), 0, "dữ liệu cũ: phí giảm sau khi nộp đủ không vào danh sách cảnh báo");
+  dong("nop-them", ct, B, 10_000, "SETTLEMENT", "2020-01-01T00:00:00.000Z");
+  assert.equal(dem(w, "R-BIL-13w"), 1, "dữ liệu cũ nộp vượt phí gốc ⇒ có trong danh sách");
+});
+
 test("R-ORD-PD-5 (cảnh báo, liệt kê mã đơn): nháp có đối tác mà tạm tính còn gồm phí (nháp bị migration bỏ qua — B4-R3) ⇒ hiện mã đơn", async () => {
   const w = await setup();
   const n = await lapNhap(w, B);

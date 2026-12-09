@@ -883,12 +883,13 @@ export const CHECKS = [
     // người không giữ, nộp rồi lại "Công ty đã nhận" cùng một khoản). Âm hợp lệ do công ty nợ (dòng REFUND — người ứng tiền hoàn khách) KHÔNG tính (chỉ cộng
     // HELD + SETTLEMENT). Mốc (bil_audit_cutoff, 0080): cặp có dòng ghi TỪ mốc = LỖI; cặp chỉ có dòng cũ hơn mốc = cảnh báo (R-BIL-13w, kèm danh sách).
     // ADR-0251 Q3 (bản 4 Task 7): cộng dòng PHI_DUA_DON (bên đặt nợ Công ty phí đưa đón) — khoản nộp gồm cả phí (SV-PD-42: giữ 1.000.000, nộp 1.050.000) là hợp lệ.
+    // B4-R32: chỉ dòng phí chiều bên đặt → Công ty (nợ gốc); dòng bù Công ty → bên đặt khi phí giảm / huỷ sau khi đã nộp đủ là Công ty nợ lại, âm hợp lệ.
     code: "R-BIL-13",
     what: "số dư người giữ tiền trên đơn không âm do nộp / tất toán giữ hộ hai lần (ghi từ mốc 0080)",
     sql: `SELECT count(*) FROM (SELECT x.ben, x.order_id, SUM(x.so) AS so, MAX(x.luc) AS luc FROM (
        SELECT CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.debtor_party_id ELSE l.creditor_party_id END AS ben, l.order_id,
               CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END AS so, l.created_at AS luc
-       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION', 'PHI_DUA_DON')
+       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND (l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION') OR l.kind_code = 'PHI_DUA_DON' AND l.debtor_party_id NOT IN (SELECT party_id FROM v_pty_owner_company))
          AND (l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) OR l.debtor_party_id IN (SELECT party_id FROM v_pty_owner_company))) x
      GROUP BY x.ben, x.order_id) WHERE so < 0 AND luc >= (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
     level: "fail",
@@ -939,7 +940,7 @@ export const CHECKS = [
     sql: `SELECT x.order_id, x.ben, SUM(x.so) AS so FROM (
        SELECT CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.debtor_party_id ELSE l.creditor_party_id END AS ben, l.order_id,
               CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END AS so, l.created_at AS luc
-       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION', 'PHI_DUA_DON')
+       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND (l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION') OR l.kind_code = 'PHI_DUA_DON' AND l.debtor_party_id NOT IN (SELECT party_id FROM v_pty_owner_company))
          AND (l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) OR l.debtor_party_id IN (SELECT party_id FROM v_pty_owner_company))) x
      GROUP BY x.ben, x.order_id HAVING SUM(x.so) < 0 AND MAX(x.luc) < (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
     mode: "rows",
