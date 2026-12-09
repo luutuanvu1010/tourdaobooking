@@ -121,6 +121,7 @@ export const KHONG_CHAM_DON = {
   "POST /api/dispatch/han-muc-tu-choi/dat-lai": CAI_DAT,
   "POST /api/kenh-thu-doi-tac": CAI_DAT,
   "POST /api/location-zones": CAI_DAT,
+  "POST /api/diem-den": CAI_DAT, // ADR-0253 Đ1: thêm điểm đến (danh mục nơi bán) — không ghi vào đơn nào
   "POST /api/locations": CAI_DAT,
   "POST /api/pricing/cap-mac-dinh": CAI_DAT,
   "POST /api/pricing/chuong-trinh-phi-don": CAI_DAT,
@@ -204,6 +205,7 @@ export const KHONG_CHAM_DON = {
   "PUT /api/catalog/groups/:code/dac-diem/:attr": CAI_DAT,
   "PUT /api/giao-dien": CAI_DAT,
   "PUT /api/location-zones/:code": CAI_DAT,
+  "PUT /api/diem-den/:ma": CAI_DAT, // ADR-0253 Đ1: sửa, bật, tắt điểm đến
   "PUT /api/locations/:id": CAI_DAT,
   // ADR-0247 (gói NỀN): Xoá / Khôi phục địa điểm — lô chỉ ghi loc_location (bước «Ngưng dùng»), loc_location_trash và nhật ký; chặng của đơn chưa xong trỏ địa điểm CHẶN lệnh Xoá, không bị sửa
   "POST /api/locations/:id/khoi-phuc": CAI_DAT,

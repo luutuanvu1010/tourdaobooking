@@ -269,6 +269,10 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "PUT", path: "/api/locations/:id", access: "admin" },
   { method: "POST", path: "/api/location-zones", access: "admin" }, // ADR-0147 Đ1: thêm khu vực đón (admin.manage)
   { method: "PUT", path: "/api/location-zones/:code", access: "admin" }, // ADR-0147 Đ1: sửa / ngưng khu vực đón (admin.manage)
+  { method: "GET", path: "/api/diem-den", access: "staff" }, // ADR-0253 Đ1.6: danh sách điểm đến cho mọi tài khoản nhân viên (mã, tên, đang bật, mặc định)
+  { method: "GET", path: "/api/diem-den/quan", access: "admin" }, // ADR-0253 Đ1.4: màn quản điểm đến — thân hỏi settings.ops (chỉ Quản trị hệ thống)
+  { method: "POST", path: "/api/diem-den", access: "admin" }, // ADR-0253 Đ1.4: thêm điểm đến (sinh ra ở trạng thái tắt) — settings.ops
+  { method: "PUT", path: "/api/diem-den/:ma", access: "admin" }, // ADR-0253 Đ1.4: sửa, bật, tắt điểm đến; khoá lạc quan — settings.ops
   { method: "GET", path: "/api/pricing/phi-don", access: "admin" }, // ADR-0147 Đ2: bảng phí đưa đón (admin.manage ở dòng đầu thân)
   { method: "POST", path: "/api/pricing/phi-don", access: "admin" }, // ADR-0147 Đ2: bảng phí đưa đón (admin.manage ở dòng đầu thân)
   { method: "POST", path: "/api/pricing/phi-don/bat-dau-ap", access: "admin" }, // ADR-0147 Đ2: bảng phí đưa đón (admin.manage ở dòng đầu thân)
@@ -1011,6 +1015,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0247 (gói NỀN, 8/12/2026): + 11 route cổng office — GET /api/van-chuyen/thung-rac, POST /api/van-chuyen/xe/:id/{xoa, khoi-phuc}, POST /api/van-chuyen/xe/:id/giay-to/:did/{xoa, khoi-phuc},
   // GET /api/parties/documents/thung-rac, POST /api/parties/:id/documents/:did/{xoa, khoi-phuc}, GET /api/locations/thung-rac, POST /api/locations/:id/{xoa, khoi-phuc} = 648.
   // ADR-0246 Đ3 (bản 2 Task 2; gộp sau ADR-0247 ngày 9/12/2026): + POST /api/orders/:id/khoan-nop-thay (office; thân hỏi dai-ly.nop.ghi-thay + lamThayBenDat) = 649.
-  assert.equal(actual.length, 649, "số route thực tế lệch 649 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 649,"SNAPSHOT phải có đúng 649 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0253 Đ1 (phần ba bản 1 Task 1, 9/12/2026): + GET /api/diem-den (staff), GET /api/diem-den/quan, POST /api/diem-den, PUT /api/diem-den/:ma (admin; thân hỏi settings.ops) = 653.
+  assert.equal(actual.length, 653, "số route thực tế lệch 653 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 653,"SNAPSHOT phải có đúng 653 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

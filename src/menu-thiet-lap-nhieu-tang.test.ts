@@ -14,8 +14,9 @@ const DV = "Dịch vụ & giá bán", DT = "Đối tác & hoa hồng", VE = "Vé
 
 test("Toàn quyền: sáu nhóm con đúng thứ tự và đúng số mục", () => {
   // «Dữ liệu đã xoá» (tên cũ «Thùng rác»; ADR-0238 Đ6, ADR-0240 Đ4, 4/12/2026): chỉ Toàn quyền (ô data.restore), nay ở «Tài khoản & an toàn» cạnh «Nhật ký» (Tài khoản 4 → 5, Hệ thống 5 → 4).
-  assert.deepEqual(khoiThietLap(thietLap(["ADMIN", "SUPER_ADMIN"])).map(tom), [`${DV}:5`, `${DT}:6`, `${VE}:3`, `${VC}:4`, `${TK}:5`, `${HT}:4`]);
-  assert.deepEqual(khoiThietLap(thietLap(["SUPER_ADMIN"])).map(tom), [`${DV}:5`, `${DT}:6`, `${VE}:3`, `${VC}:4`, `${TK}:5`, `${HT}:4`]);
+  // «Điểm đến» (ADR-0253 Đ1.4, chủ duyệt 9/12/2026): chỉ Quản trị hệ thống (ô settings.ops), nhóm «Hệ thống» (4 → 5), đứng trước «Cài đặt lập đơn».
+  assert.deepEqual(khoiThietLap(thietLap(["ADMIN", "SUPER_ADMIN"])).map(tom), [`${DV}:5`, `${DT}:6`, `${VE}:3`, `${VC}:4`, `${TK}:5`, `${HT}:5`]);
+  assert.deepEqual(khoiThietLap(thietLap(["SUPER_ADMIN"])).map(tom), [`${DV}:5`, `${DT}:6`, `${VE}:3`, `${VC}:4`, `${TK}:5`, `${HT}:5`]);
 });
 
 test("Quản trị: năm nhóm con, không có nhóm Hệ thống", () => {

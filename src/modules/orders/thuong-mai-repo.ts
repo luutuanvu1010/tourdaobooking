@@ -118,8 +118,9 @@ const DEM = defineSql("orders", "terms_count", "SELECT count(*) AS n FROM ord_se
 const NHAN_HO_SO = defineSql("orders", "party_labels", "SELECT id, display_name FROM v_pty_party_label WHERE id IN (SELECT value FROM json_each(?1))");
 // Hồ sơ có đang mang vai Nhà cung cấp không (người bán ghi tay phải là Tour Đảo hoặc nhà cung cấp — cùng luật trigger prc_seller_not_supplier của bảng điều khoản).
 const LA_NHA_CUNG_CAP = defineSql("orders", "is_supplier", "SELECT 1 AS ok FROM v_pty_open_role WHERE party_id = ?1 AND role_type_code = 'SUPPLIER' LIMIT 1");
-// Nhóm hiện hành của một mã dịch vụ — CÙNG view công bố `v_ctl_service_group` mà trigger `prc_supply_term_x3` đọc, để luật X3 ở đường ghi tay và ở bảng điều khoản nhận nhóm theo một nguồn.
-const NHOM_CUA_MA = defineSql("orders", "service_group_of", "SELECT group_code FROM v_ctl_service_group WHERE catalog_code = ?1");
+// ADR-0253 Đ2.7: mã dịch vụ có thuộc nhóm mang dấu «nhóm thuê xe» không — CÙNG view công bố `v_ctl_vehicle_rental_service` mà trigger `prc_supply_term_x3` đọc, để luật X3 ở
+// đường ghi tay và ở bảng điều khoản nhận nhóm thuê xe theo một nguồn (không so mã nhóm).
+const LA_DICH_VU_THUE_XE = defineSql("orders", "service_is_vehicle_rental", "SELECT 1 AS ok FROM v_ctl_vehicle_rental_service WHERE catalog_code = ?1");
 
 // «Đã chụp chưa» (ADR-0148 Đ1, kế hoạch Q1): ngày chụp GẦN NHẤT. Đếm MỌI bản chụp trỏ dòng — cả bản đã bị thay và bản MANUAL (ghi tay chỉ đổi người bán chép mã dòng của bản
 // trước, `apGhiTay`): thừa chứ không thiếu — coi «đã chụp» khi thật ra chưa chỉ mất đường huỷ hẳn, không mất dữ liệu. Gắn ↔ chính sách: bản chụp không ghi gắn nào đã dùng ⇒ hỏi
@@ -158,8 +159,10 @@ export const banChupHienHanh = async (db: D1Database, orderId: string): Promise<
 export const demBanChup = async (db: D1Database, orderId: string): Promise<number> => Number((await db.prepare(DEM).bind(orderId).first<{ n: number }>())?.n ?? 0);
 export const tenHoSo = async (db: D1Database, ids: readonly string[]): Promise<Map<string, string>> =>
   ids.length === 0 ? new Map() : new Map((await db.prepare(NHAN_HO_SO).bind(JSON.stringify([...new Set(ids)])).all<{ id: string; display_name: string }>()).results.map((r) => [r.id, r.display_name] as const));
-/** Nhóm hiện hành của mã dịch vụ; null = Chưa phân loại hoặc mã không có trong danh mục. */
-export const nhomCuaMa = async (db: D1Database, catalogCode: string): Promise<string | null> => (await db.prepare(NHOM_CUA_MA).bind(catalogCode).first<{ group_code: string | null }>())?.group_code ?? null;
+/** ADR-0253 Đ2.7: dịch vụ đang thuộc nhóm mang dấu «nhóm thuê xe» (luật X3). Chưa phân loại / mã không có trong danh mục ⇒ false. */
+export async function laDichVuThueXe(db: D1Database, catalogCode: string): Promise<boolean> {
+  return (await db.prepare(LA_DICH_VU_THUE_XE).bind(catalogCode).first()) !== null;
+}
 export const laNhaCungCap = async(db: D1Database, partyId: string): Promise<boolean> => (await db.prepare(LA_NHA_CUNG_CAP).bind(partyId).first()) !== null;
 /**
  * ADR-0148 Đ1: ngày chụp gần nhất của một dòng mức / một gắn ↔ chính sách (null = chưa có bản chụp nào). CHỈ gốc lắp ráp gọi (tiêm vào `ctx.hoiDaChup` cho route của pricing — bài

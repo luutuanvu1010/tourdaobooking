@@ -25,6 +25,10 @@ import { icon } from "./icons";
 import { api } from "./api";
 import { dsDong, luoi, truong } from "./khung";
 import { initShell, setBarTitle, showError } from "./shell";
+import type { DiemDenDto } from "../src/shared/contracts";
+import { diemDenLoc, diemDenTaoChuyen, hienBoLocDiemDen } from "../src/shared/diem-den";
+import { docDiemDen, luuDiemDen } from "./diem-den-nho";
+import { layDiemDen } from "./diem-den-tai";
 
 const errorEl = byId("error");
 const bannerEl = byId("cx-banner");
@@ -89,14 +93,22 @@ async function main(): Promise<void> {
   document.title = `${tieuDe} — Island Booking System`;
   setBarTitle(chuyen ? `Sửa chuyến ${chuyen.ma}` : "Chuyến mới");
   datCrumb("Vận chuyển › Điều phối xe", chuyen ? `Sửa ${chuyen.ma}` : "Chuyến mới");
-  dung(ngay, chuyen, xe, taiXe, lyDo, lich, tuyen, ban);
+  dung(ngay, chuyen, xe, taiXe, lyDo, lich, tuyen, ban, chuyen ? [] : await layDiemDen());
 }
 
-function dung(ngay: string, chuyen: ChuyenChiTietResponse["chuyen"] | null, xe: XeChonDto[], taiXe: TaiXeChonDto[], lyDo: LyDoDangDungDto[], lich: LichChungResponse | null, tuyen: TuyenDto[] | null, ban: BanTaiXeResponse["khung"] = []): void {
+function dung(ngay: string, chuyen: ChuyenChiTietResponse["chuyen"] | null, xe: XeChonDto[], taiXe: TaiXeChonDto[], lyDo: LyDoDangDungDto[], lich: LichChungResponse | null, tuyen: TuyenDto[] | null, ban: BanTaiXeResponse["khung"] = [], dsDD: DiemDenDto[] = []): void {
   const tuyenCu = chuyen?.tuyen?.ma ?? "";
   const st: TrangThai = { ngay, xeId: chuyen?.xe.id ?? "", taiXe: chuyen?.taiXe?.partyId ?? "", tuyen: tuyenCu, tu: chuyen?.batDau.gio ?? "", den: chuyen?.ketThuc.gio ?? "" };
   let dangGui = false;
   let loiTruong: string[] = [];
+  // ADR-0253 Đ2.4 (Task 5): tạo chuyến khi có từ hai điểm đến ⇒ ô «Điểm đến» điền sẵn điểm đến đang lọc (bộ nhớ chung với bảng điều phối); đang «Mọi điểm đến» ⇒ ô trống,
+  // phải chọn trước khi tạo (`diemDenTaoChuyen`). Liệt kê cả điểm đến đang tắt (R2: đơn đã có vẫn cần xe). Một điểm đến / sửa chuyến ⇒ không ô, không gửi khoá.
+  const tc = diemDenTaoChuyen(dsDD, diemDenLoc(dsDD, docDiemDen()));
+  let diemDen = tc.gui ?? "";
+  const selDD = hienBoLocDiemDen(dsDD)
+    ? h("select", { id: "cx-diem-den", class: "o", "aria-describedby": "cx-diem-den-error" }, h("option", { value: "" }, "Chọn điểm đến"), ...dsDD.map((d) => h("option", { value: d.ma }, d.ten)))
+    : null;
+  if (selDD) selDD.value = diemDen;
 
   const oLoi = (idO: string) => h("div", { id: `${idO}-error`, class: "truong-loi", role: "alert", hidden: true });
   const baoLoi = (o: HTMLElement, el: HTMLElement, cau: readonly string[]) => {
@@ -113,6 +125,12 @@ function dung(ngay: string, chuyen: ChuyenChiTietResponse["chuyen"] | null, xe: 
   selXe.value = st.xeId;
   const hintXe = h("div", { id: "cx-xe-hint", class: "truong-goi-y" });
   const loiXe = oLoi("cx-xe");
+  const loiDD = oLoi("cx-diem-den");
+  selDD?.addEventListener("change", () => {
+    diemDen = selDD.value;
+    luuDiemDen(diemDen);
+    baoLoi(selDD, loiDD, []);
+  });
   const veGoiYXe = (): void => {
     const x = xe.find((v) => v.id === st.xeId);
     hintXe.textContent = x ? `${x.soCho} chỗ · ${x.chuLaCongTy ? "xe công ty" : `nhà xe ${x.chuXe}`}${chuyen && x.id === chuyen.xe.id ? ` · đang có ${chuyen.tai} khách xếp` : ""}` : "";
@@ -197,6 +215,7 @@ function dung(ngay: string, chuyen: ChuyenChiTietResponse["chuyen"] | null, xe: 
     formEl,
     luoi(
       null,
+      selDD ? oTruong("Điểm đến", selDD, loiDD, null) : null,
       oTruong("Xe", selXe, loiXe, hintXe),
       tuyen ? oTruong("Tuyến", selTuyen, loiTuyen, hintTuyen) : null,
       oTruong("Tài xế", selTx, loiTx, null),
@@ -247,7 +266,7 @@ function dung(ngay: string, chuyen: ChuyenChiTietResponse["chuyen"] | null, xe: 
   const than = (): { tao: Record<string, unknown> } | { sua: Record<string, unknown> } => {
     const batDau = gio(st.tu, st.ngay);
     const ketThuc = gio(st.den, st.den <= st.tu ? addDays(st.ngay, 1) : st.ngay);
-    if (!chuyen) return { tao: { xeId: st.xeId, taiXePartyId: st.taiXe, batDau, ketThuc, ...(tuyen && st.tuyen ? { tuyen: st.tuyen } : {}) } };
+    if (!chuyen) return { tao: { xeId: st.xeId, taiXePartyId: st.taiXe, batDau, ketThuc, ...(tuyen && st.tuyen ? { tuyen: st.tuyen } : {}), ...(selDD ? { diemDen } : {}) } };
     const b: Record<string, unknown> = { version: chuyen.version };
     if (st.xeId !== chuyen.xe.id) b.xeId = st.xeId;
     if (st.taiXe !== (chuyen.taiXe?.partyId ?? "")) b.taiXePartyId = st.taiXe;
@@ -299,7 +318,8 @@ function dung(ngay: string, chuyen: ChuyenChiTietResponse["chuyen"] | null, xe: 
     e.preventDefault();
     if (dangGui) return;
     replaceChildren(bannerEl);
-    const thieu = { xe: st.xeId ? [] : ["Chọn xe."], taiXe: st.taiXe ? [] : ["Chọn tài xế."], tu: st.tu ? [] : ["Nhập giờ bắt đầu."], den: st.den ? [] : ["Nhập giờ kết thúc."] };
+    const thieu = { dd: selDD && !diemDen ? ["Chọn điểm đến."] : [], xe: st.xeId ? [] : ["Chọn xe."], taiXe: st.taiXe ? [] : ["Chọn tài xế."], tu: st.tu ? [] : ["Nhập giờ bắt đầu."], den: st.den ? [] : ["Nhập giờ kết thúc."] };
+    if (selDD) baoLoi(selDD, loiDD, thieu.dd);
     baoLoi(selXe, loiXe, thieu.xe);
     baoLoi(selTx, loiTx, thieu.taiXe);
     baoLoi(oTu, loiTu, thieu.tu);

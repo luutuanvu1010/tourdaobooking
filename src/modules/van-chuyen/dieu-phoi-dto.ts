@@ -113,6 +113,7 @@ export function chuyenTomTat(
   return {
     id: t.id,
     ma: t.code,
+    diemDen: t.destination_code,
     trangThai: t.status,
     trangThaiNhan: NHAN_TRANG_THAI_CHUYEN[t.status],
     version: t.version,
@@ -147,7 +148,7 @@ export function changLichDto(c: ChangLichChung, tt: TrangThaiChangRa, allocs: re
   const chuyen = [...new Set(allocs.filter((a) => a.leg_id === c.legId && a.valid_to_at === null).map((a) => a.trip_id))]
     .flatMap((id) => (trips.has(id) && trips.get(id)!.status !== "CANCELLED" ? [{ id, ma: trips.get(id)!.code }] : []));
   return {
-    legId: c.legId, orderId: c.orderId, maDon: c.orderCode, tenDichVu: c.serviceName, chieu: c.direction, ngayDon: c.pickupDate, gioDon: c.pickupTime, noiDon: c.noiDon,
+    legId: c.legId, orderId: c.orderId, maDon: c.orderCode, diemDen: c.diemDen, tenDichVu: c.serviceName, chieu: c.direction, ngayDon: c.pickupDate, gioDon: c.pickupTime, noiDon: c.noiDon,
     noiTra: c.noiTra, soNguoi: c.soNguoi, soNguoiCoTen: Math.min(c.soNguoi, c.nguoiCuaDon.length), soHieuChuyenBay: c.soHieuChuyenBay, xeRieng: c.xeRieng, choToiThieu: c.choToiThieu, datGap: c.datGap, trangThai: tt.trangThai,
     trangThaiNhan: NHAN_TRANG_THAI_CHANG[tt.trangThai], nhan: [...tt.nhan], soDaXep: tt.soDaXep, soDaDon: tt.soDaDon, soDaTra: tt.soDaTra, soVang: tt.soVang,
     soKhachHuy: tt.soKhachHuy, chuyen,

@@ -8,6 +8,7 @@ import { MAX_CHANG_MOI_DICH_VU, doiNgayChang, kiemChang, tronChangCu, type Chang
 import type { OrderStatus } from "../../shared/contracts.ts";
 import { kiemDanhSachHanhKhach, type HanhKhachHopLe } from "../../shared/hanh-khach.ts";
 import { CAU_THIEU_NGUOI_LON, donThieuNguoiLon } from "../../shared/nguoi-di-kem.ts";
+import { CAU_DICH_VU_KHAC_DIEM_DEN, CAU_DIEM_DEN_KHONG_CO, MA_DIEM_DEN_RE } from "../../shared/diem-den.ts";
 import { CAU_GIAM_GIA_VUOT_TIEN_DICH_VU, MAX_AMOUNT_VND as MAX_AMOUNT } from "../../shared/order-lines.ts";
 import { UUID_RE } from "../../shared/http.ts";
 import { ONE_DATE_MESSAGE, sameDepartDate } from "../../shared/trip-rules.ts";
@@ -162,6 +163,18 @@ export function parseBanHangMoi(body: Record<string, unknown> | null): { ok: tru
   return { ok: true, co: true, staffId: v };
 }
 
+/**
+ * ADR-0253 Đ2.5: khoá `diemDen` của thân lập / sửa đơn / tính thử. Vắng (hoặc `undefined`, `null`) ⇒ `ma: null` — lập đơn dùng điểm đến mặc định, sửa đơn GIỮ điểm đến đang lưu
+ * (thân cũ vẫn chạy). Sai dạng ⇒ lỗi (cùng câu với mã không có trong danh sách). Mã có thật / đang bật do route tra danh sách (`diemDenChoLenh`).
+ */
+export function docDiemDen(body: unknown): { ok: true; ma: string | null } | Failure {
+  if (body === null || typeof body !== "object" || Array.isArray(body)) return { ok: true, ma: null };
+  const v = (body as Record<string, unknown>).diemDen;
+  if (v === undefined || v === null) return { ok: true, ma: null };
+  if (typeof v !== "string" || !MA_DIEM_DEN_RE.test(v)) return fail(CAU_DIEM_DEN_KHONG_CO);
+  return { ok: true, ma: v };
+}
+
 /** Tên + SĐT khách (bản chụp trên đơn) — dùng chung cho tạo/sửa đơn và đổi khách. */
 function validateCustomer(b: Record<string, unknown>): { ok: true; name: string; phone: string } | Failure {
   const name = text(b.customerName, "Tên khách hàng", 200, true);
@@ -192,6 +205,10 @@ function dichVuVaChang(b: Record<string, unknown>, ctx: ServiceContext): { ok: t
     }
     services.push(r.value);
   }
+  // ADR-0253 Đ2.5: mỗi dòng dịch vụ DANH MỤC phải thuộc đúng điểm đến của đơn; dòng nhập tay không kiểm. Ngữ cảnh thiếu hai khoá ⇒ không xét (bài thuần cũ).
+  const ddDichVu = ctx.diemDenCuaDichVu;
+  const ddDon = ctx.diemDenCuaDon;
+  if (ddDichVu !== undefined && ddDon !== undefined && services.some((s) => s.catalogCode !== null && ddDichVu.get(s.catalogCode) !== ddDon)) return fail(CAU_DICH_VU_KHAC_DIEM_DEN);
   if (!sameDepartDate(services.map((s) => s.trip.departDate))) return fail(ONE_DATE_MESSAGE); // ADR-0021
   // ADR-0114 D3: mỗi đơn có ít nhất một người lớn đi cùng, tính trên CẢ ĐƠN (người cao tuổi là người đi kèm; dịch vụ nhập tay / theo nhóm: ô số khách ở `adult`).
   // Lập đơn VÀ lưu nháp cùng đi qua đây; cửa chuyển sang xác nhận (index.ts) và sửa số khách (money-adjustment.ts `planMoneyEdit`) là hai cửa còn lại.

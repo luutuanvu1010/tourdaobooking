@@ -47,7 +47,7 @@ Phép thử: **thêm một giá trị mới mà không phải sửa mã → là 
 
 **2.3 Điều khoản thương mại gắn vào vai/hồ sơ, không bao giờ gắn vào tài khoản đăng nhập** (ADR-0018 điều 1). Tài khoản là **cách đăng nhập** của một người; con người là hồ sơ; việc họ làm là vai (ADR-0013, ADR-0018).
 
-**2.4 Tổ chức.** Tour Đảo hôm nay là **một pháp nhân**. Trục đơn vị kinh doanh / phòng ban **chưa dựng**; khi cần, dựng thành vai/quan hệ của hồ sơ tổ chức, không thành cây thư mục cứng. Nơi chốn (văn phòng, quầy, bến) là **địa điểm** (`loc_location`), vai được gắn với nơi khi cần (ADR-0008).
+**2.4 Tổ chức.** Tour Đảo hôm nay là **một pháp nhân**. Trục đơn vị kinh doanh / phòng ban **chưa dựng**; khi cần, dựng thành vai/quan hệ của hồ sơ tổ chức, không thành cây thư mục cứng. Nơi chốn (văn phòng, quầy, bến) là **địa điểm** (`loc_location`), vai được gắn với nơi khi cần (ADR-0008). **Điểm đến** (`loc_destination`, ADR-0253) là danh sách phẳng các nơi Nền tảng bán dịch vụ; nó phân loại nhóm dịch vụ, địa điểm, đơn và chuyến xe, không phải đơn vị kinh doanh, không mang quyền, không mang pháp nhân.
 
 ## Điều 3 — Lõi dùng chung (kernel)
 

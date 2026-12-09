@@ -184,6 +184,9 @@ Mở [[Cài đặt lập đơn]] ở nhóm THIẾT LẬP, khối **Dịch vụ n
 ### Công tắc đơn đối tác (chỉ Quản trị hệ thống)
 Trang [[Cài đặt lập đơn]]: [[Bật đối tác không nhập tên, SĐT khách]]; [[Bật đối tác không nhập danh sách hành khách]]; [[Tắt đơn đối tác không cần đủ tên khách]] (đang bật); [[Bật đơn đối tác không cần giờ đón]].
 
+### Điểm đến (chỉ Quản trị hệ thống)
+Mở [[Điểm đến]] ở nhóm THIẾT LẬP (điện thoại: trang **Tôi**). [[Thêm điểm đến]]: gõ tên, thứ tự, [[Lưu]]. Điểm đến mới đang tắt (chưa nhận đơn); khi đã có nhóm và dịch vụ thì [[Bật]]. Sửa: [[Sửa]], [[Lưu]]. Không xoá được; điểm đến **Mặc định** luôn bật. Có từ hai điểm đến thì form nhóm dịch vụ, form địa điểm, danh mục, danh sách đơn và điều phối có ô **Điểm đến**.
+
 ### Lý do điều phối
 Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ lý do, [[Thêm]]. Sửa tên: [[Sửa]]. Không dùng nữa: [[Ngưng]]; dùng lại: [[Dùng lại]]. Lý do hệ thống tự dùng không ngưng được.`,
     },

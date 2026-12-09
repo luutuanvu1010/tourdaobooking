@@ -311,7 +311,8 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
       ...(chiToChuc ? [h("option", { value: KHONG_VAI_RIENG, selected: true }, CHU_HANG_CHO_DK.khongVaiRieng)] : conDung ? [] : [h("option", { value: "", disabled: true, selected: true }, "Chọn vai người dùng")]),
       ...(d.vaiChon ?? []).map((r) => h("option", { value: r.ma, selected: r.ma === d.loai }, r.ten))) as HTMLSelectElement;
     vai.value = chiToChuc ? KHONG_VAI_RIENG : giaTriDau;
-    const baoLoaiTat = h("p", { class: "dk-hc-cap", id: "dk-hc-loai-tat", hidden: conDung || chiToChuc }, CAU_LOAI_DA_TAT);
+    // ADR-0255: phiếu không chọn vai (Quản trị hệ thống bỏ bắt buộc ô Vai) không có «vai đã tắt» — ô chọn tự hiện «Chọn vai người dùng», người duyệt chọn.
+    const baoLoaiTat = h("p", { class: "dk-hc-cap", id: "dk-hc-loai-tat", hidden: conDung || chiToChuc || d.loai === "" }, CAU_LOAI_DA_TAT);
     const baoDoiVai = h("p", { class: "dk-hc-cap", id: "dk-hc-doi-vai", hidden: !canhBaoDoiVai(vai.value, d.loai) }, CAU_DOI_VAI_CAP);
     if (chiToChuc) baoDoiVai.hidden = true; // phiếu «chỉ tổ chức» không có «loại của phiếu» để so
     // Vai của tổ chức (Task 13): danh sách do máy chủ trả (`vaiChonToChuc`), chọn sẵn vai trong phiếu; gửi kèm `roleCodeToChuc`.

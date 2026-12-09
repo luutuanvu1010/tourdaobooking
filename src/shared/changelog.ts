@@ -17,6 +17,47 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0253 (trục «Điểm đến», phần ba bản 1; chủ duyệt 9/12). CÓ MIGRATION 0222, 0223 (soạn là 0214, 0215; đổi số lúc gộp sau 0221) ⇒ lần triển khai có bước áp thay đổi dữ liệu; cần triển khai.
+    // Số 3.86: lúc soạn đặt 3.83; bản dấu «*» (3.83), ADR-0255 (3.84), ADR-0256 (3.85) vào bản chính trước (9/12) nên bản này đổi số lúc gộp.
+    version: "3.86",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống có màn «Điểm đến» (Thiết lập › Hệ thống): thêm, sửa, bật, tắt điểm đến; điểm đến mới thêm vào ở trạng thái tắt." },
+      { kind: "moi", text: "Khi có từ hai điểm đến đang bật, form tạo đơn có ô «Điểm đến» ở đầu và nhớ lựa chọn gần nhất." },
+      { kind: "moi", text: "Danh sách đơn, Điều phối xe, Danh mục có bộ lọc «Điểm đến» ngay khi có điểm đến thứ hai, kể cả lúc điểm đến đó còn tắt." },
+      { kind: "doi", text: "Mỗi đơn, mỗi chuyến xe thuộc một điểm đến: không lập chung một đơn cho dịch vụ của hai điểm đến, không xếp khách vào chuyến của điểm đến khác." },
+      { kind: "doi", text: "Khi chỉ có một điểm đến (như hiện nay), các màn hình giữ nguyên như trước." },
+    ],
+  },
+  {
+    // ADR-0256 (chủ quyết 09/12) + ba điểm nhỏ người kiểm độc lập nêu ở 3.84. CÓ MIGRATION 0221 (dựng lại dk_submission_org, một dòng chính sách mới) ⇒ lần triển khai có bước áp.
+    // Số 3.85 đặt lúc soạn; nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.85",
+    date: "2026-12-09",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống bỏ được bắt buộc «Số giấy chứng nhận đăng ký kinh doanh» của phiếu đăng ký; lúc lên bản vẫn để bắt buộc." },
+      { kind: "sua", text: "Màn duyệt phiếu không còn báo nhầm «vai đã tắt» khi người đăng ký để trống vai; người duyệt chọn vai như thường." },
+    ],
+  },
+  {
+    // ADR-0255 (chủ duyệt 09/12 «Duyệt ADR-0255»). CÓ MIGRATION 0218 (thêm cột dk_policy.form_required_fields) ⇒ lần triển khai có bước áp thay đổi dữ liệu.
+    // Số 3.84 đặt lúc soạn; phiên điều phối xếp nhập sau Điểm đến 1 (cũng 3.84), Phí đưa đón, Mọi đơn có đối tác ⇒ bước A.0 đặt lại số và ngày lúc gộp.
+    version: "3.84",
+    date: "2026-12-09",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống tự chọn ô nào của phiếu đăng ký là bắt buộc, ở khối «Nhận đăng ký mới»; Họ tên, Số điện thoại, Tên tổ chức luôn bắt buộc." },
+      { kind: "doi", text: "Ô không bắt buộc mà người đăng ký để trống thì người xác minh không phải kết luận; hồ sơ vẫn cần bổ sung đủ mới có dấu «Đã xác minh»." },
+    ],
+  },
+  {
+    // Chủ dự án 09/12: «làm cho việc đăng ký tài khoản của cá nhân và tổ chức được đơn giản nhất có thể. Hiển thị rõ trường nào là bắt buộc với dấu *». Chỉ giao diện, không migration.
+    version: "3.83",
+    date: "2026-12-09",
+    items: [
+      { kind: "doi", text: "Trang đăng ký đối tác: ô bắt buộc có dấu «*», kể cả phần tổ chức; đầu mỗi bước ghi «* là ô bắt buộc». Ô không có dấu để trống được." },
+    ],
+  },
+  {
     // ADR-0246 (chủ duyệt 08/12 «ok duyệt, thi công»), bản 2 lát E của đặc tả 2026-12-07-mot-loai-khach-doi-tac. Có migration 0204 (chỉ thêm trigger) ⇒ cần triển khai.
     // Số 3.82: lúc soạn (08/12) đặt 3.81; bản nút «Xoá» (ADR-0247) giữ 3.81 và vào bản chính trước (09/12) nên bản này đổi số lúc gộp.
     version: "3.82",

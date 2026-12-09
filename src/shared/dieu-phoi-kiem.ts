@@ -235,7 +235,10 @@ export interface ThemVaoXe {
 }
 export interface KiemXepVao {
   /** `batDauSomNhatMs` = giờ xuất bến dự kiến SỚM NHẤT từng có (khoá dính R-P6 — cột `vc_trip` của A12). */
-  chuyen: { id: string; ma: string; trangThai: TrangThaiChuyen; batDauMs: number; batDauSomNhatMs: number; soCho: number; /** số suất đang chiếm chỗ */ tai: number };
+  chuyen: {
+    id: string; ma: string; trangThai: TrangThaiChuyen; batDauMs: number; batDauSomNhatMs: number; soCho: number; /** số suất đang chiếm chỗ */ tai: number;
+    /** ADR-0253 Đ2.5: mã điểm đến của chuyến (`vc_trip.destination_code`) — mọi chặng đưa lên phải cùng điểm đến. */ diemDen: string;
+  };
   them: ThemVaoXe[];
   /** Người đi kèm (HDV, phụ xe — G9) mới xếp: chiếm chỗ như khách. */
   soNguoiDiKemMoi?: number;
@@ -297,6 +300,7 @@ export function kiemXep(v: KiemXepVao): KetQuaXep {
     const c = t.chang;
     moi += t.soSuatMoi;
     if (!(c.changMo && c.donDaXacNhan && !c.donDaHuy)) chan.push(lyDoGiu("CHANG_KHONG_HOP_LE", c.orderCode));
+    if (c.diemDen !== v.chuyen.diemDen) chan.push(lyDoGiu("DIEM_DEN_KHAC", c.orderCode)); // ADR-0253 Đ2.5: một chuyến một điểm đến (cả ba lệnh — XEP, DOI_DEN, THEM_KHI_CHAY)
     if (c.ngayDon === null || c.gioDon === null) chan.push(lyDoGiu("CHUA_CO_GIO", c.orderCode));
     const moCuaChang = t.suatMoCuaChang.filter((s) => s.mo && s.legId === c.legId);
     if (moCuaChang.length + t.soSuatMoi > c.soNguoi) chan.push(lyDoGiu("VUOT_SO_NGUOI_CHANG", `${c.orderCode} ${moCuaChang.length + t.soSuatMoi}/${c.soNguoi}`));

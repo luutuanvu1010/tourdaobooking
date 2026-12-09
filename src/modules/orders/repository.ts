@@ -60,6 +60,9 @@ interface OrderRow {
   completed_at: string | null;
   /** Dấu «miễn danh sách khách» (0133, ADR-0154 Đ3.1): 0/1, chụp lúc lập đơn. */
   manifest_exempt: number;
+  /** ADR-0253 Đ2.4 (0223): điểm đến chụp lúc lập + tên đọc qua view công bố `v_loc_destination`. */
+  destination_code: string;
+  destination_name: string | null;
 }
 
 interface ServiceRow {
@@ -100,8 +103,8 @@ interface ItemRow {
   seasonal_increase: number | null;
 }
 
-const ORDER_SELECT = `SELECT o.*, s.label AS staff_name, b.display_name AS booker_name FROM orders o
-  JOIN v_stf_staff_label s ON s.id = o.staff_id LEFT JOIN v_pty_party_label b ON b.id = o.booker_party_id`;
+const ORDER_SELECT = `SELECT o.*, s.label AS staff_name, b.display_name AS booker_name, dd.name AS destination_name FROM orders o
+  JOIN v_stf_staff_label s ON s.id = o.staff_id LEFT JOIN v_pty_party_label b ON b.id = o.booker_party_id LEFT JOIN v_loc_destination dd ON dd.code = o.destination_code`;
 // ADR-0047 (Ruling R2a): KHÔNG đọc `pickup_time`/`pickup_place` của order_service nữa — hai khoá đó dẫn xuất từ chặng (`chieuDiDau`); cột cũ chỉ còn
 // được GHI KÉP ở phát hành 1 (R3).
 const SERVICE_SELECT = `SELECT id, catalog_code, name, unit, pax_adult, pax_child, pax_senior, pax_infant, depart_date, depart_time,
@@ -218,6 +221,7 @@ function toDto(r: OrderRow): OrderDto {
     completedAt: r.completed_at,
     // Phí đưa đón (Đợt C): `findOrder` điền từ dòng phí đã lưu; danh sách / tóm tắt không mang phí.
     phiDuaDon: null,
+    diemDen: { ma: r.destination_code, ten: r.destination_name ?? "" },
   };
 }
 
@@ -557,6 +561,7 @@ async function toSummaryDtos(db: D1Database, rows: readonly OrderRow[]): Promise
       total: d.total,
       staffName: d.staffName,
       createdAt: d.createdAt,
+      diemDen: d.diemDen,
       deliveredAt: d.deliveredAt,
       completedAt: d.completedAt,
       serviceNames: s.serviceNames,
@@ -634,6 +639,10 @@ function dieuKienDanhSach(opts: ListOrdersOpts): { whereSql: string; binds: (str
   if (loc.nguoiLap !== null) {
     where.push("o.staff_id = ?");
     binds.push(loc.nguoiLap);
+  }
+  if (loc.diemDen !== null) {
+    where.push("o.destination_code = ?"); // ADR-0253: bản chụp điểm đến của đơn
+    binds.push(loc.diemDen);
   }
   const dv: string[] = [];
   if (loc.tu !== null) {
@@ -1068,7 +1077,8 @@ function passengerWrites(passengers: readonly HanhKhachHopLe[], orderId: string,
 export async function createOrder(
   db: D1Database,
   staffId: string,
-  order: ValidOrder,
+  /** `diemDen` (ADR-0253 Đ2.4): mã điểm đến route đã chốt (`diemDenChoLenh`) — chụp vào đơn. */
+  order: ValidOrder & { diemDen: string },
   alsoCreate?: (orderId: string, at: string) => D1PreparedStatement[],
   booker: BookerWrite = NO_BOOKER,
   /** Dấu «miễn danh sách khách» (ADR-0154 Đ3.1): route đã quyết lúc lập (tài khoản Đối tác thuần + công tắc BẬT); chụp một lần, trigger 0133 cấm đổi sau đó. */
@@ -1107,15 +1117,15 @@ export async function createOrder(
           .prepare(
             `INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, customer_email, customer_note,
                subtotal, discount, total, deposit_amount, deposit_method, remaining_amount, payment_note, created_at, updated_at, booker_party_id, manifest_exempt, declared_deposit, payment_term, company_collects_snapshot,
-               acting_party_id, acting_link_kind)
+               acting_party_id, acting_link_kind, destination_code)
              SELECT ?, ? || printf('%04d', COALESCE((SELECT MAX(CAST(substr(order_code, length(?) + 1) AS INTEGER)) FROM orders WHERE order_code LIKE ?), 0) + 1),
-               ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${BOOKER_VALUE}, ?, ?, ?, ?, ?, ?`,
+               ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${BOOKER_VALUE}, ?, ?, ?, ?, ?, ?, ?`,
           )
           .bind(
             id, prefix, prefix, `${prefix}%`, staffId, order.customerName, order.customerPhone, order.customerEmail, order.customerNote,
             // Ba cột cọc cũ KHÔNG mang nghĩa nữa (ADR-0026 đ9): đơn mới ghi 0 / NULL / total — chỉ để thoả trigger 0007 (không ai đọc).
             order.subtotal, order.discount, order.total, 0, null, order.total, order.paymentNote, at, at,
-            booker.partyId, manifestExempt ? 1 : 0, order.declaredDeposit ?? 0, order.paymentTerm ?? "PREPAID", kenhThu, tuCach?.partyId ?? null, tuCach?.loai ?? null,
+            booker.partyId, manifestExempt ? 1 : 0, order.declaredDeposit ?? 0, order.paymentTerm ?? "PREPAID", kenhThu, tuCach?.partyId ?? null, tuCach?.loai ?? null, order.diemDen,
           ),
         ...(chonCheckin ? [checkinInsert(db, id, at, staffId)] : []),
         ...services.stmts,
@@ -1182,7 +1192,8 @@ export async function updateDraftOrder(
   db: D1Database,
   id: string,
   staffId: string,
-  order: ValidOrder & { expectedUpdatedAt: string },
+  /** `diemDen` (ADR-0253 Đ2.4): null = GIỮ điểm đến đang lưu; mã = nháp đổi điểm đến (route đã kiểm có thật, đang bật; trigger khoá ngoài nháp). */
+  order: ValidOrder & { expectedUpdatedAt: string; diemDen: string | null },
   booker: BookerWrite = NO_BOOKER,
   legMeta: LegMeta = new Map(),
   datGapNhap: DatGapNhap = new Map(),
@@ -1216,13 +1227,14 @@ export async function updateDraftOrder(
            ${COC_CU_THEO_TONG},
            payment_note = ?, declared_deposit = COALESCE(?, declared_deposit), payment_term = COALESCE(?, payment_term),
            booker_party_id = ${BOOKER_VALUE}, updated_at = ?,
-           sales_invitee_party_id = CASE WHEN ? = 1 THEN ? ELSE sales_invitee_party_id END
+           sales_invitee_party_id = CASE WHEN ? = 1 THEN ? ELSE sales_invitee_party_id END,
+           destination_code = COALESCE(?, destination_code)
          WHERE id = ? AND status = 'draft' AND updated_at = ?`,
       )
       .bind(
         order.customerName, order.customerPhone, order.customerEmail, order.customerNote,
         order.subtotal, order.discount, order.total, order.total, order.total, order.total, order.total, order.total, order.paymentNote, order.declaredDeposit, order.paymentTerm,
-        booker.partyId, at, nguoiMoi ? 1 : 0, nguoiMoi?.partyId ?? null, id, order.expectedUpdatedAt,
+        booker.partyId, at, nguoiMoi ? 1 : 0, nguoiMoi?.partyId ?? null, order.diemDen, id, order.expectedUpdatedAt,
       ),
     auditStatement(db, { id: auditId, orderId: id, staffId, action: "updated", at, detail: joinDetail(summarizeDeviations(order.items), booker.note, paxNote, ghiChuThem) }, "changes() > 0"),
     db.prepare(`DELETE FROM order_item WHERE order_id = ? AND ${guard.sql}`).bind(id, ...guard.binds),

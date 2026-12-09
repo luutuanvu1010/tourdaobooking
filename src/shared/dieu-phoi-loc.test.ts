@@ -13,11 +13,11 @@ const NGAY = "2026-10-20";
 const ms = (gio: string, ngay = NGAY) => vnLocalToMs(ngay, gio)!;
 const g = (gio: string, ngay = NGAY) => ({ ngay, gio });
 const chang = (o: Partial<ChangLichDto> = {}): ChangLichDto => ({
-  legId: "l1", orderId: "o1", maDon: "TD-1", tenDichVu: "Tour", chieu: "OUT", ngayDon: NGAY, gioDon: "10:15", noiDon: "Sunrise Nha Trang", noiTra: "Ga cáp treo Vinpearl", soNguoi: 4,
+  legId: "l1", orderId: "o1", maDon: "TD-1", diemDen: "DD_AAAAAAAA", tenDichVu: "Tour", chieu: "OUT", ngayDon: NGAY, gioDon: "10:15", noiDon: "Sunrise Nha Trang", noiTra: "Ga cáp treo Vinpearl", soNguoi: 4,
   soNguoiCoTen: 4, soHieuChuyenBay: null, xeRieng: false, choToiThieu: null, datGap: false, trangThai: "CHUA_XEP", trangThaiNhan: "Chưa xếp", nhan: [], soDaXep: 0, soDaDon: 0, soDaTra: 0, soVang: 0, soKhachHuy: 0, chuyen: [], ...o,
 });
 const chuyen = (o: Partial<ChuyenTomTatDto> = {}): ChuyenTomTatDto => ({
-  id: "t1", ma: "CX-2010-01", trangThai: "PLANNED", trangThaiNhan: "Lên kế hoạch", version: 1, ngayChay: NGAY, batDau: g("09:00"), ketThuc: g("11:00"), batDauMs: ms("09:00"), ketThucMs: ms("11:00"),
+  id: "t1", ma: "CX-2010-01", diemDen: "DD_AAAAAAAA", trangThai: "PLANNED", trangThaiNhan: "Lên kế hoạch", version: 1, ngayChay: NGAY, batDau: g("09:00"), ketThuc: g("11:00"), batDauMs: ms("09:00"), ketThucMs: ms("11:00"),
   xe: { id: "x1", bienSo: "79B-123.45", soCho: 15, chuXe: "Tour Đảo", chuLaCongTy: true }, taiXe: { partyId: "p1", ten: "Nguyễn Văn An", loai: "CONG_TY" }, tai: 3, lyDoGiu: [],
   khoaMoc: { dangKhoa: false, tuLuc: g("03:00"), tuLucMs: ms("03:00") }, xuatBen: null, ketThucThat: null, diem: [], khanCap: false, coKhachDonHuy: false, ...o,
 });
@@ -70,6 +70,17 @@ test("C35: locChangChuaXep — theo ca, chiều, nơi trả (VÀ); bộ trống 
   assert.deepEqual(ids({ chieu: "OUT", ca: "TOI" }), []);
   assert.equal(dangLoc(LOC_TRONG), false);
   assert.equal(dangLoc({ ...LOC_TRONG, ca: "SANG" }), true);
+});
+
+test("ADR-0253 Đ2.5: locChangChuaXep theo điểm đến — mã ⇒ chỉ chặng của điểm đến đó; \"\" giữ hết; VÀ với ca, chiều; dangLoc nhận ra", () => {
+  const ds = [x(chang({ legId: "a" })), x(chang({ legId: "b", diemDen: "DD_BBBBBBBB" })), x(chang({ legId: "c", diemDen: "DD_BBBBBBBB", chieu: "RETURN" }))];
+  const ids = (b: Partial<typeof LOC_TRONG>) => locChangChuaXep(ds, { ...LOC_TRONG, ...b }).map((v) => v.chang.legId);
+  assert.equal(LOC_TRONG.diemDen, "");
+  assert.deepEqual(ids({}), ["a", "b", "c"]);
+  assert.deepEqual(ids({ diemDen: "DD_BBBBBBBB" }), ["b", "c"]);
+  assert.deepEqual(ids({ diemDen: "DD_AAAAAAAA" }), ["a"]);
+  assert.deepEqual(ids({ diemDen: "DD_BBBBBBBB", chieu: "OUT" }), ["b"]);
+  assert.equal(dangLoc({ ...LOC_TRONG, diemDen: "DD_BBBBBBBB" }), true);
 });
 
 test("C35: noiTraCuaCot — nơi trả khác nhau theo chữ tiếng Việt, thêm 'Nơi trả chưa chốt' khi có chặng chưa có nơi trả; chuanHoaBoLoc bỏ nơi trả đã hết chặng", () => {

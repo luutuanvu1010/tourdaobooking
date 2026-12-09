@@ -702,7 +702,7 @@ const LEG_LICH_CHUNG = defineSql(
   `SELECT l.id, l.order_id, o.order_code, s.id AS service_id, s.name AS service_name, l.direction, l.pickup_date, l.pickup_time,
      l.pickup_location_id, l.pickup_place, COALESCE(pl.name, l.pickup_place) AS noi_don,
      l.dropoff_location_id, l.dropoff_place, COALESCE(dl.name, l.dropoff_place) AS noi_tra,
-     l.short_notice_reason IS NOT NULL AS dat_gap, l.flight_code, l.pax_override, l.exclusive_vehicle, l.min_vehicle_seats, o.manifest_exempt
+     l.short_notice_reason IS NOT NULL AS dat_gap, l.flight_code, l.pax_override, l.exclusive_vehicle, l.min_vehicle_seats, o.manifest_exempt, o.destination_code
    FROM ord_transfer_leg l
    JOIN orders o ON o.id = l.order_id
    JOIN order_service s ON s.id = l.order_service_id
@@ -735,6 +735,8 @@ export interface LegLichChungRow {
   min_vehicle_seats: number | null;
   /** Dấu miễn danh sách khách của ĐƠN (`orders.manifest_exempt`, ADR-0154 Đ3 → khoá `mienDanhSach`): chụp lúc lập đơn, không đổi sau đó. Chỉ cờ 0 / 1. */
   manifest_exempt: number;
+  /** Điểm đến CHỤP trên đơn (0223, ADR-0253 Đ2.4 → khoá `diemDen`). */
+  destination_code: string;
 }
 export async function legLichChungRows(db: D1Database, tuNgay: string, denNgay: string): Promise<LegLichChungRow[]> {
   return (await db.prepare(LEG_LICH_CHUNG).bind(tuNgay, denNgay).all<LegLichChungRow>()).results;
@@ -1219,4 +1221,30 @@ const CK_NHOM = defineSql("orders", "checkin_service_groups", `SELECT catalog_co
 export async function nhomHienHanhChoCheckin(db: D1Database): Promise<Map<string, string | null>> {
   const r = (await db.prepare(CK_NHOM).all<{ catalog_code: string; group_code: string | null }>()).results;
   return new Map(r.map((x) => [x.catalog_code, x.group_code]));
+}
+
+// ---- Điểm đến (ADR-0253 Đ2.4, Đ2.5 — phần ba bản 1, Task 3) -------------------------------------------------------------------------------------
+/** Điểm đến của MỌI dịch vụ danh mục — nguồn DUY NHẤT là view công bố `v_ctl_service_destination` của catalog (không tự nối nhóm với điểm đến). */
+const DD_DICH_VU = defineSql("orders", "destination_by_service", `SELECT catalog_code, destination_code FROM v_ctl_service_destination`);
+export async function diemDenTheoDichVu(db: D1Database): Promise<Map<string, string>> {
+  const r = (await db.prepare(DD_DICH_VU).all<{ catalog_code: string; destination_code: string }>()).results;
+  return new Map(r.map((x) => [x.catalog_code, x.destination_code] as const));
+}
+/** Điểm đến ĐANG LƯU của một đơn (bản chụp lúc lập); đơn không có ⇒ null. */
+const DD_CUA_DON = defineSql("orders", "destination_of_order", `SELECT destination_code FROM orders WHERE id = ?1`);
+export async function diemDenCuaDon(db: D1Database, orderId: string): Promise<string | null> {
+  return (await db.prepare(DD_CUA_DON).bind(orderId).first<{ destination_code: string }>())?.destination_code ?? null;
+}
+/** Tên hai điểm đến (trước, sau) qua view công bố `v_loc_destination` — nhật ký «updated» khi nháp đổi điểm đến ghi TÊN (ADR-0253, khuôn nhật ký nhóm / địa điểm). Mã lạ: vắng. */
+const TEN_HAI_DD = defineSql("orders", "destination_names_pair", `SELECT code, name FROM v_loc_destination WHERE code IN (?1, ?2)`);
+export async function tenHaiDiemDen(db: D1Database, truoc: string, sau: string): Promise<Map<string, string>> {
+  const r = (await db.prepare(TEN_HAI_DD).bind(truoc, sau).all<{ code: string; name: string }>()).results;
+  return new Map(r.map((x) => [x.code, x.name] as const));
+}
+/** Điểm đến của các đơn theo id (mảng JSON ở ?1) — lọc hàng chờ nhận, chặng lịch chung. Id lạ: không dòng. */
+const DD_CUA_CAC_DON = defineSql("orders", "destination_of_orders", `SELECT id, destination_code FROM orders WHERE id IN (SELECT value FROM json_each(?1))`);
+export async function diemDenCuaCacDon(db: D1Database, ids: readonly string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const r = (await db.prepare(DD_CUA_CAC_DON).bind(JSON.stringify(ids)).all<{ id: string; destination_code: string }>()).results;
+  return new Map(r.map((x) => [x.id, x.destination_code] as const));
 }

@@ -678,6 +678,15 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     chuChon: "AI viết năm tên 2026-11-15 (tên mục vai đổi 2026-11-16, đợt 2 Task 5), chờ chủ chọn tên",
   }),
   KN({
+    ten: "Dấu * của ô bắt buộc (trang đăng ký)",
+    giaiNghia: "Dấu «*» sau tên ô trên trang đăng ký đối tác: ô đó phải điền thì mới gửi được. Đầu mỗi bước có câu «* là ô bắt buộc». Ô không có dấu thì để trống được. Họ tên, Số điện thoại, Tên tổ chức luôn bắt buộc; các ô khác do Quản trị hệ thống chọn ở khối «Nhận đăng ký mới» (hai nhóm «Ô bắt buộc — thông tin cá nhân», «Ô bắt buộc — thông tin tổ chức»; ô luôn bắt buộc ghi «(luôn bắt buộc)»).",
+    khacVoi: "Khác «Mục xác minh của phiếu đăng ký»: ô bỏ trống được thì người xác minh không phải kết luận mục đó, nhưng dấu «Đã xác minh» của hồ sơ vẫn đòi đủ mục (ADR-0255 Đ5).",
+    chuDaLoai: [],
+    maNoiBo: ["CAU_O_BAT_BUOC", "oBatBuoc", "dau-sao", "O_LUON_BAT_BUOC", "O_CHON_BAT_BUOC", "NHAN_O_BAT_BUOC", "form_required_fields"],
+    trangThai: "cho-chon",
+    chuChon: "Chủ dự án 2026-12-09: «Hiển thị rõ trường nào là bắt buộc với dấu *, còn lại thì hiển thị mặc định»; ADR-0255 (chủ duyệt 2026-12-09). Câu chú thích, tên hai nhóm và tên ô ở khối chọn: AI viết, chờ chủ chọn",
+  }),
+  KN({
     ten: "Nhật ký duyệt phiếu đăng ký",
     giaiNghia: "Bốn dòng nhật ký mới của bước duyệt: «Từ chối duyệt phiếu đăng ký», «Gửi lại lời mời đặt PIN», «Trả phiếu đăng ký về xác minh» và «Gửi lại thư báo phiếu đăng ký». Lệnh duyệt dùng lại dòng «Tạo tài khoản» trỏ đúng tài khoản mới. Dòng nào cũng chỉ mang mã phiếu, tên vai trò, mã lý do hay mã loại thư, không mang số điện thoại, email, số giấy tờ.",
     khacVoi: "Khác sáu dòng của bước xác minh: bước duyệt do Nhân sự làm, bước xác minh do Quản trị làm.",

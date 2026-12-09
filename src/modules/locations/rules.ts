@@ -9,6 +9,8 @@ export interface LocationCreate {
   locationTypeCode: string;
   address: string | null;
   sortOrder: number;
+  /** ADR-0253 Đ2.1: mã điểm đến; `undefined` (khoá VẮNG) = điểm đến mặc định. Máy chủ kiểm mã có trong danh sách. */
+  diemDen?: string;
 }
 
 export interface LocationUpdate {
@@ -22,6 +24,17 @@ export interface LocationUpdate {
   quickPickOrder?: number | null;
   /** ADR-0147 Đ1: khu vực đón; `null` = bỏ xếp vùng; `undefined` (khoá VẮNG) = GIỮ vùng đang lưu (cùng luật với `quickPickOrder`). */
   zoneCode?: string | null;
+  /** ADR-0253 Đ2.1: mã điểm đến; `undefined` (khoá VẮNG) = GIỮ điểm đến đang lưu. */
+  diemDen?: string;
+}
+
+/** Mã điểm đến (ADR-0253 Đ1.2): `DD_` + 8 chữ hoa. */
+export const MA_DIEM_DEN_RE = /^DD_[A-Z]{8}$/;
+const LOI_DIEM_DEN = "Điểm đến không có trong danh sách điểm đến.";
+/** Khoá `diemDen` của thân: vắng ⇒ undefined; sai dạng ⇒ lỗi. */
+function diemDenCuaThan(b: Record<string, unknown>): Result<string | undefined> {
+  if (!("diemDen" in b) || b.diemDen === undefined) return { ok: true, value: undefined };
+  return typeof b.diemDen === "string" && MA_DIEM_DEN_RE.test(b.diemDen) ? { ok: true, value: b.diemDen } : fail(LOI_DIEM_DEN);
 }
 
 export const CHON_NHANH_TOI_THIEU = 1;
@@ -61,7 +74,10 @@ export function validateLocationCreate(body: Record<string, unknown> | null): Re
   if (!body) return fail("Dữ liệu không hợp lệ.");
   if (typeof body.code !== "string" || !LOCATION_CODE_RE.test(body.code)) return fail("Mã địa điểm gồm chữ HOA, số, gạch dưới (2–40 ký tự, bắt đầu bằng chữ), ví dụ QUAY_VE_05.");
   const c = common(body);
-  return c.ok ? { ok: true, value: { code: body.code, ...c.value } } : c;
+  if (!c.ok) return c;
+  const dd = diemDenCuaThan(body);
+  if (!dd.ok) return dd;
+  return { ok: true, value: { code: body.code, ...c.value, ...(dd.value !== undefined ? { diemDen: dd.value } : {}) } };
 }
 
 export function validateLocationUpdate(body: Record<string, unknown> | null): Result<LocationUpdate> {
@@ -85,5 +101,13 @@ export function validateLocationUpdate(body: Record<string, unknown> | null): Re
     else if (typeof z === "string" && MA_VUNG_RE.test(z)) zoneCode = z;
     else return fail("Khu vực đón không hợp lệ.");
   }
-  return { ok: true, value: { ...c.value, active: body.active, expectedUpdatedAt: body.expectedUpdatedAt, ...(quickPickOrder !== undefined ? { quickPickOrder } : {}), ...(zoneCode !== undefined ? { zoneCode } : {}) } };
+  const dd = diemDenCuaThan(body);
+  if (!dd.ok) return dd;
+  return {
+    ok: true,
+    value: {
+      ...c.value, active: body.active, expectedUpdatedAt: body.expectedUpdatedAt, ...(quickPickOrder !== undefined ? { quickPickOrder } : {}), ...(zoneCode !== undefined ? { zoneCode } : {}),
+      ...(dd.value !== undefined ? { diemDen: dd.value } : {}),
+    },
+  };
 }

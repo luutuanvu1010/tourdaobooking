@@ -18,9 +18,11 @@ import {
 import { soNguoiChang, tongKhach } from "../../shared/so-nguoi-chang";
 import { laLyDoThayChang, type LyDoThayChang } from "../../shared/thay-chang";
 import {
-  activeLocations, dichVuTatDuaDon, legById, passengerRowsByOrders, servicePaxByIds, servicePaxByOrder, type LegFields, type OPhuGhi, type PassengerRow,
+  activeLocations, diemDenTheoDichVu, dichVuTatDuaDon, legById, passengerRowsByOrders, servicePaxByIds, servicePaxByOrder, type LegFields, type OPhuGhi, type PassengerRow,
 } from "./chang-hanh-khach-repo";
 import { applyAdjustmentToOrder, effectiveMoney } from "./money-adjustment";
+import { diemDenCoThat, diemDenDangBat, diemDenMacDinh } from "../locations";
+import { CAU_DIEM_DEN_CHUA_NHAN_DON, CAU_DIEM_DEN_KHONG_CO } from "../../shared/diem-den";
 import { KHONG_PHI, doiTayTuDong, luotDauVao, phiDuaDonDto, phiNhapMay, tomTatTuDongDaLuu, type DichVuChoPhi, type DoiTayLuu, type PhiNhap, type TomTatPhi } from "./phi-don-don";
 import type { MucChon } from "../../shared/phi-don-chon";
 import type { LyDoThieuPhiDonDto, PhiDuaDonDto } from "../../shared/contracts";
@@ -48,11 +50,12 @@ export interface OrderValidationContext extends ServiceContext {
  * Ngữ cảnh cho `validateOrder`: toàn bộ danh mục hiệu lực (~vài chục dòng, kể cả dịch vụ đang ẩn — có cờ `visible`) và, khi SỬA một đơn,
  * các dịch vụ đã lưu của đơn đó (để giữ bản chụp cho nháp cũ, và để so "giữ nguyên" dịch vụ nhập tay cũ — `manualFreezeViolation`).
  */
-export async function validationContext(db: D1Database, orderId: string | null): Promise<OrderValidationContext> {
-  const [catalog, stored, paxRows] = await Promise.all([
+export async function validationContext(db: D1Database, orderId: string | null, diemDenCuaDon: string): Promise<OrderValidationContext> {
+  const [catalog, stored, paxRows, diemDenCuaDichVu] = await Promise.all([
     danhMucConSong(db), // ADR-0238 Phần 3 (Task 2): dịch vụ ở Thùng rác như mã không có (vốn đã ngừng bán ⇒ cùng câu «đã ngừng bán hoặc không còn»); nháp cũ giữ bản chụp (Q11) trước lần tra này
     orderId ? getStoredServices(db, orderId) : Promise.resolve([]),
     orderId ? passengerRowsByOrders(db, [orderId]) : Promise.resolve([]),
+    diemDenTheoDichVu(db), // ADR-0253 Đ2.5: luật «một đơn một điểm đến» luôn chạy ở đường thật
   ]);
   // ADR-0229 Đ2, Đ6: mọi quy tắc giá mùa vụ chưa kết thúc (số ít) + quy tắc các dòng của đơn đã chụp (kể cả đã kết thúc), nhóm hiện hành của từng mã.
   const muaVu = await giaMuaVuChoDon(db, { tuNgay: TU_NGAY_MOI_QUY_TAC, ids: maQuyTacDaChup(stored) });
@@ -64,7 +67,22 @@ export async function validationContext(db: D1Database, orderId: string | null):
     storedTrips: new Map(stored.map((s) => [s.id, { departDate: s.trip.departDate, legs: s.legs }] as const)),
     storedPassengerIds: new Set(paxRows.filter((p) => !p.voided).map((p) => p.id)),
     today: vnToday(new Date()),
+    diemDenCuaDichVu,
+    diemDenCuaDon,
   };
+}
+
+/**
+ * ADR-0253 Đ1.5, Đ2.5: điểm đến của LỆNH lập / sửa nháp / tính thử. `gui` = mã thân gửi (đã qua `docDiemDen`), null = vắng. Lập (`dangLuu` null): vắng ⇒ mặc định; mã phải có thật
+ * VÀ đang bật («Điểm đến này chưa nhận đơn.»). Sửa nháp (`dangLuu` = mã đang lưu): vắng hoặc gửi trùng ⇒ giữ (kể cả điểm đến đã tắt — đơn có sẵn chạy tiếp tới xong); gửi mã KHÁC ⇒
+ * như lập (đổi sang điểm đến đang tắt bị từ chối — chọn chặt hơn, kế hoạch không nói). `doi` = lệnh đặt điểm đến mới cho đơn (lập, hoặc nháp đổi).
+ */
+export async function diemDenChoLenh(db: D1Database, gui: string | null, dangLuu: string | null): Promise<{ ok: true; ma: string; doi: boolean } | { ok: false; message: string }> {
+  if (dangLuu !== null && (gui === null || gui === dangLuu)) return { ok: true, ma: dangLuu, doi: false };
+  if (gui === null) return { ok: true, ma: await diemDenMacDinh(db), doi: true };
+  if (!(await diemDenCoThat(db, gui))) return { ok: false, message: CAU_DIEM_DEN_KHONG_CO };
+  if (!(await diemDenDangBat(db, gui))) return { ok: false, message: CAU_DIEM_DEN_CHUA_NHAN_DON };
+  return { ok: true, ma: gui, doi: true };
 }
 
 const sameFields = (a: LegFields, b: LegFields): boolean =>

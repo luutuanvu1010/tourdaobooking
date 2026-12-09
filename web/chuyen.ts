@@ -1112,7 +1112,7 @@ async function moThemDiem(opener: HTMLButtonElement): Promise<void> {
   opener.disabled = true;
   let ds: LuaChonThemDiem[];
   try {
-    ds = chonThemDiem(await api<LichChungResponse>(`/api/van-chuyen/lich?ngay=${c.ngayChay}`));
+    ds = chonThemDiem(await api<LichChungResponse>(`/api/van-chuyen/lich?ngay=${c.ngayChay}`), c.diemDen); // ADR-0253: chỉ chặng cùng điểm đến với chuyến
   } catch (e) {
     xong(dai("danger", loiCua(e)));
     return;
@@ -1366,7 +1366,7 @@ async function moDoi(g: NhomKhach, opener: HTMLButtonElement): Promise<void> {
   } finally {
     opener.disabled = false;
   }
-  const ds = chuyenXepDuoc(lich).filter((x) => x.chuyen.id !== c.id);
+  const ds = chuyenXepDuoc(lich).filter((x) => x.chuyen.id !== c.id && x.chuyen.diemDen === c.diemDen); // ADR-0253: chuyến đích cùng điểm đến
   let den: string | null = null;
   const chon = ds.length
     ? nhomChon("ct-doi-chuyen", "Chuyến đích", ds.map((x) => ({ code: x.chuyen.id, nhan: x.nhan, phu: x.khoa ? "đang khoá" : undefined })), (id) => {

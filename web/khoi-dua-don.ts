@@ -37,6 +37,8 @@ export interface DiemChon {
   id: string;
   nhan: string;
   sanBay: boolean;
+  /** ADR-0253 Đ2.6: mã điểm đến của địa điểm — form xếp địa điểm cùng điểm đến của đơn lên trước (`uuTienDiemDen`), KHÔNG ẩn địa điểm khác. */
+  diemDen?: string;
 }
 
 export interface KhoiDuaDonOptions {

@@ -37,6 +37,8 @@ const TRANG_THANH_BEN_CU: readonly KhoaTrang[] = [
   "caiDatLapDon",
   // Dữ liệu đã xoá, tên cũ «Thùng rác» (ADR-0238 Đ6, ADR-0240 Đ4): ô data.restore, chỉ Toàn quyền — nhóm Thiết lập › Tài khoản & an toàn.
   "thungRac",
+  // Điểm đến (ADR-0253 Đ1.4, chủ duyệt 9/12/2026): ô settings.ops, chỉ Quản trị hệ thống — nhóm Thiết lập › Hệ thống.
+  "diemDen",
 ];
 const holder = (permissions: readonly PermissionCode[]) => ({ id: "x", permissions });
 

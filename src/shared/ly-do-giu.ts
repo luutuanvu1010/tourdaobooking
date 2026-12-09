@@ -39,6 +39,8 @@ export const MA_GIU = {
   NGUOI_DA_O_CHUYEN_KHAC: { loiNhan: "Khách này đang ở một chuyến khác", aiXuLy: "VAN_PHONG" },
   KHACH_KHONG_THUOC_DON: { loiNhan: "Khách không thuộc đơn của lượt đưa đón", aiXuLy: "VAN_PHONG" },
   CHANG_KHONG_HOP_LE: { loiNhan: "Lượt đưa đón chưa xếp được: đơn chưa xác nhận, đã huỷ hoặc lượt đã bỏ", aiXuLy: "VAN_PHONG" },
+  // ADR-0253 Đ2.5: «một chuyến một điểm đến» — chặng của đơn thuộc điểm đến khác điểm đến của chuyến (xếp, thêm khi xe đang chạy, đổi chuyến). Chỉ là lý do CHẶN lệnh, không bao giờ là lý do giữ.
+  DIEM_DEN_KHAC: { loiNhan: "Chuyến này thuộc điểm đến khác.", aiXuLy: "VAN_PHONG" },
   DON_DA_HUY: { loiNhan: "Có đơn đã huỷ còn khách trên chuyến", aiXuLy: "VAN_PHONG" },
   CHANG_DA_DONG: { loiNhan: "Có lượt đưa đón đã bỏ còn khách trên chuyến", aiXuLy: "VAN_PHONG" },
   CHUA_CO_GIO: { loiNhan: "Lượt đưa đón chưa chốt giờ đón", aiXuLy: "VAN_PHONG" },

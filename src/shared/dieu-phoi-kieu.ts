@@ -238,6 +238,8 @@ export interface ChangVao {
   legId: string;
   orderId: string;
   orderCode: string;
+  /** ADR-0253 Đ2.5: mã điểm đến CHỤP trên đơn của chặng — phải trùng điểm đến của chuyến khi xếp (`kiemXep`). */
+  diemDen: string;
   chieu: "OUT" | "RETURN";
   /** Ngày đón dân sự giờ VN "YYYY-MM-DD" — trống chỉ ở đơn nháp chưa có ngày. */
   ngayDon: string | null;

@@ -38,7 +38,10 @@ function dungTruoc(): DatabaseSync {
   // Trừ 0202 (tiền là số nguyên đồng): đặt trigger kiểu số trên `prc_commission_rule` và trên hai bảng của 0116 (`prc_commission_rule_pax`, `ord_service_terms_pax`, không áp ở đây) —
   // production luôn áp SAU 0097 (cùng lẽ với 0198); áp trước thì 0097 dựng lại bảng mức làm mất trigger. Câu R-TIEN-1 đọc cột tiền của hai bảng đó: bảng / view đứng thay bên dưới có đủ cột.
   for (const f of files.filter((x) => x !== FILE && !x.endsWith("_chiet_khau_theo_loai_khach.sql") && !x.endsWith("_sua_muc_huy_thay.sql") && !x.endsWith("_thung_rac_ho_so_tai_khoan.sql")
-    && !x.endsWith("_thung_rac_cau_hinh.sql") && !x.endsWith("_danh_muc_nguon_nen_tang.sql") && !x.endsWith("_tien_la_so_nguyen.sql"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
+    && !x.endsWith("_thung_rac_cau_hinh.sql") && !x.endsWith("_danh_muc_nguon_nen_tang.sql") && !x.endsWith("_tien_la_so_nguyen.sql")
+    // Trừ 0221 (ADR-0256): dựng lại `dk_submission_org` bằng ALTER … RENAME — SQLite đọc lại MỌI trigger lúc đổi tên, mà ở CSDL này trigger của 0203 trỏ view Thùng rác của 0198 (không áp
+    // ở đây) ⇒ lỗi giả. Production luôn áp 0221 sau 0097 và có đủ 0198; dữ liệu đăng ký không liên quan bài này.
+    && !x.endsWith("_so_gpkd_chon_duoc_bat_buoc.sql"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
   // Kiểm định kỳ (scripts/audit-checks.mjs) nay đọc ba số theo loại của bản chụp (ADR-0133): bảng rỗng, không khoá/trigger — để câu SQL chạy được ở trạng thái trước 0097 (0116 không áp ở đây).
   db.exec("CREATE TABLE ord_service_terms_pax (terms_id TEXT, adult_amount INTEGER, child_amount INTEGER, senior_amount INTEGER)");
   // Kiểm R-STF-XOA-2, R-STF-DAXOA-* đọc view `v_stf_staff_trash` của 0198 (không áp ở đây): view rỗng cùng tên cột — trước 0097 chưa có tài khoản nào ở Thùng rác, tập rỗng là đúng trạng thái
