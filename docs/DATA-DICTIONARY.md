@@ -23,6 +23,7 @@
 | `v_aud_tu_ghi` | view công bố | cột: id, order_id, staff_id, action, created_at |
 | `v_aud_order_change` | view công bố | cột: id, order_id, staff_id, action, detail, created_at, leg_id |
 | `v_aud_order_cmd` | view công bố | cột: id, order_id, action |
+| `v_aud_phi_don_cmd` | view công bố | cột: id, order_id, action |
 | `v_aud_order_ban_hang` | view công bố | cột: id, order_id |
 
 ## auth

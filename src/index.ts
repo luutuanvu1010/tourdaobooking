@@ -22,7 +22,7 @@ import { accountsModule } from "./modules/accounts";
 import { auditModule, auditStatement, auditToChucStatement, soatTienHangNgay } from "./modules/audit";
 import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAttempts, currentStaff, reserveAttempts } from "./modules/auth";
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
-import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
+import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
 import { receiptModule } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
@@ -740,6 +740,8 @@ const APP_OPTIONS: AppOptions = {
     daThuCuaDon: (env, id) => daThuCuaDon(env.DB, id),
     // KHÁCH ĐẶT CỌC TRƯỚC (ADR-0159 Đ1 mục 3; ADR-0024 đ4): `orders` không đọc, không ghi bảng bil_ — billing dựng câu, lô xác nhận của `orders` chạy chung.
     cauCocKhiXacNhan: (env, i) => cauDatCocKhiXacNhan(env.DB, i),
+    // PHÍ ĐƯA ĐÓN BÊN ĐẶT TRẢ (ADR-0251 Q2.2): dòng PHI_DUA_DON của bốn lệnh làm phí đổi — billing dựng câu, lô của orders chạy chung.
+    cauPhiDonTrenSo: (env, i) => cauPhiDonTrenSo(env.DB, i),
     // TRẢ SAU THEO HẠN MỨC (ADR-0168): `orders` không import `billing` — gốc lắp ráp tiêm cổng hạn mức, câu gác phiên bản và hạn trả / nợ của một đơn.
     // ADR-0230 Đ1: đơn kèm mã dịch vụ ⇒ gốc lắp ráp dựng dòng xét «Trả sau theo dịch vụ» từ danh mục ĐÃ GỘP của catalog (billing không import catalog). Danh mục không đọc được ⇒
     // coi như không đủ điều kiện (phía an toàn về tiền); riêng đơn đã chụp loại SERVICE thì trả null (cổng chặn 503, không đoán «hết đủ điều kiện»).

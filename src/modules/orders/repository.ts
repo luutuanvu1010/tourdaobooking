@@ -20,6 +20,7 @@ import type { PaxCode, PaxCounts } from "../../shared/order-lines";
 import { addDays, vnLocalToIso, vnToday } from "../../shared/vn-date";
 import { effectiveMoney, isAdjustmentSeqCollision, parseAdjustmentAfter, tienHieuLuc, type AdjustmentEntry, type DongPhiTien, type SubtotalServiceInput } from "./money-adjustment";
 import { dauCuaDon, docDau, phiThuocBenDat, phiTrongPhaiThuTheoCo } from "../../shared/phi-ben-dat";
+import type { CauPhiSo } from "../../shared/phi-don-so-kieu";
 import type { PoolSourceOrder, PoolSourceService } from "./pool";
 import type { FrozenLine } from "./price-guards";
 import { NHAN_THAN_CU, type LoaiThanCu } from "./than-cu";
@@ -1268,9 +1269,9 @@ const moTaLoiKhai = (n: number | null): string | null => (n !== null && n > 0 ? 
  */
 export async function confirmOrder(
   db: D1Database, id: string, staffId: string, today: string, prevUpdatedAt: string, nguongMoc: string, detail: string | undefined,
-  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon,
+  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon, phiSo: CauPhiSo,
 ): Promise<boolean> {
-  const xn = soanXacNhan(db, id, staffId, today, prevUpdatedAt, nguongMoc, detail, alsoConfirm, coc, traSau, phiDon);
+  const xn = soanXacNhan(db, id, staffId, today, prevUpdatedAt, nguongMoc, detail, alsoConfirm, coc, traSau, phiDon, phiSo);
   return daXacNhan(await db.batch(xn.cau), xn.chiSoXacNhan);
 }
 
@@ -1294,7 +1295,10 @@ export type KemPhiDon = (prevUpdatedAt: string) => D1PreparedStatement[];
  */
 export function soanXacNhan(
   db: D1Database, id: string, staffId: string, today: string, prevUpdatedAt: string, nguongMoc: string, detail: string | undefined,
-  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon, opts?: { auditId?: string; yeuCauId?: string; chanChuaGio?: boolean },
+  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon,
+  /** ADR-0251 Q2.2: BẮT BUỘC — câu dòng «Phí đưa đón» trên sổ, chỉ lấy từ `phiSoChoLenh` (xac-nhan-chung.ts; bài src/phi-don-so-noi-goi.test.ts). */
+  phiSo: CauPhiSo,
+  opts?: { auditId?: string; yeuCauId?: string; chanChuaGio?: boolean },
 ): { at: string; cau: D1PreparedStatement[]; auditId: string; chiSoXacNhan: number } {
   const at = nextStamp(prevUpdatedAt);
   const { from, to } = confirmWindow(today);
@@ -1317,6 +1321,8 @@ export function soanXacNhan(
       ...coc({ at, auditId }),
       // ADR-0168 Đ2 mục 3, 4, 7: đơn Trả sau — câu gác phiên bản của bên đặt (sai phiên bản ⇒ trigger huỷ CẢ lô) và ghi hạn trả; đơn Trả trước: không câu nào. Cũng đứng cuối để chỉ số câu đổi trạng thái không đổi.
       ...traSau({ at, auditId }),
+      // ADR-0251 Q2.1: dòng phí bên đặt nợ Công ty — gác bằng id nhật ký `confirmed` của chính lô (phiếu chỉ chèn khi dòng đó đã ghi); đứng cuối nên chỉ số câu đổi trạng thái không đổi.
+      ...phiSo({ at, auditId }),
       // Đợt C, Task 4: câu CHỐT — chỉ khi lô có câu phí (đơn phí chưa áp chạy y như trước). Đứng CUỐI: xem chú thích hàm.
       ...(cauPhi.length > 0 ? [chotLoPhiDon(db, id)] : []),
     ],
@@ -1336,7 +1342,10 @@ export const daXacNhan = (kq: readonly D1Result[], chiSoXacNhan: number): boolea
  * `qua` BẮT BUỘC (kế hoạch 2026-11-05 Task 2): chỉ `congHuyTraSau` tạo được — quên cổng Trả sau thì typecheck đỏ (chặn nhầm, không chặn ép kiểu `as` cố ý).
  */
 export function soanHuyDon(
-  db: D1Database, id: string, staffId: string, from: OrderStatus, prevUpdatedAt: string, lyDo: LyDoHuy, qua: QuaCongHuy, opts?: { action?: AuditAction; detail?: string },
+  db: D1Database, id: string, staffId: string, from: OrderStatus, prevUpdatedAt: string, lyDo: LyDoHuy, qua: QuaCongHuy,
+  /** ADR-0251 Q2.1: BẮT BUỘC — dòng bù phí đưa đón về 0, chỉ lấy từ `phiSoChoLenh`. Câu cuối của nó có changes() = 1 ⟺ huỷ thắng (gác bằng nhật ký), nên câu chuyến nối sau không gãy. */
+  phiSo: CauPhiSo,
+  opts?: { action?: AuditAction; detail?: string },
 ): { auditId: string; cau: D1PreparedStatement[]; thang: (kq: readonly D1Result[]) => boolean } {
   const at = nextStamp(prevUpdatedAt);
   const auditId = crypto.randomUUID();
@@ -1352,6 +1361,7 @@ export function soanHuyDon(
       ...gac,
       ...huy,
       auditStatement(db, { id: auditId, orderId: id, staffId, action: opts?.action ?? "cancelled", at, detail: opts?.detail ?? nhan }, "changes() > 0"),
+      ...phiSo({ at, auditId }),
     ],
     // Lô huỷ đã thắng ⇔ câu đổi trạng thái (sau câu gác, dòng lý do và — nháp — câu khép dòng chờ) đổi một dòng.
     thang: (kq) => (kq[iDoiTrangThai]?.meta.changes ?? 0) > 0,
@@ -1583,9 +1593,13 @@ export function insertMoneyAdjustment(
  * stale; cả lô huỷ nên không câu chuyến nào chạy); lỗi khác ném tiếp (nơi gọi thử `dichLoi` của máy đồng bộ trước; trigger 0044 "Đã giao" được router đổi
  * thành 409 câu cố định).
  */
-export async function chayLoSuaSoKhach(db: D1Database, lo: readonly D1PreparedStatement[]): Promise<D1Result[] | null> {
+export async function chayLoSuaSoKhach(
+  db: D1Database, lo: readonly D1PreparedStatement[],
+  /** ADR-0251 Q2.1: BẮT BUỘC — dòng phần chênh phí đưa đón, chỉ lấy từ `phiSoChoLenh`; gác bằng id nhật ký của dòng điều chỉnh. Nối CUỐI lô: chỉ số câu đơn và câu chuyến không đổi. */
+  phiSo: CauPhiSo, auditId: string,
+): Promise<D1Result[] | null> {
   try {
-    return await db.batch([...lo]);
+    return await db.batch([...lo, ...phiSo({ at: new Date().toISOString(), auditId })]);
   } catch (e) {
     if (isAdjustmentSeqCollision(e)) return null;
     throw e;
@@ -1832,6 +1846,8 @@ export async function changeBooker(
   detail: string,
   /** Kế hoạch 2026-11-05 Task 2: BẮT BUỘC, chỉ `congDoiBenDatTraSau` tạo được; câu gác của nó nối CUỐI lô. */
   qua: QuaCongDoiBen,
+  /** ADR-0251 Q2.1: BẮT BUỘC — dòng phí chuyển từ bên đặt cũ sang bên mới (đơn dấu 1), chỉ lấy từ `phiSoChoLenh`; gác bằng id nhật ký `booker_changed` của chính lô. */
+  phiSo: CauPhiSo,
   alsoChange?: (at: string) => D1PreparedStatement[],
   /** ADR-0213 PF10 (Task 11): bên đặt ĐỔI THẬT ⇒ xoá tư cách (cả hai cột, cùng câu — trigger `orders_acting_immutable` chỉ cho về NULL cả hai). Đơn thành đơn thường (luật hôm nay).
    * Nhật ký `booker_changed` đứng SAU câu này nên không mang tổ chức. */
@@ -1843,6 +1859,7 @@ export async function changeBooker(
   const at = nextStamp(change.expectedUpdatedAt);
   // ADR-0225 Đ2 (đề xuất): đơn đã xác nhận mang dấu «chỉ thu hộ tiền mặt» ⇒ chụp lại theo bên đặt MỚI (cùng vế với câu xác nhận). Dấu NULL (nháp / đơn trước ngày áp) giữ NULL.
   const dau = booker.before.length + phiTruoc.length;
+  const auditId = crypto.randomUUID();
   const results = await db.batch([
     ...booker.before,
     ...phiTruoc,
@@ -1853,12 +1870,15 @@ export async function changeBooker(
            partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL
              ELSE (company_collects_snapshot IS NOT NULL OR EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = ?)) END
          WHERE id = ? AND status IN ('draft', 'confirmed') AND updated_at = ? AND (? IS NULL OR ${BOOKER_VALUE} IS NOT NULL)
-           AND (COALESCE(transfer_fee_on_booker, 0) = 0 OR ${VE_BEN_DAT_HUONG("?")})`,
+           AND (COALESCE(transfer_fee_on_booker, 0) = 0 OR ${VE_BEN_DAT_HUONG("?")}
+                OR NOT EXISTS (SELECT 1 FROM order_item i WHERE i.order_id = orders.id AND i.line_kind = 'TRANSFER_FEE' AND i.line_total > 0))`,
       )
-      // ADR-0251 Q1.4: vế cuối — đơn dấu 1 chỉ đổi sang bên đặt cũng là đối tác được hưởng (route đã báo 409 trước; vế này canh lần đổi vai chen giữa). Dấu không đổi ở đây.
+      // ADR-0251 Q1.4 (hẹp theo B4-R10): vế cuối — đơn dấu 1 CÓ dòng phí đưa đón chỉ đổi sang bên đặt cũng là đối tác được hưởng (route đã báo 409 trước; vế này canh lần đổi vai
+      // chen giữa). Đơn dấu 1 không có phí đổi được như trước. Dấu không đổi ở đây.
       .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId, booker.partyId),
-    auditStatement(db, { orderId, staffId, action: "booker_changed", at, detail }, "changes() > 0"),
+    auditStatement(db, { id: auditId, orderId, staffId, action: "booker_changed", at, detail }, "changes() > 0"),
     ...(alsoChange?.(at) ?? []),
+    ...phiSo({ at, auditId }),
     ...qua.kem(at),
   ]);
   return (results[dau]!.meta.changes ?? 0) > 0;

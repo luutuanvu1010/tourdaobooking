@@ -1304,6 +1304,7 @@ export { cauChanXoaDonCoTien, donDaCoDongTien } from "./repository"; // + câu g
 export { tienCuaTapDeXoa, type TienCuaTapDeXoa } from "./xoa-ho-so";
 
 export { cauDatCocKhiXacNhan, chanKhaiCocLai, tienDonVe } from "./dat-coc";
+export { cauPhiDonTrenSo } from "./phi-don-so"; // ADR-0251 Q2: gốc lắp ráp tiêm vào bốn lô của orders
 // Trả sau theo hạn mức (ADR-0168): hàm công bố cho gốc lắp ráp tiêm vào `ctx` của orders / ve-dien-tu (orders không import billing).
 export { cauGacPhienBan, cauTangPhienBan, hanMucHieuLuc, kiemTraSau, maDonTraSauDaXacNhan, noCuaBenDat, traSauCuaDon } from "./tra-sau";
 export { nhacHanTraSau, nhacHanTraSauAnToan } from "./tra-sau-nhac";

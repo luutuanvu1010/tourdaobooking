@@ -661,6 +661,8 @@ export interface PhiDonXacNhan {
   tongGomPhi: number;
   /** ADR-0251 Q1.1: dấu câu xác nhận SẼ ghi (cùng vị từ `VE_BEN_DAT_HUONG` với `ORDER_CONFIRM`; vai đổi chen giữa ⇒ trigger khớp tạm tính huỷ lô). */
   dauSeGhi: 0 | 1;
+  /** ADR-0251 Q2.1: phí đưa đón hiện hành của đơn sau lô (Σ dòng phí tìm được; phí chưa áp ⇒ 0) — số bên đặt nợ Công ty trên sổ khi `dauSeGhi` = 1. */
+  phiGhiSo: number;
   /** Kết quả từng lượt có phí (khoá = id chặng) — cho nhật ký xác nhận. */
   chiTiet: ReadonlyMap<string, import("./phi-don-don").KetQuaCoPhi>;
   cauLenh: KemPhiDon;
@@ -686,7 +688,7 @@ export async function chuanBiPhiDonXacNhan(
   const phi = await tinhPhiNhap(db, dv, { bookerPartyId: don.bookerPartyId, doiTay, ngay });
   const coDongCu = (don.phiDuaDon?.dong.length ?? 0) > 0;
   const dauSeGhi = dauKhiXacNhan(don.bookerLaDoiTac);
-  if (!phi.apDung && !coDongCu) return { apDung: false, thieu: [], subtotalMoi: don.subtotal, totalMoi: don.total, tongGomPhi: don.total, dauSeGhi, chiTiet: new Map(), cauLenh: () => [] };
+  if (!phi.apDung && !coDongCu) return { apDung: false, thieu: [], subtotalMoi: don.subtotal, totalMoi: don.total, tongGomPhi: don.total, dauSeGhi, phiGhiSo: 0, chiTiet: new Map(), cauLenh: () => [] };
   const tongDichVu = don.services.reduce((t, s) => t + s.items.reduce((u, i) => u + i.lineTotal, 0), 0);
   // ADR-0251 Q1.3: tổng tính lại theo ĐÚNG dấu sẽ ghi — nháp cũ còn lưu tổng gồm phí cũng được viết lại trong lô.
   const phiKhach = phiTrongPhaiThu({ dau: dauSeGhi, benDatLaDoiTac: don.bookerLaDoiTac }, phi.tong);
@@ -696,7 +698,7 @@ export async function chuanBiPhiDonXacNhan(
   const thieu = phi.thieu.map((t) => ({ legKey: t.legKey, direction: t.direction, tenDichVu: t.tenDichVu, lyDo: t.lyDo }));
   const soDongDichVu = don.services.reduce((t, s) => t + s.items.length, 0);
   return {
-    apDung: phi.apDung, thieu, subtotalMoi, totalMoi, tongGomPhi, dauSeGhi, chiTiet: phi.chiTiet,
+    apDung: phi.apDung, thieu, subtotalMoi, totalMoi, tongGomPhi, dauSeGhi, phiGhiSo: phi.apDung ? phi.tong : 0, chiTiet: phi.chiTiet,
     cauLenh: (moc) => [
       ...cauPhiNhap(db, don.id, phi, { orderId: don.id, mocDon: moc, legId: null, mocChang: null }, new Set(), soDongDichVu).truoc,
       cauTienXacNhanPhi(db, don.id, moc, { subtotal: subtotalMoi, total: totalMoi }),

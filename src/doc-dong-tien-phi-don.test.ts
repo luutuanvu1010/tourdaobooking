@@ -20,12 +20,13 @@ const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 type Cach = "TINH_VAO" | "LUAT_RIENG" | "BO_RA" | "BO_QUA";
 const DA_RA: Record<string, { soCho: number; cach: Cach[]; lyDo: string }> = {
   "src/modules/orders/repository.ts": {
-    soCho: 5,
-    cach: ["BO_RA", "BO_QUA"],
+    soCho: 6,
+    cach: ["BO_RA", "BO_QUA", "LUAT_RIENG"],
     lyDo:
       "ITEM_SELECT (findOrder): groupItems chỉ lấy dòng SERVICE vào nhóm dịch vụ, dòng phí đọc riêng bằng fee_rows_by_order vào OrderDto.phiDuaDon (Ruling R3); " +
       "câu dòng tiền của getServicesForSubtotal: buildSubtotalServices bỏ dòng phí, phần phí đọc riêng bằng getPhiChoHieuLuc (fee_money_many) rồi cộng ở tienHieuLuc / computeEffectiveMoney; " +
-      "kiểu WriteTable, câu chèn dòng dịch vụ và câu xoá dòng của ĐƠN NHÁP lúc lưu nháp (ghi, không đọc tiền — xoá cả dòng phí dự kiến rồi chèn lại, Task 3).",
+      "kiểu WriteTable, câu chèn dòng dịch vụ và câu xoá dòng của ĐƠN NHÁP lúc lưu nháp (ghi, không đọc tiền — xoá cả dòng phí dự kiến rồi chèn lại, Task 3); " +
+      "vế gác của changeBooker (ADR-0251 Q1.4 hẹp theo B4-R10): đơn dấu 1 còn dòng TRANSFER_FEE > 0 chỉ đổi sang đối tác được hưởng — chỉ hỏi CÓ dòng phí, không cộng tiền.",
   },
   "src/modules/orders/chang-hanh-khach-repo.ts": {
     soCho: 6,

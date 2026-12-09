@@ -156,3 +156,20 @@ test("trần hoàn tiền cho khách của người đang giữ KHÔNG đếm d�
   const sau = moSau();
   assert.throws(thu(sau, ctCua(sau)), /refund_exceeds_held:/);
 });
+
+test("view v_aud_phi_don_cmd (Task 4, gác phiếu PHI_DUA_DON): đúng 3 cột, đúng SÁU hành động của bốn lệnh làm phí đổi, chỉ dòng có đơn; không nới v_aud_order_event / v_aud_order_cmd", () => {
+  const db = moSau();
+  const cot = (db.prepare("SELECT name FROM pragma_table_info('v_aud_phi_don_cmd')").all() as { name: string }[]).map((r) => r.name);
+  assert.deepEqual(cot, ["id", "order_id", "action"]);
+  const HANH_DONG = ["booker_changed", "cancelled", "confirmed", "order_cancelled_by_field", "order_money_adjusted", "order_money_adjusted_by_field"];
+  let i = 0;
+  for (const a of [...HANH_DONG, "updated", "trip_updated", "booker_changed_khac"]) {
+    run(db, "INSERT INTO audit_log (id, staff_id, action, target_type, target_id, order_id, created_at) VALUES (?, 's1', ?, 'order', 'o1', 'o1', ?)", `a${i++}`, a, AT);
+  }
+  run(db, "INSERT INTO audit_log (id, staff_id, action, target_type, target_id, order_id, created_at) VALUES ('khong-don', 's1', 'confirmed', 'system', 'x', NULL, ?)", AT);
+  const thay = (db.prepare("SELECT action FROM v_aud_phi_don_cmd ORDER BY action").all() as { action: string }[]).map((r) => r.action);
+  assert.deepEqual(thay, HANH_DONG);
+  const sql = (ten: string) => String(one(db, "SELECT sql FROM sqlite_master WHERE type = 'view' AND name = ?", ten).sql);
+  assert.doesNotMatch(sql("v_aud_order_event"), /booker_changed/);
+  assert.doesNotMatch(sql("v_aud_order_cmd"), /booker_changed|confirmed/);
+});

@@ -29,6 +29,7 @@ import { checkinDichVuChoPhep } from "./checkin-dich-vu-route";
 import { KHONG_COC, findOrder, getMeta, getStoredServices, type KemCoc } from "./repository";
 import { CAU_VUOT_TONG, vuotTong } from "../../shared/dat-coc-truoc";
 import type { CauCocXacNhan, VaoCauCoc } from "../../shared/dat-coc-kieu";
+import { KHONG_PHI_SO, type CauPhiSo, type KetQuaPhiSo, type VaoPhiSo } from "../../shared/phi-don-so-kieu";
 import { viPhamGiaDanhMuc, viPhamTranGiamGia } from "./price-guards";
 import { cauChupChuoi, kemTangMuaVu, tangMuaVuTheoDichVu } from "./thuong-mai-repo";
 import { donChoTran, dongGhiTuChup, moTaChup } from "./thuong-mai";
@@ -374,6 +375,26 @@ export async function cocChoXacNhan(
   }
   if (!kq) return ROI();
   return kq.ok ? { coc: kq.cau } : { loi: error(kq.status, kq.code, kq.message) };
+}
+
+/**
+ * ADR-0251 Q2.2: câu dòng «Phí đưa đón» trên sổ cho lô của MỘT trong bốn lệnh làm phí đổi (xác nhận, sửa số khách, huỷ, đổi khách) — MỘT hàm cho mọi nơi gọi (bài
+ * src/phi-don-so-noi-goi.test.ts). `luatMoi` = đơn mang (hoặc lô xác nhận sẽ ghi) dấu 1; sai ⇒ không câu nào, không hỏi hàm tiêm (đơn luật cũ / nháp chạy y như trước).
+ * Gốc lắp ráp không tiêm, hoặc hàm dựng ném lỗi ⇒ 503: lệnh KHÔNG chạy (đoán «không có phí» là mất khoản bên đặt nợ âm thầm). Billing từ chối ⇒ đúng mã của billing.
+ */
+export async function phiSoChoLenh(
+  cauPhi: (i: VaoPhiSo) => Promise<KetQuaPhiSo | null>, i: VaoPhiSo, luatMoi: boolean,
+): Promise<{ loi: Response } | { cau: CauPhiSo }> {
+  if (!luatMoi) return { cau: KHONG_PHI_SO };
+  const ROI = () => ({ loi: error(503, "phi_don_so_chua_dung_duoc", "Chưa ghi được phí đưa đón lên sổ nên lệnh chưa chạy — báo người phụ trách hệ thống.") });
+  let kq: KetQuaPhiSo | null;
+  try {
+    kq = await cauPhi(i);
+  } catch {
+    return ROI();
+  }
+  if (!kq) return ROI();
+  return kq.ok ? { cau: kq.cau } : { loi: error(kq.status, kq.code, kq.message) };
 }
 
 /**

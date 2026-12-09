@@ -17,7 +17,8 @@ import { cauChoDoiTacThanhToan } from "../../shared/tra-sau.ts";
 export type ReceiptKind = "CUSTOMER_PAYMENT" | "CUSTOMER_REFUND";
 export type CollectorRole = "COMPANY" | "STAFF" | "BOOKER" | "SUPPLIER" | "UNKNOWN";
 /** Loại dòng nợ (`bil_debt_kind`). Ba loại thương mại của phiếu «Đã giao» từ sổ đại lý đợt 2 (ADR-0079 điều 2, migration 0112). */
-export type DebtKind = "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION";
+/** ADR-0251 Q2: `PHI_DUA_DON` — khoản bên đặt nợ Công ty về phí đưa đón của đơn dấu 1; chỉ bốn lệnh của máy ghi (`billing/phi-don-so.ts`), không đường tay. */
+export type DebtKind = "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON";
 /**
  * Ba loại dòng THƯƠNG MẠI (sổ đại lý đợt 2, ADR-0079 điều 2). Chỉ thay đổi qua yêu cầu điều chỉnh có người thứ hai duyệt (ADR-0115): chờ «Đã giao» (Ruling R-P15) và
  * KHÔNG «Huỷ dòng sổ» riêng (`dao_dong` — BL-SDL2-DAO-DONG-TM, chủ chọn «Chặn» 19/10). MỘT nguồn cho cả `dieu-chinh.ts` lẫn `ghiDieuChinh`.
@@ -1089,3 +1090,35 @@ export function thuHoTienMat(i: { receipts: readonly (ReceiptRow & { method: str
       && (r.collectorPartyId === null || r.collectorPartyId !== i.bookerPartyId))
     .reduce((s, r) => s + r.amount, 0));
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// ADR-0251 Q2: dòng «Phí đưa đón» (PHI_DUA_DON) — luật thuần của `phi-don-so.ts` (bên đặt nợ Công ty phí đưa đón của đơn dấu 1).
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+type DongPhi = Pick<LineRow, "kind" | "debtorPartyId" | "creditorPartyId" | "amount">;
+
+/** Tổng ròng dòng PHI_DUA_DON của `partyId` với Công ty ở đơn: (bên đặt → Công ty) − (Công ty → bên đặt). */
+export function phiTrenSo(lines: readonly DongPhi[], partyId: string, congTyId: string): number {
+  return soDuCap(lines.filter((l) => l.kind === "PHI_DUA_DON"), partyId, congTyId);
+}
+
+/**
+ * Luật thuần: các dòng phải ghi để mỗi hồ sơ có dòng phí với Công ty về đúng đích — `benDat` ⇒ `phiMoi`, mọi hồ sơ khác ⇒ 0. Thứ tự cố định: hồ sơ cũ (theo thứ tự xuất hiện trên sổ)
+ * rồi bên đặt. Không dòng 0, không dòng âm.
+ */
+export function dongPhiCanGhi(lines: readonly DongPhi[], congTyId: string, benDat: string | null, phiMoi: number): { debtorPartyId: string; creditorPartyId: string; amount: number }[] {
+  const ben: string[] = [];
+  for (const l of lines) {
+    if (l.kind !== "PHI_DUA_DON") continue;
+    const p = l.debtorPartyId === congTyId ? l.creditorPartyId : l.creditorPartyId === congTyId ? l.debtorPartyId : null;
+    if (p !== null && !ben.includes(p)) ben.push(p);
+  }
+  if (benDat !== null && !ben.includes(benDat)) ben.push(benDat);
+  const out: { debtorPartyId: string; creditorPartyId: string; amount: number }[] = [];
+  for (const p of ben) {
+    const chenh = (p === benDat ? phiMoi : 0) - phiTrenSo(lines, p, congTyId);
+    if (chenh > 0) out.push({ debtorPartyId: p, creditorPartyId: congTyId, amount: chenh });
+    else if (chenh < 0) out.push({ debtorPartyId: congTyId, creditorPartyId: p, amount: -chenh });
+  }
+  return out;
+}
+

@@ -117,3 +117,10 @@ BEGIN SELECT RAISE(ABORT, 'refund_exceeds_held: số hoàn vượt số người
 
 -- 9. View công bố cho billing (khuôn v_ord_thu_ho_tien_mat của 0184): chỉ khoá + dấu.
 CREATE VIEW v_ord_phi_ben_dat AS SELECT id, transfer_fee_on_booker FROM orders;
+
+-- 10. View công bố của audit cho billing (ADR-0251 Q2.1, khuôn v_aud_order_cmd của 0089): phiếu «Phí đưa đón» chỉ chèn khi dòng nhật ký của CHÍNH lệnh làm phí đổi đã ghi.
+-- View hẹp RIÊNG — không nới v_aud_order_event (hộp thư) hay v_aud_order_cmd (cổng chuyến): hai tập đó có nghĩa khác, bài kiểm ghim từng tập.
+CREATE VIEW v_aud_phi_don_cmd AS
+  SELECT id, order_id, action FROM audit_log
+   WHERE order_id IS NOT NULL
+     AND action IN ('confirmed', 'cancelled', 'order_cancelled_by_field', 'order_money_adjusted', 'order_money_adjusted_by_field', 'booker_changed');
