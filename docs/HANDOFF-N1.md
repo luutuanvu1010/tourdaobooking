@@ -2,7 +2,55 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.79 ĐÃ LÊN PRODUCTION, kèm 3.78 (3.79: nút «Xoá» ở trang đơn của Quản trị hệ thống tự bỏ lượt quét, huỷ đơn rồi xoá trong một lần bấm, đơn có khoản thu thì máy không huỷ; 3.78: «tính thử hoa hồng» bản 1 của phiên khác, ADR-0243, lên cùng lần này) — không migration — triển khai 2026-12-08 10:51 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.82 ĐÃ LÊN PRODUCTION (ADR-0246: văn phòng làm thay đối tác không tự ghi được — xem «Phiếu công nợ với Tour Đảo», «Ghi đối tác đã chuyển tiền», Kế toán xác nhận một lần; migration `0204`)
+
+Chủ tự chạy `day-len -- claude/sharp-bun-b6902c` (chọn `c`) rồi `trien-khai` trong ô Terminal. Phiên điều phối bản 2 đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả: `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (lát E); kế hoạch và sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-ban-2-van-phong-lam-thay.md`, `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md` (mục «Bản 2»).
+
+- Ngày giờ: 2026-12-09 08:26 (giờ Việt Nam)
+- Commit: aaafad79b Tệp kết quả: ghi vòng kiểm độc lập 5 và bộ kiểm đủ trên 82c7faadd
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-09T01:24:30Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48203416372
+- Tệp luật đã đổi — lý do của chủ: Sửa câu đã cũ theo rà soát 08/12, không đổi nghĩa luật; chủ duyệt bằng lượt nhập này (CLAUDE.md; src/CLAUDE.md; web/CLAUDE.md)
+- Migration đã áp: 0204_khoan_nop_nguoi_nop_la_ben_dat.sql
+- Điểm khôi phục Time Travel trước khi áp: 00003e65-00000016-0000513c-0b6dec1cc174be3de08ac5d6c4a4ab49
+- Worker Version ID: 3fb9a913-1441-431c-afc7-77b0e85c70b3
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.82
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 19 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 8 phút 11 giây; so sánh và tóm tắt 0 phút 06 giây); trien-khai 0 phút 44 giây (cổng chỉ-đọc 0 phút 11 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 03 giây; deploy 0 phút 26 giây; kiểm sau deploy 0 phút 02 giây); TỔNG 9 phút 03 giây
+- **Đọc khối trên thế nào:** một lần `trien-khai` này mang HAI lượt nhập. Lượt của bản 2 đẩy `d8c8677b5` lên bản chính lúc khoảng 08:07 (lượt kiểm GitHub `…/actions/runs/48199555320`, xanh; lý do của chủ: «Thêm kịch bản thử khoan-nop-thay cho luồng văn phòng ghi thay (ADR-0246).» và «Thêm ADR-0246 đã duyệt 8/12 và dòng mục lục của nó.»). Ngay sau đó chủ nhập nhánh sửa câu cũ trong tệp luật (đỉnh `aaafad79b`, chỉ tài liệu và tệp luật), nên dòng «Commit», «Lượt kiểm», «Tệp luật đã đổi» và thời gian `day-len` trong khối là của lượt nhập sau cùng đó.
+- **Gì đổi:** đơn đối tác mà đối tác không tự ghi khoản nộp được (đơn không do chính tài khoản Đối tác đang hoạt động là bên đặt lập: bên đặt chưa có tài khoản, tài khoản đã ngưng, tổ chức, hoặc văn phòng lập giùm): Bán hàng lập hoặc đang phụ trách đơn, Kế toán, Quản trị hệ thống mở được phiếu công nợ của đơn và ghi thay «đối tác đã chuyển tiền» kèm ảnh biên lai; Kế toán khác người ghi xác nhận một lần cho cả khoản nộp lẫn khoản khách đã trả đối tác. Trigger mới: người nộp của mọi khoản nộp phải là bên đặt của đơn.
+- **Hoàn tác:** theo mục «Hoàn tác» của ADR-0246 — phát hành lại bản trước; trigger để nguyên (chỉ siết, đúng cả với mã cũ). Khoản ghi thay đang chờ thì bản trước vẫn từ chối được.
+- Trước khi nhập: trên nhánh đã gộp bản chính `8659d9c5c` (lần lưu `e8d67f84f`) typecheck 0 lỗi; `npm test` đủ bộ 11.702 bài, 0 đỏ; e2e 107/107. Kiểm độc lập hai lượt đạt (Cao 0, Trung 0) trên `88dea911c` và `32f756ee3`, trước hai lần gộp bản chính ngày 9/12; bốn phép sửa cố ý đều đỏ. Đánh giá giao diện ở khổ 390 và 1280.
+- Phiên điều phối tự kiểm (09/12 08:27): GET công khai `/api/auth/config` báo 3.82, bảo trì tắt.
+- **Chưa kiểm:** chủ hoặc nhân viên thật chưa bấm thử trên bản chạy thật (Bán hàng mở một đơn đối tác do chính mình lập, đã xác nhận ⇒ thẻ Thanh toán có nút mở phiếu công nợ, trong phiếu có nút «Ghi đối tác đã chuyển tiền»; Kế toán thấy dòng «Khách đã trả đối tác … ₫» trên «Xác nhận đã nhận»); chưa thử iPhone thật; vùng chạm bên trong phiếu chưa đo.
+- **Còn treo:** câu giải thích cho form ghi thay (chữ mới, chờ chủ chọn); dòng «còn … chưa nộp về công ty» bằng đúng hoa hồng hiện từ lúc xác nhận tới «Đã giao» (có sẵn từ ADR-0182, dễ bấm nhầm «Đã nộp về công ty»); lời khai ghi kèm khoản nộp được nhận ra bằng bốn trường trùng nhau, chưa có khoá nối — sửa mã quanh `ghiKhoanNop` phải giữ mốc `created_at` chung. Chi tiết: mục «Nợ» của sổ điều phối.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.81 ĐÃ LÊN PRODUCTION (ADR-0247: nút «Xoá» cho xe, giấy tờ của xe, giấy tờ của hồ sơ là người và là tổ chức, địa điểm; trang «Dữ liệu đã xoá» thêm các khối đó, khôi phục được; còn được dùng thì chưa xoá được) — migration 0202 và 0203 — triển khai 2026-12-09 06:46 giờ Việt Nam
+
+Chủ tự chạy `day-len -- claude/nut-xoa-xe-giay-to-dia-diem` (chọn `c`) rồi `trien-khai` trong ô Terminal của phiên thi công. Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. ADR-0247 chủ duyệt 2026-12-09, nguyên văn «Duyệt ADR-0247; cho phép xây trên HC-5.19, có ghi lý do.»; kế hoạch và kết quả kiểm: `docs/superpowers/plans/2026-12-08-nut-xoa-xe-giay-to-dia-diem.md`. Migration 0202 thuộc việc «ép tiền là số nguyên» của phiên khác: đã vào bản chính ở `ceba96f1d` nhưng không lên số phiên bản nên chưa có lần triển khai riêng; lần này áp cùng 0203. Bản 3.80 (phiên khác, 08/12) chưa có mục riêng trong tệp này lúc ghi.
+
+- Ngày giờ: 2026-12-09 06:46 (giờ Việt Nam)
+- Commit: 8659d9c5c ADR-0247 nút «Xoá» cho xe, giấy tờ, địa điểm: ghi lời duyệt của chủ dự án ngày 09/12
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-08T23:34:16Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48186709090
+- Đổi quy trình kiểm — lý do của chủ: Thêm bốn câu kiểm dữ liệu và kịch bản thử API cho nút Xoá xe, giấy tờ, địa điểm theo ADR-0247 (tệp điều khiển việc kiểm đổi: scripts/audit-checks.mjs; tệp điều khiển việc kiểm đổi: tests/e2e/danh-sach.mjs; tệp điều khiển việc kiểm đổi: tests/e2e/thoi-gian.json)
+- Tệp luật đã đổi — lý do của chủ: Thêm ADR-0247 nút Xoá xe, giấy tờ, địa điểm; chủ dự án duyệt ngày 9/12 (docs/adr/ADR-0247-nut-xoa-cho-xe-giay-to-va-dia-diem.md; docs/adr/README.md)
+- Migration đã áp: 0202_tien_la_so_nguyen.sql, 0203_thung_rac_van_hanh.sql
+- Điểm khôi phục Time Travel trước khi áp: 00003e54-00000002-0000513b-ca37cddf7d69e0b226612dc33cddec27
+- Worker Version ID: 1f275d7d-b9d8-4532-be5f-1461d584524c
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 1 cảnh báo)
+- Phiên bản: 3.81
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 06 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 7 phút 59 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 54 giây (cổng chỉ-đọc 0 phút 16 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 05 giây; deploy 0 phút 28 giây; kiểm sau deploy 0 phút 03 giây); TỔNG 9 phút 00 giây
+- Trước khi nhập: `npm test` đủ bộ trên nhánh đã gộp bản chính `ceba96f1d` (lần lưu `a603a2d06`) 11.673 bài, 0 đỏ, 4 todo; typecheck 0 lỗi; e2e 106/106. Sau lần ghi lời duyệt (chỉ tài liệu) chạy lại 16 tệp bài có đọc các tệp đã sửa, 535 bài xanh. Người kiểm độc lập: vòng 1 «đạt có điều kiện» (một Cao, hai Trung, đã sửa), vòng 2 «đạt» cho phần máy chủ (ở `7e211db3d`). Người chấm giao diện chấm năm màn: một phát hiện Nặng (nút «Xoá» giấy tờ ở Danh bạ tô đỏ đặc) đã sửa thành viền đỏ; chỗ sửa đó chưa qua người chấm lần hai. Lần gộp bản chính sáng 09/12 và lần ghi lời duyệt chỉ qua bộ kiểm, chưa qua người kiểm độc lập. Kịch bản Chrome ở `docs/evidence/2026-12-08-nut-xoa-van-hanh/`: kịch bản mới 7/7, bản chép `giay-to-nguoi-smoke` 7/7.
+- Phiên thi công tự kiểm (09/12 06:47): GET công khai `/api/auth/config` báo 3.81, bảo trì tắt; `/thung-rac` và `/js/xe-chi-tiet.js` trả 200; `GET /api/van-chuyen/xe` khi chưa đăng nhập trả 401. Trong bước kiểm dữ liệu của `trien-khai`, bốn câu `R-VH-XOA-1…4` và mọi câu `R-TIEN-1` đều ✓ trên D1 remote.
+- **Chưa kiểm:** chủ chưa bấm thử «Xoá», «Khôi phục» năm loại trên bản chạy thật; chưa thử iPhone thật; hộp «còn vướng» của giấy tờ và khối «Giấy tờ xe» khi có dòng chưa qua người chấm giao diện.
+- **Còn treo:** giấy tờ của hồ sơ tổ chức xoá được ở máy chủ nhưng chưa có màn; các điểm Nhỏ của người chấm giao diện (mục H của tệp kế hoạch); câu «Xe không bị xoá — giấy tờ và lịch sử vẫn giữ.» ở màn Sửa xe nay dễ hiểu nhầm, đổi câu là việc chữ của chủ; chữ «cho-chon» ở bảng tham chiếu; kịch bản `xe-smoke` đỏ sẵn bốn bước (2, 3, 8b, 9) trên bản chính, không do bản này.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.79 ĐÃ LÊN PRODUCTION, kèm 3.78 (3.79: nút «Xoá» ở trang đơn của Quản trị hệ thống tự bỏ lượt quét, huỷ đơn rồi xoá trong một lần bấm, đơn có khoản thu thì máy không huỷ; 3.78: «tính thử hoa hồng» bản 1 của phiên khác, ADR-0243, lên cùng lần này) — không migration — triển khai 2026-12-08 10:51 giờ Việt Nam
 
 Chủ tự chạy `day-len -- claude/xem-tung-ve` (chọn `c`) rồi `trien-khai` trong ô Terminal của phiên thi công xoá lẻ. Phiên đó đọc ô Terminal và chép nguyên văn khối «DÁN VÀO docs/HANDOFF-N1.md» bên dưới. Đặc tả xoá lẻ: `docs/superpowers/specs/2026-12-08-xem-tung-ve-cua-don.md` mục 8 (chủ 08/12 «Xóa lẻ tự bỏ lượt và Có luôn nút ở vị trí thích hợp nếu xóa nhiều»). Bản 3.78 không có lần triển khai riêng: phần xoá lẻ thi công dưới số 3.78, gộp bản chính có 3.78 «tính thử hoa hồng» thì đổi thành 3.79.
 
@@ -31,17 +79,6 @@ Ghi 9/12/2026 lúc chờ phát hành (người thi công bản 4, Task 8). Đổ
 - **Hoàn tác:** CỬA MỘT CHIỀU với đơn đã xác nhận theo luật mới (ADR-0251 mục Hoàn tác): phát hành lại bản trước sẽ hiểu sai phải thu của các đơn dấu 1 (thiếu đúng số phí) và không đọc dòng `PHI_DUA_DON`. Có đơn dấu 1 rồi thì chỉ sửa tiến, không quay lùi. Trước khi có đơn dấu 1 nào: phát hành lại bản trước được (cột, trigger mới để nguyên; trigger khớp tạm tính coi dấu trống như luật cũ).
 - **Việc sau triển khai (chủ tự chạy, chỉ đọc):** `node scripts/audit-invariants.mjs --db remote` — kỳ vọng không lỗi; cảnh báo R-ORD-PD-5 (nếu có) liệt kê nháp mà migration bỏ qua vì lời khai / cọc vượt tổng mới (lưu lại nháp là tự tính lại). Mở một đơn mới có đối tác và đưa đón: biên nhận không có phí, khối hoa hồng có «Phí đưa đón» và số trả Công ty bằng phiếu công nợ.
 - **Đã kiểm lúc ghi:** xem báo cáo của người thi công bản 4 Task 8 ở sổ điều phối `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md` (mục Bản 4). **Chưa:** người kiểm độc lập, người chấm giao diện (Task 9).
-
-## ĐANG CHỜ PHÁT HÀNH — 3.82 «Văn phòng làm thay đối tác» (ADR-0246, bản 2 lát E; nhánh `claude/sharp-bun-b6902c`; migration `0204`)
-
-Ghi 8/12/2026 lúc chờ phát hành (người thi công bản 2, Task 5). Đổi tiêu đề khi đã lên production.
-
-- **Gì đổi:** đơn đối tác mà đối tác không tự ghi khoản nộp được (bên đặt chưa có tài khoản, tài khoản đã ngưng, tổ chức, hoặc văn phòng lập giùm): Bán hàng lập / đang phụ trách đơn, Kế toán, Quản trị hệ thống mở được phiếu công nợ và bấm «Ghi đối tác đã chuyển tiền»; Kế toán khác người ghi xác nhận một lần cho cả lời khai «Khách đã trả đối tác» lẫn khoản nộp. Mô tả mã: `docs/SYSTEM-DESIGN.md` §6 (s).
-- **Migration:** MỘT tệp `0204_khoan_nop_nguoi_nop_la_ben_dat.sql`, CHỈ thêm trigger (người nộp phải là bên đặt của đơn); không đổi bảng, không đụng dữ liệu. `npm run trien-khai` tự áp. Số 0204 đặt sau 0202, 0203 của hai nhánh khác chưa nhập: nhánh nào nhập trước cũng không đụng nhau (tên tệp khác); kiểm lại `ls migrations` ngay trước khi nhập.
-- **Số phiên bản:** 3.82. Lúc soạn (8/12) đặt 3.81; bản nút «Xoá» (ADR-0247, migration `0203`) giữ 3.81 và vào bản chính trước ngày 9/12, nên bản này đổi sang 3.82 lúc gộp. Bản chính lúc gộp còn hai migration chưa áp lên bản chạy thật (`0202`, `0203`): lần `npm run trien-khai` đầu tiên sau khi bản này vào bản chính sẽ áp cả `0202`, `0203`, `0204`.
-- **Hoàn tác:** theo mục «Hoàn tác» của ADR-0246 — phát hành lại bản trước; trigger để nguyên (chỉ siết, đúng cả với mã cũ). Khoản ghi thay đang chờ: bản trước vẫn từ chối được; muốn xác nhận khoản do nhân viên không phải Kế toán ghi thì Kế toán bấm «Bên kia đã nhận» cho lời khai ghi kèm trước rồi mới xác nhận khoản nộp.
-- **Việc sau triển khai (chủ hoặc nhân viên thật):** Bán hàng mở một đơn đối tác chưa có tài khoản do chính mình lập, đã xác nhận ⇒ thẻ Thanh toán có nút «Thanh toán đơn này cho công ty Tour Đảo», phiếu có nút «Ghi đối tác đã chuyển tiền». Không ghi thử trên dữ liệu thật nếu chưa có lần chuyển thật.
-- **Đã kiểm lúc ghi:** e2e `khoan-nop-thay`, `khoan-nop`, `cong-no-dai-ly` chạy riêng, xanh; kịch bản Chrome `docs/evidence/2026-12-08-van-phong-lam-thay/` 10/10 (axe chạy). **Chưa:** `npm test` đủ bộ, e2e đủ bộ (điều phối chạy), người kiểm độc lập, người chấm giao diện.
 
 ## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.77 ĐÃ LÊN PRODUCTION («Từng vé của đơn» trong khối Vé điện tử ở trang đơn: số sê-ri, đã dùng lúc nào, ai quét, nút «Bỏ lượt quét» cho Quản trị / Quản trị hệ thống; xoá nhiều đơn tự bỏ lượt quét của vé đã dùng rồi huỷ đơn trước khi xoá; dòng nhắc quá 50 dịch vụ nói «chuyển hoặc xoá»; trần gói Đơn hàng 128.934) — không migration — triển khai 2026-12-08 08:09 giờ Việt Nam
 

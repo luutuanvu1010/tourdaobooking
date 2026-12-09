@@ -1,7 +1,7 @@
 # Bảng việc: một loại khách là đối tác (phần một, bốn bản phát hành)
 
 - **Ngày lập:** 2026-12-07. **Bản thiết kế:** `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (chủ duyệt 7/12/2026: «1-a, 2-a, duyệt, lập kế hoạch đi»).
-- **Trạng thái (sửa đêm 8/12):** xong 13 / 34 việc. Bản 1 đã vào bản chính và đã lên bản chạy thật trong bản 3.79 ngày 8/12/2026 (không có lần triển khai riêng 3.78). Bản 2 thi công xong đêm 8/12 trên nhánh `claude/sharp-bun-b6902c` (đỉnh mã `32f756ee3`; ADR-0246 chủ duyệt tối 8/12; bộ kiểm đủ bộ và e2e đủ bộ xanh; kiểm độc lập đạt): **chờ chủ chạy `npm run day-len` rồi `npm run trien-khai`** (có migration 0204). Bản 3 chỉ bắt đầu sau khi bản 1 và bản 2 của phần hai đã vào bản chính (mục 4).
+- **Trạng thái (sửa sáng 9/12):** xong 13 / 34 việc. Bản 1 đã lên bản chạy thật trong bản 3.79 ngày 8/12/2026. **Bản 2 đã vào bản chính (`d8c8677b5`) và đã lên bản chạy thật trong bản 3.82 lúc 08:26 ngày 9/12/2026** (ADR-0246, migration 0204; kiểm dữ liệu trên bản chạy thật đạt). Bản 3 chỉ bắt đầu sau khi bản 1 và bản 2 của phần hai đã vào bản chính (mục 4). Sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md`.
 - **Hai nửa:** mục 1 đến 3 là trang cho chủ dự án (lời thường). Mục 4 trở đi cho người thi công.
 - Bảng này là nơi duy nhất ghi «còn bao nhiêu việc». Thêm việc vào bảng phải hỏi chủ; phát hiện không chặn phát hành thì ghi vào mục Nợ của sổ điều phối.
 
