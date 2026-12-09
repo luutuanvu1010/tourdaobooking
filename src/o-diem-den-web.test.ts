@@ -44,6 +44,16 @@ test("đổi ô: nhớ lựa chọn trên máy (một khoá chung) rồi báo m�
   assert.equal(kho.get("tourdao.diemDenCuoi"), KH.ma, "một khoá localStorage cho mọi màn");
 });
 
+test("ô chọn của form nhóm / địa điểm (không `nho`): đổi KHÔNG ghi bộ nhớ chung của bộ lọc", () => {
+  kho.set("tourdao.diemDenCuoi", KH.ma);
+  const bao: string[] = [];
+  const sel = chonDiemDen({ id: "o-dd", ds: [KH, PQ], giaTri: KH.ma, onDoi: (m) => bao.push(m) }) as unknown as NutGia & { value: string };
+  sel.value = PQ.ma;
+  sel.dispatchEvent({ type: "change" });
+  assert.deepEqual(bao, [PQ.ma]);
+  assert.equal(kho.get("tourdao.diemDenCuoi"), KH.ma);
+});
+
 test("ô chọn của form (không «Mọi điểm đến»): chỉ các điểm đến được truyền vào, giá trị đầu đúng", () => {
   const sel = chonDiemDen({ id: "o-dd", ds: [KH, PQ], giaTri: PQ.ma, onDoi: () => undefined }) as unknown as NutGia & { value: string };
   assert.deepEqual(sel.querySelectorAll("option").map((o) => o.getAttribute("value")), [KH.ma, PQ.ma]);

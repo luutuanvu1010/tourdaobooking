@@ -60,6 +60,7 @@ test("form đặt đơn: ô ở đầu theo oDiemDenForm (đơn mới: lựa ch�
   assert.match(s, /dd = oDiemDenForm\(await layDiemDen\(\), \{ nho: docDiemDen\(\), cuaDon \}\)/);
   assert.match(s, /const cuaDon = donDau \? await donDau\.then\(\(r\) => r\.order\.diemDen\.ma/);
   assert.match(s, /\.\.\.\(dd\.hien \? \{ diemDen: dd\.giaTri \} : \{\}\)/);
+  assert.match(s, /return \{ services, tuCach, \.\.\.\(diemDen \? \{ diemDen \} : \{\}\) \};/, "tính thử hoa hồng mang điểm đến (máy chủ kiểm cùng luật)");
   assert.match(s, /doiDiemDenForm\(\{ hienTai: dd\.giaTri, moi, soDichVu: entries\.filter\(\(e\) => e\.draft\.kind === "catalog"\)\.length \}\)/);
   assert.match(s, /o\.value = kq\.giaTri;/, "từ chối đổi ⇒ ô quay về giá trị cũ");
   assert.match(s, /\/api\/catalog\/for-order\$\{thamSoDiemDen\(dd\.giaTri, dd\.macDinh\)\}/);

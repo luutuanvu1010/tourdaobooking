@@ -1724,8 +1724,8 @@ if (holdsPartner(staff) && !editId) {
   tinhThu = taoKhoiTinhThu({
     layThan: () => {
       if (khongGoiTinhThu({ soDichVu: entries.length, cheDoTC, tuCachChon, staff, benDatCuaToi: benDatCuaToi() })) return null;
-      const { services, tuCach } = collect();
-      return { services, tuCach };
+      const { services, tuCach, diemDen } = collect() as OrderInput; // ADR-0253: tính thử kiểm cùng luật «một đơn một điểm đến» ⇒ mang điểm đến của form
+      return { services, tuCach, ...(diemDen ? { diemDen } : {}) };
     },
     noiVe: [byId("tinh-thu-tom-tat"), byId("tinh-thu-chi-tiet")],
     sauKhiVe: (k) => {
