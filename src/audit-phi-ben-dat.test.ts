@@ -117,7 +117,9 @@ test("R-ORD-15 theo dấu: đơn dấu 1 mà tạm tính gồm phí ⇒ 1; đơn
   w.sqlite.prepare("UPDATE orders SET subtotal = 1050000 WHERE id = ?").run(a.id);
   assert.equal(dem(w, "R-ORD-15"), 1, "dấu 1: tạm tính phải là Σ dòng dịch vụ");
   w.sqlite.prepare("UPDATE orders SET subtotal = 1000000 WHERE id = ?").run(a.id);
-  w.sqlite.prepare("UPDATE orders SET subtotal = 1000000 WHERE id = ?").run(cu.id);
+  // `xacNhanKhachLeCu` lùi giờ xác nhận về 1 giây trước mốc R-ORD-BD1; ở CSDL thử dựng một lần, mốc R-BIL-13 (0080) và R-ORD-BD1 (0225) cùng là «lúc áp», cách nhau vài
+  // phần nghìn giây ⇒ đơn cũ rơi TRƯỚC mốc R-BIL-13 và R-ORD-15 bỏ qua nó. Đặt giờ xác nhận đúng mốc R-BIL-13 (vẫn trước mốc BD1) để kiểm đúng vế «dấu 0».
+  w.sqlite.prepare("UPDATE orders SET subtotal = 1000000, confirmed_at = (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13') WHERE id = ?").run(cu.id);
   assert.equal(dem(w, "R-ORD-15"), 1, "dấu 0: tạm tính phải là Σ mọi dòng");
 });
 
