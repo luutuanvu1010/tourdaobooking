@@ -107,6 +107,7 @@ export const TEP_DIEU_KHIEN = [
   "scripts/giao-dien/thoi-gian-khung.json",
   "scripts/audit-invariants.mjs",
   "scripts/audit-checks.mjs",
+  "scripts/audit-luot.mjs", // chia câu kiểm thành lượt gọi wrangler (audit-invariants.mjs nạp)
   "scripts/audit-thuong-mai.mjs",
   "scripts/cot-tien.mjs", // danh sách cột tiền: quyết định câu kiểm R-TIEN-1 soi những cột nào (audit-checks.mjs nạp)
   "src/claude-guard-thoi-gian.test.ts",

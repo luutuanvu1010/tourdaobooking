@@ -5031,21 +5031,26 @@ test("R-KY-2: các tháng đã khoá liền nhau (kể cả qua năm) → 0; có
 // biểu thức chính quy `isCompoundStatementStart` / `isCompoundStatementEnd`: mô phỏng có thể lệch khi wrangler đổi; hàm thật thì bài luôn kiểm đúng cái wrangler sẽ làm.
 // ---------------------------------------------------------------------------------------------------------------------
 test("tách câu của wrangler: chuỗi `--command` mà script gửi tách ra ĐÚNG bằng số kiểm, từng câu nguyên vẹn (không ` CASE … END)` / ` BEGIN … END)` nuốt dấu ;)", async () => {
-  // Dựng lại ĐÚNG cách script nối câu — và khoá để script không đổi cách nối mà bài không hay.
-  const GHEP = 'CHECKS.map(({ sql }) => `${sql.replace(/\\s+/g, " ").trim()};`).join(" ")';
+  // Dựng lại ĐÚNG cách script nối câu (từ 10/12/2026: nhiều lượt — scripts/audit-luot.mjs) — và khoá để script không đổi cách nối mà bài không hay.
+  const GHEP = '"--command", ds.map((i) => cauLenh(sqls[i])).join(" ")';
   const script = readFileSync(new URL("../scripts/audit-invariants.mjs", import.meta.url), "utf8");
-  assert.ok(script.includes(`"--command", ${GHEP}`), "script phải nối câu đúng cách bài này dựng lại — đổi cách nối thì sửa cả bài này");
-  const chuoi = CHECKS.map(({ sql }) => `${sql.replace(/\s+/g, " ").trim()};`).join(" ");
+  assert.ok(script.includes(GHEP), "script phải nối câu đúng cách bài này dựng lại — đổi cách nối thì sửa cả bài này");
+  const L = (await import(new URL("../scripts/audit-luot.mjs", import.meta.url).href)) as { cauLenh: (sql: string) => string; chiaLuot: (sqls: string[], tienTo: string[]) => number[][] };
+  const sqls = CHECKS.map(({ sql }) => sql);
+  const luot = L.chiaLuot(sqls, ["d1", "execute", "tourdao-sales-db", "--local", "--json", "--persist-to", "/tmp/tourdao-e2e-XXXXXX"]);
 
   const { unstable_splitSqlQuery: tach } = (await import("wrangler")) as unknown as { unstable_splitSqlQuery: (sql: string) => string[] };
   assert.equal(typeof tach, "function", "wrangler phải xuất hàm tách câu (unstable_splitSqlQuery) — nếu đổi tên thì cập nhật bài này");
-  const cau = tach(chuoi);
-  if (cau.length !== CHECKS.length) {
-    // chỉ ra kiểm đầu tiên bị nuốt dấu ; : câu tách ra thứ i không còn là câu kiểm thứ i
-    const lech = cau.findIndex((c, i) => c !== CHECKS[i]!.sql.replace(/\s+/g, " ").trim());
-    assert.fail(`wrangler tách ${cau.length} câu, phải đúng ${CHECKS.length} (một câu kiểm một kết quả); lệch đầu tiên ở kiểm ${CHECKS[lech]?.code ?? "?"} — kiểm tra ' CASE ' / ' BEGIN ' mà phần đóng là 'END)' (viết 'END )' hoặc bỏ CASE)`);
+  for (const ds of luot) {
+    const cau = tach(ds.map((i) => L.cauLenh(sqls[i])).join(" "));
+    if (cau.length !== ds.length) {
+      // chỉ ra kiểm đầu tiên bị nuốt dấu ; : câu tách ra thứ k không còn là câu kiểm thứ ds[k]
+      const lech = cau.findIndex((c, k) => c !== sqls[ds[k]!]!.replace(/\s+/g, " ").trim());
+      assert.fail(`wrangler tách ${cau.length} câu, phải đúng ${ds.length} (một câu kiểm một kết quả); lệch đầu tiên ở kiểm ${CHECKS[ds[lech] ?? -1]?.code ?? "?"} — kiểm tra ' CASE ' / ' BEGIN ' mà phần đóng là 'END)' (viết 'END )' hoặc bỏ CASE)`);
+    }
+    ds.forEach((i, k) => assert.equal(cau[k], sqls[i]!.replace(/\s+/g, " ").trim(), `câu tách thứ ${i} (${CHECKS[i]!.code}) phải là nguyên câu kiểm`));
   }
-  CHECKS.forEach((c, i) => assert.equal(cau[i], c.sql.replace(/\s+/g, " ").trim(), `câu tách thứ ${i} (${c.code}) phải là nguyên câu kiểm`));
+  assert.equal(luot.flat().length, CHECKS.length);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -6258,13 +6263,39 @@ test("R-VH-XOA-4 (CẢNH BÁO): chặng còn mở của đơn tạo SAU lúc đ�
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Trần độ dài lệnh (người kiểm độc lập 08/12/2026): scripts/audit-invariants.mjs ghép MỌI câu kiểm vào MỘT đối số `--command` của wrangler. Linux (máy kiểm GitHub) giới hạn một
-// đối số ở 131.072 byte; vượt thì lệnh không chạy được (thoát 2) và bước kiểm cuối của e2e đỏ mà không nói vì sao. macOS không có trần này nên máy của chủ dự án không báo trước.
-test("lệnh kiểm dữ liệu: mọi câu ghép lại còn cách trần 131.072 byte một đối số của Linux ít nhất 5.000 byte", () => {
+// Trần độ dài lệnh (người kiểm độc lập 08/12/2026; lần nhập 3.88 đỏ 10/12/2026): `npx` chạy `sh -c "<cả dòng lệnh>"` với mỗi dấu ' thoát thành '\'' — Linux (máy kiểm GitHub)
+// giới hạn MỘT chuỗi đối số ở 131.072 byte tính cả NUL; vượt thì wrangler không chạy (E2BIG, thoát 2) mà máy của chủ (macOS, không có trần này) không báo trước.
+// Bài cũ chỉ đo SQL thô nên lọt (124.669 ≤ 126.072 trong khi chuỗi sh thật là 131.533). Nay scripts/audit-invariants.mjs chia CHECKS thành nhiều lượt theo độ dài THẬT (scripts/audit-luot.mjs).
+const LUOT = (await import(new URL("../scripts/audit-luot.mjs", import.meta.url).href)) as {
+  TRAN_LINUX: number; NGAN_SACH_LUOT: number; thoatSh: (a: string) => string; doDaiChuoiSh: (lenh: string, args: string[]) => number;
+  chiaLuot: (sqls: string[], tienTo: string[], nganSach?: number) => number[][]; cauLenh: (sql: string) => string;
+};
+const TIEN_TO_E2E = ["d1", "execute", "tourdao-sales-db", "--local", "--json", "--persist-to", "/tmp/tourdao-e2e-XXXXXX"];
+
+test("lệnh kiểm dữ liệu: phép đo chuỗi sh thật — cách thoát nháy giống npm, và dạng MỘT lượt của danh sách hiện nay đã VƯỢT trần Linux", () => {
+  assert.equal(LUOT.thoatSh("abc"), "abc");
+  assert.equal(LUOT.thoatSh("a b"), "'a b'");
+  assert.equal(LUOT.thoatSh("x = 'A'"), "'x = '\\''A'\\'");
+  assert.equal(LUOT.thoatSh("'"), "\\'");
+  const daiMotLuot = LUOT.doDaiChuoiSh("wrangler", [...TIEN_TO_E2E, "--command", CHECKS.map(({ sql }) => LUOT.cauLenh(sql)).join(" ")]);
+  assert.ok(daiMotLuot > LUOT.TRAN_LINUX, `dạng một lượt dài ${daiMotLuot} byte: phép đo phải thấy nó vượt trần ${LUOT.TRAN_LINUX} (đo 10/12/2026: 131.533)`);
+});
+
+test("lệnh kiểm dữ liệu: mỗi lượt gọi wrangler ≤ ngân sách 65.536 byte (nửa trần Linux), đủ mọi câu, đúng thứ tự CHECKS", () => {
   const script = readFileSync(new URL("../scripts/audit-invariants.mjs", import.meta.url), "utf8");
-  assert.ok(script.includes('CHECKS.map(({ sql }) => `${sql.replace(/\\s+/g, " ").trim()};`).join(" ")'), "script đã đổi cách ghép lệnh: sửa phép đo của bài này cho khớp");
-  const byte = Buffer.byteLength(CHECKS.map(({ sql }) => `${sql.replace(/\s+/g, " ").trim()};`).join(" "), "utf8");
-  assert.ok(byte <= 131072 - 5000, `lệnh ghép đã dài ${byte} byte (trần Linux 131.072). TRƯỚC khi thêm câu kiểm: sửa scripts/audit-invariants.mjs chia CHECKS thành vài lượt gọi wrangler, rồi đổi bài này theo.`);
+  assert.match(script, /chiaLuot\(/, "script phải chia lượt bằng chiaLuot của scripts/audit-luot.mjs");
+  assert.ok(LUOT.NGAN_SACH_LUOT <= LUOT.TRAN_LINUX / 2, "ngân sách một lượt phải chừa ít nhất một nửa trần cho câu kiểm thêm sau này");
+  // Đường --persist-to dài cỡ đường tạm của macOS: lượt phải vẫn vừa.
+  const tienTo = [...TIEN_TO_E2E.slice(0, -1), "/private/var/folders/xx/yyyyyyyyyyyyyyyyyyyyyyyyyyyy/T/tourdao-e2e-XXXXXX/rat/dai"];
+  const sqls = CHECKS.map(({ sql }) => sql);
+  const luot = LUOT.chiaLuot(sqls, tienTo);
+  assert.ok(luot.length >= 2);
+  assert.deepEqual(luot.flat(), sqls.map((_, i) => i), "ghép các lượt lại phải đúng thứ tự và đủ CHECKS");
+  for (const ds of luot) {
+    const dai = LUOT.doDaiChuoiSh("wrangler", [...tienTo, "--command", ds.map((i) => LUOT.cauLenh(sqls[i])).join(" ")]);
+    assert.ok(dai <= LUOT.NGAN_SACH_LUOT, `một lượt dài ${dai} byte > ngân sách ${LUOT.NGAN_SACH_LUOT}`);
+  }
+  assert.throws(() => LUOT.chiaLuot(["SELECT '" + "x".repeat(70000) + "'"], tienTo), /một câu kiểm/, "một câu một mình đã vượt ngân sách thì phải báo, không gửi");
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
