@@ -317,3 +317,22 @@ test("B4-R33: trang tiền của đơn — «còn … chưa nộp về công ty�
   assert.deepEqual((await tien(ACC)).keToan.dangGiu.map((d: any) => [d.partyId, d.soTien]), [[B, 1_000_000]], "đúng tiền khách bên đặt cầm, không cộng nợ phí");
   assert.equal((await tien(DT)).banDangGiu, 1_000_000);
 });
+
+// Vòng sửa 1 (B4-R33, hệ quả): nút «Đã nộp về công ty» của ô Kế toán thôi đề nghị nộp phần phí — đơn VĂN PHÒNG lập cho bên đặt đối tác vẫn có đường nộp phí: phiếu Công nợ đại
+// lý (giá đại lý + phí) và «Ghi khoản nộp thay» của văn phòng (ADR-0246 Đ3) đưa Còn lại về 0.
+test("B4-R33 (hệ quả): đơn văn phòng lập, bên đặt đối tác, phí 50.000 — phiếu Công nợ đại lý 950.000; Kế toán ghi khoản nộp thay 950.000 (khách trả đối tác 1.000.000), xác nhận ⇒ Còn lại 0", async () => {
+  const w = await setup();
+  const ct = congTy(w);
+  await ok(w.call("PUT", `/api/parties/${ct}/tai-khoan-nhan-tien`, { as: SUP, body: { maNganHang: "VCB", soTaiKhoan: "0011001234567", chuTaiKhoan: "CONG TY TNHH TOUR DAO", truocDo: null } }), 200, "tài khoản nhận tiền");
+  await ok(w.call("POST", "/api/pricing/hoa-hong", { as: ACC, body: { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", tuNgay: "2026-01-01", kieu: "RATE", tyLeBp: 1000 } }), 201, "hoa hồng");
+  const o = await lapXacNhan(w);
+  assert.equal(noPhi(w, o.id, B), 50_000);
+  assert.deepEqual((await ok(w.call("GET", `/api/orders/${o.id}/payments`, { as: ACC }), 200)).json.keToan.dangGiu, [], "ô Kế toán không đề nghị «Đã nộp» cho nợ phí");
+  const p0 = await phieuCN(w, o.id);
+  assert.deepEqual([p0.tong, p0.conLai], [950_000, 950_000]);
+  await ok(w.call("POST", `/api/orders/${o.id}/khoan-nop-thay`, { as: ACC, body: { soTien: 950_000, ngayChuyen: HOM_NAY, khachDaTra: 1_000_000, bienLai: { noiDung: Buffer.from(PNG).toString("base64") } } }), 201, "ghi khoản nộp thay");
+  const nid = String(w.q("SELECT id FROM bil_agent_remittance WHERE order_id = ? ORDER BY rowid DESC", o.id)[0].id);
+  await ok(w.call("POST", `/api/orders/${o.id}/khoan-nop/${nid}/xac-nhan`, { as: SUP, body: { maGiaoDich: `MAPD${String(++demMa).padStart(6, "0")}`, soThucChuyen: 950_000 } }), 200, "xác nhận — người khác người ghi");
+  const p1 = await phieuCN(w, o.id);
+  assert.deepEqual([p1.daThu, p1.conLai], [950_000, 0]);
+});
