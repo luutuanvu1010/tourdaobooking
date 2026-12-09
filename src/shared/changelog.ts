@@ -23,7 +23,8 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-10",
     items: [
       { kind: "moi", text: "Quản trị hệ thống có màn «Điểm đến» (Thiết lập › Hệ thống): thêm, sửa, bật, tắt điểm đến; điểm đến mới thêm vào ở trạng thái tắt." },
-      { kind: "moi", text: "Khi có từ hai điểm đến đang bật: form tạo đơn có ô «Điểm đến», danh sách đơn, Điều phối xe và Danh mục có bộ lọc «Điểm đến»." },
+      { kind: "moi", text: "Khi có từ hai điểm đến đang bật, form tạo đơn có ô «Điểm đến» ở đầu và nhớ lựa chọn gần nhất." },
+      { kind: "moi", text: "Danh sách đơn, Điều phối xe, Danh mục có bộ lọc «Điểm đến» ngay khi có điểm đến thứ hai, kể cả lúc điểm đến đó còn tắt." },
       { kind: "doi", text: "Mỗi đơn, mỗi chuyến xe thuộc một điểm đến: không lập chung một đơn cho dịch vụ của hai điểm đến, không xếp khách vào chuyến của điểm đến khác." },
       { kind: "doi", text: "Khi chỉ có một điểm đến (như hiện nay), các màn hình giữ nguyên như trước." },
     ],

@@ -10,6 +10,9 @@
 //   B1) 1280 + 390, Quản trị hệ thống: màn «Điểm đến» hai dòng, dòng mới có nút «Tắt».
 //   B2) 1280 + 390, Bán hàng: form đặt đơn có ô «Điểm đến» (hai lựa chọn); danh sách đơn và Điều phối có bộ lọc «Điểm đến» (lựa chọn đầu «Mọi điểm đến»).
 //   B3) 1280 + 390, Quản trị: Danh mục có bộ lọc «Điểm đến»; dòng nhóm mới ghi tên điểm đến.
+//   (tắt) tắt điểm đến thứ hai qua route.
+//   C1) 1280 + 390, Bán hàng: form đặt đơn KHÔNG ô (chỉ một điểm đến đang bật); danh sách đơn, Điều phối VẪN có bộ lọc (có hai điểm đến).
+//   C2) 1280 + 390, Quản trị: Danh mục VẪN có bộ lọc.
 // Chạy từ GỐC repo (worktree), sau `npm run build:web` (không cần mạng ngoài):
 //   TMPDIR=$(mktemp -d) AXE_JS=$PWD/node_modules/axe-core/axe.min.js CHROME_BIN=$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-09-diem-den/kich-ban/diem-den-smoke.mjs
 import "./dat-out.mjs";
@@ -117,6 +120,21 @@ try {
       assert.equal((await p.ev(soLuaChon("#nhom-loc-diem-den")))[0], "Mọi điểm đến");
       assert.match(await p.ev("document.querySelector('main').innerText"), /Tour Phú Quốc[\s\S]{0,200}Phú Quốc/);
     });
+  });
+
+  // ---- C) hai điểm đến, một đang TẮT (lúc chuẩn bị một điểm đến mới) -----------------------------------------------------------------------------------------------
+  // Hai luật khác nhau: bộ lọc và ô ở màn quản theo «có» (`hienBoLocDiemDen`); ô ở form đặt đơn theo «đang bật» (`diemDenChonDuoc`). Trạng thái A, B không tách được hai luật.
+  const hienTai = dung(await call(API, "GET", "/api/diem-den/quan"), 200, "danh sách quản").diemDen.find((d) => d.ma === tao.ma);
+  dung(await call(API, "PUT", `/api/diem-den/${tao.ma}`, { ten: hienTai.ten, thuTu: hienTai.thuTu, dongThuongHieu: hienTai.dongThuongHieu, khauHieu: hienTai.khauHieu, dangBat: false, expectedUpdatedAt: hienTai.updatedAt }), 200, "tắt");
+  await b.step("C1", `Bán hàng, hai điểm đến mà một tắt: form đặt đơn KHÔNG ô; danh sách đơn và Điều phối VẪN có bộ lọc (1280 + 390)${axeNote()}`, async () => {
+    await haiKho(ACCOUNTS.salesA, "/order-form", SAN_FORM, "c1-form-mot-tat", async (p) => assert.equal(await p.ev(co("#o-diem-den")), false, "không ô Điểm đến khi chỉ một điểm đến đang bật"));
+    await haiKho(ACCOUNTS.salesA, "/orders", SAN_DON + " && " + co("#loc-diem-den"), "c1-don-mot-tat", async (p) => {
+      assert.equal((await p.ev(soLuaChon("#loc-diem-den"))).length, 3, "Mọi điểm đến + hai điểm đến (kể cả điểm đến tắt)");
+    });
+    await haiKho(ACCOUNTS.salesA, "/dieu-phoi", co("#dp-diem-den"), "c1-dieu-phoi-mot-tat", async () => undefined);
+  });
+  await b.step("C2", `Quản trị, hai điểm đến mà một tắt: Danh mục VẪN có bộ lọc «Điểm đến» (1280 + 390)${axeNote()}`, async () => {
+    await haiKho(ACCOUNTS.admin, "/catalog", co("#nhom-loc-diem-den"), "c2-danh-muc-mot-tat", async () => undefined);
   });
 } catch (e) {
   console.log(`✗ dựng dữ liệu hỏng: ${String(e?.stack ?? e).split("\n").slice(0, 10).join("\n")}`);

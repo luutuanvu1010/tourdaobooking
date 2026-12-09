@@ -12,6 +12,7 @@ Hai trạng thái trên một D1 tạm: (A) một điểm đến (D1 mới) — 
 
 - Lượt đầu (mã `24b5ebf09`): **đỏ B2** — form đặt đơn không dựng ô «Điểm đến» khi có hai điểm đến. Nguyên nhân: `veODiemDen` gắn ô sau chỗ giữ `#buoc-slot`, nhưng thanh bước đã THAY chỗ giữ đó lúc nạp trang ⇒ `byId` ném lỗi. Sửa ở lần lưu kế tiếp (gắn sau `thanhBuoc.root`), có bài canh văn bản trong `src/diem-den-giao-dien.test.ts`.
 - Sau sửa: **6/6 ✓** («DIEM DEN (ADR-0253) OK (6 bước)»).
+- Thêm trạng thái (C) hai điểm đến mà một TẮT (lúc chuẩn bị điểm đến mới — tách hai luật: bộ lọc theo «có», ô form đặt đơn theo «đang bật»): form đặt đơn không ô; danh sách đơn, Điều phối, Danh mục vẫn có bộ lọc. Lượt cuối: **8/8 ✓** («DIEM DEN (ADR-0253) OK (8 bước)»), mã không đổi giữa hai lượt.
 
 ## Kịch bản cũ của các màn Task 5 đã đổi (một điểm đến — D1 mới)
 

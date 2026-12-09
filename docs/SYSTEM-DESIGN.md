@@ -1060,7 +1060,7 @@ Chi tiết và tên đã chốt ở kế hoạch `docs/superpowers/plans/2026-12
 - **Gán:** nhóm dịch vụ và địa điểm mang một điểm đến (ô «Điểm đến» ở form nhóm, form địa điểm khi có từ hai điểm đến); dịch vụ thuộc điểm đến qua nhóm (`v_ctl_service_destination`). Tên nhóm chỉ cấm trùng trong cùng điểm đến.
 - **Một đơn một điểm đến:** thân lập / lưu nháp nhận `diemDen` (vắng ⇒ mặc định); máy chủ chặn dịch vụ khác điểm đến của đơn (400 «Dịch vụ này thuộc điểm đến khác…»), đơn mới cho điểm đến đang tắt (400 «Điểm đến này chưa nhận đơn.»); nháp có sẵn của điểm đến đã tắt vẫn lưu, xác nhận được. Nơi đón, nơi trả không ràng theo điểm đến (gợi ý chỉ xếp địa điểm cùng điểm đến lên trước).
 - **Một chuyến một điểm đến:** tạo chuyến nhận `diemDen` (vắng ⇒ mặc định; nhận cả điểm đến đang tắt — ruling R2); xếp, đổi chuyến, thêm khi xe đang chạy với chặng khác điểm đến ⇒ 409 `diem_den_khac` (lý do chặn `DIEM_DEN_KHAC` của `kiemXep`).
-- **Hiện / ẩn:** một điểm đến ⇒ mọi màn như trước. Có từ hai điểm đến đang bật ⇒ ô ở form đặt đơn (nhớ lựa chọn gần nhất), bộ lọc ở danh sách đơn, Điều phối xe, «Chờ nhận», «Đơn của tôi», Danh mục. Luật hiện ở hai hàm thuần của `src/shared/diem-den.ts`.
+- **Hiện / ẩn:** một điểm đến ⇒ mọi màn như trước. Có từ hai điểm đến (kể cả điểm đến còn tắt — `hienBoLocDiemDen`) ⇒ bộ lọc ở danh sách đơn, Điều phối xe, «Chờ nhận», «Đơn của tôi», Danh mục và ô ở form nhóm, form địa điểm, tạo chuyến. Có từ hai điểm đến ĐANG BẬT (`diemDenChonDuoc`) ⇒ ô ở form đặt đơn (nhớ lựa chọn gần nhất). Hai hàm thuần ở `src/shared/diem-den.ts`.
 - **Kiểm dữ liệu:** `R-ORD-18w` (cảnh báo, không chặn phát hành): đơn còn mở có dịch vụ mà điểm đến hiện tại khác điểm đến của đơn (nhóm vừa chuyển điểm đến).
 
 ## 7. Danh mục API
