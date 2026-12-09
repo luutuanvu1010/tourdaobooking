@@ -92,7 +92,7 @@ function dungTrang(nguon: NguonGioiThieu): Dung {
   const conSo = dai("gt-so", null,
     khoi({ thuoc: { class: "gt-bang-so" } },
       h("div", { class: "gt-so-luoi" }, ...G.conSo.map((c) => h("div", { class: "gt-so-o" }, h("strong", { class: "gt-so-so" }, c.so), h("span", { class: "gt-so-chu" }, c.chu)))),
-      h("p", { class: "gt-doi-tac-lon" }, `${G.doiTacLon.dan} `, ...G.doiTacLon.ten.map((t) => h("span", { class: "gt-ten-hang" }, t)))));
+      h("p", { class: "gt-doi-tac-lon" }, h("span", { class: "gt-doi-tac-dan" }, G.doiTacLon.dan), ...G.doiTacLon.ten.map((t) => h("span", { class: "gt-ten-hang" }, t)))));
 
   const quyenLoi = dai("gt-quyen-loi", null, daiDau(G.quyenLoi.nhan, G.quyenLoi.tieuDe, G.quyenLoi.moTa),
     luoi({ "data-can": "deu" }, ...G.quyenLoi.the.map((t) => theCoBan(oHinh(t.hinh, t.noiBat), t.ten, t.moTa, { "data-cot": "3", "data-noi-bat": t.noiBat }))));
