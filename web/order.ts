@@ -2072,6 +2072,12 @@ async function load(quiet = false): Promise<void> {
     banHangMoiNhap = daXoaDon ? null : (banHangMoi ?? null);
     show(null);
     render(order, history, canModify && !daXoaDon, handler);
+    {
+      // ADR-0250 Đ2 / ADR-0098 Đ3: câu báo về bên đặt do form lập / sửa đơn để lại (một lần). Đứng TRƯỚC câu báo gửi đơn / đặt gấp hỏng: `show` thay dải, câu cảnh báo phải thắng.
+      let baoBen = "";
+      try { baoBen = sessionStorage.getItem(`bao-ben-dat:${order.id}`) ?? ""; sessionStorage.removeItem(`bao-ben-dat:${order.id}`); } catch { /* không có sessionStorage */ }
+      if (baoBen) show(banner("info", baoBen));
+    }
     if (thamSoGui.nhanh || thamSoGui.loi) {
       // Gửi đơn từ form mới: câu báo hiện TRƯỚC, rồi (nhánh B) hộp ảnh tự mở như hôm nay (Đ13.7). Gửi hỏng: đơn đã lưu nháp, nói rõ để không bấm lại tạo nháp trùng.
       // ADR-0182 Đ2 mục 11: tài khoản Đối tác chủ phiếu có thêm câu nhắc chuyển tiền + gửi biên lai theo nhánh (chỉ nhắc, không chặn).
@@ -2090,12 +2096,6 @@ async function load(quiet = false): Promise<void> {
     if (baoDatGapLoi) {
       baoDatGapLoi = false;
       show(banner("warning", "Đơn đã lưu nhưng chưa duyệt đặt gấp được.", { lines: [{ text: "Bấm “Đặt gấp” ở lượt đưa đón bên dưới để duyệt lại." }] }));
-    }
-    {
-      // ADR-0250 Đ2 / ADR-0098 Đ3: câu báo về bên đặt do form lập / sửa đơn để lại (một lần).
-      let baoBen = "";
-      try { baoBen = sessionStorage.getItem(`bao-ben-dat:${order.id}`) ?? ""; sessionStorage.removeItem(`bao-ben-dat:${order.id}`); } catch { /* không có sessionStorage */ }
-      if (baoBen) show(banner("info", baoBen));
     }
     if (autoOpenConfirmation) {
       autoOpenConfirmation = false;

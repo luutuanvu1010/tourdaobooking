@@ -72,6 +72,8 @@ export function oDoiTac(v: { ten: HTMLInputElement; so: HTMLInputElement; xemHoS
     dangDien = false;
   }
   function tuDien(d: { ten: string; so: string | null }): void {
+    // Ô bị đặt giá trị không qua sự kiện gõ (khôi phục form sau khi hết phiên — ADR-0192, nạp đơn) ⇒ coi là giá trị người dùng, không phải giá trị tự điền.
+    for (const [k, el] of [["ten", v.ten], ["so", v.so]] as const) if (el.value !== khach[k].giaTri) khach[k] = { giaTri: el.value, tuDien: false };
     doiTacDien = d;
     const r = tuDienKhach(khach, d);
     ghiKhach(r);
