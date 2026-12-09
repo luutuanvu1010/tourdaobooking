@@ -1,5 +1,6 @@
 // Điều phối có I/O của module orders: dựng ngữ cảnh kiểm (danh mục hiệu lực + dịch vụ đã lưu của đơn) và bản xem đơn kèm
 // trạng thái so với danh mục hiện tại. Luật thuần nằm ở rules.ts / service-rules.ts; SQL ở repository.ts.
+import { CAU_DUNG_LAI_HO_SO, CAU_TRUNG_SO } from "../../shared/o-doi-tac";
 import type { OrderDetailDto, PassengerDto, PassengerListResponse } from "../../shared/contracts";
 import {
   dongHienHanh, keHoachHanhKhach, kiemDanhSachHanhKhach, kiemHanhKhach, moTaThayDoiKhach, soKhachDoan, vuotSoKhach, type DongHanhKhach, type KeHoach,
@@ -525,10 +526,11 @@ export async function loadOrderView(db: D1Database, id: string, xemDuDatGap: boo
 
 /** Câu chung của ADR-0250 (chữ mục 7 bản thiết kế + bốn câu ghép ở ADR). */
 export const CAU_BEN_DAT_NOI_BO = "Hồ sơ này là nhân viên Tour Đảo nên không đứng tên đơn được. Chọn đối tác khác.";
-export const CAU_BEN_DAT_KHONG_HUONG = "Hồ sơ này chưa được hưởng hoa hồng. Nhờ Quản trị gắn loại đối tác ở Danh bạ.";
+// ADR-0250 Đ2 + phán quyết B3-R17: «loại đối tác» bị bảng từ loại (thay «Vai người dùng», Hiến chương 5.27) — câu đã duyệt đổi đúng chữ đó.
+export const CAU_BEN_DAT_KHONG_HUONG = "Hồ sơ này chưa được hưởng hoa hồng. Nhờ Quản trị gắn vai người dùng là đối tác ở Danh bạ.";
 export const CAU_BEN_DAT_CHUA_GAN = "Chưa gắn được đối tác cho số này. Văn phòng sẽ gắn.";
-export const CAU_BEN_DAT_TRUNG_SO = "Có nhiều hồ sơ trùng số này. Chọn một hồ sơ.";
-export const CAU_BEN_DAT_DUNG_LAI = "Khách này đã có hồ sơ, hệ thống dùng lại.";
+export const CAU_BEN_DAT_TRUNG_SO = CAU_TRUNG_SO; // một nguồn chữ với giao diện (src/shared/o-doi-tac.ts)
+export const CAU_BEN_DAT_DUNG_LAI = CAU_DUNG_LAI_HO_SO;
 const CAU_HO_SO_KHONG_DUNG = "Hồ sơ khách không còn dùng được, hãy chọn lại.";
 const CAU_TO_CHUC_KHONG_HUONG = "Hồ sơ tổ chức này không phải đối tác được hưởng hoa hồng.";
 

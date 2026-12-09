@@ -3716,7 +3716,11 @@ export type SuaXemTruocResponse = { homNay: string } & ({ duong: "HUY_THAY" } | 
 export interface SuaMucResponse { duong: "HUY_THAY" | "TU_NGAY"; cu: CommissionRuleDto; moi: CommissionRuleDto }
 /** ADR-0148 Đ1: kết quả «Sửa» một gắn loại ↔ chính sách; `dongRieng` như GanLoaiMucResponse (dòng riêng của loại thắng chính sách — cảnh báo). */
 export interface SuaGanLoaiResponse { duong: "HUY_THAY" | "TU_NGAY"; cu: GanLoaiMucDto; moi: GanLoaiMucDto; dongRieng: CommissionRuleDto[] }
-export interface NguoiHuongTimResponse { ketQua: { partyId: string; ten: string; loai: "PERSON" | "ORGANIZATION" }[] }
+export interface NguoiHuongTimResponse {
+  ketQua: { partyId: string; ten: string; loai: "PERSON" | "ORGANIZATION" }[];
+  /** ADR-0250 lát B: hồ sơ cá nhân trùng số chưa là đối tác mà lưu đơn sẽ gắn «Khách lẻ» — chỉ khi người gọi có party.view và đang tìm theo số; còn lại rỗng. Chỉ mã và tên. */
+  sapThanhDoiTac: { partyId: string; ten: string }[];
+}
 
 // ===== Phần thương mại của đơn (sổ đại lý đợt 1 — ADR-0077 điều 10–11; đặc tả §6). HAI DTO danh sách trắng: văn phòng thấy mức, hoa hồng, giá đại lý, cờ thiếu mức;
 // Đối tác (`holdsPartner`, kể cả tài khoản lai) CHỈ thấy số tiền hoa hồng của mình — không tỷ lệ, không đ/khách, không giá vốn, không mã nguồn (C9 = A).

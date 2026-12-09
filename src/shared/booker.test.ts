@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NO_BOOKER_TEXT, benDatChoTaiKhoan, benDatDoiTacBiCam, chonTuCach, tuCachCuaDon, type TuCachDong, bookerPayload, canPickMatch, describeBookerChange, doiTacTrungSo, lookupReady, matchNote, parseBooker } from "./booker.ts";
+import { NO_BOOKER_TEXT, benDatChoTaiKhoan, benDatDoiTacBiCam, chonTuCach, tuCachCuaDon, type TuCachDong, bookerPayload, canPickMatch, describeBookerChange, lookupReady, matchNote, parseBooker } from "./booker.ts";
 
 const U = "0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0";
 
@@ -52,11 +52,14 @@ test("matchNote: tổ chức — chỉ trỏ tới công tắc «Đơn của» k
   assert.ok(!/ ô /.test(trungTinh ?? ""), "câu trung tính không nhắc ô nào");
 });
 
-test("lookupReady: cùng chuẩn với máy chủ (số Việt Nam 10 số)", () => {
+test("lookupReady: cùng chuẩn với máy chủ (số của hồ sơ — số Việt Nam 10 số hoặc số nước ngoài +mã nước, ADR-0250 Đ5)", () => {
   assert.equal(lookupReady("0901 234 567"), true);
   assert.equal(lookupReady("+84901234567"), true);
   assert.equal(lookupReady("090123"), false);
-  assert.equal(lookupReady("+1 415 555 0100"), false);
+  assert.equal(lookupReady("+1 415 555 0100"), true);
+  assert.equal(lookupReady("+61 412 345 678"), true);
+  assert.equal(lookupReady("0061412345678"), true);
+  assert.equal(lookupReady("+61 41"), false);
 });
 
 test("bookerPayload: lựa chọn giao diện → trường gửi lên", () => {
@@ -109,17 +112,6 @@ test("benDatDoiTacBiCam: các ngoại lệ — bên đặt đang lưu, chính h�
 
 test("NO_BOOKER_TEXT: dòng xám «chưa liên kết (không bắt buộc)», không còn nhãn vàng «Chưa gắn hồ sơ khách»", () => {
   assert.equal(NO_BOOKER_TEXT, "Hồ sơ khách: chưa liên kết (không bắt buộc)");
-});
-
-test("doiTacTrungSo: trùng số, hai hồ sơ, một hồ sơ là người được hưởng → trả đúng đối tác đó", () => {
-  const matches = [{ id: "pty-a", displayName: "Khách A" }, { id: "pty-b", displayName: "Đại lý B" }];
-  assert.deepEqual(doiTacTrungSo(matches, [{ partyId: "pty-b", ten: "Đại lý B" }]), { partyId: "pty-b", ten: "Đại lý B" });
-});
-
-test("doiTacTrungSo: không hồ sơ nào là người được hưởng → null; matches rỗng → null", () => {
-  assert.equal(doiTacTrungSo([{ id: "pty-a", displayName: "Khách A" }], [{ partyId: "pty-z", ten: "Z" }]), null);
-  assert.equal(doiTacTrungSo([{ id: "pty-a", displayName: "Khách A" }], []), null);
-  assert.equal(doiTacTrungSo([], [{ partyId: "pty-b", ten: "B" }]), null);
 });
 
 // ---- ADR-0213 Đ3 (mốc B1 Task 11): chọn tư cách theo từng đơn — hàm thuần, gốc lắp ráp đưa danh sách tư cách của người gọi -----------------------------------

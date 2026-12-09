@@ -1,6 +1,7 @@
 // Phần DÙNG CHUNG của bước xác nhận đơn (Task 3.2b, ADR-0136): cổng trước khi xác nhận, bản chụp mức, dịch lỗi/kết quả thua của lô, chạy lô nối chuyến.
 // Ba nơi gọi: `POST /api/orders/:id/status` (confirmed) hôm nay; `quyet-dinh` (Còn vé) và `gui-don` nhánh B ở Task 3.3, 3.4 — nên đứng một tệp riêng để
 // `index.ts` và tệp route sau này không import vòng nhau. KHÔNG tự kiểm quyền người gọi (route đã làm); KHÔNG đổi hành vi so với thân nhánh `confirmed` cũ.
+import { CAU_CHON_DOI_TAC } from "../../shared/o-doi-tac";
 import { auditStatement } from "../audit";
 import { chupDon, docBangChoChup, laNguoiHuong, soKhachTinhHoaHong, type BanChup, type DuLieuChup } from "../pricing";
 import type { ChuaGioSatNgayBody, PickupPlaceRequiredBody, DongBoChuyenDto, IncompleteTripBody, LyDoCanXacNhan, OrderDetailDto, OrderStatus, PaxCounts, ShortNoticeRequiredBody, StaffProfile, XacNhanTrenDonDto } from "../../shared/contracts";
@@ -270,7 +271,7 @@ export async function chayLoNoiChuyen(db: D1Database, dong: DongBoTheoDon, thang
  * Trả `{ loi }` (Response đã dịch) hoặc `{ ok, chup, detail, today }`: `chup` + `detail` đưa vào `kemChupXacNhan` / `soanXacNhan`.
  */
 /** ADR-0250 Đ3 — câu của luật «đơn mới phải có đối tác» (chữ mục 7 bản thiết kế). */
-export const CAU_LUU_THIEU_DOI_TAC = "Chọn đối tác cho đơn.";
+export const CAU_LUU_THIEU_DOI_TAC = CAU_CHON_DOI_TAC; // một nguồn chữ với giao diện (src/shared/o-doi-tac.ts)
 export const CAU_XAC_NHAN_THIEU_DOI_TAC = "Đơn chưa có đối tác. Chọn đối tác rồi xác nhận.";
 /**
  * ADR-0250 Đ3 — cổng «phải có đối tác» của ba cửa xác nhận (`/status`, «Còn vé, xác nhận đơn», «Gửi đơn» — gọi trong `kiemCongXacNhan`, ĐỨNG SAU cổng tài khoản Đối tác chưa có vai trò

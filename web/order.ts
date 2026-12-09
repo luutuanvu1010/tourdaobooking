@@ -61,6 +61,7 @@ import { cauNhacKhoan, quaHanDoiChieu, soNgayCho } from "../src/shared/doi-chieu
 import { CAU_DOI_TAC_TU_GHI, NHAN_O_THU_CHO, hinhThucChoPhep, luaChonNguoiThuSoKeToan, cauBenKiaDaNhan, cauCanhBaoGiamGia, cauChoKeToan, laBenKia, luaChonNguoiThu, luaChonThuCho, lyDoCanTaiLai, nguoiThuTuGiaTri, oThuCho } from "../src/shared/ben-kia-hien-thi";
 import { cauMoc, changDuoiMoc, tomTatChanXacNhan, type ChangCanDatGap } from "../src/shared/dat-gap-hien-thi";
 import { NO_BOOKER_VALUE } from "../src/shared/booker";
+import { CHU_DA_CO_DOI_TAC } from "../src/shared/o-doi-tac";
 import { coODatQuaDoiTac, coXemNguoiBan, coXemPhanDoiTac, duocGhiTay, nhanBenDat, traDoiTacTheoSo } from "../src/shared/phan-doi-tac-hien-thi";
 import { initPhanDoiTac } from "./phan-doi-tac";
 import { initVeDon } from "./ve-don";
@@ -1638,7 +1639,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
           kv("Số điện thoại", order.customerPhone),
           anChiTiet("customerEmail") ? null : kv("Email", order.customerEmail),
           anChiTiet("customerNote") ? null : kv("Ghi chú", order.customerNote),
-          kv(nhanBenDat(order.bookerLaDoiTac), order.bookerName ?? NO_BOOKER_VALUE), // "Bên đặt (đối tác)" khi bên đặt là hồ sơ được hưởng hoa hồng (cờ máy chủ), còn lại "Hồ sơ khách"
+          kv(nhanBenDat(order.bookerLaDoiTac), order.bookerName ?? (order.coBenDat ? CHU_DA_CO_DOI_TAC : NO_BOOKER_VALUE)), // ADR-0250 Đ6, B3-R12: người không xem được hồ sơ chỉ biết đơn đã có đối tác // "Bên đặt (đối tác)" khi bên đặt là hồ sơ được hưởng hoa hồng (cờ máy chủ), còn lại "Hồ sơ khách"
         ),
         khoiDuaDonDon(order, suaChuyen, viecDuaDon, themDuaDon, laTaiKhoanDoiTac(staff!)),
         khachDon ? khoiHanhKhachDon(khachDon, viecDs, order.manifestExempt) : null,
@@ -1770,6 +1771,7 @@ function bookerButton(order: Order): HTMLButtonElement {
         order,
         coDatQuaDoiTac: coODatQuaDoiTac(staff!),
         theoSo: traDoiTacTheoSo(staff!),
+        xemHoSo: can(staff!, "party.view"),
         onSaved: () =>
           void load().then(() => {
             if (bannerEl.hidden) show(banner("info", "Đã đổi khách."));
@@ -2088,6 +2090,12 @@ async function load(quiet = false): Promise<void> {
     if (baoDatGapLoi) {
       baoDatGapLoi = false;
       show(banner("warning", "Đơn đã lưu nhưng chưa duyệt đặt gấp được.", { lines: [{ text: "Bấm “Đặt gấp” ở lượt đưa đón bên dưới để duyệt lại." }] }));
+    }
+    {
+      // ADR-0250 Đ2 / ADR-0098 Đ3: câu báo về bên đặt do form lập / sửa đơn để lại (một lần).
+      let baoBen = "";
+      try { baoBen = sessionStorage.getItem(`bao-ben-dat:${order.id}`) ?? ""; sessionStorage.removeItem(`bao-ben-dat:${order.id}`); } catch { /* không có sessionStorage */ }
+      if (baoBen) show(banner("info", baoBen));
     }
     if (autoOpenConfirmation) {
       autoOpenConfirmation = false;

@@ -12,7 +12,7 @@ import { xetBenDat } from "../parties/rules.ts";
 type W = ReturnType<typeof setup>;
 const AT = "2026-09-01T00:00:00.000Z";
 const CAU_NOI_BO = "Hồ sơ này là nhân viên Tour Đảo nên không đứng tên đơn được. Chọn đối tác khác.";
-const CAU_KHONG_HUONG = "Hồ sơ này chưa được hưởng hoa hồng. Nhờ Quản trị gắn loại đối tác ở Danh bạ.";
+const CAU_KHONG_HUONG = "Hồ sơ này chưa được hưởng hoa hồng. Nhờ Quản trị gắn vai người dùng là đối tác ở Danh bạ.";
 const CAU_CHUA_GAN = "Chưa gắn được đối tác cho số này. Văn phòng sẽ gắn.";
 let n = 0;
 function hoSo(w: W, ten: string, opts: { kind?: "PERSON" | "ORGANIZATION"; so?: string; vai?: string[]; active?: 0 | 1 } = {}): string {

@@ -2,7 +2,7 @@
 // Hàm công bố cho orders: docBangChoChup (đọc mọi thứ để chụp lúc Xác nhận / đổi bên đặt), laNguoiHuong (bên đặt tổ chức có được gắn vào đơn không).
 import { auditStatement } from "../audit";
 import { danhMucConSong, dichVuTrongThungRac, getEffectiveServices, giaGocPhiDon, maDichVuDaXoa, tenCacNhom, tenDichVuLichSu, tenDacDiemTheoMa } from "../catalog";
-import { datHoatDongLoaiDoiTacStatement, findPartiesByPhone, hoSoTrongThungRac, kiemTenLoaiDoiTac, loaiVaiChiTiet, maLoaiDoiTac, maLoaiDoiTacDaXoa, ownerCompany, suaLoaiDoiTacStatement, tenLoaiVai, themLoaiDoiTacStatement } from "../parties";
+import { dacDiemBenDat, datHoatDongLoaiDoiTacStatement, findPartiesByPhone, hoSoCaNhanTrungSo, xetBenDat, hoSoTrongThungRac, kiemTenLoaiDoiTac, loaiVaiChiTiet, maLoaiDoiTac, maLoaiDoiTacDaXoa, ownerCompany, suaLoaiDoiTacStatement, tenLoaiVai, themLoaiDoiTacStatement } from "../parties";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import { khoaTen } from "../../shared/khoa-ten.ts";
@@ -15,7 +15,8 @@ import type { CapCuaToChucResponse, CapDaiLyResponse, CapHienHanhResponse, CapMa
 import { error, json, mauLikeChua, kemLocation, readJson } from "../../shared/http";
 import { coTheTimDoiTac } from "../../shared/hoa-hong-hien-thi";
 import { soTimDoiTac } from "../../shared/phan-doi-tac-hien-thi";
-import { can, holdsPartner } from "../../shared/permissions";
+import { can, holdsPartner, type PermissionHolder } from "../../shared/permissions";
+import { accountOfParty } from "../staff";
 import { route, type AppModule, type HoiDaChup } from "../../shared/router";
 import { CAU_X3_THUE_XE, NHAN_LY_DO_THIEU } from "../../shared/so-dai-ly-nhan";
 import { ngayDayDu, vnToday } from "../../shared/vn-date";
@@ -213,6 +214,16 @@ const dongLuatBan = (r: LuatBanRow) => ({ id: r.id, roleTypeCode: r.role_type_co
 const CAU_TY_LE_MUA_LAI = "Tour Đảo bán thì không ghi tỷ lệ mua lại; nhà cung cấp bán thì phải ghi.";
 const CAU_GIA_TRI_TAT = "Giá trị đặc điểm này không còn dùng, đặc điểm của nó đang tắt, hoặc giá trị không thuộc đặc điểm đã chọn — tải lại rồi chọn lại.";
 /** Lỗi trigger của prc_* → câu tiếng Việt; không khớp → null (ném lại). */
+/** ADR-0250 lát B: trong các hồ sơ cá nhân trùng số (chưa là đối tác), hồ sơ nào lô lưu đơn SẼ gắn được «Khách lẻ» (`xetBenDat` = GAN_DUOC; nội bộ theo vai hoặc theo quyền tài khoản ⇒ không). */
+async function ganDuocKhachLe(db: D1Database, ai: PermissionHolder, ds: readonly { id: string; display_name: string }[]): Promise<{ partyId: string; ten: string }[]> {
+  const xet = await Promise.all(ds.map(async (p) => {
+    const [f, tk] = await Promise.all([dacDiemBenDat(db, p.id), accountOfParty(db, ai, p.id)]);
+    const kq = xetBenDat(f ? { partyKind: f.party_kind, active: f.active === 1, noiBoTheoVai: f.noi_bo === 1, coVaiNgoai: f.co_vai_ngoai === 1 } : null, tk.linked && tk.coQuyenNoiBo, false);
+    return kq === "GAN_DUOC" ? [{ partyId: p.id, ten: p.display_name }] : [];
+  }));
+  return xet.flat();
+}
+
 function loiBang(e: unknown): Response | null {
   const m = e instanceof Error ? e.message : String(e);
   if (/\bprc_overlap:/.test(m)) return error(409, "prc_overlap", "Đã có mức / điều khoản cùng đối tượng, cùng phạm vi trong khoảng ngày này — đóng dòng cũ trước.");
@@ -1425,7 +1436,11 @@ export const pricingModule: AppModule = {
       const rows = so
         ? await findBeneficiariesAmong(env.DB, (await findPartiesByPhone(env.DB, so, vnToday(new Date()))).map((p) => p.id))
         : await findBeneficiaries(env.DB, mauLikeChua(q).slice(1, -1));
-      return json({ ketQua: rows.map((r) => ({ partyId: r.id, ten: r.display_name, loai: r.party_kind })) } satisfies NguoiHuongTimResponse);
+      // ADR-0250 lát B: tìm theo số (chỉ người có party.view — `soTimDoiTac`) ⇒ thêm hồ sơ cá nhân trùng số CHƯA là đối tác mà lô lưu đơn SẼ gắn được «Khách lẻ» — cùng luật thuần
+      // `xetBenDat` của parties mà `resolveBooker` (orders) dùng, để màn không hứa «sẽ thành đối tác khi lưu» rồi lưu ra 409. Chỉ mã và tên.
+      const daLa = new Set(rows.map((r) => r.id));
+      const sapThanhDoiTac = so ? await ganDuocKhachLe(env.DB, staff, (await hoSoCaNhanTrungSo(env.DB, so)).filter((p) => !daLa.has(p.id))) : [];
+      return json({ ketQua: rows.map((r) => ({ partyId: r.id, ten: r.display_name, loai: r.party_kind })), sapThanhDoiTac } satisfies NguoiHuongTimResponse);
     }),    ...chuongTrinhPhiDonRoutes, // ADR-0218 Đ2: chương trình miễn phí đưa đón (chuong-trinh-phi-don-route.ts)
     ...giamPhiDonRoutes, // ADR-0218 Đ1.4: mức giảm phí đưa đón theo cấp (giam-phi-don-route.ts; đã khai ở TEP_ROUTE_PHU của tests/audit/gom-route.mjs)
     ...phiDonRoutes, // ADR-0147 Đ2: bảng phí đưa đón (phi-don-route.ts; đã khai ở TEP_ROUTE_PHU của tests/audit/gom-route.mjs)
