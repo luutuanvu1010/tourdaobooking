@@ -5,7 +5,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
+import { truocMocBd1 } from "../tests/audit/harness.mjs";
 import { A, ACC, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
+import { CHECKS } from "../scripts/audit-checks.mjs";
 
 test("mặc định mới: lập đơn không khoá bên đặt ⇒ bên đặt là người mua mới mang «Khách lẻ»; xác nhận ⇒ đơn đối tác, cấp người mua mới có mức", async () => {
   const w = setup();
@@ -33,4 +35,22 @@ test("donKhachLeCu: giảm giá tự do, không bên đặt, hai dấu 0, bản 
   assert.deepEqual([pc.status, pc.json.error?.code], [409, "khong_phai_don_dai_ly"], pc.text);
   const ct = await w.call("GET", `/api/orders/${id}`, { as: A });
   assert.equal(ct.json.order.bookerLaDoiTac, false);
+});
+
+test("B3-R19: đơn kiểu cũ dựng bằng SQL (donKhachLeCu và «cách dựng thứ hai») xác nhận TRƯỚC mốc R-ORD-BD1 ⇒ kiểm dữ liệu R-ORD-BD1 không đếm; đơn mới hợp lệ cũng không", async () => {
+  const w = setup();
+  const kiem = CHECKS.find((c: { code: string }) => c.code === "R-ORD-BD1");
+  assert.ok(kiem);
+  const dem = () => Number(Object.values(w.sqlite.prepare(kiem.sql).get() as Record<string, number>)[0]);
+  const mot = await w.donKhachLeCu({ as: A, keToan: ACC, body: { customerName: "Khách Lẻ Cũ", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))] } });
+  // «cách dựng thứ hai»: xác nhận qua route với bên đặt đối tác, rồi SQL gỡ bên đặt, hai dấu về 0 (như so-vang-dat-coc, ve-dien-tu…)
+  const r = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))] } });
+  assert.equal(r.status, 201, r.text);
+  const x = await w.call("POST", `/api/orders/${r.json.order.id}/status`, { as: A, body: { status: "confirmed" } });
+  assert.equal(x.status, 200, x.text);
+  assert.equal(dem(), 0, "đơn mới hợp lệ không vi phạm");
+  w.sqlite.prepare(`UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL, confirmed_at = ${truocMocBd1("confirmed_at")} WHERE id = ?`).run(r.json.order.id);
+  assert.equal(dem(), 0);
+  const moc = w.q("SELECT cutoff_at AS m FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1'")[0].m;
+  for (const id of [mot, r.json.order.id]) assert.ok(w.q("SELECT confirmed_at AS c FROM orders WHERE id = ?", id)[0].c < moc, "xác nhận trước mốc");
 });

@@ -52,7 +52,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as esbuild from "esbuild";
-import { ROOT, loiTraMaDon, openDb, seedStaff, world } from "./harness.mjs";
+import { loiTraMaDon, openDb, ROOT, seedStaff, truocMocBd1, world } from "./harness.mjs";
 import { gieoMocXep } from "./gieo-vc.mjs";
 import { KHONG_CHAM_DON, MIEN_CONG_DON_DA_XOA, ROUTE_CHI_DOC, TRA_DON_CON_LO, TRA_MA_DON, TRAN_CON_LO } from "./thung-rac-route-ghi-ds.mjs";
 import { CAU_DA_XOA } from "../../src/shared/thung-rac.ts";
@@ -855,7 +855,7 @@ async function donCoVe(w, dau) {
   chac(await goi(w, "POST", `/api/orders/${id}/status`, CHU, { status: "confirmed" }), [200], `xác nhận đơn có vé ${dau}`);
   // ADR-0250 (bản 3) — cách dựng thứ hai: vé Tour Đảo TỰ MỞ (không cổng «chưa thu đủ») chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ, mà bài cần tác dụng của lô xác nhận thật (máy giữ vé)
   // ⇒ xác nhận qua route với bên đặt người mua mới (mặc định của khung), rồi đưa đơn về dấu đơn cũ. Bản chụp thương mại vẫn mang người hưởng — bài không đọc bản chụp / sổ hoa hồng của X10.
-  w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(id);
+  w.sqlite.prepare(`UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL, confirmed_at = ${truocMocBd1("confirmed_at")} WHERE id = ?`).run(id);
   const pb = w.q("SELECT id FROM vdt_allocation WHERE order_id = ? AND released_at IS NULL ORDER BY slot_no", id).map((x) => x.id);
   assert.equal(pb.length, 2, "gieo: máy giữ đủ hai vé cho đơn có vé lúc xác nhận");
   const dd = chac(await goi(w, "POST", "/api/ve/duong-dan", CHU, { orderId: id }), [200, 201], `đường dẫn vé cho khách ${dau}`);

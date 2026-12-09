@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { seedStaff } from "../tests/audit/harness.mjs";
+import { seedStaff, truocMocBd1 } from "../tests/audit/harness.mjs";
 import { ACC, ADM, PARTNER, datCo, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
@@ -56,7 +56,7 @@ for (const c of cases) {
       ? await w.call("POST", `/api/orders/${id}/status`, { as: nguoi, body: { status: "confirmed" } })
       : await w.call("POST", `/api/orders/${id}/gui-don`, { as: nguoi, body: {} });
     assert.equal(gui.status, canXet ? 201 : 200, gui.text);
-    if (thoiQuyen) w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(id);
+    if (thoiQuyen) w.sqlite.prepare(`UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL, confirmed_at = ${truocMocBd1("confirmed_at")} WHERE id = ?`).run(id);
     if (canXet) {
       const xem = (await w.call("GET", `/api/orders/${id}`, { as: ADM })).json;
       const ket = d.duong === "con_ve" ? "CON_VE" : "HET_VE";

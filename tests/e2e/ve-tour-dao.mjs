@@ -5,7 +5,7 @@
 // Trả sau còn nợ chỉ có vé Tour Đảo (huy-ve-tour-dao.test.ts), «đổi người bán dịch vụ không đổi luật vé», cửa sổ 5 phút bỏ lượt (quet-route.test.ts, đồng hồ giả).
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { ACCOUNTS, BASE, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
+import { ACCOUNTS, BASE, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, sql, sqlRows, truocMocBd1, vnDate } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const AT = "'2026-01-01T00:00:00.000Z'";
@@ -77,7 +77,7 @@ async function lap(cookie, dichVu, { thu = true, doiTac = false } = {}) {
   // ADR-0250: đơn mới luôn có đối tác (người mua mới mặc định của orderInput) nên vé Tour Đảo mở theo cổng tiền; «đơn nội bộ» (vé Tour Đảo mở ngay khi chưa thu đủ, Công ty thu)
   // chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ. Cách dựng thứ hai của hướng dẫn: xác nhận qua route (giữ vé thật), rồi SQL gỡ bên đặt + hai dấu về 0 (trigger cho 1→0). Bản chụp thương mại
   // vẫn mang người hưởng — kịch bản này không đọc bản chụp / sổ hoa hồng. Diện đối tác của vé tính lúc đọc từ dấu này (`donDoiTacSql`).
-  if (!doiTac) await sql(`UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = '${r.body.order.id}'`);
+  if (!doiTac) await sql(`UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL, confirmed_at = ${truocMocBd1("confirmed_at")} WHERE id = '${r.body.order.id}'`);
   const don = { id: r.body.order.id, total: r.body.order.total, svc: r.body.order.services[0].id };
   if (thu) await thuDu(don);
   return don;

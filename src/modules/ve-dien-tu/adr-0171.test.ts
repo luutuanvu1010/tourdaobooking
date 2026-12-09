@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { seedStaff } from "../../../tests/audit/harness.mjs";
+import { seedStaff, truocMocBd1 } from "../../../tests/audit/harness.mjs";
 import { A, ACC, ADM, LAI, PARTNER, SUP, inDays, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
 import { datQuaHan } from "../../../tests/audit/tra-sau-moc.mjs";
 
@@ -40,7 +40,7 @@ async function donDaXacNhan(w: any, dat: string, handler?: string) {
   if (dat === LAI) w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(`pty-${PARTNER}`, id);
   const x = dat === LAI ? await w.xacNhanDonCu(id, dat, A) : await w.xacNhanDon(id, dat);
   assert.equal(x.status, 200, x.text);
-  if (dat === LAI) w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(id);
+  if (dat === LAI) w.sqlite.prepare(`UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL, confirmed_at = ${truocMocBd1("confirmed_at")} WHERE id = ?`).run(id);
   if (handler) w.sqlite.prepare("INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, updated_at) VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, ?)").run(crypto.randomUUID(), id, `pty-${handler}`, AT, AT, AT);
   return id;
 }

@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
+import { truocMocBd1 } from "../../../tests/audit/harness.mjs";
 import { ACC, PARTNER, SALES, batDongHo, don, donDoiTac, setup } from "../../../tests/audit/dieu-phoi-khung.mjs";
 
 const PNG = (n: number) => { const u = new Uint8Array(40); u.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 0, 0, n, n]); return Buffer.from(u).toString("base64"); };
@@ -32,7 +33,7 @@ const cua = (w: any, id: string, nguon: Nguon) => phanBo(w, id).find((p) => p.ng
  */
 async function donNoiBo(w: any, v: Record<string, unknown>) {
   const d = await don(w, v);
-  w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL WHERE id = ?").run(d.id);
+  w.sqlite.prepare(`UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL, confirmed_at = ${truocMocBd1("confirmed_at")} WHERE id = ?`).run(d.id);
   return d;
 }
 

@@ -418,9 +418,16 @@ async function benDungDonCu() {
  * ADR-0250: biến một NHÁP có sẵn thành «ĐƠN KHÁCH LẺ KIỂU CŨ» ĐÃ XÁC NHẬN (như đơn xác nhận trước bản 3 — cùng luật với `xacNhanKhachLeCu` của khung thử): gỡ bên đặt và xác nhận bằng
  * MỘT câu SQL ghi hai dấu 0, rồi `phienKeToan` (nếu có) «Chụp bù». Không vé, không chuyến, không khoản thu đặt cọc, không nhật ký `confirmed`.
  */
+/**
+ * B3-R19: lúc xác nhận của đơn kiểu cũ dựng bằng SQL = một giây TRƯỚC mốc `R-ORD-BD1` (kiểm dữ liệu cuối e2e không coi là đơn mới thiếu đối tác). Cùng luật với `truocMocBd1` của
+ * tests/audit/harness.mjs (khung thử); dùng cả cho «cách dựng thứ hai» (`confirmed_at = ${truocMocBd1("confirmed_at")}`).
+ */
+export const truocMocBd1 = (duPhong) =>
+  `COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ', julianday((SELECT cutoff_at FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1')) - 1.0 / 86400), ${duPhong})`;
+
 export async function xacNhanKhachLeCu(id, phienKeToan = null) {
   const at = new Date().toISOString();
-  await sql(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = '${at}', updated_at = '${at}', booker_partner_snapshot = 0, partner_cash_only = 0 WHERE id = '${id}' AND status = 'draft'`);
+  await sql(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = ${truocMocBd1(`'${at}'`)}, updated_at = '${at}', booker_partner_snapshot = 0, partner_cash_only = 0 WHERE id = '${id}' AND status = 'draft'`);
   if (phienKeToan) {
     const c = await call(phienKeToan, "POST", `/api/orders/${id}/chup-bu`, {});
     if (c.status !== 200 && c.status !== 201) throw new Error(`xacNhanKhachLeCu: chụp bù ${c.status} ${JSON.stringify(c.body)}`);

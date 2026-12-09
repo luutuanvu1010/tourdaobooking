@@ -15,6 +15,14 @@ export const ROOT = process.env.AUDIT_ROOT ?? new URL("../../", import.meta.url)
 const MIG = `${ROOT}/migrations/`;
 
 /** Dựng THẲNG một CSDL mới từ migrations/*.sql (chậm: ~0,4–1 giây cho ~150 tệp). Chỉ dùng để dựng bản mẫu, và cho bài khoá bản mẫu so với nó. */
+/**
+ * ADR-0250, phán quyết B3-R19: lúc xác nhận của «đơn khách lẻ kiểu cũ» dựng bằng SQL = MỘT GIÂY TRƯỚC mốc `R-ORD-BD1` (đúng nghĩa «đơn xác nhận trước bản 3»), để kiểm dữ liệu
+ * R-ORD-BD1 không coi đơn dựng là đơn mới thiếu đối tác. Không có mốc (CSDL dựng trước 0208) ⇒ `duPhong` (biểu thức SQL). Dùng cho CẢ «cách dựng thứ hai» (xác nhận qua route rồi
+ * SQL gỡ bên đặt, hai dấu về 0): ghi `confirmed_at = ${truocMocBd1("confirmed_at")}` cùng câu.
+ */
+export const truocMocBd1 = (duPhong) =>
+  `COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ', julianday((SELECT cutoff_at FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1')) - 1.0 / 86400), ${duPhong})`;
+
 export function dungTuMigration(duongDan = ":memory:") {
   const db = new DatabaseSync(duongDan);
   db.exec("PRAGMA journal_mode = MEMORY; PRAGMA synchronous = OFF; PRAGMA foreign_keys = ON");
@@ -603,7 +611,7 @@ export function world(tuyChon = {}) {
    */
   async function xacNhanKhachLeCu(id, keToan = null) {
     const at = new Date().toISOString();
-    const r = sqlite.prepare(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = ?2, updated_at = ?2, booker_partner_snapshot = 0, partner_cash_only = 0
+    const r = sqlite.prepare(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = ${truocMocBd1("?2")}, updated_at = ?2, booker_partner_snapshot = 0, partner_cash_only = 0
       WHERE id = ?1 AND status = 'draft'`).run(id, at);
     if (r.changes !== 1) throw new Error(`xacNhanKhachLeCu: đơn ${id} không còn nháp`);
     if (!keToan) return null;
