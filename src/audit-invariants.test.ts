@@ -5938,7 +5938,7 @@ test("R-DK-7 (ADR-0212 Đ1 mục 5 c): chính sách đăng ký hiện hành ch�
   db.prepare("UPDATE dk_policy SET open_role_codes = ''").run();
   assert.equal(violations(db, c), 0, "chưa mở loại nào");
   db.prepare("UPDATE dk_policy SET open_role_codes = 'GUIDE_FREELANCE'").run();
-  db.prepare("INSERT INTO dk_policy SELECT 'tuong-lai', registration_open, 'MA_LA', code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, 'ROLE,CALLED', '2999-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by FROM dk_policy LIMIT 1").run();
+  db.prepare("INSERT INTO dk_policy SELECT 'tuong-lai', registration_open, 'MA_LA', code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, 'ROLE,CALLED', '2999-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by, form_required_fields FROM dk_policy LIMIT 1").run();
   assert.equal(violations(db, c), 0, "dòng có mốc ở tương lai chưa hiện hành");
 });
 
