@@ -96,9 +96,11 @@ export interface LienHe {
 export function lienHeTuHotline(hotline: string | null | undefined): LienHe | null {
   const hien = (hotline ?? "").trim();
   if (!/^[+\d\s.\-()]+$/.test(hien)) return null;
-  const so = hien.replace(/\D/g, "");
-  if (so.length < 8 || so.length > 15) return null;
-  const quocTe = hien.includes("+");
+  const gon = hien.replace(/[\s.\-()]/g, ""); // chỉ còn chữ số và dấu +
+  if (!/^\+?\d{8,15}$/.test(gon)) return null; // dấu + chỉ được đứng đầu («0912+345678» không phải một số gọi được)
+  const quocTe = gon.startsWith("+");
+  let so = quocTe ? gon.slice(1) : gon;
+  if (quocTe && so.startsWith("840")) so = `84${so.slice(3)}`; // «(+84) 0912…»: bỏ số 0 viết thừa sau mã nước
   const trongNuoc = quocTe && so.startsWith("84") ? `0${so.slice(2)}` : so;
   return { hien, tel: `tel:${quocTe ? "+" : ""}${so}`, zalo: /^0[35789]\d{8}$/.test(trongNuoc) ? `https://zalo.me/${trongNuoc}` : null };
 }

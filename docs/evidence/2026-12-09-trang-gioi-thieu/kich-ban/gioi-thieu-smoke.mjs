@@ -131,6 +131,12 @@ try {
       const nCaNhan = await p.ev(`document.querySelectorAll('.gt-danh-cho-ai .gt-the:not(.gt-to-chuc)').length`);
       assert.equal(nCaNhan, soCaNhan, "số thẻ cá nhân = loại cá nhân đang mở");
       assert.equal(await p.ev(`!!document.querySelector('.gt-danh-cho-ai .gt-to-chuc')`), coToChuc, "thẻ tổ chức theo loại tổ chức mở");
+      // Thẻ cùng hàng (khổ rộng, mỗi lưới thẻ một hàng): mép trên phần mô tả phải thẳng nhau. Người kiểm lại 9/12 thấy luật chừa hai dòng cho tên thẻ từng không có tác dụng
+      // (thẻ là .khoi nên tự là vùng chứa); phép đo này giữ cho lỗi đó không quay lại.
+      if (hau === "1280") {
+        const lech = await p.ev(`[...document.querySelectorAll('#gt-than .luoi')].map((l) => { const t = [...l.querySelectorAll(':scope > .gt-the:not(.gt-to-chuc) > .khoi-mo-ta')].map((e) => Math.round(e.getBoundingClientRect().top)); return t.length > 1 ? Math.max(...t) - Math.min(...t) : 0; })`);
+        assert.ok(lech.length >= 2 && lech.every((d) => d <= 2), `mô tả của các thẻ cùng hàng lệch nhau (điểm ảnh, theo từng lưới): ${JSON.stringify(lech)}`);
+      }
       const giayTo = await p.ev(`[...document.querySelectorAll('.gt-hoi-dap details')].find((d) => d.querySelector('summary').textContent.includes('giấy tờ')).textContent`);
       assert.match(giayTo, /Họ tên/); assert.match(giayTo, /Số điện thoại/);
       // 4

@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Phần giới thiệu trên trang công khai /dang-ky (đặc tả docs/superpowers/specs/2026-12-09-trang-gioi-thieu-doi-tac.md, chủ duyệt hướng A 9/12). Chỉ giao diện, KHÔNG migration
+    // ⇒ cần triển khai, không có bước áp thay đổi dữ liệu. Số 3.87 đặt lúc soạn; nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.87",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Trang «Đăng ký làm đối tác» có phần giới thiệu ở bước nhập email: quyền lợi, ưu điểm của Nền tảng, ai đăng ký được, ba bước tham gia và hỏi đáp." },
+      { kind: "moi", text: "Phần giới thiệu lấy hotline, tên công ty, mã số thuế, địa chỉ từ hồ sơ công ty ở Danh bạ; đổi ở Danh bạ thì trang đổi theo." },
+      { kind: "doi", text: "Phần giới thiệu chỉ hiện khi đang nhận đăng ký; bước nhập mã, điền phiếu, đặt mã PIN và trang tạm ngừng nhận đăng ký giữ nguyên." },
+    ],
+  },
+  {
     // ADR-0253 (trục «Điểm đến», phần ba bản 1; chủ duyệt 9/12). CÓ MIGRATION 0222, 0223 (soạn là 0214, 0215; đổi số lúc gộp sau 0221) ⇒ lần triển khai có bước áp thay đổi dữ liệu; cần triển khai.
     // Số 3.86: lúc soạn đặt 3.83; bản dấu «*» (3.83), ADR-0255 (3.84), ADR-0256 (3.85) vào bản chính trước (9/12) nên bản này đổi số lúc gộp.
     version: "3.86",

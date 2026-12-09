@@ -1001,7 +1001,7 @@ body[data-khung-goc] .gt-ten-hang { padding: var(--s1) var(--s4); font-size: var
 /* Thẻ (quyền lợi, «Dành cho ai»): khối của khung, không bóng riêng */
 body[data-khung-goc] .gt-the > .gt-h3 { margin-top: var(--s1); }
 body[data-khung-goc] .gt-the[data-noi-bat] { border: 1px solid var(--c-sand-border); box-shadow: none; } /* thẻ quyền lợi nổi bật: viền cát */
-@container (min-width: 560px) { body[data-khung-goc] .gt-the > .gt-h3 { min-height: calc(var(--lh-24) * 2); } } /* thẻ xếp hàng ngang: tên chừa hai dòng để phần mô tả thẳng hàng */
+@media (min-width: 641px) { body[data-khung-goc] .gt-the > .gt-h3 { min-height: calc(var(--lh-24) * 2); } } /* thẻ xếp hàng ngang: tên chừa hai dòng để phần mô tả thẳng hàng. Theo cửa sổ (641), không theo @container: thẻ là .khoi nên chính nó là vùng chứa gần nhất của tên thẻ, luật theo vùng chứa không bao giờ khớp */
 body[data-khung-goc] .gt-to-chuc { background: var(--c-primary-soft); }
 body[data-khung-goc] .gt-hang-to-chuc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); }
 body[data-khung-goc] .gt-hang-to-chuc > div { flex: 1 1 calc(2 * var(--kg-nhan)); display: grid; gap: var(--s1); }

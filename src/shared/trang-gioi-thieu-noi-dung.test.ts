@@ -45,6 +45,17 @@ test("lienHeTuHotline: chuỗi có chữ ghi chú hoặc hai số thì null (kh�
   }
 });
 
+test("lienHeTuHotline: dấu + chỉ được đứng đầu; số 0 viết thừa sau mã nước được bỏ", () => {
+  for (const x of ["0912+345678", "0912 345 678+", "+84 912 + 345 678"]) assert.equal(lienHeTuHotline(x), null, x);
+  for (const x of ["(+84) 0912 345 678", "+84 0912 345 678", "+840912345678"]) {
+    const l = lienHeTuHotline(x);
+    assert.equal(l?.tel, "tel:+84912345678", x);
+    assert.equal(l?.zalo, "https://zalo.me/0912345678", x);
+  }
+  assert.equal(lienHeTuHotline("+1 415 555 2671")?.tel, "tel:+14155552671"); // số nước khác: gọi được, không có Zalo
+  assert.equal(lienHeTuHotline("+1 415 555 2671")?.zalo, null);
+});
+
 const LOAI = [
   { ma: "GUIDE_FREELANCE", ten: "Hướng dẫn viên", phan: "CA_NHAN" },
   { ma: "TAXI_DRIVER", ten: "Tài xế taxi", phan: "CA_NHAN" },
