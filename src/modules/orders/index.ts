@@ -13,6 +13,7 @@ import type {
 import type { NhapThanhVienResponse } from "../../shared/contracts";
 import { UUID_RE, error, intParam, json, readJson, trangDon } from "../../shared/http";
 import { CAU_DIEM_DEN_KHONG_CO, MA_DIEM_DEN_RE } from "../../shared/diem-den";
+import { diemDenCoThat, diemDenMacDinh } from "../locations";
 import { apCongTacAnKhach } from "../../shared/an-thong-tin-khach";
 import { can, seesOnlyAssignedOrders, type PermissionHolder } from "../../shared/permissions";
 import { lamThayBenDat } from "../../shared/cong-no-dai-ly";
@@ -33,7 +34,7 @@ import {
   chayLoSuaSoKhach, demThanCu, getPhiChoHieuLuc, getServicesForSubtotal, getStoredPax, getStoredServices, type StoredServiceRow, insertMoneyAdjustment, listAdjustments, listOrderIds, listOrders, listPoolSources, updateDraftOrder, updateTrip,
 } from "./repository";
 import {
-  legById, legDatGapByOrder, legLichChungNhapRows, legLichChungRows, legShortNotice, legTripRows, manualPolicy, manualPolicyInsert, slotPolicy, slotPolicyInsert, openLegsByOrders, orderContactRows, passengerRowsByOrders,
+  legById, legDatGapByOrder, legLichChungNhapRows, legLichChungRows, legShortNotice, legTripRows, manualPolicy, manualPolicyInsert, khungGioDonTheoDiemDen, slotPolicyInsert, openLegsByOrders, orderContactRows, passengerRowsByOrders,
   servicePaxByIds, servicePaxByOrder, serviceChoVe, dichVuXacNhanTheoNgay, donXacNhanTheoMa as docDonXacNhanTheoMa, passengerInsertDriver, nguoiDaLapDon, type DauChepNhap, type DauDatGapMoi,
 } from "./chang-hanh-khach-repo";
 import { coVeTheoMa, nguonVeTheoMa } from "../catalog";
@@ -53,7 +54,7 @@ import { soNguoiChang, tongKhach } from "../../shared/so-nguoi-chang";
 import { maskLongDigits } from "../../shared/text-guards";
 import { doanSoKhach, ghepLyDo } from "../../shared/tin-doi-don";
 import type { HanhDongDoiSoKhach } from "../../shared/audit-actions";
-import { CAU_LUU_Y_MAC_DINH, KHUNG_MAC_DINH, kiemCauLuuY, kiemDanhSachKhung } from "../../shared/khung-gio-don";
+import { kiemCauLuuY, kiemDanhSachKhung, type KhungGio } from "../../shared/khung-gio-don";
 import { canhBaoGiamGiaVuot, canhBaoKhuyenMai, docThanSuaSoKhach, duocSuaSoKhachVanPhong, soKhachTraTien } from "../../shared/so-khach-van-phong";
 import { docLyDoHuy, docPhanLoai, nhanNhomHuy, type LyDoHuy } from "../../shared/ly-do-huy";
 import { lyDoHienHanh, phanLoaiStatement } from "./huy-don-repo";
@@ -1189,45 +1190,66 @@ export const ordersModule: AppModule = {
     // nằm dưới /api/orders). ĐỌC (cổng orders): người lập đơn — ô order.create — HOẶC người điền giờ ở bảng «Còn vé» — ô order.confirm.review (Kế toán, HDV nội bộ; ADR-0154 Đ1.5:
     // khung chỉ có nghĩa với người chọn giờ, mà người chốt giờ cho đơn Đối tác không phải người lập). Tài khoản không có ô nào → 403. Dòng đọc được kiểm lại bằng luật thuần;
     // hỏng (không thể xảy ra qua route ghi) → trả bộ mặc định thay vì 500, form vẫn dùng được.
-    route("GET", "/api/cai-dat/khung-gio-don", "orders", async ({ env, staff }) => {
+    route("GET", "/api/cai-dat/khung-gio-don", "orders", async ({ env, staff, url }) => {
       if (!can(staff, "order.create") && !can(staff, "order.confirm.review")) return error(403, "forbidden", "Tài khoản này không dùng khung giờ đón.");
-      const p = await slotPolicy(env.DB, new Date().toISOString());
-      let tho: unknown = null;
-      try {
-        tho = p.slotsJson === null ? null : (JSON.parse(p.slotsJson) as unknown);
-      } catch {
-        tho = null; // dòng hỏng (không thể xảy ra qua route ghi) → bộ mặc định, không 500
-      }
-      const k = kiemDanhSachKhung(tho);
-      const luuY = p.note === null ? null : kiemCauLuuY(p.note);
-      return json({
-        khung: k.ok ? k.khung : [...KHUNG_MAC_DINH], luuY: luuY?.ok ? luuY.cau : CAU_LUU_Y_MAC_DINH, doiDuoc: can(staff, "settings.ops"),
-      } satisfies KhungGioDonResponse);
+      // ADR-0254 Đ1.6: `?diemDen=` = một mã (tra riêng rồi chung) | `chung` (đúng dòng chung — màn cài đặt) | vắng (điểm đến mặc định). Mã lạ ⇒ 400.
+      const q = (url.searchParams.get("diemDen") ?? "").trim();
+      let diemDen: string | null;
+      if (q === "chung") diemDen = null;
+      else if (q === "") diemDen = await diemDenMacDinh(env.DB);
+      else if (MA_DIEM_DEN_RE.test(q) && (await diemDenCoThat(env.DB, q))) diemDen = q;
+      else return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
+      const p = await khungGioDonTheoDiemDen(env.DB, new Date().toISOString(), diemDen);
+      return json({ khung: p.khung, luuY: p.luuY, doiDuoc: can(staff, "settings.ops"), rieng: p.rieng } satisfies KhungGioDonResponse);
     }),
-    // GHI (cổng admin): chỉ ô settings.ops (hôm nay chỉ Toàn quyền). Chèn dòng mới, valid_from_at = max(lúc ghi, mới nhất + 1 ms), MỘT lô kèm nhật ký không
-    // gắn đơn (`pickup_slot_policy_changed`, chỉ ghi số khung — không chép chữ người gõ); va UNIQUE (hai lệnh cùng mốc) → 409 `stale`, lô không áp.
-    // Không ghi đơn nào (như công tắc nhập tay — miễn trừ NT-F7).
+    // GHI (cổng admin): chỉ ô settings.ops (hôm nay chỉ Toàn quyền). Chèn dòng mới, valid_from_at = max(lúc ghi, mới nhất CẢ BẢNG + 1 ms), MỘT lô kèm nhật ký không
+    // gắn đơn (`pickup_slot_policy_changed`, ghi số khung + TÊN phạm vi — không chép chữ người gõ); va UNIQUE (hai lệnh cùng mốc) → 409 `stale`, lô không áp.
+    // Không ghi đơn nào (như công tắc nhập tay — miễn trừ NT-F7). ADR-0254 Đ1.3, Đ1.6: thân thêm `diemDen` (mã | vắng / null / rỗng = CHUNG, như trước bản này) và
+    // `dungChung` (true = điểm đến quay về giá trị chung: dòng mang use_common = 1, khung và câu chép của dòng chung đang áp lúc ghi). KHÔNG thêm khoá đọc-rồi-ghi
+    // (ADR-0254 «Điều đi kèm»): hai người lưu liền nhau thì người sau thắng, như hôm nay.
     route("POST", "/api/cai-dat/khung-gio-don", "admin", async ({ env, request, staff }) => {
       if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được khung giờ đón.");
-      const body = (await readJson(request)) as { khung?: unknown; luuY?: unknown } | null;
+      const body = (await readJson(request)) as { khung?: unknown; luuY?: unknown; diemDen?: unknown; dungChung?: unknown } | null;
       if (!body || typeof body !== "object") return error(400, "invalid_input", "Dữ liệu khung giờ đón không hợp lệ.");
-      const k = kiemDanhSachKhung(body.khung);
-      if (!k.ok) return error(400, "invalid_input", k.loi);
-      const luuY = kiemCauLuuY(body.luuY);
-      if (!luuY.ok) return error(400, "invalid_input", luuY.loi);
+      if (body.diemDen !== undefined && body.diemDen !== null && typeof body.diemDen !== "string") return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
+      if (body.dungChung !== undefined && typeof body.dungChung !== "boolean") return error(400, "invalid_input", "Dữ liệu khung giờ đón không hợp lệ.");
+      const ma = typeof body.diemDen === "string" ? body.diemDen.trim() : "";
+      const diemDen = ma === "" ? null : ma;
+      const dungChung = body.dungChung === true;
+      if (dungChung && diemDen === null) return error(400, "invalid_input", "Dữ liệu khung giờ đón không hợp lệ."); // «dùng chung» chỉ có nghĩa với một điểm đến
+      let tenPhamVi = "Chung cho mọi điểm đến";
+      if (diemDen !== null) {
+        const ten = MA_DIEM_DEN_RE.test(diemDen) ? (await tenHaiDiemDen(env.DB, diemDen, diemDen)).get(diemDen) : undefined;
+        if (ten === undefined) return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
+        tenPhamVi = ten;
+      }
       const now = new Date();
-      const hienTai = await slotPolicy(env.DB, now.toISOString());
+      const hienTai = await khungGioDonTheoDiemDen(env.DB, now.toISOString(), null); // dòng CHUNG đang áp (+ mốc mới nhất cả bảng)
+      let khung: KhungGio[];
+      let luuYCau: string;
+      if (dungChung) {
+        khung = hienTai.khung;
+        luuYCau = hienTai.luuY;
+      } else {
+        const k = kiemDanhSachKhung(body.khung);
+        if (!k.ok) return error(400, "invalid_input", k.loi);
+        const luuY = kiemCauLuuY(body.luuY);
+        if (!luuY.ok) return error(400, "invalid_input", luuY.loi);
+        khung = k.khung;
+        luuYCau = luuY.cau;
+      }
       const at = (hienTai.moiNhat && Date.parse(hienTai.moiNhat) >= now.getTime() ? new Date(Date.parse(hienTai.moiNhat) + 1) : now).toISOString();
+      const detail = dungChung ? `Dùng giá trị chung — ${tenPhamVi}` : `Đặt ${khung.length} khung giờ đón — ${tenPhamVi}`;
       try {
         await env.DB.batch([
-          slotPolicyInsert(env.DB, crypto.randomUUID(), JSON.stringify(k.khung), luuY.cau, at, staff.id),
-          auditStatement(env.DB, { staffId: staff.id, action: "pickup_slot_policy_changed", at, targetType: "system", detail: `Đặt ${k.khung.length} khung giờ đón` }),
+          slotPolicyInsert(env.DB, crypto.randomUUID(), JSON.stringify(khung), luuYCau, at, staff.id, diemDen, dungChung),
+          auditStatement(env.DB, { staffId: staff.id, action: "pickup_slot_policy_changed", at, targetType: "system", detail }),
         ]);
       } catch (e) {
         if (/UNIQUE/i.test(String((e as Error)?.message ?? e))) return error(409, "stale", "Khung giờ đón vừa được đổi — tải lại rồi thử lại.");
         throw e;
       }
-      return json({ khung: k.khung, luuY: luuY.cau, doiDuoc: true } satisfies KhungGioDonResponse);
+      return json({ khung, luuY: luuYCau, doiDuoc: true, rieng: !dungChung && diemDen !== null } satisfies KhungGioDonResponse);
     }),
 
     // Trang chủ (docs/superpowers/sdd/2026-09-23-trang-chu-moi): số liệu TOÀN CÔNG TY + "Chuyến đón hôm nay" (`OrderSummaryDto[]` có tên/SĐT khách, tiền).

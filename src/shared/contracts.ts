@@ -337,9 +337,11 @@ export interface MienDuTenDoiTacResponse { bat: boolean; doiDuoc: boolean }
 
 // ---- Khung giờ đón (ADR-0134 Đ5, Đ6; module `orders`) ----
 /** `GET`/`POST /api/cai-dat/khung-gio-don`: bộ khung đang hiệu lực + câu lưu ý; `doiDuoc` = người gọi đổi được (ô `settings.ops` — chỉ Toàn quyền). */
-export interface KhungGioDonResponse { khung: KhungGio[]; luuY: string; doiDuoc: boolean }
+/** ADR-0254 Đ1.6: `rieng` = điểm đến được hỏi đang theo dòng RIÊNG của nó (false = theo giá trị chung / mặc định; luôn false với `?diemDen=chung`). */
+export interface KhungGioDonResponse { khung: KhungGio[]; luuY: string; doiDuoc: boolean; rieng: boolean }
 /** Thân `POST /api/cai-dat/khung-gio-don` (chỉ Toàn quyền): 1–12 khung sắp tăng không chồng, câu lưu ý 1–200 ký tự. */
-export interface KhungGioDonRequest { khung: KhungGio[]; luuY: string }
+/** ADR-0254 Đ1.6: `diemDen` = mã điểm đến (vắng / null / rỗng = chung cho mọi điểm đến); `dungChung: true` = điểm đến quay về giá trị chung (không cần khung, câu). */
+export interface KhungGioDonRequest { khung?: KhungGio[]; luuY?: string; diemDen?: string | null; dungChung?: boolean }
 /** Thân `PUT /api/maintenance`. `endsAt` bắt buộc khi `on = true`. */
 export interface MaintenanceRequest { on: boolean; endsAt?: string }
 /** Thân `error` của phản hồi 503 `maintenance` (mọi `/api/*` cần đăng nhập với người bị chặn, và `POST /api/auth/login`): `endsAt` để giao diện dựng đồng hồ đếm ngược mà không cần gọi thêm. */

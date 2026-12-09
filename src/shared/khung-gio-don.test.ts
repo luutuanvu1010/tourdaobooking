@@ -1,7 +1,7 @@
 // Luật thuần khung giờ đón (ADR-0134 Đ5): danh sách 1–12 khung HH:MM, `tu < den`, không chồng nhau, sắp tăng; nhãn 24 giờ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAU_LUU_Y_MAC_DINH, KHUNG_MAC_DINH, kiemCauLuuY, kiemDanhSachKhung, laLuaChonDon, nhanKhung } from "./khung-gio-don.ts";
+import { CAU_LUU_Y_MAC_DINH, KHUNG_MAC_DINH, chonKhungGioDon, kiemCauLuuY, kiemDanhSachKhung, laLuaChonDon, nhanKhung } from "./khung-gio-don.ts";
 
 const MAC_DINH = [
   { tu: "07:30", den: "08:00" }, { tu: "08:00", den: "08:30" }, { tu: "08:30", den: "09:00" }, { tu: "09:00", den: "09:30" }, { tu: "09:30", den: "10:00" },
@@ -55,4 +55,35 @@ test("lựa chọn đón: chỉ DON / KHONG_DON", () => {
   assert.equal(laLuaChonDon("DON"), true);
   assert.equal(laLuaChonDon("KHONG_DON"), true);
   for (const v of ["don", "", null, undefined, 1, "PICKUP"]) assert.equal(laLuaChonDon(v), false);
+});
+
+// ---- ADR-0254 Đ1.2: luật tra «riêng rồi chung» (phần thuần của hàm tra ở orders) --------------------------------------------------------------------------
+const J = (k: { tu: string; den: string }[]) => JSON.stringify(k);
+const RIENG = [{ tu: "06:00", den: "06:30" }];
+const CHUNG = [{ tu: "07:00", den: "07:30" }, { tu: "07:30", den: "08:00" }];
+
+test("chonKhungGioDon: chỉ có dòng chung ⇒ dòng chung, rieng = false", () => {
+  assert.deepEqual(chonKhungGioDon(null, { slotsJson: J(CHUNG), note: "Chung." }), { khung: CHUNG, luuY: "Chung.", rieng: false });
+});
+
+test("chonKhungGioDon: dòng riêng hợp lệ ⇒ dòng riêng, rieng = true", () => {
+  assert.deepEqual(chonKhungGioDon({ slotsJson: J(RIENG), note: "Riêng.", dungChung: false }, { slotsJson: J(CHUNG), note: "Chung." }), { khung: RIENG, luuY: "Riêng.", rieng: true });
+});
+
+test("chonKhungGioDon: dòng riêng mang «dùng giá trị chung» ⇒ dòng chung (không đọc bộ khung chép trên dòng riêng)", () => {
+  assert.deepEqual(chonKhungGioDon({ slotsJson: J(RIENG), note: "Riêng.", dungChung: true }, { slotsJson: J(CHUNG), note: "Chung." }), { khung: CHUNG, luuY: "Chung.", rieng: false });
+});
+
+test("chonKhungGioDon: dòng riêng hỏng (khung hỏng, JSON hỏng, hoặc câu lưu ý hỏng) ⇒ rơi về dòng chung", () => {
+  const chung = { slotsJson: J(CHUNG), note: "Chung." };
+  const ky = { khung: CHUNG, luuY: "Chung.", rieng: false };
+  assert.deepEqual(chonKhungGioDon({ slotsJson: J([{ tu: "09:00", den: "08:00" }]), note: "Riêng.", dungChung: false }, chung), ky);
+  assert.deepEqual(chonKhungGioDon({ slotsJson: "{hỏng", note: "Riêng.", dungChung: false }, chung), ky);
+  assert.deepEqual(chonKhungGioDon({ slotsJson: J(RIENG), note: "   ", dungChung: false }, chung), ky);
+});
+
+test("chonKhungGioDon: dòng chung hỏng hoặc không có ⇒ bộ mặc định (từng ô như trước: khung hỏng ⇒ KHUNG_MAC_DINH, câu hỏng ⇒ CAU_LUU_Y_MAC_DINH)", () => {
+  assert.deepEqual(chonKhungGioDon(null, null), { khung: [...KHUNG_MAC_DINH], luuY: CAU_LUU_Y_MAC_DINH, rieng: false });
+  assert.deepEqual(chonKhungGioDon({ slotsJson: "{hỏng", note: "Riêng.", dungChung: false }, { slotsJson: "[]", note: "Chung." }), { khung: [...KHUNG_MAC_DINH], luuY: "Chung.", rieng: false });
+  assert.deepEqual(chonKhungGioDon(null, { slotsJson: J(CHUNG), note: "" }), { khung: CHUNG, luuY: CAU_LUU_Y_MAC_DINH, rieng: false });
 });

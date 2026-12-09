@@ -14,6 +14,7 @@
 // Tên cột `full_name` của `ord_passenger` (ADR-0047 A2) CHỈ xuất hiện trong chuỗi SQL ở tệp này, và luôn đọc ra dưới bí danh `ten` (bài R-N1-14 —
 // ngoại lệ có tên cho đúng tệp này, ĐÃ DUYỆT 2026-09-29 (lần 5) ở đề xuất luật mục 7).
 import { defineSql } from "../../shared/sql-registry.ts";
+import { chonKhungGioDon, type KhungGioDonHieuLuc } from "../../shared/khung-gio-don.ts";
 import { CON_MO } from "./xac-nhan-repo.ts";
 import { DIEU_KIEN_DON_CON_SONG } from "./thung-rac-repo.ts";
 
@@ -817,36 +818,49 @@ export const manualPolicyInsert = (db: D1Database, id: string, bat: boolean, at:
 
 // ---- Chính sách khung giờ đón (ADR-0134 Đ5, Đ6 — bảng ord_pickup_slot_policy, migration 0115; khuôn chính sách nhập tay ở trên) -------------------------
 
-/** Dòng hiệu lực = valid_from_at lớn nhất ≤ ?1 (bây giờ); kèm valid_from_at lớn nhất của MỌI dòng (dòng mới không lùi, không trùng UNIQUE). */
-const SLOT_POLICY_CURRENT = defineSql(
+/**
+ * ADR-0254 Đ1.2 — một câu đọc cho luật tra «riêng rồi chung»: dòng hiệu lực mới nhất (valid_from_at ≤ ?1) CỦA điểm đến ?2 (?2 NULL ⇒ không có dòng riêng),
+ * dòng hiệu lực mới nhất CHUNG (mã NULL hoặc rỗng), và valid_from_at lớn nhất của CẢ BẢNG (UNIQUE cả bảng ⇒ dòng mới phải đi sau mốc này, mọi phạm vi).
+ */
+const SLOT_POLICY_THEO_DIEM_DEN = defineSql(
   "orders",
-  "pickup_slot_policy_current",
-  `SELECT p.slots_json, p.note, (SELECT MAX(valid_from_at) FROM ord_pickup_slot_policy) AS latest_at
-   FROM ord_pickup_slot_policy p WHERE p.valid_from_at <= ?1 ORDER BY p.valid_from_at DESC LIMIT 1`,
+  "pickup_slot_policy_by_destination",
+  `SELECT (SELECT MAX(valid_from_at) FROM ord_pickup_slot_policy) AS latest_at,
+     r.slots_json AS r_slots, r.note AS r_note, r.use_common AS r_common, c.slots_json AS c_slots, c.note AS c_note
+   FROM (SELECT 1) x
+   LEFT JOIN (SELECT slots_json, note, use_common FROM ord_pickup_slot_policy
+     WHERE ?2 IS NOT NULL AND destination_code = ?2 AND valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1) r ON 1
+   LEFT JOIN (SELECT slots_json, note FROM ord_pickup_slot_policy
+     WHERE COALESCE(destination_code, '') = '' AND valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1) c ON 1`,
 );
-const SLOT_POLICY_LATEST = defineSql("orders", "pickup_slot_policy_latest", `SELECT MAX(valid_from_at) AS latest_at FROM ord_pickup_slot_policy`);
 const SLOT_POLICY_INSERT = defineSql(
   "orders",
   "pickup_slot_policy_insert",
-  `INSERT INTO ord_pickup_slot_policy (id, slots_json, note, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?4, ?5)`,
+  `INSERT INTO ord_pickup_slot_policy (id, slots_json, note, valid_from_at, created_at, created_by, updated_at, updated_by, destination_code, use_common)
+   VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?4, ?5, ?6, ?7)`,
 );
-export interface SlotPolicyRow {
-  /** Chuỗi JSON mảng khung đang hiệu lực (nơi gọi kiểm lại bằng `kiemDanhSachKhung`); null = chưa có dòng hiệu lực. */
-  slotsJson: string | null;
-  note: string | null;
-  /** valid_from_at lớn nhất của mọi dòng (dòng mới phải ĐI SAU mốc này). */
+export interface KhungGioDonTra extends KhungGioDonHieuLuc {
+  /** valid_from_at lớn nhất của mọi dòng (dòng mới phải ĐI SAU mốc này — UNIQUE cả bảng). */
   moiNhat: string | null;
 }
-/** Đọc MỘT lần mỗi request. */
-export async function slotPolicy(db: D1Database, nowIso: string): Promise<SlotPolicyRow> {
-  const r = await db.prepare(SLOT_POLICY_CURRENT).bind(nowIso).first<{ slots_json: string; note: string; latest_at: string | null }>();
-  if (r) return { slotsJson: r.slots_json, note: r.note, moiNhat: r.latest_at };
-  const l = await db.prepare(SLOT_POLICY_LATEST).first<{ latest_at: string | null }>();
-  return { slotsJson: null, note: null, moiNhat: l?.latest_at ?? null };
+/**
+ * HÀM TRA DUY NHẤT của khung giờ đón (ADR-0254 Đ1.2). `diemDen` BẮT BUỘC: mã điểm đến (của ĐƠN, hoặc điểm đến màn cài đặt đang chọn) ⇒ dòng riêng rồi dòng chung;
+ * `null` ⇒ đúng dòng chung. Riêng mang «dùng giá trị chung» hoặc hỏng ⇒ chung; chung hỏng / không có ⇒ bộ mặc định (`chonKhungGioDon`). Đọc MỘT lần mỗi request.
+ */
+export async function khungGioDonTheoDiemDen(db: D1Database, nowIso: string, diemDen: string | null): Promise<KhungGioDonTra> {
+  const r = await db.prepare(SLOT_POLICY_THEO_DIEM_DEN).bind(nowIso, diemDen).first<{
+    latest_at: string | null; r_slots: string | null; r_note: string | null; r_common: number | null; c_slots: string | null; c_note: string | null;
+  }>();
+  const rieng = r && r.r_slots !== null && r.r_note !== null ? { slotsJson: r.r_slots, note: r.r_note, dungChung: r.r_common === 1 } : null;
+  const chung = r && r.c_slots !== null && r.c_note !== null ? { slotsJson: r.c_slots, note: r.c_note } : null;
+  return { ...chonKhungGioDon(rieng, chung), moiNhat: r?.latest_at ?? null };
 }
-/** Câu chèn dòng chính sách khung giờ mới (chưa chạy) — nơi gọi ghép cùng câu nhật ký vào MỘT db.batch. */
-export const slotPolicyInsert = (db: D1Database, id: string, slotsJson: string, note: string, at: string, actorId: string): D1PreparedStatement =>
-  db.prepare(SLOT_POLICY_INSERT).bind(id, slotsJson, note, at, actorId);
+/**
+ * Câu chèn dòng chính sách khung giờ mới (chưa chạy) — nơi gọi ghép cùng câu nhật ký vào MỘT db.batch. `diemDen` null = dòng chung; `dungChung` = dòng «quay về
+ * giá trị chung» của điểm đến (trigger cấm với dòng chung).
+ */
+export const slotPolicyInsert = (db: D1Database, id: string, slotsJson: string, note: string, at: string, actorId: string, diemDen: string | null, dungChung: boolean): D1PreparedStatement =>
+  db.prepare(SLOT_POLICY_INSERT).bind(id, slotsJson, note, at, actorId, diemDen, dungChung ? 1 : 0);
 
 // ---- Người đã lập đơn (ADR-0067 — bộ lọc danh sách đơn, ô "Người lập") ------------------------------------------------------------------------------
 // Mọi người đã lập ít nhất một đơn (mọi trạng thái, kể cả nháp / huỷ — trừ đơn ở Thùng rác, ADR-0238 Đ1: ô «gần nhất» không tính đơn đã xoá), gồm người đã nghỉ và tài khoản Đối tác (chủ 30/9: "Hiện, không đánh dấu";

@@ -13,7 +13,6 @@ import { CHIEU_LABEL, LY_DO_DAT_GAP, NOI_DON_CHUA_GHI, changDiDau, ghiDatGapNhat
 import { kiemNoiDonGhi, laNoiDonTam } from "../../shared/noi-don-tam";
 import { chanVeDaDungTrongLo, laLoiVeDaDungTrongLo } from "../../shared/chan-doi-tac-huy";
 import { docLyDoHuy, type LyDoHuy } from "../../shared/ly-do-huy";
-import { KHUNG_MAC_DINH, kiemDanhSachKhung } from "../../shared/khung-gio-don";
 import { duoiMocKhiSua, nguongMocVn } from "../../shared/moc-toi-thieu";
 import { isHHMM, isISODate, vnToday } from "../../shared/vn-date";
 import { duocQuyetDinh, hanXacNhan, quaHanXacNhan } from "../../shared/xac-nhan-don";
@@ -27,7 +26,7 @@ import { duocGuiLenTourDao } from "../../shared/to-chuc";
 import { canhBaoMocCua, type XetDatGapSua } from "./dat-gap";
 import { danhMucConSong, maDichVuDaXoa } from "../catalog";
 import { anKhachBat, anKhachMoiNhat, cauDoiGioChang, cauDoiNgayChang, cauDoiNgayDichVu, cauGhiKepGio, cauGhiKepNoi, cauGhiNoiDonChang, cauKhepYeuCau, cauMoYeuCau, cauThemAnKhach, cauThemChinhSach, cauThemCo, chinhSachMoiNhat, coHienHanh, coMoiNhat, cauThemGioDon, cauThemPhiDonBienNhan, cauThemNoiDon, docBatBuocGioDon, docKhongNhapNoiDon, hienRiengPhiDonBienNhan, phiDonBienNhanMoiNhat, gioDonMoiNhat, noiDonMoiNhat, nguoiLapGiuDoiTac, nhomDangDung, nhomTheoMa, orderTouchDraft, tuXacNhanNoiBo, ungVienTheBanHang, yeuCauMoCuaDon, yeuCauMoTatCa, yeuCauTheoId, type YeuCauRow, docChanChuaGioSatNgay, chanChuaGioMoiNhat, cauThemChanChuaGio, docKhongCanGioDon, docKhongNhapHanhKhach, hanhKhachMoiNhat, khongCanGioMoiNhat, cauThemHanhKhach, cauThemKhongCanGio, docMienDuTen, mienDuTenMoiNhat, cauThemMienDuTen, docHienODatCoc, oDatCocMoiNhat, cauThemODatCoc } from "./xac-nhan-repo";
-import { activeLocations, legDatGapByOrder, legShortNoticeConVe, slotPolicy, tvGuiLenTheoChuoi, tvGuiLenTheoYeuCau, type DauDatGapMoi } from "./chang-hanh-khach-repo";
+import { activeLocations, legDatGapByOrder, legShortNoticeConVe, khungGioDonTheoDiemDen, tvGuiLenTheoChuoi, tvGuiLenTheoYeuCau, type DauDatGapMoi } from "./chang-hanh-khach-repo";
 import { daXacNhan, findOrder, getMeta, getStoredServices, nextStamp, soanHuyDon, soanXacNhan } from "./repository";
 import { congHuyTraSau, VE_CHUA_SOAN_DUOC } from "./tra-sau-cong";
 import { CAU_VUOT_TONG_NGUOI_XET } from "../../shared/dat-coc-truoc";
@@ -512,12 +511,8 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     const ds = body.gioDon;
     if (ds !== undefined && ds !== null) {
       if (!Array.isArray(ds)) return sai("Giờ đón không hợp lệ.");
-      const pol = await slotPolicy(env.DB, nowIso);
-      let khung: { tu: string; den: string }[] = [...KHUNG_MAC_DINH];
-      try {
-        const k = kiemDanhSachKhung(pol.slotsJson === null ? null : (JSON.parse(pol.slotsJson) as unknown));
-        if (k.ok) khung = k.khung;
-      } catch { /* dòng hỏng → bộ mặc định, như route khung giờ */ }
+      // ADR-0254 Đ1.4: khung của điểm đến CỦA ĐƠN (riêng rồi chung rồi bộ mặc định — một hàm tra, cùng luật với route khung giờ).
+      const { khung } = await khungGioDonTheoDiemDen(env.DB, nowIso, order.diemDen.ma);
       for (const g of ds as unknown[]) {
         const o = g as { legId?: unknown; pickupTime?: unknown; pickupSlotEnd?: unknown; datGap?: unknown } | null;
         if (!o || typeof o.legId !== "string" || !chang.has(o.legId) || gioMoi.has(o.legId)) return sai("Lượt đưa đón không có trong đơn hoặc bị nhắc hai lần.");
