@@ -109,7 +109,8 @@ function dongDiemDen(d: DiemDenQuanDto): HTMLElement {
   return h(
     "div",
     { class: "dong", "data-ma": d.ma, "data-ngung": d.dangBat ? undefined : "" },
-    h("div", { class: "dong-chu" }, h("span", null, d.ten), h("span", { class: "o-phu" }, `Thứ tự ${d.thuTu}`)),
+    // Dòng thương hiệu (dữ liệu của điểm đến, sửa ở khung Sửa) hiện dưới tên: người quản thấy ngay chữ in trên ảnh gửi khách; cũng giữ tỉ lệ chữ đậm của khuôn Thiết lập dưới trần khi chỉ một dòng (cham-khung-goc.mjs).
+    h("div", { class: "dong-chu" }, h("span", null, d.ten), d.dongThuongHieu ? h("span", { class: "o-phu" }, d.dongThuongHieu) : null, h("span", { class: "o-phu" }, `Thứ tự ${d.thuTu}`)),
     d.macDinh ? h("span", { class: "huy-hieu", "data-tong": "bien", "data-mac-dinh": "" }, icon("check", 14), "Mặc định") : null,
     d.dangBat ? null : h("span", { class: "huy-hieu", "data-tong": "xam" }, icon("ban", 14), "Đã tắt"),
     sua,
@@ -118,9 +119,7 @@ function dongDiemDen(d: DiemDenQuanDto): HTMLElement {
 }
 
 function ve(): void {
-  // Nút thêm ở đầu khối là nút PHỤ như mọi màn khuôn Thiết lập (web/danh-muc-giay-to-khoi.ts «+ Thêm», web/ly-do-dieu-phoi.ts «+ Thêm lý do»):
-  // khối chỉ một dòng nên nút chính (chữ đậm) cộng tiêu đề khối đẩy tỉ lệ chữ đậm lên 2/7 > trần 28 % của khuôn (cham-khung-goc.mjs).
-  const them = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "them" }, "Thêm điểm đến");
+  const them = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "them" }, "Thêm điểm đến"); // «Thêm…» là nút chính theo bảng động từ (ADR-0234 Đ4)
   them.addEventListener("click", () => moBieuMau(null, them));
   replaceChildren(khoiEl, khoi(
     { tieuDe: "Điểm đến", idTieuDe: "dd-tieu-de", viec: [them], viecODau: true, kieu: "bang", moTa: "Điểm đến mới sinh ra ở trạng thái tắt; bật khi đã có nhóm và dịch vụ. Điểm đến không xoá được." },
