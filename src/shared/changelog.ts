@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0253 (trục «Điểm đến», phần ba bản 1; chủ duyệt 9/12). CÓ MIGRATION 0214, 0215 ⇒ lần triển khai có bước áp thay đổi dữ liệu; cần triển khai.
+    // Số 3.83 là SỐ TẠM = sau 3.82 (mục đầu của bản chính lúc soạn, 9/12); phiên khác nhập trước thì bước A.0 đặt lại số và ngày lúc gộp.
+    version: "3.83",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống có màn «Điểm đến» (Thiết lập › Hệ thống): thêm, sửa, bật, tắt điểm đến; điểm đến mới thêm vào ở trạng thái tắt." },
+      { kind: "moi", text: "Khi có từ hai điểm đến đang bật: form tạo đơn có ô «Điểm đến», danh sách đơn, Điều phối xe và Danh mục có bộ lọc «Điểm đến»." },
+      { kind: "doi", text: "Mỗi đơn, mỗi chuyến xe thuộc một điểm đến: không lập chung một đơn cho dịch vụ của hai điểm đến, không xếp khách vào chuyến của điểm đến khác." },
+      { kind: "doi", text: "Khi chỉ có một điểm đến (như hiện nay), các màn hình giữ nguyên như trước." },
+    ],
+  },
+  {
     // ADR-0246 (chủ duyệt 08/12 «ok duyệt, thi công»), bản 2 lát E của đặc tả 2026-12-07-mot-loai-khach-doi-tac. Có migration 0204 (chỉ thêm trigger) ⇒ cần triển khai.
     // Số 3.82: lúc soạn (08/12) đặt 3.81; bản nút «Xoá» (ADR-0247) giữ 3.81 và vào bản chính trước (09/12) nên bản này đổi số lúc gộp.
     version: "3.82",
