@@ -60,7 +60,7 @@ interface OrderRow {
   completed_at: string | null;
   /** Dấu «miễn danh sách khách» (0133, ADR-0154 Đ3.1): 0/1, chụp lúc lập đơn. */
   manifest_exempt: number;
-  /** ADR-0253 Đ2.4 (0215): điểm đến chụp lúc lập + tên đọc qua view công bố `v_loc_destination`. */
+  /** ADR-0253 Đ2.4 (0220): điểm đến chụp lúc lập + tên đọc qua view công bố `v_loc_destination`. */
   destination_code: string;
   destination_name: string | null;
 }

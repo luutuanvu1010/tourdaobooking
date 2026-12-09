@@ -88,7 +88,11 @@ function gieoToChuc(w: any, reg: string, o: Partial<ToChucKhai> = {}): void {
 const MUC_TC = ["TEN_PHAP_LY", "MA_SO_THUE", "GPKD"];
 /** Xác minh phiếu có phần tổ chức bằng route thật: mọi mục (cá nhân + tổ chức) đạt, kết luận Danh bạ hai lần. */
 async function xacMinhTC(w: any, id: string, hoSoToChuc: any = { kieu: "MOI" }, hoSo: any = { kieu: "MOI" }) {
-  for (const m of [...MUC, ...MUC_TC]) assert.equal((await ketLuan(w, XM, id, { muc: m, dat: true })).status, 200, m);
+  for (const m of [...MUC, ...MUC_TC]) {
+    const k = await ketLuan(w, XM, id, { muc: m, dat: true });
+    if (k.status === 400 && /không nằm trong các mục cần xác minh/.test(k.text)) continue; // ADR-0255 Đ5
+    assert.equal(k.status, 200, m);
+  }
   const r = await dat(w, XM, id, { hoSo, hoSoToChuc });
   assert.equal(r.status, 200, r.text);
 }
@@ -126,7 +130,12 @@ const guiLai = (w: any, as: string, id: string) => w.call("POST", `/api/dang-ky/
 const xemDuyet = (w: any, as: string, id: string) => w.call("GET", `/api/dang-ky/phieu/${id}/xem-duyet`, { as });
 /** Bước xác minh bằng route thật: kết luận đạt mọi mục rồi «đạt». */
 async function xacMinh(w: any, id: string, as = XM, body: any = { hoSo: { kieu: "MOI" } }) {
-  for (const m of MUC) assert.equal((await ketLuan(w, as, id, { muc: m, dat: true })).status, 200, m);
+  // ADR-0255 Đ5: mục mà bản khai để trống (vd phiếu không số căn cước) không còn trong danh sách phải kết luận ⇒ máy chủ trả 400 «không nằm trong…», bỏ qua.
+  for (const m of MUC) {
+    const k = await ketLuan(w, as, id, { muc: m, dat: true });
+    if (k.status === 400 && /không nằm trong các mục cần xác minh/.test(k.text)) continue;
+    assert.equal(k.status, 200, m);
+  }
   const r = await dat(w, as, id, body);
   assert.equal(r.status, 200, r.text);
 }

@@ -19,6 +19,17 @@ export function mucBatBuoc(phieuChiCan: string, mucHoSo: readonly string[]): str
   return [...new Set([...rieng, ...mucHoSo])];
 }
 
+/** Dữ liệu bản khai hiện hành có hay không, theo từng mục xác minh (ADR-0255 Đ5). */
+export interface CoDuLieuMuc { vai: boolean; ngaySinh: boolean; cccd: boolean; dienThoai: boolean; tenPhapLy: boolean; maSoThue: boolean; diaChiToChuc: boolean; emailHoaDon: boolean }
+const DU_LIEU_CUA_MUC: Readonly<Record<string, keyof CoDuLieuMuc>> = {
+  ROLE: "vai", NGAY_SINH: "ngaySinh", CCCD: "cccd", CALLED: "dienThoai", TEN_PHAP_LY: "tenPhapLy", MA_SO_THUE: "maSoThue", DIA_CHI_TO_CHUC: "diaChiToChuc", EMAIL_HOA_DON: "emailHoaDon",
+};
+/**
+ * ADR-0255 Đ5: bỏ khỏi danh sách mục phải «đạt» những mục mà bản khai để trống dữ liệu (ô đó Quản trị hệ thống không đặt bắt buộc) — người xác minh không kết luận «Đạt» cho điều không có.
+ * Mục không gắn với dữ liệu nào ở bảng trên (HO_TEN, GPKD — luôn có; mã lạ) GIỮ NGUYÊN (đóng khi không rõ). Dấu «Đã xác minh» của hồ sơ vẫn theo danh sách đầy đủ ở parties.
+ */
+export const mucCoDuLieu = (ds: readonly string[], d: CoDuLieuMuc): string[] => ds.filter((m) => { const k = DU_LIEU_CUA_MUC[m]; return k === undefined || d[k]; });
+
 /** Mục chưa «đạt» ở bản kết luận MỚI NHẤT của bản khai hiện hành (chưa kết luận, hay «không đạt»). */
 export function mucChuaDat(batBuoc: readonly string[], moiNhat: ReadonlyMap<string, KetQuaMuc>): string[] {
   return batBuoc.filter((m) => moiNhat.get(m) !== "DAT");

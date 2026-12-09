@@ -71,7 +71,7 @@ export const TRUONG_DANG_KY: readonly TruongDangKy[] = [
     o: { id: "dk-ngay-sinh", nhan: "Ngày sinh", kieu: "date", khu: "thongTin" },
   },
   {
-    khoa: "dienThoai", phan: "CA_NHAN", bang: "dk_submission", cot: ["phone_value"], noiLuu: ["staff.phone", "pty_contact_point.value"], batBuoc: false,
+    khoa: "dienThoai", phan: "CA_NHAN", bang: "dk_submission", cot: ["phone_value"], noiLuu: ["staff.phone", "pty_contact_point.value"], batBuoc: true,
     o: { id: "dk-dien-thoai", nhan: "Số điện thoại", kieu: "tel", khu: "thongTin", thuocTinh: { autocomplete: "tel", inputmode: "tel" } },
   },
   {
@@ -103,7 +103,7 @@ export const TRUONG_DANG_KY: readonly TruongDangKy[] = [
   { khoa: "toChuc.maSoThue", ...TO_CHUC, cot: ["tax_code"], noiLuu: ["pty_organization.tax_code"], batBuoc: false, o: { id: "dk-tc-mst", nhan: "Mã số thuế", kieu: "text", khu: "toChuc", thuocTinh: { inputmode: "numeric", autocomplete: "off" } } },
   { khoa: "toChuc.diaChi", ...TO_CHUC, cot: ["address"], noiLuu: ["pty_organization.address"], batBuoc: false, o: { id: "dk-tc-dia-chi", nhan: "Địa chỉ tổ chức", kieu: "text", khu: "toChuc", thuocTinh: { maxlength: 300 } } },
   { khoa: "toChuc.emailHoaDon", ...TO_CHUC, cot: ["invoice_email"], noiLuu: ["pty_organization.invoice_email"], batBuoc: false, o: { id: "dk-tc-email", nhan: "Email nhận hoá đơn", kieu: "email", khu: "toChuc", thuocTinh: { autocomplete: "email" } } },
-  { khoa: "toChuc.dienThoai", ...TO_CHUC, cot: ["phone_value"], noiLuu: ["pty_contact_point.value"], batBuoc: false, o: { id: "dk-tc-dien-thoai", nhan: "Số điện thoại tổ chức (không bắt buộc)", kieu: "tel", khu: "toChuc", thuocTinh: { inputmode: "tel" } } },
+  { khoa: "toChuc.dienThoai", ...TO_CHUC, cot: ["phone_value"], noiLuu: ["pty_contact_point.value"], batBuoc: false, o: { id: "dk-tc-dien-thoai", nhan: "Số điện thoại tổ chức", kieu: "tel", khu: "toChuc", thuocTinh: { inputmode: "tel" } } },
   { khoa: "toChuc.soGpkd", ...TO_CHUC, cot: ["gpkd_number"], noiLuu: [`${GIAY_TO_TC}.document_number`], batBuoc: true, o: { id: "dk-tc-so-gpkd", nhan: "Số giấy chứng nhận đăng ký kinh doanh", kieu: "text", khu: "gpkd", thuocTinh: { autocomplete: "off" } } },
   { khoa: "toChuc.ngayCapGpkd", ...TO_CHUC, cot: ["gpkd_issued_date"], noiLuu: [`${GIAY_TO_TC}.issued_date`], batBuoc: false, o: { id: "dk-tc-ngay-cap-gpkd", nhan: "Ngày cấp", kieu: "date", khu: "gpkd" } },
   { khoa: "toChuc.noiCapGpkd", ...TO_CHUC, cot: ["gpkd_issued_place"], noiLuu: [`${GIAY_TO_TC}.issued_place`], batBuoc: false, o: { id: "dk-tc-noi-cap-gpkd", nhan: "Nơi cấp", kieu: "text", khu: "gpkd" } },
@@ -215,19 +215,54 @@ export const NHOM_TO_CHUC: string = NHOM_LONG.find((n) => TRUONG_DANG_KY.some((t
 export const CAU_O_BAT_BUOC = "* là ô bắt buộc";
 /** Khoá của ô chọn vai cá nhân (không nằm trong `TRUONG_DANG_KY` — vai đi qua lệnh lưu nháp, không ở thân gửi). */
 export const KHOA_VAI = "vai";
+// ---- Ô bắt buộc do Quản trị hệ thống chọn (ADR-0255) — MỘT nguồn cho máy chủ (lệnh gửi phiếu), khối chọn và dấu «*» của trang ----
+/** Ô luôn bắt buộc, không chọn được: ba ô chủ chọn (Đ1) và hai điều của phần tổ chức mà bảng dữ liệu đã khoá NOT NULL (Đ2). */
+export const O_LUON_BAT_BUOC: readonly string[] = ["hoTen", "dienThoai", "toChuc.tenToChuc", "toChuc.soGpkd", "toChuc.duocUyQuyen"];
+/** Ô Quản trị hệ thống chọn «Bắt buộc» / «Không bắt buộc» (Đ3), đúng thứ tự hiện ở khối chọn. Ảnh giấy tờ chọn ở `TEP_CHON_BAT_BUOC` (ghi vào dk_role_slot). */
+export const O_CHON_BAT_BUOC: readonly string[] = [
+  KHOA_VAI, "gioiTinh", "ngaySinh", "diaChi", "giayTo.number", "giayTo.issuedDate", "giayTo.issuedPlace", "giayTo.expiryDate",
+  "toChuc.tenPhapLy", "toChuc.maSoThue", "toChuc.diaChi", "toChuc.emailHoaDon", "toChuc.dienThoai", "toChuc.ngayCapGpkd", "toChuc.noiCapGpkd",
+];
+/** Ô ảnh Quản trị hệ thống chọn (Đ3): dòng «mọi vai» của dk_role_slot. */
+export const TEP_CHON_BAT_BUOC: readonly string[] = ["CCCD_MAT_TRUOC", "CCCD_MAT_SAU", "GPKD"];
+/** Tên ô ở khối chọn (rõ hơn nhãn trên phiếu, vì «Ngày cấp», «Nơi cấp» có ở cả căn cước lẫn giấy chứng nhận). */
+export const NHAN_O_BAT_BUOC: Readonly<Record<string, string>> = {
+  hoTen: "Họ tên", dienThoai: "Số điện thoại", "toChuc.tenToChuc": "Tên tổ chức", "toChuc.soGpkd": "Số giấy chứng nhận đăng ký kinh doanh",
+  "toChuc.duocUyQuyen": "Xác nhận được tổ chức cho phép đăng ký thay",
+  [KHOA_VAI]: "Vai người dùng", gioiTinh: "Giới tính", ngaySinh: "Ngày sinh", diaChi: "Địa chỉ", "giayTo.number": "Số căn cước", "giayTo.issuedDate": "Ngày cấp căn cước",
+  "giayTo.issuedPlace": "Nơi cấp căn cước", "giayTo.expiryDate": "Ngày hết hạn căn cước", "toChuc.tenPhapLy": "Tên pháp lý", "toChuc.maSoThue": "Mã số thuế",
+  "toChuc.diaChi": "Địa chỉ tổ chức", "toChuc.emailHoaDon": "Email nhận hoá đơn", "toChuc.dienThoai": "Số điện thoại tổ chức",
+  "toChuc.ngayCapGpkd": "Ngày cấp giấy chứng nhận đăng ký kinh doanh", "toChuc.noiCapGpkd": "Nơi cấp giấy chứng nhận đăng ký kinh doanh",
+};
+/** Đọc cột `dk_policy.form_required_fields` (mã cách nhau dấu phẩy): chỉ giữ mã thuộc `O_CHON_BAT_BUOC`, đúng thứ tự của danh sách đó (mã lạ bị bỏ). */
+export const docOBatBuoc = (csv: string | null | undefined): string[] => {
+  const ds = (csv ?? "").split(",").map((x) => x.trim());
+  return O_CHON_BAT_BUOC.filter((k) => ds.includes(k));
+};
 /**
- * Mục bắt buộc của phiếu (cấu hình công khai `mucBatBuoc` — CÙNG danh sách lệnh gửi phiếu kiểm bằng `mucChuaDapUng` ở `dang-ky/rules.ts`) → khoá ô khai đáp ứng mục đó.
- * Bài `src/dang-ky-dau-sao.test.ts` đỏ khi máy chủ có mục mà bảng này chưa nối với ô.
+ * Ô `khoa` có phải ô bắt buộc lúc gửi không, theo danh sách Quản trị hệ thống đã chọn `dsChon` (đã qua `docOBatBuoc`). Ô luôn bắt buộc ⇒ đúng. Vai cá nhân: chỉ khi được chọn VÀ phiếu
+ * không có phần tổ chức (`vaiCaNhanRongDuoc`, cùng hàm máy chủ). Chọn bất kỳ ô nào của căn cước ⇒ số căn cước cũng bắt buộc (không có số thì máy không nhận các ô kia).
+ * Ô tệp không đi qua đây — dùng `batBuoc` của `oTheoVai`.
  */
-export const O_CUA_MUC: Readonly<Record<string, string>> = { HO_TEN: "hoTen", NGAY_SINH: "ngaySinh", CALLED: "dienThoai", CCCD: "giayTo.number", ROLE: KHOA_VAI };
+export function oBatBuoc(khoa: string, dsChon: readonly string[], coToChuc = false): boolean {
+  if (khoa === KHOA_VAI) return dsChon.includes(KHOA_VAI) && !vaiCaNhanRongDuoc(MOI_TRUONG_MO, coToChuc);
+  if (O_LUON_BAT_BUOC.includes(khoa)) return true;
+  if (khoa === "giayTo.number" && dsChon.some((k) => k.startsWith("giayTo."))) return true;
+  return dsChon.includes(khoa);
+}
+const coGiaTri = (x: unknown): boolean => x === true || (typeof x === "string" && x.trim() !== "");
 /**
- * Ô `khoa` có phải ô bắt buộc lúc gửi không: trường bắt buộc của bảng trường (máy chủ luôn đòi), hoặc ô đáp ứng một mục bắt buộc đang có trong `mucBatBuoc`.
- * Vai cá nhân: máy chủ luôn đòi (mục ROLE luôn có, lỗi `personal_role_required`), trừ khi phiếu có phần tổ chức (`vaiCaNhanRongDuoc`, cùng hàm máy chủ) — hay có mã vào tổ chức
- * hợp lệ, điều trang không biết trước khi gửi. Ô tệp không đi qua đây — dùng `batBuoc` của `oTheoVai`.
+ * Ô bắt buộc (trừ vai — lệnh gửi kiểm vai riêng) còn trống trong thân «gửi phiếu» (`dungThanGui`), theo thứ tự khai: trả tên ô (`NHAN_O_BAT_BUOC`). Phần tổ chức chỉ xét khi `coToChuc`.
  */
-export function oBatBuoc(khoa: string, mucBatBuoc: readonly string[], coToChuc = false): boolean {
-  if (khoa === KHOA_VAI) return !vaiCaNhanRongDuoc(MOI_TRUONG_MO, coToChuc);
-  return TRUONG_DANG_KY.some((t) => t.khoa === khoa && t.batBuoc) || mucBatBuoc.some((m) => O_CUA_MUC[m] === khoa);
+export function truongBatBuocThieu(than: Readonly<Record<string, unknown>>, dsChon: readonly string[], coToChuc: boolean): string[] {
+  const laVatO = (x: unknown): Readonly<Record<string, unknown>> => (typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
+  const giaTri = (khoa: string): unknown => {
+    const [dau, con] = khoa.split(".");
+    return con === undefined ? than[dau!] : laVatO(than[dau!])[con];
+  };
+  return [...O_LUON_BAT_BUOC, ...O_CHON_BAT_BUOC]
+    .filter((k) => k !== KHOA_VAI && (coToChuc || !k.startsWith(`${NHOM_TO_CHUC}.`)) && oBatBuoc(k, dsChon, coToChuc) && !coGiaTri(giaTri(k)))
+    .map((k) => NHAN_O_BAT_BUOC[k] ?? k);
 }
 
 /** Giá trị điền sẵn của ô tổ chức từ phần tổ chức của bản khai trước (phiếu CẦN BỔ SUNG). Mã số thuế, số GPKD, số giấy phép, số điện thoại KHÔNG điền lại (máy chủ chỉ trả bản che). */

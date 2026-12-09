@@ -16,7 +16,7 @@ export interface NhomRow {
   active: number;
   /** ADR-0118 Đ1 (0121): 1 = nhóm có đưa đón (mặc định), 0 = máy chủ từ chối ghi / xác nhận chặng đưa đón cho dịch vụ của nhóm. */
   transfer_enabled: number;
-  /** ADR-0253 Đ2.1 (0214): mã điểm đến của nhóm (bắt buộc; trigger kiểm có trong v_loc_destination). */
+  /** ADR-0253 Đ2.1 (0219): mã điểm đến của nhóm (bắt buộc; trigger kiểm có trong v_loc_destination). */
   destination_code: string;
   /** ADR-0253 Đ2.7 (0214): 1 = nhóm thuê xe (luật X3 áp cho dịch vụ của nhóm). */
   is_vehicle_rental: number;

@@ -17,9 +17,9 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
-    // ADR-0253 (trục «Điểm đến», phần ba bản 1; chủ duyệt 9/12). CÓ MIGRATION 0214, 0215 ⇒ lần triển khai có bước áp thay đổi dữ liệu; cần triển khai.
-    // Số 3.84: lúc soạn đặt 3.83; bản dấu «*» của trang đăng ký giữ 3.83 và vào bản chính trước (9/12) nên bản này đổi số lúc gộp.
-    version: "3.84",
+    // ADR-0253 (trục «Điểm đến», phần ba bản 1; chủ duyệt 9/12). CÓ MIGRATION 0219, 0220 (soạn là 0214, 0215; đổi số lúc gộp sau 0218) ⇒ lần triển khai có bước áp thay đổi dữ liệu; cần triển khai.
+    // Số 3.85: lúc soạn đặt 3.83; bản dấu «*» (3.83) và ADR-0255 (3.84) vào bản chính trước (9/12) nên bản này đổi số lúc gộp.
+    version: "3.85",
     date: "2026-12-10",
     items: [
       { kind: "moi", text: "Quản trị hệ thống có màn «Điểm đến» (Thiết lập › Hệ thống): thêm, sửa, bật, tắt điểm đến; điểm đến mới thêm vào ở trạng thái tắt." },
@@ -27,6 +27,16 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Danh sách đơn, Điều phối xe, Danh mục có bộ lọc «Điểm đến» ngay khi có điểm đến thứ hai, kể cả lúc điểm đến đó còn tắt." },
       { kind: "doi", text: "Mỗi đơn, mỗi chuyến xe thuộc một điểm đến: không lập chung một đơn cho dịch vụ của hai điểm đến, không xếp khách vào chuyến của điểm đến khác." },
       { kind: "doi", text: "Khi chỉ có một điểm đến (như hiện nay), các màn hình giữ nguyên như trước." },
+    ],
+  },
+  {
+    // ADR-0255 (chủ duyệt 09/12 «Duyệt ADR-0255»). CÓ MIGRATION 0218 (thêm cột dk_policy.form_required_fields) ⇒ lần triển khai có bước áp thay đổi dữ liệu.
+    // Số 3.84 đặt lúc soạn; phiên điều phối xếp nhập sau Điểm đến 1 (cũng 3.84), Phí đưa đón, Mọi đơn có đối tác ⇒ bước A.0 đặt lại số và ngày lúc gộp.
+    version: "3.84",
+    date: "2026-12-09",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống tự chọn ô nào của phiếu đăng ký là bắt buộc, ở khối «Nhận đăng ký mới»; Họ tên, Số điện thoại, Tên tổ chức luôn bắt buộc." },
+      { kind: "doi", text: "Ô không bắt buộc mà người đăng ký để trống thì người xác minh không phải kết luận; hồ sơ vẫn cần bổ sung đủ mới có dấu «Đã xác minh»." },
     ],
   },
   {

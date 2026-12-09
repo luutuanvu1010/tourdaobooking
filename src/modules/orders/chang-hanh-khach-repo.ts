@@ -735,7 +735,7 @@ export interface LegLichChungRow {
   min_vehicle_seats: number | null;
   /** Dấu miễn danh sách khách của ĐƠN (`orders.manifest_exempt`, ADR-0154 Đ3 → khoá `mienDanhSach`): chụp lúc lập đơn, không đổi sau đó. Chỉ cờ 0 / 1. */
   manifest_exempt: number;
-  /** Điểm đến CHỤP trên đơn (0215, ADR-0253 Đ2.4 → khoá `diemDen`). */
+  /** Điểm đến CHỤP trên đơn (0220, ADR-0253 Đ2.4 → khoá `diemDen`). */
   destination_code: string;
 }
 export async function legLichChungRows(db: D1Database, tuNgay: string, denNgay: string): Promise<LegLichChungRow[]> {

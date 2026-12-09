@@ -161,7 +161,7 @@ test("gửi khi chưa chọn loại ⇒ 400 «Hãy chọn một vai cá nhân» 
   assert.equal(thieuDienThoai.json.error.message.includes("Đã gọi"), false, "nhãn cho người đăng ký, không phải nhãn của người xác minh (m3)");
   const thieuGiayTo = await gui(w, banKhai({ giayTo: undefined }));
   assert.equal(thieuGiayTo.status, 400);
-  assert.match(thieuGiayTo.json.error.message, /Căn cước công dân/);
+  assert.match(thieuGiayTo.json.error.message, /Số căn cước/); // ADR-0255: tên ô trên phiếu
   const sai = await gui(w, banKhai({ giayTo: { typeCode: "CCCD", number: "12345", issuedDate: "2021-03-04", expiryDate: "2036-05-06" } }));
   assert.equal(sai.status, 400);
   for (const t of [chuaChon, thieuNgaySinh, thieuDienThoai, thieuGiayTo, sai]) for (const cam of [SO, SO_CACH, DIEN_THOAI, EMAIL]) assert.equal(t.text.includes(cam), false);
@@ -174,15 +174,31 @@ test("gửi khi chưa chọn loại ⇒ 400 «Hãy chọn một vai cá nhân» 
   assert.equal(phieu(w).status, "DANG_DIEN");
 });
 
-test("mục bắt buộc là HỢP của chính sách đăng ký và view hồ sơ; mã mục lạ ⇒ không gửi được (đóng khi không rõ)", async () => {
+/** Chèn dòng chính sách mới chép dòng hiện hành, đổi vài cột (bảng chỉ-thêm). */
+function datChinhSach(w: ReturnType<typeof setup>, id: string, doi: Record<string, unknown>): void {
+  const cu = w.sqlite.prepare("SELECT * FROM dk_policy ORDER BY valid_from_at DESC LIMIT 1").get() as Record<string, unknown>;
+  const moi = { ...cu, ...doi, id, valid_from_at: new Date(Date.parse(String(cu.valid_from_at)) + 1).toISOString() };
+  w.sqlite.prepare(`INSERT INTO dk_policy (${Object.keys(moi).join(",")}) VALUES (${Object.keys(moi).map(() => "?").join(",")})`).run(...Object.values(moi));
+}
+
+test("ADR-0255: ô bắt buộc theo danh sách Quản trị hệ thống chọn — bỏ hết thì chỉ cần họ tên, số điện thoại (không vai, không ngày sinh, không căn cước); mục của chính sách cũ, kể cả mã lạ, không chặn gửi", async () => {
+  const w = setup();
+  datChinhSach(w, "thu-bo-het", { form_required_fields: "", phieu_required_items: "ROLE,CALLED,MUC_LA" });
+  const thieuDienThoai = await gui(w, banKhai({ ngaySinh: undefined, giayTo: undefined, dienThoai: undefined }));
+  assert.equal(thieuDienThoai.status, 400, thieuDienThoai.text);
+  assert.match(thieuDienThoai.json.error.message, /Số điện thoại/);
+  const r = await gui(w, banKhai({ ngaySinh: undefined, giayTo: undefined }));
+  assert.equal(r.status, 200, r.text);
+  assert.equal(phieu(w).role_code, "", "không chọn vai: người duyệt chọn lúc duyệt");
+});
+
+test("ADR-0255: chọn thêm ô (giới tính) ⇒ thiếu thì 400 nêu tên ô; mã lạ trong cột bị bỏ qua", async () => {
   const w = setup();
   await luu(w, VAI);
-  const cu = w.sqlite.prepare("SELECT * FROM dk_policy ORDER BY valid_from_at DESC LIMIT 1").get() as Record<string, unknown>;
-  const moi = { ...cu, id: "thu-muc-la", phieu_required_items: "ROLE,CALLED,MUC_LA", valid_from_at: new Date(Date.parse(String(cu.valid_from_at)) + 1).toISOString() };
-  w.sqlite.prepare(`INSERT INTO dk_policy (${Object.keys(moi).join(",")}) VALUES (${Object.keys(moi).map(() => "?").join(",")})`).run(...Object.values(moi));
-  const r = await gui(w, banKhai());
+  datChinhSach(w, "thu-gioi-tinh", { form_required_fields: "vai,gioiTinh,ma_la" });
+  const r = await gui(w, banKhai({ gioiTinh: undefined, ngaySinh: undefined, giayTo: undefined }));
   assert.equal(r.status, 400, r.text);
-  assert.match(r.json.error.message, /MUC_LA/);
+  assert.equal(r.json.error.message, "Chưa đủ thông tin để gửi: Giới tính.");
   assert.equal(soDong(w, "dk_submission"), 0);
 });
 

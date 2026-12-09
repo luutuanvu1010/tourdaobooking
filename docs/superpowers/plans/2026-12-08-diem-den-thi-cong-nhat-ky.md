@@ -162,3 +162,7 @@ Kịch bản Chrome `diem-den-smoke.mjs` thêm: B3 mở hộp «Thêm nhóm», �
 ## Gộp bản chính cd6b5a394 (9/12) — đổi số phiên bản
 
 Bản dấu «*» của trang đăng ký giữ 3.83 và vào bản chính trước; bản này đổi số thành **3.84** lúc gộp (chỗ vướng duy nhất ở `src/shared/changelog.ts`, gỡ bằng tay: mục 3.84 đứng trên 3.83). Các chỗ ghi «3.83» ở trên trong sổ này là số tạm cũ. Bản 3.84 phải triển khai SAU 3.83.
+
+## Gộp bản chính 199da02fa (9/12, có ADR-0255 3.84, migration 0218)
+
+Số phiên bản đổi thành **3.85**. Theo luật «ai gộp sau tự đổi tên tệp lên số lớn nhất lúc gộp + 1» (`docs/adr/README.md`), hai migration đổi tên: `0214_diem_den.sql` → **`0219_diem_den.sql`**, `0215_don_va_chuyen_theo_diem_den.sql` → **`0220_don_va_chuyen_theo_diem_den.sql`** (nội dung không đổi). ADR-0253 đã duyệt còn ghi 0214, 0215 (không sửa ADR đã duyệt); các tài liệu mô tả đã sửa. Bản 2 (ADR-0254, giữ 0216, 0217) gộp sau thì đặt số sau 0220. Bản 3.85 triển khai SAU 3.84.

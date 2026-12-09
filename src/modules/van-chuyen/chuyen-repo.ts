@@ -47,7 +47,7 @@ export interface TripRow {
   commitment_override_reason_code: string | null;
   /** ADR-0056 VK3-A (0077, C4): khoá tập vi phạm lúc phá lệ — CHỈ để so, không bao giờ vào DTO / nhật ký. */
   commitment_override_key: string | null;
-  /** ADR-0253 Đ2.4 (0215): điểm đến của chuyến — đặt lúc tạo, trigger `vc_trip_identity` cấm sửa. */
+  /** ADR-0253 Đ2.4 (0220): điểm đến của chuyến — đặt lúc tạo, trigger `vc_trip_identity` cấm sửa. */
   destination_code: string;
 }
 const COT_CHUYEN = `t.id, t.code, t.vehicle_id, t.carrier_party_id, t.service_date, t.planned_start_ms, t.planned_end_ms, t.earliest_start_ms, t.rest_minutes_snapshot,
