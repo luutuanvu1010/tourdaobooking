@@ -51,6 +51,7 @@ Chạm dòng «Cấu hình là dữ liệu» và «Quyền máy chủ quyết» 
 
 ## Hệ quả
 
-- Migration mới (số 0216 — 0205…0215 đã có trên các nhánh chưa gộp): thêm cột, sửa câu chép dòng chính sách để mang cột mới.
+- Migration mới (số 0218 trở lên — 0205…0217 đã giữ cho các nhánh chưa gộp, theo phiên điều phối 9/12; kiểm lại mọi nhánh trước khi đặt): thêm cột, sửa câu chép dòng chính sách để mang cột mới.
+- Thứ tự nhập do phiên điều phối xếp (sau Điểm đến 1, Phí đưa đón, Mọi đơn có đối tác); không đưa lệnh nhập chồng.
 - Người kiểm độc lập đọc lại trước khi giao lệnh nhập (việc lớn).
 - Rủi ro: Quản trị hệ thống tắt hết ô, phiếu về chỉ còn họ tên và số điện thoại — đúng ý chủ; người xác minh gọi điện bổ sung.
