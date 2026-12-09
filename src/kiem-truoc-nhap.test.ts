@@ -141,6 +141,10 @@ test("kiem.yml: lệnh mới nối sau lệnh cũ bằng `;` / `||` / `|`, hay m
   assert.ok(lib.soBuocGithub(action).some((l) => l.includes("github/codeql-action")), "action lạ có thể là một phần kiểm chỉ GitHub chạy");
   const trung = [...lib.BUOC_GITHUB, { khop: /^npm ci$/, oMay: "dòng trùng" }];
   assert.ok(lib.soBuocGithub(YAML_DU, trung).some((l) => /khớp 2 dòng/.test(l)));
+  // Biểu thức GitHub `${{ … || … }}` trong một lệnh không phải hai lệnh (người kiểm độc lập 9/12: tách theo `||` từng cắt nhầm, báo đỏ giả).
+  const bieuThuc = YAML_DU.replace("test ${{ matrix.phan }}", "test ${{ matrix.phan || 1 }}");
+  assert.ok(bieuThuc.includes("${{ matrix.phan || 1 }}"));
+  assert.deepEqual(lib.soBuocGithub(bieuThuc), []);
 });
 
 test("phần riêng của GitHub (BUOC_RIENG ở kiem-phan.mjs) — mọi bước đều có bước ở máy; thêm bước mới vào phần riêng mà máy chưa có ⇒ đỏ", () => {

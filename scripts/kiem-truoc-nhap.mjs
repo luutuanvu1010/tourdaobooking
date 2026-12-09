@@ -111,7 +111,9 @@ function docQuyTrinh(yaml) {
       for (let j = i + 1; j < dong.length && (dong[j].trim() === "" || dong[j].search(/\S/) > m[1].length); j++, i++) if (dong[j].trim()) lenh.push(dong[j].trim());
     } else if (giaTri) lenh.push(giaTri.replace(/^(["'])(.*)\1$/, "$2"));
   }
-  return { lenh: lenh.flatMap((l) => l.split(/\s*(?:&&|\|\||;|\|)\s*/)).filter((l) => l && !/^mkdir -p \S+$/.test(l)), uses };
+  // Biểu thức GitHub `${{ … }}` (có thể chứa `||`) thay bằng dấu giữ chỗ trước khi tách: nó là một tham số, không phải lệnh nối.
+  const tach = (l) => l.replace(/\$\{\{[^}]*\}\}/g, "${{…}}").split(/\s*(?:&&|\|\||;|\|)\s*/);
+  return { lenh: lenh.flatMap(tach).filter((l) => l && !/^mkdir -p \S+$/.test(l)), uses };
 }
 
 /**
