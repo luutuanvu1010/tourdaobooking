@@ -49,7 +49,10 @@ const baoEl = byId("dk-bao");
 const goc = byId("dk-goc");
 /** Hồ sơ công ty chủ cho phần giới thiệu (hotline, chân trang). Gọi một lần, lúc phần giới thiệu bật; lỗi (404, mạng) ⇒ null và các chỗ đó ẩn. */
 let congTyDk: Promise<CompanyDto | null> | null = null;
-const layCongTy = (): Promise<CompanyDto | null> => (congTyDk ??= goiDk<{ company: CompanyDto }>("/api/company").then((r) => r.company, () => null));
+const layCongTy = (): Promise<CompanyDto | null> => (congTyDk ??= goiDk<{ company: CompanyDto }>("/api/company").then(
+  (r) => { const c = r?.company ?? null; if (!c) congTyDk = null; return c; }, // không có hồ sơ thì không nhớ kết quả rỗng
+  () => { congTyDk = null; return null; }, // lỗi đọc: lần bật phần giới thiệu sau gọi lại
+));
 const CAU_CHON_VAI = "Hãy chọn vai người dùng xin đăng ký, hoặc nhập mã vào tổ chức.";
 const hienLoi = (m: string | null) => { loiEl.hidden = m === null; loiEl.textContent = m ?? ""; };
 const hienBao = (m: string | null) => { baoEl.hidden = m === null; baoEl.textContent = m ?? ""; };

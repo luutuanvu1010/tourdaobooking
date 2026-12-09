@@ -55,7 +55,7 @@ export const GIOI_THIEU = {
       TAXI_DRIVER: { hinh: "taxi", moTa: "Giới thiệu khách ra đảo, đặt vé giúp khách ngay trên xe và nhận hoa hồng." },
     },
     macDinh: { hinh: "themNguoi", moTa: "Giới thiệu khách, đặt dịch vụ trên Nền tảng và nhận hoa hồng." },
-    toChuc: { tieuDe: "Bạn đăng ký cho công ty, tổ chức?", moTa: "Đăng ký tài khoản tổ chức, mời nhân viên cùng đặt dịch vụ, công nợ gom rõ ràng theo công ty." },
+    toChuc: { danhCho: "Dành cho:", tieuDe: "Bạn đăng ký cho công ty, tổ chức?", moTa: "Đăng ký tài khoản tổ chức, mời nhân viên cùng đặt dịch vụ, công nợ gom rõ ràng theo công ty." },
   },
   cacBuoc: {
     nhan: "Cách tham gia",
@@ -92,12 +92,15 @@ export interface LienHe {
   zalo: string | null;
 }
 
-/** Số liên hệ từ hotline của hồ sơ công ty chủ; null khi không đủ chữ số để gọi (dưới 8 chữ số). */
+/** Số liên hệ từ hotline của hồ sơ công ty chủ. Chỉ nhận khi CẢ chuỗi là một số điện thoại (chữ số, khoảng trắng, dấu . - ( ) và dấu + đầu) có 8 tới 15 chữ số; ghi chú hay hai số trong một chuỗi thì null (không gộp chữ số thành số gọi sai). */
 export function lienHeTuHotline(hotline: string | null | undefined): LienHe | null {
   const hien = (hotline ?? "").trim();
+  if (!/^[+\d\s.\-()]+$/.test(hien)) return null;
   const so = hien.replace(/\D/g, "");
-  if (so.length < 8) return null;
-  return { hien, tel: `tel:${hien.startsWith("+") ? "+" : ""}${so}`, zalo: /^0[35789]\d{8}$/.test(so) ? `https://zalo.me/${so}` : null };
+  if (so.length < 8 || so.length > 15) return null;
+  const quocTe = hien.includes("+");
+  const trongNuoc = quocTe && so.startsWith("84") ? `0${so.slice(2)}` : so;
+  return { hien, tel: `tel:${quocTe ? "+" : ""}${so}`, zalo: /^0[35789]\d{8}$/.test(trongNuoc) ? `https://zalo.me/${trongNuoc}` : null };
 }
 
 export interface TheAi { ma: string; ten: string; hinh: string; moTa: string }

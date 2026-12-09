@@ -5,6 +5,8 @@
 // Mười điều của mục 6: (1) body có data-gioi-thieu, ba vùng hiện, một h1 «tour đảo Nha Trang», không #dk-dong, .dk-dau ẩn; (2) #dk-gui-ma nằm trong .khoi của main, hai thanh nút ẩn, ô email 16px;
 // (3) 4 ô con số, số thẻ «Dành cho ai» = loại cá nhân mở, thẻ tổ chức, câu giấy tờ; (4) nút Gọi/Zalo, chân trang; (5) không tràn ngang, axe, ảnh tải xong; (6) máy đo khung = []; (7) «Đăng ký ngay» đưa con trỏ vào #dk-email;
 // (8) Gửi mã ⇒ bước mã tắt giới thiệu, Quay lại ⇒ bật lại; (9) đóng nhận đăng ký ⇒ không giới thiệu, có #dk-dong; (10) ảnh toàn trang.
+// Bằng chứng máy thêm sau vòng soát (mỗi ca ghi rõ khổ): (a) không đọc được /api/company, 390; (b) Quản trị tắt một loại cá nhân, 1280; (c) từng chủ đề của màn Giao diện, tương phản + axe, cả hai khổ;
+// (d) sau bước mã ⇒ phiếu không có giới thiệu, tải lại vẫn vậy, 1280; (e) chân trang đúng địa chỉ và hotline của GET /api/company, cả hai khổ (trong bước A); (f) Enter trong ô email gửi mã, 390.
 import "../../2026-11-30-khung-goc-dot-e/kich-ban/dat-out.mjs"; // OUT mặc định ngoài kho trước khi dp-lib đọc biến
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -14,6 +16,7 @@ import { insertStaffSqlThu, sleep, startEnv } from "../../2026-09-20-a2/kich-ban
 import { axeNote, boDem, noOverflowX } from "../../2026-09-29-adr-0049/kich-ban/dp-lib.mjs";
 import { DO_TRONG_TRANG, chamO } from "../../../../scripts/giao-dien/cham-khung-goc.mjs";
 import { khoaBam } from "../../../../src/modules/dang-ky/phien.ts";
+import { CHU_DE } from "../../../../src/shared/chu-de.ts";
 
 const _AXE = process.env.AXE_JS ? readFileSync(process.env.AXE_JS, "utf8") : null;
 const axe = async (p, label) => {
@@ -137,6 +140,9 @@ try {
       assert.equal(gọi.some(([t, hr]) => t === "Nhắn Zalo" && hr.startsWith("https://zalo.me/")), zaloCo, "Nhắn Zalo theo số di động");
       const chan = await p.ev(`document.querySelector('.gt-chan').innerText.replace(/\\s+/g, ' ')`);
       assert.ok(chan.includes(company.name.trim()) && chan.includes("Mã số thuế"), `chân trang: ${chan}`);
+      assert.ok(chan.includes(company.address.trim()), `chân trang có địa chỉ ${company.address}: ${chan}`);
+      assert.ok(chan.includes(`Hotline: ${company.hotline.trim()}`), `chân trang có hotline nguyên văn ${company.hotline}: ${chan}`);
+      console.log(`  [${hau}] (e) chân trang khớp GET /api/company: địa chỉ và hotline đúng`);
       // 5
       assert.equal(await p.ev(noOverflowX), true, "không tràn ngang");
       const anh = await p.ev(`[...document.images].map((i) => [i.getAttribute('src').slice(-28), i.naturalWidth])`);
@@ -181,6 +187,165 @@ try {
     });
     p.close();
   }
+
+  // ---- Đo tương phản: màu đọc từ trang (computed style), tính tỉ lệ WCAG ở đây ----
+  const sang = ([r, g, bl]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl); };
+  const mau = (css) => { const m = /rgba?\(([^)]+)\)/.exec(css); assert.ok(m, `không đọc được màu: ${css}`); const [r, g, bl, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); assert.ok(a === 1, `màu có độ trong ${css}`); return [r, g, bl]; };
+  const tiLe = (a, c) => { const x = sang(mau(a)), y = sang(mau(c)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const doMau = (p) => p.ev(`(() => {
+    const cs = (e, k) => getComputedStyle(e)[k];
+    const dk = [...document.querySelectorAll('.gt-moi-cuoi a.nut')];
+    const dangKy = dk.find((a) => a.innerText.trim() === 'Đăng ký ngay');
+    const goi = dk.find((a) => /^Gọi /.test(a.innerText.trim()));
+    const guiMa = document.querySelector('#dk-gui-ma');
+    const dai = document.querySelector('.gt-moi-cuoi');
+    return { dangKyChu: cs(dangKy, 'color'), dangKyNen: cs(dangKy, 'backgroundColor'), dai: cs(dai, 'backgroundColor'), goiChu: goi ? cs(goi, 'color') : null, guiChu: cs(guiMa, 'color'), guiNen: cs(guiMa, 'backgroundColor'), primary: cs(document.documentElement, '--c-primary') || getComputedStyle(document.documentElement).getPropertyValue('--c-primary') };
+  })()`);
+
+  // (a) Không đọc được /api/company (khổ 390)
+  await b.step("390-a", "390: chặn GET /api/company ⇒ không nút Gọi, không Nhắn Zalo, số ở thanh đầu ẩn, chân trang chỉ còn tourdao.vn; thẻ đăng ký và «Gửi mã» vẫn có", async () => {
+    const p = await env.openPage(MOB);
+    try {
+      await p.send("Network.enable");
+      await p.send("Network.setBlockedURLs", { urls: ["*/api/company*"] });
+      await p.send("Network.deleteCookies", { name: "td_dang_ky", url: env.base });
+      await p.send("Page.navigate", { url: env.base + "/dang-ky" });
+      await p.waitFor(`document.querySelector('#gt-than footer') !== null && document.body.hasAttribute('data-gioi-thieu')`, "dựng xong", 20000);
+      await sleep(1500);
+      const t = await p.ev(`({
+        goi: [...document.querySelectorAll('a.nut')].filter((a) => /^Gọi /.test(a.innerText.trim())).length,
+        zalo: [...document.querySelectorAll('a.nut')].filter((a) => a.innerText.trim() === 'Nhắn Zalo').length,
+        hotlineDau: document.querySelector('.gt-hotline').getClientRects().length,
+        chanCty: document.querySelector('.gt-chan-cty').getClientRects().length,
+        chan: document.querySelector('.gt-chan').innerText.replace(/\s+/g, ' ').trim(),
+        email: !!document.querySelector('#dk-email'), gui: !!document.querySelector('#dk-gui-ma') })`);
+      assert.equal(t.goi, 0, "không nút Gọi"); assert.equal(t.zalo, 0, "không Nhắn Zalo");
+      assert.equal(t.hotlineDau, 0, "số ở thanh đầu ẩn"); assert.equal(t.chanCty, 0, "dòng công ty ở chân trang ẩn");
+      assert.equal(t.chan, "tourdao.vn", `chân trang chỉ còn liên kết tourdao.vn: ${t.chan}`);
+      assert.ok(t.email && t.gui, "thẻ đăng ký và nút Gửi mã vẫn có");
+      console.log("  [390] (a) chặn /api/company: đạt");
+    } finally {
+      await p.send("Network.setBlockedURLs", { urls: [] }).catch(() => undefined);
+      p.close();
+    }
+  });
+
+  // (b) Quản trị tắt một loại cá nhân (khổ 1280)
+  await b.step("1280-b", "1280: Quản trị hệ thống tắt loại TAXI_DRIVER (POST /api/dang-ky/chinh-sach) ⇒ số thẻ «Dành cho ai» giảm đúng một, không còn thẻ tên loại đó; bật lại", async () => {
+    const loai = (await moCauHinh()).loaiMo.find((x) => x.ma === "TAXI_DRIVER");
+    assert.ok(loai && loai.phan !== "CHI_TO_CHUC", "TAXI_DRIVER là loại cá nhân đang mở");
+    const dem = (p) => p.ev(`[...document.querySelectorAll('.gt-danh-cho-ai .gt-the:not(.gt-to-chuc)')].map((e) => e.querySelector('.gt-h3').innerText.trim())`);
+    let truoc;
+    { const p = await mo(RONG); await p.waitFor(`document.querySelector('#gt-than footer') !== null`, "dựng xong", 20000); truoc = await dem(p); p.close(); }
+    assert.ok(truoc.includes(loai.ten), `có thẻ ${loai.ten} khi đang mở: ${JSON.stringify(truoc)}`);
+    const cs = await api("GET", "/api/dang-ky/chinh-sach");
+    const ds = cs.body.loaiCoThe.filter((x) => !x.lyDoChuaMo).map((x) => x.ma);
+    try {
+      const r = await api("POST", "/api/dang-ky/chinh-sach", { nhanDangKy: true, loaiMo: ds.filter((m) => m !== "TAXI_DRIVER"), dangHieuLuc: cs.body.id });
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      const p = await mo(RONG);
+      await p.waitFor(`document.querySelector('#gt-than footer') !== null`, "dựng xong", 20000);
+      const sau = await dem(p);
+      p.close();
+      assert.equal(sau.length, truoc.length - 1, `số thẻ giảm đúng một: ${truoc.length} → ${sau.length}`);
+      assert.ok(!sau.includes(loai.ten), `không còn thẻ ${loai.ten}: ${JSON.stringify(sau)}`);
+      console.log(`  [1280] (b) tắt TAXI_DRIVER: ${truoc.length} → ${sau.length} thẻ cá nhân`);
+    } finally {
+      await datNhan(true);
+    }
+  });
+
+  // (c) Từng chủ đề của màn Giao diện: tương phản + axe, cả hai khổ. Lệnh: PUT /api/giao-dien { tokens, version } với khoá "chu-de" (web/giao-dien.ts, src/modules/giao-dien/index.ts).
+  const gd0 = await api("GET", "/api/giao-dien");
+  assert.equal(gd0.status, 200, JSON.stringify(gd0.body));
+  let gdHienTai = gd0.body;
+  const datChuDe = async (ma) => {
+    const tokens = { ...gdHienTai.tokens };
+    if (ma === null) delete tokens["chu-de"]; else tokens["chu-de"] = ma;
+    const r = await api("PUT", "/api/giao-dien", { tokens, version: gdHienTai.version });
+    assert.equal(r.status, 200, `PUT /api/giao-dien: ${JSON.stringify(r.body)}`);
+    gdHienTai = r.body;
+  };
+  const tiLeChuDe = {};
+  try {
+    for (const cd of CHU_DE) {
+      await datChuDe(cd.ma);
+      for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
+        await b.step(`${hau}-c-${cd.ma}`, `${hau}: chủ đề «${cd.ma}» ⇒ tương phản nút và dải mời đạt, axe không lỗi nặng ${axeNote()}`, async () => {
+          const p = await env.openPage(khung);
+          try {
+            await p.send("Network.deleteCookies", { name: "td_dang_ky", url: env.base });
+            await p.send("Page.navigate", { url: env.base + "/dang-ky" });
+            await p.waitFor(`document.querySelector('#gt-than footer') !== null && document.body.hasAttribute('data-gioi-thieu')`, "dựng xong", 20000);
+            // Bỏ bản đệm của service worker (nó phục vụ bản cũ rồi cập nhật ở nền): nạp lại bảng chủ đề rồi tải lại trang.
+            await p.ev(`fetch('/giao-dien.css', { cache: 'reload' }).then(() => true)`);
+            await p.send("Page.reload", { ignoreCache: true });
+            await p.waitFor(`document.readyState === 'complete' && document.querySelector('#gt-than footer') !== null`, "tải lại xong", 20000);
+            await p.waitFor(`[...document.querySelectorAll('.gt-moi-cuoi a.nut')].some((a) => /^Gọi /.test(a.innerText.trim()))`, "nút Gọi (công ty đã về)", 15000);
+            const m = await doMau(p);
+            const t = {
+              chuNutDangKy: tiLe(m.dangKyChu, m.dangKyNen), nenNutSoDai: tiLe(m.dangKyNen, m.dai),
+              chuGoiSoDai: tiLe(m.goiChu, m.dai), chuGuiMa: tiLe(m.guiChu, m.guiNen),
+            };
+            tiLeChuDe[`${cd.ma}/${hau}`] = { ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Number(v.toFixed(2))])), primary: String(m.primary).trim() };
+            console.log(`  [${hau}] (c) chủ đề ${cd.ma}: chữ «Đăng ký ngay»/nền nút ${t.chuNutDangKy.toFixed(2)}; nền nút/nền dải mời ${t.nenNutSoDai.toFixed(2)}; chữ «Gọi»/nền dải mời ${t.chuGoiSoDai.toFixed(2)}; chữ «Gửi mã»/nền ${t.chuGuiMa.toFixed(2)}; --c-primary ${String(m.primary).trim()}`);
+            assert.ok(t.chuNutDangKy >= 4.5, `chữ «Đăng ký ngay» ${t.chuNutDangKy}`);
+            assert.ok(t.nenNutSoDai >= 3, `nền nút «Đăng ký ngay» so với nền dải mời ${t.nenNutSoDai}`);
+            assert.ok(t.chuGoiSoDai >= 4.5, `chữ «Gọi» ${t.chuGoiSoDai}`);
+            assert.ok(t.chuGuiMa >= 4.5, `chữ «Gửi mã» ${t.chuGuiMa}`);
+            await axe(p, `giới thiệu ${hau} chủ đề ${cd.ma}`);
+          } finally { p.close(); }
+        });
+      }
+    }
+  } finally {
+    // Trả về trạng thái ban đầu của chủ đề (khoá "chu-de" có hay không và giá trị cũ).
+    const cu = gd0.body.tokens["chu-de"];
+    await datChuDe(cu === undefined ? null : cu);
+    const lai = await api("GET", "/api/giao-dien");
+    assert.deepEqual(lai.body.tokens, gd0.body.tokens, "chủ đề trả về như ban đầu");
+    console.log(`  (c) đã trả chủ đề về ban đầu (${cu === undefined ? "chưa chọn" : cu}); bản ${lai.body.version}`);
+  }
+  console.log("  (c) tổng hợp tỉ lệ:", JSON.stringify(tiLeChuDe));
+
+  // (d) Sau bước mã: phiếu không có phần giới thiệu; tải lại (phiên đăng ký còn hạn) vào thẳng phiếu (khổ 1280)
+  await b.step("1280-d", "1280: Gửi mã → nhập mã ⇒ phiếu, không có data-gioi-thieu, ba vùng ẩn; tải lại ⇒ vào thẳng phiếu, vẫn không giới thiệu", async () => {
+    const email = "gioi.thieu.phieu@example.com";
+    const p = await mo(RONG);
+    try {
+      await p.waitFor(`!!document.querySelector('#dk-email') && document.body.hasAttribute('data-gioi-thieu')`, "giới thiệu", 15000);
+      await go(p, "#dk-email", email);
+      await guiMa(p, "#dk-gui-ma");
+      await p.waitFor(`!!document.querySelector('#dk-ma')`, "bước nhập mã", 15000);
+      await gieoMa(email, "428613");
+      await go(p, "#dk-ma", "428613");
+      await bam(p, "#dk-xac-nhan-ma");
+      await p.waitFor(`!!document.querySelector('#dk-ho-ten')`, "biểu mẫu phiếu", 15000);
+      const kiem = (nhan) => p.ev(`({ coThuocTinh: document.body.hasAttribute('data-gioi-thieu'), vungAn: ['gt-dau','gt-loi-moi','gt-than'].every((id) => document.getElementById(id).hidden && document.getElementById(id).getClientRects().length === 0) })`).then((v) => { assert.equal(v.coThuocTinh, false, `${nhan}: không data-gioi-thieu`); assert.equal(v.vungAn, true, `${nhan}: ba vùng ẩn`); });
+      await kiem("sau xác nhận mã");
+      await p.send("Page.reload", { ignoreCache: true });
+      await p.waitFor(`!!document.querySelector('#dk-ho-ten')`, "vào thẳng phiếu sau khi tải lại", 15000);
+      await sleep(800);
+      assert.equal(await p.ev(`!!document.querySelector('#dk-email')`), false, "không quay về bước email");
+      await kiem("sau tải lại");
+    } finally { p.close(); }
+  });
+
+  // (f) Enter trong ô email gửi mã (khổ 390)
+  await b.step("390-f", "390: gõ email rồi nhấn phím Enter trong ô (không bấm nút) ⇒ sang bước mã", async () => {
+    const p = await mo(MOB);
+    try {
+      await p.waitFor(`!!document.querySelector('#dk-email') && document.body.hasAttribute('data-gioi-thieu')`, "giới thiệu", 15000);
+      await p.waitFor(`!!document.querySelector('#dk-xac-minh-nguoi iframe, #dk-xac-minh-nguoi input[name="cf-turnstile-response"]')`, "widget Turnstile", 20000);
+      for (let i = 0; i < 40; i++) { if ((await p.ev(`(document.querySelector('#dk-xac-minh-nguoi input[name="cf-turnstile-response"]')?.value ?? '').length`)) > 0) break; await sleep(500); }
+      await go(p, "#dk-email", "gioi.thieu.enter@example.com");
+      await p.ev(`document.querySelector('#dk-email').focus(), true`);
+      await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: "\r", unmodifiedText: "\r" });
+      await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
+      await p.waitFor(`!!document.querySelector('#dk-ma')`, "bước nhập mã sau Enter", 15000);
+      assert.equal(await p.ev(`document.body.hasAttribute('data-gioi-thieu')`), false);
+    } finally { p.close(); }
+  });
 
   // 9. Đóng nhận đăng ký rồi tải lại.
   await datNhan(false);

@@ -17,12 +17,32 @@ test("lienHeTuHotline: số di động Việt Nam 10 chữ số có cả tel và
   assert.deepEqual(lienHeTuHotline("  0912.345.678 "), { hien: "0912.345.678", tel: "tel:0912345678", zalo: "https://zalo.me/0912345678" });
 });
 
-test("lienHeTuHotline: số bàn, số có mã nước, đầu số lạ thì có tel nhưng không có Zalo", () => {
+test("lienHeTuHotline: số bàn, đầu số lạ, 9 chữ số thì có tel nhưng không có Zalo", () => {
   assert.deepEqual(lienHeTuHotline("0258 3 123 456"), { hien: "0258 3 123 456", tel: "tel:02583123456", zalo: null });
-  assert.equal(lienHeTuHotline("+84 849 256 256")?.zalo, null);
-  assert.equal(lienHeTuHotline("+84 849 256 256")?.tel, "tel:+84849256256");
   assert.equal(lienHeTuHotline("0149 256 256")?.zalo, null); // đầu 01 không phải di động hiện hành
   assert.equal(lienHeTuHotline("084925625")?.zalo, null); // 9 chữ số
+});
+
+test("lienHeTuHotline: số di động ghi theo mã nước Việt Nam thì tel giữ dấu + và Zalo dùng số trong nước", () => {
+  for (const x of ["(+84) 912 345 678", "+84 912 345 678"]) {
+    const l = lienHeTuHotline(x);
+    assert.equal(l?.tel, "tel:+84912345678", x);
+    assert.equal(l?.zalo, "https://zalo.me/0912345678", x);
+  }
+  assert.equal(lienHeTuHotline("+84 258 3 522 522")?.zalo, null); // mã nước nhưng là số bàn
+});
+
+test("lienHeTuHotline: ca cụ thể của người soát", () => {
+  assert.deepEqual(lienHeTuHotline("0845 256 256"), { hien: "0845 256 256", tel: "tel:0845256256", zalo: "https://zalo.me/0845256256" });
+  assert.deepEqual(lienHeTuHotline("1900 1234"), { hien: "1900 1234", tel: "tel:19001234", zalo: null });
+  const ban = lienHeTuHotline("0258 3 522 522");
+  assert.ok(ban && ban.tel === "tel:02583522522" && ban.zalo === null);
+});
+
+test("lienHeTuHotline: chuỗi có chữ ghi chú hoặc hai số thì null (không gộp chữ số thành số gọi sai)", () => {
+  for (const x of ["0912 345 678 (24/7)", "0258 3 522 522 - 0914 111 222", "0912345678 gặp Hùng", "0912/345/678", "1234567", "1234567890123456"]) {
+    assert.equal(lienHeTuHotline(x), null, x);
+  }
 });
 
 const LOAI = [

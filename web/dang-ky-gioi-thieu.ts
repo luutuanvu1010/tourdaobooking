@@ -4,12 +4,12 @@
 // Ngoại lệ có tên ở sổ `SO_NGOAI_LE` (src/shared/khung-goc.ts, «Đăng ký làm đối tác»): ba vùng chứa là «vùng tự do»; các dải vẫn dùng khối, lưới và thang đo của khung.
 // Dựng DOM MỘT lần bằng h() (không innerHTML). Chữ lấy từ src/shared/trang-gioi-thieu-noi-dung (một nguồn); chữ nút viết thẳng ở đây để máy quét nút (bảng tham chiếu) đọc được.
 // Hình vẽ khai tại tệp này (không thêm vào SHAPES của web/icons.ts để gói Đơn hàng khỏi nặng): lưới 24, nét 1.8, đầu tròn, không tô.
-import type { CompanyDto } from "../src/shared/contracts";
-import type { DongOTep } from "../src/shared/dang-ky-o-tep";
-import { GIOI_THIEU as G, cauGiayTo, lienHeTuHotline, theDanhChoAi, type LienHe } from "../src/shared/trang-gioi-thieu-noi-dung";
-import { byId, h, replaceChildren, type Child } from "./dom";
-import { veHinh, type Shape } from "./icons";
-import { khoi, luoi } from "./khung";
+import type { CompanyDto } from "../src/shared/contracts.ts";
+import type { DongOTep } from "../src/shared/dang-ky-o-tep.ts";
+import { GIOI_THIEU as G, cauGiayTo, lienHeTuHotline, theDanhChoAi, type LienHe } from "../src/shared/trang-gioi-thieu-noi-dung.ts";
+import { byId, h, replaceChildren, type Child } from "./dom.ts";
+import { veHinh, type Shape } from "./icons.ts";
+import { khoi, luoi } from "./khung.ts";
 
 const HINH: Record<string, readonly Shape[]> = {
   tich: [["path", { d: "M5 12.5l4.5 4.5L19 7" }]],
@@ -108,7 +108,7 @@ function dungTrang(nguon: NguonGioiThieu): Dung {
   const ai = theDanhChoAi(nguon.loaiMo, nguon.phanToChucMo);
   const theToChuc = ai.toChuc.length
     ? khoi({ thuoc: { class: "gt-the gt-to-chuc" } }, h("div", { class: "gt-hang-to-chuc" }, oHinh("toChuc"),
-      h("div", null, h("h3", { class: "gt-h3" }, G.danhChoAi.toChuc.tieuDe), h("p", { class: "khoi-mo-ta" }, G.danhChoAi.toChuc.moTa), h("p", { class: "khoi-mo-ta" }, ai.toChuc.join(" · "))),
+      h("div", null, h("h3", { class: "gt-h3" }, G.danhChoAi.toChuc.tieuDe), h("p", { class: "khoi-mo-ta" }, G.danhChoAi.toChuc.moTa), h("p", { class: "khoi-mo-ta gt-danh-cho" }, `${G.danhChoAi.toChuc.danhCho} ${ai.toChuc.join(" · ")}`)),
       h("a", { class: "nut", "data-cap": "phu", href: "#dk-email", onclick: toiTheDangKy }, "Đăng ký cho công ty")))
     : null;
   const danhChoAi = ai.the.length || theToChuc
@@ -149,15 +149,16 @@ function dienCongTy(d: Dung, c: CompanyDto | null): void {
   if (c.name.trim()) them(h("strong", null, c.name.trim()));
   if (c.taxCode.trim()) them(`${G.chan.nhanMst}: ${c.taxCode.trim()}`);
   if (c.address.trim()) them(c.address.trim());
-  if (lh) them(`${G.chan.nhanHotline}: ${lh.hien}`);
+  const hotlineChu = (c.hotline ?? "").trim();
+  if (hotlineChu) them(`${G.chan.nhanHotline}: ${hotlineChu}`); // chữ nguyên văn của hồ sơ, kể cả khi không dựng được liên kết gọi
   if (phan.length) { replaceChildren(d.chanCty, ...phan); d.chanCty.hidden = false; }
   if (!lh) return;
   d.hotlineDau.href = lh.tel;
   replaceChildren(d.hotlineDau, hinh("dienThoai", 20), lh.hien);
   d.hotlineDau.hidden = false;
   const so = lh.hien;
-  d.hangLienHe.append(h("a", { class: "nut", "data-co": "lon", "data-nen": "toi", href: lh.tel }, "Gọi ", so));
-  if (lh.zalo) d.hangLienHe.append(h("a", { class: "nut", "data-co": "lon", "data-nen": "toi", href: lh.zalo, target: "_blank", rel: "noopener" }, "Nhắn Zalo"));
+  d.hangLienHe.append(h("a", { class: "nut", "data-co": "lon", "data-nen": "toi", href: lh.tel }, hinh("dienThoai", 20), "Gọi ", so));
+  if (lh.zalo) d.hangLienHe.append(h("a", { class: "nut", "data-co": "lon", "data-nen": "toi", href: lh.zalo, target: "_blank", rel: "noopener" }, hinh("tinNhan", 20), "Nhắn Zalo"));
   d.moTaMoi.textContent = `${G.loiMoi.moTa} ${G.loiMoi.moTaCoLienHe}`;
   replaceChildren(d.canGap, ` ${G.hoiDap.duyet.canGap} `, h("a", { href: lh.tel }, so), ".");
   d.canGap.hidden = false;
