@@ -28,11 +28,11 @@
 - `POST /api/pricing/phi-don/bat-dau-ap` (cổng `admin`, thân hỏi `admin.manage`): kiểm mã bằng hàm tiêm; **không có lưới cơ sở dữ liệu** cho mã (dựa vào máy chủ, ghi ở ADR Đ2 mục 3). Khoá đọc-rồi-ghi theo phạm vi.
 - `POST /api/orders/:id/quyet-dinh` (cổng đổi giờ đón): khung theo điểm đến của đơn, đọc từ đơn ở máy chủ, không tin trình duyệt.
 - Mọi chỗ gọi `tinhPhiNhap` (lập, lưu, gửi, xác nhận, đổi bên đặt, tính thử): điểm đến lấy từ đơn hoặc thân đã kiểm, không lấy tham số trình duyệt riêng.
-- **Chỗ giao diện ẩn/hiện:** ô chọn điểm đến ở hai màn cài đặt chỉ hiện khi có từ hai điểm đến; nút «Đặt riêng…», «Quay về giá trị chung» chỉ hiện khi người xem giữ ô quyền của màn đó (như nút lưu hôm nay). Form đặt đơn hiện, ẩn khối phí đưa đón theo `phi-don-ap` của điểm đến của đơn — **chỉ hiển thị**, máy chủ vẫn quyết lúc lưu và xác nhận. Ảnh gửi khách đọc chữ từ `ReceiptDto` do máy chủ dựng.
+- **Chỗ giao diện ẩn/hiện:** khối đặt khung giờ đón là phần màn MỚI ở màn «Điểm đến» (hôm nay chưa có màn nào gọi lệnh ghi khung giờ đón); ô chọn điểm đến ở khối đó và ở màn «Phí đưa đón» chỉ hiện khi có từ hai điểm đến; nút «Đặt riêng…», «Quay về giá trị chung» chỉ hiện khi người xem giữ ô quyền của màn đó (như nút lưu hôm nay). Form đặt đơn hiện, ẩn khối phí đưa đón theo `phi-don-ap` của điểm đến của đơn — **chỉ hiển thị**, máy chủ vẫn quyết lúc lưu và xác nhận. Ảnh gửi khách mẫu đối tác đọc chữ từ `ReceiptDto` do máy chủ dựng; ảnh khách lẻ, nội bộ không đổi.
 
 ## (4) Ghép ba quyết định với nhau
 
 - Đ1 và Đ2 dùng cùng một luật tra và cùng một cách quay về chung, mỗi module một hàm; không hàm dùng chung xuyên module.
 - Đ2 không đổi cách tính tiền (ADR-0218), chỉ đổi «từ ngày nào thu»; phí của đơn đã xác nhận không tính lại.
 - Đ3 không chạm tiền, nhưng ảnh là giấy gửi khách thật: điểm đến chưa điền chữ thì máy chủ điền chữ của điểm đến mặc định.
-- Hoàn tác chung một bước cho Đ1 và Đ2: phát hành lại bản trước rồi lưu lại giá trị chung một lần ở hai chỗ.
+- Hoàn tác chung cho Đ1 và Đ2, đúng thứ tự: TRÊN BẢN MỚI lưu lại giá trị chung ở hai chỗ, kiểm, rồi mới phát hành lại bản trước (ADR mục «Hoàn tác»).
