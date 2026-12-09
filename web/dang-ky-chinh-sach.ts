@@ -54,7 +54,7 @@ export function dungChinhSachDangKy(goc: HTMLElement, staff: Api.StaffProfile): 
       h("fieldset", { class: "nhom-chon" }, h("legend", null, "Nhận đăng ký mới"),
         h("label", { class: "xm-ly-do" }, bat, h("span", null, "Bật")), h("label", { class: "xm-ly-do" }, tat, h("span", null, "Tắt"))),
       h("fieldset", { class: "nhom-chon" }, h("legend", null, "Vai người dùng được đăng ký"), ...o),
-      coMoi ? h("p", { class: "khoi-mo-ta" }, "Ô bắt buộc: tích ô nào thì người đăng ký phải điền ô đó mới gửi được phiếu; ô không tích để trống được.") : null,
+      coMoi ? h("p", { class: "khoi-mo-ta" }, "Ô bắt buộc: tích ô nào thì người đăng ký phải điền ô đó mới gửi được phiếu; ô không tích để trống được. Tích một ô bất kỳ của căn cước thì Số căn cước cũng thành bắt buộc; tích Ảnh giấy chứng nhận đăng ký kinh doanh thì Số giấy chứng nhận cũng thành bắt buộc.") : null,
       coMoi ? nhomO(false, "Ô bắt buộc — thông tin cá nhân", "dk-cs-o-ca-nhan") : null,
       coMoi ? nhomO(true, "Ô bắt buộc — thông tin tổ chức", "dk-cs-o-to-chuc") : null,
       d.coChinhSachRiengTu ? null : h("p", { class: "xm-chan", id: "dk-cs-chua-rieng-tu" }, "Chưa có chính sách riêng tư đang hiệu lực nên chưa bật được. Hãy đăng chính sách riêng tư trước."),

@@ -42,9 +42,11 @@ export function kiemThanChinhSach(raw: Record<string, unknown> | null, coThe: re
   // ADR-0255: hai khoá tuỳ chọn (trang cũ không gửi ⇒ giữ nguyên); có gửi thì mọi mã phải là ô chọn được.
   const dsMa = (v: unknown, cho: readonly string[]): string[] | null | false =>
     v === undefined ? null : Array.isArray(v) && v.every((x) => typeof x === "string" && cho.includes(x)) ? cho.filter((x) => (v as unknown[]).includes(x)) : false;
-  const oBatBuoc = dsMa(raw.oBatBuoc, O_CHON_BAT_BUOC);
+  let oBatBuoc = dsMa(raw.oBatBuoc, O_CHON_BAT_BUOC);
   const tepBatBuoc = dsMa(raw.tepBatBuoc, TEP_CHON_BAT_BUOC);
   if (oBatBuoc === false || tepBatBuoc === false) return { ok: false, message: "Danh sách ô bắt buộc có ô không chọn được." };
+  // ADR-0256: ảnh giấy chứng nhận bắt buộc thì số giấy chứng nhận cũng bắt buộc (ảnh chỉ nối được vào dòng có số).
+  if (oBatBuoc && tepBatBuoc?.includes("GPKD") && !oBatBuoc.includes("toChuc.soGpkd")) { const ds = oBatBuoc; oBatBuoc = O_CHON_BAT_BUOC.filter((k) => k === "toChuc.soGpkd" || ds.includes(k)); }
   if (typeof raw.nhanDangKy !== "boolean" || !Array.isArray(raw.loaiMo) || typeof raw.dangHieuLuc !== "string" || !raw.dangHieuLuc) return { ok: false, message: "Yêu cầu không hợp lệ." };
   const gui = raw.loaiMo as unknown[];
   for (const x of gui) {

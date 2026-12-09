@@ -20,13 +20,13 @@ export function mucBatBuoc(phieuChiCan: string, mucHoSo: readonly string[]): str
 }
 
 /** Dữ liệu bản khai hiện hành có hay không, theo từng mục xác minh (ADR-0255 Đ5). */
-export interface CoDuLieuMuc { vai: boolean; ngaySinh: boolean; cccd: boolean; dienThoai: boolean; tenPhapLy: boolean; maSoThue: boolean; diaChiToChuc: boolean; emailHoaDon: boolean }
+export interface CoDuLieuMuc { vai: boolean; ngaySinh: boolean; cccd: boolean; dienThoai: boolean; tenPhapLy: boolean; maSoThue: boolean; diaChiToChuc: boolean; emailHoaDon: boolean; gpkd: boolean }
 const DU_LIEU_CUA_MUC: Readonly<Record<string, keyof CoDuLieuMuc>> = {
-  ROLE: "vai", NGAY_SINH: "ngaySinh", CCCD: "cccd", CALLED: "dienThoai", TEN_PHAP_LY: "tenPhapLy", MA_SO_THUE: "maSoThue", DIA_CHI_TO_CHUC: "diaChiToChuc", EMAIL_HOA_DON: "emailHoaDon",
+  ROLE: "vai", NGAY_SINH: "ngaySinh", CCCD: "cccd", CALLED: "dienThoai", TEN_PHAP_LY: "tenPhapLy", MA_SO_THUE: "maSoThue", DIA_CHI_TO_CHUC: "diaChiToChuc", EMAIL_HOA_DON: "emailHoaDon", GPKD: "gpkd", // ADR-0256: số GPKD tuỳ chọn
 };
 /**
  * ADR-0255 Đ5: bỏ khỏi danh sách mục phải «đạt» những mục mà bản khai để trống dữ liệu (ô đó Quản trị hệ thống không đặt bắt buộc) — người xác minh không kết luận «Đạt» cho điều không có.
- * Mục không gắn với dữ liệu nào ở bảng trên (HO_TEN, GPKD — luôn có; mã lạ) GIỮ NGUYÊN (đóng khi không rõ). Dấu «Đã xác minh» của hồ sơ vẫn theo danh sách đầy đủ ở parties.
+ * Mục không gắn với dữ liệu nào ở bảng trên (HO_TEN — luôn có; mã lạ) GIỮ NGUYÊN (đóng khi không rõ). Dấu «Đã xác minh» của hồ sơ vẫn theo danh sách đầy đủ ở parties.
  */
 export const mucCoDuLieu = (ds: readonly string[], d: CoDuLieuMuc): string[] => ds.filter((m) => { const k = DU_LIEU_CUA_MUC[m]; return k === undefined || d[k]; });
 

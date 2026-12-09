@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
-const MIGRATION = join(ROOT, "migrations", "0219_diem_den.sql");
+const MIGRATION = join(ROOT, "migrations", "0222_diem_den.sql");
 const THU_MUC = ["src", "web", "scripts", "tests"];
 const BO_QUA = new Set(["node_modules", ".wrangler"]);
 

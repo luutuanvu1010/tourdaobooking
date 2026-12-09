@@ -52,7 +52,6 @@ test("kiemPhanToChuc: tối thiểu (tên, số GPKD, xác nhận) qua; chuẩn 
 test("kiemPhanToChuc: thiếu / sai ⇒ câu báo, không nhắc lại giá trị đã khai", () => {
   const ca: [Record<string, unknown>, RegExp][] = [
     [du({ tenToChuc: "" }), /Tên tổ chức/],
-    [du({ soGpkd: undefined }), /bắt buộc/],
     [du({ soGpkd: "41A8#77777" }), /chữ số và chữ cái/],
     [du({ maSoThue: "012345678" }), /Mã số thuế/],
     [du({ maSoThue: 123 }), /Mã số thuế/],
@@ -125,4 +124,13 @@ test("chuanHoaMaVao: «ab12cd34», «AB12 CD34», «ab12-cd34» ra cùng AB12CD3
 test("câu trả lời của lệnh tạo lời mời đúng nguyên văn Đ7.1; câu vượt trần theo số đúng nguyên văn Đ7.3, không chứa mã", () => {
   assert.equal(cauTaoLoiMoi("AB23CD45", "23/11/2026"), "Đã tạo lời mời. Mã: AB23-CD45, dùng được tới 23/11/2026. Hãy gửi mã này cho người được mời.");
   assert.equal(CAU_TRAN_THEO_SO, "Chưa tạo được lời mời cho số này lúc này, hãy thử lại sau");
+});
+
+test("ADR-0256: số GPKD để trống ⇒ nhận (số null); có số mà sai khuôn vẫn bị từ chối", () => {
+  for (const trong of [undefined, null, "", "   "]) {
+    const r = kiemPhanToChuc(du({ soGpkd: trong }), DM, HOM_NAY);
+    assert.equal(r.ok, true, JSON.stringify(trong));
+    if (r.ok) assert.deepEqual([r.value.gpkdNumber, r.value.gpkdKey], [null, null]);
+  }
+  assert.equal(kiemPhanToChuc(du({ soGpkd: "41A8#77777" }), DM, HOM_NAY).ok, false);
 });

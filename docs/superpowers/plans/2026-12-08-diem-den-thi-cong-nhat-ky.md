@@ -166,3 +166,7 @@ Bản dấu «*» của trang đăng ký giữ 3.83 và vào bản chính trư�
 ## Gộp bản chính 199da02fa (9/12, có ADR-0255 3.84, migration 0218)
 
 Số phiên bản đổi thành **3.85**. Theo luật «ai gộp sau tự đổi tên tệp lên số lớn nhất lúc gộp + 1» (`docs/adr/README.md`), hai migration đổi tên: `0214_diem_den.sql` → **`0219_diem_den.sql`**, `0215_don_va_chuyen_theo_diem_den.sql` → **`0220_don_va_chuyen_theo_diem_den.sql`** (nội dung không đổi). ADR-0253 đã duyệt còn ghi 0214, 0215 (không sửa ADR đã duyệt); các tài liệu mô tả đã sửa. Bản 2 (ADR-0254, giữ 0216, 0217) gộp sau thì đặt số sau 0220. Bản 3.85 triển khai SAU 3.84.
+
+## Gộp bản chính d9a4d1b7d (9/12, có ADR-0256 3.85, migration 0221)
+
+Số phiên bản đổi thành **3.86**; hai migration đổi tên lần nữa: `0219_diem_den.sql` → **`0222_diem_den.sql`**, `0220_don_va_chuyen_theo_diem_den.sql` → **`0223_don_va_chuyen_theo_diem_den.sql`** (nội dung không đổi). Bản 3.86 triển khai SAU 3.85.

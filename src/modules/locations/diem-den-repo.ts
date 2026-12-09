@@ -45,7 +45,7 @@ export function timDiemDen(db: D1Database, code: string): Promise<DiemDenRow | n
 /** Mã điểm đến mặc định (đúng một dòng — chỉ mục duy nhất `loc_destination_mot_mac_dinh`). */
 export async function maDiemDenMacDinh(db: D1Database): Promise<string> {
   const r = await db.prepare(DEFAULT).first<{ code: string }>();
-  if (!r) throw new Error("Thiếu điểm đến mặc định (migration 0219 chưa áp?)");
+  if (!r) throw new Error("Thiếu điểm đến mặc định (migration 0222 chưa áp?)");
   return r.code;
 }
 

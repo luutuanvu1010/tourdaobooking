@@ -1130,3 +1130,26 @@ test("ADR-0233 Đ3: chính sách riêng tư hiện hành có dấu «Thu tệp k
   const r = await gui(w, banKhai({ chinhSachPhienBan: 2 }));
   assert.equal(r.status, 200, r.text);
 });
+
+test("ADR-0256: số GPKD — mặc định (0221) vẫn bắt buộc; bỏ bắt buộc thì phiếu tổ chức không số gửi được; có ảnh giấy chứng nhận mà không số ⇒ 400 org_gpkd_number_required", async () => {
+  const w = setup();
+  chinhSachToChuc(w);
+  await luuTC(w);
+  // Ảnh GPKD thôi bắt buộc (dòng «mọi vai» mới, như lệnh của Quản trị hệ thống).
+  const at = new Date(Date.now() - 1000).toISOString();
+  w.sqlite.prepare("INSERT INTO dk_role_slot (id, part, role_code, slot, mode, sort_order, valid_from_at, created_at, updated_at) VALUES ('thu-gpkd', 'TO_CHUC', '', 'GPKD', 'TUY_CHON', 10, ?, ?, ?)").run(at, at, at);
+  const khongSo = banKhaiTC({ toChuc: toChuc({ soGpkd: undefined, ngayCapGpkd: undefined, noiCapGpkd: undefined }) });
+  const r1 = await gui(w, khongSo);
+  assert.equal(r1.status, 400, r1.text);
+  assert.equal(r1.json.error.message, "Chưa đủ thông tin để gửi: Số giấy chứng nhận đăng ký kinh doanh.");
+  w.sqlite.exec(`UPDATE dk_policy SET form_required_fields = 'vai,ngaySinh,giayTo.number'`); // trigger chỉ-thêm đã bỏ ở loaiDoiTacMo (thử)
+  anhGpkd(w);
+  const r2 = await gui(w, khongSo);
+  assert.equal(r2.status, 400, r2.text);
+  assert.equal(r2.json.error.code, "org_gpkd_number_required");
+  w.sqlite.exec("UPDATE pty_registration_attachment SET purged_at = updated_at, purge_reason = 'THAY_TEP', content_hash = NULL");
+  const r3 = await gui(w, khongSo);
+  assert.equal(r3.status, 200, r3.text);
+  const o = w.q("SELECT gpkd_number, gpkd_key FROM dk_submission_org")[0];
+  assert.deepEqual([o.gpkd_number, o.gpkd_key], [null, null]);
+});

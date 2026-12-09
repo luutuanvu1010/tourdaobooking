@@ -356,3 +356,25 @@ test("(o) quyết định DUYỆT khi bản khai đang duyệt có phần tổ c
   assert.doesNotThrow(() => quyetDinh(db, b));
   assert.doesNotThrow(() => quyetDinh(db, choDuyet(db)), "phiếu không có phần tổ chức: không đòi org_match_kind");
 });
+
+test("0221 (ADR-0256): dựng lại dk_submission_org — đủ cột như cũ, đúng thứ tự; số GPKD nhận NULL nhưng cùng NULL hoặc cùng có; đủ bốn trigger + dk_decision_guard; dòng chính sách mới giữ số GPKD bắt buộc", () => {
+  const truoc = new DatabaseSync(":memory:");
+  for (const f of files.filter((x) => x < "0221")) truoc.exec(sqlOf(f));
+  const cotTruoc = rows(truoc, "PRAGMA table_info(dk_submission_org)");
+  const db = all();
+  const cot = rows(db, "PRAGMA table_info(dk_submission_org)");
+  assert.deepEqual(cot.map((c) => c.name), cotTruoc.map((c) => c.name), "cùng cột, cùng thứ tự");
+  for (const c of cot) {
+    const cu = cotTruoc.find((x) => x.name === c.name)!;
+    if (c.name === "gpkd_number" || c.name === "gpkd_key") assert.equal(c.notnull, 0, `${c.name} nhận NULL`);
+    else assert.equal(c.notnull, cu.notnull, `${c.name}: NOT NULL giữ như cũ`);
+  }
+  const trig = rows(db, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND (tbl_name = 'dk_submission_org' OR name = 'dk_decision_guard') ORDER BY name").map((r) => r.name);
+  assert.deepEqual(trig, ["dk_decision_guard", "dk_submission_org_content", "dk_submission_org_erase_shape", "dk_submission_org_no_delete", "dk_submission_org_version"]);
+  assert.match(String(rows(db, "SELECT sql FROM sqlite_master WHERE name = 'dk_decision_guard'")[0]!.sql), /dk_decision_no_org_match[\s\S]*dk_submission_org/);
+  const ddl = String(rows(db, "SELECT sql FROM sqlite_master WHERE name = 'dk_submission_org'")[0]!.sql);
+  assert.match(ddl, /CHECK \(\(gpkd_number IS NULL\) = \(gpkd_key IS NULL\)\)/);
+  const moi = rows(db, "SELECT id, form_required_fields FROM dk_policy ORDER BY valid_from_at DESC LIMIT 1")[0]!;
+  assert.equal(moi.id, "mig-0221");
+  assert.equal(moi.form_required_fields, "vai,ngaySinh,giayTo.number,toChuc.soGpkd");
+});

@@ -56,7 +56,7 @@ export async function mucPhaiDat(db: D1Database, at: string, p: { id: string; cu
   // ADR-0255 Đ5: mục mà bản khai để trống (ô không bắt buộc) thì không đòi kết luận. Vai: có vai cá nhân, vai của tổ chức hoặc lời mời giữ chỗ (ADR-0213 Đ7.5).
   return mucCoDuLieu(ds, {
     vai: p.role_code !== "" || p.org_role_code !== null || p.invite_id !== null, ngaySinh: bk.birth_date !== null, cccd: bk.document_type_code === "CCCD" && bk.number_key !== null,
-    dienThoai: bk.phone_key !== null, tenPhapLy: tc?.legal_name != null, maSoThue: tc?.tax_key != null, diaChiToChuc: tc?.address != null, emailHoaDon: tc?.invoice_email != null,
+    dienThoai: bk.phone_key !== null, tenPhapLy: tc?.legal_name != null, maSoThue: tc?.tax_key != null, diaChiToChuc: tc?.address != null, emailHoaDon: tc?.invoice_email != null, gpkd: tc?.gpkd_key != null,
   });
 }
 /** Tách danh sách mục thành hai nhóm của màn xác minh (ADR-0212 Đ5 mục 1): tổ chức = mã thuộc phần tổ chức của tập đóng; còn lại (kể cả mục chỉ phiếu cần) là nhóm cá nhân. */

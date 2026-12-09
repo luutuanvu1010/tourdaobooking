@@ -1,4 +1,4 @@
-// Migration 0220 (soạn là 0215) (ADR-0253 Đ2.4): đơn CHỤP điểm đến — trên SQLite thật (node:sqlite), dựng từ mọi migration. Chèn / sửa THẲNG bằng SQL: khoá nằm ở CSDL.
+// Migration 0223 (soạn là 0215) (ADR-0253 Đ2.4): đơn CHỤP điểm đến — trên SQLite thật (node:sqlite), dựng từ mọi migration. Chèn / sửa THẲNG bằng SQL: khoá nằm ở CSDL.
 // Bài KHÔNG chứa mã điểm đến gieo (bài quét `src/diem-den-ma-gieo.test.ts`): điểm đến mặc định tìm bằng cờ `is_default = 1`.
 import { test } from "node:test";
 import assert from "node:assert/strict";

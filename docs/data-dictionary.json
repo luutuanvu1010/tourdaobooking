@@ -1433,7 +1433,7 @@
       "name": "dk_submission_org",
       "module": "dang-ky",
       "kind": "table",
-      "note": "phần tổ chức của bản khai (ADR-0212 Đ4; migration 0174): một dòng BẤT BIẾN mỗi (phiếu, phiên bản) có phần tổ chức, sinh CÙNG lô với dk_submission lúc gửi (trigger dk_submission_org_version: phiên bản kế tiếp và có bản khai cá nhân cùng phiên bản); chỉ cho đặt erased_at một lần (khuôn dk_submission_erase_shape). Cột soi theo pty_party / pty_organization / pty_organization_document; tax_key, gpkd_key, extra_key là khoá chuẩn hoá do máy chủ tính (src/shared/to-chuc.ts). authority_confirmed_at = lúc tích «tôi được tổ chức cho phép đăng ký thay» (chứng cứ của phiếu, không chép sang hồ sơ). Hạng N2/N3 không bao giờ vào nhật ký, lịch sử phiếu, câu báo lỗi"
+      "note": "Từ migration 0221 (ADR-0256): gpkd_number, gpkd_key nhận NULL (số giấy chứng nhận tuỳ chọn khi Quản trị hệ thống bỏ bắt buộc), cùng NULL hoặc cùng có; bảng dựng lại, cột và trigger như cũ. phần tổ chức của bản khai (ADR-0212 Đ4; migration 0174): một dòng BẤT BIẾN mỗi (phiếu, phiên bản) có phần tổ chức, sinh CÙNG lô với dk_submission lúc gửi (trigger dk_submission_org_version: phiên bản kế tiếp và có bản khai cá nhân cùng phiên bản); chỉ cho đặt erased_at một lần (khuôn dk_submission_erase_shape). Cột soi theo pty_party / pty_organization / pty_organization_document; tax_key, gpkd_key, extra_key là khoá chuẩn hoá do máy chủ tính (src/shared/to-chuc.ts). authority_confirmed_at = lúc tích «tôi được tổ chức cho phép đăng ký thay» (chứng cứ của phiếu, không chép sang hồ sơ). Hạng N2/N3 không bao giờ vào nhật ký, lịch sử phiếu, câu báo lỗi"
     },
     {
       "name": "dk_item_result",

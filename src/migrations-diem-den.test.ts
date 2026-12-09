@@ -1,4 +1,4 @@
-// Migration 0219 (soạn là 0214) (ADR-0253 Đ1, Đ2): danh sách Điểm đến `loc_destination` — trên SQLite thật (node:sqlite), dựng từ mọi migration.
+// Migration 0222 (soạn là 0214) (ADR-0253 Đ1, Đ2): danh sách Điểm đến `loc_destination` — trên SQLite thật (node:sqlite), dựng từ mọi migration.
 // Bài KHÔNG chứa mã điểm đến gieo (bài quét `src/diem-den-ma-gieo.test.ts`): điểm đến mặc định tìm bằng cờ `is_default = 1`.
 import { test } from "node:test";
 import assert from "node:assert/strict";

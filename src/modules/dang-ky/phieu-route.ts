@@ -318,6 +318,9 @@ export async function guiPhieu(ctx: Ctx<"public">): Promise<Response> {
   if (oNgoaiPhieu(oPhieu, tepTheoO).length > 0) return error(400, "file_slot_not_allowed", CAU_PHIEU.tepNgoaiPhieu);
   const tepThieu = oBatBuocThieu(oPhieu, tepTheoO)[0];
   if (tepThieu) return tepThieu.o === "GPKD" ? error(400, "org_photo_missing", CAU_PHIEU.thieuAnhGpkd) : error(400, "required_file_missing", CAU_PHIEU.thieuTepBatBuoc(tepThieu.nhan));
+  // ADR-0256: tệp ô GPKD / «Tệp khác của tổ chức» nối vào dòng giấy chứng nhận lúc duyệt — Danh bạ chỉ nhận dòng GPKD có số ⇒ có tệp thì phải có số.
+  const coSoGpkd = coToChuc && typeof body.toChuc === "object" && body.toChuc !== null && co((body.toChuc as Record<string, unknown>).soGpkd);
+  if (coToChuc && !coSoGpkd && tepTheoO.some((t) => t.slot === "GPKD" || t.slot === "TEP_KHAC_TO_CHUC")) return error(400, "org_gpkd_number_required", CAU_PHIEU.anhGpkdCanSo);
 
   const homNay = vnToday(new Date(v.nowMs));
   const k = kiemBanKhai(body, await danhMucGiayToChoDangKy(env.DB, homNay), homNay);

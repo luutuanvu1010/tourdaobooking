@@ -16,7 +16,7 @@ export interface LocationRow {
   quick_pick_order: number | null;
   /** ADR-0147 Đ1 (0164): khu vực đón; NULL = chưa xếp. */
   zone_code: string | null;
-  /** ADR-0253 Đ2.1 (0219): mã điểm đến của địa điểm. */
+  /** ADR-0253 Đ2.1 (0222): mã điểm đến của địa điểm. */
   destination_code: string;
   updated_at: string;
 }

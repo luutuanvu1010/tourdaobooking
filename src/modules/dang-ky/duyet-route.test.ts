@@ -87,10 +87,22 @@ function gieoToChuc(w: any, reg: string, o: Partial<ToChucKhai> = {}): void {
 }
 const MUC_TC = ["TEN_PHAP_LY", "MA_SO_THUE", "GPKD"];
 /** Xác minh phiếu có phần tổ chức bằng route thật: mọi mục (cá nhân + tổ chức) đạt, kết luận Danh bạ hai lần. */
+/** ADR-0255 Đ5: bản khai hiện hành để trống dữ liệu của mục `m` (khi đó máy chủ không đòi kết luận mục này). Đọc thẳng bảng — bỏ qua chỉ khi THẬT thiếu, không bỏ qua mù. */
+function thieuDuLieuMuc(w: any, id: string, m: string): boolean {
+  const r = w.q("SELECT role_code, org_role_code, invite_id, current_version FROM dk_registration WHERE id = ?", id)[0];
+  const s = w.q("SELECT birth_date, phone_key, number_key, document_type_code FROM dk_submission WHERE registration_id = ? AND version = ?", id, r.current_version)[0] ?? {};
+  const o = w.q("SELECT legal_name, tax_key, address, invoice_email, gpkd_key FROM dk_submission_org WHERE registration_id = ? AND version = ?", id, r.current_version)[0];
+  const thieu: Record<string, boolean> = {
+    ROLE: r.role_code === "" && r.org_role_code === null && r.invite_id === null, NGAY_SINH: s.birth_date == null, CALLED: s.phone_key == null,
+    CCCD: !(s.document_type_code === "CCCD" && s.number_key != null), TEN_PHAP_LY: !!o && o.legal_name == null, MA_SO_THUE: !!o && o.tax_key == null,
+    DIA_CHI_TO_CHUC: !!o && o.address == null, EMAIL_HOA_DON: !!o && o.invoice_email == null, GPKD: !!o && o.gpkd_key == null,
+  };
+  return thieu[m] === true;
+}
 async function xacMinhTC(w: any, id: string, hoSoToChuc: any = { kieu: "MOI" }, hoSo: any = { kieu: "MOI" }) {
   for (const m of [...MUC, ...MUC_TC]) {
     const k = await ketLuan(w, XM, id, { muc: m, dat: true });
-    if (k.status === 400 && /không nằm trong các mục cần xác minh/.test(k.text)) continue; // ADR-0255 Đ5
+    if (k.status === 400 && thieuDuLieuMuc(w, id, m)) continue; // ADR-0255 Đ5
     assert.equal(k.status, 200, m);
   }
   const r = await dat(w, XM, id, { hoSo, hoSoToChuc });
@@ -133,7 +145,7 @@ async function xacMinh(w: any, id: string, as = XM, body: any = { hoSo: { kieu: 
   // ADR-0255 Đ5: mục mà bản khai để trống (vd phiếu không số căn cước) không còn trong danh sách phải kết luận ⇒ máy chủ trả 400 «không nằm trong…», bỏ qua.
   for (const m of MUC) {
     const k = await ketLuan(w, as, id, { muc: m, dat: true });
-    if (k.status === 400 && /không nằm trong các mục cần xác minh/.test(k.text)) continue;
+    if (k.status === 400 && thieuDuLieuMuc(w, id, m)) continue;
     assert.equal(k.status, 200, m);
   }
   const r = await dat(w, as, id, body);
@@ -1353,4 +1365,31 @@ test("(46) ruling 18: mã số thuế / số GPKD của tổ chức ĐÃ XOÁ v�
     for (const dau of ["Qxw", OX1, OX2]) assert.equal(rx.text.includes(dau), false, `${viec}: thân lộ «${dau}»`);
     assert.deepEqual(anh(w), truoc, `${viec}: 409 trước lô, không dòng nào`);
   }
+});
+
+test("ADR-0256: phiếu tổ chức KHÔNG số GPKD — xác minh không đòi mục GPKD; tổ chức MỚI không có dòng giấy chứng nhận (Danh bạ đòi số); tổ chức CÓ SẴN không thêm dòng, ảnh nối vào dòng hiện hành, số cũ giữ nguyên", async () => {
+  const w = setup();
+  // Tổ chức MỚI
+  const id = phieu(w, { toChuc: { gpkd: null as any, gpkdKhoa: null as any, giayPhep: true } });
+  const anhGp = await tep(w, id, "GIAY_PHEP_THEM"); // trước ADR-0256 câu đánh dấu tệp tổ chức đòi dòng GPKD (?5) — không dòng GPKD vẫn phải chuyển ảnh giấy phép thêm
+  const gpkd = await ketLuan(w, XM, id, { muc: "GPKD", dat: true });
+  assert.equal(gpkd.status, 400, "mục GPKD không còn trong danh sách khi phiếu không có số");
+  await xacMinhTC(w, id);
+  const r = await duyet(w, HR, id);
+  assert.equal(r.status, 200, r.text);
+  const org = w.q("SELECT party_id FROM pty_party_role r JOIN pty_party p ON p.id = r.party_id WHERE p.party_kind = 'ORGANIZATION' ORDER BY r.created_at DESC LIMIT 1")[0]?.party_id;
+  assert.ok(org, "có hồ sơ tổ chức mới");
+  assert.deepEqual(w.q("SELECT document_type_code t FROM pty_organization_document WHERE party_id = ?", org).map((d: any) => d.t), ["TRAVEL_DOMESTIC"], "không dòng giấy chứng nhận không số; dòng giấy phép thêm có");
+  assert.equal(w.q("SELECT party_id FROM pty_attachment WHERE id = ?", anhGp.id)[0].party_id, org, "ảnh giấy phép thêm về hồ sơ tổ chức");
+  assert.ok(w.q("SELECT transferred_at FROM pty_registration_attachment WHERE id = ?", anhGp.id)[0].transferred_at, "tệp chờ đánh dấu đã chuyển");
+  // Tổ chức CÓ SẴN (đã có dòng GPKD có số)
+  const coSan = toChucCoSan(w, "org-co-san-2", { ten: "Có Sẵn Không Số", gpkdKhoa: "9988776655" });
+  const id2 = phieu(w, { toChuc: { gpkd: null as any, gpkdKhoa: null as any, mst: "0399887766", mstKhoa: "0399887766" }, dienThoai: "0912 777 888", so: null });
+  const anh2 = await tep(w, id2, "GPKD");
+  await xacMinhTC(w, id2, { kieu: "CO_SAN", partyId: coSan });
+  const r2 = await duyet(w, HR, id2);
+  assert.equal(r2.status, 200, r2.text);
+  const docs2 = w.q("SELECT id, number_key FROM pty_organization_document WHERE party_id = ?", coSan);
+  assert.deepEqual(docs2.map((d: any) => [d.id, d.number_key]), [[`gpkd-${coSan}`, "9988776655"]], "không thêm dòng, số cũ giữ nguyên");
+  assert.equal(w.q("SELECT party_id FROM pty_attachment WHERE id = ?", anh2.id)[0].party_id, coSan);
 });
