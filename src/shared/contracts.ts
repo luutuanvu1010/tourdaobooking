@@ -458,6 +458,11 @@ export interface OrderDto {
    * khách làm tạm tính nhỏ hơn giảm giá. Trang đơn nội bộ vẫn hiện `discount` (giảm giá đã lưu) kèm cảnh báo; biên nhận gửi khách in số này.
    */
   giamGiaHieuLuc: number;
+  /**
+   * ADR-0251 Q1: phí đưa đón của đơn do BÊN ĐẶT (đối tác được hưởng) trả Công ty — phí KHÔNG nằm trong `subtotal`, `total`, phải thu của khách và giấy gửi khách. Máy chủ tính
+   * (`phiThuocBenDat`, src/shared/phi-ben-dat.ts): đơn đã rời nháp theo dấu chụp lúc xác nhận; nháp theo bên đặt hiện là đối tác. `false` = luật cũ (phí trong tổng của khách).
+   */
+  phiBenDatTra: boolean;
   paymentNote: string | null;
   /**
    * Lời khai «Khách đặt cọc trước» của người lập (ADR-0159): chỉ có nghĩa khi đơn còn NHÁP, không phải khoản thu. Đơn đã rời nháp luôn là 0 — tiền đã thu đọc từ sổ, không đọc cột.

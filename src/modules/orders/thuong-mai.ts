@@ -74,6 +74,9 @@ export interface PhanThuongMai {
   /** Σ phí đưa đón HIỆN HÀNH của đơn (Đợt C, Task 5). KHÔNG vào hoa hồng, chia phần người bán hay trần quầy nhà cung cấp; billing chỉ cộng vào thành tiền trước giảm (`gross`) để
    *  gross − phải thu = giảm giá hiệu lực. Không vào DTO thương mại. */
   phiDon: number;
+  /** ADR-0251 Q1.2: phần `phiDon` nằm TRONG phải thu của khách (`phiTrongPhaiThu`): = `phiDon` ở đơn luật cũ, 0 ở đơn phí bên đặt trả. Billing cộng SỐ NÀY (không phải `phiDon`) vào `gross`
+   *  để gross − phải thu = giảm giá hiệu lực (ADR-0079 sửa bởi ADR-0251). Không vào DTO thương mại. */
+  phiTrongPhaiThu: number;
   /** Mã dịch vụ mà bản chụp hiện hành là bản GHI TAY (cột `source = 'MANUAL'`); vắng = không dòng nào. */
   ghiTay?: ReadonlySet<string>;
 }

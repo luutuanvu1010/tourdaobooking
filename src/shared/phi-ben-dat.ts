@@ -12,6 +12,12 @@ export const phiThuocBenDat = (i: DauPhiBenDat): boolean => i.dau === 1 || (i.da
 /** Phần phí nằm TRONG phải thu của khách: đối số thứ ba của `effectiveMoney`. Số đo Trả sau KHÔNG dùng hàm này (luôn cộng đủ phí — Q1.6). */
 export const phiTrongPhaiThu = (i: DauPhiBenDat, phi: number): number => (phiThuocBenDat(i) ? 0 : phi);
 
+/** Như `phiTrongPhaiThu` khi đã có cờ của DTO (`OrderDto.phiBenDatTra`) — cùng luật, đầu vào đã tính. */
+export const phiTrongPhaiThuTheoCo = (phiBenDatTra: boolean, phi: number): number => (phiBenDatTra ? 0 : phi);
+
+/** Dữ kiện của một dòng `orders`: dấu đã lưu + cờ bên đặt hiện được hưởng, cờ chỉ có nghĩa với NHÁP (đơn đã rời nháp mà dấu trống — chỉ có ở dữ liệu thử chèn thẳng — theo luật cũ). */
+export const dauCuaDon = (r: { status: string; dau: unknown; benDatHuong: boolean }): DauPhiBenDat => ({ dau: docDau(r.dau), benDatLaDoiTac: r.status === "draft" && r.benDatHuong });
+
 /** Giá trị câu xác nhận ghi vào dấu (Q1.1): 1 ⟺ bên đặt lúc xác nhận là đối tác được hưởng. */
 export const dauKhiXacNhan = (benDatLaDoiTac: boolean): 0 | 1 => (benDatLaDoiTac ? 1 : 0);
 

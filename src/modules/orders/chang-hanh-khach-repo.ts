@@ -485,11 +485,28 @@ export async function legDatGapByOrder(db: D1Database, orderId: string): Promise
  */
 // ADR-0225 Đ2 (đề xuất; migration 0184): câu xác nhận chụp dấu «đơn đối tác chỉ thu hộ tiền mặt» — 1 khi đơn do tài khoản giữ quyền Đối tác lập (dấu kênh thu khác NULL) HOẶC
 // bên đặt đang mang vai được hưởng hoa hồng (CÙNG vế EXISTS với BOOKER_LA_DOI_TAC của repository.ts — bài don-doi-tac-chi-tien-mat.test.ts so chữ). Trigger 0184 chỉ cho NULL → giá trị trong câu này.
+/**
+ * MỘT vị từ SQL «hồ sơ `cot` đang mang vai được hưởng hoa hồng» (view công bố của `parties` + `pricing`) — dùng cho cờ `bookerLaDoiTac` của chi tiết đơn (`BOOKER_LA_DOI_TAC`,
+ * repository.ts), cột `booker_huong` của `ORDER_SELECT`, câu đọc theo hồ sơ `BEN_DAT_HUONG` và dấu `transfer_fee_on_booker` của câu xác nhận (ADR-0251 Q1.1). Đổi ở đây là đổi
+ * mọi nơi; máy chủ quyết dấu trước lô (`chuanBiPhiDonXacNhan`) bằng cùng vị từ, trigger khớp tạm tính (0210) huỷ lô nếu vai đổi chen giữa.
+ */
+export const VE_BEN_DAT_HUONG = (cot: string): string =>
+  `EXISTS (SELECT 1 FROM v_pty_open_role hr JOIN v_prc_beneficiary_role hb ON hb.role_type_code = hr.role_type_code WHERE hr.party_id = ${cot})`;
+const BEN_DAT_HUONG = defineSql("orders", "ben_dat_huong", `SELECT ${VE_BEN_DAT_HUONG("?1")} AS la`);
+/** Hồ sơ `partyId` (bên đặt sẽ ghi — lập đơn, lưu nháp, đổi bên đặt) có đang mang vai được hưởng không. `null` (không bên đặt / hồ sơ mới chưa có) ⇒ false. */
+export async function benDatHuong(db: D1Database, partyId: string | null): Promise<boolean> {
+  if (partyId === null) return false;
+  return Number((await db.prepare(BEN_DAT_HUONG).bind(partyId).first<{ la: number }>())?.la ?? 0) === 1;
+}
+
+// ADR-0251 Q1.1 (bản 4): câu xác nhận ghi MỘT lần dấu `transfer_fee_on_booker` = 1 ⟺ bên đặt lúc xác nhận mang vai được hưởng (vị từ `VE_BEN_DAT_HUONG`, KHÔNG gồm vế
+// «đơn do tài khoản Đối tác lập» của partner_cash_only — Q1.7). Trigger 0210 chỉ cho NULL → giá trị trong câu này.
 const ORDER_CONFIRM = defineSql(
   "orders",
   "order_confirm",
   `UPDATE orders SET status = 'confirmed', updated_at = ?1, confirmed_at = ?1,
-     partner_cash_only = (company_collects_snapshot IS NOT NULL OR EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = orders.booker_party_id))
+     partner_cash_only = (company_collects_snapshot IS NOT NULL OR EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = orders.booker_party_id)),
+     transfer_fee_on_booker = ${VE_BEN_DAT_HUONG("orders.booker_party_id")}
    WHERE id = ?2 AND status = 'draft' AND updated_at = ?6
      AND EXISTS (SELECT 1 FROM order_service WHERE order_id = orders.id)
      AND NOT EXISTS (

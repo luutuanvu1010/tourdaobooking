@@ -418,7 +418,7 @@ export function thuongMaiCuaDon(phan: PhanThuongMai | null): { dong: DongThuongM
   // M-5 (Task 9): vẫn đóng an toàn (giữ đơn), nhưng câu là «đơn vừa thay đổi — tải lại», không phải «thiếu mức».
   if (!phan) return { dong: [], tinhTrang: { trangThai: "KHONG_DOC" }, gross: 0 };
   const dongTm = dongThuongMaiTu({ chup: phan.chup, dichVu: phan.dichVu });
-  return { dong: dongTm, tinhTrang: tinhTrangThuongMai({ chup: phan.chup, dong: dongTm }), gross: phan.dichVu.reduce((t, d) => t + d.thanhTien, 0) + phan.phiDon };
+  return { dong: dongTm, tinhTrang: tinhTrangThuongMai({ chup: phan.chup, dong: dongTm }), gross: phan.dichVu.reduce((t, d) => t + d.thanhTien, 0) + phan.phiTrongPhaiThu }; // ADR-0251: đơn phí bên đặt trả ⇒ phí ngoài gross
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------

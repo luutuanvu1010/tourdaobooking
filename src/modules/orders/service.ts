@@ -21,6 +21,7 @@ import {
   activeLocations, dichVuTatDuaDon, legById, passengerRowsByOrders, servicePaxByIds, servicePaxByOrder, type LegFields, type OPhuGhi, type PassengerRow,
 } from "./chang-hanh-khach-repo";
 import { applyAdjustmentToOrder, effectiveMoney } from "./money-adjustment";
+import { dauKhiXacNhan, phiTrongPhaiThu, phiTrongPhaiThuTheoCo } from "../../shared/phi-ben-dat";
 import { KHONG_PHI, doiTayTuDong, luotDauVao, phiDuaDonDto, phiNhapMay, tomTatTuDongDaLuu, type DichVuChoPhi, type DoiTayLuu, type PhiNhap, type TomTatPhi } from "./phi-don-don";
 import type { MucChon } from "../../shared/phi-don-chon";
 import type { LyDoThieuPhiDonDto, PhiDuaDonDto } from "../../shared/contracts";
@@ -588,8 +589,15 @@ export async function docPhiDaLuu(db: D1Database, orderId: string): Promise<{ do
 export const dichVuNhapChoPhi = (services: readonly ValidOrder["services"][number][]): DichVuChoPhi[] =>
   services.map((s, i) => ({ ref: String(i), ten: s.name, catalogCode: s.catalogCode, pax: s.pax, legs: s.legs.map((l, j) => ({ ...l, legKey: `${i}|${j}` })) }));
 
-/** Cộng phí vào tạm tính và tổng của đơn sẽ ghi (giảm giá đã kiểm trên dòng dịch vụ ở `validateOrder` — không đổi). */
-export const congPhiVaoDon = <T extends { subtotal: number; total: number }>(order: T, phi: PhiNhap): T => ({ ...order, subtotal: order.subtotal + phi.tong, total: order.total + phi.tong });
+/**
+ * Cộng phí vào tạm tính và tổng của đơn sẽ ghi (giảm giá đã kiểm trên dòng dịch vụ ở `validateOrder` — không đổi). ADR-0251 Q1.3: bên đặt sẽ ghi là đối tác được hưởng
+ * (`benDatHuong`) ⇒ phí KHÔNG vào tổng của khách (`phiBenDatTra` = true, cộng 0). `phiBenDatTra` BẮT BUỘC để máy kiểm kiểu chỉ ra mọi nơi gọi.
+ * Số đo Trả sau của nơi gọi luôn cộng đủ phí (Q1.6): `tong + (phiBenDatTra ? phi.tong : 0)`.
+ */
+export const congPhiVaoDon = <T extends { subtotal: number; total: number }>(order: T, phi: PhiNhap, phiBenDatTra: boolean): T => {
+  const phiKhach = phiTrongPhaiThuTheoCo(phiBenDatTra, phi.tong);
+  return { ...order, subtotal: order.subtotal + phiKhach, total: order.total + phiKhach };
+};
 
 /**
  * Chặng của đơn nháp SAU một lệnh sửa chặng (đọc từ CSDL, áp lệnh trong bộ nhớ) → đầu vào tính phí, khoá chặng = id chặng. `ops`: cập nhật nơi đón / trả, đóng,
@@ -645,10 +653,14 @@ export interface PhiDonXacNhan {
   apDung: boolean;
   /** Lượt đón còn mở chưa chọn phí (ADR-0214: CHUA_CHON) — khác rỗng thì cửa xác nhận từ chối (hoặc Gửi đơn đi nhánh A). Chiều + tên dịch vụ cho câu `cauThieuPhiDon`. */
   thieu: { legKey: string; direction: "OUT" | "RETURN"; tenDichVu: string; lyDo: LyDoThieuPhiDonDto }[];
-  /** Σ dòng dịch vụ + Σ dòng phí tìm được (chặng thiếu chưa có tiền). */
+  /** Σ dòng dịch vụ + Σ dòng phí tìm được (chặng thiếu chưa có tiền); ADR-0251: đơn sẽ mang dấu 1 ⇒ chỉ Σ dòng dịch vụ (trigger 0210 so đúng vế này). */
   subtotalMoi: number;
-  /** Tổng phải thu theo `subtotalMoi` (giảm giá chỉ so với dòng dịch vụ — đã chặn lúc lưu nháp; `effectiveMoney` kẹp ≥ 0). Cổng Trả sau và lời khai đặt cọc đọc số này. */
+  /** Tổng phải thu của KHÁCH theo `subtotalMoi` (giảm giá chỉ so với dòng dịch vụ — đã chặn lúc lưu nháp; `effectiveMoney` kẹp ≥ 0). Lời khai đặt cọc đọc số này. */
   totalMoi: number;
+  /** ADR-0251 Q1.6: số đo của cổng Trả sau = tiền dịch vụ sau giảm + ĐỦ phí, bất kể dấu (đơn dấu 1 không đo thấp đi). Đơn dấu 0: bằng `totalMoi`. */
+  tongGomPhi: number;
+  /** ADR-0251 Q1.1: dấu câu xác nhận SẼ ghi (cùng vị từ `VE_BEN_DAT_HUONG` với `ORDER_CONFIRM`; vai đổi chen giữa ⇒ trigger khớp tạm tính huỷ lô). */
+  dauSeGhi: 0 | 1;
   /** Kết quả từng lượt có phí (khoá = id chặng) — cho nhật ký xác nhận. */
   chiTiet: ReadonlyMap<string, import("./phi-don-don").KetQuaCoPhi>;
   cauLenh: KemPhiDon;
@@ -673,14 +685,18 @@ export async function chuanBiPhiDonXacNhan(
   for (const [k, v] of doiTayThem) { if (v === null) doiTay.delete(k); else doiTay.set(k, v); }
   const phi = await tinhPhiNhap(db, dv, { bookerPartyId: don.bookerPartyId, doiTay, ngay });
   const coDongCu = (don.phiDuaDon?.dong.length ?? 0) > 0;
-  if (!phi.apDung && !coDongCu) return { apDung: false, thieu: [], subtotalMoi: don.subtotal, totalMoi: don.total, chiTiet: new Map(), cauLenh: () => [] };
+  const dauSeGhi = dauKhiXacNhan(don.bookerLaDoiTac);
+  if (!phi.apDung && !coDongCu) return { apDung: false, thieu: [], subtotalMoi: don.subtotal, totalMoi: don.total, tongGomPhi: don.total, dauSeGhi, chiTiet: new Map(), cauLenh: () => [] };
   const tongDichVu = don.services.reduce((t, s) => t + s.items.reduce((u, i) => u + i.lineTotal, 0), 0);
-  const subtotalMoi = tongDichVu + phi.tong;
-  const totalMoi = effectiveMoney(tongDichVu, don.discount, phi.tong).total;
+  // ADR-0251 Q1.3: tổng tính lại theo ĐÚNG dấu sẽ ghi — nháp cũ còn lưu tổng gồm phí cũng được viết lại trong lô.
+  const phiKhach = phiTrongPhaiThu({ dau: dauSeGhi, benDatLaDoiTac: don.bookerLaDoiTac }, phi.tong);
+  const subtotalMoi = tongDichVu + phiKhach;
+  const totalMoi = effectiveMoney(tongDichVu, don.discount, phiKhach).total;
+  const tongGomPhi = effectiveMoney(tongDichVu, don.discount, phi.tong).total;
   const thieu = phi.thieu.map((t) => ({ legKey: t.legKey, direction: t.direction, tenDichVu: t.tenDichVu, lyDo: t.lyDo }));
   const soDongDichVu = don.services.reduce((t, s) => t + s.items.length, 0);
   return {
-    apDung: phi.apDung, thieu, subtotalMoi, totalMoi, chiTiet: phi.chiTiet,
+    apDung: phi.apDung, thieu, subtotalMoi, totalMoi, tongGomPhi, dauSeGhi, chiTiet: phi.chiTiet,
     cauLenh: (moc) => [
       ...cauPhiNhap(db, don.id, phi, { orderId: don.id, mocDon: moc, legId: null, mocChang: null }, new Set(), soDongDichVu).truoc,
       cauTienXacNhanPhi(db, don.id, moc, { subtotal: subtotalMoi, total: totalMoi }),
