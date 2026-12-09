@@ -1887,7 +1887,7 @@ export async function changeBooker(
            booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL
              ELSE (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n) END
          WHERE id = ? AND status IN ('draft', 'confirmed') AND updated_at = ? AND (? IS NULL OR ${BOOKER_VALUE} IS NOT NULL)
-           AND (COALESCE(transfer_fee_on_booker, 0) = 0 OR (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n)
+           AND (COALESCE(transfer_fee_on_booker, 0) = 0 OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)
                 OR NOT EXISTS (SELECT 1 FROM order_item i WHERE i.order_id = orders.id AND i.line_kind = 'TRANSFER_FEE' AND i.line_total > 0))`,
       )
       // ADR-0251 Q1.4 (hẹp theo B4-R10): vế cuối — đơn dấu 1 CÓ dòng phí đưa đón chỉ đổi sang bên đặt cũng là đối tác được hưởng (route đã báo 409 trước; vế này canh lần đổi vai

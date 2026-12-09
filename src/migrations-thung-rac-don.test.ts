@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { registeredSql } from "./shared/sql-registry.ts";
-import { benDatLaDoiTacSql } from "./modules/orders/chang-hanh-khach-repo.ts";
+import { VE_BEN_DAT_HUONG, benDatLaDoiTacSql } from "./modules/orders/chang-hanh-khach-repo.ts";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts — hàm gieo DÙNG CHUNG mốc giờ hẹn (ADR-0051, 0043: suất khách đòi chặng có mốc)
 import { gieoMocXep } from "../tests/audit/gieo-vc.mjs";
 
@@ -657,8 +657,8 @@ function cauDoiBenDat(): string {
   const benDat = /const BOOKER_VALUE = `([\s\S]*?)`;/.exec(ma)?.[1];
   const cau = /`(UPDATE orders SET customer_name = \?, customer_phone = \?, booker_party_id = \$\{BOOKER_VALUE\}[\s\S]*?)`/.exec(ma)?.[1];
   assert.ok(benDat && cau, "không tìm thấy câu «Đổi bên đặt» (changeBooker) ở orders/repository.ts — đổi khuôn tìm của bài này");
-  // ADR-0250 Đ4 + ADR-0251 Q1.4: ba vế (chụp lại hai dấu, gác phí đưa đón) dựng bằng `benDatLaDoiTacSql("n.pid")` — thay đúng chuỗi hàm sinh.
-  return cau.replaceAll("${BOOKER_VALUE}", benDat).replaceAll('${benDatLaDoiTacSql("n.pid")}', benDatLaDoiTacSql("n.pid"));
+  // ADR-0250 Đ4: hai vế chụp lại dấu dựng bằng `benDatLaDoiTacSql("n.pid")`; ADR-0251 Q1.4 (sửa đổi 9/12): vế gác phí dựng bằng `VE_BEN_DAT_HUONG("n.pid")` — thay đúng chuỗi hàm sinh.
+  return cau.replaceAll("${BOOKER_VALUE}", benDat).replaceAll('${benDatLaDoiTacSql("n.pid")}', benDatLaDoiTacSql("n.pid")).replaceAll('${VE_BEN_DAT_HUONG("n.pid")}', VE_BEN_DAT_HUONG("n.pid"));
 }
 
 test("«Đổi bên đặt» (nguyên câu changeBooker, tên / SĐT / tư cách giữ nguyên) trên đơn trong Thùng rác → da_xoa; đơn còn sống → được", () => {

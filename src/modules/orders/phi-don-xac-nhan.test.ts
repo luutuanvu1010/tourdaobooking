@@ -111,9 +111,7 @@ test("[Điểm 4] lưu nháp khi phí CHƯA áp (mức trong thân bị bỏ qua
   const r = await ok(xacNhan(w, o.id), 200, "xác nhận");
   assert.equal(trangThai(w, o.id), "confirmed");
   assert.deepEqual(dongPhi(w, o.id), [DONG_30K]);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.deepEqual(tien(w, o.id), { subtotal: 1_000_000, discount: 0, total: 1_000_000, remaining_amount: 1_000_000 });
-  assert.equal(Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ?", o.id)[0].n), 1_060_000, "Σ mọi dòng = tạm tính + phí 60.000");
+  assert.deepEqual(tien(w, o.id), { subtotal: 1_060_000, discount: 0, total: 1_060_000, remaining_amount: 1_060_000 });
   assert.equal(soXacNhan(w, o.id), 1, "nhật ký confirmed vẫn ghi (câu chốt không chen vào chuỗi changes())");
   assert.equal(soChot(w), 0, "bảng chốt không bao giờ giữ dòng");
   assert.equal(r.json.order.phiDuaDon.duKien, false);
@@ -145,9 +143,7 @@ test("xác nhận tính lại SỐ LƯỢNG theo số khách hiện tại với 
   w.sqlite.prepare("UPDATE orders SET subtotal = 1150000, total = 1150000, remaining_amount = 1150000 WHERE id = ?").run(o.id);
   await ok(xacNhan(w, o.id), 200);
   assert.deepEqual(dongPhi(w, o.id), [DONG_30K]);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.equal(tien(w, o.id).total, 1_000_000);
-  assert.equal(Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ?", o.id)[0].n), 1_060_000, "Σ mọi dòng = tạm tính + phí 60.000");
+  assert.equal(tien(w, o.id).total, 1_060_000);
 });
 
 test("đơn KHÔNG có phí (phí chưa áp, không dòng cũ) ⇒ lô xác nhận như hôm nay: không câu phí, không câu chốt", async () => {
@@ -523,9 +519,7 @@ test("[kiểm độc lập Đợt 2, thấp-1] Còn vé BỎ số đã đổi: `
   await ok(bo.conVe({ doiPhi: [{ legId: bo.legId, bo: true }] }), 200, "Còn vé bỏ số đổi");
   assert.deepEqual(dongPhi(w, bo.k.id).map((d: any) => [d.fee_calc_source, d.unit_price, d.line_total]), [["GIA_GOC", 50_000, 100_000]], "bỏ đổi ⇒ giá gốc");
   assert.match(String(nhatKyXacNhan(w, bo.k.id)[0].detail), /30\.000 ₫ × 2 \(đổi số: Văn phòng đổi\) → 50\.000 ₫ × 2 \(giá gốc\)/);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.deepEqual(tien(w, bo.k.id).total, 1_000_000);
-  assert.equal(Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ?", bo.k.id)[0].n), 1_100_000, "Σ mọi dòng = tạm tính + phí giá gốc 100.000");
+  assert.deepEqual(tien(w, bo.k.id).total, 1_100_000);
   const sai = await mo();
   const r = await sai.conVe({ doiPhi: [{ legId: sai.legId, bo: true }, { legId: sai.legId, bo: true }] });
   assert.equal(r.status, 400, "nhắc hai lần ⇒ 400");
@@ -598,22 +592,72 @@ test("ADR-0251: Còn vé đơn của Đối tác kèm mức 25.000 ⇒ dấu 1, 
   assert.deepEqual(tien(w, o.id), { subtotal: 1_000_000, discount: 0, total: 1_000_000, remaining_amount: 1_000_000 });
   assert.deepEqual(dongPhi(w, o.id).map((d: any) => d.line_total), [50_000]);
 });
-test("ADR-0251: Gửi đơn nhánh B (đơn Đối tác không lượt đón) ⇒ dấu 1; /status đơn văn phòng (người mua mới) ⇒ dấu 1; nháp không bên đặt ⇒ 409, không ghi dấu", async () => {
+test("ADR-0251: Gửi đơn nhánh B (đơn Đối tác không lượt đón) ⇒ dấu 1; /status đơn văn phòng không bên đặt ⇒ dấu 0", async () => {
   const w = await setup();
   const b = await lap(w, [], {}, DT);
   await ok(w.call("POST", `/api/orders/${b.id}/gui-don`, { as: DT, body: {} }), 200, "gửi đơn");
   assert.equal(dau(w, b.id), 1);
-  // Gộp bản 3 (ADR-0250, B3-R23): đơn văn phòng nay có đối tác đứng tên (người mua mới, loại «Khách lẻ») ⇒ dấu 1, phí không trong tổng của khách. Đơn dấu 0 chỉ còn là đơn cũ
-  // (kiểm ở các bài dùng `xacNhanKhachLeCu`).
   const c = await lap(w, [OUT(DS(30_000))]);
   await ok(xacNhan(w, c.id), 200, "xác nhận");
-  assert.equal(dau(w, c.id), 1);
-  assert.equal(tien(w, c.id).total, 1_000_000, "luật mới: tổng không gồm phí");
-  // Nháp mất bên đặt (dựng bằng SQL — API không lập được) ⇒ cửa xác nhận chặn trước lô, dấu vẫn trống.
-  const d = await lap(w, [OUT(DS(30_000))]);
+  assert.equal(dau(w, c.id), 0);
+  assert.equal(tien(w, c.id).total, 1_060_000, "luật cũ: tổng gồm phí");
+  // Gộp bản 3 (ADR-0250; ADR-0251 sửa đổi 9/12): đơn văn phòng trên có bên đặt là người mua mới chỉ mang «Khách lẻ» ⇒ dấu 0 như trên. Nháp mất bên đặt (dựng bằng SQL — API
+  // không lập được) ⇒ cửa xác nhận chặn trước lô, dấu vẫn trống.
+  const d = await lap(w, [OUT(DS(30_000))], { customerPhone: "0912345681" });
   w.sqlite.prepare("UPDATE orders SET booker_party_id = NULL WHERE id = ?").run(d.id);
   const r = await xacNhan(w, d.id);
-  assert.equal(r.status, 409, r.text);
-  assert.equal(r.json.error.code, "don_chua_co_doi_tac", r.text);
+  assert.deepEqual([r.status, r.json?.error?.code], [409, "don_chua_co_doi_tac"], r.text);
   assert.equal(dau(w, d.id), null);
+});
+
+// ---- ADR-0251 sửa đổi 2026-12-09 (chủ «Duyệt» ở phiên thi công bản 3): «ĐỐI TÁC TRẢ PHÍ» = đối tác được hưởng (ADR-0250 Đ4) mang ít nhất một vai được hưởng KHÁC «Khách lẻ».
+// Người mua chỉ mang «Khách lẻ» là đơn đối tác (dấu booker_partner_snapshot 1) nhưng trả phí trong tổng (dấu transfer_fee_on_booker 0).
+const dauDoiTac = (w: W, id: string) => w.q("SELECT booker_partner_snapshot AS d FROM orders WHERE id = ?", id)[0].d;
+const benCuaDon = (w: W, id: string) => w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", id)[0].b as string;
+const themVai = (w: W, partyId: string, ma: string) =>
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES (?, ?, ?, '2020-01-01', ?, ?)").run(crypto.randomUUID(), partyId, ma, AT, AT);
+
+test("ADR-0251 sửa đổi: bên đặt chỉ mang «Khách lẻ» ⇒ dấu phí 0, tổng gồm phí, vẫn là đơn đối tác; thêm một vai được hưởng khác ⇒ dấu phí 1, tổng không gồm phí", async () => {
+  const w = await setup();
+  const le = await lap(w, [OUT(DS(30_000))]);
+  assert.equal(tien(w, le.id).subtotal, 1_060_000, "nháp: phí trong tổng (người mua chỉ mang «Khách lẻ»)");
+  await ok(xacNhan(w, le.id), 200, "xác nhận khách lẻ");
+  assert.deepEqual([dau(w, le.id), dauDoiTac(w, le.id), tien(w, le.id).total], [0, 1, 1_060_000]);
+  const kep = await lap(w, [OUT(DS(30_000))], { customerPhone: "0912345679" });
+  themVai(w, benCuaDon(w, kep.id), "TRAVEL_AGENCY");
+  await ok(xacNhan(w, kep.id), 200, "xác nhận «Khách lẻ» + đại lý");
+  assert.deepEqual([dau(w, kep.id), dauDoiTac(w, kep.id), tien(w, kep.id).total], [1, 1, 1_000_000]);
+});
+
+test("ADR-0251 sửa đổi: vị từ «đối tác trả phí» — Công ty chủ mang vai được hưởng ⇒ 0; chỉ «Khách lẻ» ⇒ 0; «Khách lẻ» + đại lý ⇒ 1", async () => {
+  const { VE_BEN_DAT_HUONG } = await import("./chang-hanh-khach-repo.ts");
+  const w = await setup();
+  const tra = (pid: string) => Number(w.q(`SELECT ${VE_BEN_DAT_HUONG("n.pid")} AS la FROM (SELECT ? AS pid) n`, pid)[0].la);
+  const le = await lap(w, []);
+  const pid = benCuaDon(w, le.id);
+  assert.equal(tra(pid), 0, "chỉ «Khách lẻ»");
+  themVai(w, pid, "TRAVEL_AGENCY");
+  assert.equal(tra(pid), 1, "«Khách lẻ» + đại lý");
+  const cty = w.q("SELECT party_id AS p FROM v_pty_owner_company")[0]?.p as string | undefined;
+  assert.ok(cty, "khung thử có hồ sơ Công ty chủ");
+  themVai(w, cty, "TRAVEL_AGENCY");
+  assert.equal(tra(cty), 0, "Công ty chủ không trả phí dù mang vai được hưởng");
+});
+
+test("ADR-0251 sửa đổi (Q1.4): đơn dấu 1 có phí không đổi sang bên đặt chỉ mang «Khách lẻ» ⇒ 409 phi_don_can_doi_tac; nháp nhận bên đặt đó thì phí vào lại tổng", async () => {
+  const w = await setup();
+  const o = await lap(w, [OUT(DS(30_000))], { bookerPartyId: BEN_DT });
+  await ok(xacNhan(w, o.id), 200, "xác nhận đơn đại lý");
+  assert.equal(dau(w, o.id), 1);
+  const le = await lap(w, [], { customerPhone: "0912345680" });
+  const benLe = benCuaDon(w, le.id);
+  const u = w.q("SELECT updated_at AS u FROM orders WHERE id = ?", o.id)[0].u;
+  const r = await w.call("PUT", `/api/orders/${o.id}/booker`, { as: ADM, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: benLe, expectedUpdatedAt: u } });
+  assert.deepEqual([r.status, r.json?.error?.code], [409, "phi_don_can_doi_tac"], r.text);
+  assert.equal(benCuaDon(w, o.id), BEN_DT, "bên đặt giữ nguyên");
+  const n = await lap(w, [OUT(DS(30_000))], { bookerPartyId: BEN_DT });
+  assert.equal(tien(w, n.id).subtotal, 1_000_000, "nháp đại lý: phí ngoài tổng");
+  const nu = w.q("SELECT updated_at AS u FROM orders WHERE id = ?", n.id)[0].u;
+  await ok(w.call("PUT", `/api/orders/${n.id}/booker`, { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: benLe, expectedUpdatedAt: nu } }), 200, "nháp đổi sang khách lẻ");
+  assert.equal(tien(w, n.id).subtotal, 1_060_000, "nháp khách lẻ: phí vào lại tổng");
 });

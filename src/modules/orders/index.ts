@@ -1686,8 +1686,8 @@ export const ordersModule: AppModule = {
       const doiTayLap = doiTayTheoThan(placed.value.services, new Map(), staff.id);
       const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLap, ngay: vnToday(new Date()), vaiSeCo: seCo });
       // ADR-0251 Q1.3: bên đặt sẽ ghi là đối tác được hưởng ⇒ phí không vào tổng của khách; cổng Trả sau vẫn đo đủ phí (Q1.6), trần lời khai đặt cọc theo tổng của khách.
-      // ADR-0250 B3-R13: hồ sơ lô này mở loại «Khách lẻ» tính như đối tác được hưởng.
-      const phiBenDatTraLap = seCo !== null || await benDatHuong(env.DB, booker.write.partyId);
+      // ADR-0251 sửa đổi 9/12: người mua chỉ mang «Khách lẻ» (kể cả hồ sơ lô này mở loại đó) trả phí trong tổng ⇒ không cộng `seCo`.
+      const phiBenDatTraLap = await benDatHuong(env.DB, booker.write.partyId);
       const donGhi = congPhiVaoDon(placed.value, phi, phiBenDatTraLap);
       // ADR-0049 D2 (I25, I27): nháp CÓ chặng cần mốc tối thiểu để cảnh báo (không chặn lưu) — gọi ĐÚNG MỘT lần; chưa có mốc → 503 (không đoán).
       const coChang = placed.value.services.some((s) => s.legs.length > 0);
@@ -1939,8 +1939,8 @@ export const ordersModule: AppModule = {
       const phiCu = await docPhiDaLuu(env.DB, id);
       const doiTayLuu = doiTayTheoThan(placed.value.services, phiCu.doiTay, staff.id);
       const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(placed.value.services), { bookerPartyId: booker.write.partyId, doiTay: doiTayLuu, ngay: vnToday(new Date()), vaiSeCo: seCo });
-      // ADR-0251 Q1.3: như lúc lập — theo bên đặt SẼ lưu. ADR-0250 B3-R13: hồ sơ lô này mở loại «Khách lẻ» tính như đối tác được hưởng.
-      const phiBenDatTraLuu = seCo !== null || await benDatHuong(env.DB, booker.write.partyId);
+      // ADR-0251 Q1.3: như lúc lập — theo bên đặt SẼ lưu. ADR-0251 sửa đổi 9/12: người mua chỉ mang «Khách lẻ» (kể cả hồ sơ lô này mở loại đó) trả phí trong tổng.
+      const phiBenDatTraLuu = await benDatHuong(env.DB, booker.write.partyId);
       const donGhi = congPhiVaoDon(placed.value, phi, phiBenDatTraLuu);
       // ADR-0047: lưu nháp xoá–chèn lại chặng — giữ `created_*` của chặng gửi lại cùng id.
       const legMeta = new Map(ctx.stored.flatMap((s) => s.legs.map((l) => [l.id, { createdAt: l.createdAt, createdBy: l.createdBy }] as const)));
@@ -2459,7 +2459,7 @@ export const ordersModule: AppModule = {
       // không có phí đổi được như trước (ADR-0077 Đ9, ADR-0213 PF10). Đứng SAU cổng Trả sau (ADR-0188: đơn Trả sau đổi sang khách lẻ nhận câu riêng của nó). Câu đổi của lô có vế
       // gác cùng luật; billing là lớp thứ ba (phí > 0 mà bên đặt không gánh được ⇒ từ chối).
       const phiDon = meta.status === "confirmed" && meta.phiBenDatTra ? await phiCuaDon(env.DB, id) : { luu: 0, hieuLuc: 0 };
-      if (phiDon.luu > 0 && benMoi !== meta.bookerPartyId && seCo === null && !(await benDatHuong(env.DB, benMoi))) return PHI_DON_CAN_DOI_TAC(); // B3-R13: hồ sơ lô này mở «Khách lẻ» là đối tác
+      if (phiDon.luu > 0 && benMoi !== meta.bookerPartyId && !(await benDatHuong(env.DB, benMoi))) return PHI_DON_CAN_DOI_TAC(); // ADR-0251 sửa đổi 9/12: hồ sơ chỉ mang «Khách lẻ» không gánh phí
       // ADR-0251 Q2.1: đổi khách đơn dấu 1 ⇒ bù hết phí cho bên cũ, ghi đủ cho bên mới (cùng lô, gác bằng nhật ký `booker_changed`).
       const phiSo = await phiSoChoLenh(cauPhiDonTrenSo, { orderId: id, benDat: benMoi, phiMoi: phiDon.hieuLuc, ngay: vnToday(new Date()), lyDo: "doi_ben_dat", by: staff.id },
         meta.status === "confirmed" && meta.phiBenDatTra && benMoi !== meta.bookerPartyId);
@@ -2499,7 +2499,7 @@ export const ordersModule: AppModule = {
           const dongDichVu = stored.flatMap((sv) => sv.lines);
           const dichVu = dongDichVu.reduce((t, l) => t + thanhTienDong(l), 0);
           // ADR-0251 Q1.3: luật của nháp theo bên đặt MỚI (đổi khách có thể đổi luật: sang / khỏi đối tác được hưởng).
-          const phiKhach = phiTrongPhaiThuTheoCo(seCo !== null || await benDatHuong(env.DB, benMoi), phi.tong);
+          const phiKhach = phiTrongPhaiThuTheoCo(await benDatHuong(env.DB, benMoi), phi.tong);
           const tien = { subtotal: dichVu + phiKhach, total: effectiveMoney(dichVu, await getGiamGia(env.DB, id), phiKhach).total };
           if (vuotTong(await loiKhaiDangLuu(env.DB, id), tien.total)) return error(409, "declared_deposit_exceeds_total", CAU_VUOT_TONG);
           const g = { orderId: id, mocDon: v.expectedUpdatedAt, legId: null, mocChang: null };

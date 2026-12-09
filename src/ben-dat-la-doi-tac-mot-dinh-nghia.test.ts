@@ -85,7 +85,8 @@ test("repository.ts: BOOKER_LA_DOI_TAC đọc donDoiTacSql; changeBooker chụp 
 test("trong src/modules/orders không còn câu đọc v_prc_beneficiary_role viết tay ngoài benDatLaDoiTacSql — trừ ngoại lệ có tên (terms_backfill_pending, BOOKER_VALUE)", () => {
   /** Ngoại lệ có tên: đoạn [mở, đóng) bị cắt khỏi nguồn trước khi quét. */
   const NGOAI_LE: Record<string, [string, string, string][]> = {
-    "chang-hanh-khach-repo.ts": [["export function benDatLaDoiTacSql", "\n}\n", "chính định nghĩa"]],
+    "chang-hanh-khach-repo.ts": [["export function benDatLaDoiTacSql", "\n}\n", "chính định nghĩa"],
+      ["export const VE_BEN_DAT_HUONG", "`;", "ADR-0251 sửa đổi 9/12: «đối tác trả phí» = CHÍNH benDatLaDoiTacSql + một vế «có vai được hưởng khác Khách lẻ» (đọc lại view để lọc mã loại)"]],
     "thuong-mai-repo.ts": [['defineSql("orders", "terms_backfill_pending"', "`);", "B3-R5: danh sách «đơn chờ chụp bù» gắn nhãn lý do theo định nghĩa rộng có chủ đích (ADR-0250 Bối cảnh)"]],
     "repository.ts": [["const BOOKER_VALUE = `", "`;", "lọc giá trị ghi vào booker_party_id (tổ chức phải mang vai được hưởng) — không phải phán «đơn đối tác»; đổi sang định nghĩa mới thêm vế công ty chủ, để Task 6"]],
   };

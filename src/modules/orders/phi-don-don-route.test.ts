@@ -71,9 +71,8 @@ test("SV-PC-01 lập đơn: 2 NL + 1 em bé, chiều đi chọn 30.000 ⇒ một
     transfer_leg_id: leg.id, direction: "OUT", fee_calc_source: "DOI_TAY", fee_rule_id: null, fee_kind: "PER_PAX", fee_zone_code: null, fee_tier_code: null,
     fee_return_pax: null, quantity: 2, unit_price: 30_000, line_total: 60_000, description: "Phí đưa đón — chiều đi",
   }]);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id));
-  assert.equal(tongDong(w, o.id), subtotal(w, o.id) + 60_000, "Σ mọi dòng = tạm tính + phí");
+  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id) + 60_000);
+  assert.equal(tongDong(w, o.id), subtotal(w, o.id), "tạm tính = Σ mọi dòng");
   assert.deepEqual(o.phiDuaDon.thieu, []);
   assert.equal(o.phiDuaDon.duKien, true);
   assert.deepEqual(o.phiDuaDon.dong.map((d: any) => [d.legId, d.serviceId, d.direction, d.nguon, d.kind, d.quantity, d.unitPrice, d.lineTotal, d.zoneCode]), [
@@ -92,9 +91,7 @@ test("SV-PC-03 số khác 70.000 × 3 = 210.000; SV-PC-06 xe riêng số khác 5
   assert.deepEqual(dongPhi(w, b.id).map((d: any) => [d.fee_kind, d.quantity, d.line_total]), [["PER_TRIP", 1, 500_000]]);
   const c = await lap(w, [svc({ adult: 3 }, [OUT({ doiPhi: DS(20_000) }), RET({ paxOverride: 1, doiPhi: DS(20_000) })])]);
   assert.deepEqual(dongPhi(w, c.id).map((d: any) => [d.direction, d.quantity, d.line_total, d.fee_return_pax]).sort(), [["OUT", 3, 60_000, null], ["RETURN", 1, 20_000, 1]]);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.equal(subtotal(w, c.id), tongDichVu(w, c.id));
-  assert.equal(tongDong(w, c.id), subtotal(w, c.id) + 80_000);
+  assert.equal(subtotal(w, c.id), tongDichVu(w, c.id) + 80_000);
 });
 
 test("ADR-0218 Đ1.5 số đổi sai (trần 5.000.000, âm, lẻ, chuỗi, thiếu / rỗng / quá dài lý do) ⇒ 400 đúng câu dùng chung; không tạo đơn; 5.000.000 và 0 được nhận", async () => {
@@ -112,9 +109,7 @@ test("ADR-0218 Đ1.5 số đổi sai (trần 5.000.000, âm, lẻ, chuỗi, thi�
   }
   assert.equal(Number(w.q("SELECT count(*) AS n FROM orders")[0].n), truoc);
   const tran = await ok(w.call("POST", "/api/orders", { as: SALES, body: body([svc({ adult: 2 }, [OUT({ doiPhi: SK(5_000_000) })])]) }), 201, "đúng trần");
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.equal(subtotal(w, tran.json.order.id), tongDichVu(w, tran.json.order.id));
-  assert.equal(tongDong(w, tran.json.order.id), subtotal(w, tran.json.order.id) + 10_000_000, "trần áp lên ĐƠN GIÁ: thành tiền 2 khách = 10.000.000 vượt 5.000.000 vẫn hợp lệ");
+  assert.equal(subtotal(w, tran.json.order.id), tongDichVu(w, tran.json.order.id) + 10_000_000, "trần áp lên ĐƠN GIÁ: thành tiền 2 khách = 10.000.000 vượt 5.000.000 vẫn hợp lệ");
   const khong = await ok(w.call("POST", "/api/orders", { as: SALES, body: body([svc({ adult: 2 }, [OUT({ doiPhi: SK(0) })])]) }), 201, "đổi về 0");
   assert.deepEqual(gon(w, khong.json.order.id), [["OUT", "DOI_TAY", 0, 2, 0]]);
 });
@@ -125,9 +120,7 @@ test("chặng không có mức ⇒ không dòng, thieu O_TRONG (có chiều + d�
   const ret = o.services[0].legs.find((l: any) => l.direction === "RETURN");
   assert.deepEqual(gon(w, o.id), [["OUT", "DOI_TAY", 15_000, 2, 30_000]]);
   assert.deepEqual(o.phiDuaDon.thieu, [{ legId: ret.id, serviceId: o.services[0].id, serviceName: "Tour lặn biển", direction: "RETURN", lyDo: "O_TRONG" }]);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id));
-  assert.equal(tongDong(w, o.id), subtotal(w, o.id) + 30_000, "chặng chưa chọn không thêm dòng 0 đồng");
+  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id) + 30_000);
 });
 
 test("SV-PC-14 trước ngày bắt đầu áp (hoặc chưa bật) ⇒ không dòng phí dù thân có mức (mức vẫn được kiểm), phiDuaDon = null", async () => {
@@ -151,9 +144,8 @@ test("[Điểm 2] lưu nháp đổi 2 → 3 người lớn ⇒ 15.000 × 3 (gử
   // vắng khoá doiPhi ⇒ giữ 15.000 theo id chặng, tính lại theo 3 khách
   const r1 = await ok(luu(w, o, { adult: 3 }, [changGuiLai(l0)]), 200, "lưu vắng khoá");
   assert.deepEqual(gon(w, o.id), [["OUT", "DOI_TAY", 15_000, 3, 45_000]]);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id));
-  assert.equal(tongDong(w, o.id), subtotal(w, o.id) + 45_000);
+  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id) + 45_000);
+  assert.equal(tongDong(w, o.id), subtotal(w, o.id));
   assert.ok(!nhatKy(w, o.id, "updated").join("").includes("phí đưa đón"), "mức không đổi ⇒ không ghi");
   // gửi lại đúng mức ⇒ như trên
   const o1 = r1.json.order;
@@ -194,9 +186,8 @@ test("[Điểm 1] sửa chuyến trên NHÁP (PUT …/trip) đổi nơi đón �
     { id: s1.id, departDate: D, pickupTime: "07:20", pickupPlace: "Nhà riêng Hai" },
   ] } }), 200, "sửa chuyến");
   assert.deepEqual(gon(w, o.id), [["OUT", "DOI_TAY", 15_000, 2, 30_000]]);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id));
-  assert.equal(tongDong(w, o.id), subtotal(w, o.id) + 30_000);
+  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id) + 30_000);
+  assert.equal(tongDong(w, o.id), subtotal(w, o.id));
   const moi = r.json.order.services.find((s: any) => s.id === s1.id).legs;
   assert.equal(moi.length, 1, "thân cũ có giờ + nơi đón ⇒ thêm một chặng chiều đi");
   assert.deepEqual(r.json.order.phiDuaDon.thieu.map((t: any) => [t.legId, t.lyDo]), [[moi[0].id, "O_TRONG"]]);
@@ -212,9 +203,8 @@ test("sửa số người chiều về trên NHÁP (PUT …/legs/:legId) ⇒ ph�
   const ret = o.services[0].legs.find((l: any) => l.direction === "RETURN");
   await ok(w.call("PUT", `/api/orders/${o.id}/legs/${ret.id}`, { as: SALES, body: { paxOverride: 1, expectedUpdatedAt: ret.updatedAt } }), 200, "sửa số người về");
   assert.deepEqual(dongPhi(w, o.id).map((d: any) => [d.direction, d.unit_price, d.quantity, d.line_total, d.fee_return_pax]).sort(), [["OUT", 20_000, 3, 60_000, null], ["RETURN", 10_000, 1, 10_000, 1]]);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id));
-  assert.equal(tongDong(w, o.id), subtotal(w, o.id) + 70_000);
+  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id) + 70_000);
+  assert.equal(tongDong(w, o.id), subtotal(w, o.id));
   const truoc = dongPhi(w, o.id);
   const cu = await w.call("PUT", `/api/orders/${o.id}/legs/${ret.id}`, { as: SALES, body: { paxOverride: 2, expectedUpdatedAt: ret.updatedAt } });
   assert.equal(cu.status, 409, cu.text);
@@ -305,9 +295,7 @@ test("[Điểm 2] xe riêng: lưu nháp KHÔNG gửi khoá exclusiveVehicle, doi
   assert.deepEqual(dongPhi(w, o.id).map((d: any) => [d.fee_kind, d.quantity, d.line_total]), [["PER_TRIP", 1, 500_000]]);
   await ok(luu(w, o, { adult: 4 }, [changGuiLai(o.services[0].legs[0])]), 200, "lưu vắng khoá");
   assert.deepEqual(dongPhi(w, o.id).map((d: any) => [d.fee_kind, d.fee_calc_source, d.quantity, d.line_total]), [["PER_TRIP", "DOI_TAY", 1, 500_000]]);
-  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
-  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id));
-  assert.equal(tongDong(w, o.id), subtotal(w, o.id) + 500_000);
+  assert.equal(subtotal(w, o.id), tongDichVu(w, o.id) + 500_000);
 });
 
 test("Task 6 — GET /api/orders/phi-don-ap: công tắc cho biểu mẫu đơn chưa lưu (máy chủ so ngày, trình duyệt không tính); người không lập đơn ⇒ 403; không bị route /api/orders/:id nuốt", async () => {

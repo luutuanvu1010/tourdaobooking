@@ -784,11 +784,13 @@ export async function chuanBiPhiDonXacNhan(
   for (const [k, v] of doiTayThem) { if (v === null) doiTay.delete(k); else doiTay.set(k, v); }
   const phi = await tinhPhiNhap(db, dv, { bookerPartyId: don.bookerPartyId, doiTay, ngay });
   const coDongCu = (don.phiDuaDon?.dong.length ?? 0) > 0;
-  const dauSeGhi = dauKhiXacNhan(don.bookerLaDoiTac);
+  // ADR-0251 sửa đổi 9/12: dấu theo «đối tác trả phí» (`VE_BEN_DAT_HUONG`, qua cờ `phiBenDatTra` của nháp — cột `booker_huong`), KHÔNG theo «đơn đối tác» (`bookerLaDoiTac`):
+  // người mua chỉ mang «Khách lẻ» là đơn đối tác nhưng trả phí trong tổng. Cùng vị từ với câu xác nhận ⇒ trigger khớp tạm tính không vấp.
+  const dauSeGhi = dauKhiXacNhan(don.phiBenDatTra);
   if (!phi.apDung && !coDongCu) return { apDung: false, thieu: [], subtotalMoi: don.subtotal, totalMoi: don.total, tongGomPhi: don.total, dauSeGhi, phiGhiSo: 0, chiTiet: new Map(), cauLenh: () => [] };
   const tongDichVu = don.services.reduce((t, s) => t + s.items.reduce((u, i) => u + i.lineTotal, 0), 0);
   // ADR-0251 Q1.3: tổng tính lại theo ĐÚNG dấu sẽ ghi — nháp cũ còn lưu tổng gồm phí cũng được viết lại trong lô.
-  const phiKhach = phiTrongPhaiThu({ dau: dauSeGhi, benDatLaDoiTac: don.bookerLaDoiTac }, phi.tong);
+  const phiKhach = phiTrongPhaiThu({ dau: dauSeGhi, benDatLaDoiTac: don.phiBenDatTra }, phi.tong);
   const subtotalMoi = tongDichVu + phiKhach;
   const totalMoi = effectiveMoney(tongDichVu, don.discount, phiKhach).total;
   const tongGomPhi = effectiveMoney(tongDichVu, don.discount, phi.tong).total;

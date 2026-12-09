@@ -19,15 +19,16 @@ export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // ADR-0250 (chủ duyệt 09/12 «Duyệt ADR-0250»), bản 3 lát A + B của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0225 (soạn là 0208; đổi số lúc gộp sau 0224)
     // ⇒ cần triển khai, bật bảo trì trước; ngay sau khi áp, gán cấp và mức «mọi dịch vụ» cho «Khách lẻ» rồi mới tắt bảo trì (runbook ở docs/HANDOFF-N1.md). Số 3.88: lúc soạn
-    // đặt 3.83; các bản 3.83–3.87 vào bản chính trước nên đổi số lúc gộp (sau 3.87 phí đưa đón). Bước A.0 đặt lại số và ngày nếu nhánh khác nhập trước.
-    version: "3.88",
+    // đặt 3.83; các bản 3.83–3.88 vào bản chính trước nên đổi số lúc gộp (sau 3.88 phí đưa đón). Bước A.0 đặt lại số và ngày nếu nhánh khác nhập trước.
+    version: "3.89",
     date: "2026-12-10",
     items: [
       { kind: "doi", text: "Mọi đơn mới cần một đối tác đứng tên. Màn Tạo đơn và bảng «Đổi khách» chỉ còn một ô «Đối tác», không còn công tắc «Khách lẻ / Qua đối tác»." },
       { kind: "moi", text: "Người mua lần đầu: chạm «＋ Thêm đối tác mới», điền tên và số; khi lưu, Nền tảng tạo hồ sơ mang vai «Khách lẻ», số đã có hồ sơ thì dùng lại." },
       { kind: "moi", text: "Chọn đối tác xong, tên và số khách tự điền; ô đã sửa tay thì giữ, có nút «Điền lại theo đối tác». Hồ sơ nhận số điện thoại nước ngoài dạng +mã nước." },
       { kind: "doi", text: "Đơn đã xác nhận giữ nguyên là đơn đối tác hay không như lúc xác nhận, kể cả khi hồ sơ được gắn hay gỡ vai đối tác về sau." },
-      { kind: "doi", text: "Đơn của người mua lần đầu cũng là đơn đối tác: biên nhận và mã QR của khách không còn phí đưa đón; phí đưa đón thành khoản «Khách lẻ» trả Công ty." },
+      { kind: "doi", text: "Người mua lần đầu (loại «Khách lẻ») trả phí đưa đón ngay trong tổng tiền, có trên biên nhận và mã QR; đơn của đại lý vẫn ẩn phí như bản 3.88." },
+      { kind: "doi", text: "Nháp chưa có đối tác lập trước bản này phải chọn đối tác rồi mới xác nhận được." },
     ],
   },
   {

@@ -14,6 +14,7 @@
 // Tên cột `full_name` của `ord_passenger` (ADR-0047 A2) CHỈ xuất hiện trong chuỗi SQL ở tệp này, và luôn đọc ra dưới bí danh `ten` (bài R-N1-14 —
 // ngoại lệ có tên cho đúng tệp này, ĐÃ DUYỆT 2026-09-29 (lần 5) ở đề xuất luật mục 7).
 import { defineSql } from "../../shared/sql-registry.ts";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles.ts";
 import { CON_MO } from "./xac-nhan-repo.ts";
 import { DIEU_KIEN_DON_CON_SONG } from "./thung-rac-repo.ts";
 
@@ -510,16 +511,23 @@ export async function legDatGapByOrder(db: D1Database, orderId: string): Promise
 // (và «Đổi khách» chụp lại 0 ↔ 1). Các nơi đọc «đơn đối tác» đọc dấu này với đơn đã rời nháp (`donDoiTacSql`). Bài tĩnh: src/ben-dat-la-doi-tac-mot-dinh-nghia.test.ts.
 // ADR-0250 Đ3 (lớp cơ sở dữ liệu): WHERE đòi bên đặt là đối tác được hưởng (cùng định nghĩa) — chạy thẳng câu cho nháp không bên đặt thì 0 dòng (bài phai-co-doi-tac.test.ts ca (b)).
 /**
- * Vị từ SQL «hồ sơ `cot` đang mang vai được hưởng hoa hồng» của ADR-0251 — dùng cho cột `booker_huong` của `ORDER_SELECT`, câu đọc theo hồ sơ `benDatHuong` và dấu
- * `transfer_fee_on_booker` của câu xác nhận (Q1.1). ADR-0251 Q1.1 dặn «khi bản 3 vào thì dùng chung một hàm SQL»: nay là CHÍNH `benDatLaDoiTacSql` (ADR-0250 Đ4, có vế loại
- * Công ty chủ — ADR-0251 Q1.1 cũng ghi dấu 0 khi bên đặt là Công ty chủ). Vị từ nhắc `cot` HAI lần: tham số `?` phải bọc `(SELECT … FROM (SELECT ? AS pid) n)`.
- * Máy chủ quyết dấu trước lô (`chuanBiPhiDonXacNhan`) bằng cùng vị từ, trigger khớp tạm tính (0224) huỷ lô nếu vai đổi chen giữa.
+ * «ĐỐI TÁC TRẢ PHÍ» (ADR-0251 sửa đổi 2026-12-09): hồ sơ `cot` là đối tác được hưởng (CHÍNH `benDatLaDoiTacSql` — ADR-0250 Đ4, có vế loại Công ty chủ) VÀ mang ít nhất một
+ * vai được hưởng KHÁC «Khách lẻ» (`LOAI_NGUOI_MUA_MOI`). Người mua chỉ mang «Khách lẻ» vẫn là bên đặt đối tác của đơn (dấu `booker_partner_snapshot` = 1) nhưng trả phí đưa
+ * đón trong tổng của mình (dấu `transfer_fee_on_booker` = 0). Hai sự thật khác nhau, hai hàm: «đơn đối tác» dùng `benDatLaDoiTacSql`; «ai trả phí» dùng hàm này — dựng TRÊN
+ * định nghĩa đó, chỉ thêm một vế, không chép lại.
+ * Dùng cho dấu `transfer_fee_on_booker` của câu xác nhận (Q1.1), cột `booker_huong` của `ORDER_SELECT` / danh sách, vế gác phí của `changeBooker` (Q1.4) và câu tra
+ * `benDatHuong` (lập đơn, lưu nháp, đổi bên đặt, `billing/phi-don-so.ts`). Vị từ nhắc `cot` nhiều lần: tham số `?` phải bọc `(SELECT … FROM (SELECT ? AS pid) n)`.
+ * Máy chủ quyết dấu trước lô (`chuanBiPhiDonXacNhan`) bằng cùng vị từ; trigger khớp tạm tính (0224) huỷ lô nếu vai đổi chen giữa.
  */
-export const VE_BEN_DAT_HUONG = (cot: string): string => benDatLaDoiTacSql(cot);
-/** Hồ sơ `partyId` (bên đặt sẽ ghi — lập đơn, lưu nháp, đổi bên đặt) có đang là đối tác được hưởng không — CHÍNH `hoSoLaDoiTac`. `null` (không bên đặt / hồ sơ mới chưa có) ⇒ false.
- * Hồ sơ mà chính lô sắp mở loại «Khách lẻ» (ADR-0250 B3-R13) chưa mang vai: nơi gọi tự cộng `seCo !== null`. */
+export const VE_BEN_DAT_HUONG = (cot: string): string =>
+  `(${benDatLaDoiTacSql(cot)} AND EXISTS (SELECT 1 FROM v_pty_open_role tr JOIN v_prc_beneficiary_role tb ON tb.role_type_code = tr.role_type_code
+    WHERE tr.party_id = ${cot} AND tr.role_type_code <> '${LOAI_NGUOI_MUA_MOI}'))`;
+const BEN_DAT_TRA_PHI = defineSql("orders", "booker_pays_transfer_fee", `SELECT ${VE_BEN_DAT_HUONG("n.pid")} AS la FROM (SELECT ?1 AS pid) n`);
+/** Hồ sơ `partyId` (bên đặt sẽ ghi — lập đơn, lưu nháp, đổi bên đặt) có là «đối tác trả phí» không (vị từ `VE_BEN_DAT_HUONG`). `null` ⇒ false. Hồ sơ mà chính lô sắp mở loại
+ * «Khách lẻ» (ADR-0250 B3-R13) KHÔNG trả phí (loại đó bị trừ ra), nên nơi gọi không cộng gì thêm. */
 export async function benDatHuong(db: D1Database, partyId: string | null): Promise<boolean> {
-  return partyId === null ? false : hoSoLaDoiTac(db, partyId);
+  if (partyId === null) return false;
+  return Number((await db.prepare(BEN_DAT_TRA_PHI).bind(partyId).first<{ la: number }>())?.la ?? 0) === 1;
 }
 
 // ADR-0251 Q1.1 (bản 4): câu xác nhận ghi MỘT lần dấu `transfer_fee_on_booker` = 1 ⟺ bên đặt lúc xác nhận là đối tác được hưởng (vị từ `VE_BEN_DAT_HUONG`, KHÔNG gồm vế

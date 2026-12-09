@@ -231,7 +231,11 @@ test("đơn có giảm giá + phí, sửa số khách bớt người: giảm gi�
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-dl-muc-lon', ?, 'TRAVEL_AGENCY', '2020-01-01', ?, ?)").run(DL, AT, AT);
   w.sqlite.prepare(`INSERT INTO prc_commission_rule (id, target_party_id, target_role_code, target_tier_code, scope, catalog_code, group_code, kind, rate_bp, per_pax_amount, valid_from_date, valid_to_date, note, created_at, created_by, updated_at, updated_by)
     VALUES ('muc-dl-muc-lon', ?, NULL, NULL, 'ALL', NULL, NULL, 'RATE', 10000, NULL, '2020-01-01', NULL, NULL, ?, NULL, ?, NULL)`).run(DL, AT, AT);
-  const o = await lapXacNhan(w, [OUT(KS_CR)], { extra: { discount: 900_000, bookerPartyId: DL } });
+  // ADR-0251 (gộp bản 4): ý bài là LUẬT PHÍ CŨ (phí trong tổng, khách còn nợ phí) — dựng nháp với đại lý DL (giảm giá qua được) rồi xác nhận kiểu đơn cũ (`xacNhanKhachLeCu`:
+  // dấu phí 0, phí cộng lại vào tổng). Đơn đại lý mới theo luật phí bên đặt trả ở các bài «dấu 1».
+  const nhap = (await ok(w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(KS_CR)])], discount: 900_000, bookerPartyId: DL } }), 201, "lập nháp")).json.order;
+  await w.xacNhanKhachLeCu(nhap.id);
+  const o = await don(w, nhap.id);
   assert.deepEqual([o.subtotal, o.giamGiaHieuLuc, o.total], [1_140_000, 900_000, 240_000]);
   const bot = await ok(w.call("POST", `/api/orders/${o.id}/money-edit`, { as: SALES, body: { lyDo: "BOT_NGUOI", services: [{ id: o.services[0].id, pax: P({ adult: 1 }) }] } }), 200, "bớt khách");
   // Kiểm độc lập Nên sửa 2: câu cảnh báo giảm giá vượt của đơn có phí không được nói «khách không còn phải trả gì» (khách còn nợ 70.000 phí).
@@ -484,7 +488,10 @@ test("ADR-0251 (h): lời khai đặt cọc của đối tác có trần là t�
 test("ADR-0251 Q1.4: «Đổi khách» đơn đã xác nhận dấu 1 sang bên đặt không phải đối tác ⇒ 409, bên đặt giữ nguyên", async () => {
   const w = await setup();
   const o = await lapXacNhan(w, [OUT(KS_CR, 25_000)], DON_DT);
-  const r = await w.call("PUT", `/api/orders/${o.id}/booker`, { as: ADM, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: null, expectedUpdatedAt: o.updatedAt } });
+  // Gộp bản 3 (ADR-0250 Đ3): «không phải đối tác» nay là người mua mới chỉ mang «Khách lẻ» (ADR-0251 sửa đổi 9/12: không trả phí); không còn bỏ trống bên đặt.
+  const le = (await ok(w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Lẻ", customerPhone: "0912345690", services: [svc({ adult: 2 }, [])] } }), 201, "lập nháp người mua mới")).json.order;
+  const benLe = w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", le.id)[0].b as string;
+  const r = await w.call("PUT", `/api/orders/${o.id}/booker`, { as: ADM, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: benLe, expectedUpdatedAt: o.updatedAt } });
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "phi_don_can_doi_tac");
   assert.equal(r.json.error.message, "Đơn đã chuyển phí đưa đón sang đối tác nên chỉ đổi được sang một đối tác khác.");
