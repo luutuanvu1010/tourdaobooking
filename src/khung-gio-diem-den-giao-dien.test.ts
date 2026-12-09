@@ -20,7 +20,7 @@ test("hộp «Còn vé»: khung theo điểm đến CỦA ĐƠN (cache theo mã)
 test("form đặt đơn: nạp lại khung theo thamSoDiemDen khi đổi điểm đến và khi form mở với điểm đến khác mặc định", () => {
   const s = ma("web/order-form.ts");
   assert.match(s, /async function napKhungGio\(\)[\s\S]*?\/api\/cai-dat\/khung-gio-don\$\{thamSoDiemDen\(dd\.giaTri, dd\.macDinh\)\}/);
-  assert.match(s, /async function doiDiemDen[\s\S]*?await napKhungGio\(\);\s*\n\}/, "đổi điểm đến ⇒ nạp lại khung");
+  assert.match(s, /async function doiDiemDen[\s\S]*?await napKhungGio\(\);[^\n]*\n\s*await napPhiAp\(\);[^\n]*\n\}/, "đổi điểm đến ⇒ nạp lại khung và công tắc phí");
   assert.match(s, /if \(thamSoDiemDen\(dd\.giaTri, dd\.macDinh\) !== ""\) await napKhungGio\(\);/);
   assert.match(s, /if \(!can\(staff, "order\.create"\) \|\| formGon\) return;/, "cùng điều kiện gọi với lần nạp đầu");
 });
@@ -35,4 +35,19 @@ test("màn «Điểm đến»: khối khung giờ chỉ với settings.ops; ô c
   assert.match(s, /docKhungTuChu\(khung\.value\)/);
   assert.match(s, /kiemCauLuuY\(luuY\.value\)/);
   assert.doesNotMatch(s, /innerHTML|outerHTML|insertAdjacentHTML/);
+});
+
+test("ADR-0254 Đ2.6 — màn «Phí đưa đón»: ô phạm vi qua hienBoLocDiemDen (lựa chọn đầu «Chung cho mọi điểm đến»); mọi lệnh bat-dau-ap và Thử tra mang phạm vi; form đặt đơn hỏi phí đang áp theo điểm đến", () => {
+  const s = ma("web/phi-don.ts");
+  assert.match(s, /const hai = hienBoLocDiemDen\(dsDiemDen\);/);
+  assert.match(s, /\[\["", "Chung cho mọi điểm đến"\], \.\.\.dsDiemDen\.map/);
+  assert.match(s, /`\/api\/pricing\/phi-don\$\{qPhamVi\(\)\}`/);
+  assert.equal((s.match(/"\/api\/pricing\/phi-don\/bat-dau-ap", \{ method: "POST", body: \{ \.\.\.thamPhamVi\(\),/g) ?? []).length, 3, "đặt ngày, tắt, quay về chung đều mang phạm vi");
+  assert.doesNotMatch(s, /bat-dau-ap", \{ method: "POST", body: \{ ngay/, "không lệnh nào quên phạm vi");
+  assert.match(s, /soKhach: String\(n\), ngay: ngay\.value, \.\.\.thamPhamVi\(\) \}\)/);
+  for (const chu of ["Đặt riêng cho điểm đến này", "Quay về giá trị chung", "Dùng giá trị chung"]) assert.ok(s.includes(`"${chu}"`), chu);
+  assert.match(s, /dungChung: true, tuLucDaDoc: du!\.batDauAp\.tuLuc/);
+  const f = ma("web/order-form.ts");
+  assert.match(f, /`\/api\/orders\/phi-don-ap\$\{thamSoDiemDen\(dd\.giaTri, dd\.macDinh\)\}`/);
+  assert.match(f, /if \(thamSoDiemDen\(dd\.giaTri, dd\.macDinh\) !== ""\) await napPhiAp\(\);/);
 });

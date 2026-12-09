@@ -283,6 +283,8 @@ Chữ theo ngữ cảnh: người đọc thấy đối tượng ngay cạnh nút
 | Ngừng dùng | Đứng trên dòng liên hệ hoặc ở màn của một xe: cùng kiểu việc, khác đối tượng (ADR-0166 câu 9; hồ sơ rà soát 2026-11-04). |
 | Thêm nhóm | Ở trang của từng loại nhóm (nhóm dịch vụ, nhóm hỗ trợ): tiêu đề trang nói đang thêm nhóm gì. |
 | Lưu thành bản mới | Ở trang cài đặt có nhiều bản (chính sách điều phối, Trợ lý): tiêu đề khối nói đang lưu cái gì. |
+| Đặt riêng cho điểm đến này | Ở khối cài đặt theo điểm đến (khung giờ đón ở màn Điểm đến, ngày bắt đầu thu phí ở màn Phí đưa đón — ADR-0254): ô «Điểm đến» ngay trên nút nói điểm đến nào, tiêu đề khối nói đang đặt gì. |
+| Quay về giá trị chung | Cùng hai khối cài đặt theo điểm đến như «Đặt riêng cho điểm đến này» (ADR-0254): ô «Điểm đến» và tiêu đề khối đứng cạnh nút nói điểm đến nào quay về giá trị chung của cài đặt nào. |
 
 ## Tên dùng ở nhiều hàng việc
 
@@ -460,7 +462,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Xoá N dịch vụ | `web/catalog.ts`: Xoá ‹…› dịch vụ | Dữ liệu đã xoá | AI đặt 2026-12-07 (đặc tả 2026-12-07-xoa-nhieu-dich-vu mục 6, chủ «Duyệt cả hai» — chữ nút vẫn chờ chủ chọn) |
 | Bật / Tắt (Quyền xoá cho một vai trò) | `web/quyen-xoa-vai-tro.ts`: Bật / Tắt<br>`web/quyen-xoa-vai-tro.ts`: aria:Quyền xoá cho vai trò ${nhan} | Dữ liệu đã xoá | AI viết 2026-12-04 (ADR-0240 đợt giao diện), chờ chủ chọn |
 
-## Việc quan trọng (417)
+## Việc quan trọng (418)
 
 ### Tách nhiệm vụ (tiền)
 
@@ -1787,6 +1789,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 |---|---|---|---|---|---|---|---|
 | **Đặt ngày bắt đầu áp** | Phí đưa đón › khối đầu › nút «Đặt ngày bắt đầu áp» và khung «Đặt ngày bắt đầu áp» | Đặt (hoặc đổi) ngày từ đó mỗi lượt đón trên đơn có ô chọn phí đưa đón và lượt chưa chọn thì đơn không xác nhận được (ADR-0214). Không cần nhập bảng mức trước. Có khoá chống ghi đè khi hai người cùng đặt. | có khung nhập ngày | được: đặt ngày khác, hoặc «Tắt phí đưa đón» | `/api/pricing/phi-don/bat-dau-ap`<br>nhật ký `prc_transfer_fee_start_set` | `web/phi-don.ts`: Đặt ngày bắt đầu áp | đã chốt (chủ chọn 2026-11-14) |
 | **Tắt phí đưa đón** | Phí đưa đón › khối đầu › nút «Tắt phí đưa đón» (chỉ hiện khi đang có ngày áp) › hộp xác nhận | Ghi dòng «chưa áp phí đưa đón»: từ lúc này đơn chưa xác nhận không còn ô «Phí đưa đón» và không tính phí đón; đơn đã xác nhận giữ phí đã chọn. | có (hộp xác nhận nói hậu quả) | được: «Đặt ngày bắt đầu áp» để bật lại | `/api/pricing/phi-don/bat-dau-ap`<br>nhật ký `prc_transfer_fee_start_set` | `web/phi-don.ts`: Tắt phí đưa đón | chờ chọn (tên tạm của Task 8 (2026-11-14), chưa chủ chọn) |
+| **Đặt riêng cho điểm đến này · Quay về giá trị chung** | Phí đưa đón › khối đầu › ô «Điểm đến» (chỉ hiện khi có từ hai điểm đến; lựa chọn đầu «Chung cho mọi điểm đến») › nút «Đặt riêng cho điểm đến này» / «Quay về giá trị chung» | Đặt ngày bắt đầu thu phí đưa đón riêng cho một điểm đến (mở cùng biểu mẫu ngày bắt đầu áp), hoặc cho điểm đến đó theo lại ngày chung — kể cả khi ngày chung đổi sau đó. Đơn đã xác nhận giữ phí đã chụp. Điểm đến chưa đặt riêng hiện «Dùng giá trị chung». | không | được: đặt lại ngày riêng, hoặc «Quay về giá trị chung» | `/api/pricing/phi-don/bat-dau-ap`<br>nhật ký `prc_transfer_fee_start_set` | `web/phi-don.ts`: Đặt riêng cho điểm đến này<br>`web/phi-don.ts`: Quay về giá trị chung | đã chốt (chủ duyệt ADR-0254 ngày 9/12/2026 (bảng «Chữ trên màn», phương án đầu «Đặt riêng cho điểm đến này», «Quay về giá trị chung»)) |
 | **Lưu mức giảm** | Cấp độ đại lý › khối «Mức giảm phí đưa đón» › từng cấp | Đặt (hoặc đổi) số tiền giảm phí đưa đón mỗi khách cho một cấp, từ một ngày. Đổi mức là đóng dòng cũ rồi mở dòng mới. Chưa dùng để tính tiền ở Đợt 1. | không | được: đặt lại mức khác từ ngày sau, hoặc Kết thúc mức giảm | `/api/pricing/giam-phi-don`<br>nhật ký `prc_transfer_fee_discount_set` | `web/giam-phi-don.ts`: Lưu mức giảm | chờ chọn (người thi công đặt 2026-11-18 (ADR-0218 Đợt 1, tên khuyến nghị của kế hoạch), chờ chủ chọn) |
 | **Kết thúc mức giảm** | Cấp độ đại lý › khối «Mức giảm phí đưa đón» › từng cấp | Đóng mức giảm đang có của cấp tới hết hôm nay; từ mai cấp đó không còn mức giảm. | không | được: đặt mức mới | `/api/pricing/giam-phi-don/:x/ket-thuc`<br>nhật ký `prc_transfer_fee_discount_ended` | `web/giam-phi-don.ts`: Kết thúc mức giảm | chờ chọn (người thi công đặt 2026-11-18 (ADR-0218 Đợt 1, tên khuyến nghị của kế hoạch), chờ chủ chọn) |
 | **Tạo chương trình** | Phí đưa đón › khối «Chương trình miễn phí đưa đón» › khung «Tạo chương trình mới» | Mở một chương trình miễn phí đưa đón theo khoảng ngày đi và phạm vi đã chọn; có hiệu lực ngay. Chỉ ảnh hưởng đơn chưa xác nhận (từ Đợt 2). | không | được: Kết thúc chương trình | `/api/pricing/chuong-trinh-phi-don`<br>nhật ký `prc_transfer_fee_program_created` | `web/chuong-trinh-phi-don.ts`: Tạo chương trình | chờ chọn (người thi công đặt 2026-11-18 (ADR-0218 Đợt 1, tên khuyến nghị của kế hoạch), chờ chủ chọn) |

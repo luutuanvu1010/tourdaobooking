@@ -5024,6 +5024,22 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Phí đưa đón",
+    manHinh: "Phí đưa đón › khối đầu › ô «Điểm đến» (chỉ hiện khi có từ hai điểm đến; lựa chọn đầu «Chung cho mọi điểm đến») › nút «Đặt riêng cho điểm đến này» / «Quay về giá trị chung»",
+    ten: "Đặt riêng cho điểm đến này · Quay về giá trị chung",
+    thatSuLam: "Đặt ngày bắt đầu thu phí đưa đón riêng cho một điểm đến (mở cùng biểu mẫu ngày bắt đầu áp), hoặc cho điểm đến đó theo lại ngày chung — kể cả khi ngày chung đổi sau đó. Đơn đã xác nhận giữ phí đã chụp. Điểm đến chưa đặt riêng hiện «Dùng giá trị chung».",
+    hoiLai: "không",
+    hoanTac: "được: đặt lại ngày riêng, hoặc «Quay về giá trị chung»",
+    duongLenh: ["/api/pricing/phi-don/bat-dau-ap"],
+    maNhatKy: ["prc_transfer_fee_start_set"],
+    noiDat: [
+      { tep: "web/phi-don.ts", chu: "Đặt riêng cho điểm đến này" },
+      { tep: "web/phi-don.ts", chu: "Quay về giá trị chung" },
+    ],
+    trangThai: "da-chot",
+    nguonTen: "chủ duyệt ADR-0254 ngày 9/12/2026 (bảng «Chữ trên màn», phương án đầu «Đặt riêng cho điểm đến này», «Quay về giá trị chung»)",
+  },
+  {
+    nhom: "Phí đưa đón",
     manHinh: "Cấp độ đại lý › khối «Mức giảm phí đưa đón» › từng cấp",
     ten: "Lưu mức giảm",
     thatSuLam: "Đặt (hoặc đổi) số tiền giảm phí đưa đón mỗi khách cho một cấp, từ một ngày. Đổi mức là đóng dòng cũ rồi mở dòng mới. Chưa dùng để tính tiền ở Đợt 1.",

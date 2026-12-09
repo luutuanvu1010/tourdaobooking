@@ -1803,6 +1803,8 @@ export const CHU_DUNG_CHUNG: readonly ChuDungChung[] = [
   { chu: "Ngừng dùng", vi: "Đứng trên dòng liên hệ hoặc ở màn của một xe: cùng kiểu việc, khác đối tượng (ADR-0166 câu 9; hồ sơ rà soát 2026-11-04)." },
   { chu: "Thêm nhóm", vi: "Ở trang của từng loại nhóm (nhóm dịch vụ, nhóm hỗ trợ): tiêu đề trang nói đang thêm nhóm gì." },
   { chu: "Lưu thành bản mới", vi: "Ở trang cài đặt có nhiều bản (chính sách điều phối, Trợ lý): tiêu đề khối nói đang lưu cái gì." },
+  { chu: "Đặt riêng cho điểm đến này", vi: "Ở khối cài đặt theo điểm đến (khung giờ đón ở màn Điểm đến, ngày bắt đầu thu phí ở màn Phí đưa đón — ADR-0254): ô «Điểm đến» ngay trên nút nói điểm đến nào, tiêu đề khối nói đang đặt gì." },
+  { chu: "Quay về giá trị chung", vi: "Cùng hai khối cài đặt theo điểm đến như «Đặt riêng cho điểm đến này» (ADR-0254): ô «Điểm đến» và tiêu đề khối đứng cạnh nút nói điểm đến nào quay về giá trị chung của cài đặt nào." },
 ];
 
 /** Tên nằm ở nhiều hàng việc mà không phải chữ dùng chung. Tên mới rơi vào diện này mà chưa xếp thì `npm test` đỏ. */
