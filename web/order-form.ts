@@ -282,6 +282,18 @@ async function doiDiemDen(ma: string): Promise<void> {
   } catch {
     picker.setNotice("Không tải được danh mục dịch vụ — tải lại trang để thử lại.");
   }
+  await napKhungGio(); // ADR-0254 Đ1.4: khung giờ đón theo điểm đến mới của form
+}
+/**
+ * ADR-0254 Đ1.4: bộ khung giờ đón + câu lưu ý của điểm đến đang chọn trên form (`thamSoDiemDen`: điểm đến mặc định ⇒ không tham số, máy chủ hiểu là mặc định).
+ * Cùng điều kiện gọi với lần nạp đầu (`layKhung`). Lỗi ⇒ giữ bộ đang có. Lượt đã dựng đọc bộ mới ở lần vẽ lại kế tiếp (lưu đơn không kiểm khung — máy chủ chỉ kiểm ở «Còn vé»).
+ */
+async function napKhungGio(): Promise<void> {
+  if (!can(staff, "order.create") || formGon) return;
+  try {
+    const r = await api<Api.KhungGioDonResponse>(`/api/cai-dat/khung-gio-don${thamSoDiemDen(dd.giaTri, dd.macDinh)}`);
+    khungGio = { khung: r.khung, luuY: r.luuY };
+  } catch { /* giữ bộ đang có */ }
 }
 /**
  * ADR-0118 Đ5 / Ruling R-H: mã dịch vụ → «nhóm của nó có cho đưa đón không» (từ `GET /api/catalog/for-order` — CHỈ dịch vụ đang hiện). Chỉ để ẨN khối Đưa đón và bỏ chặng; cổng thật là máy chủ (409 `transfer_disabled`).
@@ -1831,8 +1843,9 @@ diem = viTri.diem;
 diemNhanh = viTri.nhanh;
 diemTho = { diem: viTri.diem, ds: viTri.ds };
 mauChang = mauVe;
-khungGio = khungVe;
+khungGio = khungVe; // điểm đến mặc định; form của điểm đến khác nạp lại ngay dưới (ADR-0254 Đ1.4)
 if (can(staff, "order.create")) await loadCatalog(); // trước loadOrder: thẻ đã lưu cần danh mục hiện tại để biết còn đổi số khách được không
+if (thamSoDiemDen(dd.giaTri, dd.macDinh) !== "") await napKhungGio(); // ADR-0254 Đ1.4: form (nháp, lựa chọn nhớ) mang điểm đến khác mặc định ⇒ khung của điểm đến đó
 duocNhapTay = await layNhapTay;
 addManualBtn.hidden = !duocNhapTay;
 picker.setNhapTay(duocNhapTay);
