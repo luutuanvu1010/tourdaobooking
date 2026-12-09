@@ -34,8 +34,7 @@ export async function ganCaiDatPhiDonBienNhan(el: HTMLElement): Promise<void> {
       el,
       h("h3", { id: "phi-don-bien-nhan-heading" }, "Hiện riêng phí đưa đón trên biên nhận khách lẻ"),
       h("p", { id: "phi-don-bien-nhan-trang-thai" }, s.hienRieng ? "Đang hiện riêng: biên nhận khách lẻ có dòng «Phí đưa đón»." : "Đang gộp: phí đưa đón được cộng vào giá dịch vụ, biên nhận khách lẻ không in dòng «Phí đưa đón»."),
-      h("p", { class: "muted" }, "Chỉ đổi cách in. Khách lẻ vẫn trả đủ phí, tổng tiền, tiền đã thu và còn lại không đổi. Áp cho mọi bản in sau khi đổi, kể cả đơn đã xác nhận."),
-      h("p", { class: "muted", id: "phi-don-bien-nhan-chi-don-cu" }, CAU_CHI_DON_CU), // ADR-0251 Q1.7
+      h("p", { class: "muted", id: "phi-don-bien-nhan-chi-don-cu" }, "Chỉ đổi cách in. Khách lẻ vẫn trả đủ phí, tổng tiền, tiền đã thu và còn lại không đổi. ", CAU_CHI_DON_CU), // ADR-0251 Q1.7, B4-R34
       loi,
       h("div", { class: "thanh-nut" }, nut),
     );

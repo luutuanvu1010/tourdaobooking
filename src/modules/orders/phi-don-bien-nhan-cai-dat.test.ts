@@ -75,3 +75,14 @@ test("hienRiengPhiDonBienNhan theo mốc giờ: trước mọi dòng ⇒ gộp (
   assert.equal(await hienRiengPhiDonBienNhan(db, sau), true);
   assert.equal(await hienRiengPhiDonBienNhan(db, "2000-01-01T00:00:00.000Z"), false);
 });
+
+// Vòng sửa 1 (B4-R34, giao diện Nặng): khối công tắc trên màn Cài đặt lập đơn từng có hai câu mâu thuẫn («Áp cho mọi bản in sau khi đổi, kể cả đơn đã xác nhận.» và «Chỉ áp
+// cho đơn xác nhận trước khi phí đưa đón chuyển sang phía đối tác.»). Nay là MỘT câu: phạm vi «mọi bản in» kèm giới hạn đơn luật cũ. Đọc mã nguồn của khối (không cần trình duyệt).
+test("B4-R34: khối công tắc nói phạm vi bằng MỘT câu không mâu thuẫn — «kể cả đơn đã xác nhận» chỉ nằm trong câu có giới hạn đơn luật cũ", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { CAU_CHI_DON_CU } = await import("../../shared/phi-don-hien-thi.ts");
+  const web = readFileSync(new globalThis.URL("../../../web/phi-don-bien-nhan-cai-dat.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(web, /kể cả đơn đã xác nhận/, "câu phạm vi không còn viết rời trong khối");
+  assert.match(CAU_CHI_DON_CU, /^Áp cho mọi bản in sau khi đổi, kể cả đơn đã xác nhận, nhưng chỉ với đơn không có đối tác đứng tên hoặc đơn xác nhận trước khi phí đưa đón chuyển sang đối tác trả\.$/);
+  assert.match(web, /CAU_CHI_DON_CU/);
+});

@@ -1581,7 +1581,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Hiện riêng phí đưa đón trên biên nhận khách lẻ",
-    giaiNghia: "Công tắc của Quản trị hệ thống. Mặc định tắt: biên nhận gửi khách lẻ cộng phí đưa đón vào giá dịch vụ và không in dòng «Phí đưa đón». Bật thì in dòng phí riêng như trước. Chỉ đổi cách in, tiền không đổi. Từ ADR-0251 công tắc chỉ còn tác dụng với đơn mà phí nằm trong tổng của khách; khối công tắc ghi «Chỉ áp cho đơn xác nhận trước khi phí đưa đón chuyển sang phía đối tác.».",
+    giaiNghia: "Công tắc của Quản trị hệ thống. Mặc định tắt: biên nhận gửi khách lẻ cộng phí đưa đón vào giá dịch vụ và không in dòng «Phí đưa đón». Bật thì in dòng phí riêng như trước. Chỉ đổi cách in, tiền không đổi. Từ ADR-0251 công tắc chỉ còn tác dụng với đơn mà phí nằm trong tổng của khách; khối công tắc ghi «Áp cho mọi bản in sau khi đổi, kể cả đơn đã xác nhận, nhưng chỉ với đơn không có đối tác đứng tên hoặc đơn xác nhận trước khi phí đưa đón chuyển sang đối tác trả.» (chữ chờ chủ duyệt, B4-R34).",
     khacVoi: "Không áp cho biên nhận mẫu đối tác, trang đơn của văn phòng, phiếu công nợ và sổ sách: ở đó phí vẫn là dòng riêng. Dịch vụ do nhà cung cấp khác bán: phí đưa đón là tiền của Tour Đảo nên vẫn in một dòng «<tên dịch vụ> — đưa đón» ở phần Tour Đảo.",
     chuDaLoai: [],
     maNoiBo: ["ord_receipt_fee_display_policy", "hienRiengPhiDonBienNhan", "CAU_CHI_DON_CU"],
