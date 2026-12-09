@@ -22,6 +22,11 @@ export interface LocDon {
   dichVu: string[];
   trangThai: OrderStatus[];
   nguoiLap: string | null;
+  /**
+   * ADR-0253: mã điểm đến (tham số URL `diemDen`, một giá trị đầu) — bản chụp trên đơn; null = mọi điểm đến. Dạng mã do ROUTE kiểm (400) — không kiểm ở đây để gói trang Đơn hàng
+   * khỏi mang thêm câu báo (trần dung lượng); mã lạ thì không đơn nào khớp.
+   */
+  diemDen: string | null;
 }
 
 const khacRong = (p: URLSearchParams, k: string): string[] => [...new Set(p.getAll(k).map((v) => v.trim()).filter((v) => v !== ""))];
@@ -43,7 +48,8 @@ export function docLocDon(p: URLSearchParams): { ok: true; loc: LocDon } | { ok:
   if (nguoi.length > 1) return { ok: false, message: "Chỉ lọc được một người lập một lúc." };
   if (nguoi.length === 1 && !MA_NGUOI_RE.test(nguoi[0]!)) return { ok: false, message: "Người lập lọc không hợp lệ." };
 
-  return { ok: true, loc: { tu, den, dichVu, trangThai: trangThai as OrderStatus[], nguoiLap: nguoi[0] ?? null } };
+  const [diemDen = null] = khacRong(p, "diemDen");
+  return { ok: true, loc: { tu, den, dichVu, trangThai: trangThai as OrderStatus[], nguoiLap: nguoi[0] ?? null, diemDen } };
 }
 
 // ---- Phía màn Đơn hàng (chủ duyệt ảnh phác a, 30/9) -----------------------------------------------------------------------
@@ -61,8 +67,10 @@ export interface LocDonMan {
   nhapKeToan: "da" | "chua" | null;
   /** Góp ý YC-0013: "chua" = chỉ đơn chưa có người phụ trách (cùng nghĩa ô Trang chủ) — chỉ người xem mọi đơn; máy chủ 403 với người khác. */
   phuTrach: "chua" | null;
+  /** ADR-0253: mã điểm đến đang lọc; null = mọi điểm đến. */
+  diemDen: string | null;
 }
-export const LOC_TRONG: LocDonMan = { tu: null, den: null, dichVu: [], trangThai: [], nguoiLap: null, nhapKeToan: null, phuTrach: null };
+export const LOC_TRONG: LocDonMan = { tu: null, den: null, dichVu: [], trangThai: [], nguoiLap: null, nhapKeToan: null, phuTrach: null, diemDen: null };
 /** Dấu "Đơn tôi lập" của bộ lọc nhớ từ bản ≤ 1.45 (`cuaToi: true`). Không khớp dạng mã tài khoản nên không bao giờ trùng một người thật. */
 export const NGUOI_LAP_TOI_CU = ":toi";
 export type KhoaDieuKien = "ngay" | "dichVu" | "trangThai" | "nguoiLap" | "nhapKeToan" | "phuTrach";
@@ -85,6 +93,7 @@ export function thamSoLocDon(loc: LocDonMan, toiId: string): [string, string][] 
   if (loc.nguoiLap) p.push(["nguoiLap", loc.nguoiLap === NGUOI_LAP_TOI_CU ? toiId : loc.nguoiLap]);
   if (loc.nhapKeToan) p.push(["nhapKeToan", loc.nhapKeToan]);
   if (loc.phuTrach) p.push(["phuTrach", loc.phuTrach]);
+  if (loc.diemDen) p.push(["diemDen", loc.diemDen]);
   return p;
 }
 
@@ -184,7 +193,7 @@ export function docLocDaNho(raw: string | null): LocDonMan {
     // Bản ≤ 1.45 nhớ "Đơn tôi lập" là `cuaToi: true` (chưa có khoá `nguoiLap`) → dấu NGUOI_LAP_TOI_CU, chốt thành mã chính mình ở `chotLocDon`.
     const nguoiLap = chuoi(o.nguoiLap) ?? (o.cuaToi === true ? NGUOI_LAP_TOI_CU : null);
     const phuTrach = o.phuTrach === "chua" ? "chua" : null;
-    const loc: LocDonMan = { tu: chuoi(o.tu), den: chuoi(o.den), dichVu, trangThai: trangThai as OrderStatus[], nguoiLap, nhapKeToan, phuTrach };
+    const loc: LocDonMan = { tu: chuoi(o.tu), den: chuoi(o.den), dichVu, trangThai: trangThai as OrderStatus[], nguoiLap, nhapKeToan, phuTrach, diemDen: chuoi(o.diemDen) };
     return docLocDon(new URLSearchParams(thamSoLocDon(loc, "x"))).ok && kiemLocNhapKeToan(loc) === null ? loc : LOC_TRONG;
   } catch {
     return LOC_TRONG;

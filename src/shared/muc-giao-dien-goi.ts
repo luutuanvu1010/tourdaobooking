@@ -51,6 +51,7 @@ export const GOI_CHINH = {
   troLy: "GET /api/tro-ly/cai-dat",
   giaoDien: "GET /api/giao-dien",
   caiDatLapDon: "GET /api/cai-dat/nhap-tay",
+  diemDen: "GET /api/diem-den/quan",
   thungRac: "GET /api/orders/thung-rac", // ADR-0238 Đ6: chỉ Toàn quyền (ô data.restore); người khác 403
   trangTaiXe: "GET /api/parties/documents/mine",
   cuoc: "GET /api/van-chuyen/cuoc-cua-toi",

@@ -83,6 +83,14 @@ test("chonThemDiem: chặng chờ xếp → nhãn, điểm đón chỉ đọc, s
   ]);
 });
 
+test("ADR-0253 Đ2.5 (Task 5): chonThemDiem nhận điểm đến của chuyến — chỉ liệt kê chặng cùng điểm đến; không truyền ⇒ như cũ", () => {
+  const ch = (legId: string, diemDen: string) => ({ legId, maDon: "TD-9", tenDichVu: "Đưa đón", gioDon: "10:00", noiDon: "Khách sạn B", soNguoi: 3, soDaXep: 0, trangThai: "CHUA_XEP", nhan: [], datGap: false, diemDen }) as ChangLichDto;
+  const l = { chang: [ch("kh", "DD_AAAAAAAA"), ch("pq", "DD_BBBBBBBB")] };
+  assert.deepEqual(chonThemDiem(l, "DD_BBBBBBBB").map((x) => x.legId), ["pq"]);
+  assert.deepEqual(chonThemDiem(l, "DD_AAAAAAAA").map((x) => x.legId), ["kh"]);
+  assert.deepEqual(chonThemDiem(l).map((x) => x.legId).sort(), ["kh", "pq"]);
+});
+
 test("cauCapNhatDiem: xe đang chạy → 'Đã cập nhật N · bỏ qua M khách đã lên xe / điểm đã tới'; chuyến chưa chạy giữ câu cũ", () => {
   assert.deepEqual(cauCapNhatDiem({ daCapNhat: 2, boQua: 1 }, true), { tone: "ok", tieuDe: "Đã cập nhật 2 · bỏ qua 1 khách đã lên xe / điểm đã tới", dong: ["Chỉ dời khách còn chờ ở điểm xe chưa tới. Tài xế nhận tin ngay."] });
   assert.deepEqual(cauCapNhatDiem({ daCapNhat: 0, boQua: 0 }, true), { tone: "info", tieuDe: "Không có điểm nào cần cập nhật", dong: ["Khách còn chờ đã khớp nơi đón / trả của đơn."] });

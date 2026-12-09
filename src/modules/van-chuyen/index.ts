@@ -9,6 +9,8 @@ import type {
 } from "../../shared/contracts";
 import { MA_LOAI_GIAY_TO_RE, TRANG_THAI_XE, kiemLoaiGiayToMoi, kiemSuaLoaiGiayTo, soNgayConLai } from "../../shared/giay-to";
 import { UUID_RE, error, json, kemLocation, readJson } from "../../shared/http";
+import { CAU_DIEM_DEN_KHONG_CO } from "../../shared/diem-den";
+import { diemDenCoThat, diemDenMacDinh } from "../locations";
 import { PARTY_ID_RE } from "../../shared/party-id";
 import { can, holdsPartner, type PermissionHolder } from "../../shared/permissions";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
@@ -1393,6 +1395,10 @@ export const vanChuyenModule: AppModule = {
       const nowIso = new Date(bayGioMs).toISOString();
       let canhBaoLenh: CanhBaoLichDto[] = []; // ADR-0055 VK2-B B3: chỉ nhắc, chỉ lần đầu (khuôn canhBaoXep)
       if (!lap) {
+        // ADR-0253 Đ2.4: điểm đến của chuyến — vắng ⇒ mặc định; mã phải có trong danh sách (kể cả đang tắt: đơn có sẵn của điểm đến đã tắt vẫn cần xe). Kiểm ở máy chủ qua hàm
+        // của locations — trigger vc_* không đọc view điểm đến.
+        const diemDen = t.diemDen ?? (await diemDenMacDinh(env.DB));
+        if (t.diemDen !== null && !(await diemDenCoThat(env.DB, t.diemDen))) return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
         const chung = await docChung(env.DB, nowIso, vnToday(new Date(bayGioMs)));
         // ADR-0104 Đ1 mục 0: tạo chuyến không có luật mốc; "dưới mốc" = giờ bắt đầu của chuyến mới — quyết lớp của cờ vượt khoảng nghỉ.
         const vuot = vuotLenh({ dangChay: false, gioXetMs: t.batDauMs }, bayGioMs, chung.chinhSach?.min_lead_minutes ?? null, [], quyenVuot);
@@ -1436,7 +1442,7 @@ export const vanChuyenModule: AppModule = {
             cmd: crypto.randomUUID(), requestId: t.requestId, lucIso: nowIso, nguoiId: staff.id,
             chuyen: {
               id, ma, xeId: xeRow.id, chuXePartyId: xeRow.owner_party_id, ngayChay, batDauMs: t.batDauMs, ketThucMs: t.ketThucMs, nghiChup: chung.chinhSach?.rest_minutes ?? 0,
-              nghiPhaLeLyDo: t.nghiPhaLe?.lyDo ?? null, thue, tuyen: t.tuyen,
+              nghiPhaLeLyDo: t.nghiPhaLe?.lyDo ?? null, thue, tuyen: t.tuyen, diemDen,
             },
             chiPhi: kh.kh,
             taiXePartyId: t.taiXePartyId, policyId: chung.chinhSach?.id ?? null,

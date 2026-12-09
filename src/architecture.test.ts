@@ -34,7 +34,9 @@ const ALLOWED_EDGES: Record<string, readonly string[]> = {
   // staff). NỚI hàng rào đã duyệt (Điều 9.4) — đã duyệt 2026-09-28 (chủ trả lời 'duyệt luật T2b'), xem docs/superpowers/plans/2026-09-28-t2b-de-xuat-luat.md.
   auth: ["staff", "maintenance", "parties"],
   bangtin: [], // ADR-0022: lá, không import module nào — dữ liệu đơn (mã đơn, ai lập/phụ trách) do gốc lắp ráp đọc qua orders/dispatch rồi truyền vào, không phải bangtin tự đọc
-  catalog: ["audit"],
+  // + locations (ADR-0253 «Điều phụ», chủ cho phép 9/12/2026: «cho phép cạnh đọc catalog → locations»; NỚI hàng rào theo Điều 9.4): CHỈ tầng SQL — trigger
+  // ctl_group_destination_co_that_* và view v_ctl_service_destination, câu của nhom-repo.ts đọc view công bố v_loc_destination. Không import mã của locations.
+  catalog: ["audit", "locations"],
   // ADR-0024 điều 6 (6.2): GET /api/company đọc định danh Tour Đảo qua hàm công bố ownerCompany của parties; company_profile chỉ còn logo_url (6.3).
   // NỚI hàng rào đã duyệt (Điều 9.4) — đã duyệt 2026-09-28 (chủ trả lời 'duyệt luật T2b'), xem docs/superpowers/plans/2026-09-28-t2b-de-xuat-luat.md.
   company: ["parties"],
@@ -116,7 +118,8 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "lan-gui", file: "modules/lan-gui/repository.ts" }, // ADR-0094 đ2: nghiêm từ ngày đầu
   { module: "locations", file: "modules/locations/repository.ts" },
   { module: "locations", file: "modules/locations/vung-repo.ts" },
-  { module: "locations", file: "modules/locations/thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của địa điểm, migration 0203) — nghiêm từ ngày đầu
+  { module: "locations", file: "modules/locations/thung-rac-repo.ts" },
+  { module: "locations", file: "modules/locations/diem-den-repo.ts" }, // ADR-0253 Đ1: danh sách Điểm đến (loc_destination, migration 0222) — nghiêm từ ngày đầu // ADR-0247 (dấu «đã xoá» của địa điểm, migration 0203) — nghiêm từ ngày đầu
   { module: "maintenance", file: "modules/maintenance/repository.ts" },
   { module: "parties", file: "modules/parties/repository.ts" },
   { module: "parties", file: "modules/parties/thung-rac-repo.ts" }, // ADR-0238 Phần 2 Task 3 (Thùng rác của hồ sơ, migration 0198) — nghiêm từ ngày đầu

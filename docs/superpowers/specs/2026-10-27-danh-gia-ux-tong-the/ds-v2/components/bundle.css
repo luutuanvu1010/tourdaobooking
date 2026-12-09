@@ -795,7 +795,22 @@ body[data-khung-goc] .bang td > label.check { gap: var(--s2); min-height: var(--
 body[data-khung-goc] .thanh-loc > label.check { min-height: var(--tap-min); padding: 0; }
 body[data-khung-goc="danh-sach"] .bang th[data-co] { white-space: nowrap; }
 body[data-khung-goc] .khoi input:is([type="radio"], [type="checkbox"]) { flex: none; width: var(--s5); height: var(--s5); margin: 0; accent-color: var(--c-primary); }
-body[data-khung-goc] :is(.khoi, .thanh-loc) select:not([multiple]):not(.o-noi-khung > select) { -webkit-appearance: none; appearance: none; padding-right: var(--s6); background-color: var(--c-surface); background-image: linear-gradient(45deg, transparent 50%, var(--c-text-muted) 50%), linear-gradient(135deg, var(--c-text-muted) 50%, transparent 50%); background-size: var(--kg-mui-chon) var(--kg-mui-chon); background-position: calc(100% - var(--s4) - var(--kg-mui-chon)) 50%, calc(100% - var(--s4)) 50%; background-repeat: no-repeat; }
+body[data-khung-goc] :is(.khoi, .thanh-loc) select:not([multiple]):not(.o-noi-khung > select), body[data-khung-goc] select[data-mui-ve]:not(.o-noi-khung > select) { -webkit-appearance: none; appearance: none; padding-right: var(--s6); background-color: var(--c-surface); background-image: linear-gradient(45deg, transparent 50%, var(--c-text-muted) 50%), linear-gradient(135deg, var(--c-text-muted) 50%, transparent 50%); background-size: var(--kg-mui-chon) var(--kg-mui-chon); background-position: calc(100% - var(--s4) - var(--kg-mui-chon)) 50%, calc(100% - var(--s4)) 50%; background-repeat: no-repeat; }
+/* ADR-0253 Đ1.6: ô «Điểm đến» (chỉ dựng khi có từ hai điểm đến; mọi ô mang data-mui-ve ⇒ mũi tên vẽ chung ở luật trên, kể cả trong hộp và ở Điều phối).
+   Danh mục: bộ lọc .khoi-loc đứng riêng trong khối — hẹp ⇒ hàng dưới tiêu đề (tiêu đề và «+ Thêm nhóm» giữ một hàng); khung trang từ 560 ⇒ cột giữa hàng tiêu đề, cùng đường cơ sở với tiêu đề. */
+body[data-khung-goc] .khoi > .khoi-loc { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); justify-self: start; }
+body[data-khung-goc] .khoi > .khoi-loc > select { width: auto; margin: 0; }
+@container trang (min-width: 560px) {
+  body[data-khung-goc] .khoi:has(> .khoi-loc) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  body[data-khung-goc] .khoi > .khoi-loc { grid-column: 2; grid-row: 1; }
+  body[data-khung-goc] .khoi:has(> .khoi-loc) > .khoi-viec[data-cho="dau"] { grid-column: 3; }
+  body[data-khung-goc] .khoi:has(> .khoi-loc) > :is(.khoi-dau, .khoi-loc, .khoi-viec[data-cho="dau"]) { align-self: baseline; }
+}
+/* Đơn hàng: ô có nhãn trên ⇒ thanh lọc canh đáy, nút «Lọc» ngang đáy ô. Điều phối: hàng riêng dưới bộ chọn ngày, canh mép trái, ô theo bề rộng chữ. */
+body[data-khung-goc] .thanh-loc:has(> .o-diem-den) { align-items: flex-end; }
+body[data-khung-goc] .dau-trang > .dp-loc-o { flex: 1 1 100%; align-items: flex-start; }
+@container trang (min-width: 560px) { body[data-khung-goc] .dau-trang > .dp-loc-o { order: 1; } } /* rộng: bộ chọn ngày và «+ Chuyến mới» giữ một hàng, ô xuống dưới */
+body[data-khung-goc] .dau-trang > .dp-loc-o > select { width: auto; margin: 0; }
 
 /* Dòng là liên kết (cả dòng bấm được, mở trang chi tiết): chữ màu thường, không gạch chân (đợt B, 24/11/2026 — bổ sung, không đổi luật đang có). */
 body[data-khung-goc] .ds-dong > a.dong { color: inherit; text-decoration: none; }

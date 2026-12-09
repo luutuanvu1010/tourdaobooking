@@ -310,7 +310,7 @@ function kiemXepVao(nen: NenChuyen, nc: NguCanh, b: XepThan, chung: DuLieuChung,
   const t = nen.trip;
   const tai = nen.allocs.filter((a) => a.valid_to_at === null && (a.status === "WAITING" || a.status === "BOARDED")).length;
   return {
-    chuyen: { id: t.id, ma: t.code, trangThai: t.status, batDauMs: t.planned_start_ms, batDauSomNhatMs: t.earliest_start_ms, soCho: nc.chuyen.xe.soCho, tai },
+    chuyen: { id: t.id, ma: t.code, trangThai: t.status, batDauMs: t.planned_start_ms, batDauSomNhatMs: t.earliest_start_ms, soCho: nc.chuyen.xe.soCho, tai, diemDen: t.destination_code },
     them: b.chang.map((c) => ({ chang: nc.chang.get(c.legId)!, soSuatMoi: c.soSuat, personKeys: c.personKeys, suatMoCuaChang: nc.suatMoCuaChang })),
     soNguoiDiKemMoi: b.nguoiDiKem.length, lenh, chinhSach: chinhSachVao(chung.chinhSach), bayGioMs,
     // ADR-0056 VK3-A: cam kết trên chuyến (xếp và thêm khi xe đang chạy — mọi đường đưa khách lên xe xét cùng luật).
@@ -523,7 +523,7 @@ export async function lenhDoi(
   const taiDich = dich.allocs.filter((a) => a.valid_to_at === null && (a.status === "WAITING" || a.status === "BOARDED")).length;
   const conMoCuaChang = nc.suatMoCuaChang.filter((s) => !b.suatIds.includes(s.id));
   const kq = kiemXep({
-    chuyen: { id: d.id, ma: d.code, trangThai: d.status, batDauMs: d.planned_start_ms, batDauSomNhatMs: d.earliest_start_ms, soCho: nc.chuyen.xe.soCho, tai: taiDich },
+    chuyen: { id: d.id, ma: d.code, trangThai: d.status, batDauMs: d.planned_start_ms, batDauSomNhatMs: d.earliest_start_ms, soCho: nc.chuyen.xe.soCho, tai: taiDich, diemDen: d.destination_code },
     them: legIds.map((legId) => ({
       chang: nc.chang.get(legId)!, soSuatMoi: di.filter((a) => a.leg_id === legId).length,
       personKeys: di.filter((a) => a.leg_id === legId && a.passenger_key).map((a) => a.passenger_key!), suatMoCuaChang: conMoCuaChang,

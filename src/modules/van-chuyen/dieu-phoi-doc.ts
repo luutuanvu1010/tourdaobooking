@@ -112,7 +112,7 @@ export const diemVao = (s: StopRow): DiemVao => ({
 });
 /** Chặng của `lichChungChang` (đơn ĐÃ XÁC NHẬN, chưa huỷ, chặng mở) → dạng luật thuần. */
 export const changVao = (c: ChangLichChung): ChangVao => ({
-  legId: c.legId, orderId: c.orderId, orderCode: c.orderCode, chieu: c.direction, ngayDon: c.pickupDate, gioDon: c.pickupTime, coNoiTra: c.noiTra !== null,
+  legId: c.legId, orderId: c.orderId, orderCode: c.orderCode, diemDen: c.diemDen, chieu: c.direction, ngayDon: c.pickupDate, gioDon: c.pickupTime, coNoiTra: c.noiTra !== null,
   donDaXacNhan: true, donDaHuy: false, changMo: true, soNguoi: c.soNguoi, nguoiCuaDon: [...c.nguoiCuaDon], datGap: c.datGap, khoaNoiDon: c.khoaNoiDon, khoaNoiTra: c.khoaNoiTra,
   xeRieng: c.xeRieng, choToiThieu: c.choToiThieu, // ADR-0056 VK3-A A4
   mienDanhSach: c.mienDanhSach, // ADR-0154 Đ3

@@ -316,7 +316,7 @@ Cùng một việc có nhiều lối vào, hoặc khác việc và đang chờ c
 | Dùng bản này | cùng một việc | Cùng một việc ở hai khối của trang cài đặt Trợ lý. |
 | Gửi yêu cầu | chờ chủ | Một nơi mở hộp gửi yêu cầu hỗ trợ, một nơi là nút chốt của hộp xin xoá dữ liệu cá nhân. Hộp xoá có câu hỏi riêng nói rõ, nhưng hai việc khác nhau xa; chờ chủ xem có đổi không. |
 
-## Việc chờ chọn (134)
+## Việc chờ chọn (135)
 
 Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ chọn tên mới thì sửa bảng và nút trong cùng một lần lưu.
 
@@ -383,6 +383,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Kết thúc (nút ở dòng) · Kết thúc giá (nút trong hộp) | `web/bang-gia-xe.ts`: Kết thúc<br>`web/bang-gia-xe.ts`: Kết thúc giá<br>`web/bang-gia-xe.ts`: Đóng | Bảng giá thuê xe: kết thúc giá | rà soát 2026-11-04: chưa rõ, chờ chủ |
 | Ngưng dùng / Dùng lại · (cỡ xe còn giá đang áp) xác nhận «Vẫn ngưng» | `web/bang-gia-xe.ts`: Ngưng dùng / Dùng lại<br>`web/bang-gia-xe.ts`: Vẫn ngưng | Bảng giá thuê xe: ngưng dùng / dùng lại tuyến, cỡ xe | rà soát 2026-11-04: chưa rõ, chờ chủ |
 | Sửa (dòng) · Lưu (trong khung «Sửa: <mã>») | `web/danh-muc-giay-to-khoi.ts`: Lưu<br>`web/danh-muc-giay-to-khoi.ts`: Sửa | Danh mục loại giấy tờ: sửa, ngưng dùng | rà soát 2026-11-04: chưa rõ, chờ chủ |
+| Sửa (dòng) · Lưu (khung sửa) | `web/diem-den.ts`: Sửa<br>`web/diem-den.ts`: Lưu | Điểm đến: sửa | Task 5 ADR-0253 9/12/2026: chữ dùng chung «Sửa», «Lưu» theo khuôn màn Lý do điều phối; chờ chủ |
 | Đăng xuất | `web/account.ts`: Đăng xuất<br>`web/maintenance-screen.ts`: Đăng xuất | Đăng xuất | rà soát 2026-11-04: chưa rõ, chờ chủ |
 | ‹tên vai trò› · Thoát | `web/menu-tai-khoan.ts`: ⟪x.nhan⟫ | Xem như vai trò khác | ADR-0180 (6/11): chủ chọn «Xem như vai khác» / «Đang xem như vai khác» / «Thoát vai»; đã đổi thành «vai trò» để theo ADR-0130, chờ chủ xem lại |
 | Xác nhận bằng Face ID | `web/account.ts`: Xác nhận bằng Face ID | Đặt PIN mới bằng Face ID | rà soát 2026-11-04: chưa rõ, chờ chủ |
@@ -457,7 +458,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Xoá N dịch vụ | `web/catalog.ts`: Xoá ‹…› dịch vụ | Dữ liệu đã xoá | AI đặt 2026-12-07 (đặc tả 2026-12-07-xoa-nhieu-dich-vu mục 6, chủ «Duyệt cả hai» — chữ nút vẫn chờ chủ chọn) |
 | Bật / Tắt (Quyền xoá cho một vai trò) | `web/quyen-xoa-vai-tro.ts`: Bật / Tắt<br>`web/quyen-xoa-vai-tro.ts`: aria:Quyền xoá cho vai trò ${nhan} | Dữ liệu đã xoá | AI viết 2026-12-04 (ADR-0240 đợt giao diện), chờ chủ chọn |
 
-## Việc quan trọng (414)
+## Việc quan trọng (416)
 
 ### Tách nhiệm vụ (tiền)
 
@@ -1442,6 +1443,18 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Tên | Màn hình | Thật sự làm gì | Hỏi lại | Hoàn tác | Đường lệnh, nhật ký | Nơi đặt nút | Trạng thái |
 |---|---|---|---|---|---|---|---|
 | **Ngưng · Dùng lại (lý do hệ thống đang dùng không có nút, chỉ ghi «Hệ thống tự dùng — không ngưng được»)** | Vận chuyển › Lý do điều phối, mỗi dòng | Ngưng: lý do không còn trong hộp chọn của các thao tác điều phối; các lần đã chọn trước đó vẫn giữ. Không có hộp xác nhận. Lý do máy tự dùng thì cả nút lẫn máy chủ đều chặn ngưng. | không | được: «Dùng lại» | `/api/van-chuyen/ly-do/:x`<br>nhật ký `trip_reason_updated` | `web/ly-do-dieu-phoi.ts`: ⟪nb.nut⟫ | tên hiện tại, chủ chưa chọn riêng (rà soát 2026-11-04: tên đúng) |
+
+### Điểm đến: thêm điểm đến
+
+| Tên | Màn hình | Thật sự làm gì | Hỏi lại | Hoàn tác | Đường lệnh, nhật ký | Nơi đặt nút | Trạng thái |
+|---|---|---|---|---|---|---|---|
+| **Thêm điểm đến (mở khung) · Lưu (nút ghi)** | Thiết lập › Hệ thống › Điểm đến (nút «Thêm điểm đến» ở đầu khối, khung Tên, Thứ tự, Dòng thương hiệu, Khẩu hiệu, nút Lưu) | Thêm một điểm đến mới; mã do máy cấp. Điểm đến mới sinh ra ở trạng thái TẮT (chưa nhận đơn) — bật khi đã có nhóm và dịch vụ. Chỉ Quản trị hệ thống. | không | một phần: không xoá được, chỉ để tắt | `/api/diem-den`<br>nhật ký `destination_created` | `web/diem-den.ts`: Thêm điểm đến<br>`web/diem-den.ts`: Lưu | đã chốt (chủ duyệt ADR-0253 ngày 9/12/2026 (bảng «Chữ trên màn», phương án đầu «Thêm điểm đến»; «Lưu» là chữ dùng chung)) |
+
+### Điểm đến: sửa
+
+| Tên | Màn hình | Thật sự làm gì | Hỏi lại | Hoàn tác | Đường lệnh, nhật ký | Nơi đặt nút | Trạng thái |
+|---|---|---|---|---|---|---|---|
+| **Sửa (dòng) · Lưu (khung sửa)** | Thiết lập › Hệ thống › Điểm đến › Sửa (từng dòng; khung Tên, Thứ tự, Dòng thương hiệu, Khẩu hiệu, nút Lưu) | Đổi tên, thứ tự, dòng thương hiệu, khẩu hiệu của một điểm đến; mã và trạng thái bật / tắt giữ nguyên. Máy chủ dùng mốc cập nhật để báo nếu người khác vừa sửa. Nhật ký ghi từng trường trước → sau. | không | được: sửa lại | `/api/diem-den/:x`<br>nhật ký `destination_updated` | `web/diem-den.ts`: Sửa<br>`web/diem-den.ts`: Lưu | chờ chọn (Task 5 ADR-0253 9/12/2026: chữ dùng chung «Sửa», «Lưu» theo khuôn màn Lý do điều phối; chờ chủ) |
 
 ### Đổi PIN của mình
 
