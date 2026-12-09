@@ -3726,22 +3726,30 @@ export interface ThuongMaiDongVanPhong {
   /** Chỉ khi người gọi có `supply.terms.view` VÀ người bán là nhà cung cấp. */
   nhaCungCap?: { tyLeMua: string; giaVon: number };
 }
-export interface ThuongMaiVanPhongDto {
+/**
+ * ADR-0251 Q1.2: phần phí đưa đón của khối đối tác. `phiDon` = Σ phí đưa đón HIỆN HÀNH của đơn (0 = không dòng phí); `traCongTy` = tổng giá đại lý + `phiDon` (hàm `soTraCongTy`,
+ * src/shared/phi-ben-dat.ts — cùng số «Phiếu công nợ với Tour Đảo»); null khi còn dòng thiếu mức hoặc phí của đơn nháp chưa tính được (không cộng nửa vời). Giao diện chỉ
+ * vẽ hai dòng «Phí đưa đón» và «Bạn trả Công ty» / «Đối tác trả Công ty» khi đơn là đơn phí bên đặt trả (`OrderDto.phiBenDatTra`) và có dòng phí; đơn luật cũ giữ khối như cũ.
+ */
+export interface PhanPhiThuongMai { phiDon: number; traCongTy: number | null }
+export interface ThuongMaiVanPhongDto extends PhanPhiThuongMai {
   duKien: boolean; chuaChup: boolean; nguoiHuong: { ten: string } | null;
   dong: ThuongMaiDongVanPhong[]; tong: { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null };
 }
-export interface ThuongMaiDoiTacDto {
+/** Phần dòng + tổng của khối Đối tác — dùng chung cho tính thử trước khi gửi (`TinhThuHoaHongResponse`, có số phí riêng) và khối «Hoa hồng của bạn» của trang đơn. */
+export interface ThuongMaiDoiTacDongTong {
   duKien: boolean; choCongTyCaiMuc: boolean;
   dong: { serviceId: string; ten: string; thanhTien: number; hoaHong: number | null; giaDaiLy: number | null }[];
   tong: { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null };
 }
+export interface ThuongMaiDoiTacDto extends ThuongMaiDoiTacDongTong, PhanPhiThuongMai {}
 export type ThuongMaiResponse = { vanPhong: ThuongMaiVanPhongDto } | { doiTac: ThuongMaiDoiTacDto };
 /**
  * ADR-0243 Đ1, Đ3: `POST /api/orders/tinh-thu` — tính thử hoa hồng của đơn CHƯA gửi (thân như thân lập đơn, không đòi khách), chỉ tài khoản giữ quyền Đối tác, chỉ đọc. Mọi số là dự kiến theo
  * bảng mức hôm nay; chưa biết thì null, không bao giờ 0.
  */
 export interface TinhThuHoaHongResponse {
-  doiTac: ThuongMaiDoiTacDto;        // duKien luôn true
+  doiTac: ThuongMaiDoiTacDongTong;   // duKien luôn true
   phiDon: number | null;             // null = hôm nay đơn không có dòng phí, hoặc phí chưa tính được
   phiChuaTinhDuoc: boolean;          // true = có lượt đón thiếu giá gốc
   traCongTy: number | null;          // tổng giá đại lý + phí; null khi còn thiếu mức hoặc phí chưa tính được

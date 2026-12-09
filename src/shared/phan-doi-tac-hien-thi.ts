@@ -185,6 +185,17 @@ export const chuNhaCungCap = (nc: { tyLeMua: string; giaVon: number }, dinhDang:
 
 export type DongDoiTac = ThuongMaiDoiTacDto["dong"][number];
 
+/** ADR-0251 Q1.2: dòng tổng của khối «Phần đối tác» (văn phòng). Khối «Hoa hồng của bạn» (Đối tác) dùng `NHAN_TRA_CONG_TY` của src/shared/tinh-thu-hien-thi.ts. */
+export const NHAN_DOI_TAC_TRA_CONG_TY = "Đối tác trả Công ty";
+/**
+ * ADR-0251 Q1.2: khối đối tác của trang đơn thêm dòng «Phí đưa đón» và dòng tổng trả Công ty KHI đơn là đơn phí bên đặt trả (cờ `phiBenDatTra` máy chủ tính) VÀ có dòng phí.
+ * Đơn luật cũ (phí nằm trong tổng của khách) và đơn không đưa đón: khối giữ y như cũ. Cùng cờ đó, thẻ tiền của khách bỏ khối phí (`phiRoiTheTien`).
+ */
+export const hienPhiBenDat = (order: { phiBenDatTra: boolean; phiDuaDon: { dong: readonly unknown[] } | null }): boolean => order.phiBenDatTra && (order.phiDuaDon?.dong.length ?? 0) > 0;
+/** Ô số trả Công ty: null mà giá đại lý còn thiếu ⇒ «Chưa đủ mức» (cùng chữ ô tổng); null vì phí của đơn nháp chưa tính được ⇒ «—» (thẻ tiền đã nói lượt nào thiếu). */
+export const chuTraCongTy = (d: { traCongTy: number | null; tong: { giaDaiLy: number | null } }, dinhDang: (n: number) => string): string =>
+  d.traCongTy !== null ? dinhDang(d.traCongTy) : d.tong.giaDaiLy === null ? "Chưa đủ mức" : "—";
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // Bảng trượt "Ghi mức tay"
 

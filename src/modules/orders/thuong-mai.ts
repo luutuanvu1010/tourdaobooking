@@ -2,6 +2,7 @@
 // Không nhập `../pricing` bằng giá trị (index.ts của nó kéo `../audit` không đuôi — node không giải được): phép tính tiền dòng ở src/shared/hoa-hong-dong.ts (pricing tái xuất).
 import type { ThuongMaiDongVanPhong, ThuongMaiResponse } from "../../shared/contracts.ts";
 import { dongVuotThanhTien, hoaHongTinhTran, tinhDongDoiTac, type BanChup, type LyDoThieu, type MucTheoLoai } from "../../shared/hoa-hong-dong.ts";
+import { soTraCongTy } from "../../shared/phi-ben-dat.ts";
 import { NHAN_LY_DO_THIEU, nhanDong, nhanMuc, nhanTyLeBp } from "../../shared/so-dai-ly-nhan.ts";
 import { MOI_KHACH_TOI_DA } from "../../shared/so-dai-ly-nhap.ts"; // trần «Số tiền mỗi khách»: MỘT hằng cho giao diện và máy chủ (Task 14, nợ (a))
 import { hasLongDigitRun, maskLongDigits, PHONE_IN_TEXT_MESSAGE } from "../../shared/text-guards.ts";
@@ -77,6 +78,8 @@ export interface PhanThuongMai {
   /** ADR-0251 Q1.2: phần `phiDon` nằm TRONG phải thu của khách (`phiTrongPhaiThu`): = `phiDon` ở đơn luật cũ, 0 ở đơn phí bên đặt trả. Billing cộng SỐ NÀY (không phải `phiDon`) vào `gross`
    *  để gross − phải thu = giảm giá hiệu lực (ADR-0079 sửa bởi ADR-0251). Không vào DTO thương mại. */
   phiTrongPhaiThu: number;
+  /** ADR-0251 Q1.2: đơn nháp còn lượt đón chưa tính được phí (`phiDuaDon.thieu` khác rỗng) ⇒ «Bạn trả Công ty» chưa biết (null), không cộng nửa vời. Đơn đã xác nhận: false. */
+  phiThieu: boolean;
   /** Mã dịch vụ mà bản chụp hiện hành là bản GHI TAY (cột `source = 'MANUAL'`); vắng = không dòng nào. */
   ghiTay?: ReadonlySet<string>;
 }
@@ -159,6 +162,9 @@ export function dungThuongMai(v: { laDoiTac: boolean; xemNguoiBan: boolean } & P
     hoaHong: conThieu ? null : dong.reduce((s, d) => s + (d.t.hoaHong ?? 0), 0),
     giaDaiLy: conThieu ? null : dong.reduce((s, d) => s + (d.t.giaDaiLy ?? 0), 0),
   };
+  // ADR-0251 Q1.2: phí hiện hành và số trả Công ty (một công thức `soTraCongTy`, cùng số Phiếu công nợ); giao diện chỉ vẽ với đơn phí bên đặt trả. Phí không vào hoa hồng.
+  const phiDon = v.phiDon;
+  const traCongTy = soTraCongTy(tong.giaDaiLy, v.phiThieu ? null : v.phiDon);
   if (v.laDoiTac) {
     return {
       doiTac: {
@@ -166,6 +172,8 @@ export function dungThuongMai(v: { laDoiTac: boolean; xemNguoiBan: boolean } & P
         choCongTyCaiMuc: conThieu,
         dong: dong.map((d) => ({ serviceId: d.dv.id, ten: d.dv.name, thanhTien: d.dv.thanhTien, hoaHong: d.t.hoaHong, giaDaiLy: d.t.giaDaiLy })),
         tong,
+        phiDon,
+        traCongTy,
       },
     };
   }
@@ -190,6 +198,8 @@ export function dungThuongMai(v: { laDoiTac: boolean; xemNguoiBan: boolean } & P
         return d;
       }),
       tong,
+      phiDon,
+      traCongTy,
     },
   };
 }

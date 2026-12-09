@@ -1526,7 +1526,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   // ---- Phí đưa đón trên đơn (kế hoạch Phí đưa đón Đợt C, Task 6) ----
   KN({
     ten: "Phí đưa đón",
-    giaiNghia: "Tiền đón và đưa khách của một lượt đưa đón, do Nền tảng tự tính (ADR-0218, 18/11/2026). Thứ tự: văn phòng đã «Đổi phí» thì lấy số đó; không thì nếu có chương trình miễn phí khớp thì 0 đồng; không thì lấy giá gốc trên Sheet trừ mức giảm theo cấp đại lý (đi chung, nhân số khách trả tiền) hoặc giá gốc xe riêng nhân 1 chuyến. Từ ngày bắt đầu áp, mỗi lượt đón có một dòng phí trên đơn; tạm tính gồm cả phí. Giảm giá của đơn không trừ vào phí, phí không tính hoa hồng, và phí nằm trong phần của Tour Đảo trên biên nhận. Biên nhận gửi khách lẻ cộng phí vào giá dịch vụ (xem «Hiện riêng phí đưa đón trên biên nhận khách lẻ»).",
+    giaiNghia: "Tiền đón và đưa khách của một lượt đưa đón, do Nền tảng tự tính (ADR-0218, 18/11/2026). Thứ tự: văn phòng đã «Đổi phí» thì lấy số đó; không thì nếu có chương trình miễn phí khớp thì 0 đồng; không thì lấy giá gốc trên Sheet trừ mức giảm theo cấp đại lý (đi chung, nhân số khách trả tiền) hoặc giá gốc xe riêng nhân 1 chuyến. Từ ngày bắt đầu áp, mỗi lượt đón có một dòng phí trên đơn; tạm tính gồm cả phí, trừ đơn có đối tác đứng tên xác nhận từ bản ADR-0251: ở đơn đó phí không nằm trong tạm tính, tổng và giấy gửi khách mà là khoản đối tác trả Công ty (dòng «Phí đưa đón» trên sổ, hiện ở khối «Phần đối tác» / «Hoa hồng của bạn»). Giảm giá của đơn không trừ vào phí, phí không tính hoa hồng, và phí nằm trong phần của Tour Đảo trên biên nhận. Biên nhận gửi khách lẻ cộng phí vào giá dịch vụ (xem «Hiện riêng phí đưa đón trên biên nhận khách lẻ»).",
     khacVoi: "Không phải tiền dịch vụ. Lúc xác nhận Nền tảng chụp lại số, giá gốc, cấp, mức giảm, chương trình, lý do đổi nên sau đó không đổi khi Sheet, cấp hay chương trình đổi. Ô giá gốc trên Sheet để trống thì đơn không xác nhận được, không bao giờ tự tính 0 đồng. Danh sách mức, «Số khác» và bảng mức theo khu vực của ADR-0214 / Đợt C không còn dùng cho đơn mới.",
     chuDaLoai: [],
     maNoiBo: ["line_kind = TRANSFER_FEE", "OrderDto.phiDuaDon", "LegInput.doiPhi", "order_item.fee_calc_source", "tinhPhiDonGiaGoc"],
@@ -1536,7 +1536,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "tiền dịch vụ",
     giaiNghia: "Tổng tiền các dòng dịch vụ của đơn, chưa gồm phí đưa đón. Giảm giá của đơn tối đa bằng số này.",
-    khacVoi: "Khác «Tạm tính»: tạm tính trên đơn và biên nhận gồm cả phí đưa đón; tiền dịch vụ thì không. (Tạm tính xem trước trên biểu mẫu lập đơn chỉ có tiền dịch vụ vì phí tính khi lưu.)",
+    khacVoi: "Khác «Tạm tính»: tạm tính trên đơn và biên nhận gồm cả phí đưa đón (trừ đơn phí do đối tác trả Công ty theo ADR-0251, ở đó tạm tính bằng tiền dịch vụ); tiền dịch vụ thì không. (Tạm tính xem trước trên biểu mẫu lập đơn chỉ có tiền dịch vụ vì phí tính khi lưu.)",
     chuDaLoai: [],
     maNoiBo: ["CAU_GIAM_GIA_VUOT_TIEN_DICH_VU", "validateOrder"],
     trangThai: "da-chot",
@@ -1581,10 +1581,10 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Hiện riêng phí đưa đón trên biên nhận khách lẻ",
-    giaiNghia: "Công tắc của Quản trị hệ thống. Mặc định tắt: biên nhận gửi khách lẻ cộng phí đưa đón vào giá dịch vụ và không in dòng «Phí đưa đón». Bật thì in dòng phí riêng như trước. Chỉ đổi cách in, tiền không đổi.",
+    giaiNghia: "Công tắc của Quản trị hệ thống. Mặc định tắt: biên nhận gửi khách lẻ cộng phí đưa đón vào giá dịch vụ và không in dòng «Phí đưa đón». Bật thì in dòng phí riêng như trước. Chỉ đổi cách in, tiền không đổi. Từ ADR-0251 công tắc chỉ còn tác dụng với đơn mà phí nằm trong tổng của khách; khối công tắc ghi «Chỉ áp cho đơn xác nhận trước khi phí đưa đón chuyển sang phía đối tác.».",
     khacVoi: "Không áp cho biên nhận mẫu đối tác, trang đơn của văn phòng, phiếu công nợ và sổ sách: ở đó phí vẫn là dòng riêng. Dịch vụ do nhà cung cấp khác bán: phí đưa đón là tiền của Tour Đảo nên vẫn in một dòng «<tên dịch vụ> — đưa đón» ở phần Tour Đảo.",
     chuDaLoai: [],
-    maNoiBo: ["ord_receipt_fee_display_policy", "hienRiengPhiDonBienNhan"],
+    maNoiBo: ["ord_receipt_fee_display_policy", "hienRiengPhiDonBienNhan", "CAU_CHI_DON_CU"],
     trangThai: "cho-chon",
     chuChon: "người thi công đặt 2026-11-18 (ADR-0218 Đợt 1, tên khuyến nghị của kế hoạch), chờ chủ chọn",
   }),
@@ -1727,12 +1727,22 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Bạn trả Công ty",
-    giaiNghia: "Dòng cuối của khối «Hoa hồng của bạn (dự kiến)»: số tài khoản Đối tác sẽ trả Tour Đảo cho đơn, bằng tổng giá đại lý cộng phí đưa đón dự kiến — cùng cách tính với «Phiếu công nợ với Tour Đảo» (phiếu có sau khi đơn được xác nhận). Không cộng nửa vời: còn dịch vụ chưa có mức thì hiện «Chờ Công ty cài mức»; phí chưa tính được thì hiện «Chưa tính được, sẽ tính khi gửi.».",
+    giaiNghia: "Dòng cuối của khối «Hoa hồng của bạn (dự kiến)» ở màn Tạo đơn, và (ADR-0251) dòng cuối của khối «Hoa hồng của bạn» ở trang Chi tiết đơn khi phí đưa đón do đối tác trả Công ty: số tài khoản Đối tác sẽ trả Tour Đảo cho đơn, bằng tổng giá đại lý cộng phí đưa đón dự kiến — cùng cách tính với «Phiếu công nợ với Tour Đảo» (phiếu có sau khi đơn được xác nhận). Không cộng nửa vời: còn dịch vụ chưa có mức thì hiện «Chờ Công ty cài mức»; phí chưa tính được thì hiện «Chưa tính được, sẽ tính khi gửi.».",
     khacVoi: "Khác «Thành tiền» (tổng giá bán lẻ của các dịch vụ) và khác «Tổng giá đại lý» ở trang Chi tiết đơn (chưa gồm phí đưa đón).",
     chuDaLoai: [],
-    maNoiBo: ["NHAN_TRA_CONG_TY", "TinhThuHoaHongResponse.traCongTy"],
+    maNoiBo: ["NHAN_TRA_CONG_TY", "TinhThuHoaHongResponse.traCongTy", "PhanPhiThuongMai.traCongTy", "soTraCongTy"],
     trangThai: "da-chot",
     chuChon: "2026-12-08 (ADR-0243 mục «Chữ trên màn»; chủ dự án duyệt văn bản ADR-0243, nguyên văn «duyệt và thi công»; không chọn riêng từng chữ)",
+  }),
+  // ---- Phí đưa đón do đối tác trả Công ty (ADR-0251, bản 4 Task 6): chữ nêu nguyên văn ở Q1.2, Q1.7 của ADR; chủ dự án duyệt văn bản 2026-12-09, không chọn riêng từng chữ ----
+  KN({
+    ten: "Đối tác trả Công ty",
+    giaiNghia: "Dòng cuối của khối «Phần đối tác» (văn phòng xem) ở trang Chi tiết đơn khi phí đưa đón do đối tác trả Công ty (ADR-0251): bằng tổng giá đại lý cộng phí đưa đón của đơn, cùng số «Phiếu công nợ với Tour Đảo». Dòng ngay trên là «Phí đưa đón». Còn dịch vụ thiếu mức thì hiện «Chưa đủ mức».",
+    khacVoi: "Cùng số với «Bạn trả Công ty» (tên đối tác thấy ở khối «Hoa hồng của bạn»). Khác «Tổng giá đại lý» (chưa gồm phí đưa đón). Đơn mà phí nằm trong tổng của khách không có dòng này.",
+    chuDaLoai: [],
+    maNoiBo: ["NHAN_DOI_TAC_TRA_CONG_TY", "PhanPhiThuongMai.traCongTy", "hienPhiBenDat"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-09 (ADR-0251 Q1.2; chủ dự án duyệt văn bản ADR-0251, nguyên văn «ok»; không chọn riêng từng chữ)",
   }),
 ];
 

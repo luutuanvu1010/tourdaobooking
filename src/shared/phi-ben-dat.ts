@@ -23,3 +23,10 @@ export const dauKhiXacNhan = (benDatLaDoiTac: boolean): 0 | 1 => (benDatLaDoiTac
 
 /** Đọc cột dấu từ CSDL (INTEGER | NULL) về kiểu chặt; giá trị lạ coi như luật cũ (0) — CHECK của cột đã chặn ở CSDL. */
 export const docDau = (v: unknown): 0 | 1 | null => (v === null || v === undefined ? null : Number(v) === 1 ? 1 : 0);
+
+/**
+ * Số bên đặt trả Công ty cho một đơn = tổng giá đại lý + phí đưa đón (ADR-0243 Đ3; ADR-0251 Q1.2) — MỘT công thức cho tính thử trước khi gửi (`TinhThuHoaHongResponse.traCongTy`)
+ * và khối đối tác của trang đơn (`PhanPhiThuongMai.traCongTy`); cùng số «Phiếu công nợ với Tour Đảo» (`tong` của `ghepGiaDaiLy`). Không cộng nửa vời: giá đại lý còn thiếu mức
+ * (null) hoặc phí chưa tính được (null) ⇒ null.
+ */
+export const soTraCongTy = (giaDaiLy: number | null, phi: number | null): number | null => (giaDaiLy === null || phi === null ? null : giaDaiLy + phi);

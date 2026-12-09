@@ -1125,7 +1125,7 @@ export async function phanThuongMaiCuaDon(db: D1Database, orderId: string): Prom
   const ids = chup.flatMap((c) => [c.beneficiaryPartyId, ...(c.cungUng.status === "SET" ? [c.cungUng.sellerPartyId] : [])]).filter((x): x is string => x !== null);
   // Đợt C, Task 5: Σ phí đưa đón HIỆN HÀNH (`loadOrderView` đã tính lại theo số khách mới) — không vào hoa hồng (`dichVu` chỉ dòng dịch vụ), chỉ để billing cộng vào thành tiền trước giảm.
   const phiDon = (don.phiDuaDon?.dong ?? []).reduce((t, d) => t + d.lineTotal, 0);
-  return { duKien, chuaChup, chup, dichVu, ten: await tenHoSo(db, ids), congTyChuId: cty?.partyId ?? null, giamGiaHieuLuc: don.giamGiaHieuLuc, phiDon, phiTrongPhaiThu: phiTrongPhaiThuTheoCo(don.phiBenDatTra, phiDon), ghiTay };
+  return { duKien, chuaChup, chup, dichVu, ten: await tenHoSo(db, ids), congTyChuId: cty?.partyId ?? null, giamGiaHieuLuc: don.giamGiaHieuLuc, phiDon, phiTrongPhaiThu: phiTrongPhaiThuTheoCo(don.phiBenDatTra, phiDon), phiThieu: (don.phiDuaDon?.thieu.length ?? 0) > 0, ghiTay };
 }
 
 /** Bán hàng người lập đã mời trên đơn NHÁP, kiểm lại hôm nay (mất quyền / ngưng ⇒ null). Chỉ gọi sau cổng «người lập». */
@@ -1343,7 +1343,7 @@ export const ordersModule: AppModule = {
       });
       if (che !== "doiTac") return NOT_FOUND();
       const phi = await tinhPhiNhap(env.DB, dichVuNhapChoPhi(services), { bookerPartyId: benDat, doiTay: doiTayTheoThan(services, new Map(), staff.id), ngay });
-      const tm = dungThuongMai({ laDoiTac: true, xemNguoiBan: false, duKien: true, chuaChup: false, chup, dichVu, ten: new Map(), congTyChuId: null, giamGiaHieuLuc: 0, phiDon: 0, phiTrongPhaiThu: 0 });
+      const tm = dungThuongMai({ laDoiTac: true, xemNguoiBan: false, duKien: true, chuaChup: false, chup, dichVu, ten: new Map(), congTyChuId: null, giamGiaHieuLuc: 0, phiDon: 0, phiTrongPhaiThu: 0, phiThieu: false }); // phí và số trả Công ty của màn tính thử do `dungTinhThu` tính (DTO dòng + tổng, không đọc hai trường phí)
       if (!("doiTac" in tm)) return NOT_FOUND();
       return json(dungTinhThu({ doiTac: tm.doiTac, phi }) satisfies TinhThuHoaHongResponse);
     }),

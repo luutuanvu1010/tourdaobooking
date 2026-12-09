@@ -164,3 +164,6 @@ export function dongPhiTrenDon(p: PhiDuaDonCuaDonDto, tien: (n: number) => strin
   }
   return { tieuDe: tenKhoiPhiDon(p.duKien), dong, thieu };
 }
+
+/** ADR-0251 Q1.7: câu ở khối công tắc «Hiện riêng phí đưa đón trên biên nhận khách lẻ» — công tắc chỉ còn tác dụng với đơn luật cũ (dấu 0). Nguyên văn ADR. */
+export const CAU_CHI_DON_CU = "Chỉ áp cho đơn xác nhận trước khi phí đưa đón chuyển sang phía đối tác.";
