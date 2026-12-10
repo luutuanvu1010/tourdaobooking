@@ -20,7 +20,7 @@ Mọi tài khoản đang hoạt động giờ tự thêm hoặc đổi email đ�
 | 7 Sai bằng email khoá cả bằng số; Mở khoá, đăng nhập đúng gỡ cả hai | `src/modules/auth/dang-nhap-email.test.ts`; thêm bài gỡ khoá ở đặt lại PIN, Face ID, đổi PIN | đạt |
 | 8 Đổi email: thư báo tới email cũ; nhật ký không chứa địa chỉ; không bảng nào chứa mã hay địa chỉ thô | bài route có bộ gửi giả; `hang-du-lieu`, `nhat-ky-hang` | đạt |
 | 9 Xoá dữ liệu cá nhân, xoá tài khoản: cột về rỗng, email dùng lại được | bài parties, bài Thùng rác tài khoản | đạt |
-| 10 Bộ kiểm đủ: npm test, typecheck, build:web, e2e, đo khung | chạy một lần trên mã đã gộp bản chính | CHƯA CHẠY — chờ máy rảnh sau 3.91 |
+| 10 Bộ kiểm đủ: npm test, typecheck, build:web, e2e, đo khung | chủ 10/12 «không cần kiểm nữa, chạy luôn»: không chạy đủ bộ trên máy; bộ kiểm đủ chạy trên GitHub trong lệnh nhập | trên máy: typecheck 0 lỗi, build:web đạt, 660 bài rào và đếm sau khi gộp 3.90 đạt; e2e chỉ chạy kịch bản `email-dang-nhap` (5/5); đo khung chưa chạy |
 
 Người kiểm độc lập (chỉ đọc, lần lưu `7b0bad89f`): **ĐẠT**, không có lỗ mức cao. Sáu phép sửa cố ý của kế hoạch đều bị bài kiểm chặn đúng chỗ. Ba điểm nhỏ người kiểm nêu đã sửa ở `ee61a8727`. Người chấm giao diện: không có lỗi chặn hay nặng; năm điểm nhỏ đã sửa cùng lần lưu đó.
 
@@ -34,6 +34,6 @@ Rào được nới, đúng ba rào chủ cho: hai route ở `cua_ghi`; trần g
 - Mọi chữ mới (tên khối, nút, câu báo, hai thư, nhãn nhật ký «Đặt email đăng nhập») đang chờ chủ chọn.
 
 ## 5. Phát hành
-- Phiên bản 3.92 (sau 3.91 «Điểm đến» bản 2). Có migration `0229` (thêm bảng mã) và đổi bộ chống dò PIN, nên **cần triển khai, có bật bảo trì**.
+- Phiên bản 3.91, nhập ngay sau 3.90 theo lệnh chủ (vượt «Điểm đến» bản 2, bản đó đổi số khi gộp). Có migration `0229` (thêm bảng mã) và đổi bộ chống dò PIN, nên **cần triển khai, có bật bảo trì**.
 - Lệnh nhập và lệnh triển khai do phiên điều phối «Đơn giản hóa quy trình đăng ký» đưa chủ.
 - Sau triển khai không có bước tay bắt buộc. Không cần bí mật mới (dùng lại `SESSION_SECRET`).
