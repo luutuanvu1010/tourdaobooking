@@ -8,7 +8,7 @@ import {
   PASSKEY_ERRORS, checkPasskeyAssertion, clearChallengeCookie, countActivePasskeys, deviceLabel, endAllSessionsIfSuspendedStatement, endAllSessionsStatement,
   demSietTheoTap, docChinhSachPhien, docTapNhieuMay, endOneSessionStatement, laLoiChinhSachCu, luuChinhSachStatements, sietTheoTapStatements, endOtherSessionsStatement, exemptionChangeStatements, getSession, listMySessions, listSessions, toSessionDto, firstUserHandle, insertPasskeyStatement, issuePasskeyChallenge, limitChallenge, listActivePasskeys, lockedPhones, logPasskeyRejected,
   markSessionReissuedStatement, passkeyRp, readPasskeyChallenge, revokeAllPasskeysIfSuspendedStatement, reissueSessionCookie, revokeAllPasskeysStatement,
-  revokePasskeyStatement, toPasskeyDto, unlockPhone, verifyPinThrottled, verifyRegistration,
+  revokePasskeyStatement, toPasskeyDto, verifyPinThrottled, verifyRegistration,
   MFA_UNAVAILABLE, allowedFactors, daBatHaiLop, batTotpStatements, boMaDuPhongMoi, goYeuToStatements, isInternal, khopKhoaMoi, kiemMaHienCo, mayTinSong, mfaBanner, moiKhoaTotp,
   quenMayStatement, quenMoiMayStatement, recoveryCountLeft, yeuToSong, lockedMfaStaffIds, factorKindsByStaff, tatHaiLopStatements, trustedRevokeAllIfSuspendedStatement, unlockLoginStatements,
   trustedRevokeOfSessionStatement, trustedRevokeOnEmailLossStatement, trustedRevokeOnPinStatement,
@@ -398,6 +398,7 @@ export const accountsModule: AppModule = {
         endOtherSessionsStatement(env.DB, staff.id, sessionId, "doi_pin", at, staff.id), // ADR-0075 điều 5: máy khác bị đăng xuất trong cùng lô
         markSessionReissuedStatement(env.DB, sessionId, at, staff.id),
         trustedRevokeOnPinStatement(env.DB, staff.id, "doi_pin", at, staff.id), // đặc tả hai lớp §6.3: mọi máy được tin bị thu hồi
+        ...(await unlockLoginStatements(env, staff)), // ADR-0259 Đ3: đổi PIN gỡ khoá theo số, theo email đăng nhập và lớp hai (hàm dùng chung)
       ]);
       // BẢNG TIN (KN-2): PIN vừa đổi — đóng các kết nối cũ của chính tài khoản này (thiết bị khác sẽ phải đăng nhập lại rồi mới nối lại được).
       dongBangTin({ staffId: staff.id, tatThongBao: true });
@@ -593,7 +594,7 @@ export const accountsModule: AppModule = {
         markSessionReissuedStatement(env.DB, sessionId, at, staff.id),
         trustedRevokeOnPinStatement(env.DB, staff.id, "doi_pin", at, staff.id), // đặc tả hai lớp §6.3
       ]);
-      await unlockPhone(env.DB, staff.phone); // chủ quyết 2026-09-23: có PIN mới thì gỡ khoá "sai PIN quá nhiều", như admin reset-pin
+      await env.DB.batch(await unlockLoginStatements(env, staff)); // chủ quyết 2026-09-23: có PIN mới thì gỡ khoá "sai PIN quá nhiều", như admin reset-pin (ADR-0259 Đ3: số, email, lớp hai)
       dongBangTin({ staffId: staff.id, tatThongBao: true }); // BẢNG TIN (KN-2): PIN vừa đổi.
       const res = json({ ok: true }, 200, { "set-cookie": await reissueSessionCookie(request, env, staff.id, sessionId, now) });
       res.headers.append("set-cookie", clearChallengeCookie(request));
@@ -1032,7 +1033,7 @@ export const accountsModule: AppModule = {
         endAllSessionsStatement(db, t.id, "dat_lai_pin", at, ctx.staff.id), // ADR-0075 điều 4: mọi máy của tài khoản bị đăng xuất trong cùng lô
         trustedRevokeOnPinStatement(db, t.id, "dat_lai_pin", at, ctx.staff.id), // đặc tả hai lớp §6.3: mọi máy được tin bị thu hồi
       ]);
-      await unlockPhone(db, t.phone);
+      await db.batch(await unlockLoginStatements(ctx.env, t)); // ADR-0259 Đ3: gỡ khoá theo số, theo email đăng nhập và lớp hai
       ctx.dongBangTin({ staffId: t.id, tatThongBao: true }); // BẢNG TIN (KN-2): PIN vừa được đặt lại.
       return json({ staff: await one(db, t.id), pin } satisfies StaffWithPinResponse);
     }),
@@ -1073,7 +1074,7 @@ export const accountsModule: AppModule = {
       if (await ctx.chuaKichHoat(t.id)) return CHUA_KICH_HOAT(); // ADR-0207 Đ7: TRƯỚC mọi ghi
       // Kế hoạch Task 6, nhóm (c): gỡ CẢ khoá sai PIN lẫn khoá sai mã bước hai (`mfa:<id>`), cùng phạm vi quyền như cũ. MỘT lô, nhật ký TRƯỚC (vòng sửa 1 lát H-4, I-3):
       // nhật ký hỏng thì lô hỏng cả, không có chuyện đã mở khoá mà thiếu dòng `login_unlocked` (tầng CUA_SO_30 của lính gác ADR-0125 đ5).
-      await db.batch([adminAudit(db, ctx.staff.id, "login_unlocked", t.id), ...unlockLoginStatements(db, t.phone, t.id)]);
+      await db.batch([adminAudit(db, ctx.staff.id, "login_unlocked", t.id), ...(await unlockLoginStatements(ctx.env, t))]); // ADR-0259 Đ3: + khoá theo email
       return json({ ok: true });
     }),
 
