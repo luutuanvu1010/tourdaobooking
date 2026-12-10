@@ -1,6 +1,9 @@
 # ADR-0259 — Mọi tài khoản tự thêm email đăng nhập bằng mã gửi qua email
 
-- **Trạng thái:** **proposed** 2026-12-10. AI soạn và không tự duyệt (Hiến pháp N3). Chủ duyệt bằng cách gõ đúng câu: *«Duyệt ADR-0259, câu 1 chọn a; cho nới ba rào theo mục Hệ quả; cho phép xây trên HC-5.19.»* (Nếu chọn b ở câu 1 thì thay chữ «a».)
+- **Trạng thái:** **accepted** 2026-12-10. Chủ dự án gõ trong khung trò chuyện của phiên lập kế hoạch («Thiết kế lại trang đăng ký Tour đảo»), nguyên văn đúng câu duyệt mẫu: *«Duyệt ADR-0259, câu 1 chọn a; cho nới ba rào theo mục Hệ quả; cho phép xây trên HC-5.19.»*
+  - Trước câu duyệt, chủ đọc các ý chính trên một phiếu, mỗi ý một dòng. Chủ chọn «Đồng ý» cho các ý 1–9, 11 và 13, chọn «a» ở câu 1, và nhận tự xem chính sách riêng tư (ý 14).
+  - Ý 12, cách hiểu Hiến chương 5.23 ở Đ5, chủ không chọn trên phiếu. AI báo chủ rằng gõ câu duyệt là đồng ý luôn cách hiểu này; sau đó chủ gõ câu duyệt.
+  - AI soạn, không tự duyệt (Hiến pháp N3); AI chỉ ghi lại dòng này. Lời cho phép xây trên HC-5.19 nằm ở `docs/quyen-hoan.json`, khoá `xay_tren_cho_phep_adr_0259`.
 - **Căn cứ:** sau khi 3.89 lên bản chạy thật, chủ báo «chưa đăng nhập bằng Email được». AI tìm ra nguyên nhân: theo ADR-0257 Đ6.1, chỉ lô máy tự mở tài khoản mới ghi email đăng nhập, mà công tắc «Mở tài khoản ngay» đang tắt, nên chưa tài khoản nào có email đăng nhập. AI đưa ba hướng A, B, C; chủ trả lời nguyên văn «a». Hướng A: ai cũng tự thêm được email đăng nhập ở trang «Tôi», bằng mã 6 số gửi tới email đó.
 - **Đã soát:** bản đầu ở lần lưu `4b220a6c8` đã qua hai người soát độc lập chỉ đọc. Một người đọc như người thi công, một người phản biện an ninh. Kết quả: không có lỗ mức Cao, có ba điểm Trung và mấy điểm sai về mã. Bản này đã sửa hết các điểm đó, nhưng **chưa ai soát lại bản sửa**.
 - **Thay một phần ADR-0257:**
