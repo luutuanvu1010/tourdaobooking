@@ -41,7 +41,7 @@ export interface StaffProfile {
    */
   thanhDuoi?: string[];
   /**
-   * ADR-0257 Đ6.3: email đăng nhập (chữ thường) — CHỈ tài khoản do máy mở có, chỉ trong hồ sơ của PHIÊN (`getActiveStaff`); trang Tôi hiện «Đăng nhập bằng: số … hoặc email …».
+   * ADR-0257 Đ6.3, ADR-0259: email đăng nhập (chữ thường) — tài khoản do máy mở, hoặc tài khoản đã tự thêm ở trang Tôi; chỉ trong hồ sơ của PHIÊN (`getActiveStaff`); trang Tôi hiện «Đăng nhập bằng: số … hoặc email …».
    * Vắng ⇒ tài khoản chỉ đăng nhập bằng số. Danh sách Quản lý tài khoản không mang trường này.
    */
   loginEmail?: string;
