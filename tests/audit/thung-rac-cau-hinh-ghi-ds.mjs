@@ -438,6 +438,8 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/account/pin-by-passkey": TAI_KHOAN,
   "POST /api/account/pin-by-passkey/options": TAI_KHOAN,
   "POST /api/auth/login": TAI_KHOAN,
+  "POST /api/auth/quen-pin/dat-pin": TAI_KHOAN, // ADR-0263
+  "POST /api/auth/quen-pin/gui-ma": TAI_KHOAN, // ADR-0263
   "POST /api/auth/logout": TAI_KHOAN,
   "POST /api/auth/mfa/email": TAI_KHOAN,
   "POST /api/auth/mfa/enroll/confirm": TAI_KHOAN,

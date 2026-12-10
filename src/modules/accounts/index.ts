@@ -385,7 +385,9 @@ export const accountsModule: AppModule = {
       return guiMaQuenPinRoute(ctx);
     }),
     route("POST", "/api/auth/quen-pin/dat-pin", "public", async (ctx) => {
-      return datPinQuenPinRoute(ctx);
+      const kq = await datPinQuenPinRoute(ctx);
+      if (kq.staffId) ctx.dongBangTin({ staffId: kq.staffId, tatThongBao: true }); // BẢNG TIN (KN-2): PIN vừa đổi — đóng kết nối cũ của tài khoản
+      return kq.res;
     }),
     // ---- Đổi PIN của chính mình -------------------------------------------------
     route("POST", "/api/account/change-pin", "staff", async ({ request, env, staff, sessionId, dongBangTin }) => {

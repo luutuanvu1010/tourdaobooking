@@ -231,6 +231,8 @@ export const DA_GAN_CONG_HO_SO = {
 
 export const MIEN_GHI_HO_SO = {
   "POST /api/auth/login": DANG_NHAP,
+  "POST /api/auth/quen-pin/dat-pin": DANG_NHAP, // ADR-0263: đặt PIN qua mã email — người chưa đăng nhập; tài khoản ở Thùng rác bị loại trong auth (cùng câu «mã không đúng»)
+  "POST /api/auth/quen-pin/gui-ma": DANG_NHAP, // ADR-0263: gửi mã — tài khoản ở Thùng rác không nhận mã (cùng câu như email lạ)
   "POST /api/auth/mfa/email": DANG_NHAP,
   "POST /api/auth/mfa/enroll/confirm": DANG_NHAP,
   "POST /api/auth/mfa/enroll/start": DANG_NHAP,

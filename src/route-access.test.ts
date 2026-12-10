@@ -136,6 +136,8 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/dang-ky/hau-kiem/cua-toi", access: "staff" },
   { method: "GET", path: "/api/bang-tin", access: "staff" }, // bắt tay WebSocket Bảng tin (ADR-0022) — mọi tài khoản đăng nhập; nhãn nhận tin tính ở máy chủ bằng can()
   { method: "POST", path: "/api/auth/login", access: "public" },
+  { method: "POST", path: "/api/auth/quen-pin/gui-ma", access: "public" }, // ADR-0263: «Quên mã PIN» — gửi mã tới email đăng nhập (cùng câu mọi ca)
+  { method: "POST", path: "/api/auth/quen-pin/dat-pin", access: "public" }, // ADR-0263: đặt PIN bằng mã; không cấp phiên
   { method: "POST", path: "/api/auth/logout", access: "public" },
   { method: "POST", path: "/api/auth/session-ended", access: "public" }, // lý do máy này vừa bị đăng xuất (ADR-0075) — chỉ trả khi chữ ký token đúng
   { method: "GET", path: "/api/auth/me", access: "staff" },
@@ -1027,6 +1029,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0253 Đ1 (phần ba bản 1 Task 1, 9/12/2026): + GET /api/diem-den (staff), GET /api/diem-den/quan, POST /api/diem-den, PUT /api/diem-den/:ma (admin; thân hỏi settings.ops) = 653.
   // ADR-0257 Đ4.2 (Task 6, 10/12/2026): + POST /api/dang-ky/hau-kiem/:id/{dat, bo-sung, ngung} (office), GET /api/dang-ky/hau-kiem/cua-toi (staff) = 657.
   // 2026-12-10 (ADR-0259 Task 4): + POST /api/account/email-dang-nhap/{gui-ma, xac-nhan} (staff, tự phục vụ) = 659.
-  assert.equal(actual.length, 659, "số route thực tế lệch 659 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 659,"SNAPSHOT phải có đúng 659 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // 2026-12-10 (ADR-0263): + POST /api/auth/quen-pin/{gui-ma, dat-pin} (public; module accounts; «Quên mã PIN») = 661.
+  assert.equal(actual.length, 661, "số route thực tế lệch 661 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 661,"SNAPSHOT phải có đúng 661 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

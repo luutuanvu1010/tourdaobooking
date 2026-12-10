@@ -31,7 +31,7 @@ const ENDS = /\b(endOtherSessionsStatement|endAllSessionsStatement|endAllSession
  * ngưng → gỡ Face ID → touchCredentialsStatement → endAllSessionsIfSuspendedStatement, khuôn lô ngưng của accounts) = 10. Chỗ mới TUÂN luật (1) (có câu kết thúc phiên trong cùng nhóm); chỉ
  * số đếm đổi.
  */
-const SO_CHO = 10; // chưa tính lời gọi `datPinKichHoatStatements` (đếm riêng bên dưới; Task 9 dựng route kích hoạt)
+const SO_CHO = 11; // ADR-0263: + lô đặt PIN qua mã email (accounts/quen-ma-pin-route.ts, endAllSessionsStatement cùng lô). Trước đó 10; chưa tính lời gọi `datPinKichHoatStatements` (đếm riêng bên dưới; Task 9 dựng route kích hoạt)
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

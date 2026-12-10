@@ -41,19 +41,22 @@ export async function guiMaQuenPinRoute({ request, env, exec }: Ctx<"public">): 
   return kq.kq === "qua-tran" ? QUA_TRAN(kq.retryAfterSeconds) : OK();
 }
 
-/** POST /api/auth/quen-pin/dat-pin */
-export async function datPinQuenPinRoute({ request, env, dongBangTin }: Ctx<"public">): Promise<Response> {
+/**
+ * POST /api/auth/quen-pin/dat-pin. Trả kèm `staffId` khi đã đặt PIN: lời gọi `dongBangTin` (đóng Bảng tin, tắt thông báo — ADR-0046) nằm ở thân route của accounts/index.ts để bài
+ * src/tat-thong-bao-dung-may.test.ts xếp loại được.
+ */
+export async function datPinQuenPinRoute({ request, env }: Ctx<"public">): Promise<{ res: Response; staffId?: string }> {
   const baoTri = await chanBaoTriCongKhai(env.DB);
-  if (baoTri) return baoTri;
+  if (baoTri) return { res: baoTri };
   const body = await readJson(request);
   const email = chuanHoaEmailMoi(body?.email);
-  if (!email) return error(400, "invalid_input", CAU_SAI_EMAIL);
+  if (!email) return { res: error(400, "invalid_input", CAU_SAI_EMAIL) };
   const loiPin = validateFreshPin(body?.pinMoi);
-  if (loiPin) return error(400, "invalid_input", loiPin);
-  if (body?.pinNhapLai !== body?.pinMoi) return error(400, "invalid_input", CAU_PIN_LECH);
+  if (loiPin) return { res: error(400, "invalid_input", loiPin) };
+  if (body?.pinNhapLai !== body?.pinMoi) return { res: error(400, "invalid_input", CAU_PIN_LECH) };
   const kq = await kiemMaQuenPin(env, email, body?.ma, diaChiMang(request));
-  if (kq.kq === "khoa") return QUA_TRAN(kq.retryAfterSeconds);
-  if (kq.kq === "sai") return error(401, "invalid_code", CAU_SAI_MA_QUEN_PIN);
+  if (kq.kq === "khoa") return { res: QUA_TRAN(kq.retryAfterSeconds) };
+  if (kq.kq === "sai") return { res: error(401, "invalid_code", CAU_SAI_MA_QUEN_PIN) };
   const tk = kq.taiKhoan;
   const now = Date.now(); // MỘT mốc: credentials_changed_at = now (lưới thu hồi mọi phiên, máy tin tạo trước), at = ISO của now
   const at = new Date(now).toISOString();
@@ -64,6 +67,5 @@ export async function datPinQuenPinRoute({ request, env, dongBangTin }: Ctx<"pub
     ...(await unlockLoginStatements(env, tk)), // ADR-0259 Đ3: gỡ khoá theo số, theo email đăng nhập, lớp hai
     auditStatement(env.DB, { staffId: tk.id, action: "pin_reset_by_email", at, targetType: "staff", targetId: tk.id }), // không email, không mã (Đ4)
   ]);
-  dongBangTin({ staffId: tk.id, tatThongBao: true }); // BẢNG TIN (KN-2): PIN vừa đổi — đóng kết nối cũ của tài khoản
-  return OK();
+  return { res: OK(), staffId: tk.id };
 }
