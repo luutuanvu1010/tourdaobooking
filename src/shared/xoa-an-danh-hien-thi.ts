@@ -2,7 +2,8 @@
 // không bao giờ lộ mã thô (DA_THUC_HIEN → "Đã thực hiện").
 
 /** Phần dữ liệu PHẢI giữ lại (đ4) — mã + nhãn, theo thứ tự hiện. Phiếu lưu danh sách MÃ lúc thực hiện (retained_codes) để chữ trả lời không đổi theo mã sau này.
- *  Hai mã động: TEN_HO_SO (khi giữ tên), SDT_DANG_NHAP (khi hồ sơ có tài khoản — đ9). */
+ *  Hai mã động: TEN_HO_SO (khi giữ tên), SDT_DANG_NHAP (khi hồ sơ có tài khoản — đ9).
+ *  Email ĐĂNG NHẬP không thuộc phần giữ lại: lô thực hiện gỡ về rỗng (ADR-0259 Đ6, câu 1 = a) — đừng thêm mã cho nó (bài src/email-dang-nhap-xoa.test.ts). */
 export const PHAN_GIU_LAI: readonly { ma: string; nhan: string }[] = [
   { ma: "DON_BAN_CHUP", nhan: "Đơn hàng kèm bản chụp thông tin khách lúc lập đơn" },
   { ma: "HANH_KHACH", nhan: "Danh sách hành khách của chuyến, giữ tối thiểu 3 năm (chưa luật sư xác nhận)" },

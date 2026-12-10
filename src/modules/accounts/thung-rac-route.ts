@@ -12,7 +12,7 @@ import { auditStatement } from "../audit";
 import { endAllSessionsIfSuspendedStatement, revokeAllPasskeysIfSuspendedStatement, trustedRevokeAllIfSuspendedStatement } from "../auth";
 import {
   cauChenThungRacTaiKhoan, cauGacDangOThungRacTaiKhoan, cauKhoiPhucThungRacTaiKhoan, danhSachThungRacTaiKhoan, docChinhSachQuyenXoa, getStaffAccount, laKhongOThungRacTaiKhoan,
-  laVaDongMoThungRacTaiKhoan, quyenXoaSauKhoiPhuc, taiKhoanTrongThungRac, touchCredentialsStatement, updateStaffStatement, type StaffAccount,
+  laVaDongMoThungRacTaiKhoan, quyenXoaSauKhoiPhuc, taiKhoanTrongThungRac, touchCredentialsStatement, updateStaffStatement, goEmailDangNhapStatements, type StaffAccount,
 } from "../staff";
 import type { ThungRacTaiKhoanResponse } from "../../shared/contracts";
 import { UUID_RE, error, json, readJson } from "../../shared/http";
@@ -79,6 +79,7 @@ export const thungRacTaiKhoanRoutes = (dep: PhuThuocThungRacTaiKhoan) => [
         cauChenThungRacTaiKhoan(env.DB, { staffId: id, at, by: staff.id, lyDo }),
         ...(hoSo ? [hoSo] : []),
         updateStaffStatement(env.DB, id, { active: false }, false),
+        ...goEmailDangNhapStatements(env.DB, id), // ADR-0259 Đ6 (câu 1 = a): gỡ email đăng nhập về rỗng trong lô; Khôi phục không trả lại (người dùng thêm lại)
         revokeAllPasskeysIfSuspendedStatement(env.DB, id, at, staff.id),
         touchCredentialsStatement(env.DB, id, Date.parse(at), true),
         endAllSessionsIfSuspendedStatement(env.DB, id, at, staff.id),

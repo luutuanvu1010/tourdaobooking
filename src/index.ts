@@ -46,7 +46,7 @@ import { cauGacDiaDiemOrders, demVuongDiaDiemOrders, cauGacDichVuOrders, cauGacD
 import { maHoacNhanDaXoa } from "./shared/thung-rac";
 import { vuongTuDem, type MaVuongXoa, type VuongXoa } from "./shared/thung-rac-ho-so";
 import type { LoaiCauHinhXoa } from "./shared/thung-rac-cau-hinh";
-import { accountOfParty, cauGacHoSoChuaCoTaiKhoan, cauGacTaiKhoan, demQuyenCuoi, createAccountOnPartyStatements, createPartnerAccountOnPartyStatements, getStaffAccount, getStaffAccountOfParty, listStaffAccounts, nhanNhanVienTheoId, soDangNhapTheoHoSo, taiKhoanChoXacMinh, taiKhoanTrongThungRac } from "./modules/staff";
+import { accountOfParty, cauGacHoSoChuaCoTaiKhoan, cauGacTaiKhoan, demQuyenCuoi, createAccountOnPartyStatements, createPartnerAccountOnPartyStatements, getStaffAccount, getStaffAccountOfParty, goEmailDangNhapStatements, listStaffAccounts, nhanNhanVienTheoId, soDangNhapTheoHoSo, taiKhoanChoXacMinh, taiKhoanTrongThungRac } from "./modules/staff";
 import { dayGoCua, dayGoCuaDoi, dongChuyenTheoId, tatMayCuaCacPhienStatement, tatMayCuaPhienStatement, tatMayStatement, tatMayTruPhienStatement, thongbaoModule } from "./modules/thongbao";
 import { troLyModule } from "./modules/tro-ly";
 import { cauGacDiaDiemVanChuyen, cauGacXe, demVuongDiaDiemVanChuyen, demVuongXe, giayToXeTrongThungRac, maGiayToXeDaXoa, maXeDaXoa, xeTrongThungRac, cauChanXoaKhachTrenChuyen, cauGacXeChuyenCuaTap, chuyenChoTinTheoId, demXeChuyenCuaTap, dongBoChuyenChoDon, mocToiThieuHienHanh, nguongHetHanHienHanh, soKhachTrenChuyenChuaXong, suKienTheoYeuCau, taiXeLaiChang, vanChuyenModule, viecXeCuaNguoi } from "./modules/van-chuyen";
@@ -672,6 +672,8 @@ const APP_OPTIONS: AppOptions = {
     luotThuBo: (env, ids) => clearAttempts(env.DB, null, ids),
     // ẨN DANH SỔ PHIÊN (ADR-0126 đ8): parties không import auth / accounts không import parties — gốc lắp ráp tiêm câu của auth và số ngày giữ (chính sách riêng tư) của parties.
     cauAnDanhPhien: (env, staffId, at, by) => anDanhPhienCuaTaiKhoanStatement(env.DB, staffId, at, by),
+    // EMAIL ĐĂNG NHẬP (ADR-0259 Đ6, câu 1 = a): parties không import staff — gốc lắp ráp tiêm câu gỡ email đăng nhập của staff vào lô Thực hiện phiếu xoá (khuôn cauAnDanhPhien).
+    cauGoEmailDangNhap: (env, staffId) => goEmailDangNhapStatements(env.DB, staffId),
     hanGiuPhienNgay: (env) => hanGiuPhienNgay(env.DB),
     // ẢNH BÀN GIAO (ADR-0232): anh-ban-giao không import van-chuyen / parties — gốc lắp ráp tiêm (khuôn isAssigned). Lô Thực hiện phiếu xoá của parties gộp câu
     // xoá ảnh đã đánh dấu (biến thể 7B, lính gác cùng lô), rồi xoá kho SAU lô.

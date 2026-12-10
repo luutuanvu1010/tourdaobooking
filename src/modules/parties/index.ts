@@ -1691,7 +1691,7 @@ export const partiesModule: AppModule = {
     // → MỘT lô: quyết (câu ĐẦU, lính gác) → nhật ký (changes() > 0) → tám câu ẩn danh (mỗi câu mang DA_THANG_XOA) → câu sổ phiên của auth. SAU lô: xoá kho R2 rồi chép bản ngoài D1 (5.16) — lỗi không làm
     // hỏng kết quả, để lại hàng "chờ xoá" / cờ bản ngoài thấy được và chạy lại ở …/chay-lai. Câu sổ phiên (do auth cấp) KHÔNG mang lính gác: lô thua cuộc đua thì sổ phiên vẫn bị làm rỗng IP / User-Agent
     // (chấp nhận có tên — việc làm rỗng tự lặp an toàn, không lộ thêm dữ liệu).
-    route("POST", "/api/parties/phieu-xoa/:pid/thuc-hien", "admin", async ({ request, env, staff, params, taiKhoanXacMinh, gopHoSo, cauAnDanhPhien, cauXoaAnhTheoPhieu, xoaKhoAnhTheoPhieu }) => {
+    route("POST", "/api/parties/phieu-xoa/:pid/thuc-hien", "admin", async ({ request, env, staff, params, taiKhoanXacMinh, gopHoSo, cauAnDanhPhien, cauGoEmailDangNhap, cauXoaAnhTheoPhieu, xoaKhoAnhTheoPhieu }) => {
       if (!can(staff, "admin.manage")) return ADMIN_ONLY();
       if (!can(staff, "party.erasure.process")) return ERASURE_FORBIDDEN();
       if ((await readJson(request))?.xacNhan !== true) return error(400, "invalid_input", "Cần xác nhận trước khi thực hiện.");
@@ -1709,6 +1709,9 @@ export const partiesModule: AppModule = {
       const at = new Date().toISOString();
       const cauPhien = chuPhieu ? cauAnDanhPhien(chuPhieu.id, at, staff.id) : null;
       if (chuPhieu && !cauPhien) return error(503, "erasure_unavailable", "Chưa thực hiện được: thiếu phần xoá thông tin máy đăng nhập. Hãy báo quản trị viên.");
+      // ADR-0259 Đ6 (câu 1 = a): email đăng nhập của tài khoản gắn hồ sơ về rỗng NGAY trong lô (câu của staff, gốc lắp ráp tiêm); thiếu câu ⇒ không thực hiện thiếu phần này.
+      const cauEmail = chuPhieu ? cauGoEmailDangNhap(chuPhieu.id) : null;
+      if (chuPhieu && !cauEmail) return error(503, "erasure_unavailable", "Chưa thực hiện được: thiếu phần xoá email đăng nhập. Hãy báo quản trị viên.");
       const giu = giuTen({ permissions: chuPhieu?.permissions ?? [], don: kl.don, soDongNo: kl.soNo });
       const dem = await demXemTruocXoa(env.DB, p.party_id);
       const lo = [
@@ -1720,6 +1723,7 @@ export const partiesModule: AppModule = {
         chanLoNeuThuaXoaStatement(env.DB, { id: p.id, actorId: staff.id, at }), // thua cuộc đua ⇒ trigger ABORT ⇒ D1 huỷ cả lô, câu sổ phiên của auth không chạy (vòng sửa 1, I-1)
         ...anDanhStatements(env.DB, { id: p.id, partyId: p.party_id, actorId: staff.id, at, homNay: vnToday(new Date(at)) }),
         ...(cauPhien ? [cauPhien] : []),
+        ...(cauEmail ?? []),
         // ADR-0232 Đ7 (biến thể 7B): Ảnh bàn giao đã đánh dấu vào phiếu này — câu CHƯA CHẠY của anh-ban-giao do gốc lắp ráp tiêm, có lính gác cùng lô (người + lúc quyết).
         ...cauXoaAnhTheoPhieu(p.id, at, staff.id),
       ];
