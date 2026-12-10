@@ -2319,12 +2319,12 @@ export const CHECKS = [
           AND EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = f.staff_id AND q.permission_code IN ('ADMIN', 'SUPER_ADMIN', 'ACCOUNTING', 'DATA_TRASH'))`,
     level: "fail",
   },
-  // R-STF-XOA-1 (ADR-0238 Đ2 «luật kéo theo», tiêu chí 3): tài khoản giữ «Quyền xoá» (dòng quyền mở) phải giữ ít nhất một trong Quản trị / Kế toán / Quản lý bán hàng
+  // R-STF-XOA-1 (ADR-0238 Đ2 «luật kéo theo», tiêu chí 3): tài khoản giữ «Quyền xoá» (dòng quyền mở) phải giữ ít nhất một trong Quản trị / Kế toán / Quản lý bán hàng / Nhân sự (ADR-0264 Đ3)
   // (dòng mở). Máy chủ chặn lúc gán (quyenXoaThieuGocProblem — mọi đường ghi quyền); KHÔNG có trigger (lớp CSDL dựa vào kỷ luật), kiểm này là lưới cho dữ liệu sửa tay.
   // Danh sách gốc = GOC_CUA_QUYEN_XOA của src/shared/roles.ts (bài src/audit-invariants.test.ts đối chiếu). KHÔNG lọc `active` (như R-AUT-MFA-4). Đếm theo tài khoản.
   {
     code: "R-STF-XOA-1",
-    what: "tài khoản giữ Quyền xoá có ít nhất một trong Quản trị / Kế toán / Quản lý bán hàng",
+    what: "tài khoản giữ Quyền xoá có ít nhất một trong Quản trị / Kế toán / Quản lý bán hàng / Nhân sự",
     sql: `SELECT count(DISTINCT x.staff_id) FROM v_stf_quyen_mo x WHERE x.permission_code = 'DATA_TRASH'
           AND NOT EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = x.staff_id AND q.permission_code IN ('ADMIN', 'ACCOUNTING', 'SALES_MANAGER', 'HR'))`,
     level: "fail",
