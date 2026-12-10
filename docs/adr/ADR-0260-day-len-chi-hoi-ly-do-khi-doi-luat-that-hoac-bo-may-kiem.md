@@ -50,7 +50,8 @@ Các tệp này hiện ở một dòng «Chỉ liệt kê, không hỏi lý do»
 
 - **Được:** lần nhập thường chỉ còn một câu chọn `c/x/k`. Câu hỏi lý do thành hiếm, nên khi hiện ra thì đáng đọc.
 - **Mất, nói thẳng:** các điều sau không còn làm lệnh dừng, chỉ còn thấy ở dòng liệt kê và ở Git:
-  - Câu SQL của một câu kiểm dữ liệu bị sửa cho lỏng mà giữ nguyên mã và mức.
+  - Một câu kiểm dữ liệu bị làm yếu mà giữ nguyên mã và mức: sửa câu SQL cho lỏng, hoặc sửa hàm đếm, cách đếm của câu đó.
+  - Không do ADR này, trước đây cũng vậy: mã nghiệp vụ trong `src/` mà câu kiểm dùng lại thì không thuộc danh sách nào bị hỏi (`npm test` canh).
   - Một kịch bản e2e bị thay bằng kịch bản khác (số kịch bản không giảm).
   - Một ADR đã duyệt bị sửa nội dung (lớp còn lại: hộp hỏi lúc AI ghi tệp vào `docs/adr/`).
   - Dòng liệt kê chỉ hiện lúc nhập (`day-len`); `trien-khai` không in lại.
@@ -68,6 +69,6 @@ Bài ở `src/release-lib.test.ts`, nhóm «ADR-0260»:
 6. Lệnh so lỗi: dừng, không đẩy gì.
 7. Hai danh sách «chỉ liệt kê» đúng bằng Đ2 (bài khoá tập đóng).
 
-8. Hàm đọc câu kiểm chạy trên tệp thật: trả đủ mọi phần tử, nhiều hơn số đếm theo chữ; mốc không có thì trả rỗng và lệnh dừng.
+8. Hàm đọc câu kiểm chạy trên tệp thật: trả đủ mọi phần tử, nhiều hơn số đếm theo chữ; mốc không đọc được thì hàm báo «không đọc được» và lệnh dừng.
 
-Quan sát chặn thật: mười bài trên đỏ trước khi sửa mã, xanh sau khi sửa (10/12/2026). Người kiểm độc lập (chỉ đọc) soát lần lưu `aa53306ce`: không lỗi mức Cao, hai điểm mức Trung về cách đếm câu kiểm; bản này đã đổi sang nạp tệp thật theo hai điểm đó. Dòng tương ứng ở `docs/SO-HANG-RAO.md`.
+Quan sát chặn thật: mười bài của bản đầu đỏ trước khi sửa mã, xanh sau khi sửa (10/12/2026). Người kiểm độc lập (chỉ đọc) soát hai lượt. Lượt một, lần lưu `aa53306ce`: không lỗi mức Cao, hai điểm mức Trung về cách đếm câu kiểm; mã đã đổi sang nạp tệp thật. Lượt hai, lần lưu `bf6b10a63`: ĐẠT; trên bản chép tạm, vô hiệu một câu bằng chú thích (290 → 289 câu) và tắt vòng sinh R-TIEN-1 (290 → 262) đều bị nêu đúng mã. Bài của mục 8 viết sau khi có mã, chưa được thấy đỏ trước. Dòng tương ứng ở `docs/SO-HANG-RAO.md`.
