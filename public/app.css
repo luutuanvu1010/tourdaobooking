@@ -3657,7 +3657,7 @@ body[data-title="Tạo đơn"] .topbar-new { display: none; }
 /* Trong thẻ Thiết lập nút Tắt/Bật/Đổi chính sách luôn hiện (kể cả điện thoại; ở thẻ Áp dụng nút nhỏ trong dòng mức bị ẩn). */
 
 /* ---------- Thẻ «Các cấp đại lý» (đặc tả hoa-hong-cap-dai-ly Q-4, Q-6, Q-11; web/hoa-hong-cap.ts, web/hoa-hong-menu.ts) ----------
-   ≥ 900: ma trận đủ cột, cuộn ngang trong khung riêng (không cuộn cả trang); < 900 (gồm 641–899): chọn cấp bằng .tab-phu[data-kieu="vien"], bảng «Mức của cấp» xếp thành dòng.
+   ≥ 900: ma trận đủ cột, cuộn ngang trong khung riêng (không cuộn cả trang); < 900 (gồm 641–899): chọn cấp bằng .tab-phu[data-kieu="vien"] (chip xuống dòng, không cuộn), bảng «Mức của cấp» xếp thành dòng.
    Nút việc: máy tính «Đổi» thấy sẵn + «⋯»; điện thoại chỉ «⋯». Chỉ token. Khối đứng TRƯỚC «Thành phần chung v2» (phần đó chép sang bộ v2) nên chọn lọc ghép lớp gốc (.bang., .nut., .tab-phu.) để thắng luật v2 khai sau. */
 .hh-cap-dau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); }
 /* Bảng NHẬP (ADR-0161 Đ1): khung cuộn hai chiều có chiều cao tối đa; đầu cột dính ở đỉnh khung, cột Dịch vụ dính bên trái (nền đặc để chữ cuộn qua không lộ); trang không cuộn ngang. */
@@ -3691,6 +3691,10 @@ table.bang.hh-ma-tran th[scope="row"] { position: sticky; left: 0; white-space: 
 .hh-cot-cap:focus-visible { outline: var(--focus-ring) solid var(--c-focus); outline-offset: var(--vanh-cach); }
 .hh-cap-cau { margin: var(--s1) 0; }
 .hh-cap-chon { margin: var(--s3) 0; }
+/* Dải chọn cấp (< 900) XUỐNG DÒNG thay vì cuộn ngang: chip bị cuộn khuất vẫn nằm ngoài khối (máy đo khung «thò ra ngoài khối», bản 3 thêm cấp cho loại «Khách lẻ»
+   — đo 360–480 thò 1–2 chip). Chọn lọc ghép để thắng .tab-phu[data-kieu="vien"]; bỏ lớp mờ mép vì không còn cuộn. Tên cấp do người nhập: chip không rộng quá khối. */
+.hh-cap .tab-phu.hh-cap-chon { flex-wrap: wrap; overflow: visible; mask-image: none; }
+.hh-cap .tab-phu.hh-cap-chon > [role="tab"] { max-width: 100%; }
 .hh-cap-ct { margin-top: var(--s3); }
 .hh-cap-ct-dau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .hh-cap-ct-dau h3 { margin: 0; }

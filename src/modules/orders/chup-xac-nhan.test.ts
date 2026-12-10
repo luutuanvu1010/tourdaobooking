@@ -66,7 +66,8 @@ test("xác nhận đơn đại lý ⇒ mọi dòng có bản chụp AUTO cùng l
 test("đơn khách lẻ (bên đặt trống) ⇒ bản chụp NONE, người bán = công ty", async () => {
   const w = setup();
   const id = nhap(w, null, [["HONTAM", 1_000_000]]);
-  assert.equal((await xacNhan(w, id)).status, 200);
+  // ADR-0250: đơn khách lẻ (bên đặt trống) không còn xác nhận được qua route — chỉ còn là đơn cũ ⇒ `xacNhanKhachLeCu` (Kế toán «Chụp bù» ⇒ bản chụp như lúc xác nhận đơn cũ).
+  await w.xacNhanKhachLeCu(id, KT);
   const [c] = chup(w, id);
   assert.equal(c.commission_status, "NONE");
   assert.equal(c.supply_status, "SET");
@@ -150,7 +151,8 @@ test("điều khoản người bán là nhà cung cấp ⇒ bản chụp mang a%
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-ncc', 'pty-ncc', 'SUPPLIER', '2026-01-01', ?, ?)").run(AT, AT);
   w.sqlite.prepare(`INSERT INTO prc_supply_term (id, scope, catalog_code, seller_party_id, supplier_party_id, cost_rate_bp, valid_from_date, created_at, updated_at)
     VALUES ('st-ncc', 'SERVICE', 'HONTAM', 'pty-ncc', 'pty-ncc', 8000, '2026-01-01', ?, ?)`).run(AT, AT);
-  const id = nhap(w, null, [["HONTAM", 1_000_000]]);
+  // ADR-0250 Đ3: câu xác nhận đòi bên đặt là đối tác ⇒ đơn có bên đặt Đại lý A (bài nói về điều khoản người bán, không về bên đặt; trước bản 3: khách lẻ).
+  const id = nhap(w, "pty-dla", [["HONTAM", 1_000_000]]);
   assert.equal((await xacNhan(w, id)).status, 200);
   const [c] = chup(w, id);
   assert.equal(c.supply_status, "SET");
@@ -159,7 +161,7 @@ test("điều khoản người bán là nhà cung cấp ⇒ bản chụp mang a%
   assert.equal(c.cost_rate_bp, 8000);
   assert.equal(c.supply_term_id, "st-ncc");
 
-  const id2 = nhap(w, null, [["HONTAM", 1_000_000]]);
+  const id2 = nhap(w, "pty-dla", [["HONTAM", 1_000_000]]);
   chenTruocLo(w, /INSERT INTO ord_service_terms/, () => w.sqlite.prepare("UPDATE prc_supply_term SET valid_to_date = '2026-01-02' WHERE id = 'st-ncc'").run());
   const r = await xacNhan(w, id2);
   assert.equal(r.status, 409, r.text);
@@ -228,7 +230,7 @@ function cauBaoSach(r: { json: { error: { message: string } } }): void {
   assert.doesNotMatch(r.json.error.message, /confirmed|draft/);
 }
 
-test("Task 4b ca A: lưu nháp đổi bên đặt thành trống ngay trước lô ⇒ 409 'vừa được sửa', đơn vẫn nháp, không bản chụp (khách lẻ không bị ghi hoa hồng đại lý); bấm lại thì chụp NONE", async () => {
+test("Task 4b ca A: lưu nháp đổi bên đặt thành trống ngay trước lô ⇒ 409 'vừa được sửa', đơn vẫn nháp, không bản chụp (khách lẻ không bị ghi hoa hồng đại lý); bấm lại ⇒ 409 đơn chưa có đối tác (ADR-0250)", async () => {
   const w = setup();
   await muc(w, { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "RATE", tyLeBp: 1000 });
   const id = nhap(w, "pty-dla", [["HONTAM", 1_000_000]]);
@@ -240,11 +242,11 @@ test("Task 4b ca A: lưu nháp đổi bên đặt thành trống ngay trước l
   assert.equal(r.status, 409, r.text);
   cauBaoSach(r);
   khongGhiGi(w, id);
+  // ADR-0250 Đ3: đơn không bên đặt không còn xác nhận được (trước bản 3: bấm lại ⇒ 200, chụp NONE) ⇒ 409 `don_chua_co_doi_tac`, vẫn không ghi gì.
   const lai = await xacNhan(w, id);
-  assert.equal(lai.status, 200, lai.text);
-  const [c] = chup(w, id);
-  assert.equal(c.commission_status, "NONE", "bấm lại: bên đặt trống ⇒ không hoa hồng");
-  assert.equal(c.beneficiary_party_id, null);
+  assert.equal(lai.status, 409, lai.text);
+  assert.equal(lai.json.error.code, "don_chua_co_doi_tac");
+  khongGhiGi(w, id);
 });
 
 test("Task 4b ca B: lưu nháp đổi dòng danh mục thành nhập tay (giữ mã dòng dịch vụ) ngay trước lô ⇒ 409, không bản chụp; bấm lại thì dòng nhập tay chụp 'thiếu mức'", async () => {
@@ -292,27 +294,26 @@ test("Task 4b: lưu nháp chen vào mà KHÔNG đổi gì liên quan chụp (ch�
   assert.equal(chup(w, id).length, 1);
 });
 
-test("Task 4b qua route thật: PUT /api/orders/:id/booker (bỏ bên đặt) chen vào khe giữa lúc đọc và lúc lô chạy ⇒ xác nhận 409, đơn còn nháp, 0 bản chụp; bấm lại ⇒ 200 và bản chụp KHÔNG có hoa hồng đại lý", async () => {
+test("Task 4b qua route thật: PUT /api/orders/:id/booker (bỏ bên đặt) chen vào khe giữa lúc đọc và lúc lô chạy ⇒ ADR-0250: bỏ bên đặt bị từ chối 400, không đổi gì ⇒ xác nhận 200 với hoa hồng Đại lý A", async () => {
   const w = setup();
   await muc(w, { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "RATE", tyLeBp: 1000 });
   const id = nhap(w, "pty-dla", [["HONTAM", 1_000_000]]);
   await w.token(SALES); // mở phiên trước: lời gọi route lồng trong khe là lời gọi thứ hai của cùng tài khoản
-  let put: { status: number; text: string } | null = null;
+  let put: { status: number; text: string; json: any } | null = null;
   // Lời gọi route THẬT (không viết SQL tay): bên đặt bị bỏ, mốc `updated_at` đơn do `changeBooker` đẩy.
   chenTruocLoCho(w, /UPDATE orders SET status = 'confirmed'/, async () => {
     const hienTai = String(w.q("SELECT updated_at FROM orders WHERE id = ?", id)[0].updated_at);
     put = await w.call("PUT", `/api/orders/${id}/booker`, { as: SALES, body: { customerName: "Khách Giả", customerPhone: "0900000099", expectedUpdatedAt: hienTai } });
   });
   const r = await xacNhan(w, id);
-  assert.equal(put!.status, 200, put!.text);
-  assert.equal(w.q("SELECT booker_party_id FROM orders WHERE id = ?", id)[0].booker_party_id, null, "bên đặt đã bị bỏ");
-  assert.equal(r.status, 409, r.text);
-  cauBaoSach(r);
-  khongGhiGi(w, id);
-  const lai = await xacNhan(w, id);
-  assert.equal(lai.status, 200, lai.text);
+  // ADR-0250: «Đổi khách» không còn bỏ gắn bên đặt (trước bản 3: 200, bên đặt bị bỏ, xác nhận 409 rồi bấm lại chụp NONE) ⇒ 400 «Chọn đối tác cho đơn.», bên đặt và mốc giữ nguyên,
+  // nên lô xác nhận không bị chen: 200, bản chụp mang hoa hồng của Đại lý A.
+  assert.equal(put!.status, 400, put!.text);
+  assert.equal(put!.json.error.message, "Chọn đối tác cho đơn.");
+  assert.equal(w.q("SELECT booker_party_id FROM orders WHERE id = ?", id)[0].booker_party_id, "pty-dla", "bên đặt giữ nguyên");
+  assert.equal(r.status, 200, r.text);
   const ds = chup(w, id);
   assert.equal(ds.length, 1);
-  assert.equal(ds[0].commission_status, "NONE", "khách lẻ không bị ghi hoa hồng đại lý");
-  assert.equal(ds[0].beneficiary_party_id, null);
+  assert.equal(ds[0].commission_status, "SET");
+  assert.equal(ds[0].beneficiary_party_id, "pty-dla");
 });

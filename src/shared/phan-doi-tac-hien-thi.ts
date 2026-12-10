@@ -9,10 +9,11 @@
 import type { ThuongMaiDoiTacDto, ThuongMaiVanPhongDto } from "./contracts.ts";
 import { chenhGiamGiaSauGhiTay, dongVuotThanhTien, type MucGhiTay } from "./hoa-hong-dong.ts";
 import { can, holdsPartner, isOffice, type PermissionHolder } from "./permissions.ts";
+import { CHU_DA_CO_DOI_TAC } from "./o-doi-tac.ts";
 import { CAU_DON_BI_GIU, CAU_THIEU_MUC, CAU_THIEU_MUC_DA_CHUP, NHAN_LY_DO_THIEU } from "./so-dai-ly-nhan.ts";
 import { MOI_KHACH_TOI_DA, docTienMoiKhach, docTyLePhanTram } from "./so-dai-ly-nhap.ts";
 import { PHONE_IN_TEXT_MESSAGE, hasLongDigitRun } from "./text-guards.ts";
-import { normalizePhone } from "./phone.ts";
+import { chuanHoaSoHoSo } from "./phone.ts";
 
 /** Bên đặt là một hồ sơ (id + tên) — dùng cho ô "Đặt qua đối tác" và dòng chỉ đọc của Đối tác. */
 export interface BenDatChon {
@@ -31,11 +32,6 @@ export interface BenDatChon {
  */
 export const coODatQuaDoiTac = (staff: PermissionHolder): boolean => can(staff, "order.create") && !holdsPartner(staff);
 
-/**
- * N5: nút «Điền thông tin đối tác» (chủ chọn tên 8/11/2026) — điền tên và số điện thoại của đối tác đã chọn vào khung Khách hàng. Hiện khi ĐÃ chọn «Qua đối tác» VÀ người dùng thuộc văn phòng có ô
- * `party.view` (cùng cổng với `GET /api/parties/:id` mà nút gọi: Thực tập và tài khoản Đối tác không được xem hồ sơ nên không thấy nút). Chỉ ẩn / hiện — máy chủ vẫn kiểm lại.
- */
-export const hienNutDienDoiTac = (who: PermissionHolder, daChonBenDat: { partyId: string } | null): boolean => daChonBenDat !== null && isOffice(who) && can(who, "party.view");
 /** Câu báo nhẹ khi đối tác đã chọn chưa có số điện thoại: không điền rỗng, không xoá ô đang có. Một hằng; đổi chữ chỉ sửa ở đây. */
 export const CAU_DOI_TAC_CHUA_CO_SDT = "Đối tác này chưa có số điện thoại.";
 /**
@@ -55,7 +51,8 @@ export function baoDoiTacChuaCoSdt(p: { id: string; editable: boolean }): { cau:
  */
 export const traDoiTacTheoSo = (who: PermissionHolder): boolean => isOffice(who) && can(who, "party.view");
 /** Việc 3: chữ tìm là một số Việt Nam đầy đủ (chuẩn hoá bằng `normalizePhone`) VÀ người tìm được tra theo số ⇒ số đã chuẩn hoá; ngược lại null (tìm theo tên như cũ). */
-export const soTimDoiTac = (who: PermissionHolder, q: string): string | null => (traDoiTacTheoSo(who) ? normalizePhone(q.trim()) : null);
+// ADR-0250 Đ5: số của hồ sơ — kể cả số nước ngoài (`chuanHoaSoHoSo`).
+export const soTimDoiTac = (who: PermissionHolder, q: string): string | null => (traDoiTacTheoSo(who) ? chuanHoaSoHoSo(q.trim()) : null);
 /** Việc 3: nhãn + chữ gợi ý của ô tìm đối tác (`theoSo` = `traDoiTacTheoSo(người xem)`). */
 export const chuOTimDoiTac = (theoSo: boolean): { nhan: string; goiY: string } =>
   theoSo ? { nhan: "Tìm đối tác theo tên hoặc số điện thoại", goiY: "Gõ tên hoặc số điện thoại" } : { nhan: "Tìm đối tác theo tên", goiY: "Gõ tên đại lý / cộng tác viên" };
@@ -64,7 +61,7 @@ export function cauTimDoiTacRong(q: string, theoSo: boolean): string {
   const t = q.trim();
   if (!t) return "Chưa có đối tác nào được hưởng hoa hồng.";
   if (!theoSo) return "Không có đối tác nào tên như vậy.";
-  return /^[+\d\s.\-()]*\d[+\d\s.\-()]*$/.test(t) && normalizePhone(t) === null ? "Gõ đủ 10 số để tìm theo số điện thoại." : "Không có đối tác nào có tên hoặc số điện thoại này.";
+  return /^[+\d\s.\-()]*\d[+\d\s.\-()]*$/.test(t) && chuanHoaSoHoSo(t) === null ? "Gõ đủ số điện thoại (số Việt Nam 10 số, hoặc số nước ngoài dạng +mã nước) để tìm theo số." : "Không có đối tác nào có tên hoặc số điện thoại này.";
 }
 
 export type KhoiBenDatForm =
@@ -100,13 +97,6 @@ export function gopBenDat(v: { chiDoc: BenDatChon | null; daChon: BenDatChon | n
   return chon ? { bookerPartyId: chon.partyId } : v.tra;
 }
 
-/**
- * Mở lại đơn đã lưu: bên đặt đang lưu là đối tác (cờ `bookerLaDoiTac` do MÁY CHỦ tính) và người xem CÓ ô "Đặt qua đối tác" ⇒ nạp vào ô đó, không vào ô tra SĐT. Người không có ô (Đối tác, tài khoản lai)
- * giữ cách cũ: ô tra SĐT nạp hồ sơ đang lưu (giữ nguyên bên đặt văn phòng đã gắn — máy chủ miễn kiểm cho bên đặt đang lưu).
- */
-export function noiNapBenDat(v: { coODatQua: boolean; bookerLaDoiTac: boolean; bookerPartyId: string | null }): "dat-qua" | "tra-sdt" {
-  return v.coODatQua && v.bookerLaDoiTac && v.bookerPartyId !== null ? "dat-qua" : "tra-sdt";
-}
 
 /**
  * Nhãn ô tên khách ở form lập đơn và bảng «Đổi khách»: luôn là người ĐI TOUR (đã chọn đối tác hay chưa đều vậy — đối tác chỉ là bên đặt).
@@ -145,7 +135,8 @@ export const TIEU_DE_DOI_TAC = "Hoa hồng của bạn";
 export const TIEU_DE_LOI = "Hoa hồng";
 export const CAU_CHO_CAI_MUC = "Đang chờ Công ty cài mức cho một số dịch vụ";
 
-export const nhanNguoiHuong = (d: Pick<ThuongMaiVanPhongDto, "nguoiHuong">): string => (d.nguoiHuong ? `Người hưởng: ${d.nguoiHuong.ten}` : "Không có người hưởng hoa hồng");
+/** B3-R18: tên rỗng = máy chủ che tên người hưởng (người không xem được hồ sơ) ⇒ chữ sẵn có «Đã có đối tác». */
+export const nhanNguoiHuong = (d: Pick<ThuongMaiVanPhongDto, "nguoiHuong">): string => (d.nguoiHuong ? `Người hưởng: ${d.nguoiHuong.ten || CHU_DA_CO_DOI_TAC}` : "Không có người hưởng hoa hồng");
 
 /** Dòng trạng thái của khối: đơn nháp tính theo bảng mức hôm nay (chưa lưu) / đơn xác nhận trước khi có bảng mức; không thì null. */
 export function ghiChuTrangThai(d: Pick<ThuongMaiVanPhongDto, "duKien" | "chuaChup">): string | null {

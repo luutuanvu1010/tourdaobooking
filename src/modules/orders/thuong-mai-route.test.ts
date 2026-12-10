@@ -68,13 +68,17 @@ function nhap(w: W, chu: string, booker: string | null, dv: [string | null, numb
 const dv = (id: string, i = 0) => `${id}-s${i}`;
 const xacNhan = (w: W, id: string, as = SALES) => w.xacNhanDon(id, as); // ADR-0136 Đ13.5: Đối tác «Gửi đơn», người khác /status
 /**
- * Đơn đã xác nhận (có bản chụp) của SALES. ADR-0185: đơn khách lẻ (không người hưởng) của tài khoản giữ quyền Đối tác (thuần hay lai) không xác nhận được nữa, chỉ còn là dữ liệu cũ
- * ⇒ Bán hàng xác nhận thay rồi trả người lập (`xacNhanDonCu`).
+ * Đơn đã xác nhận (có bản chụp) của SALES. ADR-0185: đơn khách lẻ (không người hưởng) của tài khoản giữ quyền Đối tác (thuần hay lai) không xác nhận được nữa, chỉ còn là dữ liệu cũ.
+ * ADR-0250: đơn khách lẻ (bên đặt trống) của BẤT KỲ ai cũng chỉ còn là dữ liệu cũ ⇒ dựng bằng `xacNhanKhachLeCu` (giữ người lập `chu`; Kế toán «Chụp bù» ⇒ bản chụp NONE như lúc
+ * xác nhận đơn cũ). Đơn có bên đặt xác nhận qua đường thật như cũ.
  */
 async function daXacNhan(w: W, booker: string | null, dvs: [string | null, number][], chu = SALES): Promise<string> {
   const id = nhap(w, chu, booker, dvs);
-  const giuDoiTac = w.q("SELECT 1 FROM stf_permission WHERE staff_id = ? AND permission_type_code = 'PARTNER' AND valid_to_at IS NULL", chu).length > 0;
-  const r = booker === null && giuDoiTac ? await w.xacNhanDonCu(id, chu, SALES) : await xacNhan(w, id, chu);
+  if (booker === null) {
+    await w.xacNhanKhachLeCu(id, KT);
+    return id;
+  }
+  const r = await xacNhan(w, id, chu);
   assert.equal(r.status, 200, r.text);
   return id;
 }

@@ -51,12 +51,12 @@ const DA_RA: Record<string, { soCho: number; cach: Cach[]; lyDo: string }> = {
     lyDo: "CAU_DEM (Đợt 2 sau kiểm toán): chỉ ĐẾM số dòng order_item khi diễn tập khôi phục để so bản nạp lại với production — không đọc tiền, đếm mọi loại dòng là đúng ý.",
   },
   "scripts/audit-checks.mjs": {
-    soCho: 7,
+    soCho: 8,
     cach: ["TINH_VAO", "LUAT_RIENG", "BO_RA"],
     lyDo:
       "COT_DICH_VU (kiểm hoa hồng định kỳ, audit-thuong-mai): chỉ dòng của một dịch vụ (service_id = dịch vụ) — dòng phí service_id rỗng nên bị bỏ, đúng luật hoa hồng; " +
       "R-ORD-15 / R-ORD-15w (ba chỗ): tạm tính đã lưu = Σ MỌI dòng, gồm dòng phí (Ruling R1); R-ORD-PD-1: chỉ dòng phí (chặng cùng đơn, mức còn, thành tiền, PER_TRIP số lượng 1). " +
-      "ADR-0251 (bản 4 Task 7): R-ORD-15 / 15w chỉ Σ dòng DỊCH VỤ ở đơn dấu 1 (cùng vế trigger 0224); R-ORD-PD-5: nháp — Σ dòng dịch vụ khi bên đặt hiện là đối tác, Σ mọi dòng khi không; R-BIL-PD-1: chỉ đọc dòng phí (dữ liệu thô cho phiHieuLuc).",
+      "ADR-0251 (bản 4 Task 7): R-ORD-15 / 15w chỉ Σ dòng DỊCH VỤ ở đơn dấu 1 (cùng vế trigger 0224); R-ORD-PD-5: nháp — Σ dòng dịch vụ khi bên đặt hiện là đối tác, Σ mọi dòng khi không; R-BIL-PD-1: chỉ đọc dòng phí (dữ liệu thô cho phiHieuLuc); R-ORD-BD2 (bản 3, B3-R23): chỉ hỏi đơn CÓ dòng phí > 0 (lọc, không cộng tiền).",
   },
   "scripts/cot-tien.mjs": {
     soCho: 3,

@@ -848,12 +848,13 @@ export const CHECKS = [
     level: "fail",
   },
   {
-    // ADR-0251 Q1.3 (bản 4 Task 7): đơn NHÁP — tạm tính = Σ dòng dịch vụ khi bên đặt HIỆN là đối tác được hưởng, Σ mọi dòng khi không. Cảnh báo kèm mã đơn: nháp bị migration 0224
+    // ADR-0251 Q1.3 (bản 4 Task 7): đơn NHÁP — tạm tính = Σ dòng dịch vụ khi bên đặt HIỆN là đối tác được hưởng, Σ mọi dòng khi không. ADR-0251 sửa đổi 9/12: vai «Khách lẻ»
+    // (LD_MUA_MOI) không tính — người mua chỉ mang loại đó trả phí trong tổng (cùng vế VE_BEN_DAT_HUONG; vế loại Công ty chủ bỏ ở đây vì lệnh ghép sát trần — mức cảnh báo). Cảnh báo kèm mã đơn: nháp bị migration 0224
     // bỏ qua vì lời khai / cọc cũ lớn hơn tổng mới (phán quyết B4-R3) hiện ở đây cho tới lần lưu kế tiếp — danh sách trả lời câu Q-B4-3.
     code: "R-ORD-PD-5",
     what: "đơn nháp có tạm tính lệch luật nháp của phí đưa đón (lưu lại nháp sẽ tính lại)",
     sql: `SELECT o.order_code, o.subtotal FROM orders o WHERE o.status = 'draft' AND o.subtotal <> (SELECT COALESCE(SUM(i.line_total), 0) FROM order_item i WHERE i.order_id = o.id
-       AND (i.line_kind = 'SERVICE' OR NOT EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = o.booker_party_id)))`,
+       AND (i.line_kind = 'SERVICE' OR NOT EXISTS (SELECT 1 FROM v_pty_open_role JOIN v_prc_beneficiary_role USING (role_type_code) WHERE party_id = o.booker_party_id AND role_type_code <> 'LD_MUA_MOI')))`,
     mode: "rows",
     level: "warn",
   },
@@ -2697,6 +2698,55 @@ export const CHECKS = [
        AND b.role_type_code NOT IN (SELECT role_type_code FROM v_prc_beneficiary_role)`,
     level: "fail",
     note: "ADR-0146 Đ1: loại bị tắt khi còn luật bán — Đối tác loại đó để trống bên đặt là luật mất tác dụng; kết thúc luật hoặc bật lại loại (trình chủ dự án, không tự sửa dữ liệu)",
+  },
+  // ---- ADR-0250 (mọi đơn mới có một đối tác đứng tên; kế hoạch bản 3 Task 8). Ba mã mới, đã grep trước khi đặt: chưa dùng. ----
+  {
+    // R-ORD-BD1 (Đ4): đơn xác nhận TỪ mốc 'R-ORD-BD1' (0225 gieo lúc áp) mà dấu «đơn đối tác» khác 1 hoặc không có bên đặt. Trigger gác dấu và vế «bên đặt là đối tác» của câu
+    // xác nhận (ORDER_CONFIRM) là đường chặn thứ nhất; kiểm này bắt đơn lọt qua (Worker hoàn tác về bản cũ, SQL tay). Đơn trước mốc là đơn «khách lẻ» kiểu cũ — hợp lệ.
+    // Thiếu mốc thì tính một lỗi (khuôn R-ORD-T1: viết bằng `NOT EXISTS`, không `CASE … END)`).
+    code: "R-ORD-BD1",
+    what: "đơn xác nhận từ mốc phát hành ADR-0250 mà dấu «đơn đối tác» khác 1 hoặc không có bên đặt (mốc thiếu cũng tính lỗi)",
+    // Không cần «confirmed_at IS NOT NULL»: julianday(NULL) so sánh ra NULL, không đếm (viết gọn — lệnh ghép sát trần, xem R-ORD-BD2).
+    sql: `SELECT (SELECT count(*) FROM orders WHERE julianday(confirmed_at)>=julianday((SELECT cutoff_at FROM ord_audit_cutoff WHERE code='R-ORD-BD1'))
+        AND (booker_party_id IS NULL OR booker_partner_snapshot IS NOT 1))
+      + (SELECT NOT EXISTS (SELECT 1 FROM ord_audit_cutoff WHERE code='R-ORD-BD1'))`,
+    level: "fail",
+    note: "ADR-0250 Đ3, Đ4: đơn mới phải có đối tác — trình chủ dự án, không tự sửa dữ liệu; Worker không được hoàn tác về bản trước ADR-0250 sau khi đã áp migration 0225",
+  },
+  {
+    // R-ORD-BD2 (ADR-0251 mục «Điều bạn cần biết», gộp bản 3 sau bản 4): hai dấu cùng chụp một sự thật lúc xác nhận — dấu «phí đưa đón do bên đặt trả» = 1 thì dấu «đơn đối tác»
+    // phải = 1. Cả hai dấu ghi ở cùng câu xác nhận bằng MỘT vị từ (`VE_BEN_DAT_HUONG` = `benDatLaDoiTacSql`); «Đổi khách» chụp lại dấu đối tác nhưng chỉ nhận bên đặt là đối tác.
+    // Lọt qua chỉ khi SQL tay, Worker hoàn tác, hoặc đơn xác nhận ở bản 3.87 mà vai bên đặt bị gỡ trước lúc áp 0225 (câu điền dấu đối tác đọc vai lúc áp).
+    code: "R-ORD-BD2",
+    what: "đơn có phí đưa đón, mang dấu «phí đưa đón do bên đặt trả» = 1 mà dấu «đơn đối tác» khác 1",
+    // Chỉ đơn CÓ dòng phí > 0 (phán quyết B3-R23): B4-R10 cho đơn dấu 1 KHÔNG có phí đổi sang bên đặt không phải đối tác ở bản 3.87 — đơn đó không có tiền nào lệch.
+    // Viết gọn có chủ đích: lệnh ghép mọi câu kiểm sát trần một đối số của Linux (bài «cách trần 131.072 byte»; nợ: chia CHECKS thành nhiều lượt gọi).
+    sql: "SELECT count(*) FROM orders WHERE transfer_fee_on_booker=1 AND booker_partner_snapshot IS NOT 1 AND id IN (SELECT order_id FROM order_item WHERE line_kind='TRANSFER_FEE' AND line_total>0)",
+    level: "fail",
+    note: "ADR-0251 + ADR-0250 Đ4: phí đưa đón tính cho đối tác mà đơn không còn là đơn đối tác — trình chủ dự án, không tự sửa dữ liệu",
+  },
+  {
+    // R-PTY-SDT1 (Đ6, thay mã R-PTY-7 của ADR-0098 Đ6 đã bị luật khác dùng): hai hồ sơ CÁ NHÂN đang dùng, chưa gộp, không ở Thùng rác, cùng số CHÍNH đang mở. Lô lưu đơn tra
+    // trùng theo số trước khi tạo (ADR-0098 Đ1, Đ5) nhưng Danh bạ chưa chặn tạo trùng (Đ7 chưa làm) — cảnh báo để văn phòng gộp. Đếm theo SỐ.
+    code: "R-PTY-SDT1",
+    what: "số điện thoại chính đang mở thuộc từ hai hồ sơ cá nhân đang dùng (chưa gộp, không ở Thùng rác) trở lên",
+    sql: `SELECT count(*) FROM (SELECT c.value_normalized FROM pty_contact_point c JOIN pty_party p ON p.id = c.party_id
+        WHERE c.contact_kind_code = 'PHONE' AND c.is_primary = 1 AND c.valid_to_date IS NULL AND c.value_normalized IS NOT NULL
+          AND p.party_kind = 'PERSON' AND p.active = 1 AND p.merged_into_id IS NULL AND p.id NOT IN (SELECT x.party_id FROM v_pty_party_trash x)
+        GROUP BY c.value_normalized HAVING count(DISTINCT p.id) > 1)`,
+    level: "warn",
+    note: "cảnh báo, không chặn phát hành (ADR-0098 Đ6, ADR-0250 Đ6): văn phòng xem lại và gộp hồ sơ trùng ở Danh bạ — lưu đơn với số này sẽ hỏi chọn một hồ sơ",
+  },
+  {
+    // R-PRC-MM1 (Đ1): loại «Khách lẻ» (LD_MUA_MOI) phải có cấp gán hôm nay VÀ cấp đó có mức phạm vi «mọi dịch vụ» đang hiệu lực (0 % cũng là một mức). Thiếu thì đơn của người mua
+    // mới kẹt ở bước «Khách đã trả đủ». CÙNG điều kiện với cờ `nhacNguoiMuaMoi` của `GET /api/pricing/muc-ta` (hai cách viết, một bài cho cả hai: loai-nguoi-mua-moi.test.ts + bài này).
+    code: "R-PRC-MM1",
+    what: "loại «Khách lẻ» (người mua mới) chưa được gán cấp hôm nay, hoặc cấp của nó không có mức hoa hồng phạm vi «mọi dịch vụ» đang hiệu lực",
+    sql: `SELECT NOT EXISTS (SELECT 1 FROM prc_role_tier g JOIN prc_commission_rule r ON r.target_tier_code = g.tier_code AND r.scope = 'ALL' AND ${CHUA_HUY("r")}
+        AND r.valid_from_date <= ${HOM_NAY_VN} AND ${CHUA_HET_HAN("r")}
+      WHERE g.role_type_code = 'LD_MUA_MOI' AND ${CHUA_HUY("g")} AND g.valid_from_date <= ${HOM_NAY_VN} AND ${CHUA_HET_HAN("g")})`,
+    level: "warn",
+    note: "cảnh báo (ADR-0250 Đ1, mục Triển khai): Kế toán gán loại «Khách lẻ» vào một cấp ở màn Cấp độ đại lý và đặt mức «mọi dịch vụ» cho cấp đó, rồi mới tắt bảo trì",
   },
   {
     // R-ORD-T1 (đặc tả §9 sau kiểm độc lập N4): MỖI dòng dịch vụ của đơn đã xác nhận, xác nhận TỪ (mốc + 60 phút) trở đi, phải có ĐÚNG MỘT bản chụp hiện hành. Mốc = lúc áp migration

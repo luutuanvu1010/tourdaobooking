@@ -457,6 +457,11 @@ export interface OrderDto {
   bookerPartyId: string | null;
   /** Nhãn hồ sơ người đặt (view `v_pty_party_label`); null khi chưa gắn. */
   bookerName: string | null;
+  /**
+   * ADR-0250 Đ6 + phán quyết B3-R12: CHỈ có khi người xem không có quyền xem hồ sơ và không giữ quyền Đối tác (Thực tập) — khi đó `bookerPartyId`, `bookerName` là null và cờ này nói đơn
+   * đã có bên đặt chưa. Biểu mẫu thấy cờ thì không gửi khoá bên đặt (máy chủ giữ bên đặt đang lưu).
+   */
+  coBenDat?: boolean;
   status: OrderStatus;
   customerName: string;
   customerPhone: string;
@@ -548,6 +553,9 @@ export interface OrderDetailDto extends OrderDto {
   services: OrderServiceDto[];
   /** Bên đặt đang mang một vai được hưởng hoa hồng (sổ đại lý đợt 1) — máy chủ tính từ vai ĐANG MỞ của hồ sơ bên đặt; false khi đơn không có bên đặt. Chỉ cờ: không tỷ lệ, không tiền. */
   bookerLaDoiTac: boolean;
+  /** ADR-0251 sửa đổi 2026-12-09: bên đặt mang loại «Khách lẻ» và đơn để phí đưa đón TRONG tổng (người mua trực tiếp với Công ty) — biên nhận dùng mẫu nội bộ như trước bản 3.
+   * Chỉ cờ, máy chủ tính. */
+  benDatKhachLe: boolean;
   /**
    * Dấu «miễn danh sách khách» (ADR-0154 Đ3.1): đơn do tài khoản Đối tác thuần lập lúc công tắc «Ẩn thông tin khách» BẬT — chụp MỘT lần lúc lập, đổi công tắc sau đó không đổi dấu. Chặng của đơn có dấu không bị giữ
    * «thiếu tên» lúc cho xe chạy; trang đơn đổi câu «cần đủ tên» (Task 3.4). Chỉ cờ, không dữ liệu khách.
@@ -833,7 +841,13 @@ export interface CanhBaoMocDto { legKey: string; phutConLai: number }
  * route khác. `mocToiThieuPhut` null = nháp không chặng (không hỏi mốc). `dongBoChuyen` (ADR-0104 Đ2) chỉ có ở phản hồi lệnh đơn nối máy đồng bộ chuyến (huỷ đơn,
  * bỏ / thay / sửa chặng).
  */
-export interface OrderResponse { order: OrderDetailDto; canhBaoMoc?: CanhBaoMocDto[]; mocToiThieuPhut?: number | null; dongBoChuyen?: DongBoChuyenDto }
+export interface OrderResponse {
+  order: OrderDetailDto; canhBaoMoc?: CanhBaoMocDto[]; mocToiThieuPhut?: number | null; dongBoChuyen?: DongBoChuyenDto;
+  /** ADR-0098 Đ3 / ADR-0250 Đ2: máy chủ dùng lại hồ sơ có sẵn trùng số («Khách này đã có hồ sơ, hệ thống dùng lại.»). */
+  bookerReused?: true;
+  /** ADR-0250 Đ2: người không xem được hồ sơ — nháp lưu không bên đặt, câu chung («Chưa gắn được đối tác cho số này. Văn phòng sẽ gắn.»). */
+  benDatChuaGan?: string;
+}
 /** `mocToiThieuPhut` (ADR-0049 I31): mốc tối thiểu đang hiệu lực (phút) để biểu mẫu cảnh báo trước khi xác nhận; null = chưa có chính sách. */
 /**
  * ADR-0063 D1 — một dịch vụ TỪ DANH MỤC của bảng "Sửa số khách dịch vụ" (văn phòng): loại khách sửa được tính từ BẢN CHỤP GỐC (`editablePaxCodesOf` — loại đã về 0
@@ -3640,7 +3654,11 @@ export interface MucTaDto {
 }
 /** Mức TA gắn RIÊNG cho một hồ sơ (ADR-0138), đang hoặc sắp hiệu lực. Chỉ mã, tên hồ sơ, tên mức, ngày — không SĐT/email. */
 export interface GanRiengDto { id: string; partyId: string; ten: string; muc: string; tenMuc: string; tuNgay: string; denNgay: string | null }
-export interface MucTaListResponse { homNay: string; muc: MucTaDto[]; loai: { code: string; ten: string }[]; ganRieng: GanRiengDto[] }
+export interface MucTaListResponse {
+  homNay: string; muc: MucTaDto[]; loai: { code: string; ten: string }[]; ganRieng: GanRiengDto[];
+  /** ADR-0250 Đ1: loại «Khách lẻ» (người mua mới) chưa gán cấp hôm nay, hoặc cấp của nó chưa có mức «mọi dịch vụ» đang hiệu lực — màn Cấp độ đại lý hiện câu nhắc (cùng điều kiện R-PRC-MM1). */
+  nhacNguoiMuaMoi: boolean;
+}
 export interface MucTaResponse { muc: MucTaDto }
 /**
  * Giới hạn nhập mức hoa hồng (ADR-0161 Đ3): `GET`/`POST /api/pricing/gioi-han-nhap`. `tranTyLeBp` = trần phần trăm khi nhập (phần vạn, 5000 = 50%); `buocTien` = bước số tiền (đồng);
@@ -3748,7 +3766,11 @@ export type SuaXemTruocResponse = { homNay: string } & ({ duong: "HUY_THAY" } | 
 export interface SuaMucResponse { duong: "HUY_THAY" | "TU_NGAY"; cu: CommissionRuleDto; moi: CommissionRuleDto }
 /** ADR-0148 Đ1: kết quả «Sửa» một gắn loại ↔ chính sách; `dongRieng` như GanLoaiMucResponse (dòng riêng của loại thắng chính sách — cảnh báo). */
 export interface SuaGanLoaiResponse { duong: "HUY_THAY" | "TU_NGAY"; cu: GanLoaiMucDto; moi: GanLoaiMucDto; dongRieng: CommissionRuleDto[] }
-export interface NguoiHuongTimResponse { ketQua: { partyId: string; ten: string; loai: "PERSON" | "ORGANIZATION" }[] }
+export interface NguoiHuongTimResponse {
+  ketQua: { partyId: string; ten: string; loai: "PERSON" | "ORGANIZATION" }[];
+  /** ADR-0250 lát B: hồ sơ cá nhân trùng số chưa là đối tác mà lưu đơn sẽ gắn «Khách lẻ» — chỉ khi người gọi có party.view và đang tìm theo số; còn lại rỗng. Chỉ mã và tên. */
+  sapThanhDoiTac: { partyId: string; ten: string }[];
+}
 
 // ===== Phần thương mại của đơn (sổ đại lý đợt 1 — ADR-0077 điều 10–11; đặc tả §6). HAI DTO danh sách trắng: văn phòng thấy mức, hoa hồng, giá đại lý, cờ thiếu mức;
 // Đối tác (`holdsPartner`, kể cả tài khoản lai) CHỈ thấy số tiền hoa hồng của mình — không tỷ lệ, không đ/khách, không giá vốn, không mã nguồn (C9 = A).

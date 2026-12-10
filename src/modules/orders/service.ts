@@ -1,5 +1,6 @@
 // Điều phối có I/O của module orders: dựng ngữ cảnh kiểm (danh mục hiệu lực + dịch vụ đã lưu của đơn) và bản xem đơn kèm
 // trạng thái so với danh mục hiện tại. Luật thuần nằm ở rules.ts / service-rules.ts; SQL ở repository.ts.
+import { CAU_DUNG_LAI_HO_SO, CAU_TRUNG_SO } from "../../shared/o-doi-tac";
 import type { OrderDetailDto, PassengerDto, PassengerListResponse } from "../../shared/contracts";
 import {
   dongHienHanh, keHoachHanhKhach, kiemDanhSachHanhKhach, kiemHanhKhach, moTaThayDoiKhach, soKhachDoan, vuotSoKhach, type DongHanhKhach, type KeHoach,
@@ -10,7 +11,9 @@ import { vnToday } from "../../shared/vn-date";
 import { auditStatement } from "../audit";
 import { datGapTheoVai } from "./dat-gap";
 import { danhMucConSong, getEffectiveServices, giaMuaVuChoDon, maDatKhongDon, tenNhomHienHanh } from "../catalog";
-import { composePersonName, newPersonStatements, validatePersonFullName, type ContactInput, type RoleInput } from "../parties";
+import { accountOfParty } from "../staff";
+import { LOI_CONG_HO_SO_TRUNG_SO, composePersonName, dacDiemBenDat, ganLoaiMuaMoiStatement, hoSoCaNhanTrungSo, loaiMuaMoiDongTuNgay, newPersonStatements, reopenAccountRoleStatement, validatePersonFullName, xetBenDat, type ContactInput, type RoleInput } from "../parties";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles";
 import { laNguoiHuong, ngayBatDauApPhiDon, tinhPhiDonGiaGoc } from "../pricing";
 import {
   LY_DO_DONG_CHANG, MAX_CHANG_MOI_DICH_VU, chiDoiOPhu, chieuDiDau, docSoNguoiVe, doiNgayChang, isLyDoDongChang, kiemChang, moTaChang, tronChangCu, type ChangHopLe, type LyDoDongChang,
@@ -18,7 +21,7 @@ import {
 import { soNguoiChang, tongKhach } from "../../shared/so-nguoi-chang";
 import { laLyDoThayChang, type LyDoThayChang } from "../../shared/thay-chang";
 import {
-  activeLocations, diemDenTheoDichVu, dichVuTatDuaDon, legById, passengerRowsByOrders, servicePaxByIds, servicePaxByOrder, type LegFields, type OPhuGhi, type PassengerRow,
+  activeLocations, diemDenTheoDichVu, dichVuTatDuaDon, hoSoLaDoiTac, legById, passengerRowsByOrders, servicePaxByIds, servicePaxByOrder, type LegFields, type OPhuGhi, type PassengerRow,
 } from "./chang-hanh-khach-repo";
 import { applyAdjustmentToOrder, effectiveMoney } from "./money-adjustment";
 import { dauKhiXacNhan, phiTrongPhaiThu, phiTrongPhaiThuTheoCo } from "../../shared/phi-ben-dat";
@@ -540,48 +543,124 @@ export async function loadOrderView(db: D1Database, id: string, xemDuDatGap: boo
   return datGapTheoVai(latest ? applyAdjustmentToOrder(order, latest.after) : order, xemDuDatGap);
 }
 
-export type ResolvedBooker = { ok: true; write: BookerWrite } | { ok: false; message: string };
+/** Câu chung của ADR-0250 (chữ mục 7 bản thiết kế + bốn câu ghép ở ADR). */
+export const CAU_BEN_DAT_NOI_BO = "Hồ sơ này là nhân viên Tour Đảo nên không đứng tên đơn được. Chọn đối tác khác.";
+// ADR-0250 Đ2 + phán quyết B3-R17: «loại đối tác» bị bảng từ loại (thay «Vai người dùng», Hiến chương 5.27) — câu đã duyệt đổi đúng chữ đó.
+export const CAU_BEN_DAT_KHONG_HUONG = "Hồ sơ này chưa được hưởng hoa hồng. Nhờ Quản trị gắn vai người dùng là đối tác ở Danh bạ.";
+export const CAU_BEN_DAT_CHUA_GAN = "Chưa gắn được đối tác cho số này. Văn phòng sẽ gắn.";
+export const CAU_BEN_DAT_TRUNG_SO = CAU_TRUNG_SO; // một nguồn chữ với giao diện (src/shared/o-doi-tac.ts)
+export const CAU_BEN_DAT_DUNG_LAI = CAU_DUNG_LAI_HO_SO;
+const CAU_HO_SO_KHONG_DUNG = "Hồ sơ khách không còn dùng được, hãy chọn lại.";
+const CAU_TO_CHUC_KHONG_HUONG = "Hồ sơ tổ chức này không phải đối tác được hưởng hoa hồng.";
 
 /**
- * Người đặt đã kiểm dạng → câu ghi. Hồ sơ có sẵn phải ĐANG HOẠT ĐỘNG và là CÁ NHÂN, hoặc là TỔ CHỨC đang mang vai được hưởng hoa hồng (view công bố
- * `v_pty_party_label`; `laNguoiHuong` của pricing — sổ đại lý đợt 1). Hồ sơ mới: cá nhân + SĐT chính +
- * vai CUSTOMER bằng câu của `parties`, CÙNG batch với đơn — ADR-0011 điều 1 (ngoại lệ hẹp của ADR-0007: chỉ hồ sơ MỚI, chỉ CUSTOMER). `current` = người đặt
- * đang lưu trên đơn (để viết mẩu nhật ký "từ A sang B"; tạo đơn = không có).
+ * Kết quả «bảo đảm là đối tác» (ADR-0250 Đ2). `ok: true` — câu ghi (`dungLai` = máy chủ dùng lại hồ sơ có sẵn tìm theo số; `taoMoi` = lô chèn hồ sơ mới có cổng — vấp cổng thì
+ * nơi gọi tra lại MỘT lần). `ok: false` — 400 / 409 (`trung`: danh sách hồ sơ trùng số, chỉ mã và tên, chỉ cho người xem được hồ sơ). `ok: "khong_gan"` — chỉ người KHÔNG xem
+ * được hồ sơ: nháp lưu không bên đặt, câu chung (không lộ tên / mã / vai hồ sơ nào).
+ */
+export type ResolvedBooker =
+  | { ok: true; write: BookerWrite; dungLai: boolean; taoMoi: boolean; /** ADR-0250 B3-R13: loại đối tác CHÍNH lô này mở cho bên đặt (tạo mới / gắn thêm «Khách lẻ») — luật đọc trước lô tính như đã có. */ seMangLoai?: string }
+  | { ok: false; status: 400 | 409; code: "invalid_input" | "ben_dat_noi_bo" | "ben_dat_khong_huong" | "ben_dat_trung_so"; message: string; trung?: { partyId: string; ten: string }[] }
+  | { ok: "khong_gan"; message: string; write: BookerWrite };
+
+/** Người đang lập / sửa đơn: `xemHoSo` = qua ô `party.view`; `giuDoiTac` = giữ quyền Đối tác (không bao giờ đi nhánh tạo / gắn loại — giữ đường cũ). */
+export interface NguoiGhiBenDat { staffId: string; xemHoSo: boolean; giuDoiTac: boolean; permissions: readonly import("../../shared/permissions").PermissionCode[] }
+
+/** Lỗi lô vì cổng `chiKhiChuaCoSo` chặn câu chèn hồ sơ (người khác vừa tạo hồ sơ cùng số) — nơi gọi tra lại một lần (ADR-0098 Đ5). Chuỗi lỗi do parties công bố. */
+export const laLoiDuaHoSo = (e: unknown): boolean => String((e as Error)?.message ?? e).includes(LOI_CONG_HO_SO_TRUNG_SO);
+
+/**
+ * Người đặt đã kiểm dạng → câu ghi. Tài khoản giữ quyền Đối tác: đường CŨ nguyên vẹn (hồ sơ có sẵn phải đang hoạt động và là cá nhân, hoặc tổ chức được hưởng; hồ sơ mới = cá nhân + số
+ * chính + vai CUSTOMER — ADR-0011 điều 1) — máy chủ đã ép bên đặt theo tư cách trước đó (ADR-0077 đ3, ADR-0185 giữ). Người còn lại: «bảo đảm là đối tác» (ADR-0250 Đ2): tra theo số
+ * trước (ADR-0098 Đ1), xét hồ sơ bằng luật thuần `xetBenDat` của parties, gắn loại «Khách lẻ» (`LD_MUA_MOI`) cùng lô khi gắn được; hồ sơ mới mang loại đó (không còn CUSTOMER).
+ * `current` = người đặt đang lưu trên đơn (mẩu nhật ký "từ A sang B"; tạo đơn = không có).
  */
 export async function resolveBooker(
   db: D1Database,
   booker: BookerInput,
-  staffId: string,
+  ai: NguoiGhiBenDat,
   now: Date,
   current: { id: string | null; name: string | null } = { id: null, name: null },
 ): Promise<ResolvedBooker> {
-  if (booker.kind === "none") return { ok: true, write: { partyId: null, before: [], note: describeBookerChange(current, { id: null, name: null }) } };
-  if (booker.kind === "existing") {
-    const row = await db
-      .prepare("SELECT display_name, party_kind, active FROM v_pty_party_label WHERE id = ?")
-      .bind(booker.partyId)
-      .first<{ display_name: string; party_kind: "PERSON" | "ORGANIZATION"; active: number }>();
-    if (!row || row.active !== 1) return { ok: false, message: "Hồ sơ khách không còn dùng được, hãy chọn lại." };
-    if (row.party_kind !== "PERSON" && !(await laNguoiHuong(db, booker.partyId))) return { ok: false, message: "Hồ sơ tổ chức này không phải đối tác được hưởng hoa hồng." };
-    return { ok: true, write: { partyId: booker.partyId, before: [], note: describeBookerChange(current, { id: booker.partyId, name: row.display_name }) } };
-  }
-  const name = validatePersonFullName(booker.fullName);
-  if (!name.ok) return { ok: false, message: name.message };
+  const staffId = ai.staffId;
+  const ghi = (partyId: string | null, ten: string | null, before: D1PreparedStatement[] = []): BookerWrite => ({ partyId, before, note: describeBookerChange(current, { id: partyId, name: ten }) });
+  if (booker.kind === "none") return { ok: true, write: ghi(null, null), dungLai: false, taoMoi: false };
   const at = now.toISOString();
   const today = vnToday(now);
+  const sai = (message: string): ResolvedBooker => ({ ok: false, status: 400, code: "invalid_input", message });
+  const khongGan = (): ResolvedBooker => ({ ok: "khong_gan", message: CAU_BEN_DAT_CHUA_GAN, write: ghi(null, null) });
+  if (ai.giuDoiTac) {
+    if (booker.kind === "existing") {
+      const row = await db
+        .prepare("SELECT display_name, party_kind, active FROM v_pty_party_label WHERE id = ?")
+        .bind(booker.partyId)
+        .first<{ display_name: string; party_kind: "PERSON" | "ORGANIZATION"; active: number }>();
+      if (!row || row.active !== 1) return sai(CAU_HO_SO_KHONG_DUNG);
+      if (row.party_kind !== "PERSON" && !(await laNguoiHuong(db, booker.partyId))) return sai(CAU_TO_CHUC_KHONG_HUONG);
+      return { ok: true, write: ghi(booker.partyId, row.display_name), dungLai: false, taoMoi: false };
+    }
+    const name = validatePersonFullName(booker.fullName);
+    if (!name.ok) return sai(name.message);
+    const phone: ContactInput = { kind: "PHONE", value: booker.phone, valueNormalized: booker.phone, label: null, isPrimary: true };
+    const role: RoleInput = { roleTypeCode: "CUSTOMER", locationId: null, from: today, to: null };
+    const made = newPersonStatements(db, { name: name.value, contacts: [phone], roles: [role], contactsFrom: today }, staffId, at);
+    const display = composePersonName(name.value);
+    const log = auditStatement(db, { staffId, action: "party_created", at, targetType: "party", targetId: made.partyId, detail: `cá nhân "${display}" (tạo khi lập/sửa đơn)` });
+    return { ok: true, write: ghi(made.partyId, display, [...made.statements, log]), dungLai: false, taoMoi: false };
+  }
+  /** Xét MỘT hồ sơ có sẵn (chọn, hoặc trùng đúng một theo số). */
+  const xetCoSan = async (partyId: string, dungLai: boolean): Promise<ResolvedBooker> => {
+    const [f, ten, laDoiTac, tk] = await Promise.all([
+      dacDiemBenDat(db, partyId),
+      db.prepare("SELECT display_name FROM v_pty_party_label WHERE id = ?").bind(partyId).first<{ display_name: string }>(),
+      hoSoLaDoiTac(db, partyId),
+      accountOfParty(db, { id: staffId, permissions: ai.permissions }, partyId),
+    ]);
+    const kq = xetBenDat(
+      f ? { partyKind: f.party_kind, active: f.active === 1, noiBoTheoVai: f.noi_bo === 1, coVaiNgoai: f.co_vai_ngoai === 1 } : null,
+      tk.linked && tk.coQuyenNoiBo,
+      laDoiTac,
+    );
+    const tenHoSo = ten?.display_name ?? null;
+    switch (kq) {
+      case "KHONG_DUNG_DUOC": return sai(CAU_HO_SO_KHONG_DUNG);
+      case "TO_CHUC_CHUA_LA_DOI_TAC": return sai(CAU_TO_CHUC_KHONG_HUONG);
+      case "NOI_BO": return ai.xemHoSo ? { ok: false, status: 409, code: "ben_dat_noi_bo", message: CAU_BEN_DAT_NOI_BO } : khongGan();
+      case "KHONG_HUONG": return ai.xemHoSo ? { ok: false, status: 409, code: "ben_dat_khong_huong", message: CAU_BEN_DAT_KHONG_HUONG } : khongGan();
+      case "LA_DOI_TAC": return { ok: true, write: ghi(partyId, tenHoSo), dungLai, taoMoi: false };
+      case "GAN_DUOC": {
+        // Mở loại «Khách lẻ» + nhật ký ngay sau (`changes() > 0`: dòng đã có ⇒ không ghi). Chi tiết chỉ mã loại — không tên, không số.
+        // B3-R14: «Khách lẻ» đóng trong hôm nay rồi gắn lại cùng ngày ⇒ mở lại đúng dòng đó (câu mở lại vai trong ngày của parties), không chèn dòng chồng lấn (trigger party_role_overlap ⇒ 500).
+        const dongHomNay = await loaiMuaMoiDongTuNgay(db, partyId, today);
+        const gan = dongHomNay ? reopenAccountRoleStatement(db, partyId, dongHomNay, staffId, at) : ganLoaiMuaMoiStatement(db, partyId, today, staffId, at);
+        const log = auditStatement(db, { staffId, action: "party_partner_type_added_on_order", at, targetType: "party", targetId: partyId, detail: LOAI_NGUOI_MUA_MOI }, "changes() > 0");
+        return { ok: true, write: ghi(partyId, tenHoSo, [gan, log]), dungLai, taoMoi: false, seMangLoai: LOAI_NGUOI_MUA_MOI };
+      }
+    }
+  };
+  if (booker.kind === "existing") return xetCoSan(booker.partyId, false);
+  const name = validatePersonFullName(booker.fullName);
+  if (!name.ok) return sai(name.message);
+  const khop = await hoSoCaNhanTrungSo(db, booker.phone);
+  if (khop.length === 1) return xetCoSan(khop[0]!.id, true);
+  if (khop.length > 1) {
+    return ai.xemHoSo
+      ? { ok: false, status: 409, code: "ben_dat_trung_so", message: CAU_BEN_DAT_TRUNG_SO, trung: khop.map((k) => ({ partyId: k.id, ten: k.display_name })) }
+      : khongGan();
+  }
   const phone: ContactInput = { kind: "PHONE", value: booker.phone, valueNormalized: booker.phone, label: null, isPrimary: true };
-  const role: RoleInput = { roleTypeCode: "CUSTOMER", locationId: null, from: today, to: null };
-  const made = newPersonStatements(db, { name: name.value, contacts: [phone], roles: [role], contactsFrom: today }, staffId, at);
+  const role: RoleInput = { roleTypeCode: LOAI_NGUOI_MUA_MOI, locationId: null, from: today, to: null };
+  const made = newPersonStatements(db, { name: name.value, contacts: [phone], roles: [role], contactsFrom: today }, staffId, at, { chiKhiChuaCoSo: booker.phone });
   const display = composePersonName(name.value);
   // Nhật ký của hồ sơ: như POST /api/parties (loại + tên), KHÔNG SĐT.
   const log = auditStatement(db, { staffId, action: "party_created", at, targetType: "party", targetId: made.partyId, detail: `cá nhân "${display}" (tạo khi lập/sửa đơn)` });
-  return { ok: true, write: { partyId: made.partyId, before: [...made.statements, log], note: describeBookerChange(current, { id: made.partyId, name: display }) } };
+  return { ok: true, write: ghi(made.partyId, display, [...made.statements, log]), dungLai: false, taoMoi: true, seMangLoai: LOAI_NGUOI_MUA_MOI };
 }
 
 // ---- Phí đưa đón trên đơn NHÁP (Đợt C; từ ADR-0218: máy tính từ giá gốc Sheet) -----------------------------------------------------------------------
 
 /** Bối cảnh của một lần tính phí: bên đặt (cấp, chương trình theo đối tác), số đổi của văn phòng theo khoá chặng của `dv`, ngày tính (giờ Việt Nam — ngày xác nhận, hoặc hôm nay với nháp). */
-export interface BoiCanhPhiNhap { bookerPartyId: string | null; doiTay: ReadonlyMap<string, DoiTayLuu>; ngay: string }
+export interface BoiCanhPhiNhap { bookerPartyId: string | null; doiTay: ReadonlyMap<string, DoiTayLuu>; ngay: string; /** ADR-0250 B3-R13: loại lô lưu sắp mở cho bên đặt */ vaiSeCo?: string | null }
 
 /**
  * Phí đưa đón của một đơn ở ngày `v.ngay`: công tắc «ngày bắt đầu áp» của pricing (`ngayBatDauApPhiDon`, chỉ đọc) — chưa bật hoặc `ngay` trước ngày đó ⇒ `KHONG_PHI` (không dòng, không thiếu, số đổi trong thân
@@ -593,7 +672,7 @@ export async function tinhPhiNhap(db: D1Database, dv: readonly DichVuChoPhi[], v
   const batDau = await ngayBatDauApPhiDon(db);
   if (batDau === null || v.ngay < batDau) return KHONG_PHI;
   const luot = luotDauVao(dv, v.doiTay);
-  const ketQua = await tinhPhiDonGiaGoc(db, { bookerPartyId: v.bookerPartyId, ngayXacNhan: v.ngay, luot });
+  const ketQua = await tinhPhiDonGiaGoc(db, { bookerPartyId: v.bookerPartyId, ngayXacNhan: v.ngay, luot, vaiSeCo: v.vaiSeCo ?? null });
   return phiNhapMay(dv, ketQua);
 }
 
@@ -705,11 +784,13 @@ export async function chuanBiPhiDonXacNhan(
   for (const [k, v] of doiTayThem) { if (v === null) doiTay.delete(k); else doiTay.set(k, v); }
   const phi = await tinhPhiNhap(db, dv, { bookerPartyId: don.bookerPartyId, doiTay, ngay });
   const coDongCu = (don.phiDuaDon?.dong.length ?? 0) > 0;
-  const dauSeGhi = dauKhiXacNhan(don.bookerLaDoiTac);
+  // ADR-0251 sửa đổi 9/12: dấu theo «đối tác trả phí» (`VE_BEN_DAT_HUONG`, qua cờ `phiBenDatTra` của nháp — cột `booker_huong`), KHÔNG theo «đơn đối tác» (`bookerLaDoiTac`):
+  // người mua chỉ mang «Khách lẻ» là đơn đối tác nhưng trả phí trong tổng. Cùng vị từ với câu xác nhận ⇒ trigger khớp tạm tính không vấp.
+  const dauSeGhi = dauKhiXacNhan(don.phiBenDatTra);
   if (!phi.apDung && !coDongCu) return { apDung: false, thieu: [], subtotalMoi: don.subtotal, totalMoi: don.total, tongGomPhi: don.total, dauSeGhi, phiGhiSo: 0, chiTiet: new Map(), cauLenh: () => [] };
   const tongDichVu = don.services.reduce((t, s) => t + s.items.reduce((u, i) => u + i.lineTotal, 0), 0);
   // ADR-0251 Q1.3: tổng tính lại theo ĐÚNG dấu sẽ ghi — nháp cũ còn lưu tổng gồm phí cũng được viết lại trong lô.
-  const phiKhach = phiTrongPhaiThu({ dau: dauSeGhi, benDatLaDoiTac: don.bookerLaDoiTac }, phi.tong);
+  const phiKhach = phiTrongPhaiThu({ dau: dauSeGhi, benDatLaDoiTac: don.phiBenDatTra }, phi.tong);
   const subtotalMoi = tongDichVu + phiKhach;
   const totalMoi = effectiveMoney(tongDichVu, don.discount, phiKhach).total;
   const tongGomPhi = effectiveMoney(tongDichVu, don.discount, phi.tong).total;

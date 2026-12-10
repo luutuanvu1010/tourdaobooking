@@ -265,6 +265,8 @@ export const AUDIT_ACTIONS = {
   party_updated: { label: "Sửa hồ sơ", group: "party" },
   party_contact_changed: { label: "Đổi thông tin liên hệ", group: "party" },
   party_role_added: { label: "Thêm vai trò hồ sơ", group: "party" },
+  // ADR-0250 Đ2: lô lưu đơn mở loại «Khách lẻ» cho hồ sơ có sẵn (chi tiết: mã loại; không tên, không số).
+  party_partner_type_added_on_order: { label: "Thêm đối tác khi lập đơn", group: "party" },
   party_role_ended: { label: "Kết thúc vai trò hồ sơ", group: "party" },
   party_relationship_changed: { label: "Đổi quan hệ hồ sơ", group: "party" },
   // ADR-0068: gộp hồ sơ — HAI dòng (hồ sơ phụ + hồ sơ chính), `detail` chỉ tên hai hồ sơ + số dòng chuyển theo loại (KHÔNG SĐT, email, số giấy tờ).

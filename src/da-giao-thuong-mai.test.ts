@@ -52,8 +52,13 @@ function nhap(w: W, o: { owner?: string; booker?: string | null; dichVu?: DvNhap
 }
 async function xacNhan(w: W, id: string): Promise<void> {
   // ADR-0135: đơn nháp chỉ người lập ghi được (kể cả xác nhận) — xác nhận bằng CHÍNH người lập của đơn gieo.
-  const nguoiLap = String(w.q("SELECT staff_id AS s FROM orders WHERE id = ?", id)[0].s);
-  const xn = await w.xacNhanDon(id, nguoiLap);
+  const don = w.q("SELECT staff_id AS s, booker_party_id AS b FROM orders WHERE id = ?", id)[0];
+  if (don.b === null) {
+    // ADR-0250 (bản 3): đơn khách lẻ không còn xác nhận được qua route — dựng «đơn khách lẻ kiểu cũ» (xác nhận bằng SQL, Kế toán «Chụp bù» ⇒ bản chụp NONE).
+    await w.xacNhanKhachLeCu(id, KT);
+    return;
+  }
+  const xn = await w.xacNhanDon(id, String(don.s));
   assert.equal(xn.status, 200, xn.text);
 }
 /** Đơn cũ (xác nhận TRƯỚC 0090): đổi trạng thái bằng SQL, KHÔNG qua route nên không có bản chụp. */

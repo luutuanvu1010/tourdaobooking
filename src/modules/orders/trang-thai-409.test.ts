@@ -18,11 +18,11 @@ function setup(): W {
   seedStaff(w.sqlite, { id: SALES, phone: "0900000001", name: "An Bán", perms: ["SALES"] });
   return w;
 }
-/** Đơn NHÁP của SALES, khách lẻ, một dịch vụ có ngày đi hôm nay (đủ điều kiện để xác nhận được). */
+/** Đơn NHÁP của SALES, một dịch vụ có ngày đi hôm nay (đủ điều kiện để xác nhận được). ADR-0250: bên đặt là một đối tác được hưởng (`benDungDonCu` của khung thử) — câu xác nhận đòi bên đặt là đối tác; bài không nói về bên đặt. */
 function nhap(w: W): string {
   const id = `99999999-9999-4999-8999-${String(++seq).padStart(12, "0")}`;
-  w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, created_at, updated_at)
-    VALUES (?, ?, ?, 'draft', 'Khách Giả', '0900000099', 1000000, 1000000, 1000000, ?, ?)`).run(id, `TD-409-${seq}`, SALES, AT, AT);
+  w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, created_at, updated_at, booker_party_id)
+    VALUES (?, ?, ?, 'draft', 'Khách Giả', '0900000099', 1000000, 1000000, 1000000, ?, ?, ?)`).run(id, `TD-409-${seq}`, SALES, AT, AT, w.benDungDonCu());
   w.sqlite.prepare("INSERT INTO order_service (pickup_choice, id, order_id, sort_order, catalog_code, name, unit, pax_adult, depart_date) VALUES ('KHONG_DON', ?, ?, 0, 'HONTAM', 'DV 0', 'perPax', 1, ?)").run(`${id}-s0`, id, vnHomNay());
   w.sqlite.prepare("INSERT INTO order_item (id, order_id, service_id, catalog_code, pax_code, description, quantity, unit_price, catalog_price, line_total) VALUES (?, ?, ?, 'HONTAM', 'adult', 'Người lớn', 1, 1000000, 1000000, 1000000)").run(`${id}-s0-i`, id, `${id}-s0`);
   return id;

@@ -52,11 +52,15 @@ function nhap(w: W, o: { owner?: string; booker?: string | null; iresort?: boole
   });
   return id;
 }
-/** `cu`: đơn của Đối tác cho khách lẻ (không người hưởng) — ADR-0185 không cho xác nhận nữa, chỉ còn là dữ liệu cũ ⇒ dựng bằng `xacNhanDonCu` (Bán hàng xác nhận thay). */
-async function xacNhan(w: W, id: string, cu = false): Promise<void> {
-  const nguoiLap = String((w.sqlite.prepare("SELECT staff_id AS s FROM orders WHERE id = ?").get(id) as any).s);
-  const xn = cu ? await w.xacNhanDonCu(id, nguoiLap, SALES) : await w.xacNhanDon(id, nguoiLap); // ADR-0135: người lập xác nhận
-  assert.equal(xn.status, 200, xn.text);
+/** Đơn khách lẻ (bên đặt trống — `cu`: do Đối tác lập) — ADR-0185 / ADR-0250 không cho xác nhận nữa, chỉ còn là dữ liệu cũ ⇒ «đơn khách lẻ kiểu cũ»
+ * (`xacNhanKhachLeCu`, người lập giữ nguyên; Kế toán «Chụp bù» ⇒ bản chụp NONE và người bán từng dòng). */
+async function xacNhan(w: W, id: string, _cu = false): Promise<void> {
+  const don = w.sqlite.prepare("SELECT staff_id AS s, booker_party_id AS b FROM orders WHERE id = ?").get(id) as any;
+  if (don.b === null) await w.xacNhanKhachLeCu(id, KT);
+  else {
+    const xn = await w.xacNhanDon(id, String(don.s)); // ADR-0135: người lập xác nhận
+    assert.equal(xn.status, 200, xn.text);
+  }
   w.sqlite.prepare(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by)
     VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, NULL, ?, NULL)`).run(uuid(), id, `pty-${HDV}`, AT, AT, AT);
 }

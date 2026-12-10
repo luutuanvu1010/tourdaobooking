@@ -102,7 +102,10 @@ test("Q1.2 khối đối tác: phiDon 50.000, traCongTy = tổng giá đại lý
 
 test("Q1.7 đơn dấu 0 (không bên đặt): biên nhận y như cũ — công tắc bật in dòng phí riêng, tắt thì gộp vào giá; tổng 1.050.000", async () => {
   const w = await setup(1000);
-  const o = await lapXacNhan(w, null);
+  // ADR-0250 (bản 3): đơn mới luôn có đối tác đứng tên ⇒ đơn dấu 0 không bên đặt chỉ còn là đơn có trước hai lần phát hành. Dựng bằng trợ giúp «đơn khách lẻ kiểu cũ»
+  // của khung thử (nháp với bên đặt tạm, gỡ bên đặt, dấu 0, phí cộng lại vào tổng; Kế toán «Chụp bù»).
+  const id = await w.donKhachLeCu({ as: SALES, keToan: ACC, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc] } });
+  const o = (await ok(w.call("GET", `/api/orders/${id}`, { as: SALES }), 200, "đọc đơn")).json.order;
   assert.equal(w.q("SELECT transfer_fee_on_booker AS d FROM orders WHERE id = ?", o.id)[0].d, 0);
   assert.deepEqual([o.total, o.phiBenDatTra], [1_050_000, false]);
   await hienRieng(w, true);
@@ -116,6 +119,37 @@ test("Q1.7 đơn dấu 0 (không bên đặt): biên nhận y như cũ — công
   assert.deepEqual(gop.services[0].items.map((i: any) => [i.unitPrice, i.lineTotal]), [[525_000, 1_050_000]], "ADR-0218 Đ3: gộp phí vào đơn giá như cũ");
   const qr = (await ok(w.call("GET", `/api/orders/${o.id}/qr-thanh-toan`, { as: SALES }), 200, "QR")).json.qr;
   assert.equal(qr.soTien, 1_050_000);
+});
+
+// ADR-0251 sửa đổi 2026-12-09 (bản 3): người mua MỚI chỉ mang «Khách lẻ» trả phí trong tổng «như trước» — kể cả công tắc «Hiện riêng phí đưa đón trên biên nhận khách lẻ»: biên
+// nhận mẫu nội bộ (không phải mẫu đối tác dù đơn là đơn đối tác), công tắc tắt thì gộp phí vào đơn giá. Đơn đại lý (dấu 1) giữ mẫu đối tác, không phí.
+test("ADR-0251 sửa đổi: đơn người mua mới chỉ mang «Khách lẻ» (dấu 0) ⇒ biên nhận mẫu nội bộ, công tắc «Hiện riêng» có tác dụng; tổng gồm phí; có QR chuyển khoản về Công ty", async () => {
+  const w = await setup(1000);
+  const o = await lapXacNhan(w, null);
+  assert.deepEqual([w.q("SELECT transfer_fee_on_booker AS d, booker_partner_snapshot AS s FROM orders WHERE id = ?", o.id)[0].d, o.bookerLaDoiTac, o.total], [0, true, 1_050_000]);
+  await hienRieng(w, true);
+  const rieng = await bienNhan(w, o.id);
+  assert.deepEqual([rieng.mau, rieng.total, rieng.phiDuaDon.map((d: any) => d.lineTotal)], ["noi_bo", 1_050_000, [50_000]]);
+  await hienRieng(w, false);
+  const gop = await bienNhan(w, o.id);
+  assert.deepEqual([gop.mau, gop.total, gop.phiDuaDon], ["noi_bo", 1_050_000, []]);
+  assert.deepEqual(gop.services[0].items.map((i: any) => [i.unitPrice, i.lineTotal]), [[525_000, 1_050_000]], "ADR-0218 Đ3: gộp phí vào đơn giá");
+  // ADR-0225 sửa đổi 2026-12-09: bên đặt chỉ mang «Khách lẻ» không áp «chỉ thu hộ tiền mặt» ⇒ có mã QR chuyển khoản về Công ty, số gồm phí, như trước.
+  assert.equal(w.q("SELECT partner_cash_only AS c FROM orders WHERE id = ?", o.id)[0].c, 0);
+  const qr = (await ok(w.call("GET", `/api/orders/${o.id}/qr-thanh-toan`, { as: SALES }), 200, "QR")).json;
+  assert.deepEqual([qr.coQr === false, qr.qr?.soTien], [false, 1_050_000], JSON.stringify(qr));
+  const dl = await lapXacNhan(w, B);
+  const bnDl = await bienNhan(w, dl.id);
+  assert.deepEqual([bnDl.mau, bnDl.total, bnDl.phiDuaDon], ["doi_tac", 1_000_000, []], "đơn đại lý giữ mẫu đối tác, không phí");
+  assert.equal(w.q("SELECT partner_cash_only AS c FROM orders WHERE id = ?", dl.id)[0].c, 1, "đơn đại lý vẫn «chỉ thu hộ tiền mặt» (ADR-0225)");
+  // Đơn CŨ của đại lý thật (xác nhận trước 3.88: dấu phí 0, phí trong tổng, bên đặt không mang «Khách lẻ») ⇒ vẫn mẫu đối tác như cũ — cờ «khách lẻ» đòi vai «Khách lẻ».
+  const cu = (await ok(w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc], bookerPartyId: B } }), 201, "lập nháp đại lý")).json.order;
+  const luc = "2026-01-05T00:00:00.000Z";
+  const PHI = "(SELECT COALESCE(SUM(line_total), 0) FROM order_item WHERE order_id = orders.id AND line_kind = 'TRANSFER_FEE')";
+  w.sqlite.prepare(`UPDATE orders SET status = 'confirmed', confirmed_at = ?, updated_at = ?, transfer_fee_on_booker = 0, booker_partner_snapshot = 1, partner_cash_only = 1,
+    subtotal = subtotal + ${PHI}, total = total + ${PHI}, remaining_amount = remaining_amount + ${PHI} WHERE id = ? AND status = 'draft'`).run(luc, luc, cu.id);
+  const bnCu = await bienNhan(w, cu.id);
+  assert.deepEqual([bnCu.mau, bnCu.total, bnCu.phiDuaDon.map((d: any) => d.lineTotal)], ["doi_tac", 1_050_000, [50_000]], "đơn cũ của đại lý: mẫu đối tác, phí riêng như trước");
 });
 
 // Vòng sửa 1 (B4-R35, giao diện Nặng): «Bạn trả Công ty» / «Đối tác trả Công ty» là số nổi nhất của khối đối tác — chữ to, đậm hơn các ô tổng khác, chỉ bằng token (sau dấu

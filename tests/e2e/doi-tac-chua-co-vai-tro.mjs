@@ -36,7 +36,7 @@ const guiDon = (who, id) => call(who, "POST", `/api/orders/${id}/gui-don`, {});
 
 // (1) chống bài rỗng: hồ sơ thật sự chưa mang vai trò bên ngoài
 assert.equal(await vaiBenNgoai(), 0, "tài khoản kiểu cũ: hồ sơ chưa có vai trò nhóm bên ngoài");
-r = await call(dt.cookie, "POST", "/api/orders", orderInput({ ...khach, services: [dichVu()] }));
+r = await call(dt.cookie, "POST", "/api/orders", orderInput({ ...khach, services: [dichVu()], newBooker: undefined })); // ADR-0250: thân không bên đặt như tài khoản Đối tác gửi (orderInput mặc định có người mua mới)
 assert.equal(r.status, 201, JSON.stringify(r.body));
 const nhap = r.body.order;
 assert.equal(nhap.bookerPartyId, null, "máy chủ không ép bên đặt cho tài khoản chưa có vai trò");
@@ -64,7 +64,7 @@ assert.deepEqual([await trangThai(nhap.id), await soChup(nhap.id)], ["draft", 0]
 console.log("✓ (2) Toàn quyền gán Cộng tác viên → 200 (quyền giữ nguyên Đối tác); Gửi đơn nháp lưu từ trước → 409 câu ca 2 (Sửa → Lưu thay đổi → Gửi đơn)");
 
 // (3) Lưu thay đổi → bên đặt là hồ sơ của chính Đối tác; Gửi đơn → xác nhận, có người hưởng
-r = await call(DT, "PUT", `/api/orders/${nhap.id}`, orderInput({ ...khach, services: [dichVu()], expectedUpdatedAt: nhap.updatedAt }));
+r = await call(DT, "PUT", `/api/orders/${nhap.id}`, orderInput({ ...khach, services: [dichVu()], expectedUpdatedAt: nhap.updatedAt, newBooker: undefined }));
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal(r.body.order.bookerPartyId, dt.partyId, "lưu lại thì máy chủ ép bên đặt là hồ sơ đối tác");
 r = await guiDon(DT, nhap.id);

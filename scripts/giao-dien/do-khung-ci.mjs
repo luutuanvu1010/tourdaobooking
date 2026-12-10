@@ -314,6 +314,7 @@ async function chay() {
       try {
         const AT = "'2026-01-01T00:00:00.000Z'";
         await L.sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,price_senior,price_infant,note_child,note_senior,note_infant,sheet_row,in_sheet,first_seen_at,updated_at) VALUES ('ZDK1','Dịch vụ đo khung cần xác nhận','perPax',100000,NULL,NULL,NULL,NULL,NULL,NULL,96,1,${AT},${AT}) ON CONFLICT(code) DO UPDATE SET in_sheet = 1`);
+        await L.gieoCapNguoiMuaMoi(); // ADR-0250: đơn gieo có bên đặt người mua mới (L.orderInput) — cần cấp có mức
         const sup = await L.session(moi.taiKhoan.SUPER_ADMIN);
         const co = await L.call(sup, "POST", "/api/cai-dat/xac-nhan-don", { pham: "SERVICE", ma: "ZDK1", canXacNhan: true });
         const ban = await L.session(moi.taiKhoan.SALES);

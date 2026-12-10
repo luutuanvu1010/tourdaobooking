@@ -145,6 +145,6 @@ test("prc_role_tier: mức đã tắt hoặc không tồn tại ⇒ prc_tier_ina
 
 test("0096 không đổi gì ở bảng cũ: prc_commission_rule và prc_beneficiary_role còn nguyên số dòng gieo", () => {
   const db = moi();
-  assert.equal(one<{ c: number }>(db, "SELECT COUNT(*) c FROM prc_beneficiary_role").c, 5);
+  assert.equal(one<{ c: number }>(db, "SELECT COUNT(*) c FROM prc_beneficiary_role WHERE role_type_code <> 'LD_MUA_MOI'").c, 5, "năm dòng gieo ở 0090 (LD_MUA_MOI gieo sau, ở 0225 — ADR-0250)");
   assert.equal(one<{ c: number }>(db, "SELECT COUNT(*) c FROM prc_role_tier").c, 0);
 });

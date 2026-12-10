@@ -50,6 +50,7 @@ import {
   trangThaiDong,
   viecDongMuc,
   viecLanGan,
+  cauNhacNguoiMuaMoi,
   type HangMaTran,
   type OMaTran,
   type Viec,
@@ -57,6 +58,7 @@ import {
 import { coNutXoaCap } from "../src/shared/du-lieu-da-xoa-hien-thi";
 import { dichVuThieuCuaCap, phuMucCap } from "../src/shared/hoa-hong-phu-muc";
 import { can, type PermissionHolder } from "../src/shared/permissions";
+import { LOAI_NGUOI_MUA_MOI } from "../src/shared/roles";
 import { quyenXoaCauHinhHoaHong } from "../src/shared/quyen-xoa";
 import type { Api } from "./api";
 import { hoiXacNhan } from "./bang-truot";
@@ -517,9 +519,12 @@ export function veTheCap(goc: HTMLElement, d: DuLieuHoaHong, mo: MoHop): void {
     viec.push(them, themMuc);
   }
   const tuyKhoi = { tieuDe: "Cấp độ đại lý", idTieuDe: "hh-cap-ten", viec, viecODau: true, thuoc: { class: "hh-cap-dau" } };
+  // ADR-0250 Đ1: loại người mua mới chưa có cấp / mức «mọi dịch vụ» ⇒ câu nhắc ở đầu khối (máy chủ quyết — cùng điều kiện R-PRC-MM1).
+  const tenMuaMoi = d.mucTa.loai.find((l) => l.code === LOAI_NGUOI_MUA_MOI)?.ten ?? "Khách lẻ";
+  const nhacMuaMoi = d.mucTa.nhacNguoiMuaMoi ? h("p", { class: "alert warn", role: "status", id: "hh-nhac-mua-moi" }, cauNhacNguoiMuaMoi(tenMuaMoi)) : null;
   const m = d.mucTa.muc.find((x) => x.code === capChon);
   if (!m) {
-    replaceChildren(goc, h("div", { class: "luoi hh-cap" }, khoi(tuyKhoi, trangThaiHeThong("rong", { cau: CAU_KHONG_CO_MUC_TA }))), khoiCapDangKy(d.nguoiDung));
+    replaceChildren(goc, h("div", { class: "luoi hh-cap" }, khoi(tuyKhoi, nhacMuaMoi, trangThaiHeThong("rong", { cau: CAU_KHONG_CO_MUC_TA }))), khoiCapDangKy(d.nguoiDung));
     traViTri(goc, viTri);
     return;
   }
@@ -546,6 +551,7 @@ export function veTheCap(goc: HTMLElement, d: DuLieuHoaHong, mo: MoHop): void {
       { class: "luoi hh-cap" },
       khoi(
         tuyKhoi,
+        nhacMuaMoi,
         // Vùng ma trận (chỉ khổ ≥ 900): bảng + câu ô «—». Câu thứ tự áp mức là luật chung nên hiện ở mọi khổ; dưới 900 nó đứng trước dải chọn cấp.
         h("div", { class: "hh-ma-tran-vung" }, veMaTran(mt, d, mo, chon), h("p", { class: "khoi-mo-ta hh-cap-cau" }, CAU_O_TRONG)),
         h("p", { class: "khoi-mo-ta hh-cap-cau" }, CAU_THU_TU_AP_MUC),

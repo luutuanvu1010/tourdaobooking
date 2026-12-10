@@ -83,9 +83,18 @@ function nhap(w: W, o: { booker?: string | null; dichVu?: DvNhap[]; giam?: numbe
 }
 async function xacNhan(w: W, id: string): Promise<void> {
   // ADR-0135: đơn nháp chỉ người lập xác nhận được — dùng chính người lập của đơn gieo.
-  const nguoiLap = String(w.q("SELECT staff_id AS s FROM orders WHERE id = ?", id)[0].s);
-  const xn = await w.call("POST", `/api/orders/${id}/status`, { as: nguoiLap, body: { status: "confirmed" } });
-  assert.equal(xn.status, 200, xn.text);
+  const don = w.q("SELECT staff_id AS s, booker_party_id AS b FROM orders WHERE id = ?", id)[0];
+  if (don.b === null || don.b === "pty-kd-khach") {
+    // ADR-0250 (bản 3): đơn khách lẻ / bên đặt là khách thường không còn xác nhận được qua route — dựng «đơn khách lẻ kiểu cũ» như trước bản 3 (xacNhanKhachLeCu); bên đặt khách thường
+    // (M-6) được trả lại bằng SQL trước khi Kế toán «Chụp bù» để bản chụp tính đúng theo bên đặt đó.
+    await w.xacNhanKhachLeCu(id);
+    if (don.b !== null) w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(don.b, id);
+    const c = await w.call("POST", `/api/orders/${id}/chup-bu`, { as: KT, body: {} });
+    assert.ok(c.status === 200 || c.status === 201, c.text);
+  } else {
+    const xn = await w.call("POST", `/api/orders/${id}/status`, { as: String(don.s), body: { status: "confirmed" } });
+    assert.equal(xn.status, 200, xn.text);
+  }
   w.sqlite.prepare(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by)
     VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, NULL, ?, NULL)`).run(uuid(), id, `pty-${HDV}`, AT, AT, AT);
 }

@@ -64,6 +64,25 @@ async function lapXacNhan(w: W, booker: string | null) {
   await ok(w.call("POST", `/api/orders/${n.id}/status`, { as: SALES, body: { status: "confirmed" } }), 200, "xác nhận");
   return don(w, n.id);
 }
+/**
+ * ADR-0250 (bản 3): đơn mới luôn có đối tác đứng tên (khung thử tự thêm người mua mới) ⇒ đơn DẤU 0 (luật phí cũ: phí trong tổng) chỉ còn là dữ liệu có trước hai lần phát hành.
+ * Dựng bằng trợ giúp «đơn khách lẻ kiểu cũ» của khung thử: nháp với bên đặt tạm, rồi `xacNhanKhachLeCu` (gỡ bên đặt, dấu 0, cộng phí lại vào tổng).
+ */
+async function lapXacNhanCu(w: W) {
+  const n = await lapNhap(w, w.benDungDonCu());
+  await w.xacNhanKhachLeCu(n.id);
+  return don(w, n.id);
+}
+/**
+ * Nháp KHÔNG đối tác kiểu cũ (nháp có trước bản 3, migration không gắn đối tác): API không còn lập được (lưu thiếu đối tác 400) ⇒ lập nháp qua route rồi SQL gỡ bên đặt và cộng
+ * Σ dòng phí lại vào tổng — đúng trạng thái nháp khách lẻ theo luật phí cũ (tạm tính = Σ mọi dòng).
+ */
+async function lapNhapLeCu(w: W) {
+  const n = await lapNhap(w, w.benDungDonCu());
+  w.sqlite.prepare(`UPDATE orders SET booker_party_id = NULL, subtotal = subtotal + p.n, total = total + p.n, remaining_amount = remaining_amount + p.n
+    FROM (SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ?1 AND line_kind = 'TRANSFER_FEE') p WHERE orders.id = ?1 AND orders.status = 'draft'`).run(n.id);
+  return don(w, n.id);
+}
 const MOI = ["R-ORD-15", "R-ORD-6a", "R-ORD-6b", "R-BIL-13", "R-ORD-PD-4", "R-BIL-PD-1", "R-ORD-PD-5"];
 
 /** Luồng sạch qua route thật: dấu 1 xác nhận + sửa số khách hai lần (văn phòng tăng, hướng dẫn viên giảm) + Đổi khách; dấu 1 huỷ; dấu 0; hai nháp (có / không đối tác). */
@@ -76,9 +95,9 @@ async function luongSach(w: W) {
   await ok(w.call("PUT", `/api/orders/${a.id}/booker`, { as: ADM, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: B2, expectedUpdatedAt: a2.updatedAt } }), 200, "đổi khách");
   const huy = await lapXacNhan(w, B);
   await ok(w.call("POST", `/api/orders/${huy.id}/status`, { as: SALES, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } }), 200, "huỷ");
-  const cu = await lapXacNhan(w, null);
+  const cu = await lapXacNhanCu(w);
   const nhapDoiTac = await lapNhap(w, B);
-  const nhapLe = await lapNhap(w, null);
+  const nhapLe = await lapNhapLeCu(w);
   return { a, huy, cu, nhapDoiTac, nhapLe };
 }
 
@@ -98,7 +117,9 @@ test("R-ORD-15 theo dấu: đơn dấu 1 mà tạm tính gồm phí ⇒ 1; đơn
   w.sqlite.prepare("UPDATE orders SET subtotal = 1050000 WHERE id = ?").run(a.id);
   assert.equal(dem(w, "R-ORD-15"), 1, "dấu 1: tạm tính phải là Σ dòng dịch vụ");
   w.sqlite.prepare("UPDATE orders SET subtotal = 1000000 WHERE id = ?").run(a.id);
-  w.sqlite.prepare("UPDATE orders SET subtotal = 1000000 WHERE id = ?").run(cu.id);
+  // `xacNhanKhachLeCu` lùi giờ xác nhận về 1 giây trước mốc R-ORD-BD1; ở CSDL thử dựng một lần, mốc R-BIL-13 (0080) và R-ORD-BD1 (0225) cùng là «lúc áp», cách nhau vài
+  // phần nghìn giây ⇒ đơn cũ rơi TRƯỚC mốc R-BIL-13 và R-ORD-15 bỏ qua nó. Đặt giờ xác nhận đúng mốc R-BIL-13 (vẫn trước mốc BD1) để kiểm đúng vế «dấu 0».
+  w.sqlite.prepare("UPDATE orders SET subtotal = 1000000, confirmed_at = (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13') WHERE id = ?").run(cu.id);
   assert.equal(dem(w, "R-ORD-15"), 1, "dấu 0: tạm tính phải là Σ mọi dòng");
 });
 
@@ -179,6 +200,10 @@ test("R-ORD-PD-5 (cảnh báo, liệt kê mã đơn): nháp có đối tác mà 
   const w = await setup();
   const n = await lapNhap(w, B);
   assert.equal(dem(w, "R-ORD-PD-5"), 0);
+  // ADR-0251 sửa đổi 9/12: nháp của người mua mới chỉ mang «Khách lẻ» để phí TRONG tổng — không bị báo (vế loại trừ LD_MUA_MOI của R-ORD-PD-5).
+  const le = await lapNhap(w, null);
+  assert.ok(Number(w.q("SELECT subtotal AS s FROM orders WHERE id = ?", le.id)[0].s) > Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS s FROM order_item WHERE order_id = ? AND line_kind = 'SERVICE'", le.id)[0].s), "nháp khách lẻ có phí trong tổng");
+  assert.equal(dem(w, "R-ORD-PD-5"), 0, "nháp khách lẻ (phí trong tổng) không bị báo");
   for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'orders'")) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
   w.sqlite.prepare("UPDATE orders SET subtotal = 1050000, total = 1050000 WHERE id = ?").run(n.id);
   assert.deepEqual(w.sqlite.prepare(check("R-ORD-PD-5").sql).all().map((r: any) => r.order_code), [n.orderCode]);

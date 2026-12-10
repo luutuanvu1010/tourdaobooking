@@ -171,12 +171,15 @@ test("(d) Đổi khách đơn dấu 1 từ B sang B2 ⇒ phí trên sổ của B
 test("B4-R10: đơn dấu 1 CÓ phí đổi sang khách lẻ ⇒ 409 phi_don_can_doi_tac, sổ không đổi; đơn dấu 1 KHÔNG phí đổi sang khách lẻ ⇒ được (ADR-0077 Đ9, ADR-0213 PF10)", async () => {
   const w = await setup();
   const o = await lapXacNhan(w);
-  const r = await doiKhach(w, o.id, null);
+  // Gộp bản 3 (ADR-0250 Đ3): không còn đổi sang «không bên đặt». «Khách lẻ» = người mua mới chỉ mang loại «Khách lẻ» — ADR-0251 sửa đổi 9/12: không phải đối tác trả phí.
+  const le = await lapNhap(w, { legs: [], booker: null });
+  const benLe = w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", le.id)[0].b as string;
+  const r = await doiKhach(w, o.id, benLe);
   assert.deepEqual([r.status, r.json.error.code], [409, "phi_don_can_doi_tac"], r.text);
   assert.deepEqual(dongPhi(w, o.id), [{ no: B, co: congTy(w), so: 50_000 }]);
   const k = await lapXacNhan(w, { legs: [] });
   assert.equal(w.q("SELECT transfer_fee_on_booker AS d FROM orders WHERE id = ?", k.id)[0].d, 1);
-  await ok(doiKhach(w, k.id, null), 200, "đơn không phí đổi sang khách lẻ");
+  await ok(doiKhach(w, k.id, benLe), 200, "đơn không phí đổi sang khách lẻ");
   assert.deepEqual(phieuPhi(w, k.id), []);
 });
 

@@ -81,6 +81,9 @@ test("HD-02-DT (luật): mauBienNhan — bên đặt là đối tác HOẶC ngư
   assert.equal(mauBienNhan({ bookerLaDoiTac: false, nguoiLapDoiTacThuan: false }), "noi_bo");
   assert.equal(mauBienNhan({ bookerLaDoiTac: true, nguoiLapDoiTacThuan: false }), "doi_tac");
   assert.equal(mauBienNhan({ bookerLaDoiTac: false, nguoiLapDoiTacThuan: true }), "doi_tac");
+  // ADR-0251 sửa đổi 2026-12-09: bên đặt «Khách lẻ» trả phí trong tổng ⇒ mẫu nội bộ; người lập là Đối tác thuần vẫn mẫu đối tác.
+  assert.equal(mauBienNhan({ bookerLaDoiTac: true, nguoiLapDoiTacThuan: false, benDatKhachLe: true }), "noi_bo");
+  assert.equal(mauBienNhan({ bookerLaDoiTac: true, nguoiLapDoiTacThuan: true, benDatKhachLe: true }), "doi_tac");
 });
 test("HD-02-DT (luật): giaKhacCongBo — đơn giá ≠ giá danh mục hoặc dòng không có giá danh mục ⇒ true; khớp mọi dòng ⇒ false; DTO không mang giá danh mục", () => {
   const khop = { ...donBiMat(), services: [{ ...donBiMat().services[0]!, items: [{ ...donBiMat().services[0]!.items[0]!, unitPrice: 500_000, catalogPrice: 500_000 }] }] };
@@ -157,11 +160,12 @@ test("ADR-0109 (route thật): bớt khách tới giảm giá > tạm tính → 
   const P = (adult: number) => ({ adult, child: 0, senior: 0, infant: 0 });
   const tao = await w.call("POST", "/api/orders", {
     as: SALES,
-    body: { customerName: "Khách Thử", customerPhone: "0912345678", discount: 800000, services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZA1", pax: P(2), catalogPriceSeen: { adult: 500000, child: 300000, infant: 50000 }, departDate: ngay }] },
+    // ADR-0250: giảm giá tự do vượt hoa hồng chỉ còn ở «đơn khách lẻ kiểu cũ» ⇒ nháp với bên đặt tạm, xác nhận bằng `xacNhanKhachLeCu` + Kế toán «Chụp bù».
+    body: { bookerPartyId: w.benDungDonCu(), customerName: "Khách Thử", customerPhone: "0912345678", discount: 800000, services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZA1", pax: P(2), catalogPriceSeen: { adult: 500000, child: 300000, infant: 50000 }, departDate: ngay }] },
   });
   assert.equal(tao.status, 201, tao.text);
   const id = tao.json.order.id as string;
-  assert.equal((await w.xacNhanDon(id, SALES)).status, 200);
+  await w.xacNhanKhachLeCu(id, ACC);
   assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: ACC, body: { soTien: 200000, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty", maGiaoDich: `BNHN${Date.now()}${Math.floor(Math.random() * 1e6)}`, soThucChuyen: 200000 } })).status, 201);
   const sua = await w.call("POST", `/api/orders/${id}/money-edit`, { as: ACC, body: { lyDo: "BOT_NGUOI", services: [{ id: tao.json.order.services[0].id, pax: P(1) }] } });
   assert.equal(sua.status, 200, sua.text);
@@ -305,8 +309,13 @@ async function don(w: W, o: { owner?: string; booker?: string | null; dichVu: Dv
   });
   // ADR-0205: đơn Đối tác lập chỉ xác nhận được khi giá danh mục đã lưu khớp danh mục hôm nay ⇒ gieo giá danh mục bằng đúng đơn giá của dòng.
   for (const d of o.dichVu) w.sqlite.prepare("UPDATE catalog_item SET price_adult = ? WHERE code = ?").run(d.donGia, d.catalog);
-  const xn = await w.xacNhanDon(id, o.owner ?? R_SALES); // ADR-0135: nháp chỉ người lập xác nhận
-  assert.equal(xn.status, 200, xn.text);
+  if (o.booker === null) {
+    // ADR-0250: đơn khách lẻ (không bên đặt) không còn xác nhận qua route ⇒ «đơn khách lẻ kiểu cũ»: xác nhận bằng `xacNhanKhachLeCu`, Kế toán «Chụp bù» (bản chụp người bán).
+    await w.xacNhanKhachLeCu(id, R_KT);
+  } else {
+    const xn = await w.xacNhanDon(id, o.owner ?? R_SALES); // ADR-0135: nháp chỉ người lập xác nhận
+    assert.equal(xn.status, 200, xn.text);
+  }
   w.sqlite.prepare(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by)
     VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, NULL, ?, NULL)`).run(uuid(), id, `pty-${R_HDV}`, R_AT, R_AT, R_AT);
   return id;

@@ -56,8 +56,9 @@ const trangThai = (w: W, orderId: string) => w.q("SELECT status FROM orders WHER
 function donCu(w: W, pax: Pax, xacNhanSan: boolean): string {
   const id = `99999999-9999-4999-8999-${String(++seq).padStart(12, "0")}`;
   const gia = pax.adult * 500000 + pax.child * 300000 + pax.senior * 400000;
-  w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, created_at, updated_at)
-    VALUES (?, ?, ?, 'draft', 'Khách Cũ', '0900000099', ?, ?, ?, ?, ?)`).run(id, `TD-NL-${seq}`, ID.SALES, gia, gia, gia, AT, AT);
+  // ADR-0250 Đ3: nháp sẽ đi qua cửa xác nhận cần bên đặt là đối tác được hưởng (`benDungDonCu` của khung thử) — bài nói về người lớn, không về bên đặt. Đơn đã xác nhận sẵn giữ như cũ.
+  w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, created_at, updated_at, booker_party_id)
+    VALUES (?, ?, ?, 'draft', 'Khách Cũ', '0900000099', ?, ?, ?, ?, ?, ?)`).run(id, `TD-NL-${seq}`, ID.SALES, gia, gia, gia, AT, AT, xacNhanSan ? null : w.benDungDonCu());
   w.sqlite.prepare("INSERT INTO order_service (pickup_choice, id, order_id, sort_order, catalog_code, name, unit, pax_adult, pax_child, pax_senior, pax_infant, depart_date) VALUES ('KHONG_DON', ?, ?, 0, 'ZA1', 'Tour đảo', 'perPax', ?, ?, ?, ?, ?)")
     .run(`${id}-s0`, id, pax.adult, pax.child, pax.senior, pax.infant, vnDay(3));
   const dong: [string, number, number][] = [["adult", pax.adult, 500000], ["child", pax.child, 300000], ["senior", pax.senior, 400000]];

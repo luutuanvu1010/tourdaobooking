@@ -118,17 +118,20 @@ test("Thực tập trên đơn có người hưởng ⇒ trần 0 (403 câu củ
   assert.equal((await lap(w, INTERN, C5, { bookerPartyId: DLA })).status, 201);
 });
 
-test("đơn KHÔNG người hưởng giữ luật hôm nay: Đối tác và tài khoản lai Bán hàng + Đối tác ⇒ trần 0 (403 câu cũ); Bán hàng ⇒ không trần", async () => {
+test("đơn KHÔNG người hưởng giữ luật hôm nay: Đối tác và tài khoản lai Bán hàng + Đối tác ⇒ trần 0 (403 câu cũ); Bán hàng lập đơn mới cho người mua mới ⇒ trần theo hoa hồng (ADR-0250)", async () => {
   const w = await setup();
   cam(await lap(w, DT0, C5, { discount: 1 }), CAU_GIAM_DOI_TAC, "Đối tác không người hưởng");
   cam(await lap(w, LAI, C5, { discount: 1 }), CAU_GIAM_DOI_TAC, "tài khoản lai, đơn khách lẻ");
-  const r = await lap(w, SALES, C5, { discount: 5_000_000 });
-  assert.equal(r.status, 201, `Bán hàng khách lẻ giảm 5.000.000: ${r.text}`);
+  // ADR-0250: Bán hàng không còn lập được đơn «khách lẻ không trần» — đơn mới của người mua mới là đơn đối tác («Khách lẻ», cấp thử mức 0 % của khung thử) ⇒ trần = hoa hồng = 0.
+  // (Trước bản 3: 201 không trần.) Đơn khách lẻ cũ đã xác nhận vẫn giữ giảm giá tự do — xem bài «sau Xác nhận … khách lẻ null» dưới.
+  tran(await lap(w, SALES, C5, { discount: 5_000_000 }), "0", "Bán hàng, người mua mới giảm 5.000.000");
 });
 
 test("Xác nhận: tính bản chụp TRƯỚC, kiểm trần SAU — nháp khách lẻ giảm 800.000 rồi gắn đại lý (SQL) ⇒ 400, vẫn nháp, không bản chụp; giảm 790.000 ⇒ 200", async () => {
   const w = await setup();
-  const r0 = await lap(w, SALES, C5, { discount: 800000 });
+  // ADR-0250: nháp mới phải có bên đặt là đối tác và giảm giá không vượt hoa hồng ⇒ lập nháp với bên đặt tạm mức 100 % của khung thử (`benDungDonCu`) để giảm 800.000 lưu được,
+  // rồi gắn đại lý bằng SQL như cũ (ý bài: xác nhận tính bản chụp trước, kiểm trần sau).
+  const r0 = await lap(w, SALES, C5, { discount: 800000, bookerPartyId: w.benDungDonCu() });
   assert.equal(r0.status, 201, r0.text);
   const id = r0.json.order.id;
   w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(DLA, id);
@@ -169,17 +172,15 @@ test("sau Xác nhận: bớt khách làm hoa hồng < giảm giá ⇒ KHÔNG ch�
   const lai = await w.call("GET", `/api/orders/${id}`, { as: LAI });
   assert.equal(lai.status, 200, `tài khoản lai Bán hàng + Đối tác mở được đơn (ô Bán hàng): ${lai.text}`);
   assert.equal(lai.json.canhBaoGiamGia, null, "tài khoản lai Đối tác không thấy số suy ra hoa hồng của đại lý khác");
-  const kl = await lap(w, SALES, C5, { discount: 790000 });
-  assert.equal((await xacNhan(w, kl.json.order.id)).status, 200);
-  assert.equal((await w.call("GET", `/api/orders/${kl.json.order.id}`, { as: SALES })).json.canhBaoGiamGia, null, "khách lẻ: không cảnh báo theo hoa hồng");
+  // ADR-0250: đơn khách lẻ (không người hưởng, giảm giá tự do) chỉ còn là đơn cũ đã xác nhận ⇒ dựng bằng `donKhachLeCu` (Kế toán chụp bù bản NONE).
+  const kl = await w.donKhachLeCu({ as: SALES, keToan: KT, body: than(C5, { discount: 790000 }) });
+  assert.equal((await w.call("GET", `/api/orders/${kl}`, { as: SALES })).json.canhBaoGiamGia, null, "khách lẻ: không cảnh báo theo hoa hồng");
 });
 
 test("đổi bên đặt sau Xác nhận: khách lẻ giảm 300.000 → đại lý hoa hồng 200.000 ⇒ 409 nêu hai số, bên đặt không đổi, không bản chụp mới; → đại lý hoa hồng 300.000 ⇒ 200", async () => {
   const w = await setup();
-  const r0 = await lap(w, SALES, [dv("ZA2", 4)], { discount: 300000 }); // 4 × 500.000 = 2.000.000
-  assert.equal(r0.status, 201, r0.text);
-  const id = r0.json.order.id;
-  assert.equal((await xacNhan(w, id)).status, 200);
+  // ADR-0250: đơn khách lẻ đã xác nhận có giảm giá tự do chỉ còn là đơn cũ ⇒ dựng bằng `donKhachLeCu` (Kế toán chụp bù bản NONE).
+  const id = await w.donKhachLeCu({ as: SALES, keToan: KT, body: than([dv("ZA2", 4)], { discount: 300000 }) }); // 4 × 500.000 = 2.000.000
   const chupTruoc = dem(w, "SELECT count(*) AS n FROM ord_service_terms WHERE order_id = ?", id);
   const doi = (ben: string) => w.call("PUT", `/api/orders/${id}/booker`, {
     as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: ben, expectedUpdatedAt: w.q("SELECT updated_at AS u FROM orders WHERE id = ?", id)[0].u },
@@ -225,16 +226,17 @@ test("I-1: Đối tác không được hưởng / tài khoản lai Bán hàng + 
   }
 });
 
-test("M-1: bên đặt mang vai bên ngoài không còn được hưởng (KHONG_HUONG — loại vai được hưởng bị tắt sau khi gắn) ⇒ Xác nhận 400 câu riêng, không «Giảm tối đa 0 ₫»", async () => {
+test("M-1: bên đặt mang vai bên ngoài không còn được hưởng (KHONG_HUONG — loại vai được hưởng bị tắt sau khi gắn) ⇒ Xác nhận bị chặn câu riêng, không «Giảm tối đa 0 ₫»", async () => {
   const w = await setup();
   const r0 = await lap(w, SALES, C5, { bookerPartyId: DLB });
   assert.equal(r0.status, 201, r0.text);
   datGiam(w, r0.json.order.id, 1);
   w.sqlite.prepare("UPDATE prc_beneficiary_role SET active = 0 WHERE role_type_code = 'TRAVEL_AGENCY'").run();
   const xn = await xacNhan(w, r0.json.order.id);
-  assert.equal(xn.status, 400, xn.text);
-  assert.equal(xn.json.error.code, "discount_exceeds_commission");
-  assert.equal(xn.json.error.message, "Chưa giảm giá được: bên đặt không còn được hưởng hoa hồng — nhờ văn phòng sửa bên đặt hoặc Kế toán ghi mức.");
+  // ADR-0250 Đ3: cửa xác nhận chặn bên đặt không còn là đối tác được hưởng TRƯỚC trần giảm giá ⇒ 409 `ben_dat_khong_huong` (trước bản 3: 400 câu riêng của trần giảm giá).
+  assert.equal(xn.status, 409, xn.text);
+  assert.equal(xn.json.error.code, "ben_dat_khong_huong");
+  assert.doesNotMatch(xn.json.error.message, /Giảm tối đa/, "không «Giảm tối đa 0 ₫»");
   assert.equal(w.q("SELECT status FROM orders WHERE id = ?", r0.json.order.id)[0].status, "draft");
 });
 
@@ -364,10 +366,8 @@ test("hoa hồng đúng BẰNG thành tiền vẫn tính vào trần: vé 2 × 3
 
 test("đổi bên đặt sau Xác nhận sang đại lý có dòng vượt, đơn đang giảm: 409 discount_exceeds_commission, nêu hai số và câu nhắc Kế toán xem lại; bên đặt không đổi", async () => {
   const w = await setupVuot(cacCa[1]!.dau_vao); // mức 500.000 mỗi khách cho vé 2 × 300.000 ⇒ hoa hồng gốc 1.000.000 > 600.000 ⇒ tính 0
-  const r0 = await lap(w, SALES, [dvVang(VE)], { discount: 100_000 }); // khách lẻ giảm 100.000
-  assert.equal(r0.status, 201, r0.text);
-  const id = r0.json.order.id;
-  assert.equal((await xacNhan(w, id)).status, 200);
+  // ADR-0250: đơn khách lẻ đã xác nhận có giảm giá tự do chỉ còn là đơn cũ ⇒ dựng bằng `donKhachLeCu` (Kế toán chụp bù bản NONE).
+  const id = await w.donKhachLeCu({ as: SALES, keToan: KT, body: than([dvVang(VE)], { discount: 100_000 }) }); // khách lẻ giảm 100.000
   const chupTruoc = dem(w, "SELECT count(*) AS n FROM ord_service_terms WHERE order_id = ?", id);
   const r = await w.call("PUT", `/api/orders/${id}/booker`, {
     as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: DLE, expectedUpdatedAt: w.q("SELECT updated_at AS u FROM orders WHERE id = ?", id)[0].u },

@@ -2,7 +2,7 @@
 // tài khoản lai SALES + PARTNER (thấy, không ghi) và PARTNER + FIELD (theo ô FIELD — đơn tự lập qua ô PARTNER: không thấy), lọc danh sách "chưa nhập" /
 // "đã nhập" kèm khoảng ngày, bỏ dấu có lý do → quay lại. Đơn dùng NGÀY ĐI riêng (hôm nay + 41) để bộ lọc không lẫn đơn của kịch bản khác.
 import assert from "node:assert/strict";
-import { ACCOUNTS, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, thanQuyenTaiKhoan, vnDate, xacNhanDonCu } from "./lib.mjs";
+import { ACCOUNTS, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, thanQuyenTaiKhoan, vnDate, xacNhanKhachLeCu } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const SALES = await session(ACCOUNTS.salesA);
@@ -28,15 +28,16 @@ const PF = PF_TK.cookie;
 const INTERN = await taiKhoanCookie("Thực Tập Nhập KT", ["INTERN"]);
 
 async function donXacNhan(cookie, nguoiLapCu = null) {
-  const r = await call(cookie, "POST", "/api/orders", orderInput({ services: [catalogService({ departDate: NGAY })] }));
+  // ADR-0250: tài khoản lai kiểu cũ gửi thân không bên đặt như trước (orderInput mặc định có người mua mới).
+  const r = await call(cookie, "POST", "/api/orders", orderInput({ services: [catalogService({ departDate: NGAY })], ...(nguoiLapCu ? { newBooker: undefined } : {}) }));
   assert.equal(r.status, 201, JSON.stringify(r.body));
   if (nguoiLapCu) {
-    // ADR-0185: tài khoản lai không người hưởng Gửi đơn ⇒ 409 doi_tac_chua_co_vai_tro; đơn đã xác nhận của nó là dữ liệu cũ — văn phòng xác nhận thay rồi trả người lập.
+    // ADR-0185: tài khoản lai không người hưởng Gửi đơn ⇒ 409 doi_tac_chua_co_vai_tro; đơn đã xác nhận của nó là dữ liệu cũ.
     const g = await call(cookie, "POST", `/api/orders/${r.body.order.id}/gui-don`, {});
     assert.equal(g.status, 409, JSON.stringify(g.body));
     assert.equal(g.body.error.code, "doi_tac_chua_co_vai_tro");
-    const x = await xacNhanDonCu(r.body.order.id, nguoiLapCu, ACCOUNTS.salesA);
-    assert.equal(x.status, 200, JSON.stringify(x.body));
+    // ADR-0250: đơn không bên đặt không còn xác nhận qua route (409 `don_chua_co_doi_tac`) — đơn đã xác nhận của tài khoản lai là ĐƠN KHÁCH LẺ KIỂU CŨ ⇒ `xacNhanKhachLeCu`.
+    await xacNhanKhachLeCu(r.body.order.id, ACC);
     return r.body.order.id;
   }
   // ADR-0136 Đ13.5: người lập giữ quyền Đối tác (PARTNER, lai Bán hàng + Đối tác, lai Đối tác + HDV) bị chặn ở /status (409 `partner_submit_required`) và «Gửi đơn» (đơn thường → nhánh B, 200).

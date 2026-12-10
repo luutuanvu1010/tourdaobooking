@@ -485,7 +485,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Cần bổ sung | `web/dang-ky-hang-cho.ts`: Cần bổ sung | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 | Ngưng tài khoản (hậu kiểm) | `web/dang-ky-hang-cho.ts`: Ngưng tài khoản | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 
-## Việc quan trọng (421)
+## Việc quan trọng (419)
 
 ### Tách nhiệm vụ (tiền)
 
@@ -638,12 +638,6 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | **Huỷ** | Chi tiết đơn › bảng «Xác nhận đơn» (người kiểm vé) | Huỷ đơn đang chờ kèm lý do chọn trong danh sách (dùng khi cần đổi tiền: người lập tạo lại). Cùng hậu quả với nút «Huỷ đơn», lý do quyết định hoàn tiền; «Công ty huỷ» chỉ Quản trị, Quản trị hệ thống chọn được. | có: hộp chọn lý do ngay dưới nút | không: huỷ không hoàn tác được | `/api/orders/:x/quyet-dinh`<br>nhật ký `cancelled` | `web/xac-nhan-don-ui.ts`: Huỷ<br>`web/xac-nhan-don-ui.ts`: Huỷ đơn | tên hiện tại, chủ chưa chọn riêng (rà soát 2026-11-04: tên đúng) |
 | **Đặt gấp** | Chi tiết đơn › bảng «Xác nhận đơn» › lượt dưới hạn chốt | Trong bảng Còn vé, xác nhận đơn, mở khung chọn lý do đặt gấp cho lượt đón đã qua hạn chốt. Bấm «Ghi đặt gấp» ở đây chỉ giữ lý do trong bảng, chưa ghi vào Nền tảng; lý do chỉ được ghi khi bấm «Còn vé, xác nhận đơn». | không | được: chưa bấm Còn vé, xác nhận đơn thì chưa ghi gì | `/api/orders/:x/quyet-dinh`<br>nhật ký `order_leg_short_notice` | `web/xac-nhan-don-ui.ts`: Đặt gấp | chờ chọn (rà soát 2026-11-04: chưa rõ, chờ chủ) |
 
-### Đổi khách
-
-| Tên | Màn hình | Thật sự làm gì | Hỏi lại | Hoàn tác | Đường lệnh, nhật ký | Nơi đặt nút | Trạng thái |
-|---|---|---|---|---|---|---|---|
-| **Đúng, qua ‹tên đối tác›** | Bảng «Đổi khách» (dưới ô số điện thoại khách); cũng ở form Tạo đơn | Chọn đối tác trùng số điện thoại làm bên đặt trong bảng đang mở. Chưa ghi gì cho tới khi bấm «Lưu khách» (hoặc Lưu đơn); khi lưu, người hưởng hoa hồng đổi theo. | không | được: chưa lưu thì chưa đổi gì | (chưa nối) | `web/canh-bao-doi-tac.ts`: Đúng, qua ‹…› | tên hiện tại, chủ chưa chọn riêng (rà soát 2026-11-04: tên đúng) |
-
 ### Lập đơn: lưu và gửi
 
 | Tên | Màn hình | Thật sự làm gì | Hỏi lại | Hoàn tác | Đường lệnh, nhật ký | Nơi đặt nút | Trạng thái |
@@ -655,7 +649,6 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Tên | Màn hình | Thật sự làm gì | Hỏi lại | Hoàn tác | Đường lệnh, nhật ký | Nơi đặt nút | Trạng thái |
 |---|---|---|---|---|---|---|---|
 | **Điền thông tin của tôi** | Tạo đơn / Sửa đơn nháp (form lập đơn) › khung Khách hàng | Chép tên và số điện thoại của chính tài khoản đang đăng nhập vào hai ô tên khách và số điện thoại khách. Chưa lưu gì; người lập sửa lại ô được. | không | được: sửa lại hai ô | (chưa nối) | `public/order-form.html`: Điền thông tin của tôi | tên hiện tại, chủ chưa chọn riêng (rà soát 2026-11-09: tên đang hiện) |
-| **Điền thông tin đối tác** | Tạo đơn / Sửa đơn nháp (form lập đơn) › khung Khách hàng (nhân viên văn phòng, sau khi chọn «Qua đối tác») | Đọc hồ sơ của đối tác đã chọn rồi chép tên và số điện thoại chính của đối tác vào hai ô tên khách và số điện thoại khách. Chưa lưu gì. Đối tác chưa có số điện thoại thì báo «Đối tác này chưa có số điện thoại.» kèm lối mở hồ sơ ở Danh bạ trong tab mới: người sửa được hồ sơ thấy «Thêm số ở Danh bạ»; hồ sơ gắn tài khoản (chỉ Quản trị hoặc Quản trị hệ thống sửa được) thì câu nói nhờ Quản trị hoặc Quản trị hệ thống thêm số, kèm «Mở hồ sơ ở Danh bạ». Không điền rỗng, không xoá ô đang có, không tự chép số đăng nhập (Việc 3, 21/11/2026). Chỉ hiện với nhân viên văn phòng được xem hồ sơ; tài khoản Thực tập không thấy. | không | được: sửa lại hai ô | (chưa nối) | `public/order-form.html`: Điền thông tin đối tác | đã chốt (chủ chọn tên 2026-11-08 (yêu cầu của chủ, kế hoạch sửa sau rà soát lần 2, Phụ lục A)) |
 
 ### Lập đơn: lối vào
 
@@ -685,7 +678,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 
 | Tên | Màn hình | Thật sự làm gì | Hỏi lại | Hoàn tác | Đường lệnh, nhật ký | Nơi đặt nút | Trạng thái |
 |---|---|---|---|---|---|---|---|
-| **Lưu khách** | Chi tiết đơn › nút «Đổi khách» mở bảng «Đổi khách» | Đổi tên, số điện thoại khách trên đơn và đổi bên đặt (hồ sơ khách, hoặc «Qua đối tác» để chọn đối tác). Với đơn đã xác nhận mà bên đặt đổi thật, máy chụp lại mức hoa hồng và người hưởng cùng lô, và từ chối nếu giảm giá đang lớn hơn hoa hồng mới. Bản biên nhận đã gửi khách có thể sai. | không (chỉ dòng cảnh báo cố định trong bảng: bản xác nhận đã gửi khách có thể lỗi thời) | một phần: đổi lại được bằng một lần «Đổi khách» nữa, nhưng mức hoa hồng bị chụp lại theo từng lần (bản cũ vẫn còn trong lịch sử) | `/api/orders/:x/booker`<br>nhật ký `booker_changed` | `web/booker-sheet.ts`: Lưu khách<br>`web/booker-sheet.ts`: [biểu tượng close] | chờ chọn (rà soát 2026-11-04: chưa rõ, chờ chủ) |
+| **Lưu khách** | Chi tiết đơn › nút «Đổi khách» mở bảng «Đổi khách» | Đổi tên, số điện thoại khách trên đơn và đổi bên đặt (chọn ở ô «Đối tác»: đối tác có sẵn, hồ sơ sẽ thành đối tác khi lưu, hoặc «Thêm đối tác mới»; không còn lối bỏ gắn — ADR-0250). Với đơn đã xác nhận mà bên đặt đổi thật, máy chụp lại mức hoa hồng và người hưởng cùng lô, và từ chối nếu giảm giá đang lớn hơn hoa hồng mới. Bản biên nhận đã gửi khách có thể sai. | không (chỉ dòng cảnh báo cố định trong bảng: bản xác nhận đã gửi khách có thể lỗi thời) | một phần: đổi lại được bằng một lần «Đổi khách» nữa, nhưng mức hoa hồng bị chụp lại theo từng lần (bản cũ vẫn còn trong lịch sử) | `/api/orders/:x/booker`<br>nhật ký `booker_changed` | `web/booker-sheet.ts`: Lưu khách<br>`web/booker-sheet.ts`: [biểu tượng close] | chờ chọn (rà soát 2026-11-04: chưa rõ, chờ chủ) |
 
 ### Chống ghi trùng khoản thu
 
@@ -2043,7 +2036,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | **Khôi phục** | Dữ liệu đã xoá › dòng đơn, dòng hồ sơ, dòng tài khoản, dòng dịch vụ, vai trò, cấp độ đại lý, mức hoa hồng (ADR-0238 Phần 3), dòng xe, giấy tờ xe, giấy tờ của hồ sơ, địa điểm (ADR-0247); Chi tiết đơn › dải «Đơn này đã bị xoá» (chỉ Quản trị hệ thống); Danh bạ › dải «Hồ sơ này đã bị xoá» (chỉ Quản trị hệ thống, hồ sơ không gắn tài khoản) | Đưa bản ghi ra khỏi dữ liệu đã xoá: trở lại y nguyên như trước khi xoá (không đổi dòng nào, không tự bật lại gì — ADR-0164 Đ5), hiện lại ở mọi màn của người được xem. Chỉ Quản trị hệ thống; bắt buộc lý do, ghi nhật ký «Khôi phục đơn» / «Khôi phục hồ sơ» / «Khôi phục tài khoản» / «Khôi phục dịch vụ» / «Khôi phục vai người dùng» / «Khôi phục cấp độ đại lý» / «Khôi phục mức hoa hồng» / «Khôi phục xe» / «Khôi phục giấy tờ xe» / «Khôi phục giấy tờ của người» / «Khôi phục giấy tờ của tổ chức» / «Khôi phục địa điểm». Tài khoản trở lại cùng hồ sơ của nó nhưng vẫn ngưng (mở lại bằng «Kích hoạt lại»), «Quyền xoá» tính lại theo công tắc vai trò hiện hành (ADR-0240). Hồ sơ bị xoá cùng tài khoản chỉ khôi phục qua dòng tài khoản. Cấu hình (ADR-0238 Phần 3) trở lại vẫn tắt: dịch vụ vẫn ngừng bán và mang giá đang có trên Google Sheet (chủ chọn P3-1), vai trò vẫn tắt, cấp vẫn khoá, mức giữ thời hạn cũ nên không áp cho đơn mới. Xe, giấy tờ, địa điểm (ADR-0247) trở lại ở trạng thái nghỉ: xe vẫn ngừng dùng (cùng giấy tờ, lịch bận của nó), địa điểm vẫn ngưng dùng, giấy tờ trở về lịch sử như một dòng đã huỷ, không thành hiện hành. | có: hộp «Khôi phục đơn <mã>?» / «Khôi phục hồ sơ <tên>?» / «Khôi phục tài khoản <tên>?» / «Khôi phục dịch vụ <tên>?» / «Khôi phục vai trò <tên>?» / «Khôi phục cấp độ đại lý <tên>?» / «Khôi phục mức hoa hồng «<mô tả>»?» / «Khôi phục xe <biển số>?» / «Khôi phục giấy tờ «<loại>» của xe <biển số>?» / «Khôi phục giấy tờ «<loại>» của <tên hồ sơ>?» / «Khôi phục địa điểm <tên>?» có ô lý do (chữ hộp chờ chủ chọn) | được: «Xoá» lại (người có «Quyền xoá» hoặc Quản trị hệ thống) | `/api/orders/:x/khoi-phuc`<br>`/api/parties/:x/khoi-phuc`<br>`/api/staff/:x/khoi-phuc`<br>`/api/catalog/:x/khoi-phuc`<br>`/api/pricing/loai-doi-tac/:x/khoi-phuc`<br>`/api/pricing/muc-ta/:x/khoi-phuc`<br>`/api/pricing/hoa-hong/:x/khoi-phuc`<br>`/api/van-chuyen/xe/:x/khoi-phuc`<br>`/api/van-chuyen/xe/:x/giay-to/:x/khoi-phuc`<br>`/api/parties/:x/documents/:x/khoi-phuc`<br>`/api/locations/:x/khoi-phuc`<br>nhật ký `order_restored`<br>nhật ký `party_restored`<br>nhật ký `staff_restored`<br>nhật ký `service_restored`<br>nhật ký `prc_partner_type_restored`<br>nhật ký `prc_rate_tier_restored`<br>nhật ký `prc_commission_rule_restored`<br>nhật ký `vehicle_restored`<br>nhật ký `vehicle_document_restored`<br>nhật ký `party_document_restored`<br>nhật ký `party_org_document_restored`<br>nhật ký `location_restored` | `web/thung-rac.ts`: Khôi phục<br>`web/order.ts`: Khôi phục<br>`web/parties.ts`: Khôi phục | đã chốt (chủ 2026-12-01 (ADR-0238 «Tên gọi», Câu 3 — nguyên văn «theo khuyến nghị cả ba câu»)) |
 | **Bật / Tắt (Quyền xoá cho một vai trò)** | Quản lý tài khoản › khối «Quyền xoá theo vai trò» (chỉ Quản trị hệ thống) | Gạt công tắc Quản trị, Kế toán hoặc Quản lý bán hàng: hộp xác nhận nêu số người có thêm, mất, bị đăng xuất vì đang dùng mã email, số tài khoản kiểu cũ không áp được; bấm «Bật» hoặc «Tắt» thì Quyền xoá của mọi người giữ vai trò đó đổi trong một lô, áp ngay (ADR-0240). Quyền cấp riêng từng người không đổi. Ghi nhật ký «Đổi Quyền xoá theo vai trò» (vai trò, bật hoặc tắt, số người; không tên). | có: hộp «Bật Quyền xoá cho vai trò <tên>?» (hoặc «Tắt …») nêu các con số; «Thôi» để không làm | được: gạt công tắc lại (cùng hộp xác nhận); người đã bị đăng xuất phải đăng nhập lại | `/api/staff/quyen-xoa-theo-vai`<br>nhật ký `role_grant_policy_changed` | `web/quyen-xoa-vai-tro.ts`: Bật / Tắt<br>`web/quyen-xoa-vai-tro.ts`: aria:Quyền xoá cho vai trò ${nhan} | chờ chọn (AI viết 2026-12-04 (ADR-0240 đợt giao diện), chờ chủ chọn) |
 
-## Mục bỏ qua (72)
+## Mục bỏ qua (71)
 
 Nút máy dò là ghi dữ liệu hay nút chính nhưng thực ra không phải; mỗi mục có lý do.
 
@@ -2056,7 +2049,6 @@ Nút máy dò là ghi dữ liệu hay nút chính nhưng thực ra không phải
 | `web/shell.ts` | ⟪initials(staff.fullName)⟫ | ô chữ cái đầu ở thanh trên (điện thoại): chỉ mở menu tên tài khoản, không ghi gì; việc ghi nằm ở các mục trong menu (web/menu-tai-khoan.ts) |
 | `web/banner.ts` | Tải lại đơn | Tải lại đơn: chỉ tải lại, không ghi gì |
 | `web/banner.ts` | Tải lại trang | Tải lại trang: chỉ tải lại |
-| `web/canh-bao-doi-tac.ts` | Không | «Không» của khung cảnh báo trùng số: chỉ ẩn khung |
 | `web/confirmation-dialog.ts` | [biểu tượng close] | nút đóng hộp (biểu tượng) |
 | `web/confirmation-dialog.ts` | Thử lại | Thử lại dựng ảnh |
 | `web/confirmation-dialog.ts` | Chia sẻ | Chia sẻ ảnh (cùng hộp với Tải ảnh về máy): mở bảng chia sẻ của điện thoại, không ghi gì |

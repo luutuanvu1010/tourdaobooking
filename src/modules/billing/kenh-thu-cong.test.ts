@@ -51,9 +51,14 @@ async function don(w: W, o: { owner?: string; booker?: string | null; dau?: 0 | 
   w.sqlite.prepare(`INSERT INTO order_item (id, order_id, service_id, catalog_code, pax_code, description, quantity, unit_price, catalog_price, line_total) VALUES (?, ?, ?, 'IRESORT', 'adult', 'Người lớn', 1, ?, ?, ?)`)
     .run(`${id}-i`, id, `${id}-s`, tong, tong, tong);
   if (o.xacNhan !== false) {
-    // ADR-0185: đơn của Đối tác cho khách lẻ (không người hưởng) không xác nhận được nữa, chỉ còn là dữ liệu cũ ⇒ Bán hàng xác nhận thay rồi trả người lập (`xacNhanDonCu`).
-    const xn = o.booker === null && owner === PT ? await w.xacNhanDonCu(id, owner, SALES) : await w.xacNhanDon(id, owner);
-    assert.equal(xn.status, 200, xn.text);
+    if (o.booker === null) {
+      // ADR-0185 / ADR-0250: đơn không bên đặt (Đối tác hay văn phòng lập) không xác nhận được nữa, chỉ còn là dữ liệu cũ ⇒ «đơn khách lẻ kiểu cũ» (`xacNhanKhachLeCu`,
+      // người lập giữ nguyên; Kế toán «Chụp bù» ⇒ bản chụp NONE như lúc xác nhận cũ).
+      await w.xacNhanKhachLeCu(id, KT);
+    } else {
+      const xn = await w.xacNhanDon(id, owner);
+      assert.equal(xn.status, 200, xn.text);
+    }
   }
   w.sqlite.prepare(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by)
     VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, NULL, ?, NULL)`).run(uuid(), id, `pty-${HDV}`, AT, AT, AT);
@@ -100,13 +105,23 @@ test("bên đặt là khách lẻ: Đối tác «Tôi thu» ⇒ 201 vai STAFF; C
   assert.equal(w.q("SELECT collector_role_code AS v FROM bil_payment_receipt WHERE id = ?", lanThuId(w, id))[0].v, "STAFF");
 });
 
-test("Review Focus 2: văn phòng đổi bên đặt sau xác nhận, Đối tác «Tôi thu» vẫn 201; bất biến không đỏ", async () => {
+test("Review Focus 2: văn phòng đổi bên đặt sau xác nhận (sang đối tác khác; bỏ gắn ⇒ 400 — ADR-0250), Đối tác «Tôi thu» vẫn 201; bất biến không đỏ", async () => {
   const w = setup();
   const id = await don(w);
-  const d = (await w.call("GET", `/api/orders/${id}`, { as: SUPER })).json.order;
-  const doi = await w.call("PUT", `/api/orders/${id}/booker`, { as: SUPER, body: { customerName: "Khách Giả", customerPhone: "0900000099", bookerPartyId: null, expectedUpdatedAt: d.updatedAt } });
+  // Đại lý B — bên đặt mới, đối tác được hưởng (vai Công ty lữ hành). Tên GIẢ.
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-d1b00000-0000-4000-8000-0000000000db', 'ORGANIZATION', 'Đại Lý B', 1, ?, ?)").run(AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-kt-dlb', 'pty-d1b00000-0000-4000-8000-0000000000db', 'TRAVEL_AGENCY', '2026-01-01', ?, ?)").run(AT, AT);
+  const doiSang = async (bookerPartyId: string | null) => {
+    const d = (await w.call("GET", `/api/orders/${id}`, { as: SUPER })).json.order;
+    return w.call("PUT", `/api/orders/${id}/booker`, { as: SUPER, body: { customerName: "Khách Giả", customerPhone: "0900000099", bookerPartyId, expectedUpdatedAt: d.updatedAt } });
+  };
+  // ADR-0250: «Đổi khách» không còn bỏ gắn bên đặt (trước bản 3: 200, bên đặt về NULL).
+  const bo = await doiSang(null);
+  assert.equal(bo.status, 400, bo.text);
+  assert.equal(w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", id)[0].b, `pty-${PT}`);
+  const doi = await doiSang("pty-d1b00000-0000-4000-8000-0000000000db");
   assert.equal(doi.status, 200, doi.text);
-  assert.equal(w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", id)[0].b, null);
+  assert.equal(w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", id)[0].b, "pty-d1b00000-0000-4000-8000-0000000000db");
   // Khung thử dựng đơn bằng SQL nên vài bất biến không liên quan tiền đã đỏ sẵn (vd bản chụp, danh mục): so TRƯỚC / SAU lần ghi — không bất biến nào đỏ thêm.
   const viPham = () => (CHECKS as any[]).map((c) => [c.code, demViPham(c, w.q(c.sql.replace(/\s+/g, " ").trim()).map((r: any) => ({ ...r })))] as const).filter(([, n]) => n > 0);
   const truoc = viPham();

@@ -331,7 +331,8 @@ const CAU_GHI_CAU_HINH: Record<string, Record<string, number>> = {
   "modules/dispatch/repository.ts": { "INSERT dsp_assignment": 3, "UPDATE dsp_assignment": 3 },
   "modules/orders/chang-hanh-khach-repo.ts": { "INSERT ord_checkin_service_rule": 2, "UPDATE ord_checkin_service_rule": 1 },
   "modules/orders/xac-nhan-repo.ts": { "INSERT ord_service_confirm_flag": 1 },
-  "modules/parties/repository.ts": { "INSERT pty_party_role": 3, "INSERT pty_role_type": 1, "UPDATE pty_party_role": 3, "UPDATE pty_role_type": 2 },
+  // ADR-0250 Đ2 (bản 3 Task 3): + câu mở loại «Khách lẻ» trong lô lưu đơn (`add_new_buyer_type`) — mã loại cố định LD_MUA_MOI, loại này không vào Thùng rác được (Đ1).
+  "modules/parties/repository.ts": { "INSERT pty_party_role": 4, "INSERT pty_role_type": 1, "UPDATE pty_party_role": 3, "UPDATE pty_role_type": 2 },
   "modules/pricing/chuong-trinh-phi-don-repo.ts": { "INSERT prc_transfer_fee_program_scope": 1 },
   "modules/pricing/giam-phi-don-repo.ts": { "INSERT prc_transfer_fee_tier_discount": 1, "UPDATE prc_transfer_fee_tier_discount": 1 },
   "modules/pricing/luat-ban-repo.ts": { "INSERT prc_sales_block": 1, "UPDATE prc_sales_block": 1 },

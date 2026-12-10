@@ -64,6 +64,9 @@ export const vaiMoChoHoSoKhongTaiKhoan = (code: string): boolean => {
   return r !== undefined && r.group === "EXTERNAL" && r.defaults.includes("PARTNER");
 };
 
+/** ADR-0250 Đ1: mã cố định của loại đối tác «Khách lẻ» cho người mua mới (nhóm OTHER, cờ loại đối tác, gieo ở migration 0225). Không thuộc ROLE_CODES (không phải vai
+ * nội bộ / bên ngoài, không sinh quyền). Đổi tên được; không tắt, không vào Thùng rác, không mở đăng ký công khai. */
+export const LOAI_NGUOI_MUA_MOI = "LD_MUA_MOI";
 export const ROLE_GROUP_LABEL: Readonly<Record<RoleGroup, string>> = { INTERNAL: "Nội bộ", EXTERNAL: "Bên ngoài" };
 export const isRoleCode = (v: unknown): v is RoleCode => typeof v === "string" && (ROLE_CODES as readonly string[]).includes(v);
 

@@ -35,11 +35,11 @@ const CHUA_DUNG_DUOC = () => error(503, "tra_sau_chua_dung_duoc", "Chưa kiểm 
  * không trừ cọc — cổng không cần biết số khai.
  */
 /** `maDichVu` (ADR-0230 Đ1): mã danh mục các dòng dịch vụ của đơn (null = dòng nhập tay) — BẮT BUỘC để cổng xét được «Trả sau theo dịch vụ» (quên truyền ⇒ typecheck đỏ). */
-export interface DonTraSau { id: string | null; paymentTerm: HinhThucThanhToan; bookerPartyId: string | null; total: number; maDichVu: readonly (string | null)[] }
+export interface DonTraSau { id: string | null; paymentTerm: HinhThucThanhToan; bookerPartyId: string | null; total: number; maDichVu: readonly (string | null)[]; /** ADR-0250 B3-R13: lô lưu sắp mở loại «Khách lẻ» cho bên đặt */ benDatSeLaDoiTac?: boolean }
 
 async function kiemDon(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: DonTraSau): Promise<{ loi: Response } | { benDat: string; kq: Extract<KetQuaKiemTraSau, { ok: true }> }> {
   if (d.bookerPartyId === null) return { loi: error(409, "tra_sau_thieu_ben_dat", CAU_TRA_SAU_THIEU_BEN_DAT) };
-  const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}) });
+  const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}), ...(d.benDatSeLaDoiTac ? { seLaDoiTac: true } : {}) });
   if (!kq) return { loi: CHUA_DUNG_DUOC() };
   if (!kq.ok) return { loi: error(409, kq.ma, cauKhongTraSauChoNguoiGui(kq, h.nguoiGuiLaDoiTac)) };
   return { benDat: d.bookerPartyId, kq };
@@ -54,7 +54,7 @@ async function kiemDon(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: Don
 export async function congTraSauKhiLuu(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: DonTraSau): Promise<Response | null> {
   if (d.paymentTerm !== "CREDIT") {
     if (!h.nguoiGuiLaDoiTac || d.bookerPartyId === null) return null;
-    const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}) });
+    const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}), ...(d.benDatSeLaDoiTac ? { seLaDoiTac: true } : {}) });
     return hinhThucDuocNhan({ laDoiTac: true, traSau: trangThaiTuKetQua(kq) }).chonDuoc.includes(d.paymentTerm) ? null : error(409, "tra_sau_bat_buoc_doi_tac", CAU_TRA_SAU_BAT_BUOC_DOI_TAC);
   }
   const r = await kiemDon(h, d);

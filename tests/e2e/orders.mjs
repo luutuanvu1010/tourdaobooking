@@ -17,8 +17,19 @@ assert.equal((await call(null, "GET", "/api/orders")).status, 401);
 // `svc(pax, unitPrices)`: pax { adult, child }; unitPrices chỉ cho loại có khách.
 const svc = (pax, unitPrices, extra = {}) => catalogService({ pax, unitPrices, ...extra });
 const lines = (order) => order.services.flatMap((s) => s.items);
+// ADR-0250 (dữ liệu thử): đơn mới phải có đối tác, giảm giá không vượt hoa hồng. Bên đặt của đơn thử là một đại lý tổ chức (Công ty lữ hành) mức riêng 20 % mọi dịch vụ
+// (gieo SQL, chạy lại không sinh dòng thứ hai) — đủ hoa hồng cho giảm giá 100.000 / 1.000 của các bước dưới; bài không nói về bên đặt.
+const DAI_LY = "0dd00000-0000-4000-8000-0000000e2e01";
+{
+  const at = "2020-01-01T00:00:00.000Z";
+  await sql(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) SELECT '${DAI_LY}', 'ORGANIZATION', 'Đại lý đơn thử orders (e2e)', 1, '${at}', '${at}' WHERE NOT EXISTS (SELECT 1 FROM pty_party WHERE id = '${DAI_LY}');
+    INSERT INTO pty_organization (party_id, created_at, updated_at) SELECT '${DAI_LY}', '${at}', '${at}' WHERE NOT EXISTS (SELECT 1 FROM pty_organization WHERE party_id = '${DAI_LY}');
+    INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) SELECT 'r-dai-ly-orders-e2e', '${DAI_LY}', 'TRAVEL_AGENCY', '2020-01-01', '${at}', '${at}' WHERE NOT EXISTS (SELECT 1 FROM pty_party_role WHERE id = 'r-dai-ly-orders-e2e');
+    INSERT INTO prc_commission_rule (id, target_party_id, target_role_code, target_tier_code, scope, catalog_code, group_code, kind, rate_bp, per_pax_amount, valid_from_date, valid_to_date, note, created_at, created_by, updated_at, updated_by)
+      SELECT 'muc-dai-ly-orders-e2e', '${DAI_LY}', NULL, NULL, 'ALL', NULL, NULL, 'RATE', 2000, NULL, '2020-01-01', NULL, NULL, '${at}', NULL, '${at}', NULL WHERE NOT EXISTS (SELECT 1 FROM prc_commission_rule WHERE id = 'muc-dai-ly-orders-e2e');`);
+}
 const input = {
-  customerName: "Nguyễn Văn A", customerPhone: "0901 234 567", customerEmail: "a@example.com",
+  customerName: "Nguyễn Văn A", customerPhone: "0901 234 567", customerEmail: "a@example.com", bookerPartyId: DAI_LY,
   services: [svc({ adult: 3, child: 1 }, { adult: 450000, child: 50000 })], // 3 × 450.000 + 1 × 50.000 = 1.400.000
   discount: 100000,
   // client cố gian lận số dẫn xuất:

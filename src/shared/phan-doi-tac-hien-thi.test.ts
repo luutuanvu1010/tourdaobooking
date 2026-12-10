@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { PERMISSION_CODES, can, isOffice, type PermissionCode } from "./permissions.ts";
 import {
   CAU_CHO_CAI_MUC, CAU_DAI_BAO_DOI_TAC_THIEU_VAI_TRO, MOI_KHACH_TOI_DA, TIEU_DE_DOI_TAC, TIEU_DE_LOI, TIEU_DE_VAN_PHONG, canhBaoThieuMuc, chuHoaHongDoiTac, chuNhaCungCap, chuTongHoaHong, coODatQuaDoiTac, coXemNguoiBan, coXemPhanDoiTac, demLyDo, docThanGhiTay,
-  CAU_DOI_TAC_CHUA_CO_SDT, baoDoiTacChuaCoSdt, cauTimDoiTacRong, chuOTimDoiTac, soTimDoiTac, traDoiTacTheoSo, doiTacThieuVaiTro, docTienTay, docTyLeTay, duocGhiTay, ghiChuTrangThai, gopBenDat, hienNutDienDoiTac, hienNutGhiTay, khoiBenDatForm, nhanBenDat, nhanNguoiHuong, nhanSdtKhach, nhanTenKhach, noiNapBenDat, type FormGhiTay,
+  CAU_DOI_TAC_CHUA_CO_SDT, baoDoiTacChuaCoSdt, cauTimDoiTacRong, chuOTimDoiTac, soTimDoiTac, traDoiTacTheoSo, doiTacThieuVaiTro, docTienTay, docTyLeTay, duocGhiTay, ghiChuTrangThai, gopBenDat, hienNutGhiTay, khoiBenDatForm, nhanBenDat, nhanNguoiHuong, nhanSdtKhach, nhanTenKhach, type FormGhiTay,
   NHAN_DOI_TAC_TRA_CONG_TY, chuTraCongTy, hienPhiBenDat,
 } from "./phan-doi-tac-hien-thi.ts";
 
@@ -59,13 +59,6 @@ test("gopBenDat: dòng chỉ đọc hoặc đã chọn đại lý thắng ô tra
   assert.deepEqual(gopBenDat({ chiDoc: AGENCY, daChon: { partyId: "pty-2", ten: "Khác" }, tra }), { bookerPartyId: "pty-1" }, "hai bên cùng có (không xảy ra trên giao diện thật): bên máy chủ ép thắng, vì máy chủ cũng ép như vậy");
 });
 
-test("noiNapBenDat: mở lại nháp — bên đặt là đối tác thì vào ô Đặt qua đối tác (khi có ô), không thì vào ô tra SĐT", () => {
-  assert.equal(noiNapBenDat({ coODatQua: true, bookerLaDoiTac: true, bookerPartyId: "pty-1" }), "dat-qua");
-  assert.equal(noiNapBenDat({ coODatQua: true, bookerLaDoiTac: false, bookerPartyId: "pty-9" }), "tra-sdt");
-  assert.equal(noiNapBenDat({ coODatQua: true, bookerLaDoiTac: true, bookerPartyId: null }), "tra-sdt", "không có hồ sơ thì không có gì để nạp");
-  assert.equal(noiNapBenDat({ coODatQua: false, bookerLaDoiTac: true, bookerPartyId: "pty-1" }), "tra-sdt", "không có ô thì giữ như hôm nay (Đối tác / lai)");
-});
-
 test("nhanBenDat: nhãn theo cờ máy chủ trả, không suy", () => {
   assert.equal(nhanBenDat(true), "Bên đặt (đối tác)");
   assert.equal(nhanBenDat(false), "Hồ sơ khách");
@@ -98,6 +91,7 @@ test("chữ hiển thị của khối: người hưởng, trạng thái, cảnh 
   const f = (n: number) => `${n}đ`;
   assert.equal(nhanNguoiHuong({ nguoiHuong: { ten: "Đại lý Một" } }), "Người hưởng: Đại lý Một");
   assert.equal(nhanNguoiHuong({ nguoiHuong: null }), "Không có người hưởng hoa hồng");
+  assert.equal(nhanNguoiHuong({ nguoiHuong: { ten: "" } }), "Người hưởng: Đã có đối tác", "B3-R18: người bị che nhận tên rỗng ⇒ chữ «Đã có đối tác»");
   assert.equal(ghiChuTrangThai({ duKien: true, chuaChup: false }), "Dự kiến — tính theo bảng mức hôm nay, chưa lưu");
   assert.equal(ghiChuTrangThai({ duKien: false, chuaChup: true }), "Đơn xác nhận trước khi có bảng mức");
   assert.equal(ghiChuTrangThai({ duKien: false, chuaChup: false }), null);
@@ -264,28 +258,6 @@ test("chuTongGiaDaiLy: có một dòng vượt thì câu cảnh báo dù tổng 
   assert.equal(chuTongGiaDaiLy({ giaDaiLy: 0 }, [], f), "0đ", "đơn không dòng nào (không người hưởng): số thật");
 });
 
-// N5 (9/11/2026): nút «Điền thông tin đối tác» — chỉ khi ĐÃ chọn «Qua đối tác» VÀ người dùng thuộc văn phòng có ô party.view (cùng cổng GET /api/parties/:id); Thực tập không thấy.
-test("hienNutDienDoiTac: văn phòng có party.view + đã chọn đối tác → hiện; chưa chọn, Thực tập, Đối tác → ẩn", () => {
-  for (const q of [["SALES"], ["ADMIN"], ["SUPER_ADMIN"]] as PermissionCode[][]) {
-    assert.equal(hienNutDienDoiTac(staff(...q), AGENCY), true, q.join("+"));
-    assert.equal(hienNutDienDoiTac(staff(...q), null), false, `${q.join("+")} chưa chọn đối tác`);
-  }
-  assert.equal(hienNutDienDoiTac(staff("INTERN"), AGENCY), false, "Thực tập không có ô party.view");
-  assert.equal(hienNutDienDoiTac(staff("PARTNER"), AGENCY), false, "tài khoản chỉ giữ quyền Đối tác không thấy nút này");
-  // Tài khoản lai Bán hàng + Đối tác không có ô «Đặt qua đối tác» (coODatQuaDoiTac = false) nên không bao giờ có `daChonBenDat` — nút không tới được dù luật nút chỉ hỏi văn phòng + party.view.
-  assert.equal(coODatQuaDoiTac(staff("SALES", "PARTNER")), false);
-});
-
-test("hienNutDienDoiTac: khớp đúng cổng của GET /api/parties/:id trên mọi tập quyền (văn phòng + party.view)", () => {
-  const n = PERMISSION_CODES.length;
-  for (let mask = 0; mask < 1 << n; mask++) {
-    const q = PERMISSION_CODES.filter((_, i) => mask & (1 << i));
-    const w = staff(...q);
-    if (hienNutDienDoiTac(w, AGENCY)) assert.ok(isOffice(w) && can(w, "party.view"), q.join("+"));
-  }
-  assert.match(CAU_DOI_TAC_CHUA_CO_SDT, /chưa có số điện thoại/);
-});
-
 // Việc 3 (kế hoạch 16 việc, 21/11/2026): ô «Tìm đối tác» của form lập đơn nhận cả số điện thoại. Nhánh tìm theo số chỉ mở cho người VỐN tra được hồ sơ theo số
 // (cùng cổng GET /api/parties/lookup: văn phòng + party.view) — Thực tập qua cổng tìm người hưởng nhưng không có party.view, nên không được thêm lối «số này của ai».
 test("traDoiTacTheoSo: đúng cổng tra hồ sơ theo số (văn phòng + party.view) trên mọi tập quyền; Thực tập, Đối tác không", () => {
@@ -321,8 +293,9 @@ test("cauTimDoiTacRong: ô trống, không thấy theo tên / số, và số gõ
   assert.equal(cauTimDoiTacRong("Biển Xanh", false), "Không có đối tác nào tên như vậy.");
   assert.equal(cauTimDoiTacRong("Biển Xanh", true), "Không có đối tác nào có tên hoặc số điện thoại này.");
   assert.equal(cauTimDoiTacRong("0905123456", true), "Không có đối tác nào có tên hoặc số điện thoại này.", "số đủ mà không thấy");
-  assert.equal(cauTimDoiTacRong("0905 12", true), "Gõ đủ 10 số để tìm theo số điện thoại.");
-  assert.equal(cauTimDoiTacRong("+84 9", true), "Gõ đủ 10 số để tìm theo số điện thoại.");
+  assert.equal(cauTimDoiTacRong("0905 12", true), "Gõ đủ số điện thoại (số Việt Nam 10 số, hoặc số nước ngoài dạng +mã nước) để tìm theo số.");
+  assert.equal(cauTimDoiTacRong("+84 9", true), "Gõ đủ số điện thoại (số Việt Nam 10 số, hoặc số nước ngoài dạng +mã nước) để tìm theo số.");
+  assert.equal(cauTimDoiTacRong("+61 412 345 678", true), "Không có đối tác nào có tên hoặc số điện thoại này.", "số nước ngoài đủ mà không thấy (ADR-0250 Đ5)");
   assert.equal(cauTimDoiTacRong("0905 12", false), "Không có đối tác nào tên như vậy.", "Thực tập không tìm theo số nên không được nhắc gõ số");
 });
 
