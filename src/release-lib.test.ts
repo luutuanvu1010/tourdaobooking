@@ -1899,3 +1899,207 @@ test("day-len (kiểm độc lập N4): lượt kiểm nhận được đã cũ 
   assert.match(h.text(), /cũ hơn 24 giờ/);
   assert.match(h.text(), /gh run rerun 4242/);
 });
+
+// ─────────────────────────── ADR-0261: nhập ngay, GitHub kiểm sau ở nền ───────────────────────────
+
+const lib261 = lib as unknown as {
+  CHO_PHEP_DI_NGAY: boolean;
+  CAU_CHON_DAY_LEN_DI_NGAY: string;
+  dayLen: (deps: Record<string, unknown>) => Promise<number>;
+  theoDoiKiem: (deps: Record<string, unknown>) => Promise<number>;
+};
+const KHONG_MIGRATION = { "git diff --name-only --no-renames --diff-filter=A origin/main main -- migrations/": out("") };
+/** Kịch bản nhập ngay: không migration mới, không đổi luật / bộ máy kiểm. Lượt kiểm của bản chính hiện tại (GOC) xanh. */
+const diNgayScript = (over: KichBan = {}) => dayLenScript({ ...KHONG_MIGRATION, ...over });
+function dn(script: KichBan, answers: string[], opts: { ketQua?: Record<number, any> } = {}) {
+  const h = dlTuDong(script, answers, opts);
+  const theoDoi: [string, string][] = [];
+  return { ...h, theoDoi, deps: { ...h.deps, theoDoiNen: (sha: string, goc: string) => void theoDoi.push([sha, goc]) } };
+}
+
+test("ADR-0261: công tắc CHO_PHEP_DI_NGAY đang bật; câu chọn nhập ngay có đủ bốn lựa chọn n/c/x/k", () => {
+  assert.equal(lib261.CHO_PHEP_DI_NGAY, true);
+  assert.match(lib261.CAU_CHON_DAY_LEN_DI_NGAY, /n = .*c = .*x = .*k = .*\(n\/c\/x\/k\)/);
+});
+
+test("day-len (ADR-0261): đủ điều kiện + chọn n → đẩy nhánh chờ kiểm rồi đẩy main NGAY, không chờ lượt kiểm; bản ghi «đang kiểm»; giao bộ theo dõi nền", async () => {
+  const h = dn(diNgayScript(), ["n"]);
+  assert.equal(await lib261.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+  assert.deepEqual(h.questions, [lib261.CAU_CHON_DAY_LEN_DI_NGAY], "một câu duy nhất");
+  assert.ok(h.calls.indexOf(RUNLIST(GOC)) < h.calls.indexOf(PUSH_CHO), "xem lượt kiểm của bản chính hiện tại TRƯỚC khi đẩy gì");
+  assert.ok(h.calls.indexOf(PUSH_CHO) < h.calls.indexOf(PUSH_MAIN));
+  assert.deepEqual(h.calls.filter(laDayMain), [PUSH_MAIN], "đẩy main đúng một lần, theo mã");
+  assert.ok(!h.calls.includes(RUNLIST(NEW)) && !h.calls.includes(RUNVIEW(4242)), "không chờ lượt kiểm của mã mới");
+  assert.equal(h.waits.length, 0, "không ngủ chờ lần nào");
+  const b = h.daGhi[0]!.banGhi;
+  assert.equal(b.sha, NEW);
+  assert.equal(b.diNgay, true);
+  assert.equal(b.ketQua, "dang-kiem");
+  assert.equal(b.xanhLuc, null);
+  assert.equal(b.choQua, null);
+  assert.deepEqual(h.theoDoi, [[NEW, GOC]], "giao theo dõi nền đúng mã vừa đẩy và mốc so");
+  assert.match(h.text(), /GitHub đang kiểm ở nền/);
+});
+
+test("day-len (ADR-0261): không đủ điều kiện (có migration mới / đổi bộ máy kiểm / đổi tệp luật) → KHÔNG mời n, nói lý do; gõ n thì dừng, không đẩy gì", async () => {
+  const ca: [string, KichBan, string[]][] = [
+    ["migration mới", dayLenScript(), ["n"]],
+    ["đổi bộ máy kiểm", diNgayScript({ [CTRL_DIFF]: out("tests/e2e/run.mjs\n"), "git diff --stat origin/main main -- tests/e2e/run.mjs": out(" 1 file changed\n") }), ["chép D1 cho phần sau", "n"]],
+    ["đổi tệp luật", diNgayScript({ [LUAT_DIFF]: out("web/CLAUDE.md\n"), "git diff --stat origin/main main -- web/CLAUDE.md": out(" 1 file changed\n") }), ["sửa luật giao diện theo lời chủ", "n"]],
+  ];
+  for (const [ten, script, answers] of ca) {
+    const h = dn(script, answers);
+    assert.notEqual(await lib261.dayLen({ ...h.deps, target: "worktree-x" }), 0, ten);
+    assert.equal(h.questions.at(-1), lib.CAU_CHON_DAY_LEN, `${ten}: câu chọn cũ, không có n`);
+    assert.match(h.text(), /Lần này phải chờ GitHub kiểm xanh/, ten);
+    assert.ok(!h.calls.includes(PUSH_CHO) && !daDayMain(h.calls), ten);
+    assert.deepEqual(h.theoDoi, [], ten);
+  }
+});
+
+test("day-len (ADR-0261): bản chính hiện tại có lượt kiểm ĐỎ, hoặc không đọc được → chọn n bị từ chối, không đẩy gì (lần này phải chờ xanh)", async () => {
+  for (const [ten, kq, ly] of [
+    ["đỏ", out(JSON.stringify([{ ...LUOT_GOC, conclusion: "failure" }])), /đang ĐỎ/],
+    ["bị huỷ", out(JSON.stringify([{ ...LUOT_GOC, conclusion: "cancelled" }])), /đang ĐỎ/],
+    ["không đọc được", FAIL, /không đọc được lượt kiểm của bản chính/],
+  ] as const) {
+    const h = dn(diNgayScript({ [RUNLIST(GOC)]: kq }), ["n"]);
+    assert.notEqual(await lib261.dayLen({ ...h.deps, target: "worktree-x" }), 0, ten);
+    assert.match(h.text(), ly, ten);
+    assert.ok(!h.calls.includes(PUSH_CHO) && !daDayMain(h.calls), ten);
+    assert.equal(h.daGhi.length, 0, ten);
+  }
+});
+
+test("day-len (ADR-0261): lượt kiểm của bản chính hiện tại bị bộ theo dõi ghi «số liệu lạ» → chọn n bị từ chối", async () => {
+  const k = khoGia({ [GOC]: { sha: GOC, diNgay: true, ketQua: "do", soLieuLa: ["số bài kiểm giảm: 8033 → 8000"] } });
+  const h0 = harness(diNgayScript(), ["n"], true, k.kho);
+  const d = dongHoGia();
+  assert.notEqual(await lib261.dayLen({ ...h0.deps, now: d.now, sleep: d.sleep, target: "worktree-x", theoDoiNen: () => {} }), 0);
+  assert.match(h0.text(), /đang ĐỎ/);
+  assert.ok(!h0.calls.includes(PUSH_CHO) && !daDayMain(h0.calls));
+});
+
+test("day-len (ADR-0261): lượt kiểm của bản chính hiện tại còn đang chạy, hoặc chưa có lượt nào → vẫn nhập ngay được", async () => {
+  for (const kq of [out(JSON.stringify([{ ...LUOT_GOC, status: "in_progress", conclusion: null }])), out("[]")]) {
+    const h = dn(diNgayScript({ [RUNLIST(GOC)]: kq }), ["n"]);
+    assert.equal(await lib261.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+    assert.deepEqual(h.calls.filter(laDayMain), [PUSH_MAIN]);
+  }
+});
+
+test("day-len (ADR-0261): đủ điều kiện nhưng chọn c → đúng luồng cũ: chờ xanh rồi mới đẩy main, bản ghi XANH, không giao theo dõi nền", async () => {
+  const h = dn(diNgayScript(), ["c"]);
+  assert.equal(await lib261.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+  assert.ok(h.calls.indexOf(RUNVIEW(4242)) < h.calls.indexOf(PUSH_MAIN));
+  const b = h.daGhi[0]!.banGhi;
+  assert.equal(b.ketQua, "xanh");
+  assert.ok(!b.diNgay);
+  assert.deepEqual(h.theoDoi, []);
+});
+
+test("day-len (ADR-0261): chọn n mà đẩy nhánh chờ kiểm hoặc đẩy main lỗi → báo lỗi, KHÔNG giao theo dõi nền", async () => {
+  for (const over of [{ [PUSH_CHO]: FAIL }, { [PUSH_MAIN]: FAIL }]) {
+    const h = dn(diNgayScript(over), ["n"]);
+    assert.notEqual(await lib261.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+    assert.deepEqual(h.theoDoi, []);
+  }
+});
+
+const BAN_GHI_DI_NGAY = (sha: string, o: Record<string, unknown> = {}) => ({ sha, luc: "2026-09-23T02:00:00.000Z", runId: null, runUrl: null, ketQua: "dang-kiem", xanhLuc: null, choQua: null, quyTrinh: null, luat: null, lietKe: null, diNgay: true, ...o });
+function td(script: KichBan, banGhi: Record<string, any> = { [NEW]: BAN_GHI_DI_NGAY(NEW) }, ketQua: Record<number, any> = { 4242: TONG(), 4100: TONG() }) {
+  const k = khoGia(banGhi, ketQua);
+  const h = harness(script, [], false, k.kho);
+  const d = dongHoGia();
+  const tb: [string, string][] = [];
+  return { ...h, daGhi: k.daGhi, tb, deps: { run: h.deps.run, log: h.deps.log, kho: k.kho, now: d.now, sleep: d.sleep, thongBao: (a: string, b: string) => void tb.push([a, b]), sha: NEW, goc: GOC } };
+}
+const TD_XANH: KichBan = { [RUNLIST(NEW)]: out(JSON.stringify([luot()])), [RUNVIEW(4242)]: viewOf(), [RUNLIST(GOC)]: out(JSON.stringify([LUOT_GOC])) };
+
+test("theo dõi nền (ADR-0261): lượt kiểm XANH → cập nhật bản ghi (xanh, lúc xanh, mã lượt, số liệu; giữ diNgay), thông báo, thoát 0", async () => {
+  const h = td(TD_XANH);
+  assert.equal(await lib261.theoDoiKiem(h.deps), 0);
+  const b = h.daGhi.at(-1)!.banGhi;
+  assert.equal(h.daGhi.at(-1)!.sha, NEW);
+  assert.equal(b.ketQua, "xanh");
+  assert.equal(b.xanhLuc, "2026-09-23T02:00:00Z");
+  assert.equal(b.runId, 4242);
+  assert.equal(b.diNgay, true);
+  assert.deepEqual(b.soLieu, TONG().tong);
+  assert.equal(h.tb.length, 1);
+  assert.match(h.tb[0]![0], /XANH/);
+});
+
+test("theo dõi nền (ADR-0261): ĐỎ → tự chạy lại phần đỏ ĐÚNG một lần; vẫn đỏ → bản ghi «do» kèm tên bài, thông báo ĐỎ, thoát 1", async () => {
+  const h = td({ ...TD_XANH, [RUNVIEW(4242)]: [viewOf({ conclusion: "failure" }), viewOf({ conclusion: "failure", attempt: 2 })], [RERUN(4242)]: OK }, undefined, { 4242: { ...TONG(), ok: false, baiDo: ["bài A"] }, 4100: TONG() });
+  assert.equal(await lib261.theoDoiKiem(h.deps), 1);
+  assert.equal(h.calls.filter((c) => c === RERUN(4242)).length, 1);
+  const b = h.daGhi.at(-1)!.banGhi;
+  assert.equal(b.ketQua, "do");
+  assert.equal(b.xanhLuc, null);
+  assert.deepEqual(b.baiDo, ["bài A"]);
+  assert.match(h.tb.at(-1)![0], /ĐỎ/);
+});
+
+test("theo dõi nền (ADR-0261): đỏ lần đầu, chạy lại thì xanh → bản ghi xanh, thoát 0", async () => {
+  const h = td({ ...TD_XANH, [RUNVIEW(4242)]: [viewOf({ conclusion: "failure" }), viewOf({ attempt: 2 })], [RERUN(4242)]: OK });
+  assert.equal(await lib261.theoDoiKiem(h.deps), 0);
+  assert.equal(h.daGhi.at(-1)!.banGhi.ketQua, "xanh");
+});
+
+test("theo dõi nền (ADR-0261): xanh nhưng số bài giảm so với bản chính trước → bản ghi «do» + soLieuLa, thông báo, thoát 1", async () => {
+  const h = td(TD_XANH, undefined, { 4242: TONG({ soBai: 8000 }), 4100: TONG() });
+  assert.equal(await lib261.theoDoiKiem(h.deps), 1);
+  const b = h.daGhi.at(-1)!.banGhi;
+  assert.equal(b.ketQua, "do");
+  assert.ok(b.soLieuLa.some((x: string) => /số bài kiểm giảm/.test(x)));
+  assert.match(h.tb.at(-1)![0], /ĐỎ/);
+});
+
+test("theo dõi nền (ADR-0261): không đọc được lượt kiểm, hoặc không có bản ghi nhập ngay của mã đó → không ghi «xanh», thông báo, thoát 1", async () => {
+  const h1 = td({ ...TD_XANH, [RUNLIST(NEW)]: FAIL });
+  assert.equal(await lib261.theoDoiKiem(h1.deps), 1);
+  assert.ok(!h1.daGhi.some((x) => x.banGhi.ketQua === "xanh"));
+  assert.equal(h1.tb.length, 1);
+  const h2 = td(TD_XANH, {});
+  assert.equal(await lib261.theoDoiKiem(h2.deps), 1);
+  assert.equal(h2.daGhi.length, 0);
+});
+
+const DN_HEAD = (o: Record<string, unknown> = {}) => ({ [HEAD]: BAN_GHI_DI_NGAY(HEAD, o) });
+const CHAY_DO = checksOut([checkRun(), checkRun({ name: "e2e phần 1", status: "in_progress", conclusion: null, completed_at: null })]);
+
+test("trien-khai (ADR-0261): bản ghi nhập ngay + lượt kiểm CÒN CHẠY (hoặc chưa có kết quả nào) + không migration chờ áp → cho triển khai, tóm tắt nói rõ «đang chạy»", async () => {
+  for (const kq of [CHAY_DO, checksOut([])]) {
+    const h = tk({ [LIST]: out(LIST_NONE), [CHECKS]: kq }, ["c"], DN_HEAD());
+    assert.equal(await lib.trienKhai({ ...h.deps, now: NOW }), 0);
+    assert.ok(h.calls.includes(DEPLOY));
+    assert.match(h.text(), /Kiểm đủ bộ[^\n]*ĐANG CHẠY ở nền/);
+  }
+});
+
+test("trien-khai (ADR-0261): bản ghi nhập ngay + lượt kiểm đã xong XANH → như thường, ghi XANH", async () => {
+  const h = tk({ [LIST]: out(LIST_NONE) }, ["c"], DN_HEAD({ ketQua: "xanh", xanhLuc: "2026-09-23T02:00:00Z", runId: 4242 }));
+  assert.equal(await lib.trienKhai({ ...h.deps, now: NOW }), 0);
+  assert.match(h.text(), /Kiểm đủ bộ \(GitHub\): XANH lúc/);
+});
+
+test("trien-khai (ADR-0261): nhập ngay nhưng (a) đã có phần ĐỎ, (b) bộ theo dõi ghi «do» / số liệu lạ, (c) CÒN migration chờ áp mà lượt kiểm chưa xanh → DỪNG, chưa đổi gì", async () => {
+  const ca: [string, Record<string, RunResult | RunResult[]>, Record<string, any>, RegExp][] = [
+    ["một phần đã đỏ, phần khác còn chạy", { [LIST]: out(LIST_NONE), [CHECKS]: checksOut([checkRun({ conclusion: "failure" }), checkRun({ name: "e2e phần 1", status: "in_progress", conclusion: null })]) }, DN_HEAD(), /ĐỎ/],
+    ["bản ghi «do» + số liệu lạ", { [LIST]: out(LIST_NONE) }, DN_HEAD({ ketQua: "do", soLieuLa: ["số bài kiểm giảm: 8033 → 8000"] }), /số liệu kiểm/],
+    ["còn migration chờ áp, lượt kiểm còn chạy", { [CHECKS]: CHAY_DO }, DN_HEAD(), /còn đang chạy|thiếu kết quả/],
+  ];
+  for (const [ten, over, banGhi, ly] of ca) {
+    const h = tk(over, [], banGhi);
+    assert.notEqual(await lib.trienKhai({ ...h.deps, now: NOW }), 0, ten);
+    assert.match(h.text(), ly, ten);
+    assert.ok(!h.calls.includes(DEPLOY) && !h.calls.includes(APPLY), ten);
+  }
+});
+
+test("trien-khai (ADR-0261): bản ghi KHÔNG phải nhập ngay mà lượt kiểm còn chạy → vẫn dừng như cũ (không nới cho luồng chờ xanh)", async () => {
+  const h = tk({ [LIST]: out(LIST_NONE), [CHECKS]: CHAY_DO }, []);
+  assert.notEqual(await lib.trienKhai({ ...h.deps, now: NOW }), 0);
+  assert.ok(!h.calls.includes(DEPLOY));
+});
