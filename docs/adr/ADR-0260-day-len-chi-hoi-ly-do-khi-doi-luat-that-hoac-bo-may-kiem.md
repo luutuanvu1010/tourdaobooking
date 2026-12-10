@@ -1,6 +1,6 @@
 # ADR-0260 — Lệnh nhập bản chính chỉ hỏi lý do khi đổi luật thật hoặc bộ máy kiểm
 
-- **Trạng thái:** **proposed** 2026-12-10. Chủ dự án nêu trong phiên thi công: «mỗi lần đẩy lên lại bị thông báo đổi quy trình kiểm, rồi đổi tệp luật, phải ghi lý do… nó không cần thiết», rồi chọn hướng «Có, thu hẹp» trong ba hướng AI đưa. Câu chọn đó đến từ nút trả lời, nên chưa coi là lời duyệt: ADR này có hiệu lực khi chủ gõ «Duyệt ADR-0260» trong khung trò chuyện. AI soạn, không tự duyệt (Hiến pháp N3, N9).
+- **Trạng thái:** **accepted** 2026-12-10. Chủ dự án gõ trong khung trò chuyện của phiên thi công, nguyên văn: *«Duyệt ADR-0260 và ADR-0261»*. AI chỉ ghi lại dòng này. Diễn biến trước câu duyệt: chủ dự án nêu trong phiên thi công: «mỗi lần đẩy lên lại bị thông báo đổi quy trình kiểm, rồi đổi tệp luật, phải ghi lý do… nó không cần thiết», rồi chọn hướng «Có, thu hẹp» trong ba hướng AI đưa. Câu chọn đó đến từ nút trả lời, nên chưa coi là lời duyệt: ADR này có hiệu lực khi chủ gõ «Duyệt ADR-0260» trong khung trò chuyện. AI soạn, không tự duyệt (Hiến pháp N3, N9).
 - **Thay một phần:** ADR-0179 Đ2.3 và Đ3.2 (tệp điều khiển việc kiểm đổi thì đòi lý do); kế hoạch 2026-11-15 việc 2.1 (tệp luật đổi thì đòi lý do). Các phần khác của hai văn bản đó giữ nguyên. ADR-0215 không đổi.
 - **Kernel 18:** không chạm dòng nào của tờ khai (đây là cách phát hành, không phải dữ liệu, quyền hay tiền của Nền tảng).
 

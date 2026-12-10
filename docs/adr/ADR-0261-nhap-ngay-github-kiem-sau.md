@@ -1,6 +1,6 @@
 # ADR-0261 — Nhập ngay, GitHub kiểm sau ở nền
 
-- **Trạng thái:** **proposed** 2026-12-10. Chủ dự án nêu trong phiên thi công: «mỗi lần chuẩn bị triển khai, đẩy lên thì phải chờ GitHub kiểm tới 10 phút… tôi thấy không cần thiết, nghiên cứu loại bỏ luôn», rồi chọn hướng «Đi ngay, kiểm sau» trong ba hướng AI đưa. Câu chọn đến từ nút trả lời, nên chưa coi là lời duyệt: ADR này có hiệu lực khi chủ gõ «Duyệt ADR-0261» trong khung trò chuyện. AI soạn, không tự duyệt (Hiến pháp N3, N9).
+- **Trạng thái:** **accepted** 2026-12-10. Chủ dự án gõ trong khung trò chuyện của phiên thi công, nguyên văn: *«Duyệt ADR-0260 và ADR-0261»*. AI chỉ ghi lại dòng này. Diễn biến trước câu duyệt: chủ dự án nêu trong phiên thi công: «mỗi lần chuẩn bị triển khai, đẩy lên thì phải chờ GitHub kiểm tới 10 phút… tôi thấy không cần thiết, nghiên cứu loại bỏ luôn», rồi chọn hướng «Đi ngay, kiểm sau» trong ba hướng AI đưa. Câu chọn đến từ nút trả lời, nên chưa coi là lời duyệt: ADR này có hiệu lực khi chủ gõ «Duyệt ADR-0261» trong khung trò chuyện. AI soạn, không tự duyệt (Hiến pháp N3, N9).
 - **Thay một phần:** ADR-0179 Đ2.1 («kiểm xong mới đẩy `main`») và Đ2.2 (`trien-khai` chỉ nhận lượt kiểm đã xong, xanh); ADR-0215 Đ2.1 (câu chọn ba lựa chọn). Chỉ thay cho lần nhập đủ điều kiện ở Đ1; mọi lần khác giữ nguyên hai ADR đó.
 - **Liên quan:** ADR-0260 (cùng ngày): tệp «chỉ liệt kê» không cản nhập ngay; đổi luật thật hay bộ máy kiểm thì cản.
 - **Kernel 18:** không chạm dòng nào của tờ khai (cách phát hành, không phải dữ liệu, quyền hay tiền của Nền tảng).
