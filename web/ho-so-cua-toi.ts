@@ -255,7 +255,7 @@ function khoiXoa(d: Du, staff: Staff, baoLoi: (m: string | null) => void): HTMLE
   const dongHan = han != null ? `Thời hạn xử lý: ${han} ngày kể từ khi gửi.` : "Chính sách chưa ghi thời hạn. Tour Đảo sẽ xử lý sớm nhất có thể.";
   const ra: HTMLElement[] = [
     h("h3", { id: "hs-xoa-tieu-de" }, "Yêu cầu xoá dữ liệu"),
-    h("p", null, "Nền tảng sẽ xoá số giấy tờ, ảnh giấy tờ, địa chỉ, ngày sinh, liên hệ và thông tin máy đăng nhập của bạn. Một số thông tin phải giữ theo quy định, danh sách hiện ra sau khi yêu cầu được xử lý."),
+    h("p", null, "Nền tảng sẽ xoá số giấy tờ, ảnh giấy tờ, địa chỉ, ngày sinh, liên hệ, thông tin máy đăng nhập và email đăng nhập của bạn. Một số thông tin phải giữ theo quy định, danh sách hiện ra sau khi yêu cầu được xử lý."),
     h("p", { class: "muted", id: "hs-xoa-han" }, dongHan),
   ];
   if (d.coTheGuiXoa) {
