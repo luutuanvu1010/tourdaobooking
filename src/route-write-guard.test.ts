@@ -281,7 +281,8 @@ const DK_HAU_KIEM = ["POST /api/dang-ky/hau-kiem/:id/dat", "POST /api/dang-ky/ha
 /** ADR-0257 Đ4.2: thẻ «Cần bổ sung» của CHÍNH đối tác ở cổng staff — đầu thân hỏi ô của «Hồ sơ của tôi» (party.self.view), không ô hàng chờ. */
 const DK_STAFF_CUA_TOI = ["GET /api/dang-ky/hau-kiem/cua-toi"];
 /** ADR-0206 Đ9 (đợt 1 Task 12 vòng sửa 1): hai route chỗ mở, đóng đăng ký — danh sách có tên, mỗi route hỏi ĐÚNG `registration.policy.write` (chỉ Toàn quyền). */
-const DK_CHINH_SACH = ["GET /api/dang-ky/chinh-sach", "POST /api/dang-ky/chinh-sach"];
+// ADR-0262 (chủ duyệt 10/12: «cho nới rào ghi cài đặt đăng ký thêm một đường lưu»): + POST /api/dang-ky/noi-dung-gioi-thieu (lưu «Nội dung trang giới thiệu»), cùng ô. Bản đọc đi kèm GET …/chinh-sach.
+const DK_CHINH_SACH = ["GET /api/dang-ky/chinh-sach", "POST /api/dang-ky/chinh-sach", "POST /api/dang-ky/noi-dung-gioi-thieu"];
 
 // ---- Luật (4b) — ADR-0071: hàng rào cổng Quản lý tài khoản, cùng khuôn luật (4) với ba ô account.*. Không có mục hoãn nào. ----
 test("hàng rào cổng accounts (ADR-0071): mọi route cổng accounts có `if (!can(<người gọi>, \"account.*\")) return …` ở cấp thân handler", () => {
@@ -293,7 +294,7 @@ test("hàng rào cổng accounts (ADR-0071): mọi route cổng accounts có `if
     ...DK_DUYET,
     // ADR-0206 Đ9 (Task 12 vòng sửa 1): chỗ mở, đóng đăng ký — chỉ `registration.policy.write`
     ...DK_CHINH_SACH];
-  assert.deepEqual(thuoc.map((r) => key(r.method, r.path)).sort(), [...known].sort(), "đúng bảy route Quản lý tài khoản + năm route xác minh phiếu tự khai (ADR-0125) + năm route duyệt phiếu đăng ký (ADR-0207, có «Trả về xác minh») + hai route chỗ mở, đóng đăng ký (ADR-0206 Đ9) ở cổng accounts");
+  assert.deepEqual(thuoc.map((r) => key(r.method, r.path)).sort(), [...known].sort(), "đúng bảy route Quản lý tài khoản + năm route xác minh phiếu tự khai (ADR-0125) + năm route duyệt phiếu đăng ký (ADR-0207, có «Trả về xác minh») + hai route chỗ mở, đóng đăng ký (ADR-0206 Đ9) + đường lưu nội dung trang giới thiệu (ADR-0262) ở cổng accounts");
   const missing = thuoc.filter((r) => !hasAdminDenial(r.body, ACCOUNTS_DENIAL_RE)).map((r) => `${r.method} ${r.path} (${r.module})`);
   assert.deepEqual(missing, [], `Route cổng accounts không hỏi ô tài khoản: ${missing.join("; ")}. Đầu thân: if (!can(staff, "<ô>")) return …; ô thuộc ${ACCOUNTS_OPS.join(", ")}.`);
   // Vòng sửa 1 (m-2): ô theo NHÓM đường dẫn — một route xác minh không được "mượn" ô account.* và ngược lại (ACCOUNTS_OPS dùng chung 12 route sẽ cho qua cả hai).

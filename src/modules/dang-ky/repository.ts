@@ -5,6 +5,7 @@ import { cauDemVuongMau, gacTuDem, trongTap } from "../../shared/thung-rac-ho-so
 import type { TrangThai } from "./rules.ts";
 import type { PhanToChucMoi } from "../../shared/to-chuc.ts";
 import type { NguoiLamPhieu } from "../../shared/dang-ky-duyet.ts";
+import type { NoiDungGioiThieu } from "../../shared/noi-dung-gioi-thieu.ts";
 
 export interface ChinhSachDangKyRow {
   id: string;
@@ -61,6 +62,30 @@ const DAT_O_TEP_MOI_VAI = defineSql("dang-ky", "role_slot_all_roles_set", `INSER
   SELECT ?1, ?2, '', ?3, ?4, ?5, ?6, ?6, ?7, ?6, ?7 WHERE EXISTS (SELECT 1 FROM dk_policy WHERE id = ?8)`);
 export const datOTepMoiVaiStatement = (db: D1Database, v: { phan: string; o: string; batBuoc: boolean; thuTu: number; at: string; by: string; chinhSachId: string }): D1PreparedStatement =>
   db.prepare(DAT_O_TEP_MOI_VAI).bind(crypto.randomUUID(), v.phan, v.o, v.batBuoc ? "BAT_BUOC" : "TUY_CHON", v.thuTu, v.at, v.by, v.chinhSachId);
+
+// ---- «Nội dung trang giới thiệu» (ADR-0262; migration 0232): bảng dk_intro_content CHỈ THÊM DÒNG, mười bốn ô có kiểu. Tên cột theo O_NOI_DUNG (src/shared/noi-dung-gioi-thieu.ts). ----
+export interface NoiDungGioiThieuRow {
+  id: string; title_before: string; title_after: string; description: string; highlight_1: string; highlight_2: string; highlight_3: string; discount_max_percent: number;
+  stat_1_value: string; stat_1_label: string; stat_2_value: string; stat_2_label: string; stat_3_label: string; stat_4_value: string; stat_4_label: string; valid_from_at: string;
+}
+const NOI_DUNG = defineSql("dang-ky", "intro_content_current", `SELECT id, title_before, title_after, description, highlight_1, highlight_2, highlight_3, discount_max_percent,
+  stat_1_value, stat_1_label, stat_2_value, stat_2_label, stat_3_label, stat_4_value, stat_4_label, valid_from_at FROM dk_intro_content WHERE valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1`);
+/** Bản nội dung hiệu lực tại `at`; chưa có ⇒ null. Người gọi công khai tự bắt lỗi (đọc lỗi thì trang chỉ ẩn phần giới thiệu). */
+export const noiDungHienHanh = (db: D1Database, at: string): Promise<NoiDungGioiThieuRow | null> => db.prepare(NOI_DUNG).bind(at).first<NoiDungGioiThieuRow>();
+// Khoá «có người vừa sửa»: bản người sửa đã thấy (?16) phải còn là bản MỚI NHẤT; người khác đã lưu thì 0 dòng ⇒ 409. `valid_from_at` UNIQUE là lưới cuối khi hai lệnh cùng mốc.
+const LUU_NOI_DUNG = defineSql("dang-ky", "intro_content_insert", `INSERT INTO dk_intro_content (id, title_before, title_after, description, highlight_1, highlight_2, highlight_3,
+    discount_max_percent, stat_1_value, stat_1_label, stat_2_value, stat_2_label, stat_3_label, stat_4_value, stat_4_label, valid_from_at, created_at, created_by, updated_at, updated_by)
+  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?17, ?17, ?18, ?17, ?18
+  WHERE ?16 = (SELECT e.id FROM dk_intro_content e ORDER BY e.valid_from_at DESC LIMIT 1)
+    AND ?17 > (SELECT max(e.valid_from_at) FROM dk_intro_content e)`);
+export const luuNoiDungStatement = (db: D1Database, v: { id: string; n: NoiDungGioiThieu; dangHieuLuc: string; at: string; by: string }): D1PreparedStatement =>
+  db.prepare(LUU_NOI_DUNG).bind(v.id, v.n.tieuDeTruoc, v.n.tieuDeSau, v.n.moTa, v.n.diem1, v.n.diem2, v.n.diem3, v.n.chietKhau, v.n.so1, v.n.nhan1, v.n.so2, v.n.nhan2, v.n.nhan3, v.n.so4, v.n.nhan4,
+    v.dangHieuLuc, v.at, v.by);
+/** Dòng bảng → mười bốn ô. */
+export const noiDungTuDong = (r: NoiDungGioiThieuRow): NoiDungGioiThieu => ({
+  tieuDeTruoc: r.title_before, tieuDeSau: r.title_after, moTa: r.description, diem1: r.highlight_1, diem2: r.highlight_2, diem3: r.highlight_3, chietKhau: r.discount_max_percent,
+  so1: r.stat_1_value, nhan1: r.stat_1_label, so2: r.stat_2_value, nhan2: r.stat_2_label, nhan3: r.stat_3_label, so4: r.stat_4_value, nhan4: r.stat_4_label,
+});
 
 /** Dòng chính sách hiệu lực tại `at` (ISO UTC); chưa có dòng nào ⇒ null (người gọi coi là ĐÓNG đăng ký). */
 export const chinhSachHienHanh = (db: D1Database, at: string): Promise<ChinhSachDangKyRow | null> => db.prepare(CHINH_SACH).bind(at).first<ChinhSachDangKyRow>();

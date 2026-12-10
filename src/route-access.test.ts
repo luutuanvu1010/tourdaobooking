@@ -112,6 +112,7 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   // ADR-0207 Đ9 (đợt 1 Task 6): bước xác minh phiếu đăng ký — cổng accounts; thân hỏi registration.queue.view (hàng chờ) hoặc party.verify + party.view (+ party.verify.attachment cho số, ảnh).
   { method: "GET", path: "/api/dang-ky/chinh-sach", access: "accounts" }, // registration.policy.write (chỉ Toàn quyền) — ADR-0206 Đ9 chỗ mở, đóng đăng ký (Task 12 vòng sửa 1): công tắc, loại mở
   { method: "POST", path: "/api/dang-ky/chinh-sach", access: "accounts" }, // registration.policy.write — thêm một dòng dk_policy (chỉ đổi công tắc và loại mở), khoá lạc quan
+  { method: "POST", path: "/api/dang-ky/noi-dung-gioi-thieu", access: "accounts" }, // registration.policy.write — ADR-0262: thêm một dòng dk_intro_content (Nội dung trang giới thiệu), khoá «có người vừa sửa» riêng
   { method: "GET", path: "/api/dang-ky/hang-cho", access: "staff" }, // ADR-0219 Đ3: người xác minh (cổng office) và người duyệt (cổng accounts) không chung cổng nào ⇒ staff + registration.queue.view trong thân
   // ADR-0219 Đ3: bước xác minh (Quản lý bán hàng, Toàn quyền) — cổng office + registration.verify + party.view
   { method: "GET", path: "/api/dang-ky/phieu/:id", access: "office" },
@@ -1027,6 +1028,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0253 Đ1 (phần ba bản 1 Task 1, 9/12/2026): + GET /api/diem-den (staff), GET /api/diem-den/quan, POST /api/diem-den, PUT /api/diem-den/:ma (admin; thân hỏi settings.ops) = 653.
   // ADR-0257 Đ4.2 (Task 6, 10/12/2026): + POST /api/dang-ky/hau-kiem/:id/{dat, bo-sung, ngung} (office), GET /api/dang-ky/hau-kiem/cua-toi (staff) = 657.
   // 2026-12-10 (ADR-0259 Task 4): + POST /api/account/email-dang-nhap/{gui-ma, xac-nhan} (staff, tự phục vụ) = 659.
-  assert.equal(actual.length, 659, "số route thực tế lệch 659 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 659,"SNAPSHOT phải có đúng 659 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0262 (10/12/2026): + POST /api/dang-ky/noi-dung-gioi-thieu (accounts; thân hỏi registration.policy.write) = 660.
+  assert.equal(actual.length, 660, "số route thực tế lệch 660 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 660,"SNAPSHOT phải có đúng 660 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

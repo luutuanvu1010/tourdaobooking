@@ -263,7 +263,7 @@ test("ADR-0257 Đ7: công tắc «Mở tài khoản ngay» — gieo tắt; lưu 
   const w = setup();
   const r0 = await xem(w);
   assert.equal(r0.json.moTaiKhoanNgay, false, "gieo TẮT");
-  const KHOA_CONG_KHAI = ["chinhSachRiengTu", "giayPhepThem", "loaiMo", "moTaiKhoanNgay", "mucBatBuoc", "nhanDangKy", "oBatBuoc", "oTep", "phanToChucMo", "tepKhacMo"];
+  const KHOA_CONG_KHAI = ["chinhSachRiengTu", "giayPhepThem", "loaiMo", "moTaiKhoanNgay", "mucBatBuoc", "nhanDangKy", "noiDungGioiThieu", "oBatBuoc", "oTep", "phanToChucMo", "tepKhacMo"]; // + noiDungGioiThieu: ADR-0262 (chữ quảng cáo, không dữ liệu cá nhân)
   const ch0 = await w.call("GET", "/api/dang-ky/cau-hinh");
   assert.deepEqual(Object.keys(ch0.json).sort(), KHOA_CONG_KHAI, "cấu hình công khai chỉ thêm đúng một khoá");
   assert.equal(ch0.json.moTaiKhoanNgay, false);

@@ -6,6 +6,7 @@ import { chinhSachHienHanh } from "./repository";
 import { guiPhieu, luuNhapPhieu, rutPhieu, xemPhieuCuaToi } from "./phieu-route";
 import { taiTepPhieu } from "./tep-route";
 import { CAM_CHINH_SACH, doiChinhSach, xemChinhSach } from "./chinh-sach-route";
+import { luuNoiDung } from "./noi-dung-route";
 import { datPinKichHoat } from "./kich-hoat-route";
 import { donPhieuDangKy } from "./don-phieu";
 import { cauHinhDangKy, xacNhanMa, xinMa } from "./xin-ma-route";
@@ -87,6 +88,11 @@ export const dangKyModule: AppModule = {
     route("POST", "/api/dang-ky/chinh-sach", "accounts", async (ctx) => {
       if (!can(ctx.staff, "registration.policy.write")) return CAM_CHINH_SACH();
       return doiChinhSach(ctx, (...ma) => ctx.chanGhiCauHinhDaXoa("loai_doi_tac", ...ma)); // ADR-0238 Phần 3 (ruling 1): mã vai trò đã xoá trong danh sách mở ⇒ 410
+    }),
+    // «Nội dung trang giới thiệu» (ADR-0262): cùng ô `registration.policy.write` (chỉ Toàn quyền); lưu = thêm một dòng dk_intro_content, khoá «có người vừa sửa» riêng. Bản để đọc đi kèm GET …/chinh-sach.
+    route("POST", "/api/dang-ky/noi-dung-gioi-thieu", "accounts", async (ctx) => {
+      if (!can(ctx.staff, "registration.policy.write")) return CAM_CHINH_SACH();
+      return luuNoiDung(ctx);
     }),
     // Hàng chờ (ADR-0219 Đ3): cổng `staff` vì người xác minh (Quản lý bán hàng, cổng office) và người duyệt (Nhân sự, cổng accounts) không chung cổng nào; chặn bằng ô
     // `registration.queue.view` trong thân (Đối tác, Tài xế đối tác = none), lọc theo năng lực ở xemHangCho.
