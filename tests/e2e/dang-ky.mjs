@@ -84,6 +84,18 @@ r = await nguoiDangKy("POST", "/api/dang-ky/xac-nhan", { email: EMAIL, ma: "4829
 assert.notEqual(r.status, 200, "mã đã dùng không vào lại được");
 r = await nguoiDangKy("PUT", "/api/dang-ky/phieu", { loai: VAI });
 assert.equal(r.status, 200, than(r));
+// «Đăng xuất» khỏi phiếu (chủ dự án 10/12/2026): máy chủ trả cookie rỗng Max-Age=0 (trình duyệt xoá cookie); phiếu giữ nguyên. Gọi thẳng `call` để `dk` không bị thay bằng cookie rỗng.
+{
+  const truoc = (await nguoiDangKy("GET", "/api/dang-ky/phieu")).body;
+  const t = await call(dk, "POST", "/api/dang-ky/phien/thoat", {}, IP);
+  assert.equal(t.status, 200, than(t));
+  assert.equal(t.cookie, `${DK_COOKIE}=`, "đăng xuất xoá cookie đăng ký");
+  assert.match(t.headers.get("set-cookie") ?? "", /Max-Age=0/);
+  assert.equal((await call(null, "GET", "/api/dang-ky/phieu", undefined, IP)).status, 401, "không cookie ⇒ không vào phiếu");
+  const sau = (await nguoiDangKy("GET", "/api/dang-ky/phieu")).body;
+  assert.equal(sau.trangThai, truoc.trangThai, "đăng xuất không đổi phiếu");
+  assert.equal(sau.loai?.ma, truoc.loai?.ma, "đăng xuất không đổi vai đã lưu");
+}
 for (const o of ["CCCD_MAT_TRUOC", "CCCD_MAT_SAU"]) {
   r = await nguoiDangKy("POST", "/api/dang-ky/phieu/tep", { o, noiDung: PNG });
   assert.equal(r.status, 200, than(r));

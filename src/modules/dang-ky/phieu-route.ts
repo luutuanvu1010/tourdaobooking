@@ -61,6 +61,14 @@ async function tra(ctx: Ctx<"public">, v: Vao, dto: PhieuDangKyDto): Promise<Res
   return json(dto, 200, { "set-cookie": cookiePhienDangKy(token, v.chinhSach.session_max_hours, new URL(ctx.request.url).protocol === "https:"), "cache-control": "no-store" });
 }
 
+/**
+ * «Đăng xuất» của phiên đăng ký (chủ dự án 10/12/2026): `POST /api/dang-ky/phien/thoat`. Chỉ trả Set-Cookie kết thúc `td_dang_ky`; KHÔNG đọc, không ghi bảng nào, không cần phiên còn hạn
+ * (cookie sai, hết hạn hay không có vẫn 200 — không lộ gì). Phiếu giữ nguyên: nhập lại mã email là vào lại. Token đã cấp không thu hồi phía máy chủ (phiên không lưu), tự hết theo hạn của chính sách.
+ */
+export function thoatPhienDangKy({ request }: Ctx<"public">): Response {
+  return json({ daThoat: true }, 200, { "set-cookie": cookieKetThucPhienDangKy(new URL(request.url).protocol === "https:"), "cache-control": "no-store" });
+}
+
 /** Phiếu đọc lại từ CSDL rồi dựng DTO — luôn dựng sau khi ghi, không dựng từ dữ liệu người gọi gửi lên. */
 async function dtoPhieu(db: D1Database, id: string, identityId: string): Promise<PhieuDangKyDto> {
   const p = (await phieuDeXem(db, id, identityId))!;

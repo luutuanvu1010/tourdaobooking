@@ -197,6 +197,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/dang-ky/phieu/rut": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/tep": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/xac-nhan": DANG_KY_CUA_TOI,
+  "POST /api/dang-ky/phien/thoat": DANG_KY_CUA_TOI, // đăng xuất khỏi phiếu đăng ký: chỉ xoá cookie
   "POST /api/dang-ky/hau-kiem/:id/bo-sung": HAU_KIEM, // ADR-0257 Đ4.2
   "POST /api/dang-ky/hau-kiem/:id/dat": HAU_KIEM,
   "POST /api/dang-ky/hau-kiem/:id/ngung": HAU_KIEM,

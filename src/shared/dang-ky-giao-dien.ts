@@ -53,6 +53,7 @@ export const CHU_DANG_KY = {
   hoiBoToChuc: "Bỏ phần tổ chức? Ảnh giấy phép đã gửi sẽ bị gỡ.",
   khoiPhucToChuc: "Thôi",
   daGoAnh: "Đã gỡ ảnh.",
+  daThoat: "Đã đăng xuất khỏi phiếu này. Phiếu vẫn được giữ; nhập lại email và mã để vào lại.",
   anhChoTrongPhan: "Không có ảnh nào để gỡ.",
   // Ô «Mã vào tổ chức» (ADR-0213 Đ7.5; Task 17). Tiêu đề là chữ của brief; câu giải thích AI viết, chờ chủ chọn.
   tieuDeMaVao: "Mã vào tổ chức",

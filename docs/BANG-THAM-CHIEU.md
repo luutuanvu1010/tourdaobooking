@@ -342,7 +342,7 @@ Cùng một việc có nhiều lối vào, hoặc khác việc và đang chờ c
 | Dùng bản này | cùng một việc | Cùng một việc ở hai khối của trang cài đặt Trợ lý. |
 | Gửi yêu cầu | chờ chủ | Một nơi mở hộp gửi yêu cầu hỗ trợ, một nơi là nút chốt của hộp xin xoá dữ liệu cá nhân. Hộp xoá có câu hỏi riêng nói rõ, nhưng hai việc khác nhau xa; chờ chủ xem có đổi không. |
 
-## Việc chờ chọn (140)
+## Việc chờ chọn (141)
 
 Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ chọn tên mới thì sửa bảng và nút trong cùng một lần lưu.
 
@@ -463,6 +463,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Lưu bộ não | `web/tro-ly-cai-dat.ts`: Lưu bộ não | Cài đặt Trợ lý: bộ não và lời dặn | rà soát 2026-11-04: chưa rõ, chờ chủ |
 | Lưu thành bản mới | `web/tro-ly-cai-dat.ts`: Lưu thành bản mới | Cài đặt Trợ lý: bộ não và lời dặn | rà soát 2026-11-04: chưa rõ, chờ chủ |
 | Gửi mã | `web/dang-ky.ts`: Gửi mã | Phiếu đăng ký đối tác | AI viết 2026-11-15 (đợt 1 Task 12), chờ chủ chọn tên |
+| Đăng xuất (phiếu đăng ký) | `web/dang-ky.ts`: Đăng xuất | Phiếu đăng ký đối tác | AI đặt 2026-12-10 theo lời chủ «thoát tài khoản trong phiên Đăng ký đối tác»; dùng lại tên «Đăng xuất» đã có (thoát máy này), chờ chủ chọn |
 | Bỏ ảnh này | `web/dang-ky.ts`: Bỏ ảnh này | Phiếu đăng ký đối tác | ADR-0212 Đ4, Đ7; điều phối đợt 2 Task 8 (lối thoát khỏi org_photo_without_org): tên tạm, chờ chủ |
 | Bỏ ảnh và phần tổ chức | `web/dang-ky.ts`: Bỏ ảnh và phần tổ chức | Phiếu đăng ký đối tác | ADR-0212 Đ4, Đ7; điều phối đợt 2 Task 8: tên tạm, chờ chủ |
 | Gửi lại lời mời | `web/dang-ky-hang-cho.ts`: Gửi lại lời mời | Phiếu đăng ký đối tác | AI viết 2026-11-15 (đợt 1 Task 7 câu báo 409, Task 12 nút), chờ chủ chọn tên; 2026-11-16 thêm gửi lại thư (ADR-0206 Đ13) |
@@ -489,7 +490,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Cần bổ sung | `web/dang-ky-hang-cho.ts`: Cần bổ sung | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 | Ngưng tài khoản (hậu kiểm) | `web/dang-ky-hang-cho.ts`: Ngưng tài khoản | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 
-## Việc quan trọng (419)
+## Việc quan trọng (422)
 
 ### Tách nhiệm vụ (tiền)
 
@@ -1996,6 +1997,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 |---|---|---|---|---|---|---|---|
 | **Gửi mã** | Đăng ký làm đối tác (trang công khai /dang-ky) › bước email; bước đặt mã PIN | Xin một mã 6 số gửi tới email (có bước xác minh người thật). Máy chủ luôn trả cùng một câu, kể cả khi đang đóng đăng ký hay vượt trần, để không ai dò được email nào đã có phiếu. Phiếu đã duyệt dùng nút này để xin mã MỚI ngay trước khi đặt mã PIN. | không | không áp dụng (mã cũ hết hạn sau số phút của chính sách) | `/api/dang-ky/ma` | `web/dang-ky.ts`: Gửi mã | chờ chọn (AI viết 2026-11-15 (đợt 1 Task 12), chờ chủ chọn tên) |
 | **Gửi phiếu · Gửi lại** | Đăng ký làm đối tác (trang công khai /dang-ky) › phiếu đang điền hoặc cần bổ sung | Gửi bản khai (họ tên, ngày sinh, số điện thoại, địa chỉ, căn cước, người giới thiệu) kèm phiên bản chính sách riêng tư đã đồng ý; mỗi lần gửi là một bản khai mới không sửa được. Phiếu sang Đang chờ xác minh. «Gửi lại» là cùng nút khi phiếu cần bổ sung. Công tắc «Mở tài khoản ngay» bật và phiếu đủ điều kiện (ADR-0257): gửi kèm mã PIN ⇒ Nền tảng mở tài khoản ngay, màn «Tài khoản đã mở»; không đủ điều kiện ⇒ như phiếu thường, mã PIN bị bỏ. | không | không: muốn dừng thì Rút phiếu | `/api/dang-ky/phieu/gui` | `web/dang-ky.ts`: Gửi phiếu<br>`web/dang-ky.ts`: Gửi lại | đã chốt (PHU-LUC lượt A (ADR-0206, ADR-0207), chủ duyệt «chữ theo khuyến nghị» 2026-11-15) |
+| **Đăng xuất (phiếu đăng ký)** | Đăng ký làm đối tác (trang công khai /dang-ky) › thẻ tóm tắt đầu phiếu, ở mọi trạng thái của phiếu | Rời phiếu đang mở trên máy này: máy chủ xoá cookie đăng ký, trang về bước nhập email để vào phiếu khác. Phiếu, ảnh và lịch sử giữ nguyên; không đụng đăng nhập của tài khoản. | không | được: nhập lại email và mã để vào lại phiếu | `/api/dang-ky/phien/thoat` | `web/dang-ky.ts`: Đăng xuất | chờ chọn (AI đặt 2026-12-10 theo lời chủ «thoát tài khoản trong phiên Đăng ký đối tác»; dùng lại tên «Đăng xuất» đã có (thoát máy này), chờ chủ chọn) |
 | **Rút phiếu (phiếu đăng ký)** | Đăng ký làm đối tác (trang công khai /dang-ky) › phiếu chưa kết thúc | Người đăng ký rút phiếu của chính mình: phiếu kết thúc (Đã rút), ảnh đã gửi bị xoá ngay trong cùng lần bấm. Phiếu đã duyệt hay đã kết thúc thì không rút được. | có: hỏi lại ngay dưới nút (Rút phiếu · Thôi) | không: muốn đăng ký lại phải điền phiếu mới | `/api/dang-ky/phieu/rut` | `web/dang-ky.ts`: Rút phiếu | đã chốt (PHU-LUC lượt A (ADR-0206, ADR-0207), chủ duyệt «chữ theo khuyến nghị» 2026-11-15) |
 | **Bỏ ảnh này** | Đăng ký làm đối tác (trang công khai /dang-ky) › phiếu đang điền hoặc cần bổ sung › phần tổ chức › ô ảnh giấy phép | Người đăng ký gỡ ảnh giấy chứng nhận đăng ký kinh doanh hoặc giấy phép thêm đã gửi lên phiếu của chính mình: ảnh bị xoá khỏi kho ngay, ô trở về «Chưa gửi». Không đụng ảnh căn cước hay ô khác. | không | được: chọn lại ảnh trong cùng ô | `/api/dang-ky/phieu/tep` | `web/dang-ky.ts`: Bỏ ảnh này | chờ chọn (ADR-0212 Đ4, Đ7; điều phối đợt 2 Task 8 (lối thoát khỏi org_photo_without_org): tên tạm, chờ chủ) |
 | **Bỏ ảnh và phần tổ chức** | Đăng ký làm đối tác (trang công khai /dang-ky) › phiếu đang điền hoặc cần bổ sung › công tắc «Tôi đăng ký cho cả tổ chức» (tắt khi còn ảnh) | Hỏi một lần ngay dưới công tắc khi người đăng ký tắt phần tổ chức mà còn ảnh giấy phép đã gửi: bấm thì mọi ảnh của phần tổ chức bị gỡ, phần tổ chức đóng và vai của tổ chức đã lưu được xoá khỏi bản nháp. Thông tin cá nhân giữ nguyên. | có: hỏi lại ngay dưới công tắc (Bỏ ảnh và phần tổ chức · Thôi) | được trước khi gửi phiếu: bật lại công tắc và tải ảnh lại; sau lần gửi đầu phiếu có phần tổ chức thì công tắc bị khoá | `/api/dang-ky/phieu/tep`<br>`/api/dang-ky/phieu` | `web/dang-ky.ts`: Bỏ ảnh và phần tổ chức | chờ chọn (ADR-0212 Đ4, Đ7; điều phối đợt 2 Task 8: tên tạm, chờ chủ) |

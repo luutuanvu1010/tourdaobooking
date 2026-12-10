@@ -304,6 +304,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/dang-ky/ma": PHIEU_DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/tep": PHIEU_DANG_KY_CUA_TOI,
   "POST /api/dang-ky/xac-nhan": PHIEU_DANG_KY_CUA_TOI,
+  "POST /api/dang-ky/phien/thoat": PHIEU_DANG_KY_CUA_TOI, // đăng xuất khỏi phiếu đăng ký: chỉ xoá cookie, không đọc, không ghi
   "PUT /api/dang-ky/phieu": PHIEU_DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/:id/bo-sung": PHIEU_DANG_KY,
   "POST /api/dang-ky/phieu/:id/gui-lai-thu": PHIEU_DANG_KY,

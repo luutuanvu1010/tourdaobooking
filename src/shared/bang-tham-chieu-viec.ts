@@ -5993,6 +5993,21 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Phiếu đăng ký đối tác",
+    manHinh: "Đăng ký làm đối tác (trang công khai /dang-ky) › thẻ tóm tắt đầu phiếu, ở mọi trạng thái của phiếu",
+    ten: "Đăng xuất (phiếu đăng ký)",
+    thatSuLam: "Rời phiếu đang mở trên máy này: máy chủ xoá cookie đăng ký, trang về bước nhập email để vào phiếu khác. Phiếu, ảnh và lịch sử giữ nguyên; không đụng đăng nhập của tài khoản.",
+    hoiLai: "không",
+    hoanTac: "được: nhập lại email và mã để vào lại phiếu",
+    duongLenh: ["/api/dang-ky/phien/thoat"],
+    maNhatKy: [],
+    noiDat: [
+      { tep: "web/dang-ky.ts", chu: "Đăng xuất" },
+    ],
+    trangThai: "cho-chon",
+    nguonTen: "AI đặt 2026-12-10 theo lời chủ «thoát tài khoản trong phiên Đăng ký đối tác»; dùng lại tên «Đăng xuất» đã có (thoát máy này), chờ chủ chọn",
+  },
+  {
+    nhom: "Phiếu đăng ký đối tác",
     manHinh: "Đăng ký làm đối tác (trang công khai /dang-ky) › phiếu chưa kết thúc",
     ten: "Rút phiếu (phiếu đăng ký)",
     thatSuLam: "Người đăng ký rút phiếu của chính mình: phiếu kết thúc (Đã rút), ảnh đã gửi bị xoá ngay trong cùng lần bấm. Phiếu đã duyệt hay đã kết thúc thì không rút được.",

@@ -3,7 +3,7 @@
 import { can, tacNhan } from "../../shared/permissions";
 import { route, type AppModule } from "../../shared/router";
 import { chinhSachHienHanh } from "./repository";
-import { guiPhieu, luuNhapPhieu, rutPhieu, xemPhieuCuaToi } from "./phieu-route";
+import { guiPhieu, luuNhapPhieu, rutPhieu, thoatPhienDangKy, xemPhieuCuaToi } from "./phieu-route";
 import { taiTepPhieu } from "./tep-route";
 import { CAM_CHINH_SACH, doiChinhSach, xemChinhSach } from "./chinh-sach-route";
 import { datPinKichHoat } from "./kich-hoat-route";
@@ -70,6 +70,10 @@ export const dangKyModule: AppModule = {
     }),
     route("POST", "/api/dang-ky/phieu/rut", "public", async (ctx) => {
       return rutPhieu(ctx);
+    }),
+    // «Đăng xuất» của phiên đăng ký (chủ dự án 10/12/2026): chỉ xoá cookie đăng ký của máy này; không đọc, không ghi dữ liệu.
+    route("POST", "/api/dang-ky/phien/thoat", "public", async (ctx) => {
+      return thoatPhienDangKy(ctx);
     }),
     // KÍCH HOẠT (ADR-0207 Đ7; đợt 1 Task 9): người được duyệt tự đặt PIN. Công khai; cổng là cookie đăng ký + mã email MỚI kiểm trong thân (kich-hoat-route.ts). Không cấp td_session.
     route("POST", "/api/dang-ky/phieu/dat-pin", "public", async (ctx) => {
