@@ -58,8 +58,9 @@ export function dungNoiDungGioiThieu(goc: HTMLElement, staff: Api.StaffProfile):
         : x.batBuoc ? `Tối đa ${x.tran} ký tự.` : `Tối đa ${x.tran} ký tự. Để trống thì không hiện.`;
       return truong(x.nhan, i, { cot: x.khoa === "moTa" || x.khoa.startsWith("tieuDe") ? undefined : 6, loi: e, goiY });
     });
-    // Nút phụ: trang đã có nút chính «Lưu» của khối «Nhận đăng ký mới» — một màn chỉ một nút nền đặc (máy đo khung, tiêu chí «nút nền đặc»; tiền lệ ADR-0259).
-    const luu = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "dk-nd-luu" }, "Lưu") as HTMLButtonElement;
+    // Nút phụ «Đổi nội dung»: trang đã có nút chính «Lưu» của khối «Nhận đăng ký mới» — một màn chỉ một nút nền đặc (máy đo khung). Động từ «Đổi» là cấp phụ ở bảng
+    // động từ → cấp nút (src/shared/cap-nut.ts, ADR-0234 Đ4), cùng khuôn «Đổi mức», «Đổi giá»; giữ «Lưu» mà hạ cấp sẽ thêm một nút lệch bảng (src/cap-nut.test.ts, trần chỉ hạ).
+    const luu = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "dk-nd-luu" }, "Đổi nội dung") as HTMLButtonElement;
     luu.addEventListener("click", () => void bamLuu(luu));
     replaceChildren(than, luoi(null, ...dong), thanhNut(null, luu));
   };
@@ -94,7 +95,7 @@ export function dungNoiDungGioiThieu(goc: HTMLElement, staff: Api.StaffProfile):
 
   replaceChildren(goc,
     h("header", { class: "khoi-dau" }, h("h2", { id: "dk-nd-heading" }, "Nội dung trang giới thiệu")),
-    h("p", { class: "khoi-mo-ta" }, `Chữ và con số ở đầu trang đăng ký đối tác. Lưu xong, người xem tải lại trang là thấy chữ mới. Mỗi lần lưu giữ lại bản cũ. Hotline và email sửa ở Danh bạ, hồ sơ công ty, không ghi vào đây. Tiêu đề hai phần cộng lại tối đa ${TRAN.tieuDe} ký tự.`),
+    h("p", { class: "khoi-mo-ta" }, `Chữ và con số ở đầu trang đăng ký đối tác. Đổi xong, người xem tải lại trang là thấy chữ mới. Mỗi lần lưu giữ lại bản cũ. Hotline và email sửa ở Danh bạ, hồ sơ công ty, không ghi vào đây. Tiêu đề hai phần cộng lại tối đa ${TRAN.tieuDe} ký tự.`),
     bao, than);
   goc.hidden = false;
   void (async () => {

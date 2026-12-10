@@ -6387,17 +6387,17 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   {
     nhom: "Phiếu đăng ký đối tác",
     manHinh: "Phiếu đăng ký đối tác › khối «Nội dung trang giới thiệu» (chỉ Quản trị hệ thống)",
-    ten: "Lưu (nội dung trang giới thiệu)",
+    ten: "Đổi nội dung",
     thatSuLam: "Lưu mười bốn ô chữ và con số ở đầu trang đăng ký đối tác: tiêu đề hai phần, đoạn mô tả, ba điểm nổi, mức chiết khấu tối đa (một số, trang tự ghi vào tiêu đề, ô số thứ ba và thẻ chiết khấu), bốn ô số. Mỗi lần lưu thêm một bản mới, bản cũ giữ nguyên; không đổi gì thì không thêm bản. Ô sai (quá dài, bỏ trống ô bắt buộc, có số điện thoại hay email) thì không lưu, báo ngay dưới ô. Người khác vừa lưu thì báo «có người vừa sửa». Nhật ký chỉ ghi tên các ô đã đổi. Người xem tải lại trang là thấy chữ mới, không cần phát hành.",
     hoiLai: "không",
     hoanTac: "được: lưu lại chữ cũ (bản cũ giữ trong cơ sở dữ liệu)",
     duongLenh: ["/api/dang-ky/noi-dung-gioi-thieu"],
     maNhatKy: ["registration_intro_set"],
     noiDat: [
-      { tep: "web/dang-ky-noi-dung.ts", chu: "Lưu" },
+      { tep: "web/dang-ky-noi-dung.ts", chu: "Đổi nội dung" },
     ],
     trangThai: "cho-chon",
-    nguonTen: "tên khối «Nội dung trang giới thiệu» chủ chọn ở câu 3 của ADR-0262 (10/12); nút dùng chữ chung «Lưu», AI chọn 2026-12-10, chờ chủ",
+    nguonTen: "tên khối «Nội dung trang giới thiệu» chủ chọn ở câu 3 của ADR-0262 (10/12); nút AI chọn «Đổi nội dung» 2026-12-10 (nút phụ vì màn đã có nút chính «Lưu»; «Đổi» là cấp phụ ở bảng động từ, khuôn «Đổi mức», «Đổi giá»), chờ chủ",
   },
   {
     nhom: "Bản dùng thử",

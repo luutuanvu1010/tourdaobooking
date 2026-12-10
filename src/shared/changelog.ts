@@ -24,7 +24,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-10",
     items: [
       { kind: "moi", text: "Trang «Phiếu đăng ký đối tác» có khối «Nội dung trang giới thiệu»: Quản trị hệ thống tự sửa chữ và con số ở đầu trang đăng ký đối tác." },
-      { kind: "moi", text: "Lưu xong, người xem tải lại trang đăng ký là thấy chữ mới, không cần chờ bản mới." },
+      { kind: "moi", text: "Đổi xong, người xem tải lại trang đăng ký là thấy chữ mới, không cần chờ bản mới." },
       { kind: "doi", text: "Mức chiết khấu chỉ gõ một lần; trang tự ghi vào tiêu đề, ô số và thẻ chiết khấu. Ô có số điện thoại hay email thì không lưu được." },
       { kind: "sua", text: "Trang đăng ký trên điện thoại: ô nhập email hiện cao hơn ở màn đầu; thẻ đăng ký cho công ty cùng khoảng cách, màu chữ với các thẻ khác." },
     ],
