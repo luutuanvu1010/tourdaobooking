@@ -374,6 +374,12 @@ export const soNguoiMuaMoi = (goc) =>
   "039" + String((goc === undefined ? Math.floor(Math.random() * 1e7) : parseInt(createHash("sha256").update(goc).digest("hex").slice(0, 8), 16)) % 1e7).padStart(7, "0");
 
 /**
+ * Tên hồ sơ người mua mới của đơn thử: tên gốc + đuôi theo SỐ (cố định theo số ⇒ gửi lại vẫn khớp hồ sơ cũ). Không có đuôi thì mọi đơn thử tạo hồ sơ CÙNG tên ⇒ số cặp
+ * «Cùng họ tên» ở `GET /api/parties/duplicates` tăng theo bình phương, vượt trần 300 (`capNghiTrung`, xếp theo id ngẫu nhiên) và cắt mất cặp kịch bản gop-ho-so cần (đỏ ngẫu nhiên 10/12).
+ */
+const tenNguoiMuaThu = (goc, so) => `${goc} ${so.slice(-7)}`;
+
+/**
  * ADR-0250 Đ3 — MẶC ĐỊNH MỚI của đơn thử (cùng luật với khung thử `tests/audit/harness.mjs`): `POST /api/orders` mà thân không có CẢ HAI khoá bên đặt ⇒ thêm `newBooker` (người mua
  * mới). Khoá có mặt (kể cả `bookerPartyId: null`) ⇒ giữ nguyên thân; kịch bản cần thân KHÔNG bên đặt thật truyền `opts.khongBenDatMacDinh`. Tài khoản Đối tác: máy chủ ép bên đặt
  * theo tư cách (khoá thêm bị bỏ qua); Đối tác chưa có vai trò đi đường cũ (hồ sơ khách mới). Cần cấp người mua mới đã gieo (run.mjs gieo lúc dựng D1; `ensureFakeCatalog` gieo lại).
@@ -381,7 +387,8 @@ export const soNguoiMuaMoi = (goc) =>
 function thanMacDinh(method, path, body, ve, khong) {
   if (khong || method !== "POST" || path !== "/api/orders" || body === null || typeof body !== "object" || Array.isArray(body)) return body;
   if ("bookerPartyId" in body || "newBooker" in body) return body;
-  return { ...body, newBooker: { fullName: "Người Mua Thử", phone: soNguoiMuaMoi(ve === undefined ? undefined : `${ve}|${JSON.stringify(body)}`) } };
+  const so = soNguoiMuaMoi(ve === undefined ? undefined : `${ve}|${JSON.stringify(body)}`);
+  return { ...body, newBooker: { fullName: tenNguoiMuaThu("Người Mua Thử", so), phone: so } };
 }
 
 /** ADR-0250: gieo «cấp cho người mua mới» (một cấp gán loại «Khách lẻ», mức 0 % mọi dịch vụ) vào D1 local của máy chủ đang thử — chạy lại không sinh dòng thứ hai. */
@@ -398,7 +405,7 @@ export const orderInput = (extra = {}) => ({
   customerName: "Nguyễn Văn A",
   customerPhone: "0901 234 567",
   services: [catalogService()],
-  ...("bookerPartyId" in extra || "newBooker" in extra ? {} : { newBooker: { fullName: "Nguyễn Văn A", phone: soNguoiMuaMoi() } }),
+  ...("bookerPartyId" in extra || "newBooker" in extra ? {} : ((so) => ({ newBooker: { fullName: tenNguoiMuaThu("Nguyễn Văn A", so), phone: so } }))(soNguoiMuaMoi())),
   ...extra,
 });
 
