@@ -1,6 +1,6 @@
 # Rà soát đăng ký, đăng nhập: báo trùng, quên mã PIN, Google, Apple, Zalo — đặc tả tổng
 
-> Trạng thái: **chờ chủ duyệt** (ba câu ở mục 5). Soạn 2026-12-10, phiên lập kế hoạch (P15); chưa viết mã. Hồ sơ có ngày: viết xong là đóng băng. Đặc tả bản 1: `2026-12-10-quen-ma-pin-va-bao-trung-email.md`.
+> Trạng thái: **chủ đã trả lời** 2026-12-10, gõ trong khung trò chuyện, nguyên văn: «1-a, 2-a, 3-a, duyệt đặc tả bản 1». Tức: câu 1 (a) số trùng thì gửi thư tới email đăng nhập của tài khoản cũ, không báo trên màn; câu 2 (a) Toàn quyền không lấy lại PIN qua email; câu 3 (a) bản 1, 2 trước, Google, Apple, Zalo theo điều kiện ở mục 5. Soạn 2026-12-10, phiên lập kế hoạch (P15); chưa viết mã. Hồ sơ có ngày: viết xong là đóng băng. Đặc tả bản 1: `2026-12-10-quen-ma-pin-va-bao-trung-email.md`.
 > Lời chủ, nguyên văn 10/12: «rà soát lại toàn bộ quá trình đăng ký tài khoản đối với cá nhân và doanh nghiệp … chưa có tính năng báo trùng tài khoản đã đăng ký (email và hoặc số điện thoại) … cần báo trùng và thiết kế luôn chức năng quên mật khẩu (báo về email …) … làm sẵn cổng đăng ký và đăng nhập với tài khoản Google và tài khoản Apple, đăng nhập với Zalo và hoặc lấy mật khẩu đăng nhập với Zalo».
 
 ## 1. Bản đồ luồng hôm nay (bản chạy thật 3.91)

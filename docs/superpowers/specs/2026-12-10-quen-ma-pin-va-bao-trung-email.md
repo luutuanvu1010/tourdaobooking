@@ -1,6 +1,6 @@
 # Bản 1 — «Quên mã PIN» qua email đăng nhập, và báo trùng email ngay sau khi nhập mã đăng ký
 
-> Đặc tả ngắn (khuôn `MAU-DAC-TA-NGAN.md`). Trạng thái: **chờ chủ duyệt**. Soạn 2026-12-10, phiên lập kế hoạch (P15), chưa viết mã. Đặc tả tổng: `2026-12-10-ra-soat-dang-ky-va-dang-nhap.md` (bản đồ luồng, chia bản). Trong Nền tảng «mật khẩu» là **mã PIN 6 số**; chữ trên màn dùng «mã PIN», không dùng «mật khẩu».
+> Đặc tả ngắn (khuôn `MAU-DAC-TA-NGAN.md`). Trạng thái: **chủ duyệt** 2026-12-10, nguyên văn «1-a, 2-a, 3-a, duyệt đặc tả bản 1» (câu 2 = a: Toàn quyền không dùng đường này). Lời duyệt đặc tả chưa phải lời duyệt ADR-0263; chưa thi công trước khi ADR được duyệt. Soạn 2026-12-10, phiên lập kế hoạch (P15), chưa viết mã. Đặc tả tổng: `2026-12-10-ra-soat-dang-ky-va-dang-nhap.md` (bản đồ luồng, chia bản). Trong Nền tảng «mật khẩu» là **mã PIN 6 số**; chữ trên màn dùng «mã PIN», không dùng «mật khẩu».
 
 ## 1. Việc gì, cho ai, vì sao
 Hôm nay ai quên mã PIN phải gọi văn phòng đặt lại (hoặc tự đặt bằng Face ID nếu đã bật). Bản này cho **mọi tài khoản đã có email đăng nhập** (cột có từ 3.89, ai cũng tự thêm được từ 3.91) tự lấy lại mã PIN: bấm «Quên mã PIN?» ở màn Đăng nhập, nhận mã 6 số qua email, đặt mã PIN mới. Cùng bản, người đăng ký ở `/dang-ky` dùng một email **đã là email đăng nhập** sẽ được báo ngay sau khi nhập đúng mã email (lúc đó họ đã chứng minh giữ hộp thư), thay vì điền hết phiếu rồi rơi vào hàng chờ văn phòng mà không biết vì sao.
