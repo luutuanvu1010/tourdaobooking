@@ -40,10 +40,10 @@ const CHINH_SACH = defineSql("dang-ky", "policy_current", `SELECT id, registrati
 // lệnh của người khác đã ghi thì 0 dòng ⇒ 409; `valid_from_at` UNIQUE là lưới cuối khi hai lệnh cùng mốc). Mở (?2 = 1) mà không có chính sách riêng tư đang hiệu lực ⇒ 0 dòng (lưới sau kiểm ở route).
 const DOI_CHINH_SACH = defineSql("dang-ky", "policy_switch_insert", `INSERT INTO dk_policy (id, registration_open, open_role_codes, code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox,
     ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb,
-    photo_max_count, anonymize_days, files_per_network_hour, phieu_required_items, form_required_fields, valid_from_at, created_at, created_by, updated_at, updated_by)
+    photo_max_count, anonymize_days, files_per_network_hour, phieu_required_items, form_required_fields, auto_open, valid_from_at, created_at, created_by, updated_at, updated_by)
   SELECT ?1, ?2, ?3, p.code_digits, p.code_ttl_minutes, p.code_max_attempts, p.ask_per_mailbox, p.ask_per_network, p.ask_window_minutes, p.ask_global_per_hour, p.session_idle_minutes,
     p.session_max_hours, p.draft_expire_days, p.supplement_expire_days, p.activation_days, p.activation_grace_days, p.photo_max_mb, p.photo_max_count, p.anonymize_days, p.files_per_network_hour,
-    p.phieu_required_items, COALESCE(?7, p.form_required_fields), ?5, ?5, ?6, ?5, ?6
+    p.phieu_required_items, COALESCE(?7, p.form_required_fields), p.auto_open, ?5, ?5, ?6, ?5, ?6
   FROM dk_policy p
   WHERE p.id = ?4 AND p.id = (SELECT e.id FROM dk_policy e ORDER BY e.valid_from_at DESC LIMIT 1) AND p.valid_from_at < ?5
     AND (?2 = 0 OR EXISTS (SELECT 1 FROM v_pty_privacy_effective))`);

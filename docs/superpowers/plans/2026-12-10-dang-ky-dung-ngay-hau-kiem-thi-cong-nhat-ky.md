@@ -61,3 +61,35 @@
 3. **Câu chốt đọc công tắc ở dòng chính sách hiệu lực tại mốc `max(NEW.decided_at, giờ CSDL lúc chạy)`.** Đọc theo giờ lúc chạy để «tắt công tắc chặn cả lời gọi đang chạy» (ADR mục Hoàn tác) đúng; lấy max với `decided_at` để bài kiểm tất định (dòng chính sách và mốc quyết ở năm 2990). Không có dòng hiệu lực ⇒ coi là tắt (`IS NOT 1`).
 4. **Thêm một vế siết ngoài chữ ADR:** quyết định của tác nhân không được mang cờ Toàn quyền (`super_admin_flag = 1` là đường miễn thứ hai của vế «cùng người»).
 5. **Mỗi vế mới một tiền tố thông báo riêng** (`dk_decision_agent_switch`, `_org`, `_match`, `_version`, `_verifier`, `_only`, `_flag`) để bài kiểm khẳng định đúng vế. `loiLoDuyet` hôm nay không dịch các tiền tố này (lỗi lạ ⇒ 500) — Task 3 xử lý trong lô mở (lô hỏng ⇒ phiếu đứng `CHỜ XÁC MINH`, trả thân thường).
+6. **Cột «đã gọi số» tên `call_confirmed`** (không `called_phone`): tên có chữ `phone` bị bài hạng dữ liệu 5.20 (`src/hang-du-lieu.test.ts`) coi là cột số điện thoại, phải ≥ N2; cột chỉ là cờ 0/1 nên đổi tên thay vì thêm ngoại lệ.
+7. **Câu `policy_switch_insert` chép nguyên `auto_open`** (`src/modules/dang-ky/repository.ts`, cùng lần lưu Task 1): bài «chép ĐỦ mọi cột» (`src/modules/dang-ky/chinh-sach-route.test.ts` ca 7) đỏ ngay khi thêm cột — hàng rào sẵn có chặn thật. Task 7 đổi thành tham số (vắng thì chép dòng cũ, khuôn `form_required_fields`).
+8. **Bảng dấu chờ hậu kiểm có trigger Thùng rác** `xoa_hs_pty_post_review_mark` (không đặt / gỡ dấu trên hồ sơ đã xoá) và vào nhóm `KHONG_CHAN_SUA_HO_SO` (lý do «bảng chỉ-thêm») của `src/migrations-thung-rac-ho-so.test.ts` — bài quét lược đồ đòi mọi cột trỏ hồ sơ có trigger hoặc dòng miễn.
+9. **Thiết kế dấu chờ hậu kiểm:** dòng gỡ trỏ dòng đặt qua `clears_id` (không so mốc); mỗi hồ sơ tối đa một dòng đặt (chỉ mục một phần) ⇒ sau «Đạt» không đặt lại được (ADR Đ5.1 chỉ có «một dòng đặt khi mở, một dòng gỡ khi Đạt»).
+10. **Kết luận hậu kiểm:** CHECK «Đạt» đòi `call_confirmed = 1` và «Cần bổ sung» đòi `reason_codes` (chỉ «Cần bổ sung» mang mã) — lưới cơ sở dữ liệu thêm cho 409 của máy chủ (Task 6).
+
+## Task 1 — dữ liệu (10/12/2026): kết quả
+
+- Migration `migrations/0228_dang_ky_dung_ngay_hau_kiem.sql`; bài `src/migrations-hau-kiem.test.ts` (11 ca).
+- **Đỏ trước:** 11/11 ca đỏ khi chưa có migration (`no such column: auto_open`, `table staff has no column named login_email`, `no such table: pty_post_review_mark`, ca câu chốt vướng `dk_decision_same_person`…).
+- **Xanh:** 11/11; lượt kiểm liên quan 498/498 (bài mới, `architecture`, `hang-du-lieu`, `migrations-dang-ky`, `audit-invariants`, `migrations-thung-rac-ho-so`, `migrations-n1`, hai bài «Trả lúc check-in», `migrations-d1-ghep-select`, `tac-nhan-tu-dong`, `chinh-sach-route`, `duyet-route`, `claude-md-gioi-han`); mọi `src/migrations-*.test.ts` 1012/1012; bài `dang-ky`, gộp hồ sơ, `staff`, đăng nhập chưa kích hoạt, bốn cửa cấp phiên 388/388; `npm run typecheck` 0 lỗi; `npm run db:migrate:local` áp được 0228 trên D1 local.
+- **Bài cũ sửa vì thêm cột (đáp án không đổi):** `src/migrations-dang-ky.test.ts` ca (b) và `src/audit-invariants.test.ts` ca R-DK-7 chèn `dk_policy` theo vị trí cột — thêm `auto_open` vào cuối. `src/migrations-thung-rac-ho-so.test.ts`: thêm `pty_post_review_mark` vào `KHONG_CHAN_SUA_HO_SO`.
+
+**Bằng chứng rào (P16) — mỗi phép sửa cố ý → bài đỏ → hoàn nguyên → xanh (ngày 2026-12-10):**
+- Rào `dk_decision_guard` vế công tắc — phép phá: vế `dk_decision_agent_switch` thành `WHERE 0 AND …` — bài đỏ `src/migrations-hau-kiem.test.ts`: «(f) câu chốt — mỗi vế tác nhân một ca đỏ» (thiếu lỗi «không dòng bật») — ngày 2026-12-10.
+- Rào `dk_decision_guard` vế phần tổ chức / mã mời — phép phá: vế `dk_decision_agent_org` thành `WHERE 0 AND …` — bài đỏ cùng tệp, cùng ca (thiếu lỗi «bản khai có phần tổ chức») — ngày 2026-12-10.
+- Rào `dk_decision_guard` vế ngược (tác nhân xác minh thì chỉ tác nhân quyết) — phép phá: vế `dk_decision_agent_only` thành `WHERE 0 AND …` — bài đỏ cùng ca (thiếu lỗi «tác nhân xác minh, người quyết») — ngày 2026-12-10.
+- Rào `dk_decision_guard` chỗ nới «cùng người» chỉ cho tác nhân — phép phá: nới vế `dk_decision_same_person` cho mọi người (`AND 0`) — bài đỏ «(f) câu chốt — chỗ nới chỉ cho tác nhân: hai NGƯỜI trùng nhau…» — ngày 2026-12-10.
+- Rào bảng chỉ-thêm `pty_post_review_mark` — phép phá: `pty_post_review_mark_no_update` thêm `WHEN 0` — bài đỏ «(d) dấu chờ hậu kiểm (parties)…» — ngày 2026-12-10.
+- Rào bảng chỉ-thêm `dk_post_review` — phép phá: `dk_post_review_no_delete` thêm `WHEN 0` — bài đỏ «(e) kết luận hậu kiểm (dang-ky)…» — ngày 2026-12-10.
+- Rào `dk_post_review_guard` vế «phải có DUYỆT của tác nhân» — phép phá: vế `dk_post_review_not_agent` thành `WHERE 0 AND …` — bài đỏ ca (e) (thiếu lỗi «phiếu do người duyệt») — ngày 2026-12-10.
+- Rào `dk_post_review_guard` vế «kết luận cuối lần hai» — phép phá: vế `dk_post_review_closed` thành `WHERE 0 AND …` — bài đỏ ca (e) (thiếu lỗi «sau «Đạt»: DAT») — ngày 2026-12-10.
+- Rào `orders_cho_hau_kiem_upd` vế trạng thái — phép phá: bỏ `status` khỏi `UPDATE OF` — bài đỏ «(g) trigger đơn — vế trạng thái…» (thiếu lỗi «trả sau») — ngày 2026-12-10.
+- Rào `orders_cho_hau_kiem_upd` vế bên đặt — phép phá: bỏ `booker_party_id` khỏi `UPDATE OF` — bài đỏ «(g) trigger đơn — vế bên đặt…» (đổi bên đặt, trạng thái giữ nguyên; thiếu lỗi «trả sau») — ngày 2026-12-10.
+- Rào chỉ mục `staff_login_email_uq` (email đăng nhập duy nhất) — phép phá: bỏ `UNIQUE` — bài đỏ «(c) email đăng nhập của staff…» (thiếu lỗi «trùng email đăng nhập») — ngày 2026-12-10.
+- Rào sẵn có thấy chặn thật: bài `src/modules/dang-ky/chinh-sach-route.test.ts` ca (7) «Câu đổi chính sách chép ĐỦ mọi cột» đỏ khi thêm cột `auto_open` mà câu `policy_switch_insert` chưa chép — sửa câu, xanh — ngày 2026-12-10.
+
+## Nợ, việc chuyển cho task sau (từ Task 0–1)
+
+- **Task 3:** `loiLoDuyet` chưa dịch các tiền tố `dk_decision_agent_*` (lỗi lạ ⇒ 500) — lô mở hỏng phải về phiếu `CHỜ XÁC MINH` + thân thường. Điều kiện (b) ở máy chủ dùng ĐÚNG định nghĩa ở phán quyết 2. Bài quét chuỗi `TU_MO_TAI_KHOAN` không quét `migrations/` (chuỗi có trong 0228). `/api/dang-ky/phieu/gui` đang ở `KHONG_VE` — xét cách thêm vào `BI_MAT`. Cột người làm: chỉ `audit_log.staff_id` có khoá ngoại (ghi rỗng, `agent_code`).
+- **Task 4:** phủ chín đường ở bảng Task 0; gộp hồ sơ (đường #8) đổi bên đặt đơn đã xác nhận — trigger mới chặn khi bên nhận chờ hậu kiểm, máy chủ phải chặn trước (409). Sau «Ngưng tài khoản» dấu còn nguyên: Đ5.6 cho gộp lại nhưng `parties` không đọc `dk_*` — kết luận cuối phải tới cổng gộp qua `ctx` (Task 4/6). `R-DK-9` so mốc đơn thành trả sau với `created_at` của dòng SET / CLEAR.
+- **Task 7:** câu `policy_switch_insert` nhận tham số công tắc (vắng thì chép); mọi migration sau chèn dòng `dk_policy` phải nêu `auto_open`.
