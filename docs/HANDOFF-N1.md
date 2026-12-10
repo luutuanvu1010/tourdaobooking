@@ -2,7 +2,57 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.89 ĐÃ LÊN PRODUCTION, kèm 3.88 (3.89: ADR-0257 đăng ký dùng ngay, hậu kiểm sau — công tắc «Mở tài khoản ngay» mặc định tắt, đăng nhập bằng số điện thoại hoặc email, danh sách «Chờ hậu kiểm»; 3.88: ADR-0251 phí đưa đón của đơn có đối tác đứng tên do đối tác trả Công ty) — migration `0224` (bản sửa) và `0228` — triển khai 2026-12-10 11:02 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.90 ĐÃ LÊN PRODUCTION (ADR-0250: mọi đơn mới có một đối tác đứng tên — người mua lần đầu thành hồ sơ mang loại «Khách lẻ»; ADR-0251 sửa đổi 9/12 và 10/12: «Khách lẻ» trả phí đưa đón trong tổng, có QR công ty) — migration `0225` — triển khai 2026-12-10 13:22 giờ Việt Nam
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` bằng `!` trong phiên điều phối. Phiên điều phối đọc ô Terminal của chủ và GET công khai, chép nguyên văn khối dưới; người thi công bản 3 ghi mục này.
+
+- Ngày giờ: 2026-12-10 13:22 (giờ Việt Nam)
+- Commit: 73c1e06fc Sổ bản 3: gộp 3.88/3.89, số bản 3.90, kết quả bộ kiểm cuối
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-10T06:11:29Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48484264930
+- Đổi quy trình kiểm — lý do của chủ: Bản 3 (ADR-0250): thêm bất biến R-ORD-BD1, R-ORD-BD2, R-PTY-SDT1, R-PRC-MM1 và cột tiền mới; thêm, sửa kịch bản e2e cho đơn có đối tác; đơn thử mang tên riêng theo số để danh sách nghi trùng không vượt trần. (tệp điều khiển việc kiểm đổi: scripts/audit-checks.mjs; tệp điều khiển việc kiểm đổi: scripts/cot-tien.mjs; tệp điều khiển việc kiểm đổi: tests/e2e/danh-sach.mjs; tệp điều khiển việc kiểm đổi: tests/e2e/lib.mjs; tệp điều khiển việc kiểm đổi: tests/e2e/run.mjs; tệp điều khiển việc kiểm đổi: tests/e2e/thoi-gian.json)
+- Tệp luật đã đổi — lý do của chủ: ADR-0250 chủ duyệt 9/12 («Duyệt ADR-0250»); hai mục sửa đổi ADR-0251 ngày 9/12 và 10/12 chủ gõ «Duyệt» trong phiên thi công bản 3; mục lục ADR cập nhật theo. (docs/adr/ADR-0250-moi-don-co-doi-tac-dung-ten.md; docs/adr/ADR-0251-phi-dua-don-chi-doi-tac-tra-cong-ty.md; docs/adr/README.md)
+- Migration đã áp: 0225_don_co_doi_tac.sql
+- Điểm khôi phục Time Travel trước khi áp: 00003fa2-00000000-0000513d-6821619827ebe19c0b1909e53e8128af
+- Worker Version ID: a0280f91-f99d-464b-a310-137a3b016f8a
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.90
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 28 giây (chuẩn bị ở máy 0 phút 03 giây; chờ GitHub kiểm 8 phút 20 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 1 phút 03 giây (cổng chỉ-đọc 0 phút 19 giây; build và đọc kết quả kiểm 0 phút 03 giây; migration 0 phút 07 giây; deploy 0 phút 26 giây; kiểm sau deploy 0 phút 08 giây); TỔNG 9 phút 31 giây
+- **Ngoài khối (cùng đầu ra):** migration 0225 áp thành công (17 câu); kiểm dữ liệu «mọi bất biến đạt», 4 cảnh báo không chặn — phiên này chưa đọc tên từng cảnh báo; số vi phạm không ghi vì kho công khai. GET công khai `/api/auth/config` báo `3.90`.
+- **Lệch runbook — ghi đúng sự thật:** chủ KHÔNG bật bảo trì trước khi triển khai (bước 1 bên dưới bị bỏ qua; lúc kiểm, bảo trì tắt). Hệ quả có thể có: từ lúc Worker mới chạy tới khi gán cấp cho «Khách lẻ», đơn của người mua mới thiếu cấp có mức (xem lý do ở bước 1).
+- **Chờ chủ xác nhận:** bước 3 (gán loại «Khách lẻ» vào cấp 6 và đặt mức «mọi dịch vụ») và bước 4 (chạy lại kiểm dữ liệu chỉ đọc, `R-PRC-MM1` phải hết) chủ làm SAU khi triển khai — lúc ghi mục này chưa có xác nhận đã làm.
+- **Chưa kiểm:** chưa ai báo đã lập một đơn người mua lần đầu trên bản chạy thật (hồ sơ «Khách lẻ» tự tạo, phí đưa đón trong tổng, có QR công ty); chưa thử iPhone thật.
+
+Phần dưới là ghi chú lúc chờ phát hành 3.90 (runbook, hoàn tác), giữ để tra.
+
+**Trạng thái (ghi 9/12/2026, người thi công Task 9):** nhánh `claude/mot-loai-khach-ban-3-9ab134`, CHƯA gộp bản chính, CHƯA lên production; còn chờ Task 10 (người kiểm độc lập, người chấm giao diện, ảnh hai khổ chủ duyệt). Đặc tả: `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (lát A, B); kế hoạch: `docs/superpowers/plans/2026-12-07-mot-loai-khach-ban-3-moi-don-co-doi-tac.md`; sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md` (mục «Bản 3»).
+
+0. **Điều kiện trước:** người kiểm độc lập «đạt»; chủ duyệt ảnh hai khổ. Lúc nhập: lấy lại số migration và số bản trên bản chính mới nhất và mọi nhánh chưa gộp (gộp 9/12 tối sau bản phí đưa đón, nay 3.88: migration đổi 0208 → `0225`, dựng lại ba trigger của `orders` trên thân 0224 — giữ cột `destination_code`, `transfer_fee_on_booker`; số bản 3.89, gộp 10/12 sau 3.89 đăng ký dùng ngay thành 3.90). Phiên «Điểm đến» bản 1 cũng dựng lại `orders_delivered_lock` và `orders_trash_frozen_update`: bản nào nhập sau dựng lại trigger với cột của cả hai rồi chạy lại đủ bộ kiểm. Bốn tệp điều khiển việc kiểm (`tests/e2e/lib.mjs`, `scripts/audit-checks.mjs`, `tests/e2e/danh-sach.mjs`, `tests/e2e/thoi-gian.json`) đổi nên `day-len` sẽ hỏi lý do: «ADR-0250 Đ3 cấm lưu, xác nhận đơn mới không đối tác: mặc định của đơn thử đổi sang có bên đặt người mua mới; thêm hàm dựng đơn khách lẻ kiểu cũ; thêm ba luật kiểm dữ liệu R-ORD-BD1, R-PTY-SDT1, R-PRC-MM1 và kịch bản mot-loai-khach.»
+1. **Bật bảo trì TRƯỚC khi triển khai** (chủ, tài khoản Quản trị hệ thống): Tôi › Chế độ bảo trì, chọn 120 phút. Lý do: từ lúc Worker mới chạy, đơn của người mua mới cần cấp có mức; chưa gán cấp thì nhân viên lập đơn sẽ kẹt ở bước «Khách đã trả đủ».
+2. **Nhập và triển khai** (ở thư mục gốc dự án; một migration `0225`; `trien-khai` lấy điểm Time Travel TRƯỚC khi áp):
+   ```
+   cd /Users/tuanbao/Documents/Projects/ctytnhhtourdao/tourdao-sales
+   ```
+   ```
+   npm run day-len -- claude/mot-loai-khach-ban-3-9ab134
+   ```
+   ```
+   npm run trien-khai
+   ```
+3. **NGAY SAU khi áp migration, trong lúc bảo trì còn bật:** gán loại «Khách lẻ» vào một cấp (ý chủ: cấp 6) bằng nút «Gán cho vai trò» ở màn Cấp độ đại lý, rồi đặt mức hoa hồng phạm vi «mọi dịch vụ» cho cấp đó (0 % cũng là một mức). Trong lúc bảo trì chỉ tài khoản Quản trị hệ thống vào được, nên chủ làm bước này bằng tài khoản đó (Quản trị hệ thống có quyền ghi mức như Kế toán); muốn Kế toán tự làm thì phải tắt bảo trì trước, khi đó nhân viên đã lập đơn được.
+4. **Chủ chạy kiểm dữ liệu chỉ đọc** và xem dòng `R-PRC-MM1` đã hết (cảnh báo này còn là bước 3 chưa xong):
+   ```
+   cd /Users/tuanbao/Documents/Projects/ctytnhhtourdao/tourdao-sales && node scripts/audit-invariants.mjs --db remote
+   ```
+   Thoát 1 = vi phạm, 2 = không chạy được (không phải dữ liệu sạch). `R-ORD-BD1` phải sạch ngay sau khi áp (mốc đặt lúc áp).
+5. **Tắt bảo trì** (Tôi › Chế độ bảo trì). Rồi mới báo nhân viên dùng.
+
+**Hoàn tác:** theo mục «Hoàn tác» của ADR-0250 — phát hành lại bản trước; cột mới, loại «Khách lẻ», hồ sơ đã mang loại đó để nguyên. Sau khi đã áp 0225 mà chạy lại Worker cũ thì đơn xác nhận trong lúc đó không có dấu ⇒ `R-ORD-BD1` báo lỗi (đúng, trình chủ, không tự sửa dữ liệu).
+**Chưa kiểm:** chưa chạy trên bản chạy thật; chưa kiểm bản chạy thật hiện còn cấp nào (ADR-0245 đã xoá cấp và mức ngày 8/12); chưa thử iPhone thật.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.89 ĐÃ LÊN PRODUCTION, kèm 3.88 (3.89: ADR-0257 đăng ký dùng ngay, hậu kiểm sau — công tắc «Mở tài khoản ngay» mặc định tắt, đăng nhập bằng số điện thoại hoặc email, danh sách «Chờ hậu kiểm»; 3.88: ADR-0251 phí đưa đón của đơn có đối tác đứng tên do đối tác trả Công ty) — migration `0224` (bản sửa) và `0228` — triển khai 2026-12-10 11:02 giờ Việt Nam
 
 Chủ tự chạy `day-len` (10:46–10:54) rồi `npm run trien-khai` (bật bảo trì trước khi áp) trong ô Terminal; lần nhập chung do phiên ADR-0257 gộp bản 4 vào nhánh `claude/hungry-mendeleev-eb4eec`. Phiên «Thiết kế lại trang đăng ký» đọc ô Terminal và chép nguyên văn khối dưới; người thi công bản 4 ghi mục này. Mục 3.86, 3.87 ghi ở nhánh khác, không chép lại ở đây.
 
@@ -85,33 +135,6 @@ Chủ tự chạy `day-len -- claude/sharp-bun-b6902c` (chọn `c`) rồi `trien
 - Phiên điều phối tự kiểm (09/12 08:27): GET công khai `/api/auth/config` báo 3.82, bảo trì tắt.
 - **Chưa kiểm:** chủ hoặc nhân viên thật chưa bấm thử trên bản chạy thật (Bán hàng mở một đơn đối tác do chính mình lập, đã xác nhận ⇒ thẻ Thanh toán có nút mở phiếu công nợ, trong phiếu có nút «Ghi đối tác đã chuyển tiền»; Kế toán thấy dòng «Khách đã trả đối tác … ₫» trên «Xác nhận đã nhận»); chưa thử iPhone thật; vùng chạm bên trong phiếu chưa đo.
 - **Còn treo:** câu giải thích cho form ghi thay (chữ mới, chờ chủ chọn); dòng «còn … chưa nộp về công ty» bằng đúng hoa hồng hiện từ lúc xác nhận tới «Đã giao» (có sẵn từ ADR-0182, dễ bấm nhầm «Đã nộp về công ty»); lời khai ghi kèm khoản nộp được nhận ra bằng bốn trường trùng nhau, chưa có khoá nối — sửa mã quanh `ghiKhoanNop` phải giữ mốc `created_at` chung. Chi tiết: mục «Nợ» của sổ điều phối.
-
-## ĐANG CHỜ NHẬP: Mọi đơn mới có đối tác đứng tên (ADR-0250, phần một «Một loại khách là đối tác» bản 3, lát A + B); migration `0225_don_co_doi_tac`; mục nhật ký thay đổi 3.90 (sau 3.88 phí đưa đón, 3.89 đăng ký dùng ngay — ADR-0257, migration 0228 đã áp production trước 0225) — RUNBOOK
-
-**Trạng thái (ghi 9/12/2026, người thi công Task 9):** nhánh `claude/mot-loai-khach-ban-3-9ab134`, CHƯA gộp bản chính, CHƯA lên production; còn chờ Task 10 (người kiểm độc lập, người chấm giao diện, ảnh hai khổ chủ duyệt). Đặc tả: `docs/superpowers/specs/2026-12-07-mot-loai-khach-doi-tac-design.md` (lát A, B); kế hoạch: `docs/superpowers/plans/2026-12-07-mot-loai-khach-ban-3-moi-don-co-doi-tac.md`; sổ điều phối: `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md` (mục «Bản 3»).
-
-0. **Điều kiện trước:** người kiểm độc lập «đạt»; chủ duyệt ảnh hai khổ. Lúc nhập: lấy lại số migration và số bản trên bản chính mới nhất và mọi nhánh chưa gộp (gộp 9/12 tối sau bản phí đưa đón, nay 3.88: migration đổi 0208 → `0225`, dựng lại ba trigger của `orders` trên thân 0224 — giữ cột `destination_code`, `transfer_fee_on_booker`; số bản 3.89, gộp 10/12 sau 3.89 đăng ký dùng ngay thành 3.90). Phiên «Điểm đến» bản 1 cũng dựng lại `orders_delivered_lock` và `orders_trash_frozen_update`: bản nào nhập sau dựng lại trigger với cột của cả hai rồi chạy lại đủ bộ kiểm. Bốn tệp điều khiển việc kiểm (`tests/e2e/lib.mjs`, `scripts/audit-checks.mjs`, `tests/e2e/danh-sach.mjs`, `tests/e2e/thoi-gian.json`) đổi nên `day-len` sẽ hỏi lý do: «ADR-0250 Đ3 cấm lưu, xác nhận đơn mới không đối tác: mặc định của đơn thử đổi sang có bên đặt người mua mới; thêm hàm dựng đơn khách lẻ kiểu cũ; thêm ba luật kiểm dữ liệu R-ORD-BD1, R-PTY-SDT1, R-PRC-MM1 và kịch bản mot-loai-khach.»
-1. **Bật bảo trì TRƯỚC khi triển khai** (chủ, tài khoản Quản trị hệ thống): Tôi › Chế độ bảo trì, chọn 120 phút. Lý do: từ lúc Worker mới chạy, đơn của người mua mới cần cấp có mức; chưa gán cấp thì nhân viên lập đơn sẽ kẹt ở bước «Khách đã trả đủ».
-2. **Nhập và triển khai** (ở thư mục gốc dự án; một migration `0225`; `trien-khai` lấy điểm Time Travel TRƯỚC khi áp):
-   ```
-   cd /Users/tuanbao/Documents/Projects/ctytnhhtourdao/tourdao-sales
-   ```
-   ```
-   npm run day-len -- claude/mot-loai-khach-ban-3-9ab134
-   ```
-   ```
-   npm run trien-khai
-   ```
-3. **NGAY SAU khi áp migration, trong lúc bảo trì còn bật:** gán loại «Khách lẻ» vào một cấp (ý chủ: cấp 6) bằng nút «Gán cho vai trò» ở màn Cấp độ đại lý, rồi đặt mức hoa hồng phạm vi «mọi dịch vụ» cho cấp đó (0 % cũng là một mức). Trong lúc bảo trì chỉ tài khoản Quản trị hệ thống vào được, nên chủ làm bước này bằng tài khoản đó (Quản trị hệ thống có quyền ghi mức như Kế toán); muốn Kế toán tự làm thì phải tắt bảo trì trước, khi đó nhân viên đã lập đơn được.
-4. **Chủ chạy kiểm dữ liệu chỉ đọc** và xem dòng `R-PRC-MM1` đã hết (cảnh báo này còn là bước 3 chưa xong):
-   ```
-   cd /Users/tuanbao/Documents/Projects/ctytnhhtourdao/tourdao-sales && node scripts/audit-invariants.mjs --db remote
-   ```
-   Thoát 1 = vi phạm, 2 = không chạy được (không phải dữ liệu sạch). `R-ORD-BD1` phải sạch ngay sau khi áp (mốc đặt lúc áp).
-5. **Tắt bảo trì** (Tôi › Chế độ bảo trì). Rồi mới báo nhân viên dùng.
-
-**Hoàn tác:** theo mục «Hoàn tác» của ADR-0250 — phát hành lại bản trước; cột mới, loại «Khách lẻ», hồ sơ đã mang loại đó để nguyên. Sau khi đã áp 0225 mà chạy lại Worker cũ thì đơn xác nhận trong lúc đó không có dấu ⇒ `R-ORD-BD1` báo lỗi (đúng, trình chủ, không tự sửa dữ liệu).
-**Chưa kiểm:** chưa chạy trên bản chạy thật; chưa kiểm bản chạy thật hiện còn cấp nào (ADR-0245 đã xoá cấp và mức ngày 8/12); chưa thử iPhone thật.
 
 ## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.81 ĐÃ LÊN PRODUCTION (ADR-0247: nút «Xoá» cho xe, giấy tờ của xe, giấy tờ của hồ sơ là người và là tổ chức, địa điểm; trang «Dữ liệu đã xoá» thêm các khối đó, khôi phục được; còn được dùng thì chưa xoá được) — migration 0202 và 0203 — triển khai 2026-12-09 06:46 giờ Việt Nam
 
