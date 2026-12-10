@@ -18,7 +18,8 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // ADR-0251 (chủ duyệt 09/12 «ok»), bản 4 lát C của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0224 (cột dấu, dựng lại trigger tiền, loại dòng sổ mới, viết lại
-    // tổng của nháp có đối tác) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. Số 3.88 (soạn là 3.83; dấu «*» 3.83, ADR-0255 3.84, ADR-0256 3.85, «Điểm đến» bản 1 3.86, trang giới thiệu đối tác 3.87 vào trước): bước A.0 đặt lại số và ngày lúc nhập nếu nhánh khác nhập trước.
+    // tổng của nháp có đối tác) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. 0224 SỬA 10/12 (lần áp production đầu vấp `da_xoa`, D1 huỷ trọn tệp, chưa áp lần nào): gỡ hai khoá
+    // Thùng rác trước câu điền, dựng lại sau (khuôn 0225); bài canh `src/migrations-ap-voi-thung-rac.test.ts`. Số 3.88 (soạn là 3.83; dấu «*» 3.83, ADR-0255 3.84, ADR-0256 3.85, «Điểm đến» bản 1 3.86, trang giới thiệu đối tác 3.87 vào trước): bước A.0 đặt lại số và ngày lúc nhập nếu nhánh khác nhập trước.
     version: "3.88",
     date: "2026-12-10",
     items: [
