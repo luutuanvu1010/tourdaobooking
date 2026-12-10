@@ -22,7 +22,7 @@ import { execFile } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { ACCOUNTS, call, catalogService, cauNgungTaiKhoanKieuCu, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
+import { ACCOUNTS, call, catalogService, cauNgungTaiKhoanKieuCu, donKhachLeCu, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const ACC = await session(ACCOUNTS.accountant);
@@ -238,13 +238,13 @@ let don2;
 }
 
 // =====================================================================================================================================================
-// 3) Đơn khách lẻ thường
+// 3) Đơn khách lẻ thường — ADR-0250: đơn mới luôn có đối tác; «khách lẻ không người hưởng» chỉ còn là ĐƠN KIỂU CŨ ⇒ dựng bằng `donKhachLeCu` (cùng thân; Kế toán chụp bù)
 // =====================================================================================================================================================
 {
-  const o = await lapDon(A, { ...orderInput({ customerName: `Khách Lẻ Đợt Hai ${CHU}`, services: [catalogService({ pax: { adult: 2 }, departDate: HOM_NAY })] }), handlerStaffId: HDV.id });
-  assert.deepEqual([o.bookerPartyId, o.total], [null, 200000]);
-  let r = await xacNhan(A, o.id);
-  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const idLe = await donKhachLeCu(A, ACC, { customerName: `Khách Lẻ Đợt Hai ${CHU}`, services: [catalogService({ pax: { adult: 2 }, departDate: HOM_NAY })], handlerStaffId: HDV.id });
+  const o = (await call(A, "GET", `/api/orders/${idLe}`)).body.order;
+  assert.deepEqual([o.bookerPartyId, o.total, o.status], [null, 200000, "confirmed"]);
+  let r;
   assert.deepEqual((await banChup(o.id)).map((x) => [x.st, x.ben, x.sst, x.seller]), [["NONE", null, "SET", CT]], "khách lẻ: bản chụp NONE, người bán Tour Đảo");
   const tm = await call(A, "GET", `/api/orders/${o.id}/thuong-mai`);
   assert.equal(tm.status, 200, JSON.stringify(tm.body));
@@ -270,7 +270,7 @@ let don2;
   // Vai được hưởng cho hồ sơ TỔ CHỨC chỉ gieo được bằng SQL (lỗ đã ghi ở so-dai-ly.mjs mục 1); hiệu lực từ trước ngày xác nhận.
   const at = new Date().toISOString();
   await sql(`INSERT INTO pty_party_role (id, party_id, role_type_code, location_id, valid_from_date, created_at, updated_at) VALUES ('e2e-sd2-dlc-${T}', '${DLC}', 'TRAVEL_AGENCY', NULL, '2026-01-01', '${at}', '${at}')`);
-  const o = await lapDon(A, { ...orderInput({ customerName: `Khách Đơn Cũ ${CHU}`, services: [catalogService({ pax: { adult: 3 }, departDate: HOM_NAY })] }), bookerPartyId: DLC, handlerStaffId: HDV.id });
+  const o = await lapDon(A, { ...orderInput({ customerName: `Khách Đơn Cũ ${CHU}`, services: [catalogService({ pax: { adult: 3 }, departDate: HOM_NAY })], bookerPartyId: DLC }), handlerStaffId: HDV.id }); // ADR-0250: bên đặt trong orderInput (không kèm người mua mới mặc định)
   assert.equal(o.bookerPartyId, DLC);
   // Đơn CŨ: đổi sang «đã xác nhận» bằng SQL (không qua route ⇒ không bản chụp) — như đơn thật xác nhận trước khi có bảng mức (khuôn src/chup-bu.test.ts `donCu`).
   await sql(`UPDATE orders SET status = 'confirmed', confirmed_at = '${NGAY_XN}T03:00:00.000Z' WHERE id = '${o.id}'`);
@@ -390,7 +390,7 @@ let don2;
   const DT0 = await gieoTaiKhoanLai(`Đối Tác Không Hưởng ${CHU}`, ["PARTNER"], { kieuCu: true });
   const LAI = await gieoTaiKhoanLai(`Lai Bán Đối Tác ${CHU}`, ["SALES", "PARTNER"]);
   for (const [ai, who] of [["Đối tác không được hưởng", DT0.cookie], ["Tài khoản lai Bán hàng + Đối tác", LAI.cookie]]) {
-    const o = await lapDon(who, orderInput({ customerName: `Khách I Một ${CHU}`, services: [dv("ZSD2T", 1, { departDate: vnDate(7) })] }));
+    const o = await lapDon(who, orderInput({ customerName: `Khách I Một ${CHU}`, services: [dv("ZSD2T", 1, { departDate: vnDate(7) })], newBooker: undefined })); // ADR-0250: thân không bên đặt (orderInput mặc định có người mua mới)
     assert.equal(o.bookerPartyId, null, `${ai}: hồ sơ không mang vai được hưởng ⇒ đơn không bên đặt`);
     // Gắn bên đặt = đại lý A (mức riêng 10% ⇒ hoa hồng dự kiến 500.000) bằng SQL: từ ADR-0135 Đ2 đơn NHÁP là vùng riêng của người lập nên Quản trị không còn mở /
     // sửa được nháp của người khác (404) — tình huống «văn phòng gắn đại lý khác» được dựng trực tiếp ở CSDL.

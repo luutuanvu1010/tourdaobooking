@@ -6,10 +6,10 @@
 // Khuôn Biểu mẫu của khung gốc (ADR-0222, đợt E): mỗi phần của bước là một `khoi()`, ô bằng `truong()`; nút chính của bước đi vào thanh nút cuối biểu mẫu qua `datNutTrang()`.
 // Phần giới thiệu (web/dang-ky-gioi-thieu.ts, đặc tả 2026-12-09): chỉ ở bước email khi đang nhận đăng ký — thẻ email thành thẻ đăng ký của dải mở đầu, «Gửi mã» nằm trong thẻ;
 // mọi bước sau và trang đóng đăng ký gọi `tatGioiThieu()`. Trang gọi thêm `GET /api/company` (công khai) một lần, không chặn việc vẽ.
-import type { CompanyDto, PhieuDangKyDto } from "../src/shared/contracts";
+import type { CompanyDto, PhieuDangKyDto, TaiKhoanDaMoDto } from "../src/shared/contracts";
 import { nhanLoaiTep } from "../src/shared/tep-dinh-kem";
 import { maBase64 } from "../src/shared/tep-hien-thi";
-import { CAU_O_BAT_BUOC, KHOA_VAI, KHU_TO_CHUC, NHOM_TO_CHUC, dungThanGui, giaTriTruoc, giaTriTruocToChuc, goiYTruoc, goiYTruocToChuc, oBatBuoc, oCuaKhu, type KhuO, type ODung } from "../src/shared/dang-ky-truong";
+import { CAU_O_BAT_BUOC, KHOA_DIEN_THOAI_DANG_NHAP, KHOA_VAI, KHU_TO_CHUC, NHOM_TO_CHUC, dungThanGui, giaTriTruoc, giaTriTruocToChuc, goiYTruoc, goiYTruocToChuc, oBatBuoc, oCuaKhu, type KhuO, type ODung } from "../src/shared/dang-ky-truong";
 import { CAU_DONG_DANG_KY, CHU_DANG_KY, LOI_VAO_DANG_KY, O_TEP_CUA_KHU, TIEU_DE_KHU_TO_CHUC, anhToChucConLai } from "../src/shared/dang-ky-giao-dien";
 import { CAU_TEP_WORD, O_TEP, giongTepWord, nhanOTep, oTheoVai, phanCuaO, type DongOTep } from "../src/shared/dang-ky-o-tep";
 import { ApiError, api } from "./api";
@@ -18,6 +18,8 @@ import { byId, h, replaceChildren } from "./dom";
 import { batGioiThieu, tatGioiThieu } from "./dang-ky-gioi-thieu";
 import { khoi, luoi, thanhNut, truong } from "./khung";
 import { ACCEPT_ANH_PDF, thuNhoAnh } from "./thu-nho-anh";
+import { KHOA_DIEN_SAN_DANG_NHAP } from "../src/shared/dinh-danh-dang-nhap";
+import { CAU_CHO_HAU_KIEM_DOI_TAC } from "../src/shared/tra-sau";
 
 type CauHinh = {
   nhanDangKy: boolean; loaiMo: { ma: string; ten: string; phan: string }[]; mucBatBuoc: { ma: string; nhan: string }[]; chinhSachRiengTu: number | null;
@@ -27,6 +29,8 @@ type CauHinh = {
   oTep: DongOTep[]; tepKhacMo: boolean;
   /** Ô Quản trị hệ thống đặt «Bắt buộc» (ADR-0255); dấu «*» và luật máy chủ cùng đọc qua `oBatBuoc`. */
   oBatBuoc?: string[];
+  /** Công tắc «Mở tài khoản ngay» (ADR-0257 Đ7): bật ⇒ phiếu cá nhân gửi lần đầu có ô mã PIN. Máy chủ cũ ⇒ vắng. */
+  moTaiKhoanNgay?: boolean;
 };
 class Loi extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -398,6 +402,56 @@ function veBieuMau(p: PhieuDangKyDto): void {
   goc.addEventListener("input", () => {
     if (loiEl.textContent === CAU_CHON_VAI && oCuaKhu("CA_NHAN", "maVao").some((m) => oVao.get(m.khoa)?.value.trim())) hienLoi(null);
   });
+  // ---- ADR-0257 Đ7: ô mã PIN khi công tắc «Mở tài khoản ngay» bật, phiếu gửi lần đầu (Đ1.2 c), không phần tổ chức, không mã vào tổ chức (b), không người giới thiệu
+  // (bổ sung sau duyệt) — các ca đó máy chủ không mở, nên trang không xin PIN. Máy chủ kiểm lại mọi điều kiện; ca không mở trả thân phiếu thường, PIN bị bỏ. ----
+  const pinMo = oGo("dk-pin-mo", "password", { inputmode: "numeric", maxlength: 6, autocomplete: "new-password" });
+  const pinMo2 = oGo("dk-pin-mo-2", "password", { inputmode: "numeric", maxlength: 6, autocomplete: "new-password" });
+  const cauDangNhap = h("p", { class: "khoi-mo-ta", id: "dk-cau-dang-nhap" });
+  const khungMaMoi = h("div", { class: "dk-hoi", id: "dk-ma-moi", hidden: true });
+  const khuPin = khoi({ tieuDe: "Mã PIN", idTieuDe: "dk-ten-pin", thuoc: { id: "dk-khu-pin", "data-khu": "pin" } },
+    o("Mã PIN 6 số", pinMo), o("Nhập lại mã PIN", pinMo2), cauDangNhap, khungMaMoi);
+  const coChuO = (khu: KhuO): boolean => oCuaKhu("CA_NHAN", khu).some((m) => { const el = oVao.get(m.khoa); return el ? giaTriO(el).trim() !== "" : false; });
+  const capNhatPin = (): void => {
+    khuPin.hidden = !(cauHinh.moTaiKhoanNgay === true && p.phienBan === 0) || toChucBat() || coChuO("maVao") || coChuO("gioiThieu");
+    const sdt = oVao.get(KHOA_DIEN_THOAI_DANG_NHAP)?.value.trim() ?? "";
+    cauDangNhap.textContent = `Bạn sẽ đăng nhập bằng số điện thoại ${sdt || "bạn khai ở trên"} hoặc email ${emailDaNhap || "bạn đã nhận mã"} cùng mã PIN này.`;
+  };
+  goc.addEventListener("input", capNhatPin);
+  goc.addEventListener("change", capNhatPin);
+  // Quá 30 phút từ lúc nhập mã email (401 `can_ma_moi`, ADR-0257 Đ1.3): xin mã email MỚI ngay trong khối PIN — chữ đã gõ trong trang giữ nguyên (không dựng lại bước nào).
+  // Email khoá theo email đã nhận mã (email khác ⇒ cookie sang phiếu khác). Nhập đúng mã ⇒ máy chủ cấp cookie mới, mốc 30 phút tính lại; người dùng bấm gửi lại.
+  let maMoiDung = false;
+  const cauMaMoi = h("p", { role: "alert", id: "dk-cau-ma-moi" });
+  const moKhungMaMoi = (cau?: string): void => {
+    khungMaMoi.hidden = false;
+    if (cau) cauMaMoi.textContent = cau; // câu của máy chủ (`can_ma_moi`) — nằm ngay trong khối, không ở dải đầu trang cách xa
+    if (maMoiDung) return;
+    maMoiDung = true;
+    const emailMoi = oGo("dk-email-ma-moi", "email", { autocomplete: "email", inputmode: "email", value: emailDaNhap, readonly: emailDaNhap !== "" });
+    const ts = khungTurnstile();
+    const maMoi = oGo("dk-ma-moi-so", "text", { inputmode: "numeric", autocomplete: "one-time-code", maxlength: 6, pattern: "[0-9]{6}" });
+    const buocMaMoi = luoi({ class: "dk-buoc-con", hidden: true });
+    const xin = nut(h("button", B("phu", { id: "dk-gui-ma-moi" }), "Gửi mã") as HTMLButtonElement, () => void bamNutDk(xin, async () => {
+      const e = emailMoi.value.trim();
+      if (!e) { hienLoi("Hãy nhập email."); return; }
+      if (siteKey !== null && !ts.token()) { hienLoi("Hãy chờ bước xác minh người thật xong rồi bấm lại."); return; }
+      try { await goiDk("/api/dang-ky/ma", "POST", { email: e, turnstileToken: ts.token() ?? undefined }); } finally { ts.datLai(); }
+      emailDaNhap = e;
+      hienBao(CHU_DANG_KY.daGuiMa);
+      buocMaMoi.hidden = false;
+    }));
+    const xn = nut(h("button", B("phu", { id: "dk-xac-nhan-ma-moi" }), "Xác nhận") as HTMLButtonElement, () => void bamNutDk(xn, async () => {
+      await goiDk<{ trangThai: string }>("/api/dang-ky/xac-nhan", "POST", { email: emailDaNhap, ma: maMoi.value.trim() });
+      khungMaMoi.hidden = true;
+      hienBao("Đã nhận mã mới. Hãy bấm gửi lại.");
+      capNhatPin();
+    }));
+    replaceChildren(buocMaMoi, o("Mã 6 số", maMoi, undefined, true), h("div", null, xn));
+    replaceChildren(khungMaMoi, cauMaMoi, o("Email", emailMoi, undefined, true), ts.el, h("div", null, xin), buocMaMoi);
+  };
+  // Bẫy: `buocLai` còn trỏ bước email ⇒ lỗi Turnstile ở khung xin mã mới sẽ dựng lại bước email, xoá chữ đã gõ. Trong biểu mẫu chỉ dựng lại khung xin mã mới.
+  buocLai = () => { if (!maMoiDung) return; maMoiDung = false; replaceChildren(khungMaMoi); moKhungMaMoi(); };
+
   // Lớp bọc `gop` (khung): không tham gia bố cục, các khối bên trong xếp như khối của trang (cùng nhịp).
   const phanToChuc = h("div", { id: "dk-phan-to-chuc", class: "gop", hidden: !(congTac?.checked ?? false) },
     khoi({}, o(CHU_DANG_KY.nhanVaiToChuc, chonVaiTc, undefined, true)), ...khuToChuc);
@@ -407,7 +461,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
   const oVai = o("Vai người dùng xin đăng ký", chonVai, khoaVai ? "Phiếu đã gửi một lần nên không đổi vai được." : undefined);
   const capNhatSaoVai = () => { if (oVai.firstElementChild) datSao(oVai.firstElementChild, chonVai, oBatBuoc(KHOA_VAI, dsChon(), toChucBat())); };
   capNhatSaoVai();
-  const tatToChuc = () => { phanToChuc.hidden = true; hoiBo.hidden = true; capNhatSaoVai(); luuVaiBaoLoi(); };
+  const tatToChuc = () => { phanToChuc.hidden = true; hoiBo.hidden = true; capNhatSaoVai(); capNhatPin(); luuVaiBaoLoi(); };
   const goAnhVaBo = nut(h("button", B("chinh", { "data-tong": "nguy-hiem", id: "dk-go-anh-bo-to-chuc" }), "Bỏ ảnh và phần tổ chức") as HTMLButtonElement, () => void bamNutDk(goAnhVaBo, async () => {
     for (const a of anhToChuc.values()) await a.go();
     if (congTac) congTac.checked = false;
@@ -428,8 +482,21 @@ function veBieuMau(p: PhieuDangKyDto): void {
     if (toChucBat() && !chonVaiTc.value) { hienLoi(CHU_DANG_KY.hayChonVaiToChuc); return; }
     if (cauHinh.chinhSachRiengTu === null) { hienLoi("Chưa có chính sách riêng tư nên chưa gửi được thông tin. Hãy quay lại sau."); return; }
     if (!dongY.checked) { hienLoi("Bạn cần đọc và đồng ý chính sách riêng tư hiện hành trước khi gửi."); return; }
+    // ADR-0257 Đ7: khối PIN đang hiện và có chữ ⇒ gửi kèm PIN; trống ⇒ phiếu thường (văn phòng xem).
+    const guiPin = !khuPin.hidden && (pinMo.value !== "" || pinMo2.value !== "");
+    if (guiPin && pinMo.value !== pinMo2.value) { hienLoi("Hai lần nhập mã PIN chưa khớp."); return; }
     await luuVai();
-    const ketQua = await goiDk<PhieuDangKyDto>("/api/dang-ky/phieu/gui", "POST", dungThanGui(Object.fromEntries([...oVao].map(([k, el]) => [k, giaTriO(el)])), cauHinh.chinhSachRiengTu, toChucBat()));
+    const thanGui = dungThanGui(Object.fromEntries([...oVao].map(([k, el]) => [k, giaTriO(el)])), cauHinh.chinhSachRiengTu, toChucBat());
+    let ketQua: PhieuDangKyDto | TaiKhoanDaMoDto;
+    try {
+      ketQua = await goiDk<PhieuDangKyDto | TaiKhoanDaMoDto>("/api/dang-ky/phieu/gui", "POST", guiPin ? { ...thanGui, pin: pinMo.value } : thanGui);
+    } catch (e) {
+      if (guiPin && e instanceof Loi && e.code === "can_ma_moi") { moKhungMaMoi(e.message); khuPin.scrollIntoView({ block: "start" }); return; }
+      // Lần gửi khác (bấm lại, thẻ khác) vừa mở tài khoản: phiếu đã đổi trạng thái — coi như đã mở, mời đăng nhập; không hiện lỗi lạ.
+      if (guiPin && e instanceof Loi && e.status === 409 && (e.code === "registration_state_changed" || e.code === "registration_approved")) { await sauGuiDaDoi(); return; }
+      throw e;
+    }
+    if ("taiKhoanDaMo" in ketQua) { veDaMo(ketQua); return; }
     hienBao(CHU_DANG_KY.daGui);
     vePhieu(ketQua);
     window.scrollTo(0, 0);
@@ -452,9 +519,41 @@ function veBieuMau(p: PhieuDangKyDto): void {
         : null),
     phanToChuc,
     khoi({ tieuDe: "Người giới thiệu", idTieuDe: "dk-ten-gioi-thieu" }, ...khuO("gioiThieu")),
+    khuPin,
     khoi({}, h("label", { class: "check" }, dongY, chuDongY), h("div", null, xemChinhSach), chinhSach),
     p.phienBan > 0 || p.trangThai === "DANG_DIEN" ? nutRut() : null);
+  capNhatPin(); // ô của biểu mẫu vừa dựng (oVao đủ) ⇒ ẩn / hiện khối PIN và điền câu đăng nhập
   datNutTrang(gui);
+}
+
+// ---- ADR-0257 Đ7: tài khoản đã mở ngay khi gửi phiếu ----
+/** Màn «Tài khoản đã mở»: định danh đăng nhập ở dạng che (máy chủ trả); `null` ⇒ lần gửi khác đã mở (không có định danh che). Nút «Đăng nhập» sang màn Đăng nhập, ô định danh
+ *  điền sẵn email người đó vừa dùng (qua sessionStorage, không qua địa chỉ trang). Phiên đăng ký đã kết thúc cùng phản hồi. */
+function veDaMo(m: TaiKhoanDaMoDto | null): void {
+  buocLai = null;
+  hienLoi(null);
+  hienBao(null);
+  try { if (emailDaNhap) sessionStorage.setItem(KHOA_DIEN_SAN_DANG_NHAP, emailDaNhap); } catch { /* sessionStorage bị chặn: không điền sẵn */ }
+  replaceChildren(goc, khoi({ tieuDe: "Tài khoản đã mở", idTieuDe: "dk-ten-da-mo", thuoc: { id: "dk-da-mo" } },
+    m ? h("p", null, h("span", { class: "muted" }, "Mã phiếu: "), h("strong", null, m.maPhieu)) : null,
+    h("p", { id: "dk-dang-nhap-bang" }, m
+      ? `Bạn đăng nhập bằng số điện thoại ${m.dangNhap.soDienThoai} hoặc email ${m.dangNhap.email} cùng mã PIN vừa đặt.`
+      : "Bạn đăng nhập bằng số điện thoại hoặc email đã khai cùng mã PIN vừa đặt."),
+    h("p", { class: "khoi-mo-ta" }, CAU_CHO_HAU_KIEM_DOI_TAC)));
+  datNutTrang(h("a", { class: "nut", "data-cap": "chinh", "data-co": "lon", href: "/login", id: "dk-sang-dang-nhap" }, "Đăng nhập"));
+  window.scrollTo(0, 0);
+}
+/** 409 sau lần gửi kèm PIN: đọc lại phiếu. Cookie đã kết thúc (401) hoặc phiếu đã duyệt ⇒ tài khoản đã mở bởi lần gửi kia; khác ⇒ vẽ phiếu như thường. */
+async function sauGuiDaDoi(): Promise<void> {
+  let p: PhieuDangKyDto;
+  try {
+    p = await goiDk<PhieuDangKyDto>("/api/dang-ky/phieu");
+  } catch (e) {
+    if (e instanceof Loi && e.status === 401) { veDaMo(null); return; }
+    throw e;
+  }
+  if (p.trangThai === "DA_DUYET") { veDaMo(null); return; }
+  vePhieu(p);
 }
 
 type OTep = { el: HTMLElement; coTep: () => boolean; go: () => Promise<void>; datNgoai: (b: boolean) => void; datBatBuoc: (b: boolean) => void };

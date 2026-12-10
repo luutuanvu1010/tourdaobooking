@@ -5,7 +5,7 @@
 import { defineSql } from "../../shared/sql-registry.ts";
 import { cauDemVuongMau, gacTuDem } from "../../shared/thung-rac-ho-so.ts";
 import { capCuaHoSoNgay, chuKyDieuKien, tinhPhiDonThuan, type ChangDauVao, type KetQuaPhiDonDon, type CapCuaHoSo, type DieuKienPhiDon, type KhoaPhiDon, type KieuPhiDon, type MucPhiDon } from "./phi-don-rules.ts";
-import { groupsOf, openRolesOf, partyTiersOf, roleTiersOn } from "./repository.ts";
+import { groupsOf, openRolesOf, partyTiersOf, roleTiersOn, vaiMoKemSeCo } from "./repository.ts";
 import { hieuLuc } from "./rules.ts";
 
 export interface DongMucPhiDon { muc: MucPhiDon; ghiChu: string | null; updatedAt: string }
@@ -110,9 +110,9 @@ export const cauDatBatDauAp = (db: D1Database, v: { id: string; ngay: string | n
   db.prepare(AP_THEM).bind(v.id, v.ngay, v.tuLuc, v.at, v.by, v.tuLucDaDoc, v.diemDen, v.dungChung ? 1 : 0);
 
 /** Cấp của hồ sơ bên đặt tại ngày `ngay` (cùng nguồn với `docBangPhiDonChoDon`, không đọc bảng mức cũ) — dùng cho phí đưa đón tính từ giá gốc (ADR-0218 Đ1.4). `bookerPartyId` null ⇒ KHONG_CAP. */
-export async function capCuaBenDatNgay(db: D1Database, v: { bookerPartyId: string | null; ngay: string }): Promise<CapCuaHoSo> {
+export async function capCuaBenDatNgay(db: D1Database, v: { bookerPartyId: string | null; ngay: string; /** ADR-0250 B3-R13: loại lô lưu sắp mở */ vaiSeCo?: string | null }): Promise<CapCuaHoSo> {
   if (v.bookerPartyId === null) return { loai: "KHONG_CAP" };
-  const [vai, gan, ganRieng] = await Promise.all([openRolesOf(db, v.bookerPartyId), roleTiersOn(db, v.ngay), partyTiersOf(db, v.bookerPartyId)]);
+  const [vai, gan, ganRieng] = await Promise.all([vaiMoKemSeCo(db, v.bookerPartyId, v.vaiSeCo), roleTiersOn(db, v.ngay), partyTiersOf(db, v.bookerPartyId)]);
   return capCuaHoSoNgay({
     partyId: v.bookerPartyId, vai: vai.map((r) => r.role_type_code), ngay: v.ngay,
     gan: gan.map((r) => ({ roleTypeCode: r.role_type_code, tierCode: r.tier_code, validFrom: r.valid_from_date, validTo: r.valid_to_date })),

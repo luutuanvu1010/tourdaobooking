@@ -40,6 +40,11 @@ export interface StaffProfile {
    * PHIÊN khi đã chọn và KHÔNG đang đóng vai (`currentStaff` bỏ). Khung dùng qua `ghimHieuLuc` — không đọc thẳng.
    */
   thanhDuoi?: string[];
+  /**
+   * ADR-0257 Đ6.3: email đăng nhập (chữ thường) — CHỈ tài khoản do máy mở có, chỉ trong hồ sơ của PHIÊN (`getActiveStaff`); trang Tôi hiện «Đăng nhập bằng: số … hoặc email …».
+   * Vắng ⇒ tài khoản chỉ đăng nhập bằng số. Danh sách Quản lý tài khoản không mang trường này.
+   */
+  loginEmail?: string;
 }
 
 /** Hồ sơ đầy đủ cho màn hình quản trị. */
@@ -443,6 +448,11 @@ export interface OrderDto {
   bookerPartyId: string | null;
   /** Nhãn hồ sơ người đặt (view `v_pty_party_label`); null khi chưa gắn. */
   bookerName: string | null;
+  /**
+   * ADR-0250 Đ6 + phán quyết B3-R12: CHỈ có khi người xem không có quyền xem hồ sơ và không giữ quyền Đối tác (Thực tập) — khi đó `bookerPartyId`, `bookerName` là null và cờ này nói đơn
+   * đã có bên đặt chưa. Biểu mẫu thấy cờ thì không gửi khoá bên đặt (máy chủ giữ bên đặt đang lưu).
+   */
+  coBenDat?: boolean;
   status: OrderStatus;
   customerName: string;
   customerPhone: string;
@@ -460,6 +470,11 @@ export interface OrderDto {
    * khách làm tạm tính nhỏ hơn giảm giá. Trang đơn nội bộ vẫn hiện `discount` (giảm giá đã lưu) kèm cảnh báo; biên nhận gửi khách in số này.
    */
   giamGiaHieuLuc: number;
+  /**
+   * ADR-0251 Q1: phí đưa đón của đơn do BÊN ĐẶT (đối tác được hưởng) trả Công ty — phí KHÔNG nằm trong `subtotal`, `total`, phải thu của khách và giấy gửi khách. Máy chủ tính
+   * (`phiThuocBenDat`, src/shared/phi-ben-dat.ts): đơn đã rời nháp theo dấu chụp lúc xác nhận; nháp theo bên đặt hiện là đối tác. `false` = luật cũ (phí trong tổng của khách).
+   */
+  phiBenDatTra: boolean;
   paymentNote: string | null;
   /**
    * Lời khai «Khách đặt cọc trước» của người lập (ADR-0159): chỉ có nghĩa khi đơn còn NHÁP, không phải khoản thu. Đơn đã rời nháp luôn là 0 — tiền đã thu đọc từ sổ, không đọc cột.
@@ -529,6 +544,9 @@ export interface OrderDetailDto extends OrderDto {
   services: OrderServiceDto[];
   /** Bên đặt đang mang một vai được hưởng hoa hồng (sổ đại lý đợt 1) — máy chủ tính từ vai ĐANG MỞ của hồ sơ bên đặt; false khi đơn không có bên đặt. Chỉ cờ: không tỷ lệ, không tiền. */
   bookerLaDoiTac: boolean;
+  /** ADR-0251 sửa đổi 2026-12-09: bên đặt mang loại «Khách lẻ» và đơn để phí đưa đón TRONG tổng (người mua trực tiếp với Công ty) — biên nhận dùng mẫu nội bộ như trước bản 3.
+   * Chỉ cờ, máy chủ tính. */
+  benDatKhachLe: boolean;
   /**
    * Dấu «miễn danh sách khách» (ADR-0154 Đ3.1): đơn do tài khoản Đối tác thuần lập lúc công tắc «Ẩn thông tin khách» BẬT — chụp MỘT lần lúc lập, đổi công tắc sau đó không đổi dấu. Chặng của đơn có dấu không bị giữ
    * «thiếu tên» lúc cho xe chạy; trang đơn đổi câu «cần đủ tên» (Task 3.4). Chỉ cờ, không dữ liệu khách.
@@ -814,7 +832,13 @@ export interface CanhBaoMocDto { legKey: string; phutConLai: number }
  * route khác. `mocToiThieuPhut` null = nháp không chặng (không hỏi mốc). `dongBoChuyen` (ADR-0104 Đ2) chỉ có ở phản hồi lệnh đơn nối máy đồng bộ chuyến (huỷ đơn,
  * bỏ / thay / sửa chặng).
  */
-export interface OrderResponse { order: OrderDetailDto; canhBaoMoc?: CanhBaoMocDto[]; mocToiThieuPhut?: number | null; dongBoChuyen?: DongBoChuyenDto }
+export interface OrderResponse {
+  order: OrderDetailDto; canhBaoMoc?: CanhBaoMocDto[]; mocToiThieuPhut?: number | null; dongBoChuyen?: DongBoChuyenDto;
+  /** ADR-0098 Đ3 / ADR-0250 Đ2: máy chủ dùng lại hồ sơ có sẵn trùng số («Khách này đã có hồ sơ, hệ thống dùng lại.»). */
+  bookerReused?: true;
+  /** ADR-0250 Đ2: người không xem được hồ sơ — nháp lưu không bên đặt, câu chung («Chưa gắn được đối tác cho số này. Văn phòng sẽ gắn.»). */
+  benDatChuaGan?: string;
+}
 /** `mocToiThieuPhut` (ADR-0049 I31): mốc tối thiểu đang hiệu lực (phút) để biểu mẫu cảnh báo trước khi xác nhận; null = chưa có chính sách. */
 /**
  * ADR-0063 D1 — một dịch vụ TỪ DANH MỤC của bảng "Sửa số khách dịch vụ" (văn phòng): loại khách sửa được tính từ BẢN CHỤP GỐC (`editablePaxCodesOf` — loại đã về 0
@@ -3627,7 +3651,11 @@ export interface MucTaDto {
 }
 /** Mức TA gắn RIÊNG cho một hồ sơ (ADR-0138), đang hoặc sắp hiệu lực. Chỉ mã, tên hồ sơ, tên mức, ngày — không SĐT/email. */
 export interface GanRiengDto { id: string; partyId: string; ten: string; muc: string; tenMuc: string; tuNgay: string; denNgay: string | null }
-export interface MucTaListResponse { homNay: string; muc: MucTaDto[]; loai: { code: string; ten: string }[]; ganRieng: GanRiengDto[] }
+export interface MucTaListResponse {
+  homNay: string; muc: MucTaDto[]; loai: { code: string; ten: string }[]; ganRieng: GanRiengDto[];
+  /** ADR-0250 Đ1: loại «Khách lẻ» (người mua mới) chưa gán cấp hôm nay, hoặc cấp của nó chưa có mức «mọi dịch vụ» đang hiệu lực — màn Cấp độ đại lý hiện câu nhắc (cùng điều kiện R-PRC-MM1). */
+  nhacNguoiMuaMoi: boolean;
+}
 export interface MucTaResponse { muc: MucTaDto }
 /**
  * Giới hạn nhập mức hoa hồng (ADR-0161 Đ3): `GET`/`POST /api/pricing/gioi-han-nhap`. `tranTyLeBp` = trần phần trăm khi nhập (phần vạn, 5000 = 50%); `buocTien` = bước số tiền (đồng);
@@ -3736,7 +3764,11 @@ export type SuaXemTruocResponse = { homNay: string } & ({ duong: "HUY_THAY" } | 
 export interface SuaMucResponse { duong: "HUY_THAY" | "TU_NGAY"; cu: CommissionRuleDto; moi: CommissionRuleDto }
 /** ADR-0148 Đ1: kết quả «Sửa» một gắn loại ↔ chính sách; `dongRieng` như GanLoaiMucResponse (dòng riêng của loại thắng chính sách — cảnh báo). */
 export interface SuaGanLoaiResponse { duong: "HUY_THAY" | "TU_NGAY"; cu: GanLoaiMucDto; moi: GanLoaiMucDto; dongRieng: CommissionRuleDto[] }
-export interface NguoiHuongTimResponse { ketQua: { partyId: string; ten: string; loai: "PERSON" | "ORGANIZATION" }[] }
+export interface NguoiHuongTimResponse {
+  ketQua: { partyId: string; ten: string; loai: "PERSON" | "ORGANIZATION" }[];
+  /** ADR-0250 lát B: hồ sơ cá nhân trùng số chưa là đối tác mà lưu đơn sẽ gắn «Khách lẻ» — chỉ khi người gọi có party.view và đang tìm theo số; còn lại rỗng. Chỉ mã và tên. */
+  sapThanhDoiTac: { partyId: string; ten: string }[];
+}
 
 // ===== Phần thương mại của đơn (sổ đại lý đợt 1 — ADR-0077 điều 10–11; đặc tả §6). HAI DTO danh sách trắng: văn phòng thấy mức, hoa hồng, giá đại lý, cờ thiếu mức;
 // Đối tác (`holdsPartner`, kể cả tài khoản lai) CHỈ thấy số tiền hoa hồng của mình — không tỷ lệ, không đ/khách, không giá vốn, không mã nguồn (C9 = A).
@@ -3752,22 +3784,30 @@ export interface ThuongMaiDongVanPhong {
   /** Chỉ khi người gọi có `supply.terms.view` VÀ người bán là nhà cung cấp. */
   nhaCungCap?: { tyLeMua: string; giaVon: number };
 }
-export interface ThuongMaiVanPhongDto {
+/**
+ * ADR-0251 Q1.2: phần phí đưa đón của khối đối tác. `phiDon` = Σ phí đưa đón HIỆN HÀNH của đơn (0 = không dòng phí); `traCongTy` = tổng giá đại lý + `phiDon` (hàm `soTraCongTy`,
+ * src/shared/phi-ben-dat.ts — cùng số «Phiếu công nợ với Tour Đảo»); null khi còn dòng thiếu mức hoặc phí của đơn nháp chưa tính được (không cộng nửa vời). Giao diện chỉ
+ * vẽ hai dòng «Phí đưa đón» và «Bạn trả Công ty» / «Đối tác trả Công ty» khi đơn là đơn phí bên đặt trả (`OrderDto.phiBenDatTra`) và có dòng phí; đơn luật cũ giữ khối như cũ.
+ */
+export interface PhanPhiThuongMai { phiDon: number; traCongTy: number | null }
+export interface ThuongMaiVanPhongDto extends PhanPhiThuongMai {
   duKien: boolean; chuaChup: boolean; nguoiHuong: { ten: string } | null;
   dong: ThuongMaiDongVanPhong[]; tong: { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null };
 }
-export interface ThuongMaiDoiTacDto {
+/** Phần dòng + tổng của khối Đối tác — dùng chung cho tính thử trước khi gửi (`TinhThuHoaHongResponse`, có số phí riêng) và khối «Hoa hồng của bạn» của trang đơn. */
+export interface ThuongMaiDoiTacDongTong {
   duKien: boolean; choCongTyCaiMuc: boolean;
   dong: { serviceId: string; ten: string; thanhTien: number; hoaHong: number | null; giaDaiLy: number | null }[];
   tong: { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null };
 }
+export interface ThuongMaiDoiTacDto extends ThuongMaiDoiTacDongTong, PhanPhiThuongMai {}
 export type ThuongMaiResponse = { vanPhong: ThuongMaiVanPhongDto } | { doiTac: ThuongMaiDoiTacDto };
 /**
  * ADR-0243 Đ1, Đ3: `POST /api/orders/tinh-thu` — tính thử hoa hồng của đơn CHƯA gửi (thân như thân lập đơn, không đòi khách), chỉ tài khoản giữ quyền Đối tác, chỉ đọc. Mọi số là dự kiến theo
  * bảng mức hôm nay; chưa biết thì null, không bao giờ 0.
  */
 export interface TinhThuHoaHongResponse {
-  doiTac: ThuongMaiDoiTacDto;        // duKien luôn true
+  doiTac: ThuongMaiDoiTacDongTong;   // duKien luôn true
   phiDon: number | null;             // null = hôm nay đơn không có dòng phí, hoặc phí chưa tính được
   phiChuaTinhDuoc: boolean;          // true = có lượt đón thiếu giá gốc
   traCongTy: number | null;          // tổng giá đại lý + phí; null khi còn thiếu mức hoặc phí chưa tính được
@@ -3961,6 +4001,11 @@ export interface ConDuocDungTraSauResponse {
    * Chỉ số giờ — không bao giờ kèm danh sách dấu.
    */
   traSauDichVu: { gioTra: number } | null;
+  /**
+   * ADR-0257 Đ5.2, Đ5.3: bên đặt đang chờ Tour Đảo hậu kiểm (hồ sơ do máy mở tài khoản) ⇒ form ẩn Trả sau và «Trả lúc check-in», hiện câu Đ5.7. Chỉ đúng / sai của chính bên đặt
+   * đang hỏi — cổng thật vẫn ở máy chủ (`quyetTraSau`, `checkinTheoBenDat`).
+   */
+  choHauKiem: boolean;
 }
 /** «Trả sau của tôi» (ADR-0173 Đ3 mục 3): hồ sơ của phiên; `toChuc` (ADR-0213 Đ5, Task 12) = cùng các số cho từng tổ chức người gọi là người quản lý có hiệu lực (thành viên: rỗng). */
 export interface TraSauCuaToiResponse {
@@ -4086,6 +4131,17 @@ export interface PhieuDangKyDto {
     gpkd: { soChe: string | null; ngayCap: string | null };
     giayPhepThem: { loai: string; soChe: string | null; ngayCap: string | null; hetHan: string | null } | null;
   } | null;
+}
+/**
+ * Thân trả về của `POST /api/dang-ky/phieu/gui` KHI máy vừa mở tài khoản ngay (ADR-0257 Đ1, Task 3). Mọi ca khác trả `PhieuDangKyDto` như hôm nay (nhận ra bằng `taiKhoanDaMo`).
+ * Định danh đăng nhập CHỈ ở dạng che (trang tự điền sẵn từ chữ người dùng vừa gõ); không PIN, không mã tài khoản. Phiên đăng ký kết thúc cùng phản hồi (cookie Max-Age=0).
+ */
+export interface TaiKhoanDaMoDto {
+  taiKhoanDaMo: true;
+  maPhieu: string;
+  trangThai: "DA_DUYET";
+  nhanTrangThai: string;
+  dangNhap: { soDienThoai: string; email: string };
 }
 
 /** Chương trình miễn phí đưa đón (ADR-0218 Đ2): một dòng của danh sách ở màn phí đưa đón. */

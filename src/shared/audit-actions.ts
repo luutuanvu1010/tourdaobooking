@@ -264,6 +264,8 @@ export const AUDIT_ACTIONS = {
   party_updated: { label: "Sửa hồ sơ", group: "party" },
   party_contact_changed: { label: "Đổi thông tin liên hệ", group: "party" },
   party_role_added: { label: "Thêm vai trò hồ sơ", group: "party" },
+  // ADR-0250 Đ2: lô lưu đơn mở loại «Khách lẻ» cho hồ sơ có sẵn (chi tiết: mã loại; không tên, không số).
+  party_partner_type_added_on_order: { label: "Thêm đối tác khi lập đơn", group: "party" },
   party_role_ended: { label: "Kết thúc vai trò hồ sơ", group: "party" },
   party_relationship_changed: { label: "Đổi quan hệ hồ sơ", group: "party" },
   // ADR-0068: gộp hồ sơ — HAI dòng (hồ sơ phụ + hồ sơ chính), `detail` chỉ tên hai hồ sơ + số dòng chuyển theo loại (KHÔNG SĐT, email, số giấy tờ).
@@ -307,6 +309,11 @@ export const AUDIT_ACTIONS = {
   // ADR-0207 Đ5 (rà soát cuối I-3): Nhân sự trả phiếu chờ duyệt về bước xác minh; detail CHỈ mã phiếu. ADR-0206 Đ13 (I-1): gửi lại thư báo chưa gửi được; detail CHỈ mã phiếu + mã loại thư.
   registration_returned_to_verification: { label: "Trả phiếu đăng ký về xác minh", group: "party" },
   registration_notice_resent: { label: "Gửi lại thư báo phiếu đăng ký", group: "party" },
+  // ADR-0257 Đ4 (Task 6): hậu kiểm tài khoản do máy mở — người kết luận đứng tên; target như các dòng phiếu (target_type 'party', target_id = mã phiếu); detail CHỈ mã phiếu + kết luận + mã lý do —
+  // KHÔNG SĐT, KHÔNG email. «Ngưng tài khoản» kèm câu ngưng sẵn có của staff trong cùng lô (Face ID gỡ ⇒ thêm dòng passkey_removed như lô ngưng của Quản lý tài khoản).
+  registration_post_review_passed: { label: "Hậu kiểm tài khoản: Đạt", group: "party" },
+  registration_post_review_supplement: { label: "Hậu kiểm tài khoản: Cần bổ sung", group: "party" },
+  registration_post_review_suspended: { label: "Hậu kiểm tài khoản: Ngưng tài khoản", group: "party" },
   // ADR-0213 Đ6 (mốc B1, Task 10): quản trị tổ chức. target = hồ sơ TỔ CHỨC; acting_party_id = tổ chức (PF18). detail: mã hồ sơ người + mã lý do (văn phòng làm) — KHÔNG số điện thoại, KHÔNG email.
   org_manager_assigned: { label: "Giao người quản lý tổ chức", group: "party" },
   org_manager_transferred: { label: "Chuyển quyền quản lý", group: "party" },

@@ -38,8 +38,9 @@ function donNhap(w: W): string {
   return id;
 }
 async function xacNhan(w: W, id: string) {
-  const r = await w.xacNhanDon(id, SALES);
-  assert.equal(r.status, 200, r.text);
+  // ADR-0250 (bản 3): nháp khách lẻ không còn xác nhận được qua route — dựng «đơn khách lẻ kiểu cũ»: xác nhận bằng SQL, Kế toán «Chụp bù» qua route thật ngay lúc đó
+  // (bản chụp chép dòng cung ứng hiện hành, như lúc xác nhận cũ).
+  await w.xacNhanKhachLeCu(id, KT);
 }
 /** Đổi công ty chủ qua route thật; trả id hồ sơ công ty chủ mới. */
 async function doiCongTyChu(w: W): Promise<string> {

@@ -23,6 +23,7 @@ const DIEU_PHOI = "điều phối chuyến, xe, tài xế, người phụ trách
 const SO_TIEN = "sổ tiền theo dòng / phiếu / đơn có sẵn — số tiền lấy từ bản chụp của đơn và dòng sổ (ADR-0165 Đ3), không nhận, không chọn cấu hình bán hàng";
 const TRA_SAU_CHUNG = "hạn mức Trả sau, mức tối đa, kênh thu, khoá kỳ — theo hồ sơ / kỳ, không nhận, không chọn cấu hình bán hàng (số gợi ý theo cấp chỉ được ĐỌC để điền sẵn — ADR-0172 Đ2)";
 const HO_SO = "hồ sơ, liên hệ, giấy tờ, quan hệ, tổ chức, phiếu tự khai / xoá dữ liệu cá nhân — không nhận mã vai trò / cấp; lô gộp chỉ chép vai đang mở (conMo) mà vai trò đã xoá không còn dòng mở (ruling 10)";
+const HAU_KIEM = "kết luận hậu kiểm tài khoản do máy mở (ADR-0257 Đ4.2): chỉ mã phiếu và mã lý do của danh sách đóng (không phải cấu hình có Thùng rác) — không nhận mã vai trò, cấp, dịch vụ hay cấu hình nào";
 const DANG_KY_VAN_PHONG = "bước xác minh / duyệt phiếu không nhận mã vai trò (kết luận, đạt, xem số, bổ sung, từ chối, trả về, gửi lại) — vai xin của phiếu đang chờ chặn Xoá vai trò (ld_phieu_dang_ky); bước duyệt chọn vai thì qua cổng";
 const DANG_KY_CUA_TOI = "phiếu của CHÍNH người đăng ký (cookie đăng ký): xin mã, xác nhận email, tệp, rút, đặt PIN — không nhận mã vai trò (vai lưu ở PUT /api/dang-ky/phieu, kiểm bằng loaiMoHienTai)";
 const DON_KHONG_TINH = "lệnh trên ĐƠN không chọn cấu hình (trạng thái, hành khách, gửi / rút, lý do huỷ, giao xong, đóng chặng) — mã dịch vụ / mức của dòng đơn là bản chụp, không tra lại danh mục / bảng mức";
@@ -196,6 +197,9 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/dang-ky/phieu/rut": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/tep": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/xac-nhan": DANG_KY_CUA_TOI,
+  "POST /api/dang-ky/hau-kiem/:id/bo-sung": HAU_KIEM, // ADR-0257 Đ4.2
+  "POST /api/dang-ky/hau-kiem/:id/dat": HAU_KIEM,
+  "POST /api/dang-ky/hau-kiem/:id/ngung": HAU_KIEM,
   "POST /api/dang-ky/phieu/:id/bo-sung": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/dat": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/gui-lai-loi-moi": DANG_KY_VAN_PHONG,

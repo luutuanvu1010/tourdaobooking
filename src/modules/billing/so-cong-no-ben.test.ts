@@ -55,12 +55,16 @@ function nhap(w: W, o: { owner?: string; booker?: string | null; dichVu?: DvNhap
   });
   return id;
 }
-/** `cu`: đơn của Đối tác cho khách lẻ (không người hưởng) — ADR-0185 không cho xác nhận nữa, chỉ còn là dữ liệu cũ ⇒ dựng bằng `xacNhanDonCu` (Bán hàng xác nhận thay). */
+/** `cu`: đơn của Đối tác cho khách lẻ (không người hưởng) — ADR-0185 / ADR-0250 không cho xác nhận nữa, chỉ còn là dữ liệu cũ ⇒ dựng bằng `xacNhanKhachLeCu`
+ * (bên đặt trống, Kế toán «Chụp bù» ⇒ bản chụp NONE; người lập giữ nguyên). */
 async function donXacNhan(w: W, o: Parameters<typeof nhap>[1] & { cu?: boolean } = {}): Promise<string> {
   const id = nhap(w, o);
   const nguoiLap = String((w.sqlite.prepare("SELECT staff_id AS s FROM orders WHERE id = ?").get(id) as any).s);
-  const xn = o.cu ? await w.xacNhanDonCu(id, nguoiLap, SALES) : await w.xacNhanDon(id, nguoiLap); // ADR-0135: người lập xác nhận
-  assert.equal(xn.status, 200, xn.text);
+  if (o.cu) await w.xacNhanKhachLeCu(id, KT);
+  else {
+    const xn = await w.xacNhanDon(id, nguoiLap); // ADR-0135: người lập xác nhận
+    assert.equal(xn.status, 200, xn.text);
+  }
   w.sqlite.prepare(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by)
     VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, NULL, ?, NULL)`).run(uuid(), id, `pty-${HDV}`, AT, AT, AT);
   return id;

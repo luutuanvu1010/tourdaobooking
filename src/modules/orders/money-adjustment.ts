@@ -5,6 +5,7 @@ import { CAU_THIEU_NGUOI_LON, suaDuaVeKhongNguoiLon } from "../../shared/nguoi-d
 import { PAX_ORDER, availableCodes, payingGuests, thanhTienDong, type GeneratedLine, type PaxCode, type PaxCounts } from "../../shared/order-lines.ts";
 import { snapshotService, storedServiceLines, storedUnitPrices, type StoredService } from "./service-rules.ts";
 import { hasLongDigitRun, PHONE_IN_TEXT_MESSAGE } from "../../shared/text-guards.ts";
+import { phiTrongPhaiThuTheoCo } from "../../shared/phi-ben-dat.ts";
 
 const PAX_CODES: readonly PaxCode[] = ["adult", "child", "senior", "infant"];
 
@@ -243,11 +244,12 @@ export function tienHieuLuc(
   return { dichVu: services.reduce((sum, s) => sum + effectiveService(s, byService.get(s.id)).subtotal, 0), phi: phiHieuLuc(phi, after).tong };
 }
 
-/** Tạm tính hiệu lực của MỘT ĐƠN = phần dịch vụ + phần phí (`tienHieuLuc`) — cùng nghĩa cột `orders.subtotal` (Σ mọi dòng, Ruling R1 Đợt C). Dùng ở CẢ nơi GHI (`orders/index.ts:soanSuaSoKhach`,
- * tính `subtotal_before`/`subtotal_after` MỚI — R-ORD-6a so `subtotal_before` dòng đầu với `orders.subtotal`) lẫn nơi ĐỌC (lịch sử số khách). */
-export function effectiveSubtotal(services: readonly SubtotalServiceInput[], phi: readonly DongPhiTien[], after: readonly { serviceId: string; pax: PaxCounts }[]): number {
+/** Tạm tính hiệu lực của MỘT ĐƠN = phần dịch vụ + phần phí nằm trong tổng của khách (`tienHieuLuc`) — cùng nghĩa cột `orders.subtotal` (Ruling R1 Đợt C; ADR-0251 Q1.5: đơn
+ * phí bên đặt trả ⇒ chỉ phần dịch vụ). Dùng ở CẢ nơi GHI (`orders/index.ts:soanSuaSoKhach`, tính `subtotal_before`/`subtotal_after` MỚI — R-ORD-6a so `subtotal_before` dòng đầu với
+ * `orders.subtotal`) lẫn nơi ĐỌC (lịch sử số khách). `phiBenDatTra` BẮT BUỘC để máy kiểm kiểu chỉ ra mọi nơi gọi. */
+export function effectiveSubtotal(services: readonly SubtotalServiceInput[], phi: readonly DongPhiTien[], after: readonly { serviceId: string; pax: PaxCounts }[], phiBenDatTra: boolean): number {
   const t = tienHieuLuc(services, phi, after);
-  return t.dichVu + t.phi;
+  return t.dichVu + phiTrongPhaiThuTheoCo(phiBenDatTra, t.phi);
 }
 
 const toSubtotalInput = (s: OrderServiceDto): SubtotalServiceInput => ({
@@ -270,9 +272,11 @@ export function applyAdjustmentToOrder(order: OrderDetailDto, after: readonly { 
     return eff.recomputed ? { ...s, pax: eff.recomputed.pax, items: eff.recomputed.lines.map(toItemDto) } : s;
   });
   // Đợt C, Task 5: dòng phí theo khách tính lại theo số khách mới (cùng hàm `phiHieuLuc` với danh sách / phải thu của billing); tạm tính gồm phí, giảm giá chỉ trừ phần dịch vụ.
+  // ADR-0251 Q1.2: đơn phí bên đặt trả ⇒ dòng phí vẫn tính lại (khối đối tác, sổ) nhưng KHÔNG vào tạm tính / tổng của khách.
   const phi = phiHieuLuc<PhiDuaDonDto>(order.phiDuaDon?.dong ?? [], after);
   const phiDuaDon = order.phiDuaDon ? { ...order.phiDuaDon, dong: phi.dong } : null;
-  return { ...order, subtotal: dichVu + phi.tong, ...effectiveMoney(dichVu, order.discount, phi.tong), services, phiDuaDon };
+  const phiKhach = phiTrongPhaiThuTheoCo(order.phiBenDatTra, phi.tong);
+  return { ...order, subtotal: dichVu + phiKhach, ...effectiveMoney(dichVu, order.discount, phiKhach), services, phiDuaDon };
 }
 
 /**
@@ -325,6 +329,8 @@ export interface MoneyEditContext {
   services: readonly SubtotalServiceInput[];
   /** MỌI dòng phí đưa đón đã lưu của đơn — từ `repository.ts:getPhiChoHieuLuc` (Đợt C, Task 5). Rỗng = đơn không phí. */
   phi: readonly DongPhiTien[];
+  /** ADR-0251 Q1.5: phí do bên đặt trả (dấu 1) ⇒ `subtotalBefore`/`subtotalAfter` chỉ là tổng dòng dịch vụ. `tienTruoc`/`tienSau` vẫn tách đủ hai phần (số đo Trả sau cộng phí — Q1.6). */
+  phiBenDatTra: boolean;
   /** Số khách ĐÃ LƯU (order_service gốc) của từng dịch vụ. */
   storedPax: ReadonlyMap<string, PaxCounts>;
   /** `after` của dòng điều chỉnh gần nhất (đã qua `parseAdjustmentAfter`), null nếu chưa có. */
@@ -335,7 +341,8 @@ export interface MoneyEditContext {
 
 export type MoneyEditPlan =
   | { ok: true; write: false }
-  /** `subtotalBefore`/`subtotalAfter` = tạm tính (dịch vụ + phí) — cột của `order_money_adjustment`; `tienTruoc`/`tienSau` tách hai phần cho phải thu (giảm giá chỉ trừ phần dịch vụ). */
+  /** `subtotalBefore`/`subtotalAfter` = tạm tính (dịch vụ + phí nằm trong tổng của khách; đơn phí bên đặt trả: chỉ dịch vụ) — cột của `order_money_adjustment`; `tienTruoc`/`tienSau`
+   *  tách hai phần (giảm giá chỉ trừ phần dịch vụ; số đo Trả sau cộng đủ phí). */
   | { ok: true; write: true; reason: string; before: AdjustmentEntry[]; after: AdjustmentEntry[]; subtotalBefore: number; subtotalAfter: number; tienTruoc: { dichVu: number; phi: number }; tienSau: { dichVu: number; phi: number } }
   | { ok: false; code: "invalid_input"; message: string }
   /** ADR-0114 D3: lần sửa này đưa tổng người đi kèm của cả đơn từ ≥ 1 xuống 0 — máy chủ trả 409 `thieu_nguoi_lon` ở CẢ hai đường sửa số khách. */
@@ -389,5 +396,8 @@ export function planMoneyEdit(c: MoneyEditContext): MoneyEditPlan {
   // Đợt C, Task 5: tiền trước / sau gồm cả dòng phí theo khách tính lại (`phiHieuLuc`) — cổng Trả sau «sửa tăng» nhờ vậy cộng cả phần phí tăng.
   const tienTruoc = tienHieuLuc(c.services, c.phi, before);
   const tienSau = tienHieuLuc(c.services, c.phi, after);
-  return { ok: true, write: true, reason: input.reason, before, after, subtotalBefore: tienTruoc.dichVu + tienTruoc.phi, subtotalAfter: tienSau.dichVu + tienSau.phi, tienTruoc, tienSau };
+  return {
+    ok: true, write: true, reason: input.reason, before, after,
+    subtotalBefore: tienTruoc.dichVu + phiTrongPhaiThuTheoCo(c.phiBenDatTra, tienTruoc.phi), subtotalAfter: tienSau.dichVu + phiTrongPhaiThuTheoCo(c.phiBenDatTra, tienSau.phi), tienTruoc, tienSau,
+  };
 }

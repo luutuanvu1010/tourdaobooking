@@ -29,6 +29,8 @@ export interface StaffAuthRow extends StaffRow {
   pin_hash: string;
   /** Chỉ câu find_by_id: nút thanh dưới đã chọn (ADR-0187 Đ2.3), khoá trang cách nhau dấu phẩy; null = mặc định. */
   thanh_duoi?: string | null;
+  /** Chỉ câu find_by_id: email đăng nhập (ADR-0257 Đ6) — chỉ tài khoản do máy mở có; null = không. Không nằm trong COLUMNS (danh sách Quản lý tài khoản không mang). */
+  login_email?: string | null;
 }
 
 export const parsePermissions = (s: string | null): PermissionCode[] =>
@@ -42,7 +44,10 @@ const FROM = "FROM staff s LEFT JOIN v_pty_party_label pl ON pl.id = s.party_id"
 const FIND_BY_PHONE = defineSql("staff", "find_by_phone", `SELECT ${COLUMNS}, s.pin_hash ${FROM} WHERE s.phone = ?1`);
 // ADR-0187 Đ2.3: thêm cột con `thanh_duoi` (nút thanh dưới đã chọn) NGAY TRONG câu này — câu chạy ở mọi request (getActiveStaff), nên GET /api/auth/me vẫn
 // đúng 3 câu đọc (src/modules/auth/nen-moi-yeu-cau.test.ts). Không thêm vào COLUMNS chung (LIST dùng nó).
-const FIND_BY_ID = defineSql("staff", "find_by_id", `SELECT ${COLUMNS}, s.pin_hash, (SELECT g.trang FROM stf_thanh_duoi g WHERE g.staff_id = s.id) AS thanh_duoi ${FROM} WHERE s.id = ?1`);
+const FIND_BY_ID = defineSql("staff", "find_by_id", `SELECT ${COLUMNS}, s.pin_hash, (SELECT g.trang FROM stf_thanh_duoi g WHERE g.staff_id = s.id) AS thanh_duoi, s.login_email ${FROM} WHERE s.id = ?1`);
+// ADR-0257 Đ6.2: tra tài khoản theo email đăng nhập (đã chữ thường hoá — `chuanHoaEmailDangNhap`). Chỉ mục duy nhất staff_login_email_uq ⇒ tối đa một dòng; kể cả tài khoản ngưng
+// (người gọi tự xét `active`, như find_by_phone).
+const FIND_BY_LOGIN_EMAIL = defineSql("staff", "find_by_login_email", `SELECT ${COLUMNS}, s.pin_hash ${FROM} WHERE s.login_email = ?1`);
 // Ghi đè tại chỗ (một dòng mỗi tài khoản — sở thích hiển thị, lịch sử ở nhật ký); ?2 NULL = «Về mặc định», không xoá dòng (migration 0153).
 const UPSERT_THANH_DUOI = defineSql(
   "staff",
@@ -84,7 +89,7 @@ const INSERT_STAFF = defineSql(
 const INSERT_STAFF_INACTIVE = defineSql(
   "staff",
   "insert_inactive",
-  `INSERT INTO staff (id, full_name, phone, pin_hash, role, active, created_at, party_id) VALUES (?1, '', ?2, ?3, 'sales', 0, ?4, ?5)`,
+  `INSERT INTO staff (id, full_name, phone, pin_hash, role, active, created_at, party_id, login_email) VALUES (?1, '', ?2, ?3, 'sales', 0, ?4, ?5, ?6)`,
 );
 // Kích hoạt (ADR-0207 Đ6): đặt PIN + bật + đẩy credentials_changed_at. `active = 0` trong WHERE: lệnh lặp / tài khoản đã bật KHÔNG bị ghi đè PIN.
 const SET_PIN_ACTIVATE = defineSql(
@@ -166,6 +171,14 @@ const CLOSE_PERMISSION = defineSql(
 );
 
 export const findByPhone = (db: D1Database, phone: string): Promise<StaffAuthRow | null> => db.prepare(FIND_BY_PHONE).bind(phone).first<StaffAuthRow>();
+export const findByLoginEmail = (db: D1Database, email: string): Promise<StaffAuthRow | null> => db.prepare(FIND_BY_LOGIN_EMAIL).bind(email).first<StaffAuthRow>();
+// ADR-0257 Đ1.2 (e): số (đã chuẩn hoá) đã là số đăng nhập, hoặc email (chữ thường) đã là email đăng nhập, của BẤT KỲ tài khoản nào — kể cả ngưng, ở Thùng rác (dòng staff không bao giờ
+// bị xoá). Chỉ đúng / sai. Chỉ mục staff.phone UNIQUE và staff_login_email_uq là lưới cuối cho hai lời gọi song song.
+const DINH_DANH_DA_DUNG = defineSql("staff", "dinh_danh_dang_nhap_da_dung",
+  "SELECT (EXISTS (SELECT 1 FROM staff s WHERE s.phone = ?1) OR EXISTS (SELECT 1 FROM staff s WHERE s.login_email = ?2)) AS co");
+export async function dinhDanhDangNhapDaDungRow(db: D1Database, phone: string, email: string): Promise<boolean> {
+  return ((await db.prepare(DINH_DANH_DA_DUNG).bind(phone, email).first<{ co: number }>())?.co ?? 0) === 1;
+}
 export const findById = (db: D1Database, id: string): Promise<StaffAuthRow | null> => db.prepare(FIND_BY_ID).bind(id).first<StaffAuthRow>();
 
 export async function listAll(db: D1Database): Promise<StaffRow[]> {
@@ -180,9 +193,10 @@ export const insertStaffStatement = (
   db: D1Database, v: { id: string; phone: string; pinHash: string; createdAt: string; partyId: string; mfaGraceUntil: string | null },
 ): D1PreparedStatement => db.prepare(INSERT_STAFF).bind(v.id, v.phone, v.pinHash, v.createdAt, v.partyId, v.mfaGraceUntil);
 
+/** `loginEmail` (ADR-0257 Đ6.1): email đăng nhập đã chuẩn hoá, CHỈ lô mở của tác nhân truyền; vắng ⇒ NULL (mọi tài khoản khác). Chỉ mục staff_login_email_uq là lưới trùng. */
 export const insertStaffInactiveStatement = (
-  db: D1Database, v: { id: string; phone: string; pinHash: string; createdAt: string; partyId: string },
-): D1PreparedStatement => db.prepare(INSERT_STAFF_INACTIVE).bind(v.id, v.phone, v.pinHash, v.createdAt, v.partyId);
+  db: D1Database, v: { id: string; phone: string; pinHash: string; createdAt: string; partyId: string; loginEmail?: string | null },
+): D1PreparedStatement => db.prepare(INSERT_STAFF_INACTIVE).bind(v.id, v.phone, v.pinHash, v.createdAt, v.partyId, v.loginEmail ?? null);
 
 export const setPinActivateStatement = (db: D1Database, id: string, pinHash: string, at: number): D1PreparedStatement => db.prepare(SET_PIN_ACTIVATE).bind(id, pinHash, at);
 

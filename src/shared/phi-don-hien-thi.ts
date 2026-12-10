@@ -164,3 +164,10 @@ export function dongPhiTrenDon(p: PhiDuaDonCuaDonDto, tien: (n: number) => strin
   }
   return { tieuDe: tenKhoiPhiDon(p.duKien), dong, thieu };
 }
+
+/**
+ * ADR-0251 Q1.7: câu phạm vi ở khối công tắc «Hiện riêng phí đưa đón trên biên nhận khách lẻ» — công tắc chỉ còn tác dụng với đơn luật cũ (dấu 0). Vòng sửa 1 (B4-R34) gộp câu
+ * ADR («Chỉ áp cho đơn xác nhận trước khi phí đưa đón chuyển sang phía đối tác.») với câu cũ «Áp cho mọi bản in sau khi đổi, kể cả đơn đã xác nhận.» (hai câu mâu thuẫn) thành
+ * MỘT câu — CHỮ CHỜ CHỦ DUYỆT (sổ điều phối bản 4, B4-R34).
+ */
+export const CAU_CHI_DON_CU = "Áp cho mọi bản in sau khi đổi, kể cả đơn đã xác nhận, nhưng chỉ với đơn không có đối tác đứng tên hoặc đơn xác nhận trước khi phí đưa đón chuyển sang đối tác trả.";

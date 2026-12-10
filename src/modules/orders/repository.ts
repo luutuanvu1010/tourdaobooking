@@ -1,4 +1,5 @@
 import { auditStatement, type AuditAction } from "../audit";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles";
 import type { KemTraSau } from "./tra-sau-cong";
 import type { HanhDongDoiSoKhach } from "../../shared/audit-actions";
 import { LY_DO_DAT_GAP, chieuDiDau, isLyDoDatGap, xepChang, type ChangDaLuu, type ChangHopLe, type LyDoDongChang } from "../../shared/chang-dua-don";
@@ -11,14 +12,17 @@ import {
   legCloseChecked, legCloseGuarded, legCloseReplaceChecked, legDeleteDraft, legFillDateOnConfirm, legInsert, legInsertGuarded, legPaxOverrideChecked, legUpdateChecked, legUpdateGuarded, openLegsByOrders,
   openLegsStatement, chotLoPhiDon, orderConfirm, orderTouch, orderTouchGuarded, passengerDeleteDraft, passengerInsert, passengerInsertGuarded, passengerVoidGuarded,
   serviceMirrorUpdateGuarded, type DauChepNhap, type DauDatGapMoi, type DauGhi, type LegFields, type LegRow, type LegWrite, type OPhuGhi, type PassengerWrite, type ServicePaxRow,
-  dongPhiTienNhieuDon, feeItemInsert, feeRowsStatement, type DongPhiGhi, type FeeRow,
+  dongPhiTienNhieuDon, feeItemInsert, feeRowsStatement, type DongPhiGhi, type FeeRow, VE_BEN_DAT_HUONG,
   checkinInsert, checkinInsertIfDraft, checkinOfOrderStatement, laCheckinTuKetQua,
+  benDatLaDoiTacSql, donDoiTacSql,
 } from "./chang-hanh-khach-repo";
 import { phiDongDto, phiDuaDonDto, type PhiTheoChang } from "./phi-don-don";
 import type { LocDon } from "../../shared/loc-don";
 import type { PaxCode, PaxCounts } from "../../shared/order-lines";
 import { addDays, vnLocalToIso, vnToday } from "../../shared/vn-date";
 import { effectiveMoney, isAdjustmentSeqCollision, parseAdjustmentAfter, tienHieuLuc, type AdjustmentEntry, type DongPhiTien, type SubtotalServiceInput } from "./money-adjustment";
+import { dauCuaDon, docDau, phiThuocBenDat, phiTrongPhaiThuTheoCo } from "../../shared/phi-ben-dat";
+import type { CauPhiSo } from "../../shared/phi-don-so-kieu";
 import type { PoolSourceOrder, PoolSourceService } from "./pool";
 import type { FrozenLine } from "./price-guards";
 import { NHAN_THAN_CU, type LoaiThanCu } from "./than-cu";
@@ -60,6 +64,10 @@ interface OrderRow {
   completed_at: string | null;
   /** Dấu «miễn danh sách khách» (0133, ADR-0154 Đ3.1): 0/1, chụp lúc lập đơn. */
   manifest_exempt: number;
+  /** ADR-0251 (0224): dấu «phí đưa đón do bên đặt trả» — 0 / 1 / NULL (nháp). */
+  transfer_fee_on_booker: number | null;
+  /** Cột tính của `ORDER_SELECT`: bên đặt HIỆN mang vai được hưởng (vị từ `VE_BEN_DAT_HUONG`) — chỉ dùng cho nháp (`dauCuaDon`). */
+  booker_huong: number;
   /** ADR-0253 Đ2.4 (0223): điểm đến chụp lúc lập + tên đọc qua view công bố `v_loc_destination`. */
   destination_code: string;
   destination_name: string | null;
@@ -103,16 +111,21 @@ interface ItemRow {
   seasonal_increase: number | null;
 }
 
-const ORDER_SELECT = `SELECT o.*, s.label AS staff_name, b.display_name AS booker_name, dd.name AS destination_name FROM orders o
+const ORDER_SELECT = `SELECT o.*, s.label AS staff_name, b.display_name AS booker_name, dd.name AS destination_name, ${VE_BEN_DAT_HUONG("o.booker_party_id")} AS booker_huong FROM orders o
   JOIN v_stf_staff_label s ON s.id = o.staff_id LEFT JOIN v_pty_party_label b ON b.id = o.booker_party_id LEFT JOIN v_loc_destination dd ON dd.code = o.destination_code`;
 // ADR-0047 (Ruling R2a): KHÔNG đọc `pickup_time`/`pickup_place` của order_service nữa — hai khoá đó dẫn xuất từ chặng (`chieuDiDau`); cột cũ chỉ còn
 // được GHI KÉP ở phát hành 1 (R3).
 const SERVICE_SELECT = `SELECT id, catalog_code, name, unit, pax_adult, pax_child, pax_senior, pax_infant, depart_date, depart_time,
   checkin_date, checkin_time, checkin_place, note, pickup_choice FROM order_service WHERE order_id = ? ORDER BY sort_order`;
-// Sổ đại lý đợt 1: bên đặt có đang mang một vai được hưởng hoa hồng không (cờ `bookerLaDoiTac` của chi tiết đơn). Chỉ đọc view công bố của `parties` + `pricing`;
-// không đơn / không bên đặt ⇒ 0.
-const BOOKER_LA_DOI_TAC = `SELECT EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code
-  WHERE r.party_id = o.booker_party_id) AS la FROM orders o WHERE o.id = ?`;
+// Sổ đại lý đợt 1: cờ «đơn đối tác» (`bookerLaDoiTac` của chi tiết đơn — nguồn của mẫu biên nhận và diện đối tác của cổng vé). ADR-0250 Đ4: đơn đã rời nháp đọc DẤU CHỤP
+// `booker_partner_snapshot`, nháp đọc vai hiện tại (`donDoiTacSql`, MỘT định nghĩa — cùng `benDatLaDoiTacSql` mà ADR-0251 dùng cho dấu phí đưa đón qua `VE_BEN_DAT_HUONG`).
+// Chỉ đọc cột của `orders` + view công bố; không đơn ⇒ không dòng; không bên đặt ⇒ 0.
+const BOOKER_LA_DOI_TAC = `SELECT ${donDoiTacSql("o")} AS la,
+  (EXISTS (SELECT 1 FROM v_pty_open_role k WHERE k.party_id = o.booker_party_id AND k.role_type_code = '${LOAI_NGUOI_MUA_MOI}')
+    AND COALESCE(o.transfer_fee_on_booker = 0, NOT ${VE_BEN_DAT_HUONG("o.booker_party_id")})) AS khach_le
+  FROM orders o WHERE o.id = ?`;
+// ADR-0251 sửa đổi 9/12 (cột `khach_le` → `benDatKhachLe` của chi tiết đơn): bên đặt mang «Khách lẻ» VÀ đơn để phí trong tổng (dấu đã chụp 0; nháp: không phải «đối tác trả
+// phí»). Chỉ để chọn MẪU biên nhận như trước bản 3 (mẫu nội bộ, công tắc «Hiện riêng» có tác dụng) — đơn cũ của đối tác thật (dấu 0, không mang «Khách lẻ») giữ mẫu đối tác.
 const ITEM_SELECT = `SELECT id, line_kind, service_id, catalog_code, pax_code, description, detail, quantity, unit_price, catalog_price, line_total, base_price, seasonal_rule_id, seasonal_increase FROM order_item WHERE order_id = ? ORDER BY sort_order`;
 
 export interface ServiceSummaryRow {
@@ -208,6 +221,7 @@ function toDto(r: OrderRow): OrderDto {
     // giảm giá ≤ Σ dòng dịch vụ ≤ tạm tính (trigger 0007 giữ total = subtotal − discount ≥ 0). Đợt C: danh sách / tóm tắt không đọc dòng phí nên truyền cả tạm tính đã lưu làm phần
     // dịch vụ và phí 0 — chỉ đọc `giamGiaHieuLuc` (= min(giảm giá, tạm tính) = giảm giá = min(giảm giá, Σ dịch vụ)); chi tiết đơn (`findOrder`) tính lại theo đúng phần dịch vụ.
     giamGiaHieuLuc: effectiveMoney(r.subtotal, r.discount, 0).giamGiaHieuLuc,
+    phiBenDatTra: phiThuocBenDat(dauCuaDon({ status: r.status, dau: r.transfer_fee_on_booker, benDatHuong: r.booker_huong === 1 })),
     paymentNote: r.payment_note,
     // ADR-0159 Đ1 mục 6: sau xác nhận đọc từ sổ, không đọc cột — nên chỉ đơn nháp mang số này.
     declaredDeposit: r.status === "draft" ? r.declared_deposit : 0,
@@ -374,7 +388,7 @@ export async function findOrder(db: D1Database, id: string): Promise<OrderDetail
   // Đợt C, Task 5: giảm giá hiệu lực = min(giảm giá, Σ dòng dịch vụ) — phí không bao giờ bị giảm (chủ 15/11, SV-PD-29).
   const dichVu = services.reduce((t, s) => t + s.items.reduce((u, i) => u + i.lineTotal, 0), 0);
   const giamGiaHieuLuc = effectiveMoney(dichVu, row.discount, (phiDuaDon?.dong ?? []).reduce((t, d) => t + d.lineTotal, 0)).giamGiaHieuLuc;
-  return { ...toDto(row), giamGiaHieuLuc, phiDuaDon, services, bookerLaDoiTac: Number((laDoiTacRes!.results as { la: number }[])[0]?.la ?? 0) === 1, manifestExempt: row.manifest_exempt === 1, traLucCheckin: laCheckinTuKetQua(checkinRes?.results ?? []) };
+  return { ...toDto(row), giamGiaHieuLuc, phiDuaDon, services, bookerLaDoiTac: Number((laDoiTacRes!.results as { la: number }[])[0]?.la ?? 0) === 1, benDatKhachLe: Number((laDoiTacRes!.results as { khach_le: number | null }[])[0]?.khach_le ?? 0) === 1, manifestExempt: row.manifest_exempt === 1, traLucCheckin: laCheckinTuKetQua(checkinRes?.results ?? []) };
 }
 
 /**
@@ -457,6 +471,8 @@ export interface OrderMeta {
   actingLinkKind: string | null;
   /** ADR-0213 Đ8.4 (Task 16): nháp có dòng «chờ người quản lý» đang mở (`ord_member_submit`) — người lập là thành viên không ghi được tới khi Rút lại / bị trả lại. */
   dangChoQuanLy: boolean;
+  /** ADR-0251: phí đưa đón do bên đặt trả (cùng luật `OrderDto.phiBenDatTra`: dấu đã chụp; nháp theo bên đặt hiện là đối tác). */
+  phiBenDatTra: boolean;
 }
 
 /** Giảm giá cấp đơn đang lưu (đóng băng sau xác nhận) — để tính tổng phải thu SAU lần sửa số khách của đơn Trả sau (ADR-0168 Đ2 mục 5). Không có đơn ⇒ 0. */
@@ -479,7 +495,7 @@ export async function getMeta(db: D1Database, id: string): Promise<OrderMeta | n
   const row = await db
     .prepare(
       `SELECT o.status, o.staff_id, o.updated_at, o.booker_party_id, b.display_name AS booker_name, o.customer_name, o.customer_phone, o.delivered_at, o.payment_term,
-              o.acting_party_id, o.acting_link_kind, o.credit_basis,
+              o.acting_party_id, o.acting_link_kind, o.credit_basis, o.transfer_fee_on_booker, ${VE_BEN_DAT_HUONG("o.booker_party_id")} AS booker_huong,
               EXISTS (SELECT 1 FROM ord_member_submit s WHERE s.order_id = o.id AND s.status = 'MO') AS member_pending
        FROM orders o LEFT JOIN v_pty_party_label b ON b.id = o.booker_party_id WHERE o.id = ?`,
     )
@@ -487,12 +503,14 @@ export async function getMeta(db: D1Database, id: string): Promise<OrderMeta | n
     .first<{
       status: OrderStatus; staff_id: string; updated_at: string; booker_party_id: string | null; booker_name: string | null; customer_name: string; customer_phone: string; delivered_at: string | null;
       payment_term: "PREPAID" | "CREDIT"; acting_party_id: string | null; acting_link_kind: string | null; member_pending: number; credit_basis: "LIMIT" | "SERVICE" | null;
+      transfer_fee_on_booker: number | null; booker_huong: number;
     }>();
   return row
     ? {
         status: row.status, staffId: row.staff_id, updatedAt: row.updated_at, bookerPartyId: row.booker_party_id, bookerName: row.booker_name, customerName: row.customer_name,
         customerPhone: row.customer_phone, deliveredAt: row.delivered_at, paymentTerm: row.payment_term, actingPartyId: row.acting_party_id, actingLinkKind: row.acting_link_kind, creditBasis: row.credit_basis,
         dangChoQuanLy: row.member_pending === 1,
+        phiBenDatTra: phiThuocBenDat(dauCuaDon({ status: row.status, dau: row.transfer_fee_on_booker, benDatHuong: row.booker_huong === 1 })),
       }
     : null;
 }
@@ -871,11 +889,11 @@ export async function getDashboard(
   const weekFromIso = vnLocalToIso(`${weekFrom}T00:00`)!;
   const weekToIsoExclusive = vnLocalToIso(`${addDays(weekTo, 1)}T00:00`)!;
   const { results: weekRows } = await db
-    .prepare(`SELECT o.id, o.discount, o.total, o.created_at FROM orders o WHERE o.status = 'confirmed' AND o.staff_id = ?1 AND o.created_at >= ?2 AND o.created_at < ?3 AND ${DIEU_KIEN_DON_CON_SONG("o")}`)
+    .prepare(`SELECT o.id, o.discount, o.total, o.created_at, o.transfer_fee_on_booker FROM orders o WHERE o.status = 'confirmed' AND o.staff_id = ?1 AND o.created_at >= ?2 AND o.created_at < ?3 AND ${DIEU_KIEN_DON_CON_SONG("o")}`)
     .bind(staffId, weekFromIso, weekToIsoExclusive)
-    .all<{ id: string; discount: number; total: number; created_at: string }>();
+    .all<{ id: string; discount: number; total: number; created_at: string; transfer_fee_on_booker: number | null }>();
   const latestWeek = await getLatestAdjustments(db, weekRows.map((r) => r.id));
-  const weekMoney = await computeEffectiveMoney(db, weekRows.map((r) => ({ id: r.id, discount: r.discount, total: r.total })), latestWeek);
+  const weekMoney = await computeEffectiveMoney(db, weekRows.map((r) => ({ id: r.id, discount: r.discount, total: r.total, phiBenDatTra: docDau(r.transfer_fee_on_booker) === 1 })), latestWeek);
   let revenueTotal = 0;
   // Đợt D Task 2: gộp doanh thu HIỆN HÀNH theo ngày dân sự VN của `created_at` — CÙNG tập đơn/CÙNG số tiền đang cộng
   // vào `revenueTotal` ở trên, không tính lại từ nguồn khác (tránh lệch giữa `daily` và `total`, xem test tổng invariant).
@@ -1270,9 +1288,9 @@ const moTaLoiKhai = (n: number | null): string | null => (n !== null && n > 0 ? 
  */
 export async function confirmOrder(
   db: D1Database, id: string, staffId: string, today: string, prevUpdatedAt: string, nguongMoc: string, detail: string | undefined,
-  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon,
+  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon, phiSo: CauPhiSo,
 ): Promise<boolean> {
-  const xn = soanXacNhan(db, id, staffId, today, prevUpdatedAt, nguongMoc, detail, alsoConfirm, coc, traSau, phiDon);
+  const xn = soanXacNhan(db, id, staffId, today, prevUpdatedAt, nguongMoc, detail, alsoConfirm, coc, traSau, phiDon, phiSo);
   return daXacNhan(await db.batch(xn.cau), xn.chiSoXacNhan);
 }
 
@@ -1296,7 +1314,10 @@ export type KemPhiDon = (prevUpdatedAt: string) => D1PreparedStatement[];
  */
 export function soanXacNhan(
   db: D1Database, id: string, staffId: string, today: string, prevUpdatedAt: string, nguongMoc: string, detail: string | undefined,
-  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon, opts?: { auditId?: string; yeuCauId?: string; chanChuaGio?: boolean },
+  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon,
+  /** ADR-0251 Q2.2: BẮT BUỘC — câu dòng «Phí đưa đón» trên sổ, chỉ lấy từ `phiSoChoLenh` (xac-nhan-chung.ts; bài src/phi-don-so-noi-goi.test.ts). */
+  phiSo: CauPhiSo,
+  opts?: { auditId?: string; yeuCauId?: string; chanChuaGio?: boolean },
 ): { at: string; cau: D1PreparedStatement[]; auditId: string; chiSoXacNhan: number } {
   const at = nextStamp(prevUpdatedAt);
   const { from, to } = confirmWindow(today);
@@ -1319,6 +1340,8 @@ export function soanXacNhan(
       ...coc({ at, auditId }),
       // ADR-0168 Đ2 mục 3, 4, 7: đơn Trả sau — câu gác phiên bản của bên đặt (sai phiên bản ⇒ trigger huỷ CẢ lô) và ghi hạn trả; đơn Trả trước: không câu nào. Cũng đứng cuối để chỉ số câu đổi trạng thái không đổi.
       ...traSau({ at, auditId }),
+      // ADR-0251 Q2.1: dòng phí bên đặt nợ Công ty — gác bằng id nhật ký `confirmed` của chính lô (phiếu chỉ chèn khi dòng đó đã ghi); đứng cuối nên chỉ số câu đổi trạng thái không đổi.
+      ...phiSo({ at, auditId }),
       // Đợt C, Task 4: câu CHỐT — chỉ khi lô có câu phí (đơn phí chưa áp chạy y như trước). Đứng CUỐI: xem chú thích hàm.
       ...(cauPhi.length > 0 ? [chotLoPhiDon(db, id)] : []),
     ],
@@ -1338,7 +1361,10 @@ export const daXacNhan = (kq: readonly D1Result[], chiSoXacNhan: number): boolea
  * `qua` BẮT BUỘC (kế hoạch 2026-11-05 Task 2): chỉ `congHuyTraSau` tạo được — quên cổng Trả sau thì typecheck đỏ (chặn nhầm, không chặn ép kiểu `as` cố ý).
  */
 export function soanHuyDon(
-  db: D1Database, id: string, staffId: string, from: OrderStatus, prevUpdatedAt: string, lyDo: LyDoHuy, qua: QuaCongHuy, opts?: { action?: AuditAction; detail?: string },
+  db: D1Database, id: string, staffId: string, from: OrderStatus, prevUpdatedAt: string, lyDo: LyDoHuy, qua: QuaCongHuy,
+  /** ADR-0251 Q2.1: BẮT BUỘC — dòng bù phí đưa đón về 0, chỉ lấy từ `phiSoChoLenh`. Câu cuối của nó có changes() = 1 ⟺ huỷ thắng (gác bằng nhật ký), nên câu chuyến nối sau không gãy. */
+  phiSo: CauPhiSo,
+  opts?: { action?: AuditAction; detail?: string },
 ): { auditId: string; cau: D1PreparedStatement[]; thang: (kq: readonly D1Result[]) => boolean } {
   const at = nextStamp(prevUpdatedAt);
   const auditId = crypto.randomUUID();
@@ -1354,6 +1380,7 @@ export function soanHuyDon(
       ...gac,
       ...huy,
       auditStatement(db, { id: auditId, orderId: id, staffId, action: opts?.action ?? "cancelled", at, detail: opts?.detail ?? nhan }, "changes() > 0"),
+      ...phiSo({ at, auditId }),
     ],
     // Lô huỷ đã thắng ⇔ câu đổi trạng thái (sau câu gác, dòng lý do và — nháp — câu khép dòng chờ) đổi một dòng.
     thang: (kq) => (kq[iDoiTrangThai]?.meta.changes ?? 0) > 0,
@@ -1500,6 +1527,8 @@ export interface OrderMoneyBase {
   id: string;
   discount: number;
   total: number;
+  /** ADR-0251: phí đưa đón do bên đặt trả (`OrderDto.phiBenDatTra`) — phần phí hiệu lực KHÔNG vào phải thu của khách. */
+  phiBenDatTra: boolean;
 }
 
 /**
@@ -1525,7 +1554,7 @@ export async function computeEffectiveMoney(
     }
     // Đợt C, Task 5: phần phí đưa đón tính lại theo số khách mới (`phiHieuLuc` trong `tienHieuLuc`); giảm giá chỉ trừ phần dịch vụ.
     const t = tienHieuLuc(servicesByOrder.get(o.id) ?? [], phiByOrder.get(o.id) ?? [], adj.after);
-    out.set(o.id, { total: effectiveMoney(t.dichVu, o.discount, t.phi).total }); // ADR-0109: phải thu kẹp ≥ 0 trong effectiveMoney
+    out.set(o.id, { total: effectiveMoney(t.dichVu, o.discount, phiTrongPhaiThuTheoCo(o.phiBenDatTra, t.phi)).total }); // ADR-0109: phải thu kẹp ≥ 0; ADR-0251: phí bên đặt trả ngoài phải thu
   }
   return out;
 }
@@ -1583,9 +1612,13 @@ export function insertMoneyAdjustment(
  * stale; cả lô huỷ nên không câu chuyến nào chạy); lỗi khác ném tiếp (nơi gọi thử `dichLoi` của máy đồng bộ trước; trigger 0044 "Đã giao" được router đổi
  * thành 409 câu cố định).
  */
-export async function chayLoSuaSoKhach(db: D1Database, lo: readonly D1PreparedStatement[]): Promise<D1Result[] | null> {
+export async function chayLoSuaSoKhach(
+  db: D1Database, lo: readonly D1PreparedStatement[],
+  /** ADR-0251 Q2.1: BẮT BUỘC — dòng phần chênh phí đưa đón, chỉ lấy từ `phiSoChoLenh`; gác bằng id nhật ký của dòng điều chỉnh. Nối CUỐI lô: chỉ số câu đơn và câu chuyến không đổi. */
+  phiSo: CauPhiSo, auditId: string,
+): Promise<D1Result[] | null> {
   try {
-    return await db.batch([...lo]);
+    return await db.batch([...lo, ...phiSo({ at: new Date().toISOString(), auditId })]);
   } catch (e) {
     if (isAdjustmentSeqCollision(e)) return null;
     throw e;
@@ -1832,6 +1865,8 @@ export async function changeBooker(
   detail: string,
   /** Kế hoạch 2026-11-05 Task 2: BẮT BUỘC, chỉ `congDoiBenDatTraSau` tạo được; câu gác của nó nối CUỐI lô. */
   qua: QuaCongDoiBen,
+  /** ADR-0251 Q2.1: BẮT BUỘC — dòng phí chuyển từ bên đặt cũ sang bên mới (đơn dấu 1), chỉ lấy từ `phiSoChoLenh`; gác bằng id nhật ký `booker_changed` của chính lô. */
+  phiSo: CauPhiSo,
   alsoChange?: (at: string) => D1PreparedStatement[],
   /** ADR-0213 PF10 (Task 11): bên đặt ĐỔI THẬT ⇒ xoá tư cách (cả hai cột, cùng câu — trigger `orders_acting_immutable` chỉ cho về NULL cả hai). Đơn thành đơn thường (luật hôm nay).
    * Nhật ký `booker_changed` đứng SAU câu này nên không mang tổ chức. */
@@ -1841,8 +1876,11 @@ export async function changeBooker(
   phiTruoc: readonly D1PreparedStatement[] = [],
 ): Promise<boolean> {
   const at = nextStamp(change.expectedUpdatedAt);
-  // ADR-0225 Đ2 (đề xuất): đơn đã xác nhận mang dấu «chỉ thu hộ tiền mặt» ⇒ chụp lại theo bên đặt MỚI (cùng vế với câu xác nhận). Dấu NULL (nháp / đơn trước ngày áp) giữ NULL.
+  // ADR-0225 Đ2 (sửa bởi ADR-0251 bổ sung 2026-12-10): đơn đã xác nhận mang dấu «chỉ thu hộ tiền mặt» ⇒ chụp lại theo bên đặt MỚI (cùng vế `VE_BEN_DAT_HUONG` với câu xác nhận). Dấu NULL (nháp / đơn trước ngày áp) giữ NULL.
+  // ADR-0250 Đ4: dấu «đơn đối tác» `booker_partner_snapshot` chụp lại cùng cách. Biểu thức đọc bên đặt MỚI từ tham số (vế SET thấy dòng CŨ); bọc `(SELECT … FROM (SELECT ? AS pid) n)`
+  // vì `benDatLaDoiTacSql` nhắc cột hai lần — mỗi vế giữ đúng MỘT dấu `?`.
   const dau = booker.before.length + phiTruoc.length;
+  const auditId = crypto.randomUUID();
   const results = await db.batch([
     ...booker.before,
     ...phiTruoc,
@@ -1851,12 +1889,19 @@ export async function changeBooker(
         `UPDATE orders SET customer_name = ?, customer_phone = ?, booker_party_id = ${BOOKER_VALUE}, updated_at = ?,
            acting_party_id = CASE WHEN ? = 1 THEN NULL ELSE acting_party_id END, acting_link_kind = CASE WHEN ? = 1 THEN NULL ELSE acting_link_kind END,
            partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL
-             ELSE (company_collects_snapshot IS NOT NULL OR EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = ?)) END
-         WHERE id = ? AND status IN ('draft', 'confirmed') AND updated_at = ? AND (? IS NULL OR ${BOOKER_VALUE} IS NOT NULL)`,
+             ELSE (company_collects_snapshot IS NOT NULL OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)) END,
+           booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL
+             ELSE (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n) END
+         WHERE id = ? AND status IN ('draft', 'confirmed') AND updated_at = ? AND (? IS NULL OR ${BOOKER_VALUE} IS NOT NULL)
+           AND (COALESCE(transfer_fee_on_booker, 0) = 0 OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)
+                OR NOT EXISTS (SELECT 1 FROM order_item i WHERE i.order_id = orders.id AND i.line_kind = 'TRANSFER_FEE' AND i.line_total > 0))`,
       )
-      .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId),
-    auditStatement(db, { orderId, staffId, action: "booker_changed", at, detail }, "changes() > 0"),
+      // ADR-0251 Q1.4 (hẹp theo B4-R10): vế cuối — đơn dấu 1 CÓ dòng phí đưa đón chỉ đổi sang bên đặt cũng là đối tác được hưởng (route đã báo 409 trước; vế này canh lần đổi vai
+      // chen giữa). Đơn dấu 1 không có phí đổi được như trước. Dấu không đổi ở đây.
+      .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, booker.partyId, orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId, booker.partyId),
+    auditStatement(db, { id: auditId, orderId, staffId, action: "booker_changed", at, detail }, "changes() > 0"),
     ...(alsoChange?.(at) ?? []),
+    ...phiSo({ at, auditId }),
     ...qua.kem(at),
   ]);
   return (results[dau]!.meta.changes ?? 0) > 0;

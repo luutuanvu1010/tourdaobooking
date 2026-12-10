@@ -95,7 +95,7 @@ Trạng thái: «chưa» · «đang» · «xong» (kèm mã lần lưu) · «ch�
 
 | Task | Việc | Xong khi | Trạng thái |
 |---|---|---|---|
-| 3.0 | ADR của bản 3, câu cho phép HC-5.19 | Chủ duyệt | chưa |
+| 3.0 | ADR của bản 3, câu cho phép HC-5.19 | Chủ duyệt | xong 9/12 (chủ «Duyệt ADR-0250»; ADR-0250 accepted, khoá `xay_tren_cho_phep_adr_0250`; nhánh `claude/mot-loai-khach-ban-3-9ab134`) |
 | 3.1 | Migration: dấu chụp, loại người mua mới; một định nghĩa «là đối tác» | Đơn cũ có dấu đúng; gắn loại mới sau đó không làm đổi dấu | chưa |
 | 3.2 | Bốn nơi đọc chuyển sang dấu chụp | Đơn «khách lẻ» cũ của hồ sơ nay là đối tác vẫn biên nhận nội bộ, không phiếu công nợ | chưa |
 | 3.3 | «Bảo đảm là đối tác» trong lô lưu đơn, tra trùng theo số | «Chị Lan, 0905 000 111» ra một hồ sơ loại mới; gõ lại số thì dùng lại | chưa |

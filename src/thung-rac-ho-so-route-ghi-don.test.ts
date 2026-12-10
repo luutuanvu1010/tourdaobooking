@@ -201,10 +201,13 @@ test("orders (Task 6, ruling 4) — bên đặt vào Thùng rác GIỮA lúc rou
   w.sqlite.prepare("INSERT INTO pty_person (party_id, given_name, created_at, updated_at) VALUES (?, 'Hồ Sơ Đua', ?, ?)").run(HSZ, AT, AT);
   const nhap = await lap(w, A, [svc("ZB1", inDays(3))]);
   const o = (await w.call("GET", `/api/orders/${nhap.id}`, { as: A })).json.order;
+  // ADR-0250 (bản 3): nháp mới luôn có bên đặt (khung thử mặc định người mua mới) ⇒ «không đổi» so với bên đặt ĐANG LƯU, không còn NULL.
+  const benDatCu = w.q("SELECT booker_party_id FROM orders WHERE id = ?", nhap.id)[0].booker_party_id;
+  assert.ok(benDatCu, "nháp có bên đặt trước lệnh lưu");
   w.chenTruocLo((stmts: { sql: string }[]) => stmts.some((s) => /UPDATE orders SET customer_name/.test(s.sql)), trash(HSZ));
   const s = await w.call("PUT", `/api/orders/${nhap.id}`, { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", expectedUpdatedAt: o.updatedAt, services: [svc("ZB1", inDays(3), [], { id: o.services[0].id })], bookerPartyId: HSZ } });
   assert.equal(s.status, 410, `lưu nháp: ${s.text}`);
-  assert.deepEqual({ ...w.q("SELECT updated_at, booker_party_id FROM orders WHERE id = ?", nhap.id)[0] }, { updated_at: o.updatedAt, booker_party_id: null }, "nháp không đổi");
+  assert.deepEqual({ ...w.q("SELECT updated_at, booker_party_id FROM orders WHERE id = ?", nhap.id)[0] }, { updated_at: o.updatedAt, booker_party_id: benDatCu }, "nháp không đổi");
 });
 
 test("orders (Task 6, ruling 10c) — khôi phục ĐƠN khi một BÊN của đơn (bộ cột của «đơn gắn với hồ sơ») đang ở Thùng rác ⇒ 409 nói khôi phục hồ sơ trước; khôi phục hồ sơ rồi khôi phục đơn ⇒ 200", async () => {

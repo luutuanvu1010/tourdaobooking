@@ -102,10 +102,11 @@ test("Toàn quyền sửa số khách SAU ngày đi vẫn được (200)", async
 // thấy phải thu 0 (không âm), dư = đúng số khách đã trả (kiểm toán 24/9 DK-T2-02 từng chứng minh tổng âm trên chính đường này).
 test("ADR-0109: HDV bớt khách tới giảm giá > tạm tính → GET /api/dispatch/mine total 0; khối Thanh toán phải thu 0, dư = đã thu", async () => {
   const w = setup();
-  const created = await w.call("POST", "/api/orders", { as: SALES, body: { ...orderBody(), discount: 800000 } });
+  // ADR-0250: giảm giá tự do vượt hoa hồng chỉ còn ở «đơn khách lẻ kiểu cũ» ⇒ nháp với bên đặt tạm, xác nhận bằng `xacNhanKhachLeCu`.
+  const created = await w.call("POST", "/api/orders", { as: SALES, body: { ...orderBody(), discount: 800000, bookerPartyId: w.benDungDonCu() } });
   assert.equal(created.status, 201, created.text);
   const orderId = created.json.order.id;
-  assert.equal((await w.call("POST", `/api/orders/${orderId}/status`, { as: SALES, body: { status: "confirmed" } })).status, 200);
+  await w.xacNhanKhachLeCu(orderId);
   assert.equal((await w.call("PUT", `/api/orders/${orderId}/handler`, { as: SALES, body: { staffId: FIELD } })).status, 200);
   assert.equal((await w.call("POST", `/api/orders/${orderId}/payments`, { as: FIELD, body: { soTien: 200000, hinhThuc: "CASH", nguoiThu: "toi" } })).status, 201);
   const r = await edit(w, FIELD, orderId, "Khách bớt người", 1);

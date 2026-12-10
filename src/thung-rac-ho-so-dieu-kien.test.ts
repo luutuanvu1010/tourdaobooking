@@ -149,6 +149,8 @@ test("chuyến chưa kết thúc (lái) và xe đang dùng (chủ xe là nhà xe
 
 test("tập hồ sơ: hồ sơ phụ đã gộp còn một đơn ĐÃ GIAO ⇒ hồ sơ chính không xoá được", async () => {
   const w = setup();
+  // ADR-0250 (bản 3) — dữ liệu: hồ sơ khách CUSTOMER đứng tên đơn được gắn loại «Khách lẻ» (LD_MUA_MOI) ⇒ đơn đối tác, «Khách đã trả đủ» cần mức của cấp người mua mới ⇒ gieo cấp đó.
+  w.gieoCapNguoiMuaMoi();
   const chinh = hoSo(w, pid(4), "Khách Chính");
   const phu = hoSo(w, pid(5), "Khách Phụ");
   const d = await lap(w, A, [svc("ZB1", inDays(0))], { bookerPartyId: phu });

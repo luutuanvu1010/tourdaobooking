@@ -69,6 +69,7 @@ const dong = (w: W, id: string) => w.q(`SELECT l.direction, i.fee_calc_source AS
     i.fee_override_reason AS lyDo, i.fee_override_by AS nguoi, i.fee_kind AS kind, i.quantity AS sl, i.unit_price AS gia, i.line_total AS tien, i.fee_source, i.fee_choice, i.fee_rule_id, i.fee_zone_code
   FROM order_item i JOIN ord_transfer_leg l ON l.id = i.transfer_leg_id WHERE i.order_id = ? AND i.line_kind = 'TRANSFER_FEE' ORDER BY l.direction DESC`, id).map((r: any) => ({ ...r }));
 const tienDon = (w: W, id: string) => ({ ...w.q("SELECT subtotal, total FROM orders WHERE id = ?", id)[0] });
+const tongDongDichVu = (w: W, id: string) => Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ? AND line_kind = 'SERVICE'", id)[0].n);
 const tongDong = (w: W, id: string) => Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ?", id)[0].n);
 const nhatKy = (w: W, id: string, action: string) => w.q("SELECT detail FROM audit_log WHERE order_id = ? AND action = ? ORDER BY created_at", id, action).map((r: any) => String(r.detail ?? "")).join(" | ");
 const changGuiLai = (l: any, extra: Record<string, unknown> = {}) => ({
@@ -80,11 +81,14 @@ const luu = (w: W, o: any, pax: Record<string, number>, legs: unknown[], as = SA
 
 test("GG-02 lập đơn khách lẻ: 2 người lớn + 1 em bé đi chung ⇒ GIA_GOC 50.000 × 2 = 100.000; bản chụp giá gốc, cấp trống; fee_source / fee_choice / mã mức / vùng trống; tạm tính = Σ dòng", async () => {
   const { w } = await setup();
-  const o = await lap(w, [svc({ adult: 2, infant: 1 }, [OUT()])]);
+  // ADR-0250: không còn đơn mới «khách lẻ không bên đặt» — người mua mới mang cấp của «Khách lẻ». Ý ca GG-02 là bên đặt KHÔNG có cấp ⇒ giá gốc, không giảm: bên đặt là đối tác
+  // không gắn cấp nào (hồ sơ tổ chức mức riêng của khung thử, `benDungDonCu`).
+  const o = await lap(w, [svc({ adult: 2, infant: 1 }, [OUT()])], { bookerPartyId: w.benDungDonCu() });
   assert.deepEqual(dong(w, o.id), [{ direction: "OUT", nguon: "GIA_GOC", goc: 50_000, giam: 0, cap: null, ct: null, tenCt: null, lyDo: null, nguoi: null, kind: "PER_PAX", sl: 2, gia: 50_000, tien: 100_000,
     fee_source: null, fee_choice: null, fee_rule_id: null, fee_zone_code: null }]);
-  assert.equal(tienDon(w, o.id).subtotal, 1_000_000 + 100_000);
-  assert.equal(tongDong(w, o.id), tienDon(w, o.id).subtotal);
+  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
+  assert.equal(tienDon(w, o.id).subtotal, 1_000_000);
+  assert.equal(tongDong(w, o.id), tienDon(w, o.id).subtotal + 100_000);
   assert.deepEqual(o.phiDuaDon.dong.map((d: any) => [d.nguon, d.lyDoDoi, d.tenChuongTrinh, d.unitPrice, d.lineTotal]), [["GIA_GOC", null, null, 50_000, 100_000]]);
   assert.equal(o.phiDuaDon.duKien, true);
   assert.match(nhatKy(w, o.id, "created"), /phí đưa đón chiều đi · Tour lặn biển: chưa có → 50\.000 ₫ × 2 \(giá gốc\)/);
@@ -105,7 +109,8 @@ test("GG-18 chiều về chỉ 1 người trong 2 người lớn, đại lý C3 
   const { w } = await setup();
   const o = await lap(w, [svc({ adult: 2 }, [OUT(), RET({ paxOverride: 1 })])], { bookerPartyId: KHACH_C3 });
   assert.deepEqual(dong(w, o.id).map((d: any) => [d.direction, d.sl, d.gia, d.tien]).sort(), [["OUT", 2, 30_000, 60_000], ["RETURN", 1, 30_000, 30_000]]);
-  assert.equal(tienDon(w, o.id).subtotal, 1_000_000 + 90_000);
+  // ADR-0251 (B4-R6): bên đặt là đại lý ⇒ phí 90.000 (đáp án GG-18, không đổi) không nằm trong tạm tính của khách.
+  assert.equal(tienDon(w, o.id).subtotal, 1_000_000);
 });
 
 test("ô giá gốc trống ⇒ KHÔNG dòng, `thieu` O_TRONG (không bao giờ 0 đồng); /status 409 transfer_fee_missing nêu tên dịch vụ; «Đổi phí» có lý do ⇒ xác nhận được", async () => {
@@ -150,8 +155,9 @@ test("đổi bên đặt trên NHÁP (PUT /booker) tính lại phí cùng lô: k
   assert.deepEqual(dong(w, o.id).map((d: any) => [d.gia, d.tien]), [[50_000, 100_000]]);
   const r = await ok(w.call("PUT", `/api/orders/${o.id}/booker`, { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: KHACH_C3, expectedUpdatedAt: o.updatedAt } }), 200, "đổi bên đặt");
   assert.deepEqual(dong(w, o.id).map((d: any) => [d.nguon, d.goc, d.giam, d.gia, d.tien]), [["GIA_GOC", 50_000, 20_000, 30_000, 60_000]]);
-  assert.equal(tienDon(w, o.id).subtotal, 1_000_000 + 60_000);
-  assert.equal(tongDong(w, o.id), tienDon(w, o.id).subtotal);
+  // ADR-0251 (B4-R6): bên đặt mới là đại lý ⇒ nháp theo luật mới — tạm tính = Σ dòng DỊCH VỤ (phí 60.000 ngoài tổng của khách).
+  assert.equal(tienDon(w, o.id).subtotal, 1_000_000);
+  assert.equal(tongDongDichVu(w, o.id), tienDon(w, o.id).subtotal);
   assert.match(nhatKy(w, o.id, "booker_changed"), /phí đưa đón chiều đi · Tour lặn biển: 50\.000 ₫ × 2 \(giá gốc\) → 30\.000 ₫ × 2 \(giá gốc\)/);
   assert.equal(r.json.order.phiDuaDon.dong[0].lineTotal, 60_000);
   // mốc cũ ⇒ 409, dòng phí không đổi (câu phí gác cùng mốc với câu đổi bên đặt)
@@ -159,7 +165,7 @@ test("đổi bên đặt trên NHÁP (PUT /booker) tính lại phí cùng lô: k
   const cu = await w.call("PUT", `/api/orders/${o.id}/booker`, { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: KHACH_C1, expectedUpdatedAt: o.updatedAt } });
   assert.equal(cu.status, 409, cu.text);
   assert.deepEqual(dong(w, o.id), truoc);
-  assert.equal(tienDon(w, o.id).subtotal, 1_060_000);
+  assert.equal(tienDon(w, o.id).subtotal, 1_000_000);
   await ok(xacNhan(w, o.id), 200, "xác nhận");
   await ok(w.call("PUT", `/api/orders/${o.id}/booker`, { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: KHACH_C1, expectedUpdatedAt: (await ok(w.call("GET", `/api/orders/${o.id}`, { as: SALES }), 200)).json.order.updatedAt } }), 200, "đổi bên đặt sau xác nhận");
   assert.deepEqual(dong(w, o.id).map((d: any) => [d.gia, d.tien]), [[30_000, 60_000]], "đơn đã xác nhận giữ phí đã chụp");
@@ -213,7 +219,7 @@ test("Đối tác Gửi đơn: ô Sheet có số ⇒ nhánh B (xác nhận thẳ
   const gb = await ok(w.call("POST", `/api/orders/${b.id}/gui-don`, { as: DT, body: {} }), 200, "gửi đơn nhánh B");
   assert.equal(gb.json.nhanh, "B");
   assert.deepEqual(dong(w, b.id).map((d: any) => [d.nguon, d.gia, d.tien]), [["GIA_GOC", 50_000, 100_000]]);
-  assert.equal(tienDon(w, b.id).total, 1_100_000);
+  assert.equal(tienDon(w, b.id).total, 1_000_000, "ADR-0251 (B4-R6): đơn của Đối tác ⇒ phí 100.000 ngoài tổng của khách");
   const a = await lap(w, [svc({ adult: 2 }, [OUT()], { catalogCode: "TOUR_TRONG" })], {}, DT);
   const ga = await ok(w.call("POST", `/api/orders/${a.id}/gui-don`, { as: DT, body: {} }), 201, "gửi đơn nhánh A");
   assert.equal(ga.json.nhanh, "A");

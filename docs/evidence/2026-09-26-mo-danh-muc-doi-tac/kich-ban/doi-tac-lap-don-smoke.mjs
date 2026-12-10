@@ -1,3 +1,4 @@
+// THAY BẰNG (9/12/2026): phần Bán hàng có công tắc «Đơn của» thay bằng docs/evidence/2026-12-09-mot-loai-khach/kich-ban/mot-loai-khach-smoke.mjs (ADR-0250 lát B, 9/12/2026). Hồ sơ có ngày, không chạy lại.
 // Kịch bản Chrome (bằng chứng giao diện) cho commit c8d3349 trên nhánh mo-danh-muc-doi-tac: tài khoản Đối tác (quyền PARTNER) lập đơn từ danh mục.
 //   - GET /api/catalog mở cho Đối tác (trước đây 403 → form hiện "Không tải được danh mục dịch vụ"). Từ ADR-0033 (2026-09-27) form đọc
 //     GET /api/catalog/for-order thay thế (route cho người lập đơn); GET /api/catalog về cổng office.

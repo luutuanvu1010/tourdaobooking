@@ -11,7 +11,7 @@
 // Ca đua (mục 10) chỉ chứng minh "không ai nhận 500, đúng một bên thắng, D1 chỉ có một thế hệ bản chụp" — `wrangler dev` cục bộ thường chạy hai yêu cầu nối đuôi, nên KHÔNG chứng minh
 // khoá `updated_at` của câu xác nhận (bài khung thử src/modules/orders/chup-xac-nhan.test.ts ghim khoá đó).
 import assert from "node:assert/strict";
-import { ACCOUNTS, FAKE_CATALOG, call, catalogService, ensureFakeCatalog, orderInput, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
+import { ACCOUNTS, FAKE_CATALOG, call, catalogService, donKhachLeCu, ensureFakeCatalog, orderInput, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const ACC = await session(ACCOUNTS.accountant);
@@ -172,9 +172,9 @@ assert.equal(tm.vanPhong.duKien, true);
 khopTyLe(tm.vanPhong, thanhTienDong(don2), 1500, "đơn nháp mới sau khi đổi bảng");
 console.log("✓ 5) Đóng mức đến hôm nay ⇒ 200 (lần hai cùng ngày 400); thêm mức riêng 15% cho đại lý; đơn đã xác nhận vẫn 10% (bản chụp, A-3); Thử tra ra bậc 3; đơn nháp mới dự kiến 15%");
 
-// ---- 6) Đơn khách lẻ (không bên đặt) xác nhận ⇒ không người hưởng
-const don3 = await lapDon();
-await xacNhan(don3.id);
+// ---- 6) Đơn khách lẻ (không bên đặt) xác nhận ⇒ không người hưởng. ADR-0250: đơn mới luôn có đối tác — «khách lẻ không bên đặt» chỉ còn là ĐƠN KIỂU CŨ, dựng bằng
+// `donKhachLeCu` (cùng thân với lapDon; Kế toán «Chụp bù» ⇒ bản chụp NONE như đơn xác nhận trước bản 3).
+const don3 = { id: await donKhachLeCu(A, ACC, { customerName: "Khách Đi Tour E2E", customerPhone: "0901 234 567", services: HAI_DONG() }) };
 tm = await thuongMai(A, don3.id);
 assert.equal(tm.vanPhong.nguoiHuong, null, "khách lẻ: nguoiHuong = null");
 // Không người hưởng (NONE) ⇒ hoa hồng 0, giá đại lý = thành tiền, không mức, không cờ thiếu (tinhDongDoiTac: NONE → 0; chỉ MISSING mới null).
@@ -210,22 +210,22 @@ const benDatTrenD1 = async (id) => (await sqlRows(`SELECT booker_party_id AS b F
   assert.equal(r.body.error.message, "Hồ sơ tổ chức này không phải đối tác được hưởng hoa hồng.");
   assert.equal(await benDatTrenD1(don1.id), DL2.id);
   assert.equal(await demChup(don1.id), 2 * don1.services.length, "400 ⇒ không bản chụp mới");
-  // (c) để trống ⇒ 200, bên đặt rỗng, chụp lại NONE (vế `? IS NULL` đúng)
+  // (c) để trống: ADR-0250 Đ3 — «Đổi khách» không còn lối bỏ gắn ⇒ 400 «Chọn đối tác cho đơn.», bên đặt và bản chụp giữ nguyên (trước bản 3: 200, chụp lại NONE)
   r = await doiBenDat(don1, null);
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.equal(r.body.order.bookerPartyId, null);
-  assert.equal(await benDatTrenD1(don1.id), null);
-  assert.ok((await banChup(don1.id)).every((x) => x.st === "NONE" && x.ben === null && x.source === "AUTO"), "bỏ bên đặt ⇒ bản chụp lại NONE");
-  assert.equal((await thuongMai(A, don1.id)).vanPhong.nguoiHuong, null);
+  assert.equal(r.status, 400, JSON.stringify(r.body));
+  assert.equal(r.body.error.message, "Chọn đối tác cho đơn.");
+  assert.equal(await benDatTrenD1(don1.id), DL2.id);
+  assert.equal(await demChup(don1.id), 2 * don1.services.length, "400 ⇒ không bản chụp mới");
+  assert.equal((await thuongMai(A, don1.id)).vanPhong.nguoiHuong?.ten, DL2.displayName);
   // (d) về lại đại lý đầu ⇒ chụp lại theo bảng HÔM NAY: mức riêng 15% (bậc 3), không phải 10% đã chụp lúc xác nhận
   r = await doiBenDat(don1, DL.id);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(await benDatTrenD1(don1.id), DL.id);
   assert.ok((await banChup(don1.id)).every((x) => x.st === "SET" && x.ben === DL.id && x.rule === MUC_RIENG.id && x.bp === 1500), "chụp lại theo bảng hôm nay");
   khopTyLe((await thuongMai(A, don1.id)).vanPhong, tt1, 1500, "sau khi đổi bên đặt về đại lý đầu");
-  assert.equal(await demNhatKy(don1.id, "order_terms_recaptured"), 3, "ba lần đổi bên đặt thật ⇒ ba dòng nhật ký chụp lại");
+  assert.equal(await demNhatKy(don1.id, "order_terms_recaptured"), 2, "hai lần đổi bên đặt thật (để trống nay 400) ⇒ hai dòng nhật ký chụp lại");
 }
-console.log("✓ 7) Đổi bên đặt sau xác nhận qua route thật: đại lý khác ⇒ 200, cột bên đặt đúng, bản chụp mới trỏ bản cũ; tổ chức không hưởng ⇒ 400 đúng câu, không đổi gì; để trống ⇒ 200, NONE; về lại đại lý ⇒ chụp theo bảng hôm nay (15%)");
+console.log("✓ 7) Đổi bên đặt sau xác nhận qua route thật: đại lý khác ⇒ 200, cột bên đặt đúng, bản chụp mới trỏ bản cũ; tổ chức không hưởng ⇒ 400 đúng câu, không đổi gì; để trống ⇒ 400 (ADR-0250); về lại đại lý ⇒ chụp theo bảng hôm nay (15%)");
 
 // ---- 8) Ghi mức tay rồi đổi bên đặt (Review Focus): mức tay BỊ bản chụp tự động đè (đặc tả §5: "chụp lại MỌI dòng theo bên đặt mới") — khoá bằng assert hành vi hiện tại
 // (chủ quyết «Chưa đổi, ghi nợ» 2026-10-12)

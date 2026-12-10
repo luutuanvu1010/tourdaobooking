@@ -853,11 +853,12 @@ export async function gieoHoSoSeXoa(w, cookie, nen, ghe) {
   await goi(w, "POST", `/api/orders/${donBenDat}/xoa`, TQ, { lyDo: "Nhập trùng đơn, xoá thử" }, [200], "xoá đơn thường của TC");
   // (r) Task 6 phần 2 (ruling 31 — sổ tiền giữ tên): TK lập, xác nhận một đơn rồi KHAI khách chuyển khoản cho công ty (Kế toán chưa đối chiếu); Toàn quyền xoá đơn (đơn có tiền —
   // ADR-0165 Đ3: dòng sổ giữ, kèm «Đơn đã xoá») ⇒ TK không còn đơn sống, không số dư. «Chờ xác nhận» của Sổ công nợ nêu tên người khai TK ở S1 và S2.
-  const donKhai = (await goi(w, "POST", "/api/orders", TK.id, {
+  // ADR-0250 (bản 3): «Công ty thu» chuyển khoản chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác chỉ thu hộ tiền mặt) ⇒ TK lập nháp qua route rồi dựng đơn cũ đã xác nhận
+  // (w.donKhachLeCu — không qua lô xác nhận thật: không dòng nhật ký `confirmed`; Kế toán «Chụp bù» ⇒ bản chụp NONE như đơn khách lẻ cũ).
+  const donKhai = await w.donKhachLeCu({ as: TK.id, keToan: ghe.ACCOUNTING.id, body: {
     customerName: "Khách Chuyển Khoản", customerPhone: "0652846394",
     services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZB1", pax: { adult: 1, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 300000 }, departDate: ngayVn(2), legs: [] }],
-  }, [201], "TK lập đơn khai chuyển khoản")).json.order.id;
-  await goi(w, "POST", `/api/orders/${donKhai}/status`, TK.id, { status: "confirmed" }, [200], "TK xác nhận đơn khai chuyển khoản");
+  } });
   await goi(w, "POST", `/api/orders/${donKhai}/payments`, TK.id, { soTien: 300_000, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty" }, [201], "TK khai khách chuyển khoản cho công ty");
   await goi(w, "POST", `/api/orders/${donKhai}/xoa`, TQ, { lyDo: "Nhập trùng đơn, xoá thử" }, [200], "xoá đơn khai chuyển khoản");
   // (s) Task 6 phần 2 (ruling 31 — dòng lịch sử / sổ tiền giữ tên người đã xoá). Chèn thẳng đúng hình dòng của lệnh thật khi lệnh đó cần quyền TK không có:

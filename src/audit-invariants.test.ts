@@ -18,6 +18,7 @@ import { gieoMocXep } from "../tests/audit/gieo-vc.mjs";
 import { gieoLyDoHuy } from "../tests/audit/huy-don.mjs";
 import { gieoDongTienKhop } from "../tests/audit/dong-tien.mjs";
 import { gieoBanChup } from "../tests/audit/gieo-ban-chup.mjs";
+import { CAU_GIEO_CAP_NGUOI_MUA_MOI } from "../tests/audit/gieo-cap-mua-moi.mjs";
 
 interface Check {
   code: string;
@@ -175,6 +176,8 @@ test("dữ liệu khoẻ: MỌI kiểm (N1 và dispatch) chạy được trên s
   const db = build();
   // ADR-0185 Đ3: tài khoản lai kiểu cũ s-lai (giữ Đối tác, hồ sơ không còn vai trò đối tác) ĐÚNG là vi phạm R-LC-1c — dữ liệu khoẻ là dữ liệu đã soát: đóng dòng Đối tác.
   db.exec("UPDATE stf_permission SET valid_to_at = valid_from_at WHERE staff_id = 's-lai' AND permission_type_code = 'PARTNER'");
+  // ADR-0250 Đ1 (R-PRC-MM1): dữ liệu khoẻ có cấp và mức «mọi dịch vụ» cho loại «Khách lẻ» — như runbook (Kế toán gán ngay sau khi áp 0225); cùng câu gieo với khung thử và e2e.
+  db.exec(CAU_GIEO_CAP_NGUOI_MUA_MOI);
   withHandler(db, "pty-s-an", "o-1");
   withHandler(db, "pty-s-admin", "o-2");
   assert.deepEqual(CHECKS.map((c) => [c.code, c.what, violations(db, c)]).filter((r) => r[2] !== 0), []);
@@ -5028,21 +5031,26 @@ test("R-KY-2: các tháng đã khoá liền nhau (kể cả qua năm) → 0; có
 // biểu thức chính quy `isCompoundStatementStart` / `isCompoundStatementEnd`: mô phỏng có thể lệch khi wrangler đổi; hàm thật thì bài luôn kiểm đúng cái wrangler sẽ làm.
 // ---------------------------------------------------------------------------------------------------------------------
 test("tách câu của wrangler: chuỗi `--command` mà script gửi tách ra ĐÚNG bằng số kiểm, từng câu nguyên vẹn (không ` CASE … END)` / ` BEGIN … END)` nuốt dấu ;)", async () => {
-  // Dựng lại ĐÚNG cách script nối câu — và khoá để script không đổi cách nối mà bài không hay.
-  const GHEP = 'CHECKS.map(({ sql }) => `${sql.replace(/\\s+/g, " ").trim()};`).join(" ")';
+  // Dựng lại ĐÚNG cách script nối câu (từ 10/12/2026: nhiều lượt — scripts/audit-luot.mjs) — và khoá để script không đổi cách nối mà bài không hay.
+  const GHEP = '"--command", ds.map((i) => cauLenh(sqls[i])).join(" ")';
   const script = readFileSync(new URL("../scripts/audit-invariants.mjs", import.meta.url), "utf8");
-  assert.ok(script.includes(`"--command", ${GHEP}`), "script phải nối câu đúng cách bài này dựng lại — đổi cách nối thì sửa cả bài này");
-  const chuoi = CHECKS.map(({ sql }) => `${sql.replace(/\s+/g, " ").trim()};`).join(" ");
+  assert.ok(script.includes(GHEP), "script phải nối câu đúng cách bài này dựng lại — đổi cách nối thì sửa cả bài này");
+  const L = (await import(new URL("../scripts/audit-luot.mjs", import.meta.url).href)) as { cauLenh: (sql: string) => string; chiaLuot: (sqls: string[], tienTo: string[]) => number[][] };
+  const sqls = CHECKS.map(({ sql }) => sql);
+  const luot = L.chiaLuot(sqls, ["d1", "execute", "tourdao-sales-db", "--local", "--json", "--persist-to", "/tmp/tourdao-e2e-XXXXXX"]);
 
   const { unstable_splitSqlQuery: tach } = (await import("wrangler")) as unknown as { unstable_splitSqlQuery: (sql: string) => string[] };
   assert.equal(typeof tach, "function", "wrangler phải xuất hàm tách câu (unstable_splitSqlQuery) — nếu đổi tên thì cập nhật bài này");
-  const cau = tach(chuoi);
-  if (cau.length !== CHECKS.length) {
-    // chỉ ra kiểm đầu tiên bị nuốt dấu ; : câu tách ra thứ i không còn là câu kiểm thứ i
-    const lech = cau.findIndex((c, i) => c !== CHECKS[i]!.sql.replace(/\s+/g, " ").trim());
-    assert.fail(`wrangler tách ${cau.length} câu, phải đúng ${CHECKS.length} (một câu kiểm một kết quả); lệch đầu tiên ở kiểm ${CHECKS[lech]?.code ?? "?"} — kiểm tra ' CASE ' / ' BEGIN ' mà phần đóng là 'END)' (viết 'END )' hoặc bỏ CASE)`);
+  for (const ds of luot) {
+    const cau = tach(ds.map((i) => L.cauLenh(sqls[i])).join(" "));
+    if (cau.length !== ds.length) {
+      // chỉ ra kiểm đầu tiên bị nuốt dấu ; : câu tách ra thứ k không còn là câu kiểm thứ ds[k]
+      const lech = cau.findIndex((c, k) => c !== sqls[ds[k]!]!.replace(/\s+/g, " ").trim());
+      assert.fail(`wrangler tách ${cau.length} câu, phải đúng ${ds.length} (một câu kiểm một kết quả); lệch đầu tiên ở kiểm ${CHECKS[ds[lech] ?? -1]?.code ?? "?"} — kiểm tra ' CASE ' / ' BEGIN ' mà phần đóng là 'END)' (viết 'END )' hoặc bỏ CASE)`);
+    }
+    ds.forEach((i, k) => assert.equal(cau[k], sqls[i]!.replace(/\s+/g, " ").trim(), `câu tách thứ ${i} (${CHECKS[i]!.code}) phải là nguyên câu kiểm`));
   }
-  CHECKS.forEach((c, i) => assert.equal(cau[i], c.sql.replace(/\s+/g, " ").trim(), `câu tách thứ ${i} (${c.code}) phải là nguyên câu kiểm`));
+  assert.equal(luot.flat().length, CHECKS.length);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -5955,8 +5963,56 @@ test("R-DK-7 (ADR-0212 Đ1 mục 5 c): chính sách đăng ký hiện hành ch�
   db.prepare("UPDATE dk_policy SET open_role_codes = ''").run();
   assert.equal(violations(db, c), 0, "chưa mở loại nào");
   db.prepare("UPDATE dk_policy SET open_role_codes = 'GUIDE_FREELANCE'").run();
-  db.prepare("INSERT INTO dk_policy SELECT 'tuong-lai', registration_open, 'MA_LA', code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, 'ROLE,CALLED', '2999-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by, form_required_fields FROM dk_policy LIMIT 1").run();
+  db.prepare("INSERT INTO dk_policy SELECT 'tuong-lai', registration_open, 'MA_LA', code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, 'ROLE,CALLED', '2999-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by, form_required_fields, auto_open FROM dk_policy LIMIT 1").run(); // auto_open: cột thêm ở 0228 (ADR-0257), nằm cuối bảng
   assert.equal(violations(db, c), 0, "dòng có mốc ở tương lai chưa hiện hành");
+});
+
+// ---- R-DK-9 (ADR-0257 Đ5.5; Task 4 của kế hoạch 2026-12-10): không đơn nào thành trả sau hoặc mang «Trả lúc check-in» vào lúc bên đặt đang chờ hậu kiểm. So MỐC đơn thành trả sau
+// (lúc xác nhận; lúc đổi bên đặt ghi ở nhật ký `booker_changed` nếu sau đó) với khoảng dấu SET → CLEAR — không so lúc lập. Bên đặt còn dấu tới nay ⇒ mọi đơn như vậy đều sai.
+// Dựng dữ liệu sai cần gỡ hai trigger `orders_cho_hau_kiem_*` (lưới cơ sở dữ liệu 0228).
+test("R-DK-9 (ADR-0257 Đ5.5): đơn trả sau / «Trả lúc check-in» xác nhận (hoặc đổi sang bên đặt) trong khoảng chờ hậu kiểm → vi phạm; trước dấu, sau «Đạt», nháp, Thanh toán ngay → 0", () => {
+  const c = one("R-DK-9");
+  assert.equal(c.level, "fail");
+  const db = build();
+  assert.equal(violations(db, c), 0, "CSDL khoẻ");
+  db.exec("DROP TRIGGER orders_cho_hau_kiem_ins; DROP TRIGGER orders_cho_hau_kiem_upd;");
+  const T0 = "2026-09-21T00:30:00.000Z";
+  for (const p of ["pty-hk-cho", "pty-hk-dat", "pty-hk-thuong"]) {
+    db.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'PERSON', ?, 1, ?, ?)").run(p, p, T0, T0);
+  }
+  const dau = (party: string, kind: "SET" | "CLEAR", at: string, clears: string | null = null) =>
+    db.prepare("INSERT INTO pty_post_review_mark (id, party_id, kind, clears_id, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, 'x', ?, 'x')")
+      .run(`m-${party}-${kind}`, party, kind, clears, at, at);
+  dau("pty-hk-cho", "SET", T1); // còn chờ tới nay
+  dau("pty-hk-dat", "SET", T1);
+  dau("pty-hk-dat", "CLEAR", T3, "m-pty-hk-dat-SET"); // «Đạt» lúc T3
+  let n = 0;
+  const don = (ben: string, o: { kieu?: "CREDIT" | "PREPAID"; checkin?: boolean; xacNhan?: string | null }) => {
+    const id = `o-hk-${++n}`;
+    db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, payment_term, booker_party_id, created_at, updated_at)
+      VALUES (?, ?, 's-an', 'draft', 'K', '0900000009', 100000, 100000, 100000, ?, ?, ?, ?)`).run(id, `TD-HK-${n}`, o.kieu ?? "PREPAID", ben, T0, T0);
+    db.prepare("INSERT INTO order_service (id, order_id, catalog_code, name, unit, pax_adult, depart_date) VALUES (?, ?, NULL, 'Tour', 'perPax', 1, '2026-12-20')").run(`${id}-sv`, id);
+    db.prepare("INSERT INTO order_item (id, order_id, service_id, description, quantity, unit_price, line_total) VALUES (?, ?, ?, 'Người lớn', 1, 100000, 100000)").run(`${id}-it`, id, `${id}-sv`);
+    if (o.checkin) db.prepare("INSERT INTO ord_checkin_payment (id, order_id, enabled, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, ?, 1, ?, ?, 's-an', ?, 's-an')").run(`ck-${id}`, id, T0, T0, T0);
+    if (o.xacNhan) db.prepare("UPDATE orders SET status = 'confirmed', confirmed_at = ?, updated_at = ? WHERE id = ?").run(o.xacNhan, o.xacNhan, id);
+    return id;
+  };
+  db.exec("DROP TRIGGER IF EXISTS orders_checkin_service_allowed"); // dấu «Trả lúc check-in» theo dịch vụ (ADR-0237) không phải việc của bài này
+  don("pty-hk-cho", { kieu: "CREDIT" }); // nháp: không xét
+  don("pty-hk-cho", { xacNhan: T2 }); // Thanh toán ngay: không xét
+  don("pty-hk-dat", { kieu: "CREDIT", xacNhan: T4 }); // sau «Đạt»
+  don("pty-hk-thuong", { kieu: "CREDIT", xacNhan: T2 }); // bên không dấu
+  const cuaDat = don("pty-hk-dat", { kieu: "CREDIT", xacNhan: T0 }); // xác nhận TRƯỚC dấu (dời sang sau «Đạt», không nhật ký đổi bên): không xét
+  assert.equal(violations(db, c), 0, "nháp, Thanh toán ngay, sau «Đạt», bên không dấu, xác nhận trước dấu");
+  don("pty-hk-cho", { kieu: "CREDIT", xacNhan: T2 });
+  assert.equal(violations(db, c), 1, "trả sau xác nhận lúc bên đặt đang chờ");
+  don("pty-hk-dat", { checkin: true, xacNhan: T2 });
+  assert.equal(violations(db, c), 2, "«Trả lúc check-in» xác nhận TRONG khoảng chờ — vẫn sai dù sau đó đã «Đạt»");
+  don("pty-hk-cho", { kieu: "CREDIT", xacNhan: T0 });
+  assert.equal(violations(db, c), 3, "bên đặt còn chờ tới nay: đơn trả sau đứng tên nó là sai, dù xác nhận trước dấu (dời sang bằng gộp)");
+  // Đổi bên đặt (nhật ký `booker_changed`) vào trong khoảng chờ: mốc là lúc đổi, không phải lúc xác nhận.
+  db.prepare("INSERT INTO audit_log (id, order_id, staff_id, action, created_at) VALUES ('a-hk-doi', ?, 's-an', 'booker_changed', ?)").run(cuaDat, T2);
+  assert.equal(violations(db, c), 4, "đổi sang bên đặt lúc đang chờ (rồi «Đạt»)");
 });
 
 // ---- ADR-0213 Đ2.4, Đ2.6, Đ2.8, Đ9 (mốc B1 đợt 2, Task 9): liên kết người quản lý / thành viên của tổ chức. Lưới cho SQL gõ tay, trigger bị gỡ, và trạng thái
@@ -6255,13 +6311,39 @@ test("R-VH-XOA-4 (CẢNH BÁO): chặng còn mở của đơn tạo SAU lúc đ�
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Trần độ dài lệnh (người kiểm độc lập 08/12/2026): scripts/audit-invariants.mjs ghép MỌI câu kiểm vào MỘT đối số `--command` của wrangler. Linux (máy kiểm GitHub) giới hạn một
-// đối số ở 131.072 byte; vượt thì lệnh không chạy được (thoát 2) và bước kiểm cuối của e2e đỏ mà không nói vì sao. macOS không có trần này nên máy của chủ dự án không báo trước.
-test("lệnh kiểm dữ liệu: mọi câu ghép lại còn cách trần 131.072 byte một đối số của Linux ít nhất 5.000 byte", () => {
+// Trần độ dài lệnh (người kiểm độc lập 08/12/2026; lần nhập 3.88 đỏ 10/12/2026): `npx` chạy `sh -c "<cả dòng lệnh>"` với mỗi dấu ' thoát thành '\'' — Linux (máy kiểm GitHub)
+// giới hạn MỘT chuỗi đối số ở 131.072 byte tính cả NUL; vượt thì wrangler không chạy (E2BIG, thoát 2) mà máy của chủ (macOS, không có trần này) không báo trước.
+// Bài cũ chỉ đo SQL thô nên lọt (124.669 ≤ 126.072 trong khi chuỗi sh thật là 131.533). Nay scripts/audit-invariants.mjs chia CHECKS thành nhiều lượt theo độ dài THẬT (scripts/audit-luot.mjs).
+const LUOT = (await import(new URL("../scripts/audit-luot.mjs", import.meta.url).href)) as {
+  TRAN_LINUX: number; NGAN_SACH_LUOT: number; thoatSh: (a: string) => string; doDaiChuoiSh: (lenh: string, args: string[]) => number;
+  chiaLuot: (sqls: string[], tienTo: string[], nganSach?: number) => number[][]; cauLenh: (sql: string) => string;
+};
+const TIEN_TO_E2E = ["d1", "execute", "tourdao-sales-db", "--local", "--json", "--persist-to", "/tmp/tourdao-e2e-XXXXXX"];
+
+test("lệnh kiểm dữ liệu: phép đo chuỗi sh thật — cách thoát nháy giống npm, và dạng MỘT lượt của danh sách hiện nay đã VƯỢT trần Linux", () => {
+  assert.equal(LUOT.thoatSh("abc"), "abc");
+  assert.equal(LUOT.thoatSh("a b"), "'a b'");
+  assert.equal(LUOT.thoatSh("x = 'A'"), "'x = '\\''A'\\'");
+  assert.equal(LUOT.thoatSh("'"), "\\'");
+  const daiMotLuot = LUOT.doDaiChuoiSh("wrangler", [...TIEN_TO_E2E, "--command", CHECKS.map(({ sql }) => LUOT.cauLenh(sql)).join(" ")]);
+  assert.ok(daiMotLuot > LUOT.TRAN_LINUX, `dạng một lượt dài ${daiMotLuot} byte: phép đo phải thấy nó vượt trần ${LUOT.TRAN_LINUX} (đo 10/12/2026: 131.533)`);
+});
+
+test("lệnh kiểm dữ liệu: mỗi lượt gọi wrangler ≤ ngân sách 65.536 byte (nửa trần Linux), đủ mọi câu, đúng thứ tự CHECKS", () => {
   const script = readFileSync(new URL("../scripts/audit-invariants.mjs", import.meta.url), "utf8");
-  assert.ok(script.includes('CHECKS.map(({ sql }) => `${sql.replace(/\\s+/g, " ").trim()};`).join(" ")'), "script đã đổi cách ghép lệnh: sửa phép đo của bài này cho khớp");
-  const byte = Buffer.byteLength(CHECKS.map(({ sql }) => `${sql.replace(/\s+/g, " ").trim()};`).join(" "), "utf8");
-  assert.ok(byte <= 131072 - 5000, `lệnh ghép đã dài ${byte} byte (trần Linux 131.072). TRƯỚC khi thêm câu kiểm: sửa scripts/audit-invariants.mjs chia CHECKS thành vài lượt gọi wrangler, rồi đổi bài này theo.`);
+  assert.match(script, /chiaLuot\(/, "script phải chia lượt bằng chiaLuot của scripts/audit-luot.mjs");
+  assert.ok(LUOT.NGAN_SACH_LUOT <= LUOT.TRAN_LINUX / 2, "ngân sách một lượt phải chừa ít nhất một nửa trần cho câu kiểm thêm sau này");
+  // Đường --persist-to dài cỡ đường tạm của macOS: lượt phải vẫn vừa.
+  const tienTo = [...TIEN_TO_E2E.slice(0, -1), "/private/var/folders/xx/yyyyyyyyyyyyyyyyyyyyyyyyyyyy/T/tourdao-e2e-XXXXXX/rat/dai"];
+  const sqls = CHECKS.map(({ sql }) => sql);
+  const luot = LUOT.chiaLuot(sqls, tienTo);
+  assert.ok(luot.length >= 2);
+  assert.deepEqual(luot.flat(), sqls.map((_, i) => i), "ghép các lượt lại phải đúng thứ tự và đủ CHECKS");
+  for (const ds of luot) {
+    const dai = LUOT.doDaiChuoiSh("wrangler", [...tienTo, "--command", ds.map((i) => LUOT.cauLenh(sqls[i])).join(" ")]);
+    assert.ok(dai <= LUOT.NGAN_SACH_LUOT, `một lượt dài ${dai} byte > ngân sách ${LUOT.NGAN_SACH_LUOT}`);
+  }
+  assert.throws(() => LUOT.chiaLuot(["SELECT '" + "x".repeat(70000) + "'"], tienTo), /một câu kiểm/, "một câu một mình đã vượt ngân sách thì phải báo, không gửi");
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -6280,6 +6362,100 @@ test("R-TIEN-1: giá dịch vụ số lẻ có từ trước migration 0202 là 
   db.exec("DROP TRIGGER catalog_item_money_integer_insert"); // dựng dòng «có từ trước migration»
   dv("TIEN-LE", 450000.5);
   assert.deepEqual(ks.filter((c) => violations(db, c) !== 0).map((c) => c.what), ["tiền là số nguyên đồng: catalog_item (price_adult, price_child, price_senior, price_infant)"]);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// ADR-0250 Đ4, Đ6, Đ1 (kế hoạch bản 3, Task 8): ba luật kiểm dữ liệu mới. R-ORD-BD1 (lỗi): đơn xác nhận TỪ mốc `ord_audit_cutoff` 'R-ORD-BD1' (gieo ở 0225) mà dấu «đơn đối tác»
+// khác 1 hoặc không có bên đặt; thiếu mốc cũng tính lỗi. R-PTY-SDT1 (cảnh báo): hai hồ sơ cá nhân đang dùng, chưa gộp, không ở Thùng rác, cùng số chính đang mở (ADR-0098 Đ6).
+// R-PRC-MM1 (cảnh báo): loại «Khách lẻ» chưa gán cấp hôm nay, hoặc cấp của nó không có mức phạm vi «mọi dịch vụ» đang hiệu lực (cùng điều kiện với cờ `nhacNguoiMuaMoi` của màn Cấp độ đại lý).
+// ---------------------------------------------------------------------------------------------------------------------
+test("R-ORD-BD1 (ADR-0250 Đ4): đơn xác nhận từ mốc mà dấu khác 1 hoặc không bên đặt → đếm; đơn trước mốc, đơn nháp, đơn đúng → không; thiếu mốc → 1", () => {
+  const c = one("R-ORD-BD1");
+  assert.equal(c.level, "fail");
+  const db = build();
+  assert.equal(violations(db, c), 0, "dữ liệu khoẻ");
+  db.exec(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-bd', 'PERSON', 'Bên Đặt', 1, '${T1}', '${T1}')`);
+  const sau = new Date(Date.now() + 3600e3).toISOString();
+  const don = (id: string, status: string, luc: string | null, ben: string | null, dau: number | null) =>
+    db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, booker_party_id, booker_partner_snapshot, confirmed_at, created_at, updated_at)
+      VALUES (?, ?, 's-an', ?, 'K', '0900000009', ?, ?, ?, ?, ?)`).run(id, `TD-${id}`, status, ben, dau, luc, luc ?? T1, luc ?? T1);
+  don("bd-dung", "confirmed", sau, "pty-bd", 1);
+  don("bd-nhap", "draft", null, null, null);
+  don("bd-cu", "confirmed", "2026-01-01T00:00:00.000Z", null, 0); // trước mốc: đơn khách lẻ kiểu cũ hợp lệ
+  assert.equal(violations(db, c), 0, "đơn đúng, nháp, đơn trước mốc không đếm");
+  don("bd-dau0", "confirmed", sau, "pty-bd", 0);
+  don("bd-khong-ben", "cancelled", sau, null, 1);
+  assert.equal(violations(db, c), 2, "dấu 0, và không bên đặt (kể cả đơn đã huỷ sau xác nhận)");
+  db.exec("DROP TRIGGER ord_audit_cutoff_no_delete"); // dựng dữ liệu «mốc bị mất» (trigger chỉ-thêm chặn trước)
+  db.exec("DELETE FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1'");
+  assert.ok(violations(db, c) >= 1, "thiếu mốc ⇒ lỗi, không im lặng xanh");
+});
+
+test("R-PTY-SDT1 (ADR-0250 Đ6): hai hồ sơ cá nhân đang dùng cùng số chính → đếm một số; đã gộp / đã ngưng / số đã đóng / số phụ → không", () => {
+  const c = one("R-PTY-SDT1");
+  assert.equal(c.level, "warn");
+  const db = build();
+  const base = violations(db, c);
+  const hs = (id: string, active = 1, gop: string | null = null) => {
+    db.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, merged_into_id, created_at, updated_at) VALUES (?, 'PERSON', ?, ?, ?, ?, ?)").run(id, id, active, gop, T1, T1);
+  };
+  const so = (id: string, partyId: string, chinh = 1, dong: string | null = null) =>
+    db.prepare(`INSERT INTO pty_contact_point (id, party_id, contact_kind_code, value, value_normalized, is_primary, valid_from_date, valid_to_date, created_at, updated_at)
+      VALUES (?, ?, 'PHONE', '0905777000', '0905777000', ?, '2026-01-01', ?, ?, ?)`).run(id, partyId, chinh, dong, T1, T1);
+  hs("sdt-a"); so("c-a", "sdt-a");
+  hs("sdt-b"); so("c-b", "sdt-b", 0); // số phụ
+  hs("sdt-gop"); so("c-gop", "sdt-gop");
+  db.prepare("UPDATE pty_party SET merged_into_id = 'sdt-a', active = 0, merged_at = ? WHERE id = 'sdt-gop'").run(T2); // gộp hợp lệ: kèm ngưng dùng và mốc gộp
+  hs("sdt-ngung", 0); so("c-ngung", "sdt-ngung");
+  hs("sdt-dong"); so("c-dong", "sdt-dong", 1, "2026-02-01");
+  assert.equal(violations(db, c), base, "chỉ một hồ sơ đang dùng mang số chính này");
+  hs("sdt-c"); so("c-c", "sdt-c");
+  assert.equal(violations(db, c), base + 1, "hai hồ sơ đang dùng cùng số chính");
+});
+
+test("R-ORD-BD2 (ADR-0251 + ADR-0250 Đ4; B3-R23): đơn có phí > 0, dấu phí bên đặt trả = 1 mà dấu đơn đối tác khác 1 → đếm; hai dấu cùng 1, dấu phí 0, đơn dấu 1 không phí → không", () => {
+  const c = one("R-ORD-BD2");
+  assert.equal(c.level, "fail");
+  const db = build();
+  assert.equal(violations(db, c), 0, "dữ liệu khoẻ");
+  // Dựng đơn đã xác nhận kèm dòng phí bằng SQL thẳng: gỡ hai khoá «đơn rời nháp không thêm dòng» (chỉ trong CSDL thử của bài này).
+  db.exec("DROP TRIGGER order_service_frozen_insert; DROP TRIGGER order_item_frozen_insert");
+  db.exec(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-bd2', 'PERSON', 'Bên Đặt', 1, '${T1}', '${T1}')`);
+  const don = (id: string, phi: number | null, doiTac: number | null, tienPhi: number) => {
+    db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, booker_party_id, booker_partner_snapshot, transfer_fee_on_booker, confirmed_at, created_at, updated_at)
+      VALUES (?, ?, 's-an', 'confirmed', 'K', '0900000009', 'pty-bd2', ?, ?, ?, ?, ?)`).run(id, `TD-${id}`, doiTac, phi, T1, T1, T1);
+    if (tienPhi === 0) return;
+    db.prepare("INSERT INTO order_service (id, order_id, sort_order, catalog_code, name, unit, pax_adult) VALUES (?, ?, 0, 'S1', 'Tour', 'perPax', 1)").run(`${id}-sv`, id);
+    db.prepare(`INSERT INTO ord_transfer_leg (id, order_id, order_service_id, direction, pickup_date, pickup_place, created_at, updated_at) VALUES (?, ?, ?, 'OUT', '2026-12-10', 'KS A', ?, ?)`)
+      .run(`${id}-l`, id, `${id}-sv`, T1, T1);
+    db.prepare(`INSERT INTO order_item (id, order_id, description, quantity, unit_price, line_total, line_kind, transfer_leg_id, fee_kind, fee_source, fee_choice)
+      VALUES (?, ?, 'Phí đưa đón', 1, ?, ?, 'TRANSFER_FEE', ?, 'PER_PAX', 'CHON', 'SO_KHAC')`).run(`${id}-f`, id, tienPhi, tienPhi, `${id}-l`);
+  };
+  don("bd2-dung", 1, 1, 50_000);
+  don("bd2-cu", 0, 0, 50_000);
+  don("bd2-phi0", 0, 1, 50_000);
+  don("bd2-khong-phi", 1, 0, 0); // B4-R10: đơn dấu 1 không phí đổi sang bên đặt không phải đối tác ở bản 3.87 — không lệch tiền
+  assert.equal(violations(db, c), 0, "hai dấu cùng 1; dấu phí 0; đơn dấu 1 không có phí");
+  don("bd2-lech", 1, 0, 50_000);
+  don("bd2-trong", 1, null, 50_000);
+  assert.equal(violations(db, c), 2, "có phí, dấu phí 1 mà dấu đối tác 0 hoặc trống");
+});
+
+test("R-PRC-MM1 (ADR-0250 Đ1): «Khách lẻ» chưa gán cấp → 1; gán cấp chưa có mức «mọi dịch vụ» → 1; có mức «mọi dịch vụ» đang hiệu lực → 0; mức đã đóng → 1", () => {
+  const c = one("R-PRC-MM1");
+  assert.equal(c.level, "warn");
+  const db = build();
+  assert.equal(violations(db, c), 1, "migration không gieo cấp");
+  db.exec(`INSERT INTO prc_rate_tier (code, name, name_key, created_at, updated_at) VALUES ('MT_MUAMOI', 'Cấp sáu', 'cap sau', '${T1}', '${T1}')`);
+  db.exec(`INSERT INTO prc_role_tier (id, role_type_code, tier_code, valid_from_date, created_at, updated_at) VALUES ('g-mm', 'LD_MUA_MOI', 'MT_MUAMOI', '2020-01-01', '${T1}', '${T1}')`);
+  assert.equal(violations(db, c), 1, "có cấp nhưng chưa có mức");
+  db.exec(`INSERT INTO prc_commission_rule (id, target_tier_code, scope, catalog_code, group_code, kind, rate_bp, valid_from_date, created_at, updated_at)
+    VALUES ('m-dv', 'MT_MUAMOI', 'SERVICE', 'ZH1', NULL, 'RATE', 500, '2020-01-01', '${T1}', '${T1}')`);
+  assert.equal(violations(db, c), 1, "mức theo một dịch vụ không đủ");
+  db.exec(`INSERT INTO prc_commission_rule (id, target_tier_code, scope, kind, rate_bp, valid_from_date, created_at, updated_at) VALUES ('m-all', 'MT_MUAMOI', 'ALL', 'RATE', 0, '2020-01-01', '${T1}', '${T1}')`);
+  assert.equal(violations(db, c), 0, "mức 0 % «mọi dịch vụ» cũng là một mức");
+  db.exec(`UPDATE prc_commission_rule SET valid_to_date = '2021-01-01' WHERE id = 'm-all'`);
+  assert.equal(violations(db, c), 1, "mức đã đóng");
 });
 
 test("R-ORD-18w (ADR-0253 Đ2.8): đơn mở có dịch vụ danh mục mà điểm đến hiện tại của dịch vụ khác điểm đến của đơn → đếm (đúng một đơn); dòng nhập tay, đơn huỷ, đơn khớp → 0; mức warn (không đỏ kể cả --strict)", () => {

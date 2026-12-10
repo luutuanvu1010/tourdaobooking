@@ -50,15 +50,15 @@ test("ca Đổi khách: đơn đã xác nhận của Đối tác kiểu cũ (kh�
   assert.deepEqual(taiKhoan(), [LAI, DT_CU].sort(), "Đối tác kiểu cũ và tài khoản lai kiểu cũ hiện; Đối tác có vai trò (PARTNER của khung) không");
 
   // Dữ liệu trước ADR-0185: Đối tác kiểu cũ lập nháp (bên đặt trống), văn phòng xác nhận thay (khung thử Task 3) ⇒ bản chụp «không người hưởng».
+  // ADR-0250 (bản 3): nháp không bên đặt không còn xác nhận được qua route — dựng đơn kiểu cũ bằng xacNhanKhachLeCu (xác nhận bằng SQL, Toàn quyền «Chụp bù» ⇒ NONE).
   const o = await lap(w, DT_CU, [svc("ZB1", inDays(3))]);
-  const x = await w.xacNhanDonCu(o.id, DT_CU, A);
-  assert.equal(x.status, 200, x.text);
+  await w.xacNhanKhachLeCu(o.id, SUP);
   const cu = hienHanh(o.id);
   assert.ok(cu.length > 0 && cu.every((r) => r.commission_status === "NONE" && r.beneficiary_party_id === null), JSON.stringify(cu));
   // Đối chứng: nháp khác của DT_CU (chưa xác nhận) và đơn khách lẻ của văn phòng (A tự lập, đã xác nhận, cũng «không người hưởng») không vào danh sách.
   await lap(w, DT_CU, [svc("ZB1", inDays(4))]);
   const vp = await lap(w, A, [svc("ZB1", inDays(3))]);
-  assert.equal((await w.xacNhanDon(vp.id, A)).status, 200);
+  await w.xacNhanKhachLeCu(vp.id, SUP); // ADR-0250: đơn khách lẻ «không người hưởng» = đơn kiểu cũ
   assert.deepEqual(donTrongDs(), [o.id]);
   assert.deepEqual(Object.keys(w.q(CAU_DOC_DON)[0]).sort(), ["id", "order_code", "staff_id"], "chỉ mã đơn và mã người lập — không tên, SĐT khách");
   assert.equal(w.q(CAU_DOC_DON)[0].staff_id, DT_CU);

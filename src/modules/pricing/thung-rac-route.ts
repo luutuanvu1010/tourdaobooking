@@ -17,6 +17,7 @@ import { kiemLyDoTuyChon, kiemLyDoXoa, lyDoXoaDeLuu } from "../../shared/thung-r
 import {
   CAU_CAP_CHUA_KHOA, CAU_CAP_KHONG_O_THUNG_RAC, CAU_MUC_CON_AP, CAU_MUC_KHONG_O_THUNG_RAC, CAU_LOAI_CHUA_TAT, CAU_LOAI_CO_SAN, CAU_LOAI_KHONG_O_THUNG_RAC, capDaKhoa, laLoiChuaTat, laLoiLoaiConHuong, loaiDaTat, MA_CHUA_TAT, MA_LOAI_CO_SAN,
 } from "../../shared/thung-rac-cau-hinh";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles";
 import {
   CAU_CHUA_KIEM_XOA, CHI_TOAN_QUYEN, DA_XOA, HTTP_TU_CHOI_XOA_BAN_GHI, laLoiDaXoa, loaiVuongXoa, lyDoCotThungRac, lyDoCua, thanVuongXoa, vuongSauGac,
 } from "../../shared/thung-rac-ho-so";
@@ -87,7 +88,8 @@ export const thungRacHoaHongRoutes = (): Route[] => [
     if (!loai) return LOAI_KHONG_CO();
     const quyen = quyenXoaCauHinhHoaHong(staff);
     if (!quyen.duoc) return error(HTTP_TU_CHOI_XOA_BAN_GHI(quyen.ma), quyen.ma, cauTuChoiXoa(quyen.ma, "hoa_hong"));
-    if (loai.coSan) return error(409, MA_LOAI_CO_SAN, CAU_LOAI_CO_SAN);
+    // ADR-0250 Đ1: loại «Khách lẻ» (người mua mới) — như vai trò có sẵn, không vào Thùng rác được (tắt / xoá nó thì mọi đơn của người mua mới bị giữ).
+    if (loai.coSan || loai.code === LOAI_NGUOI_MUA_MOI) return error(409, MA_LOAI_CO_SAN, CAU_LOAI_CO_SAN);
     const raw = await readJson(request);
     const loiLyDo = kiemLyDoTuyChon(lyDoCua(raw)); // chủ 3/12: Xoá không bắt buộc lý do
     if (loiLyDo) return error(400, "ly_do", loiLyDo);

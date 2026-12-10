@@ -4,7 +4,7 @@
 import { chanVeDaDungTrongLo, chanVeDaMoTrongLo, laLoiVeDaDungTrongLo, laLoiVeDaMoTrongLo } from "../../shared/chan-doi-tac-huy";
 import { CAU_TRA_SAU_BAT_BUOC_DOI_TAC, hinhThucDuocNhan, trangThaiTuKetQua } from "../../shared/han-muc-tra-sau-hien-thi";
 import { error } from "../../shared/http";
-import { CAU_TRA_SAU_DICH_VU_KHONG_DAU, cauKhongTraSauChoNguoiGui, dongTien, hanTraTu, hetAnHanTu, laLoiPhienBanTraSau, ngayCuaMoc, type CoSoTraSau, type HinhThucThanhToan, type HoiTraSau, type KetQuaKiemTraSau, type MaKhongTraSau } from "../../shared/tra-sau";
+import { CAU_CHO_HAU_KIEM, CAU_TRA_SAU_DICH_VU_KHONG_DAU, cauKhongTraSauChoNguoiGui, dongTien, hanTraTu, hetAnHanTu, laLoiChoHauKiem, laLoiPhienBanTraSau, ngayCuaMoc, type CoSoTraSau, type HinhThucThanhToan, type HoiTraSau, type KetQuaKiemTraSau, type MaKhongTraSau } from "../../shared/tra-sau";
 
 /** Phần «câu gác phiên bản và hạn trả» của lô xác nhận. Nơi gọi chỉ lấy từ `traSauChoXacNhan` (bài src/tra-sau-duong-ghi.test.ts). */
 export type KemTraSau = (i: { at: string; auditId: string }) => D1PreparedStatement[];
@@ -35,11 +35,11 @@ const CHUA_DUNG_DUOC = () => error(503, "tra_sau_chua_dung_duoc", "Chưa kiểm 
  * không trừ cọc — cổng không cần biết số khai.
  */
 /** `maDichVu` (ADR-0230 Đ1): mã danh mục các dòng dịch vụ của đơn (null = dòng nhập tay) — BẮT BUỘC để cổng xét được «Trả sau theo dịch vụ» (quên truyền ⇒ typecheck đỏ). */
-export interface DonTraSau { id: string | null; paymentTerm: HinhThucThanhToan; bookerPartyId: string | null; total: number; maDichVu: readonly (string | null)[] }
+export interface DonTraSau { id: string | null; paymentTerm: HinhThucThanhToan; bookerPartyId: string | null; total: number; maDichVu: readonly (string | null)[]; /** ADR-0250 B3-R13: lô lưu sắp mở loại «Khách lẻ» cho bên đặt */ benDatSeLaDoiTac?: boolean }
 
 async function kiemDon(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: DonTraSau): Promise<{ loi: Response } | { benDat: string; kq: Extract<KetQuaKiemTraSau, { ok: true }> }> {
   if (d.bookerPartyId === null) return { loi: error(409, "tra_sau_thieu_ben_dat", CAU_TRA_SAU_THIEU_BEN_DAT) };
-  const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}) });
+  const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}), ...(d.benDatSeLaDoiTac ? { seLaDoiTac: true } : {}) });
   if (!kq) return { loi: CHUA_DUNG_DUOC() };
   if (!kq.ok) return { loi: error(409, kq.ma, cauKhongTraSauChoNguoiGui(kq, h.nguoiGuiLaDoiTac)) };
   return { benDat: d.bookerPartyId, kq };
@@ -54,7 +54,7 @@ async function kiemDon(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: Don
 export async function congTraSauKhiLuu(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: DonTraSau): Promise<Response | null> {
   if (d.paymentTerm !== "CREDIT") {
     if (!h.nguoiGuiLaDoiTac || d.bookerPartyId === null) return null;
-    const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}) });
+    const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}), ...(d.benDatSeLaDoiTac ? { seLaDoiTac: true } : {}) });
     return hinhThucDuocNhan({ laDoiTac: true, traSau: trangThaiTuKetQua(kq) }).chonDuoc.includes(d.paymentTerm) ? null : error(409, "tra_sau_bat_buoc_doi_tac", CAU_TRA_SAU_BAT_BUOC_DOI_TAC);
   }
   const r = await kiemDon(h, d);
@@ -190,8 +190,10 @@ export const CAU_DOI_BEN_QUA_HAN = "Bên đặt mới còn đơn trả sau quá 
 export const CAU_DOI_BEN_KHACH_LE = "Đơn trả sau đã xác nhận phải có bên đặt là đối tác có hạn mức trả sau — không đổi sang khách lẻ được.";
 /** Mã không đạt của `kiemTraSau` → câu của đường đổi bên. `vuot_han_muc` không xảy ra với `soTienDon: 0` (ADR-0188 mục 1.2); nếu có, bên mới cũng không nhận thêm được ⇒ câu a. */
 // `tra_sau_dich_vu_khong_dau` không xảy ra ở đường đổi bên (cổng hỏi không kèm dịch vụ ⇒ chỉ xét hạn mức); nếu có ⇒ câu a.
+// `cho_hau_kiem` (ADR-0257 Đ5.3): route đổi bên đặt đã chặn TRƯỚC cổng này (mọi đơn Trả sau / «Trả lúc check-in», nháp lẫn đã xác nhận); nếu tới đây ⇒ câu nói bên đặt chờ hậu kiểm.
 const CAU_DOI_BEN: Record<MaKhongTraSau, string> = {
   khong_co_han_muc: CAU_DOI_BEN_KHONG_HAN_MUC, co_don_qua_han: CAU_DOI_BEN_QUA_HAN, vuot_han_muc: CAU_DOI_BEN_KHONG_HAN_MUC, tra_sau_dich_vu_khong_dau: CAU_DOI_BEN_KHONG_HAN_MUC,
+  cho_hau_kiem: CAU_CHO_HAU_KIEM,
 };
 
 /**
@@ -217,7 +219,12 @@ export async function congDoiBenDatTraSau(
   return quaDoiBen((at) => [...(benDat === null ? [] : h.cauGacPhienBanTraSau(benDat, version, at)), ...h.cauGacPhienBanTraSau(benMoi, kq.version, at)]);
 }
 
-/** Lô có câu gác phiên bản mà thua (có lệnh khác vừa làm tăng nợ của cùng bên đặt) ⇒ cả lô huỷ; dịch thành 409 cho mọi đường sửa. */
+/** ADR-0257 Đ5.4: lỗi `cho_hau_kiem:` của lưới cơ sở dữ liệu (trigger `orders_cho_hau_kiem_*`, migration 0228) ⇒ cổng máy chủ đã để lọt — 409 mã RIÊNG (khác mã `cho_hau_kiem` của
+ * cổng, để biết lưới đã phải chặn), không 500. Câu của văn phòng (lô không biết người gửi). */
+export const CHO_HAU_KIEM_LUOI = (): Response => error(409, "cho_hau_kiem_csdl", CAU_CHO_HAU_KIEM);
+
+/** Lô có câu gác phiên bản mà thua (có lệnh khác vừa làm tăng nợ của cùng bên đặt) ⇒ cả lô huỷ; dịch thành 409 cho mọi đường sửa. Lưới chờ hậu kiểm (ADR-0257) ⇒ `CHO_HAU_KIEM_LUOI`. */
 export function dichLoiTraSau(e: unknown): Response | null {
+  if (laLoiChoHauKiem(e)) return CHO_HAU_KIEM_LUOI();
   return laLoiPhienBanTraSau(e) ? error(409, "credit_version_stale", "Hạn mức vừa thay đổi, mở lại đơn rồi thử lại.") : null;
 }

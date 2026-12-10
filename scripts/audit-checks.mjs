@@ -10,7 +10,7 @@
 //                              dữ liệu thô, phép tính đi qua chính hàm thuần của máy chủ (scripts/audit-thuong-mai.mjs — viết công thức trong SQL là đường tính thứ hai,
 //                              Hiến chương 5.4). Script và bài kiểm đếm bằng CÙNG một hàm `demViPham` dưới đây.
 
-import { demRBil2, dsRBil2w, dsRORDDC1 } from "./audit-thuong-mai.mjs";
+import { demRBil2, demRBilPd1, dsRBil2w, dsRORDDC1 } from "./audit-thuong-mai.mjs";
 import { cotTienTheoBang } from "./cot-tien.mjs";
 
 const OPEN_ADMIN = `SELECT s.id FROM staff s JOIN stf_permission p ON p.staff_id = s.id AND p.permission_type_code = 'ADMIN' AND p.valid_to_at IS NULL WHERE s.active = 1`;
@@ -805,19 +805,20 @@ export const CHECKS = [
     // F-03 (GD-B-02; Hiến chương 5.1, 5.4): đơn hết nháp (xác nhận, đã giao, hoàn tất, huỷ — kể cả đơn CHÈN THẲNG khác nháp bằng SQL tay, 0081 không chặn) có tạm tính đã lưu = Σ thành tiền các dòng. Lưới thứ
     // hai của trigger 0081 (`orders_confirm_subtotal_matches` + khoá dòng tiền / cột tiền khi đơn hết nháp). Mốc: MƯỢN mốc R-BIL-13 của 0080 (cùng một lần
     // phát hành với 0081 — module orders không ghi bảng của billing): đơn xác nhận (không có mốc xác nhận: lúc tạo) TỪ mốc lệch = LỖI; trước mốc = cảnh báo (R-ORD-15w, kèm danh sách).
+    // ADR-0251 Q1.2 (bản 4 Task 7): đơn dấu 1 (phí đưa đón do bên đặt trả) ⇒ tạm tính = Σ dòng DỊCH VỤ; dấu 0 / trống ⇒ Σ MỌI dòng — cùng vế với trigger 0224 mục 6.
     code: "R-ORD-15",
-    what: "đơn đã xác nhận có tạm tính khác tổng thành tiền các dòng (xác nhận từ mốc 0080/0081)",
+    what: "đơn đã xác nhận có tạm tính khác tổng thành tiền các dòng (dấu phí bên đặt trả: chỉ dòng dịch vụ; xác nhận từ mốc 0080/0081)",
     sql: `SELECT count(*) FROM orders o WHERE o.status <> 'draft'
-       AND o.subtotal <> (SELECT COALESCE(SUM(i.line_total), 0) FROM order_item i WHERE i.order_id = o.id)
+       AND o.subtotal <> (SELECT COALESCE(SUM(i.line_total), 0) FROM order_item i WHERE i.order_id = o.id AND (o.transfer_fee_on_booker IS NOT 1 OR i.line_kind = 'SERVICE'))
        AND COALESCE(o.confirmed_at, o.created_at) >= (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
     level: "fail",
   },
   {
     code: "R-ORD-15w",
     what: "đơn đã xác nhận có tạm tính khác tổng thành tiền các dòng — xác nhận TRƯỚC mốc 0080/0081 (rà tay theo mã đơn)",
-    sql: `SELECT o.order_code, o.subtotal, (SELECT COALESCE(SUM(i.line_total), 0) FROM order_item i WHERE i.order_id = o.id) AS tong_dong
+    sql: `SELECT o.order_code, o.subtotal, (SELECT COALESCE(SUM(i.line_total), 0) FROM order_item i WHERE i.order_id = o.id AND (o.transfer_fee_on_booker IS NOT 1 OR i.line_kind = 'SERVICE')) AS tong_dong
        FROM orders o WHERE o.status <> 'draft'
-       AND o.subtotal <> (SELECT COALESCE(SUM(i.line_total), 0) FROM order_item i WHERE i.order_id = o.id)
+       AND o.subtotal <> (SELECT COALESCE(SUM(i.line_total), 0) FROM order_item i WHERE i.order_id = o.id AND (o.transfer_fee_on_booker IS NOT 1 OR i.line_kind = 'SERVICE'))
        AND COALESCE(o.confirmed_at, o.created_at) < (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
     mode: "rows",
     level: "warn",
@@ -837,6 +838,25 @@ export const CHECKS = [
            OR i.line_total <> i.quantity * i.unit_price
            OR (i.fee_kind = 'PER_TRIP' AND i.quantity <> 1))`,
     level: "fail",
+  },
+  {
+    // ADR-0251 Q1.1 (bản 4 Task 7; phán quyết B4-R5): đơn xác nhận TỪ mốc 0224 (ord_audit_cutoff 'R-ORD-PD-4') phải mang dấu phí 0 hoặc 1 — câu xác nhận của mã luôn ghi dấu.
+    // Vế «dấu 1 ⟹ bên đặt được hưởng LÚC xác nhận» KHÔNG kiểm được (vai có thể kết thúc sau xác nhận; không có bản chụp vai) — dựa vào câu xác nhận + trigger gác dấu 0224.
+    code: "R-ORD-PD-4",
+    what: "đơn xác nhận từ mốc 0224 không mang dấu «phí đưa đón do bên đặt trả»",
+    sql: `SELECT count(*) FROM orders WHERE transfer_fee_on_booker IS NULL AND confirmed_at >= (SELECT cutoff_at FROM ord_audit_cutoff WHERE code = 'R-ORD-PD-4')`,
+    level: "fail",
+  },
+  {
+    // ADR-0251 Q1.3 (bản 4 Task 7): đơn NHÁP — tạm tính = Σ dòng dịch vụ khi bên đặt HIỆN là đối tác được hưởng, Σ mọi dòng khi không. ADR-0251 sửa đổi 9/12: vai «Khách lẻ»
+    // (LD_MUA_MOI) không tính — người mua chỉ mang loại đó trả phí trong tổng (cùng vế VE_BEN_DAT_HUONG; vế loại Công ty chủ bỏ ở đây vì lệnh ghép sát trần — mức cảnh báo). Cảnh báo kèm mã đơn: nháp bị migration 0224
+    // bỏ qua vì lời khai / cọc cũ lớn hơn tổng mới (phán quyết B4-R3) hiện ở đây cho tới lần lưu kế tiếp — danh sách trả lời câu Q-B4-3.
+    code: "R-ORD-PD-5",
+    what: "đơn nháp có tạm tính lệch luật nháp của phí đưa đón (lưu lại nháp sẽ tính lại)",
+    sql: `SELECT o.order_code, o.subtotal FROM orders o WHERE o.status = 'draft' AND o.subtotal <> (SELECT COALESCE(SUM(i.line_total), 0) FROM order_item i WHERE i.order_id = o.id
+       AND (i.line_kind = 'SERVICE' OR NOT EXISTS (SELECT 1 FROM v_pty_open_role JOIN v_prc_beneficiary_role USING (role_type_code) WHERE party_id = o.booker_party_id AND role_type_code <> 'LD_MUA_MOI')))`,
+    mode: "rows",
+    level: "warn",
   },
   {
     // ADR-0092 Đ1, đ8 (TNV-G4, KT06): đã thu RÒNG của mỗi đơn ≥ 0 (lần thu còn hiệu lực: thu cộng, trả lại khách trừ — cùng công thức trigger 0045 / 0082).
@@ -863,14 +883,31 @@ export const CHECKS = [
     // ADR-0092 Đ2, Đ2b, đ8 (TNV-VP01, KT04 của TNV-G4): số dư cặp (bên, công ty chủ) trên đơn KHÔNG âm do dòng giữ hộ / quyết toán (nộp quá số giữ, nộp cho
     // người không giữ, nộp rồi lại "Công ty đã nhận" cùng một khoản). Âm hợp lệ do công ty nợ (dòng REFUND — người ứng tiền hoàn khách) KHÔNG tính (chỉ cộng
     // HELD + SETTLEMENT). Mốc (bil_audit_cutoff, 0080): cặp có dòng ghi TỪ mốc = LỖI; cặp chỉ có dòng cũ hơn mốc = cảnh báo (R-BIL-13w, kèm danh sách).
+    // ADR-0251 Q3 (bản 4 Task 7): cộng dòng PHI_DUA_DON (bên đặt nợ Công ty phí đưa đón) — khoản nộp gồm cả phí (SV-PD-42: giữ 1.000.000, nộp 1.050.000) là hợp lệ.
+    // B4-R32: chỉ dòng phí chiều bên đặt → Công ty (nợ gốc); dòng bù Công ty → bên đặt khi phí giảm / huỷ sau khi đã nộp đủ là Công ty nợ lại, âm hợp lệ.
     code: "R-BIL-13",
     what: "số dư người giữ tiền trên đơn không âm do nộp / tất toán giữ hộ hai lần (ghi từ mốc 0080)",
     sql: `SELECT count(*) FROM (SELECT x.ben, x.order_id, SUM(x.so) AS so, MAX(x.luc) AS luc FROM (
        SELECT CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.debtor_party_id ELSE l.creditor_party_id END AS ben, l.order_id,
               CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END AS so, l.created_at AS luc
-       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION')
+       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND (l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION') OR l.kind_code = 'PHI_DUA_DON' AND l.debtor_party_id NOT IN (SELECT party_id FROM v_pty_owner_company))
          AND (l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) OR l.debtor_party_id IN (SELECT party_id FROM v_pty_owner_company))) x
      GROUP BY x.ben, x.order_id) WHERE so < 0 AND luc >= (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
+    level: "fail",
+  },
+  {
+    // ADR-0251 Q2.4 (bản 4 Task 7): ở đơn dấu 1, tổng ròng dòng PHI_DUA_DON của bên đặt hiện tại = phí đưa đón HIỆN HÀNH (đơn huỷ: 0), mọi bên khác = 0. Phí hiện hành tính lại
+    // qua CHÍNH hàm của máy chủ (`phiHieuLuc` + dòng điều chỉnh số khách gần nhất — scripts/audit-thuong-mai.mjs `demRBilPd1`), không viết công thức phí bằng SQL.
+    code: "R-BIL-PD-1",
+    what: "đơn phí bên đặt trả: dòng «Phí đưa đón» trên sổ khớp phí hiện hành của đơn (đơn huỷ: 0)",
+    sql: `SELECT o.id AS don, o.status AS tt, o.booker_party_id AS ben,
+       (SELECT a.after_json FROM order_money_adjustment a WHERE a.order_id = o.id ORDER BY a.seq DESC LIMIT 1) AS sau,
+       (SELECT json_group_array(json_array(l.order_service_id, i.fee_kind, i.fee_return_pax, i.quantity, i.unit_price, i.line_total)) FROM order_item i
+         JOIN ord_transfer_leg l ON l.id = i.transfer_leg_id WHERE i.order_id = o.id AND i.line_kind = 'TRANSFER_FEE') AS phi,
+       (SELECT json_group_array(json_array(d.debtor_party_id, d.creditor_party_id, d.amount)) FROM bil_debt_line d WHERE d.order_id = o.id AND d.kind_code = 'PHI_DUA_DON') AS so,
+       (SELECT json_group_array(party_id) FROM v_pty_owner_company) AS ct
+       FROM orders o WHERE o.transfer_fee_on_booker = 1`,
+    dem: demRBilPd1,
     level: "fail",
   },
   {
@@ -904,7 +941,7 @@ export const CHECKS = [
     sql: `SELECT x.order_id, x.ben, SUM(x.so) AS so FROM (
        SELECT CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.debtor_party_id ELSE l.creditor_party_id END AS ben, l.order_id,
               CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END AS so, l.created_at AS luc
-       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION')
+       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND (l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION') OR l.kind_code = 'PHI_DUA_DON' AND l.debtor_party_id NOT IN (SELECT party_id FROM v_pty_owner_company))
          AND (l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) OR l.debtor_party_id IN (SELECT party_id FROM v_pty_owner_company))) x
      GROUP BY x.ben, x.order_id HAVING SUM(x.so) < 0 AND MAX(x.luc) < (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
     mode: "rows",
@@ -1963,8 +2000,8 @@ export const CHECKS = [
   // `money-adjustment.ts:parseAdjustmentAfter`, KHÔNG PHẢI kiểm này) LỌT HOÀN TOÀN qua kiểm R-ORD-5 — đây là nợ đã ghi ở báo cáo
   // `.superpowers/sdd/dot-e/task-6-report.md` (mục "Lỗi 5"), không phải lỗ hổng ngoài dự kiến.
   // AN TOÀN VỚI `after_json` HỎNG NẶNG (Lỗi 3, kiểm độc lập Đợt E vòng 2): `json_each`/`json_extract` NÉM LỖI THẬT (không phải trả 0 dòng) khi gặp
-  // chuỗi không phải JSON hợp lệ — vì `audit-invariants.mjs` gộp MỌI kiểm vào MỘT lệnh `wrangler d1 execute` (xem chú thích đầu tệp đó), một dòng
-  // hỏng như vậy làm CẢ LỆNH lỗi → CẢ ĐỢT rà soát thoát mã 2 ("không chạy được"), khoảng 30 quy tắc còn lại KHÔNG được kiểm — một cơ chế an toàn tự
+  // chuỗi không phải JSON hợp lệ — vì `audit-invariants.mjs` gộp các kiểm vào vài lượt `wrangler d1 execute` (xem chú thích đầu tệp đó), một dòng
+  // hỏng như vậy làm CẢ LƯỢT lỗi → CẢ ĐỢT rà soát thoát mã 2 ("không chạy được"), khoảng 30 quy tắc còn lại KHÔNG được kiểm — một cơ chế an toàn tự
   // làm mình im lặng, đứng trong CỔNG PHÁT HÀNH. `CASE WHEN ... THEN ... ELSE ...` (không phải `OR`/`AND`) vì CASE là NGỮ NGHĨA CHUẨN SQL đảm bảo chỉ
   // nhánh khớp được tính — không như `OR`, không có gì đảm bảo phía phải luôn được bỏ qua khi phía trái đã đúng. `json_valid()` AN TOÀN với MỌI
   // đầu vào (kể cả cú pháp hỏng) — không bao giờ ném lỗi, đây chính là hàm SQLite dựng sẵn cho việc này. `after_json` là `TEXT NOT NULL` (migration
@@ -2662,6 +2699,55 @@ export const CHECKS = [
     level: "fail",
     note: "ADR-0146 Đ1: loại bị tắt khi còn luật bán — Đối tác loại đó để trống bên đặt là luật mất tác dụng; kết thúc luật hoặc bật lại loại (trình chủ dự án, không tự sửa dữ liệu)",
   },
+  // ---- ADR-0250 (mọi đơn mới có một đối tác đứng tên; kế hoạch bản 3 Task 8). Ba mã mới, đã grep trước khi đặt: chưa dùng. ----
+  {
+    // R-ORD-BD1 (Đ4): đơn xác nhận TỪ mốc 'R-ORD-BD1' (0225 gieo lúc áp) mà dấu «đơn đối tác» khác 1 hoặc không có bên đặt. Trigger gác dấu và vế «bên đặt là đối tác» của câu
+    // xác nhận (ORDER_CONFIRM) là đường chặn thứ nhất; kiểm này bắt đơn lọt qua (Worker hoàn tác về bản cũ, SQL tay). Đơn trước mốc là đơn «khách lẻ» kiểu cũ — hợp lệ.
+    // Thiếu mốc thì tính một lỗi (khuôn R-ORD-T1: viết bằng `NOT EXISTS`, không `CASE … END)`).
+    code: "R-ORD-BD1",
+    what: "đơn xác nhận từ mốc phát hành ADR-0250 mà dấu «đơn đối tác» khác 1 hoặc không có bên đặt (mốc thiếu cũng tính lỗi)",
+    // Không cần «confirmed_at IS NOT NULL»: julianday(NULL) so sánh ra NULL, không đếm (viết gọn — lệnh ghép sát trần, xem R-ORD-BD2).
+    sql: `SELECT (SELECT count(*) FROM orders WHERE julianday(confirmed_at)>=julianday((SELECT cutoff_at FROM ord_audit_cutoff WHERE code='R-ORD-BD1'))
+        AND (booker_party_id IS NULL OR booker_partner_snapshot IS NOT 1))
+      + (SELECT NOT EXISTS (SELECT 1 FROM ord_audit_cutoff WHERE code='R-ORD-BD1'))`,
+    level: "fail",
+    note: "ADR-0250 Đ3, Đ4: đơn mới phải có đối tác — trình chủ dự án, không tự sửa dữ liệu; Worker không được hoàn tác về bản trước ADR-0250 sau khi đã áp migration 0225",
+  },
+  {
+    // R-ORD-BD2 (ADR-0251 mục «Điều bạn cần biết», gộp bản 3 sau bản 4): hai dấu cùng chụp một sự thật lúc xác nhận — dấu «phí đưa đón do bên đặt trả» = 1 thì dấu «đơn đối tác»
+    // phải = 1. Cả hai dấu ghi ở cùng câu xác nhận bằng MỘT vị từ (`VE_BEN_DAT_HUONG` = `benDatLaDoiTacSql`); «Đổi khách» chụp lại dấu đối tác nhưng chỉ nhận bên đặt là đối tác.
+    // Lọt qua chỉ khi SQL tay, Worker hoàn tác, hoặc đơn xác nhận ở bản 3.87 mà vai bên đặt bị gỡ trước lúc áp 0225 (câu điền dấu đối tác đọc vai lúc áp).
+    code: "R-ORD-BD2",
+    what: "đơn có phí đưa đón, mang dấu «phí đưa đón do bên đặt trả» = 1 mà dấu «đơn đối tác» khác 1",
+    // Chỉ đơn CÓ dòng phí > 0 (phán quyết B3-R23): B4-R10 cho đơn dấu 1 KHÔNG có phí đổi sang bên đặt không phải đối tác ở bản 3.87 — đơn đó không có tiền nào lệch.
+    // Viết gọn có chủ đích: lệnh ghép mọi câu kiểm sát trần một đối số của Linux (bài «cách trần 131.072 byte»; nợ: chia CHECKS thành nhiều lượt gọi).
+    sql: "SELECT count(*) FROM orders WHERE transfer_fee_on_booker=1 AND booker_partner_snapshot IS NOT 1 AND id IN (SELECT order_id FROM order_item WHERE line_kind='TRANSFER_FEE' AND line_total>0)",
+    level: "fail",
+    note: "ADR-0251 + ADR-0250 Đ4: phí đưa đón tính cho đối tác mà đơn không còn là đơn đối tác — trình chủ dự án, không tự sửa dữ liệu",
+  },
+  {
+    // R-PTY-SDT1 (Đ6, thay mã R-PTY-7 của ADR-0098 Đ6 đã bị luật khác dùng): hai hồ sơ CÁ NHÂN đang dùng, chưa gộp, không ở Thùng rác, cùng số CHÍNH đang mở. Lô lưu đơn tra
+    // trùng theo số trước khi tạo (ADR-0098 Đ1, Đ5) nhưng Danh bạ chưa chặn tạo trùng (Đ7 chưa làm) — cảnh báo để văn phòng gộp. Đếm theo SỐ.
+    code: "R-PTY-SDT1",
+    what: "số điện thoại chính đang mở thuộc từ hai hồ sơ cá nhân đang dùng (chưa gộp, không ở Thùng rác) trở lên",
+    sql: `SELECT count(*) FROM (SELECT c.value_normalized FROM pty_contact_point c JOIN pty_party p ON p.id = c.party_id
+        WHERE c.contact_kind_code = 'PHONE' AND c.is_primary = 1 AND c.valid_to_date IS NULL AND c.value_normalized IS NOT NULL
+          AND p.party_kind = 'PERSON' AND p.active = 1 AND p.merged_into_id IS NULL AND p.id NOT IN (SELECT x.party_id FROM v_pty_party_trash x)
+        GROUP BY c.value_normalized HAVING count(DISTINCT p.id) > 1)`,
+    level: "warn",
+    note: "cảnh báo, không chặn phát hành (ADR-0098 Đ6, ADR-0250 Đ6): văn phòng xem lại và gộp hồ sơ trùng ở Danh bạ — lưu đơn với số này sẽ hỏi chọn một hồ sơ",
+  },
+  {
+    // R-PRC-MM1 (Đ1): loại «Khách lẻ» (LD_MUA_MOI) phải có cấp gán hôm nay VÀ cấp đó có mức phạm vi «mọi dịch vụ» đang hiệu lực (0 % cũng là một mức). Thiếu thì đơn của người mua
+    // mới kẹt ở bước «Khách đã trả đủ». CÙNG điều kiện với cờ `nhacNguoiMuaMoi` của `GET /api/pricing/muc-ta` (hai cách viết, một bài cho cả hai: loai-nguoi-mua-moi.test.ts + bài này).
+    code: "R-PRC-MM1",
+    what: "loại «Khách lẻ» (người mua mới) chưa được gán cấp hôm nay, hoặc cấp của nó không có mức hoa hồng phạm vi «mọi dịch vụ» đang hiệu lực",
+    sql: `SELECT NOT EXISTS (SELECT 1 FROM prc_role_tier g JOIN prc_commission_rule r ON r.target_tier_code = g.tier_code AND r.scope = 'ALL' AND ${CHUA_HUY("r")}
+        AND r.valid_from_date <= ${HOM_NAY_VN} AND ${CHUA_HET_HAN("r")}
+      WHERE g.role_type_code = 'LD_MUA_MOI' AND ${CHUA_HUY("g")} AND g.valid_from_date <= ${HOM_NAY_VN} AND ${CHUA_HET_HAN("g")})`,
+    level: "warn",
+    note: "cảnh báo (ADR-0250 Đ1, mục Triển khai): Kế toán gán loại «Khách lẻ» vào một cấp ở màn Cấp độ đại lý và đặt mức «mọi dịch vụ» cho cấp đó, rồi mới tắt bảo trì",
+  },
   {
     // R-ORD-T1 (đặc tả §9 sau kiểm độc lập N4): MỖI dòng dịch vụ của đơn đã xác nhận, xác nhận TỪ (mốc + 60 phút) trở đi, phải có ĐÚNG MỘT bản chụp hiện hành. Mốc = lúc áp migration
     // (bảng `ord_audit_cutoff`), KHÔNG suy từ bản chụp đầu — cách cũ tự tắt khi mã chụp không bao giờ chạy. 60 phút che quãng migration → deploy của runbook và lúc bản mới chưa lan tới
@@ -3011,6 +3097,27 @@ export const CHECKS = [
     mode: "rows",
     level: "fail",
     note: "ADR-0212 Đ1: lệnh đổi chính sách chỉ nhận mã có trong danh sách vai; mã lạ là SQL chạy tay hoặc loại bị xoá cứng khỏi pty_role_type",
+  },
+  {
+    // R-DK-9 (ADR-0257 Đ5.5; Task 4 của kế hoạch 2026-12-10): không đơn nào THÀNH trả sau hoặc mang «Trả lúc check-in» (dòng hiệu lực bật của ord_checkin_payment) vào lúc bên đặt đang chờ
+    // hậu kiểm. Mốc đơn thành như vậy = max(lúc xác nhận, lần đổi bên đặt cuối ghi ở nhật ký `booker_changed`) — KHÔNG so lúc lập. Vi phạm khi bên đặt hiện hành còn dấu tới nay (dòng SET
+    // chưa có CLEAR: mọi đơn như vậy đứng tên nó đều sai, kể cả dời sang bằng gộp hồ sơ), hoặc mốc rơi vào [SET, CLEAR). Giới hạn: gộp hồ sơ không ghi nhật ký theo đơn — đơn dời sang
+    // bằng gộp VÀO lúc đang chờ rồi sau đó «Đạt» thì không thấy (cổng gộp chặn hồ sơ còn dấu chưa kết luận, và «Đạt» là kết luận cuối nên ca này chỉ có khi lách cổng).
+    code: "R-DK-9",
+    what: "đơn thành trả sau hoặc mang «Trả lúc check-in» vào lúc bên đặt đang chờ hậu kiểm",
+    sql: `WITH moc AS (
+         SELECT o.id, o.booker_party_id AS ben,
+                max(o.confirmed_at, COALESCE((SELECT max(a.created_at) FROM audit_log a WHERE a.order_id = o.id AND a.action = 'booker_changed'), o.confirmed_at)) AS m
+         FROM orders o
+         WHERE o.confirmed_at IS NOT NULL AND o.booker_party_id IS NOT NULL
+           AND (o.payment_term = 'CREDIT' OR (SELECT k.enabled FROM ord_checkin_payment k WHERE k.order_id = o.id ORDER BY k.valid_from_at DESC LIMIT 1) IS 1))
+     SELECT moc.id FROM moc
+       JOIN pty_post_review_mark s ON s.kind = 'SET' AND s.party_id = moc.ben
+       LEFT JOIN pty_post_review_mark c ON c.kind = 'CLEAR' AND c.clears_id = s.id
+      WHERE c.id IS NULL OR (moc.m >= s.created_at AND moc.m < c.created_at)`,
+    mode: "rows",
+    level: "fail",
+    note: "ADR-0257 Đ5.2–Đ5.4: cổng máy chủ (quyetTraSau, checkinTheoBenDat) và trigger orders_cho_hau_kiem_* chặn — vi phạm là SQL chạy tay hoặc trigger bị gỡ; đối chiếu nhật ký confirmed / booker_changed của đơn nêu mã",
   },
   // R-TIEN-1 (Hiến chương 5.1; migration 0202): mọi cột TIỀN ĐỒNG chỉ chứa số nguyên, hoặc rỗng ở cột cho rỗng. Từ 0202 cơ sở dữ liệu tự chặn lúc ghi; các câu này soi dữ liệu
   // CÓ TỪ TRƯỚC và mọi đường đi vòng (gỡ trigger, khôi phục từ bản sao). Mỗi bảng MỘT câu để dòng báo đỏ nêu luôn tên bảng và cột. Danh sách cột lấy từ scripts/cot-tien.mjs,

@@ -6,7 +6,7 @@
 // Đơn KHÔNG phải đơn đại lý giữ cách tính cũ (phải thu − đã về, ADR-0168 Đ2 mục 2). Số tiền chỉ tính ở máy chủ. KHÔNG tự kiểm quyền — route hỏi `can(` trước.
 import { noMotDon } from "../../shared/tra-sau";
 import { giaDaiLyNhieuDon, type DongGiaDaiLy, type DongPhiGiaDaiLy } from "../orders";
-import { LOAI_DONG_THUONG_MAI, hieuLuc, khoanChoXacNhan, soChuaVeCongTy, soDuCap, soKhaiChuaNop, thuHoTienMat, type DoiChieuRow, type LineRow } from "./rules";
+import { LOAI_DONG_NGOAI_GIU_HO, hieuLuc, khoanChoXacNhan, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, thuHoTienMat, tinhConLai, type DoiChieuRow, type LineRow } from "./rules";
 import { phanKhaiCuaDon } from "./khoan-khai";
 import { ownerCompanyId, receiptsOfOrders } from "./repository";
 import { tienNhieuDon, toReceiptRow } from "./service";
@@ -24,12 +24,8 @@ export interface PhieuCongNo { dong: DongGiaDaiLy[]; /** Dòng phí đưa đón 
 /** Số của một đơn sau lượt tính. `no` = số nợ dùng cho hạn mức / cổng huỷ / nhắc hạn: ≥ 0, đơn huỷ 0 (ADR-0168 Đ3 — một đơn âm không bù đơn khác). */
 export interface KetQuaCongNo { no: number; cocConGiu: number; phieu: PhieuCongNo | null; /** ADR-0226: «Tour Đảo đã thu hộ tiền mặt» (`thuHoTienMat`) — chỉ đơn đại lý, đơn khác 0. */ thuHoTienMat: number }
 
-
-/** Luật thuần: Đã thu và Công nợ còn lại từ các số đã đọc. Đã thu không âm; Còn lại giữ dấu. */
-export function tinhConLai(i: { tong: number; daThuRong: number; dangDoiChieu: number; conGiu: number }): { daThu: number; conLai: number } {
-  const daThu = Math.max(0, i.daThuRong - i.dangDoiChieu - i.conGiu);
-  return { daThu, conLai: i.tong - daThu };
-}
+/** Luật thuần ở rules.ts (ADR-0251 Q3.1: thêm phần bên đặt đã nộp cho dòng phí) — xuất lại cho nơi gọi cũ. */
+export { phiDaNop, tinhConLai };
 
 /**
  * Công nợ của NHIỀU đơn trong CÙNG một lượt (số câu không phụ thuộc số đơn, trừ đường khoản khai chuyển từ đơn huỷ — `phanKhaiCuaDon`). Cọc còn ở tay người thu (ADR-0197 Đ4) tính chung lượt,
@@ -68,21 +64,32 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[])
     const daHuy = d.status === "cancelled";
     const g = gia.get(d.id);
     if (g?.laDonDaiLy) {
-      const v = ve(ls.filter((l) => !LOAI_DONG_THUONG_MAI.has(l.kind)));
+      // ADR-0251 Q3.2: «còn giữ» chỉ tính dòng tiền khách — bỏ ba loại thương mại và dòng phí đưa đón.
+      const v = ve(ls.filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind)));
       // Đ1 mục 4 (khe phần A, sửa ở phần B): hoa hồng sửa SAU «Khách đã trả đủ» chỉ đi bằng dòng HOA_HONG của phiếu khác phiếu «Đã giao» (điều chỉnh có duyệt — ADR-0115; đảo) —
       // bản chụp không đổi nên Tổng công nợ cộng phần chênh trên sổ giữa bên đặt và công ty (dương = bên đặt nợ thêm, tức hoa hồng giảm).
       const suaHoaHong = d.booker_party_id && congTyId
         ? soDuCap(dongDon.filter((l) => l.kind_code === "HOA_HONG" && l.posting_kind !== "DELIVERED").map((l) => ({ debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount })), d.booker_party_id, congTyId)
         : 0;
       const tong = g.tong + suaHoaHong;
-      const so = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, conGiu: v.nguoiLapGiu });
+      // ADR-0251 Q3.1: phần bên đặt đã nộp cho dòng phí (giữ hộ gốc = HELD ròng TRƯỚC khoản nộp; đã nộp = SETTLEMENT chiều nộp ròng). Đơn luật cũ không có dòng phí ⇒ 0.
+      const benDat = d.booker_party_id;
+      const phiNop = benDat && congTyId
+        ? phiDaNop({
+          giuHo: soDuCap(ls.filter((l) => l.kind === "HELD"), benDat, congTyId),
+          daNop: -soDuCap(ls.filter((l) => l.kind === "SETTLEMENT"), benDat, congTyId),
+          phiTrenSo: phiTrenSo(ls, benDat, congTyId),
+        })
+        : 0;
+      const so = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, conGiu: v.nguoiLapGiu, phiDaNop: phiNop });
       const cho = khoanChoXacNhan(rs, ls, dc);
       const congTyCho = hieuLuc(rs).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "COMPANY" && cho.has(r.id)).reduce((s2, r) => s2 + r.amount, 0);
       const thuHo = thuHoTienMat({ receipts: (rcTheoDon.get(d.id) ?? []).map((r) => ({ ...toReceiptRow(r), method: r.method_code })), bookerPartyId: d.booker_party_id, choXacNhan: cho, daThu: so.daThu });
       out.set(d.id, { no: daHuy ? 0 : Math.max(0, so.conLai), cocConGiu, phieu: { dong: g.dong, phiDong: g.phiDong, tong, ...so, congTyCho }, thuHoTienMat: thuHo });
       continue;
     }
-    const v = ve(ls);
+    // Đơn không phải đơn đại lý: «còn giữ» cũng bỏ dòng phí (đơn dấu 1 mà bên đặt đã thôi được hưởng — nợ phí không phải tiền khách bên đặt cầm).
+    const v = ve(ls.filter((l) => l.kind !== "PHI_DUA_DON"));
     out.set(d.id, { no: noMotDon({ daHuy, phaiThu: t.phaiThu, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, benDatDangGiu: v.nguoiLapGiu }), cocConGiu, phieu: null, thuHoTienMat: 0 });
   }
   return out;

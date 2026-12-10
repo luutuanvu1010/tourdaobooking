@@ -64,6 +64,8 @@ export const KHONG_PHAI_TIEN = {
   "order_item.fee_return_pax": "số khách lượt về",
   "orders.company_collects_snapshot": "cờ 0/1 «công ty thu hộ»",
   "orders.partner_cash_only": "cờ 0/1 «đối tác chỉ trả tiền mặt»",
+  "orders.booker_partner_snapshot": "cờ 0/1 «đơn đối tác» chụp lúc xác nhận (ADR-0250 Đ4, migration 0225)",
+  "orders.transfer_fee_on_booker": "dấu 0/1 «phí đưa đón do bên đặt trả» (ADR-0251, migration 0224)",
   "prc_supply_term.cost_rate_bp": "tỷ lệ giá vốn, phần vạn",
   "tl_cai_dat.tran_thang_micro_usd": "trần chi phí trợ lý, phần triệu đô la",
   "tl_hoi_dap.chi_phi_micro_usd": "chi phí trợ lý, phần triệu đô la",

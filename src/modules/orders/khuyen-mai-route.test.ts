@@ -32,11 +32,13 @@ async function setup(batNhapTay = false): Promise<W> {
   if (batNhapTay) assert.equal((await w.call("POST", "/api/cai-dat/nhap-tay", { as: ID.SUPER, body: { batNhapTay: true } })).status, 200);
   return w;
 }
+// ADR-0250: đơn mới phải có bên đặt là đối tác, giảm giá không vượt hoa hồng. Bài nói về câu nhắc khuyến mại, giảm giá chỉ là số đầu vào ⇒ bên đặt là đối tác mức 100 % của khung thử
+// (`benDungDonCu`) để mọi mức giảm của bài qua được trần; xác nhận qua route thật như cũ.
 async function taoDon(w: W, o: { pax: Pax; discount?: number; extra?: unknown[] }) {
   const r = await w.call("POST", "/api/orders", {
     as: ID.SALES,
     body: {
-      customerName: "Khách Thử", customerPhone: "0912345678", discount: o.discount ?? 0,
+      customerName: "Khách Thử", customerPhone: "0912345678", discount: o.discount ?? 0, bookerPartyId: w.benDungDonCu(),
       services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZA1", pax: o.pax, catalogPriceSeen: { adult: 500000, child: 300000, infant: 50000 }, departDate: vnDay(3) }, ...(o.extra ?? [])],
     },
   });

@@ -17,20 +17,17 @@
         <header class="khoi-dau"><h2 id="khach-title">Khách hàng</h2></header>
         <div class="khoi-viec" data-cho="dau">
           <button id="use-mine" class="nut" data-cap="loi" type="button">Điền thông tin của tôi</button>
-          <button id="use-partner" class="nut" data-cap="loi" type="button" hidden>Điền thông tin đối tác</button>
         </div>
         <div class="khach-ngay">
           <label class="o-noi"><span class="o-noi-khung o-noi-co-dinh"><span class="o-noi-chu">Ngày khởi hành</span><input id="orderDate" type="date"></span></label>
           <p class="muted" id="orderDate-hint">Áp cho mọi dịch vụ trong đơn</p>
           <p class="dd-ghi-tao" id="orderDate-moved" role="status" hidden></p>
         </div>
-        <p class="muted" id="use-partner-bao" role="status" hidden></p>
         <div id="don-cua-slot"></div>
         <div class="luoi">
           <label class="o-noi" data-cot="6"><span class="o-noi-khung"><input id="customerName" type="text" maxlength="200" autocomplete="off" placeholder=" " required aria-describedby="customerName-loi"><span class="o-noi-chu">Tên khách đi tour *</span></span><span class="field-error" id="customerName-loi" hidden></span></label>
           <label class="o-noi" data-cot="6"><span class="o-noi-khung"><input id="customerPhone" type="tel" inputmode="tel" maxlength="30" autocomplete="off" placeholder=" " required aria-describedby="customerPhone-loi"><span class="o-noi-chu">Số điện thoại *</span></span><span class="field-error" id="customerPhone-loi" hidden></span></label>
         </div>
-        <div id="canh-bao-slot"></div>
         <div id="khach-them" class="luoi">
           <label class="o-noi" data-cot="6"><span class="o-noi-khung"><input id="customerEmail" type="email" maxlength="200" autocomplete="off" placeholder=" "><span class="o-noi-chu">Email</span></span></label>
           <label class="o-noi" data-cot="6"><span class="o-noi-khung"><textarea id="customerNote" maxlength="2000" placeholder=" "></textarea><span class="o-noi-chu">Ghi chú / yêu cầu đặc biệt</span></span></label>

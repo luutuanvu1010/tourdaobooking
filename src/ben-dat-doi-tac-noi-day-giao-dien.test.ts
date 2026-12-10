@@ -10,15 +10,21 @@ import { maskSource } from "../scripts/source-mask-lib.mjs";
 
 const doc = (tep: string): string => maskSource(readFileSync(fileURLToPath(new URL(`../${tep}`, import.meta.url)), "utf8"), { strings: false, comments: true });
 
-test("ô \"Đặt qua đối tác\" có id cố định và nằm ở cả form lập đơn lẫn bảng đổi khách", () => {
-  assert.match(doc("web/dat-qua-doi-tac.ts"), /id:\s*"dat-qua-doi-tac"/, "id #dat-qua-doi-tac");
-  assert.match(doc("web/dat-qua-doi-tac.ts"), /id:\s*"ben-dat-chi-doc"/, "id #ben-dat-chi-doc (dòng chỉ đọc của tài khoản Đối tác)");
-  assert.match(doc("web/order-form.ts"), /oDatQuaDoiTac\(\{/, "form lập đơn dựng ô");
+// ADR-0250 lát B (kế hoạch bản 3, Task 7): ô «Đặt qua đối tác» (công tắc «Đơn của») thay bằng MỘT ô «Đối tác *» (web/o-doi-tac.ts) ở form lập đơn và bảng «Đổi khách».
+test("ô «Đối tác» có id cố định và nằm ở cả form lập đơn lẫn bảng đổi khách; dòng chỉ đọc của Đối tác giữ id", () => {
+  assert.match(doc("web/o-doi-tac.ts"), /id:\s*"o-doi-tac"/, "id #o-doi-tac");
+  assert.match(doc("web/o-doi-tac.ts"), /id:\s*"ben-dat-chi-doc"/, "id #ben-dat-chi-doc (dòng chỉ đọc của tài khoản Đối tác)");
+  assert.match(doc("web/o-doi-tac.ts"), /\/api\/pricing\/nguoi-huong\?q=/, "ô tìm gọi route tìm đối tác");
+  assert.match(doc("web/o-doi-tac.ts"), /sapThanhDoiTac/, "ô hiện dòng «sẽ thành đối tác khi lưu»");
+  assert.match(doc("web/o-doi-tac.ts"), /tuDienKhach\(/, "tự điền hai ô khách qua luật thuần");
+  assert.match(doc("web/order-form.ts"), /oDoiTac\(\{/, "form lập đơn dựng ô");
   assert.match(doc("web/order-form.ts"), /khoiBenDatForm\(\s*staff,\s*benDatCuaToi\(\)\s*\)/, "form lập đơn hỏi luật thuần xem hiện gì, với bên đặt MÁY CHỦ ép");
-  assert.match(doc("web/order-form.ts"), /gopBenDat\(/, "form lập đơn gửi bên đặt qua luật gộp");
-  assert.match(doc("web/booker-sheet.ts"), /oDatQuaDoiTac\(\{/, "bảng đổi khách dựng ô");
-  assert.match(doc("web/booker-sheet.ts"), /gopBenDat\(/, "bảng đổi khách gửi bên đặt qua luật gộp");
+  assert.match(doc("web/order-form.ts"), /oDt\.guiDi\(\)/, "form lập đơn gửi bên đặt từ ô «Đối tác»");
+  assert.match(doc("web/order-form.ts"), /gopBenDat\(/, "form của Đối tác gửi dòng chỉ đọc / ô tra SĐT qua luật gộp");
+  assert.match(doc("web/booker-sheet.ts"), /oDoiTac\(\{/, "bảng đổi khách dựng ô");
+  assert.match(doc("web/booker-sheet.ts"), /oDt\.guiDi\(\)/, "bảng đổi khách gửi bên đặt từ ô «Đối tác»");
   assert.match(doc("web/order.ts"), /coDatQuaDoiTac:\s*coODatQuaDoiTac\(staff!\)/, "trang đơn bật ô cho đúng người (cổng của route nguoi-huong)");
+  assert.match(doc("web/order.ts"), /xemHoSo:\s*can\(staff!,\s*"party\.view"\)/, "tự điền số chỉ cho người xem được hồ sơ");
 });
 
 test("bên đặt máy chủ ép đi từ /api/auth/me vào form, không suy ở giao diện", () => {
@@ -64,42 +70,13 @@ test("khối \"Phần đối tác\": nhánh lỗi dùng tiêu đề trung tính;
   assert.match(khoi, /dauKhoi\(TIEU_DE_DOI_TAC\)/, "dạng Đối tác giữ tiêu đề cũ");
 });
 
-// Task 14, nợ (d) (T11 M3): câu cạnh hồ sơ TỔ CHỨC trong ô tra SĐT chỉ trỏ tới ô «Đặt qua đối tác» khi form / bảng CÓ ô đó. Luật chữ ở `matchNote` (bài ở src/shared/booker.test.ts); bài này canh dây: cờ tới được khối tra.
-test("ô tra hồ sơ khách nhận cờ «có ô Đặt qua đối tác» từ nơi gọi, không tự giả định", () => {
-  const khoi = doc("web/booker-picker.ts");
-  assert.match(khoi, /matchNote\(m,\s*coODat\)/, "khối tra truyền cờ cho matchNote");
-  assert.match(khoi, /datCoODatQuaDoiTac\(co\)\s*\{\s*coODat\s*=\s*co;/, "khối tra có hàm đặt cờ sau khi dựng");
-  assert.match(doc("web/booker-sheet.ts"), /createBookerPicker\(\{[^}]*coODatQuaDoiTac:\s*o\.coDatQuaDoiTac/, "bảng đổi khách: cờ lấy từ coDatQuaDoiTac của nơi gọi (coODatQuaDoiTac(staff))");
-  assert.match(doc("web/order-form.ts"), /bookerPicker\.datCoODatQuaDoiTac\(\s*khoiBenDat\.kieu\s*===\s*"tra-sdt-va-dat-qua"\s*\)/, "form lập đơn: có ô đúng khi luật thuần xếp khối «tra-sdt-va-dat-qua»");
-});
-
-// Màn Tạo đơn thiết kế lại (18/10/2026), Task 3: công tắc «Đơn của» — chữ hai nút, nhãn hàng, aria-pressed, các data-action cũ; nhãn tên / SĐT đổi theo việc chọn đối tác.
-test("công tắc «Đơn của»: nhãn hàng, hai nút «Khách lẻ» / «Qua đối tác», aria-pressed, data-action cũ giữ nguyên", () => {
-  const nguon = readFileSync(fileURLToPath(new URL("../web/dat-qua-doi-tac.ts", import.meta.url)), "utf8");
-  const ma = doc("web/dat-qua-doi-tac.ts");
-  assert.match(nguon, /"Khách lẻ"/);
-  assert.match(nguon, /"Qua đối tác"/);
-  assert.match(nguon, /"Đơn của"/);
-  assert.doesNotMatch(ma, /"Khách tự đặt"/, "chữ cũ đã bỏ");
-  // Việc 9: bảng «Đổi khách» dùng CÙNG công tắc — bố cục cũ (nút rời "Đặt qua đối tác", "Bỏ chọn", dòng "Đặt qua: …") không còn nơi nào dùng nên đã gỡ.
-  assert.doesNotMatch(ma, /"Đặt qua đối tác"|"Đặt qua: "|"Không chọn nữa"/, "chữ của bố cục cũ đã gỡ");
-  assert.match(ma, /"data-action":\s*"dat-qua-mo"/);
-  assert.match(ma, /"data-action",\s*"dat-qua-huy"/);
-  assert.match(ma, /"aria-pressed"/);
-});
-
-// Việc 9 (thiết kế lại 18/10, đặc tả mục 3 "Biến thể theo vai"): bảng «Đổi khách» cùng khối «Đơn của» và hai ô khách như form — nhãn nổi, nhãn đi qua luật thuần,
-// nhãn đổi cả khi chọn đối tác bằng công tắc lẫn bằng «Đúng, qua …» của lớp chặn nhầm (đường này đặt lựa chọn bằng `datChon`, không qua `onDoi`).
-test("bảng «Đổi khách»: cùng công tắc «Đơn của», hai ô khách nhãn nổi theo luật thuần, nhãn đổi theo lựa chọn đối tác", () => {
+test("bảng «Đổi khách»: ô «Đối tác» đứng đầu, rồi hai ô khách nhãn nổi theo luật thuần; người không có ô giữ ô tra hồ sơ", () => {
   const bang = doc("web/booker-sheet.ts");
   assert.match(bang, /oNhanNoi\(\s*nhanTenKhach\(/, "ô tên khách: nhãn nổi, chữ từ luật thuần");
   assert.match(bang, /oNhanNoi\(\s*nhanSdtKhach\(/, "ô SĐT khách: nhãn nổi, chữ từ luật thuần");
-  assert.doesNotMatch(bang, /"Tên khách \*"|"Số điện thoại \*"/, "không còn nhãn viết cứng kiểu cũ");
-  const soLanDatNhan = (bang.match(/datNhanKhach\(/g) ?? []).length;
-  assert.ok(soLanDatNhan >= 4, `định nghĩa + ba chỗ gọi (công tắc, «Đúng, qua …», nạp đơn đã lưu): ${soLanDatNhan}`);
-  // Thứ tự trong thân bảng như form: công tắc → hai ô khách → khung cảnh báo → ô tra hồ sơ.
+  assert.doesNotMatch(bang, /"Khách lẻ"|"Qua đối tác"|"Đơn của"/, "không còn công tắc «Đơn của»");
   const than = /h\(\s*"div",\s*\{\s*class:\s*"sheet-body"\s*\},([\s\S]*?)\n\s*\),\n/.exec(bang)?.[1] ?? "";
-  const viTri = ["datQua", "oTen", "oSdt", "canhBao.root", "picker.root"].map((x) => than.indexOf(x));
+  const viTri = ["oDt?.root", "oTen", "oSdt", "picker?.root"].map((x) => than.indexOf(x));
   assert.ok(viTri.every((v) => v >= 0) && viTri.every((v, i) => i === 0 || v > (viTri[i - 1] ?? -1)), `thứ tự thân bảng: ${JSON.stringify(viTri)}`);
 });
 
@@ -110,15 +87,13 @@ test("nhãn tên / SĐT khách ở form lập đơn đi qua luật thuần theo 
   const html = readFileSync(fileURLToPath(new URL("../public/order-form.html", import.meta.url)), "utf8");
   assert.match(html, /Tên khách đi tour \*/);
   assert.match(html, /id="use-mine"[^>]*>Điền thông tin của tôi</);
-  // N5 (9/11/2026): nút «Điền thông tin đối tác» — ẩn sẵn trong HTML, hiện theo luật thuần, bấm gọi hồ sơ đối tác rồi điền hai ô khách.
-  assert.match(html, /id="use-partner"[^>]*\bhidden\b[^>]*>Điền thông tin đối tác</);
-  assert.match(form, /hienNutDienDoiTac\(staff,\s*daChonBenDat\)/, "nút hiện theo luật thuần, không điều kiện gõ tay");
-  assert.match(form, /byId\("use-partner"\)\.addEventListener\("click"/, "nút có xử lý bấm");
-  assert.match(form, /\/api\/parties\/\$\{encodeURIComponent\(chon!\.partyId\)\}/, "bấm gọi đúng hồ sơ đối tác đã chọn");
+  // ADR-0250 lát B: nút «Điền thông tin đối tác» (N5) bỏ — chọn đối tác là tự điền (web/o-doi-tac.ts gọi hồ sơ đối tác cho người có party.view).
+  assert.doesNotMatch(html, /id="use-partner"|Điền thông tin đối tác/);
+  assert.match(doc("web/o-doi-tac.ts"), /\/api\/parties\/\$\{encodeURIComponent\(c\.partyId\)\}/, "chọn đối tác gọi đúng hồ sơ đối tác đã chọn");
   assert.match(html, /Áp cho mọi dịch vụ trong đơn/);
   assert.match(html, />Khách hàng</);
   // Việc 9 (nợ T3): trước đây một điều kiện HOẶC (`/Email, ghi chú|id="don-cua-slot"/` trên HTML) gần như luôn đúng — chữ «Email, ghi chú» không hề ở HTML (nút gập dựng trong
   // web/order-form.ts), nên vế đó chưa bao giờ được kiểm. Tách thành hai khẳng định, mỗi cái đọc đúng tệp chứa nó.
-  assert.match(html, /id="don-cua-slot"/, "chỗ gắn công tắc «Đơn của» ở hàng đầu khối Khách hàng");
+  assert.match(html, /id="don-cua-slot"/, "chỗ gắn ô «Đối tác» ở hàng đầu khối Khách hàng");
   assert.match(form, /taoKhoiGap\(\{\s*ma:\s*"khach",\s*nhan:\s*"Email, ghi chú"/, "nút gập «Email, ghi chú» của khối khách (dựng trong form)");
 });

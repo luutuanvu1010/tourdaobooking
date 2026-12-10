@@ -35,12 +35,25 @@ export interface HoSoGop {
   quanHe: QuanHeGop[];
   giayTo: GiayToGop[];
 }
-/** Phần của module khác, gốc lắp ráp đếm (ctx.gopHoSo) — parties không đọc dsp_ / vc_ / orders. */
-export interface NgoaiGop { phuTrachDon: number; laiChuyen: number; toLaiChuyen: number; chuXeChuyen: number; soXe: number; donLechTien: string[]; donConNoTraSau?: string[] }
+/**
+ * ADR-0257 Đ5.6: dấu «chờ hậu kiểm» của một hồ sơ khi gộp. `KHONG` = không dấu (kể cả sau «Đạt» — dấu đã gỡ); `CHO` = còn dấu, phiếu CHƯA có kết luận cuối; `DA_KET_LUAN` = còn
+ * dấu, phiếu đã có kết luận cuối («Ngưng tài khoản» — dấu không gỡ, cổng tiền vẫn chặn). parties tự đọc dấu (bảng của mình); kết luận cuối do dang-ky cho qua `ctx.hauKiemDaKetLuan`.
+ */
+export type TrangThaiHauKiemGop = "KHONG" | "CHO" | "DA_KET_LUAN";
+/**
+ * Phần của module khác, gốc lắp ráp đếm (ctx.gopHoSo) — parties không đọc dsp_ / vc_ / orders. `hauKiem` (BẮT BUỘC, ADR-0257 Đ5.6): trạng thái dấu chờ hậu kiểm của hồ sơ phụ (`a`)
+ * và hồ sơ chính (`b`). `donTienDoi` (BẮT BUỘC): số đơn của hồ sơ phụ mà lô sẽ đổi bên đặt (đã xác nhận, chưa giao) VÀ là trả sau hoặc «Trả lúc check-in» — đúng tập trigger
+ * `orders_cho_hau_kiem_upd` xét (`ctx.gopHoSo.donNguoiDat`).
+ */
+export interface NgoaiGop {
+  phuTrachDon: number; laiChuyen: number; toLaiChuyen: number; chuXeChuyen: number; soXe: number; donLechTien: string[]; donConNoTraSau?: string[];
+  hauKiem: { a: TrangThaiHauKiemGop; b: TrangThaiHauKiemGop }; donTienDoi: number;
+}
 export type MaChanGop =
   | "merge_same" | "merge_not_person" | "merge_inactive" | "merge_owner_company" | "merge_both_accounts" | "merge_source_has_account" | "merge_source_account_role"
   | "merge_role_group_conflict" | "merge_source_busy" | "merge_source_is_target" | "merge_source_future_row" | "merge_order_invalid" | "merge_source_owns_vehicle"
-  | "merge_partner_label_internal" | "merge_erasure" | "merge_credit_debt" | "merge_credit_no_limit" | "merge_credit_overdue" | "merge_org_link" | "merge_party_trashed";
+  | "merge_partner_label_internal" | "merge_erasure" | "merge_credit_debt" | "merge_credit_no_limit" | "merge_credit_overdue" | "merge_org_link" | "merge_party_trashed"
+  | "merge_cho_hau_kiem" | "merge_cho_hau_kiem_giu_lai";
 export interface LyDoChan { code: MaChanGop; message: string }
 export interface KeHoachGop {
   chan: LyDoChan[];
@@ -77,6 +90,11 @@ const CAU: Record<Exclude<MaChanGop, "merge_source_busy" | "merge_order_invalid"
   // ADR-0238 Phần 2 (Task 5 Bước 4; sổ việc hoãn Task 1 việc a): lô gộp chuyển quan hệ đang mở sang hồ sơ chính; đầu kia đã ở Thùng rác thì trigger 0198 huỷ cả lô — báo câu rõ thay vì
   // «thử lại». Route tính (đọc Thùng rác), không phải luật thuần. CHỜ CHỦ CHỌN — Task 7 khai bảng tham chiếu.
   merge_party_trashed: "Hồ sơ phụ còn quan hệ đang mở với một hồ sơ đã xoá. Nhờ Quản trị hệ thống «Khôi phục» hồ sơ đó trước rồi mới gộp.",
+  // ADR-0257 Đ5.6 (phán quyết điều phối D3). CHỜ CHỦ CHỌN — bảng tham chiếu. Câu thứ hai KHÔNG khuyên «chọn hồ sơ kia làm hồ sơ giữ lại»: hồ sơ còn dấu luôn có tài khoản (máy mở),
+  // mà hồ sơ có tài khoản không làm hồ sơ phụ được (merge_source_has_account) — khuyên vậy là chỉ vào một ngõ cụt (sổ thi công Task 4).
+  merge_cho_hau_kiem: "Hồ sơ này đang chờ Tour Đảo hậu kiểm tài khoản. Hậu kiểm trước («Đạt» hoặc «Ngưng tài khoản») rồi mới gộp.",
+  merge_cho_hau_kiem_giu_lai:
+    "Hồ sơ chính còn dấu chờ hậu kiểm (tài khoản đã ngưng) nên không nhận đơn trả sau hay «Trả lúc check-in» đã xác nhận của hồ sơ phụ. Hai hồ sơ này chưa gộp được.",
 };
 export const chanCo = (code: keyof typeof CAU): LyDoChan => ({ code, message: CAU[code] });
 /**
@@ -155,6 +173,11 @@ export function keHoachGop(a: HoSoGop, b: HoSoGop, ngoai: NgoaiGop, homNay: stri
   if (ngoai.soXe > 0) chan.push(chanCo("merge_source_owns_vehicle"));
   // ADR-0213 Đ2.7: liên kết tổ chức đang mở (kể cả dòng bắt đầu sau hôm nay) ở hồ sơ phụ HOẶC hồ sơ chính ⇒ chặn. Hai loại này cũng bị loại khỏi bước 3 bên dưới.
   if ([a, b].some((h) => h.quanHe.some((x) => laLienKetToChuc(x.typeCode) && conMo(x.validTo, homNay)))) chan.push(chanCo("merge_org_link"));
+  // ADR-0257 Đ5.6: còn dấu chờ hậu kiểm mà phiếu chưa có kết luận cuối (hồ sơ phụ HOẶC chính) ⇒ hậu kiểm trước. Sau «Ngưng tài khoản» dấu còn mà gộp được — trừ khi hồ sơ GIỮ LẠI
+  // còn dấu và lô sẽ dời sang nó đơn đã xác nhận trả sau / «Trả lúc check-in» (lưới cơ sở dữ liệu sẽ huỷ lô; chặn trước với câu rõ). Hồ sơ phụ mang dấu đã kết luận: đơn của nó
+  // dời sang hồ sơ chính không dấu ⇒ không chặn vì dấu.
+  if (ngoai.hauKiem.a === "CHO" || ngoai.hauKiem.b === "CHO") chan.push(chanCo("merge_cho_hau_kiem"));
+  else if (ngoai.hauKiem.b === "DA_KET_LUAN" && ngoai.donTienDoi > 0) chan.push(chanCo("merge_cho_hau_kiem_giu_lai"));
 
   // ---- Đ1 bước 1: liên hệ ---------------------------------------------------------------------------------------------
   const lhMoA = a.lienHe.filter((c) => conMo(c.validTo, homNay));

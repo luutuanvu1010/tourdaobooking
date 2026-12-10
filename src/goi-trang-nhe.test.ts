@@ -168,7 +168,10 @@ const CHO_PHEP_NHAT_KY = new Set(["web/help.ts"]);
 // Nới 129.143 → 129.528 (+385, ADR-0253 phần ba bản 1 Task 5): trang nhận sự kiện `dd-loc` của tệp PHỤ web/don-diem-den.ts (ô «Điểm đến» đứng NGOÀI gói, khuôn giu-cho-dai),
 // nhãn điểm đến trên dòng đơn, ô lọc dịch vụ gọi `for-order?diemDen=tat-ca`, «Xoá lọc» giữ điểm đến; lối vào màn «Điểm đến» ở bảng mục (src/shared/muc-giao-dien.ts —
 // gói nhúng bảng này). Cùng câu duyệt ADR-0253 ở trên. Trần = đúng số đo; cả bản 1 đã dùng 594 / 600 byte.
-const TRAN_ORDERS = 129_528;
+// Nới 129.528 → 129.643 (+115, ADR-0257 Task 3): bản đồ quyền dùng chung +90 (ô `registration.auto_open`, mã và ô của tác nhân mở tài khoản ngay) và route gửi phiếu trong `BI_MAT` +25
+// (ADR Đ7) — chỉ dữ liệu dùng chung, không mã giao diện. Chủ dự án duyệt 10/12/2026 (chat ở phiên thi công hungry-mendeleev), nguyên văn «duyệt cả hai, căn cước chọn a»; ghi ở
+// ADR-0257 mục «Bổ sung sau duyệt (2026-12-10)». Đo lại sau cổng tiền Task 4: vẫn 129.643. Trần = đúng số đo.
+const TRAN_ORDERS = 129_643;
 
 function dung(trang: string) {
   const r = buildSync({

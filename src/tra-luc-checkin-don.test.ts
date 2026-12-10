@@ -93,7 +93,9 @@ test("đối tác không hạn mức, công tắc Bật ⇒ được chọn; cô
 test("đơn văn phòng «Trả lúc check-in» đã xác nhận: HDV phụ trách ghi chuyển khoản ⇒ 409, tiền mặt ⇒ 201; Công ty chuyển khoản ⇒ 409; không QR; sổ tiền báo chỉ tiền mặt", async () => {
   const w = dung();
   const id = (await lap(w, A, { traLucCheckin: true })).json.order.id;
-  assert.equal((await w.xacNhanDon(id, A)).status, 200);
+  // ADR-0250 (bản 3): chuyển khoản phía Tour Đảo trên đơn văn phòng chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác bị chặn trước bằng don_doi_tac_chi_tien_mat) ⇒ cổng riêng của
+  // «Trả lúc check-in» chỉ thấy được trên đơn cũ: nháp qua route rồi xác nhận kiểu cũ (w.xacNhanKhachLeCu, Kế toán «Chụp bù»).
+  await w.xacNhanKhachLeCu(id, ACC);
   await giaoHdv(w, id);
   const soKhoan = () => w.q("SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ?", id)[0].n;
   for (const r of [await thu(w, H, id, "BANK_TRANSFER"), await thu(w, ACC, id, "BANK_TRANSFER", "cong_ty"), await thu(w, ACC, id, "OTHER", "cong_ty")]) {
@@ -120,7 +122,8 @@ test("đơn văn phòng «Trả lúc check-in» đã xác nhận: HDV phụ trá
 test("đơn thường (không chọn) giữ như hôm nay: HDV ghi chuyển khoản được", async () => {
   const w = dung();
   const id = (await lap(w, A, {})).json.order.id;
-  assert.equal((await w.xacNhanDon(id, A)).status, 200);
+  // ADR-0250 (bản 3): HDV ghi chuyển khoản chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác chỉ thu hộ tiền mặt) ⇒ xác nhận kiểu cũ (w.xacNhanKhachLeCu, Kế toán «Chụp bù»).
+  await w.xacNhanKhachLeCu(id, ACC);
   await giaoHdv(w, id);
   const r = await thu(w, H, id, "BANK_TRANSFER");
   assert.equal(r.status, 201, r.text);

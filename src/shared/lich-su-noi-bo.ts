@@ -124,6 +124,7 @@ export const LICH_SU_NOI_BO_AN = [
   "agent_remittance_recorded", "agent_remittance_confirmed", "agent_remittance_rejected", "agent_remittance_proof_viewed", "agent_remittance_proof_purged",
   "agent_remittance_recorded_for", // ADR-0246 Đ3: văn phòng ghi thay khoản nộp — cùng nhóm, ẩn khỏi lịch sử đơn như khoản nộp của đại lý
   "registration_item_concluded", "registration_verified", "registration_supplement_requested", "registration_rejected", "registration_number_viewed", "registration_file_viewed", "registration_approval_rejected", "registration_invite_resent", "registration_returned_to_verification", "registration_notice_resent", "registration_activated", "registration_cleanup_run", "registration_policy_set", // ADR-0207 Đ6, Đ7, ADR-0208 Đ8: xác minh phiếu đăng ký — không thuộc đơn nào
+  "registration_post_review_passed", "registration_post_review_supplement", "registration_post_review_suspended", // ADR-0257 Đ4: hậu kiểm tài khoản do máy mở — không thuộc đơn nào
   "org_manager_assigned", "org_manager_transferred", "org_manager_removed", "org_transfer_requested", "org_member_removed", "org_member_left", "org_notice_resent", "org_invite_created", "org_invite_cancelled", "org_invite_accepted", // ADR-0213 Đ6, Đ7: quản trị tổ chức — không thuộc đơn nào
   // ADR-0213 Đ8 (Task 16): chế độ thành viên (không thuộc đơn) và ba bước nháp của thành viên qua người quản lý — loại dòng MỚI, mặc định ẩn khỏi lịch sử đơn cho tới khi chủ xếp loại;
   // người nhận thấy qua hộp thông báo (tin đích danh), trang Nhật ký (Toàn quyền) vẫn đọc được.
@@ -139,6 +140,8 @@ export const LICH_SU_NOI_BO_AN = [
   // ADR-0247: Xoá / Khôi phục xe, giấy tờ xe, giấy tờ của hồ sơ (người, tổ chức), địa điểm — không gắn đơn; chỉ Quản trị hệ thống đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
   "vehicle_trashed", "vehicle_restored", "vehicle_document_trashed", "vehicle_document_restored", "party_document_trashed", "party_document_restored",
   "party_org_document_trashed", "party_org_document_restored", "location_trashed", "location_restored",
+  // ADR-0250 Đ2: mở loại «Khách lẻ» cho hồ sơ khi lập đơn — dòng của HỒ SƠ (không gắn đơn), không vào lịch sử đơn.
+  "party_partner_type_added_on_order",
 ] as const satisfies readonly AuditAction[];
 
 /** Hành động mới trong `AUDIT_ACTIONS` chưa có ở danh sách nội bộ nào ⇒ kiểu này khác `never` và dòng ngay dưới không biên dịch (`npm run typecheck` đỏ). */

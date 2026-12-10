@@ -117,3 +117,21 @@ const KIEM_MUC: Readonly<Record<string, (d: DuLieuKiemMuc) => boolean>> = {
 export function mucChuaDapUng(batBuoc: readonly string[], d: DuLieuKiemMuc): string[] {
   return batBuoc.filter((ma) => !(Object.hasOwn(KIEM_MUC, ma) && KIEM_MUC[ma]!(d)));
 }
+
+// ---- MỞ TÀI KHOẢN NGAY (ADR-0257 Đ1.2 d, Đ1.3; Task 3) ----
+/** Lệnh gửi kèm PIN phải đến trong 30 phút kể từ mốc bắt đầu của phiên đăng ký (lúc nhập đúng mã email — route /xac-nhan đặt mốc). Ngưỡng là số (FRAMEWORK §4.6). */
+export const PHUT_PHIEN_MO_NGAY = 30;
+/** Quá ngưỡng ⇒ `can_ma_moi` (lỗi của chính phiên người đó). Đúng 30 phút vẫn được. */
+export const quaHanPhienMoNgay = (startMs: number, nowMs: number): boolean => nowMs - startMs > PHUT_PHIEN_MO_NGAY * 60_000;
+const CHAM = "•";
+/** Số đăng nhập đã chuẩn hoá ở dạng che cho thân trả về: ba số đầu, hai số cuối («0912345678» ⇒ «091•••••78»). Số ngắn hơn 6 ⇒ chỉ dấu che. */
+export function cheSoDienThoai(so: string): string {
+  return so.length < 6 ? CHAM.repeat(Math.max(so.length, 3)) : `${so.slice(0, 3)}${CHAM.repeat(so.length - 5)}${so.slice(-2)}`;
+}
+/** Email đăng nhập ở dạng che: hai ký tự đầu của phần trước «@» (một nếu phần đó ngắn hơn 3), ba dấu che, giữ tên miền («nguoi.dang.ky@example.com» ⇒ «ng•••@example.com»). */
+export function cheEmail(email: string): string {
+  const i = email.lastIndexOf("@");
+  if (i <= 0) return CHAM.repeat(3);
+  const ten = email.slice(0, i);
+  return `${ten.slice(0, ten.length < 3 ? 1 : 2)}${CHAM.repeat(3)}${email.slice(i)}`;
+}

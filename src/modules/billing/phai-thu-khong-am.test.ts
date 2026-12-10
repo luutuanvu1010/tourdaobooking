@@ -24,11 +24,13 @@ function setup() {
   return w;
 }
 
-/** SV-SK-04: 2 NL × 500.000, giảm 800.000, xác nhận, giao HDV, ngày đi hôm nay; `daTra` công ty thu trước; rồi Kế toán bớt còn 1 NL. */
+/** SV-SK-04: 2 NL × 500.000, giảm 800.000, xác nhận, giao HDV, ngày đi hôm nay; `daTra` công ty thu trước; rồi Kế toán bớt còn 1 NL.
+ * ADR-0250: giảm giá tự do vượt hoa hồng chỉ còn ở «đơn khách lẻ kiểu cũ» ⇒ nháp với bên đặt tạm `benDungDonCu`, xác nhận bằng `xacNhanKhachLeCu`. */
 async function donTongAm(w: any, daTra: number): Promise<string> {
   const r = await w.call("POST", "/api/orders", {
     as: SALES,
     body: {
+      bookerPartyId: w.benDungDonCu(),
       customerName: "Khách Thử", customerPhone: "0912345678", discount: 800000,
       services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZA1", pax: P(2), catalogPriceSeen: { adult: 500000, child: 300000, infant: 50000 }, departDate: vnDay(3) }],
     },
@@ -36,7 +38,7 @@ async function donTongAm(w: any, daTra: number): Promise<string> {
   assert.equal(r.status, 201, r.text);
   const id = r.json.order.id as string;
   const svc = r.json.order.services[0].id as string;
-  assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } })).status, 200);
+  await w.xacNhanKhachLeCu(id, ACC);
   assert.equal((await w.call("PUT", `/api/orders/${id}/handler`, { as: SALES, body: { staffId: HDV } })).status, 200);
   w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(vnDay(0), id);
   if (daTra > 0) assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: ACC, body: { soTien: daTra, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty", maGiaoDich: `PTKA${Date.now()}${Math.floor(Math.random() * 1e6)}`, soThucChuyen: daTra } })).status, 201);

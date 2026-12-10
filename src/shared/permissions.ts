@@ -387,6 +387,7 @@ export const MATRIX = {
   "registration.approve": quanTriNhanSu(),
   "registration.policy.write": chiToanQuyen(),
   "registration.agent.purge": chiToanQuyen(),
+  "registration.auto_open": chiToanQuyen(), // ADR-0257 Đ1.1: tác nhân TU_MO_TAI_KHOAN mở tài khoản ngay trong lời gọi gửi phiếu; không route cho người
   // ADR-0040 D1: quản lý xe, giấy tờ xe, xem danh sách giấy tờ sắp hết hạn (xe + tài xế, không số) — Quản trị + Toàn quyền (việc kinh doanh, ADR-0038
   // điều 6). Route: /api/van-chuyen/* (module van-chuyen, cổng office). Danh mục loại giấy tờ xe: admin.manage; ngưỡng sắp hết hạn: settings.ops.
   "vehicle.manage": quanTri(),
@@ -498,8 +499,9 @@ export const O_NHAN_QUAN_LY_BEN_DAT = ["order.view", "money.view", "order.histor
 /**
  * ADR-0186 Đ1 (đóng HC-5.11): TÁC NHÂN TỰ ĐỘNG — mỗi việc định giờ một mã; không phải tài khoản đăng nhập (không số điện thoại, PIN, phiên). Chỉ năm việc
  * định giờ (và đồng bộ lần đầu) dựng tác nhân — bài src/tac-nhan-tu-dong.test.ts canh chỗ gọi hàm dựng. Dòng nhật ký của tác nhân mang `audit_log.agent_code`.
+ * Ngoại lệ có tên (ADR-0257 Đ3): tác nhân mở tài khoản ngay chạy trong lời gọi gửi phiếu — đúng một hàm, đúng một chỗ gọi (bài cùng tệp canh mức hàm).
  */
-export const MA_TAC_NHAN = ["DONG_BO_DANH_MUC", "NHAC_HAN_TRA_SAU", "DON_ANH_VE", "DON_PHIEU_DANG_KY", "SOAT_TIEN_HANG_NGAY"] as const;
+export const MA_TAC_NHAN = ["DONG_BO_DANH_MUC", "NHAC_HAN_TRA_SAU", "DON_ANH_VE", "DON_PHIEU_DANG_KY", "SOAT_TIEN_HANG_NGAY", "TU_MO_TAI_KHOAN"] as const;
 export type MaTacNhan = (typeof MA_TAC_NHAN)[number];
 export const laMaTacNhan = (v: unknown): v is MaTacNhan => typeof v === "string" && (MA_TAC_NHAN as readonly string[]).includes(v);
 /** ADR-0186 Đ2: quyền riêng của mỗi tác nhân — đúng ô nó cần. Không bao giờ ô ghi tiền (`O_GHI_TIEN`), không `admin.manage` (bài canh). */
@@ -509,6 +511,8 @@ export const QUYEN_TAC_NHAN: Readonly<Record<MaTacNhan, readonly OperationCode[]
   DON_ANH_VE: ["ve.kho.purge"],
   DON_PHIEU_DANG_KY: ["registration.agent.purge"], // ADR-0208 Đ8 (đợt 1 Task 9): dọn phiếu đăng ký — hết hạn, ẩn danh, xoá kho tệp chờ, xoá mã email cũ
   SOAT_TIEN_HANG_NGAY: ["audit.money.daily"], // Đợt 2 sau kiểm toán (đặc tả 2026-11-16): soát tiền và vé mỗi sáng — chỉ đọc, thư báo khi lệch
+  // ADR-0257 Đ1.1, Đ3: ngoại lệ có tên của Đ1 ADR-0186 — tác nhân DUY NHẤT chạy trong một lời gọi công khai (gửi phiếu, src/modules/dang-ky/mo-ngay.ts); không ô tiền
+  TU_MO_TAI_KHOAN: ["registration.auto_open"],
 };
 /** Người phát lệnh là tác nhân: không giữ mã quyền nào của người, nên mọi cổng router từ chối nó; `can()` chỉ tra `QUYEN_TAC_NHAN`. */
 export interface TacNhan extends PermissionHolder {

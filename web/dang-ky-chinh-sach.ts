@@ -11,7 +11,9 @@ import { nhanOTep, phanCuaO } from "../src/shared/dang-ky-o-tep";
 
 type ChinhSach = { id: string | null; nhanDangKy: boolean; loaiMo: string[]; loaiCoThe: { ma: string; ten: string; laLoaiDoiTac: boolean; lyDoChuaMo: string | null }[]; coChinhSachRiengTu: boolean; tuLuc: string | null;
   /** ADR-0255: ô Quản trị hệ thống đã đặt «Bắt buộc», ô ảnh đang bắt buộc. Máy chủ cũ (chưa có) ⇒ vắng. */
-  oBatBuoc?: string[]; tepBatBuoc?: string[] };
+  oBatBuoc?: string[]; tepBatBuoc?: string[];
+  /** ADR-0257 Đ7: công tắc «Mở tài khoản ngay». Máy chủ cũ (chưa có) ⇒ vắng, khối không hiện. */
+  moTaiKhoanNgay?: boolean };
 const laToChuc = (khoa: string): boolean => khoa.startsWith("toChuc.");
 
 export function dungChinhSachDangKy(goc: HTMLElement, staff: Api.StaffProfile): void {
@@ -32,6 +34,10 @@ export function dungChinhSachDangKy(goc: HTMLElement, staff: Api.StaffProfile): 
       ...O_LUON_BAT_BUOC.filter((k) => laToChuc(k) === toChuc).map(dongLuon),
       ...O_CHON_BAT_BUOC.filter((k) => laToChuc(k) === toChuc).map(dongO),
       ...TEP_CHON_BAT_BUOC.filter((o) => (phanCuaO(o) === "TO_CHUC") === toChuc).map(dongTep));
+    // ADR-0257 Đ7: công tắc «Mở tài khoản ngay» (chỉ Toàn quyền — cùng ô `registration.policy.write`), lưu cùng nút «Lưu» thành dòng chính sách mới có nhật ký.
+    const coMoNgay = d.moTaiKhoanNgay !== undefined;
+    const moNgayBat = h("input", { type: "radio", name: "dk-cs-mo-ngay", value: "1", id: "dk-cs-mo-ngay-bat", checked: d.moTaiKhoanNgay === true }) as HTMLInputElement;
+    const moNgayTat = h("input", { type: "radio", name: "dk-cs-mo-ngay", value: "0", id: "dk-cs-mo-ngay-tat", checked: d.moTaiKhoanNgay !== true }) as HTMLInputElement;
     const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", id: "dk-cs-luu" }, "Lưu") as HTMLButtonElement;
     luu.addEventListener("click", async () => {
       luu.disabled = true;
@@ -39,7 +45,7 @@ export function dungChinhSachDangKy(goc: HTMLElement, staff: Api.StaffProfile): 
       try {
         const loaiMo = [...than.querySelectorAll<HTMLInputElement>("input[name=dk-cs-loai]:checked")].map((x) => x.value);
         const chon = (ten: string) => [...than.querySelectorAll<HTMLInputElement>(`input[name=${ten}]:checked`)].map((x) => x.value);
-        const moi = await api<ChinhSach>("/api/dang-ky/chinh-sach", { method: "POST", body: { nhanDangKy: bat.checked, loaiMo, dangHieuLuc: d.id, ...(coMoi ? { oBatBuoc: chon("dk-cs-o"), tepBatBuoc: chon("dk-cs-tep") } : {}) } });
+        const moi = await api<ChinhSach>("/api/dang-ky/chinh-sach", { method: "POST", body: { nhanDangKy: bat.checked, loaiMo, dangHieuLuc: d.id, ...(coMoi ? { oBatBuoc: chon("dk-cs-o"), tepBatBuoc: chon("dk-cs-tep") } : {}), ...(coMoNgay ? { moTaiKhoanNgay: moNgayBat.checked } : {}) } });
         ve(moi);
         bao.textContent = moi.nhanDangKy ? "Đã lưu: đang nhận đăng ký mới." : "Đã lưu: đã tạm ngừng nhận đăng ký mới.";
       } catch (e) {
@@ -54,6 +60,9 @@ export function dungChinhSachDangKy(goc: HTMLElement, staff: Api.StaffProfile): 
       h("fieldset", { class: "nhom-chon" }, h("legend", null, "Nhận đăng ký mới"),
         h("label", { class: "xm-ly-do" }, bat, h("span", null, "Bật")), h("label", { class: "xm-ly-do" }, tat, h("span", null, "Tắt"))),
       h("fieldset", { class: "nhom-chon" }, h("legend", null, "Vai người dùng được đăng ký"), ...o),
+      coMoNgay ? h("fieldset", { class: "nhom-chon", id: "dk-cs-mo-ngay" }, h("legend", null, "Mở tài khoản ngay"),
+        h("p", { class: "khoi-mo-ta" }, "Bật thì phiếu cá nhân gửi lần đầu, không có phần tổ chức, số điện thoại và email chưa có trong Danh bạ, được mở tài khoản ngay với mã PIN người đăng ký tự đặt. Tài khoản đó chưa trả sau được tới khi Tour Đảo hậu kiểm «Đạt» ở danh sách «Chờ hậu kiểm». Phiếu khác vẫn chờ văn phòng như cũ. Tắt là mọi phiếu về lại đường cũ."),
+        h("label", { class: "xm-ly-do" }, moNgayBat, h("span", null, "Bật")), h("label", { class: "xm-ly-do" }, moNgayTat, h("span", null, "Tắt"))) : null,
       coMoi ? h("p", { class: "khoi-mo-ta" }, "Ô bắt buộc: tích ô nào thì người đăng ký phải điền ô đó mới gửi được phiếu; ô không tích để trống được. Tích một ô bất kỳ của căn cước thì Số căn cước cũng thành bắt buộc; tích Ảnh giấy chứng nhận đăng ký kinh doanh thì Số giấy chứng nhận cũng thành bắt buộc.") : null,
       coMoi ? nhomO(false, "Ô bắt buộc — thông tin cá nhân", "dk-cs-o-ca-nhan") : null,
       coMoi ? nhomO(true, "Ô bắt buộc — thông tin tổ chức", "dk-cs-o-to-chuc") : null,
