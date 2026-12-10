@@ -65,6 +65,10 @@ export { recoveryCountLeft };
 // Phần C Task 3: tự bật yếu tố email (chuẩn hoá / che địa chỉ) và lô đổi quyền / vai kết thúc yếu tố email của vai lớn (ADR-0074 điều 7).
 export { maskEmail, normalizeEmail };
 export { factorEndKindStatement };
+// ADR-0259 Task 2 (cho route `/api/account/email-dang-nhap/*` của accounts, Task 4): phát mã và kiểm-tiêu mã email đăng nhập; kết quả là union, route tự đổi ra mã HTTP và câu.
+export {
+  guiMaEmailDangNhap, kiemMaEmailDangNhap, type KetQuaGuiMaEmailDangNhap, type KetQuaKiemMaEmailDangNhap,
+} from "./email-dang-nhap";
 // Kế hoạch Task 6: danh sách Quản lý tài khoản (ai đã bật, ai đang bị khoá bước hai) và nút "Mở khoá" gỡ cả khoá bước hai.
 export { lockedMfaStaffIds, factorKindsByStaff, unlockLogin, unlockLoginStatements };
 export { PASSKEY_ERRORS, checkPasskeyAssertion, clearChallengeCookie, issuePasskeyChallenge, limitChallenge, passkeyRp, readPasskeyChallenge };

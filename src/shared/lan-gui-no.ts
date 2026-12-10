@@ -30,6 +30,17 @@ export const NGOAI_VE: readonly MucNgoaiVe[] = [
     lyDo:
       "Bước 1 tự bật yếu tố email (ADR-0074 điều 4, Phần C Task 3): bộ đếm gửi thư (login_attempt, khoá mfa-mail:<id>) và dòng mã bật (aut_mfa_email_code) ghi TRƯỚC khi gửi thư (Hiến chương 5.16). Gửi hỏng trả 502 và máy khách GIỮ vé: nếu dòng mã mang vé thì bấm gửi lại cùng thân bị báo 'đã ghi' mà không thư nào đi. Vòng sửa 2: mã dự phòng (nếu dùng) chỉ bị tiêu SAU khi thư đã đi, cũng ngoài vé — mang vé thì 502 rồi gửi lại cùng thân sẽ bị báo 'đã ghi'. Tiêu thua → huỷ mã bật vừa phát. Lệnh không có lô ghi nào khác.",
   },
+  // ADR-0259 mục Hệ quả, rào nới (3) — chủ dự án duyệt nguyên văn «cho nới ba rào theo mục Hệ quả» (câu duyệt ADR-0259, 10/12/2026). Đúng hai hàm, tiền lệ guiMaBatEmail / kiemMaBatEmail.
+  {
+    noi: "src/modules/auth/email-dang-nhap.ts#guiMaEmailDangNhap",
+    lyDo:
+      "Bước gửi mã email đăng nhập (ADR-0259 Đ2.1, Đ2.3): bộ đếm thư theo tài khoản và theo địa chỉ nhận (login_attempt, khoá email-dn-mail:<id>, email-dn-nhan:<băm>) và lô [huỷ mã đang mở → chèn mã mới] của aut_login_email_code ghi TRƯỚC khi gửi thư (Hiến chương 5.16). Gửi hỏng thì máy khách GIỮ vé: nếu dòng mã mang vé, bấm gửi lại cùng thân bị báo 'đã ghi' mà không thư nào đi. Lệnh gửi mã không có lô ghi mang vé.",
+  },
+  {
+    noi: "src/modules/auth/email-dang-nhap.ts#kiemMaEmailDangNhap",
+    lyDo:
+      "Bước xác nhận email đăng nhập (ADR-0259 Đ2.2 cách (b)): đặt chỗ lượt thử (login_attempt, khoá email-dn:<id>), tiêu hoặc đếm sai mã của aut_login_email_code, xoá bộ đếm — ghi TRƯỚC lô chính (ghi staff.login_email + nhật ký) và phải ghi cả khi lệnh bị từ chối hay lô chính hỏng (409 trùng email): đếm lần sai, chống dùng lại mã. Cùng lý do với kiemMaBatEmail.",
+  },
   {
     noi: "src/modules/auth/index.ts#kiemMaBatEmail",
     lyDo:

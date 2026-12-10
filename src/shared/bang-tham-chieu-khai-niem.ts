@@ -1876,6 +1876,15 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     chuChon: "AI viết 2026-12-10 (ADR-0257 Đ4.2, Task 6), chờ chủ chọn",
   }),
   KN({
+    ten: "Thư mã xác nhận email đăng nhập",
+    giaiNghia: "Thư Nền tảng gửi tới địa chỉ người dùng vừa gõ ở khối «Email đăng nhập» của trang Tôi, sau khi người đó nhập đúng mã PIN: chủ đề «Xác nhận email đăng nhập Nền tảng Tour Đảo»; thân có mã 6 số, câu «Mã dùng được trong 10 phút» và lời dặn bỏ qua thư, không đưa mã cho ai nếu không phải mình yêu cầu. Không liên kết, không tên miền, mã không nằm ở chủ đề. Mỗi tài khoản nhận tối đa 3 thư, mỗi địa chỉ tối đa 3 thư mỗi 15 phút; toàn Nền tảng tối đa 60 thư mỗi giờ.",
+    khacVoi: "Khác thư «Mã xác minh đăng nhập» của bảo mật hai lớp (mã đó không dùng được ở đây, và ngược lại) và thư «Mã xác nhận đăng ký Tour Đảo» của người đăng ký.",
+    chuDaLoai: [],
+    maNoiBo: ["thuMaEmailDangNhap", "guiMaEmailDangNhap", "aut_login_email_code"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0259 Đ7, Task 2), chờ chủ chọn",
+  }),
+  KN({
     ten: "Nhật ký hậu kiểm tài khoản",
     giaiNghia: "Ba dòng nhật ký do người kết luận đứng tên: «Hậu kiểm tài khoản: Đạt», «Hậu kiểm tài khoản: Cần bổ sung», «Hậu kiểm tài khoản: Ngưng tài khoản». Dòng chỉ mang mã phiếu, kết luận và mã lý do — không số điện thoại, không email.",
     khacVoi: "Khác «Nhật ký xác minh phiếu đăng ký» (phiếu chưa có tài khoản). «Ngưng tài khoản» gỡ Face ID thì có thêm dòng «Gỡ Face ID» như lô ngưng ở Quản lý tài khoản.",
