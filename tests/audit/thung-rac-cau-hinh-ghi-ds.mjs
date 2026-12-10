@@ -208,6 +208,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/dang-ky/phieu/:id/ket-luan": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/tra-ve-xac-minh": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/tu-choi": DANG_KY_VAN_PHONG,
+  "POST /api/dang-ky/phieu/:id/sua-thay": DANG_KY_VAN_PHONG, // ADR-0264 Đ1: sửa thay bản khai — không nhận mã vai trò / cấu hình bán hàng (vai không sửa thay được)
   "POST /api/dang-ky/phieu/:id/xoa": DANG_KY_VAN_PHONG, // ADR-0264 Đ2: Xoá phiếu ở hàng chờ — không nhận mã vai trò / cấu hình bán hàng
   "POST /api/dang-ky/phieu/:id/khoi-phuc": DANG_KY_VAN_PHONG, // ADR-0264 Đ2: Khôi phục phiếu — không nhận mã vai trò / cấu hình bán hàng
   "POST /api/dang-ky/phieu/:id/tu-choi-duyet": DANG_KY_VAN_PHONG,

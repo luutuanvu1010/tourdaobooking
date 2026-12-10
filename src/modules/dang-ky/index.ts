@@ -1,5 +1,6 @@
 // Module dang-ky — phiếu đăng ký đối tác tự đăng ký (ADR-0206 Đ2; đợt 1 Task 1). Chủ duy nhất của bảng dk_*. Chưa có route (routes: []): route, lệnh gửi, xác minh, duyệt thêm ở các Task sau.
 // Phụ thuộc (khai ở ALLOWED_EDGES): parties (hồ sơ, tệp), staff (tài khoản), auth (Turnstile, bộ đếm chống dò), audit (nhật ký lệnh của người trong công ty và tác nhân). Câu của pricing do gốc lắp ráp ghép vào lô duyệt, không có cạnh.
+import { suaThay } from "./sua-thay-route.ts";
 import { cauTuChoiXoa, quyenXoaPhieuDangKy } from "../../shared/quyen-xoa.ts";
 import { CHI_TOAN_QUYEN } from "../../shared/thung-rac-ho-so.ts";
 import { error } from "../../shared/http.ts";
@@ -144,6 +145,11 @@ export const dangKyModule: AppModule = {
     route("POST", "/api/dang-ky/phieu/:id/dat", "office", async (ctx) => {
       if (!can(ctx.staff, "registration.verify") || !can(ctx.staff, "party.view")) return CAM();
       return xacMinhDat(ctx, (...ids) => ctx.chanGhiHoSoDaXoa(...ids));
+    }),
+    // ADR-0264 Đ1: người xác minh sửa thay bản khai của phiếu CHỜ XÁC MINH — cùng hai ô của bước xác minh (sửa là thấy giấy tờ; Quản trị, Nhân sự không). Hàm xử lý ở sua-thay-route.ts.
+    route("POST", "/api/dang-ky/phieu/:id/sua-thay", "office", async (ctx) => {
+      if (!can(ctx.staff, "registration.verify") || !can(ctx.staff, "party.view")) return CAM();
+      return suaThay(ctx);
     }),
     route("POST", "/api/dang-ky/phieu/:id/bo-sung", "office", async (ctx) => {
       if (!can(ctx.staff, "registration.verify") || !can(ctx.staff, "party.view")) return CAM();

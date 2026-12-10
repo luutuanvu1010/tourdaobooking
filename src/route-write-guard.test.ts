@@ -273,7 +273,8 @@ const DK_DUYET = ["GET /api/dang-ky/phieu/:id/xem-duyet", "POST /api/dang-ky/phi
 /** ADR-0219 Đ1–Đ3: bảy route XÁC MINH phiếu đăng ký ở cổng office — mỗi route hỏi `registration.verify` VÀ `party.view`; hai route xem số / mở ảnh thêm `registration.verify.attachment`.
  *  Hàng chờ và gửi lại thư (ADR-0206 Đ13) ở cổng staff — đầu thân ĐÚNG ô registration.queue.view; ô theo bước (registration.verify + party.view, hay registration.approve) kiểm tiếp trong thân (thu-bao.ts). */
 const DK_XAC_MINH = ["GET /api/dang-ky/phieu/:id", "POST /api/dang-ky/phieu/:id/ket-luan", "POST /api/dang-ky/phieu/:id/xem-so", "GET /api/dang-ky/phieu/:id/tep/:tid",
-  "POST /api/dang-ky/phieu/:id/dat", "POST /api/dang-ky/phieu/:id/bo-sung", "POST /api/dang-ky/phieu/:id/tu-choi"];
+  "POST /api/dang-ky/phieu/:id/dat", "POST /api/dang-ky/phieu/:id/bo-sung", "POST /api/dang-ky/phieu/:id/tu-choi",
+  "POST /api/dang-ky/phieu/:id/sua-thay"]; // ADR-0264 Đ1: sửa thay — cùng hai ô của bước xác minh (thứ tám)
 const DK_XAC_MINH_TEP = ["POST /api/dang-ky/phieu/:id/xem-so", "GET /api/dang-ky/phieu/:id/tep/:tid"];
 const DK_STAFF = ["GET /api/dang-ky/hang-cho", "POST /api/dang-ky/phieu/:id/gui-lai-thu"];
 /** ADR-0257 Đ4.2 (Task 6): ba kết luận HẬU KIỂM tài khoản do máy mở ở cổng office — CÙNG hai ô của bước xác minh (registration.verify VÀ party.view), không ô xem tệp. */

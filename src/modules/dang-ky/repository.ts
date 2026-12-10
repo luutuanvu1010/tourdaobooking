@@ -1212,3 +1212,58 @@ const GAC_TRANG_THAI = defineSql(
   "UPDATE dk_registration SET status = NULL WHERE id = ?1 AND status IS NOT ?2",
 );
 export const cauGacTrangThaiPhieu = (db: D1Database, id: string, trangThai: string): D1PreparedStatement => db.prepare(GAC_TRANG_THAI).bind(id, trangThai);
+
+// ---- VĂN PHÒNG SỬA THAY BẢN KHAI (ADR-0264 Đ1; migration 0234 — trigger dk_submission_sua_thay) ----
+// Lô CỐ ĐỊNH: [dòng lịch sử SUA_THAY, chèn bản khai kế tiếp, (chèn phần tổ chức cùng số bản), tăng current_version, nhật ký]. Mọi câu có điều kiện NẰM TRONG câu: phiếu còn CHỜ XÁC MINH và
+// đúng số bản người sửa đang xem (?3). Thua cuộc đua ⇒ dòng lịch sử khớp 0 dòng ⇒ câu chèn cũng khớp 0 dòng (điều kiện giống hệt) ⇒ route trả 409. Trigger siết đòi dòng lịch sử cùng
+// người, cùng lúc (`at` = `created_at` của bản khai) đứng trước câu chèn.
+const SUA_THAY_SU_KIEN = defineSql(
+  "dang-ky",
+  "event_office_edit",
+  `INSERT INTO dk_event (id, registration_id, actor_kind, actor_ref, command, reason_code, at, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, r.id, 'STAFF', ?4, 'SUA_THAY', NULL, ?5, ?5, ?4, ?5, ?4 FROM dk_registration r WHERE r.id = ?2 AND r.status = 'CHO_XAC_MINH' AND r.current_version = ?3`,
+);
+export const suaThaySuKienStatement = (db: D1Database, v: { registrationId: string; phienBan: number; staffId: string; at: string }): D1PreparedStatement =>
+  db.prepare(SUA_THAY_SU_KIEN).bind(crypto.randomUUID(), v.registrationId, v.phienBan, v.staffId, v.at);
+// Bản khai mới: chứng cứ đồng ý chính sách riêng tư (policy_id, consented_at) CHÉP từ bản trước — người đăng ký đã đồng ý, văn phòng không đồng ý thay (Đ1 mục 4).
+const SUA_THAY_CHEN = defineSql(
+  "dang-ky",
+  "submission_office_edit_insert",
+  `INSERT INTO dk_submission (id, registration_id, version, family_name, middle_name, given_name, gender, birth_date, address_value, phone_value, phone_key, document_type_code, document_number, number_key,
+     license_class_code, issued_date, issued_place, expiry_date, referrer_text, policy_id, consented_at, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, r.id, r.current_version + 1, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, t.policy_id, t.consented_at, ?4, ?5, ?4, ?5
+   FROM dk_registration r JOIN dk_submission t ON t.registration_id = r.id AND t.version = r.current_version
+   WHERE r.id = ?2 AND r.status = 'CHO_XAC_MINH' AND r.current_version = ?3`,
+);
+export const suaThayChenStatement = (db: D1Database, v: { id: string; registrationId: string; phienBan: number; at: string; staffId: string; b: BanKhaiMoi }): D1PreparedStatement =>
+  db.prepare(SUA_THAY_CHEN).bind(
+    v.id, v.registrationId, v.phienBan, v.at, v.staffId, v.b.family, v.b.middle, v.b.given, v.b.gender, v.b.birthDate, v.b.address, v.b.phoneValue, v.b.phoneKey, v.b.documentType,
+    v.b.documentNumber, v.b.numberKey, v.b.licenseClass, v.b.issuedDate, v.b.issuedPlace, v.b.expiryDate, v.b.referrer,
+  );
+// Phần tổ chức cùng số bản (trigger dk_submission_org_version đòi vậy): xác nhận «được tổ chức cho phép đăng ký thay» (authority_confirmed_at) CHÉP từ bản trước — lời của người đăng ký.
+const SUA_THAY_CHEN_TO_CHUC = defineSql(
+  "dang-ky",
+  "submission_org_office_edit_insert",
+  `INSERT INTO dk_submission_org (id, registration_id, version, display_name, legal_name, tax_code, tax_key, address, invoice_email, phone_value, phone_key, gpkd_number, gpkd_key,
+     gpkd_issued_date, gpkd_issued_place, extra_type_code, extra_number, extra_key, extra_issued_date, extra_issued_place, extra_expiry_date, authority_confirmed_at,
+     created_at, created_by, updated_at, updated_by)
+   SELECT ?1, s.registration_id, s.version, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, o.authority_confirmed_at, ?3, ?4, ?3, ?4
+   FROM dk_submission s JOIN dk_registration r ON r.id = s.registration_id
+     JOIN dk_submission_org o ON o.registration_id = r.id AND o.version = r.current_version
+   WHERE s.id = ?2 AND s.version = r.current_version + 1`,
+);
+export const suaThayChenToChucStatement = (db: D1Database, v: { id: string; submissionId: string; at: string; staffId: string; t: PhanToChucMoi }): D1PreparedStatement =>
+  db.prepare(SUA_THAY_CHEN_TO_CHUC).bind(
+    v.id, v.submissionId, v.at, v.staffId, v.t.displayName, v.t.legalName, v.t.taxCode, v.t.taxKey, v.t.address, v.t.invoiceEmail, v.t.phoneValue, v.t.phoneKey, v.t.gpkdNumber, v.t.gpkdKey,
+    v.t.gpkdIssuedDate, v.t.gpkdIssuedPlace, v.t.extraTypeCode, v.t.extraNumber, v.t.extraKey, v.t.extraIssuedDate, v.t.extraIssuedPlace, v.t.extraExpiryDate,
+  );
+// Tăng số bản: phiếu VẪN Chờ xác minh (Đ1 mục 4) — chỉ khi bản khai mã ?2 vừa chèn là bản kế tiếp.
+const SUA_THAY_TIEN = defineSql(
+  "dang-ky",
+  "registration_office_edit_advance",
+  `UPDATE dk_registration SET current_version = current_version + 1, updated_at = ?3, updated_by = ?4
+   WHERE id = ?1 AND status = 'CHO_XAC_MINH'
+     AND EXISTS (SELECT 1 FROM dk_submission s WHERE s.id = ?2 AND s.registration_id = dk_registration.id AND s.version = dk_registration.current_version + 1)`,
+);
+export const suaThayTienStatement = (db: D1Database, v: { registrationId: string; submissionId: string; at: string; staffId: string }): D1PreparedStatement =>
+  db.prepare(SUA_THAY_TIEN).bind(v.registrationId, v.submissionId, v.at, v.staffId);

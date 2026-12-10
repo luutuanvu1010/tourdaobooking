@@ -653,10 +653,10 @@ const APP_OPTIONS: AppOptions = {
     loXoaTaiKhoanChoPhieu: (env, actor, staffId, v) => dungLoXoaTaiKhoanChoGoc(env.DB, {
       vuong: (id) => vuongXoaTaiKhoan(env.DB, id).catch(() => null),
       cauGac: (id, partyId) => cauGacXoaTaiKhoan(env.DB, id, partyId).catch(() => null),
-      cauHoSo: (partyId, x) => cauHoSoTaiKhoanVaoThungRac(env.DB, partyId, x),
-      cauTatThongBao: (id, at, by) => tatMayStatement(env.DB, id, null, "tai-khoan-doi", at, by),
+      cauHoSo: (partyId, x) => { try { return cauHoSoTaiKhoanVaoThungRac(env.DB, partyId, x); } catch (e) { console.error(JSON.stringify({ level: "error", event: "lo_phieu_cau_ho_so", message: e instanceof Error ? e.message : String(e) })); return null; } },
+      cauTatThongBao: (id, at, by) => { try { return tatMayStatement(env.DB, id, null, "tai-khoan-doi", at, by); } catch (e) { console.error(JSON.stringify({ level: "error", event: "lo_phieu_tat_may", message: e instanceof Error ? e.message : String(e) })); return null; } },
     }, actor, staffId, v),
-    loKhoiPhucTaiKhoanChoPhieu: (env, actorId, staffId, v) => dungLoKhoiPhucTaiKhoanChoGoc(env.DB, (partyId, x) => cauHoSoTaiKhoanRaThungRac(env.DB, partyId, x), actorId, staffId, v),
+    loKhoiPhucTaiKhoanChoPhieu: (env, actorId, staffId, v) => dungLoKhoiPhucTaiKhoanChoGoc(env.DB, (partyId, x) => { try { return cauHoSoTaiKhoanRaThungRac(env.DB, partyId, x); } catch { return null; } }, actorId, staffId, v),
     taiKhoanCuaPhieuDaXoa: (env, staffId) => taiKhoanCuaPhieuDaXoa(env.DB, staffId),
     // CHÍNH SÁCH GIAO DIỆN (ADR-0194 đợt 1): `orders` không import `giao-dien` — gốc lắp ráp tiêm hàm công bố (khuôn mocToiThieu).
     // KHU VỰC ĐÓN (Task 4, phí đưa đón): `pricing` không import `locations` — gốc lắp ráp là NƠI DUY NHẤT gọi hàm công bố (khuôn mocToiThieu).

@@ -190,7 +190,7 @@ const co = (x: unknown): boolean => x !== undefined && x !== null && !(typeof x 
 const loi = (message: string): { ok: false; message: string } => ({ ok: false, message });
 
 /** Kiểm HÌNH THỨC bản khai ĐANG GỬI bằng luật thuần của tự khai (parties); giá trị khai là đề xuất, câu báo lỗi không nhắc lại giá trị. Trả bản khai chuẩn hoá và các dữ kiện để kiểm mục bắt buộc. */
-function kiemBanKhai(body: Record<string, unknown>, dm: DanhMucGiayTo, homNay: string): { ok: true; b: BanKhaiMoi; muc: Omit<DuLieuKiemMuc, "loaiHopLe" | "loaiToChucHopLe"> } | { ok: false; message: string } {
+export function kiemBanKhai(body: Record<string, unknown>, dm: DanhMucGiayTo, homNay: string): { ok: true; b: BanKhaiMoi; muc: Omit<DuLieuKiemMuc, "loaiHopLe" | "loaiToChucHopLe"> } | { ok: false; message: string } {
   if (typeof body.hoTen !== "string") return loi("Họ tên là bắt buộc.");
   const ten = validatePersonFullName(body.hoTen);
   if (!ten.ok) return ten;

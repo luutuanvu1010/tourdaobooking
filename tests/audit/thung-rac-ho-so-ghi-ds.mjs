@@ -311,6 +311,7 @@ export const KHONG_CHAM_HO_SO = {
   "PUT /api/dang-ky/phieu": PHIEU_DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/:id/bo-sung": PHIEU_DANG_KY,
   "POST /api/dang-ky/phieu/:id/gui-lai-thu": PHIEU_DANG_KY,
+  "POST /api/dang-ky/phieu/:id/sua-thay": PHIEU_DANG_KY, // ADR-0264 Đ1: chỉ thêm bản khai mới của phiếu Chờ xác minh — không nhận mã hồ sơ / tài khoản (kết luận Danh bạ ghi ở «Đạt»)
   "POST /api/dang-ky/phieu/:id/xoa": PHIEU_DANG_KY_THUNG_RAC,
   "POST /api/dang-ky/phieu/:id/khoi-phuc": PHIEU_DANG_KY_THUNG_RAC,
   "POST /api/dang-ky/phieu/:id/ket-luan": PHIEU_DANG_KY,

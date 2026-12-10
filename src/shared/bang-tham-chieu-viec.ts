@@ -6099,6 +6099,23 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Phiếu đăng ký đối tác",
+    manHinh: "Phiếu đăng ký đối tác › chi tiết phiếu đang chờ xác minh (người xác minh: Quản lý bán hàng, Quản trị hệ thống)",
+    ten: "Sửa (văn phòng sửa thay) · Lưu bản sửa · Thôi",
+    thatSuLam: "Người xác minh sửa thay bản khai của phiếu đang chờ xác minh (ADR-0264 Đ1): máy thêm MỘT bản khai mới, bản người đăng ký tự khai giữ nguyên; đồng ý chính sách riêng tư chép từ bản trước. Cùng luật kiểm ô với người đăng ký. Không sửa ảnh, vai trò, email đăng ký, mã vào tổ chức, giấy phép thêm. Số căn cước, mã số thuế, số giấy chứng nhận không điền sẵn: để trống thì giữ số cũ, muốn sửa thì gõ lại đủ số. Phiếu vẫn chờ xác minh; kết luận từng mục phải bấm lại trên bản mới. Lịch sử phiếu ghi «văn phòng sửa thay» đứng tên người sửa; nhật ký ghi mã phiếu, số bản, tên ô đã đổi và lý do (không giá trị, số, tên, liên hệ). «Thôi» quay lại màn xác minh, không lưu gì",
+    hoiLai: "không: lý do sửa thay bắt buộc (không ghi số điện thoại)",
+    hoanTac: "một phần: sửa thay lần nữa về giá trị cũ (thêm bản mới); bản người đăng ký tự khai vẫn còn",
+    duongLenh: ["/api/dang-ky/phieu/:x/sua-thay"],
+    maNhatKy: ["registration_edited_by_office"],
+    noiDat: [
+      { tep: "web/dang-ky-hang-cho.ts", chu: "Sửa" },
+      { tep: "web/dang-ky-hang-cho.ts", chu: "Lưu bản sửa" },
+      { tep: "web/dang-ky-hang-cho.ts", chu: "Thôi" },
+    ],
+    trangThai: "cho-chon",
+    nguonTen: "ADR-0264 «Chữ trên màn» (chủ duyệt ADR 10/12; chữ nút AI đặt 2026-12-10, chờ chủ chọn khi xem ảnh thật)",
+  },
+  {
+    nhom: "Phiếu đăng ký đối tác",
     manHinh: "Phiếu đăng ký đối tác › chi tiết phiếu",
     ten: "Yêu cầu bổ sung",
     thatSuLam: "Trả phiếu về người đăng ký kèm một lý do trong danh sách đóng; họ thấy lý do ở trang trạng thái và sửa rồi gửi lại trong số ngày của chính sách.",

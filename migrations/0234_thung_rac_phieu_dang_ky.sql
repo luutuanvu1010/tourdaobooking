@@ -48,3 +48,14 @@ BEGIN SELECT RAISE(ABORT, 'dk_registration_da_xoa: phiếu đã ở Thùng rác'
 CREATE TRIGGER dk_identity_trash_no_open BEFORE INSERT ON dk_identity
 WHEN NEW.is_open = 1 AND EXISTS (SELECT 1 FROM dk_registration_trash t WHERE t.registration_id = NEW.registration_id AND t.restored_at IS NULL)
 BEGIN SELECT RAISE(ABORT, 'dk_registration_da_xoa: phiếu đã ở Thùng rác'); END;
+
+-- ADR-0264 Đ1 mục 4 (quyết định A): TRIGGER SIẾT của «văn phòng sửa thay». Câu chèn của người đăng ký chỉ chạy ở Đang điền / Cần bổ sung (điều kiện trong câu); nên bản khai chèn khi phiếu
+-- đang CHỜ XÁC MINH chỉ có thể là sửa thay — và phải có dòng lịch sử SUA_THAY CÙNG LÔ (cùng người đứng tên, cùng lúc) đứng tên một NHÂN VIÊN có thật (view công bố của staff). Luật
+-- «chỉ Chờ xác minh, chỉ người xác minh» vì thế không nằm riêng ở mã máy chủ. Ô quyền (registration.verify + party.view) vẫn do máy chủ hỏi.
+CREATE TRIGGER dk_submission_sua_thay BEFORE INSERT ON dk_submission
+WHEN (SELECT r.status FROM dk_registration r WHERE r.id = NEW.registration_id) = 'CHO_XAC_MINH'
+  AND NOT EXISTS (SELECT 1 FROM dk_event e
+                  WHERE e.registration_id = NEW.registration_id AND e.command = 'SUA_THAY' AND e.actor_kind = 'STAFF'
+                    AND e.actor_ref = NEW.created_by AND e.at = NEW.created_at
+                    AND EXISTS (SELECT 1 FROM v_stf_staff_label l WHERE l.id = e.actor_ref))
+BEGIN SELECT RAISE(ABORT, 'dk_submission_sua_thay: bản khai chèn khi phiếu chờ xác minh phải là văn phòng sửa thay, có dòng lịch sử cùng lô đứng tên nhân viên'); END;

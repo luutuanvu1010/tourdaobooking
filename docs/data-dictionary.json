@@ -1449,7 +1449,7 @@
       "name": "dk_submission",
       "module": "dang-ky",
       "kind": "table",
-      "note": "bản khai bất biến (0170): mỗi lần gửi một dòng, version kế tiếp current_version; chỉ cho đặt erased_at một lần (ẩn danh, ADR-0208). Cột soi theo pty_person / pty_contact_point / pty_person_document. Hạng N2/N3 không bao giờ vào nhật ký"
+      "note": "bản khai bất biến (0170): mỗi lần gửi một dòng, version kế tiếp current_version; chỉ cho đặt erased_at một lần (ẩn danh, ADR-0208). Cột soi theo pty_person / pty_contact_point / pty_person_document. Hạng N2/N3 không bao giờ vào nhật ký ADR-0264 Đ1 (0234): bản khai chèn khi phiếu đang CHỜ XÁC MINH chỉ là văn phòng sửa thay — trigger dk_submission_sua_thay đòi dòng dk_event SUA_THAY cùng lô (cùng người, cùng lúc) đứng tên nhân viên; created_by là id tài khoản người sửa; policy_id, consented_at chép từ bản trước."
     },
     {
       "name": "dk_submission_org",

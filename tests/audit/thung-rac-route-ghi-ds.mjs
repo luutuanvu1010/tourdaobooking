@@ -377,6 +377,7 @@ export const KHONG_CHAM_DON = {
   "POST /api/dang-ky/phieu/tep": TAI_KHOAN,
   "POST /api/dang-ky/xac-nhan": TAI_KHOAN,
   "POST /api/dang-ky/phien/thoat": TAI_KHOAN, // đăng xuất khỏi phiếu đăng ký: chỉ xoá cookie
+  "POST /api/dang-ky/phieu/:id/sua-thay": TAI_KHOAN, // ADR-0264 Đ1: sửa thay bản khai — dk_event, dk_submission(_org), dk_registration, nhật ký; không bảng ord_*
   "POST /api/dang-ky/phieu/:id/xoa": TAI_KHOAN, // ADR-0264 Đ2: Xoá phiếu — dk_registration_trash, dk_identity, dk_event, lời mời giữ chỗ, (phiếu có tài khoản) lô Xoá tài khoản; không bảng ord_*
   "POST /api/dang-ky/phieu/:id/khoi-phuc": TAI_KHOAN, // ADR-0264 Đ2: Khôi phục phiếu — như trên; không bảng ord_*
   "POST /api/sessions/:id/revoke": TAI_KHOAN,
