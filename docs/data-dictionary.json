@@ -267,6 +267,12 @@
       "note": "mã 6 số gửi tới email người dùng tự thêm làm email đăng nhập ở trang «Tôi» (ADR-0259 Đ2; migration 0229): chỉ lưu băm — email_hash (HMAC có khoá dẫn xuất từ SESSION_SECRET, mục đích \"email-dn\", của địa chỉ đã chuẩn hoá) và code_hash (SHA-256 \"<staffId>:<id>:<mã>\"); mã thô và địa chỉ KHÔNG vào bảng, nhật ký, DTO hay log. Mục đích riêng, khác aut_mfa_email_code. Sống 10 phút (expires_at), tối đa 5 lần nhập (attempts). Mỗi tài khoản tối đa một mã đang mở: gửi mã mới đặt revoked_at cho mã cũ; dùng = used_at. Trần toàn hệ thống 60 thư mỗi giờ đếm dòng của bảng này. Không xoá dòng; trigger Thùng rác tài khoản xoa_tk_aut_login_email_code"
     },
     {
+      "name": "aut_pin_reset_code",
+      "module": "auth",
+      "kind": "table",
+      "note": "mã 6 số gửi tới email đăng nhập khi người dùng bấm «Quên mã PIN?» ở màn Đăng nhập (ADR-0263 Đ2; migration 0233): chỉ lưu băm — email_hash (HMAC có khoá dẫn xuất từ SESSION_SECRET, mục đích riêng \"quen-pin\", của email đăng nhập đã chuẩn hoá) và code_hash (SHA-256 \"<staffId>:<id>:<mã>\"); mã thô và địa chỉ KHÔNG vào bảng, nhật ký, DTO hay log. Mục đích riêng, khác aut_login_email_code, aut_mfa_email_code, dk_email_code (mã của việc này không dùng được ở việc kia). Chỉ tài khoản đang hoạt động, có email đăng nhập, không giữ Toàn quyền, không ở Thùng rác nhận mã (ca khác: cùng câu trả lời, không dòng nào). Sống 10 phút (expires_at), tối đa 5 lần nhập (attempts). Mỗi tài khoản tối đa một mã đang mở: gửi mã mới đặt revoked_at cho mã cũ; dùng = used_at. Trần toàn Nền tảng 60 thư mỗi giờ đếm dòng của bảng này. Không xoá dòng; trigger Thùng rác tài khoản xoa_tk_aut_pin_reset_code"
+    },
+    {
       "name": "aut_mfa_email_code",
       "module": "auth",
       "kind": "table",
@@ -2462,6 +2468,7 @@
   "hangDuLieu": {
     "audit_log": { "id": "N1", "order_id": "N1", "staff_id": "N1", "action": "N1", "target_type": "N1", "target_id": "N1", "detail": "N2", "created_at": "N1", "acting_role": "N1", "agent_code": "N1", "tu_ghi_don_minh_lap": "N1", "acting_party_id": "N1" },
     "aut_login_email_code": { "id": "N1", "staff_id": "N1", "email_hash": "N2", "code_hash": "N4", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "expires_at": "N1", "attempts": "N1", "used_at": "N1", "revoked_at": "N1" },
+    "aut_pin_reset_code": { "id": "N1", "staff_id": "N1", "email_hash": "N2", "code_hash": "N4", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "expires_at": "N1", "attempts": "N1", "used_at": "N1", "revoked_at": "N1" },
     "aut_mfa_email_code": { "id": "N1", "staff_id": "N1", "purpose": "N1", "email_hash": "N2", "code_hash": "N4", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "expires_at": "N1", "attempts": "N1", "used_at": "N1", "revoked_at": "N1" },
     "aut_mfa_factor": { "id": "N1", "staff_id": "N1", "kind": "N1", "secret_enc": "N4", "email": "N2", "last_totp_step": "N1", "valid_from_at": "N1", "valid_to_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "aut_mfa_recovery_code": { "id": "N1", "staff_id": "N1", "batch_id": "N1", "code_hash": "N4", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "used_at": "N1", "revoked_at": "N1" },
