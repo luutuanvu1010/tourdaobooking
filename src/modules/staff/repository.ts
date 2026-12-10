@@ -120,6 +120,12 @@ const UPDATE_STAFF = defineSql(
   "update",
   `UPDATE staff SET phone = COALESCE(?2, phone), active = COALESCE(?3, active) WHERE id = ?1 AND (?4 = 0 OR ${OTHER_ADMIN(1)}) AND (?5 = 0 OR ${OTHER_SUPER_ADMIN(1)})`,
 );
+// ADR-0259 Đ2.2: đặt email đăng nhập của CHÍNH tài khoản (email đã chuẩn hoá ở route; mã đã tiêu trước lô — cách (b)) và gỡ về rỗng (Đ6 câu 1 = a: hai lô xoá).
+// Không điều kiện nào khác: chỉ mục staff_login_email_uq là lưới chặn trùng cuối cùng (lô hỏng ⇒ route trả 409); CHECK của cột (migration 0228) chặn chữ hoa / khoảng trắng.
+const SET_LOGIN_EMAIL = defineSql("staff", "set_login_email", "UPDATE staff SET login_email = ?2 WHERE id = ?1");
+const CLEAR_LOGIN_EMAIL = defineSql("staff", "clear_login_email", "UPDATE staff SET login_email = NULL WHERE id = ?1 AND login_email IS NOT NULL");
+export const datEmailDangNhapRow = (db: D1Database, id: string, email: string): D1PreparedStatement => db.prepare(SET_LOGIN_EMAIL).bind(id, email);
+export const goEmailDangNhapRow = (db: D1Database, id: string): D1PreparedStatement => db.prepare(CLEAR_LOGIN_EMAIL).bind(id);
 const RECORD_LOGIN = defineSql("staff", "record_login", "UPDATE staff SET last_login_at = ?2 WHERE id = ?1");
 /** Tên HIỂN THỊ theo id tài khoản (view công bố của chính module) — ruling R-P20: CHỈ id + nhãn, không SĐT, không email, không quyền. */
 const LABELS_BY_IDS = defineSql("staff", "labels_by_ids", "SELECT id, label FROM v_stf_staff_label WHERE id IN (SELECT value FROM json_each(?1))");
@@ -193,7 +199,7 @@ export const insertStaffStatement = (
   db: D1Database, v: { id: string; phone: string; pinHash: string; createdAt: string; partyId: string; mfaGraceUntil: string | null },
 ): D1PreparedStatement => db.prepare(INSERT_STAFF).bind(v.id, v.phone, v.pinHash, v.createdAt, v.partyId, v.mfaGraceUntil);
 
-/** `loginEmail` (ADR-0257 Đ6.1): email đăng nhập đã chuẩn hoá, CHỈ lô mở của tác nhân truyền; vắng ⇒ NULL (mọi tài khoản khác). Chỉ mục staff_login_email_uq là lưới trùng. */
+/** `loginEmail` (ADR-0257 Đ6.1): email đăng nhập đã chuẩn hoá mà lô mở của tác nhân truyền; vắng ⇒ NULL. Từ ADR-0259 mọi tài khoản tự thêm / đổi qua `datEmailDangNhapRow`. Chỉ mục staff_login_email_uq là lưới trùng. */
 export const insertStaffInactiveStatement = (
   db: D1Database, v: { id: string; phone: string; pinHash: string; createdAt: string; partyId: string; loginEmail?: string | null },
 ): D1PreparedStatement => db.prepare(INSERT_STAFF_INACTIVE).bind(v.id, v.phone, v.pinHash, v.createdAt, v.partyId, v.loginEmail ?? null);
