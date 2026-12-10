@@ -327,7 +327,9 @@ const CAU_GHI_CAU_HINH: Record<string, Record<string, number>> = {
   // ADR-0242 Đ3.2: câu Ngừng bán của CHÍNH lô Xoá (một dịch vụ do người bấm), đứng trước câu chèn Thùng rác; route trả 409 «đã xoá» trước nếu đã ở Thùng rác, trigger xoa_dv_catalog_override là lưới.
   "modules/catalog/thung-rac-repo.ts": { "INSERT catalog_override": 1 },
   // ADR-0255: «INSERT dk_role_slot» chỉ chèn dòng «mọi vai» (role_code rỗng) — không mang mã vai nào nên trigger vai trò đã xoá (xoa_ld_*) không liên quan; theo lô của lệnh đổi chính sách.
-  "modules/dang-ky/repository.ts": { "INSERT dk_policy": 1, "INSERT dk_registration": 1, "UPDATE dk_registration": 16, "INSERT dk_role_slot": 1 },
+  // ADR-0264 Đ2: + 2 «UPDATE dk_registration» là CÂU GÁC đầu lô Xoá / Khôi phục phiếu (registration_trash_guard_status, registration_trash_guard_open: đặt status = NULL khi điều kiện SAI ⇒ cả lô lui;
+  // điều kiện đúng ⇒ không chạm dòng nào) — không ghi mã vai trò hay cấu hình nào, theo lô của người bấm.
+  "modules/dang-ky/repository.ts": { "INSERT dk_policy": 1, "INSERT dk_registration": 1, "UPDATE dk_registration": 18, "INSERT dk_role_slot": 1 },
   "modules/dispatch/repository.ts": { "INSERT dsp_assignment": 3, "UPDATE dsp_assignment": 3 },
   "modules/orders/chang-hanh-khach-repo.ts": { "INSERT ord_checkin_service_rule": 2, "UPDATE ord_checkin_service_rule": 1 },
   "modules/orders/xac-nhan-repo.ts": { "INSERT ord_service_confirm_flag": 1 },

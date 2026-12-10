@@ -19,6 +19,8 @@ import { ngayVN } from "../src/shared/giay-to-hien-thi";
 import { h, replaceChildren } from "./dom";
 import { cap, truong } from "./khung";
 import { hoiXacNhan } from "./bang-truot";
+import { xoaPhieuDuocTheoTrangThai } from "../src/shared/dang-ky-xoa";
+import { hopXoaCauHinh } from "./xoa-cau-hinh";
 
 type Staff = Api.StaffProfile;
 type ThuBao = { loai: string; trangThai: "CHO" | "GUI" | "LOI" };
@@ -65,6 +67,9 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
   const xacMinhDuoc = can(staff, "registration.verify") && can(staff, "party.view");
   const xemTep = xacMinhDuoc && can(staff, "registration.verify.attachment");
   const duyetDuoc = can(staff, "registration.approve");
+  // ADR-0264 Đ2: nút «Xoá» chỉ cho người giữ «Quyền xoá», trên phiếu ở hàng chờ của chính mình theo bảng Đ2 mục 2 (cùng hàm với máy chủ); máy chủ kiểm lại.
+  const nangLucXoa = { xacMinh: xacMinhDuoc, duyet: duyetDuoc, toanQuyen: can(staff, "data.restore") }; // data.restore = chỉ Quản trị hệ thống
+  const xoaDuoc = can(staff, "data.trash");
   const xemCap = can(staff, "partner.commission.view");
   let luot = 0;
   const baoLoi = h("div", { class: "alert", role: "alert", hidden: true });
@@ -134,8 +139,19 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
     const t = h("h3", { tabindex: -1 }, tieuDe);
     return { t, el: h("div", { class: "xm-chi-tiet-dau" }, t, h("button", { type: "button", class: "nut", "data-cap": "loi", onclick: dongChiTiet }, "Đóng")) };
   };
+  /** Phiếu đang vẽ ở khung chi tiết (null = khung hậu kiểm hay đã đóng) — để gắn nút «Xoá» cuối khung. */
+  let phieuMo: DongHangCho | null = null;
+  function nutXoa(p: DongHangCho): HTMLElement | null {
+    if (!xoaDuoc || !xoaPhieuDuocTheoTrangThai(p.trangThai, nangLucXoa)) return null;
+    const nut = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", id: "dk-hc-xoa", "data-action": "xoa-phieu" }, "Xoá") as HTMLButtonElement;
+    nut.addEventListener("click", () => hopXoaCauHinh({
+      tieuDe: `Xoá phiếu ${p.id}?`, duong: `/api/dang-ky/phieu/${encodeURIComponent(p.id)}/xoa`, baoXong: `Đã xoá phiếu ${p.id}.`, opener: nut, nguoi: staff,
+      sauKhiXoa: () => { dongChiTiet(); return taiDanhSach(); }, // phiếu rời hàng chờ
+    }));
+    return h("div", { class: "dk-hang-nut" }, nut);
+  }
   function moKhung(...noi: (Node | null)[]): void {
-    replaceChildren(chiTiet, ...noi);
+    replaceChildren(chiTiet, ...noi, phieuMo ? nutXoa(phieuMo) : null);
     chiTiet.hidden = false;
     chiTiet.scrollIntoView({ block: "nearest" });
     (chiTiet.querySelector("h3") as HTMLElement | null)?.focus();
@@ -162,6 +178,7 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
     dongHk();
     const mine = ++luot;
     danDau(p.id);
+    phieuMo = p;
     try {
       if (p.trangThai === "CHO_XAC_MINH" && xacMinhDuoc) {
         const d = await api<PhieuXacMinh>(`/api/dang-ky/phieu/${p.id}`);

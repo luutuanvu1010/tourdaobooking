@@ -98,9 +98,10 @@ export const GOC_CUA_QUYEN_XOA: readonly PermissionCode[] = ["ADMIN", "ACCOUNTIN
 export type GocQuyenXoa = "ADMIN" | "ACCOUNTING" | "SALES_MANAGER" | "HR";
 export type ChinhSachQuyenXoa = Readonly<Record<GocQuyenXoa, boolean>>;
 /** Mọi công tắc tắt = bản phát hành đầu (không ai đổi quyền). Dùng ở nơi chỉ có vai bên ngoài (không bao giờ nhận «Quyền xoá») và ở bài kiểm. */
-export const CHINH_SACH_QUYEN_XOA_TAT: ChinhSachQuyenXoa = { ADMIN: false, ACCOUNTING: false, SALES_MANAGER: false, HR: false };
 /** Thứ tự cố định của bốn quyền gốc trong dấu vân chính sách và trong bảng xem trước (cùng GOC_CUA_QUYEN_XOA; ADR-0264 Đ3: Nhân sự ở cuối). */
-export const GOC_QUYEN_XOA_THU_TU: readonly GocQuyenXoa[] = ["ADMIN", "ACCOUNTING", "SALES_MANAGER", "HR"];
+export const GOC_QUYEN_XOA_THU_TU = GOC_CUA_QUYEN_XOA as readonly GocQuyenXoa[]; // MỘT mảng (ADR-0264 Đ3: bản chép thứ hai từng phải sửa cùng lúc; gói trang Đơn hàng có trần byte)
+/** Mọi công tắc tắt = bản phát hành đầu (không ai đổi quyền). Dựng từ GOC_QUYEN_XOA_THU_TU. */
+export const CHINH_SACH_QUYEN_XOA_TAT = Object.fromEntries(GOC_QUYEN_XOA_THU_TU.map((g) => [g, false])) as ChinhSachQuyenXoa;
 /** Dấu vân chính sách: chuỗi bốn ký tự 0/1 theo GOC_QUYEN_XOA_THU_TU. Câu chốt của lô ghi so cột này (IS NOT) với cùng biểu thức đọc từ CSDL. */
 export const dauVanChinhSach = (p: ChinhSachQuyenXoa): string => GOC_QUYEN_XOA_THU_TU.map((g) => (p[g] ? "1" : "0")).join("");
 export const CAU_QUYEN_XOA_CHI_TOAN_QUYEN = "Chỉ Quản trị hệ thống mới cấp hoặc gỡ Quyền xoá.";

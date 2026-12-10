@@ -12,11 +12,12 @@ import { CHU_KHONG_NEU_LY_DO } from "./thung-rac.ts";
  * xe», «Giấy tờ của hồ sơ» (giấy tờ của hồ sơ là người và là tổ chức CHUNG một khối; hai bảng dấu riêng ở cơ sở dữ liệu), «Địa điểm». Nhãn bốn khối mới: chữ của ADR-0247 Đ1, Đ2 —
  * CHỜ CHỦ CHỌN, gói GHÉP khai bảng tham chiếu.
  */
-export const LOAI_DA_XOA = ["don", "ho_so", "tai_khoan", "dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_ho_so", "dia_diem"] as const;
+export const LOAI_DA_XOA = ["don", "ho_so", "tai_khoan", "dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_ho_so", "dia_diem", "phieu_dang_ky"] as const;
 export type LoaiDaXoa = (typeof LOAI_DA_XOA)[number];
 export const NHAN_LOAI_DA_XOA: Readonly<Record<LoaiDaXoa, string>> = {
   don: "Đơn hàng", ho_so: "Hồ sơ", tai_khoan: "Tài khoản", dich_vu: "Dịch vụ", loai_doi_tac: "Vai người dùng", cap: "Cấp độ đại lý", muc: "Mức hoa hồng",
   xe: "Xe", giay_to_xe: "Giấy tờ xe", giay_to_ho_so: "Giấy tờ của hồ sơ", dia_diem: "Địa điểm",
+  phieu_dang_ky: "Phiếu đăng ký", // ADR-0264 Đ2 — CHỜ CHỦ CHỌN («Chữ trên màn» của ADR)
 };
 export type LocDaXoa = "tat-ca" | LoaiDaXoa;
 
@@ -90,4 +91,7 @@ export const HAU_QUA_KHOI_PHUC_MUC = "Mức trở lại bảng hoa hồng với 
 export const HAU_QUA_KHOI_PHUC_XE = "Xe trở lại màn «Xe & giấy tờ» cùng giấy tờ và lịch bận của nó nhưng vẫn ngừng dùng. Muốn dùng lại thì mở xe, bấm «Dùng lại xe».";
 export const HAU_QUA_KHOI_PHUC_GIAY_TO_XE = "Giấy tờ trở lại lịch sử giấy tờ của xe như một dòng đã huỷ, không thành giấy tờ hiện hành. Muốn dùng tiếp thì nhập dòng mới.";
 export const HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO = "Giấy tờ trở lại lịch sử giấy tờ của hồ sơ như một dòng đã huỷ, không thành giấy tờ hiện hành. Muốn dùng tiếp thì nhập dòng mới.";
+// ADR-0264 Đ2 mục 6 — CHỜ CHỦ CHỌN (AI viết 2026-12-10), khai bảng tham chiếu. Phiếu về đúng trạng thái đang có; email nhả lúc xoá được giữ lại nếu chưa ai dùng; lời mời vào tổ chức không giữ lại.
+export const HAU_QUA_KHOI_PHUC_PHIEU = "Phiếu trở lại hàng chờ ở đúng trạng thái trước khi xoá, và email của phiếu được giữ chỗ lại. Lời mời vào tổ chức đã trả lại lúc xoá thì không giữ lại.";
+export const HAU_QUA_KHOI_PHUC_PHIEU_CO_TAI_KHOAN = "Phiếu trở lại hàng chờ cùng tài khoản và hồ sơ của nó. Tài khoản vẫn ngưng như trước khi xoá; người đăng ký đặt PIN để dùng.";
 export const HAU_QUA_KHOI_PHUC_DIA_DIEM = "Địa điểm trở lại màn «Địa điểm» nhưng vẫn ngưng dùng. Muốn dùng lại thì bấm «Sửa», tích «Đang dùng» rồi lưu.";

@@ -18,7 +18,7 @@ import { fetchBanDungThu, lamMoiNeuDenMoc } from "./ban-dung-thu.ts";
 import { laBanDungThu } from "./shared/ban-dung-thu.ts";
 // Soát tiền hằng ngày (Đợt 2 sau kiểm toán): gốc lắp ráp tiêm CHÍNH danh sách kiểm của script soát vào module audit (module không nhập scripts/).
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
-import { accountsModule } from "./modules/accounts";
+import { accountsModule, dungLoKhoiPhucTaiKhoanChoGoc, dungLoXoaTaiKhoanChoGoc } from "./modules/accounts";
 import { auditModule, auditStatement, auditToChucStatement, soatTienHangNgay } from "./modules/audit";
 import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAttempts, currentStaff, reserveAttempts } from "./modules/auth";
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
@@ -26,7 +26,7 @@ import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTr
 import { receiptModule } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
-import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, hauKiemDaKetLuan, donPhieuDangKyDinhGio, suKienLenhStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
+import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, taiKhoanCuaPhieuDaXoa, hauKiemDaKetLuan, donPhieuDangKyDinhGio, suKienLenhStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
 import { banHangNoi, cauGacDiaDiemDispatch, cauGacPhuTrachCuaTap, demPhuTrachCuaTap, demVuongDiaDiemDispatch, dispatchModule, handledOrderIdsOf, handlerOf, isOrderHandler, newOrderHandler, ordersWithHandler, soDonDangPhuTrachCua } from "./modules/dispatch";
 import { chinhSachChoNguoi, giaoDienModule } from "./modules/giao-dien";
 import { checkLanGuiConfig, lanGuiNoi } from "./modules/lan-gui";
@@ -648,6 +648,16 @@ const APP_OPTIONS: AppOptions = {
     taiKhoanChuaKichHoat: (env) => taiKhoanChuaKichHoat(env.DB),
     // LÔ DUYỆT PHIẾU ĐĂNG KÝ (ADR-0207 Đ5): dang-ky không import pricing — gốc lắp ráp ghép lô (hàm ở trên), route dang-ky chạy.
     loDuyetDangKy: (env, v) => loDuyetDangKy(env.DB, v),
+    // ADR-0264 Đ2 mục 4, 6: lô ghép «xoá / khôi phục phiếu đã có tài khoản» dùng ĐÚNG lô Xoá / Khôi phục tài khoản của accounts (dang-ky không import accounts; khuôn loDuyetDangKy).
+    // Nguồn điều kiện chặn là CÙNG các hàm tiêm cho route tài khoản; đọc lỗi ⇒ null ⇒ 503 (từ chối kín, khuôn hoiKin của router).
+    loXoaTaiKhoanChoPhieu: (env, actor, staffId, v) => dungLoXoaTaiKhoanChoGoc(env.DB, {
+      vuong: (id) => vuongXoaTaiKhoan(env.DB, id).catch(() => null),
+      cauGac: (id, partyId) => cauGacXoaTaiKhoan(env.DB, id, partyId).catch(() => null),
+      cauHoSo: (partyId, x) => cauHoSoTaiKhoanVaoThungRac(env.DB, partyId, x),
+      cauTatThongBao: (id, at, by) => tatMayStatement(env.DB, id, null, "tai-khoan-doi", at, by),
+    }, actor, staffId, v),
+    loKhoiPhucTaiKhoanChoPhieu: (env, actorId, staffId, v) => dungLoKhoiPhucTaiKhoanChoGoc(env.DB, (partyId, x) => cauHoSoTaiKhoanRaThungRac(env.DB, partyId, x), actorId, staffId, v),
+    taiKhoanCuaPhieuDaXoa: (env, staffId) => taiKhoanCuaPhieuDaXoa(env.DB, staffId),
     // CHÍNH SÁCH GIAO DIỆN (ADR-0194 đợt 1): `orders` không import `giao-dien` — gốc lắp ráp tiêm hàm công bố (khuôn mocToiThieu).
     // KHU VỰC ĐÓN (Task 4, phí đưa đón): `pricing` không import `locations` — gốc lắp ráp là NƠI DUY NHẤT gọi hàm công bố (khuôn mocToiThieu).
     vungDon: (env) => vungDangBat(env.DB),

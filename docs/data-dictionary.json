@@ -1440,6 +1440,12 @@
       "note": "danh tính đã chứng minh của phiếu (0170): đợt 1 chỉ EMAIL; chỉ mục duy nhất dk_identity_open_uq: một phiếu đang mở mỗi (provider, subject); is_open do trigger hạ về 0 khi phiếu kết thúc"
     },
     {
+      "name": "dk_registration_trash",
+      "module": "dang-ky",
+      "kind": "table",
+      "note": "Thùng rác của phiếu đăng ký (ADR-0264 Đ2; migration 0234): phiếu «đã xoá» ⇔ có MỘT dòng mở (restored_at NULL — chỉ mục duy nhất một phần dk_registration_trash_open_uq). Xoá KHÔNG đổi trạng thái phiếu (khôi phục về đúng trạng thái đang có). identity_id = danh tính mà lô Xoá hạ is_open (phiếu chưa kết thúc — nhả email, ngoại lệ có tên của ruling 18 ADR-0238); NULL khi không có danh tính đang mở. Lô Khôi phục chèn danh tính MỚI cùng email (danh tính đã đóng không mở lại được). Phiếu đang ở đây đứng yên: trigger dk_registration_trash_frozen chặn đổi trạng thái (trừ máy dọn cho HẾT HẠN) và thêm bản khai; dk_identity_trash_no_open chặn mở danh tính. Lý do xoá (reason) nhận NULL; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần (dk_trash_restore_once), không xoá dòng (dk_trash_no_delete). deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Phiếu ĐÃ DUYỆT chưa đặt PIN xoá cùng tài khoản trong một lô (bất biến R-DK-XOA-2)"
+    },
+    {
       "name": "dk_submission",
       "module": "dang-ky",
       "kind": "table",
@@ -1802,6 +1808,14 @@
       "module": "parties",
       "columns": [
         "party_id",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_dk_registration_trash",
+      "module": "dang-ky",
+      "columns": [
+        "registration_id",
         "deleted_at"
       ]
     },
@@ -2773,6 +2787,7 @@
     "v_pty_organization_document_trash": { "organization_document_id": "N1", "deleted_at": "N1" },
     "v_loc_location_trash": { "location_id": "N1", "deleted_at": "N1" },
     "v_pty_party_trash": { "party_id": "N1", "deleted_at": "N1" },
+    "v_dk_registration_trash": { "registration_id": "N1", "deleted_at": "N1" },
     "v_pty_post_review_pending": { "party_id": "N1", "since": "N1" },
     "v_pty_person_xung_ho": { "party_id": "N1", "given_name": "N2", "gender": "N2" },
     "v_pty_role_type": { "code": "N1", "role_group": "N1", "is_partner_label": "N1", "active": "N1" },
@@ -2823,6 +2838,7 @@
     "dk_policy": { "id": "N1", "registration_open": "N1", "open_role_codes": "N1", "code_digits": "N1", "code_ttl_minutes": "N1", "code_max_attempts": "N1", "ask_per_mailbox": "N1", "ask_per_network": "N1", "ask_window_minutes": "N1", "ask_global_per_hour": "N1", "session_idle_minutes": "N1", "session_max_hours": "N1", "draft_expire_days": "N1", "supplement_expire_days": "N1", "activation_days": "N1", "activation_grace_days": "N1", "photo_max_mb": "N1", "photo_max_count": "N1", "anonymize_days": "N1", "files_per_network_hour": "N1", "phieu_required_items": "N1", "form_required_fields": "N1", "auto_open": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_role_slot": { "id": "N1", "part": "N1", "role_code": "N1", "slot": "N1", "mode": "N1", "sort_order": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_registration": { "id": "N1", "kind": "N1", "status": "N1", "role_code": "N1", "current_version": "N1", "reason_code": "N1", "match_kind": "N1", "match_party_id": "N1", "referrer_party_id": "N1", "verified_by": "N1", "verified_version": "N1", "verified_at": "N1", "party_id": "N1", "staff_id": "N1", "submitted_at": "N1", "decided_at": "N1", "activated_at": "N1", "expires_at": "N1", "activation_deadline_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "org_role_code": "N1", "org_match_kind": "N1", "org_match_party_id": "N1", "invite_id": "N1" },
+    "dk_registration_trash": { "id": "N1", "registration_id": "N1", "identity_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_identity": { "id": "N1", "registration_id": "N1", "provider": "N1", "subject": "N2", "contact_email": "N2", "is_open": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_submission": { "id": "N1", "registration_id": "N1", "version": "N1", "family_name": "N2", "middle_name": "N2", "given_name": "N2", "gender": "N2", "birth_date": "N2", "address_value": "N2", "phone_value": "N2", "phone_key": "N2", "document_type_code": "N1", "document_number": "N3", "number_key": "N3", "license_class_code": "N1", "issued_date": "N1", "issued_place": "N3", "expiry_date": "N1", "referrer_text": "N2", "policy_id": "N1", "consented_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_submission_org": { "id": "N1", "registration_id": "N1", "version": "N1", "display_name": "N2", "legal_name": "N2", "tax_code": "N3", "tax_key": "N3", "address": "N2", "invoice_email": "N2", "phone_value": "N2", "phone_key": "N2", "gpkd_number": "N3", "gpkd_key": "N3", "gpkd_issued_date": "N1", "gpkd_issued_place": "N3", "extra_type_code": "N1", "extra_number": "N3", "extra_key": "N3", "extra_issued_date": "N1", "extra_issued_place": "N3", "extra_expiry_date": "N1", "authority_confirmed_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },

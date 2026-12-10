@@ -1,5 +1,9 @@
 // Module dang-ky — phiếu đăng ký đối tác tự đăng ký (ADR-0206 Đ2; đợt 1 Task 1). Chủ duy nhất của bảng dk_*. Chưa có route (routes: []): route, lệnh gửi, xác minh, duyệt thêm ở các Task sau.
 // Phụ thuộc (khai ở ALLOWED_EDGES): parties (hồ sơ, tệp), staff (tài khoản), auth (Turnstile, bộ đếm chống dò), audit (nhật ký lệnh của người trong công ty và tác nhân). Câu của pricing do gốc lắp ráp ghép vào lô duyệt, không có cạnh.
+import { cauTuChoiXoa, quyenXoaPhieuDangKy } from "../../shared/quyen-xoa.ts";
+import { CHI_TOAN_QUYEN } from "../../shared/thung-rac-ho-so.ts";
+import { error } from "../../shared/http.ts";
+import { dsThungRacPhieu, khoiPhucPhieu, xoaPhieu } from "./thung-rac-route.ts";
 import { can, tacNhan } from "../../shared/permissions";
 import { route, type AppModule } from "../../shared/router";
 import { chinhSachHienHanh } from "./repository";
@@ -15,7 +19,7 @@ import { CAM, ketLuanMuc, moTep, tuChoiPhieu, xacMinhDat, xemHangCho, xemPhieu, 
 import { CAM_HAU_KIEM_CUA_TOI, docPhieuHauKiem, hauKiemBoSung, hauKiemDat, hauKiemNgung, xemHauKiemCuaToi } from "./hau-kiem-route";
 
 export { cauLyDoChoNguoiDangKy } from "../../shared/dang-ky-hien-thi";
-export { chuaKichHoat, hauKiemDaKetLuan, lyDoCuaPhieu, taiKhoanChuaKichHoat } from "./repository";
+export { chuaKichHoat, hauKiemDaKetLuan, lyDoCuaPhieu, taiKhoanChuaKichHoat, taiKhoanCuaPhieuDaXoa } from "./repository";
 // ADR-0238 Phần 2 (Task 2): phiếu chưa kết thúc trỏ hồ sơ chặn Xoá hồ sơ / tài khoản + câu gác cùng định nghĩa — CHỈ gốc lắp ráp gọi.
 export { cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap } from "./repository";
 // ADR-0238 Phần 3 (Task 3): phần của dang-ky trong điều kiện chặn Xoá VAI TRÒ (phiếu đang chờ văn phòng, mã còn trong danh sách mở đăng ký — Trọng tâm 4). CHỈ gốc lắp ráp gọi.
@@ -97,6 +101,23 @@ export const dangKyModule: AppModule = {
     route("GET", "/api/dang-ky/hang-cho", "staff", async (ctx) => {
       if (!can(ctx.staff, "registration.queue.view")) return CAM();
       return xemHangCho(ctx);
+    }),
+    // THÙNG RÁC CỦA PHIẾU (ADR-0264 Đ2): cổng `staff` như hàng chờ (người xác minh cổng office, người duyệt cổng accounts); «Quyền xoá» / «khôi phục» hỏi trong thân (thung-rac-route.ts).
+    // Đặt TRƯỚC `GET /api/dang-ky/phieu/:id` để đường «thung-rac» không bị `:id` nuốt.
+    route("GET", "/api/dang-ky/thung-rac", "staff", async (ctx) => {
+      if (!can(ctx.staff, "data.restore")) return CHI_TOAN_QUYEN(); // chỉ Quản trị hệ thống
+      return dsThungRacPhieu(ctx);
+    }),
+    route("POST", "/api/dang-ky/phieu/:id/xoa", "staff", async (ctx) => {
+      // ADR-0264 Đ2: «Quyền xoá» + làm được một bước của hàng chờ; rồi «phiếu ở hàng chờ của người gọi» (xoaPhieu).
+      if (!can(ctx.staff, "data.trash")) return error(403, "khong_co_quyen_xoa", cauTuChoiXoa("khong_co_quyen_xoa", "phieu_dang_ky"));
+      const quyen = quyenXoaPhieuDangKy(ctx.staff);
+      if (!quyen.duoc) return error(403, quyen.ma, cauTuChoiXoa(quyen.ma, "phieu_dang_ky"));
+      return xoaPhieu(ctx);
+    }),
+    route("POST", "/api/dang-ky/phieu/:id/khoi-phuc", "staff", async (ctx) => {
+      if (!can(ctx.staff, "data.restore")) return CHI_TOAN_QUYEN(); // chỉ Quản trị hệ thống
+      return khoiPhucPhieu(ctx);
     }),
     // Bước xác minh (ADR-0207 Đ2, Đ9; ADR-0219 Đ1, Đ2): cổng `office`; mỗi route hỏi `registration.verify` VÀ `party.view` (Quản lý bán hàng, Toàn quyền — Quản trị, Nhân sự không);
     // xem đủ số, mở ảnh thêm `registration.verify.attachment`. Hàm xử lý ở xac-minh-route.ts.

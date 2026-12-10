@@ -115,6 +115,9 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "POST", path: "/api/dang-ky/chinh-sach", access: "accounts" }, // registration.policy.write — thêm một dòng dk_policy (chỉ đổi công tắc và loại mở), khoá lạc quan
   { method: "GET", path: "/api/dang-ky/hang-cho", access: "staff" }, // ADR-0219 Đ3: người xác minh (cổng office) và người duyệt (cổng accounts) không chung cổng nào ⇒ staff + registration.queue.view trong thân
   // ADR-0219 Đ3: bước xác minh (Quản lý bán hàng, Toàn quyền) — cổng office + registration.verify + party.view
+  { method: "GET", path: "/api/dang-ky/thung-rac", access: "staff" }, // ADR-0264 Đ2: mục «Phiếu đăng ký» của Thùng rác — thân hỏi data.restore (chỉ Quản trị hệ thống)
+  { method: "POST", path: "/api/dang-ky/phieu/:id/xoa", access: "staff" }, // ADR-0264 Đ2: Xoá phiếu ở hàng chờ của người gọi — cổng staff như hàng chờ; thân hỏi data.trash
+  { method: "POST", path: "/api/dang-ky/phieu/:id/khoi-phuc", access: "staff" }, // ADR-0264 Đ2: Khôi phục phiếu — thân hỏi data.restore
   { method: "GET", path: "/api/dang-ky/phieu/:id", access: "office" },
   { method: "POST", path: "/api/dang-ky/phieu/:id/ket-luan", access: "office" },
   { method: "POST", path: "/api/dang-ky/phieu/:id/xem-so", access: "office" },
@@ -1029,6 +1032,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0257 Đ4.2 (Task 6, 10/12/2026): + POST /api/dang-ky/hau-kiem/:id/{dat, bo-sung, ngung} (office), GET /api/dang-ky/hau-kiem/cua-toi (staff) = 657.
   // 2026-12-10 (ADR-0259 Task 4): + POST /api/account/email-dang-nhap/{gui-ma, xac-nhan} (staff, tự phục vụ) = 659.
   // 2026-12-10 (đăng xuất phiên đăng ký, chủ dự án yêu cầu): + POST /api/dang-ky/phien/thoat (public; chỉ xoá cookie) = 660.
-  assert.equal(actual.length, 660, "số route thực tế lệch 660 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 660,"SNAPSHOT phải có đúng 660 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // 2026-12-10 (ADR-0264 Đ2): + GET /api/dang-ky/thung-rac, POST /api/dang-ky/phieu/:id/{xoa, khoi-phuc} (staff; thân hỏi data.trash / data.restore) = 663.
+  assert.equal(actual.length, 663, "số route thực tế lệch 663 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 663,"SNAPSHOT phải có đúng 663 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

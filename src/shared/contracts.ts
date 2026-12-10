@@ -1044,6 +1044,20 @@ export interface TaiKhoanTrongThungRacDto {
 export interface ThungRacTaiKhoanResponse {
   taiKhoan: TaiKhoanTrongThungRacDto[];
 }
+/** ADR-0264 Đ2: một phiếu đăng ký ở Thùng rác (mục «Phiếu đăng ký», chỉ Quản trị hệ thống). Không tên, không liên hệ của người đăng ký — mã phiếu, trạng thái, vai, mốc. */
+export interface PhieuTrongThungRacDto {
+  id: string;
+  trangThai: string;
+  tenLoai: string;
+  guiLuc: string | null;
+  coTaiKhoan: boolean;
+  nguoiXoa: string;
+  xoaLuc: string;
+  lyDo: string | null;
+}
+export interface ThungRacPhieuResponse {
+  phieu: PhieuTrongThungRacDto[];
+}
 /** ADR-0238 Đ3, Đ6: thân của `POST /api/orders/:id/xoa` và `POST /api/orders/:id/khoi-phuc` (không số điện thoại, email, mã vé). Khôi phục bắt buộc lý do 3–300 ký tự (`kiemLyDoXoa`); Xoá thì không bắt buộc (`kiemLyDoTuyChon`, chủ 2026-12-03). */
 export interface LenhThungRacInput {
   lyDo?: string;

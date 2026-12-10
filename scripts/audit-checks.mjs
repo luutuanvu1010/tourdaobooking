@@ -3119,6 +3119,29 @@ export const CHECKS = [
     level: "fail",
     note: "ADR-0257 Đ5.2–Đ5.4: cổng máy chủ (quyetTraSau, checkinTheoBenDat) và trigger orders_cho_hau_kiem_* chặn — vi phạm là SQL chạy tay hoặc trigger bị gỡ; đối chiếu nhật ký confirmed / booker_changed của đơn nêu mã",
   },
+  {
+    // R-DK-XOA-1 (ADR-0264 Đ2 mục 7; migration 0234): mỗi phiếu đăng ký tối đa MỘT dòng xoá đang mở. Chỉ mục duy nhất một phần dk_registration_trash_open_uq chặn lúc ghi; kiểm này là lưới
+    // cho chỉ mục bị gỡ hay dữ liệu khôi phục từ bản sao.
+    code: "R-DK-XOA-1",
+    what: "phiếu đăng ký có hơn một dòng «đã xoá» đang mở",
+    sql: `SELECT t.registration_id FROM dk_registration_trash t WHERE t.restored_at IS NULL GROUP BY t.registration_id HAVING count(*) > 1`,
+    mode: "rows",
+    level: "fail",
+    note: "ADR-0264 Đ2 mục 7: chỉ mục một phần bị gỡ hoặc SQL chạy tay — giữ dòng mở sớm nhất, đóng các dòng còn lại bằng lệnh Khôi phục có lý do; không sửa tay cột.",
+  },
+  {
+    // R-DK-XOA-2 (ADR-0264 Đ2 mục 4, 6): phiếu ĐÃ DUYỆT chưa đặt PIN đang ở Thùng rác thì tài khoản nó sinh ra cũng ở Thùng rác (lô ghép xoá cả hai; lệnh Khôi phục tài khoản riêng từ chối
+    // tài khoản của phiếu đã xoá — `khoi_phuc_qua_phieu`). Chỉ mã phiếu.
+    code: "R-DK-XOA-2",
+    what: "phiếu đăng ký đã xoá có tài khoản chưa kích hoạt mà tài khoản không ở Thùng rác",
+    sql: `SELECT r.id FROM dk_registration r
+     WHERE r.id IN (SELECT x.registration_id FROM v_dk_registration_trash x)
+       AND r.status = 'DA_DUYET' AND r.activated_at IS NULL AND r.staff_id IS NOT NULL
+       AND r.staff_id NOT IN (SELECT y.staff_id FROM v_stf_staff_trash y)`,
+    mode: "rows",
+    level: "fail",
+    note: "ADR-0264 Đ2: SQL chạy tay hoặc lô ghép hỏng — xoá tài khoản bằng lệnh Xoá tài khoản (cùng lý do) hoặc Khôi phục phiếu; không sửa tay bảng.",
+  },
   // R-TIEN-1 (Hiến chương 5.1; migration 0202): mọi cột TIỀN ĐỒNG chỉ chứa số nguyên, hoặc rỗng ở cột cho rỗng. Từ 0202 cơ sở dữ liệu tự chặn lúc ghi; các câu này soi dữ liệu
   // CÓ TỪ TRƯỚC và mọi đường đi vòng (gỡ trigger, khôi phục từ bản sao). Mỗi bảng MỘT câu để dòng báo đỏ nêu luôn tên bảng và cột. Danh sách cột lấy từ scripts/cot-tien.mjs,
   // một nguồn với bài src/tien-la-so-nguyen.test.ts (ca đỏ và ca xanh của TỪNG bảng nằm ở bài đó). Không ghép bằng UNION: D1 giới hạn số vế của SELECT ghép.

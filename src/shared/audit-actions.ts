@@ -303,6 +303,9 @@ export const AUDIT_ACTIONS = {
   registration_verified: { label: "Xác minh đạt phiếu đăng ký", group: "party" },
   registration_supplement_requested: { label: "Yêu cầu bổ sung phiếu đăng ký", group: "party" },
   registration_rejected: { label: "Từ chối phiếu đăng ký", group: "party" },
+  // ADR-0264 Đ2: Xoá / Khôi phục phiếu đăng ký (Thùng rác) — `detail` chỉ mã phiếu + lý do (đã chặn SĐT, email, mã vé); không tên, liên hệ. Nhãn CHỜ CHỦ CHỌN (khuôn «Xoá hồ sơ»).
+  registration_trashed: { label: "Xoá phiếu đăng ký", group: "party" },
+  registration_restored: { label: "Khôi phục phiếu đăng ký", group: "party" },
   registration_number_viewed: { label: "Xem đủ số giấy tờ của phiếu đăng ký", group: "party" },
   registration_file_viewed: { label: "Mở ảnh của phiếu đăng ký", group: "party" },
   registration_approval_rejected: { label: "Từ chối duyệt phiếu đăng ký", group: "party" },

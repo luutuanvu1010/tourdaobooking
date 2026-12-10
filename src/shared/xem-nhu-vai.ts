@@ -23,6 +23,7 @@ export function daHetHan(lastSeenIso: string, nowMs: number): boolean {
   return nowMs - t > HAN_XEM_NHU_VAI_PHUT * 60 * 1000;
 }
 
+// Bản chép GOC_QUYEN_XOA_THU_TU (roles.ts): nhập giá trị từ roles.ts kéo cả tệp đó (~2,7 KB) vào gói trang Đơn hàng (trần byte ở src/goi-trang-nhe.test.ts). Bài xem-nhu-vai.test.ts giữ khớp.
 const GOC_QUYEN_XOA: readonly GocQuyenXoa[] = ["ADMIN", "ACCOUNTING", "SALES_MANAGER", "HR"];
 
 /**
