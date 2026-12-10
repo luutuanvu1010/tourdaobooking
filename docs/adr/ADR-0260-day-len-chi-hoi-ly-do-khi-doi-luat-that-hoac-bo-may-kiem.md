@@ -31,7 +31,7 @@ Các tệp này hiện ở một dòng «Chỉ liệt kê, không hỏi lý do»
 
 **Đ3. Vẫn đòi lý do** khi:
 
-1. Một câu kiểm dữ liệu bị bỏ, hoặc mức của nó đổi (máy so từng cặp mã + mức giữa hai bản của tệp, nêu mã câu).
+1. Một câu kiểm dữ liệu bị bỏ, hoặc mức của nó đổi. Máy **nạp tệp thật** của hai bản (bản trên GitHub và bản sắp nhập) rồi so từng cặp mã + mức theo số lần, nêu mã câu. Không so theo chữ: người kiểm độc lập 10/12 chỉ ra so chữ sẽ sót câu bị vô hiệu bằng chú thích và nhóm câu sinh bằng vòng lặp (R-TIEN-1).
 2. Một tệp ADR bị **xoá**.
 3. Luật thật đổi: các tệp `CLAUDE.md`, thư mục `.claude/`, `playbook/`.
 4. Bộ máy kiểm đổi: mọi tệp còn lại của `TEP_DIEU_KHIEN` (quy trình GitHub, bảng chia, bộ chạy, bộ đếm, khung e2e, lệnh `day-len` và `trien-khai`, các khoá của `package.json`).
@@ -53,6 +53,7 @@ Các tệp này hiện ở một dòng «Chỉ liệt kê, không hỏi lý do»
   - Câu SQL của một câu kiểm dữ liệu bị sửa cho lỏng mà giữ nguyên mã và mức.
   - Một kịch bản e2e bị thay bằng kịch bản khác (số kịch bản không giảm).
   - Một ADR đã duyệt bị sửa nội dung (lớp còn lại: hộp hỏi lúc AI ghi tệp vào `docs/adr/`).
+  - Dòng liệt kê chỉ hiện lúc nhập (`day-len`); `trien-khai` không in lại.
 - Đây là **nới một hàng rào** (Hiến pháp Điều 9.4): chỉ có hiệu lực khi chủ duyệt.
 
 ## Tiêu chí nghiệm thu (P20)
@@ -67,4 +68,6 @@ Bài ở `src/release-lib.test.ts`, nhóm «ADR-0260»:
 6. Lệnh so lỗi: dừng, không đẩy gì.
 7. Hai danh sách «chỉ liệt kê» đúng bằng Đ2 (bài khoá tập đóng).
 
-Quan sát chặn thật: mười bài trên đỏ trước khi sửa mã, xanh sau khi sửa (10/12/2026). Dòng tương ứng ở `docs/SO-HANG-RAO.md`.
+8. Hàm đọc câu kiểm chạy trên tệp thật: trả đủ mọi phần tử, nhiều hơn số đếm theo chữ; mốc không có thì trả rỗng và lệnh dừng.
+
+Quan sát chặn thật: mười bài trên đỏ trước khi sửa mã, xanh sau khi sửa (10/12/2026). Người kiểm độc lập (chỉ đọc) soát lần lưu `aa53306ce`: không lỗi mức Cao, hai điểm mức Trung về cách đếm câu kiểm; bản này đã đổi sang nạp tệp thật theo hai điểm đó. Dòng tương ứng ở `docs/SO-HANG-RAO.md`.

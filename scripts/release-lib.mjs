@@ -444,35 +444,44 @@ async function tepLuatDoi(run) {
   return { hoi: doi.filter((t) => !laLietKe(t) || xoa.has(t)), lietKe: doi.filter((t) => laLietKe(t) && !xoa.has(t)) };
 }
 
-/** Các cặp «mã|mức» của câu kiểm dữ liệu trong chữ của scripts/audit-checks.mjs, đếm theo số lần (một mã có thể có nhiều câu). */
-function demCauKiem(text) {
-  const dem = new Map();
-  for (const doan of String(text).split(/\bcode:\s*"/).slice(1)) {
-    const ma = doan.slice(0, doan.indexOf('"'));
-    const k = `${ma}|${/\blevel:\s*"([^"]*)"/.exec(doan)?.[1] ?? "?"}`;
-    dem.set(k, (dem.get(k) ?? 0) + 1);
-  }
-  return dem;
-}
 /**
- * ADR-0260: câu kiểm dữ liệu bị BỎ hoặc ĐỔI MỨC giữa hai bản của scripts/audit-checks.mjs (thêm câu ⇒ rỗng). So chữ, không chạy mã của bản cũ.
+ * ADR-0260: câu kiểm dữ liệu bị BỎ hoặc ĐỔI MỨC giữa hai danh sách «mã|mức» (thêm câu ⇒ rỗng). Một mã có thể có nhiều câu nên so theo SỐ LẦN.
  * Không thấy: câu SQL của một câu kiểm bị sửa cho lỏng mà giữ nguyên mã và mức (ghi ở docs/SO-HANG-RAO.md).
  */
 export function cauKiemGiam(cu, moi) {
-  const m = demCauKiem(moi);
+  const dem = (ds) => ds.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map());
+  const m = dem(moi);
   const ra = [];
-  for (const [k, n] of demCauKiem(cu)) {
+  for (const [k, n] of dem(cu)) {
     const [ma, muc] = k.split("|");
     if ((m.get(k) ?? 0) < n) ra.push(`câu kiểm dữ liệu bị bỏ hoặc đổi mức: ${ma} (mức cũ ${muc})`);
   }
   return ra;
 }
 const TEP_CAU_KIEM = "scripts/audit-checks.mjs";
-/** Đọc hai bản của tệp câu kiểm dữ liệu rồi so. Trả mảng cảnh báo, hoặc null khi lệnh lỗi. */
-async function cauKiemGiamGit(run) {
-  const hai = await Promise.all(["origin/main", "main"].map((r) => run("git", ["show", `${r}:${TEP_CAU_KIEM}`])));
-  if (hai.some((r) => r.code !== 0)) return null;
-  return cauKiemGiam(String(hai[0].stdout), String(hai[1].stdout));
+/**
+ * Danh sách «mã|mức» của MỌI phần tử thật trong `CHECKS` ở một mốc git: chép `scripts/` và `src/` của mốc đó ra thư mục tạm rồi NẠP tệp trong một tiến trình
+ * node riêng (kiểm độc lập 10/12: đếm theo chữ thì sót câu bị chú thích lại và 27 câu R-TIEN-1 sinh bằng vòng lặp). Chỉ đọc kho git. Lỗi ở bước nào ⇒ null.
+ */
+export async function docCauKiemThat(moc) {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { pathToFileURL } = await import("node:url");
+  let tam = null;
+  try {
+    tam = mkdtempSync(join(tmpdir(), "tourdao-cau-kiem-"));
+    const goi = execFileSync("git", ["archive", "--format=tar", moc, "scripts", "src"], { stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1024 * 1024 * 1024 });
+    execFileSync("tar", ["-x", "-C", tam], { input: goi });
+    const ma = `const m = await import(${JSON.stringify(pathToFileURL(join(tam, TEP_CAU_KIEM)).href)}); console.log(JSON.stringify(m.CHECKS.map((c) => c.code + "|" + c.level)));`;
+    const ra = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", ma], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }));
+    return Array.isArray(ra) && ra.length && ra.every((x) => typeof x === "string") ? ra : null;
+  } catch {
+    return null;
+  } finally {
+    if (tam) rmSync(tam, { recursive: true, force: true });
+  }
 }
 
 /** Đ2.3: số tệp / bài / kịch bản giảm hay số bài bỏ qua tăng so với lượt kiểm của origin/main. Thiếu một bên ⇒ một dòng "không so được". */
@@ -545,7 +554,7 @@ async function viTriMain(run, sha) {
  *   `scripts/day-len.mjs` truyền bản thật (osascript, caffeinate).
  */
 export const CAU_CHON_DAY_LEN = "Chọn: c = kiểm xanh thì TỰ đẩy lên GitHub (bạn rời máy được) · x = ngồi chờ, xem kết quả rồi mới quyết · k = dừng. (c/x/k) ";
-export async function dayLen({ run, ask: askGoc, isTTY, log, target, now = () => new Date(), sleep = realSleep, kho, thongBao = () => {}, giuThuc = () => {} }) {
+export async function dayLen({ run, ask: askGoc, isTTY, log, target, now = () => new Date(), sleep = realSleep, kho, thongBao = () => {}, giuThuc = () => {}, docCauKiem = docCauKiemThat }) {
   const stop = makeStop(log);
   if (!isTTY) return stop(NOT_TTY);
   if (target !== undefined && !isSafeBranchName(target)) return stop(`tên nhánh không hợp lệ: ${JSON.stringify(target)}. Không dùng tên bắt đầu bằng '-' hay có dấu cách.`);
@@ -622,8 +631,9 @@ export async function dayLen({ run, ask: askGoc, isTTY, log, target, now = () =>
   const doiQuyTrinh = doiKiemTatCa.filter((t) => !TEP_KIEM_CHI_LIET_KE.includes(t));
   let cauGiam = [];
   if (lietKeKiem.includes(TEP_CAU_KIEM)) {
-    cauGiam = await cauKiemGiamGit(run);
-    if (cauGiam === null) return stop(LOI_SO_KIEM, ...undo());
+    const [cu, moi] = await Promise.all(["origin/main", "main"].map((m) => docCauKiem(m)));
+    if (!Array.isArray(cu) || !Array.isArray(moi)) return stop(LOI_SO_KIEM, ...undo());
+    cauGiam = cauKiemGiam(cu, moi);
   }
   const luatDoi = await tepLuatDoi(run);
   if (luatDoi === null) return stop("không so được các tệp luật (CLAUDE.md, .claude/, playbook/, docs/adr/) với `origin/main` (`git diff` lỗi) — không đẩy.", ...undo());
