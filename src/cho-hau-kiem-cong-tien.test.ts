@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { seedStaff } from "../tests/audit/harness.mjs";
-import { A, ADM, H, SUP, datCo, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
+import { A, ADM, H, INTERN, SUP, datCo, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
 import { CAU_CHO_HAU_KIEM, CAU_CHO_HAU_KIEM_DOI_TAC } from "./shared/tra-sau.ts";
 // Câu GỠ dấu là hàm công bố của parties (`cauGoDauChoHauKiem` ở index.ts = `goDauChoHauKiemStatement` của repository.ts — index.ts không nạp thẳng được bằng node --test).
 import { goDauChoHauKiemStatement as cauGoDauChoHauKiem } from "./modules/parties/repository.ts";
@@ -257,6 +257,16 @@ test("con-duoc-dung (form): choHauKiem đúng cho bên đặt chờ hậu kiểm
   assert.equal((await w.call("GET", `/api/tra-sau/con-duoc-dung?benDat=${BEN}`, { as: A })).json.choHauKiem, true, "văn phòng chọn bên đặt chờ hậu kiểm");
   assert.equal((await w.call("GET", `/api/tra-sau/con-duoc-dung?benDat=${BEN2}`, { as: A })).json.choHauKiem, false);
   assert.equal((await w.call("GET", "/api/tra-sau/con-duoc-dung", { as: A })).json.choHauKiem, false, "chưa chọn bên đặt");
+});
+
+test("con-duoc-dung (siết quyền xem, phán quyết điều phối D5): người không giữ `party.view` và không phải Đối tác (Thực tập) hỏi bên đặt đang chờ hậu kiểm ⇒ choHauKiem false; Bán hàng (có party.view) vẫn thấy", async () => {
+  const w = dung();
+  datDau(w);
+  const tt = await w.call("GET", `/api/tra-sau/con-duoc-dung?benDat=${BEN}`, { as: INTERN });
+  assert.equal(tt.status, 200, tt.text);
+  assert.equal(tt.json.choHauKiem, false, "Thực tập không được thấy dấu chờ hậu kiểm của bên đặt khác (ADR-0257 Đ4.1: tên, trạng thái hồ sơ chỉ với party.view)");
+  assert.equal((await w.call("GET", `/api/tra-sau/con-duoc-dung?benDat=${BEN}`, { as: A })).json.choHauKiem, true, "Bán hàng giữ party.view ⇒ thấy");
+  assert.equal((await w.call("GET", "/api/tra-sau/con-duoc-dung", { as: DT })).json.choHauKiem, true, "Đối tác thấy trạng thái của chính mình");
 });
 
 test("(9) `ord_checkin_payment` sau xác nhận không sống: chèn dòng bật vào đơn đã xác nhận bị trigger 0187 chặn (không cần trigger riêng cho dấu chờ hậu kiểm)", async () => {

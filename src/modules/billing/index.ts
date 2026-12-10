@@ -1229,8 +1229,12 @@ export const billingModule: AppModule = {
       const maDv = params.getAll("dv").filter((m) => /^[^\s]{1,100}$/.test(m)).slice(0, 50);
       const coDichVu = maDv.length > 0;
       // ADR-0257 Đ5.2: dấu chờ hậu kiểm của CHÍNH bên đặt đang hỏi (cùng câu đọc với cổng `kiemTraSau`) — form ẩn Trả sau và «Trả lúc check-in».
+      // Siết quyền xem (phán quyết điều phối D5, theo Đ4.1 «tên hồ sơ chỉ với party.view»): chỉ Đối tác (bên đặt đã bị ép về hồ sơ của phiên / tổ chức đang thay mặt ở trên)
+      // HOẶC người giữ `party.view` nhận giá trị thật; người khác (Thực tập) nhận false, không đọc dấu. Cổng thật vẫn ở lưu / xác nhận (`kiemTraSau`), không phụ thuộc đường đọc này.
+      const xemDauHauKiem = holdsPartner(staff) || can(staff, "party.view");
       const [h, no, dm, choHauKiem] = await Promise.all([
-        hanMucHieuLuc(env.DB, benDat), noCuaBenDat(env.DB, benDat), coDichVu ? danhMucTraSauDichVu().catch(() => null) : Promise.resolve(null), benChoHauKiem(env.DB, benDat),
+        hanMucHieuLuc(env.DB, benDat), noCuaBenDat(env.DB, benDat), coDichVu ? danhMucTraSauDichVu().catch(() => null) : Promise.resolve(null),
+        xemDauHauKiem ? benChoHauKiem(env.DB, benDat) : Promise.resolve(false),
       ]);
       const dk = coDichVu ? await dieuKienDichVuCuaBen(env.DB, benDat, dichVuXetTuDanhMuc([...maDv, ...(params.get("nhapTay") === "1" ? [null] : [])], dm)) : null;
       const res: ConDuocDungTraSauResponse = {
