@@ -106,7 +106,7 @@ export const CHU_HAU_KIEM = {
   rong: "Không có tài khoản nào chờ hậu kiểm.",
   conNua: "Còn tài khoản khác chưa hiện. Hãy kết luận bớt các tài khoản trên rồi tải lại.",
   moLuc: "Mở lúc",
-  vai: "Vai",
+  vai: "Vai người dùng",
   hoSo: "Hồ sơ",
   moHoSo: "Mở hồ sơ ở Danh bạ ›",
   coPhieuTuKhai: "Có phiếu tự khai đang chờ",

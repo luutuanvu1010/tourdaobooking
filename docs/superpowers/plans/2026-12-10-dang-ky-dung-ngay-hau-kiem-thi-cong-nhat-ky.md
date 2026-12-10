@@ -285,3 +285,18 @@ Bài route `src/cho-hau-kiem-cong-tien.test.ts` mặc định GỠ hai trigger `
 - Câu 401 đăng nhập vẫn «Số điện thoại hoặc mã PIN không đúng.» khi người dùng gõ email — chữ chờ chủ chọn.
 - Câu 409 gộp «hồ sơ giữ lại còn dấu chờ hậu kiểm» chờ chủ chọn chữ.
 - Trang đăng ký: phiếu đã mở ngay mà người dùng quay lại /dang-ky, nhập mã email ⇒ thấy bước «Đặt mã PIN để kích hoạt» như phiếu đã kích hoạt theo đường cũ (có từ trước, `PhieuDangKyDto` không mang dấu đã kích hoạt).
+
+## Sửa bảy bài đỏ của lượt kiểm GitHub (10/12/2026)
+Cả bảy là bài canh chưa được cập nhật theo mã mới của nhánh, không phải hành vi sai; không nới rào, trần hay danh sách chặn nào.
+
+### Phán quyết của người thi công
+- `src/tat-thong-bao-dung-may.test.ts`: route hậu kiểm «Ngưng tài khoản» gọi `dongBangTin({ staffId, tatThongBao: true })` ở `dang-ky/hau-kiem-route.ts` (tệp hàm xử lý, không có `route(`). Xếp loại = thao tác bảo mật (true), cùng loại `PATCH /api/staff/:id` (ngưng ở Quản lý tài khoản). Bài thêm khối xếp loại THEO HÀM cho tệp đó (ghim `{ hauKiemNgung: [true] }`, «Đạt», «Cần bổ sung» không gọi) và ghim `hauKiemNgung` chỉ được gọi ở route `POST /api/dang-ky/hau-kiem/:id/ngung`; phần xếp loại tách thành hàm `xepLoai` dùng chung, các dạng xếp loại không đổi.
+- `src/tu-khai-khong-len-nhan.test.ts` (2): tập ghim thêm `co_phieu_tu_khai_cho` (sửa rào có lý do theo `docs/CHANGE-GUIDE.md` mục tự khai — «không nới im lặng»): câu chỉ đọc trạng thái (`party_id` theo `status = 'CHO_XAC_MINH'`), không chọn cột giá trị, phục vụ cờ «có phiếu tự khai đang chờ» mà ADR-0257 Đ4.1 đòi. Tập ghim lớn thêm một câu — ghi ở đây để người kiểm thấy.
+- `src/dang-ky-truong-khop-cot.test.ts` (1): `web/dang-ky.ts` viết tay `"dienThoai"` ở khối mã PIN. Thêm `KHOA_DIEN_THOAI_DANG_NHAP` ở `src/shared/dang-ky-truong.ts`, RÚT từ tệp ánh xạ (trường cá nhân có `noiLuu` chứa `staff.phone`), theo khuôn `KHOA_VAI` / `NHOM_TO_CHUC`. PIN KHÔNG vào tệp ánh xạ (bất biến 2: PIN không vào `dk_*`).
+- `src/bang-tu-giao-dien.test.ts`: nhãn «Vai» của danh sách «Chờ hậu kiểm» đổi thành «Vai người dùng» (tên đã chốt ở bảng tham chiếu, cùng tên ô của trang đăng ký) — chữ «vai» đứng một mình đã bỏ.
+- `src/sua-giao-dien-bon-y-noi-day.test.ts` H1: `coKhoi` có thêm vế `choHk` (ADR-0257 Đ5.7: khối «Hình thức thanh toán» phải hiện để nói câu chờ hậu kiểm); mẫu chữ của bài cập nhật đúng biểu thức mới, ba điều khác của H1 (vị trí chỗ chứa, hiện / ẩn cùng khối) giữ nguyên.
+- `src/huong-dan-may-canh.test.ts`: tệp neo `src/shared/han-muc-tra-sau-hien-thi.ts` đổi (Task 4). Đọc lại bài «Cấp hạn mức trả sau cho đối tác»: câu mở đầu «được cấp hạn mức thì đặt được đơn trả sau» nay sai với tài khoản do máy mở còn chờ hậu kiểm ⇒ thêm một dòng ở «Điều dễ sai», rồi `npm run huong-dan:xem-lai -- han-muc-tra-sau` (chỉ dòng của bài đó đổi). Bài A4 (30 phút) xanh.
+- `src/shared/tro-ly-van-nghia.test.ts` C4: câu «đổi mã PIN thế nào» 9 → 11. Hai đoạn thêm (đo bằng `khopManh` trên bản chính và bản nhánh): «Cấu trúc Nền tảng › Việc: mở tài khoản ngay khi gửi phiếu (Nền tảng tự làm)» (Task 3 `d5b6732ca` — vì thế bài đỏ từ trước D4) và «Sơ đồ trang › Đăng ký làm đối tác» (mục «Mã PIN», Task 7 `57fd0c321`). Cả hai nói đúng về mã PIN nên không sửa chữ; ghi số đo mới kèm lý do theo luật của bài; 11 < trần 12.
+
+### Bằng chứng rào (P16) — ngày 2026-12-10
+- Rào xếp loại `dongBangTin` của hậu kiểm — phép phá: đổi `tatThongBao: true` thành `false` ở `hauKiemNgung` — bài đỏ `src/tat-thong-bao-dung-may.test.ts`: «ADR-0046 điểm 2–3: MỌI route gọi dongBangTin khai cờ tatThongBao đúng loại …» (`hauKiemNgung: [false]` ≠ `[true]`) → hoàn nguyên (chép lại bản lưu) → xanh — ngày 2026-12-10.

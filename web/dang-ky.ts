@@ -9,7 +9,7 @@
 import type { CompanyDto, PhieuDangKyDto, TaiKhoanDaMoDto } from "../src/shared/contracts";
 import { nhanLoaiTep } from "../src/shared/tep-dinh-kem";
 import { maBase64 } from "../src/shared/tep-hien-thi";
-import { CAU_O_BAT_BUOC, KHOA_VAI, KHU_TO_CHUC, NHOM_TO_CHUC, dungThanGui, giaTriTruoc, giaTriTruocToChuc, goiYTruoc, goiYTruocToChuc, oBatBuoc, oCuaKhu, type KhuO, type ODung } from "../src/shared/dang-ky-truong";
+import { CAU_O_BAT_BUOC, KHOA_DIEN_THOAI_DANG_NHAP, KHOA_VAI, KHU_TO_CHUC, NHOM_TO_CHUC, dungThanGui, giaTriTruoc, giaTriTruocToChuc, goiYTruoc, goiYTruocToChuc, oBatBuoc, oCuaKhu, type KhuO, type ODung } from "../src/shared/dang-ky-truong";
 import { CAU_DONG_DANG_KY, CHU_DANG_KY, LOI_VAO_DANG_KY, O_TEP_CUA_KHU, TIEU_DE_KHU_TO_CHUC, anhToChucConLai } from "../src/shared/dang-ky-giao-dien";
 import { CAU_TEP_WORD, O_TEP, giongTepWord, nhanOTep, oTheoVai, phanCuaO, type DongOTep } from "../src/shared/dang-ky-o-tep";
 import { ApiError, api } from "./api";
@@ -413,7 +413,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
   const coChuO = (khu: KhuO): boolean => oCuaKhu("CA_NHAN", khu).some((m) => { const el = oVao.get(m.khoa); return el ? giaTriO(el).trim() !== "" : false; });
   const capNhatPin = (): void => {
     khuPin.hidden = !(cauHinh.moTaiKhoanNgay === true && p.phienBan === 0) || toChucBat() || coChuO("maVao") || coChuO("gioiThieu");
-    const sdt = oVao.get("dienThoai")?.value.trim() ?? "";
+    const sdt = oVao.get(KHOA_DIEN_THOAI_DANG_NHAP)?.value.trim() ?? "";
     cauDangNhap.textContent = `Bạn sẽ đăng nhập bằng số điện thoại ${sdt || "bạn khai ở trên"} hoặc email ${emailDaNhap || "bạn đã nhận mã"} cùng mã PIN này.`;
   };
   goc.addEventListener("input", capNhatPin);

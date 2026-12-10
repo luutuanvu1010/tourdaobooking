@@ -84,6 +84,22 @@ test("ADR-0046 điểm 3: thao tác bảo mật vẫn tắt MỌI máy (lý do t
   assert.equal(dong(w, b).revoke_reason, "tai-khoan-doi", "ngưng tài khoản → mọi máy tắt");
 });
 
+/** Xếp loại MỌI lời gọi dongBangTin trong một đoạn mã (thân một route, hoặc thân một hàm xử lý ở tệp không có `route(`): true / false theo cờ tatThongBao, hoặc dạng theo phiên. */
+function xepLoai(than: string): (boolean | string)[] {
+  const co: (boolean | string)[] = [...than.matchAll(/dongBangTin\(\{\s*staffId:[^}]*?tatThongBao:\s*(true|false)\s*\}\)/g)].map((m) => m[1] === "true");
+  // ADR-0075 điều 6: dạng THEO PHIÊN với `giuPhien: null` tắt MỌI máy của tài khoản — tính là `true` (thao tác bảo mật).
+  co.push(...[...than.matchAll(/dongBangTin\(\{\s*staffId:[^}]*?sessionIds:[^}]*?giuPhien:\s*null\s*\}\)/g)].map(() => true));
+  // Dạng theo phiên GIỮ một máy (`giuPhien: <biến>`) — tắt thông báo mọi máy TRỪ máy được giữ: xếp loại riêng "giữ-phiên"; chỉ hai route đổi quyền/vai được
+  // dùng (ADR-0075 điều 3: mất miễn → còn phiên mới nhất). Route accounts khác dùng dạng này → bảng dưới đỏ (phải xếp loại lại có chủ đích).
+  co.push(...[...than.matchAll(/dongBangTin\(\{\s*staffId:[^}]*?sessionIds:[^}]*?giuPhien:\s*(?!null\b)[A-Za-z_$][\w$.]*\s*\}\)/g)].map(() => "giữ-phiên"));
+  // Dạng CHỈ PHIÊN (`chiPhien: true`, ADR-0075 điều 6b) — tắt thông báo CHỈ máy của các phiên được nêu: xếp loại riêng "chỉ-phiên"; route gỡ phiên PHẢI dùng
+  // dạng này (đợt sửa sau kiểm độc lập 2026-10-01: dạng `giuPhien: null` cũ tắt MỌI máy của tài khoản — sai "của đúng máy đó").
+  co.push(...[...than.matchAll(/dongBangTin\(\{\s*staffId:[^}]*?sessionIds:[^}]*?chiPhien:\s*true\s*\}\)/g)].map(() => "chỉ-phiên"));
+  // ADR-0085 Q3 (NỚI có chủ đích, chủ duyệt 2026-10-01 — sổ hàng rào): dạng "danh sách phiên, chỉ-phiên" KHÔNG có staffId — CHỈ route lưu chính sách được dùng.
+  co.push(...[...than.matchAll(/dongBangTin\(\{\s*phienKetThuc:[^}]*\}\)/g)].map(() => "chỉ-phiên danh sách"));
+  return co;
+}
+
 test("ADR-0046 điểm 2–3: MỌI route gọi dongBangTin khai cờ tatThongBao đúng loại — 7 thao tác bảo mật true, gỡ phiên chỉ-phiên (ADR-0075 điều 6b), lưu chính sách chỉ-phiên danh sách (ADR-0085 Q3), đổi quyền/vai false; route mới gọi dongBangTin phải được xếp loại ở đây", () => {
   // Kiểm người kiểm độc lập 28/9 (VỪA): bài chạy-app ở trên chỉ phủ đổi SĐT/ngưng + đổi quyền/vai; 5 route bảo mật còn lại (gỡ Face ID, đổi PIN
   // bằng Face ID, quản trị đặt lại PIN / gỡ Face ID) cần giả lập WebAuthn/PIN thật — bài QUÉT NGUỒN này canh cờ của TỪNG route (tách theo `route(`).
@@ -93,7 +109,8 @@ test("ADR-0046 điểm 2–3: MỌI route gọi dongBangTin khai cờ tatThongBa
   const tep = (readdirSync(goc, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
   const coGoi = tep.filter((f) => readFileSync(new URL(f, goc), "utf8").includes("dongBangTin("));
   // accounts/thung-rac-route.ts (ADR-0238 Phần 2 Task 3): tệp route phụ của accounts — đọc cùng accounts/index.ts, route của nó vào bảng dưới.
-  assert.deepEqual(coGoi.sort(), ["accounts/index.ts", "accounts/thung-rac-route.ts", "auth/index.ts", "maintenance/index.ts"], "module mới gọi dongBangTin → thêm vào bảng dưới, xếp loại theo ADR-0046");
+  // dang-ky/hau-kiem-route.ts (ADR-0257 Đ4, 2026-12-10): tệp hàm xử lý của ba route hậu kiểm (route khai ở dang-ky/index.ts, không có `route(` trong tệp) — xếp loại THEO HÀM ở cuối bài.
+  assert.deepEqual(coGoi.sort(), ["accounts/index.ts", "accounts/thung-rac-route.ts", "auth/index.ts", "dang-ky/hau-kiem-route.ts", "maintenance/index.ts"], "module mới gọi dongBangTin → thêm vào bảng dưới, xếp loại theo ADR-0046");
   // auth (ADR-0075 điều 6) chỉ dùng nhánh theo PHIÊN (kiểm riêng ở bài dưới) — không thuộc bảng cờ tatThongBao.
   const src = coGoi.filter((f) => f.startsWith("accounts/")).map((f) => readFileSync(new URL(f, goc), "utf8")).join("\n");
   const RE_ROUTE = /route\("(GET|POST|PUT|PATCH|DELETE)", "([^"]+)"/g;
@@ -101,17 +118,7 @@ test("ADR-0046 điểm 2–3: MỌI route gọi dongBangTin khai cờ tatThongBa
   const thay: Record<string, (boolean | string)[]> = {};
   moc.forEach((r, i) => {
     const than = src.slice(r.tu, i + 1 < moc.length ? moc[i + 1]!.tu : src.length);
-    const co: (boolean | string)[] = [...than.matchAll(/dongBangTin\(\{\s*staffId:[^}]*?tatThongBao:\s*(true|false)\s*\}\)/g)].map((m) => m[1] === "true");
-    // ADR-0075 điều 6: dạng THEO PHIÊN với `giuPhien: null` tắt MỌI máy của tài khoản — tính là `true` (thao tác bảo mật).
-    co.push(...[...than.matchAll(/dongBangTin\(\{\s*staffId:[^}]*?sessionIds:[^}]*?giuPhien:\s*null\s*\}\)/g)].map(() => true));
-    // Dạng theo phiên GIỮ một máy (`giuPhien: <biến>`) — tắt thông báo mọi máy TRỪ máy được giữ: xếp loại riêng "giữ-phiên"; chỉ hai route đổi quyền/vai được
-    // dùng (ADR-0075 điều 3: mất miễn → còn phiên mới nhất). Route accounts khác dùng dạng này → bảng dưới đỏ (phải xếp loại lại có chủ đích).
-    co.push(...[...than.matchAll(/dongBangTin\(\{\s*staffId:[^}]*?sessionIds:[^}]*?giuPhien:\s*(?!null\b)[A-Za-z_$][\w$.]*\s*\}\)/g)].map(() => "giữ-phiên"));
-    // Dạng CHỈ PHIÊN (`chiPhien: true`, ADR-0075 điều 6b) — tắt thông báo CHỈ máy của các phiên được nêu: xếp loại riêng "chỉ-phiên"; route gỡ phiên PHẢI dùng
-    // dạng này (đợt sửa sau kiểm độc lập 2026-10-01: dạng `giuPhien: null` cũ tắt MỌI máy của tài khoản — sai "của đúng máy đó").
-    co.push(...[...than.matchAll(/dongBangTin\(\{\s*staffId:[^}]*?sessionIds:[^}]*?chiPhien:\s*true\s*\}\)/g)].map(() => "chỉ-phiên"));
-    // ADR-0085 Q3 (NỚI có chủ đích, chủ duyệt 2026-10-01 — sổ hàng rào): dạng "danh sách phiên, chỉ-phiên" KHÔNG có staffId — CHỈ route lưu chính sách được dùng.
-    co.push(...[...than.matchAll(/dongBangTin\(\{\s*phienKetThuc:[^}]*\}\)/g)].map(() => "chỉ-phiên danh sách"));
+    const co = xepLoai(than);
     const goi = (than.match(/dongBangTin\(/g) ?? []).length;
     assert.equal(co.length, goi, `${r.ten}: mọi lời gọi dongBangTin phải khai rõ tatThongBao: true|false`);
     if (goi > 0) thay[r.ten] = co;
@@ -134,6 +141,24 @@ test("ADR-0046 điểm 2–3: MỌI route gọi dongBangTin khai cờ tatThongBa
     "POST /api/sessions/:id/revoke": ["chỉ-phiên"], // ADR-0075 điều 6b–7: IT/Toàn quyền gỡ phiên — tắt CHỈ máy của phiên bị gỡ (không phải mọi máy)
     "PUT /api/sessions/policy": ["chỉ-phiên danh sách"], // ADR-0085 Q3: lưu chính sách — tắt CHỈ máy của các phiên vừa kết thúc (một lời gọi cho cả danh sách)
   });
+  // ADR-0257 Đ4 (2026-12-10): hậu kiểm «Ngưng tài khoản» là THAO TÁC BẢO MẬT cùng loại với ngưng ở Quản lý tài khoản (`PATCH /api/staff/:id` — true): tài khoản tắt, mọi
+  // phiên kết thúc trong lô ⇒ mọi máy tắt. Tệp không có `route(` nên tách theo HÀM xử lý; «Đạt», «Cần bổ sung» không gọi. Hàm chỉ được nối vào ĐÚNG route /ngung của dang-ky/index.ts.
+  const hk = readFileSync(new URL("dang-ky/hau-kiem-route.ts", goc), "utf8");
+  const moc2 = [...hk.matchAll(/(?:export )?(?:async )?function ([A-Za-z_$][\w$]*)\(/g)].map((m) => ({ ten: m[1]!, tu: m.index ?? 0 }));
+  const thayHk: Record<string, (boolean | string)[]> = {};
+  moc2.forEach((r, i) => {
+    const than = hk.slice(r.tu, i + 1 < moc2.length ? moc2[i + 1]!.tu : hk.length);
+    const co = xepLoai(than);
+    const goi = (than.match(/dongBangTin\(/g) ?? []).length;
+    assert.equal(co.length, goi, `dang-ky/hau-kiem-route.ts ${r.ten}: mọi lời gọi dongBangTin phải khai rõ tatThongBao: true|false`);
+    if (goi > 0) thayHk[r.ten] = co;
+  });
+  assert.equal((hk.match(/dongBangTin\(/g) ?? []).length, Object.values(thayHk).flat().length, "dang-ky/hau-kiem-route.ts: không lời gọi dongBangTin nào ngoài thân hàm");
+  assert.deepEqual(thayHk, { hauKiemNgung: [true] }, "dang-ky/hau-kiem-route.ts: chỉ «Ngưng tài khoản» gọi dongBangTin, và là thao tác bảo mật (true)");
+  const dk = readFileSync(new URL("dang-ky/index.ts", goc), "utf8");
+  const dkMoc = [...dk.matchAll(RE_ROUTE)].map((m) => ({ ten: `${m[1]} ${m[2]}`, tu: m.index ?? 0 }));
+  const noiGoiNgung = dkMoc.filter((r, i) => /\bhauKiemNgung\(/.test(dk.slice(r.tu, i + 1 < dkMoc.length ? dkMoc[i + 1]!.tu : dk.length))).map((r) => r.ten);
+  assert.deepEqual(noiGoiNgung, ["POST /api/dang-ky/hau-kiem/:id/ngung"], "hauKiemNgung chỉ được gọi ở route «Ngưng tài khoản» của hậu kiểm");
   // Chế độ bảo trì chỉ đóng Bảng tin ("tat-ca"), không tắt máy (ADR-0036/0046 điểm 4).
   const bt = readFileSync(new URL("./modules/maintenance/index.ts", import.meta.url), "utf8");
   assert.deepEqual([...bt.matchAll(/dongBangTin\(([^)]*)\)/g)].map((m) => m[1]), ['"tat-ca"']);
