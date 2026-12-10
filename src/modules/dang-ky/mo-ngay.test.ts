@@ -106,6 +106,10 @@ test("(1) ca mở: một lời gọi gửi phiếu ⇒ tài khoản bật, đăn
   assert.equal(t.login_email, EMAIL);
   const dn = await w.call("POST", "/api/auth/login", { body: { phone: DIEN_THOAI, pin: PIN }, headers: { "cf-connecting-ip": "198.51.100.7" } });
   assert.equal(dn.status, 200, dn.text);
+  // ADR-0257 bài kiểm 1 + Đ6.2 (nợ D2, Task 5): đăng nhập được bằng EMAIL đã chứng minh với PIN vừa đặt (một ô định danh; gõ hoa vẫn khớp).
+  const dnEmail = await w.call("POST", "/api/auth/login", { body: { phone: EMAIL.toUpperCase(), pin: PIN }, headers: { "cf-connecting-ip": "198.51.100.8" } });
+  assert.equal(dnEmail.status, 200, dnEmail.text);
+  assert.equal(dnEmail.json.staff.id, t.id);
   // Phiếu: tác nhân xác minh (mục vai, hồ sơ mới), duyệt, kích hoạt; đi qua CHỜ DUYỆT (lịch sử DAT rồi DUYET).
   const p = phieu(w);
   assert.equal(p.status, "DA_DUYET");

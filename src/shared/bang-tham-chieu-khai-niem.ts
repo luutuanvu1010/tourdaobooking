@@ -1809,6 +1809,25 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     trangThai: "cho-chon",
     chuChon: "AI viết 2026-12-10 (ADR-0257 Đ5.6; phán quyết điều phối D3), chờ chủ chọn",
   }),
+  // ---- ADR-0257 Task 5 (email đăng nhập): chữ AI viết, chờ chủ chọn ----
+  KN({
+    ten: "Số điện thoại hoặc email",
+    giaiNghia: "Nhãn của ô định danh trên màn Đăng nhập: gõ số điện thoại đăng nhập, hoặc email đăng nhập (có «@») của tài khoản do máy mở khi đăng ký. Gõ sai một trong hai đều nhận cùng câu báo «Số điện thoại hoặc mã PIN không đúng.»; câu báo khi thiếu: «Cần số điện thoại hoặc email và mã PIN 6 số.»",
+    khacVoi: "Email đăng nhập khác email liên hệ trong Danh bạ và khác email nhận mã của bảo mật hai lớp: gõ email liên hệ không đăng nhập được. Tài khoản văn phòng tạo, đối tác cũ chỉ có số điện thoại.",
+    chuDaLoai: [],
+    maNoiBo: ["docDinhDanh", "staff.login_email", "emailKey"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ6.3, kế hoạch «Chữ mới»), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Đăng nhập bằng",
+    giaiNghia: "Dòng chỉ đọc ở đầu trang Tôi của tài khoản có email đăng nhập: «Đăng nhập bằng: số … hoặc email …». Bản này chưa đổi, chưa gỡ được email đăng nhập.",
+    khacVoi: "Khác khối «Nhận mã đăng nhập qua email» (email của bảo mật hai lớp). Tài khoản không có email đăng nhập không có dòng này.",
+    chuDaLoai: [],
+    maNoiBo: ["cauDangNhapBang", "StaffProfile.loginEmail"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ6.3), chờ chủ chọn",
+  }),
 ];
 
 /**

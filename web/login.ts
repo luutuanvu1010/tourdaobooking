@@ -16,6 +16,7 @@ import { enableFlow, getAssertion, passkeyErrorMessage, passkeySupported, platfo
 import { datKieuO, khoiBatTotp, khoiMaDuPhong, loiGuiThu, loiHaiLop, oMaSau } from "./hai-lop-ui";
 import { docDungThu, khungChonVai } from "./dung-thu-vai";
 import { SDT_DUNG_THU } from "../src/shared/ban-dung-thu";
+import { dinhDanhCoVeDu, locODinhDanh } from "../src/shared/dinh-danh-dang-nhap";
 
 registerServiceWorker();
 // ADR-0035: màn đăng nhập = có thể là người KHÁC sắp dùng máy này → bỏ bản nhớ khung của phiên trước (không để thoáng hiện chữ cái tên/menu của họ).
@@ -91,22 +92,20 @@ const pinInput = byId<HTMLInputElement>("pin");
 // Biểu tượng (aria-hidden trong icon()): khuôn mặt là nội dung DUY NHẤT của nút Face ID đặt cạnh nút Đăng nhập (tên nút ở aria-label trong HTML).
 passkeyBtn?.prepend(icon("face", 26));
 
-// ---- Ô gõ theo bản thiết kế: SĐT chỉ nhận chữ số và dấu cách (tối đa 13 ký tự), PIN chỉ chữ số (tối đa 6); bộ đếm "n/6";
-// nút Đăng nhập chỉ bấm được khi đủ (SĐT ≥ 10 chữ số, PIN đủ 6 số); sửa ô thì ẩn lỗi đăng nhập cũ. Máy chủ vẫn kiểm lại (normalizePhone, isValidPin).
-function filterInput(el: HTMLInputElement, allowed: RegExp, max: number): void {
-  const clean = el.value.replace(allowed, "").slice(0, max);
-  if (clean !== el.value) el.value = clean;
-}
-const inputsValid = (): boolean => phoneInput.value.replace(/\D/g, "").length >= 10 && /^\d{6}$/.test(pinInput.value);
+// ---- Ô gõ theo bản thiết kế: ô «Số điện thoại hoặc email» (ADR-0257 Đ6.3) — chỉ chữ số và dấu cách thì như ô số cũ (tối đa 13 ký tự), có chữ cái hay «@» thì là email
+// (không lọc mất chữ, tối đa 200); PIN chỉ chữ số (tối đa 6); bộ đếm "n/6"; nút Đăng nhập chỉ bấm được khi đủ (số ≥ 10 chữ số hoặc email đúng dạng, PIN đủ 6 số); sửa ô thì
+// ẩn lỗi đăng nhập cũ. Máy chủ vẫn kiểm lại (docDinhDanh, isValidPin). Luật lọc, luật «đủ» ở src/shared/dinh-danh-dang-nhap.ts (dùng chung với máy chủ).
+const inputsValid = (): boolean => dinhDanhCoVeDu(phoneInput.value) && /^\d{6}$/.test(pinInput.value);
 function onFieldsChanged(): void {
   if (pinCount) pinCount.textContent = `${pinInput.value.length}/6`;
   syncSubmit();
 }
-for (const [el, allowed, max] of [[phoneInput, /[^\d\s]/g, 13], [pinInput, /\D/g, 6]] as const) {
+for (const [el, loc] of [[phoneInput, locODinhDanh], [pinInput, (v: string) => v.replace(/\D/g, "").slice(0, 6)]] as const) {
   // `change` cũng nghe: trình điền mật khẩu (iOS/Chrome) có thể đặt giá trị mà không phát `input`.
   for (const type of ["input", "change"]) {
     el.addEventListener(type, () => {
-      filterInput(el, allowed, max);
+      const sach = loc(el.value);
+      if (sach !== el.value) el.value = sach;
       if (!widgetProblem && !busy) showError(errorEl, null);
       onFieldsChanged();
     });

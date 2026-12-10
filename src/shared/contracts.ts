@@ -40,6 +40,11 @@ export interface StaffProfile {
    * PHIÊN khi đã chọn và KHÔNG đang đóng vai (`currentStaff` bỏ). Khung dùng qua `ghimHieuLuc` — không đọc thẳng.
    */
   thanhDuoi?: string[];
+  /**
+   * ADR-0257 Đ6.3: email đăng nhập (chữ thường) — CHỈ tài khoản do máy mở có, chỉ trong hồ sơ của PHIÊN (`getActiveStaff`); trang Tôi hiện «Đăng nhập bằng: số … hoặc email …».
+   * Vắng ⇒ tài khoản chỉ đăng nhập bằng số. Danh sách Quản lý tài khoản không mang trường này.
+   */
+  loginEmail?: string;
 }
 
 /** Hồ sơ đầy đủ cho màn hình quản trị. */
