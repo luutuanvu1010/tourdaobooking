@@ -22,7 +22,7 @@ export const LAN_GUI_MIEN: readonly MucMien[] = [
   { method: "POST", path: "/api/dang-ky/phieu/dat-pin", congKhai: true, lyDo: "người được duyệt chưa có tài khoản đang bật — ADR-0206 Đ7 (route đặt PIN của ADR-0207), chủ duyệt 15/11" },
   // ADR-0263 mục Hệ quả, rào nới (1) — chủ duyệt nguyên văn «cho nới ba rào theo mục Hệ quả» (10/12/2026): «Quên mã PIN», người chưa đăng nhập (không có tài khoản làm phạm vi vé).
   { method: "POST", path: "/api/auth/quen-pin/gui-ma", congKhai: true, lyDo: "người quên mã PIN, chưa đăng nhập — ADR-0263 Đ2.1, chủ duyệt 10/12" },
-  { method: "POST", path: "/api/auth/quen-pin/dat-pin", congKhai: true, lyDo: "người quên mã PIN, chưa đăng nhập; không cấp phiên — ADR-0263 Đ2.2, chủ duyệt 10/12" },
+  { method: "POST", path: "/api/auth/quen-pin/dat-pin", congKhai: true, lyDo: "người quên mã PIN, chưa đăng nhập; không đăng nhập luôn — ADR-0263 Đ2.2, chủ duyệt 10/12" },
 ];
 
 export const laMienLanGui = (method: string, path: string): boolean => LAN_GUI_MIEN.some((m) => m.method === method && m.path === path);

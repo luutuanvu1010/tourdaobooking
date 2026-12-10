@@ -41,3 +41,8 @@ export const cauDangNhapBang = (so: string, email: string): string => `Đăng nh
  * đọc MỘT lần rồi xoá. Không qua địa chỉ trang (không để email vào lịch sử, nhật ký máy chủ).
  */
 export const KHOA_DIEN_SAN_DANG_NHAP = "td_dien_san_dang_nhap";
+/**
+ * Khoá sessionStorage để trang «Quên mã PIN» (ADR-0263 Đ3, Đ5) điền sẵn email: màn Đăng nhập (ô định danh có «@») và bước báo trùng của trang đăng ký ghi; trang Quên mã PIN đọc MỘT lần
+ * rồi xoá. Không qua địa chỉ trang (khuôn KHOA_DIEN_SAN_DANG_NHAP).
+ */
+export const KHOA_DIEN_SAN_QUEN_PIN = "td_dien_san_quen_pin";

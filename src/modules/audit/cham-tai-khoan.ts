@@ -21,7 +21,7 @@ export const CHAM_TAI_KHOAN = {
     login_email_set: "Chính chủ tự thêm / đổi email đăng nhập của mình sau khi chứng minh PIN và hộp thư (ADR-0259 Đ5); không trao quyền đăng nhập cho ai khác.",
     passkey_added: "Chính chủ tự bật Face ID.",
     pin_set_by_passkey: "Chính chủ đặt PIN mới bằng Face ID của mình.",
-    pin_reset_by_email: "Chính chủ đặt PIN mới bằng mã gửi tới email đăng nhập của mình (ADR-0263); không cấp phiên, không trao quyền đăng nhập cho ai khác.",
+    pin_reset_by_email: "Chính chủ đặt PIN mới bằng mã gửi tới email đăng nhập của mình (ADR-0263); không đăng nhập luôn, không trao quyền đăng nhập cho ai khác.",
     staff_synced: "Đồng bộ Sheet do hệ thống làm, không có người làm.",
     session_policy_changed: "Chính sách chung, không nhắm một tài khoản.",
     role_grant_policy_changed: "Chính sách chung theo vai trò, không nhắm một tài khoản (ADR-0240).",

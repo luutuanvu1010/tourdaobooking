@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"><meta name="robots" content="noindex"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Island Booking"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/giao-dien.css"><title>Quên mã PIN — Island Booking System</title></head>
+<body data-rong="hep" data-khung-goc="bieu-mau">
+<!-- Trang CÔNG KHAI «Quên mã PIN» (ADR-0263 Đ5): người chưa đăng nhập — không khung chung (không thanh trên, không thanh bên), như màn Đăng nhập và trang đăng ký.
+     web/quen-ma-pin.ts dựng ba bước (email → mã + mã PIN mới → xong) bằng h() vào #qp-goc. Service worker không đệm /api/* (src/shared/sw-policy.ts). Dùng lại lớp đầu trang của trang đăng ký. -->
+<main>
+  <div class="dk-dau"><img class="dk-logo" src="/icons/icon-192.png" alt="" width="48" height="48"><h1>Tour Đảo Booking</h1></div>
+  <div id="qp-loi" class="alert" role="alert" hidden></div>
+  <div id="qp-bao" class="alert ok" role="status" hidden></div>
+  <div id="qp-goc" class="vung-ve"><p class="muted">Đang tải…</p></div>
+  <p class="dk-ve-dang-nhap"><a href="/login">Quay lại màn Đăng nhập</a></p>
+</main>
+<script type="module" src="/js/quen-ma-pin.js"></script>
+</body></html>

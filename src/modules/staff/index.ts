@@ -9,7 +9,7 @@ import {
 import { hashPin, verifyDummy, verifyPin } from "./password";
 import { isValidPin, normalizePhone } from "./phone";
 import {
-  accountIdOfParty, cauChotChinhSach, cauChotDoiCongTac, cauChotQuanTriKhac, cauChotToanQuyenKhac, chenChinhSachStatement, demTaiKhoanKieuCuGiuQuyen, docDauVanChinhSach, docHangChinhSach, docHangTaiKhoanCongTac, docNguoiCapRiengQuyenXoa, DAU_VAN_NGAN_CACH_DONG, DAU_VAN_NGAN_CACH_PHAN, closeAdjustmentStatement, closePermissionStatement, countActiveAdmins, findById, findByLoginEmail, findByPhone, insertAdjustmentStatement, insertPermissionStatement,
+  accountIdOfParty, trangThaiEmailDangNhapRow, cauChotChinhSach, cauChotDoiCongTac, cauChotQuanTriKhac, cauChotToanQuyenKhac, chenChinhSachStatement, demTaiKhoanKieuCuGiuQuyen, docDauVanChinhSach, docHangChinhSach, docHangTaiKhoanCongTac, docNguoiCapRiengQuyenXoa, DAU_VAN_NGAN_CACH_DONG, DAU_VAN_NGAN_CACH_PHAN, closeAdjustmentStatement, closePermissionStatement, countActiveAdmins, findById, findByLoginEmail, findByPhone, insertAdjustmentStatement, insertPermissionStatement,
   insertStaffInactiveStatement, insertStaffStatement, labelsByIds, listAll, mfaDeadlinesRow, mfaEnrollSetRow, mfaGraceAll, mfaGraceIfNullRow, openAdjustments, parsePermissions, partiesWithAccount, partiesWithOrgLink, phonesByParty, recordLoginRow, sessionOwnersByIds, setPinActivateStatement, setPinStatement as setPinRow, taiKhoanChoXacMinhRows, touchCredentialsStatement, updateStaffStatement, upsertThanhDuoiStatement,
   demToanQuyenConLai as demToanQuyenConLaiRow, dinhDanhDangNhapDaDungRow, datEmailDangNhapRow, goEmailDangNhapRow,
   type AdjustmentRow, type StaffRow,
@@ -206,6 +206,12 @@ export async function listStaffAccounts(db: D1Database): Promise<StaffAccount[]>
  * Chỉ trả đúng / sai (không mã tài khoản). Không tự kiểm quyền.
  */
 export const dinhDanhDangNhapDaDung = (db: D1Database, phone: string, email: string): Promise<boolean> => dinhDanhDangNhapDaDungRow(db, phone, email.trim().toLowerCase());
+
+/**
+ * HÀM CÔNG BỐ (ADR-0263 Đ3) cho dang-ky: `email` là email đăng nhập của tài khoản đang hoạt động («hoat-dong»), của tài khoản ngưng / chưa kích hoạt / ở Thùng rác («ngung»), hay không
+ * của ai (null). CHỈ trạng thái, không mã tài khoản. Chỉ gọi SAU khi người đăng ký đã nhập đúng mã gửi tới chính email đó. Không tự kiểm quyền.
+ */
+export const trangThaiEmailDangNhap = (db: D1Database, email: string): Promise<"hoat-dong" | "ngung" | null> => trangThaiEmailDangNhapRow(db, email.trim().toLowerCase());
 
 /** HÀM CÔNG BỐ (ADR-0257 Đ4.2) cho dang-ky: email đăng nhập của tài khoản `id` (nơi nhận thư «Cần bổ sung» của hậu kiểm) — null khi không có. Không trả gì khác; không tự kiểm quyền. */
 export async function emailDangNhapCuaTaiKhoan(db: D1Database, id: string): Promise<string | null> {

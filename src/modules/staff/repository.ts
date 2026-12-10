@@ -185,6 +185,14 @@ const DINH_DANH_DA_DUNG = defineSql("staff", "dinh_danh_dang_nhap_da_dung",
 export async function dinhDanhDangNhapDaDungRow(db: D1Database, phone: string, email: string): Promise<boolean> {
   return ((await db.prepare(DINH_DANH_DA_DUNG).bind(phone, email).first<{ co: number }>())?.co ?? 0) === 1;
 }
+// ADR-0263 Đ3: email (chữ thường) là email đăng nhập của tài khoản nào — đang hoạt động (active = 1, không ở Thùng rác) hay đang ngưng (active = 0 — kể cả chưa kích hoạt — hoặc
+// đang ở Thùng rác). Không trả mã tài khoản. Chỉ mục staff_login_email_uq: tối đa một dòng.
+const TRANG_THAI_EMAIL_DN = defineSql("staff", "trang_thai_email_dang_nhap",
+  "SELECT CASE WHEN s.active = 1 AND NOT EXISTS (SELECT 1 FROM stf_staff_trash t WHERE t.staff_id = s.id AND t.restored_at IS NULL) THEN 'hoat-dong' ELSE 'ngung' END AS tt " +
+    "FROM staff s WHERE s.login_email = ?1");
+export async function trangThaiEmailDangNhapRow(db: D1Database, email: string): Promise<"hoat-dong" | "ngung" | null> {
+  return (await db.prepare(TRANG_THAI_EMAIL_DN).bind(email).first<{ tt: "hoat-dong" | "ngung" }>())?.tt ?? null;
+}
 export const findById = (db: D1Database, id: string): Promise<StaffAuthRow | null> => db.prepare(FIND_BY_ID).bind(id).first<StaffAuthRow>();
 
 export async function listAll(db: D1Database): Promise<StaffRow[]> {
