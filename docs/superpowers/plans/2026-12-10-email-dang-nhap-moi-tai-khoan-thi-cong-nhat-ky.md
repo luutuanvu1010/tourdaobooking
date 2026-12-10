@@ -87,3 +87,49 @@ Người thi công: trợ lý con phần B, làm trong CÙNG worktree với ph�
 **P16:** rào mới duy nhất của B là bài luật thuần `email-dang-nhap-hien-thi.test.ts`: đỏ trước (ERR_MODULE_NOT_FOUND khi chưa có tệp), xanh sau (4/4). Bài `cap-nut` đã quan sát chặn thật nút «Gửi lại mã» thứ hai (26 > 25) rồi xanh sau khi đổi sang «Quay lại».
 
 **Nợ của B:** chạy kịch bản Chrome có `AXE_JS`; người chấm giao diện chấm trang Tôi và màn Đăng nhập 390 + 1280 (Task 9).
+
+## A — Task 3–6 (10/12/2026)
+
+Commit: Task 3 `e26cb3d06`, Task 4 `889b6e00f`, Task 5 `6503277f0`, Task 6 `577556e57`. Báo cáo đủ: `.superpowers/sdd/2026-12-10-email-dang-nhap-moi-tai-khoan-ke-hoach/task-3-6-report.md`.
+
+### Phán quyết của người thi công (ghi lúc quyết)
+
+1. **Task 3:** `datEmailDangNhapStatements` / `goEmailDangNhapStatements` ở `staff/index.ts`, hai câu `defineSql` (`set_login_email`, `clear_login_email`) ở `staff/repository.ts`. Bài `src/modules/staff/email-dang-nhap.test.ts` gọi thẳng hai hàm hàng của repository (index.ts import thư mục nên `node --test` không nạp được). Khảo sát câu UPDATE `staff` (`src/migrations-thung-rac-ho-so.test.ts`) 8 → 10, đã rà và ghi lý do ở chỗ khai (sót ở Task 3, sửa trong commit Task 5).
+2. **Task 4, hợp đồng:** theo đúng `src/shared/contracts.ts`: PIN sai ⇒ 401 `invalid_pin` (đổi từ 401 `invalid_credentials` của bộ chống dò); `same_email` 400; `login_email_taken` 409; `mail_failed` 502; `too_many_attempts` 429 có Retry-After (thêm biến thể chữ `gui_thu_email_dn` của `tooMany`, chữ chờ chọn). Trường mã là `code`.
+3. **Chuẩn hoá email một hàm** `chuanHoaEmailMoi` ở auth (không ở `src/shared`, để không chạm gói giao diện): không dấu phẩy → NFC → `normalizeEmail` (khuôn chặt lớp hai) → `chuanHoaEmailDangNhap` (≤ 200, chữ thường, không khoảng trắng). `EMAIL_RE` cho mọi ký tự không phải khoảng trắng / «@», nên NFC có tác dụng với chữ có dấu.
+4. **R4:** hàm duy nhất `goKhoaTheoEmailStatements(db, secret, email)` ở `auth/throttle.ts` (bọc `goKhoaDangNhapTheoEmailStatements(env, email)` ở index); route xác nhận gộp câu vào CHÍNH lô đặt cột — lô hỏng (409) thì khoá còn nguyên, không cần mục `NGOAI_VE`. Task 5 chỉ đổi ruột (băm + khoá đệm).
+5. **Nhật ký:** mã tạm `login_email_set`, nhãn «Đặt email đăng nhập» (CHỜ CHỦ CHỌN), chi tiết cố định «thêm»/«đổi», tầng KHONG_CHAM; xếp vào hai danh sách ẩn của `lich-su-noi-bo.ts`, `lich-su-doi-tac.ts` cạnh `pin_changed`.
+6. **Thư báo đổi email:** mẫu riêng `thuBaoDoiEmailDangNhap` + `guiThuBaoDoiEmailDangNhap` ở `auth/email-dang-nhap.ts` (khuôn `thuBaoNguoiQuanLyCu`), gửi trong `exec.waitUntil`, log chỉ `email_dn_notice_failed` + lý do cố định. Chữ chờ chọn — CHƯA khai khái niệm ở bảng tham chiếu (tệp khái niệm thuộc phần B): nợ cho điều phối.
+7. **Rào nới đúng hai chỗ được cho:** `cua_ghi` hai mục; trần gói Đơn hàng 129.643 → 129.695 (+52 byte, đo thật; bỏ riêng thay đổi `BI_MAT` thì gói về ≤ trần cũ). Không nới rào nào khác. Các chỗ cập nhật theo (không phải nới): SNAPSHOT 657 → 659, `SO_ROUTE` bài xem-như-vai 657 → 659 (sót ở Task 4, sửa trong commit Task 5), số route ghi `lan-gui-phu-route` 319 → 321, ba danh sách Thùng rác, `BANG_STAFF`, hai dòng `bang-tham-chieu-viec.ts` (cho-chon), PHU_TRACH của `aut_login_email_code.code_hash` trỏ bài route.
+8. **Task 5 (ADR-0259 Đ3 — THAY đoạn ghim cũ của ADR-0257 Đ6.2 ở `dang-nhap-email.test.ts`):** đăng nhập bằng email tra tài khoản (`findStaffByLogin`) trước, khoá `email:<khoaBamAuth(secret,"thr-email",email)>` + khoá theo số của tài khoản; email lạ ⇒ khoá đệm `email-dem:<cùng băm>` (theo địa chỉ, không chung toàn hệ thống — chung thì 5 lần email lạ sẽ làm mọi email lạ 429 còn email có thật 401, lộ). Đăng nhập đúng gỡ số + email, KHÔNG gỡ `mfa:`. Hàm dùng chung `unlockLoginStatements(env, {id, phone})` (async) gỡ `phone:`/`email:`(+đệm)/`mfa:` cho Mở khoá (cùng lô nhật ký), đặt lại PIN, đặt PIN bằng Face ID (lần ghi thứ hai như cũ) và đổi PIN (trong lô). Bỏ `unlockLogin`, `unlockPhone` (chỉ gỡ theo số). Giữ ngoại lệ tài khoản dùng thử (số dùng thử không đếm theo số).
+9. **Task 6:** `parties` không có cạnh tới `staff` ⇒ lời tiêm `cauGoEmailDangNhap` của gốc lắp ráp (khuôn `cauAnDanhPhien`, thiếu tiêm ⇒ 503); lô Xoá tài khoản gọi thẳng staff (cạnh accounts → staff có sẵn). Không thêm cạnh. Chỉ số kết quả lô đọc `kq[0]` nên không lệch. `PHAN_GIU_LAI` không có mục email đăng nhập — đúng sự thật sau (a); chỉ thêm chú thích + bài canh.
+
+### Lệch, nợ, bàn giao
+
+- `src/bang-tham-chieu.test.ts`: tôi KHÔNG chạy lại `npm run tham-chieu` sau khi phần B nhập; điều phối chạy lại `docs/BANG-THAM-CHIEU.md` một lần cuối.
+- Khái niệm «Thư báo đổi email đăng nhập» (chữ chờ chọn) chưa khai ở `bang-tham-chieu-khai-niem.ts`.
+- Màn «Sẽ xoá» của phiếu xoá (`web/phieu-xoa.ts`, `web/ho-so-cua-toi.ts`) chưa nói email đăng nhập cũng bị xoá — việc giao diện.
+- e2e chưa có ca cho việc này (gieo mã cần HMAC "email-dn" với SESSION_SECRET của e2e — mối lo #2 của D1).
+- Câu 503 «Chưa thực hiện được: thiếu phần xoá email đăng nhập…» chỉ hiện khi cấu hình hỏng.
+
+### Quan sát chặn thật (P16) — 10/12/2026, sửa cố ý → đỏ → hoàn nguyên → xanh
+
+| # | Sửa cố ý | Bài đỏ |
+|---|---|---|
+| A1 | Bỏ câu gỡ khoá R4 khỏi lô xác nhận | `email-dang-nhap-route.test.ts` bài 7 |
+| A2 | Regex trùng sai (`staff.phone_x`) | bài 5 |
+| A3 | Chi tiết nhật ký kèm email | bài 6 |
+| A4 | Bỏ nhánh PIN sai ở gửi mã | bài 2 |
+| A5 | Thư báo gửi tới email mới | bài 6 |
+| A6 | Đổi đường mục `cua_ghi` gửi mã | `route-write-guard.test.ts` 2 bài |
+| A7 | Bỏ hai mục `BI_MAT` | `lan-gui-ve.test.ts` T16 |
+| A8 | Bỏ lời gọi `doNhatKyHang` ở bài route | `nhat-ky-hang.test.ts` (2) |
+| B1 | Email có tài khoản không trừ khoá số | `dang-nhap-email.test.ts` 3 bài |
+| B2 | Khoá email lưu địa chỉ thô | 3 bài |
+| B3 | Bỏ khoá đệm của email lạ | bài email lạ |
+| B4 | Hàm dùng chung bỏ khoá email | bài Mở khoá |
+| B5 | Đăng nhập bằng số không gỡ khoá email | bài trộn số/email |
+| B6 | Đăng nhập đúng gỡ `mfa:` | bài «không gỡ mfa:» |
+| C1 | Bỏ câu gỡ email ở lô Xoá tài khoản | `email-dang-nhap-xoa.test.ts` bài 1 |
+| C2 | Bỏ câu gỡ email ở lô phiếu xoá | bài 3 |
+| C3 | Bỏ lời tiêm ở `src/index.ts` | bài 3 (503) |
