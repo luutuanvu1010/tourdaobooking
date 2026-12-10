@@ -14,7 +14,7 @@ import { guiLaiThu } from "./thu-bao";
 import { CAM, ketLuanMuc, moTep, tuChoiPhieu, xacMinhDat, xemHangCho, xemPhieu, xemSo, yeuCauBoSung } from "./xac-minh-route";
 
 export { cauLyDoChoNguoiDangKy } from "../../shared/dang-ky-hien-thi";
-export { chuaKichHoat, lyDoCuaPhieu, taiKhoanChuaKichHoat } from "./repository";
+export { chuaKichHoat, hauKiemDaKetLuan, lyDoCuaPhieu, taiKhoanChuaKichHoat } from "./repository";
 // ADR-0238 Phần 2 (Task 2): phiếu chưa kết thúc trỏ hồ sơ chặn Xoá hồ sơ / tài khoản + câu gác cùng định nghĩa — CHỈ gốc lắp ráp gọi.
 export { cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap } from "./repository";
 // ADR-0238 Phần 3 (Task 3): phần của dang-ky trong điều kiện chặn Xoá VAI TRÒ (phiếu đang chờ văn phòng, mã còn trong danh sách mở đăng ký — Trọng tâm 4). CHỈ gốc lắp ráp gọi.

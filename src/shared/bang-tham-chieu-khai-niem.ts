@@ -1772,6 +1772,43 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     trangThai: "cho-chon",
     chuChon: "AI viết 2026-12-10 (ADR-0257 Đ1.3, Task 3), chờ chủ chọn",
   }),
+  // ---- ADR-0257 Task 4 (cổng tiền theo dấu chờ hậu kiểm): chữ AI viết, chờ chủ chọn ----
+  KN({
+    ten: "Câu báo trả sau chưa mở cho đối tác chờ hậu kiểm",
+    giaiNghia: "Câu tài khoản Đối tác thấy khi tài khoản do máy mở chưa được Tour Đảo hậu kiểm «Đạt» mà chọn Trả sau hoặc «Trả lúc check-in» (lập, lưu, gửi đơn), và trên khối «Hình thức thanh toán» của màn Tạo đơn: «Trả sau mở sau khi Tour Đảo kiểm tài khoản của bạn.» (nguyên văn ADR-0257 Đ5.7).",
+    khacVoi: "Khác câu cho văn phòng cùng tình huống (nói «bên đặt», không «của bạn»). Khác «Đơn này vượt mức được trả sau…» (vượt hạn mức) và các câu thiếu hạn mức: đối tác chờ hậu kiểm bị chặn trước mọi luật hạn mức.",
+    chuDaLoai: [],
+    maNoiBo: ["CAU_CHO_HAU_KIEM_DOI_TAC", "cho_hau_kiem", "cauChoHauKiem"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ5.7, kế hoạch «Chữ mới»), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Câu báo bên đặt chờ hậu kiểm",
+    giaiNghia: "Câu văn phòng thấy khi lập thay, lưu, xác nhận, Còn vé, Gửi kiểm vé, sửa tăng số khách hoặc đổi bên đặt một đơn Trả sau hay «Trả lúc check-in» mà bên đặt là hồ sơ do máy mở tài khoản, chưa được hậu kiểm «Đạt»: «Bên đặt đang chờ Tour Đảo hậu kiểm tài khoản nên chưa dùng được trả sau hay «Trả lúc check-in».» Cũng là câu khi lưới cơ sở dữ liệu phải chặn (mã cho_hau_kiem_csdl).",
+    khacVoi: "Khác câu cho đối tác (nói «của bạn»). Khác «Đơn trả sau đã xác nhận chỉ đổi được sang bên đặt có hạn mức…» (bên mới thiếu hạn mức).",
+    chuDaLoai: [],
+    maNoiBo: ["CAU_CHO_HAU_KIEM", "cho_hau_kiem", "cho_hau_kiem_csdl", "CHO_HAU_KIEM_LUOI"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ5.2, Đ5.3; Task 4), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Câu báo gộp hồ sơ khi còn chờ hậu kiểm",
+    giaiNghia: "Câu Quản trị thấy ở xem trước và khi bấm gộp hồ sơ mà một trong hai hồ sơ còn dấu chờ hậu kiểm và phiếu chưa có kết luận cuối: «Hồ sơ này đang chờ Tour Đảo hậu kiểm tài khoản. Hậu kiểm trước («Đạt» hoặc «Ngưng tài khoản») rồi mới gộp.»",
+    khacVoi: "Khác câu «Hồ sơ chính còn dấu chờ hậu kiểm (tài khoản đã ngưng)…»: câu đó có sau «Ngưng tài khoản», khi hồ sơ giữ lại không nhận được đơn trả sau / «Trả lúc check-in» đã xác nhận của hồ sơ phụ.",
+    chuDaLoai: [],
+    maNoiBo: ["merge_cho_hau_kiem", "TrangThaiHauKiemGop"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ5.6; phán quyết điều phối D3), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Câu báo gộp vào hồ sơ đã ngưng còn dấu chờ hậu kiểm",
+    giaiNghia: "Câu Quản trị thấy khi gộp vào hồ sơ chính còn dấu chờ hậu kiểm (tài khoản đã «Ngưng tài khoản») mà hồ sơ phụ có đơn trả sau hay «Trả lúc check-in» đã xác nhận: «Hồ sơ chính còn dấu chờ hậu kiểm (tài khoản đã ngưng) nên không nhận đơn trả sau hay «Trả lúc check-in» đã xác nhận của hồ sơ phụ. Hai hồ sơ này chưa gộp được.»",
+    khacVoi: "Phán quyết điều phối gợi ý câu «Chọn hồ sơ kia làm hồ sơ giữ lại…»; AI không dùng vì hồ sơ còn dấu luôn có tài khoản (máy mở) mà hồ sơ có tài khoản không làm hồ sơ phụ được — khuyên vậy là chỉ vào ngõ cụt. Chủ chọn lại câu.",
+    chuDaLoai: [],
+    maNoiBo: ["merge_cho_hau_kiem_giu_lai", "tienDoi"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ5.6; phán quyết điều phối D3), chờ chủ chọn",
+  }),
 ];
 
 /**

@@ -31,7 +31,8 @@ import { activeLocations, legDatGapByOrder, legShortNoticeConVe, slotPolicy, tvG
 import { daXacNhan, findOrder, getMeta, getStoredServices, nextStamp, soanHuyDon, soanXacNhan } from "./repository";
 import { congHuyTraSau, VE_CHUA_SOAN_DUOC } from "./tra-sau-cong";
 import { CAU_VUOT_TONG_NGUOI_XET } from "../../shared/dat-coc-truoc";
-import { MOC_CHUA_CO, RACED, STALE, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuNoiDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
+import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuNoiDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
+import { laDoiTacTraSau } from "../../shared/tra-sau";
 import { chuanBiPhiDonXacNhan } from "./service";
 import type { DoiTayLuu } from "./phi-don-don";
 import { coPhiDonKieuCu, coPhiDonTrongThan } from "./rules";
@@ -256,6 +257,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     { const ngung = await congNgungBanNgay(env.DB, order.services); if (ngung) return ngung; } // ADR-0220 Đ3 (Gửi xác nhận — chốt riêng, cửa này không qua kiemCongXacNhan)
     // ADR-0237 Đ3 (Gửi xác nhận — chốt riêng): không mở yêu cầu cho đơn «Trả lúc check-in» mà dịch vụ chưa được bật (lúc xác nhận sẽ bị chặn).
     if (order.traLucCheckin) { const chan = await checkinDichVuChoPhep(env.DB, order.services.map((s) => s.catalogCode ?? null)); if (chan) return chan; }
+    { const chan = await congCheckinChoHauKiem(env.DB, order, laDoiTacTraSau(staff)); if (chan) return chan; } // ADR-0257 Đ5.3 (chốt riêng như dòng trên): bên đặt chờ hậu kiểm
     const canXN = await tinhCanXacNhan(env.DB, order, moc, nowMs);
     if (!canXN.can) return error(409, "confirm_not_required", "Đơn này không cần xác nhận, hãy bấm Xác nhận đơn.");
     const tatDuaDon = await congNhomTatDuaDon(env.DB, order, "xac-nhan"); // ADR-0118 Đ3 (b): cửa này không qua kiemCongXacNhan — chốt riêng, TRƯỚC cổng chọn đón

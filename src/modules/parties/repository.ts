@@ -2507,3 +2507,6 @@ export const datDauChoHauKiemStatement = (db: D1Database, v: { partyId: string; 
   db.prepare(DAT_DAU_CHO_HAU_KIEM).bind(crypto.randomUUID(), v.partyId, v.at, v.by);
 export const goDauChoHauKiemStatement = (db: D1Database, v: { partyId: string; at: string; by: string }): D1PreparedStatement =>
   db.prepare(GO_DAU_CHO_HAU_KIEM).bind(crypto.randomUUID(), v.partyId, v.at, v.by);
+/** ADR-0257 Đ5.6: hồ sơ còn dấu chờ hậu kiểm (view của chính parties — cùng view billing, orders và trigger đơn đọc). Cổng gộp hồ sơ dùng. */
+const DAU_CHO_HAU_KIEM_MO = defineSql("parties", "dau_cho_hau_kiem_mo", `SELECT 1 AS x FROM v_pty_post_review_pending WHERE party_id = ?1 LIMIT 1`);
+export const dangChoHauKiem = async (db: D1Database, partyId: string): Promise<boolean> => (await db.prepare(DAU_CHO_HAU_KIEM_MO).bind(partyId).first()) !== null;

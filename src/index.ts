@@ -26,7 +26,7 @@ import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTr
 import { receiptModule } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
-import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, donPhieuDangKyDinhGio, suKienLenhStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
+import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, hauKiemDaKetLuan, donPhieuDangKyDinhGio, suKienLenhStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
 import { banHangNoi, cauGacDiaDiemDispatch, cauGacPhuTrachCuaTap, demPhuTrachCuaTap, demVuongDiaDiemDispatch, dispatchModule, handledOrderIdsOf, handlerOf, isOrderHandler, newOrderHandler, ordersWithHandler, soDonDangPhuTrachCua } from "./modules/dispatch";
 import { chinhSachChoNguoi, giaoDienModule } from "./modules/giao-dien";
 import { checkLanGuiConfig, lanGuiNoi } from "./modules/lan-gui";
@@ -643,6 +643,8 @@ const APP_OPTIONS: AppOptions = {
     mocToiThieu: (env) => mocToiThieuHienHanh(env.DB),
     // TÀI KHOẢN CHƯA KÍCH HOẠT (ADR-0207 Đ7): `accounts` không import `dang-ky` — gốc lắp ráp tiêm hàm công bố (khuôn isAssigned).
     chuaKichHoat: (env, staffId) => chuaKichHoat(env.DB, staffId),
+    // HẬU KIỂM ĐÃ CÓ KẾT LUẬN CUỐI (ADR-0257 Đ5.6): parties không import dang-ky — cổng gộp hồ sơ hỏi qua ctx (khuôn chuaKichHoat).
+    hauKiemDaKetLuan: (env, partyId) => hauKiemDaKetLuan(env.DB, partyId),
     taiKhoanChuaKichHoat: (env) => taiKhoanChuaKichHoat(env.DB),
     // LÔ DUYỆT PHIẾU ĐĂNG KÝ (ADR-0207 Đ5): dang-ky không import pricing — gốc lắp ráp ghép lô (hàm ở trên), route dang-ky chạy.
     loDuyetDangKy: (env, v) => loDuyetDangKy(env.DB, v),

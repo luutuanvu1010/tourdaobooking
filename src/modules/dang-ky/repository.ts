@@ -632,6 +632,16 @@ const CHUA_KICH_HOAT = defineSql(
 export async function chuaKichHoat(db: D1Database, staffId: string): Promise<boolean> {
   return (await db.prepare(CHUA_KICH_HOAT).bind(staffId).first<{ co: number }>()) !== null;
 }
+// HẬU KIỂM ĐÃ CÓ KẾT LUẬN CUỐI (ADR-0257 Đ5.6): phiếu đã sinh hồ sơ ?1 (`dk_registration.party_id`, ghi ở lô duyệt / lô mở) có kết luận «Đạt» hoặc «Ngưng tài khoản» trong bảng chỉ-thêm
+// `dk_post_review`. Gốc lắp ráp tiêm cho `parties` (`ctx.hauKiemDaKetLuan`) — cổng gộp hồ sơ; `parties` không import `dang-ky`. Chỉ đúng / sai.
+const HAU_KIEM_DA_KET_LUAN = defineSql(
+  "dang-ky",
+  "hau_kiem_da_ket_luan",
+  `SELECT 1 AS co FROM dk_post_review p JOIN dk_registration r ON r.id = p.registration_id WHERE r.party_id = ?1 AND p.outcome IN ('DAT', 'NGUNG') LIMIT 1`,
+);
+export async function hauKiemDaKetLuan(db: D1Database, partyId: string): Promise<boolean> {
+  return (await db.prepare(HAU_KIEM_DA_KET_LUAN).bind(partyId).first<{ co: number }>()) !== null;
+}
 // Cùng điều kiện, cho CẢ danh sách tài khoản (Task 12 vòng sửa 1, I-1): MỘT câu, trả mọi mã tài khoản chưa kích hoạt — danh sách không gọi một truy vấn cho mỗi tài khoản tắt
 // (tài khoản không bao giờ xoá cứng nên số tài khoản tắt chỉ tăng; quá trần truy vấn của một lần gọi D1 thì cả trang hỏng). Các lệnh ghi vẫn hỏi từng mã bằng `chuaKichHoat`.
 const TAI_KHOAN_CHUA_KICH_HOAT = defineSql(

@@ -24,7 +24,7 @@ import { route, type AppModule, type Ctx } from "../../shared/router";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA, veKhoiPhucTruoc } from "../../shared/thung-rac";
 import { CHU_HO_SO_DA_XOA } from "../../shared/thung-rac-ho-so";
 import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
-import { cauConNoTraSau, laLoiPhienBanTraSau, type MaKhongTraSau } from "../../shared/tra-sau";
+import { cauConNoTraSau, laLoiChoHauKiem, laLoiPhienBanTraSau, type MaKhongTraSau } from "../../shared/tra-sau";
 import type { DonCuaNguoiDatTom, GopHoSoNoi, PartyAccountVerdict, TaiKhoanXacMinh, ViecDoKhiThoiVai } from "../../shared/router";
 import { vnToday } from "../../shared/vn-date";
 import type { DauXacMinh } from "../../shared/dau-xac-minh";
@@ -49,9 +49,9 @@ import {
   dkDongYStatement, dkGiayToStatement, dkGioiThieuStatement, dkLienHeStatement, dkMoHoSoStatements, dkMoVaiStatement, dkNgaySinhStatement, dkSoCanCuocOHoSoKhac, dkXacMinhStatement, dkXacMinhTenStatement,
   datHoatDongLoaiDoiTacStatement, suaLoaiDoiTacStatement, hoSoMangNhan, openRoleCodesFor, themLoaiDoiTacStatement, ownerCompanyRows, relationshipEnds, renamePersonStatements, reopenRoleStatement, roleRowOf, roleTypeOf, updatePartyStatements, vaiDangMo,
   type BankAccountRow, type BankRow, type GopDocRow, type PartyListRow, type PartyRow, type ContactRow, type PersonDocFull, type PersonDocRow, type PersonDocValues, type RelationshipRow, type RoleRow,
-  coHoSoMangLienHeRow,
+  coHoSoMangLienHeRow, dangChoHauKiem,
 } from "./repository";
-import { chanCo, keHoachGop, type CongViecGop, type GiayToGop, type HoSoGop, type KeHoachGop, type NhomVai } from "./gop";
+import { chanCo, keHoachGop, type CongViecGop, type GiayToGop, type HoSoGop, type KeHoachGop, type NhomVai, type TrangThaiHauKiemGop } from "./gop";
 import { loGop } from "./gop-lo";
 import { anTruongRiengTu, ghiDuocRiengTu, laLienHeRiengTu, xemDuocRiengTu, type NguoiXem } from "./rieng-tu";
 import { docTaiKhoanNhanTien } from "./tai-khoan-nhan-tien";
@@ -685,9 +685,19 @@ interface HoSoDoc { hs: HoSoGop; giayToDu: GopDocRow[]; acc: PartyAccountVerdict
 interface TinhGop { A: HoSoDoc; B: HoSoDoc; ke: KeHoachGop; don: DonCuaNguoiDatTom; soNo: number; homNay: string; gacTraSau: number | null }
 /** Mã không đạt của `kiemTraSau` → lý do chặn gộp. `vuot_han_muc` không xảy ra với `soTienDon: 0`; nếu có, hồ sơ chính cũng không nhận thêm được ⇒ như không có hạn mức. */
 // `tra_sau_dich_vu_khong_dau` không xảy ra ở đây (cổng hỏi không kèm dịch vụ ⇒ chỉ xét hạn mức); nếu có ⇒ như không có hạn mức.
-const MA_CHAN_TRA_SAU: Record<MaKhongTraSau, "merge_credit_no_limit" | "merge_credit_overdue"> = {
+// `cho_hau_kiem` (ADR-0257 Đ5.6): hồ sơ chính còn dấu chờ hậu kiểm ⇒ không nhận đơn trả sau đã xác nhận của hồ sơ phụ — cùng lý do kế hoạch gộp đã nêu (không nhân đôi, xem tinhGop).
+const MA_CHAN_TRA_SAU: Record<MaKhongTraSau, "merge_credit_no_limit" | "merge_credit_overdue" | "merge_cho_hau_kiem_giu_lai"> = {
   khong_co_han_muc: "merge_credit_no_limit", co_don_qua_han: "merge_credit_overdue", vuot_han_muc: "merge_credit_no_limit", tra_sau_dich_vu_khong_dau: "merge_credit_no_limit",
+  cho_hau_kiem: "merge_cho_hau_kiem_giu_lai",
 };
+/**
+ * ADR-0257 Đ5.6: trạng thái dấu chờ hậu kiểm của một hồ sơ khi gộp — parties đọc dấu của mình; chỉ khi còn dấu mới hỏi kết luận cuối (dang-ky, qua `ctx.hauKiemDaKetLuan`; parties không
+ * import dang-ky). Không đọc được ⇒ ném (route 500, không đoán «đã kết luận»).
+ */
+async function hauKiemGop(ctx: Ctx<"admin">, partyId: string): Promise<TrangThaiHauKiemGop> {
+  if (!(await dangChoHauKiem(ctx.env.DB, partyId))) return "KHONG";
+  return (await ctx.hauKiemDaKetLuan(partyId)) ? "DA_KET_LUAN" : "CHO";
+}
 const TRA_SAU_CHUA_KIEM = () => error(503, "tra_sau_chua_dung_duoc", "Chưa kiểm được hạn mức trả sau của hồ sơ chính nên chưa gộp được — báo người phụ trách hệ thống.");
 
 async function docHoSoGop(ctx: Ctx<"admin">, id: string, nhom: ReadonlyMap<string, NhomVai>, nhan: ReadonlySet<string>, homNay: string): Promise<HoSoDoc | null> {
@@ -734,18 +744,20 @@ async function tinhGop(ctx: Ctx<"admin">, aId: string, bId: string, homNay: stri
   if (!A || !B) return NOT_FOUND();
   // G12: hồ sơ chính gắn tài khoản mà người gộp không quản được (Quản trị khác / Toàn quyền) → 403 — luật cấp bậc có sẵn (staff tính qua ctx.partyAccount).
   if (B.acc.linked && !B.acc.manageable) return MERGE_FORBIDDEN();
-  const [viec, don, soNo, conNo, donTraSau] = await Promise.all([
+  const [viec, don, soNo, conNo, donTraSau, hkA, hkB] = await Promise.all([
     ctx.gopHoSo.viecCua(aId), ctx.gopHoSo.donNguoiDat(aId), ctx.gopHoSo.soDongNo(aId), ctx.gopHoSo.conNoTraSau(aId), ctx.gopHoSo.donTraSauDaXacNhan(aId),
+    hauKiemGop(ctx, aId), hauKiemGop(ctx, bId),
   ]);
-  const ke = keHoachGop(A.hs, B.hs, { ...viec, donLechTien: don.lechTien, donConNoTraSau: conNo }, homNay);
+  const ke = keHoachGop(A.hs, B.hs, { ...viec, donLechTien: don.lechTien, donConNoTraSau: conNo, hauKiem: { a: hkA, b: hkB }, donTienDoi: don.tienDoi }, homNay);
   // ADR-0188 mục 4(a): hồ sơ phụ có đơn Trả sau đã xác nhận (kể cả hết nợ) chỉ gộp vào hồ sơ chính có hạn mức còn hiệu lực, không đơn quá hạn — cùng cổng `kiemTraSau` của
   // đường đổi bên đặt (`soTienDon: 0`). Không kiểm được ⇒ 503 (không đoán «đủ hạn mức»). Qua ⇒ giữ phiên bản đã đọc để lô gộp gác.
   let gacTraSau: number | null = null;
   if (donTraSau.length > 0 && aId !== bId) {
     const kq = await ctx.kiemTraSau({ benDat: bId, soTienDon: 0, loai: "doi_ben" });
     if (!kq) return TRA_SAU_CHUA_KIEM();
-    if (!kq.ok) ke.chan.push(chanCo(MA_CHAN_TRA_SAU[kq.ma]));
-    else gacTraSau = kq.version;
+    // ADR-0257 Đ5.6: hồ sơ chính chờ hậu kiểm ⇒ `cho_hau_kiem`; kế hoạch gộp đã nêu lý do hậu kiểm (chưa kết luận / hồ sơ giữ lại còn dấu) thì không thêm lần hai.
+    if (!kq.ok && !(kq.ma === "cho_hau_kiem" && ke.chan.some((c) => c.code.startsWith("merge_cho_hau_kiem")))) ke.chan.push(chanCo(MA_CHAN_TRA_SAU[kq.ma]));
+    else if (kq.ok) gacTraSau = kq.version;
   }
   // ADR-0126 (ruling R16): hồ sơ đang có / đã thực hiện phiếu xoá thì không gộp (hồ sơ phụ gộp vào hồ sơ đã ẩn danh sẽ mang dữ liệu thật vào hồ sơ "đã xoá"). Đứng ĐẦU danh sách
   // chặn để câu trả lời của route là câu này, kể cả khi hồ sơ đã xoá là hồ sơ phụ có tài khoản.
@@ -2352,6 +2364,9 @@ export const partiesModule: AppModule = {
         if (/party_merge_erasure/.test(e instanceof Error ? e.message : "")) { const c = chanCo("merge_erasure"); return error(409, c.code, c.message); } // phiếu xoá vừa được gửi giữa lúc tính và lúc ghi (trigger 0108)
         // ADR-0188 mục 4(a): phiên bản hạn mức hồ sơ chính vừa đổi (cả lô đã lui) — nói đúng lý do, không gộp vào MERGE_STALE chung.
         if (laLoiPhienBanTraSau(e)) return error(409, "credit_version_stale", "Hạn mức trả sau của hồ sơ chính vừa thay đổi — mở lại rồi thử gộp lại.");
+        // ADR-0257 Đ5.6: lưới cơ sở dữ liệu (trigger orders_cho_hau_kiem_upd) huỷ câu đổi người đặt — hồ sơ chính còn dấu chờ hậu kiểm mà lô dời sang nó đơn đã xác nhận trả sau /
+        // «Trả lúc check-in» (kế hoạch đã chặn trước; tới đây là dấu vừa có giữa lúc tính và lúc ghi). Câu rõ, không merge_stale chung.
+        if (laLoiChoHauKiem(e)) { const c = chanCo("merge_cho_hau_kiem_giu_lai"); return error(409, c.code, c.message); }
         // Hợp đồng lỗi của lô (phán quyết điều phối): mọi lệch giữa lúc tính và lúc ghi (lô thua có giấy tờ, dòng mở mới của A, giấy tờ / liên hệ chính đổi
         // trong khe…) làm trigger / chỉ mục / NOT NULL huỷ CẢ lô — không dòng nào đổi. Không bao giờ 500, không lộ câu lỗi CSDL.
         // Phán quyết Task 6 Minor 2 (như kiểm trước ở trên): chỉ "thua cuộc đua" khi A vừa gộp vào ĐÚNG hồ sơ chính này; gộp vào hồ sơ khác → merge_inactive.

@@ -1196,6 +1196,16 @@ export async function checkinDangLuu(db: D1Database, orderId: string): Promise<{
   return { daChon: r?.chon === 1, congTyThuLucLap: r?.dau === 0 ? 0 : r?.dau === 1 ? 1 : null };
 }
 
+/**
+ * ADR-0257 Đ5.1, Đ5.3: bên đặt đang chờ Tour Đảo hậu kiểm — đọc view CÔNG BỐ `v_pty_post_review_pending` của parties (cạnh orders → parties có sẵn, cùng view trigger
+ * `orders_cho_hau_kiem_*` đọc). Theo BÊN ĐẶT (`orders.booker_party_id`), không theo người bấm. Không bên đặt (khách lẻ) ⇒ không chờ. Nơi gọi chỉ hỏi khi đơn chọn «Trả lúc check-in»
+ * (Trả sau đi qua cổng `kiemTraSau` của billing, đọc cùng view).
+ */
+const BEN_DAT_CHO_HAU_KIEM = defineSql("orders", "ben_dat_cho_hau_kiem", `SELECT 1 AS x FROM v_pty_post_review_pending WHERE party_id = ?1 LIMIT 1`);
+export async function benDatChoHauKiem(db: D1Database, partyId: string | null): Promise<boolean> {
+  return partyId !== null && (await db.prepare(BEN_DAT_CHO_HAU_KIEM).bind(partyId).first()) !== null;
+}
+
 // ---- Dấu «Trả lúc check-in» theo nhóm / dịch vụ (ADR-0237; migration 0194): bảng CHỈ THÊM `ord_checkin_service_rule`, dòng mở = `valid_to IS NULL`, mỗi đích MỘT dòng mở ----
 // Khuôn `billing/tra-sau-dich-vu-repo.ts`: đổi = đóng dòng mở theo id + chèn chỉ khi câu đóng đổi 1 dòng (`changes()`); đặt lần đầu = chèn thẳng (hai tab va chỉ mục ⇒ 409).
 export interface DauCheckinRow { id: string; target_kind: "GROUP" | "SERVICE"; target_code: string; allowed: number; valid_from: string }
