@@ -17,8 +17,8 @@ export interface MauRoute {
 export const BI_MAT: readonly MauRoute[] = [
   // Vòng sửa 1 Task 15: viết chung tiền tố (CÙNG tập đường dẫn như trước — chỉ gọn gói trang) để thêm route nhận lời mời mà gói Đơn hàng không vượt trần.
   // /api/account/…: PIN (change-pin, passkeys/options — bật Face ID điều 2a, pin-by-passkey); ADR-0074: mã 6 số / mã dự phòng (mfa/totp/confirm, mfa/recovery/regenerate, mfa/remove);
-  // Phần C Task 3: email đầy đủ + mã (mfa/email/start, mfa/email/confirm).
-  ...["change-pin", "passkeys/options", "pin-by-passkey", "mfa/totp/confirm", "mfa/recovery/regenerate", "mfa/remove", "mfa/email/start", "mfa/email/confirm"].map((d) => `/api/account/${d}`),
+  // Phần C Task 3: email đầy đủ + mã (mfa/email/start, mfa/email/confirm). ADR-0259: email đăng nhập + PIN / mã (email-dang-nhap/gui-ma, xac-nhan).
+  ...["change-pin", "passkeys/options", "pin-by-passkey", "mfa/totp/confirm", "mfa/recovery/regenerate", "mfa/remove", "mfa/email/start", "mfa/email/confirm", "email-dang-nhap/gui-ma", "email-dang-nhap/xac-nhan"].map((d) => `/api/account/${d}`),
   "/api/staff/:id/reset-pin",
   "/api/ve/quet", // ADR-0175 Đ3: thân có mã vé
   // Giấy tờ của người (bài T16 bắt): thêm, gia hạn, sửa, xem đủ số; ADR-0123 (lát H-2): `/tep` = ảnh giấy tờ (base64).

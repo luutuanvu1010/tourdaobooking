@@ -269,6 +269,8 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/account/dung-thu-vai": TU_PHUC_VU,
   "POST /api/account/mfa/email/confirm": TU_PHUC_VU,
   "POST /api/account/mfa/email/start": TU_PHUC_VU,
+  "POST /api/account/email-dang-nhap/gui-ma": TU_PHUC_VU, // ADR-0259
+  "POST /api/account/email-dang-nhap/xac-nhan": TU_PHUC_VU, // ADR-0259
   "POST /api/account/mfa/recovery/regenerate": TU_PHUC_VU,
   "POST /api/account/mfa/remove": TU_PHUC_VU,
   "POST /api/account/mfa/totp/confirm": TU_PHUC_VU,

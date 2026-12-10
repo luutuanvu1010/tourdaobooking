@@ -1849,21 +1849,31 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   // ---- ADR-0257 Task 5 (email đăng nhập): chữ AI viết, chờ chủ chọn ----
   KN({
     ten: "Số điện thoại hoặc email",
-    giaiNghia: "Nhãn của ô định danh trên màn Đăng nhập: gõ số điện thoại đăng nhập, hoặc email đăng nhập (có «@») của tài khoản do máy mở khi đăng ký. Gõ sai một trong hai đều nhận cùng câu báo «Số điện thoại hoặc mã PIN không đúng.»; câu báo khi thiếu: «Cần số điện thoại hoặc email và mã PIN 6 số.»",
-    khacVoi: "Email đăng nhập khác email liên hệ trong Danh bạ và khác email nhận mã của bảo mật hai lớp: gõ email liên hệ không đăng nhập được. Tài khoản văn phòng tạo, đối tác cũ chỉ có số điện thoại.",
+    giaiNghia: "Nhãn của ô định danh trên màn Đăng nhập: gõ số điện thoại đăng nhập, hoặc email đăng nhập (có «@») của tài khoản — email do máy ghi khi tài khoản tự mở lúc đăng ký, hoặc do chính người dùng thêm ở khối «Email đăng nhập» của trang Tôi (ADR-0259). Chữ gợi ý trong ô: «09xx xxx xxx hoặc ten@vidu.com». Gõ sai một trong hai đều nhận cùng câu báo «Số điện thoại hoặc mã PIN không đúng.»; câu báo khi thiếu: «Cần số điện thoại hoặc email và mã PIN 6 số.»",
+    khacVoi: "Email đăng nhập khác email liên hệ trong Danh bạ và khác email nhận mã của bảo mật hai lớp: gõ email liên hệ không đăng nhập được. Tài khoản chưa thêm email đăng nhập chỉ đăng nhập bằng số điện thoại.",
     chuDaLoai: [],
     maNoiBo: ["docDinhDanh", "staff.login_email", "emailKey"],
     trangThai: "cho-chon",
-    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ6.3, kế hoạch «Chữ mới»), chờ chủ chọn",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ6.3, kế hoạch «Chữ mới»; sửa theo ADR-0259), chờ chủ chọn",
   }),
   KN({
     ten: "Đăng nhập bằng",
-    giaiNghia: "Dòng chỉ đọc ở đầu trang Tôi của tài khoản có email đăng nhập: «Đăng nhập bằng: số … hoặc email …». Bản này chưa đổi, chưa gỡ được email đăng nhập.",
-    khacVoi: "Khác khối «Nhận mã đăng nhập qua email» (email của bảo mật hai lớp). Tài khoản không có email đăng nhập không có dòng này.",
+    giaiNghia: "Dòng chỉ đọc ở đầu trang Tôi của tài khoản có email đăng nhập: «Đăng nhập bằng: số … hoặc email …». Thêm hay đổi email ở khối «Email đăng nhập» thì dòng đổi ngay (ADR-0259 Đ7). Bản này chưa gỡ được email đăng nhập.",
+    khacVoi: "Khác khối «Nhận mã đăng nhập qua email» (email của bảo mật hai lớp). Tài khoản chưa có email đăng nhập không có dòng này.",
     chuDaLoai: [],
-    maNoiBo: ["cauDangNhapBang", "StaffProfile.loginEmail"],
+    maNoiBo: ["cauDangNhapBang", "StaffProfile.loginEmail", "datDongDangNhapBang"],
     trangThai: "cho-chon",
-    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ6.3), chờ chủ chọn",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ6.3; sửa theo ADR-0259), chờ chủ chọn",
+  }),
+  // ---- ADR-0259 Task 7 (khối «Email đăng nhập» ở trang Tôi): chữ AI viết, chờ chủ chọn ----
+  KN({
+    ten: "Email đăng nhập",
+    giaiNghia: "Khối ở trang Tôi, mọi tài khoản: email dùng thay số điện thoại khi đăng nhập (vẫn cần mã PIN, vẫn qua bảo mật hai lớp nếu có). Dòng «Đang dùng: …» hiện địa chỉ hoặc «Chưa có». Nút «Thêm email đăng nhập» (chưa có) / «Đổi email đăng nhập» (đã có) mở hai bước: (1) ô «Địa chỉ email», ô «Mã PIN hiện tại», nút «Gửi mã» — Nền tảng kiểm PIN rồi gửi mã 6 số tới email đó; (2) ô «Mã 6 số trong email», nút «Xác nhận», nút «Quay lại» (về bước một; muốn mã mới thì nhập lại PIN và gửi lại). Xác nhận xong: «Đã lưu email đăng nhập. Lần sau bạn đăng nhập được bằng email này hoặc số điện thoại, cùng mã PIN.» Câu báo tại chỗ: «Nhập địa chỉ email đúng dạng (ví dụ ten@vidu.com).», «Nhập mã PIN 6 số hiện tại.», «Nhập đủ 6 số trong email.», «Muốn nhận mã mới: nhập lại mã PIN hiện tại rồi bấm «Gửi mã».»; câu lỗi khác là nguyên câu Nền tảng trả (PIN sai, trùng email đang dùng, mã sai hoặc hết hạn, quá nhiều lần, «Email này đang dùng để đăng nhập một tài khoản khác. Hãy nhập email khác.»; riêng câu này, trang đưa người dùng về bước một để nhập email khác vì mã đã dùng hết). Câu «Đã lưu…» hiện trong hộp màu xanh thành công.",
+    khacVoi: "Khác email liên hệ trong hồ sơ và khác «Nhận mã đăng nhập qua email» của bảo mật hai lớp (mã của hai việc không dùng lẫn được). Không ai thêm hộ người khác.",
+    chuDaLoai: [],
+    maNoiBo: ["renderEmailDangNhap", "khoiEmailDangNhap", "emailDangNhapTuO", "CHUA_CO_EMAIL_DANG_NHAP", "email-dang-nhap/gui-ma", "email-dang-nhap/xac-nhan"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0259 Đ7, Task 7), chờ chủ chọn",
   }),
   // ---- ADR-0257 Task 6 (hậu kiểm): chữ AI viết, chờ chủ chọn (tên ba kết luận và ô «Đã gọi số điện thoại» nguyên văn ADR Đ4.2) ----
   KN({
@@ -1892,6 +1902,33 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     maNoiBo: ["thuHauKiemBoSung", "HK_THU_CHO", "HK_THU_GUI", "HK_THU_LOI"],
     trangThai: "cho-chon",
     chuChon: "AI viết 2026-12-10 (ADR-0257 Đ4.2, Task 6), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Thư mã xác nhận email đăng nhập",
+    giaiNghia: "Thư Nền tảng gửi tới địa chỉ người dùng vừa gõ ở khối «Email đăng nhập» của trang Tôi, sau khi người đó nhập đúng mã PIN: chủ đề «Xác nhận email đăng nhập Nền tảng Tour Đảo»; thân có mã 6 số, câu «Mã dùng được trong 10 phút» và lời dặn bỏ qua thư, không đưa mã cho ai nếu không phải mình yêu cầu. Không liên kết, không tên miền, mã không nằm ở chủ đề. Mỗi tài khoản nhận tối đa 3 thư, mỗi địa chỉ tối đa 3 thư mỗi 15 phút; toàn Nền tảng tối đa 60 thư mỗi giờ.",
+    khacVoi: "Khác thư «Mã xác minh đăng nhập» của bảo mật hai lớp (mã đó không dùng được ở đây, và ngược lại) và thư «Mã xác nhận đăng ký Tour Đảo» của người đăng ký.",
+    chuDaLoai: [],
+    maNoiBo: ["thuMaEmailDangNhap", "guiMaEmailDangNhap", "aut_login_email_code"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0259 Đ7, Task 2), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Thư báo đổi email đăng nhập",
+    giaiNghia: "Thư Nền tảng gửi tới email đăng nhập CŨ ngay sau khi người dùng đổi sang email mới ở trang Tôi: chủ đề «Email đăng nhập Nền tảng Tour Đảo vừa đổi»; thân báo email đăng nhập vừa được đổi sang một địa chỉ khác và địa chỉ này không còn dùng để đăng nhập, rồi dặn «Nếu không phải bạn đổi, hãy đổi mã PIN ngay và liên hệ Tour Đảo.». Không ghi địa chỉ mới, không liên kết, không tên miền. Lần thêm email đầu tiên không có thư này. Gửi hỏng không làm hỏng việc đổi.",
+    khacVoi: "Khác «Thư mã xác nhận email đăng nhập» (thư mã gửi tới địa chỉ MỚI trước khi đổi).",
+    chuDaLoai: [],
+    maNoiBo: ["thuBaoDoiEmailDangNhap", "guiThuBaoDoiEmailDangNhap", "email_dn_notice_failed"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0259 Đ4, Task 4), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Câu báo của email đăng nhập",
+    giaiNghia: "Câu Nền tảng trả ở hai bước thêm hoặc đổi email đăng nhập (trang Tôi). Bước gửi mã: thiếu ô «Cần nhập email và mã PIN hiện tại (6 số).»; PIN sai «PIN hiện tại không đúng.»; email sai dạng «Địa chỉ email chưa đúng (dạng ten@vidu.com).»; trùng email đang dùng «Email này đã là email đăng nhập của bạn.»; quá trần thư «Đã gửi quá nhiều mã qua email. Thử lại sau … phút.»; gửi hỏng dùng câu chung «Chưa gửi được email, thử lại hoặc dùng cách khác.». Bước xác nhận: thiếu ô «Cần địa chỉ email và mã 6 số trong thư.»; mã sai hoặc hết hạn «Mã không đúng hoặc đã hết hạn. Bấm “Gửi mã” để nhận mã mới.»; email của tài khoản khác «Email này đang dùng để đăng nhập một tài khoản khác. Hãy nhập email khác.». Khi thực hiện phiếu xoá dữ liệu mà Nền tảng cấu hình thiếu: «Chưa thực hiện được: thiếu phần xoá email đăng nhập. Hãy báo quản trị viên.». Nhãn nhật ký: «Đặt email đăng nhập» (chi tiết chỉ «thêm» hoặc «đổi», không ghi địa chỉ).",
+    khacVoi: "Khác câu báo của «Nhận mã đăng nhập qua email» (bảo mật hai lớp) và của phiếu đăng ký đối tác.",
+    chuDaLoai: [],
+    maNoiBo: ["EMAIL_DN_SAI_DANG", "EMAIL_DN_TRUNG_MINH", "LOGIN_EMAIL_TAKEN", "invalid_pin", "same_email", "login_email_taken", "gui_thu_email_dn", "invalid_code", "erasure_unavailable", "login_email_set"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0259 Đ5, Task 4, Task 6), chờ chủ chọn",
   }),
   KN({
     ten: "Nhật ký hậu kiểm tài khoản",
@@ -1959,6 +1996,7 @@ export const CHU_DUNG_CHUNG: readonly ChuDungChung[] = [
 
 /** Tên nằm ở nhiều hàng việc mà không phải chữ dùng chung. Tên mới rơi vào diện này mà chưa xếp thì `npm test` đỏ. */
 export const TEN_NHIEU_HANG: readonly TenNhieuHang[] = [
+  { chu: "Gửi mã", loai: "cho-chu", vi: "Hai việc khác nhau cùng tên: xin mã cho email của phiếu đăng ký đối tác (trang /dang-ky) và xin mã cho email đăng nhập ở trang Tôi (ADR-0259). Ở cả hai, ô email đứng ngay trên nút và mã đi tới đúng email đó; chủ chọn có tách tên hay không." },
   { chu: "Đạt", loai: "cho-chu", vi: "Hai việc khác nhau cùng tên trên trang Phiếu đăng ký đối tác: kết luận một mục của phiếu chờ xác minh và kết luận hậu kiểm tài khoản do máy mở (tên do ADR-0257 Đ4.2 đặt). Chủ chọn có tách tên hay không." },
   { chu: "Thêm giấy tờ", loai: "cung-viec", vi: "Nút lưu của cùng một hộp giấy tờ, đổi chữ theo việc đang làm; tiêu đề hộp nói đang thêm, gia hạn hay sửa sai." },
   { chu: "Lưu gia hạn", loai: "cung-viec", vi: "Nút lưu của cùng một hộp giấy tờ, đổi chữ theo việc đang làm." },

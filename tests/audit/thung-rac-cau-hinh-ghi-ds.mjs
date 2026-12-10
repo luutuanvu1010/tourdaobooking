@@ -424,6 +424,8 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/account/dung-thu-vai": TAI_KHOAN,
   "POST /api/account/mfa/email/confirm": TAI_KHOAN,
   "POST /api/account/mfa/email/start": TAI_KHOAN,
+  "POST /api/account/email-dang-nhap/gui-ma": TAI_KHOAN, // ADR-0259
+  "POST /api/account/email-dang-nhap/xac-nhan": TAI_KHOAN, // ADR-0259
   "POST /api/account/mfa/recovery/regenerate": TAI_KHOAN,
   "POST /api/account/mfa/remove": TAI_KHOAN,
   "POST /api/account/mfa/totp/confirm": TAI_KHOAN,

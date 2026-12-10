@@ -125,6 +125,7 @@ export function dungKhoiPhieuXoa(goc: HTMLElement, staff: Staff): void {
       dong("Ngày sinh", s.ngaySinh ? "Có, sẽ xoá" : "Không có"),
       dong("Ảnh giấy tờ", String(s.tep)),
       dong("IP và thông tin máy đăng nhập", s.phienDangNhap ? "Có, sẽ xoá" : "Không có tài khoản"),
+      dong("Email đăng nhập", s.phienDangNhap ? "Nếu có, sẽ gỡ" : "Không có tài khoản"), // ADR-0259 Đ6 (a): lô thực hiện gỡ cả email đăng nhập (dòng riêng để cột giá trị thẳng hàng)
       dong("Tên", d.giuTen ? "Giữ" : `Thay bằng “${TEN_DA_XOA}”`),
       d.hoSoGopVao > 0 ? dong("Hồ sơ phụ đã gộp vào", `${d.hoSoGopVao}, cũng bị xoá`) : null,
       h("h4", null, "Phần phải giữ lại"),

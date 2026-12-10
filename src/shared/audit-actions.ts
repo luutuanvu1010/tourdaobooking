@@ -247,6 +247,7 @@ export const AUDIT_ACTIONS = {
   refuse_counter_reset: { label: "Đặt lại số lần Từ chối", group: "staff" }, // ADR-0032 điều 7: đích = hồ sơ (một người) hoặc không đích (tất cả); không tên trong detail
   pin_reset: { label: "Đặt lại PIN", group: "staff" },
   pin_changed: { label: "Đổi PIN", group: "staff" },
+  login_email_set: { label: "Đặt email đăng nhập", group: "staff" }, // ADR-0259 Đ5: chính chủ thêm / đổi email đăng nhập; chi tiết chỉ «thêm» hoặc «đổi», KHÔNG địa chỉ. Mã và nhãn chờ chủ chọn.
   passkey_added: { label: "Bật đăng nhập Face ID", group: "staff" },
   passkey_removed: { label: "Gỡ đăng nhập Face ID", group: "staff" },
   pin_set_by_passkey: { label: "Đặt PIN mới bằng Face ID", group: "staff" },

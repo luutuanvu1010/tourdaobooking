@@ -41,7 +41,7 @@ export interface StaffProfile {
    */
   thanhDuoi?: string[];
   /**
-   * ADR-0257 Đ6.3: email đăng nhập (chữ thường) — CHỈ tài khoản do máy mở có, chỉ trong hồ sơ của PHIÊN (`getActiveStaff`); trang Tôi hiện «Đăng nhập bằng: số … hoặc email …».
+   * ADR-0257 Đ6.3, ADR-0259: email đăng nhập (chữ thường) — tài khoản do máy mở, hoặc tài khoản đã tự thêm ở trang Tôi; chỉ trong hồ sơ của PHIÊN (`getActiveStaff`); trang Tôi hiện «Đăng nhập bằng: số … hoặc email …».
    * Vắng ⇒ tài khoản chỉ đăng nhập bằng số. Danh sách Quản lý tài khoản không mang trường này.
    */
   loginEmail?: string;
@@ -136,6 +136,17 @@ export interface MfaTotpConfirmResponse { recoveryCodes?: string[] }
  * (mã dự phòng khi là yếu tố đầu tiên).
  */
 export type MfaEmailStartResponse = MfaEmailSendResponse;
+/**
+ * ADR-0259 — email đăng nhập tự phục vụ ở trang «Tôi». `POST /api/account/email-dang-nhap/gui-ma` — thân `{ email, pin }`: kiểm PIN (bộ chống dò PIN) rồi gửi mã 6 số
+ * tới địa chỉ; trả CÙNG một phản hồi kể cả khi địa chỉ đã thuộc tài khoản khác. Lỗi: `400 invalid_input`, `400 same_email` (đã là email đăng nhập của mình),
+ * `401 invalid_pin`, `429 too_many_attempts` (kèm Retry-After), `502 mail_failed`. Mọi lỗi theo dạng lỗi chung `{ error, message }`.
+ */
+export interface EmailDangNhapGuiMaResponse { sent: true }
+/**
+ * `POST /api/account/email-dang-nhap/xac-nhan` — thân `{ email, code }`. Lỗi: `400 invalid_input`, `401 invalid_code` (sai, hết hạn, mã đã hết dùng),
+ * `429 too_many_attempts`, `409 login_email_taken` («Email này đang dùng để đăng nhập một tài khoản khác. Hãy nhập email khác.»). Thành công trả email đăng nhập MỚI (chỉ cho chính chủ).
+ */
+export interface EmailDangNhapXacNhanResponse { loginEmail: string }
 /** `POST /api/account/mfa/recovery/regenerate` — bộ 10 mã mới (bộ cũ hết hiệu lực); hiện một lần duy nhất. */
 export interface MfaRecoveryCodesResponse { recoveryCodes: string[] }
 /**

@@ -18,14 +18,26 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // ADR-0254 (cài đặt theo điểm đến, phần ba bản 2; chủ duyệt 09/12 «Duyệt ADR-0254; cho phép xây trên HC-5.19, có ghi lý do.»). CÓ MIGRATION 0230, 0231 (soạn là 0226, 0227;
-    // đổi số lúc gộp sau 0228 và 0229 của nhánh email) ⇒ cần triển khai, có bước áp thay đổi dữ liệu. Số 3.91: bản 2 gộp SAU CÙNG (sau 3.90); nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
-    version: "3.91",
+    // đổi số lúc gộp sau 0228 và 0229 của nhánh email) ⇒ cần triển khai, có bước áp thay đổi dữ liệu. Số 3.92: soạn là 3.91; ADR-0259 vào trước (3.91, lệnh chủ «chạy luôn») nên đổi số lúc gộp. Nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.92",
     date: "2026-12-10",
     items: [
       { kind: "moi", text: "Màn «Điểm đến» có khối «Khung giờ đón»: mỗi điểm đến đặt khung giờ đón và câu lưu ý riêng, hoặc dùng giá trị chung cho mọi điểm đến." },
       { kind: "moi", text: "Màn «Phí đưa đón» chọn được điểm đến: mỗi điểm đến có ngày bắt đầu thu phí riêng, hoặc theo ngày chung." },
       { kind: "doi", text: "Ảnh gửi khách mẫu đối tác in tên thương hiệu và khẩu hiệu của điểm đến của đơn." },
       { kind: "doi", text: "Khi chỉ có một điểm đến (như hiện nay), khung giờ đón, phí đưa đón và ảnh gửi khách giữ nguyên như trước." },
+    ],
+  },
+  {
+    // ADR-0259 (chủ duyệt 10/12, câu 1 chọn a), kế hoạch 2026-12-10-email-dang-nhap-moi-tai-khoan. CÓ MIGRATION 0229 (bảng mã email đăng nhập, chỉ thêm) ⇒ cần triển khai.
+    // Số 3.91: nhập ngay sau 3.90 theo lệnh chủ 10/12 «chạy luôn» (vượt «Điểm đến» bản 2, bản đó đổi số khi gộp).
+    version: "3.91",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Mọi tài khoản tự thêm hoặc đổi email đăng nhập ở trang Tôi: gõ email và mã PIN, rồi nhập mã 6 số gửi tới email đó." },
+      { kind: "moi", text: "Sau đó đăng nhập được bằng email này hoặc số điện thoại, cùng mã PIN như cũ." },
+      { kind: "doi", text: "Đổi email đăng nhập thì Nền tảng gửi thư báo tới email cũ." },
+      { kind: "doi", text: "Chữ gợi ý ở ô đầu màn Đăng nhập nói rõ gõ số điện thoại hoặc email." },
     ],
   },
   {

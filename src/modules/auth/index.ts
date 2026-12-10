@@ -3,7 +3,7 @@
 import { getMaintenanceState, maintenanceBlock, supportPhoneOf, toStatus, type MaintenanceState } from "../maintenance";
 import { ownerCompany } from "../parties";
 import {
-  accountRoleCodesOf, authenticate, chinhSachXoaKhiDongVai, findStaffByLogin, getActiveStaff, isValidPin, mfaDeadlinesOf, mfaEnrollWindowStatement, recordLogin, type StaffProfile,
+  accountRoleCodesOf, authenticate, chinhSachXoaKhiDongVai, emailDangNhapCuaTaiKhoan, findStaffByLogin, getActiveStaff, isValidPin, mfaDeadlinesOf, mfaEnrollWindowStatement, recordLogin, type StaffProfile,
 } from "../staff";
 import { APP_VERSION } from "../../shared/app-info";
 import type {
@@ -15,7 +15,7 @@ import { dbNgoaiVe } from "../../shared/lan-gui-boc";
 import { route, type AppModule, type Ctx } from "../../shared/router";
 import { newTrustedToken, sha256Hex } from "./mfa-crypto";
 import {
-  MFA_LIMIT, TRUSTED_COOKIE, TRUSTED_TTL_SECONDS, checkRecoveryCode, clearMfaAttemptsStatement, lockedMfaStaffIds, mfaKey, mfaKeyReady, trustedCookie, unlockLogin, unlockLoginStatements,
+  MFA_LIMIT, TRUSTED_COOKIE, TRUSTED_TTL_SECONDS, checkRecoveryCode, clearMfaAttemptsStatement, lockedMfaStaffIds, mfaKey, mfaKeyReady, trustedCookie,
   useRecoveryCode, useRecoveryHash, useTotp,
 } from "./mfa-dang-nhap";
 import { MAIL_LIMIT, mailKey, maskEmail, normalizeEmail, phatMaEmail, useEmailCode } from "./mfa-email";
@@ -38,12 +38,13 @@ import { SDT_DUNG_THU, laBanDungThu, laTaiKhoanDungThu } from "../../shared/ban-
 import type { RoleCode } from "../../shared/roles";
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, clearedSessionCookie, createSessionToken, isSecure, sessionCookie, verifySessionToken } from "./session";
 import { SESSION_TOUCH_MS, isSingleDevice, sessionDeviceLabel, trimIp, trimUserAgent, END_REASON_LABEL, type EndReason, type TapNhieuMay } from "./session-ledger";
-import { IP_LIMIT, PHONE_LIMIT, clearAttempts, emailKey, ipKey, lockedPhones, phoneKey, reserveAttempts, unlockPhone } from "./throttle";
+import { attemptDeleteKeyStatement } from "./repository";
+import { IP_LIMIT, PHONE_LIMIT, bamEmailThr, clearAttempts, emailDemKey, emailKey, goKhoaTheoEmailStatements, ipKey, lockedPhones, phoneKey, reserveAttempts } from "./throttle";
 import { docDinhDanh } from "../../shared/dinh-danh-dang-nhap";
 import { turnstileGate, turnstileLog, turnstileSiteKey } from "./turnstile";
 import { passkeyRelyingParty } from "./webauthn";
 
-export { lockedPhones, unlockPhone };
+export { lockedPhones }; // ADR-0259 Đ3: gỡ khoá đăng nhập chỉ còn qua hàm dùng chung `unlockLoginStatements` (số, email, lớp hai) — bỏ `unlockPhone` chỉ gỡ theo số.
 /** Bộ đếm thử/chống dò dùng chung (ADR-0153 Đ2: đường dẫn công khai của kho vé dùng lại, không viết bộ thứ hai). Khoá tự đặt, cửa sổ 15 phút. */
 export { clearAttempts, reserveAttempts };
 /** Cổng Turnstile dùng chung (ADR-0206 Đ8: route xin mã của người đăng ký). */
@@ -65,8 +66,13 @@ export { recoveryCountLeft };
 // Phần C Task 3: tự bật yếu tố email (chuẩn hoá / che địa chỉ) và lô đổi quyền / vai kết thúc yếu tố email của vai lớn (ADR-0074 điều 7).
 export { maskEmail, normalizeEmail };
 export { factorEndKindStatement };
+// ADR-0259 Task 2 (cho route `/api/account/email-dang-nhap/*` của accounts, Task 4): phát mã và kiểm-tiêu mã email đăng nhập; kết quả là union, route tự đổi ra mã HTTP và câu.
+export {
+  chuanHoaEmailMoi, guiMaEmailDangNhap, guiThuBaoDoiEmailDangNhap, kiemMaEmailDangNhap, type KetQuaGuiMaEmailDangNhap, type KetQuaKiemMaEmailDangNhap,
+} from "./email-dang-nhap";
+import type { KetQuaGuiMaEmailDangNhap, KetQuaKiemMaEmailDangNhap } from "./email-dang-nhap";
 // Kế hoạch Task 6: danh sách Quản lý tài khoản (ai đã bật, ai đang bị khoá bước hai) và nút "Mở khoá" gỡ cả khoá bước hai.
-export { lockedMfaStaffIds, factorKindsByStaff, unlockLogin, unlockLoginStatements };
+export { lockedMfaStaffIds, factorKindsByStaff };
 export { PASSKEY_ERRORS, checkPasskeyAssertion, clearChallengeCookie, issuePasskeyChallenge, limitChallenge, passkeyRp, readPasskeyChallenge };
 export { verifyRegistration } from "./webauthn";
 export { deviceLabel } from "./device-label";
@@ -299,11 +305,13 @@ export function exemptionChangeStatements(
 }
 
 /** Thân 429 chung của bộ chống dò (PIN và bước hai — ADR-0074: "429 như PIN"). `vi = "gui_thu"`: hạn mức gửi mã email (cùng mã lỗi, câu nói đúng việc). */
-function tooMany(seconds: number, vi: "nhap_sai" | "gui_thu" = "nhap_sai"): Response {
+function tooMany(seconds: number, vi: "nhap_sai" | "gui_thu" | "gui_thu_email_dn" = "nhap_sai"): Response {
   const phut = Math.ceil(seconds / 60);
   const message = vi === "gui_thu"
     ? `Đã gửi quá nhiều mã qua email. Thử lại sau ${phut} phút, hoặc dùng ứng dụng xác thực / mã dự phòng.`
-    : `Nhập sai quá nhiều lần. Thử lại sau ${phut} phút hoặc nhờ người phụ trách hệ thống mở khoá.`;
+    : vi === "gui_thu_email_dn"
+      ? `Đã gửi quá nhiều mã qua email. Thử lại sau ${phut} phút.` // ADR-0259: chữ chờ chủ chọn
+      : `Nhập sai quá nhiều lần. Thử lại sau ${phut} phút hoặc nhờ người phụ trách hệ thống mở khoá.`;
   return json({ error: { code: "too_many_attempts", message, retryAfterSeconds: seconds } }, 429, { "retry-after": String(seconds) });
 }
 
@@ -447,36 +455,79 @@ export async function kiemMaBatEmail(env: Env, staffId: string, email: string, c
   return null;
 }
 
+/**
+ * ADR-0259 (Task 4): đổi kết quả của `guiMaEmailDangNhap` / `kiemMaEmailDangNhap` ra phản hồi lỗi theo hợp đồng `EmailDangNhap*Response` (src/shared/contracts.ts); `null` = đạt.
+ * Trần thư → 429 `too_many_attempts` (Retry-After); gửi hỏng → 502 `mail_failed`; sai / hết hạn → 401 `invalid_code`; quá lần sai → 429.
+ */
+export function phanHoiGuiMaEmailDangNhap(kq: KetQuaGuiMaEmailDangNhap): Response | null {
+  if (kq.kq === "qua-tran") return tooMany(kq.retryAfterSeconds, "gui_thu_email_dn");
+  if (kq.kq === "loi-thu") return MAIL_FAILED();
+  return null;
+}
+export function phanHoiKiemMaEmailDangNhap(kq: KetQuaKiemMaEmailDangNhap): Response | null {
+  if (kq.kq === "khoa") return tooMany(kq.retryAfterSeconds);
+  if (kq.kq === "sai" || kq.kq === "het-han") return error(401, "invalid_code", "Mã không đúng hoặc đã hết hạn. Bấm “Gửi mã” để nhận mã mới."); // chữ chờ chủ chọn
+  return null;
+}
+/** R4 (ADR-0259 Đ2.2): câu (CHƯA chạy) gỡ khoá chống dò PIN theo email đăng nhập vừa đặt — route xác nhận gộp vào lô đặt cột. */
+export const goKhoaDangNhapTheoEmailStatements = (env: Env, email: string): Promise<D1PreparedStatement[]> => goKhoaTheoEmailStatements(env.DB, env.SESSION_SECRET, email);
+
 export type PinAttemptResult =
   | { ok: true; profile: StaffProfile }
   | { ok: false; response: Response };
 
 /**
- * Kiểm định danh + PIN có chống dò: đặt chỗ lần thử theo định danh và theo IP trước khi kiểm; quá giới hạn trả 429. Định danh là SĐT, hoặc email đăng nhập khi có «@»
- * (ADR-0257 Đ6.2 — khoá `email:<địa chỉ chữ thường>`, cùng trần với khoá theo số; email sai dạng chỉ đếm theo IP, như SĐT hỏng).
- * Dùng cho đăng nhập và cả đổi PIN (cùng bộ đếm, để đổi PIN không thành đường vòng dò PIN hiện tại; đổi PIN truyền `staff.phone` nên đi đúng đường số như trước).
+ * Kiểm định danh + PIN có chống dò: đặt chỗ lần thử theo định danh và theo IP trước khi kiểm; quá giới hạn trả 429. Định danh là SĐT, hoặc email đăng nhập khi có «@».
+ * ADR-0259 Đ3 (thay ADR-0257 Đ6.2): đăng nhập bằng email TRA TÀI KHOẢN TRƯỚC rồi mới đặt chỗ — lượt thử trừ vào CẢ khoá `email:<băm có khoá>` LẪN khoá theo số của đúng tài khoản đó
+ * (mỗi tài khoản vẫn 5 lượt / 15 phút dù gõ số hay email); email lạ đặt khoá đệm `email-dem:<băm>` thay khoá theo số (cùng số khoá, cùng việc tra). Email sai dạng chỉ đếm theo IP.
+ * Đăng nhập đúng (bằng số hay email) gỡ khoá theo số VÀ khoá theo email của tài khoản — KHÔNG gỡ khoá lớp hai `mfa:` (biết PIN không được xoá bộ đếm dò mã bước hai).
+ * Dùng cho đăng nhập và cả đổi PIN, gửi mã email đăng nhập (cùng bộ đếm, để các lệnh đó không thành đường vòng dò PIN hiện tại; truyền `staff.phone` nên đi đường số).
  */
 export async function verifyPinThrottled(request: Request, env: Env, rawPhone: string, pin: string): Promise<PinAttemptResult> {
   const dinhDanh = docDinhDanh(rawPhone);
-  const phone = dinhDanh?.kieu === "SO" ? dinhDanh.so : null;
   const email = dinhDanh?.kieu === "EMAIL" ? dinhDanh.email : null;
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-  // ADR-0223 Đ3.2: SĐT dùng thử là tài khoản DÙNG CHUNG — khoá theo SĐT sẽ để một người gõ sai khoá mọi người; trên bản dùng thử chỉ đếm theo địa chỉ mạng.
-  const demTheoSdt = phone !== null && !(laBanDungThu(env) && phone === SDT_DUNG_THU);
-  const keys = [
-    { key: ipKey(ip), max: IP_LIMIT },
-    ...(demTheoSdt ? [{ key: phoneKey(phone), max: PHONE_LIMIT }] : []),
-    ...(email !== null ? [{ key: emailKey(email), max: PHONE_LIMIT }] : []),
-  ];
   // NGOÀI VÉ (ADR-0094, T17 — mục có tên trong src/shared/lan-gui-no.ts): sổ đếm lần thử ghi TRƯỚC lô chính của lệnh gọi (đổi PIN, bật Face ID) và phải
   // ghi cả khi lệnh bị từ chối — không được mang vé chống ghi trùng của lệnh đó. Đăng nhập (route công khai) không có vé: `dbNgoaiVe` trả nguyên D1.
   const db = dbNgoaiVe(env.DB);
+  let so = dinhDanh?.kieu === "SO" ? dinhDanh.so : null;
+  let bam: string | null = null;
+  let dem: string | null = null;
+  if (email !== null) {
+    bam = await bamEmailThr(env.SESSION_SECRET, email);
+    const tk = await findStaffByLogin(db, email);
+    if (tk) so = tk.phone;
+    else dem = emailDemKey(bam);
+  }
+  // ADR-0223 Đ3.2: SĐT dùng thử là tài khoản DÙNG CHUNG — khoá theo SĐT sẽ để một người gõ sai khoá mọi người; trên bản dùng thử chỉ đếm theo địa chỉ mạng.
+  const demTheoSdt = so !== null && !(laBanDungThu(env) && so === SDT_DUNG_THU);
+  const keys = [
+    { key: ipKey(ip), max: IP_LIMIT },
+    ...(demTheoSdt ? [{ key: phoneKey(so!), max: PHONE_LIMIT }] : []),
+    ...(bam !== null ? [{ key: emailKey(bam), max: PHONE_LIMIT }] : []),
+    ...(dem !== null ? [{ key: dem, max: PHONE_LIMIT }] : []),
+  ];
   const reservation = await reserveAttempts(db, keys);
   if (!reservation.allowed) return { ok: false, response: tooMany(reservation.retryAfterSeconds) };
   const profile = await authenticate(db, rawPhone, pin);
   if (!profile) return { ok: false, response: error(401, "invalid_credentials", "Số điện thoại hoặc mã PIN không đúng.") };
-  await clearAttempts(db, phone ? phoneKey(phone) : email !== null ? emailKey(email) : null, reservation.ids);
+  await clearAttempts(db, phoneKey(profile.phone), reservation.ids);
+  const emailTk = email ?? (await emailDangNhapCuaTaiKhoan(db, profile.id));
+  if (emailTk !== null) await db.batch(await goKhoaTheoEmailStatements(db, env.SESSION_SECRET, emailTk));
   return { ok: true, profile };
+}
+
+/**
+ * Hàm dùng chung «gỡ khoá đăng nhập của tài khoản» (ADR-0259 Đ3): câu (CHƯA chạy) gỡ khoá theo số (`phone:`), theo email đăng nhập (`email:` + khoá đệm, nếu tài khoản có email)
+ * và khoá sai mã bước hai (`mfa:<id>`). Dùng cho «Mở khoá» của Quản trị (cùng lô với nhật ký `login_unlocked`), đặt lại PIN, đặt PIN bằng Face ID và đổi PIN.
+ */
+export async function unlockLoginStatements(env: Env, t: { id: string; phone: string }): Promise<D1PreparedStatement[]> {
+  const email = await emailDangNhapCuaTaiKhoan(env.DB, t.id);
+  return [
+    attemptDeleteKeyStatement(env.DB, phoneKey(t.phone)),
+    ...(email !== null ? await goKhoaTheoEmailStatements(env.DB, env.SESSION_SECRET, email) : []),
+    clearMfaAttemptsStatement(env.DB, t.id),
+  ];
 }
 
 /**

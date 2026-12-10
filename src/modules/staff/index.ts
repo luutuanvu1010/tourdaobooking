@@ -11,7 +11,7 @@ import { isValidPin, normalizePhone } from "./phone";
 import {
   accountIdOfParty, cauChotChinhSach, cauChotDoiCongTac, cauChotQuanTriKhac, cauChotToanQuyenKhac, chenChinhSachStatement, demTaiKhoanKieuCuGiuQuyen, docDauVanChinhSach, docHangChinhSach, docHangTaiKhoanCongTac, docNguoiCapRiengQuyenXoa, DAU_VAN_NGAN_CACH_DONG, DAU_VAN_NGAN_CACH_PHAN, closeAdjustmentStatement, closePermissionStatement, countActiveAdmins, findById, findByLoginEmail, findByPhone, insertAdjustmentStatement, insertPermissionStatement,
   insertStaffInactiveStatement, insertStaffStatement, labelsByIds, listAll, mfaDeadlinesRow, mfaEnrollSetRow, mfaGraceAll, mfaGraceIfNullRow, openAdjustments, parsePermissions, partiesWithAccount, partiesWithOrgLink, phonesByParty, recordLoginRow, sessionOwnersByIds, setPinActivateStatement, setPinStatement as setPinRow, taiKhoanChoXacMinhRows, touchCredentialsStatement, updateStaffStatement, upsertThanhDuoiStatement,
-  demToanQuyenConLai as demToanQuyenConLaiRow, dinhDanhDangNhapDaDungRow,
+  demToanQuyenConLai as demToanQuyenConLaiRow, dinhDanhDangNhapDaDungRow, datEmailDangNhapRow, goEmailDangNhapRow,
   type AdjustmentRow, type StaffRow,
 } from "./repository";
 import {
@@ -212,6 +212,14 @@ export async function emailDangNhapCuaTaiKhoan(db: D1Database, id: string): Prom
   return (await findById(db, id))?.login_email ?? null;
 }
 
+/**
+ * HÀM CÔNG BỐ (ADR-0259 Đ2.2) cho accounts: câu (CHƯA chạy) đặt email đăng nhập của tài khoản `id` — accounts gộp với dòng nhật ký vào MỘT lô, SAU khi auth đã tiêu mã
+ * (cách (b)). `email` đã chuẩn hoá. Trùng tài khoản khác ⇒ chỉ mục staff_login_email_uq làm lô hỏng («UNIQUE constraint failed: staff.login_email»). Không tự kiểm quyền.
+ */
+export const datEmailDangNhapStatements = (db: D1Database, id: string, email: string): D1PreparedStatement[] => [datEmailDangNhapRow(db, id, email)];
+/** HÀM CÔNG BỐ (ADR-0259 Đ6, câu 1 = a): câu (CHƯA chạy) gỡ email đăng nhập của tài khoản `id` về rỗng — lô Thực hiện phiếu xoá dữ liệu cá nhân và lô Xoá tài khoản. */
+export const goEmailDangNhapStatements = (db: D1Database, id: string): D1PreparedStatement[] => [goEmailDangNhapRow(db, id)];
+
 /** HÀM CÔNG BỐ (ADR-0257 Đ6.2) cho auth: tài khoản theo ô định danh của màn Đăng nhập (số hoặc email đăng nhập) — cổng bảo trì tra theo email như theo số. Không tự kiểm quyền. */
 export async function findStaffByLogin(db: D1Database, dinhDanh: string): Promise<StaffAccount | null> {
   const s = await timTheoDinhDanh(db, dinhDanh);
@@ -260,7 +268,7 @@ export async function createAccountStatements(
  */
 export async function createAccountOnPartyStatements(
   db: D1Database,
-  /** `loginEmail` tuỳ chọn (ADR-0257 Đ6.1): chỉ lô mở của tác nhân truyền — email đăng nhập ghi NGAY ở câu tạo tài khoản. */
+  /** `loginEmail` tuỳ chọn (ADR-0257 Đ6.1): lô mở của tác nhân truyền — email đăng nhập ghi NGAY ở câu tạo tài khoản (tài khoản khác tự thêm sau — ADR-0259). */
   input: { partyId: string; phone: string; roles: readonly RoleCode[]; loginEmail?: string | null },
   actorId: string,
   at: string,

@@ -337,6 +337,11 @@ export interface Ctx<A extends Access = Access> {
    * Không tiêm (khung thử cũ) → null ⇒ route Thực hiện trả 503, KHÔNG thực hiện thiếu phần sổ phiên.
    */
   cauAnDanhPhien: (staffId: string, at: string, by: string) => D1PreparedStatement | null;
+  /**
+   * ADR-0259 Đ6 (câu 1 = a) — câu (CHƯA chạy) của `staff` gỡ email đăng nhập của MỘT tài khoản về rỗng, cho lô Thực hiện phiếu xoá (parties không import staff — khuôn `cauAnDanhPhien`).
+   * Không tiêm (khung thử cũ) → null ⇒ route Thực hiện trả 503, KHÔNG thực hiện thiếu phần email đăng nhập.
+   */
+  cauGoEmailDangNhap: (staffId: string) => D1PreparedStatement[] | null;
   /** ADR-0126 đ8 — số ngày giữ IP / User-Agent của phiên đã kết thúc, đọc từ chính sách riêng tư hiện hành (parties). null = chưa có số. Gốc lắp ráp tiêm (accounts không import parties). */
   hanGiuPhienNgay: () => Promise<number | null>;
   /**
@@ -727,6 +732,8 @@ export interface AppOptions {
     luotThuBo?: (env: Env, ids: Record<string, string>) => Promise<void>;
     /** ADR-0126 đ8. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `anDanhPhienCuaTaiKhoanStatement` của auth); thiếu (khung thử cũ) → router trả `null` (route Thực hiện 503). */
     cauAnDanhPhien: (env: Env, staffId: string, at: string, by: string) => D1PreparedStatement;
+    /** ADR-0259 Đ6. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `goEmailDangNhapStatements` của staff); thiếu (khung thử cũ) → router trả `null` (route Thực hiện 503). */
+    cauGoEmailDangNhap: (env: Env, staffId: string) => D1PreparedStatement[];
     /** ADR-0126 đ8. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `hanGiuPhienNgay` của parties); thiếu (khung thử cũ) hoặc chưa đăng nhập → `null`. */
     hanGiuPhienNgay: (env: Env) => Promise<number | null>;
     /** ADR-0232 Đ4. Mã chạy thật (`src/index.ts`: van-chuyen); thiếu → false. `driverPartyId` = hồ sơ của người đang đăng nhập. */
@@ -1049,6 +1056,7 @@ export function createApp(opts: AppOptions) {
         bo: (ids) => (typeof opts.injected.luotThuBo === "function" ? opts.injected.luotThuBo(envH, ids) : Promise.resolve()),
       },
       cauAnDanhPhien: (id, at, by) => (typeof opts.injected.cauAnDanhPhien === "function" ? opts.injected.cauAnDanhPhien(envH, id, at, by) : null),
+      cauGoEmailDangNhap: (id) => (typeof opts.injected.cauGoEmailDangNhap === "function" ? opts.injected.cauGoEmailDangNhap(envH, id) : null),
       hanGiuPhienNgay: () => (who && typeof opts.injected.hanGiuPhienNgay === "function" ? opts.injected.hanGiuPhienNgay(envH) : Promise.resolve(null)),
       taiXeLaiChang: (legId) =>
         who && who.partyId && typeof opts.injected.taiXeLaiChang === "function" ? opts.injected.taiXeLaiChang(envH, who.partyId, legId) : Promise.resolve(false),

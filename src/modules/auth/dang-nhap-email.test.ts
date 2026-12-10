@@ -1,11 +1,13 @@
 // Đăng nhập bằng email (ADR-0257 Đ6.2; kế hoạch 2026-12-10 Task 5) qua route thật `POST /api/auth/login` trên khung thử THẬT (tests/audit/harness.mjs, SQLite thật).
 // Một ô định danh (trường `phone` của thân giữ tên cũ): có «@» ⇒ tra `staff.login_email` (chữ thường hoá trước), không ⇒ số như hôm nay. Mọi ca sai — email lạ, PIN sai, tài khoản
-// ngưng, email chỉ là email liên hệ (chưa phải email đăng nhập), email sai dạng — trả CÙNG một thân 401 với ca sai số. Bộ chống dò PIN thêm khoá `email:<địa chỉ>` cùng trần với khoá
-// theo số, tự hết theo cửa sổ của bộ đếm; khoá theo địa chỉ mạng giữ nguyên. Cổng bảo trì tra tài khoản theo email như theo số. Mọi giá trị là GIẢ.
+// ngưng, email chỉ là email liên hệ (chưa phải email đăng nhập), email sai dạng — trả CÙNG một thân 401 với ca sai số. Bộ chống dò PIN (ADR-0259 Đ3 — THAY đoạn ghim cũ của ADR-0257
+// Đ6.2 «khoá theo email không đụng khoá theo số»): đăng nhập bằng email tra tài khoản trước, mỗi lượt trừ vào CẢ khoá `email:<băm có khoá>` LẪN khoá theo số của đúng tài khoản đó
+// (email lạ ⇒ một khoá đệm theo địa chỉ thay khoá theo số, cùng số khoá); khoá theo email lưu băm, không lưu địa chỉ; đăng nhập đúng gỡ cả hai. Mọi giá trị là GIẢ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { world, seedStaff } from "../../../tests/audit/harness.mjs";
+import { SECRET, world, seedStaff } from "../../../tests/audit/harness.mjs";
+import { khoaBamAuth } from "./khoa-bam.ts";
 import { hashPin } from "../staff/password.ts";
 import { PHONE_LIMIT } from "./throttle.ts";
 
@@ -80,23 +82,68 @@ test("mọi ca sai trả CÙNG một thân 401 với ca sai số: email lạ, PI
   assert.equal(phien(w, DT) + phien(w, DT2), 0, "không cấp phiên nào");
 });
 
-test("bộ đếm theo email: đủ trần lần sai ⇒ 429 kể cả PIN đúng, dù mỗi lần một địa chỉ mạng; mọi cách viết hoa đếm chung MỘT khoá; khoá tự hết theo cửa sổ; khoá theo số không bị đụng", async () => {
+/** Khoá chống dò theo email (ADR-0259 Đ3): băm có khoá (mục đích "thr-email"), không địa chỉ thô. */
+const khoaEmail = async (email: string): Promise<string> => `email:${await khoaBamAuth(SECRET, "thr-email", email)}`;
+const khoaDem = async (email: string): Promise<string> => `email-dem:${await khoaBamAuth(SECRET, "thr-email", email)}`;
+
+test("ADR-0259 Đ3 (thay đoạn ghim cũ): sai bằng email đủ trần ⇒ khoá CẢ đăng nhập bằng số; mọi cách viết hoa đếm chung MỘT khoá băm; khoá tự hết theo cửa sổ; đăng nhập đúng gỡ cả hai", async () => {
   const w = await setup();
   const viet = [EMAIL, EMAIL.toUpperCase(), ` ${EMAIL} `, "Doi.Tac@Example.com", "DOI.tac@example.COM"];
   for (let i = 0; i < PHONE_LIMIT; i++) assert.equal((await dangNhap(w, viet[i % viet.length], SAI)).status, 401, `lần sai ${i + 1}`);
-  assert.equal(dem(w, `email:${EMAIL}`), PHONE_LIMIT, "một khoá chữ thường cho mọi cách viết");
-  assert.equal(w.q("SELECT count(*) AS n FROM login_attempt WHERE key LIKE 'email:%' AND key <> ?", `email:${EMAIL}`)[0].n, 0);
-  const khoa = await dangNhap(w, EMAIL);
-  assert.equal(khoa.status, 429, khoa.text);
+  const ke = await khoaEmail(EMAIL);
+  assert.equal(dem(w, ke), PHONE_LIMIT, "một khoá băm cho mọi cách viết");
+  assert.equal(dem(w, `phone:${SO}`), PHONE_LIMIT, "mỗi lượt trừ cả vào khoá theo số của đúng tài khoản");
+  assert.equal(w.q("SELECT count(*) AS n FROM login_attempt WHERE key LIKE 'email%' AND key <> ?", ke)[0].n, 0, "không khoá đệm khi email có tài khoản");
+  assert.equal(w.q("SELECT count(*) AS n FROM login_attempt WHERE key LIKE ?", `%${EMAIL}%`)[0].n, 0, "không lưu địa chỉ thô");
+  assert.equal((await dangNhap(w, EMAIL)).status, 429);
+  assert.equal((await dangNhap(w, SO)).status, 429, "khoá luôn đăng nhập bằng số");
   assert.equal(phien(w, DT), 0);
-  // Không gian khoá theo email tách khỏi khoá theo số (ADR-0257 Đ6.2: «thêm không gian khoá theo email, cùng trần») — số vẫn đăng nhập được.
-  assert.equal(dem(w, `phone:${SO}`), 0);
-  assert.equal((await dangNhap(w, SO)).status, 200);
   // Khoá tự hết theo cửa sổ của bộ đếm (không ai mở tay): lùi mốc các lần thử ra ngoài cửa sổ 15 phút.
-  w.sqlite.prepare("UPDATE login_attempt SET at = at - ? WHERE key = ?").run(16 * 60 * 1000, `email:${EMAIL}`);
-  const mo = await dangNhap(w, EMAIL);
-  assert.equal(mo.status, 200, mo.text);
-  assert.equal(dem(w, `email:${EMAIL}`), 0, "đăng nhập đúng xoá bộ đếm của email đó");
+  w.sqlite.prepare("UPDATE login_attempt SET at = at - ? WHERE key IN (?, ?)").run(16 * 60 * 1000, ke, `phone:${SO}`);
+  assert.equal((await dangNhap(w, EMAIL)).status, 200);
+  assert.deepEqual([dem(w, ke), dem(w, `phone:${SO}`)], [0, 0], "đăng nhập đúng bằng email gỡ cả hai khoá");
+});
+
+test("ADR-0259 Đ3: sai bằng số rồi đúng bằng số ⇒ gỡ cả khoá theo email của tài khoản; trộn số và email vẫn chỉ 5 lượt mỗi tài khoản", async () => {
+  const w = await setup();
+  const ke = await khoaEmail(EMAIL);
+  for (let i = 0; i < 2; i++) assert.equal((await dangNhap(w, EMAIL, SAI)).status, 401);
+  for (let i = 0; i < 2; i++) assert.equal((await dangNhap(w, SO, SAI)).status, 401);
+  assert.equal(dem(w, `phone:${SO}`), 4);
+  assert.equal((await dangNhap(w, SO)).status, 200);
+  assert.deepEqual([dem(w, ke), dem(w, `phone:${SO}`)], [0, 0], "đăng nhập đúng bằng số gỡ cả khoá theo email");
+  for (let i = 0; i < 3; i++) assert.equal((await dangNhap(w, SO, SAI)).status, 401);
+  for (let i = 0; i < 2; i++) assert.equal((await dangNhap(w, EMAIL, SAI)).status, 401);
+  assert.equal((await dangNhap(w, EMAIL)).status, 429, "3 sai bằng số + 2 sai bằng email = đủ trần 5");
+});
+
+test("ADR-0259 Đ3: email lạ đặt CÙNG số khoá (khoá đệm theo địa chỉ thay khoá theo số), không địa chỉ thô; khoá đệm của email này không chặn email lạ khác", async () => {
+  const w = await setup();
+  const ip1 = "203.0.113.77";
+  const truoc = w.q("SELECT count(*) AS n FROM login_attempt")[0].n;
+  assert.equal((await dangNhap(w, EMAIL, SAI, ip1)).status, 401);
+  const coTk = w.q("SELECT count(*) AS n FROM login_attempt")[0].n - truoc;
+  const la = "khong.co@example.com";
+  assert.equal((await dangNhap(w, la, SAI, "203.0.113.78")).status, 401);
+  const soKhoaLa = w.q("SELECT count(*) AS n FROM login_attempt")[0].n - truoc - coTk;
+  assert.equal(soKhoaLa, coTk, "email lạ và email có tài khoản đặt cùng số khoá");
+  assert.equal(dem(w, await khoaDem(la)), 1);
+  assert.equal(dem(w, await khoaEmail(la)), 1);
+  assert.equal(w.q("SELECT count(*) AS n FROM login_attempt WHERE key LIKE '%@%'")[0].n, 0, "không khoá nào chứa địa chỉ thô");
+  for (let i = 0; i < PHONE_LIMIT; i++) await dangNhap(w, la, SAI);
+  assert.equal((await dangNhap(w, la, SAI)).status, 429);
+  assert.equal((await dangNhap(w, "khac.nua@example.com", SAI)).status, 401, "khoá đệm theo địa chỉ, không chung toàn hệ thống");
+});
+
+test("ADR-0259 Đ3: «Mở khoá» của Quản trị gỡ cả khoá theo số, theo email và lớp hai của tài khoản", async () => {
+  const w = await setup();
+  for (let i = 0; i < PHONE_LIMIT; i++) await dangNhap(w, EMAIL, SAI);
+  w.sqlite.prepare("INSERT INTO login_attempt (id, key, at) VALUES ('mfa-1', ?, ?)").run(`mfa:${DT}`, Date.now());
+  assert.equal((await dangNhap(w, SO)).status, 429);
+  const r = await w.call("POST", `/api/staff/${DT}/unlock`, { as: SUP, body: {} });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual([dem(w, await khoaEmail(EMAIL)), dem(w, `phone:${SO}`), dem(w, `mfa:${DT}`)], [0, 0, 0]);
+  assert.equal((await dangNhap(w, EMAIL)).status, 200);
 });
 
 test("email sai dạng không ghi khoá email nào (chỉ khoá theo địa chỉ mạng)", async () => {
@@ -144,4 +191,12 @@ test("hồ sơ /api/auth/me mang email đăng nhập CHỈ khi tài khoản có 
   const ds = await w.call("GET", "/api/staff", { as: SUP });
   assert.equal(ds.status, 200, ds.text);
   assert.equal(ds.text.includes(EMAIL), false);
+});
+
+test("ADR-0259 Đ3: đăng nhập đúng bằng PIN KHÔNG gỡ khoá lớp hai `mfa:` (biết PIN không xoá được bộ đếm dò mã bước hai)", async () => {
+  const w = await setup();
+  w.sqlite.prepare("INSERT INTO login_attempt (id, key, at) VALUES ('mfa-giu', ?, ?)").run(`mfa:${DT}`, Date.now());
+  assert.equal((await dangNhap(w, EMAIL)).status, 200);
+  assert.equal((await dangNhap(w, SO)).status, 200);
+  assert.equal(dem(w, `mfa:${DT}`), 1);
 });
