@@ -422,11 +422,57 @@ async function tepDieuKhienDoi(run) {
  */
 export const TEP_LUAT = ["CLAUDE.md", "src/CLAUDE.md", "web/CLAUDE.md", "src/modules/*/CLAUDE.md", ".claude", "playbook", "docs/adr"];
 
-/** 2.1: tệp luật khác nhau giữa origin/main và main. Trả mảng đường dẫn (có thể rỗng), hoặc null khi lệnh lỗi. */
+/**
+ * ADR-0260: phần của TEP_LUAT chỉ LIỆT KÊ, không đòi lý do — thư mục ADR (tính năng nào cũng thêm một ADR và sửa mục lục; chủ đã được hỏi lúc AI ghi tệp).
+ * XOÁ một ADR thì vẫn đòi lý do. Tập ĐÓNG, bài src/release-lib.test.ts khoá.
+ */
+export const TEP_LUAT_CHI_LIET_KE = ["docs/adr"];
+
+/**
+ * 2.1 + ADR-0260: tệp luật khác nhau giữa origin/main và main, tách hai nhóm: `hoi` (luật thật, hoặc ADR bị xoá ⇒ đòi lý do) và `lietKe` (ADR thêm / sửa).
+ * Trả null khi một lệnh lỗi (không đoán).
+ */
 async function tepLuatDoi(run) {
   const d = await run("git", ["diff", "--name-only", "--no-renames", "origin/main", "main", "--", ...TEP_LUAT]);
   if (d.code !== 0) return null;
-  return trimOut(d).split("\n").map((x) => x.trim()).filter(Boolean);
+  const doi = trimOut(d).split("\n").map((x) => x.trim()).filter(Boolean);
+  const laLietKe = (t) => TEP_LUAT_CHI_LIET_KE.some((p) => t.startsWith(`${p}/`));
+  if (!doi.some(laLietKe)) return { hoi: doi, lietKe: [] };
+  const x = await run("git", ["diff", "--name-only", "--no-renames", "--diff-filter=D", "origin/main", "main", "--", ...TEP_LUAT_CHI_LIET_KE]);
+  if (x.code !== 0) return null;
+  const xoa = new Set(trimOut(x).split("\n").map((t) => t.trim()).filter(Boolean));
+  return { hoi: doi.filter((t) => !laLietKe(t) || xoa.has(t)), lietKe: doi.filter((t) => laLietKe(t) && !xoa.has(t)) };
+}
+
+/** Các cặp «mã|mức» của câu kiểm dữ liệu trong chữ của scripts/audit-checks.mjs, đếm theo số lần (một mã có thể có nhiều câu). */
+function demCauKiem(text) {
+  const dem = new Map();
+  for (const doan of String(text).split(/\bcode:\s*"/).slice(1)) {
+    const ma = doan.slice(0, doan.indexOf('"'));
+    const k = `${ma}|${/\blevel:\s*"([^"]*)"/.exec(doan)?.[1] ?? "?"}`;
+    dem.set(k, (dem.get(k) ?? 0) + 1);
+  }
+  return dem;
+}
+/**
+ * ADR-0260: câu kiểm dữ liệu bị BỎ hoặc ĐỔI MỨC giữa hai bản của scripts/audit-checks.mjs (thêm câu ⇒ rỗng). So chữ, không chạy mã của bản cũ.
+ * Không thấy: câu SQL của một câu kiểm bị sửa cho lỏng mà giữ nguyên mã và mức (ghi ở docs/SO-HANG-RAO.md).
+ */
+export function cauKiemGiam(cu, moi) {
+  const m = demCauKiem(moi);
+  const ra = [];
+  for (const [k, n] of demCauKiem(cu)) {
+    const [ma, muc] = k.split("|");
+    if ((m.get(k) ?? 0) < n) ra.push(`câu kiểm dữ liệu bị bỏ hoặc đổi mức: ${ma} (mức cũ ${muc})`);
+  }
+  return ra;
+}
+const TEP_CAU_KIEM = "scripts/audit-checks.mjs";
+/** Đọc hai bản của tệp câu kiểm dữ liệu rồi so. Trả mảng cảnh báo, hoặc null khi lệnh lỗi. */
+async function cauKiemGiamGit(run) {
+  const hai = await Promise.all(["origin/main", "main"].map((r) => run("git", ["show", `${r}:${TEP_CAU_KIEM}`])));
+  if (hai.some((r) => r.code !== 0)) return null;
+  return cauKiemGiam(String(hai[0].stdout), String(hai[1].stdout));
 }
 
 /** Đ2.3: số tệp / bài / kịch bản giảm hay số bài bỏ qua tăng so với lượt kiểm của origin/main. Thiếu một bên ⇒ một dòng "không so được". */
@@ -567,10 +613,22 @@ export async function dayLen({ run, ask: askGoc, isTTY, log, target, now = () =>
   if (!isSha(goc)) return stop("không đọc được mã commit của `origin/main` (`git rev-parse origin/main` lỗi) — không đẩy.", ...undo());
 
   // Đ2.3 — so TRƯỚC khi đẩy gì: chỉ day-len có mốc so đúng (origin/main trước khi đẩy).
-  const doiQuyTrinh = await tepDieuKhienDoi(run);
-  if (doiQuyTrinh === null) return stop("không so được các tệp điều khiển việc kiểm với `origin/main` (`git diff` / `git show` lỗi) — không đẩy.", ...undo());
-  const doiLuat = await tepLuatDoi(run);
-  if (doiLuat === null) return stop("không so được các tệp luật (CLAUDE.md, .claude/, playbook/, docs/adr/) với `origin/main` (`git diff` lỗi) — không đẩy.", ...undo());
+  const LOI_SO_KIEM = "không so được các tệp điều khiển việc kiểm với `origin/main` (`git diff` / `git show` lỗi) — không đẩy.";
+  const doiKiemTatCa = await tepDieuKhienDoi(run);
+  if (doiKiemTatCa === null) return stop(LOI_SO_KIEM, ...undo());
+  // ADR-0260 — tệp lớn lên theo tính năng: chỉ liệt kê. Riêng tệp câu kiểm dữ liệu: bỏ câu / đổi mức thì vẫn đòi lý do.
+  const { TEP_KIEM_CHI_LIET_KE } = await import("./kiem-phan.mjs");
+  const lietKeKiem = doiKiemTatCa.filter((t) => TEP_KIEM_CHI_LIET_KE.includes(t));
+  const doiQuyTrinh = doiKiemTatCa.filter((t) => !TEP_KIEM_CHI_LIET_KE.includes(t));
+  let cauGiam = [];
+  if (lietKeKiem.includes(TEP_CAU_KIEM)) {
+    cauGiam = await cauKiemGiamGit(run);
+    if (cauGiam === null) return stop(LOI_SO_KIEM, ...undo());
+  }
+  const luatDoi = await tepLuatDoi(run);
+  if (luatDoi === null) return stop("không so được các tệp luật (CLAUDE.md, .claude/, playbook/, docs/adr/) với `origin/main` (`git diff` lỗi) — không đẩy.", ...undo());
+  const doiLuat = luatDoi.hoi;
+  const lietKe = lietKeKiem.length || luatDoi.lietKe.length ? { kiem: lietKeKiem, luat: luatDoi.lietKe } : null;
 
   const gh = await run("gh", ["auth", "status"]);
   if (gh.code !== 0) return stop("chưa đăng nhập GitHub CLI (`gh auth status` lỗi) — không đọc được kết quả kiểm trên GitHub.", "Chạy: gh auth login (chọn GitHub.com, tài khoản luutuanvu1010), rồi chạy lại.", ...undo());
@@ -579,11 +637,11 @@ export async function dayLen({ run, ask: askGoc, isTTY, log, target, now = () =>
   // ADR-0215 Đ2.1 — mọi câu biết được TRƯỚC khi kiểm: hỏi ngay, trước lần đẩy phụ (chủ trả lời hết trong phút đầu).
   // Đ2.3 + Đ3.2 (ADR-0179) — tệp điều khiển việc kiểm đổi ⇒ không phải xanh thường: in tệp + khác biệt, đòi lý do.
   let quyTrinh = null;
-  if (doiQuyTrinh.length) {
-    const canhBao = doiQuyTrinh.map((t) => `tệp điều khiển việc kiểm đổi: ${t}`);
+  if (doiQuyTrinh.length || cauGiam.length) {
+    const canhBao = [...doiQuyTrinh.map((t) => `tệp điều khiển việc kiểm đổi: ${t}`), ...cauGiam];
     log(`\n${RED}${BOLD}ĐỔI QUY TRÌNH KIỂM (không coi là xanh thường):${RESET}`);
     for (const c of canhBao) log(`  • ${c}`);
-    const tepThat = [...new Set(doiQuyTrinh.map((t) => t.replace(/ \(.*\)$/, "")))];
+    const tepThat = [...new Set([...doiQuyTrinh.map((t) => t.replace(/ \(.*\)$/, "")), ...(cauGiam.length ? [TEP_CAU_KIEM] : [])])];
     const df = await run("git", ["diff", "--stat", "origin/main", "main", "--", ...tepThat]);
     if (df.code === 0 && trimOut(df)) log(trimOut(df));
     log(`Xem đủ khác biệt: git diff origin/main main -- ${tepThat.join(" ")}`);
@@ -619,6 +677,8 @@ export async function dayLen({ run, ask: askGoc, isTTY, log, target, now = () =>
     log(dongKiem);
     if (quyTrinh) log(`Đổi quy trình kiểm — lý do: ${quyTrinh.lyDo}`);
     if (luat) log(`Tệp luật đã đổi — lý do: ${luat.lyDo} (${luat.doi.length} tệp)`);
+    // ADR-0260 — một dòng, đủ tên tệp: chủ vẫn thấy mọi lần đổi, nhưng không phải gõ gì.
+    if (lietKe) log(`Chỉ liệt kê, không hỏi lý do (${lietKe.kiem.length + lietKe.luat.length} tệp lớn lên theo tính năng): ${[...lietKe.kiem, ...lietKe.luat].join(", ")}`);
     log("════════════════════════════════════════");
   };
   inTomTat("Kiểm đủ bộ trên GitHub: chưa chạy (sẽ chạy ngay sau câu hỏi này).");
@@ -747,6 +807,7 @@ export async function dayLen({ run, ask: askGoc, isTTY, log, target, now = () =>
     choQua,
     quyTrinh,
     luat,
+    lietKe,
     soLieu: tong?.tong ?? null,
     chang: dh.chang,
     giayDayLen: dh.tong(),

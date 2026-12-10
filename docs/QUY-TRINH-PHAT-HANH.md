@@ -78,8 +78,8 @@ Thay `<tên-nhánh>` bằng tên AI báo ở bước 2. Nếu nhánh chính đã
 1. Kiểm bạn đang ở Terminal thật, đang ở nhánh `main`, không còn thay đổi chưa lưu.
 2. Kiểm GitHub không có thứ gì mới hơn máy bạn. Nếu có, lệnh dừng và bảo bạn chạy `git pull --ff-only`.
 3. Gộp nhánh vào `main` trên máy bạn. Chỉ gộp khi nối thẳng được; không bao giờ trộn hay ghi đè.
-4. Nếu lần này **đổi cách kiểm** (sửa tệp điều khiển việc kiểm), lệnh in danh sách và đòi bạn **gõ lý do**.
-5. Nếu lần này **sửa luật dành cho AI** (các tệp `CLAUDE.md`, thư mục `.claude/`, `playbook/`, `docs/adr/`), lệnh in khối **«TỆP LUẬT ĐÃ ĐỔI»** liệt kê từng tệp, kèm lệnh xem đủ khác biệt, và đòi bạn **gõ lý do**. Câu này tách riêng với câu ở bước 4: lần nào đổi cả hai thì bạn gõ hai lý do. Không đổi tệp luật thì lệnh không hỏi câu này.
+4. Nếu lần này **đổi bộ máy kiểm** (cách GitHub chạy kiểm, bảng chia, bộ chạy, chính lệnh này), hoặc **bỏ một câu kiểm dữ liệu hay đổi mức của nó**, lệnh in danh sách và đòi bạn **gõ lý do**. Việc lớn lên theo tính năng (thêm câu kiểm dữ liệu, thêm kịch bản thử, điền giây đo, thêm hay sửa ADR) thì lệnh **không hỏi**, chỉ in tên tệp ở dòng «Chỉ liệt kê, không hỏi lý do» của bảng tóm tắt (ADR-0260).
+5. Nếu lần này **sửa luật dành cho AI** (các tệp `CLAUDE.md`, thư mục `.claude/`, `playbook/`, hoặc **xoá** một tệp trong `docs/adr/`), lệnh in khối **«TỆP LUẬT ĐÃ ĐỔI»** liệt kê từng tệp, kèm lệnh xem đủ khác biệt, và đòi bạn **gõ lý do**. Câu này tách riêng với câu ở bước 4: lần nào đổi cả hai thì bạn gõ hai lý do. Không đổi tệp luật thì lệnh không hỏi câu này.
 6. In danh sách những gì sắp đẩy. Nếu có **thay đổi dữ liệu mới (migration)** thì in cảnh báo.
 7. Hỏi **một câu ba lựa chọn** (chỉ nhận chữ thường):
    - `c`: **kiểm xanh thì tự đẩy**. Lệnh in «Bạn có thể rời máy», giữ máy không ngủ, và báo bằng thông báo trên máy khi xong. **Để nguyên cửa sổ Terminal mở**; đóng cửa sổ là dừng, nhánh chính trên GitHub không đổi.

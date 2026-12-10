@@ -38,6 +38,8 @@ type Lib = {
   docCacKhoMacDinh: () => Promise<{ binding: string; ten: string }[] | null>;
   parseR2BucketNames: (out: string) => string[];
   TEP_LUAT: string[];
+  TEP_LUAT_CHI_LIET_KE: string[];
+  cauKiemGiam: (cu: string, moi: string) => string[];
 };
 const lib = (await import(new URL("../scripts/release-lib.mjs", import.meta.url).href)) as Lib;
 
@@ -187,6 +189,10 @@ const LOI_GIT: RunResult = { code: 128, stdout: "", stderr: "fatal: lỗi giả"
 const CTRL_DIFF = `git diff --name-only --no-renames origin/main main -- ${TEP_DIEU_KHIEN.filter((t) => t !== "package.json").join(" ")}`;
 /** 2.1 (kế hoạch 2026-11-15): tệp LUẬT (CLAUDE.md, .claude/, playbook/, docs/adr/) đổi giữa origin/main và main — khối riêng, khác "đổi quy trình kiểm". */
 const LUAT_DIFF = `git diff --name-only --no-renames origin/main main -- ${(lib.TEP_LUAT ?? ["(chưa có TEP_LUAT)"]).join(" ")}`;
+/** ADR-0260: tệp ADR bị XOÁ giữa origin/main và main (chỉ chạy khi có tệp docs/adr/ đổi). */
+const ADR_XOA = "git diff --name-only --no-renames --diff-filter=D origin/main main -- docs/adr";
+const SHOW_AUDIT = (r: string) => `git show ${r}:scripts/audit-checks.mjs`;
+const AUDIT_CU = `export const CHECKS = [\n  { code: "R-A-1", what: "a", sql: "x", level: "fail" },\n  {\n    code: "R-B-2",\n    what: "b",\n    level: "warn",\n  },\n];\n`;
 const PKG = JSON.stringify({ scripts: { test: "node scripts/chay-test.mjs", typecheck: "tsc", "test:e2e": "node tests/e2e/run.mjs", "build:web": "esbuild a" }, devDependencies: { wrangler: "^4" } });
 const luot = (o: Record<string, unknown> = {}) => ({ databaseId: 4242, headSha: NEW, status: "completed", conclusion: "success", url: "https://github.com/x/actions/runs/4242", attempt: 1, event: "push", createdAt: "2026-09-23T01:55:00Z", updatedAt: "2026-09-23T02:00:00Z", ...o });
 const viewOf = (o: Record<string, unknown> = {}, jobs = [{ name: "npm test phần 1", status: "completed", conclusion: "success" }, { name: "Gom kết quả kiểm", status: "completed", conclusion: "success" }]) => out(JSON.stringify({ ...luot(o), jobs }));
@@ -632,19 +638,116 @@ test("day-len (2.1): TEP_LUAT phủ đủ tệp luật của kế hoạch; tách
 });
 
 test("day-len (2.1): tệp luật đổi (lượt kiểm XANH) → khối «TỆP LUẬT ĐÃ ĐỔI» liệt kê từng tệp + khác biệt, đòi lý do, bản ghi ghi luat = { doi, lyDo }", async () => {
-  const h = dl(dayLenScript({ [LUAT_DIFF]: out(".claude/settings.json\nCLAUDE.md\ndocs/adr/0200-x.md\n"), "git diff --stat origin/main main -- .claude/settings.json CLAUDE.md docs/adr/0200-x.md": out(" 3 files changed\n") }), ["bỏ hộp hỏi vì đã có khối này", "c"]);
+  const h = dl(dayLenScript({ [LUAT_DIFF]: out(".claude/settings.json\nCLAUDE.md\ndocs/adr/0200-x.md\n"), [ADR_XOA]: out(""), "git diff --stat origin/main main -- .claude/settings.json CLAUDE.md": out(" 2 files changed\n") }), ["bỏ hộp hỏi vì đã có khối này", "c"]);
   assert.equal(await lib.dayLen({ ...h.deps, target: "worktree-x" }), 0);
   const t = h.text();
   assert.match(t, /TỆP LUẬT ĐÃ ĐỔI/);
   assert.doesNotMatch(t, /ĐỔI QUY TRÌNH KIỂM/, "tệp luật không phải đổi quy trình kiểm");
-  for (const f of [".claude/settings.json", "CLAUDE.md", "docs/adr/0200-x.md"]) assert.ok(t.includes(`• ${f}`), f);
-  assert.match(t, /3 files changed/);
+  for (const f of [".claude/settings.json", "CLAUDE.md"]) assert.ok(t.includes(`• ${f}`), f);
+  assert.ok(!t.includes("• docs/adr/0200-x.md"), "ADR-0260: ADR thêm / sửa không nằm trong khối đòi lý do");
+  assert.match(t, /Chỉ liệt kê, không hỏi lý do[^\n]*docs\/adr\/0200-x\.md/);
+  assert.match(t, /2 files changed/);
   assert.match(t, /Tệp luật đã đổi — lý do: bỏ hộp hỏi vì đã có khối này/);
   assert.equal(h.questions.length, 2);
   assert.match(h.questions[0]!, /LÝ DO đổi tệp luật/);
   const b = h.daGhi[0]!.banGhi;
-  assert.deepEqual(b.luat, { doi: [".claude/settings.json", "CLAUDE.md", "docs/adr/0200-x.md"], lyDo: "bỏ hộp hỏi vì đã có khối này" });
+  assert.deepEqual(b.luat, { doi: [".claude/settings.json", "CLAUDE.md"], lyDo: "bỏ hộp hỏi vì đã có khối này" });
+  assert.deepEqual(b.lietKe, { kiem: [], luat: ["docs/adr/0200-x.md"] });
   assert.equal(b.quyTrinh, null);
+});
+
+test("day-len (ADR-0260): chỉ thêm / sửa ADR và mục lục → KHÔNG hỏi lý do, chỉ một câu chọn; tóm tắt liệt kê tên tệp; bản ghi luat: null", async () => {
+  const h = dl(dayLenScript({ [LUAT_DIFF]: out("docs/adr/ADR-0300-x.md\ndocs/adr/README.md\n"), [ADR_XOA]: out("") }), ["c"]);
+  assert.equal(await lib.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+  assert.deepEqual(h.questions, [lib.CAU_CHON_DAY_LEN]);
+  const t = h.text();
+  assert.doesNotMatch(t, /TỆP LUẬT ĐÃ ĐỔI/);
+  assert.match(t, /Chỉ liệt kê, không hỏi lý do[^\n]*docs\/adr\/ADR-0300-x\.md[^\n]*docs\/adr\/README\.md/);
+  assert.ok(h.calls.indexOf(ADR_XOA) < h.calls.indexOf(PUSH_CHO), "kiểm ADR bị xoá TRƯỚC lần đẩy phụ");
+  const b = h.daGhi[0]!.banGhi;
+  assert.equal(b.luat, null);
+  assert.deepEqual(b.lietKe, { kiem: [], luat: ["docs/adr/ADR-0300-x.md", "docs/adr/README.md"] });
+});
+
+test("day-len (ADR-0260): XOÁ một ADR → vẫn là đổi tệp luật, đòi lý do; không gõ thì dừng, không đẩy gì", async () => {
+  const over = { [LUAT_DIFF]: out("docs/adr/ADR-0100-cu.md\ndocs/adr/README.md\n"), [ADR_XOA]: out("docs/adr/ADR-0100-cu.md\n"), "git diff --stat origin/main main -- docs/adr/ADR-0100-cu.md": out(" 1 file changed\n") };
+  const h = dl(dayLenScript(over), ["gộp vào ADR-0300 theo lời chủ", "c"]);
+  assert.equal(await lib.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+  assert.match(h.questions[0]!, /LÝ DO đổi tệp luật/);
+  assert.deepEqual(h.daGhi[0]!.banGhi.luat, { doi: ["docs/adr/ADR-0100-cu.md"], lyDo: "gộp vào ADR-0300 theo lời chủ" });
+  assert.deepEqual(h.daGhi[0]!.banGhi.lietKe, { kiem: [], luat: ["docs/adr/README.md"] });
+  const h2 = dl(dayLenScript(over), [""]);
+  assert.notEqual(await lib.dayLen({ ...h2.deps, target: "worktree-x" }), 0);
+  assert.ok(!h2.calls.includes(PUSH_CHO) && !daDayMain(h2.calls));
+});
+
+test("day-len (ADR-0260): không đọc được ADR nào bị xoá (lệnh lỗi) → dừng, không đẩy gì", async () => {
+  const h = dl(dayLenScript({ [LUAT_DIFF]: out("docs/adr/README.md\n"), [ADR_XOA]: FAIL }), ["c"]);
+  assert.notEqual(await lib.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+  assert.match(h.text(), /không so được các tệp luật/);
+  assert.ok(!h.calls.includes(PUSH_CHO) && !daDayMain(h.calls));
+});
+
+test("day-len (ADR-0260): tệp kiểm lớn lên theo tính năng (câu kiểm dữ liệu chỉ THÊM, danh sách kịch bản, bảng giây) → KHÔNG hỏi lý do, chỉ liệt kê", async () => {
+  const doi = "scripts/audit-checks.mjs\nscripts/thoi-gian-test.json\ntests/e2e/danh-sach.mjs\ntests/e2e/thoi-gian.json\nscripts/giao-dien/thoi-gian-khung.json\n";
+  const moi = AUDIT_CU.replace("];", `  { code: "R-C-3", what: "c", sql: "y", level: "fail" },\n];`);
+  const h = dl(dayLenScript({ [CTRL_DIFF]: out(doi), [SHOW_AUDIT("origin/main")]: out(AUDIT_CU), [SHOW_AUDIT("main")]: out(moi) }), ["c"]);
+  assert.equal(await lib.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+  assert.deepEqual(h.questions, [lib.CAU_CHON_DAY_LEN]);
+  const t = h.text();
+  assert.doesNotMatch(t, /ĐỔI QUY TRÌNH KIỂM/);
+  assert.match(t, /Chỉ liệt kê, không hỏi lý do[^\n]*scripts\/audit-checks\.mjs/);
+  const b = h.daGhi[0]!.banGhi;
+  assert.equal(b.quyTrinh, null);
+  assert.deepEqual(b.lietKe.kiem, doi.trim().split("\n"));
+});
+
+test("day-len (ADR-0260): BỎ một câu kiểm dữ liệu, hay hạ mức của nó → vẫn «ĐỔI QUY TRÌNH KIỂM», nêu mã câu, đòi lý do", async () => {
+  for (const moi of [AUDIT_CU.replace(`  { code: "R-A-1", what: "a", sql: "x", level: "fail" },\n`, ""), AUDIT_CU.replace(`level: "fail"`, `level: "warn"`)]) {
+    assert.notEqual(moi, AUDIT_CU);
+    const over = { [CTRL_DIFF]: out("scripts/audit-checks.mjs\n"), [SHOW_AUDIT("origin/main")]: out(AUDIT_CU), [SHOW_AUDIT("main")]: out(moi), "git diff --stat origin/main main -- scripts/audit-checks.mjs": out(" 1 file changed\n") };
+    const h = dl(dayLenScript(over), ["câu này trùng với R-B-2", "c"]);
+    assert.equal(await lib.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+    assert.match(h.text(), /ĐỔI QUY TRÌNH KIỂM/);
+    assert.match(h.questions[0]!, /LÝ DO đổi quy trình kiểm/);
+    const b = h.daGhi[0]!.banGhi;
+    assert.ok(b.quyTrinh.doi.some((x: string) => /R-A-1/.test(x)), JSON.stringify(b.quyTrinh.doi));
+    const h2 = dl(dayLenScript(over), [""]);
+    assert.notEqual(await lib.dayLen({ ...h2.deps, target: "worktree-x" }), 0);
+    assert.ok(!h2.calls.includes(PUSH_CHO) && !daDayMain(h2.calls));
+  }
+});
+
+test("day-len (ADR-0260): không đọc được tệp câu kiểm dữ liệu của một bên → dừng, không đẩy gì", async () => {
+  const h = dl(dayLenScript({ [CTRL_DIFF]: out("scripts/audit-checks.mjs\n"), [SHOW_AUDIT("origin/main")]: out(AUDIT_CU), [SHOW_AUDIT("main")]: FAIL }), ["c"]);
+  assert.notEqual(await lib.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+  assert.match(h.text(), /không so được các tệp điều khiển việc kiểm/);
+  assert.ok(!h.calls.includes(PUSH_CHO) && !daDayMain(h.calls));
+});
+
+test("day-len (ADR-0260): tệp bộ máy kiểm đổi CÙNG tệp chỉ liệt kê → chỉ hỏi về bộ máy kiểm; bản ghi tách hai nhóm", async () => {
+  const h = dl(dayLenScript({ [CTRL_DIFF]: out("scripts/thoi-gian-test.json\ntests/e2e/run.mjs\n"), "git diff --stat origin/main main -- tests/e2e/run.mjs": out(" 1 file changed\n") }), ["chép D1 cho phần sau", "c"]);
+  assert.equal(await lib.dayLen({ ...h.deps, target: "worktree-x" }), 0);
+  const b = h.daGhi[0]!.banGhi;
+  assert.deepEqual(b.quyTrinh.doi, ["tệp điều khiển việc kiểm đổi: tests/e2e/run.mjs"]);
+  assert.deepEqual(b.lietKe, { kiem: ["scripts/thoi-gian-test.json"], luat: [] });
+});
+
+test("ADR-0260: danh sách «chỉ liệt kê» là tập ĐÓNG — đúng năm tệp kiểm và đúng thư mục ADR; thêm tệp vào đây là nới, phải qua ADR", async () => {
+  const kp = (await import(new URL("../scripts/kiem-phan.mjs", import.meta.url).href)) as { TEP_KIEM_CHI_LIET_KE: string[] };
+  assert.deepEqual([...kp.TEP_KIEM_CHI_LIET_KE].sort(), ["scripts/audit-checks.mjs", "scripts/giao-dien/thoi-gian-khung.json", "scripts/thoi-gian-test.json", "tests/e2e/danh-sach.mjs", "tests/e2e/thoi-gian.json"]);
+  for (const t of kp.TEP_KIEM_CHI_LIET_KE) assert.ok(TEP_DIEU_KHIEN.includes(t), `${t} vẫn phải nằm trong TEP_DIEU_KHIEN (vẫn được so, vẫn được liệt kê)`);
+  assert.deepEqual(lib.TEP_LUAT_CHI_LIET_KE, ["docs/adr"]);
+});
+
+test("cauKiemGiam (ADR-0260): so từng cặp mã + mức; thêm câu ⇒ rỗng; bỏ câu, đổi mức, bớt một bản của mã trùng ⇒ nêu mã", () => {
+  const a = `{ code: "R-1", level: "fail" },\n{ code: "R-1", level: "fail" },\n{\n code: "R-2",\n sql: "x",\n level: "warn" }`;
+  assert.deepEqual(lib.cauKiemGiam(a, a), []);
+  assert.deepEqual(lib.cauKiemGiam(a, `${a},\n{ code: "R-3", level: "fail" }`), []);
+  assert.match(lib.cauKiemGiam(a, a.replace(`{ code: "R-1", level: "fail" },\n`, "")).join(), /R-1/);
+  assert.match(lib.cauKiemGiam(a, a.replace(`level: "warn"`, `level: "fail"`)).join(), /R-2/);
+  assert.equal(lib.cauKiemGiam(a, "").length, 2);
+  assert.deepEqual(lib.cauKiemGiam("không có câu nào", a), []);
 });
 
 test("day-len (2.1): đổi CẢ tệp điều khiển kiểm LẪN tệp luật → hai khối, hỏi HAI lý do riêng, ghi riêng", async () => {
