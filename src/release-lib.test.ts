@@ -2006,7 +2006,7 @@ test("day-len (ADR-0261): chọn n mà đẩy nhánh chờ kiểm hoặc đẩy 
   }
 });
 
-const BAN_GHI_DI_NGAY = (sha: string, o: Record<string, unknown> = {}) => ({ sha, luc: "2026-09-23T02:00:00.000Z", runId: null, runUrl: null, ketQua: "dang-kiem", xanhLuc: null, choQua: null, quyTrinh: null, luat: null, lietKe: null, diNgay: true, ...o });
+const BAN_GHI_DI_NGAY = (sha: string, o: Record<string, unknown> = {}) => ({ sha, luc: "2026-09-23T02:00:00.000Z", runId: null, runUrl: null, ketQua: "dang-kiem", xanhLuc: null, choQua: null, quyTrinh: null, luat: null, lietKe: null, diNgay: true, goc: GOC, ...o });
 function td(script: KichBan, banGhi: Record<string, any> = { [NEW]: BAN_GHI_DI_NGAY(NEW) }, ketQua: Record<number, any> = { 4242: TONG(), 4100: TONG() }) {
   const k = khoGia(banGhi, ketQua);
   const h = harness(script, [], false, k.kho);
@@ -2070,8 +2070,9 @@ const DN_HEAD = (o: Record<string, unknown> = {}) => ({ [HEAD]: BAN_GHI_DI_NGAY(
 const CHAY_DO = checksOut([checkRun(), checkRun({ name: "e2e phần 1", status: "in_progress", conclusion: null, completed_at: null })]);
 
 test("trien-khai (ADR-0261): bản ghi nhập ngay + lượt kiểm CÒN CHẠY (hoặc chưa có kết quả nào) + không migration chờ áp → cho triển khai, tóm tắt nói rõ «đang chạy»", async () => {
-  for (const kq of [CHAY_DO, checksOut([])]) {
-    const h = tk({ [LIST]: out(LIST_NONE), [CHECKS]: kq }, ["c"], DN_HEAD());
+  // NOW = 03:04:05. Lượt đang chạy: bản ghi 64 phút tuổi vẫn trong hạn 2 giờ. Chưa có kết quả nào: chỉ được trong 10 phút đầu sau khi nhập.
+  for (const [kq, luc] of [[CHAY_DO, "2026-09-23T02:00:00.000Z"], [checksOut([]), "2026-09-23T03:00:00.000Z"], [checksOut([checkRun({ app: { slug: "ung-dung-khac" } })]), "2026-09-23T03:00:00.000Z"]] as const) {
+    const h = tk({ [LIST]: out(LIST_NONE), [CHECKS]: kq }, ["c"], DN_HEAD({ luc }));
     assert.equal(await lib.trienKhai({ ...h.deps, now: NOW }), 0);
     assert.ok(h.calls.includes(DEPLOY));
     assert.match(h.text(), /Kiểm đủ bộ[^\n]*ĐANG CHẠY ở nền/);
@@ -2102,4 +2103,68 @@ test("trien-khai (ADR-0261): bản ghi KHÔNG phải nhập ngay mà lượt ki�
   const h = tk({ [LIST]: out(LIST_NONE), [CHECKS]: CHAY_DO }, []);
   assert.notEqual(await lib.trienKhai({ ...h.deps, now: NOW }), 0);
   assert.ok(!h.calls.includes(DEPLOY));
+});
+
+// Kiểm độc lập 10/12 (c60fd677f): ba chỗ cổng cho đi rộng hơn ADR-0261 Đ3, và bộ theo dõi nhận mốc so tuỳ ý.
+const lib261b = lib as unknown as { docKetQuaKiem: (d: Record<string, unknown>) => Promise<{ ok: boolean; ly?: string; ketQuaText?: string; dangChay?: boolean }> };
+const NOW_MS = NOW().getTime();
+async function dkq(checks: RunResult, banGhi: Record<string, unknown>, khongConMigration = true) {
+  const h = harness({ [CHECKS]: checks }, [], true, khoGia({ [HEAD]: BAN_GHI_DI_NGAY(HEAD, banGhi) }).kho);
+  return lib261b.docKetQuaKiem({ run: h.deps.run, kho: h.deps.kho, sha: HEAD, nowMs: NOW_MS, khongConMigration });
+}
+
+test("cổng triển khai (ADR-0261 Đ3.1): «đang chạy» có HẠN — chưa có kết quả nào quá 10 phút, còn chạy quá 2 giờ, hay giờ nhập không đọc được ⇒ dừng", async () => {
+  const CU_70P = "2026-09-23T01:54:00.000Z";
+  const CU_3G = "2026-09-23T00:00:00.000Z";
+  for (const [ten, checks, luc, ly] of [
+    ["chưa có kết quả nào sau 70 phút", checksOut([]), CU_70P, /chưa có lượt kiểm/],
+    ["chỉ có kết quả của ứng dụng khác sau 70 phút", checksOut([checkRun({ app: { slug: "ung-dung-khac" } })]), CU_70P, /chưa có lượt kiểm/],
+    ["còn chạy sau 3 giờ", CHAY_DO, CU_3G, /quá 2 giờ/],
+    ["giờ nhập hỏng", CHAY_DO, "không phải giờ", /không đọc được giờ nhập/],
+    ["giờ nhập ở tương lai", CHAY_DO, "2026-09-24T00:00:00.000Z", /không đọc được giờ nhập/],
+  ] as const) {
+    const r = await dkq(checks, { luc });
+    assert.equal(r.ok, false, ten);
+    assert.match(String(r.ly), ly, ten);
+  }
+  assert.equal((await dkq(CHAY_DO, { luc: "2026-09-23T02:00:00.000Z" })).dangChay, true, "trong hạn thì vẫn đi");
+});
+
+test("cổng triển khai (ADR-0261): bộ theo dõi đã ghi «do» mà lượt đang chạy lại, hoặc có HAI việc gom ⇒ không đi tắt «đang chạy», dừng như luồng cũ", async () => {
+  const LUC = "2026-09-23T03:00:00.000Z";
+  const r1 = await dkq(CHAY_DO, { luc: LUC, ketQua: "do", baiDo: ["bài A"] });
+  assert.equal(r1.ok, false);
+  const r2 = await dkq(checksOut([checkRun(), GOM(), GOM()]), { luc: LUC });
+  assert.equal(r2.ok, false);
+  assert.match(String(r2.ly), /có 2 kết quả/);
+  for (const kl of ["cancelled", "timed_out", "neutral", "action_required"]) {
+    const r = await dkq(checksOut([checkRun({ conclusion: kl }), checkRun({ name: "e2e phần 1", status: "in_progress", conclusion: null })]), { luc: LUC });
+    assert.equal(r.ok, false, kl);
+    assert.match(String(r.ly), /ĐỎ/, kl);
+  }
+});
+
+test("cổng triển khai (ADR-0261 Đ3.3): còn migration chờ áp + bản nhập ngay ⇒ mọi phần xanh VẪN chưa đủ, phải có kết luận «xanh» của bộ theo dõi (đã so số liệu)", async () => {
+  const r1 = await dkq(CHECKS_OK, { luc: "2026-09-23T02:00:00.000Z" }, false);
+  assert.equal(r1.ok, false);
+  assert.match(String(r1.ly), /bộ theo dõi/);
+  assert.match(String(r1.ly), new RegExp(`${HEAD} ${GOC}`), "lời dừng đưa đủ hai mã để chủ chạy lại bộ theo dõi");
+  const r2 = await dkq(CHECKS_OK, { luc: "2026-09-23T02:00:00.000Z", ketQua: "xanh", xanhLuc: "2026-09-23T02:00:00Z", runId: 4242 }, false);
+  assert.equal(r2.ok, true);
+  assert.match(String(r2.ketQuaText), /^XANH lúc/);
+  // Không còn migration chờ áp: mọi phần xanh là đủ (số liệu được so sau, ADR-0261 mục «Mất»).
+  assert.equal((await dkq(CHECKS_OK, { luc: "2026-09-23T02:00:00.000Z" }, true)).ok, true);
+});
+
+test("theo dõi nền (ADR-0261): mốc so lấy từ BẢN GHI; tham số mốc khác bản ghi ⇒ từ chối, không ghi; bỏ trống tham số ⇒ dùng mốc của bản ghi", async () => {
+  const h1 = td(TD_XANH);
+  assert.equal(await lib261.theoDoiKiem({ ...h1.deps, goc: KHAC_SHA }), 1);
+  assert.equal(h1.daGhi.length, 0);
+  assert.match(h1.tb[0]![1], /không khớp/);
+  const h2 = td(TD_XANH);
+  assert.equal(await lib261.theoDoiKiem({ ...h2.deps, goc: undefined }), 0);
+  assert.ok(h2.calls.includes(RUNLIST(GOC)), "so với đúng mốc ghi trong bản ghi");
+  const h3 = td(TD_XANH, { [NEW]: BAN_GHI_DI_NGAY(NEW, { goc: undefined }) });
+  assert.equal(await lib261.theoDoiKiem(h3.deps), 1, "bản ghi không có mốc so ⇒ không theo dõi");
+  assert.equal(h3.daGhi.length, 0);
 });

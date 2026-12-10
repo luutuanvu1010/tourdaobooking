@@ -33,9 +33,9 @@ Thiếu một điều thì lệnh nói lý do và chỉ còn `c/x/k` như cũ.
 
 **Đ3. `npm run trien-khai` với một bản nhập ngay:**
 
-1. Không còn migration nào chờ áp, lượt kiểm chưa xong: **cho triển khai**, bảng tóm tắt ghi rõ «ĐANG CHẠY ở nền».
-2. Lượt kiểm đã có một phần đỏ, hoặc bản ghi có số liệu lạ: **dừng**.
-3. Còn migration chờ áp: **phải xong và xanh** như ADR-0179 (thay đổi dữ liệu đã áp thì khó rút lại).
+1. Không còn migration nào chờ áp, lượt kiểm chưa xong: **cho triển khai**, bảng tóm tắt ghi rõ «ĐANG CHẠY ở nền». «Chưa xong» có hạn, tính từ giờ nhập: GitHub chưa có kết quả kiểm nào thì chỉ được trong **10 phút** đầu; lượt kiểm còn chạy thì tối đa **2 giờ**. Quá hạn thì dừng (quy trình kiểm không chạy, hoặc bị kẹt).
+2. Lượt kiểm đã có một phần đỏ (kể cả bị huỷ, hết giờ), bản ghi có số liệu lạ, hoặc bộ theo dõi đã ghi đỏ mà lượt đang chạy lại: **dừng**.
+3. Còn migration chờ áp: **phải xong và xanh** như ADR-0179 (thay đổi dữ liệu đã áp thì khó rút lại), **và** bộ theo dõi nền đã ghi kết luận xanh, vì nó là bên so số bài kiểm với bản chính trước. Bộ theo dõi chưa xong hoặc đã chết thì dừng; lời dừng đưa sẵn lệnh chạy lại nó.
 
 **Đ4. Bản chính đỏ thì lần kế tiếp chờ xanh.** Theo Đ2.1, bản sửa cho một lượt đỏ luôn đi qua `c` hoặc `x`, tức là được kiểm xanh rồi mới lên.
 
@@ -56,7 +56,10 @@ Thiếu một điều thì lệnh nói lý do và chỉ còn `c/x/k` như cũ.
   - Bản chạy thật có thể nhận một bản mà sau đó lượt kiểm báo đỏ. Cách lùi: `wrangler rollback` (chủ chạy), hoặc nhập bản sửa.
   - Số bài kiểm giảm không còn chặn trước khi nhập; bộ theo dõi nền báo sau, và chặn lần triển khai của đúng bản đó nếu chưa triển khai.
   - Bộ theo dõi nền chạy trên máy chủ dự án: máy tắt hẳn giữa chừng thì không có thông báo. Khi đó `trien-khai` vẫn đọc thẳng GitHub và dừng nếu đã đỏ; chủ chạy lại bộ theo dõi bằng `npm run theo-doi-kiem`.
-  - Bộ theo dõi nền cập nhật bản ghi kết luận mà không có người gõ. Nó chỉ cập nhật bản ghi nhập ngay đã có do lệnh nhập tạo, và chỉ ghi điều GitHub trả về.
+  - Bộ theo dõi nền cập nhật bản ghi kết luận mà không có người gõ. Nó chỉ cập nhật bản ghi nhập ngay đã có do lệnh nhập tạo, chỉ ghi điều GitHub trả về, và lấy mốc so từ chính bản ghi đó (không nhận mốc do người gọi đưa). AI không tự chạy được nó: bộ chặn lệnh và danh sách cấm đã thêm `theo-doi-kiem`.
+  - Trong 10 phút đầu sau khi nhập, lệnh triển khai cho đi cả khi GitHub chưa có kết quả kiểm nào.
+  - Nhập ngay nhiều lần liền nhau khi lượt trước còn chạy thì chồng lên nhau được. Nếu lượt trước rồi đỏ, bản sau không có lượt xanh để so số bài nên bị ghi đỏ, và lần nhập kế tiếp phải đi qua `c`.
+  - Không còn migration chờ áp thì số bài kiểm chỉ được so sau khi đã triển khai.
 - Đây là **nới hàng rào** của ADR-0179 (Hiến pháp Điều 9.4): chỉ có hiệu lực khi chủ duyệt.
 
 ## Tiêu chí nghiệm thu (P20)
@@ -70,4 +73,8 @@ Bài ở `src/release-lib.test.ts`, nhóm «ADR-0261»:
 5. Bộ theo dõi: xanh ghi xanh; đỏ thì chạy lại một lần, vẫn đỏ ghi đỏ kèm tên bài; số bài giảm ghi đỏ; không đọc được thì không bao giờ ghi xanh.
 6. `trien-khai`: bản nhập ngay, lượt kiểm còn chạy, không còn migration chờ áp thì đi; có phần đỏ, số liệu lạ, hoặc còn migration chờ áp thì dừng; bản không phải nhập ngay mà lượt kiểm còn chạy thì vẫn dừng.
 
-Quan sát chặn thật: mười ba bài nhóm này đỏ trước khi sửa mã, xanh sau khi sửa (10/12/2026). Chưa quan sát trên GitHub thật: lần nhập `n` đầu tiên của chủ là lần thử thật đầu tiên.
+7. Hạn của «đang chạy» (10 phút, 2 giờ), hai việc gom, bản ghi đỏ đang chạy lại: dừng. Còn migration chờ áp mà bộ theo dõi chưa ghi xanh: dừng.
+8. Bộ theo dõi: tham số mốc so khác bản ghi thì từ chối, không ghi.
+9. Bộ chặn lệnh: AI chạy `theo-doi-kiem` bị chặn (`src/claude-guard.test.ts`).
+
+Quan sát chặn thật: mười ba bài nhóm này đỏ trước khi sửa mã, xanh sau khi sửa (10/12/2026). Người kiểm độc lập (chỉ đọc) soát lần lưu `c60fd677f`: chưa đạt, không lỗi mức Cao, ba điểm mức Trung (cổng cho đi khi chưa hề có lượt kiểm và không có hạn; còn migration chờ áp mà không đòi kết luận của bộ theo dõi; bộ theo dõi nhận mốc so tuỳ ý). Cả ba đã sửa, bốn bài mới của mục 7–8 và hai ca của mục 9 đỏ trước, xanh sau. Chưa quan sát trên GitHub thật: lần nhập `n` đầu tiên của chủ là lần thử thật đầu tiên.

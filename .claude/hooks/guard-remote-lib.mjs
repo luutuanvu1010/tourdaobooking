@@ -48,10 +48,10 @@ const RULES = [
     id: "release-owner-only",
     re: new RegExp(
       [
-        "(?<![\\w-])(?:npm|pnpm|yarn|bun)(?:\\s+\\S+){0,3}?\\s+run(?:-script)?(?:\\s+-\\S+)*\\s+(?:day-len|trien-khai|len-chinh-thuc|lam-moi-dev|len-demo)(?![\\w-])",
-        "(?<![\\w-])(?:pnpm|yarn|bun)(?:\\s+-\\S+)*\\s+(?:day-len|trien-khai|len-chinh-thuc|lam-moi-dev|len-demo)(?![\\w-])",
-        "(?<![\\w-])(?:node|nodejs|bun|deno)(?:\\s+\\S+){0,4}?\\s+\\S*scripts\\/(?:day-len|trien-khai|len-chinh-thuc|lam-moi-dev|len-demo)\\.mjs(?![\\w-])",
-        "(?:^|[;&|(\\n])\\s*(?:\\w+=\\S*\\s+)*(?:exec\\s+)?\\S*scripts\\/(?:day-len|trien-khai|len-chinh-thuc|lam-moi-dev|len-demo)\\.mjs(?![\\w-])",
+        "(?<![\\w-])(?:npm|pnpm|yarn|bun)(?:\\s+\\S+){0,3}?\\s+run(?:-script)?(?:\\s+-\\S+)*\\s+(?:day-len|trien-khai|len-chinh-thuc|lam-moi-dev|len-demo|theo-doi-kiem)(?![\\w-])",
+        "(?<![\\w-])(?:pnpm|yarn|bun)(?:\\s+-\\S+)*\\s+(?:day-len|trien-khai|len-chinh-thuc|lam-moi-dev|len-demo|theo-doi-kiem)(?![\\w-])",
+        "(?<![\\w-])(?:node|nodejs|bun|deno)(?:\\s+\\S+){0,4}?\\s+\\S*scripts\\/(?:day-len|trien-khai|len-chinh-thuc|lam-moi-dev|len-demo|theo-doi-kiem)\\.mjs(?![\\w-])",
+        "(?:^|[;&|(\\n])\\s*(?:\\w+=\\S*\\s+)*(?:exec\\s+)?\\S*scripts\\/(?:day-len|trien-khai|len-chinh-thuc|lam-moi-dev|len-demo|theo-doi-kiem)\\.mjs(?![\\w-])",
       ].join("|"),
     ),
     reason: "npm run day-len / trien-khai / len-chinh-thuc / lam-moi-dev / len-demo (lệnh chủ dự án tự gõ: git push, áp migration remote, wrangler deploy, lên bản chính thức, xoá sạch bản Development, đưa mã lên bản dùng thử — ADR-0223)",

@@ -254,6 +254,9 @@ const NHIP_HOI_MS = 5e3;
 /** 17/11: một lần `gh run view` chập mạng từng làm day-len dừng dù lượt kiểm đã xanh. Đọc lỗi liền nhau tới số này thì chờ một nhịp rồi hỏi lại; lần kế tiếp lỗi nữa thì dừng. */
 export const SO_LAN_DOC_LOI_TOI_DA = 3;
 const LY_DO_TOI_THIEU = 5;
+/** ADR-0261 Đ3.1 — hạn của «đang chạy» ở cổng triển khai, tính từ giờ nhập: chưa có kết quả kiểm nào / lượt kiểm còn chạy. */
+const HAN_CHUA_CO_LUOT_MS = 10 * 60e3;
+const HAN_DANG_CHAY_MS = 2 * 3600e3;
 const isSha = (s) => typeof s === "string" && /^[0-9a-f]{40}$/.test(s);
 export const nhanhChoKiem = (sha) => `cho-kiem/${sha}`;
 const LENH_CHAY_LAI = (runId) => (runId ? `gh run rerun ${runId} -R ${REPO}` : `gh workflow run ${WORKFLOW} -R ${REPO} --ref <nhánh cho-kiem/…>`);
@@ -893,7 +896,7 @@ export async function dayLen({ run, ask: askGoc, isTTY, log, target, now = () =>
  * lượt xanh của bản chính trước (`goc`), rồi cập nhật bản ghi kết luận và báo bằng thông báo. Không đẩy, không sửa gì trên GitHub ngoài lần chạy lại phần đỏ.
  * Thoát 0 = xanh; 1 = đỏ / số liệu lạ / không theo dõi được (không bao giờ ghi «xanh» khi không đọc được).
  */
-export async function theoDoiKiem({ run, log, sleep = realSleep, now = () => new Date(), kho, thongBao = () => {}, sha, goc }) {
+export async function theoDoiKiem({ run, log, sleep = realSleep, now = () => new Date(), kho, thongBao = () => {}, sha, goc: gocThamSo }) {
   const kk = kho ?? khoKiemThat(run);
   const bao = (tieuDe, noiDung) => {
     log(`${tieuDe}: ${noiDung}`);
@@ -903,6 +906,12 @@ export async function theoDoiKiem({ run, log, sleep = realSleep, now = () => new
   const bg = await Promise.resolve().then(() => kk.docBanGhi(sha)).catch(() => null);
   if (!bg || bg.sha !== sha || bg.diNgay !== true) {
     bao("Tour Đảo — KHÔNG theo dõi được lượt kiểm", `không có bản ghi nhập ngay của bản ${ngan}.`);
+    return 1;
+  }
+  // Mốc so là mã lệnh nhập đã ghi vào bản ghi, KHÔNG phải tham số của người gọi (kiểm độc lập 10/12: mốc tuỳ ý cũ hơn thì «số bài không giảm» ⇒ xanh giả).
+  const goc = bg.goc;
+  if (!isSha(goc) || (gocThamSo !== undefined && gocThamSo !== goc)) {
+    bao("Tour Đảo — KHÔNG theo dõi được lượt kiểm", `mã bản chính trước đó không khớp bản ghi nhập ngay của bản ${ngan}.`);
     return 1;
   }
   const KHONG_DOC = "Tour Đảo — KHÔNG đọc được lượt kiểm của bản vừa nhập";
@@ -981,7 +990,16 @@ export async function docKetQuaKiem({ run, kho, sha, nowMs, khongConMigration = 
     if (cua.some((c) => c.head_sha !== sha)) return { ok: false, ly: "kết quả kiểm GitHub trả về thuộc commit khác.", huongDan: chayLai(banGhi.runId) };
     const doXong = cua.filter((c) => c.status === "completed" && c.conclusion !== "success" && c.conclusion !== "skipped").map((c) => c.name);
     if (doXong.length) return { ok: false, ly: `lượt kiểm của bản nhập ngay này đã ĐỎ (${doXong.join(", ")}).`, huongDan: chayLai(banGhi.runId) };
-    if (!cua.length || cua.filter((c) => c.name === VIEC_GOM).length !== 1 || cua.some((c) => c.status !== "completed")) {
+    // «Đang chạy» có hạn (kiểm độc lập 10/12): tính từ giờ nhập ghi trong bản ghi. Chưa có kết quả nào thì chỉ chờ được HAN_CHUA_CO_LUOT_MS (quy trình không
+    // chạy được / bị tắt thì không qua cổng mãi); còn chạy thì tối đa HAN_DANG_CHAY_MS (lượt kẹt). Bộ theo dõi đã ghi «do» (đang chạy lại) hay có hai việc gom
+    // ⇒ không đi tắt, xuống luồng cũ (phải xong, xanh).
+    const soGom = cua.filter((c) => c.name === VIEC_GOM).length;
+    const chuaXong = !cua.length || soGom === 0 || cua.some((c) => c.status !== "completed");
+    if (chuaXong && soGom <= 1 && banGhi.ketQua !== "do") {
+      const tuoi = nowMs - Date.parse(String(banGhi.luc ?? ""));
+      if (!Number.isFinite(tuoi) || tuoi < 0) return { ok: false, ly: "không đọc được giờ nhập trong bản ghi của bản nhập ngay này.", huongDan: ["Báo người phụ trách kỹ thuật."] };
+      if (!cua.length && tuoi > HAN_CHUA_CO_LUOT_MS) return { ok: false, ly: `bản nhập ngay này đã ${Math.round(tuoi / 60e3)} phút mà GitHub chưa có lượt kiểm nào (quy trình kiểm không chạy?).`, huongDan: [`Chạy lượt kiểm: ${LENH_CHAY_LAI(banGhi.runId)}`, "chờ xanh rồi chạy lại `npm run trien-khai`."] };
+      if (tuoi > HAN_DANG_CHAY_MS) return { ok: false, ly: `lượt kiểm của bản nhập ngay này chưa xong dù đã quá ${HAN_DANG_CHAY_MS / 3600e3} giờ từ lúc nhập.`, huongDan: chayLai(banGhi.runId) };
       return { ok: true, banGhi, dangChay: true, ketQuaText: "ĐANG CHẠY ở nền — nhập ngay, kiểm sau (ADR-0261); đỏ thì máy báo" };
     }
   }
@@ -999,6 +1017,11 @@ export async function docKetQuaKiem({ run, kho, sha, nowMs, khongConMigration = 
   if (do_.length) {
     if (!banGhi.choQua || !String(banGhi.choQua.lyDo ?? "").trim()) return { ok: false, ly: `lượt kiểm ĐỎ (${do_.join(", ")}) và chủ chưa cho qua ở \`npm run day-len\`.`, huongDan: chayLai(banGhi.runId) };
     return { ok: true, banGhi, ketQuaText: `ĐỎ (${do_.join(", ")}) — chủ cho qua ở day-len, lý do: ${banGhi.choQua.lyDo}` };
+  }
+  // ADR-0261 Đ3.3 — bản nhập ngay mà CÒN migration chờ áp: mọi phần xanh chưa đủ, phải có kết luận «xanh» của bộ theo dõi nền (nó mới là bên so số tệp /
+  // số bài với bản chính trước — việc luồng chờ xanh làm trước khi đẩy). Bộ theo dõi chưa xong hay đã chết (máy tắt) ⇒ dừng, chủ chạy lại nó.
+  if (diNgay && !khongConMigration && banGhi.ketQua !== "xanh") {
+    return { ok: false, ly: `bản nhập ngay này còn thay đổi dữ liệu chờ áp, mà bộ theo dõi nền chưa ghi kết luận xanh (chưa so số bài kiểm). Chạy: npm run theo-doi-kiem -- ${sha} ${banGhi.goc ?? "<mã bản chính trước đó>"}`, huongDan: ["Chờ thông báo «lượt kiểm XANH» rồi chạy lại `npm run trien-khai`."] };
   }
   return { ok: true, banGhi, ketQuaText: `XANH lúc ${gom[0].completed_at}${banGhi.quyTrinh ? " (có đổi quy trình kiểm — xem lý do bên dưới)" : ""}` };
 }
