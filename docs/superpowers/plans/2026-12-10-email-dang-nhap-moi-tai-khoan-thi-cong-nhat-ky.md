@@ -19,16 +19,16 @@ Gộp `claude/tour-dao-signup-redesign-bccac2` (`7b52f6b35`) vào nhánh thi cô
 
 | # | Hành vi | Bài kiểm | Trạng thái |
 |---|---|---|---|
-| 1 | Nhân viên cũ thêm email ở «Tôi», đăng nhập lại bằng email + PIN; bằng số vẫn được | | |
-| 2 | PIN sai ở bước gửi mã: không gửi thư, lượt sai tính vào chống dò PIN | | |
-| 3 | Mã gửi A, xác nhận kèm B: từ chối, cột không đổi | | |
-| 4 | Sai 5 lần hết mã; quá 10 phút từ chối; mã mới làm mã cũ hết dùng; vượt ba trần bị chặn; không khoá đăng nhập hay lớp hai | | |
-| 5 | Email của tài khoản khác: gửi trả như thường, xác nhận 409, hai cột không đổi | | |
-| 6 | Mã việc này không qua route xác nhận email lớp hai, và ngược lại | | |
-| 7 | Sai bằng email 5 lần khoá cả đăng nhập bằng số 15 phút; Mở khoá gỡ cả hai; đăng nhập đúng gỡ cả hai | | |
-| 8 | Đổi email: thư báo tới email cũ; nhật ký «đổi» không chứa địa chỉ; không bảng nào chứa mã thô hay địa chỉ thô của khoá chống dò | | |
-| 9 | Phiếu xoá dữ liệu cá nhân và lệnh xoá tài khoản làm cột về rỗng; email thêm lại được ở tài khoản khác | | |
-| 10 | npm test, typecheck, e2e, đo khung xanh; sáu phép sửa cố ý; chấm giao diện «Tôi» và Đăng nhập | | |
+| 1 | Nhân viên cũ thêm email ở «Tôi», đăng nhập lại bằng email + PIN; bằng số vẫn được | `email-dang-nhap-route.test.ts` «thêm: gửi mã…»; `dang-nhap-email.test.ts` «email đăng nhập + PIN ⇒ 200…»; e2e `email-dang-nhap` ca 1–2 | có bài, xanh (10/12) |
+| 2 | PIN sai ở bước gửi mã: không gửi thư, lượt sai tính vào chống dò PIN | `email-dang-nhap-route.test.ts` «PIN sai ở bước gửi…»; e2e ca 5 (401, không dòng mã) | có bài, xanh |
+| 3 | Mã gửi A, xác nhận kèm B: từ chối, cột không đổi | `email-dang-nhap.test.ts` «mã gửi tới A mà xác nhận kèm B…»; `email-dang-nhap-route.test.ts` cùng tên | có bài, xanh |
+| 4 | Sai 5 lần hết mã; quá 10 phút từ chối; mã mới làm mã cũ hết dùng; vượt ba trần bị chặn; không khoá đăng nhập hay lớp hai | `email-dang-nhap.test.ts` «sai 5 lần…», «quá 10 phút…», «gửi mã mới thì mã cũ hết dùng…», ba bài «trần thư…» / «trần toàn hệ thống…», «trần theo tài khoản…» | có bài, xanh |
+| 5 | Email của tài khoản khác: gửi trả như thường, xác nhận 409, hai cột không đổi | `email-dang-nhap-route.test.ts` «email đã là email đăng nhập của tài khoản khác…»; e2e ca 4 | có bài, xanh |
+| 6 | Mã việc này không qua route xác nhận email lớp hai, và ngược lại | `email-dang-nhap.test.ts` «mã của việc này không qua /api/account/mfa/email/confirm…»; `email-dang-nhap-route.test.ts` «mã của việc này không qua route xác nhận email lớp hai…» | có bài, xanh |
+| 7 | Sai bằng email 5 lần khoá cả đăng nhập bằng số 15 phút; Mở khoá gỡ cả hai; đăng nhập đúng gỡ cả hai | `dang-nhap-email.test.ts` «ADR-0259 Đ3 (thay đoạn ghim cũ)…», «…sai bằng số rồi đúng bằng số…», «…«Mở khoá» của Quản trị gỡ cả…» | có bài, xanh |
+| 8 | Đổi email: thư báo tới email cũ; nhật ký «đổi» không chứa địa chỉ; không bảng nào chứa mã thô hay địa chỉ thô của khoá chống dò | `email-dang-nhap-route.test.ts` «đổi: thư báo đi tới email CŨ…», «không lộ…»; `email-dang-nhap.test.ts` «không bảng nào chứa mã thô…»; e2e ca 3 | có bài, xanh |
+| 9 | Phiếu xoá dữ liệu cá nhân và lệnh xoá tài khoản làm cột về rỗng; email thêm lại được ở tài khoản khác | `src/email-dang-nhap-xoa.test.ts` «Xoá tài khoản…», «Thực hiện phiếu xoá dữ liệu cá nhân…» | có bài, xanh |
+| 10 | npm test, typecheck, e2e, đo khung xanh; sáu phép sửa cố ý; chấm giao diện «Tôi» và Đăng nhập | typecheck 0 lỗi; e2e `email-dang-nhap` 5/5 chạy lẻ (10/12) | CHƯA: `npm test` đủ bộ, e2e đủ bộ (có audit-invariants), đo khung, người kiểm độc lập, người chấm giao diện (Task 9) |
 
 ## D1 — Task 1 (migration) + Task 2 (auth: phát mã, kiểm mã) (10/12/2026)
 
@@ -65,7 +65,7 @@ Hoàn nguyên xong, sáu tệp bài liên quan xanh (48/48).
 
 ## Nợ, lỗi nhỏ (sửa gom trước Task 9)
 
-(chưa có)
+Đã gom và làm ở mục «Sửa gom trước Task 9» cuối tệp (khái niệm còn thiếu, «Sẽ xoá», e2e).
 
 ## B — Task 7–8 (giao diện, tài liệu) (10/12/2026)
 
@@ -133,3 +133,19 @@ Commit: Task 3 `e26cb3d06`, Task 4 `889b6e00f`, Task 5 `6503277f0`, Task 6 `5775
 | C1 | Bỏ câu gỡ email ở lô Xoá tài khoản | `email-dang-nhap-xoa.test.ts` bài 1 |
 | C2 | Bỏ câu gỡ email ở lô phiếu xoá | bài 3 |
 | C3 | Bỏ lời tiêm ở `src/index.ts` | bài 3 (503) |
+
+## Sửa gom trước Task 9 (10/12/2026)
+
+Người thi công: trợ lý con «sửa gom», cùng worktree. Commit `cc4fabf63` (chữ, «Sẽ xoá»), `cdf200767` (e2e). Báo cáo đủ: `.superpowers/sdd/2026-12-10-email-dang-nhap-moi-tai-khoan-ke-hoach/gom-report.md`.
+
+**Phán quyết (ghi lúc quyết):**
+- G1 — Bảng tham chiếu: thêm hai khái niệm `cho-chon` ngay sau «Thư mã xác nhận email đăng nhập»: «Thư báo đổi email đăng nhập» (chủ đề + thân của `thuBaoDoiEmailDangNhap`) và «Câu báo của email đăng nhập» (mọi câu máy chủ của hai route, câu 503 `erasure_unavailable` của phiếu xoá, nhãn nhật ký «Đặt email đăng nhập»; khuôn gom của ADR-0247). Sinh lại `docs/BANG-THAM-CHIEU.md`.
+- G2 — «Sẽ xoá» (ADR-0259 Đ6 a): KHÔNG thêm trường vào DTO xem trước phiếu xoá (parties không có cạnh tới staff; đọc `staff.login_email` là cạnh mới ⇒ ngoài phạm vi). Đổi chữ dòng sẵn có thành «IP, thông tin máy và email đăng nhập», giá trị «Có tài khoản, sẽ xoá» / «Không có tài khoản» (cờ `phienDangNhap` vốn nghĩa là «hồ sơ có tài khoản», nên câu đúng cả khi tài khoản chưa có email). Câu ở «Hồ sơ của tôi» thêm «email đăng nhập». Hai dòng việc tả lô xoá ở `bang-tham-chieu-viec.ts` nói thêm email đăng nhập bị gỡ. `src/shared/xoa-an-danh-hien-thi.ts` không có danh sách «Sẽ xoá» (chỉ `PHAN_GIU_LAI`, đã đúng và có bài canh) ⇒ không đổi. Không thêm phần tử, không thêm nút: `cap-nut`, `goi-trang-nhe` xanh, không nới rào nào.
+- G3 — e2e `tests/e2e/email-dang-nhap.mjs` (khai ở `danh-sach.mjs` sau "hai-lop-email"): bốn tài khoản Bán hàng dùng một lần, email ngẫu nhiên. Mã: lệnh gửi mã THẬT tạo dòng (502 vì máy e2e không người gửi; `email_hash` đã đúng nên không cần SESSION_SECRET), kịch bản UPDATE `code_hash` = SHA-256("<staffId>:<id>:<mã>") — khuôn `gieoMaEmail`. Năm ca: (1) thêm; (2) đăng xuất, đăng nhập bằng email (gõ hoa) + PIN, rồi bằng số; (3) đổi sang email thứ hai — nhật ký «thêm», «đổi», không địa chỉ, email cũ 401, email mới 200; (4) email của tài khoản khác: gửi như thường, xác nhận 409 `login_email_taken`, hai cột không đổi, không dòng nhật ký; (5) PIN sai ở gửi mã: 401 `invalid_pin`, không dòng mã.
+- G4 — Sửa chú thích `loginEmail` ở `src/shared/contracts.ts` (câu «CHỈ tài khoản do máy mở có» đã sai từ ADR-0259).
+
+**Đã kiểm:** `npm run typecheck` 0 lỗi; bảng tham chiếu + bảng từ + cấp nút + gói trang nhẹ + hồ sơ của tôi + xoá email: 77/77; 39 tệp bài quét `web/` hoặc phiếu xoá: 305/305; `kiem-phan.test.ts` 19/19; `npm run test:e2e -- email-dang-nhap` xanh (5 ca, 49 giây). Chạy lẻ theo tên nên KHÔNG có audit-invariants cuối phần — để lượt e2e đủ bộ của Task 9.
+
+**P16:** e2e mới không phải rào mới (các rào đã quan sát chặn ở D1, A, B); chưa làm phép sửa cố ý riêng cho kịch bản e2e.
+
+**Còn lại cho Task 9:** `npm test` đủ bộ, e2e đủ bộ, đo khung, người kiểm độc lập, người chấm giao diện (thêm màn xem trước phiếu xoá và mục «Yêu cầu xoá dữ liệu» ở Hồ sơ của tôi vì chữ đổi).
