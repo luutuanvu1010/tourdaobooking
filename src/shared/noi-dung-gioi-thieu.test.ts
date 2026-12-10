@@ -79,7 +79,7 @@ test("mức chiết khấu: số nguyên 1 đến 100", () => {
 });
 
 test("chặn số điện thoại và email, câu báo chỉ sang Danh bạ", () => {
-  for (const x of ["Gọi 0912 345 678", "Gọi 0912.345.678", "+84 912 345 678", "Hotline 1900 1234", "Liên hệ ban@tourdao.vn"]) {
+  for (const x of ["Gọi 0912 345 678", "Gọi 0912.345.678", "+84 912 345 678", "Hotline 1900 1234", "Liên hệ ban@tourdao.vn", "Gọi (0905) 123 456", "Gọi 0905·123·456"]) {
     const r = kiemNoiDung(sach({ moTa: x }));
     assert.equal(r.ok, false, x);
     if (!r.ok) assert.match(r.loi.moTa!, /Danh bạ/);

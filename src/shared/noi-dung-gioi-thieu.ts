@@ -63,8 +63,8 @@ export const NOI_DUNG_GOC: NoiDungGioiThieu = {
 
 const doDai = (s: string): number => [...s].length;
 const DIEU_KHIEN = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
-// Số điện thoại Việt Nam: 0… hoặc +84/84… rồi 8–10 chữ số (cho phép dấu cách, chấm, gạch giữa các số); tổng đài 1800/1900. Không bắt đầu ngay sau một chữ số (kể cả «1.000.000.000»).
-const SO_DIEN_THOAI = /(?<!\d[\s.\-]?)(?:(?:\+?84|0)(?:[\s.\-]?\d){8,10}|1[89]00(?:[\s.\-]?\d){4,6})(?![\s.\-]?\d)/;
+// Số điện thoại Việt Nam: 0… hoặc +84/84… rồi 8–10 chữ số (cho phép tối đa hai ký tự dấu cách, chấm, gạch, chấm giữa, ngoặc giữa các số); tổng đài 1800/1900. Không bắt đầu ngay sau một chữ số (kể cả «1.000.000.000»).
+const SO_DIEN_THOAI = /(?<!\d[\s.\-·()]{0,2})(?:(?:\+?84|0)(?:[\s.\-·()]{0,2}\d){8,10}|1[89]00(?:[\s.\-·()]{0,2}\d){4,6})(?![\s.\-·()]{0,2}\d)/;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 
 /** Chữ có số điện thoại hoặc email: hai thứ này sửa ở Danh bạ (hồ sơ công ty), không gõ vào chữ quảng cáo. */
