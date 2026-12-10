@@ -6501,10 +6501,56 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     trangThai: "cho-chon",
     nguonTen: "AI viết 2026-12-04 (ADR-0240 đợt giao diện), chờ chủ chọn",
   },
+  {
+    nhom: "Phiếu đăng ký đối tác",
+    manHinh: "Phiếu đăng ký đối tác › Chờ hậu kiểm › chi tiết tài khoản",
+    ten: "Đạt (hậu kiểm)",
+    thatSuLam: "Kết luận hậu kiểm «Đạt» cho tài khoản do máy mở: phải đánh dấu «Đã gọi số điện thoại» trước; cùng lô gỡ dấu chờ hậu kiểm của hồ sơ nên trả sau, «Trả lúc check-in» mở theo luật thường. Không cho dấu «Đã xác minh». Là kết luận cuối.",
+    hoiLai: "không (phải đánh dấu «Đã gọi số điện thoại» trước)",
+    hoanTac: "không: kết luận chỉ-thêm; muốn chặn lại thì ngưng ở Quản lý tài khoản",
+    duongLenh: ["/api/dang-ky/hau-kiem/:x/dat"],
+    maNhatKy: ["registration_post_review_passed"],
+    noiDat: [
+      { tep: "web/dang-ky-hang-cho.ts", chu: "Đạt" },
+    ],
+    trangThai: "cho-chon",
+    nguonTen: "ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn",
+  },
+  {
+    nhom: "Phiếu đăng ký đối tác",
+    manHinh: "Phiếu đăng ký đối tác › Chờ hậu kiểm › chi tiết tài khoản",
+    ten: "Cần bổ sung",
+    thatSuLam: "Báo đối tác do máy mở cần bổ sung các mục chọn trong danh sách đóng lý do: ghi một kết luận, gửi thư chỉ mang lời báo tới email đăng nhập, đối tác thấy thẻ trên trang chủ trỏ «Hồ sơ của tôi». Dấu chờ hậu kiểm giữ nguyên; làm được nhiều lần.",
+    hoiLai: "không (phải chọn ít nhất một mục)",
+    hoanTac: "không: kết luận chỉ-thêm; «Cần bổ sung» lại với mục khác hoặc «Đạt» khi đã đủ",
+    duongLenh: ["/api/dang-ky/hau-kiem/:x/bo-sung"],
+    maNhatKy: ["registration_post_review_supplement"],
+    noiDat: [
+      { tep: "web/dang-ky-hang-cho.ts", chu: "Cần bổ sung" },
+    ],
+    trangThai: "cho-chon",
+    nguonTen: "ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn",
+  },
+  {
+    nhom: "Phiếu đăng ký đối tác",
+    manHinh: "Phiếu đăng ký đối tác › Chờ hậu kiểm › chi tiết tài khoản",
+    ten: "Ngưng tài khoản (hậu kiểm)",
+    thatSuLam: "Kết luận hậu kiểm «Ngưng tài khoản» cho tài khoản do máy mở còn chờ: tài khoản tắt, mọi máy đăng xuất, Face ID gỡ, máy được tin thu hồi (câu ngưng của Quản lý tài khoản) trong cùng lô; dấu chờ hậu kiểm giữ nên trả sau đóng mãi. Là kết luận cuối.",
+    hoiLai: "có: «Ngưng tài khoản này? Tài khoản bị đăng xuất ngay, không đăng nhập được nữa; trả sau vẫn đóng…»",
+    hoanTac: "một phần: Quản trị kích hoạt lại ở Quản lý tài khoản; trả sau vẫn đóng, Face ID phải bật lại",
+    duongLenh: ["/api/dang-ky/hau-kiem/:x/ngung"],
+    maNhatKy: ["registration_post_review_suspended", "passkey_removed"],
+    noiDat: [
+      { tep: "web/dang-ky-hang-cho.ts", chu: "Ngưng tài khoản" },
+    ],
+    trangThai: "cho-chon",
+    nguonTen: "ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn",
+  },
 ];
 
 /** Nút máy dò là ghi dữ liệu hay nút chính nhưng không phải việc quan trọng (chỉ tải lại, chỉ ẩn khung…); mỗi mục có lý do. */
 export const BO_QUA: readonly MucBoQua[] = [
+  { tep: "web/dang-ky-hang-cho.ts", chu: "⟪x.tenHoSo⟫ / ⟪x.maPhieu⟫ / Đã báo cần bổ sung / Có phiếu tự khai đang chờ / ⟪x.tenVai⟫ / ‹…› ‹…› / ⟪thuHk(x.canBoSung?.thu ?? null)⟫", lyDo: "dòng một tài khoản trong danh sách «Chờ hậu kiểm» (ADR-0257 Đ4.1): chỉ mở khung chi tiết, không ghi gì; việc ghi nằm ở các nút trong khung" },
   { tep: "web/dang-ky-hang-cho.ts", chu: "⟪p.id⟫ / Chưa kích hoạt / ⟪nhanTrangThaiPhieu(p.trangThai)⟫ / ⟪p.tenLoai⟫ / Gửi lúc ‹…› / ⟪huyHieuThu(p.thu)⟫", lyDo: "thẻ một phiếu trong hàng chờ đăng ký: chỉ mở khung chi tiết của phiếu, không ghi gì; việc ghi nằm ở các nút trong khung (huy hiệu thư báo chỉ là chữ, thêm 2026-11-16)" },
   { tep: "web/dang-ky.ts", chu: "Đăng nhập", lyDo: "liên kết sang màn Đăng nhập sau khi đã đặt mã PIN; không ghi gì (việc đăng nhập là hàng «Đăng nhập» ở public/login.html)" },
   { tep: "web/shell.ts", chu: "⟪nho.tat⟫", lyDo: "ô chữ cái đầu ở thanh trên (điện thoại): chỉ mở menu tên tài khoản, không ghi gì; việc ghi nằm ở các mục trong menu (web/menu-tai-khoan.ts). Khung tạm từ bản nhớ không dựng nút này" },

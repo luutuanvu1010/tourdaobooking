@@ -1920,6 +1920,7 @@ export const CHU_DUNG_CHUNG: readonly ChuDungChung[] = [
 
 /** Tên nằm ở nhiều hàng việc mà không phải chữ dùng chung. Tên mới rơi vào diện này mà chưa xếp thì `npm test` đỏ. */
 export const TEN_NHIEU_HANG: readonly TenNhieuHang[] = [
+  { chu: "Đạt", loai: "cho-chu", vi: "Hai việc khác nhau cùng tên trên trang Phiếu đăng ký đối tác: kết luận một mục của phiếu chờ xác minh và kết luận hậu kiểm tài khoản do máy mở (tên do ADR-0257 Đ4.2 đặt). Chủ chọn có tách tên hay không." },
   { chu: "Thêm giấy tờ", loai: "cung-viec", vi: "Nút lưu của cùng một hộp giấy tờ, đổi chữ theo việc đang làm; tiêu đề hộp nói đang thêm, gia hạn hay sửa sai." },
   { chu: "Lưu gia hạn", loai: "cung-viec", vi: "Nút lưu của cùng một hộp giấy tờ, đổi chữ theo việc đang làm." },
   { chu: "Lưu sửa sai", loai: "cung-viec", vi: "Nút lưu của cùng một hộp giấy tờ, đổi chữ theo việc đang làm." },
