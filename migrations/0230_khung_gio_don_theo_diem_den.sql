@@ -1,6 +1,6 @@
 -- ADR-0254 (accepted 2026-12-09) Đ1.1 — khung giờ đón theo điểm đến. Module orders. CHỈ THÊM (expand): hai cột, hai trigger chèn; không dựng lại bảng, không
 -- chạm trigger cũ (ord_pickup_slot_policy_no_update / _no_delete vẫn cấm sửa, xoá ⇒ chỉ cần canh lúc CHÈN), không đụng bảng orders.
--- Số TẠM 0226 do phiên điều phối giữ lúc giao việc (bản chính dừng ở 0223); kiểm lại lúc gộp theo CLAUDE.md §10.
+-- Số 0230 (soạn là 0226; đổi lúc gộp 10/12: bản chính tới 0228, nhánh chưa gộp đăng nhập bằng email giữ 0229).
 -- destination_code: NULL (hoặc rỗng) = dòng CHUNG cho mọi điểm đến; dòng đang có (gieo 0115 và mọi dòng đã ghi) giữ NULL ⇒ vẫn là giá trị chung.
 -- use_common: 1 = điểm đến QUAY VỀ giá trị chung (Đ1.3) — dòng vẫn điền slots_json, note (máy chủ chép của dòng chung lúc ghi; máy không đọc chúng).
 -- Không gieo dòng riêng nào. Luật tra «riêng rồi chung» nằm ở mã (một hàm của orders, Đ1.2).

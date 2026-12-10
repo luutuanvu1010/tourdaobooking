@@ -32,11 +32,11 @@ const ngay = (db: DatabaseSync, ma: string | null, dungChung: number) =>
      VALUES (?, '2027-01-01', ?, ?, NULL, ?, NULL, ?, ?)`,
   ).run(`s${++n}`, `2026-12-09T04:00:00.${String(n).padStart(3, "0")}Z`, T, T, ma, dungChung);
 
-test("đúng MỘT tệp mỗi loại, sau 0223 (bản 1 điểm đến); chỉ thêm — không dựng lại bảng, không xoá trigger, không đụng bảng orders", () => {
+test("đúng MỘT tệp mỗi loại, sau 0229 (bản chính tới 0228, nhánh email giữ 0229); chỉ thêm — không dựng lại bảng, không xoá trigger, không đụng bảng orders", () => {
   assert.equal(KHUNG.length, 1, JSON.stringify(KHUNG));
   assert.equal(PHI.length, 1, JSON.stringify(PHI));
   for (const f of [...KHUNG, ...PHI]) {
-    assert.ok(f > "0223", f);
+    assert.ok(f > "0229", f);
     const s = sqlOf(f);
     assert.doesNotMatch(s, /DROP\s+(TABLE|TRIGGER|INDEX|VIEW)|_new\b|RENAME/i, f);
     assert.doesNotMatch(s, /\bON\s+orders\b|ALTER\s+TABLE\s+orders\b/i, f);
