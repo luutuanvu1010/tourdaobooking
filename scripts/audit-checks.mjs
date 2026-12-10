@@ -2319,14 +2319,14 @@ export const CHECKS = [
           AND EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = f.staff_id AND q.permission_code IN ('ADMIN', 'SUPER_ADMIN', 'ACCOUNTING', 'DATA_TRASH'))`,
     level: "fail",
   },
-  // R-STF-XOA-1 (ADR-0238 Đ2 «luật kéo theo», tiêu chí 3): tài khoản giữ «Quyền xoá» (dòng quyền mở) phải giữ ít nhất một trong Quản trị / Kế toán / Quản lý bán hàng
+  // R-STF-XOA-1 (ADR-0238 Đ2 «luật kéo theo», tiêu chí 3): tài khoản giữ «Quyền xoá» (dòng quyền mở) phải giữ ít nhất một trong Quản trị / Kế toán / Quản lý bán hàng / Nhân sự (ADR-0264 Đ3)
   // (dòng mở). Máy chủ chặn lúc gán (quyenXoaThieuGocProblem — mọi đường ghi quyền); KHÔNG có trigger (lớp CSDL dựa vào kỷ luật), kiểm này là lưới cho dữ liệu sửa tay.
   // Danh sách gốc = GOC_CUA_QUYEN_XOA của src/shared/roles.ts (bài src/audit-invariants.test.ts đối chiếu). KHÔNG lọc `active` (như R-AUT-MFA-4). Đếm theo tài khoản.
   {
     code: "R-STF-XOA-1",
-    what: "tài khoản giữ Quyền xoá có ít nhất một trong Quản trị / Kế toán / Quản lý bán hàng",
+    what: "tài khoản giữ Quyền xoá có ít nhất một trong Quản trị / Kế toán / Quản lý bán hàng / Nhân sự",
     sql: `SELECT count(DISTINCT x.staff_id) FROM v_stf_quyen_mo x WHERE x.permission_code = 'DATA_TRASH'
-          AND NOT EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = x.staff_id AND q.permission_code IN ('ADMIN', 'ACCOUNTING', 'SALES_MANAGER'))`,
+          AND NOT EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = x.staff_id AND q.permission_code IN ('ADMIN', 'ACCOUNTING', 'SALES_MANAGER', 'HR'))`,
     level: "fail",
   },
   // R-STF-XOA-2 (ADR-0240 L6, lưới sau cùng của L1): tài khoản có vai tài khoản NỘI BỘ đang mở (kể cả đang ngưng) giữ «Quyền xoá» (dòng quyền mở) khi và chỉ khi kết quả L1:
@@ -2345,7 +2345,7 @@ export const CHECKS = [
               <> (EXISTS (SELECT 1 FROM stf_permission_adjustment a WHERE a.staff_id = s.id AND a.permission_type_code = 'DATA_TRASH' AND a.direction = 'ADD' AND a.valid_to_at IS NULL)
                   OR (NOT EXISTS (SELECT 1 FROM v_stf_quyen_mo t WHERE t.staff_id = s.id AND t.permission_code = 'SUPER_ADMIN')
                       AND NOT EXISTS (SELECT 1 FROM stf_permission_adjustment b WHERE b.staff_id = s.id AND b.permission_type_code = 'DATA_TRASH' AND b.direction = 'REMOVE' AND b.valid_to_at IS NULL)
-                      AND EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = s.id AND q.permission_code IN ('ADMIN', 'ACCOUNTING', 'SALES_MANAGER')
+                      AND EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = s.id AND q.permission_code IN ('ADMIN', 'ACCOUNTING', 'SALES_MANAGER', 'HR')
                                   AND COALESCE((SELECT p.enabled FROM stf_role_grant_policy p WHERE p.root_permission_code = q.permission_code AND p.granted_permission_code = 'DATA_TRASH' ORDER BY p.valid_from_at DESC LIMIT 1), 0) = 1)))`,
     level: "fail",
   },
@@ -3118,6 +3118,29 @@ export const CHECKS = [
     mode: "rows",
     level: "fail",
     note: "ADR-0257 Đ5.2–Đ5.4: cổng máy chủ (quyetTraSau, checkinTheoBenDat) và trigger orders_cho_hau_kiem_* chặn — vi phạm là SQL chạy tay hoặc trigger bị gỡ; đối chiếu nhật ký confirmed / booker_changed của đơn nêu mã",
+  },
+  {
+    // R-DK-XOA-1 (ADR-0264 Đ2 mục 7; migration 0234): mỗi phiếu đăng ký tối đa MỘT dòng xoá đang mở. Chỉ mục duy nhất một phần dk_registration_trash_open_uq chặn lúc ghi; kiểm này là lưới
+    // cho chỉ mục bị gỡ hay dữ liệu khôi phục từ bản sao.
+    code: "R-DK-XOA-1",
+    what: "phiếu đăng ký có hơn một dòng «đã xoá» đang mở",
+    sql: `SELECT t.registration_id FROM dk_registration_trash t WHERE t.restored_at IS NULL GROUP BY t.registration_id HAVING count(*) > 1`,
+    mode: "rows",
+    level: "fail",
+    note: "ADR-0264 Đ2 mục 7: chỉ mục một phần bị gỡ hoặc SQL chạy tay — giữ dòng mở sớm nhất, đóng các dòng còn lại bằng lệnh Khôi phục có lý do; không sửa tay cột.",
+  },
+  {
+    // R-DK-XOA-2 (ADR-0264 Đ2 mục 4, 6): phiếu ĐÃ DUYỆT chưa đặt PIN đang ở Thùng rác thì tài khoản nó sinh ra cũng ở Thùng rác (lô ghép xoá cả hai; lệnh Khôi phục tài khoản riêng từ chối
+    // tài khoản của phiếu đã xoá — `khoi_phuc_qua_phieu`). Chỉ mã phiếu.
+    code: "R-DK-XOA-2",
+    what: "phiếu đăng ký đã xoá có tài khoản chưa kích hoạt mà tài khoản không ở Thùng rác",
+    sql: `SELECT r.id FROM dk_registration r
+     WHERE r.id IN (SELECT x.registration_id FROM v_dk_registration_trash x)
+       AND r.status = 'DA_DUYET' AND r.activated_at IS NULL AND r.staff_id IS NOT NULL
+       AND r.staff_id NOT IN (SELECT y.staff_id FROM v_stf_staff_trash y)`,
+    mode: "rows",
+    level: "fail",
+    note: "ADR-0264 Đ2: SQL chạy tay hoặc lô ghép hỏng — xoá tài khoản bằng lệnh Xoá tài khoản (cùng lý do) hoặc Khôi phục phiếu; không sửa tay bảng.",
   },
   // R-TIEN-1 (Hiến chương 5.1; migration 0202): mọi cột TIỀN ĐỒNG chỉ chứa số nguyên, hoặc rỗng ở cột cho rỗng. Từ 0202 cơ sở dữ liệu tự chặn lúc ghi; các câu này soi dữ liệu
   // CÓ TỪ TRƯỚC và mọi đường đi vòng (gỡ trigger, khôi phục từ bản sao). Mỗi bảng MỘT câu để dòng báo đỏ nêu luôn tên bảng và cột. Danh sách cột lấy từ scripts/cot-tien.mjs,

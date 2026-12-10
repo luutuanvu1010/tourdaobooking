@@ -1,4 +1,4 @@
-// Chữ, con số và ảnh của phần giới thiệu trên trang công khai /dang-ky (kế hoạch docs/superpowers/plans/2026-12-09-trang-gioi-thieu-doi-tac.md mục 3), cộng ba hàm thuần:
+// Chữ, con số và ảnh của phần giới thiệu (trừ mười bốn ô Quản trị hệ thống tự sửa — ADR-0262, src/shared/noi-dung-gioi-thieu.ts) trên trang công khai /dang-ky (kế hoạch docs/superpowers/plans/2026-12-09-trang-gioi-thieu-doi-tac.md mục 3), cộng ba hàm thuần:
 // số liên hệ từ hotline, thẻ «Dành cho ai» theo loại đang mở, câu «cần giấy tờ gì» theo ô đang bắt buộc. MỘT nguồn cho chữ quảng cáo: đổi chữ = sửa ở đây.
 // Thuần, chỉ nhập luật đăng ký dùng chung; chữ nút («Đăng ký ngay», «Gọi», «Nhắn Zalo»…) viết thẳng ở web/ để máy quét nút đọc được.
 import { KHOA_VAI, NHAN_O_BAT_BUOC, oBatBuoc, truongBatBuocThieu } from "./dang-ky-truong.ts";
@@ -7,24 +7,17 @@ import { oTheoVai, type DongOTep } from "./dang-ky-o-tep.ts";
 export const GIOI_THIEU = {
   moDau: {
     nhan: "Chương trình đối tác Tour Đảo",
-    tieuDe: ["Bán vé, tour đảo Nha Trang. Nhận chiết khấu ", "đến 10%", "."],
-    moTa: "Dành cho hướng dẫn viên, cộng tác viên, lễ tân khách sạn và tài xế. Đặt vé Sun World, Vinpearl, VinWonders và tour đảo cho khách ngay trên điện thoại — vé cấp tự động, chiết khấu cao nhất thị trường.",
-    diem: ["Miễn phí đăng ký", "Có vé ngay", "Đối tác toàn quốc của Vinpearl, Sun Group"],
+    // Tiêu đề, mô tả và ba điểm nổi: «Nội dung trang giới thiệu» (ADR-0262) — dữ liệu Quản trị hệ thống sửa, ở src/shared/noi-dung-gioi-thieu.ts (bản gieo) và bảng dk_intro_content.
     daCoTaiKhoan: "Đã có tài khoản?",
   },
-  conSo: [
-    { so: "2022", chu: "Năm bắt đầu hoạt động" },
-    { so: "150+ tỷ", chu: "Doanh thu mỗi năm" },
-    { so: "Đến 10%", chu: "Chiết khấu vé Sun World, Vinpearl, VinWonders" },
-    { so: "300+", chu: "Đối tác doanh nghiệp và không ngừng tăng" },
-  ],
+  // Bốn ô số: «Nội dung trang giới thiệu» (ADR-0262).
   doiTacLon: { dan: "Đối tác toàn quốc của", ten: ["Vinpearl", "Sun Group"] },
   quyenLoi: {
     nhan: "Quyền lợi đối tác",
     tieuDe: "Vì sao nên làm đối tác của Tour Đảo?",
     moTa: "Bạn tập trung giới thiệu khách. Giá tốt, vé, xe và hỗ trợ khách đã có Tour Đảo lo.",
     the: [
-      { hinh: "phanTram", noiBat: true, ten: "Chiết khấu cao nhất thị trường", moTa: "Vé Sun World, Vinpearl, VinWonders chiết khấu đến 10%, cùng hoa hồng tour hấp dẫn. Hoa hồng của từng đơn ghi rõ trên Nền tảng." },
+      { hinh: "phanTram", noiBat: true, ten: "Chiết khấu cao nhất thị trường" }, // mô tả ghép theo mức chiết khấu (ADR-0262, ghepGioiThieu)
       { hinh: "taiNghe", noiBat: false, ten: "Hỗ trợ bán và chăm sóc khách", moTa: "Văn phòng Tour Đảo tư vấn sản phẩm, giữ chỗ và hỗ trợ khách cùng bạn." },
       { hinh: "nhomNguoi", noiBat: false, ten: "Kết nối chuyên gia, hướng dẫn viên", moTa: "Hỏi nhanh chuyên viên qua hotline, Zalo. Cần hướng dẫn viên cho đoàn, nhắn văn phòng Tour Đảo sắp xếp giúp bạn." },
       { hinh: "khien", noiBat: false, ten: "Minh bạch từng đồng", moTa: "Giá, chiết khấu, tiền đã thu và công nợ của mỗi đơn đều ghi rõ, xem lại được bất cứ lúc nào." },

@@ -11,6 +11,11 @@ import { HEADER_PHAT_LAI, HEADER_VE, ketQuaDeLuu, kiemKhoa, phanLoai, thanPhatLa
 import { laMienLanGui } from "./lan-gui-mien.ts";
 import type { MocToiThieu } from "./moc-toi-thieu.ts";
 import type { LoDuyetDangKyRa, LoDuyetDangKyVao } from "./dang-ky-duyet.ts";
+/**
+ * Lô Xoá / Khôi phục TÀI KHOẢN đã dựng sẵn (chưa chạy) cho lô ghép «phiếu đăng ký đã có tài khoản» (ADR-0264 Đ2 mục 4, 6). Gốc lắp ráp dựng từ ĐÚNG hàm của accounts (`dungLoXoaTaiKhoan`,
+ * `dungLoKhoiPhucTaiKhoan`) rồi tiêm qua ctx — dang-ky không import accounts. `loi` = câu trả lời từ chối (403 / 404 / 409 / 503) trước khi ghi dòng nào.
+ */
+export type LoTaiKhoanChoPhieu = { loi: Response } | { statements: D1PreparedStatement[]; dichLoi: (e: unknown) => Promise<Response | null> };
 import type { CauCocXacNhan, ChanKhaiLai, VaoCauCoc } from "./dat-coc-kieu.ts";
 import type { KetQuaPhiSo, VaoPhiSo } from "./phi-don-so-kieu.ts";
 import type { HoiTraSau, KetQuaKiemTraSau } from "./tra-sau.ts";
@@ -259,6 +264,14 @@ export interface Ctx<A extends Access = Access> {
    * theo đúng thứ tự Đ5 (ADR-0206 Đ2, ADR-0209 Đ6). Không chạy gì; route `dang-ky` chạy MỘT `db.batch`. BẮT BUỘC (như `chuaKichHoat`): thiếu thì typecheck đỏ.
    */
   loDuyetDangKy: (v: LoDuyetDangKyVao) => Promise<LoDuyetDangKyRa>;
+  /**
+   * LÔ XOÁ / KHÔI PHỤC TÀI KHOẢN CHO PHIẾU ĐĂNG KÝ (ADR-0264 Đ2 mục 4, 6) — do gốc lắp ráp tiêm: dựng ĐÚNG lô Xoá / Khôi phục tài khoản của accounts (dang-ky không import accounts); route
+   * dang-ky đặt câu của mình vào cùng MỘT `db.batch`. BẮT BUỘC: thiếu thì typecheck đỏ.
+   */
+  loXoaTaiKhoanChoPhieu: (actor: StaffProfile, staffId: string, v: { at: string; lyDo: string | null; lyDoNhatKy: string }) => Promise<LoTaiKhoanChoPhieu>;
+  loKhoiPhucTaiKhoanChoPhieu: (actorId: string, staffId: string, v: { at: string; lyDo: string }) => Promise<LoTaiKhoanChoPhieu>;
+  /** Tài khoản do một phiếu ĐANG ở Thùng rác sinh ra (ADR-0264; bất biến R-DK-XOA-2): lệnh Khôi phục tài khoản riêng từ chối. Gốc lắp ráp tiêm (`dang-ky`). BẮT BUỘC. */
+  taiKhoanCuaPhieuDaXoa: (staffId: string) => Promise<boolean>;
   /**
    * CHÍNH SÁCH GIAO DIỆN ÁP CHO NGƯỜI GỌI (ADR-0194 đợt 1) — do gốc lắp ráp tiêm (`giao-dien.chinhSachChoNguoi`; `orders` KHÔNG import `giao-dien`, khuôn `mocToiThieu`). Hợp của mọi quyền
    * của người gọi, chỉ trường KHÁC mặc định. Không tiêm (khung thử cũ) HOẶC không đăng nhập HOẶC đọc lỗi ⇒ `[]` = hành vi hôm nay (mặc định đầy đủ — không ẩn, không bắt buộc thêm).
@@ -705,6 +718,10 @@ export interface AppOptions {
     taiKhoanChuaKichHoat: (env: Env) => Promise<Set<string>>;
     /** LÔ DUYỆT PHIẾU ĐĂNG KÝ (ADR-0207 Đ5). BẮT BUỘC: bản thật ở `src/index.ts`; thiếu thì typecheck đỏ. */
     loDuyetDangKy: (env: Env, v: LoDuyetDangKyVao) => Promise<LoDuyetDangKyRa>;
+    /** ADR-0264 Đ2: lô tài khoản cho phiếu và «tài khoản của phiếu đã xoá». BẮT BUỘC: bản thật ở `src/index.ts`. */
+    loXoaTaiKhoanChoPhieu: (env: Env, actor: StaffProfile, staffId: string, v: { at: string; lyDo: string | null; lyDoNhatKy: string }) => Promise<LoTaiKhoanChoPhieu>;
+    loKhoiPhucTaiKhoanChoPhieu: (env: Env, actorId: string, staffId: string, v: { at: string; lyDo: string }) => Promise<LoTaiKhoanChoPhieu>;
+    taiKhoanCuaPhieuDaXoa: (env: Env, staffId: string) => Promise<boolean>;
     /** CHÍNH SÁCH GIAO DIỆN (ADR-0194 đợt 1). Bản thật ở `src/index.ts` (`chinhSachChoNguoi` của giao-dien); thiếu (khung thử cũ) ⇒ `[]` — không đổi hành vi. */
     chinhSachGiaoDien?: (env: Env, actor: StaffProfile) => Promise<TruongDaGiai[]>;
     /** KHU VỰC ĐÓN ĐANG BẬT (Task 4). Bản thật ở `src/index.ts` (`vungDangBat` của locations); thiếu (khung thử cũ) ⇒ `[]`. */
@@ -1017,6 +1034,9 @@ export function createApp(opts: AppOptions) {
       hauKiemDaKetLuan: (partyId) => (typeof opts.injected.hauKiemDaKetLuan === "function" ? opts.injected.hauKiemDaKetLuan(envH, partyId) : Promise.resolve(false)),
       taiKhoanChuaKichHoat: () => opts.injected.taiKhoanChuaKichHoat(envH),
       loDuyetDangKy: (v) => opts.injected.loDuyetDangKy(envH, v),
+      loXoaTaiKhoanChoPhieu: (actor, staffId, v) => opts.injected.loXoaTaiKhoanChoPhieu(envH, actor, staffId, v),
+      loKhoiPhucTaiKhoanChoPhieu: (actorId, staffId, v) => opts.injected.loKhoiPhucTaiKhoanChoPhieu(envH, actorId, staffId, v),
+      taiKhoanCuaPhieuDaXoa: (staffId) => opts.injected.taiKhoanCuaPhieuDaXoa(envH, staffId),
       vungDon: () => (typeof opts.injected.vungDon === "function" ? opts.injected.vungDon(envH) : Promise.resolve([])),
       diemDenPhiDon: () => (typeof opts.injected.diemDenPhiDon === "function" ? opts.injected.diemDenPhiDon(envH) : Promise.resolve([])),
       chinhSachGiaoDien: async () => {

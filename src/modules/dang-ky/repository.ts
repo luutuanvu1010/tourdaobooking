@@ -5,6 +5,7 @@ import { cauDemVuongMau, gacTuDem, trongTap } from "../../shared/thung-rac-ho-so
 import type { TrangThai } from "./rules.ts";
 import type { PhanToChucMoi } from "../../shared/to-chuc.ts";
 import type { NguoiLamPhieu } from "../../shared/dang-ky-duyet.ts";
+import type { NoiDungGioiThieu } from "../../shared/noi-dung-gioi-thieu.ts";
 
 export interface ChinhSachDangKyRow {
   id: string;
@@ -62,6 +63,30 @@ const DAT_O_TEP_MOI_VAI = defineSql("dang-ky", "role_slot_all_roles_set", `INSER
 export const datOTepMoiVaiStatement = (db: D1Database, v: { phan: string; o: string; batBuoc: boolean; thuTu: number; at: string; by: string; chinhSachId: string }): D1PreparedStatement =>
   db.prepare(DAT_O_TEP_MOI_VAI).bind(crypto.randomUUID(), v.phan, v.o, v.batBuoc ? "BAT_BUOC" : "TUY_CHON", v.thuTu, v.at, v.by, v.chinhSachId);
 
+// ---- «Nội dung trang giới thiệu» (ADR-0262; migration 0232): bảng dk_intro_content CHỈ THÊM DÒNG, mười bốn ô có kiểu. Tên cột theo O_NOI_DUNG (src/shared/noi-dung-gioi-thieu.ts). ----
+export interface NoiDungGioiThieuRow {
+  id: string; title_before: string; title_after: string; description: string; highlight_1: string; highlight_2: string; highlight_3: string; discount_max_percent: number;
+  stat_1_value: string; stat_1_label: string; stat_2_value: string; stat_2_label: string; stat_3_label: string; stat_4_value: string; stat_4_label: string; valid_from_at: string;
+}
+const NOI_DUNG = defineSql("dang-ky", "intro_content_current", `SELECT id, title_before, title_after, description, highlight_1, highlight_2, highlight_3, discount_max_percent,
+  stat_1_value, stat_1_label, stat_2_value, stat_2_label, stat_3_label, stat_4_value, stat_4_label, valid_from_at FROM dk_intro_content WHERE valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1`);
+/** Bản nội dung hiệu lực tại `at`; chưa có ⇒ null. Người gọi công khai tự bắt lỗi (đọc lỗi thì trang chỉ ẩn phần giới thiệu). */
+export const noiDungHienHanh = (db: D1Database, at: string): Promise<NoiDungGioiThieuRow | null> => db.prepare(NOI_DUNG).bind(at).first<NoiDungGioiThieuRow>();
+// Khoá «có người vừa sửa»: bản người sửa đã thấy (?16) phải còn là bản MỚI NHẤT; người khác đã lưu thì 0 dòng ⇒ 409. `valid_from_at` UNIQUE là lưới cuối khi hai lệnh cùng mốc.
+const LUU_NOI_DUNG = defineSql("dang-ky", "intro_content_insert", `INSERT INTO dk_intro_content (id, title_before, title_after, description, highlight_1, highlight_2, highlight_3,
+    discount_max_percent, stat_1_value, stat_1_label, stat_2_value, stat_2_label, stat_3_label, stat_4_value, stat_4_label, valid_from_at, created_at, created_by, updated_at, updated_by)
+  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?17, ?17, ?18, ?17, ?18
+  WHERE ?16 = (SELECT e.id FROM dk_intro_content e ORDER BY e.valid_from_at DESC LIMIT 1)
+    AND ?17 > (SELECT max(e.valid_from_at) FROM dk_intro_content e)`);
+export const luuNoiDungStatement = (db: D1Database, v: { id: string; n: NoiDungGioiThieu; dangHieuLuc: string; at: string; by: string }): D1PreparedStatement =>
+  db.prepare(LUU_NOI_DUNG).bind(v.id, v.n.tieuDeTruoc, v.n.tieuDeSau, v.n.moTa, v.n.diem1, v.n.diem2, v.n.diem3, v.n.chietKhau, v.n.so1, v.n.nhan1, v.n.so2, v.n.nhan2, v.n.nhan3, v.n.so4, v.n.nhan4,
+    v.dangHieuLuc, v.at, v.by);
+/** Dòng bảng → mười bốn ô. */
+export const noiDungTuDong = (r: NoiDungGioiThieuRow): NoiDungGioiThieu => ({
+  tieuDeTruoc: r.title_before, tieuDeSau: r.title_after, moTa: r.description, diem1: r.highlight_1, diem2: r.highlight_2, diem3: r.highlight_3, chietKhau: r.discount_max_percent,
+  so1: r.stat_1_value, nhan1: r.stat_1_label, so2: r.stat_2_value, nhan2: r.stat_2_label, nhan3: r.stat_3_label, so4: r.stat_4_value, nhan4: r.stat_4_label,
+});
+
 /** Dòng chính sách hiệu lực tại `at` (ISO UTC); chưa có dòng nào ⇒ null (người gọi coi là ĐÓNG đăng ký). */
 export const chinhSachHienHanh = (db: D1Database, at: string): Promise<ChinhSachDangKyRow | null> => db.prepare(CHINH_SACH).bind(at).first<ChinhSachDangKyRow>();
 
@@ -70,7 +95,7 @@ const PHIEU_CUA_PHIEN = defineSql(
   "dang-ky",
   "registration_of_session",
   `SELECT r.id, r.status, r.role_code, r.org_role_code FROM dk_registration r JOIN dk_identity i ON i.registration_id = r.id
-   WHERE r.id = ?1 AND i.id = ?2 AND i.is_open = 1`,
+   WHERE r.id = ?1 AND i.id = ?2 AND i.is_open = 1 AND r.id NOT IN (SELECT x.registration_id FROM v_dk_registration_trash x)`,
 );
 /** Phiếu của phiên đăng ký (danh tính còn mở); không khớp ⇒ null. Hai mã vai để chọn ô tệp theo vai (ADR-0233 Đ1). */
 export const phieuCuaPhien = (db: D1Database, registrationId: string, identityId: string): Promise<{ id: string; status: string; role_code: string; org_role_code: string | null } | null> =>
@@ -137,8 +162,9 @@ const PHIEU_XET = defineSql(
   "registration_for_review",
   `SELECT id, kind, status, role_code, current_version, reason_code, match_kind, match_party_id, verified_by, verified_version, submitted_at, activated_at, created_at,
           referrer_party_id, verified_at, org_role_code, org_match_kind, org_match_party_id, invite_id, staff_id, party_id
-   FROM dk_registration WHERE id = ?1`,
+   FROM dk_registration r WHERE id = ?1 AND r.id NOT IN (SELECT x.registration_id FROM v_dk_registration_trash x)`,
 );
+/** Phiếu cho các lệnh của văn phòng; phiếu ở Thùng rác ⇒ null (ADR-0264 Đ2 mục 1: rời mọi màn hình). */
 export const phieuXet = (db: D1Database, id: string): Promise<PhieuXetRow | null> => db.prepare(PHIEU_XET).bind(id).first<PhieuXetRow>();
 
 export interface HangChoRow { id: string; status: string; role_code: string; org_role_code: string | null; current_version: number; submitted_at: string | null; created_at: string; thu: string | null }
@@ -151,11 +177,10 @@ export const TRAN_HANG_CHO = 200;
 // Phiếu TỪ CHỐI chỉ được xét khi danh tính còn email (tác nhân ẩn danh sau số ngày của chính sách ⇒ số dòng TỪ CHỐI được xét có trần tự nhiên).
 // Xếp: việc làm được ngay (CHỜ XÁC MINH, CHỜ DUYỆT) trước, rồi gửi sớm nhất trước. Chỉ mã, loại, mốc — không tên, không liên hệ.
 // ADR-0238 Phần 2 (Task 5 Bước 5): phiếu ĐÃ DUYỆT chưa kích hoạt mà tài khoản sinh ra đã ở Thùng rác (v_stf_staff_trash) KHÔNG còn là việc — «Gửi lại lời mời» trả 410, kích hoạt bị từ chối.
-const HANG_CHO = defineSql(
-  "dang-ky",
-  "queue_by_capability",
-  `SELECT id, status, role_code, org_role_code, current_version, submitted_at, created_at, thu FROM (
-     SELECT r.id, r.status, r.role_code, r.org_role_code, r.current_version, r.submitted_at, r.created_at, r.activated_at,
+// ADR-0264 Đ2: phiếu ở Thùng rác rời hàng chờ. Phần trong (`HANG_CHO_NGUON`) và điều kiện năng lực (`HANG_CHO_THEO_NANG_LUC`) dùng CHUNG cho câu «phiếu này có trên hàng chờ của người gọi
+// không» (`PHIEU_TREN_HANG_CHO`) — nút Xoá bám đúng hàng chờ (ADR-0219), không liệt kê lại trạng thái bằng tay.
+const HANG_CHO_NGUON = `SELECT id, status, role_code, org_role_code, current_version, submitted_at, created_at, thu, con_email, staff_id, activated_at, invite_id FROM (
+     SELECT r.id, r.staff_id, r.invite_id, r.status, r.role_code, r.org_role_code, r.current_version, r.submitted_at, r.created_at, r.activated_at,
             (SELECT e.command FROM dk_event e WHERE e.registration_id = r.id AND e.command GLOB 'THU_*' ORDER BY e.at DESC, e.rowid DESC LIMIT 1) AS thu,
             EXISTS (SELECT 1 FROM dk_identity i WHERE i.registration_id = r.id AND i.contact_email IS NOT NULL) AS con_email
      FROM dk_registration r
@@ -163,11 +188,17 @@ const HANG_CHO = defineSql(
        AND (r.status <> 'DA_DUYET' OR r.activated_at IS NULL)
        AND (r.status <> 'DA_DUYET' OR r.staff_id IS NULL OR r.staff_id NOT IN (SELECT x.staff_id FROM v_stf_staff_trash x))
        AND (r.status <> 'TU_CHOI' OR EXISTS (SELECT 1 FROM dk_identity t WHERE t.registration_id = r.id AND t.contact_email IS NOT NULL))
-   ) q
-   WHERE (?1 = 1 AND status IN ('CHO_XAC_MINH', 'CAN_BO_SUNG', 'CHO_DUYET'))
+       AND r.id NOT IN (SELECT x.registration_id FROM v_dk_registration_trash x)
+   ) q`;
+const HANG_CHO_THEO_NANG_LUC = `((?1 = 1 AND status IN ('CHO_XAC_MINH', 'CAN_BO_SUNG', 'CHO_DUYET'))
       OR (?2 = 1 AND (status = 'CHO_DUYET' OR status = 'DA_DUYET'))
       OR (status = 'TU_CHOI' AND con_email = 1 AND thu NOT GLOB '*_GUI'
-          AND ((?1 = 1 AND thu GLOB 'THU_TU_CHOI_[CL]*') OR (?2 = 1 AND thu GLOB 'THU_TU_CHOI_DUYET_*')))
+          AND ((?1 = 1 AND thu GLOB 'THU_TU_CHOI_[CL]*') OR (?2 = 1 AND thu GLOB 'THU_TU_CHOI_DUYET_*'))))`;
+const HANG_CHO = defineSql(
+  "dang-ky",
+  "queue_by_capability",
+  `${HANG_CHO_NGUON}
+   WHERE ${HANG_CHO_THEO_NANG_LUC}
    ORDER BY CASE WHEN status IN ('CHO_XAC_MINH', 'CHO_DUYET') THEN 0 ELSE 1 END, COALESCE(submitted_at, created_at), id LIMIT 201`,
 );
 export async function hangCho(db: D1Database, nangLuc: { xacMinh: boolean; duyet: boolean }): Promise<{ ds: HangChoRow[]; conNua: boolean }> {
@@ -442,7 +473,7 @@ const PHIEU_DE_XEM = defineSql(
   "dang-ky",
   "registration_for_registrant",
   `SELECT r.id, r.status, r.role_code, r.org_role_code, r.current_version, r.reason_code, r.submitted_at, r.expires_at, r.invite_id
-   FROM dk_registration r JOIN dk_identity i ON i.registration_id = r.id WHERE r.id = ?1 AND i.id = ?2`,
+   FROM dk_registration r JOIN dk_identity i ON i.registration_id = r.id WHERE r.id = ?1 AND i.id = ?2 AND r.id NOT IN (SELECT x.registration_id FROM v_dk_registration_trash x)`,
 );
 export const phieuDeXem = (db: D1Database, registrationId: string, identityId: string): Promise<PhieuDeXemRow | null> =>
   db.prepare(PHIEU_DE_XEM).bind(registrationId, identityId).first<PhieuDeXemRow>();
@@ -802,7 +833,7 @@ export interface PhieuKichHoatRow { id: string; status: string; current_version:
 const PHIEU_KICH_HOAT = defineSql(
   "dang-ky",
   "registration_for_activation",
-  "SELECT id, status, current_version, staff_id, activated_at, activation_deadline_at FROM dk_registration WHERE id = ?1",
+  "SELECT r.id, r.status, r.current_version, r.staff_id, r.activated_at, r.activation_deadline_at FROM dk_registration r WHERE r.id = ?1 AND r.id NOT IN (SELECT x.registration_id FROM v_dk_registration_trash x)",
 );
 export const phieuKichHoat = (db: D1Database, id: string): Promise<PhieuKichHoatRow | null> => db.prepare(PHIEU_KICH_HOAT).bind(id).first<PhieuKichHoatRow>();
 
@@ -1092,3 +1123,172 @@ const HAU_KIEM_CUA_TOI = defineSql(
 );
 export const hauKiemCuaToi = (db: D1Database, staffId: string): Promise<{ outcome: KetLuanHauKiem; reason_codes: string | null } | null> =>
   db.prepare(HAU_KIEM_CUA_TOI).bind(staffId).first<{ outcome: KetLuanHauKiem; reason_codes: string | null }>();
+
+// ---- THÙNG RÁC CỦA PHIẾU (ADR-0264 Đ2; migration 0234) ----
+// «Ở hàng chờ của người gọi» = CÙNG phần trong và điều kiện năng lực với câu hàng chờ (?1 xác minh được, ?2 duyệt được, ?3 mã phiếu). Thêm mã danh tính đang mở (nhả email khi xoá).
+export interface PhieuTrenHangChoRow { id: string; status: string; staff_id: string | null; activated_at: string | null; invite_id: string | null; danh_tinh_mo: string | null }
+const PHIEU_TREN_HANG_CHO = defineSql(
+  "dang-ky",
+  "queue_contains",
+  `SELECT id, status, staff_id, activated_at, invite_id,
+          (SELECT i.id FROM dk_identity i WHERE i.registration_id = q.id AND i.is_open = 1 LIMIT 1) AS danh_tinh_mo
+   FROM (${HANG_CHO_NGUON}) q WHERE id = ?3 AND ${HANG_CHO_THEO_NANG_LUC}`,
+);
+export const phieuTrenHangCho = (db: D1Database, id: string, nangLuc: { xacMinh: boolean; duyet: boolean }): Promise<PhieuTrenHangChoRow | null> =>
+  db.prepare(PHIEU_TREN_HANG_CHO).bind(nangLuc.xacMinh ? 1 : 0, nangLuc.duyet ? 1 : 0, id).first<PhieuTrenHangChoRow>();
+
+// Dòng Thùng rác mở của phiếu (có ⇒ «đã xoá»). Không có ⇒ null.
+const PHIEU_DA_XOA = defineSql("dang-ky", "registration_trash_open", "SELECT id, identity_id FROM dk_registration_trash WHERE registration_id = ?1 AND restored_at IS NULL");
+export const dongThungRacPhieu = (db: D1Database, id: string): Promise<{ id: string; identity_id: string | null } | null> =>
+  db.prepare(PHIEU_DA_XOA).bind(id).first<{ id: string; identity_id: string | null }>();
+
+// Chèn dấu xoá. Hai người cùng xoá ⇒ chỉ mục `dk_registration_trash_open_uq` làm CẢ lô lui (`laTrungXoaPhieu`).
+const CHEN_THUNG_RAC = defineSql(
+  "dang-ky",
+  "registration_trash_insert",
+  `INSERT INTO dk_registration_trash (id, registration_id, identity_id, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?4, ?5, ?4, ?5)`,
+);
+export const cauChenThungRacPhieu = (db: D1Database, v: { registrationId: string; identityId: string | null; at: string; by: string; lyDo: string | null }): D1PreparedStatement =>
+  db.prepare(CHEN_THUNG_RAC).bind(crypto.randomUUID(), v.registrationId, v.identityId, v.at, v.by, v.lyDo);
+export const laTrungXoaPhieu = (e: unknown): boolean => /dk_registration_trash\.registration_id|dk_registration_trash_open_uq/.test(e instanceof Error ? e.message : String(e));
+
+// Nhả email (Đ2 mục 4 — ngoại lệ có tên của ruling 18): hạ `is_open` của ĐÚNG danh tính đã đọc (trigger dk_identity_shape cho phép). Không đụng số điện thoại.
+const DONG_DANH_TINH = defineSql("dang-ky", "identity_close_on_trash", "UPDATE dk_identity SET is_open = 0, updated_at = ?2, updated_by = ?3 WHERE id = ?1 AND is_open = 1");
+export const cauDongDanhTinh = (db: D1Database, v: { identityId: string; at: string; by: string }): D1PreparedStatement => db.prepare(DONG_DANH_TINH).bind(v.identityId, v.at, v.by);
+
+// Khôi phục: câu gác ĐẦU lô «phiếu còn ở Thùng rác» (khuôn NULL-on-invalid của registration_submit_won_guard): không còn dòng mở ⇒ đặt status = NULL ⇒ ràng buộc / trigger làm CẢ lô lui
+// (`laKhongConXoa`). Còn dòng mở ⇒ WHERE sai, không chạm dòng nào. Rồi đóng dòng mở.
+const GAC_CON_XOA = defineSql(
+  "dang-ky",
+  "registration_trash_guard_open",
+  "UPDATE dk_registration SET status = NULL WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM dk_registration_trash t WHERE t.registration_id = ?1 AND t.restored_at IS NULL)",
+);
+export const cauGacConXoaPhieu = (db: D1Database, id: string): D1PreparedStatement => db.prepare(GAC_CON_XOA).bind(id);
+export const laKhongConXoa = (e: unknown): boolean => /NOT NULL constraint failed: dk_registration\.status|dk_registration_transition/.test(e instanceof Error ? e.message : String(e));
+const DONG_THUNG_RAC = defineSql(
+  "dang-ky",
+  "registration_trash_restore",
+  `UPDATE dk_registration_trash SET restored_at = ?2, restored_by = ?3, restore_reason = ?4, updated_at = ?2, updated_by = ?3 WHERE registration_id = ?1 AND restored_at IS NULL`,
+);
+export const cauDongThungRacPhieu = (db: D1Database, v: { registrationId: string; at: string; by: string; lyDo: string }): D1PreparedStatement =>
+  db.prepare(DONG_THUNG_RAC).bind(v.registrationId, v.at, v.by, v.lyDo);
+
+// Danh tính để khôi phục: email của danh tính mà lô Xoá đã đóng. `da_an_danh` = 1 khi tác nhân đã thay email bằng dấu (trigger dk_identity_shape: dấu `XOA…` không có '@') — không
+// đọc cột mốc ẩn danh (cột đó chỉ nằm trong câu ngoại lệ có tên, bài src/xoa-mot-lenh-co-ten.test.ts).
+export interface DanhTinhKhoiPhucRow { provider: string; subject: string; contact_email: string | null; da_an_danh: number }
+const DANH_TINH_CU = defineSql("dang-ky", "identity_for_restore", "SELECT provider, subject, contact_email, instr(subject, '@') = 0 AS da_an_danh FROM dk_identity WHERE id = ?1");
+export const danhTinhDeKhoiPhuc = (db: D1Database, id: string): Promise<DanhTinhKhoiPhucRow | null> => db.prepare(DANH_TINH_CU).bind(id).first<DanhTinhKhoiPhucRow>();
+// Chèn danh tính MỚI cùng email (Đ2 mục 6). Email đã có phiếu khác đang mở ⇒ chỉ mục dk_identity_open_uq ⇒ cả lô lui (`laTrungDanhTinh`).
+const CHEN_DANH_TINH = defineSql(
+  "dang-ky",
+  "identity_insert_on_restore",
+  `INSERT INTO dk_identity (id, registration_id, provider, subject, contact_email, is_open, created_at, created_by, updated_at, updated_by) VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6, ?7, ?6, ?7)`,
+);
+export const cauChenDanhTinhKhoiPhuc = (db: D1Database, v: { registrationId: string; provider: string; subject: string; contactEmail: string | null; at: string; by: string }): D1PreparedStatement =>
+  db.prepare(CHEN_DANH_TINH).bind(crypto.randomUUID(), v.registrationId, v.provider, v.subject, v.contactEmail, v.at, v.by);
+export const laTrungDanhTinh = (e: unknown): boolean => /dk_identity\.provider, dk_identity\.subject|dk_identity_open_uq/.test(e instanceof Error ? e.message : String(e));
+
+// Phiếu của Thùng rác (cả phiếu đang ở Thùng rác; khôi phục cần trạng thái, tài khoản, bốn cột hồ sơ). Chỉ đọc khi có dòng mở.
+export interface PhieuThungRacRow { id: string; status: string; staff_id: string | null; activated_at: string | null; match_party_id: string | null; referrer_party_id: string | null; org_match_party_id: string | null; party_id: string | null; identity_id: string | null }
+const PHIEU_THUNG_RAC = defineSql(
+  "dang-ky",
+  "registration_in_trash",
+  `SELECT r.id, r.status, r.staff_id, r.activated_at, r.match_party_id, r.referrer_party_id, r.org_match_party_id, r.party_id, t.identity_id
+   FROM dk_registration r JOIN dk_registration_trash t ON t.registration_id = r.id AND t.restored_at IS NULL WHERE r.id = ?1`,
+);
+export const phieuTrongThungRac = (db: D1Database, id: string): Promise<PhieuThungRacRow | null> => db.prepare(PHIEU_THUNG_RAC).bind(id).first<PhieuThungRacRow>();
+// Hồ sơ mà phiếu trỏ tới đã ở Thùng rác (Đ2 mục 6 ⇒ 409). Đọc qua view công bố của parties.
+const HO_SO_PHIEU_DA_XOA = defineSql(
+  "dang-ky",
+  "registration_parties_trashed",
+  `SELECT count(*) AS n FROM dk_registration r WHERE r.id = ?1
+     AND EXISTS (SELECT 1 FROM v_pty_party_trash x WHERE x.party_id IN (r.match_party_id, r.referrer_party_id, r.org_match_party_id))`,
+);
+export async function hoSoCuaPhieuDaXoa(db: D1Database, id: string): Promise<boolean> {
+  return ((await db.prepare(HO_SO_PHIEU_DA_XOA).bind(id).first<{ n: number }>())?.n ?? 0) > 0;
+}
+
+// Danh sách «Phiếu đăng ký» của trang Thùng rác (chỉ Quản trị hệ thống). Chỉ mã, trạng thái, vai, mốc, người xoá, lý do — không tên, không liên hệ của người đăng ký.
+export interface ThungRacPhieuRow { id: string; status: string; role_code: string; org_role_code: string | null; submitted_at: string | null; deleted_at: string; deleted_by: string; nguoi_xoa: string | null; reason: string | null; staff_id: string | null }
+const DS_THUNG_RAC = defineSql(
+  "dang-ky",
+  "registration_trash_list",
+  `SELECT r.id, r.status, r.role_code, r.org_role_code, r.submitted_at, t.deleted_at, t.deleted_by, l.label AS nguoi_xoa, t.reason, r.staff_id
+   FROM dk_registration_trash t JOIN dk_registration r ON r.id = t.registration_id LEFT JOIN v_stf_staff_label l ON l.id = t.deleted_by
+   WHERE t.restored_at IS NULL ORDER BY t.deleted_at DESC, r.id LIMIT 500`,
+);
+export async function danhSachThungRacPhieu(db: D1Database): Promise<ThungRacPhieuRow[]> {
+  return (await db.prepare(DS_THUNG_RAC).all<ThungRacPhieuRow>()).results;
+}
+// Tài khoản này do một phiếu đang ở Thùng rác sinh ra? (lệnh Khôi phục tài khoản riêng phải từ chối — khôi phục qua phiếu; bất biến R-DK-XOA-2). Gốc lắp ráp tiêm cho accounts.
+const TAI_KHOAN_CUA_PHIEU_DA_XOA = defineSql(
+  "dang-ky",
+  "account_of_trashed_registration",
+  `SELECT 1 AS co FROM dk_registration r JOIN dk_registration_trash t ON t.registration_id = r.id AND t.restored_at IS NULL WHERE r.staff_id = ?1 LIMIT 1`,
+);
+export async function taiKhoanCuaPhieuDaXoa(db: D1Database, staffId: string): Promise<boolean> {
+  return (await db.prepare(TAI_KHOAN_CUA_PHIEU_DA_XOA).bind(staffId).first<{ co: number }>()) !== null;
+}
+// Lô Xoá: câu gác ĐẦU lô «phiếu vẫn ở đúng trạng thái đã đọc và chưa ở Thùng rác» (NULL-on-invalid). Phiếu vừa được xử lý giữa lúc đọc và lúc ghi ⇒ CẢ lô lui (`laKhongConXoa` cùng dấu).
+const GAC_TRANG_THAI = defineSql(
+  "dang-ky",
+  "registration_trash_guard_status",
+  "UPDATE dk_registration SET status = NULL WHERE id = ?1 AND status IS NOT ?2",
+);
+export const cauGacTrangThaiPhieu = (db: D1Database, id: string, trangThai: string): D1PreparedStatement => db.prepare(GAC_TRANG_THAI).bind(id, trangThai);
+
+// ---- VĂN PHÒNG SỬA THAY BẢN KHAI (ADR-0264 Đ1; migration 0234 — trigger dk_submission_sua_thay) ----
+// Lô CỐ ĐỊNH: [dòng lịch sử SUA_THAY, chèn bản khai kế tiếp, (chèn phần tổ chức cùng số bản), tăng current_version, nhật ký]. Mọi câu có điều kiện NẰM TRONG câu: phiếu còn CHỜ XÁC MINH và
+// đúng số bản người sửa đang xem (?3). Thua cuộc đua ⇒ dòng lịch sử khớp 0 dòng ⇒ câu chèn cũng khớp 0 dòng (điều kiện giống hệt) ⇒ route trả 409. Trigger siết đòi dòng lịch sử cùng
+// người, cùng lúc (`at` = `created_at` của bản khai) đứng trước câu chèn.
+const SUA_THAY_SU_KIEN = defineSql(
+  "dang-ky",
+  "event_office_edit",
+  `INSERT INTO dk_event (id, registration_id, actor_kind, actor_ref, command, reason_code, at, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, r.id, 'STAFF', ?4, 'SUA_THAY', NULL, ?5, ?5, ?4, ?5, ?4 FROM dk_registration r WHERE r.id = ?2 AND r.status = 'CHO_XAC_MINH' AND r.current_version = ?3`,
+);
+export const suaThaySuKienStatement = (db: D1Database, v: { registrationId: string; phienBan: number; staffId: string; at: string }): D1PreparedStatement =>
+  db.prepare(SUA_THAY_SU_KIEN).bind(crypto.randomUUID(), v.registrationId, v.phienBan, v.staffId, v.at);
+// Bản khai mới: chứng cứ đồng ý chính sách riêng tư (policy_id, consented_at) CHÉP từ bản trước — người đăng ký đã đồng ý, văn phòng không đồng ý thay (Đ1 mục 4).
+const SUA_THAY_CHEN = defineSql(
+  "dang-ky",
+  "submission_office_edit_insert",
+  `INSERT INTO dk_submission (id, registration_id, version, family_name, middle_name, given_name, gender, birth_date, address_value, phone_value, phone_key, document_type_code, document_number, number_key,
+     license_class_code, issued_date, issued_place, expiry_date, referrer_text, policy_id, consented_at, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, r.id, r.current_version + 1, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, t.policy_id, t.consented_at, ?4, ?5, ?4, ?5
+   FROM dk_registration r JOIN dk_submission t ON t.registration_id = r.id AND t.version = r.current_version
+   WHERE r.id = ?2 AND r.status = 'CHO_XAC_MINH' AND r.current_version = ?3`,
+);
+export const suaThayChenStatement = (db: D1Database, v: { id: string; registrationId: string; phienBan: number; at: string; staffId: string; b: BanKhaiMoi }): D1PreparedStatement =>
+  db.prepare(SUA_THAY_CHEN).bind(
+    v.id, v.registrationId, v.phienBan, v.at, v.staffId, v.b.family, v.b.middle, v.b.given, v.b.gender, v.b.birthDate, v.b.address, v.b.phoneValue, v.b.phoneKey, v.b.documentType,
+    v.b.documentNumber, v.b.numberKey, v.b.licenseClass, v.b.issuedDate, v.b.issuedPlace, v.b.expiryDate, v.b.referrer,
+  );
+// Phần tổ chức cùng số bản (trigger dk_submission_org_version đòi vậy): xác nhận «được tổ chức cho phép đăng ký thay» (authority_confirmed_at) CHÉP từ bản trước — lời của người đăng ký.
+const SUA_THAY_CHEN_TO_CHUC = defineSql(
+  "dang-ky",
+  "submission_org_office_edit_insert",
+  `INSERT INTO dk_submission_org (id, registration_id, version, display_name, legal_name, tax_code, tax_key, address, invoice_email, phone_value, phone_key, gpkd_number, gpkd_key,
+     gpkd_issued_date, gpkd_issued_place, extra_type_code, extra_number, extra_key, extra_issued_date, extra_issued_place, extra_expiry_date, authority_confirmed_at,
+     created_at, created_by, updated_at, updated_by)
+   SELECT ?1, s.registration_id, s.version, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, o.authority_confirmed_at, ?3, ?4, ?3, ?4
+   FROM dk_submission s JOIN dk_registration r ON r.id = s.registration_id
+     JOIN dk_submission_org o ON o.registration_id = r.id AND o.version = r.current_version
+   WHERE s.id = ?2 AND s.version = r.current_version + 1`,
+);
+export const suaThayChenToChucStatement = (db: D1Database, v: { id: string; submissionId: string; at: string; staffId: string; t: PhanToChucMoi }): D1PreparedStatement =>
+  db.prepare(SUA_THAY_CHEN_TO_CHUC).bind(
+    v.id, v.submissionId, v.at, v.staffId, v.t.displayName, v.t.legalName, v.t.taxCode, v.t.taxKey, v.t.address, v.t.invoiceEmail, v.t.phoneValue, v.t.phoneKey, v.t.gpkdNumber, v.t.gpkdKey,
+    v.t.gpkdIssuedDate, v.t.gpkdIssuedPlace, v.t.extraTypeCode, v.t.extraNumber, v.t.extraKey, v.t.extraIssuedDate, v.t.extraIssuedPlace, v.t.extraExpiryDate,
+  );
+// Tăng số bản: phiếu VẪN Chờ xác minh (Đ1 mục 4) — chỉ khi bản khai mã ?2 vừa chèn là bản kế tiếp.
+const SUA_THAY_TIEN = defineSql(
+  "dang-ky",
+  "registration_office_edit_advance",
+  `UPDATE dk_registration SET current_version = current_version + 1, updated_at = ?3, updated_by = ?4
+   WHERE id = ?1 AND status = 'CHO_XAC_MINH'
+     AND EXISTS (SELECT 1 FROM dk_submission s WHERE s.id = ?2 AND s.registration_id = dk_registration.id AND s.version = dk_registration.current_version + 1)`,
+);
+export const suaThayTienStatement = (db: D1Database, v: { registrationId: string; submissionId: string; at: string; staffId: string }): D1PreparedStatement =>
+  db.prepare(SUA_THAY_TIEN).bind(v.registrationId, v.submissionId, v.at, v.staffId);

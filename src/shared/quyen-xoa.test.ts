@@ -90,7 +90,7 @@ test("tài khoản: không có «Quyền xoá» → khong_co_quyen_xoa; vai khô
   for (const ten of ["Kế toán", "Quản lý bán hàng"]) assert.deepEqual(quyenXoaTaiKhoan(ai("x", ...VAI[ten], "DATA_TRASH"), tk("SALES")), { duoc: false, ma: "ngoai_pham_vi" }, ten);
 });
 
-test("tài khoản: Quản trị / Nhân sự / Toàn quyền có «Quyền xoá» xoá được tài khoản bán hàng thường; Nhân sự hôm nay có account.edit nên qua ô (ii) (ADR nói Nhân sự «không nhận được mã xoá»: luật cấp mã GOC_CUA_QUYEN_XOA chặn ở khâu cấp, không ở hàm này)", () => {
+test("tài khoản: Quản trị / Nhân sự / Toàn quyền có «Quyền xoá» xoá được tài khoản bán hàng thường; Nhân sự có account.edit nên qua ô (ii) (ADR-0264 Đ3: Nhân sự nay nhận được mã xoá — gốc thứ tư của GOC_CUA_QUYEN_XOA; đảo ADR-0238 Đ3)", () => {
   for (const ten of ["Quản trị", "Toàn quyền"]) assert.deepEqual(quyenXoaTaiKhoan(ai("x", ...VAI[ten], "DATA_TRASH"), tk("SALES")), { duoc: true }, ten);
   const nhanSu = quyenXoaTaiKhoan(ai("x", "HR", "DATA_TRASH"), tk("SALES"));
   assert.deepEqual(nhanSu, { duoc: true });

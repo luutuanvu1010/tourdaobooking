@@ -8,6 +8,7 @@ import { loaiCoThe, type LoaiCoThe } from "./vai.ts";
 import { chinhSachHienHanh, chinhSachRiengTuHienHanh, datOTepMoiVaiStatement, doiChinhSachStatement, dongOTepHieuLuc, type ChinhSachDangKyRow } from "./repository.ts";
 import { NHAN_O_BAT_BUOC, O_CHON_BAT_BUOC, TEP_CHON_BAT_BUOC, docOBatBuoc } from "../../shared/dang-ky-truong.ts";
 import { nhanOTep, phanCuaO, type DongOTep } from "../../shared/dang-ky-o-tep.ts";
+import { banNoiDung, type BanNoiDungDto } from "./noi-dung-route.ts";
 
 export const CAM_CHINH_SACH = () => error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được chính sách đăng ký.");
 const DA_DOI = () => error(409, "stale", "Chính sách đăng ký vừa được người khác đổi. Hãy tải lại rồi làm lại.");
@@ -18,7 +19,7 @@ const dsLoai = (s: string): string[] => s.split(",").map((x) => x.trim()).filter
 /** Dòng «mọi vai» đang hiệu lực của một ô ảnh Quản trị hệ thống chọn (ADR-0255 Đ3). */
 const dongMoiVai = (dong: readonly DongOTep[], o: string): DongOTep | undefined => dong.find((d) => d.vai === "" && d.o === o && d.phan === phanCuaO(o));
 
-function dto(cs: ChinhSachDangKyRow | null, coRiengTu: boolean, coThe: readonly LoaiCoThe[], oTep: readonly DongOTep[]) {
+function dto(cs: ChinhSachDangKyRow | null, coRiengTu: boolean, coThe: readonly LoaiCoThe[], oTep: readonly DongOTep[], noiDung: BanNoiDungDto | null) {
   return {
     id: cs?.id ?? null,
     nhanDangKy: cs?.registration_open === 1,
@@ -31,6 +32,8 @@ function dto(cs: ChinhSachDangKyRow | null, coRiengTu: boolean, coThe: readonly 
     tepBatBuoc: TEP_CHON_BAT_BUOC.filter((o) => dongMoiVai(oTep, o)?.cach === "BAT_BUOC"),
     /** ADR-0257 Đ7: công tắc «Mở tài khoản ngay» (gieo tắt). */
     moTaiKhoanNgay: cs?.auto_open === 1,
+    /** ADR-0262: bản «Nội dung trang giới thiệu» đang hiệu lực (mã bản cho khoá «có người vừa sửa»); lưu qua POST /api/dang-ky/noi-dung-gioi-thieu. */
+    noiDungGioiThieu: noiDung,
   };
 }
 
@@ -66,8 +69,8 @@ export function kiemThanChinhSach(raw: Record<string, unknown> | null, coThe: re
 // ---- GET /api/dang-ky/chinh-sach ----
 export async function xemChinhSach({ env }: Ctx<"accounts">): Promise<Response> {
   const at = new Date().toISOString();
-  const [cs, rt, coThe, oTep] = await Promise.all([chinhSachHienHanh(env.DB, at), chinhSachRiengTuHienHanh(env.DB), loaiCoThe(env.DB), dongOTepHieuLuc(env.DB, at)]);
-  return json(dto(cs, rt !== null, coThe, oTep));
+  const [cs, rt, coThe, oTep, nd] = await Promise.all([chinhSachHienHanh(env.DB, at), chinhSachRiengTuHienHanh(env.DB), loaiCoThe(env.DB), dongOTepHieuLuc(env.DB, at), banNoiDung(env.DB, at)]);
+  return json(dto(cs, rt !== null, coThe, oTep, nd));
 }
 
 // ---- POST /api/dang-ky/chinh-sach ----
@@ -113,6 +116,6 @@ export async function doiChinhSach(
     return DA_DOI();
   }
   const sau = new Date().toISOString();
-  const [moi, rt2, coThe2, oTep2] = await Promise.all([chinhSachHienHanh(env.DB, sau), chinhSachRiengTuHienHanh(env.DB), loaiCoThe(env.DB), dongOTepHieuLuc(env.DB, sau)]);
-  return json(dto(moi, rt2 !== null, coThe2, oTep2));
+  const [moi, rt2, coThe2, oTep2, nd2] = await Promise.all([chinhSachHienHanh(env.DB, sau), chinhSachRiengTuHienHanh(env.DB), loaiCoThe(env.DB), dongOTepHieuLuc(env.DB, sau), banNoiDung(env.DB, sau)]);
+  return json(dto(moi, rt2 !== null, coThe2, oTep2, nd2));
 }

@@ -229,7 +229,7 @@ test("ADR-0238 Đ2: hai hàng «Xoá» (data.trash) và «Khôi phục» (data.r
   assert.deepEqual(MATRIX["data.trash"], { ...none, SUPER_ADMIN: "any", DATA_TRASH: "any" });
   assert.deepEqual(MATRIX["data.restore"], { ...none, SUPER_ADMIN: "any" });
   // Quản trị / Kế toán / Quản lý bán hàng KHÔNG có mã thì không xoá; có mã thì xoá được (ô thứ hai — phạm vi loại bản ghi — do quyenXoaDon hỏi); không ai ngoài Toàn quyền khôi phục.
-  for (const p of ["ADMIN", "ACCOUNTING", "SALES_MANAGER"] as const) {
+  for (const p of ["ADMIN", "ACCOUNTING", "SALES_MANAGER", "HR"] as const) {
     assert.equal(can({ id: "u", permissions: [p] }, "data.trash"), false, p);
     assert.equal(can({ id: "u", permissions: [p, "DATA_TRASH"] }, "data.trash"), true, `${p} + Quyền xoá`);
     assert.equal(can({ id: "u", permissions: [p, "DATA_TRASH"] }, "data.restore"), false, `${p} + Quyền xoá không khôi phục`);

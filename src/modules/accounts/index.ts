@@ -31,6 +31,7 @@ import type {
   PhienCuAnDanhKetQua, PhienCuAnDanhResponse,
   SessionPolicyResponse, SessionPolicyRowDto, SessionPolicySaveResponse, ThanhDuoiResponse, StaffAccountDto, StaffListResponse, QuyenXoaTheoVaiDong, QuyenXoaTheoVaiRequest, QuyenXoaTheoVaiResponse, QuyenXoaTheoVaiSo, QuyenXoaTheoVaiXemTruoc, StaffResponse, StaffRolesResponse, StaffSessionListResponse, StaffWithPinResponse, TaoTaiKhoanResponse,
 } from "../../shared/contracts";
+import type { StaffProfile } from "../../shared/contracts";
 import { toBase64Url } from "../../shared/encoding";
 import { UUID_RE, error, json, readJson } from "../../shared/http";
 import { PARTY_ID_RE } from "../../shared/party-id";
@@ -50,7 +51,7 @@ import { vnDateTimeText, vnToday } from "../../shared/vn-date";
 import { DAU_CHAN_QUYEN_XOA, loaiChanQuyenXoa, tinhDoiCongTac, type TaiKhoanCongTac } from "../../shared/quyen-xoa-theo-vai";
 import { GOC_QUYEN_XOA_THU_TU, effectivePermissions, type ChinhSachQuyenXoa, type GocQuyenXoa } from "../../shared/roles";
 import { cauConNoTraSau } from "../../shared/tra-sau";
-import { thungRacTaiKhoanRoutes } from "./thung-rac-route";
+import { dungLoKhoiPhucTaiKhoan, dungLoXoaTaiKhoan, thungRacTaiKhoanRoutes, type NguonXoaTaiKhoan } from "./thung-rac-route";
 
 const isUniqueViolation = (e: unknown) => e instanceof Error && /UNIQUE constraint failed: staff\.phone/.test(e.message);
 // A-1: trùng khoá passkey là một ràng buộc UNIQUE KHÁC (aut_passkey.credential_id) — isUniqueViolation ở trên KHÔNG khớp, nên phải kiểm riêng.
@@ -374,6 +375,17 @@ async function lapKeHoachCongTac(db: D1Database, goc: GocQuyenXoa, bat: boolean,
 /** Route "staff" luôn có mã phiên (router đọc từ sổ phiên — ADR-0075); thiếu là bất thường → coi như chưa đăng nhập, không cấp lại cookie. */
 const NO_SESSION = () => error(401, "unauthenticated", "Chưa đăng nhập hoặc đã hết hạn đăng nhập.");
 
+/**
+ * ADR-0264 Đ2 mục 4, 6: gốc lắp ráp ghép lô «xoá / khôi phục phiếu đăng ký đã có tài khoản» từ ĐÚNG lô Xoá / Khôi phục tài khoản (dang-ky không import accounts). Hai hàm của tệp
+ * này (`haiLopSauDoiQuyen`, `loiChotQuyenXoa`) đi kèm như ở route khôi phục.
+ */
+export const dungLoXoaTaiKhoanChoGoc = (db: D1Database, nguon: NguonXoaTaiKhoan, actor: StaffProfile, id: string, v: { at: string; lyDo: string | null; lyDoNhatKy: string }) =>
+  dungLoXoaTaiKhoan(db, nguon, actor, id, v);
+export const dungLoKhoiPhucTaiKhoanChoGoc = (
+  db: D1Database, cauHoSoRa: (partyId: string, v: { at: string; by: string; lyDo: string }) => D1PreparedStatement | null, actorId: string, id: string, v: { at: string; lyDo: string },
+) => dungLoKhoiPhucTaiKhoan(db, { haiLopSauDoiQuyen, loiChotQuyenXoa }, cauHoSoRa, actorId, id, v);
+export type { NguonXoaTaiKhoan };
+
 export const accountsModule: AppModule = {
   name: "accounts",
   routes: [
@@ -662,7 +674,7 @@ export const accountsModule: AppModule = {
       const chuaKH = await taiKhoanChuaKichHoat();
       const coLienKet = await hoSoCoLienKetToChuc(env.DB, staff.map((s) => s.partyId)); // ADR-0213: tài khoản chỉ làm cho tổ chức (không vai riêng) không bị báo «chưa gán vai trò»
       const seesHidden = can(admin, "admin.manage.superadmin"); // ADR-0042: Toàn quyền là vai ẩn với người khác
-      const [csQuyenXoa, capRieng] = await Promise.all([docChinhSachQuyenXoa(env.DB), docNguoiCapRiengQuyenXoa(env.DB)]); // ADR-0240: ba công tắc + người có dòng «Cộng thêm» «Quyền xoá»
+      const [csQuyenXoa, capRieng] = await Promise.all([docChinhSachQuyenXoa(env.DB), docNguoiCapRiengQuyenXoa(env.DB)]); // ADR-0240: bốn công tắc (ADR-0264 Đ3) + người có dòng «Cộng thêm» «Quyền xoá»
       const nguonTheoId = nguonQuyenXoaTheoId(staff, roles, csQuyenXoa.chinhSach, capRieng); // tính trên quyền THẬT, trước khi che Toàn quyền
       // ADR-0090 đ2: cờ theo dòng tính trên quyền THẬT (trước khi che Toàn quyền thành Quản trị). Kế hoạch Task 6: nhãn hai lớp + cờ "tắt lớp hai được" cũng vậy.
       return json({

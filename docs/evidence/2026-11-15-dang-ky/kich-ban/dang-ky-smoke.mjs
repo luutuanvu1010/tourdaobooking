@@ -124,7 +124,8 @@ try {
     await b.step(`${hau}-0b`, `${hau}: Toàn quyền — khối «Nhận đăng ký mới» ${hau === "390" ? "bật công tắc (các vai đã chọn sẵn), Lưu ⇒ dòng chính sách mới đang nhận" : "đang Bật sau lần lưu ở khổ 390"}${axeNote()}`, async () => {
       await p.waitFor(`!!document.querySelector('#dk-cs-luu')`, "khối Nhận đăng ký mới", 15000);
       // Sửa 18/11 (ADR-0219): trước đây ghim 4 — đỏ sẵn từ khi danh sách vai đăng ký được thành dữ liệu (ADR-0212 Đ1, nay 6 trên bản gieo). Ghim theo chính dữ liệu gieo.
-      const soVai = env.sql(`SELECT count(*) AS n FROM pty_role_type WHERE active = 1 AND (role_group = 'EXTERNAL' OR is_partner_label = 1)`)[0].n;
+      // Sửa 10/12/2026: câu SQL tự đếm lệch luật thật (bản gieo nay 7 dòng, máy chủ trả 6 — luật nằm ở `vaiDangKyDuoc`). Đếm theo chính danh sách máy chủ trả cho khối này.
+      const soVai = await p.ev(`fetch('/api/dang-ky/chinh-sach').then((r) => r.json()).then((d) => d.loaiCoThe.length)`);
       assert.equal(await p.ev(`document.querySelectorAll('input[name=dk-cs-loai]').length`), soVai, "đúng số vai đăng ký được của bản gieo");
       if (hau === "390") {
         assert.equal(await p.ev(`document.querySelector('#dk-cs-tat').checked`), true, "bản gieo: Tắt");
@@ -189,6 +190,23 @@ try {
       assert.equal(await p.ev(noOverflowX), true);
       await chup(p, `05-trang-thai-cho-xac-minh-${hau}`, khung);
       await axe(p, `trạng thái chờ xác minh ${hau}`);
+      // «Đăng xuất» khỏi phiếu (chủ dự án 10/12/2026): về bước email, báo đã đăng xuất; tải lại vẫn ở bước email (cookie đã xoá); phiếu giữ nguyên trạng thái.
+      assert.equal(await p.ev(`document.querySelector('#dk-thoat')?.innerText`), "Đăng xuất");
+      await bam(p, "#dk-thoat");
+      await p.waitFor(`!!document.querySelector('#dk-email') && /Đã đăng xuất khỏi phiếu này/.test(document.body.innerText)`, "về bước email sau Đăng xuất", 15000);
+      assert.equal(await p.ev(noOverflowX), true);
+      await chup(p, `05b-da-dang-xuat-${hau}`, khung);
+      await axe(p, `đã đăng xuất khỏi phiếu ${hau}`);
+      await p.ev(`location.reload(), true`);
+      await p.waitFor(`!!document.querySelector('#dk-email') && !document.querySelector('#dk-trang-thai')`, "tải lại vẫn ở bước email", 15000);
+      // Vào lại bằng email + mã ⇒ đúng phiếu cũ, vẫn «Đang chờ xác minh» (bước 4 dựa vào cookie đăng ký này).
+      await go(p, "#dk-email", email);
+      await guiMa(p, "#dk-gui-ma");
+      await p.waitFor(`!!document.querySelector('#dk-ma')`, "bước nhập mã (vào lại)", 15000);
+      await gieoMa(email, "315275");
+      await go(p, "#dk-ma", "315275");
+      await bam(p, "#dk-xac-nhan-ma");
+      await p.waitFor(`(document.querySelector('#dk-nhan-trang-thai')?.innerText ?? '') === 'Đang chờ xác minh'`, "vào lại đúng phiếu cũ", 15000);
     });
     p.close();
     const phieu = env.sql(`SELECT registration_id AS id FROM dk_identity WHERE subject = '${email}'`)[0]?.id;

@@ -84,6 +84,18 @@ r = await nguoiDangKy("POST", "/api/dang-ky/xac-nhan", { email: EMAIL, ma: "4829
 assert.notEqual(r.status, 200, "mã đã dùng không vào lại được");
 r = await nguoiDangKy("PUT", "/api/dang-ky/phieu", { loai: VAI });
 assert.equal(r.status, 200, than(r));
+// «Đăng xuất» khỏi phiếu (chủ dự án 10/12/2026): máy chủ trả cookie rỗng Max-Age=0 (trình duyệt xoá cookie); phiếu giữ nguyên. Gọi thẳng `call` để `dk` không bị thay bằng cookie rỗng.
+{
+  const truoc = (await nguoiDangKy("GET", "/api/dang-ky/phieu")).body;
+  const t = await call(dk, "POST", "/api/dang-ky/phien/thoat", {}, IP);
+  assert.equal(t.status, 200, than(t));
+  assert.equal(t.cookie, `${DK_COOKIE}=`, "đăng xuất xoá cookie đăng ký");
+  assert.match(t.headers.get("set-cookie") ?? "", /Max-Age=0/);
+  assert.equal((await call(null, "GET", "/api/dang-ky/phieu", undefined, IP)).status, 401, "không cookie ⇒ không vào phiếu");
+  const sau = (await nguoiDangKy("GET", "/api/dang-ky/phieu")).body;
+  assert.equal(sau.trangThai, truoc.trangThai, "đăng xuất không đổi phiếu");
+  assert.equal(sau.loai?.ma, truoc.loai?.ma, "đăng xuất không đổi vai đã lưu");
+}
 for (const o of ["CCCD_MAT_TRUOC", "CCCD_MAT_SAU"]) {
   r = await nguoiDangKy("POST", "/api/dang-ky/phieu/tep", { o, noiDung: PNG });
   assert.equal(r.status, 200, than(r));
@@ -232,10 +244,10 @@ r = await call(TOAN_QUYEN, "POST", "/api/dang-ky/chinh-sach", { nhanDangKy: true
 assert.equal(r.status, 200, than(r));
 console.log("✓ 6e. Ca trùng số ⇒ phiếu thường Chờ xác minh, không tài khoản mới; tắt lại «Mở tài khoản ngay»");
 
-// 7. Chín kiểm R-DK-* (cùng câu SQL, cùng hàm đếm với scripts/audit-invariants.mjs) trên D1 của nhóm ⇒ 0. Không chạy cả bộ --strict ở đây: chạy lẻ thì run.mjs bỏ audit cuối,
+// 7. Mười một kiểm R-DK-* (cùng câu SQL, cùng hàm đếm với scripts/audit-invariants.mjs) trên D1 của nhóm ⇒ 0. Không chạy cả bộ --strict ở đây: chạy lẻ thì run.mjs bỏ audit cuối,
 //    chạy đủ bộ thì dữ liệu kiểu cũ của kịch bản khác chỉ được ngưng ngay trước audit cuối (K12) — kiểm cả bộ giữa chừng sẽ đỏ giả.
 const DK = CHECKS.filter((c) => c.code.startsWith("R-DK-"));
-assert.equal(DK.length, 9, "đủ chín kiểm R-DK-1 … R-DK-9 (mốc A thêm R-DK-6, 7, 8; ADR-0257 thêm R-DK-9)");
+assert.equal(DK.length, 11, "đủ mười một kiểm R-DK-1 … R-DK-9 và R-DK-XOA-1, 2 (mốc A thêm R-DK-6, 7, 8; ADR-0257 thêm R-DK-9; ADR-0264 Đ2 thêm R-DK-XOA-1, 2)");
 for (const c of DK) {
   const n = demViPham(c, await sqlRows(c.sql.replace(/\s+/g, " ").trim()));
   assert.equal(n, 0, `${c.code}: ${c.what}`);

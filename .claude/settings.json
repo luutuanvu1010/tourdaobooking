@@ -31,6 +31,10 @@
       "Bash(npm run len-demo *)",
       "Bash(node scripts/len-demo.mjs)",
       "Bash(node scripts/len-demo.mjs *)",
+      "Bash(npm run theo-doi-kiem)",
+      "Bash(npm run theo-doi-kiem *)",
+      "Bash(node scripts/theo-doi-kiem.mjs)",
+      "Bash(node scripts/theo-doi-kiem.mjs *)",
       "mcp__terminal__run_in_terminal"
     ],
     "ask": [

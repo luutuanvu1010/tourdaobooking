@@ -183,6 +183,7 @@ export const MIEN_GHI_CAU_HINH = {
 export const CHUA_GAN_CONG_CAU_HINH = {};
 
 export const KHONG_CHAM_CAU_HINH = {
+  "POST /api/dang-ky/noi-dung-gioi-thieu": NOI_BO, // ADR-0262: chữ quảng cáo của trang /dang-ky (bảng dk_intro_content) — không nhận, không chọn mã cấu hình bán hàng nào
   "POST /api/locations/:id/khoi-phuc": XOA_VAN_HANH,
   "POST /api/locations/:id/xoa": XOA_VAN_HANH,
   "POST /api/parties/:id/documents/:did/khoi-phuc": XOA_VAN_HANH,
@@ -197,6 +198,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/dang-ky/phieu/rut": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/tep": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/xac-nhan": DANG_KY_CUA_TOI,
+  "POST /api/dang-ky/phien/thoat": DANG_KY_CUA_TOI, // đăng xuất khỏi phiếu đăng ký: chỉ xoá cookie
   "POST /api/dang-ky/hau-kiem/:id/bo-sung": HAU_KIEM, // ADR-0257 Đ4.2
   "POST /api/dang-ky/hau-kiem/:id/dat": HAU_KIEM,
   "POST /api/dang-ky/hau-kiem/:id/ngung": HAU_KIEM,
@@ -207,6 +209,9 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/dang-ky/phieu/:id/ket-luan": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/tra-ve-xac-minh": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/tu-choi": DANG_KY_VAN_PHONG,
+  "POST /api/dang-ky/phieu/:id/sua-thay": DANG_KY_VAN_PHONG, // ADR-0264 Đ1: sửa thay bản khai — không nhận mã vai trò / cấu hình bán hàng (vai không sửa thay được)
+  "POST /api/dang-ky/phieu/:id/xoa": DANG_KY_VAN_PHONG, // ADR-0264 Đ2: Xoá phiếu ở hàng chờ — không nhận mã vai trò / cấu hình bán hàng
+  "POST /api/dang-ky/phieu/:id/khoi-phuc": DANG_KY_VAN_PHONG, // ADR-0264 Đ2: Khôi phục phiếu — không nhận mã vai trò / cấu hình bán hàng
   "POST /api/dang-ky/phieu/:id/tu-choi-duyet": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/xem-so": DANG_KY_VAN_PHONG,
   "POST /api/anh-ban-giao/anh/:anhId/an": DIEU_PHOI,

@@ -1,7 +1,7 @@
 // Khối «Quyền xoá theo vai trò» của trang Quản lý tài khoản (ADR-0240 Đ4, đặc tả 2026-12-03 mục 2.1). Chỉ Toàn quyền thấy (người gọi truyền `duocDoi`); máy chủ kiểm lại ở mọi route.
-// Ba dòng (Quản trị, Kế toán, Quản lý bán hàng): công tắc, số người có quyền nhờ vai trò, người đổi và lúc đổi gần nhất. Gạt công tắc → `GET …/xem-truoc` → hộp xác nhận nêu các con số →
+// Bốn dòng (Quản trị, Kế toán, Quản lý bán hàng, Nhân sự — ADR-0264 Đ3): công tắc, số người có quyền nhờ vai trò, người đổi và lúc đổi gần nhất. Gạt công tắc → `GET …/xem-truoc` → hộp xác nhận nêu các con số →
 // chỉ khi bấm xác nhận mới `PUT …/quyen-xoa-theo-vai` (kèm đúng các con số đã xem). 409 `xem_truoc_da_doi` / `chinh_sach_da_doi`: báo và tải lại, không dòng nào đổi.
-// Dưới ba dòng: «Người giữ Quyền xoá» (chuyển từ trang «Dữ liệu đã xoá»), mỗi người ghi nguồn «theo vai trò» hoặc «cấp riêng», nút «Sửa» mở màn sửa tài khoản có sẵn. Không innerHTML.
+// Dưới bốn dòng: «Người giữ Quyền xoá» (chuyển từ trang «Dữ liệu đã xoá»), mỗi người ghi nguồn «theo vai trò» hoặc «cấp riêng», nút «Sửa» mở màn sửa tài khoản có sẵn. Không innerHTML.
 import { ApiError, api, type Api } from "./api";
 import { PERMISSION_LABEL, type PermissionCode } from "../src/shared/permissions";
 import { moBangTruot } from "./bang-truot";

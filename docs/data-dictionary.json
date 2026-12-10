@@ -1422,6 +1422,12 @@
       "note": "auto_open (ADR-0257 Đ7; migration 0228) = công tắc «Mở tài khoản ngay» (0/1, gieo 0 = TẮT; chỉ Toàn quyền đổi): bật thì tác nhân TU_MO_TAI_KHOAN mở tài khoản ngay trong lời gọi gửi phiếu cho phiếu đủ điều kiện; câu chốt dk_decision_guard đọc cột này ở dòng hiệu lực. Mọi câu chèn dòng chính sách mới phải chép cột này (thiếu ⇒ về 0, hướng an toàn). form_required_fields (ADR-0255; migration 0218) = mã các ô Quản trị hệ thống đặt «Bắt buộc» trên phiếu, cách nhau dấu phẩy (mã kiểm ở src/shared/dang-ky-truong.ts O_CHON_BAT_BUOC; mặc định vai, ngày sinh, số căn cước). chính sách đăng ký (ADR-0206 Đ3; migration 0170), CHỈ-THÊM, dòng hiệu lực = valid_from_at lớn nhất ≤ lúc xét; gieo một dòng ĐÓNG (registration_open = 0). Con số lấy từ PHU-LUC đợt 1; anonymize_days là thời gian giữ dữ liệu cá nhân của người lạ; activation_grace_days (gieo 30, phán quyết điều phối đợt 1 Task 9 — chủ xác nhận sau) là ân hạn SAU hạn đặt PIN: trong khoảng này Nhân sự còn gửi lại lời mời, qua rồi tác nhân dọn phiếu ẩn danh danh tính"
     },
     {
+      "name": "dk_intro_content",
+      "module": "dang-ky",
+      "kind": "table",
+      "note": "«Nội dung trang giới thiệu» (ADR-0262; migration 0232): mười bốn ô chữ và con số của trang công khai /dang-ky do Quản trị hệ thống tự sửa (ô registration.policy.write), CHỈ-THÊM (trigger dk_intro_content_no_update / no_delete). Dòng hiệu lực = valid_from_at lớn nhất ≤ lúc xét; dòng gieo gieo-0232 = chữ đang chạy trước ADR-0262, created_by NULL. Mỗi ô một cột có kiểu, CHECK trần độ dài theo hằng TRAN ở src/shared/noi-dung-gioi-thieu.ts (bài src/migrations-noi-dung-gioi-thieu.test.ts so hai bên); không xuống dòng. discount_max_percent = MỘT số nguyên 1–100, trang ghép vào tiêu đề, ô số thứ ba và thẻ chiết khấu. Máy chủ chặn số điện thoại và email lúc lưu. Ngoài luật từ ngữ (ADR-0130), người sửa tự chịu. Không dữ liệu cá nhân. Nhật ký registration_intro_set chỉ ghi tên ô đã đổi."
+    },
+    {
       "name": "dk_role_slot",
       "module": "dang-ky",
       "kind": "table",
@@ -1440,10 +1446,16 @@
       "note": "danh tính đã chứng minh của phiếu (0170): đợt 1 chỉ EMAIL; chỉ mục duy nhất dk_identity_open_uq: một phiếu đang mở mỗi (provider, subject); is_open do trigger hạ về 0 khi phiếu kết thúc"
     },
     {
+      "name": "dk_registration_trash",
+      "module": "dang-ky",
+      "kind": "table",
+      "note": "Thùng rác của phiếu đăng ký (ADR-0264 Đ2; migration 0234): phiếu «đã xoá» ⇔ có MỘT dòng mở (restored_at NULL — chỉ mục duy nhất một phần dk_registration_trash_open_uq). Xoá KHÔNG đổi trạng thái phiếu (khôi phục về đúng trạng thái đang có). identity_id = danh tính mà lô Xoá hạ is_open (phiếu chưa kết thúc — nhả email, ngoại lệ có tên của ruling 18 ADR-0238); NULL khi không có danh tính đang mở. Lô Khôi phục chèn danh tính MỚI cùng email (danh tính đã đóng không mở lại được). Phiếu đang ở đây đứng yên: trigger dk_registration_trash_frozen chặn đổi trạng thái (trừ máy dọn cho HẾT HẠN) và thêm bản khai; dk_identity_trash_no_open chặn mở danh tính. Lý do xoá (reason) nhận NULL; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần (dk_trash_restore_once), không xoá dòng (dk_trash_no_delete). deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Phiếu ĐÃ DUYỆT chưa đặt PIN xoá cùng tài khoản trong một lô (bất biến R-DK-XOA-2)"
+    },
+    {
       "name": "dk_submission",
       "module": "dang-ky",
       "kind": "table",
-      "note": "bản khai bất biến (0170): mỗi lần gửi một dòng, version kế tiếp current_version; chỉ cho đặt erased_at một lần (ẩn danh, ADR-0208). Cột soi theo pty_person / pty_contact_point / pty_person_document. Hạng N2/N3 không bao giờ vào nhật ký"
+      "note": "bản khai bất biến (0170): mỗi lần gửi một dòng, version kế tiếp current_version; chỉ cho đặt erased_at một lần (ẩn danh, ADR-0208). Cột soi theo pty_person / pty_contact_point / pty_person_document. Hạng N2/N3 không bao giờ vào nhật ký ADR-0264 Đ1 (0234): bản khai chèn khi phiếu đang CHỜ XÁC MINH chỉ là văn phòng sửa thay — trigger dk_submission_sua_thay đòi dòng dk_event SUA_THAY cùng lô (cùng người, cùng lúc) đứng tên nhân viên; created_by là id tài khoản người sửa; policy_id, consented_at chép từ bản trước."
     },
     {
       "name": "dk_submission_org",
@@ -1802,6 +1814,14 @@
       "module": "parties",
       "columns": [
         "party_id",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_dk_registration_trash",
+      "module": "dang-ky",
+      "columns": [
+        "registration_id",
         "deleted_at"
       ]
     },
@@ -2773,6 +2793,7 @@
     "v_pty_organization_document_trash": { "organization_document_id": "N1", "deleted_at": "N1" },
     "v_loc_location_trash": { "location_id": "N1", "deleted_at": "N1" },
     "v_pty_party_trash": { "party_id": "N1", "deleted_at": "N1" },
+    "v_dk_registration_trash": { "registration_id": "N1", "deleted_at": "N1" },
     "v_pty_post_review_pending": { "party_id": "N1", "since": "N1" },
     "v_pty_person_xung_ho": { "party_id": "N1", "given_name": "N2", "gender": "N2" },
     "v_pty_role_type": { "code": "N1", "role_group": "N1", "is_partner_label": "N1", "active": "N1" },
@@ -2820,9 +2841,11 @@
     "vdt_ticket": { "id": "N1", "batch_id": "N1", "ticket_code": "N2", "valid_from": "N1", "valid_to": "N1", "slot_time": "N1", "storage_key": "N2", "content_kind": "N1", "byte_size": "N1", "content_hash": "N2", "status": "N1", "stored_at": "N1", "purged_at": "N1", "r2_deleted_at": "N1", "withdrawn_at": "N1", "opened_at": "N1", "opened_by": "N1", "serial": "N1", "voided_at": "N1", "voided_by": "N1", "void_reason": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "bil_soat_tu_ghi": { "audit_id": "N1", "order_id": "N1", "soat_boi": "N1", "soat_luc": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "v_aud_tu_ghi": { "id": "N1", "order_id": "N1", "staff_id": "N1", "action": "N1", "created_at": "N1" },
+    "dk_intro_content": { "id": "N1", "title_before": "N1", "title_after": "N1", "description": "N1", "highlight_1": "N1", "highlight_2": "N1", "highlight_3": "N1", "discount_max_percent": "N1", "stat_1_value": "N1", "stat_1_label": "N1", "stat_2_value": "N1", "stat_2_label": "N1", "stat_3_label": "N1", "stat_4_value": "N1", "stat_4_label": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_policy": { "id": "N1", "registration_open": "N1", "open_role_codes": "N1", "code_digits": "N1", "code_ttl_minutes": "N1", "code_max_attempts": "N1", "ask_per_mailbox": "N1", "ask_per_network": "N1", "ask_window_minutes": "N1", "ask_global_per_hour": "N1", "session_idle_minutes": "N1", "session_max_hours": "N1", "draft_expire_days": "N1", "supplement_expire_days": "N1", "activation_days": "N1", "activation_grace_days": "N1", "photo_max_mb": "N1", "photo_max_count": "N1", "anonymize_days": "N1", "files_per_network_hour": "N1", "phieu_required_items": "N1", "form_required_fields": "N1", "auto_open": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_role_slot": { "id": "N1", "part": "N1", "role_code": "N1", "slot": "N1", "mode": "N1", "sort_order": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_registration": { "id": "N1", "kind": "N1", "status": "N1", "role_code": "N1", "current_version": "N1", "reason_code": "N1", "match_kind": "N1", "match_party_id": "N1", "referrer_party_id": "N1", "verified_by": "N1", "verified_version": "N1", "verified_at": "N1", "party_id": "N1", "staff_id": "N1", "submitted_at": "N1", "decided_at": "N1", "activated_at": "N1", "expires_at": "N1", "activation_deadline_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "org_role_code": "N1", "org_match_kind": "N1", "org_match_party_id": "N1", "invite_id": "N1" },
+    "dk_registration_trash": { "id": "N1", "registration_id": "N1", "identity_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_identity": { "id": "N1", "registration_id": "N1", "provider": "N1", "subject": "N2", "contact_email": "N2", "is_open": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_submission": { "id": "N1", "registration_id": "N1", "version": "N1", "family_name": "N2", "middle_name": "N2", "given_name": "N2", "gender": "N2", "birth_date": "N2", "address_value": "N2", "phone_value": "N2", "phone_key": "N2", "document_type_code": "N1", "document_number": "N3", "number_key": "N3", "license_class_code": "N1", "issued_date": "N1", "issued_place": "N3", "expiry_date": "N1", "referrer_text": "N2", "policy_id": "N1", "consented_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_submission_org": { "id": "N1", "registration_id": "N1", "version": "N1", "display_name": "N2", "legal_name": "N2", "tax_code": "N3", "tax_key": "N3", "address": "N2", "invoice_email": "N2", "phone_value": "N2", "phone_key": "N2", "gpkd_number": "N3", "gpkd_key": "N3", "gpkd_issued_date": "N1", "gpkd_issued_place": "N3", "extra_type_code": "N1", "extra_number": "N3", "extra_key": "N3", "extra_issued_date": "N1", "extra_issued_place": "N3", "extra_expiry_date": "N1", "authority_confirmed_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },

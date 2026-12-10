@@ -14,6 +14,7 @@ import { CAU_DONG_DANG_KY, CHU_DANG_KY, LOI_VAO_DANG_KY, O_TEP_CUA_KHU, TIEU_DE_
 import { CAU_TEP_WORD, O_TEP, giongTepWord, nhanOTep, oTheoVai, phanCuaO, type DongOTep } from "../src/shared/dang-ky-o-tep";
 import { ApiError, api } from "./api";
 import { GIOI_THIEU } from "../src/shared/trang-gioi-thieu-noi-dung";
+import type { NoiDungGioiThieu } from "../src/shared/noi-dung-gioi-thieu";
 import { byId, h, replaceChildren } from "./dom";
 import { batGioiThieu, tatGioiThieu } from "./dang-ky-gioi-thieu";
 import { khoi, luoi, thanhNut, truong } from "./khung";
@@ -31,6 +32,8 @@ type CauHinh = {
   oBatBuoc?: string[];
   /** Công tắc «Mở tài khoản ngay» (ADR-0257 Đ7): bật ⇒ phiếu cá nhân gửi lần đầu có ô mã PIN. Máy chủ cũ ⇒ vắng. */
   moTaiKhoanNgay?: boolean;
+  /** «Nội dung trang giới thiệu» (ADR-0262): mười bốn ô Quản trị hệ thống sửa. null (đọc lỗi) hoặc vắng (máy chủ cũ) ⇒ không hiện phần giới thiệu, bước email như thường. */
+  noiDungGioiThieu?: NoiDungGioiThieu | null;
 };
 class Loi extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -190,7 +193,8 @@ function buocEmail(loiTruoc: string | null = null): void {
   const dong = !cauHinh.nhanDangKy || cauHinh.loaiMo.length === 0;
   const email = oGo("dk-email", "email", { autocomplete: "email", inputmode: "email", value: emailDaNhap, required: true });
   const ts = khungTurnstile();
-  const gioiThieu = !dong; // đang nhận đăng ký: thẻ email là thẻ đăng ký của dải mở đầu, «Gửi mã» nằm trong thẻ
+  const noiDung = cauHinh.noiDungGioiThieu ?? null;
+  const gioiThieu = !dong && noiDung !== null; // đang nhận đăng ký và đọc được nội dung: thẻ email là thẻ đăng ký của dải mở đầu, «Gửi mã» nằm trong thẻ
   const gui = nut(h("button", B("chinh", { id: "dk-gui-ma", "data-co": "lon", "data-tong": gioiThieu ? "san-ho" : undefined }), "Gửi mã") as HTMLButtonElement, () => void bamNutDk(gui, async () => {
     const e = email.value.trim();
     if (!e) { hienLoi("Hãy nhập email."); return; }
@@ -203,14 +207,14 @@ function buocEmail(loiTruoc: string | null = null): void {
     emailDaNhap = e;
     buocMa();
   }));
-  if (gioiThieu) {
+  if (gioiThieu && noiDung) {
     email.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); gui.click(); } });
     replaceChildren(goc,
       khoi({ tieuDe: LOI_VAO_DANG_KY, idTieuDe: "dk-ten-email", moTa: CHU_DANG_KY.giaiThichEmail },
         chuThichSao(), o("Email", email, undefined, true), ts.el, thanhNut(null, gui),
         h("p", { class: "khoi-mo-ta gt-da-co" }, GIOI_THIEU.moDau.daCoTaiKhoan, " ", h("a", { href: "/login" }, "Đăng nhập"))));
     datNutTrang(); // nút nằm trong thẻ: ẩn hai thanh nút của trang
-    batGioiThieu({ loaiMo: cauHinh.loaiMo, phanToChucMo: cauHinh.phanToChucMo, oBatBuoc: dsChon(), oTep: cauHinh.oTep, tepKhacMo: cauHinh.tepKhacMo }, { congTy: layCongTy });
+    batGioiThieu({ noiDung, loaiMo: cauHinh.loaiMo, phanToChucMo: cauHinh.phanToChucMo, oBatBuoc: dsChon(), oTep: cauHinh.oTep, tepKhacMo: cauHinh.tepKhacMo }, { congTy: layCongTy });
     return;
   }
   tatGioiThieu();
@@ -242,6 +246,16 @@ async function taiPhieu(): Promise<void> {
 }
 const ngayGio = (iso: string | null) => (iso ? new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
+/** «Đăng xuất» khỏi phiên đăng ký của máy này: máy chủ xoá cookie, trang về bước email (để vào phiếu khác). Phiếu không đổi. */
+function nutThoat(): HTMLElement {
+  const t = nut(h("button", B("loi", { id: "dk-thoat" }), "Đăng xuất") as HTMLButtonElement, () => void bamNutDk(t, async () => {
+    await goiDk("/api/dang-ky/phien/thoat", "POST", {});
+    emailDaNhap = "";
+    buocEmail();
+    hienBao(CHU_DANG_KY.daThoat);
+  }));
+  return h("div", null, t);
+}
 function dauPhieu(p: PhieuDangKyDto): HTMLElement {
   return khoi({ thuoc: { class: "dk-tom-tat", id: "dk-trang-thai" } },
     h("p", null, h("span", { class: "muted" }, "Mã phiếu: "), h("strong", null, p.maPhieu)),
@@ -249,7 +263,8 @@ function dauPhieu(p: PhieuDangKyDto): HTMLElement {
     p.loai ? h("p", null, h("span", { class: "muted" }, "Vai người dùng xin đăng ký: "), p.loai.ten) : null,
     p.guiLuc ? h("p", null, h("span", { class: "muted" }, "Gửi lúc: "), ngayGio(p.guiLuc)) : null,
     p.lyDo ? h("p", { class: "dk-ly-do", id: "dk-ly-do" }, h("span", { class: "muted" }, "Lý do: "), p.lyDo.cau) : null,
-    p.hanLuc && (p.trangThai === "DANG_DIEN" || p.trangThai === "CAN_BO_SUNG") ? h("p", { class: "muted" }, `Phiếu được giữ tới ${ngayGio(p.hanLuc)} nếu không có thao tác nào.`) : null);
+    p.hanLuc && (p.trangThai === "DANG_DIEN" || p.trangThai === "CAN_BO_SUNG") ? h("p", { class: "muted" }, `Phiếu được giữ tới ${ngayGio(p.hanLuc)} nếu không có thao tác nào.`) : null,
+    nutThoat());
 }
 
 function vePhieu(p: PhieuDangKyDto): void {

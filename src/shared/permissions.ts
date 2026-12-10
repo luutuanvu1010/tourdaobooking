@@ -17,7 +17,7 @@ export const PERMISSION_LABEL: Record<PermissionCode, string> = {
   DRIVER_PARTNER: "Tài xế đối tác", // ADR-0048 D2: tài xế của nhà xe đối tác (vai "Tài xế đối tác", mã vai DRIVER_EXTERNAL) — khác quyền DRIVER
   SALES_MANAGER: "Quản lý bán hàng", // ADR-0169 Đ1: vai cùng tên, kèm SALES; thêm công tắc kiểm vé và Ngừng bán. Đặt cuối PERMISSION_CODES, nhãn đứng đây để cạnh HR
   HR: "Nhân sự", // ADR-0071 điều 1a: vai "Hành chính nhân sự" (mã vai HR_STAFF) — tạo / xem / sửa tài khoản; không đơn, tiền, Danh bạ, danh mục
-  DATA_TRASH: "Quyền xoá", // ADR-0238 Đ2: Toàn quyền cấp riêng từng người (chỉ người giữ Quản trị, Kế toán hoặc Quản lý bán hàng) — không phải vai
+  DATA_TRASH: "Quyền xoá", // ADR-0238 Đ2: Toàn quyền cấp riêng từng người (chỉ người giữ Quản trị, Kế toán, Quản lý bán hàng hoặc Nhân sự — ADR-0264 Đ3) — không phải vai
 };
 
 /**

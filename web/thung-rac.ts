@@ -20,8 +20,9 @@
 import { ApiError, api, type Api } from "./api";
 import {
   HAU_QUA_KHOI_PHUC_CAP, HAU_QUA_KHOI_PHUC_DIA_DIEM, HAU_QUA_KHOI_PHUC_DICH_VU, HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO, HAU_QUA_KHOI_PHUC_GIAY_TO_XE, HAU_QUA_KHOI_PHUC_HO_SO, HAU_QUA_KHOI_PHUC_LOAI,
-  HAU_QUA_KHOI_PHUC_MUC, HAU_QUA_KHOI_PHUC_XE, LOAI_DA_XOA, chuLyDoDaXoa, hienKhoiDaXoa, locDaXoaHopLe, nhanKieuHoSo, nutLocDaXoa, type LoaiDaXoa, type LocDaXoa,
+  HAU_QUA_KHOI_PHUC_MUC, HAU_QUA_KHOI_PHUC_PHIEU, HAU_QUA_KHOI_PHUC_PHIEU_CO_TAI_KHOAN, HAU_QUA_KHOI_PHUC_XE, LOAI_DA_XOA, chuLyDoDaXoa, hienKhoiDaXoa, locDaXoaHopLe, nhanKieuHoSo, nutLocDaXoa, type LoaiDaXoa, type LocDaXoa,
 } from "../src/shared/du-lieu-da-xoa-hien-thi";
+import { nhanTrangThaiPhieu } from "../src/shared/dang-ky-hien-thi";
 import { ngayVN } from "../src/shared/giay-to-hien-thi";
 import { NHAN_TRANG_THAI, nhanHieuLuc } from "../src/shared/hoa-hong-hien-thi";
 import { moTrang } from "../src/shared/muc-giao-dien";
@@ -46,6 +47,7 @@ const khoi: Readonly<Record<LoaiDaXoa, { goc: HTMLElement; ds: HTMLElement; tt: 
   giay_to_xe: { goc: byId("tr-giay-to-xe"), ds: byId("tr-giay-to-xe-danh-sach"), tt: byId("tr-giay-to-xe-trang-thai") },
   giay_to_ho_so: { goc: byId("tr-giay-to-ho-so"), ds: byId("tr-giay-to-ho-so-danh-sach"), tt: byId("tr-giay-to-ho-so-trang-thai") },
   dia_diem: { goc: byId("tr-dia-diem"), ds: byId("tr-dia-diem-danh-sach"), tt: byId("tr-dia-diem-trang-thai") },
+  phieu_dang_ky: { goc: byId("tr-phieu-dang-ky"), ds: byId("tr-phieu-dang-ky-danh-sach"), tt: byId("tr-phieu-dang-ky-trang-thai") },
 };
 const locEl = byId("tr-loc");
 const lienKetQuyenXoa = byId("lien-ket-quyen-xoa");
@@ -276,6 +278,19 @@ function dongDiaDiem(x: Api.DiaDiemTrongThungRacDto): HTMLElement {
   return h("div", { class: "dong", "data-nut-xuong": "", "data-dia-diem-id": x.id }, h("span", { class: "dong-chu" }, h("span", null, `${x.ten} · ${x.ma}`), ...dongPhu(x, chuLyDoDaXoa(x.lyDo))), nut);
 }
 
+// ---- ADR-0264 Đ2: phiếu đăng ký. Dòng hiện mã phiếu, trạng thái lúc xoá, vai đã xin, có tài khoản không — không tên, không liên hệ của người đăng ký; không lối mở thẳng. ----------------
+function dongPhieu(x: Api.PhieuTrongThungRacDto): HTMLElement {
+  const nut = nutKhoiPhuc({
+    tieuDe: `Khôi phục phiếu ${x.id}?`,
+    hauQua: x.coTaiKhoan ? HAU_QUA_KHOI_PHUC_PHIEU_CO_TAI_KHOAN : HAU_QUA_KHOI_PHUC_PHIEU,
+    duong: `/api/dang-ky/phieu/${encodeURIComponent(x.id)}/khoi-phuc`,
+    baoXong: `Đã khôi phục phiếu ${x.id}.`,
+    taiLai: taiPhieu,
+  });
+  const nhan = [x.id, nhanTrangThaiPhieu(x.trangThai), x.tenLoai || null, x.coTaiKhoan ? "kèm tài khoản" : null].filter(Boolean).join(" · ");
+  return h("div", { class: "dong", "data-nut-xuong": "", "data-phieu-id": x.id }, h("span", { class: "dong-chu" }, h("span", null, nhan), ...dongPhu(x, chuLyDoDaXoa(x.lyDo))), nut);
+}
+
 /** Tải một khối: đếm cho hàng lọc, dòng hoặc câu rỗng; lỗi ⇒ khuôn lỗi máy chủ có «Thử lại» (`thuLai`: khối đó — ba khối của bảng hoa hồng tải lại cùng nhau). */
 async function taiKhoi<T>(loai: LoaiDaXoa, doc: () => Promise<T[]>, dong: (x: T) => HTMLElement, rong: string, thuLai: () => Promise<void>): Promise<void> {
   const k = khoi[loai];
@@ -329,7 +344,10 @@ function taiGiayToHoSo(): Promise<void> {
 function taiDiaDiem(): Promise<void> {
   return taiKhoi("dia_diem", async () => (await api<Api.ThungRacDiaDiemResponse>("/api/locations/thung-rac")).diaDiem, dongDiaDiem, "Chưa có địa điểm nào đã xoá.", taiDiaDiem);
 }
-const taiHet = (): Promise<unknown> => Promise.all([taiDon(), taiHoSo(), taiTaiKhoan(), taiDichVu(), taiHoaHong(), taiVanChuyen(), taiGiayToHoSo(), taiDiaDiem()]);
+function taiPhieu(): Promise<void> {
+  return taiKhoi("phieu_dang_ky", async () => (await api<Api.ThungRacPhieuResponse>("/api/dang-ky/thung-rac")).phieu, dongPhieu, "Chưa có phiếu đăng ký nào đã xoá.", taiPhieu);
+}
+const taiHet = (): Promise<unknown> => Promise.all([taiDon(), taiHoSo(), taiTaiKhoan(), taiDichVu(), taiHoaHong(), taiVanChuyen(), taiGiayToHoSo(), taiDiaDiem(), taiPhieu()]);
 
 if (!moTrang("thungRac", staff)) {
   trangThaiToanTrang("403", { cau: "Chỉ Quản trị hệ thống xem được dữ liệu đã xoá.", trangDau: homeRedirect(staff) ?? "/" });
