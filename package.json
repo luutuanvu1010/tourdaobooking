@@ -22,7 +22,8 @@
     "tham-chieu": "node scripts/gen-bang-tham-chieu.mjs",
     "do-khung": "node scripts/giao-dien/do-khung-goc.mjs",
     "day-len": "node scripts/day-len.mjs",
-    "trien-khai": "node scripts/trien-khai.mjs"
+    "trien-khai": "node scripts/trien-khai.mjs",
+    "theo-doi-kiem": "node scripts/theo-doi-kiem.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.0",
