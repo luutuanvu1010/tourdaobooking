@@ -915,3 +915,9 @@ Ghi 2026-10-29 khi đồng bộ bộ «Island Booking System — Design System v
 - **Ai nêu · trạng thái:** chủ dự án 10/12/2026, nguyên văn «bổ sung thêm nút xóa luôn, cạnh nút khôi phục nha, áp dụng với mọi loại bản ghi»; khi được hỏi hướng, chủ chọn «Soạn ADR sau 3.94». Chưa soạn, chưa có mã.
 - **Vì sao gác:** xoá vĩnh viễn trái luật «không xoá cứng» (`CLAUDE.md` §7, ngoại lệ chỉ theo tên đã duyệt) và là Đợt 2 chưa xong của ADR-0238 (vướng Hiến pháp); ADR-0264 vừa loại phương án này (chủ chọn 1-a). Việc không đảo ngược được ⇒ cần ADR riêng chủ duyệt (Hiến pháp N3, P8).
 - **ADR phải trả lời:** ai được bấm (chỉ Quản trị hệ thống?); giữ lại gì để sổ tiền, nhật ký, chứng từ, đơn cũ không vỡ (thay bằng dấu ẩn danh hay xoá dòng); có hạn chờ sau khi vào Thùng rác không; từng loại (đơn, hồ sơ, tài khoản, dịch vụ, vai, cấp, mức, xe, giấy tờ, địa điểm, phiếu đăng ký) xử lý thế nào; tệp kho R2 đi kèm; đối chiếu Oracle / MWG / Kernel 18.
+
+## 87. Hai khe hở thấy khi rà soát đăng ký, đăng nhập — việc để sau (2026-12-10)
+
+- **Ai nêu · trạng thái:** AI nêu khi viết đặc tả `docs/superpowers/specs/2026-12-10-quen-ma-pin-va-bao-trung-email.md`; chủ chưa quyết.
+- **`BL-LOP-HAI-CUNG-HOP-THU`:** lớp hai gửi mã qua email được phép trùng email đăng nhập. Khi có «Quên mã PIN» qua email, ai chiếm được hộp thư đó qua được cả hai bước. Cách xử lý (cấm trùng, hoặc đòi lớp hai khác email) chờ chủ quyết.
+- **`BL-CO-TK-DANG-KY-TO-CHUC`:** người đã có tài khoản muốn đăng ký thêm công ty của mình không có đường tự làm (ADR-0213 chỉ lo lời mời vào tổ chức có sẵn); bản 1 báo «Email này đã có tài khoản» và chỉ họ liên hệ Tour Đảo.
