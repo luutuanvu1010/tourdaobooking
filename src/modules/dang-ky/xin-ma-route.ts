@@ -46,6 +46,8 @@ export async function cauHinhDangKy({ env }: Ctx<"public">): Promise<Response> {
       oTep,
       tepKhacMo: rtHienHanh?.coTepKhac === true, // «Tệp khác» chỉ khi chính sách riêng tư hiện hành đã nêu (Đ3)
       oBatBuoc: docOBatBuoc(chinhSach?.form_required_fields), // ADR-0255: ô Quản trị hệ thống đặt «Bắt buộc» — trang gắn «*» bằng cùng hàm `oBatBuoc` máy chủ kiểm lúc gửi
+      // ADR-0257 Đ7: CHỈ trạng thái công tắc «Mở tài khoản ngay» — trang hiện ô mã PIN và câu «Bạn sẽ đăng nhập bằng…» khi bật và phiếu không có phần tổ chức.
+      moTaiKhoanNgay: chinhSach?.auto_open === 1,
     },
     200,
     { "cache-control": "no-store" },

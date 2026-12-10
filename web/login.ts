@@ -16,7 +16,7 @@ import { enableFlow, getAssertion, passkeyErrorMessage, passkeySupported, platfo
 import { datKieuO, khoiBatTotp, khoiMaDuPhong, loiGuiThu, loiHaiLop, oMaSau } from "./hai-lop-ui";
 import { docDungThu, khungChonVai } from "./dung-thu-vai";
 import { SDT_DUNG_THU } from "../src/shared/ban-dung-thu";
-import { dinhDanhCoVeDu, locODinhDanh } from "../src/shared/dinh-danh-dang-nhap";
+import { KHOA_DIEN_SAN_DANG_NHAP, dinhDanhCoVeDu, locODinhDanh } from "../src/shared/dinh-danh-dang-nhap";
 
 registerServiceWorker();
 // ADR-0035: màn đăng nhập = có thể là người KHÁC sắp dùng máy này → bỏ bản nhớ khung của phiên trước (không để thoáng hiện chữ cái tên/menu của họ).
@@ -305,6 +305,12 @@ function syncSubmit(): void {
   submit.classList.toggle("is-loading", busy);
   if (submitLabel) submitLabel.textContent = busy ? "Đang đăng nhập…" : "Đăng nhập";
 }
+// ADR-0257 Đ7: vừa mở tài khoản ở trang đăng ký ⇒ điền sẵn email người đó vừa dùng (đọc MỘT lần rồi xoá; sessionStorage bị chặn ⇒ bỏ qua). Ô đã có chữ thì giữ.
+try {
+  const dienSan = sessionStorage.getItem(KHOA_DIEN_SAN_DANG_NHAP);
+  sessionStorage.removeItem(KHOA_DIEN_SAN_DANG_NHAP);
+  if (dienSan && !phoneInput.value) phoneInput.value = locODinhDanh(dienSan);
+} catch { /* sessionStorage bị chặn */ }
 onFieldsChanged(); // giá trị trình duyệt điền sẵn trước khi JS chạy
 
 function showWidgetProblem(message: string): void {

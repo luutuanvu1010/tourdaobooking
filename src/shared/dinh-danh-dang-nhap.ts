@@ -35,3 +35,9 @@ export const locODinhDanh = (v: string): string => (/^[\d\s]*$/.test(v) ? v.slic
 
 /** Dòng chỉ đọc ở trang Tôi (ADR-0257 Đ6.3) cho tài khoản có email đăng nhập: «Đăng nhập bằng: số … hoặc email …» (chữ chờ chủ chọn — bảng tham chiếu). */
 export const cauDangNhapBang = (so: string, email: string): string => `Đăng nhập bằng: số ${so} hoặc email ${email}`;
+
+/**
+ * Khoá sessionStorage để màn Đăng nhập điền sẵn ô định danh sau màn «Tài khoản đã mở» của trang đăng ký (ADR-0257 Đ7). Trang đăng ký ghi email người đó vừa dùng; màn Đăng nhập
+ * đọc MỘT lần rồi xoá. Không qua địa chỉ trang (không để email vào lịch sử, nhật ký máy chủ).
+ */
+export const KHOA_DIEN_SAN_DANG_NHAP = "td_dien_san_dang_nhap";

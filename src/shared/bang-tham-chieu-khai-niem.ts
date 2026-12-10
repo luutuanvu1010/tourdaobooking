@@ -1772,6 +1772,25 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     trangThai: "cho-chon",
     chuChon: "AI viết 2026-12-10 (ADR-0257 Đ1.3, Task 3), chờ chủ chọn",
   }),
+  // ---- ADR-0257 Task 7 (trang đăng ký, màn Chính sách đăng ký): tên nguyên văn ADR / kế hoạch, chờ chủ chọn ----
+  KN({
+    ten: "Mở tài khoản ngay",
+    giaiNghia: "Công tắc Bật / Tắt ở khối «Nhận đăng ký mới» của trang Phiếu đăng ký đối tác (chỉ Quản trị hệ thống). Bật thì phiếu cá nhân gửi lần đầu, không có phần tổ chức, mã vào tổ chức hay người giới thiệu, số điện thoại và email chưa có trong Danh bạ, được Nền tảng mở tài khoản ngay với mã PIN người đăng ký tự đặt trên phiếu; tài khoản đó chưa trả sau được tới khi Tour Đảo hậu kiểm «Đạt». Mỗi lần lưu ghi một dòng chính sách mới có nhật ký. Mặc định Tắt.",
+    khacVoi: "Khác «Nhận đăng ký mới» (cho mở phiếu mới hay không): tắt «Mở tài khoản ngay» thì phiếu vẫn nhận, chỉ đi đường văn phòng xác minh, duyệt như cũ.",
+    chuDaLoai: [],
+    maNoiBo: ["dk_policy.auto_open", "moTaiKhoanNgay", "registration.policy.write"],
+    trangThai: "cho-chon",
+    chuChon: "tên nguyên văn ADR-0257 Đ7, AI khai 2026-12-10 (Task 7), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Tài khoản đã mở",
+    giaiNghia: "Màn người đăng ký thấy ngay sau khi bấm «Gửi phiếu» lúc công tắc «Mở tài khoản ngay» bật và phiếu đủ điều kiện: mã phiếu, câu «Bạn đăng nhập bằng số điện thoại … hoặc email … cùng mã PIN vừa đặt.» (số, email ở dạng che), câu trả sau chưa mở, nút «Đăng nhập» sang màn Đăng nhập điền sẵn email. Trước khi gửi, khối «Mã PIN» của phiếu có câu «Bạn sẽ đăng nhập bằng số điện thoại … hoặc email … cùng mã PIN này.»",
+    khacVoi: "Khác «Đã kích hoạt tài khoản» (đường cũ: văn phòng duyệt rồi người đăng ký xin mã mới, tự đặt PIN). Phiếu không đủ điều kiện thì thấy câu phiếu thường «Đã gửi phiếu…», mã PIN bị bỏ.",
+    chuDaLoai: [],
+    maNoiBo: ["TaiKhoanDaMoDto", "veDaMo", "#dk-da-mo", "#dk-khu-pin"],
+    trangThai: "cho-chon",
+    chuChon: "tên màn nguyên văn kế hoạch ADR-0257 Task 7, câu đăng nhập theo ADR-0257 Đ7; AI khai 2026-12-10, chờ chủ chọn",
+  }),
   // ---- ADR-0257 Task 4 (cổng tiền theo dấu chờ hậu kiểm): chữ AI viết, chờ chủ chọn ----
   KN({
     ten: "Câu báo trả sau chưa mở cho đối tác chờ hậu kiểm",
