@@ -149,3 +149,17 @@ Người thi công: trợ lý con «sửa gom», cùng worktree. Commit `cc4fabf
 **P16:** e2e mới không phải rào mới (các rào đã quan sát chặn ở D1, A, B); chưa làm phép sửa cố ý riêng cho kịch bản e2e.
 
 **Còn lại cho Task 9:** `npm test` đủ bộ, e2e đủ bộ, đo khung, người kiểm độc lập, người chấm giao diện (thêm màn xem trước phiếu xoá và mục «Yêu cầu xoá dữ liệu» ở Hồ sơ của tôi vì chữ đổi).
+
+## Sửa cuối trước Task 9 (10/12/2026)
+
+Sau người kiểm độc lập (ĐẠT, không HIGH) và người chấm giao diện (không Nặng). Báo cáo đủ: `.superpowers/sdd/2026-12-10-email-dang-nhap-moi-tai-khoan-ke-hoach/fix-cuoi-report.md`.
+
+**Phán quyết (ghi lúc quyết):**
+- F1 — Bài `src/modules/accounts/mo-khoa-sau-doi-pin.test.ts`: đổi PIN và đặt lại PIN chạy cả ứng dụng trên SQLite thật (gieo `phone:`, `email:` + `email-dem:` dạng băm, `mfa:<id>` ⇒ sau lệnh cả bốn khoá về 0); Face ID cần chữ ký WebAuthn thật nên là bài tĩnh trên thân route `pin-by-passkey` (đúng một lời gọi `unlockLoginStatements` trong một `env.DB.batch`, sau `setPinStatement`).
+- F2 — `src/shared/router.ts`: `cauGoEmailDangNhap` thành bắt buộc như `cauAnDanhPhien`; typecheck 0 lỗi (khung thử dùng router thật nên không phải sửa).
+- F3 — Bổ sung dòng thiếu ở Task 3: khảo sát câu UPDATE `staff` ở `src/migrations-thung-rac-ho-so.test.ts` (`CAU_SUA_HO_SO_TAI_KHOAN`) đi từ 8 lên 10 (hai câu `set_login_email`, `clear_login_email`; đã rà và ghi lý do ngay chỗ khai). Là cập nhật số đếm đã rà, không nới rào.
+- F4 — Giao diện khối «Email đăng nhập»: câu «Đã lưu…» dùng hộp `alert ok` (xanh thành công, lớp đã có) thay hộp vàng; nhãn «Mã PIN hiện tại» thêm khoảng trên bằng token `--s2` như nhãn «Nhập lại PIN mới» (không giá trị CSS mới). Câu 409 thành «Email này đang dùng để đăng nhập một tài khoản khác. Hãy nhập email khác.» (máy chủ, bài, `contracts.ts`, bảng tham chiếu cùng đổi; ADR đã duyệt không sửa); ở bước nhập mã, gặp 409 trang đưa người dùng về bước một kèm câu đó (mã đã tiêu). Chữ mới vẫn `cho-chon`.
+- F5 — «Sẽ xoá» (thay phán quyết G2 về nhãn): trả nhãn «IP và thông tin máy đăng nhập» / «Có, sẽ xoá» như cũ, thêm dòng riêng «Email đăng nhập» / «Nếu có, sẽ gỡ» (hoặc «Không có tài khoản») — cột giá trị thẳng hàng; vẫn đúng sự thật vì cờ `phienDangNhap` nghĩa là «hồ sơ có tài khoản», tài khoản có thể chưa có email.
+- F6 — T6 (hình nút): khối mới chỉ dùng `.nut` với ba cấp có sẵn `chinh`, `phu`, `loi` (không lớp, cỡ, bo góc mới); các nút cũ của trang /account đã tạo ra các hình còn lại. Chưa đo trước/sau bằng máy (không dựng được bản cơ sở), kết luận từ mã: khối không thêm hình nút mới ngoài ba cấp chuẩn; chủ quyết ngưỡng T6 của cả trang.
+
+**P16 (sửa cố ý → đỏ → hoàn nguyên → xanh):** bỏ `unlockLoginStatements` ở dòng đổi PIN ⇒ bài đổi PIN đỏ; ở dòng Face ID ⇒ bài Face ID đỏ; ở dòng đặt lại PIN ⇒ bài đặt lại PIN đỏ (mỗi phép chỉ làm đỏ đúng một bài; hoàn nguyên ⇒ 3/3 xanh).

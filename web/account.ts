@@ -655,7 +655,7 @@ function khoiEmailDangNhap(): HTMLElement {
       h("h3", null, emailDangNhap ? "Đổi email đăng nhập" : "Thêm email đăng nhập"),
       h("p", { class: "muted" }, "Nền tảng gửi mã 6 số tới email này để chắc bạn nhận được thư. Cần mã PIN hiện tại."),
       h("label", null, "Địa chỉ email", oEmail),
-      h("label", null, "Mã PIN hiện tại", oPin),
+      h("label", { style: "margin-top:var(--s2)" }, "Mã PIN hiện tại", oPin),
       loi,
       h("div", { class: "actions" }, gui, huy()),
     );
@@ -678,8 +678,9 @@ function khoiEmailDangNhap(): HTMLElement {
         emailDangNhap = r.loginEmail;
         datDongDangNhapBang(r.loginEmail);
         renderEmailDangNhap();
-        emailDnEl.append(h("p", { class: "mfa-note", id: "email-dn-xong", role: "status" }, "Đã lưu email đăng nhập. Lần sau bạn đăng nhập được bằng email này hoặc số điện thoại, cùng mã PIN."));
+        emailDnEl.append(h("p", { class: "alert ok", id: "email-dn-xong", role: "status" }, "Đã lưu email đăng nhập. Lần sau bạn đăng nhập được bằng email này hoặc số điện thoại, cùng mã PIN."));
       } catch (err) {
+        if (err instanceof ApiError && err.code === "login_email_taken") return buocGui(loiGuiThu(err)); // mã đã bị tiêu: về bước một để nhập email khác
         xn.disabled = false;
         ma.value = "";
         showError(loi, loiGuiThu(err));

@@ -126,7 +126,7 @@ test("email đã là email đăng nhập của tài khoản khác: bước gửi
   assert.deepEqual(g.json, { sent: true }, "không lộ email đã có tài khoản");
   const x = await xacNhan(w, A, { email: EMAIL, code: maTrongThu(thu.at(-1)!) });
   assert.equal(x.status, 409, x.text);
-  assert.deepEqual(x.json.error, { code: "login_email_taken", message: "Email này đang dùng để đăng nhập một tài khoản khác." });
+  assert.deepEqual(x.json.error, { code: "login_email_taken", message: "Email này đang dùng để đăng nhập một tài khoản khác. Hãy nhập email khác." });
   assert.equal(cot(w, A), null);
   assert.equal(cot(w, B), EMAIL_CHUAN);
   assert.equal(nhatKy(w).length, 1, "chỉ dòng của B");

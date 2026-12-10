@@ -726,7 +726,7 @@ export interface AppOptions {
     /** ADR-0126 đ8. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `anDanhPhienCuaTaiKhoanStatement` của auth); thiếu (khung thử cũ) → router trả `null` (route Thực hiện 503). */
     cauAnDanhPhien: (env: Env, staffId: string, at: string, by: string) => D1PreparedStatement;
     /** ADR-0259 Đ6. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `goEmailDangNhapStatements` của staff); thiếu (khung thử cũ) → router trả `null` (route Thực hiện 503). */
-    cauGoEmailDangNhap?: (env: Env, staffId: string) => D1PreparedStatement[];
+    cauGoEmailDangNhap: (env: Env, staffId: string) => D1PreparedStatement[];
     /** ADR-0126 đ8. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `hanGiuPhienNgay` của parties); thiếu (khung thử cũ) hoặc chưa đăng nhập → `null`. */
     hanGiuPhienNgay: (env: Env) => Promise<number | null>;
     /** ADR-0232 Đ4. Mã chạy thật (`src/index.ts`: van-chuyen); thiếu → false. `driverPartyId` = hồ sơ của người đang đăng nhập. */

@@ -62,7 +62,7 @@ const MFA_LAST_FACTOR = () => error(409, "mfa_last_factor", "Tài khoản nội 
 const PHONE_TAKEN = () => error(409, "phone_taken", "Số điện thoại này đã có tài khoản.");
 // ADR-0259 Đ2.2: lô đặt email đăng nhập hỏng vì chỉ mục staff_login_email_uq (email đã là email đăng nhập của tài khoản khác). Người gọi đã chứng minh giữ hộp thư nên câu không lộ gì.
 const isLoginEmailTaken = (e: unknown) => e instanceof Error && /UNIQUE constraint failed: staff\.login_email/.test(e.message);
-const LOGIN_EMAIL_TAKEN = () => error(409, "login_email_taken", "Email này đang dùng để đăng nhập một tài khoản khác.");
+const LOGIN_EMAIL_TAKEN = () => error(409, "login_email_taken", "Email này đang dùng để đăng nhập một tài khoản khác. Hãy nhập email khác.");
 const EMAIL_DN_SAI_DANG = () => error(400, "invalid_input", "Địa chỉ email chưa đúng (dạng ten@vidu.com)."); // chữ chờ chủ chọn
 const EMAIL_DN_TRUNG_MINH = () => error(400, "same_email", "Email này đã là email đăng nhập của bạn."); // chữ chờ chủ chọn
 const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy nhân viên.");

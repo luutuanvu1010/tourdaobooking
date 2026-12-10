@@ -144,7 +144,7 @@ export type MfaEmailStartResponse = MfaEmailSendResponse;
 export interface EmailDangNhapGuiMaResponse { sent: true }
 /**
  * `POST /api/account/email-dang-nhap/xac-nhan` — thân `{ email, code }`. Lỗi: `400 invalid_input`, `401 invalid_code` (sai, hết hạn, mã đã hết dùng),
- * `429 too_many_attempts`, `409 login_email_taken` («Email này đang dùng để đăng nhập một tài khoản khác.»). Thành công trả email đăng nhập MỚI (chỉ cho chính chủ).
+ * `429 too_many_attempts`, `409 login_email_taken` («Email này đang dùng để đăng nhập một tài khoản khác. Hãy nhập email khác.»). Thành công trả email đăng nhập MỚI (chỉ cho chính chủ).
  */
 export interface EmailDangNhapXacNhanResponse { loginEmail: string }
 /** `POST /api/account/mfa/recovery/regenerate` — bộ 10 mã mới (bộ cũ hết hiệu lực); hiện một lần duy nhất. */
