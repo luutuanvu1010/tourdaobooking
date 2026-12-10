@@ -10,7 +10,7 @@ import { giuThuc, thongBao } from "./thong-bao-may.mjs";
 const [sha, goc, ...thua] = process.argv.slice(2).filter((a) => a !== "--");
 const laMa = (s) => typeof s === "string" && /^[0-9a-f]{40}$/.test(s);
 if (thua.length || !laMa(sha) || (goc !== undefined && !laMa(goc))) {
-  console.log("Dùng: npm run theo-doi-kiem -- <mã 40 ký tự của bản vừa nhập> <mã 40 ký tự của bản chính trước đó>");
+  console.log("Dùng: npm run theo-doi-kiem -- <mã 40 ký tự của bản vừa nhập> [<mã 40 ký tự của bản chính trước đó>]");
   process.exit(2);
 }
 giuThuc();

@@ -57,7 +57,8 @@ Thiếu một điều thì lệnh nói lý do và chỉ còn `c/x/k` như cũ.
   - Số bài kiểm giảm không còn chặn trước khi nhập; bộ theo dõi nền báo sau, và chặn lần triển khai của đúng bản đó nếu chưa triển khai.
   - Bộ theo dõi nền chạy trên máy chủ dự án: máy tắt hẳn giữa chừng thì không có thông báo. Khi đó `trien-khai` vẫn đọc thẳng GitHub và dừng nếu đã đỏ; chủ chạy lại bộ theo dõi bằng `npm run theo-doi-kiem`.
   - Bộ theo dõi nền cập nhật bản ghi kết luận mà không có người gõ. Nó chỉ cập nhật bản ghi nhập ngay đã có do lệnh nhập tạo, chỉ ghi điều GitHub trả về, và lấy mốc so từ chính bản ghi đó (không nhận mốc do người gọi đưa). AI không tự chạy được nó: bộ chặn lệnh và danh sách cấm đã thêm `theo-doi-kiem`.
-  - Trong 10 phút đầu sau khi nhập, lệnh triển khai cho đi cả khi GitHub chưa có kết quả kiểm nào.
+  - Trong 10 phút đầu sau khi nhập, lệnh triển khai cho đi cả khi GitHub chưa có kết quả kiểm nào. Đã có vài phần xong mà việc gom chưa xuất hiện thì tính là «còn chạy», hạn 2 giờ.
+  - Bộ theo dõi đã ghi đỏ, sau đó chủ chạy lại lượt kiểm và mọi phần xanh, không còn migration chờ áp: lệnh triển khai cho đi theo kết quả trên GitHub, dù số bài chưa được so lại.
   - Nhập ngay nhiều lần liền nhau khi lượt trước còn chạy thì chồng lên nhau được. Nếu lượt trước rồi đỏ, bản sau không có lượt xanh để so số bài nên bị ghi đỏ, và lần nhập kế tiếp phải đi qua `c`.
   - Không còn migration chờ áp thì số bài kiểm chỉ được so sau khi đã triển khai.
 - Đây là **nới hàng rào** của ADR-0179 (Hiến pháp Điều 9.4): chỉ có hiệu lực khi chủ duyệt.
@@ -77,4 +78,4 @@ Bài ở `src/release-lib.test.ts`, nhóm «ADR-0261»:
 8. Bộ theo dõi: tham số mốc so khác bản ghi thì từ chối, không ghi.
 9. Bộ chặn lệnh: AI chạy `theo-doi-kiem` bị chặn (`src/claude-guard.test.ts`).
 
-Quan sát chặn thật: mười ba bài nhóm này đỏ trước khi sửa mã, xanh sau khi sửa (10/12/2026). Người kiểm độc lập (chỉ đọc) soát lần lưu `c60fd677f`: chưa đạt, không lỗi mức Cao, ba điểm mức Trung (cổng cho đi khi chưa hề có lượt kiểm và không có hạn; còn migration chờ áp mà không đòi kết luận của bộ theo dõi; bộ theo dõi nhận mốc so tuỳ ý). Cả ba đã sửa, bốn bài mới của mục 7–8 và hai ca của mục 9 đỏ trước, xanh sau. Chưa quan sát trên GitHub thật: lần nhập `n` đầu tiên của chủ là lần thử thật đầu tiên.
+Quan sát chặn thật: mười ba bài nhóm này đỏ trước khi sửa mã, xanh sau khi sửa (10/12/2026). Người kiểm độc lập (chỉ đọc) soát lần lưu `c60fd677f`: chưa đạt, không lỗi mức Cao, ba điểm mức Trung (cổng cho đi khi chưa hề có lượt kiểm và không có hạn; còn migration chờ áp mà không đòi kết luận của bộ theo dõi; bộ theo dõi nhận mốc so tuỳ ý). Cả ba đã sửa, bốn bài mới của mục 7–8 và hai ca của mục 9 đỏ trước, xanh sau. Lượt soát lại, lần lưu `0d44c69e6`: ĐẠT, không còn điểm mức Cao hay Trung; người kiểm tự tái hiện 14 ca ở cổng triển khai và 20 dạng lệnh ở bộ chặn. Chưa quan sát trên GitHub thật: lần nhập `n` đầu tiên của chủ là lần thử thật đầu tiên.
