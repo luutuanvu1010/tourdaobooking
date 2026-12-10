@@ -3048,6 +3048,27 @@ export const CHECKS = [
     level: "fail",
     note: "ADR-0212 Đ1: lệnh đổi chính sách chỉ nhận mã có trong danh sách vai; mã lạ là SQL chạy tay hoặc loại bị xoá cứng khỏi pty_role_type",
   },
+  {
+    // R-DK-9 (ADR-0257 Đ5.5; Task 4 của kế hoạch 2026-12-10): không đơn nào THÀNH trả sau hoặc mang «Trả lúc check-in» (dòng hiệu lực bật của ord_checkin_payment) vào lúc bên đặt đang chờ
+    // hậu kiểm. Mốc đơn thành như vậy = max(lúc xác nhận, lần đổi bên đặt cuối ghi ở nhật ký `booker_changed`) — KHÔNG so lúc lập. Vi phạm khi bên đặt hiện hành còn dấu tới nay (dòng SET
+    // chưa có CLEAR: mọi đơn như vậy đứng tên nó đều sai, kể cả dời sang bằng gộp hồ sơ), hoặc mốc rơi vào [SET, CLEAR). Giới hạn: gộp hồ sơ không ghi nhật ký theo đơn — đơn dời sang
+    // bằng gộp VÀO lúc đang chờ rồi sau đó «Đạt» thì không thấy (cổng gộp chặn hồ sơ còn dấu chưa kết luận, và «Đạt» là kết luận cuối nên ca này chỉ có khi lách cổng).
+    code: "R-DK-9",
+    what: "đơn thành trả sau hoặc mang «Trả lúc check-in» vào lúc bên đặt đang chờ hậu kiểm",
+    sql: `WITH moc AS (
+         SELECT o.id, o.booker_party_id AS ben,
+                max(o.confirmed_at, COALESCE((SELECT max(a.created_at) FROM audit_log a WHERE a.order_id = o.id AND a.action = 'booker_changed'), o.confirmed_at)) AS m
+         FROM orders o
+         WHERE o.confirmed_at IS NOT NULL AND o.booker_party_id IS NOT NULL
+           AND (o.payment_term = 'CREDIT' OR (SELECT k.enabled FROM ord_checkin_payment k WHERE k.order_id = o.id ORDER BY k.valid_from_at DESC LIMIT 1) IS 1))
+     SELECT moc.id FROM moc
+       JOIN pty_post_review_mark s ON s.kind = 'SET' AND s.party_id = moc.ben
+       LEFT JOIN pty_post_review_mark c ON c.kind = 'CLEAR' AND c.clears_id = s.id
+      WHERE c.id IS NULL OR (moc.m >= s.created_at AND moc.m < c.created_at)`,
+    mode: "rows",
+    level: "fail",
+    note: "ADR-0257 Đ5.2–Đ5.4: cổng máy chủ (quyetTraSau, checkinTheoBenDat) và trigger orders_cho_hau_kiem_* chặn — vi phạm là SQL chạy tay hoặc trigger bị gỡ; đối chiếu nhật ký confirmed / booker_changed của đơn nêu mã",
+  },
   // R-TIEN-1 (Hiến chương 5.1; migration 0202): mọi cột TIỀN ĐỒNG chỉ chứa số nguyên, hoặc rỗng ở cột cho rỗng. Từ 0202 cơ sở dữ liệu tự chặn lúc ghi; các câu này soi dữ liệu
   // CÓ TỪ TRƯỚC và mọi đường đi vòng (gỡ trigger, khôi phục từ bản sao). Mỗi bảng MỘT câu để dòng báo đỏ nêu luôn tên bảng và cột. Danh sách cột lấy từ scripts/cot-tien.mjs,
   // một nguồn với bài src/tien-la-so-nguyen.test.ts (ca đỏ và ca xanh của TỪNG bảng nằm ở bài đó). Không ghép bằng UNION: D1 giới hạn số vế của SELECT ghép.

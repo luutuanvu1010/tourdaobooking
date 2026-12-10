@@ -282,6 +282,27 @@ test("(g) trigger đơn — vế bên đặt: đổi bên đặt (trạng thái 
   assert.doesNotThrow(() => doiBen(db, "nhap", "pty-cho"));
 });
 
+test("(g) trigger đơn — vế cột kiểu trả (Task 4, rà D1 m3): đổi payment_term sang 'CREDIT' hay ghi credit_basis trên đơn đã xác nhận của bên chờ hậu kiểm bị chặn", () => {
+  const db = coSoDon();
+  // payment_term: khoá cũ `orders_payment_term_locked` (0141) cũng chặn đơn rời nháp — gỡ nó để ca này chỉ đo vế payment_term của trigger mới.
+  run(db, "DROP TRIGGER orders_payment_term_locked");
+  don(db, "tt", "pty-cho");
+  xacNhan(db, "tt"); // Thanh toán ngay xác nhận được
+  assert.throws(() => run(db, "UPDATE orders SET payment_term = 'CREDIT' WHERE id = 'tt'"), loi(/^cho_hau_kiem: /), "đổi sang trả sau sau xác nhận");
+  // credit_basis: đơn trả sau xác nhận TRƯỚC khi hồ sơ có dấu (chỉ dựng được bằng SQL tay), câu chụp hạn trả đúng khuôn (khoá `orders_credit_basis_guard` cho qua) vẫn bị chặn.
+  don(db, "cu", "pty-dat", { kieu: "CREDIT" });
+  xacNhan(db, "cu");
+  datDau(db, "pty-dat");
+  assert.throws(
+    () => run(db, "UPDATE orders SET credit_due_at = ?, credit_grace_until = ?, credit_due_date = '2026-12-17', credit_basis = 'LIMIT' WHERE id = 'cu'", "2026-12-17T03:00:00.000Z", "2026-12-17T03:00:00.000Z"),
+    loi(/^cho_hau_kiem: /),
+    "ghi loại trả sau",
+  );
+  // Đối chứng: bên không chờ hậu kiểm, câu chụp hạn trả như trên qua được.
+  don(db, "thuong", "pty-thuong", { kieu: "CREDIT" });
+  xacNhan(db, "thuong");
+  assert.doesNotThrow(() => run(db, "UPDATE orders SET credit_due_at = ?, credit_grace_until = ?, credit_due_date = '2026-12-17', credit_basis = 'LIMIT' WHERE id = 'thuong'", "2026-12-17T03:00:00.000Z", "2026-12-17T03:00:00.000Z"));
+});
 test("(g) trigger đơn — chèn thẳng đơn đã xác nhận trả sau cho bên chờ hậu kiểm bị chặn; huỷ, đơn nháp không bị chặn", () => {
   const db = coSoDon();
   assert.throws(() => run(db, `INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, payment_term, booker_party_id, created_at, updated_at)

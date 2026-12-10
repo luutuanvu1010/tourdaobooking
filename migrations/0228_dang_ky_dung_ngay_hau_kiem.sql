@@ -142,7 +142,7 @@ BEGIN
 END;
 
 -- ===== (6) orders — lưới cuối của cổng tiền theo dấu chờ hậu kiểm (Đ5.4) =====
--- Trigger MỚI, tên mới (phán quyết điều phối 6). Đơn đã xác nhận (hoặc đang xác nhận) là trả sau (payment_term 'CREDIT') hoặc mang «Trả lúc check-in» (dòng hiệu lực bật của
+-- Trigger MỚI, tên mới (phán quyết điều phối 6). Đơn đã xác nhận là trả sau (payment_term 'CREDIT') hoặc mang «Trả lúc check-in» (dòng hiệu lực bật của
 -- ord_checkin_payment, cùng module) mà bên đặt nằm trong view công bố v_pty_post_review_pending của parties (cạnh orders → parties có sẵn) ⇒ chặn. Gắn CẢ cột trạng thái LẪN
 -- cột bên đặt (các trigger «Trả lúc check-in» 0187, 0194 chỉ gắn trạng thái nên không bắt đổi bên đặt trên đơn đã xác nhận), thêm payment_term, credit_basis (cột quyết kiểu trả).
 -- Nháp và đơn huỷ không xét (máy chủ chặn lúc lưu — Task 4). Không trigger trên ord_checkin_payment: ord_checkin_payment_draft_only (0187) cấm chèn khi đơn đã rời nháp.
