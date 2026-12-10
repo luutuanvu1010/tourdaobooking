@@ -909,3 +909,9 @@ Ghi 2026-10-29 khi đồng bộ bộ «Island Booking System — Design System v
 - **Ai nêu · trạng thái:** chủ dự án 8/12/2026 nêu «tương tự với bản ghi khác như: tour, xe…» khi báo thiếu nút Xoá; đặc tả `docs/superpowers/specs/2026-12-08-nut-xoa-va-chi-dan-khi-vuong.md` câu 2, chủ chọn khuyến nghị «chưa, đặt vào việc sau» («Duyệt cả ba»). Trạng thái: `tạm gác`.
 - **Vì sao gác:** ADR-0238 Đ5 chỉ cho xoá đơn, hồ sơ, tài khoản, cấu hình (gồm dịch vụ «tour»). Xe đã có «Ngừng dùng»; xe còn gắn chuyến cũ, giấy tờ, chi phí. Thêm loại xoá mới phải lọc mọi đường đọc của loại đó.
 - **Khi làm lại phải tính:** một ADR ngắn (Đ5 đòi) nói xe đã xoá hiện thế nào ở chuyến đã chạy, bảng kê chi phí, giấy tờ sắp hết hạn; điều kiện xoá (không còn chuyến chưa kết thúc); mã vướng mới thêm vào bảng chỉ dẫn `src/shared/chi-dan-vuong-xoa.ts` (bài kiểm ép khai đích).
+
+## 86. Nút «Xoá» (xoá vĩnh viễn) cạnh «Khôi phục» ở trang «Dữ liệu đã xoá», mọi loại bản ghi — soạn ADR sau 3.94 (2026-12-10)
+
+- **Ai nêu · trạng thái:** chủ dự án 10/12/2026, nguyên văn «bổ sung thêm nút xóa luôn, cạnh nút khôi phục nha, áp dụng với mọi loại bản ghi»; khi được hỏi hướng, chủ chọn «Soạn ADR sau 3.94». Chưa soạn, chưa có mã.
+- **Vì sao gác:** xoá vĩnh viễn trái luật «không xoá cứng» (`CLAUDE.md` §7, ngoại lệ chỉ theo tên đã duyệt) và là Đợt 2 chưa xong của ADR-0238 (vướng Hiến pháp); ADR-0264 vừa loại phương án này (chủ chọn 1-a). Việc không đảo ngược được ⇒ cần ADR riêng chủ duyệt (Hiến pháp N3, P8).
+- **ADR phải trả lời:** ai được bấm (chỉ Quản trị hệ thống?); giữ lại gì để sổ tiền, nhật ký, chứng từ, đơn cũ không vỡ (thay bằng dấu ẩn danh hay xoá dòng); có hạn chờ sau khi vào Thùng rác không; từng loại (đơn, hồ sơ, tài khoản, dịch vụ, vai, cấp, mức, xe, giấy tờ, địa điểm, phiếu đăng ký) xử lý thế nào; tệp kho R2 đi kèm; đối chiếu Oracle / MWG / Kernel 18.
