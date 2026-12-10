@@ -6540,7 +6540,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nhom: "Dữ liệu đã xoá",
     manHinh: "Quản lý tài khoản › khối «Quyền xoá theo vai trò» (chỉ Quản trị hệ thống)",
     ten: "Bật / Tắt (Quyền xoá cho một vai trò)",
-    thatSuLam: "Gạt công tắc Quản trị, Kế toán hoặc Quản lý bán hàng: hộp xác nhận nêu số người có thêm, mất, bị đăng xuất vì đang dùng mã email, số tài khoản kiểu cũ không áp được; bấm «Bật» hoặc «Tắt» thì Quyền xoá của mọi người giữ vai trò đó đổi trong một lô, áp ngay (ADR-0240). Quyền cấp riêng từng người không đổi. Ghi nhật ký «Đổi Quyền xoá theo vai trò» (vai trò, bật hoặc tắt, số người; không tên).",
+    thatSuLam: "Gạt công tắc Quản trị, Kế toán, Quản lý bán hàng hoặc Nhân sự: hộp xác nhận nêu số người có thêm, mất, bị đăng xuất vì đang dùng mã email, số tài khoản kiểu cũ không áp được; bấm «Bật» hoặc «Tắt» thì Quyền xoá của mọi người giữ vai trò đó đổi trong một lô, áp ngay (ADR-0240). Quyền cấp riêng từng người không đổi. Ghi nhật ký «Đổi Quyền xoá theo vai trò» (vai trò, bật hoặc tắt, số người; không tên).",
     hoiLai: "có: hộp «Bật Quyền xoá cho vai trò <tên>?» (hoặc «Tắt …») nêu các con số; «Thôi» để không làm",
     hoanTac: "được: gạt công tắc lại (cùng hộp xác nhận); người đã bị đăng xuất phải đăng nhập lại",
     duongLenh: ["/api/staff/quyen-xoa-theo-vai"],

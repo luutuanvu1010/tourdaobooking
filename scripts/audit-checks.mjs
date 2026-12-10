@@ -2326,7 +2326,7 @@ export const CHECKS = [
     code: "R-STF-XOA-1",
     what: "tài khoản giữ Quyền xoá có ít nhất một trong Quản trị / Kế toán / Quản lý bán hàng",
     sql: `SELECT count(DISTINCT x.staff_id) FROM v_stf_quyen_mo x WHERE x.permission_code = 'DATA_TRASH'
-          AND NOT EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = x.staff_id AND q.permission_code IN ('ADMIN', 'ACCOUNTING', 'SALES_MANAGER'))`,
+          AND NOT EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = x.staff_id AND q.permission_code IN ('ADMIN', 'ACCOUNTING', 'SALES_MANAGER', 'HR'))`,
     level: "fail",
   },
   // R-STF-XOA-2 (ADR-0240 L6, lưới sau cùng của L1): tài khoản có vai tài khoản NỘI BỘ đang mở (kể cả đang ngưng) giữ «Quyền xoá» (dòng quyền mở) khi và chỉ khi kết quả L1:
@@ -2345,7 +2345,7 @@ export const CHECKS = [
               <> (EXISTS (SELECT 1 FROM stf_permission_adjustment a WHERE a.staff_id = s.id AND a.permission_type_code = 'DATA_TRASH' AND a.direction = 'ADD' AND a.valid_to_at IS NULL)
                   OR (NOT EXISTS (SELECT 1 FROM v_stf_quyen_mo t WHERE t.staff_id = s.id AND t.permission_code = 'SUPER_ADMIN')
                       AND NOT EXISTS (SELECT 1 FROM stf_permission_adjustment b WHERE b.staff_id = s.id AND b.permission_type_code = 'DATA_TRASH' AND b.direction = 'REMOVE' AND b.valid_to_at IS NULL)
-                      AND EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = s.id AND q.permission_code IN ('ADMIN', 'ACCOUNTING', 'SALES_MANAGER')
+                      AND EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = s.id AND q.permission_code IN ('ADMIN', 'ACCOUNTING', 'SALES_MANAGER', 'HR')
                                   AND COALESCE((SELECT p.enabled FROM stf_role_grant_policy p WHERE p.root_permission_code = q.permission_code AND p.granted_permission_code = 'DATA_TRASH' ORDER BY p.valid_from_at DESC LIMIT 1), 0) = 1)))`,
     level: "fail",
   },

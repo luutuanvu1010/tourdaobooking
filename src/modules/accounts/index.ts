@@ -662,7 +662,7 @@ export const accountsModule: AppModule = {
       const chuaKH = await taiKhoanChuaKichHoat();
       const coLienKet = await hoSoCoLienKetToChuc(env.DB, staff.map((s) => s.partyId)); // ADR-0213: tài khoản chỉ làm cho tổ chức (không vai riêng) không bị báo «chưa gán vai trò»
       const seesHidden = can(admin, "admin.manage.superadmin"); // ADR-0042: Toàn quyền là vai ẩn với người khác
-      const [csQuyenXoa, capRieng] = await Promise.all([docChinhSachQuyenXoa(env.DB), docNguoiCapRiengQuyenXoa(env.DB)]); // ADR-0240: ba công tắc + người có dòng «Cộng thêm» «Quyền xoá»
+      const [csQuyenXoa, capRieng] = await Promise.all([docChinhSachQuyenXoa(env.DB), docNguoiCapRiengQuyenXoa(env.DB)]); // ADR-0240: bốn công tắc (ADR-0264 Đ3) + người có dòng «Cộng thêm» «Quyền xoá»
       const nguonTheoId = nguonQuyenXoaTheoId(staff, roles, csQuyenXoa.chinhSach, capRieng); // tính trên quyền THẬT, trước khi che Toàn quyền
       // ADR-0090 đ2: cờ theo dòng tính trên quyền THẬT (trước khi che Toàn quyền thành Quản trị). Kế hoạch Task 6: nhãn hai lớp + cờ "tắt lớp hai được" cũng vậy.
       return json({

@@ -20,7 +20,7 @@ import {
 } from "./rules";
 import type { PartyMatchResponse, StaffAccount, StaffProfile } from "../../shared/contracts";
 import { PERMISSION_CODES, type PermissionCode } from "../../shared/permissions";
-import { CHINH_SACH_QUYEN_XOA_TAT, ROLES, ROLE_CODES, dauVanChinhSach, effectivePermissions, rolesLabelTheo, groupOf, isRoleCode, type ChinhSachQuyenXoa, type GocQuyenXoa, type RoleAssignment, type RoleCode } from "../../shared/roles";
+import { CHINH_SACH_QUYEN_XOA_TAT, GOC_QUYEN_XOA_THU_TU, ROLES, ROLE_CODES, dauVanChinhSach, effectivePermissions, rolesLabelTheo, groupOf, isRoleCode, type ChinhSachQuyenXoa, type GocQuyenXoa, type RoleAssignment, type RoleCode } from "../../shared/roles";
 import { docGhim } from "../../shared/muc-giao-dien";
 import { docDinhDanh } from "../../shared/dinh-danh-dang-nhap";
 import { taiKhoanTuHang } from "../../shared/quyen-xoa-theo-vai";
@@ -626,7 +626,8 @@ export interface HangChinhSachQuyenXoa { goc: GocQuyenXoa; bat: boolean; luc: st
 /** Chính sách hiện hành. Quyền gốc chưa có dòng nào = TẮT, `luc`/`nguoi` null. `nguoi` = nhãn tài khoản người đổi (route CHỈ trả cho Toàn quyền — vai ẩn, ADR-0042). */
 export async function docChinhSachQuyenXoa(db: D1Database): Promise<{ chinhSach: ChinhSachQuyenXoa; dau: string; hang: HangChinhSachQuyenXoa[] }> {
   const rows = await docHangChinhSach(db);
-  const hang: HangChinhSachQuyenXoa[] = (["ADMIN", "ACCOUNTING", "SALES_MANAGER"] as const).map((goc) => {
+  // ADR-0264 Đ3: đọc thứ tự từ MỘT nguồn (GOC_QUYEN_XOA_THU_TU) — bản chép cứng ba gốc ở đây từng làm công tắc Nhân sự rơi khỏi chính sách.
+  const hang: HangChinhSachQuyenXoa[] = GOC_QUYEN_XOA_THU_TU.map((goc) => {
     const r = rows.find((x) => x.goc === goc);
     return { goc, bat: r?.bat === 1, luc: r?.luc ?? null, nguoi: r?.nguoi ?? null };
   });
