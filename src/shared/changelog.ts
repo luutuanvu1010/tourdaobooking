@@ -17,6 +17,31 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0257 (chủ duyệt 10/12), kế hoạch 2026-12-10-dang-ky-dung-ngay-hau-kiem. CÓ MIGRATION 0228 (công tắc chính sách đăng ký, email đăng nhập, dấu chờ hậu kiểm, bảng kết luận
+    // hậu kiểm, trigger câu chốt và trigger đơn) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. Số 3.89 = số lớn nhất lúc soạn (3.88) + 0,01; nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.89",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Đối tác tự đăng ký đặt được mã PIN ngay trên phiếu và dùng Nền tảng liền, khi Quản trị hệ thống bật «Mở tài khoản ngay» (mặc định tắt)." },
+      { kind: "doi", text: "Phiếu có số điện thoại hoặc email đã có trong Danh bạ, hay có phần tổ chức, vẫn chờ văn phòng như cũ." },
+      { kind: "moi", text: "Màn Đăng nhập nhận số điện thoại hoặc email trong cùng một ô." },
+      { kind: "moi", text: "Trang Phiếu đăng ký đối tác có danh sách «Chờ hậu kiểm»: văn phòng gọi điện rồi chọn «Đạt», «Cần bổ sung» hoặc «Ngưng tài khoản»." },
+      { kind: "doi", text: "Tài khoản do Nền tảng mở ngay chưa trả sau được (kể cả «Trả lúc check-in») tới khi Tour Đảo hậu kiểm «Đạt»; Thanh toán ngay dùng được luôn." },
+    ],
+  },
+  {
+    // ADR-0251 (chủ duyệt 09/12 «ok»), bản 4 lát C của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0224 (cột dấu, dựng lại trigger tiền, loại dòng sổ mới, viết lại
+    // tổng của nháp có đối tác) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. 0224 SỬA 10/12 (lần áp production đầu vấp `da_xoa`, D1 huỷ trọn tệp, chưa áp lần nào): gỡ hai khoá
+    // Thùng rác trước câu điền, dựng lại sau (khuôn 0225); bài canh `src/migrations-ap-voi-thung-rac.test.ts`. Số 3.88 (soạn là 3.83; dấu «*» 3.83, ADR-0255 3.84, ADR-0256 3.85, «Điểm đến» bản 1 3.86, trang giới thiệu đối tác 3.87 vào trước): bước A.0 đặt lại số và ngày lúc nhập nếu nhánh khác nhập trước.
+    version: "3.88",
+    date: "2026-12-10",
+    items: [
+      { kind: "doi", text: "Đơn có đối tác đứng tên: phí đưa đón không còn nằm trong tổng tiền của khách, biên nhận và ảnh gửi khách; khách chỉ trả giá bán lẻ." },
+      { kind: "moi", text: "Phí đưa đón của đơn đó do đối tác trả Công ty: khối hoa hồng ở trang đơn có «Phí đưa đón» và «Bạn trả Công ty», bằng số trên phiếu công nợ." },
+      { kind: "doi", text: "Đối tác nộp tiền cho Công ty được gồm cả phí đưa đón; công nợ về 0 khi nộp đủ. Đơn xác nhận trước bản này giữ nguyên mọi số." },
+    ],
+  },
+  {
     // Phần giới thiệu trên trang công khai /dang-ky (đặc tả docs/superpowers/specs/2026-12-09-trang-gioi-thieu-doi-tac.md, chủ duyệt hướng A 9/12). Chỉ giao diện, KHÔNG migration
     // ⇒ cần triển khai, không có bước áp thay đổi dữ liệu. Số 3.87 đặt lúc soạn; nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
     version: "3.87",

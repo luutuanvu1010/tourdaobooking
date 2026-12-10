@@ -210,5 +210,10 @@ test("TC-3 parties/index.ts xuất đúng hai mươi hai hàm mới (sdtChinhCua
     "loaiDoiTacTrongThungRac", "maLoaiDoiTacDaXoa",
     // ADR-0247 (gói NỀN, 8/12/2026): dấu «đã xoá» của giấy tờ của hồ sơ (người, tổ chức) cho cổng ghi `ctx.chanGhiCauHinhDaXoa` và tập mã đã xoá; phần của parties trong điều kiện chặn Xoá địa
     // điểm (vai của hồ sơ gắn địa điểm) — CHỈ gốc lắp ráp gọi
-    "cauGacDiaDiemParties", "demVuongDiaDiemParties", "giayToNguoiTrongThungRac", "giayToToChucTrongThungRac", "maGiayToNguoiDaXoa", "maGiayToToChucDaXoa"].sort());
+    "cauGacDiaDiemParties", "demVuongDiaDiemParties", "giayToNguoiTrongThungRac", "giayToToChucTrongThungRac", "maGiayToNguoiDaXoa", "maGiayToToChucDaXoa",
+    // ADR-0257 (Task 3): dang-ky hỏi «có hồ sơ mang liên hệ này» (chỉ đúng / sai) và lấy câu CHƯA CHẠY đặt / gỡ dấu chờ hậu kiểm — không đọc, không ghi bảng pty_contact_point,
+    // pty_post_review_mark
+    "coHoSoMangLienHe", "cauDatDauChoHauKiem", "cauGoDauChoHauKiem",
+    // ADR-0257 Đ4.1 (Task 6): danh sách «Chờ hậu kiểm» hiện cờ «có phiếu tự khai đang chờ» — chỉ mã hồ sơ
+    "hoSoCoPhieuTuKhaiCho"].sort());
 });

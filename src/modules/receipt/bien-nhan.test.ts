@@ -467,3 +467,17 @@ test("ADR-0182 Đ2 mục 1: biên nhận mẫu đối tác không có khối hay
     assert.doesNotMatch(ma, /Số tài khoản|Ngân hàng|Chủ tài khoản/, `${tep}: không in thông tin tài khoản`);
   }
 });
+
+test("ADR-0251 Q1.2 (luật): đơn phí bên đặt trả — biên nhận không phí ở cả hai mẫu, kể cả mẫu nội bộ (bên đặt thôi được hưởng sau xác nhận) và công tắc tắt; Σ phần = tổng", () => {
+  const phi = { dong: [{ id: "f", legId: "l", serviceId: `svc-${LA}`, direction: "OUT", zoneCode: null, zoneName: null, kind: "PER_PAX", returnPax: null, quantity: 2, unitPrice: 25_000, lineTotal: 50_000, description: "Phí đưa đón — chiều đi" }], thieu: [], duKien: false } as never;
+  for (const bookerLaDoiTac of [true, false]) for (const hienRieng of [false, true]) {
+    const r = dungBienNhan({ ...donBiMat(), bookerLaDoiTac, phiBenDatTra: true, phiDuaDon: phi }, COMPANY, { daTra: 0, conLai: 1_000_000 }, null, false, hienRieng);
+    assert.deepEqual([r.total, r.phiDuaDon, r.phiDuKien, r.dongDuaDonTourDao], [1_000_000, [], false, undefined], `${bookerLaDoiTac} ${hienRieng}`);
+    assert.deepEqual(r.services[0]!.items.map((i) => i.unitPrice), [500_000], "không gộp phí vào giá");
+    assert.deepEqual(r.phan.map((p) => [p.dichVu, p.tong]), [[["Vé Hòn Tằm"], 1_000_000]]);
+    assert.doesNotMatch(JSON.stringify(r), /đưa đón/);
+  }
+  // Đơn luật cũ cùng dữ liệu (tổng gồm phí): mẫu nội bộ, công tắc tắt ⇒ gộp như ADR-0218 Đ3 — không đổi.
+  const cu = dungBienNhan({ ...donBiMat(), bookerLaDoiTac: false, phiBenDatTra: false, subtotal: 1_050_000, total: 1_050_000, phiDuaDon: phi }, COMPANY, { daTra: 0, conLai: 1_050_000 }, null, false, false);
+  assert.deepEqual([cu.total, cu.services[0]!.items.map((i) => i.unitPrice), cu.phan[0]!.tong], [1_050_000, [525_000], 1_050_000]);
+});

@@ -157,6 +157,11 @@ export const DA_GAN_CONG_HO_SO = {
   "POST /api/dang-ky/phieu/:id/gui-lai-loi-moi": "tài khoản", // [mơ hồ] lúc lập — Task 5 quyết CỔNG: không mở lại hạn đặt PIN cho tài khoản đã xoá (không kẹt việc gì)
   "POST /api/dang-ky/phieu/:id/tu-choi": "hồ sơ", // [mơ hồ] lúc lập — ruling 16: cổng là LƯỚI (lời mời đang giữ chỗ, phiếu chờ trỏ hồ sơ chặn lệnh Xoá)
   "POST /api/dang-ky/phieu/:id/tu-choi-duyet": "hồ sơ", // như trên
+  // ADR-0257 Đ4.2 (Task 6): ba kết luận hậu kiểm — cổng ở thân route ngay sau khi đọc phiếu (hồ sơ và tài khoản do lô mở sinh ra): «Đạt» gỡ dấu của hồ sơ (trigger
+  // xoa_hs_pty_post_review_mark là lưới), «Ngưng tài khoản» sửa tài khoản (xoa_tk_sua là lưới), «Cần bổ sung» gửi thư tới tài khoản.
+  "POST /api/dang-ky/hau-kiem/:id/bo-sung": "cả hai",
+  "POST /api/dang-ky/hau-kiem/:id/dat": "cả hai",
+  "POST /api/dang-ky/hau-kiem/:id/ngung": "cả hai",
   // Task 6 Bước 1 — pricing: cổng sau ô quyền, lúc biết mã hồ sơ (thân / đường dẫn / dòng cũ), trước kiểm phần còn lại của thân và lô ghi.
   "POST /api/pricing/chuong-trinh-phi-don": "hồ sơ", // mọi đối tác trong phạm vi, sau kiểm «hồ sơ có thật»
   "POST /api/pricing/cung-ung": "hồ sơ", // người bán (= nhà cung cấp khi khác công ty chủ)

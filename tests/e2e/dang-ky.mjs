@@ -10,7 +10,7 @@
 // CHẠY LẠI ĐƯỢC: email, SĐT, số căn cước riêng mỗi lần (Date.now()). Cần MẠNG (siteverify Turnstile với khoá thử).
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { ACCOUNTS, TURNSTILE_TEST, call, freshIp, login, randomPhone, session, sql, sqlRows } from "./lib.mjs";
+import { ACCOUNTS, TURNSTILE_TEST, call, ensureFakeCatalog, freshIp, login, orderInput, randomPhone, session, sql, sqlRows } from "./lib.mjs";
 import { DK_COOKIE, khoaBam } from "../../src/modules/dang-ky/phien.ts";
 import { CHECKS, demViPham } from "../../scripts/audit-checks.mjs";
 import { insertStaffSql } from "../../scripts/staff-lib.mjs";
@@ -162,18 +162,89 @@ assert.equal(me.body.staff.id, ph.staff_id);
 assert.deepEqual(me.body.staff.permissions, ["PARTNER"], "tài khoản tự đăng ký chỉ là Đối tác");
 console.log("✓ 6. Đăng nhập bằng số điện thoại đã khai + PIN ⇒ 200, /api/auth/me đúng tài khoản");
 
-// 7. Tám kiểm R-DK-* (cùng câu SQL, cùng hàm đếm với scripts/audit-invariants.mjs) trên D1 của nhóm ⇒ 0. Không chạy cả bộ --strict ở đây: chạy lẻ thì run.mjs bỏ audit cuối,
+// 6b. ADR-0257: «Mở tài khoản ngay» — Toàn quyền bật công tắc; người đăng ký MỚI gửi phiếu kèm PIN ⇒ tài khoản mở ngay; đăng nhập bằng EMAIL; Thanh toán ngay được, trả sau
+//     bị chặn (cho_hau_kiem) dù đã có hạn mức; Quản lý bán hàng hậu kiểm «Đạt» ⇒ trả sau được. Ca trùng (số của người ở mục 2) ⇒ thân phiếu thường, không tài khoản mới.
+await ensureFakeCatalog();
+r = await call(TOAN_QUYEN, "GET", "/api/dang-ky/chinh-sach");
+r = await call(TOAN_QUYEN, "POST", "/api/dang-ky/chinh-sach", { nhanDangKy: true, loaiMo: [VAI], dangHieuLuc: r.body.id, moTaiKhoanNgay: true });
+assert.equal(r.status, 200, than(r));
+assert.equal(r.body.moTaiKhoanNgay, true);
+assert.equal((await call(null, "GET", "/api/dang-ky/cau-hinh")).body.moTaiKhoanNgay, true);
+/** Một người đăng ký riêng (email, mạng, cookie riêng): xin mã → nhập mã → vai → hai ảnh → gửi kèm PIN. */
+async function dangKyMoNgay(email, sdt, soCccd, pin) {
+  const ip = freshIp();
+  let c = null;
+  const goi = async (m, p, b) => { const x = await call(c, m, p, b, ip); if (x.cookie?.startsWith(`${DK_COOKIE}=`)) c = x.cookie; return x; };
+  let x = await call(null, "POST", "/api/dang-ky/ma", { email, turnstileToken: TURNSTILE_TEST.dummyToken }, ip);
+  assert.equal(x.status, 200, than(x));
+  const id = randomUUID();
+  const emailKey = await khoaBam(SECRET, "email", email);
+  const tao = new Date(Date.now() + 1000).toISOString();
+  await sql(`INSERT INTO dk_email_code (id, email_key, code_hash, expires_at, attempts, created_at, updated_at) VALUES ('${id}', '${emailKey}', '${await khoaBam(SECRET, "ma", `${id}:${emailKey}:731846`)}', '${new Date(Date.now() + 600_000).toISOString()}', 0, '${tao}', '${tao}')`);
+  x = await goi("POST", "/api/dang-ky/xac-nhan", { email, ma: "731846" });
+  assert.equal(x.status, 200, than(x));
+  assert.equal((await goi("PUT", "/api/dang-ky/phieu", { loai: VAI })).status, 200);
+  for (const o of ["CCCD_MAT_TRUOC", "CCCD_MAT_SAU"]) assert.equal((await goi("POST", "/api/dang-ky/phieu/tep", { o, noiDung: PNG })).status, 200);
+  return goi("POST", "/api/dang-ky/phieu/gui", {
+    chinhSachPhienBan: phienBanRiengTu, hoTen: `Mở Ngay ${tag}`, ngaySinh: "1992-03-04", diaChi: `${tag} Đường Mở Ngay, Nha Trang`, dienThoai: sdt, pin,
+    giayTo: { typeCode: "CCCD", number: soCccd, issuedDate: "2021-03-04", issuedPlace: "Cục Cảnh sát (thử)", expiryDate: "2036-03-04" },
+  });
+}
+const EMAIL2 = `mo.ngay.${tag}@example.com`;
+const SDT2 = randomPhone();
+const PIN2 = "640218";
+r = await dangKyMoNgay(EMAIL2, SDT2, `080${tag}8`.padEnd(12, "6").slice(0, 12), PIN2);
+assert.equal(r.status, 200, than(r));
+assert.equal(r.body.taiKhoanDaMo, true, `ca mở: ${than(r)}`);
+assert.equal(r.body.trangThai, "DA_DUYET");
+assert.doesNotMatch(than(r), new RegExp(SDT2), "định danh chỉ ở dạng che");
+const PHIEU2 = r.body.maPhieu;
+r = await login(EMAIL2.toUpperCase(), PIN2);
+assert.equal(r.status, 200, `đăng nhập bằng email: ${than(r)}`);
+const DT2 = r.cookie;
+const me2 = (await call(DT2, "GET", "/api/auth/me")).body.staff;
+assert.deepEqual(me2.permissions, ["PARTNER"]);
+console.log("✓ 6b. Bật «Mở tài khoản ngay»; gửi phiếu kèm PIN ⇒ «Tài khoản đã mở» (định danh che); đăng nhập bằng EMAIL ⇒ 200");
+const [{ party_id: BEN2 }] = await sqlRows(`SELECT party_id FROM dk_registration WHERE id = '${PHIEU2}'`);
+r = await call(TOAN_QUYEN, "POST", "/api/tra-sau/han-muc", { partyId: BEN2, hanMuc: 50_000_000, gioTra: 168, gioAnHan: 0, lyDo: "e2e mở ngay" });
+assert.equal(r.status, 201, `cấp hạn mức trả sau: ${than(r)}`);
+r = await call(DT2, "POST", "/api/orders", orderInput({ customerName: `Khách Mở Ngay ${tag}`, customerPhone: "0913571361", paymentTerm: "PREPAID" }));
+assert.equal(r.status, 201, `Thanh toán ngay: ${than(r)}`);
+r = await call(DT2, "POST", "/api/orders", orderInput({ customerName: `Khách Mở Ngay ${tag}`, customerPhone: "0913571361", paymentTerm: "CREDIT" }));
+assert.deepEqual([r.status, r.body?.error?.code], [409, "cho_hau_kiem"], `trả sau trước hậu kiểm: ${than(r)}`);
+assert.equal((await call(DT2, "GET", "/api/tra-sau/con-duoc-dung")).body.choHauKiem, true);
+console.log("✓ 6c. Chờ hậu kiểm: Thanh toán ngay 201; Trả sau 409 cho_hau_kiem dù đã có hạn mức");
+r = await call(QLBH, "GET", "/api/dang-ky/hang-cho");
+assert.ok(r.body.hauKiem.ds.some((x) => x.maPhieu === PHIEU2), "phiếu ở danh sách «Chờ hậu kiểm»");
+r = await call(QLBH, "POST", `/api/dang-ky/hau-kiem/${PHIEU2}/dat`, { daGoi: true });
+assert.equal(r.status, 200, than(r));
+r = await call(DT2, "POST", "/api/orders", orderInput({ customerName: `Khách Mở Ngay ${tag}`, customerPhone: "0913571361", paymentTerm: "CREDIT" }));
+assert.equal(r.status, 201, `trả sau sau «Đạt»: ${than(r)}`);
+console.log("✓ 6d. Quản lý bán hàng hậu kiểm «Đạt» ⇒ Trả sau 201");
+const soTkTruoc = (await sqlRows("SELECT count(*) AS n FROM staff"))[0].n;
+r = await dangKyMoNgay(`trung.${tag}@example.com`, SDT, `081${tag}8`.padEnd(12, "5").slice(0, 12), "529384");
+assert.equal(r.status, 200, than(r));
+assert.equal(r.body.taiKhoanDaMo, undefined, "ca trùng số đăng nhập ⇒ không mở");
+assert.equal(r.body.trangThai, "CHO_XAC_MINH", "thân phiếu thường");
+assert.equal((await sqlRows("SELECT count(*) AS n FROM staff"))[0].n, soTkTruoc, "không tài khoản mới");
+r = await call(TOAN_QUYEN, "GET", "/api/dang-ky/chinh-sach");
+r = await call(TOAN_QUYEN, "POST", "/api/dang-ky/chinh-sach", { nhanDangKy: true, loaiMo: [VAI], dangHieuLuc: r.body.id, moTaiKhoanNgay: false });
+assert.equal(r.status, 200, than(r));
+console.log("✓ 6e. Ca trùng số ⇒ phiếu thường Chờ xác minh, không tài khoản mới; tắt lại «Mở tài khoản ngay»");
+
+// 7. Chín kiểm R-DK-* (cùng câu SQL, cùng hàm đếm với scripts/audit-invariants.mjs) trên D1 của nhóm ⇒ 0. Không chạy cả bộ --strict ở đây: chạy lẻ thì run.mjs bỏ audit cuối,
 //    chạy đủ bộ thì dữ liệu kiểu cũ của kịch bản khác chỉ được ngưng ngay trước audit cuối (K12) — kiểm cả bộ giữa chừng sẽ đỏ giả.
 const DK = CHECKS.filter((c) => c.code.startsWith("R-DK-"));
-assert.equal(DK.length, 8, "đủ tám kiểm R-DK-1 … R-DK-8 (mốc A thêm R-DK-6, 7, 8)");
+assert.equal(DK.length, 9, "đủ chín kiểm R-DK-1 … R-DK-9 (mốc A thêm R-DK-6, 7, 8; ADR-0257 thêm R-DK-9)");
 for (const c of DK) {
   const n = demViPham(c, await sqlRows(c.sql.replace(/\s+/g, " ").trim()));
   assert.equal(n, 0, `${c.code}: ${c.what}`);
 }
-console.log("✓ 7. R-DK-1 … R-DK-5 = 0 vi phạm trên D1 của nhóm");
+console.log("✓ 7. R-DK-1 … R-DK-9 = 0 vi phạm trên D1 của nhóm");
 
 // Khôi phục: ĐÓNG công tắc (giữ loại mở) — các kịch bản sau thấy đăng ký đóng như bản gieo.
-r = await call(TOAN_QUYEN, "POST", "/api/dang-ky/chinh-sach", { nhanDangKy: false, loaiMo: [VAI], dangHieuLuc: csMo });
+// Mục 6b, 6e đã thêm dòng chính sách sau `csMo` ⇒ đọc dòng hiện hành làm khoá lạc quan.
+r = await call(TOAN_QUYEN, "POST", "/api/dang-ky/chinh-sach", { nhanDangKy: false, loaiMo: [VAI], dangHieuLuc: (await call(TOAN_QUYEN, "GET", "/api/dang-ky/chinh-sach")).body.id ?? csMo });
 assert.equal(r.status, 200, than(r));
 assert.equal(r.body.nhanDangKy, false);
 console.log("✓ khôi phục: đóng «Nhận đăng ký mới»");

@@ -418,7 +418,7 @@ export function thuongMaiCuaDon(phan: PhanThuongMai | null): { dong: DongThuongM
   // M-5 (Task 9): vẫn đóng an toàn (giữ đơn), nhưng câu là «đơn vừa thay đổi — tải lại», không phải «thiếu mức».
   if (!phan) return { dong: [], tinhTrang: { trangThai: "KHONG_DOC" }, gross: 0 };
   const dongTm = dongThuongMaiTu({ chup: phan.chup, dichVu: phan.dichVu });
-  return { dong: dongTm, tinhTrang: tinhTrangThuongMai({ chup: phan.chup, dong: dongTm }), gross: phan.dichVu.reduce((t, d) => t + d.thanhTien, 0) + phan.phiDon };
+  return { dong: dongTm, tinhTrang: tinhTrangThuongMai({ chup: phan.chup, dong: dongTm }), gross: phan.dichVu.reduce((t, d) => t + d.thanhTien, 0) + phan.phiTrongPhaiThu }; // ADR-0251: đơn phí bên đặt trả ⇒ phí ngoài gross
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -494,7 +494,9 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     cocConGiu: quyen.cocConGiu, // chủ dự án 12/11 «Chặn tới khi nộp»
   });
   const soDu = congTyId ? soDuTheoBen(boNoPhanDinh(lines.map(toLineRow)), congTyId) : new Map<string, number>();
-  const ten = await partyLabels(db, [...soDu.keys()]);
+  const ten = await partyLabels(db, [...soDu.keys()]); // khoá của soDuGiu nằm trong khoá của soDu (lọc bớt dòng)
+  // ADR-0251 Q3.2 (B4-R33): «còn … chưa nộp về công ty» (Kế toán) và «Bạn còn … chưa nộp» chỉ là tiền khách đang cầm — bỏ nợ phí đưa đón; lý do giữ «Hoàn thành» vẫn tính phí.
+  const soDuGiu = congTyId ? soDuTheoBen(boNoPhanDinh(lines.map(toLineRow)).filter((l) => l.kind !== "PHI_DUA_DON"), congTyId) : new Map<string, number>();
   // Khoản thu chờ Kế toán xác nhận — MỘT định nghĩa (`khoanChoXacNhan`, dùng chung với "đang đối chiếu" của đơn huỷ — ADR-0089 đ2), tách theo NÚT xác nhận:
   // `choXacNhan` = khoản «Công ty thu» (nút «Xác nhận đã nhận» → «Công ty đã nhận»); `choBenKia` = khoản khách trả cho bên đặt / tại quầy nhà cung cấp (nút «Bên kia đã nhận» — ADR-0132).
   const vaiCua = new Map(receipts.map((r) => [r.id, r.collector_role_code]));
@@ -530,7 +532,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     completedAt: info.completedAt,
     lyDoChuaGiao: info.deliveredAt ? null : (lyGiao as LyDoGiuDonDto | null),
     lyDoChuaHoanThanh: info.deliveredAt && !info.completedAt ? (lyHoan as LyDoGiuDonDto | null) : null,
-    banDangGiu: ai.partyId ? Math.max(0, soDu.get(ai.partyId) ?? 0) : 0,
+    banDangGiu: ai.partyId ? Math.max(0, soDuGiu.get(ai.partyId) ?? 0) : 0,
     coTheGhiThu: quyen.coTheGhiThu && info.deliveredAt === null,
     quyenGiao: quyen.coTheBamGiao,
     coTheGiao: quyen.coTheBamGiao && info.deliveredAt === null && lyGiao === null,
@@ -540,7 +542,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     keToan: ai.laKeToan
       ? {
           // Task 9: tài khoản lai Kế toán + Đối tác chỉ thấy dòng của chính hồ sơ mình (không tên, không số người khác giữ — ADR-0081 điều 4).
-          dangGiu: [...soDu].filter(([p, v]) => v > 0 && (!quyen.laDoiTac || p === ai.partyId)).map(([partyId, soTien]) => ({ partyId, ten: ten.get(partyId)?.label ?? "Một người", soTien, choXacNhan: Math.min(soTien, choCuaNguoi.get(partyId) ?? 0) })),
+          dangGiu: [...soDuGiu].filter(([p, v]) => v > 0 && (!quyen.laDoiTac || p === ai.partyId)).map(([partyId, soTien]) => ({ partyId, ten: ten.get(partyId)?.label ?? "Một người", soTien, choXacNhan: Math.min(soTien, choCuaNguoi.get(partyId) ?? 0) })),
           choXacNhan,
           choBenKia,
         }
@@ -1047,7 +1049,8 @@ export async function ghiHoanKhach(db: D1Database, input: { raw: unknown; ai: Ng
   if (so.value > daThu) return loi(400, "invalid_input", "Không hoàn quá số khách đã trả.");
   if (nguoiTra !== congTyId) {
     // ADR-0092 Đ3 (KT09): người trả không phải công ty chỉ hoàn trong số đang giữ cho đơn (lớp CSDL: trigger bil_refund_within_held, 0082).
-    const giu = kiemHoanNguoiGiu({ dangGiu: soDuCap((await linesOfOrder(db, b.orderId)).map(toLineRow), nguoiTra, congTyId), soTien: so.value });
+    // ADR-0251 Q3.2: số đang giữ để hoàn khách bỏ dòng phân định và dòng phí đưa đón — đúng tập của trigger `bil_refund_within_held` (0224); nợ phí không thành «tiền giữ».
+    const giu = kiemHoanNguoiGiu({ dangGiu: soDuCap((await linesOfOrder(db, b.orderId)).map(toLineRow).filter((l) => l.kind !== "ATTRIBUTION" && l.kind !== "PHI_DUA_DON"), nguoiTra, congTyId), soTien: so.value });
     if (!giu.ok) return loi(409, giu.ma, giu.cau);
   }
   const ngay = docNgay(b.ngayPhatSinh, await layKyDaKhoa(db));
@@ -1162,6 +1165,8 @@ export async function ghiDieuChinh(db: D1Database, input: { raw: unknown; ai: Ng
     // không người thứ hai duyệt (ADR-0115 điều 3) nên sẽ là đường vòng qua luật hai người. Sửa bằng yêu cầu điều chỉnh có duyệt. Câu không nêu số, không nêu bên.
     if (LOAI_DONG_THUONG_MAI.has(l.kind_code)) return DAO_THUONG_MAI();
     if (l.kind_code === "ATTRIBUTION") return loi(409, "attribution_line", "Khoản nợ theo phân định chỉ đổi hoặc huỷ ở màn «Phân định trách nhiệm».");
+    // ADR-0251 Q2.5: dòng phí đưa đón chỉ do bốn lệnh của máy ghi (xác nhận, sửa số khách, huỷ, đổi khách) — không đường tay, kể cả «Huỷ dòng sổ». Chữ TẠM, chờ chủ chọn.
+    if (l.kind_code === "PHI_DUA_DON") return loi(409, "phi_dua_don_line", "Dòng phí đưa đón đi theo đơn — sửa số khách, đổi khách hoặc huỷ đơn thì sổ tự ghi lại; không huỷ riêng được.");
     // ADR-0092 Đ4: không đảo riêng dòng giữ hộ khi khoản thu sinh ra nó còn hiệu lực (lớp CSDL: trigger bil_held_no_single_reversal, 0082).
     if (l.kind_code === "HELD" && l.receipt_id !== null && !(await receiptsOfOrder(db, l.order_id)).some((r) => r.reverses_id === l.receipt_id)) return HELD_DON_LE();
     // Kiểm toán 14/11 (T2): dòng của phiếu quyết toán một khoản nộp ĐÃ XÁC NHẬN không huỷ riêng — sổ đảo mà khoản vẫn «đã xác nhận». Lớp CSDL: trigger `remittance_line_no_reversal` (0166).

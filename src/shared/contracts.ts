@@ -40,6 +40,11 @@ export interface StaffProfile {
    * PHIÊN khi đã chọn và KHÔNG đang đóng vai (`currentStaff` bỏ). Khung dùng qua `ghimHieuLuc` — không đọc thẳng.
    */
   thanhDuoi?: string[];
+  /**
+   * ADR-0257 Đ6.3: email đăng nhập (chữ thường) — CHỈ tài khoản do máy mở có, chỉ trong hồ sơ của PHIÊN (`getActiveStaff`); trang Tôi hiện «Đăng nhập bằng: số … hoặc email …».
+   * Vắng ⇒ tài khoản chỉ đăng nhập bằng số. Danh sách Quản lý tài khoản không mang trường này.
+   */
+  loginEmail?: string;
 }
 
 /** Hồ sơ đầy đủ cho màn hình quản trị. */
@@ -458,6 +463,11 @@ export interface OrderDto {
    * khách làm tạm tính nhỏ hơn giảm giá. Trang đơn nội bộ vẫn hiện `discount` (giảm giá đã lưu) kèm cảnh báo; biên nhận gửi khách in số này.
    */
   giamGiaHieuLuc: number;
+  /**
+   * ADR-0251 Q1: phí đưa đón của đơn do BÊN ĐẶT (đối tác được hưởng) trả Công ty — phí KHÔNG nằm trong `subtotal`, `total`, phải thu của khách và giấy gửi khách. Máy chủ tính
+   * (`phiThuocBenDat`, src/shared/phi-ben-dat.ts): đơn đã rời nháp theo dấu chụp lúc xác nhận; nháp theo bên đặt hiện là đối tác. `false` = luật cũ (phí trong tổng của khách).
+   */
+  phiBenDatTra: boolean;
   paymentNote: string | null;
   /**
    * Lời khai «Khách đặt cọc trước» của người lập (ADR-0159): chỉ có nghĩa khi đơn còn NHÁP, không phải khoản thu. Đơn đã rời nháp luôn là 0 — tiền đã thu đọc từ sổ, không đọc cột.
@@ -3743,22 +3753,30 @@ export interface ThuongMaiDongVanPhong {
   /** Chỉ khi người gọi có `supply.terms.view` VÀ người bán là nhà cung cấp. */
   nhaCungCap?: { tyLeMua: string; giaVon: number };
 }
-export interface ThuongMaiVanPhongDto {
+/**
+ * ADR-0251 Q1.2: phần phí đưa đón của khối đối tác. `phiDon` = Σ phí đưa đón HIỆN HÀNH của đơn (0 = không dòng phí); `traCongTy` = tổng giá đại lý + `phiDon` (hàm `soTraCongTy`,
+ * src/shared/phi-ben-dat.ts — cùng số «Phiếu công nợ với Tour Đảo»); null khi còn dòng thiếu mức hoặc phí của đơn nháp chưa tính được (không cộng nửa vời). Giao diện chỉ
+ * vẽ hai dòng «Phí đưa đón» và «Bạn trả Công ty» / «Đối tác trả Công ty» khi đơn là đơn phí bên đặt trả (`OrderDto.phiBenDatTra`) và có dòng phí; đơn luật cũ giữ khối như cũ.
+ */
+export interface PhanPhiThuongMai { phiDon: number; traCongTy: number | null }
+export interface ThuongMaiVanPhongDto extends PhanPhiThuongMai {
   duKien: boolean; chuaChup: boolean; nguoiHuong: { ten: string } | null;
   dong: ThuongMaiDongVanPhong[]; tong: { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null };
 }
-export interface ThuongMaiDoiTacDto {
+/** Phần dòng + tổng của khối Đối tác — dùng chung cho tính thử trước khi gửi (`TinhThuHoaHongResponse`, có số phí riêng) và khối «Hoa hồng của bạn» của trang đơn. */
+export interface ThuongMaiDoiTacDongTong {
   duKien: boolean; choCongTyCaiMuc: boolean;
   dong: { serviceId: string; ten: string; thanhTien: number; hoaHong: number | null; giaDaiLy: number | null }[];
   tong: { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null };
 }
+export interface ThuongMaiDoiTacDto extends ThuongMaiDoiTacDongTong, PhanPhiThuongMai {}
 export type ThuongMaiResponse = { vanPhong: ThuongMaiVanPhongDto } | { doiTac: ThuongMaiDoiTacDto };
 /**
  * ADR-0243 Đ1, Đ3: `POST /api/orders/tinh-thu` — tính thử hoa hồng của đơn CHƯA gửi (thân như thân lập đơn, không đòi khách), chỉ tài khoản giữ quyền Đối tác, chỉ đọc. Mọi số là dự kiến theo
  * bảng mức hôm nay; chưa biết thì null, không bao giờ 0.
  */
 export interface TinhThuHoaHongResponse {
-  doiTac: ThuongMaiDoiTacDto;        // duKien luôn true
+  doiTac: ThuongMaiDoiTacDongTong;   // duKien luôn true
   phiDon: number | null;             // null = hôm nay đơn không có dòng phí, hoặc phí chưa tính được
   phiChuaTinhDuoc: boolean;          // true = có lượt đón thiếu giá gốc
   traCongTy: number | null;          // tổng giá đại lý + phí; null khi còn thiếu mức hoặc phí chưa tính được
@@ -3952,6 +3970,11 @@ export interface ConDuocDungTraSauResponse {
    * Chỉ số giờ — không bao giờ kèm danh sách dấu.
    */
   traSauDichVu: { gioTra: number } | null;
+  /**
+   * ADR-0257 Đ5.2, Đ5.3: bên đặt đang chờ Tour Đảo hậu kiểm (hồ sơ do máy mở tài khoản) ⇒ form ẩn Trả sau và «Trả lúc check-in», hiện câu Đ5.7. Chỉ đúng / sai của chính bên đặt
+   * đang hỏi — cổng thật vẫn ở máy chủ (`quyetTraSau`, `checkinTheoBenDat`).
+   */
+  choHauKiem: boolean;
 }
 /** «Trả sau của tôi» (ADR-0173 Đ3 mục 3): hồ sơ của phiên; `toChuc` (ADR-0213 Đ5, Task 12) = cùng các số cho từng tổ chức người gọi là người quản lý có hiệu lực (thành viên: rỗng). */
 export interface TraSauCuaToiResponse {
@@ -4077,6 +4100,17 @@ export interface PhieuDangKyDto {
     gpkd: { soChe: string | null; ngayCap: string | null };
     giayPhepThem: { loai: string; soChe: string | null; ngayCap: string | null; hetHan: string | null } | null;
   } | null;
+}
+/**
+ * Thân trả về của `POST /api/dang-ky/phieu/gui` KHI máy vừa mở tài khoản ngay (ADR-0257 Đ1, Task 3). Mọi ca khác trả `PhieuDangKyDto` như hôm nay (nhận ra bằng `taiKhoanDaMo`).
+ * Định danh đăng nhập CHỈ ở dạng che (trang tự điền sẵn từ chữ người dùng vừa gõ); không PIN, không mã tài khoản. Phiên đăng ký kết thúc cùng phản hồi (cookie Max-Age=0).
+ */
+export interface TaiKhoanDaMoDto {
+  taiKhoanDaMo: true;
+  maPhieu: string;
+  trangThai: "DA_DUYET";
+  nhanTrangThai: string;
+  dangNhap: { soDienThoai: string; email: string };
 }
 
 /** Chương trình miễn phí đưa đón (ADR-0218 Đ2): một dòng của danh sách ở màn phí đưa đón. */

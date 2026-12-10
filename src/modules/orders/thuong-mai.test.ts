@@ -131,7 +131,7 @@ test("DTO Đối tác: chỉ số tiền hoa hồng của mình; không khoá ra
   assert.equal(a.doiTac.dong[1]!.giaDaiLy, null);
   assert.equal(a.doiTac.choCongTyCaiMuc, true);
   assert.deepEqual(a.doiTac.tong, { thanhTien: 2_300_000, hoaHong: null, giaDaiLy: null });
-  assert.deepEqual(Object.keys(a.doiTac).sort(), ["choCongTyCaiMuc", "dong", "duKien", "tong"], "danh sách trắng khoá cấp trên");
+  assert.deepEqual(Object.keys(a.doiTac).sort(), ["choCongTyCaiMuc", "dong", "duKien", "phiDon", "tong", "traCongTy"], "danh sách trắng khoá cấp trên (ADR-0251 Q1.2 thêm CÓ CHỦ ĐÍCH phiDon, traCongTy)");
   assert.deepEqual(Object.keys(a.doiTac.dong[0]!).sort(), ["giaDaiLy", "hoaHong", "serviceId", "ten", "thanhTien"], "danh sách trắng khoá của dòng");
 });
 
@@ -397,4 +397,21 @@ test("ADR-0161 Đ5 tongHoaHongDon: chế độ «tinh0» (trần) tính dòng v�
   // khách lẻ (không người hưởng): hoa hồng 0, không có dòng vượt
   const le = { ...set, beneficiaryPartyId: null, hoaHong: { status: "NONE" as const } };
   assert.deepEqual(donChoTran([le], [dv[0]!]), { coNguoiHuong: false, tongHoaHong: 0, beneficiaryPartyId: null, benDatKhongHuong: false, coDongVuot: false });
+});
+
+test("ADR-0251 Q1.2: hai DTO mang phí hiện hành và số trả Công ty = tổng giá đại lý + phí; thiếu mức hoặc phí nháp chưa tính được ⇒ null (không cộng nửa vời)", () => {
+  const duMuc = [chupHai[0]!, { ...chupHai[1]!, hoaHong: { status: "SET" as const, kind: "RATE" as const, rateBp: 500, perPax: null, ruleId: "m2" } }];
+  const vao = { ...phan, chup: duMuc, giamGiaHieuLuc: 0, phiDon: 50_000, phiTrongPhaiThu: 0, phiThieu: false };
+  const dt = dungThuongMai({ laDoiTac: true, xemNguoiBan: false, ...vao });
+  const vp = dungThuongMai({ laDoiTac: false, xemNguoiBan: true, ...vao });
+  assert.ok("doiTac" in dt && "vanPhong" in vp);
+  assert.deepEqual([dt.doiTac.phiDon, dt.doiTac.traCongTy], [50_000, 2_045_000 + 50_000]);
+  assert.deepEqual([vp.vanPhong.phiDon, vp.vanPhong.traCongTy], [50_000, 2_095_000]);
+  assert.equal(dt.doiTac.tong.giaDaiLy, 2_045_000, "phí không vào giá đại lý, không vào hoa hồng");
+  const thieuMuc = dungThuongMai({ laDoiTac: true, xemNguoiBan: false, ...vao, chup: chupHai });
+  assert.ok("doiTac" in thieuMuc && thieuMuc.doiTac.traCongTy === null && thieuMuc.doiTac.phiDon === 50_000);
+  const phiThieu = dungThuongMai({ laDoiTac: false, xemNguoiBan: false, ...vao, phiThieu: true });
+  assert.ok("vanPhong" in phiThieu && phiThieu.vanPhong.traCongTy === null);
+  const khongPhi = dungThuongMai({ laDoiTac: true, xemNguoiBan: false, ...vao, phiDon: 0 });
+  assert.ok("doiTac" in khongPhi && khongPhi.doiTac.traCongTy === 2_045_000);
 });

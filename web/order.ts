@@ -61,7 +61,7 @@ import { cauNhacKhoan, quaHanDoiChieu, soNgayCho } from "../src/shared/doi-chieu
 import { CAU_DOI_TAC_TU_GHI, NHAN_O_THU_CHO, hinhThucChoPhep, luaChonNguoiThuSoKeToan, cauBenKiaDaNhan, cauCanhBaoGiamGia, cauChoKeToan, laBenKia, luaChonNguoiThu, luaChonThuCho, lyDoCanTaiLai, nguoiThuTuGiaTri, oThuCho } from "../src/shared/ben-kia-hien-thi";
 import { cauMoc, changDuoiMoc, tomTatChanXacNhan, type ChangCanDatGap } from "../src/shared/dat-gap-hien-thi";
 import { NO_BOOKER_VALUE } from "../src/shared/booker";
-import { coODatQuaDoiTac, coXemNguoiBan, coXemPhanDoiTac, duocGhiTay, nhanBenDat, traDoiTacTheoSo } from "../src/shared/phan-doi-tac-hien-thi";
+import { coODatQuaDoiTac, coXemNguoiBan, coXemPhanDoiTac, duocGhiTay, hienPhiBenDat, nhanBenDat, traDoiTacTheoSo } from "../src/shared/phan-doi-tac-hien-thi";
 import { initPhanDoiTac } from "./phan-doi-tac";
 import { initVeDon } from "./ve-don";
 import { handlerControls, handlerFailure, handlerSaved, hoiDuocNguoiPhuTrach, nguoiPhuTrachTuPhien, nhanChoNhan } from "../src/shared/handler-view";
@@ -657,15 +657,17 @@ function tienCard(order: Order): HTMLElement {
   moGhiThu = null;
   // Phí đưa đón Đợt C (ADR-0147 Đ3, ADR-0203 ĐB3): mục «Phí đưa đón» đứng TRÊN «Tạm tính» vì tạm tính đã gồm phí. Số do máy chủ tính và lưu; đơn nháp ghi «dự kiến»;
   // chặng thiếu mức ⇒ băng báo đúng câu 409 lúc xác nhận. Cổng tiền: route đơn chỉ trả đơn cho người qua `money.view` (hoặc nhánh người xét duyệt giữ tiền có chủ đích).
+  // ADR-0251 Q1.2: đơn phí bên đặt trả — phí không nằm trong tạm tính của khách nên các dòng phí rời thẻ này (hiện ở khối đối tác); câu lượt thiếu phí vẫn giữ.
   const phi = order.phiDuaDon ? dongPhiTrenDon(order.phiDuaDon, vnd) : null;
+  const phiNgoai = order.phiBenDatTra;
   const rows: HTMLElement[] = [];
-  if (phi) {
+  if (phi && (!phiNgoai || phi.thieu.length > 0)) {
     rows.push(
       h(
         "div",
         { class: "phi-don-tien", "data-khoi": "phi-dua-don" },
-        h("div", { class: "phi-don-tieu-de" }, phi.tieuDe),
-        ...phi.dong.map((d) =>
+        phiNgoai ? null : h("div", { class: "phi-don-tieu-de" }, phi.tieuDe),
+        ...(phiNgoai ? [] : phi.dong).map((d) =>
           cap(h("span", null, d.nhan, d.chiTiet ? h("span", { class: "phi-don-chi-tiet" }, d.chiTiet) : null), d.giaTri, { kieu: "so", thuoc: { class: "kv-phi-don" } }),
         ),
         ...phi.thieu.map((c) => h("p", { class: "dd-canh-xn is-do", "data-canh-bao": "phi-don-thieu" }, icon("alert", 16), c)),
@@ -1691,7 +1693,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   const anhBg = document.getElementById("anh-ban-giao");
   if (anhBg) void initAnhBanGiao(anhBg, { orderId: order.id, dichVu: order.services.map((x) => ({ id: x.id, ten: x.name })) });
   const phanDoiTac = document.getElementById("phan-doi-tac");
-  if (phanDoiTac) void initPhanDoiTac(phanDoiTac, { nutCuoi: nutCongNoDoiTac, orderId: order.id, coGhiTay: duocGhiTay(staff!, order) && !daXoaDon, xemNguoiBan: coXemNguoiBan(staff!), giamGiaHieuLuc: order.giamGiaHieuLuc, daChupBu: () => void load().then(() => show(banner("info", "Đã chụp bù mức của ngày xác nhận."))) });
+  if (phanDoiTac) void initPhanDoiTac(phanDoiTac, { nutCuoi: nutCongNoDoiTac, orderId: order.id, coGhiTay: duocGhiTay(staff!, order) && !daXoaDon, xemNguoiBan: coXemNguoiBan(staff!), giamGiaHieuLuc: order.giamGiaHieuLuc, phiBenDat: hienPhiBenDat(order), daChupBu: () => void load().then(() => show(banner("info", "Đã chụp bù mức của ngày xác nhận."))) });
 
   const btns: HTMLElement[] = [];
   // Quyền sửa/xác nhận/huỷ do MÁY CHỦ quyết (`canModify`, kể cả người phụ trách — ADR-0009); câu này chỉ giải thích cho người không có quyền.

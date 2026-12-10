@@ -1624,6 +1624,7 @@ async function napTraSau(): Promise<void> {
   let c = cauChonTraSau({ coHanMuc: false, conDuocDung: 0, coDonQuaHan: false, laDoiTac });
   let trangThai: TrangThaiTraSau = "khong_co";
   let congTyThu: boolean | null = null; // ADR-0230 Đ2: công tắc hiện hành (máy chủ chỉ trả cho Đối tác)
+  let choHk = false; // ADR-0257 Đ5.2, Đ5.3: bên đặt chờ hậu kiểm ⇒ không Trả sau, không «Trả lúc check-in»; khối hiện câu Đ5.7
   const ma = maDichVuForm();
   maDichVuDaHoi = JSON.stringify(ma.map((m) => m ?? "").sort());
   traSauSanSang = true;
@@ -1634,6 +1635,7 @@ async function napTraSau(): Promise<void> {
       c = cauChonTraSau({ ...r, laDoiTac });
       trangThai = trangThaiTuConDuocDung(r, vuotTuMayChu === id);
       congTyThu = r.congTyThu ?? null;
+      choHk = r.choHauKiem === true;
     } catch {
       // Không đọc được: giữ nguyên lựa chọn đang có, máy chủ vẫn kiểm lại lúc lưu. ADR-0224 Đ2.2: máy chủ nhận «Thanh toán ngay» khi không đọc được hạn mức ⇒ hiện lại nút đó.
       if (luot === traSauLuot) oHinhThuc("PREPAID").closest("label")!.hidden = false;
@@ -1646,14 +1648,14 @@ async function napTraSau(): Promise<void> {
   const q = quyetHinhThuc({ dangChon: hinhThucMuon, c, benDatChuaNap: id === null && !donDaNap, chonSan: duocChonSanTraSau({ laDoiTac, donMoi: !editId, daChon: daChonHinhThuc }), ...(luat ? { chonDuoc: luat.chonDuoc } : {}) });
   traSauHien = c.hien;
   // ADR-0230 Đ2 mục 3: «Trả lúc check-in» theo cùng luật máy chủ — văn phòng luôn; Đối tác khi công tắc Bật và luật ADR-0224 còn nhận «Thanh toán ngay».
-  checkinDuoc = traLucCheckinDuocChon({ laDoiTac, congTyThu, chonDuoc: luat?.chonDuoc ?? ["PREPAID", "CREDIT"] });
+  checkinDuoc = traLucCheckinDuocChon({ laDoiTac, congTyThu, chonDuoc: luat?.chonDuoc ?? ["PREPAID", "CREDIT"], choHauKiem: choHk });
   // ADR-0237 Đ3: thêm luật theo dịch vụ — CÙNG hàm thuần máy chủ dùng; nhóm lấy từ danh mục của form (nhóm tắt ⇒ null ⇒ không theo nhóm: form chặt hơn máy chủ, không lỏng hơn).
   if (checkinDuoc) {
     const dau = await taiDauCheckin();
     if (luot !== traSauLuot) return;
     checkinDuoc = checkinTheoDichVuDuoc(ma.map((m) => ({ ma: m, nhom: m === null ? null : (danhMucGoc.find((c) => c.code === m)?.groupCode ?? null) })), dau);
   }
-  const coKhoi = c.hien || checkinDuoc;
+  const coKhoi = c.hien || checkinDuoc || choHk;
   khoiTraSau.hidden = !coKhoi;
   byId("hinh-thuc-cho").hidden = !formGon || !coKhoi; // H1: thẻ chứa ở cột phải chỉ hiện khi form Đối tác có lựa chọn hình thức
   byId("tra-sau-cau").textContent = luat?.lyDo ?? c.khoa ?? c.cau;

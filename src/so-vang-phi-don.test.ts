@@ -206,3 +206,78 @@ test("sổ vàng phí đón — lớp 3: hàm tính phí của đơn ra đúng �
     assert.equal(kq.thieu.length === 0, c.dap_an.xac_nhan_duoc, `${c.ma}: xác nhận được`);
   }
 });
+
+// ---- LUẬT MỚI (ADR-0251, chủ xác nhận 2026-12-09): phí đưa đón do bên đặt là đối tác trả Công ty — khối `cac_ca_ben_dat_tra` -------------------------------------------------
+// Ca cũ SV-PD-25, 26, 29 mang `luat: "cu"` (đơn xác nhận trước bản 4 giữ đáp án cũ). Ca mới không chọn mức phí (phí cho sẵn) nên không đi qua lớp 1–3 ở trên.
+// Ba lớp: (A) tự cân — chạy ngay; (B) luật thuần tiền của đơn (`phiTrongPhaiThu` + `effectiveMoney`, Task 3 kế hoạch bản 4); (C) công thức «Đã thu» của Công nợ đại lý
+// (`phiDaNop` + `tinhConLai` có đối số phí, Task 5). Lớp B, C nạp mã bằng `import()` trong thân bài: mã chưa có thì CHỈ bài đó đỏ, không kéo đỏ lớp cũ.
+type CaMoi = {
+  ma: string; luat: "moi"; mo_ta: string; nguon: string; xac_nhan: { trang_thai: string; nguoi: string | null; ngay: string | null };
+  dau_vao: { dich_vu: number; hoa_hong: number; giam_gia: number; phi_don: number; tra_sau?: boolean; thanh_toan?: { khach_tra: number; nguoi_nhan: "DOI_TAC" | "HDV"; doi_tac_nop: number } };
+  dap_an: { tong_don: number; phai_thu_khach: number; tong_cong_no_dai_ly: number; cong_no_con_lai?: number; so_du_so?: number; khoan_nop_duoc_nhan?: boolean; so_do_tra_sau?: number };
+};
+const caMoi = (so as unknown as { cac_ca_ben_dat_tra: CaMoi[] }).cac_ca_ben_dat_tra;
+const caMoiDaXacNhan = () => caMoi.filter((c) => c.xac_nhan.trang_thai === "da_xac_nhan");
+/** Năm ca chủ xác nhận 2026-12-09 (ADR-0251). 26m, 29m cố ý KHÔNG có (ADR-0251 mục «Năm ca»). */
+const MA_MOI_BAT_BUOC = ["SV-PD-40", "SV-PD-41", "SV-PD-42", "SV-PD-43", "SV-PD-25m"];
+/** Đầu vào lớp C từ một ca: tiền khách đã về Công ty / đang ở tay đối tác, số đối tác đã nộp (giữ hộ gốc = tiền khách trả đối tác, trước khi trừ khoản nộp — ADR-0251 Q3.1). */
+const soCongNo = (c: CaMoi) => {
+  const t = c.dau_vao.thanh_toan!;
+  const giuHo = t.nguoi_nhan === "DOI_TAC" ? t.khach_tra : 0;
+  return { daThuRong: t.khach_tra, giuHo, daNop: t.doi_tac_nop, conGiu: Math.max(0, giuHo - t.doi_tac_nop) };
+};
+
+test("sổ vàng phí đón — luật cũ / luật mới: ba ca cũ gắn nhãn, năm ca mới đủ và đã xác nhận", () => {
+  const cu = so.cac_ca.filter((c) => (c as Ca & { luat?: string }).luat === "cu").map((c) => c.ma);
+  assert.deepEqual(cu, ["SV-PD-25", "SV-PD-26", "SV-PD-29"], "ba ca cũ có công nợ / chia phần gắn `luat: \"cu\"`");
+  assert.deepEqual(caMoi.map((c) => c.ma), MA_MOI_BAT_BUOC, "đúng năm ca ADR-0251, không thêm 26m, 29m");
+  for (const c of caMoi) {
+    assert.equal(c.luat, "moi", c.ma);
+    assert.match(c.ma, /^SV-PD-\d{2}m?$/);
+    assert.deepEqual(c.xac_nhan, { trang_thai: "da_xac_nhan", nguoi: "Lưu Tuấn Vũ / Chủ dự án", ngay: "2026-12-09" }, `${c.ma}: chủ xác nhận 2026-12-09`);
+  }
+});
+
+test("sổ vàng phí đón — luật mới, lớp A: mỗi ca tự cân", () => {
+  for (const c of caMoi) {
+    const v = c.dau_vao, d = c.dap_an;
+    for (const n of [v.dich_vu, v.hoa_hong, v.giam_gia, v.phi_don]) assert.ok(nguyenKhongAm(n), c.ma);
+    assert.equal(d.tong_don, Math.max(0, v.dich_vu - v.giam_gia), `${c.ma}: tổng đơn KHÔNG gồm phí`);
+    assert.equal(d.phai_thu_khach, d.tong_don, `${c.ma}: phải thu của khách = tổng đơn`);
+    assert.equal(d.tong_cong_no_dai_ly, v.dich_vu - v.hoa_hong + v.phi_don, `${c.ma}: công nợ = giá đại lý + phí (phí vẫn trong công nợ)`);
+    if (d.so_do_tra_sau !== undefined) assert.equal(d.so_do_tra_sau, d.tong_don + v.phi_don, `${c.ma}: Trả sau đo dịch vụ sau giảm + phí (Q1.6)`);
+    if (v.thanh_toan) {
+      assert.equal(v.thanh_toan.khach_tra, d.phai_thu_khach, `${c.ma}: khách trả đúng phải thu`);
+      assert.equal(d.so_du_so, d.cong_no_con_lai, `${c.ma}: sau «Khách đã trả đủ» số dư sổ = công nợ còn lại`);
+    }
+  }
+});
+
+test("sổ vàng phí đón — luật mới, lớp B: tiền của đơn dấu 1 (phiTrongPhaiThu + effectiveMoney) ra đúng tổng, phải thu, số đo Trả sau", async () => {
+  const { phiTrongPhaiThu } = await import("./shared/phi-ben-dat.ts");
+  const { effectiveMoney } = await import("./modules/orders/money-adjustment.ts");
+  const chay = caMoiDaXacNhan();
+  for (const ma of MA_MOI_BAT_BUOC) assert.ok(chay.some((c) => c.ma === ma), `ca bắt buộc ${ma} không được rơi khỏi lớp B`);
+  for (const c of chay) {
+    const v = c.dau_vao;
+    const tong = effectiveMoney(v.dich_vu, v.giam_gia, phiTrongPhaiThu({ dau: 1, benDatLaDoiTac: true }, v.phi_don)).total;
+    assert.equal(tong, c.dap_an.tong_don, `${c.ma}: tổng đơn`);
+    assert.equal(tong, c.dap_an.phai_thu_khach, `${c.ma}: phải thu`);
+    if (c.dap_an.so_do_tra_sau !== undefined) assert.equal(effectiveMoney(v.dich_vu, v.giam_gia, v.phi_don).total, c.dap_an.so_do_tra_sau, `${c.ma}: số đo Trả sau`);
+  }
+});
+
+// Lớp C ĐỎ có chủ ý tới Task 5 của kế hoạch bản 4 (công thức «Đã thu» chưa tính phần bên đặt nộp cho dòng phí; `phiDaNop` chưa có).
+test("sổ vàng phí đón — luật mới, lớp C: công nợ còn lại theo công thức «Đã thu» mới (phiDaNop)", async () => {
+  // Task 5: hai hàm thuần nằm ở billing/rules.ts (cong-no-dai-ly.ts import thư mục `../orders` nên `node --test` không nạp thẳng được; nó dùng lại đúng hai hàm này).
+  const m = (await import("./modules/billing/rules.ts")) as Record<string, unknown>;
+  const phiDaNop = m.phiDaNop as ((i: { giuHo: number; daNop: number; phiTrenSo: number }) => number) | undefined;
+  assert.equal(typeof phiDaNop, "function", "billing/rules.ts chưa có `phiDaNop` (Task 5)");
+  const tinhConLai = m.tinhConLai as (i: { tong: number; daThuRong: number; dangDoiChieu: number; conGiu: number; phiDaNop: number }) => { daThu: number; conLai: number };
+  for (const c of caMoiDaXacNhan().filter((x) => x.dau_vao.thanh_toan)) {
+    const s = soCongNo(c);
+    const phi = phiDaNop!({ giuHo: s.giuHo, daNop: s.daNop, phiTrenSo: c.dau_vao.phi_don });
+    const r = tinhConLai({ tong: c.dap_an.tong_cong_no_dai_ly, daThuRong: s.daThuRong, dangDoiChieu: 0, conGiu: s.conGiu, phiDaNop: phi });
+    assert.equal(r.conLai, c.dap_an.cong_no_con_lai, `${c.ma}: công nợ còn lại`);
+  }
+});

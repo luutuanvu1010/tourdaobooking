@@ -9,7 +9,7 @@
 // mục con ngay dưới danh sách trong cùng khối; cặp nhãn–giá trị bằng `cap()`, ô chọn vai bằng `truong()`, nút bằng `.nut[data-cap]`.
 import { ApiError, api, type Api } from "./api";
 import { can } from "../src/shared/permissions";
-import { CHU_HANG_CHO_DK, NHAN_LOAI_THU, cauBuocKhac, nhanVaiHangCho } from "../src/shared/dang-ky-giao-dien";
+import { CHU_HANG_CHO_DK, CHU_HAU_KIEM, NHAN_LOAI_THU, cauBuocKhac, nhanVaiHangCho } from "../src/shared/dang-ky-giao-dien";
 import { nhanOTep } from "../src/shared/dang-ky-o-tep";
 import { LY_DO_PHIEU, nhanTrangThaiPhieu, type MaLyDoPhieu } from "../src/shared/dang-ky-hien-thi";
 import { CAU_LOAI_DA_TAT, canhBaoDoiVai, cauNguoiXacMinh, maDuyetGui, trangThaiChonVai, tuDuyetBiChan } from "../src/shared/dang-ky-chon-vai";
@@ -18,11 +18,17 @@ import { vnDateTimeText } from "../src/shared/vn-date";
 import { ngayVN } from "../src/shared/giay-to-hien-thi";
 import { h, replaceChildren } from "./dom";
 import { cap, truong } from "./khung";
+import { hoiXacNhan } from "./bang-truot";
 
 type Staff = Api.StaffProfile;
 type ThuBao = { loai: string; trangThai: "CHO" | "GUI" | "LOI" };
 /** `chiToChuc` (ruling 24): máy chủ nói phiếu đúng là chỉ làm cho tổ chức — tính từ cấu trúc phiếu, không suy từ vai rỗng. */
 type DongHangCho = { id: string; trangThai: string; loai: string; tenLoai: string; chiToChuc: boolean; phienBan: number; guiLuc: string | null; thu?: ThuBao | null };
+/** ADR-0257 Đ4.1: một dòng «Chờ hậu kiểm» — tên và mã hồ sơ CHỈ có khi người xem giữ party.view (máy chủ quyết). */
+type DongHauKiem = {
+  maPhieu: string; moLuc: string; tenVai: string; coPhieuTuKhaiCho: boolean; hoSoId?: string; tenHoSo?: string;
+  canBoSung: { luc: string | null; lyDo: { ma: string; nhan: string }[]; thu: "CHO" | "GUI" | "LOI" | null } | null;
+};
 type Muc = { ma: string; nhan: string; ketLuan: "DAT" | "KHONG_DAT" | null; lyDo: { ma: string; nhan: string } | null };
 /** ADR-0213 Đ7.5 (Task 17): dòng «Mã vào tổ chức» máy chủ dựng sẵn (`loiMoiVaoToChuc`) — đang giữ / đã huỷ / không còn giữ; tên tổ chức chỉ khi người xem có ô party.view. */
 type LoiMoiPhieu = { trangThai: "DANG_GIU" | "DA_HUY" | "KHONG_CON_GIU"; khopSoDienThoai: boolean; tenToChuc?: string; dong: string };
@@ -65,6 +71,15 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
   const baoOk = h("div", { class: "alert ok", role: "status", hidden: true });
   const danhSach = h("div", { class: "ds-dong", id: "dk-hc-ds" });
   const chiTiet = h("div", { class: "muc-con", id: "dk-hc-chi-tiet", hidden: true });
+  // ADR-0257 Đ4: danh sách «Chờ hậu kiểm» (mọi người xem hàng chờ) + khung kết luận riêng (nút chỉ cho người giữ registration.verify + party.view — cùng ô với máy chủ).
+  const dsHauKiem = h("div", { class: "ds-dong", id: "dk-hk-ds" });
+  const chiTietHk = h("div", { class: "muc-con", id: "dk-hk-chi-tiet", hidden: true });
+  let hkDangMo: string | null = null;
+  const danDauHk = (ma: string | null) => {
+    hkDangMo = ma;
+    for (const b of dsHauKiem.querySelectorAll<HTMLElement>("[data-hau-kiem]")) b.setAttribute("aria-current", String(b.dataset.hauKiem === ma));
+  };
+  const dongHk = () => { chiTietHk.hidden = true; replaceChildren(chiTietHk); danDauHk(null); };
   /** Phiếu đang mở ở khung chi tiết: dòng của nó mang aria-current (nền xanh nhạt, đợt C). */
   let dangMo: string | null = null;
   const danDau = (id: string | null) => {
@@ -73,16 +88,20 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
   };
   const hienLoi = (m: string | null) => { baoLoi.hidden = m === null; baoLoi.textContent = m ?? ""; };
   const hienOk = (m: string | null) => { baoOk.hidden = m === null; baoOk.textContent = m ?? ""; };
-  const dongChiTiet = () => { luot++; chiTiet.hidden = true; replaceChildren(chiTiet); danDau(null); };
+  const dongChiTiet = () => { luot++; chiTiet.hidden = true; replaceChildren(chiTiet); danDau(null); dongHk(); };
 
   async function taiDanhSach(): Promise<void> {
     const mine = ++luot;
     replaceChildren(danhSach, h("p", { class: "muted" }, "Đang tải…"));
+    replaceChildren(dsHauKiem, h("p", { class: "muted" }, "Đang tải…")); // dòng cũ không bấm được giữa lượt tải (mở khung tăng `luot` ⇒ lượt tải đang chạy bị bỏ)
     try {
-      const d = await api<{ phieu: DongHangCho[]; conNua?: boolean }>("/api/dang-ky/hang-cho");
+      const d = await api<{ phieu: DongHangCho[]; conNua?: boolean; hauKiem?: { ds: DongHauKiem[]; conNua: boolean } }>("/api/dang-ky/hang-cho");
       if (mine !== luot) return;
       replaceChildren(danhSach, ...(d.phieu.length ? d.phieu.map((x) => the({ ...x, tenLoai: nhanVaiHangCho(x) })) : [h("p", { class: "muted" }, CHU_HANG_CHO_DK.rong)]),
         d.conNua ? h("p", { class: "muted", id: "dk-hc-con-nua" }, CHU_HANG_CHO_DK.conNua) : null);
+      const hk = d.hauKiem ?? { ds: [], conNua: false };
+      replaceChildren(dsHauKiem, ...(hk.ds.length ? hk.ds.map(dongHauKiem) : [h("p", { class: "muted" }, CHU_HAU_KIEM.rong)]),
+        hk.conNua ? h("p", { class: "muted", id: "dk-hk-con-nua" }, CHU_HAU_KIEM.conNua) : null);
     } catch (e) {
       if (mine !== luot) return;
       replaceChildren(danhSach);
@@ -140,6 +159,7 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
 
   async function moChiTiet(p: DongHangCho, giuLoi = false): Promise<void> {
     if (!giuLoi) { hienLoi(null); hienOk(null); }
+    dongHk();
     const mine = ++luot;
     danDau(p.id);
     try {
@@ -383,10 +403,94 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
       h("p", { class: "muted" }, "Người đăng ký chưa tự đặt mã PIN. Nút dưới mở lại hạn đặt mã PIN và gửi lại thư báo đã duyệt."), nutGui);
   }
 
+  // ---- Chờ hậu kiểm (ADR-0257 Đ4) ----
+  const thuHk = (t: "CHO" | "GUI" | "LOI" | null): HTMLElement | null =>
+    t === "CHO" || t === "LOI" ? h("span", { class: "huy-hieu", "data-tong": t === "LOI" ? "do" : "cat", "data-thu-hk": t }, t === "LOI" ? CHU_HANG_CHO_DK.thuLoi : CHU_HANG_CHO_DK.thuCho) : null;
+  function dongHauKiem(x: DongHauKiem): HTMLElement {
+    return h("button", { type: "button", class: "dong", "data-hau-kiem": x.maPhieu, "aria-current": String(x.maPhieu === hkDangMo), onclick: () => moHauKiem(x) },
+      h("span", { class: "dong-chu" },
+        h("span", { class: "hang" }, h("strong", null, x.tenHoSo || x.maPhieu),
+          x.canBoSung ? h("span", { class: "huy-hieu", "data-tong": "cat" }, CHU_HAU_KIEM.daCanBoSung) : null,
+          x.coPhieuTuKhaiCho ? h("span", { class: "huy-hieu", "data-tong": "bien" }, CHU_HAU_KIEM.coPhieuTuKhai) : null),
+        h("span", null, x.tenVai),
+        h("span", { class: "o-phu" }, `${CHU_HAU_KIEM.moLuc} ${vnDateTimeText(x.moLuc)}`),
+        thuHk(x.canBoSung?.thu ?? null)));
+  }
+  /** Lệnh kết luận: thành công ⇒ đóng khung, báo, tải lại; lỗi ⇒ báo câu của máy chủ, tải lại (409 ⇒ người khác đã kết luận). */
+  async function lenhHk(viec: () => Promise<string>): Promise<void> {
+    hienLoi(null);
+    hienOk(null);
+    try {
+      const cau = await viec();
+      dongHk();
+      hienOk(cau);
+    } catch (e) {
+      hienLoi(cauLoi(e));
+    }
+    void taiDanhSach();
+  }
+  function moHauKiem(x: DongHauKiem): void {
+    hienLoi(null);
+    hienOk(null);
+    luot++;
+    chiTiet.hidden = true;
+    replaceChildren(chiTiet);
+    danDau(null);
+    danDauHk(x.maPhieu);
+    const t = h("h3", { tabindex: -1 }, `${CHU_HAU_KIEM.tieuDe} · ${x.maPhieu}`);
+    const dau = h("div", { class: "xm-chi-tiet-dau" }, t, h("button", { type: "button", class: "nut", "data-cap": "loi", onclick: dongHk }, "Đóng"));
+    const thongTin = [
+      dong(CHU_HAU_KIEM.moLuc, vnDateTimeText(x.moLuc)), dong(CHU_HAU_KIEM.vai, x.tenVai),
+      x.hoSoId ? dong(CHU_HAU_KIEM.hoSo, h("a", { href: `/parties?id=${encodeURIComponent(x.hoSoId)}` }, x.tenHoSo || CHU_HAU_KIEM.moHoSo)) : null,
+      x.coPhieuTuKhaiCho ? h("p", { class: "muted" }, CHU_HAU_KIEM.coPhieuTuKhai) : null,
+      x.canBoSung ? dong(CHU_HAU_KIEM.daCanBoSung, x.canBoSung.lyDo.map((l) => l.nhan).join("; ")) : null,
+      x.canBoSung?.thu === "CHO" || x.canBoSung?.thu === "LOI" ? dong(CHU_HAU_KIEM.thuBao, x.canBoSung.thu === "LOI" ? CHU_HANG_CHO_DK.thuLoi : CHU_HANG_CHO_DK.thuCho) : null,
+    ];
+    if (!xacMinhDuoc) {
+      replaceChildren(chiTietHk, dau, ...thongTin);
+      chiTietHk.hidden = false;
+      t.focus();
+      return;
+    }
+    // «Đạt»: phải đánh dấu «Đã gọi số điện thoại» (máy chủ đòi lại — 409).
+    const goi = h("input", { type: "checkbox", id: "dk-hk-da-goi" }) as HTMLInputElement;
+    const nutDat = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "dk-hk-dat", disabled: true }, CHU_HAU_KIEM.dat) as HTMLButtonElement;
+    goi.addEventListener("change", () => { nutDat.disabled = !goi.checked; });
+    nutDat.addEventListener("click", () => void lenhHk(async () => {
+      await api(`/api/dang-ky/hau-kiem/${x.maPhieu}/dat`, { method: "POST", body: { daGoi: goi.checked } });
+      return CHU_HAU_KIEM.daDat;
+    }));
+    // «Cần bổ sung»: chọn mục trong danh sách đóng lý do (ADR-0207 Đ3); làm được nhiều lần.
+    const chon = Object.entries(LY_DO_PHIEU).map(([ma, v]) => ({ ma, o: h("input", { type: "checkbox", value: ma, name: "dk-hk-ly-do" }) as HTMLInputElement, nhan: v.nhan }));
+    const nutBoSung = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "dk-hk-bo-sung" }, CHU_HAU_KIEM.canBoSung) as HTMLButtonElement;
+    nutBoSung.addEventListener("click", () => {
+      const lyDo = chon.filter((c) => c.o.checked).map((c) => c.ma);
+      if (!lyDo.length) { hienLoi(`${CHU_HAU_KIEM.chonMuc}.`); return; }
+      void lenhHk(async () => { await api(`/api/dang-ky/hau-kiem/${x.maPhieu}/bo-sung`, { method: "POST", body: { lyDo } }); return CHU_HAU_KIEM.daBoSung; });
+    });
+    // «Ngưng tài khoản»: hỏi lại (hộp chung), chỉ khi còn chờ hậu kiểm — ngoài phạm vi đó ngưng ở Quản lý tài khoản.
+    const nutNgung = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", id: "dk-hk-ngung" }, CHU_HAU_KIEM.ngung) as HTMLButtonElement;
+    nutNgung.addEventListener("click", async () => {
+      if (!(await hoiXacNhan({ tieuDe: CHU_HAU_KIEM.ngung, hauQua: CHU_HAU_KIEM.hoiNgung, nhanNguyHiem: CHU_HAU_KIEM.ngung, opener: nutNgung }))) return;
+      void lenhHk(async () => { await api(`/api/dang-ky/hau-kiem/${x.maPhieu}/ngung`, { method: "POST", body: {} }); return CHU_HAU_KIEM.daNgung; });
+    });
+    replaceChildren(chiTietHk, dau, ...thongTin,
+      h("div", { class: "dk-hang-nut" }, h("label", null, goi, h("span", null, CHU_HAU_KIEM.daGoi)), nutDat),
+      h("fieldset", { class: "nhom-chon", id: "dk-hk-chon-ly-do" }, h("legend", null, CHU_HAU_KIEM.chonMuc), ...chon.map((c) => h("label", null, c.o, h("span", null, c.nhan)))),
+      h("div", { class: "dk-hang-nut" }, nutBoSung),
+      h("div", { class: "dk-hang-nut" }, nutNgung));
+    chiTietHk.hidden = false;
+    chiTietHk.scrollIntoView({ block: "nearest" });
+    t.focus();
+  }
+
   replaceChildren(goc,
     h("header", { class: "khoi-dau" }, h("h2", { id: "dk-hc-heading" }, CHU_HANG_CHO_DK.tieuDe)),
     h("p", { class: "khoi-mo-ta" }, "Phiếu người ngoài tự gửi để làm đối tác. Quản lý bán hàng xác minh; Quản trị hoặc Nhân sự duyệt mở tài khoản."),
-    baoLoi, baoOk, danhSach, chiTiet);
+    baoLoi, baoOk, danhSach, chiTiet,
+    h("h3", { id: "dk-hk-heading" }, CHU_HAU_KIEM.tieuDe),
+    h("p", { class: "khoi-mo-ta" }, CHU_HAU_KIEM.moTa),
+    dsHauKiem, chiTietHk);
   goc.hidden = false;
   void taiDanhSach();
 }

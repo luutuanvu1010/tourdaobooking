@@ -6,7 +6,7 @@ import { chupDon, docBangChoChup, laNguoiHuong, soKhachTinhHoaHong, type BanChup
 import type { ChuaGioSatNgayBody, PickupPlaceRequiredBody, DongBoChuyenDto, IncompleteTripBody, LyDoCanXacNhan, OrderDetailDto, OrderStatus, PaxCounts, ShortNoticeRequiredBody, StaffProfile, XacNhanTrenDonDto } from "../../shared/contracts";
 import { can, chiGiaDanhMuc, holdsIntern, holdsPartner, passesAdminGate } from "../../shared/permissions";
 import { error, json } from "../../shared/http";
-import { CAU_CHECKIN_DICH_VU_KHONG_CHO } from "../../shared/tra-luc-checkin";
+import { CAU_CHECKIN_DICH_VU_KHONG_CHO, checkinTheoBenDat } from "../../shared/tra-luc-checkin";
 import { vnToday } from "../../shared/vn-date";
 import { maskLongDigits } from "../../shared/text-guards";
 import { PAX_LABEL, parseUnit } from "../../shared/order-lines";
@@ -24,11 +24,12 @@ import { chiNguoiLapGhiNhap, type CheDoThanhVien, type NgoaiLeToChuc } from "../
 import { canhBaoMocCua } from "./dat-gap";
 import { coHienHanh, docChanChuaGioSatNgay, docKhongCanGioDon, nhomTheoMa, quyenMoCuaNguoiLap, tuXacNhanNoiBo, yeuCauMoCuaDon, type YeuCauRow } from "./xac-nhan-repo";
 import { diNhanhAViThieuGio } from "./gio-don-cai-dat";
-import { legDatGapByOrder } from "./chang-hanh-khach-repo";
+import { benDatChoHauKiem, legDatGapByOrder } from "./chang-hanh-khach-repo";
 import { checkinDichVuChoPhep } from "./checkin-dich-vu-route";
 import { KHONG_COC, findOrder, getMeta, getStoredServices, type KemCoc } from "./repository";
 import { CAU_VUOT_TONG, vuotTong } from "../../shared/dat-coc-truoc";
 import type { CauCocXacNhan, VaoCauCoc } from "../../shared/dat-coc-kieu";
+import { KHONG_PHI_SO, type CauPhiSo, type KetQuaPhiSo, type VaoPhiSo } from "../../shared/phi-don-so-kieu";
 import { viPhamGiaDanhMuc, viPhamTranGiamGia } from "./price-guards";
 import { cauChupChuoi, kemTangMuaVu, tangMuaVuTheoDichVu } from "./thuong-mai-repo";
 import { donChoTran, dongGhiTuChup, moTaChup } from "./thuong-mai";
@@ -40,9 +41,19 @@ import { moTaPhiDonNhatKy, tomTatTuDto, tomTatTuKetQua, type DoiTayLuu } from ".
 import { cauThieuPhiDon } from "./phi-don-don";
 import { CAU_BAN_CU, CAU_VAN_PHONG_DOI_PHI_DON } from "../../shared/phi-don-gia-goc";
 import { congLuatBan, congNgungBanNgay } from "./cong-ban";
-import { traSauChoXacNhan, type HamTraSau, type KemTraSau } from "./tra-sau-cong";
-import { laDoiTacTraSau } from "../../shared/tra-sau";
+import { CHO_HAU_KIEM_LUOI, traSauChoXacNhan, type HamTraSau, type KemTraSau } from "./tra-sau-cong";
+import { cauChoHauKiem, laDoiTacTraSau, laLoiChoHauKiem } from "../../shared/tra-sau";
 import { dichVuCanHoiDuaDon, type CuaDuaDon } from "./rules";
+
+/**
+ * ADR-0257 Đ5.3 — MỘT chốt «Trả lúc check-in» theo bên đặt chờ hậu kiểm cho các cửa xác nhận (`kiemCongXacNhan`) và Gửi kiểm vé (chốt riêng, cửa đó không qua `kiemCongXacNhan`).
+ * Chỉ đọc khi đơn mang «Trả lúc check-in». `laDoiTac` = người GỬI lệnh là đối tác (câu Đ5.7); `null` = qua.
+ */
+export async function congCheckinChoHauKiem(db: D1Database, order: { traLucCheckin: boolean; bookerPartyId: string | null }, laDoiTac: boolean): Promise<Response | null> {
+  if (!order.traLucCheckin) return null;
+  const hk = checkinTheoBenDat({ chon: true, choHauKiem: await benDatChoHauKiem(db, order.bookerPartyId) });
+  return hk.ok ? null : error(409, hk.ma, cauChoHauKiem(laDoiTac));
+}
 
 /** Đơn đã nạp đầy đủ (dịch vụ, chặng, dòng tiền) — kết quả `findOrder`. */
 export type DonXacNhan = NonNullable<Awaited<ReturnType<typeof findOrder>>>;
@@ -288,10 +299,13 @@ export async function kiemCongXacNhan(
   if ("loi" in vaiTro) return { loi: vaiTro.loi };
   // ADR-0168 Đ2 mục 3, 4: cổng hạn mức Trả sau — MỘT chỗ cho cả ba đường xác nhận (`/status`, `quyet-dinh` Còn vé, `gui-don` nhánh B). Đơn Trả trước: không tốn một câu đọc.
   // Thứ tự (kế hoạch ADR-0185 K4): ADR-0168 ghi cổng này «ngay sau luật bán»; từ ADR-0185 cổng vai trò đối tác xen giữa, vì cổng này đọc bên đặt.
-  const traSau = await traSauChoXacNhan({ ...i.traSau, nguoiGuiLaDoiTac: laDoiTacTraSau(actor) }, db, { order: { id: order.id, paymentTerm: order.paymentTerm, bookerPartyId: order.bookerPartyId, total: phiDon.totalMoi, maDichVu: order.services.map((s) => s.catalogCode ?? null) } });
+  const traSau = await traSauChoXacNhan({ ...i.traSau, nguoiGuiLaDoiTac: laDoiTacTraSau(actor) }, db, { order: { id: order.id, paymentTerm: order.paymentTerm, bookerPartyId: order.bookerPartyId, total: phiDon.tongGomPhi, maDichVu: order.services.map((s) => s.catalogCode ?? null) } }); // ADR-0251 Q1.6: đo gồm đủ phí
   if ("loi" in traSau) return { loi: traSau.loi };
   // ADR-0237 Đ3: đơn mang «Trả lúc check-in» ⇒ mọi dịch vụ phải đang được bật (dấu HÔM NAY) — MỘT chỗ cho `/status`, Gửi đơn, Còn vé; trigger `orders_checkin_service_allowed` là lưới.
   if (order.traLucCheckin) { const chan = await checkinDichVuChoPhep(db, order.services.map((s) => s.catalogCode ?? null)); if (chan) return { loi: chan }; }
+  // ADR-0257 Đ5.3: «Trả lúc check-in» theo BÊN ĐẶT của đơn (không theo người bấm) — bên đặt chờ hậu kiểm ⇒ 409 ở mọi cửa xác nhận (`/status`, Gửi đơn, Còn vé), kể cả đơn văn
+  // phòng lập thay. Trả sau đã bị cổng ngay trên chặn (`kiemTraSau` → `quyetTraSau`). Trigger `orders_cho_hau_kiem_upd` (vế trạng thái) là lưới.
+  { const chan = await congCheckinChoHauKiem(db, order, laDoiTacTraSau(actor)); if (chan) return { loi: chan }; }
   // DK-T3-01 R2: xác nhận là bước phát phiếu gửi khách mang tên/MST công ty → tài khoản có quyền Đối tác HOẶC Thực tập (ADR-0100) chỉ xác nhận được đơn
   // mà MỌI dòng đúng giá danh mục (bắt cả đơn nháp CŨ lập trước bản vá, và dòng nhập tay cũ — không có giá danh mục). R3 (trần giảm giá ĐÃ LƯU) kiểm SAU khi tính bản chụp (Task 7).
   const giaLoi = viPhamGiaDanhMuc(actor, order.services.flatMap((s) => s.items));
@@ -377,6 +391,26 @@ export async function cocChoXacNhan(
 }
 
 /**
+ * ADR-0251 Q2.2: câu dòng «Phí đưa đón» trên sổ cho lô của MỘT trong bốn lệnh làm phí đổi (xác nhận, sửa số khách, huỷ, đổi khách) — MỘT hàm cho mọi nơi gọi (bài
+ * src/phi-don-so-noi-goi.test.ts). `luatMoi` = đơn mang (hoặc lô xác nhận sẽ ghi) dấu 1; sai ⇒ không câu nào, không hỏi hàm tiêm (đơn luật cũ / nháp chạy y như trước).
+ * Gốc lắp ráp không tiêm, hoặc hàm dựng ném lỗi ⇒ 503: lệnh KHÔNG chạy (đoán «không có phí» là mất khoản bên đặt nợ âm thầm). Billing từ chối ⇒ đúng mã của billing.
+ */
+export async function phiSoChoLenh(
+  cauPhi: (i: VaoPhiSo) => Promise<KetQuaPhiSo | null>, i: VaoPhiSo, luatMoi: boolean,
+): Promise<{ loi: Response } | { cau: CauPhiSo }> {
+  if (!luatMoi) return { cau: KHONG_PHI_SO };
+  const ROI = () => ({ loi: error(503, "phi_don_so_chua_dung_duoc", "Chưa ghi được phí đưa đón lên sổ nên lệnh chưa chạy — báo người phụ trách hệ thống.") });
+  let kq: KetQuaPhiSo | null;
+  try {
+    kq = await cauPhi(i);
+  } catch {
+    return ROI();
+  }
+  if (!kq) return ROI();
+  return kq.ok ? { cau: kq.cau } : { loi: error(kq.status, kq.code, kq.message) };
+}
+
+/**
  * Dịch LỖI do trigger khi chạy lô xác nhận → phản hồi, hoặc `null` (lỗi lạ: nơi gọi ném tiếp). F-03 (0081): tạm tính lệch Σ thành tiền dòng; bảng mức / điều khoản
  * đổi giữa lúc đọc và lúc ghi (`terms_rule_stale` / `terms_term_stale`) — cả lô rơi, đơn vẫn nháp; dịch vụ đổi mã giữa lúc đọc và lúc ghi (`terms_service_mismatch`).
  * KHÔNG dịch `transfer_fee_confirm_lost` (câu chốt phí của Đợt C): đó không phải lỗi người dùng mà là «câu xác nhận thua» — nơi gọi hỏi `laThuaChotPhiDon` TRƯỚC hàm này và đi
@@ -396,6 +430,8 @@ export function dichLoiXacNhan(e: unknown): Response | null {
   if (/\bterms_service_mismatch:/.test(loi)) return STALE();
   // ADR-0237 Đ3: dấu «Trả lúc check-in» bị tắt đúng giữa lúc kiểm và lô xác nhận — trigger `orders_checkin_service_allowed` huỷ cả lô, đơn ở lại nháp.
   if (/\bcheckin_service_not_allowed:/.test(loi)) return error(409, "tra_luc_checkin_dich_vu_khong_cho", CAU_CHECKIN_DICH_VU_KHONG_CHO);
+  // ADR-0257 Đ5.4: bên đặt vào diện chờ hậu kiểm giữa lúc kiểm và lô xác nhận — trigger `orders_cho_hau_kiem_upd` huỷ cả lô, đơn ở lại nháp.
+  if (laLoiChoHauKiem(e)) return CHO_HAU_KIEM_LUOI();
   return null;
 }
 

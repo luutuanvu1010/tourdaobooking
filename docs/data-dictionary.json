@@ -306,7 +306,7 @@
       "logicalRefs": [
         { "column": "destination_code", "toTable": "loc_destination", "viaView": "v_loc_destination", "note": "trigger orders_destination_co_that_ins/_upd đọc v_loc_destination (ADR-0253 Đ2.4); ALTER … ADD COLUMN có DEFAULT hằng không kèm được khoá ngoại" }
       ],
-      "note": "destination_code (0215, ADR-0253 Đ2.4): điểm đến CHỤP lúc lập — bắt buộc, gieo điểm đến mặc định cho đơn cũ; đổi được khi đơn còn nháp, rời nháp thì khoá (trigger orders_destination_locked); nằm trong hai trigger liệt kê cột orders_delivered_lock, orders_trash_frozen_update. Máy chủ chặn đơn có dịch vụ danh mục khác điểm đến (lệch về sau khi chuyển nhóm: cảnh báo R-ORD-18w). Module khác đọc qua view v_ord_order_destination. payment_term (0139, ADR-0168): hình thức thanh toán PREPAID (mặc định, đơn cũ) hoặc CREDIT (Trả sau), chỉ đổi được khi đơn còn nháp (orders_payment_term_locked); credit_due_date: hạn trả = ngày xác nhận + số ngày đang áp, chụp một lần lúc xác nhận đơn CREDIT, NULL ở đơn PREPAID; cả hai cột nằm trong danh sách khoá sau «Đã giao». declared_deposit (0136, ADR-0159): LỜI KHAI «Khách đặt cọc cho đối tác» (tên ADR-0197; có cả ở đơn Trả sau) của tài khoản Đối tác — chỉ có nghĩa khi đơn còn nháp, không phải khoản thu; xác nhận thì billing sinh khoản thu cùng lô; sau đó đọc từ sổ, không đọc cột. Ba cột cọc KHÔNG DÙNG NỮA — xem ADR-0026 điều 9 (đơn mới ghi 0 / NULL / total để thoả trigger 0007; số đã thu, còn lại lấy từ billing). Cột mốc delivered_at/_by, completed_at/_by từ 0044 (ADR-0024 điều 3) Cột manifest_exempt từ 0133 (ADR-0154 Đ3.1): dấu «miễn danh sách khách» 0/1, chụp một lần lúc lập đơn khi công tắc ẩn thông tin khách BẬT và người lập giữ quyền Đối tác; trigger cấm đổi sau khi chèn; đơn cũ = 0; từ migration 0143 (ADR-0172): credit_due_at (hạn trả, ISO UTC = giờ xác nhận + giờ được nợ) và credit_grace_until (hết ân hạn = hạn trả + giờ ân hạn) là nguồn đúng, credit_due_date chỉ ghi kép (ngày giờ Việt Nam của hạn trả); hai mốc chỉ lùi về sau (orders_credit_due_forward_only) và chỉ lệnh Ân hạn đổi được; từ migration 0144 (ADR-0178 Đ1): company_collects_snapshot = trạng thái công tắc «Khách của đối tác trả cho Công ty» lúc LẬP đơn của tài khoản Đối tác (1 Bật, 0 Tắt; NULL = đơn không do tài khoản Đối tác lập); ghi một lần, trigger orders_company_collects_locked cấm đổi (kể cả NULL sang 0/1), nằm trong danh sách khoá sau «Đã giao»; từ migration 0146 (ADR-0181 Đ1): khoá «Đã giao» (orders_delivered_lock) có thêm ĐÚNG MỘT trường hợp được phép ngoài câu Hoàn thành — đơn Trả sau đã tới bước «Khách đã trả đủ» lùi hạn trả (lệnh Ân hạn khi còn nợ): credit_due_at phải đổi sang mốc khác NULL, chỉ credit_due_at / credit_grace_until / credit_due_date / updated_at được khác, mọi cột còn lại (kể cả completed_at/_by) bằng nhau; orders_credit_due_forward_only vẫn canh; từ migration 0175 (ADR-0213 Đ3.6): acting_party_id = hồ sơ của tư cách người lập chọn (NULL = đơn văn phòng hoặc lập trước B1), acting_link_kind ∈ CA_NHAN, MANAGER, MEMBER — ghi trong câu INSERT lúc lập, trigger orders_acting_immutable cấm đổi sang giá trị khác, chỉ cho về NULL CẢ HAI cùng câu («Đổi khách»); hai cột nằm trong danh sách khoá sau «Đã giao»; từ migration 0184 (ADR-0225 Đ2, đề xuất): partner_cash_only = dấu «đơn đối tác chỉ thu hộ tiền mặt» — chụp ở câu xác nhận (1 khi đơn do tài khoản Đối tác lập — company_collects_snapshot khác NULL — HOẶC bên đặt đang mang vai được hưởng hoa hồng; 0 nếu không), chụp lại ở «Đổi khách» của đơn đã xác nhận; NULL = đơn xác nhận trước ngày áp hoặc còn nháp; trigger orders_partner_cash_only_guard chỉ cho NULL → giá trị trong câu xác nhận và cấm về NULL; nằm trong danh sách khoá sau «Đã giao»; từ migration 0187 (ADR-0230 Đ1 mục 3): credit_basis = loại Trả sau chụp lúc xác nhận — LIMIT (theo hạn mức) hoặc SERVICE (theo dịch vụ: đơn đủ điều kiện dấu «Trả sau theo dịch vụ», không kiểm hạn mức, không tính vào nợ dùng hạn mức); NULL ở đơn Thanh toán ngay và nháp; đơn Trả sau cũ đã qua nháp điền LIMIT; trigger orders_credit_basis_guard chỉ cho NULL → giá trị trong câu chụp hạn trả lần đầu (credit_due_at NULL → có) của đơn Trả sau, cấm đổi / gỡ; nằm trong danh sách khoá sau «Đã giao»"
+      "note": "destination_code (0215, ADR-0253 Đ2.4): điểm đến CHỤP lúc lập — bắt buộc, gieo điểm đến mặc định cho đơn cũ; đổi được khi đơn còn nháp, rời nháp thì khoá (trigger orders_destination_locked); nằm trong hai trigger liệt kê cột orders_delivered_lock, orders_trash_frozen_update. Máy chủ chặn đơn có dịch vụ danh mục khác điểm đến (lệch về sau khi chuyển nhóm: cảnh báo R-ORD-18w). Module khác đọc qua view v_ord_order_destination. payment_term (0139, ADR-0168): hình thức thanh toán PREPAID (mặc định, đơn cũ) hoặc CREDIT (Trả sau), chỉ đổi được khi đơn còn nháp (orders_payment_term_locked); credit_due_date: hạn trả = ngày xác nhận + số ngày đang áp, chụp một lần lúc xác nhận đơn CREDIT, NULL ở đơn PREPAID; cả hai cột nằm trong danh sách khoá sau «Đã giao». declared_deposit (0136, ADR-0159): LỜI KHAI «Khách đặt cọc cho đối tác» (tên ADR-0197; có cả ở đơn Trả sau) của tài khoản Đối tác — chỉ có nghĩa khi đơn còn nháp, không phải khoản thu; xác nhận thì billing sinh khoản thu cùng lô; sau đó đọc từ sổ, không đọc cột. Ba cột cọc KHÔNG DÙNG NỮA — xem ADR-0026 điều 9 (đơn mới ghi 0 / NULL / total để thoả trigger 0007; số đã thu, còn lại lấy từ billing). Cột mốc delivered_at/_by, completed_at/_by từ 0044 (ADR-0024 điều 3) Cột manifest_exempt từ 0133 (ADR-0154 Đ3.1): dấu «miễn danh sách khách» 0/1, chụp một lần lúc lập đơn khi công tắc ẩn thông tin khách BẬT và người lập giữ quyền Đối tác; trigger cấm đổi sau khi chèn; đơn cũ = 0; từ migration 0143 (ADR-0172): credit_due_at (hạn trả, ISO UTC = giờ xác nhận + giờ được nợ) và credit_grace_until (hết ân hạn = hạn trả + giờ ân hạn) là nguồn đúng, credit_due_date chỉ ghi kép (ngày giờ Việt Nam của hạn trả); hai mốc chỉ lùi về sau (orders_credit_due_forward_only) và chỉ lệnh Ân hạn đổi được; từ migration 0144 (ADR-0178 Đ1): company_collects_snapshot = trạng thái công tắc «Khách của đối tác trả cho Công ty» lúc LẬP đơn của tài khoản Đối tác (1 Bật, 0 Tắt; NULL = đơn không do tài khoản Đối tác lập); ghi một lần, trigger orders_company_collects_locked cấm đổi (kể cả NULL sang 0/1), nằm trong danh sách khoá sau «Đã giao»; từ migration 0146 (ADR-0181 Đ1): khoá «Đã giao» (orders_delivered_lock) có thêm ĐÚNG MỘT trường hợp được phép ngoài câu Hoàn thành — đơn Trả sau đã tới bước «Khách đã trả đủ» lùi hạn trả (lệnh Ân hạn khi còn nợ): credit_due_at phải đổi sang mốc khác NULL, chỉ credit_due_at / credit_grace_until / credit_due_date / updated_at được khác, mọi cột còn lại (kể cả completed_at/_by) bằng nhau; orders_credit_due_forward_only vẫn canh; từ migration 0175 (ADR-0213 Đ3.6): acting_party_id = hồ sơ của tư cách người lập chọn (NULL = đơn văn phòng hoặc lập trước B1), acting_link_kind ∈ CA_NHAN, MANAGER, MEMBER — ghi trong câu INSERT lúc lập, trigger orders_acting_immutable cấm đổi sang giá trị khác, chỉ cho về NULL CẢ HAI cùng câu («Đổi khách»); hai cột nằm trong danh sách khoá sau «Đã giao»; từ migration 0184 (ADR-0225 Đ2, đề xuất): partner_cash_only = dấu «đơn đối tác chỉ thu hộ tiền mặt» — chụp ở câu xác nhận (1 khi đơn do tài khoản Đối tác lập — company_collects_snapshot khác NULL — HOẶC bên đặt đang mang vai được hưởng hoa hồng; 0 nếu không), chụp lại ở «Đổi khách» của đơn đã xác nhận; NULL = đơn xác nhận trước ngày áp hoặc còn nháp; trigger orders_partner_cash_only_guard chỉ cho NULL → giá trị trong câu xác nhận và cấm về NULL; nằm trong danh sách khoá sau «Đã giao»; từ migration 0187 (ADR-0230 Đ1 mục 3): credit_basis = loại Trả sau chụp lúc xác nhận — LIMIT (theo hạn mức) hoặc SERVICE (theo dịch vụ: đơn đủ điều kiện dấu «Trả sau theo dịch vụ», không kiểm hạn mức, không tính vào nợ dùng hạn mức); NULL ở đơn Thanh toán ngay và nháp; đơn Trả sau cũ đã qua nháp điền LIMIT; trigger orders_credit_basis_guard chỉ cho NULL → giá trị trong câu chụp hạn trả lần đầu (credit_due_at NULL → có) của đơn Trả sau, cấm đổi / gỡ; nằm trong danh sách khoá sau «Đã giao»; từ migration 0224 (ADR-0251 Q1): transfer_fee_on_booker = dấu «phí đưa đón do bên đặt trả Công ty» — ghi MỘT lần ở câu xác nhận: 1 khi bên đặt lúc xác nhận mang vai được hưởng hoa hồng (cùng vị từ BOOKER_LA_DOI_TAC), 0 nếu không; NULL = đơn chưa từng xác nhận; đơn đã rời nháp lúc áp migration điền 0 (luật cũ). Dấu 1: subtotal / total / remaining_amount KHÔNG gồm dòng phí (TRANSFER_FEE) — trigger orders_confirm_subtotal_matches so tạm tính với Σ dòng SERVICE; dấu 0 hoặc trống: Σ mọi dòng như trước. Nháp theo luật mới khi bên đặt hiện là đối tác được hưởng (migration trừ phí khỏi tổng của các nháp đó, trừ nháp có lời khai / cọc cũ vượt tổng mới). Trigger orders_transfer_fee_on_booker_guard chỉ cho NULL → giá trị trong câu xác nhận, cấm đổi / gỡ (kể cả «Đổi khách»); nằm trong danh sách khoá sau «Đã giao»"
     },
     {
       "name": "ord_xac_nhan_phi_gac",
@@ -634,6 +634,12 @@
       "note": "Thùng rác của hồ sơ (ADR-0238 Phần 2, ADR-0164 Đ2–Đ4; migration 0198): hồ sơ «đã xoá» ⇔ có MỘT dòng mở (restored_at NULL — chỉ mục duy nhất một phần pty_party_trash_open_uq); hồ sơ phụ đã gộp vào hồ sơ đó cũng tính là đã xoá (view v_pty_party_trash). nguon = HO_SO (lệnh xoá hồ sơ) hoặc TAI_KHOAN (cùng lô xoá tài khoản gắn hồ sơ — hồ sơ gắn tài khoản chỉ xoá qua lệnh xoá tài khoản). Không thêm cột vào pty_party, không sửa dòng nào (pty_party.active giữ nguyên; cột active của v_pty_party_label = 0 khi hồ sơ ở Thùng rác, view không lọc dòng). Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do, màn Thùng rác hiện CHU_KHONG_NEU_LY_DO; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần (trigger xoa_hs_trash_restore_once), không xoá dòng (xoa_hs_trash_no_delete) — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Trigger xoa_hs_<bảng> chặn chèn dòng trỏ hồ sơ đã xoá, xoa_hs_sua_<bảng> chặn sửa nội dung hồ sơ (miễn đúng ba hình: lô thực hiện phiếu xoá dữ liệu cá nhân, dòng xác minh lại của lô đó, dọn kho tệp); danh sách miễn và lý do: MIEN_HO_SO, KHONG_CHAN_SUA_HO_SO ở src/migrations-thung-rac-ho-so.test.ts"
     },
     {
+      "name": "pty_post_review_mark",
+      "module": "parties",
+      "kind": "table",
+      "note": "dấu «chờ hậu kiểm» của hồ sơ (ADR-0257 Đ5.1; migration 0228), CHỈ-THÊM: một dòng SET khi tác nhân TU_MO_TAI_KHOAN mở tài khoản (mỗi hồ sơ tối đa một — chỉ mục pty_post_review_mark_set_uq), một dòng CLEAR trỏ đúng dòng SET đó (clears_id, trigger pty_post_review_mark_clear_target, mỗi dòng SET tối đa một CLEAR) khi hậu kiểm «Đạt». «Ngưng tài khoản» không gỡ dấu. Đối tác cũ, hồ sơ văn phòng tạo, hồ sơ sinh từ lệnh duyệt của người: không bao giờ có dòng. Chỉ dang-ky gọi câu ghi qua hàm công bố của parties; billing, orders đọc qua view v_pty_post_review_pending (kể cả trigger orders_cho_hau_kiem_ins / _upd). Không đặt / gỡ dấu trên hồ sơ ở Thùng rác (xoa_hs_pty_post_review_mark). created_by là mã tác nhân hoặc id tài khoản (chữ, không khoá ngoại)"
+    },
+    {
       "name": "pty_person",
       "module": "parties",
       "kind": "table"
@@ -752,6 +758,7 @@
       "module": "staff",
       "kind": "table",
       "legacy": true,
+      "note": "login_email (ADR-0257 Đ6.1; migration 0228) = email đăng nhập, chữ thường đã chuẩn hoá, chép từ danh tính email đã chứng minh của phiếu đăng ký (dk_identity) — chỉ lô mở của tác nhân TU_MO_TAI_KHOAN ghi; duy nhất khi có giá trị (chỉ mục một phần staff_login_email_uq, KHÔNG lọc trạng thái: tài khoản ngưng, ở Thùng rác vẫn giữ). Khác email liên hệ của Danh bạ và email lớp hai (ADR-0001, ADR-0074). Tài khoản khác: NULL.",
       "deprecatedColumns": [
         "role",
         "full_name"
@@ -1035,13 +1042,13 @@
       "name": "bil_posting_kind",
       "module": "billing",
       "kind": "lookup",
-      "note": "loại phiếu sổ: RECEIPT, DELIVERED, COMPLETED, COMPANY_RECEIVED, SETTLEMENT, REFUND, ADJUSTMENT, REVERSAL (0045), REPLACEMENT (0083 — Thay lần thu), COUNTERPARTY_CONFIRMED «Bên kia đã nhận» (0112 — ADR-0132: Kế toán xác nhận khoản khách trả cho bên đặt / tại quầy nhà cung cấp; phiếu một đơn)"
+      "note": "loại phiếu sổ: RECEIPT, DELIVERED, COMPLETED, COMPANY_RECEIVED, SETTLEMENT, REFUND, ADJUSTMENT, REVERSAL (0045), REPLACEMENT (0083 — Thay lần thu), COUNTERPARTY_CONFIRMED «Bên kia đã nhận» (0112 — ADR-0132: Kế toán xác nhận khoản khách trả cho bên đặt / tại quầy nhà cung cấp; phiếu một đơn); PHI_DUA_DON «Phí đưa đón» (0224 — ADR-0251 Q2: phiếu một đơn, mỗi lần phí đưa đón của đơn dấu 1 đổi do một trong bốn lệnh xác nhận / sửa số khách / huỷ / đổi bên đặt; reason = lý do của lệnh)"
     },
     {
       "name": "bil_debt_kind",
       "module": "billing",
       "kind": "lookup",
-      "note": "loại dòng nợ: HELD «Tiền đang giữ hộ», SETTLEMENT «Quyết toán», REFUND «Hoàn khách» (0045); 0112 (ADR-0079 điều 2, C1 = A): HOA_HONG «Hoa hồng» (Tour Đảo nợ người hưởng, một dòng mỗi dòng dịch vụ), GIAM_GIA_BEN_DAT «Giảm giá bên đặt chịu» (người hưởng nợ Tour Đảo = gross_snapshot − due_snapshot), GIA_VON «Giá vốn nhà cung cấp» (Tour Đảo nợ nhà cung cấp, một dòng mỗi dòng làm đại lý)"
+      "note": "loại dòng nợ: HELD «Tiền đang giữ hộ», SETTLEMENT «Quyết toán», REFUND «Hoàn khách» (0045); 0112 (ADR-0079 điều 2, C1 = A): HOA_HONG «Hoa hồng» (Tour Đảo nợ người hưởng, một dòng mỗi dòng dịch vụ), GIAM_GIA_BEN_DAT «Giảm giá bên đặt chịu» (người hưởng nợ Tour Đảo = gross_snapshot − due_snapshot), GIA_VON «Giá vốn nhà cung cấp» (Tour Đảo nợ nhà cung cấp, một dòng mỗi dòng làm đại lý); 0224 (ADR-0251 Q2): PHI_DUA_DON «Phí đưa đón» — bên đặt nợ Công ty phí đưa đón của đơn dấu 1 (chỉ-thêm, số dương; giảm / huỷ / đổi bên đặt bằng dòng ngược chiều); KHÔNG phải tiền khách giữ hộ (trigger bil_refund_within_held và các nơi tính số đang giữ bỏ loại này), KHÔNG có đường điều chỉnh tay"
     },
     {
       "name": "bil_payment_receipt",
@@ -1403,7 +1410,7 @@
       "name": "dk_policy",
       "module": "dang-ky",
       "kind": "table",
-      "note": "form_required_fields (ADR-0255; migration 0218) = mã các ô Quản trị hệ thống đặt «Bắt buộc» trên phiếu, cách nhau dấu phẩy (mã kiểm ở src/shared/dang-ky-truong.ts O_CHON_BAT_BUOC; mặc định vai, ngày sinh, số căn cước). chính sách đăng ký (ADR-0206 Đ3; migration 0170), CHỈ-THÊM, dòng hiệu lực = valid_from_at lớn nhất ≤ lúc xét; gieo một dòng ĐÓNG (registration_open = 0). Con số lấy từ PHU-LUC đợt 1; anonymize_days là thời gian giữ dữ liệu cá nhân của người lạ; activation_grace_days (gieo 30, phán quyết điều phối đợt 1 Task 9 — chủ xác nhận sau) là ân hạn SAU hạn đặt PIN: trong khoảng này Nhân sự còn gửi lại lời mời, qua rồi tác nhân dọn phiếu ẩn danh danh tính"
+      "note": "auto_open (ADR-0257 Đ7; migration 0228) = công tắc «Mở tài khoản ngay» (0/1, gieo 0 = TẮT; chỉ Toàn quyền đổi): bật thì tác nhân TU_MO_TAI_KHOAN mở tài khoản ngay trong lời gọi gửi phiếu cho phiếu đủ điều kiện; câu chốt dk_decision_guard đọc cột này ở dòng hiệu lực. Mọi câu chèn dòng chính sách mới phải chép cột này (thiếu ⇒ về 0, hướng an toàn). form_required_fields (ADR-0255; migration 0218) = mã các ô Quản trị hệ thống đặt «Bắt buộc» trên phiếu, cách nhau dấu phẩy (mã kiểm ở src/shared/dang-ky-truong.ts O_CHON_BAT_BUOC; mặc định vai, ngày sinh, số căn cước). chính sách đăng ký (ADR-0206 Đ3; migration 0170), CHỈ-THÊM, dòng hiệu lực = valid_from_at lớn nhất ≤ lúc xét; gieo một dòng ĐÓNG (registration_open = 0). Con số lấy từ PHU-LUC đợt 1; anonymize_days là thời gian giữ dữ liệu cá nhân của người lạ; activation_grace_days (gieo 30, phán quyết điều phối đợt 1 Task 9 — chủ xác nhận sau) là ân hạn SAU hạn đặt PIN: trong khoảng này Nhân sự còn gửi lại lời mời, qua rồi tác nhân dọn phiếu ẩn danh danh tính"
     },
     {
       "name": "dk_role_slot",
@@ -1445,7 +1452,13 @@
       "name": "dk_decision",
       "module": "dang-ky",
       "kind": "table",
-      "note": "quyết định của phiếu (ADR-0207 Đ5; 0170), CHỈ-THÊM: DUYET và KICH_HOAT, mỗi loại một dòng mỗi phiếu. Trigger dk_decision_guard làm hỏng cả lô nếu sai điều kiện (trạng thái, phiên bản, kết luận Danh bạ, người duyệt ≠ người xác minh trừ cờ Toàn quyền do máy chủ đặt; kích hoạt: đã duyệt, chưa kích hoạt, còn hạn)"
+      "note": "quyết định của phiếu (ADR-0207 Đ5; 0170), CHỈ-THÊM: DUYET và KICH_HOAT, mỗi loại một dòng mỗi phiếu. Trigger dk_decision_guard làm hỏng cả lô nếu sai điều kiện (trạng thái, phiên bản, kết luận Danh bạ, người duyệt ≠ người xác minh trừ cờ Toàn quyền do máy chủ đặt; kích hoạt: đã duyệt, chưa kích hoạt, còn hạn). ADR-0257 Đ2.2 (migration 0228): decided_by / verified_by mang mã tác nhân TU_MO_TAI_KHOAN khi máy mở tài khoản; vế tác nhân của dk_decision_guard (công tắc dk_policy.auto_open bật, không phần tổ chức / mã mời, kết luận «hồ sơ mới», phiên bản 1, người xác minh là tác nhân, không cờ Toàn quyền; phiếu tác nhân xác minh thì chỉ tác nhân quyết); chỗ nới có tên duy nhất của vế «cùng người»: cả hai là mã tác nhân"
+    },
+    {
+      "name": "dk_post_review",
+      "module": "dang-ky",
+      "kind": "table",
+      "note": "kết luận hậu kiểm (ADR-0257 Đ4.3; migration 0228), CHỈ-THÊM (dk_post_review_no_update / _no_delete): outcome DAT «Đạt» (bắt buộc call_confirmed = 1 «Đã gọi số điện thoại»), CAN_BO_SUNG «Cần bổ sung» (reason_codes = mã mục còn thiếu cách dấu phẩy, danh sách đóng kiểm ở máy chủ; làm được nhiều lần), NGUNG «Ngưng tài khoản». Câu chốt dk_post_review_guard: phiếu phải có quyết định DUYET do tác nhân TU_MO_TAI_KHOAN ghi; đã có DAT hay NGUNG thì không kết luận nữa. decided_by là id tài khoản người kết luận (chữ, không khoá ngoại)"
     },
     {
       "name": "dk_event",
@@ -1784,6 +1797,14 @@
       ]
     },
     {
+      "name": "v_pty_post_review_pending",
+      "module": "parties",
+      "columns": [
+        "party_id",
+        "since"
+      ]
+    },
+    {
       "name": "v_pty_person_xung_ho",
       "module": "parties",
       "columns": [
@@ -1933,6 +1954,15 @@
       ]
     },
     {
+      "name": "v_aud_phi_don_cmd",
+      "module": "audit",
+      "columns": [
+        "id",
+        "order_id",
+        "action"
+      ]
+    },
+    {
       "name": "v_aud_order_ban_hang",
       "module": "audit",
       "columns": [
@@ -1973,6 +2003,14 @@
         "id",
         "staff_id",
         "company_collects_snapshot"
+      ]
+    },
+    {
+      "name": "v_ord_phi_ben_dat",
+      "module": "orders",
+      "columns": [
+        "id",
+        "transfer_fee_on_booker"
       ]
     },
     {
@@ -2553,7 +2591,7 @@
     "order_item": { "id": "N1", "order_id": "N1", "description": "N1", "detail": "N1", "quantity": "N1", "unit_price": "N1", "line_total": "N1", "sort_order": "N1", "catalog_code": "N1", "service_id": "N1", "catalog_price": "N1", "pax_code": "N1", "line_kind": "N1", "transfer_leg_id": "N1", "fee_rule_id": "N1", "fee_kind": "N1", "fee_zone_code": "N1", "fee_tier_code": "N1", "fee_return_pax": "N1", "fee_source": "N1", "fee_choice": "N1", "fee_calc_source": "N1", "fee_base_price": "N1", "fee_tier_discount": "N1", "fee_program_id": "N1", "fee_program_name": "N1", "fee_override_reason": "N1", "fee_override_by": "N1", "base_price": "N1", "seasonal_rule_id": "N1", "seasonal_increase": "N1" },
     "order_money_adjustment": { "id": "N1", "order_id": "N1", "seq": "N1", "before_json": "N1", "after_json": "N1", "subtotal_before": "N1", "subtotal_after": "N1" },
     "order_service": { "id": "N1", "order_id": "N1", "sort_order": "N1", "catalog_code": "N1", "name": "N1", "unit": "N1", "pax_adult": "N1", "pax_child": "N1", "pax_senior": "N1", "pax_infant": "N1", "depart_date": "N1", "depart_time": "N1", "pickup_time": "N1", "pickup_place": "N2", "checkin_date": "N1", "checkin_time": "N1", "checkin_place": "N2", "note": "N2", "pickup_choice": "N1" },
-    "orders": { "id": "N1", "order_code": "N1", "staff_id": "N1", "status": "N1", "customer_name": "N2", "customer_phone": "N2", "customer_email": "N2", "customer_note": "N2", "subtotal": "N1", "discount": "N1", "total": "N1", "declared_deposit": "N1", "deposit_amount": "N1", "deposit_method": "N1", "remaining_amount": "N1", "payment_note": "N2", "created_at": "N1", "updated_at": "N1", "confirmed_at": "N1", "booker_party_id": "N1", "delivered_at": "N1", "delivered_by": "N1", "completed_at": "N1", "completed_by": "N1", "manifest_exempt": "N1", "sales_invitee_party_id": "N1", "payment_term": "N1", "credit_due_date": "N1", "credit_due_at": "N1", "credit_grace_until": "N1", "company_collects_snapshot": "N1", "acting_party_id": "N1", "acting_link_kind": "N1", "partner_cash_only": "N1", "credit_basis": "N1", "destination_code": "N1" },
+    "orders": { "id": "N1", "order_code": "N1", "staff_id": "N1", "status": "N1", "customer_name": "N2", "customer_phone": "N2", "customer_email": "N2", "customer_note": "N2", "subtotal": "N1", "discount": "N1", "total": "N1", "declared_deposit": "N1", "deposit_amount": "N1", "deposit_method": "N1", "remaining_amount": "N1", "payment_note": "N2", "created_at": "N1", "updated_at": "N1", "confirmed_at": "N1", "booker_party_id": "N1", "delivered_at": "N1", "delivered_by": "N1", "completed_at": "N1", "completed_by": "N1", "manifest_exempt": "N1", "sales_invitee_party_id": "N1", "payment_term": "N1", "credit_due_date": "N1", "credit_due_at": "N1", "credit_grace_until": "N1", "company_collects_snapshot": "N1", "acting_party_id": "N1", "acting_link_kind": "N1", "partner_cash_only": "N1", "credit_basis": "N1", "destination_code": "N1", "transfer_fee_on_booker": "N1" },
     "prc_beneficiary_role": { "role_type_code": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "prc_commission_rule": { "id": "N1", "target_party_id": "N1", "target_role_code": "N1", "scope": "N1", "catalog_code": "N1", "group_code": "N1", "kind": "N1", "rate_bp": "N1", "per_pax_amount": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "note": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "target_tier_code": "N1", "voided_at": "N1", "voided_by": "N1", "replaces_id": "N1", "change_reason": "N2" },
     "prc_commission_rule_pax": { "rule_id": "N1", "adult_amount": "N1", "child_amount": "N1", "senior_amount": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2586,6 +2624,7 @@
     "pty_person_document_trash": { "id": "N1", "person_document_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_organization_document_trash": { "id": "N1", "organization_document_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "loc_location_trash": { "id": "N1", "location_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "pty_post_review_mark": { "id": "N1", "party_id": "N1", "kind": "N1", "clears_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_party_trash": { "id": "N1", "party_id": "N1", "nguon": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_person": { "party_id": "N1", "family_name": "N2", "middle_name": "N2", "given_name": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "gender": "N2", "birth_date": "N2" },
     "pty_person_document": { "id": "N1", "party_id": "N1", "document_type_code": "N1", "document_number": "N3", "number_key": "N3", "license_class_code": "N1", "issued_date": "N1", "issued_place": "N3", "expiry_date": "N1", "previous_id": "N1", "voided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "erased_at": "N1" },
@@ -2624,7 +2663,7 @@
     "pty_org_transfer_request": { "id": "N1", "org_party_id": "N1", "requested_by_staff_id": "N1", "proposed_person_party_id": "N1", "status": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "closed_at": "N1", "closed_by": "N1" },
     "pty_relationship_type": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1" },
     "pty_role_type": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "role_group": "N1", "is_partner_label": "N1", "note": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "staff": { "id": "N1", "full_name": "N2", "phone": "N2", "pin_hash": "N4", "role": "N1", "active": "N1", "created_at": "N1", "credentials_changed_at": "N1", "party_id": "N1", "last_login_at": "N1", "mfa_grace_until": "N1", "mfa_enroll_until": "N1" },
+    "staff": { "id": "N1", "full_name": "N2", "phone": "N2", "pin_hash": "N4", "role": "N1", "active": "N1", "created_at": "N1", "credentials_changed_at": "N1", "party_id": "N1", "last_login_at": "N1", "mfa_grace_until": "N1", "mfa_enroll_until": "N1", "login_email": "N2" },
     "stf_permission": { "id": "N1", "staff_id": "N1", "permission_type_code": "N1", "valid_from_at": "N1", "valid_to_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "stf_permission_adjustment": { "id": "N1", "staff_id": "N1", "permission_type_code": "N1", "direction": "N1", "reason": "N2", "valid_from_at": "N1", "valid_to_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "stf_role_grant_policy": { "id": "N1", "root_permission_code": "N1", "granted_permission_code": "N1", "enabled": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2647,6 +2686,7 @@
     "v_aud_ledger_event": { "id": "N1", "order_id": "N1", "target_type": "N1", "target_id": "N1", "staff_id": "N1", "action": "N1", "created_at": "N1" },
     "v_aud_order_change": { "id": "N1", "order_id": "N1", "staff_id": "N1", "action": "N1", "detail": "N2", "created_at": "N1", "leg_id": "N1" },
     "v_aud_order_cmd": { "id": "N1", "order_id": "N1", "action": "N1" },
+    "v_aud_phi_don_cmd": { "id": "N1", "order_id": "N1", "action": "N1" },
     "v_aud_order_ban_hang": { "id": "N1", "order_id": "N1" },
     "v_aud_order_event": { "id": "N1", "order_id": "N1", "staff_id": "N1", "action": "N1", "created_at": "N1" },
     "v_ord_member_submit_open": { "order_id": "N1", "opened_at": "N1" },
@@ -2692,6 +2732,7 @@
     "v_ord_order_state": { "id": "N1", "status": "N1", "delivered_at": "N1", "completed_at": "N1", "is_trashed": "N1" },
     "v_ord_passenger_key": { "person_key": "N2", "order_id": "N1", "has_current_row": "N1" },
     "v_ord_kenh_thu": { "id": "N1", "staff_id": "N1", "company_collects_snapshot": "N1" },
+    "v_ord_phi_ben_dat": { "id": "N1", "transfer_fee_on_booker": "N1" },
     "v_ord_thu_ho_tien_mat": { "id": "N1", "partner_cash_only": "N1" },
     "v_ord_tra_luc_checkin": { "order_id": "N1" },
     "v_ord_order_booker": { "id": "N1", "staff_id": "N1", "booker_party_id": "N1" },
@@ -2722,6 +2763,7 @@
     "v_pty_organization_document_trash": { "organization_document_id": "N1", "deleted_at": "N1" },
     "v_loc_location_trash": { "location_id": "N1", "deleted_at": "N1" },
     "v_pty_party_trash": { "party_id": "N1", "deleted_at": "N1" },
+    "v_pty_post_review_pending": { "party_id": "N1", "since": "N1" },
     "v_pty_person_xung_ho": { "party_id": "N1", "given_name": "N2", "gender": "N2" },
     "v_pty_role_type": { "code": "N1", "role_group": "N1", "is_partner_label": "N1", "active": "N1" },
     "v_stf_nhieu_may_co_dinh": { "staff_id": "N1" },
@@ -2768,7 +2810,7 @@
     "vdt_ticket": { "id": "N1", "batch_id": "N1", "ticket_code": "N2", "valid_from": "N1", "valid_to": "N1", "slot_time": "N1", "storage_key": "N2", "content_kind": "N1", "byte_size": "N1", "content_hash": "N2", "status": "N1", "stored_at": "N1", "purged_at": "N1", "r2_deleted_at": "N1", "withdrawn_at": "N1", "opened_at": "N1", "opened_by": "N1", "serial": "N1", "voided_at": "N1", "voided_by": "N1", "void_reason": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "bil_soat_tu_ghi": { "audit_id": "N1", "order_id": "N1", "soat_boi": "N1", "soat_luc": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "v_aud_tu_ghi": { "id": "N1", "order_id": "N1", "staff_id": "N1", "action": "N1", "created_at": "N1" },
-    "dk_policy": { "id": "N1", "registration_open": "N1", "open_role_codes": "N1", "code_digits": "N1", "code_ttl_minutes": "N1", "code_max_attempts": "N1", "ask_per_mailbox": "N1", "ask_per_network": "N1", "ask_window_minutes": "N1", "ask_global_per_hour": "N1", "session_idle_minutes": "N1", "session_max_hours": "N1", "draft_expire_days": "N1", "supplement_expire_days": "N1", "activation_days": "N1", "activation_grace_days": "N1", "photo_max_mb": "N1", "photo_max_count": "N1", "anonymize_days": "N1", "files_per_network_hour": "N1", "phieu_required_items": "N1", "form_required_fields": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "dk_policy": { "id": "N1", "registration_open": "N1", "open_role_codes": "N1", "code_digits": "N1", "code_ttl_minutes": "N1", "code_max_attempts": "N1", "ask_per_mailbox": "N1", "ask_per_network": "N1", "ask_window_minutes": "N1", "ask_global_per_hour": "N1", "session_idle_minutes": "N1", "session_max_hours": "N1", "draft_expire_days": "N1", "supplement_expire_days": "N1", "activation_days": "N1", "activation_grace_days": "N1", "photo_max_mb": "N1", "photo_max_count": "N1", "anonymize_days": "N1", "files_per_network_hour": "N1", "phieu_required_items": "N1", "form_required_fields": "N1", "auto_open": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_role_slot": { "id": "N1", "part": "N1", "role_code": "N1", "slot": "N1", "mode": "N1", "sort_order": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_registration": { "id": "N1", "kind": "N1", "status": "N1", "role_code": "N1", "current_version": "N1", "reason_code": "N1", "match_kind": "N1", "match_party_id": "N1", "referrer_party_id": "N1", "verified_by": "N1", "verified_version": "N1", "verified_at": "N1", "party_id": "N1", "staff_id": "N1", "submitted_at": "N1", "decided_at": "N1", "activated_at": "N1", "expires_at": "N1", "activation_deadline_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "org_role_code": "N1", "org_match_kind": "N1", "org_match_party_id": "N1", "invite_id": "N1" },
     "dk_identity": { "id": "N1", "registration_id": "N1", "provider": "N1", "subject": "N2", "contact_email": "N2", "is_open": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2776,6 +2818,7 @@
     "dk_submission_org": { "id": "N1", "registration_id": "N1", "version": "N1", "display_name": "N2", "legal_name": "N2", "tax_code": "N3", "tax_key": "N3", "address": "N2", "invoice_email": "N2", "phone_value": "N2", "phone_key": "N2", "gpkd_number": "N3", "gpkd_key": "N3", "gpkd_issued_date": "N1", "gpkd_issued_place": "N3", "extra_type_code": "N1", "extra_number": "N3", "extra_key": "N3", "extra_issued_date": "N1", "extra_issued_place": "N3", "extra_expiry_date": "N1", "authority_confirmed_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_item_result": { "id": "N1", "registration_id": "N1", "version": "N1", "item_code": "N1", "result": "N1", "reason_code": "N1", "verified_by": "N1", "verified_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_decision": { "id": "N1", "registration_id": "N1", "kind": "N1", "version": "N1", "decided_by": "N1", "super_admin_flag": "N1", "decided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "dk_post_review": { "id": "N1", "registration_id": "N1", "outcome": "N1", "call_confirmed": "N1", "reason_codes": "N1", "decided_by": "N1", "decided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_event": { "id": "N1", "registration_id": "N1", "actor_kind": "N1", "actor_ref": "N1", "command": "N1", "reason_code": "N1", "at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_email_code": { "id": "N1", "email_key": "N2", "code_hash": "N4", "expires_at": "N1", "attempts": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" }
   }

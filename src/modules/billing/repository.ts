@@ -79,7 +79,7 @@ export interface LineDbRow {
   debtor_party_id: string;
   creditor_party_id: string;
   amount: number;
-  kind_code: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION";
+  kind_code: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON";
   order_id: string | null;
   receipt_id: string | null;
   reverses_line_id: string | null;
@@ -440,7 +440,7 @@ const POSTING_PLAIN = defineSql("billing", "posting_plain", `INSERT INTO bil_pos
 
 export interface NewPosting {
   id: string;
-  kind: "ATTRIBUTION" | "RECEIPT" | "DELIVERED" | "COMPLETED" | "COMPANY_RECEIVED" | "COUNTERPARTY_CONFIRMED" | "SETTLEMENT" | "REFUND" | "ADJUSTMENT" | "REVERSAL" | "REPLACEMENT";
+  kind: "ATTRIBUTION" | "RECEIPT" | "DELIVERED" | "COMPLETED" | "COMPANY_RECEIVED" | "COUNTERPARTY_CONFIRMED" | "SETTLEMENT" | "REFUND" | "ADJUSTMENT" | "REVERSAL" | "REPLACEMENT" | "PHI_DUA_DON";
   orderId: string | null;
   reason: string | null;
   reversesPostingId: string | null;
@@ -466,6 +466,24 @@ export const postingIfCompletedAtStatement = (db: D1Database, p: NewPosting, com
 export const postingPlainStatement = (db: D1Database, p: NewPosting & { kind: Exclude<NewPosting["kind"], "DELIVERED"> }) => bindPosting(db, POSTING_PLAIN, p);
 
 /**
+ * ADR-0251 Q2: phiếu «Phí đưa đón» — chỉ áp khi dòng nhật ký ?11 của CHÍNH lệnh (xác nhận, sửa số khách, huỷ, đổi khách) đã ghi cho đúng đơn ?3 (view công bố `v_aud_phi_don_cmd`
+ * của audit, 0224): lệnh thua khoá lạc quan thì không phiếu, không dòng. Tháng của ngày phát sinh đã khoá: trigger `bil_posting_period_closed` huỷ CẢ lô của lệnh.
+ */
+const POSTING_IF_LENH_PHI = defineSql(
+  "billing",
+  "posting_if_lenh_phi",
+  `INSERT INTO bil_posting (${POSTING_COLS}) SELECT ${POSTING_VALUES} WHERE EXISTS (SELECT 1 FROM v_aud_phi_don_cmd WHERE id = ?11 AND order_id = ?3)`,
+);
+export const postingIfLenhPhiStatement = (db: D1Database, p: NewPosting & { kind: "PHI_DUA_DON"; orderId: string }, auditId: string) => bindPosting(db, POSTING_IF_LENH_PHI, p, auditId);
+/** ADR-0251 Q1.1: dấu «phí đưa đón do bên đặt trả» của đơn (view công bố của orders): 0 / 1 / null (nháp). Không có đơn ⇒ undefined. */
+const DAU_PHI_BEN_DAT = defineSql("billing", "dau_phi_ben_dat", `SELECT transfer_fee_on_booker AS dau FROM v_ord_phi_ben_dat WHERE id = ?1`);
+export async function dauPhiBenDat(db: D1Database, orderId: string): Promise<0 | 1 | null | undefined> {
+  const r = await db.prepare(DAU_PHI_BEN_DAT).bind(orderId).first<{ dau: number | null }>();
+  if (!r) return undefined;
+  return r.dau === null ? null : r.dau === 1 ? 1 : 0;
+}
+
+/**
  * Dòng nợ — chỉ áp khi phiếu ?2 đã được chèn trong lô (lính gác), nên phiếu thua ⇒ không dòng nào. ?12 = `order_service_id` (dòng HOA_HONG / GIA_VON của phiếu
  * Đã giao gắn dòng dịch vụ — trigger `bil_debt_line_commercial_service` của 0112; dòng khác: NULL). Số tham số cũ giữ nguyên vị trí (?1–?11).
  */
@@ -482,7 +500,7 @@ export interface NewLine {
   debtorPartyId: string;
   creditorPartyId: string;
   amount: number;
-  kind: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION";
+  kind: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON";
   orderId: string;
   /** Dòng dịch vụ của đơn (chỉ HOA_HONG / GIA_VON của phiếu Đã giao); null = dòng không gắn dòng dịch vụ. */
   orderServiceId: string | null;

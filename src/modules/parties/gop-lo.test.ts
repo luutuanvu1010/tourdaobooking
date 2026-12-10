@@ -13,7 +13,7 @@ import { docsForMerge } from "./repository.ts";
 const AT = "2026-09-01T00:00:00.000Z";
 const AT2 = "2026-10-01T03:00:00.000Z";
 const HOM_NAY = "2026-10-01";
-const RANH: NgoaiGop = { phuTrachDon: 0, laiChuyen: 0, toLaiChuyen: 0, chuXeChuyen: 0, soXe: 0, donLechTien: [] };
+const RANH: NgoaiGop = { phuTrachDon: 0, laiChuyen: 0, toLaiChuyen: 0, chuXeChuyen: 0, soXe: 0, donLechTien: [], hauKiem: { a: "KHONG", b: "KHONG" }, donTienDoi: 0 };
 const hs = (id: string, x: Partial<HoSoGop> = {}): HoSoGop => ({
   id, kind: "PERSON", displayName: id, active: true, mergedIntoId: null, laCongTyChu: false, coTaiKhoan: false, coHoSoTroVao: false, nhanDoiTac: false, noiBo: false, lienHe: [], congViec: [], quanHe: [], giayTo: [], ...x,
 });

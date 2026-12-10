@@ -78,11 +78,26 @@ test("SV-PC-11: chọn 15.000, 2 người lớn ⇒ 30.000; sửa số khách th
   assert.equal((await bienNhan(w, o.id)).total, 1_545_000, "biên nhận");
 });
 
-test("SV-PC-12: đại lý Trả sau, tour 600.000 × 2, hoa hồng 120.000, phí chọn 30.000 × 2 ⇒ khách trả 1.260.000, đại lý nợ 1.140.000, hoa hồng vẫn 120.000", async () => {
+/**
+ * B4-R11 (điều phối 9/12): SV-PC-12 (chủ xác nhận 16/11) là ca LUẬT CŨ — đơn đã xác nhận trước bản 4 (migration 0224 điền dấu 0). Đơn mới cùng tình huống theo ADR-0251 đi luật mới
+ * (tổng của khách không gồm phí, cùng tình huống SV-PD-25m). Gieo thẳng trạng thái của đơn xác nhận trước bản 4: dấu 0, tổng gồm phí, không dòng phí trên sổ. Không đổi đáp án sổ vàng.
+ */
+function veLuatCu(w: W, id: string): void {
+  const phi = Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ? AND line_kind = 'TRANSFER_FEE'", id)[0].n);
+  for (const t of ["orders_transfer_fee_on_booker_guard", "orders_money_frozen", "bil_posting_no_delete", "bil_debt_line_no_delete"]) w.sqlite.exec(`DROP TRIGGER ${t}`);
+  w.sqlite.prepare("UPDATE orders SET transfer_fee_on_booker = 0, subtotal = subtotal + ?1, total = total + ?1, remaining_amount = remaining_amount + ?1 WHERE id = ?2").run(phi, id);
+  w.sqlite.prepare("DELETE FROM bil_debt_line WHERE order_id = ? AND kind_code = 'PHI_DUA_DON'").run(id);
+  w.sqlite.prepare("DELETE FROM bil_posting WHERE order_id = ? AND kind_code = 'PHI_DUA_DON'").run(id);
+}
+
+test("SV-PC-12 (luật cũ — B4-R11): đại lý Trả sau, tour 600.000 × 2, hoa hồng 120.000, phí chọn 30.000 × 2 ⇒ khách trả 1.260.000, đại lý nợ 1.140.000, hoa hồng vẫn 120.000", async () => {
   const w = await setup();
   await ok(w.call("POST", "/api/pricing/hoa-hong", { as: ACC, body: { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", tuNgay: "2026-01-01", kieu: "RATE", tyLeBp: 1000 } }), 201, "hoa hồng");
   assert.equal((await w.call("POST", "/api/tra-sau/han-muc", { as: SUP, body: { partyId: BEN_DT, hanMuc: 10_000_000, gioTra: 168, gioAnHan: 0, lyDo: "thử" } })).status, 201);
-  const o = await lapXacNhan(w, [svc({ adult: 2 }, [OUT(30_000)], "TOUR_600")], { extra: { bookerPartyId: BEN_DT, paymentTerm: "CREDIT" } });
+  const xn = await lapXacNhan(w, [svc({ adult: 2 }, [OUT(30_000)], "TOUR_600")], { extra: { bookerPartyId: BEN_DT, paymentTerm: "CREDIT" } });
+  veLuatCu(w, xn.id);
+  const o = (await ok(w.call("GET", `/api/orders/${xn.id}`, { as: SALES }), 200, "đọc đơn")).json.order;
+  assert.equal(o.phiBenDatTra, false, "đơn luật cũ");
   assert.equal(o.total, 1_260_000, "khách trả");
   assert.deepEqual(dongPhiDaLuu(w, o.id), [{ fee_calc_source: "DOI_TAY", quantity: 2, unit_price: 30_000, line_total: 60_000 }]);
   const g = (await app.giaDaiLyNhieuDon(w.env.DB, [o.id])).get(o.id);

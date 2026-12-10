@@ -4,6 +4,7 @@ import { defineSql } from "../../shared/sql-registry.ts";
 import { cauDemVuongMau, gacTuDem, trongTap } from "../../shared/thung-rac-ho-so.ts";
 import type { TrangThai } from "./rules.ts";
 import type { PhanToChucMoi } from "../../shared/to-chuc.ts";
+import type { NguoiLamPhieu } from "../../shared/dang-ky-duyet.ts";
 
 export interface ChinhSachDangKyRow {
   id: string;
@@ -28,28 +29,31 @@ export interface ChinhSachDangKyRow {
   files_per_network_hour: number;
   /** Ô Quản trị hệ thống đặt «Bắt buộc» (ADR-0255; migration 0218), mã cách nhau dấu phẩy — đọc bằng `docOBatBuoc`. */
   form_required_fields: string;
+  /** Công tắc «Mở tài khoản ngay» (ADR-0257 Đ7; migration 0228): 1 = bật. Gieo TẮT. */
+  auto_open: number;
   valid_from_at: string;
 }
 
 const CHINH_SACH = defineSql("dang-ky", "policy_current", `SELECT id, registration_open, open_role_codes, code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network,
   ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count,
-  anonymize_days, files_per_network_hour, form_required_fields, valid_from_at FROM dk_policy WHERE valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1`);
+  anonymize_days, files_per_network_hour, form_required_fields, auto_open, valid_from_at FROM dk_policy WHERE valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1`);
 
 // Đổi công tắc «Nhận đăng ký mới» và danh sách loại mở (ADR-0206 Đ9; Task 12 vòng sửa 1, I-3). dk_policy CHỈ THÊM DÒNG (trigger dk_policy_no_update / no_delete, migration 0170): chép dòng
-// đang hiệu lực, chỉ đổi hai cột `registration_open`, `open_role_codes`; mọi con số khác GIỮ NGUYÊN. Khoá lạc quan: dòng người đặt đã thấy (?4) phải còn là dòng MỚI NHẤT (không xét mốc —
+// đang hiệu lực, chỉ đổi hai cột `registration_open`, `open_role_codes` (cộng ô bắt buộc — ADR-0255 — và công tắc `auto_open` — ADR-0257 Đ7 — khi route gửi); mọi con số khác GIỮ NGUYÊN. Khoá lạc quan: dòng người đặt đã thấy (?4) phải còn là dòng MỚI NHẤT (không xét mốc —
 // lệnh của người khác đã ghi thì 0 dòng ⇒ 409; `valid_from_at` UNIQUE là lưới cuối khi hai lệnh cùng mốc). Mở (?2 = 1) mà không có chính sách riêng tư đang hiệu lực ⇒ 0 dòng (lưới sau kiểm ở route).
 const DOI_CHINH_SACH = defineSql("dang-ky", "policy_switch_insert", `INSERT INTO dk_policy (id, registration_open, open_role_codes, code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox,
     ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb,
-    photo_max_count, anonymize_days, files_per_network_hour, phieu_required_items, form_required_fields, valid_from_at, created_at, created_by, updated_at, updated_by)
+    photo_max_count, anonymize_days, files_per_network_hour, phieu_required_items, form_required_fields, auto_open, valid_from_at, created_at, created_by, updated_at, updated_by)
   SELECT ?1, ?2, ?3, p.code_digits, p.code_ttl_minutes, p.code_max_attempts, p.ask_per_mailbox, p.ask_per_network, p.ask_window_minutes, p.ask_global_per_hour, p.session_idle_minutes,
     p.session_max_hours, p.draft_expire_days, p.supplement_expire_days, p.activation_days, p.activation_grace_days, p.photo_max_mb, p.photo_max_count, p.anonymize_days, p.files_per_network_hour,
-    p.phieu_required_items, COALESCE(?7, p.form_required_fields), ?5, ?5, ?6, ?5, ?6
+    p.phieu_required_items, COALESCE(?7, p.form_required_fields), COALESCE(?8, p.auto_open), ?5, ?5, ?6, ?5, ?6
   FROM dk_policy p
   WHERE p.id = ?4 AND p.id = (SELECT e.id FROM dk_policy e ORDER BY e.valid_from_at DESC LIMIT 1) AND p.valid_from_at < ?5
     AND (?2 = 0 OR EXISTS (SELECT 1 FROM v_pty_privacy_effective))`);
-/** `oBatBuoc` null ⇒ chép danh sách ô bắt buộc của dòng cũ (trang cũ còn trong bộ nhớ đệm gửi thân không có khoá này — ADR-0255). */
-export const doiChinhSachStatement = (db: D1Database, v: { id: string; mo: boolean; loaiMo: string; dangHieuLuc: string; at: string; by: string; oBatBuoc: string | null }): D1PreparedStatement =>
-  db.prepare(DOI_CHINH_SACH).bind(v.id, v.mo ? 1 : 0, v.loaiMo, v.dangHieuLuc, v.at, v.by, v.oBatBuoc);
+/** `oBatBuoc` null ⇒ chép danh sách ô bắt buộc của dòng cũ (trang cũ còn trong bộ nhớ đệm gửi thân không có khoá này — ADR-0255). `moNgay` null ⇒ chép công tắc
+ *  «Mở tài khoản ngay» của dòng cũ (ADR-0257 Đ7, cùng khuôn). */
+export const doiChinhSachStatement = (db: D1Database, v: { id: string; mo: boolean; loaiMo: string; dangHieuLuc: string; at: string; by: string; oBatBuoc: string | null; moNgay: boolean | null }): D1PreparedStatement =>
+  db.prepare(DOI_CHINH_SACH).bind(v.id, v.mo ? 1 : 0, v.loaiMo, v.dangHieuLuc, v.at, v.by, v.oBatBuoc, v.moNgay === null ? null : v.moNgay ? 1 : 0);
 
 // ADR-0255 Đ3: Quản trị hệ thống đặt ảnh giấy tờ bắt buộc / không bắt buộc = chèn dòng «mọi vai» mới của dk_role_slot (bảng chỉ-thêm), CÙNG mốc với dòng chính sách vừa chèn; chỉ chèn khi
 // dòng chính sách ?8 có thật (lô thua khoá lạc quan ⇒ 0 dòng, không để ô tệp đổi một mình).
@@ -629,6 +633,16 @@ const CHUA_KICH_HOAT = defineSql(
 export async function chuaKichHoat(db: D1Database, staffId: string): Promise<boolean> {
   return (await db.prepare(CHUA_KICH_HOAT).bind(staffId).first<{ co: number }>()) !== null;
 }
+// HẬU KIỂM ĐÃ CÓ KẾT LUẬN CUỐI (ADR-0257 Đ5.6): phiếu đã sinh hồ sơ ?1 (`dk_registration.party_id`, ghi ở lô duyệt / lô mở) có kết luận «Đạt» hoặc «Ngưng tài khoản» trong bảng chỉ-thêm
+// `dk_post_review`. Gốc lắp ráp tiêm cho `parties` (`ctx.hauKiemDaKetLuan`) — cổng gộp hồ sơ; `parties` không import `dang-ky`. Chỉ đúng / sai.
+const HAU_KIEM_DA_KET_LUAN = defineSql(
+  "dang-ky",
+  "hau_kiem_da_ket_luan",
+  `SELECT 1 AS co FROM dk_post_review p JOIN dk_registration r ON r.id = p.registration_id WHERE r.party_id = ?1 AND p.outcome IN ('DAT', 'NGUNG') LIMIT 1`,
+);
+export async function hauKiemDaKetLuan(db: D1Database, partyId: string): Promise<boolean> {
+  return (await db.prepare(HAU_KIEM_DA_KET_LUAN).bind(partyId).first<{ co: number }>()) !== null;
+}
 // Cùng điều kiện, cho CẢ danh sách tài khoản (Task 12 vòng sửa 1, I-1): MỘT câu, trả mọi mã tài khoản chưa kích hoạt — danh sách không gọi một truy vấn cho mỗi tài khoản tắt
 // (tài khoản không bao giờ xoá cứng nên số tài khoản tắt chỉ tăng; quá trần truy vấn của một lần gọi D1 thì cả trang hỏng). Các lệnh ghi vẫn hỏi từng mã bằng `chuaKichHoat`.
 const TAI_KHOAN_CHUA_KICH_HOAT = defineSql(
@@ -645,6 +659,8 @@ export interface BanKhaiDuyetRow {
   family_name: string | null; middle_name: string | null; given_name: string; gender: string | null; birth_date: string | null; address_value: string | null; phone_value: string | null;
   document_type_code: string | null; document_number: string | null; number_key: string | null; license_class_code: string | null; issued_date: string | null; issued_place: string | null;
   expiry_date: string | null; policy_id: string; consented_at: string;
+  /** Chữ «Người giới thiệu» người đăng ký tự gõ (ADR-0257 «Bổ sung sau duyệt»: khác rỗng ⇒ lệnh mở ngay không mở). Lô duyệt của người không chép chữ này. */
+  referrer_text: string | null;
 }
 // Bản khai ĐÚNG phiên bản đang chờ duyệt, đọc TRƯỚC lô để chép một–một sang hồ sơ. Bản khai bất biến và câu chốt ghim phiên bản, nên giá trị đọc trước không lệch với lúc ghi.
 // Đây là câu DUY NHẤT của bước duyệt chọn số giấy tờ đầy đủ: số chỉ đi vào câu ghi của parties, không vào DTO, nhật ký hay câu báo lỗi.
@@ -652,7 +668,7 @@ const BAN_KHAI_DUYET = defineSql(
   "dang-ky",
   "submission_for_approval",
   `SELECT family_name, middle_name, given_name, gender, birth_date, address_value, phone_value, document_type_code, document_number, number_key, license_class_code,
-          issued_date, issued_place, expiry_date, policy_id, consented_at
+          issued_date, issued_place, expiry_date, policy_id, consented_at, referrer_text
    FROM dk_submission WHERE registration_id = ?1 AND version = ?2 AND given_name <> '(đã ẩn)'`,
 );
 export const banKhaiDeDuyet = (db: D1Database, registrationId: string, version: number): Promise<BanKhaiDuyetRow | null> =>
@@ -763,6 +779,22 @@ const DANH_TINH_CON_EMAIL = defineSql(
 );
 export async function danhTinhConEmail(db: D1Database, registrationId: string): Promise<boolean> {
   return (await db.prepare(DANH_TINH_CON_EMAIL).bind(registrationId).first<{ co: number }>()) !== null;
+}
+
+// ---- MỞ TÀI KHOẢN NGAY (ADR-0257 Đ1.2; Task 3): hai lần đọc riêng của lệnh mở — danh tính của cookie và «phần tổ chức ở mọi phiên bản» ----
+// Danh tính email của CHÍNH cookie, chưa ẩn danh (dấu ẩn danh = email liên lạc rỗng — trigger dk_identity_shape): email đã chứng minh (`subject`, chữ thường — sẽ là email đăng nhập) và email liên lạc (sẽ là liên hệ của hồ sơ). Hai email khác nhau ⇒
+// lệnh mở không mở (đọc ở mo-ngay.ts).
+const DANH_TINH_MO_NGAY = defineSql(
+  "dang-ky",
+  "identity_for_auto_open",
+  "SELECT subject, contact_email, is_open FROM dk_identity WHERE id = ?1 AND registration_id = ?2 AND provider = 'EMAIL' AND contact_email IS NOT NULL",
+);
+export const danhTinhMoNgay = (db: D1Database, identityId: string, registrationId: string): Promise<{ subject: string; contact_email: string | null; is_open: number } | null> =>
+  db.prepare(DANH_TINH_MO_NGAY).bind(identityId, registrationId).first<{ subject: string; contact_email: string | null; is_open: number }>();
+// «Có phần tổ chức» theo MỌI phiên bản bản khai (CÙNG định nghĩa với vế dk_decision_agent_org của câu chốt 0228 — sổ thi công, phán quyết 2 của Task 0–1).
+const CO_PHAN_TO_CHUC = defineSql("dang-ky", "submission_org_any_version", "SELECT EXISTS (SELECT 1 FROM dk_submission_org o WHERE o.registration_id = ?1) AS co");
+export async function coPhanToChucMoiPhienBan(db: D1Database, registrationId: string): Promise<boolean> {
+  return ((await db.prepare(CO_PHAN_TO_CHUC).bind(registrationId).first<{ co: number }>())?.co ?? 0) === 1;
 }
 
 // ---- KÍCH HOẠT: người được duyệt tự đặt PIN (ADR-0207 Đ7; đợt 1 Task 9) ----
@@ -923,6 +955,15 @@ const SU_KIEN_TAC_NHAN = defineSql(
 );
 export const suKienTacNhanStatement = (db: D1Database, v: { registrationId: string; agentCode: string; command: string; at: string }): D1PreparedStatement =>
   db.prepare(SU_KIEN_TAC_NHAN).bind(crypto.randomUUID(), v.registrationId, v.agentCode, v.command, v.at);
+/**
+ * Dòng lịch sử của một lệnh trên phiếu theo NGƯỜI LÀM (ADR-0257 Task 2): tài khoản ⇒ dòng `STAFF` (mang mã lý do nếu có); tác nhân ⇒ dòng `AGENT` (không mã lý do — lệnh của tác nhân
+ * không có lý do). Cùng điều kiện «câu liền trước đổi dòng» ở cả hai câu. Lõi duyệt / xác minh dùng chung cho người và máy gọi hàm này thay vì chọn câu.
+ */
+export function suKienLenhStatement(db: D1Database, v: { registrationId: string; nguoi: NguoiLamPhieu; command: string; lyDo: string | null; at: string }): D1PreparedStatement {
+  if (v.nguoi.loai === "TAI_KHOAN") return suKienNhanVienStatement(db, { registrationId: v.registrationId, staffId: v.nguoi.id, command: v.command, lyDo: v.lyDo, at: v.at });
+  if (v.lyDo !== null) throw new Error("suKienLenhStatement: lệnh của tác nhân không mang mã lý do");
+  return suKienTacNhanStatement(db, { registrationId: v.registrationId, agentCode: v.nguoi.ma, command: v.command, at: v.at });
+}
 
 // Việc 4 — XOÁ CỨNG hai bảng KỸ THUẬT (ngoại lệ có tên XOA_CUNG_KY_THUAT của R-N1-9, src/architecture.test.ts; chờ chủ duyệt). Điều kiện tuổi NẰM TRONG câu.
 // dk_email_code: trần theo giờ của xin mã đếm dòng TẠO trong một giờ qua (Task 3) ⇒ chỉ xoá dòng tạo trước `?1` = bây giờ − max(hạn mã, 1 giờ), VÀ đã hết hạn (`?2` = bây giờ).
@@ -972,3 +1013,82 @@ export async function demVuongLoaiDoiTacDangKy(db: D1Database, ma: string, bayGi
   return { ld_phieu_dang_ky: r?.ld_phieu_dang_ky ?? 0, ld_mo_dang_ky: r?.ld_mo_dang_ky ?? 0 };
 }
 export const cauGacLoaiDoiTacDangKy = (db: D1Database, ma: string, bayGio: string): D1PreparedStatement[] => [db.prepare(GAC_XOA_LOAI_PHIEU).bind(ma), db.prepare(GAC_XOA_LOAI_MO).bind(ma, bayGio)];
+
+// ---- HẬU KIỂM (ADR-0257 Đ4; kế hoạch 2026-12-10 Task 6) ----
+// Phiếu «do máy mở» = có quyết định DUYỆT do tác nhân mở tài khoản ghi. Mã tác nhân truyền THAM SỐ (`?n` = MA_MAY_MO_TAI_KHOAN của mo-ngay.ts): chuỗi mã chỉ ở bốn chỗ của bài tác
+// nhân (src/tac-nhan-tu-dong.test.ts). «Còn chờ hậu kiểm» = chưa có kết luận «Đạt» hay «Ngưng tài khoản» trong bảng chỉ-thêm dk_post_review (trigger dk_post_review_guard là lưới cuối).
+export interface PhieuHauKiemRow { id: string; party_id: string | null; staff_id: string | null; may_mo: number; da_ket_luan: number }
+const HAU_KIEM_PHIEU = defineSql(
+  "dang-ky",
+  "post_review_registration",
+  `SELECT r.id, r.party_id, r.staff_id,
+          EXISTS (SELECT 1 FROM dk_decision d WHERE d.registration_id = r.id AND d.kind = 'DUYET' AND d.decided_by = ?2) AS may_mo,
+          EXISTS (SELECT 1 FROM dk_post_review p WHERE p.registration_id = r.id AND p.outcome IN ('DAT', 'NGUNG')) AS da_ket_luan
+   FROM dk_registration r WHERE r.id = ?1`,
+);
+export const phieuHauKiem = (db: D1Database, id: string, maMay: string): Promise<PhieuHauKiemRow | null> => db.prepare(HAU_KIEM_PHIEU).bind(id, maMay).first<PhieuHauKiemRow>();
+
+// Câu ĐẦU của mỗi lô kết luận (ADR-0257 Đ4.3): trigger dk_post_review_guard RAISE (hỏng CẢ lô) khi phiếu không do máy mở hoặc đã có kết luận cuối; CHECK của bảng đòi «Đã gọi số điện thoại»
+// với «Đạt» và mã lý do với (chỉ) «Cần bổ sung». `decided_by` = mã tài khoản người kết luận (chữ, không khoá ngoại — ADR-0003).
+const HAU_KIEM_CHEN = defineSql(
+  "dang-ky",
+  "post_review_insert",
+  `INSERT INTO dk_post_review (id, registration_id, outcome, call_confirmed, reason_codes, decided_by, decided_at, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?6, ?7, ?6)`,
+);
+export type KetLuanHauKiem = "DAT" | "CAN_BO_SUNG" | "NGUNG";
+export const ketLuanHauKiemStatement = (
+  db: D1Database, v: { registrationId: string; ketLuan: KetLuanHauKiem; daGoi: boolean; lyDo: readonly string[] | null; by: string; at: string },
+): D1PreparedStatement =>
+  db.prepare(HAU_KIEM_CHEN).bind(crypto.randomUUID(), v.registrationId, v.ketLuan, v.daGoi ? 1 : 0, v.lyDo && v.lyDo.length ? v.lyDo.join(",") : null, v.by, v.at);
+
+// Thư «Cần bổ sung» của hậu kiểm (ADR-0257 Đ4.2; khuôn ADR-0206 Đ13: trạng thái chờ thấy được). KHÔNG dùng lệnh THU_* của phiếu: danh tính của phiếu đã ẩn danh khi kích hoạt (thư đi tới
+// EMAIL ĐĂNG NHẬP của tài khoản), và «gửi lại» là bấm «Cần bổ sung» lần nữa. Lệnh dk_event: HK_THU_CHO (trong lô), HK_THU_GUI / HK_THU_LOI (sau khi gửi). Không ghi email.
+export const LENH_THU_HAU_KIEM = { CHO: "HK_THU_CHO", GUI: "HK_THU_GUI", LOI: "HK_THU_LOI" } as const;
+const HAU_KIEM_THU = defineSql(
+  "dang-ky",
+  "post_review_notice",
+  `INSERT INTO dk_event (id, registration_id, actor_kind, actor_ref, command, reason_code, at, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, ?2, 'STAFF', ?3, ?4, NULL, ?5, ?5, ?3, ?5, ?3)`,
+);
+export const thuHauKiemStatement = (db: D1Database, v: { registrationId: string; staffId: string; lenh: string; at: string }): D1PreparedStatement =>
+  db.prepare(HAU_KIEM_THU).bind(crypto.randomUUID(), v.registrationId, v.staffId, v.lenh, v.at);
+
+/** Số dòng tối đa của danh sách «Chờ hậu kiểm»; câu đọc lấy THÊM một dòng để biết «còn nữa». */
+export const TRAN_HAU_KIEM = 200;
+export interface HauKiemRow {
+  id: string; role_code: string; party_id: string | null; ten_ho_so: string | null; mo_luc: string;
+  ket_luan_moi: string | null; ly_do_moi: string | null; luc_moi: string | null; thu: string | null;
+}
+// Danh sách «Chờ hậu kiểm» (ADR-0257 Đ4.1): phiếu do máy mở, chưa có «Đạt» / «Ngưng tài khoản», tài khoản không ở Thùng rác. Kèm lúc mở (quyết định DUYỆT của tác nhân), vai, hồ sơ (tên đọc
+// qua view công bố v_pty_party_label — route CHỈ trả khi người xem giữ party.view), kết luận «Cần bổ sung» mới nhất và lệnh thư hậu kiểm mới nhất. Mở sớm nhất trước.
+const HAU_KIEM_DS = defineSql(
+  "dang-ky",
+  "post_review_queue",
+  `SELECT r.id, r.role_code, r.party_id, l.display_name AS ten_ho_so, d.decided_at AS mo_luc,
+          (SELECT p.outcome FROM dk_post_review p WHERE p.registration_id = r.id ORDER BY p.decided_at DESC, p.rowid DESC LIMIT 1) AS ket_luan_moi,
+          (SELECT p.reason_codes FROM dk_post_review p WHERE p.registration_id = r.id ORDER BY p.decided_at DESC, p.rowid DESC LIMIT 1) AS ly_do_moi,
+          (SELECT p.decided_at FROM dk_post_review p WHERE p.registration_id = r.id ORDER BY p.decided_at DESC, p.rowid DESC LIMIT 1) AS luc_moi,
+          (SELECT e.command FROM dk_event e WHERE e.registration_id = r.id AND e.command GLOB 'HK_THU_*' ORDER BY e.at DESC, e.rowid DESC LIMIT 1) AS thu
+   FROM dk_registration r
+   JOIN dk_decision d ON d.registration_id = r.id AND d.kind = 'DUYET' AND d.decided_by = ?1
+   LEFT JOIN v_pty_party_label l ON l.id = r.party_id
+   WHERE NOT EXISTS (SELECT 1 FROM dk_post_review p WHERE p.registration_id = r.id AND p.outcome IN ('DAT', 'NGUNG'))
+     AND (r.staff_id IS NULL OR r.staff_id NOT IN (SELECT x.staff_id FROM v_stf_staff_trash x))
+   ORDER BY d.decided_at, r.id LIMIT ?2`,
+);
+export async function hangChoHauKiem(db: D1Database, maMay: string): Promise<{ ds: HauKiemRow[]; conNua: boolean }> {
+  const r = (await db.prepare(HAU_KIEM_DS).bind(maMay, TRAN_HAU_KIEM + 1).all<HauKiemRow>()).results;
+  return { ds: r.slice(0, TRAN_HAU_KIEM), conNua: r.length > TRAN_HAU_KIEM };
+}
+
+// Thẻ «Cần bổ sung» của CHÍNH đối tác (ADR-0257 Đ4.2): kết luận hậu kiểm MỚI NHẤT của phiếu đã sinh tài khoản ?1. Mới nhất là «Cần bổ sung» ⇒ chưa có «Đạt» / «Ngưng» (trigger chặn kết luận
+// sau kết luận cuối). Chỉ mã lý do — không tên, không số.
+const HAU_KIEM_CUA_TOI = defineSql(
+  "dang-ky",
+  "post_review_mine",
+  `SELECT p.outcome, p.reason_codes FROM dk_post_review p JOIN dk_registration r ON r.id = p.registration_id
+   WHERE r.staff_id = ?1 ORDER BY p.decided_at DESC, p.rowid DESC LIMIT 1`,
+);
+export const hauKiemCuaToi = (db: D1Database, staffId: string): Promise<{ outcome: KetLuanHauKiem; reason_codes: string | null } | null> =>
+  db.prepare(HAU_KIEM_CUA_TOI).bind(staffId).first<{ outcome: KetLuanHauKiem; reason_codes: string | null }>();

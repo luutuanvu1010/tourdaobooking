@@ -196,6 +196,7 @@ export const TEN_THAO_TAC: Readonly<Record<OperationCode, TenLoiThuong>> = {
   "registration.verify.attachment": { ten: "xem đủ số và ảnh khi xác minh phiếu đăng ký", moTa: "Xem số giấy tờ đầy đủ và mở ảnh của phiếu đăng ký đang chờ xác minh; mỗi lần xem đều để lại dấu vết." },
   "registration.approve": { ten: "duyệt mở tài khoản đối tác", moTa: "Duyệt mở tài khoản từ phiếu đăng ký đã được người khác xác minh, từ chối, trả về xác minh hoặc gửi lại lời mời kích hoạt tài khoản; không xem ảnh hay số giấy tờ." },
   "registration.policy.write": { ten: "đổi chính sách đăng ký đối tác", moTa: "Đổi công tắc nhận đăng ký mới và các con số của việc đăng ký đối tác." },
+  "registration.auto_open": { ten: "mở tài khoản ngay khi gửi phiếu (Nền tảng tự làm)", moTa: "Khi công tắc «Mở tài khoản ngay» bật, Nền tảng tự mở tài khoản cho phiếu cá nhân gửi lần đầu, không trùng số hay email nào đã có, với mã PIN người đăng ký đặt trên phiếu; tài khoản chưa trả sau được tới khi Tour Đảo hậu kiểm «Đạt». Không có nút cho người bấm." },
   "registration.agent.purge": { ten: "dọn phiếu đăng ký (Nền tảng tự làm)", moTa: "Nền tảng tự cho hết hạn phiếu đăng ký bỏ dở, xoá thông tin cá nhân của phiếu đã kết thúc quá hạn giữ, xoá ảnh giấy tờ chờ xoá và mã email cũ, rồi ghi một dòng Dọn phiếu đăng ký vào nhật ký. Không có nút cho người bấm." },
   "verification.requirement.write": { ten: "đặt mục bắt buộc của dấu xác minh", moTa: "Đổi danh sách các mục (họ tên, ngày sinh, căn cước) hồ sơ phải có kết luận đạt để được «Đã xác minh»." },
   "vehicle.manage": { ten: "quản lý xe và giấy tờ xe", moTa: "Thêm, sửa xe, giấy tờ xe, xem danh sách sắp hết hạn." },
@@ -236,6 +237,10 @@ export const O_HEP: Readonly<Partial<Record<OperationCode, { readonly chiVai: re
   "audit.money.daily": {
     chiVai: [],
     lyDo: "Đợt 2 sau kiểm toán (đặc tả 2026-11-16): chỉ tác nhân SOAT_TIEN_HANG_NGAY (Cron) dùng; Quản trị hệ thống có ô chỉ vì ADR-0014 điều 2, không có nút hay route nào cho người.",
+  },
+  "registration.auto_open": {
+    chiVai: [],
+    lyDo: "ADR-0257 Đ1.1, Đ3: chỉ tác nhân mở tài khoản ngay dùng, trong lời gọi gửi phiếu; Quản trị hệ thống có ô chỉ vì ADR-0014 điều 2, không có nút hay route nào cho người.",
   },
   "ve.kho.purge": {
     chiVai: [],

@@ -656,7 +656,10 @@ function cauDoiBenDat(): string {
   const benDat = /const BOOKER_VALUE = `([\s\S]*?)`;/.exec(ma)?.[1];
   const cau = /`(UPDATE orders SET customer_name = \?, customer_phone = \?, booker_party_id = \$\{BOOKER_VALUE\}[\s\S]*?)`/.exec(ma)?.[1];
   assert.ok(benDat && cau, "không tìm thấy câu «Đổi bên đặt» (changeBooker) ở orders/repository.ts — đổi khuôn tìm của bài này");
-  return cau.replaceAll("${BOOKER_VALUE}", benDat);
+  // ADR-0251 (bản 4): vế gác Q1.4 chèn vị từ `VE_BEN_DAT_HUONG("?")` (orders/chang-hanh-khach-repo.ts) — thay bằng NGUYÊN chữ của vị từ với tham số `?`.
+  const vt = /export const VE_BEN_DAT_HUONG = \(cot: string\): string =>\s*`([\s\S]*?)`;/.exec(readFileSync(join(SRC, "modules/orders/chang-hanh-khach-repo.ts"), "utf8"))?.[1];
+  assert.ok(vt, "không tìm thấy vị từ VE_BEN_DAT_HUONG — đổi khuôn tìm của bài này");
+  return cau.replaceAll("${BOOKER_VALUE}", benDat).replaceAll('${VE_BEN_DAT_HUONG("?")}', vt.replaceAll("${cot}", "?"));
 }
 
 test("«Đổi bên đặt» (nguyên câu changeBooker, tên / SĐT / tư cách giữ nguyên) trên đơn trong Thùng rác → da_xoa; đơn còn sống → được", () => {
@@ -666,8 +669,9 @@ test("«Đổi bên đặt» (nguyên câu changeBooker, tên / SĐT / tư cách
   const b = hoSo(db, "PERSON", "Bên đặt B");
   const doi = (o: string) => {
     const r = one<{ customer_name: string; customer_phone: string; updated_at: string }>(db, "SELECT customer_name, customer_phone, updated_at FROM orders WHERE id = ?", o);
-    // Thứ tự tham số đúng .bind(...) của changeBooker: tên, SĐT, bên đặt (BOOKER_VALUE), giờ sửa, xoá tư cách ×2, bên đặt (partner_cash_only), đơn, mốc cũ, bên đặt ×2.
-    return run(db, sql, r.customer_name, r.customer_phone, b, AT2, 0, 0, b, o, r.updated_at, b, b);
+    // Thứ tự tham số đúng .bind(...) của changeBooker: tên, SĐT, bên đặt (BOOKER_VALUE), giờ sửa, xoá tư cách ×2, bên đặt (partner_cash_only), đơn, mốc cũ, bên đặt ×2,
+    // bên đặt (vế gác phí đưa đón ADR-0251 Q1.4).
+    return run(db, sql, r.customer_name, r.customer_phone, b, AT2, 0, 0, b, o, r.updated_at, b, b, b);
   };
   const song = donNhap(db);
   const xoa = donNhap(db);

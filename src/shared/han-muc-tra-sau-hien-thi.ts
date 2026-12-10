@@ -1,7 +1,7 @@
 // Chữ hiện của Trả sau (ADR-0168, ADR-0172, ADR-0173): màn «Hạn mức trả sau», ô «Trả sau» ở Cấp độ đại lý, khối Thanh toán và nút «Ân hạn» trên đơn, mục «Trả sau của tôi».
 // Thuần, không DOM. Mốc giờ là ISO UTC của máy chủ; MỌI chỗ hiện cho người dùng đi qua `vnDateTimeText` (giờ Việt Nam, ADR-0172 Đ3 mục 4) — không cắt chuỗi ngày.
 // Lý do khoá lấy từ `CAU_KHOA_QUA_HAN` — cùng ý với câu máy chủ (`lyDoKhongTraSau`).
-import { CAU_VUOT_HAN_MUC_DOI_TAC, GIO_TOI_DA, NHAN_CO_SO_TRA_SAU, NHAN_HINH_THUC, dongTien, type HinhThucThanhToan, type KetQuaKiemTraSau, type TrangThaiHan } from "./tra-sau.ts";
+import { CAU_VUOT_HAN_MUC_DOI_TAC, GIO_TOI_DA, cauChoHauKiem, NHAN_CO_SO_TRA_SAU, NHAN_HINH_THUC, dongTien, type HinhThucThanhToan, type KetQuaKiemTraSau, type TrangThaiHan } from "./tra-sau.ts";
 import { msToVnLocal, vnDateTimeText, vnLocalToIso } from "./vn-date.ts";
 import { boDau } from "./so-cong-no-hien-thi.ts";
 
@@ -93,7 +93,9 @@ export const cauTraSauDichVuDoiTac = (gioTra: number): string => `Đơn này đ�
  * ADR-0230 Đ1 mục 5: `traSauDichVu` (từ `con-duoc-dung` kèm mã dịch vụ đang soạn) khác null ⇒ hiện Trả sau dù không có hạn mức; khoá khi còn đơn quá hạn. Câu: đối tác lời thường
  * kèm số giờ; văn phòng «Trả sau theo dịch vụ · trả trong N giờ».
  */
-export function cauChonTraSau(r: { coHanMuc: boolean; conDuocDung: number; coDonQuaHan: boolean; laDoiTac?: boolean; traSauDichVu?: { gioTra: number } | null }): { hien: boolean; khoa: string | null; cau: string } {
+/** ADR-0257 Đ5.7: bên đặt chờ hậu kiểm (`choHauKiem` của `con-duoc-dung`) ⇒ không hiện Trả sau, câu «Trả sau mở sau khi…» (đối tác) / câu nói bên đặt (văn phòng). */
+export function cauChonTraSau(r: { coHanMuc: boolean; conDuocDung: number; coDonQuaHan: boolean; laDoiTac?: boolean; traSauDichVu?: { gioTra: number } | null; choHauKiem?: boolean }): { hien: boolean; khoa: string | null; cau: string } {
+  if (r.choHauKiem) return { hien: false, khoa: null, cau: cauChoHauKiem(r.laDoiTac === true) };
   if (r.traSauDichVu) {
     return { hien: true, khoa: r.coDonQuaHan ? CAU_KHOA_QUA_HAN : null, cau: r.laDoiTac ? cauTraSauDichVuDoiTac(r.traSauDichVu.gioTra) : `${NHAN_CO_SO_TRA_SAU.SERVICE} · trả trong ${cauGio(r.traSauDichVu.gioTra)}` };
   }
@@ -177,7 +179,10 @@ export function trangThaiTuKetQua(kq: KetQuaKiemTraSau | null): TrangThaiTraSau 
  * Kết quả đường hẹp `con-duoc-dung` → trạng thái của luật `hinhThucDuocNhan` ở màn Tạo đơn (ADR-0224 Đ3; ADR-0230 Đ1 mục 5). `vuot` = máy chủ vừa báo vượt mức cho đúng bên đặt này.
  * Đủ «Trả sau theo dịch vụ» ⇒ dùng được (hoặc quá hạn) bất kể hạn mức — cùng thứ tự với cổng máy chủ (`quyetTraSau`).
  */
-export function trangThaiTuConDuocDung(r: { coHanMuc: boolean; coDonQuaHan: boolean; traSauDichVu?: { gioTra: number } | null }, vuot: boolean): TrangThaiTraSau {
+export function trangThaiTuConDuocDung(r: { coHanMuc: boolean; coDonQuaHan: boolean; traSauDichVu?: { gioTra: number } | null; choHauKiem: boolean }, vuot: boolean): TrangThaiTraSau {
+  // ADR-0257 Đ5.2: cùng thứ tự cổng máy chủ — chờ hậu kiểm đứng trước mọi nhánh. Chỉ là màn gợi ý (máy chủ chặn thật): `=== true` để bản giao diện lệch bản máy chủ (lùi bản) không ẩn
+  // Trả sau của mọi người.
+  if (r.choHauKiem === true) return "khong_co";
   if (r.traSauDichVu) return r.coDonQuaHan ? "qua_han" : "dung_duoc";
   return !r.coHanMuc ? "khong_co" : r.coDonQuaHan ? "qua_han" : vuot ? "vuot" : "dung_duoc";
 }

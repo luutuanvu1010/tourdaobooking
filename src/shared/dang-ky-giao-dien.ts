@@ -97,6 +97,40 @@ export const CHU_HANG_CHO_DK = {
 } as const;
 
 /**
+ * Chữ của danh sách «Chờ hậu kiểm» ở trang Phiếu đăng ký đối tác (ADR-0257 Đ4; Task 6). Tên ba kết luận và ô «Đã gọi số điện thoại» là nguyên văn ADR; câu khác AI viết 2026-12-10 — mọi
+ * chữ ở trạng thái chờ chọn (bảng tham chiếu). Thẻ của đối tác dùng `CHU_THE_HAU_KIEM` (tệp phụ của trang Đơn hàng).
+ */
+export const CHU_HAU_KIEM = {
+  tieuDe: "Chờ hậu kiểm",
+  moTa: "Tài khoản do máy mở ngay khi người đăng ký gửi phiếu. Gọi số điện thoại đã khai, xem hồ sơ rồi kết luận; trả sau chỉ mở sau «Đạt».",
+  rong: "Không có tài khoản nào chờ hậu kiểm.",
+  conNua: "Còn tài khoản khác chưa hiện. Hãy kết luận bớt các tài khoản trên rồi tải lại.",
+  moLuc: "Mở lúc",
+  vai: "Vai người dùng",
+  hoSo: "Hồ sơ",
+  moHoSo: "Mở hồ sơ ở Danh bạ ›",
+  coPhieuTuKhai: "Có phiếu tự khai đang chờ",
+  daCanBoSung: "Đã báo cần bổ sung",
+  thuBao: "Thư báo đối tác",
+  daGoi: "Đã gọi số điện thoại",
+  dat: "Đạt",
+  canBoSung: "Cần bổ sung",
+  ngung: "Ngưng tài khoản",
+  chonMuc: "Chọn mục cần bổ sung",
+  hoiNgung: "Ngưng tài khoản này? Tài khoản bị đăng xuất ngay, không đăng nhập được nữa; trả sau vẫn đóng. Muốn mở lại thì Quản trị kích hoạt lại ở Quản lý tài khoản.",
+  daDat: "Đã kết luận «Đạt». Trả sau của tài khoản này đã mở theo luật trả sau thường.",
+  daBoSung: "Đã báo đối tác cần bổ sung. Thư báo đang được gửi; đối tác thấy thẻ trên trang chủ.",
+  daNgung: "Đã ngưng tài khoản.",
+} as const;
+
+/** Thẻ «Cần bổ sung» trên trang chủ của đối tác (ADR-0257 Đ4.2; chữ AI viết 2026-12-10, chờ chọn). */
+export const CHU_THE_HAU_KIEM = {
+  tieuDe: "Tour Đảo cần bạn bổ sung thông tin",
+  moTa: "Tour Đảo đã kiểm tài khoản của bạn và cần thêm:",
+  nut: "Mở Hồ sơ của tôi",
+} as const;
+
+/**
  * Cột vai của một dòng hàng chờ (ADR-0238 Phần 3, ruling 24): có tên vai ⇒ tên; vai rỗng mà máy chủ nói phiếu ĐÚNG là chỉ làm cho tổ chức (`chiToChuc`, tính từ cấu trúc phiếu) ⇒
  * «Chỉ làm cho tổ chức»; vai rỗng còn lại (phiếu cá nhân còn sửa được mà vai trò đã xoá — ruling 21) ⇒ «—» như ô trống ở các bảng khác, không chữ mới (ADR-0167).
  */

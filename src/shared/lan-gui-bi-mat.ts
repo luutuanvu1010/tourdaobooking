@@ -26,6 +26,7 @@ export const BI_MAT: readonly MauRoute[] = [
   "/api/parties/cua-toi/phieu", // ADR-0124 (lát H-3): phiếu tự khai có số giấy tờ / ngày sinh / địa chỉ — T16 bắt qua kiemPhieuTuKhai
   "/api/parties/xac-minh/:pid/xem-so", // ADR-0125 (lát H-4): THÂN RỖNG, số đủ nằm ở PHẢN HỒI (không phải thân gửi đi) — giữ dòng vì kế hoạch đòi; không bài nào canh dòng này (dựa vào kỷ luật, vòng sửa 1 m-1)
   "/api/to-chuc/loi-moi/nhan", // ADR-0213 Đ7.4 (Task 15 vòng sửa 1, I2): thân có mã vào tổ chức 8 ký tự (ít khả năng, băm SHA-256 của thân dò ngược được)
+  "/api/dang-ky/phieu/gui", // ADR-0257 Đ7: thân mang mã PIN khi công tắc «Mở tài khoản ngay» bật. Route công khai nên cũng ở KHONG_VE (không vé) — dòng này là khai báo, máy khách không lưu gì
 ].map((path): MauRoute => ({ method: "POST", path }));
 
 // Mọi route ghi công khai hôm nay đều là POST — liệt kê ĐƯỜNG DẪN rồi dựng mẫu (gói trang nào cũng nhúng danh sách này: viết gọn để gói Đơn hàng không vượt

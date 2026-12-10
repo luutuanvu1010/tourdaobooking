@@ -94,6 +94,12 @@ export function insertStatement(db: D1Database, e: AuditInput, onlyIf?: string, 
 }
 
 export const SYSTEM_ACTOR_NAME = "Hệ thống (tự động)";
+/**
+ * Tên tác nhân ở trang Nhật ký (ADR-0257 Task 3): dòng do tác nhân đứng tên (`staff_id` rỗng, `agent_code` mang mã — ADR-0186 Đ4) hiện tên này thay `SYSTEM_ACTOR_NAME`. Tác nhân không có
+ * tên ở đây hiện như hôm nay. Chữ «Máy mở tài khoản» chờ chủ chọn (docs/BANG-THAM-CHIEU.md).
+ */
+export const TEN_TAC_NHAN_NHAT_KY: Readonly<Partial<Record<MaTacNhan, string>>> = { TU_MO_TAI_KHOAN: "Máy mở tài khoản" };
+const tenTacNhan = (ma: string | null): string | undefined => (laMaTacNhan(ma) ? TEN_TAC_NHAN_NHAT_KY[ma] : undefined);
 
 /**
  * Cờ «được trả lại» (ADR-0030 điều 3): trong các đơn `orderIds`, đơn nào có dòng MỚI NHẤT (theo `created_at`, hoà thì `rowid`) trong ba hành động đổi người
@@ -161,7 +167,7 @@ export async function listAll(
   // LEFT JOIN: hành động không gắn với đơn (order_id NULL) vẫn phải hiện ra.
   const { results } = await db
     .prepare(
-      `SELECT a.id, a.action, a.staff_id, s.label AS staff_name, a.order_id, o.order_code,
+      `SELECT a.id, a.action, a.staff_id, s.label AS staff_name, a.agent_code, a.order_id, o.order_code,
               a.target_type, a.target_id, t.label AS target_staff_name, pt.display_name AS target_party_name, lt.name AS target_location_name, a.detail, a.created_at
        FROM audit_log a
        LEFT JOIN v_stf_staff_label s ON s.id = a.staff_id
@@ -174,14 +180,14 @@ export async function listAll(
     )
     .bind(...binds, opts.limit + 1, opts.offset)
     .all<{
-      id: string; action: AuditAction; staff_id: string | null; staff_name: string | null; order_id: string | null; order_code: string | null;
+      id: string; action: AuditAction; staff_id: string | null; staff_name: string | null; agent_code: string | null; order_id: string | null; order_code: string | null;
       target_type: AuditTargetType | null; target_id: string | null; target_staff_name: string | null; target_party_name: string | null; target_location_name: string | null; detail: string | null; created_at: string;
     }>();
   const entries = results.slice(0, opts.limit).map((r) => ({
     id: r.id,
     action: r.action,
     staffId: r.staff_id,
-    staffName: r.staff_name ?? SYSTEM_ACTOR_NAME,
+    staffName: r.staff_name ?? tenTacNhan(r.agent_code) ?? SYSTEM_ACTOR_NAME,
     at: r.created_at,
     detail: r.detail,
     targetType: r.target_type,

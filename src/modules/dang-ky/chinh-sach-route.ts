@@ -29,16 +29,20 @@ function dto(cs: ChinhSachDangKyRow | null, coRiengTu: boolean, coThe: readonly 
     /** ADR-0255: ô Quản trị hệ thống đã đặt «Bắt buộc» (mã thuộc O_CHON_BAT_BUOC) và ô ảnh đang bắt buộc (dòng «mọi vai»). */
     oBatBuoc: docOBatBuoc(cs?.form_required_fields),
     tepBatBuoc: TEP_CHON_BAT_BUOC.filter((o) => dongMoiVai(oTep, o)?.cach === "BAT_BUOC"),
+    /** ADR-0257 Đ7: công tắc «Mở tài khoản ngay» (gieo tắt). */
+    moTaiKhoanNgay: cs?.auto_open === 1,
   };
 }
 
 /**
- * Thân lệnh đổi: `{ nhanDangKy: boolean, loaiMo: string[], dangHieuLuc: string }` — ba khoá bắt buộc. Mỗi loại mở phải nằm trong danh sách vai đăng ký được lúc này (`parties`, ADR-0212 Đ1)
+ * Thân lệnh đổi: `{ nhanDangKy: boolean, loaiMo: string[], dangHieuLuc: string }` — ba khoá bắt buộc; ba khoá tuỳ chọn `oBatBuoc`, `tepBatBuoc` (ADR-0255) và `moTaiKhoanNgay`
+ * (boolean, ADR-0257 Đ7) — vắng thì chép dòng cũ. Mỗi loại mở phải nằm trong danh sách vai đăng ký được lúc này (`parties`, ADR-0212 Đ1)
  * VÀ «mở được» theo bảng Đ2 (loại chưa đủ điều kiện ⇒ câu nói thiếu gì); mở thì ít nhất một loại.
  */
 export function kiemThanChinhSach(raw: Record<string, unknown> | null, coThe: readonly LoaiCoThe[]):
-  { ok: true; mo: boolean; loai: string[]; dangHieuLuc: string; oBatBuoc: string[] | null; tepBatBuoc: string[] | null } | { ok: false; message: string } {
-  if (!raw || Object.keys(raw).some((k) => !["nhanDangKy", "loaiMo", "dangHieuLuc", "oBatBuoc", "tepBatBuoc"].includes(k))) return { ok: false, message: "Yêu cầu không hợp lệ." };
+  { ok: true; mo: boolean; loai: string[]; dangHieuLuc: string; oBatBuoc: string[] | null; tepBatBuoc: string[] | null; moNgay: boolean | null } | { ok: false; message: string } {
+  if (!raw || Object.keys(raw).some((k) => !["nhanDangKy", "loaiMo", "dangHieuLuc", "oBatBuoc", "tepBatBuoc", "moTaiKhoanNgay"].includes(k))) return { ok: false, message: "Yêu cầu không hợp lệ." };
+  if (raw.moTaiKhoanNgay !== undefined && typeof raw.moTaiKhoanNgay !== "boolean") return { ok: false, message: "Yêu cầu không hợp lệ." };
   // ADR-0255: hai khoá tuỳ chọn (trang cũ không gửi ⇒ giữ nguyên); có gửi thì mọi mã phải là ô chọn được.
   const dsMa = (v: unknown, cho: readonly string[]): string[] | null | false =>
     v === undefined ? null : Array.isArray(v) && v.every((x) => typeof x === "string" && cho.includes(x)) ? cho.filter((x) => (v as unknown[]).includes(x)) : false;
@@ -56,7 +60,7 @@ export function kiemThanChinhSach(raw: Record<string, unknown> | null, coThe: re
   }
   const loai = coThe.map((c) => c.ma).filter((x) => gui.includes(x)); // thứ tự chuẩn của danh sách, bỏ trùng
   if (raw.nhanDangKy && loai.length === 0) return { ok: false, message: "Chọn ít nhất một vai người dùng trước khi mở đăng ký." };
-  return { ok: true, mo: raw.nhanDangKy, loai, dangHieuLuc: raw.dangHieuLuc, oBatBuoc, tepBatBuoc };
+  return { ok: true, mo: raw.nhanDangKy, loai, dangHieuLuc: raw.dangHieuLuc, oBatBuoc, tepBatBuoc, moNgay: raw.moTaiKhoanNgay === undefined ? null : raw.moTaiKhoanNgay };
 }
 
 // ---- GET /api/dang-ky/chinh-sach ----
@@ -91,11 +95,12 @@ export async function doiChinhSach(
   });
   const oDs = k.oBatBuoc ?? docOBatBuoc(cs.form_required_fields);
   const tepDs = k.tepBatBuoc ?? TEP_CHON_BAT_BUOC.filter((o) => dongMoiVai(oTep, o)?.cach === "BAT_BUOC");
-  const chiTiet = `Nhận đăng ký mới: ${k.mo ? "Bật" : "Tắt"} · loại mở: ${k.loai.join(", ") || "không"} · ô bắt buộc chọn: ${[...oDs.map((x) => NHAN_O_BAT_BUOC[x] ?? x), ...tepDs.map(nhanOTep)].join(", ") || "không"}`;
+  const moNgay = k.moNgay ?? cs.auto_open === 1;
+  const chiTiet = `Nhận đăng ký mới: ${k.mo ? "Bật" : "Tắt"} · loại mở: ${k.loai.join(", ") || "không"} · ô bắt buộc chọn: ${[...oDs.map((x) => NHAN_O_BAT_BUOC[x] ?? x), ...tepDs.map(nhanOTep)].join(", ") || "không"} · Mở tài khoản ngay: ${moNgay ? "Bật" : "Tắt"}`;
   let kq: D1Result[];
   try {
     kq = await env.DB.batch([
-      doiChinhSachStatement(env.DB, { id, mo: k.mo, loaiMo: k.loai.join(","), dangHieuLuc: k.dangHieuLuc, at, by: staff.id, oBatBuoc: k.oBatBuoc === null ? null : k.oBatBuoc.join(",") }),
+      doiChinhSachStatement(env.DB, { id, mo: k.mo, loaiMo: k.loai.join(","), dangHieuLuc: k.dangHieuLuc, at, by: staff.id, oBatBuoc: k.oBatBuoc === null ? null : k.oBatBuoc.join(","), moNgay: k.moNgay }),
       auditStatement(env.DB, { staffId: staff.id, action: "registration_policy_set", at, targetType: "system", targetId: "dang-ky", detail: chiTiet }, "changes() > 0"),
       ...tepDoi.map((t) => datOTepMoiVaiStatement(env.DB, { phan: phanCuaO(t.o)!, o: t.o, batBuoc: t.batBuoc, thuTu: t.thuTu, at, by: staff.id, chinhSachId: id })),
     ]);

@@ -2,7 +2,17 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.87 ĐÃ LÊN PRODUCTION, kèm 3.86 (3.87: phần giới thiệu chương trình đối tác ở bước nhập email của trang `/dang-ky`, không migration; 3.86: ADR-0253, trục «Điểm đến» bản 1 — danh sách điểm đến, nhóm dịch vụ và địa điểm thuộc một điểm đến, đơn và chuyến xe chụp điểm đến; migration `0222`, `0223`) — triển khai 2026-12-09 22:17 giờ Việt Nam
+## ĐANG CHỜ PHÁT HÀNH — 3.88 «Phí đưa đón đối tác trả Công ty» (ADR-0251, bản 4 lát C; nhánh `claude/mot-loai-khach-ban-4-a2dca5`; migration `0224`)
+
+Ghi 9/12/2026 lúc chờ phát hành (người thi công bản 4, Task 8). Đổi tiêu đề khi đã lên production. Số 3.88 (soạn là 3.83; dấu «*» 3.83, ADR-0255 3.84, ADR-0256 3.85, «Điểm đến» bản 1 3.86, trang giới thiệu đối tác 3.87 vào bản chính trước; migration soạn là 0210, đổi 0224 lúc gộp). Nhánh khác nhập trước nữa thì bước A.0 đặt lại số.
+
+- **Gì đổi:** đơn có đối tác đứng tên xác nhận TỪ bản này: phí đưa đón ra khỏi tổng tiền của khách, phải thu, biên nhận, ảnh gửi khách; đối tác nợ Công ty khoản phí (dòng «Phí đưa đón» trên sổ, ghi cùng lô với xác nhận / sửa số khách / huỷ / đổi khách); «Đã thu» của Công nợ đại lý tính phần đối tác nộp cho phí. Đơn xác nhận trước bản này (dấu 0) giữ nguyên mọi số. Mô tả mã: `docs/SYSTEM-DESIGN.md` §5 (mục ADR-0251) và §6 (d6).
+- **Runbook (thứ tự):** (1) **bật chế độ bảo trì** trước khi áp (mã cũ lưu nháp sẽ ghi lại tổng gồm phí trong lúc migration viết lại tổng của nháp có đối tác); (2) `npm run trien-khai` áp MỘT migration `0224_phi_don_ben_dat_tra.sql` (thêm cột dấu, điền 0 cho mọi đơn đã rời nháp, trừ phí khỏi tổng của nháp có đối tác — bỏ qua nháp có lời khai / cọc vượt tổng mới, dựng lại năm trigger, thêm trigger gác dấu, loại dòng / loại phiếu `PHI_DUA_DON`, hai view, mốc kiểm R-ORD-PD-4) rồi triển khai mã; (3) tắt bảo trì. Kiểm lại `ls migrations` ngay trước khi nhập (số 0224 giữ chỗ; 0205–0209 có thể thuộc nhánh khác).
+- **Hoàn tác:** CỬA MỘT CHIỀU với đơn đã xác nhận theo luật mới (ADR-0251 mục Hoàn tác): phát hành lại bản trước sẽ hiểu sai phải thu của các đơn dấu 1 (thiếu đúng số phí) và không đọc dòng `PHI_DUA_DON`. Có đơn dấu 1 rồi thì chỉ sửa tiến, không quay lùi. Trước khi có đơn dấu 1 nào: phát hành lại bản trước được (cột, trigger mới để nguyên; trigger khớp tạm tính coi dấu trống như luật cũ).
+- **Việc sau triển khai (chủ tự chạy, chỉ đọc):** `node scripts/audit-invariants.mjs --db remote` — kỳ vọng không lỗi; cảnh báo R-ORD-PD-5 (nếu có) liệt kê nháp mà migration bỏ qua vì lời khai / cọc vượt tổng mới (lưu lại nháp là tự tính lại). Mở một đơn mới có đối tác và đưa đón: biên nhận không có phí, khối hoa hồng có «Phí đưa đón» và số trả Công ty bằng phiếu công nợ.
+- **Đã kiểm lúc ghi:** xem báo cáo của người thi công bản 4 Task 8 ở sổ điều phối `docs/superpowers/plans/2026-12-07-mot-loai-khach-thi-cong-nhat-ky.md` (mục Bản 4). **Chưa:** người kiểm độc lập, người chấm giao diện (Task 9).
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.87 ĐÃ LÊN PRODUCTION, kèm 3.86 (3.87: phần giới thiệu chương trình đối tác ở bước nhập email của trang `/dang-ky`, không migration; 3.86: ADR-0253, trục «Điểm đến» bản 1 — danh sách điểm đến, nhóm dịch vụ và địa điểm thuộc một điểm đến, đơn và chuyến xe chụp điểm đến; migration `0222`, `0223`) — triển khai 2026-12-09 22:17 giờ Việt Nam
 
 Chủ tự chạy `day-len` cho nhánh `claude/diem-den-ban-1-999e07` (đỉnh `a6101ca28`), sau đó nhập 3.87 (trang giới thiệu đối tác, không migration, bản chính `682f0a056`). Lúc 22:16–22:17 chủ chạy một lần `npm run trien-khai` cho cả hai bản. Phần của 3.86 do phiên thi công Điểm đến ghi từ báo cáo của phiên điều phối. Khối «DÁN VÀO docs/HANDOFF-N1.md» ngay dưới và các dòng mang chữ «3.87» hay «phiên trang giới thiệu» do phiên thi công 3.87 thêm lúc 22:30: chủ chạy cả hai lệnh trong ô Terminal của phiên đó, nên phiên đó đọc được và chép nguyên văn. Của 3.86 — ADR: `docs/adr/ADR-0253-truc-diem-den.md`; trang ghép: `docs/superpowers/specs/2026-12-08-diem-den-luot-1/TRANG-GHEP.md`; sổ điều phối: `docs/superpowers/plans/2026-12-08-diem-den-thi-cong-nhat-ky.md`. Của 3.87 — đặc tả: `docs/superpowers/specs/2026-12-09-trang-gioi-thieu-doi-tac.md`; báo cáo kết quả: `docs/superpowers/specs/2026-12-09-trang-gioi-thieu-doi-tac-ket-qua.md`; kế hoạch: `docs/superpowers/plans/2026-12-09-trang-gioi-thieu-doi-tac.md`.
 
@@ -33,7 +43,35 @@ Chủ tự chạy `day-len` cho nhánh `claude/diem-den-ban-1-999e07` (đỉnh `
 - **Chưa kiểm:** chưa ai bấm thử các màn của 3.86 trên bản chạy thật hay trên iPhone thật. Của 3.87: chưa xem phần giới thiệu ở khổ điện thoại trên bản chạy thật và chưa thử iPhone thật (khổ 390 mới đo trên bản dựng ở máy, có chụp thêm theo bộ núm giao diện chép từ bản chạy thật); chưa bấm «Gửi mã» trên bản chạy thật vì đó là lệnh ghi. Hai điều phiên Điểm đến để ngỏ lúc ghi (migration còn chờ, kết quả kiểm dữ liệu) đã có ở dòng «Phiên trang giới thiệu kiểm sau triển khai» phía trên.
 - **Còn treo (3.86):** vài chữ mới đang chờ chủ chọn. Sổ và công nợ chưa có bộ lọc điểm đến. Số đếm ở đầu màn Điều phối chưa lọc theo điểm đến. Hộp «Xếp vào chuyến…» chưa ẩn chuyến của điểm đến khác. Ảnh chụp `muc-giao-dien-hien-trang.json` chưa chụp lại. Chi tiết ở mục «Nợ» của sổ điều phối.
 - **Còn treo (3.87):** số gọi ở hồ sơ công ty đang khác số trên tourdao.vn, chờ chủ xác nhận số đúng (đổi ở hồ sơ công ty chủ thì trang tự đổi theo, không sửa mã). Chữ nút mới của phần giới thiệu chưa có dòng ở bảng tham chiếu (tệp luật, chờ chủ). Chân trang chưa có liên kết chính sách riêng tư. Tiêu đề lớn dùng cỡ 32 vì thang chữ không có cỡ 48; muốn 48 là nới thang chữ, chờ chủ. Bộ thiết kế v2 cần xuất bản lại theo README của nó. Chi tiết ở mục 4 và 6 của báo cáo kết quả.
-- Mục của 3.83–3.85 chưa có trên bản chính: lần lưu `e6a48230a`, đang nằm trong các nhánh `claude/mot-loai-khach-ban-3-9ab134`, `claude/mot-loai-khach-ban-4-a2dca5` và `claude/dang-ky-dau-sao-290ae7`. Khi một nhánh đó gộp bản chính, mục 3.83–3.85 đặt DƯỚI mục này và mang chữ «(cũ)».
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.85 ĐÃ LÊN PRODUCTION (ADR-0256: Quản trị hệ thống bỏ được bắt buộc «Số giấy chứng nhận đăng ký kinh doanh» của phiếu đăng ký; màn duyệt không còn báo nhầm «vai đã tắt») — migration `0221` — triển khai 2026-12-09 18:32 giờ Việt Nam
+
+Chủ tự chạy `day-len -- claude/dang-ky-dau-sao-290ae7` (chọn `c`) rồi `trien-khai` trong ô Terminal; phiên `claude/dang-ky-dau-sao-290ae7` đọc ô Terminal và chép nguyên văn khối dưới. Kiểm lại chỉ đọc sau đó: `GET /api/auth/config` trả `3.85`.
+- Ngày giờ: 2026-12-09 18:32 (giờ Việt Nam)
+- Commit: d9a4d1b7d Bài kiểm 0097 (dựng lại bảng mức): bỏ qua migration 0221 như các tệp áp sau 0097 khác
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-09T11:25:43Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48289901426
+- Tệp luật đã đổi — lý do của chủ: Thêm ADR-0256 chủ đã quyết (docs/adr/ADR-0256-so-giay-chung-nhan-dang-ky-kinh-doanh-chon-duoc-bat-buoc.md; docs/adr/README.md)
+- Migration đã áp: 0221_so_gpkd_chon_duoc_bat_buoc.sql (dựng lại `dk_submission_org`, một dòng `dk_policy` mới `mig-0221`)
+- Điểm khôi phục Time Travel trước khi áp: 00003edf-00000080-0000513c-d84952e2cdc09aafd1c161c19d98cf65
+- Worker Version ID: 50b2b803-fdd6-406c-a75e-aed68f6bdca2
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Cổng phiên bản trước deploy: ĐẠT; sau deploy: ĐẠT. Tổng 9 phút 16 giây.
+- **Chưa kiểm:** `GET /api/dang-ky/cau-hinh` sau triển khai trả ô bắt buộc chọn = chỉ «vai» (không có `toChuc.soGpkd` mà dòng `mig-0221` lẽ ra thêm) — hoặc chủ đã lưu lại khối «Nhận đăng ký mới» sau khi áp, hoặc dòng `mig-0221` không đứng đầu; chưa đọc được bảng trên bản thật (luật cấm `d1 execute` remote). Chủ chưa bấm thử phiếu tổ chức không số.
+- Điểm quay lại: Worker `a5b8dab3…` (3.84); mã 3.84 đọc được bảng mới (chỉ nới NOT NULL), nhưng phiếu không số GPKD đã gửi sau 3.85 sẽ vấp mã 3.84 ở bước duyệt.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.84 ĐÃ LÊN PRODUCTION (ADR-0255: Quản trị hệ thống chọn ô bắt buộc của phiếu đăng ký ở khối «Nhận đăng ký mới»; Họ tên, Số điện thoại, Tên tổ chức luôn bắt buộc) — migration `0218` — triển khai 2026-12-09 khoảng 17:00 giờ Việt Nam
+
+- Commit: 199da02fa Bài kiểm bất biến R-DK-7: câu chèn dk_policy theo vị trí thêm cột form_required_fields (migration 0218)
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-09T09:55:04Z (lượt nhập đầu ĐỎ ở R-DK-7, sửa rồi nhập lại)
+- Tệp luật đã đổi — lý do của chủ: Thêm ADR-0255 chủ đã duyệt
+- Migration đã áp: 0218_o_bat_buoc_phieu_dang_ky.sql. Điểm khôi phục Time Travel trước khi áp: 00003eca-00000000-0000513c-cfa998281562d7e229ffc488c938c500
+- Worker Version ID: a5b8dab3-e435-4230-a7e8-05775c408c69. Kiểm dữ liệu (remote): ĐẠT. Tổng 17 phút 25 giây (chờ GitHub 16 phút 34 giây).
+- Người kiểm độc lập: ĐẠT, ba điểm nhỏ — đã sửa ở 3.85.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.83 ĐÃ LÊN PRODUCTION (trang đăng ký: dấu «*» cho ô bắt buộc, câu «* là ô bắt buộc») — không migration — triển khai 2026-12-09 khoảng 15:50 giờ Việt Nam
+
+- Commit: cd6b5a394. Kiểm đủ bộ (GitHub): XANH lúc 2026-12-09T08:49:04Z. Worker Version ID: không chép được (khối cuối của trien-khai không được dán). Kiểm lại chỉ đọc: `GET /api/auth/config` trả `3.83`.
 
 ## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.82 ĐÃ LÊN PRODUCTION (ADR-0246: văn phòng làm thay đối tác không tự ghi được — xem «Phiếu công nợ với Tour Đảo», «Ghi đối tác đã chuyển tiền», Kế toán xác nhận một lần; migration `0204`)
 

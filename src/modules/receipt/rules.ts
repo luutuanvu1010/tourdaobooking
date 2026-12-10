@@ -119,7 +119,15 @@ export function mauBienNhan(i: { bookerLaDoiTac: boolean; nguoiLapDoiTacThuan: b
   return i.bookerLaDoiTac || i.nguoiLapDoiTacThuan ? "doi_tac" : "noi_bo";
 }
 
-export function dungBienNhan(order: OrderDetailDto, company: CompanyDto, tien: TienBienNhan, ban: NguoiBanChoBienNhan | null, nguoiLapDoiTacThuan: boolean, hienRiengPhiDon = false): ReceiptDto {
+/**
+ * ADR-0251 Q1.2: đơn phí bên đặt trả (`phiBenDatTra`) — phí đưa đón KHÔNG lên giấy gửi khách (biên nhận, ảnh xác nhận): không khối phí, không gộp vào giá, không tên «Phí đưa đón»
+ * ở phần Tour Đảo. MỘT chỗ quyết «dòng phí khách thấy», mọi bước dựng biên nhận đọc bản này (không đọc `order.phiDuaDon` riêng). Dấu đã chụp lúc xác nhận, nên đơn dấu 1 mà
+ * bên đặt sau này thôi được hưởng (mẫu nội bộ) cũng không gộp phí. Chỉ dùng TRONG luật này — không ra khỏi tệp.
+ */
+const donChoKhach = (order: OrderDetailDto): OrderDetailDto => (order.phiBenDatTra ? { ...order, phiDuaDon: null } : order);
+
+export function dungBienNhan(donGoc: OrderDetailDto, company: CompanyDto, tien: TienBienNhan, ban: NguoiBanChoBienNhan | null, nguoiLapDoiTacThuan: boolean, hienRiengPhiDon = false): ReceiptDto {
+  const order = donChoKhach(donGoc);
   const mau = mauBienNhan({ bookerLaDoiTac: order.bookerLaDoiTac, nguoiLapDoiTacThuan });
   // ADR-0218 Đ3: khách lẻ (mẫu nội bộ) gộp phí đưa đón vào giá dịch vụ khi công tắc «Hiện riêng» tắt; tiền của đơn không đổi (`subtotal`, `total`, đã trả, còn lại đọc đúng số cũ).
   const gop = gopPhiDonVaoDichVu(order, mau, hienRiengPhiDon, ban);
