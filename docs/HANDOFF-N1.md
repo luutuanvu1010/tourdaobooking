@@ -2,7 +2,31 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.90 ĐÃ LÊN PRODUCTION (ADR-0250: mọi đơn mới có một đối tác đứng tên — người mua lần đầu thành hồ sơ mang loại «Khách lẻ»; ADR-0251 sửa đổi 9/12 và 10/12: «Khách lẻ» trả phí đưa đón trong tổng, có QR công ty) — migration `0225` — triển khai 2026-12-10 13:22 giờ Việt Nam
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.91 ĐÃ LÊN PRODUCTION (ADR-0259: mọi tài khoản tự thêm hoặc đổi email đăng nhập ở trang «Tôi» bằng mã 6 số gửi qua email; chống dò PIN tính theo tài khoản; migration `0229`)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` bằng `!` trong phiên thi công ADR-0259. Phiên thi công đọc ô Terminal của chủ và GET công khai `/api/auth/config` lúc 14:25: báo `3.91`, bảo trì tắt.
+
+- Ngày giờ: 2026-12-10 14:23 (giờ Việt Nam)
+- Commit: db8aee6a4 ADR-0259: nút mở khối «Email đăng nhập» là nút phụ
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-10T07:17:31Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48493259083
+- Đổi quy trình kiểm — lý do của chủ: Thêm kịch bản thử email-dang-nhap cho ADR-0259 (thêm, đổi, trùng email, đăng nhập bằng email) vào danh sách e2e. (tệp điều khiển việc kiểm đổi: tests/e2e/danh-sach.mjs)
+- Tệp luật đã đổi — lý do của chủ: Thêm ADR-0259 chủ đã duyệt 10/12 «Duyệt ADR-0259, câu 1 chọn a; cho nới ba rào theo mục Hệ quả; cho phép xây trên HC-5.19.» và dòng mục lục ADR. (docs/adr/ADR-0259-moi-tai-khoan-tu-them-email-dang-nhap.md; docs/adr/README.md)
+- Migration đã áp: 0229_email_dang_nhap_moi_tai_khoan.sql
+- Điểm khôi phục Time Travel trước khi áp: 00003fb2-00000000-0000513d-ecbf8881debe4fc10f685c84fe668f4d
+- Worker Version ID: 7d667f1a-f3d8-4e72-905d-1e83b0c6322d
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.91
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 23 giây; trien-khai 1 phút 04 giây; TỔNG 9 phút 27 giây
+- **Ngoài khối (cùng đầu ra):** kiểm dữ liệu «mọi bất biến đạt», 4 cảnh báo không chặn (phiên thi công không đọc tên từng cảnh báo).
+- **Lần nhập đầu (13:55) đỏ ở GitHub:** đo khung trang «Tôi» báo hai nút nền đặc (trần một nút mỗi màn); sửa ở `db8aee6a4` rồi nhập lại. Chủ bảo bỏ bộ kiểm đủ trên máy trước khi nhập, nên lỗi này chỉ lộ ở GitHub.
+- **Chưa kiểm:** chưa ai thêm email đăng nhập trên bản chạy thật, tức chưa có thư mã thật nào được gửi; chưa thử trên iPhone thật; không rõ bảo trì có được bật lúc áp migration không (lúc kiểm đang tắt).
+- **Còn treo:** chữ mới chờ chủ chọn (tên khối, nút, câu báo, hai thư, nhãn nhật ký); chủ tự xem chính sách riêng tư đang đăng. Báo cáo: `docs/superpowers/plans/2026-12-10-email-dang-nhap-moi-tai-khoan-bao-cao-ket-qua.md`.
+- **Hoàn tác:** phát hành lại bản trước; migration chỉ thêm bảng nên mã cũ vẫn chạy. Email đã ghi vẫn đăng nhập được ở bản 3.89 trở lên.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.90 ĐÃ LÊN PRODUCTION (ADR-0250: mọi đơn mới có một đối tác đứng tên — người mua lần đầu thành hồ sơ mang loại «Khách lẻ»; ADR-0251 sửa đổi 9/12 và 10/12: «Khách lẻ» trả phí đưa đón trong tổng, có QR công ty) — migration `0225` — triển khai 2026-12-10 13:22 giờ Việt Nam
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` bằng `!` trong phiên điều phối. Phiên điều phối đọc ô Terminal của chủ và GET công khai, chép nguyên văn khối dưới; người thi công bản 3 ghi mục này.
 

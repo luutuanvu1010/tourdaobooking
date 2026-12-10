@@ -1743,6 +1743,24 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     trangThai: "da-chot",
     chuChon: "2026-12-08 (ADR-0243 mục «Chữ trên màn»; chủ dự án duyệt văn bản ADR-0243, nguyên văn «duyệt và thi công»; không chọn riêng từng chữ)",
   }),
+  KN({
+    ten: "Chung cho mọi điểm đến",
+    giaiNghia: "Giá trị cài đặt áp cho mọi điểm đến chưa đặt riêng (hôm nay: khung giờ đón và câu lưu ý). Là lựa chọn đầu của ô điểm đến ở màn cài đặt.",
+    khacVoi: "Khác giá trị riêng của một điểm đến: điểm đến đã đặt riêng thì không theo giá trị chung tới khi bấm «Quay về giá trị chung».",
+    chuDaLoai: [],
+    maNoiBo: ["destination_code IS NULL", "?diemDen=chung"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-09 (ADR-0254 bảng «Chữ trên màn», đã chốt 8/12 ở bản thiết kế điểm đến; chủ duyệt ADR-0254)",
+  }),
+  KN({
+    ten: "Dùng giá trị chung",
+    giaiNghia: "Dòng báo ở màn cài đặt: điểm đến đang chọn chưa có giá trị riêng (hoặc đã quay về chung) nên đang theo giá trị «Chung cho mọi điểm đến».",
+    khacVoi: "Là trạng thái, không phải nút. Nút đưa một điểm đến về trạng thái này là «Quay về giá trị chung».",
+    chuDaLoai: [],
+    maNoiBo: ["use_common", "rieng = false"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-09 (ADR-0254 bảng «Chữ trên màn», đã chốt 8/12 ở bản thiết kế điểm đến; chủ duyệt ADR-0254)",
+  }),
   // ---- Phí đưa đón do đối tác trả Công ty (ADR-0251, bản 4 Task 6): chữ nêu nguyên văn ở Q1.2, Q1.7 của ADR; chủ dự án duyệt văn bản 2026-12-09, không chọn riêng từng chữ ----
   KN({
     ten: "Đối tác trả Công ty",
@@ -1972,6 +1990,8 @@ export const CHU_DUNG_CHUNG: readonly ChuDungChung[] = [
   { chu: "Ngừng dùng", vi: "Đứng trên dòng liên hệ hoặc ở màn của một xe: cùng kiểu việc, khác đối tượng (ADR-0166 câu 9; hồ sơ rà soát 2026-11-04)." },
   { chu: "Thêm nhóm", vi: "Ở trang của từng loại nhóm (nhóm dịch vụ, nhóm hỗ trợ): tiêu đề trang nói đang thêm nhóm gì." },
   { chu: "Lưu thành bản mới", vi: "Ở trang cài đặt có nhiều bản (chính sách điều phối, Trợ lý): tiêu đề khối nói đang lưu cái gì." },
+  { chu: "Đặt riêng cho điểm đến này", vi: "Ở khối cài đặt theo điểm đến (khung giờ đón ở màn Điểm đến, ngày bắt đầu thu phí ở màn Phí đưa đón — ADR-0254): ô «Điểm đến» ngay trên nút nói điểm đến nào, tiêu đề khối nói đang đặt gì." },
+  { chu: "Quay về giá trị chung", vi: "Cùng hai khối cài đặt theo điểm đến như «Đặt riêng cho điểm đến này» (ADR-0254): ô «Điểm đến» và tiêu đề khối đứng cạnh nút nói điểm đến nào quay về giá trị chung của cài đặt nào." },
 ];
 
 /** Tên nằm ở nhiều hàng việc mà không phải chữ dùng chung. Tên mới rơi vào diện này mà chưa xếp thì `npm test` đỏ. */

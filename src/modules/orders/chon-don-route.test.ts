@@ -162,9 +162,9 @@ test("chính sách khung giờ: GET (người lập đơn, người xét duyệt
   assert.equal((await w.call("POST", "/api/cai-dat/khung-gio-don", { as: SUPER, body: { khung: moi.khung, luuY: "" } })).status, 400);
   const p = await w.call("POST", "/api/cai-dat/khung-gio-don", { as: SUPER, body: moi });
   assert.equal(p.status, 200, p.text); // khuôn công tắc nhập tay: 200 (không tạo trang mới nên không có Location — luật H7 của khung thử)
-  assert.deepEqual(p.json, { khung: moi.khung, luuY: moi.luuY, doiDuoc: true });
+  assert.deepEqual(p.json, { khung: moi.khung, luuY: moi.luuY, doiDuoc: true, rieng: false }); // ADR-0254 Đ1.6: thêm `rieng` (thân không mang điểm đến = chung)
   const g2 = await w.call("GET", "/api/cai-dat/khung-gio-don", { as: SUPER });
-  assert.deepEqual(g2.json, { khung: moi.khung, luuY: moi.luuY, doiDuoc: true });
+  assert.deepEqual(g2.json, { khung: moi.khung, luuY: moi.luuY, doiDuoc: true, rieng: false });
   const nk = w.q("SELECT staff_id, order_id, target_type FROM audit_log WHERE action = 'pickup_slot_policy_changed'").map((x: any) => ({ ...x }));
   assert.deepEqual(nk, [{ staff_id: SUPER, order_id: null, target_type: "system" }]);
   assert.equal(w.q("SELECT count(*) AS n FROM ord_pickup_slot_policy")[0].n, 2);

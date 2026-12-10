@@ -125,10 +125,11 @@ export function mauBienNhan(i: { bookerLaDoiTac: boolean; nguoiLapDoiTacThuan: b
  * ADR-0251 Q1.2: đơn phí bên đặt trả (`phiBenDatTra`) — phí đưa đón KHÔNG lên giấy gửi khách (biên nhận, ảnh xác nhận): không khối phí, không gộp vào giá, không tên «Phí đưa đón»
  * ở phần Tour Đảo. MỘT chỗ quyết «dòng phí khách thấy», mọi bước dựng biên nhận đọc bản này (không đọc `order.phiDuaDon` riêng). Dấu đã chụp lúc xác nhận, nên đơn dấu 1 mà
  * bên đặt sau này thôi được hưởng (mẫu nội bộ) cũng không gộp phí. Chỉ dùng TRONG luật này — không ra khỏi tệp.
+ * ADR-0254 Đ3: `order.chuAnh` = hai câu của điểm đến của đơn do `orders` đọc sẵn (`donChoBienNhan`) — receipt không đọc locations, không thêm cạnh.
  */
-const donChoKhach = (order: OrderDetailDto): OrderDetailDto => (order.phiBenDatTra ? { ...order, phiDuaDon: null } : order);
+const donChoKhach = <T extends OrderDetailDto>(order: T): T => (order.phiBenDatTra ? { ...order, phiDuaDon: null } : order);
 
-export function dungBienNhan(donGoc: OrderDetailDto, company: CompanyDto, tien: TienBienNhan, ban: NguoiBanChoBienNhan | null, nguoiLapDoiTacThuan: boolean, hienRiengPhiDon = false): ReceiptDto {
+export function dungBienNhan(donGoc: OrderDetailDto & { chuAnh: { thuongHieu: string; khauHieu: string } }, company: CompanyDto, tien: TienBienNhan, ban: NguoiBanChoBienNhan | null, nguoiLapDoiTacThuan: boolean, hienRiengPhiDon = false): ReceiptDto {
   const order = donChoKhach(donGoc);
   const mau = mauBienNhan({ bookerLaDoiTac: order.bookerLaDoiTac, nguoiLapDoiTacThuan, benDatKhachLe: order.benDatKhachLe });
   // ADR-0218 Đ3: khách lẻ (mẫu nội bộ) gộp phí đưa đón vào giá dịch vụ khi công tắc «Hiện riêng» tắt; tiền của đơn không đổi (`subtotal`, `total`, đã trả, còn lại đọc đúng số cũ).
@@ -145,6 +146,8 @@ export function dungBienNhan(donGoc: OrderDetailDto, company: CompanyDto, tien: 
     customerPhone: order.customerPhone,
     customerEmail: order.customerEmail,
     customerNote: order.customerNote,
+    thuongHieu: order.chuAnh.thuongHieu,
+    khauHieu: order.chuAnh.khauHieu,
     services: order.services.map((s) => ({
       name: s.name,
       unit: s.unit,

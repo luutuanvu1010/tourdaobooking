@@ -104,17 +104,20 @@ export function daiChoXacNhan(y: Api.YeuCauXacNhanDto, nowMs: number): HTMLEleme
   );
 }
 
-let khungCache: readonly KhungGio[] | null = null;
-/** Khung giờ đón hiệu lực (route của người lập đơn). Người xét duyệt không lập đơn → 403 → dùng bộ mặc định (máy chủ vẫn kiểm đúng khung đang cài, sai thì báo lỗi tiếng Việt). */
-async function layKhung(): Promise<readonly KhungGio[]> {
-  if (khungCache) return khungCache;
+/** ADR-0254 Đ1.4: bộ khung theo điểm đến (mã → khung) — cổng «Còn vé» kiểm theo điểm đến CỦA ĐƠN nên hộp phải đưa đúng khung đó. */
+const khungCache = new Map<string, readonly KhungGio[]>();
+/** Khung giờ đón hiệu lực của điểm đến `diemDen` (route của người lập đơn / người xét). Lỗi (403, mạng) → bộ mặc định (máy chủ vẫn kiểm đúng khung đang cài, sai thì báo lỗi tiếng Việt). */
+async function layKhung(diemDen: string): Promise<readonly KhungGio[]> {
+  const co = khungCache.get(diemDen);
+  if (co) return co;
+  let khung: readonly KhungGio[];
   try {
-    const r = await api<Api.KhungGioDonResponse>("/api/cai-dat/khung-gio-don");
-    khungCache = r.khung;
+    khung = (await api<Api.KhungGioDonResponse>(`/api/cai-dat/khung-gio-don?diemDen=${encodeURIComponent(diemDen)}`)).khung;
   } catch {
-    khungCache = KHUNG_MAC_DINH;
+    khung = KHUNG_MAC_DINH;
   }
-  return khungCache;
+  khungCache.set(diemDen, khung);
+  return khung;
 }
 
 let diemCache: readonly { id: string; nhan: string }[] | null = null;
@@ -443,7 +446,7 @@ export function bangXacNhanDon(c: BoiCanhXacNhan, order: Order, y: Api.YeuCauXac
   }
   capNhatMocMoi(); // lượt đang lưu giờ mà đã dưới hạn chốt (chưa đặt gấp): hiện ngay, không đợi người xét đổi gì
   ngayOng.addEventListener("input", capNhatMocMoi);
-  void layKhung().then((khung) => {
+  void layKhung(order.diemDen.ma).then((khung) => {
     for (const o of oLuot) o.napKhung(khung);
   });
   // ADR-0218 Đ1.5 (Task 9): mọi lượt đón mở có số máy tính (`phiDuaDon.dong`) hoặc chưa tính được (`phiDuaDon.thieu`) hiện ngay trong bảng; người xét «Đổi phí» được cả lượt đã có số, gửi cùng lệnh Còn vé.

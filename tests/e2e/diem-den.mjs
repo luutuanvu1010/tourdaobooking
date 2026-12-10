@@ -5,6 +5,9 @@
 //   (3) lập đơn cho điểm đến mới (201) với nơi đón là địa điểm của điểm đến mặc định ⇒ được; đơn trộn dịch vụ hai điểm đến ⇒ 400 đúng câu;
 //   (4) tạo chuyến cho điểm đến mới; xếp chặng vào chuyến cùng điểm đến ⇒ 200, vào chuyến điểm đến khác ⇒ 409 `diem_den_khac`;
 //   (5) tắt điểm đến: lập mới ⇒ 400 «Điểm đến này chưa nhận đơn.», nháp có sẵn vẫn xác nhận được.
+//   (6) ADR-0254 Đ1: khung giờ đón theo điểm đến (chưa đặt riêng ⇒ theo chung; đặt riêng; quay về chung; 403 / 400; nhật ký mang tên); (7) ADR-0254 Đ3: biên nhận
+//       đơn điểm đến chưa điền chữ mang chữ của điểm đến mặc định. Không ghi dòng khung CHUNG (kịch bản khác đọc nó).
+//   (8) ADR-0254 Đ2: ngày bắt đầu thu phí đưa đón riêng cho PQ (tương lai ⇒ chưa áp), khoá theo phạm vi (409), 403 / 400, quay về chung. Không ghi ngày CHUNG.
 // Không viết mã điểm đến gieo (bài src/diem-den-ma-gieo.test.ts): điểm đến mặc định tìm bằng cờ `macDinh`, địa điểm của nó tìm qua `GET /api/locations`.
 // Cách ly cho kịch bản sau cùng nhóm: điểm đến mới để lại ở trạng thái TẮT, dịch vụ mới NGỪNG BÁN (`finally`); chuyến chạy NGÀY KIA. Tên, SĐT, số giấy tờ là GIẢ.
 import assert from "node:assert/strict";
@@ -159,6 +162,52 @@ try {
   const audit = phai(await call(CHU, "GET", "/api/audit?action=destination_updated&limit=50"), 200, "nhật ký").entries.filter((e) => e.targetId === PQ);
   assert.equal(audit.length, 2, "nhật ký: bật, tắt");
   console.log("✓ (5) tắt điểm đến: lập mới 400, nháp có sẵn vẫn xác nhận; nhật ký bật / tắt");
+
+  // --- (6) ADR-0254 Đ1: khung giờ đón theo điểm đến (điểm đến đang TẮT vẫn đặt được). KHÔNG ghi dòng chung (kịch bản khác đọc khung chung); cuối mục đưa PQ về chung. ---
+  const khung = (q, ai = SALES) => call(ai, "GET", `/api/cai-dat/khung-gio-don${q}`);
+  const chung = phai(await khung("?diemDen=chung"), 200, "khung chung");
+  assert.equal(chung.rieng, false);
+  assert.deepEqual(phai(await khung(`?diemDen=${PQ}`), 200, "khung PQ chưa đặt riêng"), { ...chung, rieng: false }, "chưa đặt riêng ⇒ theo chung");
+  assert.equal((await khung("?diemDen=DD_ZZZZZZZZ")).status, 400, "mã lạ ⇒ 400");
+  const KHUNG_PQ = [{ tu: "13:00", den: "13:30" }, { tu: "13:30", den: "14:00" }];
+  assert.equal((await call(ADMIN, "POST", "/api/cai-dat/khung-gio-don", { diemDen: PQ, khung: KHUNG_PQ, luuY: "Giờ Phú Quốc e2e." })).status, 403, "Quản trị ⇒ 403");
+  assert.equal((await call(CHU, "POST", "/api/cai-dat/khung-gio-don", { diemDen: "DD_ZZZZZZZZ", khung: KHUNG_PQ, luuY: "x" })).status, 400, "ghi mã lạ ⇒ 400");
+  const rieng = phai(await call(CHU, "POST", "/api/cai-dat/khung-gio-don", { diemDen: PQ, khung: KHUNG_PQ, luuY: "Giờ Phú Quốc e2e." }), 200, "đặt riêng PQ");
+  assert.deepEqual({ khung: rieng.khung, rieng: rieng.rieng }, { khung: KHUNG_PQ, rieng: true });
+  assert.deepEqual(phai(await khung(`?diemDen=${PQ}`), 200, "đọc PQ").khung, KHUNG_PQ);
+  assert.deepEqual(phai(await khung(""), 200, "vắng tham số = mặc định").khung, chung.khung, "điểm đến mặc định vẫn theo chung");
+  const ve = phai(await call(CHU, "POST", "/api/cai-dat/khung-gio-don", { diemDen: PQ, dungChung: true }), 200, "quay về chung");
+  assert.deepEqual({ khung: ve.khung, rieng: ve.rieng }, { khung: chung.khung, rieng: false });
+  assert.equal(phai(await khung(`?diemDen=${PQ}`), 200, "đọc PQ sau quay về").rieng, false);
+  const nkKhung = phai(await call(CHU, "GET", "/api/audit?action=pickup_slot_policy_changed&limit=50"), 200, "nhật ký khung").entries;
+  assert.equal(nkKhung.filter((e) => String(e.detail ?? "").includes(tao.ten)).length, 2, "nhật ký mang tên điểm đến (đặt riêng, quay về chung)");
+  console.log("✓ (6) khung giờ đón: PQ theo chung → đặt riêng → quay về chung; mặc định không đổi; 403 / 400; nhật ký mang tên");
+
+  // --- (7) ADR-0254 Đ3: biên nhận của đơn PQ (điểm đến để trống chữ) mang dòng thương hiệu, khẩu hiệu của điểm đến mặc định ---
+  const mdQuan = phai(await call(CHU, "GET", "/api/diem-den/quan"), 200, "danh sách quản").diemDen.find((d) => d.macDinh);
+  const bn = phai(await call(SALES, "GET", `/api/orders/${nhap.id}/receipt`), 200, "biên nhận đơn PQ").receipt;
+  assert.deepEqual({ thuongHieu: bn.thuongHieu, khauHieu: bn.khauHieu }, { thuongHieu: mdQuan.dongThuongHieu, khauHieu: mdQuan.khauHieu });
+  console.log("✓ (7) biên nhận đơn điểm đến chưa điền chữ mang chữ của điểm đến mặc định");
+
+  // --- (8) ADR-0254 Đ2 (chạm tiền): ngày bắt đầu thu phí đưa đón theo điểm đến. CHỈ ghi phạm vi PQ (kịch bản phí khác ghi dòng chung); cuối mục đưa PQ về chung. ---
+  const BAT = "/api/pricing/phi-don/bat-dau-ap";
+  const docPQ = async () => phai(await call(ADMIN, "GET", `/api/pricing/phi-don?diemDen=${PQ}`), 200, "bảng phí phạm vi PQ").batDauAp;
+  assert.equal((await call(SALES, "POST", BAT, { diemDen: PQ, ngay: vnDate(60), tuLucDaDoc: null })).status, 403, "Bán hàng ⇒ 403");
+  assert.equal((await call(ADMIN, "POST", BAT, { diemDen: "DD_ZZZZZZZZ", ngay: vnDate(60), tuLucDaDoc: null })).status, 400, "mã lạ ⇒ 400");
+  assert.equal((await call(SALES, "GET", "/api/orders/phi-don-ap?diemDen=DD_ZZZZZZZZ")).status, 400, "phi-don-ap mã lạ ⇒ 400");
+  const pq0 = await docPQ();
+  assert.equal(pq0.rieng, false, "PQ chưa đặt riêng");
+  const tuongLai = vnDate(60);
+  const datRieng = phai(await call(ADMIN, "POST", BAT, { diemDen: PQ, ngay: tuongLai, tuLucDaDoc: pq0.tuLuc }), 200, "ngày riêng PQ").batDauAp;
+  assert.deepEqual({ ngay: datRieng.ngay, rieng: datRieng.rieng }, { ngay: tuongLai, rieng: true });
+  assert.equal((await call(ADMIN, "POST", BAT, { diemDen: PQ, ngay: vnDate(61), tuLucDaDoc: pq0.tuLuc })).status, 409, "cùng phạm vi, mốc cũ ⇒ 409");
+  assert.equal(phai(await call(SALES, "GET", `/api/orders/phi-don-ap?diemDen=${PQ}`), 200, "phí PQ đang áp").dangAp, false, "ngày riêng ở tương lai ⇒ chưa áp");
+  const nkPhi = phai(await call(CHU, "GET", "/api/audit?action=prc_transfer_fee_start_set&limit=50"), 200, "nhật ký ngày áp").entries;
+  assert.ok(nkPhi.some((e) => String(e.detail ?? "").includes(tao.ten)), "nhật ký mang tên điểm đến");
+  const veChung = phai(await call(ADMIN, "POST", BAT, { diemDen: PQ, dungChung: true, tuLucDaDoc: datRieng.tuLuc }), 200, "PQ quay về chung").batDauAp;
+  assert.equal(veChung.rieng, false);
+  assert.equal((await docPQ()).rieng, false);
+  console.log("✓ (8) ngày thu phí đưa đón: PQ đặt riêng tương lai (chưa áp), 409 cùng phạm vi, 403 / 400, quay về chung");
 } finally {
   // Cách ly: dịch vụ mới ngừng bán; điểm đến mới về TẮT (một điểm đến đang bật như trước kịch bản).
   if (MA_DV) await call(ADMIN, "PUT", `/api/catalog/${MA_DV}/ngung-ban`, { ngungBan: true });
