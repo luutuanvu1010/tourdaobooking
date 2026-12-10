@@ -56,6 +56,8 @@
     { "method": "POST", "path": "/api/account/mfa/totp/confirm", "loai": "ngoại lệ", "ly_do": "Tự phục vụ bảo mật đăng nhập của chính mình (ADR-0074); id lấy từ phiên." },
     { "method": "POST", "path": "/api/account/mfa/email/start", "loai": "ngoại lệ", "ly_do": "Tự phục vụ bảo mật đăng nhập của chính mình (ADR-0074 điều 4, 7 — Phần C); id lấy từ phiên; Quản trị/Toàn quyền/Kế toán bị chặn 409 trong thân." },
     { "method": "POST", "path": "/api/account/mfa/email/confirm", "loai": "ngoại lệ", "ly_do": "Tự phục vụ bảo mật đăng nhập của chính mình (ADR-0074 điều 4, 7 — Phần C); id lấy từ phiên; Quản trị/Toàn quyền/Kế toán bị chặn 409 trong thân." },
+    { "method": "POST", "path": "/api/account/email-dang-nhap/gui-ma", "loai": "ngoại lệ", "ly_do": "Tự phục vụ: gửi mã để thêm / đổi email đăng nhập của chính mình (ADR-0259 Đ1–Đ2); id lấy từ phiên; PIN hiện tại kiểm trước qua bộ chống dò. Rào nới (1), chủ duyệt nguyên văn «cho nới ba rào theo mục Hệ quả»." },
+    { "method": "POST", "path": "/api/account/email-dang-nhap/xac-nhan", "loai": "ngoại lệ", "ly_do": "Tự phục vụ: xác nhận mã và đặt email đăng nhập của chính mình (ADR-0259 Đ2.2); id lấy từ phiên. Rào nới (1), chủ duyệt nguyên văn «cho nới ba rào theo mục Hệ quả»." },
     { "method": "POST", "path": "/api/account/mfa/recovery/regenerate", "loai": "ngoại lệ", "ly_do": "Tự phục vụ bảo mật đăng nhập của chính mình (ADR-0074); id lấy từ phiên." },
     { "method": "POST", "path": "/api/account/mfa/remove", "loai": "ngoại lệ", "ly_do": "Tự phục vụ bảo mật đăng nhập của chính mình (ADR-0074); id lấy từ phiên." },
     { "method": "POST", "path": "/api/account/mfa/trusted/:id/forget", "loai": "ngoại lệ", "ly_do": "Tự phục vụ bảo mật đăng nhập của chính mình (ADR-0074); id lấy từ phiên." },

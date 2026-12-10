@@ -38,7 +38,7 @@ import { SDT_DUNG_THU, laBanDungThu, laTaiKhoanDungThu } from "../../shared/ban-
 import type { RoleCode } from "../../shared/roles";
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, clearedSessionCookie, createSessionToken, isSecure, sessionCookie, verifySessionToken } from "./session";
 import { SESSION_TOUCH_MS, isSingleDevice, sessionDeviceLabel, trimIp, trimUserAgent, END_REASON_LABEL, type EndReason, type TapNhieuMay } from "./session-ledger";
-import { IP_LIMIT, PHONE_LIMIT, clearAttempts, emailKey, ipKey, lockedPhones, phoneKey, reserveAttempts, unlockPhone } from "./throttle";
+import { IP_LIMIT, PHONE_LIMIT, clearAttempts, emailKey, goKhoaTheoEmailStatements, ipKey, lockedPhones, phoneKey, reserveAttempts, unlockPhone } from "./throttle";
 import { docDinhDanh } from "../../shared/dinh-danh-dang-nhap";
 import { turnstileGate, turnstileLog, turnstileSiteKey } from "./turnstile";
 import { passkeyRelyingParty } from "./webauthn";
@@ -67,8 +67,9 @@ export { maskEmail, normalizeEmail };
 export { factorEndKindStatement };
 // ADR-0259 Task 2 (cho route `/api/account/email-dang-nhap/*` của accounts, Task 4): phát mã và kiểm-tiêu mã email đăng nhập; kết quả là union, route tự đổi ra mã HTTP và câu.
 export {
-  guiMaEmailDangNhap, kiemMaEmailDangNhap, type KetQuaGuiMaEmailDangNhap, type KetQuaKiemMaEmailDangNhap,
+  chuanHoaEmailMoi, guiMaEmailDangNhap, guiThuBaoDoiEmailDangNhap, kiemMaEmailDangNhap, type KetQuaGuiMaEmailDangNhap, type KetQuaKiemMaEmailDangNhap,
 } from "./email-dang-nhap";
+import type { KetQuaGuiMaEmailDangNhap, KetQuaKiemMaEmailDangNhap } from "./email-dang-nhap";
 // Kế hoạch Task 6: danh sách Quản lý tài khoản (ai đã bật, ai đang bị khoá bước hai) và nút "Mở khoá" gỡ cả khoá bước hai.
 export { lockedMfaStaffIds, factorKindsByStaff, unlockLogin, unlockLoginStatements };
 export { PASSKEY_ERRORS, checkPasskeyAssertion, clearChallengeCookie, issuePasskeyChallenge, limitChallenge, passkeyRp, readPasskeyChallenge };
@@ -303,11 +304,13 @@ export function exemptionChangeStatements(
 }
 
 /** Thân 429 chung của bộ chống dò (PIN và bước hai — ADR-0074: "429 như PIN"). `vi = "gui_thu"`: hạn mức gửi mã email (cùng mã lỗi, câu nói đúng việc). */
-function tooMany(seconds: number, vi: "nhap_sai" | "gui_thu" = "nhap_sai"): Response {
+function tooMany(seconds: number, vi: "nhap_sai" | "gui_thu" | "gui_thu_email_dn" = "nhap_sai"): Response {
   const phut = Math.ceil(seconds / 60);
   const message = vi === "gui_thu"
     ? `Đã gửi quá nhiều mã qua email. Thử lại sau ${phut} phút, hoặc dùng ứng dụng xác thực / mã dự phòng.`
-    : `Nhập sai quá nhiều lần. Thử lại sau ${phut} phút hoặc nhờ người phụ trách hệ thống mở khoá.`;
+    : vi === "gui_thu_email_dn"
+      ? `Đã gửi quá nhiều mã qua email. Thử lại sau ${phut} phút.` // ADR-0259: chữ chờ chủ chọn
+      : `Nhập sai quá nhiều lần. Thử lại sau ${phut} phút hoặc nhờ người phụ trách hệ thống mở khoá.`;
   return json({ error: { code: "too_many_attempts", message, retryAfterSeconds: seconds } }, 429, { "retry-after": String(seconds) });
 }
 
@@ -450,6 +453,23 @@ export async function kiemMaBatEmail(env: Env, staffId: string, email: string, c
   await clearAttempts(db, mfaKey(staffId), reservation.ids);
   return null;
 }
+
+/**
+ * ADR-0259 (Task 4): đổi kết quả của `guiMaEmailDangNhap` / `kiemMaEmailDangNhap` ra phản hồi lỗi theo hợp đồng `EmailDangNhap*Response` (src/shared/contracts.ts); `null` = đạt.
+ * Trần thư → 429 `too_many_attempts` (Retry-After); gửi hỏng → 502 `mail_failed`; sai / hết hạn → 401 `invalid_code`; quá lần sai → 429.
+ */
+export function phanHoiGuiMaEmailDangNhap(kq: KetQuaGuiMaEmailDangNhap): Response | null {
+  if (kq.kq === "qua-tran") return tooMany(kq.retryAfterSeconds, "gui_thu_email_dn");
+  if (kq.kq === "loi-thu") return MAIL_FAILED();
+  return null;
+}
+export function phanHoiKiemMaEmailDangNhap(kq: KetQuaKiemMaEmailDangNhap): Response | null {
+  if (kq.kq === "khoa") return tooMany(kq.retryAfterSeconds);
+  if (kq.kq === "sai" || kq.kq === "het-han") return error(401, "invalid_code", "Mã không đúng hoặc đã hết hạn. Bấm “Gửi mã” để nhận mã mới."); // chữ chờ chủ chọn
+  return null;
+}
+/** R4 (ADR-0259 Đ2.2): câu (CHƯA chạy) gỡ khoá chống dò PIN theo email đăng nhập vừa đặt — route xác nhận gộp vào lô đặt cột. */
+export const goKhoaDangNhapTheoEmailStatements = (env: Env, email: string): Promise<D1PreparedStatement[]> => goKhoaTheoEmailStatements(env.DB, env.SESSION_SECRET, email);
 
 export type PinAttemptResult =
   | { ok: true; profile: StaffProfile }

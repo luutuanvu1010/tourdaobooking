@@ -61,6 +61,14 @@ export const phoneKey = (phone: string) => `phone:${phone}`;
 export const emailKey = (email: string) => `email:${email}`;
 export const ipKey = (ip: string) => `ip:${ip}`;
 
+/**
+ * R4 (ADR-0259 Đ2.2): câu (CHƯA chạy) gỡ khoá chống dò PIN theo MỘT email đăng nhập — route xác nhận email gộp vào CHÍNH lô đặt cột (lô hỏng ⇒ khoá còn nguyên). `email` đã chuẩn hoá.
+ * Hàm duy nhất biết khoá theo email trông thế nào; đổi dạng khoá (Task 5, Đ3) chỉ đổi ruột hàm này.
+ */
+export async function goKhoaTheoEmailStatements(db: D1Database, _secret: string, email: string): Promise<D1PreparedStatement[]> {
+  return [attemptDeleteKeyStatement(db, emailKey(email))];
+}
+
 /** Các SĐT đang bị khoá (đủ số lần thử trong cửa sổ) — cho bảng Admin. */
 export async function lockedPhones(db: D1Database, now = Date.now()): Promise<Set<string>> {
   return new Set((await lockedPhoneKeys(db, cutoff(now), PHONE_LIMIT)).map((k) => k.slice("phone:".length)));

@@ -15,6 +15,7 @@ import {
   anDanhPhienCuStatement, demPhienCanAnDanh,
   EMAIL_VAI_LON, batEmailStatements, factorEndKindStatement, guiMaBatEmail, kiemMaBatEmail, normalizeEmail,
   dungMeResponse, setActingRoleStatement,
+  chuanHoaEmailMoi, goKhoaDangNhapTheoEmailStatements, guiMaEmailDangNhap, guiThuBaoDoiEmailDangNhap, kiemMaEmailDangNhap, phanHoiGuiMaEmailDangNhap, phanHoiKiemMaEmailDangNhap,
 } from "../auth";
 import {
   KHONG_NHAN_VAI_NOI_BO, accountRoleCodes, canManageAccount, checkAccountChange, chuPhienTheoId, hoSoCoLienKetToChuc, hoSoCoNhanDoiTac, moNoiBoChoHoSoCoNhanProblem, checkStaffName, countActiveAdmins, createAccountStatements, createAccountWithRolesStatements, findStaffByPhone, hoSoKhopKhiTaoTaiKhoan,
@@ -22,10 +23,11 @@ import {
   setPermissionStatements, setPinStatement, tenVaiTaiKhoan, demTaiKhoanKieuCuGiuQuyen, docChinhSachQuyenXoa, docDauVaoDoiCongTac, docNguoiCapRiengQuyenXoa, doiCongTacStatements, touchCredentialsStatement, updateStaffStatement, validateFreshPin, validateNewPin, type StaffAccount,
   MFA_ENROLL_WINDOW_MS, mfaEnrollWindowStatement, mfaGraceIfNullStatement, mfaSauDoiQuyen, mfaGraceOnReactivate, mfaGraceTheoId, datThanhDuoiStatement,
   taiKhoanDaXoaTatCa, taiKhoanTrongThungRac, CAU_TOAN_QUYEN_CUOI, demToanQuyenKhacHoatDong, cauChotToanQuyenKhac, chinhSachXoaKhiDongVai,
+  datEmailDangNhapStatements, emailDangNhapCuaTaiKhoan,
 } from "../staff";
 import { xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import type {
-  AccountMfaResponse, MfaEmailStartResponse, MfaRecoveryCodesResponse, MfaTotpConfirmResponse, MfaTotpStartResponse, PartyMatchResponse, PasskeyCreationOptionsResponse, PasskeyListResponse, PasskeyResponse, PasskeyRequestOptionsResponse, SessionListResponse, SessionPolicyPreviewResponse,
+  AccountMfaResponse, EmailDangNhapGuiMaResponse, EmailDangNhapXacNhanResponse, MfaEmailStartResponse, MfaRecoveryCodesResponse, MfaTotpConfirmResponse, MfaTotpStartResponse, PartyMatchResponse, PasskeyCreationOptionsResponse, PasskeyListResponse, PasskeyResponse, PasskeyRequestOptionsResponse, SessionListResponse, SessionPolicyPreviewResponse,
   PhienCuAnDanhKetQua, PhienCuAnDanhResponse,
   SessionPolicyResponse, SessionPolicyRowDto, SessionPolicySaveResponse, ThanhDuoiResponse, StaffAccountDto, StaffListResponse, QuyenXoaTheoVaiDong, QuyenXoaTheoVaiRequest, QuyenXoaTheoVaiResponse, QuyenXoaTheoVaiSo, QuyenXoaTheoVaiXemTruoc, StaffResponse, StaffRolesResponse, StaffSessionListResponse, StaffWithPinResponse, TaoTaiKhoanResponse,
 } from "../../shared/contracts";
@@ -58,6 +60,11 @@ const isMfaRace = (e: unknown) => e instanceof Error && /UNIQUE constraint faile
 const MFA_CHANGED = () => error(409, "mfa_changed", "Bảo mật hai lớp vừa được đổi ở nơi khác — tải lại trang rồi thử lại.");
 const MFA_LAST_FACTOR = () => error(409, "mfa_last_factor", "Tài khoản nội bộ phải giữ ít nhất một cách xác thực.");
 const PHONE_TAKEN = () => error(409, "phone_taken", "Số điện thoại này đã có tài khoản.");
+// ADR-0259 Đ2.2: lô đặt email đăng nhập hỏng vì chỉ mục staff_login_email_uq (email đã là email đăng nhập của tài khoản khác). Người gọi đã chứng minh giữ hộp thư nên câu không lộ gì.
+const isLoginEmailTaken = (e: unknown) => e instanceof Error && /UNIQUE constraint failed: staff\.login_email/.test(e.message);
+const LOGIN_EMAIL_TAKEN = () => error(409, "login_email_taken", "Email này đang dùng để đăng nhập một tài khoản khác.");
+const EMAIL_DN_SAI_DANG = () => error(400, "invalid_input", "Địa chỉ email chưa đúng (dạng ten@vidu.com)."); // chữ chờ chủ chọn
+const EMAIL_DN_TRUNG_MINH = () => error(400, "same_email", "Email này đã là email đăng nhập của bạn."); // chữ chờ chủ chọn
 const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy nhân viên.");
 const LAST_ADMIN = () => error(409, "account_rule", "Hệ thống phải còn ít nhất một quản trị viên đang hoạt động.");
 const LAST_SUPER_ADMIN = () => error(409, "account_rule", CAU_TOAN_QUYEN_CUOI);
@@ -396,6 +403,48 @@ export const accountsModule: AppModule = {
       dongBangTin({ staffId: staff.id, tatThongBao: true });
       // Phiên khác đã kết thúc trong lô (credentials_changed_at giữ làm lưới); cấp lại cookie cho phiên đang dùng (giữ mã phiên — ADR-0075 điều 5) để thiết bị này không phải đăng nhập lại.
       return json({ ok: true }, 200, { "set-cookie": await reissueSessionCookie(request, env, staff.id, sessionId, now) });
+    }),
+
+    // ---- Email đăng nhập của chính mình (ADR-0259 Đ1–Đ4) ------------------------------------------------------
+    // Bước 1: PIN TRƯỚC (bộ chống dò PIN — sai không gửi thư, lượt sai tính như đăng nhập) → dạng email → trùng email đang dùng của mình → auth phát mã + gửi thư (ba trần, ngoài vé).
+    // Trả CÙNG một phản hồi kể cả khi địa chỉ đã thuộc tài khoản khác (Đ2.1 — không tra). Không lô ghi mang vé.
+    route("POST", "/api/account/email-dang-nhap/gui-ma", "staff", async ({ request, env, staff }) => {
+      const body = await readJson(request);
+      if (!isValidPin(body?.pin)) return error(400, "invalid_input", "Cần nhập email và mã PIN hiện tại (6 số)."); // chữ chờ chủ chọn
+      const check = await verifyPinThrottled(request, env, staff.phone, body!.pin as string);
+      if (!check.ok) return check.response.status === 401 ? error(401, "invalid_pin", "PIN hiện tại không đúng.") : check.response;
+      const email = chuanHoaEmailMoi(body?.email);
+      if (!email) return EMAIL_DN_SAI_DANG();
+      if (email === (await emailDangNhapCuaTaiKhoan(env.DB, staff.id))) return EMAIL_DN_TRUNG_MINH();
+      const chan = phanHoiGuiMaEmailDangNhap(await guiMaEmailDangNhap(env, staff.id, email));
+      if (chan) return chan;
+      return json({ sent: true } satisfies EmailDangNhapGuiMaResponse);
+    }),
+
+    // Bước 2: auth kiểm và TIÊU mã (ngoài vé — cách (b), phán quyết R1) → MỘT lô {câu đặt cột của staff, nhật ký «thêm»/«đổi» không địa chỉ, gỡ khoá chống dò theo địa chỉ mới (R4)}.
+    // Trùng tài khoản khác ⇒ chỉ mục làm lô hỏng ⇒ 409 (mã đã tiêu, cột không đổi). Có email cũ ⇒ thư báo tới email cũ SAU lô (waitUntil, hỏng không làm hỏng lệnh — Đ4).
+    route("POST", "/api/account/email-dang-nhap/xac-nhan", "staff", async ({ request, env, staff, exec }) => {
+      const body = await readJson(request);
+      const email = chuanHoaEmailMoi(body?.email);
+      const code = typeof body?.code === "string" ? body.code.trim().slice(0, 32) : "";
+      if (!email || !code) return error(400, "invalid_input", "Cần địa chỉ email và mã 6 số trong thư."); // chữ chờ chủ chọn
+      const cu = await emailDangNhapCuaTaiKhoan(env.DB, staff.id);
+      if (email === cu) return EMAIL_DN_TRUNG_MINH();
+      const chan = phanHoiKiemMaEmailDangNhap(await kiemMaEmailDangNhap(env, staff.id, code, email));
+      if (chan) return chan;
+      const at = new Date().toISOString();
+      try {
+        await env.DB.batch([
+          ...datEmailDangNhapStatements(env.DB, staff.id, email),
+          auditStatement(env.DB, { staffId: staff.id, action: "login_email_set", at, targetType: "staff", targetId: staff.id, detail: cu ? "đổi" : "thêm" }),
+          ...(await goKhoaDangNhapTheoEmailStatements(env, email)),
+        ]);
+      } catch (e) {
+        if (isLoginEmailTaken(e)) return LOGIN_EMAIL_TAKEN();
+        throw e;
+      }
+      if (cu) guiThuBaoDoiEmailDangNhap(env, exec, cu);
+      return json({ loginEmail: email } satisfies EmailDangNhapXacNhanResponse);
     }),
 
     // ---- Đăng nhập bằng Face ID (passkey, ADR-0016) — của chính mình ------------------------------------------

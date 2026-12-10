@@ -10,7 +10,8 @@ import { cauHinhThu, guiThu } from "../../shared/gui-thu.ts";
 import { dbNgoaiVe } from "../../shared/lan-gui-boc.ts";
 import { clearAttempts, reserveAttempts } from "./throttle.ts";
 import { khoaBamAuth } from "./khoa-bam.ts";
-import { EMAIL_CODE_TTL_MS, emailCodeHash, newEmailCode } from "./mfa-email.ts";
+import { EMAIL_CODE_TTL_MS, emailCodeHash, newEmailCode, normalizeEmail } from "./mfa-email.ts";
+import { chuanHoaEmailDangNhap } from "../../shared/dinh-danh-dang-nhap.ts";
 import {
   loginEmailCodeBumpStatement, loginEmailCodeInsertStatement, loginEmailCodeOldestSince, loginEmailCodeOpen, loginEmailCodeRevokeOpenStatement, loginEmailCodeTryStatement,
 } from "./email-dang-nhap-repo.ts";
@@ -119,4 +120,33 @@ export async function kiemMaEmailDangNhap(env: Env, staffId: string, ma: unknown
   }
   await loginEmailCodeBumpStatement(db, dong.id, at).run();
   return { kq: "sai" };
+}
+
+/**
+ * Chuẩn hoá email người dùng gõ ở hai route `/api/account/email-dang-nhap/*` (ADR-0259 Đ2.1; ràng buộc chung): khuôn chặt `a@b.c` của lớp hai (`normalizeEmail`), không dấu phẩy,
+ * NFC, rồi `chuanHoaEmailDangNhap` (chữ thường, 3–200 ký tự, không khoảng trắng — đúng CHECK của cột). Sai ⇒ null. Một hàm cho cả hai bước: bước xác nhận băm ĐÚNG chuỗi bước gửi đã băm.
+ */
+export function chuanHoaEmailMoi(raw: unknown): string | null {
+  if (typeof raw !== "string" || raw.includes(",")) return null;
+  const chat = normalizeEmail(raw.normalize("NFC"));
+  return chat === null ? null : chuanHoaEmailDangNhap(chat);
+}
+
+/**
+ * Thư báo «email đăng nhập vừa đổi» gửi tới email CŨ (ADR-0259 Đ4). Chữ CHỜ CHỦ CHỌN (bảng tham chiếu). Không địa chỉ mới, không liên kết, không tên miền (khuôn thuBaoNguoiQuanLyCu).
+ */
+export function thuBaoDoiEmailDangNhap(): { subject: string; text: string; html: string } {
+  const dong = [
+    "Email đăng nhập tài khoản của bạn trên Nền tảng Tour Đảo vừa được đổi sang một địa chỉ khác. Địa chỉ này không còn dùng để đăng nhập.",
+    "Nếu không phải bạn đổi, hãy đổi mã PIN ngay và liên hệ Tour Đảo.",
+  ];
+  return { subject: "Email đăng nhập Nền tảng Tour Đảo vừa đổi", text: `${dong.join("\n\n")}\n`, html: dong.map((d) => `<p>${escHtml(d)}</p>`).join("") };
+}
+
+/** Gửi thư báo tới email cũ SAU lô, trong `exec.waitUntil` (trả lời không chờ). KHÔNG BAO GIỜ ném; gửi hỏng không làm hỏng lệnh; log chỉ lý do cố định, không địa chỉ. */
+export function guiThuBaoDoiEmailDangNhap(env: Env, exec: ExecutionContext, emailCu: string): void {
+  exec.waitUntil((async () => {
+    const kq = await guiThu(cauHinhThu(env as Parameters<typeof cauHinhThu>[0]), { to: emailCu, ...thuBaoDoiEmailDangNhap() });
+    if (!kq.ok) console.error(JSON.stringify({ level: "error", event: "email_dn_notice_failed", message: kq.lyDo }));
+  })().catch((e) => console.error(JSON.stringify({ level: "error", event: "email_dn_notice_failed", message: e instanceof Error ? e.name : "unknown" }))));
 }
