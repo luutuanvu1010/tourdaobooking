@@ -489,7 +489,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Cần bổ sung | `web/dang-ky-hang-cho.ts`: Cần bổ sung | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 | Ngưng tài khoản (hậu kiểm) | `web/dang-ky-hang-cho.ts`: Ngưng tài khoản | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 
-## Việc quan trọng (419)
+## Việc quan trọng (421)
 
 ### Tách nhiệm vụ (tiền)
 
