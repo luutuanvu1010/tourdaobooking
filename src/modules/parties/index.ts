@@ -147,6 +147,8 @@ export const coHoSoMangLienHe = (db: D1Database, so: string, email: string): Pro
  * billing, orders đọc qua view công bố `v_pty_post_review_pending`.
  */
 export { datDauChoHauKiemStatement as cauDatDauChoHauKiem, goDauChoHauKiemStatement as cauGoDauChoHauKiem } from "./repository";
+/** HÀM CÔNG BỐ (ADR-0257 Đ4.1) cho dang-ky: hồ sơ trong tập đang có phiếu tự khai chờ xác minh (ADR-0125) — chỉ mã hồ sơ, không nội dung phiếu. Không tự kiểm quyền. */
+export { coPhieuTuKhaiChoRow as hoSoCoPhieuTuKhaiCho } from "./repository";
 /** Loại giấy phép THÊM mà người đăng ký chọn được ở phần tổ chức (đợt 2 Task 8): loại đang bật, trừ GPKD (đã có ô riêng). Mã, tên, có hạn hay không — không dữ liệu nào của hồ sơ. */
 export async function loaiGiayPhepThemChoDangKy(db: D1Database): Promise<{ ma: string; ten: string; coHan: boolean }[]> {
   return (await listOrgDocumentTypes(db)).filter((t) => t.active === 1 && t.code !== "GPKD").map((t) => ({ ma: t.code, ten: t.name, coHan: t.has_expiry === 1 }));

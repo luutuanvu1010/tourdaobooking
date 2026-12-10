@@ -24,6 +24,11 @@ import { loiLoDuyet } from "./xac-minh.ts";
 /** Tác nhân mở tài khoản ngay (ADR-0257 Đ1.1): đúng một ô `registration.auto_open`, không ô tiền. */
 const MAY = tacNhan("TU_MO_TAI_KHOAN");
 const NGUOI_LAM: NguoiLamPhieu = { loai: "TAC_NHAN", ma: MAY.tacNhan };
+/**
+ * Mã tác nhân mở tài khoản ngay, cho câu SQL của HẬU KIỂM (ADR-0257 Đ4; hau-kiem-route.ts) truyền làm THAM SỐ — nhận ra phiếu do máy mở (quyết định DUYỆT của tác nhân). Chỉ là chữ mã,
+ * không phải tác nhân (không `can()` được gì); chuỗi mã vẫn chỉ nằm ở bốn chỗ của bài tác nhân.
+ */
+export const MA_MAY_MO_TAI_KHOAN: string = MAY.tacNhan;
 const NGAY_MS = 86_400_000;
 
 export interface KetQuaMoNgay {

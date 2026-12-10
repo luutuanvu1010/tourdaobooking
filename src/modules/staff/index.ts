@@ -207,6 +207,11 @@ export async function listStaffAccounts(db: D1Database): Promise<StaffAccount[]>
  */
 export const dinhDanhDangNhapDaDung = (db: D1Database, phone: string, email: string): Promise<boolean> => dinhDanhDangNhapDaDungRow(db, phone, email.trim().toLowerCase());
 
+/** HÀM CÔNG BỐ (ADR-0257 Đ4.2) cho dang-ky: email đăng nhập của tài khoản `id` (nơi nhận thư «Cần bổ sung» của hậu kiểm) — null khi không có. Không trả gì khác; không tự kiểm quyền. */
+export async function emailDangNhapCuaTaiKhoan(db: D1Database, id: string): Promise<string | null> {
+  return (await findById(db, id))?.login_email ?? null;
+}
+
 /** HÀM CÔNG BỐ (ADR-0257 Đ6.2) cho auth: tài khoản theo ô định danh của màn Đăng nhập (số hoặc email đăng nhập) — cổng bảo trì tra theo email như theo số. Không tự kiểm quyền. */
 export async function findStaffByLogin(db: D1Database, dinhDanh: string): Promise<StaffAccount | null> {
   const s = await timTheoDinhDanh(db, dinhDanh);

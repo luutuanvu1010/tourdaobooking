@@ -1012,3 +1012,82 @@ export async function demVuongLoaiDoiTacDangKy(db: D1Database, ma: string, bayGi
   return { ld_phieu_dang_ky: r?.ld_phieu_dang_ky ?? 0, ld_mo_dang_ky: r?.ld_mo_dang_ky ?? 0 };
 }
 export const cauGacLoaiDoiTacDangKy = (db: D1Database, ma: string, bayGio: string): D1PreparedStatement[] => [db.prepare(GAC_XOA_LOAI_PHIEU).bind(ma), db.prepare(GAC_XOA_LOAI_MO).bind(ma, bayGio)];
+
+// ---- HẬU KIỂM (ADR-0257 Đ4; kế hoạch 2026-12-10 Task 6) ----
+// Phiếu «do máy mở» = có quyết định DUYỆT do tác nhân mở tài khoản ghi. Mã tác nhân truyền THAM SỐ (`?n` = MA_MAY_MO_TAI_KHOAN của mo-ngay.ts): chuỗi mã chỉ ở bốn chỗ của bài tác
+// nhân (src/tac-nhan-tu-dong.test.ts). «Còn chờ hậu kiểm» = chưa có kết luận «Đạt» hay «Ngưng tài khoản» trong bảng chỉ-thêm dk_post_review (trigger dk_post_review_guard là lưới cuối).
+export interface PhieuHauKiemRow { id: string; party_id: string | null; staff_id: string | null; may_mo: number; da_ket_luan: number }
+const HAU_KIEM_PHIEU = defineSql(
+  "dang-ky",
+  "post_review_registration",
+  `SELECT r.id, r.party_id, r.staff_id,
+          EXISTS (SELECT 1 FROM dk_decision d WHERE d.registration_id = r.id AND d.kind = 'DUYET' AND d.decided_by = ?2) AS may_mo,
+          EXISTS (SELECT 1 FROM dk_post_review p WHERE p.registration_id = r.id AND p.outcome IN ('DAT', 'NGUNG')) AS da_ket_luan
+   FROM dk_registration r WHERE r.id = ?1`,
+);
+export const phieuHauKiem = (db: D1Database, id: string, maMay: string): Promise<PhieuHauKiemRow | null> => db.prepare(HAU_KIEM_PHIEU).bind(id, maMay).first<PhieuHauKiemRow>();
+
+// Câu ĐẦU của mỗi lô kết luận (ADR-0257 Đ4.3): trigger dk_post_review_guard RAISE (hỏng CẢ lô) khi phiếu không do máy mở hoặc đã có kết luận cuối; CHECK của bảng đòi «Đã gọi số điện thoại»
+// với «Đạt» và mã lý do với (chỉ) «Cần bổ sung». `decided_by` = mã tài khoản người kết luận (chữ, không khoá ngoại — ADR-0003).
+const HAU_KIEM_CHEN = defineSql(
+  "dang-ky",
+  "post_review_insert",
+  `INSERT INTO dk_post_review (id, registration_id, outcome, call_confirmed, reason_codes, decided_by, decided_at, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?6, ?7, ?6)`,
+);
+export type KetLuanHauKiem = "DAT" | "CAN_BO_SUNG" | "NGUNG";
+export const ketLuanHauKiemStatement = (
+  db: D1Database, v: { registrationId: string; ketLuan: KetLuanHauKiem; daGoi: boolean; lyDo: readonly string[] | null; by: string; at: string },
+): D1PreparedStatement =>
+  db.prepare(HAU_KIEM_CHEN).bind(crypto.randomUUID(), v.registrationId, v.ketLuan, v.daGoi ? 1 : 0, v.lyDo && v.lyDo.length ? v.lyDo.join(",") : null, v.by, v.at);
+
+// Thư «Cần bổ sung» của hậu kiểm (ADR-0257 Đ4.2; khuôn ADR-0206 Đ13: trạng thái chờ thấy được). KHÔNG dùng lệnh THU_* của phiếu: danh tính của phiếu đã ẩn danh khi kích hoạt (thư đi tới
+// EMAIL ĐĂNG NHẬP của tài khoản), và «gửi lại» là bấm «Cần bổ sung» lần nữa. Lệnh dk_event: HK_THU_CHO (trong lô), HK_THU_GUI / HK_THU_LOI (sau khi gửi). Không ghi email.
+export const LENH_THU_HAU_KIEM = { CHO: "HK_THU_CHO", GUI: "HK_THU_GUI", LOI: "HK_THU_LOI" } as const;
+const HAU_KIEM_THU = defineSql(
+  "dang-ky",
+  "post_review_notice",
+  `INSERT INTO dk_event (id, registration_id, actor_kind, actor_ref, command, reason_code, at, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, ?2, 'STAFF', ?3, ?4, NULL, ?5, ?5, ?3, ?5, ?3)`,
+);
+export const thuHauKiemStatement = (db: D1Database, v: { registrationId: string; staffId: string; lenh: string; at: string }): D1PreparedStatement =>
+  db.prepare(HAU_KIEM_THU).bind(crypto.randomUUID(), v.registrationId, v.staffId, v.lenh, v.at);
+
+/** Số dòng tối đa của danh sách «Chờ hậu kiểm»; câu đọc lấy THÊM một dòng để biết «còn nữa». */
+export const TRAN_HAU_KIEM = 200;
+export interface HauKiemRow {
+  id: string; role_code: string; party_id: string | null; ten_ho_so: string | null; mo_luc: string;
+  ket_luan_moi: string | null; ly_do_moi: string | null; luc_moi: string | null; thu: string | null;
+}
+// Danh sách «Chờ hậu kiểm» (ADR-0257 Đ4.1): phiếu do máy mở, chưa có «Đạt» / «Ngưng tài khoản», tài khoản không ở Thùng rác. Kèm lúc mở (quyết định DUYỆT của tác nhân), vai, hồ sơ (tên đọc
+// qua view công bố v_pty_party_label — route CHỈ trả khi người xem giữ party.view), kết luận «Cần bổ sung» mới nhất và lệnh thư hậu kiểm mới nhất. Mở sớm nhất trước.
+const HAU_KIEM_DS = defineSql(
+  "dang-ky",
+  "post_review_queue",
+  `SELECT r.id, r.role_code, r.party_id, l.display_name AS ten_ho_so, d.decided_at AS mo_luc,
+          (SELECT p.outcome FROM dk_post_review p WHERE p.registration_id = r.id ORDER BY p.decided_at DESC, p.rowid DESC LIMIT 1) AS ket_luan_moi,
+          (SELECT p.reason_codes FROM dk_post_review p WHERE p.registration_id = r.id ORDER BY p.decided_at DESC, p.rowid DESC LIMIT 1) AS ly_do_moi,
+          (SELECT p.decided_at FROM dk_post_review p WHERE p.registration_id = r.id ORDER BY p.decided_at DESC, p.rowid DESC LIMIT 1) AS luc_moi,
+          (SELECT e.command FROM dk_event e WHERE e.registration_id = r.id AND e.command GLOB 'HK_THU_*' ORDER BY e.at DESC, e.rowid DESC LIMIT 1) AS thu
+   FROM dk_registration r
+   JOIN dk_decision d ON d.registration_id = r.id AND d.kind = 'DUYET' AND d.decided_by = ?1
+   LEFT JOIN v_pty_party_label l ON l.id = r.party_id
+   WHERE NOT EXISTS (SELECT 1 FROM dk_post_review p WHERE p.registration_id = r.id AND p.outcome IN ('DAT', 'NGUNG'))
+     AND (r.staff_id IS NULL OR r.staff_id NOT IN (SELECT x.staff_id FROM v_stf_staff_trash x))
+   ORDER BY d.decided_at, r.id LIMIT ?2`,
+);
+export async function hangChoHauKiem(db: D1Database, maMay: string): Promise<{ ds: HauKiemRow[]; conNua: boolean }> {
+  const r = (await db.prepare(HAU_KIEM_DS).bind(maMay, TRAN_HAU_KIEM + 1).all<HauKiemRow>()).results;
+  return { ds: r.slice(0, TRAN_HAU_KIEM), conNua: r.length > TRAN_HAU_KIEM };
+}
+
+// Thẻ «Cần bổ sung» của CHÍNH đối tác (ADR-0257 Đ4.2): kết luận hậu kiểm MỚI NHẤT của phiếu đã sinh tài khoản ?1. Mới nhất là «Cần bổ sung» ⇒ chưa có «Đạt» / «Ngưng» (trigger chặn kết luận
+// sau kết luận cuối). Chỉ mã lý do — không tên, không số.
+const HAU_KIEM_CUA_TOI = defineSql(
+  "dang-ky",
+  "post_review_mine",
+  `SELECT p.outcome, p.reason_codes FROM dk_post_review p JOIN dk_registration r ON r.id = p.registration_id
+   WHERE r.staff_id = ?1 ORDER BY p.decided_at DESC, p.rowid DESC LIMIT 1`,
+);
+export const hauKiemCuaToi = (db: D1Database, staffId: string): Promise<{ outcome: KetLuanHauKiem; reason_codes: string | null } | null> =>
+  db.prepare(HAU_KIEM_CUA_TOI).bind(staffId).first<{ outcome: KetLuanHauKiem; reason_codes: string | null }>();

@@ -1828,6 +1828,52 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     trangThai: "cho-chon",
     chuChon: "AI viết 2026-12-10 (ADR-0257 Đ6.3), chờ chủ chọn",
   }),
+  // ---- ADR-0257 Task 6 (hậu kiểm): chữ AI viết, chờ chủ chọn (tên ba kết luận và ô «Đã gọi số điện thoại» nguyên văn ADR Đ4.2) ----
+  KN({
+    ten: "Chờ hậu kiểm",
+    giaiNghia: "Danh sách ở trang Phiếu đăng ký đối tác: tài khoản do máy mở ngay khi người đăng ký gửi phiếu mà chưa có kết luận «Đạt» hay «Ngưng tài khoản». Người giữ ô xác minh (Quản lý bán hàng, Quản trị hệ thống) gọi số đã khai, xem hồ sơ rồi kết luận: «Đạt» (bắt buộc đánh dấu «Đã gọi số điện thoại»; trả sau mở theo luật thường), «Cần bổ sung» (chọn mục còn thiếu; làm được nhiều lần; đối tác nhận thư báo và thấy thẻ trên trang chủ), «Ngưng tài khoản» (tài khoản tắt ngay). Tên hồ sơ chỉ hiện cho người xem được Danh bạ.",
+    khacVoi: "Khác «Yêu cầu bổ sung» của phiếu đang chờ xác minh (phiếu chưa có tài khoản). «Đạt» ở đây không cho dấu «Đã xác minh» (ADR-0257 Đ4.5). «Ngưng tài khoản» ở đây chỉ cho tài khoản còn chờ hậu kiểm; ngoài đó ngưng ở Quản lý tài khoản.",
+    chuDaLoai: [],
+    maNoiBo: ["CHU_HAU_KIEM", "dk_post_review.outcome", "hauKiem", "/api/dang-ky/hau-kiem/:x/dat", "/api/dang-ky/hau-kiem/:x/bo-sung", "/api/dang-ky/hau-kiem/:x/ngung"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ4, Task 6), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Thẻ «Cần bổ sung» của đối tác",
+    giaiNghia: "Thẻ trên trang chủ (danh sách đơn) của tài khoản do máy mở khi kết luận hậu kiểm mới nhất là «Cần bổ sung»: «Tour Đảo cần bạn bổ sung thông tin», các mục còn thiếu bằng câu viết cho người đăng ký, nút «Mở Hồ sơ của tôi». Hết hiện khi đã «Đạt» hay «Ngưng tài khoản».",
+    khacVoi: "Thư báo cùng lúc chỉ mang lời báo (không tên, không số, không liên kết); các mục cụ thể chỉ hiện sau khi đăng nhập.",
+    chuDaLoai: [],
+    maNoiBo: ["CHU_THE_HAU_KIEM", "/api/dang-ky/hau-kiem/cua-toi"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ4.2, Task 6), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Thư «Cần bổ sung» của hậu kiểm",
+    giaiNghia: "Thư Nền tảng gửi tới email đăng nhập của đối tác khi người hậu kiểm chọn «Cần bổ sung»: chủ đề «Tài khoản đối tác Tour Đảo cần bổ sung thông tin»; thân chỉ nói Tour Đảo cần bổ sung và mời đăng nhập Tour Đảo Booking, mở «Hồ sơ của tôi» ở trang Tôi. Trạng thái thư (đang chờ gửi, chưa gửi được) hiện ở danh sách «Chờ hậu kiểm»; gửi lại bằng «Cần bổ sung» lần nữa.",
+    khacVoi: "Khác thư «Phiếu đăng ký Tour Đảo cần bổ sung» (phiếu chưa có tài khoản, có mã phiếu, gửi tới email liên lạc của phiếu).",
+    chuDaLoai: [],
+    maNoiBo: ["thuHauKiemBoSung", "HK_THU_CHO", "HK_THU_GUI", "HK_THU_LOI"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ4.2, Task 6), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Nhật ký hậu kiểm tài khoản",
+    giaiNghia: "Ba dòng nhật ký do người kết luận đứng tên: «Hậu kiểm tài khoản: Đạt», «Hậu kiểm tài khoản: Cần bổ sung», «Hậu kiểm tài khoản: Ngưng tài khoản». Dòng chỉ mang mã phiếu, kết luận và mã lý do — không số điện thoại, không email.",
+    khacVoi: "Khác «Nhật ký xác minh phiếu đăng ký» (phiếu chưa có tài khoản). «Ngưng tài khoản» gỡ Face ID thì có thêm dòng «Gỡ Face ID» như lô ngưng ở Quản lý tài khoản.",
+    chuDaLoai: [],
+    maNoiBo: ["registration_post_review_passed", "registration_post_review_supplement", "registration_post_review_suspended"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ4.3, Task 6), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Câu báo khi kết luận hậu kiểm",
+    giaiNghia: "Câu Nền tảng trả khi kết luận hậu kiểm không làm được: chưa đánh dấu «Đã gọi số điện thoại» mà chọn «Đạt»; tài khoản đã có kết luận cuối («Đạt» hoặc «Ngưng tài khoản»); tài khoản của phiếu không do máy mở; người khác vừa kết luận cùng lúc; tài khoản đã được giao quyền nội bộ (ngưng ở Quản lý tài khoản).",
+    khacVoi: "Khác câu báo của bước xác minh phiếu (phiếu chưa có tài khoản).",
+    chuDaLoai: [],
+    maNoiBo: ["hau_kiem_chua_goi", "hau_kiem_da_ket_luan", "hau_kiem_khong_ap_dung", "hau_kiem_da_doi", "hau_kiem_tai_khoan_noi_bo"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ4.2, Task 6), chờ chủ chọn",
+  }),
 ];
 
 /**

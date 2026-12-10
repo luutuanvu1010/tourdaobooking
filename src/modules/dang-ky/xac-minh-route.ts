@@ -14,7 +14,7 @@ import { auditStatement } from "../audit";
 import {
   accountRolesOf, cauGoTepChoNeuTruocDoi, cheSo, hoSoCaNhanKhop, hoSoTheoSoGiayTo, hoSoToChucKhop, khoTepChoSanSang, moTepChoTuKho, mucXacMinhBatBuocCaNhan, mucXacMinhBatBuocToChuc, tenLoaiGiayToToChuc,
   partySummary, tepChoDeXemCuaPhieu, timTepChoDeXem, toChucDichHopLe, trungToChucKhac, xoaKhoTepChoDaGo,
-  tenLoaiVai, cauBoGiuChoLoiMoi, hoSoTrongThungRac, loiMoiTheoId, maLoaiDoiTacDaXoa, type LoiMoiDong,
+  tenLoaiVai, cauBoGiuChoLoiMoi, hoSoTrongThungRac, loiMoiTheoId, maLoaiDoiTacDaXoa, type LoiMoiDong, hoSoCoPhieuTuKhaiCho,
 } from "../parties";
 import { getStaffAccountOfParty, taiKhoanTrongThungRac } from "../staff";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac.ts";
@@ -23,6 +23,8 @@ import {
   type BanKhaiRow, type PhieuXetRow,
 } from "./repository.ts";
 import { cauKetLuanMuc, cauXacMinhDat } from "./lo-chung.ts";
+import { MA_MAY_MO_TAI_KHOAN } from "./mo-ngay.ts";
+import { LENH_THU_HAU_KIEM, hangChoHauKiem } from "./repository.ts";
 import { kiemDat, kiemKetLuan, kiemLyDo, laMaPhieu, laMaTep, loiLoXacMinh, mucBatBuoc, mucChuaDat, mucCoDuLieu, type KetQuaMuc } from "./xac-minh.ts";
 import { TRANG_THAI_CUA_THU, docLenhThu, maLenhThu } from "./rules.ts";
 import { guiThuSauLo } from "./thu-bao.ts";
@@ -84,7 +86,33 @@ export async function xemHangCho({ env, staff }: Ctx<"staff">): Promise<Response
   // Ruling 21: phiếu còn sửa được mang vai trò ở Thùng rác ⇒ như chưa chọn vai (`loai` rỗng như phiếu «chỉ tổ chức»). Ruling 24: `chiToChuc` tính từ CỘT THÔ (vai cá nhân rỗng, có vai
   // tổ chức) — giao diện chỉ ghi «Chỉ làm cho tổ chức» khi trường này đúng; trường cộng thêm, trang cũ không đọc vẫn chạy.
   const vai = (r: { role_code: string; status: string }) => vaiPhieuChoVanPhong(r.role_code, r.status, daXoa) ?? "";
-  return json({ phieu: ds.map((r) => ({ id: r.id, trangThai: r.status, loai: vai(r), tenLoai: ten.get(vai(r)) ?? vai(r), chiToChuc: laPhieuChiToChuc(r), phienBan: r.current_version, guiLuc: r.submitted_at, thu: thuCuaDong(r) })), conNua });
+  return json({
+    phieu: ds.map((r) => ({ id: r.id, trangThai: r.status, loai: vai(r), tenLoai: ten.get(vai(r)) ?? vai(r), chiToChuc: laPhieuChiToChuc(r), phienBan: r.current_version, guiLuc: r.submitted_at, thu: thuCuaDong(r) })),
+    conNua,
+    hauKiem: await dsHauKiem(env.DB, staff, ten),
+  });
+}
+
+/**
+ * Danh sách «Chờ hậu kiểm» (ADR-0257 Đ4.1) cho MỌI người xem hàng chờ (ô registration.queue.view): tài khoản do máy mở chưa có «Đạt» / «Ngưng tài khoản» — mã phiếu, lúc mở, vai, có phiếu tự
+ * khai đang chờ (ADR-0125), kết luận «Cần bổ sung» mới nhất và thư của nó. Tên hồ sơ và lối sang hồ sơ CHỈ khi người xem giữ `party.view`. Nút kết luận do giao diện ẩn/hiện theo
+ * `registration.verify` + `party.view`; máy chủ kiểm lại ở route hậu kiểm.
+ */
+async function dsHauKiem(db: D1Database, staff: Ctx<"staff">["staff"], tenVai: Map<string, string>) {
+  const { ds, conNua } = await hangChoHauKiem(db, MA_MAY_MO_TAI_KHOAN);
+  const xemHoSo = can(staff, "party.view");
+  const tuKhai = await hoSoCoPhieuTuKhaiCho(db, ds.flatMap((r) => (r.party_id ? [r.party_id] : [])));
+  const thu = (lenh: string | null) => (lenh === LENH_THU_HAU_KIEM.CHO ? "CHO" : lenh === LENH_THU_HAU_KIEM.LOI ? "LOI" : lenh === LENH_THU_HAU_KIEM.GUI ? "GUI" : null);
+  return {
+    ds: ds.map((r) => ({
+      maPhieu: r.id, moLuc: r.mo_luc, tenVai: tenVai.get(r.role_code) ?? r.role_code, coPhieuTuKhaiCho: r.party_id !== null && tuKhai.has(r.party_id),
+      ...(xemHoSo && r.party_id ? { hoSoId: r.party_id, tenHoSo: r.ten_ho_so ?? "" } : {}),
+      canBoSung: r.ket_luan_moi === "CAN_BO_SUNG"
+        ? { luc: r.luc_moi, lyDo: (r.ly_do_moi ?? "").split(",").filter(Boolean).map((ma) => ({ ma, nhan: nhanLyDoPhieu(ma) })), thu: thu(r.thu) }
+        : null,
+    })),
+    conNua,
+  };
 }
 
 /**

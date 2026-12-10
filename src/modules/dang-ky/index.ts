@@ -12,6 +12,7 @@ import { cauHinhDangKy, xacNhanMa, xinMa } from "./xin-ma-route";
 import { CAM_DUYET, duyetPhieu, guiLaiLoiMoi, traVeXacMinh, tuChoiDuyet, xemDeDuyet } from "./duyet-route";
 import { guiLaiThu } from "./thu-bao";
 import { CAM, ketLuanMuc, moTep, tuChoiPhieu, xacMinhDat, xemHangCho, xemPhieu, xemSo, yeuCauBoSung } from "./xac-minh-route";
+import { CAM_HAU_KIEM_CUA_TOI, docPhieuHauKiem, hauKiemBoSung, hauKiemDat, hauKiemNgung, xemHauKiemCuaToi } from "./hau-kiem-route";
 
 export { cauLyDoChoNguoiDangKy } from "../../shared/dang-ky-hien-thi";
 export { chuaKichHoat, hauKiemDaKetLuan, lyDoCuaPhieu, taiKhoanChuaKichHoat } from "./repository";
@@ -149,6 +150,38 @@ export const dangKyModule: AppModule = {
     route("POST", "/api/dang-ky/phieu/:id/tra-ve-xac-minh", "accounts", async (ctx) => {
       if (!can(ctx.staff, "registration.approve")) return CAM_DUYET();
       return traVeXacMinh(ctx);
+    }),
+    // HẬU KIỂM tài khoản do máy mở (ADR-0257 Đ4.2): cổng `office`; mỗi route hỏi `registration.verify` VÀ `party.view` (Quản lý bán hàng, Toàn quyền — ADR-0219). `:id` = mã phiếu đã sinh tài
+    // khoản. Đọc phiếu (404 / 409 ngoài phạm vi hậu kiểm) TRƯỚC cổng hồ sơ / tài khoản đã xoá (410) — trigger xoa_hs_pty_post_review_mark, xoa_tk_sua là lưới. Hàm xử lý ở hau-kiem-route.ts.
+    route("POST", "/api/dang-ky/hau-kiem/:id/dat", "office", async (ctx) => {
+      if (!can(ctx.staff, "registration.verify") || !can(ctx.staff, "party.view")) return CAM();
+      const p = await docPhieuHauKiem(ctx.env.DB, ctx.params);
+      if (p instanceof Response) return p;
+      const xoa = (await ctx.chanGhiHoSoDaXoa(p.party_id)) ?? (await ctx.chanGhiTaiKhoanDaXoa(p.staff_id!));
+      if (xoa) return xoa;
+      return hauKiemDat(ctx, p);
+    }),
+    route("POST", "/api/dang-ky/hau-kiem/:id/bo-sung", "office", async (ctx) => {
+      if (!can(ctx.staff, "registration.verify") || !can(ctx.staff, "party.view")) return CAM();
+      const p = await docPhieuHauKiem(ctx.env.DB, ctx.params);
+      if (p instanceof Response) return p;
+      const xoa = (await ctx.chanGhiHoSoDaXoa(p.party_id)) ?? (await ctx.chanGhiTaiKhoanDaXoa(p.staff_id!));
+      if (xoa) return xoa;
+      return hauKiemBoSung(ctx, p);
+    }),
+    route("POST", "/api/dang-ky/hau-kiem/:id/ngung", "office", async (ctx) => {
+      if (!can(ctx.staff, "registration.verify") || !can(ctx.staff, "party.view")) return CAM();
+      const p = await docPhieuHauKiem(ctx.env.DB, ctx.params);
+      if (p instanceof Response) return p;
+      const xoa = (await ctx.chanGhiHoSoDaXoa(p.party_id)) ?? (await ctx.chanGhiTaiKhoanDaXoa(p.staff_id!));
+      if (xoa) return xoa;
+      return hauKiemNgung(ctx, p);
+    }),
+    // Thẻ «Cần bổ sung» trên trang chủ của CHÍNH đối tác (ADR-0257 Đ4.2): cổng `staff`, CÙNG ô với «Hồ sơ của tôi» mà thẻ trỏ tới (`party.self.view`, phạm vi chính mình) — chỉ đọc kết luận
+    // hậu kiểm về tài khoản của người gọi (mã lý do đổi sang câu cho người đăng ký).
+    route("GET", "/api/dang-ky/hau-kiem/cua-toi", "staff", async (ctx) => {
+      if (!can(ctx.staff, "party.self.view", { ownerId: ctx.staff.id })) return CAM_HAU_KIEM_CUA_TOI();
+      return xemHauKiemCuaToi(ctx);
     }),
     // Gửi lại thư báo chưa gửi được (ADR-0206 Đ13; rà soát cuối I-1). Cổng `staff` (như hàng chờ, ADR-0219 Đ3) + ô `registration.queue.view`; ô theo BƯỚC đã sinh thư kiểm trong thân (thu-bao.ts): xác minh ⇒ registration.verify + party.view,
     // từ chối ở bước duyệt ⇒ registration.approve.

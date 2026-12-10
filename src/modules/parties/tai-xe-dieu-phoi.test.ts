@@ -213,5 +213,7 @@ test("TC-3 parties/index.ts xuất đúng hai mươi hai hàm mới (sdtChinhCua
     "cauGacDiaDiemParties", "demVuongDiaDiemParties", "giayToNguoiTrongThungRac", "giayToToChucTrongThungRac", "maGiayToNguoiDaXoa", "maGiayToToChucDaXoa",
     // ADR-0257 (Task 3): dang-ky hỏi «có hồ sơ mang liên hệ này» (chỉ đúng / sai) và lấy câu CHƯA CHẠY đặt / gỡ dấu chờ hậu kiểm — không đọc, không ghi bảng pty_contact_point,
     // pty_post_review_mark
-    "coHoSoMangLienHe", "cauDatDauChoHauKiem", "cauGoDauChoHauKiem"].sort());
+    "coHoSoMangLienHe", "cauDatDauChoHauKiem", "cauGoDauChoHauKiem",
+    // ADR-0257 Đ4.1 (Task 6): danh sách «Chờ hậu kiểm» hiện cờ «có phiếu tự khai đang chờ» — chỉ mã hồ sơ
+    "hoSoCoPhieuTuKhaiCho"].sort());
 });

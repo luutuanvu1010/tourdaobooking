@@ -175,6 +175,7 @@ const THAM_GIA = "tham số giả của khung thử ⇒ 404 / 403 / 409 mọi gh
 export const KHONG_DOC_CAU_HINH = {
   "GET /api/catalog/dac-diem/dem-chua-khai": "chỉ một số đếm ({ soChuaKhai }) — không tên / mã dịch vụ",
   "GET /api/catalog/dem-xung-dot": "chỉ một số đếm ({ conflictCount }) — không tên / mã dịch vụ",
+  "GET /api/dang-ky/hau-kiem/cua-toi": "ADR-0257 Đ4.2: thẻ hậu kiểm của chính người gọi — câu nối phiếu (dk_registration) với kết luận hậu kiểm, chỉ trả câu lý do của danh sách đóng ({ canBoSung }) — không tên / mã vai, cấp, dịch vụ",
   "GET /api/catalog/groups": "danh sách NHÓM và số dịch vụ hiển thị của nhóm (bỏ dịch vụ đã xoá — Task 3 lần lưu 7) — không tên / mã dịch vụ",
   "GET /api/pricing/muc-rieng/:id/sua": "xem trước Sửa một gắn cấp riêng: thân chỉ cách sửa + ngày sớm nhất — không tên / mã cấp (gọi trên gắn của cấp CAP đã xoá)",
   "GET /api/pricing/muc-ta/gan/:id/sua": "xem trước Sửa một gắn vai trò ↔ cấp: thân chỉ cách sửa + ngày sớm nhất — không tên / mã cấp",

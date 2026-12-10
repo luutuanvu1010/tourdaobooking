@@ -27,8 +27,11 @@ const ENDS = /\b(endOtherSessionsStatement|endAllSessionsStatement|endAllSession
  * trị gỡ Face ID. 2026-10-16 (ADR-0074 Phần B Task 6): + Quản trị/Toàn quyền tắt bảo mật hai lớp (POST /api/staff/:id/mfa-reset, kết thúc phiên 'tat_hai_lop') = 8.
  * 2026-12-04 (ADR-0238 Phần 2 Task 3): + lô Xoá tài khoản (POST /api/staff/:id/xoa, accounts/thung-rac-route.ts — gỡ Face ID + lưới credentials_changed_at rồi
  * endAllSessionsIfSuspendedStatement trong CÙNG lô, như lô ngưng) = 9.
+ * 2026-12-10 (ADR-0257 Đ4.2, Task 6): + «Ngưng tài khoản» của hậu kiểm (POST /api/dang-ky/hau-kiem/:id/ngung, dang-ky/hau-kiem-route.ts — dùng câu ngưng sẵn có của staff + auth trong CÙNG lô:
+ * ngưng → gỡ Face ID → touchCredentialsStatement → endAllSessionsIfSuspendedStatement, khuôn lô ngưng của accounts) = 10. Chỗ mới TUÂN luật (1) (có câu kết thúc phiên trong cùng nhóm); chỉ
+ * số đếm đổi.
  */
-const SO_CHO = 9; // chưa tính lời gọi `datPinKichHoatStatements` (đếm riêng bên dưới; Task 9 dựng route kích hoạt)
+const SO_CHO = 10; // chưa tính lời gọi `datPinKichHoatStatements` (đếm riêng bên dưới; Task 9 dựng route kích hoạt)
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

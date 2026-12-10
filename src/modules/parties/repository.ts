@@ -2510,3 +2510,10 @@ export const goDauChoHauKiemStatement = (db: D1Database, v: { partyId: string; a
 /** ADR-0257 Đ5.6: hồ sơ còn dấu chờ hậu kiểm (view của chính parties — cùng view billing, orders và trigger đơn đọc). Cổng gộp hồ sơ dùng. */
 const DAU_CHO_HAU_KIEM_MO = defineSql("parties", "dau_cho_hau_kiem_mo", `SELECT 1 AS x FROM v_pty_post_review_pending WHERE party_id = ?1 LIMIT 1`);
 export const dangChoHauKiem = async (db: D1Database, partyId: string): Promise<boolean> => (await db.prepare(DAU_CHO_HAU_KIEM_MO).bind(partyId).first()) !== null;
+/** ADR-0257 Đ4.1 (ADR-0125): hồ sơ trong tập có phiếu tự khai «Hồ sơ của tôi» đang chờ xác minh — danh sách «Chờ hậu kiểm» của dang-ky hiện cờ, không nội dung phiếu. */
+const CO_PHIEU_TU_KHAI_CHO = defineSql("parties", "co_phieu_tu_khai_cho",
+  "SELECT DISTINCT party_id FROM pty_self_submission WHERE status = 'CHO_XAC_MINH' AND party_id IN (SELECT value FROM json_each(?1))");
+export async function coPhieuTuKhaiChoRow(db: D1Database, partyIds: readonly string[]): Promise<Set<string>> {
+  if (partyIds.length === 0) return new Set();
+  return new Set((await db.prepare(CO_PHIEU_TU_KHAI_CHO).bind(JSON.stringify(partyIds)).all<{ party_id: string }>()).results.map((r) => r.party_id));
+}
