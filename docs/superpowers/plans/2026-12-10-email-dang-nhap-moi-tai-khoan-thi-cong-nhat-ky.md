@@ -66,3 +66,24 @@ Hoàn nguyên xong, sáu tệp bài liên quan xanh (48/48).
 ## Nợ, lỗi nhỏ (sửa gom trước Task 9)
 
 (chưa có)
+
+## B — Task 7–8 (giao diện, tài liệu) (10/12/2026)
+
+Người thi công: trợ lý con phần B, làm trong CÙNG worktree với phần A (phán quyết điều phối: lần giao đầu vào worktree `email-dn-giao-dien-tam` bị hook cách ly worktree chặn, không lách). Không `git add`, không lưu: điều phối lưu sau khi A xong.
+
+**Phán quyết / lệch:**
+- B1 — Luật thuần ở tệp MỚI `src/shared/email-dang-nhap-hien-thi.ts` (`emailDangNhapTuO`, `dongEmailDangNhap`, `CHUA_CO_EMAIL_DANG_NHAP`), không thêm vào `dinh-danh-dang-nhap.ts`: gói Đơn hàng đo 129.639 / trần 129.643 trước khi làm và kéo `hai-lop-hien-thi.ts`; tệp mới chỉ `web/account.ts` nhập. `hai-lop-hien-thi.ts` không đụng.
+- B2 — Khối riêng `<section id="email-dang-nhap">` (trước `#mfa`), id `email-dn-*`: định danh đăng nhập khác yếu tố lớp hai (ADR-0001), để bài / kịch bản hai lớp không bắt nhầm. Không thêm CSS (chỉ lớp có sẵn: `khoi`, `khoi-dau`, `mfa-enroll`, `actions`, `alert`, `muted`, `maint-state`, `mfa-note`, `oMaSau`).
+- B3 — Câu lỗi cả hai bước = nguyên câu máy chủ (`loiGuiThu`); KHÔNG `loiHaiLop` (thay mọi 429 bằng câu lớp hai). Lỗi thì xoá ô PIN / ô mã.
+- B4 — «Gửi lại mã» (phụ) đổi thành «Quay lại» (chữ dùng chung): nút thứ hai «Gửi lại mã» cấp phụ làm `src/cap-nut.test.ts` vượt trần 25 (đỏ thật, đã thấy 26 > 25); gửi mã mới vốn phải nhập lại PIN nên về bước một là đúng luồng. Nút mở «Thêm email đăng nhập» cấp chính / «Đổi email đăng nhập» cấp phụ theo bảng động từ.
+- B5 — Dòng «Đăng nhập bằng» dựng / thay bằng `datDongDangNhapBang` từ `r.loginEmail` (cả khi trước đó chưa có dòng, cả lần đổi thứ hai trong cùng trang); `/api/auth/me` không đổi.
+- B6 — Chữ gợi ý màn Đăng nhập: «09xx xxx xxx hoặc ten@vidu.com».
+- B7 — `TEN_NHIEU_HANG` thêm «Gửi mã» loại `cho-chu` (đăng ký đối tác và email đăng nhập là hai việc khác nhau cùng tên; dòng việc của A làm bài «tên nhiều hàng» đỏ). Chủ chọn có tách tên không.
+- B8 — Nhật ký thay đổi: SỐ TẠM 3.91 (sau 3.89 trên nhánh, 3.90 đang xếp hàng); bước A.0 lúc nhập đặt lại số.
+- B9 — Tài liệu: sửa câu «chỉ tài khoản tự mở có email» ở `docs/data-dictionary.json` (+ `npm run dict`), hai mục khái niệm «Số điện thoại hoặc email», «Đăng nhập bằng», chú thích `web/account.ts`; thêm khái niệm «Email đăng nhập» (cho-chon); `docs/SYSTEM-DESIGN.md` §4 (đoạn «Email đăng nhập»), §5 (cột `login_email`, bảng `aut_login_email_code`, dòng migration 0229); `docs/kernel-18.md` dòng 1, 4, 8, 12, 14, 16. Câu về gỡ khi xoá (Đ6 a) viết theo ADR, chưa đối chiếu mã của A.
+
+**Kịch bản Chrome:** `docs/evidence/2026-12-10-email-dang-nhap/kich-ban/email-dang-nhap-smoke.mjs` (5 bước, 390 + 1280), dòng ở `docs/KICH-BAN-CHROME.md`. VIẾT, CHƯA CHẠY (route của A chưa xong lúc viết); chỉ `node --check`.
+
+**P16:** rào mới duy nhất của B là bài luật thuần `email-dang-nhap-hien-thi.test.ts`: đỏ trước (ERR_MODULE_NOT_FOUND khi chưa có tệp), xanh sau (4/4). Bài `cap-nut` đã quan sát chặn thật nút «Gửi lại mã» thứ hai (26 > 25) rồi xanh sau khi đổi sang «Quay lại».
+
+**Nợ của B:** chạy kịch bản Chrome có `AXE_JS`; người chấm giao diện chấm trang Tôi và màn Đăng nhập 390 + 1280 (Task 9).

@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0259 (chủ duyệt 10/12, câu 1 chọn a), kế hoạch 2026-12-10-email-dang-nhap-moi-tai-khoan. CÓ MIGRATION 0229 (bảng mã email đăng nhập, chỉ thêm) ⇒ cần triển khai.
+    // SỐ TẠM 3.91: soạn sau 3.89 khi bản 3 (3.90) đang xếp hàng; bước A.0 lúc nhập đặt lại số = số lớn nhất trên bản chính + 0,01.
+    version: "3.91",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Mọi tài khoản tự thêm hoặc đổi email đăng nhập ở trang Tôi: gõ email và mã PIN, rồi nhập mã 6 số gửi tới email đó." },
+      { kind: "moi", text: "Sau đó đăng nhập được bằng email này hoặc số điện thoại, cùng mã PIN như cũ." },
+      { kind: "doi", text: "Đổi email đăng nhập thì Nền tảng gửi thư báo tới email cũ." },
+      { kind: "doi", text: "Chữ gợi ý ở ô đầu màn Đăng nhập nói rõ gõ số điện thoại hoặc email." },
+    ],
+  },
+  {
     // ADR-0257 (chủ duyệt 10/12), kế hoạch 2026-12-10-dang-ky-dung-ngay-hau-kiem. CÓ MIGRATION 0228 (công tắc chính sách đăng ký, email đăng nhập, dấu chờ hậu kiểm, bảng kết luận
     // hậu kiểm, trigger câu chốt và trigger đơn) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. Số 3.89 = số lớn nhất lúc soạn (3.88) + 0,01; nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
     version: "3.89",

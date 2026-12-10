@@ -764,7 +764,7 @@
       "module": "staff",
       "kind": "table",
       "legacy": true,
-      "note": "login_email (ADR-0257 Đ6.1; migration 0228) = email đăng nhập, chữ thường đã chuẩn hoá, chép từ danh tính email đã chứng minh của phiếu đăng ký (dk_identity) — chỉ lô mở của tác nhân TU_MO_TAI_KHOAN ghi; duy nhất khi có giá trị (chỉ mục một phần staff_login_email_uq, KHÔNG lọc trạng thái: tài khoản ngưng, ở Thùng rác vẫn giữ). Khác email liên hệ của Danh bạ và email lớp hai (ADR-0001, ADR-0074). Tài khoản khác: NULL.",
+      "note": "login_email (ADR-0257 Đ6.1; migration 0228) = email đăng nhập, chữ thường đã chuẩn hoá, hai đường ghi: (1) lô mở của tác nhân TU_MO_TAI_KHOAN chép danh tính email đã chứng minh của phiếu đăng ký (dk_identity); (2) ADR-0259 — mọi tài khoản tự thêm / đổi email đăng nhập của CHÍNH MÌNH ở trang «Tôi» (POST /api/account/email-dang-nhap/gui-ma rồi /xac-nhan: mã 6 số gửi tới địa chỉ đó, aut_login_email_code), câu ghi do module staff công bố, cùng lô với dòng nhật ký. Duy nhất khi có giá trị (chỉ mục một phần staff_login_email_uq, KHÔNG lọc trạng thái: tài khoản ngưng vẫn giữ). ADR-0259 Đ6 (a): phiếu xoá dữ liệu cá nhân đã thực hiện và lệnh xoá tài khoản (đưa vào Thùng rác) đặt về NULL; khôi phục không lấy lại. Khác email liên hệ của Danh bạ và email lớp hai (ADR-0001, ADR-0074). Tài khoản chưa thêm email đăng nhập: NULL.",
       "deprecatedColumns": [
         "role",
         "full_name"
