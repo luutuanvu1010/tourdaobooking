@@ -1,6 +1,6 @@
 -- Migration 0224 — ADR-0251 Q1, Q2, Q3.2 (accepted 2026-12-09; kế hoạch bản 4 Task 2): phí đưa đón chỉ đối tác trả Công ty. Module `orders` (dấu, trigger tiền) và `billing`
 -- (loại dòng / loại phiếu, trigger sổ). Xây trên lỗ đang hở HC-5.19 và HC-4.2 — khoá `xay_tren_cho_phep_adr_0251` ở docs/quyen-hoan.json.
--- CHỈ MỞ RỘNG: một cột cho phép trống, một view, một trigger gác mới; TẠO LẠI (giữ tên) năm trigger: orders_delivered_lock (chép NGUYÊN thân 0187, thêm cột mới ở cả hai
+-- CHỈ MỞ RỘNG: một cột cho phép trống, một view, một trigger gác mới; TẠO LẠI (giữ tên) sáu trigger: orders_trash_frozen_booker (0196, chép nguyên — chỉ gỡ để câu điền qua), orders_delivered_lock (chép NGUYÊN thân 0187, thêm cột mới ở cả hai
 -- nhánh — NT-R6), orders_trash_frozen_update (0196, thêm cột mới), orders_confirm_subtotal_matches (0081, hiểu dấu), bil_posting_order_required (0112, thêm loại phiếu), bil_refund_within_held (0135, bỏ dòng phí).
 -- Dữ liệu: điền dấu 0 cho mọi đơn đã rời nháp (không đổi số nào); viết lại tổng của đơn NHÁP có dòng phí VÀ bên đặt hiện là đối tác được hưởng (đơn đã xác nhận không đổi).
 -- Tệp KHÔNG tự mở/đóng giao dịch. Không `CASE … END)` trong thân trigger. Thân trigger chỉ đọc bảng cùng module hoặc view công bố.
@@ -11,10 +11,14 @@
 -- hưởng hoa hồng (cùng vế EXISTS với BOOKER_LA_DOI_TAC của orders/repository.ts) — phí không nằm trong tổng của khách, bên đặt nợ Công ty khoản phí trên sổ (PHI_DUA_DON).
 ALTER TABLE orders ADD COLUMN transfer_fee_on_booker INTEGER CHECK (transfer_fee_on_booker IS NULL OR transfer_fee_on_booker IN (0, 1));
 
--- 2. Điền đơn cũ: mọi đơn đã rời nháp mang luật cũ. Gỡ khoá «Khách đã trả đủ» TRƯỚC (bài học 0143, 0187: khoá cũ không biết cột mới nên chặn mọi UPDATE trên đơn đã giao);
--- khoá mới dựng lại ở mục 5, vẫn trong cùng lần áp. Trigger gác (mục 4) tạo SAU câu điền (câu điền không đổi trạng thái nên trigger sẽ chặn nó). Câu điền không đổi tiền,
+-- 2. Điền đơn cũ: mọi đơn đã rời nháp mang luật cũ. Gỡ TRƯỚC ba khoá chặn câu điền (bài học 0143, 0187; khuôn 0225 mục 2): khoá «Khách đã trả đủ» (0187 — khoá cũ
+-- không biết cột mới nên chặn mọi UPDATE trên đơn đã giao) và hai khoá Thùng rác (0196 — orders_trash_frozen_booker là BEFORE UPDATE mọi cột nên chặn câu điền trên đơn
+-- ở Thùng rác; orders_trash_frozen_update chặn câu viết lại tổng ở mục 3 trên nháp ở Thùng rác). Lần áp production đầu 10/12/2026 vấp đúng chỗ này (`da_xoa`).
+-- Cả ba dựng lại ở mục 5, 5b, 5c, vẫn trong cùng lần áp. Trigger gác (mục 4) tạo SAU câu điền (câu điền không đổi trạng thái nên trigger sẽ chặn nó). Câu điền không đổi tiền,
 -- không đổi trạng thái: các trigger khác trên orders không vướng (`orders_money_update` xét giá trị MỚI, mà tiền không đổi — lập luận như 0187 mục 2).
 DROP TRIGGER orders_delivered_lock;
+DROP TRIGGER orders_trash_frozen_update;
+DROP TRIGGER orders_trash_frozen_booker;
 UPDATE orders SET transfer_fee_on_booker = 0 WHERE status <> 'draft';
 
 -- 3. Đơn NHÁP có dòng phí VÀ bên đặt hiện là đối tác được hưởng: trừ tổng dòng phí khỏi tạm tính, tổng, còn lại (ADR-0251 Q1.3). Nháp không đối tác giữ tổng gồm phí như hôm nay.
@@ -74,8 +78,7 @@ WHEN OLD.delivered_at IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'order_delivered: đơn đã tới bước Khách đã trả đủ, không sửa được'); END;
 
 -- 5b. Khoá Thùng rác phủ MỌI cột trừ hai cột của hình gộp hồ sơ (0196; bài cotLotThungRac ở src/migrations-thung-rac-don.test.ts): TẠO LẠI orders_trash_frozen_update, chép
--- NGUYÊN danh sách 0223 (bản 0196 + destination_code), thêm transfer_fee_on_booker. Thân, điều kiện, lời báo không đổi.
-DROP TRIGGER orders_trash_frozen_update;
+-- NGUYÊN danh sách 0223 (bản 0196 + destination_code), thêm transfer_fee_on_booker. Thân, điều kiện, lời báo không đổi. (Bản cũ đã gỡ ở mục 2.)
 CREATE TRIGGER orders_trash_frozen_update BEFORE UPDATE OF
     id, order_code, staff_id, status, customer_name, customer_phone, customer_email, customer_note, subtotal, discount, total,
     deposit_amount, deposit_method, remaining_amount, payment_note, created_at, confirmed_at, delivered_at, delivered_by, completed_at, completed_by,
@@ -83,6 +86,12 @@ CREATE TRIGGER orders_trash_frozen_update BEFORE UPDATE OF
     company_collects_snapshot, acting_party_id, acting_link_kind, partner_cash_only, credit_basis, destination_code, transfer_fee_on_booker
   ON orders
 WHEN EXISTS (SELECT 1 FROM v_ord_order_trash t WHERE t.order_id = OLD.id)
+BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
+
+-- 5c. Dựng lại orders_trash_frozen_booker (gỡ ở mục 2): chép NGUYÊN 0196 (bản mới nhất), không đổi.
+CREATE TRIGGER orders_trash_frozen_booker BEFORE UPDATE ON orders
+WHEN EXISTS (SELECT 1 FROM v_ord_order_trash t WHERE t.order_id = OLD.id)
+  AND NOT (NEW.booker_party_id IS NOT NULL AND NEW.booker_party_id IS NOT OLD.booker_party_id)
 BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
 
 -- 6. Khớp tạm tính LÚC xác nhận (0081 mục 3) hiểu dấu: dấu 1 ⇒ tạm tính = Σ thành tiền dòng DỊCH VỤ (phí không nằm trong tổng của khách); dấu 0 hoặc để trống ⇒ Σ MỌI dòng
