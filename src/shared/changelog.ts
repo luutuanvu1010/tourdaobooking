@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0254 (cài đặt theo điểm đến, phần ba bản 2; chủ duyệt 09/12 «Duyệt ADR-0254; cho phép xây trên HC-5.19, có ghi lý do.»). CÓ MIGRATION 0230, 0231 (soạn là 0226, 0227;
+    // đổi số lúc gộp sau 0228 và 0229 của nhánh email) ⇒ cần triển khai, có bước áp thay đổi dữ liệu. Số 3.91: bản 2 gộp SAU CÙNG (sau 3.90); nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.91",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Màn «Điểm đến» có khối «Khung giờ đón»: mỗi điểm đến đặt khung giờ đón và câu lưu ý riêng, hoặc dùng giá trị chung cho mọi điểm đến." },
+      { kind: "moi", text: "Màn «Phí đưa đón» chọn được điểm đến: mỗi điểm đến có ngày bắt đầu thu phí riêng, hoặc theo ngày chung." },
+      { kind: "doi", text: "Ảnh gửi khách mẫu đối tác in tên thương hiệu và khẩu hiệu của điểm đến của đơn." },
+      { kind: "doi", text: "Khi chỉ có một điểm đến (như hiện nay), khung giờ đón, phí đưa đón và ảnh gửi khách giữ nguyên như trước." },
+    ],
+  },
+  {
     // ADR-0250 (chủ duyệt 09/12 «Duyệt ADR-0250»), bản 3 lát A + B của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0225 (soạn là 0208; đổi số lúc gộp sau 0224)
     // ⇒ cần triển khai, bật bảo trì trước; ngay sau khi áp, gán cấp và mức «mọi dịch vụ» cho «Khách lẻ» rồi mới tắt bảo trì (runbook ở docs/HANDOFF-N1.md). Số 3.90: lúc soạn
     // đặt 3.83; các bản 3.83–3.89 vào bản chính trước nên đổi số lúc gộp (sau 3.88 phí đưa đón, 3.89 đăng ký dùng ngay — ADR-0257). Bước A.0 đặt lại số và ngày nếu nhánh khác nhập trước.
