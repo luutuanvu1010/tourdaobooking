@@ -11,7 +11,7 @@ import { isValidPin, normalizePhone } from "./phone";
 import {
   accountIdOfParty, cauChotChinhSach, cauChotDoiCongTac, cauChotQuanTriKhac, cauChotToanQuyenKhac, chenChinhSachStatement, demTaiKhoanKieuCuGiuQuyen, docDauVanChinhSach, docHangChinhSach, docHangTaiKhoanCongTac, docNguoiCapRiengQuyenXoa, DAU_VAN_NGAN_CACH_DONG, DAU_VAN_NGAN_CACH_PHAN, closeAdjustmentStatement, closePermissionStatement, countActiveAdmins, findById, findByPhone, insertAdjustmentStatement, insertPermissionStatement,
   insertStaffInactiveStatement, insertStaffStatement, labelsByIds, listAll, mfaDeadlinesRow, mfaEnrollSetRow, mfaGraceAll, mfaGraceIfNullRow, openAdjustments, parsePermissions, partiesWithAccount, partiesWithOrgLink, phonesByParty, recordLoginRow, sessionOwnersByIds, setPinActivateStatement, setPinStatement as setPinRow, taiKhoanChoXacMinhRows, touchCredentialsStatement, updateStaffStatement, upsertThanhDuoiStatement,
-  demToanQuyenConLai as demToanQuyenConLaiRow,
+  demToanQuyenConLai as demToanQuyenConLaiRow, dinhDanhDangNhapDaDungRow,
   type AdjustmentRow, type StaffRow,
 } from "./repository";
 import {
@@ -189,6 +189,12 @@ export async function accountOfParty(
 export async function listStaffAccounts(db: D1Database): Promise<StaffAccount[]> {
   return (await listAll(db)).map(toAccount);
 }
+
+/**
+ * HÀM CÔNG BỐ (ADR-0257 Đ1.2 e) cho dang-ky: `phone` (đã chuẩn hoá) đã là số đăng nhập, hoặc `email` đã là email đăng nhập, của một tài khoản nào — kể cả tài khoản ngưng, ở Thùng rác.
+ * Chỉ trả đúng / sai (không mã tài khoản). Không tự kiểm quyền.
+ */
+export const dinhDanhDangNhapDaDung = (db: D1Database, phone: string, email: string): Promise<boolean> => dinhDanhDangNhapDaDungRow(db, phone, email.trim().toLowerCase());
 
 export async function findStaffByPhone(db: D1Database, phone: string): Promise<StaffAccount | null> {
   const s = await findByPhone(db, phone);

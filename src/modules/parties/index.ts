@@ -49,6 +49,7 @@ import {
   dkDongYStatement, dkGiayToStatement, dkGioiThieuStatement, dkLienHeStatement, dkMoHoSoStatements, dkMoVaiStatement, dkNgaySinhStatement, dkSoCanCuocOHoSoKhac, dkXacMinhStatement, dkXacMinhTenStatement,
   datHoatDongLoaiDoiTacStatement, suaLoaiDoiTacStatement, hoSoMangNhan, openRoleCodesFor, themLoaiDoiTacStatement, ownerCompanyRows, relationshipEnds, renamePersonStatements, reopenRoleStatement, roleRowOf, roleTypeOf, updatePartyStatements, vaiDangMo,
   type BankAccountRow, type BankRow, type GopDocRow, type PartyListRow, type PartyRow, type ContactRow, type PersonDocFull, type PersonDocRow, type PersonDocValues, type RelationshipRow, type RoleRow,
+  coHoSoMangLienHeRow,
 } from "./repository";
 import { chanCo, keHoachGop, type CongViecGop, type GiayToGop, type HoSoGop, type KeHoachGop, type NhomVai } from "./gop";
 import { loGop } from "./gop-lo";
@@ -136,6 +137,16 @@ export async function danhMucGiayToChoDangKy(db: D1Database, homNay: string): Pr
   return (await danhMucGiayTo(db, homNay)).dm;
 }
 export { demTepChoCuaPhieu } from "./repository";
+/**
+ * HÀM CÔNG BỐ (ADR-0257 Đ1.2 f) cho dang-ky: có hồ sơ nào — kể cả ngưng, đã gộp, ở Thùng rác, liên hệ đã đóng — mang liên hệ «Số điện thoại» `so` (đã chuẩn hoá) HOẶC «Email» `email`
+ * (so chữ thường) không. CHỈ trả đúng / sai: không mã hồ sơ, không tên, không số. Không tự kiểm quyền (tác nhân hỏi ô của nó trước khi gọi).
+ */
+export const coHoSoMangLienHe = (db: D1Database, so: string, email: string): Promise<boolean> => coHoSoMangLienHeRow(db, so, email.trim().toLowerCase());
+/**
+ * CÂU CHƯA CHẠY (ADR-0257 Đ5.1): ĐẶT dấu «chờ hậu kiểm» lên hồ sơ (lô mở của tác nhân), GỠ dấu (lô «Đạt» của hậu kiểm, Task 6 — 0 dòng khi hồ sơ không còn dấu mở). Chỉ dang-ky gọi;
+ * billing, orders đọc qua view công bố `v_pty_post_review_pending`.
+ */
+export { datDauChoHauKiemStatement as cauDatDauChoHauKiem, goDauChoHauKiemStatement as cauGoDauChoHauKiem } from "./repository";
 /** Loại giấy phép THÊM mà người đăng ký chọn được ở phần tổ chức (đợt 2 Task 8): loại đang bật, trừ GPKD (đã có ô riêng). Mã, tên, có hạn hay không — không dữ liệu nào của hồ sơ. */
 export async function loaiGiayPhepThemChoDangKy(db: D1Database): Promise<{ ma: string; ten: string; coHan: boolean }[]> {
   return (await listOrgDocumentTypes(db)).filter((t) => t.active === 1 && t.code !== "GPKD").map((t) => ({ ma: t.code, ten: t.name, coHan: t.has_expiry === 1 }));

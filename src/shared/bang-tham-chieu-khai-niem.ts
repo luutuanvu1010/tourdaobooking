@@ -1753,6 +1753,25 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     trangThai: "da-chot",
     chuChon: "2026-12-09 (ADR-0251 Q1.2; chủ dự án duyệt văn bản ADR-0251, nguyên văn «ok»; không chọn riêng từng chữ)",
   }),
+  // ---- Đăng ký xong dùng ngay, hậu kiểm sau (ADR-0257, Task 3): chữ AI viết, chờ chủ chọn ----
+  KN({
+    ten: "Máy mở tài khoản",
+    giaiNghia: "Tên người làm ở trang Nhật ký cho các dòng do Nền tảng tự ghi khi mở tài khoản ngay sau lúc người đăng ký gửi phiếu (công tắc «Mở tài khoản ngay» bật): kết luận mục vai, xác minh đạt, duyệt, tạo tài khoản, kích hoạt.",
+    khacVoi: "Khác «Hệ thống (tự động)»: tên chung của các việc Nền tảng tự làm theo giờ (dọn phiếu, nhắc hạn trả sau…). Dòng do người bấm thì hiện tên người đó.",
+    chuDaLoai: [],
+    maNoiBo: ["TEN_TAC_NHAN_NHAT_KY", "audit_log.agent_code", "registration.auto_open"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (kế hoạch ADR-0257 «Chữ mới»: tên tác nhân ở Nhật ký), chờ chủ chọn",
+  }),
+  KN({
+    ten: "Câu báo khi gửi phiếu kèm mã PIN quá 30 phút",
+    giaiNghia: "Câu Nền tảng trả khi công tắc «Mở tài khoản ngay» bật, người đăng ký gửi phiếu kèm mã PIN mà đã quá 30 phút kể từ lúc nhập đúng mã email: «Đã quá 30 phút từ lúc bạn nhập mã email. Hãy xin mã mới rồi bấm gửi lại.» Phiếu chưa được gửi; xin mã mới rồi gửi lại thì mở được. Mã PIN sai dạng (không đủ 6 số, quá dễ đoán) thì báo câu của ô PIN như khi đặt PIN.",
+    khacVoi: "Khác «Lần đăng nhập để điền phiếu đã hết hạn…» (hết phiên vì lâu không thao tác): câu này chỉ có khi gửi kèm mã PIN, phiên vẫn còn.",
+    chuDaLoai: [],
+    maNoiBo: ["CAU_PHIEU.canMaMoi", "can_ma_moi", "PHUT_PHIEN_MO_NGAY"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-10 (ADR-0257 Đ1.3, Task 3), chờ chủ chọn",
+  }),
 ];
 
 /**

@@ -2,8 +2,9 @@
 // và «kích hoạt», nhận NGƯỜI LÀM là tài khoản hoặc tác nhân (`NguoiLamPhieu`). Route của người (xac-minh-route.ts, kich-hoat-route.ts) và lệnh mở ngay của tác nhân gọi CÙNG hàm, nên hai
 // đường không lệch nhau. Không đọc gì, không chạy gì; mọi điều kiện trạng thái nằm TRONG câu (câu chốt, trigger) như hôm nay. Lõi DUYỆT nằm ở gốc lắp ráp (`ctx.loDuyetDangKy`).
 // Nhật ký và lịch sử không chứa SĐT, email, số giấy tờ, PIN.
-import { maNguoiLam, nhatKyNguoiLam, type NguoiLamPhieu } from "../../shared/dang-ky-duyet.ts";
+import { maNguoiLam, nhatKyNguoiLam, type LoDuyetDangKyVao, type NguoiLamPhieu } from "../../shared/dang-ky-duyet.ts";
 import { auditStatement } from "../audit";
+import { validateContact } from "../parties";
 import {
   cauAnDanhDanhTinh, cauCanhKichHoat, cauChotKichHoat, cauKichHoatPhieu, datStatement, ketLuanMucStatement, suKienLenhStatement, suKienNguoiDangKyStatement,
 } from "./repository.ts";
@@ -71,4 +72,20 @@ export function cauKichHoat(
       detail: v.nguoi.loai === "TAI_KHOAN" ? `phiếu ${v.registrationId} · tự đặt mã PIN, kích hoạt tài khoản` : `phiếu ${v.registrationId} · mã PIN đặt trên phiếu, máy kích hoạt tài khoản`,
     }),
   ];
+}
+
+/**
+ * Liên hệ của hồ sơ mới chép từ bản khai cho lô duyệt (ADR-0207 Đ5 câu 4): số điện thoại (dạng khai, lùi về số đăng nhập), email liên lạc của danh tính, địa chỉ — qua đúng luật kiểm liên hệ
+ * của parties; giá trị không hợp lệ thì bỏ (như hôm nay). Người duyệt và tác nhân dùng CHUNG hàm này.
+ */
+export function lienHeTuBanKhai(bk: { phone_value: string | null; address_value: string | null }, loginPhone: string, email: string | null): LoDuyetDangKyVao["lienHe"] {
+  const cho: { kind: "PHONE" | "EMAIL" | "ADDRESS"; value: string }[] = [
+    { kind: "PHONE", value: bk.phone_value ?? loginPhone },
+    ...(email ? [{ kind: "EMAIL" as const, value: email }] : []),
+    ...(bk.address_value ? [{ kind: "ADDRESS" as const, value: bk.address_value }] : []),
+  ];
+  return cho.flatMap((c) => {
+    const v = validateContact({ kind: c.kind, value: c.value });
+    return v.ok ? [{ kind: c.kind, value: v.value.value, valueNormalized: v.value.valueNormalized }] : [];
+  });
 }

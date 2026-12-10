@@ -166,6 +166,13 @@ const CLOSE_PERMISSION = defineSql(
 );
 
 export const findByPhone = (db: D1Database, phone: string): Promise<StaffAuthRow | null> => db.prepare(FIND_BY_PHONE).bind(phone).first<StaffAuthRow>();
+// ADR-0257 Đ1.2 (e): số (đã chuẩn hoá) đã là số đăng nhập, hoặc email (chữ thường) đã là email đăng nhập, của BẤT KỲ tài khoản nào — kể cả ngưng, ở Thùng rác (dòng staff không bao giờ
+// bị xoá). Chỉ đúng / sai. Chỉ mục staff.phone UNIQUE và staff_login_email_uq là lưới cuối cho hai lời gọi song song.
+const DINH_DANH_DA_DUNG = defineSql("staff", "dinh_danh_dang_nhap_da_dung",
+  "SELECT (EXISTS (SELECT 1 FROM staff s WHERE s.phone = ?1) OR EXISTS (SELECT 1 FROM staff s WHERE s.login_email = ?2)) AS co");
+export async function dinhDanhDangNhapDaDungRow(db: D1Database, phone: string, email: string): Promise<boolean> {
+  return ((await db.prepare(DINH_DANH_DA_DUNG).bind(phone, email).first<{ co: number }>())?.co ?? 0) === 1;
+}
 export const findById = (db: D1Database, id: string): Promise<StaffAuthRow | null> => db.prepare(FIND_BY_ID).bind(id).first<StaffAuthRow>();
 
 export async function listAll(db: D1Database): Promise<StaffRow[]> {

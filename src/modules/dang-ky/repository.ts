@@ -29,12 +29,14 @@ export interface ChinhSachDangKyRow {
   files_per_network_hour: number;
   /** Ô Quản trị hệ thống đặt «Bắt buộc» (ADR-0255; migration 0218), mã cách nhau dấu phẩy — đọc bằng `docOBatBuoc`. */
   form_required_fields: string;
+  /** Công tắc «Mở tài khoản ngay» (ADR-0257 Đ7; migration 0228): 1 = bật. Gieo TẮT. */
+  auto_open: number;
   valid_from_at: string;
 }
 
 const CHINH_SACH = defineSql("dang-ky", "policy_current", `SELECT id, registration_open, open_role_codes, code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network,
   ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count,
-  anonymize_days, files_per_network_hour, form_required_fields, valid_from_at FROM dk_policy WHERE valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1`);
+  anonymize_days, files_per_network_hour, form_required_fields, auto_open, valid_from_at FROM dk_policy WHERE valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1`);
 
 // Đổi công tắc «Nhận đăng ký mới» và danh sách loại mở (ADR-0206 Đ9; Task 12 vòng sửa 1, I-3). dk_policy CHỈ THÊM DÒNG (trigger dk_policy_no_update / no_delete, migration 0170): chép dòng
 // đang hiệu lực, chỉ đổi hai cột `registration_open`, `open_role_codes`; mọi con số khác GIỮ NGUYÊN. Khoá lạc quan: dòng người đặt đã thấy (?4) phải còn là dòng MỚI NHẤT (không xét mốc —
@@ -764,6 +766,22 @@ const DANH_TINH_CON_EMAIL = defineSql(
 );
 export async function danhTinhConEmail(db: D1Database, registrationId: string): Promise<boolean> {
   return (await db.prepare(DANH_TINH_CON_EMAIL).bind(registrationId).first<{ co: number }>()) !== null;
+}
+
+// ---- MỞ TÀI KHOẢN NGAY (ADR-0257 Đ1.2; Task 3): hai lần đọc riêng của lệnh mở — danh tính của cookie và «phần tổ chức ở mọi phiên bản» ----
+// Danh tính email của CHÍNH cookie, chưa ẩn danh (dấu ẩn danh = email liên lạc rỗng — trigger dk_identity_shape): email đã chứng minh (`subject`, chữ thường — sẽ là email đăng nhập) và email liên lạc (sẽ là liên hệ của hồ sơ). Hai email khác nhau ⇒
+// lệnh mở không mở (đọc ở mo-ngay.ts).
+const DANH_TINH_MO_NGAY = defineSql(
+  "dang-ky",
+  "identity_for_auto_open",
+  "SELECT subject, contact_email, is_open FROM dk_identity WHERE id = ?1 AND registration_id = ?2 AND provider = 'EMAIL' AND contact_email IS NOT NULL",
+);
+export const danhTinhMoNgay = (db: D1Database, identityId: string, registrationId: string): Promise<{ subject: string; contact_email: string | null; is_open: number } | null> =>
+  db.prepare(DANH_TINH_MO_NGAY).bind(identityId, registrationId).first<{ subject: string; contact_email: string | null; is_open: number }>();
+// «Có phần tổ chức» theo MỌI phiên bản bản khai (CÙNG định nghĩa với vế dk_decision_agent_org của câu chốt 0228 — sổ thi công, phán quyết 2 của Task 0–1).
+const CO_PHAN_TO_CHUC = defineSql("dang-ky", "submission_org_any_version", "SELECT EXISTS (SELECT 1 FROM dk_submission_org o WHERE o.registration_id = ?1) AS co");
+export async function coPhanToChucMoiPhienBan(db: D1Database, registrationId: string): Promise<boolean> {
+  return ((await db.prepare(CO_PHAN_TO_CHUC).bind(registrationId).first<{ co: number }>())?.co ?? 0) === 1;
 }
 
 // ---- KÍCH HOẠT: người được duyệt tự đặt PIN (ADR-0207 Đ7; đợt 1 Task 9) ----

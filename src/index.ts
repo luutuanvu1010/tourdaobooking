@@ -178,10 +178,10 @@ async function loDuyetDangKy(db: D1Database, v: LoDuyetDangKyVao): Promise<LoDuy
   const partyId = v.hoSo.kieu === "MOI" ? crypto.randomUUID() : v.hoSo.partyId;
   const docId = v.giayTo ? crypto.randomUUID() : null;
   const tk = vaiRieng === null
-    ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: "Người làm cho tổ chức, đăng ký đợt 2" }, nguoi, v.at)
+    ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: "Người làm cho tổ chức, đăng ký đợt 2", loginEmail: v.loginEmail ?? null }, nguoi, v.at)
     : v.laLoaiDoiTac
-      ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: `Vai người dùng do Kế toán thêm: ${v.roleLabel}`.slice(0, 200) }, nguoi, v.at)
-      : await createAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, roles: [vaiRieng as RoleCode] }, nguoi, v.at);
+      ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: `Vai người dùng do Kế toán thêm: ${v.roleLabel}`.slice(0, 200), loginEmail: v.loginEmail ?? null }, nguoi, v.at)
+      : await createAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, roles: [vaiRieng as RoleCode], loginEmail: v.loginEmail ?? null }, nguoi, v.at);
   type MucXacMinh = { id: string; targetKind: "ATTRIBUTE" | "PERSON_DOCUMENT"; targetId: string | null; attributeCode: string | null };
   const mucXacMinh = v.mucDat.flatMap((m): MucXacMinh[] => {
     if (m.loai === "ATTRIBUTE") return m.ma === "NGAY_SINH" && !v.birthDate ? [] : [{ id: crypto.randomUUID(), targetKind: "ATTRIBUTE" as const, targetId: null, attributeCode: m.ma }];

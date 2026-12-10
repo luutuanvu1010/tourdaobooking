@@ -2485,3 +2485,25 @@ export async function demToChucCuaTap(db: D1Database, tap: readonly string[]): P
 }
 export const cauGacToChucCuaTap = (db: D1Database, tap: readonly string[]): D1PreparedStatement[] =>
   [db.prepare(GAC_LOI_MOI_DANG_GIU).bind(JSON.stringify(tap)), db.prepare(GAC_YEU_CAU_CHUYEN_MO).bind(JSON.stringify(tap))];
+
+// ---- ADR-0257 Đ1.2 (f), Đ5.1 (Task 3): «có hồ sơ mang liên hệ này» và dấu «chờ hậu kiểm» ----
+// Liên hệ trùng: MỌI dòng `pty_contact_point` — kể cả hồ sơ ngưng, đã gộp, ở Thùng rác, liên hệ đã đóng, hồ sơ tổ chức (không lọc gì: đọc chặt hơn chữ ADR, lệch thì phiếu về đường
+// văn phòng — an toàn). ?1 = số đã chuẩn hoá (`normalizePhone`), ?2 = email chữ thường. Chỉ trả đúng / sai, không mã hồ sơ, không số.
+const LIEN_HE_TRUNG = defineSql("parties", "co_ho_so_mang_lien_he",
+  `SELECT (EXISTS (SELECT 1 FROM pty_contact_point c WHERE c.contact_kind_code = 'PHONE' AND c.value_normalized = ?1)
+        OR EXISTS (SELECT 1 FROM pty_contact_point c WHERE c.contact_kind_code = 'EMAIL' AND c.value_normalized = ?2)) AS co`);
+export async function coHoSoMangLienHeRow(db: D1Database, so: string, email: string): Promise<boolean> {
+  return ((await db.prepare(LIEN_HE_TRUNG).bind(so, email).first<{ co: number }>())?.co ?? 0) === 1;
+}
+// Dấu chờ hậu kiểm (bảng chỉ-thêm pty_post_review_mark, migration 0228): ĐẶT = một dòng SET (chỉ mục một-SET-mỗi-hồ-sơ là lưới); GỠ = một dòng CLEAR trỏ dòng SET còn mở của chính hồ
+// sơ (tra trong câu) — không có dấu đang mở ⇒ 0 dòng (người gọi đọc `changes`). `created_by` là chữ: mã tác nhân hoặc id tài khoản (ADR-0003, không khoá ngoại).
+const DAT_DAU_CHO_HAU_KIEM = defineSql("parties", "dau_cho_hau_kiem_dat",
+  `INSERT INTO pty_post_review_mark (id, party_id, kind, clears_id, created_at, created_by, updated_at, updated_by) VALUES (?1, ?2, 'SET', NULL, ?3, ?4, ?3, ?4)`);
+const GO_DAU_CHO_HAU_KIEM = defineSql("parties", "dau_cho_hau_kiem_go",
+  `INSERT INTO pty_post_review_mark (id, party_id, kind, clears_id, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, s.party_id, 'CLEAR', s.id, ?3, ?4, ?3, ?4 FROM pty_post_review_mark s
+   WHERE s.party_id = ?2 AND s.kind = 'SET' AND NOT EXISTS (SELECT 1 FROM pty_post_review_mark c WHERE c.kind = 'CLEAR' AND c.clears_id = s.id)`);
+export const datDauChoHauKiemStatement = (db: D1Database, v: { partyId: string; at: string; by: string }): D1PreparedStatement =>
+  db.prepare(DAT_DAU_CHO_HAU_KIEM).bind(crypto.randomUUID(), v.partyId, v.at, v.by);
+export const goDauChoHauKiemStatement = (db: D1Database, v: { partyId: string; at: string; by: string }): D1PreparedStatement =>
+  db.prepare(GO_DAU_CHO_HAU_KIEM).bind(crypto.randomUUID(), v.partyId, v.at, v.by);

@@ -53,6 +53,8 @@ export interface LoDuyetDangKyVao {
   referrerPartyId: string | null;
   /** Hạn đặt PIN (ISO UTC) = lúc duyệt + `dk_policy.activation_days`. */
   deadlineAt: string;
+  /** Email đăng nhập (ADR-0257 Đ6.1): CHỈ lô mở của tác nhân truyền (email đã chứng minh của danh tính, chữ thường) — ghi ngay ở câu tạo tài khoản, trước câu phiếu ĐÃ DUYỆT. Vắng = không. */
+  loginEmail?: string;
   /** Phần tổ chức của bản khai (ADR-0212 Đ6; đợt 2 Task 7). Vắng = phiếu không có phần tổ chức. */
   toChuc?: LoDuyetToChucVao;
   /**

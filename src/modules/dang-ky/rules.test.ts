@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { TRANG_THAI, chuanHoaEmail, chuyenHopLe, daKetThuc, dsLoaiMo, mucChuaDapUng, sinhMaEmail, type TrangThai } from "./rules.ts";
+import { PHUT_PHIEN_MO_NGAY, TRANG_THAI, cheEmail, cheSoDienThoai, chuanHoaEmail, chuyenHopLe, daKetThuc, dsLoaiMo, mucChuaDapUng, quaHanPhienMoNgay, sinhMaEmail, type TrangThai } from "./rules.ts";
 
 const HOP_LE = new Set([
   "DANG_DIEN>CHO_XAC_MINH", "CHO_XAC_MINH>CAN_BO_SUNG", "CHO_XAC_MINH>CHO_DUYET", "CAN_BO_SUNG>CHO_XAC_MINH", "CHO_DUYET>DA_DUYET", "CHO_DUYET>CHO_XAC_MINH", // «Trả về xác minh» (ADR-0207 Đ5)
@@ -69,4 +69,18 @@ test("mucChuaDapUng: mục đã biết theo dữ kiện; mục LẠ luôn chưa 
   // ADR-0212 Đ4: ROLE đạt khi có vai cá nhân HOẶC vai của tổ chức.
   assert.deepEqual(mucChuaDapUng(["ROLE"], { ...du, loaiHopLe: false, loaiToChucHopLe: true }), []);
   assert.deepEqual(mucChuaDapUng(["ROLE", "MUC_LA", "toString", "constructor"], du), ["MUC_LA", "toString", "constructor"]);
+});
+
+test("ADR-0257 Đ1.2 d: mốc 30 phút của lệnh mở ngay — đúng 30 phút vẫn được, quá một mili giây là quá; che số và email đăng nhập ở thân trả về", () => {
+  const t0 = Date.parse("2026-12-10T00:00:00.000Z");
+  assert.equal(PHUT_PHIEN_MO_NGAY, 30);
+  assert.equal(quaHanPhienMoNgay(t0, t0 + 30 * 60_000), false);
+  assert.equal(quaHanPhienMoNgay(t0, t0 + 30 * 60_000 + 1), true);
+  assert.equal(quaHanPhienMoNgay(t0, t0), false);
+  assert.equal(cheSoDienThoai("0912345678"), "091•••••78");
+  assert.equal(cheSoDienThoai("123"), "•••");
+  assert.equal(cheEmail("nguoi.dang.ky@example.com"), "ng•••@example.com");
+  assert.equal(cheEmail("ab@x.vn"), "a•••@x.vn");
+  assert.equal(cheEmail("khong-co-a-cong"), "•••");
+  for (const che of [cheSoDienThoai("0912345678"), cheEmail("nguoi.dang.ky@example.com")]) assert.equal(/345|dang/.test(che), false, che);
 });

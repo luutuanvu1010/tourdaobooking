@@ -25,6 +25,7 @@ import {
 import { maLenhThu } from "./rules.ts";
 import { kiemVaiKhiDuyet, vaiChonKhiDuyet, vaiChonToChucKhiDuyet, vaiPhieuChoVanPhong } from "./vai.ts";
 import { lienKetLoDuyet, MOI_TRUONG_MO, phanCuaVai, vaiCaNhanRongDuoc } from "../../shared/dang-ky-vai.ts";
+import { lienHeTuBanKhai } from "./lo-chung.ts";
 import { guiThuSauLo } from "./thu-bao.ts";
 import { kiemDuyet, kiemLyDoDuyet, kiemTraVe, laMaPhieu, loiDungLoDuyet, loiLoDuyet } from "./xac-minh.ts";
 import { dsMuc, kiemHoSoDich, kiemNguoiGioiThieu, loiMoiCuaPhieu, loiMoiDangGiuCuaPhieu, moiNhat, mucPhaiDat, tachMuc } from "./xac-minh-route.ts";
@@ -207,16 +208,7 @@ export async function duyetPhieu(
   const at = new Date().toISOString();
   const deadlineAt = await hanKichHoat(env.DB, at);
   if (!deadlineAt) return error(503, "registration_policy_missing", "Chưa có chính sách đăng ký. Hãy báo quản trị viên.");
-  const email = await emailLienLacCuaPhieu(env.DB, p.id);
-  const cho: { kind: "PHONE" | "EMAIL" | "ADDRESS"; value: string }[] = [
-    { kind: "PHONE", value: bk.phone_value ?? loginPhone },
-    ...(email ? [{ kind: "EMAIL" as const, value: email }] : []),
-    ...(bk.address_value ? [{ kind: "ADDRESS" as const, value: bk.address_value }] : []),
-  ];
-  const lienHe: LoDuyetDangKyVao["lienHe"] = cho.flatMap((c) => {
-    const v = validateContact({ kind: c.kind, value: c.value });
-    return v.ok ? [{ kind: c.kind, value: v.value.value, valueNormalized: v.value.valueNormalized }] : [];
-  });
+  const lienHe = lienHeTuBanKhai(bk, loginPhone, await emailLienLacCuaPhieu(env.DB, p.id)); // lõi dùng chung với lệnh mở ngay (lo-chung.ts)
   const datMa = new Set((await ketLuanMoiNhat(env.DB, p.id, version)).filter((r) => r.result === "DAT").map((r) => r.item_code));
   const mucDat: LoDuyetDangKyVao["mucDat"] = [
     // CHỈ mục cá nhân (điều phối PF5): mục tổ chức đã đạt đi vào `toChuc.mucDat` của hồ sơ tổ chức, không bao giờ thành dòng xác minh của hồ sơ người.
