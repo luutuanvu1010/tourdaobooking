@@ -183,6 +183,7 @@ export const MIEN_GHI_CAU_HINH = {
 export const CHUA_GAN_CONG_CAU_HINH = {};
 
 export const KHONG_CHAM_CAU_HINH = {
+  "POST /api/dang-ky/noi-dung-gioi-thieu": NOI_BO, // ADR-0262: chữ quảng cáo của trang /dang-ky (bảng dk_intro_content) — không nhận, không chọn mã cấu hình bán hàng nào
   "POST /api/locations/:id/khoi-phuc": XOA_VAN_HANH,
   "POST /api/locations/:id/xoa": XOA_VAN_HANH,
   "POST /api/parties/:id/documents/:did/khoi-phuc": XOA_VAN_HANH,

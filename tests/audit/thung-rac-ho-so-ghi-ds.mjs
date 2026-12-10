@@ -351,6 +351,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/catalog/so-ho-tro": CAI_DAT,
   "POST /api/catalog/sync": CAI_DAT,
   "POST /api/dang-ky/chinh-sach": CAI_DAT,
+  "POST /api/dang-ky/noi-dung-gioi-thieu": CAI_DAT, // ADR-0262: chữ trang giới thiệu, không hồ sơ / tài khoản nào
   "POST /api/dispatch/han-muc-tu-choi/chinh-sach": CAI_DAT,
   "POST /api/kenh-thu-doi-tac": CAI_DAT,
   "POST /api/location-zones": CAI_DAT,
