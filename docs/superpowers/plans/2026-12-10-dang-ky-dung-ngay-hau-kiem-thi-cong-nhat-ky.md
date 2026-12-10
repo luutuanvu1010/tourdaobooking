@@ -1,0 +1,63 @@
+# Nhật ký thi công — ADR-0257 «đăng ký xong dùng ngay, Tour Đảo hậu kiểm sau»
+
+- Kế hoạch: `docs/superpowers/plans/2026-12-10-dang-ky-dung-ngay-hau-kiem-ke-hoach.md`. ADR: `docs/adr/ADR-0257-dang-ky-dung-ngay-hau-kiem.md` (accepted 10/12/2026). Đặc tả: `docs/superpowers/specs/2026-12-10-dang-ky-dung-ngay-hau-kiem.md`. Trang ghép, đề xuất Hiến chương: `docs/superpowers/specs/2026-12-10-dang-ky-dung-ngay-hau-kiem/`.
+- Worktree `.claude/worktrees/hungry-mendeleev-eb4eec`, nhánh `claude/hungry-mendeleev-eb4eec`, gốc thi công `3bef97741`. Sổ này là hồ sơ có ngày: ghi phán quyết, lệch kế hoạch, nợ và kết quả từng task; không sửa lại cho khớp về sau.
+
+## Phán quyết của phiên điều phối (10/12/2026, trước lần giao D1)
+
+1. Gom mười task thành bảy lần giao: D1 = Task 0 + 1, D2 = Task 2 + 3, D3 = Task 4, D4 = Task 5 + 6, D5 = Task 7, D6 = Task 8; Task 9 do điều phối tự làm (lời chủ «gộp việc, 6–8 lần giao»).
+2. Người rà từng task (chỉ đọc) chạy nền, không chặn lần giao sau; lỗi Critical / Important chuyển vào lần giao kế hoặc vòng sửa; lỗi Minor ghi sổ này, sửa gom trước Task 9.
+3. Người kiểm độc lập (`nguoi-kiem-doc-lap`) chỉ ở Task 9, làm đúng sáu phép sửa cố ý của kế hoạch.
+4. Số migration dự kiến **0228** (bản chính tới 0224; nhánh chưa gộp `diem-den-ban-2` tới 0227, `mot-loai-khach-ban-3` có 0225); người thi công kiểm lại lúc viết.
+5. `npm test`, e2e, đo khung đủ bộ chỉ chạy MỘT lần ở Task 9; giữa chừng chỉ `node --test` tệp liên quan và `npm run typecheck`.
+6. **Trigger đơn viết MỚI, tên mới.** Migration 0225 của nhánh chưa gộp `mot-loai-khach-ban-3` dựng lại `orders_delivered_lock`, `orders_trash_frozen_update`, `orders_trash_frozen_booker` và có câu điền `UPDATE orders SET booker_partner_snapshot`; `diem-den-ban-2` (0226, 0227) không chạm trigger `orders` hay `dk_*`. Để không va thứ tự gộp, lưới cơ sở dữ liệu của Đ5.4 là trigger MỚI (BEFORE INSERT và BEFORE UPDATE OF cột trạng thái, `booker_party_id`, cột kiểu trả), KHÔNG dựng lại trigger cũ nào của `orders`, danh sách cột KHÔNG gồm `booker_partner_snapshot`. Đúng nghĩa ADR (lưới gắn cả trạng thái lẫn bên đặt); lệch chữ «dựng lại» của ADR — chủ bác được (đổi thành dựng lại sau khi 0225 vào bản chính).
+7. `dk_decision_guard`: không nhánh nào khác chạm ⇒ dựng lại từ bản mới nhất (0221) như kế hoạch.
+8. Giữ chỗ (số 0228, bảng, module) đã ghi ở tờ ghi chú chung của nhóm phiên (`thi-cong-adr-0257-giu-cho.md`).
+
+## Task 0 — chuẩn bị, kiểm kê (10/12/2026, bản `3bef97741`)
+
+**Gộp bản chính:** điều phối đã gộp `claude/dang-ky-dung-ngay-85aac6` (tiến thẳng tới `11298eacc`) và bản chính ⇒ `3bef97741`, đã `npm ci`.
+
+**Số migration.** `ls migrations` tới `0224_phi_don_ben_dat_tra.sql`. Mọi nhánh cục bộ và nhánh xa (`git ls-tree --name-only <nhánh> migrations/`): lớn nhất `0227_ngay_thu_phi_don_theo_diem_den.sql` (`claude/diem-den-ban-2-55356f`), kế đó `0225_don_co_doi_tac.sql` (`claude/mot-loai-khach-ban-3-9ab134`), còn lại ≤ 0224. Không tờ ghi chú nào giữ 0228 trở lên ngoài giữ chỗ của chính phiên này ⇒ **0228** đúng.
+
+**Bảng tên thật (trước Task 1).**
+
+| Thứ | Tên thật, nơi ở |
+|---|---|
+| Câu chốt | `dk_decision_guard` BEFORE INSERT ON `dk_decision`; bản mới nhất `migrations/0221_so_gpkd_chon_duoc_bat_buoc.sql` = chép nguyên 0174 (vế `dk_decision_state`, `_version`, `_no_match`, `_no_org_match`, `_not_verified`, `_same_person` (chỉ khi `super_admin_flag = 0`), `dk_activation_state`, `_done`, `_late`). Thông báo được máy chủ dịch ở `loiLoDuyet` (`src/modules/dang-ky/xac-minh.ts`) theo tiền tố. |
+| Chính sách đăng ký | `dk_policy`, chỉ-thêm; dòng hiệu lực = `valid_from_at` lớn nhất ≤ lúc xét (câu máy chủ `policy_current` ở `src/modules/dang-ky/repository.ts`, tham số ISO giờ UTC). Câu đổi công tắc `policy_switch_insert` (cùng tệp) chép từng cột của dòng đang hiệu lực. |
+| Phiếu | `dk_registration`: `match_kind` ('NEW' / 'EXISTING'), `verified_by`, `verified_version`, `current_version`, `org_role_code`, `org_match_kind`, `invite_id` (mã mời, 0176). Phần tổ chức: bảng `dk_submission_org` (mỗi phiên bản một dòng). Danh tính email: `dk_identity.subject` (chữ thường). |
+| «Trả lúc check-in» | Bảng chỉ-thêm `ord_checkin_payment` (0187: `order_id`, `enabled`, `valid_from_at`; dòng hiệu lực = `valid_from_at` lớn nhất); view `v_ord_tra_luc_checkin`. Trigger: `ord_checkin_payment_draft_only` (BEFORE INSERT — chỉ khi đơn còn nháp), `ord_checkin_payment_no_update`, `_no_delete`; `orders_checkin_payment_prepaid` (0187) và `orders_checkin_service_allowed` (0194) đều BEFORE UPDATE OF `status` ON `orders`, chỉ vế nháp → xác nhận; `bil_receipt_checkin_cash_only` (billing). |
+| Cột quyết trả sau | `orders.payment_term` ('PREPAID' / 'CREDIT'; khoá sau nháp bởi `orders_payment_term_locked`); `orders.credit_basis` ('LIMIT' theo hạn mức / 'SERVICE' theo dịch vụ, chụp MỘT lần ở câu chụp hạn trả của lô xác nhận — `orders_credit_basis_guard`); `credit_due_at`, `credit_grace_until`, `credit_due_date`. Đơn «Trả lúc check-in» vẫn `payment_term = 'PREPAID'`. |
+| Bên đặt | `orders.booker_party_id` (tham chiếu logic tới hồ sơ). Trigger cùng khuôn đọc view của `parties`: `xoa_hs_sua_orders` đọc `v_pty_party_trash` (cạnh `orders → parties` có sẵn ở `ALLOWED_EDGES`). |
+| Tác nhân | `MA_TAC_NHAN` (`src/shared/permissions.ts`): `DONG_BO_DANH_MUC`, `NHAC_HAN_TRA_SAU`, `DON_ANH_VE`, `DON_PHIEU_DANG_KY`, `SOAT_TIEN_HANG_NGAY`; quyền ở `QUYEN_TAC_NHAN`; bài `src/tac-nhan-tu-dong.test.ts`. |
+| Đường có bí mật | `BI_MAT` (`src/shared/lan-gui-bi-mat.ts`) hôm nay không có route `dang-ky`; `/api/dang-ky/phieu/gui` đang nằm trong `KHONG_VE` (route ghi công khai, cùng tệp) — Task 3 xét quan hệ hai danh sách. |
+| Bất biến | `R-DK-1` … `R-DK-8` đã dùng (`scripts/audit-checks.mjs`, `src/audit-invariants.test.ts`) ⇒ **`R-DK-9` trống**, dùng cho Đ5.5. |
+
+**Mọi đường làm một đơn thành trả sau hoặc bật «Trả lúc check-in»** (Task 4 phủ từng dòng; mọi câu `UPDATE orders` trong mã máy chủ đã quét, chỉ module `orders` ghi bảng này):
+
+| # | Đường (route) | Hàm, tệp | Ghi gì |
+|---|---|---|---|
+| 1 | `POST /api/orders` (lập) | `createOrder` (`src/modules/orders/repository.ts`, câu `INSERT INTO orders` luôn `status = 'draft'`); cổng `congTraSauKhiLuu` (`tra-sau-cong.ts`), `traLucCheckinHopLe` (`src/shared/tra-luc-checkin.ts`) gọi ở `src/modules/orders/index.ts` | `payment_term` của nháp; dòng `ord_checkin_payment` (`checkinInsert`, `chang-hanh-khach-repo.ts`) |
+| 2 | `PUT /api/orders/:id` (lưu nháp) | `updateDraftOrder` (`repository.ts`, câu sửa `WHERE status = 'draft'`); cùng hai cổng trên ở `index.ts` | `payment_term`; dòng `ord_checkin_payment` (`checkinInsertIfDraft`) |
+| 3 | `POST /api/orders/:id/status` (xác nhận) | `kiemCongXacNhan` (`xac-nhan-chung.ts`) → `traSauChoXacNhan` (`tra-sau-cong.ts`) → `soanXacNhan` (`repository.ts`): câu `order_confirm` (`chang-hanh-khach-repo.ts`, nháp → xác nhận) rồi câu chụp hạn trả + `credit_basis` (`tra-sau-cong.ts`) | đơn trả sau hoặc «Trả lúc check-in» thành đã xác nhận |
+| 4 | `POST /api/orders/:id/gui-don` (Đối tác gửi đơn) | như #3, ở `src/modules/orders/xac-nhan-route.ts` | như #3 |
+| 5 | `POST /api/orders/:id/quyet-dinh` (xét duyệt yêu cầu xác nhận) | như #3, ở `xac-nhan-route.ts` | như #3 |
+| 6 | `POST /api/orders/:id/money-edit` (văn phòng) và `POST /api/orders/:id/handler-money-edit` (người phụ trách, module `dispatch`) | `soanSuaSoKhach` → `congSuaTangTraSau` (`tra-sau-cong.ts`), `editMoneyAsHandler` (`orders/index.ts`) | tăng nợ của đơn trả sau đã xác nhận (không đổi hình thức) |
+| 7 | `PUT /api/orders/:id/booker` (đổi bên đặt, nháp lẫn đã xác nhận) | `congDoiBenDatTraSau` (`tra-sau-cong.ts`) → `changeBooker` (`repository.ts`, câu `UPDATE orders SET … booker_party_id = …`) | đơn trả sau / «Trả lúc check-in» đổi sang bên đặt khác |
+| 8 | `POST /api/parties/:id/merge` (gộp hồ sơ, module `parties`) | kiểm ở `parties/index.ts` (qua `ctx.gopHoSo`), lô `gop-lo.ts`; câu `doi_nguoi_dat_gop` (`src/modules/orders/nguoi-dat-gop-repo.ts`, gốc lắp ráp tiêm `ctx.gopHoSo.cauDoiDon`) đổi `booker_party_id` của mọi đơn nháp VÀ đã xác nhận chưa giao | đơn trả sau / «Trả lúc check-in» đã xác nhận đổi bên đặt |
+| 9 | Bảng `ord_checkin_payment` sau xác nhận | — | **không sống**: `ord_checkin_payment_draft_only` (0187) chặn mọi câu chèn khi đơn đã rời nháp |
+
+Đường KHÔNG đổi hình thức trả hay bên đặt (đã soát): huỷ (`huy-don-repo.ts`), giao / hoàn tất (`hoan-tat-repo.ts`), chạm mốc (`order_touch*`), chụp bù (`thuong-mai-repo.ts`), sửa hạn trả (`chang-hanh-khach-repo.ts`, câu dời hạn — chỉ đơn đã là trả sau), người mời bán hàng (`xac-nhan-repo.ts`, chỉ nháp).
+
+**Cột người làm có khoá ngoại tới tài khoản** trong các câu của lô duyệt (`loDuyetDangKy`, `src/index.ts`): quét `PRAGMA foreign_key_list` mọi bảng `pty_*`, `prc_*`, `stf_*`, `staff`, `audit_log`, `dk_*` ⇒ chỉ **`audit_log.staff_id`** (nhật ký của tác nhân ghi rỗng, mang `agent_code` — ADR-0186 Đ4) và `stf_permission.staff_id` (chính tài khoản mới, không phải người làm). Bảng `staff` không có cột người làm. Mọi cột `created_by`, `updated_by`, `voided_by` của `pty_*`, `prc_*`, `stf_permission` là chữ không khoá ngoại; không trigger nào của các bảng trong lô duyệt phiếu cá nhân đối chiếu cột người làm với `staff` (các trigger có đối chiếu chỉ ở `vc_*`, `bil_debt_line`, `pty_org_transfer_request`, `ord_member_submit`, `stf_staff_trash` — ngoài lô).
+
+**Hiến chương 5.29.** Đoạn «Đang có» của `DE-XUAT-HIEN-CHUONG.md` mục 1 khớp nguyên chữ `docs/ARCHITECTURE.md` hiện tại (không lệch). Áp mục 1 (một đoạn chèn trong cùng đoạn văn của điều 5.29, ngay trước câu «Cửa công khai nào thêm sau…»; «, ADR-0257» vào câu Nguồn) và thêm một vế vào dòng Trạng thái đầu tệp (ngày, lời duyệt nguyên văn). Mục 2, 3 (bảng thi hành) để Task 8 — dòng Trạng thái ghi rõ «chưa áp».
+
+## Phán quyết của người thi công (Task 0–1)
+
+1. **Không trigger trên `ord_checkin_payment`** (đường #9 không sống sau xác nhận). Lưới «Trả lúc check-in» nằm ở trigger đơn mới, vế trạng thái (nháp → xác nhận) và vế bên đặt.
+2. **Định nghĩa «có phần tổ chức hoặc mã mời»** (MỘT định nghĩa cho câu chốt và cho kiểm ở máy chủ Task 3): phiếu có dòng `dk_submission_org` (mọi phiên bản) HOẶC `dk_registration.invite_id`, `org_role_code`, `org_match_kind` khác NULL. Chặt hơn chữ ADR (thêm `org_role_code`, `org_match_kind`); lệch thì về đường văn phòng (an toàn).
+3. **Câu chốt đọc công tắc ở dòng chính sách hiệu lực tại mốc `max(NEW.decided_at, giờ CSDL lúc chạy)`.** Đọc theo giờ lúc chạy để «tắt công tắc chặn cả lời gọi đang chạy» (ADR mục Hoàn tác) đúng; lấy max với `decided_at` để bài kiểm tất định (dòng chính sách và mốc quyết ở năm 2990). Không có dòng hiệu lực ⇒ coi là tắt (`IS NOT 1`).
+4. **Thêm một vế siết ngoài chữ ADR:** quyết định của tác nhân không được mang cờ Toàn quyền (`super_admin_flag = 1` là đường miễn thứ hai của vế «cùng người»).
+5. **Mỗi vế mới một tiền tố thông báo riêng** (`dk_decision_agent_switch`, `_org`, `_match`, `_version`, `_verifier`, `_only`, `_flag`) để bài kiểm khẳng định đúng vế. `loiLoDuyet` hôm nay không dịch các tiền tố này (lỗi lạ ⇒ 500) — Task 3 xử lý trong lô mở (lô hỏng ⇒ phiếu đứng `CHỜ XÁC MINH`, trả thân thường).
