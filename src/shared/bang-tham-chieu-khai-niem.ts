@@ -759,6 +759,15 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     chuChon: "AI viết 2026-11-15 (đợt 1 Task 12), chờ chủ chọn tên",
   }),
   KN({
+    ten: "Nội dung trang giới thiệu",
+    giaiNghia: "Mười bốn ô chữ và con số ở đầu trang đăng ký đối tác (/dang-ky) mà Quản trị hệ thống tự sửa ở trang Phiếu đăng ký đối tác, không cần phát hành: tiêu đề hai phần quanh mức chiết khấu, đoạn mô tả, ba điểm nổi, mức chiết khấu tối đa, bốn ô số. Các ô này nằm ngoài luật từ ngữ; máy chỉ kiểm độ dài, ô trống, số điện thoại và email. Phần còn lại của trang vẫn ở trong mã.",
+    khacVoi: "Khác hồ sơ công ty ở Danh bạ (tên, mã số thuế, hotline hiện ở chân trang và nút gọi).",
+    chuDaLoai: [],
+    maNoiBo: ["dk_intro_content", "noiDungGioiThieu", "/api/dang-ky/noi-dung-gioi-thieu", "registration_intro_set"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-10 (ADR-0262): chủ chọn tên khối ở câu 3 («Duyệt hướng 2 theo ba khuyến nghị»); nhãn từng ô do AI viết",
+  }),
+  KN({
     ten: "Nhận đăng ký mới",
     giaiNghia: "Công tắc của Quản trị hệ thống ở trang Phiếu đăng ký đối tác (Bật, Tắt) cùng danh sách vai người dùng được đăng ký. Tắt: không ai mở được phiếu đăng ký mới, trang /dang-ky nói «Tour Đảo tạm ngừng nhận đăng ký mới.»; phiếu đã có vẫn đi tiếp. Lời giải thích, câu báo của khối do AI viết.",
     khacVoi: "Khác chế độ bảo trì (chặn mọi lệnh của người đăng ký).",

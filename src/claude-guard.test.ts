@@ -51,6 +51,10 @@ const MUST_DENY = [
   "node scripts/len-demo.mjs",
   "CI=1 npm run len-demo",
   "./scripts/len-demo.mjs",
+  // ADR-0261: bộ theo dõi nền ghi bản ghi kết luận kiểm và chạy lại lượt kiểm trên GitHub — chỉ lệnh nhập của chủ khởi chạy, AI không tự chạy.
+  "npm run theo-doi-kiem -- aaaa bbbb",
+  "node scripts/theo-doi-kiem.mjs aaaa",
+  "./scripts/theo-doi-kiem.mjs aaaa",
   "pnpm len-chinh-thuc",
   "node scripts/len-chinh-thuc.mjs x",
   "node ./scripts/lam-moi-dev.mjs",

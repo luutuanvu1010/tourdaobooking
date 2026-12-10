@@ -7,6 +7,7 @@
 import type { CompanyDto } from "../src/shared/contracts.ts";
 import type { DongOTep } from "../src/shared/dang-ky-o-tep.ts";
 import { GIOI_THIEU as G, cauGiayTo, lienHeTuHotline, theDanhChoAi, type LienHe } from "../src/shared/trang-gioi-thieu-noi-dung.ts";
+import { ghepGioiThieu, type NoiDungGioiThieu } from "../src/shared/noi-dung-gioi-thieu.ts";
 import { byId, h, replaceChildren, type Child } from "./dom.ts";
 import { veHinh, type Shape } from "./icons.ts";
 import { khoi, luoi } from "./khung.ts";
@@ -36,6 +37,8 @@ const hinh = (ten: string, co = 24): SVGSVGElement => veHinh(HINH[ten] ?? HINH.t
 const oHinh = (ten: string, noiBat = false): HTMLElement => h("span", { class: "gt-o-hinh", "data-noi-bat": noiBat }, hinh(ten));
 
 export interface NguonGioiThieu {
+  /** Mười bốn ô «Nội dung trang giới thiệu» (ADR-0262) từ `/api/dang-ky/cau-hinh`: tiêu đề, mô tả, điểm nổi, mức chiết khấu, bốn ô số. Phần còn lại của trang ở GIOI_THIEU. */
+  noiDung: NoiDungGioiThieu;
   /** Loại đang mở ở cài đặt đăng ký (`/api/dang-ky/cau-hinh`): thẻ «Dành cho ai» đúng các loại này. */
   loaiMo: readonly { ma: string; ten: string; phan: string }[];
   phanToChucMo: boolean;
@@ -81,21 +84,22 @@ function dungTrang(nguon: NguonGioiThieu): Dung {
 
   // ---- Lời mời cạnh thẻ đăng ký ----
   const anhNen = h("img", { class: "gt-anh-nen", alt: "", src: G.anh.dauTrangNho, srcset: `${G.anh.dauTrangNho} 800w, ${G.anh.dauTrangLon} 1500w`, sizes: "100vw", fetchpriority: "high", width: 1500, height: 1000 }) as HTMLImageElement;
-  const [td0, td1, td2] = G.moDau.tieuDe;
+  const nd = ghepGioiThieu(nguon.noiDung); // ADR-0262: mức chiết khấu ghép vào tiêu đề, ô số thứ ba và thẻ chiết khấu từ MỘT ô
+  const [td0, td1, td2] = nd.tieuDe;
   replaceChildren(byId("gt-loi-moi"),
     nhan(G.moDau.nhan),
     h("h1", { class: "gt-tieu-de" }, td0, h("em", null, td1), td2),
-    h("p", { class: "gt-dan" }, G.moDau.moTa),
-    h("ul", { class: "gt-tich" }, ...G.moDau.diem.map((d) => h("li", null, hinh("tich", 20), d))));
+    h("p", { class: "gt-dan" }, nd.moTa),
+    nd.diem.length ? h("ul", { class: "gt-tich" }, ...nd.diem.map((d) => h("li", null, hinh("tich", 20), d))) : null);
 
   // ---- Thân trang ----
   const conSo = dai("gt-so", null,
     khoi({ thuoc: { class: "gt-bang-so" } },
-      h("div", { class: "gt-so-luoi" }, ...G.conSo.map((c) => h("div", { class: "gt-so-o" }, h("strong", { class: "gt-so-so" }, c.so), h("span", { class: "gt-so-chu" }, c.chu)))),
+      h("div", { class: "gt-so-luoi" }, ...nd.conSo.map((c) => h("div", { class: "gt-so-o" }, h("strong", { class: "gt-so-so" }, c.so), h("span", { class: "gt-so-chu" }, c.chu)))),
       h("p", { class: "gt-doi-tac-lon" }, h("span", { class: "gt-doi-tac-dan" }, G.doiTacLon.dan), ...G.doiTacLon.ten.map((t) => h("span", { class: "gt-ten-hang" }, t)))));
 
   const quyenLoi = dai("gt-quyen-loi", null, daiDau(G.quyenLoi.nhan, G.quyenLoi.tieuDe, G.quyenLoi.moTa),
-    luoi({ "data-can": "deu" }, ...G.quyenLoi.the.map((t) => theCoBan(oHinh(t.hinh, t.noiBat), t.ten, t.moTa, { "data-cot": "3", "data-noi-bat": t.noiBat }))));
+    luoi({ "data-can": "deu" }, ...G.quyenLoi.the.map((t) => theCoBan(oHinh(t.hinh, t.noiBat), t.ten, "moTa" in t ? t.moTa : nd.moTaTheChietKhau, { "data-cot": "3", "data-noi-bat": t.noiBat }))));
 
   const nenTang = dai("gt-nen-tang", "phu", daiDau(G.nenTang.nhan, G.nenTang.tieuDe, G.nenTang.moTa),
     h("div", { class: "gt-nen-tang-luoi" },
