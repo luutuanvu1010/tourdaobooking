@@ -20,7 +20,7 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` bằng `!` theo hướng 
 - Thời gian: day-len 7 phút 40 giây; trien-khai 0 phút 51 giây; TỔNG 8 phút 31 giây
 - **3.93 lên cùng lượt này:** 3.93 (ADR-0262, migration `0232`) đã nhập bản chính nhưng chưa từng triển khai riêng; nó lên production lần đầu cùng 3.94.
 - **Công tắc «Quyền xoá» cho vai Nhân sự đang TẮT** (migration `0234` gieo tắt); chủ chưa bật. Muốn Nhân sự xoá được thì Quản trị hệ thống bật ở Quản lý tài khoản.
-- **Địa chỉ kho đã đổi:** GitHub báo kho đã chuyển sang `Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking`; địa chỉ `origin` trên máy vẫn là địa chỉ cũ (GitHub đang tự chuyển tiếp). Chưa đổi `origin` trên máy.
+- **Địa chỉ kho đã đổi:** GitHub báo kho đã chuyển sang `Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking`. Chủ xác nhận tự chuyển kho; `origin` trên máy đã đổi sang địa chỉ mới (11/12).
 - **Chưa kiểm:** chưa ai bấm thử «Sửa», «Xoá», khôi phục phiếu hay «Thoát phiếu này» trên bản chạy thật; chưa thử trên iPhone thật.
 - **Hoàn tác:** phát hành lại bản trước; `0232`, `0234` chỉ thêm bảng, view và khoá (trigger), không sửa dòng có sẵn, nên mã cũ vẫn chạy.
 
