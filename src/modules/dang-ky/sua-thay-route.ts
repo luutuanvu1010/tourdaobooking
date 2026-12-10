@@ -38,13 +38,17 @@ const trong = (x: unknown): boolean => x === undefined || x === null || (typeof 
  * thân không có trường nào của nhóm đó ⇒ chép nguyên nhóm từ bản trước. Số chỉ đi trong máy chủ, không trả ra ngoài, không vào nhật ký.
  */
 export function giuSoCu(
-  body: Record<string, unknown>, so: { document_number: string; document_type_code: string | null } | null, tc: BanKhaiToChucRow | null, nhomToChuc: string,
+  body: Record<string, unknown>, so: { document_number: string; document_type_code: string | null } | null, tc: BanKhaiToChucRow | null, nhomToChuc: string, hangCu: string | null = null,
 ): Record<string, unknown> {
   const ra: Record<string, unknown> = { ...body };
   const g = laVat(body.giayTo) ? { ...body.giayTo } : null;
-  if (so && (g === null || trong(g.number))) {
-    ra.giayTo = { ...(g ?? {}), typeCode: (g?.typeCode as string | undefined) ?? so.document_type_code, number: so.document_number };
+  // Đổi LOẠI giấy tờ thì số cũ không còn đúng: không giữ (người kiểm phần A, Thấp) — thân thiếu số sẽ vấp luật kiểm như người đăng ký.
+  const cungLoai = !g || trong(g.typeCode) || g.typeCode === so?.document_type_code;
+  if (so && cungLoai && (g === null || trong(g.number))) {
+    ra.giayTo = { ...(g ?? {}), typeCode: (g?.typeCode as string | undefined) || so.document_type_code, number: so.document_number };
   }
+  // Hạng giấy phép lái xe không có ô ở màn sửa thay: thân không gửi thì giữ hạng của bản trước (không mất lặng lẽ).
+  if (hangCu && laVat(ra.giayTo) && trong((ra.giayTo as Record<string, unknown>).classCode) && cungLoai) ra.giayTo = { ...(ra.giayTo as Record<string, unknown>), classCode: hangCu };
   if (tc && laVat(body[nhomToChuc])) {
     const t: Record<string, unknown> = { ...(body[nhomToChuc] as Record<string, unknown>) };
     if (trong(t.maSoThue) && tc.tax_code) t.maSoThue = tc.tax_code;
@@ -74,6 +78,7 @@ export function oDaDoi(cu: BanKhaiRow, moi: BanKhaiMoi, tcCu: BanKhaiToChucRow |
   if (khac(cu.issued_date, moi.issuedDate)) doi.push(nhan("giayTo.issuedDate"));
   if (khac(cu.issued_place, moi.issuedPlace)) doi.push(nhan("giayTo.issuedPlace"));
   if (khac(cu.expiry_date, moi.expiryDate)) doi.push(nhan("giayTo.expiryDate"));
+  if (khac(cu.license_class_code, moi.licenseClass)) doi.push("Hạng giấy phép lái xe");
   if (khac(cu.referrer_text, moi.referrer)) doi.push(nhan("nguoiGioiThieu"));
   if (tcCu && tcMoi) {
     const cap: [unknown, unknown, string][] = [
@@ -112,7 +117,7 @@ export async function suaThay(ctx: Ctx<"office">): Promise<Response> {
     banKhaiXet(env.DB, p.id, p.current_version), banKhaiToChucDayDu(env.DB, p.id, p.current_version), chinhSachHienHanh(env.DB, new Date().toISOString()), soDayDuCuaBanKhai(env.DB, p.id, p.current_version),
   ]);
   if (!cu || !chinhSach) return error(409, "registration_version_changed", CAU_SUA_THAY.vuaDoi);
-  const body = giuSoCu(than, soCu, tcCu, NHOM_TO_CHUC);
+  const body = giuSoCu(than, soCu, tcCu, NHOM_TO_CHUC, cu.license_class_code);
   const coToChuc = tcCu !== null;
   const coThanToChuc = body[NHOM_TO_CHUC] !== undefined && body[NHOM_TO_CHUC] !== null;
   if (coThanToChuc && !coToChuc) return error(400, "invalid_input", CAU_SUA_THAY.khongThemToChuc);

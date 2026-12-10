@@ -119,3 +119,15 @@ test("ô số căn cước để trống = giữ số cũ (màn không bao giờ
   const [nk] = w.q("SELECT detail FROM audit_log WHERE action = 'registration_edited_by_office'");
   assert.ok(nk.detail.includes("Nơi cấp") && !nk.detail.includes("Số căn cước"), nk.detail);
 });
+
+test("thân mang trường không sửa thay được (đồng ý chính sách, mã vào tổ chức, trường lạ) ⇒ 400; thêm phần tổ chức cho phiếu không có ⇒ 400; đổi loại giấy tờ mà để trống số ⇒ không giữ số cũ (400)", async () => {
+  const w = setup();
+  const id = phieu(w);
+  for (const [ten, them] of [["chinhSachPhienBan", { chinhSachPhienBan: 1 }], ["maVaoToChuc", { maVaoToChuc: "ABC123" }], ["trường lạ", { soTaiKhoan: "1" }], ["phần tổ chức", { toChuc: { tenToChuc: "Công ty Thử" } }]] as const) {
+    assert.equal((await suaThay(w, XM, id, than(them as Record<string, unknown>))).status, 400, ten);
+  }
+  const doiLoai = await suaThay(w, XM, id, than({ giayTo: { typeCode: "HO_CHIEU", number: "", issuedDate: "2021-01-02" } }));
+  assert.equal(doiLoai.status, 400, doiLoai.text);
+  assert.equal(n(w, "SELECT count(*) n FROM dk_submission WHERE registration_id = ?", id), 1);
+});
+
