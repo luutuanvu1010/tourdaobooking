@@ -51,6 +51,7 @@ import { DAU_CHAN_QUYEN_XOA, loaiChanQuyenXoa, tinhDoiCongTac, type TaiKhoanCong
 import { GOC_QUYEN_XOA_THU_TU, effectivePermissions, type ChinhSachQuyenXoa, type GocQuyenXoa } from "../../shared/roles";
 import { cauConNoTraSau } from "../../shared/tra-sau";
 import { thungRacTaiKhoanRoutes } from "./thung-rac-route";
+import { datPinQuenPinRoute, guiMaQuenPinRoute } from "./quen-ma-pin-route";
 
 const isUniqueViolation = (e: unknown) => e instanceof Error && /UNIQUE constraint failed: staff\.phone/.test(e.message);
 // A-1: trùng khoá passkey là một ràng buộc UNIQUE KHÁC (aut_passkey.credential_id) — isUniqueViolation ở trên KHÔNG khớp, nên phải kiểm riêng.
@@ -379,6 +380,13 @@ export const accountsModule: AppModule = {
   routes: [
     // ADR-0238 Phần 2 (Task 3): «Thùng rác», «Xoá», «Khôi phục» tài khoản (cùng hồ sơ gắn kèm) — ĐẦU mảng, trước mọi route `/api/staff/:id…` (thung-rac-route.ts).
     ...thungRacTaiKhoanRoutes({ haiLopSauDoiQuyen, loiChotQuyenXoa }),
+    // ADR-0263: «Quên mã PIN» — hai route CÔNG KHAI (thân ở quen-ma-pin-route.ts); lô đặt PIN có dòng nhật ký nên ở accounts. Không cấp phiên, không vé (mục miễn congKhai).
+    route("POST", "/api/auth/quen-pin/gui-ma", "public", async (ctx) => {
+      return guiMaQuenPinRoute(ctx);
+    }),
+    route("POST", "/api/auth/quen-pin/dat-pin", "public", async (ctx) => {
+      return datPinQuenPinRoute(ctx);
+    }),
     // ---- Đổi PIN của chính mình -------------------------------------------------
     route("POST", "/api/account/change-pin", "staff", async ({ request, env, staff, sessionId, dongBangTin }) => {
       if (!sessionId) return NO_SESSION();

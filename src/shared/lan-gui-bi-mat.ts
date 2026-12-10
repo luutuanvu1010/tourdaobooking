@@ -27,6 +27,7 @@ export const BI_MAT: readonly MauRoute[] = [
   "/api/parties/xac-minh/:pid/xem-so", // ADR-0125 (lát H-4): THÂN RỖNG, số đủ nằm ở PHẢN HỒI (không phải thân gửi đi) — giữ dòng vì kế hoạch đòi; không bài nào canh dòng này (dựa vào kỷ luật, vòng sửa 1 m-1)
   "/api/to-chuc/loi-moi/nhan", // ADR-0213 Đ7.4 (Task 15 vòng sửa 1, I2): thân có mã vào tổ chức 8 ký tự (ít khả năng, băm SHA-256 của thân dò ngược được)
   "/api/dang-ky/phieu/gui", // ADR-0257 Đ7: thân mang mã PIN khi công tắc «Mở tài khoản ngay» bật. Route công khai nên cũng ở KHONG_VE (không vé) — dòng này là khai báo, máy khách không lưu gì
+  "/api/auth/quen-pin/dat-pin", // ADR-0263 rào nới (1): thân mang mã PIN mới và mã email. Route công khai nên cũng ở KHONG_VE — dòng này là khai báo, máy khách không lưu gì
 ].map((path): MauRoute => ({ method: "POST", path }));
 
 // Mọi route ghi công khai hôm nay đều là POST — liệt kê ĐƯỜNG DẪN rồi dựng mẫu (gói trang nào cũng nhúng danh sách này: viết gọn để gói Đơn hàng không vượt
@@ -43,6 +44,9 @@ export const KHONG_VE: readonly MauRoute[] = [
   "/api/auth/mfa/email", // gửi mã email ở bước hai (ADR-0074 đ4, Phần C): công khai, cookie chờ "verify" — không vé, không lưu gì
   // ADR-0206 Đ6, ADR-0208 Đ2: người đăng ký chưa có tài khoản — công khai, cookie đăng ký; thân có email, mã, ảnh giấy tờ, số giấy tờ (gửi) — không vé, không lưu gì. Viết chung tiền tố cho gọn gói trang.
   ...["ma", "xac-nhan", "phieu", "phieu/tep", "phieu/gui", "phieu/rut", "phieu/dat-pin"].map((d) => `/api/dang-ky/${d}`),
+  // ADR-0263: «Quên mã PIN» — người chưa đăng nhập; thân có email, mã, PIN mới — không vé, không lưu gì.
+  "/api/auth/quen-pin/gui-ma",
+  "/api/auth/quen-pin/dat-pin",
 ].map((path): MauRoute => ({ method: path.endsWith("/phieu") ? "PUT" : "POST", path })); // «…/phieu» là lưu nháp (PUT, cùng đường với GET); còn lại POST
 
 /** Đường dẫn thật (có thể kèm `?query`) có khớp MẪU route không — `:x` khớp đúng một đoạn không rỗng. */

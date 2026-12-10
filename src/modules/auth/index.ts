@@ -1,9 +1,11 @@
 // Module auth — phiên đăng nhập (cookie ký HMAC) + chống dò PIN + Cloudflare Turnstile ở đăng nhập (./turnstile.ts). Route: /api/auth/*.
 // Kiểm quyền từng route KHÔNG nằm ở đây: router (src/shared/router.ts) dùng `currentStaff` do gốc lắp ráp truyền vào.
-import { getMaintenanceState, maintenanceBlock, supportPhoneOf, toStatus, type MaintenanceState } from "../maintenance";
+import { getMaintenanceState, maintenanceBlock, maintenanceResponse, supportPhoneOf, toStatus, type MaintenanceState } from "../maintenance";
+import { chanNguoiKhongTaiKhoan } from "../../shared/maintenance";
+import { guiMaQuenPin as guiMaQuenPinLoi, kiemMaQuenPin as kiemMaQuenPinLoi, type KetQuaGuiMaQuenPin, type KetQuaKiemMaQuenPin, type TimTaiKhoan } from "./quen-ma-pin";
 import { ownerCompany } from "../parties";
 import {
-  accountRoleCodesOf, authenticate, chinhSachXoaKhiDongVai, emailDangNhapCuaTaiKhoan, findStaffByLogin, getActiveStaff, isValidPin, mfaDeadlinesOf, mfaEnrollWindowStatement, recordLogin, type StaffProfile,
+  accountRoleCodesOf, authenticate, chinhSachXoaKhiDongVai, emailDangNhapCuaTaiKhoan, findStaffByLogin, getActiveStaff, isValidPin, mfaDeadlinesOf, mfaEnrollWindowStatement, recordLogin, taiKhoanTrongThungRac, type StaffProfile,
 } from "../staff";
 import { APP_VERSION } from "../../shared/app-info";
 import type {
@@ -71,6 +73,23 @@ export {
   chuanHoaEmailMoi, guiMaEmailDangNhap, guiThuBaoDoiEmailDangNhap, kiemMaEmailDangNhap, type KetQuaGuiMaEmailDangNhap, type KetQuaKiemMaEmailDangNhap,
 } from "./email-dang-nhap";
 import type { KetQuaGuiMaEmailDangNhap, KetQuaKiemMaEmailDangNhap } from "./email-dang-nhap";
+// ADR-0263 Đ1, Đ2 (cho hai route công khai `/api/auth/quen-pin/*` của accounts — accounts ghi nhật ký, auth không import audit): phát mã / kiểm-tiêu mã «Quên mã PIN». Tài khoản tra
+// qua hàm công bố của staff (email đăng nhập, quyền, trạng thái) và Thùng rác; luật Đ1 là `duDieuKienQuenPin` (thuần, có bài).
+export { thuMaQuenPin, type KetQuaGuiMaQuenPin, type KetQuaKiemMaQuenPin } from "./quen-ma-pin";
+const timTaiKhoanQuenPin = (db: D1Database): TimTaiKhoan => async (email) => {
+  if (!email.includes("@")) return null; // CHỈ email đăng nhập: findStaffByLogin tra theo số khi không có «@» — số điện thoại không bao giờ là địa chỉ nhận mã
+  const t = await findStaffByLogin(db, email);
+  return t ? { id: t.id, phone: t.phone, active: t.active, permissions: t.permissions, trongThungRac: await taiKhoanTrongThungRac(db, t.id) } : null;
+};
+export const guiMaQuenPin = (env: Env, exec: ExecutionContext, email: string, ip: string, nowMs?: number): Promise<KetQuaGuiMaQuenPin> =>
+  guiMaQuenPinLoi(env, exec, timTaiKhoanQuenPin(env.DB), email, ip, nowMs);
+export const kiemMaQuenPin = (env: Env, email: string, ma: unknown, ip: string, nowMs?: number): Promise<KetQuaKiemMaQuenPin> =>
+  kiemMaQuenPinLoi(env, timTaiKhoanQuenPin(env.DB), email, ma, ip, nowMs);
+/** Cổng bảo trì của người CHƯA có tài khoản (ADR-0263 Đ2.4; hàm chung `chanNguoiKhongTaiKhoan`): route công khai của module không tới được `maintenance` gọi qua đây. */
+export async function chanBaoTriCongKhai(db: D1Database): Promise<Response | null> {
+  const s = await getMaintenanceState(db);
+  return chanNguoiKhongTaiKhoan(s) ? maintenanceResponse(s) : null;
+}
 // Kế hoạch Task 6: danh sách Quản lý tài khoản (ai đã bật, ai đang bị khoá bước hai) và nút "Mở khoá" gỡ cả khoá bước hai.
 export { lockedMfaStaffIds, factorKindsByStaff };
 export { PASSKEY_ERRORS, checkPasskeyAssertion, clearChallengeCookie, issuePasskeyChallenge, limitChallenge, passkeyRp, readPasskeyChallenge };

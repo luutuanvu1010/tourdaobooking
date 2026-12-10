@@ -174,7 +174,10 @@ const CHO_PHEP_NHAT_KY = new Set(["web/help.ts"]);
 // Nới 129.643 → 129.695 (+52, ADR-0259 Task 4, 10/12/2026): hai route email đăng nhập tự phục vụ vào `BI_MAT` của `lan-gui-bi-mat.ts` (thân mang PIN, mã, email — siết); tệp đó nằm
 // trong gói Đơn hàng. Rào nới (2) của ADR-0259 mục Hệ quả, tối đa +120 byte; chủ duyệt nguyên văn «cho nới ba rào theo mục Hệ quả». Đo thật 129.695 (bỏ riêng thay đổi BI_MAT thì
 // gói về ≤ 129.643). Trần = đúng số đo.
-const TRAN_ORDERS = 129_695;
+// Nới 129.695 → 129.781 (+86, ADR-0263, 10/12/2026): hai route «Quên mã PIN» vào `KHONG_VE` và route đặt PIN vào `BI_MAT` của `lan-gui-bi-mat.ts` (tệp nằm trong gói Đơn hàng) — chỉ
+// dữ liệu đường dẫn, không mã giao diện. Rào nới (2) của ADR-0263 mục Hệ quả, tối đa +120 byte; chủ duyệt nguyên văn «cho nới ba rào theo mục Hệ quả». Đo thật 129.781 (trước khi khai
+// ba dòng: 129.695). Trần = đúng số đo.
+const TRAN_ORDERS = 129_781;
 
 function dung(trang: string) {
   const r = buildSync({

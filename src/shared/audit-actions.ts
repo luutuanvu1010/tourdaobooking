@@ -251,6 +251,7 @@ export const AUDIT_ACTIONS = {
   passkey_added: { label: "Bật đăng nhập Face ID", group: "staff" },
   passkey_removed: { label: "Gỡ đăng nhập Face ID", group: "staff" },
   pin_set_by_passkey: { label: "Đặt PIN mới bằng Face ID", group: "staff" },
+  pin_reset_by_email: { label: "Đặt lại mã PIN qua email", group: "staff" }, // ADR-0263 Đ4: chính chủ, qua mã gửi tới email đăng nhập; không chi tiết (không email, không mã). Nhãn chờ chủ chọn.
   login_unlocked: { label: "Mở khoá đăng nhập", group: "staff" },
   staff_synced: { label: "Đồng bộ nhân viên từ Sheet", group: "staff" },
   permission_changed: { label: "Đổi quyền tài khoản", group: "staff" },

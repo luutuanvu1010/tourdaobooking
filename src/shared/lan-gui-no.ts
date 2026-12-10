@@ -41,6 +41,17 @@ export const NGOAI_VE: readonly MucNgoaiVe[] = [
     lyDo:
       "Bước xác nhận email đăng nhập (ADR-0259 Đ2.2 cách (b)): đặt chỗ lượt thử (login_attempt, khoá email-dn:<id>), tiêu hoặc đếm sai mã của aut_login_email_code, xoá bộ đếm — ghi TRƯỚC lô chính (ghi staff.login_email + nhật ký) và phải ghi cả khi lệnh bị từ chối hay lô chính hỏng (409 trùng email): đếm lần sai, chống dùng lại mã. Cùng lý do với kiemMaBatEmail.",
   },
+  // ADR-0263 mục Hệ quả, rào nới (3) — chủ dự án duyệt nguyên văn «cho nới ba rào theo mục Hệ quả» (câu duyệt ADR-0263, 10/12/2026). Đúng hai hàm, khuôn guiMaEmailDangNhap / kiemMaEmailDangNhap.
+  {
+    noi: "src/modules/auth/quen-ma-pin.ts#guiMaQuenPin",
+    lyDo:
+      "Bước gửi mã «Quên mã PIN» (ADR-0263 Đ2.1, Đ2.3): bộ đếm theo địa chỉ và theo địa chỉ mạng (login_attempt, khoá quen-pin-nhan:<băm>, quen-pin-ip:<băm>) đặt chỗ cho MỌI ca và lô [huỷ mã đang mở → chèn mã mới] của aut_pin_reset_code ghi TRƯỚC khi hẹn gửi thư (Hiến chương 5.16). Route công khai, không có lô ghi mang vé; đếm phải ghi cả khi email không có tài khoản (cùng số bước).",
+  },
+  {
+    noi: "src/modules/auth/quen-ma-pin.ts#kiemMaQuenPin",
+    lyDo:
+      "Bước đặt PIN «Quên mã PIN» (ADR-0263 Đ2.2): đặt chỗ lượt thử theo địa chỉ mạng (login_attempt, khoá quen-pin-ip:<băm>), tiêu hoặc đếm sai mã của aut_pin_reset_code — ghi TRƯỚC lô chính của route (đặt PIN, kết thúc phiên, thu hồi máy tin, gỡ khoá, nhật ký) và phải ghi cả khi lô chính hỏng: đếm lần sai, chống dùng lại mã.",
+  },
   {
     noi: "src/modules/auth/index.ts#kiemMaBatEmail",
     lyDo:
