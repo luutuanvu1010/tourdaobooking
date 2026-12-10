@@ -246,7 +246,7 @@ export async function duyetPhieu(
   let lo;
   try {
     lo = await loDuyetDangKy({
-      registrationId: p.id, version, approverId: staff.id, at, today: vnToday(new Date(at)), co, roleCode, laLoaiDoiTac,
+      registrationId: p.id, version, nguoiDuyet: { loai: "TAI_KHOAN", id: staff.id }, at, today: vnToday(new Date(at)), co, roleCode, laLoaiDoiTac,
       roleLabel: roleCode === null ? "không có vai trò riêng (người làm cho tổ chức)" : laLoaiDoiTac ? ((await tenLoaiVai(env.DB)).get(roleCode) ?? roleCode) : ((await tenVaiTaiKhoan(env.DB))[roleCode as RoleCode] ?? roleCode),
       hoSo: dich ? { kieu: "CO_SAN", partyId: dich } : { kieu: "MOI" },
       ten: { family: bk.family_name, middle: bk.middle_name, given: bk.given_name }, gender: bk.gender, birthDate: bk.birth_date, loginPhone, lienHe,

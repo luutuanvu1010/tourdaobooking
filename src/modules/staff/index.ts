@@ -232,7 +232,8 @@ export async function createAccountStatements(
  */
 export async function createAccountOnPartyStatements(
   db: D1Database,
-  input: { partyId: string; phone: string; roles: readonly RoleCode[] },
+  /** `loginEmail` tuỳ chọn (ADR-0257 Đ6.1): chỉ lô mở của tác nhân truyền — email đăng nhập ghi NGAY ở câu tạo tài khoản. */
+  input: { partyId: string; phone: string; roles: readonly RoleCode[]; loginEmail?: string | null },
   actorId: string,
   at: string,
 ): Promise<{ id: string; statements: D1PreparedStatement[]; permissions: PermissionCode[] }> {
@@ -246,7 +247,7 @@ export async function createAccountOnPartyStatements(
     id,
     permissions,
     statements: [
-      insertStaffInactiveStatement(db, { id, phone: input.phone, pinHash: await hashPin(generatePin()), createdAt: at, partyId: input.partyId }),
+      insertStaffInactiveStatement(db, { id, phone: input.phone, pinHash: await hashPin(generatePin()), createdAt: at, partyId: input.partyId, loginEmail: input.loginEmail ?? null }),
       ...permissions.map((code) => insertPermissionStatement(db, id, code, actorId, at, false)),
     ],
   };
@@ -260,7 +261,8 @@ export async function createAccountOnPartyStatements(
  */
 export async function createPartnerAccountOnPartyStatements(
   db: D1Database,
-  input: { partyId: string; phone: string; reason: string },
+  /** `loginEmail` tuỳ chọn (ADR-0257 Đ6.1) như `createAccountOnPartyStatements`. */
+  input: { partyId: string; phone: string; reason: string; loginEmail?: string | null },
   actorId: string,
   at: string,
 ): Promise<{ id: string; statements: D1PreparedStatement[] }> {
@@ -268,7 +270,7 @@ export async function createPartnerAccountOnPartyStatements(
   return {
     id,
     statements: [
-      insertStaffInactiveStatement(db, { id, phone: input.phone, pinHash: await hashPin(generatePin()), createdAt: at, partyId: input.partyId }),
+      insertStaffInactiveStatement(db, { id, phone: input.phone, pinHash: await hashPin(generatePin()), createdAt: at, partyId: input.partyId, loginEmail: input.loginEmail ?? null }),
       insertPermissionStatement(db, id, "PARTNER", actorId, at, false),
       insertAdjustmentStatement(db, { staffId: id, code: "PARTNER", direction: "ADD", reason: input.reason, at, actorId, guarded: false }),
     ],

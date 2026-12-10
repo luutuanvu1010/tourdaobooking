@@ -84,7 +84,7 @@ const INSERT_STAFF = defineSql(
 const INSERT_STAFF_INACTIVE = defineSql(
   "staff",
   "insert_inactive",
-  `INSERT INTO staff (id, full_name, phone, pin_hash, role, active, created_at, party_id) VALUES (?1, '', ?2, ?3, 'sales', 0, ?4, ?5)`,
+  `INSERT INTO staff (id, full_name, phone, pin_hash, role, active, created_at, party_id, login_email) VALUES (?1, '', ?2, ?3, 'sales', 0, ?4, ?5, ?6)`,
 );
 // Kích hoạt (ADR-0207 Đ6): đặt PIN + bật + đẩy credentials_changed_at. `active = 0` trong WHERE: lệnh lặp / tài khoản đã bật KHÔNG bị ghi đè PIN.
 const SET_PIN_ACTIVATE = defineSql(
@@ -180,9 +180,10 @@ export const insertStaffStatement = (
   db: D1Database, v: { id: string; phone: string; pinHash: string; createdAt: string; partyId: string; mfaGraceUntil: string | null },
 ): D1PreparedStatement => db.prepare(INSERT_STAFF).bind(v.id, v.phone, v.pinHash, v.createdAt, v.partyId, v.mfaGraceUntil);
 
+/** `loginEmail` (ADR-0257 Đ6.1): email đăng nhập đã chuẩn hoá, CHỈ lô mở của tác nhân truyền; vắng ⇒ NULL (mọi tài khoản khác). Chỉ mục staff_login_email_uq là lưới trùng. */
 export const insertStaffInactiveStatement = (
-  db: D1Database, v: { id: string; phone: string; pinHash: string; createdAt: string; partyId: string },
-): D1PreparedStatement => db.prepare(INSERT_STAFF_INACTIVE).bind(v.id, v.phone, v.pinHash, v.createdAt, v.partyId);
+  db: D1Database, v: { id: string; phone: string; pinHash: string; createdAt: string; partyId: string; loginEmail?: string | null },
+): D1PreparedStatement => db.prepare(INSERT_STAFF_INACTIVE).bind(v.id, v.phone, v.pinHash, v.createdAt, v.partyId, v.loginEmail ?? null);
 
 export const setPinActivateStatement = (db: D1Database, id: string, pinHash: string, at: number): D1PreparedStatement => db.prepare(SET_PIN_ACTIVATE).bind(id, pinHash, at);
 

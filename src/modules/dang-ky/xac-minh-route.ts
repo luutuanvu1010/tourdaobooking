@@ -19,9 +19,10 @@ import {
 import { getStaffAccountOfParty, taiKhoanTrongThungRac } from "../staff";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac.ts";
 import {
-  banKhaiToChucDayDu, banKhaiXet, boSungStatement, cauXepThu, chinhSachHienHanh, datStatement, hangCho, ketLuanMoiNhat, ketLuanMucStatement, mucRiengCuaPhieu, phieuXet, soDayDuCuaBanKhai, suKienNhanVienStatement, tuChoiStatement,
+  banKhaiToChucDayDu, banKhaiXet, boSungStatement, cauXepThu, chinhSachHienHanh, hangCho, ketLuanMoiNhat, mucRiengCuaPhieu, phieuXet, soDayDuCuaBanKhai, suKienNhanVienStatement, tuChoiStatement,
   type BanKhaiRow, type PhieuXetRow,
 } from "./repository.ts";
+import { cauKetLuanMuc, cauXacMinhDat } from "./lo-chung.ts";
 import { kiemDat, kiemKetLuan, kiemLyDo, laMaPhieu, laMaTep, loiLoXacMinh, mucBatBuoc, mucChuaDat, mucCoDuLieu, type KetQuaMuc } from "./xac-minh.ts";
 import { TRANG_THAI_CUA_THU, docLenhThu, maLenhThu } from "./rules.ts";
 import { guiThuSauLo } from "./thu-bao.ts";
@@ -217,11 +218,7 @@ export async function ketLuanMuc({ request, env, staff, params }: Ctx<"office">)
   if (!k.ok) return error(400, "invalid_input", k.message);
   const { muc, dat, lyDo, phienBan } = k.value;
   if (phienBan !== p.current_version) return DOI_PHIEN_BAN(); // người đăng ký đã gửi lại sau khi bạn mở phiếu
-  const kq = await env.DB.batch([
-    ketLuanMucStatement(env.DB, { registrationId: p.id, item: muc, dat, lyDo, by: staff.id, at, phienBan }),
-    suKienNhanVienStatement(env.DB, { registrationId: p.id, staffId: staff.id, command: "KET_LUAN", lyDo, at }),
-    auditStatement(env.DB, { staffId: staff.id, action: "registration_item_concluded", at, targetType: "party", targetId: p.id, detail: `phiếu ${p.id} · mục ${muc} · ${dat ? "đạt" : `không đạt · ${lyDo}`}` }, "changes() > 0"),
-  ]);
+  const kq = await env.DB.batch(cauKetLuanMuc(env.DB, { registrationId: p.id, item: muc, dat, lyDo, nguoi: { loai: "TAI_KHOAN", id: staff.id }, at, phienBan }));
   if ((kq[0]?.meta.changes ?? 0) === 0) return loiKhongGhi(env, p.id, phienBan);
   const batBuoc = await mucPhaiDat(env.DB, at, p);
   return json({ phienBan, ...tachMuc(dsMuc(batBuoc, await moiNhat(env.DB, p))) });
@@ -363,12 +360,11 @@ export async function xacMinhDat(
   const hoSo = k.value.hoSo;
   let kq: D1Result[];
   try {
-    kq = await env.DB.batch([
-      datStatement(env.DB, { registrationId: p.id, by: staff.id, at, matchKind: hoSo ? (hoSo.kieu === "MOI" ? "NEW" : "EXISTING") : null, matchPartyId: hoSo?.kieu === "CO_SAN" ? hoSo.partyId : null, mucBatBuoc: batBuoc, phienBan: k.value.phienBan, referrerPartyId: k.value.nguoiGioiThieuPartyId,
-        orgMatchKind: hoSoToChuc ? (hoSoToChuc.kieu === "MOI" ? "NEW" : "EXISTING") : null, orgMatchPartyId: hoSoToChuc?.kieu === "CO_SAN" ? hoSoToChuc.partyId : null }),
-      suKienNhanVienStatement(env.DB, { registrationId: p.id, staffId: staff.id, command: "DAT", lyDo: null, at }),
-      auditStatement(env.DB, { staffId: staff.id, action: "registration_verified", at, targetType: "party", targetId: p.id, detail: `phiếu ${p.id} · xác minh đạt · ${hoSo ? (hoSo.kieu === "MOI" ? "hồ sơ mới" : "gắn hồ sơ có sẵn") : "theo kết luận đã ghi"}${hoSoToChuc ? (hoSoToChuc.kieu === "MOI" ? " · hồ sơ tổ chức mới" : " · gắn tổ chức có sẵn") : ""}` }, "changes() > 0"),
-    ]);
+    kq = await env.DB.batch(cauXacMinhDat(env.DB, {
+      registrationId: p.id, nguoi: { loai: "TAI_KHOAN", id: staff.id }, at, phienBan: k.value.phienBan, mucBatBuoc: batBuoc, referrerPartyId: k.value.nguoiGioiThieuPartyId,
+      matchKind: hoSo ? (hoSo.kieu === "MOI" ? "NEW" : "EXISTING") : null, matchPartyId: hoSo?.kieu === "CO_SAN" ? hoSo.partyId : null,
+      orgMatchKind: hoSoToChuc ? (hoSoToChuc.kieu === "MOI" ? "NEW" : "EXISTING") : null, orgMatchPartyId: hoSoToChuc?.kieu === "CO_SAN" ? hoSoToChuc.partyId : null,
+    }));
   } catch (e) {
     const l = loiLoXacMinh(e);
     if (l) return error(l.status, l.code, l.message);

@@ -4,6 +4,7 @@ import { defineSql } from "../../shared/sql-registry.ts";
 import { cauDemVuongMau, gacTuDem, trongTap } from "../../shared/thung-rac-ho-so.ts";
 import type { TrangThai } from "./rules.ts";
 import type { PhanToChucMoi } from "../../shared/to-chuc.ts";
+import type { NguoiLamPhieu } from "../../shared/dang-ky-duyet.ts";
 
 export interface ChinhSachDangKyRow {
   id: string;
@@ -923,6 +924,15 @@ const SU_KIEN_TAC_NHAN = defineSql(
 );
 export const suKienTacNhanStatement = (db: D1Database, v: { registrationId: string; agentCode: string; command: string; at: string }): D1PreparedStatement =>
   db.prepare(SU_KIEN_TAC_NHAN).bind(crypto.randomUUID(), v.registrationId, v.agentCode, v.command, v.at);
+/**
+ * Dòng lịch sử của một lệnh trên phiếu theo NGƯỜI LÀM (ADR-0257 Task 2): tài khoản ⇒ dòng `STAFF` (mang mã lý do nếu có); tác nhân ⇒ dòng `AGENT` (không mã lý do — lệnh của tác nhân
+ * không có lý do). Cùng điều kiện «câu liền trước đổi dòng» ở cả hai câu. Lõi duyệt / xác minh dùng chung cho người và máy gọi hàm này thay vì chọn câu.
+ */
+export function suKienLenhStatement(db: D1Database, v: { registrationId: string; nguoi: NguoiLamPhieu; command: string; lyDo: string | null; at: string }): D1PreparedStatement {
+  if (v.nguoi.loai === "TAI_KHOAN") return suKienNhanVienStatement(db, { registrationId: v.registrationId, staffId: v.nguoi.id, command: v.command, lyDo: v.lyDo, at: v.at });
+  if (v.lyDo !== null) throw new Error("suKienLenhStatement: lệnh của tác nhân không mang mã lý do");
+  return suKienTacNhanStatement(db, { registrationId: v.registrationId, agentCode: v.nguoi.ma, command: v.command, at: v.at });
+}
 
 // Việc 4 — XOÁ CỨNG hai bảng KỸ THUẬT (ngoại lệ có tên XOA_CUNG_KY_THUAT của R-N1-9, src/architecture.test.ts; chờ chủ duyệt). Điều kiện tuổi NẰM TRONG câu.
 // dk_email_code: trần theo giờ của xin mã đếm dòng TẠO trong một giờ qua (Task 3) ⇒ chỉ xoá dòng tạo trước `?1` = bây giờ − max(hạn mã, 1 giờ), VÀ đã hết hạn (`?2` = bây giờ).

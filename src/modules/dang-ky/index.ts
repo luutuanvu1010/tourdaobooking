@@ -20,7 +20,7 @@ export { cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap } from "./repository";
 // ADR-0238 Phần 3 (Task 3): phần của dang-ky trong điều kiện chặn Xoá VAI TRÒ (phiếu đang chờ văn phòng, mã còn trong danh sách mở đăng ký — Trọng tâm 4). CHỈ gốc lắp ráp gọi.
 export { cauGacLoaiDoiTacDangKy, demVuongLoaiDoiTacDangKy } from "./repository";
 // Câu CHƯA CHẠY của dang-ky cho LÔ DUYỆT (ADR-0207 Đ5; đợt 1 Task 8): gốc lắp ráp ghép với câu của parties, staff (và pricing) — câu 1 chốt, câu 10 phiếu + lịch sử + ẩn danh bản khai.
-export { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauChotDuyet, cauDuyetPhieu, suKienNhanVienStatement as suKienDuyetStatement } from "./repository";
+export { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauChotDuyet, cauDuyetPhieu, suKienLenhStatement } from "./repository";
 export { TRANG_THAI, TRANG_THAI_KET_THUC, chuyenHopLe, daKetThuc, type TrangThai } from "./rules";
 
 export { donPhieuDangKy, type KetQuaDonPhieu } from "./don-phieu";
