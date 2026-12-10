@@ -86,7 +86,16 @@
 - Rào `orders_cho_hau_kiem_upd` vế trạng thái — phép phá: bỏ `status` khỏi `UPDATE OF` — bài đỏ «(g) trigger đơn — vế trạng thái…» (thiếu lỗi «trả sau») — ngày 2026-12-10.
 - Rào `orders_cho_hau_kiem_upd` vế bên đặt — phép phá: bỏ `booker_party_id` khỏi `UPDATE OF` — bài đỏ «(g) trigger đơn — vế bên đặt…» (đổi bên đặt, trạng thái giữ nguyên; thiếu lỗi «trả sau») — ngày 2026-12-10.
 - Rào chỉ mục `staff_login_email_uq` (email đăng nhập duy nhất) — phép phá: bỏ `UNIQUE` — bài đỏ «(c) email đăng nhập của staff…» (thiếu lỗi «trùng email đăng nhập») — ngày 2026-12-10.
+- Rào `orders_cho_hau_kiem_ins` (chèn thẳng đơn đã xác nhận) — phép phá: `WHEN 0 AND …` — bài đỏ «(g) trigger đơn — chèn thẳng đơn đã xác nhận trả sau…» — ngày 2026-12-10.
+- Rào `pty_post_review_mark_clear_target` — phép phá: `WHEN 0 AND …` — bài đỏ «(d) dấu chờ hậu kiểm…» (thiếu lỗi «gỡ dấu của hồ sơ khác») — ngày 2026-12-10.
+- Rào `xoa_hs_pty_post_review_mark` (hồ sơ ở Thùng rác) — phép phá: `WHEN 0 AND …` — bài đỏ ca (d) (thiếu lỗi `da_xoa:`) — ngày 2026-12-10.
+- Rào `dk_decision_guard` vế hồ sơ mới — phép phá: vế `dk_decision_agent_match` thành `WHERE 0 AND …` — bài đỏ «(f) mỗi vế…» (thiếu lỗi «gắn hồ sơ có sẵn») — ngày 2026-12-10.
+- Rào `dk_decision_guard` vế lần gửi đầu — phép phá: vế `dk_decision_agent_version` thành `WHERE 0 AND …` — bài đỏ cùng ca (thiếu lỗi «lần gửi thứ hai») — ngày 2026-12-10.
+- Rào `dk_decision_guard` vế người xác minh là tác nhân — phép phá: vế `dk_decision_agent_verifier` thành `WHERE 0 AND …` — bài đỏ cùng ca (thiếu lỗi «người xác minh, tác nhân quyết») — ngày 2026-12-10.
+- Rào `dk_decision_guard` vế không cờ Toàn quyền — phép phá: vế `dk_decision_agent_flag` thành `WHERE 0 AND …` — bài đỏ cùng ca (thiếu lỗi «tác nhân mang cờ Toàn quyền») — ngày 2026-12-10.
 - Rào sẵn có thấy chặn thật: bài `src/modules/dang-ky/chinh-sach-route.test.ts` ca (7) «Câu đổi chính sách chép ĐỦ mọi cột» đỏ khi thêm cột `auto_open` mà câu `policy_switch_insert` chưa chép — sửa câu, xanh — ngày 2026-12-10.
+
+- **Bất biến không soi lại vế «cùng người»:** đã quét `scripts/audit-checks.mjs` (`verified_by`, `decided_by`, `dk_decision`, `super_admin_flag`): R-DK-1…8 chỉ đọc `dk_registration.staff_id` (chính tài khoản), không bất biến nào so người duyệt với người xác minh hay nối cột người làm của `dk_*` với `staff` ⇒ chỗ nới không làm bất biến nào báo nhầm.
 
 ## Nợ, việc chuyển cho task sau (từ Task 0–1)
 
