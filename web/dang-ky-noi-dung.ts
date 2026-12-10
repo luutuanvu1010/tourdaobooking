@@ -58,7 +58,8 @@ export function dungNoiDungGioiThieu(goc: HTMLElement, staff: Api.StaffProfile):
         : x.batBuoc ? `Tối đa ${x.tran} ký tự.` : `Tối đa ${x.tran} ký tự. Để trống thì không hiện.`;
       return truong(x.nhan, i, { cot: x.khoa === "moTa" || x.khoa.startsWith("tieuDe") ? undefined : 6, loi: e, goiY });
     });
-    const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", id: "dk-nd-luu" }, "Lưu") as HTMLButtonElement;
+    // Nút phụ: trang đã có nút chính «Lưu» của khối «Nhận đăng ký mới» — một màn chỉ một nút nền đặc (máy đo khung, tiêu chí «nút nền đặc»; tiền lệ ADR-0259).
+    const luu = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "dk-nd-luu" }, "Lưu") as HTMLButtonElement;
     luu.addEventListener("click", () => void bamLuu(luu));
     replaceChildren(than, luoi(null, ...dong), thanhNut(null, luu));
   };
