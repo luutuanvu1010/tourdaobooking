@@ -19,7 +19,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // ADR-0264 (chủ duyệt 10/12 «Duyệt ADR-0264 (ba quyết định A, B, C); cho phép xây trên HC-5.19, có ghi lý do») + nút «Đăng xuất» khỏi phiếu đăng ký (chủ yêu cầu 10/12; đặc tả
     // 2026-12-10-thoat-phien-va-sua-xoa-phieu-dang-ky). CÓ MIGRATION 0234 (bảng chỉ-thêm dk_registration_trash, view, trigger — không sửa dòng có sẵn) ⇒ cần triển khai, có bước áp thay đổi
-    // dữ liệu. Công tắc «Quyền xoá» của vai Nhân sự gieo TẮT. Số 3.94 do phiên điều phối xếp (sau 3.93). Tên nút chờ chủ chọn: «Sửa», «Lưu bản sửa», «Đăng xuất», mục «Phiếu đăng ký».
+    // dữ liệu. Công tắc «Quyền xoá» của vai Nhân sự gieo TẮT. Số 3.94 do phiên điều phối xếp (sau 3.93). Tên nút chờ chủ chọn: «Sửa», «Lưu bản sửa», mục «Phiếu đăng ký»; nút thoát chủ chọn «Thoát phiếu này» (10/12).
     version: "3.94",
     date: "2026-12-10",
     items: [
@@ -27,7 +27,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Người có «Quyền xoá» xoá được phiếu đăng ký trên hàng chờ của mình; email của phiếu đó đăng ký lại được ngay." },
       { kind: "moi", text: "Trang «Dữ liệu đã xoá» có mục «Phiếu đăng ký»: Quản trị hệ thống khôi phục phiếu về đúng trạng thái trước khi xoá." },
       { kind: "doi", text: "Quản trị hệ thống bật được «Quyền xoá» cho cả vai trò Nhân sự ở Quản lý tài khoản (mặc định tắt)." },
-      { kind: "moi", text: "Trang Đăng ký làm đối tác có nút «Đăng xuất»: rời phiếu đang mở trên máy này để vào phiếu khác; phiếu, ảnh đã gửi giữ nguyên." },
+      { kind: "moi", text: "Trang Đăng ký làm đối tác có nút «Thoát phiếu này»: rời phiếu đang mở trên máy này để vào phiếu khác; phiếu, ảnh đã gửi giữ nguyên." },
     ],
   },
   {

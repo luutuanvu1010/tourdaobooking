@@ -246,9 +246,9 @@ async function taiPhieu(): Promise<void> {
 }
 const ngayGio = (iso: string | null) => (iso ? new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
-/** «Đăng xuất» khỏi phiên đăng ký của máy này: máy chủ xoá cookie, trang về bước email (để vào phiếu khác). Phiếu không đổi. */
+/** «Thoát phiếu này» trên máy này: máy chủ xoá cookie đăng ký, trang về bước email (để vào phiếu khác). Phiếu không đổi. */
 function nutThoat(): HTMLElement {
-  const t = nut(h("button", B("loi", { id: "dk-thoat" }), "Đăng xuất") as HTMLButtonElement, () => void bamNutDk(t, async () => {
+  const t = nut(h("button", B("loi", { id: "dk-thoat" }), "Thoát phiếu này") as HTMLButtonElement, () => void bamNutDk(t, async () => {
     await goiDk("/api/dang-ky/phien/thoat", "POST", {});
     emailDaNhap = "";
     buocEmail();

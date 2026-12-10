@@ -5994,17 +5994,17 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   {
     nhom: "Phiếu đăng ký đối tác",
     manHinh: "Đăng ký làm đối tác (trang công khai /dang-ky) › thẻ tóm tắt đầu phiếu, ở mọi trạng thái của phiếu",
-    ten: "Đăng xuất (phiếu đăng ký)",
+    ten: "Thoát phiếu này",
     thatSuLam: "Rời phiếu đang mở trên máy này: máy chủ xoá cookie đăng ký, trang về bước nhập email để vào phiếu khác. Phiếu, ảnh và lịch sử giữ nguyên; không đụng đăng nhập của tài khoản.",
     hoiLai: "không",
     hoanTac: "được: nhập lại email và mã để vào lại phiếu",
     duongLenh: ["/api/dang-ky/phien/thoat"],
     maNhatKy: [],
     noiDat: [
-      { tep: "web/dang-ky.ts", chu: "Đăng xuất" },
+      { tep: "web/dang-ky.ts", chu: "Thoát phiếu này" },
     ],
-    trangThai: "cho-chon",
-    nguonTen: "AI đặt 2026-12-10 theo lời chủ «thoát tài khoản trong phiên Đăng ký đối tác»; dùng lại tên «Đăng xuất» đã có (thoát máy này), chờ chủ chọn",
+    trangThai: "da-chot",
+    nguonTen: "chủ dự án chọn 2026-12-10, nguyên văn «Chọn «Thoát phiếu này»» (thay tên tạm «Đăng xuất» AI đặt cùng ngày)",
   },
   {
     nhom: "Phiếu đăng ký đối tác",

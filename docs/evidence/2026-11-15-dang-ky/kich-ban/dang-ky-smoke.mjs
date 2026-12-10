@@ -190,10 +190,10 @@ try {
       assert.equal(await p.ev(noOverflowX), true);
       await chup(p, `05-trang-thai-cho-xac-minh-${hau}`, khung);
       await axe(p, `trạng thái chờ xác minh ${hau}`);
-      // «Đăng xuất» khỏi phiếu (chủ dự án 10/12/2026): về bước email, báo đã đăng xuất; tải lại vẫn ở bước email (cookie đã xoá); phiếu giữ nguyên trạng thái.
-      assert.equal(await p.ev(`document.querySelector('#dk-thoat')?.innerText`), "Đăng xuất");
+      // «Thoát phiếu này» (chủ dự án 10/12/2026 chọn tên): về bước email, báo đã thoát; tải lại vẫn ở bước email (cookie đã xoá); phiếu giữ nguyên trạng thái.
+      assert.equal(await p.ev(`document.querySelector('#dk-thoat')?.innerText`), "Thoát phiếu này");
       await bam(p, "#dk-thoat");
-      await p.waitFor(`!!document.querySelector('#dk-email') && /Đã đăng xuất khỏi phiếu này/.test(document.body.innerText)`, "về bước email sau Đăng xuất", 15000);
+      await p.waitFor(`!!document.querySelector('#dk-email') && /Đã thoát phiếu này/.test(document.body.innerText)`, "về bước email sau Thoát phiếu này", 15000);
       assert.equal(await p.ev(noOverflowX), true);
       await chup(p, `05b-da-dang-xuat-${hau}`, khung);
       await axe(p, `đã đăng xuất khỏi phiếu ${hau}`);
