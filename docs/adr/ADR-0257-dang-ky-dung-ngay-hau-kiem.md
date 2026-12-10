@@ -113,3 +113,11 @@ Tắt công tắc là đủ: từ lời gọi kế tiếp mọi phiếu đi đư
 ## Câu duyệt mẫu
 
 > Duyệt ADR-0257 (ba quyết định A, B, C); sửa Hiến chương 5.29 và dòng 5.11, 5.29 của bảng thi hành theo đề xuất; cho phép xây trên HC-5.19, có ghi lý do.
+
+## Bổ sung sau duyệt (2026-12-10)
+
+Không sửa chữ các mục trên; các điểm sau đọc kèm. Lượt soát task (chỉ đọc) sau Task 2–3 của phiên thi công tìm ra hai chỗ ADR bỏ sót và hai rào phải nới. Chủ dự án trả lời ở phiên thi công `hungry-mendeleev`, nguyên văn: *«duyệt cả hai, căn cước chọn a»*.
+
+- **Giới hạn phải nói thẳng, thêm một dòng (lời chủ «căn cước chọn a»): dò được số căn cước đã quen.** Một số căn cước chỉ nằm ở một hồ sơ, nên máy không mở khi số căn cước trên phiếu đã thuộc hồ sơ khác (kể cả khi bỏ kiểm ở máy chủ, lưới cơ sở dữ liệu vẫn làm lô mở hỏng rồi trả câu thường). Người có một hộp thư gõ số căn cước của người khác, thấy «tài khoản đã mở» hay «văn phòng sẽ xem», suy ra số đó đã có trong Danh bạ chưa. Cùng loại với phần lộ số, email chủ đã chấp nhận (câu A ngày 8/12, câu 2-a ngày 10/12); bật công tắc là chấp nhận, tắt là hết. Phương án bị loại (b): phiếu có số căn cước luôn chờ văn phòng.
+- **Đ1.2, thêm một điều kiện không mở (lệch có tên, người thi công chọn, chủ được báo 10/12 và không bác):** bản khai có ô «Người giới thiệu» khác rỗng ⇒ không mở, phiếu đi đường văn phòng, trả thân thường. Lý do: ô này chỉ để người xác minh đọc rồi nối hồ sơ người giới thiệu; lô của tác nhân ẩn danh bản khai nên chữ đó mất vĩnh viễn. Khớp nguyên tắc «đóng khi không rõ» của Đ1.2. Chủ muốn khác (vẫn mở, giữ chữ cho người hậu kiểm) thì cần lời chủ mới.
+- **Hai rào nới, lời chủ «duyệt cả hai»:** (1) trần gói trang Đơn hàng (`src/goi-trang-nhe.test.ts`) thêm 115 byte cho ô quyền `registration.auto_open`, mã và ô của tác nhân (+90) và route gửi phiếu trong `BI_MAT` (+25) — chỉ dữ liệu dùng chung, không mã giao diện; (2) rào `src/modules/accounts/phien-cung-lo.test.ts` thêm đúng một chỗ gọi có tên (`src/modules/dang-ky/mo-ngay.ts` gọi `datPinKichHoatStatements`), hệ quả của Đ2.4 (lô mở đặt PIN cho tài khoản tắt vừa tạo trong cùng lô); chỗ gọi thứ ba vẫn bị rào chặn.
