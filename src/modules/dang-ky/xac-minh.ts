@@ -128,6 +128,9 @@ export function loiLoDuyet(e: unknown): { status: 409; code: string; message: st
   if (m.includes("dk_decision_version")) return { status: 409, code: "registration_version_changed", message: "Phiếu đã thay đổi từ lúc bạn mở. Hãy mở lại phiếu để xem bản mới." };
   if (m.includes("dk_decision_no_match") || m.includes("dk_decision_not_verified")) return { status: 409, code: "registration_not_verified", message: "Phiếu chưa được xác minh đạt đầy đủ nên chưa duyệt được. Hãy bấm «Trả về xác minh» để người xác minh kết luận lại." };
   if (m.includes("dk_decision_same_person")) return { status: 409, code: "registration_same_person", message: "Người duyệt phải khác người đã xác minh phiếu này. Hãy nhờ một người khác duyệt." };
+  // ADR-0257 Đ2.2: vế tác nhân của câu chốt (migration 0228, tiền tố `dk_decision_agent_`) — với người duyệt chỉ gặp khi phiếu do máy xác minh (lô máy là một lô nên thực tế không
+  // tới đây): coi như phiếu không còn chờ duyệt. Lệnh mở ngay của tác nhân bắt MỌI lỗi lô và trả thân phiếu thường (mo-ngay.ts).
+  if (m.includes("dk_decision_agent_")) return doi;
   if (/UNIQUE constraint failed: dk_decision/.test(m)) return doi;
   if (/NOT NULL constraint failed: pty_consent\.party_id/.test(m)) return { status: 409, code: "target_changed", message: "Hồ sơ đích vừa ngưng hoạt động hoặc vừa gộp vào hồ sơ khác nên chưa mở được tài khoản. Hãy bấm «Trả về xác minh» để người xác minh chọn lại hồ sơ." };
   if (/NOT NULL constraint failed: pty_party_relationship\.from_party_id/.test(m)) return { status: 409, code: "referrer_changed", message: "Hồ sơ người giới thiệu vừa ngưng hoạt động hoặc vừa gộp vào hồ sơ khác nên chưa mở được tài khoản. Hãy bấm «Trả về xác minh» để người xác minh chọn lại người giới thiệu." };

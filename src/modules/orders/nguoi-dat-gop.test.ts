@@ -35,7 +35,25 @@ const booker = (w: any, id: string) => w.q("SELECT booker_party_id b, updated_at
 
 test("donCuaNguoiDat: đếm đơn sẽ đổi / giữ, không đơn lệch tiền", async () => {
   const w = nen();
-  assert.deepEqual(await donCuaNguoiDat(w.env.DB, "pa"), { doi: 2, giuDaGiao: 1, giuDaHuy: 1, doiConSong: 2, giuConSong: 2, lechTien: [], maDoi: ["TD-o2"] }); // ADR-0135: `doi` vẫn đếm nháp o1 (sẽ đổi) nhưng mã đơn NHÁP không lộ ra cho người gộp
+  assert.deepEqual(await donCuaNguoiDat(w.env.DB, "pa"), { doi: 2, giuDaGiao: 1, giuDaHuy: 1, doiConSong: 2, giuConSong: 2, lechTien: [], maDoi: ["TD-o2"], tienDoi: 0 }); // ADR-0135: `doi` vẫn đếm nháp o1 (sẽ đổi) nhưng mã đơn NHÁP không lộ ra cho người gộp
+});
+
+test("ADR-0257 Đ5.6: tienDoi đếm đúng tập trigger orders_cho_hau_kiem_upd sẽ xét khi đổi người đặt — đã xác nhận, chưa giao, trả sau hoặc «Trả lúc check-in»; nháp, đã giao, đã huỷ không đếm", async () => {
+  const w = world();
+  seedStaff(w.sqlite, { id: SA, phone: "0900000007", name: "Chủ", perms: ["SUPER_ADMIN"] });
+  nguoi(w, "pa");
+  w.sqlite.exec("DROP TRIGGER IF EXISTS orders_checkin_service_allowed"); // đơn dựng thẳng không có dòng danh mục (ADR-0237 có bài riêng)
+  const tien = (id: string, trangThai: "draft" | "confirmed" | "delivered" | "cancelled", kieu: "CREDIT" | "CHECKIN" | "TAT") => {
+    don(w, id, "pa", "draft");
+    if (kieu === "CREDIT") w.sqlite.prepare("UPDATE orders SET payment_term = 'CREDIT' WHERE id = ?").run(id);
+    if (kieu !== "CREDIT") w.sqlite.prepare("INSERT INTO ord_checkin_payment (id, order_id, enabled, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, 's', ?, 's')").run(`ck-${id}`, id, kieu === "CHECKIN" ? 1 : 0, AT, AT, AT);
+    if (trangThai === "cancelled") { gieoLyDoHuy(w.sqlite, id); w.sqlite.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(id); }
+    if (trangThai === "confirmed" || trangThai === "delivered") { gieoDongTienKhop(w.sqlite, id); w.sqlite.prepare("UPDATE orders SET status = 'confirmed', confirmed_at = ? WHERE id = ?").run(AT, id); }
+    if (trangThai === "delivered") w.sqlite.prepare("UPDATE orders SET delivered_at = ?, delivered_by = ? WHERE id = ?").run(AT, SA, id);
+  };
+  tien("t1", "confirmed", "CREDIT"); tien("t2", "confirmed", "CHECKIN"); // đếm
+  tien("t3", "draft", "CREDIT"); tien("t4", "delivered", "CREDIT"); tien("t5", "cancelled", "CHECKIN"); tien("t6", "confirmed", "TAT"); // không đếm (dòng check-in hiệu lực tắt)
+  assert.equal((await donCuaNguoiDat(w.env.DB, "pa")).tienDoi, 2);
 });
 
 test("G7: câu đổi người đặt chỉ chạm đơn nháp + đã xác nhận chưa giao; updated_at = mốc lô", async () => {

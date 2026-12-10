@@ -128,6 +128,12 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "POST", path: "/api/dang-ky/phieu/:id/gui-lai-loi-moi", access: "accounts" },
   { method: "POST", path: "/api/dang-ky/phieu/:id/tra-ve-xac-minh", access: "accounts" }, // registration.approve (ADR-0219 Đ2; trước là account.create) — ADR-0207 Đ5 «Trả về xác minh» (rà soát cuối I-3)
   { method: "POST", path: "/api/dang-ky/phieu/:id/gui-lai-thu", access: "staff" }, // ADR-0219 Đ3: cổng staff như hàng chờ; // registration.queue.view ở cổng + ô theo bước trong thân — ADR-0206 Đ13 gửi lại thư báo (rà soát cuối I-1)
+  // ADR-0257 Đ4.2 (Task 6): hậu kiểm tài khoản do máy mở — ba kết luận ở cổng office, thân hỏi registration.verify VÀ party.view (ADR-0219); thẻ «Cần bổ sung» của CHÍNH đối tác ở cổng staff
+  // (không ô — chỉ đọc kết luận về tài khoản của người gọi).
+  { method: "POST", path: "/api/dang-ky/hau-kiem/:id/dat", access: "office" },
+  { method: "POST", path: "/api/dang-ky/hau-kiem/:id/bo-sung", access: "office" },
+  { method: "POST", path: "/api/dang-ky/hau-kiem/:id/ngung", access: "office" },
+  { method: "GET", path: "/api/dang-ky/hau-kiem/cua-toi", access: "staff" },
   { method: "GET", path: "/api/bang-tin", access: "staff" }, // bắt tay WebSocket Bảng tin (ADR-0022) — mọi tài khoản đăng nhập; nhãn nhận tin tính ở máy chủ bằng can()
   { method: "POST", path: "/api/auth/login", access: "public" },
   { method: "POST", path: "/api/auth/logout", access: "public" },
@@ -1016,6 +1022,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // GET /api/parties/documents/thung-rac, POST /api/parties/:id/documents/:did/{xoa, khoi-phuc}, GET /api/locations/thung-rac, POST /api/locations/:id/{xoa, khoi-phuc} = 648.
   // ADR-0246 Đ3 (bản 2 Task 2; gộp sau ADR-0247 ngày 9/12/2026): + POST /api/orders/:id/khoan-nop-thay (office; thân hỏi dai-ly.nop.ghi-thay + lamThayBenDat) = 649.
   // ADR-0253 Đ1 (phần ba bản 1 Task 1, 9/12/2026): + GET /api/diem-den (staff), GET /api/diem-den/quan, POST /api/diem-den, PUT /api/diem-den/:ma (admin; thân hỏi settings.ops) = 653.
-  assert.equal(actual.length, 653, "số route thực tế lệch 653 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 653,"SNAPSHOT phải có đúng 653 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0257 Đ4.2 (Task 6, 10/12/2026): + POST /api/dang-ky/hau-kiem/:id/{dat, bo-sung, ngung} (office), GET /api/dang-ky/hau-kiem/cua-toi (staff) = 657.
+  assert.equal(actual.length, 657, "số route thực tế lệch 657 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 657,"SNAPSHOT phải có đúng 657 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

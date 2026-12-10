@@ -3,7 +3,7 @@
 import { getMaintenanceState, maintenanceBlock, supportPhoneOf, toStatus, type MaintenanceState } from "../maintenance";
 import { ownerCompany } from "../parties";
 import {
-  accountRoleCodesOf, authenticate, chinhSachXoaKhiDongVai, findStaffByPhone, getActiveStaff, isValidPin, mfaDeadlinesOf, mfaEnrollWindowStatement, normalizePhone, recordLogin, type StaffProfile,
+  accountRoleCodesOf, authenticate, chinhSachXoaKhiDongVai, findStaffByLogin, getActiveStaff, isValidPin, mfaDeadlinesOf, mfaEnrollWindowStatement, recordLogin, type StaffProfile,
 } from "../staff";
 import { APP_VERSION } from "../../shared/app-info";
 import type {
@@ -38,7 +38,8 @@ import { SDT_DUNG_THU, laBanDungThu, laTaiKhoanDungThu } from "../../shared/ban-
 import type { RoleCode } from "../../shared/roles";
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, clearedSessionCookie, createSessionToken, isSecure, sessionCookie, verifySessionToken } from "./session";
 import { SESSION_TOUCH_MS, isSingleDevice, sessionDeviceLabel, trimIp, trimUserAgent, END_REASON_LABEL, type EndReason, type TapNhieuMay } from "./session-ledger";
-import { IP_LIMIT, PHONE_LIMIT, clearAttempts, ipKey, lockedPhones, phoneKey, reserveAttempts, unlockPhone } from "./throttle";
+import { IP_LIMIT, PHONE_LIMIT, clearAttempts, emailKey, ipKey, lockedPhones, phoneKey, reserveAttempts, unlockPhone } from "./throttle";
+import { docDinhDanh } from "../../shared/dinh-danh-dang-nhap";
 import { turnstileGate, turnstileLog, turnstileSiteKey } from "./turnstile";
 import { passkeyRelyingParty } from "./webauthn";
 
@@ -451,15 +452,22 @@ export type PinAttemptResult =
   | { ok: false; response: Response };
 
 /**
- * Kiểm SĐT+PIN có chống dò: đặt chỗ lần thử theo SĐT và theo IP trước khi kiểm; quá giới hạn trả 429.
- * Dùng cho đăng nhập và cả đổi PIN (cùng bộ đếm, để đổi PIN không thành đường vòng dò PIN hiện tại).
+ * Kiểm định danh + PIN có chống dò: đặt chỗ lần thử theo định danh và theo IP trước khi kiểm; quá giới hạn trả 429. Định danh là SĐT, hoặc email đăng nhập khi có «@»
+ * (ADR-0257 Đ6.2 — khoá `email:<địa chỉ chữ thường>`, cùng trần với khoá theo số; email sai dạng chỉ đếm theo IP, như SĐT hỏng).
+ * Dùng cho đăng nhập và cả đổi PIN (cùng bộ đếm, để đổi PIN không thành đường vòng dò PIN hiện tại; đổi PIN truyền `staff.phone` nên đi đúng đường số như trước).
  */
 export async function verifyPinThrottled(request: Request, env: Env, rawPhone: string, pin: string): Promise<PinAttemptResult> {
-  const phone = normalizePhone(rawPhone);
+  const dinhDanh = docDinhDanh(rawPhone);
+  const phone = dinhDanh?.kieu === "SO" ? dinhDanh.so : null;
+  const email = dinhDanh?.kieu === "EMAIL" ? dinhDanh.email : null;
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
   // ADR-0223 Đ3.2: SĐT dùng thử là tài khoản DÙNG CHUNG — khoá theo SĐT sẽ để một người gõ sai khoá mọi người; trên bản dùng thử chỉ đếm theo địa chỉ mạng.
   const demTheoSdt = phone !== null && !(laBanDungThu(env) && phone === SDT_DUNG_THU);
-  const keys = [{ key: ipKey(ip), max: IP_LIMIT }, ...(demTheoSdt ? [{ key: phoneKey(phone), max: PHONE_LIMIT }] : [])];
+  const keys = [
+    { key: ipKey(ip), max: IP_LIMIT },
+    ...(demTheoSdt ? [{ key: phoneKey(phone), max: PHONE_LIMIT }] : []),
+    ...(email !== null ? [{ key: emailKey(email), max: PHONE_LIMIT }] : []),
+  ];
   // NGOÀI VÉ (ADR-0094, T17 — mục có tên trong src/shared/lan-gui-no.ts): sổ đếm lần thử ghi TRƯỚC lô chính của lệnh gọi (đổi PIN, bật Face ID) và phải
   // ghi cả khi lệnh bị từ chối — không được mang vé chống ghi trùng của lệnh đó. Đăng nhập (route công khai) không có vé: `dbNgoaiVe` trả nguyên D1.
   const db = dbNgoaiVe(env.DB);
@@ -467,7 +475,7 @@ export async function verifyPinThrottled(request: Request, env: Env, rawPhone: s
   if (!reservation.allowed) return { ok: false, response: tooMany(reservation.retryAfterSeconds) };
   const profile = await authenticate(db, rawPhone, pin);
   if (!profile) return { ok: false, response: error(401, "invalid_credentials", "Số điện thoại hoặc mã PIN không đúng.") };
-  await clearAttempts(db, phone ? phoneKey(phone) : null, reservation.ids);
+  await clearAttempts(db, phone ? phoneKey(phone) : email !== null ? emailKey(email) : null, reservation.ids);
   return { ok: true, profile };
 }
 
@@ -551,16 +559,17 @@ export const authModule: AppModule = {
 
     route("POST", "/api/auth/login", "public", async ({ request, env, dongBangTin }) => {
       const body = await readJson(request);
+      // ADR-0257 Đ6.2: MỘT ô định danh — số điện thoại, hoặc email đăng nhập khi có «@». Trường thân giữ tên cũ `phone` (trang Đăng nhập cũ còn trong bộ nhớ đệm của máy vẫn chạy).
       const phone = typeof body?.phone === "string" ? body.phone : "";
       const pin = body?.pin;
-      if (!phone || !isValidPin(pin)) return error(400, "invalid_input", "Cần số điện thoại và mã PIN 6 số.");
+      if (!phone || !isValidPin(pin)) return error(400, "invalid_input", "Cần số điện thoại hoặc email và mã PIN 6 số.");
       const blocked = await turnstileBlockResponse(request, env, body?.turnstileToken);
       if (blocked) return blocked;
-      // Chế độ bảo trì (ADR-0071 điều 3b): khi BẬT, tra tài khoản theo SĐT; không phải Toàn quyền ĐANG HOẠT ĐỘNG — kể cả SĐT không có tài khoản, SĐT hỏng, tài khoản
-      // đã ngưng — nhận 503 `maintenance`, CÙNG một thân. Đặt sau Turnstile và TRƯỚC PIN: không tiêu hao lượt thử PIN. Lúc TẮT không tra gì thêm (hàm lười).
+      // Chế độ bảo trì (ADR-0071 điều 3b): khi BẬT, tra tài khoản theo định danh (SĐT, hoặc email đăng nhập — ADR-0257 Đ6.2); không phải Toàn quyền ĐANG HOẠT ĐỘNG — kể cả
+      // định danh không có tài khoản, định danh hỏng, tài khoản đã ngưng — nhận 503 `maintenance`, CÙNG một thân. Đặt sau Turnstile và TRƯỚC PIN: không tiêu hao lượt thử PIN.
+      // Lúc TẮT không tra gì thêm (hàm lười).
       const inMaintenance = await maintenanceBlock(env.DB, async () => {
-        const norm = normalizePhone(phone);
-        const acct = norm ? await findStaffByPhone(env.DB, norm) : null;
+        const acct = await findStaffByLogin(env.DB, phone);
         return acct?.active ? acct.permissions : null;
       });
       if (inMaintenance) return inMaintenance;

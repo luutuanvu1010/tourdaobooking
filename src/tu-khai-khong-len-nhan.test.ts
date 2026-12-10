@@ -21,6 +21,9 @@ const CAU_GHIM = [
   // phiếu xoá, và ba câu CHỈ ĐỌC TRẠNG THÁI phiếu / đếm (không chọn cột giá trị): xem trước số đếm, hình chiếu ảnh hết lý do giữ, lính gác quyết xoá ảnh.
   "an_danh_phieu_tu_khai", "an_danh_rut_phieu_cho", "withdraw_pending_self_submissions_on_erasure_request",
   "erasure_preview_counts", "list_attachments_without_keep_reason", "purge_attachment_without_keep_reason",
+  // ADR-0257 Đ4.1 (2026-12-10, sửa rào có lý do — CHANGE-GUIDE «không nới im lặng»): danh sách «Chờ hậu kiểm» hiện CỜ «có phiếu tự khai đang chờ» — câu CHỈ ĐỌC TRẠNG THÁI, chọn đúng
+  // `party_id` theo `status = 'CHO_XAC_MINH'`, không chọn cột giá trị nào (cùng khuôn ba câu đọc trạng thái của ADR-0126 ở trên); hàm chỉ trả tập mã hồ sơ.
+  "co_phieu_tu_khai_cho",
 ].sort();
 const HAM = ["ghiPhieuStatement", "listPhieuCuaHoSo", "timPhieuCuaHoSo", "rutPhieuStatement", "rutMoiPhieuChoStatement"];
 // ADR-0125 đ1 (lát H-4): các route /api/parties/xac-minh… được đọc phiếu ĐANG CHỜ để xác minh — chỉ trong thân route có tiền tố này. Route có thật ở việc 3, 4 của lát

@@ -355,6 +355,9 @@ export const KHONG_CHAM_DON = {
   "POST /api/auth/session-ended": TAI_KHOAN,
   "POST /api/auth/xem-nhu-vai": TAI_KHOAN,
   "POST /api/dang-ky/chinh-sach": TAI_KHOAN,
+  "POST /api/dang-ky/hau-kiem/:id/bo-sung": TAI_KHOAN, // ADR-0257 Đ4.2: kết luận hậu kiểm tài khoản do máy mở — phiếu, hồ sơ, tài khoản; không đơn
+  "POST /api/dang-ky/hau-kiem/:id/dat": TAI_KHOAN,
+  "POST /api/dang-ky/hau-kiem/:id/ngung": TAI_KHOAN,
   "POST /api/dang-ky/ma": TAI_KHOAN,
   "POST /api/dang-ky/phieu/:id/bo-sung": TAI_KHOAN,
   "POST /api/dang-ky/phieu/:id/dat": TAI_KHOAN,

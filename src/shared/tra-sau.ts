@@ -101,8 +101,18 @@ export function tinNhacDenLuc(i: { hanTra: string | null; bayGio: string; no: nu
 /** Lô mang câu gác phiên bản hạn mức thua (trigger `bil_credit_guard_version` — có lệnh khác vừa đổi hạn mức / nợ của cùng bên). MỘT nơi nhận dạng cho mọi module (orders, parties). */
 export const laLoiPhienBanTraSau = (e: unknown): boolean => /\bcredit_version_stale:/.test(e instanceof Error ? e.message : String(e));
 
-/** `tra_sau_dich_vu_khong_dau` (ADR-0230 Đ1 mục 4): đơn đã xác nhận theo dịch vụ mà lần sửa làm đơn hết đủ điều kiện. */
-export type MaKhongTraSau = "khong_co_han_muc" | "vuot_han_muc" | "co_don_qua_han" | "tra_sau_dich_vu_khong_dau";
+/**
+ * `tra_sau_dich_vu_khong_dau` (ADR-0230 Đ1 mục 4): đơn đã xác nhận theo dịch vụ mà lần sửa làm đơn hết đủ điều kiện. `cho_hau_kiem` (ADR-0257 Đ5.2): bên đặt là hồ sơ do máy mở
+ * tài khoản, đang chờ Tour Đảo hậu kiểm — chưa trả sau kiểu nào.
+ */
+export type MaKhongTraSau = "khong_co_han_muc" | "vuot_han_muc" | "co_don_qua_han" | "tra_sau_dich_vu_khong_dau" | "cho_hau_kiem";
+/** ADR-0257 Đ5.7: câu cho NGƯỜI GỬI là đối tác (`laDoiTacTraSau`) — nguyên văn ADR, chữ mới chờ chủ chọn (bảng tham chiếu). */
+export const CAU_CHO_HAU_KIEM_DOI_TAC = "Trả sau mở sau khi Tour Đảo kiểm tài khoản của bạn.";
+/** Cùng tình huống, câu cho văn phòng (lập thay, đổi bên đặt, xét duyệt): nói BÊN ĐẶT, không «của bạn». Chữ mới chờ chủ chọn. Cũng là câu của kết quả `quyetTraSau`. */
+export const CAU_CHO_HAU_KIEM = "Bên đặt đang chờ Tour Đảo hậu kiểm tài khoản nên chưa dùng được trả sau hay «Trả lúc check-in».";
+export const cauChoHauKiem = (laDoiTac: boolean): string => (laDoiTac ? CAU_CHO_HAU_KIEM_DOI_TAC : CAU_CHO_HAU_KIEM);
+/** Lỗi của lưới cơ sở dữ liệu (trigger `orders_cho_hau_kiem_ins` / `_upd`, migration 0228): cổng máy chủ đã để lọt — nơi gọi dịch thành 409, không 500. D1 thêm tiền tố ⇒ `\b`. */
+export const laLoiChoHauKiem = (e: unknown): boolean => /\bcho_hau_kiem:/.test(e instanceof Error ? e.message : String(e));
 /** Loại Trả sau chụp lên đơn lúc xác nhận (`orders.credit_basis`, migration 0187). */
 export type CoSoTraSau = "LIMIT" | "SERVICE";
 /** Tên hiện của hai loại (docs/BANG-THAM-CHIEU.md: «Trả sau theo dịch vụ»). */
@@ -152,10 +162,16 @@ export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: nu
  * (null = đơn không đủ điều kiện dấu). `noHanMuc`: nợ của các đơn Trả sau theo hạn mức (không gồm nợ theo dịch vụ). `coDonQuaHan`: mọi loại.
  * Đủ điều kiện theo dịch vụ ⇒ SERVICE: không kiểm hạn mức, vẫn chặn khi có đơn quá hạn. Không ⇒ LIMIT như ADR-0168. `coSo` ép loại (đơn đã chụp loại).
  */
+/**
+ * ADR-0257 Đ5.2: `choHauKiem` = BÊN ĐẶT (không phải người bấm) nằm trong view công bố `v_pty_post_review_pending` của parties — tham số BẮT BUỘC, không mặc định (bài kiểu
+ * `src/shared/tra-sau-kieu-bat-buoc.ts` đỏ ở `npm run typecheck` nếu ai nới thành tuỳ chọn). Đúng ⇒ từ chối `cho_hau_kiem` TRƯỚC mọi nhánh (theo dịch vụ, theo hạn mức, kể cả đã có hạn mức).
+ */
 export function quyetTraSau(i: {
   laDoiTacHuong: boolean; dichVu: { gioTra: number; gioAnHan: number } | null; hanMuc: HanMucHieuLuc | null; noHanMuc: number; soTienDon: number; coDonQuaHan: boolean;
-  loai?: "sua_tang" | "doi_ben"; coSo?: CoSoTraSau;
+  choHauKiem: boolean; loai?: "sua_tang" | "doi_ben"; coSo?: CoSoTraSau;
 }): { ok: true; coSo: CoSoTraSau; gioTra: number; gioAnHan: number; hanMuc: HanMucHieuLuc | null } | { ok: false; ma: MaKhongTraSau; cau: string } {
+  // `!== false`: lời gọi JS không kiểu (bài kiểm, kịch bản) thiếu cờ ⇒ coi như đang chờ — phía an toàn về tiền.
+  if (i.choHauKiem !== false) return { ok: false, ma: "cho_hau_kiem", cau: CAU_CHO_HAU_KIEM };
   const theoDichVu = i.coSo !== "LIMIT" && i.laDoiTacHuong ? i.dichVu : null;
   if (i.coSo === "SERVICE" && theoDichVu === null) return { ok: false, ma: "tra_sau_dich_vu_khong_dau", cau: CAU_TRA_SAU_DICH_VU_KHONG_DAU };
   if (theoDichVu) {
@@ -177,9 +193,12 @@ export const laDoiTacTraSau = (who: { readonly permissions: readonly string[] })
 /** ADR-0198 Đ1.4 (chữ theo cột «Khuyến nghị»): câu vượt hạn mức gửi cho đối tác — không số tiền. */
 export const CAU_VUOT_HAN_MUC_DOI_TAC = "Đơn này vượt mức được trả sau. Chọn Thanh toán ngay, hoặc liên hệ Tour Đảo.";
 
-/** Câu của kết quả cổng hạn mức theo NGƯỜI GỬI: đối tác bị chặn vì vượt hạn mức thì nhận câu không số; mã lỗi và mọi câu khác giữ nguyên (ADR-0198 Đ1.4). */
+/**
+ * Câu của kết quả cổng hạn mức theo NGƯỜI GỬI: đối tác bị chặn vì vượt hạn mức thì nhận câu không số (ADR-0198 Đ1.4); bị chặn vì bên đặt chờ hậu kiểm thì đối tác nhận câu
+ * «Trả sau mở sau khi…», văn phòng giữ câu nói bên đặt (ADR-0257 Đ5.7). Mã lỗi và mọi câu khác giữ nguyên.
+ */
 export const cauKhongTraSauChoNguoiGui = (kq: { ma: MaKhongTraSau; cau: string }, laDoiTac: boolean): string =>
-  laDoiTac && kq.ma === "vuot_han_muc" ? CAU_VUOT_HAN_MUC_DOI_TAC : kq.cau;
+  laDoiTac && kq.ma === "vuot_han_muc" ? CAU_VUOT_HAN_MUC_DOI_TAC : kq.ma === "cho_hau_kiem" ? cauChoHauKiem(laDoiTac) : kq.cau;
 
 /**
  * MỘT hàm duy nhất quyết định vé có mở được không (ADR-0168 Đ3 mục 1), thay cho so `thuDu` ở các route vé và giao diện vé.

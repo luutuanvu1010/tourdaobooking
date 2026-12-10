@@ -206,6 +206,7 @@ const BANG_STAFF: Record<string, MucBang | { DRIVER: MucBang; DRIVER_PARTNER: Mu
   // ADR-0219 Đ3: hàng chờ phiếu đăng ký và gửi lại thư sang cổng staff — ô registration.queue.view = none ở cả hai mã tài xế ⇒ 403 ở đầu thân, trước mọi truy vấn.
   "GET /api/dang-ky/hang-cho": { ma: 403, ly_do: "ô registration.queue.view none → 403 trước mọi truy vấn; không dữ liệu phiếu" },
   "POST /api/dang-ky/phieu/:id/gui-lai-thu": { ma: 403, ly_do: "như trên — ô registration.queue.view none → 403 trước khi đọc phiếu" },
+  "GET /api/dang-ky/hau-kiem/cua-toi": { ma: 200, ly_do: "ADR-0257 Đ4.2: thẻ hậu kiểm của CHÍNH MÌNH (ô party.self.view own, như «Hồ sơ của tôi») — chỉ kết luận về tài khoản người gọi; tài xế không có phiếu do máy mở ⇒ canBoSung null; không dữ liệu đơn" },
   // ADR-0175 Đ3 (vé Tour Đảo Đợt 2): quét vé — ô ve.quet.xem = any (Tài xế công ty quét chỉ-xem), ô ve.quet.tinh = none; Tài xế đối tác không có ô nào.
   "GET /api/ve/quet/quyen": {
     DRIVER: { ma: 200, ly_do: "chỉ báo được tính đã dùng hay không ({ tinh: false }) — không dữ liệu đơn / khách / tiền" },

@@ -18,9 +18,9 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // ADR-0250 (chủ duyệt 09/12 «Duyệt ADR-0250»), bản 3 lát A + B của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0225 (soạn là 0208; đổi số lúc gộp sau 0224)
-    // ⇒ cần triển khai, bật bảo trì trước; ngay sau khi áp, gán cấp và mức «mọi dịch vụ» cho «Khách lẻ» rồi mới tắt bảo trì (runbook ở docs/HANDOFF-N1.md). Số 3.88: lúc soạn
-    // đặt 3.83; các bản 3.83–3.88 vào bản chính trước nên đổi số lúc gộp (sau 3.88 phí đưa đón). Bước A.0 đặt lại số và ngày nếu nhánh khác nhập trước.
-    version: "3.89",
+    // ⇒ cần triển khai, bật bảo trì trước; ngay sau khi áp, gán cấp và mức «mọi dịch vụ» cho «Khách lẻ» rồi mới tắt bảo trì (runbook ở docs/HANDOFF-N1.md). Số 3.90: lúc soạn
+    // đặt 3.83; các bản 3.83–3.89 vào bản chính trước nên đổi số lúc gộp (sau 3.88 phí đưa đón, 3.89 đăng ký dùng ngay — ADR-0257). Bước A.0 đặt lại số và ngày nếu nhánh khác nhập trước.
+    version: "3.90",
     date: "2026-12-10",
     items: [
       { kind: "doi", text: "Mọi đơn mới cần một đối tác đứng tên. Màn Tạo đơn và bảng «Đổi khách» chỉ còn một ô «Đối tác», không còn công tắc «Khách lẻ / Qua đối tác»." },
@@ -32,8 +32,22 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     ],
   },
   {
+    // ADR-0257 (chủ duyệt 10/12), kế hoạch 2026-12-10-dang-ky-dung-ngay-hau-kiem. CÓ MIGRATION 0228 (công tắc chính sách đăng ký, email đăng nhập, dấu chờ hậu kiểm, bảng kết luận
+    // hậu kiểm, trigger câu chốt và trigger đơn) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. Số 3.89 = số lớn nhất lúc soạn (3.88) + 0,01; nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.89",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Đối tác tự đăng ký đặt được mã PIN ngay trên phiếu và dùng Nền tảng liền, khi Quản trị hệ thống bật «Mở tài khoản ngay» (mặc định tắt)." },
+      { kind: "doi", text: "Phiếu có số điện thoại hoặc email đã có trong Danh bạ, hay có phần tổ chức, vẫn chờ văn phòng như cũ." },
+      { kind: "moi", text: "Màn Đăng nhập nhận số điện thoại hoặc email trong cùng một ô." },
+      { kind: "moi", text: "Trang Phiếu đăng ký đối tác có danh sách «Chờ hậu kiểm»: văn phòng gọi điện rồi chọn «Đạt», «Cần bổ sung» hoặc «Ngưng tài khoản»." },
+      { kind: "doi", text: "Tài khoản do Nền tảng mở ngay chưa trả sau được (kể cả «Trả lúc check-in») tới khi Tour Đảo hậu kiểm «Đạt»; Thanh toán ngay dùng được luôn." },
+    ],
+  },
+  {
     // ADR-0251 (chủ duyệt 09/12 «ok»), bản 4 lát C của đặc tả 2026-12-07-mot-loai-khach-doi-tac. CÓ MIGRATION 0224 (cột dấu, dựng lại trigger tiền, loại dòng sổ mới, viết lại
-    // tổng của nháp có đối tác) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. Số 3.88 (soạn là 3.83; dấu «*» 3.83, ADR-0255 3.84, ADR-0256 3.85, «Điểm đến» bản 1 3.86, trang giới thiệu đối tác 3.87 vào trước): bước A.0 đặt lại số và ngày lúc nhập nếu nhánh khác nhập trước.
+    // tổng của nháp có đối tác) ⇒ cần triển khai, BẬT BẢO TRÌ trong lúc áp. 0224 SỬA 10/12 (lần áp production đầu vấp `da_xoa`, D1 huỷ trọn tệp, chưa áp lần nào): gỡ hai khoá
+    // Thùng rác trước câu điền, dựng lại sau (khuôn 0225); bài canh `src/migrations-ap-voi-thung-rac.test.ts`. Số 3.88 (soạn là 3.83; dấu «*» 3.83, ADR-0255 3.84, ADR-0256 3.85, «Điểm đến» bản 1 3.86, trang giới thiệu đối tác 3.87 vào trước): bước A.0 đặt lại số và ngày lúc nhập nếu nhánh khác nhập trước.
     version: "3.88",
     date: "2026-12-10",
     items: [

@@ -40,6 +40,11 @@ export interface StaffProfile {
    * PHIÊN khi đã chọn và KHÔNG đang đóng vai (`currentStaff` bỏ). Khung dùng qua `ghimHieuLuc` — không đọc thẳng.
    */
   thanhDuoi?: string[];
+  /**
+   * ADR-0257 Đ6.3: email đăng nhập (chữ thường) — CHỈ tài khoản do máy mở có, chỉ trong hồ sơ của PHIÊN (`getActiveStaff`); trang Tôi hiện «Đăng nhập bằng: số … hoặc email …».
+   * Vắng ⇒ tài khoản chỉ đăng nhập bằng số. Danh sách Quản lý tài khoản không mang trường này.
+   */
+  loginEmail?: string;
 }
 
 /** Hồ sơ đầy đủ cho màn hình quản trị. */
@@ -3987,6 +3992,11 @@ export interface ConDuocDungTraSauResponse {
    * Chỉ số giờ — không bao giờ kèm danh sách dấu.
    */
   traSauDichVu: { gioTra: number } | null;
+  /**
+   * ADR-0257 Đ5.2, Đ5.3: bên đặt đang chờ Tour Đảo hậu kiểm (hồ sơ do máy mở tài khoản) ⇒ form ẩn Trả sau và «Trả lúc check-in», hiện câu Đ5.7. Chỉ đúng / sai của chính bên đặt
+   * đang hỏi — cổng thật vẫn ở máy chủ (`quyetTraSau`, `checkinTheoBenDat`).
+   */
+  choHauKiem: boolean;
 }
 /** «Trả sau của tôi» (ADR-0173 Đ3 mục 3): hồ sơ của phiên; `toChuc` (ADR-0213 Đ5, Task 12) = cùng các số cho từng tổ chức người gọi là người quản lý có hiệu lực (thành viên: rỗng). */
 export interface TraSauCuaToiResponse {
@@ -4112,6 +4122,17 @@ export interface PhieuDangKyDto {
     gpkd: { soChe: string | null; ngayCap: string | null };
     giayPhepThem: { loai: string; soChe: string | null; ngayCap: string | null; hetHan: string | null } | null;
   } | null;
+}
+/**
+ * Thân trả về của `POST /api/dang-ky/phieu/gui` KHI máy vừa mở tài khoản ngay (ADR-0257 Đ1, Task 3). Mọi ca khác trả `PhieuDangKyDto` như hôm nay (nhận ra bằng `taiKhoanDaMo`).
+ * Định danh đăng nhập CHỈ ở dạng che (trang tự điền sẵn từ chữ người dùng vừa gõ); không PIN, không mã tài khoản. Phiên đăng ký kết thúc cùng phản hồi (cookie Max-Age=0).
+ */
+export interface TaiKhoanDaMoDto {
+  taiKhoanDaMo: true;
+  maPhieu: string;
+  trangThai: "DA_DUYET";
+  nhanTrangThai: string;
+  dangNhap: { soDienThoai: string; email: string };
 }
 
 /** Chương trình miễn phí đưa đón (ADR-0218 Đ2): một dòng của danh sách ở màn phí đưa đón. */

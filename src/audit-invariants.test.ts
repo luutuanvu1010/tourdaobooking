@@ -5963,8 +5963,56 @@ test("R-DK-7 (ADR-0212 Đ1 mục 5 c): chính sách đăng ký hiện hành ch�
   db.prepare("UPDATE dk_policy SET open_role_codes = ''").run();
   assert.equal(violations(db, c), 0, "chưa mở loại nào");
   db.prepare("UPDATE dk_policy SET open_role_codes = 'GUIDE_FREELANCE'").run();
-  db.prepare("INSERT INTO dk_policy SELECT 'tuong-lai', registration_open, 'MA_LA', code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, 'ROLE,CALLED', '2999-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by, form_required_fields FROM dk_policy LIMIT 1").run();
+  db.prepare("INSERT INTO dk_policy SELECT 'tuong-lai', registration_open, 'MA_LA', code_digits, code_ttl_minutes, code_max_attempts, ask_per_mailbox, ask_per_network, ask_window_minutes, ask_global_per_hour, session_idle_minutes, session_max_hours, draft_expire_days, supplement_expire_days, activation_days, activation_grace_days, photo_max_mb, photo_max_count, anonymize_days, files_per_network_hour, 'ROLE,CALLED', '2999-01-01T00:00:00.000Z', created_at, created_by, updated_at, updated_by, form_required_fields, auto_open FROM dk_policy LIMIT 1").run(); // auto_open: cột thêm ở 0228 (ADR-0257), nằm cuối bảng
   assert.equal(violations(db, c), 0, "dòng có mốc ở tương lai chưa hiện hành");
+});
+
+// ---- R-DK-9 (ADR-0257 Đ5.5; Task 4 của kế hoạch 2026-12-10): không đơn nào thành trả sau hoặc mang «Trả lúc check-in» vào lúc bên đặt đang chờ hậu kiểm. So MỐC đơn thành trả sau
+// (lúc xác nhận; lúc đổi bên đặt ghi ở nhật ký `booker_changed` nếu sau đó) với khoảng dấu SET → CLEAR — không so lúc lập. Bên đặt còn dấu tới nay ⇒ mọi đơn như vậy đều sai.
+// Dựng dữ liệu sai cần gỡ hai trigger `orders_cho_hau_kiem_*` (lưới cơ sở dữ liệu 0228).
+test("R-DK-9 (ADR-0257 Đ5.5): đơn trả sau / «Trả lúc check-in» xác nhận (hoặc đổi sang bên đặt) trong khoảng chờ hậu kiểm → vi phạm; trước dấu, sau «Đạt», nháp, Thanh toán ngay → 0", () => {
+  const c = one("R-DK-9");
+  assert.equal(c.level, "fail");
+  const db = build();
+  assert.equal(violations(db, c), 0, "CSDL khoẻ");
+  db.exec("DROP TRIGGER orders_cho_hau_kiem_ins; DROP TRIGGER orders_cho_hau_kiem_upd;");
+  const T0 = "2026-09-21T00:30:00.000Z";
+  for (const p of ["pty-hk-cho", "pty-hk-dat", "pty-hk-thuong"]) {
+    db.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'PERSON', ?, 1, ?, ?)").run(p, p, T0, T0);
+  }
+  const dau = (party: string, kind: "SET" | "CLEAR", at: string, clears: string | null = null) =>
+    db.prepare("INSERT INTO pty_post_review_mark (id, party_id, kind, clears_id, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, 'x', ?, 'x')")
+      .run(`m-${party}-${kind}`, party, kind, clears, at, at);
+  dau("pty-hk-cho", "SET", T1); // còn chờ tới nay
+  dau("pty-hk-dat", "SET", T1);
+  dau("pty-hk-dat", "CLEAR", T3, "m-pty-hk-dat-SET"); // «Đạt» lúc T3
+  let n = 0;
+  const don = (ben: string, o: { kieu?: "CREDIT" | "PREPAID"; checkin?: boolean; xacNhan?: string | null }) => {
+    const id = `o-hk-${++n}`;
+    db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, payment_term, booker_party_id, created_at, updated_at)
+      VALUES (?, ?, 's-an', 'draft', 'K', '0900000009', 100000, 100000, 100000, ?, ?, ?, ?)`).run(id, `TD-HK-${n}`, o.kieu ?? "PREPAID", ben, T0, T0);
+    db.prepare("INSERT INTO order_service (id, order_id, catalog_code, name, unit, pax_adult, depart_date) VALUES (?, ?, NULL, 'Tour', 'perPax', 1, '2026-12-20')").run(`${id}-sv`, id);
+    db.prepare("INSERT INTO order_item (id, order_id, service_id, description, quantity, unit_price, line_total) VALUES (?, ?, ?, 'Người lớn', 1, 100000, 100000)").run(`${id}-it`, id, `${id}-sv`);
+    if (o.checkin) db.prepare("INSERT INTO ord_checkin_payment (id, order_id, enabled, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, ?, 1, ?, ?, 's-an', ?, 's-an')").run(`ck-${id}`, id, T0, T0, T0);
+    if (o.xacNhan) db.prepare("UPDATE orders SET status = 'confirmed', confirmed_at = ?, updated_at = ? WHERE id = ?").run(o.xacNhan, o.xacNhan, id);
+    return id;
+  };
+  db.exec("DROP TRIGGER IF EXISTS orders_checkin_service_allowed"); // dấu «Trả lúc check-in» theo dịch vụ (ADR-0237) không phải việc của bài này
+  don("pty-hk-cho", { kieu: "CREDIT" }); // nháp: không xét
+  don("pty-hk-cho", { xacNhan: T2 }); // Thanh toán ngay: không xét
+  don("pty-hk-dat", { kieu: "CREDIT", xacNhan: T4 }); // sau «Đạt»
+  don("pty-hk-thuong", { kieu: "CREDIT", xacNhan: T2 }); // bên không dấu
+  const cuaDat = don("pty-hk-dat", { kieu: "CREDIT", xacNhan: T0 }); // xác nhận TRƯỚC dấu (dời sang sau «Đạt», không nhật ký đổi bên): không xét
+  assert.equal(violations(db, c), 0, "nháp, Thanh toán ngay, sau «Đạt», bên không dấu, xác nhận trước dấu");
+  don("pty-hk-cho", { kieu: "CREDIT", xacNhan: T2 });
+  assert.equal(violations(db, c), 1, "trả sau xác nhận lúc bên đặt đang chờ");
+  don("pty-hk-dat", { checkin: true, xacNhan: T2 });
+  assert.equal(violations(db, c), 2, "«Trả lúc check-in» xác nhận TRONG khoảng chờ — vẫn sai dù sau đó đã «Đạt»");
+  don("pty-hk-cho", { kieu: "CREDIT", xacNhan: T0 });
+  assert.equal(violations(db, c), 3, "bên đặt còn chờ tới nay: đơn trả sau đứng tên nó là sai, dù xác nhận trước dấu (dời sang bằng gộp)");
+  // Đổi bên đặt (nhật ký `booker_changed`) vào trong khoảng chờ: mốc là lúc đổi, không phải lúc xác nhận.
+  db.prepare("INSERT INTO audit_log (id, order_id, staff_id, action, created_at) VALUES ('a-hk-doi', ?, 's-an', 'booker_changed', ?)").run(cuaDat, T2);
+  assert.equal(violations(db, c), 4, "đổi sang bên đặt lúc đang chờ (rồi «Đạt»)");
 });
 
 // ---- ADR-0213 Đ2.4, Đ2.6, Đ2.8, Đ9 (mốc B1 đợt 2, Task 9): liên kết người quản lý / thành viên của tổ chức. Lưới cho SQL gõ tay, trigger bị gỡ, và trạng thái

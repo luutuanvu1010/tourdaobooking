@@ -9,14 +9,12 @@ import { CAU_PHIEU } from "../../shared/dang-ky-hien-thi.ts";
 import { error, json, readJson } from "../../shared/http.ts";
 import { chanNguoiKhongTaiKhoan } from "../../shared/maintenance.ts";
 import type { Ctx } from "../../shared/router.ts";
-import { auditStatement } from "../audit";
 import { clearAttempts } from "../auth";
 import { getMaintenanceState, maintenanceResponse } from "../maintenance";
 import { datPinKichHoatStatements, hashPin, taiKhoanTrongThungRac, validateFreshPin } from "../staff";
+import { cauKichHoat } from "./lo-chung.ts";
 import { cookieKetThucPhienDangKy, docPhienDangKy } from "./phien.ts";
-import {
-  cauAnDanhDanhTinh, cauCanhKichHoat, cauChotKichHoat, cauKichHoatPhieu, chinhSachHienHanh, emailCuaDanhTinh, phieuDeXem, phieuKichHoat, suKienNguoiDangKyStatement, tieuMa,
-} from "./repository.ts";
+import { chinhSachHienHanh, emailCuaDanhTinh, phieuDeXem, phieuKichHoat, tieuMa } from "./repository.ts";
 import { CAU_SAI_MA, kiemMaEmail } from "./xin-ma-route.ts";
 
 const KHONG_CHO_KICH_HOAT = (): Response =>
@@ -72,15 +70,11 @@ export async function datPinKichHoat({ request, env }: Ctx<"public">): Promise<R
   const staffId = p.staff_id;
   const pinHash = await hashPin(pin);
   try {
-    await env.DB.batch([
-      cauChotKichHoat(env.DB, { registrationId, version: p.current_version, staffId, at }),
-      ...datPinKichHoatStatements(env.DB, staffId, pinHash, nowMs),
-      cauCanhKichHoat(env.DB, { registrationId, identityId, at }), // PHẢI liền sau câu của staff: `changes()` đọc câu đó
-      cauKichHoatPhieu(env.DB, { registrationId, at, by: staffId }),
-      suKienNguoiDangKyStatement(env.DB, { registrationId, identityId, command: "KICH_HOAT", at }),
-      cauAnDanhDanhTinh(env.DB, { registrationId, at, by: staffId, mocAnHan: new Date(nowMs - chinhSach.activation_grace_days * 86_400_000).toISOString() }),
-      auditStatement(env.DB, { staffId, action: "registration_activated", at, targetType: "party", targetId: registrationId, detail: `phiếu ${registrationId} · tự đặt mã PIN, kích hoạt tài khoản` }),
-    ]);
+    // Lõi dùng chung (lo-chung.ts, ADR-0257 Task 2): người làm = chính tài khoản mới (người đăng ký tự đặt PIN).
+    await env.DB.batch(cauKichHoat(env.DB, {
+      registrationId, version: p.current_version, identityId, cauDatPin: [...datPinKichHoatStatements(env.DB, staffId, pinHash, nowMs)], nowMs, at, graceDays: chinhSach.activation_grace_days,
+      nguoi: { loai: "TAI_KHOAN", id: staffId },
+    }));
   } catch (e) {
     const l = loiLoKichHoat(e);
     if (l) return l;

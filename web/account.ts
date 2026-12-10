@@ -5,6 +5,7 @@ import { initTraSauCuaToi } from "./tra-sau-cua-toi";
 import { initToChucCuaToi } from "./to-chuc-cua-toi";
 import { CAU_CHI_UNG_DUNG_XAC_THUC } from "../src/shared/hai-lop-hien-thi";
 import { coPhanTaiXe } from "../src/shared/start-page";
+import { cauDangNhapBang } from "../src/shared/dinh-danh-dang-nhap";
 import { trangToi, type MucHien } from "../src/shared/muc-giao-dien";
 import { canHuyDangKyCu } from "../src/shared/push-khoa";
 import { vnDateTimeText, vnLocalToIso } from "../src/shared/vn-date";
@@ -39,7 +40,9 @@ replaceChildren(
     "div",
     { class: "profile" },
     h("span", { class: "avatar", "aria-hidden": "true" }, initials(staff.fullName)),
-    h("div", null, h("div", { class: "profile-name" }, staff.fullName), h("div", { class: "muted" }, `${staff.phone} · ${staff.permissions.map((p) => PERMISSION_LABEL[p]).join(", ") || "chưa có quyền"}`)),
+    h("div", null, h("div", { class: "profile-name" }, staff.fullName), h("div", { class: "muted" }, `${staff.phone} · ${staff.permissions.map((p) => PERMISSION_LABEL[p]).join(", ") || "chưa có quyền"}`),
+      // ADR-0257 Đ6.3: tài khoản do máy mở có email đăng nhập — dòng chỉ đọc (không sửa, không gỡ ở bản này); tài khoản khác không có dòng này.
+      staff.loginEmail ? h("div", { class: "muted", id: "dang-nhap-bang" }, cauDangNhapBang(staff.phone, staff.loginEmail)) : null),
   ),
 );
 const logoutBtn = h("button", { class: "row-link danger", type: "button" }, "Đăng xuất");

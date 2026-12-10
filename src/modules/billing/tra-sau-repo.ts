@@ -42,6 +42,10 @@ const BEN_DUOC_HUONG = defineSql(
    WHERE r.party_id = ?1 AND (t.role_group = 'EXTERNAL' OR (t.role_group = 'OTHER' AND t.is_partner_label = 1)) LIMIT 1`,
 );
 export const benDuocHuong = async (db: D1Database, partyId: string): Promise<boolean> => (await db.prepare(BEN_DUOC_HUONG).bind(partyId).first()) !== null;
+// ADR-0257 Đ5.1, Đ5.2: bên đặt ?1 đang chờ Tour Đảo hậu kiểm — view công bố `v_pty_post_review_pending` của parties (cạnh billing → parties có sẵn; không đọc bảng dấu, không đọc dấu
+// xác minh — ADR-0210 Đ5). Cổng `kiemTraSau` hỏi MỖI lần (cùng lượt với hạn mức, nợ), truyền vào `quyetTraSau`.
+const BEN_CHO_HAU_KIEM = defineSql("billing", "credit_party_post_review_pending", `SELECT 1 AS x FROM v_pty_post_review_pending WHERE party_id = ?1 LIMIT 1`);
+export const benChoHauKiem = async (db: D1Database, partyId: string): Promise<boolean> => (await db.prepare(BEN_CHO_HAU_KIEM).bind(partyId).first()) !== null;
 
 const HAN_MUC_DANG_MO = defineSql("billing", "credit_limit_open", `SELECT id FROM bil_credit_limit WHERE party_id = ?1 AND valid_to_date IS NULL LIMIT 1`);
 export const hanMucDangMo = async (db: D1Database, partyId: string): Promise<boolean> => (await db.prepare(HAN_MUC_DANG_MO).bind(partyId).first()) !== null;

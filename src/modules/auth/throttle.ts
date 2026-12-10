@@ -56,6 +56,9 @@ export async function clearAttempts(db: D1Database, phoneKey: string | null, ids
 }
 
 export const phoneKey = (phone: string) => `phone:${phone}`;
+/** ADR-0257 Đ6.2: khoá đếm lần thử PIN theo email đăng nhập (đã chữ thường hoá), cùng trần `PHONE_LIMIT` với khoá theo số; tự hết theo cửa sổ (câu dọn chung). Bảng mở khoá của
+ *  Quản trị (`lockedPhones`, `unlockPhone`) bản này vẫn chỉ theo số. */
+export const emailKey = (email: string) => `email:${email}`;
 export const ipKey = (ip: string) => `ip:${ip}`;
 
 /** Các SĐT đang bị khoá (đủ số lần thử trong cửa sổ) — cho bảng Admin. */

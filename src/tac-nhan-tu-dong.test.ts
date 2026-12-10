@@ -14,10 +14,13 @@ import { app, world, seedStaff } from "../tests/audit/harness.mjs";
 
 // Đọc qua `any`: trước khi có mã của ADR-0186 các tên này chưa tồn tại — bài phải ĐỎ ở từng ca, không chết cả tệp lúc nạp.
 const Q = P as any;
-const MA = ["DONG_BO_DANH_MUC", "NHAC_HAN_TRA_SAU", "DON_ANH_VE", "DON_PHIEU_DANG_KY", "SOAT_TIEN_HANG_NGAY"] as const;
-const O_CUA = { DONG_BO_DANH_MUC: ["catalog.sync"], NHAC_HAN_TRA_SAU: ["credit.due.remind"], DON_ANH_VE: ["ve.kho.purge"], DON_PHIEU_DANG_KY: ["registration.agent.purge"], SOAT_TIEN_HANG_NGAY: ["audit.money.daily"] } as const; // ADR-0208 Đ8 (đợt 1 Task 9): tác nhân dọn phiếu đăng ký
+const MA = ["DONG_BO_DANH_MUC", "NHAC_HAN_TRA_SAU", "DON_ANH_VE", "DON_PHIEU_DANG_KY", "SOAT_TIEN_HANG_NGAY", "TU_MO_TAI_KHOAN"] as const;
+const O_CUA = {
+  DONG_BO_DANH_MUC: ["catalog.sync"], NHAC_HAN_TRA_SAU: ["credit.due.remind"], DON_ANH_VE: ["ve.kho.purge"], DON_PHIEU_DANG_KY: ["registration.agent.purge"], SOAT_TIEN_HANG_NGAY: ["audit.money.daily"], // ADR-0208 Đ8 (đợt 1 Task 9): tác nhân dọn phiếu đăng ký
+  TU_MO_TAI_KHOAN: ["registration.auto_open"], // ADR-0257 Đ1.1, Đ3: tác nhân mở tài khoản ngay — đúng một ô, không ô tiền
+} as const;
 
-test("N7: năm tác nhân (ADR-0186 + DON_PHIEU_DANG_KY của ADR-0208 Đ8 + SOAT_TIEN_HANG_NGAY của Đợt 2 sau kiểm toán), mỗi tác nhân đúng một ô; ô có trong bản đồ quyền; không ô ghi tiền, không admin.manage", () => {
+test("N7: sáu tác nhân (ADR-0186 + DON_PHIEU_DANG_KY của ADR-0208 Đ8 + SOAT_TIEN_HANG_NGAY của Đợt 2 sau kiểm toán + TU_MO_TAI_KHOAN của ADR-0257), mỗi tác nhân đúng một ô; ô có trong bản đồ quyền; không ô ghi tiền, không admin.manage", () => {
   assert.deepEqual(Q.MA_TAC_NHAN, MA);
   assert.deepEqual(Q.QUYEN_TAC_NHAN, O_CUA);
   for (const [ma, ops] of Object.entries(Q.QUYEN_TAC_NHAN as Record<string, string[]>)) {
@@ -65,7 +68,8 @@ function walk(dir: string): string[] {
   }
   return out;
 }
-const CHO_DUNG_TAC_NHAN = ["src/modules/audit/soat-tien-hang-ngay.ts", "src/modules/billing/tra-sau-nhac.ts", "src/modules/dang-ky/index.ts", "src/modules/ve-dien-tu/index.ts", "src/shared/permissions.ts"];
+// ADR-0257 Đ3: thêm ĐÚNG một tệp dựng — tệp của hàm mở tài khoản ngay (ngoại lệ có tên: tác nhân chạy trong lời gọi công khai gửi phiếu).
+const CHO_DUNG_TAC_NHAN = ["src/modules/audit/soat-tien-hang-ngay.ts", "src/modules/billing/tra-sau-nhac.ts", "src/modules/dang-ky/index.ts", "src/modules/dang-ky/mo-ngay.ts", "src/modules/ve-dien-tu/index.ts", "src/shared/permissions.ts"];
 
 test("N7: chỉ năm việc định giờ dựng tác nhân — không route, không trang giao diện nào dựng được", () => {
   const co = [...walk(join(ROOT, "src")), ...walk(join(ROOT, "web"))]
@@ -99,6 +103,28 @@ test("N7: ngoài bản đồ quyền không chỗ nào viết tay đối tượn
     }
   }
   assert.deepEqual(vi, [], "chỉ hàm tacNhan() trong src/shared/permissions.ts dựng được tác nhân");
+});
+
+// ---- ADR-0257 Đ3: ngoại lệ có tên ở MỨC HÀM — tác nhân mở tài khoản ngay chỉ chạy trong đúng một hàm, gọi từ đúng một route ---------------------------------
+// Hàm `moNgaySauKhiGui` (tệp riêng duy nhất dựng tác nhân này) chỉ được nhắc tới (nhập, gọi) ở tệp route gửi phiếu, và chỉ một lời gọi; chuỗi mã tác nhân chỉ ở bản đồ quyền, tệp
+// của hàm và tệp nhãn nhật ký (cùng bài kiểm). Bài KHÔNG quét migrations/ (câu chốt 0228 chứa mã trong thân trigger) và không quét tệp bài. Chuỗi quét cả chú thích (chặt hơn).
+// Còn hở, dựa vào kỷ luật: dựng mã bằng ghép chuỗi, hay nạp hàm qua `import * as`.
+const TEP_HAM_MO_NGAY = "src/modules/dang-ky/mo-ngay.ts";
+const CHO_GOI_MO_NGAY = "src/modules/dang-ky/phieu-route.ts";
+test("ADR-0257 Đ3: hàm mở tài khoản ngay chỉ được nhập và gọi đúng một lần ở route gửi phiếu; mã tác nhân chỉ ở bản đồ quyền, tệp của hàm, tệp nhãn nhật ký", () => {
+  const coHam: string[] = [];
+  const coMa: string[] = [];
+  for (const f of [...walk(join(ROOT, "src")), ...walk(join(ROOT, "web"))]) {
+    const ten = relative(ROOT, f).split("\\").join("/");
+    const goc = readFileSync(f, "utf8");
+    if (/\bmoNgaySauKhiGui\b/.test(maskSource(goc, { strings: true, comments: true }))) coHam.push(ten);
+    if (goc.includes(MA[5])) coMa.push(ten);
+  }
+  assert.deepEqual(coHam.sort(), [TEP_HAM_MO_NGAY, CHO_GOI_MO_NGAY].sort(), "hàm mở tài khoản ngay chỉ ở tệp của nó và route gửi phiếu");
+  assert.deepEqual(coMa.sort(), ["src/modules/audit/repository.ts", TEP_HAM_MO_NGAY, "src/shared/permissions.ts"], "mã tác nhân chỉ ở bản đồ quyền, tệp của hàm, tệp nhãn nhật ký");
+  const route = maskSource(readFileSync(join(ROOT, CHO_GOI_MO_NGAY), "utf8"), { strings: true, comments: true });
+  assert.equal([...route.matchAll(/\bmoNgaySauKhiGui\s*\(/g)].length, 1, "đúng một lời gọi");
+  assert.equal(/\bmoNgaySauKhiGui\s+as\b/.test(route), false, "không đặt bí danh");
 });
 
 // ---- Chạy thật trên khung thử ---------------------------------------------------------------------------------------------------------------------------

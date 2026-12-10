@@ -74,9 +74,11 @@ export interface ViecCuaHoSo { phuTrachDon: number; laiChuyen: number; toLaiChuy
  * `maDoi` = mã các đơn sẽ đổi người đặt (nháp + đã xác nhận chưa giao) — route gộp nêu tên khi lô bị trigger tiền của đơn huỷ (ADR-0068 Đ1 bước 5).
  * `doi`, `giuDaGiao`, `giuDaHuy` đếm MỌI đơn, kể cả đơn ở Thùng rác: luật (giữ tên / chặn của phiếu xoá dữ liệu cá nhân) và nhật ký gộp dùng chúng, việc gộp cũng chạm cả đơn đã xoá.
  * `doiConSong`, `giuConSong` chỉ để HIỆN ở bảng xem trước gộp — bỏ đơn đã xoá (ADR-0238 Đ1; ADR-0165 Đ2 «số tính từ đơn thì lọc»). Không dùng hai số này cho luật.
+ * `tienDoi` (ADR-0257 Đ5.6): số đơn sẽ đổi người đặt mà ĐÃ XÁC NHẬN (chưa giao) và là trả sau hoặc «Trả lúc check-in» — đúng tập trigger `orders_cho_hau_kiem_upd` xét khi hồ sơ
+ * chính còn dấu chờ hậu kiểm (kể cả đơn đã xoá: câu đổi người đặt của lô chạm cả chúng).
  */
 export interface DonCuaNguoiDatTom {
-  doi: number; giuDaGiao: number; giuDaHuy: number; doiConSong: number; giuConSong: number; lechTien: string[]; maDoi: string[];
+  doi: number; giuDaGiao: number; giuDaHuy: number; doiConSong: number; giuConSong: number; lechTien: string[]; maDoi: string[]; tienDoi: number;
 }
 /**
  * ADR-0155 C3 — việc dở khi gỡ vai được hưởng cuối cùng của hồ sơ chưa có tài khoản. `parties` không import orders / pricing: gốc lắp ráp nối (khuôn `GopHoSoNoi`).
@@ -244,6 +246,12 @@ export interface Ctx<A extends Access = Access> {
    * `createApp` (thiếu thì typecheck đỏ): không có đường mặc định cho qua.
    */
   chuaKichHoat: (staffId: string) => Promise<boolean>;
+  /**
+   * HẬU KIỂM ĐÃ CÓ KẾT LUẬN CUỐI (ADR-0257 Đ5.6; phán quyết điều phối D3) — do gốc lắp ráp tiêm (`dang-ky.hauKiemDaKetLuan`; `parties` KHÔNG import `dang-ky`, khuôn `chuaKichHoat`).
+   * Đúng khi phiếu đã sinh hồ sơ `partyId` có kết luận hậu kiểm «Đạt» hoặc «Ngưng tài khoản». Cổng gộp hồ sơ dùng: hồ sơ còn dấu chờ hậu kiểm mà chưa có kết luận cuối ⇒ chặn. Một truy vấn
+   * D1. BẮT BUỘC ở `createApp` (thiếu thì typecheck đỏ); app dựng thiếu (khung thử cũ) ⇒ `false` = chưa kết luận ⇒ chặn (phía an toàn).
+   */
+  hauKiemDaKetLuan: (partyId: string) => Promise<boolean>;
   /** Cùng luật, MỘT truy vấn cho cả danh sách tài khoản (Task 12 vòng sửa 1, I-1): mọi mã tài khoản chưa kích hoạt. BẮT BUỘC như `chuaKichHoat`. */
   taiKhoanChuaKichHoat: () => Promise<Set<string>>;
   /**
@@ -681,6 +689,8 @@ export interface AppOptions {
     mocToiThieu: (env: Env) => Promise<MocToiThieu | null>;
     /** TÀI KHOẢN CHƯA KÍCH HOẠT (ADR-0207 Đ7). BẮT BUỘC (như `mocToiThieu`): bản thật ở `src/index.ts` (`chuaKichHoat` của dang-ky); thiếu thì typecheck đỏ — không có mặc định cho qua. */
     chuaKichHoat: (env: Env, staffId: string) => Promise<boolean>;
+    /** HẬU KIỂM ĐÃ CÓ KẾT LUẬN CUỐI (ADR-0257 Đ5.6). BẮT BUỘC: bản thật ở `src/index.ts` (`hauKiemDaKetLuan` của dang-ky); thiếu thì typecheck đỏ. */
+    hauKiemDaKetLuan: (env: Env, partyId: string) => Promise<boolean>;
     /** Danh sách tài khoản chưa kích hoạt — MỘT truy vấn (Task 12 vòng sửa 1). BẮT BUỘC: bản thật ở `src/index.ts` (`taiKhoanChuaKichHoat` của dang-ky). */
     taiKhoanChuaKichHoat: (env: Env) => Promise<Set<string>>;
     /** LÔ DUYỆT PHIẾU ĐĂNG KÝ (ADR-0207 Đ5). BẮT BUỘC: bản thật ở `src/index.ts`; thiếu thì typecheck đỏ. */
@@ -989,6 +999,8 @@ export function createApp(opts: AppOptions) {
       // Thiếu hàm tiêm (khung thử cố ý) → null: route chặn, không đoán (I25). Kiểm lúc GỌI, không lúc dựng app (typeof — JS không kiểm kiểu).
       mocToiThieu: () => (typeof opts.injected.mocToiThieu === "function" ? opts.injected.mocToiThieu(envH) : Promise.resolve(null)),
       chuaKichHoat: (staffId) => opts.injected.chuaKichHoat(envH, staffId),
+      // Thiếu hàm tiêm (app dựng bằng injected cũ) ⇒ false = «chưa kết luận» ⇒ cổng gộp chặn hồ sơ còn dấu (kiểm lúc GỌI, typeof — JS không kiểm kiểu).
+      hauKiemDaKetLuan: (partyId) => (typeof opts.injected.hauKiemDaKetLuan === "function" ? opts.injected.hauKiemDaKetLuan(envH, partyId) : Promise.resolve(false)),
       taiKhoanChuaKichHoat: () => opts.injected.taiKhoanChuaKichHoat(envH),
       loDuyetDangKy: (v) => opts.injected.loDuyetDangKy(envH, v),
       vungDon: () => (typeof opts.injected.vungDon === "function" ? opts.injected.vungDon(envH) : Promise.resolve([])),

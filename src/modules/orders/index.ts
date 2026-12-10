@@ -40,9 +40,9 @@ import {
 } from "./chang-hanh-khach-repo";
 import { coVeTheoMa, nguonVeTheoMa } from "../catalog";
 import type { NguonVe } from "../../shared/nguon-ve.ts";
-import { benDatHuong, checkinDangLuu, diemDenCuaCacDon, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu, tenHaiDiemDen } from "./chang-hanh-khach-repo";
-import { kiemNoiHan, laDoiTacTraSau, ngayCuaMoc, trangThaiHan } from "../../shared/tra-sau";
-import { traLucCheckinHopLe } from "../../shared/tra-luc-checkin";
+import { benDatChoHauKiem, benDatHuong, checkinDangLuu, diemDenCuaCacDon, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu, tenHaiDiemDen } from "./chang-hanh-khach-repo";
+import { cauChoHauKiem, kiemNoiHan, laDoiTacTraSau, ngayCuaMoc, trangThaiHan } from "../../shared/tra-sau";
+import { checkinTheoBenDat, traLucCheckinHopLe } from "../../shared/tra-luc-checkin";
 import { checkinDichVuChoPhep, checkinDichVuRoutes } from "./checkin-dich-vu-route";
 import { khoaNoi } from "../../shared/khoa-noi";
 import { CHIEU_LABEL, LY_DO_DAT_GAP, type LyDoDatGap } from "../../shared/chang-dua-don";
@@ -1701,7 +1701,12 @@ export const ordersModule: AppModule = {
       if ("loi" in khai) return khai.loi;
       // ADR-0230 Đ2 mục 3: «Trả lúc check-in» chỉ đi với Thanh toán ngay; đơn Đối tác lập lúc công tắc «Khách của đối tác trả cho Công ty» Tắt thì không có. Đối tác có Trả sau
       // dùng được bị cổng Trả sau ngay dưới từ chối như mọi đơn Thanh toán ngay (ADR-0224).
-      { const ck = traLucCheckinHopLe({ chon: donGhi.traLucCheckin === true, hinhThuc: donGhi.paymentTerm ?? "PREPAID", congTyThuLucLap: kenhThu }); if (!ck.ok) return error(409, ck.ma, ck.cau); }
+      // ADR-0257 Đ5.3: bên đặt SẼ ghi đang chờ hậu kiểm ⇒ không chọn được (kể cả văn phòng lập thay) — chỉ đọc khi đơn chọn «Trả lúc check-in».
+      {
+        const chonCk = donGhi.traLucCheckin === true;
+        const ck = traLucCheckinHopLe({ chon: chonCk, hinhThuc: donGhi.paymentTerm ?? "PREPAID", congTyThuLucLap: kenhThu, choHauKiem: chonCk && (await benDatChoHauKiem(env.DB, booker.write.partyId)) });
+        if (!ck.ok) return error(409, ck.ma, ck.ma === "cho_hau_kiem" ? cauChoHauKiem(laDoiTacTraSau(staff)) : ck.cau);
+      }
       // ADR-0237 Đ3: mọi dịch vụ của đơn phải được bật «Trả lúc check-in» (dấu theo nhóm / dịch vụ).
       if (donGhi.traLucCheckin === true) { const chan = await checkinDichVuChoPhep(env.DB, placed.value.services.map((s) => s.catalogCode ?? null)); if (chan) return chan; }
       // ADR-0168 Đ2 mục 1, 3: Trả sau chỉ nhận khi bên đặt có hạn mức còn hiệu lực và đơn không kèm lời khai đặt cọc — báo sớm lúc lưu, chốt thật ở lô xác nhận.
@@ -1962,8 +1967,9 @@ export const ordersModule: AppModule = {
       {
         const ckLuu = await checkinDangLuu(env.DB, id);
         const chonCk = donGhi.traLucCheckin ?? ckLuu.daChon;
-        const ck = traLucCheckinHopLe({ chon: chonCk, hinhThuc: donGhi.paymentTerm ?? meta.paymentTerm, congTyThuLucLap: ckLuu.congTyThuLucLap });
-        if (!ck.ok) return error(409, ck.ma, ck.cau);
+        // ADR-0257 Đ5.3: theo bên đặt SẼ lưu (đổi bên đặt trong lần lưu cũng tính).
+        const ck = traLucCheckinHopLe({ chon: chonCk, hinhThuc: donGhi.paymentTerm ?? meta.paymentTerm, congTyThuLucLap: ckLuu.congTyThuLucLap, choHauKiem: chonCk && (await benDatChoHauKiem(env.DB, booker.write.partyId)) });
+        if (!ck.ok) return error(409, ck.ma, ck.ma === "cho_hau_kiem" ? cauChoHauKiem(laDoiTacTraSau(staff)) : ck.cau);
         // ADR-0237 Đ3: mọi dịch vụ SẼ lưu phải được bật «Trả lúc check-in» (dấu theo nhóm / dịch vụ hôm nay).
         if (chonCk) { const chan = await checkinDichVuChoPhep(env.DB, placed.value.services.map((s) => s.catalogCode ?? null)); if (chan) return chan; }
       }
@@ -2448,6 +2454,14 @@ export const ordersModule: AppModule = {
       // Sổ đại lý đợt 1 (ADR-0077 điều 8): đơn ĐÃ XÁC NHẬN có bản chụp mà bên đặt đổi thật ⇒ chụp lại mức CÙNG lô với việc đổi (bản mới trỏ bản cũ, bản cũ còn). Đơn
       // xác nhận trước đợt 1 (chưa có bản chụp) KHÔNG chụp — N15, đợt 2 chụp bù; đơn nháp chụp ở lúc xác nhận.
       const benMoi = booker.write.partyId;
+      // ADR-0257 Đ5.3: đơn Trả sau hoặc «Trả lúc check-in» — NHÁP lẫn đã xác nhận — đổi sang bên đặt đang chờ hậu kiểm ⇒ 409, đứng TRƯỚC cổng Trả sau (câu nợ / hạn mức của bên mới
+      // không có nghĩa khi bên mới chưa được trả sau kiểu nào). Đơn đã xác nhận trả sau còn qua `congDoiBenDatTraSau` → `kiemTraSau` (cùng dấu, `quyetTraSau`); trigger
+      // `orders_cho_hau_kiem_upd` (vế bên đặt) là lưới cuối.
+      if (benMoi !== meta.bookerPartyId) {
+        const chonCk = (await checkinDangLuu(env.DB, id)).daChon;
+        const hk = checkinTheoBenDat({ chon: meta.paymentTerm === "CREDIT" || chonCk, choHauKiem: await benDatChoHauKiem(env.DB, benMoi) });
+        if (!hk.ok) return error(409, hk.ma, cauChoHauKiem(laDoiTacTraSau(staff)));
+      }
       // ADR-0168 Đ2 mục 6: đơn Trả sau đã xác nhận còn nợ thì không đổi bên đặt (nợ không được chuyển sang bên khác); chỉ xét khi bên đặt đổi thật.
       // ADR-0188: hết nợ thì chỉ đổi sang bên có hạn mức trả sau còn hiệu lực, không đơn quá hạn; không sang khách lẻ. Lô gác phiên bản cả bên cũ lẫn bên mới.
       const congDoiBen = await congDoiBenDatTraSau(

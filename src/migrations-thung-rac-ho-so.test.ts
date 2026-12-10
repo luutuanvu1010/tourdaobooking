@@ -246,6 +246,7 @@ const MIEN_A = ["pty_party", "pty_person", "pty_contact_point", "pty_person_docu
 const LY_CHI_THEM = "bảng chỉ-thêm: trigger <bảng>_no_update đã chặn mọi câu sửa (đổi = dòng mới), nên chặn CHÈN (xoa_hs_<bảng>) là đủ";
 const KHONG_CHAN_SUA_HO_SO: Record<string, string> = {
   pty_consent: LY_CHI_THEM, pty_verification: LY_CHI_THEM, pty_org_member_mode: LY_CHI_THEM,
+  pty_post_review_mark: LY_CHI_THEM, // ADR-0257 Đ5.1 (migration 0228): dấu chờ hậu kiểm, chỉ-thêm (pty_post_review_mark_no_update)
   pty_org_invite:
     "Cron dọn phiếu đăng ký chạy lm_het_han, lm_an_danh trên MỌI lời mời trong một câu: trigger sửa ở đây làm đổ cả lượt Cron vì một tổ chức đã xoá (bài học A1 Phần 1); lời mời MỚI đã chặn ở xoa_hs_pty_org_invite, dùng lời mời thì vấp chèn quan hệ",
   pty_org_transfer_request:
