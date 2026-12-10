@@ -602,7 +602,7 @@ let emailDangNhap: string | undefined = staff.loginEmail;
 
 function renderEmailDangNhap(): void {
   const vung = h("div", { id: "email-dn-body" });
-  const nutMo = h("button", { type: "button", class: "nut", "data-cap": emailDangNhap ? "phu" : "chinh", id: "email-dn-mo" }, emailDangNhap ? "Đổi email đăng nhập" : "Thêm email đăng nhập");
+  const nutMo = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "email-dn-mo" }, emailDangNhap ? "Đổi email đăng nhập" : "Thêm email đăng nhập");
   nutMo.addEventListener("click", () => {
     replaceChildren(vung, khoiEmailDangNhap());
     vung.querySelector<HTMLInputElement>("input")?.focus();
