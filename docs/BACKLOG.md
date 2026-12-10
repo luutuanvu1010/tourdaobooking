@@ -909,3 +909,9 @@ Ghi 2026-10-29 khi đồng bộ bộ «Island Booking System — Design System v
 - **Ai nêu · trạng thái:** chủ dự án 8/12/2026 nêu «tương tự với bản ghi khác như: tour, xe…» khi báo thiếu nút Xoá; đặc tả `docs/superpowers/specs/2026-12-08-nut-xoa-va-chi-dan-khi-vuong.md` câu 2, chủ chọn khuyến nghị «chưa, đặt vào việc sau» («Duyệt cả ba»). Trạng thái: `tạm gác`.
 - **Vì sao gác:** ADR-0238 Đ5 chỉ cho xoá đơn, hồ sơ, tài khoản, cấu hình (gồm dịch vụ «tour»). Xe đã có «Ngừng dùng»; xe còn gắn chuyến cũ, giấy tờ, chi phí. Thêm loại xoá mới phải lọc mọi đường đọc của loại đó.
 - **Khi làm lại phải tính:** một ADR ngắn (Đ5 đòi) nói xe đã xoá hiện thế nào ở chuyến đã chạy, bảng kê chi phí, giấy tờ sắp hết hạn; điều kiện xoá (không còn chuyến chưa kết thúc); mã vướng mới thêm vào bảng chỉ dẫn `src/shared/chi-dan-vuong-xoa.ts` (bài kiểm ép khai đích).
+
+## 86. Hai khe hở thấy khi rà soát đăng ký, đăng nhập — việc để sau (2026-12-10)
+
+- **Ai nêu · trạng thái:** AI nêu khi viết đặc tả `docs/superpowers/specs/2026-12-10-quen-ma-pin-va-bao-trung-email.md`; chủ chưa quyết.
+- **`BL-LOP-HAI-CUNG-HOP-THU`:** lớp hai gửi mã qua email được phép trùng email đăng nhập. Khi có «Quên mã PIN» qua email, ai chiếm được hộp thư đó qua được cả hai bước. Cách xử lý (cấm trùng, hoặc đòi lớp hai khác email) chờ chủ quyết.
+- **`BL-CO-TK-DANG-KY-TO-CHUC`:** người đã có tài khoản muốn đăng ký thêm công ty của mình không có đường tự làm (ADR-0213 chỉ lo lời mời vào tổ chức có sẵn); bản 1 báo «Email này đã có tài khoản» và chỉ họ liên hệ Tour Đảo.
