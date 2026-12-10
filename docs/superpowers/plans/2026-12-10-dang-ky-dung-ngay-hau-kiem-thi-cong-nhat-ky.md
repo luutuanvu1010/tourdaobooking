@@ -261,3 +261,27 @@ Bài route `src/cho-hau-kiem-cong-tien.test.ts` mặc định GỠ hai trigger `
 - **Task 7:** trang đăng ký điền sẵn ô định danh; thẻ đối tác nằm đầu `main` của /orders (chưa chạy kịch bản Chrome).
 - **Task 8:** kịch bản Chrome màn Đăng nhập (ô «Số điện thoại hoặc email»), trang Tôi (dòng «Đăng nhập bằng»), hàng chờ (khối «Chờ hậu kiểm»), trang Đơn hàng của đối tác (thẻ); e2e đầu cuối gửi phiếu → đăng nhập bằng email → hậu kiểm; `docs/SO-HANG-RAO.md` lấy các dòng P16 Task 5, Task 6.
 - **Có sẵn, không do D4:** `src/shared/tro-ly-van-nghia.test.ts` C4 đỏ cả ở `5ea5bc0f2` (trước D4) — số đoạn khớp mạnh của kho trợ lý; điều phối xem ở lượt đủ bộ.
+
+## Task 7–8 (lần giao D5) — trang đăng ký, công tắc, siết quyền xem, e2e, nhật ký thay đổi (10/12/2026)
+
+- Lần lưu: `57fd0c321` (Task 7), `f137a684a` (siết `choHauKiem`), `a68cd196d` (nhật ký thay đổi 3.89), `a6916b9a7` + lần lưu cuối (e2e).
+- Phán quyết (bề mặt): khối «Mã PIN» ẩn cả khi có mã vào tổ chức hoặc chữ người giới thiệu (máy chủ không mở các ca đó); PIN để trống ⇒ phiếu thường; điền sẵn email ở màn Đăng nhập qua sessionStorage (không qua địa chỉ trang); 409 sau lần gửi kèm PIN ⇒ đọc lại phiếu, 401 hoặc «Đã duyệt» ⇒ màn «Tài khoản đã mở» không định danh che.
+- e2e trả sau dùng HẠN MỨC (không phải «Trả sau theo dịch vụ») để chứng minh cổng: dấu «Trả sau theo dịch vụ» làm Thanh toán ngay bị bắt buộc trả sau với dịch vụ đó (`tra_sau_bat_buoc_doi_tac`), dựng dữ liệu vé tốn giờ.
+
+### Bằng chứng rào (P16) — D5 (ngày 2026-12-10)
+- Rào siết quyền xem `choHauKiem` ở `GET /api/tra-sau/con-duoc-dung` — phép phá: điều kiện `xemDauHauKiem` thành `true || …` — bài đỏ `src/cho-hau-kiem-cong-tien.test.ts`: «con-duoc-dung (siết quyền xem…)» (Thực tập thấy true) — hoàn nguyên `cmp` nguyên trạng ⇒ xanh — ngày 2026-12-10.
+- Bài khoá tập khoá cấu hình công khai (`src/modules/dang-ky/chinh-sach-route.test.ts` «ADR-0257 Đ7: công tắc…») — đỏ trước khi có mã (thiếu `moTaiKhoanNgay`), xanh sau — ngày 2026-12-10.
+
+### Nợ (D5, theo lời chủ «cần nhanh nhất, kiểm ít thôi» — phiên điều phối 10/12 cho BỎ các việc dưới)
+- Chưa làm: kịch bản Chrome cho trang đăng ký (ô PIN, màn «Tài khoản đã mở»), màn Đăng nhập (ô «Số điện thoại hoặc email»), danh sách «Chờ hậu kiểm»; dòng `docs/KICH-BAN-CHROME.md`.
+- Chưa làm: `docs/SYSTEM-DESIGN.md` §6, §7; `docs/CHANGE-GUIDE.md`; `docs/kernel-18.md` dòng 1, 2, 4, 9, 10, 12; `docs/SO-HANG-RAO.md` (mọi rào mới của ADR-0257 — dòng P16 nằm ở sổ này, chép sang sau); hai dòng 5.11, 5.29 của bảng thi hành `docs/ARCHITECTURE.md` (`DE-XUAT-HIEN-CHUONG.md` mục 2, 3); `src/shared/huong-dan-doi-tac.ts` (đăng nhập bằng số hoặc email).
+- e2e chạy MỘT lần: mọi bước nghiệp vụ (1–7, gồm 6b–6e mới, R-DK-1…9 = 0) xanh; bước khôi phục cuối đỏ 409 `stale` vì dùng id chính sách cũ sau khi 6b/6e thêm dòng — đã sửa (đọc dòng hiện hành), CHƯA chạy lại.
+- Rà D3 m2: cổng ADR-0188 đổi `cho_hau_kiem` thành `merge_cho_hau_kiem_giu_lai` cả khi `tienDoi = 0` — câu báo sai ở ca chỉ có đơn đã giao.
+- Rà D3 m3: hai lỗ R-DK-9 — `booker_changed` ghi cả khi chỉ sửa tên/số; đơn chuyển bên đặt sau khoảng chờ không bị bắt.
+- Rà D3 m4: tên `checkinTheoBenDat` dùng cho cả Trả sau — nên đổi tên trung tính.
+- Rà D3 m5: `hauKiemGop` đọc lỗi ⇒ 500, nên 503 như `TRA_SAU_CHUA_KIEM`.
+- Rà D3 m7: thiếu bài `PUT /api/orders/:id` đổi bên đặt sang hồ sơ chờ hậu kiểm khi lưu nháp.
+- Câu 409 `cho_hau_kiem` lúc lưu đơn lộ trạng thái chờ hậu kiểm của bên đặt cho người lập đơn (kể cả Thực tập) — nằm trong phần lộ đã ghi ở ADR-0257.
+- Câu 401 đăng nhập vẫn «Số điện thoại hoặc mã PIN không đúng.» khi người dùng gõ email — chữ chờ chủ chọn.
+- Câu 409 gộp «hồ sơ giữ lại còn dấu chờ hậu kiểm» chờ chủ chọn chữ.
+- Trang đăng ký: phiếu đã mở ngay mà người dùng quay lại /dang-ky, nhập mã email ⇒ thấy bước «Đặt mã PIN để kích hoạt» như phiếu đã kích hoạt theo đường cũ (có từ trước, `PhieuDangKyDto` không mang dấu đã kích hoạt).

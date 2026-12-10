@@ -243,7 +243,8 @@ for (const c of DK) {
 console.log("✓ 7. R-DK-1 … R-DK-9 = 0 vi phạm trên D1 của nhóm");
 
 // Khôi phục: ĐÓNG công tắc (giữ loại mở) — các kịch bản sau thấy đăng ký đóng như bản gieo.
-r = await call(TOAN_QUYEN, "POST", "/api/dang-ky/chinh-sach", { nhanDangKy: false, loaiMo: [VAI], dangHieuLuc: csMo });
+// Mục 6b, 6e đã thêm dòng chính sách sau `csMo` ⇒ đọc dòng hiện hành làm khoá lạc quan.
+r = await call(TOAN_QUYEN, "POST", "/api/dang-ky/chinh-sach", { nhanDangKy: false, loaiMo: [VAI], dangHieuLuc: (await call(TOAN_QUYEN, "GET", "/api/dang-ky/chinh-sach")).body.id ?? csMo });
 assert.equal(r.status, 200, than(r));
 assert.equal(r.body.nhanDangKy, false);
 console.log("✓ khôi phục: đóng «Nhận đăng ký mới»");
