@@ -2,7 +2,31 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.91 ĐÃ LÊN PRODUCTION (ADR-0259: mọi tài khoản tự thêm hoặc đổi email đăng nhập ở trang «Tôi» bằng mã 6 số gửi qua email; chống dò PIN tính theo tài khoản; migration `0229`)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.92 ĐÃ LÊN PRODUCTION (ADR-0254: khung giờ đón, ngày bắt đầu thu phí đưa đón và tên thương hiệu trên ảnh gửi đối tác theo điểm đến; ADR-0260, ADR-0261 đổi cách `day-len` hỏi lý do và thêm lựa chọn nhập ngay, GitHub kiểm sau; migration `0230`, `0231`)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` bằng `!` theo hướng dẫn của phiên điều phối. Phiên điều phối kiểm lúc triển khai xong: production báo `3.92`, bảo trì tắt; khối dưới chép nguyên văn từ đầu ra của lệnh, người thi công bản 2 phần ba ghi mục này.
+
+- Ngày giờ: 2026-12-10 15:53 (giờ Việt Nam)
+- Commit: d724bf483 Gộp bản chính (sinh lại bảng tham chiếu sau ADR-0259) vào nhánh ADR-0260, ADR-0261
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-10T08:46:26Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48506533026
+- Đổi quy trình kiểm — lý do của chủ: chỉ hỏi lý do khi có dấu hiệu xấu, thêm lựa chọn nhập ngay kiểm sau (tệp điều khiển việc kiểm đổi: scripts/kiem-phan.mjs; tệp điều khiển việc kiểm đổi: scripts/release-lib.mjs)
+- Tệp luật đã đổi — lý do của chủ: Thêm ADR-0260 và ADR-0261 chủ duyệt 10/12, chặn AI chạy bộ theo dõi nền (.claude/hooks/guard-remote-lib.mjs; .claude/settings.json; docs/adr/ADR-0254-cai-dat-theo-diem-den.md; docs/adr/ADR-0260-day-len-chi-hoi-ly-do-khi-doi-luat-that-hoac-bo-may-kiem.md; docs/adr/ADR-0261-nhap-ngay-github-kiem-sau.md; docs/adr/README.md)
+- Migration đã áp: 0230_khung_gio_don_theo_diem_den.sql, 0231_ngay_thu_phi_don_theo_diem_den.sql
+- Điểm khôi phục Time Travel trước khi áp: 00003fc8-00000000-0000513d-720dd2430a25778b2afe78d06be7a47a
+- Worker Version ID: 7df87828-12d1-45c8-bf0e-5179cacdb269
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.92
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 21 giây; trien-khai 1 phút 17 giây; TỔNG 9 phút 38 giây
+- **Ngoài khối (cùng đầu ra):** kiểm dữ liệu «Mọi bất biến đạt», 4 cảnh báo không chặn.
+- **Bảo trì KHÔNG bật lúc triển khai.** Lần này vô hại vì `0230`, `0231` chỉ thêm cột và khoá (trigger), mã cũ vẫn chạy trong lúc áp. Lần có migration đổi dữ liệu thì phải bật.
+- **Hai lần nhập:** lần nhập đầu từ đỉnh `bb8ecb272` đỏ ở GitHub vì bảng tham chiếu chưa sinh lại sau khi gộp ADR-0259; sửa ở `19f5422c1` rồi nhập lại, xanh. Trong lúc đó lệnh nhập thứ hai (nhánh ADR-0260, ADR-0261) chen vào bản chính lúc 15:38 sau khi đã gộp `19f5422c1`, nên bản triển khai là `d724bf483` (chứa cả hai việc).
+- **Chưa kiểm:** chưa ai đặt khung giờ đón hay ngày thu phí riêng cho một điểm đến trên bản chạy thật; chưa thử ảnh gửi đối tác với điểm đến thứ hai; chưa thử trên iPhone thật. Khi chỉ có một điểm đến thì hành vi như cũ.
+- **Hoàn tác:** phát hành lại bản trước; migration chỉ thêm cột và khoá nên mã cũ vẫn chạy (cột mới để trống, mọi dòng cũ là «chung cho mọi điểm đến»).
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.91 ĐÃ LÊN PRODUCTION (ADR-0259: mọi tài khoản tự thêm hoặc đổi email đăng nhập ở trang «Tôi» bằng mã 6 số gửi qua email; chống dò PIN tính theo tài khoản; migration `0229`) — triển khai 2026-12-10 14:23 giờ Việt Nam
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` bằng `!` trong phiên thi công ADR-0259. Phiên thi công đọc ô Terminal của chủ và GET công khai `/api/auth/config` lúc 14:25: báo `3.91`, bảo trì tắt.
 
