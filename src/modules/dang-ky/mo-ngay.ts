@@ -1,6 +1,7 @@
 // MỞ TÀI KHOẢN NGAY SAU KHI GỬI PHIẾU (ADR-0257 Đ1, Đ2, Đ3, Đ6.1; kế hoạch 2026-12-10 Task 3). Tệp RIÊNG DUY NHẤT dựng tác nhân mở tài khoản ngay; hàm `moNgaySauKhiGui` chỉ được gọi
 // từ route gửi phiếu (phieu-route.ts), một lần, SAU khi lô gửi thành công (bài src/tac-nhan-tu-dong.test.ts canh mức hàm — ngoại lệ có tên của ADR-0186 Đ1).
-// Thứ tự: hỏi ô của tác nhân TRƯỚC khi đọc gì → đọc ĐỦ các điều kiện Đ1.2 theo một thứ tự cố định (không dừng sớm ở ca trùng) → thiếu một điều kiện hoặc một lần đọc lỗi ⇒ không mở →
+// Thứ tự: hỏi ô của tác nhân TRƯỚC khi đọc gì → đọc ĐỦ các điều kiện Đ1.2 (cộng điều kiện «không chữ người giới thiệu» của mục «Bổ sung sau duyệt») theo một thứ tự cố định
+// (không dừng sớm ở ca trùng) → thiếu một điều kiện hoặc một lần đọc lỗi ⇒ không mở →
 // MỘT lô: [kết luận mục vai «đạt» + xác minh đạt (hồ sơ mới) của tác nhân] → [lô duyệt của gốc lắp ráp: câu chốt DUYET, hồ sơ, tài khoản tắt KÈM email đăng nhập, cấp mặc định, đồng ý,
 // tệp, phiếu ĐÃ DUYỆT, ẩn danh bản khai, nhật ký staff_created] → [đặt dấu chờ hậu kiểm] → [lô kích hoạt: câu chốt KICH_HOAT, đặt PIN đã băm + bật, ẩn danh danh tính].
 // Người làm cả lô là tác nhân: cột chữ ghi mã, nhật ký `agent_code`, `audit_log.staff_id` rỗng (ADR-0186 Đ4) — không tài khoản giả. Không thư «đã duyệt», không xin mã mới.
@@ -83,6 +84,8 @@ export async function moNgaySauKhiGui(
     p !== null && p.invite_id === null && p.org_role_code === null && p.org_match_kind === null && coToChuc === false, // (b) không phần tổ chức, không mã mời
     validateFreshPin(v.pin) === null && !quaHanPhienMoNgay(v.startMs, nowMs), // (d)
     bk !== null && so !== "", // có số điện thoại hợp lệ làm số đăng nhập
+    // ADR-0257 «Bổ sung sau duyệt (2026-12-10)»: ô «Người giới thiệu» khác rỗng ⇒ đường văn phòng (chữ chỉ để người xác minh nối hồ sơ; lô của máy ẩn danh bản khai nên chữ sẽ mất).
+    bk !== null && (bk.referrer_text === null || bk.referrer_text.trim() === ""),
     dt !== null && dt.is_open === 1 && email !== "" && dt.contact_email === email, // email đã chứng minh = email liên lạc của danh tính
     daDung === false, // (e)
     trungLienHe === false, // (f)

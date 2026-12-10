@@ -181,7 +181,8 @@ test("đường kích hoạt (datPinKichHoatStatements) nằm trong rào: ngoạ
   const kichHoat = sites.filter((x) => x.fn === "datPinKichHoatStatements");
   // Đợt 1 Task 9 (SIẾT): route kích hoạt đã có ⇒ ĐÚNG MỘT lời gọi, ở kich-hoat-route.ts, nằm thẳng trong mảng của lô (không bí danh, không gán biến) — bộ dò mất dấu thì đỏ, không qua với 0 chỗ.
   // ADR-0257 Đ2.4 (Task 3): THÊM ĐÚNG MỘT chỗ có tên — lô mở ngay của tác nhân (mo-ngay.ts) đặt PIN người đăng ký vừa gõ và bật tài khoản TẮT do CHÍNH lô đó vừa tạo: cùng lý do ngoại
-  // lệ (tài khoản tắt, chưa từng có phiên nào để kết thúc). Mỗi tệp đúng một lời gọi, vẫn nằm thẳng trong mảng của lô.
+  // lệ (tài khoản tắt, chưa từng có phiên nào để kết thúc). Mỗi tệp đúng một lời gọi, vẫn nằm thẳng trong mảng của lô. Nới rào này: chủ dự án duyệt 10/12/2026 (chat ở phiên thi công
+  // hungry-mendeleev), nguyên văn «duyệt cả hai, căn cước chọn a» — ghi ở ADR-0257 mục «Bổ sung sau duyệt (2026-12-10)»; chỗ gọi thứ ba vẫn bị chặn (đã thấy đỏ, sổ thi công).
   assert.deepEqual(kichHoat.map((k) => k.file.split(":")[0]), ["modules/dang-ky/kich-hoat-route.ts", "modules/dang-ky/mo-ngay.ts"], "đúng hai lời gọi datPinKichHoatStatements: route kích hoạt và lô mở ngay");
   for (const k of kichHoat) assert.ok(/^\[/.test(k.group), `${k.file}: lô kích hoạt không phân tích được (phải nằm thẳng trong mảng của db.batch)`);
   // Chống bài rỗng: bộ dò thật sự nhận ra tên mới (một lời gọi giả trong nguồn mẫu).

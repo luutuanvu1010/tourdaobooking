@@ -341,6 +341,8 @@ test("(13) PIN sai dạng khi công tắc bật ⇒ 400 trước lô gửi (lỗ
   assert.equal(r.json.trangThai, "CHO_XAC_MINH");
 });
 
+// (14) Hai lời gọi song song: tuỳ cách đan xen, phiếu thua có thể bị chặn ngay ở lần ĐỌC (e) (số đã là số đăng nhập khi nó đọc) HOẶC ở lưới chỉ mục duy nhất của staff.phone (lô hỏng)
+// — bài này chỉ khẳng định kết quả (đúng một tài khoản, thân thường, không 500). Lưới chỉ mục duy nhất được bài (15) phủ riêng (chen tài khoản ngay trước lô, đọc đã qua).
 test("(14) hai lời gọi song song cùng số (khác email) ⇒ đúng một tài khoản; phiếu kia nhận thân phiếu thường, không 500", async () => {
   const w = setup();
   moPhieu(w, PHIEU2, IDENT2, EMAIL2);
@@ -421,4 +423,71 @@ test("(17) câu GỠ dấu chờ hậu kiểm của parties (cho lô «Đạt» 
   const ds = w.q("SELECT kind, clears_id, (SELECT s.id FROM pty_post_review_mark s WHERE s.kind = 'SET' AND s.party_id = m.party_id) AS dat FROM pty_post_review_mark m WHERE m.party_id = ? ORDER BY m.rowid", ho);
   assert.deepEqual(ds.map((x: any) => x.kind), ["SET", "CLEAR"]);
   assert.equal(ds[1].clears_id, ds[1].dat);
+});
+
+// ---- Vòng sửa 1 (rà task D2): cấu hình bản chạy thật, hai ca không mở thêm ----
+const KT = "22222222-2222-4222-8222-222222222222";
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 7, 7, 7]);
+/** Một tệp ĐÃ LƯU ở ô `slot` của phiếu (dòng tệp chờ + đối tượng kho), khuôn duyet-route.test.ts. */
+async function tepDaLuu(w: any, slot: string): Promise<{ id: string; key: string }> {
+  const at = new Date().toISOString();
+  const id = crypto.randomUUID();
+  const key = `pty/${crypto.randomUUID().replace(/-/g, "")}`;
+  const bam = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  w.sqlite.prepare(`INSERT INTO pty_registration_attachment (id, registration_id, slot, storage_key, content_kind, byte_size, content_hash, created_at, created_by, updated_at, updated_by)
+    VALUES (?, ?, ?, ?, 'png', ?, ?, ?, ?, ?, ?)`).run(id, PHIEU, slot, key, PNG.length, bam, at, IDENT, at, IDENT);
+  await w.r2.put(key, PNG, { httpMetadata: { contentType: "image/png" } });
+  w.sqlite.prepare("UPDATE pty_registration_attachment SET stored_at = ? WHERE id = ?").run(at, id);
+  return { id, key };
+}
+
+test("(18) ca mở ở cấu hình bản chạy thật: «Cấp cho đối tác tự đăng ký» đã đặt cho vai và phiếu có ảnh căn cước đã lưu ⇒ lô mở chạy đủ, không hỏng — cấp riêng của hồ sơ, nhật ký cấp do tác nhân đứng tên, tệp thành tệp hồ sơ nối dòng giấy tờ", async () => {
+  const w = setup();
+  seedStaff(w.sqlite, { id: KT, phone: "0900000002", name: "Kế Toán", perms: ["ACCOUNTING"] });
+  const muc = await w.call("POST", "/api/pricing/muc-ta", { as: KT, body: { ten: "TA1" } });
+  assert.equal(muc.status, 201, muc.text);
+  const cap = muc.json.muc.code as string;
+  const luc = new Date(Date.now() - 60_000).toISOString();
+  w.sqlite.prepare("INSERT INTO prc_signup_tier_policy (id, role_type_code, tier_code, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, 's', ?, 's')")
+    .run(crypto.randomUUID(), VAI, cap, luc, luc, luc);
+  assert.equal((await luu(w, VAI)).status, 200);
+  const tep = await tepDaLuu(w, "CCCD_MAT_TRUOC");
+  const nkTruoc = Number(w.q("SELECT coalesce(max(rowid), 0) n FROM audit_log")[0].n);
+  const log = batLog();
+  let r: any;
+  try {
+    r = await gui(w, banKhai({ pin: PIN }));
+  } finally {
+    log.tra();
+  }
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.taiKhoanDaMo, true, r.text);
+  assert.equal(log.dong.some((d) => d.includes("dk_mo_ngay")), false, `lô mở không được hỏng: ${log.dong.join(" | ")}`);
+  const t = w.q("SELECT id, party_id, active FROM staff WHERE phone = ?", DIEN_THOAI)[0];
+  assert.equal(t.active, 1);
+  // Cấp độ đại lý mặc định (ADR-0209 Đ3): một dòng cấp riêng cho hồ sơ mới, người ghi là mã tác nhân.
+  assert.deepEqual(w.q("SELECT tier_code, created_by FROM prc_party_tier WHERE party_id = ?", t.party_id).map((x: any) => ({ ...x })), [{ tier_code: cap, created_by: MAY }]);
+  assert.deepEqual(w.q("SELECT staff_id, agent_code FROM audit_log WHERE action = 'prc_party_tier_set' AND rowid > ?", nkTruoc).map((x: any) => ({ ...x })), [{ staff_id: null, agent_code: MAY }]);
+  // Tệp: dùng lại đúng khoá kho, thành tệp của hồ sơ, nối dòng giấy tờ căn cước của hồ sơ.
+  const doc = w.q("SELECT id FROM pty_person_document WHERE party_id = ? AND document_type_code = 'CCCD'", t.party_id)[0];
+  assert.ok(doc, "dòng giấy tờ căn cước của hồ sơ mới");
+  const ds = w.q("SELECT a.storage_key, l.target_kind, l.target_id FROM pty_attachment a JOIN pty_attachment_link l ON l.attachment_id = a.id WHERE a.party_id = ?", t.party_id).map((x: any) => ({ ...x }));
+  assert.deepEqual(ds, [{ storage_key: tep.key, target_kind: "PERSON_DOCUMENT", target_id: doc.id }]);
+  assert.ok(await w.r2.get(tep.key), "đối tượng kho còn nguyên (tệp đã chuyển, không xoá)");
+  khongPinTrongDk(w);
+});
+
+test("(19) bản khai có chữ «Người giới thiệu» ⇒ phiếu thường (ADR-0257 «Bổ sung sau duyệt»: chữ chỉ để người xác minh nối hồ sơ)", async () => {
+  await soVoiPhieuThuong("có người giới thiệu", { than: (pin) => banKhai({ nguoiGioiThieu: "Anh Ba ở bến tàu", ...(pin ? { pin: PIN } : {}) }) });
+});
+
+test("(20) số căn cước của phiếu đã thuộc một hồ sơ khác ⇒ phiếu thường (ADR-0257 «Bổ sung sau duyệt», lời chủ «căn cước chọn a»)", async () => {
+  await soVoiPhieuThuong("căn cước thuộc hồ sơ khác", {
+    chuanBi: luuRoi((w) => {
+      const at = new Date().toISOString();
+      w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-cccd', 'PERSON', 'Người Có Căn Cước', 1, ?, ?)").run(at, at);
+      w.sqlite.prepare("INSERT INTO pty_person (party_id, given_name, created_at, updated_at) VALUES ('pty-cccd', 'Người Có Căn Cước', ?, ?)").run(at, at);
+      w.sqlite.prepare("INSERT INTO pty_person_document (id, party_id, document_type_code, document_number, number_key, created_at, updated_at) VALUES ('doc-cccd', 'pty-cccd', 'CCCD', '079 111 222 333', '079111222333', ?, ?)").run(at, at);
+    }),
+  });
 });

@@ -658,6 +658,8 @@ export interface BanKhaiDuyetRow {
   family_name: string | null; middle_name: string | null; given_name: string; gender: string | null; birth_date: string | null; address_value: string | null; phone_value: string | null;
   document_type_code: string | null; document_number: string | null; number_key: string | null; license_class_code: string | null; issued_date: string | null; issued_place: string | null;
   expiry_date: string | null; policy_id: string; consented_at: string;
+  /** Chữ «Người giới thiệu» người đăng ký tự gõ (ADR-0257 «Bổ sung sau duyệt»: khác rỗng ⇒ lệnh mở ngay không mở). Lô duyệt của người không chép chữ này. */
+  referrer_text: string | null;
 }
 // Bản khai ĐÚNG phiên bản đang chờ duyệt, đọc TRƯỚC lô để chép một–một sang hồ sơ. Bản khai bất biến và câu chốt ghim phiên bản, nên giá trị đọc trước không lệch với lúc ghi.
 // Đây là câu DUY NHẤT của bước duyệt chọn số giấy tờ đầy đủ: số chỉ đi vào câu ghi của parties, không vào DTO, nhật ký hay câu báo lỗi.
@@ -665,7 +667,7 @@ const BAN_KHAI_DUYET = defineSql(
   "dang-ky",
   "submission_for_approval",
   `SELECT family_name, middle_name, given_name, gender, birth_date, address_value, phone_value, document_type_code, document_number, number_key, license_class_code,
-          issued_date, issued_place, expiry_date, policy_id, consented_at
+          issued_date, issued_place, expiry_date, policy_id, consented_at, referrer_text
    FROM dk_submission WHERE registration_id = ?1 AND version = ?2 AND given_name <> '(đã ẩn)'`,
 );
 export const banKhaiDeDuyet = (db: D1Database, registrationId: string, version: number): Promise<BanKhaiDuyetRow | null> =>
