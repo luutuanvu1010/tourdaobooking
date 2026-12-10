@@ -39,6 +39,7 @@ Quên PIN hôm nay chỉ có hai đường: văn phòng «Gỡ phiên + đặt l
 
 ## Hệ quả
 - **Nới rào (chủ duyệt cùng ADR này):** (1) hai route công khai mới có mục `congKhai` ở `src/shared/lan-gui-mien.ts` và mục `BI_MAT` ở `src/shared/lan-gui-bi-mat.ts`; (2) nâng trần gói trang Đơn hàng ở `src/goi-trang-nhe.test.ts` **đúng số đo, tối đa 120 byte** (tiền lệ ADR-0259); (3) tên các hàm ghi ngoài vé (ghi mã, đếm thư, đếm lần sai) vào `NGOAI_VE` của `src/shared/lan-gui-no.ts`. Thiếu một lời duyệt thì không thi công.
+- **Phát hành theo ADR-0260, ADR-0261** (chủ duyệt 10/12, nguyên văn «Duyệt ADR-0260 và ADR-0261»; còn ở nhánh `claude/push-process-change-notifications-010b06` lúc soạn): bản 1 có migration mới nên `npm run day-len` **không** mời `n` (nhập ngay); chủ chọn `c`, chờ GitHub kiểm xanh rồi mới đẩy và triển khai. Tệp ADR mới, sửa mục lục chỉ được liệt kê, không đòi lý do (ADR-0260 Đ2.4). AI không chạy bộ theo dõi nền `theo-doi-kiem` (hàng rào của nhánh đó chặn như `day-len`, `trien-khai`); chủ tự chạy khi cần.
 - Migration mới: số lấy lúc thi công; cập nhật `docs/data-dictionary.json`, `npm run dict`; bảng có trigger Thùng rác tài khoản `xoa_tk_<bảng>`.
 - Chạm tệp của phiên «Nâng cấp trang giới thiệu» (`web/dang-ky.ts`, `src/modules/dang-ky/xin-ma-route.ts`): thi công sau khi phiên đó nhập vào bản chính.
 - Chính sách riêng tư: mục đích «email đăng nhập» đã phải có từ ADR-0259; việc này dùng thêm cho lấy lại PIN — chủ xem lại câu chữ trước khi phát hành.
