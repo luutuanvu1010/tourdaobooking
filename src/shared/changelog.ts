@@ -22,7 +22,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.95",
     date: "2026-12-11",
     items: [
-      { kind: "doi", text: "Đơn đối tác gửi lúc công tắc «Đối tác không nhập nơi đón» bật nay được xác nhận ngay dù chưa có nơi đón; văn phòng điền nơi đón sau bằng «Sửa đưa đón»." },
+      { kind: "doi", text: "Đơn đối tác gửi lúc công tắc «Đối tác không nhập nơi đón» bật không còn phải chờ văn phòng vì chưa có nơi đón; văn phòng điền nơi đón sau bằng «Sửa đưa đón»." },
       { kind: "doi", text: "Bảng «Xác nhận đơn»: ô «Nơi đón» không còn bắt buộc khi bấm «Còn vé, xác nhận đơn»." },
       { kind: "sua", text: "Dịch vụ cài hai chiều: đối tác không còn bị đòi nơi đón ở chiều về; form hiện gọn hai dòng «Chiều đi», «Chiều về»." },
       { kind: "moi", text: "Điều phối xe chưa xếp được lượt «Chưa có nơi đón» lên xe và ghi lý do «Lượt đưa đón chưa có nơi đón» cho tới khi văn phòng điền nơi đón." },
