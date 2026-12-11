@@ -79,6 +79,13 @@ test("duyệt: không duyệt khi chưa có dòng; người duyệt khác ngư�
   assert.throws(() => d.exec(`UPDATE ctl_price_policy SET ended_at = '2027-01-01', ended_by = 'u2' WHERE id = 'q'`), /ctl_append_only/);
 });
 
+test("không chèn thẳng một chính sách đã duyệt hoặc đã kết thúc (duyệt chỉ qua câu sửa — nơi trigger đòi có dòng giá)", () => {
+  const d = open();
+  for (const [cot, gt] of [["approved_at, approved_by", `'${AT}', 'u2'`], ["ended_at, ended_by", `'${AT}', 'u1'`]]) {
+    assert.throws(() => d.exec(`INSERT INTO ctl_price_policy (id, group_code, from_date, to_date, created_at, created_by, updated_at, updated_by, ${cot}) VALUES ('x', 'VINX', '2027-01-01', '2027-01-02', '${AT}', 'u1', '${AT}', 'u1', ${gt})`), /ctl_append_only/);
+  }
+});
+
 test("chỉ thêm: không xoá chính sách, không xoá / sửa dòng giá, không sửa khoảng ngày", () => {
   const d = open();
   chinhSach(d, "p");

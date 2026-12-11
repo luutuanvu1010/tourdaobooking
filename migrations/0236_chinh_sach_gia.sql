@@ -42,6 +42,11 @@ WHEN NEW.id IS NOT OLD.id OR NEW.group_code IS NOT OLD.group_code OR NEW.from_da
   OR (OLD.approved_at IS NULL AND NEW.approved_at IS NOT NULL AND OLD.ended_at IS NOT NULL)
 BEGIN SELECT RAISE(ABORT, 'ctl_append_only: chính sách giá chỉ được duyệt một lần (khi chưa kết thúc) và kết thúc một lần'); END;
 
+-- Chính sách mới luôn sinh ở trạng thái chờ duyệt: duyệt / kết thúc chỉ qua câu sửa (nơi `ctl_price_policy_approve_needs_line` đòi có dòng giá).
+CREATE TRIGGER ctl_price_policy_insert_open BEFORE INSERT ON ctl_price_policy
+WHEN NEW.approved_at IS NOT NULL OR NEW.approved_by IS NOT NULL OR NEW.ended_at IS NOT NULL OR NEW.ended_by IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'ctl_append_only: chính sách giá mới phải ở trạng thái chờ duyệt'); END;
+
 CREATE TABLE ctl_price_policy_line (
   id            TEXT PRIMARY KEY,
   policy_id     TEXT NOT NULL REFERENCES ctl_price_policy (id),
