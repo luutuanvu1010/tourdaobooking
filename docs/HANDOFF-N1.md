@@ -2,7 +2,27 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.96 ĐÃ LÊN PRODUCTION; 3.95 lên riêng ngay trước đó (3.96: ADR-0258 đơn đối tác chưa có nơi đón vẫn xác nhận được, văn phòng điền nơi đón sau bằng «Sửa đưa đón», Điều phối xe không xếp lượt chưa có nơi đón, công tắc «Đối tác không nhập nơi đón» miễn nơi đón cả chiều về — không migration; 3.95: ADR-0263 lối «Quên mã PIN?» ở màn Đăng nhập — mã 6 số qua email rồi tự đặt mã PIN mới, trang Đăng ký làm đối tác báo ngay email đã có tài khoản — migration `0235`)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.99 ĐÃ LÊN PRODUCTION (ô tìm và bộ lọc cho chín màn danh sách; Nhật ký lọc theo khoảng ngày và người thao tác; tri thức «Cách Nền tảng vận hành» của trợ lý Mai khớp bản hiện hành — không migration)
+
+Chủ tự chạy `day-len` (chọn `c`, chờ GitHub xanh) rồi `npm run trien-khai` ngày 11/12. Đặc tả: `docs/superpowers/specs/2026-12-11-bo-loc-cac-man-danh-sach.md`. Khối dưới chép nguyên khối «DÁN VÀO» từ ô Terminal của chủ. Các bản 3.97, 3.98 và 3.100 do phiên khác nhập; mục này không ghi thay.
+
+- Ngày giờ: 2026-12-11 18:34 (giờ Việt Nam)
+- Commit: 53dbc0d2b Bộ lọc bản 2, sửa sau kiểm: thanh lọc Nhật ký thẳng hàng, khoảng ngày ngược báo rõ, Phiếu đăng ký ẩn ô tìm khi chưa có phiếu
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-11T11:22:51Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48771191335
+- Migration đã áp: không có
+- Worker Version ID: c050bbad-0959-4389-93b2-e8d6936e2822
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 6 cảnh báo)
+- Phiên bản: 3.99
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT (lần đầu production còn báo 3.98, máy chờ 20 giây thử lại thì đạt)
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 56 giây (chuẩn bị ở máy 0 phút 03 giây; chờ GitHub kiểm 8 phút 48 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 1 phút 20 giây (cổng chỉ-đọc 0 phút 19 giây; build và đọc kết quả kiểm 0 phút 05 giây; migration 0 phút 00 giây; deploy 0 phút 29 giây; kiểm sau deploy 0 phút 27 giây); TỔNG 10 phút 16 giây (vượt mục tiêu khoảng 10 phút của ADR-0179 Đ1.1, không chặn)
+- **Kiểm sau phát hành (chỉ đọc, 11/12 sau 18:34):** `GET /api/auth/config` báo 3.99, bảo trì tắt; sáu trang `/staff`, `/audit`, `/thung-rac`, `/han-muc-tra-sau`, `/locations`, `/cap-dai-ly` trên production đã có ô tìm / ô lọc mới trong trang; `GET /api/audit?tu=…` khi chưa đăng nhập trả 401.
+- **Kiểm trước khi nhập rút gọn theo lời chủ («chỉ tối đa 10 phút thôi»):** ở máy chỉ chạy kiểm kiểu và 167 bài kiểm có đọc tới tệp đổi sau lần trọn bộ xanh gần nhất; trọn bộ, e2e và đo khung do lượt kiểm GitHub chạy (xanh 21/21 phần).
+- **Chưa kiểm:** chưa ai bấm thử các ô lọc trên bản chạy thật sau khi đăng nhập (ô «Người thao tác» với tên nhân viên thật, ô tìm Phiếu đăng ký với phiếu thật, ô tìm lượt quét ở Đối chiếu vé); chưa thử trên iPhone thật; chưa hỏi lại trợ lý Mai trên bản thật.
+- **Nợ nhỏ còn lại:** thanh lọc Nhật ký và Quản lý tài khoản dài nhiều hàng ở khổ điện thoại; ô «Người thao tác» phải gõ có dấu và không khớp dòng do máy tự làm; phiếu đăng ký vượt trần 200 mỗi hàng vẫn chưa với tới (cách vá ghi ở cuối đặc tả, chờ chủ chọn).
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.96 ĐÃ LÊN PRODUCTION; 3.95 lên riêng ngay trước đó (3.96: ADR-0258 đơn đối tác chưa có nơi đón vẫn xác nhận được, văn phòng điền nơi đón sau bằng «Sửa đưa đón», Điều phối xe không xếp lượt chưa có nơi đón, công tắc «Đối tác không nhập nơi đón» miễn nơi đón cả chiều về — không migration; 3.95: ADR-0263 lối «Quên mã PIN?» ở màn Đăng nhập — mã 6 số qua email rồi tự đặt mã PIN mới, trang Đăng ký làm đối tác báo ngay email đã có tài khoản — migration `0235`)
 
 Hai lần triển khai riêng trong ngày 11/12, ghi chung một mục theo lời phiên điều phối. Chủ tự chạy `day-len` rồi `npm run trien-khai` cho từng bản theo hướng dẫn của phiên điều phối. Hai khối dưới chép khối «DÁN VÀO» do phiên điều phối chuyển (chép nguyên từ ô Terminal của chủ). Người thi công ADR-0258 đối chiếu lại bằng bản ghi kết luận của lệnh nhập (`.git/tourdao-kiem/<mã>.json`), `npx wrangler deployments list` (chỉ đọc) và GET công khai `/api/auth/config`: các số đều khớp.
 
