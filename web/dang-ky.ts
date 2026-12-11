@@ -19,7 +19,7 @@ import { byId, h, replaceChildren } from "./dom";
 import { batGioiThieu, tatGioiThieu } from "./dang-ky-gioi-thieu";
 import { khoi, luoi, thanhNut, truong } from "./khung";
 import { ACCEPT_ANH_PDF, thuNhoAnh } from "./thu-nho-anh";
-import { KHOA_DIEN_SAN_DANG_NHAP } from "../src/shared/dinh-danh-dang-nhap";
+import { KHOA_DIEN_SAN_DANG_NHAP, KHOA_DIEN_SAN_QUEN_PIN } from "../src/shared/dinh-danh-dang-nhap";
 import { CAU_CHO_HAU_KIEM_DOI_TAC } from "../src/shared/tra-sau";
 
 type CauHinh = {
@@ -231,12 +231,36 @@ function buocMa(): void {
   hienBao(CHU_DANG_KY.daGuiMa);
   const ma = oGo("dk-ma", "text", { inputmode: "numeric", autocomplete: "one-time-code", maxlength: 6, pattern: "[0-9]{6}" });
   const xn = nut(h("button", B("chinh", { id: "dk-xac-nhan-ma", "data-co": "lon" }), "Xác nhận") as HTMLButtonElement, () => void bamNutDk(xn, async () => {
-    await goiDk<{ trangThai: string }>("/api/dang-ky/xac-nhan", "POST", { email: emailDaNhap, ma: ma.value.trim() });
+    try {
+      await goiDk<{ trangThai: string }>("/api/dang-ky/xac-nhan", "POST", { email: emailDaNhap, ma: ma.value.trim() });
+    } catch (e) {
+      // ADR-0263 Đ3: email đã là email đăng nhập (c) hoặc của tài khoản ngưng (d) — máy chủ không mở phiếu, mã đã tiêu.
+      if (e instanceof Loi && (e.code === "email_has_account" || e.code === "email_account_suspended")) { veEmailDaCo(e.code === "email_has_account", e.message); return; }
+      throw e;
+    }
     hienBao(null);
     await taiPhieu();
   }));
   replaceChildren(goc, khoi({ tieuDe: CHU_DANG_KY.tieuDeMa, idTieuDe: "dk-ten-ma", moTa: `Mã đã gửi tới ${emailDaNhap}.` }, chuThichSao(), o("Mã 6 số", ma, undefined, true)));
   datNutTrang(nut(h("button", B("loi"), "Quay lại") as HTMLButtonElement, () => buocEmail()), xn);
+}
+
+// ---- ADR-0263 Đ3: email đã gắn một tài khoản ----
+/** (c) «Email này đã có tài khoản Tour Đảo.» + «Đăng nhập», «Quên mã PIN?» (email điền sẵn qua sessionStorage, không qua địa chỉ trang; mã đăng ký không dùng để đặt PIN —
+ *  trang Quên mã PIN xin mã mới). (d) «… đang ngưng …»: không lối nào ngoài quay lại. */
+function veEmailDaCo(hoatDong: boolean, cau: string): void {
+  buocLai = null;
+  hienLoi(null);
+  hienBao(null);
+  try { if (emailDaNhap) { sessionStorage.setItem(KHOA_DIEN_SAN_DANG_NHAP, emailDaNhap); sessionStorage.setItem(KHOA_DIEN_SAN_QUEN_PIN, emailDaNhap); } } catch { /* sessionStorage bị chặn: không điền sẵn */ }
+  replaceChildren(goc, khoi({ tieuDe: hoatDong ? "Email đã có tài khoản" : "Tài khoản đang ngưng", idTieuDe: "dk-ten-email-da-co", thuoc: { id: "dk-email-da-co" } },
+    h("p", { id: "dk-cau-email-da-co" }, cau),
+    hoatDong ? h("p", { class: "khoi-mo-ta" }, "Muốn đăng ký thêm công ty của bạn, hãy liên hệ Tour Đảo.") : null));
+  datNutTrang(...(hoatDong
+    ? [h("a", { class: "nut", "data-cap": "phu", href: "/quen-ma-pin", id: "dk-sang-quen-pin" }, "Quên mã PIN?"),
+      h("a", { class: "nut", "data-cap": "chinh", "data-co": "lon", href: "/login", id: "dk-sang-dang-nhap-da-co" }, "Đăng nhập")]
+    : [nut(h("button", B("loi", { id: "dk-ve-email" }), "Quay lại") as HTMLButtonElement, () => buocEmail())]));
+  window.scrollTo(0, 0);
 }
 
 // ---- Phiếu ----
