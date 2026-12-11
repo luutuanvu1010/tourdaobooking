@@ -1,4 +1,4 @@
-// SQL mã «Quên mã PIN» (ADR-0263 Đ2; migration 0233): bảng `aut_pin_reset_code` của auth. Khuôn email-dang-nhap-repo.ts (ADR-0259). Mọi câu đi qua defineSql, SQL TĨNH.
+// SQL mã «Quên mã PIN» (ADR-0263 Đ2; migration 0235): bảng `aut_pin_reset_code` của auth. Khuôn email-dang-nhap-repo.ts (ADR-0259). Mọi câu đi qua defineSql, SQL TĨNH.
 // Chỉ băm: email_hash (HMAC có khoá, mục đích "quen-pin"), code_hash ("<staffId>:<id>:<mã>"). Không câu nào trả code_hash ra ngoài tệp này.
 import { defineSql } from "../../shared/sql-registry.ts";
 

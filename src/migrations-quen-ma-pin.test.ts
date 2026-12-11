@@ -26,8 +26,8 @@ const ma = (db: DatabaseSync, id: string, staff: string, o: { attempts?: number;
       "VALUES (?, ?, 'eh', 'ch', ?, ?, ?, ?, ?, ?, ?, ?)",
   ).run(id, staff, T0, staff, T0, staff, HAN, o.attempts ?? 0, o.used ?? null, o.revoked ?? null);
 
-test("(a) đúng một tệp *_quen_ma_pin.sql, số 0233 (lớn nhất mọi nhánh 0232 + 1, 10/12), không phải migration siết B5; chỉ THÊM", () => {
-  assert.deepEqual(MATCHES, ["0233_quen_ma_pin.sql"]);
+test("(a) đúng một tệp *_quen_ma_pin.sql, số 0235 (bản chính có 0234 từ 11/12; đổi từ 0233, chưa áp ở đâu), không phải migration siết B5; chỉ THÊM", () => {
+  assert.deepEqual(MATCHES, ["0235_quen_ma_pin.sql"]);
   const sql = readFileSync(new URL(MATCHES[0]!, DIR), "utf8").replace(/--.*$/gm, "");
   assert.doesNotMatch(sql, /\b(DROP|ALTER|DELETE|UPDATE)\b/i, "migration chỉ thêm bảng, chỉ mục, trigger");
   assert.doesNotMatch(sql, /CREATE\s+VIEW/i, "khuôn 0229: không thêm view v_aut_*");
