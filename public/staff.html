@@ -21,6 +21,7 @@
   <!-- ADR-0240 Đ4: khối «Quyền xoá theo vai trò» + «Người giữ Quyền xoá», chỉ Toàn quyền thấy (web/quyen-xoa-vai-tro.ts dựng nội dung). -->
   <details id="quyen-xoa" class="khoi qx-khoi" data-kieu="bang" hidden></details>
   <div id="thanh-loc" class="thanh-loc" hidden>
+    <input id="tim-tk" class="o" type="search" maxlength="100" autocomplete="off" aria-label="Tìm (tên hoặc số điện thoại)" placeholder="Tìm (tên hoặc số điện thoại)">
     <div id="loc-vai" class="hang" role="group" aria-label="Lọc theo vai trò" hidden></div>
     <button id="add-card" type="button" class="nut day-phai" data-cap="chinh" hidden>Thêm tài khoản</button>
   </div>
@@ -40,6 +41,7 @@
       <tbody id="list"></tbody>
     </table>
     <div id="list-cards" class="ds-dong" data-thay-bang></div>
+    <p id="tim-trong" class="rong" hidden>Không có tài khoản nào khớp.</p>
   </section>
   <!-- Hàng chờ xác minh đứng SAU danh sách (người chấm giao diện 26/11: khối rỗng chiếm chỗ trên danh sách); khối tự dựng, chức năng giữ nguyên. -->
   <section id="xac-minh" class="khoi" aria-labelledby="xm-heading" hidden></section>

@@ -55,3 +55,19 @@ test("chonLocHopLe: khoá còn nút thì giữ; null, chữ rác hoặc khoá kh
   // Sau khi người cuối cùng giữ vai INTERN bị đổi vai: nút INTERN mất, lựa chọn đã nhớ phải rơi về «Tất cả», không để bảng trống không lý do.
   assert.equal(chonLocHopLe("INTERN", nutLocVai([ban, luHanh], {})), LOC_TAT_CA);
 });
+
+test("locTheoChu: tìm theo tên (bỏ dấu, không phân biệt hoa thường) hoặc một đoạn số điện thoại; chữ tìm trống trả đủ; giữ thứ tự", async () => {
+  const { locTheoChu } = await import("./loc-tai-khoan.ts");
+  const ds = [
+    { fullName: "Nguyễn Thị Hải", phone: "0905111222" },
+    { fullName: "Trần Văn Hai", phone: "0988333444" },
+    { fullName: "Lê Đức", phone: "0905999000" },
+  ];
+  assert.deepEqual(locTheoChu(ds, ""), ds);
+  assert.deepEqual(locTheoChu(ds, "   "), ds);
+  assert.deepEqual(locTheoChu(ds, "hai").map((a) => a.fullName), ["Nguyễn Thị Hải", "Trần Văn Hai"]);
+  assert.deepEqual(locTheoChu(ds, "ĐỨC").map((a) => a.fullName), ["Lê Đức"]);
+  assert.deepEqual(locTheoChu(ds, "duc").map((a) => a.fullName), ["Lê Đức"]);
+  assert.deepEqual(locTheoChu(ds, "0905").map((a) => a.fullName), ["Nguyễn Thị Hải", "Lê Đức"]);
+  assert.deepEqual(locTheoChu(ds, "không có ai"), []);
+});

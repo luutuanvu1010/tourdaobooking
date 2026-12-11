@@ -1,6 +1,7 @@
 // Màn Quản lý tài khoản — bộ lọc danh sách theo vai trò (đặt vé của đối tác, lượt 1, Task 4; đặc tả docs/superpowers/specs/2026-11-01-dat-ve-doi-tac-design.md §4.4).
 // Luật THUẦN: web/staff.ts chỉ dựng nút và bảng theo các hàm ở đây. Lọc trên danh sách ĐÃ NẠP (không gọi máy chủ), theo `roles` của tài khoản. Loại tự thêm nằm trên hồ sơ,
 // không có trong `roles` nên chưa lọc được (đặc tả §4.4 ghi nợ này). Có bài cạnh tệp (loc-tai-khoan.test.ts). Import kèm đuôi .ts.
+import { khopChuTim } from "./loc-dich-vu-kho.ts";
 import { ROLE_CODES, ROLES, type RoleCode } from "./roles.ts";
 
 /** Khoá nút «Tất cả». */
@@ -43,4 +44,9 @@ export function locTheoVai<T extends { roles: readonly RoleCode[] }>(ds: readonl
  */
 export function chonLocHopLe(khoa: string | null, nut: readonly NutLoc[]): string {
   return khoa !== null && nut.some((n) => n.khoa === khoa) ? khoa : LOC_TAT_CA;
+}
+
+/** Ô tìm của màn (rà bộ lọc 11/12/2026): khớp tên hoặc số điện thoại, bỏ dấu, không phân biệt hoa thường (`khopChuTim`); chữ tìm trống trả đủ. Giữ thứ tự và chính các đối tượng của `ds`. */
+export function locTheoChu<T extends { fullName: string; phone: string }>(ds: readonly T[], tim: string): T[] {
+  return ds.filter((a) => khopChuTim([a.fullName, a.phone], tim));
 }
