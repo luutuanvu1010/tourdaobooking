@@ -520,6 +520,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
   });
 
   const gui = nut(p.phienBan > 0 ? h("button", B("chinh", { id: "dk-gui-phieu", "data-co": "lon" }), "Gửi lại") as HTMLButtonElement : h("button", B("chinh", { id: "dk-gui-phieu", "data-co": "lon" }), "Gửi phiếu") as HTMLButtonElement, () => void bamNutDk(gui, async () => {
+    baoLoiPin(null); // trước mọi câu kiểm khác: câu lỗi của khối mã và câu lỗi chung không cùng hiện
     // ADR-0213 Đ7.5: mã vào tổ chức thay mục «vai» — có mã thì không đòi vai ở trình duyệt (máy chủ vẫn kiểm mã).
     if (!chonVai.value && oBatBuoc(KHOA_VAI, dsChon(), toChucBat()) && !oCuaKhu("CA_NHAN", "maVao").some((m) => oVao.get(m.khoa)?.value.trim())) { hienLoi(CAU_CHON_VAI); return; }
     if (toChucBat() && !chonVaiTc.value) { hienLoi(CHU_DANG_KY.hayChonVaiToChuc); return; }
@@ -528,9 +529,9 @@ function veBieuMau(p: PhieuDangKyDto): void {
     // ADR-0257 Đ7: khối PIN đang hiện ⇒ gửi kèm PIN. Chủ dự án 11/12/2026 («ok theo khuyến nghị», câu 4-a): khối đang hiện thì BẮT BUỘC đặt mã — trước đây để trống là
     // phiếu thường (văn phòng xem) nên người đăng ký hay bỏ qua. Chỉ trình duyệt đòi: máy chủ vẫn nhận phiếu không PIN (các ca khối ẩn: tổ chức, mã vào, người giới thiệu).
     const guiPin = !khuPin.hidden;
-    baoLoiPin(null);
     if (guiPin && pinMo.value === "" && pinMo2.value === "") { baoLoiPin("Hãy đặt mã PIN 6 số để đăng nhập."); return; }
     if (guiPin && pinMo.value !== pinMo2.value) { baoLoiPin("Hai lần nhập mã PIN chưa khớp."); return; }
+    if (guiPin && !/^\d{6}$/.test(pinMo.value)) { baoLoiPin("Mã PIN phải gồm đúng 6 chữ số."); return; }
     await luuVai();
     const thanGui = dungThanGui(Object.fromEntries([...oVao].map(([k, el]) => [k, giaTriO(el)])), cauHinh.chinhSachRiengTu, toChucBat());
     let ketQua: PhieuDangKyDto | TaiKhoanDaMoDto;
@@ -538,6 +539,8 @@ function veBieuMau(p: PhieuDangKyDto): void {
       ketQua = await goiDk<PhieuDangKyDto | TaiKhoanDaMoDto>("/api/dang-ky/phieu/gui", "POST", guiPin ? { ...thanGui, pin: pinMo.value } : thanGui);
     } catch (e) {
       if (guiPin && e instanceof Loi && e.code === "can_ma_moi") { moKhungMaMoi(e.message); khuPin.scrollIntoView({ block: "start" }); return; }
+      // Máy chủ chê mã PIN (sai dạng, quá dễ đoán — 400 của `validateFreshPin`): câu của máy chủ hiện NGAY trong khối mã, không ở `#dk-loi` đầu trang (người kiểm độc lập 11/12).
+      if (guiPin && e instanceof Loi && e.status === 400 && e.message.includes("PIN")) { baoLoiPin(e.message); return; }
       // Lần gửi khác (bấm lại, thẻ khác) vừa mở tài khoản: phiếu đã đổi trạng thái — coi như đã mở, mời đăng nhập; không hiện lỗi lạ.
       if (guiPin && e instanceof Loi && e.status === 409 && (e.code === "registration_state_changed" || e.code === "registration_approved")) { await sauGuiDaDoi(); return; }
       throw e;
