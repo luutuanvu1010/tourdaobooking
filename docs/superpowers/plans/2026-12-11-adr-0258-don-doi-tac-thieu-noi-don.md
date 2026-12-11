@@ -16,3 +16,11 @@ Mỗi task: bài kiểm đỏ trước, xanh sau. Việc lớn (luồng xác nh�
 | 8 | Kiểm: typecheck, `npm test`, `npm run test:e2e`, kịch bản Chrome form đối tác + Còn vé + Điều phối; người kiểm độc lập; người đánh giá giao diện | — | — |
 
 Điều cố ý không làm: không đổi phần giờ đón (đã đúng nguyên tắc chủ nhắc — ADR-0154 Đ1.1, ADR-0228 Đ3); không trigger mới (tiền lệ `CHUA_CO_GIO`); không đổi biên nhận; không dọn lan sang luồng lập đơn khác.
+
+## Sau đánh giá giao diện (11/12)
+
+- **Đã sửa — S7 Nặng:** thẻ «Chưa xếp» của bảng Điều phối trông như lượt xếp được. Nay `trangThaiChang` gắn nhãn `CHUA_CO_NOI_DON`, thẻ hiện chip «Chưa có nơi đón» (khuôn chip «Chưa chốt giờ»); bấm xếp vẫn bị máy chủ chặn, câu từ chối ghi «Lượt đưa đón chưa có nơi đón · Ai xử lý: Văn phòng». Thẻ vì thế ghi «Chưa có nơi đón» hai lần (chip và dòng tuyến), giống thẻ «Chưa chốt giờ» có từ trước.
+- **Nợ nhỏ, chưa làm** (mỗi mục cần một câu giao diện mới — theo bảng từ phải đưa chủ chọn chữ, không tự đặt; gói trang Đơn hàng còn khoảng 180 byte dưới trần):
+  - S7 Nhỏ — trang chi tiết đơn, khối «Đưa đón»: lượt «Chưa có nơi đón» chưa có dòng nhắc kiểu «Cần nơi trả trước khi xếp xe» / «Cần giờ đón trước khi xếp xe» (ảnh `04-don-da-xac-nhan-chua-noi-don-390.png`, `-1280.png`).
+  - S10 Nhỏ — bảng «Còn vé»: ô «Nơi đón · Chiều đi · …» không còn bắt buộc nhưng chưa nói để trống thì lượt chờ văn phòng điền trước khi xếp xe (ảnh `03-con-ve-o-khong-bat-buoc-1280.png`).
+  - Ảnh ở thư mục ngoài kho `~/tourdao-adr-0258/anh/` (ADR-0215 Đ3).
