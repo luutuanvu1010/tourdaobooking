@@ -1,6 +1,7 @@
 # ADR-0258 — Đơn đối tác chưa có nơi đón vẫn xác nhận được; văn phòng điền sau, Điều phối xe giữ lượt; công tắc miễn nơi đón ở mọi lượt, kể cả chiều về
 
-- **Trạng thái:** **proposed** 2026-12-10 — AI soạn theo lời chủ dự án, chờ chủ trả lời hai câu ở mục «Hai câu chủ chọn» và gõ lời duyệt trong phiên thi công.
+- **Trạng thái:** **accepted** 2026-12-11 — chủ dự án gõ trong phiên thi công, nguyên văn: «1-a, 2-a, duyệt ADR-0258, nên nhớ rằng ,ở màn hình của Quản trị hệ thống, cho phép bỏ qua yêu cầu bắt buộc nhập nơi đón, giờ đón đối với đơn được tạo bởi đối tác, vì chỉ cần đơn được gửi thành công thì những thông tin đó sẽ được vai nội bộ bổ sung». AI soạn (bản đề xuất 10/12) và chép lời duyệt, không tự duyệt.
+- **Nguyên tắc chủ nhắc khi duyệt:** đơn do đối tác tạo chỉ cần gửi được; nơi đón, giờ đón do vai nội bộ bổ sung sau; Quản trị hệ thống bật, tắt việc miễn ở màn của mình (trang Cài đặt lập đơn: «Đối tác không nhập nơi đón», «Đơn đối tác không cần giờ đón»). Giờ đón đã theo nguyên tắc này trước ADR này: form đối tác không có ô giờ (ADR-0154 Đ1.1), thiếu giờ không làm Gửi đơn thất bại mà chỉ quyết đơn có chờ văn phòng không (ADR-0228 Đ3); ADR này không đổi phần giờ.
 - **Lời chủ 10/12/2026** (trả lời bốn trường hợp phiên điều phối nêu), nguyên văn: «1- Đồng ý công tắc chỉ áp dụng cho tài khoản đối tác, 2- Đối tác gửi đơn chưa có nơi đón thì vẫn được xác nhận ngay , tóm lại là đơn vẫn được gửi. 3- Có dịch vụ cài 2 chiều, 4- loại bỏ mốc 6 tiếng để chuyển sang đặt gấp, không áp dụng ngưỡng 6 tiếng, mà là 15 phút (thay đổi trong bảng điều khiển của Admin được)».
 - **Loại:** việc lớn (luồng xác nhận đơn, dữ liệu lượt đón của đơn đã xác nhận, lệnh xếp xe). **Cửa:** hai chiều — không migration, không đổi bảng; quay về hành vi cũ bằng một bản sửa mã.
 - **Số quyết định chạm quyền/dữ liệu trong lượt duyệt:** 3 (Đ2, Đ3, Đ4).
@@ -26,15 +27,15 @@ ADR-0221 cho tài khoản Đối tác gửi đơn không nơi đón (máy chủ 
 
 **Đ3 — Sau xác nhận (câu 1 của chủ).**
 - Người điền: người có ô «Sửa đưa đón» (`order.trip.edit`, không thêm quyền) — Bán hàng phụ trách sau khi nhận đơn, người phụ trách đơn, Quản trị, Quản trị hệ thống. Đối tác không tự điền. Sửa một lượt chưa có nơi đón thì chọn nơi đón cùng lúc (luật kiểm lượt không đổi).
-- Điều phối xe: theo phương án chủ chọn ở câu 1. Khuyến nghị (a): lượt chưa có nơi đón không lên xe được (xếp, dời sang chuyến khác, thêm khi xe đang chạy đều bị từ chối); lý do giữ mới «Lượt đưa đón chưa có nơi đón», người xử lý Văn phòng; cổng cho xe chạy cũng giữ chuyến có lượt như vậy. Cùng khuôn lượt chưa có giờ (`CHUA_CO_GIO`), theo Hiến chương 5.7 (giữ đối tượng thiếu điều kiện, hiện lý do và người xử lý; đã duyệt). Danh sách lượt chờ xếp hiện «Chưa có nơi đón» thay chữ tạm.
+- Điều phối xe (chủ chọn 1-a): lượt chưa có nơi đón không lên xe được (xếp, dời sang chuyến khác, thêm khi xe đang chạy đều bị từ chối); lý do giữ mới «Lượt đưa đón chưa có nơi đón», người xử lý Văn phòng; cổng cho xe chạy cũng giữ chuyến có lượt như vậy. Cùng khuôn lượt chưa có giờ (`CHUA_CO_GIO`), theo Hiến chương 5.7 (giữ đối tượng thiếu điều kiện, hiện lý do và người xử lý; đã duyệt). Danh sách lượt chờ xếp hiện «Chưa có nơi đón» thay chữ tạm.
 - Chi tiết đơn hiện «Chưa có nơi đón»; đối tác thấy thêm «Văn phòng sẽ điền nơi đón.» (như ADR-0221). Biên nhận gửi khách không đổi: lượt chưa có nơi đón thì không ghi địa chỉ đón.
 
 **Đ4 — Khi công tắc áp, không lượt nào bắt nơi đón (ý 3, sửa ADR-0221 Đ2).**
 - Máy chủ ghi chữ tạm cho mọi lượt thiếu nơi đón, chiều đi lẫn chiều về, khi người gọi giữ quyền Đối tác và công tắc bật. Người khác vẫn bị từ chối «cần nơi đón».
 - Form đối tác không báo «chưa có nơi đón» ở lượt nào khi công tắc áp, kể cả khi form đang hiện đủ ô.
-- Dịch vụ cài «Hai chiều»: theo phương án chủ chọn ở câu 2. Khuyến nghị (a): form hiện gọn hai dòng «Chiều đi», «Chiều về» (lượt chưa có nơi đón ghi «Chưa có nơi đón»), không ô nào bắt buộc; đối tác bấm vào dòng để sửa, hoặc bỏ chiều về khi khách không về.
+- Dịch vụ cài «Hai chiều» (chủ chọn 2-a): form hiện gọn hai dòng «Chiều đi», «Chiều về» (lượt chưa có nơi đón ghi «Chưa có nơi đón»), không ô nào bắt buộc; đối tác bấm vào dòng để sửa, hoặc bỏ chiều về khi khách không về.
 
-## Hai câu chủ chọn
+## Hai câu chủ chọn (chủ chọn 1-a, 2-a ngày 11/12)
 
 **Câu 1 — Điều phối xe làm gì với lượt «Chưa có nơi đón»?**
 - (a) *Khuyến nghị.* Chưa xếp lên xe được tới khi văn phòng điền nơi đón. Được: không xe nào chạy mà tài xế không biết đón ở đâu; khách khác nhau không bị dồn vào một điểm dừng. Mất: người xếp xe phải chờ văn phòng điền.
@@ -48,7 +49,7 @@ ADR-0221 cho tài khoản Đối tác gửi đơn không nơi đón (máy chủ 
 
 - **Bảng `ord_transfer_leg` nay chứa:** lượt có nơi đón thật; lượt mang chữ tạm của dữ liệu cũ; lượt mang chữ tạm của đơn nháp do tài khoản giữ quyền Đối tác lập lúc công tắc bật (ADR-0221); **mới:** lượt mang chữ tạm — chiều đi hoặc chiều về — của đơn đã xác nhận, chờ văn phòng điền.
 - **Quyền (không đổi ô nào):** điền sau xác nhận `order.trip.edit` (Bán hàng `ownOrAssigned`, Bán hàng phụ trách nằm trong danh sách được giao; Quản trị, Quản trị hệ thống `any`; Đối tác `none`); điền lúc Còn vé `order.confirm.review`; xếp xe `trip.dispatch`; bật, tắt công tắc `settings.ops`.
-- **Cổng nào canh cửa nào:** lập, lưu nháp — máy chủ ghi chữ tạm cho mọi lượt thiếu nơi đón chỉ khi người gọi giữ quyền Đối tác và công tắc bật. Xác nhận (Gửi đơn hai nhánh, Còn vé, Xác nhận đơn) — không xét nơi đón. Sửa đưa đón — lượt được sửa phải có nơi đón thật. Điều phối (phương án a) — lệnh xếp, dời, thêm khi xe chạy từ chối lượt mang chữ tạm; cổng cho xe chạy giữ chuyến có lượt như vậy. Giao diện — form đối tác bỏ báo thiếu nơi đón ở mọi lượt khi công tắc áp; ô nơi đón ở Còn vé không bắt buộc; Điều phối và chi tiết đơn hiện «Chưa có nơi đón».
+- **Cổng nào canh cửa nào:** lập, lưu nháp — máy chủ ghi chữ tạm cho mọi lượt thiếu nơi đón chỉ khi người gọi giữ quyền Đối tác và công tắc bật. Xác nhận (Gửi đơn hai nhánh, Còn vé, Xác nhận đơn) — không xét nơi đón. Sửa đưa đón — lượt được sửa phải có nơi đón thật. Điều phối — lệnh xếp, dời, thêm khi xe chạy từ chối lượt mang chữ tạm; cổng cho xe chạy giữ chuyến có lượt như vậy. Giao diện — form đối tác bỏ báo thiếu nơi đón ở mọi lượt khi công tắc áp; ô nơi đón ở Còn vé không bắt buộc; Điều phối và chi tiết đơn hiện «Chưa có nơi đón».
 
 ## Đối chiếu (ADR-0160)
 
@@ -69,7 +70,8 @@ ADR-0221 cho tài khoản Đối tác gửi đơn không nơi đón (máy chủ 
 - Công tắc bật, tài khoản Đối tác, dịch vụ không cần kiểm vé, «Đơn đối tác không cần giờ đón» bật: chọn «Đón», không gõ nơi đón, bấm Gửi đơn ⇒ đơn xác nhận ngay; chi tiết đơn ghi «Chưa có nơi đón».
 - Đơn chờ văn phòng: bấm «Còn vé, xác nhận đơn» không ghi nơi đón ⇒ xác nhận được; có ghi ⇒ lượt có nơi đón thật.
 - Dịch vụ cài «Hai chiều», công tắc bật, tài khoản Đối tác: không nhập nơi đón ở lượt nào vẫn lưu, gửi được (trước đây 400).
-- Xếp lượt «Chưa có nơi đón» vào chuyến ⇒ bị từ chối với lý do «Lượt đưa đón chưa có nơi đón»; điền nơi đón bằng «Sửa đưa đón» xong ⇒ xếp được (phương án a của câu 1).
+- Xếp lượt «Chưa có nơi đón» vào chuyến ⇒ bị từ chối với lý do «Lượt đưa đón chưa có nơi đón»; điền nơi đón bằng «Sửa đưa đón» xong ⇒ xếp được.
+- Dịch vụ «Hai chiều», tài khoản Đối tác, công tắc bật: bấm «Đón» ⇒ form hiện hai dòng gọn «Chiều đi», «Chiều về» ghi «Chưa có nơi đón», không báo lỗi; bỏ được chiều về.
 - Tài khoản Bán hàng gửi lượt không nơi đón ⇒ vẫn 400 «cần nơi đón». Công tắc tắt ⇒ Đối tác vẫn phải nhập nơi đón.
 
 ## Điều AI tự quyết (chủ bác được)
