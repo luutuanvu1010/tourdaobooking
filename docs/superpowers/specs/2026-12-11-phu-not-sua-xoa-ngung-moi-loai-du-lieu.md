@@ -1,6 +1,6 @@
 # Đặc tả ngắn: phủ nốt sửa, xoá, ngưng cho mọi loại dữ liệu nhập vào
 
-> Ngày 11/12/2026. Trạng thái: **chờ chủ dự án duyệt**. Lời chủ 11/12: «cho phép Quản trị hệ thống, Quản trị được phép xóa một số bản ghi như: Danh bạ, xe, giấy tờ… Tóm lại tất cả những dữ liệu gì nhập vào đều có cơ chế cho phép sửa, cập nhật, xóa, đình chỉ». Nối tiếp ADR-0238, ADR-0240, ADR-0247, ADR-0264 (không thay điều nào).
+> Ngày 11/12/2026. Trạng thái: **chủ đã chọn ba câu ở mục 5** — 11/12/2026, trả lời «Theo khuyến nghị» (bấm nút trả lời), tức 1(a), 2(a), 3(a). Quyết định kiến trúc: ADR-0267 (đang đề xuất, chờ câu duyệt riêng). Lời chủ 11/12: «cho phép Quản trị hệ thống, Quản trị được phép xóa một số bản ghi như: Danh bạ, xe, giấy tờ… Tóm lại tất cả những dữ liệu gì nhập vào đều có cơ chế cho phép sửa, cập nhật, xóa, đình chỉ». Nối tiếp ADR-0238, ADR-0240, ADR-0247, ADR-0264 (không thay điều nào).
 
 ## 1. Việc gì, cho ai, vì sao
 
