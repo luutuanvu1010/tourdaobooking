@@ -17,6 +17,14 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Sửa lỗi hiển thị chủ dự án báo 11/12/2026 (có ảnh): bảng Đơn hàng trên máy tính, chữ ngày đi đè tên khách, số tiền đè nhãn trạng thái. Chỉ giao diện, không migration.
+    version: "3.99",
+    date: "2026-12-11",
+    items: [
+      { kind: "sua", text: "Đơn hàng trên máy tính: tên điểm đến xuống dòng dưới ngày giờ, nhãn nợ đối tác nằm trên số tiền; chữ không còn đè lên tên khách và nhãn trạng thái." },
+    ],
+  },
+  {
     // ADR-0266 (chủ duyệt 11/12/2026 «Duyệt ADR-0266 (ba quyết định A, B, C); cho phép xây trên HC-5.19»). CÓ MIGRATION 0236 (hai bảng chỉ-thêm ctl_price_policy,
     // ctl_price_policy_line + cột NULL order_item.price_policy_id + trigger — không sửa dòng có sẵn; bảng rỗng không đổi giá nào) ⇒ cần triển khai, có bước áp thay đổi dữ liệu.
     // Số 3.98 (đổi từ 3.97 lúc gộp: nhánh «Duyệt tất cả» + đăng ký đối tác vào trước với 3.97, 11/12).
