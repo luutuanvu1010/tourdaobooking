@@ -207,3 +207,13 @@ test("ví dụ 5: đang bảo trì ⇒ cả hai lệnh 503 `maintenance`, không
   assert.equal(dongMa(w).length, 1);
   assert.equal(dongMa(w)[0].used_at, null);
 });
+
+// Người kiểm độc lập 11/12 (Nhẹ 1): bài T16 bỏ qua route công khai nên mục BI_MAT của dat-pin không ai canh thiếu. Bài này canh: thân dat-pin mang PIN mới
+// và mã email ⇒ phải có ở BI_MAT (khai báo) VÀ ở KHONG_VE (máy khách không sinh vé, không lưu gì).
+test("ADR-0263 rào nới (1): dat-pin có trong BI_MAT và KHONG_VE; gui-ma có trong KHONG_VE", async () => {
+  const { BI_MAT, KHONG_VE } = await import("../../shared/lan-gui-bi-mat.ts");
+  const co = (ds: readonly { method: string; path: string }[], p: string) => ds.some((m) => m.method === "POST" && m.path === p);
+  assert.ok(co(BI_MAT, DAT), "thiếu POST /api/auth/quen-pin/dat-pin ở BI_MAT");
+  assert.ok(co(KHONG_VE, DAT), "thiếu POST /api/auth/quen-pin/dat-pin ở KHONG_VE");
+  assert.ok(co(KHONG_VE, GUI), "thiếu POST /api/auth/quen-pin/gui-ma ở KHONG_VE");
+});
