@@ -86,11 +86,6 @@ export function dongGioConVe(services: readonly Pick<OrderServiceDto, "id" | "na
   });
 }
 
-// ---- Bảng Còn vé: nơi đón cho lượt đối tác không nhập (ADR-0221 Đ3) ----
-/** Báo tại chỗ khi lượt cần nơi đón mà người xét chưa ghi (không gọi máy chủ; máy chủ vẫn từ chối 409 `pickup_place_required` nếu ai gửi thẳng). */
-export const CAU_THIEU_NOI_DON_LUOT = "Ghi nơi đón cho lượt này.";
-/** Nhãn ô nơi đón của một lượt cần nơi đón: «Nơi đón · Chiều đi · <tên dịch vụ> (bắt buộc)» — khuôn `nhanGioLuot`. */
-export const nhanNoiDonLuot = (chieu: string, tenDichVu: string): string => `Nơi đón · ${chieu} · ${tenDichVu} (bắt buộc)`;
-/** Id các lượt cần nơi đón (`canNoiDon`) mà người xét CHƯA ghi (`daGhi` = id lượt đã có điểm chọn hoặc chữ khác rỗng trong bảng) — theo thứ tự hiện; rỗng = gửi được. */
-export const thieuNoiDonConVe = (dong: readonly DongGioConVe[], daGhi: ReadonlySet<string>): string[] =>
-  dong.flatMap((d) => d.luot.filter((x) => x.canNoiDon && !daGhi.has(x.leg.id)).map((x) => x.leg.id));
+// ---- Bảng Còn vé: nơi đón cho lượt đối tác không nhập (ADR-0221 Đ3; ADR-0258 Đ2: KHÔNG bắt buộc — lượt không ghi giữ «Chưa có nơi đón», vai nội bộ điền sau bằng «Sửa đưa đón») ----
+/** Nhãn ô nơi đón của một lượt chưa có nơi đón: «Nơi đón · Chiều đi · <tên dịch vụ>» — khuôn `nhanGioLuot` khi không bắt buộc. */
+export const nhanNoiDonLuot = (chieu: string, tenDichVu: string): string => `Nơi đón · ${chieu} · ${tenDichVu}`;

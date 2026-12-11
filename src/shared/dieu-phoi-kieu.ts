@@ -246,6 +246,11 @@ export interface ChangVao {
   /** Giờ đón "HH:MM" giờ VN — trống = có hẹn nhưng chưa chốt giờ (không xếp được — I13). */
   gioDon: string | null;
   coNoiTra: boolean;
+  /**
+   * ADR-0258 Đ3: false = chặng còn mang CHỮ TẠM ở nơi đón (chưa có nơi đón thật — `orders` tính từ cột thô, `lichChungChang`) ⇒ không lên xe được (CHUA_CO_NOI_DON). Luật chỉ đọc `=== false`
+   * (dữ liệu vào cũ của bài kiểm không có khoá là «có nơi đón»); mã máy chủ dựng khoá này qua kiểu bắt buộc.
+   */
+  coNoiDon: boolean;
   donDaXacNhan: boolean;
   donDaHuy: boolean;
   changMo: boolean;

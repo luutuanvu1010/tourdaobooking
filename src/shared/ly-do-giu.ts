@@ -45,6 +45,9 @@ export const MA_GIU = {
   CHANG_DA_DONG: { loiNhan: "Có lượt đưa đón đã bỏ còn khách trên chuyến", aiXuLy: "VAN_PHONG" },
   CHUA_CO_GIO: { loiNhan: "Lượt đưa đón chưa chốt giờ đón", aiXuLy: "VAN_PHONG" },
   CHUA_CO_NOI_TRA: { loiNhan: "Lượt đưa đón chưa có nơi trả", aiXuLy: "VAN_PHONG" },
+  // ADR-0258 Đ3 (chủ chọn 1-a, 11/12/2026): lượt của đơn đã xác nhận còn mang chữ tạm ở nơi đón (đối tác gửi lúc công tắc «Đối tác không nhập nơi đón» bật) — KHÔNG lên xe được (chặn lệnh
+  // xếp / dời / thêm khi chạy như CHUA_CO_GIO; giữ ở cổng xuất bến) tới khi vai nội bộ điền nơi đón bằng «Sửa đưa đón». Mọi chữ tạm chung một khoá nơi nên xếp sẽ dồn khách khác nhau vào một điểm.
+  CHUA_CO_NOI_DON: { loiNhan: "Lượt đưa đón chưa có nơi đón", aiXuLy: "VAN_PHONG" },
   // ADR-0050 VK1-B: nơi đón / trả của chặng đổi sau khi xếp (khoá so sánh nơi lệch điểm của suất) → văn phòng bấm "cập nhật điểm theo đơn".
   NOI_HEN_DOI: { loiNhan: "Nơi đón / trả đã đổi sau khi xếp — cập nhật điểm", aiXuLy: "VAN_PHONG" },
   // R-P29 (chủ lần 16, khuôn VK1-B): suất trên xe mang khoá người KHÔNG còn là hành khách hiện hành của đơn (khách bị bỏ / thay sau khi gắn tên) → văn phòng

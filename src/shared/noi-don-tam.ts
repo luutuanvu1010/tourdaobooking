@@ -4,9 +4,9 @@
 import { NOI_DON_CHUA_GHI, kiemChang } from "./chang-dua-don.ts";
 
 /**
- * Chữ tạm nay còn sinh ra từ MỘT ĐƯỜNG SỐNG (ADR-0221 Đ2, Đ3): tài khoản giữ quyền Đối tác lập / lưu nháp lượt chiều đi không có nơi đón lúc công tắc «Đối tác không nhập nơi đón» BẬT
- * (`dienNoiDonTam`, chỉ route lập / lưu nháp gọi, sau khi đã kiểm người gọi và công tắc). Văn phòng điền nơi đón thật lúc «Còn vé»; cổng 409 `pickup_place_required` chặn mọi đường xác
- * nhận khi còn lượt MỞ mang chữ tạm (`luotThieuNoiDon`) — xét theo dữ liệu, không theo công tắc.
+ * Chữ tạm nay còn sinh ra từ MỘT ĐƯỜNG SỐNG (ADR-0221 Đ2, ADR-0258 Đ4): tài khoản giữ quyền Đối tác lập / lưu nháp lượt (chiều đi hoặc chiều về) không có nơi đón lúc công tắc «Đối tác
+ * không nhập nơi đón» BẬT (`dienNoiDonTam`, chỉ route lập / lưu nháp gọi, sau khi đã kiểm người gọi và công tắc). ADR-0258 Đ2, Đ3: chữ tạm KHÔNG chặn xác nhận ở cửa nào; vai nội bộ điền
+ * nơi đón thật lúc «Còn vé» (không bắt buộc) hoặc sau xác nhận bằng «Sửa đưa đón»; Điều phối xe không xếp lượt mang chữ tạm lên xe (lý do giữ `CHUA_CO_NOI_DON`).
  */
 export const laNoiDonTam = (l: { pickupLocationId: string | null; pickupPlace: string | null }): boolean => l.pickupLocationId === null && l.pickupPlace === NOI_DON_CHUA_GHI;
 /** Các lượt (đang mở — nơi gọi đưa vào lượt còn hiệu lực) còn mang chữ tạm ở nơi đón. */
@@ -19,9 +19,9 @@ export const CAU_VAN_PHONG_DIEN_NOI_DON = "Văn phòng sẽ điền nơi đón."
 export const nhanNoiDon = (nhan: string): string => (nhan === NOI_DON_CHUA_GHI ? CHUA_CO_NOI_DON : nhan);
 
 /**
- * Thân lập / lưu nháp (CHƯA kiểm) → thân MỚI trong đó mỗi lượt `direction: "OUT"` không có `pickupLocationId` và `pickupPlace` rỗng (vắng, null, chuỗi toàn khoảng trắng) được điền
- * `pickupPlace = NOI_DON_CHUA_GHI`. Mọi thứ khác giữ nguyên (chiều về, lượt có nơi, giá trị sai kiểu, thân không có `legs`) để `kiemChang` xét như trước. Không sửa đầu vào.
- * KHÔNG tự kiểm người gọi hay công tắc: route chỉ gọi khi `holdsPartner(người gọi)` VÀ công tắc bật.
+ * Thân lập / lưu nháp (CHƯA kiểm) → thân MỚI trong đó mỗi lượt chiều đi HOẶC chiều về (ADR-0258 Đ4: dịch vụ cài «Hai chiều» tạo sẵn lượt về) không có `pickupLocationId` và `pickupPlace`
+ * rỗng (vắng, null, chuỗi toàn khoảng trắng) được điền `pickupPlace = NOI_DON_CHUA_GHI`. Mọi thứ khác giữ nguyên (lượt có nơi, chiều lạ hay vắng chiều, giá trị sai kiểu, thân không có
+ * `legs`) để `kiemChang` xét như trước. Không sửa đầu vào. KHÔNG tự kiểm người gọi hay công tắc: route chỉ gọi khi `holdsPartner(người gọi)` VÀ công tắc bật.
  */
 export function dienNoiDonTam(than: unknown): unknown {
   if (!than || typeof than !== "object" || Array.isArray(than)) return than;
@@ -38,7 +38,7 @@ export function dienNoiDonTam(than: unknown): unknown {
         legs: (sv.legs as unknown[]).map((l) => {
           if (!l || typeof l !== "object" || Array.isArray(l)) return l;
           const r = l as Record<string, unknown>;
-          return r.direction === "OUT" && rong(r.pickupLocationId) && rong(r.pickupPlace) ? { ...r, pickupPlace: NOI_DON_CHUA_GHI } : l;
+          return (r.direction === "OUT" || r.direction === "RETURN") && rong(r.pickupLocationId) && rong(r.pickupPlace) ? { ...r, pickupPlace: NOI_DON_CHUA_GHI } : l;
         }),
       };
     }),

@@ -277,7 +277,7 @@ const NOI_DON_HIEN_HANH = defineSql(
 );
 /**
  * Công tắc đang hiệu lực lúc `luc`: dòng mới nhất có `valid_from_at <= luc`. KHÔNG có dòng nào ⇒ TẮT — đường an toàn là hành vi trước ADR-0221 (lượt thiếu nơi đón bị từ chối).
- * Đọc MỘT lần mỗi request ở lập / lưu nháp, và CHỈ khi người gọi giữ quyền Đối tác. Cổng xác nhận `pickup_place_required` KHÔNG đọc công tắc (xét theo dữ liệu lượt).
+ * Đọc MỘT lần mỗi request ở lập / lưu nháp, và CHỈ khi người gọi giữ quyền Đối tác. Xác nhận đơn không đọc công tắc (ADR-0258: chữ tạm không chặn xác nhận ở cửa nào).
  */
 export async function docKhongNhapNoiDon(db: D1Database, luc: string): Promise<boolean> {
   const r = await db.prepare(NOI_DON_HIEN_HANH).bind(luc).first<{ khong_nhap: number }>();

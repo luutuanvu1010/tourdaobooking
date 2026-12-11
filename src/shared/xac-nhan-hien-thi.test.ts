@@ -1,7 +1,7 @@
 // ADR-0136 Task 3.5: chữ hiển thị của bước xác nhận — thuần, đồng hồ TIÊM (`nowMs`), không tính lại hạn (hạn do máy chủ gửi, `hanXacNhan`).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAU_NHO_DAT_GAP, CAU_THIEU_GIO_LUOT, CAU_THIEU_NOI_DON_LUOT, nhanNoiDonLuot, thieuNoiDonConVe, CAU_TIEN_KHOA_KHI_CHO, NHAN_CAN_DAT_GAP, NHAN_QUA_HAN, dongChoXacNhan, dongGioConVe, nhanGhiChuDichVu, nhanGioLuot, nhanLyDoCanXacNhan, NHAN_NUT_XAC_NHAN, NHAN_KET_QUA, cauLoiGuiDon } from "./xac-nhan-hien-thi.ts";
+import { CAU_NHO_DAT_GAP, CAU_THIEU_GIO_LUOT, nhanNoiDonLuot, CAU_TIEN_KHOA_KHI_CHO, NHAN_CAN_DAT_GAP, NHAN_QUA_HAN, dongChoXacNhan, dongGioConVe, nhanGhiChuDichVu, nhanGioLuot, nhanLyDoCanXacNhan, NHAN_NUT_XAC_NHAN, NHAN_KET_QUA, cauLoiGuiDon } from "./xac-nhan-hien-thi.ts";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { LegDto } from "./contracts.ts";
@@ -119,11 +119,10 @@ test("nối dây bảng Còn vé: web/xac-nhan-don-ui.ts đi qua dongGioConVe, k
   assert.match(ui, /can\(c\.staff,\s*"order\.leg\.short_notice"\)/, "hiện khung đặt gấp theo bảng quyền, không theo mã quyền");
   assert.match(ui, /CAU_NHO_DAT_GAP/, "người không có ô được nhắc nhờ Bán hàng hoặc Quản trị");
   assert.match(ui, /CAU_THIEU_GIO_LUOT/, "thiếu lượt bắt buộc thì báo tại chỗ");
-  // ADR-0221 Đ3: ô «Nơi đón» của lượt cần nơi đón — chữ lấy từ luật thuần ở tệp này, không viết tay trong giao diện.
+  // ADR-0221 Đ3, ADR-0258 Đ2: ô «Nơi đón» của lượt chưa có nơi đón — KHÔNG bắt buộc; chữ lấy từ luật thuần ở tệp này, không viết tay trong giao diện.
   assert.match(ui, /lx\.canNoiDon/, "ô nơi đón dựng theo cờ canNoiDon của dongGioConVe");
   assert.match(ui, /nhanNoiDonLuot\(/, "nhãn ô nơi đón lấy từ nhanNoiDonLuot");
-  assert.match(ui, /thieuNoiDonConVe\(/, "thiếu nơi đón xét bằng thieuNoiDonConVe");
-  assert.match(ui, /CAU_THIEU_NOI_DON_LUOT/, "thiếu nơi đón thì báo tại lượt");
+  assert.doesNotMatch(ui, /thieuNoiDonConVe|CAU_THIEU_NOI_DON_LUOT|pickup_place_required/, "ADR-0258 Đ2: không còn chặn tại chỗ khi chưa ghi nơi đón, không còn xử lý 409 thiếu nơi đón");
   assert.doesNotMatch(ui, /"Ghi nơi đón cho lượt này\."|chưa ghi nơi đón/, "không chép tay câu báo, không so chữ tạm trong giao diện");
   assert.equal(ui.match(/\bconfirm\(/g)?.length ?? 0, 0, "không còn confirm( (bước 1 khung chung 13/11: Rút lại, Hết vé đã sang hộp hỏi chung) — không thêm lại");
 });
@@ -140,13 +139,9 @@ test("dongGioConVe: lượt mang chữ tạm ở nơi đón được đánh dấ
   }
 });
 
-test("thieuNoiDonConVe: các lượt cần nơi đón mà người xét chưa ghi (báo tại chỗ, không gọi máy chủ); câu báo và nhãn ô đúng chữ", () => {
-  const tam1: LegDto = { ...leg("OUT", NGAY, null), pickupPlace: "(chưa ghi nơi đón)", pickupLabel: "(chưa ghi nơi đón)" };
-  const tam2: LegDto = { ...leg("OUT", NGAY, null), pickupPlace: "(chưa ghi nơi đón)", pickupLabel: "(chưa ghi nơi đón)" };
-  const dong = dongGioConVe([dv("s1", "Tour", [tam1]), dv("s2", "Tour 2", [tam2, leg("RETURN", NGAY, "16:00")])], true);
-  assert.deepEqual(thieuNoiDonConVe(dong, new Set()), [tam1.id, tam2.id]);
-  assert.deepEqual(thieuNoiDonConVe(dong, new Set([tam1.id])), [tam2.id]);
-  assert.deepEqual(thieuNoiDonConVe(dong, new Set([tam1.id, tam2.id])), []);
-  assert.equal(CAU_THIEU_NOI_DON_LUOT, "Ghi nơi đón cho lượt này.");
-  assert.equal(nhanNoiDonLuot("Chiều đi", "Tour 4 đảo"), "Nơi đón · Chiều đi · Tour 4 đảo (bắt buộc)");
+test("ADR-0258 Đ2: nhãn ô nơi đón ở bảng Còn vé KHÔNG ghi «(bắt buộc)» (ô không bắt buộc — khuôn nhãn giờ khi không bắt buộc); lượt chiều về chưa có nơi đón cũng có ô", () => {
+  assert.equal(nhanNoiDonLuot("Chiều đi", "Tour 4 đảo"), "Nơi đón · Chiều đi · Tour 4 đảo");
+  assert.equal(nhanNoiDonLuot("Chiều về", "Tour 4 đảo"), "Nơi đón · Chiều về · Tour 4 đảo");
+  const ve: LegDto = { ...leg("RETURN", NGAY, "16:00"), pickupPlace: "(chưa ghi nơi đón)", pickupLabel: "(chưa ghi nơi đón)" };
+  assert.deepEqual(dongGioConVe([dv("s1", "Tour", [ve])], false).flatMap((d) => d.luot.map((x) => x.canNoiDon)), [true]);
 });

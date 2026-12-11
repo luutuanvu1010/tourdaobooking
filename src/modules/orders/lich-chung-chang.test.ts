@@ -65,9 +65,11 @@ test("TC-20 lichChungChang: ĐÚNG các khoá của chặng (có khoaNoiDon / kh
   assert.deepEqual(kq.chang.map((c: any) => c.legId).sort(), o.services[0].legs.map((l: any) => l.id).sort(), "chỉ chặng của đơn đã xác nhận, chưa huỷ");
   for (const c of kq.chang) {
     assert.deepEqual(Object.keys(c).sort(), [
-      "choToiThieu", "datGap", "diemDen", "direction", "khoaNoiDon", "khoaNoiTra", "legId", "mienDanhSach", "nguoiCuaDon", "noiDon", "noiDonDiemId", "noiTra", "noiTraDiemId", "orderCode", "orderId", "pickupDate",
+      "choToiThieu", "coNoiDon", "datGap", "diemDen", "direction", "khoaNoiDon", "khoaNoiTra", "legId", "mienDanhSach", "nguoiCuaDon", "noiDon", "noiDonDiemId", "noiTra", "noiTraDiemId", "orderCode", "orderId", "pickupDate",
       "pickupTime", "serviceName", "soHieuChuyenBay", "soNguoi", "xeRieng",
     ]);
+    // ADR-0258 Đ3 (khoá mới `coNoiDon`): chặng có nơi đón thật ⇒ true.
+    assert.equal(c.coNoiDon, true);
     // ADR-0154 Đ3 (đổi có chủ đích, khoá mới `mienDanhSach`): đơn lập thường KHÔNG mang dấu; dấu chỉ là CỜ đúng/sai, không lộ gì thêm.
     assert.equal(c.mienDanhSach, false);
     // ADR-0253 Đ2.5 (khoá mới `diemDen`): mã điểm đến chụp trên đơn — đơn lập không gửi điểm đến mang điểm đến mặc định.
@@ -95,6 +97,20 @@ test("TC-20 lichChungChang: ĐÚNG các khoá của chặng (có khoaNoiDon / kh
   const r = doc.services[0].legs.find((l: any) => l.id === dong.id);
   assert.equal((await w.call("POST", `/api/orders/${o.id}/legs/${r.id}/close`, { as: SALES, body: { expectedUpdatedAt: r.updatedAt, reasonCode: "NOT_NEEDED" } })).status, 200);
   assert.ok(!(await lichChungChang(w.env.DB, D, inDays(4))).chang.some((c: any) => c.legId === dong.id));
+});
+
+test("ADR-0258 Đ3: chặng của đơn ĐÃ XÁC NHẬN còn mang chữ tạm ở nơi đón ⇒ `coNoiDon` false, nhãn `noiDon` = «Chưa có nơi đón» (không lộ chữ tạm); chặng khác của cùng đơn không đổi", async () => {
+  const w = setup();
+  // Chữ tạm gõ thẳng (dữ liệu cũ / đường API) — từ ADR-0258 xác nhận không còn chặn; Điều phối mới là nơi giữ.
+  const o = await order(w, true, [OUT("(chưa ghi nơi đón)"), RET]);
+  assert.equal(o.status, "confirmed");
+  const kq = await lichChungChang(w.env.DB, D, inDays(4));
+  const out = kq.chang.find((c: any) => c.direction === "OUT")!;
+  const ret = kq.chang.find((c: any) => c.direction === "RETURN")!;
+  assert.deepEqual([out.coNoiDon, out.noiDon, out.noiDonDiemId], [false, "Chưa có nơi đón", null]);
+  assert.equal(out.khoaNoiDon, await khoaNoi({ locationId: null, placeText: "(chưa ghi nơi đón)" }), "khoá so sánh vẫn tính trên chữ thô (chỉ để so)");
+  assert.deepEqual([ret.coNoiDon, ret.noiDonDiemId], [true, LOC]);
+  assert.ok(!JSON.stringify(kq.chang.map(({ khoaNoiDon, khoaNoiTra, ...r }: any) => r)).includes("(chưa ghi nơi đón)"), "chữ tạm không ra màn Điều phối");
 });
 
 test("TC-20 [0050] hai nơi CHỈ khác ở dãy từ 8 chữ số: chữ đã che GIỐNG nhau nhưng hai khoá so sánh KHÁC nhau; cờ đặt gấp của chặng", async () => {

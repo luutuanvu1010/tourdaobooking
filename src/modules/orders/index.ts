@@ -54,6 +54,7 @@ import { thanhTienDong, type PaxCode } from "../../shared/order-lines";
 import { cauKhongDoiDuocTrangThai } from "../../shared/order-status-label";
 import { soNguoiChang, tongKhach } from "../../shared/so-nguoi-chang";
 import { maskLongDigits } from "../../shared/text-guards";
+import { CHUA_CO_NOI_DON, laNoiDonTam } from "../../shared/noi-don-tam";
 import { doanSoKhach, ghepLyDo } from "../../shared/tin-doi-don";
 import type { HanhDongDoiSoKhach } from "../../shared/audit-actions";
 import { kiemCauLuuY, kiemDanhSachKhung, type KhungGio } from "../../shared/khung-gio-don";
@@ -764,9 +765,11 @@ export interface ChangLichChung {
   direction: "OUT" | "RETURN";
   pickupDate: string;
   pickupTime: string | null;
-  /** Tên điểm danh mục hoặc chữ tự do — ĐÃ CHE dãy số (hiển thị). */
+  /** Tên điểm danh mục hoặc chữ tự do — ĐÃ CHE dãy số (hiển thị). Chặng mang chữ tạm ⇒ «Chưa có nơi đón» (ADR-0258 Đ3 — chữ tạm không ra màn Điều phối). */
   noiDon: string;
   noiDonDiemId: string | null;
+  /** ADR-0258 Đ3: false = chặng còn mang CHỮ TẠM ở nơi đón (`laNoiDonTam` trên cột thô — `orders` giữ nghĩa của chữ tạm) ⇒ Điều phối không xếp lên xe (CHUA_CO_NOI_DON). */
+  coNoiDon: boolean;
   noiTra: string | null;
   noiTraDiemId: string | null;
   /** Số người HIỆU LỰC của CHẶNG (`soNguoiChang` — ADR-0054 D10.3; số khách dịch vụ = cả bốn loại tuổi — LC-02). */
@@ -825,6 +828,7 @@ export async function lichChungChang(db: D1Database, tuNgay: string, denNgay: st
   }
   const chang = await Promise.all(legs.map(async (l): Promise<ChangLichChung> => {
     const p = pax.get(l.service_id);
+    const coNoiDon = !laNoiDonTam({ pickupLocationId: l.pickup_location_id, pickupPlace: l.pickup_place }); // ADR-0258 Đ3: xét trên cột THÔ, không trên nhãn đã che
     return {
       legId: l.id,
       orderId: l.order_id,
@@ -833,8 +837,9 @@ export async function lichChungChang(db: D1Database, tuNgay: string, denNgay: st
       direction: l.direction,
       pickupDate: l.pickup_date,
       pickupTime: l.pickup_time,
-      noiDon: maskLongDigits(l.noi_don),
+      noiDon: coNoiDon ? maskLongDigits(l.noi_don) : CHUA_CO_NOI_DON,
       noiDonDiemId: l.pickup_location_id,
+      coNoiDon,
       noiTra: maskLongDigits(l.noi_tra),
       noiTraDiemId: l.dropoff_location_id,
       soNguoi: soNguoiChang({ direction: l.direction, paxOverride: l.pax_override }, p ? tongKhach(p) : 0),

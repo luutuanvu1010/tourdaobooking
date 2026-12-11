@@ -5,7 +5,7 @@ import { NOI_DON_CHUA_GHI } from "./chang-dua-don.ts";
 import { CHUA_CO_NOI_DON, dienNoiDonTam, kiemNoiDonGhi, laNoiDonTam, luotThieuNoiDon, nhanNoiDon } from "./noi-don-tam.ts";
 
 // ---- ADR-0221: lượt thiếu nơi đón của tài khoản giữ quyền Đối tác (chữ tạm sinh từ một đường sống) ----
-test("dienNoiDonTam: lượt CHIỀU ĐI không điểm danh mục, chữ nơi đón rỗng ⇒ điền chữ tạm; lượt có nơi, chiều về, thân lạ giữ nguyên; không sửa đầu vào", () => {
+test("dienNoiDonTam (ADR-0258 Đ4): MỌI lượt (chiều đi, chiều về) không điểm danh mục, chữ nơi đón rỗng ⇒ điền chữ tạm; lượt có nơi, chiều lạ, thân lạ giữ nguyên; không sửa đầu vào", () => {
   const than = {
     customerName: "K",
     services: [
@@ -16,6 +16,10 @@ test("dienNoiDonTam: lượt CHIỀU ĐI không điểm danh mục, chữ nơi �
         { direction: "OUT", pickupLocationId: null, pickupPlace: "Khách sạn A" },
         { direction: "OUT", pickupLocationId: "a941dd7d-faab-4098-9ab9-1df7fa6dd551", pickupPlace: "" },
         { direction: "RETURN", pickupLocationId: null, pickupPlace: "" },
+        { direction: "RETURN", pickupPlace: "  " },
+        { direction: "RETURN", pickupLocationId: "a941dd7d-faab-4098-9ab9-1df7fa6dd551", pickupPlace: "" },
+        { direction: "LEN", pickupLocationId: null, pickupPlace: "" },
+        { pickupLocationId: null, pickupPlace: "" },
       ] },
       { catalogCode: "B" },
       { catalogCode: "C", legs: "sai" },
@@ -25,7 +29,8 @@ test("dienNoiDonTam: lượt CHIỀU ĐI không điểm danh mục, chữ nơi �
   const ra = dienNoiDonTam(than) as typeof than;
   assert.equal(JSON.stringify(than), goc, "không sửa đầu vào");
   const l = ra.services[0]!.legs as { pickupPlace?: unknown }[];
-  assert.deepEqual(l.map((x) => x.pickupPlace), [NOI_DON_CHUA_GHI, NOI_DON_CHUA_GHI, NOI_DON_CHUA_GHI, "Khách sạn A", "", ""]);
+  // chiều lạ / vắng chiều: KHÔNG điền — để `kiemChang` báo lỗi chiều như trước
+  assert.deepEqual(l.map((x) => x.pickupPlace), [NOI_DON_CHUA_GHI, NOI_DON_CHUA_GHI, NOI_DON_CHUA_GHI, "Khách sạn A", "", NOI_DON_CHUA_GHI, NOI_DON_CHUA_GHI, "", "", ""]);
   assert.deepEqual(ra.services[1], { catalogCode: "B" });
   assert.equal(ra.services[2]!.legs, "sai", "legs không phải mảng: để luật kiểm của máy chủ báo lỗi");
   assert.equal(ra.customerName, "K");

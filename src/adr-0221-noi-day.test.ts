@@ -61,19 +61,14 @@ test("khối Đưa đón: lớp dd-an-het-luot theo công tắc VÀ luật an to
   assert.doesNotMatch(css, /\.dd-an-het-luot[^{]*\.dd-chon-don/, "hai nút Đón / Không đón không bao giờ bị ẩn");
 });
 
-test("bảng Còn vé: ô «Nơi đón» cho lượt canNoiDon dùng thành phần chọn nơi của form, báo tại lượt, gửi noiDon, giữ bảng khi 409 pickup_place_required", () => {
+test("bảng Còn vé: ô «Nơi đón» cho lượt canNoiDon dùng thành phần chọn nơi của form, gửi noiDon khi có; ADR-0258 Đ2: ô KHÔNG bắt buộc — không chặn tại chỗ, không xử lý 409 thiếu nơi đón", () => {
   const ui = doc("web/xac-nhan-don-ui.ts");
   assert.match(ui, /if \(lx\.canNoiDon\) \{/);
   assert.match(ui, /taoONoiGoiY\(\{/);
   assert.match(ui, /nhanNoiDonLuot\(lx\.nhanChieu, s\.name\)/);
   assert.match(ui, /w\.o\.classList\.add\("vc-input"\)/, "ô gõ 16px");
-  assert.match(ui, /thieuNoiDonConVe\(dongConVe, /, "thiếu nơi đón xét bằng luật thuần");
-  assert.match(ui, /o\.noiDon\.datLoi\(thieuNoiLuot \? CAU_THIEU_NOI_DON_LUOT : null\)/);
   assert.match(ui, /if \(noiDon\.length > 0\) than\.noiDon = noiDon;/);
-  assert.match(ui, /const thieuNhapLieu = err instanceof ApiError && \(err\.code === "pickup_place_required" \|\| /, "409 thiếu nơi đón không tải lại bảng");
-  // Báo thiếu đứng TRƯỚC hộp hỏi lại và TRƯỚC lời gọi máy chủ của nút Còn vé.
-  const nut = ui.slice(ui.indexOf('nutConVe.addEventListener("click"'), ui.indexOf("// ---- Hết vé ----"));
-  assert.ok(nut.indexOf("thieuNoiDonConVe(") > 0 && nut.indexOf("thieuNoiDonConVe(") < nut.indexOf("hoiXacNhan(") && nut.indexOf("hoiXacNhan(") < nut.indexOf("guiQuyet("));
+  assert.doesNotMatch(ui, /thieuNoiDonConVe|CAU_THIEU_NOI_DON_LUOT|pickup_place_required|noiDon\.datLoi/, "ADR-0258 Đ2: không còn đường chặn Còn vé vì chưa ghi nơi đón");
 });
 
 test("Chi tiết đơn: nhãn nơi đón của lượt đi qua nhanNoiDon; không tệp giao diện nào hiện thẳng pickupLabel của lượt", () => {

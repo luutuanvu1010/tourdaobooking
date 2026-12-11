@@ -30,7 +30,7 @@ import { activeLocations, legDatGapByOrder, legShortNoticeConVe, khungGioDonTheo
 import { daXacNhan, findOrder, getMeta, getStoredServices, nextStamp, soanHuyDon, soanXacNhan } from "./repository";
 import { congHuyTraSau, VE_CHUA_SOAN_DUOC } from "./tra-sau-cong";
 import { CAU_VUOT_TONG_NGUOI_XET } from "../../shared/dat-coc-truoc";
-import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuNoiDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
+import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
 import { laDoiTacTraSau } from "../../shared/tra-sau";
 import { chuanBiPhiDonXacNhan } from "./service";
 import type { DoiTayLuu } from "./phi-don-don";
@@ -343,10 +343,9 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     const thieuGio = canChotGioCuaNguoiLap(staff, order.services);
     const canChot = thieuGio && diNhanhAViThieuGio(true, await docKhongCanGioDon(env.DB, new Date(nowMs).toISOString()), chanChuaGioSatNgay(changDangLuu(order.services), nowMs, moc.phut, chanGio) !== null);
     const thieuPhi = cong.phiDon.thieu.length > 0; // Đợt C: chụp cờ vào yêu cầu; văn phòng chốt phí thật lúc Còn vé (đơn đang chờ không qua `/status`)
-    // ADR-0221 Đ3: còn lượt mở mang chữ tạm ở nơi đón ⇒ LUÔN nhánh A (văn phòng điền nơi đón lúc Còn vé), kể cả lượt đã có giờ và dịch vụ không cần kiểm vé — không bao giờ tới nhánh B.
-    // Xét theo dữ liệu (không đọc công tắc). Không thêm lý do mới vào `vi`: lượt thiếu nơi đón là dữ liệu của chính lượt, bảng Còn vé đọc thẳng từ đó.
-    const thieuNoiDon = cong.thieuNoiDon.length > 0;
-    if (canXN.can || canChot || thieuPhi || thieuNoiDon) {
+    // ADR-0258 Đ2 (chủ duyệt 11/12/2026, thay ADR-0221 Đ3): lượt mang chữ tạm ở nơi đón KHÔNG còn đẩy đơn sang nhánh A — đơn đi nhánh nào theo các lý do còn lại; dịch vụ không cần
+    // kiểm vé thì xác nhận ngay (nhánh B), vai nội bộ điền nơi đón sau bằng «Sửa đưa đón», Điều phối xe giữ lượt đó tới khi có nơi đón (`CHUA_CO_NOI_DON`).
+    if (canXN.can || canChot || thieuPhi) {
       const chan = await chanKhoanThu(daThuCuaDon, id);
       if (chan) return chan;
       const chot = coChotGio(canChot, canChot ? await docBatBuocGioDon(env.DB, new Date(nowMs).toISOString()) : true);
@@ -550,8 +549,9 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
         doiTayChon.set(o.legId, { donGia: k.doiPhi.donGia, lyDo: k.doiPhi.lyDo, nguoi: staff.id });
       }
     }
-    // ADR-0221 Đ3: nơi đón văn phòng ghi ở Còn vé — `noiDon: [{ legId, pickupLocationId? | pickupPlace? }]` (đúng MỘT trong hai; luật `kiemNoiDonGhi`, chữ tạm bị từ chối), CHỈ cho lượt
-    // MỞ của chính đơn này đang mang chữ tạm ở nơi đón. Lượt đã có nơi đón thật ⇒ 400: không mở đường cho người xét ghi đè nơi đón người lập đã nhập (như `phiDon` với lượt đã có mức).
+    // ADR-0221 Đ3, ADR-0258 Đ2: nơi đón văn phòng ghi ở Còn vé — KHÔNG bắt buộc (lượt không ghi giữ chữ tạm, vai nội bộ điền sau bằng «Sửa đưa đón») — `noiDon: [{ legId,
+    // pickupLocationId? | pickupPlace? }]` (đúng MỘT trong hai; luật `kiemNoiDonGhi`, chữ tạm bị từ chối), CHỈ cho lượt MỞ của chính đơn này đang mang chữ tạm ở nơi đón. Lượt đã có nơi đón
+    // thật ⇒ 400: không mở đường cho người xét ghi đè nơi đón người lập đã nhập (như `phiDon` với lượt đã có mức).
     // Điểm danh mục phải đang dùng (`v_loc_location_label`). Ghi trong CÙNG lô xác nhận bên dưới; nhãn (tên điểm hoặc chữ) dùng cho ghi kép cột cũ và nhật ký.
     const noiDonMoi = new Map<string, { locationId: string | null; place: string | null; nhan: string }>();
     if (body.noiDon !== undefined && body.noiDon !== null) {
@@ -573,7 +573,6 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
         noiDonMoi.set(x.legId, { locationId: x.id, place: x.place, nhan: x.id !== null ? tenDiem.get(x.id)! : x.place! });
       }
     }
-    const noiDonSeGhi = new Set(noiDonMoi.keys());
     // (0) KIỂM TRƯỚC KHI GHI — mốc tối thiểu / đặt gấp tính trên ngày + giờ MỚI (cùng `canhBaoMocCua`, cùng ngưỡng `nguongMocVn` với câu xác nhận): không để người xét duyệt đổi sang khung sớm hơn mà qua mặt mốc.
     // ADR-0118 Đ3 (b) TRƯỚC mốc (cùng thứ tự với `/status`): lượt của nhóm đã tắt đưa đón phải bỏ, đừng đẩy người xét duyệt đi đặt gấp cho nó trước.
     // ADR-0146 Đ3 (R-7): luật bán đứng TRƯỚC cả nhóm tắt đưa đón và mốc — đừng đẩy người xét duyệt đi bỏ lượt / đặt gấp cho một đơn không bán được. (Dòng đầu
@@ -611,9 +610,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
       pickupDate: ngayDi !== undefined && (l.pickupDate === null || l.pickupDate === dichVu.departDate) ? ngayDi : (l.pickupDate ?? dichVu.departDate),
       pickupTime: gioMoi.get(l.id)?.gio ?? l.pickupTime,
     }));
-    // ADR-0221 Đ3: SAU lệnh còn lượt mở mang chữ tạm ở nơi đón (lượt không có trong `noiDon`) ⇒ 409 `pickup_place_required` kèm `legs`, không ghi gì. Chốt sớm ở đây (trước cổng giờ, hạn
-    // chốt, đặt gấp) để không đẩy người xét đi ghi giờ / đặt gấp cho đơn chưa xác nhận được; `kiemCongXacNhan` gọi lại (lưới, cùng hàm). Cổng theo DỮ LIỆU: không đọc công tắc.
-    { const chanNoiDon = congThieuNoiDon([...chang.values()].map(({ l }) => l), noiDonSeGhi); if (chanNoiDon) return chanNoiDon; }
+    // ADR-0258 Đ2: lượt còn mang chữ tạm sau lệnh (không có trong `noiDon`) KHÔNG chặn Còn vé (đã bỏ cổng 409 `pickup_place_required` của ADR-0221 Đ3).
     // ADR-0154 Đ1.3: yêu cầu mang cờ «cần chốt giờ» mà LƯỢT ĐẦU của một dịch vụ (theo giờ SAU lệnh) còn thiếu giờ ⇒ 409, không ghi gì. Cổng hỏi MỌI dịch vụ cùng lúc: ghi giờ cho một dịch vụ
     // mà dịch vụ khác còn thiếu thì không dịch vụ nào đổi. Yêu cầu không mang cờ (đơn văn phòng, mọi yêu cầu cũ) đi như hôm nay. Chỉ nhánh CON_VE (Hết vé / Huỷ đã rẽ ở trên).
     if (y.pickup_time_required === 1) {
@@ -645,7 +642,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     // Các cổng còn lại (R2 giá, người lớn, nhóm tắt đưa đón, chọn đón, R3 trần) xét theo NGƯỜI BẤM Còn vé — như hôm nay; mốc đã kiểm ở trên.
     // Đợt C, Task 4: thiếu phí ⇒ 409 (đơn Gửi đơn mang cờ «thiếu phí» chốt phí THẬT ở đây). Cổng thiếu phí đứng ngay sau cổng chọn Đón TRONG kiemCongXacNhan — ở cửa này cả hai
     // đứng sau phần kiểm mốc / đặt gấp của route (thứ tự sẵn có của Còn vé).
-    const cong = await kiemCongXacNhan(env.DB, { actor: staff, order, kiemMoc: true, mocToiThieu: moc, cuaDuaDon: "xet-duyet", nguoiLapDoiTac, traSau: { kiemTraSau, cauGacPhienBanTraSau }, cheDoThieuPhi: "TU_CHOI", doiTayThem: doiTayChon, noiDonSeGhi, ...(ngayDi !== undefined ? { ngayKhoiHanhMoi: ngayDi } : {}) });
+    const cong = await kiemCongXacNhan(env.DB, { actor: staff, order, kiemMoc: true, mocToiThieu: moc, cuaDuaDon: "xet-duyet", nguoiLapDoiTac, traSau: { kiemTraSau, cauGacPhienBanTraSau }, cheDoThieuPhi: "TU_CHOI", doiTayThem: doiTayChon, ...(ngayDi !== undefined ? { ngayKhoiHanhMoi: ngayDi } : {}) });
     if ("loi" in cong) return cong.loi;
     // ADR-0159 Đ1 mục 3, 4: người LẬP là người thu dù người xét bấm; người xét không sửa được số khai nên câu vượt tổng nói phải trả đơn. `cong.chup` là bản chụp của CHÍNH lô này.
     // Đợt C: so với tổng ĐÃ GỒM phí tính lại ở ngày xác nhận.
@@ -896,7 +893,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
   }),
   // CÔNG TẮC «ĐỐI TÁC KHÔNG NHẬP NƠI ĐÓN» (ADR-0221 Đ1): khuôn đúng công tắc giờ đón ngay trên. ĐỌC: cổng `orders`, hỏi `order.create` — form Tạo đơn hỏi công tắc có áp cho người gọi
   // không (`apChoToi`); GHI: cổng `admin`, thân hỏi `settings.ops` (chỉ Toàn quyền). MỘT lô (`lenhGhiKhongNhapNoiDon`): dòng mới chỉ-thêm + nhật ký; va UNIQUE ⇒ 409 `stale`, cả lô lui;
-  // gửi đúng trạng thái đang có ⇒ 200, không ghi. Đổi công tắc không chạm lượt nào đang lưu: lượt mang chữ tạm vẫn bị cổng `pickup_place_required` chặn lúc xác nhận dù công tắc đã Tắt.
+  // gửi đúng trạng thái đang có ⇒ 200, không ghi. Đổi công tắc không chạm lượt nào đang lưu: lượt mang chữ tạm vẫn chờ vai nội bộ điền nơi đón, Điều phối xe vẫn giữ nó (ADR-0258).
   route("GET", "/api/cai-dat/noi-don-doi-tac", "orders", async ({ env, staff }) => {
     if (!can(staff, "order.create")) return error(403, "forbidden", "Tài khoản này không xem được cài đặt này.");
     return json((await docNoiDonDoiTac(env.DB, staff, new Date().toISOString())) satisfies NoiDonDoiTacResponse);

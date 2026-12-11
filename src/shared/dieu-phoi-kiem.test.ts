@@ -131,7 +131,7 @@ test("mốc lúc xếp (Q2 = (a)): TẠO trong mốc không cần phá lệ; S�
 
 // ---- kiemXep ------------------------------------------------------------------------------------------------------------------------------------------------
 const chang = (v: Partial<ChangVao> = {}): ChangVao => ({
-  legId: "leg-1", orderId: "don-1", orderCode: "ĐH-1024", diemDen: "DD_AAAAAAAA", chieu: "OUT", ngayDon: "2026-09-30", gioDon: "06:30", coNoiTra: true,
+  legId: "leg-1", orderId: "don-1", orderCode: "ĐH-1024", diemDen: "DD_AAAAAAAA", chieu: "OUT", ngayDon: "2026-09-30", gioDon: "06:30", coNoiTra: true, coNoiDon: true,
   donDaXacNhan: true, donDaHuy: false, changMo: true, soNguoi: 4, nguoiCuaDon: ["p1", "p2", "p3", "p4"], datGap: false,
   khoaNoiDon: "L:noi-don-1", khoaNoiTra: "L:noi-tra-9", xeRieng: false, choToiThieu: null, mienDanhSach: false, ...v, // khoá so sánh nơi GIẢ (ADR-0050 VK1-B) — khớp placeKey của điểm d-1 / d-9
 });
@@ -162,6 +162,19 @@ test("TC-17 kiemXep LC-09: đơn đã huỷ, đơn nháp, chặng đã bỏ → 
     assert.deepEqual(ai(xep([{ chang: c, soSuatMoi: 1, personKeys: [], suatMoCuaChang: [] }]).chan), ["CHANG_KHONG_HOP_LE:VAN_PHONG"]);
   }
   assert.deepEqual(ai(xep([{ chang: chang({ gioDon: null }), soSuatMoi: 1, personKeys: [], suatMoCuaChang: [] }]).chan), ["CHUA_CO_GIO:VAN_PHONG"]);
+});
+
+test("ADR-0258 Đ3 (1-a) kiemXep: chặng CHƯA CÓ NƠI ĐÓN (chữ tạm, `coNoiDon` false) → chặn CHUA_CO_NOI_DON (văn phòng, câu «Lượt đưa đón chưa có nơi đón: <mã đơn>») ở cả ba lệnh; có nơi đón → đạt", () => {
+  for (const lenh of ["XEP", "DOI_DEN", "THEM_KHI_CHAY"] as const) {
+    const chuyen = lenh === "THEM_KHI_CHAY" ? { ...CX, trangThai: "RUNNING" as const } : CX;
+    const kq = xep([{ chang: chang({ coNoiDon: false }), soSuatMoi: 1, personKeys: [], suatMoCuaChang: [] }], { lenh, chuyen });
+    assert.deepEqual(ai(kq.chan), ["CHUA_CO_NOI_DON:VAN_PHONG"], lenh);
+    assert.equal(kq.chan[0]!.loiNhan, "Lượt đưa đón chưa có nơi đón: ĐH-1024");
+    assert.equal(kq.ok, false);
+  }
+  // chặng vừa chưa giờ vừa chưa nơi đón: cả hai lý do, giờ đứng trước (thứ tự xét của lệnh xếp)
+  assert.deepEqual(ai(xep([{ chang: chang({ gioDon: null, coNoiDon: false }), soSuatMoi: 1, personKeys: [], suatMoCuaChang: [] }]).chan), ["CHUA_CO_GIO:VAN_PHONG", "CHUA_CO_NOI_DON:VAN_PHONG"]);
+  assert.equal(xep([{ chang: chang({ coNoiDon: true }), soSuatMoi: 1, personKeys: [], suatMoCuaChang: [] }]).ok, true);
 });
 
 test("kiemXep L-D1 (số suất mở + mới ≤ số người của chặng), LC-02 (tải + mới ≤ số chỗ, kể cả người đi kèm), LC-10, LC-01 theo tên", () => {
@@ -260,6 +273,7 @@ test("TC-17 kiemXuatBen: mỗi ca giữ ra đúng mã và đúng 'ai xử lý'",
     ["chưa có tài xế", { chuyen: chuyenVao({ taiXe: null }) }, ["CHUA_CO_TAI_XE:VAN_PHONG"]],
     ["chặng chưa có nơi trả", { chang: [chang({ coNoiTra: false })] }, ["CHUA_CO_NOI_TRA:VAN_PHONG"]],
     ["chặng chưa có giờ", { chang: [chang({ gioDon: null })] }, ["CHUA_CO_GIO:VAN_PHONG"]],
+    ["chặng chưa có nơi đón (ADR-0258 — chữ tạm lọt lên xe bằng đường khác thì vẫn giữ)", { chang: [chang({ coNoiDon: false })] }, ["CHUA_CO_NOI_DON:VAN_PHONG"]],
     ["xe bảo dưỡng", { chuyen: chuyenVao({ xe: xe({ trangThai: "maintenance" }) }) }, ["XE_KHONG_DUNG:VAN_PHONG"]],
     ["nghỉ thiếu (chuyến trước của xe kết thúc THẬT 10 phút trước)", {
       chuyenKhac: [khung({ id: "cx-truoc", xeId: "xe-a", taiXePartyId: "tx-khac", batDauMs: BAT_DAU - 4 * 3600e3, ketThucMs: BAT_DAU - 2 * 3600e3, ketThucThatMs: LUC_XUAT_BEN - 10 * PHUT, trangThai: "ENDED" })],

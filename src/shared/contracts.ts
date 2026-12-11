@@ -1096,8 +1096,6 @@ export interface PhiDonApResponse { dangAp: boolean }
 export interface ShortNoticeRequiredBody { error: { code: "short_notice_required"; message: string; legs: { legId: string; phutConLai: number }[] } }
 /** 409 Còn vé khi yêu cầu mang cờ «cần chốt giờ» (ADR-0154 Đ1.2, Đ1.3) mà lượt đầu của một dịch vụ còn thiếu giờ đón: `legs` = các lượt đầu còn thiếu. Không ghi gì. */
 export interface PickupTimeRequiredBody { error: { code: "pickup_time_required"; message: string; legs: { legId: string }[] } }
-/** 409 `pickup_place_required` (ADR-0221 Đ3): sau lệnh còn lượt đón MỞ chưa có nơi đón thật (mang chữ tạm) — ghi nơi đón ở bảng Còn vé rồi xác nhận lại. `legs` = các lượt còn thiếu. */
-export interface PickupPlaceRequiredBody { error: { code: "pickup_place_required"; message: string; legs: { legId: string }[] } }
 /** 409 `chua_gio_sat_ngay` (ADR-0193 câu (ii)): còn lượt đón CHƯA giờ mà ngày đón đã vào hạn chốt — điền giờ rồi xác nhận lại. `legs` = các lượt chạm luật. */
 export interface ChuaGioSatNgayBody { error: { code: "chua_gio_sat_ngay"; message: string; legs: { legId: string }[] } }
 
@@ -3915,9 +3913,9 @@ export interface QuyetDinhXacNhanInput {
   /** Mỗi phần tử: đổi số `{ legId, donGia, lyDo }` HOẶC bỏ số đã đổi trước đó `{ legId, bo: true }` (máy tính lại theo giá gốc / chương trình). */
   doiPhi?: ({ legId: string; donGia: number; lyDo: string } | { legId: string; bo: true })[];
   /**
-   * Nơi đón người xét ghi cho các lượt đón MỞ đang CHƯA có nơi đón thật (mang chữ tạm — ADR-0221 Đ3): chỉ nhánh Còn vé đọc. Mỗi phần tử ĐÚNG MỘT trong hai: `pickupLocationId` (điểm danh
-   * mục đang dùng) hoặc `pickupPlace` (chữ 1–200 ký tự; chữ tạm bị từ chối). Lượt đã có nơi đón thật, lượt không phải lượt mở của đơn, nhắc hai lần ⇒ 400. Sau lệnh còn lượt thiếu ⇒ 409
-   * `pickup_place_required` (`PickupPlaceRequiredBody`).
+   * Nơi đón người xét ghi cho các lượt đón MỞ đang CHƯA có nơi đón thật (mang chữ tạm — ADR-0221 Đ3): chỉ nhánh Còn vé đọc; KHÔNG bắt buộc (ADR-0258 Đ2 — lượt không ghi giữ chữ tạm,
+   * vai nội bộ điền sau bằng «Sửa đưa đón»). Mỗi phần tử ĐÚNG MỘT trong hai: `pickupLocationId` (điểm danh mục đang dùng) hoặc `pickupPlace` (chữ 1–200 ký tự; chữ tạm bị từ chối). Lượt
+   * đã có nơi đón thật, lượt không phải lượt mở của đơn, nhắc hai lần ⇒ 400.
    */
   noiDon?: { legId: string; pickupLocationId?: string; pickupPlace?: string }[];
   lyDo?: string;

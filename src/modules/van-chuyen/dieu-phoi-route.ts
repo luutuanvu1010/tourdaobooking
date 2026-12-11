@@ -106,7 +106,7 @@ const MA_LOI_THEO_GIU: Partial<Record<MaGiu, string>> = {
   DIEM_DEN_KHAC: "diem_den_khac",
   NGUOI_DA_O_CHUYEN_KHAC: "nguoi_da_o_chuyen_khac", VUOT_SO_NGUOI_CHANG: "vuot_so_nguoi_chang", VUOT_SO_CHO: "vuot_so_cho", TRUNG_GIO_XE: "trung_gio_xe",
   TRUNG_GIO_TAI_XE: "trung_gio_tai_xe", GPLX_THIEU: "khong_du_dieu_kien_lai", GPLX_THIEU_HANG: "khong_du_dieu_kien_lai", GPLX_HET_HAN: "khong_du_dieu_kien_lai",
-  HANG_BANG_KHONG_DU: "khong_du_dieu_kien_lai", KHONG_CO_HANG_BANG: "khong_du_dieu_kien_lai", CHANG_KHONG_HOP_LE: "chang_khong_hop_le", CHUA_CO_GIO: "chang_khong_hop_le",
+  HANG_BANG_KHONG_DU: "khong_du_dieu_kien_lai", KHONG_CO_HANG_BANG: "khong_du_dieu_kien_lai", CHANG_KHONG_HOP_LE: "chang_khong_hop_le", CHUA_CO_GIO: "chang_khong_hop_le", CHUA_CO_NOI_DON: "chang_khong_hop_le",
   DON_DA_HUY: "chang_khong_hop_le", CHANG_DA_DONG: "chang_khong_hop_le", GIO_HEN_NGOAI_CHUYEN: "chang_khong_hop_le", KHACH_KHONG_THUOC_DON: "khach_khong_thuoc_don",
   CHEO_XE_TAI_XE: "cheo_xe_tai_xe", XE_KHONG_DUNG: "xe_khong_dung", GIO_CHUYEN_KHONG_HOP_LE: "gio_chuyen_khong_hop_le", CHINH_SACH_RONG: "chinh_sach_rong",
 };

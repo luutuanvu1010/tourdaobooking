@@ -21,9 +21,11 @@ test("ai xử lý đúng vai: giấy tờ → Quản trị; chính sách / bản
   const ai = (m: keyof typeof MA_GIU) => MA_GIU[m].aiXuLy;
   for (const m of ["GPLX_THIEU", "GPLX_THIEU_HANG", "GPLX_HET_HAN", "DIEU_KIEN_GIAY_TO_XE", "DIEU_KIEN_GIAY_TO_TAI_XE"] as const) assert.equal(ai(m), "QUAN_TRI", m);
   for (const m of ["CHINH_SACH_RONG", "KHONG_CO_HANG_BANG", "HOP_DONG"] as const) assert.equal(ai(m), "TOAN_QUYEN", m);
-  for (const m of ["THIEU_TEN", "THIEU_SUAT", "THUA_SUAT", "CHUA_CO_TAI_XE", "CHUA_CO_NOI_TRA", "CHUA_CO_GIO", "DON_DA_HUY", "CHANG_DA_DONG", "VUOT_SO_CHO"] as const) {
+  for (const m of ["THIEU_TEN", "THIEU_SUAT", "THUA_SUAT", "CHUA_CO_TAI_XE", "CHUA_CO_NOI_TRA", "CHUA_CO_GIO", "CHUA_CO_NOI_DON", "DON_DA_HUY", "CHANG_DA_DONG", "VUOT_SO_CHO"] as const) {
     assert.equal(ai(m), "VAN_PHONG", m);
   }
+  // ADR-0258 Đ3 (chủ chọn 1-a): lượt chưa có nơi đón (chữ tạm) — câu ghép hai chữ đã có, khuôn «chưa có nơi trả».
+  assert.deepEqual({ ...MA_GIU.CHUA_CO_NOI_DON }, { loiNhan: "Lượt đưa đón chưa có nơi đón", aiXuLy: "VAN_PHONG" });
   // NỚI có tên (ADR-0104 Đ1 mục 9 ★, 2026-10-08): vượt mốc luôn là điều chỉnh khẩn cấp của người xếp xe → văn phòng.
   assert.deepEqual({ ...MA_GIU.MOC_TOI_THIEU }, { loiNhan: "Đã qua hạn chốt trước giờ xe chạy — người xếp xe điều chỉnh khẩn cấp kèm lý do", aiXuLy: "VAN_PHONG" });
   for (const m of ["KHOANG_NGHI", "NGHI_THIEU"] as const) assert.equal(ai(m), "QUAN_TRI", m);

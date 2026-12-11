@@ -10,7 +10,7 @@ import { canhBaoChangForm } from "../src/shared/dat-gap-hien-thi";
 import { KHUNG_MAC_DINH, type KhungGio } from "../src/shared/khung-gio-don";
 import { GHI_CHU_HUY_TOI_DA, luaChonLyDo, nhanNhomHuy } from "../src/shared/ly-do-huy";
 import { can } from "../src/shared/permissions";
-import { CAU_NHO_DAT_GAP, CAU_THIEU_GIO_LUOT, CAU_THIEU_NOI_DON_LUOT, CAU_TIEN_KHOA_KHI_CHO, HOI_CON_VE, NHAN_KET_QUA, NHAN_NUT_XAC_NHAN, dongChoXacNhan, dongGioConVe, nhanGhiChuDichVu, nhanGioLuot, nhanLyDoCanXacNhan, nhanNoiDonLuot, thieuNoiDonConVe, type DongGioConVe, type LuotGioConVe } from "../src/shared/xac-nhan-hien-thi";
+import { CAU_NHO_DAT_GAP, CAU_THIEU_GIO_LUOT, CAU_TIEN_KHOA_KHI_CHO, HOI_CON_VE, NHAN_KET_QUA, NHAN_NUT_XAC_NHAN, dongChoXacNhan, dongGioConVe, nhanGhiChuDichVu, nhanGioLuot, nhanLyDoCanXacNhan, nhanNoiDonLuot, type DongGioConVe, type LuotGioConVe } from "../src/shared/xac-nhan-hien-thi";
 import { taoKhungDatGap } from "./dat-gap-ui";
 import { CHIEU_LABEL } from "../src/shared/chang-dua-don";
 import { TEN_PHI_DUA_DON, cauThieuPhiDon } from "../src/shared/phi-don-hien-thi";
@@ -156,12 +156,10 @@ interface OLuot {
   capMoc(ngayDon: string): void;
   /** Phần tử `gioDon` của lượt này, hoặc null nếu không cần gửi (giờ không đổi và không giấy đặt gấp). */
   phanTuGioDon(): NonNullable<Api.QuyetDinhXacNhanInput["gioDon"]>[number] | null;
-  /** ADR-0221 Đ3 — lượt đang mang chữ tạm ở nơi đón (`canNoiDon`): ô «Nơi đón» bắt buộc. null = lượt không cần ô. */
+  /** ADR-0221 Đ3 — lượt đang mang chữ tạm ở nơi đón (`canNoiDon`): có ô «Nơi đón», KHÔNG bắt buộc (ADR-0258 Đ2). null = lượt không cần ô. */
   noiDon: {
-    /** Nơi người xét đã ghi: điểm danh mục HOẶC chữ gõ tự do (đúng một trong hai, như máy chủ đòi); null = chưa ghi. */
+    /** Nơi người xét đã ghi: điểm danh mục HOẶC chữ gõ tự do (đúng một trong hai, như máy chủ đòi); null = chưa ghi (gửi đơn vẫn được). */
     giaTri(): { pickupLocationId: string } | { pickupPlace: string } | null;
-    o: HTMLElement;
-    datLoi(cau: string | null): void;
   } | null;
 }
 
@@ -248,20 +246,15 @@ function taoOLuot(lx: LuotGioConVe, s: DichVuDon, capMocTatCa: () => void, mocPh
     loi.hidden = true;
     capMocTatCa();
   });
-  // ADR-0221 Đ3: lượt đối tác gửi không có nơi đón ⇒ ô «Nơi đón» bắt buộc, cùng thành phần chọn nơi với form lập đơn (điểm danh mục hoặc gõ tự do); đứng TRƯỚC ô giờ (máy chủ cũng xét nơi đón trước giờ).
+  // ADR-0221 Đ3: lượt đối tác gửi không có nơi đón ⇒ có ô «Nơi đón», cùng thành phần chọn nơi với form lập đơn (điểm danh mục hoặc gõ tự do); đứng TRƯỚC ô giờ.
+  // ADR-0258 Đ2: ô KHÔNG bắt buộc — để trống thì đơn vẫn xác nhận, lượt giữ «Chưa có nơi đón».
   let noiDon: OLuot["noiDon"] = null;
   let noiEl: HTMLElement[] = [];
   if (lx.canNoiDon) {
     const oid = `cx-noi-${leg.id}`;
     let chon: { pickupLocationId: string } | { pickupPlace: string } | null = null;
-    const loiNoi = h("p", { class: "cx-loi", id: `${oid}-loi`, role: "alert", hidden: true });
-    const datLoiNoi = (cau: string | null): void => {
-      loiNoi.hidden = cau === null;
-      loiNoi.textContent = cau ?? "";
-      w.o.setAttribute("aria-invalid", cau === null ? "false" : "true");
-    };
     const w = taoONoiGoiY({
-      id: oid, dataO: `${leg.id}:noi-don`, ten: "Nơi đón", hienThi: "", laTuDo: false, diem: () => diemCache ?? [], coChuaChot: false, moTa: [loiNoi.id], chuPhuTuDo: CHI_DIA_CHI,
+      id: oid, dataO: `${leg.id}:noi-don`, ten: "Nơi đón", hienThi: "", laTuDo: false, diem: () => diemCache ?? [], coChuaChot: false, moTa: [], chuPhuTuDo: CHI_DIA_CHI,
       chon: (d) => {
         if (d.loai === "diem") {
           chon = { pickupLocationId: d.id };
@@ -270,13 +263,12 @@ function taoOLuot(lx: LuotGioConVe, s: DichVuDon, capMocTatCa: () => void, mocPh
           chon = { pickupPlace: d.chu };
           w.dat(d.chu, true);
         }
-        datLoiNoi(null);
       },
     });
     w.o.classList.add("vc-input"); // ô gõ 16px
     void layDiem(); // nạp sẵn danh sách điểm; chưa về thì người xét vẫn gõ tự do được
-    noiDon = { giaTri: () => chon, o: w.o, datLoi: datLoiNoi };
-    noiEl = [h("label", { class: "cx-truong", for: oid }, h("span", { class: "cx-nhan" }, nhanNoiDonLuot(lx.nhanChieu, s.name)), w.o), w.ds, w.bao, loiNoi];
+    noiDon = { giaTri: () => chon };
+    noiEl = [h("label", { class: "cx-truong", for: oid }, h("span", { class: "cx-nhan" }, nhanNoiDonLuot(lx.nhanChieu, s.name)), w.o), w.ds, w.bao];
   }
   const luot: OLuot = {
     leg, dichVu: s, batBuoc, giaTri, noiDon,
@@ -405,18 +397,7 @@ export function bangXacNhanDon(c: BoiCanhXacNhan, order: Order, y: Api.YeuCauXac
       baoLoiTaiCho(err);
       // Các câu 409 này nói người xét còn thiếu giờ / thiếu đặt gấp (ADR-0154 Đ1.3, Đ1.4; ADR-0193 câu (ii) `chua_gio_sat_ngay`) / thiếu phí đưa đón (ADR-0214 Đ3 `transfer_fee_missing`), KHÔNG phải đơn vừa đổi: giữ bảng để không mất giờ, phí vừa chọn.
       // 409 / 404 khác: đơn đã đổi → tải lại.
-      const thieuNhapLieu = err instanceof ApiError && (err.code === "pickup_place_required" || err.code === "pickup_time_required" || err.code === "short_notice_required" || err.code === "chua_gio_sat_ngay" || (err.code === "transfer_fee_missing" && oPhi.length > 0));
-      // ADR-0221 Đ3: máy chủ nói còn lượt thiếu nơi đón ⇒ đánh dấu đúng các lượt đó (bảng giữ nguyên); lượt máy chủ nêu mà bảng chưa có ô (dữ liệu vừa đổi) thì câu của máy chủ ở cuối bảng đã nói.
-      if (err instanceof ApiError && err.code === "pickup_place_required") {
-        const thieu = new Set(((err.details as Api.PickupPlaceRequiredBody["error"] | undefined)?.legs ?? []).map((x) => x.legId));
-        let dau: HTMLElement | null = null;
-        for (const o of oLuot) {
-          if (o.noiDon === null || !thieu.has(o.leg.id)) continue;
-          o.noiDon.datLoi(CAU_THIEU_NOI_DON_LUOT);
-          dau ??= o.noiDon.o;
-        }
-        dau?.focus();
-      }
+      const thieuNhapLieu = err instanceof ApiError && (err.code === "pickup_time_required" || err.code === "short_notice_required" || err.code === "chua_gio_sat_ngay" || (err.code === "transfer_fee_missing" && oPhi.length > 0));
       // Thiếu phí mà bảng chưa có ô (ngày áp vừa tới sau lúc mở trang): tải lại để ô hiện, và giữ lý do bằng băng (câu tại chỗ mất khi bảng dựng lại).
       if (err instanceof ApiError && err.code === "transfer_fee_missing" && !thieuNhapLieu) await c.lamMoi({ tone: "info", text: err.message });
       else if (err instanceof ApiError && (err.status === 409 || err.status === 404) && !thieuNhapLieu) await c.lamMoi();
@@ -473,15 +454,9 @@ export function bangXacNhanDon(c: BoiCanhXacNhan, order: Order, y: Api.YeuCauXac
   }
   nutConVe.addEventListener("click", async () => {
     // Lượt BẮT BUỘC chưa có giờ: báo tại chỗ, không gọi máy chủ (máy chủ vẫn từ chối 409 `pickup_time_required` nếu ai gửi thẳng).
-    // ADR-0221 Đ3: lượt cần nơi đón mà chưa ghi cũng báo tại chỗ (`thieuNoiDonConVe`, luật thuần), không gọi máy chủ (409 `pickup_place_required` nếu ai gửi thẳng). Nơi đón đứng trước giờ trong từng lượt.
+    // ADR-0258 Đ2: ô «Nơi đón» KHÔNG bắt buộc — lượt chưa ghi giữ «Chưa có nơi đón», vai nội bộ điền sau bằng «Sửa đưa đón»; không báo tại chỗ.
     let dauTien: HTMLElement | null = null;
-    const thieuNoi = new Set(thieuNoiDonConVe(dongConVe, new Set(oLuot.filter((o) => o.noiDon !== null && o.noiDon.giaTri() !== null).map((o) => o.leg.id))));
     for (const o of oLuot) {
-      if (o.noiDon !== null) {
-        const thieuNoiLuot = thieuNoi.has(o.leg.id);
-        o.noiDon.datLoi(thieuNoiLuot ? CAU_THIEU_NOI_DON_LUOT : null);
-        if (thieuNoiLuot && dauTien === null) dauTien = o.noiDon.o;
-      }
       const thieu = o.batBuoc && o.giaTri() === null;
       o.datLoi(thieu ? CAU_THIEU_GIO_LUOT : null);
       if (thieu && dauTien === null) dauTien = o.oDauVao();

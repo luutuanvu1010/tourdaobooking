@@ -265,6 +265,11 @@ export interface KiemXepVao {
 // Kiểu vào là `Pick` (chỉ các trường luật đọc) để cảnh báo LÚC XÁC NHẬN ĐƠN ở trang đơn (src/shared/canh-bao-xac-nhan.ts — Người 1, kế hoạch 2026-10-01) gọi
 // CHÍNH hai hàm này từ chặng của chi tiết đơn, không viết luật thứ hai.
 export const lyDoNoiTra = (ch: Pick<ChangVao, "coNoiTra" | "orderCode">): LyDoGiu | null => (ch.coNoiTra ? null : lyDoGiu("CHUA_CO_NOI_TRA", ch.orderCode));
+/**
+ * ADR-0258 Đ3 (chủ chọn 1-a): CHUA_CO_NOI_DON — chặng còn mang chữ tạm ở nơi đón ⇒ CHẶN lệnh xếp / dời / thêm khi chạy (`kiemXep`, như CHUA_CO_GIO) và GIỮ ở cổng xuất bến (`kiemXuatBen`).
+ * Chỉ `=== false` mới là thiếu (xem `ChangVao.coNoiDon`).
+ */
+export const lyDoNoiDon = (ch: Pick<ChangVao, "coNoiDon" | "orderCode">): LyDoGiu | null => (ch.coNoiDon === false ? lyDoGiu("CHUA_CO_NOI_DON", ch.orderCode) : null);
 /** Số tên còn thiếu của chặng (vế của THIEU_TEN — dùng ở `lyDoThieuTen` và câu "Còn N khách chưa có tên" lúc xác nhận đơn). */
 export const soTenThieu = (ch: Pick<ChangVao, "soNguoi" | "nguoiCuaDon">, trenChuyen: { chuaTen: number; ranh: number } = { chuaTen: 0, ranh: 0 }): number =>
   Math.max(ch.soNguoi - ch.nguoiCuaDon.length, trenChuyen.chuaTen - trenChuyen.ranh, 0);
@@ -302,6 +307,7 @@ export function kiemXep(v: KiemXepVao): KetQuaXep {
     if (!(c.changMo && c.donDaXacNhan && !c.donDaHuy)) chan.push(lyDoGiu("CHANG_KHONG_HOP_LE", c.orderCode));
     if (c.diemDen !== v.chuyen.diemDen) chan.push(lyDoGiu("DIEM_DEN_KHAC", c.orderCode)); // ADR-0253 Đ2.5: một chuyến một điểm đến (cả ba lệnh — XEP, DOI_DEN, THEM_KHI_CHAY)
     if (c.ngayDon === null || c.gioDon === null) chan.push(lyDoGiu("CHUA_CO_GIO", c.orderCode));
+    { const noiDon = lyDoNoiDon(c); if (noiDon) chan.push(noiDon); } // ADR-0258 Đ3: chưa có nơi đón thật — không lên xe (mọi chữ tạm chung một khoá nơi)
     const moCuaChang = t.suatMoCuaChang.filter((s) => s.mo && s.legId === c.legId);
     if (moCuaChang.length + t.soSuatMoi > c.soNguoi) chan.push(lyDoGiu("VUOT_SO_NGUOI_CHANG", `${c.orderCode} ${moCuaChang.length + t.soSuatMoi}/${c.soNguoi}`));
     const daCo = new Set(moCuaChang.map((s) => s.personKey).filter((p): p is string => p !== null));
@@ -514,6 +520,7 @@ export function kiemXuatBen(v: KiemXuatBenVao): KetQuaXuatBen & { camKet: KetQua
     const noiTra = lyDoNoiTra(ch);
     if (noiTra) lyDo.push(noiTra);
     if (ch.ngayDon === null || ch.gioDon === null) lyDo.push(lyDoGiu("CHUA_CO_GIO", ch.orderCode));
+    { const noiDon = lyDoNoiDon(ch); if (noiDon) lyDo.push(noiDon); } // ADR-0258 Đ3: lưới — chữ tạm lọt lên xe bằng đường nào thì xe vẫn không được chạy
     // ADR-0050 VK1-B: nơi hẹn đổi sau khi xếp (chuyến CHƯA chạy) → giữ tới khi văn phòng "cập nhật điểm theo đơn". Một lý do mỗi chặng.
     // Đơn huỷ / chặng bỏ / đơn chưa xác nhận: lý do riêng ở trên đã đủ — không bắt văn phòng "cập nhật điểm" cho khách không còn đi (I38).
     if (c.trangThai === "PLANNED" && changXetTheoDon(ch)) {

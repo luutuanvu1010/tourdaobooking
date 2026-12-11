@@ -1,7 +1,7 @@
-// ADR-0221 — kế hoạch 2026-11-21, lượt 1: «Đối tác không nhập nơi đón». Ba phần:
-//  (A) lập / lưu nháp: người gọi giữ quyền Đối tác VÀ công tắc bật ⇒ lượt chiều đi không nơi đón được máy chủ ghi chữ tạm; mọi trường hợp khác 400 như trước;
-//  (B) cổng 409 `pickup_place_required` THEO DỮ LIỆU ở mọi đường xác nhận (`/status`, Còn vé, Gửi đơn không bao giờ tự xác nhận đơn còn chữ tạm);
-//  (C) Còn vé nhận `noiDon[]`, ghi nơi đón thật trong CÙNG lô xác nhận, ghi kép `order_service.pickup_place` cho lượt chiều đi đầu, có nhật ký; chữ tạm bị từ chối.
+// ADR-0221 — kế hoạch 2026-11-21, lượt 1: «Đối tác không nhập nơi đón»; ADR-0258 (chủ duyệt 11/12/2026) đổi (A) và (B). Ba phần:
+//  (A) lập / lưu nháp: người gọi giữ quyền Đối tác VÀ công tắc bật ⇒ lượt (chiều đi, chiều về) không nơi đón được máy chủ ghi chữ tạm; mọi trường hợp khác 400 như trước;
+//  (B) ADR-0258 Đ2: chữ tạm KHÔNG chặn xác nhận ở cửa nào (`/status`, Còn vé, Gửi đơn tự xác nhận khi không có lý do khác) — thay cổng 409 `pickup_place_required` của ADR-0221 Đ3;
+//  (C) Còn vé nhận `noiDon[]` (không bắt buộc), ghi nơi đón thật trong CÙNG lô xác nhận, ghi kép `order_service.pickup_place` cho lượt chiều đi đầu, có nhật ký; chữ tạm bị từ chối.
 // Chạy CẢ ứng dụng trên SQLite thật (tests/audit/harness.mjs). Khuôn con-ve-chot-gio.test.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,6 @@ import { A, B, LAI, LOC, PARTNER, SUP, datCo, inDays, lap, leg, setup, svc } fro
 import { NOI_DON_CHUA_GHI } from "../../shared/chang-dua-don.ts";
 
 const NGAY = () => inDays(3);
-const CAU_409 = "Còn lượt đưa đón chưa có nơi đón. Ghi nơi đón rồi bấm Còn vé, xác nhận đơn.";
 /** Lượt chiều đi KHÔNG nơi đón (form đối tác lúc công tắc bật gửi đúng thế này: nơi đón rỗng, giờ rỗng). */
 const khongNoi = (gio: string | null = null) => ({ ...leg(NGAY(), gio), pickupLocationId: null, pickupPlace: "" });
 const than = (services: unknown[]) => ({ customerName: "Khách Thử", customerPhone: "0912345678", services });
@@ -25,12 +24,6 @@ function qd(w: any, id: string, as: string, extra: Record<string, unknown> = {})
   const y = w.q("SELECT id FROM ord_confirm_request WHERE order_id = ? AND decided_at IS NULL", id)[0];
   return w.call("POST", `/api/orders/${id}/quyet-dinh`, { as, body: { yeuCauId: y?.id, updatedAt: moc.u, ketQua: "CON_VE", ...extra } });
 }
-const la409 = (r: any, legIds: string[]) => {
-  assert.equal(r.status, 409, r.text);
-  assert.equal(r.json.error.code, "pickup_place_required");
-  assert.equal(r.json.error.message, CAU_409);
-  assert.deepEqual(r.json.error.legs, legIds.map((legId) => ({ legId })));
-};
 /** Công tắc bật, Đối tác lập đơn một lượt không nơi đón (không giờ), Gửi đơn ⇒ đơn chờ văn phòng. */
 async function donCho(w: any, dichVu: unknown[] = [svc("ZB1", NGAY(), [khongNoi()])]) {
   await bat(w);
@@ -68,13 +61,18 @@ test("(A2) công tắc BẬT: Đối tác và tài khoản lai lập được; l
   }
 });
 
-test("(A3) công tắc BẬT: chỉ lượt CHIỀU ĐI được điền; chiều về không nơi đón vẫn 400; lượt có nơi thật giữ nguyên", async () => {
+test("(A3) ADR-0258 Đ4 — công tắc BẬT: CẢ chiều đi lẫn chiều về không nơi đón đều được ghi chữ tạm (dịch vụ «Hai chiều»); Bán hàng gửi chiều về không nơi đón vẫn 400; lượt có nơi thật giữ nguyên", async () => {
   const w = setup();
   await bat(w);
   const ve = { ...khongNoi("16:00"), direction: "RETURN" };
-  const sai = await w.call("POST", "/api/orders", { as: PARTNER, body: than([svc("ZB1", NGAY(), [khongNoi(), ve])]) });
-  assert.equal(sai.status, 400, sai.text);
-  assert.match(sai.json.error.message, /cần nơi đón/);
+  const r = await w.call("POST", "/api/orders", { as: PARTNER, body: than([svc("ZB1", NGAY(), [khongNoi(), ve])]) });
+  assert.equal(r.status, 201, r.text);
+  const c = changCua(w, r.json.order.id);
+  assert.deepEqual(c.map((x: any) => [x.direction, x.loc, x.place]), [["OUT", null, NOI_DON_CHUA_GHI], ["RETURN", null, NOI_DON_CHUA_GHI]]);
+  assert.deepEqual(cotCu(w, r.json.order.id), [null], "cột cũ không mang chữ tạm");
+  const banHang = await w.call("POST", "/api/orders", { as: A, body: than([svc("ZB1", NGAY(), [leg(NGAY(), null), ve])]) });
+  assert.equal(banHang.status, 400, banHang.text);
+  assert.match(banHang.json.error.message, /cần nơi đón/);
   const o = await lap(w, PARTNER, [svc("ZB1", NGAY(), [leg(NGAY(), null)])]);
   assert.equal(changCua(w, o.id)[0].place, "Khách sạn Dò Tìm");
 });
@@ -94,37 +92,59 @@ test("(A4) lưu nháp (PUT): BẬT ⇒ Đối tác lưu lại lượt với nơi
   assert.deepEqual(cotCu(w, o.id), [null]);
 });
 
-// ---- (B) cổng xác nhận theo dữ liệu ----
-test("(B1) Còn vé không kèm noiDon ⇒ 409 pickup_place_required kèm legs, không ghi gì; đơn vẫn chờ", async () => {
-  const w = setup();
-  const { id, legId } = await donCho(w);
-  const truoc = hoSo(w, id);
-  la409(await qd(w, id, B, { gioDon: [{ legId, pickupTime: "09:00" }] }), [legId]);
-  assert.equal(hoSo(w, id), truoc, "không ghi gì");
-  la409(await qd(w, id, B, { gioDon: [{ legId, pickupTime: "09:00" }], noiDon: [] }), [legId]);
-  assert.equal(hoSo(w, id), truoc);
+// ---- (B) ADR-0258 Đ2: chữ tạm KHÔNG chặn xác nhận ở cửa nào (thay ADR-0221 Đ3) ----
+test("(B1) Còn vé KHÔNG kèm noiDon ⇒ 200 confirmed; lượt giữ chữ tạm (vai nội bộ điền sau), giờ văn phòng ghi vẫn vào; noiDon rỗng cũng vậy", async () => {
+  for (const them of [{}, { noiDon: [] }]) {
+    const w = setup();
+    const { id, legId } = await donCho(w);
+    const r = await qd(w, id, B, { gioDon: [{ legId, pickupTime: "09:00" }], ...them });
+    assert.equal(r.status, 200, `${JSON.stringify(them)}: ${r.text}`);
+    assert.deepEqual(r.json, { ketQua: "CON_VE", trangThai: "confirmed" });
+    const c = changCua(w, id)[0];
+    assert.deepEqual([c.loc, c.place, c.gio], [null, NOI_DON_CHUA_GHI, "09:00"]);
+    assert.deepEqual(cotCu(w, id), [null], "cột cũ không mang chữ tạm");
+    assert.doesNotMatch(w.q("SELECT detail FROM audit_log WHERE order_id = ? AND action = 'confirmed'", id)[0].detail, /ghi nơi đón/);
+  }
 });
 
-test("(B2) cổng theo DỮ LIỆU: công tắc bị TẮT sau lúc đối tác gửi ⇒ Còn vé vẫn 409; điền nơi đón thì qua", async () => {
+test("(B2) công tắc bị TẮT sau lúc đối tác gửi ⇒ Còn vé không nơi đón vẫn 200 (xác nhận không đọc công tắc)", async () => {
   const w = setup();
   const { id, legId } = await donCho(w);
   await bat(w, false);
-  la409(await qd(w, id, B, { gioDon: [{ legId, pickupTime: "09:00" }] }), [legId]);
-  const r = await qd(w, id, B, { gioDon: [{ legId, pickupTime: "09:00" }], noiDon: [{ legId, pickupPlace: "Khách sạn Sao Mai" }] });
+  const r = await qd(w, id, B, { gioDon: [{ legId, pickupTime: "09:00" }] });
   assert.equal(r.status, 200, r.text);
+  assert.equal(trangThai(w, id), "confirmed");
+  assert.equal(changCua(w, id)[0].place, NOI_DON_CHUA_GHI);
 });
 
-test("(B3) /status: Bán hàng gõ thẳng chữ tạm vào nơi đón rồi bấm xác nhận ⇒ 409 pickup_place_required, đơn nháp, không ghi gì", async () => {
+test("(B3) /status: đơn còn lượt mang chữ tạm (dữ liệu cũ, hay gõ thẳng chữ tạm) ⇒ xác nhận được (200), lượt giữ nguyên — Điều phối xe giữ lượt đó", async () => {
   const w = setup();
   const o = await lap(w, A, [svc("ZB1", NGAY(), [{ ...leg(NGAY(), "09:00"), pickupPlace: NOI_DON_CHUA_GHI }])]);
-  const truoc = hoSo(w, o.id);
-  la409(await w.call("POST", `/api/orders/${o.id}/status`, { as: A, body: { status: "confirmed" } }), [o.services[0].legs[0].id]);
-  assert.equal(hoSo(w, o.id), truoc);
+  const r = await w.call("POST", `/api/orders/${o.id}/status`, { as: A, body: { status: "confirmed" } });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(trangThai(w, o.id), "confirmed");
+  assert.equal(changCua(w, o.id)[0].place, NOI_DON_CHUA_GHI);
 });
 
-test("(B4) Gửi đơn: lượt mang chữ tạm ĐÃ CÓ GIỜ, dịch vụ không cần kiểm vé ⇒ vẫn nhánh A (không tự xác nhận); đơn chờ văn phòng", async () => {
+test("(B4) Gửi đơn, dịch vụ không cần kiểm vé: lượt mang chữ tạm KHÔNG còn đẩy đơn sang văn phòng — có giờ ⇒ nhánh B; chưa giờ + «Đơn đối tác không cần giờ đón» bật ⇒ nhánh B; lượt giữ chữ tạm", async () => {
+  for (const ca of [{ gio: "09:00", khongCanGio: false }, { gio: null, khongCanGio: true }]) {
+    const w = setup();
+    await bat(w);
+    if (ca.khongCanGio) assert.equal((await w.call("POST", "/api/cai-dat/khong-can-gio-don", { as: SUP, body: { bat: true } })).status, 200);
+    const o = await lap(w, PARTNER, [svc("ZB1", NGAY(), [khongNoi(ca.gio)])]);
+    const g = await w.call("POST", `/api/orders/${o.id}/gui-don`, { as: PARTNER, body: {} });
+    assert.equal(g.status, 200, `${JSON.stringify(ca)}: ${g.text}`);
+    assert.equal(g.json.nhanh, "B", JSON.stringify(ca));
+    assert.equal(trangThai(w, o.id), "confirmed");
+    assert.equal(w.q("SELECT count(*) n FROM ord_confirm_request WHERE order_id = ?", o.id)[0].n, 0, "không mở yêu cầu xác nhận");
+    assert.deepEqual(changCua(w, o.id).map((x: any) => [x.loc, x.place]), [[null, NOI_DON_CHUA_GHI]]);
+  }
+});
+
+test("(B4b) Gửi đơn: dịch vụ CẦN kiểm vé vẫn sang văn phòng (nhánh A) như mọi đơn — chữ tạm không thêm cũng không bớt lý do", async () => {
   const w = setup();
-  const { id } = await donCho(w, [svc("ZB1", NGAY(), [khongNoi("09:00")])]);
+  datCo(w, "SERVICE", "ZA1", true);
+  const { id } = await donCho(w, [svc("ZA1", NGAY(), [khongNoi("09:00")])]);
   assert.equal(trangThai(w, id), "draft");
   assert.equal(w.q("SELECT count(*) n FROM ord_confirm_request WHERE order_id = ? AND decided_at IS NULL", id)[0].n, 1);
 });
@@ -197,17 +217,17 @@ test("(C3) noiDon sai ⇒ 400, không ghi gì: chữ tạm, cả hai, không cá
   }
 });
 
-test("(C4) hai dịch vụ cùng thiếu: điền một ⇒ 409 nêu lượt còn thiếu, không lượt nào đổi; điền đủ ⇒ 200", async () => {
+test("(C4) hai dịch vụ cùng thiếu: điền MỘT ⇒ 200; lượt được điền có nơi thật, lượt kia giữ chữ tạm (ADR-0258 Đ2: ô không bắt buộc)", async () => {
   const w = setup();
   const { id, o } = await donCho(w, [svc("ZB1", NGAY(), [khongNoi()]), svc("ZA1", NGAY(), [khongNoi()])]);
   const [l1, l2] = [o.services[0].legs[0].id, o.services[1].legs[0].id];
   const gio = [{ legId: l1, pickupTime: "09:00" }, { legId: l2, pickupTime: "09:30" }];
-  const truoc = hoSo(w, id);
-  la409(await qd(w, id, B, { gioDon: gio, noiDon: [{ legId: l1, pickupPlace: "Khách sạn Một" }] }), [l2]);
-  assert.equal(hoSo(w, id), truoc);
-  const r = await qd(w, id, B, { gioDon: gio, noiDon: [{ legId: l1, pickupPlace: "Khách sạn Một" }, { legId: l2, pickupPlace: "Khách sạn Hai" }] });
+  const r = await qd(w, id, B, { gioDon: gio, noiDon: [{ legId: l1, pickupPlace: "Khách sạn Một" }] });
   assert.equal(r.status, 200, r.text);
-  assert.deepEqual(cotCu(w, id), ["Khách sạn Một", "Khách sạn Hai"]);
+  assert.equal(trangThai(w, id), "confirmed");
+  const theoId = new Map(changCua(w, id).map((x: any) => [x.id, x.place]));
+  assert.deepEqual([theoId.get(l1), theoId.get(l2)], ["Khách sạn Một", NOI_DON_CHUA_GHI]);
+  assert.deepEqual(cotCu(w, id), ["Khách sạn Một", null]);
 });
 
 test("(C5) lô THUA (đơn vừa đổi mốc) ⇒ không ghi nơi đón: lượt vẫn mang chữ tạm", async () => {
