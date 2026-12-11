@@ -1,6 +1,7 @@
 // Chống dò PIN. PIN 6 số chỉ có 1 triệu tổ hợp nên phải giới hạn số lần thử.
 // Mỗi lần thử là một dòng `login_attempt` (key = "phone:0xxxxxxxxx" hoặc "ip:<địa chỉ>") đếm trong cửa sổ trượt.
 // Đặt chỗ TRƯỚC khi kiểm PIN (chèn rồi đếm lại): dù bắn song song hàng trăm request, tối đa `max` lần được phép kiểm PIN.
+import { khoaBamAuth } from "./khoa-bam.ts";
 import { attemptCount, attemptPruneDkStatement, attemptPruneMoiStatement, attemptDeleteIdStatement, attemptDeleteKeyStatement, attemptInsertStatement, attemptPruneStatement, lockedPhoneKeys } from "./repository.ts";
 
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -56,13 +57,27 @@ export async function clearAttempts(db: D1Database, phoneKey: string | null, ids
 }
 
 export const phoneKey = (phone: string) => `phone:${phone}`;
+/**
+ * ADR-0257 Đ6.2, sửa bởi ADR-0259 Đ3: khoá đếm lần thử PIN theo email đăng nhập lưu BĂM CÓ KHOÁ của địa chỉ (`khoaBamAuth(secret, "thr-email", email)`), không địa chỉ thô;
+ * cùng trần `PHONE_LIMIT`. `emailDemKey`: khoá ĐỆM theo cùng băm, đặt thay khoá theo số khi email không có tài khoản (cùng số khoá, không lộ email nào có tài khoản; theo địa chỉ
+ * nên không khoá chung toàn hệ thống). Cả hai tự hết theo cửa sổ (câu dọn chung).
+ */
+export const emailKey = (bam: string) => `email:${bam}`;
+export const emailDemKey = (bam: string) => `email-dem:${bam}`;
+export const bamEmailThr = (secret: string, email: string): Promise<string> => khoaBamAuth(secret, "thr-email", email);
 export const ipKey = (ip: string) => `ip:${ip}`;
+
+/**
+ * R4 (ADR-0259 Đ2.2): câu (CHƯA chạy) gỡ khoá chống dò PIN theo MỘT email đăng nhập — route xác nhận email gộp vào CHÍNH lô đặt cột (lô hỏng ⇒ khoá còn nguyên). `email` đã chuẩn hoá.
+ * Hàm duy nhất biết khoá theo email trông thế nào; đổi dạng khoá (Task 5, Đ3) chỉ đổi ruột hàm này.
+ */
+export async function goKhoaTheoEmailStatements(db: D1Database, secret: string, email: string): Promise<D1PreparedStatement[]> {
+  const bam = await bamEmailThr(secret, email);
+  return [attemptDeleteKeyStatement(db, emailKey(bam)), attemptDeleteKeyStatement(db, emailDemKey(bam))];
+}
 
 /** Các SĐT đang bị khoá (đủ số lần thử trong cửa sổ) — cho bảng Admin. */
 export async function lockedPhones(db: D1Database, now = Date.now()): Promise<Set<string>> {
   return new Set((await lockedPhoneKeys(db, cutoff(now), PHONE_LIMIT)).map((k) => k.slice("phone:".length)));
 }
 
-export async function unlockPhone(db: D1Database, phone: string): Promise<void> {
-  await attemptDeleteKeyStatement(db, phoneKey(phone)).run();
-}

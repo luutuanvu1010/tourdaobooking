@@ -61,7 +61,8 @@ import { cauNhacKhoan, quaHanDoiChieu, soNgayCho } from "../src/shared/doi-chieu
 import { CAU_DOI_TAC_TU_GHI, NHAN_O_THU_CHO, hinhThucChoPhep, luaChonNguoiThuSoKeToan, cauBenKiaDaNhan, cauCanhBaoGiamGia, cauChoKeToan, laBenKia, luaChonNguoiThu, luaChonThuCho, lyDoCanTaiLai, nguoiThuTuGiaTri, oThuCho } from "../src/shared/ben-kia-hien-thi";
 import { cauMoc, changDuoiMoc, tomTatChanXacNhan, type ChangCanDatGap } from "../src/shared/dat-gap-hien-thi";
 import { NO_BOOKER_VALUE } from "../src/shared/booker";
-import { coODatQuaDoiTac, coXemNguoiBan, coXemPhanDoiTac, duocGhiTay, nhanBenDat, traDoiTacTheoSo } from "../src/shared/phan-doi-tac-hien-thi";
+import { CHU_DA_CO_DOI_TAC } from "../src/shared/o-doi-tac";
+import { coODatQuaDoiTac, coXemNguoiBan, coXemPhanDoiTac, duocGhiTay, hienPhiBenDat, nhanBenDat, traDoiTacTheoSo } from "../src/shared/phan-doi-tac-hien-thi";
 import { initPhanDoiTac } from "./phan-doi-tac";
 import { initVeDon } from "./ve-don";
 import { handlerControls, handlerFailure, handlerSaved, hoiDuocNguoiPhuTrach, nguoiPhuTrachTuPhien, nhanChoNhan } from "../src/shared/handler-view";
@@ -88,6 +89,8 @@ import { CAU_HUY_TRUOC_KHI_XOA_LE, LY_DO_BO_LUOT_KHI_XOA_LE, cauKetQuaXoaLe, cha
 import { boLuotCuaDon } from "./bo-luot-don";
 import { hopCoLyDo } from "./hop-ly-do";
 import { nutViecDong } from "./viec-dong";
+import { hienBoLocDiemDen } from "../src/shared/diem-den";
+import { layDiemDen } from "./diem-den-tai";
 
 const id = new URLSearchParams(location.search).get("id");
 const bannerEl = byId("error");
@@ -632,7 +635,7 @@ function dauDon(order: Order): HTMLElement {
     h(
       "div",
       { class: "dong-chu" },
-      h("div", { class: "hang" }, badgeTrangThai(order), h("span", null, khach ? `${ngay} · ${khach}` : ngay)),
+      h("div", { class: "hang" }, badgeTrangThai(order), h("span", null, khach ? `${ngay} · ${khach}` : ngay), hienDiemDen ? h("span", { class: "o-phu", "data-o": "diem-den" }, order.diemDen.ten) : null),
       // ADR-0195: tên người lập theo chính sách ẩn hiển thị của màn này.
       h("span", { class: "o-phu" }, anChiTiet("staffName") ? `Lập ${dateTime(order.createdAt)}` : `Lập ${dateTime(order.createdAt)} bởi ${order.staffName}`, order.confirmedAt && ` · Xác nhận ${dateTime(order.confirmedAt)}`),
     ),
@@ -655,15 +658,17 @@ function tienCard(order: Order): HTMLElement {
   moGhiThu = null;
   // Phí đưa đón Đợt C (ADR-0147 Đ3, ADR-0203 ĐB3): mục «Phí đưa đón» đứng TRÊN «Tạm tính» vì tạm tính đã gồm phí. Số do máy chủ tính và lưu; đơn nháp ghi «dự kiến»;
   // chặng thiếu mức ⇒ băng báo đúng câu 409 lúc xác nhận. Cổng tiền: route đơn chỉ trả đơn cho người qua `money.view` (hoặc nhánh người xét duyệt giữ tiền có chủ đích).
+  // ADR-0251 Q1.2: đơn phí bên đặt trả — phí không nằm trong tạm tính của khách nên các dòng phí rời thẻ này (hiện ở khối đối tác); câu lượt thiếu phí vẫn giữ.
   const phi = order.phiDuaDon ? dongPhiTrenDon(order.phiDuaDon, vnd) : null;
+  const phiNgoai = order.phiBenDatTra;
   const rows: HTMLElement[] = [];
-  if (phi) {
+  if (phi && (!phiNgoai || phi.thieu.length > 0)) {
     rows.push(
       h(
         "div",
         { class: "phi-don-tien", "data-khoi": "phi-dua-don" },
-        h("div", { class: "phi-don-tieu-de" }, phi.tieuDe),
-        ...phi.dong.map((d) =>
+        phiNgoai ? null : h("div", { class: "phi-don-tieu-de" }, phi.tieuDe),
+        ...(phiNgoai ? [] : phi.dong).map((d) =>
           cap(h("span", null, d.nhan, d.chiTiet ? h("span", { class: "phi-don-chi-tiet" }, d.chiTiet) : null), d.giaTri, { kieu: "so", thuoc: { class: "kv-phi-don" } }),
         ),
         ...phi.thieu.map((c) => h("p", { class: "dd-canh-xn is-do", "data-canh-bao": "phi-don-thieu" }, icon("alert", 16), c)),
@@ -1638,7 +1643,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
           kv("Số điện thoại", order.customerPhone),
           anChiTiet("customerEmail") ? null : kv("Email", order.customerEmail),
           anChiTiet("customerNote") ? null : kv("Ghi chú", order.customerNote),
-          kv(nhanBenDat(order.bookerLaDoiTac), order.bookerName ?? NO_BOOKER_VALUE), // "Bên đặt (đối tác)" khi bên đặt là hồ sơ được hưởng hoa hồng (cờ máy chủ), còn lại "Hồ sơ khách"
+          kv(nhanBenDat(order.bookerLaDoiTac), order.bookerName ?? (order.coBenDat ? CHU_DA_CO_DOI_TAC : NO_BOOKER_VALUE)), // ADR-0250 Đ6, B3-R12: người không xem được hồ sơ chỉ biết đơn đã có đối tác // "Bên đặt (đối tác)" khi bên đặt là hồ sơ được hưởng hoa hồng (cờ máy chủ), còn lại "Hồ sơ khách"
         ),
         khoiDuaDonDon(order, suaChuyen, viecDuaDon, themDuaDon, laTaiKhoanDoiTac(staff!)),
         khachDon ? khoiHanhKhachDon(khachDon, viecDs, order.manifestExempt) : null,
@@ -1689,7 +1694,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   const anhBg = document.getElementById("anh-ban-giao");
   if (anhBg) void initAnhBanGiao(anhBg, { orderId: order.id, dichVu: order.services.map((x) => ({ id: x.id, ten: x.name })) });
   const phanDoiTac = document.getElementById("phan-doi-tac");
-  if (phanDoiTac) void initPhanDoiTac(phanDoiTac, { nutCuoi: nutCongNoDoiTac, orderId: order.id, coGhiTay: duocGhiTay(staff!, order) && !daXoaDon, xemNguoiBan: coXemNguoiBan(staff!), giamGiaHieuLuc: order.giamGiaHieuLuc, daChupBu: () => void load().then(() => show(banner("info", "Đã chụp bù mức của ngày xác nhận."))) });
+  if (phanDoiTac) void initPhanDoiTac(phanDoiTac, { nutCuoi: nutCongNoDoiTac, orderId: order.id, coGhiTay: duocGhiTay(staff!, order) && !daXoaDon, xemNguoiBan: coXemNguoiBan(staff!), giamGiaHieuLuc: order.giamGiaHieuLuc, phiBenDat: hienPhiBenDat(order), daChupBu: () => void load().then(() => show(banner("info", "Đã chụp bù mức của ngày xác nhận."))) });
 
   const btns: HTMLElement[] = [];
   // Quyền sửa/xác nhận/huỷ do MÁY CHỦ quyết (`canModify`, kể cả người phụ trách — ADR-0009); câu này chỉ giải thích cho người không có quyền.
@@ -1770,6 +1775,7 @@ function bookerButton(order: Order): HTMLButtonElement {
         order,
         coDatQuaDoiTac: coODatQuaDoiTac(staff!),
         theoSo: traDoiTacTheoSo(staff!),
+        xemHoSo: can(staff!, "party.view"),
         onSaved: () =>
           void load().then(() => {
             if (bannerEl.hidden) show(banner("info", "Đã đổi khách."));
@@ -2070,6 +2076,12 @@ async function load(quiet = false): Promise<void> {
     banHangMoiNhap = daXoaDon ? null : (banHangMoi ?? null);
     show(null);
     render(order, history, canModify && !daXoaDon, handler);
+    {
+      // ADR-0250 Đ2 / ADR-0098 Đ3: câu báo về bên đặt do form lập / sửa đơn để lại (một lần). Đứng TRƯỚC câu báo gửi đơn / đặt gấp hỏng: `show` thay dải, câu cảnh báo phải thắng.
+      let baoBen = "";
+      try { baoBen = sessionStorage.getItem(`bao-ben-dat:${order.id}`) ?? ""; sessionStorage.removeItem(`bao-ben-dat:${order.id}`); } catch { /* không có sessionStorage */ }
+      if (baoBen) show(banner("info", baoBen));
+    }
     if (thamSoGui.nhanh || thamSoGui.loi) {
       // Gửi đơn từ form mới: câu báo hiện TRƯỚC, rồi (nhánh B) hộp ảnh tự mở như hôm nay (Đ13.7). Gửi hỏng: đơn đã lưu nháp, nói rõ để không bấm lại tạo nháp trùng.
       // ADR-0182 Đ2 mục 11: tài khoản Đối tác chủ phiếu có thêm câu nhắc chuyển tiền + gửi biên lai theo nhánh (chỉ nhắc, không chặn).
@@ -2135,6 +2147,9 @@ const layNhapKt = (orderId: string): Promise<Api.NhapKeToanResponse | null> =>
     : Promise.resolve(null);
 
 // Gọi sớm (web/goi-som.ts): đơn gửi NGAY, song song với /api/auth/me của initShell(); chỉ dựng trang sau khi initShell() xong.
+const layDiemDenTrang = layDiemDen();
+/** ADR-0253 Đ1.6: có từ hai điểm đến (kể cả đang tắt) ⇒ đầu trang mang tên điểm đến của đơn. */
+let hienDiemDen = false;
 const layDon = id ? goiSom(() => api<Api.OrderDetailResponse>(`/api/orders/${encodeURIComponent(id)}`)) : null;
 // Người phụ trách (vòng sửa 1 sau kiểm độc lập lượt 1 ADR-0030, phát hiện I-2): GET /api/dispatch/handlers chỉ mở cho người XEM ĐƯỢC MỌI ĐƠN (cổng `order.view`
 // không ngữ cảnh — đúng cờ `seesAll` của bản nhớ khung ADR-0035) → chỉ gọi SỚM khi bản nhớ khung nói vậy (tiền lệ web/order-form.ts). Quyết định thật đợi
@@ -2149,6 +2164,7 @@ function layNguoiPhuTrach(orderId: string): Promise<Handler> {
   return layNguoiPhuTrachSom ? layNguoiPhuTrachSom() : loadHandler(orderId);
 }
 staff = await initShell();
+hienDiemDen = hienBoLocDiemDen(await layDiemDenTrang); // ADR-0253: nhãn điểm đến ở đầu trang đơn chỉ khi có từ hai điểm đến
 chinhSach = await taiChinhSach(); // ADR-0195: trước lần dựng đầu; lỗi tải đã thành mặc định đầy đủ
 if (!id) trangThaiToanTrang("thieu-ma", { doiTuong: "đơn", trangCha: { nhan: "Đơn hàng", href: TRANG.donHang.duong } });
 else {

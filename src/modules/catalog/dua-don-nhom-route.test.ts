@@ -174,7 +174,7 @@ test("N-7: GET /api/catalog/groups và GET /api/catalog/admin mang `transferEnab
   assert.equal(g.status, 200, g.text);
   assert.equal(g.json.groups.length, 14);
   assert.ok(g.json.groups.every((x: any) => x.transferEnabled === true));
-  assert.deepEqual(Object.keys(g.json.groups[0]).sort(), ["active", "code", "name", "soDichVu", "sortOrder", "transferEnabled", "updatedAt"]);
+  assert.deepEqual(Object.keys(g.json.groups[0]).sort(), ["active", "code", "diemDen", "laNhomThueXe", "name", "soDichVu", "sortOrder", "transferEnabled", "updatedAt"]);
   const tda = g.json.groups.find((x: any) => x.code === "TDA");
   const tat = await patch(w, "TDA", ADM, { expectedUpdatedAt: tda.updatedAt, transferEnabled: false });
   assert.equal(tat.status, 200, tat.text);

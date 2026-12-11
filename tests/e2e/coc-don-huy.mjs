@@ -3,7 +3,7 @@
 // Kế hoạch docs/superpowers/plans/2026-10-02-khac-phuc-audit-02-dot-1-don-huy-coc.md NT-1, NT-L*, NT-H*, NT-N*, NT-B2; sổ thi công
 // docs/superpowers/plans/2026-10-05-nam-loi-tien-thi-cong-nhat-ky.md. Dùng salesA, admin, accountant, superAdmin, field (không đổi tài khoản dùng chung).
 import assert from "node:assert/strict";
-import { ACCOUNTS, call, catalogService, ensureFakeCatalog, orderInput, session, sql, sqlRows, vnDate } from "./lib.mjs";
+import { ACCOUNTS, call, catalogService, donKhachLeCu, ensureFakeCatalog, orderInput, session, sql, sqlRows, vnDate } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const A = await session(ACCOUNTS.salesA);
@@ -22,11 +22,19 @@ async function donXacNhan(ngay = 20) {
   assert.equal((await call(A, "POST", `/api/orders/${r.body.order.id}/status`, { status: "confirmed" })).status, 200);
   return r.body.order;
 }
+/**
+ * ADR-0250: «Công ty thu – CK» chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác chỉ thu hộ tiền mặt) — đơn mục 1–2 dựng bằng `donKhachLeCu` (cùng thân với `donXacNhan`; Kế toán chụp bù).
+ * Không vé, không chuyến, không khoản thu đặt cọc, không nhật ký `confirmed`.
+ */
+async function donKhachLeCuXacNhan(ngay = 20) {
+  const id = await donKhachLeCu(A, ACC, { services: [catalogService({ pax: { adult: 3 }, departDate: vnDate(ngay) })], handlerStaffId: fld.id });
+  return (await call(A, "GET", `/api/orders/${id}`)).body.order;
+}
 const tien = async (cookie, id) => (await call(cookie, "GET", `/api/orders/${id}/payments`)).body;
 
 // ---- 1) Huỷ có lý do; còn lại = 0; lần thu lên đơn huỷ chỉ Kế toán
 {
-  const o = await donXacNhan();
+  const o = await donKhachLeCuXacNhan();
   assert.equal((await call(ACC, "POST", `/api/orders/${o.id}/payments`, { soTien: 100000, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty", maGiaoDich: "E2ECD0001", soThucChuyen: 100000 })).status, 201); // Kế toán ghi CK – Công ty thu ⇒ đòi mã (ADR-0092 Đ6)
   assert.equal((await call(A, "POST", `/api/orders/${o.id}/status`, { status: "cancelled" })).status, 400, "thiếu lý do → 400");
   assert.equal((await call(A, "POST", `/api/orders/${o.id}/status`, { status: "cancelled", lyDo: "THOI_TIET" })).status, 403, "Bán hàng chọn Công ty huỷ → 403");

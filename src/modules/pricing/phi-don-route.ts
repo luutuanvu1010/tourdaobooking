@@ -6,10 +6,11 @@ import { danhMucConSong, dichVuDuaDonChuaCoGiaGoc, getEffectiveServices, tenCacN
 import { error, json, kemLocation, readJson } from "../../shared/http";
 import type { DichVuChuaCoPhiResponse, CanhBaoPhiDonDto, MucPhiDonDto, PhiDonBatDauApResponse, PhiDonGhiResponse, PhiDonResponse, ThuTraPhiDonResponse } from "../../shared/contracts";
 import { can } from "../../shared/permissions";
+import { CAU_DIEM_DEN_KHONG_CO } from "../../shared/diem-den";
 import { route, type Route } from "../../shared/router";
 import { addDays, ngayDayDu, vnToday } from "../../shared/vn-date";
 import { nhanDong } from "../../shared/so-dai-ly-nhan";
-import { batDauApMoiNhat, cauDatBatDauAp, cauDongMucPhiDon, cauThemMucPhiDon, docMucPhiDonTu, quyTacTheoId, type DongMucPhiDon } from "./phi-don-repo";
+import { batDauApTheoPhamVi, cauDatBatDauAp, ngayBatDauApPhiDon, cauDongMucPhiDon, cauThemMucPhiDon, docMucPhiDonTu, quyTacTheoId, type DongMucPhiDon } from "./phi-don-repo";
 import { canhBaoCapCaoHon, chonMucPhiDon, chuKyDieuKien, docCapDieuKien, kiemThanMucPhiDon, tinhPhiDonThuan, vungThieuDongChung } from "./phi-don-rules";
 import { groupsOf, rateTiers } from "./repository";
 import { maCapDaXoa } from "./thung-rac-repo.ts";
@@ -54,6 +55,23 @@ async function canhBaoNgay(db: D1Database, dong: readonly DongMucPhiDon[], ngay:
   }));
 }
 
+/** Tên phạm vi «chung» (ADR-0254 «Chữ trên màn»). */
+const TEN_CHUNG = "Chung cho mọi điểm đến";
+type DsDiemDen = () => Promise<{ ma: string; ten: string; macDinh: boolean }[]>;
+/**
+ * ADR-0254 Đ2.3: phạm vi của ngày bắt đầu áp từ tham số / thân — mã điểm đến kiểm bằng danh sách gốc lắp ráp tiêm (`ctx.diemDenPhiDon`; pricing không đọc locations).
+ * `rong`: giá trị vắng / null / "" / "chung" nghĩa là gì — «chung» (màn cài đặt, lệnh ghi) hay «mac-dinh» (Thử tra: như một đơn của điểm đến mặc định). Mã lạ / sai kiểu ⇒ null (route trả 400).
+ */
+async function phamVi(raw: unknown, ds: DsDiemDen, rong: "chung" | "mac-dinh"): Promise<{ ma: string | null; ten: string } | null> {
+  if (raw !== undefined && raw !== null && typeof raw !== "string") return null;
+  const q = (raw ?? "").trim();
+  if (q === "chung" || (q === "" && rong === "chung")) return { ma: null, ten: TEN_CHUNG };
+  const tat = await ds();
+  const d = q === "" ? tat.find((x) => x.macDinh) : tat.find((x) => x.ma === q);
+  return d ? { ma: d.ma, ten: d.ten } : null;
+}
+const MA_LA = () => error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
+
 /** Mã đang có thật, để `kiemThanMucPhiDon` kiểm: vùng đang bật (tiêm), cấp đang bật, nhóm, dịch vụ trong danh mục. */
 async function bietMa(db: D1Database, vungDon: () => Promise<{ code: string; name: string }[]>) {
   const [vung, cap, nhom, dichVu] = await Promise.all([vungDon(), rateTiers(db), tenCacNhom(db), getEffectiveServices(db)]);
@@ -61,11 +79,16 @@ async function bietMa(db: D1Database, vungDon: () => Promise<{ code: string; nam
 }
 
 export const phiDonRoutes: Route[] = [
-  route("GET", "/api/pricing/phi-don", "admin", async ({ env, url, staff, vungDon }) => {
+  // ADR-0254 Đ2.6: `?diemDen=` = mã (ngày của điểm đến: riêng rồi chung) | vắng / `chung` (đúng dòng chung). `batDauAp.tuLuc` = mốc dòng mới nhất CỦA PHẠM VI (gửi lại làm
+  // `tuLucDaDoc`), `rieng` = điểm đến đang theo dòng riêng.
+  route("GET", "/api/pricing/phi-don", "admin", async ({ env, url, staff, vungDon, diemDenPhiDon }) => {
     if (!can(staff, "admin.manage")) return FORBIDDEN();
     const ngay = url.searchParams.get("ngay") || vnToday(new Date());
     if (!laNgay(ngay)) return error(400, "invalid_input", "Ngày không hợp lệ.");
-    const [dong, ap, b] = await Promise.all([docMucPhiDonTu(env.DB, ngay), batDauApMoiNhat(env.DB), bietMa(env.DB, vungDon)]);
+    const pv = await phamVi(url.searchParams.get("diemDen"), diemDenPhiDon, "chung");
+    if (!pv) return MA_LA();
+    const [dong, phamViAp, b] = await Promise.all([docMucPhiDonTu(env.DB, ngay), batDauApTheoPhamVi(env.DB, pv.ma), bietMa(env.DB, vungDon)]);
+    const ap = { start_date: phamViAp.ngay };
     const nhomDv = await groupsOf(env.DB, [...b.dichVu.values()].filter((s) => s.visible).map((s) => s.code));
     // Điểm 1: vùng đang bật chưa có dòng chung còn hiệu lực hôm nay, hoặc vào ngày bắt đầu áp nếu ở tương lai (`dong` đọc từ `ngay` hỏi; mốc kiểm đều không sớm hơn hôm nay).
     const homNay = vnToday(new Date());
@@ -73,7 +96,7 @@ export const phiDonRoutes: Route[] = [
     const dongKiem = ngay <= homNay ? dong : await docMucPhiDonTu(env.DB, homNay);
     const thieuMa = new Set(mocKiem.flatMap((m) => vungThieuDongChung({ vung: b.vung.map((x) => x.code), muc: dongKiem.map((d) => d.muc), ngay: m })));
     return json({
-      muc: dong.map(dtoMuc), vungThieuMucChung: b.vung.filter((x) => thieuMa.has(x.code)), batDauAp: { ngay: ap?.start_date ?? null, tuLuc: ap?.valid_from_at ?? null }, canhBao: await canhBaoNgay(env.DB, dong, ngay),
+      muc: dong.map(dtoMuc), vungThieuMucChung: b.vung.filter((x) => thieuMa.has(x.code)), batDauAp: { ngay: phamViAp.ngay, tuLuc: phamViAp.tuLuc, rieng: phamViAp.rieng }, canhBao: await canhBaoNgay(env.DB, dong, ngay),
       vung: b.vung, cap: b.cap.filter((c) => c.active === 1).map((c) => ({ code: c.code, name: c.name })), nhom: [...b.nhom].map(([code, name]) => ({ code, name })),
       dichVu: [...b.dichVu.values()].filter((s) => s.visible).map((s) => ({ code: s.code, name: s.name, nhom: nhomDv.get(s.code) ?? null })),
     } satisfies PhiDonResponse);
@@ -153,26 +176,36 @@ export const phiDonRoutes: Route[] = [
   }),
 
   // Đường cố định (bat-dau-ap, thu-tra) khác số đoạn với `:id/ket-thuc` nên không va nhau.
-  route("POST", "/api/pricing/phi-don/bat-dau-ap", "admin", async ({ env, request, staff }) => {
+  // ADR-0254 Đ2.4, Đ2.6, Đ2.7: thân thêm `diemDen` (mã | vắng / null / rỗng = CHUNG, như trước bản này) và `dungChung` (true = điểm đến quay về ngày chung: dòng mang use_common = 1,
+  // ô ngày chép ngày chung lúc ghi — thân không cần `ngay`). Khoá chống ghi đè so `tuLucDaDoc` với mốc dòng mới nhất CỦA ĐÚNG PHẠM VI (hai phạm vi khác nhau không chặn nhau); mốc
+  // dòng mới vẫn = max(lúc ghi, mới nhất CẢ BẢNG + 1 ms); hai phạm vi ghi cùng mili-giây ⇒ va UNIQUE ⇒ 409 (thử lại). Phí của đơn đã xác nhận không tính lại (Đ2.5 — đã chụp).
+  route("POST", "/api/pricing/phi-don/bat-dau-ap", "admin", async ({ env, request, staff, diemDenPhiDon }) => {
     if (!can(staff, "admin.manage")) return FORBIDDEN();
     const body = await readJson(request);
-    const ngay = body?.ngay;
+    const dungChung = body?.dungChung === true;
     const daDoc = body?.tuLucDaDoc;
-    if (!body || (ngay !== null && (typeof ngay !== "string" || !laNgay(ngay))) || (daDoc !== null && typeof daDoc !== "string")) return error(400, "invalid_input", "Ngày bắt đầu áp không hợp lệ.");
-    const hien = await batDauApMoiNhat(env.DB);
-    if ((hien?.valid_from_at ?? null) !== daDoc) return DA_DOI();
+    const ngayGui = body?.ngay;
+    if (!body || (body.dungChung !== undefined && typeof body.dungChung !== "boolean") || (daDoc !== null && typeof daDoc !== "string")
+      || (!dungChung && ngayGui !== null && (typeof ngayGui !== "string" || !laNgay(ngayGui)))) return error(400, "invalid_input", "Ngày bắt đầu áp không hợp lệ.");
+    const pv = await phamVi(body.diemDen === "" ? null : body.diemDen, diemDenPhiDon, "chung");
+    if (!pv) return MA_LA();
+    if (dungChung && pv.ma === null) return error(400, "invalid_input", "Ngày bắt đầu áp không hợp lệ."); // «dùng chung» chỉ có nghĩa với một điểm đến
+    const hien = await batDauApTheoPhamVi(env.DB, pv.ma);
+    if (hien.tuLuc !== daDoc) return DA_DOI();
+    const ngay: string | null = dungChung ? hien.ngayChung : (ngayGui as string | null);
     // ADR-0214 (thay ADR-0203 ĐB1): đặt ngày bắt đầu áp KHÔNG còn đòi mọi khu vực có mức chung — ngày này nay chỉ là công tắc phí do văn phòng chọn trên đơn.
     const now = new Date();
-    // Mốc dòng mới = max(lúc ghi, mốc dòng mới nhất + 1 ms): hai lần đổi liền nhau không va UNIQUE (khuôn giới hạn nhập hoa hồng).
-    const tuLuc = (hien && Date.parse(hien.valid_from_at) >= now.getTime() ? new Date(Date.parse(hien.valid_from_at) + 1) : now).toISOString();
+    // Mốc dòng mới = max(lúc ghi, mốc dòng mới nhất CẢ BẢNG + 1 ms): hai lần đổi liền nhau không va UNIQUE (khuôn giới hạn nhập hoa hồng).
+    const tuLuc = (hien.moiNhatBang && Date.parse(hien.moiNhatBang) >= now.getTime() ? new Date(Date.parse(hien.moiNhatBang) + 1) : now).toISOString();
     const at = now.toISOString();
+    const viec = ngay === null ? "tắt phí đưa đón" : `áp dụng từ ${ngayDayDu(ngay)}`;
     const res = await chayLo(env.DB, [
-      cauDatBatDauAp(env.DB, { id: crypto.randomUUID(), ngay, tuLuc, tuLucDaDoc: daDoc, at, by: staff.id }),
-      auditStatement(env.DB, { staffId: staff.id, action: "prc_transfer_fee_start_set", at, targetType: "ledger", detail: ngay === null ? "tắt phí đưa đón" : `áp dụng từ ${ngayDayDu(ngay)}` }, "changes() > 0"),
+      cauDatBatDauAp(env.DB, { id: crypto.randomUUID(), ngay, tuLuc, tuLucDaDoc: daDoc, at, by: staff.id, diemDen: pv.ma, dungChung }),
+      auditStatement(env.DB, { staffId: staff.id, action: "prc_transfer_fee_start_set", at, targetType: "ledger", detail: `${pv.ten} · ${dungChung ? `dùng giá trị chung (${viec})` : viec}` }, "changes() > 0"),
     ]);
     if (res instanceof Response) return res;
     if (dongDaDong(res)) return DA_DOI();
-    return json({ batDauAp: { ngay, tuLuc } } satisfies PhiDonBatDauApResponse);
+    return json({ batDauAp: { ngay, tuLuc, rieng: pv.ma !== null && !dungChung } } satisfies PhiDonBatDauApResponse);
   }),
 
   route("POST", "/api/pricing/phi-don/:id/ket-thuc", "admin", async ({ env, request, params, staff }) => {
@@ -209,9 +242,12 @@ export const phiDonRoutes: Route[] = [
     return json({ dichVu: await dichVuDuaDonChuaCoGiaGoc(env.DB) } satisfies DichVuChuaCoPhiResponse);
   }),
 
-  route("GET", "/api/pricing/phi-don/thu-tra", "admin", async ({ env, url, staff, vungDon }) => {
+  route("GET", "/api/pricing/phi-don/thu-tra", "admin", async ({ env, url, staff, vungDon, diemDenPhiDon }) => {
     if (!can(staff, "admin.manage")) return FORBIDDEN();
     const q = url.searchParams;
+    // ADR-0254 Đ2.6: «Thử tra» như một ĐƠN của điểm đến `diemDen` (vắng = điểm đến mặc định) — «chưa áp ngày này» theo ngày của điểm đến đó (riêng rồi chung).
+    const pv = await phamVi(q.get("diemDen"), diemDenPhiDon, "mac-dinh");
+    if (!pv) return MA_LA();
     const SAI = (m: string) => error(400, "invalid_input", m);
     const vung = q.get("vung") ?? "";
     const chieu = q.get("chieu");
@@ -234,8 +270,8 @@ export const phiDonRoutes: Route[] = [
     if (cap !== "" && (capXoa.has(cap) || !tiers.some((t) => t.code === cap))) return SAI("Cấp độ đại lý không có.");
     const nhom = (await groupsOf(env.DB, [dichVu])).get(dichVu) ?? null;
     const muc = (await docMucPhiDonTu(env.DB, ngay)).map((d) => d.muc);
-    const ap = await batDauApMoiNhat(env.DB);
-    const chuaApNgayNay = ap?.start_date == null || ngay < ap.start_date;
+    const apNgay = await ngayBatDauApPhiDon(env.DB, pv.ma);
+    const chuaApNgayNay = apNgay === null || ngay < apNgay;
     // Cùng MỘT hàm `tinhPhiDonThuan` với đơn thật (tiêu chí «Thử tra = đơn thật»); Thử tra không xét ngày bắt đầu áp nên đưa mốc sớm nhất, còn «chưa áp» báo riêng ở `chuaApNgayNay`.
     let kq;
     try {

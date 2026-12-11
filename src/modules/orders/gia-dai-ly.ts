@@ -17,7 +17,7 @@ import type { PermissionHolder } from "../../shared/permissions";
 
 /** Một dòng dịch vụ của phiếu công nợ. `hoaHong` null = thiếu mức (Đ1 mục 3: dòng tính theo giá bán lẻ, `giaDaiLy` = thành tiền). */
 export interface DongGiaDaiLy { serviceId: string; name: string; thanhTien: number; hoaHong: number | null; giaDaiLy: number }
-/** `laDonDaiLy` theo luật `mauBienNhan` (bên đặt là đối tác HOẶC người lập là Đối tác thuần). `tong` = Σ `giaDaiLy` + `phiDon`, có thể âm (Đ1 mục 2: không kẹp). `phiDon` = Σ dòng phí
+/** `laDonDaiLy`: bên đặt là đối tác HOẶC người lập là Đối tác thuần (như `mauBienNhan` trước ADR-0251 sửa đổi 9/12 — nay biên nhận của bên đặt chỉ mang «Khách lẻ» in mẫu nội bộ, còn phiếu công nợ vẫn coi là đơn đại lý). `tong` = Σ `giaDaiLy` + `phiDon`, có thể âm (Đ1 mục 2: không kẹp). `phiDon` = Σ dòng phí
  * đưa đón hiện hành (đã tính lại theo số khách mới nếu có sửa số khách); 0 = đơn không phí. */
 export interface GiaDaiLyDon { laDonDaiLy: boolean; dong: DongGiaDaiLy[]; phiDon: number; /** Mỗi dòng phí HIỆN HÀNH một phần tử (ADR-0203 ĐB3: phiếu in mỗi chặng một dòng); Σ `tien` = `phiDon`. `donGia` 0 ⇒ «Miễn phí». */ phiDong: DongPhiGiaDaiLy[]; tong: number }
 /** Một dòng phí đưa đón của phiếu công nợ: tên dòng đã lưu (như biên nhận), thành tiền hiện hành (đã tính lại khi sửa số khách), đơn giá đã chụp. */

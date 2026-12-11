@@ -38,7 +38,7 @@ const kem = (at: string): D1PreparedStatement[] => [{ sql: `CHUP ${at}`, args: [
 
 test("soanXacNhan: lô gồm điền ngày đón → đổi trạng thái → nhật ký confirmed → câu kèm, theo ĐÚNG thứ tự, chưa chạy gì", () => {
   const { db, lo } = fakeDb();
-  const { cau } = repo.soanXacNhan(db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, KHONG, KHONG, KHONG);
+  const { cau } = repo.soanXacNhan(db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, KHONG, KHONG, KHONG, KHONG);
   assert.equal(lo.length, 0, "soạn không chạy batch");
   assert.equal(cau.length, 4);
   const sqls = (cau as unknown as Cau[]).map((c) => c.sql);
@@ -53,7 +53,7 @@ test("soanXacNhan: lô gồm điền ngày đón → đổi trạng thái → nh
 
 test("soanXacNhan: không câu kèm thì chỉ ba câu", () => {
   const { db } = fakeDb();
-  assert.equal(repo.soanXacNhan(db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, undefined, undefined, KHONG, KHONG, KHONG).cau.length, 3);
+  assert.equal(repo.soanXacNhan(db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, undefined, undefined, KHONG, KHONG, KHONG, KHONG).cau.length, 3);
 });
 
 test("daXacNhan đọc ĐÚNG chỉ số được truyền (chiSoXacNhan): thắng ⇔ câu đó đổi một dòng", () => {
@@ -70,7 +70,7 @@ const COC = ({ auditId }: { at: string; auditId: string }): D1PreparedStatement[
 
 test("soanXacNhan có câu phí: [phí…] → điền ngày → đổi trạng thái (chiSoXacNhan) → nhật ký confirmed NGAY SAU → câu kèm → cọc → … → câu chốt CUỐI; câu phí nhận đúng mốc đã đọc", () => {
   const { db } = fakeDb();
-  const xn = repo.soanXacNhan(db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, COC, KHONG, PHI);
+  const xn = repo.soanXacNhan(db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, COC, KHONG, PHI, KHONG);
   const sqls = (xn.cau as unknown as Cau[]).map((c) => c.sql);
   assert.deepEqual(sqls.slice(0, 3), [`PHI_XOA ${IN.prev}`, `PHI_CHEN ${IN.prev}`, `PHI_TIEN ${IN.prev}`], "câu phí gác bằng mốc `prevUpdatedAt` — cùng mốc câu xác nhận khoá");
   assert.equal(xn.chiSoXacNhan, 4);
@@ -86,7 +86,7 @@ test("soanXacNhan có câu phí: [phí…] → điền ngày → đổi trạng 
 
 test("soanXacNhan không câu phí (phí chưa áp, không dòng cũ): lô như trước Đợt C — không câu chốt, chiSoXacNhan = 1", () => {
   const { db } = fakeDb();
-  const xn = repo.soanXacNhan(db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, COC, KHONG, KHONG);
+  const xn = repo.soanXacNhan(db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, COC, KHONG, KHONG, KHONG);
   const sqls = (xn.cau as unknown as Cau[]).map((c) => c.sql);
   assert.equal(xn.chiSoXacNhan, 1);
   assert.equal(sqls.filter((x) => /ord_xac_nhan_phi_gac/.test(x)).length, 0);
@@ -95,19 +95,19 @@ test("soanXacNhan không câu phí (phí chưa áp, không dòng cũ): lô như 
 
 test("confirmOrder có câu phí đọc thắng / thua ở chiSoXacNhan, không ở chỉ số 1", async () => {
   const thang = fakeDb([1, 1, 1, 0, 1, 1, 1, 1]);
-  assert.equal(await repo.confirmOrder(thang.db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, undefined, undefined, KHONG, KHONG, PHI), true);
+  assert.equal(await repo.confirmOrder(thang.db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, undefined, undefined, KHONG, KHONG, PHI, KHONG), true);
   const thua = fakeDb([1, 1, 1, 1, 0, 0, 0, 0]);
-  assert.equal(await repo.confirmOrder(thua.db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, undefined, undefined, KHONG, KHONG, PHI), false);
+  assert.equal(await repo.confirmOrder(thua.db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, undefined, undefined, KHONG, KHONG, PHI, KHONG), false);
 });
 
 test("confirmOrder = vỏ mỏng: chạy ĐÚNG MỘT db.batch với đúng các câu của soanXacNhan, trả theo câu thứ hai", async () => {
   const a = fakeDb([0, 1, 1, 1]);
-  const ok = await repo.confirmOrder(a.db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, KHONG, KHONG, KHONG);
+  const ok = await repo.confirmOrder(a.db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, KHONG, KHONG, KHONG, KHONG);
   assert.equal(ok, true);
   assert.equal(a.lo.length, 1);
-  const soan = repo.soanXacNhan(fakeDb().db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, KHONG, KHONG, KHONG).cau as unknown as Cau[];
+  const soan = repo.soanXacNhan(fakeDb().db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, "chi tiết", kem, KHONG, KHONG, KHONG, KHONG).cau as unknown as Cau[];
   const bo = (c: Cau[]) => c.map((x) => x.sql.replace(/^CHUP .*/, "CHUP")); // mốc `at` lấy theo đồng hồ nên bỏ phần mốc khi so
   assert.deepEqual(bo(a.lo[0]!), bo(soan));
   const b = fakeDb([0, 0, 0, 0]);
-  assert.equal(await repo.confirmOrder(b.db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, undefined, undefined, KHONG, KHONG, KHONG), false);
+  assert.equal(await repo.confirmOrder(b.db, IN.id, IN.staffId, IN.today, IN.prev, IN.nguong, undefined, undefined, KHONG, KHONG, KHONG, KHONG), false);
 });

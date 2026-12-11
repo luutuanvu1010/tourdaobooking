@@ -97,8 +97,6 @@ const COLUMNS: ServiceColumns = { description: "Mô tả", quantity: "SL", unitP
 const SUBTOTAL_LABEL = "Cộng dịch vụ";
 /** Mẫu biên nhận cho đơn của đối tác (đặc tả 2026-11-06-bien-nhan-don-doi-tac §3). */
 export const MA_MAU_DOI_TAC = "Mẫu HD-02-DT";
-export const THUONG_HIEU = "Tour Đảo Nha Trang";
-export const KHAU_HIEU = "Trải nghiệm biển đảo tuyệt vời tại Khánh Hòa";
 
 // ---- định dạng chữ ----------------------------------------------------------------------------------------------------
 
@@ -190,9 +188,17 @@ function headerBlock(company: CompanyDto): HeaderBlock {
   };
 }
 
-/** Phần đầu mẫu HD-02-DT: không logo, không MST/địa chỉ/email; thương hiệu + khẩu hiệu + Hotline (thiếu Hotline thì bỏ dòng). */
-function headerDoiTac(company: CompanyDto): HeaderBlock {
-  return { kind: "header", logo: false, maMau: MA_MAU_DOI_TAC, companyName: THUONG_HIEU, lines: [KHAU_HIEU, labelled("Hotline", company.hotline) ?? ""].filter((l) => l !== "") };
+/**
+ * Phần đầu mẫu HD-02-DT: không logo, không MST/địa chỉ/email; thương hiệu + khẩu hiệu + Hotline (thiếu dòng nào thì bỏ dòng đó). ADR-0254 Đ3: thương hiệu, khẩu hiệu là
+ * «Dòng thương hiệu», «Khẩu hiệu» của điểm đến CỦA ĐƠN do máy chủ đặt vào biên nhận (ô trống đã được máy chủ điền của điểm đến mặc định); vẫn trống (hoặc máy chủ cũ
+ * không gửi) thì thương hiệu về tên công ty, khẩu hiệu bỏ dòng — không in dòng trống.
+ */
+function headerDoiTac(company: CompanyDto, receipt: ReceiptDto): HeaderBlock {
+  const thuongHieu = clean(receipt.thuongHieu);
+  return {
+    kind: "header", logo: false, maMau: MA_MAU_DOI_TAC, companyName: thuongHieu !== "" ? thuongHieu : clean(company.name),
+    lines: [clean(receipt.khauHieu), labelled("Hotline", company.hotline) ?? ""].filter((l) => l !== ""),
+  };
 }
 
 function titleBlock(order: ReceiptDto, handler: HandlerInput): TitleBlock {
@@ -412,7 +418,7 @@ export function buildConfirmation(receipt: ReceiptDto, handlerName: HandlerInput
   const order = receipt;
   const company = receipt.company;
   const doiTac = receipt.mau === "doi_tac";
-  const dau = doiTac ? headerDoiTac(company) : headerBlock(company);
+  const dau = doiTac ? headerDoiTac(company, receipt) : headerBlock(company);
   // Đơn huỷ: thân = thông báo huỷ của mẫu nội bộ cho cả hai mẫu; chỉ phần đầu khác.
   const thanNoiBo = !doiTac || order.status.khoa === "cancelled";
   const nhieuDiemDon = diemDon(order).length >= 2;

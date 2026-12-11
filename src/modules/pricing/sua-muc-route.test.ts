@@ -56,7 +56,8 @@ const dongGan = (w: W, id: string): any => w.q("SELECT * FROM prc_role_tier WHER
 const dongRieng = (w: W, id: string): any => w.q("SELECT * FROM prc_party_tier WHERE id = ?", id)[0];
 /** Mọi bất biến R-PRC-* (kể cả R-PRC-7) trên CSDL thử phải 0. */
 function batBienSach(w: W): void {
-  for (const c of CHECKS.filter((x) => x.code.startsWith("R-PRC-"))) assert.equal(demViPham(c, w.q(c.sql)), 0, `${c.code} phải 0`);
+  // R-PRC-MM1 (ADR-0250 Đ1, cảnh báo «loại Khách lẻ chưa có cấp / mức mọi dịch vụ») là việc cấu hình sau phát hành, không liên quan bài sửa mức — khung không gieo cấp đó.
+  for (const c of CHECKS.filter((x) => x.code.startsWith("R-PRC-") && x.code !== "R-PRC-MM1")) assert.equal(demViPham(c, w.q(c.sql)), 0, `${c.code} phải 0`);
 }
 async function themLoai(w: W, ten: string): Promise<string> {
   const loai = (await ok(w.call("POST", "/api/pricing/loai-doi-tac", { as: KT, body: { ten } }), 201, `thêm loại ${ten}`)).json.loai.code as string;

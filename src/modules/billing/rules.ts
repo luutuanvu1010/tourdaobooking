@@ -17,12 +17,18 @@ import { cauChoDoiTacThanhToan } from "../../shared/tra-sau.ts";
 export type ReceiptKind = "CUSTOMER_PAYMENT" | "CUSTOMER_REFUND";
 export type CollectorRole = "COMPANY" | "STAFF" | "BOOKER" | "SUPPLIER" | "UNKNOWN";
 /** Loại dòng nợ (`bil_debt_kind`). Ba loại thương mại của phiếu «Đã giao» từ sổ đại lý đợt 2 (ADR-0079 điều 2, migration 0112). */
-export type DebtKind = "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION";
+/** ADR-0251 Q2: `PHI_DUA_DON` — khoản bên đặt nợ Công ty về phí đưa đón của đơn dấu 1; chỉ bốn lệnh của máy ghi (`billing/phi-don-so.ts`), không đường tay. */
+export type DebtKind = "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON";
 /**
  * Ba loại dòng THƯƠNG MẠI (sổ đại lý đợt 2, ADR-0079 điều 2). Chỉ thay đổi qua yêu cầu điều chỉnh có người thứ hai duyệt (ADR-0115): chờ «Đã giao» (Ruling R-P15) và
  * KHÔNG «Huỷ dòng sổ» riêng (`dao_dong` — BL-SDL2-DAO-DONG-TM, chủ chọn «Chặn» 19/10). MỘT nguồn cho cả `dieu-chinh.ts` lẫn `ghiDieuChinh`.
  */
 export const LOAI_DONG_THUONG_MAI: ReadonlySet<string> = new Set<DebtKind>(["HOA_HONG", "GIAM_GIA_BEN_DAT", "GIA_VON"]);
+/**
+ * ADR-0251 Q3.2: loại dòng KHÔNG phải tiền khách mà một bên đang giữ hộ — ba loại thương mại và phí đưa đón (khoản bên đặt nợ Công ty). Dùng ở số còn giữ của «Công nợ đại lý» và cổng
+ * mở vé (`congNoNhieuDon`, `tienDonVe`). Nơi kiểm trần KHOẢN NỘP (`kiemQuyetToan`, trigger `bil_debt_line_settlement_no_flip`) KHÔNG dùng tập này: phí là số bên đặt thật sự nợ.
+ */
+export const LOAI_DONG_NGOAI_GIU_HO: ReadonlySet<DebtKind> = new Set<DebtKind>(["HOA_HONG", "GIAM_GIA_BEN_DAT", "GIA_VON", "PHI_DUA_DON"]);
 export type MethodCode = "CASH" | "BANK_TRANSFER" | "OTHER";
 
 export const METHOD_CODES: readonly MethodCode[] = ["CASH", "BANK_TRANSFER", "OTHER"];
@@ -136,16 +142,18 @@ export function soDuCap(lines: readonly Pick<LineRow, "debtorPartyId" | "credito
  */
 export function soKhaiChuaNop(
   khoan: readonly { collectorPartyId: string | null; soTien: number }[],
-  lines: readonly Pick<LineRow, "debtorPartyId" | "creditorPartyId" | "amount">[],
+  lines: readonly Pick<LineRow, "kind" | "debtorPartyId" | "creditorPartyId" | "amount">[],
   congTyId: string,
 ): number {
+  // ADR-0251 Q3.2: nợ phí đưa đón không phải tiền khách mà người đó đang cầm — bỏ RIÊNG loại này, hoa hồng vẫn cấn trừ như trên.
+  const dong = lines.filter((l) => l.kind !== "PHI_DUA_DON");
   const theoNguoi = new Map<string, number>();
   let so = 0;
   for (const k of khoan) {
     if (k.collectorPartyId === null) so += k.soTien; // sổ không nói ai cầm: coi như chưa nộp
     else theoNguoi.set(k.collectorPartyId, (theoNguoi.get(k.collectorPartyId) ?? 0) + k.soTien);
   }
-  for (const [nguoi, khai] of theoNguoi) so += Math.min(khai, Math.max(0, soDuCap(lines, nguoi, congTyId)));
+  for (const [nguoi, khai] of theoNguoi) so += Math.min(khai, Math.max(0, soDuCap(dong, nguoi, congTyId)));
   return so;
 }
 
@@ -170,10 +178,10 @@ export function soChuaVeCongTy(i: {
   const choXacNhan = thu.filter((r) => cho.has(r.id)).reduce((s, r) => s + r.amount, 0);
   const daoDong = new Set(i.lines.flatMap((l) => (l.reversesLineId ? [l.reversesLineId] : [])));
   // Nợ của từng người mà một khoản đang chờ xác nhận đã chiếm: không để nó tính thêm lần nữa ở phần «đang giữ».
-  const linesDaTru: Pick<LineRow, "debtorPartyId" | "creditorPartyId" | "amount">[] = [...i.lines];
+  const linesDaTru: Pick<LineRow, "kind" | "debtorPartyId" | "creditorPartyId" | "amount">[] = [...i.lines];
   for (const l of i.lines) {
     if (l.kind === "HELD" && l.reversesLineId === null && !daoDong.has(l.id) && l.receiptId !== null && cho.has(l.receiptId) && l.creditorPartyId === i.congTyId) {
-      linesDaTru.push({ debtorPartyId: i.congTyId, creditorPartyId: l.debtorPartyId, amount: l.amount });
+      linesDaTru.push({ kind: "HELD", debtorPartyId: i.congTyId, creditorPartyId: l.debtorPartyId, amount: l.amount });
     }
   }
   // Một danh sách khoản, không trùng, mỗi khoản gắn với NGƯỜI ĐANG CẦM tiền: người nợ của dòng giữ hộ gốc chưa đảo (khoản «Công ty thu» tiền mặt do ai ghi thì người đó cầm, dù người thu là Công ty),
@@ -1088,4 +1096,49 @@ export function thuHoTienMat(i: { receipts: readonly (ReceiptRow & { method: str
     .filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.method === "CASH" && (r.collectorRole === "COMPANY" || r.collectorRole === "STAFF") && !i.choXacNhan.has(r.id)
       && (r.collectorPartyId === null || r.collectorPartyId !== i.bookerPartyId))
     .reduce((s, r) => s + r.amount, 0));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// ADR-0251 Q2: dòng «Phí đưa đón» (PHI_DUA_DON) — luật thuần của `phi-don-so.ts` (bên đặt nợ Công ty phí đưa đón của đơn dấu 1).
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+type DongPhi = Pick<LineRow, "kind" | "debtorPartyId" | "creditorPartyId" | "amount">;
+
+/** Tổng ròng dòng PHI_DUA_DON của `partyId` với Công ty ở đơn: (bên đặt → Công ty) − (Công ty → bên đặt). */
+export function phiTrenSo(lines: readonly DongPhi[], partyId: string, congTyId: string): number {
+  return soDuCap(lines.filter((l) => l.kind === "PHI_DUA_DON"), partyId, congTyId);
+}
+
+/**
+ * Luật thuần: các dòng phải ghi để mỗi hồ sơ có dòng phí với Công ty về đúng đích — `benDat` ⇒ `phiMoi`, mọi hồ sơ khác ⇒ 0. Thứ tự cố định: hồ sơ cũ (theo thứ tự xuất hiện trên sổ)
+ * rồi bên đặt. Không dòng 0, không dòng âm.
+ */
+export function dongPhiCanGhi(lines: readonly DongPhi[], congTyId: string, benDat: string | null, phiMoi: number): { debtorPartyId: string; creditorPartyId: string; amount: number }[] {
+  const ben: string[] = [];
+  for (const l of lines) {
+    if (l.kind !== "PHI_DUA_DON") continue;
+    const p = l.debtorPartyId === congTyId ? l.creditorPartyId : l.creditorPartyId === congTyId ? l.debtorPartyId : null;
+    if (p !== null && !ben.includes(p)) ben.push(p);
+  }
+  if (benDat !== null && !ben.includes(benDat)) ben.push(benDat);
+  const out: { debtorPartyId: string; creditorPartyId: string; amount: number }[] = [];
+  for (const p of ben) {
+    const chenh = (p === benDat ? phiMoi : 0) - phiTrenSo(lines, p, congTyId);
+    if (chenh > 0) out.push({ debtorPartyId: p, creditorPartyId: congTyId, amount: chenh });
+    else if (chenh < 0) out.push({ debtorPartyId: congTyId, creditorPartyId: p, amount: -chenh });
+  }
+  return out;
+}
+
+/**
+ * ADR-0251 Q3.1: phần bên đặt đã nộp cho dòng phí — khoản nộp trừ vào tiền khách bên đặt đang giữ trước, phần dư mới trừ vào phí, không vượt phí trên sổ.
+ * `giuHo` = tổng dòng HELD ròng của bên đặt ở đơn (số khách đã trả bên đặt, TRƯỚC khi trừ khoản nộp); `daNop` = tổng dòng SETTLEMENT chiều nộp ròng.
+ */
+export function phiDaNop(i: { giuHo: number; daNop: number; phiTrenSo: number }): number {
+  return Math.min(Math.max(0, i.phiTrenSo), Math.max(0, i.daNop - i.giuHo));
+}
+
+/** «Công nợ đại lý» (ADR-0182 Đ1 mục 9; ADR-0251 Q3.1): Đã thu = tiền khách đã về Công ty + phần bên đặt đã nộp cho dòng phí; Đã thu không âm; Còn lại giữ dấu. */
+export function tinhConLai(i: { tong: number; daThuRong: number; dangDoiChieu: number; conGiu: number; phiDaNop: number }): { daThu: number; conLai: number } {
+  const daThu = Math.max(0, i.daThuRong - i.dangDoiChieu - i.conGiu) + i.phiDaNop;
+  return { daThu, conLai: i.tong - daThu };
 }

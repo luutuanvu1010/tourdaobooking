@@ -99,7 +99,8 @@ try {
   assert.equal((await tienDb(o7.id)).status, "draft");
   phai(await conVe({ doiPhi: [{ legId, ...DS(30_000) }] }), 200, "Còn vé kèm mức");
   assert.deepEqual(await dongPhiDb(o7.id), [{ fee_calc_source: "DOI_TAY", fee_zone_code: null, quantity: 2, unit_price: 30_000, line_total: 60_000 }]);
-  assert.deepEqual(await tienDb(o7.id), { status: "confirmed", subtotal: 260_000, total: 260_000, remaining_amount: 260_000 });
+  // ĐỔI CÓ CHỦ ĐÍCH (ADR-0251 Q1.2, bản 4): Đối tác đứng tên ⇒ phí 60.000 không vào tạm tính / tổng của khách (dòng phí vẫn ghi trên đơn và trên sổ).
+  assert.deepEqual(await tienDb(o7.id), { status: "confirmed", subtotal: 200_000, total: 200_000, remaining_amount: 200_000 });
   assert.equal(await soNhatKy(o7.id, "confirmed"), 1);
   const [nk] = await sqlRows(`SELECT detail FROM audit_log WHERE order_id = '${o7.id}' AND action = 'confirmed'`);
   assert.ok(String(nk.detail).includes("phí đưa đón chiều đi · ") && String(nk.detail).includes("chưa có → 30.000 ₫ × 2 (đổi số: Văn phòng đổi)"), nk.detail);

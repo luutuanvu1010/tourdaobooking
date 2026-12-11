@@ -6,7 +6,7 @@ import { addDays, vnToday } from "../../shared/vn-date";
 import { congNoNhieuDon } from "./cong-no-dai-ly";
 import { dauTraSauDichVu } from "./tra-sau-dich-vu-route";
 import {
-  benCoDonTraSau, benDuocHuong, donTraSauCuaCacBen, donTraSauTheoId, hanMucRowMoiBen, hanMucRowTai, phienBanCuaTap, phienBanHienTai,
+  benChoHauKiem, benCoDonTraSau, benDuocHuong, donTraSauCuaCacBen, donTraSauTheoId, hanMucRowMoiBen, hanMucRowTai, phienBanCuaTap, phienBanHienTai,
   type DonTraSauRow, type HanMucRow,
 } from "./tra-sau-repo";
 
@@ -101,9 +101,10 @@ export async function benCoLienQuanTraSau(db: D1Database, ngay: string = vnToday
  * Điều kiện «Trả sau theo dịch vụ» của MỘT đơn cho MỘT bên đặt (ADR-0230 Đ1 mục 2): bên đặt mang loại đối tác được hưởng VÀ `dieuKienTraSauDichVu` đạt với các dấu đang mở.
  * `null` = không đủ. Dòng dịch vụ do gốc lắp ráp dựng từ danh mục đã gộp (`dichVuXetTuDanhMuc`) — billing không import catalog.
  */
-export async function dieuKienDichVuCuaBen(db: D1Database, benDat: string, dichVu: readonly DichVuXetTraSau[]): Promise<{ gioTra: number; gioAnHan: number } | null> {
+export async function dieuKienDichVuCuaBen(db: D1Database, benDat: string, dichVu: readonly DichVuXetTraSau[], seLaDoiTac = false): Promise<{ gioTra: number; gioAnHan: number } | null> {
   if (dichVu.length === 0) return null;
-  const [huong, dau] = await Promise.all([benDuocHuong(db, benDat), dauTraSauDichVu(db)]);
+  // ADR-0250 B3-R13: `seLaDoiTac` — lô lưu đơn sắp mở loại «Khách lẻ» cho bên đặt (tạo hồ sơ / gắn thêm) ⇒ tính như bên đặt đã được hưởng.
+  const [huong, dau] = await Promise.all([seLaDoiTac ? Promise.resolve(true) : benDuocHuong(db, benDat), dauTraSauDichVu(db)]);
   return huong ? dieuKienTraSauDichVu(dichVu, dau) : null;
 }
 
@@ -112,21 +113,24 @@ export async function dieuKienDichVuCuaBen(db: D1Database, benDat: string, dichV
  * có hạn mức hiệu lực, không đơn quá hạn, nợ THEO HẠN MỨC + đơn này không vượt. Đọc PHIÊN BẢN TRƯỚC khi tính nợ (cả hai nhánh): mọi lệnh làm tăng nợ sau đó đều tăng phiên bản,
  * nên lô gác `cauGacPhienBan` của lệnh này sẽ hỏng nếu có ai chen vào. `boQuaDon` = đơn đang xét (khỏi tính nợ của chính nó hai lần — chỉ trừ khi đơn đó theo hạn mức).
  * `dichVu` vắng ⇒ chỉ xét hạn mức (đổi bên đặt, gộp hồ sơ). `coSo` ép loại (đơn đã chụp loại).
+ * ADR-0257 Đ5.2: dấu «chờ hậu kiểm» của BÊN ĐẶT (`i.benDat` — không phải người bấm) đọc cùng lượt, truyền vào `quyetTraSau` (tham số bắt buộc) ⇒ `cho_hau_kiem` ở mọi đường đi qua cổng
+ * này: lưu, xác nhận, sửa tăng, đổi bên đặt, gộp hồ sơ.
  */
 export async function kiemTraSau(
   db: D1Database,
-  i: { benDat: string; soTienDon: number; boQuaDon?: string; bayGio?: string; loai?: "sua_tang" | "doi_ben"; dichVu?: readonly DichVuXetTraSau[]; coSo?: CoSoTraSau },
+  i: { benDat: string; soTienDon: number; boQuaDon?: string; bayGio?: string; loai?: "sua_tang" | "doi_ben"; dichVu?: readonly DichVuXetTraSau[]; coSo?: CoSoTraSau; seLaDoiTac?: boolean },
 ): Promise<KetQuaKiemTraSau> {
   const bayGio = i.bayGio ?? bayGioMacDinh();
   const version = await phienBanHienTai(db, i.benDat);
-  const [hanMuc, no, dichVu] = await Promise.all([
+  const [hanMuc, no, dichVu, choHauKiem] = await Promise.all([
     hanMucHieuLuc(db, i.benDat, vnToday(new Date(bayGio))),
     noCuaBenDat(db, i.benDat, bayGio),
-    i.dichVu && i.coSo !== "LIMIT" ? dieuKienDichVuCuaBen(db, i.benDat, i.dichVu) : Promise.resolve(null),
+    i.dichVu && i.coSo !== "LIMIT" ? dieuKienDichVuCuaBen(db, i.benDat, i.dichVu, i.seLaDoiTac === true) : Promise.resolve(null),
+    benChoHauKiem(db, i.benDat),
   ]);
   const cuaDon = i.boQuaDon ? no.don.find((d) => d.orderId === i.boQuaDon && d.coSo === "LIMIT")?.no ?? 0 : 0;
   const kq = quyetTraSau({
-    laDoiTacHuong: dichVu !== null, dichVu, hanMuc, noHanMuc: no.tongHanMuc - cuaDon, soTienDon: i.soTienDon, coDonQuaHan: no.coDonQuaHan,
+    laDoiTacHuong: dichVu !== null, dichVu, hanMuc, noHanMuc: no.tongHanMuc - cuaDon, soTienDon: i.soTienDon, coDonQuaHan: no.coDonQuaHan, choHauKiem,
     ...(i.loai ? { loai: i.loai } : {}), ...(i.coSo ? { coSo: i.coSo } : {}),
   });
   return kq.ok ? { ...kq, version } : kq;

@@ -220,7 +220,9 @@ test("Trả sau: thiếu bên đặt 409; thân sai giá trị 400", async () =>
   const w = dung();
   assert.equal((await hanMuc(w, 10_000_000)).status, 201);
   const thieu = await lap(w, A, { term: "CREDIT", booker: null });
-  assert.deepEqual([thieu.status, thieu.json.error.code], [409, "tra_sau_thieu_ben_dat"]);
+  // ADR-0250 (bản 3): mọi đơn mới phải có bên đặt là đối tác ⇒ thân `bookerPartyId: null` bị luật chung chặn TRƯỚC cổng Trả sau (400 «Chọn đối tác cho đơn.», không còn 409
+  // tra_sau_thieu_ben_dat ở đường lập đơn).
+  assert.deepEqual([thieu.status, thieu.json.error.code, thieu.json.error.message], [400, "invalid_input", "Chọn đối tác cho đơn."]);
   const sai = await w.call("POST", "/api/orders", { as: A, body: coBen({ services: [svc("ZB1", inDays(3))], paymentTerm: "LATER" }) });
   assert.equal(sai.status, 400);
 });

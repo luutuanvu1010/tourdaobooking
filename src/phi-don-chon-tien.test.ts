@@ -78,11 +78,26 @@ test("SV-PC-11: chọn 15.000, 2 người lớn ⇒ 30.000; sửa số khách th
   assert.equal((await bienNhan(w, o.id)).total, 1_545_000, "biên nhận");
 });
 
-test("SV-PC-12: đại lý Trả sau, tour 600.000 × 2, hoa hồng 120.000, phí chọn 30.000 × 2 ⇒ khách trả 1.260.000, đại lý nợ 1.140.000, hoa hồng vẫn 120.000", async () => {
+/**
+ * B4-R11 (điều phối 9/12): SV-PC-12 (chủ xác nhận 16/11) là ca LUẬT CŨ — đơn đã xác nhận trước bản 4 (migration 0224 điền dấu 0). Đơn mới cùng tình huống theo ADR-0251 đi luật mới
+ * (tổng của khách không gồm phí, cùng tình huống SV-PD-25m). Gieo thẳng trạng thái của đơn xác nhận trước bản 4: dấu 0, tổng gồm phí, không dòng phí trên sổ. Không đổi đáp án sổ vàng.
+ */
+function veLuatCu(w: W, id: string): void {
+  const phi = Number(w.q("SELECT COALESCE(SUM(line_total), 0) AS n FROM order_item WHERE order_id = ? AND line_kind = 'TRANSFER_FEE'", id)[0].n);
+  for (const t of ["orders_transfer_fee_on_booker_guard", "orders_money_frozen", "bil_posting_no_delete", "bil_debt_line_no_delete"]) w.sqlite.exec(`DROP TRIGGER ${t}`);
+  w.sqlite.prepare("UPDATE orders SET transfer_fee_on_booker = 0, subtotal = subtotal + ?1, total = total + ?1, remaining_amount = remaining_amount + ?1 WHERE id = ?2").run(phi, id);
+  w.sqlite.prepare("DELETE FROM bil_debt_line WHERE order_id = ? AND kind_code = 'PHI_DUA_DON'").run(id);
+  w.sqlite.prepare("DELETE FROM bil_posting WHERE order_id = ? AND kind_code = 'PHI_DUA_DON'").run(id);
+}
+
+test("SV-PC-12 (luật cũ — B4-R11): đại lý Trả sau, tour 600.000 × 2, hoa hồng 120.000, phí chọn 30.000 × 2 ⇒ khách trả 1.260.000, đại lý nợ 1.140.000, hoa hồng vẫn 120.000", async () => {
   const w = await setup();
   await ok(w.call("POST", "/api/pricing/hoa-hong", { as: ACC, body: { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", tuNgay: "2026-01-01", kieu: "RATE", tyLeBp: 1000 } }), 201, "hoa hồng");
   assert.equal((await w.call("POST", "/api/tra-sau/han-muc", { as: SUP, body: { partyId: BEN_DT, hanMuc: 10_000_000, gioTra: 168, gioAnHan: 0, lyDo: "thử" } })).status, 201);
-  const o = await lapXacNhan(w, [svc({ adult: 2 }, [OUT(30_000)], "TOUR_600")], { extra: { bookerPartyId: BEN_DT, paymentTerm: "CREDIT" } });
+  const xn = await lapXacNhan(w, [svc({ adult: 2 }, [OUT(30_000)], "TOUR_600")], { extra: { bookerPartyId: BEN_DT, paymentTerm: "CREDIT" } });
+  veLuatCu(w, xn.id);
+  const o = (await ok(w.call("GET", `/api/orders/${xn.id}`, { as: SALES }), 200, "đọc đơn")).json.order;
+  assert.equal(o.phiBenDatTra, false, "đơn luật cũ");
   assert.equal(o.total, 1_260_000, "khách trả");
   assert.deepEqual(dongPhiDaLuu(w, o.id), [{ fee_calc_source: "DOI_TAY", quantity: 2, unit_price: 30_000, line_total: 60_000 }]);
   const g = (await app.giaDaiLyNhieuDon(w.env.DB, [o.id])).get(o.id);
@@ -111,17 +126,23 @@ test("SV-PC-13: Hòn Tằm 500.000 × 2, phí chọn 50.000 × 2 = 100.000, gi�
 
 test("SV-PC-13 (đường thật): giảm giá tối đa 1.000.000 = tiền dịch vụ, không gồm phí chọn 100.000; giảm quá thì máy chủ từ chối", async () => {
   const w = await setup();
-  const lap = (giam: number) => w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(50_000)])], discount: giam } });
+  // ADR-0250 (bản 3): giảm giá TỰ DO tới hết tiền dịch vụ chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác: giảm không vượt hoa hồng) ⇒ nháp lập với bên đặt tạm dựng đơn cũ
+  // (w.benDungDonCu — mức 100 %, trần hoa hồng không chặn), rồi xác nhận kiểu cũ (w.xacNhanKhachLeCu, Kế toán «Chụp bù»).
+  const lap = (giam: number) => w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(50_000)])], discount: giam, bookerPartyId: w.benDungDonCu() } });
   await ok(lap(1_000_001), 400, "giảm quá tiền dịch vụ");
   const id = (await ok(lap(1_000_000), 201, "giảm tối đa")).json.order.id;
-  await ok(w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } }), 200, "xác nhận");
+  await w.xacNhanKhachLeCu(id, ACC);
   const o = await don(w, id);
   assert.deepEqual([o.subtotal, o.giamGiaHieuLuc, o.total], [1_100_000, 1_000_000, 100_000]);
 });
 
 test("SV-PC-02: đổi phí về 0 («Miễn phí»), 2 người lớn ⇒ 0 đ; biên nhận khách lẻ gộp (không dòng phí) — bật «Hiện riêng» thì in dòng «Phí đưa đón — Miễn phí»; xác nhận được", async () => {
   const w = await setup();
-  const o = await lapXacNhan(w, [svc({ adult: 2 }, [OUT(0)])]);
+  // ADR-0250 (bản 3): biên nhận MẪU KHÁCH LẺ (gộp phí, công tắc «Hiện riêng») chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác in mẫu đối tác) ⇒ nháp qua route rồi xác nhận kiểu cũ
+  // (w.xacNhanKhachLeCu, Kế toán «Chụp bù»).
+  const nhap = (await ok(w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(0)])] } }), 201, "lập đơn")).json.order;
+  await w.xacNhanKhachLeCu(nhap.id, ACC);
+  const o = await don(w, nhap.id, SALES);
   assert.deepEqual(phiTrenDon(o), [{ direction: "OUT", quantity: 2, unitPrice: 0, lineTotal: 0 }]);
   assert.deepEqual(dongPhiDaLuu(w, o.id), [{ fee_calc_source: "DOI_TAY", quantity: 2, unit_price: 0, line_total: 0 }]);
   // mặc định (khách lẻ, công tắc tắt): gộp — tiền 0 nên giá không đổi, không dòng phí riêng

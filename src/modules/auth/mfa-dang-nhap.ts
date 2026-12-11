@@ -16,16 +16,7 @@ export async function lockedMfaStaffIds(db: D1Database, now = Date.now()): Promi
 }
 /** Câu (CHƯA chạy) xoá bộ đếm bước hai của tài khoản — gộp vào lô Quản trị tắt lớp hai, để bật lại ngay không bị 429 (kế hoạch Task 6). */
 export const clearMfaAttemptsStatement = (db: D1Database, staffId: string): D1PreparedStatement => attemptDeleteKeyStatement(db, mfaKey(staffId));
-/**
- * Nút "Mở khoá" của Quản trị (kế hoạch Task 6, nhóm (c) của người kiểm độc lập Task 3–4): gỡ CẢ khoá "sai PIN quá nhiều" (`phone:`) lẫn khoá "sai mã bước hai
- * quá nhiều" (`mfa:<id>`) trong MỘT lô. Phạm vi quyền của nút do route giữ — không đổi.
- */
-export async function unlockLogin(db: D1Database, phone: string, staffId: string): Promise<void> {
-  await db.batch(unlockLoginStatements(db, phone, staffId));
-}
-/** Hai câu (CHƯA chạy) của nút "Mở khoá" — để route gộp CÙNG LÔ với dòng nhật ký `login_unlocked` (vòng sửa 1 lát H-4, I-3). */
-export const unlockLoginStatements = (db: D1Database, phone: string, staffId: string): D1PreparedStatement[] =>
-  [attemptDeleteKeyStatement(db, phoneKey(phone)), clearMfaAttemptsStatement(db, staffId)];
+// Nút "Mở khoá", đặt lại PIN, đặt PIN bằng Face ID, đổi PIN: hàm dùng chung `unlockLoginStatements` ở ./index.ts (ADR-0259 Đ3 — gỡ CẢ khoá `phone:`, `email:` và `mfa:`).
 
 export const TRUSTED_COOKIE = "td_trusted";
 export const TRUSTED_TTL_SECONDS = 30 * 86_400;

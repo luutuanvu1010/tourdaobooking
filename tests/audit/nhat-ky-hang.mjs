@@ -38,6 +38,7 @@ export const PHU_TRACH = {
   "aut_mfa_factor.secret_enc": "src/hai-lop-email-khong-lo.test.ts",
   "aut_mfa_recovery_code.code_hash": "src/hai-lop-email-khong-lo.test.ts",
   "aut_mfa_email_code.code_hash": "src/hai-lop-email-khong-lo.test.ts",
+  "aut_login_email_code.code_hash": "src/modules/accounts/email-dang-nhap-route.test.ts", // ADR-0259 Task 4: route thật (ghi nhật ký «thêm»/«đổi»); hàm của auth: src/modules/auth/email-dang-nhap.test.ts
   "aut_trusted_device.token_hash": "src/hai-lop-email-khong-lo.test.ts",
   "pty_attachment.content_hash": "src/modules/parties/tep-route.test.ts",
   "pty_attachment.storage_key": "src/modules/parties/tep-route.test.ts",

@@ -29,16 +29,16 @@ test("câu chốt = khuôn + đúng biểu thức; câu đọc tài khoản và 
   assert.ok(sqlCua("quyen_xoa_chot_doi_cong_tac").includes(CHON_TAI_KHOAN_TU));
 });
 
-test("dấu vân chính sách ở SQL = dauVanChinhSach của TypeScript trên cả 8 tổ hợp công tắc (không dòng = tắt; dòng hiệu lực = mốc lớn nhất)", () => {
+test("dấu vân chính sách ở SQL = dauVanChinhSach của TypeScript trên cả 16 tổ hợp công tắc (ADR-0264 Đ3: bốn gốc) (không dòng = tắt; dòng hiệu lực = mốc lớn nhất)", () => {
   const w = world();
   const doc = (): string => (w.sqlite.prepare(`SELECT ${SQL_DAU_VAN_CHINH_SACH} AS dau`).get() as { dau: string }).dau;
-  assert.equal(doc(), "000", "bảng rỗng = mọi công tắc tắt");
+  assert.equal(doc(), "0000", "bảng rỗng = mọi công tắc tắt");
   let n = 0;
   const dat = (goc: string, bat: 0 | 1) => {
     const luc = `2026-12-04T00:00:${String(n++).padStart(2, "0")}.000Z`;
     w.sqlite.prepare("INSERT INTO stf_role_grant_policy (id, root_permission_code, granted_permission_code, enabled, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, ?, 'DATA_TRASH', ?, ?, ?, NULL, ?, NULL)").run(`p${n}`, goc, bat, luc, luc, luc);
   };
-  for (let mask = 0; mask < 8; mask++) {
+  for (let mask = 0; mask < 16; mask++) {
     const cs = Object.fromEntries(GOC_QUYEN_XOA_THU_TU.map((g, i) => [g, ((mask >> i) & 1) === 1])) as ChinhSachQuyenXoa;
     for (const g of GOC_QUYEN_XOA_THU_TU) dat(g, cs[g] ? 1 : 0);
     assert.equal(doc(), dauVanChinhSach(cs), `tổ hợp ${mask}`);

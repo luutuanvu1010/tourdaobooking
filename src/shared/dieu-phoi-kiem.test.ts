@@ -131,7 +131,7 @@ test("mốc lúc xếp (Q2 = (a)): TẠO trong mốc không cần phá lệ; S�
 
 // ---- kiemXep ------------------------------------------------------------------------------------------------------------------------------------------------
 const chang = (v: Partial<ChangVao> = {}): ChangVao => ({
-  legId: "leg-1", orderId: "don-1", orderCode: "ĐH-1024", chieu: "OUT", ngayDon: "2026-09-30", gioDon: "06:30", coNoiTra: true,
+  legId: "leg-1", orderId: "don-1", orderCode: "ĐH-1024", diemDen: "DD_AAAAAAAA", chieu: "OUT", ngayDon: "2026-09-30", gioDon: "06:30", coNoiTra: true,
   donDaXacNhan: true, donDaHuy: false, changMo: true, soNguoi: 4, nguoiCuaDon: ["p1", "p2", "p3", "p4"], datGap: false,
   khoaNoiDon: "L:noi-don-1", khoaNoiTra: "L:noi-tra-9", xeRieng: false, choToiThieu: null, mienDanhSach: false, ...v, // khoá so sánh nơi GIẢ (ADR-0050 VK1-B) — khớp placeKey của điểm d-1 / d-9
 });
@@ -139,11 +139,22 @@ const suat = (v: Partial<SuatVao>): SuatVao => ({
   id: "s-x", tripId: "cx-07", loai: "PASSENGER", legId: "leg-1", personKey: null, crewPartyId: null, boardStopId: "d-1", alightStopId: "d-9", trangThai: "WAITING", mo: true,
   moTuMs: Date.parse("2026-09-29T00:00:00.000Z"), ...v, // giờ ghi nhận mở suất GIẢ (ADR-0050 VK1-A vế 5)
 });
-const CX = { id: "cx-07", ma: "CX-3009-07", trangThai: "PLANNED" as const, batDauMs: BAT_DAU, batDauSomNhatMs: BAT_DAU, soCho: 15, tai: 0 };
+const CX = { id: "cx-07", ma: "CX-3009-07", trangThai: "PLANNED" as const, batDauMs: BAT_DAU, batDauSomNhatMs: BAT_DAU, soCho: 15, tai: 0, diemDen: "DD_AAAAAAAA" };
 const xep = (them: Parameters<typeof kiemXep>[0]["them"], v: Partial<Parameters<typeof kiemXep>[0]> = {}) => kiemXep({ chuyen: CX, them, changTrenChuyen: [], xeId: "xe-a", camKetPhaLeKhoa: null, chinhSach: CS, bayGioMs: HOM_TRUOC, ...v });
 
 test("kiemXep: xếp 4 người (2 có tên, 2 chưa tên) của chặng đã xác nhận vào xe 15 chỗ → đạt", () => {
   assert.deepEqual(xep([{ chang: chang(), soSuatMoi: 4, personKeys: ["p1", "p2"], suatMoCuaChang: [] }]), { ok: true, chan: [], canPhaLe: [], canhBao: [], camKet: { viPham: [], khoa: null, daPhaLe: false, coXeRieng: false, lyDo: [] } });
+});
+
+test("ADR-0253 Đ2.5 kiemXep: chặng của đơn khác điểm đến của chuyến → chặn DIEM_DEN_KHAC (văn phòng, câu «Chuyến này thuộc điểm đến khác.») ở cả ba lệnh; cùng điểm đến → đạt", () => {
+  for (const lenh of ["XEP", "DOI_DEN", "THEM_KHI_CHAY"] as const) {
+    const chuyen = lenh === "THEM_KHI_CHAY" ? { ...CX, trangThai: "RUNNING" as const } : CX;
+    const kq = xep([{ chang: chang({ diemDen: "DD_BBBBBBBB" }), soSuatMoi: 1, personKeys: [], suatMoCuaChang: [] }], { lenh, chuyen });
+    assert.deepEqual(ai(kq.chan), ["DIEM_DEN_KHAC:VAN_PHONG"], lenh);
+    assert.equal(kq.chan[0]!.loiNhan.startsWith("Chuyến này thuộc điểm đến khác."), true);
+    assert.equal(kq.ok, false);
+  }
+  assert.deepEqual(xep([{ chang: chang(), soSuatMoi: 1, personKeys: [], suatMoCuaChang: [] }]).chan, []);
 });
 
 test("TC-17 kiemXep LC-09: đơn đã huỷ, đơn nháp, chặng đã bỏ → chặn; I13 chặng chưa có giờ → chặn", () => {

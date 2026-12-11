@@ -34,7 +34,9 @@ const ALLOWED_EDGES: Record<string, readonly string[]> = {
   // staff). NỚI hàng rào đã duyệt (Điều 9.4) — đã duyệt 2026-09-28 (chủ trả lời 'duyệt luật T2b'), xem docs/superpowers/plans/2026-09-28-t2b-de-xuat-luat.md.
   auth: ["staff", "maintenance", "parties"],
   bangtin: [], // ADR-0022: lá, không import module nào — dữ liệu đơn (mã đơn, ai lập/phụ trách) do gốc lắp ráp đọc qua orders/dispatch rồi truyền vào, không phải bangtin tự đọc
-  catalog: ["audit"],
+  // + locations (ADR-0253 «Điều phụ», chủ cho phép 9/12/2026: «cho phép cạnh đọc catalog → locations»; NỚI hàng rào theo Điều 9.4): CHỈ tầng SQL — trigger
+  // ctl_group_destination_co_that_* và view v_ctl_service_destination, câu của nhom-repo.ts đọc view công bố v_loc_destination. Không import mã của locations.
+  catalog: ["audit", "locations"],
   // ADR-0024 điều 6 (6.2): GET /api/company đọc định danh Tour Đảo qua hàm công bố ownerCompany của parties; company_profile chỉ còn logo_url (6.3).
   // NỚI hàng rào đã duyệt (Điều 9.4) — đã duyệt 2026-09-28 (chủ trả lời 'duyệt luật T2b'), xem docs/superpowers/plans/2026-09-28-t2b-de-xuat-luat.md.
   company: ["parties"],
@@ -92,6 +94,7 @@ const ALLOWED_EDGES: Record<string, readonly string[]> = {
 const STRICT: readonly { module: string; file: string }[] = [
   { module: "auth", file: "modules/auth/repository.ts" },
   { module: "auth", file: "modules/auth/mfa-repo.ts" }, // ADR-0074 (migration 0101): SQL yếu tố hai lớp, mã dự phòng, máy tin — nghiêm từ ngày đầu (defineSql + EXPLAIN)
+  { module: "auth", file: "modules/auth/email-dang-nhap-repo.ts" }, // ADR-0259 (migration 0229): SQL mã email đăng nhập tự thêm ở trang «Tôi» — nghiêm từ ngày đầu (siết, không nới)
   { module: "anh-ban-giao", file: "modules/anh-ban-giao/repository.ts" }, // ADR-0232 (Ảnh bàn giao, migration 0192) — nghiêm từ ngày đầu
   { module: "billing", file: "modules/billing/repository.ts" }, // ADR-0024 điều 1: nghiêm từ ngày đầu (sổ tiền lượt 1 — NT-R2)
   { module: "billing", file: "modules/billing/coc-repo.ts" }, // ADR-0089 (cọc đơn huỷ, migration 0079) — SIẾT theo K-A-1 (kiểm toán 2026-10-12): SQL tiền này từng đứng ngoài bài EXPLAIN / ranh giới
@@ -116,7 +119,8 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "lan-gui", file: "modules/lan-gui/repository.ts" }, // ADR-0094 đ2: nghiêm từ ngày đầu
   { module: "locations", file: "modules/locations/repository.ts" },
   { module: "locations", file: "modules/locations/vung-repo.ts" },
-  { module: "locations", file: "modules/locations/thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của địa điểm, migration 0203) — nghiêm từ ngày đầu
+  { module: "locations", file: "modules/locations/thung-rac-repo.ts" },
+  { module: "locations", file: "modules/locations/diem-den-repo.ts" }, // ADR-0253 Đ1: danh sách Điểm đến (loc_destination, migration 0222) — nghiêm từ ngày đầu // ADR-0247 (dấu «đã xoá» của địa điểm, migration 0203) — nghiêm từ ngày đầu
   { module: "maintenance", file: "modules/maintenance/repository.ts" },
   { module: "parties", file: "modules/parties/repository.ts" },
   { module: "parties", file: "modules/parties/thung-rac-repo.ts" }, // ADR-0238 Phần 2 Task 3 (Thùng rác của hồ sơ, migration 0198) — nghiêm từ ngày đầu
@@ -279,7 +283,7 @@ const DOC_AUDIT_LOG_WONGUARD = {
 // ky_/ky-so (ADR-0080 D1, sổ đại lý đợt 1): khoá tháng. NỚI hàng rào đã duyệt (Điều 9.4) — chủ duyệt C12 2026-10-01, xem docs/superpowers/specs/2026-10-01-de-xuat-adr-so-tien-luot-2/de-xuat-luat.md.
 // VIEW_PREFIX thêm `ctl` (view công bố v_ctl_service_group của catalog) và `ky` (v_ky_closed_period của ky-so) — cùng khoản nới đã duyệt.
 const TABLE_PREFIX: Record<string, string> = { ctl_: "catalog", prc_: "pricing", pty_: "parties", loc_: "locations", stf_: "staff", fbk_: "feedback", dsp_: "dispatch", bil_: "billing", mnt_: "maintenance", aut_: "auth", ntf_: "thongbao", vc_: "van-chuyen", ord_: "orders", tl_: "tro-ly", gd_: "giao-dien", lg_: "lan-gui", ky_: "ky-so", vdt_: "ve-dien-tu", dk_: "dang-ky", abg_: "anh-ban-giao" };
-const VIEW_PREFIX: Record<string, string> = { prc: "pricing", pty: "parties", loc: "locations", stf: "staff", ord: "orders", dsp: "dispatch", bil: "billing", aud: "audit", vc: "van-chuyen", ctl: "catalog", ky: "ky-so" };
+const VIEW_PREFIX: Record<string, string> = { prc: "pricing", pty: "parties", loc: "locations", stf: "staff", ord: "orders", dsp: "dispatch", bil: "billing", aud: "audit", vc: "van-chuyen", ctl: "catalog", ky: "ky-so", dk: "dang-ky" }; // dk: ADR-0264 Đ2 — view công bố đầu tiên của dang-ky (v_dk_registration_trash), cùng tiền tố bảng dk_
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Đọc mã nguồn

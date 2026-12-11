@@ -68,10 +68,12 @@ test("có đúng một tệp migration loại đối tác; cột is_partner_labe
   assert.ok(cot, "thiếu cột is_partner_label");
   assert.equal(cot.notnull, 1);
   assert.equal(String(cot.dflt_value), "0");
-  assert.equal(one<{ c: number }>(db, "SELECT count(*) AS c FROM pty_role_type WHERE is_partner_label <> 0").c, 0, "mọi loại có sẵn mặc định không phải nhãn");
+  // ADR-0250 Đ1 (migration 0225): loại «Khách lẻ» LD_MUA_MOI là loại đối tác DUY NHẤT gieo sẵn — mọi loại khác mặc định không phải nhãn.
+  assert.equal(one<{ c: number }>(db, "SELECT count(*) AS c FROM pty_role_type WHERE is_partner_label <> 0 AND code <> 'LD_MUA_MOI'").c, 0, "mọi loại có sẵn mặc định không phải nhãn");
   assert.match(loi(() => run(db, "UPDATE pty_role_type SET is_partner_label = 2 WHERE code = 'CUSTOMER'")), /CHECK/);
   const vaiHuong = all<{ role_type_code: string }>(db, "SELECT role_type_code FROM prc_beneficiary_role ORDER BY 1").map((r) => r.role_type_code);
-  assert.deepEqual(vaiHuong, ["COLLABORATOR", "GUIDE_FREELANCE", "HOTEL_RECEPTION", "TAXI_DRIVER", "TRAVEL_AGENCY"]);
+  // ADR-0250 Đ1 (migration 0225): thêm «Khách lẻ» LD_MUA_MOI vào danh sách được hưởng.
+  assert.deepEqual(vaiHuong, ["COLLABORATOR", "GUIDE_FREELANCE", "HOTEL_RECEPTION", "LD_MUA_MOI", "TAXI_DRIVER", "TRAVEL_AGENCY"]);
 });
 
 test("hai view công bố: v_pty_role_type chỉ bốn cột; v_pty_party_partner_label chỉ hồ sơ đang mở vai nhãn", () => {
@@ -159,7 +161,7 @@ test("(d) prc_beneficiary_role: SALES_STAFF (INTERNAL) bị chặn; vai OTHER kh
   CHAN(loi(() => them("SUPPLIER")), "prc_beneficiary_kind");
   DUOC(loi(() => them("NHAN_A")));
   DUOC(loi(() => them("DRIVER_EXTERNAL")));
-  assert.equal(one<{ c: number }>(db, "SELECT count(*) AS c FROM prc_beneficiary_role").c, 7, "năm dòng gieo sẵn + hai dòng vừa thêm");
+  assert.equal(one<{ c: number }>(db, "SELECT count(*) AS c FROM prc_beneficiary_role").c, 8, "sáu dòng gieo sẵn (năm vai EXTERNAL + «Khách lẻ» của ADR-0250) + hai dòng vừa thêm");
 });
 
 test("(f) pty_role_type: loại đã có hồ sơ dùng thì không đổi cờ hay nhóm; loại chưa ai dùng đổi được; cờ bật chỉ cho nhóm OTHER", () => {

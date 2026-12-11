@@ -224,7 +224,7 @@ test("(2) Review Focus 4: hồ sơ phụ Q đã gộp vào P — giấy tờ Đ�
   xacMinh(d, "P", "ATTRIBUTE", null, "NGAY_SINH");
   xacMinh(d, "Q", "ATTRIBUTE", null, "NGAY_SINH");
   // lô gộp THẬT (gop-lo.ts): Q gộp vào P — dòng giấy tờ của Q bị huỷ (vẫn chứa số thật), liên hệ của Q đóng (vẫn chứa SĐT thật)
-  const RANH: NgoaiGop = { phuTrachDon: 0, laiChuyen: 0, toLaiChuyen: 0, chuXeChuyen: 0, soXe: 0, donLechTien: [] };
+  const RANH: NgoaiGop = { phuTrachDon: 0, laiChuyen: 0, toLaiChuyen: 0, chuXeChuyen: 0, soXe: 0, donLechTien: [], hauKiem: { a: "KHONG", b: "KHONG" }, donTienDoi: 0 };
   const hs = (id: string, x: Partial<HoSoGop> = {}): HoSoGop => ({
     id, kind: "PERSON", displayName: id, active: true, mergedIntoId: null, laCongTyChu: false, coTaiKhoan: false, coHoSoTroVao: false, nhanDoiTac: false, noiBo: false,
     lienHe: [], congViec: [], quanHe: [], giayTo: [], ...x,

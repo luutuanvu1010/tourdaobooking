@@ -1,7 +1,7 @@
 // «Chọn nhanh» nơi đưa đón + bỏ chặng khi nhóm tắt đưa đón (ADR-0118 Đ4, Đ5; kế hoạch N-17…N-19) — src/shared/chon-nhanh.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apChonNhanh, boChangKhiTatDuaDon, cauBoChangNhomTat, chonDonTheoNhom, diemChonNhanh, docChonNhanh, oChonNhanhCuaChang } from "./chon-nhanh.ts";
+import { apChonNhanh, boChangKhiTatDuaDon, cauBoChangNhomTat, chonDonTheoNhom, diemChonNhanh, docChonNhanh, oChonNhanhCuaChang, uuTienDiemDen } from "./chon-nhanh.ts";
 import { themChangDi, themChieuVe, type ChangNhap } from "./chang-form.ts";
 
 const d = (id: string, name: string, quickPickOrder: number | null, active = true) => ({ id, name, active, quickPickOrder });
@@ -103,4 +103,24 @@ test("Ruling R-M (ADR-0118 × ADR-0134): nhóm tắt đưa đón → «Không đ
   assert.equal(chonDonTheoNhom(true, null), null, "nhóm bật: chưa chọn vẫn là chưa chọn — không mặc định «Không đón» (ADR-0134 Đ7)");
   assert.equal(chonDonTheoNhom(true, "DON"), "DON");
   assert.equal(chonDonTheoNhom(true, "KHONG_DON"), "KHONG_DON");
+});
+
+test("ADR-0253 Đ2.6: diemChonNhanh nhận điểm đến ưu tiên — địa điểm cùng điểm đến lên trước, địa điểm khác VẪN có (không ẩn); trong mỗi phần giữ thứ tự số rồi tên; không truyền ⇒ y thứ tự cũ", () => {
+  const vao = [
+    { ...d("a", "Bến tàu Nha Trang", 1), diemDen: "DD_AAAAAAAA" },
+    { ...d("b", "Sân bay Phú Quốc", 2), diemDen: "DD_BBBBBBBB" },
+    { ...d("c", "Ga Nha Trang", 3), diemDen: "DD_AAAAAAAA" },
+    { ...d("e", "Cảng Phú Quốc", 4), diemDen: "DD_BBBBBBBB" },
+  ];
+  assert.deepEqual(diemChonNhanh(vao).map((x) => x.id), ["a", "b", "c", "e"], "không truyền: thứ tự cũ");
+  assert.deepEqual(diemChonNhanh(vao, "").map((x) => x.id), ["a", "b", "c", "e"], "rỗng: thứ tự cũ");
+  assert.deepEqual(diemChonNhanh(vao, "DD_BBBBBBBB").map((x) => x.id), ["b", "e", "a", "c"]);
+  assert.deepEqual(diemChonNhanh(vao, "DD_AAAAAAAA").map((x) => x.id), ["a", "c", "b", "e"]);
+});
+
+test("ADR-0253 Đ2.6: uuTienDiemDen — xếp phần tử cùng điểm đến lên trước, giữ thứ tự trong mỗi phần, không bỏ phần tử nào; không có mã ⇒ bản sao y nguyên", () => {
+  const vao = [{ id: "1", diemDen: "X" }, { id: "2", diemDen: "Y" }, { id: "3", diemDen: "X" }, { id: "4" }];
+  assert.deepEqual(uuTienDiemDen(vao, "Y").map((x) => x.id), ["2", "1", "3", "4"]);
+  assert.deepEqual(uuTienDiemDen(vao, "").map((x) => x.id), ["1", "2", "3", "4"]);
+  assert.deepEqual(vao.map((x) => x.id), ["1", "2", "3", "4"], "không đổi mảng đầu vào");
 });

@@ -660,9 +660,21 @@ test("ADR-0246 (m): bản chụp không chỉ ra bên đặt là người hưở
   const w = await dung();
   const KH = "pty-c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3";
   benKhongTaiKhoan(w, KH, "PERSON", "DRIVER_EXTERNAL");
-  const id = await donVanPhong(w, KH);
+  // ADR-0250 (bản 3): bên đặt là tài xế đối tác (không được hưởng) nay bị từ chối khi lập / xác nhận (409 ben_dat_khong_huong) — dựng «đơn kiểu cũ»: nháp qua route với
+  // bên đặt tạm `benDungDonCu`, `xacNhanKhachLeCu` (xác nhận bằng SQL), gắn bên đặt tài xế bằng SQL, rồi Kế toán «Chụp bù» qua route thật ⇒ bản chụp «bên đặt không được
+  // hưởng» như lúc xác nhận cũ.
+  const lap = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: w.benDungDonCu(), paymentTerm: "PREPAID", services: [svc("ZA1", inDays(3))] } });
+  assert.equal(lap.status, 201, lap.text);
+  const id = lap.json.order.id as string;
+  await w.xacNhanKhachLeCu(id);
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(KH, id);
+  const cb = await w.call("POST", `/api/orders/${id}/chup-bu`, { as: ACC, body: {} });
+  assert.ok(cb.status === 200 || cb.status === 201, cb.text);
   // Bên đặt nhận vai «Đại lý du lịch» SAU khi đơn xác nhận: đơn thành đơn đại lý (có phiếu) nhưng bản chụp ghi «bên đặt không được hưởng».
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, location_id, valid_from_date, created_at, updated_at) VALUES (?, ?, 'TRAVEL_AGENCY', NULL, '2026-01-01', ?, ?)").run(`r-${KH}-ta`, KH, AT0, AT0);
+  // ĐỔI CÓ CHỦ ĐÍCH 9/12/2026 (ADR-0250 Đ4): «đơn đại lý» nay đọc DẤU CHỤP lúc xác nhận (0 ở đây), gắn vai sau không còn biến đơn thành đơn đại lý. Dựng lại tình huống lệch
+  // (dấu 1 mà bản chụp hoa hồng không chỉ ra bên đặt — như đơn cũ điền dấu lúc áp 0225, hoặc «Đổi khách» qua lại) bằng câu đổi dấu 0 → 1 mà trigger 0225 cho phép.
+  w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 1 WHERE id = ?").run(id);
   const p = await phieuR(w, id, A);
   assert.equal(p.status, 200, p.text);
   assert.equal(p.json.phieu.nop.khachDaTra, 1_000_000);

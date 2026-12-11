@@ -23,6 +23,7 @@ const DIEU_PHOI = "điều phối chuyến, xe, tài xế, người phụ trách
 const SO_TIEN = "sổ tiền theo dòng / phiếu / đơn có sẵn — số tiền lấy từ bản chụp của đơn và dòng sổ (ADR-0165 Đ3), không nhận, không chọn cấu hình bán hàng";
 const TRA_SAU_CHUNG = "hạn mức Trả sau, mức tối đa, kênh thu, khoá kỳ — theo hồ sơ / kỳ, không nhận, không chọn cấu hình bán hàng (số gợi ý theo cấp chỉ được ĐỌC để điền sẵn — ADR-0172 Đ2)";
 const HO_SO = "hồ sơ, liên hệ, giấy tờ, quan hệ, tổ chức, phiếu tự khai / xoá dữ liệu cá nhân — không nhận mã vai trò / cấp; lô gộp chỉ chép vai đang mở (conMo) mà vai trò đã xoá không còn dòng mở (ruling 10)";
+const HAU_KIEM = "kết luận hậu kiểm tài khoản do máy mở (ADR-0257 Đ4.2): chỉ mã phiếu và mã lý do của danh sách đóng (không phải cấu hình có Thùng rác) — không nhận mã vai trò, cấp, dịch vụ hay cấu hình nào";
 const DANG_KY_VAN_PHONG = "bước xác minh / duyệt phiếu không nhận mã vai trò (kết luận, đạt, xem số, bổ sung, từ chối, trả về, gửi lại) — vai xin của phiếu đang chờ chặn Xoá vai trò (ld_phieu_dang_ky); bước duyệt chọn vai thì qua cổng";
 const DANG_KY_CUA_TOI = "phiếu của CHÍNH người đăng ký (cookie đăng ký): xin mã, xác nhận email, tệp, rút, đặt PIN — không nhận mã vai trò (vai lưu ở PUT /api/dang-ky/phieu, kiểm bằng loaiMoHienTai)";
 const DON_KHONG_TINH = "lệnh trên ĐƠN không chọn cấu hình (trạng thái, hành khách, gửi / rút, lý do huỷ, giao xong, đóng chặng) — mã dịch vụ / mức của dòng đơn là bản chụp, không tra lại danh mục / bảng mức";
@@ -182,6 +183,7 @@ export const MIEN_GHI_CAU_HINH = {
 export const CHUA_GAN_CONG_CAU_HINH = {};
 
 export const KHONG_CHAM_CAU_HINH = {
+  "POST /api/dang-ky/noi-dung-gioi-thieu": NOI_BO, // ADR-0262: chữ quảng cáo của trang /dang-ky (bảng dk_intro_content) — không nhận, không chọn mã cấu hình bán hàng nào
   "POST /api/locations/:id/khoi-phuc": XOA_VAN_HANH,
   "POST /api/locations/:id/xoa": XOA_VAN_HANH,
   "POST /api/parties/:id/documents/:did/khoi-phuc": XOA_VAN_HANH,
@@ -196,6 +198,10 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/dang-ky/phieu/rut": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/tep": DANG_KY_CUA_TOI,
   "POST /api/dang-ky/xac-nhan": DANG_KY_CUA_TOI,
+  "POST /api/dang-ky/phien/thoat": DANG_KY_CUA_TOI, // đăng xuất khỏi phiếu đăng ký: chỉ xoá cookie
+  "POST /api/dang-ky/hau-kiem/:id/bo-sung": HAU_KIEM, // ADR-0257 Đ4.2
+  "POST /api/dang-ky/hau-kiem/:id/dat": HAU_KIEM,
+  "POST /api/dang-ky/hau-kiem/:id/ngung": HAU_KIEM,
   "POST /api/dang-ky/phieu/:id/bo-sung": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/dat": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/gui-lai-loi-moi": DANG_KY_VAN_PHONG,
@@ -203,6 +209,9 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/dang-ky/phieu/:id/ket-luan": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/tra-ve-xac-minh": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/tu-choi": DANG_KY_VAN_PHONG,
+  "POST /api/dang-ky/phieu/:id/sua-thay": DANG_KY_VAN_PHONG, // ADR-0264 Đ1: sửa thay bản khai — không nhận mã vai trò / cấu hình bán hàng (vai không sửa thay được)
+  "POST /api/dang-ky/phieu/:id/xoa": DANG_KY_VAN_PHONG, // ADR-0264 Đ2: Xoá phiếu ở hàng chờ — không nhận mã vai trò / cấu hình bán hàng
+  "POST /api/dang-ky/phieu/:id/khoi-phuc": DANG_KY_VAN_PHONG, // ADR-0264 Đ2: Khôi phục phiếu — không nhận mã vai trò / cấu hình bán hàng
   "POST /api/dang-ky/phieu/:id/tu-choi-duyet": DANG_KY_VAN_PHONG,
   "POST /api/dang-ky/phieu/:id/xem-so": DANG_KY_VAN_PHONG,
   "POST /api/anh-ban-giao/anh/:anhId/an": DIEU_PHOI,
@@ -362,6 +371,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/feedback/admin/teams": NOI_BO,
   "POST /api/feedback/tep-cho-xoa/chay-lai": NOI_BO,
   "POST /api/location-zones": NOI_BO,
+  "POST /api/diem-den": NOI_BO, // ADR-0253 Đ1: điểm đến — không nhận, không chọn cấu hình bán hàng
   "POST /api/locations": NOI_BO,
   "POST /api/thong-bao": NOI_BO,
   "POST /api/thong-bao/:id/thu-hoi": NOI_BO,
@@ -375,6 +385,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "PUT /api/feedback/admin/teams/:id/members/:staffId": NOI_BO,
   "PUT /api/giao-dien": NOI_BO,
   "PUT /api/location-zones/:code": NOI_BO,
+  "PUT /api/diem-den/:ma": NOI_BO, // ADR-0253 Đ1
   "PUT /api/maintenance": NOI_BO,
   "PUT /api/maintenance/content": NOI_BO,
   "PUT /api/tro-ly/bo-nao": NOI_BO,
@@ -418,6 +429,8 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/account/dung-thu-vai": TAI_KHOAN,
   "POST /api/account/mfa/email/confirm": TAI_KHOAN,
   "POST /api/account/mfa/email/start": TAI_KHOAN,
+  "POST /api/account/email-dang-nhap/gui-ma": TAI_KHOAN, // ADR-0259
+  "POST /api/account/email-dang-nhap/xac-nhan": TAI_KHOAN, // ADR-0259
   "POST /api/account/mfa/recovery/regenerate": TAI_KHOAN,
   "POST /api/account/mfa/remove": TAI_KHOAN,
   "POST /api/account/mfa/totp/confirm": TAI_KHOAN,

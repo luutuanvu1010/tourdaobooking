@@ -1,7 +1,7 @@
 // Hình thức «Trả lúc check-in» (ADR-0230 Đ2): khách trả tiền mặt khi check-in, cho hướng dẫn viên hoặc nhân viên Tour Đảo tại nơi đón. Lưu ở bảng chỉ thêm `ord_checkin_payment`
 // (migration 0187 phần B); đơn vẫn `payment_term = 'PREPAID'`. Thuần, không I/O — dùng CHUNG máy chủ (cổng lưu đơn của `orders`, cổng người thu của `billing`) và giao diện
 // (form Tạo đơn, trang đơn, «Việc của tôi»). Lớp CSDL cùng luật: trigger `ord_checkin_payment_*`, `orders_checkin_payment_prepaid`, `bil_receipt_checkin_cash_only`.
-import type { HinhThucThanhToan } from "./tra-sau.ts";
+import { CAU_CHO_HAU_KIEM, type HinhThucThanhToan } from "./tra-sau.ts";
 
 /** Mã nội bộ (bảng tham chiếu, ADR-0167). */
 export const TRA_LUC_CHECKIN = "TRA_LUC_CHECKIN";
@@ -16,15 +16,28 @@ export const CAU_CHECKIN_CHI_THANH_TOAN_NGAY = "«Trả lúc check-in» chỉ d�
 export const CAU_CHECKIN_CONG_TAC_TAT = "Đơn này lập lúc khách của đối tác trả tiền cho đối tác, nên không chọn được «Trả lúc check-in».";
 export const CAU_CHECKIN_CHI_TIEN_MAT = "Đơn «Trả lúc check-in» chỉ nhận tiền mặt. Không nhận chuyển khoản hay mã QR cho đơn này.";
 
-export type KetQuaTraLucCheckin = { ok: true } | { ok: false; ma: "tra_luc_checkin_chi_thanh_toan_ngay" | "tra_luc_checkin_cong_tac_tat"; cau: string };
+export type KetQuaTraLucCheckin = { ok: true } | { ok: false; ma: "tra_luc_checkin_chi_thanh_toan_ngay" | "tra_luc_checkin_cong_tac_tat" | "cho_hau_kiem"; cau: string };
+
+/**
+ * ADR-0257 Đ5.3: «Trả lúc check-in» theo BÊN ĐẶT — bên đặt đang chờ Tour Đảo hậu kiểm (`choHauKiem`, đọc view công bố `v_pty_post_review_pending` theo `orders.booker_party_id`, không
+ * theo người bấm) ⇒ không chọn được, kể cả đơn văn phòng lập thay. MỘT luật cho lập, lưu nháp (qua `traLucCheckinHopLe`), mọi cửa xác nhận (`kiemCongXacNhan`, Gửi xác nhận) và đổi
+ * bên đặt. `choHauKiem` BẮT BUỘC; lời gọi JS thiếu cờ ⇒ chặn (phía an toàn). Câu của văn phòng; nơi gọi đổi sang câu đối tác bằng `cauChoHauKiem`.
+ */
+export function checkinTheoBenDat(i: { chon: boolean; choHauKiem: boolean }): KetQuaTraLucCheckin {
+  if (!i.chon || i.choHauKiem === false) return { ok: true };
+  return { ok: false, ma: "cho_hau_kiem", cau: CAU_CHO_HAU_KIEM };
+}
 
 /**
  * Cổng lưu đơn (lập mới, lưu nháp) của máy chủ. `congTyThuLucLap` = dấu «Khách của đối tác trả cho Công ty» chụp trên đơn (`company_collects_snapshot`): null = đơn văn phòng lập,
  * 1 = đơn tài khoản Đối tác lập lúc Bật, 0 = lúc Tắt. Đối tác CÓ Trả sau dùng được không ở đây: «Trả lúc check-in» là đơn Thanh toán ngay nên luật ADR-0224 (cổng `congTraSauKhiLuu`)
- * đã từ chối như mọi đơn Thanh toán ngay của đối tác đó (ADR-0230 Đ1 mục 5: «không đủ ⇒ như hôm nay cộng Trả lúc check-in»).
+ * đã từ chối như mọi đơn Thanh toán ngay của đối tác đó (ADR-0230 Đ1 mục 5: «không đủ ⇒ như hôm nay cộng Trả lúc check-in»). ADR-0257 Đ5.3: `choHauKiem` của bên đặt SẼ lưu xét
+ * TRƯỚC hai luật trên (`checkinTheoBenDat`).
  */
-export function traLucCheckinHopLe(i: { chon: boolean; hinhThuc: HinhThucThanhToan; congTyThuLucLap: 0 | 1 | null }): KetQuaTraLucCheckin {
+export function traLucCheckinHopLe(i: { chon: boolean; hinhThuc: HinhThucThanhToan; congTyThuLucLap: 0 | 1 | null; choHauKiem: boolean }): KetQuaTraLucCheckin {
   if (!i.chon) return { ok: true };
+  const benDat = checkinTheoBenDat(i);
+  if (!benDat.ok) return benDat;
   if (i.hinhThuc !== "PREPAID") return { ok: false, ma: "tra_luc_checkin_chi_thanh_toan_ngay", cau: CAU_CHECKIN_CHI_THANH_TOAN_NGAY };
   if (i.congTyThuLucLap === 0) return { ok: false, ma: "tra_luc_checkin_cong_tac_tat", cau: CAU_CHECKIN_CONG_TAC_TAT };
   return { ok: true };
@@ -32,9 +45,11 @@ export function traLucCheckinHopLe(i: { chon: boolean; hinhThuc: HinhThucThanhTo
 
 /**
  * Form Tạo đơn: có hiện lựa chọn «Trả lúc check-in» không. Văn phòng: luôn. Đối tác (`laDoiTacTraSau`): công tắc hiện hành Bật (`congTyThu` từ `con-duoc-dung`; null = chưa biết ⇒
- * không hiện) VÀ luật ADR-0224 (`hinhThucDuocNhan`) còn nhận «Thanh toán ngay» — cùng điều kiện máy chủ áp ở `traLucCheckinHopLe` + `congTraSauKhiLuu`.
+ * không hiện) VÀ luật ADR-0224 (`hinhThucDuocNhan`) còn nhận «Thanh toán ngay» — cùng điều kiện máy chủ áp ở `traLucCheckinHopLe` + `congTraSauKhiLuu`. ADR-0257 Đ5.3: bên đặt
+ * chờ hậu kiểm (`choHauKiem` của `con-duoc-dung`) ⇒ không hiện, cả văn phòng lẫn đối tác — cùng dữ kiện máy chủ dùng.
  */
-export function traLucCheckinDuocChon(i: { laDoiTac: boolean; congTyThu: boolean | null; chonDuoc: readonly HinhThucThanhToan[] }): boolean {
+export function traLucCheckinDuocChon(i: { laDoiTac: boolean; congTyThu: boolean | null; chonDuoc: readonly HinhThucThanhToan[]; choHauKiem: boolean }): boolean {
+  if (i.choHauKiem === true) return false; // màn gợi ý: `=== true` (bản giao diện lệch bản máy chủ không ẩn lựa chọn của mọi người); máy chủ chặn thật ở `checkinTheoBenDat`
   if (!i.laDoiTac) return true;
   return i.congTyThu === true && i.chonDuoc.includes("PREPAID");
 }

@@ -5,13 +5,12 @@
 import { defineSql } from "../../shared/sql-registry.ts";
 import { cauDemVuongMau, gacTuDem } from "../../shared/thung-rac-ho-so.ts";
 import { capCuaHoSoNgay, chuKyDieuKien, tinhPhiDonThuan, type ChangDauVao, type KetQuaPhiDonDon, type CapCuaHoSo, type DieuKienPhiDon, type KhoaPhiDon, type KieuPhiDon, type MucPhiDon } from "./phi-don-rules.ts";
-import { groupsOf, openRolesOf, partyTiersOf, roleTiersOn } from "./repository.ts";
+import { groupsOf, openRolesOf, partyTiersOf, roleTiersOn, vaiMoKemSeCo } from "./repository.ts";
 import { hieuLuc } from "./rules.ts";
 
 export interface DongMucPhiDon { muc: MucPhiDon; ghiChu: string | null; updatedAt: string }
 interface HangMuc { id: string; kind: KieuPhiDon; amount: number; valid_from_date: string; valid_to_date: string | null; note: string | null; updated_at: string; key_code: string | null; value: string | null }
 export interface DongQuyTac { id: string; kind: KieuPhiDon; valid_from_date: string; valid_to_date: string | null; updated_at: string }
-export interface DongBatDauAp { start_date: string | null; valid_from_at: string }
 
 // Dòng mức + điều kiện bằng MỘT câu LEFT JOIN: mọi dòng chưa hết hạn từ ngày ?1 (kể cả dòng chưa tới ngày — màn quản lý cần thấy).
 const MUC_TU = defineSql("pricing", "transfer_fee_rules_from",
@@ -30,11 +29,20 @@ const CAU_THEM_DIEU_KIEN = defineSql("pricing", "transfer_fee_condition_insert",
 // Đóng dòng: khoá lạc quan theo `updated_at` đã đọc; chỉ rút ngắn (trigger `close_only` là lưới CSDL).
 const MUC_DONG = defineSql("pricing", "transfer_fee_rule_close",
   `UPDATE prc_transfer_fee_rule SET valid_to_date = ?2, updated_at = ?3, updated_by = ?4 WHERE id = ?1 AND updated_at = ?5 AND (valid_to_date IS NULL OR valid_to_date > ?2)`);
-const AP_MOI_NHAT = defineSql("pricing", "transfer_fee_start_latest", `SELECT start_date, valid_from_at FROM prc_transfer_fee_start ORDER BY valid_from_at DESC LIMIT 1`);
-// Khoá lạc quan NẰM TRONG câu chèn (khuôn `entry_limit_insert`): `IS ?6` vì bảng ban đầu RỖNG (mốc đã đọc là NULL).
+// ADR-0254 Đ2.2: MỘT câu đọc cho luật tra «riêng rồi chung» — dòng mới nhất CỦA điểm đến ?1 (?1 NULL ⇒ không có dòng riêng), dòng mới nhất CHUNG (mã NULL hoặc rỗng),
+// và mốc mới nhất CẢ BẢNG (UNIQUE cả bảng ⇒ dòng mới đi sau mốc này). Giữ đúng hành vi trước bản này: KHÔNG lọc theo lúc hiệu lực (dòng mới nhất là hiện hành).
+const AP_THEO_DIEM_DEN = defineSql("pricing", "transfer_fee_start_by_destination",
+  `SELECT (SELECT max(valid_from_at) FROM prc_transfer_fee_start) AS moi_nhat_bang,
+     r.start_date AS r_ngay, r.use_common AS r_chung, r.valid_from_at AS r_luc, c.start_date AS c_ngay, c.valid_from_at AS c_luc
+   FROM (SELECT 1) x
+   LEFT JOIN (SELECT start_date, use_common, valid_from_at FROM prc_transfer_fee_start WHERE ?1 IS NOT NULL AND destination_code = ?1 ORDER BY valid_from_at DESC LIMIT 1) r ON 1
+   LEFT JOIN (SELECT start_date, valid_from_at FROM prc_transfer_fee_start WHERE COALESCE(destination_code, '') = '' ORDER BY valid_from_at DESC LIMIT 1) c ON 1`);
+// Khoá lạc quan NẰM TRONG câu chèn (khuôn `entry_limit_insert`): `IS ?6` vì phạm vi ban đầu RỖNG (mốc đã đọc là NULL). ADR-0254 Đ2.7: mốc so là dòng mới nhất CỦA ĐÚNG PHẠM VI
+// (?7 NULL ⇒ các dòng chung; có mã ⇒ các dòng của điểm đến đó) — hai phạm vi khác nhau không chặn nhau; UNIQUE `valid_from_at` cả bảng vẫn là lưới cuối (409).
 const AP_THEM = defineSql("pricing", "transfer_fee_start_insert",
-  `INSERT INTO prc_transfer_fee_start (id, start_date, valid_from_at, created_at, created_by, updated_at, updated_by)
-   SELECT ?1, ?2, ?3, ?4, ?5, ?4, ?5 WHERE (SELECT max(valid_from_at) FROM prc_transfer_fee_start) IS ?6`);
+  `INSERT INTO prc_transfer_fee_start (id, start_date, valid_from_at, created_at, created_by, updated_at, updated_by, destination_code, use_common)
+   SELECT ?1, ?2, ?3, ?4, ?5, ?4, ?5, ?7, ?8
+   WHERE (SELECT max(valid_from_at) FROM prc_transfer_fee_start WHERE (?7 IS NULL AND COALESCE(destination_code, '') = '') OR destination_code = ?7) IS ?6`);
 
 const KHOA_HOP_LE = new Set<string>(["ZONE", "DIRECTION", "SERVICE_GROUP", "EXCLUSIVE", "TIER", "SERVICE"]);
 
@@ -53,9 +61,36 @@ export async function docMucPhiDonTu(db: D1Database, ngay: string): Promise<Dong
   return [...ra.values()].filter((d) => d.muc.dieuKien.ZONE !== undefined);
 }
 export const quyTacTheoId = async (db: D1Database, id: string): Promise<DongQuyTac | null> => (await db.prepare(MUC_TIM).bind(id).first<DongQuyTac>()) ?? null;
-export const batDauApMoiNhat = async (db: D1Database): Promise<DongBatDauAp | null> => (await db.prepare(AP_MOI_NHAT).first<DongBatDauAp>()) ?? null;
-/** «Ngày bắt đầu áp» phí đưa đón đang hiệu lực (giờ Việt Nam, YYYY-MM-DD); null = tắt. Từ ADR-0214 đây là CÔNG TẮC duy nhất `orders` đọc của pricing cho phí trên đơn. Chỉ đọc. */
-export const ngayBatDauApPhiDon = async (db: D1Database): Promise<string | null> => (await batDauApMoiNhat(db))?.start_date ?? null;
+/** Ngày bắt đầu áp của một phạm vi (ADR-0254 Đ2). */
+export interface BatDauApPhamVi {
+  /** Ngày đang áp cho phạm vi (riêng rồi chung); null = tắt hoặc chưa có dòng nào. */
+  ngay: string | null;
+  /** Đang theo dòng RIÊNG của điểm đến (dòng riêng mới nhất không mang «dùng giá trị chung»). Phạm vi chung luôn false. */
+  rieng: boolean;
+  /** Mốc dòng mới nhất CỦA PHẠM VI (khoá chống ghi đè, Đ2.7); null = phạm vi chưa có dòng. */
+  tuLuc: string | null;
+  /** Ngày của dòng chung mới nhất (dòng «dùng giá trị chung» chép ngày này lúc ghi). */
+  ngayChung: string | null;
+  /** Mốc mới nhất CẢ BẢNG (dòng mới phải đi sau — UNIQUE cả bảng). */
+  moiNhatBang: string | null;
+}
+/**
+ * HÀM TRA DUY NHẤT của ngày bắt đầu thu phí đưa đón (ADR-0254 Đ2.2): `diemDen` = mã điểm đến (của ĐƠN, hoặc điểm đến màn cài đặt đang chọn) ⇒ dòng riêng mới nhất rồi dòng chung
+ * mới nhất; `null` ⇒ đúng dòng chung. Dòng riêng mang `use_common = 1` ⇒ theo chung (kể cả khi chung đổi sau đó). Không lọc theo lúc hiệu lực (như trước bản này). Chỉ đọc; mã điểm
+ * đến KHÔNG được kiểm ở đây (pricing không đọc locations — route kiểm bằng danh sách gốc lắp ráp tiêm; đơn mang mã đã có thật).
+ */
+export async function batDauApTheoPhamVi(db: D1Database, diemDen: string | null): Promise<BatDauApPhamVi> {
+  const r = await db.prepare(AP_THEO_DIEM_DEN).bind(diemDen).first<{ moi_nhat_bang: string | null; r_ngay: string | null; r_chung: number | null; r_luc: string | null; c_ngay: string | null; c_luc: string | null }>();
+  const coRieng = r?.r_luc != null;
+  const rieng = coRieng && r!.r_chung !== 1;
+  const ngayChung = r?.c_luc != null ? r.c_ngay : null;
+  return { ngay: rieng ? r!.r_ngay : ngayChung, rieng, tuLuc: diemDen === null ? (r?.c_luc ?? null) : (r?.r_luc ?? null), ngayChung, moiNhatBang: r?.moi_nhat_bang ?? null };
+}
+/**
+ * «Ngày bắt đầu áp» phí đưa đón đang áp cho điểm đến `diemDen` (giờ Việt Nam, YYYY-MM-DD); null = tắt. Từ ADR-0214 đây là CÔNG TẮC duy nhất `orders` đọc của pricing cho phí trên
+ * đơn; ADR-0254 Đ2.2: điểm đến là tham số BẮT BUỘC (đơn truyền điểm đến của chính nó). Chỉ đọc.
+ */
+export const ngayBatDauApPhiDon = async (db: D1Database, diemDen: string | null): Promise<string | null> => (await batDauApTheoPhamVi(db, diemDen)).ngay;
 
 export interface ThemMucPhiDon { id: string; kind: KieuPhiDon; amount: number; validFrom: string; validTo: string | null; note: string | null; dieuKien: DieuKienPhiDon; at: string; by: string;
   /** Chỉ khi đổi mức (`thayCho`): dòng mới chỉ được chèn nếu dòng cũ SAU câu đóng đang ở `denNgay` với `updated_at` = `updatedAt` (mốc câu đóng vừa ghi, hoặc mốc đã đọc khi dòng đã đóng sẵn). Sai ⇒ không chèn gì (route trả 409 stale). */
@@ -70,13 +105,14 @@ export function cauThemMucPhiDon(db: D1Database, v: ThemMucPhiDon): D1PreparedSt
 }
 export const cauDongMucPhiDon = (db: D1Database, v: { id: string; denNgay: string; at: string; by: string; truocLuc: string }): D1PreparedStatement =>
   db.prepare(MUC_DONG).bind(v.id, v.denNgay, v.at, v.by, v.truocLuc);
-export const cauDatBatDauAp = (db: D1Database, v: { id: string; ngay: string | null; tuLuc: string; tuLucDaDoc: string | null; at: string; by: string }): D1PreparedStatement =>
-  db.prepare(AP_THEM).bind(v.id, v.ngay, v.tuLuc, v.at, v.by, v.tuLucDaDoc);
+/** `diemDen` null = dòng chung; `dungChung` = dòng «quay về giá trị chung» của điểm đến (CHECK cấm với dòng chung). `tuLucDaDoc` = mốc dòng mới nhất CỦA PHẠM VI đã đọc. */
+export const cauDatBatDauAp = (db: D1Database, v: { id: string; ngay: string | null; tuLuc: string; tuLucDaDoc: string | null; at: string; by: string; diemDen: string | null; dungChung: boolean }): D1PreparedStatement =>
+  db.prepare(AP_THEM).bind(v.id, v.ngay, v.tuLuc, v.at, v.by, v.tuLucDaDoc, v.diemDen, v.dungChung ? 1 : 0);
 
 /** Cấp của hồ sơ bên đặt tại ngày `ngay` (cùng nguồn với `docBangPhiDonChoDon`, không đọc bảng mức cũ) — dùng cho phí đưa đón tính từ giá gốc (ADR-0218 Đ1.4). `bookerPartyId` null ⇒ KHONG_CAP. */
-export async function capCuaBenDatNgay(db: D1Database, v: { bookerPartyId: string | null; ngay: string }): Promise<CapCuaHoSo> {
+export async function capCuaBenDatNgay(db: D1Database, v: { bookerPartyId: string | null; ngay: string; /** ADR-0250 B3-R13: loại lô lưu sắp mở */ vaiSeCo?: string | null }): Promise<CapCuaHoSo> {
   if (v.bookerPartyId === null) return { loai: "KHONG_CAP" };
-  const [vai, gan, ganRieng] = await Promise.all([openRolesOf(db, v.bookerPartyId), roleTiersOn(db, v.ngay), partyTiersOf(db, v.bookerPartyId)]);
+  const [vai, gan, ganRieng] = await Promise.all([vaiMoKemSeCo(db, v.bookerPartyId, v.vaiSeCo), roleTiersOn(db, v.ngay), partyTiersOf(db, v.bookerPartyId)]);
   return capCuaHoSoNgay({
     partyId: v.bookerPartyId, vai: vai.map((r) => r.role_type_code), ngay: v.ngay,
     gan: gan.map((r) => ({ roleTypeCode: r.role_type_code, tierCode: r.tier_code, validFrom: r.valid_from_date, validTo: r.valid_to_date })),
@@ -92,7 +128,7 @@ export interface BangPhiDonChoDon { batDauAp: string | null; muc: MucPhiDon[]; c
  */
 export async function docBangPhiDonChoDon(db: D1Database, v: { bookerPartyId: string | null; ngay: string }): Promise<BangPhiDonChoDon> {
   const [ap, dong, vai, gan, ganRieng] = await Promise.all([
-    batDauApMoiNhat(db), docMucPhiDonTu(db, v.ngay),
+    ngayBatDauApPhiDon(db, null), docMucPhiDonTu(db, v.ngay), // bảng cũ (chỉ bài đối chiếu còn gọi): ngày CHUNG
     v.bookerPartyId ? openRolesOf(db, v.bookerPartyId) : Promise.resolve([]), roleTiersOn(db, v.ngay), v.bookerPartyId ? partyTiersOf(db, v.bookerPartyId) : Promise.resolve([]),
   ]);
   const cap = capCuaHoSoNgay({
@@ -100,7 +136,7 @@ export async function docBangPhiDonChoDon(db: D1Database, v: { bookerPartyId: st
     gan: gan.map((r) => ({ roleTypeCode: r.role_type_code, tierCode: r.tier_code, validFrom: r.valid_from_date, validTo: r.valid_to_date })),
     ganRieng: ganRieng.map((r) => ({ partyId: r.party_id, tierCode: r.tier_code, validFrom: r.valid_from_date, validTo: r.valid_to_date })),
   });
-  return { batDauAp: ap?.start_date ?? null, muc: dong.map((d) => d.muc).filter((m) => hieuLuc(m, v.ngay)), cap };
+  return { batDauAp: ap, muc: dong.map((d) => d.muc).filter((m) => hieuLuc(m, v.ngay)), cap };
 }
 
 /** Phí đưa đón của MỘT đơn: đọc bảng + cấp bên đặt + nhóm dịch vụ, rồi gọi hàm thuần `tinhPhiDonThuan` (cùng hàm với «Thử tra»). Không ghi gì. */

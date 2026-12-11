@@ -110,12 +110,19 @@ export const TEP_DIEU_KHIEN = [
   "scripts/giao-dien/thoi-gian-khung.json",
   "scripts/audit-invariants.mjs",
   "scripts/audit-checks.mjs",
+  "scripts/audit-luot.mjs", // chia câu kiểm thành lượt gọi wrangler (audit-invariants.mjs nạp)
   "scripts/audit-thuong-mai.mjs",
   "scripts/cot-tien.mjs", // danh sách cột tiền: quyết định câu kiểm R-TIEN-1 soi những cột nào (audit-checks.mjs nạp)
   "src/claude-guard-thoi-gian.test.ts",
   "scripts/release-lib.mjs",
 ];
 /** Khoá của package.json quyết định cách kiểm: lệnh test / typecheck / e2e, phiên bản Node (engines), gói cài (devDependencies — đổi phiên bản tsc, wrangler). */
+/**
+ * ADR-0260: tệp điều khiển việc kiểm LỚN LÊN THEO TÍNH NĂNG (thêm câu kiểm dữ liệu, thêm kịch bản, điền giây đo). day-len vẫn so và LIỆT KÊ chúng, nhưng
+ * không đòi gõ lý do: dấu hiệu xấu của từng tệp đã có máy canh riêng (câu kiểm dữ liệu bị bỏ / đổi mức: `cauKiemGiam` ở release-lib.mjs; số kịch bản, số bài
+ * giảm: `soSanhSoLieu`; ba bảng giây chỉ quyết định chia phần, không bỏ được bài). Tập ĐÓNG, bài src/release-lib.test.ts khoá: thêm tệp vào đây là nới hàng rào.
+ */
+export const TEP_KIEM_CHI_LIET_KE = ["scripts/audit-checks.mjs", "tests/e2e/danh-sach.mjs", "tests/e2e/thoi-gian.json", "scripts/thoi-gian-test.json", "scripts/giao-dien/thoi-gian-khung.json"];
 export const KHOA_PACKAGE = ["scripts.test", "scripts.typecheck", "scripts.test:e2e", "engines", "devDependencies"];
 
 /** Mọi tệp kiểm (cùng glob của `node --test` trong scripts/chay-test.mjs), đường dẫn tương đối dấu "/", đã sắp. */

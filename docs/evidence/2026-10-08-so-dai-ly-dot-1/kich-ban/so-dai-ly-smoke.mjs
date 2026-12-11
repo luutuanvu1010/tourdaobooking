@@ -1,3 +1,4 @@
+// THAY BẰNG (9/12/2026): các bước «Đặt qua đối tác» / «Qua đối tác» thay bằng docs/evidence/2026-12-09-mot-loai-khach/kich-ban/mot-loai-khach-smoke.mjs (ADR-0250 lát B, 9/12/2026). Hồ sơ có ngày, không chạy lại.
 // Kịch bản Chrome — sổ đại lý đợt 1 (Task 13; đặc tả docs/superpowers/specs/2026-10-08-so-dai-ly-dot-1/README.md; kế hoạch Task 13 Step 4 + ghi chú điều phối §3).
 // Trang: /khoa-thang, /hoa-hong, /nguoi-ban, form lập đơn (ô «Đặt qua đối tác», dòng chỉ đọc «Bên đặt: …»), trang đơn (khối «Phần đối tác», bảng «Ghi mức tay», bảng «Đổi khách»).
 // Đây là rào DUY NHẤT cho mấy hành vi giao diện mà `npm test` không canh (người kiểm Task 10 M-1/M-2, Task 11 M1): Bán hàng không có ô thêm/đóng mức; Kế toán không tra được

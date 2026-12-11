@@ -13,11 +13,11 @@ import { vnToday } from "../../shared/vn-date";
  */
 export async function congLuatBan(
   db: D1Database,
-  v: { bookerPartyId: string | null; dong: readonly { catalogCode: string | null; name: string }[] },
+  v: { bookerPartyId: string | null; dong: readonly { catalogCode: string | null; name: string }[]; /** ADR-0250 B3-R13: loại lô lưu sắp mở cho bên đặt */ vaiSeCo?: string | null },
 ): Promise<Response | null> {
   const ma = v.dong.flatMap((d) => (d.catalogCode ? [d.catalogCode] : []));
   if (!v.bookerPartyId || ma.length === 0) return null;
-  const trung = await kiemLuatBan(db, { bookerPartyId: v.bookerPartyId, catalogCodes: ma, ngay: vnToday(new Date()) });
+  const trung = await kiemLuatBan(db, { bookerPartyId: v.bookerPartyId, catalogCodes: ma, ngay: vnToday(new Date()), vaiSeCo: v.vaiSeCo ?? null });
   if (trung.length === 0) return null;
   const biChan = new Set(trung.map((t) => t.catalogCode));
   const dau = v.dong.find((d) => d.catalogCode !== null && biChan.has(d.catalogCode))!;

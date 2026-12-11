@@ -7,10 +7,14 @@ import { byId } from "./dom";
 import { initShell, showError } from "./shell";
 import { dungChinhSachDangKy } from "./dang-ky-chinh-sach";
 import { dungHangChoDangKy } from "./dang-ky-hang-cho";
+import { dungNoiDungGioiThieu } from "./dang-ky-noi-dung";
 
 const staff = await initShell();
 if (!can(staff, "registration.queue.view")) showError(byId("error"), "Tài khoản này không xử lý phiếu đăng ký đối tác.");
 else {
-  if (can(staff, "registration.policy.write")) dungChinhSachDangKy(byId("dang-ky-cs"), staff);
+  if (can(staff, "registration.policy.write")) {
+    dungChinhSachDangKy(byId("dang-ky-cs"), staff);
+    dungNoiDungGioiThieu(byId("dang-ky-nd"), staff); // ADR-0262
+  }
   dungHangChoDangKy(byId("dang-ky-hc"), staff);
 }

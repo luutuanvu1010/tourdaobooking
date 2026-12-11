@@ -113,7 +113,7 @@ test("công tắc ẩn khách: form chỉ hỏi công tắc khi formGon, đặt 
   const css = docTho("public/app.css");
   assert.match(css, /\.buoc\[data-an-khach\]\s*>\s*:not\(\.khach-ngay\)\s*\{\s*display:\s*none;?\s*\}/, "CSS ẩn mọi phần tử con của khối Khách trừ .khach-ngay");
   const html = docTho("public/order-form.html");
-  const ngay = html.slice(html.indexOf('<div class="khach-ngay">'), html.indexOf('<p class="muted" id="use-partner-bao"'));
+  const ngay = html.slice(html.indexOf('<div class="khach-ngay">'), html.indexOf('<div id="don-cua-slot"'));
   assert.match(ngay, /id="orderDate"/, "Ngày khởi hành nằm trong .khach-ngay (không bị ẩn)");
   assert.doesNotMatch(ngay, /customerName|customerPhone|booker-slot/, "tên, SĐT, bên đặt nằm NGOÀI .khach-ngay (bị ẩn)");
   // Khung gốc đợt A (24/11/2026): tên khối và nút điền sẵn đứng trước dòng ngày (ẩn cùng phần khách); .khach-ngay là CON TRỰC TIẾP của khối nên luật :not(.khach-ngay) giữ nó lại.

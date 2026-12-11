@@ -68,13 +68,17 @@ function nhap(w: W, chu: string, booker: string | null, dv: [string | null, numb
 const dv = (id: string, i = 0) => `${id}-s${i}`;
 const xacNhan = (w: W, id: string, as = SALES) => w.xacNhanDon(id, as); // ADR-0136 Đ13.5: Đối tác «Gửi đơn», người khác /status
 /**
- * Đơn đã xác nhận (có bản chụp) của SALES. ADR-0185: đơn khách lẻ (không người hưởng) của tài khoản giữ quyền Đối tác (thuần hay lai) không xác nhận được nữa, chỉ còn là dữ liệu cũ
- * ⇒ Bán hàng xác nhận thay rồi trả người lập (`xacNhanDonCu`).
+ * Đơn đã xác nhận (có bản chụp) của SALES. ADR-0185: đơn khách lẻ (không người hưởng) của tài khoản giữ quyền Đối tác (thuần hay lai) không xác nhận được nữa, chỉ còn là dữ liệu cũ.
+ * ADR-0250: đơn khách lẻ (bên đặt trống) của BẤT KỲ ai cũng chỉ còn là dữ liệu cũ ⇒ dựng bằng `xacNhanKhachLeCu` (giữ người lập `chu`; Kế toán «Chụp bù» ⇒ bản chụp NONE như lúc
+ * xác nhận đơn cũ). Đơn có bên đặt xác nhận qua đường thật như cũ.
  */
 async function daXacNhan(w: W, booker: string | null, dvs: [string | null, number][], chu = SALES): Promise<string> {
   const id = nhap(w, chu, booker, dvs);
-  const giuDoiTac = w.q("SELECT 1 FROM stf_permission WHERE staff_id = ? AND permission_type_code = 'PARTNER' AND valid_to_at IS NULL", chu).length > 0;
-  const r = booker === null && giuDoiTac ? await w.xacNhanDonCu(id, chu, SALES) : await xacNhan(w, id, chu);
+  if (booker === null) {
+    await w.xacNhanKhachLeCu(id, KT);
+    return id;
+  }
+  const r = await xacNhan(w, id, chu);
   assert.equal(r.status, 200, r.text);
   return id;
 }
@@ -645,6 +649,22 @@ test("(6f) luật X3 ở đường ghi tay: dòng nhóm Thuê xe mà thân ghi n
   const congTy = await ghi(w, id, dv(id), KT, { lyDo: ly, nguoiBan: { partyId: congTyChu(w) } });
   assert.equal(congTy.status, 200, congTy.text);
   assert.equal((await ghi(w, id, dv(id), KT, tay15)).status, 200);
+});
+
+test("(6g) ADR-0253 Đ2.7: luật X3 ở đường ghi tay đọc DẤU nhóm thuê xe — nhóm mang dấu mã khác TXE ⇒ 409 như TXE; bỏ dấu ⇒ được", async () => {
+  const w = setup();
+  w.sqlite.prepare("INSERT INTO ctl_group (code, name, sort_order, active, is_vehicle_rental, created_at, updated_at) VALUES ('gXEMOI', 'Thuê xe nơi mới', 90, 1, 1, ?, ?)").run(AT, AT);
+  w.sqlite.exec(`INSERT INTO catalog_item (code, name, unit, price_adult, price_child, price_infant, in_sheet, first_seen_at, updated_at) VALUES ('XEM16', 'Xe 16 chỗ nơi mới', 'perPax', 1000000, 0, 0, 1, '2026-01-01', '2026-01-01')`);
+  w.sqlite.prepare("INSERT INTO ctl_service_group (id, service_code, group_code, seq, valid_from_at, created_at, updated_at) VALUES ('g-xem16', 'XEM16', 'gXEMOI', 1, ?, ?, ?)").run(AT, AT, AT);
+  const id = await daXacNhan(w, "pty-dla", [["XEM16", 1_000_000]]);
+  const truoc = bangChup(w, id).length;
+  const than = { lyDo: "mua lại xe theo hợp đồng", nguoiBan: { partyId: "pty-ncc", tyLeMuaBp: 8000 } };
+  const r = await ghi(w, id, dv(id), KT, than);
+  assert.equal(r.status, 409, r.text);
+  assert.equal(r.json.error.code, "prc_transfer_no_supplier");
+  assert.equal(bangChup(w, id).length, truoc);
+  w.sqlite.prepare("UPDATE ctl_group SET is_vehicle_rental = 0 WHERE code = 'gXEMOI'").run();
+  assert.equal((await ghi(w, id, dv(id), KT, than)).status, 200, "bỏ dấu ⇒ luật X3 thôi áp");
 });
 
 // ---- (7) hai người cùng ghi ----

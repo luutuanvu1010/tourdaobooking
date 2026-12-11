@@ -60,7 +60,7 @@ export const LICH_SU_DOI_TAC_AN = [
   "prc_supply_term_closed", "prc_partner_type_added", "prc_partner_type_off", "prc_partner_type_on", "prc_partner_type_renamed", "prc_partner_type_note", "prc_sales_block_added", "prc_sales_block_ended", "prc_rate_tier_added", "prc_rate_tier_off", "prc_rate_tier_on", "prc_rate_tier_renamed", "prc_rate_tier_note",
   "prc_role_tier_set", "prc_role_tier_closed", "prc_party_tier_set", "prc_party_tier_closed", "prc_signup_tier_set", "prc_commission_rule_voided", "prc_role_tier_voided", "prc_party_tier_voided", "prc_entry_limit_changed", "prc_transfer_fee_added", "prc_transfer_fee_ended", "prc_transfer_fee_start_set", "prc_transfer_fee_discount_set", "prc_transfer_fee_discount_ended", "prc_transfer_fee_program_created", "prc_transfer_fee_program_ended", "ledger_period_closed",
   // Không gắn đơn: tài khoản, hồ sơ
-  "staff_created", "staff_updated", "staff_suspended", "staff_reactivated", "staff_role_changed", "pin_reset", "pin_changed", "passkey_added", "passkey_removed",
+  "staff_created", "staff_updated", "staff_suspended", "staff_reactivated", "staff_role_changed", "pin_reset", "pin_changed", "login_email_set", "passkey_added", "passkey_removed",
   "pin_set_by_passkey", "login_unlocked", "staff_synced", "permission_changed", "account_roles_changed", "session_policy_changed", "role_grant_policy_changed", "session_revoked",
   "acting_role_set", "acting_role_cleared", "bottom_tabs_changed", "mfa_enabled", "mfa_removed", "mfa_recovery_regenerated", "mfa_reset", "mfa_grace_reopened", "mfa_exception_set",
   "party_created", "party_updated", "party_contact_changed", "party_role_added", "party_role_ended", "party_relationship_changed", "party_merged", "party_document_added",
@@ -83,7 +83,7 @@ export const LICH_SU_DOI_TAC_AN = [
   "trip_driver_refused", "trip_appt_called", "trip_appt_call_undone", "trip_cost_adjusted", "trip_cost_reversed", "trip_cost_snapshot", "trip_cost_agreed",
   "rental_rate_added", "rental_rate_closed", "route_saved", "vehicle_size_saved",
   // Địa điểm, danh mục, hệ thống, góp ý, thông báo
-  "location_created", "location_updated", "location_zone_created", "location_zone_updated", "maintenance_changed", "manual_service_policy_changed", "pickup_slot_policy_changed", "confirm_flag_changed", "confirm_policy_changed", "sales_policy_changed", "sales_invited", "sales_owner_claimed", "sales_owner_changed", "sales_invite_refused", "partner_customer_policy_changed", "pickup_time_policy_changed", "pickup_place_policy_changed", "partner_passenger_policy_changed", "pickup_time_optional_policy_changed", "partner_manifest_exempt_policy_changed", "pickup_deadline_policy_changed", "partner_deposit_field_policy_changed", "receipt_fee_display_changed", "ui_policy_changed", "order_confirm_requested", "order_confirm_withdrawn", "tro_ly_settings_changed", "giao_dien_changed", "client_outdated_body",
+  "location_created", "location_updated", "location_zone_created", "location_zone_updated", "destination_created", "destination_updated", "maintenance_changed", "manual_service_policy_changed", "pickup_slot_policy_changed", "confirm_flag_changed", "confirm_policy_changed", "sales_policy_changed", "sales_invited", "sales_owner_claimed", "sales_owner_changed", "sales_invite_refused", "partner_customer_policy_changed", "pickup_time_policy_changed", "pickup_place_policy_changed", "partner_passenger_policy_changed", "pickup_time_optional_policy_changed", "partner_manifest_exempt_policy_changed", "pickup_deadline_policy_changed", "partner_deposit_field_policy_changed", "receipt_fee_display_changed", "ui_policy_changed", "order_confirm_requested", "order_confirm_withdrawn", "tro_ly_settings_changed", "giao_dien_changed", "client_outdated_body",
   "catalog_synced", "catalog_overridden", "catalog_override_cleared", "catalog_hidden", "catalog_unhidden", "catalog_item_created", "catalog_item_updated", "catalog_source_migrated", "catalog_group_created", "catalog_group_updated",
   "catalog_group_assigned", "ticket_flag_changed", "ticket_source_changed", "ticket_source_group_changed", "ticket_support_phone_changed", "catalog_pause_added", "catalog_pause_ended", "catalog_seasonal_added", "catalog_seasonal_approved", "catalog_seasonal_ended", "catalog_seasonal_cap_set", "service_detail_changed", "catalog_groups_seeded", "catalog_service_transfer_set", "ctl_attribute_created", "ctl_attribute_updated", "ctl_attribute_value_created", "ctl_attribute_value_updated", "ctl_service_attribute_set", "ctl_group_attribute_set", "feedback_created", "feedback_replied", "feedback_status_changed", "feedback_assigned",
   "feedback_claimed", "feedback_team_changed", "feedback_priority_changed", "feedback_team_created", "feedback_team_updated", "feedback_team_member_changed", "notice_sent", "notice_revoked",
@@ -108,7 +108,8 @@ export const LICH_SU_DOI_TAC_AN = [
   // hiện trạng thái và lý do từ chối; trang Nhật ký (Toàn quyền) vẫn đọc được.
   "agent_remittance_recorded", "agent_remittance_confirmed", "agent_remittance_rejected", "agent_remittance_proof_viewed", "agent_remittance_proof_purged",
   "agent_remittance_recorded_for", // ADR-0246 Đ3: văn phòng ghi thay khoản nộp — cùng nhóm, ẩn khỏi lịch sử đơn như khoản nộp của đại lý
-  "registration_item_concluded", "registration_verified", "registration_supplement_requested", "registration_rejected", "registration_number_viewed", "registration_file_viewed", "registration_approval_rejected", "registration_invite_resent", "registration_returned_to_verification", "registration_notice_resent", "registration_activated", "registration_cleanup_run", "registration_policy_set", // ADR-0207 Đ6, Đ7, ADR-0208 Đ8: xác minh phiếu đăng ký — không thuộc đơn nào
+  "registration_item_concluded", "registration_verified", "registration_supplement_requested", "registration_rejected", "registration_number_viewed", "registration_file_viewed", "registration_approval_rejected", "registration_invite_resent", "registration_returned_to_verification", "registration_notice_resent", "registration_activated", "registration_cleanup_run", "registration_policy_set", "registration_intro_set", // ADR-0207 Đ6, Đ7, ADR-0208 Đ8: xác minh phiếu đăng ký — không thuộc đơn nào
+  "registration_post_review_passed", "registration_post_review_supplement", "registration_post_review_suspended", // ADR-0257 Đ4: hậu kiểm tài khoản do máy mở — không thuộc đơn nào
   "org_manager_assigned", "org_manager_transferred", "org_manager_removed", "org_transfer_requested", "org_member_removed", "org_member_left", "org_notice_resent", "org_invite_created", "org_invite_cancelled", "org_invite_accepted", // ADR-0213 Đ6, Đ7: quản trị tổ chức — không thuộc đơn nào
   // ADR-0213 Đ8 (Task 16): chế độ thành viên (không thuộc đơn) và ba bước nháp của thành viên qua người quản lý — loại dòng MỚI, mặc định ẩn khỏi lịch sử đơn cho tới khi chủ xếp loại;
   // người nhận thấy qua hộp thông báo (tin đích danh), trang Nhật ký (Toàn quyền) vẫn đọc được.
@@ -117,6 +118,8 @@ export const LICH_SU_DOI_TAC_AN = [
   "order_trashed", "order_restored",
   // ADR-0238 Phần 2 (Task 3): Xoá / Khôi phục tài khoản, hồ sơ — không gắn đơn; chỉ Toàn quyền đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
   "staff_trashed", "staff_restored", "party_trashed", "party_restored",
+  // ADR-0264 Đ2: Xoá / Khôi phục phiếu đăng ký — không gắn đơn; chỉ Quản trị hệ thống đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
+  "registration_trashed", "registration_restored", "registration_edited_by_office", // ADR-0264 Đ1: sửa thay bản khai — không gắn đơn
   // ADR-0238 Phần 3 (Task 2): Xoá / Khôi phục dịch vụ — cấu hình, không gắn đơn; chỉ Toàn quyền đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
   "service_trashed", "service_restored",
   // ADR-0238 Phần 3 (Task 3): Xoá / Khôi phục vai trò, cấp độ đại lý, mức hoa hồng — cấu hình, không gắn đơn; chỉ Toàn quyền đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
@@ -124,6 +127,8 @@ export const LICH_SU_DOI_TAC_AN = [
   // ADR-0247: Xoá / Khôi phục xe, giấy tờ xe, giấy tờ của hồ sơ (người, tổ chức), địa điểm — không gắn đơn; chỉ Quản trị hệ thống đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
   "vehicle_trashed", "vehicle_restored", "vehicle_document_trashed", "vehicle_document_restored", "party_document_trashed", "party_document_restored",
   "party_org_document_trashed", "party_org_document_restored", "location_trashed", "location_restored",
+  // ADR-0250 Đ2: mở loại «Khách lẻ» cho hồ sơ khi lập đơn — dòng của HỒ SƠ (không gắn đơn), không vào lịch sử đơn.
+  "party_partner_type_added_on_order",
 ] as const satisfies readonly AuditAction[];
 
 /** Hành động mới trong `AUDIT_ACTIONS` chưa có ở danh sách nào ⇒ kiểu này khác `never` và dòng ngay dưới không biên dịch (`npm run typecheck` đỏ). */

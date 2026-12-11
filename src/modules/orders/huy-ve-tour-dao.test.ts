@@ -118,7 +118,8 @@ test("tài khoản Đối tác: đơn chỉ có vé Tour Đảo đã mở vẫn 
   const rl = await w.call("POST", "/api/orders", { as: LAI, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZA1", inDays(3))] } });
   assert.equal(rl.status, 201, rl.text);
   const idl = rl.json.order.id as string;
-  assert.equal((await w.xacNhanDonCu(idl, LAI, A)).status, 200);
+  // ADR-0250: đơn khách lẻ (không bên đặt) đã xác nhận của tài khoản lai chỉ còn là dữ liệu cũ — không lối API nào xác nhận được nữa ⇒ dựng bằng `xacNhanKhachLeCu`.
+  await w.xacNhanKhachLeCu(idl);
   gieoVe(w, idl, "TOUR_DAO", true);
   const sua = await w.call("POST", `/api/orders/${idl}/money-edit`, { as: LAI, body: { lyDo: "BOT_NGUOI", services: [{ id: svcId(w, idl), pax: { adult: 1, child: 0, senior: 0, infant: 0 } }] } });
   assert.equal(sua.status, 409, sua.text);

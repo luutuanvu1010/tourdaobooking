@@ -64,6 +64,9 @@ export const vaiMoChoHoSoKhongTaiKhoan = (code: string): boolean => {
   return r !== undefined && r.group === "EXTERNAL" && r.defaults.includes("PARTNER");
 };
 
+/** ADR-0250 Đ1: mã cố định của loại đối tác «Khách lẻ» cho người mua mới (nhóm OTHER, cờ loại đối tác, gieo ở migration 0225). Không thuộc ROLE_CODES (không phải vai
+ * nội bộ / bên ngoài, không sinh quyền). Đổi tên được; không tắt, không vào Thùng rác, không mở đăng ký công khai. */
+export const LOAI_NGUOI_MUA_MOI = "LD_MUA_MOI";
 export const ROLE_GROUP_LABEL: Readonly<Record<RoleGroup, string>> = { INTERNAL: "Nội bộ", EXTERNAL: "Bên ngoài" };
 export const isRoleCode = (v: unknown): v is RoleCode => typeof v === "string" && (ROLE_CODES as readonly string[]).includes(v);
 
@@ -83,26 +86,30 @@ const QUAN_TRI_GAN_PROBLEM: RoleProblem = { forbidden: true, message: "Chỉ Qu�
  * (canManageAccount đọc danh sách đó — Quản trị sẽ mất quyền quản lý mọi tài khoản mang mã), không gộp vào QUAN_TRI_GRANTED (Quản trị gán được mã ở đó).
  */
 export const TOAN_QUYEN_GRANTED: readonly PermissionCode[] = ["DATA_TRASH"];
-/** ADR-0238 Đ2 (luật kéo theo): người giữ «Quyền xoá» phải giữ ít nhất một trong các quyền này. Bản chép ở `R-STF-XOA-1` (scripts/audit-checks.mjs) — bài canh đối chiếu. */
-export const GOC_CUA_QUYEN_XOA: readonly PermissionCode[] = ["ADMIN", "ACCOUNTING", "SALES_MANAGER"];
 /**
- * ADR-0240 Đ1–Đ2: «Quyền xoá» cấp THEO VAI TRÒ. Chính sách = với mỗi quyền gốc (Quản trị, Kế toán, Quản lý bán hàng) công tắc đang BẬT hay TẮT; dữ liệu ở bảng `stf_role_grant_policy`
+ * ADR-0238 Đ2 (luật kéo theo): người giữ «Quyền xoá» phải giữ ít nhất một trong các quyền này. Bản chép ở `R-STF-XOA-1` (scripts/audit-checks.mjs) — bài canh đối chiếu.
+ * ADR-0264 Đ3 thêm Nhân sự (`HR`) ở CUỐI — đảo có chủ ý câu «Nhân sự không nhận được mã xoá» của ADR-0238 Đ3.
+ */
+export const GOC_CUA_QUYEN_XOA: readonly PermissionCode[] = ["ADMIN", "ACCOUNTING", "SALES_MANAGER", "HR"];
+/**
+ * ADR-0240 Đ1–Đ2: «Quyền xoá» cấp THEO VAI TRÒ. Chính sách = với mỗi quyền gốc (Quản trị, Kế toán, Quản lý bán hàng, Nhân sự — ADR-0264 Đ3) công tắc đang BẬT hay TẮT; dữ liệu ở bảng `stf_role_grant_policy`
  * (module staff), một dòng hiệu lực mỗi quyền gốc, không có dòng = TẮT. Tham số BẮT BUỘC của `effectivePermissions`: quên truyền thì lỗi kiểu, không lặng lẽ tính như «mọi công tắc tắt».
  */
-export type GocQuyenXoa = "ADMIN" | "ACCOUNTING" | "SALES_MANAGER";
+export type GocQuyenXoa = "ADMIN" | "ACCOUNTING" | "SALES_MANAGER" | "HR";
 export type ChinhSachQuyenXoa = Readonly<Record<GocQuyenXoa, boolean>>;
 /** Mọi công tắc tắt = bản phát hành đầu (không ai đổi quyền). Dùng ở nơi chỉ có vai bên ngoài (không bao giờ nhận «Quyền xoá») và ở bài kiểm. */
-export const CHINH_SACH_QUYEN_XOA_TAT: ChinhSachQuyenXoa = { ADMIN: false, ACCOUNTING: false, SALES_MANAGER: false };
-/** Thứ tự cố định của ba quyền gốc trong dấu vân chính sách và trong bảng xem trước (cùng GOC_CUA_QUYEN_XOA). */
-export const GOC_QUYEN_XOA_THU_TU: readonly GocQuyenXoa[] = ["ADMIN", "ACCOUNTING", "SALES_MANAGER"];
-/** Dấu vân chính sách: chuỗi ba ký tự 0/1 theo GOC_QUYEN_XOA_THU_TU. Câu chốt của lô ghi so cột này (IS NOT) với cùng biểu thức đọc từ CSDL. */
+/** Thứ tự cố định của bốn quyền gốc trong dấu vân chính sách và trong bảng xem trước (cùng GOC_CUA_QUYEN_XOA; ADR-0264 Đ3: Nhân sự ở cuối). */
+export const GOC_QUYEN_XOA_THU_TU = GOC_CUA_QUYEN_XOA as readonly GocQuyenXoa[]; // MỘT mảng (ADR-0264 Đ3: bản chép thứ hai từng phải sửa cùng lúc; gói trang Đơn hàng có trần byte)
+/** Mọi công tắc tắt = bản phát hành đầu (không ai đổi quyền). Dựng từ GOC_QUYEN_XOA_THU_TU. */
+export const CHINH_SACH_QUYEN_XOA_TAT = Object.fromEntries(GOC_QUYEN_XOA_THU_TU.map((g) => [g, false])) as ChinhSachQuyenXoa;
+/** Dấu vân chính sách: chuỗi bốn ký tự 0/1 theo GOC_QUYEN_XOA_THU_TU. Câu chốt của lô ghi so cột này (IS NOT) với cùng biểu thức đọc từ CSDL. */
 export const dauVanChinhSach = (p: ChinhSachQuyenXoa): string => GOC_QUYEN_XOA_THU_TU.map((g) => (p[g] ? "1" : "0")).join("");
 export const CAU_QUYEN_XOA_CHI_TOAN_QUYEN = "Chỉ Quản trị hệ thống mới cấp hoặc gỡ Quyền xoá.";
-export const CAU_QUYEN_XOA_THIEU_GOC = "Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán hoặc Quản lý bán hàng. Nhờ Quản trị hệ thống gỡ Quyền xoá trước khi bỏ các quyền đó.";
+export const CAU_QUYEN_XOA_THIEU_GOC = "Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán, Quản lý bán hàng hoặc Nhân sự. Nhờ Quản trị hệ thống gỡ Quyền xoá trước khi bỏ các quyền đó.";
 const XOA_CHI_TOAN_QUYEN_PROBLEM: RoleProblem = { forbidden: true, message: CAU_QUYEN_XOA_CHI_TOAN_QUYEN };
 /**
  * ADR-0238 Đ2 (luật kéo theo, tiêu chí 2–3) — MỘT hàm thuần cho MỌI đường ghi quyền (gán vai, PUT …/permissions, tạo tài khoản): tập quyền SAU lần ghi giữ «Quyền xoá» mà
- * thiếu cả ba gốc ⇒ 400. Máy chủ TỪ CHỐI, không gỡ mã ngầm (gỡ ngầm = Quản trị gỡ được mã gián tiếp). Không có trigger: lưới dữ liệu là `R-STF-XOA-1`.
+ * thiếu cả bốn gốc ⇒ 400. Máy chủ TỪ CHỐI, không gỡ mã ngầm (gỡ ngầm = Quản trị gỡ được mã gián tiếp). Không có trigger: lưới dữ liệu là `R-STF-XOA-1`.
  */
 export function quyenXoaThieuGocProblem(perms: readonly PermissionCode[]): RoleProblem | null {
   return perms.some((p) => TOAN_QUYEN_GRANTED.includes(p)) && !perms.some((p) => GOC_CUA_QUYEN_XOA.includes(p)) ? { forbidden: false, message: CAU_QUYEN_XOA_THIEU_GOC } : null;

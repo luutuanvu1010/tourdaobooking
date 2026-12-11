@@ -13,7 +13,9 @@ const LECH_TIEN = `(o.subtotal < 0 OR o.discount < 0 OR o.total IS NOT o.subtota
 const DON_CUA_NGUOI_DAT = defineSql(
   "orders",
   "don_cua_nguoi_dat",
-  `SELECT o.order_code, o.status, o.delivered_at, ${LECH_TIEN} AS lech, NOT ${DIEU_KIEN_DON_CON_SONG("o")} AS da_xoa FROM orders o WHERE o.booker_party_id = ?1 ORDER BY o.order_code`,
+  `SELECT o.order_code, o.status, o.delivered_at, ${LECH_TIEN} AS lech, NOT ${DIEU_KIEN_DON_CON_SONG("o")} AS da_xoa,
+     (o.payment_term = 'CREDIT' OR (SELECT c.enabled FROM ord_checkin_payment c WHERE c.order_id = o.id ORDER BY c.valid_from_at DESC LIMIT 1) IS 1) AS tien
+   FROM orders o WHERE o.booker_party_id = ?1 ORDER BY o.order_code`,
 );
 // ?1 người đặt cũ (A), ?2 người đặt mới (B), ?3 mốc lô (ISO UTC). updated_at tăng NGHIÊM NGẶT (khuôn nextStamp của repository.ts): mốc lô nếu lớn hơn, không
 // thì mốc cũ + 1 mili-giây. Lính gác: A còn đang dùng (lô thua cuộc đua gộp — A đã bị lật — thì không chạm đơn nào), B là cá nhân đang dùng.
@@ -29,7 +31,7 @@ const DOI_NGUOI_DAT = defineSql(
 
 // Kiểu DonCuaNguoiDatTom khai MỘT lần ở src/shared/router.ts (shared không được import module).
 export async function donCuaNguoiDat(db: D1Database, partyId: string): Promise<DonCuaNguoiDatTom> {
-  const { results } = await db.prepare(DON_CUA_NGUOI_DAT).bind(partyId).all<{ order_code: string; status: string; delivered_at: string | null; lech: number; da_xoa: number }>();
+  const { results } = await db.prepare(DON_CUA_NGUOI_DAT).bind(partyId).all<{ order_code: string; status: string; delivered_at: string | null; lech: number; da_xoa: number; tien: number }>();
   const seDoi = results.filter((r) => r.status !== "cancelled" && r.delivered_at === null);
   const conSong = (r: { da_xoa: number }) => r.da_xoa !== 1;
   return {
@@ -42,6 +44,8 @@ export async function donCuaNguoiDat(db: D1Database, partyId: string): Promise<D
     // A4 (đợt sửa cuối 02/12; ADR-0238 Đ1): mã đơn ở Thùng rác không ra khỏi hàm — thay bằng «Đơn đã xoá»; việc chặn gộp giữ nguyên (đơn vẫn được đếm, vẫn đổi bên đặt khi gộp).
     lechTien: maHoacNhanDaXoa(seDoi.filter((r) => r.lech === 1 && r.status !== "draft").map((r) => ({ ma: r.order_code, daXoa: r.da_xoa === 1 }))),
     maDoi: maHoacNhanDaXoa(seDoi.filter((r) => r.status !== "draft").map((r) => ({ ma: r.order_code, daXoa: r.da_xoa === 1 }))),
+    // ADR-0257 Đ5.6: đơn ĐÃ XÁC NHẬN sẽ đổi người đặt mà là trả sau / «Trả lúc check-in» — cùng điều kiện trigger orders_cho_hau_kiem_upd (dòng check-in hiệu lực bật). Chỉ đếm.
+    tienDoi: seDoi.filter((r) => r.status !== "draft" && r.tien === 1).length,
   };
 }
 // ADR-0155 C3: đơn NHÁP đứng tên hồ sơ (kể cả nháp chờ xác nhận = nháp có yêu cầu xác nhận còn mở). Nháp là riêng tư (ADR-0135 Đ1, Đ2): mã đơn CHỈ trả cho đơn đang chờ

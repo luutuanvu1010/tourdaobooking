@@ -107,10 +107,18 @@ test("(b2) Còn vé do Quản trị bấm: người thu và người ghi vẫn l
   assert.doesNotMatch(String(nk[0].detail), /09\d{8}|Khách Thử/, "nhật ký không có tên, SĐT");
 });
 
-test("(b3) POST /status của tài khoản đã thôi giữ quyền Đối tác khi đơn còn nháp: đúng một khoản thu trên người lập; vai STAFF (nháp không bên đặt)", async () => {
+/** ADR-0250: nháp không bên đặt không còn xác nhận được ⇒ ca vai STAFF dựng bằng bên đặt là một đối tác được hưởng KHÁC người lập (hồ sơ của DT_HUONG). */
+const ganBenDatKhac = (w: any, id: string) => w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ? AND status = 'draft'").run(`pty-${DT_HUONG}`, id);
+
+test("(b3) POST /status của tài khoản đã thôi giữ quyền Đối tác khi đơn còn nháp: nháp không bên đặt ⇒ 409 don_chua_co_doi_tac, không dòng sổ (ADR-0250); bên đặt là đối tác khác ⇒ đúng một khoản thu trên người lập, vai STAFF", async () => {
   const w = dung();
   const o = await lapCoc(w, DT_CU, 250000);
   thoiDoiTac(w, DT_CU);
+  const chan = await w.call("POST", `/api/orders/${o.id}/status`, { as: DT_CU, body: { status: "confirmed" } });
+  assert.deepEqual([chan.status, chan.json?.error?.code], [409, "don_chua_co_doi_tac"], chan.text);
+  assert.equal(status(w, o.id), "draft");
+  assert.equal(soDongSo(w, o.id), 0, "bị chặn thì không dòng sổ nào");
+  ganBenDatKhac(w, o.id);
   const r = await w.call("POST", `/api/orders/${o.id}/status`, { as: DT_CU, body: { status: "confirmed" } });
   assert.equal(r.status, 200, r.text);
   dungMotKhoan(w, o.id, 250000, DT_CU, "STAFF");
@@ -132,14 +140,17 @@ test("(b5) «Đã giao» không bị khoản này chặn: khách trả đủ the
     const o = await lapCoc(w, nguoi, 600000, [svc("ZB1", inDays(0))]);
     assert.equal(o.total, 600000);
     // Ca STAFF đi đường của b3 (Đối tác chưa có vai trò không Gửi đơn được — ADR-0185); xacNhanDon chọn Gửi đơn hay /status theo quyền đang mở.
-    if (vai === "STAFF") thoiDoiTac(w, nguoi);
+    if (vai === "STAFF") {
+      thoiDoiTac(w, nguoi);
+      ganBenDatKhac(w, o.id); // ADR-0250: nháp không bên đặt không xác nhận được ⇒ bên đặt là đối tác được hưởng khác người lập ⇒ người lập vẫn vai STAFF
+    }
     const g = await w.xacNhanDon(o.id, nguoi);
     assert.equal(g.status, 200, g.text);
     dungMotKhoan(w, o.id, 600000, nguoi, vai);
     const don = (await w.call("GET", `/api/orders/${o.id}`, { as: nguoi })).json.order;
     assert.equal(don.declaredDeposit, 0, "sau xác nhận DTO không còn đọc cột");
-    // Bên đặt được hưởng chưa có mức ⇒ «Đã giao» bị giữ vì THIẾU MỨC (việc khác): Kế toán ghi mức tay để ca này đi đúng tới chỗ cần xem.
-    if (vai === "BOOKER") {
+    // Bên đặt được hưởng chưa có mức ⇒ «Đã giao» bị giữ vì THIẾU MỨC (việc khác): Kế toán ghi mức tay để ca này đi đúng tới chỗ cần xem (cả ca STAFF — bên đặt là đối tác khác).
+    {
       const m = await w.call("POST", `/api/orders/${o.id}/thuong-mai/${don.services[0].id}`, { as: ACC, body: { lyDo: "Khung thử ghi mức tay", hoaHong: { kieu: "RATE", tyLeBp: 1000 } } });
       assert.equal(m.status, 200, m.text);
     }

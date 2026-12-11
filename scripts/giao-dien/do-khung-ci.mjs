@@ -97,6 +97,8 @@ export const BANG_CI = [
   { khoa: "quet-ve", trang: "/quet-ve", bo: "SUPER_ADMIN" },
   { khoa: "thiet-lap", trang: "/thiet-lap", bo: "SUPER_ADMIN" },
   { khoa: "cai-dat-lap-don", trang: "/cai-dat-lap-don", bo: "SUPER_ADMIN" },
+  // ADR-0253 (9/12/2026): màn «Điểm đến» — chỉ Quản trị hệ thống. Giây ước ở thoi-gian-khung.json (như «cai-dat-lap-don»: trang Thiết lập nhẹ, một danh sách).
+  { khoa: "diem-den", trang: "/diem-den", bo: "SUPER_ADMIN" },
   // ADR-0238 Đ6 (1/12/2026): trang «Thùng rác» — chỉ Toàn quyền. Giây ước ở thoi-gian-khung.json (đo như «cai-dat-lap-don»: trang Thiết lập nhẹ, một danh sách).
   { khoa: "thung-rac", trang: "/thung-rac", bo: "SUPER_ADMIN" },
   // Đợt F (1/12/2026): Trang chủ và Đăng nhập — main là vùng tự do (sổ ngoại lệ), đo khung ngoài; Không có trang, Ngoài mạng — khuôn Trạng thái.
@@ -312,6 +314,7 @@ async function chay() {
       try {
         const AT = "'2026-01-01T00:00:00.000Z'";
         await L.sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,price_senior,price_infant,note_child,note_senior,note_infant,sheet_row,in_sheet,first_seen_at,updated_at) VALUES ('ZDK1','Dịch vụ đo khung cần xác nhận','perPax',100000,NULL,NULL,NULL,NULL,NULL,NULL,96,1,${AT},${AT}) ON CONFLICT(code) DO UPDATE SET in_sheet = 1`);
+        await L.gieoCapNguoiMuaMoi(); // ADR-0250: đơn gieo có bên đặt người mua mới (L.orderInput) — cần cấp có mức
         const sup = await L.session(moi.taiKhoan.SUPER_ADMIN);
         const co = await L.call(sup, "POST", "/api/cai-dat/xac-nhan-don", { pham: "SERVICE", ma: "ZDK1", canXacNhan: true });
         const ban = await L.session(moi.taiKhoan.SALES);

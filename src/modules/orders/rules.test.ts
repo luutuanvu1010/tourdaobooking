@@ -163,7 +163,8 @@ test("người đặt: id sai dạng, gửi cả hai, hồ sơ mới thiếu tê
   assert.equal(message({ ...base, bookerPartyId: "x" }), "Hồ sơ khách không hợp lệ.");
   assert.equal(message({ ...base, bookerPartyId: PARTY, newBooker: { fullName: "A", phone: "0901234567" } }), "Chỉ chọn một: dùng hồ sơ có sẵn hoặc tạo hồ sơ mới.");
   assert.equal(message({ ...base, newBooker: { fullName: " ", phone: "0901234567" } }), "Cần tên khách để tạo hồ sơ.");
-  assert.match(message({ ...base, newBooker: { fullName: "A", phone: "+1 415 555 0100" } }), /số điện thoại Việt Nam 10 số/);
+  // ADR-0250 Đ5 (bản 3 Task 4): hồ sơ nhận số nước ngoài dạng +mã nước — số nước ngoài SAI độ dài mới bị từ chối, bằng câu mới.
+  assert.equal(message({ ...base, newBooker: { fullName: "A", phone: "+61 41" } }), "Số điện thoại không hợp lệ (số Việt Nam 10 số, hoặc số nước ngoài dạng +mã nước).");
 });
 
 test("người đặt: hồ sơ mới — tên gọn khoảng trắng, SĐT chuẩn hoá; SĐT trên đơn vẫn giữ nguyên bản gõ", () => {

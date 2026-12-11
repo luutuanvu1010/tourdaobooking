@@ -3,7 +3,7 @@
 import { defineSql } from "../../shared/sql-registry.ts";
 import type { HoiDaChup } from "../../shared/router.ts";
 import type { DongGhiChup, TermRowDb } from "./thuong-mai.ts";
-import { dongPhiTienNhieuDon, type FeeMoneyRow } from "./chang-hanh-khach-repo.ts";
+import { donDoiTacSql, dongPhiTienNhieuDon, type FeeMoneyRow } from "./chang-hanh-khach-repo.ts";
 import { DIEU_KIEN_DON_CON_SONG } from "./thung-rac-repo.ts";
 import { cauDemVuongMau, gacTuDem } from "../../shared/thung-rac-ho-so.ts";
 
@@ -71,9 +71,10 @@ const DICH_VU_NHIEU = defineSql("orders", "services_money_many",
 // Chỉ dòng DỊCH VỤ (Đợt C, Task 5): dòng phí đưa đón không vào hoa hồng / giá đại lý — đọc riêng bằng `dongPhiTienNhieuDon` (chang-hanh-khach-repo.ts) rồi cộng vào tổng công nợ.
 const DONG_TIEN_NHIEU = defineSql("orders", "items_money_many",
   `SELECT order_id, service_id, pax_code, quantity, unit_price, catalog_price, line_total, seasonal_increase FROM order_item WHERE order_id IN (SELECT value FROM json_each(?1)) AND line_kind = 'SERVICE' ORDER BY order_id, sort_order`);
-// «Đơn đại lý» (ADR-0182 Đ1 mục 1 = luật `mauBienNhan`): cờ bên đặt mang vai được hưởng — CÙNG câu với `BOOKER_LA_DOI_TAC` của chi tiết đơn — và người lập (để hỏi «Đối tác thuần»).
+// «Đơn đại lý» (ADR-0182 Đ1 mục 1 = luật `mauBienNhan`): cờ «đơn đối tác» — CÙNG biểu thức `donDoiTacSql` với `BOOKER_LA_DOI_TAC` của chi tiết đơn (ADR-0250 Đ4: đơn đã rời nháp
+// đọc dấu chụp, nháp đọc vai hiện tại) — và người lập (để hỏi «Đối tác thuần»).
 const DON_DAI_LY_NHIEU = defineSql("orders", "orders_agent_flags_many",
-  `SELECT o.id, o.staff_id, o.status, EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = o.booker_party_id) AS la
+  `SELECT o.id, o.staff_id, o.status, ${donDoiTacSql("o")} AS la
    FROM orders o WHERE o.id IN (SELECT value FROM json_each(?1))`);
 export interface DichVuTienRow { order_id: string; id: string; catalog_code: string | null; name: string; unit: string; pax_adult: number; pax_child: number; pax_senior: number; pax_infant: number }
 export interface DongTienRow { order_id: string; service_id: string | null; pax_code: string | null; quantity: number; unit_price: number; catalog_price: number | null; line_total: number; seasonal_increase: number | null }
@@ -118,8 +119,9 @@ const DEM = defineSql("orders", "terms_count", "SELECT count(*) AS n FROM ord_se
 const NHAN_HO_SO = defineSql("orders", "party_labels", "SELECT id, display_name FROM v_pty_party_label WHERE id IN (SELECT value FROM json_each(?1))");
 // Hồ sơ có đang mang vai Nhà cung cấp không (người bán ghi tay phải là Tour Đảo hoặc nhà cung cấp — cùng luật trigger prc_seller_not_supplier của bảng điều khoản).
 const LA_NHA_CUNG_CAP = defineSql("orders", "is_supplier", "SELECT 1 AS ok FROM v_pty_open_role WHERE party_id = ?1 AND role_type_code = 'SUPPLIER' LIMIT 1");
-// Nhóm hiện hành của một mã dịch vụ — CÙNG view công bố `v_ctl_service_group` mà trigger `prc_supply_term_x3` đọc, để luật X3 ở đường ghi tay và ở bảng điều khoản nhận nhóm theo một nguồn.
-const NHOM_CUA_MA = defineSql("orders", "service_group_of", "SELECT group_code FROM v_ctl_service_group WHERE catalog_code = ?1");
+// ADR-0253 Đ2.7: mã dịch vụ có thuộc nhóm mang dấu «nhóm thuê xe» không — CÙNG view công bố `v_ctl_vehicle_rental_service` mà trigger `prc_supply_term_x3` đọc, để luật X3 ở
+// đường ghi tay và ở bảng điều khoản nhận nhóm thuê xe theo một nguồn (không so mã nhóm).
+const LA_DICH_VU_THUE_XE = defineSql("orders", "service_is_vehicle_rental", "SELECT 1 AS ok FROM v_ctl_vehicle_rental_service WHERE catalog_code = ?1");
 
 // «Đã chụp chưa» (ADR-0148 Đ1, kế hoạch Q1): ngày chụp GẦN NHẤT. Đếm MỌI bản chụp trỏ dòng — cả bản đã bị thay và bản MANUAL (ghi tay chỉ đổi người bán chép mã dòng của bản
 // trước, `apGhiTay`): thừa chứ không thiếu — coi «đã chụp» khi thật ra chưa chỉ mất đường huỷ hẳn, không mất dữ liệu. Gắn ↔ chính sách: bản chụp không ghi gắn nào đã dùng ⇒ hỏi
@@ -158,8 +160,10 @@ export const banChupHienHanh = async (db: D1Database, orderId: string): Promise<
 export const demBanChup = async (db: D1Database, orderId: string): Promise<number> => Number((await db.prepare(DEM).bind(orderId).first<{ n: number }>())?.n ?? 0);
 export const tenHoSo = async (db: D1Database, ids: readonly string[]): Promise<Map<string, string>> =>
   ids.length === 0 ? new Map() : new Map((await db.prepare(NHAN_HO_SO).bind(JSON.stringify([...new Set(ids)])).all<{ id: string; display_name: string }>()).results.map((r) => [r.id, r.display_name] as const));
-/** Nhóm hiện hành của mã dịch vụ; null = Chưa phân loại hoặc mã không có trong danh mục. */
-export const nhomCuaMa = async (db: D1Database, catalogCode: string): Promise<string | null> => (await db.prepare(NHOM_CUA_MA).bind(catalogCode).first<{ group_code: string | null }>())?.group_code ?? null;
+/** ADR-0253 Đ2.7: dịch vụ đang thuộc nhóm mang dấu «nhóm thuê xe» (luật X3). Chưa phân loại / mã không có trong danh mục ⇒ false. */
+export async function laDichVuThueXe(db: D1Database, catalogCode: string): Promise<boolean> {
+  return (await db.prepare(LA_DICH_VU_THUE_XE).bind(catalogCode).first()) !== null;
+}
 export const laNhaCungCap = async(db: D1Database, partyId: string): Promise<boolean> => (await db.prepare(LA_NHA_CUNG_CAP).bind(partyId).first()) !== null;
 /**
  * ADR-0148 Đ1: ngày chụp gần nhất của một dòng mức / một gắn ↔ chính sách (null = chưa có bản chụp nào). CHỈ gốc lắp ráp gọi (tiêm vào `ctx.hoiDaChup` cho route của pricing — bài

@@ -125,7 +125,7 @@ test("Kế toán thuần: đơn đối tác CHƯA xác nhận (đang chờ văn 
   const cho = r.json.order.id as string;
   assert.equal((await w.call("POST", `/api/orders/${cho}/gui-don`, { as: DT, body: {} })).status, 201, "đơn chờ văn phòng xác nhận");
   const le = await lap(w, A, [svc("ZB1", inDays(2))]);
-  assert.equal((await w.call("POST", `/api/orders/${le.id}/status`, { as: A, body: { status: "confirmed" } })).status, 200);
+  await w.xacNhanKhachLeCu(le.id, ACC); // ADR-0250 (bản 3): đơn khách lẻ = «đơn kiểu cũ» (đơn mới của người mua mới là đơn đối tác)
   const ds = (await w.call("GET", "/api/orders", { as: ACC })).json.orders as { id: string; total?: number; status: string }[];
   // Đơn nháp đang chờ của người khác không nằm trong danh sách của Kế toán (ADR-0135 Đ1) — nếu sau này có, nó vẫn không được mang Tổng bán lẻ.
   assert.equal(ds.find((o) => o.id === cho)?.total, undefined, "không gửi Tổng bán lẻ của đơn đối tác chưa xác nhận");
@@ -143,7 +143,7 @@ test("Kế toán thuần: ô «Còn thiếu tiền» của Trang chủ không c�
   await chuanBi(w);
   await donDoiTac(w); // phải thu bán lẻ 4.700.000
   const le = await lap(w, A, [svc("ZB1", inDays(2))]);
-  assert.equal((await w.call("POST", `/api/orders/${le.id}/status`, { as: A, body: { status: "confirmed" } })).status, 200);
+  await w.xacNhanKhachLeCu(le.id, ACC); // ADR-0250 (bản 3): đơn khách lẻ = «đơn kiểu cũ» (đơn mới của người mua mới là đơn đối tác)
   const kt = await w.call("GET", "/api/ledger/unpaid-summary", { as: ACC });
   assert.equal(kt.status, 200, kt.text);
   assert.deepEqual({ count: kt.json.count, total: kt.json.total }, { count: 1, total: 600_000 }, "chỉ đơn khách lẻ");

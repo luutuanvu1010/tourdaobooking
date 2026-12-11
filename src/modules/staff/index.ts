@@ -9,9 +9,9 @@ import {
 import { hashPin, verifyDummy, verifyPin } from "./password";
 import { isValidPin, normalizePhone } from "./phone";
 import {
-  accountIdOfParty, cauChotChinhSach, cauChotDoiCongTac, cauChotQuanTriKhac, cauChotToanQuyenKhac, chenChinhSachStatement, demTaiKhoanKieuCuGiuQuyen, docDauVanChinhSach, docHangChinhSach, docHangTaiKhoanCongTac, docNguoiCapRiengQuyenXoa, DAU_VAN_NGAN_CACH_DONG, DAU_VAN_NGAN_CACH_PHAN, closeAdjustmentStatement, closePermissionStatement, countActiveAdmins, findById, findByPhone, insertAdjustmentStatement, insertPermissionStatement,
+  accountIdOfParty, cauChotChinhSach, cauChotDoiCongTac, cauChotQuanTriKhac, cauChotToanQuyenKhac, chenChinhSachStatement, demTaiKhoanKieuCuGiuQuyen, docDauVanChinhSach, docHangChinhSach, docHangTaiKhoanCongTac, docNguoiCapRiengQuyenXoa, DAU_VAN_NGAN_CACH_DONG, DAU_VAN_NGAN_CACH_PHAN, closeAdjustmentStatement, closePermissionStatement, countActiveAdmins, findById, findByLoginEmail, findByPhone, insertAdjustmentStatement, insertPermissionStatement,
   insertStaffInactiveStatement, insertStaffStatement, labelsByIds, listAll, mfaDeadlinesRow, mfaEnrollSetRow, mfaGraceAll, mfaGraceIfNullRow, openAdjustments, parsePermissions, partiesWithAccount, partiesWithOrgLink, phonesByParty, recordLoginRow, sessionOwnersByIds, setPinActivateStatement, setPinStatement as setPinRow, taiKhoanChoXacMinhRows, touchCredentialsStatement, updateStaffStatement, upsertThanhDuoiStatement,
-  demToanQuyenConLai as demToanQuyenConLaiRow,
+  demToanQuyenConLai as demToanQuyenConLaiRow, dinhDanhDangNhapDaDungRow, datEmailDangNhapRow, goEmailDangNhapRow,
   type AdjustmentRow, type StaffRow,
 } from "./repository";
 import {
@@ -20,8 +20,9 @@ import {
 } from "./rules";
 import type { PartyMatchResponse, StaffAccount, StaffProfile } from "../../shared/contracts";
 import { PERMISSION_CODES, type PermissionCode } from "../../shared/permissions";
-import { CHINH_SACH_QUYEN_XOA_TAT, ROLES, ROLE_CODES, dauVanChinhSach, effectivePermissions, rolesLabelTheo, groupOf, isRoleCode, type ChinhSachQuyenXoa, type GocQuyenXoa, type RoleAssignment, type RoleCode } from "../../shared/roles";
+import { CHINH_SACH_QUYEN_XOA_TAT, GOC_QUYEN_XOA_THU_TU, ROLES, ROLE_CODES, dauVanChinhSach, effectivePermissions, rolesLabelTheo, groupOf, isRoleCode, type ChinhSachQuyenXoa, type GocQuyenXoa, type RoleAssignment, type RoleCode } from "../../shared/roles";
 import { docGhim } from "../../shared/muc-giao-dien";
+import { docDinhDanh } from "../../shared/dinh-danh-dang-nhap";
 import { taiKhoanTuHang } from "../../shared/quyen-xoa-theo-vai";
 import { addDays, vnToday } from "../../shared/vn-date";
 
@@ -96,10 +97,19 @@ function toAccount(s: StaffRow): StaffAccount {
   return { ...toProfile(s), active: s.active === 1, createdAt: s.created_at, lastLoginAt: s.last_login_at };
 }
 
-/** Trả hồ sơ nhân viên nếu SĐT+PIN đúng và tài khoản còn hoạt động; ngược lại null. */
-export async function authenticate(db: D1Database, rawPhone: string, pin: string): Promise<StaffProfile | null> {
-  const phone = normalizePhone(rawPhone);
-  const staff = phone ? await findByPhone(db, phone) : null;
+/** Dòng tài khoản (kèm pin_hash) theo ô định danh của màn Đăng nhập (ADR-0257 Đ6.2): có «@» ⇒ email đăng nhập (chữ thường hoá), không ⇒ số. Sai dạng ⇒ null. Kể cả tài khoản ngưng. */
+async function timTheoDinhDanh(db: D1Database, raw: string) {
+  const dd = docDinhDanh(raw);
+  if (dd === null) return null;
+  return dd.kieu === "SO" ? findByPhone(db, dd.so) : findByLoginEmail(db, dd.email);
+}
+
+/**
+ * Trả hồ sơ nhân viên nếu định danh (số điện thoại, hoặc email đăng nhập — ADR-0257 Đ6.2) + PIN đúng và tài khoản còn hoạt động; ngược lại null. Mọi ca sai đi cùng một đường
+ * (định danh lạ vẫn băm PIN giả) để route trả cùng một thân 401.
+ */
+export async function authenticate(db: D1Database, dinhDanh: string, pin: string): Promise<StaffProfile | null> {
+  const staff = await timTheoDinhDanh(db, dinhDanh);
   if (!staff) {
     await verifyDummy(pin);
     return null;
@@ -128,7 +138,8 @@ export async function getActiveStaff(db: D1Database, id: string, sessionIssuedAt
   if (sessionIssuedAt !== undefined && staff.credentials_changed_at !== null && staff.credentials_changed_at > sessionIssuedAt) return null;
   // ADR-0187 Đ2.3: nút thanh dưới đã chọn đi kèm hồ sơ của phiên (không thêm câu đọc). Chỉ khi có; quyền mở từng trang lọc lại lúc vẽ (ghimDuoc).
   const thanhDuoi = docGhim(staff.thanh_duoi);
-  return thanhDuoi.length ? { ...toProfile(staff), thanhDuoi } : toProfile(staff);
+  // ADR-0257 Đ6.3: email đăng nhập (chỉ tài khoản do máy mở có) đi kèm hồ sơ của phiên để trang Tôi hiện «Đăng nhập bằng…» — không thêm câu đọc; vắng ⇒ không có trường.
+  return { ...toProfile(staff), ...(thanhDuoi.length ? { thanhDuoi } : {}), ...(staff.login_email ? { loginEmail: staff.login_email } : {}) };
 }
 
 /**
@@ -190,6 +201,31 @@ export async function listStaffAccounts(db: D1Database): Promise<StaffAccount[]>
   return (await listAll(db)).map(toAccount);
 }
 
+/**
+ * HÀM CÔNG BỐ (ADR-0257 Đ1.2 e) cho dang-ky: `phone` (đã chuẩn hoá) đã là số đăng nhập, hoặc `email` đã là email đăng nhập, của một tài khoản nào — kể cả tài khoản ngưng, ở Thùng rác.
+ * Chỉ trả đúng / sai (không mã tài khoản). Không tự kiểm quyền.
+ */
+export const dinhDanhDangNhapDaDung = (db: D1Database, phone: string, email: string): Promise<boolean> => dinhDanhDangNhapDaDungRow(db, phone, email.trim().toLowerCase());
+
+/** HÀM CÔNG BỐ (ADR-0257 Đ4.2) cho dang-ky: email đăng nhập của tài khoản `id` (nơi nhận thư «Cần bổ sung» của hậu kiểm) — null khi không có. Không trả gì khác; không tự kiểm quyền. */
+export async function emailDangNhapCuaTaiKhoan(db: D1Database, id: string): Promise<string | null> {
+  return (await findById(db, id))?.login_email ?? null;
+}
+
+/**
+ * HÀM CÔNG BỐ (ADR-0259 Đ2.2) cho accounts: câu (CHƯA chạy) đặt email đăng nhập của tài khoản `id` — accounts gộp với dòng nhật ký vào MỘT lô, SAU khi auth đã tiêu mã
+ * (cách (b)). `email` đã chuẩn hoá. Trùng tài khoản khác ⇒ chỉ mục staff_login_email_uq làm lô hỏng («UNIQUE constraint failed: staff.login_email»). Không tự kiểm quyền.
+ */
+export const datEmailDangNhapStatements = (db: D1Database, id: string, email: string): D1PreparedStatement[] => [datEmailDangNhapRow(db, id, email)];
+/** HÀM CÔNG BỐ (ADR-0259 Đ6, câu 1 = a): câu (CHƯA chạy) gỡ email đăng nhập của tài khoản `id` về rỗng — lô Thực hiện phiếu xoá dữ liệu cá nhân và lô Xoá tài khoản. */
+export const goEmailDangNhapStatements = (db: D1Database, id: string): D1PreparedStatement[] => [goEmailDangNhapRow(db, id)];
+
+/** HÀM CÔNG BỐ (ADR-0257 Đ6.2) cho auth: tài khoản theo ô định danh của màn Đăng nhập (số hoặc email đăng nhập) — cổng bảo trì tra theo email như theo số. Không tự kiểm quyền. */
+export async function findStaffByLogin(db: D1Database, dinhDanh: string): Promise<StaffAccount | null> {
+  const s = await timTheoDinhDanh(db, dinhDanh);
+  return s ? toAccount(s) : null;
+}
+
 export async function findStaffByPhone(db: D1Database, phone: string): Promise<StaffAccount | null> {
   const s = await findByPhone(db, phone);
   return s ? toAccount(s) : null;
@@ -232,7 +268,8 @@ export async function createAccountStatements(
  */
 export async function createAccountOnPartyStatements(
   db: D1Database,
-  input: { partyId: string; phone: string; roles: readonly RoleCode[] },
+  /** `loginEmail` tuỳ chọn (ADR-0257 Đ6.1): lô mở của tác nhân truyền — email đăng nhập ghi NGAY ở câu tạo tài khoản (tài khoản khác tự thêm sau — ADR-0259). */
+  input: { partyId: string; phone: string; roles: readonly RoleCode[]; loginEmail?: string | null },
   actorId: string,
   at: string,
 ): Promise<{ id: string; statements: D1PreparedStatement[]; permissions: PermissionCode[] }> {
@@ -246,7 +283,7 @@ export async function createAccountOnPartyStatements(
     id,
     permissions,
     statements: [
-      insertStaffInactiveStatement(db, { id, phone: input.phone, pinHash: await hashPin(generatePin()), createdAt: at, partyId: input.partyId }),
+      insertStaffInactiveStatement(db, { id, phone: input.phone, pinHash: await hashPin(generatePin()), createdAt: at, partyId: input.partyId, loginEmail: input.loginEmail ?? null }),
       ...permissions.map((code) => insertPermissionStatement(db, id, code, actorId, at, false)),
     ],
   };
@@ -260,7 +297,8 @@ export async function createAccountOnPartyStatements(
  */
 export async function createPartnerAccountOnPartyStatements(
   db: D1Database,
-  input: { partyId: string; phone: string; reason: string },
+  /** `loginEmail` tuỳ chọn (ADR-0257 Đ6.1) như `createAccountOnPartyStatements`. */
+  input: { partyId: string; phone: string; reason: string; loginEmail?: string | null },
   actorId: string,
   at: string,
 ): Promise<{ id: string; statements: D1PreparedStatement[] }> {
@@ -268,7 +306,7 @@ export async function createPartnerAccountOnPartyStatements(
   return {
     id,
     statements: [
-      insertStaffInactiveStatement(db, { id, phone: input.phone, pinHash: await hashPin(generatePin()), createdAt: at, partyId: input.partyId }),
+      insertStaffInactiveStatement(db, { id, phone: input.phone, pinHash: await hashPin(generatePin()), createdAt: at, partyId: input.partyId, loginEmail: input.loginEmail ?? null }),
       insertPermissionStatement(db, id, "PARTNER", actorId, at, false),
       insertAdjustmentStatement(db, { staffId: id, code: "PARTNER", direction: "ADD", reason: input.reason, at, actorId, guarded: false }),
     ],
@@ -588,7 +626,8 @@ export interface HangChinhSachQuyenXoa { goc: GocQuyenXoa; bat: boolean; luc: st
 /** Chính sách hiện hành. Quyền gốc chưa có dòng nào = TẮT, `luc`/`nguoi` null. `nguoi` = nhãn tài khoản người đổi (route CHỈ trả cho Toàn quyền — vai ẩn, ADR-0042). */
 export async function docChinhSachQuyenXoa(db: D1Database): Promise<{ chinhSach: ChinhSachQuyenXoa; dau: string; hang: HangChinhSachQuyenXoa[] }> {
   const rows = await docHangChinhSach(db);
-  const hang: HangChinhSachQuyenXoa[] = (["ADMIN", "ACCOUNTING", "SALES_MANAGER"] as const).map((goc) => {
+  // ADR-0264 Đ3: đọc thứ tự từ MỘT nguồn (GOC_QUYEN_XOA_THU_TU) — bản chép cứng ba gốc ở đây từng làm công tắc Nhân sự rơi khỏi chính sách.
+  const hang: HangChinhSachQuyenXoa[] = GOC_QUYEN_XOA_THU_TU.map((goc) => {
     const r = rows.find((x) => x.goc === goc);
     return { goc, bat: r?.bat === 1, luc: r?.luc ?? null, nguoi: r?.nguoi ?? null };
   });

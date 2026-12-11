@@ -169,17 +169,17 @@ test("web/thung-rac.ts: khối «Hồ sơ», «Tài khoản» đọc đúng rout
   assert.match(src, /\/api\/parties\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc/);
   assert.match(src, /\/api\/staff\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc/);
   assert.equal(src.split('nhanLyDo: "Lý do khôi phục (bắt buộc, không ghi số điện thoại)"').length - 1, 1, "một hộp Khôi phục dùng chung, nhãn ô bắt buộc");
-  assert.equal(src.split("nutKhoiPhuc(").length - 1, 12, "hàm dựng nút Khôi phục + mười một loại dòng gọi nó (Phần 3 thêm bốn khối cấu hình; ADR-0247 thêm xe, giấy tờ xe, giấy tờ của hồ sơ, địa điểm)");
+  assert.equal(src.split("nutKhoiPhuc(").length - 1, 13, "hàm dựng nút Khôi phục + mười hai loại dòng (ADR-0264 Đ2 thêm phiếu đăng ký) gọi nó (Phần 3 thêm bốn khối cấu hình; ADR-0247 thêm xe, giấy tờ xe, giấy tờ của hồ sơ, địa điểm)");
   assert.doesNotMatch(src, /batBuocLyDo: false/, "Khôi phục luôn bắt buộc lý do (kiemLyDoXoa)");
   assert.match(src, /chuLyDoDaXoa\(x\.lyDo\)/);
   assert.match(src, /nhanKieuHoSo\(x\.loai\)/);
   assert.match(src, /nutLocDaXoa\(/);
   assert.match(src, /hienKhoiDaXoa\(/);
   const html = tho("public/thung-rac.html");
-  for (const id of ["tr-don", "tr-ho-so", "tr-tai-khoan", "tr-dich-vu", "tr-loai-doi-tac", "tr-cap", "tr-muc", "tr-xe", "tr-giay-to-xe", "tr-giay-to-ho-so", "tr-dia-diem"]) {
+  for (const id of ["tr-don", "tr-ho-so", "tr-tai-khoan", "tr-dich-vu", "tr-loai-doi-tac", "tr-cap", "tr-muc", "tr-xe", "tr-giay-to-xe", "tr-giay-to-ho-so", "tr-dia-diem", "tr-phieu-dang-ky"]) {
     assert.match(html, new RegExp(`<section id="${id}" class="khoi" data-kieu="bang"`));
   }
-  assert.equal((html.match(/<section id="tr-[a-z-]+" class="khoi" data-kieu="bang"/g) ?? []).length, 11, "đúng mười một khối — bằng số loại của LOAI_DA_XOA");
+  assert.equal((html.match(/<section id="tr-[a-z-]+" class="khoi" data-kieu="bang"/g) ?? []).length, 12, "đúng mười hai khối — bằng số loại của LOAI_DA_XOA");
   assert.match(html, /<div id="tr-loc" class="thanh-loc" role="group" aria-label="Lọc theo loại"/);
   assert.match(html, /<a class="nut" data-cap="phu" href="\/staff#quyen-xoa">Quyền xoá theo vai trò<\/a>/, "giữ chữ nút lối sang của ADR-0240 (hết tràn ngang ở 360)");
 });
@@ -203,7 +203,7 @@ test("trang «Dữ liệu đã xoá»: khối rỗng gọn khi trang còn dữ l
   assert.match(src, /toggleAttribute\("data-gon", conDuLieu && dem\[l\] === 0\)/);
   const css = tho("public/app.css");
   assert.match(css, /\.khoi\[data-gon\] \.trang-thai\[data-loai="rong"\] > \.vong \{ display: none; \}/);
-  assert.equal((src.match(/"data-nut-xuong": ""/g) ?? []).length, 11, "mười một loại dòng đều đánh dấu nút xuống dưới");
+  assert.equal((src.match(/"data-nut-xuong": ""/g) ?? []).length, 12, "mười hai loại dòng đều đánh dấu nút xuống dưới");
   assert.match(css, /\.ds-dong > \.dong\[data-nut-xuong\] > \.dong-chu \{ flex-basis: 100%; \}/);
   assert.match(css, /@container khoi \(min-width: 560px\) \{ body\[data-khung-goc\] \.ds-dong > \.dong\[data-nut-xuong\] > \.dong-chu \{ flex-basis: var\(--kg-cot-dai\); \}/);
 });
@@ -326,7 +326,7 @@ test("ADR-0247: trang «Dữ liệu đã xoá» — khối «Xe», «Giấy tờ
   assert.match(src, /duong: `\/api\/parties\/\$\{encodeURIComponent\(x\.hoSoId\)\}\/documents\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc`/);
   assert.match(src, /duong: `\/api\/locations\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc`/);
   for (const c of ["HAU_QUA_KHOI_PHUC_XE", "HAU_QUA_KHOI_PHUC_GIAY_TO_XE", "HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO", "HAU_QUA_KHOI_PHUC_DIA_DIEM"]) assert.match(src, new RegExp(`hauQua: ${c},`), c);
-  assert.match(src, /taiHet = \(\): Promise<unknown> => Promise\.all\(\[taiDon\(\), taiHoSo\(\), taiTaiKhoan\(\), taiDichVu\(\), taiHoaHong\(\), taiVanChuyen\(\), taiGiayToHoSo\(\), taiDiaDiem\(\)\]\)/);
+  assert.match(src, /taiHet = \(\): Promise<unknown> => Promise\.all\(\[taiDon\(\), taiHoSo\(\), taiTaiKhoan\(\), taiDichVu\(\), taiHoaHong\(\), taiVanChuyen\(\), taiGiayToHoSo\(\), taiDiaDiem\(\), taiPhieu\(\)\]\)/);
   assert.doesNotMatch(src, /soGiayTo|documentNumber|noiCap|issuedPlace/, "trang không nhận, không hiện số giấy tờ hay nơi cấp");
   const hopDong = tho("src/shared/contracts.ts");
   const dto = hopDong.slice(hopDong.indexOf("export interface GiayToHoSoTrongThungRacDto"), hopDong.indexOf("export interface ThungRacGiayToHoSoResponse"));
@@ -337,4 +337,17 @@ test("ADR-0247: trang «Dữ liệu đã xoá» — khối «Xe», «Giấy tờ
     assert.match(html, new RegExp(`<h2 id="${id}-tieu-de">${ten}</h2>`), id);
     assert.match(html, new RegExp(`<div id="${id}-trang-thai"></div>\\s*<div id="${id}-danh-sach" class="ds-dong" hidden></div>`), id);
   }
+});
+
+test("ADR-0264 Đ2: mục «Phiếu đăng ký» — đọc đúng route, «Khôi phục» đúng route với câu hậu quả theo có tài khoản hay không; dòng không tên, không liên hệ của người đăng ký", () => {
+  const src = doc("web/thung-rac.ts");
+  assert.match(src, /api<Api\.ThungRacPhieuResponse>\("\/api\/dang-ky\/thung-rac"\)/);
+  assert.match(src, /duong: `\/api\/dang-ky\/phieu\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc`/);
+  assert.match(src, /hauQua: x\.coTaiKhoan \? HAU_QUA_KHOI_PHUC_PHIEU_CO_TAI_KHOAN : HAU_QUA_KHOI_PHUC_PHIEU,/);
+  const hopDong = tho("src/shared/contracts.ts");
+  const dto = hopDong.slice(hopDong.indexOf("export interface PhieuTrongThungRacDto"), hopDong.indexOf("export interface ThungRacPhieuResponse"));
+  assert.ok(dto.length > 0);
+  assert.doesNotMatch(dto, /\b(email|hoTen|ten|soDienThoai|phone)\b\s*[:?]/i, "hợp đồng dữ liệu của mục phiếu không có tên, email, số điện thoại của người đăng ký");
+  const html = tho("public/thung-rac.html");
+  assert.match(html, /<h2 id="tr-phieu-dang-ky-tieu-de">Phiếu đăng ký<\/h2>/);
 });

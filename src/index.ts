@@ -18,19 +18,19 @@ import { fetchBanDungThu, lamMoiNeuDenMoc } from "./ban-dung-thu.ts";
 import { laBanDungThu } from "./shared/ban-dung-thu.ts";
 // Soát tiền hằng ngày (Đợt 2 sau kiểm toán): gốc lắp ráp tiêm CHÍNH danh sách kiểm của script soát vào module audit (module không nhập scripts/).
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
-import { accountsModule } from "./modules/accounts";
+import { accountsModule, dungLoKhoiPhucTaiKhoanChoGoc, dungLoXoaTaiKhoanChoGoc } from "./modules/accounts";
 import { auditModule, auditStatement, auditToChucStatement, soatTienHangNgay } from "./modules/audit";
 import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAttempts, currentStaff, reserveAttempts } from "./modules/auth";
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
-import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
+import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
 import { receiptModule } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
-import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, donPhieuDangKyDinhGio, suKienDuyetStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
+import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, taiKhoanCuaPhieuDaXoa, hauKiemDaKetLuan, donPhieuDangKyDinhGio, suKienLenhStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
 import { banHangNoi, cauGacDiaDiemDispatch, cauGacPhuTrachCuaTap, demPhuTrachCuaTap, demVuongDiaDiemDispatch, dispatchModule, handledOrderIdsOf, handlerOf, isOrderHandler, newOrderHandler, ordersWithHandler, soDonDangPhuTrachCua } from "./modules/dispatch";
 import { chinhSachChoNguoi, giaoDienModule } from "./modules/giao-dien";
 import { checkLanGuiConfig, lanGuiNoi } from "./modules/lan-gui";
-import { diaDiemTrongThungRac, locationsModule, maDiaDiemDaXoa, vungDangBat } from "./modules/locations";
+import { diaDiemTrongThungRac, diemDenChoPhiDon, locationsModule, maDiaDiemDaXoa, vungDangBat } from "./modules/locations";
 import { cauGacPhieuHoTroDangGiu, demPhieuHoTroDangGiu, feedbackModule } from "./modules/feedback";
 import { canBangVeTheoSoKhach, cauChanDuoiSoDaDung, cauGacLoVeTheoDichVu, demLoVeTheoDichVu, cauChanVeDaDung, capVeChoDon, conThieuVe, donHangChoXoaVe, nhatKyThat, soVeDaDungTheoDichVu, soanTraVeKhiHuy, cauChanXoaVeDaCap, veDaCapChuaDongCuaDon, veDaMoCuaDon, veDienTuModule, veHangNgoaiDaMoCuaDon } from "./modules/ve-dien-tu";
 import { maintenanceBlock, maintenanceModule, type MaintenanceState } from "./modules/maintenance";
@@ -46,7 +46,7 @@ import { cauGacDiaDiemOrders, demVuongDiaDiemOrders, cauGacDichVuOrders, cauGacD
 import { maHoacNhanDaXoa } from "./shared/thung-rac";
 import { vuongTuDem, type MaVuongXoa, type VuongXoa } from "./shared/thung-rac-ho-so";
 import type { LoaiCauHinhXoa } from "./shared/thung-rac-cau-hinh";
-import { accountOfParty, cauGacHoSoChuaCoTaiKhoan, cauGacTaiKhoan, demQuyenCuoi, createAccountOnPartyStatements, createPartnerAccountOnPartyStatements, getStaffAccount, getStaffAccountOfParty, listStaffAccounts, nhanNhanVienTheoId, soDangNhapTheoHoSo, taiKhoanChoXacMinh, taiKhoanTrongThungRac } from "./modules/staff";
+import { accountOfParty, cauGacHoSoChuaCoTaiKhoan, cauGacTaiKhoan, demQuyenCuoi, createAccountOnPartyStatements, createPartnerAccountOnPartyStatements, getStaffAccount, getStaffAccountOfParty, goEmailDangNhapStatements, listStaffAccounts, nhanNhanVienTheoId, soDangNhapTheoHoSo, taiKhoanChoXacMinh, taiKhoanTrongThungRac } from "./modules/staff";
 import { dayGoCua, dayGoCuaDoi, dongChuyenTheoId, tatMayCuaCacPhienStatement, tatMayCuaPhienStatement, tatMayStatement, tatMayTruPhienStatement, thongbaoModule } from "./modules/thongbao";
 import { troLyModule } from "./modules/tro-ly";
 import { cauGacDiaDiemVanChuyen, cauGacXe, demVuongDiaDiemVanChuyen, demVuongXe, giayToXeTrongThungRac, maGiayToXeDaXoa, maXeDaXoa, xeTrongThungRac, cauChanXoaKhachTrenChuyen, cauGacXeChuyenCuaTap, chuyenChoTinTheoId, demXeChuyenCuaTap, dongBoChuyenChoDon, mocToiThieuHienHanh, nguongHetHanHienHanh, soKhachTrenChuyenChuaXong, suKienTheoYeuCau, taiXeLaiChang, vanChuyenModule, viecXeCuaNguoi } from "./modules/van-chuyen";
@@ -60,7 +60,7 @@ import { dichVuXetTuDanhMuc } from "./shared/tra-sau-dich-vu";
 import { createApp, type AppOptions, type KetLuanGanToChuc, type NguoiQuanLyHieuLuc } from "./shared/router";
 import { chonTuCach, type TuCachDong } from "./shared/booker";
 import type { StaffProfile } from "./shared/contracts";
-import type { LoDuyetDangKyRa, LoDuyetDangKyVao } from "./shared/dang-ky-duyet";
+import { maNguoiLam, nhatKyNguoiLam, type LoDuyetDangKyRa, type LoDuyetDangKyVao } from "./shared/dang-ky-duyet";
 import { isRoleCode, type RoleCode } from "./shared/roles";
 
 export { BangTin } from "./modules/bangtin/tram";
@@ -172,26 +172,29 @@ async function loDuyetDangKy(db: D1Database, v: LoDuyetDangKyVao): Promise<LoDuy
   // ADR-0213 Đ7.5 (mốc B2 Task 15): vai rỗng cũng được khi lô mở «Thành viên của» từ lời mời đang giữ (route đã kiểm số, người mời còn quyền).
   const coThanhVien = v.loiMoi?.kieu === "MO_LIEN_KET";
   if (vaiRieng === null ? !coThanhVien && (v.toChuc?.lienKet !== "MANAGER_OF" || v.toChuc.hoSo.kieu !== "MOI") : !v.laLoaiDoiTac && !isRoleCode(vaiRieng)) throw new Error("loDuyetDangKy: mã vai không hợp lệ");
+  // Người duyệt (ADR-0257 Task 2): cột người làm dạng chữ nhận `nguoi`; nhật ký nhận `nhatKy` (tác nhân: staff_id rỗng, agent_code mang mã — ADR-0186 Đ4).
+  const nguoi = maNguoiLam(v.nguoiDuyet);
+  const nhatKy = nhatKyNguoiLam(v.nguoiDuyet);
   const partyId = v.hoSo.kieu === "MOI" ? crypto.randomUUID() : v.hoSo.partyId;
   const docId = v.giayTo ? crypto.randomUUID() : null;
   const tk = vaiRieng === null
-    ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: "Người làm cho tổ chức, đăng ký đợt 2" }, v.approverId, v.at)
+    ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: "Người làm cho tổ chức, đăng ký đợt 2", loginEmail: v.loginEmail ?? null }, nguoi, v.at)
     : v.laLoaiDoiTac
-      ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: `Vai người dùng do Kế toán thêm: ${v.roleLabel}`.slice(0, 200) }, v.approverId, v.at)
-      : await createAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, roles: [vaiRieng as RoleCode] }, v.approverId, v.at);
+      ? await createPartnerAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, reason: `Vai người dùng do Kế toán thêm: ${v.roleLabel}`.slice(0, 200), loginEmail: v.loginEmail ?? null }, nguoi, v.at)
+      : await createAccountOnPartyStatements(db, { partyId, phone: v.loginPhone, roles: [vaiRieng as RoleCode], loginEmail: v.loginEmail ?? null }, nguoi, v.at);
   type MucXacMinh = { id: string; targetKind: "ATTRIBUTE" | "PERSON_DOCUMENT"; targetId: string | null; attributeCode: string | null };
   const mucXacMinh = v.mucDat.flatMap((m): MucXacMinh[] => {
     if (m.loai === "ATTRIBUTE") return m.ma === "NGAY_SINH" && !v.birthDate ? [] : [{ id: crypto.randomUUID(), targetKind: "ATTRIBUTE" as const, targetId: null, attributeCode: m.ma }];
     return docId && v.giayTo?.typeCode === m.ma ? [{ id: crypto.randomUUID(), targetKind: "PERSON_DOCUMENT" as const, targetId: docId, attributeCode: null }] : [];
   });
-  const base = { actorId: v.approverId, at: v.at };
+  const base = { actorId: nguoi, at: v.at };
   // Vai rỗng ⇒ không cấp mặc định cho hồ sơ người; «cấp sẽ áp» báo cho người duyệt là cấp của HỒ SƠ TỔ CHỨC mới (câu 8b) — xem `cap` ở cuối.
   const [capMacDinh, duDoanNguoi] = vaiRieng === null ? [null, null] : await Promise.all([
     capMacDinhChoDuyet(db, vaiRieng, v.at),
     capSeApChoDuyet(db, { roleCode: vaiRieng, partyId: v.hoSo.kieu === "CO_SAN" ? v.hoSo.partyId : null, at: v.at, ngay: v.today }),
   ]);
   let viTriCap: number | null = null;
-  const cauCap = capMacDinh && vaiRieng ? cauCapMacDinhChoHoSo(db, { partyId, roleCode: vaiRieng, ngayDuyet: v.today, approverId: v.approverId, at: v.at, policyId: capMacDinh.policyId }) : null;
+  const cauCap = capMacDinh && vaiRieng ? cauCapMacDinhChoHoSo(db, { partyId, roleCode: vaiRieng, ngayDuyet: v.today, approverId: nguoi, at: v.at, policyId: capMacDinh.policyId }) : null;
   // PHẦN TỔ CHỨC (ADR-0212 Đ6; đợt 2 Task 7). Mã hồ sơ tổ chức mới do parties sinh; mã dòng giấy tờ, dòng xác minh sinh ở đây. Gắn tổ chức CÓ SẴN không bao giờ sinh «người quản lý của»
   // (ADR-0212 Đ5 mục 3, Đ6; ADR-0213 Đ6; chủ 16/11) — không dòng liên kết nào (B2: «Thành viên của» khi có lời mời); tổ chức MỚI ⇒ «Người quản lý của» (mốc B1 Task 13, `tc.lienKet`).
   const tc = v.toChuc ?? null;
@@ -217,11 +220,11 @@ async function loDuyetDangKy(db: D1Database, v: LoDuyetDangKyVao): Promise<LoDuy
     vaiRieng === null && tc?.roleCode ? capSeApChoDuyet(db, { roleCode: tc.roleCode, partyId: null, at: v.at, ngay: v.today }) : Promise.resolve(null),
   ]);
   const cauCapToChuc = toChuc && tc?.roleCode && capToChuc
-    ? cauCapMacDinhChoHoSo(db, { partyId: toChuc.partyId, roleCode: tc.roleCode, ngayDuyet: v.today, approverId: v.approverId, at: v.at, policyId: capToChuc.policyId })
+    ? cauCapMacDinhChoHoSo(db, { partyId: toChuc.partyId, roleCode: tc.roleCode, ngayDuyet: v.today, approverId: nguoi, at: v.at, policyId: capToChuc.policyId })
     : null;
   const statements: D1PreparedStatement[] = [
     // 1 — dang-ky: câu chốt (dòng quyết định DUYET).
-    cauChotDuyet(db, { id: crypto.randomUUID(), registrationId: v.registrationId, version: v.version, by: v.approverId, co: v.co, at: v.at }),
+    cauChotDuyet(db, { id: crypto.randomUUID(), registrationId: v.registrationId, version: v.version, by: nguoi, co: v.co, at: v.at }),
     // 2 — parties: hồ sơ mới (hoặc hồ sơ có sẵn) + vai đối tác (trước câu cấp quyền: LC-1c). Vai rỗng ⇒ chỉ hồ sơ.
     ...cauMoHoSoDangKy(db, { ...base, partyId, moi: v.hoSo.kieu === "MOI", name: v.ten, gender: v.gender, roleId: crypto.randomUUID(), roleCode: vaiRieng, today: v.today }),
     // 2b — parties: hồ sơ tổ chức mới (hoặc có sẵn) + vai của tổ chức. 2c — liên kết người → tổ chức, SAU câu mở vai của tổ chức (trigger hai đầu đòi vai được hưởng) và TRƯỚC câu cấp
@@ -234,10 +237,10 @@ async function loDuyetDangKy(db: D1Database, v: LoDuyetDangKyVao): Promise<LoDuy
     // 2d — parties: lời mời đang giữ (ADR-0213 Đ7.5). Dùng lời mời (lính gác NULL-on-invalid: đang giữ cho đúng phiếu này, số của bản khai trùng — không thì CẢ lô hỏng) rồi mở «Thành viên
     //      của» tổ chức đã mời — TRƯỚC câu cấp quyền (LC-1c / lc1d đọc liên kết, Đ9). Số đã đổi ⇒ chỉ bỏ giữ chỗ, không liên kết.
     ...(v.loiMoi?.kieu === "MO_LIEN_KET" ? [
-      cauDungLoiMoiPhieu(db, { id: v.loiMoi.id, registrationId: v.registrationId, phoneKey: v.loginPhone, staffId: tk.id, at: v.at, by: v.approverId }),
-      cauThanhVienTuLoiMoi(db, { id: crypto.randomUUID(), person: partyId, org: v.loiMoi.orgPartyId, ngay: v.today, at: v.at, by: v.approverId, inviteId: v.loiMoi.id }),
-      auditToChucStatement(db, { staffId: v.approverId, action: "org_invite_accepted", at: v.at, targetId: v.loiMoi.orgPartyId, detail: `lời mời ${v.loiMoi.id} · thành viên ${partyId} · qua phiếu đăng ký ${v.registrationId}` }, "changes() > 0"),
-    ] : v.loiMoi?.kieu === "BO_GIU" ? [cauBoGiuChoLoiMoi(db, { id: v.loiMoi.id, registrationId: v.registrationId, at: v.at, by: v.approverId })] : []),
+      cauDungLoiMoiPhieu(db, { id: v.loiMoi.id, registrationId: v.registrationId, phoneKey: v.loginPhone, staffId: tk.id, at: v.at, by: nguoi }),
+      cauThanhVienTuLoiMoi(db, { id: crypto.randomUUID(), person: partyId, org: v.loiMoi.orgPartyId, ngay: v.today, at: v.at, by: nguoi, inviteId: v.loiMoi.id }),
+      auditToChucStatement(db, { ...nhatKy, action: "org_invite_accepted", at: v.at, targetId: v.loiMoi.orgPartyId, detail: `lời mời ${v.loiMoi.id} · thành viên ${partyId} · qua phiếu đăng ký ${v.registrationId}` }, "changes() > 0"),
+    ] : v.loiMoi?.kieu === "BO_GIU" ? [cauBoGiuChoLoiMoi(db, { id: v.loiMoi.id, registrationId: v.registrationId, at: v.at, by: nguoi })] : []),
     // 3 — staff: tài khoản TẮT + quyền theo vai (biến thể «trên hồ sơ có sẵn»; PIN ngẫu nhiên không trả ra).
     ...tk.statements,
     // 4 — parties: giá trị đã xác minh.
@@ -260,34 +263,34 @@ async function loDuyetDangKy(db: D1Database, v: LoDuyetDangKyVao): Promise<LoDuy
     // 6 — parties: dòng đồng ý, người tạo = tài khoản mới; câu LUÔN chạy này mang lính gác hồ sơ đích còn dùng, chưa gộp (I1).
     cauDongYTuPhieu(db, { id: crypto.randomUUID(), partyId, policyId: v.policyId, consentedAt: v.consentedAt, staffId: tk.id }),
     // 7a — parties: tệp ô của phần tổ chức (GPKD / GIAY_PHEP_THEM / TEP_KHAC_TO_CHUC — ADR-0233) thành tệp của hồ sơ TỔ CHỨC (nối dòng giấy tờ tổ chức). Đứng TRƯỚC câu 7 vì câu 7 gỡ mọi tệp chờ còn lại.
-    ...(toChuc ? cauChuyenTepChoToChuc(db, { registrationId: v.registrationId, orgPartyId: toChuc.partyId, gpkdDocId: toChuc.gpkdId, extraDocId: toChuc.extraId, approverId: v.approverId, at: v.at }) : []),
+    ...(toChuc ? cauChuyenTepChoToChuc(db, { registrationId: v.registrationId, orgPartyId: toChuc.partyId, gpkdDocId: toChuc.gpkdId, extraDocId: toChuc.extraId, approverId: nguoi, at: v.at }) : []),
     // 7 — parties: tệp của phiếu (trừ ô tổ chức) thành tệp của hồ sơ người (nối dòng giấy tờ); không có dòng giấy tờ thì tệp chờ còn lại nhận quyết gỡ.
     ...(docId
-      ? cauChuyenTepCho(db, { registrationId: v.registrationId, version: v.version, partyId, documentId: docId, approverId: v.approverId, at: v.at })
+      ? cauChuyenTepCho(db, { registrationId: v.registrationId, version: v.version, partyId, documentId: docId, approverId: nguoi, at: v.at })
       : cauGoTepCho(db, v.registrationId, LY_DO_GO_TEP_CHO.KHONG_THUOC_BAN_KHAI, v.at)),
     // 8 — pricing: cấp độ đại lý mặc định (ADR-0209 Đ3, Đ6): MỘT cấp riêng cho hồ sơ kết quả, từ ngày duyệt; thiếu điều kiện ⇒ chèn 0 dòng, lô vẫn chạy. Nhật ký mang mã cấp CHỈ khi câu
     //     liền trước đã chèn (`changes() > 0`), người làm = người duyệt (ghi thay mặt chính sách — Đ4). Loại chưa đặt / «Theo cấp của vai trò» ⇒ không câu nào.
     ...(capMacDinh && cauCap ? [
       cauCap,
-      auditStatement(db, { staffId: v.approverId, action: "prc_party_tier_set", at: v.at, targetType: "party", targetId: partyId,
+      auditStatement(db, { ...nhatKy, action: "prc_party_tier_set", at: v.at, targetType: "party", targetId: partyId,
         detail: `mức riêng ${capMacDinh.tierName} (${capMacDinh.tierCode}) · từ ${v.today} · cấp cho đối tác tự đăng ký, phiếu ${v.registrationId}` }, "changes() > 0"),
     ] : []),
     // 8b — pricing: cấp độ đại lý mặc định cho HỒ SƠ TỔ CHỨC theo vai của tổ chức (ADR-0209 Đ3); nhật ký ngay sau, chỉ khi câu đã chèn. `cap.viTri` vẫn trỏ câu 8 của hồ sơ người.
     ...(cauCapToChuc && capToChuc && toChuc ? [
       cauCapToChuc,
-      auditStatement(db, { staffId: v.approverId, action: "prc_party_tier_set", at: v.at, targetType: "party", targetId: toChuc.partyId,
+      auditStatement(db, { ...nhatKy, action: "prc_party_tier_set", at: v.at, targetType: "party", targetId: toChuc.partyId,
         detail: `mức riêng ${capToChuc.tierName} (${capToChuc.tierCode}) · từ ${v.today} · cấp cho tổ chức tự đăng ký, phiếu ${v.registrationId}` }, "changes() > 0"),
     ] : []),
     // 9 — parties: quan hệ «Người giới thiệu của».
     ...(v.referrerPartyId ? [cauQuanHeGioiThieu(db, { ...base, referrerPartyId: v.referrerPartyId, partyId, today: v.today })] : []),
     // 10 — dang-ky: phiếu ĐÃ DUYỆT + hạn đặt PIN (cùng câu), dòng lịch sử, ẩn danh bản khai (trừ danh tính và email).
-    cauDuyetPhieu(db, { registrationId: v.registrationId, version: v.version, partyId, staffId: tk.id, at: v.at, deadlineAt: v.deadlineAt, by: v.approverId }),
-    suKienDuyetStatement(db, { registrationId: v.registrationId, staffId: v.approverId, command: "DUYET", lyDo: null, at: v.at }),
-    cauAnDanhBanKhai(db, { registrationId: v.registrationId, at: v.at, by: v.approverId }),
+    cauDuyetPhieu(db, { registrationId: v.registrationId, version: v.version, partyId, staffId: tk.id, at: v.at, deadlineAt: v.deadlineAt, by: nguoi }),
+    suKienLenhStatement(db, { registrationId: v.registrationId, nguoi: v.nguoiDuyet, command: "DUYET", lyDo: null, at: v.at }),
+    cauAnDanhBanKhai(db, { registrationId: v.registrationId, at: v.at, by: nguoi }),
     // 10b — dang-ky: ẩn danh phần tổ chức cùng câu điều kiện (ADR-0212 Đ7).
-    cauAnDanhBanKhaiToChuc(db, { registrationId: v.registrationId, at: v.at, by: v.approverId }),
+    cauAnDanhBanKhaiToChuc(db, { registrationId: v.registrationId, at: v.at, by: nguoi }),
     // 11 — audit: `staff_created` trỏ TÀI KHOẢN MỚI, người làm = người duyệt (ADR-0207 Đ6). Không SĐT, email, số giấy tờ.
-    auditStatement(db, { staffId: v.approverId, action: "staff_created", at: v.at, targetType: "staff", targetId: tk.id,
+    auditStatement(db, { ...nhatKy, action: "staff_created", at: v.at, targetType: "staff", targetId: tk.id,
       detail: `phiếu đăng ký ${v.registrationId}; vai trò: ${v.roleLabel}; ${v.hoSo.kieu === "MOI" ? "hồ sơ mới" : "dùng hồ sơ có sẵn"}${tc ? (tc.hoSo.kieu === "MOI" ? "; kèm hồ sơ tổ chức mới" : "; gắn tổ chức có sẵn") : ""}${tc?.lienKet === "MANAGER_OF" && tc.hoSo.kieu === "MOI" ? "; là người quản lý tổ chức" : ""}${coThanhVien ? "; thành viên tổ chức theo lời mời" : ""}; chưa kích hoạt${v.co ? "; Quản trị hệ thống làm cả hai bước" : ""}` }),
   ];
   // Vai rỗng: «cấp» báo cho người duyệt là cấp của hồ sơ tổ chức mới (câu 8b); không có vai tổ chức ⇒ lý do «không hưởng» (không để route rơi về «vừa đổi»).
@@ -640,12 +643,26 @@ const APP_OPTIONS: AppOptions = {
     mocToiThieu: (env) => mocToiThieuHienHanh(env.DB),
     // TÀI KHOẢN CHƯA KÍCH HOẠT (ADR-0207 Đ7): `accounts` không import `dang-ky` — gốc lắp ráp tiêm hàm công bố (khuôn isAssigned).
     chuaKichHoat: (env, staffId) => chuaKichHoat(env.DB, staffId),
+    // HẬU KIỂM ĐÃ CÓ KẾT LUẬN CUỐI (ADR-0257 Đ5.6): parties không import dang-ky — cổng gộp hồ sơ hỏi qua ctx (khuôn chuaKichHoat).
+    hauKiemDaKetLuan: (env, partyId) => hauKiemDaKetLuan(env.DB, partyId),
     taiKhoanChuaKichHoat: (env) => taiKhoanChuaKichHoat(env.DB),
     // LÔ DUYỆT PHIẾU ĐĂNG KÝ (ADR-0207 Đ5): dang-ky không import pricing — gốc lắp ráp ghép lô (hàm ở trên), route dang-ky chạy.
     loDuyetDangKy: (env, v) => loDuyetDangKy(env.DB, v),
+    // ADR-0264 Đ2 mục 4, 6: lô ghép «xoá / khôi phục phiếu đã có tài khoản» dùng ĐÚNG lô Xoá / Khôi phục tài khoản của accounts (dang-ky không import accounts; khuôn loDuyetDangKy).
+    // Nguồn điều kiện chặn là CÙNG các hàm tiêm cho route tài khoản; đọc lỗi ⇒ null ⇒ 503 (từ chối kín, khuôn hoiKin của router).
+    loXoaTaiKhoanChoPhieu: (env, actor, staffId, v) => dungLoXoaTaiKhoanChoGoc(env.DB, {
+      vuong: (id) => vuongXoaTaiKhoan(env.DB, id).catch(() => null),
+      cauGac: (id, partyId) => cauGacXoaTaiKhoan(env.DB, id, partyId).catch(() => null),
+      cauHoSo: (partyId, x) => { try { return cauHoSoTaiKhoanVaoThungRac(env.DB, partyId, x); } catch (e) { console.error(JSON.stringify({ level: "error", event: "lo_phieu_cau_ho_so", message: e instanceof Error ? e.message : String(e) })); return null; } },
+      cauTatThongBao: (id, at, by) => { try { return tatMayStatement(env.DB, id, null, "tai-khoan-doi", at, by); } catch (e) { console.error(JSON.stringify({ level: "error", event: "lo_phieu_tat_may", message: e instanceof Error ? e.message : String(e) })); return null; } },
+    }, actor, staffId, v),
+    loKhoiPhucTaiKhoanChoPhieu: (env, actorId, staffId, v) => dungLoKhoiPhucTaiKhoanChoGoc(env.DB, (partyId, x) => { try { return cauHoSoTaiKhoanRaThungRac(env.DB, partyId, x); } catch { return null; } }, actorId, staffId, v),
+    taiKhoanCuaPhieuDaXoa: (env, staffId) => taiKhoanCuaPhieuDaXoa(env.DB, staffId),
     // CHÍNH SÁCH GIAO DIỆN (ADR-0194 đợt 1): `orders` không import `giao-dien` — gốc lắp ráp tiêm hàm công bố (khuôn mocToiThieu).
     // KHU VỰC ĐÓN (Task 4, phí đưa đón): `pricing` không import `locations` — gốc lắp ráp là NƠI DUY NHẤT gọi hàm công bố (khuôn mocToiThieu).
     vungDon: (env) => vungDangBat(env.DB),
+    // ĐIỂM ĐẾN CHO PHÍ ĐƯA ĐÓN (ADR-0254 Đ2.3): cùng khuôn `vungDon` — pricing kiểm mã điểm đến bằng danh sách gốc lắp ráp đưa, không thêm cạnh module.
+    diemDenPhiDon: (env) => diemDenChoPhiDon(env.DB),
     chinhSachGiaoDien: (env, actor) => chinhSachChoNguoi(env.DB, actor.permissions),
     // ĐỒNG BỘ CHUYẾN THEO ĐƠN (ADR-0104 Đ2.1): orders / dispatch không import van-chuyen — gốc lắp ráp là NƠI DUY NHẤT gọi hàm công bố (bài siết architecture.test.ts).
     // `env` ở đây là env BỌC của lệnh (router truyền envH): câu chuyến đi vào CHÍNH lô của lệnh đơn. Không gọi hàm hẹp của orders (src/CLAUDE.md, phán quyết G10).
@@ -667,6 +684,8 @@ const APP_OPTIONS: AppOptions = {
     luotThuBo: (env, ids) => clearAttempts(env.DB, null, ids),
     // ẨN DANH SỔ PHIÊN (ADR-0126 đ8): parties không import auth / accounts không import parties — gốc lắp ráp tiêm câu của auth và số ngày giữ (chính sách riêng tư) của parties.
     cauAnDanhPhien: (env, staffId, at, by) => anDanhPhienCuaTaiKhoanStatement(env.DB, staffId, at, by),
+    // EMAIL ĐĂNG NHẬP (ADR-0259 Đ6, câu 1 = a): parties không import staff — gốc lắp ráp tiêm câu gỡ email đăng nhập của staff vào lô Thực hiện phiếu xoá (khuôn cauAnDanhPhien).
+    cauGoEmailDangNhap: (env, staffId) => goEmailDangNhapStatements(env.DB, staffId),
     hanGiuPhienNgay: (env) => hanGiuPhienNgay(env.DB),
     // ẢNH BÀN GIAO (ADR-0232): anh-ban-giao không import van-chuyen / parties — gốc lắp ráp tiêm (khuôn isAssigned). Lô Thực hiện phiếu xoá của parties gộp câu
     // xoá ảnh đã đánh dấu (biến thể 7B, lính gác cùng lô), rồi xoá kho SAU lô.
@@ -743,6 +762,8 @@ const APP_OPTIONS: AppOptions = {
     daThuCuaDon: (env, id) => daThuCuaDon(env.DB, id),
     // KHÁCH ĐẶT CỌC TRƯỚC (ADR-0159 Đ1 mục 3; ADR-0024 đ4): `orders` không đọc, không ghi bảng bil_ — billing dựng câu, lô xác nhận của `orders` chạy chung.
     cauCocKhiXacNhan: (env, i) => cauDatCocKhiXacNhan(env.DB, i),
+    // PHÍ ĐƯA ĐÓN BÊN ĐẶT TRẢ (ADR-0251 Q2.2): dòng PHI_DUA_DON của bốn lệnh làm phí đổi — billing dựng câu, lô của orders chạy chung.
+    cauPhiDonTrenSo: (env, i) => cauPhiDonTrenSo(env.DB, i),
     // TRẢ SAU THEO HẠN MỨC (ADR-0168): `orders` không import `billing` — gốc lắp ráp tiêm cổng hạn mức, câu gác phiên bản và hạn trả / nợ của một đơn.
     // ADR-0230 Đ1: đơn kèm mã dịch vụ ⇒ gốc lắp ráp dựng dòng xét «Trả sau theo dịch vụ» từ danh mục ĐÃ GỘP của catalog (billing không import catalog). Danh mục không đọc được ⇒
     // coi như không đủ điều kiện (phía an toàn về tiền); riêng đơn đã chụp loại SERVICE thì trả null (cổng chặn 503, không đoán «hết đủ điều kiện»).

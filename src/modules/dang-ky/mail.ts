@@ -43,6 +43,26 @@ export function thuBaoDangKy(loai: LoaiThu, maPhieu: string, them: { lyDoNhan?: 
   return { subject, text: `${dong.join("\n")}\n`, html: dong.map((d) => `<p>${escHtml(d)}</p>`).join("") };
 }
 
+/**
+ * Thư «Cần bổ sung» của HẬU KIỂM (ADR-0257 Đ4.2; khuôn ADR-0206 Đ13; câu chữ AI viết 2026-12-10, chờ chủ chọn): CHỈ lời báo — không tên, không số (kể cả mã phiếu), không lý do, không liên kết,
+ * không tên miền. Người nhận đăng nhập rồi xem việc cần làm ở thẻ trên trang chủ / «Hồ sơ của tôi». Gửi tới email ĐĂNG NHẬP của tài khoản (danh tính của phiếu đã ẩn danh khi kích hoạt).
+ */
+export function thuHauKiemBoSung(): { subject: string; text: string; html: string } {
+  const dong = [
+    "Tour Đảo đã kiểm tài khoản đối tác của bạn và cần bạn bổ sung thông tin.",
+    "Hãy đăng nhập Tour Đảo Booking, mở «Hồ sơ của tôi» ở trang Tôi để xem cần bổ sung gì.",
+    KHONG_PHAI_BAN,
+  ];
+  return { subject: "Tài khoản đối tác Tour Đảo cần bổ sung thông tin", text: `${dong.join("\n")}\n`, html: dong.map((d) => `<p>${escHtml(d)}</p>`).join("") };
+}
+
+/** Gửi thư «Cần bổ sung» của hậu kiểm; KHÔNG BAO GIỜ ném; lỗi chỉ ghi một dòng `dk_mail_failed` (lý do cố định, không địa chỉ). */
+export async function guiThuHauKiem(env: unknown, den: string): Promise<boolean> {
+  const kq = await guiThu(cauHinhThu(env as Parameters<typeof cauHinhThu>[0]), { to: den, ...thuHauKiemBoSung() });
+  if (!kq.ok) console.error(JSON.stringify({ level: "error", event: "dk_mail_failed", message: kq.lyDo }));
+  return kq.ok;
+}
+
 /** Gửi một thư báo; KHÔNG BAO GIỜ ném; lỗi chỉ ghi một dòng `dk_mail_failed` (lý do cố định, không địa chỉ). */
 export async function guiThuBao(env: unknown, den: string, loai: LoaiThu, maPhieu: string, them: { lyDoNhan?: string | null; hanNgay?: string | null } = {}): Promise<boolean> {
   const kq = await guiThu(cauHinhThu(env as Parameters<typeof cauHinhThu>[0]), { to: den, ...thuBaoDangKy(loai, maPhieu, them) });

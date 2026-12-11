@@ -8,7 +8,7 @@ const hs = (id: string, x: Partial<HoSoGop> = {}): HoSoGop => ({
   id, kind: "PERSON", displayName: `Người ${id}`, active: true, mergedIntoId: null, laCongTyChu: false, coTaiKhoan: false, coHoSoTroVao: false, nhanDoiTac: false, noiBo: false,
   lienHe: [], congViec: [], quanHe: [], giayTo: [], ...x,
 });
-const RANH: NgoaiGop = { phuTrachDon: 0, laiChuyen: 0, toLaiChuyen: 0, chuXeChuyen: 0, soXe: 0, donLechTien: [] };
+const RANH: NgoaiGop = { phuTrachDon: 0, laiChuyen: 0, toLaiChuyen: 0, chuXeChuyen: 0, soXe: 0, donLechTien: [], hauKiem: { a: "KHONG", b: "KHONG" }, donTienDoi: 0 };
 const sdt = (id: string, so: string, x: Partial<LienHeGop> = {}): LienHeGop => ({ id, kind: "PHONE", value: so, valueNormalized: so, label: null, isPrimary: false, validFrom: "2026-09-01", validTo: null, ...x });
 const cv = (id: string, code: string, x: Partial<CongViecGop> = {}): CongViecGop => ({ id, code, name: code, group: "OTHER", locationId: null, locationName: null, validFrom: "2026-09-01", validTo: null, ...x });
 const qh = (id: string, fromId: string, toId: string, x: Partial<QuanHeGop> = {}): QuanHeGop => ({ id, typeCode: "CONTACT_OF", typeName: "Người liên hệ của", fromId, fromName: fromId, toId, toName: toId, validFrom: "2026-09-01", validTo: null, ...x });
@@ -171,4 +171,25 @@ test("ADR-0213 Đ2.7: hồ sơ phụ hoặc hồ sơ chính có liên kết tổ
     const daDong = ke(hs("a", { quanHe: [qh("l", "a", "org", { typeCode: loai, validTo: "2026-09-20" })] }), hs("b"));
     assert.deepEqual(ma(daDong), []);
   }
+});
+
+// ADR-0257 Đ5.6 (Task 4; phán quyết điều phối D3): hồ sơ còn dấu chờ hậu kiểm mà phiếu CHƯA có kết luận cuối («Đạt» / «Ngưng tài khoản») ⇒ chặn, câu nói hậu kiểm trước. Sau «Ngưng»
+// dấu còn ⇒ gộp được, trừ khi hồ sơ GIỮ LẠI còn dấu mà lô sẽ dời sang nó đơn đã xác nhận trả sau / «Trả lúc check-in» (trigger orders_cho_hau_kiem_upd sẽ huỷ lô). Sau «Đạt» dấu đã gỡ ⇒ KHONG.
+test("ADR-0257 Đ5.6: một trong hai hồ sơ chờ hậu kiểm, chưa kết luận cuối → merge_cho_hau_kiem (câu nói hậu kiểm trước), cả hai chiều", () => {
+  for (const hauKiem of [{ a: "CHO", b: "KHONG" }, { a: "KHONG", b: "CHO" }, { a: "CHO", b: "CHO" }, { a: "DA_KET_LUAN", b: "CHO" }] as const) {
+    const k = ke(hs("a"), hs("b"), { hauKiem });
+    assert.deepEqual(ma(k), ["merge_cho_hau_kiem"], JSON.stringify(hauKiem));
+    assert.match(k.chan[0]!.message, /hậu kiểm/);
+    assert.match(k.chan[0]!.message, /trước/);
+  }
+});
+test("ADR-0257 Đ5.6: sau «Ngưng tài khoản» (dấu còn, đã kết luận cuối) — gộp được khi không có đơn trả sau / «Trả lúc check-in» sẽ dời sang hồ sơ giữ lại; có ⇒ merge_cho_hau_kiem_giu_lai", () => {
+  assert.deepEqual(ma(ke(hs("a"), hs("b"), { hauKiem: { a: "KHONG", b: "DA_KET_LUAN" }, donTienDoi: 0 })), []);
+  const k = ke(hs("a"), hs("b"), { hauKiem: { a: "KHONG", b: "DA_KET_LUAN" }, donTienDoi: 2 });
+  assert.deepEqual(ma(k), ["merge_cho_hau_kiem_giu_lai"]);
+  assert.match(k.chan[0]!.message, /hồ sơ chính/i);
+  // Hồ sơ PHỤ mang dấu đã kết luận: đơn của nó dời sang hồ sơ chính không dấu ⇒ không chặn vì dấu.
+  assert.deepEqual(ma(ke(hs("a"), hs("b"), { hauKiem: { a: "DA_KET_LUAN", b: "KHONG" }, donTienDoi: 3 })), []);
+  // Không dấu (kể cả sau «Đạt» — dấu đã gỡ) ⇒ như cũ.
+  assert.deepEqual(ma(ke(hs("a"), hs("b"), { donTienDoi: 3 })), []);
 });

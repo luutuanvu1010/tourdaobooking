@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import type { CompanyDto, OrderDetailDto, OrderItemDto, OrderServiceDto, OrderStatus, ReceiptDto } from "./contracts.ts";
 import { buildConfirmation, DIEU_KHOAN_HUY, HANDLER_HIDDEN, PENDING_HANDLER_TEXT, type ConfirmationBlock, type ConfirmationModel } from "./order-confirmation.ts";
@@ -28,13 +29,15 @@ const svc = (o: Partial<OrderServiceDto> = {}): OrderServiceDto => ({
   items: [item(), childItem()], catalogStatus: "price_changed", ...FULL_TRIP, ...o,
 });
 /** Mẫu dạng đơn + hai số của billing (`paid`, `remaining` — không thuộc đơn, đi vào ReceiptDto). */
-type DonMau = OrderDetailDto & { paid: number; remaining: number };
+type DonMau = OrderDetailDto & { chuAnh: { thuongHieu: string; khauHieu: string }; paid: number; remaining: number };
+/** ADR-0254 Đ3: hai câu của điểm đến mặc định (chữ gieo migration 0222) — máy chủ đặt vào biên nhận, không còn là hằng của bộ dựng. */
+const CHU_KHANH_HOA = { thuongHieu: "Tour Đảo Nha Trang", khauHieu: "Trải nghiệm biển đảo tuyệt vời tại Khánh Hòa" };
 const order = (o: Partial<DonMau> = {}): DonMau => ({
   id: "ord_INTERNAL", orderCode: "TD-20260921-0007", staffId: "stf_INTERNAL", staffName: "Nguyễn Thu Hà", bookerPartyId: null, bookerName: null, bookerLaDoiTac: false, manifestExempt: false, status: "draft",
   customerName: "Trần Văn Bình", customerPhone: "0901234567", customerEmail: "binh.tran@example.com", customerNote: "Cả nhà ăn chay, xin xếp ghế gần nhau",
   subtotal: 3600000, discount: 100000, total: 3500000, giamGiaHieuLuc: 100000, deliveredAt: null, completedAt: null, paid: 1000000, remaining: 2500000,
   paymentNote: "PAYMENT-NOTE-NOI-BO: cọc qua Vietcombank", createdAt: "2026-09-20T18:30:00.000Z", updatedAt: "2026-09-20T18:35:00.000Z", confirmedAt: null,
-  services: [svc()], ...o,
+  services: [svc()], chuAnh: CHU_KHANH_HOA, ...o,
 });
 
 // ---- tiện ích đọc mô hình ----
@@ -433,6 +436,33 @@ test("HD-02-DT: phần đầu không logo, có mã mẫu, thương hiệu, khẩ
   });
   const text = JSON.stringify(m);
   for (const banned of ["4201969169", "Vĩnh Điềm Trung", "CÔNG TY TNHH"]) assert.ok(!text.includes(banned), `không được có "${banned}"`);
+});
+
+test("ADR-0254 Đ3: HD-02-DT in dòng thương hiệu và khẩu hiệu của điểm đến của đơn (máy chủ đặt vào biên nhận)", () => {
+  const m = buildDt(order({ chuAnh: { thuongHieu: "Tour Đảo Phú Quốc", khauHieu: "Biển xanh Phú Quốc" } }));
+  assert.deepEqual(one(m, "header"), { kind: "header", logo: false, maMau: "Mẫu HD-02-DT", companyName: "Tour Đảo Phú Quốc", lines: ["Biển xanh Phú Quốc", "Hotline: 0845 256 256"] });
+  const r = dungBienNhan({ ...order({ chuAnh: { thuongHieu: "Tour Đảo Phú Quốc", khauHieu: "Biển xanh Phú Quốc" } }), bookerLaDoiTac: true }, COMPANY, { daTra: 0, conLai: 0 }, null, false);
+  assert.equal(r.thuongHieu, "Tour Đảo Phú Quốc");
+  assert.equal(r.khauHieu, "Biển xanh Phú Quốc");
+});
+
+test("ADR-0254 Đ3: không in dòng trống — khẩu hiệu trống thì bỏ dòng; thương hiệu trống thì dùng tên công ty", () => {
+  const h = one(buildDt(order({ chuAnh: { thuongHieu: "", khauHieu: "" } })), "header");
+  assert.equal(h.companyName, COMPANY.name);
+  assert.deepEqual(h.lines, ["Hotline: 0845 256 256"]);
+});
+
+test("ADR-0254 Đ3: mẫu nội bộ không đổi theo điểm đến (vẫn tên công ty, logo, không khẩu hiệu)", () => {
+  const a = one(build(order()), "header");
+  const b = one(build(order({ chuAnh: { thuongHieu: "Tour Đảo Phú Quốc", khauHieu: "Biển xanh Phú Quốc" } })), "header");
+  assert.deepEqual(b, a);
+  assert.ok(!JSON.stringify(b).includes("Phú Quốc"));
+});
+
+test("ADR-0254 Đ3: order-confirmation.ts không còn hai hằng thương hiệu, khẩu hiệu (chữ đọc từ điểm đến)", () => {
+  const src = readFileSync(new URL("./order-confirmation.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /\bTHUONG_HIEU\b|\bKHAU_HIEU\b/);
+  assert.ok(!src.includes("Tour Đảo Nha Trang") && !src.includes("tuyệt vời tại Khánh Hòa"));
 });
 
 test("mẫu nội bộ: phần đầu giữ logo, không mã mẫu", () => {

@@ -1,6 +1,8 @@
 // Màn «Phí đưa đón» (kế hoạch Phí đưa đón, Đợt B Task 8; chỉ ô admin.manage): trạng thái áp, Thử tra, bảng mức, thêm / đổi / kết thúc mức, đặt ngày bắt đầu áp.
 // Gọi: GET /api/pricing/phi-don, POST /api/pricing/phi-don (kèm thayCho khi «Đổi mức»), POST …/:id/ket-thuc, POST …/bat-dau-ap, GET …/thu-tra. Máy chủ hỏi lại mọi cổng.
 // Giao diện KHÔNG tự tính tiền: số trong «Thử tra» do máy chủ trả. Chữ hiển thị ở src/shared/phi-don-hien-thi.ts (thuần, có bài kiểm).
+import type { DiemDenDto } from "../src/shared/contracts";
+import { hienBoLocDiemDen } from "../src/shared/diem-den";
 import { moTrang } from "../src/shared/muc-giao-dien";
 import {
   cauCanhBaoGop, cauDieuKien, cauKetQuaThuTra, cauKhoangNgay, cauTien, dieuKienGui, soTienDocDuoc, type TenPhiDon,
@@ -9,6 +11,7 @@ import { addDays, ngayDayDu, vnToday } from "../src/shared/vn-date";
 import { ApiError, api, type Api } from "./api";
 import { hoiXacNhan } from "./bang-truot";
 import { khoiChuongTrinhPhiDon } from "./chuong-trinh-phi-don";
+import { layDiemDen } from "./diem-den-tai";
 import { byId, h, replaceChildren } from "./dom";
 import { luoi, thanhNut } from "./khung";
 import { initShell, showError } from "./shell";
@@ -29,6 +32,11 @@ let canhBaoSauLuu: Api.CanhBaoPhiDonDto[] = [];
 let ketQuaThuTra: string[] | null = null;
 let dichVuChuaCoPhi: { code: string; name: string }[] = [];
 const homNay = (): string => vnToday(new Date());
+// ADR-0254 Đ2.6: phạm vi của ngày bắt đầu áp — "" = «Chung cho mọi điểm đến», hoặc mã một điểm đến. Ô chọn chỉ hiện khi có từ hai điểm đến (hienBoLocDiemDen); một điểm đến ⇒ màn y như trước.
+let dsDiemDen: DiemDenDto[] = [];
+let phamVi = "";
+const thamPhamVi = (): Record<string, string> => (phamVi === "" ? {} : { diemDen: phamVi });
+const qPhamVi = (): string => (phamVi === "" ? "" : `?diemDen=${encodeURIComponent(phamVi)}`);
 
 const STALE = "Mức phí vừa được người khác thay đổi nên bản đang xem đã cũ. Đã nạp bản mới, hãy kiểm tra rồi làm lại nếu vẫn cần.";
 
@@ -52,7 +60,7 @@ function ten(): TenPhiDon {
 
 async function nap(): Promise<boolean> {
   try {
-    du = await api<Api.PhiDonResponse>("/api/pricing/phi-don");
+    du = await api<Api.PhiDonResponse>(`/api/pricing/phi-don${qPhamVi()}`);
     canhBaoSauLuu = []; // cảnh báo riêng chỉ sống tới lần nạp kế tiếp (lưu mức đặt lại ngay sau nap)
     showError(errorEl, null);
     return true;
@@ -98,8 +106,23 @@ function veTrangThai(): void {
   const d = du!;
   const ngay = d.batDauAp.ngay;
   const dong = ngay === null ? "Chưa áp phí đưa đón" : ngay > homNay() ? `Phí đưa đón sẽ áp từ ${ngayDayDu(ngay)}` : `Phí đưa đón đang áp từ ${ngayDayDu(ngay)}`;
-  const nutDat = nutPhu("Đặt ngày bắt đầu áp", () => moForm({ loai: "ngayAp" }));
-  const nutTat = ngay === null ? null : nutPhu("Tắt phí đưa đón", () => void tat(nutTat!));
+  // ADR-0254 Đ2.4: điểm đến đang theo chung ⇒ chỉ «Đặt riêng cho điểm đến này» (mở cùng biểu mẫu ngày); đang riêng ⇒ thêm «Quay về giá trị chung».
+  const theoChung = phamVi !== "" && !d.batDauAp.rieng;
+  const moNgay = (): void => moForm({ loai: "ngayAp" });
+  const nutDat = theoChung ? nutPhu("Đặt riêng cho điểm đến này", moNgay) : nutPhu("Đặt ngày bắt đầu áp", moNgay);
+  const nutTat = ngay === null || theoChung ? null : nutPhu("Tắt phí đưa đón", () => void tat(nutTat!));
+  const nutVe = phamVi !== "" && d.batDauAp.rieng ? nutPhu("Quay về giá trị chung", () => void veChung(nutVe!)) : null;
+  const hai = hienBoLocDiemDen(dsDiemDen);
+  const oPhamVi = hai ? chon([["", "Chung cho mọi điểm đến"], ...dsDiemDen.map((x): [string, string] => [x.ma, x.ten])]) : null;
+  if (oPhamVi) {
+    oPhamVi.id = "pd-pham-vi";
+    oPhamVi.value = phamVi;
+    oPhamVi.addEventListener("change", async () => {
+      phamVi = oPhamVi.value;
+      dongForm();
+      if (await nap()) ve();
+    });
+  }
   // ADR-0218 Đ1.8: nhắc (không chặn) các dịch vụ có đưa đón mà Sheet chưa có giá gốc phí đưa đón.
   const nhac = dichVuChuaCoPhi.length === 0 ? null
     : h("p", { class: "khoi-mo-ta", id: "pd-chua-co-phi" }, `Các dịch vụ có đưa đón chưa có giá gốc phí đưa đón trên Sheet: ${dichVuChuaCoPhi.map((x) => x.name).join(", ")}.`);
@@ -107,7 +130,9 @@ function veTrangThai(): void {
   replaceChildren(
     trangThaiEl,
     h("header", { class: "khoi-dau" }, h("h2", { id: "pd-trang-thai-ten" }, dong)),
-    h("div", { class: "khoi-viec", "data-cho": "dau" }, nutDat, nutTat),
+    h("div", { class: "khoi-viec", "data-cho": "dau" }, nutDat, nutTat, nutVe),
+    oPhamVi ? luoi(null, o("Điểm đến", oPhamVi)) : null,
+    theoChung ? h("p", { class: "o-phu", "data-o": "dung-chung" }, "Dùng giá trị chung") : null,
     nhac,
     h("div", { id: "pd-form-ngay-ap" }),
   );
@@ -122,11 +147,21 @@ async function tat(nutBam: HTMLButtonElement): Promise<void> {
   });
   if (!dongY) return;
   const ok = await ghi(nutBam, async () => {
-    await api<Api.PhiDonBatDauApResponse>("/api/pricing/phi-don/bat-dau-ap", { method: "POST", body: { ngay: null, tuLucDaDoc: du!.batDauAp.tuLuc } });
+    await api<Api.PhiDonBatDauApResponse>("/api/pricing/phi-don/bat-dau-ap", { method: "POST", body: { ...thamPhamVi(), ngay: null, tuLucDaDoc: du!.batDauAp.tuLuc } });
     await nap();
     ve();
   });
   if (ok) hienBaoNgan("Đã tắt phí đưa đón.");
+}
+
+/** ADR-0254 Đ2.4: điểm đến đang chọn quay về ngày chung (máy chủ chép ngày chung lúc ghi). Đảo ngược được bằng «Đặt riêng cho điểm đến này» nên không hỏi lại. */
+async function veChung(nutBam: HTMLButtonElement): Promise<void> {
+  const ok = await ghi(nutBam, async () => {
+    await api<Api.PhiDonBatDauApResponse>("/api/pricing/phi-don/bat-dau-ap", { method: "POST", body: { ...thamPhamVi(), dungChung: true, tuLucDaDoc: du!.batDauAp.tuLuc } });
+    await nap();
+    ve();
+  });
+  if (ok) hienBaoNgan("Đã quay về giá trị chung.");
 }
 
 // ---------- Khối 2: thử tra ----------
@@ -148,7 +183,8 @@ function veThuTra(): void {
   nut.addEventListener("click", async () => {
     const n = soTienDocDuoc(soKhach.value);
     if (n === null || n < 1) return hienLoi("Số khách phải là số nguyên từ 1 trở lên.");
-    const q = new URLSearchParams({ vung: vung.value, dichVu: dv.value, cap: cap.value, chieu: chieu.value, xeRieng: xe.value, soKhach: String(n), ngay: ngay.value });
+    // ADR-0254 Đ2.6: Thử tra theo điểm đến đang chọn (phạm vi chung ⇒ không gửi: máy chủ tra như đơn của điểm đến mặc định).
+    const q = new URLSearchParams({ vung: vung.value, dichVu: dv.value, cap: cap.value, chieu: chieu.value, xeRieng: xe.value, soKhach: String(n), ngay: ngay.value, ...thamPhamVi() });
     await ghi(nut, async () => {
       const r = await api<Api.ThuTraPhiDonResponse>(`/api/pricing/phi-don/thu-tra?${q.toString()}`);
       ketQuaThuTra = cauKetQuaThuTra(r, ten());
@@ -234,7 +270,7 @@ function moForm(che: Che): void {
     luu.addEventListener("click", async () => {
       if (!ngay.value) return hienLoi("Chọn ngày bắt đầu áp.");
       const ok = await ghi(luu, async () => {
-        await api<Api.PhiDonBatDauApResponse>("/api/pricing/phi-don/bat-dau-ap", { method: "POST", body: { ngay: ngay.value, tuLucDaDoc: du!.batDauAp.tuLuc } });
+        await api<Api.PhiDonBatDauApResponse>("/api/pricing/phi-don/bat-dau-ap", { method: "POST", body: { ...thamPhamVi(), ngay: ngay.value, tuLucDaDoc: du!.batDauAp.tuLuc } });
         await nap();
         dongForm();
         ve();
@@ -336,6 +372,7 @@ const staff = await initShell();
 if (!moTrang("phiDon", staff)) hienLoi("Chỉ quản trị viên được vào trang này.");
 else {
   themEl.addEventListener("click", () => moForm({ loai: "them" }));
+  dsDiemDen = await layDiemDen(); // lỗi ⇒ [] ⇒ không ô chọn, phạm vi chung như trước
   if (await nap()) {
     khungEl.hidden = false;
     try {

@@ -4,6 +4,7 @@
 import type { ChangChoChuyen, ChangLichChung, LienHeTaiXe } from "../orders";
 import { sdtChinhCuaHoSo } from "../parties";
 import type { ChuyenChiTietResponse, CuocChiTietResponse, CuocCuaToiItemDto, GoiBaoChangDto, LenhChuyenLoiBody } from "../../shared/contracts";
+import { CAU_CHUYEN_KHAC_DIEM_DEN } from "../../shared/diem-den";
 import { docGoiBao, goiBaoChang, nguoiBamGoiBao, type QuyenGoiBao } from "./goi-bao-lenh";
 import { giayToXeConThieu, kiemXuatBen, type KiemXuatBenVao } from "../../shared/dieu-phoi-kiem";
 import { gomLoChoChayThieu, laGiayToChiToanQuyen, sapTheoThuTuLoai } from "../../shared/cho-chay-thieu-giay";
@@ -47,6 +48,7 @@ export const canVuot = (lop: LopVuot) => error(403, "forbidden", CAU_CAN_VUOT[lo
 export const KHONG_CO_CHUYEN = () => error(404, "not_found", "Không tìm thấy chuyến.");
 export const CHUYEN_CU = () => error(409, "stale", "Chuyến vừa được người khác sửa, tải lại.");
 const THONG_BAO_409: Record<string, string> = {
+  diem_den_khac: CAU_CHUYEN_KHAC_DIEM_DEN, // ADR-0253 Đ2.5
   nguoi_da_o_chuyen_khac: "Khách này đang ở một chuyến khác.",
   vuot_so_nguoi_chang: "Xếp quá số khách của lượt đưa đón.",
   vuot_so_cho: "Vượt số chỗ của xe.",
@@ -101,6 +103,7 @@ const THONG_BAO_KHAN_CAP: Record<"can_pha_le" | "chua_du_nghi" | "can_pha_le_cam
   can_pha_le_cam_ket: "Chuyến trái cam kết xe riêng / số chỗ của khách — cần điều chỉnh khẩn cấp kèm lý do.",
 };
 const MA_LOI_THEO_GIU: Partial<Record<MaGiu, string>> = {
+  DIEM_DEN_KHAC: "diem_den_khac",
   NGUOI_DA_O_CHUYEN_KHAC: "nguoi_da_o_chuyen_khac", VUOT_SO_NGUOI_CHANG: "vuot_so_nguoi_chang", VUOT_SO_CHO: "vuot_so_cho", TRUNG_GIO_XE: "trung_gio_xe",
   TRUNG_GIO_TAI_XE: "trung_gio_tai_xe", GPLX_THIEU: "khong_du_dieu_kien_lai", GPLX_THIEU_HANG: "khong_du_dieu_kien_lai", GPLX_HET_HAN: "khong_du_dieu_kien_lai",
   HANG_BANG_KHONG_DU: "khong_du_dieu_kien_lai", KHONG_CO_HANG_BANG: "khong_du_dieu_kien_lai", CHANG_KHONG_HOP_LE: "chang_khong_hop_le", CHUA_CO_GIO: "chang_khong_hop_le",

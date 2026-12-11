@@ -1153,3 +1153,21 @@ test("ADR-0256: số GPKD — mặc định (0221) vẫn bắt buộc; bỏ bắ
   const o = w.q("SELECT gpkd_number, gpkd_key FROM dk_submission_org")[0];
   assert.deepEqual([o.gpkd_number, o.gpkd_key], [null, null]);
 });
+
+// «Đăng xuất» của phiên đăng ký (chủ dự án 10/12/2026): văn phòng điền giúp nhiều người trên một máy cần rời phiếu này để vào phiếu khác. Chỉ xoá cookie; phiếu và lịch sử không đổi.
+test("đăng xuất phiên đăng ký: 200, trả Set-Cookie xoá td_dang_ky (Max-Age=0, cùng Path), phiếu và lịch sử không đổi; không cookie cũng 200; không đụng td_session", async () => {
+  const w = setup();
+  await daGui(w);
+  const truoc = phieu(w);
+  const suKien = lichSu(w);
+  for (const ck of [undefined, null, `${DK_COOKIE}=dk1.${PHIEU}.${IDENT}.1.2.xxxx`] as const) {
+    const r = await goi(w, "POST", "/api/dang-ky/phien/thoat", { body: {}, cookie: ck });
+    assert.equal(r.status, 200, r.text);
+    const sc = r.headers.get("set-cookie") ?? "";
+    assert.match(sc, new RegExp(`^${DK_COOKIE}=; Path=/api/dang-ky; Max-Age=0; HttpOnly; SameSite=Lax`));
+    assert.doesNotMatch(sc, /td_session/);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+  }
+  assert.deepEqual(phieu(w), truoc);
+  assert.deepEqual(lichSu(w), suKien);
+});

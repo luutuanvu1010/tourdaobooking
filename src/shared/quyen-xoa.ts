@@ -26,6 +26,8 @@ export const CAU_NGOAI_PHAM_VI_THEO_LOAI = {
   xe: "Bạn không sửa được xe và giấy tờ xe nên cũng không xoá được.",
   giay_to_ho_so: "Bạn không sửa được giấy tờ của hồ sơ này nên cũng không xoá được.",
   dia_diem: "Bạn không sửa được địa điểm nên cũng không xoá được địa điểm.",
+  // ADR-0264 Đ2 — CHỜ CHỦ CHỌN (AI viết 2026-12-10), khai bảng tham chiếu.
+  phieu_dang_ky: "Bạn không xác minh hay duyệt phiếu đăng ký nên cũng không xoá được phiếu.",
 } as const;
 
 /** Câu từ chối nói rõ lý do (tiêu chí 6) — một nguồn cho máy chủ (403) và giao diện (hộp báo). Tên «Quyền xoá», «Toàn quyền» theo bảng tham chiếu (ADR-0238 «Tên gọi», C4). */
@@ -145,5 +147,16 @@ export function quyenXoaGiayToToChuc(who: PermissionHolder, tk: TaiKhoanCuaHoSo)
 export function quyenXoaDiaDiem(who: PermissionHolder): KetQuaQuyenXoa {
   if (!can(who, "data.trash")) return { duoc: false, ma: "khong_co_quyen_xoa" };
   if (!can(who, "admin.manage")) return { duoc: false, ma: "ngoai_pham_vi" };
+  return { duoc: true };
+}
+
+/**
+ * Phiếu đăng ký (ADR-0264 Đ2 mục 2). Thứ tự xét CỐ ĐỊNH: `data.trash` → làm được một bước của hàng chờ (xác minh = registration.verify + party.view; duyệt = registration.approve —
+ * ADR-0219). «Phiếu này có ở hàng chờ của người gọi và trạng thái nào xoá được» do route xét SAU hàm này (`xoaPhieuDuocTheoTrangThai`, câu đọc hàng chờ) vì cần đọc CSDL. Phiếu đã có tài
+ * khoản còn qua `quyenXoaTaiKhoan` trong lô Xoá tài khoản.
+ */
+export function quyenXoaPhieuDangKy(who: PermissionHolder): KetQuaQuyenXoa {
+  if (!can(who, "data.trash")) return { duoc: false, ma: "khong_co_quyen_xoa" };
+  if (!((can(who, "registration.verify") && can(who, "party.view")) || can(who, "registration.approve"))) return { duoc: false, ma: "ngoai_pham_vi" };
   return { duoc: true };
 }

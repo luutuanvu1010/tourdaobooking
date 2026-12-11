@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { CAM_THEO_TEP, CHO_PHEP_THEO_TEP, NGHIA_HON_DAO, TU_DA_LOAI } from "./shared/bang-tu-giao-dien.ts";
 import { CAU_O_TRONG, CAU_THU_TU_AP_MUC } from "./shared/hoa-hong-hien-thi.ts";
-import { KHAU_HIEU } from "./shared/order-confirmation.ts";
+import { DatabaseSync } from "node:sqlite";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -87,8 +87,9 @@ const CHUOI_GIU_NGUYEN = new Set([
   CAU_THU_TU_AP_MUC,
   // Đặc tả hoa-hong-cap-dai-ly §5.4 ghim nguyên văn câu dưới ma trận; «dòng riêng» ở đây là «dòng của cấp riêng cho ô này», không phải nghĩa «mức riêng của loại» mà luật cấm.
   CAU_O_TRONG,
-  // Đặc tả biên nhận đơn đối tác (2026-11-06) §3 ghim nguyên văn khẩu hiệu chủ đưa; «đảo» ở đây là hòn đảo, không phải bút toán đảo.
-  KHAU_HIEU,
+  // Đặc tả biên nhận đơn đối tác (2026-11-06) §3 ghim nguyên văn khẩu hiệu chủ đưa; «đảo» ở đây là hòn đảo, không phải bút toán đảo. Từ ADR-0254 Đ3 câu này là CHỮ GIEO
+  // của điểm đến mặc định (migration 0222), không còn trong mã — bài «chữ gieo của điểm đến» dưới soát nó.
+  "Trải nghiệm biển đảo tuyệt vời tại Khánh Hòa",
   // Lỗi NỘI BỘ của gốc lắp ráp (`loDuyetDangKy`, `src/index.ts`; 06/12): route duyệt chỉ dịch hai lỗi đã biết của staff (`loiDungLoDuyet`), lỗi này ném lên bộ định tuyến thành 500
   // câu chung `cauLoiHeThong` kèm mã yêu cầu, chữ lỗi chỉ vào nhật ký máy — người dùng không bao giờ thấy. Bài (23) ở `src/modules/dang-ky/duyet-route.test.ts` dùng nguyên văn câu này.
   "loDuyetDangKy: mã vai không hợp lệ",
@@ -215,4 +216,17 @@ test("lượt 6: bộ tệp hoa hồng không còn «chính sách» theo nghĩa 
   }
   assert.deepEqual(loi, [], `${loi.length} chỗ còn «chính sách» trong bộ tệp hoa hồng (CAM_THEO_TEP):\n${loi.join("\n")}`);
   for (const c of CHO_PHEP_THEO_TEP) assert.equal(dem.get(c.tep + "|" + c.manh), c.soLan, `mảnh «${c.manh}» ở ${c.tep} phải đúng ${c.soLan} lần (${c.ly_do})`);
+});
+
+// ADR-0254 Đ3: dòng thương hiệu và khẩu hiệu của ảnh gửi khách mẫu đối tác nay là DỮ LIỆU của điểm đến (gieo ở migration, sửa ở màn «Điểm đến»), không còn hằng trong mã ⇒ bộ quét
+// chuỗi mã không thấy chúng. Bài này dựng CSDL từ mọi migration và soát chữ GIEO của mọi điểm đến bằng cùng luật (chữ có tên ở CHUOI_GIU_NGUYEN thì được).
+test("bảng từ: chữ gieo «Dòng thương hiệu», «Khẩu hiệu» của điểm đến không mang chữ đã loại", () => {
+  const db = new DatabaseSync(":memory:");
+  const dir = join(ROOT, "migrations");
+  for (const f of readdirSync(dir).filter((n) => n.endsWith(".sql")).sort()) db.exec(readFileSync(join(dir, f), "utf8"));
+  const rows = db.prepare("SELECT brand_line, tagline FROM v_loc_destination").all() as { brand_line: string; tagline: string }[];
+  assert.ok(rows.length >= 1);
+  const loi = rows.flatMap((r) => [r.brand_line, r.tagline]).filter((c) => c !== "" && !CHUOI_GIU_NGUYEN.has(c) && viPham(c) !== null);
+  assert.deepEqual(loi, []);
+  assert.ok(rows.some((r) => CHUOI_GIU_NGUYEN.has(r.tagline)), "khẩu hiệu gieo đúng nguyên văn câu được giữ");
 });

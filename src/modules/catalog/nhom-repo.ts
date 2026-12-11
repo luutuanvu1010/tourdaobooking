@@ -16,6 +16,10 @@ export interface NhomRow {
   active: number;
   /** ADR-0118 Đ1 (0121): 1 = nhóm có đưa đón (mặc định), 0 = máy chủ từ chối ghi / xác nhận chặng đưa đón cho dịch vụ của nhóm. */
   transfer_enabled: number;
+  /** ADR-0253 Đ2.1 (0222): mã điểm đến của nhóm (bắt buộc; trigger kiểm có trong v_loc_destination). */
+  destination_code: string;
+  /** ADR-0253 Đ2.7 (0214): 1 = nhóm thuê xe (luật X3 áp cho dịch vụ của nhóm). */
+  is_vehicle_rental: number;
   created_at: string;
   updated_at: string;
 }
@@ -40,28 +44,32 @@ const CON_SONG = `s.service_code NOT IN (SELECT t.catalog_code FROM v_ctl_servic
 const GROUP_LIST_ALL = defineSql(
   "catalog",
   "group_list_all",
-  `SELECT g.code, g.name, g.sort_order, g.active, g.transfer_enabled, g.created_at, g.updated_at,
+  `SELECT g.code, g.name, g.sort_order, g.active, g.transfer_enabled, g.destination_code, g.is_vehicle_rental, g.created_at, g.updated_at,
      (SELECT COUNT(*) FROM ctl_service_group s WHERE s.group_code = g.code AND ${LATEST} AND ${CON_SONG}) AS service_count
    FROM ctl_group g ORDER BY g.sort_order, g.name`,
 );
 const GROUP_CURRENT_BY_SERVICE = defineSql("catalog", "group_current_by_service", `SELECT s.service_code, s.group_code FROM ctl_service_group s WHERE ${LATEST}`);
-const GROUP_GET = defineSql("catalog", "group_get", `SELECT code, name, sort_order, active, transfer_enabled, created_at, updated_at FROM ctl_group WHERE code = ?1`);
+const GROUP_GET = defineSql("catalog", "group_get", `SELECT code, name, sort_order, active, transfer_enabled, destination_code, is_vehicle_rental, created_at, updated_at FROM ctl_group WHERE code = ?1`);
 const GROUP_COUNT_SERVICES_HIEN_THI = defineSql("catalog", "group_count_services_hien_thi", `SELECT COUNT(*) AS n FROM ctl_service_group s WHERE s.group_code = ?1 AND ${LATEST} AND ${CON_SONG}`);
 const GROUP_COUNT_SERVICES_GAC = defineSql("catalog", "group_count_services_gac",
   `SELECT COUNT(*) AS n, COUNT(*) - SUM(${CON_SONG}) AS da_xoa FROM ctl_service_group s WHERE s.group_code = ?1 AND ${LATEST}`);
 const GROUP_INSERT = defineSql(
   "catalog",
   "group_insert",
-  `INSERT INTO ctl_group (code, name, sort_order, active, created_at, created_by, updated_at, updated_by) VALUES (?1, ?2, ?3, 1, ?4, ?5, ?4, ?5)`,
+  // ADR-0253 Đ2.1: ?6 = mã điểm đến (NULL ⇒ điểm đến mặc định, tìm bằng cờ qua view công bố của locations); ?7 = dấu «nhóm thuê xe» (0/1).
+  `INSERT INTO ctl_group (code, name, sort_order, active, destination_code, is_vehicle_rental, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, ?2, ?3, 1, COALESCE(?6, (SELECT d.code FROM v_loc_destination d WHERE d.is_default = 1)), ?7, ?4, ?5, ?4, ?5)`,
 );
 // Khoá lạc quan: chỉ ghi khi `updated_at` còn đúng như lúc người dùng đọc (?7) — `changes = 0` là có người khác vừa sửa (hoặc mã không có).
 // Bất biến ADR-0058 "tắt nhóm còn dịch vụ → 409" giữ NGAY TRONG câu (vòng sửa A3, F1): khi tắt (?4 = 0) mà nhóm còn dịch vụ HIỆN HÀNH thì không ghi
 // (`changes = 0`) — chặn đua "tầng trên đếm 0 xong, một lô gán chen vào trước khi tắt". Bật / sửa tên (?4 = 1) không bị điều kiện cản.
+// ADR-0253 Đ2.1, Đ2.7: ?9 = mã điểm đến, ?10 = dấu «nhóm thuê xe» — NULL = GIỮ (cùng khuôn ?8).
 // ADR-0118 Đ1: ?8 = cờ «Có đưa đón» (0/1; NULL = GIỮ cờ đang có — nơi gọi quên truyền thì không lặng lẽ tắt đưa đón) — tham số THÊM, không động tới ?1–?7 nên điều kiện đua ở ?4 giữ nguyên.
 const GROUP_UPDATE = defineSql(
   "catalog",
   "group_update",
-  `UPDATE ctl_group SET name = ?2, sort_order = ?3, active = ?4, transfer_enabled = COALESCE(?8, transfer_enabled), updated_at = ?5, updated_by = ?6 WHERE code = ?1 AND updated_at = ?7
+  `UPDATE ctl_group SET name = ?2, sort_order = ?3, active = ?4, transfer_enabled = COALESCE(?8, transfer_enabled), destination_code = COALESCE(?9, destination_code),
+     is_vehicle_rental = COALESCE(?10, is_vehicle_rental), updated_at = ?5, updated_by = ?6 WHERE code = ?1 AND updated_at = ?7
      AND (?4 = 1 OR NOT EXISTS (SELECT 1 FROM ctl_service_group s WHERE s.group_code = ?1 AND ${LATEST}))`,
 );
 const SERVICE_GROUP_LATEST = defineSql(
@@ -89,6 +97,10 @@ const SERVICE_GROUP_HISTORY = defineSql(
    FROM ctl_service_group s LEFT JOIN ctl_group g ON g.code = s.group_code
    WHERE s.service_code = ?1 ORDER BY s.seq DESC`,
 );
+
+// ---- Điểm đến (ADR-0253 Đ2): đọc view công bố của locations (cạnh catalog → locations CHỈ tầng SQL, không import mã) và view của chính catalog. ----
+const DIEM_DEN_LIST = defineSql("catalog", "destination_labels", `SELECT code, name, is_default FROM v_loc_destination`);
+const SERVICE_DESTINATION_ALL = defineSql("catalog", "service_destination_all", `SELECT catalog_code, destination_code FROM v_ctl_service_destination`);
 
 // ---- Ô «Được đón không» của dịch vụ (ADR-0149 Đ1, bảng `ctl_service_transfer_rule`, migration 0127). Dòng MỞ (`valid_to_at IS NULL`) = hiệu lực; không dòng mở = Theo nhóm.
 const TRANSFER_RULE_OPEN_ALL = defineSql("catalog", "transfer_rule_open_all", `SELECT service_code, mode FROM ctl_service_transfer_rule WHERE valid_to_at IS NULL`);
@@ -154,6 +166,18 @@ export async function lichSuNhom(db: D1Database, serviceCode: string): Promise<L
   return (await db.prepare(SERVICE_GROUP_HISTORY).bind(serviceCode).all<LichSuNhomRow>()).results;
 }
 
+/** ADR-0253 Đ2: mọi điểm đến (kể cả đang tắt) — mã → tên, kèm mã mặc định. Dùng để kiểm mã điểm đến của thân lệnh (lạ ⇒ 400) và viết nhật ký bằng TÊN. */
+export async function nhanDiemDen(db: D1Database): Promise<{ ten: Map<string, string>; macDinh: string | null }> {
+  const rows = (await db.prepare(DIEM_DEN_LIST).all<{ code: string; name: string; is_default: number }>()).results;
+  return { ten: new Map(rows.map((r) => [r.code, r.name] as const)), macDinh: rows.find((r) => r.is_default === 1)?.code ?? null };
+}
+
+/** ADR-0253 Đ2.3: `catalog_code → mã điểm đến` từ view `v_ctl_service_destination` — nguồn DUY NHẤT (không nơi nào tự nối nhóm với điểm đến). */
+export async function diemDenTheoDichVu(db: D1Database): Promise<Map<string, string>> {
+  const rows = (await db.prepare(SERVICE_DESTINATION_ALL).all<{ catalog_code: string; destination_code: string }>()).results;
+  return new Map(rows.map((r) => [r.catalog_code, r.destination_code] as const));
+}
+
 /** `service_code → ALWAYS | NEVER` của mọi dịch vụ có dòng mở; mã vắng = Theo nhóm. */
 export async function quyTacDuaDonTheoMa(db: D1Database): Promise<Map<string, QuyTacDuaDon>> {
   const rows = (await db.prepare(TRANSFER_RULE_OPEN_ALL).all<{ service_code: string; mode: QuyTacDuaDon }>()).results;
@@ -192,19 +216,23 @@ export function doiQuyTacDuaDonStatements(
 /** Mã nhóm mới do máy chủ sinh (không bao giờ đổi, không hiện cho người dùng). */
 export const maNhomMoi = (): string => `g${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 
-export interface ThemNhomInput { code: string; name: string; sortOrder: number; staffId: string; now: string }
+export interface ThemNhomInput { code: string; name: string; sortOrder: number; /** ADR-0253: vắng / null ⇒ điểm đến mặc định. */ diemDen?: string | null; /** vắng ⇒ không phải nhóm thuê xe. */ laNhomThueXe?: boolean; staffId: string; now: string }
 /** Thêm nhóm (đang bật). Trùng tên với nhóm đang dùng → chỉ mục duy nhất của CSDL chặn (→ 409). */
 export function themNhom(db: D1Database, i: ThemNhomInput): D1PreparedStatement {
-  return db.prepare(GROUP_INSERT).bind(i.code, i.name, i.sortOrder, i.now, i.staffId);
+  return db.prepare(GROUP_INSERT).bind(i.code, i.name, i.sortOrder, i.now, i.staffId, i.diemDen ?? null, i.laNhomThueXe ? 1 : 0);
 }
 
-export interface SuaNhomInput { code: string; name: string; sortOrder: number; active: boolean; /** Vắng = giữ cờ đưa đón đang có. */ transferEnabled?: boolean; staffId: string; now: string; updatedAtCu: string }
+export interface SuaNhomInput { code: string; name: string; sortOrder: number; active: boolean; /** Vắng = giữ cờ đưa đón đang có. */ transferEnabled?: boolean;
+  /** ADR-0253 Đ2.1, Đ2.7: vắng = giữ điểm đến / dấu thuê xe đang có. */ diemDen?: string; laNhomThueXe?: boolean; staffId: string; now: string; updatedAtCu: string }
 /**
  * Sửa nhóm có khoá lạc quan theo `updated_at` cũ; `changes = 0` → người khác vừa sửa, HOẶC (khi tắt) nhóm còn dịch vụ hiện hành. Tầng trên đếm trước
  * (`demDichVuCuaNhom`) để trả câu có số; điều kiện trong câu là lưới chặn đua.
  */
 export function suaNhom(db: D1Database, i: SuaNhomInput): D1PreparedStatement {
-  return db.prepare(GROUP_UPDATE).bind(i.code, i.name, i.sortOrder, i.active ? 1 : 0, i.now, i.staffId, i.updatedAtCu, i.transferEnabled === undefined ? null : i.transferEnabled ? 1 : 0);
+  return db.prepare(GROUP_UPDATE).bind(
+    i.code, i.name, i.sortOrder, i.active ? 1 : 0, i.now, i.staffId, i.updatedAtCu, i.transferEnabled === undefined ? null : i.transferEnabled ? 1 : 0,
+    i.diemDen ?? null, i.laNhomThueXe === undefined ? null : i.laNhomThueXe ? 1 : 0,
+  );
 }
 
 export interface DoiNhom { serviceCode: string; tuNhom: string | null; denNhom: string | null }

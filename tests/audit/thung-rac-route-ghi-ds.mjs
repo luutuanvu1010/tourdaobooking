@@ -121,6 +121,7 @@ export const KHONG_CHAM_DON = {
   "POST /api/dispatch/han-muc-tu-choi/dat-lai": CAI_DAT,
   "POST /api/kenh-thu-doi-tac": CAI_DAT,
   "POST /api/location-zones": CAI_DAT,
+  "POST /api/diem-den": CAI_DAT, // ADR-0253 Đ1: thêm điểm đến (danh mục nơi bán) — không ghi vào đơn nào
   "POST /api/locations": CAI_DAT,
   "POST /api/pricing/cap-mac-dinh": CAI_DAT,
   "POST /api/pricing/chuong-trinh-phi-don": CAI_DAT,
@@ -204,6 +205,7 @@ export const KHONG_CHAM_DON = {
   "PUT /api/catalog/groups/:code/dac-diem/:attr": CAI_DAT,
   "PUT /api/giao-dien": CAI_DAT,
   "PUT /api/location-zones/:code": CAI_DAT,
+  "PUT /api/diem-den/:ma": CAI_DAT, // ADR-0253 Đ1: sửa, bật, tắt điểm đến
   "PUT /api/locations/:id": CAI_DAT,
   // ADR-0247 (gói NỀN): Xoá / Khôi phục địa điểm — lô chỉ ghi loc_location (bước «Ngưng dùng»), loc_location_trash và nhật ký; chặng của đơn chưa xong trỏ địa điểm CHẶN lệnh Xoá, không bị sửa
   "POST /api/locations/:id/khoi-phuc": CAI_DAT,
@@ -331,6 +333,8 @@ export const KHONG_CHAM_DON = {
   "POST /api/account/dung-thu-vai": TAI_KHOAN,
   "POST /api/account/mfa/email/confirm": TAI_KHOAN,
   "POST /api/account/mfa/email/start": TAI_KHOAN,
+  "POST /api/account/email-dang-nhap/gui-ma": TAI_KHOAN, // ADR-0259
+  "POST /api/account/email-dang-nhap/xac-nhan": TAI_KHOAN, // ADR-0259
   "POST /api/account/mfa/recovery/regenerate": TAI_KHOAN,
   "POST /api/account/mfa/remove": TAI_KHOAN,
   "POST /api/account/mfa/totp/confirm": TAI_KHOAN,
@@ -353,6 +357,10 @@ export const KHONG_CHAM_DON = {
   "POST /api/auth/session-ended": TAI_KHOAN,
   "POST /api/auth/xem-nhu-vai": TAI_KHOAN,
   "POST /api/dang-ky/chinh-sach": TAI_KHOAN,
+  "POST /api/dang-ky/noi-dung-gioi-thieu": TAI_KHOAN, // ADR-0262: chỉ thêm dòng dk_intro_content (chữ trang giới thiệu), không chạm đơn
+  "POST /api/dang-ky/hau-kiem/:id/bo-sung": TAI_KHOAN, // ADR-0257 Đ4.2: kết luận hậu kiểm tài khoản do máy mở — phiếu, hồ sơ, tài khoản; không đơn
+  "POST /api/dang-ky/hau-kiem/:id/dat": TAI_KHOAN,
+  "POST /api/dang-ky/hau-kiem/:id/ngung": TAI_KHOAN,
   "POST /api/dang-ky/ma": TAI_KHOAN,
   "POST /api/dang-ky/phieu/:id/bo-sung": TAI_KHOAN,
   "POST /api/dang-ky/phieu/:id/dat": TAI_KHOAN,
@@ -369,6 +377,10 @@ export const KHONG_CHAM_DON = {
   "POST /api/dang-ky/phieu/rut": TAI_KHOAN,
   "POST /api/dang-ky/phieu/tep": TAI_KHOAN,
   "POST /api/dang-ky/xac-nhan": TAI_KHOAN,
+  "POST /api/dang-ky/phien/thoat": TAI_KHOAN, // đăng xuất khỏi phiếu đăng ký: chỉ xoá cookie
+  "POST /api/dang-ky/phieu/:id/sua-thay": TAI_KHOAN, // ADR-0264 Đ1: sửa thay bản khai — dk_event, dk_submission(_org), dk_registration, nhật ký; không bảng ord_*
+  "POST /api/dang-ky/phieu/:id/xoa": TAI_KHOAN, // ADR-0264 Đ2: Xoá phiếu — dk_registration_trash, dk_identity, dk_event, lời mời giữ chỗ, (phiếu có tài khoản) lô Xoá tài khoản; không bảng ord_*
+  "POST /api/dang-ky/phieu/:id/khoi-phuc": TAI_KHOAN, // ADR-0264 Đ2: Khôi phục phiếu — như trên; không bảng ord_*
   "POST /api/sessions/:id/revoke": TAI_KHOAN,
   "POST /api/sessions/an-danh-cu": TAI_KHOAN,
   "POST /api/staff": TAI_KHOAN,
