@@ -17,6 +17,15 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Chủ dự án 11/12/2026: «thêm chỉ dấu i ở phía trên để ghi chú rằng đây là khoản công nợ của đối tác với công ty TNHH Tour Đảo… không cần hiển thị dòng "Đối tác nợ Tour Đảo" ở mỗi dòng».
+    // Chỉ giao diện, không migration. Người kiểm độc lập và người chấm giao diện đã xem lần lưu c92381807.
+    version: "3.101",
+    date: "2026-12-11",
+    items: [
+      { kind: "doi", text: "Đơn hàng trên máy tính: cột «Còn thu» có chỉ dấu «i» ở đầu cột để xem ghi chú; nhãn «Đối tác nợ Tour Đảo» không còn lặp ở từng dòng." },
+    ],
+  },
+  {
     // Sửa lỗi hiển thị chủ dự án báo 11/12/2026 (có ảnh): bảng Đơn hàng trên máy tính, chữ ngày đi đè tên khách, số tiền đè nhãn trạng thái. Chỉ giao diện, không migration.
     version: "3.100",
     date: "2026-12-11",
