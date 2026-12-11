@@ -126,7 +126,8 @@ function row(o: OrderSummary, index: number): Row {
     ...(o.nhapKeToan ? { nhapKeToan: true as const } : {}),
     dangCho: o.dangCho,
   });
-  if (hienDD) el.querySelector(".order-row-when")?.append(` · ${o.diemDen.ten}`);
+  // Tên điểm đến là ô con riêng: trong bảng thẳng cột nó xuống dòng dưới ngày giờ (cột ngày hẹp, viết liền một dòng thì tràn sang tên khách — lỗi 11/12/2026).
+  if (hienDD) el.querySelector(".order-row-when")?.append(h("span", { "data-an-bang": "" }, " · "), h("span", { class: "order-row-dd" }, o.diemDen.ten));
   const bh = h("div", { class: "order-row-handler is-pending" });
   handlerSlot.before(bh);
   return { id: o.id, el, slot: handlerSlot, bh, tien };
