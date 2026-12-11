@@ -6,6 +6,7 @@
 //   (2) xếp chuyến: KHÔNG cảnh báo sớm (canhBaoXep rỗng), lý do giữ không có CHUA_CO_NOI_TRA / THIEU_TEN;
 //   (3) "Cập nhật điểm theo đơn" 200 → xuất bến (văn phòng bấm thay) 200, RUNNING — không bị giữ CHUA_CO_NOI_TRA / THIEU_TEN;
 //   (4) đối chứng (P16): đơn KHÔNG nơi trả, thiếu tên → xác nhận VẪN 200 (cảnh báo chỉ ở giao diện), xếp được kèm canhBaoXep, xuất bến 409 giữ đúng hai mã.
+//   (5) ADR-0258 Đ3: lượt «Chưa có nơi đón» của đơn đã xác nhận → xếp 409 CHUA_CO_NOI_DON, không mở suất; «Sửa đưa đón» điền nơi đón → xếp 200.
 // Dữ liệu dùng một lần (SĐT ngẫu nhiên, biển số theo Date.now()); chuyến chạy NGÀY MAI (xếp không vướng mốc 6 giờ). Tên khách GIẢ.
 import assert from "node:assert/strict";
 import { ACCOUNTS, call, catalogService, ensureFakeCatalog, orderInput, randomPhone, session, sql, sqlRows, vnDate, moCuaSoXuatBen48Gio } from "./lib.mjs";
@@ -99,3 +100,33 @@ assert.equal(r.status, 409, JSON.stringify(r.body));
 const ma2 = r.body.error.lyDo.map((l) => l.ma);
 assert.ok(ma2.includes("CHUA_CO_NOI_TRA") && ma2.includes("THIEU_TEN"), JSON.stringify(ma2));
 console.log("✓ (4) đối chứng: thiếu nơi trả + thiếu tên → xác nhận 200, xếp 200 kèm canhBaoXep [CHUA_CO_NOI_TRA, THIEU_TEN], xuất bến 409 giữ đúng hai mã");
+
+// --- (5) ADR-0258 Đ3 (chủ chọn 1-a): đơn ĐÃ XÁC NHẬN còn lượt «Chưa có nơi đón» (chữ tạm) → xác nhận vẫn 200; bảng Điều phối ghi «Chưa có nơi đón»; xếp 409 lý do
+//     CHUA_CO_NOI_DON, không mở suất; Bán hàng điền nơi đón bằng «Sửa đưa đón» → xếp 200 (cùng chuyến trip2, giờ đón trong khung chuyến) ---
+const svc3 = catalogService({ pax: { adult: 2 }, departDate: D, legs: [{ direction: "OUT", pickupDate: D, pickupTime: "13:15", pickupLocationId: null, pickupPlace: "(chưa ghi nơi đón)", dropoffLocationId: LOC, dropoffPlace: "" }] });
+delete svc3.pickupTime;
+delete svc3.pickupPlace;
+r = await call(SALES, "POST", "/api/orders", orderInput({ services: [svc3], passengers: [P(4), P(5)] }));
+assert.equal(r.status, 201, JSON.stringify(r.body));
+const don3 = r.body.order;
+const leg3 = don3.services[0].legs[0];
+r = await call(SALES, "POST", `/api/orders/${don3.id}/status`, { status: "confirmed" });
+assert.equal(r.status, 200, `ADR-0258 Đ2: chữ tạm không chặn xác nhận — ${JSON.stringify(r.body)}`);
+const lich = (await call(SALES, "GET", `/api/van-chuyen/lich?ngay=${D}`)).body;
+const tren = lich.chang.find((c) => c.legId === leg3.id);
+assert.ok(tren, "lượt có trên bảng Điều phối");
+assert.equal(tren.noiDon, "Chưa có nơi đón", "chữ tạm không ra màn Điều phối");
+const suatMo = async () => (await sqlRows(`SELECT count(*) AS n FROM vc_trip_allocation WHERE leg_id = '${leg3.id}' AND valid_to_at IS NULL`))[0].n;
+r = await call(SALES, "GET", `/api/van-chuyen/chuyen/${trip2}`);
+r = await call(SALES, "POST", `/api/van-chuyen/chuyen/${trip2}/phan-bo`, { version: r.body.chuyen.version, requestId: uuid(), chang: [{ legId: leg3.id, soSuat: 2 }] });
+assert.equal(r.status, 409, JSON.stringify(r.body));
+assert.deepEqual(r.body.error.lyDo.map((l) => [l.ma, l.aiXuLy]), [["CHUA_CO_NOI_DON", "VAN_PHONG"]], JSON.stringify(r.body.error.lyDo));
+assert.equal(await suatMo(), 0, "không mở suất nào");
+const legSua = (await call(SALES, "GET", `/api/orders/${don3.id}`)).body.order.services[0].legs[0];
+r = await call(SALES, "PUT", `/api/orders/${don3.id}/legs/${leg3.id}`, { expectedUpdatedAt: legSua.updatedAt, leg: { direction: "OUT", pickupDate: D, pickupTime: "13:15", pickupLocationId: null, pickupPlace: `Khách sạn Điền Sau E2E ${duoi}`, dropoffLocationId: LOC, dropoffPlace: "" } });
+assert.equal(r.status, 200, JSON.stringify(r.body));
+r = await call(SALES, "GET", `/api/van-chuyen/chuyen/${trip2}`);
+r = await call(SALES, "POST", `/api/van-chuyen/chuyen/${trip2}/phan-bo`, { version: r.body.chuyen.version, requestId: uuid(), chang: [{ legId: leg3.id, soSuat: 2 }] });
+assert.equal(r.status, 200, JSON.stringify(r.body));
+assert.equal(await suatMo(), 2);
+console.log("✓ (5) ADR-0258: đơn còn «Chưa có nơi đón» xác nhận 200; bảng Điều phối ghi «Chưa có nơi đón»; xếp 409 CHUA_CO_NOI_DON (Văn phòng), 0 suất; «Sửa đưa đón» điền nơi đón → xếp 200");
