@@ -649,6 +649,36 @@
       "note": "Dấu «đã xoá» của giấy tờ của hồ sơ là tổ chức (ADR-0247; migration 0203): dòng «đã xoá» ⇔ có MỘT dòng mở (chỉ mục duy nhất một phần pty_organization_document_trash_open_uq). KHÔNG có cột trỏ hồ sơ. Chỉ dòng ĐÃ HUỶ vào được (xoa_gtt_trash_chua_tat); giấy tờ của hồ sơ đã xoá không nhận dấu riêng (xoa_gtt_trash_ho_so_da_xoa). Dòng đang ở đây: mọi câu sửa bị chặn (xoa_gtt_sua_pty_organization_document — không miễn nào); dòng gia hạn không nối dòng đã xoá (xoa_gtt_pty_organization_document). Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca hợp lệ ở src/migrations-thung-rac-van-hanh.test.ts"
     },
     {
+      "name": "vc_trip_trash",
+      "module": "van-chuyen",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của chuyến xe (ADR-0267; migration 0237): chuyến «đã xoá» ⇔ có MỘT dòng mở (chỉ mục duy nhất một phần vc_trip_trash_open_uq). Chỉ chuyến đã huỷ hoặc đã kết thúc vào được (vc_trip_trash_chua_tat); máy chủ KHÔNG tự huỷ chuyến khi xoá (Đ3). Chuyến đang ở đây: mọi câu sửa bị chặn (vc_trip_khong_sua_da_xoa — lưới sau vc_trip_final_frozen); không chèn dòng chi phí, sự kiện, suất, tài xế, điểm dừng, đề nghị chuyển khách, dòng cho chạy thiếu giấy trỏ chuyến (bảy trigger vc_*_khong_ghi_chuyen_da_xoa, thân chỉ đọc bảng vc_). Sự kiện xoá KHÔNG ghi vc_trip_event, chỉ ghi audit_log. Khôi phục: chuyến về đúng trạng thái cũ. Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca đi qua ở src/migrations-thung-rac-ban-mot.test.ts"
+    },
+    {
+      "name": "loc_destination_trash",
+      "module": "locations",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của điểm đến (ADR-0267; migration 0237): «đã xoá» ⇔ có MỘT dòng mở (loc_destination_trash_open_uq). Xoá một bước: lô Xoá tự tắt (active = 0) rồi chèn dấu; xoa_dden_trash_chua_tat chỉ nhận điểm đến đã tắt nên điểm đến mặc định không bao giờ vào được. Đang ở đây: mọi câu sửa bị chặn (xoa_dden_sua_loc_destination); địa điểm và nhóm dịch vụ không gán mới / đổi sang (xoa_dden_loc_location, xoa_dden_sua_loc_location, xoa_dden_ctl_group, xoa_dden_sua_ctl_group). KHÔNG trigger trên orders và vc_trip — dựa vào máy chủ và bài soát dữ liệu (cảnh báo). v_loc_destination không lọc: đơn cũ, chuyến cũ vẫn có tên. Khôi phục không tự bật lại. Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca đi qua ở src/migrations-thung-rac-ban-mot.test.ts"
+    },
+    {
+      "name": "loc_zone_trash",
+      "module": "locations",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của khu vực địa điểm (ADR-0267; migration 0237): «đã xoá» ⇔ có MỘT dòng mở (loc_zone_trash_open_uq). Xoá một bước: lô Xoá tự ngưng (active = 0) rồi chèn dấu; xoa_kv_trash_chua_tat chỉ nhận khu vực đã ngưng nên NGOAI_VUNG không bao giờ vào được, và khu vực còn địa điểm (kể cả địa điểm đã xoá) không ngưng được (loc_zone_con_dia_diem của 0164). Đang ở đây: mọi câu sửa bị chặn (xoa_kv_sua_loc_zone); gán cho địa điểm đã bị loc_location_zone_dang_bat_* chặn. v_loc_zone_label không lọc: lịch sử giữ tên. Khôi phục không tự dùng lại. Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca đi qua ở src/migrations-thung-rac-ban-mot.test.ts"
+    },
+    {
+      "name": "ctl_group_trash",
+      "module": "catalog",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của nhóm dịch vụ (ADR-0267; migration 0237): «đã xoá» ⇔ có MỘT dòng mở (ctl_group_trash_open_uq). Xoá một bước: lô Xoá tự tắt (active = 0) rồi chèn dấu (xoa_nhom_trash_chua_tat). Đang ở đây: mọi câu sửa bị chặn (xoa_nhom_sua_ctl_group); không chèn ngừng bán theo ngày, giá mùa vụ, chính sách giá, nguồn vé của nhóm (xoa_nhom_ctl_*), và mức hoa hồng, điều khoản cung ứng, luật bán theo nhóm của pricing (xoa_nhom_prc_*, đọc view v_ctl_group_trash). Xếp dịch vụ vào nhóm và gán đặc điểm theo nhóm đã bị trigger «nhóm đang tắt» có sẵn chặn. Lịch sử nhóm của dịch vụ vẫn có tên. Khôi phục không tự bật lại. Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca đi qua ở src/migrations-thung-rac-ban-mot.test.ts"
+    },
+    {
+      "name": "ctl_attribute_trash",
+      "module": "catalog",
+      "kind": "table",
+      "note": "Dấu «đã xoá» của đặc điểm dịch vụ (ADR-0267; migration 0237): «đã xoá» ⇔ có MỘT dòng mở (ctl_attribute_trash_open_uq). Xoá một bước: lô Xoá tự tắt đặc điểm và các giá trị của nó rồi chèn dấu (xoa_ddv_trash_chua_tat). Giá trị KHÔNG có dấu riêng ở bản một: ẩn theo đặc điểm cha. Đang ở đây: mọi câu sửa đặc điểm và giá trị của nó bị chặn (xoa_ddv_sua_ctl_attribute, xoa_ddv_sua_ctl_attribute_value), không thêm giá trị (xoa_ddv_ctl_attribute_value); dòng gán và luật bán mới đã bị trigger «đặc điểm đang tắt» có sẵn chặn. Khôi phục không tự bật lại đặc điểm hay giá trị nào. Lý do xoá (reason) nhận NULL — hộp «Xoá» không bắt lý do; lý do khôi phục bắt buộc; khôi phục đặt ba cột restored_* từ NULL đúng một lần, không xoá dòng — lịch sử giữ mãi. deleted_by, restored_by là id tài khoản (tham chiếu logic, không khoá ngoại). Mỗi trigger có ca bị từ chối và ca đi qua ở src/migrations-thung-rac-ban-mot.test.ts"
+    },
+    {
       "name": "loc_location_trash",
       "module": "locations",
       "kind": "table",
@@ -1820,6 +1850,46 @@
       ]
     },
     {
+      "name": "v_vc_trip_trash",
+      "module": "van-chuyen",
+      "columns": [
+        "trip_id",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_loc_destination_trash",
+      "module": "locations",
+      "columns": [
+        "destination_code",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_loc_zone_trash",
+      "module": "locations",
+      "columns": [
+        "zone_code",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_ctl_group_trash",
+      "module": "catalog",
+      "columns": [
+        "group_code",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "v_ctl_attribute_trash",
+      "module": "catalog",
+      "columns": [
+        "attribute_code",
+        "deleted_at"
+      ]
+    },
+    {
       "name": "v_loc_location_trash",
       "module": "locations",
       "columns": [
@@ -2674,6 +2744,11 @@
     "vc_vehicle_document_trash": { "id": "N1", "vehicle_document_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_person_document_trash": { "id": "N1", "person_document_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_organization_document_trash": { "id": "N1", "organization_document_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "vc_trip_trash": { "id": "N1", "trip_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "loc_destination_trash": { "id": "N1", "destination_code": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "loc_zone_trash": { "id": "N1", "zone_code": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "ctl_group_trash": { "id": "N1", "group_code": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "ctl_attribute_trash": { "id": "N1", "attribute_code": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "loc_location_trash": { "id": "N1", "location_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_post_review_mark": { "id": "N1", "party_id": "N1", "kind": "N1", "clears_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_party_trash": { "id": "N1", "party_id": "N1", "nguon": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2812,6 +2887,11 @@
     "v_vc_vehicle_document_trash": { "vehicle_document_id": "N1", "deleted_at": "N1" },
     "v_pty_person_document_trash": { "person_document_id": "N1", "deleted_at": "N1" },
     "v_pty_organization_document_trash": { "organization_document_id": "N1", "deleted_at": "N1" },
+    "v_vc_trip_trash": { "trip_id": "N1", "deleted_at": "N1" },
+    "v_loc_destination_trash": { "destination_code": "N1", "deleted_at": "N1" },
+    "v_loc_zone_trash": { "zone_code": "N1", "deleted_at": "N1" },
+    "v_ctl_group_trash": { "group_code": "N1", "deleted_at": "N1" },
+    "v_ctl_attribute_trash": { "attribute_code": "N1", "deleted_at": "N1" },
     "v_loc_location_trash": { "location_id": "N1", "deleted_at": "N1" },
     "v_pty_party_trash": { "party_id": "N1", "deleted_at": "N1" },
     "v_dk_registration_trash": { "registration_id": "N1", "deleted_at": "N1" },
