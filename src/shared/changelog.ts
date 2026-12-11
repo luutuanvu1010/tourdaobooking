@@ -23,7 +23,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-11",
     items: [
       { kind: "moi", text: "Bảng «Giá mùa vụ» có nút «Duyệt tất cả»: duyệt một lượt mọi quy tắc đang chờ duyệt của dịch vụ hoặc nhóm đó do người khác đặt." },
-      { kind: "doi", text: "Trang đăng ký làm đối tác: khối đặt mã PIN đổi tên thành «Mật khẩu đăng nhập (mã PIN 6 số)», đứng ngay dưới họ tên và số điện thoại, và bắt buộc đặt mã trước khi gửi phiếu." },
+      { kind: "doi", text: "Trang đăng ký làm đối tác: khối «Mật khẩu đăng nhập (mã PIN 6 số)» đứng ngay dưới số điện thoại và bắt buộc đặt mã trước khi gửi phiếu." },
     ],
   },
   {
