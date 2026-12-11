@@ -447,8 +447,12 @@ function veBieuMau(p: PhieuDangKyDto): void {
   const pinMo2 = oGo("dk-pin-mo-2", "password", { inputmode: "numeric", maxlength: 6, autocomplete: "new-password" });
   const cauDangNhap = h("p", { class: "khoi-mo-ta", id: "dk-cau-dang-nhap" });
   const khungMaMoi = h("div", { class: "dk-hoi", id: "dk-ma-moi", hidden: true });
-  const khuPin = khoi({ tieuDe: "Mã PIN", idTieuDe: "dk-ten-pin", thuoc: { id: "dk-khu-pin", "data-khu": "pin" } },
-    o("Mã PIN 6 số", pinMo), o("Nhập lại mã PIN", pinMo2), cauDangNhap, khungMaMoi);
+  // Câu lỗi của riêng khối mã đứng NGAY trong khối: câu lỗi chung `#dk-loi` nằm đầu trang, khuất khi trang cuộn tới khối (bấm thử 11/12/2026, khổ 390 và 1280).
+  const loiPin = h("p", { class: "alert", role: "alert", id: "dk-loi-pin", hidden: true });
+  const baoLoiPin = (cau: string | null): void => { loiPin.hidden = cau === null; loiPin.textContent = cau ?? ""; if (cau !== null) { hienLoi(null); khuPin.scrollIntoView({ block: "start" }); } };
+  const khuPin = khoi({ tieuDe: "Mật khẩu đăng nhập (mã PIN 6 số)", idTieuDe: "dk-ten-pin", thuoc: { id: "dk-khu-pin", "data-khu": "pin" } },
+    o("Mã PIN 6 số", pinMo, undefined, true), o("Nhập lại mã PIN", pinMo2, undefined, true), loiPin, cauDangNhap, khungMaMoi);
+  for (const el of [pinMo, pinMo2]) el.addEventListener("input", () => baoLoiPin(null));
   const coChuO = (khu: KhuO): boolean => oCuaKhu("CA_NHAN", khu).some((m) => { const el = oVao.get(m.khoa); return el ? giaTriO(el).trim() !== "" : false; });
   const capNhatPin = (): void => {
     khuPin.hidden = !(cauHinh.moTaiKhoanNgay === true && p.phienBan === 0) || toChucBat() || coChuO("maVao") || coChuO("gioiThieu");
@@ -521,9 +525,12 @@ function veBieuMau(p: PhieuDangKyDto): void {
     if (toChucBat() && !chonVaiTc.value) { hienLoi(CHU_DANG_KY.hayChonVaiToChuc); return; }
     if (cauHinh.chinhSachRiengTu === null) { hienLoi("Chưa có chính sách riêng tư nên chưa gửi được thông tin. Hãy quay lại sau."); return; }
     if (!dongY.checked) { hienLoi("Bạn cần đọc và đồng ý chính sách riêng tư hiện hành trước khi gửi."); return; }
-    // ADR-0257 Đ7: khối PIN đang hiện và có chữ ⇒ gửi kèm PIN; trống ⇒ phiếu thường (văn phòng xem).
-    const guiPin = !khuPin.hidden && (pinMo.value !== "" || pinMo2.value !== "");
-    if (guiPin && pinMo.value !== pinMo2.value) { hienLoi("Hai lần nhập mã PIN chưa khớp."); return; }
+    // ADR-0257 Đ7: khối PIN đang hiện ⇒ gửi kèm PIN. Chủ dự án 11/12/2026 («ok theo khuyến nghị», câu 4-a): khối đang hiện thì BẮT BUỘC đặt mã — trước đây để trống là
+    // phiếu thường (văn phòng xem) nên người đăng ký hay bỏ qua. Chỉ trình duyệt đòi: máy chủ vẫn nhận phiếu không PIN (các ca khối ẩn: tổ chức, mã vào, người giới thiệu).
+    const guiPin = !khuPin.hidden;
+    baoLoiPin(null);
+    if (guiPin && pinMo.value === "" && pinMo2.value === "") { baoLoiPin("Hãy đặt mã PIN 6 số để đăng nhập."); return; }
+    if (guiPin && pinMo.value !== pinMo2.value) { baoLoiPin("Hai lần nhập mã PIN chưa khớp."); return; }
     await luuVai();
     const thanGui = dungThanGui(Object.fromEntries([...oVao].map(([k, el]) => [k, giaTriO(el)])), cauHinh.chinhSachRiengTu, toChucBat());
     let ketQua: PhieuDangKyDto | TaiKhoanDaMoDto;
