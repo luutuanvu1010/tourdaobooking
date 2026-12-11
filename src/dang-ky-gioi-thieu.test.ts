@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dungDomGia, NutGia } from "./dom-gia.ts";
+import { NOI_DUNG_GOC, type NoiDungGioiThieu } from "./shared/noi-dung-gioi-thieu.ts";
 
 // DOM giả chưa có hai hàm này: bổ sung ở đây (không sửa dom-gia.ts).
 const P = NutGia.prototype as unknown as Record<string, unknown>;
@@ -39,7 +40,7 @@ const LOAI = [
   { ma: "LU_HANH", ten: "Công ty lữ hành", phan: "CHI_TO_CHUC" },
 ];
 const congTy = (hotline: string) => ({ name: "Công ty TNHH Tour Đảo", taxCode: "4201", address: "Nha Trang", hotline }) as never;
-const nguon = (loaiMo = LOAI, phanToChucMo = true) => ({ loaiMo, phanToChucMo, oBatBuoc: [], oTep: [], tepKhacMo: false });
+const nguon = (loaiMo = LOAI, phanToChucMo = true, noiDung: NoiDungGioiThieu = NOI_DUNG_GOC) => ({ noiDung, loaiMo, phanToChucMo, oBatBuoc: [], oTep: [], tepKhacMo: false });
 
 async function bat(n: string, ct: () => Promise<unknown>, loai = LOAI, toChuc = true): Promise<{ than: NutGia; M: Awaited<ReturnType<typeof nap>> }> {
   dungTrang();
@@ -94,4 +95,20 @@ test("tắt: body mất data-gioi-thieu, ba vùng chứa ẩn", async () => {
   M.tatGioiThieu();
   assert.equal(g.document.body.hasAttribute("data-gioi-thieu"), false);
   for (const id of ["gt-dau", "gt-loi-moi", "gt-than"]) assert.equal(g.document.body.querySelector("#" + id)!.hidden, true);
+});
+
+test("ADR-0262: chữ đầu trang lấy từ «Nội dung trang giới thiệu»; mức chiết khấu hiện đủ ba chỗ; điểm nổi trống thì không hiện", async () => {
+  dungTrang();
+  const M = await nap("nd");
+  M.batGioiThieu(nguon(LOAI, true, { ...NOI_DUNG_GOC, chietKhau: 12, diem3: "", so2: "200+ tỷ" }), { congTy: async () => null });
+  await doi();
+  const loiMoi = g.document.body.querySelector("#gt-loi-moi")!;
+  const than = g.document.body.querySelector("#gt-than")!;
+  assert.match(loiMoi.textContent, /Nhận chiết khấu đến 12%\./);
+  assert.ok(loiMoi.textContent.includes("Có vé ngay"));
+  assert.ok(!loiMoi.textContent.includes("Đối tác toàn quốc của Vinpearl, Sun Group"), "điểm nổi 3 trống thì không hiện");
+  assert.ok(than.textContent.includes("Đến 12%"));
+  assert.ok(than.textContent.includes("200+ tỷ"));
+  assert.ok(than.textContent.includes("chiết khấu đến 12%,"), "thẻ chiết khấu");
+  assert.ok(!(loiMoi.textContent + than.textContent).includes("10%"));
 });

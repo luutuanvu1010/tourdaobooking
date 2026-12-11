@@ -17,6 +17,33 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0264 (chủ duyệt 10/12 «Duyệt ADR-0264 (ba quyết định A, B, C); cho phép xây trên HC-5.19, có ghi lý do») + nút «Đăng xuất» khỏi phiếu đăng ký (chủ yêu cầu 10/12; đặc tả
+    // 2026-12-10-thoat-phien-va-sua-xoa-phieu-dang-ky). CÓ MIGRATION 0234 (bảng chỉ-thêm dk_registration_trash, view, trigger — không sửa dòng có sẵn) ⇒ cần triển khai, có bước áp thay đổi
+    // dữ liệu. Công tắc «Quyền xoá» của vai Nhân sự gieo TẮT. Số 3.94 do phiên điều phối xếp (sau 3.93). Tên nút chờ chủ chọn: «Sửa», «Lưu bản sửa», mục «Phiếu đăng ký»; nút thoát chủ chọn «Thoát phiếu này» (10/12).
+    version: "3.94",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Người xác minh bấm «Sửa» để sửa giúp phiếu đăng ký đang chờ xác minh: máy thêm bản khai mới, giữ bản ứng viên tự khai; phải ghi lý do." },
+      { kind: "moi", text: "Người có «Quyền xoá» xoá được phiếu đăng ký trên hàng chờ của mình; email của phiếu đó đăng ký lại được ngay." },
+      { kind: "moi", text: "Trang «Dữ liệu đã xoá» có mục «Phiếu đăng ký»: Quản trị hệ thống khôi phục phiếu về đúng trạng thái trước khi xoá." },
+      { kind: "doi", text: "Quản trị hệ thống bật được «Quyền xoá» cho cả vai trò Nhân sự ở Quản lý tài khoản (mặc định tắt)." },
+      { kind: "moi", text: "Trang Đăng ký làm đối tác có nút «Thoát phiếu này»: rời phiếu đang mở trên máy này để vào phiếu khác; phiếu, ảnh đã gửi giữ nguyên." },
+    ],
+  },
+  {
+    // ADR-0262 (chủ duyệt 10/12 «Duyệt hướng 2 theo ba khuyến nghị; cho nới rào ghi cài đặt đăng ký thêm một đường lưu; cho phép xây trên HC-5.19.»), kế hoạch
+    // 2026-12-10-trang-gioi-thieu-nang-cap-mot-phien. CÓ MIGRATION 0232 (một bảng chỉ-thêm dk_intro_content + dòng gieo, không sửa dòng có sẵn) ⇒ cần triển khai, có bước áp thay đổi dữ liệu.
+    // Số 3.93 do phiên điều phối xếp (sau «Điểm đến» 3.92). Nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.93",
+    date: "2026-12-10",
+    items: [
+      { kind: "moi", text: "Trang «Phiếu đăng ký đối tác» có khối «Nội dung trang giới thiệu»: Quản trị hệ thống tự sửa chữ và con số ở đầu trang đăng ký đối tác." },
+      { kind: "moi", text: "Đổi xong, người xem tải lại trang đăng ký là thấy chữ mới, không cần chờ bản mới." },
+      { kind: "doi", text: "Mức chiết khấu chỉ gõ một lần; trang tự ghi vào tiêu đề, ô số và thẻ chiết khấu. Ô có số điện thoại hay email thì không lưu được." },
+      { kind: "sua", text: "Trang đăng ký trên điện thoại: ô nhập email hiện cao hơn ở màn đầu; thẻ đăng ký cho công ty cùng khoảng cách, màu chữ với các thẻ khác." },
+    ],
+  },
+  {
     // ADR-0254 (cài đặt theo điểm đến, phần ba bản 2; chủ duyệt 09/12 «Duyệt ADR-0254; cho phép xây trên HC-5.19, có ghi lý do.»). CÓ MIGRATION 0230, 0231 (soạn là 0226, 0227;
     // đổi số lúc gộp sau 0228 và 0229 của nhánh email) ⇒ cần triển khai, có bước áp thay đổi dữ liệu. Số 3.92: soạn là 3.91; ADR-0259 vào trước (3.91, lệnh chủ «chạy luôn») nên đổi số lúc gộp. Nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
     version: "3.92",

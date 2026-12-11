@@ -110,7 +110,8 @@ test("ADR-0046 điểm 2–3: MỌI route gọi dongBangTin khai cờ tatThongBa
   const coGoi = tep.filter((f) => readFileSync(new URL(f, goc), "utf8").includes("dongBangTin("));
   // accounts/thung-rac-route.ts (ADR-0238 Phần 2 Task 3): tệp route phụ của accounts — đọc cùng accounts/index.ts, route của nó vào bảng dưới.
   // dang-ky/hau-kiem-route.ts (ADR-0257 Đ4, 2026-12-10): tệp hàm xử lý của ba route hậu kiểm (route khai ở dang-ky/index.ts, không có `route(` trong tệp) — xếp loại THEO HÀM ở cuối bài.
-  assert.deepEqual(coGoi.sort(), ["accounts/index.ts", "accounts/thung-rac-route.ts", "auth/index.ts", "dang-ky/hau-kiem-route.ts", "maintenance/index.ts"], "module mới gọi dongBangTin → thêm vào bảng dưới, xếp loại theo ADR-0046");
+  // dang-ky/thung-rac-route.ts (ADR-0264 Đ2, 2026-12-10): hàm xử lý Xoá phiếu — phiếu đã có tài khoản kéo ĐÚNG lô Xoá tài khoản ⇒ cùng loại `POST /api/staff/:id/xoa` (true). Xếp THEO HÀM ở cuối bài.
+  assert.deepEqual(coGoi.sort(), ["accounts/index.ts", "accounts/thung-rac-route.ts", "auth/index.ts", "dang-ky/hau-kiem-route.ts", "dang-ky/thung-rac-route.ts", "maintenance/index.ts"], "module mới gọi dongBangTin → thêm vào bảng dưới, xếp loại theo ADR-0046");
   // auth (ADR-0075 điều 6) chỉ dùng nhánh theo PHIÊN (kiểm riêng ở bài dưới) — không thuộc bảng cờ tatThongBao.
   const src = coGoi.filter((f) => f.startsWith("accounts/")).map((f) => readFileSync(new URL(f, goc), "utf8")).join("\n");
   const RE_ROUTE = /route\("(GET|POST|PUT|PATCH|DELETE)", "([^"]+)"/g;
@@ -160,6 +161,21 @@ test("ADR-0046 điểm 2–3: MỌI route gọi dongBangTin khai cờ tatThongBa
   const dkMoc = [...dk.matchAll(RE_ROUTE)].map((m) => ({ ten: `${m[1]} ${m[2]}`, tu: m.index ?? 0 }));
   const noiGoiNgung = dkMoc.filter((r, i) => /\bhauKiemNgung\(/.test(dk.slice(r.tu, i + 1 < dkMoc.length ? dkMoc[i + 1]!.tu : dk.length))).map((r) => r.ten);
   assert.deepEqual(noiGoiNgung, ["POST /api/dang-ky/hau-kiem/:id/ngung"], "hauKiemNgung chỉ được gọi ở route «Ngưng tài khoản» của hậu kiểm");
+  // ADR-0264 Đ2 mục 4: Xoá phiếu ĐÃ DUYỆT chưa đặt PIN = lô Xoá tài khoản (tài khoản ngưng, mọi phiên kết thúc) ⇒ thao tác bảo mật (true). Chỉ hàm xoaPhieu gọi, chỉ ở route /xoa.
+  const tr = readFileSync(new URL("dang-ky/thung-rac-route.ts", goc), "utf8");
+  const moc3 = [...tr.matchAll(/(?:export )?(?:async )?function ([A-Za-z_$][\w$]*)\(/g)].map((m) => ({ ten: m[1]!, tu: m.index ?? 0 }));
+  const thayTr: Record<string, (boolean | string)[]> = {};
+  moc3.forEach((r, i) => {
+    const than = tr.slice(r.tu, i + 1 < moc3.length ? moc3[i + 1]!.tu : tr.length);
+    const co = xepLoai(than);
+    const goi = (than.match(/dongBangTin\(/g) ?? []).length;
+    assert.equal(co.length, goi, `dang-ky/thung-rac-route.ts ${r.ten}: mọi lời gọi dongBangTin phải khai rõ tatThongBao: true|false`);
+    if (goi > 0) thayTr[r.ten] = co;
+  });
+  assert.equal((tr.match(/dongBangTin\(/g) ?? []).length, Object.values(thayTr).flat().length, "dang-ky/thung-rac-route.ts: không lời gọi dongBangTin nào ngoài thân hàm");
+  assert.deepEqual(thayTr, { xoaPhieu: [true] }, "dang-ky/thung-rac-route.ts: chỉ «Xoá phiếu» gọi dongBangTin, và là thao tác bảo mật (true)");
+  const noiGoiXoa = dkMoc.filter((r, i) => /\bxoaPhieu\(/.test(dk.slice(r.tu, i + 1 < dkMoc.length ? dkMoc[i + 1]!.tu : dk.length))).map((r) => r.ten);
+  assert.deepEqual(noiGoiXoa, ["POST /api/dang-ky/phieu/:id/xoa"], "xoaPhieu chỉ được gọi ở route Xoá phiếu");
   // Chế độ bảo trì chỉ đóng Bảng tin ("tat-ca"), không tắt máy (ADR-0036/0046 điểm 4).
   const bt = readFileSync(new URL("./modules/maintenance/index.ts", import.meta.url), "utf8");
   assert.deepEqual([...bt.matchAll(/dongBangTin\(([^)]*)\)/g)].map((m) => m[1]), ['"tat-ca"']);

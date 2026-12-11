@@ -31,7 +31,7 @@ Chỉ câu 2 áp cho bản này: Toàn quyền có được lấy lại PIN qua 
 - Không cấp phiên sau khi đặt PIN: người dùng đăng nhập lại, nên lớp hai và cổng bảo trì áp nguyên vẹn.
 - Giữ Face ID khi đặt lại qua email, như tự đổi PIN; khác văn phòng đặt lại (gỡ hết) vì người làm là chính chủ hộp thư.
 - Không gửi thư «PIN vừa đổi»: thư mã vừa tới chính hộp thư đó.
-- Một điểm yếu phải nói: tài khoản có lớp hai **gửi mã qua cùng email** thì người chiếm được hộp thư qua cả hai bước. Hôm nay máy không chặn lớp hai email trùng email đăng nhập. Bản này không đổi điều đó; đã ghi `BL-LOP-HAI-CUNG-HOP-THU` (`docs/BACKLOG.md` mục 86) để chủ quyết sau. Duyệt bản 1 là chấp nhận điểm yếu này.
+- Một điểm yếu phải nói: tài khoản có lớp hai **gửi mã qua cùng email** thì người chiếm được hộp thư qua cả hai bước. Hôm nay máy không chặn lớp hai email trùng email đăng nhập. Bản này không đổi điều đó; đã ghi `BL-LOP-HAI-CUNG-HOP-THU` (`docs/BACKLOG.md` mục 87) để chủ quyết sau. Duyệt bản 1 là chấp nhận điểm yếu này.
 - Người đã có tài khoản muốn đăng ký thêm công ty: ca (c) chặn họ mở phiếu mới vì hôm nay phiếu đó cũng không thành được (số đăng nhập đã thuộc tài khoản cũ); câu báo chỉ họ liên hệ Tour Đảo. Đường tự làm ghi `BL-CO-TK-DANG-KY-TO-CHUC`.
 - Tên mới («Quên mã PIN?», tên trang, câu báo, chủ đề thư) vào `docs/BANG-THAM-CHIEU.md` ở trạng thái «chờ chọn».
 

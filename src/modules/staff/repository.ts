@@ -297,7 +297,7 @@ const SQL_MA_VAI_TAT_CA = ROLE_CODES.map((r) => `'${r}'`).join(", ");
 /** Dòng chính sách hiệu lực của một quyền gốc = dòng có valid_from_at lớn nhất; không có dòng = TẮT (0). Biểu thức dùng cho CẢ câu đọc dấu vân lẫn câu chốt. */
 const bieuThucBatCuaGoc = (g: GocQuyenXoa): string =>
   `COALESCE((SELECT p.enabled FROM stf_role_grant_policy p WHERE p.root_permission_code = '${g}' AND p.granted_permission_code = 'DATA_TRASH' ORDER BY p.valid_from_at DESC LIMIT 1), 0)`;
-/** Dấu vân chính sách: ba ký tự 0/1 theo GOC_QUYEN_XOA_THU_TU (cùng `dauVanChinhSach` của src/shared/roles.ts). */
+/** Dấu vân chính sách: bốn ký tự 0/1 (ADR-0264 Đ3) theo GOC_QUYEN_XOA_THU_TU (cùng `dauVanChinhSach` của src/shared/roles.ts). */
 export const SQL_DAU_VAN_CHINH_SACH = GOC_QUYEN_XOA_THU_TU.map((g) => `(${bieuThucBatCuaGoc(g)})`).join(" || ");
 
 /**
@@ -344,7 +344,7 @@ export async function docHangChinhSach(db: D1Database): Promise<HangChinhSach[]>
 /** Dấu vân chính sách đọc thẳng từ CSDL bằng ĐÚNG biểu thức của câu chốt (bài kiểm đối chiếu với `dauVanChinhSach` ở phía TypeScript). */
 const DOC_DAU_VAN = defineSql("staff", "quyen_xoa_doc_dau_van", `SELECT ${SQL_DAU_VAN_CHINH_SACH} AS dau`);
 export async function docDauVanChinhSach(db: D1Database): Promise<string> {
-  return (await db.prepare(DOC_DAU_VAN).first<{ dau: string }>())?.dau ?? "000";
+  return (await db.prepare(DOC_DAU_VAN).first<{ dau: string }>())?.dau ?? GOC_QUYEN_XOA_THU_TU.map(() => "0").join("");
 }
 
 const CHEN_CHINH_SACH = defineSql(

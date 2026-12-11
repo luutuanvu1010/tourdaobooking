@@ -23,11 +23,12 @@ export function daHetHan(lastSeenIso: string, nowMs: number): boolean {
   return nowMs - t > HAN_XEM_NHU_VAI_PHUT * 60 * 1000;
 }
 
-const GOC_QUYEN_XOA: readonly GocQuyenXoa[] = ["ADMIN", "ACCOUNTING", "SALES_MANAGER"];
+// Bản chép GOC_QUYEN_XOA_THU_TU (roles.ts): nhập giá trị từ roles.ts kéo cả tệp đó (~2,7 KB) vào gói trang Đơn hàng (trần byte ở src/goi-trang-nhe.test.ts). Bài xem-nhu-vai.test.ts giữ khớp.
+const GOC_QUYEN_XOA: readonly GocQuyenXoa[] = ["ADMIN", "ACCOUNTING", "SALES_MANAGER", "HR"];
 
 /**
  * Quyền có hiệu lực của phiên: đang xem như vai nào thì chỉ còn vai đó, không thì giữ quyền thật.
- * ADR-0244 Đ1 (sửa ADR-0180 Đ1.2): đóng vai Quản trị, Kế toán, Quản lý bán hàng thì cộng «Quyền xoá» (`DATA_TRASH`) khi công tắc «Quyền xoá theo vai trò» CỦA VAI ĐÓ bật
+ * ADR-0244 Đ1 (sửa ADR-0180 Đ1.2): đóng vai Quản trị, Kế toán, Quản lý bán hàng (ADR-0264 Đ3: và Nhân sự) thì cộng «Quyền xoá» (`DATA_TRASH`) khi công tắc «Quyền xoá theo vai trò» CỦA VAI ĐÓ bật
  * (ADR-0240 Đ1). `chinhSachXoa` chỉ cần khi đang đóng vai; `null` = chưa đọc được ⇒ không cộng (từ chối kín). Tham số BẮT BUỘC để mọi nơi gọi phải tự nói đã đọc công tắc hay chưa.
  */
 export function quyenHieuLuc(real: readonly PermissionCode[], acting: PermissionCode | null, chinhSachXoa: ChinhSachQuyenXoa | null): PermissionCode[] {

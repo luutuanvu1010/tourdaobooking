@@ -177,7 +177,9 @@ const CHO_PHEP_NHAT_KY = new Set(["web/help.ts"]);
 // Nới 129.695 → 129.781 (+86, ADR-0263, 10/12/2026): hai route «Quên mã PIN» vào `KHONG_VE` và route đặt PIN vào `BI_MAT` của `lan-gui-bi-mat.ts` (tệp nằm trong gói Đơn hàng) — chỉ
 // dữ liệu đường dẫn, không mã giao diện. Rào nới (2) của ADR-0263 mục Hệ quả, tối đa +120 byte; chủ duyệt nguyên văn «cho nới ba rào theo mục Hệ quả». Đo thật 129.781 (trước khi khai
 // ba dòng: 129.695). Trần = đúng số đo.
-const TRAN_ORDERS = 129_781;
+// Gộp bản chính 11/12 (3.94 viết gọn danh sách `KHONG_VE` theo tiền tố `/api/auth/`): hai route «Quên mã PIN» vào chung tiền tố; đo lại 129.715 (+20 so với bản
+// chính 129.695). Hạ trần về đúng số đo (siết).
+const TRAN_ORDERS = 129_715;
 
 function dung(trang: string) {
   const r = buildSync({

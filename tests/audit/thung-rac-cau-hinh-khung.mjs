@@ -134,6 +134,7 @@ export const NGOAI_LE_CO_CHU_Y_CAU_HINH = {
 
 /** Route Toàn quyền ĐƯỢC thấy mọi dấu. Ghế khác vẫn quét đủ. */
 export const TQ_DUOC_THAY_CAU_HINH = {
+  "GET /api/dang-ky/thung-rac": "trang «Thùng rác» mục Phiếu đăng ký (ADR-0264 Đ2): chỉ Quản trị hệ thống (ô data.restore) — ghế khác 403 trước mọi câu đọc; thân chỉ mã phiếu, trạng thái, tên loại vai, mốc, tên NHÂN VIÊN đã xoá — không tên, liên hệ, giấy tờ của người đăng ký. Khung thử không gieo phiếu đã xoá nên Toàn quyền thấy danh sách rỗng",
   "GET /api/audit": "nhật ký: chỉ Toàn quyền đọc (ô audit.view), không bao giờ lọc hay xoá (ADR-0238 Đ1)",
   "GET /api/catalog/thung-rac": "trang «Thùng rác» khối Dịch vụ (ADR-0238 Đ6, Task 2): Toàn quyền xem bản ghi đã xoá — ghế khác 403 (TRANG_THUNG_RAC_CAU_HINH)",
   "GET /api/pricing/thung-rac": "trang «Thùng rác» khối Vai trò, Cấp, Mức (ADR-0238 Đ6, Task 3): Toàn quyền xem bản ghi đã xoá — ghế khác 403 (TRANG_THUNG_RAC_CAU_HINH)",
@@ -195,6 +196,7 @@ export const KHONG_DOC_CAU_HINH = {
 /** Route đọc cấu hình nhưng không ghế nào tới được phần đó trong khung thử (thiếu tham số, cổng ngoài, phiên riêng…). */
 const KHONG_AI_MANG_VAI = "vai của chính người gọi / tổ chức người gọi quản lý — không ghế nào mang vai LD; vai trò đã xoá không còn hồ sơ nào mang (điều kiện Xoá đếm mọi dòng vai chưa kết thúc — ruling 10)";
 export const KHONG_VOI_TOI_CAU_HINH = {
+  "GET /api/dang-ky/thung-rac": "trang «Thùng rác» mục Phiếu đăng ký (ADR-0264 Đ2): chỉ Quản trị hệ thống (ô data.restore) — ghế khác 403 trước mọi câu đọc; thân chỉ mã phiếu, trạng thái, tên loại vai, mốc, tên NHÂN VIÊN đã xoá — không tên, liên hệ, giấy tờ của người đăng ký. Khung thử không gieo phiếu đã xoá nên Toàn quyền thấy danh sách rỗng",
   // Có ca chạy thật riêng (cookie đăng ký thật): src/thung-rac-cau-hinh-ghi.test.ts «Ruling 20 …» — phiếu có vai (cá nhân / tổ chức) là vai trò đã xoá trả GIỐNG HỆT từng byte
   // chính phiếu đó khi chưa chọn vai (đã lọc ở dtoPhieu, lần lưu 00d3aba9e; cờ GET_PHIEU_CON_LO = false).
   "GET /api/dang-ky/phieu": "phiếu của chính người đăng ký — cần cookie đăng ký (ADR-0206); khung quét không có ⇒ 401 — ca chạy thật ở src/thung-rac-cau-hinh-ghi.test.ts",

@@ -273,15 +273,21 @@ const DK_DUYET = ["GET /api/dang-ky/phieu/:id/xem-duyet", "POST /api/dang-ky/phi
 /** ADR-0219 Đ1–Đ3: bảy route XÁC MINH phiếu đăng ký ở cổng office — mỗi route hỏi `registration.verify` VÀ `party.view`; hai route xem số / mở ảnh thêm `registration.verify.attachment`.
  *  Hàng chờ và gửi lại thư (ADR-0206 Đ13) ở cổng staff — đầu thân ĐÚNG ô registration.queue.view; ô theo bước (registration.verify + party.view, hay registration.approve) kiểm tiếp trong thân (thu-bao.ts). */
 const DK_XAC_MINH = ["GET /api/dang-ky/phieu/:id", "POST /api/dang-ky/phieu/:id/ket-luan", "POST /api/dang-ky/phieu/:id/xem-so", "GET /api/dang-ky/phieu/:id/tep/:tid",
-  "POST /api/dang-ky/phieu/:id/dat", "POST /api/dang-ky/phieu/:id/bo-sung", "POST /api/dang-ky/phieu/:id/tu-choi"];
+  "POST /api/dang-ky/phieu/:id/dat", "POST /api/dang-ky/phieu/:id/bo-sung", "POST /api/dang-ky/phieu/:id/tu-choi",
+  "POST /api/dang-ky/phieu/:id/sua-thay"]; // ADR-0264 Đ1: sửa thay — cùng hai ô của bước xác minh (thứ tám)
 const DK_XAC_MINH_TEP = ["POST /api/dang-ky/phieu/:id/xem-so", "GET /api/dang-ky/phieu/:id/tep/:tid"];
 const DK_STAFF = ["GET /api/dang-ky/hang-cho", "POST /api/dang-ky/phieu/:id/gui-lai-thu"];
 /** ADR-0257 Đ4.2 (Task 6): ba kết luận HẬU KIỂM tài khoản do máy mở ở cổng office — CÙNG hai ô của bước xác minh (registration.verify VÀ party.view), không ô xem tệp. */
 const DK_HAU_KIEM = ["POST /api/dang-ky/hau-kiem/:id/dat", "POST /api/dang-ky/hau-kiem/:id/bo-sung", "POST /api/dang-ky/hau-kiem/:id/ngung"];
 /** ADR-0257 Đ4.2: thẻ «Cần bổ sung» của CHÍNH đối tác ở cổng staff — đầu thân hỏi ô của «Hồ sơ của tôi» (party.self.view), không ô hàng chờ. */
 const DK_STAFF_CUA_TOI = ["GET /api/dang-ky/hau-kiem/cua-toi"];
+/** ADR-0264 Đ2: Thùng rác của phiếu ở cổng staff (như hàng chờ — người xác minh cổng office, người duyệt cổng accounts). Xoá: hàm quyenXoaPhieuDangKy (ROUTE_XOA canh); danh sách và
+ * Khôi phục: data.restore ở đầu thân (chỉ Quản trị hệ thống). */
+const DK_THUNG_RAC_XOA = ["POST /api/dang-ky/phieu/:id/xoa"];
+const DK_THUNG_RAC_KHOI_PHUC = ["GET /api/dang-ky/thung-rac", "POST /api/dang-ky/phieu/:id/khoi-phuc"];
 /** ADR-0206 Đ9 (đợt 1 Task 12 vòng sửa 1): hai route chỗ mở, đóng đăng ký — danh sách có tên, mỗi route hỏi ĐÚNG `registration.policy.write` (chỉ Toàn quyền). */
-const DK_CHINH_SACH = ["GET /api/dang-ky/chinh-sach", "POST /api/dang-ky/chinh-sach"];
+// ADR-0262 (chủ duyệt 10/12: «cho nới rào ghi cài đặt đăng ký thêm một đường lưu»): + POST /api/dang-ky/noi-dung-gioi-thieu (lưu «Nội dung trang giới thiệu»), cùng ô. Bản đọc đi kèm GET …/chinh-sach.
+const DK_CHINH_SACH = ["GET /api/dang-ky/chinh-sach", "POST /api/dang-ky/chinh-sach", "POST /api/dang-ky/noi-dung-gioi-thieu"];
 
 // ---- Luật (4b) — ADR-0071: hàng rào cổng Quản lý tài khoản, cùng khuôn luật (4) với ba ô account.*. Không có mục hoãn nào. ----
 test("hàng rào cổng accounts (ADR-0071): mọi route cổng accounts có `if (!can(<người gọi>, \"account.*\")) return …` ở cấp thân handler", () => {
@@ -293,7 +299,7 @@ test("hàng rào cổng accounts (ADR-0071): mọi route cổng accounts có `if
     ...DK_DUYET,
     // ADR-0206 Đ9 (Task 12 vòng sửa 1): chỗ mở, đóng đăng ký — chỉ `registration.policy.write`
     ...DK_CHINH_SACH];
-  assert.deepEqual(thuoc.map((r) => key(r.method, r.path)).sort(), [...known].sort(), "đúng bảy route Quản lý tài khoản + năm route xác minh phiếu tự khai (ADR-0125) + năm route duyệt phiếu đăng ký (ADR-0207, có «Trả về xác minh») + hai route chỗ mở, đóng đăng ký (ADR-0206 Đ9) ở cổng accounts");
+  assert.deepEqual(thuoc.map((r) => key(r.method, r.path)).sort(), [...known].sort(), "đúng bảy route Quản lý tài khoản + năm route xác minh phiếu tự khai (ADR-0125) + năm route duyệt phiếu đăng ký (ADR-0207, có «Trả về xác minh») + hai route chỗ mở, đóng đăng ký (ADR-0206 Đ9) + đường lưu nội dung trang giới thiệu (ADR-0262) ở cổng accounts");
   const missing = thuoc.filter((r) => !hasAdminDenial(r.body, ACCOUNTS_DENIAL_RE)).map((r) => `${r.method} ${r.path} (${r.module})`);
   assert.deepEqual(missing, [], `Route cổng accounts không hỏi ô tài khoản: ${missing.join("; ")}. Đầu thân: if (!can(staff, "<ô>")) return …; ô thuộc ${ACCOUNTS_OPS.join(", ")}.`);
   // Vòng sửa 1 (m-2): ô theo NHÓM đường dẫn — một route xác minh không được "mượn" ô account.* và ngược lại (ACCOUNTS_OPS dùng chung 12 route sẽ cho qua cả hai).
@@ -333,7 +339,7 @@ test("ADR-0219: bảy route xác minh phiếu đăng ký ở cổng office hỏi
   const dk = routes.filter((r) => r.path.startsWith("/api/dang-ky/") && r.access !== "public");
   const tenCua = (access: string) => dk.filter((r) => r.access === access).map((r) => key(r.method, r.path)).sort();
   assert.deepEqual(tenCua("office"), [...DK_XAC_MINH, ...DK_HAU_KIEM].sort(), "đúng bảy route xác minh + ba kết luận hậu kiểm ở cổng office");
-  assert.deepEqual(tenCua("staff"), [...DK_STAFF, ...DK_STAFF_CUA_TOI].sort(), "đúng hàng chờ, gửi lại thư và thẻ hậu kiểm của chính mình ở cổng staff");
+  assert.deepEqual(tenCua("staff"), [...DK_STAFF, ...DK_STAFF_CUA_TOI, ...DK_THUNG_RAC_XOA, ...DK_THUNG_RAC_KHOI_PHUC].sort(), "đúng hàng chờ, gửi lại thư, thẻ hậu kiểm của chính mình và Thùng rác của phiếu ở cổng staff");
   assert.deepEqual(tenCua("accounts"), [...DK_DUYET, ...DK_CHINH_SACH].sort(), "cổng accounts chỉ còn bước duyệt và chỗ mở, đóng đăng ký");
   const XAC_MINH = denialRe(["registration.verify"]);
   const XEM_DANH_BA = denialRe(["party.view"]);
@@ -348,6 +354,8 @@ test("ADR-0219: bảy route xác minh phiếu đăng ký ở cổng office hỏi
       assert.equal(/"(party\.verify|account\.create|registration\.approve)/.test(r.body), false, `${k}: bước xác minh không dùng ô của phiếu tự khai, tạo tài khoản hay bước duyệt`);
     }
     if (DK_STAFF.includes(k)) assert.ok(hasAdminDenial(r.body, HANG_CHO), `${k}: cổng staff mở cho mọi tài khoản đăng nhập — phải chặn bằng registration.queue.view ở đầu thân`);
+    if (DK_THUNG_RAC_KHOI_PHUC.includes(k)) assert.ok(hasAdminDenial(r.body, denialRe(["data.restore"])), `${k}: cổng staff — phải chặn bằng data.restore ở đầu thân`);
+    if (DK_THUNG_RAC_XOA.includes(k)) assert.ok(hoiQuyenXoa(maskSource(r.body)), `${k}: cổng staff — phải hỏi quyenXoaPhieuDangKy ở đầu thân`);
     if (DK_STAFF_CUA_TOI.includes(k)) assert.match(r.body, /if \(!can\(ctx\.staff, "party\.self\.view", \{ ownerId: ctx\.staff\.id \}\)\) return /, `${k}: thẻ của chính mình phải hỏi party.self.view (phạm vi chính mình) ở đầu thân`);
   }
   assert.equal(hasAdminDenial(`{ if (!can(ctx.staff, "party.view")) return F(); }`, XAC_MINH), false, "party.view một mình không thay registration.verify");

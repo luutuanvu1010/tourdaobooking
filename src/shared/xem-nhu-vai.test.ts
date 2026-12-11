@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { HAN_XEM_NHU_VAI_PHUT, VAI_CHON_DUOC, laToanQuyenThat, laVaiChonDuoc, daHetHan, quyenHieuLuc, quyenThat } from "./xem-nhu-vai.ts";
 import { CHINH_SACH_QUYEN_XOA_TAT as TAT } from "./roles.ts";
 
-const BAT_HET = { ADMIN: true, ACCOUNTING: true, SALES_MANAGER: true } as const;
+const BAT_HET = { ADMIN: true, ACCOUNTING: true, SALES_MANAGER: true, HR: true } as const;
 import { readFileSync } from "node:fs";
 
 test("hạn xem như vai khác là 60 phút", () => {
@@ -91,7 +91,10 @@ test("quyenHieuLuc: mang Quyền xoá theo công tắc của đúng vai đang đ
   assert.deepEqual(quyenHieuLuc(["SUPER_ADMIN"], "SALES_MANAGER", { ...TAT, SALES_MANAGER: true }), ["SALES_MANAGER", "SALES", "DATA_TRASH"]);
   assert.deepEqual(quyenHieuLuc(["SUPER_ADMIN"], "ADMIN", { ...TAT, ACCOUNTING: true, SALES_MANAGER: true }), ["ADMIN"]);
   assert.deepEqual(quyenHieuLuc(["SUPER_ADMIN"], "ADMIN", null), ["ADMIN"]);
-  for (const ma of VAI_CHON_DUOC.filter((m) => !["ADMIN", "ACCOUNTING", "SALES_MANAGER"].includes(m))) {
+  // ADR-0264 Đ3: Nhân sự thành gốc thứ tư ⇒ đóng vai Nhân sự cũng mang Quyền xoá theo công tắc của Nhân sự.
+  assert.deepEqual(quyenHieuLuc(["SUPER_ADMIN"], "HR", { ...TAT, HR: true }), ["HR", "DATA_TRASH"]);
+  assert.deepEqual(quyenHieuLuc(["SUPER_ADMIN"], "HR", { ...TAT, ADMIN: true, ACCOUNTING: true, SALES_MANAGER: true }), ["HR"]);
+  for (const ma of VAI_CHON_DUOC.filter((m) => !["ADMIN", "ACCOUNTING", "SALES_MANAGER", "HR"].includes(m))) {
     assert.ok(!quyenHieuLuc(["SUPER_ADMIN"], ma, BAT_HET).includes("DATA_TRASH"), ma);
   }
 });

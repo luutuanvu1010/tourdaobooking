@@ -115,8 +115,10 @@ test("nội dung: mọi dòng chữ không rỗng và không còn chữ «biển
   assert.ok(chu.length > 80, `chỉ thấy ${chu.length} dòng chữ`);
   assert.deepEqual(chu.filter((s) => s.trim() === ""), []);
   assert.ok(!chu.some((s) => /biển đảo/.test(s)));
-  assert.equal(GIOI_THIEU.moDau.tieuDe.join(""), "Bán vé, tour đảo Nha Trang. Nhận chiết khấu đến 10%.");
-  assert.equal(GIOI_THIEU.conSo.length, 4);
+  // ADR-0262 (một nguồn): tiêu đề, mô tả, điểm nổi và bốn ô số rời khỏi tệp này, sang «Nội dung trang giới thiệu» (src/shared/noi-dung-gioi-thieu.ts, bảng dk_intro_content).
+  assert.deepEqual(Object.keys(GIOI_THIEU.moDau).sort(), ["daCoTaiKhoan", "nhan"]);
+  assert.equal("conSo" in GIOI_THIEU, false);
+  assert.ok(!chu.some((s) => /\d+%/.test(s)), "mức chiết khấu chỉ ở một ô (noi-dung-gioi-thieu.ts)");
 });
 
 test("nội dung: mọi tên hình dùng trong nội dung đều có hình vẽ ở web/dang-ky-gioi-thieu.ts", () => {
