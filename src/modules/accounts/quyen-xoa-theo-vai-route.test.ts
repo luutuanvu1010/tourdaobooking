@@ -56,12 +56,12 @@ async function datCongTac(w: W, as: string, vaiTro: string, bat: boolean) {
 const soDong = (w: W): number => dem(w, "SELECT count(*) AS n FROM stf_role_grant_policy");
 const ganVai = (w: W, as: string, id: string, body: unknown) => w.call("PUT", `/api/staff/${id}/roles`, { as, body });
 
-test("tiêu chí 1: khi phát hành bảng RỖNG ⇒ ba công tắc tắt, không ai có «Quyền xoá»; GET /api/staff trả ba dòng và nguồn null", async () => {
+test("tiêu chí 1: khi phát hành bảng RỖNG ⇒ bốn công tắc tắt (ADR-0264 Đ3 thêm Nhân sự, gieo tắt), không ai có «Quyền xoá»; GET /api/staff trả bốn dòng và nguồn null", async () => {
   const w = setup();
   assert.equal(soDong(w), 0);
   const r = await w.call("GET", "/api/staff", { as: TQ });
   assert.equal(r.status, 200, r.text);
-  assert.deepEqual(r.json.quyenXoaTheoVai.map((d: any) => [d.goc, d.bat, d.soNguoiNhoVaiTro, d.nguoiDoi, d.luc]), [["ADMIN", false, 0, null, null], ["ACCOUNTING", false, 0, null, null], ["SALES_MANAGER", false, 0, null, null]]);
+  assert.deepEqual(r.json.quyenXoaTheoVai.map((d: any) => [d.goc, d.bat, d.soNguoiNhoVaiTro, d.nguoiDoi, d.luc]), [["ADMIN", false, 0, null, null], ["ACCOUNTING", false, 0, null, null], ["SALES_MANAGER", false, 0, null, null], ["HR", false, 0, null, null]]);
   assert.ok(r.json.staff.every((s: any) => s.quyenXoaNguon === null));
   for (const id of [TQ, QT, QL, KT, BH, CU, IT]) assert.equal(coXoa(w, id), false, id);
   assert.equal(viPham(w, "R-STF-XOA-1"), 0);
@@ -79,7 +79,9 @@ test("L2, L3, tiêu chí 4: Quản trị, Nhân sự, Bán hàng gọi xem trư�
   const xt = await xemTruoc(w, TQ, "SALES_MANAGER", true);
   assert.equal(xt.status, 200, xt.text);
   assert.deepEqual(Object.keys(xt.json).sort(), ["bat", "coThem", "dangXuat", "khongDoi", "kieuCu", "matDi", "ngung", "vaiTro"]);
-  assert.equal((await xemTruoc(w, TQ, "HR", true)).status, 400, "vai trò ngoài ba quyền gốc");
+  // ADR-0264 Đ3 (đảo có chủ ý ADR-0238 Đ3): Nhân sự là gốc thứ tư ⇒ xem trước được; vai ngoài bốn gốc vẫn 400.
+  assert.equal((await xemTruoc(w, TQ, "HR", true)).status, 200, "Nhân sự là quyền gốc");
+  assert.equal((await xemTruoc(w, TQ, "SALES", true)).status, 400, "vai trò ngoài bốn quyền gốc");
 });
 
 test("tiêu chí 2, 9, 10: bật «Quản lý bán hàng» — con số xem trước = số đổi thật (kể cả người ngưng); kiểu cũ không đổi, được đếm; nhật ký không tên, không SĐT; Kế toán không đổi", async () => {
@@ -93,7 +95,7 @@ test("tiêu chí 2, 9, 10: bật «Quản lý bán hàng» — con số xem trư
   assert.equal(coXoa(w, QL), true);
   assert.equal(coXoa(w, QL2), true, "tài khoản ngưng cũng được tính lại");
   for (const id of [CU, KT, BH, QT, TQ]) assert.equal(coXoa(w, id), false, `không đổi: ${id}`);
-  assert.deepEqual(r.json.rows.map((d: any) => [d.goc, d.bat, d.soNguoiNhoVaiTro]), [["ADMIN", false, 0], ["ACCOUNTING", false, 0], ["SALES_MANAGER", true, 2]]);
+  assert.deepEqual(r.json.rows.map((d: any) => [d.goc, d.bat, d.soNguoiNhoVaiTro]), [["ADMIN", false, 0], ["ACCOUNTING", false, 0], ["SALES_MANAGER", true, 2], ["HR", false, 0]]);
   assert.equal(r.json.rows[2].nguoiDoi, "Toàn Quyền");
   const [nk] = w.q("SELECT staff_id, target_id, detail FROM audit_log WHERE action = 'role_grant_policy_changed'");
   assert.equal(nk.staff_id, TQ);
@@ -272,4 +274,18 @@ test("L2: công tắc không đổi quyết định «được nhiều máy» (D
   assert.deepEqual(nhieuMay(), truoc);
   assert.equal(dem(w, "SELECT count(*) AS n FROM aut_session_policy"), dem(w, "SELECT count(*) AS n FROM aut_session_policy"), "không chạm chính sách nhiều máy");
   assert.equal(dem(w, "SELECT count(*) AS n FROM aut_session_policy WHERE permission_code = 'DATA_TRASH'"), 0);
+});
+
+test("ADR-0264 Đ3, bài 5: công tắc Nhân sự — tắt ⇒ Nhân sự không có «Quyền xoá»; bật ⇒ có; tắt lại ⇒ mất; công tắc Nhân sự không chạm vai khác", async () => {
+  const w = setup();
+  assert.equal(coXoa(w, NS), false, "gieo tắt");
+  const bat = await datCongTac(w, TQ, "HR", true);
+  assert.equal(bat.status, 200, bat.text);
+  assert.equal(coXoa(w, NS), true);
+  for (const id of [QT, QL, KT, BH]) assert.equal(coXoa(w, id), false, `không đổi: ${id}`);
+  assert.equal(viPham(w, "R-STF-XOA-1"), 0, "Nhân sự là gốc: không vi phạm luật kéo theo");
+  assert.equal(viPham(w, "R-STF-XOA-2"), 0);
+  const tat = await datCongTac(w, TQ, "HR", false);
+  assert.equal(tat.status, 200, tat.text);
+  assert.equal(coXoa(w, NS), false);
 });

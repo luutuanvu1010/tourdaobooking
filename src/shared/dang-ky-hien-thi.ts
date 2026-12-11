@@ -82,6 +82,8 @@ export const CAU_PHIEU = {
   oKhongThuocVai: "Ô tệp này không dùng cho vai người dùng đã chọn.",
   tepNgoaiPhieu: "Phiếu còn tệp ở ô không dùng cho vai người dùng đã chọn. Hãy gỡ tệp đó rồi gửi lại.",
   thieuTepBatBuoc: (nhan: string) => `Cần tải xong «${nhan}» trước khi gửi.`,
+  // ADR-0257 Đ1.3 (Task 3): lệnh gửi kèm mã PIN quá 30 phút từ lúc nhập đúng mã email — lỗi của chính phiên người đó. Chữ AI viết, chờ chủ chọn.
+  canMaMoi: "Đã quá 30 phút từ lúc bạn nhập mã email. Hãy xin mã mới rồi bấm gửi lại.",
 } as const;
 
 /** Tên mục khi NÓI VỚI NGƯỜI ĐĂNG KÝ về điều còn thiếu (chữ AI viết, chờ chủ chọn — BANG-THAM-CHIEU «Tên mục của phiếu đăng ký (người đăng ký thấy)»). Khác `NHAN_MUC_XAC_MINH` viết cho người xác minh («Đã gọi số điện thoại đã khai» là việc của họ). */

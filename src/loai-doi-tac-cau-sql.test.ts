@@ -57,7 +57,9 @@ test("câu thêm: nhóm OTHER, nhãn, đang dùng; sort_order = 100 + số loạ
   const w = world();
   await themNhan(w, "LD_AAAAAAAA", "Loại một");
   await themNhan(w, "LD_BBBBBBBB", "Loại hai");
+  // ADR-0250 Đ1: «Khách lẻ» LD_MUA_MOI gieo sẵn ở migration 0225 (sort_order 100) ⇒ hai loại thêm sau xếp 101, 102.
   assert.deepEqual(w.q("SELECT code, role_group, is_partner_label, active, sort_order FROM pty_role_type WHERE is_partner_label = 1 ORDER BY sort_order").map((r: object) => ({ ...r })), [
-    { code: "LD_AAAAAAAA", role_group: "OTHER", is_partner_label: 1, active: 1, sort_order: 100 }, { code: "LD_BBBBBBBB", role_group: "OTHER", is_partner_label: 1, active: 1, sort_order: 101 },
+    { code: "LD_MUA_MOI", role_group: "OTHER", is_partner_label: 1, active: 1, sort_order: 100 },
+    { code: "LD_AAAAAAAA", role_group: "OTHER", is_partner_label: 1, active: 1, sort_order: 101 }, { code: "LD_BBBBBBBB", role_group: "OTHER", is_partner_label: 1, active: 1, sort_order: 102 },
   ]);
 });

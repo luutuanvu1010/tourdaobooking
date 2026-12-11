@@ -221,6 +221,7 @@ export const NGOAI_LE_CO_CHU_Y_HO_SO = {
  * mã, khỏi phép (b), nhưng SĐT / email / giấy tờ vẫn bị kiểm (vòng sửa 1, soát Minor 2; ruling 7b «sổ giữ tên nhưng không lộ số»).
  */
 export const TQ_DUOC_THAY_HO_SO = {
+  "GET /api/dang-ky/thung-rac": "trang «Thùng rác» mục Phiếu đăng ký (ADR-0264 Đ2): chỉ Quản trị hệ thống (ô data.restore) — ghế khác 403 trước mọi câu đọc; thân chỉ mã phiếu, trạng thái, tên loại vai, mốc, tên NHÂN VIÊN đã xoá — không tên, liên hệ, giấy tờ của người đăng ký. Khung thử không gieo phiếu đã xoá nên Toàn quyền thấy danh sách rỗng",
   "GET /api/audit": "nhật ký: chỉ Toàn quyền đọc (ô audit.view), không bao giờ lọc hay xoá (ADR-0238 Đ1)",
   "GET /api/parties/phieu-xoa": "phiếu xoá dữ liệu cá nhân: Toàn quyền quyết và thực hiện phiếu của hồ sơ đã xoá (Trọng tâm soát 4) — người điều phối ghi rõ ngoại lệ này",
   "GET /api/parties/phieu-xoa/:pid": "chi tiết phiếu xoá dữ liệu cá nhân — như GET /api/parties/phieu-xoa",
@@ -352,6 +353,7 @@ const CONG_TY_CHU = "chỉ đọc hồ sơ công ty chủ (tên, liên hệ) —
 const TEP_PHIEU_DANG_KY =
   "ruling 24: tệp chỉ phục vụ khi phiếu CHỜ XÁC MINH — cùng luật hiển thị với phiếu cha (ruling 23, hàm banKhaiMoNoiDung; bài «(ruling 23)» của src/modules/dang-ky/xac-minh-route.test.ts), lúc đó chưa có tài khoản / hồ sơ sinh ra (staff_id, party_id chỉ có sau khi duyệt, đồ thị một chiều — bài quét mã «ruling 24 (bài ghim TEP_PHIEU_DANG_KY)» của src/thung-rac-ho-so.test.ts: chỉ câu duyệt gán hai cột đó), và phiếu chờ trỏ hồ sơ (bốn cột) chặn lệnh Xoá hồ sơ đó (điều kiện Task 2); lô duyệt CHUYỂN tệp sang hồ sơ (transferred_at) và từ đó route trả 403 «đã xử lý» cho mọi ghế, trước lẫn sau khi xoá tài khoản (bài «vòng sửa 2 (ruling 24 a)» của src/thung-rac-ho-so.test.ts); ảnh giấy tờ ấy nằm ở GET /api/parties/:id/documents/:did/tep/:tid — 410 mọi ghế (ruling 20). Phiếu chỉ KHỚP / khai trùng số với hồ sơ đã xoá thì tệp là ảnh của chính người đăng ký còn sống (vòng sửa 1 gieo thử: dấu đó ở S2 là dương tính giả của cách gieo)";
 export const KHONG_VOI_TOI_HO_SO = {
+  "GET /api/dang-ky/thung-rac": "trang «Thùng rác» mục Phiếu đăng ký (ADR-0264 Đ2): chỉ Quản trị hệ thống (ô data.restore) — ghế khác 403 trước mọi câu đọc; thân chỉ mã phiếu, trạng thái, tên loại vai, mốc, tên NHÂN VIÊN đã xoá — không tên, liên hệ, giấy tờ của người đăng ký. Khung thử không gieo phiếu đã xoá nên Toàn quyền thấy danh sách rỗng",
   "GET /api/account/mfa": TU_THAN,
   "GET /api/account/sessions": TU_THAN,
   "GET /api/auth/config": CONG_TY_CHU,
@@ -853,11 +855,12 @@ export async function gieoHoSoSeXoa(w, cookie, nen, ghe) {
   await goi(w, "POST", `/api/orders/${donBenDat}/xoa`, TQ, { lyDo: "Nhập trùng đơn, xoá thử" }, [200], "xoá đơn thường của TC");
   // (r) Task 6 phần 2 (ruling 31 — sổ tiền giữ tên): TK lập, xác nhận một đơn rồi KHAI khách chuyển khoản cho công ty (Kế toán chưa đối chiếu); Toàn quyền xoá đơn (đơn có tiền —
   // ADR-0165 Đ3: dòng sổ giữ, kèm «Đơn đã xoá») ⇒ TK không còn đơn sống, không số dư. «Chờ xác nhận» của Sổ công nợ nêu tên người khai TK ở S1 và S2.
-  const donKhai = (await goi(w, "POST", "/api/orders", TK.id, {
+  // ADR-0250 (bản 3): «Công ty thu» chuyển khoản chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác chỉ thu hộ tiền mặt) ⇒ TK lập nháp qua route rồi dựng đơn cũ đã xác nhận
+  // (w.donKhachLeCu — không qua lô xác nhận thật: không dòng nhật ký `confirmed`; Kế toán «Chụp bù» ⇒ bản chụp NONE như đơn khách lẻ cũ).
+  const donKhai = await w.donKhachLeCu({ as: TK.id, keToan: ghe.ACCOUNTING.id, body: {
     customerName: "Khách Chuyển Khoản", customerPhone: "0652846394",
     services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZB1", pax: { adult: 1, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 300000 }, departDate: ngayVn(2), legs: [] }],
-  }, [201], "TK lập đơn khai chuyển khoản")).json.order.id;
-  await goi(w, "POST", `/api/orders/${donKhai}/status`, TK.id, { status: "confirmed" }, [200], "TK xác nhận đơn khai chuyển khoản");
+  } });
   await goi(w, "POST", `/api/orders/${donKhai}/payments`, TK.id, { soTien: 300_000, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty" }, [201], "TK khai khách chuyển khoản cho công ty");
   await goi(w, "POST", `/api/orders/${donKhai}/xoa`, TQ, { lyDo: "Nhập trùng đơn, xoá thử" }, [200], "xoá đơn khai chuyển khoản");
   // (s) Task 6 phần 2 (ruling 31 — dòng lịch sử / sổ tiền giữ tên người đã xoá). Chèn thẳng đúng hình dòng của lệnh thật khi lệnh đó cần quyền TK không có:

@@ -246,6 +246,7 @@ const MIEN_A = ["pty_party", "pty_person", "pty_contact_point", "pty_person_docu
 const LY_CHI_THEM = "bảng chỉ-thêm: trigger <bảng>_no_update đã chặn mọi câu sửa (đổi = dòng mới), nên chặn CHÈN (xoa_hs_<bảng>) là đủ";
 const KHONG_CHAN_SUA_HO_SO: Record<string, string> = {
   pty_consent: LY_CHI_THEM, pty_verification: LY_CHI_THEM, pty_org_member_mode: LY_CHI_THEM,
+  pty_post_review_mark: LY_CHI_THEM, // ADR-0257 Đ5.1 (migration 0228): dấu chờ hậu kiểm, chỉ-thêm (pty_post_review_mark_no_update)
   pty_org_invite:
     "Cron dọn phiếu đăng ký chạy lm_het_han, lm_an_danh trên MỌI lời mời trong một câu: trigger sửa ở đây làm đổ cả lượt Cron vì một tổ chức đã xoá (bài học A1 Phần 1); lời mời MỚI đã chặn ở xoa_hs_pty_org_invite, dùng lời mời thì vấp chèn quan hệ",
   pty_org_transfer_request:
@@ -300,7 +301,10 @@ const CAU_SUA_HO_SO_TAI_KHOAN: Record<string, Record<string, number>> = {
     pty_contact_point: 4, pty_party_role: 3, pty_party_relationship: 6, pty_person: 5, pty_organization: 2, pty_party: 5, pty_person_document: 4, pty_bank_account: 1,
     pty_attachment: 5, pty_self_submission: 6, pty_erasure_request: 5, pty_org_transfer_request: 1, pty_org_invite: 7,
   },
-  "modules/staff/repository.ts": { staff: 8 },
+  // ADR-0259 (Task 3, rà 2026-12-10): + 2 câu `staff.login_email`. `set_login_email`: một dòng, chính tài khoản đang đăng nhập (tài khoản đã xoá không đăng nhập được — phiên đóng
+  // cùng lô Xoá), sau khi mã đã tiêu; không lô nhiều tài khoản, không theo giờ. `clear_login_email`: chỉ trong hai lô xoá (Thực hiện phiếu xoá, Xoá tài khoản — Đ6 câu 1 = a), CỐ Ý
+  // chạy trên tài khoản đang bị xoá; trigger xoa_tk_sua chỉ chặn đổi phone / party_id nên không vướng; một tài khoản mỗi lô, không theo giờ.
+  "modules/staff/repository.ts": { staff: 10 },
   // ADR-0247 (gói Hồ sơ, 2026-12-08): «huỷ dòng» giấy tờ của tổ chức trong lô Xoá giấy tờ — một dòng, khoá lạc quan; hồ sơ đã xoá ⇒ route 410 trước (cổng chanGhiHoSoDaXoa), trigger
   // xoa_hs_sua_pty_organization_document (0198) là lớp hai; không lô nhiều hồ sơ, không theo giờ.
   "modules/parties/giay-to-thung-rac-repo.ts": { pty_organization_document: 1 },

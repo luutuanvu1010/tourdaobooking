@@ -4,7 +4,7 @@
 // D1 chung với kịch bản khác: mã danh mục riêng ZPB1 (cờ «cần xác nhận» tắt, trả về cuối kịch bản); bốn tài khoản Đối tác dùng một lần, mức hoa hồng RIÊNG của từng hồ sơ
 // (không đụng mức theo vai); phí đưa đón bật từ hôm nay rồi tắt ở `finally` (tests/e2e/lib-phi-don.mjs — đầu ca đòi phí đang tắt). Chỉ đọc tài khoản dùng chung.
 import assert from "node:assert/strict";
-import { ACCOUNTS, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, orderInput, session, sql, sqlRows, vnDate } from "./lib.mjs";
+import { ACCOUNTS, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, orderInput, session, sql, sqlRows, truocMocBd1, vnDate } from "./lib.mjs";
 import { conVeKemPhi, dungPhiDon, luotDon } from "./lib-phi-don.mjs";
 
 await ensureFakeCatalog();
@@ -137,7 +137,8 @@ try {
     })), 201, "luật cũ: lập nháp").order;
     assert.deepEqual([n.subtotal, n.phiDuaDon.dong.map((x) => x.lineTotal)], [1_000_000, [50_000]], "nháp có đối tác: tổng không gồm phí, có dòng phí");
     const luc = new Date().toISOString();
-    await sql(`UPDATE orders SET status = 'confirmed', confirmed_at = '${luc}', updated_at = '${luc}', transfer_fee_on_booker = 0, partner_cash_only = 1,
+    // Gộp bản 3 (ADR-0250, B3-R23): đơn luật cũ xác nhận TRƯỚC mốc R-ORD-BD1 (`truocMocBd1`) và mang dấu «đơn đối tác» 1 (bên đặt là đối tác) — như đơn có trước hai lần phát hành.
+    await sql(`UPDATE orders SET status = 'confirmed', confirmed_at = ${truocMocBd1(`'${luc}'`)}, updated_at = '${luc}', transfer_fee_on_booker = 0, partner_cash_only = 1, booker_partner_snapshot = 1,
       subtotal = subtotal + 50000, total = total + 50000, remaining_amount = remaining_amount + 50000 WHERE id = '${n.id}'`);
     phai(await call(ACC, "POST", `/api/orders/${n.id}/chup-bu`, {}), 200, "luật cũ: chụp bù bản chụp thương mại");
     for (const hienRieng of [true, false]) {

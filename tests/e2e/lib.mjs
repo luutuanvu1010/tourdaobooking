@@ -6,6 +6,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { CAU_GIEO_CAP_NGUOI_MUA_MOI } from "../audit/gieo-cap-mua-moi.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -55,10 +56,11 @@ export const freshIp = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor
  * nghĩa e2e cũ giữ nguyên: hai lần gọi là hai lệnh). `opts.ve`: gửi ĐÚNG vé này (bài chống ghi trùng gửi cùng vé hai lần). `opts.veTrong: true`: không
  * gửi vé (thử giai đoạn 1 "thiếu vé cho qua và đếm" — T14). Đọc (GET) không bao giờ mang vé.
  */
-export async function call(cookie, method, path, body, ip = freshIp(), opts = {}) {
+export async function call(cookie, method, path, thanGoc, ip = freshIp(), opts = {}) {
   const headers = { cookie: cookie ?? "", "content-type": "application/json", origin: BASE, "cf-connecting-ip": ip };
   if (opts.ve !== undefined) headers["idempotency-key"] = opts.ve;
   else if (method !== "GET" && !opts.veTrong) headers["idempotency-key"] = randomUUID();
+  const body = thanMacDinh(method, path, thanGoc, headers["idempotency-key"], opts.khongBenDatMacDinh === true);
   const r = await fetch(BASE + path, {
     method,
     headers,
@@ -344,6 +346,7 @@ export async function ensureFakeCatalog() {
   });
   await sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,price_senior,price_infant,note_child,note_senior,note_infant,sheet_row,in_sheet,first_seen_at,updated_at) VALUES ${rows.join(",")}
     ON CONFLICT(code) DO UPDATE SET name = excluded.name, unit = excluded.unit, price_adult = excluded.price_adult, price_child = excluded.price_child, in_sheet = 1`);
+  await gieoCapNguoiMuaMoi(); // ADR-0250: đơn mặc định có bên đặt người mua mới — cần cấp có mức (run.mjs đã gieo; chạy lẻ một kịch bản thì gieo ở đây)
 }
 
 /** Dịch vụ DANH MỤC giả ZE1 (theo người): mặc định 1 người lớn × 100.000₫, đủ ngày khởi hành để xác nhận được. `extra` ghi đè (vd `pax`, `unitPrices`, `catalogCode`). */
@@ -363,13 +366,95 @@ export async function makeLegacyManual(orderId, serviceId, { name = "Dịch vụ
   await sql(`UPDATE orders SET subtotal = ${sum}, total = ${sum} - discount, remaining_amount = ${sum} - discount - deposit_amount WHERE id = '${orderId}'`);
 }
 
-/** Đơn hợp lệ tối thiểu (một dịch vụ danh mục giả ZE1 — nhớ `await ensureFakeCatalog()`); `extra` ghi đè trường cấp đơn (vd `services`, `discount`). */
+/**
+ * Số điện thoại của người mua mới trong bộ thử (ADR-0250): đầu «039» (khác đầu «09» của `randomPhone` dùng cho tài khoản — trùng số tài khoản thì máy chủ coi là nhân viên, 409).
+ * `goc` có thì số suy từ nó (gửi lại cùng vé chống ghi trùng = cùng thân); không có thì ngẫu nhiên.
+ */
+export const soNguoiMuaMoi = (goc) =>
+  "039" + String((goc === undefined ? Math.floor(Math.random() * 1e7) : parseInt(createHash("sha256").update(goc).digest("hex").slice(0, 8), 16)) % 1e7).padStart(7, "0");
+
+/**
+ * Tên hồ sơ người mua mới của đơn thử: tên gốc + đuôi theo SỐ (cố định theo số ⇒ gửi lại vẫn khớp hồ sơ cũ). Không có đuôi thì mọi đơn thử tạo hồ sơ CÙNG tên ⇒ số cặp
+ * «Cùng họ tên» ở `GET /api/parties/duplicates` tăng theo bình phương, vượt trần 300 (`capNghiTrung`, xếp theo id ngẫu nhiên) và cắt mất cặp kịch bản gop-ho-so cần (đỏ ngẫu nhiên 10/12).
+ */
+const tenNguoiMuaThu = (goc, so) => `${goc} ${so.slice(-7)}`;
+
+/**
+ * ADR-0250 Đ3 — MẶC ĐỊNH MỚI của đơn thử (cùng luật với khung thử `tests/audit/harness.mjs`): `POST /api/orders` mà thân không có CẢ HAI khoá bên đặt ⇒ thêm `newBooker` (người mua
+ * mới). Khoá có mặt (kể cả `bookerPartyId: null`) ⇒ giữ nguyên thân; kịch bản cần thân KHÔNG bên đặt thật truyền `opts.khongBenDatMacDinh`. Tài khoản Đối tác: máy chủ ép bên đặt
+ * theo tư cách (khoá thêm bị bỏ qua); Đối tác chưa có vai trò đi đường cũ (hồ sơ khách mới). Cần cấp người mua mới đã gieo (run.mjs gieo lúc dựng D1; `ensureFakeCatalog` gieo lại).
+ */
+function thanMacDinh(method, path, body, ve, khong) {
+  if (khong || method !== "POST" || path !== "/api/orders" || body === null || typeof body !== "object" || Array.isArray(body)) return body;
+  if ("bookerPartyId" in body || "newBooker" in body) return body;
+  const so = soNguoiMuaMoi(ve === undefined ? undefined : `${ve}|${JSON.stringify(body)}`);
+  return { ...body, newBooker: { fullName: tenNguoiMuaThu("Người Mua Thử", so), phone: so } };
+}
+
+/** ADR-0250: gieo «cấp cho người mua mới» (một cấp gán loại «Khách lẻ», mức 0 % mọi dịch vụ) vào D1 local của máy chủ đang thử — chạy lại không sinh dòng thứ hai. */
+export async function gieoCapNguoiMuaMoi() {
+  await sql(CAU_GIEO_CAP_NGUOI_MUA_MOI.replace(/\n/g, " "));
+}
+
+/**
+ * Đơn hợp lệ tối thiểu (một dịch vụ danh mục giả ZE1 — nhớ `await ensureFakeCatalog()`); `extra` ghi đè trường cấp đơn (vd `services`, `discount`).
+ * ADR-0250 (mặc định mới): bên đặt là người mua mới (số riêng mỗi lần gọi). `extra.bookerPartyId` hoặc `extra.newBooker` ghi đè; `{ newBooker: undefined }` = thân KHÔNG bên đặt
+ * (khoá có nên `call` không thêm, JSON bỏ khoá). Đơn khách lẻ đã xác nhận kiểu cũ: `donKhachLeCu`.
+ */
 export const orderInput = (extra = {}) => ({
   customerName: "Nguyễn Văn A",
   customerPhone: "0901 234 567",
   services: [catalogService()],
+  ...("bookerPartyId" in extra || "newBooker" in extra ? {} : ((so) => ({ newBooker: { fullName: tenNguoiMuaThu("Nguyễn Văn A", so), phone: so } }))(soNguoiMuaMoi())),
   ...extra,
 });
+
+/** ADR-0250: bên đặt TẠM khi lập nháp của «đơn khách lẻ kiểu cũ» (cùng luật với `benDungDonCu` của khung thử): tổ chức Công ty lữ hành, mức riêng 100 % — giảm giá tự do của đơn cũ qua trần. */
+export const BEN_DUNG_DON_CU = "dddc0000-0000-4000-8000-00000000d0c0";
+async function benDungDonCu() {
+  const at = "2020-01-01T00:00:00.000Z";
+  await sql(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) SELECT '${BEN_DUNG_DON_CU}', 'ORGANIZATION', 'Đối tác dựng đơn cũ (e2e)', 1, '${at}', '${at}' WHERE NOT EXISTS (SELECT 1 FROM pty_party WHERE id = '${BEN_DUNG_DON_CU}');
+    INSERT INTO pty_organization (party_id, created_at, updated_at) SELECT '${BEN_DUNG_DON_CU}', '${at}', '${at}' WHERE NOT EXISTS (SELECT 1 FROM pty_organization WHERE party_id = '${BEN_DUNG_DON_CU}');
+    INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) SELECT 'r-dung-don-cu', '${BEN_DUNG_DON_CU}', 'TRAVEL_AGENCY', '2020-01-01', '${at}', '${at}' WHERE NOT EXISTS (SELECT 1 FROM pty_party_role WHERE id = 'r-dung-don-cu');
+    INSERT INTO prc_commission_rule (id, target_party_id, target_role_code, target_tier_code, scope, catalog_code, group_code, kind, rate_bp, per_pax_amount, valid_from_date, valid_to_date, note, created_at, created_by, updated_at, updated_by)
+      SELECT 'muc-dung-don-cu', '${BEN_DUNG_DON_CU}', NULL, NULL, 'ALL', NULL, NULL, 'RATE', 10000, NULL, '2020-01-01', NULL, NULL, '${at}', NULL, '${at}', NULL WHERE NOT EXISTS (SELECT 1 FROM prc_commission_rule WHERE id = 'muc-dung-don-cu');`);
+  return BEN_DUNG_DON_CU;
+}
+
+/**
+ * ADR-0250: biến một NHÁP có sẵn thành «ĐƠN KHÁCH LẺ KIỂU CŨ» ĐÃ XÁC NHẬN (như đơn xác nhận trước bản 3 — cùng luật với `xacNhanKhachLeCu` của khung thử): gỡ bên đặt và xác nhận bằng
+ * MỘT câu SQL ghi hai dấu 0, rồi `phienKeToan` (nếu có) «Chụp bù». Không vé, không chuyến, không khoản thu đặt cọc, không nhật ký `confirmed`.
+ */
+/**
+ * B3-R19: lúc xác nhận của đơn kiểu cũ dựng bằng SQL = một giây TRƯỚC mốc `R-ORD-BD1` (kiểm dữ liệu cuối e2e không coi là đơn mới thiếu đối tác). Cùng luật với `truocMocBd1` của
+ * tests/audit/harness.mjs (khung thử); dùng cả cho «cách dựng thứ hai» (`confirmed_at = ${truocMocBd1("confirmed_at")}`).
+ */
+export const truocMocBd1 = (duPhong) =>
+  `COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ', julianday((SELECT cutoff_at FROM ord_audit_cutoff WHERE code = 'R-ORD-BD1')) - 1.0 / 86400), ${duPhong})`;
+
+const CONG_PHI_CU = "(CASE WHEN subtotal = (SELECT COALESCE(SUM(line_total), 0) FROM order_item WHERE order_id = orders.id AND line_kind = 'SERVICE') THEN (SELECT COALESCE(SUM(line_total), 0) FROM order_item WHERE order_id = orders.id AND line_kind = 'TRANSFER_FEE') ELSE 0 END)";
+export async function xacNhanKhachLeCu(id, phienKeToan = null) {
+  const at = new Date().toISOString();
+  // Gộp bản 4 (ADR-0251, B3-R23): đơn cũ theo LUẬT PHÍ CŨ — dấu phí 0, phí đưa đón nằm trong tổng; nháp đang để phí ngoài tổng (bên đặt tạm là đối tác) thì cộng lại.
+  await sql(`UPDATE orders SET booker_party_id = NULL, status = 'confirmed', confirmed_at = ${truocMocBd1(`'${at}'`)}, updated_at = '${at}', booker_partner_snapshot = 0, partner_cash_only = 0,
+    transfer_fee_on_booker = 0, subtotal = subtotal + ${CONG_PHI_CU}, total = total + ${CONG_PHI_CU}, remaining_amount = remaining_amount + ${CONG_PHI_CU} WHERE id = '${id}' AND status = 'draft'`);
+  if (phienKeToan) {
+    const c = await call(phienKeToan, "POST", `/api/orders/${id}/chup-bu`, {});
+    if (c.status !== 200 && c.status !== 201) throw new Error(`xacNhanKhachLeCu: chụp bù ${c.status} ${JSON.stringify(c.body)}`);
+  }
+}
+
+/**
+ * ADR-0250: «ĐƠN KHÁCH LẺ KIỂU CŨ» đã xác nhận, lập từ đầu: nháp qua route bằng `phienLap` (không khoá bên đặt trong `extra` ⇒ bên đặt tạm `BEN_DUNG_DON_CU`, giảm giá tự do qua
+ * được), rồi `xacNhanKhachLeCu`. CHỈ cho kịch bản kiểm hành vi chỉ còn ở đơn cũ. Trả id đơn.
+ */
+export async function donKhachLeCu(phienLap, phienKeToan, extra = {}) {
+  const ben = "bookerPartyId" in extra || "newBooker" in extra ? {} : { bookerPartyId: await benDungDonCu() };
+  const r = await call(phienLap, "POST", "/api/orders", orderInput({ ...ben, ...extra }));
+  if (r.status !== 201) throw new Error(`donKhachLeCu: lập nháp ${r.status} ${JSON.stringify(r.body)}`);
+  await xacNhanKhachLeCu(r.body.order.id, phienKeToan);
+  return r.body.order.id;
+}
 
 /** Đợi cho tới khi `dieuKien()` trả `true`, hoặc hết `ms` (mặc định 2000) thì trả `false` — không ném, để bên gọi tự `assert`. */
 export async function cho(dieuKien, ms = 2000) {

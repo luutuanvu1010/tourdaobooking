@@ -14,8 +14,31 @@
 // Tên cột `full_name` của `ord_passenger` (ADR-0047 A2) CHỈ xuất hiện trong chuỗi SQL ở tệp này, và luôn đọc ra dưới bí danh `ten` (bài R-N1-14 —
 // ngoại lệ có tên cho đúng tệp này, ĐÃ DUYỆT 2026-09-29 (lần 5) ở đề xuất luật mục 7).
 import { defineSql } from "../../shared/sql-registry.ts";
+import { chonKhungGioDon, type KhungGioDonHieuLuc } from "../../shared/khung-gio-don.ts";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles.ts";
 import { CON_MO } from "./xac-nhan-repo.ts";
 import { DIEU_KIEN_DON_CON_SONG } from "./thung-rac-repo.ts";
+
+// ---- «Bên đặt là đối tác» — MỘT định nghĩa (ADR-0250 Đ4) ------------------------------------------------------------------------------------------
+
+/**
+ * MỘT định nghĩa: hồ sơ `cot` đang là đối tác được hưởng — đang mở một vai có trong danh sách được hưởng đang bật (view công bố của `parties` và `pricing`) VÀ không phải
+ * công ty chủ (thống nhất theo `nguoiHuongCua` của pricing). D1 không có hàm SQL tự định nghĩa nên đây là một đoạn câu dựng sẵn; dùng cho câu xác nhận, «Đổi khách» và các
+ * nơi đọc đơn nháp. `cot` xuất hiện HAI lần (tham số `?` không đánh số thì phải bọc — xem `changeBooker`). Khai bằng `function` (không phải hằng mũi tên) để câu `defineSql`
+ * của tệp khác gọi lúc nạp mô-đun không vướng thứ tự nạp. Ngoại lệ có tên ở bài `src/ben-dat-la-doi-tac-mot-dinh-nghia.test.ts`: `terms_backfill_pending` (B3-R5) và `BOOKER_VALUE`.
+ */
+export function benDatLaDoiTacSql(cot: string): string {
+  return `(EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = ${cot}) AND ${cot} NOT IN (SELECT party_id FROM v_pty_owner_company))`;
+}
+/** «Đơn đối tác» của đơn bí danh `a`: đơn đã rời nháp đọc dấu chụp `booker_partner_snapshot` (migration 0225), đơn nháp (dấu NULL) đọc vai hiện tại. */
+export function donDoiTacSql(a: string): string {
+  return `COALESCE(${a}.booker_partner_snapshot, ${benDatLaDoiTacSql(`${a}.booker_party_id`)})`;
+}
+
+/** Một hồ sơ có đang là đối tác được hưởng không — câu tra bằng ĐÚNG định nghĩa trên (ADR-0250 Đ2: xét bên đặt trước lô lưu đơn). */
+const HO_SO_LA_DOI_TAC = defineSql("orders", "party_is_partner", `SELECT ${benDatLaDoiTacSql("?1")} AS la`);
+export const hoSoLaDoiTac = async (db: D1Database, partyId: string): Promise<boolean> =>
+  Number((await db.prepare(HO_SO_LA_DOI_TAC).bind(partyId).first<{ la: number }>())?.la ?? 0) === 1;
 
 // ---- Số khách hiệu lực (ADR-0047 A3) -----------------------------------------------------------------------------------------------------------
 
@@ -484,30 +507,42 @@ export async function legDatGapByOrder(db: D1Database, orderId: string): Promise
  * ADR-0227: vế thứ hai chỉ áp khi ?8 = 1 (công tắc «Chặn đơn chưa có giờ đón khi sát ngày đón» Bật) — ?8 là giá trị route đọc MỘT lần, cùng giá trị đã đưa vào hàm thuần.
  */
 // ADR-0225 Đ2 (đề xuất; migration 0184): câu xác nhận chụp dấu «đơn đối tác chỉ thu hộ tiền mặt» — 1 khi đơn do tài khoản giữ quyền Đối tác lập (dấu kênh thu khác NULL) HOẶC
-// bên đặt đang mang vai được hưởng hoa hồng (CÙNG vế EXISTS với BOOKER_LA_DOI_TAC của repository.ts — bài don-doi-tac-chi-tien-mat.test.ts so chữ). Trigger 0184 chỉ cho NULL → giá trị trong câu này.
+// bên đặt là đối tác được hưởng (MỘT định nghĩa `benDatLaDoiTacSql` — ADR-0250 Đ4). Trigger 0184 chỉ cho NULL → giá trị trong câu này.
+// ADR-0250 Đ4 (migration 0225): cùng câu chụp dấu «đơn đối tác» `booker_partner_snapshot` theo cùng định nghĩa; trigger 0225 chỉ cho NULL → giá trị trong câu này
+// (và «Đổi khách» chụp lại 0 ↔ 1). Các nơi đọc «đơn đối tác» đọc dấu này với đơn đã rời nháp (`donDoiTacSql`). Bài tĩnh: src/ben-dat-la-doi-tac-mot-dinh-nghia.test.ts.
+// ADR-0250 Đ3 (lớp cơ sở dữ liệu): WHERE đòi bên đặt là đối tác được hưởng (cùng định nghĩa) — chạy thẳng câu cho nháp không bên đặt thì 0 dòng (bài phai-co-doi-tac.test.ts ca (b)).
 /**
- * MỘT vị từ SQL «hồ sơ `cot` đang mang vai được hưởng hoa hồng» (view công bố của `parties` + `pricing`) — dùng cho cờ `bookerLaDoiTac` của chi tiết đơn (`BOOKER_LA_DOI_TAC`,
- * repository.ts), cột `booker_huong` của `ORDER_SELECT`, câu đọc theo hồ sơ `BEN_DAT_HUONG` và dấu `transfer_fee_on_booker` của câu xác nhận (ADR-0251 Q1.1). Đổi ở đây là đổi
- * mọi nơi; máy chủ quyết dấu trước lô (`chuanBiPhiDonXacNhan`) bằng cùng vị từ, trigger khớp tạm tính (0224) huỷ lô nếu vai đổi chen giữa.
+ * «ĐỐI TÁC TRẢ PHÍ» (ADR-0251 sửa đổi 2026-12-09): hồ sơ `cot` là đối tác được hưởng (CHÍNH `benDatLaDoiTacSql` — ADR-0250 Đ4, có vế loại Công ty chủ) VÀ mang ít nhất một
+ * vai được hưởng KHÁC «Khách lẻ» (`LOAI_NGUOI_MUA_MOI`). Người mua chỉ mang «Khách lẻ» vẫn là bên đặt đối tác của đơn (dấu `booker_partner_snapshot` = 1) nhưng trả phí đưa
+ * đón trong tổng của mình (dấu `transfer_fee_on_booker` = 0). Hai sự thật khác nhau, hai hàm: «đơn đối tác» dùng `benDatLaDoiTacSql`; «ai trả phí» dùng hàm này — dựng TRÊN
+ * định nghĩa đó, chỉ thêm một vế, không chép lại.
+ * Dùng cho dấu `transfer_fee_on_booker` của câu xác nhận (Q1.1), cột `booker_huong` của `ORDER_SELECT` / danh sách, vế gác phí của `changeBooker` (Q1.4) và câu tra
+ * `benDatHuong` (lập đơn, lưu nháp, đổi bên đặt, `billing/phi-don-so.ts`). Vị từ nhắc `cot` nhiều lần: tham số `?` phải bọc `(SELECT … FROM (SELECT ? AS pid) n)`.
+ * Máy chủ quyết dấu trước lô (`chuanBiPhiDonXacNhan`) bằng cùng vị từ; trigger khớp tạm tính (0224) huỷ lô nếu vai đổi chen giữa.
  */
 export const VE_BEN_DAT_HUONG = (cot: string): string =>
-  `EXISTS (SELECT 1 FROM v_pty_open_role hr JOIN v_prc_beneficiary_role hb ON hb.role_type_code = hr.role_type_code WHERE hr.party_id = ${cot})`;
-const BEN_DAT_HUONG = defineSql("orders", "ben_dat_huong", `SELECT ${VE_BEN_DAT_HUONG("?1")} AS la`);
-/** Hồ sơ `partyId` (bên đặt sẽ ghi — lập đơn, lưu nháp, đổi bên đặt) có đang mang vai được hưởng không. `null` (không bên đặt / hồ sơ mới chưa có) ⇒ false. */
+  `(${benDatLaDoiTacSql(cot)} AND EXISTS (SELECT 1 FROM v_pty_open_role tr JOIN v_prc_beneficiary_role tb ON tb.role_type_code = tr.role_type_code
+    WHERE tr.party_id = ${cot} AND tr.role_type_code <> '${LOAI_NGUOI_MUA_MOI}'))`;
+const BEN_DAT_TRA_PHI = defineSql("orders", "booker_pays_transfer_fee", `SELECT ${VE_BEN_DAT_HUONG("n.pid")} AS la FROM (SELECT ?1 AS pid) n`);
+/** Hồ sơ `partyId` (bên đặt sẽ ghi — lập đơn, lưu nháp, đổi bên đặt) có là «đối tác trả phí» không (vị từ `VE_BEN_DAT_HUONG`). `null` ⇒ false. Hồ sơ mà chính lô sắp mở loại
+ * «Khách lẻ» (ADR-0250 B3-R13) KHÔNG trả phí (loại đó bị trừ ra), nên nơi gọi không cộng gì thêm. */
 export async function benDatHuong(db: D1Database, partyId: string | null): Promise<boolean> {
   if (partyId === null) return false;
-  return Number((await db.prepare(BEN_DAT_HUONG).bind(partyId).first<{ la: number }>())?.la ?? 0) === 1;
+  return Number((await db.prepare(BEN_DAT_TRA_PHI).bind(partyId).first<{ la: number }>())?.la ?? 0) === 1;
 }
 
-// ADR-0251 Q1.1 (bản 4): câu xác nhận ghi MỘT lần dấu `transfer_fee_on_booker` = 1 ⟺ bên đặt lúc xác nhận mang vai được hưởng (vị từ `VE_BEN_DAT_HUONG`, KHÔNG gồm vế
+// ADR-0251 Q1.1 (bản 4): câu xác nhận ghi MỘT lần dấu `transfer_fee_on_booker` = 1 ⟺ bên đặt lúc xác nhận là đối tác được hưởng (vị từ `VE_BEN_DAT_HUONG`, KHÔNG gồm vế
 // «đơn do tài khoản Đối tác lập» của partner_cash_only — Q1.7). Trigger 0224 chỉ cho NULL → giá trị trong câu này.
+// ADR-0251 bổ sung 2026-12-10 (sửa ADR-0225 Đ2): vế bên đặt của partner_cash_only cũng dùng `VE_BEN_DAT_HUONG` ⇒ bên đặt chỉ mang «Khách lẻ» có QR công ty.
 const ORDER_CONFIRM = defineSql(
   "orders",
   "order_confirm",
   `UPDATE orders SET status = 'confirmed', updated_at = ?1, confirmed_at = ?1,
-     partner_cash_only = (company_collects_snapshot IS NOT NULL OR EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = orders.booker_party_id)),
+     partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${VE_BEN_DAT_HUONG("orders.booker_party_id")}),
+     booker_partner_snapshot = ${benDatLaDoiTacSql("orders.booker_party_id")},
      transfer_fee_on_booker = ${VE_BEN_DAT_HUONG("orders.booker_party_id")}
    WHERE id = ?2 AND status = 'draft' AND updated_at = ?6
+     AND ${benDatLaDoiTacSql("orders.booker_party_id")}
      AND EXISTS (SELECT 1 FROM order_service WHERE order_id = orders.id)
      AND NOT EXISTS (
        SELECT 1 FROM order_service s WHERE s.order_id = orders.id
@@ -834,36 +869,49 @@ export const manualPolicyInsert = (db: D1Database, id: string, bat: boolean, at:
 
 // ---- Chính sách khung giờ đón (ADR-0134 Đ5, Đ6 — bảng ord_pickup_slot_policy, migration 0115; khuôn chính sách nhập tay ở trên) -------------------------
 
-/** Dòng hiệu lực = valid_from_at lớn nhất ≤ ?1 (bây giờ); kèm valid_from_at lớn nhất của MỌI dòng (dòng mới không lùi, không trùng UNIQUE). */
-const SLOT_POLICY_CURRENT = defineSql(
+/**
+ * ADR-0254 Đ1.2 — một câu đọc cho luật tra «riêng rồi chung»: dòng hiệu lực mới nhất (valid_from_at ≤ ?1) CỦA điểm đến ?2 (?2 NULL ⇒ không có dòng riêng),
+ * dòng hiệu lực mới nhất CHUNG (mã NULL hoặc rỗng), và valid_from_at lớn nhất của CẢ BẢNG (UNIQUE cả bảng ⇒ dòng mới phải đi sau mốc này, mọi phạm vi).
+ */
+const SLOT_POLICY_THEO_DIEM_DEN = defineSql(
   "orders",
-  "pickup_slot_policy_current",
-  `SELECT p.slots_json, p.note, (SELECT MAX(valid_from_at) FROM ord_pickup_slot_policy) AS latest_at
-   FROM ord_pickup_slot_policy p WHERE p.valid_from_at <= ?1 ORDER BY p.valid_from_at DESC LIMIT 1`,
+  "pickup_slot_policy_by_destination",
+  `SELECT (SELECT MAX(valid_from_at) FROM ord_pickup_slot_policy) AS latest_at,
+     r.slots_json AS r_slots, r.note AS r_note, r.use_common AS r_common, c.slots_json AS c_slots, c.note AS c_note
+   FROM (SELECT 1) x
+   LEFT JOIN (SELECT slots_json, note, use_common FROM ord_pickup_slot_policy
+     WHERE ?2 IS NOT NULL AND destination_code = ?2 AND valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1) r ON 1
+   LEFT JOIN (SELECT slots_json, note FROM ord_pickup_slot_policy
+     WHERE COALESCE(destination_code, '') = '' AND valid_from_at <= ?1 ORDER BY valid_from_at DESC LIMIT 1) c ON 1`,
 );
-const SLOT_POLICY_LATEST = defineSql("orders", "pickup_slot_policy_latest", `SELECT MAX(valid_from_at) AS latest_at FROM ord_pickup_slot_policy`);
 const SLOT_POLICY_INSERT = defineSql(
   "orders",
   "pickup_slot_policy_insert",
-  `INSERT INTO ord_pickup_slot_policy (id, slots_json, note, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?4, ?5)`,
+  `INSERT INTO ord_pickup_slot_policy (id, slots_json, note, valid_from_at, created_at, created_by, updated_at, updated_by, destination_code, use_common)
+   VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?4, ?5, ?6, ?7)`,
 );
-export interface SlotPolicyRow {
-  /** Chuỗi JSON mảng khung đang hiệu lực (nơi gọi kiểm lại bằng `kiemDanhSachKhung`); null = chưa có dòng hiệu lực. */
-  slotsJson: string | null;
-  note: string | null;
-  /** valid_from_at lớn nhất của mọi dòng (dòng mới phải ĐI SAU mốc này). */
+export interface KhungGioDonTra extends KhungGioDonHieuLuc {
+  /** valid_from_at lớn nhất của mọi dòng (dòng mới phải ĐI SAU mốc này — UNIQUE cả bảng). */
   moiNhat: string | null;
 }
-/** Đọc MỘT lần mỗi request. */
-export async function slotPolicy(db: D1Database, nowIso: string): Promise<SlotPolicyRow> {
-  const r = await db.prepare(SLOT_POLICY_CURRENT).bind(nowIso).first<{ slots_json: string; note: string; latest_at: string | null }>();
-  if (r) return { slotsJson: r.slots_json, note: r.note, moiNhat: r.latest_at };
-  const l = await db.prepare(SLOT_POLICY_LATEST).first<{ latest_at: string | null }>();
-  return { slotsJson: null, note: null, moiNhat: l?.latest_at ?? null };
+/**
+ * HÀM TRA DUY NHẤT của khung giờ đón (ADR-0254 Đ1.2). `diemDen` BẮT BUỘC: mã điểm đến (của ĐƠN, hoặc điểm đến màn cài đặt đang chọn) ⇒ dòng riêng rồi dòng chung;
+ * `null` ⇒ đúng dòng chung. Riêng mang «dùng giá trị chung» hoặc hỏng ⇒ chung; chung hỏng / không có ⇒ bộ mặc định (`chonKhungGioDon`). Đọc MỘT lần mỗi request.
+ */
+export async function khungGioDonTheoDiemDen(db: D1Database, nowIso: string, diemDen: string | null): Promise<KhungGioDonTra> {
+  const r = await db.prepare(SLOT_POLICY_THEO_DIEM_DEN).bind(nowIso, diemDen).first<{
+    latest_at: string | null; r_slots: string | null; r_note: string | null; r_common: number | null; c_slots: string | null; c_note: string | null;
+  }>();
+  const rieng = r && r.r_slots !== null && r.r_note !== null ? { slotsJson: r.r_slots, note: r.r_note, dungChung: r.r_common === 1 } : null;
+  const chung = r && r.c_slots !== null && r.c_note !== null ? { slotsJson: r.c_slots, note: r.c_note } : null;
+  return { ...chonKhungGioDon(rieng, chung), moiNhat: r?.latest_at ?? null };
 }
-/** Câu chèn dòng chính sách khung giờ mới (chưa chạy) — nơi gọi ghép cùng câu nhật ký vào MỘT db.batch. */
-export const slotPolicyInsert = (db: D1Database, id: string, slotsJson: string, note: string, at: string, actorId: string): D1PreparedStatement =>
-  db.prepare(SLOT_POLICY_INSERT).bind(id, slotsJson, note, at, actorId);
+/**
+ * Câu chèn dòng chính sách khung giờ mới (chưa chạy) — nơi gọi ghép cùng câu nhật ký vào MỘT db.batch. `diemDen` null = dòng chung; `dungChung` = dòng «quay về
+ * giá trị chung» của điểm đến (trigger cấm với dòng chung).
+ */
+export const slotPolicyInsert = (db: D1Database, id: string, slotsJson: string, note: string, at: string, actorId: string, diemDen: string | null, dungChung: boolean): D1PreparedStatement =>
+  db.prepare(SLOT_POLICY_INSERT).bind(id, slotsJson, note, at, actorId, diemDen, dungChung ? 1 : 0);
 
 // ---- Người đã lập đơn (ADR-0067 — bộ lọc danh sách đơn, ô "Người lập") ------------------------------------------------------------------------------
 // Mọi người đã lập ít nhất một đơn (mọi trạng thái, kể cả nháp / huỷ — trừ đơn ở Thùng rác, ADR-0238 Đ1: ô «gần nhất» không tính đơn đã xoá), gồm người đã nghỉ và tài khoản Đối tác (chủ 30/9: "Hiện, không đánh dấu";
@@ -1196,6 +1244,16 @@ export async function checkinDangLuu(db: D1Database, orderId: string): Promise<{
   return { daChon: r?.chon === 1, congTyThuLucLap: r?.dau === 0 ? 0 : r?.dau === 1 ? 1 : null };
 }
 
+/**
+ * ADR-0257 Đ5.1, Đ5.3: bên đặt đang chờ Tour Đảo hậu kiểm — đọc view CÔNG BỐ `v_pty_post_review_pending` của parties (cạnh orders → parties có sẵn, cùng view trigger
+ * `orders_cho_hau_kiem_*` đọc). Theo BÊN ĐẶT (`orders.booker_party_id`), không theo người bấm. Không bên đặt (khách lẻ) ⇒ không chờ. Nơi gọi chỉ hỏi khi đơn chọn «Trả lúc check-in»
+ * (Trả sau đi qua cổng `kiemTraSau` của billing, đọc cùng view).
+ */
+const BEN_DAT_CHO_HAU_KIEM = defineSql("orders", "ben_dat_cho_hau_kiem", `SELECT 1 AS x FROM v_pty_post_review_pending WHERE party_id = ?1 LIMIT 1`);
+export async function benDatChoHauKiem(db: D1Database, partyId: string | null): Promise<boolean> {
+  return partyId !== null && (await db.prepare(BEN_DAT_CHO_HAU_KIEM).bind(partyId).first()) !== null;
+}
+
 // ---- Dấu «Trả lúc check-in» theo nhóm / dịch vụ (ADR-0237; migration 0194): bảng CHỈ THÊM `ord_checkin_service_rule`, dòng mở = `valid_to IS NULL`, mỗi đích MỘT dòng mở ----
 // Khuôn `billing/tra-sau-dich-vu-repo.ts`: đổi = đóng dòng mở theo id + chèn chỉ khi câu đóng đổi 1 dòng (`changes()`); đặt lần đầu = chèn thẳng (hai tab va chỉ mục ⇒ 409).
 export interface DauCheckinRow { id: string; target_kind: "GROUP" | "SERVICE"; target_code: string; allowed: number; valid_from: string }
@@ -1251,6 +1309,20 @@ export async function diemDenTheoDichVu(db: D1Database): Promise<Map<string, str
 const DD_CUA_DON = defineSql("orders", "destination_of_order", `SELECT destination_code FROM orders WHERE id = ?1`);
 export async function diemDenCuaDon(db: D1Database, orderId: string): Promise<string | null> {
   return (await db.prepare(DD_CUA_DON).bind(orderId).first<{ destination_code: string }>())?.destination_code ?? null;
+}
+/**
+ * ADR-0254 Đ3.2: «Dòng thương hiệu», «Khẩu hiệu» cho ảnh gửi khách mẫu đối tác của điểm đến ?1 (điểm đến CỦA ĐƠN) qua view công bố `v_loc_destination` — TỪNG Ô: trống
+ * (hoặc mã lạ) ⇒ ô đó của điểm đến mặc định. Không có điểm đến mặc định (không thể — chỉ mục + trigger 0222) ⇒ chuỗi rỗng.
+ */
+const CHU_ANH_DIEM_DEN = defineSql(
+  "orders",
+  "destination_receipt_lines",
+  `SELECT COALESCE(NULLIF(d.brand_line, ''), m.brand_line) AS thuong_hieu, COALESCE(NULLIF(d.tagline, ''), m.tagline) AS khau_hieu
+   FROM v_loc_destination m LEFT JOIN v_loc_destination d ON d.code = ?1 WHERE m.is_default = 1`,
+);
+export async function chuAnhCuaDiemDen(db: D1Database, diemDen: string): Promise<{ thuongHieu: string; khauHieu: string }> {
+  const r = await db.prepare(CHU_ANH_DIEM_DEN).bind(diemDen).first<{ thuong_hieu: string | null; khau_hieu: string | null }>();
+  return { thuongHieu: r?.thuong_hieu ?? "", khauHieu: r?.khau_hieu ?? "" };
 }
 /** Tên hai điểm đến (trước, sau) qua view công bố `v_loc_destination` — nhật ký «updated» khi nháp đổi điểm đến ghi TÊN (ADR-0253, khuôn nhật ký nhóm / địa điểm). Mã lạ: vắng. */
 const TEN_HAI_DD = defineSql("orders", "destination_names_pair", `SELECT code, name FROM v_loc_destination WHERE code IN (?1, ?2)`);

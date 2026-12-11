@@ -126,17 +126,23 @@ test("SV-PC-13: Hòn Tằm 500.000 × 2, phí chọn 50.000 × 2 = 100.000, gi�
 
 test("SV-PC-13 (đường thật): giảm giá tối đa 1.000.000 = tiền dịch vụ, không gồm phí chọn 100.000; giảm quá thì máy chủ từ chối", async () => {
   const w = await setup();
-  const lap = (giam: number) => w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(50_000)])], discount: giam } });
+  // ADR-0250 (bản 3): giảm giá TỰ DO tới hết tiền dịch vụ chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác: giảm không vượt hoa hồng) ⇒ nháp lập với bên đặt tạm dựng đơn cũ
+  // (w.benDungDonCu — mức 100 %, trần hoa hồng không chặn), rồi xác nhận kiểu cũ (w.xacNhanKhachLeCu, Kế toán «Chụp bù»).
+  const lap = (giam: number) => w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(50_000)])], discount: giam, bookerPartyId: w.benDungDonCu() } });
   await ok(lap(1_000_001), 400, "giảm quá tiền dịch vụ");
   const id = (await ok(lap(1_000_000), 201, "giảm tối đa")).json.order.id;
-  await ok(w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } }), 200, "xác nhận");
+  await w.xacNhanKhachLeCu(id, ACC);
   const o = await don(w, id);
   assert.deepEqual([o.subtotal, o.giamGiaHieuLuc, o.total], [1_100_000, 1_000_000, 100_000]);
 });
 
 test("SV-PC-02: đổi phí về 0 («Miễn phí»), 2 người lớn ⇒ 0 đ; biên nhận khách lẻ gộp (không dòng phí) — bật «Hiện riêng» thì in dòng «Phí đưa đón — Miễn phí»; xác nhận được", async () => {
   const w = await setup();
-  const o = await lapXacNhan(w, [svc({ adult: 2 }, [OUT(0)])]);
+  // ADR-0250 (bản 3): biên nhận MẪU KHÁCH LẺ (gộp phí, công tắc «Hiện riêng») chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ (đơn đối tác in mẫu đối tác) ⇒ nháp qua route rồi xác nhận kiểu cũ
+  // (w.xacNhanKhachLeCu, Kế toán «Chụp bù»).
+  const nhap = (await ok(w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc({ adult: 2 }, [OUT(0)])] } }), 201, "lập đơn")).json.order;
+  await w.xacNhanKhachLeCu(nhap.id, ACC);
+  const o = await don(w, nhap.id, SALES);
   assert.deepEqual(phiTrenDon(o), [{ direction: "OUT", quantity: 2, unitPrice: 0, lineTotal: 0 }]);
   assert.deepEqual(dongPhiDaLuu(w, o.id), [{ fee_calc_source: "DOI_TAY", quantity: 2, unit_price: 0, line_total: 0 }]);
   // mặc định (khách lẻ, công tắc tắt): gộp — tiền 0 nên giá không đổi, không dòng phí riêng

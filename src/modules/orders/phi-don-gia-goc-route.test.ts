@@ -81,11 +81,14 @@ const luu = (w: W, o: any, pax: Record<string, number>, legs: unknown[], as = SA
 
 test("GG-02 lập đơn khách lẻ: 2 người lớn + 1 em bé đi chung ⇒ GIA_GOC 50.000 × 2 = 100.000; bản chụp giá gốc, cấp trống; fee_source / fee_choice / mã mức / vùng trống; tạm tính = Σ dòng", async () => {
   const { w } = await setup();
-  const o = await lap(w, [svc({ adult: 2, infant: 1 }, [OUT()])]);
+  // ADR-0250: không còn đơn mới «khách lẻ không bên đặt» — người mua mới mang cấp của «Khách lẻ». Ý ca GG-02 là bên đặt KHÔNG có cấp ⇒ giá gốc, không giảm: bên đặt là đối tác
+  // không gắn cấp nào (hồ sơ tổ chức mức riêng của khung thử, `benDungDonCu`).
+  const o = await lap(w, [svc({ adult: 2, infant: 1 }, [OUT()])], { bookerPartyId: w.benDungDonCu() });
   assert.deepEqual(dong(w, o.id), [{ direction: "OUT", nguon: "GIA_GOC", goc: 50_000, giam: 0, cap: null, ct: null, tenCt: null, lyDo: null, nguoi: null, kind: "PER_PAX", sl: 2, gia: 50_000, tien: 100_000,
     fee_source: null, fee_choice: null, fee_rule_id: null, fee_zone_code: null }]);
-  assert.equal(tienDon(w, o.id).subtotal, 1_000_000 + 100_000);
-  assert.equal(tongDong(w, o.id), tienDon(w, o.id).subtotal);
+  // ADR-0251 + ADR-0250: đơn mới có đối tác đứng tên ⇒ phí không trong tổng của khách (tạm tính = Σ dòng dịch vụ; Σ mọi dòng = tạm tính + phí).
+  assert.equal(tienDon(w, o.id).subtotal, 1_000_000);
+  assert.equal(tongDong(w, o.id), tienDon(w, o.id).subtotal + 100_000);
   assert.deepEqual(o.phiDuaDon.dong.map((d: any) => [d.nguon, d.lyDoDoi, d.tenChuongTrinh, d.unitPrice, d.lineTotal]), [["GIA_GOC", null, null, 50_000, 100_000]]);
   assert.equal(o.phiDuaDon.duKien, true);
   assert.match(nhatKy(w, o.id, "created"), /phí đưa đón chiều đi · Tour lặn biển: chưa có → 50\.000 ₫ × 2 \(giá gốc\)/);

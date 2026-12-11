@@ -12,12 +12,13 @@ const person = async (fullName, phone = randomPhone()) => {
   return r.body.party;
 };
 
-// 1) không gắn: đơn vẫn lưu (câu hỏi A)
-let r = await call(SALES, "POST", "/api/orders", orderInput());
-assert.equal(r.status, 201, JSON.stringify(r.body));
-assert.equal(r.body.order.bookerPartyId, null);
-assert.equal(r.body.order.bookerName, null);
-console.log("✓ lập đơn không gắn hồ sơ khách");
+// 1) không gắn: ADR-0250 Đ3 — đơn mới phải có đối tác ⇒ 400 «Chọn đối tác cho đơn.», không lưu (trước bản 3: đơn vẫn lưu — câu hỏi A)
+const khongBen = `Không Bên Đặt ${tag}`;
+let r = await call(SALES, "POST", "/api/orders", orderInput({ customerName: khongBen, newBooker: undefined }));
+assert.equal(r.status, 400, JSON.stringify(r.body));
+assert.deepEqual([r.body.error.code, r.body.error.message], ["invalid_input", "Chọn đối tác cho đơn."]);
+assert.equal((await sqlRows(`SELECT count(*) AS n FROM orders WHERE customer_name = '${khongBen}'`))[0].n, 0, "không lưu đơn");
+console.log("✓ lập đơn không gắn hồ sơ khách ⇒ 400 (ADR-0250)");
 
 // 2) gắn hồ sơ có sẵn: tên/SĐT trên đơn là bản chụp, không ghi ngược vào hồ sơ
 const phoneA = randomPhone();
@@ -40,13 +41,13 @@ const withNew = r.body.order;
 assert.ok(withNew.bookerPartyId, "đơn phải trỏ hồ sơ mới");
 const made = (await call(SALES, "GET", `/api/parties/${withNew.bookerPartyId}`)).body.party;
 assert.equal(made.displayName, `Khách Mới ${tag}`);
-assert.deepEqual(made.roleCodes, ["CUSTOMER"]);
+assert.deepEqual(made.roleCodes, ["LD_MUA_MOI"], "ADR-0250 Đ1: người mua mới mang loại đối tác «Khách lẻ»");
 assert.equal(made.primaryPhone, phoneN);
 const logs = await sqlRows(`SELECT action, detail FROM audit_log WHERE target_id = '${withNew.bookerPartyId}' OR order_id = '${withNew.id}'`);
 assert.ok(logs.some((a) => a.action === "party_created"), JSON.stringify(logs));
 assert.ok(logs.some((a) => a.action === "created" && /gắn hồ sơ khách/.test(a.detail ?? "")), JSON.stringify(logs));
 assert.ok(logs.every((a) => !String(a.detail ?? "").includes(phoneN)), "nhật ký không chứa SĐT");
-console.log("✓ tạo hồ sơ mới + vai CUSTOMER cùng lúc lưu đơn; nhật ký không lộ SĐT");
+console.log("✓ tạo hồ sơ mới + loại «Khách lẻ» cùng lúc lưu đơn; nhật ký không lộ SĐT");
 
 // 4) đơn không hợp lệ thì KHÔNG tạo hồ sơ
 const ghost = `Không Được Tạo ${tag}`;
@@ -77,12 +78,16 @@ assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal(r.body.order.bookerPartyId, withNew.bookerPartyId);
 const upd = await sqlRows(`SELECT detail FROM audit_log WHERE order_id = '${linked.id}' AND action = 'updated'`);
 assert.ok(upd.some((a) => /đổi hồ sơ khách/.test(a.detail ?? "")), JSON.stringify(upd));
-r = await call(SALES, "PUT", `/api/orders/${linked.id}`, orderInput({ bookerPartyId: null, expectedUpdatedAt: r.body.order.updatedAt }));
-assert.equal(r.status, 200, JSON.stringify(r.body));
-assert.equal(r.body.order.bookerPartyId, null);
-console.log("✓ sửa nháp: đổi và bỏ gắn hồ sơ khách");
+// ADR-0250 Đ3: bỏ gắn (bookerPartyId: null) ⇒ 400 «Chọn đối tác cho đơn.», bên đặt giữ nguyên (trước bản 3: 200, bỏ gắn)
+const sauDoi = r.body.order;
+r = await call(SALES, "PUT", `/api/orders/${linked.id}`, orderInput({ bookerPartyId: null, expectedUpdatedAt: sauDoi.updatedAt }));
+assert.equal(r.status, 400, JSON.stringify(r.body));
+assert.equal(r.body.error.message, "Chọn đối tác cho đơn.");
+assert.equal((await call(SALES, "GET", `/api/orders/${linked.id}`)).body.order.bookerPartyId, withNew.bookerPartyId, "bên đặt giữ nguyên");
+console.log("✓ sửa nháp: đổi hồ sơ khách; bỏ gắn ⇒ 400 (ADR-0250)");
 
-// 6b) sửa nháp kèm TẠO hồ sơ mới trong CHÍNH lượt PUT (booker.before không rỗng — nhánh chỉ số trả về của updateDraftOrder)
+// 6b) sửa nháp kèm TẠO hồ sơ mới trong CHÍNH lượt PUT (booker.before không rỗng — nhánh chỉ số trả về của updateDraftOrder). ADR-0250: nháp mới luôn có bên đặt (người mua
+//     mới mặc định của orderInput) ⇒ nhật ký là «đổi hồ sơ khách», không còn «gắn».
 const draft6b = (await call(SALES, "POST", "/api/orders", orderInput())).body.order;
 const pN2 = randomPhone();
 r = await call(SALES, "PUT", `/api/orders/${draft6b.id}`, orderInput({ newBooker: { fullName: `Khách Sửa ${tag}`, phone: pN2 }, expectedUpdatedAt: draft6b.updatedAt }));
@@ -91,10 +96,10 @@ const withNew6b = r.body.order;
 assert.ok(withNew6b.bookerPartyId, "đơn phải trỏ hồ sơ vừa tạo trong PUT");
 assert.equal(withNew6b.bookerName, `Khách Sửa ${tag}`);
 const made6b = (await call(SALES, "GET", `/api/parties/${withNew6b.bookerPartyId}`)).body.party;
-assert.deepEqual(made6b.roleCodes, ["CUSTOMER"]);
+assert.deepEqual(made6b.roleCodes, ["LD_MUA_MOI"]);
 assert.equal(made6b.primaryPhone, pN2);
 const upd6b = await sqlRows(`SELECT detail FROM audit_log WHERE order_id = '${draft6b.id}' AND action = 'updated'`);
-assert.ok(upd6b.some((a) => /gắn hồ sơ khách/.test(a.detail ?? "")), JSON.stringify(upd6b));
+assert.ok(upd6b.some((a) => new RegExp(`đổi hồ sơ khách “[^”]*” → “Khách Sửa ${tag}”`).test(a.detail ?? "")), JSON.stringify(upd6b));
 const logs6b = await sqlRows(`SELECT detail FROM audit_log WHERE order_id = '${draft6b.id}' OR target_id = '${withNew6b.bookerPartyId}'`);
 assert.ok(logs6b.every((a) => !String(a.detail ?? "").includes(pN2)), "nhật ký không chứa SĐT");
 // Mốc cũ (đã bị lượt trên thay) + tạo hồ sơ mới KHÁC → phải thua khoá lạc quan (409 stale), KHÔNG được ghi đè.
@@ -113,6 +118,7 @@ console.log("✓ sửa nháp kèm tạo hồ sơ mới; mốc cũ + hồ sơ m�
 // 6c) sửa nháp mà thân yêu cầu KHÔNG có cả hai khoá bookerPartyId/newBooker (client cũ chưa biết trường người đặt) → GIỮ NGUYÊN người đặt, không bỏ gắn
 const before6c = after6b.bookerPartyId;
 const body6c = orderInput({ expectedUpdatedAt: after6b.updatedAt });
+delete body6c.newBooker; // ADR-0250: orderInput mặc định có người mua mới — bỏ để thân thật sự vắng cả hai khoá
 assert.ok(!("bookerPartyId" in body6c) && !("newBooker" in body6c), "kịch bản phải không có cả hai khoá người đặt");
 r = await call(SALES, "PUT", `/api/orders/${draft6b.id}`, body6c);
 assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -150,8 +156,8 @@ assert.match(changed[0].detail, /đổi hồ sơ khách “Khách Mới .+” �
 assert.ok(!changed[0].detail.includes("0909"), "nhật ký không chứa SĐT");
 console.log("✓ đổi khách của đơn đã xác nhận; nhật ký 'từ A sang B' bằng tên");
 
-// mốc cũ → 409 stale; không đổi gì → 200 và không thêm nhật ký
-r = await call(SALES, "PUT", B(cur.id), { customerName: "X", customerPhone: "0909000111", bookerPartyId: null, expectedUpdatedAt: cur.updatedAt });
+// mốc cũ → 409 stale; không đổi gì → 200 và không thêm nhật ký. (ADR-0250: bên đặt null nay 400 ngay khi đọc thân — ca mốc cũ dùng một đối tác thật.)
+r = await call(SALES, "PUT", B(cur.id), { customerName: "X", customerPhone: "0909000111", bookerPartyId: replacement.id, expectedUpdatedAt: cur.updatedAt });
 assert.equal(r.status, 409);
 assert.equal(r.body.error.code, "stale");
 cur = await now(cur.id);
@@ -164,18 +170,22 @@ console.log("✓ khoá lạc quan; không đổi gì thì không ghi nhật ký"
 const phoneX = randomPhone();
 r = await call(SALES, "PUT", B(cur.id), { customerName: `Khách Phút Cuối ${tag}`, customerPhone: phoneX, newBooker: { fullName: `Khách Phút Cuối ${tag}`, phone: phoneX }, expectedUpdatedAt: cur.updatedAt });
 assert.equal(r.status, 200, JSON.stringify(r.body));
-assert.deepEqual((await call(SALES, "GET", `/api/parties/${r.body.order.bookerPartyId}`)).body.party.roleCodes, ["CUSTOMER"]);
-console.log("✓ đổi khách kèm tạo hồ sơ mới");
+assert.deepEqual((await call(SALES, "GET", `/api/parties/${r.body.order.bookerPartyId}`)).body.party.roleCodes, ["LD_MUA_MOI"]);
+console.log("✓ đổi khách kèm tạo hồ sơ mới (loại «Khách lẻ»)");
 
 // quyền: SALES khác (không lập, không phụ trách) và kế toán → 403; quản trị → được
 cur = await now(cur.id);
 const body = { customerName: cur.customerName, customerPhone: cur.customerPhone, bookerPartyId: null, expectedUpdatedAt: cur.updatedAt };
 assert.equal((await call(OTHER, "PUT", B(cur.id), body)).status, 403);
 assert.equal((await call(ACC, "PUT", B(cur.id), body)).status, 403);
+// ADR-0250 Đ3: «Đổi khách» không còn lối bỏ gắn ⇒ Quản trị gửi null 400; gửi một đối tác thật ⇒ 200
 r = await call(ADMIN, "PUT", B(cur.id), body);
+assert.equal(r.status, 400, JSON.stringify(r.body));
+assert.equal(r.body.error.message, "Chọn đối tác cho đơn.");
+r = await call(ADMIN, "PUT", B(cur.id), { ...body, bookerPartyId: replacement.id });
 assert.equal(r.status, 200, JSON.stringify(r.body));
-assert.equal(r.body.order.bookerPartyId, null);
-console.log("✓ quyền đổi khách = quyền sửa chuyến");
+assert.equal(r.body.order.bookerPartyId, replacement.id);
+console.log("✓ quyền đổi khách = quyền sửa chuyến; bỏ gắn ⇒ 400 (ADR-0250)");
 
 // đơn đã huỷ → 409 not_editable; id lạ → 404; đầu vào sai → 400
 r = await call(SALES, "POST", `/api/orders/${cur.id}/status`, { status: "cancelled", lyDo: "KHACH_DOI_Y" });

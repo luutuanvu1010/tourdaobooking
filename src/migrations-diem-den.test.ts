@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { KHAU_HIEU, THUONG_HIEU } from "./shared/order-confirmation.ts";
+// ADR-0254 Đ3: hai hằng THUONG_HIEU / KHAU_HIEU đã gỡ khỏi order-confirmation.ts — chữ gieo này NAY là nguồn; giữ nguyên văn hai câu ảnh gửi khách đang in trước bản 2.
+const THUONG_HIEU = "Tour Đảo Nha Trang";
+const KHAU_HIEU = "Trải nghiệm biển đảo tuyệt vời tại Khánh Hòa";
 
 const DIR = join(import.meta.dirname, "..", "migrations");
 const T = "2026-12-09T01:00:00.000Z";

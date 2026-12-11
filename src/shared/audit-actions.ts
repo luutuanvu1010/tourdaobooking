@@ -247,6 +247,7 @@ export const AUDIT_ACTIONS = {
   refuse_counter_reset: { label: "Đặt lại số lần Từ chối", group: "staff" }, // ADR-0032 điều 7: đích = hồ sơ (một người) hoặc không đích (tất cả); không tên trong detail
   pin_reset: { label: "Đặt lại PIN", group: "staff" },
   pin_changed: { label: "Đổi PIN", group: "staff" },
+  login_email_set: { label: "Đặt email đăng nhập", group: "staff" }, // ADR-0259 Đ5: chính chủ thêm / đổi email đăng nhập; chi tiết chỉ «thêm» hoặc «đổi», KHÔNG địa chỉ. Mã và nhãn chờ chủ chọn.
   passkey_added: { label: "Bật đăng nhập Face ID", group: "staff" },
   passkey_removed: { label: "Gỡ đăng nhập Face ID", group: "staff" },
   pin_set_by_passkey: { label: "Đặt PIN mới bằng Face ID", group: "staff" },
@@ -264,6 +265,8 @@ export const AUDIT_ACTIONS = {
   party_updated: { label: "Sửa hồ sơ", group: "party" },
   party_contact_changed: { label: "Đổi thông tin liên hệ", group: "party" },
   party_role_added: { label: "Thêm vai trò hồ sơ", group: "party" },
+  // ADR-0250 Đ2: lô lưu đơn mở loại «Khách lẻ» cho hồ sơ có sẵn (chi tiết: mã loại; không tên, không số).
+  party_partner_type_added_on_order: { label: "Thêm đối tác khi lập đơn", group: "party" },
   party_role_ended: { label: "Kết thúc vai trò hồ sơ", group: "party" },
   party_relationship_changed: { label: "Đổi quan hệ hồ sơ", group: "party" },
   // ADR-0068: gộp hồ sơ — HAI dòng (hồ sơ phụ + hồ sơ chính), `detail` chỉ tên hai hồ sơ + số dòng chuyển theo loại (KHÔNG SĐT, email, số giấy tờ).
@@ -300,6 +303,11 @@ export const AUDIT_ACTIONS = {
   registration_verified: { label: "Xác minh đạt phiếu đăng ký", group: "party" },
   registration_supplement_requested: { label: "Yêu cầu bổ sung phiếu đăng ký", group: "party" },
   registration_rejected: { label: "Từ chối phiếu đăng ký", group: "party" },
+  // ADR-0264 Đ2: Xoá / Khôi phục phiếu đăng ký (Thùng rác) — `detail` chỉ mã phiếu + lý do (đã chặn SĐT, email, mã vé); không tên, liên hệ. Nhãn CHỜ CHỦ CHỌN (khuôn «Xoá hồ sơ»).
+  // ADR-0264 Đ1: người xác minh sửa thay bản khai (thêm bản mới) — `detail` mã phiếu, số bản, TÊN Ô đã đổi, lý do; không giá trị, số, tên, liên hệ. Nhãn CHỜ CHỦ CHỌN.
+  registration_edited_by_office: { label: "Văn phòng sửa thay phiếu đăng ký", group: "party" },
+  registration_trashed: { label: "Xoá phiếu đăng ký", group: "party" },
+  registration_restored: { label: "Khôi phục phiếu đăng ký", group: "party" },
   registration_number_viewed: { label: "Xem đủ số giấy tờ của phiếu đăng ký", group: "party" },
   registration_file_viewed: { label: "Mở ảnh của phiếu đăng ký", group: "party" },
   registration_approval_rejected: { label: "Từ chối duyệt phiếu đăng ký", group: "party" },
@@ -307,6 +315,11 @@ export const AUDIT_ACTIONS = {
   // ADR-0207 Đ5 (rà soát cuối I-3): Nhân sự trả phiếu chờ duyệt về bước xác minh; detail CHỈ mã phiếu. ADR-0206 Đ13 (I-1): gửi lại thư báo chưa gửi được; detail CHỈ mã phiếu + mã loại thư.
   registration_returned_to_verification: { label: "Trả phiếu đăng ký về xác minh", group: "party" },
   registration_notice_resent: { label: "Gửi lại thư báo phiếu đăng ký", group: "party" },
+  // ADR-0257 Đ4 (Task 6): hậu kiểm tài khoản do máy mở — người kết luận đứng tên; target như các dòng phiếu (target_type 'party', target_id = mã phiếu); detail CHỈ mã phiếu + kết luận + mã lý do —
+  // KHÔNG SĐT, KHÔNG email. «Ngưng tài khoản» kèm câu ngưng sẵn có của staff trong cùng lô (Face ID gỡ ⇒ thêm dòng passkey_removed như lô ngưng của Quản lý tài khoản).
+  registration_post_review_passed: { label: "Hậu kiểm tài khoản: Đạt", group: "party" },
+  registration_post_review_supplement: { label: "Hậu kiểm tài khoản: Cần bổ sung", group: "party" },
+  registration_post_review_suspended: { label: "Hậu kiểm tài khoản: Ngưng tài khoản", group: "party" },
   // ADR-0213 Đ6 (mốc B1, Task 10): quản trị tổ chức. target = hồ sơ TỔ CHỨC; acting_party_id = tổ chức (PF18). detail: mã hồ sơ người + mã lý do (văn phòng làm) — KHÔNG số điện thoại, KHÔNG email.
   org_manager_assigned: { label: "Giao người quản lý tổ chức", group: "party" },
   org_manager_transferred: { label: "Chuyển quyền quản lý", group: "party" },
@@ -331,6 +344,8 @@ export const AUDIT_ACTIONS = {
   registration_cleanup_run: { label: "Dọn phiếu đăng ký", group: "party" },
   // ADR-0206 Đ9 (đợt 1 Task 12 vòng sửa 1): Toàn quyền bật / tắt «Nhận đăng ký mới» và chọn loại mở; detail CHỈ «Bật / Tắt» và mã loại (không dữ liệu cá nhân).
   registration_policy_set: { label: "Đổi công tắc nhận đăng ký mới", group: "system" },
+  // ADR-0262: Quản trị hệ thống lưu «Nội dung trang giới thiệu»; detail CHỈ tên các ô đã đổi (không chép chữ người gõ — 5.12, 5.20).
+  registration_intro_set: { label: "Sửa nội dung trang giới thiệu", group: "system" },
   party_document_catalog_changed: { label: "Sửa danh mục giấy tờ của người", group: "party" },
   // ADR-0108 đ2: cài / đổi tài khoản nhận tiền của công ty chủ — target = hồ sơ công ty; `detail` = "cài|đổi tài khoản nhận tiền" (chữ cố định); KHÔNG chép số tài khoản (5.12).
   party_bank_account_changed: { label: "Đổi tài khoản nhận tiền", group: "party" },

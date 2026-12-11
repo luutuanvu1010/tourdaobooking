@@ -90,7 +90,10 @@ test("ADR-0181 tiêu chí 3 (lớp đọc): vai hết hạn theo ngày mà hạn
   w.sqlite.prepare("UPDATE pty_party_role SET valid_to_date = ?, updated_at = ? WHERE id = ?").run(homQua(), AT, `r-${DT}`);
   assert.equal(dongMo(w, BEN), 1, "dòng hạn mức còn mở");
   const xn = await w.call("POST", `/api/orders/${r.json.order.id}/status`, { as: A, body: { status: "confirmed" } });
-  assert.deepEqual([xn.status, xn.json?.error?.code], [409, "khong_co_han_muc"], xn.text);
+  // ADR-0250 (bản 3): bên đặt hết vai ⇒ không còn là đối tác được hưởng ⇒ cửa xác nhận chặn bằng luật chung ben_dat_khong_huong TRƯỚC cổng Trả sau (trước bản 3: khong_co_han_muc).
+  // Ý bài giữ: không xác nhận được; các màn dưới vẫn báo không có hạn mức.
+  assert.deepEqual([xn.status, xn.json?.error?.code], [409, "ben_dat_khong_huong"], xn.text);
+  assert.equal(w.q("SELECT status FROM orders WHERE id = ?", r.json.order.id)[0].status, "draft", "đơn vẫn nháp");
   assert.equal(await hanMucXem(w, BEN), null, "ô Trả sau ở Cấp độ đại lý");
   const conDung = (await w.call("GET", `/api/tra-sau/con-duoc-dung?benDat=${BEN}`, { as: A })).json;
   assert.equal(conDung.coHanMuc, false, "đường hẹp của người lập đơn");

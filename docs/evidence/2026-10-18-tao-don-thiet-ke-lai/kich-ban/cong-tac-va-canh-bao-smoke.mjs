@@ -1,3 +1,4 @@
+// THAY BẰNG (9/12/2026): thay bằng docs/evidence/2026-12-09-mot-loai-khach/kich-ban/mot-loai-khach-smoke.mjs (ADR-0250 lát B, 9/12/2026): công tắc «Đơn của: Khách lẻ | Qua đối tác» ở màn Tạo đơn và bảng «Đổi khách» đã bỏ. Hồ sơ có ngày, không chạy lại.
 // Kịch bản Chrome — màn Tạo đơn thiết kế lại 18/10: (1) công tắc "Đơn của: Khách lẻ | Qua đối tác"; (2) lớp chặn nhầm "Số này là của đối tác …" (Task 3 + Task 4).
 // Kiểm ở hai khổ 390 và 1040:
 //   1) công tắc: bấm "Qua đối tác" → tìm → chọn → dòng nền xanh nhạt + "Đổi", nhãn SĐT thành "Số điện thoại khách *"; bấm "Khách lẻ" → nhãn trở lại; "Đổi" rồi bỏ → về "Khách lẻ";

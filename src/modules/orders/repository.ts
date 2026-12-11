@@ -1,4 +1,5 @@
 import { auditStatement, type AuditAction } from "../audit";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles";
 import type { KemTraSau } from "./tra-sau-cong";
 import type { HanhDongDoiSoKhach } from "../../shared/audit-actions";
 import { LY_DO_DAT_GAP, chieuDiDau, isLyDoDatGap, xepChang, type ChangDaLuu, type ChangHopLe, type LyDoDongChang } from "../../shared/chang-dua-don";
@@ -13,6 +14,7 @@ import {
   serviceMirrorUpdateGuarded, type DauChepNhap, type DauDatGapMoi, type DauGhi, type LegFields, type LegRow, type LegWrite, type OPhuGhi, type PassengerWrite, type ServicePaxRow,
   dongPhiTienNhieuDon, feeItemInsert, feeRowsStatement, type DongPhiGhi, type FeeRow, VE_BEN_DAT_HUONG,
   checkinInsert, checkinInsertIfDraft, checkinOfOrderStatement, laCheckinTuKetQua,
+  benDatLaDoiTacSql, donDoiTacSql,
 } from "./chang-hanh-khach-repo";
 import { phiDongDto, phiDuaDonDto, type PhiTheoChang } from "./phi-don-don";
 import type { LocDon } from "../../shared/loc-don";
@@ -115,10 +117,15 @@ const ORDER_SELECT = `SELECT o.*, s.label AS staff_name, b.display_name AS booke
 // được GHI KÉP ở phát hành 1 (R3).
 const SERVICE_SELECT = `SELECT id, catalog_code, name, unit, pax_adult, pax_child, pax_senior, pax_infant, depart_date, depart_time,
   checkin_date, checkin_time, checkin_place, note, pickup_choice FROM order_service WHERE order_id = ? ORDER BY sort_order`;
-// Sổ đại lý đợt 1: bên đặt có đang mang một vai được hưởng hoa hồng không (cờ `bookerLaDoiTac` của chi tiết đơn). Chỉ đọc view công bố của `parties` + `pricing`;
-// không đơn / không bên đặt ⇒ 0.
-// ADR-0251: cùng vị từ `VE_BEN_DAT_HUONG` với câu xác nhận (dấu phí đưa đón) và cột `booker_huong` của `ORDER_SELECT`.
-const BOOKER_LA_DOI_TAC = `SELECT ${VE_BEN_DAT_HUONG("o.booker_party_id")} AS la FROM orders o WHERE o.id = ?`;
+// Sổ đại lý đợt 1: cờ «đơn đối tác» (`bookerLaDoiTac` của chi tiết đơn — nguồn của mẫu biên nhận và diện đối tác của cổng vé). ADR-0250 Đ4: đơn đã rời nháp đọc DẤU CHỤP
+// `booker_partner_snapshot`, nháp đọc vai hiện tại (`donDoiTacSql`, MỘT định nghĩa — cùng `benDatLaDoiTacSql` mà ADR-0251 dùng cho dấu phí đưa đón qua `VE_BEN_DAT_HUONG`).
+// Chỉ đọc cột của `orders` + view công bố; không đơn ⇒ không dòng; không bên đặt ⇒ 0.
+const BOOKER_LA_DOI_TAC = `SELECT ${donDoiTacSql("o")} AS la,
+  (EXISTS (SELECT 1 FROM v_pty_open_role k WHERE k.party_id = o.booker_party_id AND k.role_type_code = '${LOAI_NGUOI_MUA_MOI}')
+    AND COALESCE(o.transfer_fee_on_booker = 0, NOT ${VE_BEN_DAT_HUONG("o.booker_party_id")})) AS khach_le
+  FROM orders o WHERE o.id = ?`;
+// ADR-0251 sửa đổi 9/12 (cột `khach_le` → `benDatKhachLe` của chi tiết đơn): bên đặt mang «Khách lẻ» VÀ đơn để phí trong tổng (dấu đã chụp 0; nháp: không phải «đối tác trả
+// phí»). Chỉ để chọn MẪU biên nhận như trước bản 3 (mẫu nội bộ, công tắc «Hiện riêng» có tác dụng) — đơn cũ của đối tác thật (dấu 0, không mang «Khách lẻ») giữ mẫu đối tác.
 const ITEM_SELECT = `SELECT id, line_kind, service_id, catalog_code, pax_code, description, detail, quantity, unit_price, catalog_price, line_total, base_price, seasonal_rule_id, seasonal_increase FROM order_item WHERE order_id = ? ORDER BY sort_order`;
 
 export interface ServiceSummaryRow {
@@ -381,7 +388,7 @@ export async function findOrder(db: D1Database, id: string): Promise<OrderDetail
   // Đợt C, Task 5: giảm giá hiệu lực = min(giảm giá, Σ dòng dịch vụ) — phí không bao giờ bị giảm (chủ 15/11, SV-PD-29).
   const dichVu = services.reduce((t, s) => t + s.items.reduce((u, i) => u + i.lineTotal, 0), 0);
   const giamGiaHieuLuc = effectiveMoney(dichVu, row.discount, (phiDuaDon?.dong ?? []).reduce((t, d) => t + d.lineTotal, 0)).giamGiaHieuLuc;
-  return { ...toDto(row), giamGiaHieuLuc, phiDuaDon, services, bookerLaDoiTac: Number((laDoiTacRes!.results as { la: number }[])[0]?.la ?? 0) === 1, manifestExempt: row.manifest_exempt === 1, traLucCheckin: laCheckinTuKetQua(checkinRes?.results ?? []) };
+  return { ...toDto(row), giamGiaHieuLuc, phiDuaDon, services, bookerLaDoiTac: Number((laDoiTacRes!.results as { la: number }[])[0]?.la ?? 0) === 1, benDatKhachLe: Number((laDoiTacRes!.results as { khach_le: number | null }[])[0]?.khach_le ?? 0) === 1, manifestExempt: row.manifest_exempt === 1, traLucCheckin: laCheckinTuKetQua(checkinRes?.results ?? []) };
 }
 
 /**
@@ -1869,7 +1876,9 @@ export async function changeBooker(
   phiTruoc: readonly D1PreparedStatement[] = [],
 ): Promise<boolean> {
   const at = nextStamp(change.expectedUpdatedAt);
-  // ADR-0225 Đ2 (đề xuất): đơn đã xác nhận mang dấu «chỉ thu hộ tiền mặt» ⇒ chụp lại theo bên đặt MỚI (cùng vế với câu xác nhận). Dấu NULL (nháp / đơn trước ngày áp) giữ NULL.
+  // ADR-0225 Đ2 (sửa bởi ADR-0251 bổ sung 2026-12-10): đơn đã xác nhận mang dấu «chỉ thu hộ tiền mặt» ⇒ chụp lại theo bên đặt MỚI (cùng vế `VE_BEN_DAT_HUONG` với câu xác nhận). Dấu NULL (nháp / đơn trước ngày áp) giữ NULL.
+  // ADR-0250 Đ4: dấu «đơn đối tác» `booker_partner_snapshot` chụp lại cùng cách. Biểu thức đọc bên đặt MỚI từ tham số (vế SET thấy dòng CŨ); bọc `(SELECT … FROM (SELECT ? AS pid) n)`
+  // vì `benDatLaDoiTacSql` nhắc cột hai lần — mỗi vế giữ đúng MỘT dấu `?`.
   const dau = booker.before.length + phiTruoc.length;
   const auditId = crypto.randomUUID();
   const results = await db.batch([
@@ -1880,14 +1889,16 @@ export async function changeBooker(
         `UPDATE orders SET customer_name = ?, customer_phone = ?, booker_party_id = ${BOOKER_VALUE}, updated_at = ?,
            acting_party_id = CASE WHEN ? = 1 THEN NULL ELSE acting_party_id END, acting_link_kind = CASE WHEN ? = 1 THEN NULL ELSE acting_link_kind END,
            partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL
-             ELSE (company_collects_snapshot IS NOT NULL OR EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_prc_beneficiary_role b ON b.role_type_code = r.role_type_code WHERE r.party_id = ?)) END
+             ELSE (company_collects_snapshot IS NOT NULL OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)) END,
+           booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL
+             ELSE (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n) END
          WHERE id = ? AND status IN ('draft', 'confirmed') AND updated_at = ? AND (? IS NULL OR ${BOOKER_VALUE} IS NOT NULL)
-           AND (COALESCE(transfer_fee_on_booker, 0) = 0 OR ${VE_BEN_DAT_HUONG("?")}
+           AND (COALESCE(transfer_fee_on_booker, 0) = 0 OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)
                 OR NOT EXISTS (SELECT 1 FROM order_item i WHERE i.order_id = orders.id AND i.line_kind = 'TRANSFER_FEE' AND i.line_total > 0))`,
       )
       // ADR-0251 Q1.4 (hẹp theo B4-R10): vế cuối — đơn dấu 1 CÓ dòng phí đưa đón chỉ đổi sang bên đặt cũng là đối tác được hưởng (route đã báo 409 trước; vế này canh lần đổi vai
       // chen giữa). Đơn dấu 1 không có phí đổi được như trước. Dấu không đổi ở đây.
-      .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId, booker.partyId),
+      .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, booker.partyId, orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId, booker.partyId),
     auditStatement(db, { id: auditId, orderId, staffId, action: "booker_changed", at, detail }, "changes() > 0"),
     ...(alsoChange?.(at) ?? []),
     ...phiSo({ at, auditId }),

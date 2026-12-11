@@ -32,7 +32,7 @@ import { daTraTheoThuCho } from "./rules";
 import { GIO_TOI_DA, kiemSoGio } from "../../shared/tra-sau";
 import { benCoLienQuanTraSau, cauTangPhienBan, dieuKienDichVuCuaBen, hanMucHieuLuc, hanMucMoiBen, homQua, noCacBenDat, noCuaBenDat, traSauCuaDon } from "./tra-sau";
 import { dichVuXetTuDanhMuc } from "../../shared/tra-sau-dich-vu";
-import { dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucStatement, ghiGoiYStatement, goiYTheoCap, hanMucDangMo, mucToiDaQuanTri, themHanMucStatement, themMucToiDaStatement } from "./tra-sau-repo";
+import { benChoHauKiem, dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucStatement, ghiGoiYStatement, goiYTheoCap, hanMucDangMo, mucToiDaQuanTri, themHanMucStatement, themMucToiDaStatement } from "./tra-sau-repo";
 import { dongKenhThuStatement, themKenhThuStatement } from "./kenh-thu-repo";
 import { kenhThuDto, kenhThuHienTai as kenhThuDangBat } from "./kenh-thu";
 import { traSauDichVuRoutes } from "./tra-sau-dich-vu-route";
@@ -1224,14 +1224,21 @@ export const billingModule: AppModule = {
       if (benDat !== null && !PARTY_ID_RE.test(benDat)) return error(400, "invalid_input", "Mã bên đặt không hợp lệ.");
       // ADR-0230 Đ2 mục 3: công tắc hiện hành cho form của Đối tác (lựa chọn «Trả lúc check-in»); văn phòng không cần (null). Không đọc được ⇒ null (form không hiện lựa chọn).
       const congTyThu = holdsPartner(staff) ? await kenhThuDangBat(env.DB).then((v) => v === 1, () => null) : null;
-      if (benDat === null) return json({ coHanMuc: false, conDuocDung: 0, coDonQuaHan: false, traSauDichVu: null, congTyThu } satisfies ConDuocDungTraSauResponse);
+      if (benDat === null) return json({ coHanMuc: false, conDuocDung: 0, coDonQuaHan: false, traSauDichVu: null, congTyThu, choHauKiem: false } satisfies ConDuocDungTraSauResponse);
       const params = new URL(request.url).searchParams;
       const maDv = params.getAll("dv").filter((m) => /^[^\s]{1,100}$/.test(m)).slice(0, 50);
       const coDichVu = maDv.length > 0;
-      const [h, no, dm] = await Promise.all([hanMucHieuLuc(env.DB, benDat), noCuaBenDat(env.DB, benDat), coDichVu ? danhMucTraSauDichVu().catch(() => null) : Promise.resolve(null)]);
+      // ADR-0257 Đ5.2: dấu chờ hậu kiểm của CHÍNH bên đặt đang hỏi (cùng câu đọc với cổng `kiemTraSau`) — form ẩn Trả sau và «Trả lúc check-in».
+      // Siết quyền xem (phán quyết điều phối D5, theo Đ4.1 «tên hồ sơ chỉ với party.view»): chỉ Đối tác (bên đặt đã bị ép về hồ sơ của phiên / tổ chức đang thay mặt ở trên)
+      // HOẶC người giữ `party.view` nhận giá trị thật; người khác (Thực tập) nhận false, không đọc dấu. Cổng thật vẫn ở lưu / xác nhận (`kiemTraSau`), không phụ thuộc đường đọc này.
+      const xemDauHauKiem = holdsPartner(staff) || can(staff, "party.view");
+      const [h, no, dm, choHauKiem] = await Promise.all([
+        hanMucHieuLuc(env.DB, benDat), noCuaBenDat(env.DB, benDat), coDichVu ? danhMucTraSauDichVu().catch(() => null) : Promise.resolve(null),
+        xemDauHauKiem ? benChoHauKiem(env.DB, benDat) : Promise.resolve(false),
+      ]);
       const dk = coDichVu ? await dieuKienDichVuCuaBen(env.DB, benDat, dichVuXetTuDanhMuc([...maDv, ...(params.get("nhapTay") === "1" ? [null] : [])], dm)) : null;
       const res: ConDuocDungTraSauResponse = {
-        coHanMuc: h !== null, conDuocDung: h ? Math.max(0, h.hanMuc - no.tongHanMuc) : 0, coDonQuaHan: no.coDonQuaHan, traSauDichVu: dk ? { gioTra: dk.gioTra } : null, congTyThu,
+        coHanMuc: h !== null, conDuocDung: h ? Math.max(0, h.hanMuc - no.tongHanMuc) : 0, coDonQuaHan: no.coDonQuaHan, traSauDichVu: dk ? { gioTra: dk.gioTra } : null, congTyThu, choHauKiem,
       };
       return json(res);
     }),

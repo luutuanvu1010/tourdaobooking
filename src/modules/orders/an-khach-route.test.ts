@@ -238,9 +238,12 @@ test("(q) BẬT, tài khoản lai Bán hàng + Đối tác: không bị áp — 
 test("Bán hàng, Thực tập khi BẬT: như hôm nay — tên gửi lên giữ nguyên, hành khách lưu, không dấu", async () => {
   const w = dung();
   await bat(w, true);
+  // ADR-0250: đơn mới phải có bên đặt là đối tác (trước bản 3: khách lẻ, `ben` null). Bài nói về công tắc ẩn khách, không về bên đặt ⇒ gửi bên đặt cố định là một đối tác
+  // của khung thử (`benDungDonCu`) để `ben` xác định; công tắc không áp cho Bán hàng / Thực tập nên bên đặt gửi lên được giữ.
+  const ben = w.benDungDonCu();
   for (const as of [A, INTERN]) {
-    const id = await lap201(w, as, { passengers: [PAX("Khách Một")] });
-    assert.deepEqual(dong(w, id), { ten: "Tên Giả Của Trình Duyệt", sdt: "0966666666", email: "gia@example.com", ghiChu: "ghi chú giả", mien: 0, ben: null }, as);
+    const id = await lap201(w, as, { passengers: [PAX("Khách Một")], bookerPartyId: ben });
+    assert.deepEqual(dong(w, id), { ten: "Tên Giả Của Trình Duyệt", sdt: "0966666666", email: "gia@example.com", ghiChu: "ghi chú giả", mien: 0, ben }, as);
     assert.equal(hanhKhach(w, id).length, 1, as);
   }
 });

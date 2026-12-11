@@ -148,14 +148,19 @@ test("sổ vàng (c'): đối tác KHÔNG hạn mức có đơn quá hạn ⇒ �
   assert.deepEqual([r.status, r.json.error?.code], [409, "co_don_qua_han"], r.text);
 });
 
-test("sổ vàng (d): bên đặt là khách lẻ (không phải đối tác được hưởng), đơn toàn vé có dấu ⇒ không theo dịch vụ ⇒ khong_co_han_muc; con-duoc-dung trả traSauDichVu null", async () => {
+test("sổ vàng (d): bên đặt là khách lẻ (không phải đối tác được hưởng), đơn toàn vé có dấu ⇒ con-duoc-dung trả traSauDichVu null; đứng tên đơn thì được gắn «Khách lẻ» (ADR-0250 Đ2) ⇒ theo dịch vụ", async () => {
   const w = dung();
   await datDau(w, "SERVICE", "ZA1", 24, 0);
-  const r = await lap(w, A, ["ZA1"], "CREDIT", KH);
-  assert.deepEqual([r.status, r.json.error?.code], [409, "khong_co_han_muc"], r.text);
+  // Lớp đọc: hồ sơ CHỈ mang vai Khách (chưa đứng tên đơn nào) không phải đối tác được hưởng ⇒ không theo dịch vụ.
   assert.equal((await conDuocDung(w, A, `benDat=${KH}&dv=ZA1`)).json.traSauDichVu, null);
   // Chống bài rỗng: cùng dịch vụ, bên đặt là đối tác được hưởng ⇒ có số giờ.
   assert.deepEqual((await conDuocDung(w, A, `benDat=${BEN}&dv=ZA1`)).json.traSauDichVu, { gioTra: 24 });
+  // ADR-0250 Đ2 (bản 3): hồ sơ cá nhân chỉ mang vai Khách đứng tên đơn thì được GẮN loại «Khách lẻ» (LD_MUA_MOI) cùng lô lập đơn ⇒ thành đối tác được hưởng ⇒ đơn toàn vé có dấu
+  // theo dịch vụ, lập được (trước bản 3: 409 khong_co_han_muc — đường đó không còn ở lập đơn của văn phòng).
+  const r = await lap(w, A, ["ZA1"], "CREDIT", KH);
+  assert.equal(r.status, 201, r.text);
+  assert.equal(w.q("SELECT count(*) AS n FROM pty_party_role WHERE party_id = ? AND role_type_code = 'LD_MUA_MOI' AND valid_to_date IS NULL", KH)[0].n, 1, "hồ sơ Khách được gắn loại «Khách lẻ»");
+  assert.deepEqual((await conDuocDung(w, A, `benDat=${KH}&dv=ZA1`)).json.traSauDichVu, { gioTra: 24 }, "sau khi gắn loại: theo dịch vụ");
 });
 
 test("đơn có vé hãng ngoài, dòng nhập tay, hoặc chỉ dịch vụ không vé ⇒ không theo dịch vụ (đối tác không hạn mức gửi Trả sau ⇒ khong_co_han_muc)", async () => {

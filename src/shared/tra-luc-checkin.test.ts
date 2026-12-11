@@ -9,23 +9,23 @@ test("tên đúng bảng tham chiếu; mã nội bộ TRA_LUC_CHECKIN", () => {
 });
 
 test("traLucCheckinHopLe: không chọn ⇒ luôn qua; chọn ⇒ chỉ Thanh toán ngay; đơn đối tác lập lúc công tắc Tắt ⇒ không; đơn văn phòng / đơn đối tác lúc Bật ⇒ qua", () => {
-  assert.deepEqual(traLucCheckinHopLe({ chon: false, hinhThuc: "CREDIT", congTyThuLucLap: 0 }), { ok: true });
-  assert.deepEqual(traLucCheckinHopLe({ chon: true, hinhThuc: "PREPAID", congTyThuLucLap: null }), { ok: true }, "văn phòng lập");
-  assert.deepEqual(traLucCheckinHopLe({ chon: true, hinhThuc: "PREPAID", congTyThuLucLap: 1 }), { ok: true }, "đối tác, công tắc Bật");
-  const tratSau = traLucCheckinHopLe({ chon: true, hinhThuc: "CREDIT", congTyThuLucLap: null });
+  assert.deepEqual(traLucCheckinHopLe({ chon: false, hinhThuc: "CREDIT", congTyThuLucLap: 0, choHauKiem: false }), { ok: true });
+  assert.deepEqual(traLucCheckinHopLe({ chon: true, hinhThuc: "PREPAID", congTyThuLucLap: null, choHauKiem: false }), { ok: true }, "văn phòng lập");
+  assert.deepEqual(traLucCheckinHopLe({ chon: true, hinhThuc: "PREPAID", congTyThuLucLap: 1, choHauKiem: false }), { ok: true }, "đối tác, công tắc Bật");
+  const tratSau = traLucCheckinHopLe({ chon: true, hinhThuc: "CREDIT", congTyThuLucLap: null, choHauKiem: false });
   assert.equal(tratSau.ok, false);
   assert.equal(!tratSau.ok && tratSau.ma, "tra_luc_checkin_chi_thanh_toan_ngay");
-  const tat = traLucCheckinHopLe({ chon: true, hinhThuc: "PREPAID", congTyThuLucLap: 0 });
+  const tat = traLucCheckinHopLe({ chon: true, hinhThuc: "PREPAID", congTyThuLucLap: 0, choHauKiem: false });
   assert.equal(!tat.ok && tat.ma, "tra_luc_checkin_cong_tac_tat");
   assert.ok(!tat.ok && !/[A-Z_]{4,}/.test(tat.cau), "câu lời thường, không mã");
 });
 
 test("traLucCheckinDuocChon (form): văn phòng luôn thấy; đối tác thấy khi công tắc Bật VÀ luật Việc 2 còn nhận «Thanh toán ngay»", () => {
-  assert.equal(traLucCheckinDuocChon({ laDoiTac: false, congTyThu: null, chonDuoc: ["PREPAID", "CREDIT"] }), true);
-  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: true, chonDuoc: ["PREPAID"] }), true, "đối tác không có Trả sau");
-  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: true, chonDuoc: ["CREDIT"] }), false, "đối tác có Trả sau dùng được — chỉ thấy «Trả sau» (ADR-0224)");
-  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: false, chonDuoc: ["PREPAID"] }), false, "công tắc Tắt");
-  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: null, chonDuoc: ["PREPAID"] }), false, "chưa biết công tắc ⇒ không hiện");
+  assert.equal(traLucCheckinDuocChon({ laDoiTac: false, congTyThu: null, chonDuoc: ["PREPAID", "CREDIT"], choHauKiem: false }), true);
+  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: true, chonDuoc: ["PREPAID"], choHauKiem: false }), true, "đối tác không có Trả sau");
+  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: true, chonDuoc: ["CREDIT"], choHauKiem: false }), false, "đối tác có Trả sau dùng được — chỉ thấy «Trả sau» (ADR-0224)");
+  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: false, chonDuoc: ["PREPAID"], choHauKiem: false }), false, "công tắc Tắt");
+  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: null, chonDuoc: ["PREPAID"], choHauKiem: false }), false, "chưa biết công tắc ⇒ không hiện");
 });
 
 test("checkinChiTienMat: đơn «Trả lúc check-in» — phía Tour Đảo (Công ty, nhân viên) chỉ tiền mặt; bên đặt / nhà cung cấp và đối tác lập đơn tự thu thì miễn (cùng trigger 0187 mục 10)", () => {

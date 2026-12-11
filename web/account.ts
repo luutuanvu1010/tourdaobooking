@@ -5,6 +5,8 @@ import { initTraSauCuaToi } from "./tra-sau-cua-toi";
 import { initToChucCuaToi } from "./to-chuc-cua-toi";
 import { CAU_CHI_UNG_DUNG_XAC_THUC } from "../src/shared/hai-lop-hien-thi";
 import { coPhanTaiXe } from "../src/shared/start-page";
+import { cauDangNhapBang } from "../src/shared/dinh-danh-dang-nhap";
+import { dongEmailDangNhap, emailDangNhapTuO } from "../src/shared/email-dang-nhap-hien-thi";
 import { trangToi, type MucHien } from "../src/shared/muc-giao-dien";
 import { canHuyDangKyCu } from "../src/shared/push-khoa";
 import { vnDateTimeText, vnLocalToIso } from "../src/shared/vn-date";
@@ -33,15 +35,21 @@ const form = byId<HTMLFormElement>("pin-form");
 const pinLoiEl = byId("pin-loi");
 
 const staff = await initShell();
-replaceChildren(
-  byId("me"),
-  h(
-    "div",
-    { class: "profile" },
-    h("span", { class: "avatar", "aria-hidden": "true" }, initials(staff.fullName)),
-    h("div", null, h("div", { class: "profile-name" }, staff.fullName), h("div", { class: "muted" }, `${staff.phone} · ${staff.permissions.map((p) => PERMISSION_LABEL[p]).join(", ") || "chưa có quyền"}`)),
-  ),
-);
+/** Cột chữ của hồ sơ đầu trang — giữ để khối «Email đăng nhập» thêm / cập nhật dòng «Đăng nhập bằng» sau khi xác nhận (không gọi lại /api/auth/me). */
+const hoSoChu = h("div", null, h("div", { class: "profile-name" }, staff.fullName), h("div", { class: "muted" }, `${staff.phone} · ${staff.permissions.map((p) => PERMISSION_LABEL[p]).join(", ") || "chưa có quyền"}`));
+/**
+ * Dòng «Đăng nhập bằng: số … hoặc email …» (ADR-0257 Đ6.3, ADR-0259 Đ7): mọi tài khoản đã có email đăng nhập — tự mở khi đăng ký, hoặc tự thêm ở khối «Email đăng nhập» bên
+ * dưới. Chưa có email đăng nhập thì không có dòng này (đăng nhập chỉ bằng số).
+ */
+function datDongDangNhapBang(loginEmail: string | undefined): void {
+  const cu = hoSoChu.querySelector("#dang-nhap-bang");
+  if (!loginEmail) return void cu?.remove();
+  const moi = h("div", { class: "muted", id: "dang-nhap-bang" }, cauDangNhapBang(staff.phone, loginEmail));
+  if (cu) cu.replaceWith(moi);
+  else hoSoChu.append(moi);
+}
+datDongDangNhapBang(staff.loginEmail);
+replaceChildren(byId("me"), h("div", { class: "profile" }, h("span", { class: "avatar", "aria-hidden": "true" }, initials(staff.fullName)), hoSoChu));
 const logoutBtn = h("button", { class: "row-link danger", type: "button" }, "Đăng xuất");
 logoutBtn.addEventListener("click", () => void logout());
 const feedbackBadgeEl = h("span", { class: "vc-badge", "data-tong": "do", hidden: true });
@@ -583,6 +591,120 @@ function khoiBatEmail(o: { hoiMaHienTai: boolean; nhanMaHienTai: string; onXong:
   buocGui(null);
   return goc;
 }
+
+// ---- Email đăng nhập (ADR-0259 Đ7) ----------------------------------------------------------------------------------------------------------------
+// Khuôn `khoiBatEmail` ở trên, nhưng là ĐỊNH DANH đăng nhập (ADR-0001), không phải yếu tố lớp hai: khối riêng, id `email-dn-*` (không `mfa-*`). Bước một: email + mã PIN hiện tại →
+// máy chủ kiểm PIN rồi gửi mã 6 số tới email đó; bước hai: mã → máy chủ trả email đăng nhập mới. Địa chỉ đang gõ chỉ nằm trong ô và biến của khối (KHÔNG localStorage /
+// sessionStorage / URL). Câu lỗi: nguyên câu máy chủ (`loiGuiThu`) ở cả hai bước — `loiHaiLop` thay mọi 429 bằng câu của lớp hai nên không dùng ở đây.
+// Không đọc thêm gì khi mở trang: email đang dùng lấy từ hồ sơ phiên (`staff.loginEmail`), sau khi xác nhận lấy từ phản hồi.
+const emailDnEl = byId("email-dang-nhap");
+let emailDangNhap: string | undefined = staff.loginEmail;
+
+function renderEmailDangNhap(): void {
+  const vung = h("div", { id: "email-dn-body" });
+  const nutMo = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "email-dn-mo" }, emailDangNhap ? "Đổi email đăng nhập" : "Thêm email đăng nhập");
+  nutMo.addEventListener("click", () => {
+    replaceChildren(vung, khoiEmailDangNhap());
+    vung.querySelector<HTMLInputElement>("input")?.focus();
+  });
+  replaceChildren(
+    emailDnEl,
+    h("header", { class: "khoi-dau" }, h("h2", { id: "email-dn-heading" }, "Email đăng nhập")),
+    h("p", { class: "muted" }, "Đăng nhập bằng email này hoặc số điện thoại, cùng mã PIN. Email đăng nhập khác email liên hệ trong hồ sơ và khác email nhận mã của bảo mật hai lớp."),
+    h("p", { class: "maint-state", id: "email-dn-hien" }, h("span", null, `Đang dùng: ${dongEmailDangNhap(emailDangNhap)}`)),
+    vung,
+  );
+  replaceChildren(vung, h("div", { class: "actions" }, nutMo));
+  emailDnEl.hidden = false;
+}
+
+function khoiEmailDangNhap(): HTMLElement {
+  const goc = h("div", { class: "mfa-enroll", id: "email-dn-form" });
+  const loi = h("div", { class: "alert", role: "alert", hidden: true });
+  let email = "";
+  const huy = () => {
+    const b = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "Huỷ");
+    b.addEventListener("click", renderEmailDangNhap);
+    return b;
+  };
+  function buocGui(ghiChu: string | null): void {
+    showError(loi, ghiChu);
+    const oEmail = h("input", { id: "email-dn-input", type: "email", inputmode: "email", autocomplete: "email", autocapitalize: "none", maxlength: "200", placeholder: "ten@vidu.com" });
+    oEmail.spellcheck = false;
+    oEmail.value = email;
+    const oPin = h("input", { id: "email-dn-pin", type: "password", inputmode: "numeric", pattern: "[0-9]{6}", maxlength: "6", autocomplete: "current-password" });
+    const gui = h("button", { type: "button", class: "nut", "data-cap": "chinh" }, "Gửi mã");
+    gui.addEventListener("click", async () => {
+      const v = emailDangNhapTuO(oEmail.value);
+      if (!v) return showError(loi, "Nhập địa chỉ email đúng dạng (ví dụ ten@vidu.com).");
+      if (!/^\d{6}$/.test(oPin.value)) return showError(loi, "Nhập mã PIN 6 số hiện tại.");
+      showError(loi, null);
+      gui.disabled = true;
+      try {
+        await api<Api.EmailDangNhapGuiMaResponse>("/api/account/email-dang-nhap/gui-ma", { method: "POST", body: { email: v, pin: oPin.value } });
+        email = v;
+        buocNhap();
+      } catch (err) {
+        gui.disabled = false;
+        oPin.value = "";
+        showError(loi, loiGuiThu(err));
+      }
+    });
+    replaceChildren(
+      goc,
+      h("h3", null, emailDangNhap ? "Đổi email đăng nhập" : "Thêm email đăng nhập"),
+      h("p", { class: "muted" }, "Nền tảng gửi mã 6 số tới email này để chắc bạn nhận được thư. Cần mã PIN hiện tại."),
+      h("label", null, "Địa chỉ email", oEmail),
+      h("label", { style: "margin-top:var(--s2)" }, "Mã PIN hiện tại", oPin),
+      loi,
+      h("div", { class: "actions" }, gui, huy()),
+    );
+    oEmail.focus();
+  }
+  function buocNhap(): void {
+    showError(loi, null);
+    const ma = oMaSau("email-dn-code");
+    const xn = h("button", { type: "button", class: "nut", "data-cap": "chinh" }, "Xác nhận");
+    // «Quay lại» (chữ dùng chung) thay «Gửi lại mã»: về bước một vì gửi mã mới phải nhập lại PIN (máy chủ đòi PIN ở mỗi lần gửi); không thêm nút lệch bảng cấp nút (src/cap-nut.test.ts).
+    const guiLai = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Quay lại");
+    guiLai.addEventListener("click", () => buocGui("Muốn nhận mã mới: nhập lại mã PIN hiện tại rồi bấm «Gửi mã»."));
+    const xacNhan = async () => {
+      if (ma.value.length !== 6) return showError(loi, "Nhập đủ 6 số trong email.");
+      showError(loi, null);
+      xn.disabled = true;
+      try {
+        const r = await api<Api.EmailDangNhapXacNhanResponse>("/api/account/email-dang-nhap/xac-nhan", { method: "POST", body: { email, code: ma.value } });
+        email = "";
+        emailDangNhap = r.loginEmail;
+        datDongDangNhapBang(r.loginEmail);
+        renderEmailDangNhap();
+        emailDnEl.append(h("p", { class: "alert ok", id: "email-dn-xong", role: "status" }, "Đã lưu email đăng nhập. Lần sau bạn đăng nhập được bằng email này hoặc số điện thoại, cùng mã PIN."));
+      } catch (err) {
+        if (err instanceof ApiError && err.code === "login_email_taken") return buocGui(loiGuiThu(err)); // mã đã bị tiêu: về bước một để nhập email khác
+        xn.disabled = false;
+        ma.value = "";
+        showError(loi, loiGuiThu(err));
+        ma.focus();
+      }
+    };
+    xn.addEventListener("click", () => void xacNhan());
+    ma.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") void xacNhan();
+    });
+    replaceChildren(
+      goc,
+      h("h3", null, "Nhập mã trong email"),
+      h("p", { class: "muted", id: "email-dn-sent" }, `Đã gửi mã 6 số tới ${email}. Mở hộp thư (xem cả mục Thư rác), nhập mã. Mã dùng được trong 10 phút.`),
+      h("label", null, "Mã 6 số trong email", ma),
+      loi,
+      h("div", { class: "actions" }, xn, guiLai, huy()),
+    );
+    ma.focus();
+  }
+  buocGui(null);
+  return goc;
+}
+renderEmailDangNhap();
 
 async function renderMfa(): Promise<void> {
   let m: Api.AccountMfaResponse;

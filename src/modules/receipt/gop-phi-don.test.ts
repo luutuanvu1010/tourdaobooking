@@ -35,7 +35,7 @@ function donTuCa(dichVu: DvCa[]): any {
   const phi = dongPhi.reduce((t, d) => t + d.lineTotal, 0);
   return {
     id: "o1", orderCode: "TD-1", status: "confirmed", deliveredAt: null, completedAt: null, createdAt: "2026-12-01T00:00:00.000Z", bookerLaDoiTac: false, customerName: "Khách Thử", customerPhone: "0900000000", customerEmail: null, customerNote: null,
-    subtotal: dichVuTien + phi, discount: 0, giamGiaHieuLuc: 0, total: dichVuTien + phi, services, phiDuaDon: dongPhi.length ? { dong: dongPhi, thieu: [], duKien: false } : null,
+    subtotal: dichVuTien + phi, discount: 0, giamGiaHieuLuc: 0, total: dichVuTien + phi, services, chuAnh: { thuongHieu: "Tour Đảo", khauHieu: "" }, phiDuaDon: dongPhi.length ? { dong: dongPhi, thieu: [], duKien: false } : null,
   };
 }
 const banTu = (dichVu: DvCa[]) => ({

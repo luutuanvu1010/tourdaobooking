@@ -57,7 +57,7 @@ assert.equal((await call(SALES, "POST", "/api/cai-dat/khung-gio-don", moi)).stat
 r = await call(SUPER, "POST", "/api/cai-dat/khung-gio-don", moi);
 assert.equal(r.status, 200, JSON.stringify(r.body));
 r = await call(SALES, "GET", "/api/cai-dat/khung-gio-don");
-assert.deepEqual(r.body, { khung: moi.khung, luuY: moi.luuY, doiDuoc: false });
+assert.deepEqual(r.body, { khung: moi.khung, luuY: moi.luuY, doiDuoc: false, rieng: false }); // ADR-0254 Đ1.6: thêm `rieng`
 r = await call(SUPER, "POST", "/api/cai-dat/khung-gio-don", {
   khung: [{ tu: "07:30", den: "08:00" }, { tu: "08:00", den: "08:30" }, { tu: "08:30", den: "09:00" }, { tu: "09:00", den: "09:30" }, { tu: "09:30", den: "10:00" }],
   luuY: "Giờ đón thực tế có thể điều chỉnh cho phù hợp tình hình hoạt động.",

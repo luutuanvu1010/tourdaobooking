@@ -71,6 +71,8 @@ const BANG_STAFF: Record<string, MucBang | { DRIVER: MucBang; DRIVER_PARTNER: Mu
   "POST /api/account/mfa/totp/confirm": { ma: 503, ly_do: "như trên (kiểm khoá máy chủ trước phiếu bật)" },
   "POST /api/account/mfa/email/start": { ma: 400, ly_do: "tự phục vụ bật yếu tố email (tài xế được dùng email — ADR-0074 điều 7); thân rỗng (thiếu địa chỉ) → 400" },
   "POST /api/account/mfa/email/confirm": { ma: 400, ly_do: "như trên; thân rỗng → 400" },
+  "POST /api/account/email-dang-nhap/gui-ma": { ma: 400, ly_do: "tự phục vụ thêm / đổi email đăng nhập của chính mình (ADR-0259 Đ1: mọi vai); thân rỗng (thiếu PIN) → 400" },
+  "POST /api/account/email-dang-nhap/xac-nhan": { ma: 400, ly_do: "như trên; thân rỗng (thiếu email, mã) → 400" },
   "POST /api/account/mfa/recovery/regenerate": { ma: 409, ly_do: "tự phục vụ; chưa bật ứng dụng xác thực → 409" },
   "POST /api/account/mfa/remove": { ma: 400, ly_do: "tự phục vụ; thân rỗng (thiếu loại yếu tố) → 400" },
   "POST /api/account/mfa/trusted/:id/forget": { ma: 404, ly_do: "tự phục vụ quên máy tin của chính mình; máy lạ → 404" },
@@ -206,6 +208,11 @@ const BANG_STAFF: Record<string, MucBang | { DRIVER: MucBang; DRIVER_PARTNER: Mu
   // ADR-0219 Đ3: hàng chờ phiếu đăng ký và gửi lại thư sang cổng staff — ô registration.queue.view = none ở cả hai mã tài xế ⇒ 403 ở đầu thân, trước mọi truy vấn.
   "GET /api/dang-ky/hang-cho": { ma: 403, ly_do: "ô registration.queue.view none → 403 trước mọi truy vấn; không dữ liệu phiếu" },
   "POST /api/dang-ky/phieu/:id/gui-lai-thu": { ma: 403, ly_do: "như trên — ô registration.queue.view none → 403 trước khi đọc phiếu" },
+  // ADR-0264 Đ2: Thùng rác của phiếu đăng ký (cổng staff như hàng chờ) — ô data.trash / data.restore none ở cả hai mã tài xế ⇒ 403 ở đầu thân, trước mọi truy vấn.
+  "GET /api/dang-ky/thung-rac": { ma: 403, ly_do: "ô data.restore none → 403 trước mọi truy vấn; không dữ liệu phiếu" },
+  "POST /api/dang-ky/phieu/:id/xoa": { ma: 403, ly_do: "ô data.trash none → 403 trước khi đọc phiếu" },
+  "POST /api/dang-ky/phieu/:id/khoi-phuc": { ma: 403, ly_do: "ô data.restore none → 403 trước khi đọc thân, phiếu" },
+  "GET /api/dang-ky/hau-kiem/cua-toi": { ma: 200, ly_do: "ADR-0257 Đ4.2: thẻ hậu kiểm của CHÍNH MÌNH (ô party.self.view own, như «Hồ sơ của tôi») — chỉ kết luận về tài khoản người gọi; tài xế không có phiếu do máy mở ⇒ canBoSung null; không dữ liệu đơn" },
   // ADR-0175 Đ3 (vé Tour Đảo Đợt 2): quét vé — ô ve.quet.xem = any (Tài xế công ty quét chỉ-xem), ô ve.quet.tinh = none; Tài xế đối tác không có ô nào.
   "GET /api/ve/quet/quyen": {
     DRIVER: { ma: 200, ly_do: "chỉ báo được tính đã dùng hay không ({ tinh: false }) — không dữ liệu đơn / khách / tiền" },

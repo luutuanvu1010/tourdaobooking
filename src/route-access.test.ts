@@ -107,14 +107,20 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "PUT", path: "/api/dang-ky/phieu", access: "public" }, // lưu nháp (chọn loại đối tác)
   { method: "POST", path: "/api/dang-ky/phieu/gui", access: "public" }, // gửi / gửi lại: bản khai bất biến
   { method: "POST", path: "/api/dang-ky/phieu/rut", access: "public" }, // rút phiếu (kèm quyết gỡ tệp chờ, ADR-0208 Đ7)
+  { method: "POST", path: "/api/dang-ky/phien/thoat", access: "public" }, // đăng xuất phiên đăng ký (chủ dự án 10/12): chỉ trả Set-Cookie xoá td_dang_ky; không đọc, không ghi
   { method: "POST", path: "/api/dang-ky/phieu/dat-pin", access: "public" }, // ADR-0207 Đ7 (đợt 1 Task 9): người được duyệt tự đặt PIN — cookie đăng ký + mã email MỚI kiểm trong thân; KHÔNG cấp td_session
   { method: "POST", path: "/api/dang-ky/phieu/tep", access: "public" }, // ADR-0208 Đ2: tải tệp vào ô của phiếu — công khai, cổng là cookie đăng ký td_dang_ky kiểm trong thân route (ADR-0206 Đ7)
   // ADR-0207 Đ9 (đợt 1 Task 6): bước xác minh phiếu đăng ký — cổng accounts; thân hỏi registration.queue.view (hàng chờ) hoặc party.verify + party.view (+ party.verify.attachment cho số, ảnh).
   { method: "GET", path: "/api/dang-ky/chinh-sach", access: "accounts" }, // registration.policy.write (chỉ Toàn quyền) — ADR-0206 Đ9 chỗ mở, đóng đăng ký (Task 12 vòng sửa 1): công tắc, loại mở
   { method: "POST", path: "/api/dang-ky/chinh-sach", access: "accounts" }, // registration.policy.write — thêm một dòng dk_policy (chỉ đổi công tắc và loại mở), khoá lạc quan
+  { method: "POST", path: "/api/dang-ky/noi-dung-gioi-thieu", access: "accounts" }, // registration.policy.write — ADR-0262: thêm một dòng dk_intro_content (Nội dung trang giới thiệu), khoá «có người vừa sửa» riêng
   { method: "GET", path: "/api/dang-ky/hang-cho", access: "staff" }, // ADR-0219 Đ3: người xác minh (cổng office) và người duyệt (cổng accounts) không chung cổng nào ⇒ staff + registration.queue.view trong thân
   // ADR-0219 Đ3: bước xác minh (Quản lý bán hàng, Toàn quyền) — cổng office + registration.verify + party.view
+  { method: "GET", path: "/api/dang-ky/thung-rac", access: "staff" }, // ADR-0264 Đ2: mục «Phiếu đăng ký» của Thùng rác — thân hỏi data.restore (chỉ Quản trị hệ thống)
+  { method: "POST", path: "/api/dang-ky/phieu/:id/xoa", access: "staff" }, // ADR-0264 Đ2: Xoá phiếu ở hàng chờ của người gọi — cổng staff như hàng chờ; thân hỏi data.trash
+  { method: "POST", path: "/api/dang-ky/phieu/:id/khoi-phuc", access: "staff" }, // ADR-0264 Đ2: Khôi phục phiếu — thân hỏi data.restore
   { method: "GET", path: "/api/dang-ky/phieu/:id", access: "office" },
+  { method: "POST", path: "/api/dang-ky/phieu/:id/sua-thay", access: "office" }, // ADR-0264 Đ1: người xác minh sửa thay bản khai (registration.verify + party.view)
   { method: "POST", path: "/api/dang-ky/phieu/:id/ket-luan", access: "office" },
   { method: "POST", path: "/api/dang-ky/phieu/:id/xem-so", access: "office" },
   { method: "GET", path: "/api/dang-ky/phieu/:id/tep/:tid", access: "office" },
@@ -128,6 +134,12 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "POST", path: "/api/dang-ky/phieu/:id/gui-lai-loi-moi", access: "accounts" },
   { method: "POST", path: "/api/dang-ky/phieu/:id/tra-ve-xac-minh", access: "accounts" }, // registration.approve (ADR-0219 Đ2; trước là account.create) — ADR-0207 Đ5 «Trả về xác minh» (rà soát cuối I-3)
   { method: "POST", path: "/api/dang-ky/phieu/:id/gui-lai-thu", access: "staff" }, // ADR-0219 Đ3: cổng staff như hàng chờ; // registration.queue.view ở cổng + ô theo bước trong thân — ADR-0206 Đ13 gửi lại thư báo (rà soát cuối I-1)
+  // ADR-0257 Đ4.2 (Task 6): hậu kiểm tài khoản do máy mở — ba kết luận ở cổng office, thân hỏi registration.verify VÀ party.view (ADR-0219); thẻ «Cần bổ sung» của CHÍNH đối tác ở cổng staff
+  // (không ô — chỉ đọc kết luận về tài khoản của người gọi).
+  { method: "POST", path: "/api/dang-ky/hau-kiem/:id/dat", access: "office" },
+  { method: "POST", path: "/api/dang-ky/hau-kiem/:id/bo-sung", access: "office" },
+  { method: "POST", path: "/api/dang-ky/hau-kiem/:id/ngung", access: "office" },
+  { method: "GET", path: "/api/dang-ky/hau-kiem/cua-toi", access: "staff" },
   { method: "GET", path: "/api/bang-tin", access: "staff" }, // bắt tay WebSocket Bảng tin (ADR-0022) — mọi tài khoản đăng nhập; nhãn nhận tin tính ở máy chủ bằng can()
   { method: "POST", path: "/api/auth/login", access: "public" },
   { method: "POST", path: "/api/auth/logout", access: "public" },
@@ -576,6 +588,9 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   // ADR-0074 điều 4, 7 (Phần C Task 3): tự bật / đổi yếu tố email — tự phục vụ; Quản trị / Toàn quyền / Kế toán → 409 trong thân (allowedFactors).
   { method: "POST", path: "/api/account/mfa/email/start", access: "staff" },
   { method: "POST", path: "/api/account/mfa/email/confirm", access: "staff" },
+  // ADR-0259 Đ1–Đ2: tự thêm / đổi email đăng nhập của chính mình — gửi mã (PIN trước) và xác nhận mã.
+  { method: "POST", path: "/api/account/email-dang-nhap/gui-ma", access: "staff" },
+  { method: "POST", path: "/api/account/email-dang-nhap/xac-nhan", access: "staff" },
   { method: "POST", path: "/api/account/mfa/recovery/regenerate", access: "staff" },
   { method: "POST", path: "/api/account/mfa/remove", access: "staff" },
   { method: "POST", path: "/api/account/mfa/trusted/:id/forget", access: "staff" },
@@ -1016,6 +1031,13 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // GET /api/parties/documents/thung-rac, POST /api/parties/:id/documents/:did/{xoa, khoi-phuc}, GET /api/locations/thung-rac, POST /api/locations/:id/{xoa, khoi-phuc} = 648.
   // ADR-0246 Đ3 (bản 2 Task 2; gộp sau ADR-0247 ngày 9/12/2026): + POST /api/orders/:id/khoan-nop-thay (office; thân hỏi dai-ly.nop.ghi-thay + lamThayBenDat) = 649.
   // ADR-0253 Đ1 (phần ba bản 1 Task 1, 9/12/2026): + GET /api/diem-den (staff), GET /api/diem-den/quan, POST /api/diem-den, PUT /api/diem-den/:ma (admin; thân hỏi settings.ops) = 653.
-  assert.equal(actual.length, 653, "số route thực tế lệch 653 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 653,"SNAPSHOT phải có đúng 653 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0257 Đ4.2 (Task 6, 10/12/2026): + POST /api/dang-ky/hau-kiem/:id/{dat, bo-sung, ngung} (office), GET /api/dang-ky/hau-kiem/cua-toi (staff) = 657.
+  // 2026-12-10 (ADR-0259 Task 4): + POST /api/account/email-dang-nhap/{gui-ma, xac-nhan} (staff, tự phục vụ) = 659.
+  // ADR-0262 (10/12/2026): + POST /api/dang-ky/noi-dung-gioi-thieu (accounts; thân hỏi registration.policy.write) = 660.
+  // 2026-12-10 (đăng xuất phiên đăng ký, chủ dự án yêu cầu): + POST /api/dang-ky/phien/thoat (public; chỉ xoá cookie) = 660.
+  // 2026-12-10 (ADR-0264 Đ2): + GET /api/dang-ky/thung-rac, POST /api/dang-ky/phieu/:id/{xoa, khoi-phuc} (staff; thân hỏi data.trash / data.restore) = 663.
+  // 2026-12-10 (ADR-0264 Đ1): + POST /api/dang-ky/phieu/:id/sua-thay (office; registration.verify + party.view) = 664.
+  // Gộp bản chính 3.93 (ADR-0262, 660) với 3.94 (Đăng xuất + ADR-0264, +5): 665.
+  assert.equal(actual.length, 665, "số route thực tế lệch 665 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 665,"SNAPSHOT phải có đúng 665 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

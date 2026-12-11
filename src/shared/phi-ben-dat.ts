@@ -2,7 +2,8 @@
  * Phí đưa đón do bên đặt trả Công ty (ADR-0251 Q1, accepted 2026-12-09) — luật THUẦN, một nơi cho máy chủ và giao diện.
  * Dấu `orders.transfer_fee_on_booker`: 0 = luật cũ (phí trong tổng của khách); 1 = luật mới (bên đặt lúc xác nhận là đối tác được hưởng — phí không nằm trong tổng, tạm tính,
  * phải thu của khách; bên đặt nợ Công ty khoản phí trên sổ); NULL = đơn chưa từng xác nhận (nháp): theo luật mới ⟺ bên đặt HIỆN là đối tác được hưởng (Q1.3; phán quyết B4-R1).
- * `benDatLaDoiTac` = cờ «bên đặt mang vai được hưởng hoa hồng» do máy chủ tính bằng MỘT vị từ SQL (`BOOKER_LA_DOI_TAC`, orders/repository.ts) — cùng vế với câu xác nhận.
+ * `benDatLaDoiTac` = cờ «bên đặt là đối tác trả phí» do máy chủ tính bằng MỘT vị từ SQL (`VE_BEN_DAT_HUONG`, orders/chang-hanh-khach-repo.ts — ADR-0251 sửa đổi 9/12:
+ * đối tác được hưởng của ADR-0250 Đ4 mang ít nhất một vai được hưởng khác «Khách lẻ») — cùng vế với câu xác nhận.
  */
 export interface DauPhiBenDat { dau: 0 | 1 | null; benDatLaDoiTac: boolean }
 

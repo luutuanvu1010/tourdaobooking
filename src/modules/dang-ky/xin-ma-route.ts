@@ -18,6 +18,7 @@ import { chenMaEmail, chinhSachHienHanh, danhTinhTheoEmail, demLanNhapSai, maGan
 import { chuanHoaEmail, sinhMaEmail } from "./rules.ts";
 import { sinhMa } from "../../shared/ma-dinh-danh.ts";
 import { mucBatBuoc } from "./xac-minh.ts";
+import { noiDungCongKhai } from "./noi-dung-route.ts";
 import { docOBatBuoc } from "../../shared/dang-ky-truong.ts";
 
 const GIO_MS = 3_600_000;
@@ -32,8 +33,8 @@ const TAM_NGUNG = (): Response => error(503, "registration_unavailable", CAU_TAM
 export async function cauHinhDangKy({ env }: Ctx<"public">): Promise<Response> {
   const at = new Date().toISOString();
   const chinhSach = await chinhSachHienHanh(env.DB, at);
-  const [rieng, hoSo, riengTu, loaiMo, oTep, rtHienHanh] = await Promise.all([mucRiengCuaPhieu(env.DB, at), mucXacMinhBatBuocCaNhan(env.DB), chinhSachRiengTuCongKhai(env.DB, at), loaiMoHienTai(env.DB, chinhSach?.open_role_codes),
-    dongOTepHieuLuc(env.DB, at), chinhSachRiengTuHienHanh(env.DB)]);
+  const [rieng, hoSo, riengTu, loaiMo, oTep, rtHienHanh, noiDung] = await Promise.all([mucRiengCuaPhieu(env.DB, at), mucXacMinhBatBuocCaNhan(env.DB), chinhSachRiengTuCongKhai(env.DB, at), loaiMoHienTai(env.DB, chinhSach?.open_role_codes),
+    dongOTepHieuLuc(env.DB, at), chinhSachRiengTuHienHanh(env.DB), noiDungCongKhai(env.DB, at)]);
   return json(
     {
       nhanDangKy: chinhSach?.registration_open === 1,
@@ -46,6 +47,10 @@ export async function cauHinhDangKy({ env }: Ctx<"public">): Promise<Response> {
       oTep,
       tepKhacMo: rtHienHanh?.coTepKhac === true, // «Tệp khác» chỉ khi chính sách riêng tư hiện hành đã nêu (Đ3)
       oBatBuoc: docOBatBuoc(chinhSach?.form_required_fields), // ADR-0255: ô Quản trị hệ thống đặt «Bắt buộc» — trang gắn «*» bằng cùng hàm `oBatBuoc` máy chủ kiểm lúc gửi
+      // ADR-0257 Đ7: CHỈ trạng thái công tắc «Mở tài khoản ngay» — trang hiện ô mã PIN và câu «Bạn sẽ đăng nhập bằng…» khi bật và phiếu không có phần tổ chức.
+      moTaiKhoanNgay: chinhSach?.auto_open === 1,
+      // ADR-0262: mười bốn ô «Nội dung trang giới thiệu» (chữ quảng cáo, không dữ liệu cá nhân). Đọc riêng: lỗi ⇒ null, trang ẩn phần giới thiệu, đăng ký vẫn chạy.
+      noiDungGioiThieu: noiDung,
     },
     200,
     { "cache-control": "no-store" },

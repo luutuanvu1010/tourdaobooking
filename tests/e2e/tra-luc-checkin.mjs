@@ -4,7 +4,7 @@
 //  3) Đối tác có hạn mức Trả sau dùng được gửi «Trả lúc check-in» ⇒ 409 (luật Việc 2 — ADR-0224 — từ chối như mọi đơn Thanh toán ngay).
 // Tài khoản đối tác dùng một lần. Tên, SĐT khách là GIẢ. KHÔNG đổi công ty chủ, không đổi công tắc «Khách của đối tác trả cho Công ty».
 import assert from "node:assert/strict";
-import { ACCOUNTS, call, ensureFakeCatalog, login, orderInput, randomPhone, session, sqlRows } from "./lib.mjs";
+import { ACCOUNTS, call, ensureFakeCatalog, login, orderInput, randomPhone, session, sqlRows, xacNhanKhachLeCu } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const tag = Date.now().toString(36);
@@ -29,8 +29,9 @@ assert.equal(r.status, 201, JSON.stringify(r.body));
 assert.deepEqual([r.body.order.paymentTerm, r.body.order.traLucCheckin], ["PREPAID", true]);
 const id = r.body.order.id;
 assert.equal((await sqlRows(`SELECT count(*) AS n FROM ord_checkin_payment WHERE order_id = '${id}' AND enabled = 1`))[0].n, 1);
-r = await call(SALES, "POST", `/api/orders/${id}/status`, { status: "confirmed" });
-assert.equal(r.status, 200, JSON.stringify(r.body));
+// ADR-0250: đơn đối tác chặn chuyển khoản trước bằng `don_doi_tac_chi_tien_mat` — câu riêng «Trả lúc check-in» (mục 2) chỉ còn thấy ở ĐƠN KHÁCH LẺ KIỂU CŨ ⇒ xác nhận nháp
+// bằng `xacNhanKhachLeCu` (SQL + Kế toán chụp bù) thay cho /status.
+await xacNhanKhachLeCu(id, await session(ACCOUNTS.accountant));
 r = await call(SALES, "PUT", `/api/orders/${id}/handler`, { staffId: hdvId });
 assert.equal(r.status, 200, JSON.stringify(r.body));
 console.log("✓ 1) Văn phòng lập «Trả lúc check-in», xác nhận, giao hướng dẫn viên");

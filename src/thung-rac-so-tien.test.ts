@@ -28,6 +28,15 @@ async function donXacNhan(w: W, ngay = inDays(3), them: Record<string, unknown> 
   await ok(w.call("POST", `/api/orders/${r.json.order.id}/status`, { as: A, body: { status: "confirmed" } }), 200, "xác nhận");
   return { id: r.json.order.id, ma: r.json.order.orderCode, tong: Number(w.q("SELECT total FROM orders WHERE id = ?", r.json.order.id)[0].total) };
 }
+/**
+ * ADR-0250 (bản 3): «ĐƠN KHÁCH LẺ KIỂU CŨ» đã xác nhận (w.donKhachLeCu — không bên đặt, không dấu đơn đối tác; Kế toán «Chụp bù» ⇒ bản chụp NONE). Dùng ở bài cần hành vi chỉ còn ở
+ * đơn cũ («Công ty thu» chuyển khoản) hoặc số của đơn bán lẻ (ô «Còn thiếu tiền» của Kế toán không cộng đơn đối tác).
+ */
+async function donCuXacNhan(w: W, ngay = inDays(3)): Promise<{ id: string; ma: string; tong: number }> {
+  const id: string = await w.donKhachLeCu({ as: A, keToan: ACC, body: { customerName: "Khách Sổ Tiền", customerPhone: "0912345678", services: [svc("ZB1", ngay)] } });
+  const o = w.q("SELECT order_code, total FROM orders WHERE id = ?", id)[0];
+  return { id, ma: String(o.order_code), tong: Number(o.total) };
+}
 /** Đơn ĐÃ GIAO có tiền: ngày đi hôm nay, người phụ trách H; người lập A tự thu đủ tiền mặt (dòng giữ hộ trên A) rồi H bấm «Khách đã trả đủ». */
 async function donDaGiao(w: W) {
   const d = await donXacNhan(w, inDays(0), { handlerStaffId: H });
@@ -83,8 +92,9 @@ test("tiêu chí 1, 2, 5: đơn ĐÃ GIAO có tiền — xoá: mọi bảng bil_
 
 test("tiêu chí 3, 5: «Doanh thu của tôi» và số đếm giảm đúng giá trị đơn đã xoá, khớp danh sách đơn; «Còn thiếu tiền» bỏ đơn đó; khôi phục ⇒ như cũ", async () => {
   const w = setup();
-  await donXacNhan(w);
-  const d = await donXacNhan(w);
+  // ADR-0250 (bản 3) — dữ liệu: ô «Còn thiếu tiền» của Kế toán chỉ cộng số bán lẻ của đơn KHÔNG phải đơn đối tác ⇒ hai đơn khách lẻ kiểu cũ (ý bài giữ nguyên: số giảm đúng đơn đã xoá).
+  await donCuXacNhan(w);
+  const d = await donCuXacNhan(w);
   await ok(w.call("POST", `/api/orders/${d.id}/payments`, { as: A, body: { soTien: 100_000, hinhThuc: "CASH", nguoiThu: "toi" } }), 201, "thu một phần");
   const doc = async () => {
     const db = (await ok(w.call("GET", "/api/orders/dashboard", { as: A }), 200, "Trang chủ")).json.revenueWeek;
@@ -197,7 +207,7 @@ const LENH_SO: {
   {
     ten: "xác nhận «Công ty đã nhận» (khoản chuyển khoản người lập khai)",
     truoc: async (w) => {
-      const d = await donXacNhan(w);
+      const d = await donCuXacNhan(w); // ADR-0250: «Công ty thu» chuyển khoản chỉ còn ở đơn khách lẻ kiểu cũ (đơn đối tác chỉ thu hộ tiền mặt)
       await ok(w.call("POST", `/api/orders/${d.id}/payments`, { as: A, body: { soTien: 100_000, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty" } }), 201, "khai công ty thu");
       return { id: d.id, x: khoanThu(w, d.id) };
     },

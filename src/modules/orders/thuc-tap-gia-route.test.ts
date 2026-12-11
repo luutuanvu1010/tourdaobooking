@@ -157,7 +157,9 @@ test("(vi) xác nhận: Thực tập tự xác nhận đơn mình lập đúng g
 test("(vii) đối chứng: Bán hàng, Quản trị, Toàn quyền vẫn đặt giá thoả thuận và giảm giá (201, sửa 200, xác nhận 200); Đối tác vẫn 403 với câu của Đối tác", async () => {
   const w = setup();
   for (const [ten, who] of [["Bán hàng", SALES], ["Quản trị", ADMIN], ["Toàn quyền", SUPER]] as [string, string][]) {
-    const r = await tao(w, who, catalogSvc(400000), { discount: 50000 });
+    // ADR-0250: đơn mới phải có bên đặt là đối tác, giảm giá không vượt hoa hồng. Bài nói về giá thoả thuận / giảm giá của văn phòng, không về bên đặt ⇒ bên đặt là đối tác
+    // mức 100 % của khung thử (`benDungDonCu`) để các mức giảm của bài qua được trần.
+    const r = await tao(w, who, catalogSvc(400000), { discount: 50000, bookerPartyId: w.benDungDonCu() });
     assert.equal(r.status, 201, `${ten}: ${r.text}`);
     assert.deepEqual([r.json.order.subtotal, r.json.order.discount, r.json.order.total], [800000, 50000, 750000], ten);
     const luu = r.json.order;

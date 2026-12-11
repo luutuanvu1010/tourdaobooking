@@ -163,13 +163,14 @@ test("(7) Câu đổi chính sách chép ĐỦ mọi cột của dk_policy (so P
   const m = /INSERT INTO dk_policy \(([^)]*)\)\s*SELECT ([\s\S]*?)\s+FROM dk_policy p\b/.exec(sql);
   assert.ok(m, "tìm thấy câu INSERT … SELECT … FROM dk_policy p");
   const chen = m![1]!.split(",").map((x) => x.trim());
-  // ADR-0255: cột ô bắt buộc do route đặt khi có gửi, vắng thì chép dòng cũ — biểu thức COALESCE (có dấu phẩy) gói lại trước khi tách.
-  const chon = m![2]!.replace("COALESCE(?7, p.form_required_fields)", "COALESCE(?7|p.form_required_fields)").split(",").map((x) => x.trim());
+  // ADR-0255: cột ô bắt buộc do route đặt khi có gửi, vắng thì chép dòng cũ — biểu thức COALESCE (có dấu phẩy) gói lại trước khi tách. ADR-0257 Đ7: công tắc «Mở tài khoản ngay» cùng khuôn.
+  const chon = m![2]!.replace("COALESCE(?7, p.form_required_fields)", "COALESCE(?7|p.form_required_fields)").replace("COALESCE(?8, p.auto_open)", "COALESCE(?8|p.auto_open)").split(",").map((x) => x.trim());
   assert.equal(chen.length, chon.length, "số cột chèn = số biểu thức chọn");
   assert.deepEqual([...chen].sort(), [...cot].sort(), "câu chèn liệt kê ĐÚNG mọi cột của bảng (thêm cột vào bảng thì phải thêm vào câu)");
   const ROUTE_DAT = new Set(["id", "registration_open", "open_role_codes", "valid_from_at", "created_at", "created_by", "updated_at", "updated_by"]);
   for (const [i, c] of chen.entries()) {
     if (c === "form_required_fields") assert.equal(chon[i], "COALESCE(?7|p.form_required_fields)", "ô bắt buộc: tham số, vắng thì chép dòng cũ");
+    else if (c === "auto_open") assert.equal(chon[i], "COALESCE(?8|p.auto_open)", "công tắc «Mở tài khoản ngay»: tham số, vắng thì chép dòng cũ");
     else if (ROUTE_DAT.has(c)) assert.match(chon[i]!, /^\?\d+$/, `${c}: route tự đặt bằng tham số`);
     else assert.equal(chon[i], `p.${c}`, `${c}: phải chép nguyên từ dòng hiện hành`);
   }
@@ -256,4 +257,47 @@ test("ADR-0255: lưu ô bắt buộc — cột của dòng chính sách mới, �
   // Cấu hình công khai của trang đăng ký mang đúng danh sách.
   const ch = await w.call("GET", "/api/dang-ky/cau-hinh", {});
   assert.deepEqual(ch.json.oBatBuoc, ["gioiTinh", "toChuc.maSoThue"]);
+});
+
+test("ADR-0257 Đ7: công tắc «Mở tài khoản ngay» — gieo tắt; lưu thành dòng chính sách mới có nhật ký; vắng khoá thì chép dòng cũ; sai kiểu ⇒ 400; cấu hình công khai trả ĐÚNG trạng thái công tắc, không gì khác", async () => {
+  const w = setup();
+  const r0 = await xem(w);
+  assert.equal(r0.json.moTaiKhoanNgay, false, "gieo TẮT");
+  const KHOA_CONG_KHAI = ["chinhSachRiengTu", "giayPhepThem", "loaiMo", "moTaiKhoanNgay", "mucBatBuoc", "nhanDangKy", "noiDungGioiThieu", "oBatBuoc", "oTep", "phanToChucMo", "tepKhacMo"]; // + noiDungGioiThieu: ADR-0262 (chữ quảng cáo, không dữ liệu cá nhân)
+  const ch0 = await w.call("GET", "/api/dang-ky/cau-hinh");
+  assert.deepEqual(Object.keys(ch0.json).sort(), KHOA_CONG_KHAI, "cấu hình công khai chỉ thêm đúng một khoá");
+  assert.equal(ch0.json.moTaiKhoanNgay, false);
+  // Bật: một dòng mới, chỉ đổi công tắc (mọi cột khác chép), nhật ký ghi «Mở tài khoản ngay: Bật».
+  const cu = moiNhat(w);
+  const r = await doi(w, { nhanDangKy: true, loaiMo: ["COLLABORATOR"], dangHieuLuc: cu.id, moTaiKhoanNgay: true });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.moTaiKhoanNgay, true);
+  const moi = moiNhat(w);
+  assert.equal(moi.auto_open, 1);
+  for (const k of Object.keys(cu)) {
+    if (["id", "registration_open", "open_role_codes", "auto_open", "valid_from_at", "created_at", "created_by", "updated_at", "updated_by"].includes(k)) continue;
+    assert.equal(moi[k], cu[k], `cột ${k} phải giữ nguyên`);
+  }
+  const nk = w.q("SELECT staff_id, detail FROM audit_log WHERE action = 'registration_policy_set' ORDER BY rowid DESC LIMIT 1")[0];
+  assert.equal(nk.staff_id, SUP);
+  assert.match(nk.detail, /Mở tài khoản ngay: Bật/);
+  const ch1 = await w.call("GET", "/api/dang-ky/cau-hinh");
+  assert.deepEqual(Object.keys(ch1.json).sort(), KHOA_CONG_KHAI);
+  assert.equal(ch1.json.moTaiKhoanNgay, true);
+  // Trang cũ (không gửi khoá) ⇒ chép công tắc của dòng trước.
+  await new Promise((x) => setTimeout(x, 3));
+  assert.equal((await doi(w, { nhanDangKy: true, loaiMo: ["COLLABORATOR"], dangHieuLuc: moi.id })).status, 200);
+  assert.equal(moiNhat(w).auto_open, 1, "vắng khoá ⇒ giữ công tắc");
+  // Sai kiểu ⇒ 400, không thêm dòng.
+  const truoc = soDong(w);
+  for (const v of ["co", 1, null]) assert.equal((await doi(w, { nhanDangKy: true, loaiMo: ["COLLABORATOR"], dangHieuLuc: moiNhat(w).id, moTaiKhoanNgay: v })).status, 400, JSON.stringify(v));
+  assert.equal(soDong(w), truoc);
+  // Tắt: dòng mới, nhật ký «Tắt»; Quản trị (không phải Toàn quyền) không đổi được.
+  await new Promise((x) => setTimeout(x, 3));
+  assert.equal((await doi(w, { nhanDangKy: true, loaiMo: ["COLLABORATOR"], dangHieuLuc: moiNhat(w).id, moTaiKhoanNgay: false }, ADM)).status, 403);
+  const t = await doi(w, { nhanDangKy: true, loaiMo: ["COLLABORATOR"], dangHieuLuc: moiNhat(w).id, moTaiKhoanNgay: false });
+  assert.equal(t.status, 200, t.text);
+  assert.equal(moiNhat(w).auto_open, 0);
+  assert.match(w.q("SELECT detail FROM audit_log WHERE action = 'registration_policy_set' ORDER BY rowid DESC LIMIT 1")[0].detail, /Mở tài khoản ngay: Tắt/);
+  assert.equal((await w.call("GET", "/api/dang-ky/cau-hinh")).json.moTaiKhoanNgay, false);
 });

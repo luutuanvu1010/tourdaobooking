@@ -427,20 +427,22 @@ const XOA_THIEU_GOC = { forbidden: false, message: CAU_QUYEN_XOA_THIEU_GOC };
 
 test("ADR-0238 Đ2: hai câu nguyên văn; danh sách chỉ-Toàn-quyền-cấp là danh sách RIÊNG (không vào SUPER_ADMIN_GRANTED, không vào QUAN_TRI_GRANTED); gốc của luật kéo theo", () => {
   assert.equal(CAU_QUYEN_XOA_CHI_TOAN_QUYEN, "Chỉ Quản trị hệ thống mới cấp hoặc gỡ Quyền xoá.");
-  assert.equal(CAU_QUYEN_XOA_THIEU_GOC, "Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán hoặc Quản lý bán hàng. Nhờ Quản trị hệ thống gỡ Quyền xoá trước khi bỏ các quyền đó.");
+  // ADR-0264 Đ3 (đảo có chủ ý ADR-0238 Đ3 «Nhân sự không nhận được mã xoá»): Nhân sự thành quyền gốc thứ tư.
+  assert.equal(CAU_QUYEN_XOA_THIEU_GOC, "Quyền xoá chỉ cấp cho người có quyền Quản trị, Kế toán, Quản lý bán hàng hoặc Nhân sự. Nhờ Quản trị hệ thống gỡ Quyền xoá trước khi bỏ các quyền đó.");
   assert.deepEqual([...TOAN_QUYEN_GRANTED], ["DATA_TRASH"]);
-  assert.deepEqual([...GOC_CUA_QUYEN_XOA], ["ADMIN", "ACCOUNTING", "SALES_MANAGER"]);
+  assert.deepEqual([...GOC_CUA_QUYEN_XOA], ["ADMIN", "ACCOUNTING", "SALES_MANAGER", "HR"]);
   assert.equal(SUPER_ADMIN_GRANTED.includes("DATA_TRASH"), false, "canManageAccount đọc SUPER_ADMIN_GRANTED: Quản trị sẽ mất quyền quản lý người giữ mã");
   assert.equal(QUAN_TRI_GRANTED.includes("DATA_TRASH"), false);
 });
 
-test("ADR-0238 Đ2 (luật kéo theo): quyenXoaThieuGocProblem — giữ mã mà thiếu cả ba gốc → 400; có một gốc hoặc không giữ mã → null", () => {
+test("ADR-0238 Đ2 (luật kéo theo): quyenXoaThieuGocProblem — giữ mã mà thiếu cả bốn gốc → 400; có một gốc hoặc không giữ mã → null (ADR-0264 Đ3: Nhân sự là gốc)", () => {
   assert.equal(quyenXoaThieuGocProblem([]), null);
   assert.equal(quyenXoaThieuGocProblem(["SALES"]), null);
-  for (const thieu of [["DATA_TRASH"], ["SALES", "DATA_TRASH"], ["HR", "DATA_TRASH"], ["FIELD", "INTERN", "DATA_TRASH"], ["SUPER_ADMIN", "DATA_TRASH"]] as PermissionCode[][]) {
+  for (const thieu of [["DATA_TRASH"], ["SALES", "DATA_TRASH"], ["FIELD", "INTERN", "DATA_TRASH"], ["SUPER_ADMIN", "DATA_TRASH"]] as PermissionCode[][]) {
     assert.deepEqual(quyenXoaThieuGocProblem(thieu), XOA_THIEU_GOC, thieu.join("+"));
   }
-  for (const goc of ["ADMIN", "ACCOUNTING", "SALES_MANAGER"] as PermissionCode[]) assert.equal(quyenXoaThieuGocProblem(["SALES", goc, "DATA_TRASH"]), null, goc);
+  for (const goc of ["ADMIN", "ACCOUNTING", "SALES_MANAGER", "HR"] as PermissionCode[]) assert.equal(quyenXoaThieuGocProblem(["SALES", goc, "DATA_TRASH"]), null, goc);
+  assert.equal(quyenXoaThieuGocProblem(["HR", "DATA_TRASH"]), null, "ADR-0264 Đ3: Nhân sự một mình giữ được Quyền xoá");
 });
 
 test("ADR-0238 Đ2 (nhánh Quản trị của roleAssignmentProblem): cộng tay Quyền xoá → 403; dòng «ngủ» (quyền hiệu lực không đổi, vai sinh Quản trị) vẫn 403; gỡ (bỏ dòng cộng hoặc thêm dòng bớt) → 403", () => {
@@ -503,7 +505,8 @@ test("ADR-0238 Đ2, tiêu chí 2–3: Toàn quyền cấp cho tài khoản thi�
     ...tq, currentRoles: roles, currentPermissions: perms, currentAdjustments: { adds: [], removes: [] }, next: assignment(roles, { adds: ["DATA_TRASH"], reason: "cấp" }),
   });
   assert.deepEqual(capCho(["SALES_STAFF"], ["SALES"]), XOA_THIEU_GOC);
-  assert.deepEqual(capCho(["HR_STAFF"], ["HR"]), XOA_THIEU_GOC);
+  // ADR-0264 Đ3 đảo CÓ CHỦ Ý ADR-0238 Đ3 «Nhân sự giữ account.edit nhưng không nhận được mã xoá»: Nhân sự là gốc thứ tư (chủ duyệt 10/12).
+  assert.equal(capCho(["HR_STAFF"], ["HR"]), null);
   assert.equal(capCho(["ACCOUNTANT"], ["ACCOUNTING"]), null);
   assert.equal(capCho(["SALES_MANAGER"], ["SALES", "SALES_MANAGER"]), null);
   assert.equal(capCho(["DIRECTOR"], ["ADMIN"]), null);
@@ -522,7 +525,7 @@ test("ADR-0238 Đ2 (bài canh): Quản trị vẫn quản lý được tài kho�
 });
 
 // ===== ADR-0240 L1, L4: «Quyền xoá» theo vai trò ====================================================================================================================================
-const BAT = (...g: Array<"ADMIN" | "ACCOUNTING" | "SALES_MANAGER">): ChinhSachQuyenXoa => ({ ...CHINH_SACH_QUYEN_XOA_TAT, ...Object.fromEntries(g.map((x) => [x, true])) });
+const BAT = (...g: Array<"ADMIN" | "ACCOUNTING" | "SALES_MANAGER" | "HR">): ChinhSachQuyenXoa => ({ ...CHINH_SACH_QUYEN_XOA_TAT, ...Object.fromEntries(g.map((x) => [x, true])) });
 const coXoa = (roles: RoleCode[], cs: ChinhSachQuyenXoa, adj: { adds?: PermissionCode[]; removes?: PermissionCode[] } = {}) =>
   effectivePermissions(roles, { adds: adj.adds ?? [], removes: adj.removes ?? [] }, cs).permissions.includes("DATA_TRASH");
 
@@ -532,7 +535,14 @@ test("L1: công tắc bật + giữ quyền gốc của công tắc ⇒ có «Qu
   assert.equal(coXoa(["SALES_MANAGER"], CHINH_SACH_QUYEN_XOA_TAT), false, "bản phát hành đầu: không ai đổi quyền");
   assert.equal(coXoa(["ACCOUNTANT"], BAT("ACCOUNTING")), true);
   for (const r of ["DIRECTOR", "OPERATIONS_MANAGER"] as RoleCode[]) assert.equal(coXoa([r], BAT("ADMIN")), true, r);
-  assert.equal(coXoa(["SALES_STAFF"], BAT("ADMIN", "ACCOUNTING", "SALES_MANAGER")), false, "vai không mang quyền gốc");
+  assert.equal(coXoa(["SALES_STAFF"], BAT("ADMIN", "ACCOUNTING", "SALES_MANAGER", "HR")), false, "vai không mang quyền gốc");
+});
+
+test("ADR-0264 Đ3: Nhân sự (vai Hành chính nhân sự) có «Quyền xoá» khi công tắc của Nhân sự bật; tắt ⇒ không; công tắc vai khác không áp", () => {
+  assert.equal(coXoa(["HR_STAFF"], CHINH_SACH_QUYEN_XOA_TAT), false, "công tắc gieo tắt");
+  assert.equal(coXoa(["HR_STAFF"], BAT("HR")), true);
+  assert.equal(coXoa(["HR_STAFF"], BAT("ADMIN", "ACCOUNTING", "SALES_MANAGER")), false);
+  assert.deepEqual(Object.keys(CHINH_SACH_QUYEN_XOA_TAT).sort(), ["ACCOUNTING", "ADMIN", "HR", "SALES_MANAGER"]);
 });
 
 test("L1: nhiều vai cộng gộp; «Cộng thêm» quyền gốc cũng tính; «Cộng thêm» «Quyền xoá» giữ khi công tắc tắt", () => {
@@ -548,10 +558,11 @@ test("L1: «Bớt đi» «Quyền xoá» luôn thắng công tắc; Toàn quyề
   assert.deepEqual(ngoai, { permissions: ["PARTNER"], dropped: [] });
 });
 
-test("L1: dấu vân chính sách theo thứ tự cố định ba quyền gốc", () => {
-  assert.equal(dauVanChinhSach(CHINH_SACH_QUYEN_XOA_TAT), "000");
-  assert.equal(dauVanChinhSach(BAT("SALES_MANAGER")), "001");
-  assert.equal(dauVanChinhSach(BAT("ADMIN", "ACCOUNTING")), "110");
+test("L1: dấu vân chính sách theo thứ tự cố định bốn quyền gốc (ADR-0264 Đ3: Nhân sự thêm ở CUỐI)", () => {
+  assert.equal(dauVanChinhSach(CHINH_SACH_QUYEN_XOA_TAT), "0000");
+  assert.equal(dauVanChinhSach(BAT("SALES_MANAGER")), "0010");
+  assert.equal(dauVanChinhSach(BAT("ADMIN", "ACCOUNTING")), "1100");
+  assert.equal(dauVanChinhSach(BAT("HR")), "0001");
 });
 
 test("L1: tuDoiQuyenCuaMinh tính cả công tắc — lưu không đổi gì khi quyền hiện có đã gồm «Quyền xoá» nhờ vai: không báo đổi", () => {

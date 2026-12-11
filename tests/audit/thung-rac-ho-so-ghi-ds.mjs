@@ -30,6 +30,9 @@ const PHIEN = "thu hồi MỘT phiên theo mã phiên, không nhận mã tài kh
 const THU_THACH_FACE_ID = "xin thử thách Face ID khi CHƯA đăng nhập (allowCredentials rỗng, không định danh) — không nhận tài khoản nào";
 const TAO_HO_SO = "tạo hồ sơ MỚI — chưa có hồ sơ nào để ở Thùng rác; thân không nhận mã hồ sơ / tài khoản nào";
 const PHIEU_DANG_KY_CUA_TOI = "phiếu đăng ký của CHÍNH người đăng ký (cookie đăng ký), chưa có tài khoản — thân không nhận mã hồ sơ / tài khoản (người giới thiệu là chữ tự khai); lời mời tổ chức chỉ xét lúc «Gửi»";
+// ADR-0264 Đ2 (2026-12-10): Xoá / Khôi phục PHIẾU đăng ký — không nhận mã hồ sơ / tài khoản nào từ đường dẫn hay thân; tài khoản (nếu có) lấy từ chính phiếu và đi qua ĐÚNG lô Xoá / Khôi phục tài
+// khoản (cổng riêng của lô đó: tài khoản đã ở Thùng rác ⇒ 409 da_xoa); khôi phục chặn 409 khi hồ sơ phiếu trỏ tới đã xoá. Không nâng TRAN_MIEN_HO_SO.
+const PHIEU_DANG_KY_THUNG_RAC = "Xoá / Khôi phục phiếu đăng ký (ADR-0264 Đ2): không nhận mã hồ sơ / tài khoản; tài khoản của phiếu đi qua đúng lô Xoá / Khôi phục tài khoản (409 da_xoa); hồ sơ phiếu trỏ tới đã xoá ⇒ 409";
 const PHIEU_DANG_KY = "phiếu đăng ký ở bước xác minh / duyệt: lệnh chỉ đổi trạng thái phiếu hay xem số của phiếu, không nhận mã hồ sơ / tài khoản, không ghi cột trỏ hồ sơ («Trả về xác minh» đặt NULL — đi qua xoa_hs_sua_dk_registration)";
 const CAI_DAT = "cài đặt, danh mục, chính sách, mức chung theo vai / cấp / dịch vụ, tuyến, cỡ xe, lý do, trợ lý của Nền tảng — không nhận hồ sơ / tài khoản nào làm đích hay giá trị";
 const DONG_THOA_THUAN = "đóng một dòng thoả thuận theo mã dòng (mức hoa hồng, điều khoản cung ứng, cấp riêng) — thân không nhận hồ sơ; dòng còn hiệu lực hoặc sắp áp chặn lệnh Xoá hồ sơ nó trỏ tới (kế hoạch «Quyết định»), nên dòng còn đóng được không trỏ hồ sơ đã xoá";
@@ -157,6 +160,11 @@ export const DA_GAN_CONG_HO_SO = {
   "POST /api/dang-ky/phieu/:id/gui-lai-loi-moi": "tài khoản", // [mơ hồ] lúc lập — Task 5 quyết CỔNG: không mở lại hạn đặt PIN cho tài khoản đã xoá (không kẹt việc gì)
   "POST /api/dang-ky/phieu/:id/tu-choi": "hồ sơ", // [mơ hồ] lúc lập — ruling 16: cổng là LƯỚI (lời mời đang giữ chỗ, phiếu chờ trỏ hồ sơ chặn lệnh Xoá)
   "POST /api/dang-ky/phieu/:id/tu-choi-duyet": "hồ sơ", // như trên
+  // ADR-0257 Đ4.2 (Task 6): ba kết luận hậu kiểm — cổng ở thân route ngay sau khi đọc phiếu (hồ sơ và tài khoản do lô mở sinh ra): «Đạt» gỡ dấu của hồ sơ (trigger
+  // xoa_hs_pty_post_review_mark là lưới), «Ngưng tài khoản» sửa tài khoản (xoa_tk_sua là lưới), «Cần bổ sung» gửi thư tới tài khoản.
+  "POST /api/dang-ky/hau-kiem/:id/bo-sung": "cả hai",
+  "POST /api/dang-ky/hau-kiem/:id/dat": "cả hai",
+  "POST /api/dang-ky/hau-kiem/:id/ngung": "cả hai",
   // Task 6 Bước 1 — pricing: cổng sau ô quyền, lúc biết mã hồ sơ (thân / đường dẫn / dòng cũ), trước kiểm phần còn lại của thân và lô ghi.
   "POST /api/pricing/chuong-trinh-phi-don": "hồ sơ", // mọi đối tác trong phạm vi, sau kiểm «hồ sơ có thật»
   "POST /api/pricing/cung-ung": "hồ sơ", // người bán (= nhà cung cấp khi khác công ty chủ)
@@ -264,6 +272,8 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/account/dung-thu-vai": TU_PHUC_VU,
   "POST /api/account/mfa/email/confirm": TU_PHUC_VU,
   "POST /api/account/mfa/email/start": TU_PHUC_VU,
+  "POST /api/account/email-dang-nhap/gui-ma": TU_PHUC_VU, // ADR-0259
+  "POST /api/account/email-dang-nhap/xac-nhan": TU_PHUC_VU, // ADR-0259
   "POST /api/account/mfa/recovery/regenerate": TU_PHUC_VU,
   "POST /api/account/mfa/remove": TU_PHUC_VU,
   "POST /api/account/mfa/totp/confirm": TU_PHUC_VU,
@@ -297,9 +307,13 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/dang-ky/ma": PHIEU_DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/tep": PHIEU_DANG_KY_CUA_TOI,
   "POST /api/dang-ky/xac-nhan": PHIEU_DANG_KY_CUA_TOI,
+  "POST /api/dang-ky/phien/thoat": PHIEU_DANG_KY_CUA_TOI, // đăng xuất khỏi phiếu đăng ký: chỉ xoá cookie, không đọc, không ghi
   "PUT /api/dang-ky/phieu": PHIEU_DANG_KY_CUA_TOI,
   "POST /api/dang-ky/phieu/:id/bo-sung": PHIEU_DANG_KY,
   "POST /api/dang-ky/phieu/:id/gui-lai-thu": PHIEU_DANG_KY,
+  "POST /api/dang-ky/phieu/:id/sua-thay": PHIEU_DANG_KY, // ADR-0264 Đ1: chỉ thêm bản khai mới của phiếu Chờ xác minh — không nhận mã hồ sơ / tài khoản (kết luận Danh bạ ghi ở «Đạt»)
+  "POST /api/dang-ky/phieu/:id/xoa": PHIEU_DANG_KY_THUNG_RAC,
+  "POST /api/dang-ky/phieu/:id/khoi-phuc": PHIEU_DANG_KY_THUNG_RAC,
   "POST /api/dang-ky/phieu/:id/ket-luan": PHIEU_DANG_KY,
   "POST /api/dang-ky/phieu/:id/tra-ve-xac-minh": PHIEU_DANG_KY,
   "POST /api/dang-ky/phieu/:id/xem-so": PHIEU_DANG_KY,
@@ -344,6 +358,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/catalog/so-ho-tro": CAI_DAT,
   "POST /api/catalog/sync": CAI_DAT,
   "POST /api/dang-ky/chinh-sach": CAI_DAT,
+  "POST /api/dang-ky/noi-dung-gioi-thieu": CAI_DAT, // ADR-0262: chữ trang giới thiệu, không hồ sơ / tài khoản nào
   "POST /api/dispatch/han-muc-tu-choi/chinh-sach": CAI_DAT,
   "POST /api/kenh-thu-doi-tac": CAI_DAT,
   "POST /api/location-zones": CAI_DAT,

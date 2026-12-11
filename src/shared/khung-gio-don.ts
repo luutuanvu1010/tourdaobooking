@@ -59,3 +59,56 @@ export function kiemCauLuuY(raw: unknown): { ok: true; cau: string } | { ok: fal
   if (cau.length > MAX_CAU_LUU_Y) return { ok: false, loi: `Câu lưu ý tối đa ${MAX_CAU_LUU_Y} ký tự.` };
   return { ok: true, cau };
 }
+
+// ---- ADR-0254 Đ1.2: luật tra «riêng rồi chung» — phần THUẦN của hàm tra duy nhất ở orders (`khungGioDonTheoDiemDen`, chang-hanh-khach-repo.ts) -------------
+
+/** Một dòng chính sách đọc thô từ CSDL (chưa kiểm). `dungChung` = cờ `use_common` của dòng RIÊNG (dòng chung không mang). */
+export interface DongKhungGioTho {
+  slotsJson: string;
+  note: string;
+  dungChung?: boolean;
+}
+/** Bộ khung + câu lưu ý đang áp cho một điểm đến; `rieng` = đang theo dòng riêng của điểm đến (false = theo giá trị chung / mặc định). */
+export interface KhungGioDonHieuLuc {
+  khung: KhungGio[];
+  luuY: string;
+  rieng: boolean;
+}
+
+const docKhung = (slotsJson: string): KhungGio[] | null => {
+  try {
+    const k = kiemDanhSachKhung(JSON.parse(slotsJson) as unknown);
+    return k.ok ? k.khung : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Chọn giá trị đang áp: dòng RIÊNG hợp lệ (cả bộ khung lẫn câu lưu ý) và không mang «dùng giá trị chung» ⇒ dòng riêng; còn lại (không có, mang cờ dùng chung,
+ * hoặc hỏng một trong hai ô) ⇒ dòng CHUNG, kiểm TỪNG Ô như trước bản này (khung hỏng ⇒ `KHUNG_MAC_DINH`, câu hỏng ⇒ `CAU_LUU_Y_MAC_DINH`; không có dòng chung ⇒ cả hai mặc định).
+ */
+export function chonKhungGioDon(rieng: DongKhungGioTho | null, chung: DongKhungGioTho | null): KhungGioDonHieuLuc {
+  if (rieng && rieng.dungChung !== true) {
+    const khung = docKhung(rieng.slotsJson);
+    const luuY = kiemCauLuuY(rieng.note);
+    if (khung && luuY.ok) return { khung, luuY: luuY.cau, rieng: true };
+  }
+  const khung = chung ? docKhung(chung.slotsJson) : null;
+  const luuY = chung ? kiemCauLuuY(chung.note) : null;
+  return { khung: khung ?? [...KHUNG_MAC_DINH], luuY: luuY?.ok ? luuY.cau : CAU_LUU_Y_MAC_DINH, rieng: false };
+}
+
+// ---- ADR-0254 Đ1.5: ô gõ khung giờ ở màn «Điểm đến» — mỗi dòng một khung «07:30–08:00» (gạch nối thường hoặc dài) ----------------------------------------
+
+/** Bộ khung → chữ cho ô gõ (mỗi dòng một khung, nhãn `nhanKhung`). */
+export const chuCuaKhung = (khung: readonly KhungGio[]): string => khung.map(nhanKhung).join("\n");
+
+/** Chữ ô gõ → bộ khung đã kiểm (cùng luật, cùng câu báo với máy chủ: `kiemDanhSachKhung`). Dòng trống bỏ qua; dòng không tách được hai giờ thì báo sai dạng giờ. */
+export function docKhungTuChu(chu: string): { ok: true; khung: KhungGio[] } | { ok: false; loi: string } {
+  const dong = chu.split("\n").map((d) => d.trim()).filter((d) => d !== "");
+  return kiemDanhSachKhung(dong.map((d) => {
+    const m = /^(\S+)\s*[-–—]\s*(\S+)$/.exec(d);
+    return m ? { tu: m[1], den: m[2] } : { tu: d, den: "" };
+  }));
+}

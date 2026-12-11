@@ -215,6 +215,8 @@ export const NHOM_TO_CHUC: string = NHOM_LONG.find((n) => TRUONG_DANG_KY.some((t
 export const CAU_O_BAT_BUOC = "* là ô bắt buộc";
 /** Khoá của ô chọn vai cá nhân (không nằm trong `TRUONG_DANG_KY` — vai đi qua lệnh lưu nháp, không ở thân gửi). */
 export const KHOA_VAI = "vai";
+/** Khoá của ô số điện thoại ĐĂNG NHẬP (trường cá nhân lưu vào `staff.phone`) — rút từ tệp ánh xạ; khối mã PIN (ADR-0257 Đ7) đọc ô này để nói «bạn sẽ đăng nhập bằng số …». */
+export const KHOA_DIEN_THOAI_DANG_NHAP: string = TRUONG_DANG_KY.find((t) => t.phan === "CA_NHAN" && t.noiLuu.includes("staff.phone"))!.khoa;
 // ---- Ô bắt buộc do Quản trị hệ thống chọn (ADR-0255) — MỘT nguồn cho máy chủ (lệnh gửi phiếu), khối chọn và dấu «*» của trang ----
 /** Ô luôn bắt buộc, không chọn được: ba ô chủ chọn (Đ1) và hai điều của phần tổ chức mà bảng dữ liệu đã khoá NOT NULL (Đ2). */
 export const O_LUON_BAT_BUOC: readonly string[] = ["hoTen", "dienThoai", "toChuc.tenToChuc", "toChuc.duocUyQuyen"]; // số GPKD chuyển sang chọn được (ADR-0256)

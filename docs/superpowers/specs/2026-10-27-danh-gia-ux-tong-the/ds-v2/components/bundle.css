@@ -970,7 +970,7 @@ body[data-khung-goc][data-gioi-thieu] :is(.dk-dau, .dk-ve-dang-nhap) { display: 
 body[data-khung-goc][data-gioi-thieu] .gt-mo-dau { container-type: inline-size; position: relative; isolation: isolate; overflow: clip; color: var(--c-on-dark); background: var(--c-primary-strong); padding: var(--s7) max(var(--luoi-le), env(safe-area-inset-right)) var(--s7) max(var(--luoi-le), env(safe-area-inset-left)); }
 body[data-khung-goc][data-gioi-thieu] .gt-mo-dau::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: calc(var(--s7) * 5); background: linear-gradient(180deg, transparent, var(--c-primary-strong)); }
 body[data-khung-goc] .gt-anh-nen { position: absolute; top: 0; left: 0; width: 100%; height: calc(var(--s7) * 5); object-fit: cover; opacity: .7; }
-body[data-khung-goc][data-gioi-thieu] .gt-mo-dau-ruot { position: relative; z-index: var(--z-dinh); padding-top: calc(var(--s7) * 3); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); max-width: var(--luoi-rong-vua); margin: 0 auto; }
+body[data-khung-goc][data-gioi-thieu] .gt-mo-dau-ruot { position: relative; z-index: var(--z-dinh); padding-top: calc(var(--s7) * 2); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); max-width: var(--luoi-rong-vua); margin: 0 auto; }
 body[data-khung-goc][data-gioi-thieu] .gt-loi-moi { display: grid; gap: var(--s4); align-content: center; }
 body[data-khung-goc][data-gioi-thieu] .gt-mo-dau main { width: 100%; max-width: var(--kg-o-tim); margin: 0; padding: 0; color: var(--c-text); }
 body[data-khung-goc] .gt-tich { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
@@ -1004,8 +1004,7 @@ body[data-khung-goc] .gt-the[data-noi-bat] { border: 1px solid var(--c-sand-bord
 @media (min-width: 641px) { body[data-khung-goc] .gt-the > .gt-h3 { min-height: calc(var(--lh-24) * 2); } } /* thẻ xếp hàng ngang: tên chừa hai dòng để phần mô tả thẳng hàng. Theo cửa sổ (641), không theo @container: thẻ là .khoi nên chính nó là vùng chứa gần nhất của tên thẻ, luật theo vùng chứa không bao giờ khớp */
 body[data-khung-goc] .gt-to-chuc { background: var(--c-primary-soft); }
 body[data-khung-goc] .gt-hang-to-chuc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); }
-body[data-khung-goc] .gt-hang-to-chuc > div { flex: 1 1 calc(2 * var(--kg-nhan)); display: grid; gap: var(--s1); }
-body[data-khung-goc] .gt-to-chuc .khoi-mo-ta { color: var(--c-text); }
+body[data-khung-goc] .gt-hang-to-chuc > div { flex: 1 1 calc(2 * var(--kg-nhan)); display: grid; gap: var(--s3); } /* cùng khoảng cách tên – mô tả như thẻ vai (kế hoạch 2026-12-10 Bước 2) */
 /* Dải nền tảng: sáu mục hai cột cạnh cụm hai ảnh (từ 1040) */
 body[data-khung-goc] .gt-nen-tang-luoi { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); }
 body[data-khung-goc] .gt-muc-luoi { container-type: inline-size; }

@@ -11,6 +11,11 @@ import { HEADER_PHAT_LAI, HEADER_VE, ketQuaDeLuu, kiemKhoa, phanLoai, thanPhatLa
 import { laMienLanGui } from "./lan-gui-mien.ts";
 import type { MocToiThieu } from "./moc-toi-thieu.ts";
 import type { LoDuyetDangKyRa, LoDuyetDangKyVao } from "./dang-ky-duyet.ts";
+/**
+ * Lô Xoá / Khôi phục TÀI KHOẢN đã dựng sẵn (chưa chạy) cho lô ghép «phiếu đăng ký đã có tài khoản» (ADR-0264 Đ2 mục 4, 6). Gốc lắp ráp dựng từ ĐÚNG hàm của accounts (`dungLoXoaTaiKhoan`,
+ * `dungLoKhoiPhucTaiKhoan`) rồi tiêm qua ctx — dang-ky không import accounts. `loi` = câu trả lời từ chối (403 / 404 / 409 / 503) trước khi ghi dòng nào.
+ */
+export type LoTaiKhoanChoPhieu = { loi: Response } | { statements: D1PreparedStatement[]; dichLoi: (e: unknown) => Promise<Response | null> };
 import type { CauCocXacNhan, ChanKhaiLai, VaoCauCoc } from "./dat-coc-kieu.ts";
 import type { KetQuaPhiSo, VaoPhiSo } from "./phi-don-so-kieu.ts";
 import type { HoiTraSau, KetQuaKiemTraSau } from "./tra-sau.ts";
@@ -74,9 +79,11 @@ export interface ViecCuaHoSo { phuTrachDon: number; laiChuyen: number; toLaiChuy
  * `maDoi` = mã các đơn sẽ đổi người đặt (nháp + đã xác nhận chưa giao) — route gộp nêu tên khi lô bị trigger tiền của đơn huỷ (ADR-0068 Đ1 bước 5).
  * `doi`, `giuDaGiao`, `giuDaHuy` đếm MỌI đơn, kể cả đơn ở Thùng rác: luật (giữ tên / chặn của phiếu xoá dữ liệu cá nhân) và nhật ký gộp dùng chúng, việc gộp cũng chạm cả đơn đã xoá.
  * `doiConSong`, `giuConSong` chỉ để HIỆN ở bảng xem trước gộp — bỏ đơn đã xoá (ADR-0238 Đ1; ADR-0165 Đ2 «số tính từ đơn thì lọc»). Không dùng hai số này cho luật.
+ * `tienDoi` (ADR-0257 Đ5.6): số đơn sẽ đổi người đặt mà ĐÃ XÁC NHẬN (chưa giao) và là trả sau hoặc «Trả lúc check-in» — đúng tập trigger `orders_cho_hau_kiem_upd` xét khi hồ sơ
+ * chính còn dấu chờ hậu kiểm (kể cả đơn đã xoá: câu đổi người đặt của lô chạm cả chúng).
  */
 export interface DonCuaNguoiDatTom {
-  doi: number; giuDaGiao: number; giuDaHuy: number; doiConSong: number; giuConSong: number; lechTien: string[]; maDoi: string[];
+  doi: number; giuDaGiao: number; giuDaHuy: number; doiConSong: number; giuConSong: number; lechTien: string[]; maDoi: string[]; tienDoi: number;
 }
 /**
  * ADR-0155 C3 — việc dở khi gỡ vai được hưởng cuối cùng của hồ sơ chưa có tài khoản. `parties` không import orders / pricing: gốc lắp ráp nối (khuôn `GopHoSoNoi`).
@@ -244,6 +251,12 @@ export interface Ctx<A extends Access = Access> {
    * `createApp` (thiếu thì typecheck đỏ): không có đường mặc định cho qua.
    */
   chuaKichHoat: (staffId: string) => Promise<boolean>;
+  /**
+   * HẬU KIỂM ĐÃ CÓ KẾT LUẬN CUỐI (ADR-0257 Đ5.6; phán quyết điều phối D3) — do gốc lắp ráp tiêm (`dang-ky.hauKiemDaKetLuan`; `parties` KHÔNG import `dang-ky`, khuôn `chuaKichHoat`).
+   * Đúng khi phiếu đã sinh hồ sơ `partyId` có kết luận hậu kiểm «Đạt» hoặc «Ngưng tài khoản». Cổng gộp hồ sơ dùng: hồ sơ còn dấu chờ hậu kiểm mà chưa có kết luận cuối ⇒ chặn. Một truy vấn
+   * D1. BẮT BUỘC ở `createApp` (thiếu thì typecheck đỏ); app dựng thiếu (khung thử cũ) ⇒ `false` = chưa kết luận ⇒ chặn (phía an toàn).
+   */
+  hauKiemDaKetLuan: (partyId: string) => Promise<boolean>;
   /** Cùng luật, MỘT truy vấn cho cả danh sách tài khoản (Task 12 vòng sửa 1, I-1): mọi mã tài khoản chưa kích hoạt. BẮT BUỘC như `chuaKichHoat`. */
   taiKhoanChuaKichHoat: () => Promise<Set<string>>;
   /**
@@ -251,6 +264,14 @@ export interface Ctx<A extends Access = Access> {
    * theo đúng thứ tự Đ5 (ADR-0206 Đ2, ADR-0209 Đ6). Không chạy gì; route `dang-ky` chạy MỘT `db.batch`. BẮT BUỘC (như `chuaKichHoat`): thiếu thì typecheck đỏ.
    */
   loDuyetDangKy: (v: LoDuyetDangKyVao) => Promise<LoDuyetDangKyRa>;
+  /**
+   * LÔ XOÁ / KHÔI PHỤC TÀI KHOẢN CHO PHIẾU ĐĂNG KÝ (ADR-0264 Đ2 mục 4, 6) — do gốc lắp ráp tiêm: dựng ĐÚNG lô Xoá / Khôi phục tài khoản của accounts (dang-ky không import accounts); route
+   * dang-ky đặt câu của mình vào cùng MỘT `db.batch`. BẮT BUỘC: thiếu thì typecheck đỏ.
+   */
+  loXoaTaiKhoanChoPhieu: (actor: StaffProfile, staffId: string, v: { at: string; lyDo: string | null; lyDoNhatKy: string }) => Promise<LoTaiKhoanChoPhieu>;
+  loKhoiPhucTaiKhoanChoPhieu: (actorId: string, staffId: string, v: { at: string; lyDo: string }) => Promise<LoTaiKhoanChoPhieu>;
+  /** Tài khoản do một phiếu ĐANG ở Thùng rác sinh ra (ADR-0264; bất biến R-DK-XOA-2): lệnh Khôi phục tài khoản riêng từ chối. Gốc lắp ráp tiêm (`dang-ky`). BẮT BUỘC. */
+  taiKhoanCuaPhieuDaXoa: (staffId: string) => Promise<boolean>;
   /**
    * CHÍNH SÁCH GIAO DIỆN ÁP CHO NGƯỜI GỌI (ADR-0194 đợt 1) — do gốc lắp ráp tiêm (`giao-dien.chinhSachChoNguoi`; `orders` KHÔNG import `giao-dien`, khuôn `mocToiThieu`). Hợp của mọi quyền
    * của người gọi, chỉ trường KHÁC mặc định. Không tiêm (khung thử cũ) HOẶC không đăng nhập HOẶC đọc lỗi ⇒ `[]` = hành vi hôm nay (mặc định đầy đủ — không ẩn, không bắt buộc thêm).
@@ -263,6 +284,11 @@ export interface Ctx<A extends Access = Access> {
    * mọi mã khu vực bị từ chối (đóng kín), không bao giờ thành "mức 0 đồng".
    */
   vungDon: () => Promise<{ code: string; name: string }[]>;
+  /**
+   * MỌI ĐIỂM ĐẾN (ADR-0254 Đ2.3) — do gốc lắp ráp tiêm (`locations.diemDenChoPhiDon`; khuôn `vungDon`): `pricing` kiểm mã điểm đến của ngày bắt đầu thu phí đưa đón và ghi tên vào
+   * nhật ký. Không tiêm (khung thử cũ) ⇒ `[]`: mọi mã điểm đến bị từ chối (đóng kín); phạm vi «chung» vẫn dùng được.
+   */
+  diemDenPhiDon: () => Promise<{ ma: string; ten: string; macDinh: boolean }[]>;
   /**
    * ĐỒNG BỘ CHUYẾN THEO ĐƠN (ADR-0104 Đ2.1) — do gốc lắp ráp tiêm (`van-chuyen.dongBoChuyenChoDon`; orders / dispatch KHÔNG import van-chuyen). Nhận câu đơn ĐÃ
    * SOẠN chưa chạy, trả danh sách đầy đủ `[câu đơn…, khúc chuyến…]` để điểm gọi chạy MỘT `db.batch`. `sauKhiGhi(kq)` (gọi khi lệnh đơn thắng) trả phần "chuyến"
@@ -324,6 +350,11 @@ export interface Ctx<A extends Access = Access> {
    * Không tiêm (khung thử cũ) → null ⇒ route Thực hiện trả 503, KHÔNG thực hiện thiếu phần sổ phiên.
    */
   cauAnDanhPhien: (staffId: string, at: string, by: string) => D1PreparedStatement | null;
+  /**
+   * ADR-0259 Đ6 (câu 1 = a) — câu (CHƯA chạy) của `staff` gỡ email đăng nhập của MỘT tài khoản về rỗng, cho lô Thực hiện phiếu xoá (parties không import staff — khuôn `cauAnDanhPhien`).
+   * Không tiêm (khung thử cũ) → null ⇒ route Thực hiện trả 503, KHÔNG thực hiện thiếu phần email đăng nhập.
+   */
+  cauGoEmailDangNhap: (staffId: string) => D1PreparedStatement[] | null;
   /** ADR-0126 đ8 — số ngày giữ IP / User-Agent của phiên đã kết thúc, đọc từ chính sách riêng tư hiện hành (parties). null = chưa có số. Gốc lắp ráp tiêm (accounts không import parties). */
   hanGiuPhienNgay: () => Promise<number | null>;
   /**
@@ -681,14 +712,22 @@ export interface AppOptions {
     mocToiThieu: (env: Env) => Promise<MocToiThieu | null>;
     /** TÀI KHOẢN CHƯA KÍCH HOẠT (ADR-0207 Đ7). BẮT BUỘC (như `mocToiThieu`): bản thật ở `src/index.ts` (`chuaKichHoat` của dang-ky); thiếu thì typecheck đỏ — không có mặc định cho qua. */
     chuaKichHoat: (env: Env, staffId: string) => Promise<boolean>;
+    /** HẬU KIỂM ĐÃ CÓ KẾT LUẬN CUỐI (ADR-0257 Đ5.6). BẮT BUỘC: bản thật ở `src/index.ts` (`hauKiemDaKetLuan` của dang-ky); thiếu thì typecheck đỏ. */
+    hauKiemDaKetLuan: (env: Env, partyId: string) => Promise<boolean>;
     /** Danh sách tài khoản chưa kích hoạt — MỘT truy vấn (Task 12 vòng sửa 1). BẮT BUỘC: bản thật ở `src/index.ts` (`taiKhoanChuaKichHoat` của dang-ky). */
     taiKhoanChuaKichHoat: (env: Env) => Promise<Set<string>>;
     /** LÔ DUYỆT PHIẾU ĐĂNG KÝ (ADR-0207 Đ5). BẮT BUỘC: bản thật ở `src/index.ts`; thiếu thì typecheck đỏ. */
     loDuyetDangKy: (env: Env, v: LoDuyetDangKyVao) => Promise<LoDuyetDangKyRa>;
+    /** ADR-0264 Đ2: lô tài khoản cho phiếu và «tài khoản của phiếu đã xoá». BẮT BUỘC: bản thật ở `src/index.ts`. */
+    loXoaTaiKhoanChoPhieu: (env: Env, actor: StaffProfile, staffId: string, v: { at: string; lyDo: string | null; lyDoNhatKy: string }) => Promise<LoTaiKhoanChoPhieu>;
+    loKhoiPhucTaiKhoanChoPhieu: (env: Env, actorId: string, staffId: string, v: { at: string; lyDo: string }) => Promise<LoTaiKhoanChoPhieu>;
+    taiKhoanCuaPhieuDaXoa: (env: Env, staffId: string) => Promise<boolean>;
     /** CHÍNH SÁCH GIAO DIỆN (ADR-0194 đợt 1). Bản thật ở `src/index.ts` (`chinhSachChoNguoi` của giao-dien); thiếu (khung thử cũ) ⇒ `[]` — không đổi hành vi. */
     chinhSachGiaoDien?: (env: Env, actor: StaffProfile) => Promise<TruongDaGiai[]>;
     /** KHU VỰC ĐÓN ĐANG BẬT (Task 4). Bản thật ở `src/index.ts` (`vungDangBat` của locations); thiếu (khung thử cũ) ⇒ `[]`. */
     vungDon?: (env: Env) => Promise<{ code: string; name: string }[]>;
+    /** MỌI ĐIỂM ĐẾN cho phí đưa đón (ADR-0254 Đ2.3). Bản thật ở `src/index.ts` (`diemDenChoPhiDon` của locations); thiếu (khung thử cũ) ⇒ `[]`. */
+    diemDenPhiDon?: (env: Env) => Promise<{ ma: string; ten: string; macDinh: boolean }[]>;
     /** ĐỒNG BỘ CHUYẾN THEO ĐƠN (ADR-0104 Đ2.1). BẮT BUỘC trong mã chạy thật (`src/index.ts`: `dongBoChuyenChoDon` của van-chuyen); thiếu (khung thử cố ý) → `dongBoDiThang`. */
     dongBoChuyen: (env: Env, actor: StaffProfile, x: VaoDongBoTheoDon) => Promise<DongBoTheoDon>;
     /** Mốc sắp hết hạn (ADR-0040 D1). BẮT BUỘC trong mã chạy thật (`src/index.ts`: `nguongHetHanHienHanh(env.DB)`). */
@@ -710,6 +749,8 @@ export interface AppOptions {
     luotThuBo?: (env: Env, ids: Record<string, string>) => Promise<void>;
     /** ADR-0126 đ8. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `anDanhPhienCuaTaiKhoanStatement` của auth); thiếu (khung thử cũ) → router trả `null` (route Thực hiện 503). */
     cauAnDanhPhien: (env: Env, staffId: string, at: string, by: string) => D1PreparedStatement;
+    /** ADR-0259 Đ6. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `goEmailDangNhapStatements` của staff); thiếu (khung thử cũ) → router trả `null` (route Thực hiện 503). */
+    cauGoEmailDangNhap: (env: Env, staffId: string) => D1PreparedStatement[];
     /** ADR-0126 đ8. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `hanGiuPhienNgay` của parties); thiếu (khung thử cũ) hoặc chưa đăng nhập → `null`. */
     hanGiuPhienNgay: (env: Env) => Promise<number | null>;
     /** ADR-0232 Đ4. Mã chạy thật (`src/index.ts`: van-chuyen); thiếu → false. `driverPartyId` = hồ sơ của người đang đăng nhập. */
@@ -989,9 +1030,15 @@ export function createApp(opts: AppOptions) {
       // Thiếu hàm tiêm (khung thử cố ý) → null: route chặn, không đoán (I25). Kiểm lúc GỌI, không lúc dựng app (typeof — JS không kiểm kiểu).
       mocToiThieu: () => (typeof opts.injected.mocToiThieu === "function" ? opts.injected.mocToiThieu(envH) : Promise.resolve(null)),
       chuaKichHoat: (staffId) => opts.injected.chuaKichHoat(envH, staffId),
+      // Thiếu hàm tiêm (app dựng bằng injected cũ) ⇒ false = «chưa kết luận» ⇒ cổng gộp chặn hồ sơ còn dấu (kiểm lúc GỌI, typeof — JS không kiểm kiểu).
+      hauKiemDaKetLuan: (partyId) => (typeof opts.injected.hauKiemDaKetLuan === "function" ? opts.injected.hauKiemDaKetLuan(envH, partyId) : Promise.resolve(false)),
       taiKhoanChuaKichHoat: () => opts.injected.taiKhoanChuaKichHoat(envH),
       loDuyetDangKy: (v) => opts.injected.loDuyetDangKy(envH, v),
+      loXoaTaiKhoanChoPhieu: (actor, staffId, v) => opts.injected.loXoaTaiKhoanChoPhieu(envH, actor, staffId, v),
+      loKhoiPhucTaiKhoanChoPhieu: (actorId, staffId, v) => opts.injected.loKhoiPhucTaiKhoanChoPhieu(envH, actorId, staffId, v),
+      taiKhoanCuaPhieuDaXoa: (staffId) => opts.injected.taiKhoanCuaPhieuDaXoa(envH, staffId),
       vungDon: () => (typeof opts.injected.vungDon === "function" ? opts.injected.vungDon(envH) : Promise.resolve([])),
+      diemDenPhiDon: () => (typeof opts.injected.diemDenPhiDon === "function" ? opts.injected.diemDenPhiDon(envH) : Promise.resolve([])),
       chinhSachGiaoDien: async () => {
         if (!who || typeof opts.injected.chinhSachGiaoDien !== "function") return [];
         try {
@@ -1029,6 +1076,7 @@ export function createApp(opts: AppOptions) {
         bo: (ids) => (typeof opts.injected.luotThuBo === "function" ? opts.injected.luotThuBo(envH, ids) : Promise.resolve()),
       },
       cauAnDanhPhien: (id, at, by) => (typeof opts.injected.cauAnDanhPhien === "function" ? opts.injected.cauAnDanhPhien(envH, id, at, by) : null),
+      cauGoEmailDangNhap: (id) => (typeof opts.injected.cauGoEmailDangNhap === "function" ? opts.injected.cauGoEmailDangNhap(envH, id) : null),
       hanGiuPhienNgay: () => (who && typeof opts.injected.hanGiuPhienNgay === "function" ? opts.injected.hanGiuPhienNgay(envH) : Promise.resolve(null)),
       taiXeLaiChang: (legId) =>
         who && who.partyId && typeof opts.injected.taiXeLaiChang === "function" ? opts.injected.taiXeLaiChang(envH, who.partyId, legId) : Promise.resolve(false),

@@ -185,9 +185,9 @@ test("Đ2 mục 2: chỉ đơn đã xác nhận; có QR bất kể công tắc A
   const r = await phieu(w, id, DT);
   assert.equal(r.status, 200, r.text);
   assert.equal(r.json.phieu.qr?.soTien, TONG - HOA_HONG, "tiền đại lý nộp, không phải tiền khách: có QR bất kể công tắc");
-  const le = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Lẻ", customerPhone: "0912345671", services: [svc("ZB1", inDays(3))] } });
-  assert.equal((await w.call("POST", `/api/orders/${le.json.order.id}/status`, { as: A, body: { status: "confirmed" } })).status, 200);
-  const k = await phieu(w, le.json.order.id, ACC);
+  // ADR-0250 (bản 3): đơn không phải đơn đại lý nay chỉ còn ở «đơn khách lẻ kiểu cũ» (đơn mới của người mua mới là đơn đối tác) — dựng bằng donKhachLeCu.
+  const le = await w.donKhachLeCu({ as: A, keToan: ACC, body: { customerName: "Khách Lẻ", customerPhone: "0912345671", services: [svc("ZB1", inDays(3))] } });
+  const k = await phieu(w, le, ACC);
   assert.deepEqual([k.status, k.json.error?.code], [409, "khong_phai_don_dai_ly"], k.text);
 });
 

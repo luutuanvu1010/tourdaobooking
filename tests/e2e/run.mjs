@@ -13,6 +13,7 @@ import { promisify } from "node:util";
 import { insertStaffSql } from "../../scripts/staff-lib.mjs";
 import { apMigrationNhanh } from "../../scripts/d1-tam.mjs";
 import { ACCOUNTS, TRO_LY_DAU, TRO_LY_KHOA, TURNSTILE_TEST, cauNgungTaiKhoanKieuCu } from "./lib.mjs";
+import { CAU_GIEO_CAP_NGUOI_MUA_MOI } from "../audit/gieo-cap-mua-moi.mjs";
 import { GHI_NHIEU_LAN } from "../../src/shared/lan-gui-no.ts";
 
 const execFileAsync = promisify(execFile);
@@ -104,7 +105,8 @@ async function dungD1(may) {
   // bài src/d1-tam.test.ts kiểm trong mỗi lượt kiểm (dựng cả hai cách, so schema + dữ liệu).
   await apMigrationNhanh(ROOT, may.persist, wrangler);
   const seed = join(may.persist, "seed.sql");
-  writeFileSync(seed, (await Promise.all(Object.values(ACCOUNTS).map((a) => insertStaffSql({ name: a.name, phone: a.phone, pin: a.pin, permissions: a.permissions })))).join("\n"));
+  // ADR-0250: cấp cho người mua mới (đơn thử mặc định có bên đặt «Khách lẻ» — tests/e2e/lib.mjs `orderInput`).
+  writeFileSync(seed, [...(await Promise.all(Object.values(ACCOUNTS).map((a) => insertStaffSql({ name: a.name, phone: a.phone, pin: a.pin, permissions: a.permissions })))), CAU_GIEO_CAP_NGUOI_MUA_MOI].join("\n"));
   await wrangler(["d1", "execute", "tourdao-sales-db", "--local", "--persist-to", may.persist, "--file", seed]);
   console.log(`D1 tạm${nhan(may.k)}: ${may.persist}`);
 }

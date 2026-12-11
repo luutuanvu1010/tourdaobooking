@@ -58,12 +58,14 @@ export const COT_TIEN_CHECK = {
 
 /** Cột số có tên giống tiền nhưng KHÔNG phải tiền đồng: `"<bảng>.<cột>": "<vì sao>"`. */
 export const KHONG_PHAI_TIEN = {
+  "dk_intro_content.discount_max_percent": "phần trăm chiết khấu quảng cáo 1–100 trên trang /dang-ky (ADR-0262), không phải số tiền",
   "ord_confirm_request.transfer_fee_missing": "cờ 0/1 «thiếu phí đưa đón»",
   "ord_service_terms.commission_rate_bp": "tỷ lệ hoa hồng, phần vạn",
   "ord_service_terms.cost_rate_bp": "tỷ lệ giá vốn, phần vạn",
   "order_item.fee_return_pax": "số khách lượt về",
   "orders.company_collects_snapshot": "cờ 0/1 «công ty thu hộ»",
   "orders.partner_cash_only": "cờ 0/1 «đối tác chỉ trả tiền mặt»",
+  "orders.booker_partner_snapshot": "cờ 0/1 «đơn đối tác» chụp lúc xác nhận (ADR-0250 Đ4, migration 0225)",
   "orders.transfer_fee_on_booker": "dấu 0/1 «phí đưa đón do bên đặt trả» (ADR-0251, migration 0224)",
   "prc_supply_term.cost_rate_bp": "tỷ lệ giá vốn, phần vạn",
   "tl_cai_dat.tran_thang_micro_usd": "trần chi phí trợ lý, phần triệu đô la",

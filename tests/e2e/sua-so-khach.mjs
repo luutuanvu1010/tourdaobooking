@@ -9,7 +9,7 @@
 // Phí đưa đón Đợt C, Task 5 (sổ vàng SV-PD-24): (8) CA 8 — đơn có lượt đón 50.000 đ/khách, Kế toán sửa 2 → 3 người lớn ⇒ phí tính lại theo đơn giá đã chụp (3 × 50.000) ở chi tiết
 // đơn và phải thu của billing; dòng phí và cột tiền đã lưu không đổi; dòng điều chỉnh gồm phí. Phí bật từ hôm nay rồi tắt ở `finally` (tests/e2e/lib-phi-don.mjs).
 import assert from "node:assert/strict";
-import { ACCOUNTS, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, orderInput, session, sqlRows, sql, vnDate } from "./lib.mjs";
+import { ACCOUNTS, call, catalogService, donKhachLeCu, ensureFakeCatalog, gieoTaiKhoanLai, orderInput, session, sqlRows, sql, vnDate } from "./lib.mjs";
 import { CAU_THIEU_NGUOI_LON } from "../../src/shared/nguoi-di-kem.ts";
 import { dungPhiDon, luotDon } from "./lib-phi-don.mjs";
 
@@ -25,12 +25,21 @@ const fld = await me(F);
 const P = (adult, child = 0) => ({ adult, child, senior: 0, infant: 0 });
 
 /** Lập đơn (Bán hàng A) `adult` người lớn (+ `child` trẻ em 50.000) ZE1 (100.000/người), giảm `discount`, HDV `fld` phụ trách; khách trả `daTra`; xác nhận. */
+// ADR-0250: giảm giá tự do (vượt hoa hồng, kể cả vượt tạm tính) và «Công ty thu – CK» chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ ⇒ đơn có giảm giá hoặc khách trả trước dựng bằng
+// `donKhachLeCu` (cùng thân; Kế toán chụp bù). Đơn không giảm giá, chưa trả: đơn mới qua route như cũ.
 async function donXacNhan({ adult, child = 0, discount = 0, daTra = 0, departDate = vnDate(7) }) {
-  const r = await call(A, "POST", "/api/orders", { ...orderInput({ services: [catalogService({ pax: child ? { adult, child } : { adult }, departDate })], discount }), handlerStaffId: fld.id });
-  assert.equal(r.status, 201, JSON.stringify(r.body));
-  const o = r.body.order;
-  const xn = await call(A, "POST", `/api/orders/${o.id}/status`, { status: "confirmed" });
-  assert.equal(xn.status, 200, JSON.stringify(xn.body));
+  const than = { services: [catalogService({ pax: child ? { adult, child } : { adult }, departDate })], discount };
+  let o;
+  if (discount > 0 || daTra > 0) {
+    const id = await donKhachLeCu(A, ACC, { ...than, handlerStaffId: fld.id });
+    o = (await call(A, "GET", `/api/orders/${id}`)).body.order;
+  } else {
+    const r = await call(A, "POST", "/api/orders", { ...orderInput(than), handlerStaffId: fld.id });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    o = r.body.order;
+    const xn = await call(A, "POST", `/api/orders/${o.id}/status`, { status: "confirmed" });
+    assert.equal(xn.status, 200, JSON.stringify(xn.body));
+  }
   // ADR-0135 Đ7: ghi thu SAU xác nhận (đơn nháp chưa ghi thu được).
   if (daTra > 0) assert.equal((await call(A, "POST", `/api/orders/${o.id}/payments`, { soTien: daTra, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty" })).status, 201, "khách trả trước");
   return { id: o.id, svc: o.services[0].id };

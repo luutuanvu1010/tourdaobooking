@@ -5,7 +5,7 @@
 // họ tên, ngày sinh, số giấy tờ (quyết định riêng của chủ nếu muốn lưu nháp phía máy chủ). Lịch sử lệnh ghi ở `dk_event`, KHÔNG vào `audit_log` (Đ12); không số, tên, liên hệ.
 // Công tắc «Nhận đăng ký mới» đóng KHÔNG chặn các route này: phiếu đã có vẫn vào lại, sửa, gửi lại, rút (Đ9).
 import { CAU_PHIEU, cauLyDoChoNguoiDangKy, nhanMucChoNguoiDangKy, nhanTrangThaiPhieu, type TrangThaiPhieuDangKy } from "../../shared/dang-ky-hien-thi.ts";
-import type { PhieuDangKyDto } from "../../shared/contracts.ts";
+import type { PhieuDangKyDto, TaiKhoanDaMoDto } from "../../shared/contracts.ts";
 import { error, json, readJson } from "../../shared/http.ts";
 import { chanNguoiKhongTaiKhoan } from "../../shared/maintenance.ts";
 import type { Ctx } from "../../shared/router.ts";
@@ -22,7 +22,10 @@ import {
   cauGoTepChoNeuTruocDoi, cheSo, danhMucGiayToChoDangKy, danhMucGiayToToChucChoDangKy, kiemNgaySinh, kiemThemGiayTo, maLoaiDoiTacDaXoa, tenLoaiVai, trangThaiTepChoTheoO, validateContact,
   validatePersonFullName, xoaKhoTepChoDaGo, type DanhMucGiayTo, type GiayToNhap,
 } from "../parties";
-import { cookiePhienDangKy, dkMoiKey, docPhienDangKy, taoPhienDangKy } from "./phien.ts";
+import { validateFreshPin } from "../staff";
+import { moNgaySauKhiGui } from "./mo-ngay.ts";
+import { cookieKetThucPhienDangKy, cookiePhienDangKy, dkMoiKey, docPhienDangKy, taoPhienDangKy } from "./phien.ts";
+import { cheEmail, cheSoDienThoai, quaHanPhienMoNgay } from "./rules.ts";
 import {
   banKhaiToChucTruoc, banKhaiTruoc, cauKeoDaiHanNhap, ganLoiMoiStatement, guiChotThangStatement, LOI_CHOT_GUI_THUA, chinhSachHienHanh, chinhSachRiengTuHienHanh, doiLoaiStatement, guiChenStatement, guiChenToChucStatement, guiTienStatement,
   dongOTepHieuLuc, phanToChucMo, phieuDeXem, rutStatement, suKienNguoiDangKyStatement,
@@ -56,6 +59,14 @@ async function vao({ request, env }: Ctx<"public">): Promise<Vao | Response> {
 async function tra(ctx: Ctx<"public">, v: Vao, dto: PhieuDangKyDto): Promise<Response> {
   const token = await taoPhienDangKy(ctx.env.SESSION_SECRET, v.phien.registrationId, v.phien.identityId, v.nowMs, v.phien.startMs);
   return json(dto, 200, { "set-cookie": cookiePhienDangKy(token, v.chinhSach.session_max_hours, new URL(ctx.request.url).protocol === "https:"), "cache-control": "no-store" });
+}
+
+/**
+ * «Đăng xuất» của phiên đăng ký (chủ dự án 10/12/2026): `POST /api/dang-ky/phien/thoat`. Chỉ trả Set-Cookie kết thúc `td_dang_ky`; KHÔNG đọc, không ghi bảng nào, không cần phiên còn hạn
+ * (cookie sai, hết hạn hay không có vẫn 200 — không lộ gì). Phiếu giữ nguyên: nhập lại mã email là vào lại. Token đã cấp không thu hồi phía máy chủ (phiên không lưu), tự hết theo hạn của chính sách.
+ */
+export function thoatPhienDangKy({ request }: Ctx<"public">): Response {
+  return json({ daThoat: true }, 200, { "set-cookie": cookieKetThucPhienDangKy(new URL(request.url).protocol === "https:"), "cache-control": "no-store" });
 }
 
 /** Phiếu đọc lại từ CSDL rồi dựng DTO — luôn dựng sau khi ghi, không dựng từ dữ liệu người gọi gửi lên. */
@@ -179,7 +190,7 @@ const co = (x: unknown): boolean => x !== undefined && x !== null && !(typeof x 
 const loi = (message: string): { ok: false; message: string } => ({ ok: false, message });
 
 /** Kiểm HÌNH THỨC bản khai ĐANG GỬI bằng luật thuần của tự khai (parties); giá trị khai là đề xuất, câu báo lỗi không nhắc lại giá trị. Trả bản khai chuẩn hoá và các dữ kiện để kiểm mục bắt buộc. */
-function kiemBanKhai(body: Record<string, unknown>, dm: DanhMucGiayTo, homNay: string): { ok: true; b: BanKhaiMoi; muc: Omit<DuLieuKiemMuc, "loaiHopLe" | "loaiToChucHopLe"> } | { ok: false; message: string } {
+export function kiemBanKhai(body: Record<string, unknown>, dm: DanhMucGiayTo, homNay: string): { ok: true; b: BanKhaiMoi; muc: Omit<DuLieuKiemMuc, "loaiHopLe" | "loaiToChucHopLe"> } | { ok: false; message: string } {
   if (typeof body.hoTen !== "string") return loi("Họ tên là bắt buộc.");
   const ten = validatePersonFullName(body.hoTen);
   if (!ten.ok) return ten;
@@ -272,9 +283,20 @@ export async function guiPhieu(ctx: Ctx<"public">): Promise<Response> {
   if (v.phieu.status === "CHO_XAC_MINH") return tra(ctx, v, await dtoPhieu(env.DB, registrationId, identityId));
   const chan = chanSua(v.phieu);
   if (chan) return chan;
-  const body = await readJson(ctx.request);
+  const than = await readJson(ctx.request);
+  // ADR-0257 Đ1.2 (d): mã PIN tách khỏi thân NGAY khi đọc — không qua kiểm bản khai, không vào bảng nào, không vào nhật ký, không vào log. Công tắc «Mở tài khoản ngay» tắt ⇒ PIN bị bỏ.
+  const pin = than?.pin === undefined || than.pin === null ? undefined : than.pin;
+  const body = than ? Object.fromEntries(Object.entries(than).filter(([k]) => k !== "pin")) : than;
   // Hình thức tập trường (kể cả trong `giayTo`) kiểm TRƯỚC các nhánh 409 về chính sách: trường lạ luôn là 400.
   if (!body || !truongDung(body)) return error(400, "invalid_input", "Yêu cầu không hợp lệ.");
+  // Công tắc bật VÀ thân có PIN: PIN sai dạng ⇒ 400 (lỗi của chính thân lệnh, như mọi ô khai); quá 30 phút từ mốc bắt đầu phiên (lúc nhập đúng mã email) ⇒ 401 `can_ma_moi`
+  // (Đ1.3 — lỗi của chính phiên người đó). Cả hai đứng TRƯỚC mọi tra trùng và TRƯỚC lô gửi (phiếu chưa đổi: xin mã mới rồi gửi lại thì mở được). Phán quyết Task 3, sổ thi công.
+  const xetMoNgay = v.chinhSach.auto_open === 1 && pin !== undefined;
+  if (xetMoNgay) {
+    const loiPin = validateFreshPin(pin);
+    if (loiPin) return error(400, "invalid_input", loiPin);
+    if (quaHanPhienMoNgay(v.phien.startMs, v.nowMs)) return error(401, "can_ma_moi", CAU_PHIEU.canMaMoi);
+  }
   const chinhSachRT = await chinhSachRiengTuHienHanh(env.DB);
   if (!chinhSachRT) return error(409, "no_privacy_policy", CAU_PHIEU.chuaChinhSach);
   if (typeof body.chinhSachPhienBan !== "number") return error(409, "consent_required", CAU_PHIEU.chuaDongY);
@@ -368,7 +390,19 @@ export async function guiPhieu(ctx: Ctx<"public">): Promise<Response> {
     // Hai lô đua nhau: lớp cuối là UNIQUE(registration_id, version) và trigger dk_submission_version — coi như lô này khớp 0 dòng, đọc lại. Câu chốt «lô đã thắng» (vòng sửa 1 m4) cũng vậy.
     if (!/dk_submission_version|dk_submission_org_version|UNIQUE constraint failed: dk_submission/.test(e instanceof Error ? e.message : "") && !LOI_CHOT_GUI_THUA.test(e instanceof Error ? e.message : "")) throw e;
   }
-  if (kq !== null && (kq[iTien]?.meta.changes ?? 0) === 1) return tra(ctx, v, await dtoPhieu(env.DB, registrationId, identityId));
+  if (kq !== null && (kq[iTien]?.meta.changes ?? 0) === 1) {
+    // ADR-0257 Đ1.1: lô gửi vừa thắng ⇒ lô mở của tác nhân (lô thứ hai, liền sau). Không mở (mọi lý do) ⇒ thân phiếu thường y như hôm nay.
+    const mo = xetMoNgay ? await moNgaySauKhiGui(env, ctx.loDuyetDangKy, { registrationId, identityId, pin: pin as string, startMs: v.phien.startMs }) : null;
+    if (mo) {
+      const dto: TaiKhoanDaMoDto = {
+        taiKhoanDaMo: true, maPhieu: registrationId, trangThai: "DA_DUYET", nhanTrangThai: nhanTrangThaiPhieu("DA_DUYET"),
+        dangNhap: { soDienThoai: cheSoDienThoai(mo.soDangNhap), email: cheEmail(mo.emailDangNhap) },
+      };
+      // Tài khoản đã kích hoạt ⇒ phiên đăng ký kết thúc như sau lô kích hoạt (ADR-0207 Đ7); người dùng sang màn Đăng nhập, không cấp td_session (bốn cửa cấp phiên giữ nguyên).
+      return json(dto, 200, { "set-cookie": cookieKetThucPhienDangKy(new URL(ctx.request.url).protocol === "https:"), "cache-control": "no-store" });
+    }
+    return tra(ctx, v, await dtoPhieu(env.DB, registrationId, identityId));
+  }
   // Khớp 0 dòng: lần gửi khác đã thắng (kết quả y như lần đầu), hoặc chính sách mới vừa đăng, hoặc phiếu đổi trạng thái.
   const nay = await phieuDeXem(env.DB, registrationId, identityId);
   if (nay && nay.status === "CHO_XAC_MINH" && nay.current_version > v.phieu.current_version) return tra(ctx, v, await dtoPhieu(env.DB, registrationId, identityId));

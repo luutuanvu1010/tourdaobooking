@@ -5,7 +5,9 @@
 // điều này. Kịch bản TỰ cài một trigger RAISE tạm trên D1 local tạm (không móc thử nghiệm nào trong mã chạy thật) cho câu THỨ BA của lô đổi người phụ
 // trách (`PUT /api/orders/:id/handler`: đóng dòng cũ → mở dòng mới → nhật ký), rồi kiểm KHÔNG câu nào được lưu, rồi gỡ trigger.
 import assert from "node:assert/strict";
-import { ACCOUNTS, call, catalogService, ensureFakeCatalog, orderInput, session, sql, sqlRows, vnDate } from "./lib.mjs";
+import { ACCOUNTS, call, catalogService, ensureFakeCatalog, orderInput, session, sql, sqlRows, vnDate, xacNhanKhachLeCu } from "./lib.mjs";
+// ADR-0250: «Công ty thu – CK» (Bán hàng / HDV khai, Kế toán thay lần thu sang CK) chỉ còn ở ĐƠN KHÁCH LẺ KIỂU CŨ — đơn đối tác chỉ thu hộ tiền mặt. Ba luồng tiền dưới lập nháp
+// qua route như cũ rồi xác nhận bằng `xacNhanKhachLeCu` (SQL + Kế toán chụp bù) thay cho /status: không vé, không chuyến, không khoản thu đặt cọc, không nhật ký `confirmed`.
 
 await ensureFakeCatalog();
 const A = await session(ACCOUNTS.salesA);
@@ -55,7 +57,7 @@ const fldB = await me(await session(ACCOUNTS.fieldB));
   const nhapThu = await call(A, "POST", `/api/orders/${o.id}/payments`, { soTien: 100000, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty" });
   assert.equal(nhapThu.status, 409, "đơn nháp: chưa ghi thu được");
   assert.equal(nhapThu.body.error.code, "order_draft_no_payment");
-  assert.equal((await call(A, "POST", `/api/orders/${o.id}/status`, { status: "confirmed" })).status, 200);
+  await xacNhanKhachLeCu(o.id, ACC);
   assert.equal((await call(A, "POST", `/api/orders/${o.id}/payments`, { soTien: 100000, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty" })).status, 201, "Bán hàng khai Công ty thu – CK");
 
   // Bán hàng không có nút Đã giao (ô order.handover = none); Quản trị không Hoàn thành được (order.complete = none).
@@ -137,7 +139,7 @@ const fldB = await me(await session(ACCOUNTS.fieldB));
   const r = await call(A, "POST", "/api/orders", { ...orderInput({ services: [catalogService({ pax: { adult: 1 }, departDate: vnDate(5) })] }), handlerStaffId: fld.id });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const o = r.body.order;
-  assert.equal((await call(A, "POST", `/api/orders/${o.id}/status`, { status: "confirmed" })).status, 200, "ADR-0135 Đ7: đơn phải xác nhận trước khi ghi thu");
+  await xacNhanKhachLeCu(o.id, ACC); // ADR-0135 Đ7: đơn phải xác nhận trước khi ghi thu
   assert.equal((await call(F, "POST", `/api/orders/${o.id}/payments`, { soTien: 100000, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty" })).status, 201, "HDV khai Công ty thu – CK");
   assert.equal((await call(F, "POST", `/api/orders/${o.id}/payments`, { soTien: 50000, hinhThuc: "CASH", nguoiThu: "toi" })).status, 201, "HDV thu tiền mặt");
   const ck = (await sqlRows(`SELECT id FROM bil_payment_receipt WHERE order_id = '${o.id}' AND collector_role_code = 'COMPANY'`))[0].id;
@@ -164,7 +166,7 @@ const fldB = await me(await session(ACCOUNTS.fieldB));
   const r = await call(A, "POST", "/api/orders", { ...orderInput({ services: [catalogService({ pax: { adult: 2 }, departDate: vnDate(0) })] }), handlerStaffId: fld.id });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const o = r.body.order;
-  assert.equal((await call(A, "POST", `/api/orders/${o.id}/status`, { status: "confirmed" })).status, 200);
+  await xacNhanKhachLeCu(o.id, ACC);
   const tong = o.total;
   assert.equal((await call(F, "POST", `/api/orders/${o.id}/payments`, { soTien: tong, hinhThuc: "CASH", nguoiThu: "toi" })).status, 201, "HDV ghi nhầm: thật ra khách chuyển khoản cho công ty");
   assert.equal((await call(F, "POST", `/api/orders/${o.id}/delivered`, {})).status, 200);

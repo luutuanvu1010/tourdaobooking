@@ -12,10 +12,10 @@ import {
 const ai = (id: string, ...permissions: PermissionCode[]) => ({ id, permissions });
 const hs = (v: { ganTaiKhoan?: boolean; congTyChu?: boolean; daGop?: boolean } = {}) => ({ ganTaiKhoan: v.ganTaiKhoan ?? false, congTyChu: v.congTyChu ?? false, daGop: v.daGop ?? false });
 
-test("mười một loại theo thứ tự trang (Đơn hàng, Hồ sơ, Tài khoản; Phần 3: Dịch vụ, Vai người dùng, Cấp độ đại lý, Mức hoa hồng; ADR-0247: Xe, Giấy tờ xe, Giấy tờ của hồ sơ, Địa điểm); nhãn tiếng Việt, không mã thô", () => {
-  assert.deepEqual([...LOAI_DA_XOA], ["don", "ho_so", "tai_khoan", "dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_ho_so", "dia_diem"]);
+test("mười hai loại theo thứ tự trang (ADR-0264 Đ2: Phiếu đăng ký cuối; Đơn hàng, Hồ sơ, Tài khoản; Phần 3: Dịch vụ, Vai người dùng, Cấp độ đại lý, Mức hoa hồng; ADR-0247: Xe, Giấy tờ xe, Giấy tờ của hồ sơ, Địa điểm); nhãn tiếng Việt, không mã thô", () => {
+  assert.deepEqual([...LOAI_DA_XOA], ["don", "ho_so", "tai_khoan", "dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_ho_so", "dia_diem", "phieu_dang_ky"]);
   assert.deepEqual(LOAI_DA_XOA.map((l) => NHAN_LOAI_DA_XOA[l]),
-    ["Đơn hàng", "Hồ sơ", "Tài khoản", "Dịch vụ", "Vai người dùng", "Cấp độ đại lý", "Mức hoa hồng", "Xe", "Giấy tờ xe", "Giấy tờ của hồ sơ", "Địa điểm"]);
+    ["Đơn hàng", "Hồ sơ", "Tài khoản", "Dịch vụ", "Vai người dùng", "Cấp độ đại lý", "Mức hoa hồng", "Xe", "Giấy tờ xe", "Giấy tờ của hồ sơ", "Địa điểm", "Phiếu đăng ký"]);
 });
 
 test("nút lọc: «Tất cả» đứng đầu, rồi từng loại; số đếm chỉ hiện khi đã biết (null / thiếu = chưa tải xong)", () => {
@@ -32,10 +32,11 @@ test("nút lọc: «Tất cả» đứng đầu, rồi từng loại; số đế
     { khoa: "giay_to_xe", nhan: "Giấy tờ xe" },
     { khoa: "giay_to_ho_so", nhan: "Giấy tờ của hồ sơ" },
     { khoa: "dia_diem", nhan: "Địa điểm" },
+    { khoa: "phieu_dang_ky", nhan: "Phiếu đăng ký" },
   ]);
   assert.deepEqual(nutLocDaXoa({ don: 3, ho_so: 0, tai_khoan: null }).slice(0, 8).map((n) => n.nhan), ["Tất cả", "Đơn hàng (3)", "Hồ sơ (0)", "Tài khoản", "Dịch vụ", "Vai người dùng", "Cấp độ đại lý", "Mức hoa hồng"]);
   assert.deepEqual(nutLocDaXoa({ dich_vu: 2, loai_doi_tac: 1, cap: 0, muc: null }).slice(4, 8).map((n) => n.nhan), ["Dịch vụ (2)", "Vai người dùng (1)", "Cấp độ đại lý (0)", "Mức hoa hồng"]);
-  assert.deepEqual(nutLocDaXoa({ xe: 1, giay_to_xe: 0, giay_to_ho_so: 4, dia_diem: null }).slice(8).map((n) => n.nhan), ["Xe (1)", "Giấy tờ xe (0)", "Giấy tờ của hồ sơ (4)", "Địa điểm"]);
+  assert.deepEqual(nutLocDaXoa({ xe: 1, giay_to_xe: 0, giay_to_ho_so: 4, dia_diem: null, phieu_dang_ky: 2 }).slice(8).map((n) => n.nhan), ["Xe (1)", "Giấy tờ xe (0)", "Giấy tờ của hồ sơ (4)", "Địa điểm", "Phiếu đăng ký (2)"]);
 });
 
 test("khối hiện theo lọc: «Tất cả» hiện mọi khối; chọn một loại chỉ hiện đúng khối đó", () => {

@@ -1,14 +1,27 @@
 import type { LyDoKhongApCap } from "./cap-se-ap-hien-thi.ts";
+import type { MaTacNhan } from "./permissions.ts";
 
-// Kiểu dữ liệu của LÔ DUYỆT phiếu đăng ký (ADR-0207 Đ5; đợt 1 Task 8). Chỉ kiểu, không I/O.
+// Kiểu dữ liệu của LÔ DUYỆT phiếu đăng ký (ADR-0207 Đ5; đợt 1 Task 8). Chỉ kiểu và hai hàm thuần, không I/O.
 // `dang-ky` đọc phiếu, kiểm trước rồi dựng `LoDuyetDangKyVao`; gốc lắp ráp (src/index.ts) ghép câu chưa chạy của dang-ky, parties, staff (và pricing ở Task 11) theo ĐÚNG thứ tự Đ5,
 // tiêm cho route qua `ctx.loDuyetDangKy` (ADR-0206 Đ2, ADR-0209 Đ6 — dang-ky không import pricing). Mọi giá trị đã đọc TRƯỚC lô từ bản khai bất biến; mọi mã dòng sinh sẵn.
+
+/**
+ * NGƯỜI LÀM của một lệnh trên phiếu đăng ký (ADR-0257 Task 2): tài khoản (người trong công ty, hoặc chính tài khoản mới ở lô kích hoạt) HOẶC tác nhân tự động (ADR-0186). Cột người làm
+ * dạng chữ (`verified_by`, `decided_by`, `created_by`…) ghi `maNguoiLam`; nhật ký ghi `nhatKyNguoiLam` — tác nhân: `staff_id` rỗng, `agent_code` mang mã (ADR-0186 Đ4). Không tài khoản giả.
+ */
+export type NguoiLamPhieu = { readonly loai: "TAI_KHOAN"; readonly id: string } | { readonly loai: "TAC_NHAN"; readonly ma: MaTacNhan };
+/** Chữ ghi vào cột người làm (không khoá ngoại): id tài khoản hoặc mã tác nhân. */
+export const maNguoiLam = (n: NguoiLamPhieu): string => (n.loai === "TAI_KHOAN" ? n.id : n.ma);
+/** Dấu người làm của dòng nhật ký: đúng MỘT trong hai (khuôn `nguoiLam` của audit). */
+export const nhatKyNguoiLam = (n: NguoiLamPhieu): { staffId: string | null; agentCode: MaTacNhan | null } =>
+  n.loai === "TAI_KHOAN" ? { staffId: n.id, agentCode: null } : { staffId: null, agentCode: n.ma };
 
 export interface LoDuyetDangKyVao {
   registrationId: string;
   /** Phiên bản bản khai người duyệt duyệt (câu chốt so với `current_version`). */
   version: number;
-  approverId: string;
+  /** Người duyệt: tài khoản (đường hôm nay) hoặc tác nhân (ADR-0257 Đ2). */
+  nguoiDuyet: NguoiLamPhieu;
   /** ISO UTC của lần bấm; `today` = ngày giờ Việt Nam. */
   at: string;
   today: string;
@@ -40,6 +53,8 @@ export interface LoDuyetDangKyVao {
   referrerPartyId: string | null;
   /** Hạn đặt PIN (ISO UTC) = lúc duyệt + `dk_policy.activation_days`. */
   deadlineAt: string;
+  /** Email đăng nhập (ADR-0257 Đ6.1): CHỈ lô mở của tác nhân truyền (email đã chứng minh của danh tính, chữ thường) — ghi ngay ở câu tạo tài khoản, trước câu phiếu ĐÃ DUYỆT. Vắng = không. */
+  loginEmail?: string;
   /** Phần tổ chức của bản khai (ADR-0212 Đ6; đợt 2 Task 7). Vắng = phiếu không có phần tổ chức. */
   toChuc?: LoDuyetToChucVao;
   /**
