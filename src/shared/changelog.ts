@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0258 (chủ duyệt 11/12/2026 «1-a, 2-a, duyệt ADR-0258»): đơn đối tác chưa có nơi đón vẫn xác nhận; vai nội bộ điền sau; Điều phối xe giữ lượt chưa có nơi đón; công tắc miễn
+    // nơi đón cả chiều về. KHÔNG migration ⇒ triển khai chỉ mã. Số 3.95 TẠM (sau 3.94) — phiên điều phối chỉnh số và ngày khi xếp lượt nhập.
+    version: "3.95",
+    date: "2026-12-11",
+    items: [
+      { kind: "doi", text: "Đơn đối tác gửi lúc công tắc «Đối tác không nhập nơi đón» bật nay được xác nhận ngay dù chưa có nơi đón; văn phòng điền nơi đón sau bằng «Sửa đưa đón»." },
+      { kind: "doi", text: "Bảng «Xác nhận đơn»: ô «Nơi đón» không còn bắt buộc khi bấm «Còn vé, xác nhận đơn»." },
+      { kind: "sua", text: "Dịch vụ cài hai chiều: đối tác không còn bị đòi nơi đón ở chiều về; form hiện gọn hai dòng «Chiều đi», «Chiều về»." },
+      { kind: "moi", text: "Điều phối xe chưa xếp được lượt «Chưa có nơi đón» lên xe và ghi lý do «Lượt đưa đón chưa có nơi đón» cho tới khi văn phòng điền nơi đón." },
+    ],
+  },
+  {
     // ADR-0264 (chủ duyệt 10/12 «Duyệt ADR-0264 (ba quyết định A, B, C); cho phép xây trên HC-5.19, có ghi lý do») + nút «Đăng xuất» khỏi phiếu đăng ký (chủ yêu cầu 10/12; đặc tả
     // 2026-12-10-thoat-phien-va-sua-xoa-phieu-dang-ky). CÓ MIGRATION 0234 (bảng chỉ-thêm dk_registration_trash, view, trigger — không sửa dòng có sẵn) ⇒ cần triển khai, có bước áp thay đổi
     // dữ liệu. Công tắc «Quyền xoá» của vai Nhân sự gieo TẮT. Số 3.94 do phiên điều phối xếp (sau 3.93). Tên nút chờ chủ chọn: «Sửa», «Lưu bản sửa», mục «Phiếu đăng ký»; nút thoát chủ chọn «Thoát phiếu này» (10/12).

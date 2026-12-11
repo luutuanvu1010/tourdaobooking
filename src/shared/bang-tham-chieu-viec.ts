@@ -965,9 +965,9 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nhom: "Cài đặt vận hành",
     manHinh: "Thiết lập › Cài đặt lập đơn › khối «Đối tác không nhập nơi đón»",
     ten: "Bật đối tác không nhập nơi đón · Tắt đối tác không nhập nơi đón",
-    thatSuLam: "Đổi công tắc chung. Khi bật, form Tạo đơn của mọi tài khoản giữ quyền Đối tác chỉ còn hai nút «Đón», «Không đón» và ô ghi chú đưa đón: đối tác không điền nơi đón. Văn phòng điền nơi đón ở bảng «Xác nhận đơn» lúc bấm «Còn vé, xác nhận đơn»; đơn còn lượt chưa có nơi đón thì không xác nhận được. Đơn của Bán hàng không đổi. Mặc định đang tắt.",
+    thatSuLam: "Đổi công tắc chung. Khi bật, form Tạo đơn của mọi tài khoản giữ quyền Đối tác không bắt điền nơi đón ở lượt nào, kể cả chiều về: dịch vụ một chiều chỉ còn hai nút «Đón», «Không đón» và ô ghi chú đưa đón; dịch vụ hai chiều hiện gọn hai dòng lượt. Đơn vẫn gửi và xác nhận được (ADR-0258); vai nội bộ điền nơi đón sau, lúc bấm «Còn vé, xác nhận đơn» hoặc bằng «Sửa đưa đón» khi đơn đã xác nhận; Điều phối xe chưa xếp lượt chưa có nơi đón lên xe. Đơn của Bán hàng không đổi. Mặc định đang tắt.",
     hoiLai: "không",
-    hoanTac: "được: bấm Tắt đối tác không nhập nơi đón (đơn đã gửi lúc bật vẫn phải có nơi đón mới xác nhận được)",
+    hoanTac: "được: bấm Tắt đối tác không nhập nơi đón (lượt đã gửi lúc bật vẫn chờ vai nội bộ điền nơi đón)",
     duongLenh: ["/api/cai-dat/noi-don-doi-tac"],
     maNhatKy: ["pickup_place_policy_changed"],
     noiDat: [
