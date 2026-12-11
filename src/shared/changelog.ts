@@ -22,6 +22,9 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-11",
     items: [
       { kind: "sua", text: "Đơn hàng trên máy tính: tên điểm đến xuống dòng dưới ngày giờ, nhãn nợ đối tác nằm trên số tiền; chữ không còn đè lên tên khách và nhãn trạng thái." },
+    ],
+  },
+  {
     // Chủ dự án 11/12/2026: «rà soát lại trợ lý Mai…», «thêm những bộ lọc cần thiết để người dùng dễ dàng lọc và tìm dữ liệu», rồi «Duyệt, làm 1b trước», «Làm đợt 2»
     // (đặc tả docs/superpowers/specs/2026-12-11-bo-loc-cac-man-danh-sach.md). Máy chủ chỉ đổi GET /api/audit (thêm ba điều kiện thu hẹp). KHÔNG migration ⇒ triển khai chỉ mã.
     // Số 3.99 TẠM — chỉnh số và ngày nếu bản khác nhập trước.
