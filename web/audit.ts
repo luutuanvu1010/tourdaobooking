@@ -80,10 +80,24 @@ function cardGroups(entries: readonly AuditRecord[]): HTMLElement[] {
   return out;
 }
 
+function boDanhSach(): void {
+  replaceChildren(listEl);
+  replaceChildren(listCardsEl);
+  offset = 0;
+  moreBtn.hidden = true;
+  emptyEl.hidden = true;
+}
+
 async function load(reset: boolean): Promise<void> {
   const seq = ++loadSeq;
   if (reset) offset = 0;
   showError(errorEl, null);
+  // Khoảng ngày ngược: nói rõ cách sửa ngay ở trình duyệt và bỏ danh sách cũ (nó không phải kết quả của bộ lọc đang chọn). Máy chủ vẫn tự kiểm lại (400).
+  if (tuInput.value && denInput.value && tuInput.value > denInput.value) {
+    boDanhSach();
+    showError(errorEl, "«Từ ngày» đang sau «Đến ngày». Chọn lại để «Từ ngày» không sau «Đến ngày».");
+    return;
+  }
   const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
   if (qInput.value.trim()) params.set("q", qInput.value.trim());
   if (actionSel.value) params.set("action", actionSel.value);
@@ -107,7 +121,9 @@ async function load(reset: boolean): Promise<void> {
     moreBtn.hidden = !hasMore;
     emptyEl.hidden = offset > 0;
   } catch (err) {
-    if (seq === loadSeq) showError(errorEl, err instanceof ApiError ? err.message : "Không tải được nhật ký.");
+    if (seq !== loadSeq) return;
+    if (reset) boDanhSach(); // lọc lại mà lỗi: danh sách cũ không còn đúng với bộ lọc, nút «Tải thêm» cũ sẽ gọi lại đúng lỗi đó
+    showError(errorEl, err instanceof ApiError ? err.message : "Không tải được nhật ký.");
   }
 }
 

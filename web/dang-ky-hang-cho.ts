@@ -82,11 +82,13 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
   const dsHauKiem = h("div", { class: "ds-dong", id: "dk-hk-ds" });
   // Ô tìm (bộ lọc bản 2, 11/12/2026): lọc trên các dòng ĐÃ TẢI của cả hai danh sách theo chữ đang hiện trên dòng (mã phiếu, vai trò, trạng thái; tên hồ sơ chỉ có ở dòng của người
   // giữ party.view). KHÔNG tìm ở máy chủ theo tên / số điện thoại: hàng chờ cố ý không trả tên, liên hệ (ADR-0219), tìm ở máy chủ sẽ thành lối dò dữ liệu cá nhân.
-  const oTimPhieu = oTim("Tìm (mã phiếu, vai trò, trạng thái)", "dk-hc-tim");
-  const khongKhop = h("p", { class: "rong", id: "dk-hc-khong-khop", hidden: true }, "Không có phiếu nào khớp.");
+  const oTimPhieu = oTim("Tìm (mã phiếu, tên, vai trò, trạng thái)", "dk-hc-tim");
+  const khongKhop = h("p", { class: "muted", id: "dk-hc-khong-khop", hidden: true }, "Không có phiếu nào khớp ở cả hai danh sách.");
   const locPhieu = (): void => {
     const khop = locDong(danhSach, ":scope > .dong", oTimPhieu.value) + locDong(dsHauKiem, ":scope > .dong", oTimPhieu.value);
-    khongKhop.hidden = oTimPhieu.value.trim() === "" || khop > 0;
+    const coDong = danhSach.querySelector(":scope > .dong") !== null || dsHauKiem.querySelector(":scope > .dong") !== null;
+    oTimPhieu.hidden = !coDong; // chưa có phiếu nào thì không có gì để tìm
+    khongKhop.hidden = !coDong || oTimPhieu.value.trim() === "" || khop > 0;
   };
   oTimPhieu.addEventListener("input", locPhieu);
   const chiTietHk = h("div", { class: "muc-con", id: "dk-hk-chi-tiet", hidden: true });
@@ -122,6 +124,7 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
     } catch (e) {
       if (mine !== luot) return;
       replaceChildren(danhSach);
+      locPhieu();
       hienLoi(cauLoi(e));
     }
   }
