@@ -20,6 +20,7 @@ import {
 } from "../../shared/chang-dua-don";
 import { soNguoiChang, tongKhach } from "../../shared/so-nguoi-chang";
 import { laLyDoThayChang, type LyDoThayChang } from "../../shared/thay-chang";
+import { CHUA_CO_NOI_DON, laNoiDonTam } from "../../shared/noi-don-tam";
 import {
   activeLocations, diemDenTheoDichVu, dichVuTatDuaDon, hoSoLaDoiTac, legById, passengerRowsByOrders, servicePaxByIds, servicePaxByOrder, type LegFields, type OPhuGhi, type PassengerRow,
 } from "./chang-hanh-khach-repo";
@@ -159,6 +160,8 @@ const moTaVao = (
   ({
     direction: l.direction, pickupDate: l.pickupDate, pickupTime: l.pickupTime, ...noiCua(l, names), soHieu: l.flightCode ?? null, soNguoiVe: l.paxOverride ?? null,
     xeRieng: l.exclusiveVehicle ?? false, choToiThieu: l.minVehicleSeats ?? null,
+    // ADR-0258 Đ3: nhật ký là chữ người dùng đọc (Lịch sử đơn) — lượt mang chữ tạm ghi «Chưa có nơi đón», không lộ chữ tạm. CHỈ ở câu mô tả: `noiCua` giữ chữ thô cho ghi kép (`dauSau`).
+    ...(laNoiDonTam(l) ? { noiDon: CHUA_CO_NOI_DON } : {}),
   });
 
 /** Số khách HIỆU LỰC của một dịch vụ (L-R1 — ADR-0054 D10.3): `effectivePax` (một nguồn với `soKhachHieuLuc`, bài học Đợt E). */

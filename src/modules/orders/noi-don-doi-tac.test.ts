@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { A, B, LAI, LOC, PARTNER, SUP, datCo, inDays, lap, leg, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
+import { A, ADM, B, LAI, LOC, PARTNER, SUP, datCo, inDays, lap, leg, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
 import { NOI_DON_CHUA_GHI } from "../../shared/chang-dua-don.ts";
 
 const NGAY = () => inDays(3);
@@ -105,6 +105,21 @@ test("(B1) Còn vé KHÔNG kèm noiDon ⇒ 200 confirmed; lượt giữ chữ t�
     assert.deepEqual(cotCu(w, id), [null], "cột cũ không mang chữ tạm");
     assert.doesNotMatch(w.q("SELECT detail FROM audit_log WHERE order_id = ? AND action = 'confirmed'", id)[0].detail, /ghi nơi đón/);
   }
+});
+
+test("(B1b) ADR-0258 Đ3: sau xác nhận, Quản trị điền nơi đón bằng «Sửa đưa đón» ⇒ 200, lượt có nơi thật; nhật ký ghi «nơi đón Chưa có nơi đón → …», KHÔNG lộ chữ tạm; Đối tác không tự sửa được (403)", async () => {
+  const w = setup();
+  const { id, legId } = await donCho(w);
+  assert.equal((await qd(w, id, B, { gioDon: [{ legId, pickupTime: "09:00" }] })).status, 200);
+  const leg = (await w.call("GET", `/api/orders/${id}`, { as: ADM })).json.order.services[0].legs[0];
+  const than = { expectedUpdatedAt: leg.updatedAt, leg: { direction: "OUT", pickupDate: NGAY(), pickupTime: "09:00", pickupLocationId: null, pickupPlace: "Khách sạn Điền Sau", dropoffLocationId: leg.dropoffLocationId, dropoffPlace: leg.dropoffLocationId ? "" : (leg.dropoffPlace ?? "") } };
+  assert.equal((await w.call("PUT", `/api/orders/${id}/legs/${legId}`, { as: PARTNER, body: than })).status, 403, "Đối tác không có ô sửa đưa đón sau xác nhận");
+  const r = await w.call("PUT", `/api/orders/${id}/legs/${legId}`, { as: ADM, body: than });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(changCua(w, id)[0].place, "Khách sạn Điền Sau");
+  const nk = w.q("SELECT detail FROM audit_log WHERE order_id = ? AND detail LIKE '%nơi đón%'", id).map((x: any) => x.detail as string);
+  assert.ok(nk.some((d) => d.includes("nơi đón Chưa có nơi đón → Khách sạn Điền Sau")), JSON.stringify(nk));
+  assert.ok(!nk.some((d) => d.includes(NOI_DON_CHUA_GHI)), `nhật ký lộ chữ tạm: ${JSON.stringify(nk)}`);
 });
 
 test("(B2) công tắc bị TẮT sau lúc đối tác gửi ⇒ Còn vé không nơi đón vẫn 200 (xác nhận không đọc công tắc)", async () => {
