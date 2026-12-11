@@ -18,8 +18,8 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // ADR-0258 (chủ duyệt 11/12/2026 «1-a, 2-a, duyệt ADR-0258»): đơn đối tác chưa có nơi đón vẫn xác nhận; vai nội bộ điền sau; Điều phối xe giữ lượt chưa có nơi đón; công tắc miễn
-    // nơi đón cả chiều về. KHÔNG migration ⇒ triển khai chỉ mã. Số 3.95 TẠM (sau 3.94) — phiên điều phối chỉnh số và ngày khi xếp lượt nhập.
-    version: "3.95",
+    // nơi đón cả chiều về. KHÔNG migration ⇒ triển khai chỉ mã. Số 3.96 TẠM (phiên điều phối 11/12: nhập sau Quên mã PIN 3.95) — chỉnh số và ngày khi xếp lượt nhập.
+    version: "3.96",
     date: "2026-12-11",
     items: [
       { kind: "doi", text: "Đơn đối tác gửi lúc công tắc «Đối tác không nhập nơi đón» bật không còn phải chờ văn phòng vì chưa có nơi đón; văn phòng điền nơi đón sau bằng «Sửa đưa đón»." },
