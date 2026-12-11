@@ -43,7 +43,7 @@ test("danh sách đơn: ô «Điểm đến» ở tệp PHỤ ngoài gói trang 
   const s = ma("web/orders.ts");
   assert.match(s, /addEventListener\("dd-loc"/);
   assert.match(s, /diemDen: null \}/, "không lấy điểm đến từ bộ lọc nhớ riêng");
-  assert.match(s, /if \(hienDD\) el\.querySelector\("\.order-row-when"\)\?\.append\(` · \$\{o\.diemDen\.ten\}`\)/);
+  assert.match(s, /if \(hienDD\) el\.querySelector\("\.order-row-when"\)\?\.append\(h\("i", null, o\.diemDen\.ten\)\)/);
   assert.match(s, /loc = \{ \.\.\.moi, diemDen: loc\.diemDen \}/);
   assert.match(s, /"\/api\/catalog\/for-order\?diemDen=tat-ca"/);
   assert.doesNotMatch(s, /o-diem-den|diem-den-tai/, "gói trang Đơn hàng không kéo ô dùng chung (trần dung lượng)");

@@ -4525,18 +4525,30 @@ body[data-khung-goc] .bang-them { justify-self: stretch; width: 100%; min-height
 /* Thẻ đơn trong bảng lưới (lô 2 thí điểm màn Đơn hàng, 05/12/2026): dạng thẻ thì «Còn thu» dạt phải hàng điện thoại · số khách (DH-2). Hàng «ngày đi · giờ đón ·
    dịch vụ» là chữ phụ ở dạng thẻ; thành dòng bảng thì ngày giữ cỡ và màu của dòng như trước, dịch vụ (cột riêng hay dòng phụ) là chữ phụ như số điện thoại (DH-1). */
 body[data-khung-goc] .order-card-line2 > .order-row-remaining { margin-left: auto; }
+body[data-khung-goc] .order-row-when > i { font-style: normal; } /* tên điểm đến sau ngày giờ (web/orders.ts) */
+body[data-khung-goc] .order-row-when > i::before { content: " · "; }
 @container trang (min-width: 800px) {
   body[data-khung-goc] .bang-luoi .order-row-sub { font-size: inherit; color: inherit; }
   body[data-khung-goc] .bang-luoi [data-o="dv"] { font-size: var(--fs-label); color: var(--c-text-muted); }
   /* Chữ không tràn khỏi cột (lỗi đè chữ 11/12/2026): mọi ô co theo cột của nó và được xuống dòng; riêng con số tiền giữ liền một dòng. Ô ngày: tên điểm đến xuống
-     dòng dưới ngày giờ. Ô tiền có nhãn (nợ đối tác): nhãn một dòng, số tiền dòng dưới. Ô trải hai hàng canh theo dòng chữ đầu, ngang tên khách. */
-  body[data-khung-goc] .bang-luoi .bang-hang { grid-template-rows: auto 1fr; align-items: baseline; } /* hàng số điện thoại nhận phần cao dư của ô nhiều dòng: số điện thoại luôn sát dưới tên khách */
+     dòng dưới ngày giờ. Ô tiền có nhãn (nợ đối tác): nhãn trên, số tiền dòng dưới. Ô nhiều dòng không được đẩy số điện thoại rời tên khách: ngày, số khách, trạng thái
+     trải thêm hàng số điện thoại; ô tiền trải ba hàng (khuôn vừa: dịch vụ nhường cột tiền; khuôn rộng: «Đón tại» nhường cột tiền); hàng số điện thoại nhận phần cao dư.
+     Mọi ô canh theo dòng chữ đầu, ngang tên khách. */
+  body[data-khung-goc] .bang-luoi .bang-hang { grid-template-rows: auto 1fr; align-items: baseline; }
+  body[data-khung-goc] .bang-luoi [data-o] { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  body[data-khung-goc] .bang-luoi :is([data-o="ngay"], [data-o="khach"], [data-o="tt"]) { grid-row-end: span 2; }
+  body[data-khung-goc] .bang-luoi [data-o="tien"] { grid-row-end: span 3; }
+  body[data-khung-goc] .bang-luoi [data-o="dv"] { grid-column-end: span 2; }
   body[data-khung-goc] .bang-luoi :is(.order-row-pax, .huy-hieu) { align-items: baseline; } /* canh theo dòng chữ, không theo đáy hình */
   body[data-khung-goc] .bang-luoi :is(.order-row-pax, .huy-hieu) > svg { align-self: center; }
-  body[data-khung-goc] .bang-luoi [data-o] { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-  body[data-khung-goc] .bang-luoi .order-row-dd { display: block; font-size: var(--fs-label); font-weight: var(--fw-regular); color: var(--c-text-muted); }
-  body[data-khung-goc] .bang-luoi .order-row-remaining > span:not([data-an-bang]) { display: block; font-size: var(--fs-label); color: var(--c-text-muted); }
+  body[data-khung-goc] .bang-luoi .order-row-when > i { display: block; font-size: var(--fs-label); font-weight: var(--fw-regular); color: var(--c-text-muted); }
+  body[data-khung-goc] .bang-luoi .order-row-when > i::before { content: none; }
+  body[data-khung-goc] .bang-luoi .order-row-remaining > span:not([data-an-bang]) { display: block; font-size: var(--fs-label); color: var(--c-text-muted); text-wrap: balance; }
   body[data-khung-goc] .bang-luoi .order-row-remaining > b { white-space: nowrap; }
+}
+@container trang (min-width: 1040px) {
+  body[data-khung-goc] .bang-luoi [data-o="dv"] { grid-column-end: dv; grid-row-end: span 2; }
+  body[data-khung-goc] .bang-luoi [data-o="dia"] { grid-column-end: span 3; }
 }
 /* Nút xổ ▾ của thẻ đơn (DH-8): giữ nút xổ ở mọi khổ (nó chỉ mở phần chi tiết để đọc, không phải menu việc nên không đổi thành «⋯»), đổi dáng thành ô vuông viền
    mảnh như ô cuối dòng của bản vẽ. Vùng bấm vẫn bằng nút thường (--kg-cao-nut, 44 — bài src/khung-web.test.ts tính cột bảng theo bề rộng này), ô vẽ nhỏ hơn bên trong. */

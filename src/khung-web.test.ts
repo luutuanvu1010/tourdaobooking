@@ -178,17 +178,13 @@ test("bảng Đơn hàng: mỗi hàng vùng đủ số cột; vùng của mọi 
 
 // Lỗi đè chữ 11/12/2026: ô ngày (thêm tên điểm đến) và ô tiền (nhãn nợ đối tác) cấm xuống dòng trong cột 128 nên chữ tràn sang tên khách và nhãn trạng thái.
 // Luật: trong bảng thẳng cột, mọi ô co theo cột và được xuống dòng; tên điểm đến là ô con riêng; ô bên cạnh trải cả hàng số điện thoại.
-test("bảng Đơn hàng: ô không tràn khỏi cột — được xuống dòng, điểm đến là ô con riêng, ô bên cạnh trải hàng số điện thoại", async () => {
-  const { BANG_DON } = await import("./shared/bang-don.ts");
+test("bảng Đơn hàng: ô không tràn khỏi cột — được xuống dòng, điểm đến là ô con riêng, ô bên cạnh trải hàng số điện thoại", () => {
   assert.match(css, /body\[data-khung-goc\] \.bang-luoi \[data-o\] \{ min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; \}/);
   assert.match(css, /body\[data-khung-goc\] \.bang-luoi \.bang-hang \{ grid-template-rows: auto 1fr; align-items: baseline; \}/);
+  assert.match(css, /body\[data-khung-goc\] \.bang-luoi :is\(\[data-o="ngay"\], \[data-o="khach"\], \[data-o="tt"\]\) \{ grid-row-end: span 2; \}/);
+  assert.match(css, /body\[data-khung-goc\] \.bang-luoi \.order-row-when > i \{ display: block;/);
   const trang = readFileSync(new URL("../web/orders.ts", import.meta.url), "utf8");
-  assert.match(trang, /class: "order-row-dd"/);
-  assert.doesNotMatch(trang, /append\(` · \$\{o\.diemDen\.ten\}`\)/, "tên điểm đến không nối liền vào chữ ngày giờ");
-  for (const k of [BANG_DON.vua, BANG_DON.rong]) {
-    const hangSdt = k.vung[1]!.trim().split(/\s+/);
-    for (const v of ["ngay", "khach", "tien", "tt"]) assert.ok(hangSdt.includes(v), `ô «${v}» phải trải cả hàng số điện thoại`);
-  }
+  assert.match(trang, /\.order-row-when"\)\?\.append\(h\("i", null, o\.diemDen\.ten\)\)/, "tên điểm đến là ô con riêng, không nối liền vào chữ ngày giờ");
 });
 
 // Lô 2 thí điểm (DH-7, 05/12/2026): khuôn Danh sách đặt nút chính ở đầu trang, bên phải (src/shared/khung-goc.ts, KHUON["danh-sach"].nutChinh) — nút «+ Tạo đơn» của
