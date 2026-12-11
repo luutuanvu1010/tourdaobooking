@@ -30,31 +30,34 @@ export const NHAN_AI_XU_LY = Object.fromEntries(AI_XU_LY.map((a) => [a, nhanAiXu
  * khoảng nghỉ / nghỉ thiếu / cam kết xe: câu gốc dưới đây là lớp Quản trị phá lệ (chuyến ngoài mốc, ô `trip.override`) — chuyến DƯỚI mốc thì nơi dựng DTO đổi
  * qua `lyDoTheoMoc` (văn phòng điều chỉnh khẩn cấp).
  */
+/** Cụm «lượt đưa đón» lặp ở nhiều câu dưới đây — MỘT nguồn chữ (ADR-0258: bộ mã này nằm trong gói trang Đơn hàng, mỗi chữ có dấu thành \uXXXX; gom lại giữ gói dưới trần). */
+const LUOT = "Lượt đưa đón";
+const CUA_LUOT = "lượt đưa đón";
 export const MA_GIU = {
   // Tên, suất, chặng, đơn (văn phòng)
   THIEU_TEN: { loiNhan: "Chưa đủ tên khách", aiXuLy: "VAN_PHONG" },
-  THIEU_SUAT: { loiNhan: "Lượt đưa đón chưa xếp đủ người lên xe", aiXuLy: "VAN_PHONG" },
-  THUA_SUAT: { loiNhan: "Lượt đưa đón đang xếp nhiều người hơn số khách", aiXuLy: "VAN_PHONG" },
-  VUOT_SO_NGUOI_CHANG: { loiNhan: "Xếp quá số khách của lượt đưa đón", aiXuLy: "VAN_PHONG" },
+  THIEU_SUAT: { loiNhan: `${LUOT} chưa xếp đủ người lên xe`, aiXuLy: "VAN_PHONG" },
+  THUA_SUAT: { loiNhan: `${LUOT} đang xếp nhiều người hơn số khách`, aiXuLy: "VAN_PHONG" },
+  VUOT_SO_NGUOI_CHANG: { loiNhan: `Xếp quá số khách của ${CUA_LUOT}`, aiXuLy: "VAN_PHONG" },
   NGUOI_DA_O_CHUYEN_KHAC: { loiNhan: "Khách này đang ở một chuyến khác", aiXuLy: "VAN_PHONG" },
-  KHACH_KHONG_THUOC_DON: { loiNhan: "Khách không thuộc đơn của lượt đưa đón", aiXuLy: "VAN_PHONG" },
-  CHANG_KHONG_HOP_LE: { loiNhan: "Lượt đưa đón chưa xếp được: đơn chưa xác nhận, đã huỷ hoặc lượt đã bỏ", aiXuLy: "VAN_PHONG" },
+  KHACH_KHONG_THUOC_DON: { loiNhan: `Khách không thuộc đơn của ${CUA_LUOT}`, aiXuLy: "VAN_PHONG" },
+  CHANG_KHONG_HOP_LE: { loiNhan: `${LUOT} chưa xếp được: đơn chưa xác nhận, đã huỷ hoặc lượt đã bỏ`, aiXuLy: "VAN_PHONG" },
   // ADR-0253 Đ2.5: «một chuyến một điểm đến» — chặng của đơn thuộc điểm đến khác điểm đến của chuyến (xếp, thêm khi xe đang chạy, đổi chuyến). Chỉ là lý do CHẶN lệnh, không bao giờ là lý do giữ.
   DIEM_DEN_KHAC: { loiNhan: "Chuyến này thuộc điểm đến khác.", aiXuLy: "VAN_PHONG" },
   DON_DA_HUY: { loiNhan: "Có đơn đã huỷ còn khách trên chuyến", aiXuLy: "VAN_PHONG" },
-  CHANG_DA_DONG: { loiNhan: "Có lượt đưa đón đã bỏ còn khách trên chuyến", aiXuLy: "VAN_PHONG" },
-  CHUA_CO_GIO: { loiNhan: "Lượt đưa đón chưa chốt giờ đón", aiXuLy: "VAN_PHONG" },
-  CHUA_CO_NOI_TRA: { loiNhan: "Lượt đưa đón chưa có nơi trả", aiXuLy: "VAN_PHONG" },
+  CHANG_DA_DONG: { loiNhan: `Có ${CUA_LUOT} đã bỏ còn khách trên chuyến`, aiXuLy: "VAN_PHONG" },
+  CHUA_CO_GIO: { loiNhan: `${LUOT} chưa chốt giờ đón`, aiXuLy: "VAN_PHONG" },
+  CHUA_CO_NOI_TRA: { loiNhan: `${LUOT} chưa có nơi trả`, aiXuLy: "VAN_PHONG" },
   // ADR-0258 Đ3 (chủ chọn 1-a, 11/12/2026): lượt của đơn đã xác nhận còn mang chữ tạm ở nơi đón (đối tác gửi lúc công tắc «Đối tác không nhập nơi đón» bật) — KHÔNG lên xe được (chặn lệnh
   // xếp / dời / thêm khi chạy như CHUA_CO_GIO; giữ ở cổng xuất bến) tới khi vai nội bộ điền nơi đón bằng «Sửa đưa đón». Mọi chữ tạm chung một khoá nơi nên xếp sẽ dồn khách khác nhau vào một điểm.
-  CHUA_CO_NOI_DON: { loiNhan: "Lượt đưa đón chưa có nơi đón", aiXuLy: "VAN_PHONG" },
+  CHUA_CO_NOI_DON: { loiNhan: `${LUOT} chưa có nơi đón`, aiXuLy: "VAN_PHONG" },
   // ADR-0050 VK1-B: nơi đón / trả của chặng đổi sau khi xếp (khoá so sánh nơi lệch điểm của suất) → văn phòng bấm "cập nhật điểm theo đơn".
   NOI_HEN_DOI: { loiNhan: "Nơi đón / trả đã đổi sau khi xếp — cập nhật điểm", aiXuLy: "VAN_PHONG" },
   // R-P29 (chủ lần 16, khuôn VK1-B): suất trên xe mang khoá người KHÔNG còn là hành khách hiện hành của đơn (khách bị bỏ / thay sau khi gắn tên) → văn phòng
   // bấm "Cập nhật khách theo đơn". Câu không lộ tên; chi tiết chỉ mã đơn.
   KHACH_DA_DOI: { loiNhan: `Khách trong xe không còn trong đơn — bấm ${NUT_CAP_NHAT_KHACH}`, aiXuLy: "VAN_PHONG" },
   // I38 (R-P9): chặng có suất trên chuyến mà ngày đón đã dời ra ngoài khoảng đọc quanh ngày chạy (không còn thuộc chuyến này).
-  GIO_HEN_NGOAI_CHUYEN: { loiNhan: "Ngày đón của lượt đưa đón đã đổi ra ngoài ngày chạy của chuyến", aiXuLy: "VAN_PHONG" },
+  GIO_HEN_NGOAI_CHUYEN: { loiNhan: `Ngày đón của ${CUA_LUOT} đã đổi ra ngoài ngày chạy của chuyến`, aiXuLy: "VAN_PHONG" },
   // ADR-0096 Đ1 (LC-19): khách CHỜ LÊN có điểm trả đứng trước (hoặc bằng số) điểm đón — văn phòng đổi thứ tự điểm (nút ↑/↓). Chi tiết: mã đơn + số thứ tự
   // điểm (không tên nơi — chọn của người thi công A1, câu ADR có {nơi trả}). Không ai phá lệ (không thuộc MA_LUAT_PHA_LE).
   TRA_TRUOC_DON: { loiNhan: "Điểm trả đứng trước điểm đón — đổi thứ tự điểm rồi cho xe chạy", aiXuLy: "VAN_PHONG" },
