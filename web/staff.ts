@@ -8,7 +8,7 @@ import { NHAN_LY_DO_KHOP } from "../src/shared/ho-so-trung";
 import { PERMISSION_CODES, PERMISSION_LABEL, can, isExternalPermission, type PermissionCode } from "../src/shared/permissions";
 import { CHINH_SACH_QUYEN_XOA_TAT, ROLE_CODES, canManageAccount, rolesLabelTheo, tuDoiQuyenCuaMinh, type ChinhSachQuyenXoa } from "../src/shared/roles";
 import { CAU_CHO_QUAN_TRI_CAP_PIN, CAU_NHAC_DAT_LAI_PIN_SAU_GAN_VAI } from "../src/shared/xem-moi-khach";
-import { chonLocHopLe, locTheoChu, locTheoVai, nutLocVai } from "../src/shared/loc-tai-khoan";
+import { LOC_TRANG_THAI, chonLocHopLe, locTheoChu, locTheoTrangThai, locTheoVai, nutLocVai } from "../src/shared/loc-tai-khoan";
 import { homeRedirect } from "../src/shared/start-page";
 import { byId, h, replaceChildren } from "./dom";
 import { hoiXacNhan, moBangTruot, type BangTruot } from "./bang-truot";
@@ -532,6 +532,9 @@ async function load(): Promise<void> {
 const timEl = byId<HTMLInputElement>("tim-tk");
 const timTrongEl = byId("tim-trong");
 timEl.addEventListener("input", () => ve());
+const trangThaiEl = byId<HTMLSelectElement>("loc-trang-thai");
+replaceChildren(trangThaiEl, ...LOC_TRANG_THAI.map((x) => h("option", { value: x.khoa }, x.nhan)));
+trangThaiEl.addEventListener("change", () => ve());
 
 /** Vẽ hàng nút lọc, bảng và danh sách dòng từ `accounts` đã nạp (không gọi máy chủ). Vai vừa hết người giữ thì nút biến mất và lựa chọn đã nhớ về «Tất cả». */
 function ve(): void {
@@ -555,7 +558,7 @@ function ve(): void {
   replaceChildren(locVaiEl, ...nutEl.values());
   locVaiEl.hidden = accounts.length === 0; // chỉ hiện khi có dữ liệu
   if (coTieuDiem) nutEl.get(khoa)?.focus();
-  const hien = locTheoChu(locTheoVai(accounts, khoa), timEl.value); // ô tìm lọc tiếp trong vai đang chọn; số đếm trên nút vẫn là tổng của vai
+  const hien = locTheoChu(locTheoTrangThai(locTheoVai(accounts, khoa), trangThaiEl.value), timEl.value); // ô tìm lọc tiếp trong vai đang chọn; số đếm trên nút vẫn là tổng của vai
   timTrongEl.hidden = hien.length > 0 || accounts.length === 0;
   replaceChildren(listEl, ...hien.map(row));
   replaceChildren(listCardsEl, ...hien.map(card));

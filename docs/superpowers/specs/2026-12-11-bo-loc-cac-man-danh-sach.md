@@ -1,6 +1,6 @@
 # Đặc tả ngắn: bộ lọc và ô tìm cho các màn danh sách (11/12/2026)
 
-> Theo mẫu `MAU-DAC-TA-NGAN.md`. Chủ giao 11/12/2026: «kiểm lại giao diện, thêm những bộ lọc cần thiết để người dùng dễ dàng lọc và tìm dữ liệu». Trạng thái: **bản 1a đã làm; bản 1b và bản 2 chờ chủ duyệt**.
+> Theo mẫu `MAU-DAC-TA-NGAN.md`. Chủ giao 11/12/2026: «kiểm lại giao diện, thêm những bộ lọc cần thiết để người dùng dễ dàng lọc và tìm dữ liệu». Trạng thái: **bản 1a, 1b đã làm (chủ duyệt 11/12/2026: «Duyệt, làm 1b trước»); bản 2 đã duyệt, chưa làm**.
 
 ## 1. Việc gì, cho ai, vì sao
 Rà mọi màn có danh sách của Nền tảng (bản 3.96). Các màn dùng hằng ngày (Đơn hàng, Danh bạ, Hỗ trợ, Sổ công nợ, Vé điện tử, lịch sử hỏi đáp của trợ lý) đã có ô tìm và bộ lọc đủ dùng. Còn tám màn danh sách dài mà thiếu ô tìm hoặc thiếu bộ lọc, chủ yếu là màn của Quản trị, Kế toán và Quản trị hệ thống. Việc này thêm đúng phần thiếu, dùng lại kiểu ô tìm và nút lọc đang có, không dựng kiểu mới.
@@ -45,3 +45,9 @@ Rà mọi màn có danh sách của Nền tảng (bản 3.96). Các màn dùng h
 
 ## Phụ lục: kết quả rà (chỉ đọc mã, 11/12/2026)
 Bảng kiểm kê đủ từng màn (đang có gì, thiếu gì, lọc ở trình duyệt hay máy chủ) do một trợ lý chỉ đọc lập; số dòng «khi dùng thật» là ước lượng, chưa đo trên dữ liệu thật. Thành phần dùng lại: `thanhLoc()`, `truong()` ở `web/khung.ts`; nút `.vien[aria-pressed]`; `khopChuTim` ở `src/shared/loc-dich-vu-kho.ts`; khuôn lọc máy chủ có ngày, người, ô tìm: `veLichSu()` ở `web/tro-ly-cai-dat.ts`.
+
+## Ghi chú thi công bản 1b (11/12/2026)
+- Làm đúng sáu màn. Ba chỗ làm gọn hơn chữ đặc tả, chủ bác được: «Địa điểm» dùng MỘT ô tìm khớp cả tên, loại, khu vực, địa chỉ thay cho hai ô chọn; «Cấp độ đại lý» mở rộng ô tìm sang tên vai trò và tên cấp thay cho nút lọc theo cấp, và KHÔNG thêm nút «Đang bật Trả sau» (màn «Hạn mức trả sau» đã liệt kê đúng nhóm đó, nay có ô tìm); «Quản lý tài khoản» lọc trạng thái bằng một ô chọn, nhãn lấy theo huy hiệu đang hiện («Ngưng», «Bị khoá đăng nhập») thay cho chữ đề nghị ở câu 2.
+- «Dữ liệu đã xoá» tìm cả theo người xoá và lý do (chữ đã có trên dòng).
+- Ô tìm của các màn này lọc trên dòng đã vẽ bằng một hàm chung `web/loc-dong.ts`; luật so chữ vẫn là `khopChuTim`.
+- Bài Hướng dẫn «Đối chiếu vé Tour Đảo» và «Xem đối tác đang nợ Trả sau» thêm một câu về ô tìm.

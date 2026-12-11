@@ -13,11 +13,13 @@
   <section id="ds-khoi" class="khoi" data-kieu="bang" aria-labelledby="ds-ten">
     <header class="khoi-dau"><h2 id="ds-ten">Địa điểm</h2></header>
     <div class="khoi-viec" data-cho="dau"><button id="add-mo" type="button" class="nut" data-cap="chinh" hidden>Thêm địa điểm</button></div>
+    <div class="thanh-loc"><input id="dd-tim" class="o" type="search" maxlength="100" autocomplete="off" aria-label="Tìm (tên, loại, khu vực)" placeholder="Tìm (tên, loại, khu vực)"></div>
     <table class="bang">
       <thead><tr><th>Tên</th><th>Loại</th><th>Khu vực</th><th data-cot-phu>Địa chỉ</th><th data-so>Thứ tự</th><th data-so>Chọn nhanh</th><th></th></tr></thead>
       <tbody id="list"></tbody>
     </table>
     <div id="list-cards" class="ds-dong" data-thay-bang></div>
+    <p id="dd-tim-trong" class="rong" hidden>Không có địa điểm nào khớp.</p>
   </section>
   <section id="zone-card" class="khoi" aria-labelledby="zone-ten" hidden>
     <header class="khoi-dau"><h2 id="zone-ten">Khu vực đón</h2></header>

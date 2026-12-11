@@ -2,6 +2,7 @@
 // Bật / đổi / ngừng Trả sau nay ở màn «Cấp độ đại lý» (web/o-tra-sau.ts). Kế toán, Quản trị, Toàn quyền xem; máy chủ hỏi lại quyền ở mọi lời gọi.
 //   GET /api/tra-sau/han-muc → { danhSach, ... }        GET /api/tra-sau/han-muc/:partyId/don → { partyId, ten, don }
 // Số nợ, hạn mức khả dụng, trạng thái hạn của từng đơn do máy chủ tính; trang chỉ hiện, giờ theo giờ Việt Nam (`cauDonNo`). Không innerHTML.
+import { locDong } from "./loc-dong";
 import { ApiError, api, type Api } from "./api";
 import { byId, h, replaceChildren } from "./dom";
 import { cap } from "./khung";
@@ -65,7 +66,7 @@ const conDuoc = (d: Api.HanMucTraSauDto): string => (d.conDuocDung === null ? "�
 const cauHan = (d: Api.HanMucTraSauDto): string => [nhanQuaHan(d.soDonQuaHan), nhanAnHan(d.soDonAnHan)].filter((x) => x !== null).join(" · ") || "—";
 
 const hang = (d: Api.HanMucTraSauDto): HTMLElement =>
-  h("tr", null,
+  h("tr", { "data-tim": d.ten },
     h("td", null, d.ten, canhBao(d)),
     h("td", null, cauHanMucVanPhong(d)),
     h("td", { "data-so": "" }, ...dongDangNo(d).map((x) => h("div", null, khongNgat(x)))),
@@ -75,7 +76,7 @@ const hang = (d: Api.HanMucTraSauDto): HTMLElement =>
   );
 
 const the = (d: Api.HanMucTraSauDto): HTMLElement =>
-  h("div", { class: "dong" },
+  h("div", { class: "dong", "data-tim": d.ten },
     h("div", { class: "dong-chu" },
       h("strong", null, d.ten),
       h("div", { class: "o-phu" }, cauHanMucVanPhong(d)),
@@ -87,6 +88,16 @@ const the = (d: Api.HanMucTraSauDto): HTMLElement =>
     nutXem(d),
   );
 
+const timEl = byId<HTMLInputElement>("hm-tim");
+/** Ô tìm tên đối tác: ẩn dòng không khớp ở cả bảng lẫn danh sách dòng; không ai khớp thì hiện một câu. */
+function loc(): void {
+  const khop = locDong(bangEl, "tr", timEl.value);
+  locDong(theEl, ":scope > .dong", timEl.value);
+  byId("hm-tim-trong").hidden = danhSach.length === 0 || khop > 0;
+  if (danhSach.length > 0) byId("hm-bang-wrap").hidden = khop === 0;
+}
+timEl.addEventListener("input", loc);
+
 function ve(): void {
   replaceChildren(bangEl, ...danhSach.map(hang));
   replaceChildren(theEl, ...danhSach.map(the));
@@ -94,6 +105,8 @@ function ve(): void {
   byId("hm-bang-wrap").hidden = rong;
   rongEl.textContent = rong ? "Chưa có đối tác nào được bật Trả sau hoặc đang nợ." : "";
   rongEl.hidden = !rong;
+  timEl.hidden = rong;
+  loc();
   khungEl.hidden = false;
 }
 
