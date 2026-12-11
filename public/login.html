@@ -39,6 +39,8 @@
       <!-- Lời mời bật Face ID sau khi đăng nhập bằng PIN thành công (A-2: đặt NGOÀI form vì showInvite ẩn chính form login-form). -->
       <section id="passkey-invite" class="dn-the login-invite" hidden></section>
       <!-- Lối vào đăng ký đối tác (ADR-0206 Đ14; PHU-LUC lượt A «Đăng ký làm đối tác»): LUÔN hiện; công tắc đóng thì trang /dang-ky tự nói «tạm ngừng nhận đăng ký mới». -->
+      <!-- Lối «Quên mã PIN?» (ADR-0263 Đ5): LUÔN hiện; web/login.ts chép email đang gõ (ô có «@») sang trang đó qua sessionStorage, không qua địa chỉ trang. -->
+      <p class="login-dang-ky"><a id="lien-ket-quen-pin" href="/quen-ma-pin">Quên mã PIN?</a></p>
       <p class="login-dang-ky"><a id="lien-ket-dang-ky" href="/dang-ky">Đăng ký làm đối tác</a></p>
       <div id="support" class="login-support"><span>Hỗ trợ kỹ thuật</span><a href="tel:0989929373">0989 929 373</a></div>
       <!-- Dòng phiên bản do web/login.ts điền từ src/shared/app-info.ts (nhật ký thay đổi), theo định dạng của bản thiết kế. -->

@@ -91,6 +91,7 @@ export const BANG_CI = [
   { khoa: "account-hdv", trang: "/account", bo: "FIELD" }, // khối «Việc của tôi» chỉ Hướng dẫn viên thấy — đo riêng (đợt E: Toàn quyền không lộ khối này)
   { khoa: "to-chuc", trang: "/to-chuc", bo: "PARTNER", ma: "toChuc" },
   { khoa: "dang-ky", trang: "/dang-ky", bo: "SUPER_ADMIN" },
+  { khoa: "quen-ma-pin", trang: "/quen-ma-pin", bo: "SUPER_ADMIN" }, // ADR-0263: trang công khai «Quên mã PIN» — như đăng ký, bố cục không đổi theo đăng nhập
   { khoa: "feedback", trang: "/feedback", bo: "SUPER_ADMIN" },
   { khoa: "huong-dan", trang: "/huong-dan", bo: "SUPER_ADMIN" },
   { khoa: "help", trang: "/help", bo: "SUPER_ADMIN" },

@@ -354,6 +354,8 @@ export const KHONG_CHAM_DON = {
   "POST /api/auth/mfa/verify": TAI_KHOAN,
   "POST /api/auth/passkey/login": TAI_KHOAN,
   "POST /api/auth/passkey/options": TAI_KHOAN,
+  "POST /api/auth/quen-pin/dat-pin": TAI_KHOAN, // ADR-0263: đặt PIN qua mã email — tài khoản, khoá đăng nhập, nhật ký; không đơn
+  "POST /api/auth/quen-pin/gui-ma": TAI_KHOAN, // ADR-0263
   "POST /api/auth/session-ended": TAI_KHOAN,
   "POST /api/auth/xem-nhu-vai": TAI_KHOAN,
   "POST /api/dang-ky/chinh-sach": TAI_KHOAN,

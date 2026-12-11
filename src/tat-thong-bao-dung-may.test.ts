@@ -129,6 +129,7 @@ test("ADR-0046 điểm 2–3: MỌI route gọi dongBangTin khai cờ tatThongBa
     "POST /api/account/passkeys/remove-all": [true], // gỡ mọi Face ID (tự gỡ)
     "DELETE /api/account/passkeys/:id": [true], // gỡ một Face ID (tự gỡ)
     "POST /api/account/pin-by-passkey": [true], // đổi PIN bằng Face ID
+    "POST /api/auth/quen-pin/dat-pin": [true], // ADR-0263: đặt PIN qua mã email (công khai) — mọi phiên kết thúc trong lô
     "PATCH /api/staff/:id": [true], // ngưng tài khoản / đổi SĐT đăng nhập
     // đổi quyền / vai — ADR-0046 điểm 2: KHÔNG tắt; riêng khi mất miễn một máy (ADR-0075 điều 3) tắt máy vừa bị kết thúc, giữ máy còn lại
     // + `true` (vòng sửa 1 Task 6, ADR-0074 đ1): lên nội bộ khi hết ân hạn mà chưa bật lớp hai — mọi phiên mang từ giai đoạn bên ngoài kết thúc trong lô (thao tác bảo mật).

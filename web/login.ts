@@ -16,7 +16,7 @@ import { enableFlow, getAssertion, passkeyErrorMessage, passkeySupported, platfo
 import { datKieuO, khoiBatTotp, khoiMaDuPhong, loiGuiThu, loiHaiLop, oMaSau } from "./hai-lop-ui";
 import { docDungThu, khungChonVai } from "./dung-thu-vai";
 import { SDT_DUNG_THU } from "../src/shared/ban-dung-thu";
-import { KHOA_DIEN_SAN_DANG_NHAP, dinhDanhCoVeDu, locODinhDanh } from "../src/shared/dinh-danh-dang-nhap";
+import { KHOA_DIEN_SAN_DANG_NHAP, KHOA_DIEN_SAN_QUEN_PIN, dinhDanhCoVeDu, locODinhDanh } from "../src/shared/dinh-danh-dang-nhap";
 
 registerServiceWorker();
 // ADR-0035: màn đăng nhập = có thể là người KHÁC sắp dùng máy này → bỏ bản nhớ khung của phiên trước (không để thoáng hiện chữ cái tên/menu của họ).
@@ -312,6 +312,10 @@ try {
   if (dienSan && !phoneInput.value) phoneInput.value = locODinhDanh(dienSan);
 } catch { /* sessionStorage bị chặn */ }
 onFieldsChanged(); // giá trị trình duyệt điền sẵn trước khi JS chạy
+// ADR-0263 Đ5: lối «Quên mã PIN?» — ô định danh đang có email ⇒ trang Quên mã PIN điền sẵn (sessionStorage; số điện thoại không chép vì cửa này chỉ nhận email).
+document.getElementById("lien-ket-quen-pin")?.addEventListener("click", () => {
+  try { if (phoneInput.value.includes("@")) sessionStorage.setItem(KHOA_DIEN_SAN_QUEN_PIN, phoneInput.value.trim()); } catch { /* sessionStorage bị chặn */ }
+});
 
 function showWidgetProblem(message: string): void {
   widgetProblem = true;

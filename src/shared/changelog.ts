@@ -29,6 +29,18 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     ],
   },
   {
+    // ADR-0263 (chủ duyệt 10/12; đặc tả 2026-12-10-quen-ma-pin-va-bao-trung-email; nới rào TRAN_MIEN_HO_SO 18 → 20 chủ gõ 11/12 «tiếp tục và cho nâng»). CÓ MIGRATION 0235
+    // (một bảng chỉ-thêm aut_pin_reset_code + chỉ mục + trigger Thùng rác — không sửa dòng có sẵn) ⇒ cần triển khai, có bước áp thay đổi dữ liệu; khuyên bật bảo trì khi áp.
+    // Số 3.95 do phiên điều phối xếp (sau 3.94; ADR-0258 đổi sang 3.96). Nhánh khác vào trước thì bước A.0 đặt lại số và ngày.
+    version: "3.95",
+    date: "2026-12-11",
+    items: [
+      { kind: "moi", text: "Màn Đăng nhập có lối «Quên mã PIN?»: người đã có email đăng nhập nhận mã 6 số qua email rồi tự đặt mã PIN mới." },
+      { kind: "moi", text: "Đặt mã PIN mới xong, mọi máy khác của tài khoản bị đăng xuất; người dùng đăng nhập lại bằng mã PIN mới." },
+      { kind: "doi", text: "Trang Đăng ký làm đối tác: email đã có tài khoản thì báo ngay sau khi nhập đúng mã, kèm lối «Đăng nhập» và «Quên mã PIN?»." },
+    ],
+  },
+  {
     // ADR-0264 (chủ duyệt 10/12 «Duyệt ADR-0264 (ba quyết định A, B, C); cho phép xây trên HC-5.19, có ghi lý do») + nút «Đăng xuất» khỏi phiếu đăng ký (chủ yêu cầu 10/12; đặc tả
     // 2026-12-10-thoat-phien-va-sua-xoa-phieu-dang-ky). CÓ MIGRATION 0234 (bảng chỉ-thêm dk_registration_trash, view, trigger — không sửa dòng có sẵn) ⇒ cần triển khai, có bước áp thay đổi
     // dữ liệu. Công tắc «Quyền xoá» của vai Nhân sự gieo TẮT. Số 3.94 do phiên điều phối xếp (sau 3.93). Tên nút chờ chủ chọn: «Sửa», «Lưu bản sửa», mục «Phiếu đăng ký»; nút thoát chủ chọn «Thoát phiếu này» (10/12).

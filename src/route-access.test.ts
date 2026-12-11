@@ -142,6 +142,8 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/dang-ky/hau-kiem/cua-toi", access: "staff" },
   { method: "GET", path: "/api/bang-tin", access: "staff" }, // bắt tay WebSocket Bảng tin (ADR-0022) — mọi tài khoản đăng nhập; nhãn nhận tin tính ở máy chủ bằng can()
   { method: "POST", path: "/api/auth/login", access: "public" },
+  { method: "POST", path: "/api/auth/quen-pin/gui-ma", access: "public" }, // ADR-0263: «Quên mã PIN» — gửi mã tới email đăng nhập (cùng câu mọi ca)
+  { method: "POST", path: "/api/auth/quen-pin/dat-pin", access: "public" }, // ADR-0263: đặt PIN bằng mã; không cấp phiên
   { method: "POST", path: "/api/auth/logout", access: "public" },
   { method: "POST", path: "/api/auth/session-ended", access: "public" }, // lý do máy này vừa bị đăng xuất (ADR-0075) — chỉ trả khi chữ ký token đúng
   { method: "GET", path: "/api/auth/me", access: "staff" },
@@ -1038,6 +1040,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // 2026-12-10 (ADR-0264 Đ2): + GET /api/dang-ky/thung-rac, POST /api/dang-ky/phieu/:id/{xoa, khoi-phuc} (staff; thân hỏi data.trash / data.restore) = 663.
   // 2026-12-10 (ADR-0264 Đ1): + POST /api/dang-ky/phieu/:id/sua-thay (office; registration.verify + party.view) = 664.
   // Gộp bản chính 3.93 (ADR-0262, 660) với 3.94 (Đăng xuất + ADR-0264, +5): 665.
-  assert.equal(actual.length, 665, "số route thực tế lệch 665 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 665,"SNAPSHOT phải có đúng 665 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0263 (gộp bản chính 11/12): + POST /api/auth/quen-pin/{gui-ma, dat-pin} (public; module accounts; «Quên mã PIN») = 667.
+  assert.equal(actual.length, 667, "số route thực tế lệch 667 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 667,"SNAPSHOT phải có đúng 667 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

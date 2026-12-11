@@ -10,6 +10,7 @@ import { nhanMucChoNguoiDangKy } from "../../shared/dang-ky-hien-thi.ts";
 import type { Ctx } from "../../shared/router.ts";
 import { clearAttempts, reserveAttempts, turnstileGate, turnstileLog } from "../auth";
 import { getMaintenanceState, maintenanceResponse } from "../maintenance";
+import { trangThaiEmailDangNhap } from "../staff";
 import { chinhSachRiengTuCongKhai, loaiGiayPhepThemChoDangKy, mucXacMinhBatBuocCaNhan } from "../parties";
 import { guiThuMa } from "./mail.ts";
 import { loaiMoHienTai } from "./vai.ts";
@@ -25,6 +26,9 @@ const GIO_MS = 3_600_000;
 const CAU_TAM_NGUNG = "Tạm ngừng nhận đăng ký. Hãy thử lại sau ít phút.";
 const CAU_DONG = "Tour Đảo tạm ngừng nhận đăng ký mới.";
 export const CAU_SAI_MA = "Mã không đúng hoặc đã hết hạn. Hãy xin mã mới.";
+// ADR-0263 Đ3: chỉ nói SAU khi người gõ đã chứng minh giữ hộp thư (mã đúng) — không lộ cho người không giữ hộp thư.
+export const CAU_DA_CO_TAI_KHOAN = "Email này đã có tài khoản Tour Đảo.";
+export const CAU_TAI_KHOAN_NGUNG = "Email này gắn với một tài khoản đang ngưng. Hãy liên hệ Tour Đảo.";
 const enc = new TextEncoder();
 const OK = (): Response => json({ ok: true }, 200, { "cache-control": "no-store" });
 const TAM_NGUNG = (): Response => error(503, "registration_unavailable", CAU_TAM_NGUNG);
@@ -135,6 +139,18 @@ export async function xacNhanMa({ request, env }: Ctx<"public">): Promise<Respon
   if (!kiem.ok) return kiem.res;
   const { dong, dat } = kiem;
   let ident = await danhTinhTheoEmail(env.DB, email);
+  // ADR-0263 Đ3 (c), (d): chưa có phiếu (a, b đi như cũ) mà email là email ĐĂNG NHẬP của một tài khoản ⇒ không mở phiếu; xét TRƯỚC công tắc đóng (thứ tự của đặc tả).
+  // Tiêu mã (người muốn đặt PIN phải xin mã mới ở trang Quên mã PIN — mỗi việc một mục đích mã); không cookie, không nhật ký (ADR-0206 Đ12).
+  if (!ident) {
+    const tk = await trangThaiEmailDangNhap(env.DB, email);
+    if (tk) {
+      if (!(await tieuMa(env.DB, dong.id, at, chinhSach.code_max_attempts))) return error(401, "invalid_code", CAU_SAI_MA);
+      await clearAttempts(env.DB, null, dat.ids);
+      return tk === "hoat-dong"
+        ? error(409, "email_has_account", CAU_DA_CO_TAI_KHOAN)
+        : error(409, "email_account_suspended", CAU_TAI_KHOAN_NGUNG);
+    }
+  }
   // Công tắc đóng và chưa có phiếu: không mở phiếu mới; mã CHƯA bị tiêu (người đăng ký thử lại khi công tắc mở).
   if (!ident && chinhSach.registration_open !== 1) return error(409, "registration_closed", CAU_DONG);
   if (!(await tieuMa(env.DB, dong.id, at, chinhSach.code_max_attempts))) return error(401, "invalid_code", CAU_SAI_MA);
