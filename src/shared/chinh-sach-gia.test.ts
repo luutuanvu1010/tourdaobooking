@@ -51,7 +51,7 @@ const ngayKe = (ngay: string, buoc: number): string => {
 
 test("bài kiểm 5: đoạn ngày của form khớp TỪNG NGÀY với hàm máy chủ (mọi dịch vụ của sổ vàng, 2027-01-01 → 2028-01-31)", () => {
   const giaHienTai: Prices = { adult: 1_000_000, child: 500_000, senior: null, infant: null };
-  for (const ma of ["VE", "VE2", "VE3", "VE4", "VE5", "VE6", "KHONG_CO"]) {
+  for (const ma of ["VE", "VE2", "VE3", "VE4", "VE5", "VE6", "VE7", "VE8", "KHONG_CO"]) {
     const doan = doanGia({ giaHienTai, maDichVu: ma, maNhom: null, chinhSach: SO.chinhSach, quyTac: SO.quyTac, tuNgay: "2027-01-01" });
     for (let i = 1; i < doan.length; i++) assert.ok(doan[i]!.tu > doan[i - 1]!.den, `${ma}: đoạn chồng nhau`);
     for (let ngay = "2027-01-01"; ngay <= "2028-01-31"; ngay = ngayKe(ngay, 1)) {
