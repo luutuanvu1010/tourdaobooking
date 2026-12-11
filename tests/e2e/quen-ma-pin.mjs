@@ -5,7 +5,8 @@
 //   SHA-256("<staffId>:<id>:<mã biết trước>").
 // - Turnstile: server e2e bật khoá thử luôn đạt (run.mjs) — gửi token thử. Tài khoản Bán hàng DÙNG MỘT LẦN (SĐT ngẫu nhiên), email ngẫu nhiên; không đụng tài khoản dùng chung.
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { khoaBam } from "../../src/modules/dang-ky/phien.ts";
 import { insertStaffSql } from "../../scripts/staff-lib.mjs";
 import { TURNSTILE_TEST, call, freshIp, login, randomPhone, sql, sqlRows } from "./lib.mjs";
 
@@ -60,3 +61,22 @@ const tatCa = JSON.stringify(await sqlRows(`SELECT * FROM audit_log WHERE staff_
 assert.ok(!tatCa.includes("example.com") && !tatCa.includes(code), "nhật ký không chứa email hay mã");
 assert.equal((await dat(code)).status, 401, "mã đã dùng");
 console.log("✓ 3. phiên cũ hết, PIN cũ 401, PIN mới đăng nhập được (email, số); nhật ký pin_reset_by_email không chi tiết; mã không dùng lại được");
+
+// ---- 4. Đ3: trang đăng ký, email là email đăng nhập ⇒ nhập đúng mã đăng ký trả 409 email_has_account, không phiếu, không cookie; mã đã tiêu
+// Mã đăng ký gieo bằng SQL (khuôn gieoMa của dang-ky.mjs; khoá = E2E_SESSION_SECRET do run.mjs truyền).
+const SECRET = process.env.E2E_SESSION_SECRET;
+assert.ok(SECRET, "thiếu E2E_SESSION_SECRET — chạy qua `npm run test:e2e -- quen-ma-pin`");
+const emailKey = await khoaBam(SECRET, "email", EMAIL);
+const dkId = randomUUID();
+const dkMa = "731846";
+const tao = new Date(Date.now() + 1000).toISOString();
+await sql(`INSERT INTO dk_email_code (id, email_key, code_hash, expires_at, attempts, created_at, updated_at) VALUES ('${dkId}', '${emailKey}', '${await khoaBam(SECRET, "ma", `${dkId}:${emailKey}:${dkMa}`)}', '${new Date(Date.now() + 600_000).toISOString()}', 0, '${tao}', '${tao}')`);
+const ipDk = freshIp();
+r = await call(null, "POST", "/api/dang-ky/xac-nhan", { email: EMAIL, ma: dkMa }, ipDk);
+assert.equal(r.status, 409, JSON.stringify(r.body));
+assert.equal(r.body.error.code, "email_has_account");
+assert.equal(r.body.error.message, "Email này đã có tài khoản Tour Đảo.");
+assert.equal(r.cookie ?? null, null, "không cấp cookie đăng ký");
+assert.equal((await sqlRows(`SELECT count(*) AS n FROM dk_identity WHERE subject = '${EMAIL}'`))[0].n, 0, "không mở phiếu");
+assert.equal((await call(null, "POST", "/api/dang-ky/xac-nhan", { email: EMAIL, ma: dkMa }, ipDk)).status, 401, "mã đăng ký đã tiêu");
+console.log("✓ 4. Đ3: email đăng nhập nhập đúng mã đăng ký ⇒ 409 email_has_account, không phiếu, không cookie; mã không dùng lại được");
