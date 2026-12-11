@@ -55,6 +55,7 @@ export const DAU_VUONG_XOA = {
   dv_tra_checkin: "vuong_xoa_dv_dau_tra_checkin",
   dv_gia_mua_vu: "vuong_xoa_dv_gia_mua_vu_dang_ap",
   dv_gia_mua_vu_cho_duyet: "vuong_xoa_dv_gia_mua_vu_cho_duyet",
+  dv_chinh_sach_gia: "vuong_xoa_dv_chinh_sach_gia", // ADR-0266 «Chỗ phải chạm»: chính sách giá đang áp, sắp áp hoặc chờ duyệt có dòng cho dịch vụ
   dv_ngung_ban_ngay: "vuong_xoa_dv_ngung_ban_ngay",
   dv_chuong_trinh_phi: "vuong_xoa_dv_chuong_trinh_mien_phi",
   dv_phi_don: "vuong_xoa_dv_muc_phi_dua_don",
@@ -165,6 +166,7 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   dv_tra_checkin: () => "Dịch vụ này còn dấu «Trả lúc check-in» đang bật. Hãy gỡ dấu ở mục «Trả lúc check-in» của màn «Dịch vụ & giá» trước.",
   dv_gia_mua_vu: (n) => `Còn ${n} giá mùa vụ của dịch vụ này đang áp hoặc sắp áp. Hãy bấm «Kết thúc» ở mục «Giá mùa vụ» trước.`,
   dv_gia_mua_vu_cho_duyet: (n) => `Còn ${n} giá mùa vụ của dịch vụ này đang chờ duyệt. Hãy duyệt rồi kết thúc, hoặc bấm «Kết thúc» luôn, ở mục «Giá mùa vụ» trước.`, // ruling 14
+  dv_chinh_sach_gia: (n) => `Còn ${n} chính sách giá có dịch vụ này đang áp, sắp áp hoặc chờ duyệt. Hãy bấm «Kết thúc» ở mục «Chính sách giá» của nhóm trước.`, // ADR-0266 — CHỜ CHỦ CHỌN chữ
   dv_ngung_ban_ngay: (n) => `Còn ${n} khoảng «Ngừng bán theo ngày» của dịch vụ này chưa qua. Hãy bấm «Kết thúc» ở mục «Ngừng bán theo ngày» trước.`,
   dv_chuong_trinh_phi: (n) => `Dịch vụ này còn nằm trong ${n} chương trình miễn phí đưa đón chưa kết thúc. Hãy kết thúc các chương trình đó ở mục «Chương trình miễn phí đưa đón» trước.`,
   dv_phi_don: (n) => `Còn ${n} mức phí đưa đón riêng cho dịch vụ này đang hiệu lực hoặc sắp áp. Hãy kết thúc các mức đó ở màn «Phí đưa đón» trước.`,

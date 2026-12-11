@@ -109,6 +109,8 @@ interface ItemRow {
   base_price: number | null;
   seasonal_rule_id: string | null;
   seasonal_increase: number | null;
+  /** ADR-0266 Đ1 mục 6: chính sách giá đã áp (NULL = không). */
+  price_policy_id: string | null;
 }
 
 const ORDER_SELECT = `SELECT o.*, s.label AS staff_name, b.display_name AS booker_name, dd.name AS destination_name, ${VE_BEN_DAT_HUONG("o.booker_party_id")} AS booker_huong FROM orders o
@@ -126,7 +128,7 @@ const BOOKER_LA_DOI_TAC = `SELECT ${donDoiTacSql("o")} AS la,
   FROM orders o WHERE o.id = ?`;
 // ADR-0251 sửa đổi 9/12 (cột `khach_le` → `benDatKhachLe` của chi tiết đơn): bên đặt mang «Khách lẻ» VÀ đơn để phí trong tổng (dấu đã chụp 0; nháp: không phải «đối tác trả
 // phí»). Chỉ để chọn MẪU biên nhận như trước bản 3 (mẫu nội bộ, công tắc «Hiện riêng» có tác dụng) — đơn cũ của đối tác thật (dấu 0, không mang «Khách lẻ») giữ mẫu đối tác.
-const ITEM_SELECT = `SELECT id, line_kind, service_id, catalog_code, pax_code, description, detail, quantity, unit_price, catalog_price, line_total, base_price, seasonal_rule_id, seasonal_increase FROM order_item WHERE order_id = ? ORDER BY sort_order`;
+const ITEM_SELECT = `SELECT id, line_kind, service_id, catalog_code, pax_code, description, detail, quantity, unit_price, catalog_price, line_total, base_price, seasonal_rule_id, seasonal_increase, price_policy_id FROM order_item WHERE order_id = ? ORDER BY sort_order`;
 
 export interface ServiceSummaryRow {
   id: string;
@@ -411,7 +413,7 @@ export async function getStoredServices(db: D1Database, orderId: string): Promis
     trip: tripOf(s, legs.get(s.id) ?? []),
     items: (items.get(s.id) ?? []).map((i) => ({
       paxCode: i.pax_code, detail: i.detail, catalogPrice: i.catalog_price, unitPrice: i.unit_price, quantity: i.quantity,
-      basePrice: i.base_price, seasonalRuleId: i.seasonal_rule_id, seasonalIncrease: i.seasonal_increase,
+      basePrice: i.base_price, seasonalRuleId: i.seasonal_rule_id, seasonalIncrease: i.seasonal_increase, pricePolicyId: i.price_policy_id,
     })),
     lines: (items.get(s.id) ?? []).map((i) => ({ description: i.description, detail: i.detail, quantity: i.quantity, unitPrice: i.unit_price })),
     legs: legs.get(s.id) ?? [],
@@ -979,7 +981,7 @@ const SERVICE_COLS = [
   "id", "order_id", "sort_order", "catalog_code", "name", "unit", "pax_adult", "pax_child", "pax_senior", "pax_infant",
   "depart_date", "depart_time", "pickup_time", "pickup_place", "checkin_date", "checkin_time", "checkin_place", "note", "pickup_choice",
 ];
-const ITEM_COLS = ["id", "order_id", "service_id", "catalog_code", "pax_code", "description", "detail", "quantity", "unit_price", "catalog_price", "line_total", "sort_order", "base_price", "seasonal_rule_id", "seasonal_increase"];
+const ITEM_COLS = ["id", "order_id", "service_id", "catalog_code", "pax_code", "description", "detail", "quantity", "unit_price", "catalog_price", "line_total", "sort_order", "base_price", "seasonal_rule_id", "seasonal_increase", "price_policy_id"];
 
 /**
  * INSERT các dịch vụ rồi các dòng tiền của chúng (dịch vụ trước vì dòng tiền trỏ khoá ngoại vào dịch vụ). Trả CẢ mảng id dịch vụ theo thứ tự (ADR-0047:
@@ -1009,7 +1011,7 @@ function serviceInserts(db: D1Database, orderId: string, services: ValidService[
       stmts.push(
         insertRow(
           db, "order_item", ITEM_COLS,
-          [itemId, orderId, ids[i]!, it.catalogCode, it.paxCode, it.description, it.detail, it.quantity, it.unitPrice, it.catalogPrice, it.lineTotal, sort++, it.basePrice, it.seasonalRuleId, it.seasonalIncrease],
+          [itemId, orderId, ids[i]!, it.catalogCode, it.paxCode, it.description, it.detail, it.quantity, it.unitPrice, it.catalogPrice, it.lineTotal, sort++, it.basePrice, it.seasonalRuleId, it.seasonalIncrease, it.pricePolicyId],
           guard,
         ),
       );

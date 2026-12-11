@@ -2079,7 +2079,7 @@ export const ordersModule: AppModule = {
         // ADR-0229 Đ6: dời ngày sang mùa giá khác ⇒ 409, không ghi (tiền đơn giữ nguyên, không tính lại).
         const muaKhac = await congCungMua(env.DB, planned.updates.flatMap((u) => {
           const sv = stored.find((x) => x.id === u.id);
-          return sv ? [{ catalogCode: sv.catalogCode, name: sv.name, ngayCu: sv.trip.departDate, ngayMoi: u.trip.departDate, quyTacDaChup: sv.items.map((i) => i.seasonalRuleId) }] : [];
+          return sv ? [{ catalogCode: sv.catalogCode, name: sv.name, ngayCu: sv.trip.departDate, ngayMoi: u.trip.departDate, quyTacDaChup: sv.items.map((i) => i.seasonalRuleId), chinhSachDaChup: sv.items.map((i) => i.pricePolicyId) }] : [];
         }), meta.status === "draft");
         if (muaKhac) return muaKhac;
       }

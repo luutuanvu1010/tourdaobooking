@@ -11,7 +11,7 @@ import type {
   CatalogAdminGroupDto, CatalogAdminItemDto, CatalogAdminResponse, CatalogConflictCountResponse, CatalogGroupAssignResponse, CatalogGroupHistoryResponse, CatalogGroupResponse,
   CatalogGroupsResponse, CatalogItemResponse, CatalogPublicResponse, CatalogServiceDto, DanhMucTraSauDichVu,
 } from "../../shared/contracts";
-import { CATALOG_CODE_RE as CODE_RE, PAX_ORDER, parseUnit, type EffectiveService } from "../../shared/order-lines";
+import { CATALOG_CODE_RE as CODE_RE, parseUnit, type EffectiveService } from "../../shared/order-lines";
 import { getSyncState, loadAll, loadOne, saveOverride, type StoredItem } from "./repository";
 import { applyOverride, patchOverride, toEffective } from "./rules";
 import {
@@ -31,8 +31,9 @@ import { nguonVeRoutes } from "./nguon-ve-route";
 import { soHoTroRoutes } from "./so-ho-tro-route";
 import { ngungBanNgayRoutes, trungDauTien } from "./ngung-ban-ngay-route";
 import { giaMuaVuRoutes } from "./gia-mua-vu-route";
+import { chinhSachGiaRoutes } from "./chinh-sach-gia-route";
 import { quyTacChuaKetThuc, quyTacTheoIds, thanhQuyTac } from "./gia-mua-vu-repo";
-import { doanMuaVu, tinhGiaMuaVu, type QuyTacMuaVu } from "../../shared/gia-mua-vu";
+import type { QuyTacMuaVu } from "../../shared/gia-mua-vu";
 import { vnToday } from "../../shared/vn-date";
 import { cauNgungBanNgay } from "./ngung-ban-ngay-rules";
 import { chiTietRoutes } from "./chi-tiet-route";
@@ -46,6 +47,8 @@ import { suaDichVuRoutes } from "./sua-dich-vu-route";
 import { dichVuTrongThungRac as dichVuTrongThungRacNoi, maDichVuDaXoa as maDichVuDaXoaNoi } from "./thung-rac-repo";
 import { xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import { cauGacGiaMuaVuTheoDichVu, demGiaMuaVuTheoDichVu } from "./gia-mua-vu-repo";
+import { cauGacChinhSachGiaTheoDichVu, chinhSachChuaKetThuc, chinhSachTheoIds, demChinhSachGiaTheoDichVu, dongGiaCuaCac, thanhChinhSach } from "./chinh-sach-gia-repo";
+import { doanGia, type ChinhSachGia } from "../../shared/chinh-sach-gia";
 import { cauGacNgungBanNgayTheoDichVu, demNgungBanNgayTheoDichVu } from "./ngung-ban-ngay-repo";
 /**
  * Câu 409 của luật tắt nhóm còn dịch vụ (ADR-0058) — ADR-0238 Phần 3, ruling 15: số gác đếm cả dịch vụ đã xoá (giữ chặn), câu nói thêm phần đã xoá và cách gỡ (`cauTrongDoDichVuDaXoa`, chữ
@@ -60,12 +63,14 @@ export { dichVuTrongThungRac, maDichVuDaXoa } from "./thung-rac-repo";
  * ADR-0238 Phần 3 (Task 2; ruling 14): phần của catalog trong điều kiện chặn Xoá dịch vụ — giá mùa vụ đang áp / sắp áp và CHỜ DUYỆT, ngừng bán theo ngày chưa qua. Câu gác cùng hằng với câu
  * đếm. CHỈ gốc lắp ráp gọi. `homNay` = ngày Việt Nam.
  */
-export async function demVuongDichVuCatalog(db: D1Database, ma: string, homNay: string): Promise<{ dv_gia_mua_vu: number; dv_gia_mua_vu_cho_duyet: number; dv_ngung_ban_ngay: number }> {
-  const [muaVu, ngung] = await Promise.all([demGiaMuaVuTheoDichVu(db, ma, homNay), demNgungBanNgayTheoDichVu(db, ma, homNay)]);
-  return { ...muaVu, ...ngung };
+export async function demVuongDichVuCatalog(
+  db: D1Database, ma: string, homNay: string,
+): Promise<{ dv_gia_mua_vu: number; dv_gia_mua_vu_cho_duyet: number; dv_chinh_sach_gia: number; dv_ngung_ban_ngay: number }> {
+  const [muaVu, chinhSach, ngung] = await Promise.all([demGiaMuaVuTheoDichVu(db, ma, homNay), demChinhSachGiaTheoDichVu(db, ma, homNay), demNgungBanNgayTheoDichVu(db, ma, homNay)]);
+  return { ...muaVu, ...chinhSach, ...ngung };
 }
 export const cauGacDichVuCatalog = (db: D1Database, ma: string, homNay: string): D1PreparedStatement[] =>
-  [...cauGacGiaMuaVuTheoDichVu(db, ma, homNay), cauGacNgungBanNgayTheoDichVu(db, ma, homNay)];
+  [...cauGacGiaMuaVuTheoDichVu(db, ma, homNay), ...cauGacChinhSachGiaTheoDichVu(db, ma, homNay), cauGacNgungBanNgayTheoDichVu(db, ma, homNay)];
 
 /** ADR-0242 Đ1.2: câu 410 của route đồng bộ đã ngừng. */
 export const CAU_DONG_BO_DA_NGUNG = "Danh mục không còn đồng bộ từ Google Sheet. Thêm, sửa dịch vụ ngay trên màn Dịch vụ và Giá.";
@@ -143,16 +148,24 @@ export async function danhMucChoTraSauDichVu(db: D1Database, tuyChon: { boDaXoa?
 }
 
 /**
- * ADR-0229 Đ2, Đ6: dữ liệu để `orders` tính giá mùa vụ bằng hàm thuần `src/shared/gia-mua-vu.ts` — quy tắc CHƯA KẾT THÚC có ngày cuối từ `tuNgay` (gồm chờ duyệt; hàm tính
- * tự bỏ) cộng các quy tắc theo mã `ids` (bản chụp của đơn, kể cả đã kết thúc — Đ6), và nhóm HIỆN HÀNH của từng mã dịch vụ. KHÔNG tự kiểm quyền. `tuNgay` null ⇒ không
- * đọc quy tắc mở (không dòng nào có ngày đi).
+ * ADR-0229 Đ2, Đ6 + ADR-0266 Đ2: dữ liệu để `orders` tính giá bằng hàm thuần `src/shared/chinh-sach-gia.ts` (chính sách rồi mùa vụ) — quy tắc mùa vụ và CHÍNH SÁCH GIÁ
+ * CHƯA KẾT THÚC có ngày cuối từ `tuNgay` (gồm chờ duyệt; hàm tính tự bỏ) cộng các quy tắc theo mã `ids` và chính sách theo mã `chinhSachIds` (bản chụp của đơn, kể cả đã kết
+ * thúc), và nhóm HIỆN HÀNH của từng mã dịch vụ. KHÔNG tự kiểm quyền. `tuNgay` null ⇒ không đọc quy tắc / chính sách mở (không dòng nào có ngày đi).
  */
-export async function giaMuaVuChoDon(db: D1Database, v: { tuNgay: string | null; ids?: readonly string[] }): Promise<{ quyTac: QuyTacMuaVu[]; nhomCua: Map<string, string | null> }> {
-  const [mo, theoId] = await Promise.all([v.tuNgay ? quyTacChuaKetThuc(db, v.tuNgay) : Promise.resolve([]), quyTacTheoIds(db, v.ids ?? [])]);
+export async function giaMuaVuChoDon(
+  db: D1Database,
+  v: { tuNgay: string | null; ids?: readonly string[]; chinhSachIds?: readonly string[] },
+): Promise<{ quyTac: QuyTacMuaVu[]; nhomCua: Map<string, string | null>; chinhSach: ChinhSachGia[] }> {
+  const [mo, theoId, csMo, csTheoId] = await Promise.all([
+    v.tuNgay ? quyTacChuaKetThuc(db, v.tuNgay) : Promise.resolve([]), quyTacTheoIds(db, v.ids ?? []),
+    v.tuNgay ? chinhSachChuaKetThuc(db, v.tuNgay) : Promise.resolve([]), chinhSachTheoIds(db, v.chinhSachIds ?? []),
+  ]);
   const gop = new Map([...mo, ...theoId].map((r) => [r.id, thanhQuyTac(r)] as const));
   const quyTac = [...gop.values()];
+  const csGop = [...new Map([...csMo, ...csTheoId].map((r) => [r.id, r] as const)).values()];
+  const chinhSach = thanhChinhSach(csGop, await dongGiaCuaCac(db, csGop.map((r) => r.id)));
   const nhomCua = quyTac.some((q) => q.phamVi === "GROUP") ? await nhomHienHanhTheoMa(db) : new Map<string, string | null>();
-  return { quyTac, nhomCua };
+  return { quyTac, nhomCua, chinhSach };
 }
 
 /**
@@ -291,18 +304,19 @@ async function catalogForOrderForm(
   const nhomDuaDon = nhoms.map((g) => ({ code: g.code, active: g.active === 1, transferEnabled: g.transfer_enabled === 1 }));
   const choForm: CatalogServiceDto[] = form.items.map((i) => ({ ...i, transferEnabled: choPhepDuaDon(i.groupCode, nhomDuaDon, quyTac.get(i.code) ?? "GROUP") }));
   if (muaVu) {
-    // ADR-0229 Đ7: cùng hàm chọn quy tắc với máy chủ (`chonQuyTac` qua `doanMuaVu`), nhóm HIỆN HÀNH thô (`nhomTheoDichVu`, như `giaMuaVuChoDon`), cùng công thức `tinhGiaMuaVu`.
+    // ADR-0229 Đ7 + ADR-0266 Đ2 mục 4: dựng khi có mùa vụ HOẶC chính sách — đoạn ngày cắt theo cả hai, giá mỗi đoạn tính bằng CHÍNH hàm của máy chủ (`doanGia` → `giaTheoNgayDi`),
+    // nhóm HIỆN HÀNH thô (`nhomTheoDichVu`, như `giaMuaVuChoDon`). `mucTang` chỉ khi đoạn có quy tắc mùa vụ (văn phòng — Đ9).
     const homNay = vnToday(new Date());
-    const quyTacMv = (await quyTacChuaKetThuc(env.DB, homNay)).map(thanhQuyTac);
-    if (quyTacMv.length > 0) {
+    const [quyTacMv, csRows] = await Promise.all([quyTacChuaKetThuc(env.DB, homNay).then((r) => r.map(thanhQuyTac)), chinhSachChuaKetThuc(env.DB, homNay)]);
+    const chinhSach = thanhChinhSach(csRows, await dongGiaCuaCac(env.DB, csRows.map((r) => r.id)));
+    if (quyTacMv.length > 0 || chinhSach.length > 0) {
       for (const it of choForm) {
-        const doan = doanMuaVu({ maDichVu: it.code, maNhom: nhomTheoDichVu.get(it.code) ?? null, quyTac: quyTacMv, tuNgay: homNay });
+        const doan = doanGia({ giaHienTai: it.prices, maDichVu: it.code, maNhom: nhomTheoDichVu.get(it.code) ?? null, chinhSach, quyTac: quyTacMv, tuNgay: homNay });
         if (doan.length === 0) continue;
-        it.giaTheoNgay = doan.map((d) => {
-          const prices = { ...it.prices };
-          for (const c of PAX_ORDER) prices[c] = tinhGiaMuaVu({ giaGoc: it.prices[c], maDichVu: it.code, maNhom: d.quyTac.phamVi === "GROUP" ? d.quyTac.ma : null, ngayDi: d.tu, quyTac: [d.quyTac] }).gia;
-          return { tu: d.tu, den: d.den, prices, ...(muaVu.xemMucTang ? { mucTang: { phanTram: d.quyTac.phanTram, soTien: d.quyTac.soTien } } : {}) };
-        });
+        it.giaTheoNgay = doan.map((d) => ({
+          tu: d.tu, den: d.den, prices: d.prices,
+          ...(muaVu.xemMucTang && d.quyTac ? { mucTang: { phanTram: d.quyTac.phanTram, soTien: d.quyTac.soTien } } : {}),
+        }));
       }
     }
   }
@@ -346,6 +360,7 @@ export const catalogModule: AppModule = {
     ...soHoTroRoutes, // ADR-0231: ô «Hotline trên vé»
     ...ngungBanNgayRoutes, // ADR-0220: «Ngừng bán theo ngày»
     ...giaMuaVuRoutes, // ADR-0229: «Giá mùa vụ»
+    ...chinhSachGiaRoutes, // ADR-0266: «Chính sách giá»
     ...chiTietRoutes, // ADR-0201 Đ1: tên hiển thị + mô tả
     ...anhRoutes, // ADR-0201 Đ3: ảnh đại diện
     ...dacDiemRoutes,

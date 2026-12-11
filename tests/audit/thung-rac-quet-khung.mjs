@@ -275,6 +275,7 @@ export const TRANG_TOAN_QUYEN = {
  * có nhắc nguồn đơn mà thân không mang dữ liệu đơn). Khi không chắc thì GIEO cho route thấy đơn ở S1 rồi ghi PHAI_NHAY (CHUA_NHAY đã rỗng, có bài giữ rỗng — Task 5b), không ghi ở đây. Route có tên mà thấy đơn ở S1 ⇒ đỏ; route máy tự xếp được ⇒ đỏ «thừa».
  */
 export const KHONG_DOC_DON = {
+  "GET /api/catalog/chinh-sach-gia": "ADR-0266: chính sách giá của MỘT nhóm — thiếu tham số ?nhom ⇒ 404 mọi ghế — chỉ đọc bảng giá của catalog, không đọc đơn",
   "GET /api/staff/quyen-xoa-theo-vai/xem-truoc": "xem trước công tắc «Quyền xoá» theo vai trò (ADR-0240 L3): đếm tài khoản và quyền, chỉ Toàn quyền, không ghi gì, không nhắc nguồn đơn",
   "GET /api/account/passkeys": "khoá Face ID của chính người gọi (khung thử tắt Face ID ⇒ 503)",
   "GET /api/catalog/:code/anh": "ảnh đại diện của dịch vụ (kho ANH_DICH_VU)",

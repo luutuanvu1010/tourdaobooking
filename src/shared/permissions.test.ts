@@ -188,6 +188,9 @@ const ADR: Record<string, [Scope, Scope, Scope, Scope, Scope, Scope, Scope, Scop
   "catalog.seasonal.write": ["none", "any", "any", "none", "none", "any", "none", "none", "none", "none", "any"],
   "catalog.seasonal.approve": ["none", "any", "any", "none", "none", "any", "none", "none", "none", "none", "any"],
   "catalog.seasonal.cap": ["none", "none", "none", "none", "none", "any", "none", "none", "none", "none", "none"],
+  // ADR-0266 Đ3 (chủ duyệt 2026-12-11): chính sách giá theo ngày đi — cùng hàng giá mùa vụ; người duyệt ≠ người đặt ở máy chủ và CHECK.
+  "catalog.price_policy.write": ["none", "any", "any", "none", "none", "any", "none", "none", "none", "none", "any"],
+  "catalog.price_policy.approve": ["none", "any", "any", "none", "none", "any", "none", "none", "none", "none", "any"],
   // ADR-0238 Đ2: «Xoá» (đưa vào Thùng rác) — mười một cột vai đều none trừ Toàn quyền any; cột «Quyền xoá» (DATA_TRASH) any đọc riêng ở COT_XOA. «Khôi phục»: chỉ Toàn quyền.
   "data.trash": ["none", "none", "none", "none", "none", "any", "none", "none", "none", "none", "none"],
   "data.restore": ["none", "none", "none", "none", "none", "any", "none", "none", "none", "none", "none"],
@@ -543,6 +546,7 @@ test("ADR-0040 D3 + ADR-0049 D3: MỌI ô của Tài xế (DRIVER) — ghim nguy
     "catalog.confirm_flag.write": "none", "catalog.hidden.write": "none", "catalog.ticket_flag.write": "none", // ADR-0169 Đ1: chỉ Quản lý bán hàng, Quản trị, Toàn quyền; ADR-0174 Đ4: chỉ Quản trị, Toàn quyền
     "catalog.sync": "none", "credit.due.remind": "none", "ve.kho.purge": "none", "audit.money.daily": "none", // ADR-0186 Đ2
     "catalog.seasonal.write": "none", "catalog.seasonal.approve": "none", "catalog.seasonal.cap": "none", // ADR-0229 Đ8
+    "catalog.price_policy.write": "none", "catalog.price_policy.approve": "none", // ADR-0266 Đ3
     "order.terms.view": "none", "order.terms.override": "none", // Task 5: tài xế không xem phần đối tác của đơn
     "data.trash": "none", "data.restore": "none", "data.trash.bulk": "none", // ADR-0238 Đ2: xoá vào Thùng rác chỉ người giữ «Quyền xoá» và Toàn quyền; khôi phục chỉ Toàn quyền
   };
@@ -612,6 +616,7 @@ test("ADR-0048 D2: MỌI ô của Tài xế đối tác (DRIVER_PARTNER) — ghi
     "catalog.confirm_flag.write": "none", "catalog.hidden.write": "none", "catalog.ticket_flag.write": "none", // ADR-0169 Đ1: chỉ Quản lý bán hàng, Quản trị, Toàn quyền; ADR-0174 Đ4: chỉ Quản trị, Toàn quyền
     "catalog.sync": "none", "credit.due.remind": "none", "ve.kho.purge": "none", "audit.money.daily": "none", // ADR-0186 Đ2
     "catalog.seasonal.write": "none", "catalog.seasonal.approve": "none", "catalog.seasonal.cap": "none", // ADR-0229 Đ8
+    "catalog.price_policy.write": "none", "catalog.price_policy.approve": "none", // ADR-0266 Đ3
     "order.terms.view": "none", "order.terms.override": "none", // Task 5: tài xế đối tác không thấy phần đối tác của đơn
     "data.trash": "none", "data.restore": "none", "data.trash.bulk": "none", // ADR-0238 Đ2: xoá vào Thùng rác chỉ người giữ «Quyền xoá» và Toàn quyền; khôi phục chỉ Toàn quyền
   };
@@ -675,6 +680,7 @@ test("ADR-0071: MỌI ô của Nhân sự (HR) — ghim nguyên dòng, chỉ ba 
     "catalog.confirm_flag.write": "none", "catalog.hidden.write": "none", "catalog.ticket_flag.write": "none", // ADR-0169 Đ1: chỉ Quản lý bán hàng, Quản trị, Toàn quyền; ADR-0174 Đ4: chỉ Quản trị, Toàn quyền
     "catalog.sync": "none", "credit.due.remind": "none", "ve.kho.purge": "none", "audit.money.daily": "none", // ADR-0186 Đ2
     "catalog.seasonal.write": "none", "catalog.seasonal.approve": "none", "catalog.seasonal.cap": "none", // ADR-0229 Đ8
+    "catalog.price_policy.write": "none", "catalog.price_policy.approve": "none", // ADR-0266 Đ3
     "order.terms.view": "none", "order.terms.override": "none", // Task 5: Nhân sự không thấy phần đối tác của đơn
     "data.trash": "none", "data.restore": "none", "data.trash.bulk": "none", // ADR-0238 Đ2: xoá vào Thùng rác chỉ người giữ «Quyền xoá» và Toàn quyền; khôi phục chỉ Toàn quyền
   };

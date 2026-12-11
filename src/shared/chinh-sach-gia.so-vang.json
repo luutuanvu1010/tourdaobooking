@@ -1,0 +1,556 @@
+{
+  "_ghiChu": "Sổ vàng chính sách giá theo ngày đi (Hiến chương 5.17; ADR-0266 Đ2, mục «Bài kiểm» 1). Giá hiện tại người lớn 1.000.000 đ trừ khi ghi khác. Mọi ngày là ngày đi, giờ Việt Nam. Luật chọn: trong chính sách ĐÃ DUYỆT, CHƯA KẾT THÚC, có khoảng chứa ngày và có dòng cho dịch vụ — ngày bắt đầu muộn nhất thắng; cùng ngày bắt đầu thì duyệt sau thắng; vẫn hoà thì mã lớn hơn thắng. Ô trống ⇒ giá hiện tại. Giá mùa vụ (ADR-0229) cộng sau.",
+  "trangThai": "CHO_KE_TOAN — chờ Kế toán xác nhận (Hiến chương 5.17); chưa có người kiểm ghi tên.",
+  "chinhSach": [
+    {
+      "id": "A",
+      "tu": "2027-04-01",
+      "den": "2027-06-30",
+      "duyetLuc": "2026-12-11T01:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE": {
+          "adult": 1100000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        },
+        "VE5": {
+          "adult": 1100000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "B",
+      "tu": "2027-06-20",
+      "den": "2027-08-31",
+      "duyetLuc": "2026-12-11T02:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE": {
+          "adult": 1200000,
+          "child": null,
+          "senior": null,
+          "infant": 300000
+        }
+      }
+    },
+    {
+      "id": "A2",
+      "tu": "2027-04-01",
+      "den": "2027-06-30",
+      "duyetLuc": "2026-12-11T01:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE2": {
+          "adult": 1100000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "C",
+      "tu": "2027-03-01",
+      "den": "2027-12-31",
+      "duyetLuc": "2026-12-11T03:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE2": {
+          "adult": 1050000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "D",
+      "tu": "2027-07-01",
+      "den": "2027-07-31",
+      "duyetLuc": "2026-12-11T01:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE3": {
+          "adult": 900000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "E",
+      "tu": "2027-07-01",
+      "den": "2027-07-15",
+      "duyetLuc": "2026-12-11T02:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE3": {
+          "adult": 950000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "F",
+      "tu": "2027-05-01",
+      "den": "2027-05-31",
+      "duyetLuc": null,
+      "daKetThuc": false,
+      "dong": {
+        "VE4": {
+          "adult": 700000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "G",
+      "tu": "2027-05-01",
+      "den": "2027-05-31",
+      "duyetLuc": "2026-12-11T01:00:00.000Z",
+      "daKetThuc": true,
+      "dong": {
+        "VE4": {
+          "adult": 800000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "I",
+      "tu": "2027-06-20",
+      "den": "2027-08-31",
+      "duyetLuc": "2026-12-11T02:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE5": {
+          "adult": null,
+          "child": 600000,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "J",
+      "tu": "2027-09-01",
+      "den": "2027-09-30",
+      "duyetLuc": "2026-12-11T01:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE6": {
+          "adult": 1300000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "K",
+      "tu": "2027-09-01",
+      "den": "2027-09-30",
+      "duyetLuc": "2026-12-11T01:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE6": {
+          "adult": 1400000,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    },
+    {
+      "id": "Z",
+      "tu": "2027-10-01",
+      "den": "2027-10-31",
+      "duyetLuc": "2026-12-11T01:00:00.000Z",
+      "daKetThuc": false,
+      "dong": {
+        "VE": {
+          "adult": 0,
+          "child": null,
+          "senior": null,
+          "infant": null
+        }
+      }
+    }
+  ],
+  "quyTac": [
+    {
+      "id": "S",
+      "phamVi": "SERVICE",
+      "ma": "VE",
+      "tu": "2027-06-25",
+      "den": "2027-06-25",
+      "phanTram": 10,
+      "soTien": 0,
+      "daDuyet": true,
+      "daKetThuc": false
+    },
+    {
+      "id": "S2",
+      "phamVi": "SERVICE",
+      "ma": "VE",
+      "tu": "2027-10-05",
+      "den": "2027-10-05",
+      "phanTram": 10,
+      "soTien": 0,
+      "daDuyet": true,
+      "daKetThuc": false
+    }
+  ],
+  "tinhGia": [
+    {
+      "ca": "P1",
+      "moTa": "Ví dụ của chủ: 19/06 chỉ A phủ ⇒ giá A",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-06-19",
+      "gia": 1100000,
+      "basePrice": 1100000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "A"
+    },
+    {
+      "ca": "P2",
+      "moTa": "Ví dụ của chủ: 20/06 A và B chồng, B bắt đầu muộn hơn ⇒ giá B",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-06-20",
+      "gia": 1200000,
+      "basePrice": 1200000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "B"
+    },
+    {
+      "ca": "P3",
+      "moTa": "Ví dụ của chủ: 30/06 (ngày cuối của A) ⇒ vẫn B",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-06-30",
+      "gia": 1200000,
+      "basePrice": 1200000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "B"
+    },
+    {
+      "ca": "P4",
+      "moTa": "Ví dụ của chủ: 31/08 (ngày cuối của B) ⇒ giá B",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-08-31",
+      "gia": 1200000,
+      "basePrice": 1200000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "B"
+    },
+    {
+      "ca": "P5",
+      "moTa": "Ví dụ của chủ: 01/09 ngoài mọi chính sách ⇒ giá hiện tại",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-09-01",
+      "gia": 1000000,
+      "basePrice": 1000000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": null
+    },
+    {
+      "ca": "P6",
+      "moTa": "Trước mọi chính sách (31/03) ⇒ giá hiện tại",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-03-31",
+      "gia": 1000000,
+      "basePrice": 1000000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": null
+    },
+    {
+      "ca": "P7",
+      "moTa": "C đặt và duyệt SAU nhưng bắt đầu 01/03 (sớm hơn A2): 15/05 vẫn A2",
+      "maDichVu": "VE2",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-05-15",
+      "gia": 1100000,
+      "basePrice": 1100000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "A2"
+    },
+    {
+      "ca": "P8",
+      "moTa": "C lấp ngày A2 không phủ: 15/03 ⇒ C",
+      "maDichVu": "VE2",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-03-15",
+      "gia": 1050000,
+      "basePrice": 1050000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "C"
+    },
+    {
+      "ca": "P9",
+      "moTa": "C lấp ngày A2 không phủ: 15/07 ⇒ C",
+      "maDichVu": "VE2",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-07-15",
+      "gia": 1050000,
+      "basePrice": 1050000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "C"
+    },
+    {
+      "ca": "P10",
+      "moTa": "Cùng ngày bắt đầu 01/07: E duyệt sau ⇒ E thắng ở 10/07",
+      "maDichVu": "VE3",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-07-10",
+      "gia": 950000,
+      "basePrice": 950000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "E"
+    },
+    {
+      "ca": "P11",
+      "moTa": "Sau ngày cuối của E (20/07) ⇒ D",
+      "maDichVu": "VE3",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-07-20",
+      "gia": 900000,
+      "basePrice": 900000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "D"
+    },
+    {
+      "ca": "P12",
+      "moTa": "Chính sách chờ duyệt (F) và đã kết thúc (G) bị bỏ qua ⇒ giá hiện tại",
+      "maDichVu": "VE4",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-05-15",
+      "gia": 1000000,
+      "basePrice": 1000000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": null
+    },
+    {
+      "ca": "P13",
+      "moTa": "Ô trống: I thắng 25/06 (bắt đầu muộn hơn A) mà ô người lớn của I trống ⇒ giá hiện tại, KHÔNG rơi về giá của A; bản chụp vẫn ghi I",
+      "maDichVu": "VE5",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-06-25",
+      "gia": 1000000,
+      "basePrice": 1000000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "I"
+    },
+    {
+      "ca": "P14",
+      "moTa": "Cùng ngày 25/06, ô trẻ em của I có giá ⇒ 600.000",
+      "maDichVu": "VE5",
+      "maNhom": null,
+      "loai": "child",
+      "giaHienTai": 500000,
+      "ngayDi": "2027-06-25",
+      "gia": 600000,
+      "basePrice": 600000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "I"
+    },
+    {
+      "ca": "P15",
+      "moTa": "Trước khi I bắt đầu (19/06): A có dòng cho VE5 ⇒ giá A",
+      "maDichVu": "VE5",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-06-19",
+      "gia": 1100000,
+      "basePrice": 1100000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "A"
+    },
+    {
+      "ca": "P16",
+      "moTa": "Cùng ngày bắt đầu, cùng mốc duyệt ⇒ mã (id) lớn hơn thắng: K",
+      "maDichVu": "VE6",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-09-10",
+      "gia": 1400000,
+      "basePrice": 1400000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "K"
+    },
+    {
+      "ca": "P17",
+      "moTa": "Giá mùa vụ +10 % cộng SAU chính sách: 25/06 giá B 1.200.000 ⇒ 1.320.000",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-06-25",
+      "gia": 1320000,
+      "basePrice": 1200000,
+      "seasonalRuleId": "S",
+      "seasonalIncrease": 120000,
+      "pricePolicyId": "B"
+    },
+    {
+      "ca": "P18",
+      "moTa": "Loại khách dịch vụ không bán (em bé, giá hiện tại trống): chính sách có ô em bé cũng không mở bán",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "infant",
+      "giaHienTai": null,
+      "ngayDi": "2027-06-25",
+      "gia": null,
+      "basePrice": null,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "B"
+    },
+    {
+      "ca": "P19",
+      "moTa": "Không có ngày đi ⇒ không chính sách, giá hiện tại",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": null,
+      "gia": 1000000,
+      "basePrice": 1000000,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": null
+    },
+    {
+      "ca": "P20",
+      "moTa": "Ô giá 0 đ của chính sách (miễn phí) ⇒ giữ 0 đ, giá mùa vụ không cộng",
+      "maDichVu": "VE",
+      "maNhom": null,
+      "loai": "adult",
+      "giaHienTai": 1000000,
+      "ngayDi": "2027-10-05",
+      "gia": 0,
+      "basePrice": 0,
+      "seasonalRuleId": null,
+      "seasonalIncrease": 0,
+      "pricePolicyId": "Z"
+    }
+  ],
+  "cungChinhSach": [
+    {
+      "ca": "D1",
+      "moTa": "Chụp B, dời từ 20/06 sang 15/07 (vẫn B thắng) ⇒ cho đổi",
+      "chinhSachDaChup": "B",
+      "maDichVu": "VE",
+      "ngayMoi": "2027-07-15",
+      "cungChinhSach": true
+    },
+    {
+      "ca": "D2",
+      "moTa": "Chụp A, dời sang 25/06 (B thắng) ⇒ chặn",
+      "chinhSachDaChup": "A",
+      "maDichVu": "VE",
+      "ngayMoi": "2027-06-25",
+      "cungChinhSach": false
+    },
+    {
+      "ca": "D3",
+      "moTa": "Chụp A, dời ra ngoài mọi chính sách (01/09) ⇒ chặn",
+      "chinhSachDaChup": "A",
+      "maDichVu": "VE",
+      "ngayMoi": "2027-09-01",
+      "cungChinhSach": false
+    },
+    {
+      "ca": "D4",
+      "moTa": "Chụp A, dời trong khoảng A mà A vẫn thắng (10/05) ⇒ cho đổi",
+      "chinhSachDaChup": "A",
+      "maDichVu": "VE",
+      "ngayMoi": "2027-05-10",
+      "cungChinhSach": true
+    },
+    {
+      "ca": "D5",
+      "moTa": "Chụp «không chính sách», dời sang ngày vẫn không chính sách ⇒ cho đổi",
+      "chinhSachDaChup": null,
+      "maDichVu": "VE",
+      "ngayMoi": "2027-09-15",
+      "cungChinhSach": true
+    },
+    {
+      "ca": "D6",
+      "moTa": "Chụp «không chính sách», dời vào khoảng A ⇒ chặn",
+      "chinhSachDaChup": null,
+      "maDichVu": "VE",
+      "ngayMoi": "2027-05-10",
+      "cungChinhSach": false
+    },
+    {
+      "ca": "D7",
+      "moTa": "Chụp G (nay đã kết thúc), dời trong khoảng G ⇒ chặn (G không còn áp)",
+      "chinhSachDaChup": "G",
+      "maDichVu": "VE4",
+      "ngayMoi": "2027-05-20",
+      "cungChinhSach": false
+    }
+  ]
+}

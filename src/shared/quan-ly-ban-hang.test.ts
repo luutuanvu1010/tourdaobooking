@@ -34,6 +34,7 @@ test("Đ1 + ADR-0186 + ADR-0209 + ADR-0219 + ADR-0237: cột mới có ba ô ngh
   const co = Object.entries(MATRIX).filter(([, r]) => r.SALES_MANAGER !== "none").map(([o]) => o).sort();
   assert.deepEqual(co, [
     "assistant.ask", "catalog.confirm_flag.write", "catalog.hidden.write",
+    "catalog.price_policy.approve", "catalog.price_policy.write", // ADR-0266 Đ3 (chủ duyệt 2026-12-11): chính sách giá — cùng hàng giá mùa vụ, tự đặt không tự duyệt
     "catalog.seasonal.approve", "catalog.seasonal.write", // ADR-0229 Đ8 (chủ duyệt 2026-11-22): giá mùa vụ — «quyền tiền mềm», không vào O_GHI_TIEN; tự đặt không tự duyệt
     "catalog.sync",
     "checkin.service_rule.view", "checkin.service_rule.write", // ADR-0237 Đ2 (lệnh chủ 2026-11-30): bật / tắt dấu «Trả lúc check-in» theo nhóm, dịch vụ — không ghi tiền, không sửa giá; lệch có chủ ý ADR-0090

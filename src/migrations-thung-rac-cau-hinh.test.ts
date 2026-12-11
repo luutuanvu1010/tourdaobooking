@@ -317,6 +317,8 @@ const CAU_GHI_CAU_HINH: Record<string, Record<string, number>> = {
   "modules/catalog/co-ve-repo.ts": { "INSERT ctl_service_ticket_flag": 1 },
   "modules/catalog/dac-diem-repo.ts": { "INSERT ctl_attribute_assignment": 2, "UPDATE ctl_attribute_assignment": 2 },
   "modules/catalog/gia-mua-vu-repo.ts": { "INSERT ctl_seasonal_price": 1, "UPDATE ctl_seasonal_price": 2 },
+  // ADR-0266 Đ1: dòng giá của «Chính sách giá» — chèn trong lô đặt (route chặn 410 trước, trigger xoa_dv_ctl_price_policy_line là lưới); bảng cha theo NHÓM nên không tính.
+  "modules/catalog/chinh-sach-gia-repo.ts": { "INSERT ctl_price_policy_line": 1 },
   "modules/catalog/ngung-ban-ngay-repo.ts": { "INSERT ctl_sales_pause": 1, "UPDATE ctl_sales_pause": 1 },
   "modules/catalog/nguon-ve-repo.ts": { "INSERT ctl_service_ticket_source": 1 },
   "modules/catalog/nhom-repo.ts": { "INSERT ctl_service_group": 1, "INSERT ctl_service_transfer_rule": 1, "UPDATE ctl_service_transfer_rule": 1 },
@@ -556,6 +558,11 @@ const CHEN_DV: [string, (d: Db, ma: string) => unknown][] = [
   ["ctl_service_transfer_rule", (d, ma) => run(d, "INSERT INTO ctl_service_transfer_rule (id, service_code, mode, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, ?, 'ALWAYS', ?, ?, 's', ?, 's')", nid("q"), ma, KP, KP, KP)],
   ["ctl_attribute_assignment", (d, ma) => run(d, "INSERT INTO ctl_attribute_assignment (id, service_code, group_code, attribute_code, value_code, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, ?, NULL, 'DD_THU', 'GT_THU', ?, ?, 's', ?, 's')", nid("a"), ma, KP, KP, KP)],
   ["ctl_sales_pause", (d, ma) => run(d, "INSERT INTO ctl_sales_pause (id, scope, catalog_code, group_code, from_date, to_date, created_at, created_by, updated_at, updated_by) VALUES (?, 'SERVICE', ?, NULL, '2030-01-01', '2030-01-05', ?, 's', ?, 's')", nid("np"), ma, KP, KP)],
+  ["ctl_price_policy_line", (d, ma) => {
+    const cs = nid("cs");
+    run(d, "INSERT INTO ctl_price_policy (id, group_code, from_date, to_date, created_at, created_by, updated_at, updated_by) VALUES (?, 'TDA', '2030-02-01', '2030-02-05', ?, 's', ?, 's')", cs, KP, KP);
+    return run(d, "INSERT INTO ctl_price_policy_line (id, policy_id, catalog_code, price_adult, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 100000, ?, 's', ?, 's')", nid("csd"), cs, ma, KP, KP);
+  }],
   ["ctl_seasonal_price", (d, ma) => run(d, "INSERT INTO ctl_seasonal_price (id, scope, catalog_code, group_code, from_date, to_date, pct, amount, created_at, created_by, updated_at, updated_by) VALUES (?, 'SERVICE', ?, NULL, '2030-02-01', '2030-02-05', 10, 0, ?, 's', ?, 's')", nid("mv"), ma, KP, KP)],
   ["ctl_service_ticket_flag", (d, ma) => run(d, "INSERT INTO ctl_service_ticket_flag (id, scope, code, has_ticket, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, 'SERVICE', ?, 1, ?, ?, 's', ?, 's')", nid("cv"), ma, KP, KP, KP)],
   ["ctl_service_ticket_source", (d, ma) => run(d, "INSERT INTO ctl_service_ticket_source (id, code, source, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES (?, ?, 'TOUR_DAO', ?, ?, 's', ?, 's')", nid("nv"), ma, KP, KP, KP)],

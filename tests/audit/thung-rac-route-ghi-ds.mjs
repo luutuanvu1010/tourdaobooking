@@ -111,6 +111,9 @@ export const KHONG_CHAM_DON = {
   "POST /api/catalog/gia-mua-vu/:id/duyet": CAI_DAT,
   "POST /api/catalog/gia-mua-vu/:id/ket-thuc": CAI_DAT,
   "POST /api/catalog/gia-mua-vu/tran": CAI_DAT,
+  "POST /api/catalog/chinh-sach-gia": CAI_DAT, // ADR-0266
+  "POST /api/catalog/chinh-sach-gia/:id/duyet": CAI_DAT,
+  "POST /api/catalog/chinh-sach-gia/:id/ket-thuc": CAI_DAT,
   "POST /api/catalog/groups": CAI_DAT,
   "POST /api/catalog/ngung-ban-ngay": CAI_DAT,
   "POST /api/catalog/ngung-ban-ngay/:id/ket-thuc": CAI_DAT,

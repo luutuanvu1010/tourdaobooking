@@ -26,6 +26,7 @@ import { taoTraSauDichVu, type TraSauDichVu } from "./catalog-tra-sau-dich-vu";
 import { taoTraLucCheckinDv, type TraLucCheckinDv } from "./catalog-tra-luc-checkin";
 import { taoNgungBanNgay, type NgungBanNgay } from "./ngung-ban-ngay";
 import { taoGiaMuaVu, type GiaMuaVu, type QuyenGiaMuaVu } from "./gia-mua-vu";
+import { quyenChinhSachGia, taoChinhSachGia, type ChinhSachGiaNut } from "./chinh-sach-gia";
 import { taoKiemVe, veManHep } from "./catalog-kiem-ve";
 import { nutViecDong } from "./viec-dong";
 import { icon } from "./icons";
@@ -70,6 +71,8 @@ let traLucCheckinDv: TraLucCheckinDv; // ADR-0237
 let ngungNgay: NgungBanNgay;
 /** «Giá mùa vụ» (ADR-0229 Đ9): gán sau khi có `staff` như `ngungNgay`. */
 let giaMuaVu: GiaMuaVu;
+/** «Chính sách giá» (ADR-0266): nút ở dòng nhóm; gán sau khi có `staff`. */
+let chinhSachGiaNut: ChinhSachGiaNut;
 /** Ô quyền giá mùa vụ — hỏi bảng quyền (Hiến chương 5.28); dùng cho cả màn hẹp. */
 const quyenGiaMuaVu = (who: PermissionHolder): QuyenGiaMuaVu => {
   const vanPhong = isOffice(who) && !holdsPartner(who);
@@ -499,6 +502,7 @@ function dongNhom(g: Nhom, i: number): HTMLElement {
     ngungNgay.nut("GROUP", g.code, g.name, "nut"),
     traSauDv.nut("GROUP", g.code, g.name, "nut"), traLucCheckinDv.nut("GROUP", g.code, g.name, "nut"),
     giaMuaVu.nut("GROUP", g.code, g.name, "nut"),
+    chinhSachGiaNut.nut(g.code, g.name, "nut"),
     nutNhom("Lên", "len", () => truoc && void doiCho(g, truoc), { disabled: !truoc, aria: `Đưa nhóm ${g.name} lên` }),
     nutNhom("Xuống", "xuong", () => sau && void doiCho(g, sau), { disabled: !sau, aria: `Đưa nhóm ${g.name} xuống` }),
     g.active
@@ -1164,6 +1168,7 @@ if (!can(staff, "admin.manage")) {
     renderNhom();
     render();
   });
+  chinhSachGiaNut = taoChinhSachGia(quyenChinhSachGia(staff), () => undefined); // ADR-0266: bảng trượt tự tải lại khi mở; danh sách nhóm không có nhãn chính sách
   chinhSach = await taiChinhSach();
   await Promise.all([kiemVe.tai(), coVe.tai(), ngungNgay.tai(), traSauDv.tai(), traLucCheckinDv.tai(), giaMuaVu.tai()]).catch((err) => fail(err));
   renderTuKiem();

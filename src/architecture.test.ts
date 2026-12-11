@@ -210,6 +210,8 @@ const NUA_NGHIEM: readonly { module: string; file: string }[] = [
   { module: "catalog", file: "modules/catalog/ngung-ban-ngay-repo.ts" },
   // ADR-0229 Đ1, Đ8: quy tắc «Giá mùa vụ» và trần %, mọi câu qua defineSql + EXPLAIN.
   { module: "catalog", file: "modules/catalog/gia-mua-vu-repo.ts" },
+  // ADR-0266 Đ1: «Chính sách giá» theo ngày đi (`ctl_price_policy`, `ctl_price_policy_line`, migration 0236), mọi câu qua defineSql + EXPLAIN.
+  { module: "catalog", file: "modules/catalog/chinh-sach-gia-repo.ts" },
   // ADR-0201 Đ1: chi tiết dịch vụ (tên hiển thị, mô tả), mọi câu qua defineSql + EXPLAIN.
   { module: "catalog", file: "modules/catalog/chi-tiet-repo.ts" },
   // ADR-0218 Đ1.3: giá gốc phí đưa đón đọc từ Sheet (`ctl_service_transfer_price`, migration 0178), mọi câu qua defineSql + EXPLAIN.

@@ -1175,6 +1175,15 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     chuChon: "2026-11-23 (ADR-0229 Đ9; chủ duyệt tên tạm 23/11, nguyên văn «duyệt cả ba theo khuyến nghị»)",
   }),
   KN({
+    ten: "Chính sách giá",
+    giaiNghia: "Bảng giá đặt trước cho các dịch vụ của một nhóm, áp cho các chuyến có ngày đi trong một khoảng. Chỉ áp sau khi người thứ hai duyệt. Ngày có nhiều chính sách thì chính sách bắt đầu muộn hơn được áp; ô để trống dùng giá hiện tại. Giá mùa vụ cộng thêm trên giá chính sách. Đơn đã xác nhận giữ nguyên giá.",
+    khacVoi: "«Sửa» ở Dịch vụ & giá đổi giá hiện tại cho mọi ngày không có chính sách; «Giá mùa vụ» chỉ cộng thêm phần trăm hoặc số tiền, không đặt một giá cụ thể. Không liên quan «cấp» của hoa hồng.",
+    chuDaLoai: [],
+    maNoiBo: ["ctl_price_policy", "ctl_price_policy_line", "catalog_price_policy_added", "catalog_price_policy_approved", "catalog_price_policy_ended", "price_policy_self_approve", "price_policy_date_changed"],
+    trangThai: "cho-chon",
+    chuChon: "ADR-0266 «Chữ trên màn» (tên tạm, lời của chủ); chủ chọn khi xem ảnh thật (HC 5.27)",
+  }),
+  KN({
     ten: "Lượt đưa đón",
     giaiNghia: "Một chiều đưa đón của một dịch vụ trong đơn (ví dụ chiều đi), có giờ đón và nơi đón riêng. Gọi tắt «lượt» khi đã rõ.",
     khacVoi: "",

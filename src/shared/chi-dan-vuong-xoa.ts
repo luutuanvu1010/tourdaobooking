@@ -59,6 +59,7 @@ export const DICH_VUONG_XOA: Readonly<Record<MaVuongXoa | MaVuongDon, DichVuong>
   dv_tra_checkin: d("dichVu"),
   dv_gia_mua_vu: d("dichVu"),
   dv_gia_mua_vu_cho_duyet: d("dichVu"),
+  dv_chinh_sach_gia: d("dichVu"),
   dv_ngung_ban_ngay: d("dichVu"),
   dv_chuong_trinh_phi: d("phiDon"),
   dv_phi_don: d("phiDon"),
