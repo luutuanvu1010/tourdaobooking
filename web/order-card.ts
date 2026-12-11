@@ -203,9 +203,11 @@ export function orderCard(o: OrderCardData, opts: OrderCardOptions = {}): OrderC
 export function dienTien(slots: { tienSlot: HTMLElement; daTraSlot: HTMLElement }, t: { daThu: number; conLai: number } | undefined, n?: { no: number; thuHoTienMat: number; nhan: string; nhanThuHo: string }): void {
   const x = n ? ([n.nhan, n.no > 0, Math.abs(n.no), n.nhanThuHo, n.thuHoTienMat] as const) : t && (["Còn thu", t.conLai !== 0, t.conLai, "Đã trả", t.daThu] as const);
   if (!x || !slots.tienSlot.isConnected) return;
-  // Chữ «Còn thu» ẩn khi thẻ nằm trong bảng thẳng cột (đầu cột đã ghi) — data-an-bang của khung gốc. Nhãn nợ đối tác KHÔNG ẩn: đầu cột ghi «Còn thu», thiếu nhãn thì đọc sai chiều tiền.
+  // Chữ «Còn thu» ẩn khi thẻ nằm trong bảng thẳng cột (đầu cột đã ghi) — data-an-bang của khung gốc.
   // Số viết đủ ở mọi khổ (DH-5, 05/12/2026): cách viết gọn «450k ₫» chỉ có vì luật cũ cấm dòng 2 xuống hàng.
-  replaceChildren(slots.tienSlot, h("span", n ? null : { "data-an-bang": "" }, `${x[0]} `), h("b", { class: x[1] ? "money-due" : "money-ok" }, vnd(x[2])));
+  // 11/12/2026 (chủ dự án): nhãn «Đối tác nợ Tour Đảo» cũng ẩn trong bảng (data-an-bang="n") — đầu cột có chỉ dấu «i» ghi chú, phần khung hiện chỉ dấu khi có dòng mang dấu này.
+  // Riêng chiều ngược (Tour Đảo cần trả lại đối tác, số nợ âm) GIỮ nhãn: số hiện là số dương, thiếu nhãn thì đọc sai chiều tiền.
+  replaceChildren(slots.tienSlot, h("span", n && n.no < 0 ? null : { "data-an-bang": n ? "n" : "" }, `${x[0]} `), h("b", { class: x[1] ? "money-due" : "money-ok" }, vnd(x[2])));
   slots.tienSlot.hidden = false;
   replaceChildren(slots.daTraSlot, `${x[3]} `, vnd(x[4]));
   slots.daTraSlot.hidden = false;

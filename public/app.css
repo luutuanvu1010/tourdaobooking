@@ -4525,6 +4525,14 @@ body[data-khung-goc] .bang-them { justify-self: stretch; width: 100%; min-height
 /* Thẻ đơn trong bảng lưới (lô 2 thí điểm màn Đơn hàng, 05/12/2026): dạng thẻ thì «Còn thu» dạt phải hàng điện thoại · số khách (DH-2). Hàng «ngày đi · giờ đón ·
    dịch vụ» là chữ phụ ở dạng thẻ; thành dòng bảng thì ngày giữ cỡ và màu của dòng như trước, dịch vụ (cột riêng hay dòng phụ) là chữ phụ như số điện thoại (DH-1). */
 body[data-khung-goc] .order-card-line2 > .order-row-remaining { margin-left: auto; }
+/* Chỉ dấu «i» ở đầu cột «Còn thu» và ô ghi chú của nó (public/orders.html; chủ dự án 11/12/2026): chỉ hiện khi danh sách có dòng mang số nợ đối tác. Vùng bấm nới bằng
+   phần tử giả. Trình duyệt chưa có popover thì ẩn cả hai (ô ghi chú không được nằm lộ giữa trang). */
+body[data-khung-goc] .cot-i { position: relative; display: none; align-items: center; justify-content: center; width: var(--s5); height: var(--s5); margin: 0 0 0 var(--s1); padding: 0; font: inherit; font-weight: var(--fw-bold); line-height: 1; color: var(--c-primary); background: none; border: 1px solid currentColor; border-radius: 50%; cursor: pointer; }
+body[data-khung-goc] .cot-i::before { content: ""; position: absolute; inset: calc(-1 * var(--s3)); }
+body[data-khung-goc] .khoi:has([data-an-bang="n"]) .cot-i { display: inline-flex; }
+body[data-khung-goc] .cot-ghi-chu { inset: 0; max-width: min(var(--kg-doan), calc(100% - 2 * var(--s4))); margin: auto; padding: var(--s4); line-height: var(--lh-24); color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--kg-bo); box-shadow: var(--shadow-card); }
+body[data-khung-goc] .cot-ghi-chu::backdrop { background: var(--c-scrim); } /* lớp phủ như sau bảng trượt: ô ghi chú nổi rõ trên bảng; bấm ra ngoài là đóng */
+@supports not selector(:popover-open) { body[data-khung-goc] :is(.cot-i, .cot-ghi-chu) { display: none; } }
 body[data-khung-goc] .order-row-when > i { font-style: normal; } /* tên điểm đến sau ngày giờ (web/orders.ts) */
 body[data-khung-goc] .order-row-when > i::before { content: " · "; }
 @container trang (min-width: 800px) {

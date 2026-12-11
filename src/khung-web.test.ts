@@ -168,7 +168,13 @@ test("bảng Đơn hàng: mỗi hàng vùng đủ số cột; vùng của mọi 
   // Hàng tiêu đề cột viết sẵn trong public/orders.html: mỗi ô khai một vùng có trong khuôn, tên trong data-o khớp tên trong style; cột «Dịch vụ» chỉ hiện ở khuôn rộng
   // (số điện thoại nằm dưới tên khách ở cả hai khuôn, không còn cột riêng).
   const html = readFileSync(new URL("../public/orders.html", import.meta.url), "utf8");
-  const dau = /<div id="don-dau" class="bang-dau"[^>]*>(.*?)<\/div>/.exec(html)?.[1] ?? "";
+  // Chỉ dấu «i» của cột «Còn thu» (11/12/2026) là nút nằm trong ô tiêu đề: tách ra trước khi soát các ô, và hàng tiêu đề không còn aria-hidden (có nút bấm được bên trong).
+  const dauTho = /<div id="don-dau" class="bang-dau"([^>]*)>(.*?)<\/div>/.exec(html);
+  assert.doesNotMatch(dauTho?.[1] ?? "", /aria-hidden/);
+  const NUT_I = '<button class="cot-i" type="button" popovertarget="don-no-ghi-chu" aria-label="Ghi chú về cột Còn thu">i</button>';
+  assert.ok((dauTho?.[2] ?? "").includes(`Còn thu${NUT_I}</span>`), "chỉ dấu «i» đứng ngay sau chữ «Còn thu»");
+  assert.match(html, /<p id="don-no-ghi-chu" class="cot-ghi-chu" popover>[^<]*công nợ của đối tác với Công ty TNHH Tour Đảo[^<]*<\/p>/);
+  const dau = (dauTho?.[2] ?? "").replace(NUT_I, "");
   const o = [...dau.matchAll(/<span data-o="([a-z-]+)" style="--kg-o:([a-z-]+)"( data-tu-rong)?( data-so)?>([^<]+)<\/span>/g)];
   assert.deepEqual(o.map((m) => m[1]), ["ngay", "ten", "dv", "khach", "tien", "tt"]);
   for (const m of o) assert.equal(m[1], m[2], `ô tiêu đề «${m[5]}»: data-o và --kg-o phải cùng tên`);
