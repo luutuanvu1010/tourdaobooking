@@ -10,6 +10,9 @@ import { trangThaiToanTrang } from "./trang-thai-he-thong";
 const PAGE = 50;
 const qInput = byId<HTMLInputElement>("q");
 const actionSel = byId<HTMLSelectElement>("action");
+const nguoiInput = byId<HTMLInputElement>("nk-nguoi");
+const tuInput = byId<HTMLInputElement>("nk-tu");
+const denInput = byId<HTMLInputElement>("nk-den");
 const listEl = byId("list");
 const listCardsEl = byId("list-cards");
 const moreBtn = byId<HTMLButtonElement>("more");
@@ -84,6 +87,9 @@ async function load(reset: boolean): Promise<void> {
   const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
   if (qInput.value.trim()) params.set("q", qInput.value.trim());
   if (actionSel.value) params.set("action", actionSel.value);
+  if (nguoiInput.value.trim()) params.set("nguoi", nguoiInput.value.trim());
+  if (tuInput.value) params.set("tu", tuInput.value);
+  if (denInput.value) params.set("den", denInput.value);
   try {
     const { entries, hasMore } = await api<Api.AuditListResponse>(`/api/audit?${params}`);
     if (seq !== loadSeq) return;
@@ -106,10 +112,12 @@ async function load(reset: boolean): Promise<void> {
 }
 
 let timer: number | undefined;
-qInput.addEventListener("input", () => {
-  clearTimeout(timer);
-  timer = setTimeout(() => void load(true), 300);
-});
+for (const o of [qInput, nguoiInput])
+  o.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void load(true), 300);
+  });
+for (const o of [tuInput, denInput]) o.addEventListener("change", () => void load(true));
 actionSel.addEventListener("change", () => void load(true));
 moreBtn.addEventListener("click", () => void load(false));
 

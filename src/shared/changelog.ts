@@ -17,6 +17,19 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Chủ dự án 11/12/2026: «rà soát lại trợ lý Mai…», «thêm những bộ lọc cần thiết để người dùng dễ dàng lọc và tìm dữ liệu», rồi «Duyệt, làm 1b trước», «Làm đợt 2»
+    // (đặc tả docs/superpowers/specs/2026-12-11-bo-loc-cac-man-danh-sach.md). Máy chủ chỉ đổi GET /api/audit (thêm ba điều kiện thu hẹp). KHÔNG migration ⇒ triển khai chỉ mã.
+    // Số 3.99 TẠM — chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.99",
+    date: "2026-12-11",
+    items: [
+      { kind: "moi", text: "Thêm ô tìm ở Quản lý tài khoản, Dữ liệu đã xoá, Hạn mức trả sau, Địa điểm, Phiếu đăng ký đối tác và danh sách lượt quét của Đối chiếu vé." },
+      { kind: "moi", text: "Nhật ký lọc được theo khoảng ngày và theo người thao tác; Quản lý tài khoản lọc được theo trạng thái." },
+      { kind: "doi", text: "Ô tìm ở Dịch vụ & giá gõ không dấu vẫn ra kết quả; ô tìm ở Cấp độ đại lý khớp thêm tên vai trò và tên cấp." },
+      { kind: "sua", text: "Trợ lý Mai trả lời đúng về các vai trò mới và về nút «Xoá», trang «Dữ liệu đã xoá»." },
+    ],
+  },
+  {
     // ADR-0266 (chủ duyệt 11/12/2026 «Duyệt ADR-0266 (ba quyết định A, B, C); cho phép xây trên HC-5.19»). CÓ MIGRATION 0236 (hai bảng chỉ-thêm ctl_price_policy,
     // ctl_price_policy_line + cột NULL order_item.price_policy_id + trigger — không sửa dòng có sẵn; bảng rỗng không đổi giá nào) ⇒ cần triển khai, có bước áp thay đổi dữ liệu.
     // Số 3.98 (đổi từ 3.97 lúc gộp: nhánh «Duyệt tất cả» + đăng ký đối tác vào trước với 3.97, 11/12).

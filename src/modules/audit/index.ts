@@ -5,6 +5,7 @@
 import { error, intParam, json } from "../../shared/http";
 import { can, holdsPartner, laTacNhan, type PermissionHolder } from "../../shared/permissions";
 import { route, type AppModule } from "../../shared/router";
+import { addDays, isISODate, vnLocalToIso } from "../../shared/vn-date";
 import {
   insertStatement, isAuditAction, listAll, listByOrder, listReturnedOrders,
   type AuditAction, type AuditEntry, type AuditInput, type AuditRecord,
@@ -65,10 +66,21 @@ export const auditModule: AppModule = {
       const raw = url.searchParams.get("action");
       const action = raw ? (isAuditAction(raw) ? raw : undefined) : null;
       if (action === undefined) return error(400, "invalid_input", "Hành động lọc không hợp lệ.");
+      // Bộ lọc bản 2 (11/12/2026): khoảng ngày là NGÀY DÂN SỰ giờ Việt Nam, đổi sang mốc lưu (ISO UTC) bằng `vnLocalToIso`; «đến» tính hết ngày đó (mốc trên là 00:00 hôm sau, không gồm).
+      const ngay = (k: string): string | null | undefined => {
+        const v = url.searchParams.get(k)?.trim();
+        return !v ? null : isISODate(v) ? v : undefined;
+      };
+      const tu = ngay("tu");
+      const den = ngay("den");
+      if (tu === undefined || den === undefined || (tu && den && tu > den)) return error(400, "invalid_input", "Ngày lọc không hợp lệ.");
       return json(
         await listAll(env.DB, {
           action,
           q: (url.searchParams.get("q") ?? "").trim().slice(0, 100),
+          tuIso: tu ? vnLocalToIso(`${tu}T00:00`) : null,
+          denIso: den ? vnLocalToIso(`${addDays(den, 1)}T00:00`) : null,
+          nguoi: (url.searchParams.get("nguoi") ?? "").trim().slice(0, 100),
           limit: intParam(url.searchParams.get("limit"), 50, 1, 100),
           offset: intParam(url.searchParams.get("offset"), 0, 0, 100000),
           hideSilent: !can(staff, "admin.manage.superadmin"), // ADR-0038: chỉ Toàn quyền xem thao tác im lặng của Toàn quyền

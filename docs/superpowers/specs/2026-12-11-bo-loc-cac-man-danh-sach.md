@@ -1,6 +1,6 @@
 # Đặc tả ngắn: bộ lọc và ô tìm cho các màn danh sách (11/12/2026)
 
-> Theo mẫu `MAU-DAC-TA-NGAN.md`. Chủ giao 11/12/2026: «kiểm lại giao diện, thêm những bộ lọc cần thiết để người dùng dễ dàng lọc và tìm dữ liệu». Trạng thái: **bản 1a, 1b đã làm (chủ duyệt 11/12/2026: «Duyệt, làm 1b trước»); bản 2 đã duyệt, chưa làm**.
+> Theo mẫu `MAU-DAC-TA-NGAN.md`. Chủ giao 11/12/2026: «kiểm lại giao diện, thêm những bộ lọc cần thiết để người dùng dễ dàng lọc và tìm dữ liệu». Trạng thái: **bản 1a, 1b đã làm (chủ duyệt 11/12/2026: «Duyệt, làm 1b trước»); bản 2 đã làm phần Nhật ký; phần Phiếu đăng ký làm hẹp hơn đặc tả, xem ghi chú cuối tệp**.
 
 ## 1. Việc gì, cho ai, vì sao
 Rà mọi màn có danh sách của Nền tảng (bản 3.96). Các màn dùng hằng ngày (Đơn hàng, Danh bạ, Hỗ trợ, Sổ công nợ, Vé điện tử, lịch sử hỏi đáp của trợ lý) đã có ô tìm và bộ lọc đủ dùng. Còn tám màn danh sách dài mà thiếu ô tìm hoặc thiếu bộ lọc, chủ yếu là màn của Quản trị, Kế toán và Quản trị hệ thống. Việc này thêm đúng phần thiếu, dùng lại kiểu ô tìm và nút lọc đang có, không dựng kiểu mới.
@@ -51,3 +51,8 @@ Bảng kiểm kê đủ từng màn (đang có gì, thiếu gì, lọc ở trìn
 - «Dữ liệu đã xoá» tìm cả theo người xoá và lý do (chữ đã có trên dòng).
 - Ô tìm của các màn này lọc trên dòng đã vẽ bằng một hàm chung `web/loc-dong.ts`; luật so chữ vẫn là `khopChuTim`.
 - Bài Hướng dẫn «Đối chiếu vé Tour Đảo» và «Xem đối tác đang nợ Trả sau» thêm một câu về ô tìm.
+
+## Ghi chú thi công bản 2 (11/12/2026, chủ: «Làm đợt 2»)
+- **Nhật ký:** máy chủ nhận thêm ba điều kiện chỉ thu hẹp: «Từ ngày», «Đến ngày» (ngày dân sự giờ Việt Nam, đổi sang mốc lưu bằng `vnLocalToIso`; «đến» tính hết ngày) và «Người thao tác» (chữ khớp tên NGƯỜI LÀM, khác ô tìm chung vốn khớp cả người bị tác động). Lọc trong SQL trước giới hạn số dòng, cộng dồn với lớp giấu thao tác im lặng và lớp giấu dòng thương mại; quyền xem trang không đổi. Bài kiểm: `src/modules/audit/loc-ngay-nguoi.test.ts`. Người thao tác là ô gõ tên, không phải ô chọn người (không cần gọi sang phân hệ tài khoản).
+- **Phiếu đăng ký đối tác: KHÔNG làm tìm ở máy chủ theo tên, số điện thoại.** Hàng chờ cố ý chỉ trả mã, loại, mốc, không tên, không liên hệ (ADR-0219); cho tìm theo tên hay số ở máy chủ sẽ thành lối dò dữ liệu cá nhân cho người không được xem hồ sơ. Đây là đổi phạm vi dữ liệu nên phải do chủ quyết bằng ADR, AI không tự làm (CLAUDE.md §3). Đã làm phần an toàn: một ô tìm lọc trên các dòng đã tải của cả hai danh sách theo chữ đang hiện (mã phiếu, vai trò, trạng thái; tên hồ sơ chỉ ở dòng của người vốn được xem).
+- **Còn hở:** phiếu vượt trần 200 mỗi hàng vẫn không với tới được. Hôm nay hàng chờ chưa gần trần (chưa đo trên bản chạy thật). Cách vá không lộ dữ liệu: máy chủ nhận lọc theo trạng thái và tìm theo mã phiếu; chưa làm, chờ chủ chọn.
