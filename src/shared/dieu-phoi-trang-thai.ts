@@ -23,7 +23,7 @@ export const NHAN_TRANG_THAI_CHANG: Readonly<Record<TrangThaiChang, string>> = {
   GIU: "Giữ: đơn huỷ hoặc lượt đưa đón đã bỏ còn khách trên xe",
   DA_BO: "Đã bỏ",
 };
-export const NHAN_CHANG = ["QUA_MOC", "SAT_MOC", "DAT_GAP", "CHUA_CHOT_GIO", "XEP_MOT_PHAN", "THUA_SUAT", "VANG", "KHACH_HUY"] as const;
+export const NHAN_CHANG = ["QUA_MOC", "SAT_MOC", "DAT_GAP", "CHUA_CHOT_GIO", "CHUA_CO_NOI_DON", "XEP_MOT_PHAN", "THUA_SUAT", "VANG", "KHACH_HUY"] as const;
 export type NhanChang = (typeof NHAN_CHANG)[number];
 
 export interface TrangThaiChangRa {
@@ -67,6 +67,7 @@ export function trangThaiChang(
   }
   if (chang.datGap) nhan.push("DAT_GAP");
   if (chang.gioDon === null) nhan.push("CHUA_CHOT_GIO");
+  if (chang.coNoiDon === false) nhan.push("CHUA_CO_NOI_DON"); // ADR-0258 Đ3: thẻ «Chưa xếp» báo TRƯỚC khi bấm xếp; máy chủ vẫn chặn bằng lý do giữ cùng tên
   if (mo.length > 0 && mo.length < chang.soNguoi) nhan.push("XEP_MOT_PHAN");
   if (mo.length > chang.soNguoi) nhan.push("THUA_SUAT");
   if (soVang > 0) nhan.push("VANG");

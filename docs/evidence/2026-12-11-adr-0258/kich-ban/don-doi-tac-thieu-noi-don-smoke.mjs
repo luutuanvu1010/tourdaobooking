@@ -188,6 +188,10 @@ const buoc = async (khung, hau) => {
   await b.step(`${hau}-5`, `${hau}: bảng Điều phối ngày đi — lượt chưa có nơi đón ghi «Chưa có nơi đón», không lộ chữ tạm${axeNote()}`, async () => {
     await p.waitFor(`document.querySelector('main').innerText.includes('Chưa có nơi đón')`, "lượt «Chưa có nơi đón» trên bảng", 15000);
     assert.equal(await coChu(p, CHU_TAM), false, "không lộ chữ tạm");
+    // Người đánh giá giao diện 11/12 (S7): thẻ lượt chưa có nơi đón phải báo TRƯỚC khi bấm xếp — chip «Chưa có nơi đón» (khuôn chip «Chưa chốt giờ»); máy chủ vẫn chặn lệnh xếp.
+    const theThieu = await p.ev(`[...document.querySelectorAll('.dp-leg')].filter((t) => /Chưa có nơi đón →/.test(t.innerText)).map((t) => [...t.querySelectorAll('.chip')].map((c) => c.textContent.trim()))`);
+    assert.ok(theThieu.length > 0, "có thẻ lượt chưa có nơi đón ở cột Chưa xếp");
+    for (const chips of theThieu) assert.ok(chips.includes("Chưa có nơi đón"), `thẻ thiếu chip «Chưa có nơi đón»: ${JSON.stringify(chips)}`);
     assert.equal(await p.ev(noOverflowX), true);
     await chup(p, `06-dieu-phoi-chua-noi-don-${hau}`, khung);
     loiConsole(p, "bảng Điều phối");

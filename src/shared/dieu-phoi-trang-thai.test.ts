@@ -52,6 +52,9 @@ test("TC-16 nhãn mốc cho phần CHƯA xếp: quá mốc (359 phút) đỏ, đ
   assert.deepEqual(trangThaiChang(chang(), [], [], CS, LEG - 480 * PHUT).nhan, []);
   assert.deepEqual(trangThaiChang(chang({ datGap: true }), [], [], CS, LEG - 100 * PHUT).nhan, ["QUA_MOC", "DAT_GAP"]);
   assert.deepEqual(trangThaiChang(chang({ gioDon: null }), [], [], CS, XA).nhan, ["CHUA_CHOT_GIO"]);
+  // ADR-0258 Đ3 (người đánh giá giao diện 11/12, S7): lượt chưa có nơi đón mang nhãn riêng để thẻ «Chưa xếp» báo TRƯỚC khi bấm xếp (máy chủ vẫn chặn — CHUA_CO_NOI_DON).
+  assert.deepEqual(trangThaiChang(chang({ coNoiDon: false }), [], [], CS, XA).nhan, ["CHUA_CO_NOI_DON"]);
+  assert.deepEqual(trangThaiChang(chang({ coNoiDon: true }), [], [], CS, XA).nhan, []);
   assert.deepEqual(trangThaiChang(chang(), [], [], null, LEG - 100 * PHUT).nhan, [], "chính sách rỗng: không đoán mốc");
   // Đã xếp đủ → không còn cảnh báo mốc.
   assert.deepEqual(trangThaiChang(chang(), bon(["WAITING", "WAITING", "WAITING", "WAITING"]), [chuyen("PLANNED")], CS, LEG - 100 * PHUT).nhan, []);

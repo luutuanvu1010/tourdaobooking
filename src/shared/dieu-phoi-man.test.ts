@@ -41,6 +41,7 @@ test("chipChang: nhãn tiếng Việt theo mã (quá mốc đỏ, sát mốc cá
   assert.deepEqual(chipChang(chang({ nhan: ["QUA_MOC", "DAT_GAP"] })), [{ nhan: "Quá hạn chốt", tone: "danger" }, { nhan: "Điều chỉnh khẩn cấp", tone: "unit" }], "ADR-0107 mục 8: nhãn dấu trên lịch chung");
   assert.deepEqual(chipChang(chang({ nhan: ["SAT_MOC"], soNguoiCoTen: 1 })), [{ nhan: "Sắp tới hạn chốt", tone: "warn" }, { nhan: "Thiếu tên", tone: "warn" }]);
   assert.deepEqual(chipChang(chang({ nhan: ["XEP_MOT_PHAN", "CHUA_CHOT_GIO", "LA_MA"] })), [{ nhan: "Xếp một phần", tone: "warn" }, { nhan: "Chưa chốt giờ", tone: "muted" }]);
+  assert.deepEqual(chipChang(chang({ nhan: ["CHUA_CO_NOI_DON"] })), [{ nhan: "Chưa có nơi đón", tone: "warn" }], "ADR-0258 Đ3: báo trước khi bấm xếp");
 });
 
 test("changChuaXep: chặng chưa xếp hoặc xếp một phần, còn lại = số người − đã xếp, xếp theo giờ đón; bỏ chặng đã xếp đủ / đã bỏ / nháp / giữ", () => {

@@ -48,6 +48,7 @@ const NHAN_CHANG: Readonly<Record<string, { nhan: string; tone: Tone }>> = {
   XEP_MOT_PHAN: { nhan: "Xếp một phần", tone: "warn" },
   THUA_SUAT: { nhan: "Xếp thừa", tone: "danger" },
   CHUA_CHOT_GIO: { nhan: "Chưa chốt giờ", tone: "muted" },
+  CHUA_CO_NOI_DON: { nhan: "Chưa có nơi đón", tone: "warn" }, // ADR-0258 Đ3: chưa xếp lên xe được tới khi văn phòng điền nơi đón (chữ của bảng từ)
   VANG: { nhan: "Có khách vắng", tone: "muted" },
   KHACH_HUY: { nhan: "Có khách huỷ", tone: "muted" },
 };
