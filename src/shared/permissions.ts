@@ -259,6 +259,10 @@ export const MATRIX = {
   "catalog.seasonal.write": keToanQuanLy(),
   "catalog.seasonal.approve": keToanQuanLy(),
   "catalog.seasonal.cap": chiToanQuyen(),
+  // ADR-0266 Đ3 (chủ duyệt 2026-12-11): «Chính sách giá» theo ngày đi cho nhóm dịch vụ — cùng hàng giá mùa vụ. write = xem, đặt, kết thúc; approve = duyệt chính sách NGƯỜI KHÁC
+  // đặt (máy chủ + CHECK CSDL). Route còn chặn tài khoản giữ Đối tác.
+  "catalog.price_policy.write": keToanQuanLy(),
+  "catalog.price_policy.approve": keToanQuanLy(),
   "supply.terms.view": row("none", "any", "any", "none", "none", "any", "none", "none", "none", "none"), // Bán hàng KHÔNG xem tỷ lệ mua lại của nhà cung cấp
   "supply.terms.write": row("none", "any", "any", "none", "none", "any", "none", "none", "none", "none"),
   // Phần đối tác của đơn (đặc tả §6; Task 5): xem = bằng `order.view` ở MỌI cột (supply.terms.view ⊆ order.terms.view ⊆ money.view — bài khoá ở permissions.test.ts), nhưng tài khoản giữ
@@ -595,8 +599,10 @@ export const isOffice = (who: PermissionHolder): boolean => holdsAny(who, OFFICE
  * ADR-0169 Đ4: dùng được màn hẹp Dịch vụ & giá. Cổng office vẫn là điều kiện: mã SALES_MANAGER KHÔNG vào cổng (cổng này còn mở Danh bạ, tin đơn), nên tài khoản bị bớt tay SALES không dùng được.
  * ADR-0229 (chủ dự án 2026-11-23, nguyên văn «duyệt cả ba theo khuyến nghị» — câu 1: mở màn hẹp cho người giữ ô đặt giá mùa vụ): thêm người giữ `catalog.seasonal.write` (Kế toán) —
  * họ chỉ thấy nút Giá mùa vụ; nút Ngừng bán / Cần kiểm vé trên màn vẫn theo ô riêng (`catalog.hidden.write`, `catalog.confirm_flag.write`), route của chúng vẫn tự hỏi ô.
+ * ADR-0266 Đ3 mục 1: thêm `catalog.price_policy.write` cho đủ nghĩa — cùng hàng với ô mùa vụ nên tập người vào được không đổi.
  */
-export const dungManHepDichVu = (who: PermissionHolder): boolean => (can(who, "catalog.hidden.write") || can(who, "catalog.seasonal.write")) && isOffice(who) && !holdsPartner(who);
+export const dungManHepDichVu = (who: PermissionHolder): boolean =>
+  (can(who, "catalog.hidden.write") || can(who, "catalog.seasonal.write") || can(who, "catalog.price_policy.write")) && isOffice(who) && !holdsPartner(who);
 /** Qua cổng "orders". Mỗi route đơn vẫn tự gọi `can()` để kiểm phạm vi. */
 export const canAccessOrders = (who: PermissionHolder): boolean => holdsAny(who, ORDERS_GATE);
 /** Xem được MỌI đơn (không ngữ cảnh): hiện Trang chủ, mục "Đơn hàng", ô tìm đơn; `homeRedirect` giữ người này ở Trang chủ. Là câu hỏi của BẢNG, không phải cổng. */

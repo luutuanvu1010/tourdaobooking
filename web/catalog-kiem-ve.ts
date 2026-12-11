@@ -10,6 +10,7 @@ import { ApiError, api, type Api } from "./api";
 import { taoNgungBanNgay } from "./ngung-ban-ngay";
 import { taoTraLucCheckinDv } from "./catalog-tra-luc-checkin";
 import { taoGiaMuaVu, type QuyenGiaMuaVu } from "./gia-mua-vu";
+import { quyenChinhSachGia, taoChinhSachGia } from "./chinh-sach-gia";
 import { hoiXacNhan } from "./bang-truot";
 import { nutViecDong } from "./viec-dong";
 import { icon } from "./icons";
@@ -142,6 +143,7 @@ export async function veManHep(
   const kv = taoKiemVe(errorEl, veDs);
   const ngungNgay = taoNgungBanNgay(quyenMan.ngungBan, veDs); // ô `catalog.hidden.write` (màn hẹp nay mở cả cho người chỉ giữ ô giá mùa vụ)
   const giaMuaVu = taoGiaMuaVu(quyenMuaVu, veDs); // ADR-0229 Đ9: ô quyền do trang hỏi bảng quyền
+  const chinhSachGia = taoChinhSachGia(quyenChinhSachGia(quyenMan.nguoi), () => undefined); // ADR-0266: nút ở dòng nhóm
   const checkin = taoTraLucCheckinDv(errorEl, quyenMan.checkinXem, quyenMan.checkinSua, veDs); // ADR-0237
 
   const doiBan = async (d: DongDichVuKiemVe, nut: HTMLButtonElement): Promise<void> => {
@@ -197,7 +199,7 @@ export async function veManHep(
             { class: "kv-dong kv-ca-nhom" },
             h("div", { class: "kv-chu" }, h("span", { class: "kv-ten" }, quyenMan.kiemVe ? "Cả nhóm cần kiểm vé" : "Cả nhóm"), quyenMan.kiemVe && h("span", { class: "hint" }, "Vé đã đặt riêng không đổi theo nhóm."), ...ngungNgay.nhanNhom(n.ma), ...giaMuaVu.nhanNhom(n.ma), ...checkin.nhanNhom(n.ma)),
             quyenMan.kiemVe && kv.congTacNhom(n.ma, n.ten, n.caNhomCan),
-            nutViecDong(n.ten, [ngungNgay.nut("GROUP", n.ma, n.ten, "nut"), giaMuaVu.nut("GROUP", n.ma, n.ten, "nut"), checkin.nut("GROUP", n.ma, n.ten, "nut")]),
+            nutViecDong(n.ten, [ngungNgay.nut("GROUP", n.ma, n.ten, "nut"), giaMuaVu.nut("GROUP", n.ma, n.ten, "nut"), chinhSachGia.nut(n.ma, n.ten, "nut"), checkin.nut("GROUP", n.ma, n.ten, "nut")]),
           ),
       ...n.dichVu.map(dongVe),
     ) as HTMLDetailsElement;

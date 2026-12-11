@@ -209,6 +209,10 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "POST", path: "/api/catalog/gia-mua-vu/:id/duyet", access: "office" }, // thân hỏi catalog.seasonal.approve; người duyệt ≠ người đặt
   { method: "POST", path: "/api/catalog/gia-mua-vu/:id/ket-thuc", access: "office" },
   { method: "POST", path: "/api/catalog/gia-mua-vu/tran", access: "office" }, // thân hỏi catalog.seasonal.cap (chỉ Toàn quyền)
+  { method: "GET", path: "/api/catalog/chinh-sach-gia", access: "office" }, // ADR-0266 Đ3; thân hỏi catalog.price_policy.write, chặn tài khoản giữ Đối tác
+  { method: "POST", path: "/api/catalog/chinh-sach-gia", access: "office" },
+  { method: "POST", path: "/api/catalog/chinh-sach-gia/:id/duyet", access: "office" }, // thân hỏi catalog.price_policy.approve; người duyệt ≠ người đặt
+  { method: "POST", path: "/api/catalog/chinh-sach-gia/:id/ket-thuc", access: "office" },
   { method: "GET", path: "/api/catalog/:code/chi-tiet", access: "admin" }, // ADR-0201 Đ1; thân hỏi admin.manage
   { method: "PUT", path: "/api/catalog/:code/chi-tiet", access: "admin" },
   { method: "PUT", path: "/api/catalog/:code/anh", access: "admin" }, // ADR-0201 Đ3; thân hỏi admin.manage
@@ -1041,6 +1045,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // 2026-12-10 (ADR-0264 Đ1): + POST /api/dang-ky/phieu/:id/sua-thay (office; registration.verify + party.view) = 664.
   // Gộp bản chính 3.93 (ADR-0262, 660) với 3.94 (Đăng xuất + ADR-0264, +5): 665.
   // ADR-0263 (gộp bản chính 11/12): + POST /api/auth/quen-pin/{gui-ma, dat-pin} (public; module accounts; «Quên mã PIN») = 667.
-  assert.equal(actual.length, 667, "số route thực tế lệch 667 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 667,"SNAPSHOT phải có đúng 667 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0266 (11/12): + GET, POST /api/catalog/chinh-sach-gia, POST …/:id/duyet, …/:id/ket-thuc (office; thân hỏi catalog.price_policy.*) = 671.
+  assert.equal(actual.length, 671, "số route thực tế lệch 671 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 671,"SNAPSHOT phải có đúng 671 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

@@ -512,6 +512,9 @@ export const AUDIT_ACTIONS = {
   catalog_seasonal_approved: { label: "Duyệt giá mùa vụ", group: "catalog" },
   catalog_seasonal_ended: { label: "Kết thúc giá mùa vụ", group: "catalog" },
   catalog_seasonal_cap_set: { label: "Đặt mức tăng tối đa của giá mùa vụ", group: "catalog" }, // ADR-0229 Đ8: detail = số %
+  catalog_price_policy_added: { label: "Đặt chính sách giá", group: "catalog" }, // ADR-0266 Đ1 mục 5: detail = tên nhóm + khoảng ngày + số dòng — không chép bảng giá
+  catalog_price_policy_approved: { label: "Duyệt chính sách giá", group: "catalog" },
+  catalog_price_policy_ended: { label: "Kết thúc chính sách giá", group: "catalog" },
   ticket_support_phone_changed: { label: "Đổi ô Hotline trên vé", group: "catalog" }, // ADR-0231: targetId = mã dịch vụ, detail «Dịch vụ <mã>: đặt hotline riêng | dùng hotline công ty» — KHÔNG chứa số
   ticket_source_changed: { label: "Đổi ô Vé do ai phát", group: "catalog" }, // ADR-0175 Đ1.2: targetId = mã dịch vụ, detail «Dịch vụ <mã>: Vé hãng ngoài | Vé Tour Đảo»
   ticket_source_group_changed: { label: "Đổi Vé do ai phát của nhóm", group: "catalog" }, // ADR-0230 Đ3: targetId = mã nhóm, detail «Nhóm <mã>: Vé hãng ngoài | Vé Tour Đảo»

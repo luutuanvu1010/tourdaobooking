@@ -1279,6 +1279,17 @@ export interface CatalogGiaMuaVuInput { phamVi: "SERVICE" | "GROUP"; ma: string;
 export interface CatalogGiaMuaVuListResponse { quyTac: CatalogGiaMuaVuDto[]; tranPhanTram: number }
 export interface CatalogGiaMuaVuResponse { quyTac: CatalogGiaMuaVuDto }
 export interface CatalogGiaMuaVuTranResponse { tranPhanTram: number }
+/** ADR-0266: một dòng giá của chính sách — giá của MỘT dịch vụ theo loại khách; `null` = ô trống (dùng giá hiện tại). */
+export interface CatalogChinhSachGiaDongDto { ma: string; ten: string; gia: Prices }
+/** ADR-0266: một «Chính sách giá» của một nhóm cho khoảng ngày đi (gồm hai đầu). `cuaToi` = người đang xem đặt (không tự duyệt được — giao diện ẩn nút, máy chủ chặn). */
+export interface CatalogChinhSachGiaDto {
+  id: string; nhom: string; tenNhom: string; tuNgay: string; denNgay: string; ghiChu: string | null; taoLuc: string; daDuyet: boolean; duyetLuc: string | null; cuaToi: boolean;
+  dong: CatalogChinhSachGiaDongDto[];
+}
+export interface CatalogChinhSachGiaInput { nhom: string; tuNgay: string; denNgay: string; ghiChu?: string | null; dong: { ma: string; gia: Partial<Prices> }[] }
+/** Chính sách chưa kết thúc, chưa qua ngày cuối của nhóm + dịch vụ đang thuộc nhóm với giá hiện tại (form làm sẵn — Đ1 mục 2; ô `null` = loại khách không bán). */
+export interface CatalogChinhSachGiaListResponse { chinhSach: CatalogChinhSachGiaDto[]; dichVu: { ma: string; ten: string; gia: Prices }[] }
+export interface CatalogChinhSachGiaResponse { chinhSach: CatalogChinhSachGiaDto }
 export interface CatalogSyncResponse {
   ok: true;
   added: number;

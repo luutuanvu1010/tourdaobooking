@@ -53,6 +53,7 @@ export const COT_TIEN_TRIGGER = {
 /** Cột tiền đã có `CHECK (… typeof(cột) = 'integer' …)` ngay trong câu tạo bảng hoặc thêm cột — cách làm cho cột MỚI. */
 export const COT_TIEN_CHECK = {
   ctl_seasonal_price: ["amount"],
+  ctl_price_policy_line: ["price_adult", "price_child", "price_senior", "price_infant"], // ADR-0266 Đ1 mục 3, migration 0236
   order_item: ["base_price", "seasonal_increase"],
 };
 

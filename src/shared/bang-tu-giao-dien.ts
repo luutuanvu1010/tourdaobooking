@@ -154,4 +154,7 @@ export const CAM_THEO_TEP: readonly CamTheoTep[] = [
 /** Ngoại lệ có tên (quyết định 8: chi tiết nhật ký giữ khuôn cũ): theo tệp và mảnh chuỗi nguyên văn, không theo số dòng; `soLan` là số lần đúng. */
 export const CHO_PHEP_THEO_TEP: readonly { tep: string; manh: string; soLan: number; ly_do: string }[] = [
   { tep: "src/modules/pricing/index.ts", manh: "chính sách ", soLan: 2, ly_do: "chi tiết nhật ký tenDoiTuongNhatKy và prc_commission_rule_added (quyết định 8)" },
+  { tep: "src/shared/audit-actions.ts", manh: "Đặt chính sách giá", soLan: 1, ly_do: "ADR-0266: «Chính sách giá» theo ngày đi của nhóm dịch vụ — không phải nghĩa «cấp» của hoa hồng; tên tạm của ADR, chủ chọn tên khi xem ảnh thật (HC 5.27)" },
+  { tep: "src/shared/audit-actions.ts", manh: "Duyệt chính sách giá", soLan: 1, ly_do: "ADR-0266: «Chính sách giá» theo ngày đi của nhóm dịch vụ — không phải nghĩa «cấp» của hoa hồng; tên tạm của ADR, chủ chọn tên khi xem ảnh thật (HC 5.27)" },
+  { tep: "src/shared/audit-actions.ts", manh: "Kết thúc chính sách giá", soLan: 1, ly_do: "ADR-0266: «Chính sách giá» theo ngày đi của nhóm dịch vụ — không phải nghĩa «cấp» của hoa hồng; tên tạm của ADR, chủ chọn tên khi xem ảnh thật (HC 5.27)" },
 ];

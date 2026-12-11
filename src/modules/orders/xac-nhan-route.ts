@@ -587,7 +587,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
       // ADR-0229 Đ6: Còn vé kèm `ngayDi` dời ngày mọi dịch vụ — sang mùa giá khác ⇒ 409 (bản chụp giá đọc từ dòng đã lưu, không lấy từ DTO đơn).
       if (ngayDi) {
         const daLuu = await getStoredServices(env.DB, order.id);
-        const muaKhac = await congCungMua(env.DB, daLuu.map((s) => ({ catalogCode: s.catalogCode, name: s.name, ngayCu: s.trip.departDate, ngayMoi: ngayDi, quyTacDaChup: s.items.map((i) => i.seasonalRuleId) })), order.status === "draft");
+        const muaKhac = await congCungMua(env.DB, daLuu.map((s) => ({ catalogCode: s.catalogCode, name: s.name, ngayCu: s.trip.departDate, ngayMoi: ngayDi, quyTacDaChup: s.items.map((i) => i.seasonalRuleId), chinhSachDaChup: s.items.map((i) => i.pricePolicyId) })), order.status === "draft");
         if (muaKhac) return muaKhac;
       }
     }

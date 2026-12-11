@@ -5,7 +5,7 @@ export const DAU_VAN: Readonly<Record<string, DauVanBai>> = {
   "quet-ve": {"neo":"005472c6ff7776c7","chu":"a44eef5edc87a346","ban":"3.56","ngay":"2026-11-30"},
   "doi-chieu-ve": {"neo":"275c706ebf9a1cac","chu":"35758636a8a36847","ban":"3.96","ngay":"2026-12-11"},
   "cai-dat-ve": {"neo":"16c59374b694541b","chu":"93fdf8fe442c5d94","ban":"3.71","ngay":"2026-12-06"},
-  "dich-vu-can-kiem-ve": {"neo":"810772e5a4033ee3","chu":"12c0830b249def98","ban":"3.80","ngay":"2026-12-08"},
+  "dich-vu-can-kiem-ve": {"neo":"f69b9bdabcc42058","chu":"12c0830b249def98","ban":"3.96","ngay":"2026-12-11"},
   "gioi-han-nhap-hoa-hong": {"neo":"874773d1ce971a62","chu":"f2fe829bae2aff80","ban":"3.71","ngay":"2026-12-06"},
   "han-muc-tra-sau": {"neo":"7668b2e47acb7298","chu":"b48aafc10f6b1e61","ban":"3.89","ngay":"2026-12-10"},
   "xem-no-tra-sau": {"neo":"c030f184ad33d802","chu":"ca2b9eeced2f7c94","ban":"3.96","ngay":"2026-12-11"},

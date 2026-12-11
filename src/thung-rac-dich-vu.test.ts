@@ -213,6 +213,23 @@ const VIEC: { ma: MaVuongXoa; dangAp: (w: W, dv: string) => void; daHet: (w: W, 
     daHet: (w, dv) => w.sqlite.prepare("INSERT INTO ctl_seasonal_price (id, scope, catalog_code, group_code, from_date, to_date, pct, amount, created_at, created_by, updated_at, updated_by) VALUES (?, 'SERVICE', ?, NULL, ?, ?, 10, 0, ?, 'nguoi-dat', ?, 'nguoi-dat')").run(mid("mv"), dv, inDays(-20), inDays(-15), T0, T0),
   },
   {
+    // ADR-0266: chính sách giá đang áp / sắp áp / chờ duyệt có dòng cho dịch vụ (chưa kết thúc, ngày cuối chưa qua). Đã kết thúc hoặc đã qua ngày cuối: không vướng.
+    ma: "dv_chinh_sach_gia",
+    dangAp: (w, dv) => {
+      const id = mid("cs");
+      w.sqlite.prepare("INSERT INTO ctl_price_policy (id, group_code, from_date, to_date, created_at, created_by, updated_at, updated_by) VALUES (?, 'TDA', ?, ?, ?, 'nguoi-dat', ?, 'nguoi-dat')").run(id, inDays(20), inDays(25), T0, T0);
+      w.sqlite.prepare("INSERT INTO ctl_price_policy_line (id, policy_id, catalog_code, price_adult, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 100000, ?, 's', ?, 's')").run(mid("csd"), id, dv, T0, T0);
+    },
+    daHet: (w, dv) => {
+      for (const [tu, den, ket] of [[inDays(20), inDays(25), T0], [inDays(-20), inDays(-15), null]] as const) {
+        const id = mid("cs");
+        w.sqlite.prepare("INSERT INTO ctl_price_policy (id, group_code, from_date, to_date, created_at, created_by, updated_at, updated_by) VALUES (?, 'TDA', ?, ?, ?, 'nguoi-dat', ?, 'nguoi-dat')").run(id, tu, den, T0, T0);
+        w.sqlite.prepare("INSERT INTO ctl_price_policy_line (id, policy_id, catalog_code, price_adult, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 100000, ?, 's', ?, 's')").run(mid("csd"), id, dv, T0, T0);
+        if (ket) w.sqlite.prepare("UPDATE ctl_price_policy SET ended_at = ?, ended_by = 's' WHERE id = ?").run(ket, id);
+      }
+    },
+  },
+  {
     ma: "dv_ngung_ban_ngay",
     dangAp: (w, dv) => w.sqlite.prepare("INSERT INTO ctl_sales_pause (id, scope, catalog_code, group_code, from_date, to_date, created_at, created_by, updated_at, updated_by) VALUES (?, 'SERVICE', ?, NULL, ?, ?, ?, 's', ?, 's')").run(mid("np"), dv, inDays(30), inDays(31), T0, T0),
     daHet: (w, dv) => w.sqlite.prepare("INSERT INTO ctl_sales_pause (id, scope, catalog_code, group_code, from_date, to_date, created_at, created_by, updated_at, updated_by, ended_at) VALUES (?, 'SERVICE', ?, NULL, ?, ?, ?, 's', ?, 's', ?)").run(mid("np"), dv, inDays(30), inDays(31), T0, T0, T0),

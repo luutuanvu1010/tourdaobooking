@@ -45,6 +45,9 @@ const TU_NGAY_MOI_QUY_TAC = "0000-01-01";
 /** Mã quy tắc giá mùa vụ đã chụp trên các dòng của đơn (ADR-0229 Đ6). */
 export const maQuyTacDaChup = (stored: readonly { items: readonly { seasonalRuleId?: string | null }[] }[]): string[] =>
   [...new Set(stored.flatMap((s) => s.items.flatMap((i) => (i.seasonalRuleId ? [i.seasonalRuleId] : []))))];
+/** Mã chính sách giá đã chụp trên các dòng của đơn (ADR-0266 Đ1 mục 6) — nạp cả chính sách đã kết thúc để nhánh giữ bản chụp và cổng đổi ngày thấy. */
+export const maChinhSachDaChup = (stored: readonly { items: readonly { pricePolicyId?: string | null }[] }[]): string[] =>
+  [...new Set(stored.flatMap((s) => s.items.flatMap((i) => (i.pricePolicyId ? [i.pricePolicyId] : []))))];
 
 /** `ServiceContext` kèm dịch vụ đã lưu ĐẦY ĐỦ (có `lines`) — route dùng lại cho kiểm "dịch vụ nhập tay đóng băng" (DK-T3-01) sau `validateOrder`. */
 export interface OrderValidationContext extends ServiceContext {
@@ -62,8 +65,8 @@ export async function validationContext(db: D1Database, orderId: string | null, 
     orderId ? passengerRowsByOrders(db, [orderId]) : Promise.resolve([]),
     diemDenTheoDichVu(db), // ADR-0253 Đ2.5: luật «một đơn một điểm đến» luôn chạy ở đường thật
   ]);
-  // ADR-0229 Đ2, Đ6: mọi quy tắc giá mùa vụ chưa kết thúc (số ít) + quy tắc các dòng của đơn đã chụp (kể cả đã kết thúc), nhóm hiện hành của từng mã.
-  const muaVu = await giaMuaVuChoDon(db, { tuNgay: TU_NGAY_MOI_QUY_TAC, ids: maQuyTacDaChup(stored) });
+  // ADR-0229 Đ2, Đ6 + ADR-0266 Đ2: mọi quy tắc giá mùa vụ và chính sách giá chưa kết thúc (số ít) + quy tắc / chính sách các dòng của đơn đã chụp (kể cả đã kết thúc), nhóm hiện hành.
+  const muaVu = await giaMuaVuChoDon(db, { tuNgay: TU_NGAY_MOI_QUY_TAC, ids: maQuyTacDaChup(stored), chinhSachIds: maChinhSachDaChup(stored) });
   return {
     catalog,
     stored,

@@ -90,6 +90,8 @@ export const DA_GAN_CONG_CAU_HINH = {
   "POST /api/catalog/co-ve": ["dich_vu"],
   "POST /api/catalog/gia-mua-vu": ["dich_vu"],
   "POST /api/catalog/gia-mua-vu/:id/duyet": ["dich_vu"],
+  "POST /api/catalog/chinh-sach-gia": ["dich_vu"], // ADR-0266: mã dịch vụ trong các dòng giá ⇒ 410 trước lô (trigger xoa_dv_ctl_price_policy_line là lưới)
+  "POST /api/catalog/chinh-sach-gia/:id/duyet": ["dich_vu"], // duyệt làm giá bắt đầu áp — dịch vụ của dòng giá ở Thùng rác ⇒ 410
   "POST /api/catalog/ngung-ban-ngay": ["dich_vu"],
   "POST /api/catalog/nguon-ve": ["dich_vu"],
   "POST /api/catalog/so-ho-tro": ["dich_vu"],
@@ -295,6 +297,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/orders/:id/xoa": DON_KHONG_TINH,
   "POST /api/tra-sau/don/:id/an-han": DON_KHONG_TINH,
   "POST /api/catalog/gia-mua-vu/:id/ket-thuc": DONG_DONG,
+  "POST /api/catalog/chinh-sach-gia/:id/ket-thuc": DONG_DONG, // ADR-0266
   "POST /api/catalog/ngung-ban-ngay/:id/ket-thuc": DONG_DONG,
   "POST /api/feedback/:id/tep/:tid/go": DONG_DONG,
   "POST /api/orders/:id/khoan-nop/:nopId/bien-lai/go": DONG_DONG,

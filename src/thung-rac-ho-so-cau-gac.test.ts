@@ -22,6 +22,7 @@ import { vnToday } from "./shared/vn-date.ts";
 // ADR-0238 Phần 3 (Task 2): điều kiện chặn Xoá DỊCH VỤ — cùng khuôn đọc / gác.
 import { DEM_DAU_TRA_CHECKIN_THEO_DICH_VU, DEM_DON_CHUA_XONG_THEO_DICH_VU, DEM_DON_CHUA_XONG_THEO_DICH_VU_O_THUNG_RAC } from "./modules/orders/thung-rac-repo.ts";
 import { DEM_GIA_MUA_VU_CHO_DUYET_THEO_DICH_VU, DEM_GIA_MUA_VU_DANG_AP_THEO_DICH_VU } from "./modules/catalog/gia-mua-vu-repo.ts";
+import { DEM_CHINH_SACH_GIA_THEO_DICH_VU } from "./modules/catalog/chinh-sach-gia-repo.ts";
 import { DEM_NGUNG_BAN_NGAY_THEO_DICH_VU } from "./modules/catalog/ngung-ban-ngay-repo.ts";
 import { DEM_DIEU_KHOAN_THEO_DICH_VU, DEM_MUC_THEO_DICH_VU } from "./modules/pricing/repository.ts";
 import { DEM_LUAT_BAN_THEO_DICH_VU } from "./modules/pricing/luat-ban-repo.ts";
@@ -112,6 +113,7 @@ const CAP: readonly Cap[] = [
     doc: "catalog.seasonal_xoa_dich_vu_vuong",
     cot: [["dv_gia_mua_vu", DEM_GIA_MUA_VU_DANG_AP_THEO_DICH_VU, "catalog.seasonal_xoa_dich_vu_gac_dang_ap"], ["dv_gia_mua_vu_cho_duyet", DEM_GIA_MUA_VU_CHO_DUYET_THEO_DICH_VU, "catalog.seasonal_xoa_dich_vu_gac_cho_duyet"]],
   },
+  { doc: "catalog.price_policy_xoa_dich_vu_vuong", cot: [["dv_chinh_sach_gia", DEM_CHINH_SACH_GIA_THEO_DICH_VU, "catalog.price_policy_xoa_dich_vu_gac"]] }, // ADR-0266
   { doc: "catalog.sales_pause_xoa_dich_vu_vuong", cot: [["dv_ngung_ban_ngay", DEM_NGUNG_BAN_NGAY_THEO_DICH_VU, "catalog.sales_pause_xoa_dich_vu_gac"]] },
   { doc: "pricing.xoa_dich_vu_vuong", cot: [["dv_muc_hoa_hong", DEM_MUC_THEO_DICH_VU, "pricing.xoa_dich_vu_gac_muc"], ["dv_dieu_khoan", DEM_DIEU_KHOAN_THEO_DICH_VU, "pricing.xoa_dich_vu_gac_dieu_khoan"]] },
   { doc: "pricing.sales_block_xoa_dich_vu_vuong", cot: [["dv_luat_ban", DEM_LUAT_BAN_THEO_DICH_VU, "pricing.sales_block_xoa_dich_vu_gac"]] },

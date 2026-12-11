@@ -17,6 +17,28 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0266 (chủ duyệt 11/12/2026 «Duyệt ADR-0266 (ba quyết định A, B, C); cho phép xây trên HC-5.19»). CÓ MIGRATION 0236 (hai bảng chỉ-thêm ctl_price_policy,
+    // ctl_price_policy_line + cột NULL order_item.price_policy_id + trigger — không sửa dòng có sẵn; bảng rỗng không đổi giá nào) ⇒ cần triển khai, có bước áp thay đổi dữ liệu.
+    // Số 3.98 (đổi từ 3.97 lúc gộp: nhánh «Duyệt tất cả» + đăng ký đối tác vào trước với 3.97, 11/12).
+    version: "3.98",
+    date: "2026-12-11",
+    items: [
+      { kind: "moi", text: "Dịch vụ & giá: nút «Chính sách giá» ở dòng nhóm đặt trước giá cho cả nhóm theo khoảng ngày đi. Giá chỉ áp sau khi một người khác duyệt." },
+      { kind: "moi", text: "Ngày đi có nhiều chính sách giá thì chính sách bắt đầu muộn hơn được áp; ô để trống dùng giá hiện tại; giá mùa vụ vẫn cộng thêm trên giá chính sách." },
+      { kind: "doi", text: "Đơn đã xác nhận giữ nguyên giá khi có chính sách mới; đơn đã xác nhận không dời ngày đi sang khoảng của chính sách giá khác được (huỷ rồi lập đơn mới)." },
+    ],
+  },
+  {
+    // Chủ dự án 11/12/2026, nguyên văn «bổ sung nút Duyệt tất cả»: 40 quy tắc giá mùa vụ chờ duyệt trên bản chạy thật phải bấm từng cái. Chỉ giao diện: mỗi quy tắc vẫn đi
+    // qua lệnh duyệt sẵn có (ADR-0229 Đ8). KHÔNG migration ⇒ triển khai chỉ mã. Số 3.97 TẠM — chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.97",
+    date: "2026-12-11",
+    items: [
+      { kind: "moi", text: "Bảng «Giá mùa vụ» có nút «Duyệt tất cả»: duyệt một lượt mọi quy tắc đang chờ duyệt của dịch vụ hoặc nhóm đó do người khác đặt." },
+      { kind: "doi", text: "Trang đăng ký làm đối tác: khối «Mật khẩu đăng nhập (mã PIN 6 số)» đứng ngay dưới số điện thoại và bắt buộc đặt mã trước khi gửi phiếu." },
+    ],
+  },
+  {
     // ADR-0258 (chủ duyệt 11/12/2026 «1-a, 2-a, duyệt ADR-0258»): đơn đối tác chưa có nơi đón vẫn xác nhận; vai nội bộ điền sau; Điều phối xe giữ lượt chưa có nơi đón; công tắc miễn
     // nơi đón cả chiều về. KHÔNG migration ⇒ triển khai chỉ mã. Số 3.96 TẠM (phiên điều phối 11/12: nhập sau Quên mã PIN 3.95) — chỉnh số và ngày khi xếp lượt nhập.
     version: "3.96",

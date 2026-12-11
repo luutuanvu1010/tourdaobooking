@@ -11,7 +11,8 @@ import { cleanText, dateField, int, text, timeField } from "./fields.ts";
 import { tongKhach } from "../../shared/so-nguoi-chang.ts";
 import { laLuaChonDon, type LuaChonDon } from "../../shared/khung-gio-don.ts";
 import { NHAN_TRUONG_THOI_GIAN } from "../../shared/truong-thoi-gian.ts";
-import { tinhGiaMuaVu, type QuyTacMuaVu } from "../../shared/gia-mua-vu.ts";
+import type { QuyTacMuaVu } from "../../shared/gia-mua-vu.ts";
+import { giaTheoNgayDi, type ChinhSachGia, type ChupGia } from "../../shared/chinh-sach-gia.ts";
 
 export type { CatalogChangeDto as CatalogChange, CatalogStatus, MissingReason, TripGapDto as TripGap };
 
@@ -38,6 +39,8 @@ export interface ValidItem {
   basePrice: number | null;
   seasonalRuleId: string | null;
   seasonalIncrease: number | null;
+  /** ADR-0266 Đ1 mục 6 — chính sách giá đã áp (null = không chính sách / nhập tay / dòng cũ). `basePrice` nay là giá SAU chính sách, trước mùa vụ. */
+  pricePolicyId: string | null;
 }
 
 export interface ValidService {
@@ -68,7 +71,7 @@ export interface StoredService {
   unit: string;
   pax: PaxCounts;
   /** `unitPrice` = đơn giá ĐÃ THOẢ THUẬN của dòng (`order_item.unit_price`); `catalogPrice` = giá niêm yết lúc lập (chỉ để truy vết lệch giá). */
-  items: { paxCode: PaxCode | null; detail: string | null; catalogPrice: number | null; unitPrice: number; basePrice?: number | null; seasonalRuleId?: string | null; seasonalIncrease?: number | null }[];
+  items: { paxCode: PaxCode | null; detail: string | null; catalogPrice: number | null; unitPrice: number; basePrice?: number | null; seasonalRuleId?: string | null; seasonalIncrease?: number | null; pricePolicyId?: string | null }[];
   /** Lựa chọn đón đang lưu (ADR-0134) — có khi đọc từ CSDL (`getStoredServices`); vắng = không biết (coi như chưa chọn). */
   pickupChoice?: LuaChonDon | null;
 }
@@ -87,7 +90,12 @@ export interface ServiceContext {
    * ADR-0229 Đ2, Đ4: quy tắc giá mùa vụ (mọi quy tắc chưa kết thúc + quy tắc đơn đã chụp) và nhóm HIỆN HÀNH của từng mã dịch vụ. Vắng = không áp giá mùa vụ
    * (bài thuần cũ); mọi đường ghi thật lấy ngữ cảnh từ `validationContext` (orders/service.ts) — luôn có khoá này.
    */
-  muaVu?: { quyTac: readonly QuyTacMuaVu[]; nhomCua: ReadonlyMap<string, string | null> };
+  muaVu?: {
+    quyTac: readonly QuyTacMuaVu[];
+    nhomCua: ReadonlyMap<string, string | null>;
+    /** ADR-0266 Đ2: chính sách giá chưa kết thúc + chính sách đơn đã chụp (kể cả đã kết thúc). Bắt buộc — thiếu thì giá lệch im lặng. */
+    chinhSach: readonly ChinhSachGia[];
+  };
   /**
    * ADR-0253 Đ2.5 «một đơn một điểm đến»: điểm đến HIỆN TẠI của từng mã dịch vụ (view `v_ctl_service_destination`) và điểm đến của ĐƠN (lập: thân hoặc mặc định; sửa: thân hoặc
    * đang lưu). TUỲ CHỌN: vắng một trong hai = luật khớp không chạy (chỉ bài thuần cũ); mọi đường ghi / tính thử thật lấy ngữ cảnh từ `validationContext` — luôn điền (bài canh).
@@ -203,26 +211,15 @@ export function storedServiceLines(st: StoredService, pax: PaxCounts): LinesResu
 // ---- Dịch vụ từ danh mục -----------------------------------------------------------------------------------------
 
 /**
- * ADR-0229 Đ4, Đ5: giá danh mục hiệu lực (sau ghi đè Quản trị) cộng giá mùa vụ theo NGÀY ĐI của chính dịch vụ — MỘT nơi cho lập/lưu nháp (`catalogService`), form
- * (`GET /api/catalog/for-order` qua catalog) và hai chỗ so «giá danh mục đã đổi» (Đ7b, `catalogStatusOf`). `muaVu` vắng ⇒ giá giữ nguyên, bản chụp ghi giá gốc + không quy tắc.
+ * ADR-0229 Đ4, Đ5 + ADR-0266 Đ2: giá danh mục hiệu lực (sau ghi đè Quản trị) → chính sách giá theo NGÀY ĐI → cộng giá mùa vụ — MỘT hàm thuần (`giaTheoNgayDi`,
+ * src/shared/chinh-sach-gia.ts) cho lập/lưu nháp (`catalogService`), form (`GET /api/catalog/for-order` qua catalog) và hai chỗ so «giá danh mục đã đổi» (Đ7b, `catalogStatusOf`).
+ * `muaVu` vắng ⇒ giá giữ nguyên, bản chụp ghi giá gốc + không quy tắc + không chính sách.
  */
-export function giaDaCongMuaVu(
-  eff: CatalogService,
-  ngayDi: string | null,
-  muaVu: ServiceContext["muaVu"],
-): { source: CatalogService; chup: Map<PaxCode, { basePrice: number | null; seasonalRuleId: string | null; seasonalIncrease: number | null }> } {
-  const prices: Prices = { ...eff.prices };
-  const chup = new Map<PaxCode, { basePrice: number | null; seasonalRuleId: string | null; seasonalIncrease: number | null }>();
-  for (const c of PAX_ORDER) {
-    const goc = eff.prices[c];
-    if (goc === null) continue;
-    const r = muaVu
-      ? tinhGiaMuaVu({ giaGoc: goc, maDichVu: eff.code, maNhom: muaVu.nhomCua.get(eff.code) ?? null, ngayDi, quyTac: muaVu.quyTac })
-      : { gia: goc, quyTacId: null, soTang: 0 };
-    prices[c] = r.gia;
-    chup.set(c, { basePrice: goc, seasonalRuleId: r.quyTacId, seasonalIncrease: r.soTang });
-  }
-  return { source: { ...eff, prices }, chup };
+export function giaDaCongMuaVu(eff: CatalogService, ngayDi: string | null, muaVu: ServiceContext["muaVu"]): { source: CatalogService; chup: Map<PaxCode, ChupGia> } {
+  const r = giaTheoNgayDi({
+    giaHienTai: eff.prices, maDichVu: eff.code, maNhom: muaVu?.nhomCua.get(eff.code) ?? null, ngayDi, chinhSach: muaVu?.chinhSach ?? [], quyTac: muaVu?.quyTac ?? [],
+  });
+  return { source: { ...eff, prices: r.prices }, chup: r.chup };
 }
 
 function catalogService(s: Record<string, unknown>, at: string, index: number, pax: PaxCounts, trip: ValidTrip, ctx: ServiceContext): ServiceResult {
@@ -246,11 +243,13 @@ function catalogService(s: Record<string, unknown>, at: string, index: number, p
 
   let source: CatalogService;
   /** Bản chụp mùa vụ theo loại khách (ADR-0229 Đ5). */
-  const chupMuaVu = new Map<PaxCode, { basePrice: number | null; seasonalRuleId: string | null; seasonalIncrease: number | null }>();
+  const chupMuaVu = new Map<PaxCode, ChupGia>();
   if (kept) {
     source = kept;
     for (const it of stored!.items) {
-      if (it.paxCode !== null) chupMuaVu.set(it.paxCode, { basePrice: it.basePrice ?? null, seasonalRuleId: it.seasonalRuleId ?? null, seasonalIncrease: it.seasonalIncrease ?? null });
+      if (it.paxCode !== null) {
+        chupMuaVu.set(it.paxCode, { basePrice: it.basePrice ?? null, seasonalRuleId: it.seasonalRuleId ?? null, seasonalIncrease: it.seasonalIncrease ?? null, pricePolicyId: it.pricePolicyId ?? null });
+      }
     }
   } else {
     const eff = ctx.catalog.get(code);
@@ -278,7 +277,7 @@ function catalogService(s: Record<string, unknown>, at: string, index: number, p
   for (const l of built.lines) {
     const lineTotal = thanhTienDong(l);
     if (lineTotal > MAX_AMOUNT_VND) return fail(`${at}: thành tiền vượt giới hạn.`);
-    const mv = chupMuaVu.get(l.pax) ?? { basePrice: null, seasonalRuleId: null, seasonalIncrease: null };
+    const mv = chupMuaVu.get(l.pax) ?? { basePrice: null, seasonalRuleId: null, seasonalIncrease: null, pricePolicyId: null };
     items.push({ catalogCode: code, paxCode: l.pax, description: l.description, detail: l.detail || null, quantity: l.quantity, unitPrice: l.unitPrice, catalogPrice: l.catalogPrice, lineTotal, ...mv });
   }
   return { ok: true, value: { id: stored?.id ?? null, kind: "catalog", catalogCode: code, name: source.name, unit: source.unit, pax, trip, items, legs: [], pickupChoice: null } };
@@ -306,7 +305,7 @@ function manualService(s: Record<string, unknown>, at: string, pax: PaxCounts, t
     if (unitPrice.error) return fail(unitPrice.error);
     const lineTotal = thanhTienDong({ quantity: quantity.value, unitPrice: unitPrice.value });
     if (lineTotal > MAX_AMOUNT_VND) return fail(`${line}: thành tiền vượt giới hạn.`);
-    items.push({ catalogCode: null, paxCode: null, description: description.value!, detail: detail.value, quantity: quantity.value, unitPrice: unitPrice.value, catalogPrice: null, lineTotal, basePrice: null, seasonalRuleId: null, seasonalIncrease: null });
+    items.push({ catalogCode: null, paxCode: null, description: description.value!, detail: detail.value, quantity: quantity.value, unitPrice: unitPrice.value, catalogPrice: null, lineTotal, basePrice: null, seasonalRuleId: null, seasonalIncrease: null, pricePolicyId: null });
   }
   const stored = typeof s.id === "string" ? ctx.stored.find((x) => x.id === s.id) : undefined;
   return { ok: true, value: { id: stored?.id ?? null, kind: "manual", catalogCode: null, name: name.value!, unit: "manual", pax, trip, items, legs: [], pickupChoice: null } };
