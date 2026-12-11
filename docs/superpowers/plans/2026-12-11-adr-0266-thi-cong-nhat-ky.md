@@ -17,6 +17,6 @@ Hồ sơ có ngày. Căn cứ: `docs/adr/ADR-0266-chinh-sach-gia-theo-ngay-di.md
 
 ## Chưa làm / nợ
 - **Dòng «Theo chính sách giá <từ–đến>» ở chi tiết dòng đơn phía văn phòng** (ADR «Chỗ hiện cho người»): CHƯA làm. Lý do: thêm mã vào gói trang Đơn hàng đang ở trần dung lượng (`src/goi-trang-nhe.test.ts`), nới trần cần lời của chủ. Máy chủ đã chụp `price_policy_id`; phần hiển thị là việc riêng.
-- Sổ vàng **chờ Kế toán xác nhận** (Hiến chương 5.17).
+- Sổ vàng: chủ dự án xác nhận 11/12, nguyên văn «xác nhận sổ vàng» (Hiến chương 5.17), sau lượt soát độc lập của AI; thêm ca P21–P27. Kế toán chưa soát riêng.
 - Chữ giao diện mới khai `cho-chon` ở bảng tham chiếu — chủ chọn khi xem ảnh thật.
 - Người kiểm độc lập ADR chưa đọc lại bản sửa ADR (ghi ở đầu ADR) — không thuộc phiên này.

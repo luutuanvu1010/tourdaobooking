@@ -1,6 +1,6 @@
 {
   "_ghiChu": "Sổ vàng chính sách giá theo ngày đi (Hiến chương 5.17; ADR-0266 Đ2, mục «Bài kiểm» 1). Giá hiện tại người lớn 1.000.000 đ trừ khi ghi khác. Mọi ngày là ngày đi, giờ Việt Nam. Luật chọn: trong chính sách ĐÃ DUYỆT, CHƯA KẾT THÚC, có khoảng chứa ngày và có dòng cho dịch vụ — ngày bắt đầu muộn nhất thắng; cùng ngày bắt đầu thì duyệt sau thắng; vẫn hoà thì mã lớn hơn thắng. Ô trống ⇒ giá hiện tại. Giá mùa vụ (ADR-0229) cộng sau. Ca P21–P27 thêm 11/12 theo lượt soát độc lập của AI (vai chuyên gia tài chính; 27/27 ca cũ khớp tính tay): tách «duyệt sau» khỏi «mã lớn hơn», chính sách không có dòng bị bỏ qua, làm tròn, ô trống rồi mùa vụ, mùa vụ có số tiền, ngày đầu khoảng. Mã chính sách thật là UUID (so chuỗi cùng độ dài).",
-  "trangThai": "CHO_KE_TOAN — chờ Kế toán xác nhận (Hiến chương 5.17); chưa có người kiểm ghi tên.",
+  "trangThai": "DA_XAC_NHAN — chủ dự án xác nhận sổ vàng chính sách giá ngày 11/12/2026, gõ trong khung trò chuyện của phiên thi công, nguyên văn «xác nhận sổ vàng», sau khi đọc kết quả lượt soát độc lập của AI (34/34 ca giá và 7/7 ca đổi ngày khớp tính tay; P21–P27 thêm theo lượt soát). Hai quy ước nêu cho chủ cùng lúc: giá chính sách 0 đ thì không ghi quy tắc mùa vụ vào bản chụp; loại khách không bán thì phần tăng ghi 0. Kế toán chưa soát riêng.",
   "chinhSach": [
     {
       "id": "A",
