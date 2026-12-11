@@ -2,7 +2,53 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.94 ĐÃ LÊN PRODUCTION, kèm 3.93 (3.94: ADR-0264 văn phòng «Sửa» thay phiếu đăng ký đang chờ xác minh, nút «Xoá» phiếu vào Thùng rác — chỉ Quản trị hệ thống khôi phục, Nhân sự bật được «Quyền xoá»; nút «Thoát phiếu này» trên trang đăng ký; 3.93: ADR-0262 Quản trị hệ thống tự sửa nội dung trang giới thiệu đăng ký đối tác; migration `0232`, `0234`)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.96 ĐÃ LÊN PRODUCTION; 3.95 lên riêng ngay trước đó (3.96: ADR-0258 đơn đối tác chưa có nơi đón vẫn xác nhận được, văn phòng điền nơi đón sau bằng «Sửa đưa đón», Điều phối xe không xếp lượt chưa có nơi đón, công tắc «Đối tác không nhập nơi đón» miễn nơi đón cả chiều về — không migration; 3.95: ADR-0263 lối «Quên mã PIN?» ở màn Đăng nhập — mã 6 số qua email rồi tự đặt mã PIN mới, trang Đăng ký làm đối tác báo ngay email đã có tài khoản — migration `0235`)
+
+Hai lần triển khai riêng trong ngày 11/12, ghi chung một mục theo lời phiên điều phối. Chủ tự chạy `day-len` rồi `npm run trien-khai` cho từng bản theo hướng dẫn của phiên điều phối. Hai khối dưới chép khối «DÁN VÀO» do phiên điều phối chuyển (chép nguyên từ ô Terminal của chủ). Người thi công ADR-0258 đối chiếu lại bằng bản ghi kết luận của lệnh nhập (`.git/tourdao-kiem/<mã>.json`), `npx wrangler deployments list` (chỉ đọc) và GET công khai `/api/auth/config`: các số đều khớp.
+
+Đo khung (`c7a4dd7eb`, hàng rào «Kiểm trước nhập trên máy», lượt kiểm https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48707192772) vào bản chính 11/12 10:46. Bản này chỉ đổi công cụ kiểm và tài liệu (7 tệp, không có mã chạy trên bản thật) nên không triển khai riêng; nó lên cùng 3.95.
+
+**3.95 (ADR-0263 Quên mã PIN):**
+
+- Ngày giờ: 2026-12-11 12:05 (giờ Việt Nam; `wrangler deployments list` ghi 2026-12-11T05:04:54Z)
+- Commit: 9ee5709ff Merge remote-tracking branch 'origin/main' into claude/quen-ma-pin-adr-0263
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-11T04:44:13Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48714487911
+- Migration đã áp: 0235_quen_ma_pin.sql
+- Điểm khôi phục Time Travel trước khi áp: 0000406b-0000001a-0000513e-fe2478feed453fdcd9924bfd7d235cff
+- Worker Version ID: 94c976ce-3e5e-484e-96ad-aa68052c70ec
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 5 cảnh báo)
+- Phiên bản: 3.95
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 16 giây (chuẩn bị ở máy 0 phút 03 giây; chờ GitHub kiểm 8 phút 08 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 53 giây; TỔNG 9 phút 09 giây
+- **Bảo trì KHÔNG bật lúc triển khai** (mục nhật ký 3.95 khuyên bật). Lần này vô hại vì `0235` chỉ thêm một bảng, hai chỉ mục và một khoá (trigger), không sửa dòng có sẵn, nên mã cũ vẫn chạy trong lúc áp.
+- **Lỡ chạy triển khai trước lệnh nhập:** khoảng 11:00 `npm run trien-khai` lỡ chạy trước `day-len`; cổng phiên bản chặn (bản ở máy chưa mới hơn production), chủ chọn `k`, không có gì thay đổi.
+- **Chưa kiểm:** chưa ai bấm thử «Quên mã PIN?» trên bản chạy thật (nhận mã qua email, đặt mã PIN mới, máy khác bị đăng xuất); chưa thử trên iPhone thật.
+- **Còn treo:** bốn điểm chữ nhỏ của Quên mã PIN chờ chủ chọn.
+- **Hoàn tác:** phát hành lại bản trước; `0235` chỉ thêm bảng, chỉ mục và khoá nên mã cũ vẫn chạy.
+
+**3.96 (ADR-0258 đơn đối tác chưa có nơi đón):**
+
+- Ngày giờ: 2026-12-11 12:29 (giờ Việt Nam; `wrangler deployments list` ghi 2026-12-11T05:29:16Z)
+- Commit: 5cd941da1 Gộp Quên mã PIN đỉnh mới (9ee5709ff, đã chứa main c7a4dd7eb — bản Đo khung) vào nhánh ADR-0258
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-11T05:22:26Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48718264536
+- Migration đã áp: không có
+- Worker Version ID: 34826904-1e75-4155-84d1-a503a8dafa5d
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 5 cảnh báo)
+- Phiên bản: 3.96
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT (người ghi kiểm lại bằng GET công khai `/api/auth/config` lúc 12:31: production báo `3.96`, bảo trì tắt)
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 15 phút 33 giây (chuẩn bị ở máy 0 phút 04 giây; chờ GitHub kiểm 15 phút 24 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 47 giây; TỔNG 16 phút 20 giây
+- **CẢNH BÁO thời gian:** tổng 16 phút 20 giây vượt mục tiêu khoảng 10 phút (ADR-0179 Đ1.1), vì GitHub kiểm mất 15 phút 24 giây. Máy chỉ cảnh báo, không chặn; ghi lại để người phụ trách kỹ thuật xem.
+- Trước khi nhập: `npm run kiem-truoc-nhap` ĐẠT trên 5cd941da1 (typecheck; npm test 1392 giây; e2e 1306 giây; đo khung gốc 1032 giây); người kiểm độc lập ĐẠT (lượt chính tới 068cf4ac2, lượt hẹp phủ bốn lần lưu cuối tới 5cd941da1); người chấm giao diện ĐẠT CÓ ĐIỀU KIỆN (điểm Nặng ở Điều phối xe đã sửa bằng nhãn «Chưa có nơi đón»); kịch bản Chrome `docs/evidence/2026-12-11-adr-0258/` 10/10.
+- **Không cần bảo trì:** không migration.
+- **Chưa kiểm:** chưa ai bấm thử luồng nơi đón mới trên bản chạy thật (đối tác gửi đơn chưa có nơi đón khi công tắc bật, văn phòng xác nhận, Điều phối xe giữ lượt, «Sửa đưa đón» điền nơi đón); chưa xem màn hiện ra sau khi bấm xếp một lượt đang bị giữ; chưa thử trên iPhone thật.
+- **Còn treo:** hai nợ chữ của ADR-0258 chờ chủ chọn — dòng nhắc «Cần … trước khi xếp xe» ở trang đơn, câu gợi ý dưới ô nơi đón ở bảng «Còn vé» (bảng kế hoạch `docs/superpowers/plans/2026-12-11-adr-0258-don-doi-tac-thieu-noi-don.md`).
+- **Hoàn tác:** phát hành lại 3.95 (Worker `94c976ce-3e5e-484e-96ad-aa68052c70ec`); không migration nên mã cũ chạy ngay. Lưu ý: bản 3.95 không có lớp giữ lượt chưa có nơi đón ở Điều phối xe, nên đơn đã xác nhận mà còn chữ tạm «(chưa ghi nơi đón)» phải được văn phòng điền nơi đón trước khi xếp xe.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.94 ĐÃ LÊN PRODUCTION, kèm 3.93 (3.94: ADR-0264 văn phòng «Sửa» thay phiếu đăng ký đang chờ xác minh, nút «Xoá» phiếu vào Thùng rác — chỉ Quản trị hệ thống khôi phục, Nhân sự bật được «Quyền xoá»; nút «Thoát phiếu này» trên trang đăng ký; 3.93: ADR-0262 Quản trị hệ thống tự sửa nội dung trang giới thiệu đăng ký đối tác; migration `0232`, `0234`)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` bằng `!` theo hướng dẫn của phiên điều phối. Phiên điều phối kiểm bằng GET công khai `/api/auth/config`: production báo `3.94`, bảo trì tắt; người thi công 3.94 kiểm lại cùng cách lúc ghi mục này, cùng kết quả. Khối dưới chép nguyên văn khối «DÁN VÀO» do phiên điều phối chuyển.
 
