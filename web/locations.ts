@@ -7,6 +7,7 @@ import { quyenXoaDiaDiem } from "../src/shared/quyen-xoa";
 import { ApiError, api, type Api } from "./api";
 import { moBangTruot, type BangTruot } from "./bang-truot";
 import { byId, h, replaceChildren } from "./dom";
+import { locDong } from "./loc-dong";
 import { truong } from "./khung";
 import { initShell, showError } from "./shell";
 import { hopXoaCauHinh } from "./xoa-cau-hinh";
@@ -320,6 +321,15 @@ function openZoneEdit(z: Api.VungDonDto, opener: HTMLElement): void {
   });
 }
 
+const ddTimEl = byId<HTMLInputElement>("dd-tim");
+/** Ô tìm địa điểm (tên, loại, khu vực, địa chỉ): ẩn dòng không khớp ở cả bảng lẫn danh sách dòng. */
+function locDiaDiem(): void {
+  const khop = locDong(listEl, ":scope > tr", ddTimEl.value);
+  locDong(listCardsEl, ":scope > .dong", ddTimEl.value);
+  byId("dd-tim-trong").hidden = khop > 0 || ddTimEl.value.trim() === "";
+}
+ddTimEl.addEventListener("input", locDiaDiem);
+
 async function load(): Promise<void> {
   const r = await act(() => api<Api.LocationListResponse>("/api/locations"));
   if (!r) return;
@@ -327,8 +337,11 @@ async function load(): Promise<void> {
   types = r.types;
   current = r.locations;
   zones = r.zones;
-  replaceChildren(listEl, ...r.locations.map(row));
-  replaceChildren(listCardsEl, ...r.locations.map(card));
+  const chuTim = (l: Api.LocationDto): string => [l.name, l.locationTypeName, zones.find((z) => z.code === (l.zoneCode ?? MA_NGOAI_VUNG))?.name ?? "", l.address ?? ""].join(" · ");
+  const coChu = (el: HTMLElement, l: Api.LocationDto): HTMLElement => { el.dataset.tim = chuTim(l); return el; };
+  replaceChildren(listEl, ...r.locations.map((l) => coChu(row(l), l)));
+  replaceChildren(listCardsEl, ...r.locations.map((l) => coChu(card(l), l)));
+  locDiaDiem();
   replaceChildren(byId("zone-list"), ...r.zones.map(zoneRow));
 }
 

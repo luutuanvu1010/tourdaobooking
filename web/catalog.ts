@@ -1,6 +1,7 @@
 import { can, dungManHepDichVu, holdsPartner, isOffice, type PermissionHolder } from "../src/shared/permissions";
 import { ApiError, api, type CatalogAdminItem, type PaxCode, type Api } from "./api";
 import { byId, h, replaceChildren } from "./dom";
+import { khopChuTim } from "../src/shared/loc-dich-vu-kho";
 import { trangThaiHeThong } from "./trang-thai-he-thong";
 import { nhoKhoi } from "./giu-khoi";
 import { grouped, parseMoney, vnd } from "./format";
@@ -256,10 +257,10 @@ function phanMoRong(it: CatalogAdminItem, tt: readonly TrangThaiDichVu[]): (HTML
 }
 
 function render(): void {
-  const q = qEl.value.trim().toLowerCase();
+  const q = qEl.value;
   const f = filterEl.value;
   const shown = items.filter((it) => {
-    if (q && !it.code.toLowerCase().includes(q) && !it.name.toLowerCase().includes(q)) return false;
+    if (!khopChuTim([it.code, it.name], q)) return false; // bỏ dấu: gõ «hai san» vẫn ra «hải sản»
     if (f === "kiem-ve") return kiemVeCua(it.code, it.groupCode, kiemVe.dongCo()).can;
     if (f === "hidden") return it.hidden;
     if (f.startsWith("nhom:")) return (it.groupCode ?? "") === f.slice("nhom:".length); // "nhom:" = Chưa phân loại

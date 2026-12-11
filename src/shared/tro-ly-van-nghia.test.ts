@@ -249,11 +249,13 @@ test("C4: kho THẬT + mọi véc-tơ đoạn trực giao câu hỏi ⇒ chỉ c
   // Đo bằng chính hàm khopManh trên bản chính (11 / 9 / 52) và bản nhánh: 11 / 11 / 52, hai đoạn thêm đúng là hai đoạn trên. Nội dung đúng nên không sửa chữ; số đo, luật không đổi; 11 < trần 12 nên chọn đủ.
   // 2026-12-10 (ADR-0263, «Quên mã PIN»): trang công khai mới /quen-ma-pin vào sơ đồ trang (scripts/sinh-so-do-trang.mjs) ⇒ đoạn «Sơ đồ trang › Quên mã PIN» vượt ngưỡng của câu đổi PIN.
   // Đo bằng chính hàm khopManh: 11 / 12 / 52, đoạn thêm duy nhất là đoạn đó (nói đúng về mã PIN). Số đo, luật không đổi; 12 = trần 12 nên vẫn chọn đủ.
-  assert.deepEqual([dem("sao app khó dùng thế"), dem("đổi mã PIN thế nào"), dem("lập đơn mới ra sao")], [11, 12, 52]);
+  // 2026-12-11 (rà soát trợ lý Mai): kho (b) viết lại hai đoạn cho khớp bản 3.96 — «Vai trò và quyền» lấy tên vai từ bảng nhãn quyền (thêm Quản lý bán hàng, Nhân sự, Quyền xoá),
+  // «Ngưng, huỷ, xoá: dữ liệu vẫn được giữ để tra lại» thay đoạn «Dữ liệu không bị xoá…» ⇒ đo lại bằng chính bài này: 10 / 12 / 52 (một đoạn sát ngưỡng của câu than phiền rơi xuống). Số đo, luật không đổi.
+  assert.deepEqual([dem("sao app khó dùng thế"), dem("đổi mã PIN thế nào"), dem("lập đơn mới ra sao")], [10, 12, 52]);
   // 2026-10-05 (1.81, Đợt 7): Trợ giúp thêm câu về hai ô "Xe riêng" / "Xe tối thiểu" (Bán hàng, Quản trị) và bỏ vài dòng trùng ý ⇒ hai đoạn nữa vượt ngưỡng tương đối của câu than phiền (15 → 17); luật không đổi, trần 12 vẫn cắt.
   const thanPhien = chonDoanTron("sao app khó dùng thế", mot(0), kho, vec, ["SALES"]).map((x) => x.doan.ten);
   // 2026-11-23 (gộp main vào nhánh Việc 10): số khớp mạnh đo ở trên còn 11 < trần 12 ⇒ chọn đủ cả 11 (trước đó vượt trần nên bị cắt đúng bằng trần, 2026-11-15).
-  assert.equal(thanPhien.length, Math.min(11, SO_DOAN_TOI_DA));
+  assert.equal(thanPhien.length, Math.min(10, SO_DOAN_TOI_DA));
   assert.ok(thanPhien.includes("Phần chung › Câu hỏi thường gặp"), JSON.stringify(thanPhien));
   assert.ok(!thanPhien.some((t) => t.includes("Điều phối xe")), JSON.stringify(thanPhien));
   // 46 khớp mạnh ⇒ RRF + trần 12 đoạn / 6.000 token chọn tiếp (F7: khoá tên cụ thể, không chỉ "có đoạn").

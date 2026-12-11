@@ -18,10 +18,20 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // Sửa lỗi hiển thị chủ dự án báo 11/12/2026 (có ảnh): bảng Đơn hàng trên máy tính, chữ ngày đi đè tên khách, số tiền đè nhãn trạng thái. Chỉ giao diện, không migration.
-    version: "3.99",
+    version: "3.100",
     date: "2026-12-11",
     items: [
       { kind: "sua", text: "Đơn hàng trên máy tính: tên điểm đến xuống dòng dưới ngày giờ, nhãn nợ đối tác nằm trên số tiền; chữ không còn đè lên tên khách và nhãn trạng thái." },
+    // Chủ dự án 11/12/2026: «rà soát lại trợ lý Mai…», «thêm những bộ lọc cần thiết để người dùng dễ dàng lọc và tìm dữ liệu», rồi «Duyệt, làm 1b trước», «Làm đợt 2»
+    // (đặc tả docs/superpowers/specs/2026-12-11-bo-loc-cac-man-danh-sach.md). Máy chủ chỉ đổi GET /api/audit (thêm ba điều kiện thu hẹp). KHÔNG migration ⇒ triển khai chỉ mã.
+    // Số 3.99 TẠM — chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.99",
+    date: "2026-12-11",
+    items: [
+      { kind: "moi", text: "Thêm ô tìm ở Quản lý tài khoản, Dữ liệu đã xoá, Hạn mức trả sau, Địa điểm, Phiếu đăng ký đối tác và danh sách lượt quét của Đối chiếu vé." },
+      { kind: "moi", text: "Nhật ký lọc được theo khoảng ngày và theo người thao tác; Quản lý tài khoản lọc được theo trạng thái." },
+      { kind: "doi", text: "Ô tìm ở Dịch vụ & giá gõ không dấu vẫn ra kết quả; ô tìm ở Cấp độ đại lý khớp thêm tên vai trò và tên cấp." },
+      { kind: "sua", text: "Trợ lý Mai trả lời đúng về các vai trò mới và về nút «Xoá», trang «Dữ liệu đã xoá»." },
     ],
   },
   {

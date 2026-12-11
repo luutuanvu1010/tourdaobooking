@@ -55,3 +55,37 @@ test("chonLocHopLe: khoá còn nút thì giữ; null, chữ rác hoặc khoá kh
   // Sau khi người cuối cùng giữ vai INTERN bị đổi vai: nút INTERN mất, lựa chọn đã nhớ phải rơi về «Tất cả», không để bảng trống không lý do.
   assert.equal(chonLocHopLe("INTERN", nutLocVai([ban, luHanh], {})), LOC_TAT_CA);
 });
+
+test("locTheoChu: tìm theo tên (bỏ dấu, không phân biệt hoa thường) hoặc một đoạn số điện thoại; chữ tìm trống trả đủ; giữ thứ tự", async () => {
+  const { locTheoChu } = await import("./loc-tai-khoan.ts");
+  const ds = [
+    { fullName: "Nguyễn Thị Hải", phone: "0905111222" },
+    { fullName: "Trần Văn Hai", phone: "0988333444" },
+    { fullName: "Lê Đức", phone: "0905999000" },
+  ];
+  assert.deepEqual(locTheoChu(ds, ""), ds);
+  assert.deepEqual(locTheoChu(ds, "   "), ds);
+  assert.deepEqual(locTheoChu(ds, "hai").map((a) => a.fullName), ["Nguyễn Thị Hải", "Trần Văn Hai"]);
+  assert.deepEqual(locTheoChu(ds, "ĐỨC").map((a) => a.fullName), ["Lê Đức"]);
+  assert.deepEqual(locTheoChu(ds, "duc").map((a) => a.fullName), ["Lê Đức"]);
+  assert.deepEqual(locTheoChu(ds, "0905").map((a) => a.fullName), ["Nguyễn Thị Hải", "Lê Đức"]);
+  assert.deepEqual(locTheoChu(ds, "không có ai"), []);
+});
+
+test("locTheoTrangThai: mọi trạng thái trả đủ; Đang dùng = đang bật; Ngưng = tắt mà không phải chưa kích hoạt; Chưa kích hoạt; Bị khoá đăng nhập; khoá lạ trả đủ", async () => {
+  const { LOC_TRANG_THAI, locTheoTrangThai } = await import("./loc-tai-khoan.ts");
+  const ds = [
+    { ten: "A", active: true, locked: false, chuaKichHoat: false },
+    { ten: "B", active: false, locked: false, chuaKichHoat: false },
+    { ten: "C", active: false, locked: false, chuaKichHoat: true },
+    { ten: "D", active: true, locked: true, chuaKichHoat: false },
+  ];
+  const ten = (k: string) => locTheoTrangThai(ds, k).map((a) => a.ten).join("");
+  assert.deepEqual(LOC_TRANG_THAI.map((x) => x.nhan), ["Mọi trạng thái", "Đang dùng", "Ngưng", "Chưa kích hoạt", "Bị khoá đăng nhập"]);
+  assert.equal(ten(""), "ABCD");
+  assert.equal(ten("dang-dung"), "AD");
+  assert.equal(ten("ngung"), "B");
+  assert.equal(ten("chua-kich-hoat"), "C");
+  assert.equal(ten("bi-khoa"), "D");
+  assert.equal(ten("rác"), "ABCD");
+});

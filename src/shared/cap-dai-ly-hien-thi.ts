@@ -28,8 +28,8 @@ export const cauDem = (hien: number, tong: number): string => (hien === tong ? `
 /** Ô có được mở bảng đặt cấp không. Hết cấp đang bật thì hồ sơ chưa có cấp riêng không có gì để làm ở bảng; hồ sơ đang có cấp riêng vẫn mở để «Dùng cấp theo vai trò». */
 export const suaDuocDong = (coCapBat: boolean, d: Pick<CapDaiLyDongDto, "cap">): boolean => coCapBat || d.cap.rieng !== null;
 
-/** Tìm theo tên (bỏ dấu, không phân biệt hoa thường) và lọc «Chưa có cấp». «Hai vai trò khác cấp» không tính là chưa có cấp: ô đó vẫn nói rõ riêng. */
+/** Tìm theo tên, tên vai trò hoặc tên cấp đang áp (bỏ dấu, không phân biệt hoa thường) và lọc «Chưa có cấp». «Hai vai trò khác cấp» không tính là chưa có cấp: ô đó vẫn nói rõ riêng. */
 export function locDong(ds: readonly CapDaiLyDongDto[], loc: { tim: string; chiChuaCoCap: boolean }): CapDaiLyDongDto[] {
   const tim = khoaTen(loc.tim);
-  return ds.filter((d) => (!loc.chiChuaCoCap || d.cap.nguon === "CHUA_CO") && (tim === "" || khoaTen(d.ten).includes(tim)));
+  return ds.filter((d) => (!loc.chiChuaCoCap || d.cap.nguon === "CHUA_CO") && (tim === "" || [d.ten, ...d.vaiTro.map((v) => v.ten), d.cap.cap?.ten ?? ""].some((c) => khoaTen(c).includes(tim))));
 }

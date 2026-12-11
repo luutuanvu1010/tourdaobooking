@@ -1,6 +1,7 @@
 // Màn Quản lý tài khoản — bộ lọc danh sách theo vai trò (đặt vé của đối tác, lượt 1, Task 4; đặc tả docs/superpowers/specs/2026-11-01-dat-ve-doi-tac-design.md §4.4).
 // Luật THUẦN: web/staff.ts chỉ dựng nút và bảng theo các hàm ở đây. Lọc trên danh sách ĐÃ NẠP (không gọi máy chủ), theo `roles` của tài khoản. Loại tự thêm nằm trên hồ sơ,
 // không có trong `roles` nên chưa lọc được (đặc tả §4.4 ghi nợ này). Có bài cạnh tệp (loc-tai-khoan.test.ts). Import kèm đuôi .ts.
+import { khopChuTim } from "./loc-dich-vu-kho.ts";
 import { ROLE_CODES, ROLES, type RoleCode } from "./roles.ts";
 
 /** Khoá nút «Tất cả». */
@@ -43,4 +44,29 @@ export function locTheoVai<T extends { roles: readonly RoleCode[] }>(ds: readonl
  */
 export function chonLocHopLe(khoa: string | null, nut: readonly NutLoc[]): string {
   return khoa !== null && nut.some((n) => n.khoa === khoa) ? khoa : LOC_TAT_CA;
+}
+
+/** Ô tìm của màn (rà bộ lọc 11/12/2026): khớp tên hoặc số điện thoại, bỏ dấu, không phân biệt hoa thường (`khopChuTim`); chữ tìm trống trả đủ. Giữ thứ tự và chính các đối tượng của `ds`. */
+export function locTheoChu<T extends { fullName: string; phone: string }>(ds: readonly T[], tim: string): T[] {
+  return ds.filter((a) => khopChuTim([a.fullName, a.phone], tim));
+}
+
+/** Ô chọn trạng thái của màn (bản 1b, chủ duyệt 11/12/2026). Nhãn trùng chữ huy hiệu đang hiện trên từng dòng («Ngưng», «Chưa kích hoạt», «Bị khoá đăng nhập»). Khoá rỗng = không lọc. */
+export const LOC_TRANG_THAI = [
+  { khoa: "", nhan: "Mọi trạng thái" },
+  { khoa: "dang-dung", nhan: "Đang dùng" },
+  { khoa: "ngung", nhan: "Ngưng" },
+  { khoa: "chua-kich-hoat", nhan: "Chưa kích hoạt" },
+  { khoa: "bi-khoa", nhan: "Bị khoá đăng nhập" },
+] as const;
+
+/** Lọc theo trạng thái: «Chưa kích hoạt» tách khỏi «Ngưng» như huy hiệu (ADR-0207 Đ7); «Bị khoá đăng nhập» xét riêng (tài khoản đang dùng vẫn có thể bị khoá). Khoá lạ trả đủ. */
+export function locTheoTrangThai<T extends { active: boolean; locked: boolean; chuaKichHoat: boolean }>(ds: readonly T[], khoa: string): T[] {
+  switch (khoa) {
+    case "dang-dung": return ds.filter((a) => a.active);
+    case "ngung": return ds.filter((a) => !a.active && !a.chuaKichHoat);
+    case "chua-kich-hoat": return ds.filter((a) => a.chuaKichHoat);
+    case "bi-khoa": return ds.filter((a) => a.locked);
+    default: return [...ds];
+  }
 }

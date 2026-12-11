@@ -8,11 +8,14 @@
        bảng (#list), hẹp hơn hiện danh sách dòng nhóm theo ngày (#list-cards). Cột «Chi tiết» là chữ dài: bảng khai data-cot-cuoi="chu" để cột cuối xuống dòng. -->
   <h1>Nhật ký hệ thống</h1>
   <div class="thanh-loc">
-    <input id="q" class="o" type="search" placeholder="Tìm theo mã đơn, mã dịch vụ hoặc tên nhân viên…" autocomplete="off" aria-label="Tìm trong nhật ký">
-    <select id="action" class="o day-phai" aria-label="Lọc hành động">
+    <div class="truong"><label for="q">Tìm (mã đơn, mã dịch vụ, tên)</label><input id="q" class="o" type="search" autocomplete="off"></div>
+    <div class="truong"><label for="nk-nguoi">Người thao tác (gõ tên có dấu)</label><input id="nk-nguoi" class="o" type="search" maxlength="100" autocomplete="off"></div>
+    <div class="truong"><label for="nk-tu">Từ ngày</label><input id="nk-tu" class="o" type="date"></div>
+    <div class="truong"><label for="nk-den">Đến ngày</label><input id="nk-den" class="o" type="date"></div>
+    <div class="truong"><label for="action">Hành động</label><select id="action" class="o">
       <option value="">Mọi hành động</option>
       <!-- các nhóm/hành động do web/audit.ts sinh từ src/shared/audit-actions.ts -->
-    </select>
+    </select></div>
   </div>
   <div id="error" class="alert" role="alert" hidden></div>
   <section id="nk-khoi" class="khoi" data-kieu="bang" aria-label="Nhật ký hệ thống">

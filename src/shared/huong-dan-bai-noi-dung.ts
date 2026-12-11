@@ -126,7 +126,7 @@ export const BAI_VIEC: readonly BaiViec[] = [
 1. Mở **Đối chiếu vé** rồi chọn **Ngày đi**.
 2. Xem bảng **Khách theo đơn và vé đã dùng**: mỗi dịch vụ có vé Tour Đảo một dòng, gồm khách theo đơn đã xác nhận, khách đã quét «Đã dùng» và chênh lệch.
 3. Xem bảng **Người quét trong ngày** để biết mỗi người quét bao nhiêu lượt, bị từ chối và bỏ bao nhiêu.
-4. Quản trị và Quản trị hệ thống còn thấy **Lượt đã dùng có thể bỏ**: bấm [[Bỏ lượt quét]] ở lượt quét nhầm, ghi lý do rồi bấm lần nữa. Người khác chỉ tự bỏ được lượt của mình trong 5 phút ở màn **Quét vé**. Lượt cũng có thể bị bỏ ở trang đơn («Từng vé của đơn») hoặc do nút «Xoá» đơn, «Xoá nhiều đơn» tự bỏ trước khi huỷ đơn; lý do ghi «Xoá đơn: máy bỏ lượt quét…» hay «Xoá nhiều đơn: máy bỏ lượt quét…», nên số «đã dùng» của ngày đó giảm theo.
+4. Quản trị và Quản trị hệ thống còn thấy **Lượt đã dùng có thể bỏ**: bấm [[Bỏ lượt quét]] ở lượt quét nhầm, ghi lý do rồi bấm lần nữa. Ngày nhiều lượt thì gõ tên dịch vụ, số cuối của vé hoặc tên người quét vào ô tìm ở đầu danh sách. Người khác chỉ tự bỏ được lượt của mình trong 5 phút ở màn **Quét vé**. Lượt cũng có thể bị bỏ ở trang đơn («Từng vé của đơn») hoặc do nút «Xoá» đơn, «Xoá nhiều đơn» tự bỏ trước khi huỷ đơn; lý do ghi «Xoá đơn: máy bỏ lượt quét…» hay «Xoá nhiều đơn: máy bỏ lượt quét…», nên số «đã dùng» của ngày đó giảm theo.
 5. Cuối trang, **Sổ vé Tour Đảo** cho biết vé đang ở đâu: trong kho, đã cấp chưa mở, đã mở chưa dùng, đã dùng hay đã huỷ.
 
 ### Điều dễ sai
@@ -228,7 +228,7 @@ Khách xin thêm thời gian: mở đơn, ở khối Thanh toán bấm [[Ân h�
     neo: ["web/han-muc-tra-sau.ts", "public/han-muc-tra-sau.html"],
     moDau: "Màn này chỉ để xem. Cấp, điều chỉnh, đóng hạn mức trả sau làm ở màn Cấp độ đại lý.",
     noiDung: `### Các bước
-1. Mở **Hạn mức trả sau**: danh sách đối tác đang bật Trả sau hoặc còn nợ, kèm số đơn quá hạn và số đơn đang trong ân hạn.
+1. Mở **Hạn mức trả sau**: danh sách đối tác đang bật Trả sau hoặc còn nợ, kèm số đơn quá hạn và số đơn đang trong ân hạn. Danh sách dài thì gõ tên đối tác vào ô tìm ở đầu màn.
 2. Bấm **Xem đơn nợ** để xem từng đơn còn nợ, hạn trả (giờ Việt Nam) và trạng thái; bấm mã đơn để mở đơn.
 
 ### Điều dễ sai

@@ -137,7 +137,11 @@ export async function listByOrder(db: D1Database, orderId: string): Promise<Audi
 /** Nhật ký toàn hệ thống, mới nhất trước; lọc theo hành động và/hoặc tìm theo đối tượng / tên người thao tác. */
 export async function listAll(
   db: D1Database,
-  opts: { action: AuditAction | null; q: string; limit: number; offset: number; hideSilent: boolean; hideThuongMai?: boolean },
+  opts: {
+    action: AuditAction | null; q: string; limit: number; offset: number; hideSilent: boolean; hideThuongMai?: boolean;
+    /** Bộ lọc bản 2 (11/12/2026) — chỉ THU HẸP: mốc ISO UTC `created_at >= tuIso` và `< denIso`; `nguoi` = chữ khớp TÊN NGƯỜI LÀM (không khớp người bị tác động). */
+    tuIso?: string | null; denIso?: string | null; nguoi?: string;
+  },
 ): Promise<AuditListResponse> {
   const where: string[] = [];
   const binds: (string | number)[] = [];
@@ -156,6 +160,18 @@ export async function listAll(
   if (opts.action) {
     where.push("a.action = ?");
     binds.push(opts.action);
+  }
+  if (opts.tuIso) {
+    where.push("a.created_at >= ?");
+    binds.push(opts.tuIso);
+  }
+  if (opts.denIso) {
+    where.push("a.created_at < ?");
+    binds.push(opts.denIso);
+  }
+  if (opts.nguoi) {
+    where.push("s.label LIKE ? ESCAPE '\\'");
+    binds.push(mauLikeChua(opts.nguoi));
   }
   if (opts.q) {
     const like = mauLikeChua(opts.q); // D1 từ chối mẫu LIKE > 50 byte: chữ dài cắt theo byte

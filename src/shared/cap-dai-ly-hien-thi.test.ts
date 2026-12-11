@@ -49,3 +49,11 @@ test("suaDuocDong: còn cấp đang bật ⇒ mở; hết cấp ⇒ chỉ hồ s
 test("chữ: màn nhắc cấp độ đại lý cũng quyết định mức phí đưa đón, đơn đã xác nhận giữ mức cũ (nợ ADR-0203; Phí đưa đón Đợt C, Task 6)", () => {
   assert.equal(CHU_MAN.nhacPhiDon, "Đổi cấp cũng đổi phí đưa đón của các đơn chưa xác nhận.");
 });
+
+test("ô tìm khớp cả tên vai trò và tên cấp đang áp (bỏ dấu), không chỉ tên hồ sơ", () => {
+  const d1: CapDaiLyDongDto = { ...DS[0]!, ten: "Anh Nam", vaiTro: [{ code: "X", ten: "Khách sạn" }] };
+  const d2: CapDaiLyDongDto = { ...DS[1]!, ten: "Chị Lan", cap: { ...DS[1]!.cap, cap: { code: "V", ten: "Cấp Vàng" } } };
+  assert.deepEqual(ten(locDong([d1, d2], { tim: "khach san", chiChuaCoCap: false })), ["Anh Nam"]);
+  assert.deepEqual(ten(locDong([d1, d2], { tim: "cap vang", chiChuaCoCap: false })), ["Chị Lan"]);
+  assert.deepEqual(ten(locDong([d1, d2], { tim: "lan", chiChuaCoCap: false })), ["Chị Lan"]);
+});

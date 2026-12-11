@@ -2,6 +2,7 @@
 //   GET /api/ve/doi-chieu?ngay=YYYY-MM-DD   → { ngay, dong: [{ dichVu, soKhachTheoDon, daDung, chenhLech }], soVe: { daTao, trongKho, daCapChuaMo, daMoChuaDung, daDung, daHuy } }
 //   GET /api/ve/nguoi-quet?ngay=YYYY-MM-DD  → { ngay, dong: [{ nguoi, daTinh, chiXem, tuChoi, daBo }] }
 // Hiện cho người có `ve.doi-chieu.view`; máy chủ kiểm lại. Không có mã vé, tên khách, SĐT hay giá. Không innerHTML.
+import { locDong, oTim } from "./loc-dong";
 import { ApiError, api } from "./api";
 import { can } from "../src/shared/permissions";
 import { isISODate, vnToday } from "../src/shared/vn-date";
@@ -84,12 +85,19 @@ if (!can(staff, "ve.doi-chieu.view")) {
   }
   const gioVn = (iso: string): string => new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(11, 16);
 
+  let chuTimLuot = "";
   /** Danh sách lượt đã dùng của ngày, mỗi lượt một nút «Bỏ lượt quét» (mở ô lý do). Máy chủ chỉ trả cho Quản trị, Toàn quyền và kiểm lại khi bỏ. */
   async function taiLuot(ngay: string, lan: number): Promise<void> {
     const r = await api<{ dong: DongLuot[] }>(`/api/ve/luot-quet?ngay=${encodeURIComponent(ngay)}`);
     if (lan !== lanTai) return;
     if (r.dong.length === 0) { datThan(luotEl, cau("Ngày này không có lượt đã dùng nào.")); return; }
-    datThan(luotEl, h("div", { class: "ds-dong" }, ...r.dong.map((l) => {
+    const dsLuot = h("div", { class: "ds-dong" });
+    const khongKhop = h("p", { class: "rong", hidden: true }, "Không có lượt nào khớp.");
+    const tim = oTim("Tìm (dịch vụ, số cuối, người quét)");
+    tim.value = chuTimLuot; // danh sách dựng lại sau «Bỏ lượt quét»: giữ chữ đang tìm
+    const loc = (): void => { chuTimLuot = tim.value; khongKhop.hidden = locDong(dsLuot, ":scope > .dong", tim.value) > 0; };
+    tim.addEventListener("input", loc);
+    replaceChildren(dsLuot, ...r.dong.map((l) => {
       const loi = h("p", { class: "alert", role: "alert", hidden: true });
       const o = h("input", { type: "text", class: "o", maxLength: 300, autocomplete: "off", "aria-label": "Lý do bỏ lượt quét" });
       const nutGui = h("button", { type: "submit", class: "nut", "data-cap": "phu" }, "Bỏ lượt quét");
@@ -105,9 +113,12 @@ if (!can(staff, "ve.doi-chieu.view")) {
         catch (err) { loi.hidden = false; loi.textContent = lyDoLoi(err); nutGui.disabled = false; }
       });
       // Dòng: chữ lượt quét (và ô lý do khi mở) bên trái, nút «Bỏ lượt quét» bên phải.
-      return h("div", { class: "dong" }, h("div", { class: "dong-chu" }, h("span", null, `${gioVn(l.luc)} · ${l.dichVu} · số cuối ${l.soCuoi} · ${l.nguoi}`), form), nutMo);
-    })));
+      const chu = `${gioVn(l.luc)} · ${l.dichVu} · số cuối ${l.soCuoi} · ${l.nguoi}`;
+      return h("div", { class: "dong", "data-tim": chu }, h("div", { class: "dong-chu" }, h("span", null, chu), form), nutMo);
+    }));
+    datThan(luotEl, h("div", { class: "thanh-loc" }, tim), dsLuot, khongKhop);
+    loc();
   }
-  ngayEl.addEventListener("change", () => void tai());
+  ngayEl.addEventListener("change", () => { chuTimLuot = ""; void tai(); }); // đổi ngày là danh sách khác: bỏ chữ tìm cũ
   await tai();
 }

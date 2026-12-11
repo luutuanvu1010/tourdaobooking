@@ -31,6 +31,7 @@ import { homeRedirect } from "../src/shared/start-page";
 import { byId, h, replaceChildren } from "./dom";
 import { dateTime } from "./format";
 import { hopCoLyDo } from "./hop-ly-do";
+import { locDong } from "./loc-dong";
 import { initShell } from "./shell";
 import { hienBaoNgan } from "./toast";
 import { trangThaiHeThong, trangThaiToanTrang } from "./trang-thai-he-thong";
@@ -50,6 +51,8 @@ const khoi: Readonly<Record<LoaiDaXoa, { goc: HTMLElement; ds: HTMLElement; tt: 
   phieu_dang_ky: { goc: byId("tr-phieu-dang-ky"), ds: byId("tr-phieu-dang-ky-danh-sach"), tt: byId("tr-phieu-dang-ky-trang-thai") },
 };
 const locEl = byId("tr-loc");
+const timEl = byId<HTMLInputElement>("tr-tim");
+const timTrongEl = byId("tr-tim-trong");
 const lienKetQuyenXoa = byId("lien-ket-quyen-xoa");
 
 const staff = await initShell();
@@ -78,11 +81,22 @@ function veLoc(): void {
   replaceChildren(locEl, ...nut);
   locEl.hidden = false;
   if (coTieuDiem) nut.find((b) => b.dataset.loc === loc)?.focus();
-  for (const l of LOAI_DA_XOA) khoi[l].goc.hidden = !hienKhoiDaXoa(loc, l);
+  // Ô tìm: ẩn dòng không khớp trong từng khối; đang tìm thì khối có dữ liệu mà không còn dòng nào khớp cũng ẩn, và cả trang không khớp thì hiện một câu.
+  const tim = timEl.value;
+  let conHien = 0;
+  for (const l of LOAI_DA_XOA) {
+    const khop = locDong(khoi[l].ds, ":scope > .dong", tim);
+    const hienLoai = hienKhoiDaXoa(loc, l);
+    khoi[l].goc.hidden = !hienLoai || (tim.trim() !== "" && khop === 0);
+    if (hienLoai) conHien += khop;
+  }
+  timTrongEl.hidden = tim.trim() === "" || conHien > 0;
   // Khối rỗng vẽ GỌN (một dòng) khi trang còn khối khác có dữ liệu; cả trang rỗng thì giữ khuôn rỗng đầy đủ.
   const conDuLieu = LOAI_DA_XOA.some((l) => (dem[l] ?? 0) > 0);
   for (const l of LOAI_DA_XOA) khoi[l].goc.toggleAttribute("data-gon", conDuLieu && dem[l] === 0);
 }
+
+timEl.addEventListener("input", () => veLoc());
 
 /** Nút «Khôi phục» của mọi khối: hộp có ô lý do BẮT BUỘC (Đ6); xong thì báo ngắn và tải lại đúng khối đó. Lỗi máy chủ (409 / 503…) hiện ngay trong hộp. */
 function nutKhoiPhuc(o: { tieuDe: string; hauQua: string; duong: string; baoXong: string; taiLai: () => Promise<void> }): HTMLButtonElement {
