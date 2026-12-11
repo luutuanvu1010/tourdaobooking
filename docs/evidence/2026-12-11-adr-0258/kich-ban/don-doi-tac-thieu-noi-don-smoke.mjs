@@ -90,10 +90,6 @@ const guiDon = async (p) => {
   return id;
 };
 
-// ---- Chuẩn bị (Quản trị hệ thống, API): bật công tắc; TTB06 «Hai chiều», giờ về gợi ý 16:30, nơi trả mặc định là bến tàu ----
-dung(await call(CHU, "POST", "/api/cai-dat/noi-don-doi-tac", { bat: true }), 200, "bật «Đối tác không nhập nơi đón»");
-dung(await call(CHU, "POST", "/api/van-chuyen/mau-chang/TTB06", { mode: "ROUND_TRIP", returnTimeHint: "16:30", noiTraMacDinhId: LOC_BEN_TAU }), 200, "mẫu đưa đón Hai chiều cho TTB06");
-
 const buoc = async (khung, hau) => {
   // ---- 1. Đối tác: dịch vụ «Hai chiều» ----
   let p = await moForm(khung, "TTB06");
@@ -146,8 +142,9 @@ const buoc = async (khung, hau) => {
     await p.waitFor(`document.querySelector('#cx-gio-${legDi}').options.length > 2`, "khung giờ đón đã nạp", 8000);
     await p.ev(`(() => { const s = document.querySelector('#cx-gio-${legDi}'); s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
     await p.ev(click('[data-action="quyet-dinh-con-ve"]'));
-    await p.waitFor(`!!document.querySelector('.sheet-foot-xac-nhan .btn-danger')`, "hộp hỏi lại trước Còn vé, xác nhận đơn (không bị chặn vì thiếu nơi đón)", 8000);
-    await p.ev(click(".sheet-foot-xac-nhan .btn-danger"));
+    // Hộp hỏi chung `hoiXacNhan` (web/bang-truot.ts, đợt G1 01/12): nút đồng ý là `.nut[data-tong="nguy-hiem"]` trong khung `.sheet-foot-xac-nhan`.
+    await p.waitFor(`!!document.querySelector('.sheet-foot-xac-nhan [data-tong="nguy-hiem"]')`, "hộp hỏi lại trước Còn vé, xác nhận đơn (không bị chặn vì thiếu nơi đón)", 8000);
+    await p.ev(click('.sheet-foot-xac-nhan [data-tong="nguy-hiem"]'));
     try {
       await p.waitFor(`!document.querySelector('[data-action="quyet-dinh-con-ve"]')`, "bảng quyết định biến mất", 12000);
     } catch (e) {
@@ -199,6 +196,9 @@ const buoc = async (khung, hau) => {
 };
 
 try {
+  // ---- Chuẩn bị (Quản trị hệ thống, API) — TRONG khối có dọn dẹp: bật công tắc; TTB06 «Hai chiều», giờ về gợi ý 16:30, nơi trả mặc định là bến tàu (route trả 201: một bản mẫu mới) ----
+  dung(await call(CHU, "POST", "/api/cai-dat/noi-don-doi-tac", { bat: true }), 200, "bật «Đối tác không nhập nơi đón»");
+  dung(await call(CHU, "POST", "/api/van-chuyen/mau-chang/TTB06", { mode: "ROUND_TRIP", returnTimeHint: "16:30", noiTraMacDinhId: LOC_BEN_TAU }), 201, "mẫu đưa đón Hai chiều cho TTB06");
   await buoc(MOB, "390");
   await buoc(DESK_RONG, "1280");
 } finally {
