@@ -353,3 +353,20 @@ test("diemTuKhoa (ADR-0082 Đ3): điểm THÔ cùng thứ tự kho + số âm ti
   assert.ok(Math.abs(t[0]!.diem - d[dau]!.diem * heSoVai(kho[dau]!, ["SALES"])) < 1e-9);
   assert.deepEqual(diemTuKhoa("zzqx", kho.slice(0, 2)), [{ diem: 0, soTuDon: 0, coCap: false }, { diem: 0, soTuDon: 0, coCap: false }]);
 });
+
+// ---- kho (b) viết tay không lệch bảng quyền và lệch tính năng xoá (rà soát trợ lý Mai 11/12/2026)
+
+test("kho (b): đoạn «Vai trò và quyền» nêu ĐỦ nhãn mọi mã quyền (thêm mã quyền mà đoạn viết tay còn danh sách cũ ⇒ đỏ)", async () => {
+  const { KIEN_TRUC } = await import("./tro-ly-kien-truc.ts");
+  const { PERMISSION_LABEL } = await import("./permissions.ts");
+  const doan = KIEN_TRUC.find((d) => d.tieuDe.startsWith("Vai trò và quyền"));
+  assert.ok(doan, "thiếu đoạn «Vai trò và quyền»");
+  for (const p of PERMISSION_CODES) assert.ok(doan.noiDung.includes(PERMISSION_LABEL[p]), `đoạn «Vai trò và quyền» thiếu «${PERMISSION_LABEL[p]}»`);
+});
+
+test("kho (b): không còn nói «Nền tảng không xoá» trái với nút Xoá và trang «Dữ liệu đã xoá» (ADR-0238)", async () => {
+  const { KIEN_TRUC } = await import("./tro-ly-kien-truc.ts");
+  const chu = KIEN_TRUC.map((d) => `${d.tieuDe}\n${d.noiDung}`).join("\n");
+  assert.ok(!/không xoá hẳn dữ liệu|Dữ liệu không bị xoá/.test(chu), "còn câu nói Nền tảng không xoá dữ liệu");
+  assert.ok(chu.includes("Dữ liệu đã xoá") && chu.includes("Quyền xoá"), "kho (b) chưa giải thích nút Xoá, «Quyền xoá» và trang «Dữ liệu đã xoá»");
+});

@@ -1,5 +1,5 @@
 // Kho tri thức (b) của trợ lý Hỗ trợ (ADR-0066 điều 3): hệ thống vận hành thế nào, viết lại bằng LỜI THƯỜNG cho NGƯỜI DÙNG.
-// Rút từ docs/SYSTEM-DESIGN.md §6, §8 và docs/VAN-CHUYEN.md (bản 1.38–1.42). Luật viết: KHÔNG tên bảng, hàm, tệp, đường dẫn API; không số liệu thật
+// Rút từ docs/SYSTEM-DESIGN.md §6, §8 và docs/VAN-CHUYEN.md (bản 1.38–1.42); rà lại 11/12/2026 ở bản 3.96 (danh sách vai trò, nút Xoá và «Dữ liệu đã xoá»). Luật viết: KHÔNG tên bảng, hàm, tệp, đường dẫn API; không số liệu thật
 // (đơn, khách, tiền); không bí mật, cấu hình, máy chủ, hạ tầng. Chỉ ghi điều người dùng THẤY và LÀM được trên màn hình.
 // ADR-0070 (1/10): phần "các phân hệ, phụ thuộc, luồng chính, vai làm được gì" nay TỰ SINH ở kho (d) `src/shared/tro-ly-cau-truc.ts` (từ bảng quyền và ranh giới
 // module, dịch qua `src/shared/tro-ly-cau-truc-ten.ts`). Đừng chép danh sách "vai X làm được Y" vào đây — viết tay sẽ lệch bảng quyền; chỉ giữ giải thích mà
@@ -7,17 +7,22 @@
 // Chữ này rời máy chủ (gửi OpenAI) nên qua `viPhamChu` + bộ lọc tên kỹ thuật `viPhamKyThuat` — bài `viPhamKho` ở tro-ly.test.ts / tro-ly-cau-truc.test.ts.
 // Đổi tri thức: sửa đoạn ở đây → `node --test src/shared/tro-ly.test.ts` (docs/CHANGE-GUIDE.md công thức z5 "trợ lý Hỗ trợ").
 
+import { PERMISSION_CODES, PERMISSION_LABEL } from "./permissions.ts";
+
 export interface DoanKienTruc { readonly tieuDe: string; readonly noiDung: string }
+
+/** Tên các vai trò lấy thẳng từ bảng nhãn quyền (không chép tay — thêm mã quyền là đoạn dưới tự có tên mới). «Quyền xoá» không phải vai (ADR-0238 Đ2). */
+const DS_VAI = PERMISSION_CODES.filter((p) => p !== "DATA_TRASH").map((p) => PERMISSION_LABEL[p]).join(", ");
 
 export const KIEN_TRUC: readonly DoanKienTruc[] = [
   {
     tieuDe: "Vai trò và quyền: vì sao mỗi người thấy menu khác nhau",
-    noiDung: `Mỗi tài khoản có một hoặc vài quyền: Bán hàng, Kế toán, Quản trị, Quản trị hệ thống, Hướng dẫn viên, Đối tác, Thực tập, Tài xế, Tài xế đối tác. Menu, nút và dữ liệu hiện theo quyền: không thấy một mục nghĩa là tài khoản chưa có quyền đó, không phải lỗi. Dù giao diện có hiện nút, máy chủ vẫn kiểm lại quyền; bị từ chối thì Nền tảng báo "không có quyền".
+    noiDung: `Mỗi tài khoản có một hoặc vài quyền: ${DS_VAI}. Riêng «${PERMISSION_LABEL.DATA_TRASH}» không phải vai trò: Quản trị hệ thống cấp thêm cho từng người để bấm được nút Xoá. Menu, nút và dữ liệu hiện theo quyền: không thấy một mục nghĩa là tài khoản chưa có quyền đó, không phải lỗi. Dù giao diện có hiện nút, máy chủ vẫn kiểm lại quyền; bị từ chối thì Nền tảng báo "không có quyền".
 Vai trò nào làm được việc gì, phạm vi tới đâu (của mình, đang được giao hay tất cả): xem các đoạn "Vai trò … làm được gì" và "Việc: …" của phần Cấu trúc Nền tảng — lấy thẳng từ bảng quyền của Nền tảng nên luôn đúng. Muốn thêm quyền thì hỏi Quản trị.`,
   },
   {
     tieuDe: "Vòng đời một đơn: nháp, xác nhận, huỷ",
-    noiDung: `Đơn mới luôn bắt đầu là đơn nháp: lưu được khi chưa đủ thông tin, sửa thoải mái. Khi đủ thông tin thì bấm xác nhận; đơn đã xác nhận không quay lại nháp. Đơn của đối tác thì bấm Gửi đơn; đối tác không nhập giờ đón, nên đơn có đón luôn chờ văn phòng chốt giờ rồi mới xác nhận. Đơn đã xác nhận vẫn sửa được thông tin chuyến (giờ đón, nơi đón, ghi chú) theo quyền. Huỷ đơn là trạng thái cuối, đơn huỷ không bị xoá mà vẫn nằm trong danh sách để tra lại.
+    noiDung: `Đơn mới luôn bắt đầu là đơn nháp: lưu được khi chưa đủ thông tin, sửa thoải mái. Khi đủ thông tin thì bấm xác nhận; đơn đã xác nhận không quay lại nháp. Đơn của đối tác thì bấm Gửi đơn; đối tác không nhập giờ đón, nên đơn có đón luôn chờ văn phòng chốt giờ rồi mới xác nhận. Đơn đã xác nhận vẫn sửa được thông tin chuyến (giờ đón, nơi đón, ghi chú) theo quyền. Huỷ đơn là trạng thái cuối, đơn huỷ vẫn nằm trong danh sách để tra lại.
 Tiền của đơn (thành tiền, tổng, còn lại) do máy chủ tự tính từ giá danh mục và số khách; không ai gõ tay được tổng tiền. Mỗi lần sửa đơn đều được ghi vào lịch sử của đơn: đổi gì, lúc nào; tên người sửa chỉ người phụ trách hệ thống xem được.`,
   },
   {
@@ -41,8 +46,9 @@ Tiền của đơn (thành tiền, tổng, còn lại) do máy chủ tự tính 
     noiDung: `Giấy tờ (căn cước, giấy phép lái xe, khám sức khoẻ, đăng ký xe, kiểm định, bảo hiểm…) được ghi trong hồ sơ người ở Danh bạ hoặc ở chi tiết xe. Số giấy tờ luôn bị che; chỉ người phụ trách hệ thống bấm Xem đủ số, số hiện trong chốc lát rồi tự che, và mỗi lần xem đều được ghi lại. Quản trị chỉ thấy số đã che, vẫn ghi và sửa giấy tờ. Gia hạn là thêm một dòng mới, bản cũ giữ làm lịch sử; ghi sai thì dùng Sửa sai kèm lý do. Mỗi người xem giấy tờ của chính mình ở trang Tôi, mục Giấy tờ của tôi. Danh sách Sắp hết hạn gom giấy tờ sắp hết hoặc đã hết.`,
   },
   {
-    tieuDe: "Dữ liệu không bị xoá, chỉ ngưng hoặc đóng",
-    noiDung: `Nền tảng không xoá hẳn dữ liệu nghiệp vụ: xe ngừng dùng, tài khoản bị ngưng, loại giấy tờ bị ngưng, chuyến bị huỷ… đều còn trong hệ thống để tra lại. Vì vậy khi thấy một mục "đã ngưng" thì đó là cách Nền tảng giữ lịch sử, không phải lỗi. Mọi thay đổi quan trọng đều có dấu vết ai làm, lúc nào; tên người làm chỉ Quản trị hệ thống xem được.`,
+    tieuDe: "Ngưng, huỷ, xoá: dữ liệu vẫn được giữ để tra lại",
+    noiDung: `Cách thường dùng là ngưng hoặc huỷ: xe ngừng dùng, tài khoản bị ngưng, loại giấy tờ bị ngưng, chuyến bị huỷ, đơn bị huỷ… đều còn trên màn hình để tra lại. Vì vậy khi thấy một mục "đã ngưng" thì đó là cách Nền tảng giữ lịch sử, không phải lỗi.
+Nút Xoá chỉ hiện với người được Quản trị hệ thống cấp «Quyền xoá» (và với Quản trị hệ thống). Xoá không làm mất dữ liệu: bản ghi biến khỏi các màn hình thường và nằm ở trang «Dữ liệu đã xoá», nơi chỉ Quản trị hệ thống xem và bấm Khôi phục. Nền tảng chặn xoá khi bản ghi còn ràng buộc, và báo rõ còn vướng gì; ví dụ đơn đã có tiền, còn vé hoặc còn khách trên chuyến chưa chạy xong, dịch vụ chưa ngừng bán. Xoá nhầm thì báo Quản trị hệ thống để khôi phục. Mọi thay đổi quan trọng đều có dấu vết ai làm, lúc nào; tên người làm chỉ Quản trị hệ thống xem được.`,
   },
   {
     tieuDe: "Trợ lý Hỗ trợ trả lời được gì",
