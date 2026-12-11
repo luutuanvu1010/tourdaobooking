@@ -2,7 +2,29 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.92 ĐÃ LÊN PRODUCTION (ADR-0254: khung giờ đón, ngày bắt đầu thu phí đưa đón và tên thương hiệu trên ảnh gửi đối tác theo điểm đến; ADR-0260, ADR-0261 đổi cách `day-len` hỏi lý do và thêm lựa chọn nhập ngay, GitHub kiểm sau; migration `0230`, `0231`)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.94 ĐÃ LÊN PRODUCTION, kèm 3.93 (3.94: ADR-0264 văn phòng «Sửa» thay phiếu đăng ký đang chờ xác minh, nút «Xoá» phiếu vào Thùng rác — chỉ Quản trị hệ thống khôi phục, Nhân sự bật được «Quyền xoá»; nút «Thoát phiếu này» trên trang đăng ký; 3.93: ADR-0262 Quản trị hệ thống tự sửa nội dung trang giới thiệu đăng ký đối tác; migration `0232`, `0234`)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` bằng `!` theo hướng dẫn của phiên điều phối. Phiên điều phối kiểm bằng GET công khai `/api/auth/config`: production báo `3.94`, bảo trì tắt; người thi công 3.94 kiểm lại cùng cách lúc ghi mục này, cùng kết quả. Khối dưới chép nguyên văn khối «DÁN VÀO» do phiên điều phối chuyển.
+
+- Ngày giờ: 2026-12-11 06:54 (giờ Việt Nam)
+- Commit: c2bd585d9 Gộp main máy 5281c7e04 (đặc tả rà soát đăng ký, ADR-0263, sổ việc) vào nhánh 3.94 để nhập chung một lần
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-10T23:52:01Z
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48675293731
+- Migration đã áp: 0232_noi_dung_trang_gioi_thieu.sql, 0234_thung_rac_phieu_dang_ky.sql
+- Điểm khôi phục Time Travel trước khi áp: 0000403d-00000000-0000513d-6d54d8366911d1b96ff42432254344af
+- Worker Version ID: 04c385a4-796f-4dc7-ba93-0af52d89dc1f
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 5 cảnh báo không chặn; R-DK-XOA-1, R-DK-XOA-2 ✓)
+- Phiên bản: 3.94
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian: day-len 7 phút 40 giây; trien-khai 0 phút 51 giây; TỔNG 8 phút 31 giây
+- **3.93 lên cùng lượt này:** 3.93 (ADR-0262, migration `0232`) đã nhập bản chính nhưng chưa từng triển khai riêng; nó lên production lần đầu cùng 3.94.
+- **Công tắc «Quyền xoá» cho vai Nhân sự đang TẮT** (migration `0234` gieo tắt); chủ chưa bật. Muốn Nhân sự xoá được thì Quản trị hệ thống bật ở Quản lý tài khoản.
+- **Địa chỉ kho đã đổi:** GitHub báo kho đã chuyển sang `Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking`. Chủ xác nhận tự chuyển kho; `origin` trên máy đã đổi sang địa chỉ mới (11/12).
+- **Chưa kiểm:** chưa ai bấm thử «Sửa», «Xoá», khôi phục phiếu hay «Thoát phiếu này» trên bản chạy thật; chưa thử trên iPhone thật.
+- **Hoàn tác:** phát hành lại bản trước; `0232`, `0234` chỉ thêm bảng, view và khoá (trigger), không sửa dòng có sẵn, nên mã cũ vẫn chạy.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.92 ĐÃ LÊN PRODUCTION (ADR-0254: khung giờ đón, ngày bắt đầu thu phí đưa đón và tên thương hiệu trên ảnh gửi đối tác theo điểm đến; ADR-0260, ADR-0261 đổi cách `day-len` hỏi lý do và thêm lựa chọn nhập ngay, GitHub kiểm sau; migration `0230`, `0231`)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` bằng `!` theo hướng dẫn của phiên điều phối. Phiên điều phối kiểm lúc triển khai xong: production báo `3.92`, bảo trì tắt; khối dưới chép nguyên văn từ đầu ra của lệnh, người thi công bản 2 phần ba ghi mục này.
 
