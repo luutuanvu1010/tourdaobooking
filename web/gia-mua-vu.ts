@@ -103,14 +103,49 @@ export function taoGiaMuaVu(quyen: QuyenGiaMuaVu, sauKhiDoi: () => void): GiaMua
         !q.daDuyet && q.cuaToi && h("span", { class: "hint" }, " Bạn đặt — cần người khác duyệt."),
         h("div", { class: "actions" }, nutDuyet, nutKt)); // hai nút một hàng riêng — người đánh giá giao diện 23/11 (S8: «Kết thúc» rớt dòng ở 390)
     };
-    const nhomDs = (tieuDe: string, cac: QuyTac[], rong: string): HTMLElement[] => [
+    const nhomDs = (tieuDe: string, cac: QuyTac[], rong: string, dau: HTMLElement | null = null): HTMLElement[] => [
       h("h3", null, tieuDe),
+      ...(dau ? [dau] : []),
       h("ul", { class: "nbn-ds" }, ...(cac.length === 0 ? [h("li", { class: "muted" }, rong)] : cac.map(dong))),
     ];
+    /**
+     * «Duyệt tất cả» (chủ dự án 2026-12-11, nguyên văn «bổ sung nút Duyệt tất cả»): duyệt lần lượt MỌI quy tắc chờ duyệt của dòng này mà người xem duyệt được
+     * (không phải của chính mình), mỗi quy tắc một lệnh `/duyet` y như nút «Duyệt» — máy chủ kiểm quyền, mức tăng tối đa, chồng ngày và ghi nhật ký TỪNG quy tắc
+     * (ADR-0229 Đ8; không có đường lệnh mới). Vấp lỗi ở quy tắc nào thì dừng ở đó: quy tắc đã duyệt giữ nguyên, câu báo nói đã duyệt được mấy. Chỉ hiện khi có từ hai quy tắc.
+     */
+    const nutDuyetTatCa = (cho: QuyTac[]): HTMLElement | null => {
+      const duyetDuoc = quyen.duyet ? cho.filter((q) => !q.cuaToi) : [];
+      if (duyetDuoc.length < 2) return null;
+      const b = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "gia-mua-vu-duyet-tat-ca" }, "Duyệt tất cả") as HTMLButtonElement;
+      b.addEventListener("click", async () => {
+        loi.hidden = true;
+        b.disabled = true;
+        let xong = 0;
+        let hong: string | null = null;
+        for (const q of duyetDuoc) {
+          try {
+            const moi = (await api<Api.CatalogGiaMuaVuResponse>(`/api/catalog/gia-mua-vu/${encodeURIComponent(q.id)}/duyet`, { method: "POST", body: {} })).quyTac;
+            ds = ds.map((x) => (x.id === moi.id ? moi : x));
+            xong++;
+          } catch (err) {
+            hong = lyDo(err);
+            break;
+          }
+        }
+        veDangCo();
+        if (xong > 0) {
+          hienBaoNgan(`${ten}: đã duyệt ${xong} giá mùa vụ, áp từ bây giờ.`);
+          sauKhiDoi();
+        }
+        if (hong !== null) bao(`Đã duyệt ${xong} trên ${duyetDuoc.length} quy tắc rồi dừng. ${hong}`);
+      });
+      return h("div", { class: "actions" }, b);
+    };
     const veDangCo = (): void => {
       const cac = cua(phamVi, ma);
+      const cho = cac.filter((q) => !q.daDuyet);
       dangCo.replaceChildren(
-        ...nhomDs("Chờ duyệt", cac.filter((q) => !q.daDuyet), "Không có quy tắc chờ duyệt."),
+        ...nhomDs("Chờ duyệt", cho, "Không có quy tắc chờ duyệt.", nutDuyetTatCa(cho)),
         ...nhomDs("Đang áp dụng", cac.filter((q) => q.daDuyet), "Chưa có giá mùa vụ đang áp dụng."),
         h("p", { class: "muted" }, "Quy tắc đã kết thúc hoặc đã qua ngày cuối xem ở Nhật ký. Quy tắc đã đặt không sửa được: đặt nhầm thì bấm Kết thúc rồi đặt lại."),
       );

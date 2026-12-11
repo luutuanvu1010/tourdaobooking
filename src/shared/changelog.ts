@@ -17,6 +17,15 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Chủ dự án 11/12/2026, nguyên văn «bổ sung nút Duyệt tất cả»: 40 quy tắc giá mùa vụ chờ duyệt trên bản chạy thật phải bấm từng cái. Chỉ giao diện: mỗi quy tắc vẫn đi
+    // qua lệnh duyệt sẵn có (ADR-0229 Đ8). KHÔNG migration ⇒ triển khai chỉ mã. Số 3.97 TẠM — chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.97",
+    date: "2026-12-11",
+    items: [
+      { kind: "moi", text: "Bảng «Giá mùa vụ» có nút «Duyệt tất cả»: duyệt một lượt mọi quy tắc đang chờ duyệt của dịch vụ hoặc nhóm đó do người khác đặt." },
+    ],
+  },
+  {
     // ADR-0258 (chủ duyệt 11/12/2026 «1-a, 2-a, duyệt ADR-0258»): đơn đối tác chưa có nơi đón vẫn xác nhận; vai nội bộ điền sau; Điều phối xe giữ lượt chưa có nơi đón; công tắc miễn
     // nơi đón cả chiều về. KHÔNG migration ⇒ triển khai chỉ mã. Số 3.96 TẠM (phiên điều phối 11/12: nhập sau Quên mã PIN 3.95) — chỉnh số và ngày khi xếp lượt nhập.
     version: "3.96",

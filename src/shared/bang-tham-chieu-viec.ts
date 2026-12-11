@@ -4748,6 +4748,21 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Ghi đè giá dịch vụ",
+    manHinh: "Dịch vụ & giá › bảng trượt «Giá mùa vụ: ‹tên›» › mục «Chờ duyệt» (chỉ hiện khi có từ hai quy tắc người xem duyệt được)",
+    ten: "Duyệt tất cả",
+    thatSuLam: "Duyệt lần lượt mọi quy tắc giá mùa vụ đang chờ duyệt của dòng này do NGƯỜI KHÁC đặt, mỗi quy tắc một lệnh như nút Duyệt: máy chủ kiểm lại và ghi nhật ký từng quy tắc. Vấp lỗi ở quy tắc nào thì dừng ở đó, quy tắc đã duyệt giữ nguyên.",
+    hoiLai: "không",
+    hoanTac: "được: bấm Kết thúc ở từng quy tắc (đơn đã lập theo giá mùa vụ giữ nguyên giá)",
+    duongLenh: ["/api/catalog/gia-mua-vu/:x/duyet"],
+    maNhatKy: ["catalog_seasonal_approved"],
+    noiDat: [
+      { tep: "web/gia-mua-vu.ts", chu: "Duyệt tất cả" },
+    ],
+    trangThai: "da-chot",
+    nguonTen: "chủ dự án 2026-12-11, nguyên văn «bổ sung nút Duyệt tất cả»",
+  },
+  {
+    nhom: "Ghi đè giá dịch vụ",
     manHinh: "Dịch vụ & giá › bảng trượt «Giá mùa vụ: ‹tên›» › mục «Chờ duyệt» và «Đang áp dụng»",
     ten: "Kết thúc",
     thatSuLam: "Kết thúc một quy tắc giá mùa vụ (đang áp hoặc chờ duyệt): đơn mới tính lại giá gốc cho các ngày trong khoảng. Đơn đã lập giữ nguyên giá đã chụp.",
