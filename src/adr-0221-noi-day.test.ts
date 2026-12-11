@@ -26,20 +26,22 @@ test("form Tạo đơn: chỉ tài khoản dùng form gọn mới hỏi công t�
   assert.match(form, /api<Api\.NoiDonDoiTacResponse>\("\/api\/cai-dat\/noi-don-doi-tac"\)\.then\(\(r\) => r\.apChoToi, \(\) => null\)/);
   assert.match(form, /const layNoiDon = formGon \? docCongTacNoiDon\(\) : Promise\.resolve\(null\);/, "người không giữ quyền Đối tác không hỏi ⇒ form không đổi");
   assert.match(form, /khongNhapNoiDon = noiDonMay === true;/);
-  assert.match(form, /const khongCanNoiDon = \(d: ServiceDraft\): boolean => khongNhapNoiDon && duaDonAnHetLuot\(d\.legs, orderDate\);/, "ghép công tắc với luật an toàn của TỪNG dịch vụ");
+  // ADR-0258 Đ4: «miễn nơi đón» là CÔNG TẮC (mọi lượt, mọi dịch vụ), KHÔNG còn ghép luật an toàn — luật an toàn `duaDonAnHetLuot` chỉ quyết khối HIỆN gì (ở khối Đưa đón).
+  assert.match(form, /const khongCanNoiDon = \(\): boolean => khongNhapNoiDon;/, "miễn nơi đón theo công tắc, không theo hình dạng lượt");
+  assert.doesNotMatch(form, /khongNhapNoiDon && duaDonAnHetLuot/, "không ghép lại luật an toàn vào việc miễn nơi đón (dịch vụ hai chiều bị 400 — ADR-0258 ý 3)");
   assert.match(form, /createServiceCard\(\{[\s\S]*?khongNhapNoiDon: \(\) => khongNhapNoiDon,/);
   assert.ok(form.indexOf("khongNhapNoiDon = noiDonMay === true;") < form.indexOf("await loadOrder();"), "cờ đặt trước khi nạp đơn / dựng thẻ");
   // Mọi chỗ form hỏi lỗi của bản nháp đều mang cờ — sót một chỗ thì «Gửi đơn» bị chặn bởi lỗi «chưa có nơi đón» của ô đang ẩn.
   const goi = form.match(/draftIssues\([^)]*\)/g) ?? [];
   assert.ok(goi.length >= 3, `thấy ${goi.length} chỗ gọi draftIssues`);
   for (const g of goi) assert.match(g, /khongCanNoiDon: khongCanNoiDon\(/, `draftIssues thiếu cờ: ${g}`);
-  assert.match(form, /theMoKhiNap\(d, orderDate, laSanBay, khongCanNoiDon\(d\)\)/);
+  assert.match(form, /theMoKhiNap\(d, orderDate, laSanBay, khongCanNoiDon\(\)\)/);
   assert.match(form, /await hienLaiNoiDonNeuCan\(err\);/, "máy chủ từ chối 400 thì đọc lại công tắc");
 });
 
 test("thẻ dịch vụ: cờ đi vào khối Đưa đón, mọi chỗ hỏi lỗi và dòng gập; dòng gập ghi «Đón» khi không còn chữ nào về đưa đón", () => {
   const the = doc("web/service-card.ts");
-  assert.match(the, /const khongCanNoiDon = \(\): boolean => o\.khongNhapNoiDon\?\.\(\) === true && duaDonAnHetLuot\(draft\.legs, o\.duaDon\.ngayDi\(\)\);/);
+  assert.match(the, /const khongCanNoiDon = \(\): boolean => o\.khongNhapNoiDon\?\.\(\) === true;/, "ADR-0258 Đ4: miễn nơi đón theo công tắc, mọi lượt");
   assert.match(the, /anHetLuot: \(\) => o\.khongNhapNoiDon\?\.\(\) === true,/);
   assert.match(the, /coLoiChanLuuDangHien\(draft, issuesVisible, khongCanNoiDon\(\)\)/);
   assert.match(the, /dongGapThe\(d, \{[^}]*khongCanNoiDon: khongCan \}\)/);
@@ -49,13 +51,15 @@ test("thẻ dịch vụ: cờ đi vào khối Đưa đón, mọi chỗ hỏi l�
   for (const g of goi) assert.match(g, /khongCanNoiDon: khongCanNoiDon\(\)/, `draftIssues thiếu cờ: ${g}`);
 });
 
-test("khối Đưa đón: lớp dd-an-het-luot theo công tắc VÀ luật an toàn; kiểm lỗi lượt mang cờ; CSS ẩn cả khung lượt", () => {
+test("khối Đưa đón: lớp dd-an-het-luot theo công tắc VÀ luật an toàn; kiểm lỗi lượt mang cờ miễn nơi đón THEO CÔNG TẮC (ADR-0258 Đ4); CSS ẩn cả khung lượt", () => {
   const khoi = doc("web/khoi-dua-don.ts");
   assert.match(khoi, /const anHet = \(\): boolean => o\.che === "form" && o\.anHetLuot\?\.\(\) === true && duaDonAnHetLuot\(legs, o\.ngayDi\(\)\);/);
+  assert.match(khoi, /const mienNoiDon = \(\): boolean => o\.che === "form" && o\.anHetLuot\?\.\(\) === true;/, "ADR-0258 Đ4: miễn nơi đón không ghép luật an toàn");
   assert.match(khoi, /root\.classList\.toggle\("dd-an-het-luot", anHetLuot\);/);
   const goi = khoi.match(/\bloiChang\(l, [^;]*;/g) ?? [];
   assert.equal(goi.length, 2, "hai chỗ khối hỏi lỗi lượt (vẽ lại, bấm Lưu)");
-  for (const g of goi) assert.match(g, /, anHet\(\)\);$/, `loiChang thiếu cờ: ${g}`);
+  for (const g of goi) assert.match(g, /, mienNoiDon\(\)\);$/, `loiChang thiếu cờ: ${g}`);
+  assert.match(khoi, /changNenGon\(l, i \+ 1, o\.soKhach\(\), o\.ngayDi\(\), coOSoHieu\(l, laSanBay\), mienNoiDon\(\)\)/, "lượt chưa có nơi đón (mọi chiều) vẫn gọn khi công tắc áp");
   const css = tho("public/app.css");
   assert.match(css, /\.dd-an-het-luot > \.dd-ghi-tao,\n\.dd-an-het-luot > \.dd-nut,\n\.dd-an-het-luot > \.dd-chang-khung \{ display: none; \}/);
   assert.doesNotMatch(css, /\.dd-an-het-luot[^{]*\.dd-chon-don/, "hai nút Đón / Không đón không bao giờ bị ẩn");

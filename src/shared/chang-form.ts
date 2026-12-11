@@ -6,6 +6,7 @@ import { changMacDinh, type MauChang } from "./chang-mac-dinh.ts";
 import type { LegDirection, LegDto, LegInput } from "./contracts.ts";
 import type { KhungGio } from "./khung-gio-don.ts";
 import { ngayNgan } from "./vn-date.ts";
+import { CHUA_CO_NOI_DON } from "./noi-don-tam.ts";
 
 /** Giá trị ô chọn nơi: "" = chưa chọn (nơi đón) / chưa chốt (nơi trả); `TU_DO` = "Gõ tự do…"; còn lại = id điểm danh mục. */
 export const TU_DO = "tudo";
@@ -182,13 +183,13 @@ export const CAU_LOI_CHO_TOI_THIEU = "Số chỗ từ 1 đến 100";
 
 /**
  * Lỗi của một chặng (số thứ tự `so` bắt đầu 1). Nơi đón chỉ báo sau lần bấm Lưu đầu (`daLuu`); số người chiều về quá số khách báo ngay. `soKhach` = số khách
- * của dịch vụ (`tongKhach`). `khongCanNoiDon` (ADR-0221 Đ2 — form đối tác lúc công tắc «Đối tác không nhập nơi đón» đang áp; mặc định tắt = hành vi hôm nay): lượt CHIỀU ĐI chưa chọn
- * nơi đón KHÔNG phải lỗi (máy chủ ghi chữ tạm, văn phòng điền lúc Còn vé); chiều về và mọi lỗi khác giữ nguyên.
+ * của dịch vụ (`tongKhach`). `khongCanNoiDon` (ADR-0221 Đ2, ADR-0258 Đ4 — form đối tác lúc công tắc «Đối tác không nhập nơi đón» đang áp; mặc định tắt = hành vi hôm nay): lượt chưa chọn
+ * nơi đón — chiều đi LẪN chiều về — KHÔNG phải lỗi (máy chủ ghi chữ tạm, vai nội bộ điền sau); mọi lỗi khác giữ nguyên.
  */
 export function loiChang(l: ChangNhap, so: number, soKhach: number, daLuu: boolean, khongCanNoiDon = false): LoiChang {
   const n = l.soVe === "" ? null : Number(l.soVe);
   return {
-    don: daLuu && l.don === "" && !(khongCanNoiDon && l.direction === "OUT") ? `Lượt ${so}: chưa có nơi đón.` : null,
+    don: daLuu && l.don === "" && !khongCanNoiDon ? `Lượt ${so}: chưa có nơi đón.` : null,
     donTuDo: daLuu && l.don === TU_DO && l.donTuDo.trim() === "" ? `Lượt ${so}: chưa ghi địa chỉ đón.` : null,
     soVe: l.direction === "RETURN" && n !== null && n > soKhach ? `Số người chiều về không được quá ${soKhach}.` : null,
     choToiThieu: l.choToiThieu !== "" && (Number(l.choToiThieu) < CHO_TOI_THIEU_MIN || Number(l.choToiThieu) > CHO_TOI_THIEU_MAX) ? CAU_LOI_CHO_TOI_THIEU : null,
@@ -214,10 +215,10 @@ export const chiTietChangCoGiaTri = (l: Pick<ChangNhap, "xeRieng" | "choToiThieu
  * Chặng có được hiện GỌN MỘT DÒNG lúc dựng khối (form Tạo/sửa đơn) không: chỉ khi chặng đã đủ nơi đón (đã chọn điểm, hoặc "Gõ tự do" có địa chỉ) và KHÔNG có gì bị giấu sau dòng tóm tắt —
  * không ô ít dùng nào có giá trị, ngày đón không khác ngày đi, chiều về không có "số người chiều về", không lỗi nào của chặng. Chặng còn thiếu nơi đón (vừa tạo) hiện đủ ô vì người lập phải nhập.
  * Chỉ dùng LÚC DỰNG (lần đầu thấy chặng); chặng đã mở thì giữ mở, không tự gập giữa lúc người lập đang gõ.
- * `khongCanNoiDon` (ADR-0221, mặc định tắt): lượt chiều đi chưa chọn nơi đón không còn là «thiếu» — không vì thế mà ép mở.
+ * `khongCanNoiDon` (ADR-0221, ADR-0258 Đ4; mặc định tắt): lượt (chiều đi, chiều về) chưa chọn nơi đón không còn là «thiếu» — không vì thế mà ép mở; dòng tóm tắt ghi «Chưa có nơi đón».
  */
 export function changNenGon(l: ChangNhap, so: number, soKhach: number, ngayDi: string, coOSoHieuChang = false, khongCanNoiDon = false): boolean {
-  const mienNoiDon = khongCanNoiDon && l.direction === "OUT" && l.don === "";
+  const mienNoiDon = khongCanNoiDon && l.don === "";
   if (!mienNoiDon && (l.don === "" || (l.don === TU_DO && l.donTuDo.trim() === ""))) return false;
   if (coOSoHieuChang || l.flightCode.trim() !== "") return false; // ô số hiệu chuyến bay hiện sẵn: không giấu sau dòng tóm tắt
   if (chiTietChangCoGiaTri(l) || canHienNgayDon(l, ngayDi) || l.soVe !== "") return false;
@@ -237,7 +238,8 @@ export const nhanNoiChang = (chon: string, chu: string, nhanLuu: string | null |
  * theo id (null = không biết → dùng nhãn đã lưu của chặng, rồi chữ "Điểm đã ngưng"); nơi "Gõ tự do" lấy địa chỉ đã gõ.
  */
 export function tomTatChang(l: ChangNhap, nhanTheoId: (id: string) => string | null, anGio = false): string {
-  const don = nhanNoiChang(l.don, l.donTuDo, l.goc?.pickupLabel, nhanTheoId);
+  // ADR-0258 Đ4: lượt chưa chọn nơi đón chỉ gọn được khi công tắc «Đối tác không nhập nơi đón» áp — ghi «Chưa có nơi đón», không để trống trước mũi tên.
+  const don = nhanNoiChang(l.don, l.donTuDo, l.goc?.pickupLabel, nhanTheoId) || CHUA_CO_NOI_DON;
   const tra = nhanNoiChang(l.tra, l.traTuDo, l.goc?.dropoffLabel, nhanTheoId);
   // Form đối tác (ADR-0154 Đ1.1) không có ô giờ: dòng tóm tắt không ghi giờ nào (kể cả giờ gợi ý đối tác chưa từng thấy) mà nói ai lo giờ.
   const gio = anGio ? CAU_VAN_PHONG_BAO_GIO : l.pickupTime !== "" ? `Đón ${l.pickupTime}` : "Chưa chốt giờ";

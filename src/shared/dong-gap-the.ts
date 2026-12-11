@@ -81,7 +81,7 @@ export function canhBaoChuyenThe(d: ServiceDraft, today: string): TripWarning[] 
  * khi thêm dịch vụ khác. Sau khi bấm Lưu: mọi lỗi chặn Lưu (`draftIssues`).
  */
 export function coLoiChanLuuDangHien(d: ServiceDraft, daBamLuu: boolean, khongCanNoiDon = false): boolean {
-  const loi = draftIssues(d, { khongCanNoiDon }); // ADR-0221: chế độ «không cần nơi đón» (mặc định tắt) — lượt chiều đi chưa có nơi đón không ép mở thẻ
+  const loi = draftIssues(d, { khongCanNoiDon }); // ADR-0221, ADR-0258 Đ4: chế độ «không cần nơi đón» (mặc định tắt) — lượt chưa có nơi đón (mọi chiều) không ép mở thẻ
   if (daBamLuu) return loi.length > 0;
   if (loi.some((i) => i.code === "too_many_guests" || i.code === "repick")) return true;
   const soKhach = soKhachNhap(d);
@@ -121,7 +121,7 @@ export interface DongGap {
  * Nội dung dòng gập của một thẻ. `nhanTheoId` tra nhãn ngắn của điểm danh mục (như dòng tóm tắt chặng); `chipNgoai` = chip do trang tính (đặt gấp — mốc đọc ở trang).
  * Mọi cảnh báo mà thẻ MỞ đang hiện đều có chip ở đây — gập thẻ không được giấu cảnh báo. `anGio` (form đối tác, ADR-0154 Đ1.1: không có ô giờ): không chip «Chưa chốt giờ đón», dòng đón không ghi giờ.
  */
-export function dongGapThe(d: ServiceDraft, o: { today: string; nhanTheoId: (id: string) => string | null; chipNgoai?: readonly string[]; anGio?: boolean; /** ADR-0221 Đ2 (mặc định tắt): lượt chiều đi chưa có nơi đón không sinh chip «Chưa có nơi đón». */ khongCanNoiDon?: boolean }): DongGap {
+export function dongGapThe(d: ServiceDraft, o: { today: string; nhanTheoId: (id: string) => string | null; chipNgoai?: readonly string[]; anGio?: boolean; /** ADR-0221 Đ2, ADR-0258 Đ4 (mặc định tắt): lượt (chiều đi, chiều về) chưa có nơi đón không sinh chip «Chưa có nơi đón». */ khongCanNoiDon?: boolean }): DongGap {
   let khach: string;
   if (d.kind === "catalog") {
     const g = groupInfo(d);
@@ -131,7 +131,7 @@ export function dongGapThe(d: ServiceDraft, o: { today: string; nhanTheoId: (id:
   const noi = l ? nhanNoiChang(l.don, l.donTuDo, l.goc?.pickupLabel, o.nhanTheoId) : "";
   // "Chưa nhập số khách": đúng khi Lưu sẽ báo "Nhập số khách." (dịch vụ danh mục 0 khách); nhập tay không bắt buộc số khách. Chỉ hiện trên dòng gập — thẻ mở đã có ô số khách và câu lỗi.
   const coKhach = !draftIssues(d, { khongCanNoiDon: o.khongCanNoiDon === true }).some((i) => i.code === "no_guests");
-  const chips: string[] = chipThieu({ coKhach, coGioDon: o.anGio === true || !l || l.pickupTime !== "", coNoiDon: !l || noi !== "" || (o.khongCanNoiDon === true && l.direction === "OUT") });
+  const chips: string[] = chipThieu({ coKhach, coGioDon: o.anGio === true || !l || l.pickupTime !== "", coNoiDon: !l || noi !== "" || o.khongCanNoiDon === true }); // ADR-0258 Đ4: miễn mọi chiều
   // ADR-0134: không chặng mà chưa chọn "Không đón" → chưa chọn (ô chọn của thẻ mở đang trống) — không được ghi «Không đưa đón».
   const chuaChonDon = !l && d.pickupChoice !== "KHONG_DON";
   if (chuaChonDon) chips.push(CHIP_CHUA_CHON_DON);

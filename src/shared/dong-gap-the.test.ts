@@ -211,7 +211,16 @@ test("dongGapThe: mặc định có chip «Chưa có nơi đón»; khongCanNoiDo
   const d = td2({ adult: 2 }, [chang()]);
   assert.ok(dongGapThe(d, { today: HOM_NAY, nhanTheoId, anGio: true }).chips.includes("Chưa có nơi đón"));
   assert.ok(!dongGapThe(d, { today: HOM_NAY, nhanTheoId, anGio: true, khongCanNoiDon: true }).chips.includes("Chưa có nơi đón"));
-  assert.ok(dongGapThe(td2({ adult: 2 }, [chang({ direction: "RETURN" })]), { today: HOM_NAY, nhanTheoId, anGio: true, khongCanNoiDon: true }).chips.includes("Chưa có nơi đón"), "chỉ lượt chiều đi được miễn");
+  assert.ok(!dongGapThe(td2({ adult: 2 }, [chang({ direction: "RETURN" })]), { today: HOM_NAY, nhanTheoId, anGio: true, khongCanNoiDon: true }).chips.includes("Chưa có nơi đón"), "ADR-0258 Đ4: chiều về cũng được miễn");
+  assert.ok(dongGapThe(td2({ adult: 2 }, [chang({ direction: "RETURN" })]), { today: HOM_NAY, nhanTheoId, anGio: true }).chips.includes("Chưa có nơi đón"), "mặc định chiều về vẫn có chip");
+});
+
+test("ADR-0258 Đ4: khongCanNoiDon thì thẻ dịch vụ «Hai chiều» (chiều đi + chiều về chưa có nơi đón) KHÔNG bị ép mở, không lỗi chặn Lưu; mặc định vẫn ép", () => {
+  const d = td2({ adult: 2 }, [chang(), chang({ direction: "RETURN" })]);
+  assert.equal(coLoiChanLuuDangHien(d, true), true);
+  assert.equal(coLoiChanLuuDangHien(d, true, true), false);
+  assert.equal(theMoKhiNap(d, NGAY, laSanBay), true);
+  assert.equal(theMoKhiNap(d, NGAY, laSanBay, true), false);
 });
 
 test("coLoiChanLuuDangHien, theMoKhiNap: khongCanNoiDon thì lượt chiều đi chưa có nơi đón KHÔNG ép mở thẻ; mặc định vẫn ép", () => {

@@ -82,7 +82,8 @@ export interface KhoiDuaDonOptions {
   /**
    * CHỈ form của tài khoản Đối tác — ADR-0221 Đ2 (chủ duyệt 21/11/2026): công tắc «Đối tác không nhập nơi đón» đang áp cho người lập (`apChoToi` của máy chủ; trang đọc một lần, hỏi lại mỗi lần dựng khối).
    * Khi hàm trả true VÀ `duaDonAnHetLuot` đúng (một lượt chiều đi chưa có nơi đón, không có gì bị giấu), gốc khối mang lớp `dd-an-het-luot`: CSS ẩn TOÀN BỘ khung lượt (vẫn nằm trong cây DOM), chỉ còn hai nút
-   * «Đón», «Không đón»; lượt gửi lên với nơi đón rỗng, máy chủ ghi chữ tạm. Không thoả luật an toàn (nháp cũ đã có nơi đón, chiều về, nhiều lượt…) ⇒ rơi về `chiNoiDon` hoặc đủ ô, kiểm lỗi như trước.
+   * «Đón», «Không đón»; lượt gửi lên với nơi đón rỗng, máy chủ ghi chữ tạm. Không thoả luật an toàn (nháp cũ đã có nơi đón, chiều về, nhiều lượt…) ⇒ rơi về `chiNoiDon` hoặc đủ ô.
+   * ADR-0258 Đ4: hàm trả true thì KHÔNG lượt nào (chiều đi, chiều về) bắt nơi đón, dù khối ẩn hết hay hiện đủ ô (`mienNoiDon`); lượt chưa có nơi đón hiện gọn một dòng «Chưa có nơi đón».
    */
   anHetLuot?: () => boolean;
   /**
@@ -142,8 +143,10 @@ export function taoKhoiDuaDon(o: KhoiDuaDonOptions): KhoiDuaDon {
   /** ADR-0134: chặng người lập vừa bấm "Giờ khác" (hiện ô giờ dù chưa gõ). Chặng có giờ không khớp khung nào cũng hiện ô giờ (`khungDangChon` = "khac"). */
   const moGioKhac = new Set<string>();
   const moChang = new Set<string>();
-  /** ADR-0221: khối đang ở chế độ ẩn hết lượt (tính lại mỗi lần dựng và mỗi lần hỏi lỗi) — lượt chiều đi chưa có nơi đón không phải lỗi. */
+  /** ADR-0221: khối đang ở chế độ ẩn hết lượt (tính lại mỗi lần dựng) — chỉ quyết HIỆN gì. */
   const anHet = (): boolean => o.che === "form" && o.anHetLuot?.() === true && duaDonAnHetLuot(legs, o.ngayDi());
+  /** ADR-0258 Đ4: công tắc đang áp ⇒ lượt chưa có nơi đón (mọi chiều) không phải lỗi, không ép mở — không ghép luật an toàn (dịch vụ «Hai chiều» trước đây bị đòi nơi đón). */
+  const mienNoiDon = (): boolean => o.che === "form" && o.anHetLuot?.() === true;
   const moChiTiet = new Set<string>();
   const root = h("div", { class: "dd", "data-dua-don": o.ma });
   /** Phần tử cập nhật tại chỗ theo từng chặng. */
@@ -643,7 +646,7 @@ export function taoKhoiDuaDon(o: KhoiDuaDonOptions): KhoiDuaDon {
       legs.forEach((l, i) => {
         if (daThay.has(l.key)) return;
         daThay.add(l.key);
-        if (!changNenGon(l, i + 1, o.soKhach(), o.ngayDi(), coOSoHieu(l, laSanBay), anHet())) moChang.add(l.key);
+        if (!changNenGon(l, i + 1, o.soKhach(), o.ngayDi(), coOSoHieu(l, laSanBay), mienNoiDon())) moChang.add(l.key);
         if (chiTietChangCoGiaTri(l)) moChiTiet.add(l.key);
       });
     }
@@ -720,7 +723,7 @@ export function taoKhoiDuaDon(o: KhoiDuaDonOptions): KhoiDuaDon {
       capNhatNgay(r.ngayEl, r.nutKhacNgay, l);
       r.hintGio.textContent = g.gio;
       r.gioMo.hidden = l.pickupTime !== "";
-      const e = loiChang(l, i + 1, o.soKhach(), daLuu, anHet());
+      const e = loiChang(l, i + 1, o.soKhach(), daLuu, mienNoiDon());
       datLoi(r.loiDon, r.don, o.che === "form" ? (e.don ?? e.donTuDo) : e.don); // form: một ô nơi đón mang cả lỗi "chưa ghi địa chỉ đón" (không còn ô địa chỉ riêng)
       datLoi(r.loiDonTuDo, r.donTuDo, e.donTuDo);
       datLoi(r.loiSoVe, r.soVe, e.soVe);
@@ -753,7 +756,7 @@ export function taoKhoiDuaDon(o: KhoiDuaDonOptions): KhoiDuaDon {
       if (!show) return null;
       let dau: { o: HTMLElement; daAn: boolean } | null = null;
       legs.forEach((l, i) => {
-        const e = loiChang(l, i + 1, o.soKhach(), true, anHet());
+        const e = loiChang(l, i + 1, o.soKhach(), true, mienNoiDon());
         const r = refs[i];
         const pdc = o.phiDon?.();
         const v = pdc?.kieu === "doi-phi" ? pdc.lay(l) : null;

@@ -21,7 +21,7 @@ import { NHAN_NUT_XAC_NHAN } from "../src/shared/xac-nhan-hien-thi";
 import { CAU_DAI_BAO_DOI_TAC_THIEU_VAI_TRO, doiTacThieuVaiTro, gopBenDat, khoiBenDatForm, nhanSdtKhach, nhanTenKhach, traDoiTacTheoSo, type KhoiBenDatForm } from "../src/shared/phan-doi-tac-hien-thi";
 import { NETWORK_BANNER, banner, classifyOrderError, type Banner } from "../src/shared/order-errors";
 import { can, chiGiaDanhMuc, holdsIntern, holdsPartner } from "../src/shared/permissions";
-import { GOI_Y_GIAM_GIA_DOI_TAC, duaDonAnHetLuot, formGonDoiTac, nhanGapGiaiThichTien } from "../src/shared/form-dat-ve";
+import { GOI_Y_GIAM_GIA_DOI_TAC, formGonDoiTac, nhanGapGiaiThichTien } from "../src/shared/form-dat-ve";
 import { O_DOI_PHI_TRONG, chuSoMay, doiPhiTuO, oTuDong, type DoiPhiO } from "../src/shared/phi-don-doi-phi-o";
 import { cauThieuPhiDon } from "../src/shared/phi-don-hien-thi";
 import { cauTranGiamGiaForm, oGiamGiaChiGiaDanhMuc } from "../src/shared/ben-kia-hien-thi";
@@ -403,8 +403,11 @@ let anDs = false;
  * Đọc một lần lúc mở form; máy chủ từ chối 400 thì đọc lại (`hienLaiNoiDonNeuCan`). false = form không đổi một ký tự.
  */
 let khongNhapNoiDon = false;
-/** Dịch vụ `d` đang ở chế độ «không cần nơi đón»: công tắc đang áp VÀ luật an toàn `duaDonAnHetLuot` đúng (một lượt chiều đi chưa có nơi đón, không có gì bị giấu) — cùng phép ghép với thẻ dịch vụ. */
-const khongCanNoiDon = (d: ServiceDraft): boolean => khongNhapNoiDon && duaDonAnHetLuot(d.legs, orderDate);
+/**
+ * ADR-0258 Đ4: công tắc «Đối tác không nhập nơi đón» đang áp ⇒ KHÔNG lượt nào bắt nơi đón (chiều đi lẫn chiều về, mọi dịch vụ — máy chủ ghi chữ tạm). Không ghép luật an toàn: `duaDonAnHetLuot`
+ * nay chỉ quyết khối Đưa đón ẩn hết hay hiện các lượt gọn (ghép ở `web/khoi-dua-don.ts`). Cùng phép với thẻ dịch vụ.
+ */
+const khongCanNoiDon = (): boolean => khongNhapNoiDon;
 /**
  * ADR-0194 đợt 1: chính sách hiện / ẩn / bắt buộc của Toàn quyền cho màn Tạo đơn (Email, Ghi chú khách, Hành khách, Ghi chú thanh toán). Tải TRƯỚC khi dựng khối; lỗi tải = mặc định đầy đủ.
  * Chỉ ẩn / hiện / đánh dấu — MÁY CHỦ quyết lại (bỏ khoá trường ẩn, giữ giá trị đang lưu, 400 khi thiếu trường bắt buộc). Công tắc ADR-0154 đang áp thì nó quyết các trường khách (không chen vào).
@@ -621,7 +624,7 @@ function capNhatBuoc(): void {
       coNgayDi: orderDate !== "", ten: field("customerName").value, sdt: field("customerPhone").value,
       // Nút chính là «Gửi đơn» (Đối tác lập mới) thì thiếu Đón / Không đón cũng chặn — dấu «đủ» của bước Dịch vụ phải nói đúng điều nút sẽ làm (đặc tả 2026-11-20).
       soDichVu: ds.length,
-      coLoiDichVu: ds.some((d) => draftIssues(d, { khongCanNoiDon: khongCanNoiDon(d) }).length > 0)
+      coLoiDichVu: ds.some((d) => draftIssues(d, { khongCanNoiDon: khongCanNoiDon() }).length > 0)
         || (!editId && guiDonKhiLuu && dichVuThieuChonDon(entries.map((e) => ({ choPhep: coDuaDon(e.draft), pickupChoice: e.draft.pickupChoice, soChang: e.draft.legs.length }))).length > 0),
       coLoiTien: loiTienForm().cau.length > 0, daChonNguoi: handlerPick !== null, anKhach,
       duTenKhach: hk !== null && soKhachForm() > 0 && hk.rows().filter((r) => dongDu(r, today)).length >= soKhachForm(),
@@ -729,7 +732,7 @@ function recompute(): void {
   for (const e of entries) capNhatMoc(e);
   hk?.refresh(); // mẫu số "N/M khách đã có tên" theo số khách dịch vụ
   capNhatBuoc();
-  const tooMany = ds.some((d) => draftIssues(d, { khongCanNoiDon: khongCanNoiDon(d) }).some((i) => i.code === "too_many_guests")); // vượt 50 khách khoá nút Lưu (đặc tả 5.1)
+  const tooMany = ds.some((d) => draftIssues(d, { khongCanNoiDon: khongCanNoiDon() }).some((i) => i.code === "too_many_guests")); // vượt 50 khách khoá nút Lưu (đặc tả 5.1)
   saveBtn.disabled = formLocked || saving || tooMany;
   saveBtn.textContent = saving ? (guiDonKhiLuu && !editId ? "Đang gửi…" : "Đang lưu…") : editId ? "Lưu thay đổi" : guiDonKhiLuu ? NHAN_NUT_XAC_NHAN.submit : "Lưu đơn (chưa xác nhận)";
   // ADR-0243: tính thử lại sau trễ ngắn. Đang lưu thì không đặt hẹn mới (trang sắp chuyển đi, lần gọi bị cắt ngang để lại vé chống ghi trùng — nợ N1 của sổ điều phối);
@@ -787,7 +790,7 @@ function validate(guiDon: boolean): { banner: Banner; focus: HTMLElement; cacO: 
   if (batBuocTruong("paymentNote")) need("paymentNote", "Nhập ghi chú thanh toán.");
   if (entries.length === 0) lines.push("Thêm ít nhất một dịch vụ.");
   entries.forEach((e, i) => {
-    for (const issue of draftIssues(e.draft, { khongCanNoiDon: khongCanNoiDon(e.draft) })) {
+    for (const issue of draftIssues(e.draft, { khongCanNoiDon: khongCanNoiDon() })) {
       lines.push(`${nameOf(e.draft, i)}: ${issue.message}`);
       focusables.push(e.card.root);
     }
@@ -1175,7 +1178,7 @@ function napThe(taoThe: readonly (() => ServiceDraft)[], ngay: string): string[]
     if (nap.soBo > 0) bao.push(cauBoChangNhomTat(nap.draft.name, nap.soBo));
     const d = nap.draft;
     const laFocus = d.id !== null && d.id === focusId;
-    const entry = mount(d, laFocus || theMoKhiNap(d, orderDate, laSanBay, khongCanNoiDon(d)), laFocus ? true : undefined);
+    const entry = mount(d, laFocus || theMoKhiNap(d, orderDate, laSanBay, khongCanNoiDon()), laFocus ? true : undefined);
     if (laFocus) entry.card.reveal(); // liên kết "Sửa" của banner incomplete_trip: mở thẻ + khối chuyến và cuộn tới thẻ
   }
   // Đơn cũ (trước ADR-0021) có thể mỗi dịch vụ một ngày: khi đó ô để trống và Lưu báo "chọn một ngày cho cả đơn" (không đoán hộ).

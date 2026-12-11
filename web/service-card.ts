@@ -17,7 +17,7 @@ import {
 } from "../src/shared/service-form";
 import { NHAN_LUA_CHON_DON, type KhungGio } from "../src/shared/khung-gio-don";
 import { canhBaoChuyenThe, coLoiChanLuuDangHien, dongGapThe } from "../src/shared/dong-gap-the";
-import { GOI_Y_GHI_CHU_DOI_TAC, MAX_GHI_CHU_DICH_VU, NHAN_GHI_CHU_DOI_TAC, duaDonAnHetLuot, ghiChuMotDong } from "../src/shared/form-dat-ve";
+import { GOI_Y_GHI_CHU_DOI_TAC, MAX_GHI_CHU_DICH_VU, NHAN_GHI_CHU_DOI_TAC, ghiChuMotDong } from "../src/shared/form-dat-ve";
 import { tripSummaryLine } from "../src/shared/trip-form";
 import { MAX_LINES_PER_ORDER } from "../src/shared/trip-rules";
 import { dieuKienCuaDichVu } from "../src/shared/ui-dieu-kien";
@@ -53,8 +53,8 @@ export interface CardOptions {
   /** Đặt vé của đối tác, lượt 1 (đặc tả §4.2) — `formGonDoiTac` của src/shared/form-dat-ve.ts: tài khoản có quyền Đối tác (kể cả lai). Khối "Thông tin chuyến" ẨN hẳn, thay bằng MỘT dòng "Ghi chú" ghi vào
    *  `trip.note`; các ô còn lại của chuyến vẫn dựng (ẩn) nên `draft.trip` — giờ khởi hành, giờ và nơi có mặt của nháp cũ — gửi lên đúng như đã nạp. Vắng/false = như cũ, không đổi một ký tự. */
   formGonDoiTac?: boolean;
-  /** ADR-0221 Đ2: công tắc «Đối tác không nhập nơi đón» đang áp cho người lập (`apChoToi` của máy chủ — trang đọc một lần). Thẻ tự ghép với luật an toàn `duaDonAnHetLuot` của CHÍNH dịch vụ này:
-   *  đúng thì khối Đưa đón ẩn hết lượt và lượt chiều đi chưa có nơi đón không còn là lỗi. Vắng / false = như cũ, không đổi một ký tự. */
+  /** ADR-0221 Đ2, ADR-0258 Đ4: công tắc «Đối tác không nhập nơi đón» đang áp cho người lập (`apChoToi` của máy chủ — trang đọc một lần). Đúng thì không lượt nào (chiều đi, chiều về) bắt nơi
+   *  đón; khối Đưa đón tự ghép với luật an toàn `duaDonAnHetLuot` để quyết ẩn hết lượt hay hiện các lượt gọn. Vắng / false = như cũ, không đổi một ký tự. */
   khongNhapNoiDon?: () => boolean;
   /** ADR-0061: người dùng ĐƯỢC nhập tay (`duocDung` của máy chủ) — thẻ nhập tay đã lưu sửa được tên/giá; vắng/false = chỉ xem (máy chủ vẫn kiểm lại). */
   duocNhapTay?: boolean;
@@ -189,8 +189,8 @@ export function createServiceCard(o: CardOptions): ServiceCard {
   /** Khoá «ô nào đang ẩn / bắt buộc» của dịch vụ này: đổi khoá ⇒ dựng lại khối đưa đón (ô số hiệu chuyến bay / số người chiều về) và tính lại ô ghi chú. */
   const dkKhoa = (): string => (["flightCode", "paxOverride", "note"] as const).map((t) => { const c = csDichVu(t); return `${c.an ? 1 : 0}${c.batBuoc ? 1 : 0}`; }).join(",");
 
-  /** ADR-0221: dịch vụ này đang ở chế độ «không cần nơi đón» (công tắc đang áp VÀ luật an toàn đúng) — đọc lại mỗi lần hỏi vì lượt và ngày đi đổi theo thao tác. */
-  const khongCanNoiDon = (): boolean => o.khongNhapNoiDon?.() === true && duaDonAnHetLuot(draft.legs, o.duaDon.ngayDi());
+  /** ADR-0221, ADR-0258 Đ4: dịch vụ này ở chế độ «không cần nơi đón» khi công tắc đang áp — mọi lượt (chiều đi, chiều về); luật an toàn chỉ quyết khối Đưa đón ẩn hết hay hiện lượt gọn. */
+  const khongCanNoiDon = (): boolean => o.khongNhapNoiDon?.() === true;
   const duaDon = taoKhoiDuaDon({
     anHetLuot: () => o.khongNhapNoiDon?.() === true,
     chinhSachO: o.chinhSachDichVu ? (t) => csDichVu(t) : undefined,
