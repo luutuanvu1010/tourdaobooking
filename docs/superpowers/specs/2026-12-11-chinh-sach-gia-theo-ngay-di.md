@@ -1,6 +1,6 @@
 # Đặc tả ngắn — Chính sách giá theo ngày đi cho nhóm dịch vụ
 
-- **Ngày:** 2026-12-11 · **Trạng thái:** nháp, chờ chủ duyệt (lần duyệt thứ nhất). **Xây trên lỗ đang hở: HC-5.19** (thêm bảng mới; phần cơ sở dữ liệu đã diễn tập khôi phục đạt 3/12) — ADR sẽ xin câu cho phép.
+- **Ngày:** 2026-12-11 · **Trạng thái:** **chủ duyệt** 2026-12-11, gõ trong khung trò chuyện, nguyên văn «duyệt theo khuyến nghị» ⇒ câu 1 (a), câu 2 (a), câu 3 (a); mục 6 giữ nguyên. Bước kế: ADR. **Xây trên lỗ đang hở: HC-5.19** (thêm bảng mới; phần cơ sở dữ liệu đã diễn tập khôi phục đạt 3/12) — ADR sẽ xin câu cho phép.
 - **Nguồn:** chủ dự án 11/12, nguyên văn: «thiết lập chính sách giá cho từng nhóm dịch vụ theo khoảng thời gian cụ thể, và ngày bắt đầu của chính sách mới sẽ là ưu tiên và có thể đè lên chính sách giá cũ. Ví dụ, chính sách cũ từ ngày 1 tháng 4 đến 30 tháng 6, nhưng chính sách mới có thể từ 20 tháng 6 đến 40 tháng 8. Thì ngày 20 tháng 6 sẽ áp luôn chính sách mới». («40 tháng 8» hiểu là 31/8.) Kế hoạch kiểm toán 14/11, Đợt 4 «Bảng giá có hiệu lực theo ngày».
 - **Mã liên quan:** giá dịch vụ một mức (`catalog_item`, ADR-0242); giá mùa vụ (`ctl_seasonal_price`, `src/shared/gia-mua-vu.ts`, ADR-0229); chỗ máy chủ tính giá một dòng: `giaDaCongMuaVu` ở `src/modules/orders/service-rules.ts`.
 
