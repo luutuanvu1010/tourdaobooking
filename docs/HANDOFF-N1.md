@@ -4,7 +4,7 @@
 
 ## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.96 ĐÃ LÊN PRODUCTION; 3.95 lên riêng ngay trước đó (3.96: ADR-0258 đơn đối tác chưa có nơi đón vẫn xác nhận được, văn phòng điền nơi đón sau bằng «Sửa đưa đón», Điều phối xe không xếp lượt chưa có nơi đón, công tắc «Đối tác không nhập nơi đón» miễn nơi đón cả chiều về — không migration; 3.95: ADR-0263 lối «Quên mã PIN?» ở màn Đăng nhập — mã 6 số qua email rồi tự đặt mã PIN mới, trang Đăng ký làm đối tác báo ngay email đã có tài khoản — migration `0235`)
 
-Hai lần triển khai riêng trong ngày 11/12, ghi chung một mục theo lời phiên điều phối. Chủ tự chạy `day-len` rồi `npm run trien-khai` cho từng bản theo hướng dẫn của phiên điều phối. Khối 3.95 chép số liệu phiên điều phối chuyển từ đầu ra của lệnh. Khối 3.96 do người thi công ADR-0258 ghi từ bản ghi kết luận của lệnh nhập (`.git/tourdao-kiem/<mã>.json`), `npx wrangler deployments list` (chỉ đọc), GET công khai `/api/auth/config` và ghi chú của phiên điều phối (kiểm dữ liệu, tổng thời gian); khối «DÁN VÀO» của 3.96 không tới người ghi, nên dòng nào cần nó mà ghi chú không nêu thì ghi «chưa kiểm».
+Hai lần triển khai riêng trong ngày 11/12, ghi chung một mục theo lời phiên điều phối. Chủ tự chạy `day-len` rồi `npm run trien-khai` cho từng bản theo hướng dẫn của phiên điều phối. Hai khối dưới chép khối «DÁN VÀO» do phiên điều phối chuyển (chép nguyên từ ô Terminal của chủ). Người thi công ADR-0258 đối chiếu lại bằng bản ghi kết luận của lệnh nhập (`.git/tourdao-kiem/<mã>.json`), `npx wrangler deployments list` (chỉ đọc) và GET công khai `/api/auth/config`: các số đều khớp.
 
 Đo khung (`c7a4dd7eb`, hàng rào «Kiểm trước nhập trên máy», lượt kiểm https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48707192772) vào bản chính 11/12 10:46. Bản này chỉ đổi công cụ kiểm và tài liệu (7 tệp, không có mã chạy trên bản thật) nên không triển khai riêng; nó lên cùng 3.95.
 
@@ -21,7 +21,7 @@ Hai lần triển khai riêng trong ngày 11/12, ghi chung một mục theo lờ
 - Phiên bản: 3.95
 - Cổng phiên bản trước deploy: ĐẠT
 - Cổng phiên bản sau deploy: ĐẠT
-- Thời gian: day-len 8 phút 16 giây (chuẩn bị ở máy 0 phút 03 giây; chờ GitHub kiểm 8 phút 08 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 53 giây; TỔNG 9 phút 09 giây
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 8 phút 16 giây (chuẩn bị ở máy 0 phút 03 giây; chờ GitHub kiểm 8 phút 08 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 53 giây; TỔNG 9 phút 09 giây
 - **Bảo trì KHÔNG bật lúc triển khai** (mục nhật ký 3.95 khuyên bật). Lần này vô hại vì `0235` chỉ thêm một bảng, hai chỉ mục và một khoá (trigger), không sửa dòng có sẵn, nên mã cũ vẫn chạy trong lúc áp.
 - **Lỡ chạy triển khai trước lệnh nhập:** khoảng 11:00 `npm run trien-khai` lỡ chạy trước `day-len`; cổng phiên bản chặn (bản ở máy chưa mới hơn production), chủ chọn `k`, không có gì thay đổi.
 - **Chưa kiểm:** chưa ai bấm thử «Quên mã PIN?» trên bản chạy thật (nhận mã qua email, đặt mã PIN mới, máy khác bị đăng xuất); chưa thử trên iPhone thật.
@@ -36,11 +36,12 @@ Hai lần triển khai riêng trong ngày 11/12, ghi chung một mục theo lờ
 - Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/48718264536
 - Migration đã áp: không có
 - Worker Version ID: 34826904-1e75-4155-84d1-a503a8dafa5d
-- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (5 cảnh báo) — theo ghi chú phiên điều phối; người ghi không đọc lại được D1 từ xa
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT (mọi bất biến đạt, 5 cảnh báo)
 - Phiên bản: 3.96
-- Cổng phiên bản trước deploy: chưa kiểm (ghi chú phiên điều phối không nêu)
-- Cổng phiên bản sau deploy: chưa kiểm (như dòng trên); người ghi kiểm lại bằng GET công khai `/api/auth/config` lúc 12:31: production báo `3.96`, bảo trì tắt
-- Thời gian: day-len 15 phút 33 giây (chuẩn bị ở máy 0 phút 04 giây; chờ GitHub kiểm 15 phút 24 giây; so sánh và tóm tắt 0 phút 05 giây); TỔNG 16 phút 20 giây theo ghi chú phiên điều phối — vượt mục tiêu khoảng 10 phút (ADR-0179 Đ1.1) vì GitHub kiểm mất 15 phút 24 giây; máy cảnh báo, không chặn
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT (người ghi kiểm lại bằng GET công khai `/api/auth/config` lúc 12:31: production báo `3.96`, bảo trì tắt)
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 15 phút 33 giây (chuẩn bị ở máy 0 phút 04 giây; chờ GitHub kiểm 15 phút 24 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 47 giây; TỔNG 16 phút 20 giây
+- **CẢNH BÁO thời gian:** tổng 16 phút 20 giây vượt mục tiêu khoảng 10 phút (ADR-0179 Đ1.1), vì GitHub kiểm mất 15 phút 24 giây. Máy chỉ cảnh báo, không chặn; ghi lại để người phụ trách kỹ thuật xem.
 - Trước khi nhập: `npm run kiem-truoc-nhap` ĐẠT trên 5cd941da1 (typecheck; npm test 1392 giây; e2e 1306 giây; đo khung gốc 1032 giây); người kiểm độc lập ĐẠT (lượt chính tới 068cf4ac2, lượt hẹp phủ bốn lần lưu cuối tới 5cd941da1); người chấm giao diện ĐẠT CÓ ĐIỀU KIỆN (điểm Nặng ở Điều phối xe đã sửa bằng nhãn «Chưa có nơi đón»); kịch bản Chrome `docs/evidence/2026-12-11-adr-0258/` 10/10.
 - **Không cần bảo trì:** không migration.
 - **Chưa kiểm:** chưa ai bấm thử luồng nơi đón mới trên bản chạy thật (đối tác gửi đơn chưa có nơi đón khi công tắc bật, văn phòng xác nhận, Điều phối xe giữ lượt, «Sửa đưa đón» điền nơi đón); chưa xem màn hiện ra sau khi bấm xếp một lượt đang bị giữ; chưa thử trên iPhone thật.
