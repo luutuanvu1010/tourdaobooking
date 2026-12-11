@@ -544,6 +544,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
   replaceChildren(goc, dauPhieu(p),
     khoi({ tieuDe: CHU_DANG_KY.tieuDeThongTin, idTieuDe: "dk-ten-thong-tin", moTa: p.trangThai === "CAN_BO_SUNG" ? CHU_DANG_KY.nhapLaiSo : undefined },
       chuThichSao(), oVai, ...khuO("thongTin")),
+    khuPin, // chủ dự án 11/12/2026 («người dùng đang không nhìn thấy nơi nhập mật khẩu»): khối đứng ngay sau họ tên, số điện thoại — trước đây ở cuối phiếu, sau «Người giới thiệu» (khổ 390: cách đầu trang hơn 2.000 px)
     khoi({ tieuDe: CHU_DANG_KY.tieuDeMaVao, idTieuDe: "dk-ten-ma-vao", moTa: CHU_DANG_KY.giaiThichMaVao, thuoc: { "data-khu": "maVao" } }, ...khuO("maVao")),
     khoi({ tieuDe: "Căn cước công dân", idTieuDe: "dk-ten-can-cuoc" },
       ...khuO("canCuoc"),
@@ -558,7 +559,6 @@ function veBieuMau(p: PhieuDangKyDto): void {
         : null),
     phanToChuc,
     khoi({ tieuDe: "Người giới thiệu", idTieuDe: "dk-ten-gioi-thieu" }, ...khuO("gioiThieu")),
-    khuPin,
     khoi({}, h("label", { class: "check" }, dongY, chuDongY), h("div", null, xemChinhSach), chinhSach),
     p.phienBan > 0 || p.trangThai === "DANG_DIEN" ? nutRut() : null);
   capNhatPin(); // ô của biểu mẫu vừa dựng (oVao đủ) ⇒ ẩn / hiện khối PIN và điền câu đăng nhập
