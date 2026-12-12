@@ -1,6 +1,6 @@
 # ADR-0269 — Chia sẻ kho mã cho người trong công ty: kho riêng tư, người mới chỉ được đọc, một cửa vào bản chính
 
-- **Trạng thái:** **proposed** 2026-12-12 — AI soạn theo lời giao của chủ dự án trong phiên soạn, nguyên văn: *«tôi muốn chia sẻ dự án này trên Github cho người khác cùng công ty, giờ hãy nghiên cứu cách thức để chia sẻ đúng, đảm bảo (1) bảo mật , không bị sao chép bất hợp pháp , lộ bí mật phần mềm (2) Chỉ chia sẻ đủ mức tối thiểu để đảm bảo người khác vẫn có thể làm được, phát triển phần mềm, (3) Tôi vẫn kiểm soát được sự thay đổi, mỗi PR phải đạt tiêu chí mà hệ thống đã đặt ra, khớp với sơ đồ thiết kế, không đi chệch khỏi hướng cốt lõi (4) Tôi vẫn có bản sao lưu chuẩn, phù hợp»* và *«ok - vậy để công riêng tư, không kèm theo gói team có được không? chỉ thêm 2 người, cho soạn đề xuất chi tiết»*. Chưa có lời duyệt; AI không tự duyệt (Hiến pháp N3). Chưa đổi cài đặt nào trên GitHub, chưa có dòng mã nào.
+- **Trạng thái:** **Đ1, Đ2 accepted** 2026-12-12; **Đ4, Đ5 còn proposed** — AI soạn theo lời giao của chủ dự án trong phiên soạn, nguyên văn: *«tôi muốn chia sẻ dự án này trên Github cho người khác cùng công ty, giờ hãy nghiên cứu cách thức để chia sẻ đúng, đảm bảo (1) bảo mật , không bị sao chép bất hợp pháp , lộ bí mật phần mềm (2) Chỉ chia sẻ đủ mức tối thiểu để đảm bảo người khác vẫn có thể làm được, phát triển phần mềm, (3) Tôi vẫn kiểm soát được sự thay đổi, mỗi PR phải đạt tiêu chí mà hệ thống đã đặt ra, khớp với sơ đồ thiết kế, không đi chệch khỏi hướng cốt lõi (4) Tôi vẫn có bản sao lưu chuẩn, phù hợp»* và *«ok - vậy để công riêng tư, không kèm theo gói team có được không? chỉ thêm 2 người, cho soạn đề xuất chi tiết»*. **Lời quyết của chủ dự án**, gõ trong khung trò chuyện của phiên soạn ngày 12/12 sau khi đọc bản đề xuất, nguyên văn: *«ok, chuyển sang riêng tư, cho họ quyền đọc nhưng chép bản sao về máy của họ»*. Ghi nhận: chủ quyết Đ1 (kho riêng tư) và Đ2 (hai người chỉ đọc, làm việc trên bản sao của mình). AI hiểu vế «chép bản sao về máy của họ» là cách làm việc ở Đ2 và đã nói lại để chủ sửa nếu hiểu sai. Đ3 không cần lời riêng: giữ nguyên một cửa đang có, ba điều thêm chỉ siết cách phiên AI của chủ xử lý bản sửa của người khác. Chưa có lời cho Đ4 (tiền máy kiểm; chủ chọn bằng việc tự cài thẻ và hạn mức trên GitHub) và cho Đ5 cùng lời cho phép xây trên HC-5.19. AI không tự duyệt (Hiến pháp N3). Lúc ghi: chưa đổi cài đặt nào trên GitHub, chưa có dòng mã nào.
 - **Loại:** việc lớn (quyền: ai đọc, ai ghi kho mã; tiền: phí máy kiểm; triển khai: cài đặt GitHub; luật: thay ý muốn «kho công khai» ghi ở ADR-0179). **Cửa:** hai chiều với cài đặt (đổi lại được trong vài phút); một chiều với thứ đã lộ (điều đã công khai trước ngày chuyển không thu hồi được).
 - **Số quyết định chạm quyền/dữ liệu trong lượt duyệt:** 1 (một ADR; ba câu hỏi bên dưới là ba phần của cùng quyết định này). Không cần trang ghép: không đụng bảng dùng chung hay bản đồ quyền của Nền tảng.
 - **Xây trên lỗ đang hở: HC-5.19** (sao lưu, khôi phục thử theo lịch; `docs/quyen-hoan.json`). Lý do xin xây: Đ5 thêm một gói mã nguồn vào lần sao lưu đã có; không đổi phần dữ liệu, không làm tăng thứ có thể mất.
@@ -58,11 +58,11 @@ Hai cách giảm phí của 2a, làm sau, mỗi cách là một lần sửa tệ
 
 ## Ba câu chờ chủ dự án
 
-1. Đồng ý Đ1, Đ2, Đ3, Đ6 (kho riêng tư, hai người chỉ đọc, một cửa vào bản chính, các việc dọn)?
+1. Đồng ý Đ1, Đ2, Đ3, Đ6 (kho riêng tư, hai người chỉ đọc, một cửa vào bản chính, các việc dọn)? **Đã trả lời 12/12:** chủ quyết Đ1, Đ2 (xem dòng Trạng thái); các việc dọn ở Đ6 chủ tự làm theo trình tự bên dưới.
 2. Tiền máy kiểm: 2a, 2b hay 2c? Chọn 2a thì hạn mức chi mỗi tháng là bao nhiêu (đề xuất 300 USD: đây là trần, không phải số sẽ tiêu, đặt trên nhịp cao nhất đã đo để lệnh nhập không đứng giữa tháng)?
 3. Đồng ý Đ5 và cho phép xây trên HC-5.19, có ghi lý do?
 
-Câu duyệt mẫu nếu theo khuyến nghị: *«Duyệt ADR-0269; câu 2 chọn 2a, hạn mức 300 USD; cho phép xây trên HC-5.19, có ghi lý do»*.
+Câu duyệt mẫu cho hai câu còn lại, nếu theo khuyến nghị: *«Duyệt ADR-0269 câu 2 chọn 2a, hạn mức 300 USD; câu 3 đồng ý, cho phép xây trên HC-5.19, có ghi lý do»*.
 
 ## Đối chiếu
 
@@ -114,9 +114,11 @@ Luật bảo vệ bản chính và tệp CODEOWNERS; viết lại lịch sử ng
 
 Lệnh cụ thể cho bước 3 và 4 do phiên thi công đưa lúc đó, sau khi kiểm lại cú pháp; ADR này không chép lệnh.
 
+Kiểm thêm ngày 12/12 trước khi đưa các bước cho chủ (lệnh chỉ đọc và tài liệu GitHub): tài khoản không có thẻ thì GitHub chặn lượt kiểm ngay khi dùng hết phần tặng; hạn mức chi chỉ chặn khi đánh dấu ô «Stop usage when budget limit is reached», không đánh dấu thì chỉ gửi thư báo; muốn bắt buộc đăng nhập hai bước cho tổ chức thì tài khoản của chủ phải bật cho chính mình trước, và người được mời phải bật mới nhận được lời mời; cài đặt cấp tổ chức (đăng nhập hai bước, cho phép bản sao riêng) phải bật ở cấp tổ chức trước rồi mới tới cấp kho, và làm trên trang web vì công cụ dòng lệnh của chủ không có quyền quản trị tổ chức.
+
 ## Nguồn số liệu
 
 - Chế độ kho, cài đặt tổ chức, luật bảo vệ, lượt xem: `gh repo view`, `gh api` ngày 12/12/2026.
 - Phút máy: `gh api …/actions/runs` và `…/runs/<mã>/jobs` (tính cả các lần chạy lại), cộng thời gian từng việc, làm tròn lên từng việc; lượt «chỉ đổi tài liệu» tính bằng `git diff` giữa hai lượt xanh liền nhau. Người kiểm độc lập tự tính lại và đối chiếu ba lượt với GitHub: khớp.
 - Điều kiện gói: các trang «GitHub's plans», «About rulesets», «About protected branches», «GitHub Actions billing», «Actions runner pricing» (câu về làm tròn lên từng việc), «About permissions and visibility of forks», «About secret scanning» của tài liệu GitHub và trang giá.
-- Chưa kiểm: màn hình đặt thẻ và hạn mức chi, và việc lượt kiểm có dừng đúng khi chạm hạn mức; người được mời riêng vào một kho (không phải thành viên tổ chức) có tạo được bản sao riêng không, điều nghiệm thu 3 sẽ trả lời; Google Sheet nhân viên cũ hôm nay còn mở công khai không (lần kiểm gần nhất 15/11: còn); thời gian thật của một lần kiểm đủ bộ ở máy (2b).
+- Chưa kiểm: tên chính xác của mục «Actions» trên màn hình đặt hạn mức chi và việc lượt kiểm có dừng đúng khi chạm hạn mức (mới đọc tài liệu, chưa thấy trên màn hình thật); người được mời riêng vào một kho (không phải thành viên tổ chức) có tạo được bản sao riêng không, điều nghiệm thu 3 sẽ trả lời; Google Sheet nhân viên cũ hôm nay còn mở công khai không (lần kiểm gần nhất 15/11: còn); thời gian thật của một lần kiểm đủ bộ ở máy (2b).
