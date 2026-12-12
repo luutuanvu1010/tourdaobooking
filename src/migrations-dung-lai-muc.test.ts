@@ -56,6 +56,11 @@ function dungTruoc(): DatabaseSync {
   // ADR-0238 Phần 3 (Task 5b, việc hoãn d của Task 1): R-CTL-XOA-1, R-PRC-XOA-1, R-BIL-XOA-1, R-CH-XOA-1 đọc bốn view Thùng rác cấu hình của 0199 (không áp ở đây) — view rỗng cùng tên cột: trước
   // 0097 chưa cấu hình nào ở Thùng rác, tập rỗng là đúng trạng thái thật. R-CH-XOA-1 còn đọc `prc_commission_rule_pax` (0116, không áp ở đây, kể cả lượt sau): view rỗng cùng hai cột nó đọc —
   // cũng bằng VIEW nên không vào phép đếm «mọi bảng».
+  // ADR-0267 bản một: R-VH-XOA-5…8 đọc năm bảng dấu và năm view của 0237 (không áp ở đây) — đứng thay bằng view rỗng cùng tên cột (bằng VIEW nên không vào phép đếm «mọi bảng»).
+  for (const [bang, cot] of [["vc_trip_trash", "trip_id"], ["loc_destination_trash", "destination_code"], ["loc_zone_trash", "zone_code"], ["ctl_group_trash", "group_code"], ["ctl_attribute_trash", "attribute_code"]]) {
+    db.exec(`CREATE VIEW ${bang} AS SELECT NULL AS ${cot}, NULL AS restored_at WHERE 0`);
+    db.exec(`CREATE VIEW v_${bang} AS SELECT NULL AS ${cot}, NULL AS deleted_at WHERE 0`);
+  }
   db.exec("CREATE VIEW v_ctl_service_trash AS SELECT NULL AS catalog_code, NULL AS deleted_at WHERE 0");
   db.exec("CREATE VIEW v_pty_role_type_trash AS SELECT NULL AS role_type_code, NULL AS deleted_at WHERE 0");
   db.exec("CREATE VIEW v_prc_rate_tier_trash AS SELECT NULL AS tier_code, NULL AS deleted_at WHERE 0");

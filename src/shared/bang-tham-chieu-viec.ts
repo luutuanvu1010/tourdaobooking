@@ -6594,6 +6594,12 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
       { tep: "web/xe-chi-tiet.ts", chu: "Xoá" },
       { tep: "web/xe-sua.ts", chu: "Xoá" },
       { tep: "web/locations.ts", chu: "Xoá" },
+      // ADR-0267 bản một: đặc điểm dịch vụ (nút cạnh «Sửa», «Tắt» của đặc điểm; giá trị không có nút riêng). Nhóm dịch vụ nằm trong «⋯» của dòng nhóm ở web/catalog.ts (đã khai ở trên).
+      { tep: "web/dac-diem-dich-vu.ts", chu: "Xoá" },
+      // ADR-0267 bản một: chuyến xe đã huỷ hoặc đã kết thúc — thanh việc của Chi tiết chuyến; nút mở hộp chung web/xoa-cau-hinh.ts.
+      { tep: "web/chuyen.ts", chu: "Xoá" },
+      // ADR-0267 bản một: điểm đến (cuối dòng, sau «Sửa», «Bật» / «Tắt»; điểm đến mặc định không có nút); khu vực địa điểm nằm ở web/locations.ts (đã khai ở trên).
+      { tep: "web/diem-den.ts", chu: "Xoá" },
     ],
     trangThai: "da-chot",
     nguonTen: "chủ 2026-12-01 (ADR-0238 «Tên gọi», Câu 3 — nguyên văn «theo khuyến nghị cả ba câu»)",

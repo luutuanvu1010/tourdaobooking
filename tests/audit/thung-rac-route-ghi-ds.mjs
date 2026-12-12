@@ -213,6 +213,18 @@ export const KHONG_CHAM_DON = {
   // ADR-0247 (gói NỀN): Xoá / Khôi phục địa điểm — lô chỉ ghi loc_location (bước «Ngưng dùng»), loc_location_trash và nhật ký; chặng của đơn chưa xong trỏ địa điểm CHẶN lệnh Xoá, không bị sửa
   "POST /api/locations/:id/khoi-phuc": CAI_DAT,
   "POST /api/locations/:id/xoa": CAI_DAT,
+  // ADR-0267 bản một: Xoá / Khôi phục chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch vụ theo mã của CHÍNH bản ghi — thân chỉ có lý do. Lô chỉ ghi bước «về nghỉ» của bản
+  // ghi đó (chuyến xe: không sửa gì), bảng dấu và nhật ký; không ghi vào đơn, hồ sơ hay tài khoản nào. Suất khách còn mở, đơn chưa xong mang điểm đến CHẶN lệnh Xoá, không bị sửa.
+  "POST /api/van-chuyen/chuyen/:id/khoi-phuc": CAI_DAT,
+  "POST /api/van-chuyen/chuyen/:id/xoa": CAI_DAT,
+  "POST /api/diem-den/:ma/khoi-phuc": CAI_DAT,
+  "POST /api/diem-den/:ma/xoa": CAI_DAT,
+  "POST /api/location-zones/:code/khoi-phuc": CAI_DAT,
+  "POST /api/location-zones/:code/xoa": CAI_DAT,
+  "POST /api/catalog/groups/:code/khoi-phuc": CAI_DAT,
+  "POST /api/catalog/groups/:code/xoa": CAI_DAT,
+  "POST /api/catalog/dac-diem/:code/khoi-phuc": CAI_DAT,
+  "POST /api/catalog/dac-diem/:code/xoa": CAI_DAT,
   "PUT /api/maintenance": CAI_DAT,
   "PUT /api/maintenance/content": CAI_DAT,
   "PUT /api/tro-ly/bo-nao": CAI_DAT,

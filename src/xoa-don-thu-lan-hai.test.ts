@@ -1,6 +1,6 @@
 // ADR-0245 — xoá lần hai toàn bộ đơn thử, kể cả đơn có tiền. Phần xoá nằm ngoài `migrations/` (scripts/xoa-don-thu-lan-hai/).
 // Bài này chạy MÁY SINH thật trên lược đồ đầy đủ (mọi tệp `migrations/*.sql`) và canh:
-//   1. danh sách bảng đúng Phụ lục của ADR (61 theo khoá ngoại + 3 gắn bằng mã), con xoá trước cha;
+//   1. danh sách bảng đúng Phụ lục của ADR (62 theo khoá ngoại + 3 gắn bằng mã), con xoá trước cha;
 //   2. GIEO MỌI BẢNG rồi chạy: bảng Đ1 về 0, bảng Đ2 nguyên từng dòng, khoá ngoại sạch, lược đồ trước và sau giống hệt;
 //   3. đường vé (lần 2/11 chưa từng chạy trên dòng thật): vé đang cấp sang huỷ, vé đã mở ảnh giữ dấu mở nên không nhập lại được;
 //   4. chốt chặn dừng trước câu đầu tiên khi một trong sáu số đếm vượt trần (P16: đã quan sát chặn thật, xem docs/SO-HANG-RAO.md);
@@ -35,7 +35,8 @@ const PHU_LUC = {
   don: ["orders", "order_service", "order_item", "order_money_adjustment", "ord_passenger", "ord_transfer_leg", "ord_confirm_request", "ord_cancel_reason", "ord_service_terms", "ord_service_terms_pax", "ord_checkin_payment", "ord_member_submit", "ord_order_trash"],
   phanCong: ["dsp_assignment", "dsp_release_event", "dsp_sales_invite", "dsp_sales_owner"],
   soTien: ["bil_payment_receipt", "bil_posting", "bil_debt_line", "bil_accounting_entry", "bil_adjustment_request", "bil_deposit_approval", "bil_outside_refund", "bil_receipt_recon", "bil_receipt_bank_txn", "bil_receipt_proof", "bil_agent_remittance", "bil_remittance_bank_txn", "bil_remittance_proof", "bil_attribution", "bil_soat_tu_ghi"],
-  chuyen: ["vc_trip", "vc_trip_stop", "vc_trip_allocation", "vc_trip_manifest", "vc_trip_driver", "vc_trip_event", "vc_trip_cost_line", "vc_trip_departure_check", "vc_trip_departure_check_item", "vc_trip_departure_waiver", "vc_transfer_request", "vc_transfer_check", "vc_refuse_deadline", "vc_leg_appt_ack"],
+  chuyen: ["vc_trip", "vc_trip_stop", "vc_trip_allocation", "vc_trip_manifest", "vc_trip_driver", "vc_trip_event", "vc_trip_cost_line", "vc_trip_departure_check", "vc_trip_departure_check_item", "vc_trip_departure_waiver", "vc_transfer_request", "vc_transfer_check", "vc_refuse_deadline", "vc_leg_appt_ack",
+    "vc_trip_trash"], // ADR-0267 bản một (migration 0237): dấu «đã xoá» của chuyến trỏ `vc_trip` bằng khoá ngoại nên phải xoá cùng chuyến (khuôn `ord_order_trash`, `prc_commission_rule_trash`)
   ve: ["vdt_allocation", "vdt_delivery", "vdt_guest_link", "vdt_scan"],
   nhatKy: ["audit_log"],
   hoaHongVaCap: ["prc_commission_rule", "prc_commission_rule_pax", "prc_commission_rule_trash", "prc_rate_tier", "prc_rate_tier_trash", "prc_role_tier", "prc_party_tier"],
@@ -182,9 +183,9 @@ test("chỉ nằm ngoài migrations/: chuỗi migration thường không có t�
   assert.deepEqual(readdirSync(join(THU_MUC_XOA as string, "migrations")), [TEN_TEP]);
 });
 
-test("danh sách bảng đúng Phụ lục ADR-0245: 61 bảng theo khoá ngoại và 3 bảng gắn bằng mã", () => {
+test("danh sách bảng đúng Phụ lục ADR-0245 (cộng dấu «đã xoá» của chuyến — ADR-0267): 62 bảng theo khoá ngoại và 3 bảng gắn bằng mã", () => {
   const { bangXoa } = sinh(TRAN_LON);
-  assert.equal(BANG_D1.length, 64);
+  assert.equal(BANG_D1.length, 65);
   assert.deepEqual([...bangXoa].sort(), [...BANG_D1].sort());
 });
 

@@ -17,7 +17,7 @@ import { maskSource } from "../scripts/source-mask-lib.mjs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { WRITE_METHODS, caTuKiemCong, collectRoutes, key, loiThuTuCong, viTriCongDaDung, type RouteInfo } from "../tests/audit/gom-route.mjs";
 import {
-  CHUA_GAN_CONG_CAU_HINH, DA_GAN_CONG_CAU_HINH, KHONG_CHAM_CAU_HINH, LENH_XOA_VAN_HANH, LOAI_CONG_CAU_HINH, MANG_MA_CAU_HINH, MANG_MA_VAN_HANH, MIEN_GHI_CAU_HINH, SAN_CAN_CONG_CAU_HINH,
+  CHUA_GAN_CONG_CAU_HINH, DA_GAN_CONG_CAU_HINH, KHONG_CHAM_CAU_HINH, LENH_XOA_BAN_MOT, LENH_XOA_VAN_HANH, LOAI_CONG_CAU_HINH, MANG_MA_BAN_MOT, MANG_MA_CAU_HINH, MANG_MA_VAN_HANH, MIEN_GHI_CAU_HINH, SAN_CAN_CONG_CAU_HINH,
   TRAN_CHUA_GAN_CONG_CAU_HINH, TRAN_MIEN_CAU_HINH,
 } from "../tests/audit/thung-rac-cau-hinh-ghi-ds.mjs";
 import { seedStaff, world } from "../tests/audit/harness.mjs";
@@ -126,6 +126,23 @@ test("ADR-0247: route ghi mang mã xe, giấy tờ, địa điểm trong đườ
   assert.ok(lenh.size <= 8, "LENH_XOA_VAN_HANH chỉ được co lại (8 lúc lập 08/12/2026)");
   for (const p of ["/api/van-chuyen/xe/:id", "/api/van-chuyen/xe/:id/giay-to/:did/gia-han", "/api/locations/:id", "/api/parties/:id/documents/:did/renew"]) assert.ok(MANG_MA_VAN_HANH.test(p), p);
   for (const p of ["/api/van-chuyen/xe", "/api/locations", "/api/parties/:id/documents", "/api/van-chuyen/chuyen/:id"]) assert.ok(!MANG_MA_VAN_HANH.test(p), p);
+});
+
+test("ADR-0267 bản một: route ghi mang mã chuyến xe, điểm đến, khu vực, nhóm dịch vụ, đặc điểm dịch vụ trong đường dẫn không «không chạm», trừ đúng mười lệnh Xoá / Khôi phục", () => {
+  const lenh = new Set<string>(LENH_XOA_BAN_MOT as string[]);
+  const loi: string[] = [];
+  for (const k of Object.keys(KHONG_CHAM)) {
+    if (MANG_MA_BAN_MOT.test(k.slice(k.indexOf(" ") + 1)) && !lenh.has(k)) loi.push(`${k}: mang mã chuyến xe / điểm đến / khu vực / nhóm / đặc điểm — gắn cổng chanGhiCauHinhDaXoa rồi chuyển sang DA_GAN_CONG_CAU_HINH`);
+  }
+  for (const k of lenh) {
+    if (!ghiTheoKhoa.has(k)) loi.push(`LENH_XOA_BAN_MOT: ${k} không còn là route ghi — gỡ mục`);
+    if (!(k in KHONG_CHAM)) loi.push(`LENH_XOA_BAN_MOT: ${k} phải ở «không chạm» (không xếp «miễn», không gắn cổng lên chính lệnh)`);
+  }
+  assert.deepEqual(loi, []);
+  assert.ok(lenh.size <= 10, "LENH_XOA_BAN_MOT chỉ được co lại (10 lúc lập 12/12/2026)");
+  for (const p of ["/api/van-chuyen/chuyen/:id", "/api/van-chuyen/chuyen/:id/chi-phi/dao", "/api/van-chuyen/cuoc-cua-toi/:id/xuat-ben", "/api/diem-den/:ma", "/api/location-zones/:code",
+    "/api/catalog/groups/:code", "/api/catalog/groups/:code/dac-diem/:attr", "/api/catalog/dac-diem/:code", "/api/catalog/dac-diem/:code/gia-tri", "/api/catalog/dac-diem/gia-tri/:code"]) assert.ok(MANG_MA_BAN_MOT.test(p), p);
+  for (const p of ["/api/van-chuyen/chuyen", "/api/van-chuyen/xe/:id", "/api/diem-den", "/api/location-zones", "/api/catalog/groups", "/api/catalog/dac-diem", "/api/catalog/:code", "/api/catalog/group-assignments"]) assert.ok(!MANG_MA_BAN_MOT.test(p), p);
 });
 
 test("CONG_CAU_HINH_DA_XOA: bộ bắt nhận đúng khuôn, từ chối khuôn lách; đọc đúng loại viết sẵn; MANG_MA_CAU_HINH bắt đúng khuôn", () => {

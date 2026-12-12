@@ -11,7 +11,7 @@ SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 cap: số cấp độ đại lý n
 
 PRAGMA defer_foreign_keys = ON;
 
--- Gỡ 68 trigger; đặt lại nguyên văn ở cuối tệp.
+-- Gỡ 69 trigger; đặt lại nguyên văn ở cuối tệp.
 DROP TRIGGER abg_erasure_request_no_delete;
 DROP TRIGGER abg_photo_no_delete;
 DROP TRIGGER audit_log_no_delete;
@@ -73,6 +73,7 @@ DROP TRIGGER vc_trip_event_no_delete;
 DROP TRIGGER vc_trip_manifest_no_delete;
 DROP TRIGGER vc_trip_no_delete;
 DROP TRIGGER vc_trip_stop_no_delete;
+DROP TRIGGER vc_trip_trash_no_delete;
 DROP TRIGGER vdt_allocation_no_delete;
 DROP TRIGGER vdt_delivery_no_delete;
 DROP TRIGGER vdt_guest_link_no_delete;
@@ -90,7 +91,7 @@ UPDATE vdt_ticket SET status = 'VOID', purged_at = COALESCE(purged_at, strftime(
 UPDATE fbk_ticket SET order_id = NULL, order_code = NULL WHERE order_id IS NOT NULL OR order_code IS NOT NULL;
 UPDATE fbk_ticket SET context = json_remove(context, '$.orderCode') WHERE json_valid(context) AND json_extract(context, '$.orderCode') IS NOT NULL;
 
--- Xoá 64 bảng, con trước cha. Sổ soát «tự ghi» chỉ xoá dòng gắn đơn và dòng đi theo nhật ký bị xoá; nhật ký chỉ xoá dòng gắn đơn và dòng cùng id với sự kiện chuyến (R-VC-6).
+-- Xoá 65 bảng, con trước cha. Sổ soát «tự ghi» chỉ xoá dòng gắn đơn và dòng đi theo nhật ký bị xoá; nhật ký chỉ xoá dòng gắn đơn và dòng cùng id với sự kiện chuyến (R-VC-6).
 DELETE FROM abg_photo;
 DELETE FROM bil_accounting_entry;
 DELETE FROM bil_credit_reminder;
@@ -130,6 +131,7 @@ DELETE FROM vc_trip_cost_line;
 DELETE FROM vc_trip_departure_check_item;
 DELETE FROM vc_trip_driver;
 DELETE FROM vc_trip_manifest;
+DELETE FROM vc_trip_trash;
 DELETE FROM vdt_delivery;
 DELETE FROM vdt_guest_link;
 DELETE FROM vdt_scan;
@@ -287,6 +289,8 @@ CREATE TRIGGER vc_trip_no_delete BEFORE DELETE ON vc_trip
 BEGIN SELECT RAISE(ABORT, 'lc04_no_delete: chuyến không xoá — huỷ chuyến'); END;
 CREATE TRIGGER vc_trip_stop_no_delete BEFORE DELETE ON vc_trip_stop
 BEGIN SELECT RAISE(ABORT, 'lc04_no_delete: điểm dừng không xoá — bỏ qua điểm'); END;
+CREATE TRIGGER vc_trip_trash_no_delete BEFORE DELETE ON vc_trip_trash
+BEGIN SELECT RAISE(ABORT, 'thung_rac: không xoá được dòng dấu đã xoá, lịch sử xoá và khôi phục được giữ mãi'); END;
 CREATE TRIGGER vdt_allocation_no_delete BEFORE DELETE ON vdt_allocation
 BEGIN SELECT RAISE(ABORT, 'vdt_append_only: phân bổ vé chỉ thêm'); END;
 CREATE TRIGGER vdt_delivery_no_delete BEFORE DELETE ON vdt_delivery

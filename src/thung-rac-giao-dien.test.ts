@@ -169,17 +169,17 @@ test("web/thung-rac.ts: khối «Hồ sơ», «Tài khoản» đọc đúng rout
   assert.match(src, /\/api\/parties\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc/);
   assert.match(src, /\/api\/staff\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc/);
   assert.equal(src.split('nhanLyDo: "Lý do khôi phục (bắt buộc, không ghi số điện thoại)"').length - 1, 1, "một hộp Khôi phục dùng chung, nhãn ô bắt buộc");
-  assert.equal(src.split("nutKhoiPhuc(").length - 1, 13, "hàm dựng nút Khôi phục + mười hai loại dòng (ADR-0264 Đ2 thêm phiếu đăng ký) gọi nó (Phần 3 thêm bốn khối cấu hình; ADR-0247 thêm xe, giấy tờ xe, giấy tờ của hồ sơ, địa điểm)");
+  assert.equal(src.split("nutKhoiPhuc(").length - 1, 15, "hàm dựng nút Khôi phục + mười bốn hàm dựng dòng gọi nó: mười hai loại cũ, chuyến xe, và MỘT hàm chung cho bốn loại tra cứu của ADR-0267 bản một (điểm đến, khu vực, nhóm, đặc điểm) — (ADR-0264 Đ2 thêm phiếu đăng ký (Phần 3 thêm bốn khối cấu hình; ADR-0247 thêm xe, giấy tờ xe, giấy tờ của hồ sơ, địa điểm)");
   assert.doesNotMatch(src, /batBuocLyDo: false/, "Khôi phục luôn bắt buộc lý do (kiemLyDoXoa)");
   assert.match(src, /chuLyDoDaXoa\(x\.lyDo\)/);
   assert.match(src, /nhanKieuHoSo\(x\.loai\)/);
   assert.match(src, /nutLocDaXoa\(/);
   assert.match(src, /hienKhoiDaXoa\(/);
   const html = tho("public/thung-rac.html");
-  for (const id of ["tr-don", "tr-ho-so", "tr-tai-khoan", "tr-dich-vu", "tr-loai-doi-tac", "tr-cap", "tr-muc", "tr-xe", "tr-giay-to-xe", "tr-giay-to-ho-so", "tr-dia-diem", "tr-phieu-dang-ky"]) {
+  for (const id of ["tr-don", "tr-ho-so", "tr-tai-khoan", "tr-dich-vu", "tr-loai-doi-tac", "tr-cap", "tr-muc", "tr-xe", "tr-giay-to-xe", "tr-giay-to-ho-so", "tr-dia-diem", "tr-phieu-dang-ky", "tr-chuyen-xe", "tr-diem-den", "tr-khu-vuc", "tr-nhom-dich-vu", "tr-dac-diem"]) {
     assert.match(html, new RegExp(`<section id="${id}" class="khoi" data-kieu="bang"`));
   }
-  assert.equal((html.match(/<section id="tr-[a-z-]+" class="khoi" data-kieu="bang"/g) ?? []).length, 12, "đúng mười hai khối — bằng số loại của LOAI_DA_XOA");
+  assert.equal((html.match(/<section id="tr-[a-z-]+" class="khoi" data-kieu="bang"/g) ?? []).length, 17, "đúng mười bảy khối — bằng số loại của LOAI_DA_XOA (ADR-0267 bản một thêm năm)");
   assert.match(html, /<div id="tr-loc" class="thanh-loc" role="group" aria-label="Lọc theo loại"/);
   assert.match(html, /<a class="nut" data-cap="phu" href="\/staff#quyen-xoa">Quyền xoá theo vai trò<\/a>/, "giữ chữ nút lối sang của ADR-0240 (hết tràn ngang ở 360)");
 });
@@ -203,7 +203,7 @@ test("trang «Dữ liệu đã xoá»: khối rỗng gọn khi trang còn dữ l
   assert.match(src, /toggleAttribute\("data-gon", conDuLieu && dem\[l\] === 0\)/);
   const css = tho("public/app.css");
   assert.match(css, /\.khoi\[data-gon\] \.trang-thai\[data-loai="rong"\] > \.vong \{ display: none; \}/);
-  assert.equal((src.match(/"data-nut-xuong": ""/g) ?? []).length, 12, "mười hai loại dòng đều đánh dấu nút xuống dưới");
+  assert.equal((src.match(/"data-nut-xuong": ""/g) ?? []).length, 14, "mọi hàm dựng dòng đều đánh dấu nút xuống dưới: mười hai loại cũ, chuyến xe, và một hàm chung cho bốn loại tra cứu của ADR-0267 bản một");
   assert.match(css, /\.ds-dong > \.dong\[data-nut-xuong\] > \.dong-chu \{ flex-basis: 100%; \}/);
   assert.match(css, /@container khoi \(min-width: 560px\) \{ body\[data-khung-goc\] \.ds-dong > \.dong\[data-nut-xuong\] > \.dong-chu \{ flex-basis: var\(--kg-cot-dai\); \}/);
 });
@@ -263,7 +263,8 @@ test("Đặc tả 2026-12-08-nut-xoa-va-chi-dan-khi-vuong: mọi hộp Xoá lẻ
   assert.match(doc("web/parties.ts"), /return loiXoaCoChiDan\(err, me\);/);
   assert.match(doc("web/staff.ts"), /return loiXoaCoChiDan\(err, me\);/);
   assert.match(doc("web/order.ts"), /const kq = loiXoaCoChiDan\(err, staff!, ngay \? `\?ngay=\$\{ngay\}` : ""\);/);
-  for (const [tep, n] of [["web/catalog.ts", 1], ["web/catalog-kiem-ve.ts", 1], ["web/hoa-hong-loai.ts", 1], ["web/hoa-hong-cap.ts", 2]] as const) {
+  // web/catalog.ts: hai hộp — dịch vụ, và nhóm dịch vụ (ADR-0267 bản một).
+  for (const [tep, n] of [["web/catalog.ts", 2], ["web/catalog-kiem-ve.ts", 1], ["web/hoa-hong-loai.ts", 1], ["web/hoa-hong-cap.ts", 2]] as const) {
     assert.equal((doc(tep).match(/hopXoaCauHinh\(\{/g) ?? []).length, n, `${tep}: số hộp Xoá cấu hình`);
   }
   const hop = doc("web/hop-ly-do.ts");

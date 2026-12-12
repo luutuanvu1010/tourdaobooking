@@ -37,6 +37,8 @@ export const coVeRoutes: Route[] = [
     // ADR-0238 Phần 3 (ruling 1): dịch vụ ở Thùng rác ⇒ 410 TRƯỚC kiểm còn lại và lô ghi.
     const daXoa = await chanGhiCauHinhDaXoa("dich_vu", pham === "SERVICE" ? ma : null);
     if (daXoa) return daXoa;
+    const nhomXoa = await chanGhiCauHinhDaXoa("nhom_dich_vu", pham === "GROUP" ? ma : null); // ADR-0267 bản một: nhóm đã xoá ⇒ 410
+    if (nhomXoa) return nhomXoa;
     const [co, items, nhomCua] = await Promise.all([coVeHienHanh(env.DB), loadAll(env.DB), nhomHienHanhTheoMa(env.DB)]);
     let dang: boolean | undefined;
     if (pham === "SERVICE") {

@@ -17,6 +17,8 @@ import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { route, type AppModule } from "../../shared/router";
 import { thungRacVanChuyenRoutes } from "./thung-rac-route";
 import { maXeDaXoa as maXeTrongThungRac, xeTrongThungRac as xeDaXoa } from "./thung-rac-repo";
+import { chuyenTrongThungRac, maChuyenDaXoa } from "./thung-rac-repo";
+import { xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import { addDays, vnToday } from "../../shared/vn-date";
 import {
   chassisHolder, currentWarnDays, expiringVehicleDocuments, findVehicle, findVehicleDocument, findVehicleDocumentType, hasCurrentVehicleDocOfType, insertPolicyStatement, insertVehicleDocStatement,
@@ -830,12 +832,13 @@ export const vanChuyenModule: AppModule = {
       const tuMs = vnLocalToMs(tu, "00:00")!;
       const denMs = vnLocalToMs(addDays(tu, 7), "00:00")!;
       const bayGioMs = now.getTime();
-      const [xeRows, khungTatCa, lyDo, trips, xeXoa] = await Promise.all([
+      const [xeRows, khungTatCa, lyDo, trips, xeXoa, chuyenXoa] = await Promise.all([
         xeDieuPhoi(env.DB), khungBanXeTrongKhoang(env.DB, tuMs, denMs), lyDoBanXe(env.DB), can(staff, "trip.view") ? tripsTouching(env.DB, tuMs, denMs) : Promise.resolve([]),
-        maXeTrongThungRac(env.DB),
+        maXeTrongThungRac(env.DB), maChuyenDaXoa(env.DB),
       ]);
       const khung = khungTatCa.filter((k) => !xeXoa.has(k.vehicle_id)); // ADR-0247 Đ5: khung bận ẩn theo xe đã xoá
-      const chuyen: ChuyenXeBanDto[] = trips.filter((t) => t.status !== "CANCELLED" && t.planned_start_ms < denMs && t.planned_end_ms > tuMs) // tripsTouching trả MỌI chuyến đang chạy
+      // ADR-0267 bản một: chuyến đã xoá rời danh sách — lọc Ở ĐÂY, không ở `tripsTouching` (câu đó còn nuôi luật nghỉ, chồng giờ: chuyến đã chạy vẫn là chuyến đã chạy).
+      const chuyen: ChuyenXeBanDto[] = trips.filter((t) => t.status !== "CANCELLED" && !chuyenXoa.has(t.id) && t.planned_start_ms < denMs && t.planned_end_ms > tuMs) // tripsTouching trả MỌI chuyến đang chạy
         .map((t) => ({ id: t.id, ma: t.code, xeId: t.vehicle_id, batDauMs: t.planned_start_ms, ketThucMs: t.planned_end_ms, trangThai: t.status as ChuyenXeBanDto["trangThai"] }));
       return json({
         tu, den,
@@ -1266,6 +1269,7 @@ export const vanChuyenModule: AppModule = {
     route("GET", "/api/van-chuyen/chuyen/:id/chi-phi", "office", async ({ env, params, staff, nhanNhanVien }) => {
       if (!can(staff, "transport.cost.view")) return CAN_CHI_PHI();
       const id = params.id ?? "";
+      { const mo = await xetMoThangDaXoa(staff, () => chuyenTrongThungRac(env.DB, id)); if ("chan" in mo) return mo.chan; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410; Quản trị hệ thống (data.restore) mở được
       const dto = ID_CHUYEN_RE.test(id) ? await docChiPhiChuyen(env.DB, id, nhanNhanVien, vnToday(new Date())) : null;
       return dto ? json({ chiPhi: dto } satisfies ChiPhiChuyenResponse) : error(404, "not_found", "Không tìm thấy chuyến xe.");
     }),
@@ -1273,8 +1277,9 @@ export const vanChuyenModule: AppModule = {
     // vẫn chạy với nhà xe / tài xế đã xoá (ADR-0165 Đ3). Chuyến CHƯA chạy xong (lên kế hoạch, đang chạy — lưới, vì chuyến đó chặn lệnh Xoá; đã huỷ — chuyến huỷ không chặn) thì cổng hồ sơ
     // trên nhà xe và tài xế của CHUYẾN, sau ô quyền và thân, trước lệnh. Giới hạn đã báo: chuyến đã đổi sang xe công ty có nhà xe chịu chi phí là nhà xe CŨ (nhaXeChiuChiPhi) — cổng theo
     // chuyến không chạm nhà xe đó (chờ người điều phối).
-    route("POST", "/api/van-chuyen/chuyen/:id/chi-phi/dieu-chinh", "office", async ({ env, request, params, staff, nhanNhanVien, chanGhiHoSoDaXoa }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/chi-phi/dieu-chinh", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, chanGhiHoSoDaXoa }) => {
       if (!can(staff, "transport.cost.adjust")) return CAN_CHI_PHI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const id = params.id ?? "";
       const than = docDieuChinh(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
@@ -1291,8 +1296,9 @@ export const vanChuyenModule: AppModule = {
       const now = new Date();
       return phanHoiChiPhi(env.DB, id, nhanNhanVien, ID_CHUYEN_RE.test(id) ? await lenhDieuChinh(env.DB, id, than.value, staff, now) : null);
     }),
-    route("POST", "/api/van-chuyen/chuyen/:id/chi-phi/dao", "office", async ({ env, request, params, staff, nhanNhanVien, chanGhiHoSoDaXoa }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/chi-phi/dao", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, chanGhiHoSoDaXoa }) => {
       if (!can(staff, "transport.cost.adjust")) return CAN_CHI_PHI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const id = params.id ?? "";
       const than = docDaoDong(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
@@ -1311,8 +1317,9 @@ export const vanChuyenModule: AppModule = {
     }),
     // ADR-0238 Phần 2 (ruling 32): «lấy lại giá bảng» và «giá thoả thuận» chỉ chạy trên chuyến CHƯA XUẤT BẾN — chuyến đó chặn lệnh Xoá nhà xe / tài xế của nó, nên cổng hồ sơ ở đây là
     // LƯỚI: sau ô quyền và thân, chỉ với chuyến PLANNED (chuyến khác đi tiếp để lệnh trả đúng câu 409 «chưa chạy» như nhà xe còn sống — bài «ruling 25»).
-    route("POST", "/api/van-chuyen/chuyen/:id/chi-phi/chup-lai", "office", async ({ env, request, params, staff, nhanNhanVien, chanGhiHoSoDaXoa }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/chi-phi/chup-lai", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, chanGhiHoSoDaXoa }) => {
       if (!can(staff, "transport.cost.adjust")) return CAN_CHI_PHI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const id = params.id ?? "";
       const than = docChupLai(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
@@ -1326,8 +1333,9 @@ export const vanChuyenModule: AppModule = {
       const now = new Date();
       return phanHoiChiPhi(env.DB, id, nhanNhanVien, ID_CHUYEN_RE.test(id) ? await lenhChupLai(env.DB, id, than.value, staff, now, vnToday(now)) : null);
     }),
-    route("POST", "/api/van-chuyen/chuyen/:id/chi-phi/gia-thoa-thuan", "office", async ({ env, request, params, staff, nhanNhanVien, chanGhiHoSoDaXoa }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/chi-phi/gia-thoa-thuan", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, chanGhiHoSoDaXoa }) => {
       if (!can(staff, "transport.cost.adjust")) return CAN_CHI_PHI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const id = params.id ?? "";
       const than = docGiaThoaThuan(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
@@ -1372,10 +1380,13 @@ export const vanChuyenModule: AppModule = {
       if (!can(staff, "trip.view")) return CAN_XEM_CHUYEN();
       const nen = await docNen(env.DB, params.id ?? "");
       if (!nen) return KHONG_CO_CHUYEN();
+      // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 (sau ô xem và 404); Quản trị hệ thống (data.restore) mở được, kèm cờ `daXoa` — vẫn qua `anMaTaiXeDaXoa`.
+      const mo = await xetMoThangDaXoa(staff, () => chuyenTrongThungRac(env.DB, nen.trip.id));
+      if ("chan" in mo) return mo.chan;
       const lich = await lichChungChang(env.DB, nen.tu, nen.den);
       const hk = await hanhKhachChoChuyen(env.DB, nen.legIds);
       const ct = await chiTietChuyen(env.DB, nen, lich.chang, hk, true, nhanNhanVien, quyenGoiBaoCua(staff, giaoChoGoiBao(isAssigned, isSalesOwner)), Date.now(), can(staff, "trip.dispatch"));
-      return json({ ...ct, chuyen: await anMaTaiXeDaXoa(env.DB, staff, ct.chuyen) } satisfies ChuyenChiTietResponse);
+      return json({ ...ct, chuyen: await anMaTaiXeDaXoa(env.DB, staff, ct.chuyen), ...(mo.daXoa ? { daXoa: true as const } : {}) } satisfies ChuyenChiTietResponse);
     }),
 
     // ADR-0238 Phần 2 (Task 6; ruling 1 — vc_trip / vc_trip_driver / vc_trip_allocation không có trigger hồ sơ đã xoá): tài xế / người đi kèm là hồ sơ ở Thùng rác ⇒ 410 ngay sau
@@ -1474,6 +1485,7 @@ export const vanChuyenModule: AppModule = {
 
     route("PUT", "/api/van-chuyen/chuyen/:id", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen, chanGhiHoSoDaXoa, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docSuaChuyen(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -1514,6 +1526,7 @@ export const vanChuyenModule: AppModule = {
 
     route("POST", "/api/van-chuyen/chuyen/:id/phan-bo", "office", async ({ chanGhiDonDaXoa, chanGhiHoSoDaXoa, chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, huongDanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docXep(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -1555,6 +1568,7 @@ export const vanChuyenModule: AppModule = {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
       const nen = await docNen(env.DB, params.id ?? "");
       if (!nen) return KHONG_CO_CHUYEN();
+      { const mo = await xetMoThangDaXoa(staff, () => chuyenTrongThungRac(env.DB, nen.trip.id)); if ("chan" in mo) return mo.chan; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410; Quản trị hệ thống (data.restore) mở được
       if (nen.trip.status !== "ENDED_INTERRUPTED") return loi409("chua_gian_doan");
       const ngay = nen.trip.service_date;
       const [trips, lich] = await Promise.all([tripsByDate(env.DB, ngay), lichChungChang(env.DB, addDays(ngay, -1), addDays(ngay, 1))]);
@@ -1568,6 +1582,7 @@ export const vanChuyenModule: AppModule = {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
       const nen = await docNen(env.DB, params.id ?? "");
       if (!nen) return KHONG_CO_CHUYEN();
+      { const mo = await xetMoThangDaXoa(staff, () => chuyenTrongThungRac(env.DB, nen.trip.id)); if ("chan" in mo) return mo.chan; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410; Quản trị hệ thống (data.restore) mở được
       if (nen.trip.status !== "RUNNING" || nen.trip.driver_party_id === null) return loi409("ck_nguon_khong_chay", [], {}, "Chỉ gửi đề nghị cứu hộ cho xe đang chạy.");
       const ngay = nen.trip.service_date;
       const [trips, lich] = await Promise.all([tripsByDate(env.DB, ngay), lichChungChang(env.DB, addDays(ngay, -1), addDays(ngay, 1))]);
@@ -1579,9 +1594,11 @@ export const vanChuyenModule: AppModule = {
     // một điểm do tài xế gửi). Người gửi (hồ sơ) = tài xế đang lái xe nhờ; `proposed_by_staff_id` = người bấm. CÙNG hàm xử lý với route tài xế.
     route("POST", "/api/van-chuyen/chuyen/:id/cuu-ho", "office", async ({ env, request, params, staff, baoThayDoiChuyen, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docGuiDeNghi(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", b.denChuyenId); if (xoa) return xoa; } // ADR-0267 bản một: xe NHẬN (mã trong thân) ở dữ liệu đã xoá ⇒ 410
       const ddXoa = await chanGhiCauHinhDaXoa("dia_diem", b.noiGap.diaDiemId); // ADR-0247 Đ7: nơi gặp là địa điểm đã xoá ⇒ 410
       if (ddXoa) return ddXoa;
       if (b.phamVi !== "ONBOARD") return error(403, "forbidden", "Văn phòng chỉ gửi thay đề nghị cứu hộ (chuyển cả xe); nhờ đón một điểm do tài xế gửi.");
@@ -1657,6 +1674,7 @@ export const vanChuyenModule: AppModule = {
     // "Khách không đặt gấp — cần điều chỉnh khẩn cấp kèm lý do." trừ khi gửi điều chỉnh khẩn cấp.
     route("POST", "/api/van-chuyen/chuyen/:id/them-diem", "office", async ({ chanGhiDonDaXoa, chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docThemDiem(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -1684,8 +1702,9 @@ export const vanChuyenModule: AppModule = {
 
     // ADR-0052 D5.2 (Đợt 5): văn phòng báo khách huỷ trên xe đang chạy — chỉ đặt cờ (suất vẫn chiếm chỗ tới khi tài xế bấm "Khách đã huỷ"). Ô trip.dispatch;
     // lý do nhóm BAO_HUY_DIEM (sai nhóm 400); báo lần hai / suất đã có kết quả 409.
-    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/bao-huy", "office", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/bao-huy", "office", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docBaoHuy(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -1707,8 +1726,9 @@ export const vanChuyenModule: AppModule = {
       return json(await chiTietChuyen(env.DB, nen2, lich2.chang, hk, false, nhanNhanVien, quyenGoiBaoCua(staff, giaoChoGoiBao(isAssigned, isSalesOwner)), bayGioMs, can(staff, "trip.dispatch")) satisfies ChuyenChiTietResponse);
     }),
 
-    route("POST", "/api/van-chuyen/chuyen/:id/rut", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/rut", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docRut(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -1730,11 +1750,13 @@ export const vanChuyenModule: AppModule = {
       return json(await chiTietChuyen(env.DB, nen2, lich2.chang, hk, false, nhanNhanVien, quyenGoiBaoCua(staff, giaoChoGoiBao(isAssigned, isSalesOwner)), bayGioMs, can(staff, "trip.dispatch")) satisfies ChuyenChiTietResponse);
     }),
 
-    route("POST", "/api/van-chuyen/chuyen/:id/doi", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/doi", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docDoi(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", b.denChuyenId); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ĐÍCH (mã trong thân) ở dữ liệu đã xoá ⇒ 410
       const quyenVuot: QuyenVuot = (lop) => (lop === "KHAN_CAP" ? can(staff, "trip.urgent_adjust") : can(staff, "trip.override")); // ADR-0104 Đ1: lớp → ô
       const nen = await docNen(env.DB, params.id ?? "");
       if (!nen) return KHONG_CO_CHUYEN();
@@ -1756,8 +1778,9 @@ export const vanChuyenModule: AppModule = {
       return json(await chiTietChuyen(env.DB, nen2, lich2.chang, hk, false, nhanNhanVien, quyenGoiBaoCua(staff, giaoChoGoiBao(isAssigned, isSalesOwner)), bayGioMs, can(staff, "trip.dispatch")) satisfies ChuyenChiTietResponse);
     }),
 
-    route("POST", "/api/van-chuyen/chuyen/:id/huy", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen, chanGhiHoSoDaXoa }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/huy", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen, chanGhiHoSoDaXoa }) => {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docHuy(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -1786,6 +1809,7 @@ export const vanChuyenModule: AppModule = {
     // 200 daCapNhat 0, không ghi gì — xét TRƯỚC câu cổng version (người thứ hai bấm sau khi người khác đã cập nhật nhận 200 / 0, không 409).
     route("POST", "/api/van-chuyen/chuyen/:id/cap-nhat-diem", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docCapNhatDiem(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -1818,8 +1842,9 @@ export const vanChuyenModule: AppModule = {
     // R-P29 (chủ lần 16 — "Giữ xe + nút cập nhật", khuôn route 40): "Cập nhật khách theo đơn" — máy tự tìm MỌI suất khách mở mang khoá người không còn trong
     // đơn (cùng định nghĩa lý do giữ KHACH_DA_DOI), đóng PASSENGER_CHANGED + mở lại tới số người của chặng (khoá rảnh / null). Ô trip.dispatch; không khoá theo
     // mốc; chỉ chuyến PLANNED (RUNNING → 409 xe_dang_chay). Không lệch → 200 daCapNhat 0 (không ghi, kể cả version cũ). Lệnh lặp → kết quả cũ.
-    route("POST", "/api/van-chuyen/chuyen/:id/cap-nhat-khach", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/cap-nhat-khach", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.dispatch")) return CAN_DIEU_PHOI();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docCapNhatDiem(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -1867,6 +1892,7 @@ export const vanChuyenModule: AppModule = {
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.view", { assigned })) return KHONG_CO_CHUYEN();
+      if (await chuyenTrongThungRac(env.DB, nen.trip.id)) return KHONG_CO_CHUYEN(); // ADR-0267 bản một: chuyến đã xoá như chuyến không phải của mình (tài xế không có data.restore)
       const bayGioMs = Date.now();
       const khung = await khungCuaNguoiGoi(env.DB, nen, staff, bayGioMs);
       const trongNgay = khung.trongKhung;
@@ -1884,6 +1910,7 @@ export const vanChuyenModule: AppModule = {
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.transfer", { assigned })) return KHONG_CO_CHUYEN();
+      if (await chuyenTrongThungRac(env.DB, nen.trip.id)) return KHONG_CO_CHUYEN(); // ADR-0267 bản một: chuyến đã xoá như chuyến không phải của mình
       const phamVi = url.searchParams.get("phamVi") ?? "STOP";
       if (phamVi !== "STOP" && phamVi !== "ONBOARD") return error(400, "invalid_input", "Phạm vi chuyển: STOP (một điểm đón) hoặc ONBOARD (cứu hộ).");
       if (nen.trip.status !== "RUNNING") return loi409("ck_nguon_khong_chay", [], {}, "Chỉ nhờ xe khác khi xe của bạn đang chạy.");
@@ -1901,9 +1928,11 @@ export const vanChuyenModule: AppModule = {
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.transfer", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       const than = docGuiDeNghi(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", b.denChuyenId); if (xoa) return xoa; } // ADR-0267 bản một: xe NHẬN (mã trong thân) ở dữ liệu đã xoá ⇒ 410
       const ddXoa = await chanGhiCauHinhDaXoa("dia_diem", b.noiGap.diaDiemId); // ADR-0247 Đ7: nơi gặp là địa điểm đã xoá ⇒ 410
       if (ddXoa) return ddXoa;
       const bayGioMs = Date.now();
@@ -1993,18 +2022,21 @@ export const vanChuyenModule: AppModule = {
       const bayGioMs = Date.now();
       const hom = vnToday(new Date(bayGioMs));
       const ids = new Set((staff.partyId ? await tripsCuaTaiXe(env.DB, staff.partyId, hom, hom) : []).map((t) => t.id));
-      const ds = await deNghiDto(env.DB, await deNghiCuaChuyen(env.DB, [...ids]), bayGioMs, false);
+      // ADR-0267 bản một: `tripsCuaTaiXe` đã bỏ chuyến của mình ở dữ liệu đã xoá; chuyến BÊN KIA của đề nghị có thể đã xoá ⇒ bỏ đề nghị đó (không sửa `deNghiCuaChuyen` — lệnh chuyển khách dùng chung).
+      const daXoa = await maChuyenDaXoa(env.DB);
+      const ds = (await deNghiDto(env.DB, await deNghiCuaChuyen(env.DB, [...ids]), bayGioMs, false)).filter((d) => !daXoa.has(d.tuChuyenId) && !daXoa.has(d.denChuyenId));
       return json({
         guiDi: ds.filter((d) => ids.has(d.tuChuyenId)), guiToi: ds.filter((d) => ids.has(d.denChuyenId)), lyDo: await lyDoNhom(env.DB, ["TU_CHOI_NHAN"]),
       } satisfies DeNghiCuaToiResponse);
     }),
 
     // route 21 ↔ 31
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/xuat-ben", "staff", async ({ env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/xuat-ben", "staff", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.view", { assigned: true })) return CAN_XEM_CUOC();
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.progress", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: false });
       if (!than.ok) return error(400, than.code, than.message);
       const bayGioMs = Date.now();
@@ -2027,11 +2059,12 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 22 ↔ 32
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/diem/:sid/da-toi", "staff", async ({ env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/diem/:sid/da-toi", "staff", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.view", { assigned: true })) return CAN_XEM_CUOC();
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.progress", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: false });
       if (!than.ok) return error(400, than.code, than.message);
       const bayGioMs = Date.now();
@@ -2050,11 +2083,12 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 23 ↔ 33
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/don", "staff", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/don", "staff", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.view", { assigned: true })) return CAN_XEM_CUOC();
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.progress", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       { const xoa = await chanGhiDonDaXoa(...(await donCuaSuat(env.DB, nen, [params.aid ?? ""]))); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
       const than = docTienDo(await readJson(request), { nhanXayRa: false });
       if (!than.ok) return error(400, than.code, than.message);
@@ -2074,11 +2108,12 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 24 ↔ 34
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/vang", "staff", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/vang", "staff", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.view", { assigned: true })) return CAN_XEM_CUOC();
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.progress", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       { const xoa = await chanGhiDonDaXoa(...(await donCuaSuat(env.DB, nen, [params.aid ?? ""]))); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
       const than = docTienDo(await readJson(request), { nhanXayRa: false });
       if (!than.ok) return error(400, than.code, than.message);
@@ -2098,11 +2133,12 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 25 ↔ 35
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/khach-huy", "staff", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/khach-huy", "staff", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.view", { assigned: true })) return CAN_XEM_CUOC();
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.progress", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       { const xoa = await chanGhiDonDaXoa(...(await donCuaSuat(env.DB, nen, [params.aid ?? ""]))); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
       const than = docTienDo(await readJson(request), { nhanXayRa: false });
       if (!than.ok) return error(400, than.code, than.message);
@@ -2122,11 +2158,12 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 26 ↔ 36
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/tra", "staff", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/tra", "staff", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.view", { assigned: true })) return CAN_XEM_CUOC();
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.progress", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       { const xoa = await chanGhiDonDaXoa(...(await donCuaSuat(env.DB, nen, [params.aid ?? ""]))); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
       const than = docTienDo(await readJson(request), { nhanXayRa: false });
       if (!than.ok) return error(400, than.code, than.message);
@@ -2146,11 +2183,12 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 27 ↔ 37
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/ket-thuc", "staff", async ({ env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/ket-thuc", "staff", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.view", { assigned: true })) return CAN_XEM_CUOC();
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.progress", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: false });
       if (!than.ok) return error(400, than.code, than.message);
       const bayGioMs = Date.now();
@@ -2169,11 +2207,12 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 28 ↔ 38
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/ket-thuc-gian-doan", "staff", async ({ env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/ket-thuc-gian-doan", "staff", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.view", { assigned: true })) return CAN_XEM_CUOC();
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.progress", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       const than = docKetThucGianDoan(await readJson(request), { nhanXayRa: false });
       if (!than.ok) return error(400, than.code, than.message);
       const bayGioMs = Date.now();
@@ -2192,11 +2231,12 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 29 ↔ 39
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/thu-tu", "staff", async ({ env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/thu-tu", "staff", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.view", { assigned: true })) return CAN_XEM_CUOC();
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.progress", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       const than = docDoiThuTu(await readJson(request));
       if (!than.ok) return error(400, than.code, than.message);
       const bayGioMs = Date.now();
@@ -2218,11 +2258,12 @@ export const vanChuyenModule: AppModule = {
     // ADR-0052 D5b (Vận chuyển Đợt 5 A-1b — chủ duyệt 5/10): tài xế BỔ SUNG TÊN một khách chưa có tên trên chuyến mình đang lái, trong ngày chạy. Thứ tự:
     // can(trip.passenger.add) → chuyến mình đang lái → trong ngày chạy → thân (CÙNG luật nhập tên ở đơn) → suất / đơn (lenhBoSungTen). Phản hồi { ok, soNguoi }
     // — KHÔNG tên (màn đọc lại GET chi tiết). Câu ghi dòng hành khách do orders cấp, gọi trong thân route sau can() (bài src/orders-cong-bo.test.ts).
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/hanh-khach", "staff", async ({ chanGhiDonDaXoa, env, request, params, staff, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/hanh-khach", "staff", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.passenger.add", { assigned: true })) return error(403, "forbidden", "Tài khoản này không bổ sung tên khách được.");
       const nen = await docNen(env.DB, params.id ?? "");
       const assigned = dangLai(nen, staff);
       if (!nen || !assigned || !can(staff, "trip.passenger.add", { assigned })) return KHONG_CO_CHUYEN();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", nen.trip.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 sau cổng «chuyến của mình» (trigger 0237 là lưới thứ hai)
       const bayGioMs = Date.now();
       const homNay = vnToday(new Date(bayGioMs));
       if (!(await khungCuaNguoiGoi(env.DB, nen, staff, bayGioMs)).trongKhung) return KHONG_CO_CHUYEN();
@@ -2248,10 +2289,11 @@ export const vanChuyenModule: AppModule = {
     // + mã yêu cầu LỎNG; (3) lệnh lặp của CHÍNH MÌNH (sự kiện DRIVER_REFUSED cùng chuyến, cùng người tạo) → 200 — dòng lái đã đóng nên phải xét TRƯỚC "đang lái";
     // (4) không đang lái → Toàn quyền 403 (không từ chối thay — đổi người bằng xếp xe), còn lại 404; (5) thân sai → 400; (6) mã yêu cầu đã dùng cho việc khác —
     // kể cả Từ chối của NGƯỜI KHÁC cùng mã → 409 request_id_reused (không lộ việc người khác đã Từ chối); (7) lô (`lenhTuChoi`). Phản hồi không kèm dữ liệu chuyến.
-    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/tu-choi", "staff", async ({ env, request, params, staff, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/cuoc-cua-toi/:id/tu-choi", "staff", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.refuse", { assigned: true })) return error(403, "forbidden", "Tài khoản này không từ chối chuyến được.");
       const id = params.id ?? "";
       const nen = await docNen(env.DB, id);
+      if (nen && dangLai(nen, staff)) { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến MÌNH ĐANG LÁI ở dữ liệu đã xoá ⇒ 410 (trigger 0237 là lưới thứ hai); chuyến người khác đi tiếp tới 404 / 403 như cũ
       const body = await readJson(request);
       const ridLong = requestIdLong(body);
       if (ridLong !== null && (await suKienTheoYeuCau(env.DB, ridLong)).some((e) => e.kind === "DRIVER_REFUSED" && e.trip_id === id && e.created_by === staff.id)) {
@@ -2300,8 +2342,9 @@ export const vanChuyenModule: AppModule = {
     // `xayRaLuc` (văn phòng khai giờ xảy ra — ADR-0050 VK1-A); route 39 (đổi thứ tự) thì không. Phản hồi = chi tiết chuyến của văn phòng.
 
     // route 31 ↔ 21
-    route("POST", "/api/van-chuyen/chuyen/:id/xuat-ben", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/xuat-ben", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: true });
       if (!than.ok) return error(400, than.code, than.message);
       const nen = await docNen(env.DB, params.id ?? "");
@@ -2323,8 +2366,9 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 32 ↔ 22
-    route("POST", "/api/van-chuyen/chuyen/:id/diem/:sid/da-toi", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/diem/:sid/da-toi", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: true });
       if (!than.ok) return error(400, than.code, than.message);
       const nen = await docNen(env.DB, params.id ?? "");
@@ -2344,8 +2388,9 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 33 ↔ 23
-    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/don", "office", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/don", "office", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: true });
       if (!than.ok) return error(400, than.code, than.message);
       const nen = await docNen(env.DB, params.id ?? "");
@@ -2366,8 +2411,9 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 34 ↔ 24
-    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/vang", "office", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/vang", "office", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: true });
       if (!than.ok) return error(400, than.code, than.message);
       const nen = await docNen(env.DB, params.id ?? "");
@@ -2388,8 +2434,9 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 35 ↔ 25
-    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/khach-huy", "office", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/khach-huy", "office", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: true });
       if (!than.ok) return error(400, than.code, than.message);
       const nen = await docNen(env.DB, params.id ?? "");
@@ -2410,8 +2457,9 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 36 ↔ 26
-    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/tra", "office", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/tra", "office", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: true });
       if (!than.ok) return error(400, than.code, than.message);
       const nen = await docNen(env.DB, params.id ?? "");
@@ -2432,8 +2480,9 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 37 ↔ 27
-    route("POST", "/api/van-chuyen/chuyen/:id/ket-thuc", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/ket-thuc", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docTienDo(await readJson(request), { nhanXayRa: true });
       if (!than.ok) return error(400, than.code, than.message);
       const nen = await docNen(env.DB, params.id ?? "");
@@ -2453,8 +2502,9 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 38 ↔ 28
-    route("POST", "/api/van-chuyen/chuyen/:id/ket-thuc-gian-doan", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/ket-thuc-gian-doan", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docKetThucGianDoan(await readJson(request), { nhanXayRa: true });
       if (!than.ok) return error(400, than.code, than.message);
       const nen = await docNen(env.DB, params.id ?? "");
@@ -2474,8 +2524,9 @@ export const vanChuyenModule: AppModule = {
     }),
 
     // route 39 ↔ 29
-    route("POST", "/api/van-chuyen/chuyen/:id/thu-tu", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/thu-tu", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docDoiThuTu(await readJson(request));
       if (!than.ok) return error(400, than.code, than.message);
       const nen = await docNen(env.DB, params.id ?? "");
@@ -2497,8 +2548,9 @@ export const vanChuyenModule: AppModule = {
     // ---- SỰ KIỆN ĐIỀU CHỈNH CÓ LÝ DO (ADR-0097 Đ2, Đ3 — gói A1, V3-B): CHỈ văn phòng — cổng office + ô trip.progress KHÔNG ngữ cảnh ĐẦU thân (Kế toán → 403;
     // tài xế không có route — cổng office đã chặn). Qua lớp vé chống ghi trùng (ADR-0094) như mọi route ghi. Ghi được → 201 + Location trang chuyến; lệnh lặp
     // cùng requestId → 200 chi tiết hiện tại (không ghi lần hai). Phản hồi không kèm tên khách (Đ2.6 — chi tiết chuyến của văn phòng như mọi lệnh khác).
-    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/dieu-chinh", "office", async ({ chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/phan-bo/:aid/dieu-chinh", "office", async ({ chanGhiCauHinhDaXoa, chanGhiDonDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docDieuChinhSuat(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -2520,8 +2572,9 @@ export const vanChuyenModule: AppModule = {
       const body = (await chiTietChuyen(env.DB, nen2, lich2.chang, hk2, false, nhanNhanVien, quyenGoiBaoCua(staff, giaoChoGoiBao(isAssigned, isSalesOwner)), bayGioMs, can(staff, "trip.dispatch"))) satisfies ChuyenChiTietResponse;
       return json(body, lap ? 200 : 201, { location: `/chuyen?id=${nen2.trip.id}` });
     }),
-    route("POST", "/api/van-chuyen/chuyen/:id/thu-hoi-xuat-ben", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/thu-hoi-xuat-ben", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.progress")) return CAN_BAM_THAY();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docThuHoiXuatBen(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;
@@ -2543,8 +2596,9 @@ export const vanChuyenModule: AppModule = {
     }),
     // ADR-0184: «Cho chạy dù thiếu giấy tờ» — ô đầu `trip.override` (Quản trị, Toàn quyền); ô `trip.override.giay_to_cung` (chỉ Toàn quyền) hỏi tiếp ở lệnh cho Kiểm định /
     // Bảo hiểm và cho bỏ trống lý do. Chuyến chưa chạy; báo tài xế đang được giao chuyến (chủ quyết 2026-11-08, QT1).
-    route("POST", "/api/van-chuyen/chuyen/:id/cho-chay-thieu-giay", "office", async ({ env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
+    route("POST", "/api/van-chuyen/chuyen/:id/cho-chay-thieu-giay", "office", async ({ chanGhiCauHinhDaXoa, env, request, params, staff, nhanNhanVien, isAssigned, isSalesOwner, baoThayDoiChuyen }) => {
       if (!can(staff, "trip.override")) return CAN_CHO_CHAY_THIEU();
+      { const xoa = await chanGhiCauHinhDaXoa("chuyen_xe", params.id); if (xoa) return xoa; } // ADR-0267 bản một: chuyến ở dữ liệu đã xoá ⇒ 410 ngay sau ô quyền (trigger 0237 là lưới thứ hai)
       const than = docChoChayThieu(await readJson(request));
       if (!than.ok) return error(400, "invalid_input", than.message);
       const b = than.value;

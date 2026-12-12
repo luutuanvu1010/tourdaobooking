@@ -164,8 +164,10 @@ export const dacDiemRoutes: Route[] = [
     return json((await motDacDiem(env.DB, code))! satisfies CatalogDacDiemMotResponse, 201, { location: "/dac-diem-dich-vu" });
   }),
   // Thêm giá trị cho đặc điểm đang dùng.
-  route("POST", "/api/catalog/dac-diem/:code/gia-tri", "admin", async ({ env, request, params, staff }) => {
+  route("POST", "/api/catalog/dac-diem/:code/gia-tri", "admin", async ({ env, request, params, staff, chanGhiCauHinhDaXoa }) => {
     if (!can(staff, "admin.manage") || holdsPartner(staff)) return CAM_DINH_NGHIA();
+    const ddXoa = await chanGhiCauHinhDaXoa("dac_diem", params.code ?? ""); // ADR-0267 bản một: đặc điểm đã xoá ⇒ 410 (trigger 0237 là lưới)
+    if (ddXoa) return ddXoa;
     const a = MA_DAC_DIEM_RE.test(params.code ?? "") ? await dacDiemTheoMa(env.DB, params.code!) : null;
     if (!a) return KHONG_CO_DD();
     if (a.active !== 1) return error(409, "attribute_inactive", "Đặc điểm này đang tắt — bật lại trước khi thêm giá trị.");
@@ -187,10 +189,12 @@ export const dacDiemRoutes: Route[] = [
     return json((await motDacDiem(env.DB, a.code))! satisfies CatalogDacDiemMotResponse, 201, { location: "/dac-diem-dich-vu" });
   }),
   // Sửa giá trị: tên / thứ tự / tắt / bật lại. Khai TRƯỚC `PATCH /api/catalog/dac-diem/:code`.
-  route("PATCH", "/api/catalog/dac-diem/gia-tri/:code", "admin", async ({ env, request, params, staff }) => {
+  route("PATCH", "/api/catalog/dac-diem/gia-tri/:code", "admin", async ({ env, request, params, staff, chanGhiCauHinhDaXoa }) => {
     if (!can(staff, "admin.manage") || holdsPartner(staff)) return CAM_DINH_NGHIA();
     const v = MA_GIA_TRI_RE.test(params.code ?? "") ? await giaTriTheoMa(env.DB, params.code!) : null;
     if (!v) return KHONG_CO_GT();
+    const ddXoa = await chanGhiCauHinhDaXoa("dac_diem", v.attribute_code); // ADR-0267 bản một: giá trị của đặc điểm đã xoá ⇒ 410 (trigger 0237 là lưới)
+    if (ddXoa) return ddXoa;
     const a = (await dacDiemTheoMa(env.DB, v.attribute_code))!;
     const sua = await docSua(await readJson(request), v, "giá trị");
     if (sua instanceof Response) return sua;
@@ -222,8 +226,10 @@ export const dacDiemRoutes: Route[] = [
     return json((await motDacDiem(env.DB, a.code))! satisfies CatalogDacDiemMotResponse);
   }),
   // Sửa đặc điểm: tên / thứ tự / tắt / bật lại.
-  route("PATCH", "/api/catalog/dac-diem/:code", "admin", async ({ env, request, params, staff }) => {
+  route("PATCH", "/api/catalog/dac-diem/:code", "admin", async ({ env, request, params, staff, chanGhiCauHinhDaXoa }) => {
     if (!can(staff, "admin.manage") || holdsPartner(staff)) return CAM_DINH_NGHIA();
+    const ddXoa = await chanGhiCauHinhDaXoa("dac_diem", params.code ?? ""); // ADR-0267 bản một: đặc điểm đã xoá ⇒ 410 (trigger 0237 là lưới)
+    if (ddXoa) return ddXoa;
     const a = MA_DAC_DIEM_RE.test(params.code ?? "") ? await dacDiemTheoMa(env.DB, params.code!) : null;
     if (!a) return KHONG_CO_DD();
     const sua = await docSua(await readJson(request), a, "đặc điểm");
@@ -256,8 +262,12 @@ export const dacDiemRoutes: Route[] = [
     return json((await motDacDiem(env.DB, a.code))! satisfies CatalogDacDiemMotResponse);
   }),
   // Gắn / đổi / bỏ giá trị CHUNG của một nhóm (A-C1: Quản trị, Toàn quyền). Đổi kết quả luật cho mọi dịch vụ «theo nhóm» (Đ4 (b)) — không cổng, cảnh báo ở giao diện.
-  route("PUT", "/api/catalog/groups/:code/dac-diem/:attr", "admin", async ({ env, request, params, staff }) => {
+  route("PUT", "/api/catalog/groups/:code/dac-diem/:attr", "admin", async ({ env, request, params, staff, chanGhiCauHinhDaXoa }) => {
     if (!can(staff, "admin.manage") || holdsPartner(staff)) return CAM_DINH_NGHIA();
+    const nhomXoa = await chanGhiCauHinhDaXoa("nhom_dich_vu", params.code ?? ""); // ADR-0267 bản một: nhóm hoặc đặc điểm đã xoá ⇒ 410
+    if (nhomXoa) return nhomXoa;
+    const ddXoa = await chanGhiCauHinhDaXoa("dac_diem", params.attr ?? "");
+    if (ddXoa) return ddXoa;
     const than = docThanGan(await readJson(request));
     if (!than) return error(400, "invalid_input", "Thiếu giá trị mới hoặc giá trị đang thấy — tải lại rồi thử lại.");
     const g = params.code ? await nhomTheoMa(env.DB, params.code) : null;
@@ -287,6 +297,8 @@ export const dacDiemRoutes: Route[] = [
     // ADR-0238 Phần 3 (ruling 1): dịch vụ ở Thùng rác ⇒ 410 TRƯỚC kiểm còn lại và lô ghi.
     const daXoa = await chanGhiCauHinhDaXoa("dich_vu", CATALOG_CODE_RE.test(code) ? code : null);
     if (daXoa) return daXoa;
+    const ddXoa = await chanGhiCauHinhDaXoa("dac_diem", params.attr ?? ""); // ADR-0267 bản một: đặc điểm đã xoá ⇒ 410 (trigger 0237 là lưới)
+    if (ddXoa) return ddXoa;
     const dv = CATALOG_CODE_RE.test(code) ? (await dichVuChoDacDiem(env.DB)).find((d) => d.code === code) : undefined;
     if (!dv) return error(404, "not_found", "Không tìm thấy dịch vụ.");
     const a = MA_DAC_DIEM_RE.test(params.attr ?? "") ? await dacDiemTheoMa(env.DB, params.attr!) : null;

@@ -47,6 +47,9 @@ import { ngayDayDu, ngayNgan, vnToday } from "../src/shared/vn-date";
 import { canhBaoNgayChay } from "../src/shared/xac-nhan-xuat-ben";
 import { cauCapNhatDiem, chonThemDiem, dongDeNghiVanPhong, dongXeNhan, khachDangCho, theCuuHo, type KhachChoDong, type LuaChonThemDiem } from "../src/shared/xe-dang-chay-man";
 import { counter } from "./counter";
+import { quyenXoaChuyenXe } from "../src/shared/quyen-xoa";
+import { chuyenDaNghi } from "../src/shared/thung-rac-cau-hinh";
+import { hopXoaCauHinh } from "./xoa-cau-hinh";
 import { cap, dauTrang, dsDong, haiCot, khoi as khoiKhung, thanhNut, thanhViec } from "./khung";
 
 const errorEl = byId("error");
@@ -103,7 +106,7 @@ async function napDeNghi(): Promise<void> {
 }
 async function napCuuHo(): Promise<void> {
   cuuHo = null;
-  if (!coDieuPhoi || duLieu?.chuyen.trangThai !== "ENDED_INTERRUPTED") return;
+  if (!coDieuPhoi || duLieu?.chuyen.trangThai !== "ENDED_INTERRUPTED" || duLieu.daXoa) return; // ADR-0267 bản một: chuyến đã xoá chỉ xem, không khối «Cứu hộ»
   try {
     cuuHo = await api<CuuHoResponse>(`/api/van-chuyen/chuyen/${encodeURIComponent(duLieu.chuyen.id)}/cuu-ho`);
   } catch {
@@ -117,6 +120,9 @@ function ve(): void {
   const ngay = c.ngayChay;
   const k = kieuChuyen(c);
   const keHoach = c.trangThai === "PLANNED";
+  // ADR-0267 bản một: Quản trị hệ thống (data.restore) mở thẳng chuyến ĐÃ XOÁ — máy chủ gắn cờ `daXoa`; màn chỉ xem: dải «đã bị xoá», không thanh việc, không khối chi phí
+  // (mọi lệnh ghi máy chủ trả 410). Khôi phục ở trang «Dữ liệu đã xoá».
+  const daXoa = r.daXoa === true;
   // Lối về Điều phối xe ĐÚNG ngày của chuyến: thanh trên (data-back) dùng cùng địa chỉ; trong trang chỉ hiện khi vùng nội dung từ 560 (điện thoại đã có nút quay lại ở thanh trên).
   const backHref = `/dieu-phoi?ngay=${ngay}`;
   const back = h("a", { id: "ct-back", class: "nut", "data-cap": "loi", "data-chi": "rong", href: backHref }, `‹ Điều phối xe ${ngayNgan(ngay, vnToday(new Date()))}`);
@@ -159,6 +165,18 @@ function ve(): void {
     b.addEventListener("click", () => huy(b));
     return b;
   };
+  // ADR-0267 bản một: «Xoá» chuyến — chỉ dựng khi CHÍNH hàm quyền của máy chủ cho phép (`quyenXoaChuyenXe`) và chuyến đã huỷ hoặc đã kết thúc (`chuyenDaNghi`); máy chủ không
+  // tự huỷ chuyến. Điều kiện «còn vướng» chỉ máy chủ biết — hộp hiện nguyên câu 409 / 410. Xoá xong chuyến rời lịch nên về Điều phối xe đúng ngày.
+  const nutXoa = () => {
+    if (daXoa || !quyenXoaChuyenXe(staff).duoc || !chuyenDaNghi({ status: c.trangThai })) return null;
+    const b = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-chuyen" }, "Xoá") as HTMLButtonElement;
+    b.addEventListener("click", () =>
+      hopXoaCauHinh({ tieuDe: `Xoá chuyến ${c.ma}?`, duong: `/api/van-chuyen/chuyen/${encodeURIComponent(c.id)}/xoa`, baoXong: `Đã xoá chuyến ${c.ma}.`, opener: b, nguoi: staff, sauKhiXoa: () => location.replace(backHref) }));
+    return b;
+  };
+  const daiDaXoa = daXoa
+    ? h("div", { class: "dai", "data-tong": "cat", role: "status", "data-khoi": "thung-rac" }, icon("trash", 18), h("span", { class: "dai-cau" }, "Chuyến này đã bị xoá."))
+    : null;
   // Đầu trang: trạng thái (bị giữ đỏ), nhãn khẩn cấp / cho chạy thiếu giấy, ngày giờ; lối về Điều phối xe bên phải. Mã chuyến là h1 (khung ngoài ẩn khỏi mắt, tên ở thanh trên).
   const head = dauTrang(
     { class: "dp-ct-head" },
@@ -340,11 +358,12 @@ function ve(): void {
   // Thanh việc: việc phụ trước, câu khoá 6 giờ một hàng riêng, «Huỷ chuyến» tách phải (chỉ từ 560). Ở điện thoại việc phụ xếp dọc, «Huỷ chuyến» xuống cuối trang;
   // thanh chỉ còn nút «rong» thì cả thanh chỉ hiện từ 560.
   const kt = nutKetThuc();
-  replaceChildren(viecEl, nutSua, nutChoChay(), nutXuatBen(), nutThuHoi(), kt.ketThuc, nutHuy(true), kt.gianDoan(true), khoa, kt.cau);
+  if (daXoa) replaceChildren(viecEl);
+  else replaceChildren(viecEl, nutSua, nutChoChay(), nutXuatBen(), nutThuHoi(), kt.ketThuc, nutHuy(true), kt.gianDoan(true), nutXoa(), khoa, kt.cau);
   viecEl.hidden = viecEl.childElementCount === 0;
   if ([...viecEl.children].every((e) => e.getAttribute("data-chi") === "rong")) viecEl.dataset.chi = "rong";
   else delete viecEl.dataset.chi;
-  const huyCuoi = nutHuy(false) ?? kt.gianDoan(false);
+  const huyCuoi = daXoa ? null : (nutHuy(false) ?? kt.gianDoan(false));
   replaceChildren(bottomEl, huyCuoi);
   bottomEl.hidden = !huyCuoi;
 
@@ -354,18 +373,19 @@ function ve(): void {
     trangEl,
     h("header", { class: "gop" }, h("h1", { class: "dp-ct-title" }, c.ma)),
     head,
+    daiDaXoa,
     lyDoChoChay,
     baoCao,
     ...dais,
     viecEl,
     haiCot(
-      [tomTat, chay ? theViecVanPhong() : null, chay ? theKhachCho() : null, theCuuHoKhoi(), theDeNghiChuyen(), diem, keHoach ? theKhach() : null, chiPhi.el, nhatKy],
+      [tomTat, chay ? theViecVanPhong() : null, chay ? theKhachCho() : null, theCuuHoKhoi(), theDeNghiChuyen(), diem, keHoach ? theKhach() : null, daXoa ? null : chiPhi.el, nhatKy],
       [dieuKien, tuChoi],
     ),
     bottomEl,
   );
   const khoaCp = `${c.id}:${c.version}:${c.trangThai}`;
-  if (chiPhi.el && khoaCp !== khoaChiPhi) {
+  if (chiPhi.el && !daXoa && khoaCp !== khoaChiPhi) {
     khoaChiPhi = khoaCp;
     void chiPhi.tai(c.id);
   }

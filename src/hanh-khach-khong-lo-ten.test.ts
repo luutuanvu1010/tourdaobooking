@@ -639,6 +639,18 @@ test("khối van-chuyen: đủ tuyến; tên hành khách chỉ ở GET /chuyen/
       [`${R}/tu-choi`]: async () => {
         await goi(`${R}/tu-choi`, "tài xế công ty bấm Từ chối (403)", "POST", `/api/van-chuyen/cuoc-cua-toi/${T.A.chuyen.id}/tu-choi`, DRIVER, { requestId: rid(), lyDo: "TCC_KHAC" }, 403);
       },
+      // ADR-0267 bản một: Xoá rồi Khôi phục chuyến G (đã huỷ ở ca `huy`, xe công ty — không dòng tiền xe nào) — SAU CÙNG để không phá các ca khác; G về lại như cũ.
+      // Phản hồi ĐÚNG { ok: true } (không mảng suất) nên xếp vào KHONG_THE_LO; phép (2) vẫn quét thân.
+      [`${V}/xoa`]: async () => {
+        assert.equal(w.q("SELECT status s FROM vc_trip WHERE id = ?", T.G.chuyen.id)[0].s, "CANCELLED", "chống bài rỗng: G đã huỷ");
+        assert.equal(w.q("SELECT count(*) n FROM vc_trip_cost_line WHERE trip_id = ?", T.G.chuyen.id)[0].n, 0, "G không có dòng tiền xe (còn thì lệnh Xoá trả 409)");
+        const r = await goi(`${V}/xoa`, "Toàn quyền xoá chuyến G", "POST", `/api/van-chuyen/chuyen/${T.G.chuyen.id}/xoa`, SUP, { lyDo: "Chuyến thử" });
+        assert.deepEqual(r, { ok: true });
+      },
+      [`${V}/khoi-phuc`]: async () => {
+        const r = await goi(`${V}/khoi-phuc`, "Toàn quyền khôi phục chuyến G", "POST", `/api/van-chuyen/chuyen/${T.G.chuyen.id}/khoi-phuc`, SUP, { lyDo: "Xoá nhầm, lấy lại" });
+        assert.deepEqual(r, { ok: true });
+      },
     };
 
     // (1) ĐỦ TUYẾN
@@ -664,7 +676,9 @@ test("khối van-chuyen: đủ tuyến; tên hành khách chỉ ở GET /chuyen/
       "POST /api/van-chuyen/chuyen/:id/chi-phi/gia-thoa-thuan", `${R}/hanh-khach`,
       // ADR-0111 (gói A5): lệnh đề nghị chuyển khách trả DTO đề nghị (không bao giờ có mảng `suat`) — phép (2) vẫn quét thân.
       // A4 T7: Từ chối trả { daTuChoi: true } hoặc thân lỗi — không mảng suất.
-      `${R}/de-nghi`, `${V}/cuu-ho`, `${R}/tu-choi`]);
+      `${R}/de-nghi`, `${V}/cuu-ho`, `${R}/tu-choi`,
+      // ADR-0267 bản một: Xoá / Khôi phục chuyến trả ĐÚNG { ok: true } (khoá ở ca của nó) — không mảng suất.
+      `${V}/xoa`, `${V}/khoi-phuc`]);
     const phaiCoCaiDeLo = TUYEN_VC_THAT.filter((k) => /^(POST|PUT) \/api\/van-chuyen\/(chuyen\/:id|cuoc-cua-toi\/:id)(\/|$)/.test(k) && !KHONG_THE_LO.has(k));
     assert.equal(phaiCoCaiDeLo.length, 27, "ADR-0184: + 1 lệnh «cho chạy dù thiếu giấy tờ» (trả chi tiết chuyến, suất có tên) — 6 lệnh kế hoạch (sửa, xếp, rút, dời, cập nhật điểm, cập nhật khách — R-P29) + 8 lệnh tài xế + 8 lệnh văn phòng bấm thay + 2 lệnh xe đang chạy (thêm điểm, báo huỷ — Đợt 5) + 2 lệnh điều chỉnh (điều chỉnh khách, thu hồi xuất bến — ADR-0097)");
     for (const r of phaiCoCaiDeLo) assert.ok(than.some((t) => t.route === r && t.coCaiDeLo), `${r}: không lần gọi nào có suất đã gắn tên — phép "không lộ tên" vô nghĩa ở route này`);

@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0267 bản một (chủ duyệt 11/12/2026: «Duyệt ADR-0267; cho phép xây trên HC-5.19, có ghi lý do»): nút «Xoá» vào «Dữ liệu đã xoá» cho chuyến xe, điểm đến, khu vực địa điểm, nhóm
+    // dịch vụ, đặc điểm dịch vụ. CÓ migration 0237 (chỉ thêm năm bảng dấu, view, trigger). Không thêm ô quyền: ai sửa được loại nào và có «Quyền xoá» mới xoá được loại đó.
+    version: "3.102",
+    date: "2026-12-12",
+    items: [
+      { kind: "moi", text: "Thêm nút «Xoá» cho chuyến xe đã huỷ hoặc đã kết thúc, điểm đến, khu vực địa điểm, nhóm dịch vụ và đặc điểm dịch vụ." },
+      { kind: "moi", text: "Bản ghi đã xoá rời mọi danh sách và ô chọn; đơn và chuyến cũ vẫn hiện tên. Quản trị hệ thống «Khôi phục» được ở trang «Dữ liệu đã xoá»." },
+      { kind: "doi", text: "Muốn xoá chuyến xe thì huỷ chuyến trước; chuyến đã có dòng chi phí xe thì không xoá được." },
+      { kind: "doi", text: "Khôi phục không tự bật lại: điểm đến, nhóm dịch vụ, đặc điểm vẫn tắt, khu vực vẫn ngưng cho tới khi bật lại bằng tay." },
+    ],
+  },
+  {
     // Chủ dự án 11/12/2026: «thêm chỉ dấu i ở phía trên để ghi chú rằng đây là khoản công nợ của đối tác với công ty TNHH Tour Đảo… không cần hiển thị dòng "Đối tác nợ Tour Đảo" ở mỗi dòng».
     // Chỉ giao diện, không migration. Người kiểm độc lập và người chấm giao diện đã xem lần lưu c92381807.
     version: "3.101",

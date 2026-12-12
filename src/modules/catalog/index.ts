@@ -15,7 +15,7 @@ import { CATALOG_CODE_RE as CODE_RE, parseUnit, type EffectiveService } from "..
 import { getSyncState, loadAll, loadOne, saveOverride, type StoredItem } from "./repository";
 import { applyOverride, patchOverride, toEffective } from "./rules";
 import {
-  danhSachNhom, demDichVuGacTatNhom, demDichVuHienThiCuaNhom, diemDenTheoDichVu, doiQuyTacDuaDonStatements, ganNhomStatements, lichSuNhom, maDangKhongDon, maNhomMoi, nhanDiemDen, nhomHienHanhTheoMa, nhomTheoMa, quyTacDuaDonCua, quyTacDuaDonTheoMa,
+  danhSachNhom, danhSachNhomKeCaDaXoa, demDichVuGacTatNhom, demDichVuHienThiCuaNhom, diemDenTheoDichVu, doiQuyTacDuaDonStatements, ganNhomStatements, lichSuNhom, maDangKhongDon, maNhomMoi, nhanDiemDen, nhomHienHanhTheoMa, nhomTheoMa, quyTacDuaDonCua, quyTacDuaDonTheoMa,
   suaNhom, tenNhomCuaCacMa, themNhom, type NhomRow,
 } from "./nhom-repo";
 import { choPhepDuaDon, kiemLoGan, kiemTenNhom, moTaDoiNhom, nhomChoForm } from "./nhom-rules";
@@ -148,7 +148,7 @@ export async function nguonVeTheoMa(db: D1Database, codes: readonly string[]): P
 export async function danhMucChoTraSauDichVu(db: D1Database, tuyChon: { boDaXoa?: boolean } = {}): Promise<DanhMucTraSauDichVu> {
   // ADR-0238 Phần 3 (Task 2; Trọng tâm 3): `boDaXoa` cho danh sách và chọn MỚI (màn Trả sau / Trả lúc check-in theo dịch vụ, «còn được dùng»); cổng `kiemTraSau` của đơn ĐÃ CÓ gọi bản đủ —
   // đơn Trả sau theo dịch vụ đã xác nhận xét lại theo danh mục đủ, dịch vụ bị xoá sau đó không làm đơn mất điều kiện.
-  const [dv, co, nguon, nhomCua, nhoms] = await Promise.all([tuyChon.boDaXoa ? danhMucConSong(db) : getEffectiveServices(db), coVeHienHanh(db), nguonVeHienHanh(db), nhomHienHanhTheoMa(db), danhSachNhom(db)]);
+  const [dv, co, nguon, nhomCua, nhoms] = await Promise.all([tuyChon.boDaXoa ? danhMucConSong(db) : getEffectiveServices(db), coVeHienHanh(db), nguonVeHienHanh(db), nhomHienHanhTheoMa(db), tuyChon.boDaXoa ? danhSachNhom(db) : danhSachNhomKeCaDaXoa(db)]);
   return {
     dichVu: new Map([...dv.values()].map((s) => {
       const nhom = nhomCua.get(s.code) ?? null;
@@ -202,7 +202,7 @@ export async function tenDacDiemTheoMa(db: D1Database, valueCodes: readonly stri
 
 /** Kế hoạch 2026-10-30 T6 (màn Luật bán): tên của MỌI nhóm (kể cả nhóm tắt) theo mã — chỉ để hiện tên nhóm trên danh sách luật bán. Hàm công bố hẹp (chỉ mã + tên). */
 export async function tenCacNhom(db: D1Database): Promise<Map<string, string>> {
-  return new Map((await danhSachNhom(db)).map((g) => [g.code, g.name]));
+  return new Map((await danhSachNhomKeCaDaXoa(db)).map((g) => [g.code, g.name])); // ADR-0267 Đ4: luật / mức cũ giữ tên nhóm đã xoá
 }
 
 /**
@@ -444,8 +444,10 @@ export const catalogModule: AppModule = {
       return json({ group: nhomDto(moi, 0) } satisfies CatalogGroupResponse, 201, { location: "/catalog" });
     }),
 
-    route("PATCH", "/api/catalog/groups/:code", "admin", async ({ env, request, params, staff }) => {
+    route("PATCH", "/api/catalog/groups/:code", "admin", async ({ env, request, params, staff, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
+      const nhomXoa = await chanGhiCauHinhDaXoa("nhom_dich_vu", params.code ?? ""); // ADR-0267 bản một: nhóm đã xoá ⇒ 410 trước mọi đọc thân (trigger 0237 là lưới)
+      if (nhomXoa) return nhomXoa;
       const body = await readJson(request);
       if (!body) return error(400, "invalid_input", "Dữ liệu không hợp lệ.");
       const expected = body.expectedUpdatedAt;
@@ -532,12 +534,14 @@ export const catalogModule: AppModule = {
       // ADR-0238 Phần 3 (ruling 1, việc hoãn a của Task 1): một mã đã xoá trong lô ⇒ 410 TRƯỚC lô — không để trigger 0199 làm đổ cả lô rồi bị bắt thành 409 «có người vừa đổi nhóm».
       const daXoa = await chanGhiCauHinhDaXoa("dich_vu", ...codes);
       if (daXoa) return daXoa;
+      const nhomXoa = await chanGhiCauHinhDaXoa("nhom_dich_vu", groupCode); // ADR-0267 bản một: nhóm đích đã xoá ⇒ 410 (không phải 409 «đang tắt»)
+      if (nhomXoa) return nhomXoa;
       if (groupCode !== null) {
         const dich = await nhomTheoMa(env.DB, groupCode);
         if (!dich) return KHONG_CO_NHOM();
         if (dich.active !== 1) return error(409, "group_inactive", "Nhóm này đang tắt — bật lại nhóm trước khi chuyển dịch vụ vào.");
       }
-      const [items, nhoms] = await Promise.all([loadAll(env.DB), danhSachNhom(env.DB)]);
+      const [items, nhoms] = await Promise.all([loadAll(env.DB), danhSachNhomKeCaDaXoa(env.DB)]); // chỉ đổi mã ra tên cho nhật ký (nhóm cũ có thể đã xoá)
       const coTrongDanhMuc = new Set(items.map((s) => s.code));
       const thieu = codes.filter((c) => !coTrongDanhMuc.has(c));
       if (thieu.length) return error(404, "not_found", `Không tìm thấy dịch vụ: ${thieu.join(", ")}.`);

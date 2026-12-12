@@ -11,7 +11,7 @@ import type { CatalogChinhSachGiaDto, CatalogChinhSachGiaListResponse, CatalogCh
 import {
   cauDuyetChinhSach, cauKetThucChinhSach, cauThemChinhSach, cauThemDongGia, chinhSachChuaKetThuc, chinhSachTheoId, dongGiaCuaCac, giaCuaDong, type ChinhSachRow, type DongGiaRow,
 } from "./chinh-sach-gia-repo";
-import { danhSachNhom, nhomHienHanhTheoMa } from "./nhom-repo";
+import { danhSachNhomKeCaDaXoa, nhomHienHanhTheoMa } from "./nhom-repo";
 import { loadAll } from "./repository";
 import { toEffective } from "./rules";
 import { maDichVuDaXoa } from "./thung-rac-repo";
@@ -34,7 +34,7 @@ const thanhDto = (r: ChinhSachRow, dong: readonly DongGiaRow[], ten: { nhom: Map
   dong: dong.filter((d) => d.policy_id === r.id).map((d) => ({ ma: d.catalog_code, ten: ten.dichVu.get(d.catalog_code) ?? d.catalog_code, gia: giaCuaDong(d) })),
 });
 async function tenTheoMa(db: D1Database): Promise<{ nhom: Map<string, string>; dichVu: Map<string, string> }> {
-  const [items, nhoms] = await Promise.all([loadAll(db), danhSachNhom(db)]);
+  const [items, nhoms] = await Promise.all([loadAll(db), danhSachNhomKeCaDaXoa(db)]); // ADR-0267 Đ4: tên cho dòng cũ, kể cả nhóm đã xoá
   return { dichVu: new Map(items.map((i) => [i.code, i.name])), nhom: new Map(nhoms.map((g) => [g.code, g.name])) };
 }
 /** Nhật ký: tên nhóm, khoảng ngày, số dòng — KHÔNG chép bảng giá (Đ1 mục 5). */
@@ -91,6 +91,8 @@ export const chinhSachGiaRoutes: Route[] = [
     if (!can(staff, "catalog.price_policy.write") || holdsPartner(staff)) return CAM();
     const b = ((await readJson(request)) ?? {}) as Record<string, unknown>;
     if (typeof b.nhom !== "string" || b.nhom === "") return error(400, "invalid_input", "Chọn nhóm dịch vụ.");
+    const nhomXoa = await chanGhiCauHinhDaXoa("nhom_dich_vu", b.nhom); // ADR-0267 bản một: nhóm đã xoá ⇒ 410 TRƯỚC kiểm còn lại (trigger xoa_nhom_ctl_price_policy là lưới)
+    if (nhomXoa) return nhomXoa;
     let ghiChu: string | null = null;
     if (b.ghiChu !== undefined && b.ghiChu !== null) {
       if (typeof b.ghiChu !== "string" || b.ghiChu.trim().length > 200) return error(400, "invalid_input", "Ghi chú tối đa 200 ký tự.");

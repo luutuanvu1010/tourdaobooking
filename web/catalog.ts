@@ -34,6 +34,7 @@ import { icon } from "./icons";
 import { initShell, showError } from "./shell";
 import { coNutXoaDichVu } from "../src/shared/du-lieu-da-xoa-hien-thi";
 import { hopXoaCauHinh } from "./xoa-cau-hinh";
+import { quyenXoaNhomDichVu } from "../src/shared/quyen-xoa";
 import { hopXoaNhieuDichVu } from "./xoa-nhieu-dich-vu";
 import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
 import type { DiemDenDto } from "../src/shared/contracts";
@@ -405,6 +406,15 @@ function nutNhom(label: string, act: string, onclick: () => void, opts: { disabl
   return b;
 }
 
+/** «Xoá» một nhóm (ADR-0267 bản một) — chỉ dựng khi người xem có «Quyền xoá» và sửa được nhóm. Nhóm rời màn sau khi xoá (máy chủ lọc). */
+function nutXoaNhom(g: Nhom, opener: () => HTMLElement | null): HTMLButtonElement {
+  const b = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-act": "xoa-nhom" }, "Xoá") as HTMLButtonElement;
+  b.addEventListener("click", () => hopXoaCauHinh({
+    tieuDe: `Xoá nhóm ${g.name}?`, duong: `/api/catalog/groups/${encodeURIComponent(g.code)}/xoa`, baoXong: `Đã xoá nhóm ${g.name}.`, opener: opener() ?? b, nguoi: staff, sauKhiXoa: load,
+  }));
+  return b;
+}
+
 /**
  * Bảng trượt một ô tên nhóm (khung gốc, đợt D2 — thay ô đổi tên / thêm nhóm nằm ngay trong khối, để nút «Lưu» nền đặc không đứng cạnh nút chính của trang).
  * `gui` trả câu lỗi của máy chủ (400/409) hay `null` khi xong; lỗi thì bảng giữ nguyên chữ đã gõ và hiện câu lỗi.
@@ -509,6 +519,7 @@ function dongNhom(g: Nhom, i: number): HTMLElement {
     g.active
       ? nutNhom("Tắt", "tat", () => void doiNhom(g, { active: false }), { aria: `Tắt nhóm ${g.name}` })
       : nutNhom("Bật", "bat", () => void doiNhom(g, { active: true }), { aria: `Bật nhóm ${g.name}` }),
+    quyenXoaNhomDichVu(staff).duoc && nutXoaNhom(g, () => mo), // ADR-0267 bản một: máy chủ tự tắt nhóm trong lô Xoá; còn vướng ⇒ hộp hiện nguyên câu 409
   ]);
   const nhan = [
     !g.active && h("span", { class: "huy-hieu", "data-tong": "xam" }, icon("ban", 14), "Đã tắt"),
@@ -585,7 +596,7 @@ function renderNhom(): void {
     h("header", { class: "khoi-dau" }, h("h2", { id: "nhom-dv-tieu-de" }, "Nhóm dịch vụ")),
     h("div", { class: "khoi-viec", "data-cho": "dau" }, them),
     locEl, // bộ lọc đứng riêng (.khoi-loc): hẹp ⇒ hàng dưới tiêu đề, rộng ⇒ cùng hàng tiêu đề (public/app.css)
-    h("p", { class: "khoi-mo-ta" }, "Nhóm giúp người lập đơn lọc nhanh dịch vụ. Nhóm không xoá được: không dùng nữa thì chuyển hết dịch vụ sang nhóm khác rồi tắt."),
+    h("p", { class: "khoi-mo-ta" }, "Nhóm giúp người lập đơn lọc nhanh dịch vụ. Muốn xoá nhóm: chuyển hết dịch vụ sang nhóm khác trước."),
     // ADR-0253 bản thiết kế mục 4.5: có từ hai điểm đến thì nhắc số dịch vụ chưa xếp nhóm (đang tính về điểm đến mặc định).
     hai && chuaPhanLoai > 0
       ? h("p", { class: "khoi-mo-ta", "data-nhac": "chua-phan-loai" }, `${chuaPhanLoai} dịch vụ «${CHUA_PHAN_LOAI_TEN}» đang tính vào điểm đến ${dsDD.find((d) => d.macDinh)?.ten ?? ""}. Xếp nhóm để dịch vụ đi đúng điểm đến.`)

@@ -109,6 +109,27 @@ const CHUP_HIEN_HANH = (t) => `NOT EXISTS (SELECT 1 FROM ord_service_terms n WHE
  * [bảng con (alias c), view Thùng rác (alias t), điều kiện nối, cột phân loại]. Điều kiện chép từ WHEN của trigger, NEW. ⇒ c.; bài src/audit-invariants.test.ts dựng lại danh sách từ
  * chính 0199 và so từng chữ (thêm trigger mà quên đây ⇒ đỏ). Thiếu: `catalog_override` (không cột thời điểm tạo — R-CTL-XOA-1 canh).
  */
+// ADR-0267 bản một (migration 0237): năm bảng dấu «đã xoá» và các bảng con CÓ trigger chặn chèn — [bảng con, view dấu, điều kiện nối]. Dùng ở R-VH-XOA-5, R-VH-XOA-7.
+const BANG_DAU_BAN_MOT = [["vc_trip_trash", "trip_id"], ["loc_destination_trash", "destination_code"], ["loc_zone_trash", "zone_code"], ["ctl_group_trash", "group_code"], ["ctl_attribute_trash", "attribute_code"]];
+const CON_BAN_MOT = [
+  ["vc_trip_cost_line", "v_vc_trip_trash", "t.trip_id = c.trip_id"],
+  ["vc_trip_event", "v_vc_trip_trash", "t.trip_id IN (c.trip_id, c.related_trip_id)"],
+  ["vc_trip_allocation", "v_vc_trip_trash", "t.trip_id = c.trip_id"],
+  ["vc_trip_driver", "v_vc_trip_trash", "t.trip_id = c.trip_id"],
+  ["vc_trip_stop", "v_vc_trip_trash", "t.trip_id = c.trip_id"],
+  ["vc_transfer_request", "v_vc_trip_trash", "t.trip_id IN (c.from_trip_id, c.to_trip_id)"],
+  ["vc_trip_departure_waiver", "v_vc_trip_trash", "t.trip_id = c.trip_id"],
+  ["loc_location", "v_loc_destination_trash", "t.destination_code = c.destination_code"],
+  ["ctl_group", "v_loc_destination_trash", "t.destination_code = c.destination_code"],
+  ["ctl_sales_pause", "v_ctl_group_trash", "t.group_code = c.group_code"],
+  ["ctl_seasonal_price", "v_ctl_group_trash", "t.group_code = c.group_code"],
+  ["ctl_price_policy", "v_ctl_group_trash", "t.group_code = c.group_code"],
+  ["ctl_group_ticket_source", "v_ctl_group_trash", "t.group_code = c.group_code"],
+  ["prc_commission_rule", "v_ctl_group_trash", "t.group_code = c.group_code"],
+  ["prc_supply_term", "v_ctl_group_trash", "t.group_code = c.group_code"],
+  ["prc_sales_block", "v_ctl_group_trash", "t.group_code = c.group_code"],
+  ["ctl_attribute_value", "v_ctl_attribute_trash", "t.attribute_code = c.attribute_code"],
+];
 const CON_CAU_HINH_0199 = [
   ["ctl_service_group", "v_ctl_service_trash", "t.catalog_code = c.service_code", null],
   ["ctl_service_transfer_rule", "v_ctl_service_trash", "t.catalog_code = c.service_code", null],
@@ -2547,6 +2568,48 @@ export const CHECKS = [
       WHERE c.closed_at IS NULL AND julianday(c.created_at) > julianday(t.deleted_at)`,
     level: "warn",
     note: "cảnh báo (không chặn phát hành): ADR-0247 Đ7, Bổ sung 1 — mở đơn, đổi sang địa điểm đang dùng nếu dòng là chọn mới; trình chủ dự án, không tự sửa dữ liệu",
+  },
+  // R-VH-XOA-5…8 (ADR-0267 bản một, migration 0237; khuôn R-VH-XOA-1…4): chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch vụ ở «Dữ liệu đã xoá» = dòng mở ở năm bảng
+  // dấu. Lớp chặn: chỉ mục duy nhất một phần `*_open_uq`, trigger «đã nghỉ mới vào được» `*_trash_chua_tat`, trigger khoá bản ghi gốc và chặn chèn dòng con, cổng ghi 410 của máy chủ.
+  // Bốn kiểm là LƯỚI cho dữ liệu sửa tay và cho chỗ ADR-0267 Đ6 nói «dựa vào máy chủ»: đơn và chuyến mới mang điểm đến đã xoá (R-VH-XOA-8, cảnh báo). Vế trạng thái của R-VH-XOA-6 chép
+  // ĐÚNG điều kiện WHEN của năm trigger `*_trash_chua_tat` (NEW. ⇒ x.) — bài src/audit-invariants.test.ts so từng chữ.
+  {
+    code: "R-VH-XOA-5",
+    what: "mỗi chuyến xe, điểm đến, khu vực, nhóm dịch vụ, đặc điểm dịch vụ có tối đa một dòng «đã xoá» đang mở",
+    sql: `SELECT ${BANG_DAU_BAN_MOT.map(([bang, cot]) => `(SELECT count(*) FROM (SELECT t.${cot} FROM ${bang} t WHERE t.restored_at IS NULL GROUP BY t.${cot} HAVING count(*) > 1))`).join("\n      + ")}`,
+    level: "fail",
+    note: "ADR-0267: chỉ mục *_open_uq bị gỡ hoặc SQL gõ tay — khôi phục một lần sẽ để lại dòng mở thứ hai; trình chủ dự án, không tự sửa dữ liệu",
+  },
+  {
+    code: "R-VH-XOA-6",
+    what: "bản ghi ở «Dữ liệu đã xoá» vẫn ở trạng thái nghỉ: chuyến xe đã huỷ hoặc đã kết thúc; điểm đến, nhóm dịch vụ, đặc điểm dịch vụ đã tắt; khu vực đã ngưng",
+    sql: `SELECT (SELECT count(*) FROM v_vc_trip_trash x WHERE NOT EXISTS (SELECT 1 FROM vc_trip c WHERE c.id = x.trip_id AND c.status IN ('CANCELLED', 'ENDED', 'ENDED_INTERRUPTED')))
+      + (SELECT count(*) FROM v_loc_destination_trash x WHERE NOT EXISTS (SELECT 1 FROM loc_destination d WHERE d.code = x.destination_code AND d.active = 0))
+      + (SELECT count(*) FROM v_loc_zone_trash x WHERE NOT EXISTS (SELECT 1 FROM loc_zone z WHERE z.code = x.zone_code AND z.active = 0))
+      + (SELECT count(*) FROM v_ctl_group_trash x WHERE NOT EXISTS (SELECT 1 FROM ctl_group g WHERE g.code = x.group_code AND g.active = 0))
+      + (SELECT count(*) FROM v_ctl_attribute_trash x WHERE NOT EXISTS (SELECT 1 FROM ctl_attribute a WHERE a.code = x.attribute_code AND a.active = 0))`,
+    level: "fail",
+    note: "ADR-0267 Đ3: bản ghi đã xoá bị bật lại / chuyến đã xoá về trạng thái chưa kết thúc (SQL tay, trigger bị gỡ) — khôi phục xong sẽ dùng ngay; trình chủ dự án, không tự sửa dữ liệu",
+  },
+  // R-VH-XOA-7: dòng con (bảng CÓ trigger chặn chèn của migration 0237) TẠO SAU lúc bản ghi nó trỏ tới vào «Dữ liệu đã xoá». Không còn đường hợp lệ nào ⇒ fail. Mốc so bằng julianday
+  // như R-CH-XOA-1. Gán sang bằng câu SỬA (địa điểm, nhóm đổi sang điểm đến đã xoá) không mang giờ tạo mới nên không thấy ở đây — trigger `xoa_dden_sua_*` là lớp chặn.
+  {
+    code: "R-VH-XOA-7",
+    what: "không dòng con nào (chi phí, sự kiện, suất, tài xế, điểm dừng, đề nghị chuyển khách của chuyến; địa điểm, nhóm của điểm đến; giá, ngừng bán, nguồn vé, mức hoa hồng, điều khoản, luật bán của nhóm; giá trị của đặc điểm) tạo sau lúc bản ghi nó trỏ tới bị xoá",
+    sql: `SELECT ${CON_BAN_MOT.map(([bang, view, noi]) => `(SELECT count(*) FROM ${bang} c JOIN ${view} t ON ${noi} WHERE julianday(c.created_at) > julianday(t.deleted_at))`).join("\n      + ")}`,
+    level: "fail",
+    note: "ADR-0267 Đ6: dòng mới trỏ bản ghi đã xoá — lệnh thiếu cổng 410, trigger bị gỡ hoặc SQL gõ tay; trình chủ dự án, không tự sửa dữ liệu (Quản trị hệ thống khôi phục bản ghi rồi xử lý dòng)",
+  },
+  // R-VH-XOA-8 (CẢNH BÁO): đơn và chuyến xe TẠO SAU lúc điểm đến của nó vào «Dữ liệu đã xoá». Bảng `orders` và `vc_trip` KHÔNG có trigger đọc dấu của điểm đến (trigger vc_* không được
+  // đọc view của locations — kế hoạch 2026-12-11 mục D-3, D-4): lệnh lập đơn, tạo chuyến từ chối điểm đến không còn bật là lớp chặn duy nhất. Điểm đến đã xoá luôn đã tắt nên dòng ở đây
+  // là lệnh thiếu cổng hoặc SQL gõ tay — cần người rà.
+  {
+    code: "R-VH-XOA-8",
+    what: "đơn hoặc chuyến xe tạo sau lúc điểm đến của nó bị xoá (chỗ chỉ có lớp máy chủ — cần người rà)",
+    sql: `SELECT (SELECT count(*) FROM orders c JOIN v_loc_destination_trash t ON t.destination_code = c.destination_code WHERE julianday(c.created_at) > julianday(t.deleted_at))
+      + (SELECT count(*) FROM vc_trip c JOIN v_loc_destination_trash t ON t.destination_code = c.destination_code WHERE julianday(c.created_at) > julianday(t.deleted_at))`,
+    level: "warn",
+    note: "cảnh báo (không chặn phát hành): ADR-0267 Đ6 — đơn, chuyến mới mang điểm đến đã xoá; Quản trị hệ thống khôi phục điểm đến hoặc đổi điểm đến của đơn nháp; trình chủ dự án, không tự sửa dữ liệu",
   },
   // R-CTL-1 (ADR-0058, NT-A11; ADR-0242 Đ1.3): dịch vụ ĐANG BÁN (không bị catalog_override.hidden = 1, không ở Thùng rác) mà CHƯA PHÂN LOẠI — không có dòng gán hiện hành
   // (seq lớn nhất của service_code), hoặc dòng hiện hành có group_code NULL, hoặc trỏ tới nhóm đang TẮT (form đơn hiện nó là "Chưa phân loại"). Từ ADR-0242 «đang bán» chỉ do công tắc

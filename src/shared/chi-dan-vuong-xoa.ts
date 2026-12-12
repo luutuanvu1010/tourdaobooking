@@ -114,6 +114,7 @@ export const DICH_VUONG_XOA: Readonly<Record<MaVuongXoa | MaVuongDon, DichVuong>
   nhom_hoa_hong: d("hoaHong"),
   nhom_dieu_khoan: d("nguoiBan"),
   nhom_luat_ban: d("luatBan"),
+  nhom_phi_don: d("phiDon"),
   // Đặc điểm dịch vụ (ADR-0267 bản một)
   ddv_dang_gan: d("dacDiem"),
   ddv_luat_ban: d("luatBan"),

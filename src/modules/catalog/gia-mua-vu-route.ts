@@ -12,7 +12,7 @@ import type { CatalogGiaMuaVuDto, CatalogGiaMuaVuListResponse, CatalogGiaMuaVuRe
 import {
   cauDatTran, cauDuyetQuyTac, cauKetThucQuyTac, cauThemQuyTac, quyTacChuaKetThuc, quyTacCungMa, quyTacTheoId, thanhQuyTac, tranHienHanh, type QuyTacRow,
 } from "./gia-mua-vu-repo";
-import { danhSachNhom } from "./nhom-repo";
+import { danhSachNhomKeCaDaXoa } from "./nhom-repo";
 import { loadAll } from "./repository";
 import { maDichVuDaXoa } from "./thung-rac-repo";
 
@@ -34,7 +34,7 @@ const LOI: Record<LoiQuyTacMuaVu, (tran: number) => string> = {
 };
 
 async function tenTheoMa(db: D1Database): Promise<{ dichVu: Map<string, string>; nhom: Map<string, string> }> {
-  const [items, nhoms] = await Promise.all([loadAll(db), danhSachNhom(db)]);
+  const [items, nhoms] = await Promise.all([loadAll(db), danhSachNhomKeCaDaXoa(db)]); // ADR-0267 Đ4: tên cho dòng cũ, kể cả nhóm đã xoá
   return { dichVu: new Map(items.map((i) => [i.code, i.name])), nhom: new Map(nhoms.map((g) => [g.code, g.name])) };
 }
 const thanhDto = (r: QuyTacRow, ten: { dichVu: Map<string, string>; nhom: Map<string, string> }, toi: string): CatalogGiaMuaVuDto => {
@@ -65,6 +65,8 @@ export const giaMuaVuRoutes: Route[] = [
     // ADR-0238 Phần 3 (ruling 1): dịch vụ ở Thùng rác ⇒ 410 TRƯỚC kiểm còn lại và lô ghi.
     const daXoa = await chanGhiCauHinhDaXoa("dich_vu", b.phamVi === "SERVICE" ? b.ma.trim() : null);
     if (daXoa) return daXoa;
+    const nhomXoa = await chanGhiCauHinhDaXoa("nhom_dich_vu", b.phamVi === "GROUP" ? b.ma.trim() : null); // ADR-0267 bản một: nhóm đã xoá ⇒ 410
+    if (nhomXoa) return nhomXoa;
     let ghiChu: string | null = null;
     if (b.ghiChu !== undefined && b.ghiChu !== null) {
       if (typeof b.ghiChu !== "string" || b.ghiChu.trim().length > 200) return error(400, "invalid_input", "Ghi chú tối đa 200 ký tự.");

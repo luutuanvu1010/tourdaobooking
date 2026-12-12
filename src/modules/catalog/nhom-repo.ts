@@ -42,13 +42,16 @@ const LATEST = `s.seq = (SELECT MAX(m.seq) FROM ctl_service_group m WHERE m.serv
  */
 const CON_SONG = `s.service_code NOT IN (SELECT t.catalog_code FROM v_ctl_service_trash t)`;
 
+const GROUP_COT_DANH_SACH = `SELECT g.code, g.name, g.sort_order, g.active, g.transfer_enabled, g.destination_code, g.is_vehicle_rental, g.created_at, g.updated_at,
+     (SELECT COUNT(*) FROM ctl_service_group s WHERE s.group_code = g.code AND ${LATEST} AND ${CON_SONG}) AS service_count
+   FROM ctl_group g`;
+// ADR-0267 bản một (Đ4): danh sách và MỌI ô chọn nhóm bỏ nhóm đã xoá (có dòng mở ở `v_ctl_group_trash`); nơi đổi mã ra TÊN cho dữ liệu cũ dùng câu «kể cả đã xoá».
 const GROUP_LIST_ALL = defineSql(
   "catalog",
   "group_list_all",
-  `SELECT g.code, g.name, g.sort_order, g.active, g.transfer_enabled, g.destination_code, g.is_vehicle_rental, g.created_at, g.updated_at,
-     (SELECT COUNT(*) FROM ctl_service_group s WHERE s.group_code = g.code AND ${LATEST} AND ${CON_SONG}) AS service_count
-   FROM ctl_group g ORDER BY g.sort_order, g.name`,
+  `${GROUP_COT_DANH_SACH} WHERE NOT EXISTS (SELECT 1 FROM v_ctl_group_trash t WHERE t.group_code = g.code) ORDER BY g.sort_order, g.name`,
 );
+const GROUP_LIST_KE_CA_DA_XOA = defineSql("catalog", "group_list_ke_ca_da_xoa", `${GROUP_COT_DANH_SACH} ORDER BY g.sort_order, g.name`);
 const GROUP_CURRENT_BY_SERVICE = defineSql("catalog", "group_current_by_service", `SELECT s.service_code, s.group_code FROM ctl_service_group s WHERE ${LATEST}`);
 const GROUP_GET = defineSql("catalog", "group_get", `SELECT code, name, sort_order, active, transfer_enabled, destination_code, is_vehicle_rental, created_at, updated_at FROM ctl_group WHERE code = ?1`);
 const GROUP_COUNT_SERVICES_HIEN_THI = defineSql("catalog", "group_count_services_hien_thi", `SELECT COUNT(*) AS n FROM ctl_service_group s WHERE s.group_code = ?1 AND ${LATEST} AND ${CON_SONG}`);
@@ -129,9 +132,13 @@ const TRANSFER_RULE_OPEN = defineSql(
 
 // ---- Đọc ------------------------------------------------------------------------------------------------------------------------------------
 
-/** Mọi nhóm (cả nhóm đã tắt) kèm số dịch vụ hiện hành, xếp `sort_order` rồi tên. */
+/** Mọi nhóm (cả nhóm đã tắt) TRỪ nhóm đã xoá, kèm số dịch vụ hiện hành, xếp `sort_order` rồi tên — cho danh sách và ô chọn. */
 export async function danhSachNhom(db: D1Database): Promise<NhomKemDemRow[]> {
   return (await db.prepare(GROUP_LIST_ALL).all<NhomKemDemRow>()).results;
+}
+/** Như `danhSachNhom` nhưng GỒM nhóm đã xoá — chỉ để đổi mã ra tên cho dữ liệu cũ (lịch sử, luật / quy tắc đã có, nhật ký), không cho ô chọn (ADR-0267 Đ4). */
+export async function danhSachNhomKeCaDaXoa(db: D1Database): Promise<NhomKemDemRow[]> {
+  return (await db.prepare(GROUP_LIST_KE_CA_DA_XOA).all<NhomKemDemRow>()).results;
 }
 
 /** Một nhóm theo mã; KHÔNG có → `null` (tầng trên dựa vào đây để phân biệt 404 với 409, không dựa vào chữ lỗi CSDL). */

@@ -6491,3 +6491,144 @@ test("R-ORD-18w (ADR-0253 Đ2.8): đơn mở có dịch vụ danh mục mà đi�
   db.prepare("UPDATE ctl_group SET destination_code = (SELECT code FROM loc_destination WHERE is_default = 1) WHERE code = 'gPQ'").run();
   assert.equal(violations(db, c), 1, "đơn PQ còn mở lệch sau khi chuyển nhóm; đơn mặc định hết lệch");
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// R-VH-XOA-5…8 (ADR-0267 bản một, migration 0237): chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch vụ ở «Dữ liệu đã xoá». Bốn kiểm là LƯỚI cho dữ liệu sửa tay — dựng
+// thô như R-VH-XOA-1…4: bỏ khoá ngoại, MỌI trigger của các bảng được gieo thẳng và chỉ mục «một dòng mở». Mọi tên / số GIẢ.
+// ---------------------------------------------------------------------------------------------------------------------
+const BANG_DAU_BM = {
+  chuyen_xe: ["vc_trip_trash", "trip_id"],
+  diem_den: ["loc_destination_trash", "destination_code"],
+  khu_vuc: ["loc_zone_trash", "zone_code"],
+  nhom_dich_vu: ["ctl_group_trash", "group_code"],
+  dac_diem: ["ctl_attribute_trash", "attribute_code"],
+} as const;
+type LoaiBm = keyof typeof BANG_DAU_BM;
+function thoBanMot(): DatabaseSync {
+  const db = build();
+  db.exec("PRAGMA foreign_keys = OFF");
+  boTrigger(db, ["vc_trip", "vc_trip_driver", "loc_destination", "loc_zone", "loc_location", "ctl_group", "ctl_attribute", "ctl_attribute_value", "orders", ...Object.values(BANG_DAU_BM).map(([bang]) => bang)]);
+  for (const [bang] of Object.values(BANG_DAU_BM)) db.exec(`DROP INDEX ${bang}_open_uq`);
+  return db;
+}
+let soBm = 0;
+function dauXoaBm(db: DatabaseSync, loai: LoaiBm, ma: string, luc = T2): string {
+  const [bang, cot] = BANG_DAU_BM[loai];
+  const id = `bmx-${++soBm}`;
+  db.prepare(`INSERT INTO ${bang} (id, ${cot}, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 's-admin', NULL, ?, 's-admin', ?, 's-admin')`).run(id, ma, luc, luc, luc);
+  return id;
+}
+const khoiPhucBm = (db: DatabaseSync, loai: LoaiBm, id: string): void => {
+  db.prepare(`UPDATE ${BANG_DAU_BM[loai][0]} SET restored_at = ?, restored_by = 's-admin', restore_reason = 'Lấy lại', updated_at = ? WHERE id = ?`).run(T4, T4, id);
+};
+/** Chuyến chèn thẳng ở trạng thái cho trước (trigger đã gỡ; CHECK của bảng vẫn giữ). `luc` = mốc tạo. */
+function chuyenBm(db: DatabaseSync, id: string, status: "PLANNED" | "CANCELLED", diemDen: string | null = null, luc = T1): void {
+  const tu = Date.UTC(2027, 0, 10, 1, 0, 0) + soBm++ * 6 * 3600e3;
+  db.prepare(`INSERT INTO vc_trip (id, code, vehicle_id, carrier_party_id, service_date, planned_start_ms, planned_end_ms, earliest_start_ms, rest_minutes_snapshot, status, cancel_reason_code, last_cmd_id,
+    destination_code, created_at, updated_at) VALUES (?, ?, 'xe-bm', 'pty-xa', ?, ?, ?, ?, 30, ?, ?, ?, COALESCE(?, (SELECT code FROM loc_destination WHERE is_default = 1)), ?, ?)`)
+    .run(id, `CX-${id}`, new Date(tu + 7 * 3600e3).toISOString().slice(0, 10), tu, tu + 7200e3, tu, status, status === "CANCELLED" ? "HUY_KHAC" : null, "0".repeat(36), diemDen, luc, luc);
+}
+const traCuuBm = (db: DatabaseSync, bang: "loc_zone" | "ctl_attribute", code: string, active: 0 | 1): void => {
+  db.prepare(`INSERT INTO ${bang} (code, name, sort_order, active, created_at, updated_at) VALUES (?, ?, 10, ?, ?, ?)`).run(code, `Tên ${code}`, active, T1, T1);
+};
+const diemDenBm = (db: DatabaseSync, code: string, active: 0 | 1): void => {
+  db.prepare("INSERT INTO loc_destination (code, name, sort_order, active, is_default, created_at, updated_at) VALUES (?, ?, 10, ?, 0, ?, ?)").run(code, `Điểm đến ${code}`, active, T1, T1);
+};
+const nhomBm = (db: DatabaseSync, code: string, active: 0 | 1, diemDen: string | null = null, luc = T1): void => {
+  db.prepare("INSERT INTO ctl_group (code, name, sort_order, active, destination_code, created_at, updated_at) VALUES (?, ?, 900, ?, COALESCE(?, (SELECT code FROM loc_destination WHERE is_default = 1)), ?, ?)")
+    .run(code, `Nhóm ${code}`, active, diemDen, luc, luc);
+};
+
+test("R-VH-XOA-5: hai dòng «đã xoá» cùng mở cho một bản ghi là vi phạm, đếm theo bản ghi, ở cả năm bảng dấu của ADR-0267 bản một; dòng đã khôi phục không tính", () => {
+  const c = one("R-VH-XOA-5");
+  assert.equal(c.level, "fail");
+  const db = thoBanMot();
+  const loai = Object.keys(BANG_DAU_BM) as LoaiBm[];
+  const mo = loai.map((l) => [l, dauXoaBm(db, l, `${l}-1`)] as const);
+  assert.equal(violations(db, c), 0, "mỗi bản ghi một dòng mở: sạch");
+  const cu = dauXoaBm(db, "khu_vuc", "kv-2");
+  khoiPhucBm(db, "khu_vuc", cu);
+  dauXoaBm(db, "khu_vuc", "kv-2");
+  assert.equal(violations(db, c), 0, "dòng cũ đã khôi phục + một dòng mở mới: sạch");
+  for (const l of loai) dauXoaBm(db, l, `${l}-1`);
+  assert.equal(violations(db, c), 5, "mỗi bảng một bản ghi có hai dòng mở");
+  khoiPhucBm(db, "chuyen_xe", mo[0]![1]);
+  assert.equal(violations(db, c), 4, "khôi phục một trong hai dòng mở thì hết vi phạm");
+});
+
+test("R-VH-XOA-6: bản ghi ở «Dữ liệu đã xoá» mà không ở trạng thái nghỉ (chuyến chưa huỷ; điểm đến, khu vực, nhóm, đặc điểm còn bật) là vi phạm, đếm theo bản ghi; bản ghi nghỉ, đã khôi phục không tính", () => {
+  const c = one("R-VH-XOA-6");
+  assert.equal(c.level, "fail");
+  const db = thoBanMot();
+  chuyenBm(db, "bm-cx-huy", "CANCELLED");
+  chuyenBm(db, "bm-cx-cho", "PLANNED");
+  diemDenBm(db, "DD_BMNGHIAA", 0);
+  diemDenBm(db, "DD_BMDUNGAA", 1);
+  traCuuBm(db, "loc_zone", "KV_BM_NGHI", 0);
+  traCuuBm(db, "loc_zone", "KV_BM_DUNG", 1);
+  nhomBm(db, "NHOM_BM_NGHI", 0);
+  nhomBm(db, "NHOM_BM_DUNG", 1);
+  traCuuBm(db, "ctl_attribute", "DAC_BM_NGHI", 0);
+  traCuuBm(db, "ctl_attribute", "DAC_BM_DUNG", 1);
+  for (const [l, ma] of [["chuyen_xe", "bm-cx-huy"], ["diem_den", "DD_BMNGHIAA"], ["khu_vuc", "KV_BM_NGHI"], ["nhom_dich_vu", "NHOM_BM_NGHI"], ["dac_diem", "DAC_BM_NGHI"]] as const) dauXoaBm(db, l, ma);
+  assert.equal(violations(db, c), 0, "năm bản ghi đã nghỉ ở «Dữ liệu đã xoá»: sạch");
+  const dauCho = dauXoaBm(db, "chuyen_xe", "bm-cx-cho");
+  for (const [l, ma] of [["diem_den", "DD_BMDUNGAA"], ["khu_vuc", "KV_BM_DUNG"], ["nhom_dich_vu", "NHOM_BM_DUNG"], ["dac_diem", "DAC_BM_DUNG"]] as const) dauXoaBm(db, l, ma);
+  assert.equal(violations(db, c), 5, "mỗi loại một bản ghi chưa nghỉ");
+  db.prepare("UPDATE ctl_group SET active = 1 WHERE code = 'NHOM_BM_NGHI'").run();
+  assert.equal(violations(db, c), 6, "bật lại nhóm đang ở «Dữ liệu đã xoá» (SQL tay)");
+  khoiPhucBm(db, "chuyen_xe", dauCho);
+  assert.equal(violations(db, c), 5, "chuyến đã khôi phục không tính");
+});
+
+test("R-VH-XOA-6 dùng ĐÚNG điều kiện của năm trigger `*_trash_chua_tat` của migration 0237 (NEW. ⇒ x.) — sửa một bên quên bên kia ⇒ đỏ", () => {
+  const sql = sqlText(FILES.find((f) => f.endsWith("_thung_rac_ban_mot.sql"))!);
+  const kiem = gonCau(one("R-VH-XOA-6").sql);
+  for (const ten of ["vc_trip_trash_chua_tat", "xoa_dden_trash_chua_tat", "xoa_kv_trash_chua_tat", "xoa_nhom_trash_chua_tat", "xoa_ddv_trash_chua_tat"]) {
+    const m = new RegExp(`CREATE TRIGGER ${ten} BEFORE INSERT ON \\w+\\s+WHEN NEW\\.restored_at IS NULL AND (NOT EXISTS [^;]+?)\\s+BEGIN SELECT RAISE\\(ABORT, 'chua_tat:`).exec(sql);
+    assert.ok(m, `không thấy trigger ${ten} ở 0237 — đổi dạng thì sửa bài này`);
+    assert.ok(kiem.includes(gonCau(m[1]!.replaceAll("NEW.", "x."))), `R-VH-XOA-6 lệch trigger ${ten}`);
+  }
+});
+
+test("R-VH-XOA-7: dòng con tạo SAU lúc bản ghi nó trỏ tới bị xoá là vi phạm, đếm theo dòng; dòng tạo trước, bản ghi đã khôi phục không tính; câu phủ MỌI bảng có trigger chặn chèn của 0237", () => {
+  const c = one("R-VH-XOA-7");
+  assert.equal(c.level, "fail");
+  // Mọi bảng mang trigger BEFORE INSERT «không gắn dòng con» của 0237 phải có mặt trong câu soát (chống quên khi thêm trigger).
+  const sql = sqlText(FILES.find((f) => f.endsWith("_thung_rac_ban_mot.sql"))!);
+  const bangCoTrigger = [...sql.matchAll(/CREATE TRIGGER \w+ BEFORE INSERT ON (\w+)\s+WHEN EXISTS/g)].map((m) => m[1]!);
+  assert.equal(bangCoTrigger.length, 17, "số trigger chặn chèn dòng con của 0237");
+  for (const b of bangCoTrigger) assert.match(c.sql, new RegExp(`FROM ${b} c JOIN`), `R-VH-XOA-7 thiếu bảng ${b}`);
+  const db = thoBanMot();
+  diemDenBm(db, "DD_BMXOAAAA", 0);
+  traCuuBm(db, "ctl_attribute", "DAC_BM_XOA", 0);
+  chuyenBm(db, "bm-cx-xoa", "CANCELLED");
+  const dauDd = dauXoaBm(db, "diem_den", "DD_BMXOAAAA");
+  dauXoaBm(db, "dac_diem", "DAC_BM_XOA");
+  dauXoaBm(db, "chuyen_xe", "bm-cx-xoa");
+  nhomBm(db, "NHOM_BM_TRUOC", 1, "DD_BMXOAAAA", T1);
+  db.prepare("INSERT INTO ctl_attribute_value (code, attribute_code, name, sort_order, active, created_at, updated_at) VALUES ('GT_BM_TRUOC', 'DAC_BM_XOA', 'Trước', 10, 0, ?, ?)").run(T1, T1);
+  assert.equal(violations(db, c), 0, "dòng con tạo TRƯỚC lúc xoá: sạch");
+  nhomBm(db, "NHOM_BM_SAU", 1, "DD_BMXOAAAA", T3);
+  db.prepare("INSERT INTO ctl_attribute_value (code, attribute_code, name, sort_order, active, created_at, updated_at) VALUES ('GT_BM_SAU', 'DAC_BM_XOA', 'Sau', 10, 0, ?, ?)").run(T3, T3);
+  db.prepare("INSERT INTO vc_trip_driver (id, trip_id, driver_party_id, valid_from_at, created_at, updated_at) VALUES ('bm-tx-sau', 'bm-cx-xoa', 'pty-xa', ?, ?, ?)").run(T3, T3, T3);
+  assert.equal(violations(db, c), 3, "nhóm của điểm đến, giá trị của đặc điểm, tài xế của chuyến — tạo sau lúc xoá");
+  khoiPhucBm(db, "diem_den", dauDd);
+  assert.equal(violations(db, c), 2, "điểm đến đã khôi phục thì nhóm mới của nó không còn là vi phạm");
+});
+
+test("R-VH-XOA-8 (CẢNH BÁO): đơn và chuyến xe tạo SAU lúc điểm đến của nó bị xoá thì báo, đếm theo dòng; tạo trước không tính", () => {
+  const c = one("R-VH-XOA-8");
+  assert.equal(c.level, "warn");
+  const db = thoBanMot();
+  diemDenBm(db, "DD_BMCANHAA", 0);
+  dauXoaBm(db, "diem_den", "DD_BMCANHAA");
+  const don = (id: string, luc: string) => db.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, destination_code, created_at, updated_at)
+    VALUES (?, ?, 's-admin', 'draft', 'Khách Giả', '0900000009', 'DD_BMCANHAA', ?, ?)`).run(id, `TD-${id}`, luc, luc);
+  don("bm-don-truoc", T1);
+  chuyenBm(db, "bm-cx-truoc", "CANCELLED", "DD_BMCANHAA", T1);
+  assert.equal(violations(db, c), 0, "đơn, chuyến tạo trước lúc xoá: sạch (lịch sử giữ tên)");
+  don("bm-don-sau", T3);
+  chuyenBm(db, "bm-cx-sau", "PLANNED", "DD_BMCANHAA", T3);
+  assert.equal(violations(db, c), 2);
+});

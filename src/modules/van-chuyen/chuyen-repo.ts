@@ -56,8 +56,14 @@ const COT_CHUYEN = `t.id, t.code, t.vehicle_id, t.carrier_party_id, t.service_da
   EXISTS (SELECT 1 FROM vc_trip_cost_line l WHERE l.trip_id = t.id AND l.kind IN ('SNAPSHOT', 'AGREED')
     AND NOT EXISTS (SELECT 1 FROM vc_trip_cost_line r WHERE r.reverses_id = l.id)) AS co_nguon_gia, t.commitment_override_reason_code, t.commitment_override_key, t.destination_code`;
 const TRIP_BY_ID = defineSql("van-chuyen", "trip_by_id", `SELECT ${COT_CHUYEN} FROM vc_trip t WHERE t.id = ?1`);
-/** Chuyến của MỘT ngày chạy (lịch chung ngày D). */
-const TRIPS_BY_DATE = defineSql("van-chuyen", "trips_by_date", `SELECT ${COT_CHUYEN} FROM vc_trip t WHERE t.service_date = ?1 ORDER BY t.planned_start_ms, t.code`);
+/** Chuyến của MỘT ngày chạy (lịch chung ngày D). ADR-0267 bản một: bỏ chuyến đang ở dữ liệu đã xoá (danh sách — lịch, xe nhận, đếm «cho chạy thiếu giấy»). */
+const TRIPS_BY_DATE = defineSql(
+  "van-chuyen",
+  "trips_by_date",
+  `SELECT ${COT_CHUYEN} FROM vc_trip t WHERE t.service_date = ?1
+     AND NOT EXISTS (SELECT 1 FROM vc_trip_trash x WHERE x.trip_id = t.id AND x.restored_at IS NULL)
+   ORDER BY t.planned_start_ms, t.code`,
+);
 /**
  * Chuyến chạm khung [?1, ?2) (ms) — cho trùng giờ (LC-03), khoảng nghỉ (CH-02), xe / tài xế đang chạy chuyến khác: mọi chuyến chưa huỷ có khoảng hiệu lực giao
  * khung, cộng mọi chuyến ĐANG CHẠY. Nơi gọi mở rộng khung ±1 ngày quanh chuyến đang xét.
@@ -1009,13 +1015,14 @@ export const MANIFEST_CHUYEN_KHACH = defineSql(
    SELECT ?1, ?2, NULL, ?3, ?4, ?5, 1, ?6, ?7, ?6, ?7 WHERE EXISTS (SELECT 1 FROM vc_trip WHERE id = ?2 AND last_cmd_id = ?8)`,
 );
 
-/** "Cuốc của tôi" (route 19): chuyến tài xế ?1 đang có dòng lái MỞ, ngày chạy trong [?2, ?3] hoặc đang chạy. */
+/** "Cuốc của tôi" (route 19): chuyến tài xế ?1 đang có dòng lái MỞ, ngày chạy trong [?2, ?3] hoặc đang chạy. ADR-0267 bản một: bỏ chuyến ở dữ liệu đã xoá. */
 const TRIPS_CUA_TAI_XE = defineSql(
   "van-chuyen",
   "trips_cua_tai_xe",
   `SELECT ${COT_CHUYEN} FROM vc_trip t
    WHERE EXISTS (SELECT 1 FROM vc_trip_driver d WHERE d.trip_id = t.id AND d.valid_to_at IS NULL AND d.driver_party_id = ?1)
      AND (t.status = 'RUNNING' OR t.service_date BETWEEN ?2 AND ?3)
+     AND NOT EXISTS (SELECT 1 FROM vc_trip_trash x WHERE x.trip_id = t.id AND x.restored_at IS NULL)
    ORDER BY t.planned_start_ms, t.code`,
 );
 export async function tripsCuaTaiXe(db: D1Database, partyId: string, tu: string, den: string): Promise<TripRow[]> {
@@ -1154,6 +1161,7 @@ const XE_CUA_DON = defineSql(
    LEFT JOIN vc_trip_driver d ON d.trip_id = t.id AND d.valid_to_at IS NULL
    LEFT JOIN v_pty_party_label l ON l.id = d.driver_party_id
    WHERE k.order_id = ?1 AND k.is_open = 1
+     AND NOT EXISTS (SELECT 1 FROM vc_trip_trash x WHERE x.trip_id = t.id AND x.restored_at IS NULL)
    GROUP BY a.leg_id, t.id
    ORDER BY a.leg_id, t.planned_start_ms, t.code`,
 );
@@ -1266,7 +1274,14 @@ const DE_NGHI_CUA_CHUYEN = defineSql(
   `SELECT ${COT_DE_NGHI} FROM ${TU_DE_NGHI}
    WHERE r.from_trip_id IN (SELECT value FROM json_each(?1)) OR r.to_trip_id IN (SELECT value FROM json_each(?1)) ORDER BY r.proposed_at DESC, r.id`,
 );
-const DE_NGHI_THEO_NGAY = defineSql("van-chuyen", "de_nghi_theo_ngay", `SELECT ${COT_DE_NGHI} FROM ${TU_DE_NGHI} WHERE t.service_date = ?1 ORDER BY r.proposed_at DESC, r.id`);
+// ADR-0267 bản một: bỏ đề nghị có chuyến đi HOẶC chuyến đến đang ở dữ liệu đã xoá (danh sách của văn phòng).
+const DE_NGHI_THEO_NGAY = defineSql(
+  "van-chuyen",
+  "de_nghi_theo_ngay",
+  `SELECT ${COT_DE_NGHI} FROM ${TU_DE_NGHI} WHERE t.service_date = ?1
+     AND NOT EXISTS (SELECT 1 FROM vc_trip_trash x WHERE x.trip_id IN (r.from_trip_id, r.to_trip_id) AND x.restored_at IS NULL)
+   ORDER BY r.proposed_at DESC, r.id`,
+);
 export interface KiemRow {
   transfer_id: string; cmd_id: string; rule_code: string; rule_tier: "LOI" | "CAU_HINH"; ket_qua: "DAT" | "KHONG_DAT" | "CANH_BAO"; gia_tri: number | null;
   gioi_han: number | null; checked_at: string; label: string; sort_order: number;

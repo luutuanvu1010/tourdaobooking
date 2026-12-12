@@ -168,3 +168,14 @@ export async function demPhiDonTheoCap(db: D1Database, ma: string, homNay: strin
   return { ct_dieu_kien_phi: (await db.prepare(VUONG_XOA_CAP).bind(ma, homNay).first<{ ct_dieu_kien_phi: number }>())?.ct_dieu_kien_phi ?? 0 };
 }
 export const cauGacPhiDonTheoCap = (db: D1Database, ma: string, homNay: string): D1PreparedStatement => db.prepare(GAC_XOA_CAP).bind(ma, homNay);
+
+// ---- Điều kiện chặn XOÁ NHÓM DỊCH VỤ (ADR-0267 bản một) — CÙNG vế với `DEM_PHI_DON_THEO_DICH_VU` (mức chưa hết hạn), điều kiện khoá SERVICE_GROUP. ?1 = mã nhóm, ?2 = hôm nay.
+// Bảng điều kiện giữ mã nhóm dạng chữ, không khoá ngoại và không trigger: câu đếm này cùng cổng 410 của `POST /api/pricing/phi-don` là lớp chặn (chỉ có lớp máy chủ).
+export const DEM_PHI_DON_THEO_NHOM = `(SELECT count(*) FROM prc_transfer_fee_rule r WHERE (r.valid_to_date IS NULL OR r.valid_to_date >= ?2)
+     AND EXISTS (SELECT 1 FROM prc_transfer_fee_condition c WHERE c.rule_id = r.id AND c.key_code = 'SERVICE_GROUP' AND c.value = ?1))`;
+const VUONG_XOA_NHOM = defineSql("pricing", "transfer_fee_xoa_nhom_vuong", cauDemVuongMau([["nhom_phi_don", DEM_PHI_DON_THEO_NHOM]]));
+const GAC_XOA_NHOM = defineSql("pricing", "transfer_fee_xoa_nhom_gac", gacTuDem("nhom_phi_don", DEM_PHI_DON_THEO_NHOM));
+export async function demPhiDonTheoNhom(db: D1Database, ma: string, homNay: string): Promise<{ nhom_phi_don: number }> {
+  return { nhom_phi_don: (await db.prepare(VUONG_XOA_NHOM).bind(ma, homNay).first<{ nhom_phi_don: number }>())?.nhom_phi_don ?? 0 };
+}
+export const cauGacPhiDonTheoNhom = (db: D1Database, ma: string, homNay: string): D1PreparedStatement => db.prepare(GAC_XOA_NHOM).bind(ma, homNay);

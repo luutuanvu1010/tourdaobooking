@@ -193,6 +193,18 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/locations/thung-rac", access: "office" },
   { method: "POST", path: "/api/locations/:id/xoa", access: "office" },
   { method: "POST", path: "/api/locations/:id/khoi-phuc", access: "office" },
+  // ADR-0267 bản một (12/12/2026): Xoá / Khôi phục chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch vụ — cổng office; thân hỏi data.restore (khôi phục) / data.trash rồi
+  // quyenXoaChuyenXe, quyenXoaDiemDen, quyenXoaKhuVuc, quyenXoaNhomDichVu, quyenXoaDacDiem (xoá). Năm khối mới của trang «Dữ liệu đã xoá» đi chung ba route đọc đã có.
+  { method: "POST", path: "/api/van-chuyen/chuyen/:id/xoa", access: "office" },
+  { method: "POST", path: "/api/van-chuyen/chuyen/:id/khoi-phuc", access: "office" },
+  { method: "POST", path: "/api/diem-den/:ma/xoa", access: "office" },
+  { method: "POST", path: "/api/diem-den/:ma/khoi-phuc", access: "office" },
+  { method: "POST", path: "/api/location-zones/:code/xoa", access: "office" },
+  { method: "POST", path: "/api/location-zones/:code/khoi-phuc", access: "office" },
+  { method: "POST", path: "/api/catalog/groups/:code/xoa", access: "office" },
+  { method: "POST", path: "/api/catalog/groups/:code/khoi-phuc", access: "office" },
+  { method: "POST", path: "/api/catalog/dac-diem/:code/xoa", access: "office" },
+  { method: "POST", path: "/api/catalog/dac-diem/:code/khoi-phuc", access: "office" },
   { method: "GET", path: "/api/catalog/admin", access: "admin" },
   // ADR-0152 Đ3 (T7): đọc / gắn cho một dịch vụ cổng office (catalog.attribute.assign hoặc admin.manage, không Đối tác); định nghĩa và gắn theo nhóm cổng admin.
   { method: "GET", path: "/api/catalog/co-ve", access: "office" }, // ADR-0174 Đ4; thân hỏi catalog.ticket_flag.write
@@ -1046,6 +1058,8 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // Gộp bản chính 3.93 (ADR-0262, 660) với 3.94 (Đăng xuất + ADR-0264, +5): 665.
   // ADR-0263 (gộp bản chính 11/12): + POST /api/auth/quen-pin/{gui-ma, dat-pin} (public; module accounts; «Quên mã PIN») = 667.
   // ADR-0266 (11/12): + GET, POST /api/catalog/chinh-sach-gia, POST …/:id/duyet, …/:id/ket-thuc (office; thân hỏi catalog.price_policy.*) = 671.
-  assert.equal(actual.length, 671, "số route thực tế lệch 671 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 671,"SNAPSHOT phải có đúng 671 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0267 bản một (12/12): + 10 route cổng office — POST /api/van-chuyen/chuyen/:id/{xoa, khoi-phuc}, POST /api/diem-den/:ma/{xoa, khoi-phuc}, POST /api/location-zones/:code/{xoa, khoi-phuc},
+  // POST /api/catalog/groups/:code/{xoa, khoi-phuc}, POST /api/catalog/dac-diem/:code/{xoa, khoi-phuc} = 681.
+  assert.equal(actual.length, 681, "số route thực tế lệch 681 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 681,"SNAPSHOT phải có đúng 681 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

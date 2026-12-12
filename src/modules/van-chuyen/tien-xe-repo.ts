@@ -209,7 +209,7 @@ export interface BangKeTripRow {
   id: string; code: string; service_date: string; status: "PLANNED" | "RUNNING" | "ENDED" | "ENDED_INTERRUPTED" | "CANCELLED"; rented: 0 | 1; route_code: string | null;
   carrier_party_id: string; plate_number: string; carrier_name: string | null;
 }
-/** Chuyến có ngày chạy trong [?1, ?2], (?3 trống hoặc đúng nhà xe), là xe thuê HOẶC đã có dòng chi phí (chuyến đổi sang xe công ty còn dòng đã đảo). */
+/** Chuyến có ngày chạy trong [?1, ?2], (?3 trống hoặc đúng nhà xe), là xe thuê HOẶC đã có dòng chi phí (chuyến đổi sang xe công ty còn dòng đã đảo). ADR-0267 bản một: bỏ chuyến ở dữ liệu đã xoá (cả hai câu bảng kê). */
 const BANG_KE_TRIPS = defineSql(
   "van-chuyen",
   "vc_bang_ke_trips",
@@ -217,6 +217,7 @@ const BANG_KE_TRIPS = defineSql(
    FROM vc_trip t JOIN vc_vehicle v ON v.id = t.vehicle_id LEFT JOIN v_pty_party_label l ON l.id = t.carrier_party_id
    WHERE t.service_date >= ?1 AND t.service_date <= ?2 AND (?3 IS NULL OR t.carrier_party_id = ?3)
      AND (t.rented = 1 OR EXISTS (SELECT 1 FROM vc_trip_cost_line c WHERE c.trip_id = t.id))
+     AND NOT EXISTS (SELECT 1 FROM vc_trip_trash x WHERE x.trip_id = t.id AND x.restored_at IS NULL)
    ORDER BY l.display_name, t.carrier_party_id, t.service_date, t.planned_start_ms, t.code`,
 );
 /** Mọi dòng chi phí của các chuyến có ngày chạy trong [?1, ?2] (một truy vấn, không N+1) — thứ tự ghi. */
@@ -226,7 +227,9 @@ const BANG_KE_LINES = defineSql(
   `SELECT c.id, c.trip_id, c.carrier_party_id, c.kind, c.amount, c.rate_id, c.route_code_snapshot, c.vehicle_size_code_snapshot, c.reason_code, c.note, c.reverses_id,
           c.occurred_date, c.cmd_id, c.created_at, c.created_by
    FROM vc_trip_cost_line c JOIN vc_trip t ON t.id = c.trip_id
-   WHERE t.service_date >= ?1 AND t.service_date <= ?2 ORDER BY c.created_at, c.rowid`,
+   WHERE t.service_date >= ?1 AND t.service_date <= ?2
+     AND NOT EXISTS (SELECT 1 FROM vc_trip_trash x WHERE x.trip_id = t.id AND x.restored_at IS NULL)
+   ORDER BY c.created_at, c.rowid`,
 );
 export const bangKeTrips = async (db: D1Database, tu: string, den: string, nhaXe: string | null): Promise<BangKeTripRow[]> =>
   (await db.prepare(BANG_KE_TRIPS).bind(tu, den, nhaXe).all<BangKeTripRow>()).results;

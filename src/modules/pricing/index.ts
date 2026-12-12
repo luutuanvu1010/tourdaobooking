@@ -91,11 +91,13 @@ export const cauGacDichVuPricing = (db: D1Database, ma: string, homNay: string, 
 // ADR-0267 bản một: phần của pricing trong Xoá NHÓM DỊCH VỤ (mức hoa hồng, điều khoản nhà cung cấp, luật bán theo nhóm) và Xoá ĐẶC ĐIỂM DỊCH VỤ (luật bán theo đặc điểm).
 import { cauGacThoaThuanTheoNhom, demThoaThuanTheoNhom } from "./repository";
 import { cauGacLuatBanTheoDacDiem, cauGacLuatBanTheoNhom, demLuatBanTheoDacDiem, demLuatBanTheoNhom } from "./luat-ban-repo";
-export async function demVuongNhomPricing(db: D1Database, ma: string, homNay: string): Promise<Record<"nhom_hoa_hong" | "nhom_dieu_khoan" | "nhom_luat_ban", number>> {
-  const [thoaThuan, luat] = await Promise.all([demThoaThuanTheoNhom(db, ma, homNay), demLuatBanTheoNhom(db, ma, homNay)]);
-  return { ...thoaThuan, ...luat };
+import { cauGacPhiDonTheoNhom, demPhiDonTheoNhom } from "./phi-don-repo.ts";
+export async function demVuongNhomPricing(db: D1Database, ma: string, homNay: string): Promise<Record<"nhom_hoa_hong" | "nhom_dieu_khoan" | "nhom_luat_ban" | "nhom_phi_don", number>> {
+  const [thoaThuan, luat, phi] = await Promise.all([demThoaThuanTheoNhom(db, ma, homNay), demLuatBanTheoNhom(db, ma, homNay), demPhiDonTheoNhom(db, ma, homNay)]);
+  return { ...thoaThuan, ...luat, ...phi };
 }
-export const cauGacNhomPricing = (db: D1Database, ma: string, homNay: string): D1PreparedStatement[] => [...cauGacThoaThuanTheoNhom(db, ma, homNay), cauGacLuatBanTheoNhom(db, ma, homNay)];
+export const cauGacNhomPricing = (db: D1Database, ma: string, homNay: string): D1PreparedStatement[] =>
+  [...cauGacThoaThuanTheoNhom(db, ma, homNay), cauGacLuatBanTheoNhom(db, ma, homNay), cauGacPhiDonTheoNhom(db, ma, homNay)];
 export const demVuongDacDiemPricing = (db: D1Database, ma: string, homNay: string): Promise<Record<"ddv_luat_ban", number>> => demLuatBanTheoDacDiem(db, ma, homNay);
 export const cauGacDacDiemPricing = (db: D1Database, ma: string, homNay: string): D1PreparedStatement[] => [cauGacLuatBanTheoDacDiem(db, ma, homNay)];
 import { mucGiamPhiDonTheoNgay as mucGiamTheoNgay } from "./giam-phi-don-repo";

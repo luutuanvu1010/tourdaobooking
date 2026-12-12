@@ -35,6 +35,8 @@ const DONG_DONG = "đóng / kết thúc / gỡ một dòng theo mã dòng (rút 
 // cũ nhận xe, giấy tờ, địa điểm phải qua cổng — danh sách route cần gắn `chanGhiCauHinhDaXoa("<loại mới>", …)` nằm ở mục «Tên đã chốt» của kế hoạch 2026-12-08; gói nào gắn cổng thì chuyển
 // dòng của route đó từ KHONG_CHAM_CAU_HINH sang DA_GAN_CONG_CAU_HINH (loại mới đã có ở LOAI_CONG_CAU_HINH).
 const XOA_VAN_HANH = "chính lệnh Xoá / Khôi phục xe, giấy tờ xe, giấy tờ của hồ sơ, địa điểm (ADR-0247): theo mã của chính bản ghi, thân chỉ có lý do — không nhận, không chọn dịch vụ / vai trò / cấp / mức; lô chỉ ghi bước «về nghỉ» của bản ghi đó, bảng dấu của loại đó và nhật ký (bản ghi đã xoá ⇒ 409 da_xoa hoặc đóng dòng dấu), không thêm dòng nào trỏ một bản ghi đã xoá khác (giấy tờ của xe / hồ sơ đã xoá bị trigger 0203 và cổng chặn)";
+// ADR-0267 bản một (2026-12-12). Mười lệnh Xoá / Khôi phục của năm loại mới xếp «không chạm» theo đúng khuôn XOA_VAN_HANH (trần «miễn» chỉ co lại).
+const XOA_BAN_MOT = "chính lệnh Xoá / Khôi phục chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch vụ (ADR-0267 bản một): theo mã của chính bản ghi, thân chỉ có lý do — không nhận, không chọn bản ghi nào khác; lô chỉ ghi bước «về nghỉ» của bản ghi đó (chuyến xe: không sửa gì), bảng dấu và nhật ký; bản ghi đã ở dữ liệu đã xoá ⇒ 409 da_xoa của chính lệnh";
 const CHI_DOC_TINH_THU = "route POST chỉ ĐỌC (ADR-0243 Đ1: tính thử hoa hồng) — không ghi dòng nào (bài tĩnh «hàng rào: thân route tính thử…» và ca (g) đếm dòng mọi bảng ở src/modules/orders/tinh-thu-route.test.ts) nên không thể ghi dòng trỏ cấu hình đã xoá; mã dịch vụ ở thân bị chặn HAI lớp như lệnh lập đơn: validationContext (danhMucConSong) bỏ dịch vụ đã xoá khỏi danh mục, và validateService từ chối dịch vụ đang ẩn bằng đúng câu của mã không có (dịch vụ đã xoá luôn đã ngừng bán) — bỏ một lớp thì lớp kia vẫn chặn, bài chạy thật không bắt được việc bỏ một lớp";
 
 // ---- Lý do «miễn» ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -64,10 +66,31 @@ export const LENH_XOA_VAN_HANH = [
   "POST /api/van-chuyen/xe/:id/xoa",
 ];
 
+/**
+ * ADR-0267 bản một (kế hoạch 2026-12-11 Task 1; khuôn MANG_MA_VAN_HANH — luật RIÊNG, chỉ siết): đường dẫn mang mã chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch
+ * vụ (và giá trị của đặc điểm — cổng theo đặc điểm cha). Route ghi có đường dẫn khớp KHÔNG được ở «không chạm», trừ đúng mười lệnh Xoá / Khôi phục ở LENH_XOA_BAN_MOT. GIỚI HẠN: route
+ * nhận mã trong THÂN (tạo chuyến với điểm đến; gán dịch vụ vào nhóm; mức hoa hồng, luật bán theo nhóm / đặc điểm; đề nghị chuyển khách theo mã đề nghị) máy không thấy — dựa vào người
+ * soát và trigger của migration 0237.
+ */
+export const MANG_MA_BAN_MOT = /^\/api\/van-chuyen\/(?:chuyen|cuoc-cua-toi)\/:id(?:\/|$)|^\/api\/diem-den\/:ma(?:\/|$)|^\/api\/location-zones\/:code(?:\/|$)|^\/api\/catalog\/groups\/:code(?:\/|$)|^\/api\/catalog\/dac-diem\/(?:gia-tri\/)?:code(?:\/|$)/;
+/** Đúng mười lệnh Xoá / Khôi phục của năm loại ADR-0267 bản một — CHỈ CO LẠI. */
+export const LENH_XOA_BAN_MOT = [
+  "POST /api/catalog/dac-diem/:code/khoi-phuc",
+  "POST /api/catalog/dac-diem/:code/xoa",
+  "POST /api/catalog/groups/:code/khoi-phuc",
+  "POST /api/catalog/groups/:code/xoa",
+  "POST /api/diem-den/:ma/khoi-phuc",
+  "POST /api/diem-den/:ma/xoa",
+  "POST /api/location-zones/:code/khoi-phuc",
+  "POST /api/location-zones/:code/xoa",
+  "POST /api/van-chuyen/chuyen/:id/khoi-phuc",
+  "POST /api/van-chuyen/chuyen/:id/xoa",
+];
+
 /** Đường dẫn mang mã cấu hình (khuôn MANG_MA_HO_SO): không được ở «không chạm». */
 export const MANG_MA_CAU_HINH = /^\/api\/catalog\/:code(?:\/|$)|^\/api\/pricing\/(?:loai-doi-tac|muc-ta)\/:code\b|^\/api\/pricing\/hoa-hong\/:id\b|^\/api\/tra-sau\/goi-y\/:cap\b/;
 // ADR-0247 (gói NỀN): năm loại mới dùng CHUNG cổng `ctx.chanGhiCauHinhDaXoa` — khai ở đây để route gắn cổng theo loại mới không bị bài báo «loại lạ».
-export const LOAI_CONG_CAU_HINH = ["dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_nguoi", "giay_to_to_chuc", "dia_diem"];
+export const LOAI_CONG_CAU_HINH = ["dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_nguoi", "giay_to_to_chuc", "dia_diem", "chuyen_xe", "diem_den", "khu_vuc", "nhom_dich_vu", "dac_diem"];
 /** Trần nhóm miễn — chỉ được GIẢM; số mục PHẢI BẰNG trần. Thêm mục miễn = nới hàng rào, trình người điều phối. */
 export const TRAN_MIEN_CAU_HINH = 25; // 25 lúc lập (Task 4, 2026-12-05)
 /** Trần nhóm tạm «chưa gắn cổng» — 0 lúc lập và luôn 0. */
@@ -87,13 +110,13 @@ export const DA_GAN_CONG_CAU_HINH = {
   "PATCH /api/pricing/muc-ta/:code": ["cap"],
   "POST /api/cai-dat/xac-nhan-don": ["dich_vu"],
   "POST /api/catalog/:code/ack": ["dich_vu"],
-  "POST /api/catalog/co-ve": ["dich_vu"],
-  "POST /api/catalog/gia-mua-vu": ["dich_vu"],
+  "POST /api/catalog/co-ve": ["dich_vu","nhom_dich_vu"],
+  "POST /api/catalog/gia-mua-vu": ["dich_vu","nhom_dich_vu"],
   "POST /api/catalog/gia-mua-vu/:id/duyet": ["dich_vu"],
-  "POST /api/catalog/chinh-sach-gia": ["dich_vu"], // ADR-0266: mã dịch vụ trong các dòng giá ⇒ 410 trước lô (trigger xoa_dv_ctl_price_policy_line là lưới)
+  "POST /api/catalog/chinh-sach-gia": ["dich_vu","nhom_dich_vu"], // ADR-0266: mã dịch vụ trong các dòng giá ⇒ 410 trước lô (trigger xoa_dv_ctl_price_policy_line là lưới)
   "POST /api/catalog/chinh-sach-gia/:id/duyet": ["dich_vu"], // duyệt làm giá bắt đầu áp — dịch vụ của dòng giá ở Thùng rác ⇒ 410
-  "POST /api/catalog/ngung-ban-ngay": ["dich_vu"],
-  "POST /api/catalog/nguon-ve": ["dich_vu"],
+  "POST /api/catalog/ngung-ban-ngay": ["dich_vu","nhom_dich_vu"],
+  "POST /api/catalog/nguon-ve": ["dich_vu","nhom_dich_vu"],
   "POST /api/catalog/so-ho-tro": ["dich_vu"],
   "POST /api/dang-ky/chinh-sach": ["loai_doi_tac"],
   "POST /api/dang-ky/phieu/:id/duyet": ["loai_doi_tac"],
@@ -122,7 +145,7 @@ export const DA_GAN_CONG_CAU_HINH = {
   "POST /api/pricing/muc-ta/gan": ["cap","loai_doi_tac"],
   "POST /api/pricing/muc-ta/gan/:id/doi": ["cap","loai_doi_tac"],
   "POST /api/pricing/muc-ta/gan/:id/sua": ["cap","loai_doi_tac"],
-  "POST /api/pricing/phi-don": ["cap","dich_vu"],
+  "POST /api/pricing/phi-don": ["cap","dich_vu","nhom_dich_vu"], // + nhóm (ADR-0267 bản một): điều kiện SERVICE_GROUP trỏ nhóm đã xoá ⇒ 410
   "POST /api/tra-luc-checkin/dich-vu": ["dich_vu"],
   "POST /api/tra-sau/dich-vu": ["dich_vu"],
   "POST /api/ve/lo": ["dich_vu"],
@@ -136,20 +159,60 @@ export const DA_GAN_CONG_CAU_HINH = {
   "POST /api/van-chuyen/xe/:id/giay-to/:did/gia-han": ["giay_to_xe","xe"], // ADR-0247 (gói Vận chuyển)
   "POST /api/van-chuyen/xe/:id/giay-to/:did/sua-sai": ["giay_to_xe","xe"], // ADR-0247 (gói Vận chuyển)
   "POST /api/van-chuyen/chuyen": ["xe"], // ADR-0247 (gói Vận chuyển)
-  "PUT /api/van-chuyen/chuyen/:id": ["xe"], // ADR-0247 (gói Vận chuyển)
-  "POST /api/van-chuyen/chuyen/:id/phan-bo": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
-  "POST /api/van-chuyen/chuyen/:id/them-diem": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
-  "POST /api/van-chuyen/chuyen/:id/cap-nhat-diem": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
-  "POST /api/van-chuyen/chuyen/:id/cuu-ho": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/de-nghi": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
+  "PUT /api/van-chuyen/chuyen/:id": ["chuyen_xe","xe"], // ADR-0247 (gói Vận chuyển); ADR-0267 bản một: chuyến đã xoá ⇒ 410
+  "POST /api/van-chuyen/chuyen/:id/phan-bo": ["chuyen_xe","dia_diem"], // ADR-0247 (gói Vận chuyển); ADR-0267 bản một
+  "POST /api/van-chuyen/chuyen/:id/them-diem": ["chuyen_xe","dia_diem"], // ADR-0247 (gói Vận chuyển); ADR-0267 bản một
+  "POST /api/van-chuyen/chuyen/:id/cap-nhat-diem": ["chuyen_xe","dia_diem"], // ADR-0247 (gói Vận chuyển); ADR-0267 bản một
+  "POST /api/van-chuyen/chuyen/:id/cuu-ho": ["chuyen_xe","dia_diem"], // ADR-0247 (gói Vận chuyển); ADR-0267 bản một: chuyến trên đường dẫn và xe nhận trong thân
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/de-nghi": ["chuyen_xe","dia_diem"], // ADR-0247 (gói Vận chuyển); ADR-0267 bản một: chuyến trên đường dẫn và xe nhận trong thân
+  // ADR-0267 bản một (gói Vận chuyển): mọi lệnh ghi trên MỘT chuyến — chuyến ở dữ liệu đã xoá ⇒ 410 (trigger 0237 là lưới thứ hai).
+  "POST /api/van-chuyen/chuyen/:id/cap-nhat-khach": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/chi-phi/chup-lai": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/chi-phi/dao": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/chi-phi/dieu-chinh": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/chi-phi/gia-thoa-thuan": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/cho-chay-thieu-giay": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/diem/:sid/da-toi": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/doi": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/huy": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/ket-thuc": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/ket-thuc-gian-doan": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/bao-huy": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/dieu-chinh": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/don": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/khach-huy": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/tra": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/vang": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/rut": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/thu-hoi-xuat-ben": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/thu-tu": ["chuyen_xe"],
+  "POST /api/van-chuyen/chuyen/:id/xuat-ben": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/diem/:sid/da-toi": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/hanh-khach": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/ket-thuc": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/ket-thuc-gian-doan": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/don": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/khach-huy": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/tra": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/vang": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/thu-tu": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/tu-choi": ["chuyen_xe"],
+  "POST /api/van-chuyen/cuoc-cua-toi/:id/xuat-ben": ["chuyen_xe"],
   "POST /api/van-chuyen/mau-chang/:code": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
+  "PUT /api/diem-den/:ma": ["diem_den"], // ADR-0267 bản một: Sửa điểm đến đã xoá ⇒ 410
+  "PUT /api/location-zones/:code": ["khu_vuc"], // ADR-0267 bản một: Sửa khu vực đã xoá ⇒ 410
   "PUT /api/locations/:id": ["dia_diem"], // ADR-0247 (gói Địa điểm): Sửa địa điểm đã xoá ⇒ 410
   "PUT /api/catalog/:code/anh": ["dich_vu"],
   "PUT /api/catalog/:code/chi-tiet": ["dich_vu"],
-  "PUT /api/catalog/:code/dac-diem/:attr": ["dich_vu"],
+  "PUT /api/catalog/:code/dac-diem/:attr": ["dac_diem","dich_vu"],
   "PUT /api/catalog/:code/ngung-ban": ["dich_vu"],
   "PUT /api/catalog/:code/transfer-rule": ["dich_vu"],
-  "PUT /api/catalog/group-assignments": ["dich_vu"],
+  "PUT /api/catalog/group-assignments": ["dich_vu","nhom_dich_vu"],
+  "PATCH /api/catalog/groups/:code": ["nhom_dich_vu"], // ADR-0267 bản một (gói catalog): sửa nhóm đã xoá ⇒ 410
+  "PUT /api/catalog/groups/:code/dac-diem/:attr": ["dac_diem","nhom_dich_vu"], // ADR-0267 bản một (gói catalog)
+  "PATCH /api/catalog/dac-diem/:code": ["dac_diem"], // ADR-0267 bản một (gói catalog): sửa đặc điểm đã xoá ⇒ 410
+  "PATCH /api/catalog/dac-diem/gia-tri/:code": ["dac_diem"], // ADR-0267 bản một (gói catalog): cổng theo đặc điểm CHA của giá trị
+  "POST /api/catalog/dac-diem/:code/gia-tri": ["dac_diem"], // ADR-0267 bản một (gói catalog): thêm giá trị vào đặc điểm đã xoá ⇒ 410
   "PUT /api/tra-sau/goi-y/:cap": ["cap"],
 };
 
@@ -186,6 +249,16 @@ export const CHUA_GAN_CONG_CAU_HINH = {};
 
 export const KHONG_CHAM_CAU_HINH = {
   "POST /api/dang-ky/noi-dung-gioi-thieu": NOI_BO, // ADR-0262: chữ quảng cáo của trang /dang-ky (bảng dk_intro_content) — không nhận, không chọn mã cấu hình bán hàng nào
+  "POST /api/catalog/dac-diem/:code/khoi-phuc": XOA_BAN_MOT,
+  "POST /api/catalog/dac-diem/:code/xoa": XOA_BAN_MOT,
+  "POST /api/catalog/groups/:code/khoi-phuc": XOA_BAN_MOT,
+  "POST /api/catalog/groups/:code/xoa": XOA_BAN_MOT,
+  "POST /api/diem-den/:ma/khoi-phuc": XOA_BAN_MOT,
+  "POST /api/diem-den/:ma/xoa": XOA_BAN_MOT,
+  "POST /api/location-zones/:code/khoi-phuc": XOA_BAN_MOT,
+  "POST /api/location-zones/:code/xoa": XOA_BAN_MOT,
+  "POST /api/van-chuyen/chuyen/:id/khoi-phuc": XOA_BAN_MOT,
+  "POST /api/van-chuyen/chuyen/:id/xoa": XOA_BAN_MOT,
   "POST /api/locations/:id/khoi-phuc": XOA_VAN_HANH,
   "POST /api/locations/:id/xoa": XOA_VAN_HANH,
   "POST /api/parties/:id/documents/:did/khoi-phuc": XOA_VAN_HANH,
@@ -233,37 +306,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/van-chuyen/chang/:legId/bo-danh-dau-goi-bao": DIEU_PHOI,
   "POST /api/van-chuyen/chang/:legId/da-goi-bao": DIEU_PHOI,
   "POST /api/van-chuyen/chinh-sach-dieu-phoi": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/cap-nhat-khach": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/chi-phi/chup-lai": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/chi-phi/dao": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/chi-phi/dieu-chinh": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/chi-phi/gia-thoa-thuan": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/cho-chay-thieu-giay": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/diem/:sid/da-toi": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/doi": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/huy": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/ket-thuc-gian-doan": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/bao-huy": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/dieu-chinh": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/don": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/khach-huy": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/tra": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/phan-bo/:aid/vang": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/rut": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/thu-hoi-xuat-ben": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/thu-tu": DIEU_PHOI,
-  "POST /api/van-chuyen/chuyen/:id/xuat-ben": DIEU_PHOI,
   "POST /api/van-chuyen/co-xe": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/diem/:sid/da-toi": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/hanh-khach": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/ket-thuc-gian-doan": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/don": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/khach-huy": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/tra": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/phan-bo/:aid/vang": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/thu-tu": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/tu-choi": DIEU_PHOI,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/xuat-ben": DIEU_PHOI,
   "POST /api/van-chuyen/de-nghi/:rid/bac": DIEU_PHOI,
   "POST /api/van-chuyen/de-nghi/:rid/duyet": DIEU_PHOI,
   "POST /api/van-chuyen/de-nghi/:rid/khong-nhan": DIEU_PHOI,
@@ -315,8 +358,6 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/tra-luc-checkin/dich-vu/go": DONG_DONG,
   "POST /api/tra-sau/dich-vu/go": DONG_DONG,
   "POST /api/van-chuyen/bang-gia/:id/ket-thuc": DONG_DONG,
-  "POST /api/van-chuyen/chuyen/:id/ket-thuc": DONG_DONG,
-  "POST /api/van-chuyen/cuoc-cua-toi/:id/ket-thuc": DONG_DONG,
   "POST /api/van-chuyen/dieu-kien/:id/dong": DONG_DONG,
   "POST /api/parties": HO_SO,
   "POST /api/parties/:id/contacts": HO_SO,
@@ -387,8 +428,6 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/tro-ly/vai": NOI_BO,
   "PUT /api/feedback/admin/teams/:id/members/:staffId": NOI_BO,
   "PUT /api/giao-dien": NOI_BO,
-  "PUT /api/location-zones/:code": NOI_BO,
-  "PUT /api/diem-den/:ma": NOI_BO, // ADR-0253 Đ1
   "PUT /api/maintenance": NOI_BO,
   "PUT /api/maintenance/content": NOI_BO,
   "PUT /api/tro-ly/bo-nao": NOI_BO,
@@ -470,9 +509,6 @@ export const KHONG_CHAM_CAU_HINH = {
   "PUT /api/sessions/policy": TAI_KHOAN,
   "PUT /api/staff/:id/permissions": TAI_KHOAN,
   "PUT /api/staff/quyen-xoa-theo-vai": TAI_KHOAN,
-  "PATCH /api/catalog/dac-diem/:code": TAO_MOI,
-  "PATCH /api/catalog/dac-diem/gia-tri/:code": TAO_MOI,
-  "PATCH /api/catalog/groups/:code": TAO_MOI,
   "POST /api/cai-dat/an-thong-tin-khach": TAO_MOI,
   "POST /api/cai-dat/bat-buoc-gio-don": TAO_MOI,
   "POST /api/cai-dat/chan-chua-gio-sat-ngay": TAO_MOI,
@@ -485,14 +521,12 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/cai-dat/o-dat-coc-doi-tac": TAO_MOI,
   "POST /api/cai-dat/phi-don-bien-nhan": TAO_MOI,
   "POST /api/catalog/dac-diem": TAO_MOI,
-  "POST /api/catalog/dac-diem/:code/gia-tri": TAO_MOI,
   "POST /api/catalog/gia-mua-vu/tran": TAO_MOI,
   "POST /api/catalog/groups": TAO_MOI,
   "POST /api/pricing/gioi-han-nhap": TAO_MOI,
   "POST /api/pricing/loai-doi-tac": TAO_MOI,
   "POST /api/pricing/muc-ta": TAO_MOI,
   "POST /api/pricing/phi-don/bat-dau-ap": TAO_MOI,
-  "PUT /api/catalog/groups/:code/dac-diem/:attr": TAO_MOI,
   "POST /api/kenh-thu-doi-tac": TRA_SAU_CHUNG,
   "POST /api/ledger/ky/:period/khoa": TRA_SAU_CHUNG,
   "POST /api/tra-sau/han-muc": TRA_SAU_CHUNG,

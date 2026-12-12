@@ -16,6 +16,8 @@ import { luoi, truong } from "./khung";
 import { initShell, showError } from "./shell";
 import { hienBaoNgan } from "./toast";
 import { trangThaiToanTrang } from "./trang-thai-he-thong";
+import { hopXoaCauHinh } from "./xoa-cau-hinh";
+import { quyenXoaDacDiem } from "../src/shared/quyen-xoa";
 
 type The = "gan" | "chua-khai" | "moi" | "nhom" | "dinh-nghia";
 const errorEl = byId("error");
@@ -320,7 +322,12 @@ function nutViec(m: MucSua): HTMLElement {
   sua.addEventListener("click", () => moSua(m, sua));
   const bt = h("button", { type: "button", class: "nut", "data-viec": b.dangDung ? "tat" : "bat", "aria-label": `${b.dangDung ? "Tắt" : "Bật lại"} ${ten}` }, b.dangDung ? "Tắt" : "Bật lại");
   bt.addEventListener("click", () => void batTat(m, bt));
-  return h("div", { class: "hang" }, sua, bt);
+  // ADR-0267 bản một: «Xoá» chỉ cho ĐẶC ĐIỂM (giá trị ẩn theo đặc điểm cha); máy chủ tự tắt đặc điểm và các giá trị trong lô Xoá, còn vướng ⇒ hộp hiện nguyên câu 409.
+  const xoa = m.la === "DAC_DIEM" && quyenXoaDacDiem(staff).duoc ? h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-viec": "xoa", "aria-label": `Xoá ${ten}` }, "Xoá") : null;
+  xoa?.addEventListener("click", () => hopXoaCauHinh({
+    tieuDe: `Xoá đặc điểm ${b.ten}?`, duong: `/api/catalog/dac-diem/${encodeURIComponent(b.code)}/xoa`, baoXong: `Đã xoá đặc điểm ${b.ten}.`, opener: xoa, nguoi: staff, sauKhiXoa: napLai,
+  }));
+  return h("div", { class: "hang" }, sua, bt, xoa);
 }
 function veDinhNghia(): void {
   // «＋ Thêm đặc điểm»: nút phụ ở đầu khối (dấu ＋ — nút «thêm» của khối, không phải việc chính của trang).

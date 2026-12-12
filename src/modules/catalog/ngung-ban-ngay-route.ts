@@ -10,7 +10,7 @@ import { ngayDayDu, vnToday } from "../../shared/vn-date";
 import type { CatalogNgungBanNgayDto, CatalogNgungBanNgayListResponse, CatalogNgungBanNgayResponse } from "../../shared/contracts";
 import { cauKetThucKhoang, cauThemKhoang, khoangConChan, khoangTheoId, thanhKhoang, type KhoangRow } from "./ngung-ban-ngay-repo";
 import { docKhoangMoi, trungNgungBanNgay, type TrungNgungBan } from "./ngung-ban-ngay-rules";
-import { danhSachNhom, nhomHienHanhTheoMa } from "./nhom-repo";
+import { danhSachNhomKeCaDaXoa, nhomHienHanhTheoMa } from "./nhom-repo";
 import { loadAll } from "./repository";
 import { maDichVuDaXoa } from "./thung-rac-repo";
 
@@ -19,7 +19,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const khoangChu = (tu: string, den: string): string => (tu === den ? ngayDayDu(tu) : `${ngayDayDu(tu)} – ${ngayDayDu(den)}`);
 
 async function tenTheoMa(db: D1Database): Promise<{ dichVu: Map<string, string>; nhom: Map<string, string> }> {
-  const [items, nhoms] = await Promise.all([loadAll(db), danhSachNhom(db)]);
+  const [items, nhoms] = await Promise.all([loadAll(db), danhSachNhomKeCaDaXoa(db)]); // ADR-0267 Đ4: tên cho dòng cũ, kể cả nhóm đã xoá
   return { dichVu: new Map(items.map((i) => [i.code, i.name])), nhom: new Map(nhoms.map((g) => [g.code, g.name])) };
 }
 const thanhDto = (r: KhoangRow, ten: { dichVu: Map<string, string>; nhom: Map<string, string> }): CatalogNgungBanNgayDto => {
@@ -58,6 +58,8 @@ export const ngungBanNgayRoutes: Route[] = [
     // ADR-0238 Phần 3 (ruling 1): dịch vụ ở Thùng rác ⇒ 410 TRƯỚC kiểm còn lại và lô ghi.
     const daXoa = await chanGhiCauHinhDaXoa("dich_vu", k.scope === "SERVICE" ? k.ma : null);
     if (daXoa) return daXoa;
+    const nhomXoa = await chanGhiCauHinhDaXoa("nhom_dich_vu", k.scope === "GROUP" ? k.ma : null); // ADR-0267 bản một: nhóm đã xoá ⇒ 410
+    if (nhomXoa) return nhomXoa;
     const [ten, nhomCuaMa] = await Promise.all([tenTheoMa(env.DB), nhomHienHanhTheoMa(env.DB)]);
     if (k.scope === "SERVICE" ? !ten.dichVu.has(k.ma) : !ten.nhom.has(k.ma)) return error(400, "invalid_input", k.scope === "SERVICE" ? "Mã dịch vụ không có trong danh mục." : "Nhóm dịch vụ không có.");
     const id = crypto.randomUUID();

@@ -46,6 +46,8 @@ export const nguonVeRoutes: Route[] = [
     // ADR-0238 Phần 3 (ruling 1): dịch vụ ở Thùng rác ⇒ 410 TRƯỚC kiểm còn lại và MỌI lô của thân (luật thứ tự của bài quét ghi Task 4 — nhánh nhóm có lô riêng đứng trước nhánh dịch vụ).
     const daXoa = await chanGhiCauHinhDaXoa("dich_vu", nhom === undefined && coMa(ma) ? ma : null);
     if (daXoa) return daXoa;
+    const nhomXoa = await chanGhiCauHinhDaXoa("nhom_dich_vu", coMa(nhom) ? nhom : null); // ADR-0267 bản một: nhóm đã xoá ⇒ 410
+    if (nhomXoa) return nhomXoa;
     if (nhom !== undefined) {
       // ADR-0230 Đ3: ô của NHÓM. So với dòng của chính nhóm (chưa đặt = vé hãng ngoài), không so với giá trị gộp của dịch vụ nào.
       if (ma !== undefined || !coMa(nhom) || !isNguonVe(nguon)) return error(400, "invalid_input", "Chọn nhóm và chọn Vé hãng ngoài hoặc Vé Tour Đảo.");

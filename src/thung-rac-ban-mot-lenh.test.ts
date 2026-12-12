@@ -215,3 +215,21 @@ test("chuyến xe đã huỷ còn dòng chi phí (kế hoạch E-1 phương án 
   assert.deepEqual((r.json.vuong as { ma: string }[]).map((v) => v.ma), ["cx_tien_xe"]);
   assert.equal(dongMo(w, { ...CX, khoa: id }), 0);
 });
+
+// ---- Phí đưa đón theo nhóm (bổ sung sau báo cáo của gói danh mục 12/12): bảng điều kiện phí đưa đón giữ mã nhóm dưới dạng chữ, không khoá ngoại, không trigger ----------------------
+test("nhóm dịch vụ còn mức phí đưa đón riêng chưa hết hạn ⇒ 409 con_vuong mã nhom_phi_don; thêm mức phí cho nhóm đã xoá ⇒ 410", async () => {
+  const { w, run } = setup();
+  gieoBon(run);
+  run("INSERT INTO prc_transfer_fee_rule (id, kind, amount, valid_from_date, valid_to_date, condition_sig, created_at, updated_at) VALUES ('pd-267', 'PER_PAX', 5000, '2026-01-01', NULL, 'sig-267', ?, ?)", T, T);
+  run("INSERT INTO prc_transfer_fee_condition (rule_id, key_code, value, created_at, updated_at) VALUES ('pd-267', 'ZONE', 'NGOAI_VUNG', ?, ?)", T, T);
+  run("INSERT INTO prc_transfer_fee_condition (rule_id, key_code, value, created_at, updated_at) VALUES ('pd-267', 'SERVICE_GROUP', ?, ?, ?)", NHOM, T, T);
+  const r = await ok(goi(w, QT, "POST", `/api/catalog/groups/${NHOM}/xoa`, {}), 409, "còn mức phí đưa đón");
+  assert.equal(ma(r), "con_vuong");
+  assert.deepEqual((r.json.vuong as { ma: string }[]).map((v) => v.ma), ["nhom_phi_don"]);
+  run("UPDATE prc_transfer_fee_rule SET valid_to_date = '2026-06-30' WHERE id = 'pd-267'");
+  await ok(goi(w, QT, "POST", `/api/catalog/groups/${NHOM}/xoa`, {}), 200, "mức đã hết hạn thì xoá được");
+  const them = await goi(w, QT, "POST", "/api/pricing/phi-don", { kind: "PER_PAX", amount: 5000, validFrom: "2027-06-01", validTo: null, note: null, dieuKien: [{ khoa: "ZONE", giaTri: "NGOAI_VUNG" }, { khoa: "SERVICE_GROUP", giaTri: NHOM }] });
+  assert.equal(them.status, 410, them.text);
+  assert.equal(ma(them), "da_xoa");
+  assert.equal(w.q("SELECT count(*) AS n FROM prc_transfer_fee_rule")[0].n, 1, "không ghi mức mới");
+});

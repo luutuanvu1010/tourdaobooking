@@ -113,6 +113,7 @@ export const DAU_VUONG_XOA = {
   nhom_hoa_hong: "vuong_xoa_nhm_muc_hoa_hong",
   nhom_dieu_khoan: "vuong_xoa_nhm_dieu_khoan_ncc",
   nhom_luat_ban: "vuong_xoa_nhm_luat_ban",
+  nhom_phi_don: "vuong_xoa_nhm_muc_phi_dua_don", // bảng điều kiện phí đưa đón giữ mã nhóm dạng chữ (khoá SERVICE_GROUP), không khoá ngoại, không trigger — câu đếm và cổng 410 là lớp chặn
   // ADR-0267 Đ2 — XOÁ ĐẶC ĐIỂM DỊCH VỤ. Tiền tố ddv_ (khác dd_ của địa điểm), dấu vuong_xoa_ddv_… catalog: dòng gán mở; pricing: luật bán chưa kết thúc.
   ddv_dang_gan: "vuong_xoa_ddv_dong_gan_dang_mo",
   ddv_luat_ban: "vuong_xoa_ddv_luat_ban_chua_het",
@@ -242,6 +243,7 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   nhom_hoa_hong: (n) => `Còn ${n} mức hoa hồng theo nhóm này đang hiệu lực hoặc sắp áp. Hãy ngừng các mức đó ở màn «Hoa hồng đối tác»; ${QUA_NGAY}.`,
   nhom_dieu_khoan: (n) => `Còn ${n} điều khoản nhà cung cấp cho nhóm này đang hiệu lực hoặc sắp áp. Hãy ngừng các điều khoản đó ở màn «Nhà cung cấp»; ${QUA_NGAY}.`,
   nhom_luat_ban: (n) => `Còn ${n} luật bán theo nhóm này chưa hết hạn (kể cả luật sắp áp). Hãy kết thúc các luật đó ở màn «Luật bán» trước.`,
+  nhom_phi_don: (n) => `Còn ${n} mức phí đưa đón riêng cho nhóm này đang hiệu lực hoặc sắp áp. Hãy kết thúc các mức đó ở màn «Phí đưa đón» trước.`,
   ddv_dang_gan: (n) => `Còn ${n} dịch vụ hoặc nhóm đang mang đặc điểm này. Hãy bỏ giá trị ở màn «Đặc điểm dịch vụ» trước.`,
   ddv_luat_ban: (n) => `Còn ${n} luật bán theo đặc điểm này chưa hết hạn (kể cả luật sắp áp). Hãy kết thúc các luật đó ở màn «Luật bán» trước.`,
   tap_ho_so_doi: () => "Hồ sơ vừa có thay đổi về gộp hồ sơ. Hãy tải lại rồi thử xoá lần nữa.",

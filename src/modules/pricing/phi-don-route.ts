@@ -2,7 +2,7 @@
 // Danh sách khu vực đón đến qua `ctx.vungDon()` (gốc lắp ráp tiêm; `pricing` không import `locations`). Mỗi lệnh ghi = MỘT `db.batch`, nhật ký đi cùng lô; nhật ký chỉ ghi mã vùng / nhóm / dịch vụ / cấp
 // và số tiền. Thiếu mức không bao giờ là 0 đồng: Thử tra dùng ĐÚNG `chonMucPhiDon` + `tinhPhiChang` của phi-don-rules.ts (không tính riêng). Số tiền, số khách kiểm là số nguyên an toàn ở máy chủ.
 import { auditStatement } from "../audit";
-import { danhMucConSong, dichVuDuaDonChuaCoGiaGoc, getEffectiveServices, tenCacNhom } from "../catalog";
+import { danhMucConSong, dichVuDuaDonChuaCoGiaGoc, getEffectiveServices, maNhomDaXoa, tenCacNhom } from "../catalog";
 import { error, json, kemLocation, readJson } from "../../shared/http";
 import type { DichVuChuaCoPhiResponse, CanhBaoPhiDonDto, MucPhiDonDto, PhiDonBatDauApResponse, PhiDonGhiResponse, PhiDonResponse, ThuTraPhiDonResponse } from "../../shared/contracts";
 import { can } from "../../shared/permissions";
@@ -74,7 +74,9 @@ const MA_LA = () => error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
 
 /** Mã đang có thật, để `kiemThanMucPhiDon` kiểm: vùng đang bật (tiêm), cấp đang bật, nhóm, dịch vụ trong danh mục. */
 async function bietMa(db: D1Database, vungDon: () => Promise<{ code: string; name: string }[]>) {
-  const [vung, cap, nhom, dichVu] = await Promise.all([vungDon(), rateTiers(db), tenCacNhom(db), getEffectiveServices(db)]);
+  const [vung, cap, moiNhom, dichVu, nhomXoa] = await Promise.all([vungDon(), rateTiers(db), tenCacNhom(db), getEffectiveServices(db), maNhomDaXoa(db)]);
+  // ADR-0267 bản một: nhóm đang ở dữ liệu đã xoá rời ô chọn và không còn là mã hợp lệ cho mức MỚI (`tenCacNhom` giữ tên nhóm đã xoá cho lịch sử nên phải lọc ở đây).
+  const nhom = new Map([...moiNhom].filter(([code]) => !nhomXoa.has(code)));
   return { vung, cap, nhom, dichVu, biet: { vung: new Set(vung.map((v) => v.code)), cap: new Set(cap.filter((c) => c.active === 1).map((c) => c.code)), nhom: new Set(nhom.keys()), dichVu: new Set(dichVu.keys()) } };
 }
 
@@ -115,7 +117,8 @@ export const phiDonRoutes: Route[] = [
       const v = capThan.ok ? capThan.value.find(([k]) => k === khoa)?.[1] : undefined;
       return typeof v === "string" ? v : null;
     };
-    const dvXoa = (await chanGhiCauHinhDaXoa("dich_vu", giaTriDk("SERVICE"))) ?? (await chanGhiCauHinhDaXoa("cap", giaTriDk("TIER")));
+    // ADR-0267 bản một: điều kiện «nhóm dịch vụ» trỏ nhóm đã xoá ⇒ 410 (bảng điều kiện không có khoá ngoại, không trigger — cổng này là lớp chặn duy nhất).
+    const dvXoa = (await chanGhiCauHinhDaXoa("dich_vu", giaTriDk("SERVICE"))) ?? (await chanGhiCauHinhDaXoa("cap", giaTriDk("TIER"))) ?? (await chanGhiCauHinhDaXoa("nhom_dich_vu", giaTriDk("SERVICE_GROUP")));
     if (dvXoa) return dvXoa;
     const kq = kiemThanMucPhiDon(raw, b.biet);
     if (!kq.ok) return error(400, "invalid_input", kq.message);

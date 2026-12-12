@@ -17,12 +17,16 @@ export interface TenGiaTriRow { value_code: string; value_name: string; attribut
 
 // ---- Câu SQL (đăng ký) ----------------------------------------------------------------------------------------------------------------------
 
-const ATTR_LIST = defineSql("catalog", "attr_list", `SELECT code, name, sort_order, active, created_at, updated_at FROM ctl_attribute ORDER BY sort_order, name`);
+// ADR-0267 bản một: hai câu LIỆT KÊ bỏ đặc điểm đã xoá (dòng mở ở `v_ctl_attribute_trash`) cùng mọi giá trị của nó; câu theo mã và câu tên (`attr_names_by_value`) KHÔNG lọc —
+// 404 khác 410, và luật bán / bản chụp cũ vẫn hiện tên (Đ4).
+const KHONG_DA_XOA = (cot: string) => `NOT EXISTS (SELECT 1 FROM v_ctl_attribute_trash t WHERE t.attribute_code = ${cot})`;
+const ATTR_LIST = defineSql("catalog", "attr_list", `SELECT code, name, sort_order, active, created_at, updated_at FROM ctl_attribute WHERE ${KHONG_DA_XOA("ctl_attribute.code")} ORDER BY sort_order, name`);
 const ATTR_GET = defineSql("catalog", "attr_get", `SELECT code, name, sort_order, active, created_at, updated_at FROM ctl_attribute WHERE code = ?1`);
 const ATTR_VALUE_LIST = defineSql(
   "catalog",
   "attr_value_list",
-  `SELECT code, attribute_code, name, sort_order, active, created_at, updated_at FROM ctl_attribute_value ORDER BY attribute_code, sort_order, name`,
+  `SELECT code, attribute_code, name, sort_order, active, created_at, updated_at FROM ctl_attribute_value WHERE ${KHONG_DA_XOA("ctl_attribute_value.attribute_code")}
+   ORDER BY attribute_code, sort_order, name`,
 );
 const ATTR_VALUE_GET = defineSql(
   "catalog",
@@ -123,7 +127,7 @@ const ATTR_OPEN_GROUP = defineSql(
 
 // ---- Đọc ------------------------------------------------------------------------------------------------------------------------------------
 
-/** Mọi đặc điểm (cả đã tắt), xếp `sort_order` rồi tên. */
+/** Mọi đặc điểm (cả đã tắt) trừ đặc điểm đã xoá, xếp `sort_order` rồi tên. */
 export async function danhSachDacDiem(db: D1Database): Promise<DacDiemRow[]> {
   return (await db.prepare(ATTR_LIST).all<DacDiemRow>()).results;
 }
@@ -131,7 +135,7 @@ export async function danhSachDacDiem(db: D1Database): Promise<DacDiemRow[]> {
 export async function dacDiemTheoMa(db: D1Database, code: string): Promise<DacDiemRow | null> {
   return (await db.prepare(ATTR_GET).bind(code).first<DacDiemRow>()) ?? null;
 }
-/** Mọi giá trị (cả đã tắt) của mọi đặc điểm. */
+/** Mọi giá trị (cả đã tắt) của mọi đặc điểm chưa xoá. */
 export async function danhSachGiaTri(db: D1Database): Promise<GiaTriRow[]> {
   return (await db.prepare(ATTR_VALUE_LIST).all<GiaTriRow>()).results;
 }

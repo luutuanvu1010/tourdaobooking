@@ -2404,6 +2404,8 @@ export interface BanChupDto {
 export interface ChoChayThieuLoDto { ten: string[]; lyDo: string | null; ghiChu: string | null }
 /** GET /api/van-chuyen/chuyen/:id (và phản hồi mọi lệnh ghi của văn phòng). */
 export interface ChuyenChiTietResponse {
+  /** ADR-0267 bản một: chỉ có (true) khi người giữ ô `data.restore` mở thẳng một chuyến đang ở dữ liệu đã xoá (người khác nhận 410) — màn hiện dải «đã bị xoá», không nút ghi. */
+  daXoa?: true;
   /** `tuyen` (Đợt 4 G3 — trường đọc thêm cho form sửa chuyến): mã + TÊN tuyến đang gắn (kể cả tuyến đã ngưng dùng), null = chưa chọn. Không có tiền. */
   chuyen: ChuyenTomTatDto & { nghiPhaLe: boolean; lyDoHuy: string | null; lyDoKetThuc: string | null; tuyen: { ma: string; ten: string } | null };
   diem: DiemChuyenDto[];
