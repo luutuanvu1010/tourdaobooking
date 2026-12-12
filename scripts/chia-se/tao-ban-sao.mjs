@@ -28,6 +28,7 @@ import {
   TEP_PHU,
   VAN_BAN_DA_RA,
   che,
+  demDauVet,
   duocChiaSe,
   duongDanToiTepOLai,
   laNhiPhan,
@@ -111,7 +112,7 @@ for (const [den, nguon] of Object.entries(TEP_PHU)) {
 }
 for (const [p, ham] of Object.entries(TEP_BIEN_DOI)) {
   if (!theoTen.has(p)) loi(`Lần lưu gốc thiếu ${p}.`);
-  rieng.push({ mode: "100644", loai: "blob", tep: p, noiDung: ham(docByte(theoTen.get(p).sha).toString("utf8")), kieu: "bớt" });
+  rieng.push({ mode: "100644", loai: "blob", tep: p, noiDung: ham(docByte(theoTen.get(p).sha).toString("utf8")), kieu: "đổi" });
 }
 for (const p of Object.keys(CHE)) if (tenDi.has(p)) rieng.push({ mode: theoTen.get(p).mode, loai: "blob", tep: p, noiDung: docTep(p), kieu: "che" });
 for (const r of rieng) {
@@ -163,6 +164,16 @@ console.log(`  Đi:    ${demGoc(di)}`);
 console.log(`  Ở lại: ${demGoc(oLai)}`);
 console.log(`  Tệp riêng của bản sao: ${rieng.map((p) => `${p.tep} (${p.kieu})`).join(", ")}`);
 console.log(`  Bài kiểm ở gốc src không có tên trong danh sách đi (ở lại): ${gocChuaXep}`);
+// Dấu vết của cách làm trong ghi chú mã: không chặn (ADR-0269 Đ2′ điều 9), chỉ báo để người chạy xem tệp mới hay tệp vừa đổi trước khi đẩy.
+const shaCuoi = new Map([...di.map((b) => [b.tep, b.sha]), ...rieng.map((r) => [r.tep, r.sha])]);
+const noiDungCuoi = (p) => (tenRieng.has(p) ? rieng.find((r) => r.tep === p).noiDung : docByte(theoTen.get(p).sha).toString("utf8"));
+const coDauVet = [...shaCuoi.keys()].filter((p) => tenRieng.has(p) || !laNhiPhan(docByte(theoTen.get(p).sha))).map((p) => [p, demDauVet(noiDungCuoi(p))]).filter(([, n]) => n > 0);
+console.log(`  Dấu vết cách làm trong ghi chú mã (không chặn): ${coDauVet.reduce((s, [, n]) => s + n, 0)} dòng ở ${coDauVet.length} tệp.`);
+if (truoc) {
+  const cu = new Map(git(["ls-tree", "-r", "-z", truoc]).split("\0").filter(Boolean).map((d) => { const tab = d.indexOf("\t"); return [d.slice(tab + 1), d.slice(0, tab).split(/ +/)[2]]; }));
+  const moi = coDauVet.filter(([p, n]) => n >= 3 && cu.get(p) !== shaCuoi.get(p)).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  if (moi.length) console.log(`  Tệp MỚI hoặc VỪA ĐỔI so với lần tạo trước có từ 3 dòng dấu vết, nên xem trước khi đẩy:\n    ${moi.map(([p, n]) => `${p} (${n} dòng)`).join("\n    ")}`);
+}
 console.log(`  Các lớp chặn đạt: không tệp chốt nào lọt, không tệp văn bản mô tả chưa rà, không tên cấm, không lệnh nhập khẩu trỏ tới tệp ở lại, không tệp mồ côi.`);
 console.log(`Lần lưu của bản sao: ${lanLuu}${truoc ? ` (nối sau ${truoc.slice(0, 12)})` : " (lần đầu, không có lịch sử)"}${ra ? `\nĐã xuất ra: ${ra}` : ""}`);
 if (chayThu) {

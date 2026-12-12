@@ -56,7 +56,7 @@ export const KICH_BAN_DI = new Set(
     "chay-test.mjs", "sinh-so-do-trang.mjs", "tro-ly-cau-truc-lib.mjs", "in-phien-ban.mjs",
     "d1-tam.mjs", "staff-lib.mjs", "create-staff.mjs", "dev-iphone.mjs", "tai-khoan-thu.mjs",
     "cot-tien.mjs", "source-mask-lib.mjs", "quet-gia-tri-cung.mjs",
-    "cau-doc-chia-phan-nha-cung-cap.mjs", "cau-doc-doi-tac-thieu-vai-tro.mjs",
+    "cau-doc-doi-tac-thieu-vai-tro.mjs", // bài kiểm bất biến dữ liệu (được đi) nhập một câu SQL từ đây; phần ghi chú kể việc vận hành được che
     "kiem-phan.mjs", "thoi-gian-test.json",
     "giao-dien/do-khung-ci.mjs", "giao-dien/do-khung-goc.mjs", "giao-dien/cham-khung-goc.mjs", "giao-dien/dem-khung-goc.mjs",
     "giao-dien/cdp.mjs", "giao-dien/moi-truong.mjs", "giao-dien/tham-so.mjs", "giao-dien/thoi-gian-khung.json",
@@ -70,8 +70,8 @@ export const CONG_CU_TAY = ["scripts/create-staff.mjs", "scripts/dev-iphone.mjs"
 export const KIEM_CHUNG_DI = new Set(
   [
     "harness.mjs", "chi-tien-mat.mjs", "cloudflare-workers-gia.mjs", "dieu-chinh-lib.mjs", "dieu-phoi-khung.mjs", "dong-ho-gio-xau.mjs", "dong-tien.mjs",
-    "gieo-ban-chup.mjs", "gieo-cap-mua-moi.mjs", "gieo-vc.mjs", "gom-route.mjs", "huy-don.mjs", "muc-hien-mo-duoc-khung.mjs", "nhat-ky-hang.mjs",
-    "thung-rac-cau-hinh-ghi-ds.mjs", "thung-rac-cau-hinh-khung.mjs", "thung-rac-ho-so-ghi-ds.mjs", "thung-rac-ho-so-khung.mjs", "thung-rac-quet-khung.mjs",
+    "gieo-ban-chup.mjs", "gieo-cap-mua-moi.mjs", "gieo-vc.mjs", "huy-don.mjs", "muc-hien-mo-duoc-khung.mjs", "nhat-ky-hang.mjs",
+    "thung-rac-cau-hinh-khung.mjs", "thung-rac-ho-so-khung.mjs", "thung-rac-quet-khung.mjs",
     "thung-rac-route-ghi-ds.mjs", "tra-sau-moc.mjs", "xac-nhan-khung.mjs",
   ].map((t) => `tests/audit/${t}`),
 );
@@ -83,8 +83,11 @@ export const KIEM_CHUNG_DI = new Set(
  */
 export const BAI_KIEM_GOC_DI = new Set(docJson("./bai-kiem-goc-di.json"));
 
-/** Tệp không phải mã ở gốc src/ được đi (dữ liệu của một bài kiểm được đi). */
-const TEP_GOC_SRC_DI = new Set(["src/muc-giao-dien-hien-trang.json"]);
+/**
+ * Tệp ở gốc src/ không phải bài kiểm được đi, ghi từng tên: mã lắp ráp của máy chủ và dữ liệu của một bài kiểm được đi.
+ * Tệp MỚI ở gốc src/ mặc định ở lại, kể cả tệp mã (người kiểm độc lập 12/12: `src/nguyen-tac-goc.ts` từng đi mặc định).
+ */
+const TEP_GOC_SRC_DI = new Set(["src/index.ts", "src/bao-loi-dinh-gio.ts", "src/ban-dung-thu.ts", "src/dom-gia.ts", "src/muc-giao-dien-hien-trang.json"]);
 
 /** Tệp này có vào bản sao không. */
 export function duocChiaSe(p) {
@@ -99,8 +102,8 @@ export function duocChiaSe(p) {
     const sau = p.slice(4);
     if (sau.startsWith("modules/") || sau.startsWith("shared/")) return true;
     if (sau.includes("/")) return false; // thư mục khác ở gốc src (dữ liệu mẫu của bài kiểm ở lại…)
-    if (/\.test\.ts$/.test(sau)) return BAI_KIEM_GOC_DI.has(p);
-    if (/\.(ts|mts|cts)$/.test(sau)) return true; // mã ở gốc src
+    // Mọi tệp ở gốc src đều phải có tên. Tên có chữ «test» (bất kể hoa thường, đuôi .ts/.mts/.cts) chỉ đi theo danh sách bài kiểm.
+    if (/test/i.test(sau)) return /\.test\.ts$/.test(sau) && BAI_KIEM_GOC_DI.has(p);
     return TEP_GOC_SRC_DI.has(p);
   }
   if (/^(web|public|migrations)\//.test(p)) return true;
@@ -175,6 +178,19 @@ export const CHE = {
   "src/audit-invariants.test.ts": [[/đặc tả 2026-09-29 "Transportation Kernel và lỗ hệ thống"/g, "đặc tả vận chuyển 2026-09-29"]],
   "src/migrations-0017.test.ts": [[/Báo cáo đối chiếu Oracle TCA bản 2/g, "Báo cáo đối chiếu nội bộ bản 2"]],
   "src/shared/dieu-phoi-lich-chung.test.ts": [[/của bản soi Kernel/g, "của bản soi vận chuyển"]],
+  // Ghi chú kể việc vận hành và cách làm với AI trong một kịch bản mà bài kiểm bất biến dữ liệu cần.
+  "scripts/cau-doc-doi-tac-thieu-vai-tro.mjs": [
+    [/Chủ tự chạy trên bản thật; AI KHÔNG chạy lệnh --remote \(CLAUDE\.md §8\)\. /g, ""],
+    [/ \(ADR-0185, dòng «Xây trên lỗ đang hở»\)/g, " (ADR-0185)"],
+  ],
+  // Ghi chú kể nguồn gốc «kiểm toán» và mức nghiêm trọng của các lỗi ĐÃ vá, trong bộ thử đầu-cuối. Mã ca (DK-…) giữ lại vì tên bài in ra dùng nó.
+  "tests/e2e/admin.mjs": [[/ \(kiểm toán 2026-09-24\)/g, ""]],
+  "tests/e2e/dispatch.mjs": [
+    [/ \(kiểm toán 24\/9; chủ dự án chốt 2026-09-26\)/g, " (chốt 2026-09-26)"],
+    [/ — đúng cách kiểm toán dựng "tour 40 ngày trước"/g, ' — dựng "tour 40 ngày trước"'],
+    [/ \(kiểm toán điểm khuất 24\/9, CRITICAL\)/g, ""],
+  ],
+  "tests/e2e/nhap-tay-va-gia-doi-tac.mjs": [[/ \(kiểm toán điểm khuất 24\/9, HIGH\)/g, ""]],
 };
 
 /** Nội dung của một tệp như nó sẽ nằm trong bản sao (đã che, nếu tệp có mục ở CHE). */
@@ -251,15 +267,26 @@ export const DUONG_DAN_DA_RA = {
 export function tepMoCoi(tatCa, doc, lenhPackage = "", chiaSe = duocChiaSe) {
   const di = tatCa.filter(chiaSe);
   const ungVien = di.filter((p) => KICH_BAN_DI.has(p) || KIEM_CHUNG_DI.has(p) || (/^(src|scripts|tests)\//.test(p) && !laMa(p)));
-  const noiDung = di.filter((p) => laMa(p) || /\.json$/.test(p)).map((p) => [p, doc(p)]);
+  // Chỉ tính chỗ nhắc trong MÃ: bỏ dòng ghi chú (một dòng ghi chú nhắc tên không làm tệp hết mồ côi).
+  const boGhiChu = (nd) => nd.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).map((l) => l.replace(/\s\/\/ .*$/, "")).join("\n");
+  const noiDung = di.filter((p) => laMa(p) || /\.json$/.test(p)).map((p) => [p, laMa(p) ? boGhiChu(doc(p)) : doc(p)]);
   const tay = new Set(CONG_CU_TAY);
   return ungVien.filter((u) => {
     if (tay.has(u) || u === "scripts/audit-checks.d.mts") return false; // tệp khai kiểu đi cùng audit-checks.mjs
-    const ten = u.slice(u.lastIndexOf("/") + 1);
     if (lenhPackage.includes(u) || Object.keys(TEP_PHU).includes(u)) return false;
-    return !noiDung.some(([p, nd]) => p !== u && nd.includes(ten));
+    // Khớp TRỌN tên tệp: trước và sau tên không được là chữ, số, gạch (để `hon.json` không ăn theo `chon.json`).
+    const ten = u.slice(u.lastIndexOf("/") + 1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`(^|[^A-Za-z0-9_-])${ten}([^A-Za-z0-9_-]|$)`, "m");
+    return !noiDung.some(([p, nd]) => p !== u && re.test(nd));
   });
 }
+
+/**
+ * Dấu vết của cách làm trong ghi chú mã: KHÔNG chặn (ADR-0269 Đ2′ điều 9: lọc tệp không xoá được chúng), chỉ để công cụ đếm và báo tệp mới
+ * hay tệp vừa đổi mang nhiều dấu vết, cho người chạy xem trước khi đẩy.
+ */
+export const DAU_VET = [/Hiến pháp/, /Hiến chương/, /SO-HANG-RAO/, /Điều 9\.4/, /người kiểm độc lập/i, /người thi công/i, /\bruling\b/i, /phiên điều phối/i];
+export const demDauVet = (noiDung) => noiDung.split("\n").filter((l) => DAU_VET.some((r) => r.test(l))).length;
 
 // ---------------------------------------------------------------- 6. Tệp riêng của bản sao
 
@@ -281,5 +308,17 @@ export function gitignoreBanSao(vanBan) {
   return `${vanBan.split("\n").filter((l) => l.trim() && !/^\s*#/.test(l) && !/^(\.claude|docs|dist-(dev|demo))\//.test(l.trim())).join("\n")}\n`;
 }
 
+/**
+ * wrangler.jsonc của bản sao: đổi tên Worker, thay mã cơ sở dữ liệu thật bằng mã rỗng, bỏ dòng tên miền. Chạy ở máy (`npm run dev`, bộ thử đầu-cuối)
+ * không cần ba thứ đó; còn nếu ai lỡ chạy lệnh triển khai hay lệnh `--remote` từ bản sao thì không trúng bản chạy thật.
+ */
+export const MA_CSDL_RONG = "00000000-0000-0000-0000-000000000000";
+export function wranglerBanSao(vanBan) {
+  return vanBan
+    .replace(/("name"\s*:\s*")tourdao-sales(")/, "$1tourdao-sales-ban-sao$2")
+    .replace(/("database_id"\s*:\s*")[0-9a-fA-F-]{36}(")/g, `$1${MA_CSDL_RONG}$2`)
+    .replace(/^[ \t]*"routes"\s*:.*\n/m, "");
+}
+
 /** Tệp của bản sao có nội dung tính từ tệp gốc (không phải chép nguyên). */
-export const TEP_BIEN_DOI = { "package.json": packageBanSao, ".gitignore": gitignoreBanSao };
+export const TEP_BIEN_DOI = { "package.json": packageBanSao, ".gitignore": gitignoreBanSao, "wrangler.jsonc": wranglerBanSao };

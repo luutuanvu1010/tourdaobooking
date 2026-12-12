@@ -18,6 +18,7 @@ import {
   KICH_BAN_DI,
   KIEM_CHUNG_DI,
   LENH_GIU,
+  MA_CSDL_RONG,
   TEP_LUAT_AI,
   TEP_PHU,
   VAN_BAN_DA_RA,
@@ -32,6 +33,7 @@ import {
   tepMoCoi,
   thuocGocCam,
   timTenCam,
+  wranglerBanSao,
 } from "../scripts/chia-se/luat-loc.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -70,11 +72,15 @@ test("luật lọc không bị lừa bởi chữ hoa, thư mục lồng, đuôi 
   }
   for (const p of ["web/GHI-CHU.MD", "src/shared/x.TXT", "src/modules/orders/note.Markdown", "web/a.rst"]) assert.ok(laTaiLieu(p), `${p} phải được coi là tệp văn bản mô tả`);
   // Vùng phải có tên: tệp mới mặc định ở lại.
-  for (const p of ["scripts/cong-cu-moi.mjs", "tests/audit/thu-tan-cong.test.mjs", "src/hang-rao-moi.test.ts", "src/du-lieu-moi.json", "src/x.fixtures/a.txt", "golden/ghi-chu.md", "khac/x.ts", "GHI-CHU.md"]) {
+  for (const p of [
+    "scripts/cong-cu-moi.mjs", "tests/audit/thu-tan-cong.test.mjs", "src/hang-rao-moi.test.ts", "src/du-lieu-moi.json", "src/x.fixtures/a.txt", "golden/ghi-chu.md", "khac/x.ts", "GHI-CHU.md",
+    // Gốc src: mọi tệp phải có tên, kể cả tệp mã và bài kiểm mang đuôi lạ (người kiểm độc lập vòng xác nhận 12/12).
+    "src/nguyen-tac-goc.ts", "src/hang-rao-quy-trinh.TEST.ts", "src/hang-rao.test.mts", "src/hang-rao.test.cts", "src/Test-moi.ts", "src/moi.mts",
+  ]) {
     assert.ok(!duocChiaSe(p), `${p} là tệp mới trong vùng phải có tên, mặc định phải ở lại`);
   }
   // Vùng đi theo thư mục vẫn đi.
-  for (const p of ["src/modules/orders/moi.ts", "src/shared/moi.test.ts", "web/moi.ts", "migrations/9999_moi.sql", "tests/e2e/moi.mjs", "golden/moi.json", "src/moi.ts"]) assert.ok(duocChiaSe(p), `${p} là mã sản phẩm, phải đi`);
+  for (const p of ["src/modules/orders/moi.ts", "src/shared/moi.test.ts", "web/moi.ts", "migrations/9999_moi.sql", "tests/e2e/moi.mjs", "golden/moi.json", "src/index.ts"]) assert.ok(duocChiaSe(p), `${p} là mã sản phẩm, phải đi`);
 });
 
 test("quét tên của bộ khung bắt được chữ thường, chữ không dấu, dấu tách rời, dấu gạch và dấu cách lạ; không bắt nhầm chữ thường gặp", () => {
@@ -101,6 +107,7 @@ test("không tệp nào của bản sao chứa tên của bộ khung (TEN_CAM): 
   for (const nguon of Object.values(TEP_PHU) as string[]) for (const t of timTenCam(docGoc(nguon))) thay.push(`${nguon}:${t.dong} «${t.ten}» (tệp phủ)`);
   for (const t of timTenCam(packageBanSao(docGoc("package.json")))) thay.push(`package.json của bản sao:${t.dong} «${t.ten}»`);
   for (const t of timTenCam(gitignoreBanSao(docGoc(".gitignore")))) thay.push(`.gitignore của bản sao:${t.dong} «${t.ten}»`);
+  for (const t of timTenCam(wranglerBanSao(docGoc("wrangler.jsonc")))) thay.push(`wrangler.jsonc của bản sao:${t.dong} «${t.ten}»`);
   assert.deepEqual(thay, [], `tên cấm trong phần chia sẻ (${thay.length} chỗ): sửa chữ, thêm mục che, hoặc cho tệp ở lại\n${thay.slice(0, 20).join("\n")}`);
 });
 
@@ -154,6 +161,29 @@ test("package.json và .gitignore của bản sao: chỉ còn lệnh dựng, ch�
   const gi = gitignoreBanSao(docGoc(".gitignore"));
   assert.doesNotMatch(gi, /\.claude|docs\/|dist-dev|#/);
   for (const giu of ["node_modules", ".dev.vars", "public/js"]) assert.ok(gi.split("\n").includes(giu), `.gitignore của bản sao mất dòng ${giu}`);
+});
+
+test("wrangler.jsonc của bản sao không trỏ vào bản chạy thật: Worker đổi tên, mã cơ sở dữ liệu rỗng, không còn dòng tên miền, vẫn là JSON đọc được", () => {
+  const goc = docGoc("wrangler.jsonc");
+  const ban = wranglerBanSao(goc) as string;
+  const docJsonc = (s: string) => JSON.parse(s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n"));
+  const g = docJsonc(goc);
+  const b = docJsonc(ban);
+  assert.notEqual(g.d1_databases[0].database_id, MA_CSDL_RONG, "bản chính phải còn mã thật (nếu không thì bài này không còn kiểm gì)");
+  assert.equal(b.name, "tourdao-sales-ban-sao");
+  assert.deepEqual(b.d1_databases.map((d: { database_id: string }) => d.database_id), b.d1_databases.map(() => MA_CSDL_RONG));
+  assert.ok(!("routes" in b), "bản sao còn dòng tên miền");
+  assert.ok(!ban.includes(g.d1_databases[0].database_id), "mã cơ sở dữ liệu thật còn sót trong bản sao");
+  // Ngoài ba chỗ đó, mọi thứ giữ nguyên (bộ thử đầu-cuối và `npm run dev` dựa vào phần còn lại).
+  const { routes: _boTenMien, ...gKhongTenMien } = g;
+  assert.ok(_boTenMien, "bản chính phải còn dòng tên miền (nếu không thì bài này không còn kiểm gì)");
+  assert.deepEqual({ ...b, name: null, d1_databases: null }, { ...gKhongTenMien, name: null, d1_databases: null });
+});
+
+test("phần đi chỉ gồm tệp thường: không liên kết tượng trưng, không kho con", () => {
+  const dong = execFileSync("git", ["-C", ROOT, "ls-files", "-s", "-z"], { encoding: "utf8", maxBuffer: 1 << 28 }).split("\0").filter(Boolean);
+  const la = dong.map((d) => ({ mode: d.slice(0, 6), tep: d.slice(d.indexOf("\t") + 1) })).filter((x) => duocChiaSe(x.tep) && x.mode !== "100644" && x.mode !== "100755");
+  assert.deepEqual(la.map((x) => `${x.tep} (${x.mode})`), [], "phần đi có tệp không phải tệp thường");
 });
 
 test("tệp phủ tồn tại, và tệp bị phủ vốn thuộc phần đi hoặc là README", () => {

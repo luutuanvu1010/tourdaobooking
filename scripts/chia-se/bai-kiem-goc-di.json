@@ -48,7 +48,6 @@
   "src/do-khung-ci.test.ts",
   "src/doc-dong-so-phi.test.ts",
   "src/doi-chu-thanh-toan-ngay.test.ts",
-  "src/doi-cong-ty-chu-nha-cung-cap.test.ts",
   "src/doi-so-khach-mot-cua.test.ts",
   "src/don-doi-tac-dau-chup.test.ts",
   "src/don-mot-diem-den.test.ts",
