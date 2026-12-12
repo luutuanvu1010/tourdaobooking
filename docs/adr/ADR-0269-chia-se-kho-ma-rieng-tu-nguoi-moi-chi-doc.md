@@ -2,15 +2,16 @@
 
 - **Trạng thái:** **proposed** 2026-12-12 — AI soạn theo lời giao của chủ dự án trong phiên soạn, nguyên văn: *«tôi muốn chia sẻ dự án này trên Github cho người khác cùng công ty, giờ hãy nghiên cứu cách thức để chia sẻ đúng, đảm bảo (1) bảo mật , không bị sao chép bất hợp pháp , lộ bí mật phần mềm (2) Chỉ chia sẻ đủ mức tối thiểu để đảm bảo người khác vẫn có thể làm được, phát triển phần mềm, (3) Tôi vẫn kiểm soát được sự thay đổi, mỗi PR phải đạt tiêu chí mà hệ thống đã đặt ra, khớp với sơ đồ thiết kế, không đi chệch khỏi hướng cốt lõi (4) Tôi vẫn có bản sao lưu chuẩn, phù hợp»* và *«ok - vậy để công riêng tư, không kèm theo gói team có được không? chỉ thêm 2 người, cho soạn đề xuất chi tiết»*. Chưa có lời duyệt; AI không tự duyệt (Hiến pháp N3). Chưa đổi cài đặt nào trên GitHub, chưa có dòng mã nào.
 - **Loại:** việc lớn (quyền: ai đọc, ai ghi kho mã; tiền: phí máy kiểm; triển khai: cài đặt GitHub; luật: thay ý muốn «kho công khai» ghi ở ADR-0179). **Cửa:** hai chiều với cài đặt (đổi lại được trong vài phút); một chiều với thứ đã lộ (điều đã công khai trước ngày chuyển không thu hồi được).
-- **Số quyết định chạm quyền/dữ liệu trong lượt duyệt:** 1.
-- **Xây trên lỗ đang hở: HC-5.19** (sao lưu, khôi phục thử theo lịch; `docs/quyen-hoan.json`). Lý do xin xây: Đ5 chỉ THÊM một gói mã nguồn vào lần sao lưu hằng tuần đã có; không đổi phần dữ liệu, không làm tăng thứ có thể mất.
-- **Sửa ADR cũ:** không đổi chữ nào. ADR-0179 ghi nhận «kho đang công khai — chủ xác nhận đó là ý muốn» và nêu ở phần mất «Kho phải còn công khai để Actions miễn phí»; ADR này thay ý muốn đó. Cơ chế kiểm của ADR-0179 và ADR-0215 giữ nguyên nếu chủ chọn 2a; chọn 2b thì cần một ADR riêng.
+- **Số quyết định chạm quyền/dữ liệu trong lượt duyệt:** 1 (một ADR; ba câu hỏi bên dưới là ba phần của cùng quyết định này). Không cần trang ghép: không đụng bảng dùng chung hay bản đồ quyền của Nền tảng.
+- **Xây trên lỗ đang hở: HC-5.19** (sao lưu, khôi phục thử theo lịch; `docs/quyen-hoan.json`). Lý do xin xây: Đ5 thêm một gói mã nguồn vào lần sao lưu đã có; không đổi phần dữ liệu, không làm tăng thứ có thể mất.
+- **Sửa ADR cũ:** không đổi chữ nào. ADR-0179 ghi nhận «kho đang công khai — chủ xác nhận đó là ý muốn» và nêu ở phần mất «Kho phải còn công khai để Actions miễn phí»; ADR này thay ý muốn đó. Cơ chế kiểm của ADR-0179, ADR-0215, ADR-0261 giữ nguyên nếu chủ chọn 2a; chọn 2b thì cần một ADR riêng. ADR-0216 (xoá ảnh bằng chứng khỏi toàn bộ lịch sử kho; đã duyệt 16/11, chưa chạy) vẫn hiệu lực, không đổi; Đ6e nói nó nên đứng ở đâu trong thứ tự.
+- **Kiểm độc lập:** một vòng, chỉ đọc, ngày 12/12. Đã sửa theo phát hiện: nhịp gần nhất tính trên bảy ngày chứ không phải tám, cách GitHub làm tròn phút, mô tả lịch sao lưu, quan hệ với ADR-0216, rủi ro chạy mã của bản sửa trên máy chủ dự án, đường «nhập ngay» của lệnh nhập, Google Sheet bảng giá.
 
 ## Bối cảnh (đo ngày 12/12/2026, toàn lệnh chỉ đọc)
 
-**Kho hôm nay.** Kho `tourdaobooking` thuộc tài khoản tổ chức của công ty, gói miễn phí, một thành viên là chủ dự án. Kho đang công khai: người lạ đọc và tải được mã, toàn bộ lịch sử, sổ lỗ hổng đang mở (`docs/quyen-hoan.json`, hai mục mức HIGH) và vài dòng có số điện thoại, mã Google Sheet. Kho không có giấy phép. Bản chính không có luật bảo vệ phía GitHub; tổ chức chưa bắt buộc đăng nhập hai bước; quét bí mật đang tắt; chưa ai tạo bản sao riêng (fork). GitHub chỉ giữ số liệu 14 ngày: 22 lượt xem trang kho từ 2 người; 2.515 lượt tải về phần lớn là máy kiểm của GitHub nên không tách được người lạ. Tức là không biết được đã có ai chép kho hay chưa.
+**Kho hôm nay.** Kho `tourdaobooking` thuộc tài khoản tổ chức của công ty, gói miễn phí, một thành viên là chủ dự án. Kho đang công khai: người lạ đọc và tải được mã, toàn bộ lịch sử (trong đó có ảnh chụp màn hình cũ, khoảng 718 MB theo ADR-0216), sổ lỗ hổng đang mở (`docs/quyen-hoan.json`, hai mục mức HIGH) và vài dòng có số điện thoại, mã Google Sheet. Kho không có giấy phép. Bản chính không có luật bảo vệ phía GitHub; tổ chức chưa bắt buộc đăng nhập hai bước; quét bí mật đang tắt; kho không giữ bí mật nào của GitHub Actions; chưa ai tạo bản sao riêng (fork). GitHub chỉ giữ số liệu 14 ngày: 22 lượt xem trang kho từ 2 người, 2.515 lượt tải về không tách được người lạ khỏi máy kiểm. Tức là không biết được đã có ai chép kho hay chưa.
 
-**Bộ kiểm tốn bao nhiêu.** Trong 30 ngày (12/11 → 11/12) có 199 lượt «Kiểm đủ bộ» (173 xanh, 24 đỏ, 2 huỷ; 51 lượt có chạy lại). Tính trên 198 lượt đọc được: khoảng 22.900 phút máy, hay 25.500 phút nếu GitHub làm tròn lên từng việc (cách làm tròn chưa kiểm). Một lượt trung vị 96 phút máy, 21 việc. Tám ngày gần nhất (5/12 → 11/12, 67 lượt) nhịp cao hơn: quy ra 30.800 đến 34.000 phút một tháng. 45 trong 199 lượt chỉ đổi tài liệu, luật cho AI hay bài kiểm (theo hàm `laTepTro` của `scripts/kiem-truoc-nhap.mjs`).
+**Bộ kiểm tốn bao nhiêu.** Trong 30 ngày (12/11 → 11/12) có 199 lượt «Kiểm đủ bộ» (173 xanh, 24 đỏ, 2 huỷ; 51 lượt có chạy lại). GitHub tính tiền theo phút của từng việc, làm tròn lên. Tính trên 198 lượt đọc được: khoảng 25.500 phút tính tiền (22.900 phút chạy thật), trung bình 129 phút một lượt (trung vị 107), mỗi lượt 21 việc. Nhịp đang tăng: bảy ngày gần nhất (5/12 → 11/12, 67 lượt) tương đương khoảng 38.900 phút một tháng; bốn ngày gần nhất (8/12 → 11/12) tương đương khoảng 49.000 phút. 45 trong 199 lượt chỉ đổi tài liệu, luật cho AI hay bài kiểm (theo hàm `laTepTro` của `scripts/kiem-truoc-nhap.mjs`).
 
 **GitHub cho gì ở từng gói** (đọc tài liệu chính thức của GitHub ngày 12/12/2026):
 
@@ -25,37 +26,43 @@
 
 Bản sao riêng của kho riêng tư: người chỉ có quyền đọc tạo được về tài khoản cá nhân và gửi bản sửa chờ nhập (PR) về kho gốc; bản sao không tự đổi thành công khai được; tự bị xoá khi người đó mất quyền ở kho gốc; chủ kho gốc vẫn đọc được mọi bản sao.
 
-**Sao lưu hôm nay.** Dữ liệu đã có sao lưu mã hoá hằng tuần và đã diễn tập khôi phục đạt (3/12). Mã nguồn chỉ có hai bản: máy của chủ dự án và GitHub. Kho nặng khoảng 1,1 GB; chưa bản phát hành nào được đặt nhãn phiên bản trong kho.
+**Sao lưu hôm nay.** Dữ liệu đã có bản sao lưu mã hoá do chủ dự án chạy tay và đã diễn tập khôi phục đạt (3/12); lịch tự chạy hằng tuần đã cài 3/12 nhưng chưa có lần nào tự xuất được bản sao (`docs/SO-HANG-RAO.md`). Mã nguồn chỉ có hai bản: máy của chủ dự án và GitHub. Kho nặng khoảng 1,1 GB, phần lớn là ảnh cũ trong lịch sử; chưa bản phát hành nào được đặt nhãn phiên bản trong kho.
 
 ## Quyết định
 
-**Đ1 — Kho chuyển sang riêng tư, không mua gói Team.** Thứ gói Team thêm (luật bảo vệ bản chính) được thay bằng Đ2: không ai ngoài chủ dự án có quyền ghi. Chỉ chuyển sau khi câu 2 (tiền máy kiểm) đã chốt và đã cài xong; nếu không, phần miễn phí hết sau khoảng 18 lượt kiểm và lệnh nhập sẽ đứng.
+**Đ1 — Kho chuyển sang riêng tư, không mua gói Team.** Thứ gói Team thêm (luật bảo vệ bản chính) được thay bằng Đ2: không ai ngoài chủ dự án có quyền ghi. Chỉ chuyển sau khi câu 2 (tiền máy kiểm) đã chốt và đã cài xong; nếu không, phần miễn phí hết sau khoảng 15 lượt kiểm và lệnh nhập sẽ đứng.
 
-**Đ2 — Hai người mới chỉ có quyền đọc.** Mỗi người được mời vào đúng kho này với vai trò «Read»: không quản trị, không ghi. Tổ chức bật cho phép bản sao riêng của kho riêng tư. Cách họ làm việc: tạo bản sao riêng → chạy Nền tảng ở máy mình trên cơ sở dữ liệu thử (`npm run dev`, tệp mẫu `.dev.vars.example`, không cần khoá nào của bản chạy thật) → tự chạy `npm test`, `npm run typecheck`, và `npm run kiem-truoc-nhap` khi chạm mã → gửi bản sửa chờ nhập. Họ không nhận: quyền vào Cloudflare, khoá bí mật của bản chạy thật, nơi cất bản sao lưu, quyền trên Nền tảng ngoài vai trò công việc sẵn có.
+**Đ2 — Hai người mới chỉ có quyền đọc.** Mỗi người được mời riêng vào đúng kho này với vai trò «Read» (cộng tác viên ngoài tổ chức): không quản trị, không ghi. Không thêm họ làm thành viên tổ chức, vì thành viên mặc định đọc được mọi kho của tổ chức và tạo được kho mới. Tổ chức bật cho phép bản sao riêng của kho riêng tư. Cách họ làm việc: tạo bản sao riêng → chạy Nền tảng ở máy mình trên cơ sở dữ liệu thử (`npm run dev`, tệp mẫu `.dev.vars.example`, không cần khoá nào của bản chạy thật) → tự chạy `npm test`, `npm run typecheck`, và `npm run kiem-truoc-nhap` khi chạm mã → gửi bản sửa chờ nhập. Họ không nhận: quyền vào Cloudflare, khoá bí mật của bản chạy thật, nơi cất bản sao lưu, quyền trên Nền tảng ngoài vai trò công việc sẵn có.
 
-**Đ3 — Một cửa vào bản chính, như hôm nay.** Thay đổi chỉ vào bản chính bằng lệnh `npm run day-len` do chủ dự án gõ; không bấm «Merge» trên GitHub, không mở đường thứ hai. Bản sửa của người khác đi đúng đường của mọi thay đổi: phiên AI của chủ lấy bản sửa về một bản làm việc riêng; việc lớn phải có ADR hoặc đặc tả đã duyệt và người kiểm độc lập (`CLAUDE.md` §3); lượt kiểm đủ bộ xanh trên đúng mã lần lưu; chủ gõ lệnh. «Khớp sơ đồ thiết kế, không chệch hướng» do các bài kiểm máy đã có giữ (ranh giới module, migration, bảng từ ngữ, khung giao diện, bất biến dữ liệu); ADR này không thêm bài kiểm mới. Bản sửa gửi từ bản sao riêng không tự chạy lượt kiểm ở kho gốc (cố ý: phút máy chỉ tốn khi chủ quyết nhập).
+**Đ3 — Một cửa vào bản chính, như hôm nay.** Thay đổi chỉ vào bản chính bằng lệnh `npm run day-len` do chủ dự án gõ; không bấm «Merge» trên GitHub, không mở đường thứ hai. Bản sửa của người khác đi đúng đường của mọi thay đổi, thêm ba điều:
+
+1. **Đọc trước khi chạy.** Trước khi chạy bất cứ lệnh nào trên bản sửa của người khác (kể cả cài gói, chạy bài kiểm, mở phiên AI trong thư mục đó), phiên của chủ đọc phần thay đổi ở những tệp chạy được ngay: `package.json`, `package-lock.json`, `.claude/`, `scripts/`, `.github/`. Lý do: máy của chủ dự án đang giữ đăng nhập GitHub, Cloudflare và mật khẩu sao lưu. Dựa vào kỷ luật.
+2. **Kiểm trước, nhập sau.** Bản sửa của người khác luôn đi đường kiểm trước (chọn `c` ở lệnh nhập): lượt kiểm đủ bộ xanh trên đúng mã lần lưu rồi bản chính mới nhận. Không dùng đường «nhập ngay, kiểm sau» (chọn `n`, ADR-0261) cho bản sửa của người khác. Dựa vào kỷ luật.
+3. **Việc lớn** vẫn phải có ADR hoặc đặc tả đã duyệt và người kiểm độc lập (`CLAUDE.md` §3).
+
+«Khớp sơ đồ thiết kế, không chệch hướng» do các bài kiểm máy đã có giữ (ranh giới module, migration, bảng từ ngữ, khung giao diện, bất biến dữ liệu); ADR này không thêm bài kiểm mới. Bản sửa gửi từ bản sao riêng không tự chạy lượt kiểm ở kho gốc (cố ý: phút máy chỉ tốn khi chủ quyết nhập).
 
 **Đ4 — Tiền máy kiểm: chờ chủ chọn ở câu 2.**
 
 | | Cách | Tốn | Được, mất |
 |---|---|---|---|
-| **2a** (khuyến nghị) | Giữ nguyên cách kiểm, trả theo phút, đặt hạn mức chi mỗi tháng trên GitHub | Theo nhịp 30 ngày qua: 125 đến 140 USD một tháng. Theo nhịp tám ngày gần nhất: 170 đến 190 USD. Mỗi lượt kiểm khoảng 0,6 USD | Không đổi dòng mã nào, chuyển riêng tư được ngay. Chạm hạn mức thì lượt kiểm dừng và lệnh nhập không qua cho tới khi chủ nâng hạn mức |
-| **2b** | Cổng kiểm về máy của chủ dự án (`npm run kiem-truoc-nhap`); GitHub chỉ kiểm đủ bộ định kỳ trong 2.000 phút miễn phí, khoảng 18 lượt một tháng | 0 đồng | Mỗi lần nhập chờ máy kiểm đủ bộ 40 đến 50 phút, các lần nối đuôi nhau, trong khi nhịp hiện nay khoảng 6 lần nhập một ngày. Lượt kiểm không còn độc lập với máy đang thi công. Phải sửa lệnh nhập và lệnh phát hành: một ADR riêng thay phần tương ứng của ADR-0179, là việc lớn |
+| **2a** (khuyến nghị) | Giữ nguyên cách kiểm, trả theo phút, đặt hạn mức chi mỗi tháng trên GitHub | Theo 30 ngày qua: khoảng 140 USD một tháng. Theo bảy ngày gần nhất: khoảng 220 USD. Theo bốn ngày gần nhất: khoảng 280 USD. Mỗi lần nhập thành công tốn khoảng 0,9 USD, tính cả lượt đỏ và lượt chạy lại đi kèm | Không đổi dòng mã nào, chuyển riêng tư được ngay. Nhập ít lần hơn thì tốn ít hơn. Chạm hạn mức thì lượt kiểm dừng và lệnh nhập không qua cho tới khi chủ nâng hạn mức |
+| **2b** | Cổng kiểm về máy của chủ dự án (`npm run kiem-truoc-nhap`); GitHub chỉ kiểm đủ bộ định kỳ trong 2.000 phút miễn phí, khoảng 15 lượt một tháng | 0 đồng | Mỗi lần nhập chờ máy kiểm đủ bộ 40 đến 50 phút (theo lời ghi trong kịch bản, chưa đo lại), các lần nối đuôi nhau, trong khi nhịp hiện nay khoảng 6 lần nhập một ngày. Lượt kiểm không còn độc lập với máy đang thi công. Phải sửa lệnh nhập và lệnh phát hành: một ADR riêng thay phần tương ứng của ADR-0179, là việc lớn |
 | **2c** | Máy kiểm riêng: máy công ty tự đặt, hoặc thuê nơi rẻ hơn GitHub | Chưa đo | GitHub không tính phút cho máy tự đặt. Thuê ngoài là thêm một bên thấy mã. Chưa xét kỹ; chỉ xét khi 2a quá đắt |
 
 Hai cách giảm phí của 2a, làm sau, mỗi cách là một lần sửa tệp điều khiển việc kiểm cần chủ duyệt riêng: lượt chỉ đổi tài liệu thì GitHub chỉ chạy kiểm kiểu và `npm test` (đo trên 30 ngày qua: bớt khoảng 14 %); gom nhiều thay đổi nhỏ vào một lần nhập.
 
-**Đ5 — Sao lưu mã nguồn.** Lần sao lưu hằng tuần đã có (`docs/KHOI-PHUC-DU-LIEU.md` mục 3) thêm một gói mã nguồn: toàn bộ kho kèm lịch sử và mọi nhánh (`git bundle --all`), mã hoá cùng mật khẩu, cất cùng nơi, giữ 4 gói gần nhất. Diễn tập: dựng lại kho từ gói ở một thư mục tạm, kiểm toàn vẹn, mã lần lưu của bản chính khớp GitHub. Sau đó mã có ba bản ở ba nơi: GitHub (bản chuẩn), máy của chủ dự án, nơi cất sao lưu.
+**Đ5 — Sao lưu mã nguồn.** Lần sao lưu đã có (`docs/KHOI-PHUC-DU-LIEU.md` mục 3) thêm một gói mã nguồn: toàn bộ kho kèm lịch sử và mọi nhánh (`git bundle --all`), mã hoá cùng mật khẩu, cất cùng nơi, giữ 4 gói gần nhất. Việc này phải sửa kịch bản sao lưu (tên gói và luật giữ riêng, như gói ảnh bàn giao) cùng bài kiểm của nó. Gói nặng khoảng 1,1 GB một bản, trong khi bản sao lưu dữ liệu hôm nay khoảng 2,5 MB; sau khi ADR-0216 chạy thì ước còn 0,3 đến 0,4 GB (chưa đo). Diễn tập: dựng lại kho từ gói ở một thư mục tạm, kiểm toàn vẹn, mã lần lưu của bản chính khớp GitHub. Sau đó mã có ba bản ở ba nơi: GitHub (bản chuẩn), máy của chủ dự án, nơi cất sao lưu. Nơi cất hiện là Google Drive của một tài khoản cá nhân, điều tài liệu khôi phục đã ghi là «còn hở»; ADR này không giải điều đó.
 
-**Đ6 — Việc dọn một lần, không cần viết mã.** (a) Bật bắt buộc đăng nhập hai bước cho tổ chức; cất mã khôi phục của tài khoản chủ ở nơi an toàn. (b) Tắt chia sẻ công khai của Google Sheet nhân viên cũ (mã của Nền tảng không còn đọc Sheet này). (c) Thêm tệp ghi bản quyền ở gốc kho: mã thuộc Công ty TNHH Tour Đảo, là tài liệu nội bộ, không được sao chép hay chuyển ra ngoài. (d) Trước khi mời, mỗi người ký cam kết bảo mật và điều khoản quyền sở hữu phần mềm; văn bản do luật sư của công ty soạn, AI không soạn. (e) Không viết lại lịch sử kho: thứ đã công khai nhiều tháng coi như đã lộ, và viết lại sẽ làm sai mọi mã lần lưu mà sổ bàn giao đang trỏ tới.
+**Đ6 — Việc dọn một lần và thứ tự.** (a) Bật bắt buộc đăng nhập hai bước cho tổ chức; cất mã khôi phục của tài khoản chủ ở nơi an toàn. (b) Tắt chia sẻ công khai của Google Sheet nhân viên cũ (mã của Nền tảng không còn đọc Sheet này). (c) Thêm tệp ghi bản quyền ở gốc kho: mã thuộc Công ty TNHH Tour Đảo, là tài liệu nội bộ, không được sao chép hay chuyển ra ngoài. (d) Trước khi mời, mỗi người ký cam kết bảo mật và điều khoản quyền sở hữu phần mềm; văn bản do luật sư của công ty soạn, AI không soạn. (e) ADR này không thêm việc viết lại lịch sử nào. Việc xoá ảnh cũ khỏi lịch sử đã có ADR-0216; nên chạy nó **trước khi mời người đầu tiên**, vì sau khi người khác đã có bản sao riêng thì viết lại lịch sử buộc họ tạo lại bản sao, và ảnh cũ vẫn nằm trong bản sao của họ tới lúc đó. Chạy trước hay mời trước do chủ quyết khi tới bước ấy. (f) Google Sheet bảng giá dịch vụ vẫn phải mở để Nền tảng và bộ kiểm đọc; mã của Sheet này đã nằm trong kho công khai nhiều tháng, chuyển kho sang riêng tư không thu hồi được. ADR này không đổi Sheet; nếu bảng giá có cột cần giữ kín thì đổi sang Sheet mới là một việc riêng.
 
 ## Ba câu chờ chủ dự án
 
 1. Đồng ý Đ1, Đ2, Đ3, Đ6 (kho riêng tư, hai người chỉ đọc, một cửa vào bản chính, các việc dọn)?
-2. Tiền máy kiểm: 2a, 2b hay 2c? Chọn 2a thì hạn mức chi mỗi tháng là bao nhiêu (đề xuất 200 USD: đây là trần, không phải số sẽ tiêu, đặt trên nhịp cao nhất đã đo để lệnh nhập không đứng giữa tháng)?
+2. Tiền máy kiểm: 2a, 2b hay 2c? Chọn 2a thì hạn mức chi mỗi tháng là bao nhiêu (đề xuất 300 USD: đây là trần, không phải số sẽ tiêu, đặt trên nhịp cao nhất đã đo để lệnh nhập không đứng giữa tháng)?
 3. Đồng ý Đ5 và cho phép xây trên HC-5.19, có ghi lý do?
 
-Câu duyệt mẫu nếu theo khuyến nghị: *«Duyệt ADR-0269; câu 2 chọn 2a, hạn mức 200 USD; cho phép xây trên HC-5.19, có ghi lý do»*.
+Câu duyệt mẫu nếu theo khuyến nghị: *«Duyệt ADR-0269; câu 2 chọn 2a, hạn mức 300 USD; cho phép xây trên HC-5.19, có ghi lý do»*.
 
 ## Đối chiếu
 
@@ -63,15 +70,17 @@ Câu duyệt mẫu nếu theo khuyến nghị: *«Duyệt ADR-0269; câu 2 chọ
 - **Theo MWG:** lõi tự xây, thứ phổ thông thì mua; từng bước nhỏ; sao chép nguyên lý, không sao chép quy mô. Phút máy kiểm là thứ phổ thông nên mua (2a); ba người thì không cần quy trình duyệt nhiều tầng hay gói tính tiền theo đầu người.
 - **Theo Anthropic:** không chạm cách làm với AI; không sửa `CLAUDE.md`, hook hay trợ lý con.
 - **Kernel 18:** không chạm dòng nào (kho mã không phải dữ liệu của Nền tảng); tờ khai không sửa.
-- **Chọn:** quyền đọc cộng một cửa nhập, vì chặn tại nguồn bằng thứ gói miễn phí đã có và không thêm thành phần nào. Lệch đã biết: bản chính vẫn không có luật bảo vệ phía GitHub đối với chính chủ dự án, như hôm nay; lớp chặn nhầm vẫn là hook ở máy (`docs/SO-HANG-RAO.md`).
+- **Chọn:** quyền đọc cộng một cửa nhập, vì chặn tại nguồn bằng thứ gói miễn phí đã có và không thêm thành phần nào. Lệch đã biết: bản chính vẫn không có luật bảo vệ phía GitHub đối với chính chủ dự án, như hôm nay; lớp chặn nhầm vẫn là hook ở máy (`docs/SO-HANG-RAO.md`). Hai điều ở Đ3 (đọc trước khi chạy, kiểm trước nhập sau) mới chỉ dựa vào kỷ luật.
 
 ## Được và mất
 
 - **Được:** người lạ thôi đọc được mã, lịch sử và sổ lỗ hổng; hai đồng nghiệp làm được việc mà không ghi được vào kho; phí kiểm chỉ phát sinh khi chủ quyết nhập; mã có bản thứ ba.
 - **Mất, rủi ro còn lại:**
-  - Phí hằng tháng (câu 2).
+  - Phí hằng tháng (câu 2), và nhịp đang tăng.
   - Người đã có quyền đọc luôn chép được mã về máy mình; không công cụ nào chặn. Lớp chặn là cam kết đã ký (Đ6d). Dựa vào kỷ luật.
-  - Hai người mới thấy cả lịch sử kho, trong đó có vài dòng số điện thoại và mã Sheet.
+  - Hai người mới thấy cả lịch sử kho: vài dòng số điện thoại, mã Sheet, và ảnh chụp màn hình cũ cho tới khi ADR-0216 chạy.
+  - Mã trong bản sửa của người khác có thể chạy trên máy của chủ dự án trước khi được soát, nếu bỏ qua điều 1 của Đ3.
+  - Bảng giá trên Google Sheet vẫn đọc được bằng mã Sheet đã lộ (Đ6f).
   - Kho riêng tư gói miễn phí không có quét bí mật tự động (hôm nay cũng đang tắt). Lớp chặn còn lại: `.gitignore`, hook cấm ghi tệp bí mật, và việc chủ soát bản sửa trước khi nhập.
   - Người gửi bản sửa không thấy kết quả lượt kiểm GitHub cho tới khi chủ nhập; họ tự kiểm ở máy mình.
 
@@ -83,24 +92,24 @@ Câu duyệt mẫu nếu theo khuyến nghị: *«Duyệt ADR-0269; câu 2 chọ
 
 ## Không làm lần này
 
-Luật bảo vệ bản chính và tệp CODEOWNERS; viết lại lịch sử; tách kho để giấu bớt mã; cấp quyền Cloudflare cho người mới; đặt nhãn phiên bản cho từng bản phát hành; trang hướng dẫn cho người mới (một trang, viết sau khi ADR được duyệt).
+Luật bảo vệ bản chính và tệp CODEOWNERS; viết lại lịch sử ngoài điều ADR-0216 đã quyết; đổi Google Sheet bảng giá; tách kho để giấu bớt mã; cấp quyền Cloudflare cho người mới; đặt nhãn phiên bản cho từng bản phát hành; trang hướng dẫn cho người mới (một trang, viết sau khi ADR được duyệt).
 
 ## Tiêu chí nghiệm thu (viết trước khi làm, Hiến pháp P20)
 
 1. Lệnh đọc chế độ kho trả «PRIVATE»; mở địa chỉ kho khi không đăng nhập thì nhận trang «không tìm thấy».
 2. Một tài khoản chỉ có quyền đọc thử đẩy thẳng vào bản chính và vào nhánh chờ kiểm: GitHub từ chối cả hai. Ghi ngày quan sát vào `docs/SO-HANG-RAO.md` (P16).
 3. Cũng tài khoản đó tạo được bản sao riêng và gửi được một bản sửa chờ nhập; không lượt kiểm nào tự chạy ở kho gốc vì bản sửa đó.
-4. Sau khi chuyển riêng tư, một lần `npm run day-len` thật chạy trọn: lượt kiểm chạy, xanh, bản chính nhận đúng mã đã kiểm.
+4. Sau khi chuyển riêng tư, một lần `npm run day-len` thật theo đường kiểm trước (chọn `c`) chạy trọn: lượt kiểm chạy, xanh, bản chính nhận đúng mã đã kiểm.
 5. Tổ chức báo «bắt buộc đăng nhập hai bước: bật».
-6. Gói sao lưu tuần có gói mã nguồn; diễn tập dựng lại đạt ba điều ở Đ5; ghi ngày vào `docs/SO-HANG-RAO.md`.
+6. Gói sao lưu có gói mã nguồn; diễn tập dựng lại đạt ba điều ở Đ5; ghi ngày vào `docs/SO-HANG-RAO.md`.
 7. Sau một tháng: số tiền máy kiểm thật nằm trong hạn mức đã chọn; lệch thì báo chủ, không tự nới.
 
 ## Trình tự sau khi duyệt (chủ dự án tự làm phần cài đặt; AI chuẩn bị và kiểm)
 
 1. Câu 2: cài thẻ và hạn mức (2a), hoặc thi công ADR riêng (2b).
-2. Đ6a, Đ6b, Đ6d.
+2. Đ6a, Đ6b, Đ6d. Sửa địa chỉ kho cũ còn ghi trong `scripts/release-lib.mjs` (lệnh nhập đang chạy được nhờ GitHub tự chuyển hướng từ địa chỉ cũ).
 3. Chuyển kho sang riêng tư; nghiệm thu điều 1, 4, 5.
-4. Bật bản sao riêng, mời người thứ nhất với quyền đọc; nghiệm thu điều 2, 3; rồi mời người thứ hai.
+4. Chủ chọn chạy ADR-0216 trước hay mời trước (Đ6e). Bật bản sao riêng, mời người thứ nhất với quyền đọc; nghiệm thu điều 2, 3; rồi mời người thứ hai.
 5. Thi công Đ5 và Đ6c trên một bản sửa riêng (việc lớn: có người kiểm độc lập); nghiệm thu điều 6.
 
 Lệnh cụ thể cho bước 3 và 4 do phiên thi công đưa lúc đó, sau khi kiểm lại cú pháp; ADR này không chép lệnh.
@@ -108,6 +117,6 @@ Lệnh cụ thể cho bước 3 và 4 do phiên thi công đưa lúc đó, sau k
 ## Nguồn số liệu
 
 - Chế độ kho, cài đặt tổ chức, luật bảo vệ, lượt xem: `gh repo view`, `gh api` ngày 12/12/2026.
-- Phút máy: `gh api …/actions/runs` và `…/runs/<mã>/jobs` (tính cả các lần chạy lại), cộng thời gian từng việc; lượt «chỉ đổi tài liệu» tính bằng `git diff` giữa hai lượt xanh liền nhau.
-- Điều kiện gói: các trang «GitHub's plans», «About rulesets», «About protected branches», «GitHub Actions billing», «About permissions and visibility of forks», «About secret scanning» của tài liệu GitHub và trang giá.
-- Chưa kiểm: GitHub có làm tròn lên từng việc không; màn hình đặt thẻ và hạn mức chi; người được mời riêng vào một kho (không phải thành viên tổ chức) có tạo được bản sao riêng không, điều nghiệm thu 3 sẽ trả lời; Google Sheet nhân viên cũ hôm nay còn mở công khai không (lần kiểm gần nhất 15/11: còn).
+- Phút máy: `gh api …/actions/runs` và `…/runs/<mã>/jobs` (tính cả các lần chạy lại), cộng thời gian từng việc, làm tròn lên từng việc; lượt «chỉ đổi tài liệu» tính bằng `git diff` giữa hai lượt xanh liền nhau. Người kiểm độc lập tự tính lại và đối chiếu ba lượt với GitHub: khớp.
+- Điều kiện gói: các trang «GitHub's plans», «About rulesets», «About protected branches», «GitHub Actions billing», «Actions runner pricing» (câu về làm tròn lên từng việc), «About permissions and visibility of forks», «About secret scanning» của tài liệu GitHub và trang giá.
+- Chưa kiểm: màn hình đặt thẻ và hạn mức chi, và việc lượt kiểm có dừng đúng khi chạm hạn mức; người được mời riêng vào một kho (không phải thành viên tổ chức) có tạo được bản sao riêng không, điều nghiệm thu 3 sẽ trả lời; Google Sheet nhân viên cũ hôm nay còn mở công khai không (lần kiểm gần nhất 15/11: còn); thời gian thật của một lần kiểm đủ bộ ở máy (2b).
