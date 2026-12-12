@@ -179,3 +179,13 @@ export async function demPhiDonTheoNhom(db: D1Database, ma: string, homNay: stri
   return { nhom_phi_don: (await db.prepare(VUONG_XOA_NHOM).bind(ma, homNay).first<{ nhom_phi_don: number }>())?.nhom_phi_don ?? 0 };
 }
 export const cauGacPhiDonTheoNhom = (db: D1Database, ma: string, homNay: string): D1PreparedStatement => db.prepare(GAC_XOA_NHOM).bind(ma, homNay);
+
+// ---- Điều kiện chặn XOÁ KHU VỰC ĐỊA ĐIỂM (ADR-0267 bản một; người kiểm độc lập 12/12, V-2) — cùng vế «mức chưa hết hạn», điều kiện khoá ZONE. ?1 = mã khu vực, ?2 = hôm nay.
+export const DEM_PHI_DON_THEO_KHU_VUC = `(SELECT count(*) FROM prc_transfer_fee_rule r WHERE (r.valid_to_date IS NULL OR r.valid_to_date >= ?2)
+     AND EXISTS (SELECT 1 FROM prc_transfer_fee_condition c WHERE c.rule_id = r.id AND c.key_code = 'ZONE' AND c.value = ?1))`;
+const VUONG_XOA_KHU_VUC = defineSql("pricing", "transfer_fee_xoa_khu_vuc_vuong", cauDemVuongMau([["kv_phi_don", DEM_PHI_DON_THEO_KHU_VUC]]));
+const GAC_XOA_KHU_VUC = defineSql("pricing", "transfer_fee_xoa_khu_vuc_gac", gacTuDem("kv_phi_don", DEM_PHI_DON_THEO_KHU_VUC));
+export async function demPhiDonTheoKhuVuc(db: D1Database, ma: string, homNay: string): Promise<{ kv_phi_don: number }> {
+  return { kv_phi_don: (await db.prepare(VUONG_XOA_KHU_VUC).bind(ma, homNay).first<{ kv_phi_don: number }>())?.kv_phi_don ?? 0 };
+}
+export const cauGacPhiDonTheoKhuVuc = (db: D1Database, ma: string, homNay: string): D1PreparedStatement => db.prepare(GAC_XOA_KHU_VUC).bind(ma, homNay);

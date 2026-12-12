@@ -106,6 +106,7 @@ export const DICH_VUONG_XOA: Readonly<Record<MaVuongXoa | MaVuongDon, DichVuong>
   // Khu vực địa điểm (ADR-0267 bản một)
   kv_dia_diem: d("diaDiem"),
   kv_dia_diem_da_xoa: d(null),
+  kv_phi_don: d("phiDon"),
   // Nhóm dịch vụ (ADR-0267 bản một)
   nhom_con_dich_vu: d("dichVu"),
   nhom_dich_vu_da_xoa: d(null),

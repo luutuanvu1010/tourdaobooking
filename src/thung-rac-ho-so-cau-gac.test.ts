@@ -27,7 +27,7 @@ import { DEM_DDV_DANG_GAN, DEM_NHOM_DAC_DIEM } from "./modules/catalog/dac-diem-
 import { DEM_DON_CHUA_XONG_THEO_DIEM_DEN } from "./modules/orders/diem-den-vuong-repo.ts";
 import { DEM_DIEU_KHOAN_THEO_NHOM, DEM_MUC_THEO_NHOM } from "./modules/pricing/repository.ts";
 import { DEM_LUAT_BAN_THEO_DAC_DIEM, DEM_LUAT_BAN_THEO_NHOM } from "./modules/pricing/luat-ban-repo.ts";
-import { DEM_PHI_DON_THEO_NHOM } from "./modules/pricing/phi-don-repo.ts";
+import { DEM_PHI_DON_THEO_KHU_VUC, DEM_PHI_DON_THEO_NHOM } from "./modules/pricing/phi-don-repo.ts";
 // ADR-0238 Phần 3 (Task 2): điều kiện chặn Xoá DỊCH VỤ — cùng khuôn đọc / gác.
 import { DEM_DAU_TRA_CHECKIN_THEO_DICH_VU, DEM_DON_CHUA_XONG_THEO_DICH_VU, DEM_DON_CHUA_XONG_THEO_DICH_VU_O_THUNG_RAC } from "./modules/orders/thung-rac-repo.ts";
 import { DEM_GIA_MUA_VU_CHO_DUYET_THEO_DICH_VU, DEM_GIA_MUA_VU_DANG_AP_THEO_DICH_VU } from "./modules/catalog/gia-mua-vu-repo.ts";
@@ -190,6 +190,7 @@ const CAP: readonly Cap[] = [
   },
   { doc: "catalog.xoa_nhom_vuong_dac_diem", cot: [["nhom_dac_diem", DEM_NHOM_DAC_DIEM, "catalog.xoa_nhom_gac_dac_diem"]] },
   { doc: "pricing.xoa_nhom_vuong", cot: [["nhom_hoa_hong", DEM_MUC_THEO_NHOM, "pricing.xoa_nhom_gac_muc"], ["nhom_dieu_khoan", DEM_DIEU_KHOAN_THEO_NHOM, "pricing.xoa_nhom_gac_dieu_khoan"]] },
+  { doc: "pricing.transfer_fee_xoa_khu_vuc_vuong", cot: [["kv_phi_don", DEM_PHI_DON_THEO_KHU_VUC, "pricing.transfer_fee_xoa_khu_vuc_gac"]] },
   { doc: "pricing.transfer_fee_xoa_nhom_vuong", cot: [["nhom_phi_don", DEM_PHI_DON_THEO_NHOM, "pricing.transfer_fee_xoa_nhom_gac"]] },
   { doc: "pricing.sales_block_xoa_nhom_vuong", cot: [["nhom_luat_ban", DEM_LUAT_BAN_THEO_NHOM, "pricing.sales_block_xoa_nhom_gac"]] },
   { doc: "catalog.xoa_dac_diem_vuong", cot: [["ddv_dang_gan", DEM_DDV_DANG_GAN, "catalog.xoa_dac_diem_gac_dang_gan"]] },

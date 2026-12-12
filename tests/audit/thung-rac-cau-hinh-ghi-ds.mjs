@@ -199,6 +199,7 @@ export const DA_GAN_CONG_CAU_HINH = {
   "POST /api/van-chuyen/cuoc-cua-toi/:id/tu-choi": ["chuyen_xe"],
   "POST /api/van-chuyen/cuoc-cua-toi/:id/xuat-ben": ["chuyen_xe"],
   "POST /api/van-chuyen/mau-chang/:code": ["dia_diem"], // ADR-0247 (gói Vận chuyển)
+  "POST /api/cai-dat/khung-gio-don": ["diem_den"], // ADR-0267 bản một (V-1): khung giờ đón riêng cho điểm đến đã xoá ⇒ 410 (bảng chính sách không có trigger đọc dấu)
   "PUT /api/diem-den/:ma": ["diem_den"], // ADR-0267 bản một: Sửa điểm đến đã xoá ⇒ 410
   "PUT /api/location-zones/:code": ["khu_vuc"], // ADR-0267 bản một: Sửa khu vực đã xoá ⇒ 410
   "PUT /api/locations/:id": ["dia_diem"], // ADR-0247 (gói Địa điểm): Sửa địa điểm đã xoá ⇒ 410
@@ -514,7 +515,6 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/cai-dat/chan-chua-gio-sat-ngay": TAO_MOI,
   "POST /api/cai-dat/hanh-khach-doi-tac": TAO_MOI,
   "POST /api/cai-dat/khong-can-gio-don": TAO_MOI,
-  "POST /api/cai-dat/khung-gio-don": TAO_MOI,
   "POST /api/cai-dat/mien-du-ten-doi-tac": TAO_MOI,
   "POST /api/cai-dat/nhap-tay": TAO_MOI,
   "POST /api/cai-dat/noi-don-doi-tac": TAO_MOI,

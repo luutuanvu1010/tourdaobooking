@@ -41,7 +41,7 @@ import {
   cauGacLoaiDoiTacParties, demVuongLoaiDoiTacParties, loaiDoiTacTrongThungRac, maLoaiDoiTacDaXoa,
   cauGacDiaDiemParties, demVuongDiaDiemParties, giayToNguoiTrongThungRac, giayToToChucTrongThungRac, maGiayToNguoiDaXoa, maGiayToToChucDaXoa,
 } from "./modules/parties";
-import { cauGacDacDiemPricing, cauGacNhomPricing, demVuongDacDiemPricing, demVuongNhomPricing, capMacDinhChoDuyet, capSeApChoDuyet, capTrongThungRac, maCapDaXoa, mucTrongThungRac, thoiHanMuc, cauGacCapPricing, cauGacDichVuPricing, cauGacLoaiDoiTacPricing, demVuongCapPricing, demVuongDichVuPricing, demVuongLoaiDoiTacPricing, cauCapMacDinhChoHoSo, cauGacKyDieuKhoanCuaTap, cauGacThoaThuanCuaTap, demThoaThuanCuaTap, kyDieuKhoanCuaTap, kiemLuatBan, nguoiHuongCuaHoSo, pricingModule, viecDoKhiThoiVai } from "./modules/pricing";
+import { cauGacDacDiemPricing, cauGacNhomPricing, cauGacPhiDonTheoKhuVuc, demPhiDonTheoKhuVuc, demVuongDacDiemPricing, demVuongNhomPricing, capMacDinhChoDuyet, capSeApChoDuyet, capTrongThungRac, maCapDaXoa, mucTrongThungRac, thoiHanMuc, cauGacCapPricing, cauGacDichVuPricing, cauGacLoaiDoiTacPricing, demVuongCapPricing, demVuongDichVuPricing, demVuongLoaiDoiTacPricing, cauCapMacDinhChoHoSo, cauGacKyDieuKhoanCuaTap, cauGacThoaThuanCuaTap, demThoaThuanCuaTap, kyDieuKhoanCuaTap, kiemLuatBan, nguoiHuongCuaHoSo, pricingModule, viecDoKhiThoiVai } from "./modules/pricing";
 import { cauGacDiemDenOrders, demVuongDiemDenOrders, cauGacDiaDiemOrders, demVuongDiaDiemOrders, cauGacDichVuOrders, cauGacDonChoChupBuTheoMuc, demDonChoChupBuTheoMuc, demVuongDichVuOrders, cauGacDonChoChupBuTrongKy, cauGacDonDangLam, cauGacDonGanHoSo, demDonChoChupBuTrongKy, demDonDangLam, demDonGanHoSo, demDonXacNhanTheoMaVaNgay, cauDoiNguoiDat, dichVuChoDoiChieu, dichVuChoVe, dienDoiTacCuaDon, donChoQuet, donChuaXacNhanCua, donTrongThungRac, donXacNhanTheoMa, donCuaNguoiDat, findOrderRef, locDonConSong, ngayChupGanNhat, ordersModule } from "./modules/orders";
 import { maHoacNhanDaXoa } from "./shared/thung-rac";
 import { vuongTuDem, type MaVuongXoa, type VuongXoa } from "./shared/thung-rac-ho-so";
@@ -470,6 +470,14 @@ async function demVuongDiemDen(db: D1Database, ma: string): Promise<Partial<Reco
 function cauGacDiemDen(db: D1Database, ma: string): D1PreparedStatement[] {
   return [...cauGacDiemDenCatalog(db, ma), ...cauGacDiemDenLocations(db, ma), ...cauGacDiemDenOrders(db, ma), ...cauGacDiemDenVanChuyen(db, ma)];
 }
+/** Khu vực địa điểm: địa điểm mang khu vực (locations); mức phí đưa đón chưa hết hạn khoá theo khu vực (pricing). */
+async function demVuongKhuVucGhep(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  const [diaDiem, phi] = await Promise.all([demVuongKhuVuc(db, ma), demPhiDonTheoKhuVuc(db, ma, vnToday(new Date()))]);
+  return { ...diaDiem, ...phi };
+}
+function cauGacKhuVucGhep(db: D1Database, ma: string): D1PreparedStatement[] {
+  return [...cauGacKhuVuc(db, ma), cauGacPhiDonTheoKhuVuc(db, ma, vnToday(new Date()))];
+}
 /** Nhóm dịch vụ: dịch vụ, đặc điểm, giá (catalog); mức hoa hồng, điều khoản, luật bán (pricing). */
 async function demVuongNhom(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
   const homNay = vnToday(new Date());
@@ -538,7 +546,7 @@ export async function vuongXoaCauHinh(db: D1Database, loai: LoaiCauHinhXoa, ma: 
   if (loai === "dia_diem") return vuongTuDem(await demVuongDiaDiem(db, ma));
   if (loai === "chuyen_xe") return vuongTuDem(await demVuongChuyenGhep(db, ma));
   if (loai === "diem_den") return vuongTuDem(await demVuongDiemDen(db, ma));
-  if (loai === "khu_vuc") return vuongTuDem(await demVuongKhuVuc(db, ma));
+  if (loai === "khu_vuc") return vuongTuDem(await demVuongKhuVucGhep(db, ma));
   if (loai === "nhom_dich_vu") return vuongTuDem(await demVuongNhom(db, ma));
   if (loai === "dac_diem") return vuongTuDem(await demVuongDacDiem(db, ma));
   return loaiChuaDung(loai);
@@ -553,7 +561,7 @@ export async function cauGacXoaCauHinh(db: D1Database, loai: LoaiCauHinhXoa, ma:
   if (loai === "dia_diem") return cauGacDiaDiem(db, ma);
   if (loai === "chuyen_xe") return cauGacChuyenGhep(db, ma);
   if (loai === "diem_den") return cauGacDiemDen(db, ma);
-  if (loai === "khu_vuc") return cauGacKhuVuc(db, ma);
+  if (loai === "khu_vuc") return cauGacKhuVucGhep(db, ma);
   if (loai === "nhom_dich_vu") return cauGacNhom(db, ma);
   if (loai === "dac_diem") return cauGacDacDiem(db, ma);
   return loaiChuaDung(loai);

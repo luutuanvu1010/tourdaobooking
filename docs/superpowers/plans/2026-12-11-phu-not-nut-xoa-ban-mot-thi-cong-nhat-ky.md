@@ -56,3 +56,18 @@
 - **N-2:** tài xế đọc chuyến đã xoá nhận 404 nhưng lệnh ghi nhận 410, nên lệnh ghi cho biết chuyến đã bị xoá. Chuyến đã xoá luôn đã huỷ hoặc đã kết thúc nên tài xế không còn lệnh nào để bấm; chưa sửa.
 - **N-3:** lịch điều phối có thể còn nhắc mã của chuyến đã xoá ở trạng thái của một chặng nếu chặng còn suất mở trên chuyến đó. Chuyến đã xoá không còn suất khách mở chưa xong (điều kiện `cx_con_khach`), chưa dựng được ca nào; chưa kiểm riêng.
 - **N-4:** câu mô tả ở khối nhóm của màn «Dịch vụ & giá» («Muốn xoá nhóm: chuyển hết dịch vụ sang nhóm khác trước.») hiện cho mọi Quản trị, kể cả người không có «Quyền xoá», và chưa kể hết điều kiện. Chữ chờ chủ chọn.
+
+## Người kiểm độc lập (12/12, lần lưu `62f40dbe4`)
+
+Kết luận của người kiểm: không có phát hiện mức Chặn việc hay Nặng; tiêu chí 1, 2, 5, 6, 7 đạt; tiêu chí 8 họ không chạy. Một phát hiện Vừa, bốn Nhỏ:
+
+- **V-1 (Vừa, ĐÃ SỬA):** `POST /api/cai-dat/khung-gio-don` nhận mã điểm đến đã xoá (câu tra tên đọc view không lọc; bảng chính sách không có trigger). Thêm cổng `chanGhiCauHinhDaXoa("diem_den", …)`, chuyển dòng của route sang `DA_GAN_CONG_CAU_HINH`. Bài đỏ trước (nhận 200 thay vì 410). Thêm vào «Chỗ chỉ có lớp máy chủ».
+- **V-2 (Nhỏ, ĐÃ SỬA):** khu vực còn mức phí đưa đón chưa hết hạn khoá theo khu vực vẫn xoá được. Thêm mã vướng `kv_phi_don` (pricing đếm, gốc lắp ráp ghép). Bài đỏ trước.
+- **V-3 (Nhỏ, ghi nợ N-5):** dòng nguồn vé hiện hành của nhóm (`ctl_group_ticket_source`) vẫn trỏ nhóm đã xoá. Nhóm đã xoá không còn dịch vụ nên dòng đó không còn tác dụng; trigger chặn dòng mới.
+- **V-4 (Nhỏ, không sửa):** người có «Quyền xoá» mà thiếu ô sửa phân biệt được 404 với 403. Đúng khuôn ADR-0247 đã duyệt; «Quyền xoá» chỉ Quản trị hệ thống cấp.
+- **V-5 (Nhỏ, ghi nợ N-6):** chuyến đã kết thúc rồi bị xoá vẫn được tính vào luật nghỉ và chồng giờ của tài xế, xe (cố ý — ruling 14); chưa kiểm câu báo xung đột có nhắc mã của chuyến đã xoá hay không.
+
+## Kết quả bộ kiểm dài (12/12)
+
+- `npm test`: 12.400 bài, 12.396 đạt, 0 trượt (lần lưu `62f40dbe4`). `npm run typecheck`: 0 lỗi.
+- `npm run test:e2e` đủ bộ trên `62f40dbe4`: 113 trên 114 kịch bản đạt; kịch bản hỏng là `thung-rac-ban-mot` do lỗi GIEO DỮ LIỆU của chính kịch bản (lệnh thêm địa điểm không nhận khu vực; trường của đặc điểm tên là `code`, `capNhatLuc`). Sửa kịch bản, chạy lại: đạt. Sau khi sửa V-1, V-2 chạy lại bảy kịch bản chạm phần đó (`diem-den`, `locations`, `phi-don`, `phi-don-don`, `phi-don-xac-nhan`, `thung-rac-van-hanh`, `thung-rac-ban-mot`): 10 trên 10 đạt (kể cả bốn bước soát cuối). Bộ đủ CHƯA chạy lại sau hai chỗ sửa đó.

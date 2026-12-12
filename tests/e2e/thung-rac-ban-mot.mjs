@@ -92,12 +92,14 @@ console.log("✓ (1) khôi phục chuyến: hiện lại, vẫn là chuyến đ�
 // ---- (2) KHU VỰC ĐỊA ĐIỂM ----------------------------------------------------------------------------------------------------------------------------------------
 const KV = `KV_BM_${duoi}`;
 dung(await call(ADMIN, "POST", "/api/location-zones", { code: KV, name: `Khu vực bản một ${CHU}`, sortOrder: 900 }), 201, "thêm khu vực");
-r = await call(ADMIN, "POST", "/api/locations", { code: `DD_BM_${duoi}`, name: `Điểm bản một ${CHU}`, locationTypeCode: "HOTEL", sortOrder: 900, zoneCode: KV });
-const dd = dung(r, 201, "thêm địa điểm thuộc khu vực").location;
+r = await call(ADMIN, "POST", "/api/locations", { code: `DD_BM_${duoi}`, name: `Điểm bản một ${CHU}`, locationTypeCode: "HOTEL", sortOrder: 900 });
+const ddMoi = dung(r, 201, "thêm địa điểm").location;
+const thanSua = (x, them) => ({ name: x.name, locationTypeCode: x.locationTypeCode, address: x.address, sortOrder: x.sortOrder, active: x.active, expectedUpdatedAt: x.updatedAt, ...them });
+const dd = dung(await call(ADMIN, "PUT", `/api/locations/${ddMoi.id}`, thanSua(ddMoi, { zoneCode: KV })), 200, "xếp địa điểm vào khu vực").location;
 r = await call(QTX.cookie, "POST", `/api/location-zones/${KV}/xoa`, {});
 dung(r, 409, "xoá khu vực còn địa điểm");
 assert.deepEqual([maLoi(r), r.body.vuong.map((v) => v.ma)], ["con_vuong", ["kv_dia_diem"]]);
-dung(await call(ADMIN, "PUT", `/api/locations/${dd.id}`, { name: dd.name, locationTypeCode: dd.locationTypeCode, address: dd.address, sortOrder: dd.sortOrder, active: false, quickPickOrder: null, zoneCode: null, expectedUpdatedAt: dd.updatedAt }), 200, "gỡ địa điểm khỏi khu vực, ngưng dùng");
+dung(await call(ADMIN, "PUT", `/api/locations/${dd.id}`, thanSua(dd, { active: false, quickPickOrder: null, zoneCode: null })), 200, "gỡ địa điểm khỏi khu vực, ngưng dùng");
 dung(await call(QTX.cookie, "POST", `/api/location-zones/${KV}/xoa`, { lyDo: "Gộp khu vực" }), 200, "xoá khu vực trống");
 const khuVuc = async (ghe) => dung(await call(ghe, "GET", "/api/locations"), 200, "địa điểm").zones;
 for (const [ten, ghe] of [["Bán hàng", SALES], ["Quản trị", ADMIN], ["Quản trị hệ thống", SUPER]]) assert.ok(!(await khuVuc(ghe)).some((z) => z.code === KV), `${ten}: khu vực đã xoá còn trong danh sách`);
@@ -131,11 +133,11 @@ dung(await call(ADMIN, "POST", "/api/catalog/dac-diem", { ten: `Đặc điểm b
 const dsDacDiem = async () => dung(await call(ADMIN, "GET", "/api/catalog/dac-diem"), 200, "danh sách đặc điểm").dacDiem;
 const dac = (await dsDacDiem()).find((a) => a.ten === `Đặc điểm bản một ${CHU}`);
 assert.ok(dac, "đặc điểm mới có trong danh sách");
-dung(await call(QTX.cookie, "POST", `/api/catalog/dac-diem/${dac.ma}/xoa`, { lyDo: "Không dùng nữa" }), 200, "xoá đặc điểm");
-assert.ok(!(await dsDacDiem()).some((a) => a.ma === dac.ma), "đặc điểm đã xoá còn trong danh sách");
-daXoa410(await call(ADMIN, "PATCH", `/api/catalog/dac-diem/${dac.ma}`, { ten: "Tên mới", expectedUpdatedAt: dac.updatedAt }), "sửa đặc điểm đã xoá");
+dung(await call(QTX.cookie, "POST", `/api/catalog/dac-diem/${dac.code}/xoa`, { lyDo: "Không dùng nữa" }), 200, "xoá đặc điểm");
+assert.ok(!(await dsDacDiem()).some((a) => a.code === dac.code), "đặc điểm đã xoá còn trong danh sách");
+daXoa410(await call(ADMIN, "PATCH", `/api/catalog/dac-diem/${dac.code}`, { ten: "Tên mới", expectedUpdatedAt: dac.capNhatLuc }), "sửa đặc điểm đã xoá");
 rac = dung(await call(SUPER, "GET", "/api/catalog/thung-rac"), 200, "khối Đặc điểm dịch vụ");
-assert.ok(rac.dacDiem.some((x) => x.ma === dac.ma && x.lyDo === "Không dùng nữa"), `khối «Đặc điểm dịch vụ»: ${JSON.stringify(rac.dacDiem)}`);
+assert.ok(rac.dacDiem.some((x) => x.ma === dac.code && x.lyDo === "Không dùng nữa"), `khối «Đặc điểm dịch vụ»: ${JSON.stringify(rac.dacDiem)}`);
 console.log("✓ (4) đặc điểm dịch vụ: xoá, rời danh sách, sửa 410; để lại ở «Dữ liệu đã xoá» cho bài soát cuối phần");
 
 // ---- (5) ĐIỂM ĐẾN --------------------------------------------------------------------------------------------------------------------------------------------------

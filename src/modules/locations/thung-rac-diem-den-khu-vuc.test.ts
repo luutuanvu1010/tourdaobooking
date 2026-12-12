@@ -118,3 +118,25 @@ test("khu vực còn địa điểm ĐÃ XOÁ vẫn vướng: câu nêu riêng �
   assert.equal(w.q("SELECT active FROM loc_zone WHERE code = ?", KV)[0].active, 1);
   assert.equal(w.q("SELECT count(*) AS n FROM loc_zone_trash")[0].n, 0);
 });
+
+// ---- Bổ sung sau người kiểm độc lập 12/12 (V-1, V-2) ----------------------------------------------------------------------------------------------------------------
+test("V-1: đặt khung giờ đón riêng cho điểm đến đã xoá ⇒ 410, không ghi dòng chính sách nào", async () => {
+  const { w } = setup();
+  await ok(goi(w, SUP, "POST", `/api/diem-den/${DD}/xoa`, {}), 200, "xoá điểm đến");
+  const truoc = w.q("SELECT count(*) AS n FROM ord_pickup_slot_policy")[0].n;
+  const r = await goi(w, SUP, "POST", "/api/cai-dat/khung-gio-don", { diemDen: DD, dungChung: true });
+  assert.equal(r.status, 410, r.text);
+  assert.equal(ma(r), "da_xoa");
+  assert.equal(w.q("SELECT count(*) AS n FROM ord_pickup_slot_policy")[0].n, truoc);
+});
+
+test("V-2: khu vực còn mức phí đưa đón chưa hết hạn ⇒ 409 con_vuong mã kv_phi_don; mức đã hết hạn thì xoá được", async () => {
+  const { w, run } = setup();
+  run("INSERT INTO prc_transfer_fee_rule (id, kind, amount, valid_from_date, valid_to_date, condition_sig, created_at, updated_at) VALUES ('pd-kv-267', 'PER_PAX', 5000, '2026-01-01', NULL, 'sig-kv-267', ?, ?)", T, T);
+  run("INSERT INTO prc_transfer_fee_condition (rule_id, key_code, value, created_at, updated_at) VALUES ('pd-kv-267', 'ZONE', ?, ?, ?)", KV, T, T);
+  const r = await ok(goi(w, QT, "POST", `/api/location-zones/${KV}/xoa`, {}), 409, "còn mức phí đưa đón");
+  assert.deepEqual(maVuong(r), ["kv_phi_don"]);
+  assert.equal(w.q("SELECT active FROM loc_zone WHERE code = ?", KV)[0].active, 1, "còn vướng thì khu vực vẫn đang dùng");
+  run("UPDATE prc_transfer_fee_rule SET valid_to_date = '2026-06-30' WHERE id = 'pd-kv-267'");
+  await ok(goi(w, QT, "POST", `/api/location-zones/${KV}/xoa`, {}), 200, "mức đã hết hạn");
+});

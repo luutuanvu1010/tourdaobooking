@@ -92,6 +92,7 @@ export const cauGacDichVuPricing = (db: D1Database, ma: string, homNay: string, 
 import { cauGacThoaThuanTheoNhom, demThoaThuanTheoNhom } from "./repository";
 import { cauGacLuatBanTheoDacDiem, cauGacLuatBanTheoNhom, demLuatBanTheoDacDiem, demLuatBanTheoNhom } from "./luat-ban-repo";
 import { cauGacPhiDonTheoNhom, demPhiDonTheoNhom } from "./phi-don-repo.ts";
+export { cauGacPhiDonTheoKhuVuc, demPhiDonTheoKhuVuc } from "./phi-don-repo.ts"; // ADR-0267 bản một: mức phí đưa đón theo khu vực chặn Xoá khu vực (gốc lắp ráp ghép)
 export async function demVuongNhomPricing(db: D1Database, ma: string, homNay: string): Promise<Record<"nhom_hoa_hong" | "nhom_dieu_khoan" | "nhom_luat_ban" | "nhom_phi_don", number>> {
   const [thoaThuan, luat, phi] = await Promise.all([demThoaThuanTheoNhom(db, ma, homNay), demLuatBanTheoNhom(db, ma, homNay), demPhiDonTheoNhom(db, ma, homNay)]);
   return { ...thoaThuan, ...luat, ...phi };

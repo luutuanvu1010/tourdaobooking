@@ -105,6 +105,7 @@ export const DAU_VUONG_XOA = {
   // ADR-0267 Đ2 — XOÁ KHU VỰC ĐỊA ĐIỂM (locations). `kv_dia_diem_da_xoa` CHỈ ĐẾM (tập con của `kv_dia_diem` — câu gác của mã đó đếm cả địa điểm đã xoá).
   kv_dia_diem: "vuong_xoa_kvu_con_dia_diem",
   kv_dia_diem_da_xoa: "vuong_xoa_kvu_trong_do_dia_diem_da_xoa",
+  kv_phi_don: "vuong_xoa_kvu_muc_phi_dua_don", // pricing đếm: mức phí đưa đón chưa hết hạn khoá theo khu vực (bảng điều kiện giữ mã dạng chữ, không trigger)
   // ADR-0267 Đ2 — XOÁ NHÓM DỊCH VỤ. Tiền tố nhom_, dấu vuong_xoa_nhm_… catalog: dịch vụ, đặc điểm, giá; pricing: hoa hồng, điều khoản, luật bán. `nhom_dich_vu_da_xoa` CHỈ ĐẾM.
   nhom_con_dich_vu: "vuong_xoa_nhm_con_dich_vu",
   nhom_dich_vu_da_xoa: "vuong_xoa_nhm_trong_do_dich_vu_da_xoa",
@@ -236,6 +237,7 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   dden_chuyen_chua_xong: (n) => `Còn ${n} chuyến xe của điểm đến này chưa kết thúc. Hãy huỷ chuyến hoặc chờ chuyến kết thúc ở màn «Điều phối xe» trước.`,
   kv_dia_diem: (n) => `Còn ${n} địa điểm thuộc khu vực này (kể cả địa điểm đã ngưng dùng và đã xoá). Hãy chuyển các địa điểm đó sang khu vực khác ở màn «Địa điểm» trước.`,
   kv_dia_diem_da_xoa: (n) => `Trong đó ${n} địa điểm đã xoá — hãy nhờ Quản trị hệ thống khôi phục, chuyển sang khu vực khác rồi xoá lại.`,
+  kv_phi_don: (n) => `Còn ${n} mức phí đưa đón của khu vực này đang hiệu lực hoặc sắp áp. Hãy kết thúc các mức đó ở màn «Phí đưa đón» trước.`,
   nhom_con_dich_vu: (n) => `Nhóm này còn ${n} dịch vụ (kể cả dịch vụ đã xoá). Hãy chuyển các dịch vụ đó sang nhóm khác ở màn «Dịch vụ & giá» trước.`,
   nhom_dich_vu_da_xoa: (n) => `Trong đó ${n} dịch vụ đã xoá — hãy nhờ Quản trị hệ thống khôi phục, chuyển sang nhóm khác rồi xoá lại.`,
   nhom_dac_diem: (n) => `Nhóm này còn mang ${n} đặc điểm dịch vụ. Hãy bỏ giá trị của nhóm ở màn «Đặc điểm dịch vụ» trước.`,

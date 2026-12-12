@@ -1287,7 +1287,7 @@ export const ordersModule: AppModule = {
     // Không ghi đơn nào (như công tắc nhập tay — miễn trừ NT-F7). ADR-0254 Đ1.3, Đ1.6: thân thêm `diemDen` (mã | vắng / null / rỗng = CHUNG, như trước bản này) và
     // `dungChung` (true = điểm đến quay về giá trị chung: dòng mang use_common = 1, khung và câu chép của dòng chung đang áp lúc ghi). KHÔNG thêm khoá đọc-rồi-ghi
     // (ADR-0254 «Điều đi kèm»): hai người lưu liền nhau thì người sau thắng, như hôm nay.
-    route("POST", "/api/cai-dat/khung-gio-don", "admin", async ({ env, request, staff }) => {
+    route("POST", "/api/cai-dat/khung-gio-don", "admin", async ({ env, request, staff, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "settings.ops")) return error(403, "forbidden", "Chỉ Quản trị hệ thống đổi được khung giờ đón.");
       const body = (await readJson(request)) as { khung?: unknown; luuY?: unknown; diemDen?: unknown; dungChung?: unknown } | null;
       if (!body || typeof body !== "object") return error(400, "invalid_input", "Dữ liệu khung giờ đón không hợp lệ.");
@@ -1299,6 +1299,10 @@ export const ordersModule: AppModule = {
       if (dungChung && diemDen === null) return error(400, "invalid_input", "Dữ liệu khung giờ đón không hợp lệ."); // «dùng chung» chỉ có nghĩa với một điểm đến
       let tenPhamVi = "Chung cho mọi điểm đến";
       if (diemDen !== null) {
+        // ADR-0267 bản một (người kiểm độc lập 12/12, V-1): điểm đến đã xoá ⇒ 410. Bảng `ord_pickup_slot_policy` không có trigger đọc dấu của điểm đến và câu tra tên bên dưới đọc
+        // view không lọc (lịch sử giữ tên) — cổng này là lớp chặn duy nhất.
+        const daXoa = MA_DIEM_DEN_RE.test(diemDen) ? await chanGhiCauHinhDaXoa("diem_den", diemDen) : null;
+        if (daXoa) return daXoa;
         const ten = MA_DIEM_DEN_RE.test(diemDen) ? (await tenHaiDiemDen(env.DB, diemDen, diemDen)).get(diemDen) : undefined;
         if (ten === undefined) return error(400, "invalid_input", CAU_DIEM_DEN_KHONG_CO);
         tenPhamVi = ten;
