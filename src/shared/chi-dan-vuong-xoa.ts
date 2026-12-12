@@ -94,6 +94,29 @@ export const DICH_VUONG_XOA: Readonly<Record<MaVuongXoa | MaVuongDon, DichVuong>
   dd_de_nghi_chuyen: d("deNghi", "chuyen"),
   dd_vai_mo: d("danhBa"),
   dd_phan_cong: d("donHang"),
+  // Chuyến xe (ADR-0267 bản một)
+  cx_con_khach: d("dieuPhoi", "chuyen"),
+  cx_tien_xe: d(null, "tien"), // không tự gỡ được: sổ tiền xe giữ đủ từng dòng
+  cx_de_nghi_chuyen: d("deNghi", "chuyen"),
+  // Điểm đến (ADR-0267 bản một)
+  dden_nhom: d("dichVu"),
+  dden_dia_diem: d("diaDiem"),
+  dden_don_chua_xong: d("donHang"),
+  dden_chuyen_chua_xong: d("dieuPhoi", "chuyen"),
+  // Khu vực địa điểm (ADR-0267 bản một)
+  kv_dia_diem: d("diaDiem"),
+  kv_dia_diem_da_xoa: d(null),
+  // Nhóm dịch vụ (ADR-0267 bản một)
+  nhom_con_dich_vu: d("dichVu"),
+  nhom_dich_vu_da_xoa: d(null),
+  nhom_dac_diem: d("dacDiem"),
+  nhom_gia: d("dichVu"),
+  nhom_hoa_hong: d("hoaHong"),
+  nhom_dieu_khoan: d("nguoiBan"),
+  nhom_luat_ban: d("luatBan"),
+  // Đặc điểm dịch vụ (ADR-0267 bản một)
+  ddv_dang_gan: d("dacDiem"),
+  ddv_luat_ban: d("luatBan"),
   // Vừa đổi giữa lúc kiểm và lúc ghi: tải lại là đủ
   tap_ho_so_doi: d(null),
   ho_so_tai_khoan_doi: d(null),

@@ -28,6 +28,12 @@ export const CAU_NGOAI_PHAM_VI_THEO_LOAI = {
   dia_diem: "Bạn không sửa được địa điểm nên cũng không xoá được địa điểm.",
   // ADR-0264 Đ2 — CHỜ CHỦ CHỌN (AI viết 2026-12-10), khai bảng tham chiếu.
   phieu_dang_ky: "Bạn không xác minh hay duyệt phiếu đăng ký nên cũng không xoá được phiếu.",
+  // ADR-0267 Đ2 (bản một) — CHỜ CHỦ CHỌN (AI viết 2026-12-12), khai bảng tham chiếu.
+  chuyen_xe: "Bạn không điều phối được chuyến xe nên cũng không xoá được chuyến xe.",
+  diem_den: "Bạn không sửa được điểm đến nên cũng không xoá được điểm đến.",
+  khu_vuc: "Bạn không sửa được khu vực nên cũng không xoá được khu vực.",
+  nhom_dich_vu: "Bạn không sửa được nhóm dịch vụ nên cũng không xoá được nhóm dịch vụ.",
+  dac_diem: "Bạn không sửa được đặc điểm dịch vụ nên cũng không xoá được đặc điểm.",
 } as const;
 
 /** Câu từ chối nói rõ lý do (tiêu chí 6) — một nguồn cho máy chủ (403) và giao diện (hộp báo). Tên «Quyền xoá», «Toàn quyền» theo bảng tham chiếu (ADR-0238 «Tên gọi», C4). */
@@ -158,5 +164,35 @@ export function quyenXoaDiaDiem(who: PermissionHolder): KetQuaQuyenXoa {
 export function quyenXoaPhieuDangKy(who: PermissionHolder): KetQuaQuyenXoa {
   if (!can(who, "data.trash")) return { duoc: false, ma: "khong_co_quyen_xoa" };
   if (!((can(who, "registration.verify") && can(who, "party.view")) || can(who, "registration.approve"))) return { duoc: false, ma: "ngoai_pham_vi" };
+  return { duoc: true };
+}
+
+// ---- ADR-0267 Đ2 (bản một; kế hoạch docs/superpowers/plans/2026-12-11-phu-not-nut-xoa-ban-mot.md mục B): năm loại, mỗi loại «đủ cả hai» — ô `data.trash` VÀ ô sửa của CHÍNH loại đó
+// hôm nay. KHÔNG thêm ô, không đổi giá trị ô nào. Điều kiện dữ liệu (chuyến chưa huỷ, còn vướng…) do route xét SAU hàm này vì cần đọc CSDL. ----
+const quyenXoaTheoO = (who: PermissionHolder, o: "trip.dispatch" | "settings.ops" | "admin.manage"): KetQuaQuyenXoa => {
+  if (!can(who, "data.trash")) return { duoc: false, ma: "khong_co_quyen_xoa" };
+  if (!can(who, o)) return { duoc: false, ma: "ngoai_pham_vi" };
+  return { duoc: true };
+};
+/** Chuyến xe. Thứ tự xét CỐ ĐỊNH: `data.trash` → `trip.dispatch` (ô của mọi lệnh điều phối, kể cả huỷ chuyến — Bán hàng, Quản trị, Quản trị hệ thống). */
+export function quyenXoaChuyenXe(who: PermissionHolder): KetQuaQuyenXoa {
+  return quyenXoaTheoO(who, "trip.dispatch");
+}
+/** Điểm đến. Thứ tự xét CỐ ĐỊNH: `data.trash` → `settings.ops` (ô của ba cửa quản điểm đến hôm nay — chỉ Quản trị hệ thống; ADR-0267 «Hệ quả»: Quản trị không xoá được điểm đến). */
+export function quyenXoaDiemDen(who: PermissionHolder): KetQuaQuyenXoa {
+  return quyenXoaTheoO(who, "settings.ops");
+}
+/** Khu vực địa điểm. Thứ tự xét CỐ ĐỊNH: `data.trash` → `admin.manage` (ô của cửa thêm / sửa khu vực hôm nay). */
+export function quyenXoaKhuVuc(who: PermissionHolder): KetQuaQuyenXoa {
+  return quyenXoaTheoO(who, "admin.manage");
+}
+/** Nhóm dịch vụ. Thứ tự xét CỐ ĐỊNH: `data.trash` → `admin.manage` (ô của cửa thêm / sửa nhóm hôm nay). */
+export function quyenXoaNhomDichVu(who: PermissionHolder): KetQuaQuyenXoa {
+  return quyenXoaTheoO(who, "admin.manage");
+}
+/** Đặc điểm dịch vụ. Thứ tự xét CỐ ĐỊNH: `data.trash` → `admin.manage` VÀ không giữ quyền Đối tác (đúng cửa định nghĩa đặc điểm hôm nay — `holdsPartner`). */
+export function quyenXoaDacDiem(who: PermissionHolder): KetQuaQuyenXoa {
+  if (!can(who, "data.trash")) return { duoc: false, ma: "khong_co_quyen_xoa" };
+  if (!can(who, "admin.manage") || holdsPartner(who)) return { duoc: false, ma: "ngoai_pham_vi" };
   return { duoc: true };
 }

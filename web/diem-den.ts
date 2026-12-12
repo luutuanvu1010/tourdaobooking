@@ -7,6 +7,7 @@ import { hienBoLocDiemDen } from "../src/shared/diem-den";
 import { MAX_CAU_LUU_Y, chuCuaKhung, docKhungTuChu, kiemCauLuuY, nhanKhung } from "../src/shared/khung-gio-don";
 import { can } from "../src/shared/permissions";
 import { moTrang } from "../src/shared/muc-giao-dien";
+import { quyenXoaDiemDen } from "../src/shared/quyen-xoa";
 import { ApiError, api } from "./api";
 import { moBangTruot, type BangTruot } from "./bang-truot";
 import { byId, h, replaceChildren } from "./dom";
@@ -14,6 +15,7 @@ import { loiCua } from "./giay-to-ui";
 import { icon } from "./icons";
 import { dsDong, khoi, truong } from "./khung";
 import { initShell, showError } from "./shell";
+import { hopXoaCauHinh } from "./xoa-cau-hinh";
 
 const errorEl = byId("error");
 const okEl = byId("dd-ok");
@@ -109,6 +111,18 @@ function dongDiemDen(d: DiemDenQuanDto): HTMLElement {
     });
     return d.dangBat ? `Đã tắt điểm đến «${d.ten}».` : `Đã bật điểm đến «${d.ten}».`;
   }));
+  // ADR-0267 bản một: nút «Xoá» — chỉ dựng khi CHÍNH hàm quyền của máy chủ cho phép; điểm đến mặc định luôn bật nên không có nút. Máy chủ tự tắt rồi đưa vào «Dữ liệu đã xoá»; còn nhóm
+  // dịch vụ, địa điểm, đơn hay chuyến chưa xong thì hộp hiện nguyên câu 409 của máy chủ.
+  const xoa = !d.macDinh && quyenXoaDiemDen(staff).duoc ? h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa", "aria-label": `Xoá điểm đến ${d.ten}` }, "Xoá") : null;
+  xoa?.addEventListener("click", () =>
+    hopXoaCauHinh({
+      tieuDe: `Xoá điểm đến ${d.ten}?`, duong: `/api/diem-den/${encodeURIComponent(d.ma)}/xoa`, baoXong: `Đã xoá điểm đến ${d.ten}.`, opener: xoa, nguoi: staff,
+      sauKhiXoa: async () => {
+        await nap();
+        ve();
+      },
+    }),
+  );
   return h(
     "div",
     { class: "dong", "data-ma": d.ma, "data-ngung": d.dangBat ? undefined : "" },
@@ -118,6 +132,7 @@ function dongDiemDen(d: DiemDenQuanDto): HTMLElement {
     d.dangBat ? null : h("span", { class: "huy-hieu", "data-tong": "xam" }, icon("ban", 14), "Đã tắt"),
     sua,
     batTat,
+    xoa,
   );
 }
 

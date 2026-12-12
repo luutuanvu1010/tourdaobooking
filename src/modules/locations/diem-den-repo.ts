@@ -15,11 +15,14 @@ export interface DiemDenRow {
 }
 
 const COT = "code, name, sort_order, active, is_default, brand_line, tagline, updated_at";
-const LIST = defineSql("locations", "destination_list", `SELECT ${COT} FROM loc_destination ORDER BY sort_order, name`);
+// ADR-0267 bản một: điểm đến đang ở dữ liệu đã xoá rời MỌI danh sách và ô chọn (câu liệt kê, hai câu «có thật»); `destination_find` KHÔNG lọc — lệnh Khôi phục và cửa sửa (410) cần
+// thấy dòng. View `v_loc_destination` không đổi: đơn cũ, chuyến cũ vẫn có tên (Đ4).
+const CHUA_XOA = "NOT EXISTS (SELECT 1 FROM v_loc_destination_trash t WHERE t.destination_code = loc_destination.code)";
+const LIST = defineSql("locations", "destination_list", `SELECT ${COT} FROM loc_destination WHERE ${CHUA_XOA} ORDER BY sort_order, name`);
 const FIND = defineSql("locations", "destination_find", `SELECT ${COT} FROM loc_destination WHERE code = ?1`);
 const DEFAULT = defineSql("locations", "destination_default", "SELECT code FROM loc_destination WHERE is_default = 1");
-const ACTIVE_EXISTS = defineSql("locations", "destination_active_exists", "SELECT 1 AS ok FROM loc_destination WHERE code = ?1 AND active = 1");
-const EXISTS = defineSql("locations", "destination_exists", "SELECT 1 AS ok FROM loc_destination WHERE code = ?1");
+const ACTIVE_EXISTS = defineSql("locations", "destination_active_exists", `SELECT 1 AS ok FROM loc_destination WHERE code = ?1 AND active = 1 AND ${CHUA_XOA}`);
+const EXISTS = defineSql("locations", "destination_exists", `SELECT 1 AS ok FROM loc_destination WHERE code = ?1 AND ${CHUA_XOA}`);
 const NAME_ACTIVE_TAKEN = defineSql("locations", "destination_name_active_taken", "SELECT 1 AS ok FROM loc_destination WHERE name = ?1 AND active = 1 AND code <> ?2");
 const INSERT = defineSql(
   "locations",

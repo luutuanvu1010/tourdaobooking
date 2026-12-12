@@ -11,11 +11,20 @@ import { tenHieuLuc } from "../../shared/chi-tiet-dich-vu";
 import { error, json, readJson } from "../../shared/http";
 import { CATALOG_CODE_RE } from "../../shared/order-lines";
 import { can } from "../../shared/permissions";
-import { cauTuChoiXoa, CAU_TU_CHOI_XOA, quyenXoaDichVu } from "../../shared/quyen-xoa";
+import { chayLenhKhoiPhucBanMot, chayLenhXoaBanMot } from "../../shared/lenh-xoa-ban-mot";
+import { cauTuChoiXoa, CAU_TU_CHOI_XOA, quyenXoaDacDiem, quyenXoaDichVu, quyenXoaNhomDichVu } from "../../shared/quyen-xoa";
 import { route, type Route } from "../../shared/router";
 import { kiemLyDoTuyChon, kiemLyDoXoa, lyDoXoaDeLuu } from "../../shared/thung-rac";
 import { CAU_XOA_NHIEU_DICH_VU } from "../../shared/xoa-nhieu-chu";
-import { CAU_DICH_VU_CHUA_NGUNG_BAN, CAU_DICH_VU_KHONG_O_THUNG_RAC, laLoiChuaTat, MA_CHUA_NGUNG_BAN } from "../../shared/thung-rac-cau-hinh";
+import {
+  CAU_DAC_DIEM_CHUA_TAT, CAU_DAC_DIEM_KHONG_O_THUNG_RAC, CAU_DICH_VU_CHUA_NGUNG_BAN, CAU_DICH_VU_KHONG_O_THUNG_RAC, CAU_NHOM_CHUA_TAT, CAU_NHOM_KHONG_O_THUNG_RAC, laLoiChuaTat, MA_CHUA_NGUNG_BAN,
+} from "../../shared/thung-rac-cau-hinh";
+import {
+  cauChenThungRacDacDiem, cauKhoiPhucThungRacDacDiem, cauTatKhiXoaDacDiem, dacDiemTheoMa, dacDiemTrongThungRac, danhSachThungRacDacDiem, laVaDongMoThungRacDacDiem,
+} from "./dac-diem-repo";
+import {
+  cauChenThungRacNhom, cauKhoiPhucThungRacNhom, cauTatKhiXoaNhom, danhSachThungRacNhom, laVaDongMoThungRacNhom, nhomTheoMa, nhomTrongThungRac, type MaTenTrongThungRacRow,
+} from "./nhom-repo";
 import {
   CAU_CHUA_KIEM_XOA, CHI_TOAN_QUYEN, DA_XOA, HTTP_TU_CHOI_XOA_BAN_GHI, laLoiDaXoa, loaiVuongXoa, lyDoCotThungRac, lyDoCua, thanVuongXoa, vuongSauGac,
 } from "../../shared/thung-rac-ho-so";
@@ -24,6 +33,10 @@ import { loadOne } from "./repository";
 import { cauChenThungRacDichVu, cauKhoiPhucThungRacDichVu, cauNgungBanKhiXoa, danhSachThungRacDichVu, dichVuTrongThungRac, laVaDongMoThungRacDichVu } from "./thung-rac-repo";
 
 const KHONG_THAY = () => error(404, "not_found", "Không tìm thấy dịch vụ.");
+const KHONG_THAY_NHOM = () => error(404, "not_found", "Không tìm thấy nhóm dịch vụ.");
+const KHONG_THAY_DAC_DIEM = () => error(404, "not_found", "Không tìm thấy đặc điểm dịch vụ.");
+/** Mã tra cứu của nhóm, đặc điểm: chữ, số, gạch dưới, gạch nối (chặn chuỗi lạ trước khi hỏi CSDL; câu đọc vẫn tham số hoá). */
+const MA_TRA_CUU_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const CHUA_KIEM_DUOC = () => error(503, "unavailable", CAU_CHUA_KIEM_XOA);
 const CHUA_NGUNG_BAN = () => error(409, MA_CHUA_NGUNG_BAN, CAU_DICH_VU_CHUA_NGUNG_BAN);
 const KHONG_O_THUNG_RAC = () => error(409, "khong_o_thung_rac", CAU_DICH_VU_KHONG_O_THUNG_RAC);
@@ -35,11 +48,13 @@ export const thungRacDichVuRoutes = (): Route[] => [
   // Trang «Thùng rác» — khối Dịch vụ (Đ6): chỉ Toàn quyền (ô `data.restore`). Tên hiển thị (tên Sheet nếu chưa đặt), ai xoá, lúc nào, lý do (NULL ⇒ giao diện hiện «Không nêu lý do»).
   route("GET", "/api/catalog/thung-rac", "office", async ({ env, staff, nhanNhanVien }) => {
     if (!can(staff, "data.restore")) return CHI_TOAN_QUYEN();
-    const [rows, chiTiet] = await Promise.all([danhSachThungRacDichVu(env.DB), chiTietHienHanh(env.DB)]);
-    const nhan = await nhanNhanVien([...new Set(rows.map((r) => r.deleted_by))]);
+    // ADR-0267 bản một: MỘT lời gọi cho ba khối của catalog — «Dịch vụ», «Nhóm dịch vụ», «Đặc điểm dịch vụ».
+    const [rows, chiTiet, nhomRows, dacDiemRows] = await Promise.all([danhSachThungRacDichVu(env.DB), chiTietHienHanh(env.DB), danhSachThungRacNhom(env.DB), danhSachThungRacDacDiem(env.DB)]);
+    const nhan = await nhanNhanVien([...new Set([...rows, ...nhomRows, ...dacDiemRows].map((r) => r.deleted_by))]);
     if (nhan === null) return CHUA_DOC_DUOC_NGUOI_XOA();
     const dichVu = rows.map((r) => ({ ma: r.code, ten: tenHieuLuc(r.name, chiTiet.get(r.code)), nguoiXoa: nhan.get(r.deleted_by) ?? "", xoaLuc: r.deleted_at, lyDo: r.reason }));
-    return json({ dichVu } satisfies ThungRacDichVuResponse);
+    const maTen = (r: MaTenTrongThungRacRow) => ({ ma: r.ma, ten: r.ten, nguoiXoa: nhan.get(r.deleted_by) ?? "", xoaLuc: r.deleted_at, lyDo: r.reason });
+    return json({ dichVu, nhom: nhomRows.map(maTen), dacDiem: dacDiemRows.map(maTen) } satisfies ThungRacDichVuResponse);
   }),
 
   // XOÁ một dịch vụ. Thứ tự mã CỐ ĐỊNH (khuôn POST /api/parties/:id/xoa): 403 thiếu mã (trước mọi câu đọc) → 404 → 403 ngoài phạm vi (quyenXoaDichVu: ô ngừng bán, tài khoản giữ quyền Đối tác)
@@ -104,5 +119,81 @@ export const thungRacDichVuRoutes = (): Route[] => [
     ]);
     if ((kq[0]?.meta?.changes ?? 0) === 0) return KHONG_O_THUNG_RAC(); // người khác vừa khôi phục
     return json({ ok: true });
+  }),
+
+  // ==== ADR-0267 bản một — NHÓM DỊCH VỤ và ĐẶC ĐIỂM DỊCH VỤ (kế hoạch docs/superpowers/plans/2026-12-11-phu-not-nut-xoa-ban-mot.md mục B4, B5). Phần sau ba cổng đầu: MỘT bản ở
+  // src/shared/lenh-xoa-ban-mot.ts. Cổng vào «office» — khác các cửa sửa nhóm, đặc điểm (cổng «admin»). Nhật ký của nhóm và đặc điểm: targetId NULL, chi tiết = tên (mã máy sinh không
+  // lên trang Nhật ký — khuôn `catalog_group_updated`, `ctl_attribute_updated`). ====
+  // XOÁ một nhóm dịch vụ: `quyenXoaNhomDichVu` = «Quyền xoá» + ô `admin.manage`. Còn dịch vụ (kể cả đã xoá), còn giá, hoa hồng, điều khoản, luật bán, đặc điểm theo nhóm ⇒ 409 còn vướng.
+  route("POST", "/api/catalog/groups/:code/xoa", "office", async (ctx) => {
+    const { env, params, staff } = ctx;
+    if (!can(staff, "data.trash")) return error(403, "khong_co_quyen_xoa", CAU_TU_CHOI_XOA.khong_co_quyen_xoa);
+    const ma = params.code ?? "";
+    const cu = MA_TRA_CUU_RE.test(ma) ? await nhomTheoMa(env.DB, ma) : null;
+    if (!cu) return KHONG_THAY_NHOM();
+    const quyen = quyenXoaNhomDichVu(staff);
+    if (!quyen.duoc) return error(HTTP_TU_CHOI_XOA_BAN_GHI(quyen.ma), quyen.ma, cauTuChoiXoa(quyen.ma, "nhom_dich_vu"));
+    return chayLenhXoaBanMot(ctx, {
+      loai: "nhom_dich_vu", ma, trongThungRac: () => nhomTrongThungRac(env.DB, ma), laVaDongMo: laVaDongMoThungRacNhom, cauChuaTat: CAU_NHOM_CHUA_TAT,
+      lo: ({ at, lyDoCot, lyDoNhatKy }) => [
+        cauTatKhiXoaNhom(env.DB, { ma, at, by: staff.id }),
+        auditStatement(env.DB, { staffId: staff.id, action: "catalog_group_updated", at, targetType: "catalog", detail: `${cu.name}: tắt khi xoá` }, "changes() > 0"),
+        cauChenThungRacNhom(env.DB, { ma, at, by: staff.id, lyDo: lyDoCot }),
+        auditStatement(env.DB, { staffId: staff.id, action: "catalog_group_trashed", at, targetType: "catalog", detail: `${cu.name} — ${lyDoNhatKy}` }),
+      ],
+    });
+  }),
+
+  // KHÔI PHỤC một nhóm dịch vụ: chỉ ô `data.restore`, bắt buộc lý do. Nhóm trở lại VẪN TẮT.
+  route("POST", "/api/catalog/groups/:code/khoi-phuc", "office", async (ctx) => {
+    const { env, params, staff } = ctx;
+    if (!can(staff, "data.restore")) return CHI_TOAN_QUYEN();
+    const ma = params.code ?? "";
+    const cu = MA_TRA_CUU_RE.test(ma) ? await nhomTheoMa(env.DB, ma) : null;
+    if (!cu) return KHONG_THAY_NHOM();
+    return chayLenhKhoiPhucBanMot(ctx, {
+      trongThungRac: () => nhomTrongThungRac(env.DB, ma), cauKhongOThungRac: CAU_NHOM_KHONG_O_THUNG_RAC,
+      lo: ({ at, lyDo }) => [
+        cauKhoiPhucThungRacNhom(env.DB, { ma, at, by: staff.id, lyDo }),
+        auditStatement(env.DB, { staffId: staff.id, action: "catalog_group_restored", at, targetType: "catalog", detail: `${cu.name} — ${lyDo}` }, "changes() > 0"),
+      ],
+    });
+  }),
+
+  // XOÁ một đặc điểm dịch vụ: `quyenXoaDacDiem` = «Quyền xoá» + ô `admin.manage`, không giữ quyền Đối tác. Lô tự tắt các giá trị rồi tắt đặc điểm; giá trị ẩn theo đặc điểm (chưa có
+  // nút xoá riêng cho giá trị — kế hoạch E-3 phương án (b)). Còn dòng gán mở hoặc luật bán chưa hết hạn ⇒ 409 còn vướng.
+  route("POST", "/api/catalog/dac-diem/:code/xoa", "office", async (ctx) => {
+    const { env, params, staff } = ctx;
+    if (!can(staff, "data.trash")) return error(403, "khong_co_quyen_xoa", CAU_TU_CHOI_XOA.khong_co_quyen_xoa);
+    const ma = params.code ?? "";
+    const cu = MA_TRA_CUU_RE.test(ma) ? await dacDiemTheoMa(env.DB, ma) : null;
+    if (!cu) return KHONG_THAY_DAC_DIEM();
+    const quyen = quyenXoaDacDiem(staff);
+    if (!quyen.duoc) return error(HTTP_TU_CHOI_XOA_BAN_GHI(quyen.ma), quyen.ma, cauTuChoiXoa(quyen.ma, "dac_diem"));
+    return chayLenhXoaBanMot(ctx, {
+      loai: "dac_diem", ma, trongThungRac: () => dacDiemTrongThungRac(env.DB, ma), laVaDongMo: laVaDongMoThungRacDacDiem, cauChuaTat: CAU_DAC_DIEM_CHUA_TAT,
+      lo: ({ at, lyDoCot, lyDoNhatKy }) => [
+        ...cauTatKhiXoaDacDiem(env.DB, { ma, at, by: staff.id }),
+        auditStatement(env.DB, { staffId: staff.id, action: "ctl_attribute_updated", at, targetType: "catalog", detail: `${cu.name}: tắt khi xoá` }, "changes() > 0"),
+        cauChenThungRacDacDiem(env.DB, { ma, at, by: staff.id, lyDo: lyDoCot }),
+        auditStatement(env.DB, { staffId: staff.id, action: "ctl_attribute_trashed", at, targetType: "catalog", detail: `${cu.name} — ${lyDoNhatKy}` }),
+      ],
+    });
+  }),
+
+  // KHÔI PHỤC một đặc điểm dịch vụ: chỉ ô `data.restore`, bắt buộc lý do. Đặc điểm và các giá trị của nó trở lại VẪN TẮT.
+  route("POST", "/api/catalog/dac-diem/:code/khoi-phuc", "office", async (ctx) => {
+    const { env, params, staff } = ctx;
+    if (!can(staff, "data.restore")) return CHI_TOAN_QUYEN();
+    const ma = params.code ?? "";
+    const cu = MA_TRA_CUU_RE.test(ma) ? await dacDiemTheoMa(env.DB, ma) : null;
+    if (!cu) return KHONG_THAY_DAC_DIEM();
+    return chayLenhKhoiPhucBanMot(ctx, {
+      trongThungRac: () => dacDiemTrongThungRac(env.DB, ma), cauKhongOThungRac: CAU_DAC_DIEM_KHONG_O_THUNG_RAC,
+      lo: ({ at, lyDo }) => [
+        cauKhoiPhucThungRacDacDiem(env.DB, { ma, at, by: staff.id, lyDo }),
+        auditStatement(env.DB, { staffId: staff.id, action: "ctl_attribute_restored", at, targetType: "catalog", detail: `${cu.name} — ${lyDo}` }, "changes() > 0"),
+      ],
+    });
   }),
 ];

@@ -72,6 +72,8 @@ export function khuVucCuaDiaDiemDanhMuc(db: D1Database, ids: readonly string[]):
 
 // ADR-0247 (gói NỀN): dấu «đã xoá» của địa điểm — cổng ghi `ctx.chanGhiCauHinhDaXoa("dia_diem", …)` và tập mã đã xoá cho module khác lọc ô chọn. CHỈ gốc lắp ráp gọi.
 export { diaDiemTrongThungRac, maDiaDiemDaXoa } from "./thung-rac-repo";
+// ADR-0267 bản một: dấu «đã xoá» của điểm đến, khu vực và phần «còn vướng» của locations cho gốc lắp ráp.
+export { cauGacDiemDenLocations, cauGacKhuVuc, demVuongDiemDenLocations, demVuongKhuVuc, diemDenTrongThungRac, khuVucTrongThungRac, maDiemDenDaXoa, maKhuVucDaXoa } from "./thung-rac-repo";
 
 const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy địa điểm.");
 const BAD_TYPE = () => error(400, "invalid_input", "Loại địa điểm không tồn tại.");
@@ -188,11 +190,13 @@ export const locationsModule: AppModule = {
       return json({ diemDen: diemDenQuanDto((await timDiemDen(env.DB, ma))!) } satisfies DiemDenQuanResponse, 201, { location: "/locations" });
     }),
 
-    route("PUT", "/api/diem-den/:ma", "admin", async ({ request, env, params, staff }) => {
+    route("PUT", "/api/diem-den/:ma", "admin", async ({ request, env, params, staff, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "settings.ops")) return CHI_QUAN_TRI_HE_THONG();
       const ma = params.ma!;
       const cu = MA_DIEM_DEN_RE.test(ma) ? await timDiemDen(env.DB, ma) : null;
       if (!cu) return error(404, "not_found", "Không tìm thấy điểm đến.");
+      const daXoa = await chanGhiCauHinhDaXoa("diem_den", ma); // ADR-0267 bản một: điểm đến đã xoá ⇒ 410 (trigger xoa_dden_sua_loc_destination là lưới)
+      if (daXoa) return daXoa;
       const parsed = kiemThanDiemDenSua(await readJson(request));
       if (!parsed.ok) return error(400, "invalid_input", parsed.message);
       const v = parsed.value;
@@ -238,11 +242,13 @@ export const locationsModule: AppModule = {
       return json({ zone: vungToDto((await findVung(env.DB, parsed.value.code))!) } satisfies VungDonResponse, 201, { location: "/locations" });
     }),
 
-    route("PUT", "/api/location-zones/:code", "admin", async ({ request, env, params, staff }) => {
+    route("PUT", "/api/location-zones/:code", "admin", async ({ request, env, params, staff, chanGhiCauHinhDaXoa }) => {
       if (!can(staff, "admin.manage")) return CHI_QUAN_TRI();
       const code = params.code!;
       const current = await findVung(env.DB, code);
       if (!current) return ZONE_NOT_FOUND();
+      const daXoa = await chanGhiCauHinhDaXoa("khu_vuc", code); // ADR-0267 bản một: khu vực đã xoá ⇒ 410 (trigger xoa_kv_sua_loc_zone là lưới)
+      if (daXoa) return daXoa;
       const parsed = kiemThanVungSua(await readJson(request));
       if (!parsed.ok) return error(400, "invalid_input", parsed.message);
       const v = parsed.value;

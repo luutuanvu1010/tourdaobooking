@@ -41,7 +41,10 @@ function dungTruoc(): DatabaseSync {
     && !x.endsWith("_thung_rac_cau_hinh.sql") && !x.endsWith("_danh_muc_nguon_nen_tang.sql") && !x.endsWith("_tien_la_so_nguyen.sql")
     // Trừ 0221 (ADR-0256): dựng lại `dk_submission_org` bằng ALTER … RENAME — SQLite đọc lại MỌI trigger lúc đổi tên, mà ở CSDL này trigger của 0203 trỏ view Thùng rác của 0198 (không áp
     // ở đây) ⇒ lỗi giả. Production luôn áp 0221 sau 0097 và có đủ 0198; dữ liệu đăng ký không liên quan bài này.
-    && !x.endsWith("_so_gpkd_chon_duoc_bat_buoc.sql"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
+    && !x.endsWith("_so_gpkd_chon_duoc_bat_buoc.sql")
+    // Trừ 0237 (ADR-0267 bản một): đặt trigger `xoa_nhom_prc_commission_rule` trên bảng mức — production luôn áp SAU 0097 (cùng lẽ với 0198, 0199); áp trước thì 0097 dựng lại bảng mức
+    // làm mất trigger. Năm bảng dấu của nó không liên quan bài này.
+    && !x.endsWith("_thung_rac_ban_mot.sql"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
   // Kiểm định kỳ (scripts/audit-checks.mjs) nay đọc ba số theo loại của bản chụp (ADR-0133): bảng rỗng, không khoá/trigger — để câu SQL chạy được ở trạng thái trước 0097 (0116 không áp ở đây).
   db.exec("CREATE TABLE ord_service_terms_pax (terms_id TEXT, adult_amount INTEGER, child_amount INTEGER, senior_amount INTEGER)");
   // Kiểm R-STF-XOA-2, R-STF-DAXOA-* đọc view `v_stf_staff_trash` của 0198 (không áp ở đây): view rỗng cùng tên cột — trước 0097 chưa có tài khoản nào ở Thùng rác, tập rỗng là đúng trạng thái

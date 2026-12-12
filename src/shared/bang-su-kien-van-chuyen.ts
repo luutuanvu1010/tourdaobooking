@@ -424,6 +424,8 @@ export const NGOAI_PHAM_VI_NHAT_KY: Readonly<Record<string, string>> = {
   trip_cost_reversed: "chi phí xe thuê (ADR-0057)",
   trip_cost_snapshot: "chi phí xe thuê (ADR-0057)",
   trip_cost_agreed: "chi phí xe thuê (ADR-0057)",
+  trip_trashed: "Xoá chuyến xe vào «Dữ liệu đã xoá» (ADR-0267) — chỉ chuyến đã huỷ hoặc đã kết thúc; không đổi chuyến, không sự kiện chuyến, không tin",
+  trip_restored: "Khôi phục chuyến xe đã xoá (ADR-0267) — chuyến về đúng trạng thái cũ; không đổi chuyến, không sự kiện chuyến, không tin",
   rental_rate_added: "bảng giá thuê xe",
   rental_rate_closed: "bảng giá thuê xe",
   route_saved: "danh mục tuyến",

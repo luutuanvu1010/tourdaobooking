@@ -170,3 +170,86 @@ export function cauGacDiaDiemVanChuyen(db: D1Database, id: string, homNay: strin
   void homNay;
   return [db.prepare(GAC_DD_DIEM_DUNG).bind(id), db.prepare(GAC_DD_MAU_CHANG).bind(id, bayGio), db.prepare(GAC_DD_DE_NGHI).bind(id)];
 }
+
+// ==== ADR-0267 bản một (migration 0237) — «XOÁ» CHUYẾN XE và phần «còn vướng» của ĐIỂM ĐẾN thuộc van-chuyen. Kế hoạch docs/superpowers/plans/2026-12-11-phu-not-nut-xoa-ban-mot.md
+// mục B1, B2. Máy chủ KHÔNG tự huỷ chuyến (Đ3): không có câu «về trạng thái nghỉ»; trigger `vc_trip_trash_chua_tat` chỉ nhận chuyến đã huỷ hoặc đã kết thúc. Lô Xoá KHÔNG sửa `vc_trip`
+// nên không cần dấu lệnh `last_cmd_id`. ====
+const CHUYEN_DA_XOA = defineSql("van-chuyen", "thung_rac_chuyen_da_xoa", "SELECT EXISTS (SELECT 1 FROM v_vc_trip_trash t WHERE t.trip_id = ?1) AS co");
+export async function chuyenTrongThungRac(db: D1Database, ma: string): Promise<boolean> {
+  return ((await db.prepare(CHUYEN_DA_XOA).bind(ma).first<{ co: number }>())?.co ?? 0) !== 0;
+}
+const CHUYEN_MA_DA_XOA = defineSql("van-chuyen", "thung_rac_chuyen_ma_da_xoa", "SELECT t.trip_id AS ma FROM v_vc_trip_trash t");
+export async function maChuyenDaXoa(db: D1Database): Promise<Set<string>> {
+  return new Set((await db.prepare(CHUYEN_MA_DA_XOA).all<{ ma: string }>()).results.map((r) => r.ma));
+}
+/** Lỗi lô Xoá do bản ghi đã có dòng mở (hai lệnh Xoá cùng lúc — chỉ mục duy nhất một phần của 0237). */
+export const laVaDongMoThungRacChuyen = (e: unknown): boolean => /UNIQUE constraint failed: vc_trip_trash\.trip_id/.test(e instanceof Error ? e.message : String(e));
+const CHUYEN_CHEN = defineSql(
+  "van-chuyen",
+  "thung_rac_chuyen_chen",
+  `INSERT INTO vc_trip_trash (id, trip_id, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, ?2, ?3, ?4, ?5, ?3, ?4, ?3, ?4)`,
+);
+const CHUYEN_KHOI_PHUC = defineSql(
+  "van-chuyen",
+  "thung_rac_chuyen_khoi_phuc",
+  `UPDATE vc_trip_trash SET restored_at = ?2, restored_by = ?3, restore_reason = ?4, updated_at = ?2, updated_by = ?3
+   WHERE trip_id = ?1 AND restored_at IS NULL`,
+);
+/** Chèn dòng dấu MỞ. `lyDo` NULL khi người xoá để trống. Lần hai vấp chỉ mục ⇒ cả lô lui. */
+export function cauChenThungRacChuyen(db: D1Database, v: { ma: string; at: string; by: string; lyDo: string | null }): D1PreparedStatement {
+  return db.prepare(CHUYEN_CHEN).bind(crypto.randomUUID(), v.ma, v.at, v.by, v.lyDo);
+}
+/** Khôi phục: đóng dòng mở (một lần). Không dòng mở ⇒ `changes() = 0`. Bản ghi gốc không đổi: vẫn ở trạng thái nghỉ. */
+export function cauKhoiPhucThungRacChuyen(db: D1Database, v: { ma: string; at: string; by: string; lyDo: string }): D1PreparedStatement {
+  return db.prepare(CHUYEN_KHOI_PHUC).bind(v.ma, v.at, v.by, v.lyDo);
+}
+export interface ChuyenTrongThungRacRow { id: string; code: string; service_date: string; plate_number: string; status: string; deleted_by: string; deleted_at: string; reason: string | null }
+const CHUYEN_DANH_SACH = defineSql(
+  "van-chuyen",
+  "thung_rac_chuyen_danh_sach",
+  `SELECT c.id, c.code, c.service_date, v.plate_number, c.status, t.deleted_by, t.deleted_at, t.reason
+   FROM vc_trip_trash t JOIN vc_trip c ON c.id = t.trip_id JOIN vc_vehicle v ON v.id = c.vehicle_id
+   WHERE t.restored_at IS NULL
+   ORDER BY t.deleted_at DESC, c.service_date DESC, c.code`,
+);
+/** Khối «Chuyến xe» của trang «Dữ liệu đã xoá». Biển số đọc theo mã xe, không lọc xe đã xoá (lịch sử giữ tên). */
+export async function danhSachThungRacChuyen(db: D1Database): Promise<ChuyenTrongThungRacRow[]> {
+  return (await db.prepare(CHUYEN_DANH_SACH).all<ChuyenTrongThungRacRow>()).results;
+}
+
+/** Suất khách còn MỞ chưa xong của chuyến ?1 (đang chờ đón hoặc đang trên xe) — cùng vế với trigger `vc_trip_end_requires_settled` (0042). */
+export const DEM_CX_CON_KHACH = "(SELECT count(*) FROM vc_trip_allocation a WHERE a.trip_id = ?1 AND a.kind = 'PASSENGER' AND a.valid_to_at IS NULL AND a.status IN ('WAITING', 'BOARDED'))";
+/**
+ * Kế hoạch E-1 phương án (a): chuyến có BẤT KỲ dòng chi phí nào, kể cả đã ghi ngược hết, thì không xoá được — bảng kê tiền xe và tháng đã khoá giữ đủ từng dòng (mã không có khái niệm
+ * «quyết toán» cho tiền xe; ADR-0267 Đ2 viết «chưa quyết toán», ở đây chỉ siết).
+ */
+export const DEM_CX_TIEN_XE = "(SELECT count(*) FROM vc_trip_cost_line c WHERE c.trip_id = ?1)";
+/** Đề nghị chuyển khách còn chờ (PENDING, ESCALATED) có chuyến ?1 là chuyến đi hoặc chuyến đến (siết thêm so với ADR — kế hoạch B1 (c)). */
+export const DEM_CX_DE_NGHI_CHUYEN = "(SELECT count(*) FROM vc_transfer_request r WHERE (r.from_trip_id = ?1 OR r.to_trip_id = ?1) AND r.status IN ('PENDING', 'ESCALATED'))";
+const VUONG_CX = defineSql("van-chuyen", "xoa_chuyen_vuong",
+  cauDemVuongMau([["cx_con_khach", DEM_CX_CON_KHACH], ["cx_tien_xe", DEM_CX_TIEN_XE], ["cx_de_nghi_chuyen", DEM_CX_DE_NGHI_CHUYEN]]));
+const GAC_CX_KHACH = defineSql("van-chuyen", "xoa_chuyen_gac_khach", gacTuDem("cx_con_khach", DEM_CX_CON_KHACH));
+const GAC_CX_TIEN = defineSql("van-chuyen", "xoa_chuyen_gac_tien_xe", gacTuDem("cx_tien_xe", DEM_CX_TIEN_XE));
+const GAC_CX_DE_NGHI = defineSql("van-chuyen", "xoa_chuyen_gac_de_nghi", gacTuDem("cx_de_nghi_chuyen", DEM_CX_DE_NGHI_CHUYEN));
+/** Điều kiện chặn XOÁ CHUYẾN XE (ADR-0267 Đ2): `cx_con_khach`, `cx_tien_xe`, `cx_de_nghi_chuyen`. `id` = mã chuyến. CHỈ gốc lắp ráp gọi. `homNay`, `bayGio` không dùng. */
+export async function demVuongChuyen(db: D1Database, id: string, homNay: string, bayGio: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  void homNay; void bayGio;
+  const r = await db.prepare(VUONG_CX).bind(id).first<{ cx_con_khach: number; cx_tien_xe: number; cx_de_nghi_chuyen: number }>();
+  return { cx_con_khach: r?.cx_con_khach ?? 0, cx_tien_xe: r?.cx_tien_xe ?? 0, cx_de_nghi_chuyen: r?.cx_de_nghi_chuyen ?? 0 };
+}
+export function cauGacChuyen(db: D1Database, id: string, homNay: string, bayGio: string): D1PreparedStatement[] {
+  void homNay; void bayGio;
+  return [GAC_CX_KHACH, GAC_CX_TIEN, GAC_CX_DE_NGHI].map((sql) => db.prepare(sql).bind(id));
+}
+
+/** Chuyến chưa kết thúc (PLANNED, RUNNING) mang điểm đến ?1 — phần của van-chuyen trong Xoá ĐIỂM ĐẾN (siết thêm so với ADR — kế hoạch B2). */
+export const DEM_DDEN_CHUYEN_CHUA_XONG = "(SELECT count(*) FROM vc_trip t WHERE t.destination_code = ?1 AND t.status IN ('PLANNED', 'RUNNING'))";
+const VUONG_DDEN = defineSql("van-chuyen", "xoa_diem_den_vuong", cauDemVuongMau([["dden_chuyen_chua_xong", DEM_DDEN_CHUYEN_CHUA_XONG]]));
+const GAC_DDEN = defineSql("van-chuyen", "xoa_diem_den_gac_chuyen", gacTuDem("dden_chuyen_chua_xong", DEM_DDEN_CHUYEN_CHUA_XONG));
+export async function demVuongDiemDenVanChuyen(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  return { dden_chuyen_chua_xong: (await db.prepare(VUONG_DDEN).bind(ma).first<{ dden_chuyen_chua_xong: number }>())?.dden_chuyen_chua_xong ?? 0 };
+}
+export function cauGacDiemDenVanChuyen(db: D1Database, ma: string): D1PreparedStatement[] {
+  return [db.prepare(GAC_DDEN).bind(ma)];
+}

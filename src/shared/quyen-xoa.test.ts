@@ -229,3 +229,51 @@ test("ADR-0247: câu «ngoài phạm vi» riêng cho xe, giấy tờ của hồ 
     assert.equal(cauTuChoiXoa("khong_co_quyen_xoa", loai), CAU_TU_CHOI_XOA.khong_co_quyen_xoa);
   }
 });
+
+// ---- ADR-0267 Đ2 (bản một): chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch vụ. «Đủ cả hai»: ô `data.trash` VÀ ô sửa của CHÍNH loại đó hôm nay. Không ô quyền mới. ----
+import { quyenXoaChuyenXe, quyenXoaDacDiem, quyenXoaDiemDen, quyenXoaKhuVuc, quyenXoaNhomDichVu } from "./quyen-xoa.ts";
+const NAM_BAN_MOT = { chuyen_xe: quyenXoaChuyenXe, diem_den: quyenXoaDiemDen, khu_vuc: quyenXoaKhuVuc, nhom_dich_vu: quyenXoaNhomDichVu, dac_diem: quyenXoaDacDiem } as const;
+const duocGi = (w: ReturnType<typeof ai>) => (Object.keys(NAM_BAN_MOT) as (keyof typeof NAM_BAN_MOT)[]).filter((k) => NAM_BAN_MOT[k](w).duoc);
+
+test("ADR-0267: Quản trị có «Quyền xoá» xoá được chuyến xe, khu vực, nhóm, đặc điểm — KHÔNG xoá được điểm đến (ô sửa điểm đến chỉ Quản trị hệ thống giữ)", () => {
+  const qt = ai("qt", "ADMIN", "DATA_TRASH");
+  assert.deepEqual(duocGi(qt), ["chuyen_xe", "khu_vuc", "nhom_dich_vu", "dac_diem"]);
+  assert.deepEqual(quyenXoaDiemDen(qt), { duoc: false, ma: "ngoai_pham_vi" });
+});
+
+test("ADR-0267: Quản trị hệ thống xoá được cả năm; Kế toán có «Quyền xoá» ngoài phạm vi cả năm; Bán hàng có «Quyền xoá» chỉ được chuyến xe", () => {
+  assert.equal(duocGi(ai("tq", "SUPER_ADMIN")).length, 5);
+  const kt = ai("kt", "ACCOUNTING", "DATA_TRASH");
+  assert.deepEqual(duocGi(kt), []);
+  for (const f of Object.values(NAM_BAN_MOT)) assert.deepEqual(f(kt), { duoc: false, ma: "ngoai_pham_vi" });
+  assert.deepEqual(duocGi(ai("bh", "SALES", "DATA_TRASH")), ["chuyen_xe"]);
+});
+
+test("ADR-0267: không có «Quyền xoá» ⇒ khong_co_quyen_xoa cho cả năm, kể cả Quản trị; thứ tự xét cố định (thiếu cả hai ⇒ vẫn khong_co_quyen_xoa)", () => {
+  for (const f of Object.values(NAM_BAN_MOT)) {
+    assert.deepEqual(f(ai("qt", "ADMIN")), { duoc: false, ma: "khong_co_quyen_xoa" });
+    assert.deepEqual(f(ai("kt", "ACCOUNTING")), { duoc: false, ma: "khong_co_quyen_xoa" });
+  }
+});
+
+test("ADR-0267: năm hàm khớp ĐÚNG ô sửa hôm nay trên MỌI tổ hợp hai mã quyền — trip.dispatch, settings.ops, admin.manage; đặc điểm thêm «không giữ quyền Đối tác»", () => {
+  let dem = 0;
+  for (const a of PERMISSION_CODES) for (const b of PERMISSION_CODES) {
+    const w = ai("w", ...(a === b ? [a] : [a, b]));
+    const xoa = can(w, "data.trash");
+    assert.equal(quyenXoaChuyenXe(w).duoc, xoa && can(w, "trip.dispatch"), w.permissions.join("+"));
+    assert.equal(quyenXoaDiemDen(w).duoc, xoa && can(w, "settings.ops"), w.permissions.join("+"));
+    assert.equal(quyenXoaKhuVuc(w).duoc, xoa && can(w, "admin.manage"), w.permissions.join("+"));
+    assert.equal(quyenXoaNhomDichVu(w).duoc, xoa && can(w, "admin.manage"), w.permissions.join("+"));
+    assert.equal(quyenXoaDacDiem(w).duoc, xoa && can(w, "admin.manage") && !w.permissions.includes("PARTNER"), w.permissions.join("+"));
+    dem++;
+  }
+  assert.ok(dem >= 100, "chống bài rỗng");
+});
+
+test("ADR-0267: câu «ngoài phạm vi» riêng cho từng loại của bản một, nêu đúng tên loại", () => {
+  for (const [loai, chu] of [["chuyen_xe", /chuyến xe/], ["diem_den", /điểm đến/], ["khu_vuc", /khu vực/], ["nhom_dich_vu", /nhóm dịch vụ/], ["dac_diem", /đặc điểm/]] as const) {
+    assert.match(cauTuChoiXoa("ngoai_pham_vi", loai), chu);
+    assert.equal(cauTuChoiXoa("khong_co_quyen_xoa", loai), CAU_TU_CHOI_XOA.khong_co_quyen_xoa);
+  }
+});

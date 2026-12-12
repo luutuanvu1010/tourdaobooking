@@ -3,7 +3,7 @@
 // nút «thêm» ở đầu khối, «Sửa» ở cuối dòng; biểu mẫu thêm và sửa mở trong bảng trượt (web/bang-truot.ts), không còn nằm sẵn trên trang.
 import { docChonNhanh } from "../src/shared/chon-nhanh";
 import { moTrang } from "../src/shared/muc-giao-dien";
-import { quyenXoaDiaDiem } from "../src/shared/quyen-xoa";
+import { quyenXoaDiaDiem, quyenXoaKhuVuc } from "../src/shared/quyen-xoa";
 import { ApiError, api, type Api } from "./api";
 import { moBangTruot, type BangTruot } from "./bang-truot";
 import { byId, h, replaceChildren } from "./dom";
@@ -260,6 +260,12 @@ function openEdit(l: Api.LocationDto, opener: HTMLElement | null): void {
 function zoneRow(z: Api.VungDonDto): HTMLElement {
   const edit = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Sửa khu vực đón");
   edit.addEventListener("click", () => openZoneEdit(z, edit));
+  // ADR-0267 bản một: nút «Xoá» khu vực — chỉ dựng khi CHÍNH hàm quyền của máy chủ cho phép; «Ngoài khu vực» luôn bật nên không có nút. Máy chủ tự ngưng rồi đưa vào «Dữ liệu đã xoá»;
+  // còn địa điểm thì hộp hiện nguyên câu 409 của máy chủ.
+  const xoa = z.code !== MA_NGOAI_VUNG && quyenXoaKhuVuc(staff).duoc ? h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-khu-vuc" }, "Xoá") : null;
+  xoa?.addEventListener("click", () =>
+    hopXoaCauHinh({ tieuDe: `Xoá khu vực ${z.name}?`, duong: `/api/location-zones/${encodeURIComponent(z.code)}/xoa`, baoXong: `Đã xoá khu vực ${z.name}.`, opener: xoa, nguoi: staff, sauKhiXoa: load }),
+  );
   return h(
     "div",
     { class: "dong", "data-ngung": z.active ? undefined : "", "data-testid": "zone-card" },
@@ -270,7 +276,7 @@ function zoneRow(z: Api.VungDonDto): HTMLElement {
       !z.active && h("div", null, huyHieuNgung()),
       h("div", { class: "o-phu" }, z.code, " · ", `${z.soDiaDiem} địa điểm`, " · thứ tự ", String(z.sortOrder)),
     ),
-    edit,
+    xoa ? h("span", { class: "hh-viec" }, edit, xoa) : edit,
   );
 }
 

@@ -571,6 +571,7 @@ export { cauGacDonDangLam, cauGacDonGanHoSo, demDonDangLam, demDonGanHoSo } from
 export { cauGacDichVuOrders, demVuongDichVuOrders } from "./thung-rac-repo";
 // ADR-0247 (gói NỀN): phần của orders trong điều kiện chặn Xoá địa điểm (chặng đưa đón của đơn chưa xong) — CHỈ gốc lắp ráp gọi. Thân do gói Địa điểm điền (dia-diem-vuong-repo.ts).
 export { cauGacDiaDiemOrders, demVuongDiaDiemOrders } from "./dia-diem-vuong-repo";
+export { cauGacDiemDenOrders, demVuongDiemDenOrders } from "./diem-den-vuong-repo"; // ADR-0267 bản một: đơn chưa xong mang điểm đến — chặn Xoá điểm đến
 export { cauGacDonChoChupBuTrongKy, demDonChoChupBuTrongKy } from "./thuong-mai-repo"; // vòng sửa 1 (ruling 14): đơn chờ «Chụp bù» trong thời hạn điều khoản của tập
 export { cauGacDonChoChupBuTheoMuc, demDonChoChupBuTheoMuc } from "./thuong-mai-repo"; // ADR-0238 Phần 3 Task 3 (ruling 6): đơn chờ «Chụp bù» trong thời hạn một mức — chặn Xoá mức
 

@@ -24,13 +24,13 @@ import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAtte
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
 import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
 import { receiptModule } from "./modules/receipt";
-import { catalogModule, maDichVuDaXoa, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
+import { catalogModule, maDichVuDaXoa, cauGacDacDiemCatalog, cauGacDiemDenCatalog, cauGacNhomCatalog, dacDiemTrongThungRac, demVuongDacDiemCatalog, demVuongDiemDenCatalog, demVuongNhomCatalog, maDacDiemDaXoa, maNhomDaXoa, nhomTrongThungRac, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
 import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, taiKhoanCuaPhieuDaXoa, hauKiemDaKetLuan, donPhieuDangKyDinhGio, suKienLenhStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
 import { banHangNoi, cauGacDiaDiemDispatch, cauGacPhuTrachCuaTap, demPhuTrachCuaTap, demVuongDiaDiemDispatch, dispatchModule, handledOrderIdsOf, handlerOf, isOrderHandler, newOrderHandler, ordersWithHandler, soDonDangPhuTrachCua } from "./modules/dispatch";
 import { chinhSachChoNguoi, giaoDienModule } from "./modules/giao-dien";
 import { checkLanGuiConfig, lanGuiNoi } from "./modules/lan-gui";
-import { diaDiemTrongThungRac, diemDenChoPhiDon, locationsModule, maDiaDiemDaXoa, vungDangBat } from "./modules/locations";
+import { cauGacDiemDenLocations, cauGacKhuVuc, demVuongDiemDenLocations, demVuongKhuVuc, diemDenTrongThungRac, khuVucTrongThungRac, maDiemDenDaXoa, maKhuVucDaXoa, diaDiemTrongThungRac, diemDenChoPhiDon, locationsModule, maDiaDiemDaXoa, vungDangBat } from "./modules/locations";
 import { cauGacPhieuHoTroDangGiu, demPhieuHoTroDangGiu, feedbackModule } from "./modules/feedback";
 import { canBangVeTheoSoKhach, cauChanDuoiSoDaDung, cauGacLoVeTheoDichVu, demLoVeTheoDichVu, cauChanVeDaDung, capVeChoDon, conThieuVe, donHangChoXoaVe, nhatKyThat, soVeDaDungTheoDichVu, soanTraVeKhiHuy, cauChanXoaVeDaCap, veDaCapChuaDongCuaDon, veDaMoCuaDon, veDienTuModule, veHangNgoaiDaMoCuaDon } from "./modules/ve-dien-tu";
 import { maintenanceBlock, maintenanceModule, type MaintenanceState } from "./modules/maintenance";
@@ -41,15 +41,15 @@ import {
   cauGacLoaiDoiTacParties, demVuongLoaiDoiTacParties, loaiDoiTacTrongThungRac, maLoaiDoiTacDaXoa,
   cauGacDiaDiemParties, demVuongDiaDiemParties, giayToNguoiTrongThungRac, giayToToChucTrongThungRac, maGiayToNguoiDaXoa, maGiayToToChucDaXoa,
 } from "./modules/parties";
-import { capMacDinhChoDuyet, capSeApChoDuyet, capTrongThungRac, maCapDaXoa, mucTrongThungRac, thoiHanMuc, cauGacCapPricing, cauGacDichVuPricing, cauGacLoaiDoiTacPricing, demVuongCapPricing, demVuongDichVuPricing, demVuongLoaiDoiTacPricing, cauCapMacDinhChoHoSo, cauGacKyDieuKhoanCuaTap, cauGacThoaThuanCuaTap, demThoaThuanCuaTap, kyDieuKhoanCuaTap, kiemLuatBan, nguoiHuongCuaHoSo, pricingModule, viecDoKhiThoiVai } from "./modules/pricing";
-import { cauGacDiaDiemOrders, demVuongDiaDiemOrders, cauGacDichVuOrders, cauGacDonChoChupBuTheoMuc, demDonChoChupBuTheoMuc, demVuongDichVuOrders, cauGacDonChoChupBuTrongKy, cauGacDonDangLam, cauGacDonGanHoSo, demDonChoChupBuTrongKy, demDonDangLam, demDonGanHoSo, demDonXacNhanTheoMaVaNgay, cauDoiNguoiDat, dichVuChoDoiChieu, dichVuChoVe, dienDoiTacCuaDon, donChoQuet, donChuaXacNhanCua, donTrongThungRac, donXacNhanTheoMa, donCuaNguoiDat, findOrderRef, locDonConSong, ngayChupGanNhat, ordersModule } from "./modules/orders";
+import { cauGacDacDiemPricing, cauGacNhomPricing, demVuongDacDiemPricing, demVuongNhomPricing, capMacDinhChoDuyet, capSeApChoDuyet, capTrongThungRac, maCapDaXoa, mucTrongThungRac, thoiHanMuc, cauGacCapPricing, cauGacDichVuPricing, cauGacLoaiDoiTacPricing, demVuongCapPricing, demVuongDichVuPricing, demVuongLoaiDoiTacPricing, cauCapMacDinhChoHoSo, cauGacKyDieuKhoanCuaTap, cauGacThoaThuanCuaTap, demThoaThuanCuaTap, kyDieuKhoanCuaTap, kiemLuatBan, nguoiHuongCuaHoSo, pricingModule, viecDoKhiThoiVai } from "./modules/pricing";
+import { cauGacDiemDenOrders, demVuongDiemDenOrders, cauGacDiaDiemOrders, demVuongDiaDiemOrders, cauGacDichVuOrders, cauGacDonChoChupBuTheoMuc, demDonChoChupBuTheoMuc, demVuongDichVuOrders, cauGacDonChoChupBuTrongKy, cauGacDonDangLam, cauGacDonGanHoSo, demDonChoChupBuTrongKy, demDonDangLam, demDonGanHoSo, demDonXacNhanTheoMaVaNgay, cauDoiNguoiDat, dichVuChoDoiChieu, dichVuChoVe, dienDoiTacCuaDon, donChoQuet, donChuaXacNhanCua, donTrongThungRac, donXacNhanTheoMa, donCuaNguoiDat, findOrderRef, locDonConSong, ngayChupGanNhat, ordersModule } from "./modules/orders";
 import { maHoacNhanDaXoa } from "./shared/thung-rac";
 import { vuongTuDem, type MaVuongXoa, type VuongXoa } from "./shared/thung-rac-ho-so";
 import type { LoaiCauHinhXoa } from "./shared/thung-rac-cau-hinh";
 import { accountOfParty, cauGacHoSoChuaCoTaiKhoan, cauGacTaiKhoan, demQuyenCuoi, createAccountOnPartyStatements, createPartnerAccountOnPartyStatements, getStaffAccount, getStaffAccountOfParty, goEmailDangNhapStatements, listStaffAccounts, nhanNhanVienTheoId, soDangNhapTheoHoSo, taiKhoanChoXacMinh, taiKhoanTrongThungRac } from "./modules/staff";
 import { dayGoCua, dayGoCuaDoi, dongChuyenTheoId, tatMayCuaCacPhienStatement, tatMayCuaPhienStatement, tatMayStatement, tatMayTruPhienStatement, thongbaoModule } from "./modules/thongbao";
 import { troLyModule } from "./modules/tro-ly";
-import { cauGacDiaDiemVanChuyen, cauGacXe, demVuongDiaDiemVanChuyen, demVuongXe, giayToXeTrongThungRac, maGiayToXeDaXoa, maXeDaXoa, xeTrongThungRac, cauChanXoaKhachTrenChuyen, cauGacXeChuyenCuaTap, chuyenChoTinTheoId, demXeChuyenCuaTap, dongBoChuyenChoDon, mocToiThieuHienHanh, nguongHetHanHienHanh, soKhachTrenChuyenChuaXong, suKienTheoYeuCau, taiXeLaiChang, vanChuyenModule, viecXeCuaNguoi } from "./modules/van-chuyen";
+import { cauGacChuyen, cauGacDiemDenVanChuyen, chuyenTrongThungRac, demVuongChuyen, demVuongDiemDenVanChuyen, maChuyenDaXoa, cauGacDiaDiemVanChuyen, cauGacXe, demVuongDiaDiemVanChuyen, demVuongXe, giayToXeTrongThungRac, maGiayToXeDaXoa, maXeDaXoa, xeTrongThungRac, cauChanXoaKhachTrenChuyen, cauGacXeChuyenCuaTap, chuyenChoTinTheoId, demXeChuyenCuaTap, dongBoChuyenChoDon, mocToiThieuHienHanh, nguongHetHanHienHanh, soKhachTrenChuyenChuaXong, suKienTheoYeuCau, taiXeLaiChang, vanChuyenModule, viecXeCuaNguoi } from "./modules/van-chuyen";
 import { anhBanGiaoModule, cauXoaAnhTheoPhieu, xoaKhoAnhTheoPhieu } from "./modules/anh-ban-giao";
 import { HANDLER_TRUOC_KHONG_BIET, nhanSuKien, nhanSuKienChuyen, type ThayDoiDon } from "./shared/bang-tin";
 import { dangChayLucSuKien, dongCoTheSinhTin, taiXeNhanSuKien, thayDoiCuaHanhDongChuyen } from "./shared/tin-chuyen";
@@ -455,6 +455,39 @@ function cauGacDiaDiem(db: D1Database, ma: string): D1PreparedStatement[] {
   const bayGio = new Date().toISOString();
   return [...cauGacDiaDiemOrders(db, ma, homNay, bayGio), ...cauGacDiaDiemVanChuyen(db, ma, homNay, bayGio), ...cauGacDiaDiemParties(db, ma, homNay, bayGio), ...cauGacDiaDiemDispatch(db, ma, homNay, bayGio)];
 }
+// ---- ADR-0267 bản một: «còn vướng» của năm loại. Mỗi mã do module chủ dữ liệu đếm và gác; ở đây chỉ ghép (kế hoạch 2026-12-11 mục B). ----
+async function demVuongChuyenGhep(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  return demVuongChuyen(db, ma, vnToday(new Date()), new Date().toISOString());
+}
+function cauGacChuyenGhep(db: D1Database, ma: string): D1PreparedStatement[] {
+  return cauGacChuyen(db, ma, vnToday(new Date()), new Date().toISOString());
+}
+/** Điểm đến: nhóm dịch vụ (catalog), địa điểm (locations), đơn chưa xong (orders), chuyến chưa kết thúc (van-chuyen). */
+async function demVuongDiemDen(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  const [nhom, diaDiem, don, chuyen] = await Promise.all([demVuongDiemDenCatalog(db, ma), demVuongDiemDenLocations(db, ma), demVuongDiemDenOrders(db, ma), demVuongDiemDenVanChuyen(db, ma)]);
+  return { ...nhom, ...diaDiem, ...don, ...chuyen };
+}
+function cauGacDiemDen(db: D1Database, ma: string): D1PreparedStatement[] {
+  return [...cauGacDiemDenCatalog(db, ma), ...cauGacDiemDenLocations(db, ma), ...cauGacDiemDenOrders(db, ma), ...cauGacDiemDenVanChuyen(db, ma)];
+}
+/** Nhóm dịch vụ: dịch vụ, đặc điểm, giá (catalog); mức hoa hồng, điều khoản, luật bán (pricing). */
+async function demVuongNhom(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  const homNay = vnToday(new Date());
+  const [danhMuc, gia] = await Promise.all([demVuongNhomCatalog(db, ma, homNay), demVuongNhomPricing(db, ma, homNay)]);
+  return { ...danhMuc, ...gia };
+}
+function cauGacNhom(db: D1Database, ma: string): D1PreparedStatement[] {
+  const homNay = vnToday(new Date());
+  return [...cauGacNhomCatalog(db, ma, homNay), ...cauGacNhomPricing(db, ma, homNay)];
+}
+/** Đặc điểm dịch vụ: dòng gán đang mở (catalog); luật bán chưa hết hạn (pricing). */
+async function demVuongDacDiem(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  const [gan, luat] = await Promise.all([demVuongDacDiemCatalog(db, ma), demVuongDacDiemPricing(db, ma, vnToday(new Date()))]);
+  return { ...gan, ...luat };
+}
+function cauGacDacDiem(db: D1Database, ma: string): D1PreparedStatement[] {
+  return [...cauGacDacDiemCatalog(db, ma), ...cauGacDacDiemPricing(db, ma, vnToday(new Date()))];
+}
 /** Ba loại giấy tờ của ADR-0247: không điều kiện «còn vướng», không câu gác. */
 const laGiayTo = (loai: LoaiCauHinhXoa): loai is "giay_to_xe" | "giay_to_nguoi" | "giay_to_to_chuc" => loai === "giay_to_xe" || loai === "giay_to_nguoi" || loai === "giay_to_to_chuc";
 const loaiChuaDung = (loai: never): never => {
@@ -470,6 +503,11 @@ export async function cauHinhTrongThungRac(db: D1Database, loai: LoaiCauHinhXoa,
   if (loai === "giay_to_nguoi") return giayToNguoiTrongThungRac(db, ma);
   if (loai === "giay_to_to_chuc") return giayToToChucTrongThungRac(db, ma);
   if (loai === "dia_diem") return diaDiemTrongThungRac(db, ma);
+  if (loai === "chuyen_xe") return chuyenTrongThungRac(db, ma);
+  if (loai === "diem_den") return diemDenTrongThungRac(db, ma);
+  if (loai === "khu_vuc") return khuVucTrongThungRac(db, ma);
+  if (loai === "nhom_dich_vu") return nhomTrongThungRac(db, ma);
+  if (loai === "dac_diem") return dacDiemTrongThungRac(db, ma);
   return loaiChuaDung(loai);
 }
 /** ADR-0238 Phần 3 (Task 4): tập mã đã xoá theo loại — màn ĐỌC của module không có cạnh tới module chủ (billing). Mức: chưa màn nào cần ⇒ ném (route chặn 503 — từ chối kín). */
@@ -483,6 +521,11 @@ export async function maCauHinhDaXoa(db: D1Database, loai: LoaiCauHinhXoa): Prom
   if (loai === "giay_to_nguoi") return maGiayToNguoiDaXoa(db);
   if (loai === "giay_to_to_chuc") return maGiayToToChucDaXoa(db);
   if (loai === "dia_diem") return maDiaDiemDaXoa(db);
+  if (loai === "chuyen_xe") return maChuyenDaXoa(db);
+  if (loai === "diem_den") return maDiemDenDaXoa(db);
+  if (loai === "khu_vuc") return maKhuVucDaXoa(db);
+  if (loai === "nhom_dich_vu") return maNhomDaXoa(db);
+  if (loai === "dac_diem") return maDacDiemDaXoa(db);
   return loaiChuaDung(loai);
 }
 export async function vuongXoaCauHinh(db: D1Database, loai: LoaiCauHinhXoa, ma: string): Promise<VuongXoa[]> {
@@ -493,6 +536,11 @@ export async function vuongXoaCauHinh(db: D1Database, loai: LoaiCauHinhXoa, ma: 
   if (loai === "xe") return vuongTuDem(await demVuongXeGhep(db, ma));
   if (laGiayTo(loai)) return [];
   if (loai === "dia_diem") return vuongTuDem(await demVuongDiaDiem(db, ma));
+  if (loai === "chuyen_xe") return vuongTuDem(await demVuongChuyenGhep(db, ma));
+  if (loai === "diem_den") return vuongTuDem(await demVuongDiemDen(db, ma));
+  if (loai === "khu_vuc") return vuongTuDem(await demVuongKhuVuc(db, ma));
+  if (loai === "nhom_dich_vu") return vuongTuDem(await demVuongNhom(db, ma));
+  if (loai === "dac_diem") return vuongTuDem(await demVuongDacDiem(db, ma));
   return loaiChuaDung(loai);
 }
 export async function cauGacXoaCauHinh(db: D1Database, loai: LoaiCauHinhXoa, ma: string): Promise<D1PreparedStatement[]> {
@@ -503,6 +551,11 @@ export async function cauGacXoaCauHinh(db: D1Database, loai: LoaiCauHinhXoa, ma:
   if (loai === "xe") return cauGacXeGhep(db, ma);
   if (laGiayTo(loai)) return [];
   if (loai === "dia_diem") return cauGacDiaDiem(db, ma);
+  if (loai === "chuyen_xe") return cauGacChuyenGhep(db, ma);
+  if (loai === "diem_den") return cauGacDiemDen(db, ma);
+  if (loai === "khu_vuc") return cauGacKhuVuc(db, ma);
+  if (loai === "nhom_dich_vu") return cauGacNhom(db, ma);
+  if (loai === "dac_diem") return cauGacDacDiem(db, ma);
   return loaiChuaDung(loai);
 }
 

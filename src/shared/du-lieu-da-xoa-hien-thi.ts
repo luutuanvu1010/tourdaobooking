@@ -12,12 +12,14 @@ import { CHU_KHONG_NEU_LY_DO } from "./thung-rac.ts";
  * xe», «Giấy tờ của hồ sơ» (giấy tờ của hồ sơ là người và là tổ chức CHUNG một khối; hai bảng dấu riêng ở cơ sở dữ liệu), «Địa điểm». Nhãn bốn khối mới: chữ của ADR-0247 Đ1, Đ2 —
  * CHỜ CHỦ CHỌN, gói GHÉP khai bảng tham chiếu.
  */
-export const LOAI_DA_XOA = ["don", "ho_so", "tai_khoan", "dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_ho_so", "dia_diem", "phieu_dang_ky"] as const;
+export const LOAI_DA_XOA = ["don", "ho_so", "tai_khoan", "dich_vu", "loai_doi_tac", "cap", "muc", "xe", "giay_to_xe", "giay_to_ho_so", "dia_diem", "phieu_dang_ky", "chuyen_xe", "diem_den", "khu_vuc", "nhom_dich_vu", "dac_diem"] as const;
 export type LoaiDaXoa = (typeof LOAI_DA_XOA)[number];
 export const NHAN_LOAI_DA_XOA: Readonly<Record<LoaiDaXoa, string>> = {
   don: "Đơn hàng", ho_so: "Hồ sơ", tai_khoan: "Tài khoản", dich_vu: "Dịch vụ", loai_doi_tac: "Vai người dùng", cap: "Cấp độ đại lý", muc: "Mức hoa hồng",
   xe: "Xe", giay_to_xe: "Giấy tờ xe", giay_to_ho_so: "Giấy tờ của hồ sơ", dia_diem: "Địa điểm",
   phieu_dang_ky: "Phiếu đăng ký", // ADR-0264 Đ2 — CHỜ CHỦ CHỌN («Chữ trên màn» của ADR)
+  // ADR-0267 bản một — năm khối mới, CHỜ CHỦ CHỌN (AI viết 2026-12-12; tên loại đã có ở bảng tham chiếu).
+  chuyen_xe: "Chuyến xe", diem_den: "Điểm đến", khu_vuc: "Khu vực", nhom_dich_vu: "Nhóm dịch vụ", dac_diem: "Đặc điểm dịch vụ",
 };
 export type LocDaXoa = "tat-ca" | LoaiDaXoa;
 
@@ -95,3 +97,11 @@ export const HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO = "Giấy tờ trở lại lịch s
 export const HAU_QUA_KHOI_PHUC_PHIEU = "Phiếu trở lại hàng chờ ở đúng trạng thái trước khi xoá, và email của phiếu được giữ chỗ lại. Lời mời vào tổ chức đã trả lại lúc xoá thì không giữ lại.";
 export const HAU_QUA_KHOI_PHUC_PHIEU_CO_TAI_KHOAN = "Phiếu trở lại hàng chờ cùng tài khoản và hồ sơ của nó. Tài khoản vẫn ngưng như trước khi xoá; người đăng ký đặt PIN để dùng.";
 export const HAU_QUA_KHOI_PHUC_DIA_DIEM = "Địa điểm trở lại màn «Địa điểm» nhưng vẫn ngưng dùng. Muốn dùng lại thì bấm «Sửa», tích «Đang dùng» rồi lưu.";
+
+// ---- Hộp «Khôi phục» của năm khối ADR-0267 bản một. CHỜ CHỦ CHỌN (AI viết 2026-12-12), khai bảng tham chiếu. Khôi phục không tự bật lại gì (ADR-0267 Đ3): chuyến về đúng trạng thái
+// cũ (đã huỷ hoặc đã kết thúc); điểm đến, nhóm, đặc điểm vẫn tắt; khu vực vẫn ngưng. ---------------------------------------------------------------------------------------
+export const HAU_QUA_KHOI_PHUC_CHUYEN_XE = "Chuyến trở lại màn «Điều phối xe» ở đúng trạng thái trước khi xoá (đã huỷ hoặc đã kết thúc), không chạy lại.";
+export const HAU_QUA_KHOI_PHUC_DIEM_DEN = "Điểm đến trở lại màn «Điểm đến» nhưng vẫn tắt. Muốn dùng lại thì bấm «Sửa», bật lại rồi lưu.";
+export const HAU_QUA_KHOI_PHUC_KHU_VUC = "Khu vực trở lại màn «Địa điểm» nhưng vẫn ngưng. Muốn dùng lại thì bấm «Sửa», bật lại rồi lưu.";
+export const HAU_QUA_KHOI_PHUC_NHOM = "Nhóm trở lại màn «Dịch vụ & giá» nhưng vẫn tắt và không có dịch vụ nào. Muốn dùng lại thì bật nhóm rồi xếp dịch vụ vào.";
+export const HAU_QUA_KHOI_PHUC_DAC_DIEM = "Đặc điểm trở lại màn «Đặc điểm dịch vụ» nhưng vẫn tắt, các giá trị của nó cũng vẫn tắt. Muốn dùng lại thì bật đặc điểm và từng giá trị.";

@@ -208,7 +208,7 @@ test("(a) đúng một tệp *_chuyen_xe.sql, số 0042; tám bảng vc_trip*; m
   const db = openDb();
   const bang = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'vc\\_trip%' ESCAPE '\\' ORDER BY name").all() as { name: string }[]).map((r) => r.name);
   // + vc_trip_cost_line của migration *_vc_chi_phi_chuyen (ADR-0057 T2 — không thuộc tệp 0042; tên trigger vẫn vc_) và vc_trip_departure_waiver của migration 0147 (ADR-0184).
-  assert.deepEqual(bang, ["vc_trip", "vc_trip_allocation", "vc_trip_cost_line", "vc_trip_departure_check", "vc_trip_departure_check_item", "vc_trip_departure_waiver", "vc_trip_driver", "vc_trip_event", "vc_trip_manifest", "vc_trip_stop"]);
+  assert.deepEqual(bang, ["vc_trip", "vc_trip_allocation", "vc_trip_cost_line", "vc_trip_departure_check", "vc_trip_departure_check_item", "vc_trip_departure_waiver", "vc_trip_driver", "vc_trip_event", "vc_trip_manifest", "vc_trip_stop", "vc_trip_trash"]); // + vc_trip_trash của migration 0237 (ADR-0267 bản một: dấu «đã xoá» của chuyến)
   const text = sqlOf(FILE);
   const tenTrigger = [...text.matchAll(/CREATE TRIGGER (\w+)/g)].map((m) => m[1]!);
   assert.ok(tenTrigger.length >= 50, `chống bài rỗng: ${tenTrigger.length}`);

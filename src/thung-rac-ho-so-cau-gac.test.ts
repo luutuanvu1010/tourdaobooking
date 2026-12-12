@@ -19,6 +19,14 @@ import { DK_TRA_SAU_DOI } from "./modules/billing/tra-sau-repo.ts";
 import { DEM_CAP_RIENG_CUA_TAP, DEM_DIEU_KHOAN_CUA_TAP, DEM_MUC_RIENG_CUA_TAP, DK_KY_DIEU_KHOAN_CUA_TAP } from "./modules/pricing/repository.ts";
 import { DEM_DON_CHO_CHUP_BU_TRONG_KY, DK_CHO_CHUP_BU, NGAY_CHUP_BU } from "./modules/orders/thuong-mai-repo.ts";
 import { vnToday } from "./shared/vn-date.ts";
+// ADR-0267 bản một: điều kiện chặn Xoá chuyến xe, điểm đến, khu vực, nhóm và đặc điểm dịch vụ — cùng khuôn đọc / gác.
+import { DEM_CX_CON_KHACH, DEM_CX_DE_NGHI_CHUYEN, DEM_CX_TIEN_XE, DEM_DDEN_CHUYEN_CHUA_XONG } from "./modules/van-chuyen/thung-rac-repo.ts";
+import { DEM_DDEN_DIA_DIEM, DEM_KV_DIA_DIEM, DEM_KV_DIA_DIEM_DA_XOA } from "./modules/locations/thung-rac-repo.ts";
+import { DEM_DDEN_NHOM, DEM_NHOM_CON_DICH_VU, DEM_NHOM_DICH_VU_DA_XOA, DEM_NHOM_GIA } from "./modules/catalog/nhom-repo.ts";
+import { DEM_DDV_DANG_GAN, DEM_NHOM_DAC_DIEM } from "./modules/catalog/dac-diem-repo.ts";
+import { DEM_DON_CHUA_XONG_THEO_DIEM_DEN } from "./modules/orders/diem-den-vuong-repo.ts";
+import { DEM_DIEU_KHOAN_THEO_NHOM, DEM_MUC_THEO_NHOM } from "./modules/pricing/repository.ts";
+import { DEM_LUAT_BAN_THEO_DAC_DIEM, DEM_LUAT_BAN_THEO_NHOM } from "./modules/pricing/luat-ban-repo.ts";
 // ADR-0238 Phần 3 (Task 2): điều kiện chặn Xoá DỊCH VỤ — cùng khuôn đọc / gác.
 import { DEM_DAU_TRA_CHECKIN_THEO_DICH_VU, DEM_DON_CHUA_XONG_THEO_DICH_VU, DEM_DON_CHUA_XONG_THEO_DICH_VU_O_THUNG_RAC } from "./modules/orders/thung-rac-repo.ts";
 import { DEM_GIA_MUA_VU_CHO_DUYET_THEO_DICH_VU, DEM_GIA_MUA_VU_DANG_AP_THEO_DICH_VU } from "./modules/catalog/gia-mua-vu-repo.ts";
@@ -55,7 +63,7 @@ const sqlCua = (khoa: string): string => {
 /** Một câu đọc (nhiều cột) và các câu gác của nó: [mã, hằng biểu thức, tên câu gác]. `null` = mã CHỈ ĐẾM, có tên ở CHI_DEM (tập con của một mã có câu gác). */
 interface Cap { doc: string; cot: readonly (readonly [MaVuongXoa, string, string | null])[] }
 /** Mã chỉ đếm — mỗi mã một lý do. Ruling 3 (Phần 3): «trong đó N đơn ở Thùng rác» là tập con của dv_don_chua_xong (câu gác của nó đếm cả đơn ở Thùng rác). */
-const CHI_DEM: Partial<Record<MaVuongXoa, MaVuongXoa>> = { dv_don_o_thung_rac: "dv_don_chua_xong", ld_ho_so_da_xoa: "ld_ho_so_mang", ct_doi_tac_da_xoa: "ct_gan_doi_tac" }; // ruling 10 (Task 3): «trong đó N hồ sơ đã xoá»
+const CHI_DEM: Partial<Record<MaVuongXoa, MaVuongXoa>> = { dv_don_o_thung_rac: "dv_don_chua_xong", ld_ho_so_da_xoa: "ld_ho_so_mang", ct_doi_tac_da_xoa: "ct_gan_doi_tac", kv_dia_diem_da_xoa: "kv_dia_diem", nhom_dich_vu_da_xoa: "nhom_con_dich_vu" }; // ruling 10 (Task 3): «trong đó N hồ sơ đã xoá»
 const CAP: readonly Cap[] = [
   {
     doc: "orders.thung_rac_ho_so_don_gan",
@@ -162,6 +170,28 @@ const CAP: readonly Cap[] = [
   { doc: "dispatch.xoa_dia_diem_vuong", cot: [["dd_phan_cong", DEM_PHAN_CONG_THEO_DIA_DIEM, "dispatch.xoa_dia_diem_gac_phan_cong"]] },
   // ---- ADR-0247 — phần của parties trong Xoá ĐỊA ĐIỂM (gói Hồ sơ) ----
   { doc: "parties.xoa_dia_diem_vuong", cot: [["dd_vai_mo", DEM_VAI_CHUA_KET_THUC_THEO_DIA_DIEM, "parties.xoa_dia_diem_gac_vai"]] },
+  // ---- ADR-0267 bản một — Xoá CHUYẾN XE, ĐIỂM ĐẾN, KHU VỰC, NHÓM DỊCH VỤ, ĐẶC ĐIỂM DỊCH VỤ ----
+  {
+    doc: "van-chuyen.xoa_chuyen_vuong",
+    cot: [
+      ["cx_con_khach", DEM_CX_CON_KHACH, "van-chuyen.xoa_chuyen_gac_khach"], ["cx_tien_xe", DEM_CX_TIEN_XE, "van-chuyen.xoa_chuyen_gac_tien_xe"],
+      ["cx_de_nghi_chuyen", DEM_CX_DE_NGHI_CHUYEN, "van-chuyen.xoa_chuyen_gac_de_nghi"],
+    ],
+  },
+  { doc: "van-chuyen.xoa_diem_den_vuong", cot: [["dden_chuyen_chua_xong", DEM_DDEN_CHUYEN_CHUA_XONG, "van-chuyen.xoa_diem_den_gac_chuyen"]] },
+  { doc: "locations.xoa_diem_den_vuong", cot: [["dden_dia_diem", DEM_DDEN_DIA_DIEM, "locations.xoa_diem_den_gac_dia_diem"]] },
+  { doc: "catalog.xoa_diem_den_vuong", cot: [["dden_nhom", DEM_DDEN_NHOM, "catalog.xoa_diem_den_gac_nhom"]] },
+  { doc: "orders.xoa_diem_den_vuong", cot: [["dden_don_chua_xong", DEM_DON_CHUA_XONG_THEO_DIEM_DEN, "orders.xoa_diem_den_gac_don"]] },
+  { doc: "locations.xoa_khu_vuc_vuong", cot: [["kv_dia_diem", DEM_KV_DIA_DIEM, "locations.xoa_khu_vuc_gac_dia_diem"], ["kv_dia_diem_da_xoa", DEM_KV_DIA_DIEM_DA_XOA, null]] },
+  {
+    doc: "catalog.xoa_nhom_vuong",
+    cot: [["nhom_con_dich_vu", DEM_NHOM_CON_DICH_VU, "catalog.xoa_nhom_gac_dich_vu"], ["nhom_dich_vu_da_xoa", DEM_NHOM_DICH_VU_DA_XOA, null], ["nhom_gia", DEM_NHOM_GIA, "catalog.xoa_nhom_gac_gia"]],
+  },
+  { doc: "catalog.xoa_nhom_vuong_dac_diem", cot: [["nhom_dac_diem", DEM_NHOM_DAC_DIEM, "catalog.xoa_nhom_gac_dac_diem"]] },
+  { doc: "pricing.xoa_nhom_vuong", cot: [["nhom_hoa_hong", DEM_MUC_THEO_NHOM, "pricing.xoa_nhom_gac_muc"], ["nhom_dieu_khoan", DEM_DIEU_KHOAN_THEO_NHOM, "pricing.xoa_nhom_gac_dieu_khoan"]] },
+  { doc: "pricing.sales_block_xoa_nhom_vuong", cot: [["nhom_luat_ban", DEM_LUAT_BAN_THEO_NHOM, "pricing.sales_block_xoa_nhom_gac"]] },
+  { doc: "catalog.xoa_dac_diem_vuong", cot: [["ddv_dang_gan", DEM_DDV_DANG_GAN, "catalog.xoa_dac_diem_gac_dang_gan"]] },
+  { doc: "pricing.sales_block_xoa_dac_diem_vuong", cot: [["ddv_luat_ban", DEM_LUAT_BAN_THEO_DAC_DIEM, "pricing.sales_block_xoa_dac_diem_gac"]] },
   {
     doc: "staff.xoa_tai_khoan_vuong",
     cot: [["toan_quyen_cuoi", DEM_TOAN_QUYEN_CUOI, "staff.xoa_tai_khoan_gac_toan_quyen"], ["quan_tri_cuoi", DEM_QUAN_TRI_CUOI, "staff.xoa_tai_khoan_gac_quan_tri"]],

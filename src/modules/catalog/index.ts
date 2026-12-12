@@ -59,6 +59,17 @@ const cauNhomConDichVu = (n: { tong: number; daXoa: number }): string =>
 
 /** ADR-0238 Phần 3 (Task 2; ruling 1): dịch vụ đang ở Thùng rác — cổng ghi `ctx.chanGhiCauHinhDaXoa("dich_vu", …)` do gốc lắp ráp tiêm. KHÔNG tự kiểm quyền. */
 export { dichVuTrongThungRac, maDichVuDaXoa } from "./thung-rac-repo";
+// ADR-0267 bản một: dấu «đã xoá» của nhóm dịch vụ, đặc điểm dịch vụ và phần «còn vướng» của catalog (nhóm; đặc điểm; nhóm mang điểm đến) cho gốc lắp ráp.
+export { cauGacDiemDenCatalog, demVuongDiemDenCatalog, maNhomDaXoa, nhomTrongThungRac } from "./nhom-repo";
+export { cauGacDacDiemCatalog, dacDiemTrongThungRac, demVuongDacDiemCatalog, maDacDiemDaXoa } from "./dac-diem-repo";
+import { cauGacNhomTheoNhom as cauGacNhomTheoNhomNoi, demVuongNhomTheoNhom as demVuongNhomTheoNhomNoi } from "./nhom-repo";
+import { cauGacNhomDacDiem as cauGacNhomDacDiemNoi, demVuongNhomDacDiem as demVuongNhomDacDiemNoi } from "./dac-diem-repo";
+/** Điều kiện chặn XOÁ NHÓM DỊCH VỤ — phần của catalog: còn dịch vụ (kể cả đã xoá), còn dòng gán đặc điểm theo nhóm, còn chính sách giá / giá mùa vụ / ngừng bán theo ngày chưa hết hạn. */
+export async function demVuongNhomCatalog(db: D1Database, ma: string, homNay: string): Promise<Partial<Record<import("../../shared/thung-rac-ho-so").MaVuongXoa, number>>> {
+  const [nhom, dacDiem] = await Promise.all([demVuongNhomTheoNhomNoi(db, ma, homNay), demVuongNhomDacDiemNoi(db, ma)]);
+  return { ...nhom, ...dacDiem };
+}
+export const cauGacNhomCatalog = (db: D1Database, ma: string, homNay: string): D1PreparedStatement[] => [...cauGacNhomTheoNhomNoi(db, ma, homNay), ...cauGacNhomDacDiemNoi(db, ma)];
 /**
  * ADR-0238 Phần 3 (Task 2; ruling 14): phần của catalog trong điều kiện chặn Xoá dịch vụ — giá mùa vụ đang áp / sắp áp và CHỜ DUYỆT, ngừng bán theo ngày chưa qua. Câu gác cùng hằng với câu
  * đếm. CHỈ gốc lắp ráp gọi. `homNay` = ngày Việt Nam.

@@ -446,3 +446,19 @@ export async function demThoaThuanTheoDichVu(db: D1Database, ma: string, homNay:
 }
 export const cauGacThoaThuanTheoDichVu = (db: D1Database, ma: string, homNay: string): D1PreparedStatement[] =>
   [GAC_MUC_DICH_VU, GAC_DIEU_KHOAN_DICH_VU].map((sql) => db.prepare(sql).bind(ma, homNay));
+
+// ==== ADR-0267 bản một — phần của pricing trong Xoá NHÓM DỊCH VỤ: mức hoa hồng và điều khoản nhà cung cấp theo nhóm ?1 còn hiệu lực hoặc sắp áp (?2 = hôm nay giờ Việt Nam). Cùng
+// khuôn `DEM_MUC_THEO_DICH_VU` / `DEM_DIEU_KHOAN_THEO_DICH_VU`. ====
+export const DEM_MUC_THEO_NHOM = `(SELECT count(*) FROM prc_commission_rule r WHERE r.group_code = ?1 AND r.voided_at IS NULL
+     AND (r.valid_to_date IS NULL OR r.valid_to_date >= ?2))`;
+export const DEM_DIEU_KHOAN_THEO_NHOM = `(SELECT count(*) FROM prc_supply_term t WHERE t.group_code = ?1
+     AND (t.valid_to_date IS NULL OR t.valid_to_date >= ?2))`;
+const VUONG_XOA_NHOM = defineSql("pricing", "xoa_nhom_vuong", cauDemVuongMau([["nhom_hoa_hong", DEM_MUC_THEO_NHOM], ["nhom_dieu_khoan", DEM_DIEU_KHOAN_THEO_NHOM]]));
+const GAC_MUC_NHOM = defineSql("pricing", "xoa_nhom_gac_muc", gacTuDem("nhom_hoa_hong", DEM_MUC_THEO_NHOM));
+const GAC_DIEU_KHOAN_NHOM = defineSql("pricing", "xoa_nhom_gac_dieu_khoan", gacTuDem("nhom_dieu_khoan", DEM_DIEU_KHOAN_THEO_NHOM));
+export async function demThoaThuanTheoNhom(db: D1Database, ma: string, homNay: string): Promise<{ nhom_hoa_hong: number; nhom_dieu_khoan: number }> {
+  const r = await db.prepare(VUONG_XOA_NHOM).bind(ma, homNay).first<{ nhom_hoa_hong: number; nhom_dieu_khoan: number }>();
+  return { nhom_hoa_hong: r?.nhom_hoa_hong ?? 0, nhom_dieu_khoan: r?.nhom_dieu_khoan ?? 0 };
+}
+export const cauGacThoaThuanTheoNhom = (db: D1Database, ma: string, homNay: string): D1PreparedStatement[] =>
+  [GAC_MUC_NHOM, GAC_DIEU_KHOAN_NHOM].map((sql) => db.prepare(sql).bind(ma, homNay));

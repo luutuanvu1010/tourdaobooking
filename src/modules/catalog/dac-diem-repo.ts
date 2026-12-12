@@ -4,6 +4,7 @@
 // Import kèm đuôi .ts và KHÔNG import module khác lúc chạy (bài kiểm kiến trúc nạp tệp này thẳng bằng Node). Câu nhật ký do nơi gọi (index.ts) ghép vào lô —
 // các hàm ghi ở đây chỉ TRẢ câu chuẩn bị, không tự chạy. Đọc TÊN đặc điểm / giá trị chỉ ở đây (hàng rào (l2)): view công bố chỉ có khoá.
 import { defineSql } from "../../shared/sql-registry.ts";
+import { cauDemVuongMau, gacTuDem, type MaVuongXoa } from "../../shared/thung-rac-ho-so.ts";
 
 // ---- Kiểu dòng ------------------------------------------------------------------------------------------------------------------------------
 
@@ -226,3 +227,80 @@ export function doiGiaTriStatements(
  *  dòng vừa bị đóng). Ở tệp này vì là tệp duy nhất được nhắc tên bảng (hàng rào (f)). Lỗi khác (D1 hỏng, câu sai) KHÔNG phải thua khoá. */
 export const laThuaKhoaGan = (e: unknown): boolean =>
   /UNIQUE constraint failed: ctl_attribute_assignment\.|\b(ctl_attribute_inactive|ctl_attribute_mismatch|ctl_append_only):/.test(e instanceof Error ? e.message : String(e));
+
+// ==== ADR-0267 bản một (migration 0237) — «XOÁ» ĐẶC ĐIỂM DỊCH VỤ. Kế hoạch docs/superpowers/plans/2026-12-11-phu-not-nut-xoa-ban-mot.md mục B5; E-3 phương án (b): giá trị chưa có dấu
+// riêng, ẩn theo đặc điểm cha. Mã = `code` của đặc điểm. ====
+export interface MaTenTrongThungRacRow { ma: string; ten: string; deleted_by: string; deleted_at: string; reason: string | null }
+const DAC_DIEM_DA_XOA = defineSql("catalog", "thung_rac_dac_diem_da_xoa", "SELECT EXISTS (SELECT 1 FROM v_ctl_attribute_trash t WHERE t.attribute_code = ?1) AS co");
+export async function dacDiemTrongThungRac(db: D1Database, ma: string): Promise<boolean> {
+  return ((await db.prepare(DAC_DIEM_DA_XOA).bind(ma).first<{ co: number }>())?.co ?? 0) !== 0;
+}
+const DAC_DIEM_MA_DA_XOA = defineSql("catalog", "thung_rac_dac_diem_ma_da_xoa", "SELECT t.attribute_code AS ma FROM v_ctl_attribute_trash t");
+export async function maDacDiemDaXoa(db: D1Database): Promise<Set<string>> {
+  return new Set((await db.prepare(DAC_DIEM_MA_DA_XOA).all<{ ma: string }>()).results.map((r) => r.ma));
+}
+/** Lỗi lô Xoá do bản ghi đã có dòng mở (hai lệnh Xoá cùng lúc — chỉ mục duy nhất một phần của 0237). */
+export const laVaDongMoThungRacDacDiem = (e: unknown): boolean => /UNIQUE constraint failed: ctl_attribute_trash\.attribute_code/.test(e instanceof Error ? e.message : String(e));
+const DAC_DIEM_CHEN = defineSql(
+  "catalog",
+  "thung_rac_dac_diem_chen",
+  `INSERT INTO ctl_attribute_trash (id, attribute_code, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, ?2, ?3, ?4, ?5, ?3, ?4, ?3, ?4)`,
+);
+const DAC_DIEM_KHOI_PHUC = defineSql(
+  "catalog",
+  "thung_rac_dac_diem_khoi_phuc",
+  `UPDATE ctl_attribute_trash SET restored_at = ?2, restored_by = ?3, restore_reason = ?4, updated_at = ?2, updated_by = ?3
+   WHERE attribute_code = ?1 AND restored_at IS NULL`,
+);
+/** Chèn dòng dấu MỞ. `lyDo` NULL khi người xoá để trống. Lần hai vấp chỉ mục ⇒ cả lô lui. */
+export function cauChenThungRacDacDiem(db: D1Database, v: { ma: string; at: string; by: string; lyDo: string | null }): D1PreparedStatement {
+  return db.prepare(DAC_DIEM_CHEN).bind(crypto.randomUUID(), v.ma, v.at, v.by, v.lyDo);
+}
+/** Khôi phục: đóng dòng mở (một lần). Không dòng mở ⇒ `changes() = 0`. Bản ghi gốc không đổi: vẫn ở trạng thái nghỉ. */
+export function cauKhoiPhucThungRacDacDiem(db: D1Database, v: { ma: string; at: string; by: string; lyDo: string }): D1PreparedStatement {
+  return db.prepare(DAC_DIEM_KHOI_PHUC).bind(v.ma, v.at, v.by, v.lyDo);
+}
+const DAC_DIEM_DANH_SACH = defineSql(
+  "catalog",
+  "thung_rac_dac_diem_danh_sach",
+  `SELECT g.code AS ma, g.name AS ten, t.deleted_by, t.deleted_at, t.reason
+   FROM ctl_attribute_trash t JOIN ctl_attribute g ON g.code = t.attribute_code
+   WHERE t.restored_at IS NULL
+   ORDER BY t.deleted_at DESC, g.code`,
+);
+/** Khối của trang «Dữ liệu đã xoá»: bản ghi đang có dòng mở, mới xoá trước. `deleted_by` là mã tài khoản — route đổi ra tên qua `ctx.nhanNhanVien`. */
+export async function danhSachThungRacDacDiem(db: D1Database): Promise<MaTenTrongThungRacRow[]> {
+  return (await db.prepare(DAC_DIEM_DANH_SACH).all<MaTenTrongThungRacRow>()).results;
+}
+
+/**
+ * Xoá MỘT bước (ADR-0267 Đ3): lô Xoá tự tắt MỌI giá trị đang dùng của đặc điểm rồi tắt đặc điểm, TRƯỚC câu chèn dấu. Câu gác `ddv_dang_gan` đứng đầu lô bảo đảm không còn dòng gán mở,
+ * nên hai câu này không vấp trigger `ctl_attribute_value_off_in_use` / `ctl_attribute_off_in_use` (0128). Đã tắt sẵn ⇒ khớp 0 dòng.
+ */
+const DAC_DIEM_TAT_GIA_TRI = defineSql("catalog", "thung_rac_dac_diem_tat_gia_tri", "UPDATE ctl_attribute_value SET active = 0, updated_at = ?2, updated_by = ?3 WHERE attribute_code = ?1 AND active = 1");
+const DAC_DIEM_TAT = defineSql("catalog", "thung_rac_dac_diem_tat", "UPDATE ctl_attribute SET active = 0, updated_at = ?2, updated_by = ?3 WHERE code = ?1 AND active = 1");
+/** Hai câu CHƯA CHẠY theo thứ tự: tắt các giá trị, rồi tắt đặc điểm (câu SAU là câu để gác nhật ký sửa bằng `changes() > 0`). */
+export function cauTatKhiXoaDacDiem(db: D1Database, v: { ma: string; at: string; by: string }): [D1PreparedStatement, D1PreparedStatement] {
+  return [db.prepare(DAC_DIEM_TAT_GIA_TRI).bind(v.ma, v.at, v.by), db.prepare(DAC_DIEM_TAT).bind(v.ma, v.at, v.by)];
+}
+/** Dòng gán MỞ mang đặc điểm ?1 (cho một dịch vụ hoặc một nhóm) — cùng điều kiện với trigger `ctl_attribute_off_in_use` (0128). */
+export const DEM_DDV_DANG_GAN = "(SELECT count(*) FROM ctl_attribute_assignment s WHERE s.attribute_code = ?1 AND s.valid_to_at IS NULL)";
+const VUONG_DDV = defineSql("catalog", "xoa_dac_diem_vuong", cauDemVuongMau([["ddv_dang_gan", DEM_DDV_DANG_GAN]]));
+const GAC_DDV = defineSql("catalog", "xoa_dac_diem_gac_dang_gan", gacTuDem("ddv_dang_gan", DEM_DDV_DANG_GAN));
+export async function demVuongDacDiemCatalog(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  return { ddv_dang_gan: (await db.prepare(VUONG_DDV).bind(ma).first<{ ddv_dang_gan: number }>())?.ddv_dang_gan ?? 0 };
+}
+export function cauGacDacDiemCatalog(db: D1Database, ma: string): D1PreparedStatement[] {
+  return [db.prepare(GAC_DDV).bind(ma)];
+}
+/** Dòng gán đặc điểm MỞ theo NHÓM ?1 — phần của Xoá NHÓM DỊCH VỤ đặt ở tệp này (hàng rào (f)). */
+export const DEM_NHOM_DAC_DIEM = "(SELECT count(*) FROM ctl_attribute_assignment s WHERE s.group_code = ?1 AND s.valid_to_at IS NULL)";
+const VUONG_NHOM_DD = defineSql("catalog", "xoa_nhom_vuong_dac_diem", cauDemVuongMau([["nhom_dac_diem", DEM_NHOM_DAC_DIEM]]));
+const GAC_NHOM_DD = defineSql("catalog", "xoa_nhom_gac_dac_diem", gacTuDem("nhom_dac_diem", DEM_NHOM_DAC_DIEM));
+export async function demVuongNhomDacDiem(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  return { nhom_dac_diem: (await db.prepare(VUONG_NHOM_DD).bind(ma).first<{ nhom_dac_diem: number }>())?.nhom_dac_diem ?? 0 };
+}
+export function cauGacNhomDacDiem(db: D1Database, ma: string): D1PreparedStatement[] {
+  return [db.prepare(GAC_NHOM_DD).bind(ma)];
+}

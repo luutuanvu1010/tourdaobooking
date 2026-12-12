@@ -947,6 +947,9 @@ export interface DichVuTrongThungRacDto {
 }
 export interface ThungRacDichVuResponse {
   dichVu: DichVuTrongThungRacDto[];
+  /** ADR-0267 bản một: hai khối «Nhóm dịch vụ», «Đặc điểm dịch vụ» đi chung lời gọi của catalog. `ma` để gọi `POST /api/catalog/groups/:code/khoi-phuc`, `POST /api/catalog/dac-diem/:code/khoi-phuc`. */
+  nhom: MaTenTrongThungRacDto[];
+  dacDiem: MaTenTrongThungRacDto[];
 }
 /** ADR-0238 Phần 3 (Task 3): một vai trò (loại đối tác) đang ở Thùng rác — trang «Thùng rác», chỉ Toàn quyền. Tên của vai trò; `lyDo` NULL ⇒ «Không nêu lý do». */
 export interface LoaiDoiTacTrongThungRacDto {
@@ -1002,6 +1005,8 @@ export interface GiayToXeTrongThungRacDto {
 export interface ThungRacVanChuyenResponse {
   xe: XeTrongThungRacDto[];
   giayToXe: GiayToXeTrongThungRacDto[];
+  /** ADR-0267 bản một: khối «Chuyến xe». */
+  chuyen: ChuyenXeTrongThungRacDto[];
 }
 export interface GiayToHoSoTrongThungRacDto {
   id: string;
@@ -1031,6 +1036,28 @@ export interface DiaDiemTrongThungRacDto {
 /** `GET /api/locations/thung-rac` — khối «Địa điểm». */
 export interface ThungRacDiaDiemResponse {
   diaDiem: DiaDiemTrongThungRacDto[];
+  /** ADR-0267 bản một: hai khối «Điểm đến», «Khu vực» đi chung lời gọi của locations. `id` = mã (`code`) để gọi `POST /api/diem-den/:ma/khoi-phuc`, `POST /api/location-zones/:code/khoi-phuc`. */
+  diemDen: MaTenTrongThungRacDto[];
+  khuVuc: MaTenTrongThungRacDto[];
+}
+/** Dòng của một bản ghi tra cứu (mã + tên) ở trang «Dữ liệu đã xoá» — điểm đến, khu vực, nhóm dịch vụ, đặc điểm dịch vụ (ADR-0267 bản một). `ma` chỉ để gọi lệnh, giao diện không in. */
+export interface MaTenTrongThungRacDto {
+  ma: string;
+  ten: string;
+  nguoiXoa: string;
+  xoaLuc: string;
+  lyDo: string | null;
+}
+/** Chuyến xe ở trang «Dữ liệu đã xoá» (ADR-0267 bản một): mã chuyến người đọc được, ngày chạy, biển số, trạng thái lúc xoá (`CANCELLED` | `ENDED` | `ENDED_INTERRUPTED`). */
+export interface ChuyenXeTrongThungRacDto {
+  id: string;
+  ma: string;
+  ngayChay: string;
+  bienSo: string;
+  trangThai: string;
+  nguoiXoa: string;
+  xoaLuc: string;
+  lyDo: string | null;
 }
 export interface TaiKhoanTrongThungRacDto {
   id: string;

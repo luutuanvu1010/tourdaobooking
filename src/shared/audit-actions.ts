@@ -500,6 +500,18 @@ export const AUDIT_ACTIONS = {
   party_org_document_restored: { label: "Khôi phục giấy tờ của tổ chức", group: "party" },
   location_trashed: { label: "Xoá địa điểm", group: "location" },
   location_restored: { label: "Khôi phục địa điểm", group: "location" },
+  // ADR-0267 bản một (2026-12-12): Xoá / Khôi phục chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch vụ — `detail` là lý do (chuyến xe: «<mã chuyến> · <ngày chạy> —
+  // <lý do>»; bốn loại còn lại: «<tên> — <lý do>»). Chuyến: targetType "trip", `order_id` NULL như mọi dòng `trip_*`. Nhãn chờ chủ chọn (khuôn «Xoá địa điểm» / «Khôi phục địa điểm»).
+  trip_trashed: { label: "Xoá chuyến xe", group: "trip" },
+  trip_restored: { label: "Khôi phục chuyến xe", group: "trip" },
+  destination_trashed: { label: "Xoá điểm đến", group: "location" },
+  destination_restored: { label: "Khôi phục điểm đến", group: "location" },
+  location_zone_trashed: { label: "Xoá khu vực đón", group: "location" },
+  location_zone_restored: { label: "Khôi phục khu vực đón", group: "location" },
+  catalog_group_trashed: { label: "Xoá nhóm dịch vụ", group: "catalog" },
+  catalog_group_restored: { label: "Khôi phục nhóm dịch vụ", group: "catalog" },
+  ctl_attribute_trashed: { label: "Xoá đặc điểm dịch vụ", group: "catalog" },
+  ctl_attribute_restored: { label: "Khôi phục đặc điểm dịch vụ", group: "catalog" },
   // ADR-0058 Đ3: nhóm dịch vụ — targetType "catalog". Nhóm: targetId NULL (mã nhóm máy sinh không lên trang Nhật ký), detail = tên / trước → sau.
   // Gán: targetId = mã dịch vụ, detail "Tour đảo → Thể thao biển" (tên; "Chưa phân loại" khi không nhóm), mỗi dịch vụ một dòng cùng lô.
   catalog_group_created: { label: "Thêm nhóm dịch vụ", group: "catalog" },

@@ -127,6 +127,9 @@ export const LICH_SU_DOI_TAC_AN = [
   // ADR-0247: Xoá / Khôi phục xe, giấy tờ xe, giấy tờ của hồ sơ (người, tổ chức), địa điểm — không gắn đơn; chỉ Quản trị hệ thống đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
   "vehicle_trashed", "vehicle_restored", "vehicle_document_trashed", "vehicle_document_restored", "party_document_trashed", "party_document_restored",
   "party_org_document_trashed", "party_org_document_restored", "location_trashed", "location_restored",
+  // ADR-0267 bản một: Xoá / Khôi phục chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch vụ — không gắn đơn; chỉ Quản trị hệ thống đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
+  "trip_trashed", "trip_restored", "destination_trashed", "destination_restored", "location_zone_trashed", "location_zone_restored",
+  "catalog_group_trashed", "catalog_group_restored", "ctl_attribute_trashed", "ctl_attribute_restored",
   // ADR-0250 Đ2: mở loại «Khách lẻ» cho hồ sơ khi lập đơn — dòng của HỒ SƠ (không gắn đơn), không vào lịch sử đơn.
   "party_partner_type_added_on_order",
 ] as const satisfies readonly AuditAction[];

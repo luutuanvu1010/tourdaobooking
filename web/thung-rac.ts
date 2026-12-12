@@ -13,6 +13,9 @@
 //     «Giấy tờ của hồ sơ» (người và tổ chức chung — `GET /api/parties/documents/thung-rac`, «Khôi phục» → `POST /api/parties/:id/documents/:did/khoi-phuc`; không số giấy tờ, không nơi cấp),
 //     «Địa điểm» (`GET /api/locations/thung-rac`, «Khôi phục» → `POST /api/locations/:id/khoi-phuc`). Khôi phục không tự bật lại: xe vẫn ngừng dùng, địa điểm vẫn ngưng dùng, giấy tờ trở về
 //     như một dòng đã huỷ.
+//   - ADR-0267 bản một — năm khối: «Chuyến xe» (chung lời gọi `GET /api/van-chuyen/thung-rac`; «Khôi phục» → `POST /api/van-chuyen/chuyen/:id/khoi-phuc`), «Điểm đến», «Khu vực» (chung lời gọi
+//     `GET /api/locations/thung-rac`; `POST /api/diem-den/:ma/khoi-phuc`, `POST /api/location-zones/:code/khoi-phuc`), «Nhóm dịch vụ», «Đặc điểm dịch vụ» (chung lời gọi
+//     `GET /api/catalog/thung-rac`; `POST /api/catalog/groups/:code/khoi-phuc`, `POST /api/catalog/dac-diem/:code/khoi-phuc`). Khôi phục không tự bật lại gì; chuyến về đúng trạng thái cũ.
 //   Lý do NULL (người xoá để trống — 0198) ⇒ «Không nêu lý do». Hộp «Khôi phục» dùng chung (`hopCoLyDo`, lý do BẮT BUỘC — kiemLyDoXoa).
 // Khối «Người giữ Quyền xoá» đã chuyển sang Quản lý tài khoản (ADR-0240 Đ4): ở đây chỉ còn lối sang.
 // Khuôn Danh sách của khung gốc (ADR-0222): rỗng / đang tải / lỗi là khuôn trạng thái chung trong khối; mỗi khối tải riêng (một khối lỗi không chặn khối khác — ba khối của bảng hoa hồng chung
@@ -20,9 +23,11 @@
 import { ApiError, api, type Api } from "./api";
 import {
   HAU_QUA_KHOI_PHUC_CAP, HAU_QUA_KHOI_PHUC_DIA_DIEM, HAU_QUA_KHOI_PHUC_DICH_VU, HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO, HAU_QUA_KHOI_PHUC_GIAY_TO_XE, HAU_QUA_KHOI_PHUC_HO_SO, HAU_QUA_KHOI_PHUC_LOAI,
+  HAU_QUA_KHOI_PHUC_CHUYEN_XE, HAU_QUA_KHOI_PHUC_DAC_DIEM, HAU_QUA_KHOI_PHUC_DIEM_DEN, HAU_QUA_KHOI_PHUC_KHU_VUC, HAU_QUA_KHOI_PHUC_NHOM,
   HAU_QUA_KHOI_PHUC_MUC, HAU_QUA_KHOI_PHUC_PHIEU, HAU_QUA_KHOI_PHUC_PHIEU_CO_TAI_KHOAN, HAU_QUA_KHOI_PHUC_XE, LOAI_DA_XOA, chuLyDoDaXoa, hienKhoiDaXoa, locDaXoaHopLe, nhanKieuHoSo, nutLocDaXoa, type LoaiDaXoa, type LocDaXoa,
 } from "../src/shared/du-lieu-da-xoa-hien-thi";
 import { nhanTrangThaiPhieu } from "../src/shared/dang-ky-hien-thi";
+import { NHAN_TRANG_THAI_CHUYEN, type TrangThaiChuyen } from "../src/shared/dieu-phoi-kieu";
 import { ngayVN } from "../src/shared/giay-to-hien-thi";
 import { NHAN_TRANG_THAI, nhanHieuLuc } from "../src/shared/hoa-hong-hien-thi";
 import { moTrang } from "../src/shared/muc-giao-dien";
@@ -49,6 +54,11 @@ const khoi: Readonly<Record<LoaiDaXoa, { goc: HTMLElement; ds: HTMLElement; tt: 
   giay_to_ho_so: { goc: byId("tr-giay-to-ho-so"), ds: byId("tr-giay-to-ho-so-danh-sach"), tt: byId("tr-giay-to-ho-so-trang-thai") },
   dia_diem: { goc: byId("tr-dia-diem"), ds: byId("tr-dia-diem-danh-sach"), tt: byId("tr-dia-diem-trang-thai") },
   phieu_dang_ky: { goc: byId("tr-phieu-dang-ky"), ds: byId("tr-phieu-dang-ky-danh-sach"), tt: byId("tr-phieu-dang-ky-trang-thai") },
+  chuyen_xe: { goc: byId("tr-chuyen-xe"), ds: byId("tr-chuyen-xe-danh-sach"), tt: byId("tr-chuyen-xe-trang-thai") },
+  diem_den: { goc: byId("tr-diem-den"), ds: byId("tr-diem-den-danh-sach"), tt: byId("tr-diem-den-trang-thai") },
+  khu_vuc: { goc: byId("tr-khu-vuc"), ds: byId("tr-khu-vuc-danh-sach"), tt: byId("tr-khu-vuc-trang-thai") },
+  nhom_dich_vu: { goc: byId("tr-nhom-dich-vu"), ds: byId("tr-nhom-dich-vu-danh-sach"), tt: byId("tr-nhom-dich-vu-trang-thai") },
+  dac_diem: { goc: byId("tr-dac-diem"), ds: byId("tr-dac-diem-danh-sach"), tt: byId("tr-dac-diem-trang-thai") },
 };
 const locEl = byId("tr-loc");
 const timEl = byId<HTMLInputElement>("tr-tim");
@@ -305,6 +315,27 @@ function dongPhieu(x: Api.PhieuTrongThungRacDto): HTMLElement {
   return h("div", { class: "dong", "data-nut-xuong": "", "data-phieu-id": x.id }, h("span", { class: "dong-chu" }, h("span", null, nhan), ...dongPhu(x, chuLyDoDaXoa(x.lyDo))), nut);
 }
 
+// ---- ADR-0267 bản một: chuyến xe, điểm đến, khu vực, nhóm dịch vụ, đặc điểm dịch vụ. Bốn loại tra cứu chung một hàm dựng dòng (tên; mã chỉ để gọi lệnh, không in). ----------------
+function dongChuyenXe(x: Api.ChuyenXeTrongThungRacDto): HTMLElement {
+  const nut = nutKhoiPhuc({
+    tieuDe: `Khôi phục chuyến ${x.ma}?`,
+    hauQua: HAU_QUA_KHOI_PHUC_CHUYEN_XE,
+    duong: `/api/van-chuyen/chuyen/${encodeURIComponent(x.id)}/khoi-phuc`,
+    baoXong: `Đã khôi phục chuyến ${x.ma}.`,
+    taiLai: taiVanChuyen,
+  });
+  const nhan = [x.ma, ngayVN(x.ngayChay), x.bienSo, NHAN_TRANG_THAI_CHUYEN[x.trangThai as TrangThaiChuyen] ?? null].filter(Boolean).join(" · ");
+  return h("div", { class: "dong", "data-nut-xuong": "", "data-chuyen-id": x.id }, h("span", { class: "dong-chu" }, h("span", null, nhan), ...dongPhu(x, chuLyDoDaXoa(x.lyDo))), nut);
+}
+const dongMaTen = (o: { ten: string; hauQua: string; duong: (ma: string) => string; taiLai: () => Promise<void> }) => (x: Api.MaTenTrongThungRacDto): HTMLElement => {
+  const nut = nutKhoiPhuc({ tieuDe: `Khôi phục ${o.ten} ${x.ten}?`, hauQua: o.hauQua, duong: o.duong(encodeURIComponent(x.ma)), baoXong: `Đã khôi phục ${o.ten} ${x.ten}.`, taiLai: o.taiLai });
+  return h("div", { class: "dong", "data-nut-xuong": "", "data-ma": x.ma }, h("span", { class: "dong-chu" }, h("span", null, x.ten), ...dongPhu(x, chuLyDoDaXoa(x.lyDo))), nut);
+};
+const dongDiemDen = dongMaTen({ ten: "điểm đến", hauQua: HAU_QUA_KHOI_PHUC_DIEM_DEN, duong: (ma) => `/api/diem-den/${ma}/khoi-phuc`, taiLai: () => taiDiaDiem() });
+const dongKhuVuc = dongMaTen({ ten: "khu vực", hauQua: HAU_QUA_KHOI_PHUC_KHU_VUC, duong: (ma) => `/api/location-zones/${ma}/khoi-phuc`, taiLai: () => taiDiaDiem() });
+const dongNhom = dongMaTen({ ten: "nhóm dịch vụ", hauQua: HAU_QUA_KHOI_PHUC_NHOM, duong: (ma) => `/api/catalog/groups/${ma}/khoi-phuc`, taiLai: () => taiDichVu() });
+const dongDacDiem = dongMaTen({ ten: "đặc điểm", hauQua: HAU_QUA_KHOI_PHUC_DAC_DIEM, duong: (ma) => `/api/catalog/dac-diem/${ma}/khoi-phuc`, taiLai: () => taiDichVu() });
+
 /** Tải một khối: đếm cho hàng lọc, dòng hoặc câu rỗng; lỗi ⇒ khuôn lỗi máy chủ có «Thử lại» (`thuLai`: khối đó — ba khối của bảng hoa hồng tải lại cùng nhau). */
 async function taiKhoi<T>(loai: LoaiDaXoa, doc: () => Promise<T[]>, dong: (x: T) => HTMLElement, rong: string, thuLai: () => Promise<void>): Promise<void> {
   const k = khoi[loai];
@@ -330,8 +361,15 @@ function taiHoSo(): Promise<void> {
 function taiTaiKhoan(): Promise<void> {
   return taiKhoi("tai_khoan", async () => (await api<Api.ThungRacTaiKhoanResponse>("/api/staff/thung-rac")).taiKhoan, dongTaiKhoan, "Chưa có tài khoản nào đã xoá.", taiTaiKhoan);
 }
-function taiDichVu(): Promise<void> {
-  return taiKhoi("dich_vu", async () => (await api<Api.ThungRacDichVuResponse>("/api/catalog/thung-rac")).dichVu, dongDichVu, "Chưa có dịch vụ nào đã xoá.", taiDichVu);
+/** Ba khối của danh mục (ADR-0267 bản một thêm nhóm, đặc điểm): MỘT lời gọi, ba khối đọc chung kết quả (khuôn `taiHoaHong`). */
+async function taiDichVu(): Promise<void> {
+  const doc = api<Api.ThungRacDichVuResponse>("/api/catalog/thung-rac");
+  doc.catch(() => undefined); // lỗi đọc ở từng khối bên dưới; không để lời hứa bị từ chối mà không ai bắt
+  await Promise.all([
+    taiKhoi("dich_vu", async () => (await doc).dichVu, dongDichVu, "Chưa có dịch vụ nào đã xoá.", taiDichVu),
+    taiKhoi("nhom_dich_vu", async () => (await doc).nhom, dongNhom, "Chưa có nhóm dịch vụ nào đã xoá.", taiDichVu),
+    taiKhoi("dac_diem", async () => (await doc).dacDiem, dongDacDiem, "Chưa có đặc điểm dịch vụ nào đã xoá.", taiDichVu),
+  ]);
 }
 /** Ba khối của bảng hoa hồng: MỘT lời gọi, ba khối đọc chung kết quả (lỗi thì cả ba hiện khuôn lỗi, «Thử lại» tải lại cả ba). */
 async function taiHoaHong(): Promise<void> {
@@ -350,13 +388,21 @@ async function taiVanChuyen(): Promise<void> {
   await Promise.all([
     taiKhoi("xe", async () => (await doc).xe, dongXe, "Chưa có xe nào đã xoá.", taiVanChuyen),
     taiKhoi("giay_to_xe", async () => (await doc).giayToXe, dongGiayToXe, "Chưa có giấy tờ xe nào đã xoá.", taiVanChuyen),
+    taiKhoi("chuyen_xe", async () => (await doc).chuyen, dongChuyenXe, "Chưa có chuyến xe nào đã xoá.", taiVanChuyen),
   ]);
 }
 function taiGiayToHoSo(): Promise<void> {
   return taiKhoi("giay_to_ho_so", async () => (await api<Api.ThungRacGiayToHoSoResponse>("/api/parties/documents/thung-rac")).giayTo, dongGiayToHoSo, "Chưa có giấy tờ của hồ sơ nào đã xoá.", taiGiayToHoSo);
 }
-function taiDiaDiem(): Promise<void> {
-  return taiKhoi("dia_diem", async () => (await api<Api.ThungRacDiaDiemResponse>("/api/locations/thung-rac")).diaDiem, dongDiaDiem, "Chưa có địa điểm nào đã xoá.", taiDiaDiem);
+/** Ba khối của địa điểm (ADR-0267 bản một thêm điểm đến, khu vực): MỘT lời gọi, ba khối đọc chung kết quả (khuôn `taiHoaHong`). */
+async function taiDiaDiem(): Promise<void> {
+  const doc = api<Api.ThungRacDiaDiemResponse>("/api/locations/thung-rac");
+  doc.catch(() => undefined); // lỗi đọc ở từng khối bên dưới; không để lời hứa bị từ chối mà không ai bắt
+  await Promise.all([
+    taiKhoi("dia_diem", async () => (await doc).diaDiem, dongDiaDiem, "Chưa có địa điểm nào đã xoá.", taiDiaDiem),
+    taiKhoi("diem_den", async () => (await doc).diemDen, dongDiemDen, "Chưa có điểm đến nào đã xoá.", taiDiaDiem),
+    taiKhoi("khu_vuc", async () => (await doc).khuVuc, dongKhuVuc, "Chưa có khu vực nào đã xoá.", taiDiaDiem),
+  ]);
 }
 function taiPhieu(): Promise<void> {
   return taiKhoi("phieu_dang_ky", async () => (await api<Api.ThungRacPhieuResponse>("/api/dang-ky/thung-rac")).phieu, dongPhieu, "Chưa có phiếu đăng ký nào đã xoá.", taiPhieu);

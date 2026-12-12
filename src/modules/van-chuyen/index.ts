@@ -291,6 +291,8 @@ export { cauGacXeChuyenCuaTap, demXeChuyenCuaTap } from "./chuyen-repo";
 // ADR-0247 (gói NỀN): dấu «đã xoá» của xe, giấy tờ xe (cổng ghi `ctx.chanGhiCauHinhDaXoa("xe" | "giay_to_xe", …)`, tập mã đã xoá) và điều kiện chặn Xoá xe / phần của van-chuyen trong điều
 // kiện chặn Xoá địa điểm — CHỈ gốc lắp ráp gọi. Thân các hàm đếm / gác do gói Vận chuyển điền (thung-rac-repo.ts).
 export { cauGacDiaDiemVanChuyen, cauGacXe, demVuongDiaDiemVanChuyen, demVuongXe, giayToXeTrongThungRac, maGiayToXeDaXoa, maXeDaXoa, xeTrongThungRac } from "./thung-rac-repo";
+// ADR-0267 bản một: dấu «đã xoá» của chuyến xe và phần «còn vướng» (chuyến; chuyến chưa xong mang điểm đến) cho gốc lắp ráp.
+export { cauGacChuyen, cauGacDiemDenVanChuyen, chuyenTrongThungRac, demVuongChuyen, demVuongDiemDenVanChuyen, maChuyenDaXoa } from "./thung-rac-repo";
 
 // ---- Chính sách điều phối, điều kiện xuất bến, hạng bằng, danh mục lý do (ADR-0049 D2; kế hoạch mục 1.7 route 9–18, Task A7) ------------------------------
 // Chính sách / điều kiện / hạng bằng: dòng có ngày hiệu lực, CHỈ THÊM, `valid_from_at` = lúc ghi (I28). Hai lần ghi cùng mili-giây vấp khoá duy nhất → 409

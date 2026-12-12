@@ -16,7 +16,8 @@ const LIST = defineSql(
   "zone_list",
   `SELECT z.code, z.name, z.sort_order, z.active, (SELECT COUNT(*) FROM loc_location l WHERE l.zone_code = z.code OR (z.code = 'NGOAI_VUNG' AND l.zone_code IS NULL)) AS so_dia_diem, z.updated_at
    FROM loc_zone z
-   ORDER BY z.active DESC, z.sort_order, z.code`,
+   WHERE NOT EXISTS (SELECT 1 FROM v_loc_zone_trash t WHERE t.zone_code = z.code)
+   ORDER BY z.active DESC, z.sort_order, z.code`, // ADR-0267 bản một: khu vực đã xoá rời danh sách; `zone_find` không lọc (Khôi phục, cửa sửa 410 cần thấy dòng)
 );
 const FIND = defineSql(
   "locations",

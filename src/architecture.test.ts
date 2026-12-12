@@ -235,6 +235,8 @@ const NUA_NGHIEM: readonly { module: string; file: string }[] = [
   { module: "orders", file: "modules/orders/thung-rac-repo.ts" },
   // ADR-0247 Đ4, Đ7: «còn vướng» của Xoá địa điểm (chặng đưa đón còn mở của đơn chưa xong) — mọi câu qua defineSql + EXPLAIN, nửa nghiêm từ ngày đầu.
   { module: "orders", file: "modules/orders/dia-diem-vuong-repo.ts" },
+  // ADR-0267 Đ2 (bản một): «còn vướng» của Xoá điểm đến (đơn chưa xong mang điểm đến) — mọi câu qua defineSql + EXPLAIN, nửa nghiêm từ ngày đầu.
+  { module: "orders", file: "modules/orders/diem-den-vuong-repo.ts" },
   // ADR-0058 Đ6: SQL MỚI của `catalog` (hai bảng `ctl_`) chỉ ở tệp này; `repository.ts` cũ còn LEGACY tới CATALOG_LEGACY_HAN.
   { module: "catalog", file: "modules/catalog/nhom-repo.ts" },
   // ADR-0152 Đ1, Đ6 (f): SQL của ba bảng đặc điểm dịch vụ (`ctl_attribute*`, migration 0128) chỉ ở tệp này — bài (f) `src/dac-diem-chi-mot-tep.test.ts` canh phần còn lại.

@@ -5,6 +5,7 @@
 // (index.ts) ghép vào lô — các hàm `*Statement`/`themNhom`/`suaNhom`/`ganNhomStatements` chỉ TRẢ câu chuẩn bị, không tự chạy.
 // `catalog` chỉ được phụ thuộc `audit`: KHÔNG JOIN view của `staff` ở đây — lịch sử nhóm trả `created_by` (id), tên người do tầng trên ghép.
 import { defineSql } from "../../shared/sql-registry.ts";
+import { cauDemVuongMau, gacTuDem, type MaVuongXoa } from "../../shared/thung-rac-ho-so.ts";
 import type { QuyTacDuaDon } from "../../shared/dua-don-dich-vu.ts";
 
 // ---- Kiểu dòng ------------------------------------------------------------------------------------------------------------------------------
@@ -263,4 +264,89 @@ export async function ganNhomStatements(
     doi.push({ serviceCode: code, tuNhom, denNhom: i.groupCode });
   }
   return { statements, doi, boQua };
+}
+
+// ==== ADR-0267 bản một (migration 0237) — «XOÁ» NHÓM DỊCH VỤ và phần «còn vướng» của ĐIỂM ĐẾN thuộc catalog. Kế hoạch docs/superpowers/plans/2026-12-11-phu-not-nut-xoa-ban-mot.md mục
+// B2, B4. Mã = `code` của nhóm. Phần đếm dòng gán đặc điểm theo nhóm nằm ở dac-diem-repo.ts (hàng rào (f): chỉ tệp đó nhắc bảng đặc điểm). ====
+export interface MaTenTrongThungRacRow { ma: string; ten: string; deleted_by: string; deleted_at: string; reason: string | null }
+const NHOM_DA_XOA = defineSql("catalog", "thung_rac_nhom_da_xoa", "SELECT EXISTS (SELECT 1 FROM v_ctl_group_trash t WHERE t.group_code = ?1) AS co");
+export async function nhomTrongThungRac(db: D1Database, ma: string): Promise<boolean> {
+  return ((await db.prepare(NHOM_DA_XOA).bind(ma).first<{ co: number }>())?.co ?? 0) !== 0;
+}
+const NHOM_MA_DA_XOA = defineSql("catalog", "thung_rac_nhom_ma_da_xoa", "SELECT t.group_code AS ma FROM v_ctl_group_trash t");
+export async function maNhomDaXoa(db: D1Database): Promise<Set<string>> {
+  return new Set((await db.prepare(NHOM_MA_DA_XOA).all<{ ma: string }>()).results.map((r) => r.ma));
+}
+/** Lỗi lô Xoá do bản ghi đã có dòng mở (hai lệnh Xoá cùng lúc — chỉ mục duy nhất một phần của 0237). */
+export const laVaDongMoThungRacNhom = (e: unknown): boolean => /UNIQUE constraint failed: ctl_group_trash\.group_code/.test(e instanceof Error ? e.message : String(e));
+const NHOM_CHEN = defineSql(
+  "catalog",
+  "thung_rac_nhom_chen",
+  `INSERT INTO ctl_group_trash (id, group_code, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by)
+   VALUES (?1, ?2, ?3, ?4, ?5, ?3, ?4, ?3, ?4)`,
+);
+const NHOM_KHOI_PHUC = defineSql(
+  "catalog",
+  "thung_rac_nhom_khoi_phuc",
+  `UPDATE ctl_group_trash SET restored_at = ?2, restored_by = ?3, restore_reason = ?4, updated_at = ?2, updated_by = ?3
+   WHERE group_code = ?1 AND restored_at IS NULL`,
+);
+/** Chèn dòng dấu MỞ. `lyDo` NULL khi người xoá để trống. Lần hai vấp chỉ mục ⇒ cả lô lui. */
+export function cauChenThungRacNhom(db: D1Database, v: { ma: string; at: string; by: string; lyDo: string | null }): D1PreparedStatement {
+  return db.prepare(NHOM_CHEN).bind(crypto.randomUUID(), v.ma, v.at, v.by, v.lyDo);
+}
+/** Khôi phục: đóng dòng mở (một lần). Không dòng mở ⇒ `changes() = 0`. Bản ghi gốc không đổi: vẫn ở trạng thái nghỉ. */
+export function cauKhoiPhucThungRacNhom(db: D1Database, v: { ma: string; at: string; by: string; lyDo: string }): D1PreparedStatement {
+  return db.prepare(NHOM_KHOI_PHUC).bind(v.ma, v.at, v.by, v.lyDo);
+}
+/** Xoá MỘT bước (ADR-0267 Đ3): lô Xoá tự đưa bản ghi về trạng thái nghỉ (`active = 0`) TRƯỚC câu chèn dấu; đã nghỉ sẵn ⇒ khớp 0 dòng (nhật ký sửa đi sau gác bằng `changes() > 0`). */
+const NHOM_TAT = defineSql("catalog", "thung_rac_nhom_tat", "UPDATE ctl_group SET active = 0, updated_at = ?2, updated_by = ?3 WHERE code = ?1 AND active = 1");
+export function cauTatKhiXoaNhom(db: D1Database, v: { ma: string; at: string; by: string }): D1PreparedStatement {
+  return db.prepare(NHOM_TAT).bind(v.ma, v.at, v.by);
+}
+const NHOM_DANH_SACH = defineSql(
+  "catalog",
+  "thung_rac_nhom_danh_sach",
+  `SELECT g.code AS ma, g.name AS ten, t.deleted_by, t.deleted_at, t.reason
+   FROM ctl_group_trash t JOIN ctl_group g ON g.code = t.group_code
+   WHERE t.restored_at IS NULL
+   ORDER BY t.deleted_at DESC, g.code`,
+);
+/** Khối của trang «Dữ liệu đã xoá»: bản ghi đang có dòng mở, mới xoá trước. `deleted_by` là mã tài khoản — route đổi ra tên qua `ctx.nhanNhanVien`. */
+export async function danhSachThungRacNhom(db: D1Database): Promise<MaTenTrongThungRacRow[]> {
+  return (await db.prepare(NHOM_DANH_SACH).all<MaTenTrongThungRacRow>()).results;
+}
+
+/** Dịch vụ HIỆN HÀNH của nhóm ?1 — MỌI dịch vụ, kể cả đã xoá: cùng tập với luật tắt nhóm hôm nay (`GROUP_COUNT_SERVICES_GAC`, ruling 15 của ADR-0238 Phần 3). */
+export const DEM_NHOM_CON_DICH_VU = `(SELECT count(*) FROM ctl_service_group s WHERE s.group_code = ?1 AND ${LATEST})`;
+/** CHỈ ĐẾM (tập con của `DEM_NHOM_CON_DICH_VU`): trong đó bao nhiêu dịch vụ đang ở dữ liệu đã xoá. */
+export const DEM_NHOM_DICH_VU_DA_XOA = `(SELECT count(*) FROM ctl_service_group s WHERE s.group_code = ?1 AND ${LATEST} AND NOT (${CON_SONG}))`;
+/**
+ * Chính sách giá, giá mùa vụ, khoảng «Ngừng bán theo ngày» của nhóm ?1 chưa kết thúc và ngày cuối chưa qua (?2 = hôm nay giờ Việt Nam) — kể cả đang chờ duyệt. Vế «chính sách giá» của
+ * ADR-0267 Đ2 dòng đặc điểm nằm ở đây vì chính sách giá chỉ trỏ nhóm (kế hoạch A5, E-0).
+ */
+export const DEM_NHOM_GIA = `((SELECT count(*) FROM ctl_price_policy p WHERE p.group_code = ?1 AND p.ended_at IS NULL AND p.to_date >= ?2)
+   + (SELECT count(*) FROM ctl_seasonal_price p WHERE p.group_code = ?1 AND p.ended_at IS NULL AND p.to_date >= ?2)
+   + (SELECT count(*) FROM ctl_sales_pause p WHERE p.group_code = ?1 AND p.ended_at IS NULL AND p.to_date >= ?2))`;
+const VUONG_NHOM = defineSql("catalog", "xoa_nhom_vuong",
+  cauDemVuongMau([["nhom_con_dich_vu", DEM_NHOM_CON_DICH_VU], ["nhom_dich_vu_da_xoa", DEM_NHOM_DICH_VU_DA_XOA], ["nhom_gia", DEM_NHOM_GIA]]));
+const GAC_NHOM_DICH_VU = defineSql("catalog", "xoa_nhom_gac_dich_vu", gacTuDem("nhom_con_dich_vu", DEM_NHOM_CON_DICH_VU));
+const GAC_NHOM_GIA = defineSql("catalog", "xoa_nhom_gac_gia", gacTuDem("nhom_gia", DEM_NHOM_GIA));
+export async function demVuongNhomTheoNhom(db: D1Database, ma: string, homNay: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  const r = await db.prepare(VUONG_NHOM).bind(ma, homNay).first<{ nhom_con_dich_vu: number; nhom_dich_vu_da_xoa: number; nhom_gia: number }>();
+  return { nhom_con_dich_vu: r?.nhom_con_dich_vu ?? 0, nhom_dich_vu_da_xoa: r?.nhom_dich_vu_da_xoa ?? 0, nhom_gia: r?.nhom_gia ?? 0 };
+}
+export function cauGacNhomTheoNhom(db: D1Database, ma: string, homNay: string): D1PreparedStatement[] {
+  return [db.prepare(GAC_NHOM_DICH_VU).bind(ma), db.prepare(GAC_NHOM_GIA).bind(ma, homNay)];
+}
+
+/** Nhóm dịch vụ mang điểm đến ?1 — MỌI nhóm, kể cả đã tắt và đã xoá (siết: nhóm bật lại hoặc khôi phục sẽ trỏ một điểm đến đã xoá). Phần của catalog trong Xoá ĐIỂM ĐẾN. */
+export const DEM_DDEN_NHOM = "(SELECT count(*) FROM ctl_group g WHERE g.destination_code = ?1)";
+const VUONG_DDEN = defineSql("catalog", "xoa_diem_den_vuong", cauDemVuongMau([["dden_nhom", DEM_DDEN_NHOM]]));
+const GAC_DDEN = defineSql("catalog", "xoa_diem_den_gac_nhom", gacTuDem("dden_nhom", DEM_DDEN_NHOM));
+export async function demVuongDiemDenCatalog(db: D1Database, ma: string): Promise<Partial<Record<MaVuongXoa, number>>> {
+  return { dden_nhom: (await db.prepare(VUONG_DDEN).bind(ma).first<{ dden_nhom: number }>())?.dden_nhom ?? 0 };
+}
+export function cauGacDiemDenCatalog(db: D1Database, ma: string): D1PreparedStatement[] {
+  return [db.prepare(GAC_DDEN).bind(ma)];
 }

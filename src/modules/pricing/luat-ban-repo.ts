@@ -100,3 +100,22 @@ export async function demLuatBanTheoLoai(db: D1Database, ma: string, homNay: str
   return { ld_luat_ban: (await db.prepare(VUONG_XOA_LOAI).bind(ma, homNay).first<{ ld_luat_ban: number }>())?.ld_luat_ban ?? 0 };
 }
 export const cauGacLuatBanTheoLoai = (db: D1Database, ma: string, homNay: string): D1PreparedStatement => db.prepare(GAC_XOA_LOAI).bind(ma, homNay);
+
+// ==== ADR-0267 bản một — luật bán chưa hết hạn (kể cả sắp áp; ?2 = hôm nay giờ Việt Nam) theo NHÓM ?1 (phạm vi GROUP, hoặc ATTRIBUTE kèm nhóm) và theo ĐẶC ĐIỂM ?1 (phạm vi ATTRIBUTE,
+// mọi giá trị của đặc điểm). Cùng vế hiệu lực với `DEM_LUAT_BAN_THEO_DICH_VU`. ====
+export const DEM_LUAT_BAN_THEO_NHOM = `(SELECT count(*) FROM prc_sales_block b WHERE b.group_code = ?1
+     AND (b.valid_to_date IS NULL OR b.valid_to_date >= ?2) AND (b.valid_to_date IS NULL OR b.valid_to_date >= b.valid_from_date))`;
+export const DEM_LUAT_BAN_THEO_DAC_DIEM = `(SELECT count(*) FROM prc_sales_block b WHERE b.scope = 'ATTRIBUTE' AND b.attribute_code = ?1
+     AND (b.valid_to_date IS NULL OR b.valid_to_date >= ?2) AND (b.valid_to_date IS NULL OR b.valid_to_date >= b.valid_from_date))`;
+const VUONG_XOA_NHOM = defineSql("pricing", "sales_block_xoa_nhom_vuong", cauDemVuongMau([["nhom_luat_ban", DEM_LUAT_BAN_THEO_NHOM]]));
+const GAC_XOA_NHOM = defineSql("pricing", "sales_block_xoa_nhom_gac", gacTuDem("nhom_luat_ban", DEM_LUAT_BAN_THEO_NHOM));
+const VUONG_XOA_DAC_DIEM = defineSql("pricing", "sales_block_xoa_dac_diem_vuong", cauDemVuongMau([["ddv_luat_ban", DEM_LUAT_BAN_THEO_DAC_DIEM]]));
+const GAC_XOA_DAC_DIEM = defineSql("pricing", "sales_block_xoa_dac_diem_gac", gacTuDem("ddv_luat_ban", DEM_LUAT_BAN_THEO_DAC_DIEM));
+export async function demLuatBanTheoNhom(db: D1Database, ma: string, homNay: string): Promise<{ nhom_luat_ban: number }> {
+  return { nhom_luat_ban: (await db.prepare(VUONG_XOA_NHOM).bind(ma, homNay).first<{ nhom_luat_ban: number }>())?.nhom_luat_ban ?? 0 };
+}
+export const cauGacLuatBanTheoNhom = (db: D1Database, ma: string, homNay: string): D1PreparedStatement => db.prepare(GAC_XOA_NHOM).bind(ma, homNay);
+export async function demLuatBanTheoDacDiem(db: D1Database, ma: string, homNay: string): Promise<{ ddv_luat_ban: number }> {
+  return { ddv_luat_ban: (await db.prepare(VUONG_XOA_DAC_DIEM).bind(ma, homNay).first<{ ddv_luat_ban: number }>())?.ddv_luat_ban ?? 0 };
+}
+export const cauGacLuatBanTheoDacDiem = (db: D1Database, ma: string, homNay: string): D1PreparedStatement => db.prepare(GAC_XOA_DAC_DIEM).bind(ma, homNay);

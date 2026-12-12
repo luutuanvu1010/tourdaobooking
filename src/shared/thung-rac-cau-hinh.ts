@@ -8,9 +8,16 @@
  * Loại cấu hình xoá được: dịch vụ (Task 2); vai trò — loại đối tác của bảng hoa hồng, cấp độ đại lý, mức hoa hồng (Task 3). ADR-0247 (2026-12-08) thêm năm loại bản ghi vận hành dùng
  * CHUNG cổng `ctx.*CauHinh*`: xe, giấy tờ xe (van-chuyen), giấy tờ của hồ sơ là người / là tổ chức (parties — hai bảng dấu riêng), địa điểm (locations).
  */
-export type LoaiCauHinhXoa = "dich_vu" | "loai_doi_tac" | "cap" | "muc" | "xe" | "giay_to_xe" | "giay_to_nguoi" | "giay_to_to_chuc" | "dia_diem";
+export type LoaiCauHinhXoa =
+  | "dich_vu" | "loai_doi_tac" | "cap" | "muc" | "xe" | "giay_to_xe" | "giay_to_nguoi" | "giay_to_to_chuc" | "dia_diem"
+  | "chuyen_xe" | "diem_den" | "khu_vuc" | "nhom_dich_vu" | "dac_diem";
 /** Năm loại của ADR-0247, đúng thứ tự khối ở trang «Dữ liệu đã xoá» (giấy tờ người và tổ chức chung một khối). */
 export const LOAI_XOA_VAN_HANH = ["xe", "giay_to_xe", "giay_to_nguoi", "giay_to_to_chuc", "dia_diem"] as const satisfies readonly LoaiCauHinhXoa[];
+/**
+ * Năm loại của ADR-0267 bản một (2026-12-12), đúng thứ tự khối ở trang «Dữ liệu đã xoá»: chuyến xe (van-chuyen — mã = mã chuyến), điểm đến và khu vực địa điểm (locations — mã = `code`),
+ * nhóm dịch vụ và đặc điểm dịch vụ (catalog — mã = `code`). Giá trị của đặc điểm chưa có loại riêng (kế hoạch E-3 phương án (b)): ẩn theo đặc điểm cha.
+ */
+export const LOAI_XOA_BAN_MOT = ["chuyen_xe", "diem_den", "khu_vuc", "nhom_dich_vu", "dac_diem"] as const satisfies readonly LoaiCauHinhXoa[];
 
 /**
  * Câu 503 của cổng ghi `ctx.chanGhiCauHinhDaXoa` khi không đọc được Thùng rác (hàm tiêm thiếu / đọc lỗi / loại chưa dựng) — từ chối kín, không đoán «còn sống» (khuôn `CAU_CHUA_KIEM_HO_SO`).
@@ -28,6 +35,12 @@ export const CAU_CHUA_KIEM_CAU_HINH: Readonly<Record<LoaiCauHinhXoa, string>> = 
   giay_to_nguoi: "Chưa kiểm được giấy tờ này. Thử lại sau ít phút.",
   giay_to_to_chuc: "Chưa kiểm được giấy tờ này. Thử lại sau ít phút.",
   dia_diem: "Chưa kiểm được địa điểm này. Thử lại sau ít phút.",
+  // ADR-0267 bản một — CHỜ CHỦ CHỌN (AI viết 2026-12-12), khai bảng tham chiếu.
+  chuyen_xe: "Chưa kiểm được chuyến xe này. Thử lại sau ít phút.",
+  diem_den: "Chưa kiểm được điểm đến này. Thử lại sau ít phút.",
+  khu_vuc: "Chưa kiểm được khu vực này. Thử lại sau ít phút.",
+  nhom_dich_vu: "Chưa kiểm được nhóm dịch vụ này. Thử lại sau ít phút.",
+  dac_diem: "Chưa kiểm được đặc điểm dịch vụ này. Thử lại sau ít phút.",
 };
 
 /**
@@ -101,3 +114,24 @@ export const laLoiGiayToDaAnDanh = (e: unknown): boolean => /\bda_an_danh:/.test
 export const CAU_XE_KHONG_O_THUNG_RAC = "Xe này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
 export const CAU_GIAY_TO_KHONG_O_THUNG_RAC = "Giấy tờ này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
 export const CAU_DIA_DIEM_KHONG_O_THUNG_RAC = "Địa điểm này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+
+// ---- Chuyến xe, điểm đến, khu vực địa điểm, nhóm dịch vụ, đặc điểm dịch vụ — ADR-0267 bản một (kế hoạch docs/superpowers/plans/2026-12-11-phu-not-nut-xoa-ban-mot.md, mục «Tên đã chốt»).
+// CHỜ CHỦ CHỌN (AI viết 2026-12-12), khai bảng tham chiếu. Chuyến xe: máy chủ KHÔNG tự huỷ (ADR-0267 Đ3) nên câu «chưa huỷ» là câu người dùng gặp thật (mã máy chung `MA_CHUA_TAT`).
+// Bốn loại còn lại xoá MỘT bước: lô Xoá tự tắt rồi mới chèn dấu, các câu «vừa được bật lại» chỉ hiện khi trigger `*_chua_tat` của migration 0237 vấp do đua. ----
+export const CAU_CHUYEN_CHUA_HUY = "Chuyến này chưa huỷ và chưa kết thúc. Hãy huỷ chuyến ở màn «Điều phối xe» trước rồi mới xoá.";
+/** «Đã nghỉ» của chuyến xe — CÙNG định nghĩa với trigger `vc_trip_trash_chua_tat` (bài src/audit-invariants.test.ts so từng chữ với câu soát dữ liệu). */
+export const TRANG_THAI_CHUYEN_DA_NGHI = ["CANCELLED", "ENDED", "ENDED_INTERRUPTED"] as const;
+export const chuyenDaNghi = (c: { status: string }): boolean => (TRANG_THAI_CHUYEN_DA_NGHI as readonly string[]).includes(c.status);
+export const CAU_DIEM_DEN_CHUA_TAT = "Điểm đến này vừa được bật lại nên chưa xoá được. Tải lại rồi thử xoá lần nữa.";
+export const CAU_KHU_VUC_CHUA_NGUNG = "Khu vực này vừa được dùng lại nên chưa xoá được. Tải lại rồi thử xoá lần nữa.";
+export const CAU_NHOM_CHUA_TAT = "Nhóm dịch vụ này vừa được bật lại nên chưa xoá được. Tải lại rồi thử xoá lần nữa.";
+export const CAU_DAC_DIEM_CHUA_TAT = "Đặc điểm này vừa được bật lại nên chưa xoá được. Tải lại rồi thử xoá lần nữa.";
+/** Lệnh Khôi phục không có dòng mở (đã khôi phục / chưa từng xoá). */
+export const CAU_CHUYEN_KHONG_O_THUNG_RAC = "Chuyến xe này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+export const CAU_DIEM_DEN_KHONG_O_THUNG_RAC = "Điểm đến này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+export const CAU_KHU_VUC_KHONG_O_THUNG_RAC = "Khu vực này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+export const CAU_NHOM_KHONG_O_THUNG_RAC = "Nhóm dịch vụ này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+export const CAU_DAC_DIEM_KHONG_O_THUNG_RAC = "Đặc điểm này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
+/** Khung route chưa dựng thân (Task 1 của kế hoạch 2026-12-11): 503 từ chối kín. Task dựng xong thân thì bỏ khỏi tệp route của mình; Task 5 xoá hằng khi không còn ai dùng. */
+export const MA_CHUA_DUNG_XOA = "chua_dung";
+export const CAU_CHUA_DUNG_XOA = "Chức năng xoá loại dữ liệu này chưa sẵn sàng. Thử lại sau.";
