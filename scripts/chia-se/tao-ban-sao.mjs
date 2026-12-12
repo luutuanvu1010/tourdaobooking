@@ -9,6 +9,7 @@
 //   --tu <commit>    bản chính lấy làm gốc; mặc định `origin/main` (bản đang có trên GitHub, không lấy việc chưa nhập).
 //   --ra <thư mục>   xuất thêm cây tệp của bản sao ra một thư mục TRỐNG để chạy thử (npm ci, typecheck, npm test) trước khi đẩy.
 //   --moi            bắt đầu chuỗi mới (không nối vào lần tạo trước). Mặc định: nối tiếp, để người dùng bản sao gộp bản mới như thường.
+//   --thu            chạy thử: làm đủ mọi bước và mọi lớp chặn nhưng KHÔNG ghi dấu, không in lệnh đẩy. Dùng cùng `--ra` để kiểm trước.
 //
 // Dừng với mã 1, không tạo gì, nếu: một tệp «chốt» lọt vào bản sao; một tệp .md chưa rà đi theo; một tệp của bản sao chứa tên cấm;
 // một lệnh nhập khẩu của bản sao trỏ tới tệp ở lại.
@@ -31,6 +32,7 @@ const loi = (m) => { console.error(`✘ ${m}`); process.exit(1); };
 const tu = thamSo("--tu") ?? "origin/main";
 const ra = thamSo("--ra");
 const chuoiMoi = process.argv.includes("--moi");
+const chayThu = process.argv.includes("--thu");
 let goc;
 try { goc = git(["rev-parse", "--verify", `${tu}^{commit}`]).trim(); } catch { loi(`Không tìm thấy lần lưu «${tu}».`); }
 
@@ -44,7 +46,7 @@ const di = banGhi.filter((b) => duocChiaSe(b.tep));
 const oLai = banGhi.filter((b) => !duocChiaSe(b.tep));
 const tenDi = new Set(di.map((b) => b.tep));
 
-// 2. Ba lớp chặn trước khi tạo bất cứ thứ gì.
+// 2. Bốn lớp chặn trước khi tạo bất cứ thứ gì.
 const chotLot = CHOT_PHAI_O_LAI.filter((p) => tenDi.has(p));
 if (chotLot.length) loi(`Tệp chốt lọt vào bản sao: ${chotLot.join(", ")} — luật lọc hỏng, không tạo.`);
 
@@ -64,13 +66,13 @@ const theoTen = new Map(banGhi.map((b) => [b.tep, b]));
 const thieu = nhapKhauThieu(banGhi.map((b) => b.tep), (p) => docBlob(theoTen.get(p).sha));
 if (thieu.length) loi(`Bản sao sẽ gãy: ${thieu.length} lệnh nhập khẩu trỏ tới tệp ở lại:\n  ${thieu.slice(0, 30).map((t) => `${t.tu} → ${t.den}`).join("\n  ")}`);
 
-// 3. Tệp phủ: đọc từ ĐÚNG lần lưu gốc (không lấy bản đang sửa dở trong thư mục làm việc).
+// 3. Tệp phủ thuộc về CÔNG CỤ, không thuộc về lần lưu gốc: đọc từ thư mục của công cụ đang chạy. Nhờ vậy chép được cả những lần lưu của bản chính
+//    có trước khi công cụ này vào bản chính.
 const ghiBlob = (noiDung) => execFileSync("git", ["-C", ROOT, "hash-object", "-w", "--stdin"], { input: noiDung, encoding: "utf8" }).trim();
 const phu = [];
 for (const [den, nguon] of Object.entries(TEP_PHU)) {
-  const b = theoTen.get(nguon);
-  if (!b) loi(`Thiếu tệp phủ ${nguon} ở lần lưu ${goc.slice(0, 9)}.`);
-  phu.push({ mode: "100644", loai: "blob", sha: b.sha, tep: den });
+  if (!existsSync(join(ROOT, nguon))) loi(`Thiếu tệp phủ ${nguon}.`);
+  phu.push({ mode: "100644", loai: "blob", sha: ghiBlob(readFileSync(join(ROOT, nguon), "utf8")), tep: den });
 }
 const pkg = theoTen.get("package.json");
 phu.push({ mode: "100644", loai: "blob", sha: ghiBlob(packageBanSao(docBlob(pkg.sha))), tep: "package.json" });
@@ -98,7 +100,7 @@ if (truoc && git(["rev-parse", `${truoc}^{tree}`]).trim() === cay) {
   process.exit(0);
 }
 const lanLuu = execFileSync("git", ["-C", ROOT, "commit-tree", cay, ...(truoc ? ["-p", truoc] : []), "-m", loiLuu], { encoding: "utf8" }).trim();
-git(["update-ref", DAU, lanLuu]);
+if (!chayThu) git(["update-ref", DAU, lanLuu]);
 
 // 6. Xuất ra thư mục để chạy thử (tuỳ chọn).
 if (ra) {
@@ -116,8 +118,12 @@ console.log(`Bản chính ${goc.slice(0, 12)}: ${banGhi.length} tệp. Đi ${di.
 console.log(`  Đi:    ${demGoc(di)}`);
 console.log(`  Ở lại: ${demGoc(oLai)}`);
 console.log(`  Tệp phủ: ${phu.map((p) => p.tep).join(", ")}`);
-console.log(`  Ba lớp chặn đạt: không tệp chốt nào lọt, không tên cấm, không lệnh nhập khẩu trỏ tới tệp ở lại.`);
+console.log(`  Bốn lớp chặn đạt: không tệp chốt nào lọt, không tệp .md chưa rà, không tên cấm, không lệnh nhập khẩu trỏ tới tệp ở lại.`);
 console.log(`Lần lưu của bản sao: ${lanLuu}${truoc ? ` (nối sau ${truoc.slice(0, 12)})` : " (lần đầu, không có lịch sử)"}${ra ? `\nĐã xuất ra: ${ra}` : ""}`);
+if (chayThu) {
+  console.log(`\nCHẠY THỬ: chưa ghi dấu, chưa có gì để đẩy. Bỏ --thu để tạo bản thật.`);
+  process.exit(0);
+}
 console.log(`\nLệnh để CHỦ DỰ ÁN tự chạy (ở thư mục nào trong kho cũng được):`);
 if (!truoc) {
   console.log(`  gh repo create Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking-ban-sao --private`);
