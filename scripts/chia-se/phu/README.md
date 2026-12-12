@@ -29,7 +29,7 @@ Một tệp: `node --test src/shared/service-form.test.ts`.
 
 ## Luật viết mã
 
-Phần lớn các điều dưới đây có bài kiểm canh; sai thì `npm test` đỏ.
+Một phần các điều dưới đây có bài kiểm canh ngay trong bản sao này. Phần còn lại được kiểm khi chủ dự án đưa việc của bạn về bản chính, nên hãy tự soát trước khi gửi.
 
 - Chữ trên giao diện, thông báo lỗi, ghi chú trong mã và lời ghi lần lưu: tiếng Việt có dấu.
 - Tiền là số nguyên VNĐ và chỉ tính ở máy chủ; không tin số tiền gửi từ trình duyệt. Ngày giờ theo giờ Việt Nam.

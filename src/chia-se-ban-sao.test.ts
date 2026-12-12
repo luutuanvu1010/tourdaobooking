@@ -1,7 +1,7 @@
 // MÁY CANH của «bản sao chia sẻ» (ADR-0269 Đ2′; chủ dự án 12/12/2026: «chia sẻ mã nguồn nhưng không chia sẻ phần hồn của nó»).
-// Chặn NHẦM và QUÊN: một tài liệu nền, một quyết định, một tệp của cách làm với AI lọt vào phần được chia sẻ; một tên cấm nằm trong mã được chia sẻ;
-// một tệp được chia sẻ dựa vào tệp ở lại (bản sao sẽ gãy). Không chống người cố ý sửa scripts/chia-se/luat-loc.mjs: sửa tệp đó là việc chủ dự án duyệt.
-// Luật lọc và lý do: scripts/chia-se/luat-loc.mjs. Bài này và công cụ tạo bản sao cũng ở lại, vì chúng kể tên phần ở lại.
+// Chặn NHẦM và QUÊN: một tài liệu nền, một quyết định, một tệp của cách làm với AI lọt vào phần được chia sẻ; một tên của bộ khung nằm trong mã được
+// chia sẻ; một tệp được chia sẻ dựa vào tệp ở lại (bản sao sẽ gãy); một tệp sót lại của thứ đã ở lại đi theo. Không chống người cố ý sửa
+// scripts/chia-se/luat-loc.mjs: sửa tệp đó là việc chủ dự án duyệt. Bài này và công cụ tạo bản sao cũng ở lại, vì chúng kể tên phần ở lại.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -9,22 +9,37 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  BAI_KIEM_GOC_DI,
   BAI_KIEM_O_LAI,
+  CHE,
   CHOT_PHAI_O_LAI,
+  CONG_CU_TAY,
+  DUONG_DAN_DA_RA,
+  KICH_BAN_DI,
+  KIEM_CHUNG_DI,
   LENH_GIU,
-  MD_DA_RA,
+  TEP_LUAT_AI,
   TEP_PHU,
+  VAN_BAN_DA_RA,
+  che,
   duocChiaSe,
-  laVanBan,
+  duongDanToiTepOLai,
+  gitignoreBanSao,
+  laNhiPhan,
+  laTaiLieu,
   nhapKhauThieu,
   packageBanSao,
+  tepMoCoi,
+  thuocGocCam,
   timTenCam,
 } from "../scripts/chia-se/luat-loc.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const tatCa: string[] = execFileSync("git", ["-C", ROOT, "ls-files", "-z"], { encoding: "utf8", maxBuffer: 1 << 28 }).split("\0").filter(Boolean);
 const co = new Set(tatCa);
-const doc = (p: string) => readFileSync(join(ROOT, p), "utf8");
+const docGoc = (p: string) => readFileSync(join(ROOT, p), "utf8");
+/** Nội dung như sẽ nằm trong bản sao (đã che chữ nếu tệp có mục che). */
+const doc = (p: string) => che(p, docGoc(p)) as string;
 const di = tatCa.filter((p) => duocChiaSe(p));
 
 test("mọi tệp chốt còn tồn tại và đều ở lại (đổi tên tệp chốt thì sửa danh sách, không bỏ chốt)", () => {
@@ -34,29 +49,66 @@ test("mọi tệp chốt còn tồn tại và đều ở lại (đổi tên tệ
   assert.deepEqual(lot, [], `tệp chốt lọt vào bản sao: ${lot.join(", ")}`);
 });
 
-test("lớp chặn thứ hai, viết độc lập với luật lọc: không tài liệu, luật, cách làm với AI hay tệp CLAUDE.md nào đi", () => {
+test("lớp chặn thứ hai, viết độc lập với luật lọc: không tài liệu, luật, cách làm với AI nào đi, ở mọi cấp thư mục và mọi kiểu chữ hoa thường", () => {
   const DUOC = new Set(["docs/data-dictionary.json", "docs/DATA-DICTIONARY.md", "docs/BANG-THAM-CHIEU.md"]);
-  const cam = di.filter((p) => (/^(docs|playbook|\.claude|\.github|\.superpowers|tro-ly-may)\//.test(p) && !DUOC.has(p)) || /(^|\/)CLAUDE\.md$/.test(p) || !p.includes("/") && /\.md$/.test(p));
+  const CAM = [".claude", "playbook", ".github", ".superpowers", "tro-ly-may", "docs"];
+  const cam = di.filter((p) => {
+    const thap = p.toLowerCase();
+    const doan = thap.split("/").slice(0, -1);
+    if (CAM.some((c) => doan.includes(c)) && !DUOC.has(p)) return true;
+    if (/(^|\/)(claude|agents|gemini)\.md$/.test(thap)) return true;
+    return !p.includes("/") && /\.(md|markdown|txt)$/.test(thap);
+  });
   assert.deepEqual(cam, [], `tệp thuộc phần ở lại mà đi: ${cam.slice(0, 20).join(", ")}`);
   assert.ok(di.length > 1500, `phần chia sẻ chỉ còn ${di.length} tệp — luật lọc có vẻ hỏng theo hướng ngược lại`);
 });
 
-test("tệp .md nào đi cũng đã được rà và ghi tên (MD_DA_RA)", () => {
-  const la = di.filter((p) => p.endsWith(".md") && !MD_DA_RA.includes(p));
-  assert.deepEqual(la, [], `tệp .md chưa rà mà đi: ${la.join(", ")} — đọc rồi ghi tên vào MD_DA_RA, hoặc cho ở lại`);
-  const thua = MD_DA_RA.filter((p: string) => !di.includes(p));
-  assert.deepEqual(thua, [], `MD_DA_RA còn tên tệp không đi nữa: ${thua.join(", ")}`);
+test("luật lọc không bị lừa bởi chữ hoa, thư mục lồng, đuôi lạ (các kẽ hở người kiểm độc lập tìm ra 12/12)", () => {
+  for (const p of ["src/modules/x/CLAUDE.MD", "web/Claude.md", "src/shared/AGENTS.md"]) assert.ok(TEP_LUAT_AI.test(p) && !duocChiaSe(p), `${p} phải ở lại`);
+  for (const p of ["src/.claude/x.json", "src/modules/a/.Claude/x.ts", "public/docs/a.html", "web/Docs/ghi-chu.html", "src/shared/playbook/x.ts", "tests/e2e/.github/x.yml"]) {
+    assert.ok(thuocGocCam(p) && !duocChiaSe(p), `${p} nằm dưới thư mục cấm, phải ở lại`);
+  }
+  for (const p of ["web/GHI-CHU.MD", "src/shared/x.TXT", "src/modules/orders/note.Markdown", "web/a.rst"]) assert.ok(laTaiLieu(p), `${p} phải được coi là tệp văn bản mô tả`);
+  // Vùng phải có tên: tệp mới mặc định ở lại.
+  for (const p of ["scripts/cong-cu-moi.mjs", "tests/audit/thu-tan-cong.test.mjs", "src/hang-rao-moi.test.ts", "src/du-lieu-moi.json", "src/x.fixtures/a.txt", "golden/ghi-chu.md", "khac/x.ts", "GHI-CHU.md"]) {
+    assert.ok(!duocChiaSe(p), `${p} là tệp mới trong vùng phải có tên, mặc định phải ở lại`);
+  }
+  // Vùng đi theo thư mục vẫn đi.
+  for (const p of ["src/modules/orders/moi.ts", "src/shared/moi.test.ts", "web/moi.ts", "migrations/9999_moi.sql", "tests/e2e/moi.mjs", "golden/moi.json", "src/moi.ts"]) assert.ok(duocChiaSe(p), `${p} là mã sản phẩm, phải đi`);
 });
 
-test("không tệp nào của bản sao chứa tên của bộ khung (TEN_CAM), kể cả trong tên tệp và tệp phủ", () => {
+test("quét tên của bộ khung bắt được chữ thường, chữ không dấu, dấu tách rời, dấu gạch và dấu cách lạ; không bắt nhầm chữ thường gặp", () => {
+  const BAT = ["trục MWG", "truc mwg", "M.W.G", "Thế Giới Di Động", "Thế Giới Di Động".normalize("NFD"), "the gioi di dong", "Kernel 18", "kernel_18", "Kernel  18", "18 kernel", "K-18", "k18", "Transportation Kernel", "Oracle TCA", "oracle", "bản TCA", "Master-Project-Framework", "master project framework", "Enterprise OS", "playbook/CONSTITUTION.md"];
+  for (const s of BAT) assert.ok(timTenCam(`// ${s} …`).length > 0, `phải bắt được «${s}»`);
+  const KHONG = ["const m = w + g;", "tổng cộng 18 khách", "kênh bán", "tcap", "k180", "ok 18", "hộp thư", "enterprise", "sk-18a", "amwgx"];
+  for (const s of KHONG) assert.deepEqual(timTenCam(s), [], `không được bắt nhầm «${s}»`);
+});
+
+test("tệp văn bản mô tả nào đi cũng đã được rà và ghi tên (VAN_BAN_DA_RA)", () => {
+  const la = di.filter((p) => laTaiLieu(p) && !VAN_BAN_DA_RA.includes(p));
+  assert.deepEqual(la, [], `tệp văn bản mô tả chưa rà mà đi: ${la.join(", ")} — đọc rồi ghi tên vào VAN_BAN_DA_RA, hoặc cho ở lại`);
+  const thua = VAN_BAN_DA_RA.filter((p: string) => !di.includes(p));
+  assert.deepEqual(thua, [], `VAN_BAN_DA_RA còn tên tệp không đi nữa: ${thua.join(", ")}`);
+});
+
+test("không tệp nào của bản sao chứa tên của bộ khung (TEN_CAM): mọi tệp không phải nhị phân, tên tệp, tệp riêng của bản sao", () => {
   const thay: string[] = [];
   for (const p of di) {
     for (const t of timTenCam(p)) thay.push(`${p} (tên tệp) «${t.ten}»`);
-    if (!laVanBan(p)) continue;
+    if (laNhiPhan(readFileSync(join(ROOT, p)))) continue;
     for (const t of timTenCam(doc(p))) thay.push(`${p}:${t.dong} «${t.ten}» — ${t.trich}`);
   }
-  for (const nguon of Object.values(TEP_PHU) as string[]) for (const t of timTenCam(doc(nguon))) thay.push(`${nguon}:${t.dong} «${t.ten}» (tệp phủ)`);
-  assert.deepEqual(thay, [], `tên cấm trong phần chia sẻ (${thay.length} chỗ): sửa chữ, hoặc cho tệp ở lại\n${thay.slice(0, 20).join("\n")}`);
+  for (const nguon of Object.values(TEP_PHU) as string[]) for (const t of timTenCam(docGoc(nguon))) thay.push(`${nguon}:${t.dong} «${t.ten}» (tệp phủ)`);
+  for (const t of timTenCam(packageBanSao(docGoc("package.json")))) thay.push(`package.json của bản sao:${t.dong} «${t.ten}»`);
+  for (const t of timTenCam(gitignoreBanSao(docGoc(".gitignore")))) thay.push(`.gitignore của bản sao:${t.dong} «${t.ten}»`);
+  assert.deepEqual(thay, [], `tên cấm trong phần chia sẻ (${thay.length} chỗ): sửa chữ, thêm mục che, hoặc cho tệp ở lại\n${thay.slice(0, 20).join("\n")}`);
+});
+
+test("mục che: tệp có mục che phải là tệp được đi, và mỗi mẫu còn khớp ít nhất một lần", () => {
+  for (const [p, ds] of Object.entries(CHE) as [string, [RegExp, string][]][]) {
+    assert.ok(co.has(p) && duocChiaSe(p), `mục che trỏ tới ${p}, tệp không tồn tại hoặc không đi`);
+    for (const [re] of ds) assert.ok(new RegExp(re.source, re.flags.replace("g", "")).test(docGoc(p)), `mẫu che ${re} không còn khớp trong ${p}`);
+  }
 });
 
 test("tệp đi chỉ nhập khẩu tệp đi: bản sao không gãy vì thiếu tệp ở lại", () => {
@@ -64,22 +116,44 @@ test("tệp đi chỉ nhập khẩu tệp đi: bản sao không gãy vì thiếu
   assert.deepEqual(thieu, [], `lệnh nhập khẩu trỏ tới tệp ở lại:\n${thieu.slice(0, 20).join("\n")}`);
 });
 
-test("bài kiểm ở lại được ghi từng tên, còn tồn tại, và đúng là bài kiểm", () => {
-  const sai = BAI_KIEM_O_LAI.filter((p: string) => !co.has(p) || !/^src\/.+\.test\.ts$/.test(p));
-  assert.deepEqual(sai, [], `BAI_KIEM_O_LAI có tên không còn đúng: ${sai.join(", ")}`);
-  assert.equal(new Set(BAI_KIEM_O_LAI).size, BAI_KIEM_O_LAI.length, "BAI_KIEM_O_LAI có tên trùng");
+test("mã được đi không mang chuỗi là đường dẫn tới tệp ở lại, trừ các cặp đã xem (dấu hiệu đọc tệp ở lại lúc chạy, đồ thị nhập khẩu không thấy)", () => {
+  const thay = duongDanToiTepOLai(tatCa, doc).map((t: { tu: string; den: string }) => `${t.tu} → ${t.den}`);
+  assert.deepEqual(thay, [], `xem từng cặp: nếu là đọc tệp lúc chạy thì cho tệp kia đi hoặc cho tệp này ở lại; nếu vô hại thì ghi vào DUONG_DAN_DA_RA\n${thay.slice(0, 20).join("\n")}`);
+  for (const [tu, ds] of Object.entries(DUONG_DAN_DA_RA) as [string, string[]][]) {
+    assert.ok(co.has(tu) && duocChiaSe(tu), `DUONG_DAN_DA_RA có ${tu}, tệp không tồn tại hoặc không đi`);
+    for (const den of ds) assert.ok(co.has(den) && !duocChiaSe(den), `DUONG_DAN_DA_RA: ${tu} → ${den} không còn là đường dẫn tới tệp ở lại`);
+  }
 });
 
-test("package.json của bản sao chỉ còn lệnh dựng, chạy, kiểm; lệnh nào trỏ tới kịch bản thì kịch bản đó có trong bản sao", () => {
-  const goc = JSON.parse(doc("package.json"));
-  const ban = JSON.parse(packageBanSao(doc("package.json")));
+test("không tệp mồ côi trong vùng phải có tên: kịch bản, tệp dùng chung của bài kiểm, tệp dữ liệu đều được một tệp được đi nhắc tới", () => {
+  const lenh = Object.values(JSON.parse(packageBanSao(docGoc("package.json"))).scripts).join("\n");
+  const moCoi = tepMoCoi(tatCa, doc, lenh);
+  assert.deepEqual(moCoi, [], `được đi mà không tệp được đi nào nhắc tới (cho ở lại, hoặc ghi vào CONG_CU_TAY nếu là công cụ chạy tay): ${moCoi.join(", ")}`);
+});
+
+test("các danh sách ghi tên không mục: tên nào cũng còn tồn tại và đúng loại", () => {
+  const sai = BAI_KIEM_O_LAI.filter((p: string) => !co.has(p) || !/^src\/(modules|shared)\/.+\.test\.ts$/.test(p));
+  assert.deepEqual(sai, [], `BAI_KIEM_O_LAI có tên không còn đúng: ${sai.join(", ")}`);
+  const goc = [...BAI_KIEM_GOC_DI].filter((p) => !co.has(p as string) || !/^src\/[^/]+\.test\.ts$/.test(p as string));
+  assert.deepEqual(goc, [], `bai-kiem-goc-di.json có tên không còn đúng: ${goc.join(", ")}`);
+  const kb = [...KICH_BAN_DI, ...KIEM_CHUNG_DI].filter((p) => !co.has(p as string));
+  assert.deepEqual(kb, [], `KICH_BAN_DI / KIEM_CHUNG_DI có tên không còn trong kho: ${kb.join(", ")}`);
+  for (const p of CONG_CU_TAY as string[]) assert.ok(KICH_BAN_DI.has(p), `CONG_CU_TAY có ${p} nhưng tệp đó không thuộc KICH_BAN_DI`);
+});
+
+test("package.json và .gitignore của bản sao: chỉ còn lệnh dựng, chạy, kiểm; lệnh trỏ tới kịch bản thì kịch bản đó đi; không dòng nào nói về thư mục ở lại", () => {
+  const goc = JSON.parse(docGoc("package.json"));
+  const ban = JSON.parse(packageBanSao(docGoc("package.json")));
   assert.deepEqual(Object.keys(ban.scripts).sort(), LENH_GIU.filter((k: string) => k in goc.scripts).sort());
-  for (const cam of ["day-len", "trien-khai", "kiem-truoc-nhap", "db:migrate:remote", "len-chinh-thuc", "len-demo", "len-dev"]) assert.ok(!(cam in ban.scripts), `lệnh «${cam}» còn trong bản sao`);
+  for (const cam of ["day-len", "trien-khai", "kiem-truoc-nhap", "db:migrate:remote", "len-chinh-thuc", "len-demo", "len-dev", "do-khung"]) assert.ok(!(cam in ban.scripts), `lệnh «${cam}» còn trong bản sao`);
   assert.deepEqual({ ...ban, scripts: null }, { ...goc, scripts: null }, "ngoài mục scripts, package.json của bản sao phải giống bản chính");
   const phu = new Set(Object.keys(TEP_PHU));
   for (const [ten, lenh] of Object.entries(ban.scripts) as [string, string][]) {
     for (const m of lenh.matchAll(/(?:scripts|tests)\/[\w\-/]+\.mjs/g)) assert.ok(duocChiaSe(m[0]) || phu.has(m[0]), `lệnh «${ten}» gọi ${m[0]} nhưng tệp đó ở lại`);
   }
+  const gi = gitignoreBanSao(docGoc(".gitignore"));
+  assert.doesNotMatch(gi, /\.claude|docs\/|dist-dev|#/);
+  for (const giu of ["node_modules", ".dev.vars", "public/js"]) assert.ok(gi.split("\n").includes(giu), `.gitignore của bản sao mất dòng ${giu}`);
 });
 
 test("tệp phủ tồn tại, và tệp bị phủ vốn thuộc phần đi hoặc là README", () => {

@@ -1,129 +1,193 @@
 // LUẬT LỌC của «bản sao chia sẻ» (ADR-0269 Đ2′, chủ dự án 12/12/2026: «chia sẻ mã nguồn nhưng không chia sẻ phần hồn của nó»).
 // MỘT nguồn cho công cụ tạo bản sao (scripts/chia-se/tao-ban-sao.mjs) và máy canh (src/chia-se-ban-sao.test.ts).
 //
-// Nguyên tắc: DANH SÁCH TRẮNG. Tệp không khớp `GIU` thì KHÔNG vào bản sao; thư mục hay tài liệu mới thêm sau này mặc định ở lại.
-// Phần ở lại («phần hồn»): bộ luật nền (playbook/, Hiến chương, tờ khai, ba khung đối chiếu), mọi quyết định và lý do (docs/adr, đặc tả, kế hoạch, kiểm toán),
-// cách làm với AI (CLAUDE.md mọi cấp, .claude/, sổ hàng rào, bài kiểm của hàng rào), vận hành và phát hành (sổ bàn giao, lệnh nhập, lệnh phát hành, sao lưu),
-// bằng chứng và bản thiết kế giao diện. Phần đi: mã sản phẩm, migration, bài kiểm của sản phẩm, công cụ dựng và thử ở máy, ba tệp mô tả dữ liệu do máy sinh.
+// Nguyên tắc: DANH SÁCH TRẮNG, và thứ đã chia sẻ thì không thu hồi được, nên chỗ nào ngờ thì Ở LẠI.
+//   - Mã sản phẩm (src/modules, src/shared, mã ở gốc src, web, public, migrations, ca tiền mẫu, bộ thử đầu-cuối) đi theo thư mục.
+//   - Ba vùng trộn lẫn sản phẩm với cách làm thì phải CÓ TÊN mới được đi, tệp mới thêm mặc định ở lại:
+//     kịch bản (scripts/), tệp dùng chung của bài kiểm (tests/audit/), bài kiểm ở gốc src/ (danh sách ở bai-kiem-goc-di.json).
+//   - Phần ở lại («phần hồn»): bộ luật nền (playbook/, Hiến chương, tờ khai, ba khung đối chiếu), mọi quyết định và lý do (docs/adr, đặc tả, kế hoạch,
+//     kiểm toán), cách làm với AI (CLAUDE.md mọi cấp, .claude/, sổ hàng rào, bài kiểm và dữ liệu của các hàng rào, bộ chấm trợ lý đánh giá giao diện),
+//     vận hành và phát hành (sổ bàn giao, lệnh nhập, lệnh phát hành, sao lưu, lượt kiểm GitHub, bản Development), bộ thử tấn công của kiểm toán,
+//     bằng chứng và bản thiết kế giao diện.
 // Thư mục này (scripts/chia-se/) và máy canh của nó cũng ở lại: chúng kể tên phần ở lại.
+import { readFileSync } from "node:fs";
 
-/** Khớp một trong các mẫu này mới được xét. */
-export const GIU = [
-  /^(src|web|public|migrations|golden)\//,
-  /^tests\/(e2e|audit)\//,
-  /^scripts\//,
-  /^(package\.json|package-lock\.json|tsconfig\.json|\.gitignore|\.dev\.vars\.example|worker-configuration\.d\.ts|wrangler\.jsonc)$/,
-  // Ba tệp mô tả dữ liệu do máy sinh từ mã; bài kiểm của sản phẩm và `npm run dict`, `npm run tham-chieu` đọc chúng.
-  /^docs\/(data-dictionary\.json|DATA-DICTIONARY\.md|BANG-THAM-CHIEU\.md)$/,
-];
+const docJson = (ten) => JSON.parse(readFileSync(new URL(ten, import.meta.url), "utf8"));
 
-// Kịch bản vận hành, phát hành, sao lưu, dọn dẹp một lần và công cụ của cách làm với AI: ở lại.
-const KICH_BAN_O_LAI = [
-  "day-len", "trien-khai", "release-lib", "release-shell", "kiem-truoc-nhap", "kiem-phien-ban", "theo-doi-kiem",
-  "sao-luu", "sao-luu-lib", "cai-lich-sao-luu", "dien-tap-khoi-phuc", "tach-ban-xuat-d1",
-  "len-dev", "len-chinh-thuc", "len-demo", "lam-moi-dev", "moi-truong-lib", "demo-lib", "tao-ban-mau-demo", "ban-mau-lib",
-  "don-nhanh-github", "nhanh-github-lib", "chuan-bi-0216", "don-may", "don-may-lib", "thong-bao-may",
-  "pin-playbook-manifest", "playbook-manifest-lib", "goi-ma-tro-ly-may", "goi-ma-tro-ly-may-lib", "sinh-bundle-bo-v2", "so-bo-v2-voi-ma",
-  "dem-bai", "chrome-tu-dong-dong", "chup-iphone", "chup-muc-giao-dien",
-];
+/** Bỏ dấu tiếng Việt (để bắt chữ viết không dấu, hoặc dấu tách rời kiểu NFD). */
+export const boDau = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
 
-/** Khớp `GIU` mà khớp một mẫu ở đây thì vẫn Ở LẠI. */
+// ---------------------------------------------------------------- 1. Thứ không bao giờ đi
+
+/** Tên thư mục cấm ở MỌI cấp (không chỉ ở gốc kho), không phân biệt hoa thường. */
+const DOAN_CAM = new Set([".claude", "playbook", ".github", ".superpowers", "tro-ly-may"]);
+/** Ba tệp mô tả dữ liệu do máy sinh từ mã: thứ duy nhất dưới một thư mục `docs` được đi. */
+const TAI_LIEU_DI = new Set(["docs/data-dictionary.json", "docs/DATA-DICTIONARY.md", "docs/BANG-THAM-CHIEU.md"]);
+
+/** Tệp nằm dưới một thư mục cấm (ở bất kỳ cấp nào). */
+export function thuocGocCam(p) {
+  const doan = p.split("/").slice(0, -1).map((d) => d.toLowerCase());
+  if (doan.some((d) => DOAN_CAM.has(d))) return true;
+  return doan.includes("docs") && !TAI_LIEU_DI.has(p);
+}
+
+/** Tệp luật cho AI, ở mọi cấp, không phân biệt hoa thường. */
+export const TEP_LUAT_AI = /(^|\/)(claude|agents|gemini)\.md$/i;
+
+/** Ở lại dù nằm trong vùng đi theo thư mục. */
 export const BO = [
-  /(^|\/)CLAUDE\.md$/,
-  /^scripts\/chia-se\//,
-  /^src\/chia-se-ban-sao\.test\.ts$/,
-  new RegExp(`^scripts/(${KICH_BAN_O_LAI.join("|")})\\.(mjs|sh)$`),
-  /^scripts\/(don-du-lieu-thu|xoa-don-thu-lan-hai)\//,
-  // Trang mô tả cách làm «sổ vàng» (ca tiền mẫu do chủ dự án hoặc Kế toán xác nhận): là cách làm, và có nhắc tên bộ khung. Các tệp ca mẫu thì đi.
-  /^golden\/README\.md$/,
-  // Bài kiểm của cách làm với AI, của lệnh nhập và phát hành, của sao lưu, và bài kiểm chỉ so tài liệu ở lại: xem BAI_KIEM_O_LAI.
+  /^golden\/readme\.md$/i, // trang mô tả cách làm «sổ vàng»; các tệp ca mẫu thì đi
+  /^tests\/e2e\/readme\.md$/i, // kể cách chia phần lượt kiểm GitHub và nhiều lý do; lệnh chạy đã có ở README của bản sao
 ];
+
+/** Bài kiểm NGOÀI gốc src ở lại, ghi từng tên: có một ca dựa vào lệnh phát hành, hoặc đọc câu SQL trong thư mục bằng chứng. */
+export const BAI_KIEM_O_LAI = ["src/modules/ve-dien-tu/d1-thamdo.test.ts", "src/shared/thong-bao-doi.test.ts"];
+
+// ---------------------------------------------------------------- 2. Thứ phải CÓ TÊN mới được đi
+
+const TEP_GOC_DI = new Set(["package.json", "package-lock.json", "tsconfig.json", ".gitignore", ".dev.vars.example", "worker-configuration.d.ts", "wrangler.jsonc"]);
+
+/** Kịch bản được đi: thứ mà lệnh dựng, lệnh kiểm, bộ thử đầu-cuối hay một bài kiểm được đi gọi tới; cộng công cụ chạy tay ở CONG_CU_TAY. */
+export const KICH_BAN_DI = new Set(
+  [
+    "audit-checks.mjs", "audit-checks.d.mts", "audit-invariants.mjs", "audit-luot.mjs", "audit-thuong-mai.mjs",
+    "bang-tham-chieu-lib.mjs", "gen-bang-tham-chieu.mjs", "quet-nut-lib.mjs",
+    "data-dictionary-lib.mjs", "gen-data-dictionary.mjs",
+    "chay-test.mjs", "sinh-so-do-trang.mjs", "tro-ly-cau-truc-lib.mjs", "in-phien-ban.mjs",
+    "d1-tam.mjs", "staff-lib.mjs", "create-staff.mjs", "dev-iphone.mjs", "tai-khoan-thu.mjs",
+    "cot-tien.mjs", "source-mask-lib.mjs", "quet-gia-tri-cung.mjs",
+    "cau-doc-chia-phan-nha-cung-cap.mjs", "cau-doc-doi-tac-thieu-vai-tro.mjs",
+    "kiem-phan.mjs", "thoi-gian-test.json",
+    "giao-dien/do-khung-ci.mjs", "giao-dien/do-khung-goc.mjs", "giao-dien/cham-khung-goc.mjs", "giao-dien/dem-khung-goc.mjs",
+    "giao-dien/cdp.mjs", "giao-dien/moi-truong.mjs", "giao-dien/tham-so.mjs", "giao-dien/thoi-gian-khung.json",
+  ].map((t) => `scripts/${t}`),
+);
+
+/** Công cụ chạy tay được đi dù không tệp nào gọi (README của bản sao nhắc tới, hoặc bộ thử đầu-cuối gọi bằng đường dẫn lúc chạy). */
+export const CONG_CU_TAY = ["scripts/create-staff.mjs", "scripts/dev-iphone.mjs", "scripts/audit-invariants.mjs"];
+
+/** Tệp dùng chung của bài kiểm (khung thử, dữ liệu gieo) được đi. Bộ thử tấn công của kiểm toán (`*.test.mjs`) và README ở đó thì ở lại. */
+export const KIEM_CHUNG_DI = new Set(
+  [
+    "harness.mjs", "chi-tien-mat.mjs", "cloudflare-workers-gia.mjs", "dieu-chinh-lib.mjs", "dieu-phoi-khung.mjs", "dong-ho-gio-xau.mjs", "dong-tien.mjs",
+    "gieo-ban-chup.mjs", "gieo-cap-mua-moi.mjs", "gieo-vc.mjs", "gom-route.mjs", "huy-don.mjs", "muc-hien-mo-duoc-khung.mjs", "nhat-ky-hang.mjs",
+    "thung-rac-cau-hinh-ghi-ds.mjs", "thung-rac-cau-hinh-khung.mjs", "thung-rac-ho-so-ghi-ds.mjs", "thung-rac-ho-so-khung.mjs", "thung-rac-quet-khung.mjs",
+    "thung-rac-route-ghi-ds.mjs", "tra-sau-moc.mjs", "xac-nhan-khung.mjs",
+  ].map((t) => `tests/audit/${t}`),
+);
 
 /**
- * Bài kiểm ở lại, ghi TỪNG TÊN (không dùng mẫu rộng, để bài kiểm sản phẩm mới không vô tình ở lại). Lý do theo nhóm:
- * hàng rào của cách làm với AI; lệnh nhập, phát hành, môi trường, sao lưu; so với tài liệu ở lại (ADR, đặc tả, tiêu chí, sơ đồ, bằng chứng).
- * Danh sách đo ngày 12/12/2026: chạy từng bài trên bản đã lọc, bài nào đỏ vì thiếu tệp ở lại thì vào đây.
+ * Bài kiểm ở GỐC src/ được đi, ghi từng tên. Gốc src là nơi các hàng rào của cách làm nằm lẫn với bài kiểm sản phẩm, nên bài MỚI mặc định ở lại.
+ * Cách xếp ngày 12/12/2026: bài nào có phần mở đầu (8 dòng) kể về luật, hàng rào, cách làm thì ở lại; bài nào dựa vào tệp ở lại thì ở lại; còn lại đi.
+ * Ngoại lệ có tên: `src/architecture.test.ts` đi dù phần mở đầu kể luật, vì bước dựng giao diện (scripts/sinh-so-do-trang.mjs) đọc nó lúc chạy.
  */
-export const BAI_KIEM_O_LAI = [
-  // Hàng rào của cách làm với AI (nhập khẩu .claude/hooks, đọc CLAUDE.md, bộ luật ghim, gói mã cho trợ lý).
-  "src/claude-cong-xanh.test.ts", "src/claude-guard-luat.test.ts", "src/claude-guard-tep.test.ts", "src/claude-guard-thoi-gian.test.ts", "src/claude-guard.test.ts",
-  "src/claude-md-gioi-han.test.ts", "src/claude-trang-thai-phien.test.ts", "src/goi-ma-tro-ly-may.test.ts", "src/standards.test.ts", "src/bo-v2-khop-ma.test.ts",
-  // Lệnh nhập, lệnh phát hành, lượt kiểm GitHub, môi trường, bản dùng thử, sao lưu, dọn máy, dọn dữ liệu một lần.
-  "src/release-lib.test.ts", "src/release-lib-quay-ve.test.ts", "src/kiem-phan.test.ts", "src/kiem-truoc-nhap.test.ts", "src/nhanh-github.test.ts",
-  "src/moi-truong-lib.test.ts", "src/ban-dung-thu.test.ts", "src/ban-dung-thu-cau-hinh.test.ts", "src/sao-luu.test.ts", "src/don-may.test.ts",
-  "src/don-du-lieu-thu.test.ts", "src/xoa-don-thu-lan-hai.test.ts",
-  // Đọc sổ lỗ hổng và danh sách hoãn (docs/quyen-hoan.json): hai hàng rào quyền và bài canh hạn chỉ chạy ở bản chính.
-  "src/permission-enforcement.test.ts", "src/route-write-guard.test.ts", "src/phat-hien-han.test.ts",
-  // So với tài liệu ở lại: ADR, đặc tả, tiêu chí giao diện, sơ đồ kiến trúc, bằng chứng.
-  "src/cau-doc-doi-tac-thieu-vai-tro.test.ts", "src/chup-bu.test.ts", "src/giao-dien-tieu-chi-khop.test.ts", "src/giao-dien-vi-du-phu.test.ts",
-  "src/so-do-kien-truc.test.ts", "src/modules/ve-dien-tu/d1-thamdo.test.ts", "src/migrations-ho-so-cong-ty-chu.test.ts",
-  // Bài của sản phẩm nhưng có một ca dựa vào kịch bản ở lại (lệnh phát hành, kịch bản dọn dữ liệu).
-  "src/shared/thong-bao-doi.test.ts", "src/doc-dong-tien-phi-don.test.ts",
-];
+export const BAI_KIEM_GOC_DI = new Set(docJson("./bai-kiem-goc-di.json"));
 
-/** Tệp «chốt»: nếu một tệp ở đây lọt vào bản sao thì luật lọc đã hỏng. Máy canh đòi mọi chốt còn tồn tại và đều ở lại. */
+/** Tệp không phải mã ở gốc src/ được đi (dữ liệu của một bài kiểm được đi). */
+const TEP_GOC_SRC_DI = new Set(["src/muc-giao-dien-hien-trang.json"]);
+
+/** Tệp này có vào bản sao không. */
+export function duocChiaSe(p) {
+  if (thuocGocCam(p) || TEP_LUAT_AI.test(p)) return false;
+  if (BO.some((r) => r.test(p)) || BAI_KIEM_O_LAI.includes(p)) return false;
+  if (!p.includes("/")) return TEP_GOC_DI.has(p);
+  if (TAI_LIEU_DI.has(p)) return true;
+  if (p.startsWith("scripts/")) return KICH_BAN_DI.has(p);
+  if (p.startsWith("tests/audit/")) return KIEM_CHUNG_DI.has(p);
+  if (p.startsWith("tests/e2e/")) return true;
+  if (p.startsWith("src/")) {
+    const sau = p.slice(4);
+    if (sau.startsWith("modules/") || sau.startsWith("shared/")) return true;
+    if (sau.includes("/")) return false; // thư mục khác ở gốc src (dữ liệu mẫu của bài kiểm ở lại…)
+    if (/\.test\.ts$/.test(sau)) return BAI_KIEM_GOC_DI.has(p);
+    if (/\.(ts|mts|cts)$/.test(sau)) return true; // mã ở gốc src
+    return TEP_GOC_SRC_DI.has(p);
+  }
+  if (/^(web|public|migrations)\//.test(p)) return true;
+  return /^golden\/.+\.json$/.test(p);
+}
+
+// ---------------------------------------------------------------- 3. Tệp «chốt» và tệp văn bản đã rà
+
+/** Nếu một tệp ở đây lọt vào bản sao thì luật lọc đã hỏng. Máy canh đòi mọi chốt còn tồn tại và đều ở lại. */
 export const CHOT_PHAI_O_LAI = [
-  "CLAUDE.md", "src/CLAUDE.md", "web/CLAUDE.md", "RANG_BUOC_NGOAI.md", "README.md",
+  "CLAUDE.md", "src/CLAUDE.md", "web/CLAUDE.md", "RANG_BUOC_NGOAI.md", "README.md", ".gitattributes",
   "playbook/CONSTITUTION.md", "playbook/GOVERNANCE.md", "playbook/FRAMEWORK.md",
   "docs/ARCHITECTURE.md", "docs/kernel-18.md", "docs/Ref/MWG-5-tru-cot.md", "docs/Ref/Oracle-crm-triet-ly-va-checklist.md", "docs/Ref/tieu-chi-doi-chieu.md",
   "docs/adr/README.md", "docs/SPEC-tourdao-sales.md", "docs/SYSTEM-DESIGN.md", "docs/CHANGE-GUIDE.md", "docs/SO-HANG-RAO.md", "docs/quyen-hoan.json",
   "docs/HANDOFF-N1.md", "docs/QUY-TRINH-PHAT-HANH.md", "docs/KHOI-PHUC-DU-LIEU.md", "docs/TIEU-CHI-GIAO-DIEN.md", "docs/so-do-kien-truc/README.md", "docs/BACKLOG.md",
   ".claude/settings.json", ".claude/hooks/guard-remote.mjs", ".claude/agents/nguoi-kiem-doc-lap.md", ".github/workflows/kiem.yml",
-  "scripts/day-len.mjs", "scripts/trien-khai.mjs", "scripts/release-lib.mjs", "scripts/sao-luu.mjs",
-  "scripts/chia-se/luat-loc.mjs", "scripts/chia-se/tao-ban-sao.mjs", "src/chia-se-ban-sao.test.ts",
-  "wrangler.dev.jsonc", "wrangler.demo.jsonc", ".gitattributes",
+  "scripts/day-len.mjs", "scripts/trien-khai.mjs", "scripts/release-lib.mjs", "scripts/sao-luu.mjs", "scripts/chrome-ci.sh", "scripts/dung-tai-san-dev.mjs",
+  "scripts/giao-dien/README.md", "scripts/giao-dien/cham-vi-du.mjs", "scripts/giao-dien/vi-du/ca.json",
+  "scripts/chia-se/luat-loc.mjs", "scripts/chia-se/tao-ban-sao.mjs", "scripts/chia-se/bai-kiem-goc-di.json", "src/chia-se-ban-sao.test.ts",
+  "tests/audit/README.md", "tests/audit/redteam.test.mjs", "tests/audit/doi-tac.test.mjs", "tests/e2e/README.md", "golden/README.md",
+  "src/claude-guard.test.ts", "src/claude-guard.cases.json", "src/release-lib.fixtures/migrations-list-con-cho.txt", "src/dung-tai-san-dev.test.ts",
+  "src/permission-enforcement.test.ts", "src/route-write-guard.test.ts", "src/hang-du-lieu.test.ts",
+  "wrangler.dev.jsonc", "wrangler.demo.jsonc",
 ];
 
-/** Gốc cấm: không tệp nào dưới các gốc này được vào bản sao, trừ đúng ba tệp mô tả dữ liệu. Lớp chặn thứ hai, độc lập với `GIU`. */
-export const GOC_CAM = /^(docs\/(?!(?:data-dictionary\.json|DATA-DICTIONARY\.md|BANG-THAM-CHIEU\.md)$)|playbook\/|\.claude\/|\.github\/|\.superpowers\/|tro-ly-may\/)/;
+/** Tệp văn bản mô tả: nơi «phần hồn» dễ nằm nhất. Đuôi so không phân biệt hoa thường. */
+export const laTaiLieu = (p) => /\.(md|markdown|mdx|rst|adoc|txt)$/i.test(p);
+/** Tệp văn bản mô tả nào đi cũng phải có tên ở đây (đã có người đọc qua). Hai tệp .txt là giấy phép của phông chữ và của thư viện quét mã. */
+export const VAN_BAN_DA_RA = ["docs/BANG-THAM-CHIEU.md", "docs/DATA-DICTIONARY.md", "public/fonts/OFL-be-vietnam-pro.txt", "web/vendor/jsqr.LICENSE.txt"];
+
+// ---------------------------------------------------------------- 4. Tên của bộ khung
 
 /**
- * Tên của bộ khung không được xuất hiện trong bất kỳ tệp nào của bản sao (chủ dự án 12/12 nêu đích danh «trục MWG», «18 kernel»).
- * Chỉ là TÊN: số hiệu kiểu «ADR-0123», «Hiến chương 5.4» trong ghi chú mã vẫn đi theo mã (trỏ tới văn bản không có trong bản sao).
+ * Tên của bộ khung không được xuất hiện trong bất kỳ tệp nào của bản sao (chủ dự án 12/12 nêu đích danh «trục mwg», «18 kernel»).
+ * Quét sau khi chuẩn hoá chữ (NFC) và trên cả bản bỏ dấu; không phân biệt hoa thường.
+ * Chỉ là TÊN. Số hiệu kiểu «ADR-0123», «Hiến chương 5.4» trong ghi chú mã vẫn đi theo mã (trỏ tới văn bản không có trong bản sao): ADR-0269 Đ2′ điều 9.
  */
-export const TEN_CAM = [/MWG/, /Thế Giới Di Động/i, /kernel[ -]?18/i, /18[ -]?kernel/i, /Master-Project-Framework/i, /Enterprise OS/i];
-
-/**
- * Tệp văn bản mô tả (.md) là nơi «phần hồn» dễ nằm nhất, nên tệp .md nào đi cũng phải có tên ở đây (đã có người đọc qua).
- * Thêm một tệp .md mới vào vùng được chia sẻ mà chưa ghi tên ở đây thì máy canh đỏ.
- */
-export const MD_DA_RA = ["docs/BANG-THAM-CHIEU.md", "docs/DATA-DICTIONARY.md", "scripts/giao-dien/README.md", "tests/audit/README.md", "tests/e2e/README.md"];
-
-/** Tệp đọc được như văn bản (để quét tên cấm); ảnh và phông chữ thì không quét. */
-export const laVanBan = (p) => /\.(ts|mts|cts|mjs|cjs|js|json|jsonc|sh|css|html|sql|md|yml|yaml|txt|svg|webmanifest|example|gitignore|keep)$/.test(p) || !/\.[A-Za-z0-9]+$/.test(p);
-
-/** Lệnh trong package.json mà bản sao giữ; lệnh khác (nhập, phát hành, môi trường, dọn dẹp) bị gỡ khỏi bản sao. */
-export const LENH_GIU = ["dev", "types", "typecheck", "db:migrate:local", "build:web", "test", "test:e2e", "dict", "tham-chieu", "do-khung", "huong-dan:xem-lai"];
-
-/** Tệp phủ: bản sao nhận nội dung riêng thay cho (hoặc thêm vào) tệp của bản chính. Khoá = đường dẫn trong bản sao; giá trị = tệp nguồn trong thư mục này. */
-export const TEP_PHU = { "README.md": "scripts/chia-se/phu/README.md", "scripts/chay-test.mjs": "scripts/chia-se/phu/chay-test.mjs" };
-
-const khop = (ds, p) => ds.some((r) => r.test(p));
-const BAI_O_LAI = () => new Set(BAI_KIEM_O_LAI);
-
-/** Tệp này có vào bản sao không. */
-export function duocChiaSe(p) {
-  if (GOC_CAM.test(p)) return false;
-  if (!khop(GIU, p)) return false;
-  if (khop(BO, p)) return false;
-  return !BAI_O_LAI().has(p);
-}
+export const TEN_CAM = [
+  ["MWG", /(^|[^a-z0-9])mwg([^a-z0-9]|$)|m\.w\.g/i],
+  ["Thế Giới Di Động", /the\s*gioi\s*di\s*dong/i],
+  ["Kernel", /kernel/i],
+  ["K-18", /(^|[^a-z0-9])k[\s_-]?18([^a-z0-9]|$)/i],
+  ["Oracle", /oracle/i],
+  ["TCA", /(^|[^a-z0-9])tca([^a-z0-9]|$)/i],
+  ["Master-Project-Framework", /master[\s_-]*project[\s_-]*framework/i],
+  ["Enterprise OS", /enterprise[\s_-]*os([^a-z]|$)/i],
+  ["playbook", /playbook/i],
+];
 
 /** Tên cấm xuất hiện trong văn bản: trả [{ dong, ten, trich }]. */
 export function timTenCam(noiDung) {
   const kq = [];
-  const dong = noiDung.split("\n");
+  const dong = noiDung.normalize("NFC").split("\n");
   for (let i = 0; i < dong.length; i++) {
-    for (const r of TEN_CAM) {
-      const m = r.exec(dong[i]);
-      if (m) kq.push({ dong: i + 1, ten: m[0], trich: dong[i].trim().slice(0, 160) });
-    }
+    const tran = boDau(dong[i]);
+    for (const [ten, re] of TEN_CAM) if (re.test(dong[i]) || re.test(tran)) kq.push({ dong: i + 1, ten, trich: dong[i].trim().slice(0, 160) });
   }
   return kq;
 }
 
+/** Tệp nhị phân (ảnh, phông chữ): có byte 0 trong 8.000 byte đầu. Mọi tệp khác đều được quét tên cấm, bất kể đuôi. */
+export const laNhiPhan = (buf) => buf.subarray(0, 8000).includes(0);
+
+/**
+ * CHE: vài dòng ghi chú trong mã được chia sẻ còn nhắc tên một khung đối chiếu hay tên một đặc tả ở lại. Hai tệp trong số đó là migration đã áp lên
+ * bản chạy thật nên không sửa được ở bản chính; bản sao nhận bản đã thay chữ. Mỗi mục: [mẫu, chữ thay]. Máy canh đòi mỗi mẫu còn khớp ít nhất một lần.
+ */
+export const CHE = {
+  "migrations/0017_order_status_audit_guards.sql": [[/Đối chiếu Oracle TCA bản 2 \(docs\/superpowers\/specs\/2026-09-21-doi-chieu-oracle-tca\.md, P-2 \+ P-5\)/g, "Đối chiếu nội bộ bản 2 (P-2 + P-5)"]],
+  "migrations/0140_hop_thu_ban_hang.sql": [[/\(claude\/partner-type-ta-oracle-18-efd687\)/g, "(đang mở lúc đó)"]],
+  "scripts/audit-checks.mjs": [[/đặc tả 2026-09-29 Transportation Kernel/g, "đặc tả vận chuyển 2026-09-29"]],
+  "src/audit-invariants.test.ts": [[/đặc tả 2026-09-29 "Transportation Kernel và lỗ hệ thống"/g, "đặc tả vận chuyển 2026-09-29"]],
+  "src/migrations-0017.test.ts": [[/Báo cáo đối chiếu Oracle TCA bản 2/g, "Báo cáo đối chiếu nội bộ bản 2"]],
+  "src/shared/dieu-phoi-lich-chung.test.ts": [[/của bản soi Kernel/g, "của bản soi vận chuyển"]],
+};
+
+/** Nội dung của một tệp như nó sẽ nằm trong bản sao (đã che, nếu tệp có mục ở CHE). */
+export function che(p, noiDung) {
+  let s = noiDung;
+  for (const [re, thay] of CHE[p] ?? []) s = s.replace(re, thay);
+  return s;
+}
+
+// ---------------------------------------------------------------- 5. Bản sao không gãy, không mang tệp thừa
+
 const RE_NHAP_KHAU = /(?:import|export)\s+(?:[^"'`;]*?\s+from\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
-const laMa = (p) => /\.(ts|mts|mjs|cjs|js)$/.test(p);
+export const laMa = (p) => /\.(ts|mts|cts|mjs|cjs|js)$/.test(p);
 
 /**
  * Lệnh nhập khẩu (import) tương đối của tệp được chia sẻ mà trỏ tới tệp Ở LẠI: bản sao sẽ gãy ở đó.
@@ -148,9 +212,74 @@ export function nhapKhauThieu(tatCa, doc, chiaSe = duocChiaSe) {
   return thieu;
 }
 
+const RE_DUONG_DAN = /["'`]((?:src|scripts|docs|tests|web|public|golden|migrations)\/[^"'`\s${}]+)["'`]/g;
+
+/**
+ * Chuỗi trong mã được đi mà đúng là đường dẫn tới một tệp Ở LẠI (không tính dòng ghi chú): dấu hiệu tệp được đi ĐỌC tệp ở lại lúc chạy, thứ mà
+ * đồ thị nhập khẩu không thấy. Ca thật 12/12: bước dựng giao diện đọc `src/architecture.test.ts`. Cặp đã xem và biết là vô hại thì ghi ở DUONG_DAN_DA_RA.
+ * @returns {{ tu: string, den: string }[]}
+ */
+export function duongDanToiTepOLai(tatCa, doc, chiaSe = duocChiaSe) {
+  const co = new Set(tatCa);
+  const kq = [];
+  for (const p of tatCa) {
+    if (!chiaSe(p) || !laMa(p)) continue;
+    const thay = new Set();
+    for (const l of doc(p).split("\n")) {
+      if (/^\s*(\/\/|\*|\/\*)/.test(l)) continue;
+      for (const m of l.replace(/\s\/\/ .*$/, "").matchAll(RE_DUONG_DAN)) if (co.has(m[1]) && !chiaSe(m[1])) thay.add(m[1]);
+    }
+    for (const den of thay) if (!(DUONG_DAN_DA_RA[p] ?? []).includes(den)) kq.push({ tu: p, den });
+  }
+  return kq;
+}
+
+/** Cặp «tệp được đi nhắc đường dẫn tới tệp ở lại» đã xem: chỉ là chữ trong văn bản sinh ra, tên hằng, bảng tra, hoặc giá trị mặc định của lệnh không đi. */
+export const DUONG_DAN_DA_RA = {
+  "scripts/bang-tham-chieu-lib.mjs": ["docs/adr/ADR-0167-bang-tham-chieu-ngon-ngu.md"], // chữ trong đầu tệp do máy sinh
+  "scripts/data-dictionary-lib.mjs": ["src/hang-du-lieu.test.ts"], // chữ trong đầu tệp do máy sinh
+  "scripts/giao-dien/do-khung-goc.mjs": ["docs/evidence/2026-11-21-khung-goc-thi-cong/bang-man.json"], // giá trị mặc định của lệnh đo, lệnh này không đi
+  "scripts/kiem-phan.mjs": ["src/claude-guard-thoi-gian.test.ts", "scripts/dem-bai.mjs", "scripts/release-lib.mjs"], // tên hằng của bảng chia phần
+  "tests/audit/nhat-ky-hang.mjs": ["src/giay-to-khong-lo-so.test.ts", "src/hai-lop-email-khong-lo.test.ts"], // bảng tra «cột nào do bài nào canh»
+};
+
+/**
+ * Tệp «mồ côi» trong ba vùng phải có tên: kịch bản, tệp dùng chung của bài kiểm, và tệp dữ liệu (không phải mã) dưới src/, scripts/, tests/ —
+ * được đi mà KHÔNG tệp được đi nào khác nhắc tên. Tệp như vậy thường là phần sót lại của một thứ đã ở lại (dữ liệu của bài kiểm hàng rào, công cụ vận hành).
+ * @param {string[]} tatCa  @param {(p: string) => string} doc  @param {string} lenhPackage các lệnh package.json của bản sao, nối lại
+ */
+export function tepMoCoi(tatCa, doc, lenhPackage = "", chiaSe = duocChiaSe) {
+  const di = tatCa.filter(chiaSe);
+  const ungVien = di.filter((p) => KICH_BAN_DI.has(p) || KIEM_CHUNG_DI.has(p) || (/^(src|scripts|tests)\//.test(p) && !laMa(p)));
+  const noiDung = di.filter((p) => laMa(p) || /\.json$/.test(p)).map((p) => [p, doc(p)]);
+  const tay = new Set(CONG_CU_TAY);
+  return ungVien.filter((u) => {
+    if (tay.has(u) || u === "scripts/audit-checks.d.mts") return false; // tệp khai kiểu đi cùng audit-checks.mjs
+    const ten = u.slice(u.lastIndexOf("/") + 1);
+    if (lenhPackage.includes(u) || Object.keys(TEP_PHU).includes(u)) return false;
+    return !noiDung.some(([p, nd]) => p !== u && nd.includes(ten));
+  });
+}
+
+// ---------------------------------------------------------------- 6. Tệp riêng của bản sao
+
+/** Lệnh trong package.json mà bản sao giữ; lệnh khác (nhập, phát hành, môi trường, dọn dẹp, đo giao diện) bị gỡ khỏi bản sao. */
+export const LENH_GIU = ["dev", "types", "typecheck", "db:migrate:local", "build:web", "test", "test:e2e", "dict", "tham-chieu"];
+
+/** Tệp phủ: bản sao nhận nội dung riêng thay cho (hoặc thêm vào) tệp của bản chính. Khoá = đường dẫn trong bản sao; giá trị = tệp nguồn trong thư mục này. */
+export const TEP_PHU = { "README.md": "scripts/chia-se/phu/README.md", "scripts/chay-test.mjs": "scripts/chia-se/phu/chay-test.mjs" };
+
 /** package.json của bản sao: giữ nguyên mọi thứ, chỉ bớt các lệnh không thuộc LENH_GIU. */
 export function packageBanSao(vanBan) {
   const p = JSON.parse(vanBan);
   p.scripts = Object.fromEntries(Object.entries(p.scripts ?? {}).filter(([k]) => LENH_GIU.includes(k)));
   return `${JSON.stringify(p, null, 2)}\n`;
 }
+
+/** .gitignore của bản sao: bỏ các dòng nói về thư mục ở lại và dòng ghi chú. */
+export function gitignoreBanSao(vanBan) {
+  return `${vanBan.split("\n").filter((l) => l.trim() && !/^\s*#/.test(l) && !/^(\.claude|docs|dist-(dev|demo))\//.test(l.trim())).join("\n")}\n`;
+}
+
+/** Tệp của bản sao có nội dung tính từ tệp gốc (không phải chép nguyên). */
+export const TEP_BIEN_DOI = { "package.json": packageBanSao, ".gitignore": gitignoreBanSao };
