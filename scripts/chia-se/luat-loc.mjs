@@ -191,6 +191,8 @@ export const CHE = {
     [/ \(kiểm toán điểm khuất 24\/9, CRITICAL\)/g, ""],
   ],
   "tests/e2e/nhap-tay-va-gia-doi-tac.mjs": [[/ \(kiểm toán điểm khuất 24\/9, HIGH\)/g, ""]],
+  "src/modules/orders/gia-thoa-thuan.test.ts": [[/ \(kiểm toán điểm khuất 2026-09-24, CRITICAL\)/g, ""]],
+  "src/modules/orders/price-guards.ts": [[/\(kiểm toán điểm khuất 24\/9, HIGH — /g, "("]],
 };
 
 /** Nội dung của một tệp như nó sẽ nằm trong bản sao (đã che, nếu tệp có mục ở CHE). */
@@ -315,9 +317,41 @@ export function gitignoreBanSao(vanBan) {
 export const MA_CSDL_RONG = "00000000-0000-0000-0000-000000000000";
 export function wranglerBanSao(vanBan) {
   return vanBan
-    .replace(/("name"\s*:\s*")tourdao-sales(")/, "$1tourdao-sales-ban-sao$2")
-    .replace(/("database_id"\s*:\s*")[0-9a-fA-F-]{36}(")/g, `$1${MA_CSDL_RONG}$2`)
-    .replace(/^[ \t]*"routes"\s*:.*\n/m, "");
+    .replace(/("name"\s*:\s*")tourdao-sales(")/g, "$1tourdao-sales-ban-sao$2")
+    .replace(/("(?:preview_)?database_id"\s*:\s*")[0-9a-fA-F-]{32,36}(")/g, `$1${MA_CSDL_RONG}$2`)
+    .replace(/^[ \t]*"routes?"\s*:.*\n/gm, "");
+}
+
+const docJsonc = (vanBan) => JSON.parse(vanBan.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n"));
+
+/** Mã cơ sở dữ liệu thật trong wrangler.jsonc của bản chính, ở mọi cấp (kể cả khối `env` và mã xem trước): không được xuất hiện ở đâu trong bản sao. */
+export function maCsdlThat(vanBanGoc) {
+  const kq = new Set();
+  (function di(x) {
+    if (Array.isArray(x)) x.forEach(di);
+    else if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) { if (/database_id$/.test(k) && typeof v === "string" && v !== MA_CSDL_RONG) kq.add(v); else di(v); }
+  })(docJsonc(vanBanGoc));
+  return [...kq];
+}
+
+/**
+ * Chỗ wrangler.jsonc của bản sao còn trỏ vào bản chạy thật, tìm ở MỌI cấp: khoá tên miền, mã cơ sở dữ liệu khác mã rỗng, tên Worker thật.
+ * Tệp gốc đổi cách viết (khối `env`, `route` số ít, tên miền nhiều dòng…) mà phép đổi bỏ sót thì hàm này báo, máy canh và công cụ dừng.
+ */
+export function wranglerConTroThat(vanBanBanSao) {
+  let o;
+  try { o = docJsonc(vanBanBanSao); } catch { return ["tệp không còn đọc được như JSON sau khi đổi"]; }
+  const kq = [];
+  (function di(x, duong) {
+    if (Array.isArray(x)) x.forEach((y, i) => di(y, `${duong}[${i}]`));
+    else if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) {
+      if (k === "route" || k === "routes") kq.push(`${duong}.${k}: còn khoá tên miền`);
+      else if (/database_id$/.test(k) && v !== MA_CSDL_RONG) kq.push(`${duong}.${k}: còn mã cơ sở dữ liệu`);
+      else if (k === "name" && v === "tourdao-sales") kq.push(`${duong}.${k}: còn tên Worker thật`);
+      else di(v, `${duong}.${k}`);
+    }
+  })(o, "");
+  return kq;
 }
 
 /** Tệp của bản sao có nội dung tính từ tệp gốc (không phải chép nguyên). */

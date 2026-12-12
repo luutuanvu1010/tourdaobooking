@@ -33,9 +33,11 @@ import {
   duongDanToiTepOLai,
   laNhiPhan,
   laTaiLieu,
+  maCsdlThat,
   nhapKhauThieu,
   tepMoCoi,
   timTenCam,
+  wranglerConTroThat,
 } from "./luat-loc.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -119,6 +121,18 @@ for (const r of rieng) {
   for (const t of timTenCam(r.noiDung)) loi(`Tệp riêng ${r.tep} chứa tên cấm «${t.ten}» (dòng ${t.dong}).`);
   r.sha = ghiBlob(r.noiDung);
 }
+// Tệp cấu hình của bản sao không được còn trỏ vào bản chạy thật, và mã cơ sở dữ liệu thật không được nằm ở bất kỳ tệp nào của bản sao.
+const wrGoc = docByte(theoTen.get("wrangler.jsonc").sha).toString("utf8");
+const conTro = wranglerConTroThat(rieng.find((r) => r.tep === "wrangler.jsonc").noiDung);
+if (conTro.length) loi(`wrangler.jsonc của bản sao còn trỏ vào bản chạy thật:\n  ${conTro.join("\n  ")}\nSửa wranglerBanSao ở luat-loc.mjs.`);
+const maThat = maCsdlThat(wrGoc);
+const conMa = [];
+for (const b of di) {
+  const r = rieng.find((x) => x.tep === b.tep);
+  const nd = r ? r.noiDung : laNhiPhan(docByte(b.sha)) ? "" : docByte(b.sha).toString("utf8");
+  if (maThat.some((m) => nd.includes(m))) conMa.push(b.tep);
+}
+if (conMa.length) loi(`Mã cơ sở dữ liệu của bản chạy thật còn nằm trong: ${conMa.join(", ")}`);
 const pkgBanSao = rieng.find((r) => r.tep === "package.json").noiDung;
 const moCoi = tepMoCoi(tatCaTen, docTep, Object.values(JSON.parse(pkgBanSao).scripts).join("\n"));
 if (moCoi.length) loi(`Tệp mồ côi trong vùng phải có tên (được đi mà không tệp được đi nào nhắc tới):\n  ${moCoi.join("\n  ")}\nCho ở lại, hoặc ghi vào CONG_CU_TAY nếu là công cụ chạy tay.`);

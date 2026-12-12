@@ -28,12 +28,14 @@ import {
   gitignoreBanSao,
   laNhiPhan,
   laTaiLieu,
+  maCsdlThat,
   nhapKhauThieu,
   packageBanSao,
   tepMoCoi,
   thuocGocCam,
   timTenCam,
   wranglerBanSao,
+  wranglerConTroThat,
 } from "../scripts/chia-se/luat-loc.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -99,10 +101,13 @@ test("tệp văn bản mô tả nào đi cũng đã được rà và ghi tên (V
 
 test("không tệp nào của bản sao chứa tên của bộ khung (TEN_CAM): mọi tệp không phải nhị phân, tên tệp, tệp riêng của bản sao", () => {
   const thay: string[] = [];
+  const maThat: string[] = maCsdlThat(docGoc("wrangler.jsonc"));
   for (const p of di) {
     for (const t of timTenCam(p)) thay.push(`${p} (tên tệp) «${t.ten}»`);
     if (laNhiPhan(readFileSync(join(ROOT, p)))) continue;
-    for (const t of timTenCam(doc(p))) thay.push(`${p}:${t.dong} «${t.ten}» — ${t.trich}`);
+    const nd = p === "wrangler.jsonc" ? (wranglerBanSao(docGoc(p)) as string) : doc(p);
+    for (const t of timTenCam(nd)) thay.push(`${p}:${t.dong} «${t.ten}» — ${t.trich}`);
+    for (const ma of maThat) if (nd.includes(ma)) thay.push(`${p}: còn mã cơ sở dữ liệu thật của bản chạy thật`);
   }
   for (const nguon of Object.values(TEP_PHU) as string[]) for (const t of timTenCam(docGoc(nguon))) thay.push(`${nguon}:${t.dong} «${t.ten}» (tệp phủ)`);
   for (const t of timTenCam(packageBanSao(docGoc("package.json")))) thay.push(`package.json của bản sao:${t.dong} «${t.ten}»`);
@@ -178,6 +183,32 @@ test("wrangler.jsonc của bản sao không trỏ vào bản chạy thật: Work
   const { routes: _boTenMien, ...gKhongTenMien } = g;
   assert.ok(_boTenMien, "bản chính phải còn dòng tên miền (nếu không thì bài này không còn kiểm gì)");
   assert.deepEqual({ ...b, name: null, d1_databases: null }, { ...gKhongTenMien, name: null, d1_databases: null });
+  // Soát ở MỌI cấp, để tệp gốc đổi cách viết mà phép đổi bỏ sót thì bài này đỏ.
+  assert.deepEqual(wranglerConTroThat(ban), []);
+  assert.ok(maCsdlThat(goc).length > 0, "không đọc ra mã cơ sở dữ liệu thật của bản chính");
+});
+
+test("phép đổi wrangler.jsonc và hàm soát: các cách viết khác của tệp gốc hoặc được đổi đúng, hoặc bị báo (không lặng lẽ để sót)", () => {
+  const MA = "bcd4c0ac-1111-2222-3333-444455556666";
+  const mau = (than: string) => `{\n  "name": "tourdao-sales",\n${than}\n  "main": "src/index.ts"\n}\n`;
+  const DUNG = [
+    `  "d1_databases": [{ "binding": "DB", "database_id": "${MA}", "preview_database_id": "${MA}" }],`,
+    `  "d1_databases": [{ "binding": "DB", "database_id": "${MA.replace(/-/g, "")}" }],`,
+    `  "route": { "pattern": "booking.tourdao.vn" },`,
+    `  "routes": [{ "pattern": "a.tourdao.vn" }],\n  "env": { "x": { "name": "tourdao-sales", "d1_databases": [{ "database_id": "${MA}" }] } },`,
+  ];
+  for (const than of DUNG) {
+    const ban = wranglerBanSao(mau(than)) as string;
+    assert.deepEqual(wranglerConTroThat(ban), [], `phải đổi sạch: ${than}`);
+    assert.ok(!ban.includes(MA) && !ban.includes(MA.replace(/-/g, "")), `mã thật còn sót: ${than}`);
+  }
+  // Cách viết mà phép đổi theo dòng không xử lý nổi thì hàm soát PHẢI báo.
+  const SOT = [
+    `  "routes": [\n    { "pattern": "booking.tourdao.vn" }\n  ],`,
+    `  "env": { "x": { "routes": [{ "pattern": "b.tourdao.vn" }],\n    "k": 1 } },`,
+    `  "d1_databases": [{ "database_id": "khong-phai-ma-hex" }],`,
+  ];
+  for (const than of SOT) assert.ok(wranglerConTroThat(wranglerBanSao(mau(than))).length > 0, `hàm soát phải báo: ${than}`);
 });
 
 test("phần đi chỉ gồm tệp thường: không liên kết tượng trưng, không kho con", () => {
