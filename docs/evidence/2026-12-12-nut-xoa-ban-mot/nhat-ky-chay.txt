@@ -1,0 +1,58 @@
+nhóm còn dịch vụ: KHÔNG CÓ
+AXE rác rỗng 1280: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+nút lọc 1280: 18; khối: 17
+390 tràn ngang: false; cao hàng lọc: 492
+OK rác rỗng
+OK xoá API
+AXE chuyến 1280: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+hộp chuyến: Xoá chuyến CX-2012-01? Thao tác không thể đảo ngược, bạn có chắc chắn xoá? Lý do xoá (không bắt buộc, không ghi số điện thoại) Thôi Xoá | nút: ["Thôi","Xoá"]
+AXE hộp xoá chuyến 1280: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+OK chuyến huỷ 1280
+AXE chuyến 390: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+390 tràn: false
+AXE hộp xoá chuyến 390: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+sau xoá chuyến: /dieu-phoi?ngay=2026-12-20
+OK chuyến huỷ 390
+chuyến chưa huỷ: số nút Xoá = 0
+OK chuyến chưa huỷ không có nút
+nút Xoá khu vực 1280: 2; số khu vực: 20
+AXE địa điểm 1280: [{"id":"empty-table-header","impact":"minor","nodes":1,"t":["th:nth-child(7)"]},{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+chỉ số nút khu vực có địa điểm: 0
+hộp khu vực: Xoá khu vực Khu vực thử trống A?
+hộp sau «Xoá» (còn vướng?): null | nút: []
+AXE hộp còn vướng khu vực 1280: [{"id":"empty-table-header","impact":"minor","nodes":1,"t":["th:nth-child(7)"]},{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+390 tràn: false
+AXE địa điểm 390: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+sau xoá khu vực (hộp còn mở? true): Xoá khu vực Khu vực thử có địa điểm? Thao tác không thể đảo ngược, bạn có chắc chắn xoá? Lý do xoá (không bắt buộc, không ghi số điện thoại) Chưa xoá được. Còn 1 địa điểm thuộc khu vực này (kể cả địa điểm đã ngưng dùng và đã xoá). Hãy chuyển các địa điểm đó sang khu vực khác ở màn «Địa điểm» trước. Thôi Xoá
+OK khu vực
+AXE catalog 1280: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+mô tả khối nhóm: Nhóm giúp người lập đơn lọc nhanh dịch vụ. Muốn xoá nhóm: chuyển hết dịch vụ sang nhóm khác trước.
+390 tràn: false
+xoá nhóm trống — nhóm còn trong danh sách: true
+OK nhóm dịch vụ
+LOI đặc điểm: hết giờ chờ: trang sau tải lại
+[...document.querySelectorAll("button[data-viec='xoa']")].filter((x) => x.getClientRects().length > 0).length > 0
+Quản trị không quyền — chuyến đã huỷ: số «Xoá» = 0
+Quản trị không quyền /diem-den: «Xoá» = 0
+Quản trị không quyền /locations: «Xoá» = 0
+Quản trị không quyền /catalog: «Xoá» = 0
+Quản trị không quyền /dac-diem-dich-vu: «Xoá» = 0
+OK Quản trị không có Quyền xoá
+nút Xoá điểm đến: 1; số dòng: 2
+AXE điểm đến 1280: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+390 tràn: false
+AXE điểm đến 390: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+hộp điểm đến: Xoá điểm đến Điểm đến Thử Xoá A?
+OK điểm đến
+nút trên chuyến đã xoá: []
+AXE chuyến đã xoá 1280: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+390 tràn: false
+AXE chuyến đã xoá 390: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+OK chuyến đã xoá
+nút lọc: ["Tất cả","Đơn hàng (0)","Hồ sơ (0)","Tài khoản (0)","Dịch vụ (0)","Vai người dùng (0)","Cấp độ đại lý (0)","Mức hoa hồng (0)","Xe (0)","Giấy tờ xe (0)","Giấy tờ của hồ sơ (0)","Địa điểm (0)","Phiếu đăng ký (0)","Chuyến xe (2)","Điểm đến (2)","Khu vực (2)","Nhóm dịch vụ (2)","Đặc điểm dịch vụ (1)"]
+khối: ["Đơn hàng:0","Hồ sơ:0","Tài khoản:0","Dịch vụ:0","Vai người dùng:0","Cấp độ đại lý:0","Mức hoa hồng:0","Xe:0","Giấy tờ xe:0","Giấy tờ của hồ sơ:0","Địa điểm:0","Phiếu đăng ký:0","Chuyến xe:2","Điểm đến:2","Khu vực:2","Nhóm dịch vụ:2","Đặc điểm dịch vụ:1"]
+AXE rác có dòng 1280: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+390 tràn: false; cao hàng lọc: 492
+AXE rác có dòng 390: [{"id":"meta-viewport","impact":"moderate","nodes":1,"t":["meta[name=\"viewport\"]"]}]
+nút lọc khu vực có? Tất cả
+OK rác có dòng

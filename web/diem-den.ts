@@ -1,6 +1,6 @@
 // Màn «Điểm đến» (/diem-den — ADR-0253 Đ1; Task 5). Chỉ Quản trị hệ thống (ô settings.ops qua `moTrang("diemDen")` — máy chủ hỏi lại ở mọi route `/api/diem-den/quan`, POST, PUT).
 // Liệt kê mọi điểm đến; «Thêm điểm đến» (điểm đến mới sinh ra ở trạng thái TẮT — Đ1.4); «Sửa» tên, thứ tự, «Dòng thương hiệu», «Khẩu hiệu» (hai ô bản 2 mới dùng cho ảnh gửi
-// khách); «Bật» / «Tắt» ngay trên dòng. Dòng mặc định mang nhãn «Mặc định» và KHÔNG có nút tắt (máy chủ và trigger cũng chặn). Không xoá (Đ1.3). Khoá lạc quan `updatedAt`.
+// khách); «Bật» / «Tắt» ngay trên dòng. Dòng mặc định mang nhãn «Mặc định» và KHÔNG có nút tắt (máy chủ và trigger cũng chặn). Không xoá cứng (Đ1.3); nút «Xoá» đưa vào «Dữ liệu đã xoá» (ADR-0267 bản một). Khoá lạc quan `updatedAt`.
 // Khuôn trang theo web/ly-do-dieu-phoi.ts: khuôn Thiết lập, bảng trượt cho thêm / sửa, lỗi của thao tác hiện trong bảng.
 import type { DiemDenQuanDto, DiemDenQuanListResponse, DiemDenQuanResponse, KhungGioDonResponse } from "../src/shared/contracts";
 import { hienBoLocDiemDen } from "../src/shared/diem-den";
@@ -247,10 +247,10 @@ function ve(): void {
   const them = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "them" }, "Thêm điểm đến"); // «Thêm…» là nút chính theo bảng động từ (ADR-0234 Đ4)
   them.addEventListener("click", () => moBieuMau(null, them));
   replaceChildren(khoiEl, khoi(
-    { tieuDe: "Điểm đến", idTieuDe: "dd-tieu-de", viec: [them], viecODau: true, kieu: "bang", moTa: "Điểm đến mới sinh ra ở trạng thái tắt; bật khi đã có nhóm và dịch vụ. Điểm đến không xoá được." },
+    { tieuDe: "Điểm đến", idTieuDe: "dd-tieu-de", viec: [them], viecODau: true, kieu: "bang", moTa: "Điểm đến mới sinh ra ở trạng thái tắt; bật khi đã có nhóm và dịch vụ. Muốn xoá điểm đến: chuyển hết nhóm dịch vụ và địa điểm của nó sang điểm đến khác trước." },
     dsDong(null, ...ds.map(dongDiemDen)),
   ), khungKhoi);
-  // Điểm đến đang chọn ở khối khung giờ vừa biến mất khỏi danh sách (không xảy ra — điểm đến không xoá được) ⇒ về chung.
+  // Điểm đến đang chọn ở khối khung giờ vừa biến mất khỏi danh sách (điểm đến vừa bị xoá vào «Dữ liệu đã xoá» — ADR-0267 bản một) ⇒ về chung.
   if (khungChon !== CHUNG && !ds.some((d) => d.ma === khungChon)) khungChon = CHUNG;
   if (can(staff, "settings.ops")) veKhung();
 }

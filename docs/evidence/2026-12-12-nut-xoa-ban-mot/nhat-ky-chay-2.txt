@@ -1,0 +1,8 @@
+đặc điểm: 201
+đặc điểm 1280: nút Xoá = 1; chữ: Đặc điểm dịch vụ Đặc điểm là thông tin của dịch vụ (ví dụ «Gồm vé tàu: Có / Không») để đặt luật bán theo đặc điểm. Giá trị riêng của một dịch vụ thắng giá trị chung của nhóm. Gắn cho dịch vụ Chưa khai
+AXE đặc điểm 1280: [{"id":"meta-viewport","impact":"moderate","nodes":1}]
+đặc điểm 390: nút Xoá = 1; tràn ngang: false
+AXE đặc điểm 390: [{"id":"meta-viewport","impact":"moderate","nodes":1}]
+AXE bảng ⋯ nhóm 390: [{"id":"meta-viewport","impact":"moderate","nodes":1}]
+nhóm còn dịch vụ — hộp: Xoá nhóm Nhóm thử còn dịch vụ? Thao tác không thể đảo ngược, bạn có chắc chắn xoá? Lý do xoá (không bắt buộc, không ghi số điện thoại) Chưa xoá được. Nhóm này còn 1 dịch vụ (kể cả dịch vụ đã xoá). Hãy chuyển các dịch vụ đó sang nhóm khác ở màn «Dịch vụ & giá» trước. Thôi Xoá | nút: ["Thôi","Xoá"]
+AXE hộp còn vướng nhóm: [{"id":"meta-viewport","impact":"moderate","nodes":1}]

@@ -71,3 +71,13 @@ Kết luận của người kiểm: không có phát hiện mức Chặn việc 
 
 - `npm test`: 12.400 bài, 12.396 đạt, 0 trượt (lần lưu `62f40dbe4`). `npm run typecheck`: 0 lỗi.
 - `npm run test:e2e` đủ bộ trên `62f40dbe4`: 113 trên 114 kịch bản đạt; kịch bản hỏng là `thung-rac-ban-mot` do lỗi GIEO DỮ LIỆU của chính kịch bản (lệnh thêm địa điểm không nhận khu vực; trường của đặc điểm tên là `code`, `capNhatLuc`). Sửa kịch bản, chạy lại: đạt. Sau khi sửa V-1, V-2 chạy lại bảy kịch bản chạm phần đó (`diem-den`, `locations`, `phi-don`, `phi-don-don`, `phi-don-xac-nhan`, `thung-rac-van-hanh`, `thung-rac-ban-mot`): 10 trên 10 đạt (kể cả bốn bước soát cuối). Bộ đủ CHƯA chạy lại sau hai chỗ sửa đó.
+
+## Người chấm giao diện (12/12, lần lưu `113054a52`)
+
+Chấm bảy màn ở khổ 390 và 1280; không có phát hiện Chặn việc. Ảnh ở `docs/evidence/2026-12-12-nut-xoa-ban-mot/anh/` (chỉ trên máy), kịch bản chụp ở `…/kich-ban/`.
+
+- **Nặng, ĐÃ SỬA:** câu «Điểm đến không xoá được.» còn nằm cạnh nút «Xoá» ở màn Điểm đến. Đổi thành «Muốn xoá điểm đến: chuyển hết nhóm dịch vụ và địa điểm của nó sang điểm đến khác trước.» (chữ chờ chủ chọn).
+- **Nặng, CHỜ CHỦ QUYẾT:** trang «Dữ liệu đã xoá» ở khổ điện thoại có 18 nút lọc xếp thành 9 hàng, chiếm gần nửa màn đầu. Đây là quyết định bố cục ADR-0267 đã dặn đưa ảnh cho chủ (ảnh `03-…-hang-loc.png`, `82-…-hang-loc.png`).
+- **Nhỏ, ĐÃ SỬA:** đoạn dẫn của trang «Dữ liệu đã xoá» chưa kể năm loại mới; dải «Chuyến này đã bị xoá.» chưa nói đi đâu để khôi phục (thêm câu «Muốn lấy lại thì bấm «Khôi phục» ở trang «Dữ liệu đã xoá».»).
+- **Nhỏ, ghi nợ N-7:** ở khổ điện thoại nút «Xoá» của đặc điểm rớt xuống hàng riêng; nút «Xoá» của chuyến đã huỷ là thanh rộng hết dòng ở đầu màn; khối rỗng đẩy khối có dòng xuống dưới; hộp xoá đặc điểm chưa nói các giá trị đi cùng.
+- **Người chấm chưa kiểm được:** hộp «còn vướng» của chuyến xe, của đặc điểm đang gắn, của nhóm còn giá / hoa hồng / luật bán; bấm «Khôi phục» ở trang «Dữ liệu đã xoá»; iPhone thật. Các ảnh sau khi sửa chữ CHƯA chụp lại.

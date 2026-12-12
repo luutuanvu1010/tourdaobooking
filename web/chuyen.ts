@@ -175,7 +175,7 @@ function ve(): void {
     return b;
   };
   const daiDaXoa = daXoa
-    ? h("div", { class: "dai", "data-tong": "cat", role: "status", "data-khoi": "thung-rac" }, icon("trash", 18), h("span", { class: "dai-cau" }, "Chuyến này đã bị xoá."))
+    ? h("div", { class: "dai", "data-tong": "cat", role: "status", "data-khoi": "thung-rac" }, icon("trash", 18), h("span", { class: "dai-cau" }, "Chuyến này đã bị xoá. Muốn lấy lại thì bấm «Khôi phục» ở trang «Dữ liệu đã xoá»."))
     : null;
   // Đầu trang: trạng thái (bị giữ đỏ), nhãn khẩn cấp / cho chạy thiếu giấy, ngày giờ; lối về Điều phối xe bên phải. Mã chuyến là h1 (khung ngoài ẩn khỏi mắt, tên ở thanh trên).
   const head = dauTrang(
