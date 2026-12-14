@@ -304,7 +304,9 @@ const CAU_SUA_HO_SO_TAI_KHOAN: Record<string, Record<string, number>> = {
   // ADR-0259 (Task 3, rà 2026-12-10): + 2 câu `staff.login_email`. `set_login_email`: một dòng, chính tài khoản đang đăng nhập (tài khoản đã xoá không đăng nhập được — phiên đóng
   // cùng lô Xoá), sau khi mã đã tiêu; không lô nhiều tài khoản, không theo giờ. `clear_login_email`: chỉ trong hai lô xoá (Thực hiện phiếu xoá, Xoá tài khoản — Đ6 câu 1 = a), CỐ Ý
   // chạy trên tài khoản đang bị xoá; trigger xoa_tk_sua chỉ chặn đổi phone / party_id nên không vướng; một tài khoản mỗi lô, không theo giờ.
-  "modules/staff/repository.ts": { staff: 10 },
+  // Rà soát 14/12/2026 (email đăng nhập lúc kích hoạt): + 1 câu `set_login_email_activate`. Một dòng, chính tài khoản của phiếu đang kích hoạt (`active = 0`), sau khi mã email mới đã
+  // tiêu; cùng lô với câu đặt PIN + bật — tài khoản ở Thùng rác thì trigger xoa_tk_khong_mo_lai làm hỏng CẢ lô nên câu này không để lại gì; không lô nhiều tài khoản, không theo giờ.
+  "modules/staff/repository.ts": { staff: 11 },
   // ADR-0247 (gói Hồ sơ, 2026-12-08): «huỷ dòng» giấy tờ của tổ chức trong lô Xoá giấy tờ — một dòng, khoá lạc quan; hồ sơ đã xoá ⇒ route 410 trước (cổng chanGhiHoSoDaXoa), trigger
   // xoa_hs_sua_pty_organization_document (0198) là lớp hai; không lô nhiều hồ sơ, không theo giờ.
   "modules/parties/giay-to-thung-rac-repo.ts": { pty_organization_document: 1 },

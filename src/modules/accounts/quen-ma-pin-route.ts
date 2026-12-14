@@ -9,7 +9,7 @@
 // Không vé (KHONG_VE + mục miễn `congKhai`); thân có PIN mới (BI_MAT). Log, nhật ký không chứa email, mã, địa chỉ mạng.
 import { auditStatement } from "../audit";
 import {
-  baoDaDatLaiPin, chanBaoTriCongKhai, chuanHoaEmailMoi, endAllSessionsStatement, guiMaQuenPin, kiemMaQuenPin, trustedRevokeOnPinStatement, turnstileGate, turnstileLog, unlockLoginStatements,
+  chanBaoTriCongKhai, chuanHoaEmailMoi, endAllSessionsStatement, guiMaQuenPin, kiemMaQuenPin, trustedRevokeOnPinStatement, turnstileGate, turnstileLog, unlockLoginStatements,
 } from "../auth";
 import { setPinStatement, validateFreshPin } from "../staff";
 import { error, json, readJson } from "../../shared/http";
@@ -45,7 +45,7 @@ export async function guiMaQuenPinRoute({ request, env, exec }: Ctx<"public">): 
  * POST /api/auth/quen-pin/dat-pin. Trả kèm `staffId` khi đã đặt PIN: lời gọi `dongBangTin` (đóng Bảng tin, tắt thông báo — ADR-0046) nằm ở thân route của accounts/index.ts để bài
  * src/tat-thong-bao-dung-may.test.ts xếp loại được.
  */
-export async function datPinQuenPinRoute({ request, env, exec }: Ctx<"public">): Promise<{ res: Response; staffId?: string }> {
+export async function datPinQuenPinRoute({ request, env }: Ctx<"public">): Promise<{ res: Response; staffId?: string }> {
   const baoTri = await chanBaoTriCongKhai(env.DB);
   if (baoTri) return { res: baoTri };
   const body = await readJson(request);
@@ -67,6 +67,5 @@ export async function datPinQuenPinRoute({ request, env, exec }: Ctx<"public">):
     ...(await unlockLoginStatements(env, tk)), // ADR-0259 Đ3: gỡ khoá theo số, theo email đăng nhập, lớp hai
     auditStatement(env.DB, { staffId: tk.id, action: "pin_reset_by_email", at, targetType: "staff", targetId: tk.id }), // không email, không mã (Đ4)
   ]);
-  baoDaDatLaiPin(env, exec, email); // thư báo «mã PIN vừa được đặt lại» tới email đăng nhập (sau lô, trong waitUntil; rà soát 14/12/2026 mục 7)
   return { res: OK(), staffId: tk.id };
 }

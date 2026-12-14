@@ -146,6 +146,14 @@ test("(1b) Email của phiếu đã là email đăng nhập của tài khoản K
   assert.equal(w.q("SELECT login_email FROM staff WHERE id = ?", khac)[0].login_email, email, "tài khoản kia giữ nguyên");
 });
 
+test("(1c) Tài khoản đã có email đăng nhập trước khi kích hoạt ⇒ giữ nguyên", async () => {
+  const w = setup();
+  const { id, ident, email } = await phieuDaDuyet(w);
+  w.sqlite.prepare("UPDATE staff SET login_email = 'da-co@example.com' WHERE phone = ?").run(DT_KHOA);
+  assert.equal((await datPin(w, await cookie(id, ident), { ma: await gieoMa(w, email), pin: PIN })).status, 200);
+  assert.equal(tk(w).login_email, "da-co@example.com");
+});
+
 test("(2) Thiếu mã / mã sai / mã đã dùng để vào phiên ⇒ 401; cookie đang mở một mình KHÔNG kích hoạt được; không đổi dòng nào", async () => {
   const w = setup();
   const { id, ident, email } = await phieuDaDuyet(w);

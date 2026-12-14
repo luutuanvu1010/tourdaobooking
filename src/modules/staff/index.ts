@@ -322,8 +322,9 @@ export async function createPartnerAccountOnPartyStatements(
 /** Kích hoạt (ADR-0207 Đ6): đặt PIN người đăng ký tự chọn (đã băm), bật tài khoản, đẩy `credentials_changed_at` (= `at`, mili giây). Chỉ tác động tài khoản đang TẮT. */
 export const datPinKichHoatStatements = (db: D1Database, staffId: string, pinHash: string, at: number, emailDaChungMinh?: string): D1PreparedStatement[] => {
   // `emailDaChungMinh`: email người đăng ký vừa chứng minh bằng mã mới ⇒ thành email đăng nhập (câu này TRƯỚC câu đặt PIN — câu canh của lô đọc số dòng của câu đặt PIN).
+  // Quá 200 ký tự (CHECK của cột login_email, migration 0228) ⇒ bỏ câu gán, không để cả lô kích hoạt hỏng.
   const email = emailDaChungMinh?.trim().toLowerCase() ?? "";
-  return [...(email ? [setLoginEmailActivateStatement(db, staffId, email)] : []), setPinActivateStatement(db, staffId, pinHash, at)];
+  return [...(email && email.length <= 200 ? [setLoginEmailActivateStatement(db, staffId, email)] : []), setPinActivateStatement(db, staffId, pinHash, at)];
 };
 
 /**
