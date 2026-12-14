@@ -135,7 +135,7 @@ Từ đó mỗi lần có mã mới ở `chay-thu`, Cloudflare tự dựng và t
 ## Đưa việc đang làm lên nơi chạy thử
 
 - Gộp nhánh việc của bạn vào `chay-thu` rồi đẩy lên. Đã bật bước 8 thì Cloudflare tự triển khai; chưa bật thì chạy `npx wrangler deploy` khi đang đứng ở `chay-thu`.
-- Mỗi lần `main` có bản mới, gộp `origin/main` vào `chay-thu`. Nếu lúc gộp bị vướng thì giữ phần của `main`: bản về từ bản chính là bản chuẩn, kể cả khi nó khác bản bạn đã đưa lên thử.
+- Mỗi lần `main` có bản mới, gộp `origin/main` vào `chay-thu`. Nếu lúc gộp bị vướng thì giữ phần của `main`: bản về từ bản chính là bản chuẩn, kể cả khi nó khác bản bạn đã đưa lên thử. Riêng các chỗ sửa `wrangler.jsonc` chỉ để chạy thử thì giữ phần của `chay-thu`.
 - `chay-thu` là nơi thử chung và có thể chứa nhiều việc chưa được nhận. Đừng tách nhánh việc từ nó, và đừng mở yêu cầu nhập từ nó.
 
 ## Giới hạn nên biết
