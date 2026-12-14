@@ -120,6 +120,8 @@ export const DA_GAN_CONG_HO_SO = {
   "POST /api/staff/:id/reset-pin": "tài khoản",
   "POST /api/staff/:id/unlock": "tài khoản",
   "PUT /api/staff/:id/permissions": "tài khoản",
+  "POST /api/staff/:id/quan-tri-he-thong": "tài khoản",
+  "POST /api/staff/tai-khoan-goc": "tài khoản", // ADR-0270: tài khoản NHẬN vai tài khoản gốc (mã ở thân) — đã xoá thì 410
   "PUT /api/staff/:id/roles": "tài khoản", // hồ sơ gắn tài khoản chỉ vào Thùng rác cùng tài khoản (kế hoạch «Một lệnh cho tài khoản và hồ sơ của nó»)
   // Task 5 Bước 4 — parties: cổng sau cổng quyền ghi / cấp bậc (partyAccount.manageable), trước «đã gộp» và trạng thái.
   "POST /api/parties/:id/contacts": "hồ sơ",

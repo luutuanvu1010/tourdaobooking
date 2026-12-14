@@ -10,12 +10,12 @@ import { hashPin, verifyDummy, verifyPin } from "./password";
 import { isValidPin, normalizePhone } from "./phone";
 import {
   accountIdOfParty, trangThaiEmailDangNhapRow, cauChotChinhSach, cauChotDoiCongTac, cauChotQuanTriKhac, cauChotToanQuyenKhac, chenChinhSachStatement, demTaiKhoanKieuCuGiuQuyen, docDauVanChinhSach, docHangChinhSach, docHangTaiKhoanCongTac, docNguoiCapRiengQuyenXoa, DAU_VAN_NGAN_CACH_DONG, DAU_VAN_NGAN_CACH_PHAN, closeAdjustmentStatement, closePermissionStatement, countActiveAdmins, findById, findByLoginEmail, findByPhone, insertAdjustmentStatement, insertPermissionStatement,
-  insertStaffInactiveStatement, insertStaffStatement, labelsByIds, listAll, mfaDeadlinesRow, mfaEnrollSetRow, mfaGraceAll, mfaGraceIfNullRow, openAdjustments, parsePermissions, partiesWithAccount, partiesWithOrgLink, phonesByParty, recordLoginRow, sessionOwnersByIds, setPinActivateStatement, setPinStatement as setPinRow, taiKhoanChoXacMinhRows, touchCredentialsStatement, updateStaffStatement, upsertThanhDuoiStatement,
+  insertStaffInactiveStatement, insertStaffStatement, labelsByIds, listAll, mfaDeadlinesRow, mfaEnrollSetRow, mfaGraceAll, mfaGraceIfNullRow, openAdjustments, parsePermissions, partiesWithAccount, partiesWithOrgLink, phonesByParty, recordLoginRow, sessionOwnersByIds, setPinActivateStatement, setLoginEmailActivateStatement, setPinStatement as setPinRow, taiKhoanChoXacMinhRows, touchCredentialsStatement, updateStaffStatement, upsertThanhDuoiStatement,
   demToanQuyenConLai as demToanQuyenConLaiRow, dinhDanhDangNhapDaDungRow, datEmailDangNhapRow, goEmailDangNhapRow,
   type AdjustmentRow, type StaffRow,
 } from "./repository";
 import {
-  CAU_TOAN_QUYEN_CUOI, KHONG_NHAN_VAI_NOI_BO, canManageAccount, checkAccountChange, coQuyenNoiBo, generatePin, isWeakPin, MFA_ENROLL_WINDOW_MS, mfaGraceOnCreate, mfaGraceOnReactivate, mfaKhiThanhNoiBo, mfaSauDoiQuyen, moNoiBoChoHoSoCoNhanProblem, partyAccountVerdict,
+  CAU_TAI_KHOAN_GOC, CAU_TOAN_QUYEN_CUOI, KHONG_NHAN_VAI_NOI_BO, canManageAccount, checkAccountChange, coQuyenNoiBo, generatePin, isWeakPin, MFA_ENROLL_WINDOW_MS, mfaGraceOnCreate, mfaGraceOnReactivate, mfaKhiThanhNoiBo, mfaSauDoiQuyen, moNoiBoChoHoSoCoNhanProblem, partyAccountVerdict,
   validateFreshPin,
 } from "./rules";
 import type { PartyMatchResponse, StaffAccount, StaffProfile } from "../../shared/contracts";
@@ -30,7 +30,7 @@ export type { StaffAccount, StaffProfile };
 /** Số Toàn quyền đang hoạt động KHÁC tài khoản `id` — đầu vào của `checkAccountChange` ở các route ngưng / đổi quyền / đổi vai (CÙNG biểu thức với câu bảo vệ trong lô ghi và lệnh Xoá tài khoản). */
 export const demToanQuyenKhacHoatDong = (db: D1Database, id: string): Promise<number> => demToanQuyenConLaiRow(db, id);
 export {
-  CAU_TOAN_QUYEN_CUOI, KHONG_NHAN_VAI_NOI_BO, MFA_ENROLL_WINDOW_MS, canManageAccount, checkAccountChange, countActiveAdmins, generatePin, hashPin, isValidPin, isWeakPin, mfaKhiThanhNoiBo,
+  CAU_TAI_KHOAN_GOC, CAU_TOAN_QUYEN_CUOI, KHONG_NHAN_VAI_NOI_BO, MFA_ENROLL_WINDOW_MS, canManageAccount, checkAccountChange, countActiveAdmins, generatePin, hashPin, isValidPin, isWeakPin, mfaKhiThanhNoiBo,
   mfaGraceOnReactivate, mfaSauDoiQuyen, moNoiBoChoHoSoCoNhanProblem, normalizePhone, touchCredentialsStatement, updateStaffStatement, validateFreshPin,
 };
 
@@ -320,7 +320,12 @@ export async function createPartnerAccountOnPartyStatements(
 }
 
 /** Kích hoạt (ADR-0207 Đ6): đặt PIN người đăng ký tự chọn (đã băm), bật tài khoản, đẩy `credentials_changed_at` (= `at`, mili giây). Chỉ tác động tài khoản đang TẮT. */
-export const datPinKichHoatStatements = (db: D1Database, staffId: string, pinHash: string, at: number): D1PreparedStatement[] => [setPinActivateStatement(db, staffId, pinHash, at)];
+export const datPinKichHoatStatements = (db: D1Database, staffId: string, pinHash: string, at: number, emailDaChungMinh?: string): D1PreparedStatement[] => {
+  // `emailDaChungMinh`: email người đăng ký vừa chứng minh bằng mã mới ⇒ thành email đăng nhập (câu này TRƯỚC câu đặt PIN — câu canh của lô đọc số dòng của câu đặt PIN).
+  // Quá 200 ký tự (CHECK của cột login_email, migration 0228) ⇒ bỏ câu gán, không để cả lô kích hoạt hỏng.
+  const email = emailDaChungMinh?.trim().toLowerCase() ?? "";
+  return [...(email && email.length <= 200 ? [setLoginEmailActivateStatement(db, staffId, email)] : []), setPinActivateStatement(db, staffId, pinHash, at)];
+};
 
 /**
  * Đổi tên hiển thị của tài khoản = đổi tên hồ sơ (parties). Trả null nếu tài khoản chưa có hồ sơ (khoảng giữa hai lần triển khai N1).
@@ -603,6 +608,8 @@ export async function accountRoleCodesOf(db: D1Database, staffId: string): Promi
 export { cauChotChinhSach, cauChotQuanTriKhac, cauChotToanQuyenKhac, demTaiKhoanKieuCuGiuQuyen, docNguoiCapRiengQuyenXoa };
 // ADR-0238 Phần 2 (Task 2): Toàn quyền / quản trị viên cuối, hồ sơ gắn kèm không đổi — điều kiện chặn Xoá tài khoản + câu gác cùng định nghĩa. CHỈ gốc lắp ráp gọi.
 export { cauGacTaiKhoan, demQuyenCuoi, demToanQuyenConLai } from "./repository";
+// ADR-0270: tài khoản gốc — đọc mã tài khoản gốc; câu CHƯA CHẠY để accounts chuyển gốc trong một lô cùng nhật ký.
+export { chuyenTaiKhoanGocStatement, docTaiKhoanGoc } from "./repository";
 // ADR-0238 Phần 2 (Task 3): Thùng rác của tài khoản — câu chưa chạy cho lô Xoá / Khôi phục của accounts, trang «Thùng rác» (khối Tài khoản).
 export {
   cauChenThungRacTaiKhoan, cauGacDangOThungRacTaiKhoan, cauGacHoSoChuaCoTaiKhoan, cauKhoiPhucThungRacTaiKhoan, danhSachThungRacTaiKhoan, laKhongOThungRacTaiKhoan, laVaDongMoThungRacTaiKhoan, taiKhoanTrongThungRac,

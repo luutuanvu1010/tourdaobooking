@@ -17,6 +17,27 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0270 (lời chủ 14/12/2026): khối «Quản trị hệ thống» ở Quản lý tài khoản và tài khoản gốc. CÓ migration 0238 (chỉ thêm một bảng một dòng, view, sáu trigger).
+    version: "3.104",
+    date: "2026-12-14",
+    items: [
+      { kind: "moi", text: "Quản trị hệ thống có khối «Quản trị hệ thống» ở trang Quản lý tài khoản: xem ai đang giữ quyền này, cấp cho một tài khoản nội bộ, gỡ của người khác." },
+      { kind: "moi", text: "Có một tài khoản gốc: không ai gỡ được quyền Quản trị hệ thống, ngưng hay xoá tài khoản này. Chỉ chính tài khoản gốc chuyển được tài khoản gốc cho người khác." },
+    ],
+  },
+  {
+    // Rà soát luồng đối tác 14/12/2026 (chủ duyệt trong phiên: «đồng ý, sửa mục 1 trước, sau đó đến hết mục 7»): tài khoản do văn phòng duyệt nhận email đã chứng minh làm email
+    // đăng nhập lúc tự đặt mã PIN; các chỗ vấp nhỏ ở trang đăng ký và trang Quên mã PIN. KHÔNG migration. Không gửi thư «PIN vừa đổi» (ADR-0263 Đ2.5 giữ nguyên).
+    version: "3.103",
+    date: "2026-12-14",
+    items: [
+      { kind: "sua", text: "Đối tác được văn phòng duyệt nay đăng nhập được bằng email đã đăng ký và lấy lại được mã PIN qua email đó (áp dụng cho tài khoản kích hoạt từ bản này)." },
+      { kind: "moi", text: "Trang đăng ký có lối «Gửi lại mã» ở bước nhập mã, và ô «Hiện mã PIN» để xem lại mã PIN vừa gõ. Trang Quên mã PIN cũng có ô «Hiện mã PIN»." },
+      { kind: "sua", text: "Gõ số điện thoại ở trang Quên mã PIN nay được chỉ rõ cách làm; phiếu đăng ký chuyển sang chờ văn phòng nay nói rõ mã PIN vừa nhập chưa được dùng." },
+      { kind: "sua", text: "Màn Đăng nhập không còn điền sẵn email của người đăng ký trước trên máy dùng chung." },
+    ],
+  },
+  {
     // ADR-0267 bản một (chủ duyệt 11/12/2026: «Duyệt ADR-0267; cho phép xây trên HC-5.19, có ghi lý do»): nút «Xoá» vào «Dữ liệu đã xoá» cho chuyến xe, điểm đến, khu vực địa điểm, nhóm
     // dịch vụ, đặc điểm dịch vụ. CÓ migration 0237 (chỉ thêm năm bảng dấu, view, trigger). Không thêm ô quyền: ai sửa được loại nào và có «Quyền xoá» mới xoá được loại đó.
     version: "3.102",

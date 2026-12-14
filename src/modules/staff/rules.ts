@@ -42,6 +42,9 @@ function randomBelow(max: number): number {
 /** Câu 409 khi lần đổi làm hết Toàn quyền đang hoạt động (khuôn nguyên văn câu «quản trị viên cuối»); route `accounts` dùng lại đúng chữ này cho câu bảo vệ trong lô ghi. */
 export const CAU_TOAN_QUYEN_CUOI = "Hệ thống phải còn ít nhất một Quản trị hệ thống đang hoạt động.";
 
+/** ADR-0270: câu 409 khi một lần đổi làm tài khoản gốc mất quyền Quản trị hệ thống, bị ngưng hoặc bị xoá. Một nguồn cho mọi cửa ghi (accounts) và giao diện. */
+export const CAU_TAI_KHOAN_GOC = "Đây là tài khoản gốc của Nền tảng. Không ai gỡ được quyền Quản trị hệ thống, ngưng hay xoá tài khoản này.";
+
 const sameSet = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x) => b.includes(x));
 
 /**
@@ -50,6 +53,8 @@ const sameSet = (a: readonly string[], b: readonly string[]): boolean => a.lengt
  * - Không để hệ thống hết quản trị viên hoạt động (không còn ai vào bảng Admin để sửa) — quản trị viên = tài khoản đang hoạt động có quyền ADMIN.
  * - Không để hệ thống hết Toàn quyền đang hoạt động: `otherActiveSuperAdminCount` = số Toàn quyền hoạt động KHÁC `target` (cùng định nghĩa với lệnh Xoá tài khoản —
  *   `demToanQuyenConLai` của repository). Bỏ qua tham số = không kiểm (chỉ các bài cũ); mọi route ghi đều truyền.
+ * - ADR-0270: `target` là tài khoản gốc (`laTaiKhoanGoc`) thì không lần đổi nào được làm nó mất SUPER_ADMIN hay bị ngưng — kể cả do chính nó làm. Xét TRƯỚC luật «tự đổi
+ *   quyền của mình» để tài khoản gốc nhận đúng câu về tài khoản gốc. Bỏ qua tham số = không phải gốc (các bài cũ); mọi route ghi đều truyền. Trigger `goc_*` là lưới cuối.
  */
 export function checkAccountChange(
   actorId: string,
@@ -57,12 +62,14 @@ export function checkAccountChange(
   next: { permissions?: readonly PermissionCode[]; active?: boolean },
   activeAdminCount: number,
   otherActiveSuperAdminCount: number = Number.POSITIVE_INFINITY,
+  laTaiKhoanGoc = false,
 ): string | null {
   const nextPermissions = next.permissions ?? target.permissions;
   const nextActive = next.active ?? target.active;
   const permissionsChanged = next.permissions !== undefined && !sameSet(next.permissions, target.permissions);
   const losesAdmin = target.permissions.includes("ADMIN") && target.active && (!nextPermissions.includes("ADMIN") || !nextActive);
   const losesSuperAdmin = target.permissions.includes("SUPER_ADMIN") && target.active && (!nextPermissions.includes("SUPER_ADMIN") || !nextActive);
+  if (laTaiKhoanGoc && (!nextPermissions.includes("SUPER_ADMIN") || !nextActive)) return CAU_TAI_KHOAN_GOC;
   if (target.id === actorId && (nextActive === false || permissionsChanged)) {
     return "Không thể tự ngưng hoặc tự đổi quyền của chính mình. Hãy nhờ một quản trị viên khác.";
   }

@@ -586,6 +586,8 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "PUT", path: "/api/parties/license-classes/:code", access: "admin" }, // như trên
   // ADR-0071 điều 1b: Quản lý tài khoản sang cổng MỚI "accounts" (Quản trị, Toàn quyền, Hành chính nhân sự); thân hỏi account.view / account.create / account.edit.
   { method: "GET", path: "/api/staff/quyen-xoa-theo-vai/xem-truoc", access: "admin" }, // ADR-0240 L3: xem trước đổi công tắc «Quyền xoá» theo vai trò — thân hỏi admin.manage.superadmin (chỉ Toàn quyền), không ghi gì
+  { method: "POST", path: "/api/staff/:id/quan-tri-he-thong", access: "admin" }, // ADR-0270 Đ2: cấp / gỡ quyền Quản trị hệ thống — thân hỏi admin.manage.superadmin; gọi lại cửa đổi vai trò / đổi quyền
+  { method: "POST", path: "/api/staff/tai-khoan-goc", access: "admin" }, // ADR-0270 Đ3: chuyển tài khoản gốc — thân hỏi admin.manage.superadmin VÀ người gọi phải là tài khoản gốc
   { method: "PUT", path: "/api/staff/quyen-xoa-theo-vai", access: "admin" }, // ADR-0240 L2: lưu công tắc (một lô: chốt, dòng chính sách, quyền, nhật ký) — thân hỏi admin.manage.superadmin
   { method: "GET", path: "/api/staff", access: "accounts" },
   { method: "POST", path: "/api/staff", access: "accounts" }, // tạo tài khoản: account.create (HCNS + Toàn quyền — Quản trị KHÔNG)
@@ -1060,6 +1062,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0266 (11/12): + GET, POST /api/catalog/chinh-sach-gia, POST …/:id/duyet, …/:id/ket-thuc (office; thân hỏi catalog.price_policy.*) = 671.
   // ADR-0267 bản một (12/12): + 10 route cổng office — POST /api/van-chuyen/chuyen/:id/{xoa, khoi-phuc}, POST /api/diem-den/:ma/{xoa, khoi-phuc}, POST /api/location-zones/:code/{xoa, khoi-phuc},
   // POST /api/catalog/groups/:code/{xoa, khoi-phuc}, POST /api/catalog/dac-diem/:code/{xoa, khoi-phuc} = 681.
-  assert.equal(actual.length, 681, "số route thực tế lệch 681 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 681,"SNAPSHOT phải có đúng 681 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0270 (14/12): + POST /api/staff/tai-khoan-goc, POST /api/staff/:id/quan-tri-he-thong (admin; accounts) = 683.
+  assert.equal(actual.length, 683, "số route thực tế lệch 683 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 683,"SNAPSHOT phải có đúng 683 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

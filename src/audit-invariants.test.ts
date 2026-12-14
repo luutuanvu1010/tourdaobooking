@@ -762,6 +762,23 @@ test("R-STF-XOA-1: giữ Quyền xoá mà không còn Quản trị / Kế toán 
   assert.equal(violations(db, c), 0, "mã đã đóng không tính");
 });
 
+// R-STF-GOC-1 (ADR-0270): tài khoản gốc đang hoạt động, giữ Quản trị hệ thống, không ở dữ liệu đã xoá. Trigger goc_* giữ sau khi có dòng gốc; kiểm này bắt dòng gốc chèn tay sai.
+test("R-STF-GOC-1: bảng gốc rỗng ⇒ 0; gốc hiện tại bị gỡ quyền (trigger bị gỡ tay) ⇒ 1; có lại quyền ⇒ 0", () => {
+  const c = one("R-STF-GOC-1");
+  assert.equal(c.level, "fail");
+  const db = build();
+  assert.equal(violations(db, c), 0, "chưa có dòng gốc");
+  // Trigger goc_chi_goc_chuyen không cho gieo gốc thiếu quyền: cấp quyền, gieo, rồi GỠ trigger giữ quyền (như một lần sửa tay) để dựng dữ liệu lệch.
+  quyenThem(db, "s-an", "SUPER_ADMIN");
+  db.prepare("INSERT INTO stf_tai_khoan_goc (id, staff_id, valid_from_at, created_at, updated_at) VALUES ('g1', 's-an', ?, ?, ?)").run(T2, T2, T2);
+  assert.equal(violations(db, c), 0, "gốc đúng luật");
+  db.exec("DROP TRIGGER goc_giu_toan_quyen");
+  db.prepare("UPDATE stf_permission SET valid_to_at = ? WHERE id = 'p-s-an-SUPER_ADMIN'").run(T2);
+  assert.equal(violations(db, c), 1, "gốc hiện tại không còn giữ Quản trị hệ thống");
+  db.prepare("UPDATE stf_permission SET valid_to_at = NULL WHERE id = 'p-s-an-SUPER_ADMIN'").run();
+  assert.equal(violations(db, c), 0, "có lại quyền");
+});
+
 test("R-STF-XOA-1: danh sách gốc trong SQL khớp ĐÚNG GOC_CUA_QUYEN_XOA của roles.ts (một nguồn — thêm gốc mà quên kiểm này → đỏ)", () => {
   const m = one("R-STF-XOA-1").sql.match(/permission_code IN \(([^)]*)\)/);
   assert.ok(m, "kiểm phải liệt kê gốc bằng permission_code IN (…)");

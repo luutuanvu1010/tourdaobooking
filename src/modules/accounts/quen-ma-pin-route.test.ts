@@ -85,6 +85,9 @@ test("ví dụ 1: gửi mã → câu chung → thư tới email đăng nhập �
   assert.deepEqual(d.json, { ok: true });
   assert.equal(d.headers.get("set-cookie"), null, "không cookie nào — không phiên, không cookie chờ");
   assert.equal(soPhien(w), truoc, "không dòng phiên nào được tạo");
+  // ADR-0263 Đ2.5: KHÔNG gửi thư «PIN vừa đổi» (thư mã vừa tới chính hộp thư đó).
+  await w.choNen();
+  assert.equal(thu.length, 1, "chỉ thư mã, không thư báo");
   assert.equal((await dangNhap(w, EMAIL_CHUAN, PIN)).status, 401, "PIN cũ hết dùng");
   const e = await dangNhap(w, EMAIL_CHUAN, PIN_MOI);
   assert.equal(e.status, 200, e.text);

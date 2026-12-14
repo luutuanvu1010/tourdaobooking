@@ -41,8 +41,11 @@ export const BUOC_KHUNG_CI = 20;
 export const SO_MANH_KHUNG = 5;
 // Đo 25/11 trên Mac, mảnh 5 màn (395 ô): 4 thẻ 85 giây, 8 thẻ 46 giây — phần lớn là chờ trang tải, nên thêm thẻ gần như nhân tốc độ.
 export const THE_KHUNG = 8;
-/** Trần giờ của một mảnh đo (phút): treo thì đỏ sớm, không chờ GitHub huỷ. */
-export const HAN_PHUT_KHUNG = 8;
+/** Trần giờ của một mảnh đo (phút): treo thì đỏ sớm, không chờ GitHub huỷ.
+ *  14/12/2026 (lượt 49270769581, lượt đầu sau khi kho chuyển riêng tư tối 12/12): cả năm mảnh bị cắt ở đúng 8 phút, chưa ghi kết quả; cùng lượt, «npm test phần 1» 7,5 phút so với
+ *  4,4 phút ở lượt xanh 48789075303 (11/12) — máy GitHub chậm ~1,7 lần. Trước đó mảnh đã chạy 5,5–6,7 phút, sát trần. Cùng mã, ở máy: mảnh 1, 2, 4 đạt trong 232–259 giây.
+ *  ⇒ 14 phút (≈ 6,7 × 1,7 + dư). Không đổi phép đo, chỉ đổi lúc coi là treo. `timeout-minutes` của việc đo ở kiem.yml đi cùng (12 → 20: mảnh 1 còn gánh phần riêng). */
+export const HAN_PHUT_KHUNG = 14;
 // Thử đầu-cuối: SO_PHAN_E2E phần chạy trên SO_MAY_E2E máy, mỗi máy chạy CÙNG LÚC các phần của mình (phanCuaMay) — mỗi phần vẫn một D1 tạm + một wrangler dev
 // + audit cuối phần (ADR-0179 Đ1.2), chỉ khác là hai phần chung một máy 4 lõi.
 export const SO_MAY_E2E = 9;

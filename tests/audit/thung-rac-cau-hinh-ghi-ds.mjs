@@ -509,6 +509,8 @@ export const KHONG_CHAM_CAU_HINH = {
   "PUT /api/account/thanh-duoi": TAI_KHOAN,
   "PUT /api/sessions/policy": TAI_KHOAN,
   "PUT /api/staff/:id/permissions": TAI_KHOAN,
+  "POST /api/staff/:id/quan-tri-he-thong": TAI_KHOAN,
+  "POST /api/staff/tai-khoan-goc": TAI_KHOAN,
   "PUT /api/staff/quyen-xoa-theo-vai": TAI_KHOAN,
   "POST /api/cai-dat/an-thong-tin-khach": TAO_MOI,
   "POST /api/cai-dat/bat-buoc-gio-don": TAO_MOI,

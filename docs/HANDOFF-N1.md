@@ -2,7 +2,27 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.99 ĐÃ LÊN PRODUCTION (ô tìm và bộ lọc cho chín màn danh sách; Nhật ký lọc theo khoảng ngày và người thao tác; tri thức «Cách Nền tảng vận hành» của trợ lý Mai khớp bản hiện hành — không migration)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.104 ĐÃ LÊN PRODUCTION (ADR-0270: tài khoản gốc không ai gỡ được quyền, lệnh và khối cấp / gỡ quyền Quản trị hệ thống, nút «Chuyển tài khoản gốc»; cùng lần này lên luôn 3.102 — ADR-0267 bản một, nút «Xoá» cho chuyến xe, điểm đến, khu vực, nhóm và đặc điểm dịch vụ — và 3.103 — rà soát luồng đối tác; hai migration 0237, 0238)
+
+Chủ tự chạy `day-len` (chọn `c`, chờ GitHub xanh) rồi `npm run trien-khai` ngày 14/12. Đặc tả: `docs/superpowers/specs/2026-12-14-cap-quyen-quan-tri-he-thong-va-tai-khoan-goc.md`; quyết định: ADR-0270 (chủ gõ «Duyệt ADR-0270» sau khi triển khai). Khối dưới chép nguyên khối «DÁN VÀO» từ ô Terminal của chủ. Các bản 3.100, 3.101 và 3.103 do phiên khác nhập; mục này không ghi thay các phiên đó.
+
+- Ngày giờ: 2026-12-14 19:24 (giờ Việt Nam)
+- Commit: 3b3262dc9 Lượt kiểm GitHub: trần giờ một mảnh đo khung 8 → 14 phút, việc đo 12 → 20 phút
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-14T12:14:14Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking/actions/runs/49281314496
+- Đổi quy trình kiểm — lý do của chủ: may kiem GitHub cham khoang 1,7 lan sau khi kho chuyen rieng tu, phep do khung bi cat o 8 phut; noi len 14 phut, khong doi phep do (tệp điều khiển việc kiểm đổi: .github/workflows/kiem.yml; tệp điều khiển việc kiểm đổi: scripts/kiem-phan.mjs)
+- Migration đã áp: 0237_thung_rac_ban_mot.sql, 0238_tai_khoan_goc.sql
+- Điểm khôi phục Time Travel trước khi áp: 0000437f-00000000-00005141-8253542e409d462df5e4d6f18e5ded52
+- Worker Version ID: 92f6a600-f6ee-4b16-bff7-c700fd83404f
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.104
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 0 phút 18 giây (chuẩn bị ở máy 0 phút 04 giây; chờ GitHub kiểm 0 phút 09 giây; so sánh và tóm tắt 0 phút 05 giây); trien-khai 0 phút 55 giây (cổng chỉ-đọc 0 phút 13 giây; build và đọc kết quả kiểm 0 phút 03 giây; migration 0 phút 04 giây; deploy 0 phút 29 giây; kiểm sau deploy 0 phút 06 giây); TỔNG 1 phút 13 giây
+
+**Còn treo sau lần này (ADR-0270):** (1) CHƯA có người xác nhận bảng tài khoản gốc trên bản chạy thật có dòng gieo — chủ mở Quản lý tài khoản › khối «Quản trị hệ thống» xem dòng của mình có nhãn «Tài khoản gốc»; bảng rỗng thì không ai được giữ và phải gieo bằng một migration mới (ADR-0270, mục Hệ quả). (2) Chủ chưa bấm thử «Cấp quyền», «Gỡ quyền», «Chuyển tài khoản gốc» trên bản chạy thật. (3) Bộ kiểm đủ ở máy (`kiem-truoc-nhap`) không chạy trên bản cuối theo lời chủ «chỉ kiểm tối đa 5 phút»; GitHub kiểm đủ bộ xanh trước khi nhập.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.99 ĐÃ LÊN PRODUCTION (ô tìm và bộ lọc cho chín màn danh sách; Nhật ký lọc theo khoảng ngày và người thao tác; tri thức «Cách Nền tảng vận hành» của trợ lý Mai khớp bản hiện hành — không migration)
 
 Chủ tự chạy `day-len` (chọn `c`, chờ GitHub xanh) rồi `npm run trien-khai` ngày 11/12. Đặc tả: `docs/superpowers/specs/2026-12-11-bo-loc-cac-man-danh-sach.md`. Khối dưới chép nguyên khối «DÁN VÀO» từ ô Terminal của chủ. Các bản 3.97, 3.98 và 3.100 do phiên khác nhập; mục này không ghi thay.
 
