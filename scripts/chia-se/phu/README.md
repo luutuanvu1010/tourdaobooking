@@ -75,7 +75,7 @@ Kho này không có máy kiểm tự động trên GitHub, nên ba lệnh trên 
 2. Viết bài kiểm trước, sửa mã sau; tự chạy ba lệnh kiểm ở trên.
 3. Mở yêu cầu nhập (pull request) vào `main` của kho này và điền mẫu có sẵn.
 4. Báo chủ dự án. Chủ dự án đưa việc về bản chính, chạy bộ kiểm đủ ở đó, rồi báo kết quả ngay trong yêu cầu nhập.
-5. Việc đã nhận về lại `main` ở lần làm mới kế tiếp; khi đó yêu cầu nhập được đóng. Không ai bấm nút gộp ở kho này.
+5. Việc đã nhận về lại `main` ở lần làm mới kế tiếp; khi đó bạn đóng yêu cầu nhập của mình. Không ai bấm nút gộp ở kho này.
 
 Luật viết mã, cách đặt tên nhánh và lời ghi lần lưu: xem [CONTRIBUTING.md](CONTRIBUTING.md).
 

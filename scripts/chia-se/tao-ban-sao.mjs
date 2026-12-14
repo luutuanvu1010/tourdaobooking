@@ -43,7 +43,11 @@ import {
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DAU = "refs/chia-se/ban-sao";
 const KHO_BAN_SAO = "https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking-ban-sao.git";
-const NHANH_GOC = "tu-ban-chinh"; // nhánh trong bản sao chỉ nhận các lần làm mới từ bản chính; người dùng bản sao làm việc ở `main` và nhánh riêng.
+// Hai nhánh dài hạn của bản sao. Từ tối 14/12/2026 bản sao là bản chép MỘT CHIỀU từ bản chính: cả hai nhánh chỉ nhận các lần làm mới, luôn cùng một
+// lần lưu; người dùng bản sao làm ở nhánh riêng và gửi yêu cầu nhập, không ai gộp ở bản sao (việc được nhận đi vào bản chính rồi về lại ở lần làm mới).
+// Nhờ vậy mỗi thay đổi vào `main` của bản sao đúng một lần, và lệnh gửi dưới đây luôn tiến thẳng được.
+const NHANH_GOC = "tu-ban-chinh"; // bản đối chiếu
+const NHANH_CHINH = "main"; // nhánh mặc định: nơi tách nhánh việc và nhắm yêu cầu nhập
 // Lần lưu của bản sao mang một danh tính trung tính, không mang tên và email của người chạy lệnh.
 const DANH_TINH = { GIT_AUTHOR_NAME: "Bản chính Tour Đảo Booking", GIT_AUTHOR_EMAIL: "ban-chinh@tourdao.invalid", GIT_COMMITTER_NAME: "Bản chính Tour Đảo Booking", GIT_COMMITTER_EMAIL: "ban-chinh@tourdao.invalid" };
 
@@ -195,9 +199,7 @@ if (chayThu) {
   process.exit(0);
 }
 console.log(`\nLệnh để CHỦ DỰ ÁN tự chạy (đứng trong thư mục của kho):`);
-if (!truoc) {
-  console.log(`  gh repo create Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking-ban-sao --private`);
-  console.log(`  git push ${KHO_BAN_SAO} ${lanLuu}:refs/heads/main ${lanLuu}:refs/heads/${NHANH_GOC}`);
-} else {
-  console.log(`  git push ${KHO_BAN_SAO} ${lanLuu}:refs/heads/${NHANH_GOC}`);
-}
+if (!truoc) console.log(`  gh repo create Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking-ban-sao --private`);
+console.log(`  git push ${KHO_BAN_SAO} ${lanLuu}:refs/heads/${NHANH_GOC} ${lanLuu}:refs/heads/${NHANH_CHINH}`);
+console.log(`Lệnh gửi CÙNG một lần lưu vào cả hai nhánh. Nếu GitHub từ chối một nhánh («rejected», không tiến thẳng được) thì đã có người ghi vào nhánh đó`);
+console.log(`của bản sao: KHÔNG thêm --force; xem lần lưu lạ là gì (ai ghi, ghi gì) rồi chủ dự án mới quyết cách đưa nhánh về đúng bản làm mới.`);

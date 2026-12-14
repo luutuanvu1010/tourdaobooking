@@ -4,7 +4,7 @@ Trang này dẫn người mới từ lúc nhận lời mời vào kho tới lúc
 
 ## 1. Bạn nhận được gì
 
-Kho này chứa **mã sản phẩm** của Nền tảng: máy chủ, giao diện, cấu trúc cơ sở dữ liệu và phần lớn bài kiểm. Nó là bản chiếu của bản chính do chủ dự án giữ: nhánh `main` chỉ đổi khi chủ dự án làm mới từ bản chính. Xem kho đang theo phiên bản nào:
+Kho này chứa **mã sản phẩm** của Nền tảng: máy chủ, giao diện, cấu trúc cơ sở dữ liệu và phần lớn bài kiểm. Kho là bản chép một chiều từ bản chính do chủ dự án giữ: nhánh `main` chỉ đổi khi chủ dự án làm mới từ bản chính. Xem kho đang theo phiên bản nào:
 
 ```bash
 node scripts/in-phien-ban.mjs version
@@ -98,7 +98,7 @@ Tên các kịch bản đầu-cuối nằm ở `tests/e2e/danh-sach.mjs`. Chạy
 5. Đẩy nhánh lên GitHub (`git push -u origin <tên nhánh>`), mở yêu cầu nhập (pull request) vào `main` và điền mẫu có sẵn.
 6. Báo chủ dự án.
 
-Sau đó là phần của chủ dự án: đưa việc về bản chính và chạy bộ kiểm đủ ở đó. Kết quả được báo ngay trong yêu cầu nhập: cần sửa gì, hoặc đã nhận. Việc đã nhận lên bản chạy thật ở lần phát hành kế tiếp, và về lại `main` của kho này ở lần làm mới kế tiếp; khi đó yêu cầu nhập được đóng.
+Sau đó là phần của chủ dự án: đưa việc về bản chính và chạy bộ kiểm đủ ở đó. Kết quả được báo ngay trong yêu cầu nhập: cần sửa gì, hoặc đã nhận. Việc đã nhận lên bản chạy thật ở lần phát hành kế tiếp, và về lại `main` của kho này ở lần làm mới kế tiếp. Khi thấy việc của mình đã có trong `main`, bạn đóng yêu cầu nhập.
 
 **Không ai bấm nút gộp ở kho này**, kể cả với việc của mình. Yêu cầu nhập ở đây là nơi đề xuất và trao đổi; `main` chỉ đổi khi chủ dự án làm mới từ bản chính.
 

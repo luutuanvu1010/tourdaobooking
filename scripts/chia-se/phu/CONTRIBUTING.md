@@ -53,6 +53,6 @@ Một phần các điều dưới đây có bài kiểm canh ngay trong kho này
 
 Chủ dự án xem yêu cầu nhập, đưa phần thay đổi về bản chính và chạy bộ kiểm đủ ở đó. Kết quả được báo ngay trong yêu cầu nhập: cần sửa gì, hoặc đã nhận. Chủ dự án có thể chỉnh phần thay đổi khi đưa về.
 
-Việc đã nhận được phát hành từ bản chính, và về lại `main` của kho này ở lần làm mới kế tiếp; khi đó yêu cầu nhập được đóng. Bản về lại `main` là bản chuẩn, kể cả khi nó khác bản bạn gửi. Chỉ bản chính mới được phát hành lên bản chạy thật.
+Việc đã nhận được phát hành từ bản chính, và về lại `main` của kho này ở lần làm mới kế tiếp; khi đó người viết đóng yêu cầu nhập của mình. Bản về lại `main` là bản chuẩn, kể cả khi nó khác bản bạn gửi. Chỉ bản chính mới được phát hành lên bản chạy thật.
 
 Khi lấy `main` về nhánh của bạn mà vướng: chỗ không thuộc việc của bạn thì giữ phần của `main`; chỗ thuộc việc của bạn mà không chắc thì dừng lại và hỏi chủ dự án.
