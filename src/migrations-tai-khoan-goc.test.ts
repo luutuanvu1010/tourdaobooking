@@ -108,6 +108,11 @@ test("chuyển gốc: chỉ chính tài khoản gốc, chỉ sang Quản trị h
   await assert.rejects(chuyenTaiKhoanGocStatement(D, daXoa, goc, SAU).run(), /da_xoa:|goc: /, "người nhận ở dữ liệu đã xoá");
   // Mốc không lớn hơn mốc hiện tại.
   await assert.rejects(chuyenTaiKhoanGocStatement(D, khac, goc, T).run(), /goc: |UNIQUE constraint failed/, "mốc trùng mốc hiện tại");
+  await assert.rejects(chuyenTaiKhoanGocStatement(D, khac, goc, "2026-12-14T02:00:00.000Z").run(), /goc: doi_sai/, "mốc NHỎ hơn mốc hiện tại (đồng hồ lệch): không chèn dòng «đã cũ»");
+  await assert.rejects(chuyenTaiKhoanGocStatement(D, khac, goc, "zzzz").run(), /CHECK constraint failed/, "mốc rác");
+  // Đổi mã quyền / chủ của dòng quyền đang mở của gốc (không đóng dòng): cũng là gỡ quyền.
+  assert.throws(() => run(db, "UPDATE stf_permission SET permission_type_code = 'SALES' WHERE staff_id = ? AND permission_type_code = 'SUPER_ADMIN' AND valid_to_at IS NULL", goc), GOC);
+  assert.throws(() => run(db, "UPDATE stf_permission SET staff_id = ? WHERE staff_id = ? AND permission_type_code = 'SUPER_ADMIN' AND valid_to_at IS NULL", quanTri, goc), GOC);
   // Dòng không sửa, không xoá được.
   assert.throws(() => run(db, "UPDATE stf_tai_khoan_goc SET staff_id = ?", khac), GOC);
   assert.throws(() => run(db, "DELETE FROM stf_tai_khoan_goc"), GOC);

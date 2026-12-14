@@ -5,13 +5,14 @@
 --
 -- Khuôn bảng chính sách của Nền tảng (như stf_role_grant_policy, 0197): mỗi lần chuyển gốc là MỘT DÒNG MỚI có mốc hiệu lực `valid_from_at`; dòng cũ không sửa, không xoá —
 -- lịch sử «ai từng là gốc, từ lúc nào, ai chuyển» nằm ngay trong bảng. Tài khoản gốc HIỆN TẠI = dòng có mốc lớn nhất (view). `created_by` = người chuyển (gốc liền trước);
--- NULL = dòng gieo của migration này.
+-- NULL = dòng gieo của migration này. Mốc phải đúng dạng ISO có mili giây (CHECK bằng strftime — không dùng GLOB: D1 giới hạn mẫu LIKE / GLOB 50 byte) để so chuỗi đúng thứ tự thời gian; mốc rác sẽ khoá mọi lần chuyển sau.
+-- Giới hạn đã biết (SQL chạy tay, Nền tảng không có câu nào như vậy): `INSERT OR REPLACE` không bắn trigger cấm xoá (recursive_triggers tắt); gỡ trigger thì hết lưới.
 --
 -- «Gốc» ghi theo MÃ TÀI KHOẢN, không theo số điện thoại: đổi số đăng nhập thì tài khoản vẫn được giữ. Dòng gieo tìm tài khoản đang dùng số của chủ dự án (cùng số migration
 -- 0016 đã gieo); chỉ gieo khi tài khoản đó đang hoạt động, đang giữ SUPER_ADMIN và không ở dữ liệu đã xoá. Máy thử không có số này ⇒ bảng rỗng ⇒ không trigger nào chặn ai.
 --
 -- Luật ở lớp CSDL (máy chủ kiểm trước bằng hàm thuần để trả câu rõ; trigger là lưới cuối, chặn mọi đường ghi của Nền tảng nào quên kiểm):
---   goc_giu_toan_quyen      đóng dòng SUPER_ADMIN đang mở của tài khoản gốc hiện tại (UPDATE valid_to_at)   → 'goc: khong_go_quyen'
+--   goc_giu_toan_quyen      đóng dòng SUPER_ADMIN đang mở của tài khoản gốc hiện tại, hoặc đổi mã quyền / chủ của dòng đó → 'goc: khong_go_quyen'
 --   goc_khong_xoa_quyen     xoá cứng dòng SUPER_ADMIN đang mở của tài khoản gốc hiện tại                     → 'goc: khong_go_quyen'
 --   goc_khong_ngung         staff.active 1 → khác 1 của tài khoản gốc hiện tại                               → 'goc: khong_ngung'
 --   goc_khong_vao_thung_rac chèn dòng dấu «đã xoá» cho tài khoản gốc hiện tại                                → 'goc: khong_xoa'
@@ -24,7 +25,7 @@
 CREATE TABLE stf_tai_khoan_goc (
   id            TEXT PRIMARY KEY,
   staff_id      TEXT NOT NULL REFERENCES staff(id),
-  valid_from_at TEXT NOT NULL,
+  valid_from_at TEXT NOT NULL CHECK (strftime('%Y-%m-%dT%H:%M:%fZ', valid_from_at) IS valid_from_at),
   created_at    TEXT NOT NULL,
   created_by    TEXT,
   updated_at    TEXT NOT NULL,
@@ -44,8 +45,9 @@ WHERE s.phone = '0989929373' AND s.active = 1
   AND EXISTS (SELECT 1 FROM stf_permission p WHERE p.staff_id = s.id AND p.permission_type_code = 'SUPER_ADMIN' AND p.valid_to_at IS NULL)
   AND s.id NOT IN (SELECT x.staff_id FROM v_stf_staff_trash x);
 
-CREATE TRIGGER goc_giu_toan_quyen BEFORE UPDATE OF valid_to_at ON stf_permission
-WHEN OLD.permission_type_code = 'SUPER_ADMIN' AND OLD.valid_to_at IS NULL AND NEW.valid_to_at IS NOT NULL
+CREATE TRIGGER goc_giu_toan_quyen BEFORE UPDATE ON stf_permission
+WHEN OLD.permission_type_code = 'SUPER_ADMIN' AND OLD.valid_to_at IS NULL
+  AND (NEW.valid_to_at IS NOT NULL OR NEW.permission_type_code IS NOT 'SUPER_ADMIN' OR NEW.staff_id IS NOT OLD.staff_id)
   AND EXISTS (SELECT 1 FROM v_stf_tai_khoan_goc g WHERE g.staff_id = OLD.staff_id)
 BEGIN SELECT RAISE(ABORT, 'goc: khong_go_quyen'); END;
 

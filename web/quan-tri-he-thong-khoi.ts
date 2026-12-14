@@ -100,9 +100,9 @@ export function dungKhoiQuanTriHeThong(o: {
       chot, opener,
       lam: async () => {
         if (!(await doi(s, false))) {
-          // Quyền đến từ vai trò (vai trò IT): bỏ vai trò là việc của màn Sửa tài khoản.
+          // Quyền đến từ vai trò (vai trò IT) hoặc quyền kiểu cũ lệch: đổi là việc của màn Sửa tài khoản.
           queueMicrotask(() => o.moSua(s, opener));
-          return "Người này có quyền nhờ vai trò IT. Hãy đổi vai trò ở màn sửa tài khoản.";
+          return "Quyền này của người đó đến từ vai trò, không gỡ được ở đây. Hãy đổi ở màn sửa tài khoản.";
         }
         return `Đã gỡ quyền Quản trị hệ thống của ${s.fullName}.`;
       },

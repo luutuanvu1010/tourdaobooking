@@ -76,7 +76,7 @@ const TAI_KHOAN_GOC = () => error(409, "tai_khoan_goc", CAU_TAI_KHOAN_GOC);
 const CHI_GOC_DOI = () => error(403, "forbidden", "Chỉ tài khoản gốc mới chuyển được tài khoản gốc cho người khác.");
 // ADR-0270 Đ2: lệnh «cấp / gỡ quyền Quản trị hệ thống».
 const CAP_KHONG_HOP_LE = () => error(409, "account_rule", "Chỉ cấp quyền Quản trị hệ thống cho tài khoản nội bộ đang hoạt động.");
-const QUYEN_NHO_VAI_TRO = () => error(409, "quyen_nho_vai_tro", "Người này có quyền nhờ vai trò IT. Hãy đổi vai trò ở màn sửa tài khoản.");
+const QUYEN_NHO_VAI_TRO = () => error(409, "quyen_nho_vai_tro", "Quyền này của người đó đến từ vai trò hoặc quyền kiểu cũ, không gỡ được ở đây. Hãy đổi ở màn sửa tài khoản.");
 const GOC_MOI_SAI = () => error(409, "tai_khoan_goc", "Chỉ chuyển tài khoản gốc cho một Quản trị hệ thống khác đang hoạt động. Tải lại rồi thử lại.");
 /**
  * Câu bảo vệ trong lô ghi báo thua (`changes() = 0`): chọn đúng câu 409. Chỉ mất Toàn quyền (không mất Quản trị) ⇒ câu Toàn quyền; mất cả hai ⇒ đếm lại Toàn quyền khác (0 ⇒ câu Toàn quyền,

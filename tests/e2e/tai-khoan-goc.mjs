@@ -67,6 +67,11 @@ try {
   assert.equal(await soNk(), truoc, "cấp lần hai không ghi nhật ký");
   dung(await call(G.cookie, "POST", LENH(N.id), { giu: false }), 200, "gỡ của N (đang ngưng) được");
   dung(await call(G.cookie, "POST", LENH(N.id), { giu: true }), 409, "không cấp cho tài khoản đang ngưng");
+  // Tài khoản bên ngoài (Đối tác): không bao giờ được cấp — 409, quyền giữ nguyên.
+  const DT = await gieoTaiKhoanLai(`Đối Tác Thử ${tag}`, ["PARTNER"]);
+  dung(await call(G.cookie, "POST", LENH(DT.id), { giu: true }), 409, "không cấp cho tài khoản Đối tác");
+  assert.deepEqual(await quyen(DT.id), ["PARTNER"]);
+  dung(await call(SUPER, "PATCH", `/api/staff/${DT.id}`, { active: false }), 200, "ngưng tài khoản Đối tác thử");
   const Kc = await session({ phone: K.phone, pin: K.pin });
   laGoc409(await call(Kc, "POST", LENH(G.id), { giu: false }), "K gỡ quyền của gốc bằng lệnh");
   dung(await call(Kc, "POST", LENH(K.id), { giu: false }), 409, "K tự gỡ quyền của mình (luật cũ: không tự đổi quyền)");
@@ -132,7 +137,7 @@ try {
   if (coDong) {
     await sql("DROP TRIGGER goc_khong_xoa_dong");
     await sql(`DELETE FROM stf_tai_khoan_goc WHERE id = 'goc-e2e-${tag}' OR created_by IN ('${G.id}', '${K.id}')`);
-    await sql("CREATE TRIGGER goc_khong_xoa_dong BEFORE DELETE ON stf_tai_khoan_goc BEGIN SELECT RAISE(ABORT, 'goc: khong_xoa_dong'); END");
+    await sql("CREATE TRIGGER goc_khong_xoa_dong BEFORE DELETE ON stf_tai_khoan_goc\nBEGIN SELECT RAISE(ABORT, 'goc: khong_xoa_dong'); END"); // đúng từng chữ của migration 0238
   }
   for (const t of [G, K]) await call(SUPER, "PATCH", `/api/staff/${t.id}`, { active: false });
 }
