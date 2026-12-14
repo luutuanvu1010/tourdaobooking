@@ -185,6 +185,8 @@ Kiểm thêm ngày 12/12 trước khi đưa các bước cho chủ (lệnh chỉ
 
 *Chưa làm, chưa thử.* Chưa có gì được gửi lên GitHub ngoài dòng mô tả và chủ đề. Chưa ai chạy một bước nào của `docs/TRIEN-KHAI-THU.md` trên tài khoản Cloudflare thật; AI không chạy lệnh triển khai, kể cả chạy khô. Chưa quan sát: lệnh triển khai hỏng khi mã tài khoản không khớp; lệnh tạo báo «đã tồn tại» ở tài khoản thật. Việc chỉ chủ dự án làm: (1) chạy lệnh gửi bản sao mới; (2) lập tài khoản Cloudflare thử, đăng ký R2, mời hai người; (3) nếu muốn tự triển khai: cài ứng dụng GitHub của Cloudflare, chỉ chọn kho bản sao.
 
+**Bản sao mới đã lên GitHub ngày 14/12/2026** (chủ dự án tự chạy lệnh gửi; AI kiểm bằng lệnh đọc). Hai nhánh `main` và `tu-ban-chinh` của kho bản sao cùng trỏ `5e6cfc6a9624` (nối sau `dfabd80b0bd5`, danh tính trung tính); cây tệp trên GitHub trùng cây đã kiểm ở máy (`6f6b6443f344`), 2.458 tệp, không lệch tên nào; kho vẫn riêng tư, máy kiểm vẫn tắt, người không đăng nhập nhận 404. Bảng «tiêu chuẩn cộng đồng» của GitHub lên 85% (trước đó 14%); hai mục còn thiếu là quy tắc ứng xử và mẫu vấn đề, không làm có chủ ý. Lúc ghi: một người đã có quyền ghi, một lời mời còn chờ. Việc 1 (trình bày) xong. Việc 2 (nơi chạy thử) chưa thi hành: chờ chủ lập tài khoản Cloudflare thử.
+
 ## Nguồn số liệu
 
 - Chế độ kho, cài đặt tổ chức, luật bảo vệ, lượt xem: `gh repo view`, `gh api` ngày 12/12/2026.
