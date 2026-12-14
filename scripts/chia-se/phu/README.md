@@ -59,7 +59,7 @@ Tạo tài khoản đầu tiên trên máy theo chú thích ở đầu tệp `sc
 
 ```bash
 npm run typecheck   # phải 0 lỗi
-npm test            # toàn bộ bài kiểm, mất vài phút
+npm test            # toàn bộ bài kiểm, khoảng mười phút
 npm run test:e2e    # bộ thử đầu-cuối; cần mạng
 ```
 

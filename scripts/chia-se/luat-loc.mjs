@@ -312,6 +312,11 @@ export const TEP_PHU = {
  * chép từ tài liệu của bản chính.
  */
 export const DICH_PHU_RIENG = new Set(["README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", ".github/pull_request_template.md", "docs/TRIEN-KHAI-THU.md"]);
+/**
+ * Tệp của bản chính mà bản sao nhận nội dung KHÁC (tệp phủ ghi đè một tệp được đi). Ghi từng tên: không có danh sách này thì một tệp phủ có thể ghi
+ * đè bất kỳ tệp mã nào của sản phẩm mà máy canh vẫn xanh (người kiểm độc lập 14/12).
+ */
+export const DICH_PHU_THAY = new Set(["scripts/chay-test.mjs"]);
 
 /** package.json của bản sao: giữ nguyên mọi thứ, chỉ bớt các lệnh không thuộc LENH_GIU. */
 export function packageBanSao(vanBan) {
@@ -372,6 +377,11 @@ export function wranglerConTroThat(vanBanBanSao) {
   try { o = docJsonc(vanBanBanSao); } catch { return ["tệp không còn đọc được như JSON sau khi đổi"]; }
   const kq = [];
   if (!o || typeof o !== "object" || o.account_id !== MA_TAI_KHOAN_GIU_CHO) kq.push(".account_id: cấp gốc thiếu dòng mã tài khoản giữ chỗ");
+  // Soát cả chữ thô, kể cả dòng ghi chú và mọi biến: không dãy nào có dạng một mã thật (32 ký tự hex, có hay không có gạch nối) ngoài mã rỗng.
+  // Bắt mã tài khoản nằm trong ghi chú hay trong một biến tên khác (người kiểm độc lập 14/12), thứ mà phép duyệt theo khoá ở dưới không thấy.
+  for (const m of vanBanBanSao.matchAll(/[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}/g)) {
+    if (m[0] !== MA_CSDL_RONG) kq.push(`dãy «${m[0].slice(0, 6)}…» có dạng một mã tài khoản hoặc mã cơ sở dữ liệu thật`);
+  }
   (function di(x, duong) {
     if (Array.isArray(x)) x.forEach((y, i) => di(y, `${duong}[${i}]`));
     else if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) {

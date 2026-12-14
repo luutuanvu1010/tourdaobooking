@@ -35,6 +35,8 @@ npx wrangler d1 create tourdao-sales-db
 
 Nếu wrangler hỏi có tự thêm vào tệp cấu hình không, trả lời **n**. Chép mã `database_id` nó in ra, rồi thay dãy số 0 ở dòng `database_id` trong `wrangler.jsonc` bằng mã đó.
 
+> **Nếu lệnh báo tên này đã tồn tại thì DỪNG.** Tài khoản thử không bao giờ có sẵn cơ sở dữ liệu tên `tourdao-sales-db`. Thấy báo như vậy nghĩa là bạn đang đứng ở nhầm tài khoản: kiểm lại bước 1, đừng làm tiếp.
+
 Mã tài khoản và mã cơ sở dữ liệu không phải bí mật. Đưa hai chỗ sửa này vào `main` bằng một yêu cầu nhập, để cả nhóm và bước tự triển khai dùng chung.
 
 ## Bước 3. Tạo sáu kho tệp
@@ -49,6 +51,8 @@ npx wrangler r2 bucket create tourdao-sales-bien-lai
 npx wrangler r2 bucket create tourdao-sales-anh-dich-vu
 npx wrangler r2 bucket create tourdao-sales-anh-ban-giao
 ```
+
+Cũng như ở bước 2: lệnh nào báo kho đã tồn tại thì dừng và kiểm lại tài khoản, vì tài khoản thử không có sẵn kho nào mang các tên này.
 
 ## Bước 4. Áp cấu trúc dữ liệu
 
@@ -101,7 +105,7 @@ Sau đó, trong tài khoản Cloudflare thử: **Workers & Pages** → chọn `t
 | Build command | `npm run build:web` |
 | Deploy command | `npx wrangler deploy` |
 
-Phải điền Build command: khi dựng từ GitHub, Cloudflare không chạy lệnh dựng khai trong `wrangler.jsonc`. Thiếu ô này thì trang lên mà không có mã giao diện.
+Hãy điền ô Build command cho chắc. Tài liệu của Cloudflare ghi rằng bước dựng từ GitHub không dùng lệnh dựng khai trong `wrangler.jsonc`; nếu thực tế lệnh đó vẫn chạy thì điền thêm cũng không hại. Sau lần dựng đầu, mở địa chỉ chạy thử và kiểm trang đăng nhập hiện đủ.
 
 Từ đó mỗi lần có mã mới ở `main`, Cloudflare tự dựng và triển khai. Hai điều cần nhớ:
 

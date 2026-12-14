@@ -15,6 +15,7 @@ import {
   CHOT_PHAI_O_LAI,
   CONG_CU_TAY,
   DICH_PHU_RIENG,
+  DICH_PHU_THAY,
   DUONG_DAN_DA_RA,
   KICH_BAN_DI,
   KIEM_CHUNG_DI,
@@ -220,6 +221,11 @@ test("phép đổi wrangler.jsonc và hàm soát: các cách viết khác của 
     `  "env": { "x": { "routes": [{ "pattern": "b.tourdao.vn" }],\n    "k": 1 } },`,
     `  "d1_databases": [{ "database_id": "khong-phai-ma-hex" }],`,
     `  "env": { "x": { "account_id": "${TK}", "k": 1 } },`,
+    // Mã thật nằm ngoài tầm của phép duyệt theo khoá (người kiểm độc lập 14/12): trong dòng ghi chú, hoặc trong một biến tên khác.
+    `  // tài khoản của bản chạy thật: ${TK}`,
+    `  // "account_id": "${TK}",`,
+    `  "vars": { "CLOUDFLARE_ACCOUNT_ID": "${TK}" },`,
+    `  "kv_namespaces": [{ "binding": "KV", "id": "${TK}" }],`,
   ];
   for (const than of SOT) assert.ok(wranglerConTroThat(wranglerBanSao(mau(than))).length > 0, `hàm soát phải báo: ${than}`);
   // Tệp gốc mà dòng tên Worker không đứng riêng một dòng kèm dấu phẩy thì không chèn được dòng mã tài khoản: hàm soát PHẢI báo thiếu.
@@ -239,8 +245,14 @@ test("tệp phủ tồn tại, nằm trong thư mục của công cụ, và đí
     assert.ok(co.has(nguon), `thiếu tệp phủ ${nguon}`);
     assert.ok(nguon.startsWith("scripts/chia-se/phu/"), `tệp phủ ${nguon} phải nằm trong scripts/chia-se/phu/`);
     assert.ok(!duocChiaSe(nguon), `tệp phủ ${nguon} không được tự đi theo đường dẫn gốc`);
-    assert.ok(DICH_PHU_RIENG.has(den) || duocChiaSe(den), `tệp phủ đặt vào ${den}: nơi này không thuộc phần đi và cũng không có tên trong DICH_PHU_RIENG`);
+    assert.ok(DICH_PHU_RIENG.has(den) || DICH_PHU_THAY.has(den), `tệp phủ đặt vào ${den}: đích này không có tên trong DICH_PHU_RIENG (tệp riêng của bản sao) lẫn DICH_PHU_THAY (tệp của bản chính được thay nội dung)`);
   }
+  // Tệp của bản chính được thay nội dung: ghi từng tên, tên nào cũng đang được dùng và đúng là một tệp được đi (không thì nó thuộc danh sách kia).
+  for (const den of DICH_PHU_THAY as Set<string>) {
+    assert.ok(den in TEP_PHU, `DICH_PHU_THAY có ${den} nhưng không tệp phủ nào đặt vào đó`);
+    assert.ok(co.has(den) && duocChiaSe(den), `${den} không còn là một tệp được đi của bản chính`);
+  }
+  assert.deepEqual([...(DICH_PHU_THAY as Set<string>)], ["scripts/chay-test.mjs"], "thêm một tệp sản phẩm bị thay nội dung trong bản sao là phải sửa bài này (chủ dự án duyệt)");
   // Tệp riêng của bản sao: ghi từng tên, tên nào cũng đang được dùng, và không tên nào trùng một tệp của bản chính được đi (hai loại không lẫn nhau).
   for (const den of DICH_PHU_RIENG as Set<string>) {
     assert.ok(den in TEP_PHU, `DICH_PHU_RIENG có ${den} nhưng không tệp phủ nào đặt vào đó`);
