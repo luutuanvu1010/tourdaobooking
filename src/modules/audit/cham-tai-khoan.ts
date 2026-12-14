@@ -25,6 +25,7 @@ export const CHAM_TAI_KHOAN = {
     staff_synced: "Đồng bộ Sheet do hệ thống làm, không có người làm.",
     session_policy_changed: "Chính sách chung, không nhắm một tài khoản.",
     role_grant_policy_changed: "Chính sách chung theo vai trò, không nhắm một tài khoản (ADR-0240).",
+    root_account_changed: "Chuyển tài khoản gốc không đổi quyền, mã PIN hay cách đăng nhập của tài khoản nào (ADR-0270).",
     session_revoked: "Đăng xuất máy chỉ lấy mất quyền đăng nhập.",
     mfa_enabled: "Chính chủ tự bật lớp hai.",
     mfa_removed: "Chính chủ tự gỡ lớp hai của mình.",

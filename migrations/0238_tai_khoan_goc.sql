@@ -1,6 +1,6 @@
 -- Migration 0238 — ADR-0270: TÀI KHOẢN GỐC của Nền tảng. Không ai gỡ được quyền Quản trị hệ thống (SUPER_ADMIN), ngưng hay xoá tài khoản gốc; chỉ CHÍNH tài khoản gốc
 -- chuyển được vai «gốc» sang một Quản trị hệ thống khác đang hoạt động.
--- CHỈ THÊM: một bảng một dòng `stf_tai_khoan_goc` (module staff), view `v_stf_tai_khoan_goc`, sáu trigger tên `goc_*` (tên staff_% / stf_% dành cho migration siết B5 —
+-- CHỈ THÊM: một bảng một dòng `stf_tai_khoan_goc` (module staff), view `v_stf_tai_khoan_goc`, sáu trigger tên `goc_*` và một trigger `xoa_tk_stf_tai_khoan_goc` theo khuôn 0198 (tên staff_% / stf_% dành cho migration siết B5 —
 -- src/migrations-n1.test.ts). Không sửa dòng nào, không thêm cột vào bảng cũ, không nới hàng rào nào.
 --
 -- «Gốc» ghi theo MÃ TÀI KHOẢN, không theo số điện thoại: đổi số đăng nhập thì tài khoản vẫn được giữ. Dòng gieo tìm tài khoản đang dùng số của chủ dự án (cùng số migration
@@ -53,6 +53,11 @@ BEGIN SELECT RAISE(ABORT, 'goc: khong_ngung'); END;
 CREATE TRIGGER goc_khong_vao_thung_rac BEFORE INSERT ON stf_staff_trash
 WHEN EXISTS (SELECT 1 FROM stf_tai_khoan_goc g WHERE g.staff_id = NEW.staff_id)
 BEGIN SELECT RAISE(ABORT, 'goc: khong_xoa'); END;
+
+-- Khuôn ADR-0164 Đ4 (quét lược đồ ở src/migrations-thung-rac-ho-so.test.ts): cột trỏ tài khoản có trigger chặn chèn khi tài khoản đã ở dữ liệu đã xoá.
+CREATE TRIGGER xoa_tk_stf_tai_khoan_goc BEFORE INSERT ON stf_tai_khoan_goc
+WHEN EXISTS (SELECT 1 FROM v_stf_staff_trash t WHERE t.staff_id = NEW.staff_id)
+BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
 
 CREATE TRIGGER goc_chi_goc_doi BEFORE UPDATE ON stf_tai_khoan_goc
 WHEN NEW.id IS NOT OLD.id

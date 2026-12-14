@@ -642,9 +642,11 @@ export const accountsModule: AppModule = {
       const body = (await readJson(ctx.request)) as Partial<DoiTaiKhoanGocRequest> | null;
       const id = typeof body?.staffId === "string" && UUID_RE.test(body.staffId) ? body.staffId : null;
       if (!id) return error(400, "invalid_input", "Chọn tài khoản sẽ làm tài khoản gốc.");
+      const xoa = await ctx.chanGhiTaiKhoanDaXoa(id); // tài khoản nhận đang ở dữ liệu đã xoá ⇒ 410 (trigger goc_chi_goc_doi là lưới cuối)
+      if (xoa) return xoa;
       const t = await getStaffAccount(db, id);
       if (!t) return NOT_FOUND();
-      if (t.id === admin.id || !t.active || !t.permissions.includes("SUPER_ADMIN") || (await taiKhoanTrongThungRac(db, t.id))) return GOC_MOI_SAI();
+      if (t.id === admin.id || !t.active || !t.permissions.includes("SUPER_ADMIN")) return GOC_MOI_SAI();
       const at = new Date().toISOString();
       let kq: D1Result[];
       try {

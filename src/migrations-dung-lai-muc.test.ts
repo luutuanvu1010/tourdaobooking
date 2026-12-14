@@ -44,13 +44,17 @@ function dungTruoc(): DatabaseSync {
     && !x.endsWith("_so_gpkd_chon_duoc_bat_buoc.sql")
     // Trừ 0237 (ADR-0267 bản một): đặt trigger `xoa_nhom_prc_commission_rule` trên bảng mức — production luôn áp SAU 0097 (cùng lẽ với 0198, 0199); áp trước thì 0097 dựng lại bảng mức
     // làm mất trigger. Năm bảng dấu của nó không liên quan bài này.
-    && !x.endsWith("_thung_rac_ban_mot.sql"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
+    && !x.endsWith("_thung_rac_ban_mot.sql")
+    // Trừ 0238 (ADR-0270, tài khoản gốc): câu gieo và trigger đọc view `v_stf_staff_trash` của 0198 (không áp ở đây). Bảng một dòng của nó không liên quan bài này; kiểm R-STF-GOC-1
+    // đọc bảng đó — đứng thay bằng view rỗng bên dưới (máy thử vốn không có dòng gốc).
+    && !x.endsWith("_tai_khoan_goc.sql"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
   // Kiểm định kỳ (scripts/audit-checks.mjs) nay đọc ba số theo loại của bản chụp (ADR-0133): bảng rỗng, không khoá/trigger — để câu SQL chạy được ở trạng thái trước 0097 (0116 không áp ở đây).
   db.exec("CREATE TABLE ord_service_terms_pax (terms_id TEXT, adult_amount INTEGER, child_amount INTEGER, senior_amount INTEGER)");
   // Kiểm R-STF-XOA-2, R-STF-DAXOA-* đọc view `v_stf_staff_trash` của 0198 (không áp ở đây): view rỗng cùng tên cột — trước 0097 chưa có tài khoản nào ở Thùng rác, tập rỗng là đúng trạng thái
   // thật; mọi kiểm vẫn chạy cả trước lẫn sau. Chỉ đứng thay đúng đối tượng 0198 mà một kiểm đọc: thêm `pty_party_trash` (R-PTY-XOA-1, R-STF-DAXOA-3 đọc cột nguon) và `v_pty_party_trash`
   // (R-PTY-XOA-2, R-PTY-XOA-3) — cũng rỗng, đứng bằng VIEW nên không vào phép đếm «mọi bảng». `stf_staff_trash`: không kiểm nào đọc.
   db.exec("CREATE VIEW v_stf_staff_trash AS SELECT NULL AS staff_id, NULL AS deleted_at WHERE 0");
+  db.exec("CREATE VIEW stf_tai_khoan_goc AS SELECT NULL AS id, NULL AS staff_id WHERE 0"); // R-STF-GOC-1 (0238 không áp ở đây): đứng bằng VIEW nên không vào phép đếm «mọi bảng»
   db.exec("CREATE VIEW pty_party_trash AS SELECT NULL AS party_id, NULL AS nguon, NULL AS restored_at WHERE 0");
   db.exec("CREATE VIEW v_pty_party_trash AS SELECT NULL AS party_id, NULL AS deleted_at WHERE 0");
   // ADR-0238 Phần 3 (Task 5b, việc hoãn d của Task 1): R-CTL-XOA-1, R-PRC-XOA-1, R-BIL-XOA-1, R-CH-XOA-1 đọc bốn view Thùng rác cấu hình của 0199 (không áp ở đây) — view rỗng cùng tên cột: trước
