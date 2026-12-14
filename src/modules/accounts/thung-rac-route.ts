@@ -95,6 +95,8 @@ export async function dungLoXoaTaiKhoan(
     ],
     dichLoi: async (e) => {
       if (laVaDongMoThungRacTaiKhoan(e) || laLoiDaXoa(e)) return DA_XOA(); // hai lệnh Xoá cùng lúc
+      // ADR-0270: tài khoản vừa thành tài khoản gốc giữa lúc đọc và lúc ghi (chuyển gốc chen giữa) ⇒ trigger goc_khong_vao_thung_rac ném; 409 như lần kiểm trước lô, không 500.
+      if (e instanceof Error && /goc: khong_/.test(e.message)) return error(409, "tai_khoan_goc", CAU_TAI_KHOAN_GOC);
       const ma = loaiVuongXoa(e);
       if (ma !== null) return json(thanVuongXoa(vuongSauGac((await nguon.vuong(id)) ?? [], ma)), 409); // đọc lại để nói đúng điều và số
       return null;

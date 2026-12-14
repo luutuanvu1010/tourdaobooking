@@ -1,7 +1,7 @@
 // Bài kiểm phần thuần của khối «Quản trị hệ thống» (ADR-0270): ai được chọn để cấp, và lần cấp / gỡ đi qua cửa nào.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LY_DO_CAP, capDuocCho, cuaCap, cuaGo } from "./cap-quan-tri-he-thong.ts";
+import { LY_DO_CAP, capDuocCho, cuaCap, cuaGo, lyDoKhiCap } from "./cap-quan-tri-he-thong.ts";
 
 const nv = (o: Partial<Parameters<typeof capDuocCho>[0]> = {}) => ({ permissions: ["SALES"] as const, roles: ["SALES_STAFF"] as const, active: true, ...o });
 
@@ -20,9 +20,11 @@ test("cấp: tài khoản đã gán vai trò đi cửa vai trò (thêm dòng C�
   assert.deepEqual(cuaCap(nv(), { roles: ["SALES_STAFF"], adds: [], removes: [], reason: null }), { cua: "vai_tro", body: { roles: ["SALES_STAFF"], adds: ["SUPER_ADMIN"], removes: [], reason: LY_DO_CAP } });
   assert.deepEqual(
     cuaCap(nv(), { roles: ["SALES_STAFF"], adds: ["ACCOUNTING"], removes: ["SUPER_ADMIN"], reason: "Làm thay kế toán" }),
-    { cua: "vai_tro", body: { roles: ["SALES_STAFF"], adds: ["ACCOUNTING", "SUPER_ADMIN"], removes: [], reason: "Làm thay kế toán" } },
-    "giữ dòng cộng và lý do cũ; bỏ dòng «Bớt đi» đang chặn quyền",
+    { cua: "vai_tro", body: { roles: ["SALES_STAFF"], adds: ["ACCOUNTING", "SUPER_ADMIN"], removes: [], reason: `Làm thay kế toán; ${LY_DO_CAP}` } },
+    "giữ dòng cộng, nối lý do cấp vào lý do cũ; bỏ dòng «Bớt đi» đang chặn quyền",
   );
+  assert.equal(lyDoKhiCap("x".repeat(190)), LY_DO_CAP, "nối vượt 200 ký tự ⇒ chỉ ghi lý do cấp");
+  assert.equal(lyDoKhiCap(`Cũ; ${LY_DO_CAP}`), `Cũ; ${LY_DO_CAP}`, "không nối hai lần");
   assert.deepEqual(cuaCap(nv({ roles: [], permissions: ["ADMIN"] }), null), { cua: "quyen_cu", body: { permissions: ["ADMIN", "SUPER_ADMIN"] } });
 });
 

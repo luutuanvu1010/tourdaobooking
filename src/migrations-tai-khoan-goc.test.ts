@@ -97,6 +97,10 @@ test("chuyển gốc: chỉ chính tài khoản gốc, chỉ sang Quản trị h
   await assert.rejects(doiTaiKhoanGocStatement(D, quanTri, goc, SAU).run(), GOC);
   const ngung = await taiKhoan(db, D, ["ADMIN", "SUPER_ADMIN"], 0);
   await assert.rejects(doiTaiKhoanGocStatement(D, ngung, goc, SAU).run(), GOC);
+  // Người nhận đang ở dữ liệu đã xoá (giữ quyền, active = 1 do chèn dòng dấu thẳng): trigger đổi gốc chặn; gỡ dòng dấu (khôi phục) thì cùng câu đó qua — ở cuối bài.
+  const daXoa = await taiKhoan(db, D, ["ADMIN", "SUPER_ADMIN"]);
+  await cauChenThungRacTaiKhoan(D, { staffId: daXoa, at: SAU, by: goc, lyDo: null }).run();
+  await assert.rejects(doiTaiKhoanGocStatement(D, daXoa, goc, SAU).run(), GOC, "người nhận ở dữ liệu đã xoá");
   assert.throws(() => run(db, "DELETE FROM stf_tai_khoan_goc"), GOC);
   assert.throws(() => run(db, "INSERT INTO stf_tai_khoan_goc (id, staff_id, created_at, updated_at) VALUES ('hai', ?, ?, ?)", khac, T, T), /CHECK constraint failed/);
   assert.equal(await docTaiKhoanGoc(D), goc);
@@ -106,4 +110,16 @@ test("chuyển gốc: chỉ chính tài khoản gốc, chỉ sang Quản trị h
   await assert.rejects(closePermissionStatement(D, khac, "SUPER_ADMIN", goc, SAU, false).run(), GOC, "gốc mới được bảo vệ");
   await closePermissionStatement(D, goc, "SUPER_ADMIN", khac, SAU, false).run();
   assert.equal(conToanQuyen(db, goc), false, "gốc cũ nay gỡ được");
+});
+
+test("dòng gốc không chèn được cho tài khoản đang ở dữ liệu đã xoá (khuôn 0198); tài khoản còn sống thì chèn được", async () => {
+  const db = openDb();
+  const D = fakeD1(db);
+  const a = await taiKhoan(db, D, ["ADMIN", "SUPER_ADMIN"]);
+  const b = await taiKhoan(db, D, ["ADMIN", "SUPER_ADMIN"]);
+  await cauChenThungRacTaiKhoan(D, { staffId: a, at: SAU, by: b, lyDo: null }).run();
+  const chen = (id: string) => run(db, "INSERT INTO stf_tai_khoan_goc (id, staff_id, created_at, updated_at) VALUES ('goc', ?, ?, ?)", id, T, T);
+  assert.throws(() => chen(a), /da_xoa:/);
+  chen(b);
+  assert.equal(await docTaiKhoanGoc(D), b);
 });

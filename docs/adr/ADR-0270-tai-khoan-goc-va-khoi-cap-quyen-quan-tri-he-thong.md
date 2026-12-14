@@ -31,6 +31,8 @@ Quản trị hệ thống đã cấp và gỡ được quyền Quản trị hệ
 - Tài khoản gốc mất mã PIN thì vẫn theo đường «Quên mã PIN» chung; ADR này không thêm đường cứu riêng.
 - Nếu tài khoản gốc chuyển nhầm, chỉ tài khoản gốc mới chuyển lại được.
 - Bất biến dữ liệu mới `R-STF-GOC-1`; dòng mới ở `docs/SO-HANG-RAO.md`.
+- **Phải kiểm sau khi áp migration trên bản chạy thật.** Câu gieo im lặng: nếu lúc áp, tài khoản mang số của chủ dự án đang ngưng, không giữ Quản trị hệ thống hoặc đã xoá, bảng gốc sẽ RỖNG, không ai được giữ, và không ai tự phong gốc được qua Nền tảng (lệnh chuyển chỉ nhận người đang là gốc). `R-STF-GOC-1` không báo bảng rỗng. Vì vậy sau khi triển khai, chủ mở Quản lý tài khoản xem dòng của mình có nhãn «Tài khoản gốc»; không có thì phải gieo bằng một migration mới.
+- Trigger chặn mọi đường ghi của Nền tảng. SQL chạy tay trên cơ sở dữ liệu (đổi mã của dòng quyền, `INSERT OR REPLACE`, gỡ trigger) không phải đối tượng của luật này.
 
 ## Không làm
 

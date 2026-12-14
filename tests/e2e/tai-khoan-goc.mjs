@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { ACCOUNTS, call, gieoTaiKhoanLai, session, sql, sqlRows } from "./lib.mjs";
 import { CHECKS, demViPham } from "../../scripts/audit-checks.mjs";
 import { CAU_TAI_KHOAN_GOC } from "../../src/modules/staff/rules.ts";
+import { cuaCap, cuaGo } from "../../src/shared/cap-quan-tri-he-thong.ts";
 
 const SUPER = await session(ACCOUNTS.superAdmin);
 const ADMIN = await session(ACCOUNTS.admin);
@@ -65,11 +66,30 @@ try {
   laGoc409(await call(Kc, "PUT", `/api/staff/${G.id}/permissions`, { permissions: ["ADMIN"] }), "K gỡ quyền của gốc");
   laGoc409(await call(Kc, "PATCH", `/api/staff/${G.id}`, { active: false }), "K ngưng gốc");
   laGoc409(await call(G.cookie, "PUT", `/api/staff/${G.id}/permissions`, { permissions: ["ADMIN"] }), "gốc tự gỡ quyền của mình");
+  // Cửa VAI TRÒ (PUT …/roles): V đã gán vai trò; cấp bằng dòng «Cộng thêm» (đúng thân mà khối giao diện gửi — cuaCap), rồi V thành gốc tạm? Không — thử trên gốc thật:
+  // gán vai trò IT cho G (quyền không đổi), rồi K thử bỏ vai trò IT của G ⇒ 409 tai_khoan_goc TRƯỚC lô (không dựa trigger).
+  dung(await call(Kc, "PUT", `/api/staff/${G.id}/roles`, { roles: ["IT"] }), 200, "K gán vai trò IT cho gốc (quyền giữ nguyên)");
+  laGoc409(await call(Kc, "PUT", `/api/staff/${G.id}/roles`, { roles: ["SALES_STAFF"] }), "K đổi vai trò làm gốc mất quyền");
+  laGoc409(await call(Kc, "PUT", `/api/staff/${G.id}/roles`, { roles: ["IT"], removes: ["SUPER_ADMIN"], reason: "thử bớt quyền của gốc" }), "K bớt tay quyền của gốc");
+  // Cấp và gỡ qua cửa vai trò với đúng thân của khối giao diện (phần thuần cuaCap / cuaGo).
+  const V = await gieoTaiKhoanLai(`Vai Trò Thử ${tag}`, ["SALES"]);
+  dung(await call(G.cookie, "PUT", `/api/staff/${V.id}/roles`, { roles: ["SALES_STAFF"] }), 200, "gán vai trò Bán hàng cho V");
+  const vaiV = (await call(G.cookie, "GET", `/api/staff/${V.id}/roles`)).body;
+  const dongV = { permissions: await quyen(V.id), roles: vaiV.roles, active: true };
+  let c = cuaCap(dongV, vaiV);
+  assert.equal(c.cua, "vai_tro");
+  dung(await call(G.cookie, "PUT", `/api/staff/${V.id}/roles`, c.body), 200, "cấp cho V qua cửa vai trò");
+  assert.ok((await quyen(V.id)).includes("SUPER_ADMIN"), "V giữ Quản trị hệ thống");
+  c = cuaGo({ ...dongV, permissions: await quyen(V.id) }, (await call(G.cookie, "GET", `/api/staff/${V.id}/roles`)).body);
+  assert.equal(c.cua, "vai_tro");
+  dung(await call(G.cookie, "PUT", `/api/staff/${V.id}/roles`, c.body), 200, "gỡ của V qua cửa vai trò");
+  assert.ok(!(await quyen(V.id)).includes("SUPER_ADMIN"), "V hết Quản trị hệ thống");
+  dung(await call(SUPER, "PATCH", `/api/staff/${V.id}`, { active: false }), 200, "ngưng V");
   dung(await call(Kc, "PUT", `/api/staff/${K.id}/permissions`, { permissions: ["ADMIN", "SUPER_ADMIN", "DATA_TRASH"] }), 409, "K tự cấp Quyền xoá cho mình (luật cũ: không tự đổi quyền)");
   dung(await call(G.cookie, "PUT", `/api/staff/${K.id}/permissions`, { permissions: ["ADMIN", "SUPER_ADMIN", "DATA_TRASH"] }), 200, "gốc cấp Quyền xoá cho K");
   const KcXoa = await session({ phone: K.phone, pin: K.pin });
   laGoc409(await call(KcXoa, "POST", `/api/staff/${G.id}/xoa`, {}), "K xoá tài khoản gốc");
-  assert.deepEqual(await quyen(G.id), ["ADMIN", "SUPER_ADMIN"], "tài khoản gốc giữ nguyên quyền");
+  assert.ok((await quyen(G.id)).includes("SUPER_ADMIN"), "tài khoản gốc giữ nguyên quyền");
   // Trigger trên D1 thật: ghi thẳng cũng bị chặn, lời báo mang dấu `goc:`.
   for (const cau of [
     `UPDATE stf_permission SET valid_to_at = '${at}' WHERE staff_id = '${G.id}' AND permission_type_code = 'SUPER_ADMIN' AND valid_to_at IS NULL`,
@@ -95,8 +115,8 @@ try {
   dung(await call(G.cookie, "POST", "/api/staff/tai-khoan-goc", { staffId: K.id }), 403, "gốc cũ không chuyển được nữa");
   // Gốc mới được giữ; gốc cũ nay gỡ được.
   laGoc409(await call(G.cookie, "PUT", `/api/staff/${K.id}/permissions`, { permissions: ["ADMIN"] }), "gốc cũ gỡ quyền của gốc mới");
-  dung(await call(KcXoa, "PUT", `/api/staff/${G.id}/permissions`, { permissions: ["ADMIN"] }), 200, "gốc mới gỡ quyền của gốc cũ");
-  assert.deepEqual(await quyen(G.id), ["ADMIN"]);
+  dung(await call(KcXoa, "PUT", `/api/staff/${G.id}/roles`, { roles: ["IT"], removes: ["SUPER_ADMIN"], reason: "gốc cũ thôi giữ quyền" }), 200, "gốc mới gỡ quyền của gốc cũ");
+  assert.ok(!(await quyen(G.id)).includes("SUPER_ADMIN"), "gốc cũ hết Quản trị hệ thống");
 } finally {
   // Trả D1 tạm về như trước: gỡ dòng gốc (trigger cấm xoá dòng ⇒ tạm bỏ rồi dựng lại ĐÚNG trigger của migration), ngưng ba tài khoản.
   if (coDong) {

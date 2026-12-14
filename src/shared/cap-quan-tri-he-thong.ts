@@ -24,12 +24,20 @@ export const capDuocCho = (s: TaiKhoanXet): boolean =>
 
 const vaiSinhQuyen = (roles: readonly RoleCode[]): boolean => roles.some((r) => ROLES[r].defaults.includes(MA));
 
+/** Lý do sau lần cấp: giữ lý do cũ của các dòng chỉnh riêng khác và NỐI thêm lý do cấp, để nhật ký không gán lý do của quyền khác cho quyền này. Máy chủ nhận tối đa 200 ký tự. */
+export function lyDoKhiCap(cu: string | null): string {
+  const c = cu?.trim() ?? "";
+  if (c === "" || c.includes(LY_DO_CAP)) return c || LY_DO_CAP;
+  const noi = `${c}; ${LY_DO_CAP}`;
+  return noi.length <= 200 ? noi : LY_DO_CAP;
+}
+
 /** Lần CẤP. `chinhRieng` = trạng thái vai trò vừa đọc từ máy chủ (null với tài khoản kiểu cũ, chưa gán vai trò). */
 export function cuaCap(s: TaiKhoanXet, chinhRieng: ChinhRieng | null): CuaDoiQuyen {
   if (!chinhRieng || chinhRieng.roles.length === 0) return { cua: "quyen_cu", body: { permissions: [...s.permissions.filter((p) => p !== MA), MA] } };
   return {
     cua: "vai_tro",
-    body: { roles: chinhRieng.roles, adds: [...chinhRieng.adds.filter((p) => p !== MA), MA], removes: chinhRieng.removes.filter((p) => p !== MA), reason: chinhRieng.reason?.trim() || LY_DO_CAP },
+    body: { roles: chinhRieng.roles, adds: [...chinhRieng.adds.filter((p) => p !== MA), MA], removes: chinhRieng.removes.filter((p) => p !== MA), reason: lyDoKhiCap(chinhRieng.reason) },
   };
 }
 
