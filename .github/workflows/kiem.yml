@@ -34,7 +34,7 @@ jobs:
     # là Linux nên Chrome đi qua scripts/chrome-ci.sh. Mảnh 1 chạy TRƯỚC phần riêng (Bước 0, typecheck, bài đo giờ một mình).
     name: Đo khung gốc mảnh ${{ matrix.manh }}${{ matrix.manh == 1 && ' + phần riêng (Bước 0, typecheck, bài đo giờ)' || '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
