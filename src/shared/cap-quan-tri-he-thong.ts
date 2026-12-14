@@ -1,0 +1,42 @@
+// KHỐI «QUẢN TRỊ HỆ THỐNG» của trang Quản lý tài khoản (ADR-0270): phần THUẦN — ai được chọn để cấp quyền, và lần cấp / gỡ đi qua cửa đổi quyền nào đang có
+// (PUT /api/staff/:id/roles với tài khoản đã gán vai trò, PUT /api/staff/:id/permissions với tài khoản kiểu cũ). Khối KHÔNG có đường ghi riêng: máy chủ áp đủ luật cũ
+// (chỉ Quản trị hệ thống cấp, còn ít nhất một Quản trị hệ thống, không tự đổi quyền của mình, tài khoản gốc). Không I/O. Import kèm đuôi .ts (chạy bằng `node --test`).
+import { isExternalPermission, type PermissionCode } from "./permissions.ts";
+import { ROLES, type RoleCode } from "./roles.ts";
+
+const MA: PermissionCode = "SUPER_ADMIN";
+/** Lý do ghi kèm dòng «Cộng thêm» khi cấp từ khối này (máy chủ đòi lý do cho mọi dòng chỉnh riêng) — chỉ dùng khi tài khoản chưa có lý do nào. */
+export const LY_DO_CAP = "Cấp quyền Quản trị hệ thống";
+
+export interface TaiKhoanXet { permissions: readonly PermissionCode[]; roles: readonly RoleCode[]; active: boolean; chuaKichHoat?: boolean; lamChoToChuc?: boolean }
+export interface ChinhRieng { roles: RoleCode[]; adds: PermissionCode[]; removes: PermissionCode[]; reason: string | null }
+export type CuaDoiQuyen =
+  | { cua: "vai_tro"; body: { roles: RoleCode[]; adds: PermissionCode[]; removes: PermissionCode[]; reason: string } }
+  | { cua: "quyen_cu"; body: { permissions: PermissionCode[] } }
+  /** Quyền đến từ chính vai trò (vai trò IT): khối không tự bỏ vai trò của ai — mở màn Sửa tài khoản. */
+  | { cua: "mo_sua" };
+
+export const giuQuanTriHeThong = (s: { permissions: readonly PermissionCode[] }): boolean => s.permissions.includes(MA);
+
+/** Cấp được cho: tài khoản nội bộ đang hoạt động, chưa giữ quyền. Tài khoản bên ngoài (Đối tác, Tài xế đối tác, người làm cho tổ chức) không bao giờ. */
+export const capDuocCho = (s: TaiKhoanXet): boolean =>
+  s.active && s.chuaKichHoat !== true && s.lamChoToChuc !== true && !giuQuanTriHeThong(s) && s.permissions.length > 0 && !s.permissions.some(isExternalPermission);
+
+const vaiSinhQuyen = (roles: readonly RoleCode[]): boolean => roles.some((r) => ROLES[r].defaults.includes(MA));
+
+/** Lần CẤP. `chinhRieng` = trạng thái vai trò vừa đọc từ máy chủ (null với tài khoản kiểu cũ, chưa gán vai trò). */
+export function cuaCap(s: TaiKhoanXet, chinhRieng: ChinhRieng | null): CuaDoiQuyen {
+  if (!chinhRieng || chinhRieng.roles.length === 0) return { cua: "quyen_cu", body: { permissions: [...s.permissions.filter((p) => p !== MA), MA] } };
+  return {
+    cua: "vai_tro",
+    body: { roles: chinhRieng.roles, adds: [...chinhRieng.adds.filter((p) => p !== MA), MA], removes: chinhRieng.removes.filter((p) => p !== MA), reason: chinhRieng.reason?.trim() || LY_DO_CAP },
+  };
+}
+
+/** Lần GỠ. Quyền nhờ dòng «Cộng thêm» thì bỏ dòng đó; quyền nhờ vai trò thì mở màn Sửa (đổi vai trò là việc của màn đó). */
+export function cuaGo(s: TaiKhoanXet, chinhRieng: ChinhRieng | null): CuaDoiQuyen {
+  if (!chinhRieng || chinhRieng.roles.length === 0) return { cua: "quyen_cu", body: { permissions: s.permissions.filter((p) => p !== MA) } };
+  if (vaiSinhQuyen(chinhRieng.roles) || !chinhRieng.adds.includes(MA)) return { cua: "mo_sua" };
+  const adds = chinhRieng.adds.filter((p) => p !== MA);
+  return { cua: "vai_tro", body: { roles: chinhRieng.roles, adds, removes: chinhRieng.removes, reason: adds.length > 0 || chinhRieng.removes.length > 0 ? (chinhRieng.reason?.trim() || LY_DO_CAP) : "" } };
+}

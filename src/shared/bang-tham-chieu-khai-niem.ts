@@ -238,6 +238,15 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     chuChon: "AI viết 2026-12-04 (ADR-0240 phần máy chủ), chờ chủ chọn",
   }),
   KN({
+    ten: "Tài khoản gốc",
+    giaiNghia: "Một tài khoản Quản trị hệ thống duy nhất mà không ai gỡ được quyền Quản trị hệ thống, ngưng hay xoá, kể cả Quản trị hệ thống khác. Chỉ chính tài khoản gốc chọn được một Quản trị hệ thống khác đang hoạt động làm tài khoản gốc thay mình (nút «Chuyển tài khoản gốc» ở khối «Quản trị hệ thống» của Quản lý tài khoản); chuyển xong thì tài khoản cũ hết được bảo vệ. Câu máy chủ trả khi bị chặn: «Đây là tài khoản gốc của Nền tảng. Không ai gỡ được quyền Quản trị hệ thống, ngưng hay xoá tài khoản này.» Dòng nhật ký: «Chuyển tài khoản gốc».",
+    khacVoi: "Khác «Quản trị hệ thống» (quyền, nhiều người giữ được): tài khoản gốc là một người trong số đó, giữ quyền tới khi tự chuyển tài khoản gốc cho người khác.",
+    chuDaLoai: [],
+    maNoiBo: ["stf_tai_khoan_goc", "v_stf_tai_khoan_goc", "tai_khoan_goc", "root_account_changed", "CAU_TAI_KHOAN_GOC", "taiKhoanGoc"],
+    trangThai: "cho-chon",
+    chuChon: "AI viết 2026-12-14 (ADR-0270), chờ chủ chọn",
+  }),
+  KN({
     ten: "Khối «Quyền xoá theo vai trò»",
     giaiNghia: "Khối của Quản trị hệ thống ở trang Quản lý tài khoản, trên danh sách tài khoản. Mặc định thu gọn: dòng tiêu đề «Quyền xoá theo vai trò» kèm tóm tắt «<số> trong <số> vai trò đang bật · <số> người giữ», bấm để mở. Bên trong: bốn dòng Quản trị, Kế toán, Quản lý bán hàng, Nhân sự, mỗi dòng có công tắc, «<số> người có Quyền xoá nhờ vai trò này», «Đổi gần nhất: <lúc> bởi <tên>» hoặc «Chưa đổi lần nào». Gạt công tắc mở hộp «Bật Quyền xoá cho vai trò <tên>?» (hoặc «Tắt …»): «Người giữ vai trò này sẽ có Quyền xoá. Quyền áp ngay, không cần đăng nhập lại.» (nếu chưa ai có thêm: «Chưa ai có thêm Quyền xoá lúc này. Người được gán vai trò này về sau sẽ có Quyền xoá.») / «Người chỉ có Quyền xoá nhờ vai trò này sẽ mất quyền ngay. Quyền cấp riêng cho từng người vẫn giữ.» (nếu chưa ai mất: «Chưa ai mất Quyền xoá lúc này. Người được gán vai trò này về sau sẽ không có Quyền xoá nhờ vai trò.»), các dòng «Người sẽ có thêm Quyền xoá: <số>.», «Người sẽ mất Quyền xoá: <số>.», «Người bị đăng xuất vì đang dùng mã gửi qua email (Quyền xoá chỉ dùng ứng dụng xác thực): <số>.», «Tài khoản kiểu cũ (chưa gán vai trò) không áp được: <số>.», «Trong các con số trên có tài khoản đang ngưng: <số>.», nút «Thôi» / «Bật» / «Tắt»; báo «Đã bật Quyền xoá cho vai trò <tên>.» / «Đã tắt …». Dưới bốn dòng: «Người giữ Quyền xoá» (mỗi người ghi «theo vai trò» hoặc «cấp riêng», quyền đi kèm, «đã ngưng»; rỗng: «Chưa ai có Quyền xoá.»; nút «Sửa»). Mô tả: «Chỉ Quản trị hệ thống cấp hoặc gỡ Quyền xoá, theo vai trò hoặc cho từng người.»",
     khacVoi: "Khác «Câu báo của «Quyền xoá» theo vai trò (máy chủ)» (câu máy chủ trả khi lưu lệch) và khác hộp «Hộp xác nhận «Xoá» và «Khôi phục»» (xoá một đơn).",

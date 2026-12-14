@@ -404,6 +404,18 @@ export const cauChotQuanTriKhac = (db: D1Database, staffId: string): D1PreparedS
 export const DIEU_KIEN_HONG_TOAN_QUYEN_KHAC = `EXISTS (SELECT 1 FROM staff t WHERE t.id = ?1 AND t.active = 1) AND NOT (${OTHER_SUPER_ADMIN(1)})`;
 const CHOT_TOAN_QUYEN_KHAC = defineSql("staff", "quyen_xoa_chot_toan_quyen_khac", cauChotMau("toanQuyenKhac", DIEU_KIEN_HONG_TOAN_QUYEN_KHAC));
 export const cauChotToanQuyenKhac = (db: D1Database, staffId: string): D1PreparedStatement => db.prepare(CHOT_TOAN_QUYEN_KHAC).bind(staffId);
+// ---- TÀI KHOẢN GỐC (ADR-0270; migration 0238) -----------------------------------------------------------------------------------------------------------------
+// Bảng một dòng `stf_tai_khoan_goc`. Rỗng (máy thử chưa gieo) ⇒ null ⇒ không ai là gốc. Luật «không gỡ quyền, không ngưng, không xoá» nằm ở trigger `goc_*`.
+const DOC_TAI_KHOAN_GOC = defineSql("staff", "tai_khoan_goc_doc", `SELECT g.staff_id FROM stf_tai_khoan_goc g WHERE g.id = 'goc'`);
+/** Mã tài khoản gốc, hoặc null khi chưa có dòng gốc. */
+export async function docTaiKhoanGoc(db: D1Database): Promise<string | null> {
+  return (await db.prepare(DOC_TAI_KHOAN_GOC).first<{ staff_id: string }>())?.staff_id ?? null;
+}
+// ?1 = tài khoản gốc MỚI, ?2 = tài khoản gốc CŨ (cũng là người đổi), ?3 = lúc đổi. `AND staff_id = ?2`: hai lần chuyển cùng lúc ⇒ lần sau không đổi dòng nào (changes() = 0).
+// Trigger goc_chi_goc_doi kiểm lại: người đổi là gốc cũ; tài khoản mới đang hoạt động, đang giữ SUPER_ADMIN, không ở Thùng rác — sai thì NÉM 'goc: doi_sai', cả lô lui.
+const DOI_TAI_KHOAN_GOC = defineSql("staff", "tai_khoan_goc_doi", `UPDATE stf_tai_khoan_goc SET staff_id = ?1, updated_at = ?3, updated_by = ?2 WHERE id = 'goc' AND staff_id = ?2`);
+export const doiTaiKhoanGocStatement = (db: D1Database, moi: string, cu: string, at: string): D1PreparedStatement => db.prepare(DOI_TAI_KHOAN_GOC).bind(moi, cu, at);
+
 // ---- Điều kiện chặn XOÁ TÀI KHOẢN (ADR-0238 Phần 2, Task 2; kế hoạch 2026-12-03 «Quyết định», Trọng tâm soát 2) ------------------------------------------------------------
 // ?1 = tài khoản bị xoá. CHỈ gốc lắp ráp gọi. Câu đếm và câu gác dựng từ CÙNG hằng; câu gác đứng đầu lô Xoá (hai Toàn quyền xoá lẫn nhau cùng lúc ⇒ lô sau vấp câu gác).
 /** Toàn quyền CÒN LẠI (định nghĩa ở TOAN_QUYEN_CON_LAI, đầu tệp — dùng chung với câu bảo vệ ngưng / gỡ quyền): khác `?1`. */

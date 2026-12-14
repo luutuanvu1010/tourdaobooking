@@ -762,6 +762,18 @@ test("R-STF-XOA-1: giữ Quyền xoá mà không còn Quản trị / Kế toán 
   assert.equal(violations(db, c), 0, "mã đã đóng không tính");
 });
 
+// R-STF-GOC-1 (ADR-0270): tài khoản gốc đang hoạt động, giữ Quản trị hệ thống, không ở dữ liệu đã xoá. Trigger goc_* giữ sau khi có dòng gốc; kiểm này bắt dòng gốc chèn tay sai.
+test("R-STF-GOC-1: bảng gốc rỗng ⇒ 0; dòng gốc trỏ tài khoản không giữ Quản trị hệ thống ⇒ 1; cấp quyền rồi ⇒ 0", () => {
+  const c = one("R-STF-GOC-1");
+  assert.equal(c.level, "fail");
+  const db = build();
+  assert.equal(violations(db, c), 0, "chưa có dòng gốc");
+  db.prepare("INSERT INTO stf_tai_khoan_goc (id, staff_id, created_at, updated_at) VALUES ('goc', 's-an', ?, ?)").run(T2, T2);
+  assert.equal(violations(db, c), 1, "gốc không giữ Quản trị hệ thống");
+  quyenThem(db, "s-an", "SUPER_ADMIN");
+  assert.equal(violations(db, c), 0, "gốc đúng luật");
+});
+
 test("R-STF-XOA-1: danh sách gốc trong SQL khớp ĐÚNG GOC_CUA_QUYEN_XOA của roles.ts (một nguồn — thêm gốc mà quên kiểm này → đỏ)", () => {
   const m = one("R-STF-XOA-1").sql.match(/permission_code IN \(([^)]*)\)/);
   assert.ok(m, "kiểm phải liệt kê gốc bằng permission_code IN (…)");

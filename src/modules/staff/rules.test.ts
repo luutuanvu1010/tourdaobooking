@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  KHONG_NHAN_VAI_NOI_BO, canManageAccount, checkAccountChange, coQuyenNoiBo, generatePin, isWeakPin, mfaGraceOnCreate, mfaGraceOnReactivate, mfaKhiThanhNoiBo, mfaSauDoiQuyen, moNoiBoChoHoSoCoNhanProblem, partyAccountVerdict, validateFreshPin,
+  CAU_TAI_KHOAN_GOC, KHONG_NHAN_VAI_NOI_BO, canManageAccount, checkAccountChange, coQuyenNoiBo, generatePin, isWeakPin, mfaGraceOnCreate, mfaGraceOnReactivate, mfaKhiThanhNoiBo, mfaSauDoiQuyen, moNoiBoChoHoSoCoNhanProblem, partyAccountVerdict, validateFreshPin,
 } from "./rules.ts";
 
 test("ADR-0074 điều 1: tạo tài khoản nội bộ → hạn ân hạn lúc tạo + 14 ngày; chỉ quyền bên ngoài → null", () => {
@@ -165,4 +165,17 @@ test("ADR-0117: moNoiBoChoHoSoCoNhanProblem — hồ sơ mang nhãn không nhậ
   assert.equal(moNoiBoChoHoSoCoNhanProblem({ nhanDoiTac: true, vaiTiep: ["DRIVER_EXTERNAL"], quyenTiep: ["DRIVER_PARTNER"] }), null);
   assert.equal(moNoiBoChoHoSoCoNhanProblem({ nhanDoiTac: false, vaiTiep: ["SALES_STAFF"], quyenTiep: ["SALES"] }), null, "không nhãn thì không chặn");
   assert.equal(KHONG_NHAN_VAI_NOI_BO, "Hồ sơ này không nhận thêm vai trò nội bộ vào lúc này.");
+});
+
+test("ADR-0270: tài khoản gốc không mất quyền Quản trị hệ thống, không bị ngưng — do ai làm cũng vậy, kể cả chính nó", () => {
+  const goc = { id: "g1", permissions: ["ADMIN", "SUPER_ADMIN"] as const, active: true };
+  const kiem = (actor: string, next: Parameters<typeof checkAccountChange>[2], laGoc: boolean) => checkAccountChange(actor, goc, next, 5, 5, laGoc);
+  assert.equal(kiem("khac", { permissions: ["ADMIN"] }, true), CAU_TAI_KHOAN_GOC, "Quản trị hệ thống khác gỡ quyền");
+  assert.equal(kiem("khac", { active: false }, true), CAU_TAI_KHOAN_GOC, "Quản trị hệ thống khác ngưng");
+  assert.equal(kiem("g1", { permissions: ["ADMIN"] }, true), CAU_TAI_KHOAN_GOC, "chính tài khoản gốc tự gỡ: câu về tài khoản gốc, không phải câu «tự đổi quyền»");
+  assert.equal(kiem("khac", { permissions: ["ADMIN", "SUPER_ADMIN", "ACCOUNTING"] }, true), null, "thêm quyền khác cho tài khoản gốc vẫn được");
+  assert.equal(kiem("khac", { permissions: ["SUPER_ADMIN"] }, true), null, "gỡ quyền khác, giữ Quản trị hệ thống: được");
+  // Sinh đôi: không phải gốc thì các luật cũ quyết.
+  assert.equal(kiem("khac", { permissions: ["ADMIN"] }, false), null);
+  assert.equal(kiem("khac", { active: false }, false), null);
 });

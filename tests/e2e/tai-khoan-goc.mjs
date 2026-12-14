@@ -1,0 +1,110 @@
+// TÀI KHOẢN GỐC và khối «Quản trị hệ thống» (ADR-0270) trên API THẬT (wrangler dev, D1 local tạm — workerd). Bài chi tiết ở src/migrations-tai-khoan-goc.test.ts (trigger trên
+// SQLite) và src/modules/staff/rules.test.ts; kịch bản này giữ các ca PHẢI chạy trên D1 thật và qua route thật:
+//   (a) cấp quyền Quản trị hệ thống cho một tài khoản qua cửa đổi quyền đang có; người được cấp ngang mức: cấp tiếp, gỡ của người khác được;
+//   (b) Quản trị hệ thống khác KHÔNG gỡ quyền, ngưng, xoá được tài khoản gốc (409 `tai_khoan_goc`, đúng câu); ghi thẳng SQL thì trigger goc_* chặn trên D1;
+//   (c) chỉ chính tài khoản gốc chuyển được gốc; người nhận phải là Quản trị hệ thống đang hoạt động; chuyển xong gốc cũ gỡ được, gốc mới được giữ;
+//   (d) Quản trị (không phải Quản trị hệ thống) không thấy mã tài khoản gốc, không gọi được lệnh chuyển.
+// Dữ liệu riêng: ba tài khoản dùng một lần. Bảng gốc của D1 tạm vốn RỖNG; kịch bản chèn dòng gốc bằng SQL và ở `finally` GỠ dòng đó (tạm bỏ trigger cấm xoá dòng, xoá, dựng lại
+// đúng trigger) rồi ngưng ba tài khoản — kịch bản sau cùng nhóm thấy bảng rỗng như trước. Tự chạy kiểm R-STF-GOC-1 khi dòng gốc còn.
+import assert from "node:assert/strict";
+import { ACCOUNTS, call, gieoTaiKhoanLai, session, sql, sqlRows } from "./lib.mjs";
+import { CHECKS, demViPham } from "../../scripts/audit-checks.mjs";
+import { CAU_TAI_KHOAN_GOC } from "../../src/modules/staff/rules.ts";
+
+const SUPER = await session(ACCOUNTS.superAdmin);
+const ADMIN = await session(ACCOUNTS.admin);
+const tag = Date.now().toString(36);
+const hinh = (r) => `${r.status} ${JSON.stringify(r.body)}`;
+const dung = (r, ma, viec) => assert.equal(r.status, ma, `${viec}: ${hinh(r)}`);
+const laGoc409 = (r, viec) => {
+  dung(r, 409, viec);
+  assert.deepEqual(r.body, { error: { code: "tai_khoan_goc", message: CAU_TAI_KHOAN_GOC } }, viec);
+};
+const loiSql = async (cau) => {
+  try {
+    await sql(cau);
+    return null;
+  } catch (e) {
+    return e;
+  }
+};
+const quyen = async (id) => (await sqlRows(`SELECT permission_type_code AS q FROM stf_permission WHERE staff_id = '${id}' AND valid_to_at IS NULL ORDER BY 1`)).map((x) => x.q);
+const maGoc = async () => (await sqlRows("SELECT staff_id FROM stf_tai_khoan_goc"))[0]?.staff_id ?? null;
+
+assert.equal(await maGoc(), null, "D1 tạm chưa có dòng gốc (migration chỉ gieo khi có tài khoản mang số của chủ dự án)");
+let ds = await call(SUPER, "GET", "/api/staff");
+dung(ds, 200, "Quản lý tài khoản");
+assert.equal(ds.body.taiKhoanGoc, null);
+
+// G: sẽ là tài khoản gốc. K: Quản trị, sẽ được cấp quyền. N: Quản trị hệ thống đang NGƯNG (người nhận không hợp lệ).
+const G = await gieoTaiKhoanLai(`Gốc Thử ${tag}`, ["ADMIN", "SUPER_ADMIN"]);
+const K = await gieoTaiKhoanLai(`Được Cấp Thử ${tag}`, ["ADMIN"]);
+const N = await gieoTaiKhoanLai(`Ngưng Thử ${tag}`, ["ADMIN", "SUPER_ADMIN"]);
+const at = new Date().toISOString();
+let coDong = false;
+try {
+  dung(await call(SUPER, "PATCH", `/api/staff/${N.id}`, { active: false }), 200, "ngưng N");
+  await sql(`INSERT INTO stf_tai_khoan_goc (id, staff_id, created_at, updated_at) VALUES ('goc', '${G.id}', '${at}', '${at}')`);
+  coDong = true;
+
+  // (d) Quản trị không biết ai là gốc, không chuyển được.
+  ds = await call(ADMIN, "GET", "/api/staff");
+  dung(ds, 200, "Quản trị đọc danh sách");
+  assert.equal(ds.body.taiKhoanGoc, null, "Quản trị không nhận mã tài khoản gốc");
+  dung(await call(ADMIN, "POST", "/api/staff/tai-khoan-goc", { staffId: K.id }), 403, "Quản trị chuyển gốc");
+  ds = await call(SUPER, "GET", "/api/staff");
+  assert.equal(ds.body.taiKhoanGoc, G.id, "Quản trị hệ thống thấy mã tài khoản gốc");
+
+  // (a) Cấp cho K qua cửa đổi quyền đang có (K chưa gán vai trò ⇒ cửa quyền cũ). K ngang mức: gỡ được quyền của tài khoản Quản trị hệ thống dùng chung? Không đụng tài khoản dùng chung —
+  // K thử trên N (kích hoạt lại rồi gỡ) ở ca (c).
+  dung(await call(G.cookie, "PUT", `/api/staff/${K.id}/permissions`, { permissions: ["ADMIN", "SUPER_ADMIN"] }), 200, "gốc cấp quyền cho K");
+  assert.deepEqual(await quyen(K.id), ["ADMIN", "SUPER_ADMIN"]);
+  const Kc = await session({ phone: K.phone, pin: K.pin });
+
+  // (b) K (Quản trị hệ thống mới) không gỡ quyền, ngưng, xoá được tài khoản gốc.
+  laGoc409(await call(Kc, "PUT", `/api/staff/${G.id}/permissions`, { permissions: ["ADMIN"] }), "K gỡ quyền của gốc");
+  laGoc409(await call(Kc, "PATCH", `/api/staff/${G.id}`, { active: false }), "K ngưng gốc");
+  laGoc409(await call(G.cookie, "PUT", `/api/staff/${G.id}/permissions`, { permissions: ["ADMIN"] }), "gốc tự gỡ quyền của mình");
+  dung(await call(Kc, "PUT", `/api/staff/${K.id}/permissions`, { permissions: ["ADMIN", "SUPER_ADMIN", "DATA_TRASH"] }), 409, "K tự cấp Quyền xoá cho mình (luật cũ: không tự đổi quyền)");
+  dung(await call(G.cookie, "PUT", `/api/staff/${K.id}/permissions`, { permissions: ["ADMIN", "SUPER_ADMIN", "DATA_TRASH"] }), 200, "gốc cấp Quyền xoá cho K");
+  const KcXoa = await session({ phone: K.phone, pin: K.pin });
+  laGoc409(await call(KcXoa, "POST", `/api/staff/${G.id}/xoa`, {}), "K xoá tài khoản gốc");
+  assert.deepEqual(await quyen(G.id), ["ADMIN", "SUPER_ADMIN"], "tài khoản gốc giữ nguyên quyền");
+  // Trigger trên D1 thật: ghi thẳng cũng bị chặn, lời báo mang dấu `goc:`.
+  for (const cau of [
+    `UPDATE stf_permission SET valid_to_at = '${at}' WHERE staff_id = '${G.id}' AND permission_type_code = 'SUPER_ADMIN' AND valid_to_at IS NULL`,
+    `UPDATE staff SET active = 0 WHERE id = '${G.id}'`,
+    `UPDATE stf_tai_khoan_goc SET staff_id = '${K.id}', updated_by = '${K.id}'`,
+    "DELETE FROM stf_tai_khoan_goc",
+  ]) assert.match(String((await loiSql(cau))?.message ?? "không lỗi"), /goc: /, cau);
+  const kiem = CHECKS.find((c) => c.code === "R-STF-GOC-1");
+  assert.equal(demViPham(kiem, await sqlRows(kiem.sql.replace(/\s+/g, " "))), 0, "R-STF-GOC-1 khi dòng gốc còn");
+
+  // (c) Chuyển gốc.
+  dung(await call(Kc, "POST", "/api/staff/tai-khoan-goc", { staffId: K.id }), 403, "K (không phải gốc) chuyển gốc");
+  dung(await call(G.cookie, "POST", "/api/staff/tai-khoan-goc", { staffId: G.id }), 409, "chuyển cho chính mình");
+  dung(await call(G.cookie, "POST", "/api/staff/tai-khoan-goc", { staffId: N.id }), 409, "chuyển cho Quản trị hệ thống đang ngưng");
+  dung(await call(G.cookie, "POST", "/api/staff/tai-khoan-goc", { staffId: "00000000-0000-4000-8000-000000000000" }), 404, "chuyển cho tài khoản không có");
+  assert.equal(await maGoc(), G.id);
+  let r = await call(G.cookie, "POST", "/api/staff/tai-khoan-goc", { staffId: K.id });
+  dung(r, 200, "gốc chuyển cho K");
+  assert.deepEqual(r.body, { taiKhoanGoc: K.id });
+  assert.equal(await maGoc(), K.id);
+  const [nk] = await sqlRows(`SELECT staff_id, target_id, detail FROM audit_log WHERE action = 'root_account_changed' ORDER BY created_at DESC LIMIT 1`);
+  assert.deepEqual(nk, { staff_id: G.id, target_id: K.id, detail: null }, "nhật ký: người làm = gốc cũ, đối tượng = gốc mới, không chi tiết");
+  dung(await call(G.cookie, "POST", "/api/staff/tai-khoan-goc", { staffId: K.id }), 403, "gốc cũ không chuyển được nữa");
+  // Gốc mới được giữ; gốc cũ nay gỡ được.
+  laGoc409(await call(G.cookie, "PUT", `/api/staff/${K.id}/permissions`, { permissions: ["ADMIN"] }), "gốc cũ gỡ quyền của gốc mới");
+  dung(await call(KcXoa, "PUT", `/api/staff/${G.id}/permissions`, { permissions: ["ADMIN"] }), 200, "gốc mới gỡ quyền của gốc cũ");
+  assert.deepEqual(await quyen(G.id), ["ADMIN"]);
+} finally {
+  // Trả D1 tạm về như trước: gỡ dòng gốc (trigger cấm xoá dòng ⇒ tạm bỏ rồi dựng lại ĐÚNG trigger của migration), ngưng ba tài khoản.
+  if (coDong) {
+    await sql("DROP TRIGGER goc_khong_xoa_dong");
+    await sql("DELETE FROM stf_tai_khoan_goc");
+    await sql("CREATE TRIGGER goc_khong_xoa_dong BEFORE DELETE ON stf_tai_khoan_goc BEGIN SELECT RAISE(ABORT, 'goc: khong_xoa_dong'); END");
+  }
+  for (const t of [G, K]) await call(SUPER, "PATCH", `/api/staff/${t.id}`, { active: false });
+}
+assert.equal(await maGoc(), null, "dọn xong: bảng gốc rỗng");
+console.log("E2E tai-khoan-goc OK");

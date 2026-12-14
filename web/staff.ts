@@ -13,6 +13,7 @@ import { homeRedirect } from "../src/shared/start-page";
 import { byId, h, replaceChildren } from "./dom";
 import { hoiXacNhan, moBangTruot, type BangTruot } from "./bang-truot";
 import { dungKhoiQuyenXoa } from "./quyen-xoa-vai-tro";
+import { dungKhoiQuanTriHeThong } from "./quan-tri-he-thong-khoi";
 import { trangThaiHeThong, trangThaiToanTrang } from "./trang-thai-he-thong";
 import { nhoKhoi } from "./giu-khoi";
 import { dateTime } from "./format";
@@ -516,6 +517,7 @@ async function openEdit(s: Api.StaffListRowDto, opener: HTMLElement | null): Pro
 }
 
 let khoiQuyenXoa: ReturnType<typeof dungKhoiQuyenXoa> | null = null;
+let khoiQuanTriHeThong: ReturnType<typeof dungKhoiQuanTriHeThong> | null = null;
 
 async function load(): Promise<void> {
   void napCap(); // chạy song song với danh sách, KHÔNG chờ: lỗi route cấp không chặn bảng (null ⇒ ô «—»), chậm cũng không làm bảng chậm theo
@@ -525,6 +527,7 @@ async function load(): Promise<void> {
   tenVai = r.tenVai;
   chinhSachQuyenXoa = { ...CHINH_SACH_QUYEN_XOA_TAT, ...Object.fromEntries(r.quyenXoaTheoVai.map((d) => [d.goc, d.bat])) };
   khoiQuyenXoa?.ve(r);
+  khoiQuanTriHeThong?.ve(r);
   ve();
   daVeLanDau = true;
 }
@@ -769,6 +772,8 @@ else {
   // Cột «Số điện thoại», «Tạo lúc», «Đăng nhập gần nhất» là cột phụ, nội dung nằm ở dòng phụ dưới tên (thuộc tính đặt ở đây để hàng tiêu đề trong HTML giữ nguyên dạng cũ).
   for (const th of document.querySelectorAll<HTMLElement>("#tk-khoi th")) if (["Số điện thoại", "Tạo lúc", "Đăng nhập gần nhất"].includes(th.textContent ?? "")) th.setAttribute("data-cot-phu", "");
   khoiQuyenXoa = dungKhoiQuyenXoa({ goc: quyenXoaEl, duocDoi: meSuper, taiLai: load, baoLoi, quanDuoc: (s) => quanDuoc(s), moSua: (s, nut) => void openEdit(s, nut) });
+  // ADR-0270: khối «Quản trị hệ thống» — cùng ô với máy chủ (gán / gỡ quyền này); cấp, gỡ đi qua cửa đổi quyền có sẵn.
+  khoiQuanTriHeThong = dungKhoiQuanTriHeThong({ goc: byId("quan-tri-he-thong"), duocDoi: meSuper, toi: staff.id, taiLai: load, moSua: (s, nut) => void openEdit(s, nut) });
   await load();
   if (location.hash === "#quyen-xoa" && !quyenXoaEl.hidden) {
     (quyenXoaEl as HTMLDetailsElement).open = true; // khối thu gọn mặc định; đi từ trang «Dữ liệu đã xoá» thì mở sẵn

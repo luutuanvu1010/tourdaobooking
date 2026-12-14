@@ -567,6 +567,7 @@ export const AUDIT_ACTIONS = {
   notice_acknowledged: { label: "Xác nhận đã hiểu thông báo", group: "notice" },
   session_policy_changed: { label: "Đổi chính sách đăng nhập", group: "staff" }, // ADR-0085 điều 9: quyền đổi + giá trị mới + số máy/số người — KHÔNG tên, SĐT, IP
   role_grant_policy_changed: { label: "Đổi Quyền xoá theo vai trò", group: "staff" }, // ADR-0240 L2: vai trò, bật/tắt, số người thêm/bớt/đăng xuất — KHÔNG tên, SĐT; không gắn một tài khoản (chính sách chung)
+  root_account_changed: { label: "Chuyển tài khoản gốc", group: "staff" }, // ADR-0270 Đ3: đối tượng = tài khoản gốc MỚI; người làm = tài khoản gốc cũ. Không chi tiết.
   session_revoked: { label: "Đăng xuất một máy đang đăng nhập", group: "staff" }, // ADR-0075 điều 8: ai gỡ, tài khoản bị gỡ (target), mã phiên (detail) — KHÔNG IP/User-Agent
   // ADR-0074 điều 5 (tự phục vụ): detail CHỈ loại yếu tố ("TOTP") — KHÔNG khoá, mã, mã dự phòng, email.
   mfa_enabled: { label: "Bật bảo mật hai lớp", group: "staff" },
@@ -616,6 +617,7 @@ export type AuditTargetType = AuditGroup;
 export const SILENT_AUDIT_ACTIONS = [
   "account_roles_changed",
   "permission_changed",
+  "root_account_changed", // ADR-0270 Đ3: cùng loại với đổi quyền của Toàn quyền (vai ẩn, ADR-0042)
   "staff_role_changed",
   "maintenance_changed",
   "pin_reset",

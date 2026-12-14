@@ -147,6 +147,8 @@ export const LICH_SU_NOI_BO_AN = [
   "catalog_group_trashed", "catalog_group_restored", "ctl_attribute_trashed", "ctl_attribute_restored",
   // ADR-0250 Đ2: mở loại «Khách lẻ» cho hồ sơ khi lập đơn — dòng của HỒ SƠ (không gắn đơn), không vào lịch sử đơn.
   "party_partner_type_added_on_order",
+  // ADR-0270 Đ3: chuyển tài khoản gốc — việc của tài khoản, không gắn đơn; chỉ Quản trị hệ thống đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
+  "root_account_changed",
 ] as const satisfies readonly AuditAction[];
 
 /** Hành động mới trong `AUDIT_ACTIONS` chưa có ở danh sách nội bộ nào ⇒ kiểu này khác `never` và dòng ngay dưới không biên dịch (`npm run typecheck` đỏ). */

@@ -375,7 +375,10 @@ export type MaintenanceContentRequest = MaintenanceContent;
  */
 export interface StaffListRowDto extends StaffAccountDto { /** ADR-0240: nguồn «Quyền xoá» của người giữ mã: `vai_tro` (nhờ vai trò đang bật) hoặc `cap_rieng` (có dòng «Cộng thêm», hoặc cấp tay kiểu cũ); null = không giữ mã. */ quyenXoaNguon: "vai_tro" | "cap_rieng" | null; datLaiPinDuoc: boolean; canResetMfa: boolean; /** ADR-0207 Đ7: tài khoản sinh từ phiếu đăng ký đã duyệt, chưa tự đặt PIN (giao diện gọi «Chưa kích hoạt», không phải «Ngưng»). */ chuaKichHoat: boolean; mfa: { enabled: boolean; graceUntil: string | null }; /** ADR-0210: dấu xác minh của hồ sơ gắn tài khoản (máy chủ tính; null = chưa có hồ sơ). */ dauXacMinh: DauXacMinh | null }
 /** `tenVai`: tên HIỆN HÀNH (CSDL) của mọi mã vai tài khoản — giao diện dùng thay ROLES[c].name (Task 3b kế hoạch 2026-10-31). */
-export interface StaffListResponse { staff: StaffListRowDto[]; tenVai: Record<string, string>; /** ADR-0240, ADR-0264 Đ3: bốn công tắc «Quyền xoá» theo vai trò (ai giữ account.view cũng đọc được; đổi chỉ Toàn quyền). */ quyenXoaTheoVai: QuyenXoaTheoVaiDong[] }
+export interface StaffListResponse { staff: StaffListRowDto[]; tenVai: Record<string, string>; /** ADR-0240, ADR-0264 Đ3: bốn công tắc «Quyền xoá» theo vai trò (ai giữ account.view cũng đọc được; đổi chỉ Toàn quyền). */ quyenXoaTheoVai: QuyenXoaTheoVaiDong[]; /** ADR-0270: mã tài khoản gốc (không ai gỡ được quyền Quản trị hệ thống, ngưng hay xoá). CHỈ Toàn quyền nhận; người khác và máy chưa có dòng gốc: null. */ taiKhoanGoc: string | null }
+/** `POST /api/staff/tai-khoan-goc` (ADR-0270 Đ3; chỉ CHÍNH tài khoản gốc): chuyển vai «tài khoản gốc» sang một Quản trị hệ thống khác đang hoạt động. Lỗi: 403 `forbidden` (không phải gốc), 409 `tai_khoan_goc` (người nhận không hợp lệ). */
+export interface DoiTaiKhoanGocRequest { staffId: string }
+export interface DoiTaiKhoanGocResponse { taiKhoanGoc: string }
 /**
  * Một công tắc «Quyền xoá» theo vai trò (ADR-0240). `soNguoiNhoVaiTro` = số tài khoản đang giữ «Quyền xoá» NHỜ vai trò này (quyền gốc ấy + mã) — tính trên quyền hiệu lực.
  * `nguoiDoi` / `luc` = người và lúc đổi gần nhất: CHỈ Toàn quyền nhận `nguoiDoi` (người đổi là Toàn quyền — vai ẩn với người khác, ADR-0042); chưa từng đổi thì cả hai null.

@@ -15,7 +15,7 @@ import {
   type AdjustmentRow, type StaffRow,
 } from "./repository";
 import {
-  CAU_TOAN_QUYEN_CUOI, KHONG_NHAN_VAI_NOI_BO, canManageAccount, checkAccountChange, coQuyenNoiBo, generatePin, isWeakPin, MFA_ENROLL_WINDOW_MS, mfaGraceOnCreate, mfaGraceOnReactivate, mfaKhiThanhNoiBo, mfaSauDoiQuyen, moNoiBoChoHoSoCoNhanProblem, partyAccountVerdict,
+  CAU_TAI_KHOAN_GOC, CAU_TOAN_QUYEN_CUOI, KHONG_NHAN_VAI_NOI_BO, canManageAccount, checkAccountChange, coQuyenNoiBo, generatePin, isWeakPin, MFA_ENROLL_WINDOW_MS, mfaGraceOnCreate, mfaGraceOnReactivate, mfaKhiThanhNoiBo, mfaSauDoiQuyen, moNoiBoChoHoSoCoNhanProblem, partyAccountVerdict,
   validateFreshPin,
 } from "./rules";
 import type { PartyMatchResponse, StaffAccount, StaffProfile } from "../../shared/contracts";
@@ -30,7 +30,7 @@ export type { StaffAccount, StaffProfile };
 /** Số Toàn quyền đang hoạt động KHÁC tài khoản `id` — đầu vào của `checkAccountChange` ở các route ngưng / đổi quyền / đổi vai (CÙNG biểu thức với câu bảo vệ trong lô ghi và lệnh Xoá tài khoản). */
 export const demToanQuyenKhacHoatDong = (db: D1Database, id: string): Promise<number> => demToanQuyenConLaiRow(db, id);
 export {
-  CAU_TOAN_QUYEN_CUOI, KHONG_NHAN_VAI_NOI_BO, MFA_ENROLL_WINDOW_MS, canManageAccount, checkAccountChange, countActiveAdmins, generatePin, hashPin, isValidPin, isWeakPin, mfaKhiThanhNoiBo,
+  CAU_TAI_KHOAN_GOC, CAU_TOAN_QUYEN_CUOI, KHONG_NHAN_VAI_NOI_BO, MFA_ENROLL_WINDOW_MS, canManageAccount, checkAccountChange, countActiveAdmins, generatePin, hashPin, isValidPin, isWeakPin, mfaKhiThanhNoiBo,
   mfaGraceOnReactivate, mfaSauDoiQuyen, moNoiBoChoHoSoCoNhanProblem, normalizePhone, touchCredentialsStatement, updateStaffStatement, validateFreshPin,
 };
 
@@ -603,6 +603,8 @@ export async function accountRoleCodesOf(db: D1Database, staffId: string): Promi
 export { cauChotChinhSach, cauChotQuanTriKhac, cauChotToanQuyenKhac, demTaiKhoanKieuCuGiuQuyen, docNguoiCapRiengQuyenXoa };
 // ADR-0238 Phần 2 (Task 2): Toàn quyền / quản trị viên cuối, hồ sơ gắn kèm không đổi — điều kiện chặn Xoá tài khoản + câu gác cùng định nghĩa. CHỈ gốc lắp ráp gọi.
 export { cauGacTaiKhoan, demQuyenCuoi, demToanQuyenConLai } from "./repository";
+// ADR-0270: tài khoản gốc — đọc mã tài khoản gốc; câu CHƯA CHẠY để accounts chuyển gốc trong một lô cùng nhật ký.
+export { docTaiKhoanGoc, doiTaiKhoanGocStatement } from "./repository";
 // ADR-0238 Phần 2 (Task 3): Thùng rác của tài khoản — câu chưa chạy cho lô Xoá / Khôi phục của accounts, trang «Thùng rác» (khối Tài khoản).
 export {
   cauChenThungRacTaiKhoan, cauGacDangOThungRacTaiKhoan, cauGacHoSoChuaCoTaiKhoan, cauKhoiPhucThungRacTaiKhoan, danhSachThungRacTaiKhoan, laKhongOThungRacTaiKhoan, laVaDongMoThungRacTaiKhoan, taiKhoanTrongThungRac,
