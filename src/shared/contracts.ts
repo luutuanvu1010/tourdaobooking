@@ -378,6 +378,8 @@ export interface StaffListRowDto extends StaffAccountDto { /** ADR-0240: nguồn
 export interface StaffListResponse { staff: StaffListRowDto[]; tenVai: Record<string, string>; /** ADR-0240, ADR-0264 Đ3: bốn công tắc «Quyền xoá» theo vai trò (ai giữ account.view cũng đọc được; đổi chỉ Toàn quyền). */ quyenXoaTheoVai: QuyenXoaTheoVaiDong[]; /** ADR-0270: mã tài khoản gốc (không ai gỡ được quyền Quản trị hệ thống, ngưng hay xoá). CHỈ Toàn quyền nhận; người khác và máy chưa có dòng gốc: null. */ taiKhoanGoc: string | null }
 /** `POST /api/staff/tai-khoan-goc` (ADR-0270 Đ3; chỉ CHÍNH tài khoản gốc): chuyển vai «tài khoản gốc» sang một Quản trị hệ thống khác đang hoạt động. Lỗi: 403 `forbidden` (không phải gốc), 409 `tai_khoan_goc` (người nhận không hợp lệ). */
 export interface DoiTaiKhoanGocRequest { staffId: string }
+/** `POST /api/staff/:id/quan-tri-he-thong` (ADR-0270 Đ2; chỉ Quản trị hệ thống): `giu: true` cấp quyền Quản trị hệ thống cho tài khoản, `false` gỡ. Trả `StaffResponse`. Lỗi: mọi lỗi của cửa đổi vai trò / đổi quyền (403, 409 `account_rule`, 409 `tai_khoan_goc`), thêm 409 `quyen_nho_vai_tro` khi quyền đến từ vai trò IT. */
+export interface QuanTriHeThongRequest { giu: boolean }
 export interface DoiTaiKhoanGocResponse { taiKhoanGoc: string }
 /**
  * Một công tắc «Quyền xoá» theo vai trò (ADR-0240). `soNguoiNhoVaiTro` = số tài khoản đang giữ «Quyền xoá» NHỜ vai trò này (quyền gốc ấy + mã) — tính trên quyền hiệu lực.

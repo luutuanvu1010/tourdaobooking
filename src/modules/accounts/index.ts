@@ -22,14 +22,14 @@ import {
   dauXacMinhTaiKhoan, generatePin, getAccountRoleState, getStaffAccount, isValidPin, listStaffAccounts, mfaDeadlinesOf, normalizePhone, renameAccountStatements, roleChangeStatements,
   setPermissionStatements, setPinStatement, tenVaiTaiKhoan, demTaiKhoanKieuCuGiuQuyen, docChinhSachQuyenXoa, docDauVaoDoiCongTac, docNguoiCapRiengQuyenXoa, doiCongTacStatements, touchCredentialsStatement, updateStaffStatement, validateFreshPin, validateNewPin, type StaffAccount,
   MFA_ENROLL_WINDOW_MS, mfaEnrollWindowStatement, mfaGraceIfNullStatement, mfaSauDoiQuyen, mfaGraceOnReactivate, mfaGraceTheoId, datThanhDuoiStatement,
-  taiKhoanDaXoaTatCa, taiKhoanTrongThungRac, CAU_TAI_KHOAN_GOC, CAU_TOAN_QUYEN_CUOI, docTaiKhoanGoc, doiTaiKhoanGocStatement, demToanQuyenKhacHoatDong, cauChotToanQuyenKhac, chinhSachXoaKhiDongVai,
+  taiKhoanDaXoaTatCa, taiKhoanTrongThungRac, CAU_TAI_KHOAN_GOC, CAU_TOAN_QUYEN_CUOI, chuyenTaiKhoanGocStatement, docTaiKhoanGoc, demToanQuyenKhacHoatDong, cauChotToanQuyenKhac, chinhSachXoaKhiDongVai,
   datEmailDangNhapStatements, emailDangNhapCuaTaiKhoan,
 } from "../staff";
 import { xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import type {
   AccountMfaResponse, EmailDangNhapGuiMaResponse, EmailDangNhapXacNhanResponse, MfaEmailStartResponse, MfaRecoveryCodesResponse, MfaTotpConfirmResponse, MfaTotpStartResponse, PartyMatchResponse, PasskeyCreationOptionsResponse, PasskeyListResponse, PasskeyResponse, PasskeyRequestOptionsResponse, SessionListResponse, SessionPolicyPreviewResponse,
   PhienCuAnDanhKetQua, PhienCuAnDanhResponse,
-  SessionPolicyResponse, SessionPolicyRowDto, SessionPolicySaveResponse, ThanhDuoiResponse, StaffAccountDto, StaffListResponse, DoiTaiKhoanGocRequest, DoiTaiKhoanGocResponse, QuyenXoaTheoVaiDong, QuyenXoaTheoVaiRequest, QuyenXoaTheoVaiResponse, QuyenXoaTheoVaiSo, QuyenXoaTheoVaiXemTruoc, StaffResponse, StaffRolesResponse, StaffSessionListResponse, StaffWithPinResponse, TaoTaiKhoanResponse,
+  SessionPolicyResponse, SessionPolicyRowDto, SessionPolicySaveResponse, ThanhDuoiResponse, StaffAccountDto, StaffListResponse, DoiTaiKhoanGocRequest, DoiTaiKhoanGocResponse, QuanTriHeThongRequest, QuyenXoaTheoVaiDong, QuyenXoaTheoVaiRequest, QuyenXoaTheoVaiResponse, QuyenXoaTheoVaiSo, QuyenXoaTheoVaiXemTruoc, StaffResponse, StaffRolesResponse, StaffSessionListResponse, StaffWithPinResponse, TaoTaiKhoanResponse,
 } from "../../shared/contracts";
 import type { StaffProfile } from "../../shared/contracts";
 import { toBase64Url } from "../../shared/encoding";
@@ -48,6 +48,7 @@ import {
   rolesLabelTheo, taiKhoanLaiProblem, laiNoiBoBenNgoaiProblem, quyenNgoaiDuongCuProblem, quyenXoaThieuGocProblem, CAU_DUONG_CU_QUYEN_NGOAI, CAU_GO_QUAN_TRI_SANG_DOI_TAC, type RoleCode, type RoleProblem,
 } from "../../shared/roles";
 import { vnDateTimeText, vnToday } from "../../shared/vn-date";
+import { capDuocCho, cuaCap, cuaGo, giuQuanTriHeThong } from "../../shared/cap-quan-tri-he-thong";
 import { DAU_CHAN_QUYEN_XOA, loaiChanQuyenXoa, tinhDoiCongTac, type TaiKhoanCongTac } from "../../shared/quyen-xoa-theo-vai";
 import { GOC_QUYEN_XOA_THU_TU, effectivePermissions, type ChinhSachQuyenXoa, type GocQuyenXoa } from "../../shared/roles";
 import { cauConNoTraSau } from "../../shared/tra-sau";
@@ -73,6 +74,9 @@ const LAST_SUPER_ADMIN = () => error(409, "account_rule", CAU_TOAN_QUYEN_CUOI);
 // ADR-0270: mọi lần đổi làm tài khoản gốc mất quyền Quản trị hệ thống, bị ngưng hay bị xoá.
 const TAI_KHOAN_GOC = () => error(409, "tai_khoan_goc", CAU_TAI_KHOAN_GOC);
 const CHI_GOC_DOI = () => error(403, "forbidden", "Chỉ tài khoản gốc mới chuyển được tài khoản gốc cho người khác.");
+// ADR-0270 Đ2: lệnh «cấp / gỡ quyền Quản trị hệ thống».
+const CAP_KHONG_HOP_LE = () => error(409, "account_rule", "Chỉ cấp quyền Quản trị hệ thống cho tài khoản nội bộ đang hoạt động.");
+const QUYEN_NHO_VAI_TRO = () => error(409, "quyen_nho_vai_tro", "Người này có quyền nhờ vai trò IT. Hãy đổi vai trò ở màn sửa tài khoản.");
 const GOC_MOI_SAI = () => error(409, "tai_khoan_goc", "Chỉ chuyển tài khoản gốc cho một Quản trị hệ thống khác đang hoạt động. Tải lại rồi thử lại.");
 /**
  * Câu bảo vệ trong lô ghi báo thua (`changes() = 0`): chọn đúng câu 409. Chỉ mất Toàn quyền (không mất Quản trị) ⇒ câu Toàn quyền; mất cả hai ⇒ đếm lại Toàn quyền khác (0 ⇒ câu Toàn quyền,
@@ -632,8 +636,8 @@ export const accountsModule: AppModule = {
     // ---- «Quyền xoá» THEO VAI TRÒ (ADR-0240 L2, L3). ĐẶT TRƯỚC mọi route `/api/staff/:id…` để `:id` không nuốt đường dẫn (bài src/modules/accounts/quyen-xoa-theo-vai-route.test.ts kiểm). Cổng `admin`; ô
     // `admin.manage.superadmin` (chỉ Toàn quyền) kiểm trong thân — Quản trị, Nhân sự: 403, không dòng nào đổi. ----
     // ---- CHUYỂN TÀI KHOẢN GỐC (ADR-0270 Đ3). ĐẶT TRƯỚC mọi route `/api/staff/:id…`. Cổng `admin`; trong thân: ô `admin.manage.superadmin` VÀ người gọi phải LÀ tài khoản gốc.
-    // Tài khoản mới: khác mình, đang hoạt động, đang giữ Quản trị hệ thống, không ở Thùng rác. MỘT lô: câu đổi (chỉ thắng khi gốc vẫn là người gọi) + nhật ký có điều kiện.
-    // Trigger goc_chi_goc_doi kiểm lại mọi điều trên ở CSDL. Sau khi chuyển, tài khoản cũ vẫn giữ quyền nhưng hết được bảo vệ. ----
+    // Tài khoản mới: khác mình, đang hoạt động, đang giữ Quản trị hệ thống, không ở Thùng rác. MỘT lô: câu CHÈN dòng gốc mới (bảng chỉ-thêm; chỉ thắng khi gốc vẫn là người gọi)
+    // + nhật ký có điều kiện. Trigger goc_chi_goc_chuyen kiểm lại mọi điều trên ở CSDL. Sau khi chuyển, tài khoản cũ vẫn giữ quyền nhưng hết được bảo vệ. ----
     route("POST", "/api/staff/tai-khoan-goc", "admin", async (ctx) => {
       const { env, staff: admin } = ctx;
       if (!can(admin, "admin.manage.superadmin")) return NOT_ACTING_ROLE();
@@ -642,7 +646,7 @@ export const accountsModule: AppModule = {
       const body = (await readJson(ctx.request)) as Partial<DoiTaiKhoanGocRequest> | null;
       const id = typeof body?.staffId === "string" && UUID_RE.test(body.staffId) ? body.staffId : null;
       if (!id) return error(400, "invalid_input", "Chọn tài khoản sẽ làm tài khoản gốc.");
-      const xoa = await ctx.chanGhiTaiKhoanDaXoa(id); // tài khoản nhận đang ở dữ liệu đã xoá ⇒ 410 (trigger goc_chi_goc_doi là lưới cuối)
+      const xoa = await ctx.chanGhiTaiKhoanDaXoa(id); // tài khoản nhận đang ở dữ liệu đã xoá ⇒ 410 (trigger xoa_tk_stf_tai_khoan_goc là lưới cuối)
       if (xoa) return xoa;
       const t = await getStaffAccount(db, id);
       if (!t) return NOT_FOUND();
@@ -650,13 +654,38 @@ export const accountsModule: AppModule = {
       const at = new Date().toISOString();
       let kq: D1Result[];
       try {
-        kq = await db.batch([doiTaiKhoanGocStatement(db, t.id, admin.id, at), adminAudit(db, admin.id, "root_account_changed", t.id, undefined, "changes() > 0")]);
+        kq = await db.batch([chuyenTaiKhoanGocStatement(db, t.id, admin.id, at), adminAudit(db, admin.id, "root_account_changed", t.id, undefined, "changes() > 0")]);
       } catch (e) {
-        if (e instanceof Error && /goc: doi_sai/.test(e.message)) return GOC_MOI_SAI(); // tài khoản mới vừa bị ngưng / gỡ quyền chen giữa
+        if (e instanceof Error && /goc: doi_sai|da_xoa:/.test(e.message)) return GOC_MOI_SAI(); // tài khoản mới vừa bị ngưng / gỡ quyền / xoá chen giữa
         throw e;
       }
       if ((kq[0]!.meta.changes ?? 0) === 0) return CHI_GOC_DOI(); // gốc vừa được chuyển ở một máy khác của chính người này
       return json({ taiKhoanGoc: t.id } satisfies DoiTaiKhoanGocResponse);
+    }),
+
+    // ---- CẤP / GỠ QUYỀN QUẢN TRỊ HỆ THỐNG (ADR-0270 Đ2): MỘT lệnh có nghĩa — `{ giu: true }` cấp, `{ giu: false }` gỡ. Cổng `admin`; thân hỏi ô `admin.manage.superadmin`.
+    // Máy chủ tự đọc trạng thái vai trò của tài khoản, dựng thân đổi quyền bằng phần thuần cuaCap / cuaGo, rồi GỌI ĐÚNG hàm xử lý của cửa đổi vai trò hoặc cửa quyền kiểu cũ
+    // (cùng một `ctx`, chỉ thay thân yêu cầu) — nên mọi luật cũ (LC-4, «còn ít nhất một», «không tự đổi quyền của mình», tài khoản gốc, phiên, lớp hai, nhật ký) chạy NGUYÊN,
+    // không chép lại. Lệnh này KHÔNG tự ghi gì: lô ghi duy nhất là lô của cửa được gọi. Đã ở trạng thái muốn có ⇒ 200, không ghi. ----
+    route("POST", "/api/staff/:id/quan-tri-he-thong", "admin", async (ctx) => {
+      const { env, staff: admin } = ctx;
+      if (!can(admin, "admin.manage.superadmin")) return NOT_ACTING_ROLE();
+      const t = await target(ctx);
+      if (!t) return NOT_FOUND();
+      const xoa = await ctx.chanGhiTaiKhoanDaXoa(t.id);
+      if (xoa) return xoa;
+      const body = (await readJson(ctx.request)) as Partial<QuanTriHeThongRequest> | null;
+      if (typeof body?.giu !== "boolean") return error(400, "invalid_input", "Thiếu lựa chọn cấp hay gỡ quyền.");
+      if (giuQuanTriHeThong(t) === body.giu) return json({ staff: await one(env.DB, t.id) } satisfies StaffResponse);
+      const state = await getAccountRoleState(env.DB, t, vnToday(new Date()));
+      const chinhRieng = state && state.roles.length > 0 ? { roles: state.roles, adds: state.adds, removes: state.removes, reason: state.reason } : null;
+      const xet = { permissions: t.permissions, roles: chinhRieng?.roles ?? [], active: t.active, chuaKichHoat: await ctx.chuaKichHoat(t.id) };
+      if (body.giu && !capDuocCho(xet)) return CAP_KHONG_HOP_LE();
+      const c = body.giu ? cuaCap(xet, chinhRieng) : cuaGo(xet, chinhRieng);
+      if (c.cua === "mo_sua") return QUYEN_NHO_VAI_TRO();
+      const duong = c.cua === "vai_tro" ? "/api/staff/:id/roles" : "/api/staff/:id/permissions";
+      const cua = accountsModule.routes.find((r) => r.method === "PUT" && r.path === duong)!;
+      return cua.handler({ ...ctx, request: new Request(ctx.request.url, { method: "PUT", headers: ctx.request.headers, body: JSON.stringify(c.body) }) });
     }),
 
     route("GET", "/api/staff/quyen-xoa-theo-vai/xem-truoc", "admin", async ({ env, url, staff }) => {

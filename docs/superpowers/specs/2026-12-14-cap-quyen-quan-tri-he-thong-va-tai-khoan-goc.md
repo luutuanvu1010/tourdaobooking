@@ -34,5 +34,10 @@ Không có câu nào. Chủ chỉ cần duyệt hoặc bác các điều ở m�
 5. **Trên máy thử chưa có số này** thì bảng «tài khoản gốc» để trống, không chặn ai; bài kiểm tự gieo một tài khoản gốc để thử.
 6. **Thêm một dòng ở `docs/SO-HANG-RAO.md`** cho trigger sau khi quan sát nó chặn thật, và một bất biến ở bộ kiểm dữ liệu: tài khoản gốc luôn đang hoạt động và đang giữ quyền.
 
+## 6b. Ba điểm sửa sau khi tự đối chiếu (chủ gõ 14/12: «sửa cả ba»)
+1. Cấp và gỡ là MỘT lệnh ở máy chủ (`POST /api/staff/:id/quan-tri-he-thong`); màn hình không tự ghép thân đổi quyền nữa. Thay cho ý «khối gọi thẳng cửa đổi quyền» ở mục 4 và điều 3 mục 6.
+2. Bảng tài khoản gốc là bảng chỉ thêm dòng có mốc hiệu lực, không ghi đè; lịch sử nằm trong bảng. Thay chữ «một bảng một dòng» ở mục 4.
+3. ADR-0270 ghi rõ nó sửa ADR-0014 điều 2 (ngoại lệ đầu tiên của «Quản trị hệ thống làm được mọi thao tác»).
+
 ## 7. Việc chủ phải làm sau khi thi công
 Nhập bản sửa vào bản chính rồi triển khai (có một migration mới chạy trên dữ liệu thật). Sau đó mở Quản lý tài khoản xem tài khoản của mình có nhãn «Tài khoản gốc».

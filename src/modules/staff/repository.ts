@@ -405,16 +405,22 @@ export const DIEU_KIEN_HONG_TOAN_QUYEN_KHAC = `EXISTS (SELECT 1 FROM staff t WHE
 const CHOT_TOAN_QUYEN_KHAC = defineSql("staff", "quyen_xoa_chot_toan_quyen_khac", cauChotMau("toanQuyenKhac", DIEU_KIEN_HONG_TOAN_QUYEN_KHAC));
 export const cauChotToanQuyenKhac = (db: D1Database, staffId: string): D1PreparedStatement => db.prepare(CHOT_TOAN_QUYEN_KHAC).bind(staffId);
 // ---- TÀI KHOẢN GỐC (ADR-0270; migration 0238) -----------------------------------------------------------------------------------------------------------------
-// Bảng một dòng `stf_tai_khoan_goc`. Rỗng (máy thử chưa gieo) ⇒ null ⇒ không ai là gốc. Luật «không gỡ quyền, không ngưng, không xoá» nằm ở trigger `goc_*`.
-const DOC_TAI_KHOAN_GOC = defineSql("staff", "tai_khoan_goc_doc", `SELECT g.staff_id FROM stf_tai_khoan_goc g WHERE g.id = 'goc'`);
-/** Mã tài khoản gốc, hoặc null khi chưa có dòng gốc. */
+// Bảng CHỈ-THÊM `stf_tai_khoan_goc`: mỗi lần chuyển gốc một dòng mới có mốc; gốc HIỆN TẠI = dòng mốc lớn nhất (view `v_stf_tai_khoan_goc`). Rỗng (máy thử chưa gieo) ⇒ null ⇒
+// không ai là gốc. Luật «không gỡ quyền, không ngưng, không xoá» và «chỉ gốc chuyển» nằm ở trigger `goc_*`.
+const DOC_TAI_KHOAN_GOC = defineSql("staff", "tai_khoan_goc_doc", `SELECT g.staff_id FROM v_stf_tai_khoan_goc g`);
+/** Mã tài khoản gốc hiện tại, hoặc null khi chưa có dòng gốc. */
 export async function docTaiKhoanGoc(db: D1Database): Promise<string | null> {
   return (await db.prepare(DOC_TAI_KHOAN_GOC).first<{ staff_id: string }>())?.staff_id ?? null;
 }
-// ?1 = tài khoản gốc MỚI, ?2 = tài khoản gốc CŨ (cũng là người đổi), ?3 = lúc đổi. `AND staff_id = ?2`: hai lần chuyển cùng lúc ⇒ lần sau không đổi dòng nào (changes() = 0).
-// Trigger goc_chi_goc_doi kiểm lại: người đổi là gốc cũ; tài khoản mới đang hoạt động, đang giữ SUPER_ADMIN, không ở Thùng rác — sai thì NÉM 'goc: doi_sai', cả lô lui.
-const DOI_TAI_KHOAN_GOC = defineSql("staff", "tai_khoan_goc_doi", `UPDATE stf_tai_khoan_goc SET staff_id = ?1, updated_at = ?3, updated_by = ?2 WHERE id = 'goc' AND staff_id = ?2`);
-export const doiTaiKhoanGocStatement = (db: D1Database, moi: string, cu: string, at: string): D1PreparedStatement => db.prepare(DOI_TAI_KHOAN_GOC).bind(moi, cu, at);
+// ?1 = mã dòng mới, ?2 = tài khoản gốc MỚI, ?3 = tài khoản gốc HIỆN TẠI (cũng là người chuyển), ?4 = lúc chuyển (mốc hiệu lực). `WHERE … = ?3`: hai lần chuyển cùng lúc ⇒
+// lần sau không chèn dòng nào (changes() = 0). Trigger goc_chi_goc_chuyen kiểm lại: người chuyển là gốc hiện tại; tài khoản mới khác gốc, đang hoạt động, đang giữ SUPER_ADMIN;
+// mốc lớn hơn mốc hiện tại — sai thì NÉM 'goc: doi_sai', cả lô lui. Tài khoản mới ở dữ liệu đã xoá: trigger xoa_tk_stf_tai_khoan_goc ném 'da_xoa:'.
+const CHUYEN_TAI_KHOAN_GOC = defineSql(
+  "staff", "tai_khoan_goc_chuyen",
+  `INSERT INTO stf_tai_khoan_goc (id, staff_id, valid_from_at, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, ?2, ?4, ?4, ?3, ?4, ?3 WHERE (SELECT g.staff_id FROM v_stf_tai_khoan_goc g) = ?3`,
+);
+export const chuyenTaiKhoanGocStatement = (db: D1Database, moi: string, cu: string, at: string): D1PreparedStatement => db.prepare(CHUYEN_TAI_KHOAN_GOC).bind(crypto.randomUUID(), moi, cu, at);
 
 // ---- Điều kiện chặn XOÁ TÀI KHOẢN (ADR-0238 Phần 2, Task 2; kế hoạch 2026-12-03 «Quyết định», Trọng tâm soát 2) ------------------------------------------------------------
 // ?1 = tài khoản bị xoá. CHỈ gốc lắp ráp gọi. Câu đếm và câu gác dựng từ CÙNG hằng; câu gác đứng đầu lô Xoá (hai Toàn quyền xoá lẫn nhau cùng lúc ⇒ lô sau vấp câu gác).

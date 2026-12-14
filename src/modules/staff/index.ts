@@ -604,7 +604,7 @@ export { cauChotChinhSach, cauChotQuanTriKhac, cauChotToanQuyenKhac, demTaiKhoan
 // ADR-0238 Phần 2 (Task 2): Toàn quyền / quản trị viên cuối, hồ sơ gắn kèm không đổi — điều kiện chặn Xoá tài khoản + câu gác cùng định nghĩa. CHỈ gốc lắp ráp gọi.
 export { cauGacTaiKhoan, demQuyenCuoi, demToanQuyenConLai } from "./repository";
 // ADR-0270: tài khoản gốc — đọc mã tài khoản gốc; câu CHƯA CHẠY để accounts chuyển gốc trong một lô cùng nhật ký.
-export { docTaiKhoanGoc, doiTaiKhoanGocStatement } from "./repository";
+export { chuyenTaiKhoanGocStatement, docTaiKhoanGoc } from "./repository";
 // ADR-0238 Phần 2 (Task 3): Thùng rác của tài khoản — câu chưa chạy cho lô Xoá / Khôi phục của accounts, trang «Thùng rác» (khối Tài khoản).
 export {
   cauChenThungRacTaiKhoan, cauGacDangOThungRacTaiKhoan, cauGacHoSoChuaCoTaiKhoan, cauKhoiPhucThungRacTaiKhoan, danhSachThungRacTaiKhoan, laKhongOThungRacTaiKhoan, laVaDongMoThungRacTaiKhoan, taiKhoanTrongThungRac,

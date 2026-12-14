@@ -1,6 +1,6 @@
-// KHỐI «QUẢN TRỊ HỆ THỐNG» của trang Quản lý tài khoản (ADR-0270): phần THUẦN — ai được chọn để cấp quyền, và lần cấp / gỡ đi qua cửa đổi quyền nào đang có
-// (PUT /api/staff/:id/roles với tài khoản đã gán vai trò, PUT /api/staff/:id/permissions với tài khoản kiểu cũ). Khối KHÔNG có đường ghi riêng: máy chủ áp đủ luật cũ
-// (chỉ Quản trị hệ thống cấp, còn ít nhất một Quản trị hệ thống, không tự đổi quyền của mình, tài khoản gốc). Không I/O. Import kèm đuôi .ts (chạy bằng `node --test`).
+// LỆNH «CẤP / GỠ QUYỀN QUẢN TRỊ HỆ THỐNG» (ADR-0270 Đ2): phần THUẦN — ai được cấp, và lần cấp / gỡ thành thân của cửa đổi quyền nào đang có (PUT /api/staff/:id/roles với
+// tài khoản đã gán vai trò, PUT /api/staff/:id/permissions với tài khoản kiểu cũ). MÁY CHỦ dùng (route POST /api/staff/:id/quan-tri-he-thong của accounts dựng thân rồi gọi
+// hàm xử lý của cửa đó — không có đường ghi riêng); giao diện chỉ dùng `capDuocCho` / `giuQuanTriHeThong` để lọc danh sách. Không I/O. Import kèm đuôi .ts (chạy bằng `node --test`).
 import { isExternalPermission, type PermissionCode } from "./permissions.ts";
 import { ROLES, type RoleCode } from "./roles.ts";
 

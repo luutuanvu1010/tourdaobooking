@@ -1,9 +1,9 @@
 // Khối «Quản trị hệ thống» của trang Quản lý tài khoản (ADR-0270). Chỉ Quản trị hệ thống thấy (người gọi truyền `duocDoi`); máy chủ kiểm lại ở mọi route.
 // Danh sách người đang giữ quyền; «Cấp quyền» cho một tài khoản nội bộ; «Gỡ quyền» ở từng dòng. Tài khoản gốc mang nhãn «Tài khoản gốc», không có nút gỡ.
-// «Chuyển tài khoản gốc» chỉ hiện với CHÍNH tài khoản gốc. Cấp / gỡ KHÔNG có đường ghi riêng: đi qua cửa đổi vai trò / đổi quyền đang có (phần thuần:
-// src/shared/cap-quan-tri-he-thong.ts). Không innerHTML.
+// «Chuyển tài khoản gốc» chỉ hiện với CHÍNH tài khoản gốc. Màn hình chỉ phát lệnh: cấp / gỡ là MỘT lệnh `POST /api/staff/:id/quan-tri-he-thong`; máy chủ tự đi cửa đổi vai trò /
+// đổi quyền đang có (phần thuần dùng chung: src/shared/cap-quan-tri-he-thong.ts — ở đây chỉ dùng để lọc danh sách chọn). Không innerHTML.
 import { ApiError, api, type Api } from "./api";
-import { capDuocCho, cuaCap, cuaGo, giuQuanTriHeThong, type CuaDoiQuyen } from "../src/shared/cap-quan-tri-he-thong";
+import { capDuocCho, giuQuanTriHeThong } from "../src/shared/cap-quan-tri-he-thong";
 import { moBangTruot } from "./bang-truot";
 import { h, replaceChildren } from "./dom";
 import { icon } from "./icons";
@@ -28,14 +28,16 @@ export function dungKhoiQuanTriHeThong(o: {
   let ds: Dong[] = [];
   let maGoc: string | null = null;
 
-  /** Đọc trạng thái vai trò (tài khoản kiểu cũ: null) rồi gọi đúng cửa đổi quyền đang có. Trả `mo_sua` khi quyền đến từ vai trò. */
-  async function doi(s: Dong, chon: typeof cuaCap): Promise<CuaDoiQuyen["cua"]> {
-    const kieuCu = s.roles.length === 0;
-    const chinhRieng = kieuCu ? null : await api<Api.StaffRolesResponse>(`/api/staff/${s.id}/roles`);
-    const c = chon(s, chinhRieng);
-    if (c.cua === "vai_tro") await api(`/api/staff/${s.id}/roles`, { method: "PUT", body: c.body });
-    else if (c.cua === "quyen_cu") await api(`/api/staff/${s.id}/permissions`, { method: "PUT", body: c.body });
-    return c.cua;
+  /** MỘT lệnh của máy chủ (ADR-0270 Đ2): máy chủ tự đọc trạng thái và đi đúng cửa đổi quyền đang có. `false` ⇒ quyền đến từ vai trò, phải đổi ở màn Sửa. */
+  async function doi(s: Dong, giu: boolean): Promise<boolean> {
+    const body: Api.QuanTriHeThongRequest = { giu };
+    try {
+      await api<Api.StaffResponse>(`/api/staff/${s.id}/quan-tri-he-thong`, { method: "POST", body });
+      return true;
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "quyen_nho_vai_tro") return false;
+      throw err;
+    }
   }
 
   /** Hộp xác nhận dùng chung: `lam` chạy khi bấm nút chốt; ném lỗi thì hiện câu ngay trong hộp. */
@@ -83,7 +85,7 @@ export function dungKhoiQuanTriHeThong(o: {
       lam: async () => {
         const s = ung.find((x) => x.id === chon.value);
         if (!s) throw new ApiError(400, "invalid_input", "Chọn tài khoản nhận quyền.");
-        await doi(s, cuaCap);
+        await doi(s, true);
         return `Đã cấp quyền Quản trị hệ thống cho ${s.fullName}.`;
       },
     });
@@ -97,7 +99,7 @@ export function dungKhoiQuanTriHeThong(o: {
       than: [h("p", null, "Người này mất quyền ngay. Các quyền khác của họ giữ nguyên.")],
       chot, opener,
       lam: async () => {
-        if ((await doi(s, cuaGo)) === "mo_sua") {
+        if (!(await doi(s, false))) {
           // Quyền đến từ vai trò (vai trò IT): bỏ vai trò là việc của màn Sửa tài khoản.
           queueMicrotask(() => o.moSua(s, opener));
           return "Người này có quyền nhờ vai trò IT. Hãy đổi vai trò ở màn sửa tài khoản.";

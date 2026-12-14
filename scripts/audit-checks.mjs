@@ -2351,11 +2351,11 @@ export const CHECKS = [
     level: "fail",
   },
   // R-STF-GOC-1 (ADR-0270): tài khoản gốc phải đang hoạt động, đang giữ Quản trị hệ thống (dòng quyền mở) và không ở dữ liệu đã xoá. Trigger goc_* của migration 0238 giữ điều này ở
-  // mọi lần ghi sau khi có dòng gốc; kiểm này bắt dòng gốc chèn tay sai và dữ liệu sửa lúc trigger chưa có. Bảng rỗng (máy thử) ⇒ 0.
+  // mọi lần ghi sau khi có dòng gốc; kiểm này bắt dữ liệu sửa lúc trigger chưa có hoặc bị gỡ. Chỉ xét gốc HIỆN TẠI (view: dòng mốc lớn nhất của bảng chỉ-thêm); gốc cũ không xét. Bảng rỗng (máy thử) ⇒ 0.
   {
     code: "R-STF-GOC-1",
     what: "tài khoản gốc đang hoạt động, đang giữ Quản trị hệ thống và không ở dữ liệu đã xoá",
-    sql: `SELECT count(*) FROM stf_tai_khoan_goc g
+    sql: `SELECT count(*) FROM v_stf_tai_khoan_goc g
           WHERE NOT EXISTS (SELECT 1 FROM staff s WHERE s.id = g.staff_id AND s.active = 1)
              OR NOT EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = g.staff_id AND q.permission_code = 'SUPER_ADMIN')
              OR EXISTS (SELECT 1 FROM v_stf_staff_trash t WHERE t.staff_id = g.staff_id)`,
