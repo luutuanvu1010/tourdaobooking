@@ -205,6 +205,8 @@ function buocEmail(loiTruoc: string | null = null): void {
       ts.datLai(); // token đã bị máy chủ đốt (đạt hay không)
     }
     emailDaNhap = e;
+    // Mục 6: chữ điền sẵn của lượt trước (người khác dùng chung máy) không được theo sang màn Đăng nhập / Quên mã PIN của lượt này.
+    try { sessionStorage.removeItem(KHOA_DIEN_SAN_DANG_NHAP); sessionStorage.removeItem(KHOA_DIEN_SAN_QUEN_PIN); } catch { /* sessionStorage bị chặn */ }
     buocMa();
   }));
   if (gioiThieu && noiDung) {
@@ -225,6 +227,15 @@ function buocEmail(loiTruoc: string | null = null): void {
   datNutTrang(gui);
 }
 
+/** Mục 5 (rà soát 14/12/2026): một ô chọn hiện / ẩn cả hai ô mã PIN. */
+function oHienPin(id: string, ...oPin: HTMLInputElement[]): HTMLElement {
+  const hien = h("input", { type: "checkbox", id }) as HTMLInputElement;
+  hien.addEventListener("change", () => { for (const x of oPin) x.type = hien.checked ? "text" : "password"; });
+  return h("label", { class: "check" }, hien, h("span", null, "Hiện mã PIN"));
+}
+
+const CAU_PIN_CHUA_DUNG = "Mã PIN bạn vừa nhập chưa được dùng. Khi phiếu được duyệt, Tour Đảo gửi thư để bạn tự đặt mã PIN.";
+
 // ---- Bước 2: mã ----
 function buocMa(): void {
   tatGioiThieu();
@@ -241,7 +252,10 @@ function buocMa(): void {
     hienBao(null);
     await taiPhieu();
   }));
-  replaceChildren(goc, khoi({ tieuDe: CHU_DANG_KY.tieuDeMa, idTieuDe: "dk-ten-ma", moTa: `Mã đã gửi tới ${emailDaNhap}.` }, chuThichSao(), o("Mã 6 số", ma, undefined, true)));
+  // Rà soát 14/12/2026 (mục 3): lối «Gửi lại mã» ngay dưới ô mã (về bước email, email giữ nguyên — xin mã mới phải qua xác minh người thật lần nữa).
+  const guiLai = nut(h("button", B("phu", { id: "dk-gui-lai-ma" }), "Gửi lại mã") as HTMLButtonElement, () => buocEmail());
+  replaceChildren(goc, khoi({ tieuDe: CHU_DANG_KY.tieuDeMa, idTieuDe: "dk-ten-ma", moTa: `Mã đã gửi tới ${emailDaNhap}.` }, chuThichSao(), o("Mã 6 số", ma, undefined, true),
+    h("p", { class: "khoi-mo-ta" }, "Chưa nhận được mã sau vài phút?"), h("div", null, guiLai)));
   datNutTrang(nut(h("button", B("loi"), "Quay lại") as HTMLButtonElement, () => buocEmail()), xn);
 }
 
@@ -451,7 +465,7 @@ function veBieuMau(p: PhieuDangKyDto): void {
   const loiPin = h("p", { class: "alert", role: "alert", id: "dk-loi-pin", hidden: true });
   const baoLoiPin = (cau: string | null): void => { loiPin.hidden = cau === null; loiPin.textContent = cau ?? ""; if (cau !== null) { hienLoi(null); khuPin.scrollIntoView({ block: "start" }); } };
   const khuPin = khoi({ tieuDe: "Mật khẩu đăng nhập (mã PIN 6 số)", idTieuDe: "dk-ten-pin", thuoc: { id: "dk-khu-pin", "data-khu": "pin" } },
-    o("Mã PIN 6 số", pinMo, undefined, true), o("Nhập lại mã PIN", pinMo2, undefined, true), loiPin, cauDangNhap, khungMaMoi);
+    o("Mã PIN 6 số", pinMo, undefined, true), o("Nhập lại mã PIN", pinMo2, undefined, true), oHienPin("dk-hien-pin-mo", pinMo, pinMo2), loiPin, cauDangNhap, khungMaMoi);
   for (const el of [pinMo, pinMo2]) el.addEventListener("input", () => baoLoiPin(null));
   const coChuO = (khu: KhuO): boolean => oCuaKhu("CA_NHAN", khu).some((m) => { const el = oVao.get(m.khoa); return el ? giaTriO(el).trim() !== "" : false; });
   const capNhatPin = (): void => {
@@ -546,7 +560,8 @@ function veBieuMau(p: PhieuDangKyDto): void {
       throw e;
     }
     if ("taiKhoanDaMo" in ketQua) { veDaMo(ketQua); return; }
-    hienBao(CHU_DANG_KY.daGui);
+    // Mục 4: khối mã PIN đã hiện mà tài khoản chưa mở (phiếu sang đường văn phòng) ⇒ nói rõ mã PIN vừa nhập chưa được dùng. Chữ CHỜ CHỦ CHỌN.
+    hienBao(guiPin ? `${CHU_DANG_KY.daGui} ${CAU_PIN_CHUA_DUNG}` : CHU_DANG_KY.daGui);
     vePhieu(ketQua);
     window.scrollTo(0, 0);
   }));
@@ -679,10 +694,12 @@ function veDatPin(p: PhieuDangKyDto): void {
     if (pin.value !== pin2.value) { hienLoi("Hai lần nhập mã PIN chưa khớp."); return; }
     await goiDk("/api/dang-ky/phieu/dat-pin", "POST", { ma: ma.value.trim(), pin: pin.value });
     hienBao(null);
+    // Mục 1 + 6: email vừa chứng minh nay là email đăng nhập ⇒ điền sẵn đúng email của người này ở màn Đăng nhập.
+    try { if (emailDaNhap) sessionStorage.setItem(KHOA_DIEN_SAN_DANG_NHAP, emailDaNhap); } catch { /* sessionStorage bị chặn */ }
     replaceChildren(goc, khoi({ tieuDe: CHU_DANG_KY.daKichHoat, idTieuDe: "dk-ten-da-kich-hoat", thuoc: { id: "dk-da-kich-hoat" } }, h("p", null, CHU_DANG_KY.moiDangNhap)));
     datNutTrang(h("a", { class: "nut", "data-cap": "chinh", "data-co": "lon", href: "/login", id: "dk-sang-dang-nhap" }, "Đăng nhập"));
   }));
-  replaceChildren(buoc2, o("Mã 6 số", ma, undefined, true), o("Mã PIN 6 số", pin, undefined, true), o("Nhập lại mã PIN", pin2, undefined, true));
+  replaceChildren(buoc2, o("Mã 6 số", ma, undefined, true), o("Mã PIN 6 số", pin, undefined, true), o("Nhập lại mã PIN", pin2, undefined, true), oHienPin("dk-hien-pin", pin, pin2));
   replaceChildren(goc, dauPhieu(p),
     khoi({ tieuDe: CHU_DANG_KY.tieuDeDatPin, idTieuDe: "dk-ten-dat-pin", moTa: CHU_DANG_KY.giaiThichDatPin },
       p.hanLuc ? h("p", { class: "khoi-mo-ta" }, `Hạn đặt mã PIN: ${ngayGio(p.hanLuc)}.`) : null,

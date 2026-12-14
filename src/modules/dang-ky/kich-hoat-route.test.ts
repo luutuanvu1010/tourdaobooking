@@ -104,6 +104,8 @@ test("(1) Đường thật: xin mã MỚI → đặt PIN ⇒ tài khoản bật,
     const t = tk(w);
     assert.equal(t.active, 1);
     assert.ok(t.credentials_changed_at, "đẩy credentials_changed_at");
+    // Rà soát 14/12/2026 (mục 1): email vừa chứng minh bằng mã MỚI thành email đăng nhập — nếu không, «Quên mã PIN» qua email không gửi được gì cho tài khoản đường văn phòng.
+    assert.equal(t.login_email, email, "email đã chứng minh là email đăng nhập");
     assert.equal(n(w, "SELECT count(*) n FROM aut_session WHERE staff_id = ?", t.id), 0, "route kích hoạt không ghi phiên nào");
     const p = reg(w, id);
     assert.ok(p.activated_at);
@@ -130,6 +132,26 @@ test("(1) Đường thật: xin mã MỚI → đặt PIN ⇒ tài khoản bật,
   } finally {
     log.tra();
   }
+});
+
+test("(1b) Email của phiếu đã là email đăng nhập của tài khoản KHÁC ⇒ kích hoạt vẫn xong, tài khoản mới không nhận email đăng nhập (không cướp, không hỏng lô)", async () => {
+  const w = setup();
+  const { id, ident, email } = await phieuDaDuyet(w);
+  const khac = w.q("SELECT id FROM staff WHERE phone <> ? LIMIT 1", DT_KHOA)[0].id;
+  w.sqlite.prepare("UPDATE staff SET login_email = ? WHERE id = ?").run(email, khac);
+  const r = await datPin(w, await cookie(id, ident), { ma: await gieoMa(w, email), pin: PIN });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(tk(w).active, 1);
+  assert.equal(tk(w).login_email, null);
+  assert.equal(w.q("SELECT login_email FROM staff WHERE id = ?", khac)[0].login_email, email, "tài khoản kia giữ nguyên");
+});
+
+test("(1c) Tài khoản đã có email đăng nhập trước khi kích hoạt ⇒ giữ nguyên", async () => {
+  const w = setup();
+  const { id, ident, email } = await phieuDaDuyet(w);
+  w.sqlite.prepare("UPDATE staff SET login_email = 'da-co@example.com' WHERE phone = ?").run(DT_KHOA);
+  assert.equal((await datPin(w, await cookie(id, ident), { ma: await gieoMa(w, email), pin: PIN })).status, 200);
+  assert.equal(tk(w).login_email, "da-co@example.com");
 });
 
 test("(2) Thiếu mã / mã sai / mã đã dùng để vào phiên ⇒ 401; cookie đang mở một mình KHÔNG kích hoạt được; không đổi dòng nào", async () => {

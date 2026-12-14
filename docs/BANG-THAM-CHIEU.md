@@ -2086,7 +2086,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | **Gỡ quyền (Quản trị hệ thống)** | Quản lý tài khoản › khối «Quản trị hệ thống» (chỉ Quản trị hệ thống) | Gỡ quyền Quản trị hệ thống của một người khác bằng một lệnh; máy chủ tự đi đúng cửa đổi vai trò hoặc đổi quyền đang có; các quyền khác của họ giữ nguyên. Người có quyền nhờ vai trò IT thì khối mở màn sửa tài khoản để đổi vai trò. Không có nút này ở dòng tài khoản gốc và dòng của chính mình; máy chủ và cơ sở dữ liệu cũng từ chối gỡ quyền của tài khoản gốc (ADR-0270). | có: hộp «Gỡ quyền Quản trị hệ thống của <tên>?»; «Thôi» để không làm | được: bấm «Cấp quyền» rồi chọn lại người đó | `/api/staff/:x/quan-tri-he-thong`<br>nhật ký `account_roles_changed`<br>nhật ký `permission_changed` | `web/quan-tri-he-thong-khoi.ts`: Gỡ quyền | chờ chọn (AI viết 2026-12-14 (ADR-0270), chờ chủ chọn) |
 | **Chuyển tài khoản gốc** | Quản lý tài khoản › khối «Quản trị hệ thống» (chỉ Quản trị hệ thống) | Chỉ chính tài khoản gốc thấy và bấm được: chọn một Quản trị hệ thống khác đang hoạt động làm tài khoản gốc thay mình. Sau đó tài khoản cũ vẫn là Quản trị hệ thống nhưng hết được bảo vệ; tài khoản mới không ai gỡ quyền, ngưng hay xoá được (ADR-0270). | có: hộp «Chuyển tài khoản gốc cho người khác?» có ô chọn tài khoản; «Thôi» để không làm | chỉ tài khoản gốc mới chuyển lại được | `/api/staff/tai-khoan-goc`<br>nhật ký `root_account_changed` | `web/quan-tri-he-thong-khoi.ts`: Chuyển tài khoản gốc | chờ chọn (AI viết 2026-12-14 (ADR-0270), chờ chủ chọn) |
 
-## Mục bỏ qua (73)
+## Mục bỏ qua (74)
 
 Nút máy dò là ghi dữ liệu hay nút chính nhưng thực ra không phải; mỗi mục có lý do.
 
@@ -2094,6 +2094,7 @@ Nút máy dò là ghi dữ liệu hay nút chính nhưng thực ra không phải
 |---|---|---|
 | `web/dang-ky-hang-cho.ts` | ⟪x.tenHoSo⟫ / ⟪x.maPhieu⟫ / Đã báo cần bổ sung / Có phiếu tự khai đang chờ / ⟪x.tenVai⟫ / ‹…› ‹…› / ⟪thuHk(x.canBoSung?.thu ?? null)⟫ | dòng một tài khoản trong danh sách «Chờ hậu kiểm» (ADR-0257 Đ4.1): chỉ mở khung chi tiết, không ghi gì; việc ghi nằm ở các nút trong khung |
 | `web/dang-ky-hang-cho.ts` | ⟪p.id⟫ / Chưa kích hoạt / ⟪nhanTrangThaiPhieu(p.trangThai)⟫ / ⟪p.tenLoai⟫ / Gửi lúc ‹…› / ⟪huyHieuThu(p.thu)⟫ | thẻ một phiếu trong hàng chờ đăng ký: chỉ mở khung chi tiết của phiếu, không ghi gì; việc ghi nằm ở các nút trong khung (huy hiệu thư báo chỉ là chữ, thêm 2026-11-16) |
+| `web/dang-ky.ts` | Gửi lại mã | trang đăng ký, bước nhập mã: quay về bước email để xin mã mới, không ghi gì (việc gửi mã là nút «Gửi mã» của bước email) |
 | `web/quen-ma-pin.ts` | Gửi lại mã | trang Quên mã PIN: quay về bước email để xin mã mới, không ghi gì (việc gửi mã là hàng «Gửi mã (quên mã PIN)») |
 | `web/quen-ma-pin.ts` | Đăng nhập | liên kết sang màn Đăng nhập sau khi đã đặt mã PIN mới (điền sẵn email qua sessionStorage); không ghi gì |
 | `web/dang-ky.ts` | Đăng nhập | liên kết sang màn Đăng nhập sau khi đã đặt mã PIN, và ở màn «Tài khoản đã mở» (ADR-0257 Đ7, điền sẵn email qua sessionStorage); không ghi gì (việc đăng nhập là hàng «Đăng nhập» ở public/login.html) |

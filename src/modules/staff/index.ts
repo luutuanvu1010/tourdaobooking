@@ -10,7 +10,7 @@ import { hashPin, verifyDummy, verifyPin } from "./password";
 import { isValidPin, normalizePhone } from "./phone";
 import {
   accountIdOfParty, trangThaiEmailDangNhapRow, cauChotChinhSach, cauChotDoiCongTac, cauChotQuanTriKhac, cauChotToanQuyenKhac, chenChinhSachStatement, demTaiKhoanKieuCuGiuQuyen, docDauVanChinhSach, docHangChinhSach, docHangTaiKhoanCongTac, docNguoiCapRiengQuyenXoa, DAU_VAN_NGAN_CACH_DONG, DAU_VAN_NGAN_CACH_PHAN, closeAdjustmentStatement, closePermissionStatement, countActiveAdmins, findById, findByLoginEmail, findByPhone, insertAdjustmentStatement, insertPermissionStatement,
-  insertStaffInactiveStatement, insertStaffStatement, labelsByIds, listAll, mfaDeadlinesRow, mfaEnrollSetRow, mfaGraceAll, mfaGraceIfNullRow, openAdjustments, parsePermissions, partiesWithAccount, partiesWithOrgLink, phonesByParty, recordLoginRow, sessionOwnersByIds, setPinActivateStatement, setPinStatement as setPinRow, taiKhoanChoXacMinhRows, touchCredentialsStatement, updateStaffStatement, upsertThanhDuoiStatement,
+  insertStaffInactiveStatement, insertStaffStatement, labelsByIds, listAll, mfaDeadlinesRow, mfaEnrollSetRow, mfaGraceAll, mfaGraceIfNullRow, openAdjustments, parsePermissions, partiesWithAccount, partiesWithOrgLink, phonesByParty, recordLoginRow, sessionOwnersByIds, setPinActivateStatement, setLoginEmailActivateStatement, setPinStatement as setPinRow, taiKhoanChoXacMinhRows, touchCredentialsStatement, updateStaffStatement, upsertThanhDuoiStatement,
   demToanQuyenConLai as demToanQuyenConLaiRow, dinhDanhDangNhapDaDungRow, datEmailDangNhapRow, goEmailDangNhapRow,
   type AdjustmentRow, type StaffRow,
 } from "./repository";
@@ -320,7 +320,12 @@ export async function createPartnerAccountOnPartyStatements(
 }
 
 /** Kích hoạt (ADR-0207 Đ6): đặt PIN người đăng ký tự chọn (đã băm), bật tài khoản, đẩy `credentials_changed_at` (= `at`, mili giây). Chỉ tác động tài khoản đang TẮT. */
-export const datPinKichHoatStatements = (db: D1Database, staffId: string, pinHash: string, at: number): D1PreparedStatement[] => [setPinActivateStatement(db, staffId, pinHash, at)];
+export const datPinKichHoatStatements = (db: D1Database, staffId: string, pinHash: string, at: number, emailDaChungMinh?: string): D1PreparedStatement[] => {
+  // `emailDaChungMinh`: email người đăng ký vừa chứng minh bằng mã mới ⇒ thành email đăng nhập (câu này TRƯỚC câu đặt PIN — câu canh của lô đọc số dòng của câu đặt PIN).
+  // Quá 200 ký tự (CHECK của cột login_email, migration 0228) ⇒ bỏ câu gán, không để cả lô kích hoạt hỏng.
+  const email = emailDaChungMinh?.trim().toLowerCase() ?? "";
+  return [...(email && email.length <= 200 ? [setLoginEmailActivateStatement(db, staffId, email)] : []), setPinActivateStatement(db, staffId, pinHash, at)];
+};
 
 /**
  * Đổi tên hiển thị của tài khoản = đổi tên hồ sơ (parties). Trả null nếu tài khoản chưa có hồ sơ (khoảng giữa hai lần triển khai N1).

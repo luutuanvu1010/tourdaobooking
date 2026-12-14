@@ -13,6 +13,7 @@ const CAU_MANG = "Không kết nối được máy chủ. Kiểm tra mạng rồ
 const CAU_DA_GUI = "Nếu email này dùng để đăng nhập một tài khoản, mã đã được gửi.";
 const CAU_XONG = "Đã đặt mã PIN mới. Hãy đăng nhập.";
 const CAU_CHUA_CO_EMAIL = "Chưa có email đăng nhập? Hãy liên hệ Tour Đảo để được đặt lại mã PIN.";
+const CAU_CHI_EMAIL = "Trang này chỉ nhận email đăng nhập, chưa nhận số điện thoại. Nếu bạn chỉ nhớ số điện thoại, hãy liên hệ Tour Đảo để được đặt lại mã PIN.";
 const CAU_FACE_ID = "Đã bật Face ID trên máy này? Bạn có thể đăng nhập bằng Face ID rồi chọn «Đặt PIN mới bằng Face ID» ở trang Tôi.";
 
 const loiEl = byId("qp-loi");
@@ -105,6 +106,8 @@ function buocEmail(): void {
   const gui = nut(h("button", B("chinh", { id: "qp-gui-ma", "data-co": "lon" }), "Gửi mã") as HTMLButtonElement, () => void bamNutQp(gui, async () => {
     const e = email.value.trim();
     if (!e) { hienLoi("Hãy nhập email đăng nhập."); return; }
+    // Rà soát 14/12/2026 (mục 2): người chỉ nhớ số điện thoại gõ số vào ô này — nói rõ đường đi thay vì «Email chưa đúng dạng». Không gọi máy chủ (không tốn lượt xác minh).
+    if (!e.includes("@") && /^[\d\s.+()-]{8,}$/.test(e)) { hienLoi(CAU_CHI_EMAIL); return; }
     if (siteKey !== null && !ts.token()) { hienLoi("Hãy chờ bước xác minh người thật xong rồi bấm lại."); return; }
     try {
       await api("/api/auth/quen-pin/gui-ma", { method: "POST", body: { email: e, turnstileToken: ts.token() ?? undefined } });
@@ -136,10 +139,13 @@ function buocDatPin(): void {
     buocXong();
   }));
   enterBam(dat, ma, pinMoi, pinNhapLai);
+  // Mục 5: một ô chọn hiện / ẩn cả hai ô mã PIN (gõ nhầm trên điện thoại khó thấy).
+  const hien = h("input", { type: "checkbox", id: "qp-hien-pin" }) as HTMLInputElement;
+  hien.addEventListener("change", () => { for (const x of [pinMoi, pinNhapLai]) x.type = hien.checked ? "text" : "password"; });
   const quayLai = nut(h("button", B("loi", { id: "qp-quay-lai" }), "Gửi lại mã") as HTMLButtonElement, () => { hienLoi(null); buocEmail(); });
   replaceChildren(goc,
     khoi({ tieuDe: "Đặt mã PIN mới", idTieuDe: "qp-ten-dat-pin", moTa: `Mã gửi tới ${emailDaNhap} dùng được trong 10 phút.` },
-      truong("Mã 6 số trong thư", ma), truong("Mã PIN mới (6 số)", pinMoi), truong("Nhập lại mã PIN mới", pinNhapLai), thanhNut(null, quayLai, dat)));
+      truong("Mã 6 số trong thư", ma), truong("Mã PIN mới (6 số)", pinMoi), truong("Nhập lại mã PIN mới", pinNhapLai), h("label", { class: "check" }, hien, h("span", null, "Hiện mã PIN")), thanhNut(null, quayLai, dat)));
   ma.focus();
 }
 

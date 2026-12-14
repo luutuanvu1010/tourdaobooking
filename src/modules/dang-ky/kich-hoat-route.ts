@@ -3,6 +3,7 @@
 // Cookie của phiếu ĐÃ DUYỆT trỏ danh tính đã hạ is_open (bước duyệt) — vẫn nhận, NHƯNG chỉ cho trạng thái ĐÃ DUYỆT chưa kích hoạt. Một cookie đang mở là CHƯA ĐỦ: phải có mã email MỚI
 // (xin bằng POST /api/dang-ky/ma ngay trước khi đặt PIN; mã đã dùng để vào phiên đã bị tiêu) — kẻ cầm được máy đang mở phiên không chiếm được tài khoản.
 // Lô: [câu chốt KICH_HOAT (trigger RAISE nếu chưa duyệt / đã kích hoạt / quá hạn) → câu đặt PIN + bật của staff (`WHERE active = 0`) → câu canh 0 dòng (RAISE nếu câu trước khớp 0 dòng)
+//      (trước câu đặt PIN, từ 14/12/2026: câu gán email vừa chứng minh làm email đăng nhập, chỉ khi email chưa thuộc tài khoản nào — để «Quên mã PIN» qua email dùng được)
 //      → mốc kích hoạt → dòng lịch sử → ẩn danh danh tính → nhật ký do CHÍNH tài khoản mới đứng tên (`registration_activated`, KHÔNG `staff_reactivated`)].
 // KHÔNG cấp phiên `td_session` (người dùng sang màn Đăng nhập như mọi người); phiên đăng ký kết thúc (cookie Max-Age=0). Nhật ký, lịch sử, log không chứa email, PIN, số điện thoại.
 import { CAU_PHIEU } from "../../shared/dang-ky-hien-thi.ts";
@@ -72,7 +73,7 @@ export async function datPinKichHoat({ request, env }: Ctx<"public">): Promise<R
   try {
     // Lõi dùng chung (lo-chung.ts, ADR-0257 Task 2): người làm = chính tài khoản mới (người đăng ký tự đặt PIN).
     await env.DB.batch(cauKichHoat(env.DB, {
-      registrationId, version: p.current_version, identityId, cauDatPin: [...datPinKichHoatStatements(env.DB, staffId, pinHash, nowMs)], nowMs, at, graceDays: chinhSach.activation_grace_days,
+      registrationId, version: p.current_version, identityId, cauDatPin: [...datPinKichHoatStatements(env.DB, staffId, pinHash, nowMs, email)], nowMs, at, graceDays: chinhSach.activation_grace_days,
       nguoi: { loai: "TAI_KHOAN", id: staffId },
     }));
   } catch (e) {

@@ -212,6 +212,16 @@ export const insertStaffInactiveStatement = (
   db: D1Database, v: { id: string; phone: string; pinHash: string; createdAt: string; partyId: string; loginEmail?: string | null },
 ): D1PreparedStatement => db.prepare(INSERT_STAFF_INACTIVE).bind(v.id, v.phone, v.pinHash, v.createdAt, v.partyId, v.loginEmail ?? null);
 
+// Kích hoạt đường văn phòng (rà soát 14/12/2026, mục 1): email người đăng ký VỪA chứng minh bằng mã mới thành email đăng nhập, để «Quên mã PIN» qua email dùng được.
+// Chỉ khi tài khoản còn chưa kích hoạt, chưa có email đăng nhập, và email chưa thuộc tài khoản nào (không cướp; khớp 0 dòng thì lô vẫn chạy — chỉ mục staff_login_email_uq là lưới cuối).
+// Đứng TRƯỚC câu đặt PIN trong lô: câu canh 0 dòng của lô kích hoạt đọc số dòng của câu đặt PIN.
+const SET_LOGIN_EMAIL_ACTIVATE = defineSql(
+  "staff",
+  "set_login_email_activate",
+  "UPDATE staff SET login_email = ?2 WHERE id = ?1 AND active = 0 AND login_email IS NULL AND NOT EXISTS (SELECT 1 FROM staff x WHERE x.login_email = ?2)",
+);
+export const setLoginEmailActivateStatement = (db: D1Database, id: string, email: string): D1PreparedStatement => db.prepare(SET_LOGIN_EMAIL_ACTIVATE).bind(id, email);
+
 export const setPinActivateStatement = (db: D1Database, id: string, pinHash: string, at: number): D1PreparedStatement => db.prepare(SET_PIN_ACTIVATE).bind(id, pinHash, at);
 
 export const updateStaffStatement = (db: D1Database, id: string, patch: { phone?: string; active?: boolean }, losesAdmin: boolean, losesSuperAdmin = false): D1PreparedStatement =>
