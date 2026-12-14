@@ -231,6 +231,16 @@ Kiểm thêm ngày 12/12 trước khi đưa các bước cho chủ (lệnh chỉ
 
 *Chờ chủ.* Gửi bản sao mới; đặt quyền mặc định của tổ chức về `none`; báo nhóm bắt đầu từ `TIEP-NHAN.md`. Các việc cũ còn nguyên: chọn cách 1 hay cách 2; lập tài khoản Cloudflare thử; hạ vai ở tài khoản Cloudflare của bản thật; bắt buộc đăng nhập hai bước; thẻ và trần chi cho máy kiểm; câu 2 và câu 3.
 
+**Bổ sung tối 14/12/2026 (lượt ba): chủ nói gọn lại hai việc; bước nối GitHub với Cloudflare viết lại; bản sao cuối.** Lời chủ dự án trong phiên soạn, nguyên văn: «tóm lại khớp bản sao ở repo Github với bản ở máy, và chuẩn bị hướng dẫn nối Github với Cloudflare để bàn giao cho đồng nghiệp». AI hiểu «nối GitHub với Cloudflare» là bước 8 của trang chạy thử: nối kho bản sao với tài khoản Cloudflare THỬ để tự triển khai nhánh `chay-thu`. Đó KHÔNG phải nối bản sao vào Worker của bản chạy thật; việc ấy là «cách 2», chủ chưa chọn. AI đã nói rõ phạm vi này với chủ trong câu trả lời.
+
+*Bước 8 viết lại* (lần lưu `f3291e051`) theo tài liệu Workers Builds của Cloudflare đọc tối 14/12 (các trang tổng quan, GitHub integration, configuration, build branches, limits and pricing, troubleshoot, build image): ứng dụng GitHub tên «Cloudflare Workers & Pages», cài cho tổ chức cần người quản trị tổ chức, người bấm nối còn phải cho phép bằng tài khoản GitHub của mình; đường bấm Workers & Pages → Worker → Settings → Builds → Connect; ô Git branch đặt `chay-thu`; ô Build command để trống được, vì `wrangler deploy` tự chạy `build.command` của `wrangler.jsonc`; khoá tự tạo không có quyền D1 nên bước tự động không áp migration; `account_id` của tài khoản khác thì bước dựng báo mã 7003 (đúng cái chốt của bản sao); tên Worker phải trùng `name`; máy dựng mặc định Node 24, ghim bằng biến `NODE_VERSION`; gói miễn phí 3.000 phút mỗi tháng, mỗi lần dựng tối đa 20 phút. Người kiểm độc lập soát lần lưu này: «đạt». Họ không tra tài liệu Cloudflare; các điều trên là điều AI khai từ tài liệu, CHƯA ai chạy thật.
+
+*Bản sao cuối.* `1ad1419f8cf3` (nối sau `44cd8ba0c789`, cùng gốc `751ea5dbbd10`, 2.473 tệp), tạo lúc 20:59; khác bản đang ở GitHub (`61c14a5d2678`) đúng năm tệp hướng dẫn. Tạo nối tiếp chứ không lùi dấu, để lệnh gửi vẫn tiến thẳng được dù chủ đã lỡ chạy lệnh gửi `44cd8ba0c789` in ở trang đọc. Lúc ghi CHƯA gửi.
+
+*Bộ kiểm của bản chính trên nhánh này* (chạy ở `2bb0cc5b1`, trước khi sửa hai tệp phủ của `f3291e051`): `npm test` thoát 0, không bài đỏ, 4 «todo», 770 giây; bài đo giờ của hook đạt; `npm run typecheck` 0 lỗi. Chưa chạy bộ thử đầu-cuối và phép đo khung của bản chính trên nhánh này: nhánh không đổi mã sản phẩm, GitHub chạy hai phần đó khi chủ nhập.
+
+*Việc chỉ chủ làm được cho phần Cloudflare.* Lập một tài khoản Cloudflare để thử (khác tài khoản đang chạy bản thật); đăng ký R2 ở đó; mời hai đồng nghiệp vào tài khoản đó; cài ứng dụng GitHub nói trên cho riêng kho bản sao.
+
 ## Nguồn số liệu
 
 - Chế độ kho, cài đặt tổ chức, luật bảo vệ, lượt xem: `gh repo view`, `gh api` ngày 12/12/2026.
