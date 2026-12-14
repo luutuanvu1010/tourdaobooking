@@ -114,7 +114,7 @@ export function dungKhoiQuanTriHeThong(o: {
     hop({
       tieuDe: "Chuyển tài khoản gốc cho người khác?",
       than: [
-        h("p", null, "Sau khi chuyển, tài khoản của bạn vẫn là Quản trị hệ thống nhưng hết được bảo vệ: tài khoản gốc mới gỡ được quyền của bạn. Chỉ tài khoản gốc mới chuyển lại được."),
+        h("p", null, "Sau khi chuyển, bạn vẫn là Quản trị hệ thống, nhưng người giữ tài khoản gốc mới gỡ được quyền, ngưng hoặc xoá tài khoản của bạn. Chỉ người đó chuyển lại được cho bạn."),
         ung.length > 0 ? chon : h("p", { class: "muted" }, "Chưa có Quản trị hệ thống nào khác đang hoạt động. Hãy cấp quyền cho người đó trước."),
       ],
       chot, opener,
@@ -131,16 +131,16 @@ export function dungKhoiQuanTriHeThong(o: {
 
   const tomTat = h("span", { class: "o-phu" });
   const dsNguoi = h("div", { class: "ds-dong" });
-  const nutCap = h("button", { type: "button", class: "nut", "data-cap": "chinh", id: "qtht-cap" }, "Cấp quyền");
+  const nutCap = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "qtht-cap" }, "Cấp quyền");
   const nutGoc = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "qtht-chuyen-goc", hidden: true }, "Chuyển tài khoản gốc");
   nutCap.addEventListener("click", () => moCap(nutCap));
   nutGoc.addEventListener("click", () => moChuyenGoc(nutGoc));
   replaceChildren(
     o.goc,
     h("summary", { class: "khoi-dau" }, h("span", { class: "qx-tieu" }, "Quản trị hệ thống"), tomTat),
-    h("p", { class: "khoi-mo-ta" }, "Người giữ quyền Quản trị hệ thống làm được mọi việc trên Nền tảng. Không ai gỡ được quyền, ngưng hay xoá tài khoản gốc; chỉ tài khoản gốc tự chuyển tài khoản gốc cho người khác."),
+    h("p", { class: "khoi-mo-ta" }, "Người giữ quyền này làm được mọi việc trên Nền tảng. Riêng tài khoản gốc thì không ai gỡ quyền, ngưng hay xoá được."),
+    h("div", { class: "khoi-dau" }, h("h3", null, "Người giữ quyền"), h("div", { class: "thanh-nut" }, nutCap, nutGoc)),
     dsNguoi,
-    h("div", { class: "thanh-nut" }, nutCap, nutGoc),
   );
   o.goc.hidden = !o.duocDoi;
 
