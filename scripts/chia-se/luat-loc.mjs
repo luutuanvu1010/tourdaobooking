@@ -296,7 +296,22 @@ export const demDauVet = (noiDung) => noiDung.split("\n").filter((l) => DAU_VET.
 export const LENH_GIU = ["dev", "types", "typecheck", "db:migrate:local", "build:web", "test", "test:e2e", "dict", "tham-chieu"];
 
 /** Tệp phủ: bản sao nhận nội dung riêng thay cho (hoặc thêm vào) tệp của bản chính. Khoá = đường dẫn trong bản sao; giá trị = tệp nguồn trong thư mục này. */
-export const TEP_PHU = { "README.md": "scripts/chia-se/phu/README.md", "scripts/chay-test.mjs": "scripts/chia-se/phu/chay-test.mjs" };
+export const TEP_PHU = {
+  "README.md": "scripts/chia-se/phu/README.md",
+  "LICENSE": "scripts/chia-se/phu/LICENSE",
+  "CONTRIBUTING.md": "scripts/chia-se/phu/CONTRIBUTING.md",
+  "SECURITY.md": "scripts/chia-se/phu/SECURITY.md",
+  ".github/pull_request_template.md": "scripts/chia-se/phu/pull_request_template.md",
+  "docs/TRIEN-KHAI-THU.md": "scripts/chia-se/phu/TRIEN-KHAI-THU.md",
+  "scripts/chay-test.mjs": "scripts/chia-se/phu/chay-test.mjs",
+};
+/**
+ * Đích của tệp phủ KHÔNG thuộc phần đi của bản chính: tệp chỉ bản sao mới có (trang giới thiệu, thông báo bản quyền, cách làm việc, bảo mật, mẫu yêu
+ * cầu nhập, hướng dẫn chạy thử trên Cloudflare — chủ dự án 14/12/2026: «trình bày bản sao… cho mạch lạc, chuẩn mực»). Ghi TỪNG TÊN: hai trong số đó nằm
+ * dưới thư mục mà luật lọc cấm với tệp của bản chính (`.github`, `docs`), nên đích lạ là máy canh đỏ. Nội dung do người viết riêng cho bản sao, không
+ * chép từ tài liệu của bản chính.
+ */
+export const DICH_PHU_RIENG = new Set(["README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", ".github/pull_request_template.md", "docs/TRIEN-KHAI-THU.md"]);
 
 /** package.json của bản sao: giữ nguyên mọi thứ, chỉ bớt các lệnh không thuộc LENH_GIU. */
 export function packageBanSao(vanBan) {
@@ -311,15 +326,28 @@ export function gitignoreBanSao(vanBan) {
 }
 
 /**
- * wrangler.jsonc của bản sao: đổi tên Worker, thay mã cơ sở dữ liệu thật bằng mã rỗng, bỏ dòng tên miền. Chạy ở máy (`npm run dev`, bộ thử đầu-cuối)
- * không cần ba thứ đó; còn nếu ai lỡ chạy lệnh triển khai hay lệnh `--remote` từ bản sao thì không trúng bản chạy thật.
+ * wrangler.jsonc của bản sao: đổi tên Worker, thay mã cơ sở dữ liệu thật bằng mã rỗng, bỏ dòng tên miền, và thêm dòng mã tài khoản GIỮ CHỖ. Chạy ở
+ * máy (`npm run dev`, bộ thử đầu-cuối) không cần các thứ đó; còn nếu ai lỡ chạy lệnh triển khai hay lệnh `--remote` từ bản sao thì không trúng bản
+ * chạy thật.
+ *
+ * Hai chốt để bản sao chỉ triển khai được vào tài khoản Cloudflare THỬ mà người dùng bản sao tự điền (ADR-0269, bổ sung 14/12/2026):
+ *   - `account_id` giữ chỗ: chưa điền thì mọi lệnh ghi lên Cloudflare hỏng; điền rồi thì wrangler chỉ ghi vào đúng tài khoản đó (wrangler 4.147 lấy
+ *     `account_id` trong tệp cấu hình TRƯỚC biến môi trường và trước tài khoản đang đăng nhập — đọc ở mã `getActiveAccountId`);
+ *   - `database_id` rỗng: mã cơ sở dữ liệu chỉ có nghĩa trong một tài khoản, nên điền mã của tài khoản thử thì không triển khai được ở tài khoản khác.
+ * Tên cơ sở dữ liệu và tên sáu kho tệp GIỮ NGUYÊN như bản chính, có chủ ý: nhiều tệp được đi gọi đúng các tên đó (lệnh `db:migrate:local`, bộ thử
+ * đầu-cuối, kịch bản tạo tài khoản; kịch bản đầu-cuối về tệp hồ sơ gọi tên kho tệp). Đổi tên là phải sửa nội dung từng tệp và bản sao lệch bản chính
+ * ở nhiều chỗ hơn. Tên không phải khoá: không có quyền vào tài khoản Cloudflare của bản chạy thật thì tên không dùng được.
  */
 export const MA_CSDL_RONG = "00000000-0000-0000-0000-000000000000";
+export const MA_TAI_KHOAN_GIU_CHO = "DIEN_MA_TAI_KHOAN_CLOUDFLARE_THU";
 export function wranglerBanSao(vanBan) {
   return vanBan
+    .replace(/^[ \t]*"account_id"\s*:.*\n/gm, "")
     .replace(/("name"\s*:\s*")tourdao-sales(")/g, "$1tourdao-sales-ban-sao$2")
     .replace(/("(?:preview_)?database_id"\s*:\s*")[0-9a-fA-F-]{32,36}(")/g, `$1${MA_CSDL_RONG}$2`)
-    .replace(/^[ \t]*"routes?"\s*:.*\n/gm, "");
+    .replace(/^[ \t]*"routes?"\s*:.*\n/gm, "")
+    // Dòng mã tài khoản đặt ngay sau dòng tên Worker đầu tiên (ở cấp gốc), cùng lề. Đặt sai chỗ hay làm hỏng JSON thì wranglerConTroThat báo.
+    .replace(/^([ \t]*)("name"\s*:\s*"tourdao-sales-ban-sao"\s*,[ \t]*\n)/m, `$1$2$1"account_id": "${MA_TAI_KHOAN_GIU_CHO}",\n`);
 }
 
 const docJsonc = (vanBan) => JSON.parse(vanBan.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n"));
@@ -335,18 +363,21 @@ export function maCsdlThat(vanBanGoc) {
 }
 
 /**
- * Chỗ wrangler.jsonc của bản sao còn trỏ vào bản chạy thật, tìm ở MỌI cấp: khoá tên miền, mã cơ sở dữ liệu khác mã rỗng, tên Worker thật.
+ * Chỗ wrangler.jsonc của bản sao còn trỏ vào bản chạy thật, tìm ở MỌI cấp: khoá tên miền, mã cơ sở dữ liệu khác mã rỗng, tên Worker thật, mã tài
+ * khoản khác chữ giữ chỗ; và cấp gốc phải CÓ dòng mã tài khoản giữ chỗ.
  * Tệp gốc đổi cách viết (khối `env`, `route` số ít, tên miền nhiều dòng…) mà phép đổi bỏ sót thì hàm này báo, máy canh và công cụ dừng.
  */
 export function wranglerConTroThat(vanBanBanSao) {
   let o;
   try { o = docJsonc(vanBanBanSao); } catch { return ["tệp không còn đọc được như JSON sau khi đổi"]; }
   const kq = [];
+  if (!o || typeof o !== "object" || o.account_id !== MA_TAI_KHOAN_GIU_CHO) kq.push(".account_id: cấp gốc thiếu dòng mã tài khoản giữ chỗ");
   (function di(x, duong) {
     if (Array.isArray(x)) x.forEach((y, i) => di(y, `${duong}[${i}]`));
     else if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) {
       if (k === "route" || k === "routes") kq.push(`${duong}.${k}: còn khoá tên miền`);
       else if (/database_id$/.test(k) && v !== MA_CSDL_RONG) kq.push(`${duong}.${k}: còn mã cơ sở dữ liệu`);
+      else if (k === "account_id" && v !== MA_TAI_KHOAN_GIU_CHO) kq.push(`${duong}.${k}: còn mã tài khoản`);
       else if (k === "name" && v === "tourdao-sales") kq.push(`${duong}.${k}: còn tên Worker thật`);
       else di(v, `${duong}.${k}`);
     }

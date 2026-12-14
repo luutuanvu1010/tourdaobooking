@@ -1,47 +1,107 @@
-# Tour Đảo Booking: bản sao để làm việc nhóm
+# Tour Đảo Booking — bản sao làm việc nhóm
 
-Đây là bản sao mã nguồn của Nền tảng đặt dịch vụ nội bộ Công ty TNHH Tour Đảo. Bản chính do chủ dự án giữ. Bản sao này để bạn đọc mã, chạy thử ở máy mình và làm việc được giao.
+Mã nguồn của **Nền tảng đặt dịch vụ nội bộ** Công ty TNHH Tour Đảo (Nha Trang). Nhân viên dùng Nền tảng để lập và xác nhận đơn dịch vụ tour, điều phối xe đưa đón, theo dõi thu chi và công nợ; đối tác đặt dịch vụ qua tài khoản riêng.
 
-Mã thuộc Công ty TNHH Tour Đảo và là tài liệu nội bộ: không sao chép, không chuyển ra ngoài công ty.
+Kho này là **bản sao để làm việc nhóm**. Bản chính do chủ dự án giữ ở một kho khác. Việc bạn làm ở đây được chủ dự án xem và kiểm, rồi mới được đưa vào bản chính và bản chạy thật.
 
-## Chạy ở máy
+> **Phạm vi sử dụng.** Mã thuộc Công ty TNHH Tour Đảo và là tài liệu nội bộ: không sao chép, không chuyển ra ngoài công ty. Chi tiết ở [LICENSE](LICENSE).
 
-Cần Node 22.
+## Mục lục
 
+- [Công nghệ](#công-nghệ)
+- [Bắt đầu nhanh](#bắt-đầu-nhanh)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Kiểm trước khi gửi việc](#kiểm-trước-khi-gửi-việc)
+- [Quy trình làm việc](#quy-trình-làm-việc)
+- [Nhận bản mới từ bản chính](#nhận-bản-mới-từ-bản-chính)
+- [Chạy thử trên Cloudflare](#chạy-thử-trên-cloudflare)
+- [Bảo mật](#bảo-mật)
+
+## Công nghệ
+
+| Phần | Dùng gì |
+|---|---|
+| Máy chủ | Cloudflare Workers, TypeScript, không có thư viện lúc chạy |
+| Dữ liệu | Cloudflare D1 (SQLite); tệp đính kèm ở R2; Bảng tin dùng Durable Objects |
+| Giao diện | TypeScript thuần, không React; đóng gói bằng esbuild; cài được lên điện thoại |
+| Kiểm thử | `node --test` chạy thẳng tệp `.ts` trên Node 22; bộ thử đầu-cuối chạy trên cơ sở dữ liệu tạm |
+
+## Bắt đầu nhanh
+
+Cần **Node 22** và npm.
+
+```bash
+cp .dev.vars.example .dev.vars   # điền các khoá theo chú thích trong tệp; tệp này không vào kho
+npm ci
+npm run db:migrate:local         # tạo cơ sở dữ liệu thử trên máy
+npm run dev                      # chạy ở http://localhost:8787, tự dựng web/ thành public/js/
 ```
-cp .dev.vars.example .dev.vars   # điền các khoá theo chú thích trong tệp (tệp này không vào kho)
+
+Tạo tài khoản đầu tiên trên máy theo chú thích ở đầu tệp `scripts/create-staff.mjs`. Máy của bạn dùng cơ sở dữ liệu thử riêng, không chạm dữ liệu thật.
+
+## Cấu trúc thư mục
+
+| Đường dẫn | Chứa gì |
+|---|---|
+| `src/index.ts` | Gốc lắp ráp của máy chủ: danh sách module, bộ định tuyến, việc chạy định kỳ |
+| `src/modules/<tên>/` | Mỗi module một vùng nghiệp vụ (đơn hàng, danh mục, hồ sơ, công nợ, điều phối xe…). `index.ts` là cửa công khai của module |
+| `src/shared/` | Luật thuần dùng chung cho máy chủ và giao diện |
+| `web/` | Mã giao diện; lệnh dựng xuất ra `public/js/` |
+| `public/` | Tệp tĩnh: HTML, CSS, ảnh, phông chữ. `public/js/` và `public/sw.js` do máy sinh, không nằm trong kho |
+| `migrations/` | Cấu trúc cơ sở dữ liệu, mỗi thay đổi một tệp, chỉ thêm không sửa |
+| `tests/e2e/` | Bộ thử đầu-cuối: gọi API thật trên cơ sở dữ liệu tạm |
+| `tests/audit/` | Khung thử và dữ liệu gieo dùng chung của các bài kiểm |
+| `golden/` | Các ca tính tiền mẫu |
+| `scripts/` | Công cụ dựng, kiểm, tạo tài khoản |
+| `docs/` | Từ điển dữ liệu, bảng tham chiếu chữ giao diện, hướng dẫn chạy thử trên Cloudflare |
+
+## Kiểm trước khi gửi việc
+
+```bash
+npm run typecheck   # phải 0 lỗi
+npm test            # toàn bộ bài kiểm, mất vài phút
+npm run test:e2e    # bộ thử đầu-cuối; cần mạng
+```
+
+Chạy một tệp: `node --test src/shared/service-form.test.ts`. Chạy một kịch bản đầu-cuối: `npm run test:e2e -- <tên>`, ví dụ `npm run test:e2e -- orders`.
+
+Kho này không có máy kiểm tự động trên GitHub, nên ba lệnh trên là lớp kiểm của chính bạn. Khi việc về bản chính, nó được kiểm lại đủ bộ.
+
+## Quy trình làm việc
+
+1. Nhận việc từ chủ dự án. Mỗi việc một nhánh riêng, tách từ `main`.
+2. Viết bài kiểm trước, sửa mã sau; tự chạy ba lệnh kiểm ở trên.
+3. Mở yêu cầu nhập (pull request) vào `main` của kho này và điền mẫu có sẵn.
+4. Báo chủ dự án. Chủ dự án xem, kiểm rồi tự đưa việc vào bản chính.
+
+Luật viết mã, cách đặt tên nhánh và lời ghi lần lưu: xem [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Nhận bản mới từ bản chính
+
+Bản sao không tự cập nhật theo bản chính. Kho có hai nhánh dài hạn:
+
+| Nhánh | Dùng để |
+|---|---|
+| `main` | Nơi cả nhóm làm việc và nhận yêu cầu nhập |
+| `tu-ban-chinh` | Chỉ nhận các lần làm mới do chủ dự án gửi từ bản chính. Không ai ghi thẳng vào nhánh này |
+
+Khi chủ dự án báo có bản mới, đứng ở nhánh của bạn và chạy:
+
+```bash
+git fetch origin
+git merge origin/tu-ban-chinh   # gộp thường, không squash, không rebase
 npm ci
 npm run db:migrate:local
-npm run dev                      # tự dựng lại web/ thành public/js/
 ```
 
-Tạo tài khoản đầu tiên trên máy: đọc chú thích đầu tệp `scripts/create-staff.mjs`. Máy của bạn chạy trên cơ sở dữ liệu thử riêng, không chạm dữ liệu thật.
+## Chạy thử trên Cloudflare
 
-## Kiểm
+Bản sao có thể chạy trên mạng ở một **tài khoản Cloudflare riêng dùng để thử**, tách hẳn khỏi bản chạy thật. Các bước ở [docs/TRIEN-KHAI-THU.md](docs/TRIEN-KHAI-THU.md).
 
-```
-npm run typecheck   # phải 0 lỗi
-npm test            # toàn bộ bài kiểm
-npm run test:e2e    # gọi API thật trên cơ sở dữ liệu tạm; cần mạng
-```
+Không triển khai bản sao vào tài khoản Cloudflare đang chạy bản thật, và không điền mã tài khoản hay mã cơ sở dữ liệu của bản thật vào `wrangler.jsonc`.
 
-Một tệp: `node --test src/shared/service-form.test.ts`.
+## Bảo mật
 
-## Luật viết mã
-
-Một phần các điều dưới đây có bài kiểm canh ngay trong bản sao này. Phần còn lại được kiểm khi chủ dự án đưa việc của bạn về bản chính, nên hãy tự soát trước khi gửi.
-
-- Chữ trên giao diện, thông báo lỗi, ghi chú trong mã và lời ghi lần lưu: tiếng Việt có dấu.
-- Tiền là số nguyên VNĐ và chỉ tính ở máy chủ; không tin số tiền gửi từ trình duyệt. Ngày giờ theo giờ Việt Nam.
-- Máy chủ chia thành module ở `src/modules/<tên>/`. Module chỉ dùng module khác qua `index.ts`; chỉ module chủ ghi bảng của mình.
-- Không xoá cứng dữ liệu. Migration chỉ thêm tệp mới, không sửa tệp cũ. Thêm bảng hay cột thì cập nhật `docs/data-dictionary.json` rồi chạy `npm run dict`.
-- Giao diện dựng bằng `h()`, không dùng `innerHTML`. Giá trị CSS lấy từ các biến ở đầu `public/app.css`. Trang mới phải khai trong `PAGES` và trong lệnh `build:web`.
-- Mọi đường ghi của API phải khai quyền; mặc định là từ chối.
-- Sửa hành vi thì viết bài kiểm trước cho đỏ, rồi sửa cho xanh.
-- Không đưa khoá bí mật, số điện thoại hay tên khách thật vào kho.
-
-## Gửi việc về bản chính
-
-Làm trên nhánh riêng của bạn, mở yêu cầu nhập vào nhánh `main` của bản sao này, rồi báo chủ dự án. Chủ dự án xem, kiểm và tự đưa vào bản chính.
-
-Bản sao không tự cập nhật theo bản chính. Khi có bản mới, chủ dự án đẩy vào nhánh `tu-ban-chinh`; bạn gộp nhánh đó vào nhánh của mình.
+- Không đưa khoá bí mật, số điện thoại hay tên khách thật vào kho, vào yêu cầu nhập hay vào dữ liệu thử.
+- Tệp `.dev.vars` chỉ nằm trên máy bạn.
+- Nghi lộ khoá hoặc thấy lỗ hổng: làm theo [SECURITY.md](SECURITY.md).

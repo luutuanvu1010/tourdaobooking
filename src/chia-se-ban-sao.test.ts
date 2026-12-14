@@ -14,11 +14,13 @@ import {
   CHE,
   CHOT_PHAI_O_LAI,
   CONG_CU_TAY,
+  DICH_PHU_RIENG,
   DUONG_DAN_DA_RA,
   KICH_BAN_DI,
   KIEM_CHUNG_DI,
   LENH_GIU,
   MA_CSDL_RONG,
+  MA_TAI_KHOAN_GIU_CHO,
   TEP_LUAT_AI,
   TEP_PHU,
   VAN_BAN_DA_RA,
@@ -168,7 +170,7 @@ test("package.json và .gitignore của bản sao: chỉ còn lệnh dựng, ch�
   for (const giu of ["node_modules", ".dev.vars", "public/js"]) assert.ok(gi.split("\n").includes(giu), `.gitignore của bản sao mất dòng ${giu}`);
 });
 
-test("wrangler.jsonc của bản sao không trỏ vào bản chạy thật: Worker đổi tên, mã cơ sở dữ liệu rỗng, không còn dòng tên miền, vẫn là JSON đọc được", () => {
+test("wrangler.jsonc của bản sao không trỏ vào bản chạy thật: Worker đổi tên, mã cơ sở dữ liệu rỗng, mã tài khoản giữ chỗ, không còn dòng tên miền, vẫn là JSON đọc được", () => {
   const goc = docGoc("wrangler.jsonc");
   const ban = wranglerBanSao(goc) as string;
   const docJsonc = (s: string) => JSON.parse(s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n"));
@@ -179,10 +181,15 @@ test("wrangler.jsonc của bản sao không trỏ vào bản chạy thật: Work
   assert.deepEqual(b.d1_databases.map((d: { database_id: string }) => d.database_id), b.d1_databases.map(() => MA_CSDL_RONG));
   assert.ok(!("routes" in b), "bản sao còn dòng tên miền");
   assert.ok(!ban.includes(g.d1_databases[0].database_id), "mã cơ sở dữ liệu thật còn sót trong bản sao");
-  // Ngoài ba chỗ đó, mọi thứ giữ nguyên (bộ thử đầu-cuối và `npm run dev` dựa vào phần còn lại).
+  // Chốt tài khoản (bổ sung 14/12): cấp gốc có đúng MỘT dòng mã tài khoản, là chữ giữ chỗ; wrangler chỉ nhận chữ, số, gạch nối, gạch dưới ở mã này.
+  assert.equal(b.account_id, MA_TAI_KHOAN_GIU_CHO, "bản sao thiếu dòng mã tài khoản giữ chỗ ở cấp gốc");
+  assert.equal(ban.split('"account_id"').length - 1, 1, "bản sao phải có đúng một dòng account_id");
+  assert.match(MA_TAI_KHOAN_GIU_CHO, /^[A-Za-z0-9_-]+$/, "chữ giữ chỗ phải qua được phép kiểm ký tự của wrangler, nếu không lệnh chạy ở máy cũng hỏng");
+  assert.doesNotMatch(MA_TAI_KHOAN_GIU_CHO, /^[0-9a-f]{32}$/i, "chữ giữ chỗ không được có dạng một mã tài khoản thật");
+  // Ngoài các chỗ đó, mọi thứ giữ nguyên (bộ thử đầu-cuối và `npm run dev` dựa vào phần còn lại, kể cả tên cơ sở dữ liệu và tên sáu kho tệp).
   const { routes: _boTenMien, ...gKhongTenMien } = g;
   assert.ok(_boTenMien, "bản chính phải còn dòng tên miền (nếu không thì bài này không còn kiểm gì)");
-  assert.deepEqual({ ...b, name: null, d1_databases: null }, { ...gKhongTenMien, name: null, d1_databases: null });
+  assert.deepEqual({ ...b, name: null, d1_databases: null, account_id: null }, { ...gKhongTenMien, name: null, d1_databases: null, account_id: null });
   // Soát ở MỌI cấp, để tệp gốc đổi cách viết mà phép đổi bỏ sót thì bài này đỏ.
   assert.deepEqual(wranglerConTroThat(ban), []);
   assert.ok(maCsdlThat(goc).length > 0, "không đọc ra mã cơ sở dữ liệu thật của bản chính");
@@ -191,24 +198,34 @@ test("wrangler.jsonc của bản sao không trỏ vào bản chạy thật: Work
 test("phép đổi wrangler.jsonc và hàm soát: các cách viết khác của tệp gốc hoặc được đổi đúng, hoặc bị báo (không lặng lẽ để sót)", () => {
   const MA = "bcd4c0ac-1111-2222-3333-444455556666";
   const mau = (than: string) => `{\n  "name": "tourdao-sales",\n${than}\n  "main": "src/index.ts"\n}\n`;
+  const TK = "0123456789abcdef0123456789abcdef"; // dạng một mã tài khoản Cloudflare thật
   const DUNG = [
     `  "d1_databases": [{ "binding": "DB", "database_id": "${MA}", "preview_database_id": "${MA}" }],`,
     `  "d1_databases": [{ "binding": "DB", "database_id": "${MA.replace(/-/g, "")}" }],`,
     `  "route": { "pattern": "booking.tourdao.vn" },`,
     `  "routes": [{ "pattern": "a.tourdao.vn" }],\n  "env": { "x": { "name": "tourdao-sales", "d1_databases": [{ "database_id": "${MA}" }] } },`,
+    // Bản chính sau này tự ghim tài khoản của bản chạy thật: mã đó không được sang bản sao, chỗ của nó là chữ giữ chỗ.
+    `  "account_id": "${TK}",`,
+    `  "account_id": "${TK}",\n  "env": {\n    "x": {\n      "account_id": "${TK}",\n      "k": 1\n    }\n  },`,
   ];
   for (const than of DUNG) {
     const ban = wranglerBanSao(mau(than)) as string;
     assert.deepEqual(wranglerConTroThat(ban), [], `phải đổi sạch: ${than}`);
-    assert.ok(!ban.includes(MA) && !ban.includes(MA.replace(/-/g, "")), `mã thật còn sót: ${than}`);
+    assert.ok(!ban.includes(MA) && !ban.includes(MA.replace(/-/g, "")) && !ban.includes(TK), `mã thật còn sót: ${than}`);
+    assert.ok(ban.includes(`"account_id": "${MA_TAI_KHOAN_GIU_CHO}"`), `thiếu dòng mã tài khoản giữ chỗ: ${than}`);
   }
   // Cách viết mà phép đổi theo dòng không xử lý nổi thì hàm soát PHẢI báo.
   const SOT = [
     `  "routes": [\n    { "pattern": "booking.tourdao.vn" }\n  ],`,
     `  "env": { "x": { "routes": [{ "pattern": "b.tourdao.vn" }],\n    "k": 1 } },`,
     `  "d1_databases": [{ "database_id": "khong-phai-ma-hex" }],`,
+    `  "env": { "x": { "account_id": "${TK}", "k": 1 } },`,
   ];
   for (const than of SOT) assert.ok(wranglerConTroThat(wranglerBanSao(mau(than))).length > 0, `hàm soát phải báo: ${than}`);
+  // Tệp gốc mà dòng tên Worker không đứng riêng một dòng kèm dấu phẩy thì không chèn được dòng mã tài khoản: hàm soát PHẢI báo thiếu.
+  for (const vanBan of [`{ "name": "tourdao-sales", "main": "src/index.ts" }\n`, `{\n  "main": "src/index.ts",\n  "name": "tourdao-sales"\n}\n`]) {
+    assert.ok(wranglerConTroThat(wranglerBanSao(vanBan)).some((s: string) => s.includes("account_id")), `hàm soát phải báo thiếu mã tài khoản giữ chỗ: ${vanBan}`);
+  }
 });
 
 test("phần đi chỉ gồm tệp thường: không liên kết tượng trưng, không kho con", () => {
@@ -217,10 +234,33 @@ test("phần đi chỉ gồm tệp thường: không liên kết tượng trưng
   assert.deepEqual(la.map((x) => `${x.tep} (${x.mode})`), [], "phần đi có tệp không phải tệp thường");
 });
 
-test("tệp phủ tồn tại, và tệp bị phủ vốn thuộc phần đi hoặc là README", () => {
+test("tệp phủ tồn tại, nằm trong thư mục của công cụ, và đích của nó hoặc thuộc phần đi hoặc là một tệp riêng của bản sao đã ghi tên", () => {
   for (const [den, nguon] of Object.entries(TEP_PHU) as [string, string][]) {
     assert.ok(co.has(nguon), `thiếu tệp phủ ${nguon}`);
+    assert.ok(nguon.startsWith("scripts/chia-se/phu/"), `tệp phủ ${nguon} phải nằm trong scripts/chia-se/phu/`);
     assert.ok(!duocChiaSe(nguon), `tệp phủ ${nguon} không được tự đi theo đường dẫn gốc`);
-    assert.ok(den === "README.md" || duocChiaSe(den), `tệp phủ đặt vào ${den}, nơi không thuộc phần đi`);
+    assert.ok(DICH_PHU_RIENG.has(den) || duocChiaSe(den), `tệp phủ đặt vào ${den}: nơi này không thuộc phần đi và cũng không có tên trong DICH_PHU_RIENG`);
   }
+  // Tệp riêng của bản sao: ghi từng tên, tên nào cũng đang được dùng, và không tên nào trùng một tệp của bản chính được đi (hai loại không lẫn nhau).
+  for (const den of DICH_PHU_RIENG as Set<string>) {
+    assert.ok(den in TEP_PHU, `DICH_PHU_RIENG có ${den} nhưng không tệp phủ nào đặt vào đó`);
+    assert.ok(!duocChiaSe(den), `${den} vừa là tệp riêng của bản sao vừa là tệp được đi của bản chính`);
+  }
+  // Chỉ hai đích được nằm dưới thư mục mà luật lọc cấm với tệp của bản chính; thêm đích thứ ba ở đó là phải sửa bài này (chủ dự án duyệt).
+  const duoiThuMucCam = [...(DICH_PHU_RIENG as Set<string>)].filter((d) => thuocGocCam(d)).sort();
+  assert.deepEqual(duoiThuMucCam, [".github/pull_request_template.md", "docs/TRIEN-KHAI-THU.md"]);
+});
+
+test("tệp riêng của bản sao do người viết: không địa chỉ thư, không số điện thoại, không mã thật của bản chạy thật, không dấu vết của cách làm", () => {
+  const maThat: string[] = maCsdlThat(docGoc("wrangler.jsonc"));
+  const thay: string[] = [];
+  for (const nguon of Object.values(TEP_PHU) as string[]) {
+    const nd = docGoc(nguon);
+    if (/[\w.+-]+@[\w-]+\.[\w.-]+/.test(nd)) thay.push(`${nguon}: có địa chỉ thư`);
+    if (/(^|\D)0\d{9}(\D|$)/.test(nd)) thay.push(`${nguon}: có dãy số dạng số điện thoại`);
+    if (maThat.some((m) => nd.includes(m))) thay.push(`${nguon}: có mã cơ sở dữ liệu của bản chạy thật`);
+    if (/[0-9a-f]{32}/i.test(nd)) thay.push(`${nguon}: có dãy 32 ký tự hex (dạng mã tài khoản hoặc mã cơ sở dữ liệu thật)`);
+    if (/ADR-\d{3,4}|Hiến pháp|Hiến chương|hàng rào|người kiểm độc lập/i.test(nd)) thay.push(`${nguon}: có dấu vết của cách làm ở bản chính`);
+  }
+  assert.deepEqual(thay, []);
 });
