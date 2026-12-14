@@ -229,7 +229,7 @@ function buocEmail(loiTruoc: string | null = null): void {
 
 /** Mục 5 (rà soát 14/12/2026): một ô chọn hiện / ẩn cả hai ô mã PIN. */
 function oHienPin(id: string, ...oPin: HTMLInputElement[]): HTMLElement {
-  const hien = h("input", { type: "checkbox", id }) as HTMLInputElement;
+  const hien = h("input", { type: "checkbox", id, class: "o-tick" }) as HTMLInputElement;
   hien.addEventListener("change", () => { for (const x of oPin) x.type = hien.checked ? "text" : "password"; });
   return h("label", { class: "check" }, hien, h("span", null, "Hiện mã PIN"));
 }

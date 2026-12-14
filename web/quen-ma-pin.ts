@@ -140,7 +140,7 @@ function buocDatPin(): void {
   }));
   enterBam(dat, ma, pinMoi, pinNhapLai);
   // Mục 5: một ô chọn hiện / ẩn cả hai ô mã PIN (gõ nhầm trên điện thoại khó thấy).
-  const hien = h("input", { type: "checkbox", id: "qp-hien-pin" }) as HTMLInputElement;
+  const hien = h("input", { type: "checkbox", id: "qp-hien-pin", class: "o-tick" }) as HTMLInputElement;
   hien.addEventListener("change", () => { for (const x of [pinMoi, pinNhapLai]) x.type = hien.checked ? "text" : "password"; });
   const quayLai = nut(h("button", B("loi", { id: "qp-quay-lai" }), "Gửi lại mã") as HTMLButtonElement, () => { hienLoi(null); buocEmail(); });
   replaceChildren(goc,
