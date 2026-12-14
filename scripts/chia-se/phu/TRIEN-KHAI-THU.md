@@ -12,7 +12,7 @@ Trang này giúp nhóm đưa bản sao lên một **nơi chạy thử** trên Cl
 
 ## Cần có trước
 
-- Lời mời vào tài khoản Cloudflare dùng để thử (chủ dự án gửi).
+- Lời mời vào tài khoản Cloudflare **dùng để thử** (chủ dự án gửi). Đó phải là một tài khoản riêng, không phải tài khoản đang chạy bản thật ở `booking.tourdao.vn`. Bạn có thể đã được mời vào cả tài khoản của bản thật; bước 1 có cách phân biệt.
 - Tài khoản đó đã đăng ký R2 (kho tệp). Cloudflare đòi đăng ký R2 trước khi dùng, kể cả khi chỉ dùng phần miễn phí; việc này do người quản lý tài khoản làm.
 - Node 22, đã chạy `npm ci` trong kho.
 
@@ -26,6 +26,14 @@ npx wrangler whoami
 Lệnh thứ hai in tên tài khoản và mã tài khoản (Account ID). Kiểm đúng là tài khoản thử, rồi mở `wrangler.jsonc` và thay chữ `DIEN_MA_TAI_KHOAN_CLOUDFLARE_THU` ở dòng `account_id` bằng mã đó.
 
 Dòng `account_id` là cái chốt của kho này: có nó, mọi lệnh `wrangler` chỉ ghi vào đúng tài khoản thử. Máy đang đăng nhập một tài khoản khác thì lệnh báo lỗi chứ không ghi nhầm chỗ. Đừng xoá dòng này.
+
+Trước khi làm tiếp, kiểm chắc mã vừa điền không phải của tài khoản đang chạy bản thật:
+
+```bash
+npx wrangler deployments list --name tourdao-sales
+```
+
+Ở tài khoản thử, lệnh phải báo Worker này không tồn tại (mã 10007). Nếu lệnh in ra danh sách các lần triển khai thì bạn đang đứng ở tài khoản của bản chạy thật: trả dòng `account_id` về như cũ, dừng lại và báo chủ dự án. Lệnh này chỉ đọc, không đổi gì.
 
 ## Bước 2. Tạo cơ sở dữ liệu
 
