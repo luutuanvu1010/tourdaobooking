@@ -101,7 +101,7 @@ npm run db:migrate:local
 
 ## Chạy thử trên Cloudflare
 
-Bản sao có thể chạy trên mạng ở một **tài khoản Cloudflare riêng dùng để thử**, tách hẳn khỏi bản chạy thật. Các bước ở [docs/TRIEN-KHAI-THU.md](docs/TRIEN-KHAI-THU.md).
+Bản sao có thể chạy trên mạng ở một **tài khoản Cloudflare riêng dùng để thử**, tách hẳn khỏi bản chạy thật. Các bước ở [docs/TRIEN-KHAI-THU.md](docs/TRIEN-KHAI-THU.md); bước 8 của trang đó là cách nối kho GitHub này với Cloudflare để tự triển khai.
 
 Không triển khai bản sao vào tài khoản Cloudflare đang chạy bản thật, và không điền mã tài khoản hay mã cơ sở dữ liệu của bản thật vào `wrangler.jsonc`.
 

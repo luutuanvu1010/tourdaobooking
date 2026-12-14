@@ -15,6 +15,7 @@ Trang này giúp nhóm đưa bản sao lên một **nơi chạy thử** trên Cl
 - Lời mời vào tài khoản Cloudflare **dùng để thử** (chủ dự án gửi). Đó phải là một tài khoản riêng, không phải tài khoản đang chạy bản thật ở `booking.tourdao.vn`. Bạn có thể đã được mời vào cả tài khoản của bản thật; bước 1 có cách phân biệt.
 - Tài khoản đó đã đăng ký R2 (kho tệp). Cloudflare đòi đăng ký R2 trước khi dùng, kể cả khi chỉ dùng phần miễn phí; việc này do người quản lý tài khoản làm.
 - Node 22, đã chạy `npm ci` trong kho.
+- Riêng bước 8 (nối kho GitHub với Cloudflare): ứng dụng GitHub **Cloudflare Workers & Pages** đã được cài cho tổ chức và chỉ chọn kho này. Việc cài do chủ dự án làm, vì chỉ người quản trị tổ chức trên GitHub cài được.
 
 ## Nhánh `chay-thu`
 
@@ -113,24 +114,38 @@ Tệp `staff.local.sql` không vào kho (đã có trong `.gitignore`); xoá nó 
 
 Mở địa chỉ ở bước 5 và đăng nhập bằng số điện thoại và PIN vừa tạo. Tài khoản nội bộ có 14 ngày trước khi phải bật bảo mật hai lớp; ở nơi chạy thử hãy dùng ứng dụng tạo mã, vì thư không gửi được.
 
-## Bước 8 (tuỳ chọn). Tự triển khai mỗi khi có mã mới ở `chay-thu`
+## Bước 8 (tuỳ chọn). Nối kho GitHub với Cloudflare để tự triển khai
 
-Phần trên GitHub do chủ dự án làm một lần: cài ứng dụng **Cloudflare Workers and Pages** cho tổ chức và **chỉ chọn kho bản sao này**.
+Nối xong thì mỗi lần có mã mới ở nhánh `chay-thu`, Cloudflare tự dựng và triển khai lên nơi chạy thử. Làm bước này sau bước 5, vì Worker phải có sẵn.
 
-Sau đó, trong tài khoản Cloudflare thử: **Workers & Pages** → chọn `tourdao-sales-ban-sao` → **Settings** → **Builds** → **Connect**, chọn kho này và đặt:
+**Phần của chủ dự án, làm một lần trên GitHub.** Cài ứng dụng **Cloudflare Workers & Pages** cho tổ chức; ở mục chọn kho, chọn **Only select repositories** và chỉ chọn kho bản sao này.
+
+**Phần của bạn, trong tài khoản Cloudflare thử.** Vào **Workers & Pages** → chọn `tourdao-sales-ban-sao` → **Settings** → **Builds** → **Connect**. Cloudflare hỏi quyền với tài khoản GitHub của bạn; đồng ý, chọn kho này rồi đặt:
 
 | Ô | Giá trị |
 |---|---|
-| Nhánh chính (production branch) | `chay-thu` |
-| Build command | `npm run build:web` |
+| Git branch | `chay-thu` |
+| Build command | để trống |
 | Deploy command | `npx wrangler deploy` |
+| API token | **Create new token** |
 
-Hãy điền ô Build command cho chắc. Tài liệu của Cloudflare ghi rằng bước dựng từ GitHub không dùng lệnh dựng khai trong `wrangler.jsonc`; nếu thực tế lệnh đó vẫn chạy thì điền thêm cũng không hại. Sau lần dựng đầu, mở địa chỉ chạy thử và kiểm trang đăng nhập hiện đủ.
+Ô Build command để trống được, vì lệnh `npx wrangler deploy` tự chạy lệnh dựng giao diện khai trong `wrangler.jsonc`. Sau lần dựng đầu, mở địa chỉ chạy thử và kiểm trang đăng nhập hiện đủ.
 
-Từ đó mỗi lần có mã mới ở `chay-thu`, Cloudflare tự dựng và triển khai. Hai điều cần nhớ:
+Ba điều cần nhớ:
 
-- Bước tự động **không áp migration**. Trước khi đẩy vào `chay-thu` một thay đổi có migration mới, chạy lại lệnh ở bước 4.
+- Tên Worker trên Cloudflare phải trùng dòng `name` trong `wrangler.jsonc` (`tourdao-sales-ban-sao`), nếu không bước dựng báo lỗi.
+- Bước tự động **không áp migration**: khoá mà Cloudflare tự tạo cho việc dựng không có quyền với cơ sở dữ liệu. Trước khi đẩy vào `chay-thu` một thay đổi có migration mới, chạy lại lệnh ở bước 4.
 - Không cần dựng cho các nhánh khác thì tắt **Enable Preview Builds** ở cùng trang.
+
+Nếu bước nối hoặc bước dựng báo lỗi:
+
+| Thấy gì | Làm gì |
+|---|---|
+| Không thấy kho này trong danh sách lúc bấm Connect | Ứng dụng GitHub chưa được cài cho kho này, hoặc tài khoản GitHub của bạn không chọn được. Nhờ chủ dự án cài, hoặc nhờ chủ dự án bấm Connect giúp |
+| Lỗi mã 7003 | Dòng `account_id` trong `wrangler.jsonc` của nhánh đang dựng không phải của tài khoản Cloudflare này. Kiểm lại bước 1, và kiểm nhánh đã nối là `chay-thu` |
+| Lỗi tên Worker không khớp | Xem điều thứ nhất ở trên |
+| Lỗi xác thực lúc triển khai | Có thể khoá tự tạo thiếu quyền với cơ sở dữ liệu. Tạo một khoá riêng có thêm quyền sửa D1 rồi chọn khoá đó ở ô API token |
+| Lỗi do khác phiên bản Node | Máy dựng của Cloudflare mặc định dùng Node 24. Thêm biến dựng `NODE_VERSION` với giá trị `22` |
 
 ## Đưa việc đang làm lên nơi chạy thử
 
@@ -146,7 +161,7 @@ Từ đó mỗi lần có mã mới ở `chay-thu`, Cloudflare tự dựng và t
 | Thời gian xử lý mỗi yêu cầu | 10 mili giây |
 | Cơ sở dữ liệu D1 | 500 MB mỗi cơ sở dữ liệu |
 | Kho tệp R2 | 10 GB |
-| Dựng từ GitHub | 3.000 phút mỗi tháng |
+| Dựng từ GitHub | 3.000 phút mỗi tháng; mỗi lần dựng tối đa 20 phút, mỗi lúc một lần dựng |
 
 - Bước đăng nhập băm mã PIN khá nặng và có thể vượt mức 10 mili giây của gói miễn phí. Nếu đăng nhập báo lỗi vượt giới hạn xử lý (mã 1102) thì tài khoản thử cần gói Workers trả tiền. Chưa thử.
 - Gửi thư (mã xác nhận, thư góp ý) cần một tên miền đã đăng ký gửi thư trong tài khoản. Tài khoản thử chưa có thì các tính năng gửi thư không chạy; phần còn lại không bị ảnh hưởng. Nếu lệnh triển khai báo lỗi ở mục `send_email`, xoá dòng đó trong `wrangler.jsonc` ở nhánh `chay-thu`.
