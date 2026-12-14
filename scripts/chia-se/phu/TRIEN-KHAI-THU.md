@@ -16,6 +16,18 @@ Trang này giúp nhóm đưa bản sao lên một **nơi chạy thử** trên Cl
 - Tài khoản đó đã đăng ký R2 (kho tệp). Cloudflare đòi đăng ký R2 trước khi dùng, kể cả khi chỉ dùng phần miễn phí; việc này do người quản lý tài khoản làm.
 - Node 22, đã chạy `npm ci` trong kho.
 
+## Nhánh `chay-thu`
+
+Nhánh `main` của kho này chỉ đổi khi chủ dự án làm mới từ bản chính, nên các chỗ sửa `wrangler.jsonc` trong trang này không nằm ở `main`. Chúng nằm ở một nhánh riêng của nhóm tên `chay-thu`. Nhánh này không bao giờ về bản chính.
+
+```bash
+git fetch origin
+git switch chay-thu                  # khi nhánh đã có trên kho
+git switch -c chay-thu origin/main   # khi chưa ai tạo
+```
+
+Mọi lệnh ở các bước dưới chạy khi đang đứng ở `chay-thu`.
+
 ## Bước 1. Đăng nhập và ghim tài khoản
 
 ```bash
@@ -45,7 +57,7 @@ Nếu wrangler hỏi có tự thêm vào tệp cấu hình không, trả lời *
 
 > **Nếu lệnh báo tên này đã tồn tại thì DỪNG.** Tài khoản thử không bao giờ có sẵn cơ sở dữ liệu tên `tourdao-sales-db`. Thấy báo như vậy nghĩa là bạn đang đứng ở nhầm tài khoản: kiểm lại bước 1, đừng làm tiếp.
 
-Mã tài khoản và mã cơ sở dữ liệu không phải bí mật. Đưa hai chỗ sửa này vào `main` bằng một yêu cầu nhập, để cả nhóm và bước tự triển khai dùng chung.
+Mã tài khoản và mã cơ sở dữ liệu không phải bí mật. Lưu hai chỗ sửa này vào nhánh `chay-thu` và đẩy nhánh lên, để cả nhóm và bước tự triển khai dùng chung.
 
 ## Bước 3. Tạo sáu kho tệp
 
@@ -101,7 +113,7 @@ Tệp `staff.local.sql` không vào kho (đã có trong `.gitignore`); xoá nó 
 
 Mở địa chỉ ở bước 5 và đăng nhập bằng số điện thoại và PIN vừa tạo. Tài khoản nội bộ có 14 ngày trước khi phải bật bảo mật hai lớp; ở nơi chạy thử hãy dùng ứng dụng tạo mã, vì thư không gửi được.
 
-## Bước 8 (tuỳ chọn). Tự triển khai mỗi khi có mã mới ở `main`
+## Bước 8 (tuỳ chọn). Tự triển khai mỗi khi có mã mới ở `chay-thu`
 
 Phần trên GitHub do chủ dự án làm một lần: cài ứng dụng **Cloudflare Workers and Pages** cho tổ chức và **chỉ chọn kho bản sao này**.
 
@@ -109,16 +121,22 @@ Sau đó, trong tài khoản Cloudflare thử: **Workers & Pages** → chọn `t
 
 | Ô | Giá trị |
 |---|---|
-| Nhánh chính (production branch) | `main` |
+| Nhánh chính (production branch) | `chay-thu` |
 | Build command | `npm run build:web` |
 | Deploy command | `npx wrangler deploy` |
 
 Hãy điền ô Build command cho chắc. Tài liệu của Cloudflare ghi rằng bước dựng từ GitHub không dùng lệnh dựng khai trong `wrangler.jsonc`; nếu thực tế lệnh đó vẫn chạy thì điền thêm cũng không hại. Sau lần dựng đầu, mở địa chỉ chạy thử và kiểm trang đăng nhập hiện đủ.
 
-Từ đó mỗi lần có mã mới ở `main`, Cloudflare tự dựng và triển khai. Hai điều cần nhớ:
+Từ đó mỗi lần có mã mới ở `chay-thu`, Cloudflare tự dựng và triển khai. Hai điều cần nhớ:
 
-- Bước tự động **không áp migration**. Yêu cầu nhập nào có migration mới thì người viết chạy lại lệnh ở bước 4 từ nhánh của mình, trước khi yêu cầu đó được gộp.
+- Bước tự động **không áp migration**. Trước khi đẩy vào `chay-thu` một thay đổi có migration mới, chạy lại lệnh ở bước 4.
 - Không cần dựng cho các nhánh khác thì tắt **Enable Preview Builds** ở cùng trang.
+
+## Đưa việc đang làm lên nơi chạy thử
+
+- Gộp nhánh việc của bạn vào `chay-thu` rồi đẩy lên. Đã bật bước 8 thì Cloudflare tự triển khai; chưa bật thì chạy `npx wrangler deploy` khi đang đứng ở `chay-thu`.
+- Mỗi lần `main` có bản mới, gộp `origin/main` vào `chay-thu`.
+- `chay-thu` là nơi thử chung và có thể chứa nhiều việc chưa được nhận. Đừng tách nhánh việc từ nó, và đừng mở yêu cầu nhập từ nó.
 
 ## Giới hạn nên biết
 
@@ -131,8 +149,8 @@ Từ đó mỗi lần có mã mới ở `main`, Cloudflare tự dựng và tri�
 | Dựng từ GitHub | 3.000 phút mỗi tháng |
 
 - Bước đăng nhập băm mã PIN khá nặng và có thể vượt mức 10 mili giây của gói miễn phí. Nếu đăng nhập báo lỗi vượt giới hạn xử lý (mã 1102) thì tài khoản thử cần gói Workers trả tiền. Chưa thử.
-- Gửi thư (mã xác nhận, thư góp ý) cần một tên miền đã đăng ký gửi thư trong tài khoản. Tài khoản thử chưa có thì các tính năng gửi thư không chạy; phần còn lại không bị ảnh hưởng. Nếu lệnh triển khai báo lỗi ở mục `send_email`, xoá dòng đó trong `wrangler.jsonc` ở nhánh của bạn.
+- Gửi thư (mã xác nhận, thư góp ý) cần một tên miền đã đăng ký gửi thư trong tài khoản. Tài khoản thử chưa có thì các tính năng gửi thư không chạy; phần còn lại không bị ảnh hưởng. Nếu lệnh triển khai báo lỗi ở mục `send_email`, xoá dòng đó trong `wrangler.jsonc` ở nhánh `chay-thu`.
 - Đăng nhập bằng Face ID gắn với tên miền. Muốn thử thì sửa `PASSKEY_RP_ID` và `PASSKEY_ORIGIN` trong `wrangler.jsonc` thành địa chỉ chạy thử; để nguyên thì Face ID không dùng được ở nơi chạy thử.
 - Trình duyệt Safari đời cũ có thể chặn Bảng tin ở địa chỉ chạy thử, vì `public/_headers` chỉ nêu tên miền của bản thật.
 
-Các chỗ sửa `wrangler.jsonc` chỉ để chạy thử (mã tài khoản, mã cơ sở dữ liệu, hai biến Face ID, dòng `send_email`) ở lại kho này. Khi việc về bản chính, chủ dự án không lấy các dòng đó.
+Các chỗ sửa `wrangler.jsonc` chỉ để chạy thử (mã tài khoản, mã cơ sở dữ liệu, hai biến Face ID, dòng `send_email`) chỉ nằm ở nhánh `chay-thu`. Đừng đưa chúng vào nhánh việc hay yêu cầu nhập.

@@ -6,7 +6,7 @@ Trang này dành cho người được mời vào bản sao của Tour Đảo Bo
 
 - Mỗi việc một nhánh riêng tách từ `main`. Tên nhánh: `viec/<mô-tả-ngắn-không-dấu>`, ví dụ `viec/loc-don-theo-ngay`.
 - Lần lưu nhỏ, mỗi lần một ý. Lời ghi viết tiếng Việt có dấu: dòng đầu nói việc, phần thân nói vì sao.
-- Không ghi thẳng vào `main` và `tu-ban-chinh`.
+- Không ghi thẳng vào `main` và `tu-ban-chinh`, và không gộp yêu cầu nhập vào chúng. Kho này không khoá nhánh bằng máy; đây là quy ước cả nhóm cùng giữ.
 
 ## Trước khi mở yêu cầu nhập
 
@@ -45,11 +45,14 @@ Một phần các điều dưới đây có bài kiểm canh ngay trong kho này
 
 - Nhắm vào `main` của kho này. Một yêu cầu một việc, càng nhỏ càng dễ xem.
 - Điền đủ mẫu: việc này làm gì, đã tự kiểm gì, chỗ nào cần người xem chú ý.
-- Người viết không tự gộp. Chủ dự án gộp sau khi việc qua bộ kiểm đủ ở bản chính.
-- Mọi lần gộp trong kho này là gộp thường: không squash, không rebase. Bản mới từ bản chính về `main` qua nhánh `tu-ban-chinh`; gộp kiểu khác thì lần cập nhật sau không gộp tiếp được.
+- Yêu cầu nhập ở kho này là nơi đề xuất và trao đổi, không phải nơi gộp. Không ai bấm nút gộp, kể cả người viết.
+- Mỗi yêu cầu nhập tách từ `main`, không xếp chồng lên một nhánh việc khác đang chờ. Việc kế tiếp phải dựa vào việc đang chờ thì báo chủ dự án để việc đang chờ được xem trước.
+- Lấy bản mới về nhánh của bạn bằng `git merge origin/main`: gộp thường, không squash, không rebase.
 
 ## Việc về bản chính thế nào
 
-Chủ dự án xem yêu cầu nhập, đưa phần thay đổi về bản chính và chạy bộ kiểm đủ ở đó. Bộ kiểm ở bản chính bắt được lỗi thì bạn nhận nhận xét ngay trong yêu cầu nhập. Đạt thì chủ dự án gộp yêu cầu nhập ở kho này và phát hành từ bản chính; sau đó bản mới về `main` qua nhánh `tu-ban-chinh`.
+Chủ dự án xem yêu cầu nhập, đưa phần thay đổi về bản chính và chạy bộ kiểm đủ ở đó. Kết quả được báo ngay trong yêu cầu nhập: cần sửa gì, hoặc đã nhận. Chủ dự án có thể chỉnh phần thay đổi khi đưa về.
 
-Chỉ bản chính mới được phát hành lên bản chạy thật. Khi phần của bạn và phần từ bản chính vướng nhau lúc gộp, phần từ bản chính là chuẩn.
+Việc đã nhận được phát hành từ bản chính, và về lại `main` của kho này ở lần làm mới kế tiếp; khi đó yêu cầu nhập được đóng. Bản về lại `main` là bản chuẩn, kể cả khi nó khác bản bạn gửi. Chỉ bản chính mới được phát hành lên bản chạy thật.
+
+Khi lấy `main` về nhánh của bạn mà vướng: chỗ không thuộc việc của bạn thì giữ phần của `main`; chỗ thuộc việc của bạn mà không chắc thì dừng lại và hỏi chủ dự án.

@@ -74,7 +74,8 @@ Kho này không có máy kiểm tự động trên GitHub, nên ba lệnh trên 
 1. Nhận việc từ chủ dự án. Mỗi việc một nhánh riêng, tách từ `main`.
 2. Viết bài kiểm trước, sửa mã sau; tự chạy ba lệnh kiểm ở trên.
 3. Mở yêu cầu nhập (pull request) vào `main` của kho này và điền mẫu có sẵn.
-4. Báo chủ dự án. Chủ dự án đưa việc về bản chính và chạy bộ kiểm đủ ở đó; đạt thì gộp yêu cầu nhập. Bạn không tự gộp yêu cầu nhập của mình.
+4. Báo chủ dự án. Chủ dự án đưa việc về bản chính, chạy bộ kiểm đủ ở đó, rồi báo kết quả ngay trong yêu cầu nhập.
+5. Việc đã nhận về lại `main` ở lần làm mới kế tiếp; khi đó yêu cầu nhập được đóng. Không ai bấm nút gộp ở kho này.
 
 Luật viết mã, cách đặt tên nhánh và lời ghi lần lưu: xem [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -84,10 +85,12 @@ Bản sao không tự cập nhật theo bản chính. Kho có hai nhánh dài h�
 
 | Nhánh | Dùng để |
 |---|---|
-| `main` | Nơi cả nhóm làm việc và nhận yêu cầu nhập |
-| `tu-ban-chinh` | Chỉ nhận các lần làm mới do chủ dự án gửi từ bản chính. Không ai ghi thẳng vào nhánh này |
+| `main` | Nhánh mặc định: nơi tách nhánh việc và nhắm yêu cầu nhập. Chỉ đổi khi chủ dự án làm mới từ bản chính |
+| `tu-ban-chinh` | Cùng nội dung với `main` sau mỗi lần làm mới; giữ làm bản đối chiếu |
 
-Mỗi lần có bản mới, chủ dự án đưa nó vào `tu-ban-chinh`, gộp sang `main` rồi báo cho nhóm. Phần của bạn là lấy `main` về nhánh đang làm:
+Hai nhánh này không khoá bằng máy. Không ghi thẳng và không gộp yêu cầu nhập vào chúng là quy ước cả nhóm cùng giữ.
+
+Mỗi lần có bản mới, chủ dự án đưa nó vào cả hai nhánh rồi báo cho nhóm. Phần của bạn là lấy `main` về nhánh đang làm:
 
 ```bash
 git fetch origin

@@ -261,6 +261,9 @@ test("tệp phủ tồn tại, nằm trong thư mục của công cụ, và đí
   // Chỉ hai đích được nằm dưới thư mục mà luật lọc cấm với tệp của bản chính; thêm đích thứ ba ở đó là phải sửa bài này (chủ dự án duyệt).
   const duoiThuMucCam = [...(DICH_PHU_RIENG as Set<string>)].filter((d) => thuocGocCam(d)).sort();
   assert.deepEqual(duoiThuMucCam, [".github/pull_request_template.md", "docs/TRIEN-KHAI-THU.md"]);
+  // Ghim TRỌN danh sách tệp riêng của bản sao (người kiểm độc lập tối 14/12: trước đó một tệp phủ mới ở GỐC bản sao chỉ cần có tên ở luật lọc, không
+  // phải sửa bài nào). Thêm một tệp do người viết vào bản sao, ở bất kỳ đâu, là phải sửa dòng này (chủ dự án duyệt).
+  assert.deepEqual([...(DICH_PHU_RIENG as Set<string>)].sort(), [".github/pull_request_template.md", "CONTRIBUTING.md", "LICENSE", "README.md", "SECURITY.md", "TIEP-NHAN.md", "docs/TRIEN-KHAI-THU.md"]);
 });
 
 test("tệp riêng của bản sao do người viết: không địa chỉ thư, không số điện thoại, không mã thật của bản chạy thật, không dấu vết của cách làm", () => {

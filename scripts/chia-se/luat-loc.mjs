@@ -312,7 +312,8 @@ export const TEP_PHU = {
  * dưới thư mục mà luật lọc cấm với tệp của bản chính (`.github`, `docs`), nên đích lạ là máy canh đỏ. Nội dung do người viết riêng cho bản sao, không
  * chép từ tài liệu của bản chính.
  * `TIEP-NHAN.md` (tối 14/12/2026, chủ dự án: «hướng dẫn cho đội ngũ tiếp nhận dự án») đặt ở GỐC bản sao, không dưới `docs`: thêm đích thứ ba dưới một
- * thư mục cấm là nới danh sách ghim của máy canh, việc đó chờ chủ dự án duyệt riêng.
+ * thư mục cấm là nới danh sách ghim của máy canh, việc đó chờ chủ dự án duyệt riêng. Từ cùng ngày, máy canh ghim TRỌN danh sách này: thêm một tên,
+ * ở bất kỳ đâu, là phải sửa bài kiểm.
  */
 export const DICH_PHU_RIENG = new Set(["README.md", "TIEP-NHAN.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", ".github/pull_request_template.md", "docs/TRIEN-KHAI-THU.md"]);
 /**

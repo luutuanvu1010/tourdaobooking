@@ -4,7 +4,7 @@ Trang này dẫn người mới từ lúc nhận lời mời vào kho tới lúc
 
 ## 1. Bạn nhận được gì
 
-Kho này chứa **toàn bộ mã sản phẩm** của Nền tảng: máy chủ, giao diện, cấu trúc cơ sở dữ liệu và các bài kiểm của sản phẩm. Mã ở đây đúng bằng bản đang chạy thật tại lần làm mới gần nhất. Xem kho đang theo phiên bản nào:
+Kho này chứa **mã sản phẩm** của Nền tảng: máy chủ, giao diện, cấu trúc cơ sở dữ liệu và phần lớn bài kiểm. Nó là bản chiếu của bản chính do chủ dự án giữ: nhánh `main` chỉ đổi khi chủ dự án làm mới từ bản chính. Xem kho đang theo phiên bản nào:
 
 ```bash
 node scripts/in-phien-ban.mjs version
@@ -98,14 +98,19 @@ Tên các kịch bản đầu-cuối nằm ở `tests/e2e/danh-sach.mjs`. Chạy
 5. Đẩy nhánh lên GitHub (`git push -u origin <tên nhánh>`), mở yêu cầu nhập (pull request) vào `main` và điền mẫu có sẵn.
 6. Báo chủ dự án.
 
-Sau đó là phần của chủ dự án: đưa việc về bản chính và chạy bộ kiểm đủ ở đó. Chưa đạt thì bạn nhận nhận xét ngay trong yêu cầu nhập. Đạt thì chủ dự án gộp yêu cầu nhập, và việc lên bản chạy thật ở lần phát hành kế tiếp. Bạn không tự gộp yêu cầu nhập của mình.
+Sau đó là phần của chủ dự án: đưa việc về bản chính và chạy bộ kiểm đủ ở đó. Kết quả được báo ngay trong yêu cầu nhập: cần sửa gì, hoặc đã nhận. Việc đã nhận lên bản chạy thật ở lần phát hành kế tiếp, và về lại `main` của kho này ở lần làm mới kế tiếp; khi đó yêu cầu nhập được đóng.
 
-Trong lúc chờ, cứ làm việc kế tiếp: tách nhánh mới từ `main`, hoặc từ nhánh đang chờ nếu hai việc dính nhau.
+**Không ai bấm nút gộp ở kho này**, kể cả với việc của mình. Yêu cầu nhập ở đây là nơi đề xuất và trao đổi; `main` chỉ đổi khi chủ dự án làm mới từ bản chính.
+
+Trong lúc chờ, cứ làm việc kế tiếp trên một nhánh mới tách từ `main`. Nếu việc kế tiếp phải dựa vào việc đang chờ thì báo chủ dự án, để việc đang chờ được xem trước.
+
+Khi chủ dự án báo có bản mới, lấy `main` về nhánh đang làm; lệnh ở [README](README.md), mục Nhận bản mới từ bản chính. Nếu lúc gộp bị vướng: chỗ không thuộc việc của bạn thì giữ phần của `main`; chỗ thuộc việc của bạn mà không chắc thì dừng lại và hỏi chủ dự án.
 
 Chi tiết về nhánh, lời ghi lần lưu, luật viết mã và migration: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 7. Những chỗ hay vấp
 
+- `npm ci` có thể in cảnh báo bảo mật của công cụ chạy thử trên máy. Các công cụ đó không nằm trong mã chạy thật. Đừng chạy `npm audit fix`: việc nâng công cụ làm ở bản chính, rồi về đây ở lần làm mới.
 - `public/js/` và `public/sw.js` do máy sinh, không nằm trong kho. `npm run dev` tự dựng; còn nếu chỉ cần dựng lại thì chạy `npm run build:web`.
 - Bộ thử đầu-cuối tự mở máy chủ riêng trên cơ sở dữ liệu tạm. Một `wrangler dev` cũ còn chạy sót hay làm nó báo «database is locked»: tắt hết rồi chạy lại.
 - Số phiên bản và nhật ký thay đổi nằm ở `src/shared/changelog.ts`. Đừng sửa tệp này: chủ dự án ghi khi phát hành.
