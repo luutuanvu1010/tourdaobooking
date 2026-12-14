@@ -85,6 +85,12 @@ test("ví dụ 1: gửi mã → câu chung → thư tới email đăng nhập �
   assert.deepEqual(d.json, { ok: true });
   assert.equal(d.headers.get("set-cookie"), null, "không cookie nào — không phiên, không cookie chờ");
   assert.equal(soPhien(w), truoc, "không dòng phiên nào được tạo");
+  // Rà soát 14/12/2026 (mục 7): thư BÁO «mã PIN vừa được đặt lại» tới email đăng nhập — chủ tài khoản biết ngay nếu không phải mình làm. Thư không mang mã, PIN, liên kết.
+  await w.choNen();
+  assert.equal(thu.length, 2, "thư mã + thư báo");
+  assert.equal(thu[1]!.to, EMAIL_CHUAN);
+  assert.match(thu[1]!.subject, /Mã PIN .* vừa được đặt lại/);
+  assert.equal(/\d{6}|http|www\./.test(`${thu[1]!.subject} ${thu[1]!.text} ${thu[1]!.html}`), false, "thư báo không mang mã, PIN hay liên kết");
   assert.equal((await dangNhap(w, EMAIL_CHUAN, PIN)).status, 401, "PIN cũ hết dùng");
   const e = await dangNhap(w, EMAIL_CHUAN, PIN_MOI);
   assert.equal(e.status, 200, e.text);

@@ -75,7 +75,7 @@ export {
 import type { KetQuaGuiMaEmailDangNhap, KetQuaKiemMaEmailDangNhap } from "./email-dang-nhap";
 // ADR-0263 Đ1, Đ2 (cho hai route công khai `/api/auth/quen-pin/*` của accounts — accounts ghi nhật ký, auth không import audit): phát mã / kiểm-tiêu mã «Quên mã PIN». Tài khoản tra
 // qua hàm công bố của staff (email đăng nhập, quyền, trạng thái) và Thùng rác; luật Đ1 là `duDieuKienQuenPin` (thuần, có bài).
-export { thuMaQuenPin, type KetQuaGuiMaQuenPin, type KetQuaKiemMaQuenPin } from "./quen-ma-pin";
+export { baoDaDatLaiPin, thuBaoDaDatLaiPin, thuMaQuenPin, type KetQuaGuiMaQuenPin, type KetQuaKiemMaQuenPin } from "./quen-ma-pin";
 const timTaiKhoanQuenPin = (db: D1Database): TimTaiKhoan => async (email) => {
   if (!email.includes("@")) return null; // CHỈ email đăng nhập: findStaffByLogin tra theo số khi không có «@» — số điện thoại không bao giờ là địa chỉ nhận mã
   const t = await findStaffByLogin(db, email);

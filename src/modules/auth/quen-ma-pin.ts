@@ -47,6 +47,20 @@ export function thuMaQuenPin(code: string): { subject: string; text: string; htm
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => ESC[c]!);
 
+/** Thư BÁO sau khi mã PIN đã được đặt lại (rà soát 14/12/2026, mục 7). Chữ CHỜ CHỦ CHỌN. Không mã, không PIN, không liên kết. */
+export function thuBaoDaDatLaiPin(): { subject: string; text: string; html: string } {
+  const DONG_1 = "Mã PIN đăng nhập Nền tảng Tour Đảo của bạn vừa được đặt lại bằng mã gửi tới email này.";
+  const DONG_2 = "Nếu không phải bạn làm, hãy liên hệ Tour Đảo ngay để được khoá tài khoản.";
+  return { subject: "Mã PIN Nền tảng Tour Đảo vừa được đặt lại", text: `${DONG_1}\n\n${DONG_2}\n`, html: `<p>${escHtml(DONG_1)}</p><p>${escHtml(DONG_2)}</p>` };
+}
+/** Hẹn gửi thư báo trong `exec.waitUntil` (không chặn phản hồi). `email` = email đăng nhập vừa dùng để nhận mã. Gửi hỏng: chỉ log lý do cố định — PIN đã đổi xong, không hoàn tác. */
+export function baoDaDatLaiPin(env: Env, exec: ExecutionContext, email: string): void {
+  exec.waitUntil((async () => {
+    const gui = await guiThu(cauHinhThu(env as Parameters<typeof cauHinhThu>[0]), { to: email, ...thuBaoDaDatLaiPin() });
+    if (!gui.ok) console.error(JSON.stringify({ level: "error", event: "quen_pin_notice_mail_failed", message: gui.lyDo }));
+  })().catch((e: unknown) => console.error(JSON.stringify({ level: "error", event: "quen_pin_notice_mail_failed", message: e instanceof Error ? e.name : "unknown" }))));
+}
+
 export type KetQuaGuiMaQuenPin = { kq: "ok" } | { kq: "qua-tran"; retryAfterSeconds: number };
 
 /**
