@@ -6,6 +6,8 @@ Kho này là **bản sao để làm việc nhóm**. Bản chính do chủ dự �
 
 > **Phạm vi sử dụng.** Mã thuộc Công ty TNHH Tour Đảo và là tài liệu nội bộ: không sao chép, không chuyển ra ngoài công ty. Chi tiết ở [LICENSE](LICENSE).
 
+**Mới nhận dự án?** Bắt đầu ở [TIEP-NHAN.md](TIEP-NHAN.md): trang đó dẫn bạn từ lúc nhận lời mời tới lúc gửi việc đầu tiên, kèm cách tự kiểm ở từng bước.
+
 ## Mục lục
 
 - [Công nghệ](#công-nghệ)
@@ -28,7 +30,7 @@ Kho này là **bản sao để làm việc nhóm**. Bản chính do chủ dự �
 
 ## Bắt đầu nhanh
 
-Cần **Node 22** và npm.
+Cần **Node 22** (từ bản 22.18) và npm.
 
 ```bash
 cp .dev.vars.example .dev.vars   # điền các khoá theo chú thích trong tệp; tệp này không vào kho
@@ -37,7 +39,7 @@ npm run db:migrate:local         # tạo cơ sở dữ liệu thử trên máy
 npm run dev                      # chạy ở http://localhost:8787, tự dựng web/ thành public/js/
 ```
 
-Tạo tài khoản đầu tiên trên máy theo chú thích ở đầu tệp `scripts/create-staff.mjs`. Máy của bạn dùng cơ sở dữ liệu thử riêng, không chạm dữ liệu thật.
+Cách điền khoá, tạo tài khoản đầu tiên và tự kiểm từng bước: xem [TIEP-NHAN.md](TIEP-NHAN.md), mục 3. Máy của bạn dùng cơ sở dữ liệu thử riêng, không chạm dữ liệu thật.
 
 ## Cấu trúc thư mục
 
@@ -72,7 +74,7 @@ Kho này không có máy kiểm tự động trên GitHub, nên ba lệnh trên 
 1. Nhận việc từ chủ dự án. Mỗi việc một nhánh riêng, tách từ `main`.
 2. Viết bài kiểm trước, sửa mã sau; tự chạy ba lệnh kiểm ở trên.
 3. Mở yêu cầu nhập (pull request) vào `main` của kho này và điền mẫu có sẵn.
-4. Báo chủ dự án. Chủ dự án xem, kiểm rồi tự đưa việc vào bản chính.
+4. Báo chủ dự án. Chủ dự án đưa việc về bản chính và chạy bộ kiểm đủ ở đó; đạt thì gộp yêu cầu nhập. Bạn không tự gộp yêu cầu nhập của mình.
 
 Luật viết mã, cách đặt tên nhánh và lời ghi lần lưu: xem [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -85,11 +87,11 @@ Bản sao không tự cập nhật theo bản chính. Kho có hai nhánh dài h�
 | `main` | Nơi cả nhóm làm việc và nhận yêu cầu nhập |
 | `tu-ban-chinh` | Chỉ nhận các lần làm mới do chủ dự án gửi từ bản chính. Không ai ghi thẳng vào nhánh này |
 
-Khi chủ dự án báo có bản mới, đứng ở nhánh của bạn và chạy:
+Mỗi lần có bản mới, chủ dự án đưa nó vào `tu-ban-chinh`, gộp sang `main` rồi báo cho nhóm. Phần của bạn là lấy `main` về nhánh đang làm:
 
 ```bash
 git fetch origin
-git merge origin/tu-ban-chinh   # gộp thường, không squash, không rebase
+git merge origin/main   # gộp thường, không squash, không rebase
 npm ci
 npm run db:migrate:local
 ```

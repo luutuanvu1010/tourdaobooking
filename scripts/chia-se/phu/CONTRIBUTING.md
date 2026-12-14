@@ -1,6 +1,6 @@
 # Cách làm việc trong kho này
 
-Trang này dành cho người được mời vào bản sao của Tour Đảo Booking. Đọc [README](README.md) trước.
+Trang này dành cho người được mời vào bản sao của Tour Đảo Booking. Mới vào dự án thì đọc [TIEP-NHAN.md](TIEP-NHAN.md) trước.
 
 ## Nhánh và lần lưu
 
@@ -32,6 +32,8 @@ Một phần các điều dưới đây có bài kiểm canh ngay trong kho này
 - Mọi đường ghi của API phải khai quyền; mặc định là từ chối.
 - Sửa hành vi thì viết bài kiểm trước cho đỏ, rồi sửa cho xanh.
 - Không đưa khoá bí mật, số điện thoại hay tên khách thật vào kho.
+- Không thêm thư viện lúc chạy. Muốn thêm công cụ dựng hay kiểm, hoặc đổi `package.json`, `wrangler.jsonc`, tệp trong `scripts/`, thì hỏi chủ dự án trước và tách thành một yêu cầu nhập riêng.
+- Không sửa `src/shared/changelog.ts` (số phiên bản và nhật ký thay đổi). Chủ dự án ghi tệp này khi phát hành.
 
 ## Migration
 
@@ -43,8 +45,11 @@ Một phần các điều dưới đây có bài kiểm canh ngay trong kho này
 
 - Nhắm vào `main` của kho này. Một yêu cầu một việc, càng nhỏ càng dễ xem.
 - Điền đủ mẫu: việc này làm gì, đã tự kiểm gì, chỗ nào cần người xem chú ý.
-- Khi gộp `tu-ban-chinh` vào nhánh của bạn, dùng gộp thường. Không squash, không rebase các lần làm mới đó, để lần cập nhật sau còn gộp tiếp được.
+- Người viết không tự gộp. Chủ dự án gộp sau khi việc qua bộ kiểm đủ ở bản chính.
+- Mọi lần gộp trong kho này là gộp thường: không squash, không rebase. Bản mới từ bản chính về `main` qua nhánh `tu-ban-chinh`; gộp kiểu khác thì lần cập nhật sau không gộp tiếp được.
 
 ## Việc về bản chính thế nào
 
-Chủ dự án xem yêu cầu nhập, đưa phần thay đổi về bản chính và chạy bộ kiểm đủ ở đó. Nếu bộ kiểm ở bản chính bắt được lỗi, bạn sẽ nhận lại yêu cầu sửa. Chỉ bản chính mới được phát hành lên bản chạy thật.
+Chủ dự án xem yêu cầu nhập, đưa phần thay đổi về bản chính và chạy bộ kiểm đủ ở đó. Bộ kiểm ở bản chính bắt được lỗi thì bạn nhận nhận xét ngay trong yêu cầu nhập. Đạt thì chủ dự án gộp yêu cầu nhập ở kho này và phát hành từ bản chính; sau đó bản mới về `main` qua nhánh `tu-ban-chinh`.
+
+Chỉ bản chính mới được phát hành lên bản chạy thật. Khi phần của bạn và phần từ bản chính vướng nhau lúc gộp, phần từ bản chính là chuẩn.

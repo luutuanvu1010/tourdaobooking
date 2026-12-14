@@ -298,6 +298,7 @@ export const LENH_GIU = ["dev", "types", "typecheck", "db:migrate:local", "build
 /** Tệp phủ: bản sao nhận nội dung riêng thay cho (hoặc thêm vào) tệp của bản chính. Khoá = đường dẫn trong bản sao; giá trị = tệp nguồn trong thư mục này. */
 export const TEP_PHU = {
   "README.md": "scripts/chia-se/phu/README.md",
+  "TIEP-NHAN.md": "scripts/chia-se/phu/TIEP-NHAN.md",
   "LICENSE": "scripts/chia-se/phu/LICENSE",
   "CONTRIBUTING.md": "scripts/chia-se/phu/CONTRIBUTING.md",
   "SECURITY.md": "scripts/chia-se/phu/SECURITY.md",
@@ -310,8 +311,10 @@ export const TEP_PHU = {
  * cầu nhập, hướng dẫn chạy thử trên Cloudflare — chủ dự án 14/12/2026: «trình bày bản sao… cho mạch lạc, chuẩn mực»). Ghi TỪNG TÊN: hai trong số đó nằm
  * dưới thư mục mà luật lọc cấm với tệp của bản chính (`.github`, `docs`), nên đích lạ là máy canh đỏ. Nội dung do người viết riêng cho bản sao, không
  * chép từ tài liệu của bản chính.
+ * `TIEP-NHAN.md` (tối 14/12/2026, chủ dự án: «hướng dẫn cho đội ngũ tiếp nhận dự án») đặt ở GỐC bản sao, không dưới `docs`: thêm đích thứ ba dưới một
+ * thư mục cấm là nới danh sách ghim của máy canh, việc đó chờ chủ dự án duyệt riêng.
  */
-export const DICH_PHU_RIENG = new Set(["README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", ".github/pull_request_template.md", "docs/TRIEN-KHAI-THU.md"]);
+export const DICH_PHU_RIENG = new Set(["README.md", "TIEP-NHAN.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", ".github/pull_request_template.md", "docs/TRIEN-KHAI-THU.md"]);
 /**
  * Tệp của bản chính mà bản sao nhận nội dung KHÁC (tệp phủ ghi đè một tệp được đi). Ghi từng tên: không có danh sách này thì một tệp phủ có thể ghi
  * đè bất kỳ tệp mã nào của sản phẩm mà máy canh vẫn xanh (người kiểm độc lập 14/12).

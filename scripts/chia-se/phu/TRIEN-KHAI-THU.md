@@ -117,7 +117,7 @@ Hãy điền ô Build command cho chắc. Tài liệu của Cloudflare ghi rằn
 
 Từ đó mỗi lần có mã mới ở `main`, Cloudflare tự dựng và triển khai. Hai điều cần nhớ:
 
-- Bước tự động **không áp migration**. Yêu cầu nhập nào có migration mới thì người gộp chạy lại lệnh ở bước 4 ngay trước khi gộp.
+- Bước tự động **không áp migration**. Yêu cầu nhập nào có migration mới thì người viết chạy lại lệnh ở bước 4 từ nhánh của mình, trước khi yêu cầu đó được gộp.
 - Không cần dựng cho các nhánh khác thì tắt **Enable Preview Builds** ở cùng trang.
 
 ## Giới hạn nên biết

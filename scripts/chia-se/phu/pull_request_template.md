@@ -13,4 +13,5 @@
 
 - [ ] Có migration mới (ghi tên tệp):
 - [ ] Có đổi quyền hoặc cách tính tiền
+- [ ] Có đổi `package.json`, `package-lock.json`, `wrangler.jsonc` hoặc tệp trong `scripts/` (ghi lý do):
 - [ ] Phần thay đổi không chứa khoá bí mật, số điện thoại hay tên khách thật
