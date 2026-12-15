@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff } from "../tests/audit/harness.mjs";
+import { laBenDatCuaDon } from "./shared/ben-dat-cua-toi.ts";
 
 const SALES = "11111111-1111-4111-8111-111111111111";
 const ACC = "33333333-3333-4333-8333-333333333333";
@@ -98,6 +99,34 @@ test("Đ1 mục 5: không tên / mã nhân viên lập, không ghi chú thanh to
   assert.equal(vp.json.order.paymentNote, "CHU-NOI-BO-123");
   const cuaA = await lap(w, A);
   assert.equal((await w.call("GET", `/api/orders/${cuaA}`, { as: A })).json.order.paymentNote, "CHU-NOI-BO-123", "đơn chính mình lập giữ nguyên");
+});
+
+test("Đ1 mục 5: không dò ra nhân viên lập bằng ô tìm kiếm hay bộ lọc người lập; tìm theo tên khách vẫn ra", async () => {
+  const w = await setup();
+  const id = await donXacNhan(w, PA);
+  const tim = async (qs: string): Promise<string[]> => ((await w.call("GET", `/api/orders?${qs}`, { as: A })).json.orders as { id: string }[]).map((o) => o.id);
+  assert.deepEqual(await tim(`q=${encodeURIComponent("Khách Thử")}`), [id]);
+  assert.deepEqual(await tim(`q=${encodeURIComponent("An Bán")}`), []);
+  assert.deepEqual(await tim(`nguoiLap=${SALES}`), []);
+  const cuaA = await lap(w, A);
+  assert.deepEqual(await tim(`q=${encodeURIComponent("Đối Tác A")}`), [cuaA], "đơn mình lập vẫn tìm được theo tên mình");
+});
+
+test("Đ2: đơn cũ không phải đơn đại lý (dấu 0, nhân viên lập) ⇒ không có phiếu thì cũng không có nút", async () => {
+  const w = await setup();
+  const id = await lap(w, SALES, { bookerPartyId: PA });
+  w.sqlite.prepare("UPDATE orders SET status = 'confirmed', booker_partner_snapshot = 0 WHERE id = ?").run(id);
+  assert.equal(await ma(w, A, `/api/orders/${id}/cong-no-dai-ly`), 409);
+  assert.equal((await dong(w, A, id))!.xemPhieu, undefined);
+  assert.equal((await w.call("GET", `/api/orders/${id}`, { as: A })).json.xemPhieu, undefined);
+});
+
+test("laBenDatCuaDon (hàm thuần): chỉ Đối tác, đúng hồ sơ, đơn đã xác nhận hoặc đã huỷ", () => {
+  const a = { permissions: ["PARTNER"] as const, partyId: "p" };
+  for (const [status, mong] of [["confirmed", true], ["cancelled", true], ["draft", false], ["", false]] as const) assert.equal(laBenDatCuaDon(a, { status, bookerPartyId: "p" }), mong, status);
+  assert.equal(laBenDatCuaDon(a, { status: "confirmed", bookerPartyId: "q" }), false);
+  assert.equal(laBenDatCuaDon({ permissions: ["PARTNER"], partyId: null }, { status: "confirmed", bookerPartyId: null }), false);
+  assert.equal(laBenDatCuaDon({ permissions: ["INTERN"], partyId: "p" }, { status: "confirmed", bookerPartyId: "p" }), false);
 });
 
 test("Đ1: cờ chỉ mở ô xem — bên đặt không sửa, huỷ, sửa hành khách, thu tiền, xem vé; đối tác khác không thấy gì", async () => {

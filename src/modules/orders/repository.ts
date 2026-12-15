@@ -617,6 +617,9 @@ export interface ListOrdersOpts {
   benDat: string | null;
 }
 
+/** ADR-0271: đơn KHÔNG phải loại «đứng tên người xem, do người khác lập» (hai tham số: hồ sơ, tài khoản của người xem). Cho mọi điều kiện dò được người lập. */
+const KHONG_LAP_GIUM = "(o.booker_party_id IS NOT ? OR o.staff_id = ?)";
+
 /** MỘT bộ dựng điều kiện cho cả trang danh sách và tập ứng viên của bộ lọc dấu kế toán — hai câu không bao giờ lệch phạm vi / bộ lọc. */
 function dieuKienDanhSach(opts: ListOrdersOpts): { whereSql: string; binds: (string | number)[] } {
   const where: string[] = [];
@@ -665,6 +668,7 @@ function dieuKienDanhSach(opts: ListOrdersOpts): { whereSql: string; binds: (str
   if (loc.nguoiLap !== null) {
     where.push("o.staff_id = ?");
     binds.push(loc.nguoiLap);
+    if (opts.benDat !== null) { where.push(KHONG_LAP_GIUM); binds.push(opts.benDat, opts.nguoiXem); } // ADR-0271 Đ1 mục 5
   }
   if (loc.diemDen !== null) {
     where.push("o.destination_code = ?"); // ADR-0253: bản chụp điểm đến của đơn
@@ -686,8 +690,9 @@ function dieuKienDanhSach(opts: ListOrdersOpts): { whereSql: string; binds: (str
   if (dv.length) where.push(`EXISTS (SELECT 1 FROM order_service sv WHERE sv.order_id = o.id AND ${dv.join(" AND ")})`);
   if (opts.q) {
     const like = mauLikeChua(opts.q); // D1 từ chối mẫu LIKE > 50 byte (500): chữ tìm dài được cắt theo byte ở đây, không ở route (route còn cần cả chữ để nhận ra mã đơn)
-    where.push(`(o.order_code LIKE ? ESCAPE '\\' OR o.customer_name LIKE ? ESCAPE '\\' OR o.customer_phone LIKE ? ESCAPE '\\' OR s.label LIKE ? ESCAPE '\\')`);
-    binds.push(like, like, like, like);
+    // ADR-0271 Đ1 mục 5: ở đơn lập giùm, tên người lập không gửi cho bên đặt nên cũng không tìm ra được bằng tên đó.
+    where.push(`(o.order_code LIKE ? ESCAPE '\\' OR o.customer_name LIKE ? ESCAPE '\\' OR o.customer_phone LIKE ? ESCAPE '\\' OR ${opts.benDat === null ? "" : `${KHONG_LAP_GIUM} AND `}s.label LIKE ? ESCAPE '\\')`);
+    binds.push(like, like, like, ...(opts.benDat === null ? [] : [opts.benDat, opts.nguoiXem]), like);
   }
   return { whereSql: where.length ? `WHERE ${where.join(" AND ")}` : "", binds };
 }

@@ -1657,11 +1657,13 @@ export const ordersModule: AppModule = {
       // ADR-0271 Đ2: cờ nút phiếu công nợ theo từng hàng — chỉ tài khoản Đối tác. Tổ chức của người xem tra MỘT lần cho cả trang (cùng luật `xemPhieuToChuc`, dạng tập).
       const toChucToi = laTaiKhoanDoiTac(staff) && result.orders.some((o) => o.status === "confirmed" && result.benDat.get(o.id) !== staff.partyId)
         ? new Set((await tuCachCuaToi()).filter((t) => t.laToChuc).map((t) => t.partyId)) : new Set<string>();
+      // Cùng tập «đơn đại lý» với phiếu (`donDaiLyTrongTap` = luật `laDonDaiLy` của giá đại lý): đơn ngoài tập không có phiếu ⇒ không cờ, khỏi bấm nút gặp 409.
+      const coPhieuDL = laTaiKhoanDoiTac(staff) ? await donDaiLyTrongTap(env.DB, result.orders.filter((o) => o.status === "confirmed").map((o) => o.id)) : new Set<string>();
       const hang = !holdsPartner(staff) ? result.orders : result.orders.map((o) => {
         const ben = result.benDat.get(o.id) ?? null;
         const minhLap = result.owners.get(o.id) === staff.id;
         const toChuc = ben !== null && (toChucQl.includes(ben) || (minhLap && toChucToi.has(ben)));
-        const xemPhieu = laTaiKhoanDoiTac(staff) && o.status === "confirmed" && xemDuocPhieuCongNo(staff, ben, toChuc);
+        const xemPhieu = coPhieuDL.has(o.id) && xemDuocPhieuCongNo(staff, ben, toChuc);
         return { ...cheDonLapGium(o, !minhLap && laBenDatCuaDon(staff, { status: o.status, bookerPartyId: ben })), ...(xemPhieu ? { xemPhieu: true as const } : {}) };
       });
       const coDau = hang.map((o) => (daNhap?.has(o.id) && choXem.has(o.id) ? { ...o, nhapKeToan: true as const } : o));
@@ -1889,7 +1891,8 @@ export const ordersModule: AppModule = {
       const lamThay = !holdsPartner(staff) && order.status === "confirmed" && order.bookerPartyId !== null && order.bookerLaDoiTac && can(staff, "dai-ly.nop.ghi-thay", { ownerId: order.staffId, assigned })
         && lamThayBenDat({ nguoi: staff, nguoiLapId: order.staffId, duocGiao: assigned, doiTacTuGhi: await doiTacTuGhiDuoc(order.staffId, order.bookerPartyId) });
       // ADR-0271 Đ2: MỘT cờ cho nút phiếu công nợ, cùng luật với route phiếu (trang không tự tính lại).
-      const xemPhieu = lamThay || (order.status !== "cancelled" && (order.bookerLaDoiTac || laTaiKhoanDoiTac(staff))
+      // Tài khoản Đối tác: đúng tập «đơn đại lý» của phiếu (`donDaiLyTrongTap`), không chỉ dấu bên đặt — đơn cũ dấu 0 không có phiếu thì không có nút.
+      const xemPhieu = lamThay || (order.status !== "cancelled" && (order.bookerLaDoiTac || (laTaiKhoanDoiTac(staff) && (await donDaiLyTrongTap(env.DB, [order.id])).has(order.id)))
         && xemDuocPhieuCongNo(staff, order.bookerPartyId, await xemPhieuToChuc(staff, order, { laQuanLyCuaBen, tuCachCuaToi })));
       return json({
         order: dtoBenDat(staff, cheDonLapGium(orderRa, laBenDat && order.staffId !== staff.id)), history, // ADR-0250 Đ6, B3-R12
