@@ -1,6 +1,6 @@
 # ADR-0271 — Đối tác xem được mọi đơn đứng tên mình, và nút «Thanh toán đơn này cho công ty Tour Đảo» luôn có trên màn hình của đối tác
 
-- **Trạng thái:** **proposed** 2026-12-15 — AI soạn, không tự duyệt (Hiến pháp N3). Chưa có dòng mã nào.
+- **Trạng thái:** **accepted** 2026-12-15 — chủ dự án gõ trực tiếp trong khung trò chuyện của phiên soạn, nguyên văn: *«Duyệt ADR-0271 (Đ1, Đ2).»*. Trước đó: proposed cùng ngày, AI soạn, không tự duyệt (Hiến pháp N3).
 - **Đặc tả đã duyệt:** `docs/superpowers/specs/2026-12-15-nut-thanh-toan-tren-man-doi-tac.md` — chủ 15/12, nguyên văn: «duyệt, nhân viên đại lý cũng thấy». Lời duyệt đặc tả không phải lời duyệt ADR này. Bản đầu (`0e83ffe26`) qua một lượt soát dữ kiện độc lập chỉ đọc: không điểm Cao, «đạt có điều kiện»; bản này đã sửa các điểm Trung, người kiểm chưa đọc lại.
 - **Loại:** việc lớn (quyền: thêm người được xem đơn, xem tiền). Không đổi cách tính tiền, không migration. Người kiểm độc lập sau khi thi công. **Cửa:** hai chiều, gỡ mã là về như cũ.
 - **Số quyết định chạm quyền trong lượt duyệt:** 2 (Đ1, Đ2).

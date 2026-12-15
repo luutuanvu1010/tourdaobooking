@@ -613,6 +613,8 @@ export interface ListOrdersOpts {
    * BẮT BUỘC (không tuỳ chọn): mọi nơi gọi tự nói rõ.
    */
   quanLy: { toChuc: readonly string[]; nhapDangCho: readonly string[] } | null;
+  /** ADR-0271 Đ1 mục 3: hồ sơ của tài khoản Đối tác đang xem ⇒ cộng đơn ĐÃ RỜI NHÁP có bên đặt là chính họ. null = không cộng. BẮT BUỘC như `quanLy`. */
+  benDat: string | null;
 }
 
 /** MỘT bộ dựng điều kiện cho cả trang danh sách và tập ứng viên của bộ lọc dấu kế toán — hai câu không bao giờ lệch phạm vi / bộ lọc. */
@@ -643,6 +645,10 @@ function dieuKienDanhSach(opts: ListOrdersOpts): { whereSql: string; binds: (str
   if (ql) {
     scope.push("o.booker_party_id IN (SELECT value FROM json_each(?))");
     binds.push(JSON.stringify(ql.toChuc));
+  }
+  if (opts.benDat !== null) {
+    scope.push("(o.booker_party_id = ? AND o.status <> 'draft')");
+    binds.push(opts.benDat);
   }
   if (scope.length) where.push(`(${scope.join(" OR ")})`);
   if (opts.chiTrongIds != null) {
@@ -690,7 +696,7 @@ function dieuKienDanhSach(opts: ListOrdersOpts): { whereSql: string; binds: (str
 export async function listOrders(
   db: D1Database,
   opts: ListOrdersOpts & { limit: number; offset: number },
-): Promise<{ orders: OrderSummaryDto[]; hasMore: boolean; owners: Map<string, string> }> {
+): Promise<{ orders: OrderSummaryDto[]; hasMore: boolean; owners: Map<string, string>; benDat: Map<string, string | null> }> {
   const { whereSql, binds } = dieuKienDanhSach(opts);
   const sql = `${ORDER_SELECT} ${whereSql} ORDER BY o.created_at DESC, o.rowid DESC LIMIT ? OFFSET ?`;
   const { results } = await db
@@ -699,7 +705,7 @@ export async function listOrders(
     .all<OrderRow>();
   const rows = results.slice(0, opts.limit);
   const orders = await toSummaryDtos(db, rows);
-  return { orders, hasMore: results.length > opts.limit, owners: new Map(rows.map((r) => [r.id, r.staff_id])) };
+  return { orders, hasMore: results.length > opts.limit, owners: new Map(rows.map((r) => [r.id, r.staff_id])), benDat: new Map(rows.map((r) => [r.id, r.booker_party_id])) };
 }
 
 /**

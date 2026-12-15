@@ -18,7 +18,7 @@ import { dongTien } from "../../shared/tra-sau";
 import { docGhiChuKy, khoaKyStatements, kiemKhoaKy, thangDaKhoa } from "../ky-so";
 import { auditStatement } from "../audit";
 import { hoSoTrongThungRac } from "../parties";
-import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon } from "../orders";
+import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon, xemPhieuToChuc } from "../orders";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
 import { donDaXoaTrong, nhanDonDaXoa } from "./don-da-xoa";
@@ -50,6 +50,7 @@ import { BANG_NOP, xoaBienLaiKhoiKho } from "./kho-bien-lai";
 import { doiTacTuGhiDuoc, ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type DonNop } from "./khoan-nop";
 import { anhCuaKhoanNop, anhNopChoXoa, benDatCuaDon, benDatNhieuDon, nopChoTatCa, quyetXoaAnhNopStatement } from "./khoan-nop-repo";
 import { coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat } from "../../shared/cong-no-dai-ly";
+import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
 import { NHAN_THU_HO_TIEN_MAT, keToanThuan, nhanNoDoiTac } from "../../shared/no-doi-tac-ke-toan";
 import { CAU_BIEN_LAI_QUA_CO, LY_DO_GO_BIEN_LAI, TOI_DA_THAN_KHOAN_THU_CO_ANH } from "../../shared/bien-lai";
 import { CHUA_TAI_DUOC_SAU_MS, dauPhanHoiTepChung } from "../../shared/tep-dinh-kem";
@@ -182,11 +183,13 @@ async function donNop(db: D1Database, id: string): Promise<(DonNop & { ownerId: 
 /**
  * ADR-0213 Đ5 (mốc B1 Task 12): cờ `quanLyBenDat` cho đường ĐỌC tiền của MỘT đơn — người gọi giữ quyền Đối tác, không phải người lập, đơn đã gửi lên Tour Đảo (đã xác nhận / huỷ — tiền của nháp
  * không có ý nghĩa ở đây) và là người quản lý có hiệu lực của bên đặt (`ctx.laQuanLyCuaBen`, gốc lắp ráp tiêm; billing không đọc bảng parties). Còn lại false, không truy vấn.
+ * `laBenDat` (ADR-0271 Đ1): người gọi chính là bên đặt — chỉ bốn ô của `O_NHAN_BEN_DAT` nhận.
  */
-async function quanLyBenDatCuaDon(db: D1Database, staff: PermissionHolder, o: { id: string; ownerId: string; status: "draft" | "confirmed" | "cancelled" }, laQuanLyCuaBen: (p: string | null) => Promise<boolean>): Promise<boolean> {
-  if (o.ownerId === staff.id || !holdsPartner(staff) || !donDaGuiLen({ status: o.status, coYeuCauMo: false })) return false;
+async function quanLyBenDatCuaDon(db: D1Database, staff: PermissionHolder & { partyId: string | null }, o: { id: string; ownerId: string; status: "draft" | "confirmed" | "cancelled" }, laQuanLyCuaBen: (p: string | null) => Promise<boolean>): Promise<{ quanLyBenDat: boolean; laBenDat: boolean }> {
+  if (o.ownerId === staff.id || !holdsPartner(staff) || !donDaGuiLen({ status: o.status, coYeuCauMo: false })) return { quanLyBenDat: false, laBenDat: false };
   const ben = await benDatCuaDon(db, o.id);
-  return ben !== null && (await laQuanLyCuaBen(ben.booker_party_id));
+  if (!ben) return { quanLyBenDat: false, laBenDat: false };
+  return { quanLyBenDat: await laQuanLyCuaBen(ben.booker_party_id), laBenDat: laBenDatCuaDon(staff, { status: o.status, bookerPartyId: ben.booker_party_id }) };
 }
 
 export const billingModule: AppModule = {
@@ -201,7 +204,8 @@ export const billingModule: AppModule = {
       if (!info) return NOT_FOUND();
       const scope = { ownerId: info.ownerId, assigned };
       // ADR-0213 Đ5 (Task 12): ba ô ĐỌC của danh sách R13 nhận cờ người quản lý bên đặt; ô ghi thu (`payment.receive`) giữ `scope`.
-      const scopeXem = { ...scope, quanLyBenDat: await quanLyBenDatCuaDon(env.DB, staff, { id, ownerId: info.ownerId, status: info.status }, laQuanLyCuaBen) };
+      const { quanLyBenDat, laBenDat } = await quanLyBenDatCuaDon(env.DB, staff, { id, ownerId: info.ownerId, status: info.status }, laQuanLyCuaBen);
+      const scopeXem = { ...scope, quanLyBenDat, laBenDat };
       // ADR-0135 Đ1: đơn nháp của người khác → 404 (luật thuần dùng chung); đơn đã xác nhận / huỷ giữ luật cũ.
       const xem = ketQuaXemDon({ coQuyenXem: can(staff, "order.view", scopeXem), status: info.status, laNguoiLap: info.ownerId === staff.id, dangCho: false, xetDuyetDuoc: false, chiXemDonDuocGiao: seesOnlyAssignedOrders(staff) });
       if (xem !== "ok") return xem === "404" || (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? NOT_FOUND() : FORBIDDEN_VIEW(); // Q3 (chủ 17/11): thành viên cùng tổ chức ⇒ 404
@@ -290,7 +294,7 @@ export const billingModule: AppModule = {
       if (!UUID_RE.test(id) || !UUID_RE.test(rid)) return BIEN_LAI_NOT_FOUND();
       const info = await thongTinGiaoDon(env.DB, id);
       if (!info) return BIEN_LAI_NOT_FOUND();
-      const quanLyBenDat = await quanLyBenDatCuaDon(env.DB, staff, { id, ownerId: info.ownerId, status: info.status }, laQuanLyCuaBen); // ADR-0213 Đ5
+      const { quanLyBenDat } = await quanLyBenDatCuaDon(env.DB, staff, { id, ownerId: info.ownerId, status: info.status }, laQuanLyCuaBen); // ADR-0213 Đ5
       if (!can(staff, "payment.proof.view", { ownerId: info.ownerId, quanLyBenDat })) return (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? BIEN_LAI_NOT_FOUND() : BIEN_LAI_FORBIDDEN(); // Q3 (chủ 17/11)
       const anh = await anhCuaKhoan(env.DB, id, rid);
       if (!anh || anh.stored_at === null || anh.purged_at !== null) return BIEN_LAI_NOT_FOUND();
@@ -390,7 +394,7 @@ export const billingModule: AppModule = {
       const xemDuoc = holdsPartner(staff)
         ? coPhieuNopTien({ nguoi: staff, partyId: staff.partyId, bookerPartyId: ben.booker_party_id, laDonDaiLy: true })
           ? can(staff, "dai-ly.nop.xem", { ownerId: staff.id })
-          : laTaiKhoanDoiTac(staff) && ben.staff_id !== staff.id && can(staff, "dai-ly.nop.xem", { quanLyBenDat: await laQuanLyCuaBen(ben.booker_party_id) })
+          : laTaiKhoanDoiTac(staff) && can(staff, "dai-ly.nop.xem", { quanLyBenDat: await xemPhieuToChuc(staff, { staffId: ben.staff_id, bookerPartyId: ben.booker_party_id }, { laQuanLyCuaBen, tuCachCuaToi }) }) // ADR-0271 Đ2: cùng luật với phiếu
         : can(staff, "dai-ly.nop.xem");
       if (!xemDuoc) return (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? BIEN_LAI_NOT_FOUND() : BIEN_LAI_FORBIDDEN(); // Q3 (chủ 17/11)
       const anh = await anhCuaKhoanNop(env.DB, id, nid);
@@ -654,12 +658,12 @@ export const billingModule: AppModule = {
       const [owners, handled, trangThai, toChuc] = await Promise.all([orderOwners(env.DB, ids), myHandledOrderIds(), orderStatuses(env.DB, ids), toChucToiQuanLy()]);
       const phuTrach = new Set(handled);
       // ADR-0213 Đ5 (Task 12): người quản lý có hiệu lực — tiền của đơn đã gửi lên có bên đặt thuộc tổ chức mình quản lý (cùng tập với «Đơn của tôi»). Không quản lý ai ⇒ không truy vấn bên đặt.
-      const ben = toChuc.length > 0 ? await benDatNhieuDon(env.DB, ids) : new Map<string, string | null>();
+      const ben = holdsPartner(staff) && (toChuc.length > 0 || staff.partyId !== null) ? await benDatNhieuDon(env.DB, ids) : new Map<string, string | null>();
       const xemDuoc = ids.filter((id) => {
         const b = ben.get(id);
         const st = trangThai.get(id);
         const quanLyBenDat = owners.get(id) !== staff.id && st !== undefined && donDaGuiLen({ status: st, coYeuCauMo: false }) && b != null && toChuc.includes(b);
-        const scope = { ownerId: owners.get(id), assigned: phuTrach.has(id), quanLyBenDat };
+        const scope = { ownerId: owners.get(id), assigned: phuTrach.has(id), quanLyBenDat, laBenDat: laBenDatCuaDon(staff, { status: st ?? "", bookerPartyId: b ?? null }) }; // ADR-0271 Đ1
         const status = trangThai.get(id);
         // ADR-0135 Đ1: đơn nháp của người khác bị bỏ khỏi kết quả (cùng luật thuần với các đường đọc khác).
         return owners.has(id) && status !== undefined && ketQuaXemDon({ coQuyenXem: can(staff, "order.view", scope), status, laNguoiLap: owners.get(id) === staff.id, dangCho: false, xetDuyetDuoc: false, chiXemDonDuocGiao: false }) === "ok" && can(staff, "money.view", scope);

@@ -16,7 +16,8 @@ import { CAU_DIEM_DEN_KHONG_CO, MA_DIEM_DEN_RE } from "../../shared/diem-den";
 import { diemDenCoThat, diemDenMacDinh } from "../locations";
 import { apCongTacAnKhach } from "../../shared/an-thong-tin-khach";
 import { can, seesOnlyAssignedOrders, type PermissionHolder } from "../../shared/permissions";
-import { lamThayBenDat } from "../../shared/cong-no-dai-ly";
+import { laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
+import { cheDonLapGium, laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
 import { keToanThuan } from "../../shared/no-doi-tac-ke-toan";
 import { donDaiLyTrongTap } from "./gia-dai-ly";
 import { CAU_CHUA_KIEM_DUOC_VE_DA_DUNG, CAU_DUOI_SO_VE_DA_DUNG, chanDoiTacHuy, chanDoiTacSuaSoKhach, dichLoiDuoiSoVeDaDung } from "../../shared/chan-doi-tac-huy";
@@ -158,6 +159,19 @@ async function coQuanLyBenDat(db: D1Database, staff: PermissionHolder, o: { id: 
   const dangCho = o.status === "draft" && (await yeuCauMoCuaDon(db, o.id)) !== null;
   if (!donDaGuiLen({ status: o.status, coYeuCauMo: dangCho })) return { quanLyBenDat: false, dangCho };
   return { quanLyBenDat: await laQuanLyCuaBen(o.bookerPartyId), dangCho };
+}
+/**
+ * ADR-0271 Đ2: tài khoản Đối tác mở được phiếu công nợ của đơn đứng tên TỔ CHỨC này không — người quản lý có hiệu lực (mọi đơn của tổ chức), hoặc người ĐANG gắn với tổ chức
+ * trên đơn CHÍNH MÌNH lập. Tính mỗi lần gọi (rời tổ chức là hết). Bên đặt là chính mình / không giữ quyền Đối tác ⇒ false, không truy vấn (đường khác lo). Chỉ trả lời «xem phiếu»,
+ * KHÔNG thay cho `order.view`. MỘT hàm cho chi tiết đơn, route phiếu (receipt) và ảnh biên lai khoản nộp (billing).
+ */
+export async function xemPhieuToChuc(
+  staff: PermissionHolder & { id: string; partyId: string | null }, o: { staffId: string; bookerPartyId: string | null },
+  q: { laQuanLyCuaBen: (p: string | null) => Promise<boolean>; tuCachCuaToi: () => Promise<readonly { partyId: string; laToChuc: boolean }[]> },
+): Promise<boolean> {
+  if (!holdsPartner(staff) || o.bookerPartyId === null || o.bookerPartyId === staff.partyId) return false;
+  if (await q.laQuanLyCuaBen(o.bookerPartyId)) return true;
+  return o.staffId === staff.id && (await q.tuCachCuaToi()).some((t) => t.laToChuc && t.partyId === o.bookerPartyId);
 }
 /**
  * ADR-0213 Đ8 (Task 16): dữ kiện ngoại lệ có tên cho đường ĐỌC một nháp — chỉ nháp tư cách tổ chức của THÀNH VIÊN lúc lập (acting_link_kind MEMBER, R10), người gọi không phải người lập, giữ
@@ -1534,7 +1548,7 @@ export const ordersModule: AppModule = {
       return json({ chup } satisfies ChupBuResponse);
     }),
 
-    route("GET", "/api/orders", "orders", async ({ env, url, staff, myHandledOrderIds, nhapKeToanCuaDon, ordersWithHandler, toChucToiQuanLy }) => {
+    route("GET", "/api/orders", "orders", async ({ env, url, staff, myHandledOrderIds, nhapKeToanCuaDon, ordersWithHandler, toChucToiQuanLy, tuCachCuaToi }) => {
       // BA NHÁNH LỌC (ADR-0030 S23-4, Review Focus 1), mỗi nhánh hỏi bảng quyền với ĐÚNG ngữ cảnh của tập đơn nó trả:
       //  (1) `can(order.view)` KHÔNG ngữ cảnh ("any" — SALES/ACCOUNTING/ADMIN/SUPER_ADMIN) → mọi đơn, không lọc;
       //  (2) "mình lập": `can(order.view, { ownerId: chính mình })` ("own" — PARTNER/INTERN) → đơn có người lập = chính mình;
@@ -1593,6 +1607,7 @@ export const ordersModule: AppModule = {
       // ADR-0213 Đ5 (Task 12): «Đơn của tôi» của người quản lý có hiệu lực gồm đơn ĐÃ GỬI LÊN của tổ chức (đơn đã xác nhận / huỷ + nháp đang chờ văn phòng). Chỉ nhánh «mình lập» (cột Đối tác `own`);
       // tập tổ chức do gốc lắp ráp tiêm (orders không đọc bảng parties); không giữ quyền Đối tác ⇒ [] không truy vấn.
       const toChucQl = own ? await toChucToiQuanLy() : [];
+      const laDT = own && holdsPartner(staff); // ADR-0271 Đ1 mục 3: cộng đơn đứng tên chính mình
       const phamVi = {
         q: maDonTuNoiDung(qGo) ?? qGo,
         loc: { ...loc.loc, trangThai: trangThaiLoc },
@@ -1601,6 +1616,7 @@ export const ordersModule: AppModule = {
         orderIds: handled ? phuTrach : null,
         nguoiXem: staff.id, // ADR-0135 Đ1: đơn nháp chỉ hiện cho người lập
         quanLy: toChucQl.length > 0 ? { toChuc: toChucQl, nhapDangCho: await nhapDangChoCuaBen(env.DB, toChucQl) } : null,
+        benDat: laDT ? staff.partyId : null,
       };
       const limit = intParam(url.searchParams.get("limit"), 30, 1, 100);
       const offset = intParam(url.searchParams.get("offset"), 0, 0, 100000);
@@ -1638,7 +1654,17 @@ export const ordersModule: AppModule = {
         .filter((id) => xemNhapMoi || (xemNhapCuaMinh && result.owners.get(id) === staff.id) || (xemNhapPhuTrach && phuTrachSet.has(id)));
       if (daNhap === null && duocXem.length) daNhap = await nhapKeToanCuaDon(duocXem);
       const choXem = new Set(duocXem);
-      const coDau = result.orders.map((o) => (daNhap?.has(o.id) && choXem.has(o.id) ? { ...o, nhapKeToan: true as const } : o));
+      // ADR-0271 Đ2: cờ nút phiếu công nợ theo từng hàng — chỉ tài khoản Đối tác. Tổ chức của người xem tra MỘT lần cho cả trang (cùng luật `xemPhieuToChuc`, dạng tập).
+      const toChucToi = laTaiKhoanDoiTac(staff) && result.orders.some((o) => o.status === "confirmed" && result.benDat.get(o.id) !== staff.partyId)
+        ? new Set((await tuCachCuaToi()).filter((t) => t.laToChuc).map((t) => t.partyId)) : new Set<string>();
+      const hang = !holdsPartner(staff) ? result.orders : result.orders.map((o) => {
+        const ben = result.benDat.get(o.id) ?? null;
+        const minhLap = result.owners.get(o.id) === staff.id;
+        const toChuc = ben !== null && (toChucQl.includes(ben) || (minhLap && toChucToi.has(ben)));
+        const xemPhieu = laTaiKhoanDoiTac(staff) && o.status === "confirmed" && xemDuocPhieuCongNo(staff, ben, toChuc);
+        return { ...cheDonLapGium(o, !minhLap && laBenDatCuaDon(staff, { status: o.status, bookerPartyId: ben })), ...(xemPhieu ? { xemPhieu: true as const } : {}) };
+      });
+      const coDau = hang.map((o) => (daNhap?.has(o.id) && choXem.has(o.id) ? { ...o, nhapKeToan: true as const } : o));
       // ADR-0226: Kế toán thuần không nhận Tổng bán lẻ của đơn đối tác (số nợ lấy ở `POST /api/ledger/balances`).
       const orders = await boTongDonDaiLy(env.DB, staff, coDau);
       return json({ orders, hasMore: result.hasMore } satisfies OrderListResponse);
@@ -1790,7 +1816,8 @@ export const ordersModule: AppModule = {
       const xetDuyetDuoc = can(staff, "order.confirm.review");
       // ADR-0213 Đ5 (Task 12): người quản lý có hiệu lực của bên đặt — CHỈ các ô của danh sách R13 nhận cờ (`scopeXem`); `scope` giữ nguyên cho nút sửa / huỷ, phần thương mại, dấu kế toán.
       const quanLyBenDat = thayNhap || (order.staffId !== staff.id && holdsPartner(staff) && donDaGuiLen({ status: order.status, coYeuCauMo: dangCho }) && (await laQuanLyCuaBen(order.bookerPartyId)));
-      const scopeXem = { ownerId: order.staffId, assigned, quanLyBenDat };
+      const laBenDat = laBenDatCuaDon(staff, order); // ADR-0271 Đ1
+      const scopeXem = { ownerId: order.staffId, assigned, quanLyBenDat, laBenDat };
       // C6 (chủ 1/12; ngoại lệ có tên của ADR-0135): Toàn quyền đọc nháp người lập đã tự xoá — mở từ trang «Thùng rác». Luật ở xem-don-nhap.ts; ở đây chỉ nạp dữ kiện.
       const nhapThungRacToanQuyen = await nhapThungRacChoToanQuyen(env.DB, staff, order);
       const choXem = tuChoiXem(staff, order, can(staff, "order.view", scopeXem), FORBIDDEN, { dangCho, xetDuyetDuoc, quanLyBenDat, ngoaiLeToChuc, nhapThungRacToanQuyen });
@@ -1822,7 +1849,7 @@ export const ordersModule: AppModule = {
       // luôn rút gọn cho Đối tác (R-P21), kể cả tài khoản lai có ô xem đủ. Người nội bộ không đổi (vẫn lọc dòng nhập kế toán theo ô quyền như cũ).
       // ADR-0131 Quyết định 1–2: người KHÔNG qua `audit.view` (mọi vai nội bộ trừ Toàn quyền) nhận `lichSuNoiBo` — danh sách cho phép, MỌI dòng không tên / không mã người làm
       // (dòng nhập kế toán vẫn theo ô `accounting.entry.view`). Nhánh `holdsPartner` xét TRƯỚC (tài khoản lai, kể cả Toàn quyền + Đối tác, nhận lớp Đối tác); nhánh đầy đủ giữ nguyên.
-      const scopeLichSu = { ...scopeDuocGiao, quanLyBenDat };
+      const scopeLichSu = { ...scopeDuocGiao, quanLyBenDat, laBenDat };
       const history = can(staff, "order.history.view", scopeLichSu)
         ? holdsPartner(staff)
           ? lichSuChoDoiTac(lichSuTheoVai(await getAuditTrail(env.DB, order.id), false), xemNhapKeToan)
@@ -1857,8 +1884,15 @@ export const ordersModule: AppModule = {
       // Ruling 7d (ADR-0238 Phần 2, Task 6): ghế bên ngoài (giữ quyền Đối tác, kể cả tài khoản lai) không nhận MÃ tài khoản người lập đã xoá — chỉ tên (đơn cũ, P2-1); khuôn mã rỗng của
       // Phần 1. Mọi ô quyền ở trên đã tính trên mã thật.
       const orderRa = holdsPartner(staff) && (await taiKhoanTrongThungRac(env.DB, order.staffId)) ? { ...order, staffId: "" } : order;
+      // ADR-0246 Đ1, Đ2: người xem làm thay bên đặt được — chỉ đơn đối tác đã xác nhận có bên đặt, người xem không giữ quyền Đối tác; `duocGiao` = người phụ trách (`assigned`), KHÔNG Bán hàng
+      // phụ trách. Hỏi ô trước (không tốn lượt đọc), chỉ khi qua mới đọc tài khoản người lập. Không có thì không trả khoá. Máy chủ vẫn kiểm lại ở route phiếu và route ghi thay.
+      const lamThay = !holdsPartner(staff) && order.status === "confirmed" && order.bookerPartyId !== null && order.bookerLaDoiTac && can(staff, "dai-ly.nop.ghi-thay", { ownerId: order.staffId, assigned })
+        && lamThayBenDat({ nguoi: staff, nguoiLapId: order.staffId, duocGiao: assigned, doiTacTuGhi: await doiTacTuGhiDuoc(order.staffId, order.bookerPartyId) });
+      // ADR-0271 Đ2: MỘT cờ cho nút phiếu công nợ, cùng luật với route phiếu (trang không tự tính lại).
+      const xemPhieu = lamThay || (order.status !== "cancelled" && (order.bookerLaDoiTac || laTaiKhoanDoiTac(staff))
+        && xemDuocPhieuCongNo(staff, order.bookerPartyId, await xemPhieuToChuc(staff, order, { laQuanLyCuaBen, tuCachCuaToi })));
       return json({
-        order: dtoBenDat(staff, orderRa), history, // ADR-0250 Đ6, B3-R12
+        order: dtoBenDat(staff, cheDonLapGium(orderRa, laBenDat && order.staffId !== staff.id)), history, // ADR-0250 Đ6, B3-R12
         canModify: can(staff, "order.modify", { ownerId: thayNhap ? staff.id : order.staffId, assigned }) && order.deliveredAt === null, mocToiThieuPhut: moc?.phut ?? null, suaSoKhach,
         canhBaoKhuyenMai: await nhacKhuyenMaiCuaDon(env.DB, order), // ADR-0114 D1: người xem đã qua `money.view` ở trên (giảm giá là dữ liệu tiền) — không lộ thêm gì
         // ADR-0114 D2: lịch sử số khách CHỈ cho người qua `order.history.view` với đơn này (cùng điều kiện khối `history` ở trên), còn lại null — không đổi ai được xem gì.
@@ -1866,11 +1900,8 @@ export const ordersModule: AppModule = {
         canhBaoGiamGia: await canhBaoGiamGiaCuaDon(), xacNhan, laBanHangPhuTrach: laBanHang,
         thanhVien: await thanhVienTrenDon(env.DB, staff, order, ngoaiLeToChuc, thayNhap, { cheDoThanhVien, laQuanLyCuaBen, benDangThayMat, assigned }), // Task 17: nút thành viên / người quản lý ở trang đơn (chỉ đọc)
         ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" ? { traSau: await traSauTrenDon(traSauCuaDon, staff, order) } : {}),
-        // ADR-0246 Đ1, Đ2: người xem làm thay bên đặt được (giao diện hiện nút mở phiếu công nợ) — chỉ đơn đối tác đã xác nhận có bên đặt, người xem không giữ quyền Đối tác;
-        // `duocGiao` = người phụ trách (`assigned`), KHÔNG Bán hàng phụ trách. Không có thì không trả khoá. Máy chủ vẫn kiểm lại ở route phiếu và route ghi thay.
-        // Hỏi ô trước (không tốn lượt đọc), chỉ khi qua mới đọc tài khoản người lập (`doiTacTuGhiDuoc`).
-        ...(!holdsPartner(staff) && order.status === "confirmed" && order.bookerPartyId !== null && order.bookerLaDoiTac && can(staff, "dai-ly.nop.ghi-thay", { ownerId: order.staffId, assigned })
-          && lamThayBenDat({ nguoi: staff, nguoiLapId: order.staffId, duocGiao: assigned, doiTacTuGhi: await doiTacTuGhiDuoc(order.staffId, order.bookerPartyId) }) ? { lamThayBenDat: true as const } : {}),
+        ...(lamThay ? { lamThayBenDat: true as const } : {}),
+        ...(xemPhieu ? { xemPhieu: true as const } : {}),
         ...(holdsPartner(staff) ? await coVeDaMoTrenDon(veDaMoCuaDon, order.id) : {}), // ADR-0170 Đ3: chỉ để giao diện ẩn nút Huỷ (không đọc được ⇒ bỏ khoá, nút còn và máy chủ nói «chưa kiểm tra được»); máy chủ vẫn chặn ở hai đường huỷ
         // ADR-0142: Bán hàng người lập đã mời — CHỈ người lập đơn nháp thấy (tên + mã tài khoản để chọn lại), và chỉ khi người đó còn mời được.
         ...(order.status === "draft" && order.staffId === staff.id ? { banHangMoi: await banHangMoiCuaNhap(env.DB, banHang, order.id) } : {}),
@@ -2318,7 +2349,7 @@ export const ordersModule: AppModule = {
       const [meta, assigned] = await Promise.all([getMeta(env.DB, id), isAssigned(id)]);
       if (!meta) return NOT_FOUND();
       const { quanLyBenDat, dangCho } = await coQuanLyBenDat(env.DB, staff, { id, status: meta.status, staffId: meta.staffId, bookerPartyId: meta.bookerPartyId }, laQuanLyCuaBen); // ADR-0213 Đ5
-      const scopeXem = { ownerId: meta.staffId, assigned, quanLyBenDat };
+      const scopeXem = { ownerId: meta.staffId, assigned, quanLyBenDat, laBenDat: laBenDatCuaDon(staff, meta) }; // ADR-0271 Đ1
       const choXem = tuChoiXem(staff, meta, can(staff, "order.view", scopeXem), FORBIDDEN, { dangCho, xetDuyetDuoc: false, quanLyBenDat });
       if (choXem) return choXem.status === 403 && (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? NOT_FOUND() : choXem; // Q3 (chủ 17/11)
       if (!can(staff, "contact.view", scopeXem)) return FORBIDDEN_VIEW();

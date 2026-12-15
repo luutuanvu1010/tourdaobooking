@@ -491,14 +491,22 @@ export interface OperationContext {
   readonly ownerId?: string;
   readonly assigned?: boolean;
   readonly quanLyBenDat?: boolean;
+  /** ADR-0271 Đ1: người gọi CHÍNH LÀ bên đặt của đơn đã rời nháp (`laBenDatCuaDon`). */
+  readonly laBenDat?: boolean;
 }
+
+/**
+ * ADR-0271 Đ1 mục 2: các ô DUY NHẤT nhận cờ `laBenDat` — bốn ô XEM, chỉ cột Đối tác. KHÔNG có ô gửi đơn, ô ghi nào, hay ảnh biên lai khoản thu.
+ * Bài quét src/quan-ly-ben-dat-truyen-co.test.ts ghim danh sách và mọi route xét các ô này phải truyền cờ.
+ */
+export const O_NHAN_BEN_DAT = ["order.view", "money.view", "order.history.view", "contact.view"] as const satisfies readonly OperationCode[];
 
 /**
  * ADR-0213 Đ5, Đ8.1 (ruling R13 của điều phối, mốc B1 Task 12): các ô DUY NHẤT nhận cờ `quanLyBenDat` — và chỉ ở cột Đối tác, chỉ vế «của mình» (own / own của ownOrAssigned).
  * KHÔNG có `order.modify`, `order.passenger.write`, `dai-ly.nop.ghi`, `ve.cap.send`: người quản lý không sửa, không huỷ đơn đã gửi, không nộp tiền thay, vé giữ cho người lập (ADR-0170 Đ1).
  * Bài quét src/quan-ly-ben-dat-truyen-co.test.ts ghim danh sách (đỏ cả khi thiếu lẫn khi thừa) và mọi route xét các ô này phải truyền cờ.
  */
-export const O_NHAN_QUAN_LY_BEN_DAT = ["order.view", "money.view", "order.history.view", "contact.view", "order.submit", "dai-ly.nop.xem", "payment.proof.view"] as const satisfies readonly OperationCode[];
+export const O_NHAN_QUAN_LY_BEN_DAT = [...O_NHAN_BEN_DAT, "order.submit", "dai-ly.nop.xem", "payment.proof.view"] as const satisfies readonly OperationCode[];
 
 /**
  * ADR-0186 Đ1 (đóng HC-5.11): TÁC NHÂN TỰ ĐỘNG — mỗi việc định giờ một mã; không phải tài khoản đăng nhập (không số điện thoại, PIN, phiên). Chỉ năm việc
@@ -544,7 +552,7 @@ export const hasPermission = (who: { readonly permissions: readonly PermissionCo
 function allows(scope: Scope | undefined, whoId: string, ctx: OperationContext, ma: PermissionCode, op: OperationCode): boolean {
   // ADR-0213 Đ5: vế «của mình» = mình lập HOẶC (cờ người quản lý bên đặt VÀ đang xét cột Đối tác VÀ ô thuộc danh sách R13). Định nghĩa viết MỘT lần ở đây.
   const own = (ctx.ownerId !== undefined && ctx.ownerId === whoId)
-    || (ctx.quanLyBenDat === true && ma === "PARTNER" && (O_NHAN_QUAN_LY_BEN_DAT as readonly string[]).includes(op));
+    || (ma === "PARTNER" && ((ctx.quanLyBenDat ? O_NHAN_QUAN_LY_BEN_DAT : ctx.laBenDat ? O_NHAN_BEN_DAT : []) as readonly string[]).includes(op)); // ADR-0271 Đ1
   switch (scope) {
     case "any":
       return true;

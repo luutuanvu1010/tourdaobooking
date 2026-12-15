@@ -4525,6 +4525,8 @@ body[data-khung-goc] .bang-them { justify-self: stretch; width: 100%; min-height
 /* Thẻ đơn trong bảng lưới (lô 2 thí điểm màn Đơn hàng, 05/12/2026): dạng thẻ thì «Còn thu» dạt phải hàng điện thoại · số khách (DH-2). Hàng «ngày đi · giờ đón ·
    dịch vụ» là chữ phụ ở dạng thẻ; thành dòng bảng thì ngày giữ cỡ và màu của dòng như trước, dịch vụ (cột riêng hay dòng phụ) là chữ phụ như số điện thoại (DH-1). */
 body[data-khung-goc] .order-card-line2 > .order-row-remaining { margin-left: auto; }
+/* ADR-0271: nút «Thanh toán đơn này cho công ty Tour Đảo» dưới hàng đơn của đối tác (khuôn ở public/orders.html). */
+body[data-khung-goc] .don-phieu { width: fit-content; max-width: 100%; margin-block: var(--s2); font-size: var(--fs-label); }
 /* Chỉ dấu «i» ở đầu cột «Còn thu» và ô ghi chú của nó (public/orders.html; chủ dự án 11/12/2026): chỉ hiện khi danh sách có dòng mang số nợ đối tác. Vùng bấm nới bằng
    phần tử giả. Trình duyệt chưa có popover thì ẩn cả hai (ô ghi chú không được nằm lộ giữa trang). */
 body[data-khung-goc] .cot-i { position: relative; display: none; align-items: center; justify-content: center; width: var(--s5); height: var(--s5); margin: 0 0 0 var(--s1); padding: 0; font: inherit; font-weight: var(--fw-bold); line-height: 1; color: var(--c-primary); background: none; border: 1px solid currentColor; border-radius: 50%; cursor: pointer; }

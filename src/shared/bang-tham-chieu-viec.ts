@@ -115,15 +115,16 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Thu tiền",
-    manHinh: "Chi tiết đơn › cuối khối «Hoa hồng của bạn» với tài khoản Đối tác; thẻ Thanh toán với Kế toán, Quản trị, Quản trị hệ thống (đơn đại lý đã xác nhận)",
+    manHinh: "Đơn hàng › dưới từng đơn đã xác nhận (tài khoản Đối tác); Chi tiết đơn › cuối khối «Hoa hồng của bạn», hoặc thẻ Thanh toán khi đơn không có khối đó (tài khoản Đối tác); thẻ Thanh toán với Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay (đơn đại lý đã xác nhận)",
     ten: "Thanh toán đơn này cho công ty Tour Đảo",
-    thatSuLam: "Mở «Phiếu công nợ với Tour Đảo»: giá đại lý từng dịch vụ, Tổng công nợ, Đã thu, Công nợ còn lại, hạn trả và mã QR đúng số còn lại do máy chủ tính. Chỉ đại lý chủ đơn, Kế toán, Quản trị, Quản trị hệ thống thấy. Không ghi gì.",
+    thatSuLam: "Mở «Phiếu công nợ với Tour Đảo»: giá đại lý từng dịch vụ, Tổng công nợ, Đã thu, Công nợ còn lại, hạn trả và mã QR đúng số còn lại do máy chủ tính. Phía đối tác thấy: bên đặt của đơn (ai lập cũng được), người quản lý của tổ chức là bên đặt, thành viên đang gắn với tổ chức trên đơn chính mình lập (ADR-0271). Phía Tour Đảo: Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay. Bấm ở danh sách thì mở trang đơn và bật sẵn phiếu. Không ghi gì.",
     hoiLai: "không",
     hoanTac: "không áp dụng",
     duongLenh: [],
     maNhatKy: [],
     noiDat: [
       { tep: "web/order.ts", chu: "Thanh toán đơn này cho công ty Tour Đảo" },
+      { tep: "public/orders.html", chu: "Thanh toán đơn này cho công ty Tour Đảo" },
     ],
     trangThai: "da-chot",
     nguonTen: "chủ 2026-11-20: «Nút 'Xem công nợ với tour đảo' chuyển thành 'Thanh toán đơn này cho cty Tour Đảo'», rồi duyệt («duyệt») bản viết đủ «công ty» — đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md; tên cũ theo ADR-0182 Đ2 mục 2 (12/11)",

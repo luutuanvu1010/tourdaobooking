@@ -604,6 +604,8 @@ export type OrderSummaryDto = Pick<
    * CHỈ có (true) khi đúng; mọi trường hợp khác VẮNG khoá (không gửi false). Hết sau Rút lại và sau mọi quyết định (Còn vé, Hết vé, Huỷ).
    */
   dangCho?: true;
+  /** ADR-0271 Đ2: CHỈ gửi cho tài khoản Đối tác, đơn đã xác nhận mà họ mở được phiếu công nợ ⇒ hàng có nút «Thanh toán đơn này cho công ty Tour Đảo». Vắng = không. */
+  xemPhieu?: true;
 };
 
 /** Thông tin chuyến client gửi lên: "" = chưa có. */
@@ -882,6 +884,8 @@ export interface DongLichSuSoKhachDto {
 export interface OrderDetailResponse {
   /** ADR-0246 Đ1, Đ2: người xem làm thay bên đặt được ở đơn này (xem phiếu công nợ, ghi thay khoản nộp). Vắng = không. */
   lamThayBenDat?: true;
+  /** ADR-0271 Đ2: người xem mở được «Phiếu công nợ với Tour Đảo» của đơn này (cùng luật với route phiếu) ⇒ trang hiện nút «Thanh toán đơn này cho công ty Tour Đảo» (đơn nháp: câu nhắc). Vắng = không. */
+  xemPhieu?: true;
   order: OrderDetailDto; history: AuditEntryDto[]; canModify: boolean; mocToiThieuPhut: number | null; suaSoKhach: SuaSoKhachDichVuDto[] | null;
   canhBaoKhuyenMai: string | null; lichSuSoKhach: DongLichSuSoKhachDto[] | null;
   /**

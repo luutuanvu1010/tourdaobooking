@@ -106,7 +106,7 @@ function row(o: OrderSummary, index: number): Row {
   // chỉ đổi CHỖ ĐỨNG (nay trong phần xổ xuống thay vì luôn hiện).
   const { el, handlerSlot, tien } = orderCard({
     id: o.id,
-    href: `/order?id=${encodeURIComponent(o.id)}`,
+    href: `/order?id=${o.id}`, // mã đơn là UUID: không có ký tự cần mã hoá
     orderCode: o.orderCode,
     status: o.status,
     departDate: o.trip.departDate,
@@ -130,6 +130,12 @@ function row(o: OrderSummary, index: number): Row {
   if (hienDD) el.querySelector(".order-row-when")?.append(h("i", null, o.diemDen.ten));
   const bh = h("div", { class: "order-row-handler is-pending" });
   handlerSlot.before(bh);
+  // ADR-0271 Đ2: nút «Thanh toán đơn này cho công ty Tour Đảo» ngay trên hàng (máy chủ chỉ gửi cờ cho tài khoản Đối tác); khuôn nút ở orders.html vì gói trang này có trần dung lượng.
+  if (o.xemPhieu) {
+    const a = byId("mau-phieu").firstChild!.cloneNode(true) as HTMLAnchorElement;
+    a.href += o.id;
+    el.append(a);
+  }
   return { id: o.id, el, slot: handlerSlot, bh, tien };
 }
 
@@ -163,7 +169,7 @@ async function fillHandlers(rows: readonly Row[]): Promise<void> {
   else if (!hoiDuocNguoiPhuTrach(nv)) handlers = null;
   else {
     try {
-      handlers = (await api<Api.HandlersResponse>(`/api/dispatch/handlers?orderIds=${rows.map((r) => encodeURIComponent(r.id)).join(",")}`)).handlers;
+      handlers = (await api<Api.HandlersResponse>(`/api/dispatch/handlers?orderIds=${rows.map((r) => r.id).join(",")}`)).handlers;
     } catch {
       handlers = null; // danh sách vẫn dùng được; chỉ thiếu dòng người phụ trách
     }
@@ -183,7 +189,7 @@ async function fillBanHang(rows: readonly Row[]): Promise<void> {
   if (rows.length === 0) return;
   let ra: Api.BanHangCuaDonResponse | undefined;
   try {
-    ra = await api<Api.BanHangCuaDonResponse>(`/api/dispatch/ban-hang?orderIds=${rows.map((r) => encodeURIComponent(r.id)).join(",")}`);
+    ra = await api<Api.BanHangCuaDonResponse>(`/api/dispatch/ban-hang?orderIds=${rows.map((r) => r.id).join(",")}`);
   } catch {
     /* ẩn dòng */
   }

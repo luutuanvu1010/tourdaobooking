@@ -29,6 +29,10 @@ const XEP: Record<string, Muc[]> = {
     { doan: "tcToChucCuaNguoi(db, actor.partyId)", nhom: "CHINH_NGUOI", so: 1 },
   ],
   "src/modules/orders/index.ts": [
+    // ADR-0271: so hồ sơ CỦA CHÍNH người gọi với bên đặt đã chốt của đơn — «đơn đứng tên mình» không đi theo bên đang thay mặt.
+    { doan: "o.bookerPartyId === staff.partyId) return false;", nhom: "CHINH_NGUOI", so: 1 },
+    { doan: "benDat: laDT ? staff.partyId : null,", nhom: "CHINH_NGUOI", so: 1 },
+    { doan: "result.benDat.get(o.id) !== staff.partyId)", nhom: "CHINH_NGUOI", so: 1 },
     { doan: "benDatDoiTacBiCam({ laDoiTac, benThayMat: staff.partyId", nhom: "THAY_MAT", so: 1 }, // K1 ở đường «không tư cách» (bên đang thay mặt = chính mình)
     { doan: "if (staff.partyId === null && guiLaHuong) return { ok: false, res: PARTNER_NO_PARTY() };", nhom: "THAY_MAT", so: 1 }, // bên đặt khi lập, đường không tư cách
     { doan: "if (giaTri !== null && staff.partyId === null) return { loi: error(409, \"partner_no_party\"", nhom: "CHINH_NGUOI", so: 1 }, // lời khai cọc: tài khoản chưa gắn hồ sơ
@@ -50,6 +54,7 @@ const XEP: Record<string, Muc[]> = {
   "src/modules/orders/xac-nhan-chung.ts": [{ doan: "{ cua: \"nguoi-lap\", partyId: staff.partyId }", nhom: "CHINH_NGUOI", so: 1 }], // chỉ chọn câu báo
   "src/modules/orders/price-guards.ts": [{ doan: "(staff.partyId ?? null) === don.beneficiaryPartyId", nhom: "CHINH_NGUOI", so: 1 }], // trần giảm giá: người hưởng là CHÍNH mình (siết)
   "src/modules/billing/index.ts": [
+    { doan: "const ben = holdsPartner(staff) && (toChuc.length > 0 || staff.partyId !== null)", nhom: "CHINH_NGUOI", so: 1 }, // ADR-0271: số dư của đơn đứng tên mình
     { doan: "staff.partyId !== null && (staff.partyId === dich || (await dangGanToChuc(db, staff.partyId, dich)))", nhom: "CHINH_NGUOI", so: 1 }, // TU_DAT_TRA_SAU (Đ4.5)
     { doan: "partyId: staff.partyId,", nhom: "CHINH_NGUOI", so: 1 }, // người gọi của sổ tiền (người thu)
     { doan: "coPhieuNopTien({ nguoi: staff, partyId: staff.partyId, bookerPartyId:", nhom: "THAY_MAT", so: 2 }, // phiếu nộp tiền: so với bên đặt ĐÃ CHỐT của đơn
@@ -60,7 +65,6 @@ const XEP: Record<string, Muc[]> = {
   ],
   "src/modules/receipt/index.ts": [
     { doan: "coPhieuNopTien({ nguoi: staff, partyId: staff.partyId, bookerPartyId: order.bookerPartyId", nhom: "THAY_MAT", so: 1 },
-    { doan: "const qlPhieu = quanLyBenDat || (staff.partyId !== order.bookerPartyId", nhom: "THAY_MAT", so: 1 }, // phiếu: so với bên đặt ĐÃ CHỐT; khác thì hỏi vai người quản lý (Đ5)
   ],
   "src/modules/dispatch/ban-hang-route.ts": [
     { doan: "if (staff.partyId === null) return KHONG_HO_SO();", nhom: "CHINH_NGUOI", so: 2 },
@@ -100,7 +104,8 @@ const XEP: Record<string, Muc[]> = {
     { doan: "v.hl.personPartyId === who.partyId", nhom: "CHINH_NGUOI", so: 1 },
   ],
   // Phiếu công nợ đại lý: so hồ sơ người gọi với BÊN ĐẶT ĐÃ CHỐT của đơn (như phiếu nộp tiền), cộng vế người quản lý có hiệu lực của bên đặt (Đ5 — route tính, kể cả khi chính mình lập).
-  "src/shared/cong-no-dai-ly.ts": [{ doan: "(who.partyId === bookerPartyId || laQuanLyBenDat)", nhom: "THAY_MAT", so: 1 }],
+  "src/shared/cong-no-dai-ly.ts": [{ doan: "(who.partyId === bookerPartyId || laNguoiToChuc)", nhom: "THAY_MAT", so: 1 }],
+  "src/shared/ben-dat-cua-toi.ts": [{ doan: "o.bookerPartyId === who.partyId", nhom: "CHINH_NGUOI", so: 1 }], // ADR-0271 Đ1: đơn đứng tên mình
   "src/modules/thongbao/index.ts": [{ doan: "staff.partyId !== null && can(staff, \"trip.view\", { assigned: true })", nhom: "CHINH_NGUOI", so: 1 }],
   "src/modules/van-chuyen/index.ts": [
     { doan: "nen.trip.driver_party_id === staff.partyId", nhom: "CHINH_NGUOI", so: 1 },

@@ -24,6 +24,8 @@
     <!-- Ghi chú của cột «Còn thu» (chủ dự án 11/12/2026): chỉ dấu «i» ở đầu cột chỉ hiện khi danh sách có dòng mang số nợ đối tác (Kế toán thuần, ADR-0226); bấm thì
          mở ô ghi chú này (popover của trình duyệt, không cần mã). Nhãn «Đối tác nợ Tour Đảo» không còn lặp ở từng dòng của bảng; dạng thẻ ở điện thoại vẫn ghi nhãn. -->
     <p id="don-no-ghi-chu" class="cot-ghi-chu" popover>Với đơn của đối tác, số ở cột này là khoản công nợ của đối tác với Công ty TNHH Tour Đảo. Với đơn khác, đây là số tiền khách còn phải trả.</p>
+    <!-- ADR-0271 Đ2: nút trên hàng đơn của đối tác; web/orders.ts chép khuôn này và đặt đường dẫn. Cùng tên với nút ở trang đơn (bảng tham chiếu). -->
+    <div id="mau-phieu" hidden><a class="nut don-phieu" data-cap="phu" data-action="cong-no-dai-ly" href="/order?phieu=1&amp;id=">Thanh toán đơn này cho công ty Tour Đảo</a></div>
     <div id="list" class="bang-luoi"></div>
     <p id="empty" class="rong" hidden>Chưa có đơn nào ở đây.</p>
     <button id="more" class="nut bang-them" data-cap="loi" type="button" hidden>Tải thêm</button>

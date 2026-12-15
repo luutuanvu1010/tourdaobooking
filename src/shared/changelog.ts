@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0271 (chủ duyệt 15/12/2026: «Duyệt ADR-0271 (Đ1, Đ2).»): «đơn của mình» với Đối tác gồm đơn đứng tên mình do người khác lập (chỉ xem); nút phiếu công nợ ở danh sách
+    // và trang đơn theo cờ máy chủ. KHÔNG migration. Số 3.105 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.105",
+    date: "2026-12-15",
+    items: [
+      { kind: "moi", text: "Đối tác thấy cả đơn do nhân viên Tour Đảo lập giùm mình (đã xác nhận hoặc đã huỷ), xem được tiền và tự gửi biên lai; không sửa, không huỷ được đơn đó." },
+      { kind: "moi", text: "Danh sách đơn của đối tác có nút «Thanh toán đơn này cho công ty Tour Đảo» ngay dưới từng đơn đã xác nhận." },
+      { kind: "sua", text: "Người quản lý của tổ chức đối tác nay thấy nút «Thanh toán đơn này cho công ty Tour Đảo» ở đơn của tổ chức; thành viên thấy nút ở đơn chính mình lập." },
+    ],
+  },
+  {
     // ADR-0270 (lời chủ 14/12/2026): khối «Quản trị hệ thống» ở Quản lý tài khoản và tài khoản gốc. CÓ migration 0238 (chỉ thêm một bảng một dòng, view, sáu trigger).
     version: "3.104",
     date: "2026-12-14",
