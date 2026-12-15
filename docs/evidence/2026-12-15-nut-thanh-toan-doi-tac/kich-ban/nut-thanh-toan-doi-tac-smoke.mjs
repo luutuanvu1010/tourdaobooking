@@ -83,7 +83,27 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     await axe(p, `trang đơn của đối tác ${hau}`);
   });
   p.close();
-} } finally {
+}
+  // Nhiều đơn liền nhau (người chấm giao diện 15/12): thêm năm đơn lập giùm, mỗi đơn đúng một nút, không cuộn ngang ở 360 / 390 / 1280.
+  for (let i = 1; i <= 5; i++) {
+    const x = await env.login(BH);
+    const g = (path, body) => fetch(env.base + path, { method: "POST", headers: { "content-type": "application/json", origin: env.base, cookie: `${x.name}=${x.value}` }, body: JSON.stringify(body) });
+    const k = await g("/api/orders", { ...than(`Khách Số ${i}`), bookerPartyId: BEN });
+    assert.equal(k.status, 201);
+    assert.equal((await g(`/api/orders/${(await k.json()).order.id}/status`, { status: "confirmed" })).status, 200);
+  }
+  for (const [khung, hau] of [[{ ...MOB, width: 360 }, "360"], [MOB, "390"], [RONG, "1280"]]) {
+    const p = await env.as(DT, "/orders", khung);
+    await p.waitFor(`document.querySelectorAll('#list .order-card').length === 7`, "bảy đơn");
+    await b.step(`${hau}-4`, `${hau}: nhiều đơn liền nhau — sáu nút, không cuộn ngang`, async () => {
+      await sleep(500);
+      assert.equal(await p.ev(`document.querySelectorAll('#list .don-phieu').length`), 6);
+      assert.equal(await p.ev(noOverflowX), true);
+      await chup(p, `04-nhieu-don-${hau}`, khung);
+    });
+    p.close();
+  }
+} finally {
   await env.stop?.();
   await env.tat?.();
 }
