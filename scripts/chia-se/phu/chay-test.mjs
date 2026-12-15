@@ -1,4 +1,4 @@
-// `npm test` của bản sao: sinh lại các tệp do máy sinh, rồi chạy mọi bài kiểm `src/**/*.test.ts` song song. Thoát khác 0 nếu có bài đỏ.
+// `npm test`: sinh lại các tệp do máy sinh, rồi chạy mọi bài kiểm `src/**/*.test.ts` song song. Thoát khác 0 nếu có bài đỏ.
 import { spawnSync } from "node:child_process";
 import { globSync } from "node:fs";
 import { dirname, join } from "node:path";
