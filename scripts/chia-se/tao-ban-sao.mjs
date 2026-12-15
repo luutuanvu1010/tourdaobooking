@@ -42,7 +42,10 @@ import {
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DAU = "refs/chia-se/ban-sao";
-const KHO_BAN_SAO = "https://github.com/Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking-ban-sao.git";
+// Kho bản sao trên GitHub. Tên cũ `tourdaobooking-ban-sao`; chủ dự án đổi thành `Tdbooking` ngày 15/12/2026 (GitHub còn dẫn tên cũ về đây, nhưng lệnh
+// gửi phải dùng đúng tên mới: nếu sau này có kho khác mang tên cũ thì lệnh gửi theo tên cũ sẽ tới nhầm kho).
+const TEN_KHO_BAN_SAO = "Cong-ty-TNHH-Tour-Dao-Island-Tour/Tdbooking";
+const KHO_BAN_SAO = `https://github.com/${TEN_KHO_BAN_SAO}.git`;
 // Hai nhánh dài hạn của bản sao. Từ tối 14/12/2026 bản sao là bản chép MỘT CHIỀU từ bản chính: cả hai nhánh chỉ nhận các lần làm mới, luôn cùng một
 // lần lưu; người dùng bản sao làm ở nhánh riêng và gửi yêu cầu nhập, không ai gộp ở bản sao (việc được nhận đi vào bản chính rồi về lại ở lần làm mới).
 // Nhờ vậy mỗi thay đổi vào `main` của bản sao đúng một lần, và lệnh gửi dưới đây luôn tiến thẳng được.
@@ -199,7 +202,7 @@ if (chayThu) {
   process.exit(0);
 }
 console.log(`\nLệnh để CHỦ DỰ ÁN tự chạy (đứng trong thư mục của kho):`);
-if (!truoc) console.log(`  gh repo create Cong-ty-TNHH-Tour-Dao-Island-Tour/tourdaobooking-ban-sao --private`);
+if (!truoc) console.log(`  gh repo create ${TEN_KHO_BAN_SAO} --private`);
 console.log(`  git push ${KHO_BAN_SAO} ${lanLuu}:refs/heads/${NHANH_GOC} ${lanLuu}:refs/heads/${NHANH_CHINH}`);
 console.log(`Lệnh gửi CÙNG một lần lưu vào cả hai nhánh. Nếu GitHub từ chối một nhánh («rejected», không tiến thẳng được) thì đã có người ghi vào nhánh đó`);
 console.log(`của bản sao: KHÔNG thêm --force; xem lần lưu lạ là gì (ai ghi, ghi gì) rồi chủ dự án mới quyết cách đưa nhánh về đúng bản làm mới.`);
