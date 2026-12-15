@@ -4,7 +4,7 @@ Trang này dẫn người mới từ lúc nhận lời mời vào kho tới lúc
 
 ## 1. Bạn nhận được gì
 
-Kho này chứa toàn bộ mã của Nền tảng đang chạy tại `booking.tourdao.vn`: máy chủ, giao diện, cấu trúc cơ sở dữ liệu, bài kiểm và công cụ. Xem phiên bản hiện tại:
+Kho này chứa mã của Nền tảng đang chạy tại `booking.tourdao.vn`: máy chủ, giao diện, cấu trúc cơ sở dữ liệu, bài kiểm của sản phẩm và công cụ dựng, chạy thử. Phát hành làm bằng các lệnh `wrangler` ở trang triển khai, không có lệnh phát hành tự động. Xem phiên bản hiện tại:
 
 ```bash
 node scripts/in-phien-ban.mjs version

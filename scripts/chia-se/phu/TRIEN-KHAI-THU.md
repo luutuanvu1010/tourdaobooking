@@ -44,7 +44,7 @@ Chỉ phát hành từ `main` của kho này, sau khi `npm run typecheck`, `npm 
 2. Lấy bản sao lưu và mốc khôi phục, **ghi lại mốc**:
 
 ```bash
-npx wrangler d1 export tourdao-sales-db --remote --output sao-luu-<ngày>.sql --config wrangler.production.jsonc
+npx wrangler d1 export tourdao-sales-db --remote --output sao-luu-<ngày>.local.sql --config wrangler.production.jsonc
 npx wrangler d1 time-travel info tourdao-sales-db --config wrangler.production.jsonc
 ```
 
@@ -71,7 +71,7 @@ npx wrangler d1 migrations apply tourdao-sales-db --remote --config wrangler.pro
 
 ## Nơi chạy thử riêng (tuỳ chọn)
 
-Muốn thử trên mạng mà không chạm dữ liệu thật: dùng một tài khoản Cloudflare khác, với `wrangler.jsonc` của kho (tên Worker `tourdao-sales-ban-sao`).
+Muốn thử trên mạng mà không chạm dữ liệu thật: dùng một tài khoản Cloudflare khác, với `wrangler.jsonc` của kho (tên Worker `tourdao-sales-ban-sao`). Không bao giờ điền mã tài khoản hay mã cơ sở dữ liệu của hệ thống thật vào `wrangler.jsonc`; lệnh tạo nào báo tên đã tồn tại thì dừng, vì bạn đang ở nhầm tài khoản.
 
 1. `npx wrangler login`, rồi điền mã tài khoản thử vào dòng `account_id` của `wrangler.jsonc` (xem bằng `npx wrangler whoami`).
 2. `npx wrangler d1 create tourdao-sales-db`, chép mã vào dòng `database_id`. Nếu lệnh báo tên đã tồn tại thì bạn đang ở nhầm tài khoản: dừng lại.
