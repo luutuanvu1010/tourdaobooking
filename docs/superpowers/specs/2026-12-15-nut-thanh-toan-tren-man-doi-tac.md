@@ -1,6 +1,6 @@
 # Nút «Thanh toán đơn này cho công ty Tour Đảo» luôn có trên màn hình của đối tác
 
-> Trạng thái: **chờ chủ duyệt** (15/12/2026). Chưa có dòng mã nào. Lời chủ 15/12, nguyên văn: «tức bất kỳ đối tác nào tạo đơn , hoặc vai nội bộ tạo đơn giùm đối tác, thì trong bảng điều khiển , màn hình hiển thị của đối tác luôn phải hiển thị nút này».
+> Trạng thái: **chủ duyệt 15/12/2026**, nguyên văn: «duyệt, nhân viên đại lý cũng thấy». Chưa có dòng mã nào; phần quyền chờ ADR-0271 được duyệt. Lời chủ 15/12, nguyên văn: «tức bất kỳ đối tác nào tạo đơn , hoặc vai nội bộ tạo đơn giùm đối tác, thì trong bảng điều khiển , màn hình hiển thị của đối tác luôn phải hiển thị nút này».
 
 ## 1. Việc gì, cho ai, vì sao
 Đối tác cần thấy và trả được tiền cho mọi đơn đứng tên mình, dù đơn do họ tự lập hay nhân viên Tour Đảo lập giùm. Hôm nay có ba chỗ hở:
@@ -13,6 +13,7 @@
 2. A tự lập đơn và đơn đã xác nhận: nút có ở danh sách và ở trang đơn.
 3. Người quản lý tổ chức B mở đơn đứng tên B: thấy nút, xem được phiếu và QR.
 4. Đơn đã trả đủ: nút vẫn còn, phiếu ghi còn lại 0 đ, không có QR.
+3b. Nhân viên đại lý (thành viên đang gắn với tổ chức B) mở đơn do **chính mình** lập thay mặt B: thấy nút, xem được phiếu và QR. Đơn của thành viên khác thì không thấy. Đã rời B thì vẫn mở được đơn mình lập nhưng không còn nút.
 5. Đối tác C không thấy, không mở được đơn và phiếu của A. Đơn nháp nhân viên đang soạn cho A thì A chưa thấy.
 6. Nhân viên đã ghi «đối tác đã chuyển tiền» và khoản còn chờ: A không ghi thêm được khoản thứ hai (luật hôm nay: mỗi đơn một khoản chờ).
 
@@ -28,7 +29,7 @@
 - Kernel 18: dòng quyền. **Đối chiếu:** Oracle — khách hàng xem mọi đơn và công nợ của chính tài khoản mình, không phụ thuộc người nhập đơn; MWG — một người một hồ sơ, mọi kênh cùng thấy một đơn. Chọn: «của mình» với Đối tác = mình lập **hoặc** mình là bên đặt (đơn đã gửi lên Tour Đảo), dùng lại khuôn cờ người quản lý sẵn có của ADR-0213, không thêm ô quyền.
 
 ## 5. Câu hỏi cho chủ
-1. **Thành viên thường của một tổ chức, tự lập đơn thay mặt tổ chức: có thấy nút không?** Phiếu cho họ biết giá tổ chức được hưởng, tức suy ra hoa hồng; ADR-0213 hiện chỉ để người quản lý thấy công nợ tổ chức. **Khuyến nghị: không**, chỉ người quản lý thấy. Chọn «có» thì đúng chữ «bất kỳ đối tác nào tạo đơn», đổi lại nhân viên của đại lý biết giá gốc của đại lý.
+Đã trả lời. Nhân viên thường của đại lý, khi tự lập đơn thay mặt đại lý, có thấy nút không? AI khuyên không; **chủ chọn có** (15/12). Hệ quả đã báo chủ: họ biết giá và suy ra hoa hồng đại lý được hưởng trên đơn mình lập.
 
 ## 6. Điều AI tự quyết (chủ bác được)
 - Đơn chưa xác nhận: giữ câu «Phiếu công nợ có sau khi đơn được xác nhận», chưa hiện nút, vì số tiền chưa chốt và máy chủ chưa cấp phiếu. Đơn đã huỷ: không có nút.
