@@ -365,6 +365,12 @@
       "note": "hình thức «Trả lúc check-in» của đơn (ADR-0230 Đ2, migration 0187 phần B): bảng CHỈ THÊM (trigger cấm sửa, cấm xoá — không thuộc ngoại lệ XOA_CUNG_NHAP); chỉ chèn khi đơn còn nháp; enabled 0/1, dòng hiệu lực = valid_from_at lớn nhất (UNIQUE order_id + valid_from_at); không có dòng = không chọn. Dòng hiệu lực bật chỉ cho đơn payment_term PREPAID (máy chủ kiểm lúc lưu; trigger orders_checkin_payment_prepaid chặn ở câu xác nhận; bất biến R-CRD-7). Đơn mang hình thức này vẫn PREPAID; khoản khách trả phía Tour Đảo chỉ tiền mặt (trigger bil_receipt_checkin_cash_only)."
     },
     {
+      "name": "ord_credit_approval",
+      "module": "orders",
+      "kind": "table",
+      "note": "dòng duyệt của lệnh «Duyệt trả sau» (ADR-0273 Đ1; migration 0239): bảng CHỈ THÊM, mỗi đơn tối đa một dòng (khoá chính order_id); người duyệt = created_by, lúc duyệt = created_at; reason bắt buộc; debt_amount = «Công nợ còn lại» của đơn lúc duyệt; order_ceiling, party_ceiling, term_hours, grace_hours là bản chụp chính sách đã áp; self_approved 0/1 (người duyệt chính là người lập đơn). Chỉ chèn khi đơn đang đã xác nhận, đang PREPAID, chưa «Khách đã trả đủ» (trigger ord_credit_approval_state); có dòng này thì trigger orders_payment_term_locked mới cho đổi PREPAID → CREDIT. Đơn Trả sau có dòng duyệt là «Trả sau theo duyệt» (credit_basis để trống)."
+    },
+    {
       "name": "ord_checkin_service_rule",
       "module": "orders",
       "kind": "table",
@@ -1234,6 +1240,12 @@
       "module": "billing",
       "kind": "table",
       "note": "mức tối đa Quản trị được cấp hạn mức Trả sau (ADR-0172 Đ3; migration 0143): admin_limit_ceiling INTEGER VNĐ; chỉ thêm, chặn sửa/xoá; bản hiện hành = dòng mới nhất; chỉ Toàn quyền ghi (credit.ceiling.write). Chưa có dòng nghĩa là Quản trị chưa được đặt hạn mức"
+    },
+    {
+      "name": "bil_credit_approval_policy",
+      "module": "billing",
+      "kind": "table",
+      "note": "chính sách «Duyệt trả sau» cho từng đơn (ADR-0273 Đ2; migration 0239): enabled 0/1, order_ceiling và party_ceiling INTEGER VNĐ (0 < trần ≤ 10 tỷ, trần mỗi đơn ≤ trần mỗi đối tác), term_hours 1..8760, grace_hours 0..8760, effective_at (mốc hiệu lực, duy nhất); chỉ thêm, chặn sửa/xoá; dòng áp dụng = dòng có effective_at lớn nhất không sau lúc hỏi; chưa có dòng hoặc dòng áp dụng enabled = 0 nghĩa là không ai duyệt được; chỉ Toàn quyền ghi (credit.approval_policy.write)"
     },
     {
       "name": "bil_partner_channel_setting",
@@ -2171,7 +2183,8 @@
         "credit_due_date",
         "credit_due_at",
         "credit_grace_until",
-        "credit_basis"
+        "credit_basis",
+        "credit_approved"
       ]
     },
     {
@@ -2601,6 +2614,7 @@
     "bil_credit_reminder": { "order_id": "N1", "kind": "N1", "due_at": "N1", "party_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "bil_partner_channel_setting": { "id": "N1", "company_collects": "N1", "valid_from": "N1", "valid_to": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "bil_credit_setting": { "id": "N1", "admin_limit_ceiling": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "bil_credit_approval_policy": { "id": "N1", "enabled": "N1", "order_ceiling": "N1", "party_ceiling": "N1", "term_hours": "N1", "grace_hours": "N1", "effective_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "bil_credit_tier_default": { "tier_code": "N1", "limit_amount": "N1", "term_hours": "N1", "grace_hours": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "bil_credit_limit": { "id": "N1", "party_id": "N1", "limit_amount": "N1", "term_days": "N1", "term_hours": "N1", "grace_hours": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "bil_debt_kind": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1" },
@@ -2685,6 +2699,7 @@
     "ntf_read_mark": { "staff_id": "N1", "doc_den_luc": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_audit_cutoff": { "code": "N1", "cutoff_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_checkin_payment": { "id": "N1", "order_id": "N1", "enabled": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "ord_credit_approval": { "order_id": "N1", "reason": "N2", "debt_amount": "N1", "order_ceiling": "N1", "party_ceiling": "N1", "term_hours": "N1", "grace_hours": "N1", "self_approved": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_cancel_reason": { "id": "N1", "order_id": "N1", "reason_code": "N1", "group_code": "N1", "note": "N2", "cancelled_date": "N1", "reclassifies_id": "N1", "legacy": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_manual_service_policy": { "id": "N1", "enabled": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_order_trash": { "id": "N1", "order_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },

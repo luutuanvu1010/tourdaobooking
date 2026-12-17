@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-const DIR = new URL("../../../migrations/", import.meta.url);
+const DIR = new URL("../migrations/", import.meta.url);
 const files = readdirSync(DIR).filter((f) => f.endsWith(".sql")).sort();
 const FILE = files.find((f) => f.endsWith("_duyet_tra_sau_tung_don.sql"));
 const AT = "2026-12-17T03:00:00.000Z";
@@ -90,8 +90,10 @@ test("0239: dòng duyệt chỉ chèn được khi đơn đã xác nhận, đang
   don(db, "giao", "confirmed", { daGiao: true });
   fails(db, DUYET, /credit_approval_state/, "giao", AT, AT);
   fails(db, DUYET, /credit_approval_state|FOREIGN KEY/, "khong-co", AT, AT);
-  // Ràng buộc của chính dòng: lý do rỗng, nợ không dương, giờ ngoài khoảng.
+  // Ràng buộc của chính dòng: lý do rỗng, nợ không dương, giờ ngoài khoảng; người duyệt không được trống.
   don(db, "ok");
+  fails(db, `INSERT INTO ord_credit_approval (order_id, reason, debt_amount, order_ceiling, party_ceiling, term_hours, grace_hours, self_approved, created_at, created_by, updated_at, updated_by)
+    VALUES ('ok', 'lý do', 900000, 5000000, 10000000, 72, 24, 0, ?, NULL, ?, NULL)`, /credit_approval_actor/, AT, AT);
   const dong = (cot: string, giaTri: string) => `INSERT INTO ord_credit_approval (order_id, reason, debt_amount, order_ceiling, party_ceiling, term_hours, grace_hours, self_approved, created_at, created_by, updated_at, updated_by)
     VALUES ('ok', ${cot === "reason" ? giaTri : "'lý do'"}, ${cot === "debt_amount" ? giaTri : "900000"}, 5000000, 10000000, ${cot === "term_hours" ? giaTri : "72"}, ${cot === "grace_hours" ? giaTri : "24"}, ${cot === "self_approved" ? giaTri : "0"}, '${AT}', 's1', '${AT}', 's1')`;
   for (const [cot, giaTri] of [["reason", "'   '"], ["debt_amount", "0"], ["debt_amount", "900000.5"], ["term_hours", "0"], ["term_hours", "8761"], ["grace_hours", "-1"], ["self_approved", "2"]] as const) {

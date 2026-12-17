@@ -25,9 +25,9 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
     lyDo: "Cổng mở vé (tienDonVe): soChuaVeCongTy nhận dòng đã lọc LOAI_DONG_NGOAI_GIU_HO; số khai chưa nộp qua soKhaiChuaNop (tự bỏ PHI_DUA_DON, giữ hoa hồng như cũ).",
   },
   "modules/billing/rules.ts": {
-    goi: { soDuCap: 4, soKhaiChuaNop: 1, soDuGiuHo: 2 },
+    goi: { soDuCap: 4, soKhaiChuaNop: 2, soDuGiuHo: 2 },
     nhom: ["BO_PHI", "TINH_PHI"],
-    lyDo: "soKhaiChuaNop bỏ PHI_DUA_DON trước soDuCap; soChuaVeCongTy gọi soKhaiChuaNop; soDuGiuHo chỉ HELD/SETTLEMENT/REFUND (phí không vào); soDaNopKhoanPhanDinh: SETTLEMENT + soDuGiuHo " +
+    lyDo: "soKhaiChuaNop bỏ PHI_DUA_DON trước soDuCap; soChuaVeCongTy gọi soKhaiChuaNop; tienBenDatCam (ADR-0272 Đ2 — tiền bên đặt đang cầm ở đơn nhân viên lập) gọi soKhaiChuaNop trên dòng đã lọc LOAI_DONG_NGOAI_GIU_HO (bỏ phí); soDuGiuHo chỉ HELD/SETTLEMENT/REFUND (phí không vào); soDaNopKhoanPhanDinh: SETTLEMENT + soDuGiuHo " +
       "(phân định, không đọc phí); phiTrenSo: CHỈ dòng PHI_DUA_DON (tính phí).",
   },
   "modules/billing/service.ts": {

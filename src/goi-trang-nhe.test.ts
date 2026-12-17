@@ -179,7 +179,11 @@ const CHO_PHEP_NHAT_KY = new Set(["web/help.ts"]);
 // ba dòng: 129.695). Trần = đúng số đo.
 // Gộp bản chính 11/12 (3.94 viết gọn danh sách `KHONG_VE` theo tiền tố `/api/auth/`): hai route «Quên mã PIN» vào chung tiền tố; đo lại 129.715 (+20 so với bản
 // chính 129.695). Hạ trần về đúng số đo (siết).
-const TRAN_ORDERS = 129_715;
+// Nới 129.715 → 129.819 (+104, ADR-0273, 17/12/2026): ba ô quyền mới credit.order.approve, credit.approval_policy.write, credit.approval_policy.view vào bản đồ quyền dùng chung, một
+// mục thêm ở danh sách trắng Bán hàng phụ trách và nhãn «Trả sau theo duyệt» — chỉ dữ liệu, không mã giao diện Trả sau nào vào gói Đơn hàng (nút duyệt nằm ở gói trang đơn). Đã viết ba
+// dòng bằng hằng chung KE_TOAN_QUAN_TRI_QLBH để nhỏ nhất có thể (trước khi viết gọn: 129.893). ADR-0273 mục Trang ghép (4) nêu «trần dung lượng gói trang Đơn hàng» là việc kéo theo;
+// chủ duyệt ADR 17/12/2026. Trần = đúng số đo.
+const TRAN_ORDERS = 129_819;
 
 function dung(trang: string) {
   const r = buildSync({

@@ -38,7 +38,7 @@ CREATE TABLE ord_credit_approval (
   grace_hours   INTEGER NOT NULL CHECK (typeof(grace_hours) = 'integer' AND grace_hours BETWEEN 0 AND 8760),
   self_approved INTEGER NOT NULL CHECK (self_approved IN (0, 1)),  -- người duyệt chính là người lập đơn (ADR-0273 Đ1 mục 8): đánh dấu, không chặn
   created_at    TEXT NOT NULL,
-  created_by    TEXT NOT NULL,                         -- người duyệt; cột WHO không khoá ngoại (ADR-0003)
+  created_by    TEXT,                                  -- người duyệt; cột WHO không khoá ngoại, khuôn TEXT NULL (ADR-0003) — trigger dưới buộc có giá trị
   updated_at    TEXT NOT NULL,
   updated_by    TEXT
 );
@@ -46,6 +46,10 @@ CREATE TABLE ord_credit_approval (
 CREATE TRIGGER ord_credit_approval_state BEFORE INSERT ON ord_credit_approval
 WHEN NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = NEW.order_id AND o.status = 'confirmed' AND o.payment_term = 'PREPAID' AND o.delivered_at IS NULL)
 BEGIN SELECT RAISE(ABORT, 'credit_approval_state: chỉ duyệt trả sau được đơn đã xác nhận, đang Thanh toán ngay, chưa «Khách đã trả đủ»'); END;
+-- Dòng duyệt luôn do MỘT NGƯỜI bấm (không tác nhân tự động nào duyệt — ADR-0273 Đ2 mục 8): người duyệt không được trống.
+CREATE TRIGGER ord_credit_approval_actor BEFORE INSERT ON ord_credit_approval
+WHEN NEW.created_by IS NULL OR length(trim(NEW.created_by)) = 0
+BEGIN SELECT RAISE(ABORT, 'credit_approval_actor: dòng duyệt trả sau phải có người duyệt'); END;
 CREATE TRIGGER ord_credit_approval_no_update BEFORE UPDATE ON ord_credit_approval
 BEGIN SELECT RAISE(ABORT, 'credit_approval_append_only: dòng duyệt trả sau chỉ thêm, không sửa'); END;
 CREATE TRIGGER ord_credit_approval_no_delete BEFORE DELETE ON ord_credit_approval
