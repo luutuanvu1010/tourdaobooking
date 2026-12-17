@@ -197,7 +197,7 @@ export const BAI_VIEC: readonly BaiViec[] = [
     trang: "capDaiLy",
     o: ["credit.limit.write"],
     gioiHan: [],
-    neo: ["web/o-tra-sau.ts", "web/an-han-tra-sau.ts", "src/shared/han-muc-tra-sau-hien-thi.ts"],
+    neo: ["web/o-tra-sau.ts", "web/an-han-tra-sau.ts", "web/duyet-tra-sau.ts", "src/shared/han-muc-tra-sau-hien-thi.ts"],
     moDau: "Đối tác được cấp hạn mức trả sau thì đặt được đơn trả sau: vé mở trước, tiền thu sau trong thời hạn trả tính bằng giờ (ADR-0172). Quản trị và Quản trị hệ thống cấp, điều chỉnh, đóng hạn mức; Kế toán chỉ xem.",
     noiDung: `### Các bước
 1. Mở **Cấp độ đại lý**, tìm đối tác, bấm chữ ở cột **Trả sau** của dòng đó (đối tác chưa có hạn mức thì ô ghi «Chưa cấp», hoặc «Chưa cấp hạn mức» nếu đối tác đang nợ đơn Trả sau theo dịch vụ).
@@ -216,7 +216,15 @@ export const BAI_VIEC: readonly BaiViec[] = [
 - Ngay dưới khối **Hạn mức trả sau** có thẻ **Khách của đối tác trả cho Công ty**: chỉ Quản trị hệ thống bật, tắt. Tắt thì đơn đối tác lập từ lúc đó chỉ do chính đối tác ghi khoản thu và không có QR thanh toán; đơn đã lập giữ nguyên.
 
 ### Lùi hạn trả một đơn
-Khách xin thêm thời gian: mở đơn, ở khối Thanh toán bấm [[Ân hạn]], chọn hạn trả mới (giờ Việt Nam), ghi lý do rồi bấm [[Ân hạn]] trong bảng. Hạn mới phải sau hạn cũ; khoảng ân hạn sau hạn trả giữ nguyên.`,
+Khách xin thêm thời gian: mở đơn, ở khối Thanh toán bấm [[Ân hạn]], chọn hạn trả mới (giờ Việt Nam), ghi lý do rồi bấm [[Ân hạn]] trong bảng. Hạn mới phải sau hạn cũ; khoảng ân hạn sau hạn trả giữ nguyên.
+
+### Duyệt trả sau cho một đơn
+Đối tác chưa có hạn mức, hoặc đã dùng hết, mà cần mở vé trước khi trả: mở đơn Thanh toán ngay đã xác nhận, ở khối Thanh toán bấm [[Duyệt trả sau]], ghi lý do rồi bấm [[Duyệt trả sau]] trong bảng. Đơn thành đơn trả sau: vé mở ngay, có hạn trả, công nợ tính cho đối tác đặt đơn.
+- Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống duyệt được mọi đơn; Bán hàng chỉ đơn mình lập hoặc phụ trách. Tài khoản đối tác không duyệt được.
+- Nút chỉ hiện khi Quản trị hệ thống đã bật và đặt **Trần mỗi đơn**, **Trần mỗi đối tác** ở khối **Duyệt trả sau cho từng đơn** cuối màn Cấp độ đại lý. Chưa đặt hoặc đang tắt thì không ai duyệt được.
+- Đơn còn thiếu vé, đơn của khách lẻ, đơn «Trả lúc check-in», đối tác còn đơn trả sau quá hạn, hoặc công nợ vượt mức trần thì Nền tảng không cho duyệt và nói rõ lý do.
+- Lệnh duyệt không xét hạn mức còn lại của đối tác, nên có thể làm nợ của đối tác vượt hạn mức; khi đó đối tác chưa đặt thêm được đơn trả sau cho tới khi trả bớt.
+- Đơn đã duyệt không quay lại Thanh toán ngay. Muốn hết nợ thì thu đủ tiền, hoặc huỷ đơn.`,
   },
   {
     id: "xem-no-tra-sau",
