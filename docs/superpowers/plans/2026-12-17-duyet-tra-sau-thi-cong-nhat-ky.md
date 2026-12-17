@@ -37,7 +37,8 @@ Ghi ở `docs/SO-HANG-RAO.md`: lưới cơ sở dữ liệu (đỏ khi chưa có
 - **Quản lý bán hàng có ô xem chính sách nhưng chưa có màn:** màn «Cấp độ đại lý» chỉ mở cho Kế toán, Quản trị, Toàn quyền. Quản lý bán hàng thấy mức trần qua câu từ chối lúc bấm duyệt.
 - **Chưa có danh sách «các lần duyệt», chưa có bước soát lại lần tự duyệt** (ADR-0273 đã ghi «không làm lần này»).
 - **Bảng giây `scripts/thoi-gian-test.json` sát ngưỡng 90 %:** thêm bốn bài mới bằng số đo ở máy; cần chép lại số đo của lượt kiểm GitHub gần nhất.
-- **Kịch bản Chrome và người chấm giao diện:** ghi kết quả ở cuối tệp này khi chạy xong.
+- **Kịch bản Chrome:** `docs/evidence/2026-12-17-duyet-tra-sau/kich-ban/duyet-tra-sau-smoke.mjs` — 6/6 bước ở 390 và 1280 (17/12). Lượt đầu bắt được dòng «Trả sau theo duyệt» tràn ngang ở khổ 390 (kiểu giá trị không xuống dòng) và ô đánh dấu bật / tắt lệch hàng với nhãn; đã sửa, chạy lại đạt. Ảnh ở `docs/evidence/2026-12-17-duyet-tra-sau/anh/` (chỉ nằm trên máy).
+- **Người chấm giao diện, người kiểm độc lập:** kết quả ghi ở mục cuối tệp này.
 - Sổ bàn giao `docs/HANDOFF-N1.md` cho bản 3.105 và bản này: ghi sau khi triển khai.
 
 ## Phát hành (chủ tự chạy)
