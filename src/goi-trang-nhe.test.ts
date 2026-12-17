@@ -182,8 +182,8 @@ const CHO_PHEP_NHAT_KY = new Set(["web/help.ts"]);
 // Nới 129.715 → 129.819 (+104, ADR-0273, 17/12/2026): ba ô quyền mới credit.order.approve, credit.approval_policy.write, credit.approval_policy.view vào bản đồ quyền dùng chung, một
 // mục thêm ở danh sách trắng Bán hàng phụ trách và nhãn «Trả sau theo duyệt» — chỉ dữ liệu, không mã giao diện Trả sau nào vào gói Đơn hàng (nút duyệt nằm ở gói trang đơn). Đã viết ba
 // dòng bằng hằng chung KE_TOAN_QUAN_TRI_QLBH để nhỏ nhất có thể (trước khi viết gọn: 129.893). ADR-0273 (chủ duyệt 17/12/2026) mục Trang ghép (4) nêu «trần dung lượng gói trang Đơn hàng» là việc
-// kéo theo nhưng KHÔNG nêu số byte; lúc lưu dòng này CHƯA có câu riêng của chủ «cho nới +104» — người thi công đã hỏi chủ trong phiên 17/12, lời chủ (nếu có) ghi ở sổ điều phối
-// docs/superpowers/plans/2026-12-17-duyet-tra-sau-thi-cong-nhat-ky.md. Trần = đúng số đo.
+// kéo theo nhưng không nêu số byte; chủ dự án duyệt riêng trong phiên thi công 17/12/2026, nguyên văn: «Đồng ý nới trần gói trang Đơn hàng thêm 104 byte.» (sổ điều phối
+// docs/superpowers/plans/2026-12-17-duyet-tra-sau-thi-cong-nhat-ky.md). Trần = đúng số đo.
 const TRAN_ORDERS = 129_819;
 
 function dung(trang: string) {

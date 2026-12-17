@@ -212,7 +212,7 @@ export function soChuaVeCongTy(i: {
  */
 export function tienBenDatCam(i: {
   receipts: readonly ReceiptRow[]; lines: readonly LineRow[]; doiChieu: readonly DoiChieuRow[]; congTyId: string; boKhoan?: ReadonlySet<string>;
-  /** Hồ sơ của NGƯỜI LẬP đơn (nhân viên Tour Đảo). Khoản mà người cầm tiền là chính họ KHÔNG trừ, dù vai ghi trên khoản là bên đặt (tài khoản từng là Đối tác, nay là nhân viên — ADR-0170 Đ2: xét theo quyền hiện tại; ADR-0272 Đ2 mục 2: tiền nhân viên Tour Đảo cầm không trừ). */
+  /** Hồ sơ của NGƯỜI LẬP đơn (nhân viên Tour Đảo). Khoản mà người cầm tiền là chính họ KHÔNG trừ, dù vai ghi trên khoản là bên đặt (tài khoản từng là Đối tác, nay là nhân viên — ADR-0170 Đ2: xét theo quyền hiện tại; ADR-0272 Đ2 mục 2: tiền nhân viên Tour Đảo cầm không trừ; chủ dự án đồng ý 17/12/2026). */
   nguoiLapPartyId?: string | null;
 }): number {
   const thu = hieuLuc(i.receipts).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "BOOKER" && !i.boKhoan?.has(r.id) && (!i.nguoiLapPartyId || r.collectorPartyId !== i.nguoiLapPartyId));

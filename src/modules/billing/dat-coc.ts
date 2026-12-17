@@ -65,6 +65,7 @@ export async function tienDonVe(db: D1Database, orderId: string): Promise<{ daTh
       nguoiLapPartyId: await hoSoNhanVien(db, chu), // tiền chính người lập (nhân viên) cầm không trừ, dù khoản ghi vai bên đặt
     });
     const cu = { daThu: t.daThu - choNopKhai - benDatCam, phaiThu: t.phaiThu, choNop: choNopKhai + benDatCam, choXacNhan: 0, traSau };
+    // Chủ dự án đồng ý 17/12/2026 («Đồng ý hai luật mở vé ở đơn nhân viên lập.» — sổ điều phối 2026-12-17-duyet-tra-sau-thi-cong-nhat-ky.md, điều 5):
     // ADR-0182 Đ2 mục 12 (ADR-0272 ghi «Giữ»): đơn đại lý mở vé khi khách đã trả đủ theo sổ VÀ «Công nợ còn lại» theo giá đại lý ≤ 0 — bên đặt đã nộp đủ phần mình nợ công ty,
     // phần còn ở tay họ là hoa hồng. Cùng MỘT công thức «Công nợ đại lý», không công thức thứ hai. Không đọc được gì ⇒ giữ khoá (chặt hơn).
     if (benDatCam <= 0 || traSau || cu.daThu >= t.phaiThu || t.daThu < t.phaiThu) return cu;
