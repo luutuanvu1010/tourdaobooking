@@ -2892,7 +2892,7 @@
     "v_ord_thu_ho_tien_mat": { "id": "N1", "partner_cash_only": "N1" },
     "v_ord_tra_luc_checkin": { "order_id": "N1" },
     "v_ord_order_booker": { "id": "N1", "staff_id": "N1", "booker_party_id": "N1" },
-    "v_ord_don_tra_sau": { "id": "N1", "order_code": "N1", "booker_party_id": "N1", "status": "N1", "delivered_at": "N1", "credit_due_date": "N1", "credit_due_at": "N1", "credit_grace_until": "N1", "credit_basis": "N1" },
+    "v_ord_don_tra_sau": { "id": "N1", "order_code": "N1", "booker_party_id": "N1", "status": "N1", "delivered_at": "N1", "credit_due_date": "N1", "credit_due_at": "N1", "credit_grace_until": "N1", "credit_basis": "N1", "credit_approved": "N1" },
     "v_ord_passenger_row": { "id": "N1", "person_key": "N2", "order_id": "N1", "is_current": "N1" },
     "v_ord_terms_missing": { "order_id": "N1" },
     "v_ord_terms_uncaptured": { "order_id": "N1", "order_service_id": "N1" },

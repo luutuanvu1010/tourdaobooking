@@ -269,7 +269,7 @@ test("bài kiểm 8: mỗi ca không duyệt được nhận 409 với mã riên
   // đơn «Khách đã trả đủ»
   const giao = await don(w);
   w.sqlite.prepare("UPDATE orders SET delivered_at = ?, delivered_by = ? WHERE id = ?").run(new Date().toISOString(), SUP, giao);
-  assert.equal(ma(await duyet(w, giao, ACC)), "don_da_giao");
+  assert.equal(ma(await duyet(w, giao, ACC)), "order_delivered"); // cùng mã khoá chung của mọi route ghi sau «Khách đã trả đủ» (NT-F7)
   // Không ca nào để lại dòng duyệt.
   assert.equal(w.q("SELECT COUNT(*) AS n FROM ord_credit_approval")[0].n, 0);
 });

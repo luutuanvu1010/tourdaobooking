@@ -32,7 +32,7 @@ const TRAN_LON: Tran = Object.fromEntries(Object.keys(CHOT as Record<string, str
 
 // Phụ lục ADR-0245 (đo 2026-12-08, lược đồ tới migration 0201). Máy dò ra khác danh sách này ⇒ đỏ: phạm vi xoá là việc chủ duyệt, không tự nở.
 const PHU_LUC = {
-  don: ["orders", "order_service", "order_item", "order_money_adjustment", "ord_passenger", "ord_transfer_leg", "ord_confirm_request", "ord_cancel_reason", "ord_service_terms", "ord_service_terms_pax", "ord_checkin_payment", "ord_member_submit", "ord_order_trash"],
+  don: ["orders", "order_service", "order_item", "order_money_adjustment", "ord_passenger", "ord_transfer_leg", "ord_confirm_request", "ord_cancel_reason", "ord_service_terms", "ord_service_terms_pax", "ord_checkin_payment", "ord_credit_approval", "ord_member_submit", "ord_order_trash"],
   phanCong: ["dsp_assignment", "dsp_release_event", "dsp_sales_invite", "dsp_sales_owner"],
   soTien: ["bil_payment_receipt", "bil_posting", "bil_debt_line", "bil_accounting_entry", "bil_adjustment_request", "bil_deposit_approval", "bil_outside_refund", "bil_receipt_recon", "bil_receipt_bank_txn", "bil_receipt_proof", "bil_agent_remittance", "bil_remittance_bank_txn", "bil_remittance_proof", "bil_attribution", "bil_soat_tu_ghi"],
   chuyen: ["vc_trip", "vc_trip_stop", "vc_trip_allocation", "vc_trip_manifest", "vc_trip_driver", "vc_trip_event", "vc_trip_cost_line", "vc_trip_departure_check", "vc_trip_departure_check_item", "vc_trip_departure_waiver", "vc_transfer_request", "vc_transfer_check", "vc_refuse_deadline", "vc_leg_appt_ack",
@@ -183,9 +183,9 @@ test("chỉ nằm ngoài migrations/: chuỗi migration thường không có t�
   assert.deepEqual(readdirSync(join(THU_MUC_XOA as string, "migrations")), [TEN_TEP]);
 });
 
-test("danh sách bảng đúng Phụ lục ADR-0245 (cộng dấu «đã xoá» của chuyến — ADR-0267): 62 bảng theo khoá ngoại và 3 bảng gắn bằng mã", () => {
+test("danh sách bảng đúng Phụ lục ADR-0245 (cộng dấu «đã xoá» của chuyến — ADR-0267, dòng duyệt trả sau — ADR-0273): 63 bảng theo khoá ngoại và 3 bảng gắn bằng mã", () => {
   const { bangXoa } = sinh(TRAN_LON);
-  assert.equal(BANG_D1.length, 65);
+  assert.equal(BANG_D1.length, 66); // + ord_credit_approval (dòng duyệt trả sau của đơn — ADR-0273, migration 0239): bảng con của đơn theo khoá ngoại
   assert.deepEqual([...bangXoa].sort(), [...BANG_D1].sort());
 });
 

@@ -210,8 +210,12 @@ export function soChuaVeCongTy(i: {
  * (kể cả chuyển khoản chờ Kế toán), khoản quầy nhà cung cấp thu — khác `soChuaVeCongTy` (hàm của đơn do Đối tác lập, trừ cả các khoản đó). `boKhoan`: id khoản đã tính ở chỗ
  * khác (khoản khai đặt cọc) — không trừ hai lần.
  */
-export function tienBenDatCam(i: { receipts: readonly ReceiptRow[]; lines: readonly LineRow[]; doiChieu: readonly DoiChieuRow[]; congTyId: string; boKhoan?: ReadonlySet<string> }): number {
-  const thu = hieuLuc(i.receipts).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "BOOKER" && !i.boKhoan?.has(r.id));
+export function tienBenDatCam(i: {
+  receipts: readonly ReceiptRow[]; lines: readonly LineRow[]; doiChieu: readonly DoiChieuRow[]; congTyId: string; boKhoan?: ReadonlySet<string>;
+  /** Hồ sơ của NGƯỜI LẬP đơn (nhân viên Tour Đảo). Khoản mà người cầm tiền là chính họ KHÔNG trừ, dù vai ghi trên khoản là bên đặt (tài khoản từng là Đối tác, nay là nhân viên — ADR-0170 Đ2: xét theo quyền hiện tại; ADR-0272 Đ2 mục 2: tiền nhân viên Tour Đảo cầm không trừ). */
+  nguoiLapPartyId?: string | null;
+}): number {
+  const thu = hieuLuc(i.receipts).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "BOOKER" && !i.boKhoan?.has(r.id) && (!i.nguoiLapPartyId || r.collectorPartyId !== i.nguoiLapPartyId));
   if (thu.length === 0) return 0;
   const cho = khoanChoXacNhan(i.receipts, i.lines, i.doiChieu);
   const choXacNhan = thu.filter((r) => cho.has(r.id)).reduce((s, r) => s + r.amount, 0);

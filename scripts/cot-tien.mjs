@@ -55,6 +55,8 @@ export const COT_TIEN_CHECK = {
   ctl_seasonal_price: ["amount"],
   ctl_price_policy_line: ["price_adult", "price_child", "price_senior", "price_infant"], // ADR-0266 Đ1 mục 3, migration 0236
   order_item: ["base_price", "seasonal_increase"],
+  bil_credit_approval_policy: ["order_ceiling", "party_ceiling"], // ADR-0273 Đ2 mục 6, migration 0239
+  ord_credit_approval: ["debt_amount", "order_ceiling", "party_ceiling"], // ADR-0273 Đ1 mục 4, migration 0239 (bản chụp lúc duyệt)
 };
 
 /** Cột số có tên giống tiền nhưng KHÔNG phải tiền đồng: `"<bảng>.<cột>": "<vì sao>"`. */

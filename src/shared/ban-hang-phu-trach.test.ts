@@ -115,8 +115,8 @@ test("cachThayTheCanhBao", () => {
   assert.equal(cachThayTheCanhBao(nguoi("PARTNER"), cho), "khong");
 });
 
-test("ô được giao: danh sách trắng đúng năm ô, không có order.modify", () => {
-  assert.deepEqual([...QUYEN_DUOC_GIAO_BAN_HANG], ["order.history.view", "order.trip.edit", "order.passenger.write", "dispatch.assign", "trip.call_ack"]);
+test("ô được giao: danh sách trắng đúng sáu ô (ADR-0273 thêm credit.order.approve: Bán hàng duyệt trả sau đơn mình đang phụ trách), không có order.modify", () => {
+  assert.deepEqual([...QUYEN_DUOC_GIAO_BAN_HANG], ["order.history.view", "order.trip.edit", "order.passenger.write", "dispatch.assign", "trip.call_ack", "credit.order.approve"]);
 });
 test("order.modify không cộng Bán hàng phụ trách (chưa cho huỷ)", () => assert.equal(duocGiaoTheoO("order.modify", { laNguoiPhuTrach: false, laBanHangPhuTrach: true }), false));
 test("order.money.edit không cộng; trip.call_ack cộng; người phụ trách cũ giữ nguyên mọi ô", () => {

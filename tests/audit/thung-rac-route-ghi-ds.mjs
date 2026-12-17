@@ -123,6 +123,7 @@ export const KHONG_CHAM_DON = {
   "POST /api/dispatch/han-muc-tu-choi/chinh-sach": CAI_DAT,
   "POST /api/dispatch/han-muc-tu-choi/dat-lai": CAI_DAT,
   "POST /api/kenh-thu-doi-tac": CAI_DAT,
+  "POST /api/tra-sau/chinh-sach-duyet": CAI_DAT, // ADR-0273 Đ2: thêm một dòng cài đặt duyệt trả sau (công tắc, hai mức trần, số giờ) — không nhận mã đơn, không ghi dòng nào của đơn
   "POST /api/location-zones": CAI_DAT,
   "POST /api/diem-den": CAI_DAT, // ADR-0253 Đ1: thêm điểm đến (danh mục nơi bán) — không ghi vào đơn nào
   "POST /api/locations": CAI_DAT,

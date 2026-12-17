@@ -38,6 +38,7 @@ test("Đ1 + ADR-0186 + ADR-0209 + ADR-0219 + ADR-0237: cột mới có ba ô ngh
     "catalog.seasonal.approve", "catalog.seasonal.write", // ADR-0229 Đ8 (chủ duyệt 2026-11-22): giá mùa vụ — «quyền tiền mềm», không vào O_GHI_TIEN; tự đặt không tự duyệt
     "catalog.sync",
     "checkin.service_rule.view", "checkin.service_rule.write", // ADR-0237 Đ2 (lệnh chủ 2026-11-30): bật / tắt dấu «Trả lúc check-in» theo nhóm, dịch vụ — không ghi tiền, không sửa giá; lệch có chủ ý ADR-0090
+    "credit.approval_policy.view", "credit.order.approve", // ADR-0273 (chủ duyệt 2026-12-17): xem chính sách duyệt trả sau; duyệt trả sau MỌI đơn (Bán hàng thường chỉ đơn mình lập / phụ trách) — không thuộc O_GHI_TIEN
     "feedback.submit", "feedback.view", "me.favorites.write",
     "partner.org.manager.write", // ADR-0213 Đ6 (chủ duyệt 2026-11-16): giao, chuyển, gỡ người quản lý của tổ chức — không tiền, không tài khoản
     "partner.signup_tier.write", // ADR-0209 Đ2 (chủ duyệt 2026-11-15): ô đầu tiên của Quản lý bán hàng chạm điều khoản thương mại — chỉ chọn cấp đang bật cho đối tác tự đăng ký, không sửa mức

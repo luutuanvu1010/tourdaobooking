@@ -893,6 +893,7 @@ const KHONG_CHAN_SUA_DON_DA_XOA: Record<string, string> = {
   vdt_allocation: LY_DO_VE, vdt_guest_link: LY_DO_VE, vdt_scan: LY_DO_VE,
   abg_photo: LY_DO_ANH,
   fbk_ticket: LY_DO_GOP_Y,
+  ord_credit_approval: "bảng CHỈ THÊM (ADR-0273, migration 0239): trigger ord_credit_approval_no_update chặn MỌI câu UPDATE, của đơn đã xoá hay chưa — không cần trigger riêng cho đơn đã xoá",
   vc_trip_allocation: LY_DO_VC, vc_trip_manifest: LY_DO_VC, vc_leg_appt_ack: LY_DO_VC,
 };
 

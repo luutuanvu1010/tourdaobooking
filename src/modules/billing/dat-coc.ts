@@ -62,6 +62,7 @@ export async function tienDonVe(db: D1Database, orderId: string): Promise<{ daTh
     // ADR-0272 Đ2 mục 1–3: trừ thêm tiền bên đặt đang cầm (chờ xác nhận: cả khoản; đã xác nhận: phần chưa nộp). «Tôi thu», «Công ty thu», quầy nhà cung cấp thu: KHÔNG trừ.
     const benDatCam = tienBenDatCam({
       receipts: receipts.map(toReceiptRow), lines: lines.map(toLineRow), doiChieu: (await reconOfOrder(db, orderId)).map(toDoiChieuRow), congTyId, boKhoan: new Set(khoan.map((k) => k.receiptId)),
+      nguoiLapPartyId: await hoSoNhanVien(db, chu), // tiền chính người lập (nhân viên) cầm không trừ, dù khoản ghi vai bên đặt
     });
     const cu = { daThu: t.daThu - choNopKhai - benDatCam, phaiThu: t.phaiThu, choNop: choNopKhai + benDatCam, choXacNhan: 0, traSau };
     // ADR-0182 Đ2 mục 12 (ADR-0272 ghi «Giữ»): đơn đại lý mở vé khi khách đã trả đủ theo sổ VÀ «Công nợ còn lại» theo giá đại lý ≤ 0 — bên đặt đã nộp đủ phần mình nợ công ty,

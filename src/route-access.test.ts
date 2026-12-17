@@ -786,6 +786,9 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/tra-sau/han-muc/:partyId/don", access: "office" }, // như trên
   { method: "GET", path: "/api/tra-sau/han-muc/:partyId", access: "office" }, // ADR-0172 Đ1: ô Trả sau ở Cấp độ đại lý — credit.limit.view
   { method: "POST", path: "/api/tra-sau/muc-toi-da", access: "office" }, // ADR-0172: credit.ceiling.write (chỉ Toàn quyền)
+  { method: "GET", path: "/api/tra-sau/chinh-sach-duyet", access: "office" }, // ADR-0273 Đ2 mục 5: credit.approval_policy.view (Kế toán, Quản trị, Quản lý bán hàng, Toàn quyền), không Đối tác
+  { method: "POST", path: "/api/tra-sau/chinh-sach-duyet", access: "office" }, // ADR-0273 Đ2 mục 5: credit.approval_policy.write (chỉ Toàn quyền)
+  { method: "POST", path: "/api/tra-sau/don/:id/duyet", access: "office" }, // ADR-0273 Đ1 mục 1: credit.order.approve (Bán hàng đơn mình lập / phụ trách; Kế toán, Quản trị, Quản lý bán hàng, Toàn quyền mọi đơn), không giữ quyền Đối tác
   { method: "GET", path: "/api/kenh-thu-doi-tac", access: "office" }, // ADR-0178 Đ1 mục 1: billing.partner_channel.view (Kế toán, Quản trị, Toàn quyền), không Đối tác
   { method: "POST", path: "/api/kenh-thu-doi-tac", access: "office" }, // ADR-0178 Đ1 mục 1: billing.partner_channel.write (chỉ Toàn quyền)
   { method: "GET", path: "/api/tra-sau/dich-vu", access: "office" }, // ADR-0178 Đ3, ADR-0230 Đ1: credit.service_rule.view (Kế toán, Quản trị, Toàn quyền), không Đối tác
@@ -1063,6 +1066,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0267 bản một (12/12): + 10 route cổng office — POST /api/van-chuyen/chuyen/:id/{xoa, khoi-phuc}, POST /api/diem-den/:ma/{xoa, khoi-phuc}, POST /api/location-zones/:code/{xoa, khoi-phuc},
   // POST /api/catalog/groups/:code/{xoa, khoi-phuc}, POST /api/catalog/dac-diem/:code/{xoa, khoi-phuc} = 681.
   // ADR-0270 (14/12): + POST /api/staff/tai-khoan-goc, POST /api/staff/:id/quan-tri-he-thong (admin; accounts) = 683.
-  assert.equal(actual.length, 683, "số route thực tế lệch 683 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 683,"SNAPSHOT phải có đúng 683 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0273 (17/12): + GET, POST /api/tra-sau/chinh-sach-duyet (office; billing; thân hỏi credit.approval_policy.*), POST /api/tra-sau/don/:id/duyet (office; orders; thân hỏi credit.order.approve) = 686.
+  assert.equal(actual.length, 686, "số route thực tế lệch 686 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 686,"SNAPSHOT phải có đúng 686 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

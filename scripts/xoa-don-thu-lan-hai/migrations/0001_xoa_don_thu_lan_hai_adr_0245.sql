@@ -11,7 +11,7 @@ SELECT json_extract('{}', 'CHOT_CHAN_ADR_0245 cap: số cấp độ đại lý n
 
 PRAGMA defer_foreign_keys = ON;
 
--- Gỡ 69 trigger; đặt lại nguyên văn ở cuối tệp.
+-- Gỡ 70 trigger; đặt lại nguyên văn ở cuối tệp.
 DROP TRIGGER abg_erasure_request_no_delete;
 DROP TRIGGER abg_photo_no_delete;
 DROP TRIGGER audit_log_no_delete;
@@ -38,6 +38,7 @@ DROP TRIGGER dsp_sales_owner_no_delete;
 DROP TRIGGER ord_cancel_reason_no_delete;
 DROP TRIGGER ord_checkin_payment_no_delete;
 DROP TRIGGER ord_confirm_request_no_delete;
+DROP TRIGGER ord_credit_approval_no_delete;
 DROP TRIGGER ord_member_submit_no_delete;
 DROP TRIGGER ord_order_trash_no_delete;
 DROP TRIGGER ord_passenger_delivered_lock_del;
@@ -91,7 +92,7 @@ UPDATE vdt_ticket SET status = 'VOID', purged_at = COALESCE(purged_at, strftime(
 UPDATE fbk_ticket SET order_id = NULL, order_code = NULL WHERE order_id IS NOT NULL OR order_code IS NOT NULL;
 UPDATE fbk_ticket SET context = json_remove(context, '$.orderCode') WHERE json_valid(context) AND json_extract(context, '$.orderCode') IS NOT NULL;
 
--- Xoá 65 bảng, con trước cha. Sổ soát «tự ghi» chỉ xoá dòng gắn đơn và dòng đi theo nhật ký bị xoá; nhật ký chỉ xoá dòng gắn đơn và dòng cùng id với sự kiện chuyến (R-VC-6).
+-- Xoá 66 bảng, con trước cha. Sổ soát «tự ghi» chỉ xoá dòng gắn đơn và dòng đi theo nhật ký bị xoá; nhật ký chỉ xoá dòng gắn đơn và dòng cùng id với sự kiện chuyến (R-VC-6).
 DELETE FROM abg_photo;
 DELETE FROM bil_accounting_entry;
 DELETE FROM bil_credit_reminder;
@@ -111,6 +112,7 @@ DELETE FROM dsp_sales_owner;
 DELETE FROM ord_cancel_reason;
 DELETE FROM ord_checkin_payment;
 DELETE FROM ord_confirm_request;
+DELETE FROM ord_credit_approval;
 DELETE FROM ord_member_submit;
 DELETE FROM ord_order_trash;
 DELETE FROM ord_passenger;
@@ -210,6 +212,8 @@ CREATE TRIGGER ord_checkin_payment_no_delete BEFORE DELETE ON ord_checkin_paymen
 BEGIN SELECT RAISE(ABORT, 'checkin_payment_append_only: lựa chọn «Trả lúc check-in» chỉ thêm, không xoá'); END;
 CREATE TRIGGER ord_confirm_request_no_delete BEFORE DELETE ON ord_confirm_request
 BEGIN SELECT RAISE(ABORT, 'ord_confirm_request_no_delete: yêu cầu xác nhận không xoá'); END;
+CREATE TRIGGER ord_credit_approval_no_delete BEFORE DELETE ON ord_credit_approval
+BEGIN SELECT RAISE(ABORT, 'credit_approval_append_only: dòng duyệt trả sau chỉ thêm, không xoá'); END;
 CREATE TRIGGER ord_member_submit_no_delete BEFORE DELETE ON ord_member_submit
 BEGIN SELECT RAISE(ABORT, 'ord_member_submit_no_delete: dòng chờ người quản lý không xoá'); END;
 CREATE TRIGGER ord_order_trash_no_delete BEFORE DELETE ON ord_order_trash
