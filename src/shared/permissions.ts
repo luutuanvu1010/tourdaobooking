@@ -238,6 +238,13 @@ export const MATRIX = {
   "checkin.service_rule.view": { ...KE_TOAN_QUAN_TRI, SALES_MANAGER: "any" },
   // ADR-0173 Đ1 mục 3: lùi hạn trả của MỘT đơn Trả sau đã xác nhận (bắt buộc lý do) — Quản trị, Toàn quyền.
   "credit.due.extend": quanTri(),
+  // ADR-0273 Đ1 mục 1 (chủ duyệt 2026-12-17): lệnh «Duyệt trả sau» cho MỘT đơn Thanh toán ngay đã xác nhận — Quản lý bán hàng, Kế toán, Quản trị, Toàn quyền mọi đơn; Bán hàng đơn mình lập
+  // hoặc đang phụ trách. Tài khoản giữ quyền Đối tác không duyệt được dù giữ thêm quyền khác (route chặn `holdsPartner`). KHÔNG thuộc `O_GHI_TIEN` (lệnh không ghi dòng sổ — ADR-0273
+  // mục «Quyền tiền»). Route: POST /api/tra-sau/don/:id/duyet (module orders).
+  "credit.order.approve": row("ownOrAssigned", "any", "any", "none", "none", "any", "none", "none", "none", "none", "any"),
+  // ADR-0273 Đ2 mục 5: chính sách duyệt trả sau (công tắc, hai mức trần, số giờ) — đặt chỉ Toàn quyền; xem: Kế toán, Quản trị, Toàn quyền, Quản lý bán hàng. Route: /api/tra-sau/chinh-sach-duyet (module billing).
+  "credit.approval_policy.write": chiToanQuyen(),
+  "credit.approval_policy.view": { ...KE_TOAN_QUAN_TRI, SALES_MANAGER: "any" },
   // ADR-0173 Đ3 mục 3: đại lý xem Trả sau của CHÍNH hồ sơ mình (hạn mức, đang nợ, còn được dùng, từng đơn nợ) — Đối tác phạm vi `own`; hồ sơ lấy từ phiên, không nhận từ trình duyệt.
   "credit.own.view": row("none", "none", "none", "none", "own", "any", "none", "none", "none", "none"), // Toàn quyền `any` theo luật ADR-0014 điều 2; route vẫn chỉ đọc hồ sơ của phiên
   // ADR-0186 Đ2: gửi tin nhắc hạn trả sau — chỉ tác nhân NHAC_HAN_TRA_SAU dùng (Cron, src/modules/billing/tra-sau-nhac.ts); không route cho người. Toàn quyền có ô

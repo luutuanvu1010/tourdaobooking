@@ -325,6 +325,7 @@ test("ADR-0030 L1-12: MỌI ô của Đối tác (PARTNER) giữ nguyên — ghi
     "credit.ceiling.write": "none", // ADR-0172: chỉ Toàn quyền
     "billing.partner_channel.write": "none", "billing.partner_channel.view": "none", // ADR-0178 Đ1 mục 1: công tắc kênh thu không phải việc của Đối tác
     "credit.due.extend": "none", // ADR-0173 Đ1 mục 3: Ân hạn là việc của Quản trị, Toàn quyền
+    "credit.order.approve": "none", "credit.approval_policy.write": "none", "credit.approval_policy.view": "none", // ADR-0273: Đối tác không duyệt trả sau, không xem / đặt chính sách duyệt
     "credit.own.view": "own", // ADR-0173 Đ3 mục 3: «Trả sau của tôi» — chỉ hồ sơ của phiên
     "dai-ly.nop.ghi": "own", "dai-ly.nop.xac-nhan": "none", "dai-ly.nop.xem": "own", // ADR-0182 Đ3 (phần B): đại lý ghi / xem khoản nộp của đơn có phiếu của mình; không tự xác nhận
     "dai-ly.nop.ghi-thay": "none", // ADR-0246 Đ2: tài khoản giữ quyền Đối tác không bao giờ ghi thay (route còn chặn holdsPartner)

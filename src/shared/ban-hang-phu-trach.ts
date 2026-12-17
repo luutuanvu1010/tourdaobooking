@@ -143,7 +143,7 @@ export function cachThayTheCanhBao(w: PermissionHolder, don: { laNguoiLap: boole
 }
 
 /** Danh sách trắng ô thao tác mà Bán hàng phụ trách được cộng như «người phụ trách». KHÔNG có `order.modify` (Bán hàng phụ trách chưa được huỷ). */
-export const QUYEN_DUOC_GIAO_BAN_HANG = ["order.history.view", "order.trip.edit", "order.passenger.write", "dispatch.assign", "trip.call_ack"] as const;
+export const QUYEN_DUOC_GIAO_BAN_HANG = ["order.history.view", "order.trip.edit", "order.passenger.write", "dispatch.assign", "trip.call_ack", "credit.order.approve" /* ADR-0273 Đ1 mục 1: Bán hàng duyệt trả sau đơn mình đang phụ trách */] as const;
 
 /** Có "được giao" cho ô `op` không: người phụ trách (HDV…) mọi ô; Bán hàng phụ trách chỉ các ô trong danh sách trắng. */
 export function duocGiaoTheoO(op: OperationCode, i: { laNguoiPhuTrach: boolean; laBanHangPhuTrach: boolean }): boolean {
