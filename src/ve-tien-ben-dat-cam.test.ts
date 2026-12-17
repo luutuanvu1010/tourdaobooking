@@ -132,9 +132,10 @@ test("ADR-0275 gặp ADR-0272 Đ2: nhân viên lập giùm đối tác, gõ «Kh
   const xem = await w.call("GET", `/api/ve/don/${id}`, { as: ADM });
   assert.equal(xem.json.thuDu, false);
   assert.equal(xem.json.choDoiTacNop, true);
-  // Kế toán xác nhận «Bên kia đã nhận», đối tác nộp đủ về công ty ⇒ vé mở (đúng đường ADR-0272 bài kiểm 1).
-  assert.equal((await w.call("POST", `/api/ledger/counterparty-receipts/${khoan[0]!.id}/confirm`, { as: ACC, body: {} })).status, 200);
+  // ADR-0275 Đ2: khoản không chờ Kế toán «Bên kia đã nhận» (không có dấu chờ). Đối tác nộp thiếu 1 đồng ⇒ vẫn khoá; nộp đủ về công ty ⇒ vé mở.
+  assert.equal(w.q("SELECT count(*) AS n FROM bil_receipt_recon WHERE receipt_id = ?", khoan[0]!.id)[0].n, 0);
+  assert.equal((await w.call("POST", "/api/ledger/settlements", { as: ACC, body: { chieu: "nop", partyId: BEN, phanBo: [{ orderId: id, soTien: TONG - 1 }] } })).status, 201);
   assert.equal(await moAnh(w, id), 403);
-  assert.equal((await w.call("POST", "/api/ledger/settlements", { as: ACC, body: { chieu: "nop", partyId: BEN, phanBo: [{ orderId: id, soTien: TONG }] } })).status, 201);
+  assert.equal((await w.call("POST", "/api/ledger/settlements", { as: ACC, body: { chieu: "nop", partyId: BEN, phanBo: [{ orderId: id, soTien: 1 }] } })).status, 201);
   assert.equal(await moAnh(w, id), 200);
 });

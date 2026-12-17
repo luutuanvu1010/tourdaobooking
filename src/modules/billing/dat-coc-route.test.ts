@@ -108,14 +108,15 @@ test("(b2) Còn vé do Quản trị bấm: người thu và người ghi vẫn l
 });
 
 /** ADR-0250: nháp không bên đặt không còn xác nhận được ⇒ gắn bên đặt là một đối tác được hưởng KHÁC người lập (hồ sơ của DT_HUONG). */
-/** ADR-0275: người lập văn phòng (kể cả tài khoản đã thôi quyền Đối tác) — khoản thu ghi BÊN ĐẶT giữ tiền, người ghi là người lập ⇒ lời khai «khách trả cho đại lý»: không dòng nợ, một dấu chờ. */
+/** ADR-0275: người lập văn phòng (kể cả tài khoản đã thôi quyền Đối tác) — khoản thu ghi BÊN ĐẶT giữ tiền, `created_by` là người lập; Đ2: dòng giữ hộ sinh ngay trên bên đặt, không dấu chờ Kế toán. */
 function dungMotKhoanBenDatGiu(w: any, id: string, soTien: number, nguoiLap: string, benDat: string) {
   const r = khoanThu(w, id);
   assert.equal(r.length, 1, "đúng một khoản thu");
   assert.deepEqual([r[0].amount, r[0].kind_code, r[0].stage_code, r[0].method_code, r[0].collector_role_code, r[0].collector_party_id, r[0].created_by], [soTien, "CUSTOMER_PAYMENT", "PREPAID", "CASH", "BOOKER", benDat, nguoiLap]);
-  assert.equal(dongNo(w, id).length, 0, "người lập không cầm tiền ⇒ không dòng giữ hộ; bên đặt chưa được Kế toán xác nhận ⇒ chưa có dòng nào");
-  assert.equal(w.q("SELECT count(*) AS n FROM bil_receipt_recon d JOIN bil_payment_receipt x ON x.id = d.receipt_id WHERE x.order_id = ? AND d.kind_code = 'DECLARED'", id)[0].n, 1, "một dấu chờ «Bên kia đã nhận»");
+  assert.deepEqual(dongNo(w, id).map((d: any) => [d.kind_code, d.amount, d.debtor_party_id]), [["HELD", soTien, benDat]], "một dòng giữ hộ, trên bên đặt chứ không trên người lập");
+  assert.equal(w.q("SELECT count(*) AS n FROM bil_receipt_recon d JOIN bil_payment_receipt x ON x.id = d.receipt_id WHERE x.order_id = ?", id)[0].n, 0, "không dấu chờ «Bên kia đã nhận»");
 }
+
 const ganBenDatKhac = (w: any, id: string) => w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ? AND status = 'draft'").run(`pty-${DT_HUONG}`, id);
 
 test("(b3) POST /status của tài khoản đã thôi giữ quyền Đối tác khi đơn còn nháp: nháp không bên đặt ⇒ 409 don_chua_co_doi_tac, không dòng sổ (ADR-0250); bên đặt là đối tác khác ⇒ đúng một khoản thu ghi bên đặt giữ tiền (ADR-0275)", async () => {
@@ -162,7 +163,7 @@ test("(b5) «Đã giao» không bị khoản khai của Đối tác chặn: khá
   assert.equal(no[0].debtor_party_id, `pty-${DT_HUONG}`, "đối tác nợ đủ số cọc tới khi nộp");
 });
 
-test("(b5b) ADR-0275: người lập văn phòng (tài khoản đã thôi quyền Đối tác), bên đặt là đối tác khác — khoản ghi bên đặt giữ là LỜI KHAI: «Đã giao» chờ Kế toán bấm «Bên kia đã nhận», sau đó số dư nằm trên bên đặt", async () => {
+test("(b5b) ADR-0275 Đ2: người lập văn phòng (tài khoản đã thôi quyền Đối tác), bên đặt là đối tác khác — khoản ghi bên đặt giữ KHÔNG chờ Kế toán: «Đã giao» đi qua, số dư nằm trên bên đặt", async () => {
   const w = dung();
   const o = await lapCoc(w, DT_CU, 600000, [svc("ZB1", inDays(0))]);
   thoiDoiTac(w, DT_CU);
@@ -173,16 +174,10 @@ test("(b5b) ADR-0275: người lập văn phòng (tài khoản đã thôi quyề
   const don = (await w.call("GET", `/api/orders/${o.id}`, { as: ACC })).json.order;
   const m = await w.call("POST", `/api/orders/${o.id}/thuong-mai/${don.services[0].id}`, { as: ACC, body: { lyDo: "Khung thử ghi mức tay", hoaHong: { kieu: "RATE", tyLeBp: 1000 } } });
   assert.equal(m.status, 200, m.text);
-  const giu = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} });
-  assert.deepEqual([giu.status, giu.json?.error?.code], [409, "not_deliverable"], `lời khai chưa được Kế toán xác nhận thì «Đã giao» chưa đi: ${giu.text}`);
-  const kt = khoanThu(w, o.id)[0];
-  const xn = await w.call("POST", `/api/ledger/counterparty-receipts/${kt.id}/confirm`, { as: ACC, body: {} });
-  assert.equal(xn.status, 200, xn.text);
   const giao = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} });
-  assert.equal(giao.status, 200, giao.text);
+  assert.equal(giao.status, 200, `không còn chờ Kế toán «Bên kia đã nhận»: ${giao.text}`);
   const no = dongNo(w, o.id).filter((d: any) => d.kind_code === "HELD");
-  assert.equal(no.length, 1);
-  assert.deepEqual([no[0].debtor_party_id, no[0].amount], [`pty-${DT_HUONG}`, 600000], "tiền khách nằm trên bên đặt, không trên người lập");
+  assert.deepEqual(no.map((d: any) => [d.debtor_party_id, d.amount]), [[`pty-${DT_HUONG}`, 600000]], "tiền khách nằm trên bên đặt, không trên người lập");
 });
 
 // ---- thua khoá ---------------------------------------------------------------------------------------------------------------------------------------------

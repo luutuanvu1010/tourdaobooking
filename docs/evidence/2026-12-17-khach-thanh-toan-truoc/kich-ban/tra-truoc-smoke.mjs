@@ -110,8 +110,11 @@ try {
   const dong = JSON.stringify(kt);
   assert.match(dong, /BOOKER/, dong);
   assert.doesNotMatch(dong, /STAFF/, dong);
-  const giuHo = JSON.stringify(await env.sql(`SELECT count(*) AS n FROM bil_debt_line WHERE order_id = '${don.id}' AND kind_code = 'HELD'`));
-  assert.match(giuHo, /"n":\s*0|\b0\b/, giuHo);
+  // Đ2: dòng giữ hộ nằm trên ĐỐI TÁC của đơn (không trên nhân viên), và không có dấu chờ Kế toán.
+  const giuHo = JSON.stringify(await env.sql(`SELECT debtor_party_id FROM bil_debt_line WHERE order_id = '${don.id}' AND kind_code = 'HELD'`));
+  assert.ok(giuHo.includes(doiTacId), giuHo);
+  const cho = JSON.stringify(await env.sql(`SELECT count(*) AS n FROM bil_receipt_recon d JOIN bil_payment_receipt r ON r.id = d.receipt_id WHERE r.order_id = '${don.id}'`));
+  assert.match(cho, /\b0\b/, cho);
   const phieu = await call(CHU, "GET", `/api/orders/${don.id}/cong-no-dai-ly`);
   assert.equal(phieu.status, 200, phieu.text);
   assert.equal(phieu.json.phieu.daThu, 0, "phiếu công nợ: tiền ở tay đối tác không tính là công ty đã thu");
