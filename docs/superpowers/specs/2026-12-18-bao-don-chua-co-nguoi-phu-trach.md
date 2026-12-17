@@ -15,9 +15,9 @@ Việc này sửa ba chỗ đó để mỗi đơn đã xác nhận mà chưa có
 
 ## 2. Xong khi (ví dụ nhìn thấy được)
 
-- **Ví dụ 1 (ngoài giờ).** Đối tác ATA6 gửi đơn vé Hòn Tằm 740.000 đ lúc 18:50, không mời ai. Trong vài giây: Bán hàng, Quản lý bán hàng, Quản trị thấy chuông có số đỏ và tin ở ngăn «Của tôi»: «Có đơn mới TD-…, chưa có người phụ trách»; máy nào đã bật thông báo thì hiện câu đó trên màn hình khoá. Mở Trang chủ, thẻ «Đơn chưa có người phụ trách» đã tăng 1 ngay, không chờ tới 07:15 hôm sau.
-- **Ví dụ 2 (nhận).** Bán hàng A mở đơn, bấm «Nhận phụ trách». Đơn rời thẻ Trang chủ của mọi người; tin «chưa có người phụ trách» của người khác trở về dạng tin thường như hôm nay. A thấy «Còn lại 740.000 ₫» và các nút tiền A được dùng (kể cả «Duyệt trả sau» nếu chính sách đang bật).
-- **Ví dụ 3 (có mời).** Đối tác mời Bán hàng X lúc lập. Như hôm nay: chỉ X nhận lời mời, 15 phút ưu tiên giữ nguyên, đơn chưa vào thẻ trong thời gian đó. X từ chối hoặc hết ưu tiên thì đơn vào thẻ ngay.
+- **Ví dụ 1 (ngoài giờ).** Đối tác ATA6 gửi đơn vé Hòn Tằm 740.000 đ lúc 18:50, không mời ai. Trong vài giây: Bán hàng, Quản lý bán hàng, Quản trị thấy chuông có số đỏ và tin ở ngăn «Của tôi»: «Đơn TD-… đang Chờ Bán hàng nhận»; máy nào đã bật thông báo thì hiện câu đó trên màn hình khoá. Mở Trang chủ, thẻ «Đơn chưa có người phụ trách» đã tăng 1 ngay, không chờ tới 07:15 hôm sau.
+- **Ví dụ 2 (nhận).** Bán hàng A mở đơn, bấm «Nhận phụ trách». Đơn rời thẻ Trang chủ của mọi người; tin «Chờ Bán hàng nhận» của người khác trở về dạng tin thường như hôm nay. A thấy «Còn lại 740.000 ₫» và các nút tiền A được dùng (kể cả «Duyệt trả sau» nếu chính sách đang bật).
+- **Ví dụ 3 (có mời).** Đối tác mời Bán hàng X lúc lập. Như hôm nay: chỉ X nhận lời mời, 15 phút ưu tiên giữ nguyên, đơn chưa vào thẻ trong thời gian đó. X từ chối hoặc hết ưu tiên thì đơn vào thẻ ngay, và tin «Chờ Bán hàng nhận» hiện ở lần mở hộp thông báo kế tiếp (lúc này không có cú báo lên điện thoại mới).
 - **Ai không đổi.** Kế toán vẫn thấy «Đơn TD-… vừa được xác nhận» ở ngăn «Tất cả». Tài khoản chỉ có quyền Hướng dẫn viên vẫn thấy «chưa có Hướng dẫn viên». Đối tác không nhận tin này.
 - **Không trùng.** Mỗi người, mỗi đơn chỉ một tin cho lần xác nhận: tin mới thay tin «chưa có Hướng dẫn viên», không cộng thêm.
 
@@ -43,6 +43,7 @@ Việc này sửa ba chỗ đó để mỗi đơn đã xác nhận mà chưa có
 
 ## 6. Điều AI tự quyết (chủ bác được)
 
-- **Chữ của tin:** «Có đơn mới TD-…, chưa có người phụ trách» — dùng đúng tên khối «Người phụ trách» trên trang đơn và tên thẻ Trang chủ. Hai chữ khác đã cân: «Đơn TD-… đang Chờ Bán hàng nhận»; «Đơn mới TD-… cần Bán hàng nhận phụ trách».
+- **Chữ của tin:** «Đơn TD-… đang Chờ Bán hàng nhận» — đúng câu của tin nổi hôm nay và đúng chữ «Chờ Bán hàng nhận» trên trang đơn. Bản đầu của đặc tả này đề nghị «…, chưa có người phụ trách»; người kiểm độc lập (18/12) chỉ ra chữ đó đang dùng cho ô Hướng dẫn viên ở bộ lọc danh sách đơn, nên đổi để không thêm một tên hai nghĩa.
+- **Đã qua một vòng kiểm độc lập chỉ đọc (18/12):** tám dữ kiện về hiện trạng đúng với mã; ba chỗ chưa rõ đã sửa trong ADR-0276 (điều kiện lời mời của tin khớp với thẻ; chữ của tin; tin không kèm tên người làm).
 - **Áp cho mọi đơn đã xác nhận chưa có người phụ trách**, không riêng đơn đối tác Thanh toán ngay: một luật, cùng điều kiện với thẻ Trang chủ, không thêm nhánh riêng.
 - **Người nhận** = đúng nhóm bấm được «Nhận phụ trách» (Bán hàng, Quản lý bán hàng vì luôn kèm quyền Bán hàng, Quản trị, Quản trị hệ thống). Kế toán không nhận vì lời chủ không nêu.
