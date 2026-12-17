@@ -2,7 +2,44 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.104 ĐÃ LÊN PRODUCTION (ADR-0270: tài khoản gốc không ai gỡ được quyền, lệnh và khối cấp / gỡ quyền Quản trị hệ thống, nút «Chuyển tài khoản gốc»; cùng lần này lên luôn 3.102 — ADR-0267 bản một, nút «Xoá» cho chuyến xe, điểm đến, khu vực, nhóm và đặc điểm dịch vụ — và 3.103 — rà soát luồng đối tác; hai migration 0237, 0238)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.107 ĐÃ LÊN PRODUCTION, kèm 3.106 (3.107: ADR-0273 lệnh «Duyệt trả sau» cho từng đơn trong hai mức trần do Toàn quyền đặt, và ADR-0272 Đ2 — ở đơn nhân viên lập, tiền bên đặt đang cầm không mở vé; 3.106: ADR-0274 ô «Khách thanh toán trước» cho văn phòng ở màn Tạo đơn; một migration 0239)
+
+Chủ tự chạy `day-len` (chọn `c`, chờ GitHub xanh) rồi `npm run trien-khai` chiều 17/12. Quyết định: ADR-0273 (Đ1, Đ2) và ADR-0272 (Đ2), chủ gõ 17/12 «Duyệt ADR-0273 (Đ1, Đ2). Duyệt ADR-0272 (Đ2).»; đặc tả `docs/superpowers/specs/2026-12-17-duyet-tra-sau-tung-don.md`; sổ điều phối `docs/superpowers/plans/2026-12-17-duyet-tra-sau-thi-cong-nhat-ky.md`. Khối dưới chép nguyên khối «DÁN VÀO» từ ô Terminal của chủ. Bản 3.106 (ADR-0274) do phiên khác nhập bản chính lúc 15:12 cùng ngày và chưa triển khai riêng; lần triển khai này đưa cả hai bản lên. Mục này không ghi thay phiên đó phần «còn treo» của 3.106.
+
+- Ngày giờ: 2026-12-17 16:12 (giờ Việt Nam)
+- Commit: f364296d2 Sau khi gộp bản chính: xếp nhóm hai chỗ đọc hồ sơ ở lệnh «Duyệt trả sau»; ghim chỗ ADR-0274 gặp ADR-0272
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-17T09:07:41Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/luutuanvu1010/tourdaobooking/actions/runs/50014875999
+- Đổi quy trình kiểm — lý do của chủ: Thêm năm cột tiền của hai bảng mới (ADR-0273) vào danh sách cột tiền, không bỏ cột nào (tệp điều khiển việc kiểm đổi: scripts/cot-tien.mjs)
+- Migration đã áp: 0239_duyet_tra_sau_tung_don.sql
+- Điểm khôi phục Time Travel trước khi áp: 000045fb-00000002-00005144-5521eda743ac9f300c4667aad6954c6e
+- Worker Version ID: 092b1513-eb5f-4ee3-bde2-41158b1db077
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.107
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 13 phút 03 giây (chuẩn bị ở máy 0 phút 04 giây; chờ GitHub kiểm 12 phút 55 giây; so sánh và tóm tắt 0 phút 04 giây); trien-khai 1 phút 21 giây (cổng chỉ-đọc 0 phút 15 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 05 giây; deploy 0 phút 33 giây; kiểm sau deploy 0 phút 26 giây); TỔNG 14 phút 24 giây
+
+**Còn treo sau lần này (ADR-0273, ADR-0272 Đ2):** (1) CHƯA ai duyệt trả sau được cho tới khi Quản trị hệ thống đặt công tắc, hai mức trần và số giờ trả ở màn «Cấp độ đại lý», khối «Duyệt trả sau cho từng đơn» (chưa đặt ⇒ mọi lệnh duyệt bị từ chối — đúng thiết kế). (2) Chủ chưa bấm thử «Duyệt trả sau» trên bản chạy thật. (3) Lệnh nhập đầu dừng «không tiến thẳng được» vì ADR-0274 vào bản chính trước; sau khi gộp, `npm test` trọn bộ ở máy đỏ một bài canh (xếp nhóm đọc hồ sơ), đã sửa và chỉ chạy lại bài đó cùng bài liên quan, thêm năm kịch bản e2e liên quan; GitHub kiểm đủ bộ xanh trước khi nhập. Lần gộp chưa có người kiểm độc lập riêng (hai tính năng đã có người kiểm riêng từng bên). (4) Cổng phiên bản sau deploy đỏ lần đầu rồi đạt sau 20 giây; ngay sau đó đọc `/api/auth/config` không kèm tham số vẫn thấy 3.105, thêm `?t=…` thì thấy 3.107 (có vẻ là bản lưu đệm; chưa đo nó giữ bao lâu). (5) Nợ ghi ở `docs/BACKLOG.md` mục 88 và mục «Chưa làm / nợ» của sổ điều phối.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.105 ĐÃ LÊN PRODUCTION (ADR-0271: Đối tác thấy cả đơn đứng tên mình do người khác lập, chỉ xem; nút «Thanh toán đơn này cho công ty Tour Đảo» ở danh sách và trang đơn theo cờ máy chủ) — không migration (2026-12-16 07:46 giờ VN)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` sáng 16/12. Mục này GHI BÙ ngày 17/12: khi ấy khối «DÁN VÀO» không được chép vào sổ, nên số liệu lấy lại từ bản ghi của lệnh nhập (`<git-common-dir>/tourdao-kiem/ab7a2058d….json`), `wrangler deployments list` và dòng thời gian còn trên ô Terminal của chủ. Chỗ không lấy lại được ghi rõ.
+
+- Ngày giờ: 2026-12-16 07:46 (giờ Việt Nam; `wrangler deployments list` ghi 2026-12-16T00:46:17Z)
+- Commit: ab7a2058d ADR-0271: sửa theo kiểm độc lập — không dò được nhân viên lập đơn, nút chỉ có khi đơn có phiếu
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-16T00:20:55Z
+- Lượt kiểm: https://github.com/luutuanvu1010/tourdaobooking/actions/runs/49679139583
+- Migration đã áp: không có
+- Worker Version ID: 24290767-9984-4496-bbba-afb3d50828c7
+- Kiểm dữ liệu (audit-invariants --db remote): không lấy lại được dòng kết quả của lần đó (lần 17/12 trên cùng dữ liệu: ĐẠT)
+- Phiên bản: 3.105
+- Cổng phiên bản trước và sau deploy: không lấy lại được dòng chữ; bản chạy thật báo 3.105 khi đọc `/api/auth/config` ngày 16 và 17/12
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 21 phút 29 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 21 phút 23 giây; so sánh và tóm tắt 0 phút 04 giây); trien-khai 0 phút 43 giây (cổng chỉ-đọc 0 phút 11 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 00 giây; deploy 0 phút 26 giây; kiểm sau deploy 0 phút 04 giây); TỔNG 22 phút 12 giây
+
+**Còn treo (ADR-0271):** chủ chưa bấm thử nút «Thanh toán đơn này cho công ty Tour Đảo» ở tài khoản Đối tác trên bản chạy thật.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.104 ĐÃ LÊN PRODUCTION (ADR-0270: tài khoản gốc không ai gỡ được quyền, lệnh và khối cấp / gỡ quyền Quản trị hệ thống, nút «Chuyển tài khoản gốc»; cùng lần này lên luôn 3.102 — ADR-0267 bản một, nút «Xoá» cho chuyến xe, điểm đến, khu vực, nhóm và đặc điểm dịch vụ — và 3.103 — rà soát luồng đối tác; hai migration 0237, 0238)
 
 Chủ tự chạy `day-len` (chọn `c`, chờ GitHub xanh) rồi `npm run trien-khai` ngày 14/12. Đặc tả: `docs/superpowers/specs/2026-12-14-cap-quyen-quan-tri-he-thong-va-tai-khoan-goc.md`; quyết định: ADR-0270 (chủ gõ «Duyệt ADR-0270» sau khi triển khai). Khối dưới chép nguyên khối «DÁN VÀO» từ ô Terminal của chủ. Các bản 3.100, 3.101 và 3.103 do phiên khác nhập; mục này không ghi thay các phiên đó.
 
