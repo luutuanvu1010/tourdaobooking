@@ -1,0 +1,99 @@
+// Luật thuần của lệnh «Duyệt trả sau» cho từng đơn (ADR-0273). Không I/O; dùng chung máy chủ và giao diện. Tiền `INTEGER` VNĐ.
+// Lệnh chuyển MỘT đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, thành đơn Trả sau trong hai mức trần do Toàn quyền đặt (bảng chính sách có ngày hiệu lực). Lệnh KHÔNG xét hạn
+// mức còn lại của bên đặt (ADR-0273 Đ1 mục 6): hai mức trần độc lập với hạn mức.
+import { CAU_CHO_HAU_KIEM, CAU_CO_DON_QUA_HAN, dongTien, kiemSoGio } from "./tra-sau.ts";
+
+/** Trần kỹ thuật của mỗi mức trần (cùng số với `bil_credit_setting`, migration 0143): 10 tỷ đồng. */
+export const TRAN_KY_THUAT = 10_000_000_000;
+
+/** Dòng chính sách đang áp dụng (ADR-0273 Đ2 mục 1). `hieuLucTu`: mốc ISO UTC. */
+export interface ChinhSachDuyet { readonly bat: boolean; readonly tranDon: number; readonly tranDoiTac: number; readonly gioTra: number; readonly gioAnHan: number; readonly hieuLucTu: string }
+
+/** Mã từ chối của cổng duyệt (billing). Mã về trạng thái đơn (nháp, huỷ, đã là Trả sau, thiếu vé…) do route của `orders` trả — xem `MA_DON_KHONG_DUYET`. */
+export type MaKhongDuyet = "duyet_tra_sau_tat" | "ben_dat_khong_phai_doi_tac" | "cho_hau_kiem" | "co_don_qua_han" | "don_da_thu_du" | "vuot_tran_don" | "vuot_tran_doi_tac";
+
+export const CAU_DUYET_TAT = "Chưa bật duyệt trả sau cho từng đơn. Nhờ Quản trị hệ thống đặt mức trần ở màn Cấp độ đại lý.";
+export const CAU_BEN_DAT_KHONG_PHAI_DOI_TAC = "Chỉ duyệt trả sau được cho đơn có bên đặt là đối tác. Khách lẻ không dùng được trả sau theo duyệt.";
+export const CAU_DON_DA_THU_DU = "Đơn này đã thu đủ tiền nên không cần duyệt trả sau.";
+const cauVuotTranDon = (so: number, tran: number, tang: boolean): string =>
+  tang ? `Sau khi tăng, công nợ của đơn là ${dongTien(so)}, vượt mức trần duyệt trả sau cho mỗi đơn là ${dongTien(tran)}.` : `Công nợ của đơn ${dongTien(so)} vượt mức trần duyệt trả sau cho mỗi đơn là ${dongTien(tran)}.`;
+const cauVuotTranDoiTac = (tong: number, tran: number, dangNo: number, tang: boolean): string =>
+  `${tang ? "Sau khi tăng" : "Duyệt đơn này"} thì bên đặt nợ theo duyệt ${dongTien(tong)}, vượt mức trần cho mỗi đối tác là ${dongTien(tran)} (đang nợ theo duyệt ${dongTien(dangNo)}).`;
+
+export type KetQuaDuyet =
+  | { ok: true; no: number; tranDon: number; tranDoiTac: number; gioTra: number; gioAnHan: number }
+  | { ok: false; ma: MaKhongDuyet; cau: string };
+
+/**
+ * Cổng duyệt (ADR-0273 Đ1 mục 2c, 2d, 2e, 2g; Đ2 mục 2–4) — billing gọi SAU khi đọc số. Thứ tự từ chối: công tắc → loại bên đặt → chờ hậu kiểm → có đơn quá hạn → đã thu đủ →
+ * trần mỗi đơn → trần mỗi đối tác. `laDoiTacKhongLe`: bên đặt đang mở ít nhất một loại đối tác thoả điều kiện cấp hạn mức mà KHÔNG phải «Khách lẻ». `noCuaDon`: «Công nợ còn lại»
+ * của đơn đang duyệt. `noTheoDuyet`: tổng «Công nợ còn lại» của các đơn theo duyệt KHÁC của bên đặt. `hanMuc`: số giờ của hạn mức đang hiệu lực (null = không có) — có thì hạn trả
+ * theo hạn mức, không thì theo chính sách.
+ */
+export function quyetDuyetTraSau(i: {
+  chinhSach: ChinhSachDuyet | null; laDoiTacKhongLe: boolean; choHauKiem: boolean; coDonQuaHan: boolean; noCuaDon: number; noTheoDuyet: number; hanMuc: { gioTra: number; gioAnHan: number } | null;
+}): KetQuaDuyet {
+  if (!i.chinhSach || !i.chinhSach.bat) return { ok: false, ma: "duyet_tra_sau_tat", cau: CAU_DUYET_TAT };
+  if (i.laDoiTacKhongLe !== true) return { ok: false, ma: "ben_dat_khong_phai_doi_tac", cau: CAU_BEN_DAT_KHONG_PHAI_DOI_TAC };
+  // `!== false`: lời gọi không kiểu thiếu cờ ⇒ coi như đang chờ — phía an toàn về tiền (khuôn `quyetTraSau`).
+  if (i.choHauKiem !== false) return { ok: false, ma: "cho_hau_kiem", cau: CAU_CHO_HAU_KIEM };
+  if (i.coDonQuaHan) return { ok: false, ma: "co_don_qua_han", cau: CAU_CO_DON_QUA_HAN };
+  if (!(i.noCuaDon > 0)) return { ok: false, ma: "don_da_thu_du", cau: CAU_DON_DA_THU_DU };
+  const { tranDon, tranDoiTac } = i.chinhSach;
+  if (i.noCuaDon > tranDon) return { ok: false, ma: "vuot_tran_don", cau: cauVuotTranDon(i.noCuaDon, tranDon, false) };
+  const tong = i.noTheoDuyet + i.noCuaDon;
+  if (tong > tranDoiTac) return { ok: false, ma: "vuot_tran_doi_tac", cau: cauVuotTranDoiTac(tong, tranDoiTac, i.noTheoDuyet, false) };
+  const gio = i.hanMuc ?? i.chinhSach;
+  return { ok: true, no: i.noCuaDon, tranDon, tranDoiTac, gioTra: gio.gioTra, gioAnHan: gio.gioAnHan };
+}
+
+/**
+ * Sửa tăng tiền ở đơn theo duyệt (ADR-0273 Đ1 mục 7): phần tăng phải còn trong hai mức trần HIỆN HÀNH; công tắc tắt thì không tăng được; không xét hạn mức. `noCuaDon`: nợ hiện tại
+ * của chính đơn; `noTheoDuyet`: tổng nợ theo duyệt của bên đặt GỒM cả đơn này. Kế hoạch 17/12 (AI tự áp, chỉ siết): bên đặt chờ hậu kiểm hoặc có đơn quá hạn thì cũng không tăng,
+ * như hai loại Trả sau đang có.
+ */
+export function quyetTangTheoDuyet(i: { chinhSach: ChinhSachDuyet | null; choHauKiem: boolean; coDonQuaHan: boolean; noCuaDon: number; noTheoDuyet: number; phanTang: number }):
+  { ok: true } | { ok: false; ma: MaKhongDuyet; cau: string } {
+  if (!i.chinhSach || !i.chinhSach.bat) return { ok: false, ma: "duyet_tra_sau_tat", cau: "Duyệt trả sau cho từng đơn đang tắt nên chưa tăng được tiền của đơn trả sau theo duyệt." };
+  if (i.choHauKiem !== false) return { ok: false, ma: "cho_hau_kiem", cau: CAU_CHO_HAU_KIEM };
+  if (i.coDonQuaHan) return { ok: false, ma: "co_don_qua_han", cau: CAU_CO_DON_QUA_HAN };
+  const { tranDon, tranDoiTac } = i.chinhSach;
+  const don = Math.max(0, i.noCuaDon) + i.phanTang;
+  if (don > tranDon) return { ok: false, ma: "vuot_tran_don", cau: cauVuotTranDon(don, tranDon, true) };
+  const tong = Math.max(0, i.noTheoDuyet) + i.phanTang;
+  if (tong > tranDoiTac) return { ok: false, ma: "vuot_tran_doi_tac", cau: cauVuotTranDoiTac(tong, tranDoiTac, Math.max(0, i.noTheoDuyet), true) };
+  return { ok: true };
+}
+
+const laTien = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x > 0 && x <= TRAN_KY_THUAT;
+/** Thân của lệnh đặt chính sách (ADR-0273 Đ2 mục 6) — cùng ràng buộc với lớp cơ sở dữ liệu (migration 0239). */
+export function kiemChinhSachDuyet(b: unknown): { ok: true; v: { bat: boolean; tranDon: number; tranDoiTac: number; gioTra: number; gioAnHan: number } } | { ok: false; cau: string } {
+  const o = (b !== null && typeof b === "object" ? b : {}) as Record<string, unknown>;
+  if (typeof o.bat !== "boolean") return { ok: false, cau: "Chọn bật hoặc tắt duyệt trả sau cho từng đơn." };
+  if (!laTien(o.tranDon) || !laTien(o.tranDoiTac)) return { ok: false, cau: `Hai mức trần phải là số tiền nguyên lớn hơn 0, không quá ${dongTien(TRAN_KY_THUAT)}.` };
+  if (o.tranDon > o.tranDoiTac) return { ok: false, cau: "Mức trần mỗi đơn không được lớn hơn mức trần mỗi đối tác." };
+  if (!kiemSoGio(o.gioTra, 1)) return { ok: false, cau: "Thời hạn trả phải từ 1 đến 8760 giờ." };
+  if (!kiemSoGio(o.gioAnHan, 0)) return { ok: false, cau: "Ân hạn phải từ 0 đến 8760 giờ." };
+  return { ok: true, v: { bat: o.bat, tranDon: o.tranDon, tranDoiTac: o.tranDoiTac, gioTra: o.gioTra as number, gioAnHan: o.gioAnHan as number } };
+}
+
+/** Lý do của người duyệt (ADR-0273 Đ1 mục 3): bắt buộc, tối đa 500 chữ. */
+export function kiemLyDoDuyet(lyDo: unknown): { ok: true; lyDo: string } | { ok: false; cau: string } {
+  if (typeof lyDo !== "string" || lyDo.trim().length === 0 || lyDo.trim().length > 500) return { ok: false, cau: "Ghi lý do (tối đa 500 chữ) trước khi duyệt trả sau." };
+  return { ok: true, lyDo: lyDo.trim() };
+}
+
+/** Mã và câu về TRẠNG THÁI ĐƠN — route của `orders` trả (ADR-0273 Đ1 mục 2a, 2b, 2c, 2f; bài kiểm 7, 8): mỗi ca một mã riêng. */
+export const MA_DON_KHONG_DUYET = {
+  don_con_nhap: "Đơn còn nháp nên chưa duyệt trả sau được. Xác nhận đơn trước.",
+  don_da_huy: "Đơn đã huỷ nên không duyệt trả sau được.",
+  don_da_giao: "Đơn đã ở bước «Khách đã trả đủ» nên không duyệt trả sau được.",
+  don_da_tra_sau: "Đơn này đã là đơn trả sau.",
+  don_tra_luc_checkin: "Đơn «Trả lúc check-in» không duyệt trả sau được.",
+  don_khong_phai_don_doi_tac: CAU_BEN_DAT_KHONG_PHAI_DOI_TAC,
+  don_thieu_ve: "Đơn còn thiếu vé nên chưa duyệt trả sau được. Chờ vé vào kho và máy giữ đủ vé cho đơn.",
+} as const;
+export type MaDonKhongDuyet = keyof typeof MA_DON_KHONG_DUYET;
+
+/** Trả lời của hàm tiêm «đơn đã giữ đủ vé chưa» (ADR-0273 Đ1 mục 11 (ii)): BA trạng thái — không đọc được thì lệnh duyệt trả 503, không coi là đủ. */
+export type DonDuVe = "du" | "thieu" | "khong_doc_duoc";

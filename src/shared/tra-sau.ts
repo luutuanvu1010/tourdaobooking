@@ -141,7 +141,7 @@ export type KetQuaKiemTraSau =
   | { ok: true; coSo: CoSoTraSau; gioTra: number; gioAnHan: number; hanMuc: HanMucHieuLuc | null; version: number }
   | { ok: false; ma: MaKhongTraSau; cau: string };
 
-const CAU_CO_DON_QUA_HAN = "Bên đặt còn đơn trả sau quá hạn chưa thanh toán. Cần thanh toán đủ các đơn đó trước khi đặt thêm đơn trả sau.";
+export const CAU_CO_DON_QUA_HAN = "Bên đặt còn đơn trả sau quá hạn chưa thanh toán. Cần thanh toán đủ các đơn đó trước khi đặt thêm đơn trả sau.";
 /** Lý do một đơn không được xác nhận theo Trả sau (ADR-0168 Đ2 mục 3); `null` = được. */
 /** `loai: "doi_ben"` (ADR-0188): đổi bên đặt / gộp hồ sơ với `soTienDon: 0` — nơi gọi dùng câu riêng của mình, chỉ đọc `ma`. */
 /** `loai: "sua_tang"` (kế hoạch 2026-11-05 Task 3): `soTienDon` là PHẦN TĂNG của một lần sửa số khách đơn đã xác nhận, `noHienTai` gồm cả nợ của chính đơn đó — câu nói «số tiền tăng thêm». */
