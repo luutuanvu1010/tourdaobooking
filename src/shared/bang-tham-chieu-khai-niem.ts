@@ -1085,6 +1085,15 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     chuChon: "2026-11-06 (ADR-0178, chủ duyệt; dùng cho vé mở ngay theo ADR-0230, chủ chọn 2026-11-22)",
   }),
   KN({
+    ten: "Trả sau theo duyệt",
+    giaiNghia: "Đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, được người của Tour Đảo bấm «Duyệt trả sau» nên thành đơn trả sau: vé mở ngay, công nợ của đơn tính cho bên đặt, hạn trả tính từ lúc duyệt. Chỉ duyệt được khi công nợ của đơn không vượt «trần mỗi đơn» và tổng công nợ theo duyệt của bên đặt không vượt «trần mỗi đối tác»; hai mức trần, thời hạn trả, ân hạn và công tắc bật tắt do Quản trị hệ thống đặt. Người duyệt chính là người lập đơn thì trang đơn ghi «tự duyệt». Đơn đã duyệt không quay lại Thanh toán ngay.",
+    khacVoi: "Khác «Trả sau» theo hạn mức: đối tác chưa có hạn mức, hoặc đã dùng hết, vẫn được duyệt, vì lệnh duyệt chỉ xét hai mức trần; số nợ theo duyệt vẫn trừ vào hạn mức nếu đối tác có hạn mức. Khác «Trả sau theo dịch vụ»: theo từng đơn do người bấm, không theo dấu của dịch vụ. Khách lẻ không được duyệt trả sau.",
+    chuDaLoai: [],
+    maNoiBo: ["ord_credit_approval", "bil_credit_approval_policy", "credit.order.approve", "credit.approval_policy.write", "CoSoTraSau = APPROVAL"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-17 (ADR-0273, chủ duyệt; nhãn theo phương án (a) của đặc tả 2026-12-17-duyet-tra-sau-tung-don, chủ không nêu tên khác khi duyệt)",
+  }),
+  KN({
     ten: "Khách đặt cọc cho đối tác",
     giaiNghia: "Số tiền khách đã đưa cọc cho Đối tác, khai trên đơn do tài khoản Đối tác lập. Từ ADR-0225 Đ1 (đề xuất 21/11/2026) màn Tạo đơn của Đối tác KHÔNG còn ô này; chỉ nháp cũ đã khai còn số, hiện ở trang đơn nháp dòng «Khách đặt cọc cho đối tác (chờ xác nhận)». Khi đơn được xác nhận, số này thành khoản thu tiền mặt do chính Đối tác thu; Đối tác giữ tiền và nộp về Công ty sau. Trước ADR-0225, ô có cả khi đơn chọn «Thanh toán ngay» lẫn «Trả sau», kèm câu «Tiền cọc ở tay bạn, không làm giảm số nợ với Công ty.» khi chọn «Trả sau».",
     khacVoi: "Tên cũ trên giao diện là «Khách đặt cọc trước» (ADR-0159); chữ cũ vẫn là dấu nhận ra khoản cọc lưu trong dữ liệu, người dùng không thấy nữa. Không phải dòng «Khách đã trả trước» của biên nhận. Đơn trả sau đã xác nhận còn tiền cọc ở tay Đối tác thì Đối tác không tự huỷ được, câu báo: «Đơn trả sau còn tiền cọc của khách ở tay bạn nên bạn chưa tự huỷ được. Hãy nhờ Quản trị huỷ.»; Quản trị, Quản trị hệ thống hoặc Hướng dẫn viên đang phụ trách đơn huỷ được.",

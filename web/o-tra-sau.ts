@@ -333,3 +333,97 @@ export async function khoiKenhThuDoiTac(staff: Staff): Promise<HTMLElement | nul
   ve(s);
   return the;
 }
+
+// ---- Chính sách «Duyệt trả sau» cho từng đơn (ADR-0273 Đ2): GET / POST /api/tra-sau/chinh-sach-duyet ------------------------------------------------------------------------------
+// Khối hiện theo ô `credit.approval_policy.view` (cùng bảng quyền với máy chủ); người có cờ `coQuyenDat` (chỉ Toàn quyền) bấm vào dòng trạng thái để mở bảng đặt. Mỗi lần lưu là một
+// dòng chính sách mới có hiệu lực ngay; đơn đã duyệt giữ hạn trả đã chụp.
+
+type ChinhSachDuyet = NonNullable<Api.ChinhSachDuyetTraSauResponse["chinhSach"]>;
+const cauTrangThaiDuyet = (cs: ChinhSachDuyet | null): string => (cs === null ? "Chưa đặt: chưa ai duyệt trả sau được." : cs.bat ? "Đang bật" : "Đang tắt: chưa ai duyệt trả sau được.");
+
+/** Khối «Duyệt trả sau cho từng đơn» ở cuối màn «Cấp độ đại lý». `null` khi người xem không có ô xem hoặc không tải được. `veLai()` = vẽ lại các khối cài đặt. */
+export async function khoiChinhSachDuyet(staff: Staff, veLai: () => Promise<void>): Promise<HTMLElement | null> {
+  if (!can(staff, "credit.approval_policy.view")) return null;
+  let r: Api.ChinhSachDuyetTraSauResponse;
+  try {
+    r = await api<Api.ChinhSachDuyetTraSauResponse>("/api/tra-sau/chinh-sach-duyet");
+  } catch {
+    return null;
+  }
+  const cs = r.chinhSach;
+  const chu = cauTrangThaiDuyet(cs);
+  const noi = r.coQuyenDat ? h("button", { type: "button", class: "nut", "data-cap": "loi", "aria-label": `Duyệt trả sau cho từng đơn — ${chu} Bấm để đặt.` }, chu) : h("span", null, chu);
+  if (noi instanceof HTMLButtonElement) noi.addEventListener("click", () => moBangChinhSachDuyet(cs, noi, veLai));
+  return khoi(
+    {
+      tieuDe: "Duyệt trả sau cho từng đơn", idTieuDe: "cs-duyet-tieu-de", thuoc: { id: "cs-duyet" },
+      moTa: "Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống, và Bán hàng với đơn mình lập hoặc phụ trách, duyệt được một đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, thành đơn trả sau trong hai mức trần dưới đây. Chưa đặt hoặc đang tắt thì không ai duyệt được.",
+    },
+    cap("Trạng thái", noi, { thuoc: { id: "cs-duyet-trang-thai" } }),
+    ...(cs
+      ? [
+          cap("Trần mỗi đơn", dongTien(cs.tranDon), { kieu: "so" }),
+          cap("Trần mỗi đối tác", dongTien(cs.tranDoiTac), { kieu: "so" }),
+          cap("Thời hạn trả", `${cs.gioTra} giờ`),
+          cap("Ân hạn", `${cs.gioAnHan} giờ`),
+          cap("Áp dụng từ", dateTime(cs.hieuLucTu)),
+        ]
+      : []),
+  );
+}
+
+/** Bảng đặt chính sách duyệt (chỉ Toàn quyền). Đối tác đã có hạn mức thì hạn trả của đơn được duyệt theo số giờ của hạn mức, không theo hai số giờ ở đây. */
+function moBangChinhSachDuyet(cs: ChinhSachDuyet | null, opener: HTMLElement, veLai: () => Promise<void>): void {
+  const loi = h("div", { class: "vc-field-error", role: "alert", hidden: true });
+  const oBat = h("input", { type: "checkbox", class: "o-tick", id: "csd-bat", checked: cs?.bat ?? true }) as HTMLInputElement;
+  const oDon = h("input", { id: "csd-tran-don", class: "vc-input", type: "text", inputMode: "numeric", autocomplete: "off", maxLength: 14, value: cs ? String(cs.tranDon) : "" });
+  const oBen = h("input", { id: "csd-tran-doi-tac", class: "vc-input", type: "text", inputMode: "numeric", autocomplete: "off", maxLength: 14, value: cs ? String(cs.tranDoiTac) : "" });
+  const oGio = h("input", { id: "csd-gio-tra", class: "vc-input", type: "text", inputMode: "numeric", autocomplete: "off", maxLength: 4, value: cs ? String(cs.gioTra) : "" });
+  const oAn = h("input", { id: "csd-gio-an-han", class: "vc-input", type: "text", inputMode: "numeric", autocomplete: "off", maxLength: 4, value: cs ? String(cs.gioAnHan) : "0" });
+  const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-co": "lon", "data-action": "luu-chinh-sach-duyet" }, "Lưu");
+  const bang = moBangTruot({
+    title: "Duyệt trả sau cho từng đơn",
+    body: [
+      h(
+        "div",
+        { class: "vc-gt" },
+        h("div", { class: "vc-field" }, h("label", { for: "csd-bat" }, oBat, " Bật duyệt trả sau cho từng đơn")),
+        h("div", { class: "vc-field" }, h("label", { for: "csd-tran-don" }, "Trần mỗi đơn (đồng)"), oDon),
+        h("div", { class: "vc-field" }, h("label", { for: "csd-tran-doi-tac" }, "Trần mỗi đối tác (đồng)"), oBen),
+        h("div", { class: "vc-field" }, h("label", { for: "csd-gio-tra" }, "Thời hạn trả (giờ)"), oGio),
+        h("div", { class: "vc-field" }, h("label", { for: "csd-gio-an-han" }, "Ân hạn (giờ)"), oAn),
+        h("div", { class: "vc-hint" }, "Trần mỗi đối tác là tổng công nợ theo duyệt của một đối tác, tính cả đơn đang duyệt. Đối tác đã có hạn mức thì hạn trả theo số giờ của hạn mức. Số mới áp dụng ngay cho lần duyệt sau; đơn đã duyệt giữ hạn trả cũ."),
+        loi,
+      ),
+    ],
+    foot: [luu],
+    opener,
+  });
+  if (!bang) return;
+  luu.addEventListener("click", async () => {
+    loi.hidden = true;
+    const don = docHanMuc(oDon.value);
+    const ben = docHanMuc(oBen.value);
+    const gt = docGio(oGio.value, 1, "Thời hạn trả");
+    const ah = docGio(oAn.value, 0, "Ân hạn");
+    if (!don.ok) return baoLoi(loi, don.message.replace("Hạn mức", "Trần mỗi đơn"));
+    if (!ben.ok) return baoLoi(loi, ben.message.replace("Hạn mức", "Trần mỗi đối tác"));
+    if (don.dong > ben.dong) return baoLoi(loi, "Mức trần mỗi đơn không được lớn hơn mức trần mỗi đối tác.");
+    if (!gt.ok) return baoLoi(loi, gt.message);
+    if (!ah.ok) return baoLoi(loi, ah.message);
+    bang.setBusy(true);
+    luu.disabled = true;
+    try {
+      await api("/api/tra-sau/chinh-sach-duyet", { method: "POST", body: { bat: oBat.checked, tranDon: don.dong, tranDoiTac: ben.dong, gioTra: gt.gio, gioAnHan: ah.gio } });
+    } catch (err) {
+      bang.setBusy(false);
+      luu.disabled = false;
+      return baoLoi(loi, lyDoLoi(err));
+    }
+    bang.setBusy(false);
+    bang.close(false);
+    hienBaoNgan(oBat.checked ? "Đã lưu cài đặt duyệt trả sau." : "Đã tắt duyệt trả sau cho từng đơn.");
+    await veLai();
+  });
+  oDon.focus();
+}

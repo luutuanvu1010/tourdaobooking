@@ -7,6 +7,7 @@ import { NHAN_DAT_COC_CHO } from "../src/shared/dat-coc-truoc";
 import { nhanHinhThucDon } from "../src/shared/han-muc-tra-sau-hien-thi";
 import { NHAN_TRA_LUC_CHECKIN } from "../src/shared/tra-luc-checkin";
 import { dongTraSauDon } from "./an-han-tra-sau";
+import { dongTheoDuyet, nutDuyetTraSau } from "./duyet-tra-sau";
 import { renderBanner } from "./banner";
 import { openBookerSheet } from "./booker-sheet";
 import { openConfirmationDialog } from "./confirmation-dialog";
@@ -446,6 +447,8 @@ let laBanHang = false;
 let coVeDaMo = false;
 /** Khối Trả sau của đơn Trả sau đã xác nhận (ADR-0172 Đ3, ADR-0173 Đ1 mục 3); null = không phải đơn đó. */
 let traSauDon: Api.OrderDetailResponse["traSau"] = null;
+/** ADR-0273 Đ1 mục 12: máy chủ cho người xem bấm «Duyệt trả sau» ở đơn này (cờ `duyetTraSau`). */
+let duocDuyetTraSau = false;
 /** ADR-0246 Đ1, Đ2: máy chủ báo người xem làm thay bên đặt được ⇒ hiện nút mở phiếu công nợ (máy chủ vẫn kiểm lại ở route phiếu). */
 /** ADR-0271 Đ2: máy chủ nói người xem mở được phiếu công nợ của đơn (`OrderDetailResponse.xemPhieu`) — trang không tự tính lại. */
 let coPhieuDon = false;
@@ -697,8 +700,9 @@ function tienCard(order: Order): HTMLElement {
     rows.push(t.du > 0 ? kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`, "strong") : kvSo("Còn lại", vnd(t.conLai), "strong"));
     sauConLai = rows.length;
   } else if (!anTienNhapNguoiKhac({ status: order.status, laNguoiLap: order.staffId === staff!.id, giuDoiTac: holdsPartner(staff!) }) && !(daXoaDon && order.status === "draft")) rows.push(kvSo("Đã thu / còn lại", "Chưa tải được")); // Task 18 (1b); ADR-0238: nháp người khác ở Thùng rác (C6) — route tiền giữ 404, nháp không có tiền
-  if (order.paymentTerm === "CREDIT") rows.push(kvSo("Hình thức thanh toán", nhanHinhThucDon(order.paymentTerm, order.hanTra)), ...dongTraSauDon(order, traSauDon ?? null, () => load(true)));
+  if (order.paymentTerm === "CREDIT") rows.push(kvSo("Hình thức thanh toán", nhanHinhThucDon(order.paymentTerm, order.hanTra)), ...dongTraSauDon(order, traSauDon ?? null, () => load(true)), ...dongTheoDuyet(traSauDon?.theoDuyet));
   else if (order.traLucCheckin) rows.push(kvSo("Hình thức thanh toán", NHAN_TRA_LUC_CHECKIN)); // ADR-0230 Đ2: khối ghi thu chỉ tiền mặt, không QR (cờ `chiTienMat` của sổ tiền)
+  else if (duocDuyetTraSau) rows.push(nutDuyetTraSau(order.id, () => load(true))); // ADR-0273: đơn Thanh toán ngay đã xác nhận, người xem duyệt được (cờ máy chủ)
   if (!anChiTiet("paymentNote")) rows.push(kvSo("Ghi chú thanh toán", order.paymentNote));
   // ADR-0063 D1 + ADR-0109 QĐ3: bớt khách tới mức giảm giá lớn hơn tạm tính KHÔNG bị chặn — câu cảnh báo hiện thường trực trên khối tiền (phải thu đã kẹp 0).
   // ADR-0114 D1: thêm câu nhắc khuyến mại MÀU ĐỎ (máy chủ gửi `canhBaoKhuyenMai`) cạnh câu vàng cũ — hai câu có thể cùng hiện. Hiện đúng chỗ trang đã hiện giảm giá (khối này), không thêm cổng quyền.
@@ -2062,7 +2066,7 @@ async function load(quiet = false): Promise<void> {
   const seq = ++loadSeq;
   try {
     // Người phụ trách tải song song với đơn; lời gọi của nó không bao giờ ném lỗi (xem loadHandler) nên đơn luôn hiển thị được.
-    const [{ order, history, canModify, mocToiThieuPhut, suaSoKhach: soKhach, canhBaoKhuyenMai: nhacKhuyenMai, canhBaoGiamGia: canhBaoHoaHong, lichSuSoKhach: lichSu, xacNhan: xn, laBanHangPhuTrach, banHangMoi, coVeDaMo: veDaMo, traSau: ts, thanhVien: tvDon, daXoa, xemPhieu }, handlerDon, banHangDon, tienDon, xe, nhapKtDon, khach] = await Promise.all([layDon!(), layNguoiPhuTrach(id!), loadBanHang(id!), layTien(id!), layXe(id!), layNhapKt(id!), layKhach(id!)]);
+    const [{ order, history, canModify, mocToiThieuPhut, suaSoKhach: soKhach, canhBaoKhuyenMai: nhacKhuyenMai, canhBaoGiamGia: canhBaoHoaHong, lichSuSoKhach: lichSu, xacNhan: xn, laBanHangPhuTrach, banHangMoi, coVeDaMo: veDaMo, traSau: ts, thanhVien: tvDon, daXoa, xemPhieu, duyetTraSau: duyetTs }, handlerDon, banHangDon, tienDon, xe, nhapKtDon, khach] = await Promise.all([layDon!(), layNguoiPhuTrach(id!), loadBanHang(id!), layTien(id!), layXe(id!), layNhapKt(id!), layKhach(id!)]);
     if (seq !== loadSeq) return;
     daXoaDon = daXoa === true;
     // ADR-0238 (đơn ở Thùng rác, chỉ Toàn quyền tới đây): bỏ dữ kiện của các việc SỬA ĐƠN — khối người phụ trách, bước xác nhận, thành viên, sửa số khách, ân hạn. Sổ tiền giữ nguyên.
@@ -2081,6 +2085,7 @@ async function load(quiet = false): Promise<void> {
     banHang = daXoaDon ? undefined : banHangDon;
     coVeDaMo = veDaMo === true;
     traSauDon = ts && daXoaDon ? { ...ts, coQuyenAnHan: false } : (ts ?? null);
+    duocDuyetTraSau = duyetTs === true && !daXoaDon;
     coPhieuDon = xemPhieu === true;
     laBanHang = laBanHangPhuTrach === true && !daXoaDon; // `=== true`: máy chủ cũ không gửi khoá
     banHangMoiNhap = daXoaDon ? null : (banHangMoi ?? null);

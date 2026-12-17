@@ -7,7 +7,7 @@ import { khoiGiamPhiDon } from "./giam-phi-don";
 import { datTieuDiemODongCap, oCapHoSo } from "./cot-cap-dai-ly";
 import { byId, h, replaceChildren } from "./dom";
 import { cap } from "./khung";
-import { datTieuDiemOTraSau, khoiCaiDatTraSau, khoiKenhThuDoiTac, oTraSau, taiTraSau, type BoiCanhTraSau } from "./o-tra-sau";
+import { datTieuDiemOTraSau, khoiCaiDatTraSau, khoiChinhSachDuyet, khoiKenhThuDoiTac, oTraSau, taiTraSau, type BoiCanhTraSau } from "./o-tra-sau";
 import { initShell, showError } from "./shell";
 import { CHU_MAN, SO_DONG_MOI_LAN, cauDem, locDong, nhanLoaiHoSo, nhanTaiKhoan, nhanVaiTro, suaDuocDong } from "../src/shared/cap-dai-ly-hien-thi";
 import { coQuyenSua } from "../src/shared/hoa-hong-hien-thi";
@@ -77,9 +77,10 @@ async function veCaiDat(): Promise<void> {
       await veCaiDat();
     }
   });
-  const kt = await khoiKenhThuDoiTac(staff); // ADR-0178 Đ1 mục 1: thẻ công tắc ngay dưới khối «Hạn mức trả sau»
+  const cd = await khoiChinhSachDuyet(staff, veCaiDat); // ADR-0273 Đ2 mục 7: chính sách duyệt trả sau, ngay dưới khối «Hạn mức trả sau»
+  const kt = await khoiKenhThuDoiTac(staff); // ADR-0178 Đ1 mục 1: thẻ công tắc
   for (const e of khoiTraSau) e.remove();
-  khoiTraSau = [...(k ? [k] : []), ...(kt ? [kt] : [])];
+  khoiTraSau = [...(k ? [k] : []), ...(cd ? [cd] : []), ...(kt ? [kt] : [])];
   khungEl.append(...khoiTraSau);
 }
 
