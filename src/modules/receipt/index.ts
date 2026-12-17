@@ -5,12 +5,13 @@ import type { PhieuCongNoResponse, QrKhongCoResponse, QrThanhToanResponse, Recei
 import { UUID_RE, error, json } from "../../shared/http";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { can, seesOnlyAssignedOrders } from "../../shared/permissions";
+import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
 import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { route, type AppModule } from "../../shared/router";
 import { donDaGuiLen, ketQuaXemDon } from "../../shared/xem-don-nhap";
 import { congTyNhanTienKhach, doiTacTuGhiDuoc, khoanNopDto, soNopCuaDon, soTienBienNhan, soTienChoQr } from "../billing";
 import { congTyChoBienNhan } from "../company";
-import { donChoBienNhan, donThanhVienCungToChuc, donTrongThungRac, hienRiengPhiDonBienNhan, nguoiLapDoiTacThuan, phanThuongMaiCuaDon } from "../orders";
+import { donChoBienNhan, donThanhVienCungToChuc, donTrongThungRac, hienRiengPhiDonBienNhan, nguoiLapDoiTacThuan, phanThuongMaiCuaDon, xemPhieuToChuc } from "../orders";
 import { taiKhoanNhanTienHienHanh } from "../parties";
 import { dungBienNhan, dungPhieuCongNo, dungQrThanhToan, kiemSoTienQr } from "./rules";
 
@@ -37,7 +38,7 @@ export const receiptModule: AppModule = {
       if (!order) return NOT_FOUND();
       // ADR-0213 Đ5 (Task 12): người quản lý có hiệu lực của bên đặt — đơn đã gửi lên (biên nhận, QR, phiếu chỉ có ý nghĩa với đơn đã xác nhận; nháp đang chờ không mở ở đây).
       const quanLyBenDat = order.staffId !== staff.id && donDaGuiLen({ status: order.status, coYeuCauMo: false }) && (await laQuanLyCuaBen(order.bookerPartyId));
-      const scopeXem = { ownerId: order.staffId, assigned, quanLyBenDat };
+      const scopeXem = { ownerId: order.staffId, assigned, quanLyBenDat, laBenDat: laBenDatCuaDon(staff, order) }; // ADR-0271 Đ1
       // ADR-0135 Đ1: đơn nháp của người khác → 404 (luật thuần dùng chung); đơn đã xác nhận / huỷ giữ luật cũ.
       const xem = ketQuaXemDon({ coQuyenXem: can(staff, "order.view", scopeXem), status: order.status, laNguoiLap: order.staffId === staff.id, dangCho: false, xetDuyetDuoc: false, chiXemDonDuocGiao: seesOnlyAssignedOrders(staff) });
       if (xem !== "ok") return xem === "404" || (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? NOT_FOUND() : FORBIDDEN_VIEW(); // Q3 (chủ 17/11): thành viên cùng tổ chức ⇒ 404
@@ -62,7 +63,7 @@ export const receiptModule: AppModule = {
       if (!order) return NOT_FOUND();
       // ADR-0213 Đ5 (Task 12): người quản lý có hiệu lực của bên đặt — đơn đã gửi lên (biên nhận, QR, phiếu chỉ có ý nghĩa với đơn đã xác nhận; nháp đang chờ không mở ở đây).
       const quanLyBenDat = order.staffId !== staff.id && donDaGuiLen({ status: order.status, coYeuCauMo: false }) && (await laQuanLyCuaBen(order.bookerPartyId));
-      const scopeXem = { ownerId: order.staffId, assigned, quanLyBenDat };
+      const scopeXem = { ownerId: order.staffId, assigned, quanLyBenDat, laBenDat: laBenDatCuaDon(staff, order) }; // ADR-0271 Đ1
       // ADR-0135 Đ1: đơn nháp của người khác → 404 (luật thuần dùng chung); đơn đã xác nhận / huỷ giữ luật cũ.
       const xem = ketQuaXemDon({ coQuyenXem: can(staff, "order.view", scopeXem), status: order.status, laNguoiLap: order.staffId === staff.id, dangCho: false, xetDuyetDuoc: false, chiXemDonDuocGiao: seesOnlyAssignedOrders(staff) });
       if (xem !== "ok") return xem === "404" || (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? NOT_FOUND() : FORBIDDEN_VIEW(); // Q3 (chủ 17/11): thành viên cùng tổ chức ⇒ 404
@@ -96,11 +97,11 @@ export const receiptModule: AppModule = {
       if (!order) return NOT_FOUND();
       // ADR-0213 Đ5 (Task 12): người quản lý có hiệu lực của bên đặt — đơn đã gửi lên (biên nhận, QR, phiếu chỉ có ý nghĩa với đơn đã xác nhận; nháp đang chờ không mở ở đây).
       const quanLyBenDat = order.staffId !== staff.id && donDaGuiLen({ status: order.status, coYeuCauMo: false }) && (await laQuanLyCuaBen(order.bookerPartyId));
-      const scopeXem = { ownerId: order.staffId, assigned, quanLyBenDat };
+      const scopeXem = { ownerId: order.staffId, assigned, quanLyBenDat, laBenDat: laBenDatCuaDon(staff, order) }; // ADR-0271 Đ1
       const xem = ketQuaXemDon({ coQuyenXem: can(staff, "order.view", scopeXem), status: order.status, laNguoiLap: order.staffId === staff.id, dangCho: false, xetDuyetDuoc: false, chiXemDonDuocGiao: seesOnlyAssignedOrders(staff) });
       if (xem !== "ok") return xem === "404" || (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? NOT_FOUND() : FORBIDDEN_VIEW(); // Q3 (chủ 17/11): thành viên cùng tổ chức ⇒ 404
-      // ADR-0213 Đ5 (Task 11 vòng sửa 1): phiếu của tổ chức mở cho người quản lý có hiệu lực KỂ CẢ khi chính họ lập đơn thay mặt tổ chức (hồ sơ phiên ≠ bên đặt). Hồ sơ phiên = bên đặt ⇒ không hỏi thêm.
-      const qlPhieu = quanLyBenDat || (staff.partyId !== order.bookerPartyId && (await laQuanLyCuaBen(order.bookerPartyId)));
+      // ADR-0213 Đ5 + ADR-0271 Đ2: phiếu của tổ chức mở cho người quản lý có hiệu lực (kể cả đơn chính họ lập thay mặt tổ chức) và thành viên đang gắn, trên đơn chính mình lập.
+      const qlPhieu = await xemPhieuToChuc(staff, order, { laQuanLyCuaBen, tuCachCuaToi });
       // ADR-0246 Đ2: ai làm thay bên đặt được ở đơn này (ô `dai-ly.nop.ghi-thay` + `lamThayBenDat`; `assigned` = người phụ trách, không phải Bán hàng phụ trách) thì xem được phiếu
       // và danh sách khoản nộp của đơn. Đơn không có bên đặt ⇒ không làm thay.
       const lamThay = order.bookerPartyId !== null && can(staff, "dai-ly.nop.ghi-thay", { ownerId: order.staffId, assigned })

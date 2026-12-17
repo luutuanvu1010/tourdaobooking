@@ -52,7 +52,7 @@ import { CHU_MIEN_PHI, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
 import { can, holdsPartner } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
-import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, TEN_PHIEU_CONG_NO, laTaiKhoanDoiTac, xemDuocPhieuCongNo } from "../src/shared/cong-no-dai-ly";
+import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, TEN_PHIEU_CONG_NO, laTaiKhoanDoiTac } from "../src/shared/cong-no-dai-ly";
 import { khoiKhoanNop } from "./khoan-nop-ui";
 import { GHI_CHU_HUY_TOI_DA, NHOM_HUY_NHAN, luaChonLyDo, nhanNhomHuy } from "../src/shared/ly-do-huy";
 import { nhanTienDaTra as nhanTienLuat } from "../src/shared/nhan-tien";
@@ -145,6 +145,14 @@ let autoOpenConfirmation = new URLSearchParams(location.search).get("moi") === "
 if (autoOpenConfirmation) {
   const url = new URL(location.href);
   url.searchParams.delete("moi");
+  history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+}
+
+// ADR-0271 Đ2: nút ở danh sách đơn của đối tác chuyển tới `/order?phieu=1&id=…` — bật phiếu công nợ một lần sau lần tải đầu. Bỏ khỏi URL NGAY như `moi`.
+let tuMoPhieu = new URLSearchParams(location.search).get("phieu") === "1";
+if (tuMoPhieu) {
+  const url = new URL(location.href);
+  url.searchParams.delete("phieu");
   history.replaceState(history.state, "", url.pathname + url.search + url.hash);
 }
 
@@ -439,7 +447,8 @@ let coVeDaMo = false;
 /** Khối Trả sau của đơn Trả sau đã xác nhận (ADR-0172 Đ3, ADR-0173 Đ1 mục 3); null = không phải đơn đó. */
 let traSauDon: Api.OrderDetailResponse["traSau"] = null;
 /** ADR-0246 Đ1, Đ2: máy chủ báo người xem làm thay bên đặt được ⇒ hiện nút mở phiếu công nợ (máy chủ vẫn kiểm lại ở route phiếu). */
-let lamThayDon = false;
+/** ADR-0271 Đ2: máy chủ nói người xem mở được phiếu công nợ của đơn (`OrderDetailResponse.xemPhieu`) — trang không tự tính lại. */
+let coPhieuDon = false;
 let banHangMoiNhap: { staffId: string; name: string } | null = null;
 /**
  * ADR-0238 Đ1, Đ6: đơn đang ở Thùng rác — chỉ Toàn quyền mở được (máy chủ gửi `daXoa: true`; người khác nhận 410). Trang chia hai loại việc (chủ dự án 1/12, C8-1 = (a)):
@@ -747,7 +756,8 @@ function tienCard(order: Order): HTMLElement {
   if (t && !t.coc && !t.deliveredAt && t.conLai > 0 && order.status === "confirmed" && t.kenhThu?.congTyThu !== false && !t.chiTienMat && !laTaiKhoanDoiTac(staff!) && !daXoaDon) nut.push(nutQr(order, t)); // ADR-0225 Đ2: đơn đối tác chỉ thu hộ tiền mặt ⇒ không QR
   // ADR-0182 Đ2 mục 2: phiếu công nợ với Tour Đảo (giá đại lý, QR do máy chủ tính) — đơn đại lý, người xem là đại lý chủ đơn hoặc Kế toán / Quản trị / Toàn quyền; máy chủ kiểm lại.
   // ADR-0246 Đ2: thêm người làm thay bên đặt (Bán hàng lập / phụ trách đơn, Kế toán, Quản trị hệ thống) — cờ do máy chủ tính (`lamThayBenDat`), cùng nút, cùng chữ.
-  const coPhieu = ((order.bookerLaDoiTac || laTaiKhoanDoiTac(staff!)) && xemDuocPhieuCongNo(staff!, order.bookerPartyId)) || lamThayDon;
+  // ADR-0271 Đ2: người quản lý tổ chức và thành viên trên đơn mình lập cũng có nút — cờ `xemPhieu` gộp cả ba nhóm.
+  const coPhieu = coPhieuDon;
   // H3: với tài khoản Đối tác, nút phiếu công nợ nằm ở một chỗ riêng cuối thẻ này rồi được khối «Hoa hồng của bạn» dời xuống cuối khối đó khi dựng xong
   // (web/phan-doi-tac.ts `nutCuoi`); đơn không có khối hoa hồng, hoặc khối lỗi, thì nút ở lại đây — không bao giờ mất nút.
   let choCongNo: HTMLElement | null = null;
@@ -2052,7 +2062,7 @@ async function load(quiet = false): Promise<void> {
   const seq = ++loadSeq;
   try {
     // Người phụ trách tải song song với đơn; lời gọi của nó không bao giờ ném lỗi (xem loadHandler) nên đơn luôn hiển thị được.
-    const [{ order, history, canModify, mocToiThieuPhut, suaSoKhach: soKhach, canhBaoKhuyenMai: nhacKhuyenMai, canhBaoGiamGia: canhBaoHoaHong, lichSuSoKhach: lichSu, xacNhan: xn, laBanHangPhuTrach, banHangMoi, coVeDaMo: veDaMo, traSau: ts, thanhVien: tvDon, daXoa, lamThayBenDat: lamThay }, handlerDon, banHangDon, tienDon, xe, nhapKtDon, khach] = await Promise.all([layDon!(), layNguoiPhuTrach(id!), loadBanHang(id!), layTien(id!), layXe(id!), layNhapKt(id!), layKhach(id!)]);
+    const [{ order, history, canModify, mocToiThieuPhut, suaSoKhach: soKhach, canhBaoKhuyenMai: nhacKhuyenMai, canhBaoGiamGia: canhBaoHoaHong, lichSuSoKhach: lichSu, xacNhan: xn, laBanHangPhuTrach, banHangMoi, coVeDaMo: veDaMo, traSau: ts, thanhVien: tvDon, daXoa, xemPhieu }, handlerDon, banHangDon, tienDon, xe, nhapKtDon, khach] = await Promise.all([layDon!(), layNguoiPhuTrach(id!), loadBanHang(id!), layTien(id!), layXe(id!), layNhapKt(id!), layKhach(id!)]);
     if (seq !== loadSeq) return;
     daXoaDon = daXoa === true;
     // ADR-0238 (đơn ở Thùng rác, chỉ Toàn quyền tới đây): bỏ dữ kiện của các việc SỬA ĐƠN — khối người phụ trách, bước xác nhận, thành viên, sửa số khách, ân hạn. Sổ tiền giữ nguyên.
@@ -2071,7 +2081,7 @@ async function load(quiet = false): Promise<void> {
     banHang = daXoaDon ? undefined : banHangDon;
     coVeDaMo = veDaMo === true;
     traSauDon = ts && daXoaDon ? { ...ts, coQuyenAnHan: false } : (ts ?? null);
-    lamThayDon = lamThay === true;
+    coPhieuDon = xemPhieu === true;
     laBanHang = laBanHangPhuTrach === true && !daXoaDon; // `=== true`: máy chủ cũ không gửi khoá
     banHangMoiNhap = daXoaDon ? null : (banHangMoi ?? null);
     show(null);
@@ -2086,7 +2096,7 @@ async function load(quiet = false): Promise<void> {
       // Gửi đơn từ form mới: câu báo hiện TRƯỚC, rồi (nhánh B) hộp ảnh tự mở như hôm nay (Đ13.7). Gửi hỏng: đơn đã lưu nháp, nói rõ để không bấm lại tạo nháp trùng.
       // ADR-0182 Đ2 mục 11: tài khoản Đối tác chủ phiếu có thêm câu nhắc chuyển tiền + gửi biên lai theo nhánh (chỉ nhắc, không chặn).
       if (thamSoGui.nhanh) {
-        const nhacNop = laTaiKhoanDoiTac(staff!) && xemDuocPhieuCongNo(staff!, order.bookerPartyId) ? [{ text: CAU_NHAC_NOP_TIEN[thamSoGui.nhanh] }] : [];
+        const nhacNop = laTaiKhoanDoiTac(staff!) && coPhieuDon ? [{ text: CAU_NHAC_NOP_TIEN[thamSoGui.nhanh] }] : [];
         show(banner("info", CAU_BAO_GUI_DON[thamSoGui.nhanh], nhacNop.length ? { lines: nhacNop } : undefined));
       }
       else {
@@ -2100,6 +2110,10 @@ async function load(quiet = false): Promise<void> {
     if (baoDatGapLoi) {
       baoDatGapLoi = false;
       show(banner("warning", "Đơn đã lưu nhưng chưa duyệt đặt gấp được.", { lines: [{ text: "Bấm “Đặt gấp” ở lượt đưa đón bên dưới để duyệt lại." }] }));
+    }
+    if (tuMoPhieu) {
+      tuMoPhieu = false;
+      document.querySelector<HTMLButtonElement>('[data-action="cong-no-dai-ly"]')?.click(); // không có nút (đơn vừa huỷ, hết quyền) thì chỉ mở trang đơn
     }
     if (autoOpenConfirmation) {
       autoOpenConfirmation = false;

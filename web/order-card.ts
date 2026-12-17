@@ -8,9 +8,8 @@
 // "đã trả"/"tổng" chuyển hẳn vào phần xổ để nhường chỗ, dòng 2 KHÔNG được xuống hàng.
 // Dùng ở /orders (web/orders.ts). THIẾT KẾ để dùng lại cho màn "Việc của tôi" (web/account.ts) khi ADR-0017
 // (docs/adr/ADR-0017-huong-dan-vien-xem-tien-can-thu.md — proposed, CHƯA duyệt) được chủ dự án duyệt: hướng dẫn
-// viên chỉ được xem "còn thu" + "đã trả", KHÔNG tổng tiền, KHÔNG giá từng gói. CHƯA nối ở đợt này (web/account.ts
-// không đổi); tham số `money` đã có sẵn mức "no-total" đúng phạm vi đó (tên tham số là GIẢ ĐỊNH của người thi
-// công, P8 — bề mặt, đảo ngược được — ADR chưa duyệt nên chưa có nơi thứ hai dùng để đối chiếu).
+// viên chỉ được xem "còn thu" + "đã trả", KHÔNG tổng tiền, KHÔNG giá từng gói. CHƯA nối (web/account.ts không đổi).
+// Tham số `money` ("no-total" / "none") chưa từng có nơi gọi nên đã gỡ 15/12/2026 lấy chỗ cho nút của ADR-0271 (trần gói trang Đơn hàng).
 //
 // Cấu trúc DOM cố ý KHÔNG lồng nút xổ vào trong thẻ <a>: `button.order-card-toggle` là ANH EM của `a.order-row`
 // (cả hai nằm trong `div.order-card-head` chỉ để xếp cạnh nhau bằng flexbox — KHÔNG phải quan hệ cha/con giữa
@@ -51,7 +50,6 @@ export interface OrderCardData {
   /** Mốc sổ tiền (ADR-0025) — nhãn "Đã giao – đã thu đủ" / "Hoàn thành" suy ra bằng `trangThaiHienThi`. */
   deliveredAt?: string | null;
   completedAt?: string | null;
-  /** Bỏ qua khi `money` ≠ "full". */
   /** Vắng = máy chủ không gửi Tổng bán lẻ (Kế toán thuần xem đơn đối tác — ADR-0226). */
   total?: number;
   serviceNames: string[];
@@ -65,19 +63,6 @@ export interface OrderCardData {
   nhapKeToan?: true;
   /** ADR-0166 câu 5: máy chủ chỉ gửi `true` khi đơn nháp đã gửi đi kiểm vé và chưa ai quyết → nhãn «Chờ xác nhận»; vắng = đơn nháp ghi «Chưa xác nhận». */
   dangCho?: true | undefined;
-}
-
-export type OrderCardMoneyMode = "full" | "no-total" | "none";
-
-export interface OrderCardOptions {
-  /**
-   * Mặc định "full": dòng 2 hiện "Còn thu"; phần xổ hiện thêm "Đã trả" và "Tổng" — dùng ở /orders.
-   * "no-total": dòng 2 vẫn hiện "Còn thu"; phần xổ hiện "Đã trả" nhưng KHÔNG hiện "Tổng" — đúng phạm vi ADR-0017
-   * (proposed) cho "Việc của tôi" của hướng dẫn viên. Giá từng gói vốn CHƯA BAO GIỜ hiện ở đây (dòng dịch vụ chỉ
-   * có tên) nên không cần mức riêng cho việc đó.
-   * "none": ẩn hết tiền (chưa có nơi dùng, thêm cho đủ bộ bật/tắt).
-   */
-  money?: OrderCardMoneyMode;
 }
 
 export interface OrderCardResult {
@@ -96,8 +81,7 @@ function serviceLine(names: readonly string[]): string {
   return `${names[0]} +${names.length - 1} dịch vụ`;
 }
 
-export function orderCard(o: OrderCardData, opts: OrderCardOptions = {}): OrderCardResult {
-  const money = opts.money ?? "full";
+export function orderCard(o: OrderCardData): OrderCardResult {
   const when = o.departDate ? `${ngayNganHomNay(o.departDate)}${o.pickupTime ? ` · ${o.pickupTime}` : ""}` : "Chưa có ngày đón";
   const detailsId = `order-details-${o.id}`;
   const svc = serviceLine(o.serviceNames);
@@ -137,7 +121,7 @@ export function orderCard(o: OrderCardData, opts: OrderCardOptions = {}): OrderC
   // Sổ tiền lượt 1 (ADR-0026 đ9): "Còn thu" / "Đã trả" là số của billing — chỗ trống điền SAU (`dienTien`, một lời gọi `POST /api/ledger/balances` cho cả
   // trang); chưa có số thì ẩn, không đoán.
   const tienSlot = h("span", { class: "order-row-remaining", ...vungO(VUNG_O_DON.tien), "data-so": "", hidden: true });
-  if (money !== "none") line2.push(tienSlot);
+  line2.push(tienSlot);
 
   // ---- Hàng 4 (góp ý T5, 2026-09-30; trước lô 2 gọi là «dòng 3»): "Đón tại" luôn thấy — chỉ khi đơn có nơi đón; một hàng, dài thì cắt "…" (tên đầy đủ vẫn ở
   // phần xổ). Nới quyết định "đúng 2 dòng" của Đợt E — ghi làm câu hỏi cho chủ ở docs/design/gop-y-2026-09-30/README.md.
@@ -183,8 +167,8 @@ export function orderCard(o: OrderCardData, opts: OrderCardOptions = {}): OrderC
   const handlerSlot = h("div", { class: "order-row-handler is-pending" });
   const detailLines: Child[] = [h("div", null, "Mã đơn: ", o.orderCode)];
   const daTraSlot = h("div", { hidden: true });
-  if (money !== "none") detailLines.push(daTraSlot);
-  if (money === "full" && o.total !== undefined) detailLines.push(h("div", null, "Tổng ", vnd(o.total)));
+  detailLines.push(daTraSlot);
+  if (o.total !== undefined) detailLines.push(h("div", null, "Tổng ", vnd(o.total)));
   if (o.pickupPlace) detailLines.push(h("div", null, "Đón tại ", o.pickupPlace));
   if (o.staffName) detailLines.push(h("div", null, "Người lập: ", o.staffName));
   detailLines.push(h("div", null, "Lập lúc: ", dateTime(o.createdAt)));

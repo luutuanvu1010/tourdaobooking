@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { O_NHAN_QUAN_LY_BEN_DAT } from "./shared/permissions.ts";
+import { O_NHAN_BEN_DAT, O_NHAN_QUAN_LY_BEN_DAT, can } from "./shared/permissions.ts";
 
 const GOC = new URL("..", import.meta.url).pathname;
 
@@ -17,6 +17,18 @@ test("R13: danh sách ô nhận cờ `quanLyBenDat` đúng bảy ô — thiếu 
   for (const cam of ["order.modify", "order.passenger.write", "dai-ly.nop.ghi", "ve.cap.send", "credit.own.view", "order.terms.view"]) {
     assert.ok(!(O_NHAN_QUAN_LY_BEN_DAT as readonly string[]).includes(cam), `${cam} không bao giờ nhận cờ`);
   }
+});
+
+test("ADR-0271 Đ1: cờ `laBenDat` mở ĐÚNG bốn ô xem, chỉ ở cột Đối tác", () => {
+  assert.deepEqual([...O_NHAN_BEN_DAT].sort(), ["contact.view", "money.view", "order.history.view", "order.view"]);
+  const dt = { id: "a", permissions: ["PARTNER"] as const }, tt = { id: "a", permissions: ["INTERN"] as const };
+  const ctx = { ownerId: "b", laBenDat: true };
+  for (const op of O_NHAN_BEN_DAT) {
+    assert.equal(can(dt, op, ctx), true, op);
+    assert.equal(can(dt, op, { ownerId: "b" }), false, op);
+    assert.equal(can(tt, op, ctx), false, `${op}: Thực tập không nhận cờ`);
+  }
+  for (const op of ["order.modify", "order.submit", "order.cancel", "order.passenger.write", "payment.receive", "payment.proof.view", "ve.cap.send", "order.terms.view", "dai-ly.nop.ghi"] as const) assert.equal(can(dt, op, ctx), false, op);
 });
 
 function tepMay(): string[] {
@@ -81,14 +93,16 @@ test("mọi `can()` xét ô thuộc danh sách R13 truyền cờ `quanLyBenDat` 
       const ba = doiSoBa(s, m.index + "can(".length);
       if (ba === null) continue; // không ngữ cảnh: chỉ ô `any` trả true — cờ không liên quan
       const ctx = gon(ba);
-      if (ctx.includes("quanLyBenDat")) continue;
+      // ADR-0271 Đ1: ô nào nhận cả cờ `laBenDat` thì nơi truyền cờ người quản lý phải truyền luôn cờ bên đặt — thiếu là đơn lập giùm vỡ ở đường đó.
+      const thieuBenDat = (chu: string): void => { if ((O_NHAN_BEN_DAT as readonly string[]).includes(op) && !chu.includes("laBenDat")) thieu.push(`${ten}|${op}|${ctx}: thiếu cờ laBenDat`); };
+      if (ctx.includes("quanLyBenDat")) { thieuBenDat(ctx); continue; }
       if (ctx === "{ ownerId: staff.id }" || ctx === "{ assigned: true }") continue;
       if (/^[A-Za-z_]\w*$/.test(ctx)) {
         // biến: lấy lời khai `const <tên> =` GẦN NHẤT phía trước
         const truoc = s.slice(0, m.index);
         const k = truoc.lastIndexOf(`const ${ctx} =`);
         const khai = k === -1 ? "" : gon(truoc.slice(k, truoc.indexOf(";", k) === -1 ? undefined : truoc.indexOf(";", k)));
-        if (khai.includes("quanLyBenDat")) continue;
+        if (khai.includes("quanLyBenDat")) { thieuBenDat(khai); continue; }
         if (khai === `const ${ctx} = { ownerId: staff.id }` || khai === `const ${ctx} = { assigned: true }`) continue; // «Đơn của tôi»: phạm vi tổ chức đi bằng SQL (`quanLy` của listOrders)
       }
       const khoa = `${ten}|${op}|${ctx}`;
