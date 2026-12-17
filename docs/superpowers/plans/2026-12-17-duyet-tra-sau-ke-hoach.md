@@ -9,7 +9,7 @@
 ## Tên chốt cho mã (ADR để mở, kế hoạch chốt)
 - Bảng chính sách (billing): `bil_credit_approval_policy`. Bảng dòng duyệt (orders): `ord_credit_approval`, khoá chính là `order_id`.
 - View `v_ord_don_tra_sau` thêm cột `credit_approved` (0/1).
-- Route: `POST /api/tra-sau/don/:id/duyet` (orders, thân `{ lyDo }`); `GET` và `PUT /api/tra-sau/chinh-sach-duyet` (billing).
+- Route: `POST /api/tra-sau/don/:id/duyet` (orders, thân `{ lyDo }`); `GET` và `POST /api/tra-sau/chinh-sach-duyet` (billing).
 - Hàm tiêm: `ctx.kiemDuyetTraSau` (billing), `ctx.donDuVe` (kho vé, ba trạng thái `du` / `thieu` / `khong_doc_duoc`).
 - Loại ở mã: `CoSoTraSau` thêm `"APPROVAL"`; giá trị cột `credit_basis` vẫn chỉ `LIMIT` / `SERVICE` (kiểu riêng `CoSoCot`).
 - Nhật ký: `credit_order_approved`, `credit_approval_policy_set`.

@@ -921,3 +921,11 @@ Ghi 2026-10-29 khi đồng bộ bộ «Island Booking System — Design System v
 - **Ai nêu · trạng thái:** AI nêu khi viết đặc tả `docs/superpowers/specs/2026-12-10-quen-ma-pin-va-bao-trung-email.md`; chủ chưa quyết.
 - **`BL-LOP-HAI-CUNG-HOP-THU`:** lớp hai gửi mã qua email được phép trùng email đăng nhập. Khi có «Quên mã PIN» qua email, ai chiếm được hộp thư đó qua được cả hai bước. Cách xử lý (cấm trùng, hoặc đòi lớp hai khác email) chờ chủ quyết.
 - **`BL-CO-TK-DANG-KY-TO-CHUC`:** người đã có tài khoản muốn đăng ký thêm công ty của mình không có đường tự làm (ADR-0213 chỉ lo lời mời vào tổ chức có sẵn); bản 1 báo «Email này đã có tài khoản» và chỉ họ liên hệ Tour Đảo.
+
+## 88. Duyệt trả sau cho từng đơn — việc để sau (2026-12-17)
+
+- **Ai nêu · trạng thái:** AI nêu khi thi công ADR-0273; chủ chưa quyết. Sổ điều phối: `docs/superpowers/plans/2026-12-17-duyet-tra-sau-thi-cong-nhat-ky.md`.
+- **`BL-DTS-MAN-QLBH`:** Quản lý bán hàng có ô xem cài đặt duyệt trả sau nhưng chưa có màn để xem (màn «Cấp độ đại lý» chỉ mở cho Kế toán, Quản trị, Quản trị hệ thống).
+- **`BL-DTS-DANH-SACH`:** chưa có danh sách các lần duyệt, chưa có bước «người thứ hai soát» cho lần tự duyệt; chưa có trần tổng nợ theo duyệt của cả công ty; chưa có chế độ tự duyệt dưới một mức tiền (ADR-0273 ghi «không làm lần này»).
+- **`BL-DTS-LICH-SU-DON`:** hai hành động nhật ký `credit_order_approved`, `credit_approval_policy_set` đang ẩn ở lịch sử đơn (nội bộ và phía đối tác); muốn hiện ở lịch sử nội bộ thì chủ thêm vào danh sách cho phép.
+- **`BL-BANG-GIAY-90`:** `scripts/thoi-gian-test.json` chỉ còn hơn ngưỡng 90 % một tệp; chép lại số đo đồng hồ tường của lượt kiểm GitHub gần nhất.

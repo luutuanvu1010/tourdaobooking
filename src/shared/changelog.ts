@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0273 và ADR-0272 Đ2 (chủ duyệt 17/12/2026: «Duyệt ADR-0273 (Đ1, Đ2). Duyệt ADR-0272 (Đ2).»): lệnh «Duyệt trả sau» cho từng đơn trong hai mức trần do Toàn quyền đặt;
+    // ở đơn nhân viên lập, tiền bên đặt đang cầm không còn mở vé. CÓ migration 0239. Số 3.106 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.106",
+    date: "2026-12-17",
+    items: [
+      { kind: "moi", text: "Trang đơn có nút «Duyệt trả sau»: chuyển một đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, thành đơn trả sau. Vé mở ngay, đơn có hạn trả. Phải ghi lý do." },
+      { kind: "moi", text: "Duyệt trả sau được: Quản lý bán hàng, Kế toán, Quản trị; Bán hàng chỉ đơn mình lập hoặc phụ trách. Công nợ tính cho đối tác đặt đơn." },
+      { kind: "moi", text: "Màn «Cấp độ đại lý» có khối «Duyệt trả sau cho từng đơn»: Quản trị hệ thống bật, tắt và đặt hai mức trần. Chưa đặt thì chưa ai duyệt được." },
+      { kind: "doi", text: "Ở đơn nhân viên lập, ghi «bên đặt nhận» không còn mở được vé cho tới khi bên đặt nộp tiền về công ty. Cần mở vé sớm thì dùng «Duyệt trả sau»." },
+    ],
+  },
+  {
     // ADR-0271 (chủ duyệt 15/12/2026: «Duyệt ADR-0271 (Đ1, Đ2).»): «đơn của mình» với Đối tác gồm đơn đứng tên mình do người khác lập (chỉ xem); nút phiếu công nợ ở danh sách
     // và trang đơn theo cờ máy chủ. KHÔNG migration. Số 3.105 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.105",

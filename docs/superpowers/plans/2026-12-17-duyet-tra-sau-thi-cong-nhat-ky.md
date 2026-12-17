@@ -1,0 +1,44 @@
+# Nhật ký thi công ADR-0273 («Duyệt trả sau» cho từng đơn) và ADR-0272 Đ2 (tiền bên đặt đang cầm) — 17/12/2026
+
+Hồ sơ có ngày. Căn cứ: `docs/adr/ADR-0273-duyet-tra-sau-tung-don.md`, `docs/adr/ADR-0272-giu-ve-theo-nghia-vu-thanh-toan.md` (cả hai accepted 17/12, chủ gõ «Duyệt ADR-0273 (Đ1, Đ2). Duyệt ADR-0272 (Đ2).»), kế hoạch `2026-12-17-duyet-tra-sau-ke-hoach.md`. Vai phiên: soạn quyết định rồi THI CÔNG; không tự nghiệm thu (N8) — một người kiểm độc lập chỉ đọc soát trên lần lưu cuối.
+
+## Đã làm
+- **Dữ liệu:** migration `0239_duyet_tra_sau_tung_don.sql` — bảng chính sách `bil_credit_approval_policy` (billing), bảng dòng duyệt `ord_credit_approval` (orders), dựng lại trigger `orders_payment_term_locked` với một ngoại lệ, view `v_ord_don_tra_sau` thêm cột `credit_approved`. Số 0239 kiểm trên mọi nhánh và mọi bản làm việc riêng (lớn nhất 0238).
+- **Quyền:** ba ô `credit.order.approve`, `credit.approval_policy.write`, `credit.approval_policy.view`; Bán hàng phụ trách được cộng ở ô duyệt (danh sách trắng ADR-0142).
+- **Máy chủ:** cổng `kiemDuyetTraSau` và hai route chính sách ở billing; lệnh `POST /api/tra-sau/don/:id/duyet`, cờ nút và khối «theo duyệt» ở orders; ba hàm tiêm (`kiemDuyetTraSau`, `duyetTraSauBat`, `donDuVe`); nhánh sửa tăng «theo duyệt»; `tienDonVe` trừ tiền bên đặt đang cầm (ADR-0272 Đ2).
+- **Giao diện:** nút và bảng nhập lý do ở trang đơn (`web/duyet-tra-sau.ts`); khối «Duyệt trả sau cho từng đơn» ở màn «Cấp độ đại lý» (`web/o-tra-sau.ts`). Bảng từ: việc «Duyệt trả sau», khái niệm «Trả sau theo duyệt».
+- **Kiểm dữ liệu:** `R-CRD-6` bỏ qua đơn có dòng duyệt (luật cũ sẽ đỏ trên bản chạy thật ngay lần duyệt đầu); `R-CRD-8` mới bắt dòng duyệt mồ côi.
+- **Việc kéo theo:** sổ dữ liệu, tờ khai Kernel 18 (dòng 4, 9, 10, 12), `docs/SYSTEM-DESIGN.md` mục 6 (z) và ba dòng API, `docs/SO-HANG-RAO.md` (bốn dòng), ảnh chụp route (683 → 686), danh sách cột tiền (55 → 60), Phụ lục xoá đơn thử (65 → 66 bảng, tệp sinh lại với đúng trần đang ghi), nhật ký thay đổi mục 3.106 (số tạm).
+
+## Bài kiểm (trong `npm test`)
+- `src/duyet-tra-sau-csdl.test.ts` — lưới cơ sở dữ liệu (bài kiểm 13, phần ràng buộc của 14).
+- `src/shared/duyet-tra-sau.test.ts` — luật thuần hai mức trần, thứ tự từ chối.
+- `src/duyet-tra-sau.test.ts` — bài kiểm 1–12, 14 của ADR-0273 qua ứng dụng thật trên SQLite tạm, cộng bài chạy mọi luật `R-CRD` sau khi duyệt, thêm khách, huỷ.
+- `src/duyet-tra-sau-duong-ghi.test.ts` — bài kiểm 15 (bài quét).
+- `src/ve-tien-ben-dat-cam.test.ts` — năm ca của ADR-0272 Đ2, cộng ca đơn có hoa hồng.
+
+## Điều AI tự áp khi quyết định để mở (chủ bác được)
+1. **Sửa tăng ở đơn theo duyệt cũng bị chặn khi bên đặt chờ hậu kiểm hoặc có đơn Trả sau quá hạn** (chỉ siết, như hai loại Trả sau đang có). ADR-0273 Đ1 mục 7 chỉ nêu hai mức trần và công tắc.
+2. **Đơn đã «Khách đã trả đủ» trả mã chung `order_delivered`** (không phải mã riêng `don_da_giao`), đứng trước bước đọc lý do — theo luật NT-F7 «mọi route ghi của orders bị khoá sau Khách đã trả đủ bằng cùng một mã».
+3. **Đơn nháp:** người lập bấm duyệt nhận 409 `don_con_nhap`; người khác nhận 404 (nháp riêng tư — ADR-0135).
+4. **Câu hiện cho người dùng nói «cài đặt duyệt trả sau»**, không nói «chính sách»: bài canh chữ cấm «chính sách» ở nhãn nhật ký của bộ tệp hoa hồng (ở màn này chữ đó từng mang nghĩa «cấp»).
+5. **ADR-0272 Đ2, hai chỗ ADR không nêu:** (a) đơn đại lý mở vé khi khách đã trả đủ theo sổ và «Công nợ còn lại» theo giá đại lý ≤ 0 — bên đặt nộp đúng giá đại lý, phần còn giữ là hoa hồng (ADR-0272 ghi «Giữ ADR-0182 Đ2 mục 12»; không làm vậy thì đơn có hoa hồng khoá vé mãi); (b) khoản mà người cầm tiền là chính người lập không trừ dù ghi vai bên đặt — tài khoản từng là Đối tác, nay là nhân viên (bài kiểm cũ của ADR-0170 giữ nguyên, không sửa).
+6. **Hai hành động nhật ký mới xếp vào nhóm «ẩn» ở lịch sử đơn** (nội bộ lẫn phía đối tác): hai danh sách «cho phép» là danh sách chủ duyệt; trang đơn đã hiện người duyệt, lý do cho văn phòng.
+7. **Cột `ord_credit_approval.created_by` theo khuôn `TEXT NULL`** (ADR-0003) kèm trigger `ord_credit_approval_actor` buộc có người duyệt.
+
+## Hàng rào đã nới (chủ cần biết)
+- **Trần dung lượng gói trang Đơn hàng 129.715 → 129.819 byte (+104):** ba ô quyền mới vào bản đồ quyền dùng chung (đã viết gọn bằng hằng chung; trước khi viết gọn là +178). ADR-0273 mục Trang ghép (4) nêu việc này; chủ chưa nói riêng câu «cho nới».
+- **Danh sách trắng Bán hàng phụ trách thêm `credit.order.approve`:** đúng ADR-0273 Đ1 mục 1 («đơn mình lập hoặc đang phụ trách»).
+
+## Đã quan sát chặn thật (P16)
+Ghi ở `docs/SO-HANG-RAO.md`: lưới cơ sở dữ liệu (đỏ khi chưa có 0239); ba phép đột biến trên cổng máy chủ (bỏ chặn quyền Đối tác, bỏ chặn thiếu vé, bỏ câu gác phiên bản — mỗi phép đỏ đúng một bài; phép thứ ba lộ ra bài «hai lệnh cùng lúc» bản đầu không thử câu gác, đã viết lại); bài quét (thêm câu ghi lạ → đỏ); `R-CRD-6` trả về như cũ → bài nối hai đầu đỏ; ADR-0272 đỏ trước khi sửa mã.
+
+## Chưa làm / nợ
+- **Quản lý bán hàng có ô xem chính sách nhưng chưa có màn:** màn «Cấp độ đại lý» chỉ mở cho Kế toán, Quản trị, Toàn quyền. Quản lý bán hàng thấy mức trần qua câu từ chối lúc bấm duyệt.
+- **Chưa có danh sách «các lần duyệt», chưa có bước soát lại lần tự duyệt** (ADR-0273 đã ghi «không làm lần này»).
+- **Bảng giây `scripts/thoi-gian-test.json` sát ngưỡng 90 %:** thêm bốn bài mới bằng số đo ở máy; cần chép lại số đo của lượt kiểm GitHub gần nhất.
+- **Kịch bản Chrome và người chấm giao diện:** ghi kết quả ở cuối tệp này khi chạy xong.
+- Sổ bàn giao `docs/HANDOFF-N1.md` cho bản 3.105 và bản này: ghi sau khi triển khai.
+
+## Phát hành (chủ tự chạy)
+Có thay đổi dữ liệu 0239. Sau `npm run day-len`, chạy `npm run trien-khai`. Lệnh `day-len` sẽ hỏi lý do vì tệp luật kiểm dữ liệu `scripts/audit-checks.mjs` có sửa (R-CRD-6, R-CRD-8). Sau khi lên, chưa ai duyệt được cho tới khi Toàn quyền đặt mức trần ở màn «Cấp độ đại lý».
