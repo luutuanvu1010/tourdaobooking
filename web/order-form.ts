@@ -55,7 +55,7 @@ import { chonDiemDen } from "./o-diem-den";
 import { cheDoTuCach, laTuCachThanhVien, nhanMucTuCach, tuCachBanDau, type TuCachHienThi } from "../src/shared/tu-cach-hien-thi";
 import { byId, h, replaceChildren } from "./dom";
 import { grouped, parseMoney, vnd } from "./format";
-import { CAU_COC_TRA_SAU, CAU_VUOT_TONG, conPhaiTra, vuotTong } from "../src/shared/dat-coc-truoc";
+import { CAU_COC_TRA_SAU, GOI_Y_TRA_TRUOC, NHAN_TRA_TRUOC, cauVuotTong, conPhaiTra, vuotTong } from "../src/shared/dat-coc-truoc";
 import { CAU_CHECKIN_VE_TRA_TRUOC, CAU_TRA_LUC_CHECKIN_FORM, NHAN_TRA_LUC_CHECKIN, checkinTheoDichVuDuoc, traLucCheckinDuocChon, type DauCheckin } from "../src/shared/tra-luc-checkin";
 import { cauChonTraSau, duocChonSanTraSau, duongConDuocDung, hinhThucDuocNhan, quyetHinhThuc, trangThaiTuConDuocDung, type TrangThaiTraSau } from "../src/shared/han-muc-tra-sau-hien-thi";
 import { NHAN_HINH_THUC, laDoiTacTraSau } from "../src/shared/tra-sau";
@@ -204,6 +204,8 @@ let orderUpdatedAt: string | null = null;
 let formLocked = false;
 /** ADR-0159 Đ1 mục 1: ô «Khách đặt cọc cho đối tác» (tên ADR-0197 Đ1) chỉ tài khoản giữ quyền Đối tác (hỏi DANH TÍNH, máy chủ kiểm lại). */
 let coODatCoc = false;
+/** ADR-0274: số khai của form này là «Khách đặt cọc cho đối tác» (tài khoản giữ quyền Đối tác) hay «Khách thanh toán trước» (văn phòng). Gán một lần lúc dựng trang. */
+let soKhaiCuaDoiTac = true;
 let saving = false;
 /** ADR-0136 Đ13: người lập giữ quyền Đối tác (kể cả tài khoản lai) — đơn MỚI có nút chính «Gửi đơn» (lưu rồi gửi). Gán sau `initShell()`; chỉ đổi chữ nút, máy chủ vẫn là cổng (`order.submit`). */
 let guiDonKhiLuu = false;
@@ -763,7 +765,7 @@ function loiTienForm(): { cau: string[] } {
   const lines: string[] = [];
   const s = orderSummary(drafts(), num("discount"), 0);
   if (s.discount > s.subtotal) lines.push(CAU_GIAM_GIA_VUOT_TIEN_DICH_VU); // tạm tính xem trước của biểu mẫu chỉ là tiền dịch vụ
-  if (coODatCoc && vuotTong(num("declaredDeposit"), s.total)) lines.push(CAU_VUOT_TONG);
+  if (coODatCoc && vuotTong(num("declaredDeposit"), s.total)) lines.push(cauVuotTong(soKhaiCuaDoiTac));
   return { cau: lines };
 }
 
@@ -1481,7 +1483,13 @@ if (banChup?.loai !== "form") {
   banChup = null; // đã quyết và xoá: bước quyết muộn không xét lại
 }
 guiDonKhiLuu = holdsPartner(staff);
-coODatCoc = (await layODatCoc) && holdsPartner(staff); // ADR-0236 Đ1: ô cọc theo công tắc CSDL (thay hằng của ADR-0225 Đ1)
+soKhaiCuaDoiTac = holdsPartner(staff);
+// ADR-0236 Đ1: ô cọc của Đối tác theo công tắc CSDL. ADR-0274 Đ1: tài khoản văn phòng LUÔN có ô, cùng chỗ, cùng mã ô, tên «Khách thanh toán trước» — máy chủ quyết lại khi lưu.
+coODatCoc = soKhaiCuaDoiTac ? await layODatCoc : true;
+if (!soKhaiCuaDoiTac) {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-nhan-so-khai]")) el.textContent = el.dataset.nhanSoKhai === "o" ? `${NHAN_TRA_TRUOC} (₫)` : NHAN_TRA_TRUOC;
+  byId("dat-coc-goi-y").textContent = GOI_Y_TRA_TRUOC;
+}
 byId("dat-coc-o").hidden = !coODatCoc;
 byId("dat-coc-goi-y").hidden = !coODatCoc;
 // Hai dòng đặt cọc của Tóm tắt do `recompute()` hiện khi có số khai (đặc tả 2026-11-20); ở đây giữ ẩn.
@@ -1568,7 +1576,7 @@ function anHienDatCoc(): void {
   const traSau = traSauHien && hinhThucChon() === "CREDIT";
   const cau = byId("dat-coc-tra-sau");
   cau.textContent = CAU_COC_TRA_SAU;
-  cau.hidden = !coODatCoc || !traSau;
+  cau.hidden = !coODatCoc || !traSau || !soKhaiCuaDoiTac; // câu «cọc không làm giảm nợ với Công ty» chỉ nói với Đối tác
 }
 /**
  * Hình thức của nháp hoặc người dùng đã chọn, tách khỏi ô đang hiện: `napTraSau` có thể đưa ô về Trả trước vì hết hạn mức, và các lần hỏi sau phải vẫn biết đơn muốn Trả sau.

@@ -134,13 +134,13 @@ const buoc = async (khung, hau) => {
     await axe(p, `đơn nháp ${hau}`);
   });
   p.close();
-  // ---- Bán hàng: không có ô ----
+  // ---- Bán hàng (đổi theo ADR-0274, 17/12): có ô, mang tên «Khách thanh toán trước»; kịch bản riêng ở docs/evidence/2026-12-17-khach-thanh-toan-truoc/kich-ban/tra-truoc-smoke.mjs ----
   p = await env.as(BAN, "/order-form", khung);
   await p.waitFor(`!!document.querySelector('#pay-card')`, "form bán hàng");
-  await b.step(`${hau}-4`, `${hau}: tài khoản văn phòng không có ô, không có dòng`, async () => {
+  await b.step(`${hau}-4`, `${hau}: tài khoản văn phòng có ô «Khách thanh toán trước», không có chữ «đặt cọc cho đối tác»`, async () => {
     await sleep(500);
-    assert.equal(await hien(p, "#declaredDeposit"), false);
-    assert.equal(await p.ev(`[...document.querySelectorAll('[data-dat-coc]')].some((e) => e.getClientRects().length > 0)`), false);
+    assert.equal(await hien(p, "#declaredDeposit"), true);
+    assert.equal(await docTxt(p, "#dat-coc-o .o-noi-chu"), "Khách thanh toán trước (₫)");
   });
   p.close();
   // ---- Người xét thấy số trước khi bấm ----

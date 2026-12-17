@@ -29,7 +29,7 @@ import { anKhachBat, anKhachMoiNhat, cauDoiGioChang, cauDoiNgayChang, cauDoiNgay
 import { activeLocations, legDatGapByOrder, legShortNoticeConVe, khungGioDonTheoDiemDen, tvGuiLenTheoChuoi, tvGuiLenTheoYeuCau, type DauDatGapMoi } from "./chang-hanh-khach-repo";
 import { daXacNhan, findOrder, getMeta, getStoredServices, nextStamp, soanHuyDon, soanXacNhan } from "./repository";
 import { congHuyTraSau, VE_CHUA_SOAN_DUOC } from "./tra-sau-cong";
-import { CAU_VUOT_TONG_NGUOI_XET } from "../../shared/dat-coc-truoc";
+import { cauVuotTongNguoiXet } from "../../shared/dat-coc-truoc";
 import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
 import { laDoiTacTraSau } from "../../shared/tra-sau";
 import { chuanBiPhiDonXacNhan } from "./service";
@@ -374,7 +374,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
       if (laVaChamOBanHang(e)) return STALE(); // ô Bán hàng đã có người (cả lô lui): đơn vẫn nháp
       if (laThuaChotPhiDon(e)) kq = null; // Đợt C: câu chốt phí — câu xác nhận thua, cả lô lui ⇒ như lô thua
       else {
-        const res = dichLoiXacNhan(e);
+        const res = dichLoiXacNhan(e, order.declaredDepositCuaDoiTac);
         if (res) return res;
         throw e;
       }
@@ -646,7 +646,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     if ("loi" in cong) return cong.loi;
     // ADR-0159 Đ1 mục 3, 4: người LẬP là người thu dù người xét bấm; người xét không sửa được số khai nên câu vượt tổng nói phải trả đơn. `cong.chup` là bản chụp của CHÍNH lô này.
     // Đợt C: so với tổng ĐÃ GỒM phí tính lại ở ngày xác nhận.
-    const cocXn = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: cong.phiDon.totalMoi }, nguoiBamId: staff.id, chup: cong.chup, today: cong.today, cauVuot: CAU_VUOT_TONG_NGUOI_XET });
+    const cocXn = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: cong.phiDon.totalMoi }, nguoiBamId: staff.id, chup: cong.chup, today: cong.today, cauVuot: cauVuotTongNguoiXet(order.declaredDepositCuaDoiTac) });
     if ("loi" in cocXn) return cocXn.loi;
     // Người kiểm Đợt 1 N-1, ruling R6: `db.batch` KHÔNG lui khi câu xác nhận đổi 0 dòng — các câu đổi ngày / đổi giờ / đóng dấu bên dưới chỉ mang `CON_MO` nên vẫn GHI dù `ORDER_CONFIRM` thua vì một vế
     // khác (ngày đi quá khứ hoặc trống, dịch vụ không còn khách, đơn không dịch vụ) — để lại dấu đặt gấp «mồ côi» mở đường cho người không có ô đặt gấp xác nhận chặng dưới hạn chốt. Nên chặn ĐỦ các vế
@@ -725,7 +725,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
       if (laVaChamOBanHang(e)) return error(409, "stale", "Đơn vừa có người phụ trách, hãy tải lại."); // xét TRƯỚC `dichLoiXacNhan`: cả lô lui, đơn vẫn chờ
       if (laThuaChotPhiDon(e)) kq = null; // Đợt C: câu chốt phí — câu xác nhận thua, cả lô lui ⇒ như lô thua (đọc lại lý do bên dưới)
       else {
-        const res = dichLoiXacNhan(e);
+        const res = dichLoiXacNhan(e, order.declaredDepositCuaDoiTac);
         if (res) return res;
         throw e;
       }

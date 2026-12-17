@@ -326,6 +326,7 @@
  "src/modules/billing/coc-don-huy.test.ts": 0.2,
  "src/modules/billing/dat-coc-cong-tac.test.ts": 1,
  "src/modules/billing/dat-coc-route.test.ts": 5.4,
+ "src/modules/billing/tra-truoc-van-phong.test.ts": 2,
  "src/modules/billing/dieu-chinh-duyet-route.test.ts": 4.5,
  "src/modules/billing/doi-chieu-ck.test.ts": 2,
  "src/modules/billing/don-da-co-dong-tien.test.ts": 1.5,

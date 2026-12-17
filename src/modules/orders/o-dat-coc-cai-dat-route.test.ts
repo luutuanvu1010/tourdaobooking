@@ -116,8 +116,10 @@ test("máy chủ tuân theo: Tắt ⇒ Đối tác lập / lưu nháp với lờ
   assert.equal((await lap(w, PARTNER, 120000)).status, 201, "Bật lại: khai được");
 });
 
-test("Tắt không đổi luật cũ của người không giữ quyền Đối tác: Bán hàng gửi lời khai > 0 vẫn 403 như ADR-0159", async () => {
+test("ADR-0274: công tắc Tắt chỉ áp cho Đối tác — Bán hàng gửi số «Khách thanh toán trước» > 0 vẫn lưu được", async () => {
   const w = setup();
   assert.equal((await dat(w, SUP, false)).status, 200);
-  assert.equal((await lap(w, A, 100000)).status, 403);
+  const r = await lap(w, A, 100000);
+  assert.equal(r.status, 201, r.text);
+  assert.equal(Number(w.q("SELECT declared_deposit AS n FROM orders WHERE id = ?", r.json.order.id)[0].n), 100000);
 });

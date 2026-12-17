@@ -284,15 +284,17 @@ test("(d3) Tài khoản chưa gắn hồ sơ khai > 0: 409 nhờ văn phòng, kh
   assert.equal(ok.status, 201, ok.text);
 });
 
-test("(d4) Người không giữ quyền Đối tác gửi số > 0: 403 ở cả lập và sửa, cột không đổi", async () => {
+test("(d4, đổi theo ADR-0274) Người không giữ quyền Đối tác gửi số > 0: lưu được ở cả lập và sửa như số «Khách thanh toán trước»; chi tiết ở tra-truoc-van-phong.test.ts", async () => {
   const w = dung();
   const r = await w.call("POST", "/api/orders", { as: A, body: than(100000) });
-  assert.equal(r.status, 403, r.text);
+  assert.equal(r.status, 201, r.text);
+  assert.equal(cot(w, r.json.order.id), 100000);
   const o = (await w.call("POST", "/api/orders", { as: A, body: than(undefined) })).json.order;
   assert.equal(cot(w, o.id), 0);
   const s = await w.call("PUT", `/api/orders/${o.id}`, { as: A, body: than(100000, { expectedUpdatedAt: o.updatedAt }, [{ ...svc("ZB1", inDays(3)), id: o.services[0].id }]) });
-  assert.equal(s.status, 403, s.text);
-  assert.equal(cot(w, o.id), 0);
+  assert.equal(s.status, 200, s.text);
+  assert.equal(cot(w, o.id), 100000);
+  assert.equal(soDongSo(w, o.id), 0, "nháp vẫn không có dòng sổ");
 });
 
 test("(d5) Khoá cột: chờ duyệt và sau xác nhận không đổi được, cả qua route lẫn thẳng CSDL", async () => {

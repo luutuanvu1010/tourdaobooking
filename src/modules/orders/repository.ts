@@ -1,4 +1,5 @@
 import { auditStatement, type AuditAction } from "../audit";
+import { nhanSoKhai } from "../../shared/dat-coc-truoc";
 import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles";
 import type { KemTraSau } from "./tra-sau-cong";
 import type { HanhDongDoiSoKhach } from "../../shared/audit-actions";
@@ -52,6 +53,8 @@ interface OrderRow {
   payment_note: string | null;
   /** ADR-0159: lời khai đặt cọc trước (0136). */
   declared_deposit: number;
+  /** ADR-0274: người lập HIỆN giữ quyền Đối tác (view công bố `v_stf_quyen_mo`) — chọn tên số khai, không phải điều kiện cho phép. */
+  creator_partner: number;
   /** ADR-0168 (0141): hình thức thanh toán và hạn trả (chụp lúc xác nhận đơn Trả sau). */
   payment_term: "PREPAID" | "CREDIT";
   credit_due_date: string | null;
@@ -113,7 +116,8 @@ interface ItemRow {
   price_policy_id: string | null;
 }
 
-const ORDER_SELECT = `SELECT o.*, s.label AS staff_name, b.display_name AS booker_name, dd.name AS destination_name, ${VE_BEN_DAT_HUONG("o.booker_party_id")} AS booker_huong FROM orders o
+const ORDER_SELECT = `SELECT o.*, s.label AS staff_name, b.display_name AS booker_name, dd.name AS destination_name, ${VE_BEN_DAT_HUONG("o.booker_party_id")} AS booker_huong,
+  EXISTS (SELECT 1 FROM v_stf_quyen_mo q WHERE q.staff_id = o.staff_id AND q.permission_code = 'PARTNER') AS creator_partner FROM orders o
   JOIN v_stf_staff_label s ON s.id = o.staff_id LEFT JOIN v_pty_party_label b ON b.id = o.booker_party_id LEFT JOIN v_loc_destination dd ON dd.code = o.destination_code`;
 // ADR-0047 (Ruling R2a): KHÔNG đọc `pickup_time`/`pickup_place` của order_service nữa — hai khoá đó dẫn xuất từ chặng (`chieuDiDau`); cột cũ chỉ còn
 // được GHI KÉP ở phát hành 1 (R3).
@@ -227,6 +231,7 @@ function toDto(r: OrderRow): OrderDto {
     paymentNote: r.payment_note,
     // ADR-0159 Đ1 mục 6: sau xác nhận đọc từ sổ, không đọc cột — nên chỉ đơn nháp mang số này.
     declaredDeposit: r.status === "draft" ? r.declared_deposit : 0,
+    declaredDepositCuaDoiTac: r.creator_partner === 1,
     paymentTerm: r.payment_term,
     hanTra: r.payment_term === "CREDIT" ? r.credit_due_at : null,
     hetAnHan: r.payment_term === "CREDIT" ? r.credit_grace_until : null,
@@ -1109,7 +1114,8 @@ export async function createOrder(
   db: D1Database,
   staffId: string,
   /** `diemDen` (ADR-0253 Đ2.4): mã điểm đến route đã chốt (`diemDenChoLenh`) — chụp vào đơn. */
-  order: ValidOrder & { diemDen: string },
+  /** `soKhaiCuaDoiTac` (ADR-0274): người lập giữ quyền Đối tác — chỉ để nhật ký gọi đúng tên số khai; vắng ⇒ như cũ. */
+  order: ValidOrder & { diemDen: string; soKhaiCuaDoiTac?: boolean },
   alsoCreate?: (orderId: string, at: string) => D1PreparedStatement[],
   booker: BookerWrite = NO_BOOKER,
   /** Dấu «miễn danh sách khách» (ADR-0154 Đ3.1): route đã quyết lúc lập (tài khoản Đối tác thuần + công tắc BẬT); chụp một lần, trigger 0133 cấm đổi sau đó. */
@@ -1163,7 +1169,7 @@ export async function createOrder(
         ...legs,
         ...dongPhi,
         ...passengers,
-        auditStatement(db, { orderId: id, staffId, action: "created", at, detail: joinDetail(summarizeDeviations(order.items), booker.note, paxNote, moTaLoiKhai(order.declaredDeposit), ghiChuPhi) }),
+        auditStatement(db, { orderId: id, staffId, action: "created", at, detail: joinDetail(summarizeDeviations(order.items), booker.note, paxNote, moTaLoiKhai(order.declaredDeposit, order.soKhaiCuaDoiTac ?? true), ghiChuPhi) }),
         ...(alsoCreate?.(id, at) ?? []),
       ]);
       return id;
@@ -1286,7 +1292,8 @@ export type KemCoc = (i: { at: string; auditId: string }) => D1PreparedStatement
 /** Chỉ bài kiểm và lời khai 0 (`cocChoXacNhan`) dùng. */
 export const KHONG_COC: KemCoc = () => [];
 // ADR-0168: `KemTraSau` (câu gác phiên bản + hạn trả của đơn Trả sau) ở ./tra-sau-cong — import kiểu để chữ ký `soanXacNhan` / `confirmOrder` buộc nơi gọi truyền.
-const moTaLoiKhai = (n: number | null): string | null => (n !== null && n > 0 ? `khai khách đặt cọc cho đối tác ${n.toLocaleString("vi-VN")} ₫` : null);
+/** ADR-0274: tên số khai theo người lập (`nhanSoKhai`); `cuaDoiTac` vắng ⇒ như cũ (đối tác). */
+const moTaLoiKhai = (n: number | null, cuaDoiTac = true): string | null => (n !== null && n > 0 ? `khai ${nhanSoKhai(cuaDoiTac).replace(/^K/, "k")} ${n.toLocaleString("vi-VN")} ₫` : null);
 
 /**
  * Xác nhận đơn: điều kiện "có dịch vụ, mọi dịch vụ có ngày khởi hành trong [hôm nay, +365 ngày] và ≥ 1 khách" nằm TRONG câu UPDATE

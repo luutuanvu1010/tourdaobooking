@@ -1,5 +1,6 @@
 // ADR-0135 Đ7 + Đ8, kế hoạch Đợt 2 Task 2.2: màn Tạo đơn không còn ô «Thanh toán trước» / «Hình thức» / «Người thu tiền», không còn lời gọi ghi thu sau khi lưu,
 // thanh dính cuối trang không còn dòng trả trước; nút QR ở trang đơn chỉ hiện khi đơn đã xác nhận. Bài khoá chữ nguồn (giao diện thật cần Chrome — kịch bản a2-smoke-form).
+// ADR-0274 (17/12): ô «Khách thanh toán trước» của văn phòng là SỐ KHAI (cột `declared_deposit`), không phải ô ghi thu cũ — bài này vẫn giữ: form không gọi ghi thu, không có ba ô cũ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";

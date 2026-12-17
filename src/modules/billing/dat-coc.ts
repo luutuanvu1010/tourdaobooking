@@ -2,7 +2,7 @@
 // Người thu và người ghi là NGƯỜI LẬP dù ai bấm: ghi theo người bấm thì vai BOOKER thành lời khai chờ Kế toán, có dấu chờ và chặn «Đã giao» (`laLoiKhaiBenKia`).
 // Vai BOOKER / STAFF theo bản chụp của CHÍNH lô: `benDatHuong` trên đơn chưa chụp trả null, nên không đọc phần thương mại đang lưu.
 import type { CauCocXacNhan, ChanKhaiLai, VaoCauCoc } from "../../shared/dat-coc-kieu";
-import { CAU_CHUA_GAN_HO_SO, NHAN_DAT_COC } from "../../shared/dat-coc-truoc";
+import { CAU_CHUA_GAN_HO_SO, CAU_CHUA_GAN_HO_SO_VAN_PHONG, NHAN_DAT_COC, NHAN_TRA_TRUOC } from "../../shared/dat-coc-truoc";
 import { LOAI_DONG_NGOAI_GIU_HO, benDatHuong, hieuLuc, soChuaVeCongTy, soKhaiChuaNop, tienBenDatCam } from "./rules";
 import { GHI_CHU_KHOAN_LOI_KHAI, cocLapLaiConGiu, hoSoNhanVien } from "./coc-repo";
 import { linesOfOrder, nguoiLapGiuDoiTac, orderOwners, ownerCompanyId, receiptOnConfirmStatement, receiptsOfOrder, reconOfOrder } from "./repository";
@@ -99,22 +99,25 @@ async function moVeTheoGiaDaiLy(db: D1Database, orderId: string, nguoiLap: strin
   return phieu !== null && phieu.conLai <= 0;
 }
 
-/** Dựng câu khoản thu cho lô xác nhận; câu dựng ra CHƯA chạy, nằm sau câu xác nhận trong cùng một lô. Tháng đã khoá: trigger huỷ cả lô, `orders` dịch thành 409. */
+/**
+ * Dựng câu khoản thu cho lô xác nhận; câu dựng ra CHƯA chạy, nằm sau câu xác nhận trong cùng một lô. Tháng đã khoá: trigger huỷ cả lô, `orders` dịch thành 409.
+ * ADR-0274: người lập HIỆN không giữ quyền Đối tác ⇒ số khai là «Khách thanh toán trước» — một khoản thu tiền mặt THƯỜNG do người lập thu (vai STAFF, ghi chú `NHAN_TRA_TRUOC`, KHÔNG mang
+ * dấu `GHI_CHU_KHOAN_LOI_KHAI`): mọi nơi đọc sổ coi nó như khoản người lập tự bấm «Nhập khoản thu». Người lập giữ quyền Đối tác ⇒ nhánh ADR-0159 nguyên vẹn.
+ */
 export async function cauDatCocKhiXacNhan(db: D1Database, i: VaoCauCoc): Promise<CauCocXacNhan> {
-  const [congTyId, partyId] = await Promise.all([ownerCompanyId(db), hoSoNhanVien(db, i.nguoiLapId)]);
+  const [congTyId, partyId, laDoiTac] = await Promise.all([ownerCompanyId(db), hoSoNhanVien(db, i.nguoiLapId), nguoiLapGiuDoiTac(db, i.nguoiLapId)]);
   if (!congTyId) return { ok: false, status: 503, code: "owner_company_missing", message: "Chưa có hồ sơ công ty chủ — báo người phụ trách hệ thống." };
-  if (!partyId) return { ok: false, status: 409, code: "partner_no_party", message: CAU_CHUA_GAN_HO_SO };
+  if (!partyId) return { ok: false, status: 409, code: laDoiTac ? "partner_no_party" : "staff_no_party", message: laDoiTac ? CAU_CHUA_GAN_HO_SO : CAU_CHUA_GAN_HO_SO_VAN_PHONG };
   // ADR-0178 Đ1 mục 2: người thu luôn là người lập (cùng nguồn hồ sơ) nên hợp lệ; vẫn gọi cùng cổng TRƯỚC lô — sai thì 409, đơn không xác nhận, không bỏ âm thầm khoản cọc.
-  const benDatXn = benDatHuong({ duKien: false, chuaChup: false, chup: i.chup, dichVu: [], congTyChuId: null, giamGiaHieuLuc: 0 });
-  const kenh = await kiemNguoiThuKenh(db, i.orderId, { collectorPartyId: partyId, collectorRole: partyId === benDatXn ? "BOOKER" : "STAFF", hinhThuc: "CASH" }); // khoản lời khai luôn tiền mặt (ADR-0159 Đ1 mục 3)
+  const benDat = benDatHuong({ duKien: false, chuaChup: false, chup: i.chup, dichVu: [], congTyChuId: null, giamGiaHieuLuc: 0 });
+  const vai = laDoiTac && partyId === benDat ? "BOOKER" : "STAFF";
+  const kenh = await kiemNguoiThuKenh(db, i.orderId, { collectorPartyId: partyId, collectorRole: vai, hinhThuc: "CASH" }); // số khai luôn tiền mặt (ADR-0159 Đ1 mục 3; ADR-0274 Đ2)
   if (kenh) {
     const b = (await kenh.json()) as { error: { code: string; message: string } };
     return { ok: false, status: 409, code: b.error.code, message: b.error.message };
   }
   const chan = await chanKhaiCocLai(db, i.nguoiLapId);
   if (chan) return { ok: false, ...chan, ...(i.nguoiBamId === i.nguoiLapId ? {} : { message: CAU_KHAI_LAI_NGUOI_XET }) };
-  // Bản chụp của chính lô: `duKien`/`chuaChup` = false và các trường còn lại không dùng tới ở hàm này.
-  const benDat = benDatHuong({ duKien: false, chuaChup: false, chup: i.chup, dichVu: [], congTyChuId: null, giamGiaHieuLuc: 0 });
   return {
     ok: true,
     cau: ({ at, auditId }) =>
@@ -125,9 +128,9 @@ export async function cauDatCocKhiXacNhan(db: D1Database, i: VaoCauCoc): Promise
           stage: "PREPAID",
           congTyId,
           at,
-          ai: { staffId: i.nguoiLapId, partyId, laKeToan: false, laDoiTac: true, ghiTien: false },
-          lt: { soTien: i.soTien, hinhThuc: "CASH", collectorRole: partyId === benDat ? "BOOKER" : "STAFF", collectorPartyId: partyId, collectedForPartyId: null, ngayPhatSinh: i.homNay, ghiChu: GHI_CHU_KHOAN_LOI_KHAI },
-          nhatKy: { staffId: i.nguoiBamId, detail: `${NHAN_DAT_COC} ${dong(i.soTien)} · ${i.orderCode}` },
+          ai: { staffId: i.nguoiLapId, partyId, laKeToan: false, laDoiTac, ghiTien: false },
+          lt: { soTien: i.soTien, hinhThuc: "CASH", collectorRole: vai, collectorPartyId: partyId, collectedForPartyId: null, ngayPhatSinh: i.homNay, ghiChu: laDoiTac ? GHI_CHU_KHOAN_LOI_KHAI : NHAN_TRA_TRUOC },
+          nhatKy: { staffId: i.nguoiBamId, detail: `${laDoiTac ? NHAN_DAT_COC : NHAN_TRA_TRUOC} ${dong(i.soTien)} · ${i.orderCode}` },
         },
         (r) => receiptOnConfirmStatement(db, r, auditId),
       ),
