@@ -52,6 +52,11 @@ const XEP: Record<string, Muc[]> = {
     { doan: "partyId: staff.partyId!, actorId: staff.id", nhom: "CHINH_NGUOI", so: 1 },
   ],
   "src/modules/orders/xac-nhan-chung.ts": [{ doan: "{ cua: \"nguoi-lap\", partyId: staff.partyId }", nhom: "CHINH_NGUOI", so: 1 }], // chỉ chọn câu báo
+  // ADR-0273 «không ai tự cho mình nợ»: bên đặt của đơn là hồ sơ của CHÍNH người duyệt (lệnh còn xét cả tổ chức họ đang gắn) thì không duyệt được — chỉ siết, không thay mặt ai.
+  "src/modules/orders/duyet-tra-sau-route.ts": [
+    { doan: "staff.partyId === d.bookerPartyId);", nhom: "CHINH_NGUOI", so: 1 }, // nút «Duyệt trả sau» không hiện khi bên đặt là chính người xem
+    { doan: "nguoiDuyetPartyId: staff.partyId", nhom: "CHINH_NGUOI", so: 1 }, // lệnh duyệt: 403 khi bên đặt là hồ sơ mình / tổ chức mình
+  ],
   "src/modules/orders/price-guards.ts": [{ doan: "(staff.partyId ?? null) === don.beneficiaryPartyId", nhom: "CHINH_NGUOI", so: 1 }], // trần giảm giá: người hưởng là CHÍNH mình (siết)
   "src/modules/billing/index.ts": [
     { doan: "const ben = holdsPartner(staff) && (toChuc.length > 0 || staff.partyId !== null)", nhom: "CHINH_NGUOI", so: 1 }, // ADR-0271: số dư của đơn đứng tên mình

@@ -116,3 +116,20 @@ test("ADR-0272 + ADR-0182 Đ2 mục 12: đơn có hoa hồng — bên đặt nh�
   assert.equal((await w.call("POST", "/api/ledger/settlements", { as: ACC, body: { chieu: "nop", partyId: BEN, phanBo: [{ orderId: id, soTien: 1 }] } })).status, 201);
   assert.equal(await moAnh(w, id), 200);
 });
+
+// Chỗ ADR-0274 gặp ADR-0272 Đ2 (gộp bản chính 17/12): «Khách thanh toán trước» của văn phòng sinh khoản thu tiền mặt THƯỜNG, người thu là NGƯỜI LẬP (vai STAFF) —
+// tiền nhân viên Tour Đảo cầm, KHÔNG phải tiền bên đặt cầm ⇒ không trừ khi mở vé, kể cả đơn lập giùm đối tác. Ai đổi vai của khoản này thành bên đặt thì bài này đỏ.
+test("ADR-0274 gặp ADR-0272 Đ2: nhân viên lập giùm đối tác, gõ «Khách thanh toán trước» đủ tiền ⇒ khoản thu vai nhân viên, xem được vé, không báo «chờ đối tác nộp»", async () => {
+  const w = await dung();
+  const r = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZA1", inDays(3))], bookerPartyId: BEN, declaredDeposit: TONG } });
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id as string;
+  assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: A, body: { status: "confirmed" } })).status, 200);
+  assert.equal(veGiu(w, id).length, 2);
+  const khoan = w.q("SELECT collector_role_code AS vai, amount AS so FROM bil_payment_receipt WHERE order_id = ?", id) as { vai: string; so: number }[];
+  assert.deepEqual(khoan.map((k) => [k.vai, Number(k.so)]), [["STAFF", TONG]]);
+  assert.equal(await moAnh(w, id), 200);
+  const xem = await w.call("GET", `/api/ve/don/${id}`, { as: ADM });
+  assert.equal(xem.json.thuDu, true);
+  assert.equal(xem.json.choDoiTacNop, false);
+});
