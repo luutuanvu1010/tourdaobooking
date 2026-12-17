@@ -1,5 +1,5 @@
 // «KHÁCH ĐẶT CỌC TRƯỚC» (ADR-0159) trên API THẬT (wrangler dev, D1 local tạm): nháp không có dòng sổ; Gửi đơn nhánh B và Còn vé mỗi đường đúng một khoản thu + một dòng giữ hộ trên người lập, không dấu chờ;
-// vượt tổng 409; người không giữ quyền Đối tác 403; Hết vé không sinh gì; người xét thấy số, nhật ký ghi người bấm. Đua, thua khoá, /status ở bài khung thử src/modules/billing/dat-coc-route.test.ts.
+// vượt tổng 409; người không giữ quyền Đối tác lưu được số «Khách thanh toán trước» (ADR-0274); Hết vé không sinh gì; người xét thấy số, nhật ký ghi người bấm. Đua, thua khoá, /status ở bài khung thử src/modules/billing/dat-coc-route.test.ts.
 // D1 chung với kịch bản khác: dùng RIÊNG hai mã danh mục giả ZDC1 (đánh cờ) / ZDC2 và cuối kịch bản trả cờ về. Tên, SĐT là GIẢ.
 import assert from "node:assert/strict";
 import { ACCOUNTS, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, orderInput, session, sql, sqlRows, vnDate } from "./lib.mjs";
@@ -51,9 +51,11 @@ try {
   let r = await call(dt, "POST", "/api/orders", than("ZDC2", 200001));
   assert.equal(r.status, 409, JSON.stringify(r.body));
   assert.equal(r.body.error.code, "declared_deposit_exceeds_total");
-  // Người không giữ quyền Đối tác
+  // Người không giữ quyền Đối tác (ADR-0274): lưu được như số «Khách thanh toán trước»; nháp không có khoản thu nào
   r = await call(SALES, "POST", "/api/orders", than("ZDC2", 1000));
-  assert.equal(r.status, 403, JSON.stringify(r.body));
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.order.declaredDeposit, 1000);
+  assert.equal(r.body.order.declaredDepositCuaDoiTac, false);
   // Nhánh B
   r = await call(dt, "POST", `/api/orders/${b.id}/gui-don`, {});
   assert.equal(r.status, 200, JSON.stringify(r.body));

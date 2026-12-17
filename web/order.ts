@@ -3,7 +3,7 @@ import { dungChiDan, loiXoaCoChiDan } from "./chi-dan-xoa";
 import { dongChiDan } from "../src/shared/chi-dan-vuong-xoa";
 import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
 import { ApiError, api, vuaLamBoiTabNay, type Api, type AuditEntry, type Order, type Staff } from "./api";
-import { NHAN_DAT_COC_CHO } from "../src/shared/dat-coc-truoc";
+import { nhanSoKhaiCho } from "../src/shared/dat-coc-truoc";
 import { nhanHinhThucDon } from "../src/shared/han-muc-tra-sau-hien-thi";
 import { NHAN_TRA_LUC_CHECKIN } from "../src/shared/tra-luc-checkin";
 import { dongTraSauDon } from "./an-han-tra-sau";
@@ -689,7 +689,7 @@ function tienCard(order: Order): HTMLElement {
   // Đặc tả 2026-11-20 (H3, chủ duyệt): tài khoản Đối tác thấy nút «Nhập khoản thu» NGAY DƯỚI dòng «Còn lại» (nút tiền đứng cạnh con số nó xử lý). -1 = đơn không có dòng đó.
   let sauConLai = -1;
   // ADR-0159 Đ1 mục 6: lời khai chỉ có trên đơn nháp (máy chủ trả 0 khi đơn rời nháp); sau xác nhận số tiền là một khoản thu trong sổ, hiện như mọi khoản thu.
-  if (order.status === "draft" && order.declaredDeposit > 0) rows.push(kvSo(NHAN_DAT_COC_CHO, vnd(order.declaredDeposit), "kv-dat-coc"));
+  if (order.status === "draft" && order.declaredDeposit > 0) rows.push(kvSo(nhanSoKhaiCho(order.declaredDepositCuaDoiTac !== false), vnd(order.declaredDeposit), "kv-dat-coc")); // ADR-0274; máy chủ bản cũ không gửi cờ ⇒ tên cũ
   if (t?.coc) {
     // ADR-0089: đơn huỷ — không có "Còn lại" (khách không còn nợ); số cọc do máy chủ tính.
   } else if (t) {

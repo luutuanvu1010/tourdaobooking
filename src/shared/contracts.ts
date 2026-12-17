@@ -496,6 +496,8 @@ export interface OrderDto {
    * Lời khai «Khách đặt cọc trước» của người lập (ADR-0159): chỉ có nghĩa khi đơn còn NHÁP, không phải khoản thu. Đơn đã rời nháp luôn là 0 — tiền đã thu đọc từ sổ, không đọc cột.
    */
   declaredDeposit: number;
+  /** ADR-0274: số khai trên là «Khách đặt cọc cho đối tác» (người lập giữ quyền Đối tác — true) hay «Khách thanh toán trước» (false). Chỉ chọn TÊN hiển thị (`nhanSoKhaiCho`). */
+  declaredDepositCuaDoiTac: boolean;
   /** Hình thức thanh toán (ADR-0168): `PREPAID` (mặc định) hoặc `CREDIT` (Trả sau). Nhãn hiện cho người dùng: `NHAN_HINH_THUC` (src/shared/tra-sau.ts). */
   paymentTerm: HinhThucThanhToan;
   /** Hạn trả của đơn Trả sau đã xác nhận (mốc ISO UTC, hiện theo giờ Việt Nam — ADR-0172 Đ3); `null` ở đơn Trả trước hoặc đơn chưa xác nhận. */

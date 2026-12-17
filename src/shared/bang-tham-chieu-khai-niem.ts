@@ -1085,6 +1085,15 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     chuChon: "2026-11-06 (ADR-0178, chủ duyệt; dùng cho vé mở ngay theo ADR-0230, chủ chọn 2026-11-22)",
   }),
   KN({
+    ten: "Khách thanh toán trước",
+    giaiNghia: "Số tiền mặt khách đã đưa trước cho nhân viên văn phòng lập đơn, gõ ở ô «Khách thanh toán trước (₫)» của màn Tạo đơn. Khi đơn còn nháp đây chỉ là số khai, chưa vào sổ, hiện ở trang đơn dòng «Khách thanh toán trước (chờ xác nhận)». Khi đơn được xác nhận, số này thành một khoản thu tiền mặt do chính người lập thu; người lập nộp tiền về Công ty sau.",
+    khacVoi: "Khác «Khách đặt cọc cho đối tác»: ô đó chỉ tài khoản Đối tác có và theo công tắc của Quản trị hệ thống. Khác nút «Nhập khoản thu» ở trang đơn: nút đó ghi thu sau khi đơn đã xác nhận và chọn được hình thức, người thu tiền. Khách chuyển khoản thì không gõ ở ô này mà dùng «Nhập khoản thu» sau khi xác nhận.",
+    chuDaLoai: [],
+    maNoiBo: ["NHAN_TRA_TRUOC", "NHAN_TRA_TRUOC_CHO", "GOI_Y_TRA_TRUOC", "CAU_VUOT_TONG_TRA_TRUOC", "orders.declared_deposit"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-17 (ADR-0274, chủ chọn «Khách thanh toán trước» trong ba tên)",
+  }),
+  KN({
     ten: "Khách đặt cọc cho đối tác",
     giaiNghia: "Số tiền khách đã đưa cọc cho Đối tác, khai trên đơn do tài khoản Đối tác lập. Từ ADR-0225 Đ1 (đề xuất 21/11/2026) màn Tạo đơn của Đối tác KHÔNG còn ô này; chỉ nháp cũ đã khai còn số, hiện ở trang đơn nháp dòng «Khách đặt cọc cho đối tác (chờ xác nhận)». Khi đơn được xác nhận, số này thành khoản thu tiền mặt do chính Đối tác thu; Đối tác giữ tiền và nộp về Công ty sau. Trước ADR-0225, ô có cả khi đơn chọn «Thanh toán ngay» lẫn «Trả sau», kèm câu «Tiền cọc ở tay bạn, không làm giảm số nợ với Công ty.» khi chọn «Trả sau».",
     khacVoi: "Tên cũ trên giao diện là «Khách đặt cọc trước» (ADR-0159); chữ cũ vẫn là dấu nhận ra khoản cọc lưu trong dữ liệu, người dùng không thấy nữa. Không phải dòng «Khách đã trả trước» của biên nhận. Đơn trả sau đã xác nhận còn tiền cọc ở tay Đối tác thì Đối tác không tự huỷ được, câu báo: «Đơn trả sau còn tiền cọc của khách ở tay bạn nên bạn chưa tự huỷ được. Hãy nhờ Quản trị huỷ.»; Quản trị, Quản trị hệ thống hoặc Hướng dẫn viên đang phụ trách đơn huỷ được.",

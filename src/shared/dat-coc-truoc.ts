@@ -14,7 +14,18 @@ export const CAU_VUOT_TONG = "Số tiền khách đặt cọc cho đối tác kh
 /** Lúc người xét bấm Còn vé mà tổng đang thấp hơn lời khai: người xét không sửa được số khai, người lập phải sửa. */
 export const CAU_VUOT_TONG_NGUOI_XET = "Số tiền khách đặt cọc cho đối tác đang lớn hơn tổng tiền của đơn. Hãy trả đơn để người lập sửa số khai, rồi xác nhận lại.";
 export const CAU_CHUA_GAN_HO_SO = "Tài khoản đối tác chưa gắn hồ sơ nên chưa khai được tiền đặt cọc — nhờ văn phòng.";
-export const CAU_KHONG_PHAI_DOI_TAC = "Chỉ tài khoản Đối tác mới khai được tiền khách đặt cọc cho đối tác. Văn phòng ghi khoản thu sau khi đơn được xác nhận.";
+
+// «Khách thanh toán trước» (ADR-0274): cùng cột `orders.declared_deposit`, cùng khuôn số khai, cho người lập KHÔNG giữ quyền Đối tác. Khi xác nhận, billing sinh một khoản thu tiền mặt
+// THƯỜNG do người lập thu (không mang dấu khoản khai của đối tác) — y như người lập bấm «Nhập khoản thu» ngay sau khi xác nhận.
+export const NHAN_TRA_TRUOC = "Khách thanh toán trước";
+export const NHAN_TRA_TRUOC_CHO = "Khách thanh toán trước (chờ xác nhận)";
+export const GOI_Y_TRA_TRUOC = "Số tiền mặt bạn đã nhận của khách. Nền tảng chỉ ghi thành khoản thu khi đơn được xác nhận; bạn nộp số này về công ty sau.";
+export const CAU_VUOT_TONG_TRA_TRUOC = "Số tiền khách thanh toán trước không được lớn hơn tổng tiền của đơn.";
+export const CAU_CHUA_GAN_HO_SO_VAN_PHONG = "Tài khoản của bạn chưa gắn hồ sơ nên chưa ghi được tiền khách thanh toán trước — báo Quản trị.";
+/** Tên số khai theo người lập: giữ quyền Đối tác ⇒ «Khách đặt cọc cho đối tác»; còn lại ⇒ «Khách thanh toán trước». MỘT hàm cho ô nhập, tóm tắt, trang đơn, nhật ký. */
+export const nhanSoKhai = (nguoiLapLaDoiTac: boolean): string => (nguoiLapLaDoiTac ? NHAN_DAT_COC : NHAN_TRA_TRUOC);
+export const nhanSoKhaiCho = (nguoiLapLaDoiTac: boolean): string => (nguoiLapLaDoiTac ? NHAN_DAT_COC_CHO : NHAN_TRA_TRUOC_CHO);
+export const cauVuotTong = (nguoiLapLaDoiTac: boolean): string => (nguoiLapLaDoiTac ? CAU_VUOT_TONG : CAU_VUOT_TONG_TRA_TRUOC);
 
 export type DocLoiKhai = { ok: true; value: number | null } | { ok: false; message: string };
 

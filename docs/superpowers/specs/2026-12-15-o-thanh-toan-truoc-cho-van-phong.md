@@ -1,6 +1,6 @@
 # Đặc tả ngắn — Ô thanh toán trước cho văn phòng ở màn Tạo đơn
 
-> Ngày 2026-12-15. Trạng thái: **chờ chủ duyệt**. Lời chủ 15/12: «thêm lại ô thanh toán trước cho văn phòng khi tạo đơn». Mẫu: `MAU-DAC-TA-NGAN.md`.
+> Ngày 2026-12-15. Trạng thái: **chủ đã trả lời ba câu 17/12** (nguyên văn ở mục 7); quyết định kèm theo: ADR-0274 (đề xuất). Lời chủ 15/12: «thêm lại ô thanh toán trước cho văn phòng khi tạo đơn». Mẫu: `MAU-DAC-TA-NGAN.md`.
 
 ## 1. Việc gì, cho ai, vì sao
 Nhân viên văn phòng lập đơn mà khách đã đưa tiền trước thì hôm nay phải lưu đơn, xác nhận đơn, rồi mới vào trang đơn bấm «Nhập khoản thu». Ô đã bị bỏ ngày 26/10 theo ADR-0135 Đ8 (tiền chỉ vào sổ sau khi đơn xác nhận). Việc này trả lại một ô để ghi số tiền ấy ngay lúc lập đơn, mà vẫn giữ luật «đơn nháp không ghi thu» (ADR-0135 Đ7).
@@ -35,3 +35,9 @@ Cách làm đề xuất: dùng lại đúng khuôn của ô «Khách đặt cọ
 - Số khai không vượt tổng đơn; sửa được khi đơn còn nháp; khoá sau khi xác nhận.
 - Với lựa chọn chuyển khoản, khoản thu sinh ra đi theo đúng luật hiện có của khoản thu chuyển khoản (chưa kiểm chi tiết luật này; kiểm ở bước kế hoạch).
 - Chưa kiểm: đơn văn phòng phải «Gửi xác nhận» cho người kiểm vé thì ai bấm xác nhận cũng sinh khoản thu ghi tên người lập, như ô của Đối tác.
+
+## 7. Lời chốt của chủ (17/12) — thắng các mục trên nếu lệch
+Nguyên văn: «1- Tiền vào sổ lúc xác nhận đơn, 2- Tôi thu tiền mặt, (vì công ty không thu giùm đối tác nữa nên không thể có ô chuyển vào tài khoản công ty) , 2- Khách thanh toán trước».
+- Câu 1: phương án (a) — số khai khi nháp, thành khoản thu lúc xác nhận.
+- Câu 2: chỉ tiền mặt do người lập thu; không có lựa chọn chuyển khoản ⇒ không thêm cột dữ liệu.
+- Câu 3: tên ô «Khách thanh toán trước».

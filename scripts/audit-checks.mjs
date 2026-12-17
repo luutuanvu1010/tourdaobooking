@@ -1070,9 +1070,12 @@ export const CHECKS = [
   },
   {
     code: "R-BIL-DC2",
-    what: "đơn đã xác nhận có lời khai đặt cọc mà không có khoản thu đúng số (ADR-0159 Đ1 mục 3)",
+    // ADR-0274: số khai của người lập văn phòng («Khách thanh toán trước») sinh khoản thu THƯỜNG — Kế toán sửa được như mọi khoản thu, nên bằng chứng «đã sinh lúc xác nhận» là
+    // dòng nhật ký `payment_recorded` của lô (nhật ký chỉ-thêm), không phải ghi chú của khoản đang sống.
+    what: "đơn đã xác nhận có số khai (đặt cọc cho đối tác / thanh toán trước) mà không có khoản thu đúng số hoặc dấu vết đã sinh khoản thu (ADR-0159 Đ1 mục 3; ADR-0274 Đ3)",
     sql: `SELECT count(*) FROM orders o WHERE o.status = 'confirmed' AND o.declared_deposit > 0
-      AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt r WHERE r.order_id = o.id AND r.kind_code = 'CUSTOMER_PAYMENT' AND r.note = 'Khách đặt cọc trước' AND r.reverses_id IS NULL AND r.amount = o.declared_deposit)`,
+      AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt r WHERE r.order_id = o.id AND r.kind_code = 'CUSTOMER_PAYMENT' AND r.note = 'Khách đặt cọc trước' AND r.reverses_id IS NULL AND r.amount = o.declared_deposit)
+      AND NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.order_id = o.id AND a.action = 'payment_recorded' AND a.detail LIKE 'Khách thanh toán trước %')`,
     level: "fail",
   },
   {

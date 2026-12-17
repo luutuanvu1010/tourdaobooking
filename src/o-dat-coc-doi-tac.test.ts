@@ -17,12 +17,14 @@ test("luật thuần: không còn hằng ẩn / hiện ô cọc trong mã; nhãn
   assert.equal(formDatVe.nhanGapGiaiThichTien(true), "Giải thích giảm giá, đặt cọc");
 });
 
-test("nối dây: form hỏi công tắc ở máy chủ (chỉ tài khoản giữ quyền Đối tác hỏi; lỗi ⇒ ẩn), rồi bật ô cọc khi CẢ công tắc lẫn quyền Đối tác cho phép", () => {
+test("nối dây: form hỏi công tắc ở máy chủ (chỉ tài khoản giữ quyền Đối tác hỏi; lỗi ⇒ ẩn), rồi bật ô cọc của Đối tác theo công tắc; văn phòng luôn có ô (ADR-0274)", () => {
   assert.match(form, /\blayODatCoc\s*=\s*holdsPartner\(staff\)\s*\?\s*api<Api\.ODatCocDoiTacResponse>\("\/api\/cai-dat\/o-dat-coc-doi-tac"\)\.then\(\(r\) => r\.apChoToi, \(\) => false\)\s*:\s*Promise\.resolve\(false\);/);
-  assert.match(form, /\bcoODatCoc\s*=\s*\(await layODatCoc\)\s*&&\s*holdsPartner\(staff\);/);
+  // ADR-0274: tài khoản văn phòng luôn có ô (tên «Khách thanh toán trước»); công tắc chỉ quyết ô của tài khoản giữ quyền Đối tác.
+  assert.match(form, /\bsoKhaiCuaDoiTac\s*=\s*holdsPartner\(staff\);/);
+  assert.match(form, /\bcoODatCoc\s*=\s*soKhaiCuaDoiTac\s*\?\s*await layODatCoc\s*:\s*true;/);
   assert.doesNotMatch(form, /HIEN_O_DAT_COC_DOI_TAC/);
   assert.match(form, /byId\("dat-coc-o"\)\.hidden = !coODatCoc;/);
-  assert.ok(form.indexOf("layODatCoc =") < form.indexOf("coODatCoc = (await layODatCoc)"), "hỏi trước, chờ sau");
+  assert.ok(form.indexOf("layODatCoc =") < form.indexOf("coODatCoc = soKhaiCuaDoiTac ? await layODatCoc"), "hỏi trước, chờ sau");
 });
 
 test("nối dây: form Đối tác vẫn bỏ chữ gợi ý «nội dung chuyển khoản» (ADR-0225 Đ2); nhánh form văn phòng giữ nguyên", () => {

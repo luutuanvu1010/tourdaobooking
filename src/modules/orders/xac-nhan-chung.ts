@@ -27,7 +27,7 @@ import { diNhanhAViThieuGio } from "./gio-don-cai-dat";
 import { benDatChoHauKiem, hoSoLaDoiTac, legDatGapByOrder } from "./chang-hanh-khach-repo";
 import { checkinDichVuChoPhep } from "./checkin-dich-vu-route";
 import { KHONG_COC, findOrder, getMeta, getStoredServices, type KemCoc } from "./repository";
-import { CAU_VUOT_TONG, vuotTong } from "../../shared/dat-coc-truoc";
+import { CAU_VUOT_TONG, cauVuotTong, nhanSoKhai, vuotTong } from "../../shared/dat-coc-truoc";
 import type { CauCocXacNhan, VaoCauCoc } from "../../shared/dat-coc-kieu";
 import { KHONG_PHI_SO, type CauPhiSo, type KetQuaPhiSo, type VaoPhiSo } from "../../shared/phi-don-so-kieu";
 import { viPhamGiaDanhMuc, viPhamTranGiamGia } from "./price-guards";
@@ -374,12 +374,13 @@ export const kemChupXacNhan = (db: D1Database, i: { orderId: string; staffId: st
  */
 export async function cocChoXacNhan(
   cauCoc: (i: VaoCauCoc) => Promise<CauCocXacNhan | null>,
-  i: { order: { id: string; orderCode: string; staffId: string; total: number; declaredDeposit: number }; nguoiBamId: string; chup: readonly BanChup[]; today: string; cauVuot?: string },
+  /** `declaredDepositCuaDoiTac` (ADR-0274): chỉ chọn TÊN số khai trong câu báo; vắng ⇒ tên của đối tác như cũ. */
+  i: { order: { id: string; orderCode: string; staffId: string; total: number; declaredDeposit: number; declaredDepositCuaDoiTac?: boolean }; nguoiBamId: string; chup: readonly BanChup[]; today: string; cauVuot?: string },
 ): Promise<{ loi: Response } | { coc: KemCoc }> {
   const soTien = i.order.declaredDeposit;
   if (soTien === 0) return { coc: KHONG_COC };
-  if (vuotTong(soTien, i.order.total)) return { loi: error(409, "declared_deposit_exceeds_total", i.cauVuot ?? CAU_VUOT_TONG) };
-  const ROI = () => ({ loi: error(503, "dat_coc_chua_dung_duoc", "Chưa ghi được khoản khách đặt cọc cho đối tác nên chưa xác nhận đơn — báo người phụ trách hệ thống.") });
+  if (vuotTong(soTien, i.order.total)) return { loi: error(409, "declared_deposit_exceeds_total", i.cauVuot ?? cauVuotTong(i.order.declaredDepositCuaDoiTac ?? true)) };
+  const ROI = () => ({ loi: error(503, "dat_coc_chua_dung_duoc", `Chưa ghi được khoản ${nhanSoKhai(i.order.declaredDepositCuaDoiTac ?? true).replace(/^K/, "k")} nên chưa xác nhận đơn — báo người phụ trách hệ thống.`) });
   let kq: CauCocXacNhan | null;
   try {
     kq = await cauCoc({ orderId: i.order.id, orderCode: i.order.orderCode, nguoiLapId: i.order.staffId, nguoiBamId: i.nguoiBamId, soTien, chup: i.chup, homNay: i.today });

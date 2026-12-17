@@ -82,7 +82,7 @@ import {
   validationContext, diemDenChoLenh, cauPhiNhap, congPhiVaoDon, dichVuDangLuuChoPhi, dichVuNhapChoPhi, docPhiDaLuu, idChangMoi, tinhPhiNhap,
   type OrderValidationContext,
 } from "./service";
-import { CAU_CHUA_GAN_HO_SO, CAU_KHONG_PHAI_DOI_TAC, CAU_VUOT_TONG, vuotTong } from "../../shared/dat-coc-truoc";
+import { CAU_CHUA_GAN_HO_SO, CAU_CHUA_GAN_HO_SO_VAN_PHONG, CAU_VUOT_TONG, cauVuotTong, vuotTong } from "../../shared/dat-coc-truoc";
 import type { ChanKhaiLai } from "../../shared/dat-coc-kieu";
 import { CAN_YEU_CAU, CAU_LUU_THIEU_DOI_TAC, GIA_DANH_MUC, MOC_CHUA_CO, NOT_ACTING_FOR_ORG, RACED, chanGhiNhap, conThayMatToChuc, quyenGhiNhap, STALE, BAN_CU, TRANSFER_DISABLED, TRANSFER_FEE_NOT_ALLOWED, TRAN_GIAM_GIA, catChoXetDuyet, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, dichLoiXacNhan, kemChupXacNhan, khoaKhiCho, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, phiSoChoLenh, tienChoHoaHong, tinhCanXacNhan, xacNhanTrenDon, type KetQuaLenhDon } from "./xac-nhan-chung";
 import { PHAI_GUI_DON, phaiGuiDon, xacNhanRoutes } from "./xac-nhan-route";
@@ -285,19 +285,19 @@ const kemDatGap = (detail: string, lyDo: LyDoDatGap | null) => (lyDo ? `${detail
 const KENH_THU_CHUA_DOC = () => error(503, "kenh_thu_chua_doc_duoc", "Chưa đọc được cài đặt kênh thu của đối tác — thử lại sau hoặc báo người phụ trách hệ thống.");
 const PARTNER_NO_PARTY = () => error(409, "partner_no_party", "Tài khoản đối tác chưa gắn hồ sơ — nhờ văn phòng");
 /**
- * ADR-0159 Đ1 mục 1, 4: cổng lời khai «Khách đặt cọc trước» lúc LẬP / LƯU. Người không giữ quyền Đối tác gửi số > 0 ⇒ 403 (Tự quyết: từ chối rõ, không lặng lẽ bỏ); gửi 0 ⇒ coi như không gửi, số đang lưu
- * giữ nguyên (tài khoản đã thôi quyền). Trả số SẼ lưu: `null` = giữ số đang lưu. Tổng là tổng sau giảm của thân này. Chưa gắn hồ sơ khai > 0 ⇒ 409 khuôn `partner_no_party`.
+ * ADR-0159 Đ1 mục 1, 4 + ADR-0274 Đ1: cổng số khai lúc LẬP / LƯU. Người giữ quyền Đối tác: «Khách đặt cọc cho đối tác» (theo công tắc ADR-0236). Người lập còn lại (văn phòng):
+ * «Khách thanh toán trước» — không theo công tắc, gửi 0 là xoá số. Trả số SẼ lưu: `null` = giữ số đang lưu (thân không có khoá — trình duyệt còn bản cũ). Tổng là tổng sau giảm của thân này.
+ * Chưa gắn hồ sơ khai > 0 ⇒ 409 (`partner_no_party` / `staff_no_party`): lúc xác nhận khoản thu cần hồ sơ người thu.
  */
 async function congLoiKhaiKhiLuu(staff: StaffProfile, gui: number | null, dangLuu: number, tong: number, chanKhaiLai: (id: string) => Promise<ChanKhaiLai>, hienODatCoc: () => Promise<boolean>): Promise<{ loi: Response } | { giaTri: number | null }> {
   const laDoiTac = holdsPartner(staff);
-  if (!laDoiTac && gui !== null && gui > 0) return { loi: error(403, "forbidden", CAU_KHONG_PHAI_DOI_TAC) };
   // ADR-0236 Đ1: công tắc «Ô khách đặt cọc cho đối tác» Tắt ⇒ lời khai MỚI > 0 bị từ chối rõ (không lặng lẽ bỏ số); không gửi khoá / gửi 0 ⇒ giữ số đang lưu như ADR-0225 Đ1 mục 5. Chỉ đọc công tắc khi cần.
   if (laDoiTac && gui !== null && gui > 0 && !(await hienODatCoc())) return { loi: O_DAT_COC_DANG_TAT() };
-  const giaTri = laDoiTac ? gui : null;
+  const giaTri = gui;
   const seLuu = giaTri ?? dangLuu;
   if (seLuu === 0) return { giaTri };
-  if (giaTri !== null && staff.partyId === null) return { loi: error(409, "partner_no_party", CAU_CHUA_GAN_HO_SO) };
-  if (vuotTong(seLuu, tong)) return { loi: error(409, "declared_deposit_exceeds_total", CAU_VUOT_TONG) };
+  if (giaTri !== null && staff.partyId === null) return { loi: error(409, laDoiTac ? "partner_no_party" : "staff_no_party", laDoiTac ? CAU_CHUA_GAN_HO_SO : CAU_CHUA_GAN_HO_SO_VAN_PHONG) };
+  if (vuotTong(seLuu, tong)) return { loi: error(409, "declared_deposit_exceeds_total", cauVuotTong(laDoiTac)) };
   const chan = await chanKhaiLai(staff.id);
   if (chan) return { loi: error(chan.status, chan.code, chan.message) };
   return { giaTri };
@@ -1787,7 +1787,7 @@ export const ordersModule: AppModule = {
         : undefined;
       const tuCachDon = thayMat.chon ? { partyId: thayMat.chon.partyId, loai: thayMat.chon.loai } : null; // Đ3.4: loại liên kết LÚC LẬP, ghi trong chính câu chèn đơn
       const tao = await ghiVoiThuLaiBenDat(booker, () => resolveBooker(env.DB, ben.booker, nguoiGhiBenDat(staff), new Date()),
-        (w) => createOrder(env.DB, staff.id, { ...donGhi, declaredDeposit: khai.giaTri, diemDen: dd.ma }, taoThem, w, mien, kenhThu, phi.theoChang, tuCachDon, nhatKyPhiDon(phi, placed.value.services, new Map())));
+        (w) => createOrder(env.DB, staff.id, { ...donGhi, declaredDeposit: khai.giaTri, diemDen: dd.ma, soKhaiCuaDoiTac: holdsPartner(staff) }, taoThem, w, mien, kenhThu, phi.theoChang, tuCachDon, nhatKyPhiDon(phi, placed.value.services, new Map())));
       if ("loi" in tao) return tao.loi;
       const id = tao.kq;
       // Bảng tin (ADR-0022 điều 4/7): "tao" — KHÔNG truyền `handlerTruoc` (ADR-0030 Review Focus 5); gốc lắp ráp (src/index.ts) tự đổi thành
