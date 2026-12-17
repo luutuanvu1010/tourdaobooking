@@ -117,19 +117,25 @@ test("ADR-0272 + ADR-0182 Đ2 mục 12: đơn có hoa hồng — bên đặt nh�
   assert.equal(await moAnh(w, id), 200);
 });
 
-// Chỗ ADR-0274 gặp ADR-0272 Đ2 (gộp bản chính 17/12): «Khách thanh toán trước» của văn phòng sinh khoản thu tiền mặt THƯỜNG, người thu là NGƯỜI LẬP (vai STAFF) —
-// tiền nhân viên Tour Đảo cầm, KHÔNG phải tiền bên đặt cầm ⇒ không trừ khi mở vé, kể cả đơn lập giùm đối tác. Ai đổi vai của khoản này thành bên đặt thì bài này đỏ.
-test("ADR-0274 gặp ADR-0272 Đ2: nhân viên lập giùm đối tác, gõ «Khách thanh toán trước» đủ tiền ⇒ khoản thu vai nhân viên, xem được vé, không báo «chờ đối tác nộp»", async () => {
+// Chỗ ADR-0275 gặp ADR-0272 Đ2 (chủ dự án 17/12/2026: khách trả trước là trả cho đối tác, không phải trả cho công ty): «Khách thanh toán trước» của văn phòng sinh khoản thu tiền mặt
+// mà người giữ tiền là BÊN ĐẶT (vai BOOKER) — đúng loại tiền ADR-0272 Đ2 trừ khi mở vé. Ai đổi vai của khoản này về nhân viên thì bài này đỏ.
+test("ADR-0275 gặp ADR-0272 Đ2: nhân viên lập giùm đối tác, gõ «Khách thanh toán trước» đủ tiền ⇒ khoản thu vai bên đặt, vé khoá tới khi đối tác nộp về công ty", async () => {
   const w = await dung();
   const r = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZA1", inDays(3))], bookerPartyId: BEN, declaredDeposit: TONG } });
   assert.equal(r.status, 201, r.text);
   const id = r.json.order.id as string;
   assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: A, body: { status: "confirmed" } })).status, 200);
   assert.equal(veGiu(w, id).length, 2);
-  const khoan = w.q("SELECT collector_role_code AS vai, amount AS so FROM bil_payment_receipt WHERE order_id = ?", id) as { vai: string; so: number }[];
-  assert.deepEqual(khoan.map((k) => [k.vai, Number(k.so)]), [["STAFF", TONG]]);
-  assert.equal(await moAnh(w, id), 200);
+  const khoan = w.q("SELECT id, collector_role_code AS vai, collector_party_id AS ai, amount AS so FROM bil_payment_receipt WHERE order_id = ?", id) as { id: string; vai: string; ai: string; so: number }[];
+  assert.deepEqual(khoan.map((k) => [k.vai, k.ai, Number(k.so)]), [["BOOKER", BEN, TONG]]);
+  assert.equal(await moAnh(w, id), 403, "tiền ở tay đối tác: vé chưa mở");
   const xem = await w.call("GET", `/api/ve/don/${id}`, { as: ADM });
-  assert.equal(xem.json.thuDu, true);
-  assert.equal(xem.json.choDoiTacNop, false);
+  assert.equal(xem.json.thuDu, false);
+  assert.equal(xem.json.choDoiTacNop, true);
+  // ADR-0275 Đ2: khoản không chờ Kế toán «Bên kia đã nhận» (không có dấu chờ). Đối tác nộp thiếu 1 đồng ⇒ vẫn khoá; nộp đủ về công ty ⇒ vé mở.
+  assert.equal(w.q("SELECT count(*) AS n FROM bil_receipt_recon WHERE receipt_id = ?", khoan[0]!.id)[0].n, 0);
+  assert.equal((await w.call("POST", "/api/ledger/settlements", { as: ACC, body: { chieu: "nop", partyId: BEN, phanBo: [{ orderId: id, soTien: TONG - 1 }] } })).status, 201);
+  assert.equal(await moAnh(w, id), 403);
+  assert.equal((await w.call("POST", "/api/ledger/settlements", { as: ACC, body: { chieu: "nop", partyId: BEN, phanBo: [{ orderId: id, soTien: 1 }] } })).status, 201);
+  assert.equal(await moAnh(w, id), 200);
 });

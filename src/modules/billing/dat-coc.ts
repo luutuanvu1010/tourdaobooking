@@ -1,5 +1,5 @@
 // «Khách đặt cọc trước» (ADR-0159) — phần của billing: dựng câu khoản thu cho lô xác nhận của `orders` (ADR-0024 đ4: gốc lắp ráp tiêm, `orders` không đọc, không ghi `bil_*`).
-// Người thu và người ghi là NGƯỜI LẬP dù ai bấm: ghi theo người bấm thì vai BOOKER thành lời khai chờ Kế toán, có dấu chờ và chặn «Đã giao» (`laLoiKhaiBenKia`).
+// Nhánh tài khoản Đối tác: người thu và người ghi là NGƯỜI LẬP dù ai bấm (nhánh văn phòng: người thu là bên đặt, người ghi là người lập — ADR-0275): ghi theo người bấm thì vai BOOKER thành lời khai chờ Kế toán, có dấu chờ và chặn «Đã giao» (`laLoiKhaiBenKia`).
 // Vai BOOKER / STAFF theo bản chụp của CHÍNH lô: `benDatHuong` trên đơn chưa chụp trả null, nên không đọc phần thương mại đang lưu.
 import type { CauCocXacNhan, ChanKhaiLai, VaoCauCoc } from "../../shared/dat-coc-kieu";
 import { CAU_CHUA_GAN_HO_SO, CAU_CHUA_GAN_HO_SO_VAN_PHONG, NHAN_DAT_COC, NHAN_TRA_TRUOC } from "../../shared/dat-coc-truoc";
@@ -101,8 +101,9 @@ async function moVeTheoGiaDaiLy(db: D1Database, orderId: string, nguoiLap: strin
 
 /**
  * Dựng câu khoản thu cho lô xác nhận; câu dựng ra CHƯA chạy, nằm sau câu xác nhận trong cùng một lô. Tháng đã khoá: trigger huỷ cả lô, `orders` dịch thành 409.
- * ADR-0274: người lập HIỆN không giữ quyền Đối tác ⇒ số khai là «Khách thanh toán trước» — một khoản thu tiền mặt THƯỜNG do người lập thu (vai STAFF, ghi chú `NHAN_TRA_TRUOC`, KHÔNG mang
- * dấu `GHI_CHU_KHOAN_LOI_KHAI`): mọi nơi đọc sổ coi nó như khoản người lập tự bấm «Nhập khoản thu». Người lập giữ quyền Đối tác ⇒ nhánh ADR-0159 nguyên vẹn.
+ * ADR-0274 sửa bởi ADR-0275: người lập HIỆN không giữ quyền Đối tác ⇒ số khai là «Khách thanh toán trước» — một khoản thu tiền mặt (ghi chú `NHAN_TRA_TRUOC`, KHÔNG mang dấu
+ * `GHI_CHU_KHOAN_LOI_KHAI`) mà người GIỮ TIỀN là bên đặt được hưởng của đơn (vai BOOKER), `created_by` là người lập; dòng giữ hộ sinh ngay trên bên đặt, KHÔNG chờ Kế toán «Bên kia đã nhận» (ADR-0275 Đ2).
+ * Chỉ khi đơn không có bên đặt được hưởng mới ghi người lập thu (vai STAFF, ADR-0274 gốc). Người lập giữ quyền Đối tác ⇒ nhánh ADR-0159 nguyên vẹn.
  */
 export async function cauDatCocKhiXacNhan(db: D1Database, i: VaoCauCoc): Promise<CauCocXacNhan> {
   const [congTyId, partyId, laDoiTac] = await Promise.all([ownerCompanyId(db), hoSoNhanVien(db, i.nguoiLapId), nguoiLapGiuDoiTac(db, i.nguoiLapId)]);
@@ -110,8 +111,16 @@ export async function cauDatCocKhiXacNhan(db: D1Database, i: VaoCauCoc): Promise
   if (!partyId) return { ok: false, status: 409, code: laDoiTac ? "partner_no_party" : "staff_no_party", message: laDoiTac ? CAU_CHUA_GAN_HO_SO : CAU_CHUA_GAN_HO_SO_VAN_PHONG };
   // ADR-0178 Đ1 mục 2: người thu luôn là người lập (cùng nguồn hồ sơ) nên hợp lệ; vẫn gọi cùng cổng TRƯỚC lô — sai thì 409, đơn không xác nhận, không bỏ âm thầm khoản cọc.
   const benDat = benDatHuong({ duKien: false, chuaChup: false, chup: i.chup, dichVu: [], congTyChuId: null, giamGiaHieuLuc: 0 });
-  const vai = laDoiTac && partyId === benDat ? "BOOKER" : "STAFF";
-  const kenh = await kiemNguoiThuKenh(db, i.orderId, { collectorPartyId: partyId, collectorRole: vai, hinhThuc: "CASH" }); // số khai luôn tiền mặt (ADR-0159 Đ1 mục 3; ADR-0274 Đ2)
+  // ADR-0275 Đ1: người lập là văn phòng mà đơn có BÊN ĐẶT ĐƯỢC HƯỞNG ⇒ tiền khách trả trước nằm ở tay bên đặt, không ở tay nhân viên: người thu là bên đặt (vai BOOKER),
+  // khoản mang tên người lập ở `created_by`. ADR-0275 Đ2 (chủ dự án 17/12/2026: «không cần xác nhận Bên kia đã nhận, vì số báo Khách thanh toán trước chỉ ảnh hưởng đến biên lai gửi
+  // cho khách lẻ, không ảnh hưởng đến công nợ của đối tác … với công ty»): khoản KHÔNG là lời khai chờ Kế toán — dòng giữ hộ sinh ngay trên BÊN ĐẶT (đúng trạng thái sau «Bên kia đã
+  // nhận»), nên hồ sơ «người ghi» đưa vào luật sinh dòng là chính bên đặt (`hoSoGhi`). Không dòng nào trên nhân viên, không trừ «Công nợ còn lại» của đối tác, không mở vé (ADR-0272 Đ2).
+  // Đơn không có bên đặt được hưởng (khách lẻ, nội bộ): giữ ADR-0274 — người lập thu tiền mặt.
+  const benDatGiu = !laDoiTac && benDat !== null;
+  const vai = benDatGiu || (laDoiTac && partyId === benDat) ? "BOOKER" : "STAFF";
+  const nguoiThu = benDatGiu ? benDat : partyId;
+  const hoSoGhi = nguoiThu; // nhánh Đối tác và nhánh không bên đặt: chính người lập (như cũ); nhánh văn phòng có bên đặt: bên đặt (ADR-0275 Đ2)
+  const kenh = await kiemNguoiThuKenh(db, i.orderId, { collectorPartyId: nguoiThu, collectorRole: vai, hinhThuc: "CASH" }); // số khai luôn tiền mặt (ADR-0159 Đ1 mục 3; ADR-0274 Đ2)
   if (kenh) {
     const b = (await kenh.json()) as { error: { code: string; message: string } };
     return { ok: false, status: 409, code: b.error.code, message: b.error.message };
@@ -128,8 +137,8 @@ export async function cauDatCocKhiXacNhan(db: D1Database, i: VaoCauCoc): Promise
           stage: "PREPAID",
           congTyId,
           at,
-          ai: { staffId: i.nguoiLapId, partyId, laKeToan: false, laDoiTac, ghiTien: false },
-          lt: { soTien: i.soTien, hinhThuc: "CASH", collectorRole: vai, collectorPartyId: partyId, collectedForPartyId: null, ngayPhatSinh: i.homNay, ghiChu: laDoiTac ? GHI_CHU_KHOAN_LOI_KHAI : NHAN_TRA_TRUOC },
+          ai: { staffId: i.nguoiLapId, partyId: hoSoGhi, laKeToan: false, laDoiTac, ghiTien: false },
+          lt: { soTien: i.soTien, hinhThuc: "CASH", collectorRole: vai, collectorPartyId: nguoiThu, collectedForPartyId: null, ngayPhatSinh: i.homNay, ghiChu: laDoiTac ? GHI_CHU_KHOAN_LOI_KHAI : NHAN_TRA_TRUOC },
           nhatKy: { staffId: i.nguoiBamId, detail: `${laDoiTac ? NHAN_DAT_COC : NHAN_TRA_TRUOC} ${dong(i.soTien)} · ${i.orderCode}` },
         },
         (r) => receiptOnConfirmStatement(db, r, auditId),

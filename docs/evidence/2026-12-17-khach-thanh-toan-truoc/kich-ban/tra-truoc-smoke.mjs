@@ -36,11 +36,11 @@ let don;
 const buoc = async (khung, hau) => {
   let p = await env.as(BAN, "/order-form", khung);
   await p.waitFor(`!!document.querySelector('#pay-card')`, "form Tạo đơn của Bán hàng");
-  await b.step(`${hau}-1`, `${hau}: form mới của Bán hàng có ô «Khách thanh toán trước (₫)» và câu gợi ý tiền mặt; không có chữ «đặt cọc cho đối tác»; không tràn ngang${axeNote()}`, async () => {
+  await b.step(`${hau}-1`, `${hau}: form mới của Bán hàng có ô «Khách thanh toán trước (₫)» và câu gợi ý «trả cho đối tác của đơn» (ADR-0275); không có chữ «đặt cọc cho đối tác»; không tràn ngang${axeNote()}`, async () => {
     await sleep(600);
     assert.equal(await hien(p, "#declaredDeposit"), true, "ô hiện");
     assert.equal(await docTxt(p, "#dat-coc-o .o-noi-chu"), "Khách thanh toán trước (₫)");
-    assert.match(await docTxt(p, "#dat-coc-goi-y"), /^Số tiền mặt bạn đã nhận của khách\./);
+    assert.match(await docTxt(p, "#dat-coc-goi-y"), /^Số tiền khách đã trả trước cho đối tác của đơn\./);
     assert.equal(await p.ev(`document.querySelector('#pay-card').innerText.includes('đặt cọc cho đối tác')`), false);
     assert.equal(await p.ev(noOverflowX), true);
     await chup(p, `01-form-moi-${hau}`, khung);
@@ -105,6 +105,21 @@ try {
   px.close();
   const tien = await env.sql(`SELECT amount, method_code, collector_role_code, note FROM bil_payment_receipt WHERE order_id = '${don.id}'`);
   console.log(`KHOẢN THU: ${JSON.stringify(tien)}`);
+  // ADR-0275: người giữ tiền là đối tác của đơn (vai BOOKER), không dòng giữ hộ trên nhân viên; phiếu công nợ của đối tác không giảm.
+  const kt = typeof tien === "string" ? JSON.parse(tien) : tien;
+  const dong = JSON.stringify(kt);
+  assert.match(dong, /BOOKER/, dong);
+  assert.doesNotMatch(dong, /STAFF/, dong);
+  // Đ2: dòng giữ hộ nằm trên ĐỐI TÁC của đơn (không trên nhân viên), và không có dấu chờ Kế toán.
+  const giuHo = JSON.stringify(await env.sql(`SELECT debtor_party_id FROM bil_debt_line WHERE order_id = '${don.id}' AND kind_code = 'HELD'`));
+  assert.ok(giuHo.includes(doiTacId), giuHo);
+  const cho = JSON.stringify(await env.sql(`SELECT count(*) AS n FROM bil_receipt_recon d JOIN bil_payment_receipt r ON r.id = d.receipt_id WHERE r.order_id = '${don.id}'`));
+  assert.match(cho, /\b0\b/, cho);
+  const phieu = await call(CHU, "GET", `/api/orders/${don.id}/cong-no-dai-ly`);
+  assert.equal(phieu.status, 200, phieu.text);
+  assert.equal(phieu.json.phieu.daThu, 0, "phiếu công nợ: tiền ở tay đối tác không tính là công ty đã thu");
+  assert.equal(phieu.json.phieu.conLai, phieu.json.phieu.tong);
+  console.log(`PHIẾU CÔNG NỢ: tổng ${phieu.json.phieu.tong}, đã thu ${phieu.json.phieu.daThu}, còn lại ${phieu.json.phieu.conLai}`);
   await sau(MOB, "390");
   await sau(DESK, "1280");
 } finally {
