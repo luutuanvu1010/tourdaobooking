@@ -5591,6 +5591,31 @@ test("R-CRD-6: đơn Trả sau đã xác nhận thiếu loại Trả sau → vi 
   assert.equal(violations(db, c), 1, "Trả sau đã xác nhận mà không có loại");
 });
 
+// R-CRD-8 (ADR-0273; migration 0239): dòng duyệt trả sau và đơn đi cùng nhau; R-CRD-6 không tính đơn «Trả sau theo duyệt» (cột loại để trống, có dòng duyệt).
+test("R-CRD-8 và R-CRD-6: đơn Trả sau theo duyệt (có dòng duyệt, cột loại trống) → 0 ở cả hai; dòng duyệt của đơn còn Thanh toán ngay → R-CRD-8 vi phạm", () => {
+  const db = build();
+  const [c6, c8] = [one("R-CRD-6"), one("R-CRD-8")];
+  assert.equal(c8.level, "fail");
+  const donXacNhan = (): string => {
+    const { order } = donKhach(db, [{ adult: 1 }], "draft");
+    db.prepare("UPDATE orders SET status = 'confirmed', confirmed_at = ? WHERE id = ?").run(T1, order);
+    return order;
+  };
+  const dongDuyet = (order: string) => db.prepare(`INSERT INTO ord_credit_approval (order_id, reason, debt_amount, order_ceiling, party_ceiling, term_hours, grace_hours, self_approved, created_at, created_by, updated_at, updated_by)
+    VALUES (?, 'đối tác quen', 100000, 5000000, 10000000, 72, 24, 0, ?, 's-thu', ?, 's-thu')`).run(order, T1, T1);
+  // Đúng đường của lô duyệt: dòng duyệt trước, rồi đổi đơn sang Trả sau kèm hai mốc hạn.
+  const duyet = donXacNhan();
+  dongDuyet(duyet);
+  db.prepare("UPDATE orders SET payment_term = 'CREDIT', credit_due_at = '2026-12-20T03:00:00.000Z', credit_grace_until = '2026-12-21T03:00:00.000Z', credit_due_date = '2026-12-20' WHERE id = ?").run(duyet);
+  assert.equal(violations(db, c6), 0, "đơn theo duyệt không phải «thiếu loại»");
+  assert.equal(violations(db, c8), 0);
+  // Dòng duyệt mồ côi: đơn còn Thanh toán ngay.
+  const moCoi = donXacNhan();
+  dongDuyet(moCoi);
+  assert.equal(violations(db, c8), 1, "dòng duyệt của đơn còn Thanh toán ngay");
+  assert.equal(violations(db, c6), 0);
+});
+
 test("R-CRD-7: đơn mang «Trả lúc check-in» hiệu lực bật mà hình thức khác Thanh toán ngay → vi phạm; dòng đã tắt hoặc đơn Thanh toán ngay → 0", () => {
   const db = build();
   const c = one("R-CRD-7");

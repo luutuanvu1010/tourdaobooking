@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { seedStaff } from "../tests/audit/harness.mjs";
 import { A, ACC, ADM, B, H, INTERN, LAI, PARTNER, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
+import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
 
 const QL = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"; // Quản lý bán hàng (kèm Bán hàng — ADR-0169)
 const DT2 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"; // đối tác thứ hai
@@ -425,4 +426,18 @@ test("bài kiểm 14: chính sách — chỉ Toàn quyền đặt; mỗi lần �
   assert.deepEqual([nk[0]!.staff_id, nk[0]!.order_id], [SUP, null]);
   assert.match(nk[0]!.detail, /^chưa đặt → bật, trần mỗi đơn 5\.000\.000 ₫, trần mỗi đối tác 10\.000\.000 ₫, trả trong 72 giờ, ân hạn 24 giờ$/);
   assert.match(nk[1]!.detail, /^bật, trần mỗi đơn 5\.000\.000 ₫.* → bật, trần mỗi đơn 3\.000\.000 ₫, trần mỗi đối tác 6\.000\.000 ₫, trả trong 24 giờ, ân hạn 0 giờ$/);
+});
+
+test("bộ kiểm dữ liệu sau khi duyệt: đơn theo duyệt (cột loại trống) không làm đỏ luật nào về Trả sau (R-CRD-*), kể cả sau khi thêm khách và huỷ", async () => {
+  const w = await dung();
+  assert.equal((await datChinhSach(w)).status, 201);
+  const [d1, d2] = [await don(w), await don(w, B, {}, `pty-${DT2}`)];
+  assert.equal((await duyet(w, d1, ACC)).status, 200);
+  assert.equal((await duyet(w, d2, QL)).status, 200);
+  assert.equal((await themKhach(w, d1, 3)).status, 200);
+  const huy = await w.call("POST", `/api/orders/${d2}/status`, { as: ADM, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } });
+  assert.equal(huy.status, 200, huy.text); // đơn theo duyệt còn nợ, vé chưa mở cho khách ⇒ huỷ được theo luật huỷ đơn Trả sau đang có
+  const crd = (CHECKS as { code: string; sql: string; level: string }[]).filter((c) => c.code.startsWith("R-CRD-") && c.level === "fail");
+  assert.ok(crd.some((c) => c.code === "R-CRD-6") && crd.some((c) => c.code === "R-CRD-8"), "phải có R-CRD-6 và R-CRD-8");
+  for (const c of crd) assert.equal(demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all()), 0, c.code);
 });

@@ -3006,8 +3006,20 @@ export const CHECKS = [
   // qua nháp (không huỷ) mà còn NULL = lô xác nhận bỏ sót loại (màn nợ không biết tách «theo hạn mức» / «theo dịch vụ»). Cột của 0187: chạy SAU khi áp migration (thiếu ⇒ thoát 2).
   {
     code: "R-CRD-6",
-    what: "đơn Trả sau đã xác nhận mà thiếu loại Trả sau (theo hạn mức / theo dịch vụ)",
-    sql: `SELECT count(*) FROM orders WHERE payment_term = 'CREDIT' AND status NOT IN ('draft', 'cancelled') AND credit_basis IS NULL`,
+    what: "đơn Trả sau đã xác nhận mà thiếu loại Trả sau (theo hạn mức / theo dịch vụ) và cũng không có dòng duyệt trả sau",
+    // ADR-0273 Đ1 mục 6: đơn «Trả sau theo duyệt» KHÔNG có giá trị cột loại (cột để trống) — nhận ra bằng dòng duyệt, nên không tính là thiếu loại. Bảng của 0239: chạy SAU khi áp migration (thiếu ⇒ thoát 2).
+    sql: `SELECT count(*) FROM orders WHERE payment_term = 'CREDIT' AND status NOT IN ('draft', 'cancelled') AND credit_basis IS NULL
+      AND NOT EXISTS (SELECT 1 FROM ord_credit_approval a WHERE a.order_id = orders.id)`,
+    level: "fail",
+  },
+  // R-CRD-8 (ADR-0273 Đ1 mục 4, 6, 10; migration 0239): dòng duyệt trả sau và đơn đi cùng nhau. Lô duyệt chèn dòng duyệt rồi đổi đơn sang Trả sau trong MỘT lô; trigger canh lúc chèn
+  // và chiều đổi hình thức. Lưới này bắt dòng duyệt «mồ côi» (chèn tay, lô hỏng giữa chừng): đơn có dòng duyệt mà còn Thanh toán ngay, còn nháp, thiếu mốc hạn, hoặc mang loại
+  // Trả sau khác (theo hạn mức / theo dịch vụ).
+  {
+    code: "R-CRD-8",
+    what: "dòng duyệt trả sau của đơn không phải đơn Trả sau theo duyệt (đơn còn Thanh toán ngay, còn nháp, thiếu hạn trả, hoặc mang loại Trả sau khác)",
+    sql: `SELECT count(*) FROM ord_credit_approval a JOIN orders o ON o.id = a.order_id
+      WHERE o.payment_term <> 'CREDIT' OR o.status = 'draft' OR o.credit_due_at IS NULL OR o.credit_grace_until IS NULL OR o.credit_basis IS NOT NULL`,
     level: "fail",
   },
   // R-CRD-7 (ADR-0230 Đ2; migration 0187 phần B): «Trả lúc check-in» chỉ đi với Thanh toán ngay. Trigger chặn lúc chèn dòng bật và ở câu xác nhận; nháp đổi hình thức sau khi chọn
