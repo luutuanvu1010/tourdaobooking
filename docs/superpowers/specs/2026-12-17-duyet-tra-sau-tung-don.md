@@ -1,6 +1,6 @@
 # Đặc tả ngắn — Duyệt trả sau cho từng đơn
 
-> **Trạng thái:** chờ chủ duyệt. Yêu cầu của chủ 17/12/2026, nguyên văn: «ngay sau khi đơn được khởi tạo và vé được giữ thành công, mở 1 cơ chế cho phép quản lý bán hàng hoặc bán hàng hoặc kế toán phê duyệt đơn để lập tức biến đơn hàng đó thành đơn hàng thanh toán bằng tín dụng công nợ, ngay khi phê duyệt thì công nợ được ghi nhận cho vai đối tác đặt vé». Chủ chọn hướng: «Theo khuyến nghị cả ba, viết đặc tả và quyết định mới». Quyết định đi kèm: `docs/adr/ADR-0273-duyet-tra-sau-tung-don.md` (đề xuất). Lời chọn hướng chưa phải lời duyệt hai văn bản này.
+> **Trạng thái:** chờ chủ duyệt. Yêu cầu của chủ 17/12/2026, nguyên văn: «ngay sau khi đơn được khởi tạo và vé được giữ thành công, mở 1 cơ chế cho phép quản lý bán hàng hoặc bán hàng hoặc kế toán phê duyệt đơn để lập tức biến đơn hàng đó thành đơn hàng thanh toán bằng tín dụng công nợ, ngay khi phê duyệt thì công nợ được ghi nhận cho vai đối tác đặt vé». Chủ chọn hướng: «Theo khuyến nghị cả ba, viết đặc tả và quyết định mới». Quyết định đi kèm: `docs/adr/ADR-0273-duyet-tra-sau-tung-don.md` (đề xuất). Lời chọn hướng chưa phải lời duyệt hai văn bản này. Bản đầu qua một lượt soát độc lập chỉ đọc (hai điểm Cao); bản này đã sửa, người kiểm chưa đọc lại.
 
 ## 1. Việc gì, cho ai, vì sao
 Hôm nay một đơn chỉ thành «Trả sau» khi đối tác đã có hạn mức, và phải chọn từ lúc lập đơn. Đối tác chưa có hạn mức, hoặc đã dùng hết, thì đơn là «Thanh toán ngay» và vé khoá tới khi tiền về công ty. Văn phòng không có cách chính thức nào để cho một đối tác quen nợ riêng một đơn.
@@ -13,16 +13,17 @@ Việc này thêm một nút để Quản lý bán hàng, Bán hàng hoặc Kế
 - **Trần mỗi đơn.** Đơn có công nợ 5.000.001 đ ⇒ máy từ chối, nói rõ vượt trần mỗi đơn.
 - **Trần mỗi đối tác.** Đ đang nợ theo duyệt 9.500.000 đ, duyệt thêm đơn 900.000 đ ⇒ máy từ chối. Đ nộp 400.000 đ và Kế toán xác nhận ⇒ duyệt được.
 - **Chưa đủ vé.** Đơn mới giữ 1/2 vé ⇒ chưa duyệt được, máy nói đơn còn thiếu vé. Vé vào kho, máy cấp bù đủ ⇒ duyệt được.
+- **Đối tác đã có hạn mức.** Đối tác có hạn mức 20.000.000 đ nhưng chỉ còn dùng được 100.000 đ ⇒ đơn 900.000 đ vẫn duyệt được vì còn trong hai mức trần. Sau đó nợ của đối tác vượt hạn mức, nên đối tác không lập thêm được đơn trả sau theo hạn mức cho tới khi trả bớt.
 - **Chưa đặt trần hoặc đang tắt.** Không ai thấy nút, không ai duyệt được.
 - **Không duyệt được:** đơn nháp, đơn huỷ, đơn «Khách đã trả đủ», đơn đã là Trả sau, đơn «Trả lúc check-in», đơn đã thu đủ, bên đặt là khách lẻ, bên đặt đang chờ hậu kiểm, bên đặt còn đơn trả sau quá hạn.
-- **Quyền.** Quản lý bán hàng, Kế toán, Quản trị, Toàn quyền: duyệt mọi đơn. Bán hàng: chỉ đơn mình lập hoặc đang phụ trách. Đối tác, Hướng dẫn viên, Thực tập: không thấy nút. Chỉ Toàn quyền đặt được mức trần.
+- **Quyền.** Quản lý bán hàng, Kế toán, Quản trị, Toàn quyền: duyệt mọi đơn. Bán hàng: chỉ đơn mình lập hoặc đang phụ trách. Đối tác, Hướng dẫn viên, Thực tập: không thấy nút. Tài khoản đang giữ quyền Đối tác thì không duyệt được, dù có giữ thêm quyền Bán hàng. Chỉ Toàn quyền đặt được mức trần.
 - **Tự duyệt.** Bán hàng lập đơn giùm đối tác rồi tự duyệt ⇒ được, trang đơn ghi «tự duyệt» cạnh tên người duyệt.
-- **Tài khoản Đối tác.** Mở đơn thấy «Trả sau» và hạn trả; không thấy số trần.
+- **Tài khoản Đối tác.** Mở đơn thấy «Trả sau» và hạn trả; không thấy số trần, tên người duyệt, lý do.
 
 ## 3. Không làm lần này
 - Không có nút rút duyệt: đơn đã duyệt không quay lại «Thanh toán ngay».
 - Không tự duyệt bằng máy (ví dụ «tự duyệt dưới một mức tiền»). Bảng cài đặt đã chừa chỗ, thêm sau bằng quyết định riêng.
-- Không có trần tổng nợ theo duyệt của cả công ty, chỉ có trần mỗi đơn và mỗi đối tác.
+- Không có trần tổng nợ theo duyệt của cả công ty, chỉ có trần mỗi đơn và mỗi đối tác. Lệnh duyệt cũng không xét hạn mức còn lại của đối tác.
 - Không có danh sách «cần người thứ hai soát» cho các lần tự duyệt, không có báo cáo riêng về các lần duyệt, không gửi tin cho đối tác khi đơn được duyệt.
 - Không đổi lúc máy giữ vé: đơn chưa trả, chưa duyệt vẫn giữ vé như hôm nay. Không có giữ chỗ có thời hạn.
 - Không đổi hạn mức, «Trả sau theo dịch vụ», «Trả lúc check-in».
@@ -39,9 +40,11 @@ Việc này thêm một nút để Quản lý bán hàng, Bán hàng hoặc Kế
 - Đơn duyệt xong là đơn «Trả sau» thật, không tạo loại đơn mới: nhắc hạn, quá hạn khoá vé chưa mở, nới hạn, huỷ đơn còn nợ dùng nguyên luật đang có.
 - Số nợ là «Công nợ còn lại» theo giá đại lý như phiếu công nợ đang có; không ghi dòng sổ mới.
 - Người duyệt phải nhập lý do, không nhập số tiền hay hạn trả. Hạn trả lấy theo hạn mức của đối tác nếu có, không thì theo số giờ Toàn quyền đặt.
-- Đối tác đã có hạn mức mà được duyệt thêm: số nợ theo duyệt cũng làm giảm hạn mức khả dụng.
-- Thêm khách vào đơn đã duyệt: phần tiền tăng phải còn trong hai mức trần.
+- Lệnh duyệt chỉ xét hai mức trần, không xét hạn mức còn lại; số nợ theo duyệt vẫn tính vào nợ theo hạn mức của đối tác.
+- Thêm khách vào đơn đã duyệt: phần tiền tăng phải còn trong hai mức trần, kể cả khi đối tác có hạn mức.
 - Khách lẻ, đối tác chờ hậu kiểm, đối tác còn đơn quá hạn: không duyệt được.
+- Tài khoản giữ quyền Đối tác không duyệt được, để không ai tự cho mình nợ.
+- Quyền duyệt không xếp vào nhóm «quyền tiền» mà chỉ Toàn quyền gán được: ai giữ quyền Bán hàng là duyệt được đơn của mình.
 - Ô đặt mức trần nằm cùng màn với cài đặt công nợ đang có.
 - Quản trị và Toàn quyền cũng duyệt được, theo lệ chung của bảng quyền.
 

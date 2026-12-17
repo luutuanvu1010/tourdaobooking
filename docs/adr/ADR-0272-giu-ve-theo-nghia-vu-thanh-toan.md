@@ -14,7 +14,7 @@
 - Bán hàng ghi được khoản «bên đặt nhận» ở cả đơn khách lẻ (dò 16/12: máy nhận). Khoản đó đi cùng nhánh mã nên cũng tính là đã thu cho vé, dù tiền còn ở tay khách; ca mở vé này suy từ mã, chưa dò riêng.
 - Ngoài chỗ lệch trên, ảnh và mã vé không lộ: ở đơn Thanh toán ngay chưa thu đang giữ 2 vé, người lập, Quản trị, Toàn quyền, Kế toán đều bị từ chối (403) ở xem ảnh, gửi vé, tạo đường dẫn cho khách.
 - Chủ ý đang có, ADR này không đổi: nhân viên Tour Đảo ghi «Tôi thu» hoặc «Công ty thu» là tính đã thu; đơn Trả sau trong hạn mở vé trước tiền.
-- **Lượt soát độc lập bản 16/12:** «không đạt ở dạng hiện tại», hai điểm Cao. Điểm thuộc Đ2 (bản đầu nói «dùng nguyên hàm của đơn đối tác», làm vậy sẽ khoá cả «Tôi thu» và chuyển khoản chờ Kế toán của nhân viên) đã sửa: Đ2 viết theo người cầm tiền và chỉ trừ tiền bên đặt. Điểm còn lại thuộc Đ1, nay đã rút.
+- **Lượt soát độc lập bản 16/12:** «không đạt ở dạng hiện tại», hai điểm Cao. Điểm thuộc Đ2 (bản đầu nói «dùng nguyên hàm của đơn đối tác», làm vậy sẽ khoá cả «Tôi thu» và chuyển khoản chờ Kế toán của nhân viên) đã sửa: Đ2 viết theo người cầm tiền và chỉ trừ tiền bên đặt. Điểm còn lại thuộc Đ1, nay đã rút. Bản thu gọn (`2f69426e3`) qua một lượt soát độc lập chỉ đọc ngày 17/12: đạt, tự nhất quán sau khi rút Đ1 và Đ3, câu thi công ở Đ2 mục 3 khả thi với mã thật.
 
 ## Quyết định
 
