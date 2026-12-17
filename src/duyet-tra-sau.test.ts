@@ -122,6 +122,13 @@ test("bài kiểm 2: Bán hàng lập đơn bấm duyệt, có lý do ⇒ đơn 
   assert.equal(dt.order.hanTra, d.credit_due_at);
   assert.equal(dt.traSau?.theoDuyet, undefined);
   assert.doesNotMatch(JSON.stringify(dt), /Quản Lý|hẹn chuyển khoản|5000000|10000000/);
+  // Người không có ô duyệt (Hướng dẫn viên được giao đơn, Thực tập) không nhận tên người duyệt, lý do — lý do là chữ tự do.
+  const giao = await w.call("PUT", `/api/orders/${id}/handler`, { as: ADM, body: { staffId: H } });
+  assert.equal(giao.status, 200, giao.text);
+  const hdv = await w.call("GET", `/api/orders/${id}`, { as: H });
+  assert.equal(hdv.status, 200, hdv.text);
+  assert.equal(hdv.json.traSau?.theoDuyet, undefined);
+  for (const as of [H, INTERN]) assert.doesNotMatch((await w.call("GET", `/api/orders/${id}`, { as })).text, /hẹn chuyển khoản|Quản Lý/, as);
   // Duyệt lần hai ⇒ 409 mã riêng.
   assert.equal(ma(await duyet(w, id, QL)), "don_da_tra_sau");
 });
@@ -297,7 +304,7 @@ test("bài kiểm 9: thiếu lý do ⇒ 400, đơn không đổi", async () => {
   const w = await dung();
   assert.equal((await datChinhSach(w)).status, 201);
   const id = await don(w);
-  for (const body of [{}, { lyDo: "" }, { lyDo: "   " }, { lyDo: 5 }, { lyDo: "x".repeat(501) }]) {
+  for (const body of [{}, { lyDo: "" }, { lyDo: "   " }, { lyDo: 5 }, { lyDo: "x".repeat(501) }, { lyDo: "khách gọi 0905123456 xin nợ" }, { lyDo: "gửi biên lai về ke.toan@daily.vn" }]) {
     const r = await duyet(w, id, ACC, body);
     assert.equal(r.status, 400, JSON.stringify(body));
     assert.equal(ma(r), "invalid_input");
@@ -440,4 +447,45 @@ test("bộ kiểm dữ liệu sau khi duyệt: đơn theo duyệt (cột loại 
   const crd = (CHECKS as { code: string; sql: string; level: string }[]).filter((c) => c.code.startsWith("R-CRD-") && c.level === "fail");
   assert.ok(crd.some((c) => c.code === "R-CRD-6") && crd.some((c) => c.code === "R-CRD-8"), "phải có R-CRD-6 và R-CRD-8");
   for (const c of crd) assert.equal(demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all()), 0, c.code);
+});
+
+test("không ai tự cho mình nợ: người duyệt có hồ sơ là bên đặt, hoặc đang gắn với tổ chức là bên đặt ⇒ 403; người khác duyệt được", async () => {
+  const w = await dung();
+  assert.equal((await datChinhSach(w)).status, 201);
+  const T = "2026-01-01T00:00:00.000Z";
+  // Hồ sơ của nhân viên không đứng tên đơn được (409 `ben_dat_noi_bo` lúc lập đơn) nên ca «bên đặt là chính người duyệt» chỉ còn ở đơn cũ của tài khoản TỪNG là Đối tác.
+  const noiBo = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZA1", inDays(3))], bookerPartyId: `pty-${ACC}` } });
+  assert.deepEqual([noiBo.status, ma(noiBo)], [409, "ben_dat_noi_bo"], noiBo.text);
+  // (1) Đối tác tự lập đơn (bên đặt là chính hồ sơ mình), sau đó tài khoản thôi quyền Đối tác và thành Bán hàng: họ là người lập, có ô duyệt, nhưng bên đặt là chính họ ⇒ 403.
+  const moi = await w.call("POST", "/api/orders", { as: DT2, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZA1", inDays(3))], paymentTerm: "PREPAID" } });
+  assert.equal(moi.status, 201, moi.text);
+  const cuaMinh = moi.json.order.id as string;
+  assert.equal((await w.call("POST", `/api/orders/${cuaMinh}/gui-don`, { as: DT2, body: {} })).status, 200);
+  assert.equal(dong(w, cuaMinh).status, "confirmed");
+  w.sqlite.prepare("UPDATE stf_permission SET permission_type_code = 'SALES' WHERE staff_id = ? AND permission_type_code = 'PARTNER'").run(DT2);
+  const r = await duyet(w, cuaMinh, DT2);
+  assert.deepEqual([r.status, ma(r)], [403, "ben_dat_cua_nguoi_duyet"], r.text);
+  assert.equal((await chiTiet(w, cuaMinh, DT2)).duyetTraSau, undefined); // nút cũng không hiện
+  assert.equal(dong(w, cuaMinh).payment_term, "PREPAID");
+  assert.equal((await duyet(w, cuaMinh, ADM)).status, 200); // người khác duyệt được
+  // (2) Bên đặt là TỔ CHỨC mà người duyệt đang gắn (người quản lý) ⇒ cũng 403.
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccc01', 'ORGANIZATION', 'Đại Lý Tổ Chức', 1, ?, ?)").run(T, T);
+  w.sqlite.prepare("INSERT INTO pty_organization (party_id, created_at, updated_at) VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccc01', ?, ?)").run(T, T);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, location_id, valid_from_date, created_at, updated_at) VALUES ('vai-tc-1', 'cccccccc-cccc-4ccc-8ccc-cccccccccc01', 'TRAVEL_AGENCY', NULL, '2026-01-01', ?, ?)").run(T, T);
+  w.sqlite.prepare("INSERT INTO pty_party_relationship (id, from_party_id, to_party_id, relationship_type_code, valid_from_date, created_at, updated_at) VALUES ('lk-1', ?, 'cccccccc-cccc-4ccc-8ccc-cccccccccc01', 'MANAGER_OF', '2026-01-01', ?, ?)").run(`pty-${QL}`, T, T);
+  const cuaToChuc = await don(w, A, {}, "cccccccc-cccc-4ccc-8ccc-cccccccccc01");
+  const r2 = await duyet(w, cuaToChuc, QL);
+  assert.deepEqual([r2.status, ma(r2)], [403, "ben_dat_cua_nguoi_duyet"], r2.text);
+  assert.equal((await duyet(w, cuaToChuc, SUP)).status, 200);
+});
+
+test("bài kiểm 12 (tiếp): sửa tăng ở đơn theo duyệt cũng xét trần MỖI ĐỐI TÁC (tổng nợ theo duyệt của bên đặt), không chỉ trần mỗi đơn", async () => {
+  const w = await dung();
+  assert.equal((await datChinhSach(w, { ...CS, tranDon: 1_900_000, tranDoiTac: 1_900_000 })).status, 201);
+  const [d1, d2] = [await don(w), await don(w)];
+  assert.equal((await duyet(w, d1, ACC)).status, 200);
+  assert.equal((await duyet(w, d2, ACC)).status, 200); // nợ theo duyệt 1.800.000 đ
+  const r = await themKhach(w, d1, 3); // phần tăng 500.000 đ: đơn 900.000 + 500.000 còn trong trần mỗi đơn (1.900.000), nhưng 1.800.000 + 500.000 > 1.900.000 của đối tác
+  assert.deepEqual([r.status, ma(r)], [409, "vuot_tran_doi_tac"], r.text);
+  assert.equal((await noTraSau(w)).reduce((t, x) => t + x.no, 0), 2 * NO);
 });

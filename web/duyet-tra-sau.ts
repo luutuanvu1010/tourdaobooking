@@ -7,6 +7,7 @@ import { moBangTruot } from "./bang-truot";
 import { h } from "./dom";
 import { cap, thanhNut } from "./khung";
 import { hienBaoNgan } from "./toast";
+import { kiemLyDoDuyet } from "../src/shared/duyet-tra-sau";
 import { NHAN_CO_SO_TRA_SAU } from "../src/shared/tra-sau";
 import { vnDateTimeText } from "../src/shared/vn-date";
 
@@ -50,12 +51,14 @@ function moBangDuyet(orderId: string, opener: HTMLElement, napLai: () => Promise
   if (!bang) return;
   luu.addEventListener("click", async () => {
     loi.hidden = true;
-    const lyDo = oLyDo.value.trim();
-    if (lyDo === "") {
-      loi.textContent = "Ghi lý do duyệt trả sau.";
+    // CÙNG luật thuần với máy chủ: bắt buộc, tối đa 500 chữ, không số điện thoại, email, mã vé (lý do được chép vào nhật ký).
+    const kiem = kiemLyDoDuyet(oLyDo.value);
+    if (!kiem.ok) {
+      loi.textContent = oLyDo.value.trim() === "" ? "Ghi lý do duyệt trả sau." : kiem.cau;
       loi.hidden = false;
       return;
     }
+    const lyDo = kiem.lyDo;
     bang.setBusy(true);
     luu.disabled = true;
     let kq: Api.DuyetTraSauResponse;
@@ -73,5 +76,6 @@ function moBangDuyet(orderId: string, opener: HTMLElement, napLai: () => Promise
     hienBaoNgan(`Đã duyệt trả sau. Hạn trả ${vnDateTimeText(kq.hanTra)}.`);
     await napLai();
   });
+  oLyDo.addEventListener("input", () => { loi.hidden = true; }); // gõ lại thì thôi báo lỗi cũ (người chấm giao diện 17/12)
   oLyDo.focus();
 }

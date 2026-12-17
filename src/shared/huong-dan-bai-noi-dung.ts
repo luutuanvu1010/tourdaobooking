@@ -220,7 +220,8 @@ Khách xin thêm thời gian: mở đơn, ở khối Thanh toán bấm [[Ân h�
 
 ### Duyệt trả sau cho một đơn
 Đối tác chưa có hạn mức, hoặc đã dùng hết, mà cần mở vé trước khi trả: mở đơn Thanh toán ngay đã xác nhận, ở khối Thanh toán bấm [[Duyệt trả sau]], ghi lý do rồi bấm [[Duyệt trả sau]] trong bảng. Đơn thành đơn trả sau: vé mở ngay, có hạn trả, công nợ tính cho đối tác đặt đơn.
-- Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống duyệt được mọi đơn; Bán hàng chỉ đơn mình lập hoặc phụ trách. Tài khoản đối tác không duyệt được.
+- Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống duyệt được mọi đơn; Bán hàng chỉ đơn mình lập hoặc phụ trách. Tài khoản đối tác không duyệt được; không ai duyệt được đơn mà bên đặt là chính mình hoặc tổ chức của mình.
+- Lý do chỉ ghi bằng lời, không ghi số điện thoại hay email.
 - Nút chỉ hiện khi Quản trị hệ thống đã bật và đặt **Trần mỗi đơn**, **Trần mỗi đối tác** ở khối **Duyệt trả sau cho từng đơn** cuối màn Cấp độ đại lý. Chưa đặt hoặc đang tắt thì không ai duyệt được.
 - Đơn còn thiếu vé, đơn của khách lẻ, đơn «Trả lúc check-in», đối tác còn đơn trả sau quá hạn, hoặc công nợ vượt mức trần thì Nền tảng không cho duyệt và nói rõ lý do.
 - Lệnh duyệt không xét hạn mức còn lại của đối tác, nên có thể làm nợ của đối tác vượt hạn mức; khi đó đối tác chưa đặt thêm được đơn trả sau cho tới khi trả bớt.

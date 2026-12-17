@@ -357,7 +357,7 @@ export async function khoiChinhSachDuyet(staff: Staff, veLai: () => Promise<void
   return khoi(
     {
       tieuDe: "Duyệt trả sau cho từng đơn", idTieuDe: "cs-duyet-tieu-de", thuoc: { id: "cs-duyet" },
-      moTa: "Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống, và Bán hàng với đơn mình lập hoặc phụ trách, duyệt được một đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, thành đơn trả sau trong hai mức trần dưới đây. Chưa đặt hoặc đang tắt thì không ai duyệt được.",
+      moTa: `Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống, và Bán hàng với đơn mình lập hoặc phụ trách, duyệt được một đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, thành đơn trả sau trong hai mức trần dưới đây. Chưa đặt hoặc đang tắt thì không ai duyệt được.${r.coQuyenDat ? " Bấm vào chữ ở dòng Trạng thái để bật, tắt hoặc đổi số." : ""}`,
     },
     cap("Trạng thái", noi, { thuoc: { id: "cs-duyet-trang-thai" } }),
     ...(cs

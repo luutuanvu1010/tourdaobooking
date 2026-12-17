@@ -46,7 +46,7 @@ import { benDatChoHauKiem, benDatHuong, checkinDangLuu, dongDuyetTraSau, chuAnhC
 import { cauChoHauKiem, kiemNoiHan, laDoiTacTraSau, ngayCuaMoc, trangThaiHan } from "../../shared/tra-sau";
 import { checkinTheoBenDat, traLucCheckinHopLe } from "../../shared/tra-luc-checkin";
 import { checkinDichVuChoPhep, checkinDichVuRoutes } from "./checkin-dich-vu-route";
-import { duocDuyetTraSau, duyetTraSauRoutes, maDonKhongDuyet, theoDuyetTrenDon } from "./duyet-tra-sau-route";
+import { duocDuyetTraSau, duyetTraSauRoutes, maDonKhongDuyet, thayNguoiDuyet, theoDuyetTrenDon } from "./duyet-tra-sau-route";
 import { khoaNoi } from "../../shared/khoa-noi";
 import { CHIEU_LABEL, LY_DO_DAT_GAP, type LyDoDatGap } from "../../shared/chang-dua-don";
 import { duoiMocKhiSua, nguongMocVn, type MocToiThieu } from "../../shared/moc-toi-thieu";
@@ -1217,8 +1217,9 @@ async function traSauTrenDon(
 ): Promise<NonNullable<OrderDetailResponse["traSau"]> | null> {
   const t = await traSauCuaDon(order.id);
   if (!t) return null;
-  // ADR-0273 Đ1 mục 8, 12: ai duyệt, lý do, cờ tự duyệt — KHÔNG gửi cho tài khoản giữ quyền Đối tác (họ chỉ thấy «Trả sau» và hạn trả).
-  const theoDuyet = holdsPartner(staff) ? undefined : await theoDuyetTrenDon(db, order.id);
+  // ADR-0273 Đ1 mục 8, 12: ai duyệt, lý do, cờ tự duyệt — KHÔNG gửi cho tài khoản giữ quyền Đối tác (họ chỉ thấy «Trả sau» và hạn trả), và cũng không gửi cho người không có ô
+  // duyệt (Hướng dẫn viên, Thực tập…): lý do là chữ tự do (`thayNguoiDuyet`).
+  const theoDuyet = thayNguoiDuyet(staff) ? await theoDuyetTrenDon(db, order.id) : undefined;
   return {
     no: t.no, trangThai: trangThaiHan({ hanTra: order.hanTra, hetAnHan: order.hetAnHan, bayGio: new Date().toISOString(), no: t.no }),
     coQuyenAnHan: can(staff, "credit.due.extend") && !holdsPartner(staff) && t.no > 0,
@@ -1234,7 +1235,7 @@ async function nutDuyetTraSau(
   duyetTraSauBat: () => Promise<boolean>, staff: StaffProfile,
   order: { staffId: string; status: string; paymentTerm: "PREPAID" | "CREDIT"; deliveredAt: string | null; traLucCheckin: boolean; bookerPartyId: string | null; bookerLaDoiTac: boolean }, giao: boolean,
 ): Promise<boolean> {
-  if (!duocDuyetTraSau(staff, { nguoiLapId: order.staffId, giao })) return false;
+  if (!duocDuyetTraSau(staff, { nguoiLapId: order.staffId, giao, bookerPartyId: order.bookerPartyId })) return false;
   if (maDonKhongDuyet({ status: order.status, paymentTerm: order.paymentTerm, deliveredAt: order.deliveredAt, traLucCheckin: order.traLucCheckin, bookerPartyId: order.bookerPartyId, laDonDoiTac: order.bookerLaDoiTac }) !== null) return false;
   return duyetTraSauBat();
 }

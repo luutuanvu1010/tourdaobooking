@@ -25,6 +25,7 @@ Hồ sơ có ngày. Căn cứ: `docs/adr/ADR-0273-duyet-tra-sau-tung-don.md`, `d
 5. **ADR-0272 Đ2, hai chỗ ADR không nêu:** (a) đơn đại lý mở vé khi khách đã trả đủ theo sổ và «Công nợ còn lại» theo giá đại lý ≤ 0 — bên đặt nộp đúng giá đại lý, phần còn giữ là hoa hồng (ADR-0272 ghi «Giữ ADR-0182 Đ2 mục 12»; không làm vậy thì đơn có hoa hồng khoá vé mãi); (b) khoản mà người cầm tiền là chính người lập không trừ dù ghi vai bên đặt — tài khoản từng là Đối tác, nay là nhân viên (bài kiểm cũ của ADR-0170 giữ nguyên, không sửa).
 6. **Hai hành động nhật ký mới xếp vào nhóm «ẩn» ở lịch sử đơn** (nội bộ lẫn phía đối tác): hai danh sách «cho phép» là danh sách chủ duyệt; trang đơn đã hiện người duyệt, lý do cho văn phòng.
 7. **Cột `ord_credit_approval.created_by` theo khuôn `TEXT NULL`** (ADR-0003) kèm trigger `ord_credit_approval_actor` buộc có người duyệt.
+8. **Sau lượt kiểm độc lập (chỉ siết):** lý do duyệt không nhận số điện thoại, email, mã vé (cùng hàm với lý do Xoá của Thùng rác); tên người duyệt và lý do chỉ gửi cho người có ô duyệt (Hướng dẫn viên, Thực tập không nhận); người duyệt có hồ sơ là bên đặt, hoặc đang gắn với tổ chức là bên đặt, bị chặn 403 (khuôn «không tự cấp hạn mức cho mình» của ADR-0172); lỗi đọc ở cổng tiền trả 503 thay vì 500.
 
 ## Hàng rào đã nới (chủ cần biết)
 - **Trần dung lượng gói trang Đơn hàng 129.715 → 129.819 byte (+104):** ba ô quyền mới vào bản đồ quyền dùng chung (đã viết gọn bằng hằng chung; trước khi viết gọn là +178). ADR-0273 mục Trang ghép (4) nêu việc này; chủ chưa nói riêng câu «cho nới».
@@ -39,7 +40,15 @@ Ghi ở `docs/SO-HANG-RAO.md`: lưới cơ sở dữ liệu (đỏ khi chưa có
 - **Bảng giây `scripts/thoi-gian-test.json` sát ngưỡng 90 %:** thêm bốn bài mới bằng số đo ở máy; cần chép lại số đo của lượt kiểm GitHub gần nhất.
 - **Kịch bản Chrome:** `docs/evidence/2026-12-17-duyet-tra-sau/kich-ban/duyet-tra-sau-smoke.mjs` — 6/6 bước ở 390 và 1280 (17/12). Lượt đầu bắt được dòng «Trả sau theo duyệt» tràn ngang ở khổ 390 (kiểu giá trị không xuống dòng) và ô đánh dấu bật / tắt lệch hàng với nhãn; đã sửa, chạy lại đạt. Ảnh ở `docs/evidence/2026-12-17-duyet-tra-sau/anh/` (chỉ nằm trên máy).
 - **Người chấm giao diện, người kiểm độc lập:** kết quả ghi ở mục cuối tệp này.
+- **Chờ lời chủ (hỏi trong phiên 17/12):** (a) nới trần gói trang Đơn hàng +104 byte; (b) hai luật mở vé ở đơn nhân viên lập (điều 5 ở trên). Chưa có lời chủ thì chưa đưa lệnh nhập.
+- **Người kiểm nêu, chưa làm:** gộp hồ sơ có đơn theo duyệt còn nợ không xét lại trần mỗi đối tác của hồ sơ nhận; ca khách lẻ ở ADR-0272 nhận câu «Đang chờ đối tác nộp tiền…» (chữ chưa hợp với khách lẻ); bài kiểm 5 của ADR-0272 mới kiểm số «đã thu» của đơn, chưa kiểm phiếu công nợ và Sổ công nợ bằng bài riêng (mã của hai nơi đó không đổi).
 - Sổ bàn giao `docs/HANDOFF-N1.md` cho bản 3.105 và bản này: ghi sau khi triển khai.
 
 ## Phát hành (chủ tự chạy)
 Có thay đổi dữ liệu 0239. Sau `npm run day-len`, chạy `npm run trien-khai`. Lệnh `day-len` sẽ hỏi lý do vì tệp luật kiểm dữ liệu `scripts/audit-checks.mjs` có sửa (R-CRD-6, R-CRD-8). Sau khi lên, chưa ai duyệt được cho tới khi Toàn quyền đặt mức trần ở màn «Cấp độ đại lý».
+
+## Kết quả kiểm (17/12/2026)
+- **Bộ kiểm đầy đủ `npm test` trên lần lưu `4b8484368`:** 12.484 bài, 0 đỏ, mã thoát 0 (hai lượt trước đó đỏ 27 rồi 3 bài, đều là danh sách của bài canh chưa khai; đã khai). `npm run typecheck`: 0 lỗi.
+- **Người kiểm độc lập (chỉ đọc, trên `4b8484368`):** «đạt có điều kiện», không điểm Cao. Ba điểm Trung: (1) lý do duyệt chưa lọc số điện thoại, email — ĐÃ SỬA; (2) nới trần gói trang Đơn hàng chưa có câu riêng của chủ — đã sửa chú thích cho đúng sự thật, CHỜ CHỦ; (3) hai luật mở vé ở đơn nhân viên lập là luật tiền ngoài chữ ADR-0272 — CHỜ CHỦ; kèm gợi ý chặn tự duyệt cho hồ sơ mình — ĐÃ SỬA. Điểm Thấp: thêm bài mức ứng dụng cho trần mỗi đối tác khi sửa tăng — ĐÃ THÊM; lỗi đọc trả 500 — ĐÃ SỬA thành 503; các điểm còn lại ghi ở «Chưa làm / nợ». Người kiểm đã tự làm năm phép sửa cố ý, mỗi phép có bài bắt.
+- **Người chấm giao diện (chỉ đọc):** không điểm Nặng; tự chạy lại kịch bản Chrome 6/6. Điểm Nhỏ đã sửa: câu «Ghi lý do» còn hiện sau khi đã gõ; chỗ bấm để đặt mức trần khó nhận ra (thêm câu chỉ dẫn). Điểm Nhỏ để lại: nút «Lưu» của bảng cài đặt ngắn hơn nút của bảng duyệt (cùng dáng với bảng số gợi ý sẵn có ở màn này); ô số chưa có dấu chấm ngăn nghìn (như các ô số sẵn có); cột giá trị của khối «Thanh toán» không thẳng hàng với hai dòng cũ.
+- **Sau các sửa trên:** chạy lại các bài liên quan và kịch bản Chrome (kết quả ghi trong lời báo cáo cuối phiên); CHƯA chạy lại trọn `npm test` và e2e — để lượt kiểm trên GitHub lúc nhập.

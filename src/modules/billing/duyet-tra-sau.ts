@@ -6,14 +6,19 @@ import { vnToday } from "../../shared/vn-date";
 import { congNoNhieuDon } from "./cong-no-dai-ly";
 import { benDoiTacKhongLe, chinhSachDuyetHienHanh } from "./duyet-tra-sau-repo";
 import { hanMucHieuLuc, noCuaBenDat } from "./tra-sau";
-import { benChoHauKiem, phienBanHienTai } from "./tra-sau-repo";
+import { benChoHauKiem, dangGanToChuc, phienBanHienTai } from "./tra-sau-repo";
 
 /**
  * `null` = không tính được tiền của đơn ⇒ nơi gọi trả 503, không đoán (ADR-0273 Đ1 mục 2). Nợ của đơn = «Công nợ còn lại» của phần nghiệp vụ «Công nợ đại lý» (ADR-0182 Đ1) —
  * cùng hàm với phiếu công nợ, không công thức thứ hai; đơn đang duyệt còn là Thanh toán ngay nên CHƯA nằm trong `tongTheoDuyet` của bên đặt.
  */
-export async function kiemDuyetTraSau(db: D1Database, i: { orderId: string; benDat: string; bayGio?: string }): Promise<KetQuaKiemDuyet | null> {
+/**
+ * `nguoiDuyetPartyId`: hồ sơ của người bấm duyệt (từ phiên, không từ trình duyệt). Bên đặt là chính hồ sơ đó, hoặc là tổ chức người đó đang gắn (người quản lý, thành viên — view
+ * công bố `v_pty_org_link`) ⇒ từ chối: không ai tự cho mình nợ (khuôn `tuDatTraSau` của lệnh cấp hạn mức, ADR-0172).
+ */
+export async function kiemDuyetTraSau(db: D1Database, i: { orderId: string; benDat: string; nguoiDuyetPartyId: string | null; bayGio?: string }): Promise<KetQuaKiemDuyet | null> {
   const bayGio = i.bayGio ?? new Date().toISOString();
+  const benDatCuaNguoiDuyet = i.nguoiDuyetPartyId !== null && (i.nguoiDuyetPartyId === i.benDat || (await dangGanToChuc(db, i.nguoiDuyetPartyId, i.benDat)));
   const version = await phienBanHienTai(db, i.benDat);
   const [chinhSach, laDoiTacKhongLe, choHauKiem, no, hanMuc, cuaDon] = await Promise.all([
     chinhSachDuyetHienHanh(db, bayGio),
@@ -25,7 +30,7 @@ export async function kiemDuyetTraSau(db: D1Database, i: { orderId: string; benD
   ]);
   const x = cuaDon.get(i.orderId);
   if (!x) return null;
-  const kq = quyetDuyetTraSau({ chinhSach, laDoiTacKhongLe, choHauKiem, coDonQuaHan: no.coDonQuaHan, noCuaDon: x.no, noTheoDuyet: no.tongTheoDuyet, hanMuc });
+  const kq = quyetDuyetTraSau({ benDatCuaNguoiDuyet, chinhSach, laDoiTacKhongLe, choHauKiem, coDonQuaHan: no.coDonQuaHan, noCuaDon: x.no, noTheoDuyet: no.tongTheoDuyet, hanMuc });
   return kq.ok ? { ...kq, version } : kq;
 }
 

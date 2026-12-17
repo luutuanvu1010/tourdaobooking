@@ -36,8 +36,15 @@ export function maDonKhongDuyet(d: { status: string; paymentTerm: "PREPAID" | "C
 }
 
 /** Người gọi có ô duyệt với ĐÚNG đơn này không (quyền Đối tác ⇒ không, dù giữ thêm quyền khác). `giao` = «đang phụ trách» đã tính bằng `duocGiaoTheoO`. */
-export const duocDuyetTraSau = (staff: StaffProfile, d: { nguoiLapId: string; giao: boolean }): boolean =>
-  !holdsPartner(staff) && can(staff, "credit.order.approve", { ownerId: d.nguoiLapId, assigned: d.giao });
+export const duocDuyetTraSau = (staff: StaffProfile, d: { nguoiLapId: string; giao: boolean; bookerPartyId?: string | null }): boolean =>
+  !holdsPartner(staff) && can(staff, "credit.order.approve", { ownerId: d.nguoiLapId, assigned: d.giao })
+  && !(staff.partyId !== null && d.bookerPartyId !== undefined && d.bookerPartyId !== null && staff.partyId === d.bookerPartyId); // nút không hiện khi bên đặt là chính người xem (lệnh còn chặn cả tổ chức của họ)
+
+/**
+ * Ai NHÌN THẤY người duyệt và lý do trên trang đơn: người không giữ quyền Đối tác VÀ có ô duyệt (ở bất kỳ phạm vi nào) — Bán hàng, Quản lý bán hàng, Kế toán, Quản trị, Toàn quyền.
+ * Hướng dẫn viên, Thực tập, Tài xế, Nhân sự không nhận: lý do là chữ tự do, có thể nhắc tên bên đặt (ADR-0250 Đ6) — siết thêm so với ADR-0273 Đ1 mục 12 (chỉ nêu tài khoản Đối tác).
+ */
+export const thayNguoiDuyet = (staff: StaffProfile): boolean => !holdsPartner(staff) && can(staff, "credit.order.approve", { ownerId: staff.id });
 
 /**
  * Khối «theo duyệt» của trang đơn (đơn Trả sau đã xác nhận có dòng duyệt). CHỈ gọi cho người xem không giữ quyền Đối tác (ADR-0273 Đ1 mục 12: đối tác không thấy tên người duyệt
@@ -75,9 +82,10 @@ export const duyetTraSauRoutes = () => [
     if (ve === "khong_doc_duoc") return CHUA_KIEM_DUOC("Chưa kiểm được vé của đơn nên chưa duyệt trả sau được. Thử lại sau ít phút.");
     if (ve === "thieu") return loiDon("don_thieu_ve");
     // Cổng tiền của billing (mục 2c–2e, 2g): chính sách, loại bên đặt, chờ hậu kiểm, đơn quá hạn, công nợ của đơn, hai mức trần.
-    const kq = await kiemDuyetTraSau({ orderId: id, benDat });
+    const kq = await kiemDuyetTraSau({ orderId: id, benDat, nguoiDuyetPartyId: staff.partyId });
     if (!kq) return CHUA_KIEM_DUOC("Chưa đọc được công nợ của đơn nên chưa duyệt trả sau được. Thử lại sau ít phút.");
-    if (!kq.ok) return error(409, kq.ma, kq.cau);
+    // «Không ai tự cho mình nợ» là chuyện QUYỀN (bên đặt là chính người duyệt hoặc tổ chức của họ) ⇒ 403; các mã còn lại là trạng thái ⇒ 409.
+    if (!kq.ok) return error(kq.ma === "ben_dat_cua_nguoi_duyet" ? 403 : 409, kq.ma, kq.cau);
     const at = nextStamp(d.updated_at);
     const hanTra = hanTraTu(at, kq.gioTra);
     const hetAnHan = hetAnHanTu(hanTra, kq.gioAnHan);

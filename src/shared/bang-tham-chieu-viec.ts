@@ -2156,7 +2156,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nhom: "Trả sau: duyệt trả sau cho một đơn",
     manHinh: "Chi tiết đơn › khối Thanh toán của đơn Thanh toán ngay đã xác nhận (nút mở bảng và nút trong bảng)",
     ten: "Duyệt trả sau",
-    thatSuLam: "Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống, hoặc Bán hàng với đơn mình lập hay đang phụ trách, chuyển một đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, thành đơn trả sau; bắt buộc ghi lý do. Vé mở ngay, công nợ của đơn tính cho bên đặt, hạn trả tính từ lúc duyệt. Chỉ qua khi công nợ của đơn và tổng nợ theo duyệt của bên đặt còn trong hai mức trần Quản trị hệ thống đặt. Tài khoản giữ quyền Đối tác không duyệt được. Nhật ký ghi công nợ, hai mức trần, hạn trả, lý do và có phải tự duyệt.",
+    thatSuLam: "Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống, hoặc Bán hàng với đơn mình lập hay đang phụ trách, chuyển một đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, thành đơn trả sau; bắt buộc ghi lý do. Vé mở ngay, công nợ của đơn tính cho bên đặt, hạn trả tính từ lúc duyệt. Chỉ qua khi công nợ của đơn và tổng nợ theo duyệt của bên đặt còn trong hai mức trần Quản trị hệ thống đặt. Tài khoản giữ quyền Đối tác không duyệt được; không ai duyệt được đơn mà bên đặt là chính mình hoặc tổ chức của mình. Lý do không được chứa số điện thoại, email. Nhật ký ghi công nợ, hai mức trần, hạn trả, lý do và có phải tự duyệt.",
     hoiLai: "có: bảng nhập lý do, bấm «Duyệt trả sau» lần nữa mới ghi",
     hoanTac: "không: đơn đã duyệt không quay lại Thanh toán ngay; muốn hết nợ thì thu đủ tiền, hoặc huỷ đơn theo luật huỷ đơn trả sau",
     duongLenh: ["/api/tra-sau/don/:x/duyet"],

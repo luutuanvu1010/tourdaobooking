@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { kiemChinhSachDuyet, kiemLyDoDuyet, quyetDuyetTraSau, quyetTangTheoDuyet, type ChinhSachDuyet } from "./duyet-tra-sau.ts";
 
 const CS: ChinhSachDuyet = { bat: true, tranDon: 5_000_000, tranDoiTac: 10_000_000, gioTra: 72, gioAnHan: 24, hieuLucTu: "2026-12-17T00:00:00.000Z" };
-const NEN = { chinhSach: CS, laDoiTacKhongLe: true, choHauKiem: false, coDonQuaHan: false, noCuaDon: 900_000, noTheoDuyet: 0, hanMuc: null };
+const NEN = { benDatCuaNguoiDuyet: false, chinhSach: CS, laDoiTacKhongLe: true, choHauKiem: false, coDonQuaHan: false, noCuaDon: 900_000, noTheoDuyet: 0, hanMuc: null };
 
 test("duyệt: đạt thì trả số nợ, hai trần đã áp và số giờ của chính sách", () => {
   assert.deepEqual(quyetDuyetTraSau(NEN), { ok: true, no: 900_000, tranDon: 5_000_000, tranDoiTac: 10_000_000, gioTra: 72, gioAnHan: 24 });
@@ -52,6 +52,10 @@ test("duyệt: mỗi ca từ chối một mã riêng, theo thứ tự công tắ
   assert.equal(ma({ coDonQuaHan: true, noCuaDon: 99_000_000 }), "co_don_qua_han");
   // Thiếu cờ hậu kiểm (lời gọi không kiểu) ⇒ coi như đang chờ — phía an toàn về tiền.
   assert.equal(ma({ choHauKiem: undefined as unknown as boolean }), "cho_hau_kiem");
+  // Không ai tự cho mình nợ: bên đặt là chính người duyệt (hoặc tổ chức của họ) đứng TRƯỚC mọi điều khác, kể cả công tắc; thiếu cờ ⇒ coi như đúng.
+  assert.equal(ma({ benDatCuaNguoiDuyet: true }), "ben_dat_cua_nguoi_duyet");
+  assert.equal(ma({ benDatCuaNguoiDuyet: true, chinhSach: null }), "ben_dat_cua_nguoi_duyet");
+  assert.equal(ma({ benDatCuaNguoiDuyet: undefined as unknown as boolean }), "ben_dat_cua_nguoi_duyet");
 });
 
 test("sửa tăng ở đơn theo duyệt: phần tăng phải còn trong hai trần hiện hành; công tắc tắt thì không tăng được", () => {
@@ -83,4 +87,12 @@ test("chính sách: số hợp lệ thì nhận; trần mỗi đơn lớn hơn t
 test("lý do duyệt: bắt buộc, cắt khoảng trắng, tối đa 500 chữ", () => {
   assert.deepEqual(kiemLyDoDuyet("  đối tác quen  "), { ok: true, lyDo: "đối tác quen" });
   for (const sai of [undefined, null, "", "   ", 5, "x".repeat(501)]) assert.equal(kiemLyDoDuyet(sai).ok, false);
+  // Lý do được chép vào nhật ký chỉ-thêm: không số điện thoại (kể cả viết tách), không email, không mã vé.
+  for (const sai of ["khách gọi 0905123456 xin nợ", "gọi 0905 123 456", "gọi 0905.123.456", "gửi biên lai về ke.toan@daily.vn"]) {
+    const kq = kiemLyDoDuyet(sai);
+    assert.equal(kq.ok, false, sai);
+    assert.match(!kq.ok ? kq.cau : "", /không được chứa số điện thoại, email/);
+  }
+  // Số tiền và ngày viết bình thường thì vẫn nhận.
+  assert.equal(kiemLyDoDuyet("hẹn chuyển 2.700.000 đ trước thứ Hai").ok, true);
 });

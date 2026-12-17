@@ -461,7 +461,7 @@ export interface Ctx<A extends Access = Access> {
    * `donDuVe`: mọi dịch vụ «Có vé» của đơn đã giữ đủ vé chưa — BA trạng thái; không tiêm / đọc lỗi ⇒ "khong_doc_duoc" (route trả 503: danh sách dịch vụ rỗng do lỗi không phải «đủ vé»).
    * KHÔNG hàm nào tự kiểm quyền: route hỏi `can(` trước.
    */
-  kiemDuyetTraSau: (i: { orderId: string; benDat: string }) => Promise<KetQuaKiemDuyet | null>;
+  kiemDuyetTraSau: (i: { orderId: string; benDat: string; nguoiDuyetPartyId: string | null }) => Promise<KetQuaKiemDuyet | null>;
   duyetTraSauBat: () => Promise<boolean>;
   donDuVe: (orderId: string) => Promise<DonDuVe>;
   /**
@@ -804,7 +804,7 @@ export interface AppOptions {
     cauGacPhienBanTraSau: (env: Env, partyId: string, version: number, at: string) => D1PreparedStatement[];
     traSauCuaDon: (env: Env, orderId: string) => Promise<{ hanTra: string | null; hetAnHan?: string | null; no: number; cocConGiu?: number; benDat?: string | null; version?: number } | null>;
     /** ADR-0273 Đ1 mục 11. BẮT BUỘC trong mã chạy thật (`src/index.ts`: billing `kiemDuyetTraSau` / `chinhSachDuyetHienHanh`; kho vé `conThieuVe` + `orders.dichVuChoVe`); thiếu (khung thử cố ý) → `null` / false / "khong_doc_duoc" (lệnh duyệt bị chặn 503, nút không hiện). */
-    kiemDuyetTraSau: (env: Env, i: { orderId: string; benDat: string }) => Promise<KetQuaKiemDuyet | null>;
+    kiemDuyetTraSau: (env: Env, i: { orderId: string; benDat: string; nguoiDuyetPartyId: string | null }) => Promise<KetQuaKiemDuyet | null>;
     duyetTraSauBat: (env: Env) => Promise<boolean>;
     donDuVe: (env: Env, orderId: string) => Promise<DonDuVe>;
     /** ADR-0246 Đ1. BẮT BUỘC trong mã chạy thật (`src/index.ts`: billing); thiếu (khung thử cố ý) → true (không mở lối ghi thay). */
@@ -1131,7 +1131,8 @@ export function createApp(opts: AppOptions) {
       kiemTraSau: (i) => (typeof opts.injected.kiemTraSau !== "function" ? Promise.resolve(null) : opts.injected.kiemTraSau(envH, i)),
       cauGacPhienBanTraSau: (partyId, version, at) => (typeof opts.injected.cauGacPhienBanTraSau !== "function" ? [] : opts.injected.cauGacPhienBanTraSau(envH, partyId, version, at)),
       traSauCuaDon: (id) => (typeof opts.injected.traSauCuaDon !== "function" ? Promise.resolve(null) : opts.injected.traSauCuaDon(envH, id)),
-      kiemDuyetTraSau: (i) => (typeof opts.injected.kiemDuyetTraSau !== "function" ? Promise.resolve(null) : opts.injected.kiemDuyetTraSau(envH, i)),
+      // Đọc lỗi (cơ sở dữ liệu trục trặc giữa chừng) ⇒ null ⇒ lệnh trả 503 «chưa đọc được công nợ», không phải 500 thô (người kiểm độc lập 17/12).
+      kiemDuyetTraSau: async (i) => { if (typeof opts.injected.kiemDuyetTraSau !== "function") return null; try { return await opts.injected.kiemDuyetTraSau(envH, i); } catch (e) { console.error("duyet_tra_sau_cong_loi", e instanceof Error ? e.name : "loi"); return null; } },
       // Công tắc chỉ quyết việc HIỆN NÚT: đọc lỗi ⇒ false (nút ẩn), không làm hỏng cả trang đơn. Lệnh duyệt hỏi lại cổng và trả 503 / 409 thật.
       duyetTraSauBat: async () => { if (typeof opts.injected.duyetTraSauBat !== "function") return false; try { return (await opts.injected.duyetTraSauBat(envH)) === true; } catch { return false; } },
       donDuVe: async (id) => { if (typeof opts.injected.donDuVe !== "function") return "khong_doc_duoc"; try { return await opts.injected.donDuVe(envH, id); } catch { return "khong_doc_duoc"; } },
