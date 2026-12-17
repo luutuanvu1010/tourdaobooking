@@ -36,4 +36,6 @@ ADR-0135 Đ8 (19/10) bỏ ô «Thanh toán trước» vì ô cũ ghi khoản thu
 
 ## Điều chưa chắc
 - Lý do chủ nêu ở câu 2 nói về đối tác («công ty không thu giùm đối tác nữa»); người soạn hiểu kết luận là «chỉ tiền mặt, người lập thu» cho ô của văn phòng. Nếu chủ muốn văn phòng ghi được cả chuyển khoản ngay lúc lập đơn thì cần ADR sửa Đ2.
+- Tài khoản Thực tập lập được đơn nên cũng có ô (người kiểm độc lập 17/12, ghi nhận G1): khoản thu khi xác nhận ghi tên hồ sơ của Thực tập. Đúng chữ Đ1 «tài khoản không giữ quyền Đối tác»; chủ muốn loại Thực tập thì nói.
+- Người kiểm độc lập 17/12: không có phát hiện chặn; các chỗ chữ còn gọi nhầm tên của đối tác đã sửa cùng lượt. Chưa chạy bộ thử API (`test:e2e`) vì bản sửa riêng không có tệp bí mật thử.
 - Đơn Trả sau do văn phòng lập cho đối tác: ô vẫn hiện, khoản thu sinh ra như «Nhập khoản thu» thường. Chưa có ca thật để xét riêng.

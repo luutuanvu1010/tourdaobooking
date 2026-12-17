@@ -27,7 +27,7 @@ import { diNhanhAViThieuGio } from "./gio-don-cai-dat";
 import { benDatChoHauKiem, hoSoLaDoiTac, legDatGapByOrder } from "./chang-hanh-khach-repo";
 import { checkinDichVuChoPhep } from "./checkin-dich-vu-route";
 import { KHONG_COC, findOrder, getMeta, getStoredServices, type KemCoc } from "./repository";
-import { CAU_VUOT_TONG, cauVuotTong, nhanSoKhai, vuotTong } from "../../shared/dat-coc-truoc";
+import { cauVuotTong, nhanSoKhai, vuotTong } from "../../shared/dat-coc-truoc";
 import type { CauCocXacNhan, VaoCauCoc } from "../../shared/dat-coc-kieu";
 import { KHONG_PHI_SO, type CauPhiSo, type KetQuaPhiSo, type VaoPhiSo } from "../../shared/phi-don-so-kieu";
 import { viPhamGiaDanhMuc, viPhamTranGiamGia } from "./price-guards";
@@ -417,16 +417,17 @@ export async function phiSoChoLenh(
  * KHÔNG dịch `transfer_fee_confirm_lost` (câu chốt phí của Đợt C): đó không phải lỗi người dùng mà là «câu xác nhận thua» — nơi gọi hỏi `laThuaChotPhiDon` TRƯỚC hàm này và đi
  * đường lô thua (`chanDoanXacNhan`, cùng câu báo như khi câu xác nhận đổi 0 dòng).
  */
-export function dichLoiXacNhan(e: unknown): Response | null {
+/** `soKhaiCuaDoiTac` (ADR-0274): chọn TÊN số khai trong hai câu về số khai; vắng ⇒ tên của đối tác như cũ. */
+export function dichLoiXacNhan(e: unknown, soKhaiCuaDoiTac = true): Response | null {
   if (/order_subtotal_mismatch/.test(String((e as Error)?.message ?? e))) {
     return error(409, "order_subtotal_mismatch", "Tiền của đơn chưa khớp các dòng dịch vụ — mở đơn, bấm Lưu rồi xác nhận lại.");
   }
   const loi = e instanceof Error ? e.message : String(e);
   // ADR-0159: lớp CSDL của lời khai và khoá tháng của câu khoản thu đặt cọc — cả lô rơi, đơn ở lại nháp.
-  if (/\bdeclared_deposit_exceeds_total:/.test(loi)) return error(409, "declared_deposit_exceeds_total", CAU_VUOT_TONG);
+  if (/\bdeclared_deposit_exceeds_total:/.test(loi)) return error(409, "declared_deposit_exceeds_total", cauVuotTong(soKhaiCuaDoiTac));
   // ADR-0168 Đ2 mục 4: hai lệnh cùng làm tăng nợ của một bên đặt — lệnh thua cả lô huỷ, đơn ở lại nháp.
   if (/\bcredit_version_stale:/.test(loi)) return error(409, "credit_version_stale", "Hạn mức vừa thay đổi, mở lại đơn rồi thử lại.");
-  if (/\bperiod_closed:/.test(loi)) return error(409, "period_closed", "Tháng này đã khoá sổ nên chưa ghi được khoản khách đặt cọc cho đối tác — báo Kế toán.");
+  if (/\bperiod_closed:/.test(loi)) return error(409, "period_closed", `Tháng này đã khoá sổ nên chưa ghi được khoản ${nhanSoKhai(soKhaiCuaDoiTac).replace(/^K/, "k")} — báo Kế toán.`);
   if (/\bterms_(rule|term)_stale:/.test(loi)) return error(409, "bang_muc_doi", "Bảng mức vừa đổi — thử lại");
   if (/\bterms_service_mismatch:/.test(loi)) return STALE();
   // ADR-0237 Đ3: dấu «Trả lúc check-in» bị tắt đúng giữa lúc kiểm và lô xác nhận — trigger `orders_checkin_service_allowed` huỷ cả lô, đơn ở lại nháp.

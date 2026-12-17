@@ -78,6 +78,8 @@ test("Sửa nháp: đổi số được, gửi 0 thì xoá số; huỷ nháp kh�
   };
   assert.equal((await sua(100000)).status, 200);
   assert.equal(cot(w, o.id), 100000);
+  assert.match(nhatKy(w, o.id, "updated").join("|"), /đổi khai khách thanh toán trước 300\.000 ₫ → 100\.000 ₫/, "nhật ký sửa gọi đúng tên ô của văn phòng");
+  assert.doesNotMatch(nhatKy(w, o.id, "updated").join("|"), /đặt cọc cho đối tác/);
   assert.equal((await sua(0)).status, 200);
   assert.equal(cot(w, o.id), 0, "văn phòng gửi 0 là xoá số khai");
   assert.equal((await sua(200000)).status, 200);

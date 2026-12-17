@@ -25,6 +25,9 @@ export const CAU_CHUA_GAN_HO_SO_VAN_PHONG = "Tài khoản của bạn chưa gắ
 /** Tên số khai theo người lập: giữ quyền Đối tác ⇒ «Khách đặt cọc cho đối tác»; còn lại ⇒ «Khách thanh toán trước». MỘT hàm cho ô nhập, tóm tắt, trang đơn, nhật ký. */
 export const nhanSoKhai = (nguoiLapLaDoiTac: boolean): string => (nguoiLapLaDoiTac ? NHAN_DAT_COC : NHAN_TRA_TRUOC);
 export const nhanSoKhaiCho = (nguoiLapLaDoiTac: boolean): string => (nguoiLapLaDoiTac ? NHAN_DAT_COC_CHO : NHAN_TRA_TRUOC_CHO);
+/** Người xét bấm Còn vé mà tổng thấp hơn số khai của đơn văn phòng (cùng nghĩa `CAU_VUOT_TONG_NGUOI_XET`). */
+export const CAU_VUOT_TONG_TRA_TRUOC_NGUOI_XET = "Số tiền khách thanh toán trước đang lớn hơn tổng tiền của đơn. Hãy trả đơn để người lập sửa số khai, rồi xác nhận lại.";
+export const cauVuotTongNguoiXet = (nguoiLapLaDoiTac: boolean): string => (nguoiLapLaDoiTac ? CAU_VUOT_TONG_NGUOI_XET : CAU_VUOT_TONG_TRA_TRUOC_NGUOI_XET);
 export const cauVuotTong = (nguoiLapLaDoiTac: boolean): string => (nguoiLapLaDoiTac ? CAU_VUOT_TONG : CAU_VUOT_TONG_TRA_TRUOC);
 
 export type DocLoiKhai = { ok: true; value: number | null } | { ok: false; message: string };

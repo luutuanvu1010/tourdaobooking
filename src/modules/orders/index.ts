@@ -82,7 +82,7 @@ import {
   validationContext, diemDenChoLenh, cauPhiNhap, congPhiVaoDon, dichVuDangLuuChoPhi, dichVuNhapChoPhi, docPhiDaLuu, idChangMoi, tinhPhiNhap,
   type OrderValidationContext,
 } from "./service";
-import { CAU_CHUA_GAN_HO_SO, CAU_CHUA_GAN_HO_SO_VAN_PHONG, CAU_VUOT_TONG, cauVuotTong, vuotTong } from "../../shared/dat-coc-truoc";
+import { CAU_CHUA_GAN_HO_SO, CAU_CHUA_GAN_HO_SO_VAN_PHONG, cauVuotTong, nhanSoKhai, vuotTong } from "../../shared/dat-coc-truoc";
 import type { ChanKhaiLai } from "../../shared/dat-coc-kieu";
 import { CAN_YEU_CAU, CAU_LUU_THIEU_DOI_TAC, GIA_DANH_MUC, MOC_CHUA_CO, NOT_ACTING_FOR_ORG, RACED, chanGhiNhap, conThayMatToChuc, quyenGhiNhap, STALE, BAN_CU, TRANSFER_DISABLED, TRANSFER_FEE_NOT_ALLOWED, TRAN_GIAM_GIA, catChoXetDuyet, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, dichLoiXacNhan, kemChupXacNhan, khoaKhiCho, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, phiSoChoLenh, tienChoHoaHong, tinhCanXacNhan, xacNhanTrenDon, type KetQuaLenhDon } from "./xac-nhan-chung";
 import { PHAI_GUI_DON, phaiGuiDon, xacNhanRoutes } from "./xac-nhan-route";
@@ -93,7 +93,7 @@ import { congDoiBenDatTraSau, congHuyTraSau, congSuaTangTraSau, congTraSauKhiLuu
 import { thanLapDonKhiAn, thanNhapKhiAn, type AnKhach } from "./an-thong-tin-khach";
 import { apTruongDichVu, boHanhKhachKhiAn, thanKhiAnTruong, thieuBatBuoc, traDichVu, truongTaoDon } from "./an-truong-giao-dien";
 import { thanKhiKhongNhapNoiDon } from "./noi-don-doi-tac";
-import { anKhachBat, cauGhiNguoiMoi, docChanChuaGioSatNgay, docHienODatCoc, docKhongNhapHanhKhach, docMienDuTen, loiKhaiDangLuu, nguoiDuocMoiCuaDon, nguoiLapGiuDoiTac, quyenMoCuaNguoiLap, thongTinKhachDangLuu, tuyChonDangLuu, yeuCauMoCuaDon, nhapDangChoCuaBen } from "./xac-nhan-repo";
+import { anKhachBat, cauGhiNguoiMoi, docChanChuaGioSatNgay, docHienODatCoc, docKhongNhapHanhKhach, docMienDuTen, loiKhaiDangLuu, nguoiDuocMoiCuaDon, nguoiLapGiuDoiTac, soKhaiCuaDoiTac, quyenMoCuaNguoiLap, thongTinKhachDangLuu, tuyChonDangLuu, yeuCauMoCuaDon, nhapDangChoCuaBen } from "./xac-nhan-repo";
 import { cauKhepLoiMoi, docKhungGio, soanGhiNhan } from "./ban-hang-ghi-nhan";
 import { describeTripUpdates, giaiOPhuNhap, validateTripUpdate } from "./service-rules";
 
@@ -466,7 +466,7 @@ async function phiSauSuaChang(
   // ADR-0251 Q1.3: nháp có bên đặt là đối tác được hưởng ⇒ phí không vào tạm tính / tổng của khách.
   const phiKhach = phiTrongPhaiThuTheoCo(await benDatHuong(db, bookerPartyId), phi.tong);
   const tien = { subtotal: dichVu + phiKhach, total: effectiveMoney(dichVu, await getGiamGia(db, id), phiKhach).total };
-  if (vuotTong(await loiKhaiDangLuu(db, id), tien.total)) return { res: error(409, "declared_deposit_exceeds_total", CAU_VUOT_TONG) };
+  if (vuotTong(await loiKhaiDangLuu(db, id), tien.total)) return { res: error(409, "declared_deposit_exceeds_total", cauVuotTong(await soKhaiCuaDoiTac(db, id))) };
   const changMoi = new Set((sua.ops ?? []).flatMap((op) => (op.kind === "insert" && op.leg.id !== null ? [op.leg.id] : [])));
   return { cau: { ...cauPhiNhap(db, id, phi, g, changMoi, dongDichVu.length), tien } };
 }
@@ -2049,7 +2049,7 @@ export const ordersModule: AppModule = {
       }
       const chanTraSauLuu = await congTraSauKhiLuu({ kiemTraSau, nguoiGuiLaDoiTac: laDoiTacTraSau(staff) }, { id, paymentTerm: donGhi.paymentTerm ?? meta.paymentTerm, bookerPartyId: booker.write.partyId, total: donGhi.total + (phiBenDatTraLuu ? phi.tong : 0), maDichVu: placed.value.services.map((s) => s.catalogCode ?? null), benDatSeLaDoiTac: seCo !== null });
       if (chanTraSauLuu) return chanTraSauLuu;
-      const ghiChuKhai = khai.giaTri !== null && khai.giaTri !== dangKhai ? `đổi khai khách đặt cọc cho đối tác ${dangKhai.toLocaleString("vi-VN")} ₫ → ${khai.giaTri.toLocaleString("vi-VN")} ₫` : null;
+      const ghiChuKhai = khai.giaTri !== null && khai.giaTri !== dangKhai ? `đổi khai ${nhanSoKhai(holdsPartner(staff)).replace(/^K/, "k")} ${dangKhai.toLocaleString("vi-VN")} ₫ → ${khai.giaTri.toLocaleString("vi-VN")} ₫` : null;
       // ADR-0253: nháp đổi điểm đến ⇒ nhật ký «updated» ghi trước → sau bằng TÊN (khuôn nhật ký đổi điểm đến của nhóm / địa điểm).
       let ghiChuDD: string | null = null;
       if (dd.doi && ddDangLuu !== null && ddDangLuu !== dd.ma) {
@@ -2067,7 +2067,7 @@ export const ordersModule: AppModule = {
         benLuu = luu.ben;
       } catch (e) {
         const loiGhi = e instanceof Error ? e.message : String(e);
-        if (/\bdeclared_deposit_exceeds_total:/.test(loiGhi)) return error(409, "declared_deposit_exceeds_total", CAU_VUOT_TONG);
+        if (/\bdeclared_deposit_exceeds_total:/.test(loiGhi)) return error(409, "declared_deposit_exceeds_total", cauVuotTong(await soKhaiCuaDoiTac(env.DB, id)));
         if (/\bdeclared_deposit_locked:/.test(loiGhi)) return STALE();
         throw e;
       }
@@ -2589,7 +2589,7 @@ export const ordersModule: AppModule = {
           // ADR-0251 Q1.3: luật của nháp theo bên đặt MỚI (đổi khách có thể đổi luật: sang / khỏi đối tác được hưởng).
           const phiKhach = phiTrongPhaiThuTheoCo(await benDatHuong(env.DB, benMoi), phi.tong);
           const tien = { subtotal: dichVu + phiKhach, total: effectiveMoney(dichVu, await getGiamGia(env.DB, id), phiKhach).total };
-          if (vuotTong(await loiKhaiDangLuu(env.DB, id), tien.total)) return error(409, "declared_deposit_exceeds_total", CAU_VUOT_TONG);
+          if (vuotTong(await loiKhaiDangLuu(env.DB, id), tien.total)) return error(409, "declared_deposit_exceeds_total", cauVuotTong(await soKhaiCuaDoiTac(env.DB, id)));
           const g = { orderId: id, mocDon: v.expectedUpdatedAt, legId: null, mocChang: null };
           phiTruoc = [...cauPhiNhap(env.DB, id, phi, g, new Set(), dongDichVu.length).truoc, cauTienXacNhanPhi(env.DB, id, v.expectedUpdatedAt, tien)];
           const nk = phi.apDung ? moTaPhiDonNhatKy(stored.flatMap((sv) => sv.legs.flatMap((l) => {
@@ -2716,7 +2716,7 @@ export const ordersModule: AppModule = {
           if (laVaChamOBanHang(e)) return error(409, "stale", "Đơn vừa có người phụ trách, hãy tải lại.");
           // Đợt C, Task 4: câu chốt phí ném khi câu xác nhận thua (cả lô lui) ⇒ coi như lô thua, đọc lại lý do như hôm nay.
           if (!laThuaChotPhiDon(e)) {
-            const res = dichLoiXacNhan(e);
+            const res = dichLoiXacNhan(e, order.declaredDepositCuaDoiTac);
             if (res) return res;
             throw e;
           }

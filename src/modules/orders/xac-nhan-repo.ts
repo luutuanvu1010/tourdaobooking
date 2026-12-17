@@ -431,6 +431,13 @@ const NGUOI_LAP_GIU_DOI_TAC = defineSql(
   `SELECT 1 AS co FROM v_stf_quyen_mo WHERE staff_id = ?1 AND permission_code = 'PARTNER' LIMIT 1`,
 );
 export const nguoiLapGiuDoiTac = async (db: D1Database, staffId: string): Promise<boolean> => (await db.prepare(NGUOI_LAP_GIU_DOI_TAC).bind(staffId).first()) !== null;
+/** ADR-0274: số khai của ĐƠN là «Khách đặt cọc cho đối tác» (người lập HIỆN giữ quyền Đối tác) hay «Khách thanh toán trước» — chỉ để chọn TÊN trong câu báo, không phải điều kiện cho phép. */
+const SO_KHAI_CUA_DOI_TAC = defineSql(
+  "orders",
+  "order_declared_deposit_of_partner",
+  `SELECT 1 AS co FROM orders o JOIN v_stf_quyen_mo q ON q.staff_id = o.staff_id WHERE o.id = ?1 AND q.permission_code = 'PARTNER' LIMIT 1`,
+);
+export const soKhaiCuaDoiTac = async (db: D1Database, orderId: string): Promise<boolean> => (await db.prepare(SO_KHAI_CUA_DOI_TAC).bind(orderId).first()) !== null;
 
 /**
  * Mã quyền HIỆN HÀNH của người lập đơn (view công bố `v_stf_quyen_mo`). Mã quyền là điều kiện DỮ LIỆU chọn mẫu in biên nhận, không phải điều kiện cho phép; đọc hiện trạng, không chụp lúc lập.
