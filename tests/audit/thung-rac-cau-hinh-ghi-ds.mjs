@@ -340,6 +340,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/orders/:id/tra-lai": DON_KHONG_TINH,
   "POST /api/orders/:id/xoa": DON_KHONG_TINH,
   "POST /api/tra-sau/don/:id/an-han": DON_KHONG_TINH,
+  "POST /api/tra-sau/don/:id/duyet": DON_KHONG_TINH, // ADR-0273: đổi hình thức thanh toán của MỘT đơn đã xác nhận — không chọn, không tra cấu hình bán hàng nào
   "POST /api/catalog/gia-mua-vu/:id/ket-thuc": DONG_DONG,
   "POST /api/catalog/chinh-sach-gia/:id/ket-thuc": DONG_DONG, // ADR-0266
   "POST /api/catalog/ngung-ban-ngay/:id/ket-thuc": DONG_DONG,
@@ -534,6 +535,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/tra-sau/han-muc": TRA_SAU_CHUNG,
   "POST /api/tra-sau/han-muc/:partyId/ngung": TRA_SAU_CHUNG,
   "POST /api/tra-sau/muc-toi-da": TRA_SAU_CHUNG,
+  "POST /api/tra-sau/chinh-sach-duyet": TRA_SAU_CHUNG, // ADR-0273 Đ2: cài đặt duyệt trả sau chung (công tắc, hai mức trần, số giờ) — không nhận cấu hình bán hàng nào
   "PUT /api/staff/:id/roles": VAI_TAI_KHOAN,
   "POST /api/orders/tinh-thu": CHI_DOC_TINH_THU,
   "POST /api/ve/cap": VE,

@@ -406,6 +406,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/tra-sau/dich-vu": CAI_DAT,
   "POST /api/tra-sau/dich-vu/go": CAI_DAT,
   "POST /api/tra-sau/muc-toi-da": CAI_DAT,
+  "POST /api/tra-sau/chinh-sach-duyet": CAI_DAT, // ADR-0273 Đ2: cài đặt chung, không nhận hồ sơ / tài khoản nào
   "POST /api/tro-ly/cai-dat": CAI_DAT,
   "POST /api/tro-ly/loi-dan": CAI_DAT,
   "POST /api/tro-ly/ngu-canh": CAI_DAT,
@@ -510,6 +511,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/orders/:id/status": TREN_DON,
   "POST /api/orders/:id/tra-lai": TREN_DON,
   "POST /api/tra-sau/don/:id/an-han": TREN_DON,
+  "POST /api/tra-sau/don/:id/duyet": TREN_DON, // ADR-0273: lệnh trên đơn — bên đặt lấy từ chính đơn, không từ thân / đường dẫn; hồ sơ đã xoá không còn đơn sống (điều kiện Xoá)
   "POST /api/van-chuyen/chang/:legId/bo-danh-dau-goi-bao": TREN_DON,
   "POST /api/van-chuyen/chang/:legId/da-goi-bao": TREN_DON,
   "POST /api/ve/cap": TREN_DON,

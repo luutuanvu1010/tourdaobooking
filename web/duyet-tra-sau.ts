@@ -18,7 +18,8 @@ const lyDoLoi = (err: unknown): string => (err instanceof ApiError ? err.message
 export function dongTheoDuyet(td: TheoDuyet | undefined): HTMLElement[] {
   if (!td) return [];
   const ai = [td.nguoiDuyet, vnDateTimeText(td.luc), ...(td.tuDuyet ? ["tự duyệt"] : [])].filter((x) => x !== "").join(" · ");
-  return [cap(NHAN_CO_SO_TRA_SAU.APPROVAL, ai, { kieu: "so", thuoc: { "data-theo-duyet": td.tuDuyet ? "tu-duyet" : "nguoi-khac" } }), cap("Lý do duyệt", td.lyDo, { kieu: "so" })];
+  // KHÔNG dùng kiểu "so" (giá trị không xuống dòng): tên, giờ và lý do là chữ dài — ở khổ 390 kiểu "so" làm tràn ngang (kịch bản Chrome 17/12 bắt được).
+  return [cap(NHAN_CO_SO_TRA_SAU.APPROVAL, ai, { thuoc: { "data-theo-duyet": td.tuDuyet ? "tu-duyet" : "nguoi-khac" } }), cap("Lý do duyệt", td.lyDo)];
 }
 
 /** Hàng nút «Duyệt trả sau» của khối Thanh toán. Chỉ gọi khi máy chủ gửi cờ `duyetTraSau`. `napLai`: tải lại trang đơn sau khi duyệt. */

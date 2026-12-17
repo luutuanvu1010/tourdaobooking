@@ -387,7 +387,7 @@ function moBangChinhSachDuyet(cs: ChinhSachDuyet | null, opener: HTMLElement, ve
       h(
         "div",
         { class: "vc-gt" },
-        h("div", { class: "vc-field" }, h("label", { for: "csd-bat" }, oBat, " Bật duyệt trả sau cho từng đơn")),
+        h("label", { class: "check" }, oBat, "Bật duyệt trả sau cho từng đơn"), // khuôn ô đánh dấu có nhãn cùng hàng (như «Nhóm thuê xe» ở web/catalog.ts)
         h("div", { class: "vc-field" }, h("label", { for: "csd-tran-don" }, "Trần mỗi đơn (đồng)"), oDon),
         h("div", { class: "vc-field" }, h("label", { for: "csd-tran-doi-tac" }, "Trần mỗi đối tác (đồng)"), oBen),
         h("div", { class: "vc-field" }, h("label", { for: "csd-gio-tra" }, "Thời hạn trả (giờ)"), oGio),
