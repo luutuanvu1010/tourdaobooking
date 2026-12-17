@@ -960,6 +960,61 @@ const ORDER_CREDIT_EXTEND = defineSql(
 export const noiHanTraSauStatement = (db: D1Database, v: { orderId: string; hanMoi: string; hetAnHanMoi: string; ngayMoi: string; at: string; hanCu: string }) =>
   db.prepare(ORDER_CREDIT_EXTEND).bind(v.orderId, v.hanMoi, v.hetAnHanMoi, v.ngayMoi, v.at, v.hanCu);
 
+// ---- «Duyệt trả sau» cho từng đơn (ADR-0273 Đ1; migration 0239): dòng duyệt `ord_credit_approval` (chỉ thêm, mỗi đơn một dòng) và câu đổi hình thức thanh toán ----------------
+// NƠI DUY NHẤT ghi `payment_term` của đơn đã rời nháp (bài src/tra-sau-duong-ghi.test.ts). Hai câu ghi dùng CÙNG điều kiện khoá lạc quan (`updated_at` = mốc đã đọc) nên trong
+// một lô chúng cùng khớp hoặc cùng không khớp: không bao giờ để lại dòng duyệt của một đơn còn Thanh toán ngay.
+
+export interface DonChoDuyetRow {
+  id: string; order_code: string; staff_id: string; status: string; payment_term: "PREPAID" | "CREDIT"; booker_party_id: string | null; delivered_at: string | null; updated_at: string;
+  tra_luc_checkin: number; da_duyet: number;
+}
+const ORDER_APPROVAL_STATE = defineSql(
+  "orders",
+  "order_credit_approval_state",
+  `SELECT o.id, o.order_code, o.staff_id, o.status, o.payment_term, o.booker_party_id, o.delivered_at, o.updated_at,
+          EXISTS (SELECT 1 FROM v_ord_tra_luc_checkin k WHERE k.order_id = o.id) AS tra_luc_checkin,
+          EXISTS (SELECT 1 FROM ord_credit_approval a WHERE a.order_id = o.id) AS da_duyet
+   FROM orders o WHERE o.id = ?1`,
+);
+export const donChoDuyetTraSau = (db: D1Database, orderId: string): Promise<DonChoDuyetRow | null> => db.prepare(ORDER_APPROVAL_STATE).bind(orderId).first<DonChoDuyetRow>();
+
+/** Người duyệt = `created_by`, lúc duyệt = `created_at` (migration 0239). Tên đọc qua view công bố của staff. */
+export interface DongDuyetRow { order_id: string; reason: string; debt_amount: number; self_approved: number; created_at: string; created_by: string; nguoi_duyet: string | null }
+const ORDER_APPROVAL_ROW = defineSql(
+  "orders",
+  "order_credit_approval_row",
+  `SELECT a.order_id, a.reason, a.debt_amount, a.self_approved, a.created_at, a.created_by, s.label AS nguoi_duyet
+   FROM ord_credit_approval a LEFT JOIN v_stf_staff_label s ON s.id = a.created_by WHERE a.order_id = ?1`,
+);
+export const dongDuyetTraSau = (db: D1Database, orderId: string): Promise<DongDuyetRow | null> => db.prepare(ORDER_APPROVAL_ROW).bind(orderId).first<DongDuyetRow>();
+
+const ORDER_APPROVAL_INSERT = defineSql(
+  "orders",
+  "order_credit_approval_insert",
+  `INSERT INTO ord_credit_approval (order_id, reason, debt_amount, order_ceiling, party_ceiling, term_hours, grace_hours, self_approved, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?9, ?10
+   WHERE EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = 'confirmed' AND payment_term = 'PREPAID' AND delivered_at IS NULL AND updated_at = ?11)`,
+);
+const ORDER_APPROVAL_SWITCH = defineSql(
+  "orders",
+  "order_credit_approval_switch",
+  `UPDATE orders SET payment_term = 'CREDIT', credit_due_at = ?2, credit_grace_until = ?3, credit_due_date = ?4, updated_at = ?5
+   WHERE id = ?1 AND status = 'confirmed' AND payment_term = 'PREPAID' AND delivered_at IS NULL AND updated_at = ?6
+     AND EXISTS (SELECT 1 FROM ord_credit_approval a WHERE a.order_id = ?1)`,
+);
+/**
+ * Hai câu ĐỨNG ĐẦU lô duyệt, theo đúng thứ tự: [0] chèn dòng duyệt (lưới 0239 đòi dòng duyệt có trước câu đổi), [1] đổi đơn sang Trả sau và chụp hai mốc hạn tính từ lúc duyệt.
+ * Câu [1] đổi 0 dòng ⇒ đơn vừa bị người khác đổi (mốc lệch) hoặc không còn đủ điều kiện ⇒ route trả 409; khi đó câu [0] cũng không chèn gì. Cột loại `credit_basis` để trống
+ * (ADR-0273 Đ1 mục 6: đơn theo duyệt nhận ra bằng dòng duyệt).
+ */
+export const cauDuyetTraSau = (db: D1Database, v: {
+  orderId: string; lyDo: string; no: number; tranDon: number; tranDoiTac: number; gioTra: number; gioAnHan: number; tuDuyet: boolean; at: string; by: string; mocCu: string;
+  hanTra: string; hetAnHan: string; ngayHan: string;
+}): [D1PreparedStatement, D1PreparedStatement] => [
+  db.prepare(ORDER_APPROVAL_INSERT).bind(v.orderId, v.lyDo, v.no, v.tranDon, v.tranDoiTac, v.gioTra, v.gioAnHan, v.tuDuyet ? 1 : 0, v.at, v.by, v.mocCu),
+  db.prepare(ORDER_APPROVAL_SWITCH).bind(v.orderId, v.hanTra, v.hetAnHan, v.ngayHan, v.at, v.mocCu),
+];
+
 // ---- Phí đưa đón trên đơn (Đợt C, Task 3; ADR-0147, ADR-0203; migration 0169) ---------------------------------------------------------------------
 // Dòng phí là dòng `order_item` loại `TRANSFER_FEE`: không dịch vụ, không danh mục; trỏ chặng; mang bản chụp mức (kiểu, số người chiều về; từ ADR-0214 nguồn CHON + kiểu chọn, trước đó mã mức, vùng, cấp).
 // Chỉ ĐƠN NHÁP mới ghi / xoá dòng phí: điều kiện `status = 'draft'` nằm TRONG mọi câu (đơn đã xác nhận ⇒ câu không khớp dòng nào, không chạm trigger 0081).

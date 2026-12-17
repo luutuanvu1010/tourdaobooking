@@ -36,6 +36,7 @@ import { benChoHauKiem, dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucS
 import { dongKenhThuStatement, themKenhThuStatement } from "./kenh-thu-repo";
 import { kenhThuDto, kenhThuHienTai as kenhThuDangBat } from "./kenh-thu";
 import { traSauDichVuRoutes } from "./tra-sau-dich-vu-route";
+import { duyetTraSauRoutes } from "./duyet-tra-sau-route";
 import { cocChoBienNhan, cocCuaDon, danhSachCoc, demCoc, doiChieuCoc, ghiChiHoan, ghiChuyen, ghiDuyet, ghiHoanNgoai, ghiHuyDuyet, xacNhanHoanNgoai } from "./coc";
 import {
   MAX_SO_TIEN, PARTY_ID_RE, docLyDo, loiTrigger,
@@ -1279,6 +1280,8 @@ export const billingModule: AppModule = {
     }),
     // ---- Dấu «Trả sau theo dịch vụ» (ADR-0178 Đ2 mục 1, Đ3; ADR-0230 Đ1): xem `credit.service_rule.view`, đặt / gỡ `credit.service_rule.write` (chỉ Toàn quyền). Tệp tra-sau-dich-vu-route.ts.
     ...traSauDichVuRoutes,
+    // ---- Chính sách «Duyệt trả sau» (ADR-0273 Đ2): xem `credit.approval_policy.view`, đặt `credit.approval_policy.write` (chỉ Toàn quyền). Tệp duyet-tra-sau-route.ts.
+    ...duyetTraSauRoutes,
   ],
 };
 
@@ -1319,6 +1322,8 @@ export { cauPhiDonTrenSo } from "./phi-don-so"; // ADR-0251 Q2: gốc lắp ráp
 // Trả sau theo hạn mức (ADR-0168): hàm công bố cho gốc lắp ráp tiêm vào `ctx` của orders / ve-dien-tu (orders không import billing).
 export { cauGacPhienBan, cauTangPhienBan, hanMucHieuLuc, kiemTraSau, maDonTraSauDaXacNhan, noCuaBenDat, traSauCuaDon } from "./tra-sau";
 export { nhacHanTraSau, nhacHanTraSauAnToan } from "./tra-sau-nhac";
+// ADR-0273 Đ1 mục 11 (i): cổng duyệt và công tắc cho gốc lắp ráp tiêm vào `orders`.
+export { chinhSachDuyetHienHanh, kiemDuyetTraSau } from "./duyet-tra-sau";
 /** ADR-0178 Đ2, ADR-0230 Đ1: dấu «Trả sau theo dịch vụ» đang mở (dạng luật thuần `DauDichVu`) — cho cổng Trả sau ở bước sau. KHÔNG tự kiểm quyền. */
 export { dauTraSauDichVu } from "./tra-sau-dich-vu-route";
 // ADR-0238 Phần 3 (Task 2): dấu «Trả sau theo dịch vụ» còn mở chặn Xoá dịch vụ + câu gác cùng hằng — CHỈ gốc lắp ráp gọi.

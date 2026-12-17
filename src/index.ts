@@ -22,7 +22,7 @@ import { accountsModule, dungLoKhoiPhucTaiKhoanChoGoc, dungLoXoaTaiKhoanChoGoc }
 import { auditModule, auditStatement, auditToChucStatement, soatTienHangNgay } from "./modules/audit";
 import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAttempts, currentStaff, reserveAttempts } from "./modules/auth";
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
-import { billingModule, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
+import { billingModule, kiemDuyetTraSau, chinhSachDuyetHienHanh, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
 import { receiptModule } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDacDiemCatalog, cauGacDiemDenCatalog, cauGacNhomCatalog, dacDiemTrongThungRac, demVuongDacDiemCatalog, demVuongDiemDenCatalog, demVuongNhomCatalog, maDacDiemDaXoa, maNhomDaXoa, nhomTrongThungRac, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
@@ -837,6 +837,11 @@ const APP_OPTIONS: AppOptions = {
     },
     cauGacPhienBanTraSau: (env, partyId, version, at) => cauGacPhienBan(env.DB, partyId, version, at),
     traSauCuaDon: (env, id) => traSauCuaDon(env.DB, id),
+    // «DUYỆT TRẢ SAU» CHO TỪNG ĐƠN (ADR-0273 Đ1 mục 11): cổng duyệt và công tắc của billing; «đủ vé» của kho vé ghép với hàm công bố `orders.dichVuChoVe` (số khách hiệu lực).
+    // `donDuVe` KHÔNG nuốt lỗi thành «đủ»: đọc lỗi ⇒ router trả "khong_doc_duoc" ⇒ lệnh duyệt 503.
+    kiemDuyetTraSau: (env, i) => kiemDuyetTraSau(env.DB, i),
+    duyetTraSauBat: async (env) => (await chinhSachDuyetHienHanh(env.DB, new Date().toISOString()))?.bat === true,
+    donDuVe: async (env, orderId) => ((await conThieuVe(env.DB, await dichVuChoVe(env.DB, orderId))) ? "thieu" : "du"),
     doiTacTuGhiDuoc: (env, nguoiLap, ben) => doiTacTuGhiDuoc(env.DB, nguoiLap, ben), // ADR-0246 Đ1: cờ «văn phòng làm thay» của chi tiết đơn (orders không import billing)
     veDaMoCuaDon: (env, id) => veDaMoCuaDon(env.DB, id),
     soVeDaDungTheoDichVu: (env, id) => soVeDaDungTheoDichVu(env.DB, id), // ADR-0175 Đ3 mục 3: chặn giảm số khách dưới số vé đã dùng

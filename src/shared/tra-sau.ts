@@ -105,7 +105,8 @@ export const laLoiPhienBanTraSau = (e: unknown): boolean => /\bcredit_version_st
  * `tra_sau_dich_vu_khong_dau` (ADR-0230 Đ1 mục 4): đơn đã xác nhận theo dịch vụ mà lần sửa làm đơn hết đủ điều kiện. `cho_hau_kiem` (ADR-0257 Đ5.2): bên đặt là hồ sơ do máy mở
  * tài khoản, đang chờ Tour Đảo hậu kiểm — chưa trả sau kiểu nào.
  */
-export type MaKhongTraSau = "khong_co_han_muc" | "vuot_han_muc" | "co_don_qua_han" | "tra_sau_dich_vu_khong_dau" | "cho_hau_kiem";
+export type MaKhongTraSau = "khong_co_han_muc" | "vuot_han_muc" | "co_don_qua_han" | "tra_sau_dich_vu_khong_dau" | "cho_hau_kiem"
+  /* ADR-0273 Đ1 mục 7 — chỉ nhánh sửa tăng của đơn «Trả sau theo duyệt» trả ba mã này: */ | "duyet_tra_sau_tat" | "vuot_tran_don" | "vuot_tran_doi_tac";
 /** ADR-0257 Đ5.7: câu cho NGƯỜI GỬI là đối tác (`laDoiTacTraSau`) — nguyên văn ADR, chữ mới chờ chủ chọn (bảng tham chiếu). */
 export const CAU_CHO_HAU_KIEM_DOI_TAC = "Trả sau mở sau khi Tour Đảo kiểm tài khoản của bạn.";
 /** Cùng tình huống, câu cho văn phòng (lập thay, đổi bên đặt, xét duyệt): nói BÊN ĐẶT, không «của bạn». Chữ mới chờ chủ chọn. Cũng là câu của kết quả `quyetTraSau`. */
@@ -113,10 +114,15 @@ export const CAU_CHO_HAU_KIEM = "Bên đặt đang chờ Tour Đảo hậu kiể
 export const cauChoHauKiem = (laDoiTac: boolean): string => (laDoiTac ? CAU_CHO_HAU_KIEM_DOI_TAC : CAU_CHO_HAU_KIEM);
 /** Lỗi của lưới cơ sở dữ liệu (trigger `orders_cho_hau_kiem_ins` / `_upd`, migration 0228): cổng máy chủ đã để lọt — nơi gọi dịch thành 409, không 500. D1 thêm tiền tố ⇒ `\b`. */
 export const laLoiChoHauKiem = (e: unknown): boolean => /\bcho_hau_kiem:/.test(e instanceof Error ? e.message : String(e));
-/** Loại Trả sau chụp lên đơn lúc xác nhận (`orders.credit_basis`, migration 0187). */
-export type CoSoTraSau = "LIMIT" | "SERVICE";
-/** Tên hiện của hai loại (docs/BANG-THAM-CHIEU.md: «Trả sau theo dịch vụ»). */
-export const NHAN_CO_SO_TRA_SAU: Record<CoSoTraSau, string> = { LIMIT: "Trả sau theo hạn mức", SERVICE: "Trả sau theo dịch vụ" };
+/** Giá trị của CỘT `orders.credit_basis` (migration 0187), chụp lên đơn lúc xác nhận. */
+export type CoSoCot = "LIMIT" | "SERVICE";
+/**
+ * Loại Trả sau ở MÃ: hai giá trị của cột + «theo duyệt» (ADR-0273 Đ1 mục 6, mục 11 (iii)). Đơn theo duyệt KHÔNG có giá trị cột riêng (cột để trống) — nhận ra bằng dòng duyệt
+ * (`ord_credit_approval`; billing đọc qua cột `credit_approved` của view công bố). Không bao giờ ghi "APPROVAL" vào cột.
+ */
+export type CoSoTraSau = CoSoCot | "APPROVAL";
+/** Tên hiện của ba loại (docs/BANG-THAM-CHIEU.md: «Trả sau theo dịch vụ», «Trả sau theo duyệt»). */
+export const NHAN_CO_SO_TRA_SAU: Record<CoSoTraSau, string> = { LIMIT: "Trả sau theo hạn mức", SERVICE: "Trả sau theo dịch vụ", APPROVAL: "Trả sau theo duyệt" };
 export const CAU_TRA_SAU_DICH_VU_KHONG_DAU =
   "Đơn trả sau theo dịch vụ chỉ nhận dịch vụ vé Tour Đảo có dấu Trả sau theo dịch vụ. Bỏ dịch vụ này, hoặc huỷ đơn và lập lại với hình thức khác.";
 
@@ -131,6 +137,8 @@ export interface HoiTraSau {
   loai?: "sua_tang" | "doi_ben";
   maDichVu?: readonly (string | null)[];
   coSo?: CoSoTraSau;
+  /** ADR-0273 Đ1 mục 7: mã CHÍNH đơn theo duyệt đang sửa tăng (đi cùng `coSo: "APPROVAL"`, `loai: "sua_tang"`) — cổng lấy nợ hiện tại của đơn để so trần mỗi đơn. */
+  donTheoDuyet?: string;
   /** ADR-0250 B3-R13: lô lưu đơn sắp mở loại «Khách lẻ» cho bên đặt ⇒ xét «Trả sau theo dịch vụ» như bên đặt đã được hưởng (chỉ cổng lúc lưu). */
   seLaDoiTac?: boolean;
 }
@@ -168,8 +176,8 @@ export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: nu
  */
 export function quyetTraSau(i: {
   laDoiTacHuong: boolean; dichVu: { gioTra: number; gioAnHan: number } | null; hanMuc: HanMucHieuLuc | null; noHanMuc: number; soTienDon: number; coDonQuaHan: boolean;
-  choHauKiem: boolean; loai?: "sua_tang" | "doi_ben"; coSo?: CoSoTraSau;
-}): { ok: true; coSo: CoSoTraSau; gioTra: number; gioAnHan: number; hanMuc: HanMucHieuLuc | null } | { ok: false; ma: MaKhongTraSau; cau: string } {
+  choHauKiem: boolean; loai?: "sua_tang" | "doi_ben"; coSo?: CoSoCot;
+}): { ok: true; coSo: CoSoCot; gioTra: number; gioAnHan: number; hanMuc: HanMucHieuLuc | null } | { ok: false; ma: MaKhongTraSau; cau: string } {
   // `!== false`: lời gọi JS không kiểu (bài kiểm, kịch bản) thiếu cờ ⇒ coi như đang chờ — phía an toàn về tiền.
   if (i.choHauKiem !== false) return { ok: false, ma: "cho_hau_kiem", cau: CAU_CHO_HAU_KIEM };
   const theoDichVu = i.coSo !== "LIMIT" && i.laDoiTacHuong ? i.dichVu : null;

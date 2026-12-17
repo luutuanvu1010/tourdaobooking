@@ -371,7 +371,11 @@ const TIEM_NEM_LOI_DUOC_PHEP = [
   "vuongXoaHoSo", "cauGacXoaHoSo", "vuongXoaTaiKhoan", "cauGacXoaTaiKhoan", "cauHoSoTaiKhoanVaoThungRac", "cauHoSoTaiKhoanRaThungRac", "cauTatThongBaoTaiKhoan", "cauGacHoSoChuaCoTaiKhoan",
   // ADR-0238 Phần 3 Task 2: lệnh Xoá dịch vụ trả 503 khi điều kiện / câu gác của module khác không có; cổng ghi cấu hình trả 503 khi không đọc được Thùng rác — chỉ để bài NHÌN đường từ chối kín.
   "vuongXoaCauHinh", "cauGacXoaCauHinh", "cauHinhTrongThungRac",
+  // ADR-0273 Đ1 mục 11 (ii): lệnh «Duyệt trả sau» trả 503 khi không đọc được vé của đơn (đọc lỗi KHÔNG được coi là «đủ vé») — chỉ để bài NHÌN đường từ chối kín.
+  "donDuVe",
 ];
+/** ADR-0273 Đ1 mục 11: hàm tiêm của lệnh «Duyệt trả sau» mà khung thử được BỎ (gốc lắp ráp không tiêm ⇒ lệnh trả 503, không đoán). Không nới luật nào. */
+const KHONG_TIEM_DUYET_DUOC_PHEP = ["kiemDuyetTraSau", "donDuVe"];
 export function world(tuyChon = {}) {
   if (tuyChon.ghiDe !== undefined) {
     const la = Object.keys(tuyChon.ghiDe).filter((k) => !GHI_DE_DUOC_PHEP.includes(k));
@@ -443,6 +447,10 @@ export function world(tuyChon = {}) {
         return k;
       },
     });
+  } else if (tuyChon.khongTiemDuyet !== undefined) {
+    const ten = tuyChon.khongTiemDuyet;
+    if (!KHONG_TIEM_DUYET_DUOC_PHEP.includes(ten)) throw new Error(`world({ khongTiemDuyet }): chỉ được bỏ ${KHONG_TIEM_DUYET_DUOC_PHEP.join(", ")} — không phải ${ten}`);
+    ungDung = app.taoAppChoKhungThu({ [ten]: undefined }); // ADR-0273: không tiêm ⇒ lệnh «Duyệt trả sau» chặn 503
   } else if (tuyChon.demNhan) {
     ungDung = app.taoAppChoKhungThu({ nhanNhanVien: async (_env, ids) => (goiNhan.push([...ids]), new Map(ids.map((id) => [id, `Nhãn ${id.slice(0, 4)}`]))) });
   }

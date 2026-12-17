@@ -4,7 +4,8 @@
 import { chanVeDaDungTrongLo, chanVeDaMoTrongLo, laLoiVeDaDungTrongLo, laLoiVeDaMoTrongLo } from "../../shared/chan-doi-tac-huy";
 import { CAU_TRA_SAU_BAT_BUOC_DOI_TAC, hinhThucDuocNhan, trangThaiTuKetQua } from "../../shared/han-muc-tra-sau-hien-thi";
 import { error } from "../../shared/http";
-import { CAU_CHO_HAU_KIEM, CAU_TRA_SAU_DICH_VU_KHONG_DAU, cauKhongTraSauChoNguoiGui, dongTien, hanTraTu, hetAnHanTu, laLoiChoHauKiem, laLoiPhienBanTraSau, ngayCuaMoc, type CoSoTraSau, type HinhThucThanhToan, type HoiTraSau, type KetQuaKiemTraSau, type MaKhongTraSau } from "../../shared/tra-sau";
+import { CAU_VUOT_TRAN_DOI_TAC } from "../../shared/duyet-tra-sau";
+import { CAU_CHO_HAU_KIEM, CAU_TRA_SAU_DICH_VU_KHONG_DAU, cauKhongTraSauChoNguoiGui, dongTien, hanTraTu, hetAnHanTu, laLoiChoHauKiem, laLoiPhienBanTraSau, ngayCuaMoc, type CoSoCot, type HinhThucThanhToan, type HoiTraSau, type KetQuaKiemTraSau, type MaKhongTraSau } from "../../shared/tra-sau";
 
 /** Phần «câu gác phiên bản và hạn trả» của lô xác nhận. Nơi gọi chỉ lấy từ `traSauChoXacNhan` (bài src/tra-sau-duong-ghi.test.ts). */
 export type KemTraSau = (i: { at: string; auditId: string }) => D1PreparedStatement[];
@@ -74,6 +75,8 @@ export async function traSauChoXacNhan(h: HamTraSau & NguoiGuiTraSau, db: D1Data
   // ADR-0230 Đ1 mục 3: số giờ và LOẠI của nhánh billing đã chọn (SERVICE: giờ nhỏ nhất của các dấu; LIMIT: của hạn mức). Loại ghi CÙNG câu chụp hạn trả — trigger
   // `orders_credit_basis_guard` (migration 0187) chỉ cho gắn loại trong đúng câu chụp hạn trả lần đầu.
   const { gioTra, gioAnHan, coSo } = r.kq;
+  // ADR-0273: «theo duyệt» không bao giờ là kết quả của cổng lúc xác nhận (chỉ nhánh sửa tăng ép loại này) và KHÔNG có giá trị cột — nếu tới đây thì chặn, không ghi.
+  if (coSo === "APPROVAL") return { loi: CHUA_DUNG_DUOC() };
   return {
     traSau: ({ at, auditId }) => {
       const han = hanTraTu(at, gioTra);
@@ -124,7 +127,7 @@ export interface HamNoTraSau {
  */
 export async function congSuaTangTraSau(
   h: HamTraSau & Pick<HamNoTraSau, "traSauCuaDon"> & NguoiGuiTraSau,
-  order: { id: string; paymentTerm: HinhThucThanhToan; status: string; bookerPartyId: string | null; total: number; creditBasis: CoSoTraSau | null; maDichVu: readonly (string | null)[] },
+  order: { id: string; paymentTerm: HinhThucThanhToan; status: string; bookerPartyId: string | null; total: number; creditBasis: CoSoCot | null; /** ADR-0273 Đ1 mục 7: đơn có dòng duyệt (orders tự đọc bảng của mình). BẮT BUỘC — quên truyền ⇒ typecheck đỏ. */ theoDuyet: boolean; maDichVu: readonly (string | null)[] },
   tongMoi: number,
 ): Promise<{ loi: Response } | { qua: QuaCongSuaTang }> {
   if (order.paymentTerm !== "CREDIT" || order.status !== "confirmed" || tongMoi <= order.total) return quaSuaTang([]);
@@ -132,12 +135,18 @@ export async function congSuaTangTraSau(
   const t = await h.traSauCuaDon(order.id);
   if (!t || t.version === undefined || t.benDat !== order.bookerPartyId) return { loi: CHUA_DUNG_DUOC() };
   const theoDichVu = order.creditBasis === "SERVICE";
+  // ADR-0273 Đ1 mục 7: đơn theo duyệt (có dòng duyệt, cột loại để trống) đi nhánh RIÊNG — xét hai mức trần hiện hành, không xét hạn mức, kể cả khi bên đặt có hạn mức.
   const kq = await h.kiemTraSau({
     benDat: order.bookerPartyId, soTienDon: tongMoi - order.total, loai: "sua_tang",
-    ...(theoDichVu ? { coSo: "SERVICE" as const, maDichVu: order.maDichVu } : { coSo: "LIMIT" as const }),
+    ...(order.theoDuyet ? { coSo: "APPROVAL" as const, donTheoDuyet: order.id } : theoDichVu ? { coSo: "SERVICE" as const, maDichVu: order.maDichVu } : { coSo: "LIMIT" as const }),
   });
   if (!kq) return { loi: CHUA_DUNG_DUOC() };
-  if (!kq.ok) return { loi: error(409, kq.ma, kq.ma === "tra_sau_dich_vu_khong_dau" ? CAU_TRA_SAU_DICH_VU_KHONG_DAU : cauKhongTraSauChoNguoiGui(kq, h.nguoiGuiLaDoiTac)) };
+  if (!kq.ok) {
+    // Đối tác không thấy số trần (ADR-0198, ADR-0273 Đ1 mục 12): hai mã vượt trần nhận câu không số.
+    const cau = kq.ma === "tra_sau_dich_vu_khong_dau" ? CAU_TRA_SAU_DICH_VU_KHONG_DAU
+      : h.nguoiGuiLaDoiTac && (kq.ma === "vuot_tran_don" || kq.ma === "vuot_tran_doi_tac") ? CAU_VUOT_TRAN_DOI_TAC : cauKhongTraSauChoNguoiGui(kq, h.nguoiGuiLaDoiTac);
+    return { loi: error(409, kq.ma, cau) };
+  }
   return quaSuaTang(h.cauGacPhienBanTraSau(order.bookerPartyId, t.version, new Date().toISOString()));
 }
 
@@ -194,6 +203,8 @@ export const CAU_DOI_BEN_KHACH_LE = "Đơn trả sau đã xác nhận phải có
 const CAU_DOI_BEN: Record<MaKhongTraSau, string> = {
   khong_co_han_muc: CAU_DOI_BEN_KHONG_HAN_MUC, co_don_qua_han: CAU_DOI_BEN_QUA_HAN, vuot_han_muc: CAU_DOI_BEN_KHONG_HAN_MUC, tra_sau_dich_vu_khong_dau: CAU_DOI_BEN_KHONG_HAN_MUC,
   cho_hau_kiem: CAU_CHO_HAU_KIEM,
+  // ADR-0273: ba mã của nhánh sửa tăng «theo duyệt» không xảy ra ở đường đổi bên (cổng hỏi `loai: "doi_ben"`, không ép loại); nếu có ⇒ câu a.
+  duyet_tra_sau_tat: CAU_DOI_BEN_KHONG_HAN_MUC, vuot_tran_don: CAU_DOI_BEN_KHONG_HAN_MUC, vuot_tran_doi_tac: CAU_DOI_BEN_KHONG_HAN_MUC,
 };
 
 /**

@@ -42,10 +42,11 @@ import {
 } from "./chang-hanh-khach-repo";
 import { coVeTheoMa, nguonVeTheoMa } from "../catalog";
 import type { NguonVe } from "../../shared/nguon-ve.ts";
-import { benDatChoHauKiem, benDatHuong, checkinDangLuu, chuAnhCuaDiemDen, diemDenCuaCacDon, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu, tenHaiDiemDen } from "./chang-hanh-khach-repo";
+import { benDatChoHauKiem, benDatHuong, checkinDangLuu, dongDuyetTraSau, chuAnhCuaDiemDen, diemDenCuaCacDon, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu, tenHaiDiemDen } from "./chang-hanh-khach-repo";
 import { cauChoHauKiem, kiemNoiHan, laDoiTacTraSau, ngayCuaMoc, trangThaiHan } from "../../shared/tra-sau";
 import { checkinTheoBenDat, traLucCheckinHopLe } from "../../shared/tra-luc-checkin";
 import { checkinDichVuChoPhep, checkinDichVuRoutes } from "./checkin-dich-vu-route";
+import { duocDuyetTraSau, duyetTraSauRoutes, maDonKhongDuyet, theoDuyetTrenDon } from "./duyet-tra-sau-route";
 import { khoaNoi } from "../../shared/khoa-noi";
 import { CHIEU_LABEL, LY_DO_DAT_GAP, type LyDoDatGap } from "../../shared/chang-dua-don";
 import { duoiMocKhiSua, nguongMocVn, type MocToiThieu } from "../../shared/moc-toi-thieu";
@@ -1029,8 +1030,10 @@ async function soanSuaSoKhach(
   // ADR-0168 Đ2 mục 5: cùng MỘT cổng hạn mức cho cả hai route, đứng TRƯỚC câu ghi: `insertMoneyAdjustment` đòi kiểu `QuaCongSuaTang` mà chỉ cổng tạo được (kế hoạch 2026-11-05 Task 2).
   // Chỉ đơn Trả sau mới tốn thêm câu đọc tiền; câu gác phiên bản (nếu có) nối CUỐI phần câu đơn.
   const giam = meta.paymentTerm === "CREDIT" ? await getGiamGia(db, orderId) : 0;
+  // ADR-0273 Đ1 mục 7: đơn Trả sau đã xác nhận mà cột loại để trống có thể là đơn theo duyệt — orders đọc dòng duyệt của chính mình (chỉ đơn như vậy mới tốn câu đọc).
+  const theoDuyet = meta.paymentTerm === "CREDIT" && meta.status === "confirmed" && meta.creditBasis === null && (await dongDuyetTraSau(db, orderId)) !== null;
   const cong = await congSuaTangTraSau(
-    traSau, { id: orderId, paymentTerm: meta.paymentTerm, status: meta.status, bookerPartyId: meta.bookerPartyId, total: effectiveMoney(plan.tienTruoc.dichVu, giam, plan.tienTruoc.phi).total, creditBasis: meta.creditBasis, maDichVu: services.map((s) => s.catalogCode ?? null) },
+    traSau, { id: orderId, paymentTerm: meta.paymentTerm, status: meta.status, bookerPartyId: meta.bookerPartyId, total: effectiveMoney(plan.tienTruoc.dichVu, giam, plan.tienTruoc.phi).total, creditBasis: meta.creditBasis, theoDuyet, maDichVu: services.map((s) => s.catalogCode ?? null) },
     effectiveMoney(plan.tienSau.dichVu, giam, plan.tienSau.phi).total, // Đợt C: phần phí theo khách tăng cũng tính vào «sửa tăng»
   );
   if ("loi" in cong) return { ok: false, code: "tra_sau", res: cong.loi };
@@ -1210,14 +1213,30 @@ async function banHangMoiCuaNhap(db: D1Database, banHang: BanHangNoi, orderId: s
 
 /** ADR-0172 Đ3 mục 3 / ADR-0173 Đ1 mục 3: khối Trả sau trên màn đơn (đơn Trả sau đã xác nhận). Không đọc được nợ ⇒ null (giao diện không vẽ, máy chủ vẫn chặn ở cổng). */
 async function traSauTrenDon(
-  traSauCuaDon: HamNoTraSau["traSauCuaDon"], staff: StaffProfile, order: { id: string; hanTra: string | null; hetAnHan: string | null },
+  db: D1Database, traSauCuaDon: HamNoTraSau["traSauCuaDon"], staff: StaffProfile, order: { id: string; hanTra: string | null; hetAnHan: string | null },
 ): Promise<NonNullable<OrderDetailResponse["traSau"]> | null> {
   const t = await traSauCuaDon(order.id);
   if (!t) return null;
+  // ADR-0273 Đ1 mục 8, 12: ai duyệt, lý do, cờ tự duyệt — KHÔNG gửi cho tài khoản giữ quyền Đối tác (họ chỉ thấy «Trả sau» và hạn trả).
+  const theoDuyet = holdsPartner(staff) ? undefined : await theoDuyetTrenDon(db, order.id);
   return {
     no: t.no, trangThai: trangThaiHan({ hanTra: order.hanTra, hetAnHan: order.hetAnHan, bayGio: new Date().toISOString(), no: t.no }),
     coQuyenAnHan: can(staff, "credit.due.extend") && !holdsPartner(staff) && t.no > 0,
+    ...(theoDuyet ? { theoDuyet } : {}),
   };
+}
+
+/**
+ * ADR-0273 Đ1 mục 12 — cờ nút «Duyệt trả sau» của trang đơn: đủ quyền với ĐÚNG đơn này, đơn ở trạng thái duyệt được (cùng hàm `maDonKhongDuyet` với lệnh) và công tắc đang bật.
+ * Thứ tự rẻ trước: quyền và trạng thái không tốn câu đọc; công tắc chỉ đọc khi hai điều trên đã đạt. Vé, công nợ, hai mức trần… lệnh xét lúc bấm.
+ */
+async function nutDuyetTraSau(
+  duyetTraSauBat: () => Promise<boolean>, staff: StaffProfile,
+  order: { staffId: string; status: string; paymentTerm: "PREPAID" | "CREDIT"; deliveredAt: string | null; traLucCheckin: boolean; bookerPartyId: string | null; bookerLaDoiTac: boolean }, giao: boolean,
+): Promise<boolean> {
+  if (!duocDuyetTraSau(staff, { nguoiLapId: order.staffId, giao })) return false;
+  if (maDonKhongDuyet({ status: order.status, paymentTerm: order.paymentTerm, deliveredAt: order.deliveredAt, traLucCheckin: order.traLucCheckin, bookerPartyId: order.bookerPartyId, laDonDoiTac: order.bookerLaDoiTac }) !== null) return false;
+  return duyetTraSauBat();
 }
 
 export const ordersModule: AppModule = {
@@ -1227,6 +1246,7 @@ export const ordersModule: AppModule = {
     // ADR-0238 Đ6 (Task 3): Xoá / Khôi phục / trang Thùng rác. ĐỨNG ĐẦU mảng: `GET /api/orders/thung-rac` phải thắng `GET /api/orders/:id`.
     ...thungRacRoutes(),
     ...xacNhanRoutes(xetDatGapSua satisfies XetDatGapSua),
+    ...duyetTraSauRoutes(), // ADR-0273: lệnh «Duyệt trả sau» cho từng đơn — thân ở duyet-tra-sau-route.ts
     ...checkinDichVuRoutes(), // ADR-0237: dấu «Trả lúc check-in» theo nhóm / dịch vụ — thân ở checkin-dich-vu-route.ts
     ...thanhVienRoutes(), // ADR-0213 Đ8 (mốc B2 Task 16): gửi người quản lý / rút lại / trả lại — thân ở thanh-vien-route.ts
     // «NHÁP CHỜ» TRÊN MÀN TỔ CHỨC (ADR-0213 Đ8; mốc B2 Task 18 phần 1a): chỉ đọc. Cổng `staff` + `order.create` + giữ quyền Đối tác + người quản lý CÓ HIỆU LỰC của chính tổ chức `:id` —
@@ -1797,7 +1817,7 @@ export const ordersModule: AppModule = {
       return json({ order: dtoBenDat(staff, taoXong), ...(await phanHoiMoc(env.DB, id, taoXong, moc)), ...dauBenDat(tao.ben) } satisfies OrderResponse, 201, { location: trangDon(id) });
     }),
 
-    route("GET", "/api/orders/:id", "orders", async ({ env, params, staff, isAssigned, isSalesOwner, mocToiThieu, banHang, veDaMoCuaDon, traSauCuaDon, laQuanLyCuaBen, cheDoThanhVien, benDangThayMat, tuCachCuaToi, doiTacTuGhiDuoc }) => {
+    route("GET", "/api/orders/:id", "orders", async ({ env, params, staff, isAssigned, isSalesOwner, mocToiThieu, banHang, veDaMoCuaDon, traSauCuaDon, laQuanLyCuaBen, cheDoThanhVien, benDangThayMat, tuCachCuaToi, doiTacTuGhiDuoc, duyetTraSauBat }) => {
       if (!UUID_RE.test(params.id!)) return NOT_FOUND();
       // ADR-0049 I31: kèm mốc tối thiểu đang hiệu lực (biểu mẫu cảnh báo trước khi xác nhận) — đọc không bị chặn khi chưa có mốc (null).
       const [order, assigned, laBanHang, moc] = await Promise.all([loadOrderView(env.DB, params.id!, xemDuDatGap(staff)), isAssigned(params.id!), isSalesOwner(params.id!), mocToiThieu()]);
@@ -1902,7 +1922,8 @@ export const ordersModule: AppModule = {
         lichSuSoKhach: can(staff, "order.history.view", scopeLichSu) ? await lichSuSoKhachCuaDon(env.DB, order) : null,
         canhBaoGiamGia: await canhBaoGiamGiaCuaDon(), xacNhan, laBanHangPhuTrach: laBanHang,
         thanhVien: await thanhVienTrenDon(env.DB, staff, order, ngoaiLeToChuc, thayNhap, { cheDoThanhVien, laQuanLyCuaBen, benDangThayMat, assigned }), // Task 17: nút thành viên / người quản lý ở trang đơn (chỉ đọc)
-        ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" ? { traSau: await traSauTrenDon(traSauCuaDon, staff, order) } : {}),
+        ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" ? { traSau: await traSauTrenDon(env.DB, traSauCuaDon, staff, order) } : {}),
+        ...((await nutDuyetTraSau(duyetTraSauBat, staff, order, duocGiaoTheoO("credit.order.approve", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }))) ? { duyetTraSau: true as const } : {}),
         ...(lamThay ? { lamThayBenDat: true as const } : {}),
         ...(xemPhieu ? { xemPhieu: true as const } : {}),
         ...(holdsPartner(staff) ? await coVeDaMoTrenDon(veDaMoCuaDon, order.id) : {}), // ADR-0170 Đ3: chỉ để giao diện ẩn nút Huỷ (không đọc được ⇒ bỏ khoá, nút còn và máy chủ nói «chưa kiểm tra được»); máy chủ vẫn chặn ở hai đường huỷ

@@ -123,18 +123,20 @@ export interface DonTraSauRow {
   id: string; order_code: string; booker_party_id: string | null; status: "draft" | "confirmed" | "cancelled"; delivered_at: string | null; credit_due_at: string | null; credit_grace_until: string | null;
   /** Loại Trả sau (migration 0187): NULL coi như LIMIT (dữ liệu dựng tay, đơn trước khi chụp). */
   credit_basis: "LIMIT" | "SERVICE" | null;
+  /** 1 = đơn Trả sau theo duyệt (có dòng duyệt — ADR-0273, migration 0239). */
+  credit_approved: number;
 }
 const DON_CUA_BEN = defineSql(
   "billing",
   "credit_orders_of_parties",
-  `SELECT id, order_code, booker_party_id, status, delivered_at, credit_due_at, credit_grace_until, credit_basis FROM v_ord_don_tra_sau
+  `SELECT id, order_code, booker_party_id, status, delivered_at, credit_due_at, credit_grace_until, credit_basis, credit_approved FROM v_ord_don_tra_sau
    WHERE status = 'confirmed' AND booker_party_id IN (SELECT value FROM json_each(?1)) ORDER BY order_code`,
 );
 export async function donTraSauCuaCacBen(db: D1Database, partyIds: readonly string[]): Promise<DonTraSauRow[]> {
   if (partyIds.length === 0) return [];
   return (await db.prepare(DON_CUA_BEN).bind(JSON.stringify(partyIds)).all<DonTraSauRow>()).results;
 }
-const DON_THEO_ID = defineSql("billing", "credit_order_by_id", `SELECT id, order_code, booker_party_id, status, delivered_at, credit_due_at, credit_grace_until, credit_basis FROM v_ord_don_tra_sau WHERE id = ?1`);
+const DON_THEO_ID = defineSql("billing", "credit_order_by_id", `SELECT id, order_code, booker_party_id, status, delivered_at, credit_due_at, credit_grace_until, credit_basis, credit_approved FROM v_ord_don_tra_sau WHERE id = ?1`);
 export const donTraSauTheoId = (db: D1Database, orderId: string): Promise<DonTraSauRow | null> => db.prepare(DON_THEO_ID).bind(orderId).first<DonTraSauRow>();
 // ADR-0238 Phần 2 (Task 6 phần 2; kế hoạch Task 6 Bước 1 «billing bỏ hàng hồ sơ đã xoá có số dư 0»): bên đặt ở Thùng rác không vào danh sách hạn mức Trả sau — nó không còn đơn
 // sống, không hạn mức mở và không còn nợ Trả sau kể cả đơn đã xoá (ba điều chặn lệnh Xoá), nên dòng của nó luôn số 0 (view công bố v_pty_party_trash). Đơn đã xoá vẫn «đã xác nhận» trong view.
@@ -216,7 +218,7 @@ export const ghiNhacStatement = (db: D1Database, v: { orderId: string; loai: str
 const DON_CO_HAN = defineSql(
   "billing",
   "credit_orders_with_due",
-  `SELECT id, order_code, booker_party_id, status, delivered_at, credit_due_at, credit_grace_until, credit_basis FROM v_ord_don_tra_sau
+  `SELECT id, order_code, booker_party_id, status, delivered_at, credit_due_at, credit_grace_until, credit_basis, credit_approved FROM v_ord_don_tra_sau
    WHERE status = 'confirmed' AND credit_due_at IS NOT NULL AND booker_party_id IS NOT NULL AND id NOT IN (SELECT order_id FROM v_ord_order_trash) ORDER BY credit_due_at`,
 );
 export const donCoHanTra = async (db: D1Database): Promise<DonTraSauRow[]> => (await db.prepare(DON_CO_HAN).all<DonTraSauRow>()).results;

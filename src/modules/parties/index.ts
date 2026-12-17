@@ -699,6 +699,8 @@ interface TinhGop { A: HoSoDoc; B: HoSoDoc; ke: KeHoachGop; don: DonCuaNguoiDatT
 const MA_CHAN_TRA_SAU: Record<MaKhongTraSau, "merge_credit_no_limit" | "merge_credit_overdue" | "merge_cho_hau_kiem_giu_lai"> = {
   khong_co_han_muc: "merge_credit_no_limit", co_don_qua_han: "merge_credit_overdue", vuot_han_muc: "merge_credit_no_limit", tra_sau_dich_vu_khong_dau: "merge_credit_no_limit",
   cho_hau_kiem: "merge_cho_hau_kiem_giu_lai",
+  // ADR-0273: ba mã của nhánh sửa tăng «theo duyệt» không xảy ra ở đây (cổng hỏi `loai: "doi_ben"`, không ép loại); nếu có ⇒ như không có hạn mức.
+  duyet_tra_sau_tat: "merge_credit_no_limit", vuot_tran_don: "merge_credit_no_limit", vuot_tran_doi_tac: "merge_credit_no_limit",
 };
 /**
  * ADR-0257 Đ5.6: trạng thái dấu chờ hậu kiểm của một hồ sơ khi gộp — parties đọc dấu của mình; chỉ khi còn dấu mới hỏi kết luận cuối (dang-ky, qua `ctx.hauKiemDaKetLuan`; parties không

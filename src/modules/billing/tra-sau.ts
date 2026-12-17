@@ -1,9 +1,11 @@
 // Trả sau theo hạn mức — phần điều phối của billing (ADR-0168 Đ1, Đ2). Số nợ KHÔNG lưu cột: tính bằng JS từ số thật (phải thu hiện hành do `tienNhieuDon`, khoản thu, dòng sổ, dấu đối chiếu),
 // một lượt cho cả danh sách đơn (không truy vấn lặp theo từng đơn). Luật thuần ở src/shared/tra-sau.ts. KHÔNG tự kiểm quyền — route hỏi `can(` trước.
+import { quyetTangTheoDuyet } from "../../shared/duyet-tra-sau";
 import { quaHan, quyetTraSau, trangThaiHan, type CoSoTraSau, type HanMucHieuLuc, type KetQuaKiemTraSau, type TrangThaiHan } from "../../shared/tra-sau";
 import { dieuKienTraSauDichVu, type DichVuXetTraSau } from "../../shared/tra-sau-dich-vu";
 import { addDays, vnToday } from "../../shared/vn-date";
 import { congNoNhieuDon } from "./cong-no-dai-ly";
+import { chinhSachDuyetHienHanh } from "./duyet-tra-sau-repo";
 import { dauTraSauDichVu } from "./tra-sau-dich-vu-route";
 import {
   benChoHauKiem, benCoDonTraSau, benDuocHuong, donTraSauCuaCacBen, donTraSauTheoId, hanMucRowMoiBen, hanMucRowTai, phienBanCuaTap, phienBanHienTai,
@@ -17,10 +19,15 @@ export interface DonNo { orderId: string; maDon: string; hanTra: string | null; 
 /**
  * `tong` = nợ MỌI đơn Trả sau (cổng ngừng hồ sơ, đổi bên đặt, danh sách «đang nợ»); `tongHanMuc` = chỉ đơn theo hạn mức — số DUY NHẤT được trừ vào hạn mức («còn được dùng»,
  * cổng hạn mức, cảnh báo vượt); `tongDichVu` = chỉ đơn Trả sau theo dịch vụ (ADR-0230 Đ1 mục 3–4). `coDonQuaHan` = có đơn (mọi loại) đã HẾT ÂN HẠN còn nợ.
+ * `tongTheoDuyet` (ADR-0273 Đ1 mục 6): chỉ đơn Trả sau theo duyệt — số so với trần mỗi đối tác. Nợ theo duyệt CŨNG nằm trong `tongHanMuc` (đơn theo duyệt bị trừ vào hạn mức
+ * nếu bên đặt có hạn mức), nên `tongHanMuc` + `tongDichVu` vẫn bằng `tong`.
  */
-export interface NoBenDat { tong: number; tongHanMuc: number; tongDichVu: number; don: DonNo[]; coDonQuaHan: boolean }
-/** Loại của một dòng view: NULL (dữ liệu dựng tay, đơn trước khi chụp) coi như hạn mức — phía an toàn (vẫn bị trừ vào hạn mức). */
-const coSoCua = (d: DonTraSauRow): CoSoTraSau => (d.credit_basis === "SERVICE" ? "SERVICE" : "LIMIT");
+export interface NoBenDat { tong: number; tongHanMuc: number; tongDichVu: number; tongTheoDuyet: number; don: DonNo[]; coDonQuaHan: boolean }
+/**
+ * Loại của một dòng view: có dòng duyệt ⇒ «theo duyệt» (ADR-0273 — cột `credit_basis` của đơn này để trống); NULL còn lại (dữ liệu dựng tay, đơn trước khi chụp) coi như
+ * hạn mức — phía an toàn (vẫn bị trừ vào hạn mức).
+ */
+const coSoCua = (d: DonTraSauRow): CoSoTraSau => (d.credit_approved === 1 ? "APPROVAL" : d.credit_basis === "SERVICE" ? "SERVICE" : "LIMIT");
 const bayGioMacDinh = (): string => new Date().toISOString();
 
 /** Nợ từng đơn Trả sau đã xác nhận: «Công nợ còn lại» (ADR-0182 Đ1; đơn không phải đơn đại lý: ADR-0168 Đ2 mục 2), ≥ 0, đơn huỷ 0. */
@@ -40,7 +47,7 @@ export async function noVaCocTheoDon(db: D1Database, dons: readonly DonTraSauRow
 export async function noCacBenDat(db: D1Database, partyIds: readonly string[], bayGio: string = bayGioMacDinh()): Promise<Map<string, NoBenDat>> {
   const dons = await donTraSauCuaCacBen(db, partyIds);
   const no = await noTheoDon(db, dons);
-  const out = new Map<string, NoBenDat>(partyIds.map((p) => [p, { tong: 0, tongHanMuc: 0, tongDichVu: 0, don: [], coDonQuaHan: false }]));
+  const out = new Map<string, NoBenDat>(partyIds.map((p) => [p, { tong: 0, tongHanMuc: 0, tongDichVu: 0, tongTheoDuyet: 0, don: [], coDonQuaHan: false }]));
   for (const d of dons) {
     const n = no.get(d.id) ?? 0;
     if (n <= 0 || d.booker_party_id === null) continue;
@@ -48,7 +55,8 @@ export async function noCacBenDat(db: D1Database, partyIds: readonly string[], b
     const coSo = coSoCua(d);
     b.tong += n;
     if (coSo === "SERVICE") b.tongDichVu += n;
-    else b.tongHanMuc += n;
+    else b.tongHanMuc += n; // gồm cả đơn theo duyệt (ADR-0273 Đ1 mục 6)
+    if (coSo === "APPROVAL") b.tongTheoDuyet += n;
     const moc = { hanTra: d.credit_due_at, hetAnHan: d.credit_grace_until, bayGio, no: n };
     b.don.push({ orderId: d.id, maDon: d.order_code, hanTra: d.credit_due_at, hetAnHan: d.credit_grace_until, no: n, trangThai: trangThaiHan(moc), coSo });
     if (quaHan(moc)) b.coDonQuaHan = true;
@@ -118,17 +126,25 @@ export async function dieuKienDichVuCuaBen(db: D1Database, benDat: string, dichV
  */
 export async function kiemTraSau(
   db: D1Database,
-  i: { benDat: string; soTienDon: number; boQuaDon?: string; bayGio?: string; loai?: "sua_tang" | "doi_ben"; dichVu?: readonly DichVuXetTraSau[]; coSo?: CoSoTraSau; seLaDoiTac?: boolean },
+  i: { benDat: string; soTienDon: number; boQuaDon?: string; bayGio?: string; loai?: "sua_tang" | "doi_ben"; dichVu?: readonly DichVuXetTraSau[]; coSo?: CoSoTraSau; seLaDoiTac?: boolean; donTheoDuyet?: string },
 ): Promise<KetQuaKiemTraSau> {
   const bayGio = i.bayGio ?? bayGioMacDinh();
   const version = await phienBanHienTai(db, i.benDat);
+  if (i.coSo === "APPROVAL") {
+    // ADR-0273 Đ1 mục 7: sửa tăng ở đơn theo duyệt xét HAI MỨC TRẦN hiện hành, KHÔNG xét hạn mức (kể cả khi bên đặt có hạn mức còn rộng). `soTienDon` = phần tăng theo tổng đơn
+    // (cùng số mà nhánh hạn mức dùng — không nhỏ hơn phần tăng của công nợ đại lý, nên chỉ chặt hơn). Phiên bản đã đọc ở trên, trước khi tính nợ.
+    const [chinhSach, no, choHauKiem] = await Promise.all([chinhSachDuyetHienHanh(db, bayGio), noCuaBenDat(db, i.benDat, bayGio), benChoHauKiem(db, i.benDat)]);
+    const noCuaDon = i.donTheoDuyet ? no.don.find((d) => d.orderId === i.donTheoDuyet)?.no ?? 0 : 0;
+    const kq = quyetTangTheoDuyet({ chinhSach, choHauKiem, coDonQuaHan: no.coDonQuaHan, noCuaDon, noTheoDuyet: no.tongTheoDuyet, phanTang: i.soTienDon });
+    return kq.ok ? { ok: true, coSo: "APPROVAL", gioTra: chinhSach!.gioTra, gioAnHan: chinhSach!.gioAnHan, hanMuc: null, version } : { ok: false, ma: kq.ma, cau: kq.cau };
+  }
   const [hanMuc, no, dichVu, choHauKiem] = await Promise.all([
     hanMucHieuLuc(db, i.benDat, vnToday(new Date(bayGio))),
     noCuaBenDat(db, i.benDat, bayGio),
     i.dichVu && i.coSo !== "LIMIT" ? dieuKienDichVuCuaBen(db, i.benDat, i.dichVu, i.seLaDoiTac === true) : Promise.resolve(null),
     benChoHauKiem(db, i.benDat),
   ]);
-  const cuaDon = i.boQuaDon ? no.don.find((d) => d.orderId === i.boQuaDon && d.coSo === "LIMIT")?.no ?? 0 : 0;
+  const cuaDon = i.boQuaDon ? no.don.find((d) => d.orderId === i.boQuaDon && d.coSo !== "SERVICE")?.no ?? 0 : 0;
   const kq = quyetTraSau({
     laDoiTacHuong: dichVu !== null, dichVu, hanMuc, noHanMuc: no.tongHanMuc - cuaDon, soTienDon: i.soTienDon, coDonQuaHan: no.coDonQuaHan, choHauKiem,
     ...(i.loai ? { loai: i.loai } : {}), ...(i.coSo ? { coSo: i.coSo } : {}),

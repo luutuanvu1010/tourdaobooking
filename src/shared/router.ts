@@ -19,6 +19,7 @@ export type LoTaiKhoanChoPhieu = { loi: Response } | { statements: D1PreparedSta
 import type { CauCocXacNhan, ChanKhaiLai, VaoCauCoc } from "./dat-coc-kieu.ts";
 import type { KetQuaPhiSo, VaoPhiSo } from "./phi-don-so-kieu.ts";
 import type { HoiTraSau, KetQuaKiemTraSau } from "./tra-sau.ts";
+import type { DonDuVe, KetQuaKiemDuyet } from "./duyet-tra-sau.ts";
 import type { NguonVe } from "./nguon-ve.ts";
 import { dongBoDiThang, type DongBoTheoDon, type VaoDongBoTheoDon } from "./dong-bo-chuyen.ts";
 import type { ChuyenChoTin, HoiChuyenChoTin } from "./tin-chuyen.ts";
@@ -454,6 +455,16 @@ export interface Ctx<A extends Access = Access> {
   cauGacPhienBanTraSau: (partyId: string, version: number, at: string) => D1PreparedStatement[];
   traSauCuaDon: (orderId: string) => Promise<{ hanTra: string | null; hetAnHan?: string | null; no: number; cocConGiu?: number; benDat?: string | null; version?: number } | null>;
   /**
+   * «DUYỆT TRẢ SAU» CHO TỪNG ĐƠN (ADR-0273 Đ1 mục 11) — ba hàm do gốc lắp ráp tiêm (`orders` không import billing, không import kho vé).
+   * `kiemDuyetTraSau`: cổng duyệt của billing (chính sách, loại bên đặt, chờ hậu kiểm, đơn quá hạn, công nợ của đơn, hai mức trần); `null` = không tiêm / không tính được tiền của
+   * đơn ⇒ route trả 503, KHÔNG đoán. `duyetTraSauBat`: công tắc duyệt đang bật (chỉ để trang đơn hiện nút — lệnh vẫn hỏi lại cổng); không tiêm / đọc lỗi ⇒ false.
+   * `donDuVe`: mọi dịch vụ «Có vé» của đơn đã giữ đủ vé chưa — BA trạng thái; không tiêm / đọc lỗi ⇒ "khong_doc_duoc" (route trả 503: danh sách dịch vụ rỗng do lỗi không phải «đủ vé»).
+   * KHÔNG hàm nào tự kiểm quyền: route hỏi `can(` trước.
+   */
+  kiemDuyetTraSau: (i: { orderId: string; benDat: string }) => Promise<KetQuaKiemDuyet | null>;
+  duyetTraSauBat: () => Promise<boolean>;
+  donDuVe: (orderId: string) => Promise<DonDuVe>;
+  /**
    * ADR-0246 Đ1: NGƯỜI LẬP đơn là tài khoản Đối tác đang hoạt động có hồ sơ là bên đặt (đối tác tự ghi khoản nộp được, văn phòng không làm thay) — billing trả lời, `orders` không
    * import billing. Không tiêm (khung thử cũ) ⇒ true: đóng an toàn, không mở lối ghi thay.
    */
@@ -792,6 +803,10 @@ export interface AppOptions {
     kiemTraSau: (env: Env, i: HoiTraSau) => Promise<KetQuaKiemTraSau | null>;
     cauGacPhienBanTraSau: (env: Env, partyId: string, version: number, at: string) => D1PreparedStatement[];
     traSauCuaDon: (env: Env, orderId: string) => Promise<{ hanTra: string | null; hetAnHan?: string | null; no: number; cocConGiu?: number; benDat?: string | null; version?: number } | null>;
+    /** ADR-0273 Đ1 mục 11. BẮT BUỘC trong mã chạy thật (`src/index.ts`: billing `kiemDuyetTraSau` / `chinhSachDuyetHienHanh`; kho vé `conThieuVe` + `orders.dichVuChoVe`); thiếu (khung thử cố ý) → `null` / false / "khong_doc_duoc" (lệnh duyệt bị chặn 503, nút không hiện). */
+    kiemDuyetTraSau: (env: Env, i: { orderId: string; benDat: string }) => Promise<KetQuaKiemDuyet | null>;
+    duyetTraSauBat: (env: Env) => Promise<boolean>;
+    donDuVe: (env: Env, orderId: string) => Promise<DonDuVe>;
     /** ADR-0246 Đ1. BẮT BUỘC trong mã chạy thật (`src/index.ts`: billing); thiếu (khung thử cố ý) → true (không mở lối ghi thay). */
     doiTacTuGhiDuoc: (env: Env, nguoiLapId: string, bookerPartyId: string | null) => Promise<boolean>;
     /** ADR-0168 Đ3 mục 3, ADR-0170 Đ3: BẮT BUỘC trong mã chạy thật (`src/index.ts`: `ve-dien-tu`); `null` = không đọc được ⇒ người giữ quyền Đối tác KHÔNG huỷ / sửa số khách được (chặn, không đoán). */
@@ -1116,6 +1131,10 @@ export function createApp(opts: AppOptions) {
       kiemTraSau: (i) => (typeof opts.injected.kiemTraSau !== "function" ? Promise.resolve(null) : opts.injected.kiemTraSau(envH, i)),
       cauGacPhienBanTraSau: (partyId, version, at) => (typeof opts.injected.cauGacPhienBanTraSau !== "function" ? [] : opts.injected.cauGacPhienBanTraSau(envH, partyId, version, at)),
       traSauCuaDon: (id) => (typeof opts.injected.traSauCuaDon !== "function" ? Promise.resolve(null) : opts.injected.traSauCuaDon(envH, id)),
+      kiemDuyetTraSau: (i) => (typeof opts.injected.kiemDuyetTraSau !== "function" ? Promise.resolve(null) : opts.injected.kiemDuyetTraSau(envH, i)),
+      // Công tắc chỉ quyết việc HIỆN NÚT: đọc lỗi ⇒ false (nút ẩn), không làm hỏng cả trang đơn. Lệnh duyệt hỏi lại cổng và trả 503 / 409 thật.
+      duyetTraSauBat: async () => { if (typeof opts.injected.duyetTraSauBat !== "function") return false; try { return (await opts.injected.duyetTraSauBat(envH)) === true; } catch { return false; } },
+      donDuVe: async (id) => { if (typeof opts.injected.donDuVe !== "function") return "khong_doc_duoc"; try { return await opts.injected.donDuVe(envH, id); } catch { return "khong_doc_duoc"; } },
       doiTacTuGhiDuoc: (nguoiLap, ben) => (typeof opts.injected.doiTacTuGhiDuoc !== "function" ? Promise.resolve(true) : opts.injected.doiTacTuGhiDuoc(envH, nguoiLap, ben)),
       kenhThuHienTai: async () => {
         if (typeof opts.injected.kenhThuHienTai !== "function") return 1;

@@ -911,7 +911,19 @@ export interface OrderDetailResponse {
    * ADR-0172 Đ3 mục 3, ADR-0173 Đ1 mục 3: Trả sau của đơn đã xác nhận — số còn nợ, trạng thái hạn tại lúc đọc, và người xem có bấm «Ân hạn» được không (cờ máy chủ).
    * Chỉ có ở đơn Trả sau đã xác nhận (người xem đã qua `money.view`); null = không đọc được số nợ.
    */
-  traSau?: { no: number; trangThai: TrangThaiHanTraSau; coQuyenAnHan: boolean } | null;
+  traSau?: {
+    no: number; trangThai: TrangThaiHanTraSau; coQuyenAnHan: boolean;
+    /**
+     * ADR-0273 Đ1 mục 8, 12: đơn Trả sau theo duyệt — ai duyệt, lúc nào, lý do, có phải tự duyệt (người duyệt chính là người lập đơn). CHỈ gửi cho người xem KHÔNG giữ quyền
+     * Đối tác; tài khoản Đối tác chỉ thấy đơn là «Trả sau» kèm hạn trả. Vắng = đơn Trả sau lập theo đường thường.
+     */
+    theoDuyet?: { nguoiDuyet: string; luc: string; lyDo: string; tuDuyet: boolean };
+  } | null;
+  /**
+   * ADR-0273 Đ1 mục 12: người xem bấm được «Duyệt trả sau» ở đơn này (cờ máy chủ: đủ quyền với đơn, đơn đã xác nhận, đang Thanh toán ngay, không «Trả lúc check-in», là đơn đối tác,
+   * chưa «Khách đã trả đủ», và công tắc duyệt đang bật). Vắng = không có nút. Vé, hai mức trần, đơn quá hạn… máy chủ xét lúc bấm và trả câu nói rõ đang vướng điều gì.
+   */
+  duyetTraSau?: true;
   /**
    * ADR-0238 Đ1, Đ6: đơn đang ở Thùng rác. CHỈ có (= true) khi Toàn quyền (ô `data.restore`) mở thẳng đường dẫn đơn đã xoá — người khác nhận 410 «Dữ liệu này đã bị xoá»,
    * không nội dung. Vắng khoá = đơn còn sống (hoặc máy chủ cũ). Giao diện hiện dải «Đơn này đang ở Thùng rác» + nút «Khôi phục» theo cờ này.
@@ -4018,6 +4030,13 @@ export interface HanMucTraSauListResponse {
   /** Người xem đặt được mức tối đa (chỉ Toàn quyền) — cũng là người không bị mức tối đa giới hạn. */
   coQuyenDatMucToiDa: boolean;
 }
+/** POST /api/tra-sau/don/:id/duyet (ADR-0273 Đ1): đơn vừa thành Trả sau — hai mốc hạn (ISO UTC) và công nợ lúc duyệt. */
+export interface DuyetTraSauResponse { ok: true; hanTra: string; hetAnHan: string; no: number }
+/** GET / POST /api/tra-sau/chinh-sach-duyet (ADR-0273 Đ2): dòng chính sách đang áp dụng (null = chưa đặt lần nào) và người xem có đặt được không (chỉ Toàn quyền). */
+export interface ChinhSachDuyetTraSauResponse {
+  chinhSach: { bat: boolean; tranDon: number; tranDoiTac: number; gioTra: number; gioAnHan: number; hieuLucTu: string } | null;
+  coQuyenDat: boolean;
+}
 export interface DonNoTraSauDto {
   orderId: string;
   maDon: string;
@@ -4027,8 +4046,8 @@ export interface DonNoTraSauDto {
   hetAnHan: string | null;
   no: number;
   trangThai: TrangThaiHanTraSau;
-  /** Loại Trả sau của đơn (ADR-0230 Đ1 mục 3). */
-  coSo: "LIMIT" | "SERVICE";
+  /** Loại Trả sau của đơn (ADR-0230 Đ1 mục 3; ADR-0273: «theo duyệt»). */
+  coSo: "LIMIT" | "SERVICE" | "APPROVAL";
 }
 export interface DonNoTraSauResponse {
   partyId: string;

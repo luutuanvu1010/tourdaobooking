@@ -223,6 +223,10 @@ export const AUDIT_ACTIONS = {
   credit_ceiling_set: { label: "Đặt mức tối đa Quản trị được cấp", group: "ledger" },
   credit_tier_default_set: { label: "Đặt số gợi ý trả sau theo cấp", group: "ledger" },
   credit_due_extended: { label: "Ân hạn đơn trả sau", group: "order" },
+  // ADR-0273 Đ1 mục 4 (iv): lệnh «Duyệt trả sau» của MỘT đơn — `order_id` = đơn; `detail` = công nợ lúc duyệt, hai mức trần và số giờ đã áp, hạn trả, cờ tự duyệt, lý do
+  // (không SĐT, không email). Đ2 mục 5: đặt chính sách duyệt — `order_id` NULL; `detail` trước → sau.
+  credit_order_approved: { label: "Duyệt trả sau", group: "order" },
+  credit_approval_policy_set: { label: "Đặt chính sách duyệt trả sau", group: "ledger" },
   credit_due_soon_reminded: { label: "Nhắc đơn trả sau sắp tới hạn", group: "ledger" },
   credit_overdue_reminded: { label: "Nhắc đơn trả sau quá hạn", group: "ledger" },
   // Khoá sổ tháng (ADR-0080 D1; module ky-so — route ở billing): `order_id` NULL; `detail` = "Khoá sổ tháng MM/YYYY" (không tiền, không SĐT).

@@ -12,6 +12,11 @@ export interface ChinhSachDuyet { readonly bat: boolean; readonly tranDon: numbe
 /** Mã từ chối của cổng duyệt (billing). Mã về trạng thái đơn (nháp, huỷ, đã là Trả sau, thiếu vé…) do route của `orders` trả — xem `MA_DON_KHONG_DUYET`. */
 export type MaKhongDuyet = "duyet_tra_sau_tat" | "ben_dat_khong_phai_doi_tac" | "cho_hau_kiem" | "co_don_qua_han" | "don_da_thu_du" | "vuot_tran_don" | "vuot_tran_doi_tac";
 
+/** Mã từ chối của nhánh sửa tăng ở đơn theo duyệt — tập con của `MaKhongDuyet`, cũng là mã của cổng Trả sau (`MaKhongTraSau`). */
+export type MaKhongTangTheoDuyet = Extract<MaKhongDuyet, "duyet_tra_sau_tat" | "cho_hau_kiem" | "co_don_qua_han" | "vuot_tran_don" | "vuot_tran_doi_tac">;
+/** ADR-0198, ADR-0273 Đ1 mục 12: tài khoản Đối tác không thấy số trần — câu vượt trần gửi cho đối tác không có số. */
+export const CAU_VUOT_TRAN_DOI_TAC = "Số tiền tăng thêm vượt mức được trả sau của đơn này. Liên hệ Tour Đảo.";
+
 export const CAU_DUYET_TAT = "Chưa bật duyệt trả sau cho từng đơn. Nhờ Quản trị hệ thống đặt mức trần ở màn Cấp độ đại lý.";
 export const CAU_BEN_DAT_KHONG_PHAI_DOI_TAC = "Chỉ duyệt trả sau được cho đơn có bên đặt là đối tác. Khách lẻ không dùng được trả sau theo duyệt.";
 export const CAU_DON_DA_THU_DU = "Đơn này đã thu đủ tiền nên không cần duyệt trả sau.";
@@ -23,6 +28,12 @@ const cauVuotTranDoiTac = (tong: number, tran: number, dangNo: number, tang: boo
 export type KetQuaDuyet =
   | { ok: true; no: number; tranDon: number; tranDoiTac: number; gioTra: number; gioAnHan: number }
   | { ok: false; ma: MaKhongDuyet; cau: string };
+
+/**
+ * Trả lời của cổng duyệt của billing cho `orders` (qua hàm tiêm `ctx.kiemDuyetTraSau`): đạt ⇒ kèm phiên bản công nợ của bên đặt ĐÃ ĐỌC TRƯỚC khi tính nợ — lô duyệt gác đúng
+ * số này (hai lệnh làm tăng nợ cùng lúc chỉ một lệnh qua, ADR-0168 Đ2 mục 4).
+ */
+export type KetQuaKiemDuyet = (Extract<KetQuaDuyet, { ok: true }> & { version: number }) | Extract<KetQuaDuyet, { ok: false }>;
 
 /**
  * Cổng duyệt (ADR-0273 Đ1 mục 2c, 2d, 2e, 2g; Đ2 mục 2–4) — billing gọi SAU khi đọc số. Thứ tự từ chối: công tắc → loại bên đặt → chờ hậu kiểm → có đơn quá hạn → đã thu đủ →
@@ -53,7 +64,7 @@ export function quyetDuyetTraSau(i: {
  * như hai loại Trả sau đang có.
  */
 export function quyetTangTheoDuyet(i: { chinhSach: ChinhSachDuyet | null; choHauKiem: boolean; coDonQuaHan: boolean; noCuaDon: number; noTheoDuyet: number; phanTang: number }):
-  { ok: true } | { ok: false; ma: MaKhongDuyet; cau: string } {
+  { ok: true } | { ok: false; ma: MaKhongTangTheoDuyet; cau: string } {
   if (!i.chinhSach || !i.chinhSach.bat) return { ok: false, ma: "duyet_tra_sau_tat", cau: "Duyệt trả sau cho từng đơn đang tắt nên chưa tăng được tiền của đơn trả sau theo duyệt." };
   if (i.choHauKiem !== false) return { ok: false, ma: "cho_hau_kiem", cau: CAU_CHO_HAU_KIEM };
   if (i.coDonQuaHan) return { ok: false, ma: "co_don_qua_han", cau: CAU_CO_DON_QUA_HAN };
