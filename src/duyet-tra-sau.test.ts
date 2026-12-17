@@ -308,14 +308,24 @@ test("bài kiểm 10: hai lệnh duyệt cùng lúc cho hai đơn của một đ
   const w = await dung();
   assert.equal((await datChinhSach(w, { ...CS, tranDon: 1_000_000, tranDoiTac: 1_500_000 })).status, 201);
   const [d1, d2] = [await don(w), await don(w)];
-  const kq = await Promise.all([duyet(w, d1, ACC), duyet(w, d2, ADM)]);
-  assert.deepEqual(kq.map((r) => r.status).sort(), [200, 409], kq.map((r) => r.text).join(" | "));
-  const thua = kq.find((r) => r.status === 409)!;
-  assert.ok(["credit_version_stale", "vuot_tran_doi_tac"].includes(ma(thua) ?? ""), thua.text);
-  assert.equal(w.q("SELECT COUNT(*) AS n FROM ord_credit_approval")[0].n, 1);
+  // Lệnh duyệt đơn 2 đã qua cổng (lúc kiểm, bên đặt chưa nợ theo duyệt); NGAY TRƯỚC lô ghi của nó, lệnh duyệt đơn 1 chạy trọn. Cộng lại 1.800.000 đ > trần 1.500.000 đ ⇒ lô của
+  // đơn 2 phải thua ở câu gác phiên bản công nợ của bên đặt (cả lô lui: không dòng duyệt, đơn còn Thanh toán ngay).
+  let chen = 0;
+  w.chenTruocLo((stmts: { sql: string }[]) => stmts.some((x) => /INSERT INTO ord_credit_approval/.test(x.sql)), async () => {
+    chen++;
+    const r1 = await duyet(w, d1, ACC);
+    assert.equal(r1.status, 200, r1.text);
+  });
+  const r2 = await duyet(w, d2, ADM);
+  assert.equal(chen, 1, "lệnh chen phải chạy đúng một lần, giữa lúc kiểm và lúc ghi của lệnh thứ hai");
+  assert.deepEqual([r2.status, ma(r2)], [409, "credit_version_stale"], r2.text);
+  assert.equal(dong(w, d2).payment_term, "PREPAID");
+  assert.deepEqual(w.q("SELECT order_id FROM ord_credit_approval").map((x: { order_id: string }) => x.order_id), [d1]);
   assert.equal(w.q("SELECT COUNT(*) AS n FROM orders WHERE payment_term = 'CREDIT'")[0].n, 1);
   assert.equal(w.q("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'credit_order_approved'")[0].n, 1);
   assert.equal((await noTraSau(w)).reduce((t, x) => t + x.no, 0), NO); // tổng nợ theo duyệt không vượt trần 1.500.000 đ
+  // Bấm lại sau khi thua: cổng thấy nợ theo duyệt 900.000 đ ⇒ từ chối vì vượt trần mỗi đối tác (không còn là lỗi «vừa thay đổi»).
+  assert.equal(ma(await duyet(w, d2, ADM)), "vuot_tran_doi_tac");
 });
 
 const hanMucCua = async (w: W, ben = BEN) =>
