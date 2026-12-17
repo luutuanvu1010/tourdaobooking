@@ -291,3 +291,128 @@ test("bài kiểm 8 (tiếp): bên đặt chờ hậu kiểm, bên đặt có đ
   w.sqlite.prepare("INSERT INTO pty_post_review_mark (id, party_id, kind, clears_id, created_at, created_by, updated_at, updated_by) VALUES ('hk-1', ?, 'SET', NULL, ?, 'may-thu', ?, 'may-thu')").run(`pty-${DT2}`, "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z");
   assert.equal(ma(await duyet(w, hk, ACC)), "cho_hau_kiem");
 });
+
+test("bài kiểm 9: thiếu lý do ⇒ 400, đơn không đổi", async () => {
+  const w = await dung();
+  assert.equal((await datChinhSach(w)).status, 201);
+  const id = await don(w);
+  for (const body of [{}, { lyDo: "" }, { lyDo: "   " }, { lyDo: 5 }, { lyDo: "x".repeat(501) }]) {
+    const r = await duyet(w, id, ACC, body);
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal(ma(r), "invalid_input");
+  }
+  assert.equal(dong(w, id).payment_term, "PREPAID");
+});
+
+test("bài kiểm 10: hai lệnh duyệt cùng lúc cho hai đơn của một đối tác mà cộng lại vượt trần mỗi đối tác ⇒ đúng một lệnh qua", async () => {
+  const w = await dung();
+  assert.equal((await datChinhSach(w, { ...CS, tranDon: 1_000_000, tranDoiTac: 1_500_000 })).status, 201);
+  const [d1, d2] = [await don(w), await don(w)];
+  const kq = await Promise.all([duyet(w, d1, ACC), duyet(w, d2, ADM)]);
+  assert.deepEqual(kq.map((r) => r.status).sort(), [200, 409], kq.map((r) => r.text).join(" | "));
+  const thua = kq.find((r) => r.status === 409)!;
+  assert.ok(["credit_version_stale", "vuot_tran_doi_tac"].includes(ma(thua) ?? ""), thua.text);
+  assert.equal(w.q("SELECT COUNT(*) AS n FROM ord_credit_approval")[0].n, 1);
+  assert.equal(w.q("SELECT COUNT(*) AS n FROM orders WHERE payment_term = 'CREDIT'")[0].n, 1);
+  assert.equal(w.q("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'credit_order_approved'")[0].n, 1);
+  assert.equal((await noTraSau(w)).reduce((t, x) => t + x.no, 0), NO); // tổng nợ theo duyệt không vượt trần 1.500.000 đ
+});
+
+const hanMucCua = async (w: W, ben = BEN) =>
+  ((await w.call("GET", "/api/tra-sau/han-muc", { as: ACC })).json.danhSach as { partyId: string; hanMuc: number | null; dangNo: number; conDuocDung: number | null }[]).find((x) => x.partyId === ben);
+
+test("bài kiểm 11: bên đặt có hạn mức ⇒ hạn trả theo số giờ của hạn mức; nợ theo duyệt trừ vào hạn mức; duyệt không xét hạn mức còn lại nên nợ có thể vượt hạn mức", async () => {
+  const w = await dung();
+  assert.equal((await datChinhSach(w)).status, 201);
+  assert.equal((await w.call("POST", "/api/tra-sau/han-muc", { as: SUP, body: { partyId: BEN, hanMuc: 20_000_000, gioTra: 48, gioAnHan: 12, lyDo: "thử" } })).status, 201);
+  const d1 = await don(w); // nhân viên lập, để Thanh toán ngay dù đối tác có hạn mức
+  assert.equal((await duyet(w, d1, ACC)).status, 200);
+  const x = dong(w, d1);
+  const luc = Date.parse(x.updated_at!);
+  assert.equal(Date.parse(x.credit_due_at!), luc + 48 * GIO); // theo hạn mức (48, 12), không theo chính sách (72, 24)
+  assert.equal(Date.parse(x.credit_grace_until!), luc + (48 + 12) * GIO);
+  assert.deepEqual({ ...w.q("SELECT term_hours, grace_hours FROM ord_credit_approval WHERE order_id = ?", d1)[0] }, { term_hours: 48, grace_hours: 12 });
+  const h1 = await hanMucCua(w);
+  assert.deepEqual([h1?.dangNo, h1?.conDuocDung], [NO, 20_000_000 - NO]); // 19.100.000 đ
+  // Hạ hạn mức còn 1.000.000 đ ⇒ chỉ còn dùng được 100.000 đ; duyệt đơn 900.000 đ VẪN qua (còn trong hai mức trần).
+  assert.equal((await w.call("POST", "/api/tra-sau/han-muc", { as: SUP, body: { partyId: BEN, hanMuc: 1_000_000, gioTra: 48, gioAnHan: 12, lyDo: "hạ thử" } })).status, 201);
+  assert.equal((await hanMucCua(w))?.conDuocDung, 100_000);
+  const d2 = await don(w);
+  assert.equal((await duyet(w, d2, ACC)).status, 200);
+  const h2 = await hanMucCua(w);
+  assert.deepEqual([h2?.dangNo, h2?.conDuocDung], [2 * NO, 0]); // nợ 1.800.000 đ vượt hạn mức 1.000.000 đ ⇒ khả dụng về 0
+  // Đơn Trả sau mới theo hạn mức của bên đặt bị từ chối «vượt hạn mức» cho tới khi nợ xuống dưới hạn mức.
+  const moi = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZA1", inDays(3))], bookerPartyId: BEN, paymentTerm: "CREDIT" } });
+  assert.deepEqual([moi.status, ma(moi)], [409, "vuot_han_muc"], moi.text);
+});
+
+const themKhach = async (w: W, id: string, nguoiLon: number, as: string = ADM) => {
+  const dv = w.q("SELECT id FROM order_service WHERE order_id = ?", id)[0].id as string;
+  return w.call("POST", `/api/orders/${id}/money-edit`, { as, body: { lyDo: "THEM_NGUOI", services: [{ id: dv, pax: { adult: nguoiLon, child: 0, senior: 0, infant: 0 } }] } });
+};
+
+test("bài kiểm 12: sửa tăng ở đơn theo duyệt xét hai mức trần hiện hành, không xét hạn mức; đổi chính sách không đổi hạn của đơn đã duyệt", async () => {
+  const w = await dung();
+  assert.equal((await datChinhSach(w, { ...CS, tranDon: 2_000_000, tranDoiTac: 2_000_000 })).status, 201);
+  const id = await don(w); // bên đặt KHÔNG có hạn mức
+  assert.equal((await duyet(w, id, ACC)).status, 200);
+  const han = dong(w, id);
+  // Thêm 1 khách: phần tăng 500.000 đ (theo tổng đơn) ⇒ 900.000 + 500.000 ≤ 2.000.000 ⇒ qua, dù bên đặt không có hạn mức.
+  const r1 = await themKhach(w, id, 3);
+  assert.equal(r1.status, 200, r1.text);
+  assert.equal((await noTraSau(w)).find((x) => x.orderId === id)?.no, 1_350_000); // 3 khách × giá đại lý 450.000 đ (tổng đơn hiệu lực 1.500.000 đ — cột total giữ số lúc xác nhận)
+  // Thêm tiếp 2 khách: phần tăng 1.000.000 đ ⇒ 1.350.000 + 1.000.000 > 2.000.000 ⇒ 409, câu của văn phòng có số trần.
+  const r2 = await themKhach(w, id, 5);
+  assert.deepEqual([r2.status, ma(r2)], [409, "vuot_tran_don"], r2.text);
+  assert.match(r2.json.error.message, /2\.000\.000 ₫/);
+  // Bên đặt có hạn mức còn RỘNG mà phần tăng vượt trần duyệt ⇒ vẫn 409: đơn theo duyệt xét trần duyệt, không xét hạn mức.
+  assert.equal((await w.call("POST", "/api/tra-sau/han-muc", { as: SUP, body: { partyId: BEN, hanMuc: 50_000_000, gioTra: 48, gioAnHan: 12, lyDo: "thử" } })).status, 201);
+  const r3 = await themKhach(w, id, 5);
+  assert.deepEqual([r3.status, ma(r3)], [409, "vuot_tran_don"], r3.text);
+  // Công tắc tắt ⇒ không tăng được; giảm khách thì không qua cổng.
+  assert.equal((await datChinhSach(w, { ...CS, bat: false })).status, 201);
+  const r4 = await themKhach(w, id, 4);
+  assert.deepEqual([r4.status, ma(r4)], [409, "duyet_tra_sau_tat"], r4.text);
+  assert.equal((await themKhach(w, id, 2)).status, 200);
+  // Toàn quyền đặt chính sách mới (giờ khác) ⇒ hai mốc hạn của đơn đã duyệt không đổi.
+  assert.equal((await datChinhSach(w, { ...CS, gioTra: 1, gioAnHan: 0 })).status, 201);
+  const sau = dong(w, id);
+  assert.deepEqual([sau.credit_due_at, sau.credit_grace_until], [han.credit_due_at, han.credit_grace_until]);
+  assert.deepEqual({ ...w.q("SELECT term_hours, grace_hours FROM ord_credit_approval WHERE order_id = ?", id)[0] }, { term_hours: 72, grace_hours: 24 });
+});
+
+test("bài kiểm 14: chính sách — chỉ Toàn quyền đặt; mỗi lần đặt thêm một dòng, dòng cũ nguyên; trần mỗi đơn lớn hơn trần mỗi đối tác ⇒ 400; ai xem được", async () => {
+  const w = await dung({}, 0);
+  for (const as of [ADM, ACC, QL, A, PARTNER, LAI]) assert.equal((await datChinhSach(w, CS, as)).status, 403, as);
+  assert.equal(w.q("SELECT COUNT(*) AS n FROM bil_credit_approval_policy")[0].n, 0);
+  for (const as of [ACC, ADM, QL, SUP]) {
+    const r = await w.call("GET", "/api/tra-sau/chinh-sach-duyet", { as });
+    assert.equal(r.status, 200, as);
+    assert.deepEqual(r.json, { chinhSach: null, coQuyenDat: as === SUP });
+  }
+  for (const as of [A, B, H, INTERN, PARTNER, LAI]) assert.equal((await w.call("GET", "/api/tra-sau/chinh-sach-duyet", { as })).status, 403, as);
+  const r1 = await datChinhSach(w);
+  assert.equal(r1.status, 201, r1.text);
+  const dau = { ...w.q("SELECT * FROM bil_credit_approval_policy")[0] };
+  await new Promise((xong) => setTimeout(xong, 3)); // mốc hiệu lực là lúc lưu: hai lần lưu cách nhau ít nhất một mili giây
+  const r2 = await datChinhSach(w, { bat: true, tranDon: 3_000_000, tranDoiTac: 6_000_000, gioTra: 24, gioAnHan: 0 });
+  assert.equal(r2.status, 201, r2.text);
+  const tat = w.q("SELECT * FROM bil_credit_approval_policy ORDER BY effective_at") as Record<string, unknown>[];
+  assert.equal(tat.length, 2);
+  assert.deepEqual({ ...tat[0] }, dau); // dòng cũ nguyên
+  const xem = (await w.call("GET", "/api/tra-sau/chinh-sach-duyet", { as: ACC })).json;
+  assert.deepEqual({ ...xem.chinhSach, hieuLucTu: undefined }, { bat: true, tranDon: 3_000_000, tranDoiTac: 6_000_000, gioTra: 24, gioAnHan: 0, hieuLucTu: undefined });
+  assert.equal(xem.coQuyenDat, false);
+  for (const sai of [{ ...CS, tranDon: 10_000_001 }, { ...CS, tranDon: 0 }, { ...CS, tranDon: 1.5 }, { ...CS, gioTra: 0 }, { ...CS, gioAnHan: 8761 }, { ...CS, bat: "co" }, {}]) {
+    const r = await datChinhSach(w, sai);
+    assert.deepEqual([r.status, ma(r)], [400, "invalid_input"], JSON.stringify(sai));
+  }
+  assert.match((await datChinhSach(w, { ...CS, tranDon: 10_000_001 })).json.error.message, /không được lớn hơn/);
+  assert.equal(w.q("SELECT COUNT(*) AS n FROM bil_credit_approval_policy")[0].n, 2);
+  // Nhật ký: mỗi lần đặt một dòng, trước → sau, không gắn đơn.
+  const nk = w.q("SELECT staff_id, order_id, detail FROM audit_log WHERE action = 'credit_approval_policy_set' ORDER BY rowid") as { staff_id: string; order_id: string | null; detail: string }[];
+  assert.equal(nk.length, 2);
+  assert.deepEqual([nk[0]!.staff_id, nk[0]!.order_id], [SUP, null]);
+  assert.match(nk[0]!.detail, /^chưa đặt → bật, trần mỗi đơn 5\.000\.000 ₫, trần mỗi đối tác 10\.000\.000 ₫, trả trong 72 giờ, ân hạn 24 giờ$/);
+  assert.match(nk[1]!.detail, /^bật, trần mỗi đơn 5\.000\.000 ₫.* → bật, trần mỗi đơn 3\.000\.000 ₫, trần mỗi đối tác 6\.000\.000 ₫, trả trong 24 giờ, ân hạn 0 giờ$/);
+});
