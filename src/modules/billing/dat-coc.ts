@@ -1,5 +1,5 @@
 // «Khách đặt cọc trước» (ADR-0159) — phần của billing: dựng câu khoản thu cho lô xác nhận của `orders` (ADR-0024 đ4: gốc lắp ráp tiêm, `orders` không đọc, không ghi `bil_*`).
-// Người thu và người ghi là NGƯỜI LẬP dù ai bấm: ghi theo người bấm thì vai BOOKER thành lời khai chờ Kế toán, có dấu chờ và chặn «Đã giao» (`laLoiKhaiBenKia`).
+// Nhánh tài khoản Đối tác: người thu và người ghi là NGƯỜI LẬP dù ai bấm (nhánh văn phòng: người thu là bên đặt, người ghi là người lập — ADR-0275): ghi theo người bấm thì vai BOOKER thành lời khai chờ Kế toán, có dấu chờ và chặn «Đã giao» (`laLoiKhaiBenKia`).
 // Vai BOOKER / STAFF theo bản chụp của CHÍNH lô: `benDatHuong` trên đơn chưa chụp trả null, nên không đọc phần thương mại đang lưu.
 import type { CauCocXacNhan, ChanKhaiLai, VaoCauCoc } from "../../shared/dat-coc-kieu";
 import { CAU_CHUA_GAN_HO_SO, CAU_CHUA_GAN_HO_SO_VAN_PHONG, NHAN_DAT_COC, NHAN_TRA_TRUOC } from "../../shared/dat-coc-truoc";

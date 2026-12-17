@@ -15,8 +15,8 @@ export const CAU_VUOT_TONG = "Số tiền khách đặt cọc cho đối tác kh
 export const CAU_VUOT_TONG_NGUOI_XET = "Số tiền khách đặt cọc cho đối tác đang lớn hơn tổng tiền của đơn. Hãy trả đơn để người lập sửa số khai, rồi xác nhận lại.";
 export const CAU_CHUA_GAN_HO_SO = "Tài khoản đối tác chưa gắn hồ sơ nên chưa khai được tiền đặt cọc — nhờ văn phòng.";
 
-// «Khách thanh toán trước» (ADR-0274): cùng cột `orders.declared_deposit`, cùng khuôn số khai, cho người lập KHÔNG giữ quyền Đối tác. Khi xác nhận, billing sinh một khoản thu tiền mặt
-// THƯỜNG do người lập thu (không mang dấu khoản khai của đối tác) — y như người lập bấm «Nhập khoản thu» ngay sau khi xác nhận.
+// «Khách thanh toán trước» (ADR-0274, sửa bởi ADR-0275): cùng cột `orders.declared_deposit`, cùng khuôn số khai, cho người lập KHÔNG giữ quyền Đối tác. Khi xác nhận, billing sinh một
+// khoản thu tiền mặt mà người GIỮ TIỀN là bên đặt của đơn (không mang dấu khoản khai của đối tác) — y như người lập bấm «Nhập khoản thu → khách trả cho đại lý» ngay sau khi xác nhận.
 export const NHAN_TRA_TRUOC = "Khách thanh toán trước";
 export const NHAN_TRA_TRUOC_CHO = "Khách thanh toán trước (chờ xác nhận)";
 export const GOI_Y_TRA_TRUOC = "Số tiền khách đã trả trước cho đối tác của đơn. Nền tảng ghi lại khi đơn được xác nhận; số này không trừ vào công nợ của đối tác với công ty.";
