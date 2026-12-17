@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0275 (chủ dự án 17/12/2026: «phần khách hàng đã trả trước, chính là trả cho vai đối tác … không phải trả cho công ty Tour đảo»; «đúng ý tôi, sửa đi»): sửa ADR-0274 Đ2 —
+    // số ở ô «Khách thanh toán trước» của văn phòng ghi là tiền BÊN ĐẶT đang giữ, không phải tiền nhân viên giữ. Không migration. Số 3.108 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.108",
+    date: "2026-12-17",
+    items: [
+      { kind: "sua", text: "Ô «Khách thanh toán trước» ở màn Tạo đơn: số tiền này nay được ghi là khách đã trả cho đối tác của đơn, không còn ghi là nhân viên lập đơn đang giữ tiền." },
+      { kind: "sua", text: "Phiếu công nợ với Tour Đảo và mã QR không còn trừ số khách trả trước: đối tác vẫn trả công ty đủ số theo giá đại lý." },
+      { kind: "doi", text: "Vé của đơn chỉ mở khi đối tác đã nộp tiền về công ty; số khách trả trước cho đối tác không mở vé." },
+    ],
+  },
+  {
     // ADR-0273 và ADR-0272 Đ2 (chủ duyệt 17/12/2026: «Duyệt ADR-0273 (Đ1, Đ2). Duyệt ADR-0272 (Đ2).»): lệnh «Duyệt trả sau» cho từng đơn trong hai mức trần do Toàn quyền đặt;
     // ở đơn nhân viên lập, tiền bên đặt đang cầm không còn mở vé. CÓ migration 0239. Số 3.107 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.107",

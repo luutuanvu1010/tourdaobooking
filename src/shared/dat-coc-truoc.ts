@@ -19,7 +19,7 @@ export const CAU_CHUA_GAN_HO_SO = "Tài khoản đối tác chưa gắn hồ sơ
 // THƯỜNG do người lập thu (không mang dấu khoản khai của đối tác) — y như người lập bấm «Nhập khoản thu» ngay sau khi xác nhận.
 export const NHAN_TRA_TRUOC = "Khách thanh toán trước";
 export const NHAN_TRA_TRUOC_CHO = "Khách thanh toán trước (chờ xác nhận)";
-export const GOI_Y_TRA_TRUOC = "Số tiền mặt bạn đã nhận của khách. Nền tảng chỉ ghi thành khoản thu khi đơn được xác nhận; bạn nộp số này về công ty sau.";
+export const GOI_Y_TRA_TRUOC = "Số tiền khách đã trả trước cho đối tác của đơn. Nền tảng ghi lại khi đơn được xác nhận; số này không trừ vào công nợ của đối tác với công ty.";
 export const CAU_VUOT_TONG_TRA_TRUOC = "Số tiền khách thanh toán trước không được lớn hơn tổng tiền của đơn.";
 export const CAU_CHUA_GAN_HO_SO_VAN_PHONG = "Tài khoản của bạn chưa gắn hồ sơ nên chưa ghi được tiền khách thanh toán trước — báo Quản trị.";
 /** Tên số khai theo người lập: giữ quyền Đối tác ⇒ «Khách đặt cọc cho đối tác»; còn lại ⇒ «Khách thanh toán trước». MỘT hàm cho ô nhập, tóm tắt, trang đơn, nhật ký. */

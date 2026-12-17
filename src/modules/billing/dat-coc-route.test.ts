@@ -107,10 +107,18 @@ test("(b2) Còn vé do Quản trị bấm: người thu và người ghi vẫn l
   assert.doesNotMatch(String(nk[0].detail), /09\d{8}|Khách Thử/, "nhật ký không có tên, SĐT");
 });
 
-/** ADR-0250: nháp không bên đặt không còn xác nhận được ⇒ ca vai STAFF dựng bằng bên đặt là một đối tác được hưởng KHÁC người lập (hồ sơ của DT_HUONG). */
+/** ADR-0250: nháp không bên đặt không còn xác nhận được ⇒ gắn bên đặt là một đối tác được hưởng KHÁC người lập (hồ sơ của DT_HUONG). */
+/** ADR-0275: người lập văn phòng (kể cả tài khoản đã thôi quyền Đối tác) — khoản thu ghi BÊN ĐẶT giữ tiền, người ghi là người lập ⇒ lời khai «khách trả cho đại lý»: không dòng nợ, một dấu chờ. */
+function dungMotKhoanBenDatGiu(w: any, id: string, soTien: number, nguoiLap: string, benDat: string) {
+  const r = khoanThu(w, id);
+  assert.equal(r.length, 1, "đúng một khoản thu");
+  assert.deepEqual([r[0].amount, r[0].kind_code, r[0].stage_code, r[0].method_code, r[0].collector_role_code, r[0].collector_party_id, r[0].created_by], [soTien, "CUSTOMER_PAYMENT", "PREPAID", "CASH", "BOOKER", benDat, nguoiLap]);
+  assert.equal(dongNo(w, id).length, 0, "người lập không cầm tiền ⇒ không dòng giữ hộ; bên đặt chưa được Kế toán xác nhận ⇒ chưa có dòng nào");
+  assert.equal(w.q("SELECT count(*) AS n FROM bil_receipt_recon d JOIN bil_payment_receipt x ON x.id = d.receipt_id WHERE x.order_id = ? AND d.kind_code = 'DECLARED'", id)[0].n, 1, "một dấu chờ «Bên kia đã nhận»");
+}
 const ganBenDatKhac = (w: any, id: string) => w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ? AND status = 'draft'").run(`pty-${DT_HUONG}`, id);
 
-test("(b3) POST /status của tài khoản đã thôi giữ quyền Đối tác khi đơn còn nháp: nháp không bên đặt ⇒ 409 don_chua_co_doi_tac, không dòng sổ (ADR-0250); bên đặt là đối tác khác ⇒ đúng một khoản thu trên người lập, vai STAFF", async () => {
+test("(b3) POST /status của tài khoản đã thôi giữ quyền Đối tác khi đơn còn nháp: nháp không bên đặt ⇒ 409 don_chua_co_doi_tac, không dòng sổ (ADR-0250); bên đặt là đối tác khác ⇒ đúng một khoản thu ghi bên đặt giữ tiền (ADR-0275)", async () => {
   const w = dung();
   const o = await lapCoc(w, DT_CU, 250000);
   thoiDoiTac(w, DT_CU);
@@ -121,7 +129,7 @@ test("(b3) POST /status của tài khoản đã thôi giữ quyền Đối tác 
   ganBenDatKhac(w, o.id);
   const r = await w.call("POST", `/api/orders/${o.id}/status`, { as: DT_CU, body: { status: "confirmed" } });
   assert.equal(r.status, 200, r.text);
-  dungMotKhoan(w, o.id, 250000, DT_CU, "STAFF");
+  dungMotKhoanBenDatGiu(w, o.id, 250000, DT_CU, `pty-${DT_HUONG}`);
 });
 
 test("(b4) Khai 0 không sinh khoản thu ở cả đường có và không có khoá", async () => {
@@ -134,33 +142,47 @@ test("(b4) Khai 0 không sinh khoản thu ở cả đường có và không có 
   }
 });
 
-test("(b5) «Đã giao» không bị khoản này chặn: khách trả đủ theo lời khai thì đi qua, số dư nằm trên đối tác — cả người lập là bên đặt được hưởng (BOOKER) lẫn không (STAFF)", async () => {
-  for (const [nguoi, vai] of [[DT_CU, "STAFF"], [DT_HUONG, "BOOKER"]] as const) {
-    const w = dung();
-    const o = await lapCoc(w, nguoi, 600000, [svc("ZB1", inDays(0))]);
-    assert.equal(o.total, 600000);
-    // Ca STAFF đi đường của b3 (Đối tác chưa có vai trò không Gửi đơn được — ADR-0185); xacNhanDon chọn Gửi đơn hay /status theo quyền đang mở.
-    if (vai === "STAFF") {
-      thoiDoiTac(w, nguoi);
-      ganBenDatKhac(w, o.id); // ADR-0250: nháp không bên đặt không xác nhận được ⇒ bên đặt là đối tác được hưởng khác người lập ⇒ người lập vẫn vai STAFF
-    }
-    const g = await w.xacNhanDon(o.id, nguoi);
-    assert.equal(g.status, 200, g.text);
-    dungMotKhoan(w, o.id, 600000, nguoi, vai);
-    const don = (await w.call("GET", `/api/orders/${o.id}`, { as: nguoi })).json.order;
-    assert.equal(don.declaredDeposit, 0, "sau xác nhận DTO không còn đọc cột");
-    // Bên đặt được hưởng chưa có mức ⇒ «Đã giao» bị giữ vì THIẾU MỨC (việc khác): Kế toán ghi mức tay để ca này đi đúng tới chỗ cần xem (cả ca STAFF — bên đặt là đối tác khác).
-    {
-      const m = await w.call("POST", `/api/orders/${o.id}/thuong-mai/${don.services[0].id}`, { as: ACC, body: { lyDo: "Khung thử ghi mức tay", hoaHong: { kieu: "RATE", tyLeBp: 1000 } } });
-      assert.equal(m.status, 200, m.text);
-    }
-    const giao = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} });
-    assert.equal(giao.status, 200, giao.text);
-    assert.ok(w.q("SELECT delivered_at AS d FROM orders WHERE id = ?", o.id)[0].d);
-    const no = dongNo(w, o.id).filter((d: any) => d.kind_code === "HELD");
-    assert.equal(no.length, 1);
-    assert.equal(no[0].debtor_party_id, `pty-${nguoi}`, "đối tác nợ đủ số cọc tới khi nộp");
-  }
+test("(b5) «Đã giao» không bị khoản khai của Đối tác chặn: khách trả đủ theo lời khai thì đi qua, số dư nằm trên đối tác (người lập là bên đặt được hưởng)", async () => {
+  const w = dung();
+  const o = await lapCoc(w, DT_HUONG, 600000, [svc("ZB1", inDays(0))]);
+  assert.equal(o.total, 600000);
+  const g = await w.xacNhanDon(o.id, DT_HUONG);
+  assert.equal(g.status, 200, g.text);
+  dungMotKhoan(w, o.id, 600000, DT_HUONG, "BOOKER");
+  const don = (await w.call("GET", `/api/orders/${o.id}`, { as: DT_HUONG })).json.order;
+  assert.equal(don.declaredDeposit, 0, "sau xác nhận DTO không còn đọc cột");
+  // Bên đặt được hưởng chưa có mức ⇒ «Đã giao» bị giữ vì THIẾU MỨC (việc khác): Kế toán ghi mức tay để ca này đi đúng tới chỗ cần xem.
+  const m = await w.call("POST", `/api/orders/${o.id}/thuong-mai/${don.services[0].id}`, { as: ACC, body: { lyDo: "Khung thử ghi mức tay", hoaHong: { kieu: "RATE", tyLeBp: 1000 } } });
+  assert.equal(m.status, 200, m.text);
+  const giao = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} });
+  assert.equal(giao.status, 200, giao.text);
+  assert.ok(w.q("SELECT delivered_at AS d FROM orders WHERE id = ?", o.id)[0].d);
+  const no = dongNo(w, o.id).filter((d: any) => d.kind_code === "HELD");
+  assert.equal(no.length, 1);
+  assert.equal(no[0].debtor_party_id, `pty-${DT_HUONG}`, "đối tác nợ đủ số cọc tới khi nộp");
+});
+
+test("(b5b) ADR-0275: người lập văn phòng (tài khoản đã thôi quyền Đối tác), bên đặt là đối tác khác — khoản ghi bên đặt giữ là LỜI KHAI: «Đã giao» chờ Kế toán bấm «Bên kia đã nhận», sau đó số dư nằm trên bên đặt", async () => {
+  const w = dung();
+  const o = await lapCoc(w, DT_CU, 600000, [svc("ZB1", inDays(0))]);
+  thoiDoiTac(w, DT_CU);
+  ganBenDatKhac(w, o.id);
+  const g = await w.xacNhanDon(o.id, DT_CU);
+  assert.equal(g.status, 200, g.text);
+  dungMotKhoanBenDatGiu(w, o.id, 600000, DT_CU, `pty-${DT_HUONG}`);
+  const don = (await w.call("GET", `/api/orders/${o.id}`, { as: ACC })).json.order;
+  const m = await w.call("POST", `/api/orders/${o.id}/thuong-mai/${don.services[0].id}`, { as: ACC, body: { lyDo: "Khung thử ghi mức tay", hoaHong: { kieu: "RATE", tyLeBp: 1000 } } });
+  assert.equal(m.status, 200, m.text);
+  const giu = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} });
+  assert.deepEqual([giu.status, giu.json?.error?.code], [409, "not_deliverable"], `lời khai chưa được Kế toán xác nhận thì «Đã giao» chưa đi: ${giu.text}`);
+  const kt = khoanThu(w, o.id)[0];
+  const xn = await w.call("POST", `/api/ledger/counterparty-receipts/${kt.id}/confirm`, { as: ACC, body: {} });
+  assert.equal(xn.status, 200, xn.text);
+  const giao = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} });
+  assert.equal(giao.status, 200, giao.text);
+  const no = dongNo(w, o.id).filter((d: any) => d.kind_code === "HELD");
+  assert.equal(no.length, 1);
+  assert.deepEqual([no[0].debtor_party_id, no[0].amount], [`pty-${DT_HUONG}`, 600000], "tiền khách nằm trên bên đặt, không trên người lập");
 });
 
 // ---- thua khoá ---------------------------------------------------------------------------------------------------------------------------------------------

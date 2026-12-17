@@ -56,6 +56,16 @@ for (const c of cases) {
       ? await w.call("POST", `/api/orders/${id}/status`, { as: nguoi, body: { status: "confirmed" } })
       : await w.call("POST", `/api/orders/${id}/gui-don`, { as: nguoi, body: {} });
     assert.equal(gui.status, canXet ? 201 : 200, gui.text);
+    if (thoiQuyen) {
+      // ADR-0275 (chủ dự án 17/12/2026: «phần khách hàng đã trả trước, chính là trả cho vai đối tác … không phải trả cho công ty Tour đảo»): người lập đã thôi quyền Đối tác là người lập
+      // VĂN PHÒNG, đơn xác nhận qua route luôn có bên đặt được hưởng (ADR-0250) ⇒ tiền khách trả trước nằm ở tay BÊN ĐẶT, không ở tay người lập. Đường dựng thay thế của ca này
+      // (thôi quyền rồi tự xác nhận) vì vậy KHÔNG còn ra đáp án của sổ vàng (vai STAFF, người lập giữ hộ); đường gốc đã bị ADR-0185 chặn ở trên. Khẳng định hành vi mới bằng máy rồi
+      // dừng: hai ca SV-DC-01, SV-DC-03 không còn đường nào trên Nền tảng — chờ chủ quyết bỏ hay viết lại ca (đã ghi ở ADR-0275 «Cần chủ quyết»). Sổ vàng không sửa.
+      const kt = w.q("SELECT collector_role_code AS vai, collector_party_id AS ai, amount AS so FROM bil_payment_receipt WHERE order_id = ?", id);
+      assert.deepEqual(kt.map((k: any) => [k.vai, k.ai, Number(k.so)]), [["BOOKER", w.benDungDonCu(), d.khai]], `${c.ma}: tiền ở tay bên đặt`);
+      assert.equal(w.q("SELECT count(*) AS n FROM bil_debt_line WHERE order_id = ? AND debtor_party_id = ?", id, `pty-${nguoi}`)[0].n, 0, `${c.ma}: người lập không giữ hộ đồng nào`);
+      return;
+    }
     if (thoiQuyen) w.sqlite.prepare(`UPDATE orders SET booker_partner_snapshot = 0, partner_cash_only = 0, booker_party_id = NULL, confirmed_at = ${truocMocBd1("confirmed_at")} WHERE id = ?`).run(id);
     if (canXet) {
       const xem = (await w.call("GET", `/api/orders/${id}`, { as: ADM })).json;

@@ -1095,7 +1095,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Khách thanh toán trước",
-    giaiNghia: "Số tiền mặt khách đã đưa trước cho nhân viên văn phòng lập đơn, gõ ở ô «Khách thanh toán trước (₫)» của màn Tạo đơn. Khi đơn còn nháp đây chỉ là số khai, chưa vào sổ, hiện ở trang đơn dòng «Khách thanh toán trước (chờ xác nhận)». Khi đơn được xác nhận, số này thành một khoản thu tiền mặt do chính người lập thu; người lập nộp tiền về Công ty sau.",
+    giaiNghia: "Số tiền khách đã trả trước cho đối tác của đơn, do nhân viên văn phòng lập đơn gõ ở ô «Khách thanh toán trước (₫)» của màn Tạo đơn. Khi đơn còn nháp đây chỉ là số khai, chưa vào sổ, hiện ở trang đơn dòng «Khách thanh toán trước (chờ xác nhận)». Khi đơn được xác nhận, số này thành một khoản thu tiền mặt mà người giữ tiền là đối tác của đơn, không phải nhân viên; nó không trừ vào công nợ của đối tác với Công ty (ADR-0275).",
     khacVoi: "Khác «Khách đặt cọc cho đối tác»: ô đó chỉ tài khoản Đối tác có và theo công tắc của Quản trị hệ thống. Khác nút «Nhập khoản thu» ở trang đơn: nút đó ghi thu sau khi đơn đã xác nhận và chọn được hình thức, người thu tiền. Khách chuyển khoản thì không gõ ở ô này mà dùng «Nhập khoản thu» sau khi xác nhận.",
     chuDaLoai: [],
     maNoiBo: ["NHAN_TRA_TRUOC", "NHAN_TRA_TRUOC_CHO", "GOI_Y_TRA_TRUOC", "CAU_VUOT_TONG_TRA_TRUOC", "orders.declared_deposit"],

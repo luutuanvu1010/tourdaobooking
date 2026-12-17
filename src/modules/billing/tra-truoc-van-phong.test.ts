@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { CHECKS, demViPham } from "../../../scripts/audit-checks.mjs";
-import { A, ADM, PARTNER, inDays, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
+import { A, ACC, ADM, PARTNER, inDays, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
 import { CAU_CHUA_GAN_HO_SO_VAN_PHONG, CAU_VUOT_TONG_TRA_TRUOC, NHAN_TRA_TRUOC } from "../../shared/dat-coc-truoc.ts";
 
 const than = (khai: unknown, extra: Record<string, unknown> = {}, dv: unknown[] = [svc("ZB1", inDays(3))]) => ({ customerName: "Khách Thử", customerPhone: "0912345678", services: dv, ...(khai === undefined ? {} : { declaredDeposit: khai }), ...extra });
@@ -31,25 +31,25 @@ test("Bán hàng lập nháp có số khai: cột lưu đúng số, DTO mang s�
   assert.doesNotMatch(nhatKy(w, o.id, "created").join("|"), /đặt cọc cho đối tác/);
 });
 
-test("Xác nhận: đúng một khoản thu tiền mặt THƯỜNG do người lập thu, một dòng giữ hộ, không dấu chờ; bấm lại không sinh khoản thứ hai; bất biến sạch", async () => {
+test("Xác nhận: đúng một khoản thu tiền mặt, người giữ tiền là BÊN ĐẶT của đơn (ADR-0275), không dòng giữ hộ trên nhân viên; bấm lại không sinh khoản thứ hai; bất biến sạch", async () => {
   const w = setup();
   const o = (await lap(w, A, 300000)).json.order;
   const x = await xacNhan(w, o.id, A);
   assert.equal(x.status, 200, x.text);
+  const benDat = String(w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", o.id)[0].b); // đơn không chọn đối tác: khách của đơn là bên đặt (một loại khách là đối tác)
   const kt = khoanThu(w, o.id);
   assert.equal(kt.length, 1, "đúng một khoản thu");
   assert.equal(kt[0].amount, 300000);
   assert.equal(kt[0].kind_code, "CUSTOMER_PAYMENT");
   assert.equal(kt[0].stage_code, "PREPAID");
   assert.equal(kt[0].method_code, "CASH");
-  assert.equal(kt[0].collector_role_code, "STAFF");
-  assert.equal(kt[0].collector_party_id, `pty-${A}`, "người thu là người lập");
+  assert.equal(kt[0].collector_role_code, "BOOKER");
+  assert.equal(kt[0].collector_party_id, benDat, "người giữ tiền là bên đặt, không phải người lập");
+  assert.notEqual(benDat, `pty-${A}`);
   assert.equal(kt[0].created_by, A);
   assert.equal(kt[0].note, NHAN_TRA_TRUOC, "ghi chú thường, KHÔNG mang dấu khoản khai của đối tác");
-  const d = dongNo(w, o.id);
-  assert.equal(d.length, 1, "đúng một dòng giữ hộ");
-  assert.deepEqual([d[0].kind_code, d[0].amount, d[0].debtor_party_id], ["HELD", 300000, `pty-${A}`]);
-  assert.equal(dauCho(w, o.id).length, 0);
+  assert.equal(dongNo(w, o.id).length, 0, "nhân viên không cầm tiền ⇒ không dòng giữ hộ nào");
+  assert.equal(dauCho(w, o.id).filter((d: any) => d.kind_code === "DECLARED").length, 1, "lời khai «khách trả cho đại lý» chờ Kế toán");
   assert.match(nhatKy(w, o.id, "payment_recorded").join("|"), /^Khách thanh toán trước 300\.000 ₫ · /);
   await xacNhan(w, o.id, A);
   assert.equal(khoanThu(w, o.id).length, 1, "bấm lại không sinh khoản thứ hai");
@@ -102,4 +102,35 @@ test("Nhánh Đối tác không đổi: DTO cờ true, khoản thu vẫn mang d�
   assert.equal(r.json.order.declaredDepositCuaDoiTac, true);
   const xem = (await w.call("GET", `/api/orders/${r.json.order.id}`, { as: ADM }));
   assert.ok(xem.status === 200 || xem.status === 404);
+});
+
+// ---- ADR-0275: đơn văn phòng lập CÓ bên đặt được hưởng — tiền khách trả trước nằm ở tay BÊN ĐẶT, không ở tay nhân viên, không trừ công nợ của đối tác với công ty. ----
+const lapChoDoiTac = (w: any, khai: unknown) => w.call("POST", "/api/orders", { as: A, body: than(khai, { bookerPartyId: `pty-${PARTNER}` }) });
+
+test("ADR-0275: văn phòng lập giùm đối tác — khoản thu ghi BÊN ĐẶT giữ (vai BOOKER, tiền mặt), không dòng giữ hộ trên nhân viên, có dấu chờ Kế toán", async () => {
+  const w = setup();
+  const r = await lapChoDoiTac(w, 300000);
+  assert.equal(r.status, 201, r.text);
+  const o = r.json.order;
+  const x = await xacNhan(w, o.id, A);
+  assert.equal(x.status, 200, x.text);
+  const kt = khoanThu(w, o.id);
+  assert.equal(kt.length, 1, "đúng một khoản thu");
+  assert.deepEqual([kt[0].amount, kt[0].method_code, kt[0].collector_role_code, kt[0].collector_party_id, kt[0].created_by, kt[0].note], [300000, "CASH", "BOOKER", `pty-${PARTNER}`, A, NHAN_TRA_TRUOC]);
+  assert.equal(dongNo(w, o.id).filter((d: any) => d.debtor_party_id === `pty-${A}`).length, 0, "nhân viên không cầm đồng nào ⇒ không dòng giữ hộ trên nhân viên");
+  assert.equal(dongNo(w, o.id).filter((d: any) => d.kind_code === "HELD").length, 0, "lời khai «khách trả cho đại lý»: chưa sinh dòng giữ hộ");
+  assert.equal(dauCho(w, o.id).filter((d: any) => d.kind_code === "DECLARED").length, 1, "một dấu chờ «Bên kia đã nhận»");
+  for (const c of CHECKS.filter((c: any) => /^R-BIL-DC/.test(c.code))) assert.equal(demViPham(c, w.q(c.sql)), 0, `${c.code} phải sạch`);
+});
+
+test("ADR-0275: phiếu công nợ của đối tác KHÔNG giảm vì khoản khách trả trước do văn phòng khai — Đã thu 0, Công nợ còn lại = Tổng công nợ", async () => {
+  const w = setup();
+  const o = (await lapChoDoiTac(w, 300000)).json.order;
+  assert.equal((await xacNhan(w, o.id, A)).status, 200);
+  const p = await w.call("GET", `/api/orders/${o.id}/cong-no-dai-ly`, { as: ACC });
+  assert.equal(p.status, 200, p.text);
+  const phieu = p.json.phieu ?? p.json;
+  assert.ok(phieu.tong > 0, p.text);
+  assert.equal(phieu.daThu, 0, "tiền ở tay đối tác không phải tiền công ty đã thu");
+  assert.equal(phieu.conLai, phieu.tong);
 });

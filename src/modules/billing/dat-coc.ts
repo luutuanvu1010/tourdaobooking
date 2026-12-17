@@ -101,8 +101,9 @@ async function moVeTheoGiaDaiLy(db: D1Database, orderId: string, nguoiLap: strin
 
 /**
  * Dựng câu khoản thu cho lô xác nhận; câu dựng ra CHƯA chạy, nằm sau câu xác nhận trong cùng một lô. Tháng đã khoá: trigger huỷ cả lô, `orders` dịch thành 409.
- * ADR-0274: người lập HIỆN không giữ quyền Đối tác ⇒ số khai là «Khách thanh toán trước» — một khoản thu tiền mặt THƯỜNG do người lập thu (vai STAFF, ghi chú `NHAN_TRA_TRUOC`, KHÔNG mang
- * dấu `GHI_CHU_KHOAN_LOI_KHAI`): mọi nơi đọc sổ coi nó như khoản người lập tự bấm «Nhập khoản thu». Người lập giữ quyền Đối tác ⇒ nhánh ADR-0159 nguyên vẹn.
+ * ADR-0274 sửa bởi ADR-0275: người lập HIỆN không giữ quyền Đối tác ⇒ số khai là «Khách thanh toán trước» — một khoản thu tiền mặt (ghi chú `NHAN_TRA_TRUOC`, KHÔNG mang dấu
+ * `GHI_CHU_KHOAN_LOI_KHAI`) mà người GIỮ TIỀN là bên đặt được hưởng của đơn (vai BOOKER), người ghi là người lập: đúng khoản «khách trả cho đại lý» của «Nhập khoản thu» (ADR-0132).
+ * Chỉ khi đơn không có bên đặt được hưởng mới ghi người lập thu (vai STAFF, ADR-0274 gốc). Người lập giữ quyền Đối tác ⇒ nhánh ADR-0159 nguyên vẹn.
  */
 export async function cauDatCocKhiXacNhan(db: D1Database, i: VaoCauCoc): Promise<CauCocXacNhan> {
   const [congTyId, partyId, laDoiTac] = await Promise.all([ownerCompanyId(db), hoSoNhanVien(db, i.nguoiLapId), nguoiLapGiuDoiTac(db, i.nguoiLapId)]);
@@ -110,8 +111,13 @@ export async function cauDatCocKhiXacNhan(db: D1Database, i: VaoCauCoc): Promise
   if (!partyId) return { ok: false, status: 409, code: laDoiTac ? "partner_no_party" : "staff_no_party", message: laDoiTac ? CAU_CHUA_GAN_HO_SO : CAU_CHUA_GAN_HO_SO_VAN_PHONG };
   // ADR-0178 Đ1 mục 2: người thu luôn là người lập (cùng nguồn hồ sơ) nên hợp lệ; vẫn gọi cùng cổng TRƯỚC lô — sai thì 409, đơn không xác nhận, không bỏ âm thầm khoản cọc.
   const benDat = benDatHuong({ duKien: false, chuaChup: false, chup: i.chup, dichVu: [], congTyChuId: null, giamGiaHieuLuc: 0 });
-  const vai = laDoiTac && partyId === benDat ? "BOOKER" : "STAFF";
-  const kenh = await kiemNguoiThuKenh(db, i.orderId, { collectorPartyId: partyId, collectorRole: vai, hinhThuc: "CASH" }); // số khai luôn tiền mặt (ADR-0159 Đ1 mục 3; ADR-0274 Đ2)
+  // ADR-0275 Đ1: người lập là văn phòng mà đơn có BÊN ĐẶT ĐƯỢC HƯỞNG ⇒ tiền khách trả trước nằm ở tay bên đặt, không ở tay nhân viên: người thu là bên đặt (vai BOOKER),
+  // người ghi vẫn là người lập ⇒ đúng luật «khách trả cho đại lý» sẵn có (ADR-0132, `laLoiKhaiBenKia`): không dòng giữ hộ trên nhân viên, không trừ «Công nợ còn lại» của đối tác.
+  // Đơn không có bên đặt được hưởng (khách lẻ, nội bộ): giữ ADR-0274 — người lập thu tiền mặt.
+  const benDatGiu = !laDoiTac && benDat !== null;
+  const vai = benDatGiu || (laDoiTac && partyId === benDat) ? "BOOKER" : "STAFF";
+  const nguoiThu = benDatGiu ? benDat : partyId;
+  const kenh = await kiemNguoiThuKenh(db, i.orderId, { collectorPartyId: nguoiThu, collectorRole: vai, hinhThuc: "CASH" }); // số khai luôn tiền mặt (ADR-0159 Đ1 mục 3; ADR-0274 Đ2)
   if (kenh) {
     const b = (await kenh.json()) as { error: { code: string; message: string } };
     return { ok: false, status: 409, code: b.error.code, message: b.error.message };
@@ -129,7 +135,7 @@ export async function cauDatCocKhiXacNhan(db: D1Database, i: VaoCauCoc): Promise
           congTyId,
           at,
           ai: { staffId: i.nguoiLapId, partyId, laKeToan: false, laDoiTac, ghiTien: false },
-          lt: { soTien: i.soTien, hinhThuc: "CASH", collectorRole: vai, collectorPartyId: partyId, collectedForPartyId: null, ngayPhatSinh: i.homNay, ghiChu: laDoiTac ? GHI_CHU_KHOAN_LOI_KHAI : NHAN_TRA_TRUOC },
+          lt: { soTien: i.soTien, hinhThuc: "CASH", collectorRole: vai, collectorPartyId: nguoiThu, collectedForPartyId: null, ngayPhatSinh: i.homNay, ghiChu: laDoiTac ? GHI_CHU_KHOAN_LOI_KHAI : NHAN_TRA_TRUOC },
           nhatKy: { staffId: i.nguoiBamId, detail: `${laDoiTac ? NHAN_DAT_COC : NHAN_TRA_TRUOC} ${dong(i.soTien)} · ${i.orderCode}` },
         },
         (r) => receiptOnConfirmStatement(db, r, auditId),
