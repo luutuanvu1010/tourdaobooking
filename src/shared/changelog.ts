@@ -17,6 +17,15 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0274 (chủ duyệt 17/12/2026: «1- Duyệt ADR-0274, …»): ô «Khách thanh toán trước» cho văn phòng ở màn Tạo đơn — số khai khi nháp, khoản thu tiền mặt lúc xác nhận.
+    // KHÔNG migration. Số 3.106 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.106",
+    date: "2026-12-17",
+    items: [
+      { kind: "moi", text: "Màn Tạo đơn của văn phòng có ô «Khách thanh toán trước»: gõ số tiền mặt khách đã đưa; khi đơn được xác nhận, số này tự thành khoản thu do người lập đơn thu." },
+    ],
+  },
+  {
     // ADR-0271 (chủ duyệt 15/12/2026: «Duyệt ADR-0271 (Đ1, Đ2).»): «đơn của mình» với Đối tác gồm đơn đứng tên mình do người khác lập (chỉ xem); nút phiếu công nợ ở danh sách
     // và trang đơn theo cờ máy chủ. KHÔNG migration. Số 3.105 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.105",

@@ -1,6 +1,6 @@
 # ADR-0274 — Ô «Khách thanh toán trước» cho văn phòng ở màn Tạo đơn: số khai khi nháp, thành khoản thu tiền mặt lúc xác nhận
 
-- **Trạng thái:** **proposed** 2026-12-17 — AI soạn, không tự duyệt (Hiến pháp N3). Chờ chủ dự án gõ lời duyệt trong phiên thi công.
+- **Trạng thái:** **accepted** 2026-12-17 — chủ dự án gõ trực tiếp trong khung trò chuyện của phiên thi công, nguyên văn: *«1- Duyệt ADR-0274, 2- đồng ý theo khuyến nghị, 3- không hiểu»* (câu 2: Thực tập cũng có ô; câu 3: chủ chưa hiểu điều chưa chắc thứ nhất bên dưới, người soạn giải thích lại, Đ2 giữ nguyên). Trước đó: proposed cùng ngày, AI soạn, không tự duyệt (Hiến pháp N3).
 - **Đặc tả:** `docs/superpowers/specs/2026-12-15-o-thanh-toan-truoc-cho-van-phong.md`. Chủ 17/12 trả lời ba câu của đặc tả, nguyên văn: *«1- Tiền vào sổ lúc xác nhận đơn, 2- Tôi thu tiền mặt, (vì công ty không thu giùm đối tác nữa nên không thể có ô chuyển vào tài khoản công ty) , 2- Khách thanh toán trước»*. Lời trả lời đặc tả không phải lời duyệt ADR này.
 - **Loại:** việc lớn (tiền). Không migration, không đổi bản đồ quyền. Người kiểm độc lập sau thi công. **Cửa:** hai chiều — gỡ mã là về như cũ; số đã khai trên nháp vẫn thành khoản thu khi xác nhận.
 - **Số quyết định chạm tiền trong lượt duyệt:** 3 (Đ1, Đ2, Đ3).
