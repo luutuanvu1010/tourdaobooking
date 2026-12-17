@@ -204,6 +204,22 @@ export function soChuaVeCongTy(i: {
 }
 
 /**
+ * ADR-0272 Đ2 (chủ duyệt 2026-12-17): tiền BÊN ĐẶT đang cầm ở một đơn do NHÂN VIÊN lập — không tính là «đã thu» khi mở vé. Chỉ nhìn khoản khách trả còn hiệu lực mà người thu là
+ * bên đặt (vai BOOKER — «bên đặt nhận»): khoản còn chờ Kế toán xác nhận «Bên kia đã nhận» ⇒ CẢ khoản; khoản đã xác nhận ⇒ phần bên đặt CHƯA nộp về công ty (số dư thật trên dòng
+ * tiền khách — cùng tập dòng với «Công nợ đại lý», `LOAI_DONG_NGOAI_GIU_HO`; tính như `soKhaiChuaNop`). KHÔNG trừ: tiền nhân viên Tour Đảo cầm («Tôi thu»), khoản «Công ty thu»
+ * (kể cả chuyển khoản chờ Kế toán), khoản quầy nhà cung cấp thu — khác `soChuaVeCongTy` (hàm của đơn do Đối tác lập, trừ cả các khoản đó). `boKhoan`: id khoản đã tính ở chỗ
+ * khác (khoản khai đặt cọc) — không trừ hai lần.
+ */
+export function tienBenDatCam(i: { receipts: readonly ReceiptRow[]; lines: readonly LineRow[]; doiChieu: readonly DoiChieuRow[]; congTyId: string; boKhoan?: ReadonlySet<string> }): number {
+  const thu = hieuLuc(i.receipts).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "BOOKER" && !i.boKhoan?.has(r.id));
+  if (thu.length === 0) return 0;
+  const cho = khoanChoXacNhan(i.receipts, i.lines, i.doiChieu);
+  const choXacNhan = thu.filter((r) => cho.has(r.id)).reduce((s, r) => s + r.amount, 0);
+  const daXacNhan = thu.filter((r) => !cho.has(r.id)).map((r) => ({ collectorPartyId: r.collectorPartyId, soTien: r.amount }));
+  return choXacNhan + soKhaiChuaNop(daXacNhan, i.lines.filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind)), i.congTyId);
+}
+
+/**
  * «Sửa khoản thu» có khoản cũ mang dấu khoản khai (K7c): chọn khoản MỚI nào mang dấu, cho tới khi tổng khoản được chọn phủ đủ số khai; ưu tiên khoản cùng người thu với khoản khai. Khoản mới không tách
  * theo nguồn: một khoản phủ qua ranh giới (gộp khai với thường) thì cả khoản mang dấu (Tự quyết, cách chặt hơn). Đổi người thu vẫn mang dấu, vì mất dấu thì chuyển cọc đi qua và tính hai lần.
  */
