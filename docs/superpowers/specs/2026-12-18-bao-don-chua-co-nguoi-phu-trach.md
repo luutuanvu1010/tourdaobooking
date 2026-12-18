@@ -19,7 +19,7 @@ Việc này đổi mặc định: dịch vụ chưa đánh dấu gì cũng **ph�
 
 ## 3. Không làm lần này
 
-- Không đổi chữ trên màn hình: vẫn «Gửi kiểm vé», «Còn vé», «Hết vé», «Đơn chờ xác nhận».
+- Không đổi chữ trên màn hình: vẫn «Gửi kiểm vé», «Còn vé», «Hết vé», «Đơn chờ xác nhận». Ngoại lệ duy nhất là dòng chữ dưới công tắc ở màn cài đặt (mục 6).
 - Không thêm tin «Chờ Bán hàng nhận» vào hộp thông báo (điều Đ1 của bản một): đường chính nay đã có tin «đang chờ xác nhận».
 - Không đưa đơn đang chờ vào danh sách ở trang Đơn hàng: đơn chờ có trang riêng «Đơn chờ xác nhận», mở từ thẻ Trang chủ. Đơn đã xác nhận, đã hoàn thành vốn đã hiện ngay ở trang Đơn hàng.
 - Không nhắc lại sau N phút, không tự huỷ đơn chờ lâu.
@@ -29,18 +29,25 @@ Việc này đổi mặc định: dịch vụ chưa đánh dấu gì cũng **ph�
 
 - [ ] Việc nhỏ.
 - [x] Việc lớn: đổi luồng xác nhận đơn. Không migration, không đổi bảng quyền, không đổi cách tính tiền. Có người kiểm độc lập sau thi công.
-- Cần ADR: có — ADR-0276 sửa ADR-0136 Đ1, Đ3 và ADR-0142 QĐ3, Đ6.
+- Cần ADR: có — ADR-0276 sửa ADR-0136 Đ1, Đ3; ADR-0100 mục 5; ADR-0228 Đ3 và ADR-0258 Đ2 (vế «xác nhận ngay»); ADR-0142 QĐ3, Đ5, Đ6.
 
 ## 5. Điều chủ cần biết trước khi duyệt
 
 - Đối tác không còn được xác nhận tức thì. Đơn gửi lúc không ai trực thì chờ tới khi có người bấm (bấm được mọi giờ, kể cả buổi tối), và trong lúc chờ vé chưa được giữ.
 - Mọi đơn đối tác cần một lần bấm của Bán hàng hoặc Quản trị.
-- Thực tập cũng không tự xác nhận được nữa, phải gửi chờ.
+- **Việc này đảo lại điều chủ duyệt 22/11** (ADR-0228): khi đó chủ nêu mục đích «cho đơn được hoàn tất ở màn của đối tác, không bị nghẽn». Muốn giữ mục đích đó cho nhóm dịch vụ nào thì gạt nhóm đó sang «không cần».
+- Giá và phí đưa đón chốt theo ngày duyệt. Nếu bảng giá đổi giữa lúc gửi và lúc duyệt thì số chốt có thể khác số đối tác thấy lúc gửi.
+- Đơn có ngày đi sát (hôm nay, ngày mai) mà chờ qua đêm có thể rơi vào hạn chốt đón 6 giờ, lúc đó cần Quản trị đặt gấp, hoặc qua luôn ngày đi.
+- Thực tập cũng không tự xác nhận được nữa, phải gửi chờ (đảo điều chủ chọn giữ ở ADR-0100 mục 5).
 - Đơn đang chờ thì đối tác không sửa được, muốn sửa phải bấm «Rút lại».
+- Một đơn đối tác mới nằm ở cả hai thẻ Trang chủ cho tới khi được duyệt.
+- Khối lượng: thiết kế nhỏ nhưng bộ kiểm phải sửa nhiều (22 kịch bản dùng «Gửi đơn», 65 kịch bản có bước xác nhận; chưa đếm số đổi kỳ vọng thật).
 
 ## 6. Điều AI tự quyết (chủ bác được)
 
 - **Giữ đường miễn theo dịch vụ hoặc nhóm.** Lý do: màn cài đặt đã có sẵn, mỗi lần gạt có nhật ký, và đây là chỗ để chủ đổi luật bằng dữ liệu mà không sửa mã. Chủ muốn «luôn luôn, không miễn» thì nói, tôi bỏ đường miễn.
 - **Văn phòng tự lập đơn vẫn bấm một lần** và thành người phụ trách. Lý do: bắt đi hai bước thì mỗi đơn văn phòng bắn một tin chờ cho cả nhóm rồi tự duyệt vài giây sau.
 - **Đơn đã mời đích danh một Bán hàng:** chỉ người đó nhận tin trong 15 phút ưu tiên, như hôm nay; người khác thấy đơn ở hai thẻ Trang chủ.
-- **Chưa kiểm:** trên bản chạy thật hiện có dòng «không cần» nào đang hiệu lực hay không. Tiêu chí nghiệm thu buộc liệt kê cho chủ trước khi phát hành.
+- **Chữ dưới công tắc «Cần kiểm vé»** ở màn cài đặt: hôm nay là «Mặc định: không cần kiểm» (chủ chọn 9/11), sẽ sai sau khi đổi mặc định. Hai tên để chọn: «Mặc định: cần kiểm» (khuyến nghị, đối xứng với chữ cũ) hoặc «Mặc định: cần duyệt». Chủ không nói gì thì dùng tên khuyến nghị.
+- **Chưa kiểm trên bản chạy thật:** có dòng «không cần» nào đang hiệu lực hay không, và công tắc «tự xác nhận cho nhân viên nội bộ» đang Bật hay Tắt (Tắt thì mọi đơn văn phòng cũng phải có người khác duyệt). Tiêu chí nghiệm thu buộc trình chủ hai dữ kiện này trước khi phát hành.
+- **Đã qua một vòng kiểm độc lập chỉ đọc (18/12):** mười dữ kiện hiện trạng đúng với mã; các quyết định cũ bị đảo và hệ quả ở mục 5 được bổ sung theo kết quả kiểm.
