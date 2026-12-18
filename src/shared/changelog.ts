@@ -17,6 +17,19 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0276 (chủ duyệt 18/12/2026: «Duyệt ADR-0276 (Đ1, Đ2, Đ3).»): mặc định đơn phải được người phụ trách duyệt mới thành «Đã xác nhận» (dịch vụ không có dòng cờ kiểm vé nay là
+    // «cần»); người được tự quyết vẫn bấm một lần và thành người phụ trách; thẻ Trang chủ bỏ điều kiện 15 phút. KHÔNG migration. Số 3.109 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.109",
+    date: "2026-12-18",
+    items: [
+      { kind: "doi", text: "Đơn đối tác gửi nay chờ Bán hàng hoặc Quản trị bấm «Còn vé» rồi mới thành «Đã xác nhận»; người bấm là người phụ trách của đơn. Trong lúc chờ, vé chưa được giữ." },
+      { kind: "doi", text: "Bán hàng, Quản trị tự lập đơn vẫn bấm «Xác nhận» một lần như trước; nếu không mời ai thì người bấm tự thành người phụ trách của đơn." },
+      { kind: "doi", text: "Thực tập lập đơn nay bấm «Gửi kiểm vé» để người khác duyệt, không còn tự xác nhận, trừ đơn chỉ gồm dịch vụ đã đặt không cần kiểm vé." },
+      { kind: "doi", text: "Thẻ «Đơn chưa có người phụ trách» ở Trang chủ hiện đơn ngay khi đơn được gửi chờ duyệt hoặc được xác nhận, không còn chờ 15 phút." },
+      { kind: "doi", text: "Muốn một dịch vụ hay cả nhóm vẫn tự xác nhận: gạt tắt «Cần kiểm vé» ở màn Dịch vụ & giá. Vé chưa ai gạt nay ghi «Mặc định: cần kiểm».", bai: { id: "viec/dich-vu-can-kiem-ve", ten: "Đánh dấu vé cần kiểm vé" } },
+    ],
+  },
+  {
     // ADR-0275 (chủ dự án 17/12/2026: «phần khách hàng đã trả trước, chính là trả cho vai đối tác … không phải trả cho công ty Tour đảo»; «đúng ý tôi, sửa đi»): sửa ADR-0274 Đ2 —
     // số ở ô «Khách thanh toán trước» của văn phòng ghi là tiền BÊN ĐẶT đang giữ, không phải tiền nhân viên giữ. Không migration. Số 3.108 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.108",

@@ -398,7 +398,7 @@
       "name": "ord_service_confirm_flag",
       "module": "orders",
       "kind": "table",
-      "note": "cờ «cần xác nhận» theo dịch vụ (scope SERVICE, code = mã dịch vụ) hoặc nhóm (scope GROUP, code = mã nhóm) (ADR-0136 Đ1, migration 0119), CHỈ-THÊM; required 1 = cần, 0 = không cần (ghi tường minh để dòng dịch vụ thắng dòng nhóm); dòng hiệu lực của từng (scope, code) = valid_from_at lớn nhất ≤ bây giờ"
+      "note": "cờ «cần xác nhận» theo dịch vụ (scope SERVICE, code = mã dịch vụ) hoặc nhóm (scope GROUP, code = mã nhóm) (ADR-0136 Đ1, migration 0119), CHỈ-THÊM; required 1 = cần, 0 = không cần (ghi tường minh để dòng dịch vụ thắng dòng nhóm); dịch vụ KHÔNG có dòng nào (riêng lẫn nhóm) là «cần» theo mặc định từ ADR-0276 Đ1 (18/12/2026), dòng required = 0 là đường miễn; dòng hiệu lực của từng (scope, code) = valid_from_at lớn nhất ≤ bây giờ"
     },
     {
       "name": "ctl_service_ticket_flag",
