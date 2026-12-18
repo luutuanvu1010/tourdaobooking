@@ -972,6 +972,7 @@
  "src/shared/start-page.test.ts": 0.3,
  "src/shared/sw-policy.test.ts": 0.1,
  "src/shared/tach-nhiem-vu.test.ts": 0.2,
+ "src/shared/ten-trang-thai-don.test.ts": 0.1,
  "src/shared/tep-dinh-kem.test.ts": 0.3,
  "src/shared/tep-hien-thi.test.ts": 0.1,
  "src/shared/text-guards.test.ts": 0.1,
