@@ -2,7 +2,28 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.107 ĐÃ LÊN PRODUCTION, kèm 3.106 (3.107: ADR-0273 lệnh «Duyệt trả sau» cho từng đơn trong hai mức trần do Toàn quyền đặt, và ADR-0272 Đ2 — ở đơn nhân viên lập, tiền bên đặt đang cầm không mở vé; 3.106: ADR-0274 ô «Khách thanh toán trước» cho văn phòng ở màn Tạo đơn; một migration 0239)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.109 ĐÃ LÊN PRODUCTION (ADR-0276: mặc định đơn phải được người phụ trách duyệt mới thành «Đã xác nhận» — dịch vụ không có dòng cờ nay là «cần kiểm vé», dòng «không cần» ghi rõ là đường miễn; thẻ Trang chủ «Đơn chưa có người phụ trách» hiện đơn ngay, bỏ điều kiện 15 phút; không migration)
+
+Chủ tự chạy `day-len` (chọn `c`, chờ GitHub xanh) rồi `npm run trien-khai` chiều 18/12. Quyết định: ADR-0276 (Đ1, Đ2, Đ3), chủ gõ 18/12 «Duyệt ADR-0276 (Đ1, Đ2, Đ3).»; đặc tả `docs/superpowers/specs/2026-12-18-bao-don-chua-co-nguoi-phu-trach.md`; sổ điều phối `docs/superpowers/plans/2026-12-18-adr-0276-nguoi-phu-trach-duyet-don-thi-cong-nhat-ky.md`. Khối dưới chép nguyên khối «DÁN VÀO» từ ô Terminal của chủ. Mục của bản 3.108 không có trong tệp này ở bản chính lúc ghi mục này; mục này không ghi thay.
+
+- Ngày giờ: 2026-12-18 14:41 (giờ Việt Nam)
+- Commit: b70fd3fd0 ADR-0276: sổ điều phối ghi lượt «gỡ phần làm ngoài quyết định» theo lời chủ 18/12
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-18T07:38:49Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/luutuanvu1010/tourdaobooking/actions/runs/50245814734
+- Đổi quy trình kiểm — lý do của chủ: Khung thử khai rõ «không cần kiểm vé» cho dịch vụ mẫu để kịch bản cũ giữ nghĩa sau khi ADR-0276 đổi mặc định sang «cần» (tệp điều khiển việc kiểm đổi: tests/e2e/lib.mjs)
+- Migration đã áp: không có
+- Worker Version ID: 602458c0-8292-46e4-8794-468be09faba5
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.109
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 29 phút 25 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 29 phút 19 giây; so sánh và tóm tắt 0 phút 04 giây); trien-khai 0 phút 45 giây (cổng chỉ-đọc 0 phút 13 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 00 giây; deploy 0 phút 24 giây; kiểm sau deploy 0 phút 06 giây); TỔNG 30 phút 10 giây
+
+Xác nhận chỉ đọc sau triển khai (phiên điều phối, 18/12 khoảng 14:50): `GET /api/auth/config?t=…` trả `version: 3.109`, bảo trì tắt.
+
+**Còn treo sau lần này (ADR-0276):** (1) Tiêu chí «trước khi phát hành trình chủ hai dữ kiện trên bản chạy thật» CHƯA có bằng chứng: dịch vụ / nhóm nào đang có dòng «không cần» còn hiệu lực (những đơn chỉ gồm dịch vụ đó vẫn tự xác nhận), và công tắc «Nhân viên tự kiểm vé đơn mình lập» đang bật hay tắt (tắt thì cả văn phòng cũng phải nhờ người khác bấm «Còn vé»). Phiên điều phối đọc `GET /api/cai-dat/xac-nhan-don` ba lần đều 403 vì tài khoản trên Chrome của chủ đang «xem như vai trò Kế toán» (AI không tự đổi chế độ); đã nhắn chủ tự xem ở màn Dịch vụ & giá, chủ triển khai mà chưa báo lại. (2) Chưa ai bấm thử trên bản chạy thật: Đối tác «Gửi đơn» ⇒ chờ, người giữ ô xét duyệt «Còn vé», hai thẻ Trang chủ. (3) Chủ dặn 18/12 «không đụng những gì không được đề cập»: bốn chỗ làm ngoài ADR và đặc tả đã gỡ trước khi nhập (`d914fa6b7`), người kiểm độc lập đối chiếu với đúng hai văn bản đó và không còn thấy phần làm thêm. Hai hệ quả để nguyên vì ADR không nói: màn hẹp cài đặt kiểm vé mở sẵn gần như mọi nhóm; đơn đường miễn do văn phòng xác nhận thẳng không có người phụ trách và vào thẻ ngay. (4) Vé đang «cần» theo mặc định muốn thành «đặt riêng» phải gạt tắt rồi gạt bật (gửi «cần» khi đang cần không ghi dòng). (5) Bản chép kịch bản Chrome 18/12 còn sáu bước đỏ có sẵn, không do ADR-0276 (chi tiết ở sổ điều phối); chưa có người chấm giao diện riêng. (6) Lệnh báo tổng 30 phút 10 giây vượt mục tiêu khoảng 10 phút (ADR-0179 Đ1.1), riêng chờ GitHub kiểm 29 phút 19 giây — cảnh báo, không chặn.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.107 ĐÃ LÊN PRODUCTION, kèm 3.106 (3.107: ADR-0273 lệnh «Duyệt trả sau» cho từng đơn trong hai mức trần do Toàn quyền đặt, và ADR-0272 Đ2 — ở đơn nhân viên lập, tiền bên đặt đang cầm không mở vé; 3.106: ADR-0274 ô «Khách thanh toán trước» cho văn phòng ở màn Tạo đơn; một migration 0239)
 
 Chủ tự chạy `day-len` (chọn `c`, chờ GitHub xanh) rồi `npm run trien-khai` chiều 17/12. Quyết định: ADR-0273 (Đ1, Đ2) và ADR-0272 (Đ2), chủ gõ 17/12 «Duyệt ADR-0273 (Đ1, Đ2). Duyệt ADR-0272 (Đ2).»; đặc tả `docs/superpowers/specs/2026-12-17-duyet-tra-sau-tung-don.md`; sổ điều phối `docs/superpowers/plans/2026-12-17-duyet-tra-sau-thi-cong-nhat-ky.md`. Khối dưới chép nguyên khối «DÁN VÀO» từ ô Terminal của chủ. Bản 3.106 (ADR-0274) do phiên khác nhập bản chính lúc 15:12 cùng ngày và chưa triển khai riêng; lần triển khai này đưa cả hai bản lên. Mục này không ghi thay phiên đó phần «còn treo» của 3.106.
 
