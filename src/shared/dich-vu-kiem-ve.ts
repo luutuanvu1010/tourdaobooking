@@ -66,8 +66,12 @@ export function locNhomKiemVe(ds: readonly NhomKiemVe[], tu: string): NhomKiemVe
 export const nhanNguonKiemVe = (d: Pick<DongDichVuKiemVe, "rieng" | "theoNhom">): string => (d.rieng ? "Đặt riêng cho vé này" : d.theoNhom ? "Theo nhóm" : "Mặc định: cần kiểm");
 export const demKiemVe = (n: NhomKiemVe): string => (n.soCan === 0 ? `Không có vé cần kiểm (${n.dichVu.length} vé)` : `${n.soCan}/${n.dichVu.length} vé cần kiểm`);
 
-/** Nhóm nào mở sẵn: màn chỉ còn một nhóm, đang tìm, hoặc nhóm có vé cần kiểm. (Nhóm người dùng tự mở thì trang nhớ riêng.) */
-export const moSanNhomKiemVe = (ds: readonly NhomKiemVe[], n: NhomKiemVe, dangTim: boolean): boolean => dangTim || ds.length === 1 || n.soCan > 0;
+/**
+ * Nhóm nào mở sẵn: màn chỉ còn một nhóm, đang tìm, hoặc nhóm có vé KHÔNG cần kiểm. (Nhóm người dùng tự mở thì trang nhớ riêng.)
+ * Vế thứ ba chỉ ra NGOẠI LỆ: trước ADR-0276 mặc định là «không cần» nên ngoại lệ là vé cần kiểm (`soCan > 0`); từ ADR-0276 mặc định là «cần» nên ngoại lệ là vé được miễn —
+ * giữ vế cũ thì gần như mọi nhóm mở sẵn. Phiên điều phối tự quyết 18/12/2026 (bề mặt, đổi lại được).
+ */
+export const moSanNhomKiemVe = (ds: readonly NhomKiemVe[], n: NhomKiemVe, dangTim: boolean): boolean => dangTim || ds.length === 1 || n.soCan < n.dichVu.length;
 
 /** Ba cờ của MỘT vé cho cả hai màn: đang cần kiểm không (`canXacNhan` của máy chủ), có dòng riêng không, hay đang theo dòng của nhóm (`coGhiRo` — cùng cách đọc dòng với máy chủ). */
 function docKiemVe(ma: string, nhom: string | null, coDichVu: ReadonlyMap<string, boolean>, coNhom: ReadonlyMap<string, boolean>): { can: boolean; rieng: boolean; theoNhom: boolean } {

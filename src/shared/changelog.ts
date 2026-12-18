@@ -23,7 +23,8 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-18",
     items: [
       { kind: "doi", text: "Đơn đối tác gửi nay chờ Bán hàng hoặc Quản trị bấm «Còn vé» rồi mới thành «Đã xác nhận»; người bấm là người phụ trách của đơn. Trong lúc chờ, vé chưa được giữ." },
-      { kind: "doi", text: "Bán hàng, Quản trị tự lập đơn vẫn bấm «Xác nhận» một lần như trước; nếu không mời ai thì người bấm tự thành người phụ trách của đơn." },
+      { kind: "doi", text: "Bán hàng, Quản trị tự lập đơn vẫn bấm «Xác nhận» một lần khi công tắc «Nhân viên tự kiểm vé đơn mình lập» đang bật; không mời ai thì thành người phụ trách." },
+      { kind: "doi", text: "Vé đã được gạt bật riêng «Cần kiểm vé» thì đơn vẫn phải «Gửi kiểm vé» như trước; khi công tắc trên đang tắt, đơn có vé «Mặc định: cần kiểm» cũng vậy." },
       { kind: "doi", text: "Thực tập lập đơn nay bấm «Gửi kiểm vé» để người khác duyệt, không còn tự xác nhận, trừ đơn chỉ gồm dịch vụ đã đặt không cần kiểm vé." },
       { kind: "doi", text: "Thẻ «Đơn chưa có người phụ trách» ở Trang chủ hiện đơn ngay khi đơn được gửi chờ duyệt hoặc được xác nhận, không còn chờ 15 phút." },
       { kind: "doi", text: "Muốn một dịch vụ hay cả nhóm vẫn tự xác nhận: gạt tắt «Cần kiểm vé» ở màn Dịch vụ & giá. Vé chưa ai gạt nay ghi «Mặc định: cần kiểm».", bai: { id: "viec/dich-vu-can-kiem-ve", ten: "Đánh dấu vé cần kiểm vé" } },

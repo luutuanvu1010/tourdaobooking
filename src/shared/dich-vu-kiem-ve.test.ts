@@ -75,17 +75,18 @@ test("tìm không phân biệt dấu; khớp tên nhóm thì giữ cả nhóm; �
   assert.equal(locNhomKiemVe(r, "  ").length, 3);
 });
 
-test("nhóm nào mở sẵn: chỉ còn một nhóm, đang tìm, hoặc nhóm có vé cần kiểm; nhiều nhóm không vé cần thì gập", () => {
-  // ADR-0276 Đ1: không dòng nào thì mọi vé cần ⇒ muốn «nhóm không vé cần» phải khai rõ đường miễn cho cả ba nhóm thử.
-  const mien = [{ pham: "GROUP" as const, ma: "VIN", canXacNhan: false }, { pham: "GROUP" as const, ma: "HTA", canXacNhan: false }, { pham: "SERVICE" as const, ma: "LE", canXacNhan: false }];
-  const r = xepNhomKiemVe(dv, nhom, mien);
-  assert.deepEqual(r.map((n) => moSanNhomKiemVe(r, n, false)), [false, false, false]);
+test("nhóm nào mở sẵn (ADR-0276): chỉ còn một nhóm, đang tìm, hoặc nhóm có vé KHÔNG cần kiểm (ngoại lệ so với mặc định «cần»); nhóm mọi vé đều cần thì gập", () => {
+  // Trước ADR-0276 ngoại lệ là «vé cần kiểm» nên nhóm có vé cần kiểm mở sẵn; nay mặc định là cần, ngoại lệ là vé được miễn — giữ luật cũ thì gần như mọi nhóm đều mở sẵn.
   const macDinh = xepNhomKiemVe(dv, nhom, []);
-  assert.deepEqual(macDinh.map((n) => moSanNhomKiemVe(macDinh, n, false)), [true, true, true], "theo mặc định mọi nhóm đều có vé cần kiểm nên đều mở sẵn");
-  assert.equal(moSanNhomKiemVe([r[0]!], r[0]!, false), true, "màn chỉ có một nhóm: mở sẵn");
-  assert.equal(moSanNhomKiemVe(r, r[1]!, true), true, "đang tìm: mở hết");
-  const c = xepNhomKiemVe(dv, nhom, [...mien, { pham: "SERVICE", ma: "SM1", canXacNhan: true }]);
-  assert.deepEqual(c.map((n) => moSanNhomKiemVe(c, n, false)), [false, true, false]);
+  assert.deepEqual(macDinh.map((n) => moSanNhomKiemVe(macDinh, n, false)), [false, false, false], "theo mặc định mọi vé đều cần kiểm: không nhóm nào có ngoại lệ, gập hết");
+  assert.equal(moSanNhomKiemVe([macDinh[0]!], macDinh[0]!, false), true, "màn chỉ có một nhóm: mở sẵn");
+  assert.equal(moSanNhomKiemVe(macDinh, macDinh[1]!, true), true, "đang tìm: mở hết");
+  const motVeMien = xepNhomKiemVe(dv, nhom, [{ pham: "SERVICE", ma: "SM1", canXacNhan: false }]);
+  assert.deepEqual(motVeMien.map((n) => moSanNhomKiemVe(motVeMien, n, false)), [false, true, false], "chỉ nhóm có vé được miễn mở sẵn");
+  const nhomMien = xepNhomKiemVe(dv, nhom, [{ pham: "GROUP", ma: "VIN", canXacNhan: false }, { pham: "SERVICE", ma: "LE", canXacNhan: false }]);
+  assert.deepEqual(nhomMien.map((n) => moSanNhomKiemVe(nhomMien, n, false)), [true, false, true], "cả nhóm được miễn, và vé chưa phân loại được miễn: mở sẵn");
+  const ghiRoCan = xepNhomKiemVe(dv, nhom, [{ pham: "GROUP", ma: "VIN", canXacNhan: true }, { pham: "SERVICE", ma: "VB350", canXacNhan: true }]);
+  assert.deepEqual(ghiRoCan.map((n) => moSanNhomKiemVe(ghiRoCan, n, false)), [false, false, false], "dòng «cần» ghi rõ không phải ngoại lệ: vẫn gập");
 });
 
 test("hỏi lại trước khi Ngừng bán: đúng chữ chủ chọn (B-5 (1), 9/11), có tên dịch vụ ở tiêu đề", () => {
