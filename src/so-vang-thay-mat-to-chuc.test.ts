@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { world, seedStaff } from "../tests/audit/harness.mjs";
+import { world, seedStaff, khaiKhongCanKiemVe } from "../tests/audit/harness.mjs";
 
 const SALES = "11111111-1111-4111-8111-111111111111";
 const KT = "44444444-4444-4444-8444-444444444444";
@@ -43,6 +43,7 @@ async function setup(): Promise<W> {
   seedStaff(w.sqlite, { id: CHI, phone: "0900000022", name: "Chi Biển Xanh", perms: ["PARTNER"], kieuCu: true });
   seedStaff(w.sqlite, { id: TV, phone: "0900000023", name: "Tú Thành Viên", perms: ["PARTNER"] });
   w.sqlite.exec("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('ZA1', 'Tour đảo', 'perPax', 500000, 1, '2026-01-01', '2026-01-01')");
+  khaiKhongCanKiemVe(w.sqlite, "ZA1"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
   toChuc(w, SUNRISE, "Khách sạn Sunrise");
   toChuc(w, BIEN_XANH, "Khách sạn Biển Xanh");
   toChuc(w, KHAC, "Đại lý Khác");

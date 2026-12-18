@@ -169,7 +169,7 @@ test("điều khoản người bán là nhà cung cấp ⇒ bản chụp mang a%
   assert.equal(w.q("SELECT status FROM orders WHERE id = ?", id2)[0].status, "draft");
 });
 
-test("thứ tự lô xác nhận cố định: điền ngày chặng → UPDATE orders → nhật ký confirmed → mỗi dòng một câu chụp → nhật ký order_terms_captured (results[1] vẫn là UPDATE)", async () => {
+test("thứ tự lô xác nhận cố định: điền ngày chặng → UPDATE orders → nhật ký confirmed → mỗi dòng một câu chụp → nhật ký order_terms_captured → câu mở ô người phụ trách ở CUỐI (results[1] vẫn là UPDATE)", async () => {
   const w = setup();
   const id = nhap(w, "pty-dla", [["HONTAM", 1_000_000], [null, 200_000]]);
   const goc = w.env.DB.batch;
@@ -177,12 +177,13 @@ test("thứ tự lô xác nhận cố định: điền ngày chặng → UPDATE 
   w.env.DB.batch = async (stmts: { sql: string; args: unknown[] }[]) => {
     if (stmts.some((s) => /UPDATE orders SET status = 'confirmed'/.test(s.sql))) {
       thuTu = stmts.map((s) => /UPDATE orders SET status = 'confirmed'/.test(s.sql) ? "UPDATE orders" : /INSERT INTO audit_log/.test(s.sql) ? `nhật ký ${String(s.args[3])}`
-        : /INSERT INTO ord_service_terms/.test(s.sql) ? "chụp" : "khác");
+        : /INSERT INTO ord_service_terms/.test(s.sql) ? "chụp" : /dsp_sales_owner/.test(s.sql) ? "mở ô người phụ trách" : "khác");
     }
     return goc(stmts);
   };
   assert.equal((await xacNhan(w, id)).status, 200);
-  assert.deepEqual(thuTu, ["khác", "UPDATE orders", "nhật ký confirmed", "chụp", "chụp", "nhật ký order_terms_captured"]);
+  // ADR-0276 Đ2: Bán hàng xác nhận thẳng đơn mình lập, không mời ai ⇒ thêm MỘT câu mở ô người phụ trách, nối CUỐI lô (sau mọi câu của đơn) nên chỉ số câu thắng / thua không đổi.
+  assert.deepEqual(thuTu, ["khác", "UPDATE orders", "nhật ký confirmed", "chụp", "chụp", "nhật ký order_terms_captured", "mở ô người phụ trách"]);
 });
 
 test("nhật ký order_terms_captured chỉ đếm dòng: không tỷ lệ, không tiền, không tên đối tác", async () => {

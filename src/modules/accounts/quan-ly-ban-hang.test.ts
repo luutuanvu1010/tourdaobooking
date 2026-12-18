@@ -38,14 +38,16 @@ test("Đ1, nghiệm thu 2: Quản lý đổi được cờ, Bán hàng không; Q
   const w = setup();
   const ma = veThu(w);
   const dat = (as: string, body: unknown) => w.call("POST", "/api/cai-dat/xac-nhan-don", { as, body });
-  assert.equal((await dat(BH, { pham: "SERVICE", ma, canXacNhan: true })).status, 403, "Bán hàng");
+  // ADR-0276 Đ1: dịch vụ chưa có dòng cờ đang là «cần» ⇒ lệnh GHI được đầu tiên là gạt TẮT («không cần»); gửi «cần» lúc này là đúng trạng thái hiệu lực, không ghi dòng.
+  assert.equal((await dat(BH, { pham: "SERVICE", ma, canXacNhan: false })).status, 403, "Bán hàng");
   assert.equal(w.q("SELECT count(*) AS n FROM ord_service_confirm_flag")[0].n, 0);
-  assert.equal((await dat(QL, { pham: "SERVICE", ma, canXacNhan: true })).status, 200, "Quản lý");
-  assert.equal((await dat(QT, { pham: "SERVICE", ma, canXacNhan: false })).status, 200, "Quản trị");
+  assert.equal((await dat(QL, { pham: "SERVICE", ma, canXacNhan: false })).status, 200, "Quản lý");
+  assert.equal(w.q("SELECT count(*) AS n FROM ord_service_confirm_flag")[0].n, 1, "Quản lý ghi được dòng «không cần»");
+  assert.equal((await dat(QT, { pham: "SERVICE", ma, canXacNhan: true })).status, 200, "Quản trị");
   assert.equal(w.q("SELECT count(*) AS n FROM ord_service_confirm_flag")[0].n, 2);
   assert.equal((await dat(QL, { tuXacNhanNoiBo: false })).status, 403, "công tắc");
   assert.equal((await dat(QT, { tuXacNhanNoiBo: false })).status, 403, "Quản trị không đổi công tắc");
-  assert.equal((await dat(QL, { tuXacNhanNoiBo: false, pham: "SERVICE", ma, canXacNhan: true })).status, 403, "thân lẫn");
+  assert.equal((await dat(QL, { tuXacNhanNoiBo: false, pham: "SERVICE", ma, canXacNhan: false })).status, 403, "thân lẫn");
   assert.equal(w.q("SELECT count(*) AS n FROM ord_service_confirm_flag")[0].n, 2, "thân lẫn không ghi nửa chừng");
   assert.equal((await dat(TQ, { tuXacNhanNoiBo: false })).status, 200, "Toàn quyền");
   assert.equal((await w.call("GET", "/api/cai-dat/xac-nhan-don", { as: QL })).status, 200);

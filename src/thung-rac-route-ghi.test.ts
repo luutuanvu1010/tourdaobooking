@@ -25,8 +25,8 @@ async function donDay(w: W): Promise<Don> {
   assert.equal(xn.status, 200, xn.text);
   const hdv = await w.call("PUT", `/api/orders/${o.id}/handler`, { as: ADM, body: { staffId: H } });
   assert.equal(hdv.status, 200, hdv.text);
-  const bh = await w.call("PUT", `/api/orders/${o.id}/ban-hang`, { as: ADM, body: { staffId: A } });
-  assert.equal(bh.status, 200, bh.text);
+  // ADR-0276 Đ2: A xác nhận thẳng đơn mình lập, không mời ai ⇒ lô xác nhận đã ghi A là Bán hàng phụ trách (trước ADR-0276 bài phải nhờ Quản trị «Đổi» sang A).
+  assert.equal(one(w, "SELECT party_id p FROM dsp_sales_owner WHERE order_id = ? AND valid_to_at IS NULL", o.id)?.p, pty(A));
   const luc = new Date().toISOString();
   w.sqlite.prepare("INSERT INTO dsp_sales_invite (id, order_id, invitee_party_id, invited_by, recorded_at, priority_until_at, created_at, created_by, updated_at, updated_by) VALUES (?,?,?,?,?,?,?,?,?,?)")
     .run(crypto.randomUUID(), o.id, pty(B), A, luc, new Date(Date.now() + 3600_000).toISOString(), luc, A, luc, A);

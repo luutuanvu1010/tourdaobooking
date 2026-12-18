@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { world, seedStaff } from "../../../tests/audit/harness.mjs";
+import { world, seedStaff, khaiKhongCanKiemVe } from "../../../tests/audit/harness.mjs";
 import { LOAI_DONG_NGOAI_GIU_HO, dongPhiCanGhi, phiDaNop, phiTrenSo, soKhaiChuaNop, tinhConLai } from "./rules.ts";
 
 type W = ReturnType<typeof world>;
@@ -41,6 +41,7 @@ async function setup(o: { batPhi?: boolean } = {}): Promise<W> {
   seedStaff(w.sqlite, { id: DT, phone: "0900000021", name: "Đối Tác Hưởng", perms: ["PARTNER"] });
   seedStaff(w.sqlite, { id: DT2, phone: "0900000022", name: "Đối Tác Khác", perms: ["PARTNER"] });
   w.sqlite.prepare("INSERT INTO catalog_item (code, name, unit, price_adult, price_child, in_sheet, first_seen_at, updated_at) VALUES ('TOUR_LAN', 'Tour lặn biển', 'perPax', 500000, 300000, 1, ?, ?)").run(AT, AT);
+  khaiKhongCanKiemVe(w.sqlite, "TOUR_LAN"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
   await ok(w.call("POST", "/api/location-zones", { as: ADM, body: { code: "CR", name: "Bãi Dài – Cam Ranh", sortOrder: 5 } }), 201, "vùng CR");
   w.sqlite.prepare("INSERT INTO loc_location (id, code, name, location_type_code, active, zone_code, created_at, updated_at) VALUES (?, 'KS_CR', 'Khách sạn Cam Ranh', 'HOTEL', 1, 'CR', ?, ?)").run(KS_CR, AT, AT);
   if (o.batPhi !== false) {

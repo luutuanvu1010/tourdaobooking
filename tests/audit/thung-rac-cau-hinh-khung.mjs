@@ -496,11 +496,15 @@ export async function gieoCauHinhSeXoa(w, cookie, nen) {
   // Trả sau theo dịch vụ, Trả lúc check-in (dấu MỞ — gỡ trước khi xoá), «Cần xác nhận đơn» (cờ — còn lại sau khi xoá).
   await goi(w, "POST", "/api/tra-sau/dich-vu", tq, { targetKind: "SERVICE", targetCode: DV.ma, gioTra: 24, gioAnHan: 0 }, [200, 201], "Trả sau theo dịch vụ");
   await goi(w, "POST", "/api/tra-luc-checkin/dich-vu", tq, { targetKind: "SERVICE", targetCode: DV.ma, allowed: true }, [200, 201], "Trả lúc check-in");
+  // ADR-0276 Đ1: dịch vụ chưa có dòng cờ đã là «cần» theo mặc định, nên gửi thẳng «cần» không ghi dòng nào. Khuôn này cần DÒNG CỜ mang mã dịch vụ (để route cài đặt thấy dấu)
+  // ⇒ hai lệnh thật: gạt tắt (ghi dòng «không cần») rồi gạt bật lại (dòng «cần» ghi rõ) — trạng thái cuối như trước: cờ «cần» của chính dịch vụ.
+  await goi(w, "POST", "/api/cai-dat/xac-nhan-don", tq, { pham: "SERVICE", ma: DV.ma, canXacNhan: false }, [200, 201], "Không cần xác nhận đơn (để có dòng cờ)");
   await goi(w, "POST", "/api/cai-dat/xac-nhan-don", tq, { pham: "SERVICE", ma: DV.ma, canXacNhan: true }, [200, 201], "Cần xác nhận đơn");
   // DV2 — dữ liệu ĐUA: dấu mở + cờ qua lệnh thật, ngừng bán qua lệnh thật; dòng Thùng rác chèn ở xoaCauHinh.
   w.sqlite.prepare("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES (?, ?, 'perPax', 300000, 1, '2026-01-01', '2026-01-01')").run(DV2.ma, DV2.ten);
   await goi(w, "POST", "/api/tra-sau/dich-vu", tq, { targetKind: "SERVICE", targetCode: DV2.ma, gioTra: 24, gioAnHan: 0 }, [200, 201], "Trả sau theo dịch vụ DV2");
   await goi(w, "POST", "/api/tra-luc-checkin/dich-vu", tq, { targetKind: "SERVICE", targetCode: DV2.ma, allowed: true }, [200, 201], "Trả lúc check-in DV2");
+  await goi(w, "POST", "/api/cai-dat/xac-nhan-don", tq, { pham: "SERVICE", ma: DV2.ma, canXacNhan: false }, [200, 201], "Không cần xác nhận đơn DV2 (để có dòng cờ)");
   await goi(w, "POST", "/api/cai-dat/xac-nhan-don", tq, { pham: "SERVICE", ma: DV2.ma, canXacNhan: true }, [200, 201], "Cần xác nhận đơn DV2");
   // Vòng sửa 1 — phiếu đăng ký xin LD (ruling 21): bản khai 1 đã gửi, CHỜ XÁC MINH (đúng bộ cột câu chèn thật — khuôn src/modules/dang-ky/duyet-route.test.ts), rồi lệnh thật
   // «Cần bổ sung» / «Từ chối» của người xác minh (Quản lý bán hàng). Phiếu cần bổ sung / từ chối không chặn Xoá vai trò (Task 3 quyết định 5).

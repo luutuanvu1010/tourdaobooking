@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { app, world, seedStaff } from "../../../tests/audit/harness.mjs";
+import { app, world, seedStaff, khaiKhongCanKiemVe } from "../../../tests/audit/harness.mjs";
 import { cauThieuPhiDon } from "./phi-don-don.ts";
 
 const SALES = "11111111-1111-4111-8111-111111111111";
@@ -41,6 +41,7 @@ async function setup(o: { batDau?: string | null; coDichVuCanKiem?: boolean } = 
   seedStaff(w.sqlite, { id: LAI, phone: "0900000009", name: "Lai Đối Tác", perms: ["PARTNER", "SALES"] });
   seedStaff(w.sqlite, { id: DT, phone: "0900000021", name: "Đối Tác Hưởng", perms: ["PARTNER"] });
   w.sqlite.prepare("INSERT INTO catalog_item (code, name, unit, price_adult, price_child, in_sheet, first_seen_at, updated_at) VALUES ('TOUR_LAN', 'Tour lặn biển', 'perPax', 500000, 300000, 1, ?, ?)").run(AT, AT);
+  khaiKhongCanKiemVe(w.sqlite, "TOUR_LAN"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
   if (o.coDichVuCanKiem) {
     const luc = new Date(Date.now() - 1000).toISOString();
     w.sqlite.prepare("INSERT INTO ord_service_confirm_flag (id, scope, code, required, valid_from_at, created_at, updated_at) VALUES (?, 'SERVICE', 'TOUR_LAN', 1, ?, ?, ?)").run(crypto.randomUUID(), luc, luc, luc);

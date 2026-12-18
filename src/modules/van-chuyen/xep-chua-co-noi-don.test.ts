@@ -5,6 +5,7 @@ import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { ADM, DRIVER, LOC, NGAY, PARTNER, SALES, SUP, batDongHo, chiTiet, setup, taoChuyen, uuid, xe } from "../../../tests/audit/dieu-phoi-khung.mjs";
+import { khaiKhongCanKiemVe } from "../../../tests/audit/harness.mjs";
 import { NOI_DON_CHUA_GHI } from "../../shared/chang-dua-don.ts";
 
 type W = any;
@@ -16,6 +17,7 @@ test("ADR-0258 Đ3: đơn đối tác không nơi đón ⇒ xác nhận ngay (nh
   const tat = batDongHo();
   try {
     const w = setup();
+    khaiKhongCanKiemVe(w.sqlite, "ZA1"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
     const bat = await w.call("POST", "/api/cai-dat/noi-don-doi-tac", { as: SUP, body: { bat: true } });
     assert.equal(bat.status, 200, bat.text);
     mock.timers.tick(5); // đồng hồ đóng băng: dòng công tắc vừa ghi có hiệu lực từ «bây giờ + 1 ms»
