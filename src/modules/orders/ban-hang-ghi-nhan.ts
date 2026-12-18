@@ -19,12 +19,12 @@ export async function docKhungGio(banHang: BanHangNoi): Promise<{ khung: KhungGi
 export type KetQuaGhiNhan = "khong_moi" | "khong_con_hop_le" | "tu_nhan" | "da_moi";
 
 /**
- * ADR-0276 Đ2 (sửa ADR-0142 QĐ3, mục «tự mời chính mình»): người BẤM xác nhận thẳng một đơn KHÔNG mời ai có thành người phụ trách (ô Bán hàng) trong cùng lô không — giữ ô
- * `order.confirm.review`, không giữ quyền Đối tác, không giữ quyền Thực tập, và có hồ sơ. Cùng tinh thần ADR-0142 Đ4 «ai xác nhận người đó phụ trách» (ở «Còn vé» điều kiện là có hồ sơ,
- * không giữ quyền Đối tác; ô xét duyệt route đó đã đòi). Không gồm công tắc tự xác nhận: công tắc quyết AI ĐƯỢC BẤM (`phaiGuiCho`), đã bấm được thì người bấm nhận đơn.
+ * ADR-0276 Đ2 (sửa ADR-0142 QĐ3, mục «tự mời chính mình»): người BẤM xác nhận thẳng một đơn KHÔNG mời ai có thành người phụ trách (ô Bán hàng) trong cùng lô không — vế QUYỀN:
+ * giữ ô `order.confirm.review`, không giữ quyền Đối tác, không giữ quyền Thực tập. Vế «có hồ sơ» do `soanGhiNhan` xét trên `nguoiLap.partyId` (người bấm chưa gắn hồ sơ thì không mở ô).
+ * Cùng tinh thần ADR-0142 Đ4 «ai xác nhận người đó phụ trách» (ở «Còn vé» điều kiện là có hồ sơ, không giữ quyền Đối tác; ô xét duyệt route đó đã đòi). Không gồm công tắc tự xác nhận:
+ * công tắc quyết AI ĐƯỢC BẤM (`phaiGuiCho`), đã bấm được thì người bấm nhận đơn.
  */
-export const tuNhanKhiXacNhanThang = (staff: PermissionHolder & { partyId: string | null }): boolean =>
-  can(staff, "order.confirm.review") && !holdsPartner(staff) && !holdsIntern(staff) && staff.partyId !== null;
+export const tuNhanKhiXacNhanThang = (staff: PermissionHolder): boolean => can(staff, "order.confirm.review") && !holdsPartner(staff) && !holdsIntern(staff);
 
 /**
  * Các câu «ghi nhận» của MỘT điểm ghi nhận (Gửi xác nhận, nhánh A / B của Gửi đơn, `/status` xác nhận). `canKiem` = điểm này MỞ yêu cầu xác nhận (đơn cần kiểm vé) — khi đó người lập tự mời mình

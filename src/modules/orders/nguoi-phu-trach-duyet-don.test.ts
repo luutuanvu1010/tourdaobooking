@@ -212,3 +212,14 @@ test("tài khoản lai (Bán hàng + Đối tác) không được tự quyết: 
   const r = await xacNhanThang(w, o.id, LAI);
   assert.deepEqual([r.status, r.json.error?.code], [409, "partner_submit_required"], r.text);
 });
+
+test("Đ2: người bấm CHƯA gắn hồ sơ (dữ liệu cũ) vẫn xác nhận thẳng được nhưng không mở ô người phụ trách — đơn vào thẻ «chưa có người phụ trách»", async () => {
+  const w = macDinh();
+  const o = await lap(w, A, [svc("ZB1", inDays(3))]);
+  w.sqlite.prepare("UPDATE staff SET party_id = NULL WHERE id = ?").run(A); // tài khoản chưa gắn hồ sơ: chỉ còn trong khoảng giữa hai lần triển khai N1
+  const r = await xacNhanThang(w, o.id, A);
+  assert.equal(r.status, 200, r.text);
+  assert.equal(trangThai(w, o.id), "confirmed");
+  assert.deepEqual(chuO(w, o.id), [], "không có hồ sơ thì không đứng tên ô người phụ trách được");
+  assert.ok((await theChuaCo(w, B)).includes(o.id));
+});
