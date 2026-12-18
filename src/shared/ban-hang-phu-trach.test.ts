@@ -82,7 +82,8 @@ test("không đủ quyền; đã có người; đơn huỷ; quá ngày đi; đơ
 });
 
 const NHAN_LUC = vn("2026-11-05T09:00");
-const THE = { ghiNhanLuc: NHAN_LUC, nowMs: Date.parse(vn("2026-11-05T09:20")), khung: KHUNG, coBanHang: false, donHuy: false, quaNgayDi: false, daGiao: false, hoanThanh: false };
+// ADR-0276 Đ3: thẻ nhận đơn NGAY lúc ghi nhận — luật không còn đọc đồng hồ (không có `nowMs`), năm vế kia và mốc phát hành giữ nguyên.
+const THE = { ghiNhanLuc: NHAN_LUC, khung: KHUNG, coBanHang: false, donHuy: false, quaNgayDi: false, daGiao: false, hoanThanh: false };
 test("thẻ cảnh báo: đủ mọi điều kiện ⇒ vào thẻ", () => assert.equal(vaoTheCanhBao(THE), true));
 test("thẻ cảnh báo: mỗi điều kiện loại một ca", () => {
   assert.equal(vaoTheCanhBao({ ...THE, coBanHang: true }), false);
@@ -92,13 +93,17 @@ test("thẻ cảnh báo: mỗi điều kiện loại một ca", () => {
   assert.equal(vaoTheCanhBao({ ...THE, hoanThanh: true }), false);
   assert.equal(vaoTheCanhBao({ ...THE, ghiNhanLuc: null }), false);
   assert.equal(vaoTheCanhBao({ ...THE, ghiNhanLuc: vn("2026-10-31T09:00") }), false, "ghi nhận trước mốc phát hành");
-  assert.equal(vaoTheCanhBao({ ...THE, nowMs: Date.parse(vn("2026-11-05T09:14")) }), false, "chưa đủ 15 phút");
-  assert.equal(vaoTheCanhBao({ ...THE, nowMs: Date.parse(vn("2026-11-05T09:15")) }), true, "đủ 15 phút đúng");
+  assert.equal(vaoTheCanhBao({ ...THE, ghiNhanLuc: KHUNG.mocPhatHanh }), true, "ghi nhận đúng mốc phát hành vẫn vào thẻ");
 });
-test("thẻ cảnh báo: 15 phút là phút hành chính (ghi nhận 16:55, 07:09 hôm sau chưa đủ, 07:10 đủ)", () => {
-  const t = { ...THE, ghiNhanLuc: vn("2026-11-05T16:55") };
-  assert.equal(vaoTheCanhBao({ ...t, nowMs: Date.parse(vn("2026-11-06T07:09")) }), false);
-  assert.equal(vaoTheCanhBao({ ...t, nowMs: Date.parse(vn("2026-11-06T07:10")) }), true);
+test("thẻ cảnh báo (ADR-0276 Đ3): vào thẻ ngay lúc ghi nhận, không chờ 15 phút giờ hành chính — kể cả đơn ghi nhận ngoài giờ (18:50) hay sát cuối giờ (16:55)", () => {
+  // Trước ADR-0276 ba ca này đều «chưa vào thẻ» tới 07:15 / 07:10 hôm sau; nay luật không nhận đồng hồ nên không có cách nào để chờ.
+  for (const luc of ["2026-11-05T09:00", "2026-11-05T16:55", "2026-11-05T18:50", "2026-11-06T06:59"]) {
+    assert.equal(vaoTheCanhBao({ ...THE, ghiNhanLuc: vn(luc) }), true, luc);
+  }
+  // Truyền thừa `nowMs` đúng lúc ghi nhận (nơi gọi cũ) cũng không đổi kết quả.
+  assert.equal(vaoTheCanhBao({ ...THE, ghiNhanLuc: vn("2026-11-05T18:50"), nowMs: Date.parse(vn("2026-11-05T18:50")) } as never), true);
+  // Khung không còn cần số phút ưu tiên để xét thẻ: chỉ đọc mốc phát hành.
+  assert.equal(vaoTheCanhBao({ ...THE, khung: { mocPhatHanh: KHUNG.mocPhatHanh } }), true);
 });
 
 const nguoi = (...permissions: string[]) => ({ id: "x", permissions: permissions as never });

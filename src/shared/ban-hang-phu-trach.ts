@@ -118,16 +118,14 @@ export function duocNhanBanHang(i: {
 
 /**
  * Đơn có vào thẻ cảnh báo «chưa có Bán hàng phụ trách» không: đã ghi nhận (gửi xác nhận / xác nhận) SAU mốc phát hành, chưa có Bán hàng phụ trách, đơn
- * chưa huỷ, chưa qua ngày đi, chưa giao, chưa hoàn thành, và đã trôi đủ `phutUuTien` phút giờ hành chính kể từ lúc ghi nhận.
+ * chưa huỷ, chưa qua ngày đi, chưa giao, chưa hoàn thành. ADR-0276 Đ3 (bỏ điều kiện thứ sáu của ADR-0142 Đ6): KHÔNG còn chờ `phutUuTien` phút giờ hành chính —
+ * đơn vào thẻ ngay lúc ghi nhận, kể cả khi đang có người được mời. Luật không nhận đồng hồ nữa; 15 phút ưu tiên chỉ còn quyết AI ĐƯỢC BẤM (`trangThaiLoiMoi`).
  */
 export function vaoTheCanhBao(i: {
-  ghiNhanLuc: string | null; nowMs: number; khung: KhungGioHanhChinh; coBanHang: boolean; donHuy: boolean; quaNgayDi: boolean; daGiao: boolean; hoanThanh: boolean;
+  ghiNhanLuc: string | null; khung: Pick<KhungGioHanhChinh, "mocPhatHanh">; coBanHang: boolean; donHuy: boolean; quaNgayDi: boolean; daGiao: boolean; hoanThanh: boolean;
 }): boolean {
   if (i.ghiNhanLuc === null || i.coBanHang || i.donHuy || i.quaNgayDi || i.daGiao || i.hoanThanh) return false;
-  const ghiNhan = docMoc(i.ghiNhanLuc, "vaoTheCanhBao");
-  if (ghiNhan < docMoc(i.khung.mocPhatHanh, "vaoTheCanhBao")) return false;
-  const han = Date.parse(congPhutGioHanhChinh(i.ghiNhanLuc, i.khung.phutUuTien, i.khung));
-  return i.nowMs >= han;
+  return docMoc(i.ghiNhanLuc, "vaoTheCanhBao") >= docMoc(i.khung.mocPhatHanh, "vaoTheCanhBao");
 }
 
 /**

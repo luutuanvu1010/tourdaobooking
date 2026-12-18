@@ -204,6 +204,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
   // THẺ CẢNH BÁO «Đơn chưa có Bán hàng phụ trách» (ADR-0142 Đ6; `GET`, cổng `order.view` theo đơn CỦA MÌNH nên Đối tác / Thực tập qua được cho đơn họ lập). Nguồn: đơn đã xác nhận (lúc ghi nhận = `confirmed_at`)
   // hoặc đơn nháp có yêu cầu xác nhận mở (lúc ghi nhận = `submitted_at`), từ mốc phát hành; lọc bằng luật thuần `vaoTheCanhBao` + `cachThayTheCanhBao`. Kế toán: đơn chờ xác nhận chỉ là SỐ (`soDonChoXacNhanAn`),
   // không mã đơn. Không tên khách / SĐT. Phải đứng TRƯỚC `GET /api/orders/:id` (index.ts spread mảng này ở đầu).
+  // ADR-0276 Đ3: đơn vào thẻ NGAY lúc ghi nhận (bỏ điều kiện «đã qua 15 phút giờ hành chính» của ADR-0142 Đ6), kể cả khi đang có người được mời; phần «ai thấy» không đổi.
   route("GET", "/api/orders/chua-co-ban-hang", "orders", async ({ env, staff, banHang }) => {
     if (!can(staff, "order.view", { ownerId: staff.id })) return error(403, "forbidden", "Tài khoản này không xem được thẻ này.");
     const gio = await docKhungGio(banHang);
@@ -217,7 +218,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     for (const u of ungVien) {
       const cach = cachThayTheCanhBao(staff, { laNguoiLap: u.staff_id === staff.id, choXacNhan: u.cho_xac_nhan === 1 });
       if (cach === "khong") continue;
-      if (!vaoTheCanhBao({ ghiNhanLuc: u.ghi_nhan_luc, nowMs, khung: gio.khung, coBanHang: co.has(u.id), donHuy: false, quaNgayDi: false, daGiao: false, hoanThanh: false })) continue;
+      if (!vaoTheCanhBao({ ghiNhanLuc: u.ghi_nhan_luc, khung: gio.khung, coBanHang: co.has(u.id), donHuy: false, quaNgayDi: false, daGiao: false, hoanThanh: false })) continue; // ADR-0276 Đ3: không còn chờ 15 phút giờ hành chính
       const o = await findOrder(env.DB, u.id);
       if (!o) continue;
       const ngay = o.services.map((s) => s.departDate);
