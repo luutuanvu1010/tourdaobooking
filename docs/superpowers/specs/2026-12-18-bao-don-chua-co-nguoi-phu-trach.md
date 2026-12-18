@@ -1,6 +1,6 @@
 # Đặc tả ngắn — Đơn phải được người phụ trách duyệt mới thành «Đã xác nhận»; Trang chủ hiện đơn ngay
 
-- **Ngày:** 2026-12-18 (bản hai). **Trạng thái:** đề xuất, chờ chủ duyệt. **Quyết định kèm:** `docs/adr/ADR-0276-bao-ngay-don-chua-co-nguoi-phu-trach.md`. Bản một (sáng 18/12, «báo mạnh, không chặn») còn trong lịch sử Git.
+- **Ngày:** 2026-12-18 (bản hai). **Trạng thái:** chủ duyệt 18/12 («Duyệt ADR-0276 (Đ1, Đ2, Đ3).»); đóng băng từ đây. **Quyết định kèm:** `docs/adr/ADR-0276-bao-ngay-don-chua-co-nguoi-phu-trach.md`. Bản một (sáng 18/12, «báo mạnh, không chặn») còn trong lịch sử Git.
 - **Lời chủ thứ nhất (18/12), nguyên văn:** «Một đơn (với đối tác phải thanh toán ngay) được lập bởi vai đối tác đang được tự động xét duyệt, điều này dường như là một sự lỏng lẻo vì không ai biết đơn đó tồn tại để còn hỗ trợ, thu tiền. Giải pháp cần được đưa ra để đơn lập ra sẽ có 1 chốt chặn mặc định thông báo cho bán hàng, quản lý bán hàng, quản trị biết được».
 - **Lời chủ thứ hai (18/12), nguyên văn:** «luôn luôn có 1 chút chặn mặc định là người phụ trách phải duyệt đơn thì đơn đó mới coi là được xác nhận, đó là chốt chặn mặc định. Ngoài ra với mỗi đơn hàng đang ở trạng thái đã gửi, tức là chờ xác nhận đã xác nhận hoặc đã hoàn thành trong ngày thì buộc phải hiển thị ngay lập tức trên trang chủ hoặc trang đơn hàng, loại bỏ điều kiện thời gian là 15 phút».
 
