@@ -1,49 +1,46 @@
-# Đặc tả ngắn — Đơn đã xác nhận mà chưa có người phụ trách phải được báo ngay và nằm trên Trang chủ
+# Đặc tả ngắn — Đơn phải được người phụ trách duyệt mới thành «Đã xác nhận»; Trang chủ hiện đơn ngay
 
-- **Ngày:** 2026-12-18. **Trạng thái:** đề xuất, chờ chủ duyệt. **Quyết định kèm:** `docs/adr/ADR-0276-bao-ngay-don-chua-co-nguoi-phu-trach.md`.
-- **Lời chủ (18/12), nguyên văn:** «Một đơn (với đối tác phải thanh toán ngay) được lập bởi vai đối tác đang được tự động xét duyệt, điều này dường như là một sự lỏng lẻo vì không ai biết đơn đó tồn tại để còn hỗ trợ, thu tiền. Giải pháp cần được đưa ra để đơn lập ra sẽ có 1 chốt chặn mặc định thông báo cho bán hàng, quản lý bán hàng, quản trị biết được».
+- **Ngày:** 2026-12-18 (bản hai). **Trạng thái:** đề xuất, chờ chủ duyệt. **Quyết định kèm:** `docs/adr/ADR-0276-bao-ngay-don-chua-co-nguoi-phu-trach.md`. Bản một (sáng 18/12, «báo mạnh, không chặn») còn trong lịch sử Git.
+- **Lời chủ thứ nhất (18/12), nguyên văn:** «Một đơn (với đối tác phải thanh toán ngay) được lập bởi vai đối tác đang được tự động xét duyệt, điều này dường như là một sự lỏng lẻo vì không ai biết đơn đó tồn tại để còn hỗ trợ, thu tiền. Giải pháp cần được đưa ra để đơn lập ra sẽ có 1 chốt chặn mặc định thông báo cho bán hàng, quản lý bán hàng, quản trị biết được».
+- **Lời chủ thứ hai (18/12), nguyên văn:** «luôn luôn có 1 chút chặn mặc định là người phụ trách phải duyệt đơn thì đơn đó mới coi là được xác nhận, đó là chốt chặn mặc định. Ngoài ra với mỗi đơn hàng đang ở trạng thái đã gửi, tức là chờ xác nhận đã xác nhận hoặc đã hoàn thành trong ngày thì buộc phải hiển thị ngay lập tức trên trang chủ hoặc trang đơn hàng, loại bỏ điều kiện thời gian là 15 phút».
 
 ## 1. Việc gì, cho ai, vì sao
 
-Nền tảng đã có ô «Người phụ trách» của Bán hàng trên mỗi đơn và thẻ «Đơn chưa có người phụ trách» ở Trang chủ (ADR-0142). Nhưng với đơn đối tác tự gửi mà không mời ai, hôm nay có ba chỗ yếu (đã đối chiếu mã và bản chạy thật 18/12, chỉ đọc):
+Nền tảng đã có sẵn đường «đơn chờ người duyệt»: Đối tác gửi đơn, đơn chờ; một Bán hàng hoặc Quản trị bấm «Còn vé» thì đơn thành «Đã xác nhận» và người bấm thành người phụ trách của đơn. Nhưng đường này hôm nay chỉ chạy cho dịch vụ được đánh dấu «cần kiểm vé». Dịch vụ chưa đánh dấu thì mặc định «không cần», nên đơn đối tác tự xác nhận và không ai phụ trách.
 
-1. **Câu tin nói sai việc.** Bán hàng, Quản lý bán hàng, Quản trị nhận tin «Có đơn mới TD-…, chưa có Hướng dẫn viên». Câu này nói về Hướng dẫn viên, không nói đơn cần một Bán hàng nhận lo, nên dễ bị bỏ qua (đơn chỉ có vé thì không cần Hướng dẫn viên).
-2. **Thẻ Trang chủ hiện trễ.** Đơn chỉ vào thẻ sau 15 phút giờ hành chính (07:00–17:00). Ba đơn đối tác gửi lúc 18:41–18:50 ngày 17/12 tới 06:11 sáng 18/12 vẫn chưa vào thẻ; thẻ chỉ có một đơn gửi lúc 16:24.
-3. **«Chờ Bán hàng nhận» chỉ là tin nổi.** Ai không mở Nền tảng đúng lúc đó thì không thấy, không lưu lại ở đâu.
-
-Việc này sửa ba chỗ đó để mỗi đơn đã xác nhận mà chưa có người phụ trách đều tới tay nhóm Bán hàng ngay, và nằm yên trên Trang chủ tới khi có người bấm «Nhận phụ trách». Đơn vẫn tự xác nhận và giữ vé như hôm nay; cửa tiền vẫn là cửa mở vé (ADR-0272, ADR-0273).
+Việc này đổi mặc định: dịch vụ chưa đánh dấu gì cũng **phải có người duyệt**. Đồng thời bỏ điều kiện chờ 15 phút của thẻ Trang chủ «Đơn chưa có người phụ trách».
 
 ## 2. Xong khi (ví dụ nhìn thấy được)
 
-- **Ví dụ 1 (ngoài giờ).** Đối tác ATA6 gửi đơn vé Hòn Tằm 740.000 đ lúc 18:50, không mời ai. Trong vài giây: Bán hàng, Quản lý bán hàng, Quản trị thấy chuông có số đỏ và tin ở ngăn «Của tôi»: «Đơn TD-… đang Chờ Bán hàng nhận»; máy nào đã bật thông báo thì hiện câu đó trên màn hình khoá. Mở Trang chủ, thẻ «Đơn chưa có người phụ trách» đã tăng 1 ngay, không chờ tới 07:15 hôm sau.
-- **Ví dụ 2 (nhận).** Bán hàng A mở đơn, bấm «Nhận phụ trách». Đơn rời thẻ Trang chủ của mọi người; tin «Chờ Bán hàng nhận» của người khác trở về dạng tin thường như hôm nay. A thấy «Còn lại 740.000 ₫» và các nút tiền A được dùng (kể cả «Duyệt trả sau» nếu chính sách đang bật).
-- **Ví dụ 3 (có mời).** Đối tác mời Bán hàng X lúc lập. Như hôm nay: chỉ X nhận lời mời, 15 phút ưu tiên giữ nguyên, đơn chưa vào thẻ trong thời gian đó. X từ chối hoặc hết ưu tiên thì đơn vào thẻ ngay, và tin «Chờ Bán hàng nhận» hiện ở lần mở hộp thông báo kế tiếp (lúc này không có cú báo lên điện thoại mới).
-- **Ai không đổi.** Kế toán vẫn thấy «Đơn TD-… vừa được xác nhận» ở ngăn «Tất cả». Tài khoản chỉ có quyền Hướng dẫn viên vẫn thấy «chưa có Hướng dẫn viên». Đối tác không nhận tin này.
-- **Không trùng.** Mỗi người, mỗi đơn chỉ một tin cho lần xác nhận: tin mới thay tin «chưa có Hướng dẫn viên», không cộng thêm.
+- **Ví dụ 1 (đối tác gửi).** Đối tác ATA6 gửi đơn vé Hòn Tằm 740.000 đ lúc 18:50. Đối tác thấy «Đơn của bạn đã được gửi và chờ xác nhận». Bán hàng, Quản lý bán hàng, Quản trị thấy ngay tin «Đơn TD-… đang chờ xác nhận» ở ngăn «Của tôi», và trên Trang chủ hai thẻ «Đơn chờ xác nhận», «Đơn chưa có người phụ trách» cùng tăng 1. Vé chưa được giữ.
+- **Ví dụ 2 (duyệt).** Bán hàng A mở đơn, bấm «Còn vé». Đơn thành «Đã xác nhận», A là người phụ trách, vé được giữ, đơn rời hai thẻ. A thấy «Còn lại 740.000 ₫» để lo việc thu tiền hoặc «Duyệt trả sau».
+- **Ví dụ 3 (văn phòng tự lập).** Bán hàng B lập đơn cho khách, không mời ai, bấm «Xác nhận» một lần như hôm nay. Đơn xác nhận ngay và B là người phụ trách. Không ai khác bị báo.
+- **Ví dụ 4 (miễn có chủ ý).** Quản trị hệ thống gạt nhóm «Vé tham quan» sang «không cần» ở màn cài đặt kiểm vé. Từ đó đơn đối tác chỉ gồm dịch vụ nhóm này lại tự xác nhận như hôm nay, và vào thẻ «Đơn chưa có người phụ trách» ngay.
 
 ## 3. Không làm lần này
 
-- Không chặn xác nhận, không đổi lúc giữ vé (phương án (b) ở mục 5).
-- Không đưa chữ «chưa thanh toán» vào câu tin, không thêm danh sách «đơn Thanh toán ngay chưa thu đủ». Người nhận phụ trách mở đơn là thấy số còn lại. Ghi `docs/BACKLOG.md` nếu chủ muốn làm tiếp.
-- Không nhắc lại sau N phút, không báo cấp trên khi quá lâu chưa ai nhận.
-- Không bật thông báo thay nhân viên: báo lên màn hình khoá chỉ tới máy mà chính người đó đã bật (Tài khoản › Thông báo).
-- Không báo đẩy lúc người được mời từ chối (hôm nay cũng không); thẻ Trang chủ lo phần này.
+- Không đổi chữ trên màn hình: vẫn «Gửi kiểm vé», «Còn vé», «Hết vé», «Đơn chờ xác nhận».
+- Không thêm tin «Chờ Bán hàng nhận» vào hộp thông báo (điều Đ1 của bản một): đường chính nay đã có tin «đang chờ xác nhận».
+- Không đưa đơn đang chờ vào danh sách ở trang Đơn hàng: đơn chờ có trang riêng «Đơn chờ xác nhận», mở từ thẻ Trang chủ. Đơn đã xác nhận, đã hoàn thành vốn đã hiện ngay ở trang Đơn hàng.
+- Không nhắc lại sau N phút, không tự huỷ đơn chờ lâu.
+- Không đổi 15 phút ưu tiên của người được mời: trong thời gian đó chỉ người được mời (và Quản trị) bấm duyệt được. Chỉ bỏ việc giấu đơn khỏi thẻ.
 
 ## 4. Loại việc
 
 - [ ] Việc nhỏ.
-- [x] Việc sửa hai quyết định đã duyệt (ADR-0142 Đ6, Đ7; ADR-0045) về hiển thị và người nhận tin. Không migration, không đổi bảng quyền, không chạm tiền. Vẫn có người kiểm độc lập vì đổi «ai thấy tin gì».
-- Cần ADR: có, vì mã lệch quyết định đã duyệt là lỗi; ADR-0276 sửa đúng hai điều đó.
+- [x] Việc lớn: đổi luồng xác nhận đơn. Không migration, không đổi bảng quyền, không đổi cách tính tiền. Có người kiểm độc lập sau thi công.
+- Cần ADR: có — ADR-0276 sửa ADR-0136 Đ1, Đ3 và ADR-0142 QĐ3, Đ6.
 
-## 5. Câu hỏi cho chủ
+## 5. Điều chủ cần biết trước khi duyệt
 
-1. **Báo mạnh hay chặn thật?**
-   - **(a) Báo mạnh, không chặn — khuyến nghị.** Đơn vẫn tự xác nhận, giữ vé ngay; văn phòng được báo ngay và đơn nằm trên Trang chủ tới khi có người nhận. Lý do: tiền đã có cửa riêng (chưa đủ tiền hoặc chưa duyệt trả sau thì không xem được vé); đối tác gửi buổi tối không phải chờ tới sáng; thông báo theo Hiến chương 5.10 được phép thất lạc nên chốt thật phải là danh sách theo trạng thái (thẻ Trang chủ), không phải riêng cái tin.
-   - **(b) Chặn thật.** Đơn đối tác Thanh toán ngay luôn chờ văn phòng bấm «Còn vé» rồi mới xác nhận và giữ vé. Được: không đơn nào qua mà thiếu người xem. Mất: đơn gửi sau 17 giờ chờ tới sáng mới giữ vé; mọi đơn đều cần một lần bấm của văn phòng; «Duyệt trả sau» cũng phải chờ bước này.
+- Đối tác không còn được xác nhận tức thì. Đơn gửi lúc không ai trực thì chờ tới khi có người bấm (bấm được mọi giờ, kể cả buổi tối), và trong lúc chờ vé chưa được giữ.
+- Mọi đơn đối tác cần một lần bấm của Bán hàng hoặc Quản trị.
+- Thực tập cũng không tự xác nhận được nữa, phải gửi chờ.
+- Đơn đang chờ thì đối tác không sửa được, muốn sửa phải bấm «Rút lại».
 
 ## 6. Điều AI tự quyết (chủ bác được)
 
-- **Chữ của tin:** «Đơn TD-… đang Chờ Bán hàng nhận» — đúng câu của tin nổi hôm nay và đúng chữ «Chờ Bán hàng nhận» trên trang đơn. Bản đầu của đặc tả này đề nghị «…, chưa có người phụ trách»; người kiểm độc lập (18/12) chỉ ra chữ đó đang dùng cho ô Hướng dẫn viên ở bộ lọc danh sách đơn, nên đổi để không thêm một tên hai nghĩa.
-- **Đã qua một vòng kiểm độc lập chỉ đọc (18/12):** tám dữ kiện về hiện trạng đúng với mã; ba chỗ chưa rõ đã sửa trong ADR-0276 (điều kiện lời mời của tin khớp với thẻ; chữ của tin; tin không kèm tên người làm).
-- **Áp cho mọi đơn đã xác nhận chưa có người phụ trách**, không riêng đơn đối tác Thanh toán ngay: một luật, cùng điều kiện với thẻ Trang chủ, không thêm nhánh riêng.
-- **Người nhận** = đúng nhóm bấm được «Nhận phụ trách» (Bán hàng, Quản lý bán hàng vì luôn kèm quyền Bán hàng, Quản trị, Quản trị hệ thống). Kế toán không nhận vì lời chủ không nêu.
+- **Giữ đường miễn theo dịch vụ hoặc nhóm.** Lý do: màn cài đặt đã có sẵn, mỗi lần gạt có nhật ký, và đây là chỗ để chủ đổi luật bằng dữ liệu mà không sửa mã. Chủ muốn «luôn luôn, không miễn» thì nói, tôi bỏ đường miễn.
+- **Văn phòng tự lập đơn vẫn bấm một lần** và thành người phụ trách. Lý do: bắt đi hai bước thì mỗi đơn văn phòng bắn một tin chờ cho cả nhóm rồi tự duyệt vài giây sau.
+- **Đơn đã mời đích danh một Bán hàng:** chỉ người đó nhận tin trong 15 phút ưu tiên, như hôm nay; người khác thấy đơn ở hai thẻ Trang chủ.
+- **Chưa kiểm:** trên bản chạy thật hiện có dòng «không cần» nào đang hiệu lực hay không. Tiêu chí nghiệm thu buộc liệt kê cho chủ trước khi phát hành.

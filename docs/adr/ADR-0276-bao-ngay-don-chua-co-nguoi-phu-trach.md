@@ -1,69 +1,76 @@
-# ADR-0276 — Đơn đã xác nhận mà chưa có người phụ trách: báo ngay cho nhóm nhận phụ trách và vào thẻ Trang chủ ngay
+# ADR-0276 — Mặc định đơn phải được người phụ trách duyệt mới thành «Đã xác nhận»; thẻ Trang chủ hiện đơn ngay, bỏ điều kiện 15 phút
 
-- **Trạng thái:** **proposed** 2026-12-18 — chờ chủ dự án duyệt. Chưa thi công. Đã qua một vòng kiểm độc lập chỉ đọc (18/12): tám dữ kiện ở phần Bối cảnh đúng với mã; ba chỗ chưa rõ đã sửa ngay trong bản này (điều kiện lời mời của Đ1, dữ kiện «người được mời không còn hợp lệ», chữ của tin).
-- **Loại:** hiển thị và người nhận tin. Không migration, không đổi bảng quyền, không chạm tiền, không thêm công tắc. Có người kiểm độc lập sau thi công vì đổi «ai thấy tin gì». **Cửa:** hai chiều — gỡ mã là về đúng hành vi của ADR-0142 và ADR-0045.
-- **Nguồn:** đặc tả ngắn `docs/superpowers/specs/2026-12-18-bao-don-chua-co-nguoi-phu-trach.md` (lời chủ 18/12 chép nguyên văn ở đó). Khi hai văn bản lệch nhau, ADR này thắng.
+- **Trạng thái:** **proposed** 2026-12-18 (bản hai) — chờ chủ dự án duyệt. Chưa thi công. Bản một (sáng 18/12: «báo mạnh, không chặn») đã được chủ trả lời bằng hướng khác, nên viết lại trọn tệp; bản một còn trong lịch sử Git (lần lưu `c98f1ceeb`). Tên tệp giữ theo bản một để đường dẫn không đổi.
+- **Loại:** việc lớn — đổi luồng xác nhận đơn (hợp đồng giữa các phần). Không migration, không đổi bảng quyền, không đổi cách tính tiền. Mọi việc xảy ra lúc xác nhận (giữ vé, chụp mức giá, ghi phí lên sổ) dời về lúc người phụ trách duyệt. **Cửa:** hai chiều — gỡ mã, hoặc ghi «không cần» cho nhóm dịch vụ ở màn cài đặt kiểm vé, là về hành vi cũ.
+- **Nguồn:** đặc tả ngắn `docs/superpowers/specs/2026-12-18-bao-don-chua-co-nguoi-phu-trach.md` (hai lời chủ 18/12 chép nguyên văn ở đó). Khi hai văn bản lệch nhau, ADR này thắng.
 - **Sửa:**
-  - **ADR-0142 Đ6**, điều kiện thứ sáu («đã qua 15 phút giờ hành chính»): chỉ còn áp cho đơn có lời mời còn trong thời gian ưu tiên.
-  - **ADR-0142 Đ7**, dòng «đơn vào Chờ Bán hàng nhận → Bảng tin, không báo đẩy»: thêm một tin trong hộp thông báo, có báo đẩy lúc xác nhận, theo Đ1 dưới đây.
-  - **ADR-0045**: với người thuộc nhóm nhận phụ trách, dòng xác nhận của đơn đang Chờ Bán hàng nhận đọc thành tin «Chờ Bán hàng nhận» thay cho tin «chưa có Hướng dẫn viên».
-- **Giữ:** mọi phần còn lại của ADR-0142 (ô riêng, lời mời, 15 phút ưu tiên, ai nhận được, ai thấy thẻ); ADR-0136 (xác nhận là bước kiểm vé; nhánh A, nhánh B của Gửi đơn); ADR-0153 (giữ vé ngay sau xác nhận); ADR-0272 Đ2, ADR-0273 (cửa tiền nằm ở mở vé và «Duyệt trả sau»); ADR-0034 đ4 (ngăn «Của tôi»); ADR-0062 Đ3 (mỗi người tối đa một tin cho một việc); ADR-0131 đ3 (tên người làm); ADR-0036 (báo đẩy chỉ tới máy người dùng tự bật).
-- **Kernel 18:** dòng 16 (Thông báo) và dòng 9 (Luồng, giữ, duyệt). Tờ khai không đổi.
-- **Xây trên lỗ đang hở:** không. `docs/quyen-hoan.json` (18/12) không có mục nào ở vùng thông báo hay ô người phụ trách.
+  - **ADR-0136 Đ1**, bước ba của cách đọc cờ: dịch vụ không có dòng riêng, nhóm cũng không có dòng thì từ nay là **cần** (trước: không cần). Dịch vụ nhập tay cũng là cần.
+  - **ADR-0136 Đ3**, câu «đơn cần xác nhận mà bấm Xác nhận ⇒ 409»: không áp cho người được tự quyết ở Đ2 dưới đây khi lý do duy nhất là mặc định mới.
+  - **ADR-0142 QĐ3**, mục «tự mời chính mình»: người được tự quyết xác nhận thẳng đơn mình lập mà không mời ai thì cũng thành người phụ trách, như đã tự mời mình.
+  - **ADR-0142 Đ6**, điều kiện thứ sáu («đã qua 15 phút giờ hành chính»): bỏ.
+- **Giữ:** phần còn lại của ADR-0136 (Gửi / Rút lại / Còn vé – Hết vé, khoá khi chờ, ai quyết định ở Đ5, hạn 15 phút của yêu cầu chỉ là cờ «quá hạn», nhánh B của Gửi đơn cho dịch vụ ghi rõ «không cần»); phần còn lại của ADR-0142 (ô riêng, lời mời, 15 phút ưu tiên về **quyền bấm** của người được mời, Đ4 «ai xác nhận người đó phụ trách», Đ7 thông báo); ADR-0169 Đ5 (ai đổi được cờ); ADR-0153 (giữ vé ngay sau xác nhận); ADR-0272 Đ2, ADR-0273 (cửa tiền nằm ở mở vé và «Duyệt trả sau»); ADR-0258 Đ2.
+- **Kernel 18:** dòng 9 (Luồng, giữ, duyệt). Tờ khai không đổi.
+- **Xây trên lỗ đang hở:** không. `docs/quyen-hoan.json` (18/12) không có mục nào ở vùng xác nhận đơn hay ô người phụ trách.
 
 ## Bối cảnh
 
-Chủ dự án 18/12 nêu: đơn do đối tác phải thanh toán ngay tự lập đang tự xác nhận, «không ai biết đơn đó tồn tại để còn hỗ trợ, thu tiền», và yêu cầu một chốt mặc định báo cho Bán hàng, Quản lý bán hàng, Quản trị.
+Chủ dự án 18/12, lời thứ nhất: đơn do đối tác tự lập đang tự xác nhận, «không ai biết đơn đó tồn tại để còn hỗ trợ, thu tiền». Lời thứ hai, sau khi đọc bản một: «luôn luôn có 1 chút chặn mặc định là người phụ trách phải duyệt đơn thì đơn đó mới coi là được xác nhận», và đơn đã gửi «buộc phải hiển thị ngay lập tức trên trang chủ hoặc trang đơn hàng, loại bỏ điều kiện thời gian là 15 phút».
 
-Đối chiếu mã và bản chạy thật (18/12, chỉ đọc) cho thấy chốt này đã có khung từ ADR-0142 nhưng yếu ở ba chỗ:
+Đối chiếu mã (18/12, chỉ đọc):
 
-1. Nhóm Bán hàng có nhận tin ở ngăn «Của tôi», nhưng câu là «Có đơn mới TD-…, chưa có Hướng dẫn viên» (luật ADR-0045, viết trước khi có ô Bán hàng). Câu không nói đơn cần một Bán hàng nhận lo.
-2. Thẻ Trang chủ «Đơn chưa có người phụ trách» chỉ nhận đơn sau 15 phút giờ hành chính (07:00–17:00), kể cả khi không mời ai. Ba đơn đối tác gửi 18:41–18:50 ngày 17/12 tới 06:11 ngày 18/12 vẫn chưa vào thẻ.
-3. Sự kiện «Chờ Bán hàng nhận» chỉ là tin nổi trên Bảng tin: không lưu, không báo đẩy.
-
-Năm đơn thử trên bản chạy thật đều chưa có người phụ trách và không có lời mời nào.
+1. Khung «đơn chờ người duyệt» đã có từ ADR-0136 và ADR-0142: Đối tác bấm «Gửi đơn», đơn chờ; người giữ ô xét duyệt (Bán hàng, Quản trị, Quản trị hệ thống; Quản lý bán hàng vì luôn kèm quyền Bán hàng) bấm «Còn vé» thì đơn thành «Đã xác nhận» và **người bấm thành người phụ trách** trong cùng lô.
+2. Nhưng khung đó chỉ chạy cho dịch vụ được ghi rõ là «cần». Dịch vụ không có dòng nào thì mặc định «không cần», nên đơn đối tác đi đường tự xác nhận, không ai phụ trách.
+3. Lúc đơn được gửi chờ, nhóm xét duyệt đã nhận tin «Đơn … đang chờ xác nhận» ở ngăn «Của tôi» và thẻ Trang chủ «Đơn chờ xác nhận» tăng ngay. Riêng thẻ «Đơn chưa có người phụ trách» phải chờ 15 phút giờ hành chính (07:00–17:00).
+4. Trang Đơn hàng của Bán hàng, Quản trị hiện mọi đơn đã xác nhận, đã hoàn thành ngay; đơn đang chờ nằm ở trang «Đơn chờ xác nhận», không nằm trong danh sách đơn (đơn chờ vẫn là nháp riêng của người lập, ADR-0135).
+5. Trên bản chạy thật, năm đơn thử 17/12 đều tự xác nhận và chưa có người phụ trách.
 
 ## Đối chiếu
 
-- **Oracle:** đơn đặt xong không bị chặn ghi nhận; việc cần người xử lý đi thành danh sách việc và thông báo tới đúng vai, còn việc giao hàng bị «giữ» bằng một cửa có lý do. Ở đây cửa giữ về tiền đã có (chưa đủ tiền hoặc chưa duyệt trả sau thì không mở vé); cái thiếu là danh sách việc và tin tới đúng vai.
-- **MWG:** mỗi đơn có một người chịu trách nhiệm, thấy ngay việc của mình; không thêm tầng duyệt làm chậm kênh đối tác tự phục vụ khi rủi ro đã có cửa khác chặn.
-- **Hiến chương:** 5.10 (thông báo được phép thất lạc, không bao giờ là nguồn sự thật) nên chốt thật phải là thẻ theo trạng thái, tin chỉ là lời gọi; 5.8 (bước của luồng gắn với vai trên đối tượng) nên người nhận là đúng nhóm giữ ô nhận phụ trách; 5.27 (mỗi tên một nghĩa) nên câu tin dùng lại đúng chữ «Chờ Bán hàng nhận» đang có trên trang đơn và tin nổi.
-- **Chọn:** giữ đơn tự xác nhận; làm cho tin đúng việc, đúng người và thẻ hiện ngay. Không chặn xác nhận. Hợp quy mô khoảng 30 nhân viên: không thêm bảng, không thêm thủ tục.
+- **Oracle:** đơn chỉ sang «đã đặt» sau khi qua luật giữ; luật giữ là dữ liệu có hiệu lực, gắn theo loại hàng, và người có trách nhiệm gỡ giữ bằng một lệnh có dấu vết. Ở đây luật giữ là cờ theo dịch vụ hoặc nhóm; đổi giá trị mặc định của cờ là đủ, không thêm cơ chế.
+- **MWG:** mỗi đơn có một người chịu trách nhiệm ngay từ đầu; làm từng bước nhỏ, dùng lại cái đã có.
+- **Hiến chương:** 5.8 (bước của luồng gắn với vai trên đối tượng) nên người duyệt chính là người phụ trách của đơn; 5.10 (thông báo được phép thất lạc) nên chốt thật là trạng thái «chờ» và thẻ Trang chủ, không phải cái tin; điều hay đổi là dữ liệu nên đường miễn là dòng cờ có nhật ký, không phải sửa mã.
+- **Chọn:** đổi mặc định sang «cần»; giữ đường miễn bằng dòng «không cần» ghi rõ; người văn phòng được tự quyết không thêm bước. Hợp quy mô khoảng 30 nhân viên: không thêm bảng, không thêm công tắc, không thêm ô quyền.
 
 ## Quyết định
 
-1. **Đ1 — Tin «Chờ Bán hàng nhận» trong hộp thông báo.**
-   - **Khi nào:** đơn đã xác nhận, chưa huỷ, lúc đọc chưa có người phụ trách ở ô Bán hàng và không có lời mời còn trong thời gian ưu tiên. Đây là cùng một điều kiện với thẻ ở Đ2. Có người nhận phụ trách, đơn huỷ, hoặc đang trong thời gian ưu tiên của người được mời thì dòng xác nhận đọc như hôm nay.
-   - **Ai nhận:** tài khoản giữ ô nhận phụ trách (`dispatch.sales.claim`: Bán hàng, Quản trị, Quản trị hệ thống; Quản lý bán hàng nhận vì luôn kèm quyền Bán hàng), không giữ quyền Đối tác, trừ người vừa làm. Kế toán, tài khoản chỉ có quyền Hướng dẫn viên, Đối tác: như hôm nay.
-   - **Ở đâu:** ngăn «Của tôi» của hộp thông báo (có số đỏ), mở thẳng trang đơn.
-   - **Báo đẩy:** có, lúc đơn được xác nhận mà không ai đang được ưu tiên (đơn không mời ai), theo luật chung của tin «Của tôi». Lúc hết ưu tiên hoặc người được mời từ chối thì không có cú báo đẩy mới: hộp thông báo tự hiện tin ở lần đọc kế tiếp, thẻ ở Đ2 giữ đơn.
-   - **Câu:** «Đơn <mã đơn> đang Chờ Bán hàng nhận» — đúng câu của tin nổi hôm nay. Không tên người làm cho bất kỳ ai, không số tiền, không tên khách.
-   - **Không trùng:** mỗi người, mỗi đơn một tin cho dòng xác nhận (ADR-0062 Đ3). Với nhóm trên, tin này thay tin «chưa có Hướng dẫn viên» chừng nào đơn còn Chờ Bán hàng nhận.
-   - **Dữ kiện:** hộp thông báo chỉ xét hạn ưu tiên của lời mời (dữ kiện đã có sẵn). Trường hợp người được mời mất quyền sau khi lời mời đã mở thì chỉ thẻ ở Đ2 xét được ngay; hộp thông báo theo kịp khi hết hạn ưu tiên.
-2. **Đ2 — Thẻ «Đơn chưa có người phụ trách» nhận đơn ngay khi không có ai đang được ưu tiên.**
-   - Đơn có lời mời còn trong thời gian ưu tiên và người được mời còn hợp lệ: chưa vào thẻ, như hôm nay.
-   - Mọi trường hợp còn lại (không mời ai, người được mời không còn hợp lệ, đã từ chối, đã hết ưu tiên): vào thẻ ngay lúc ghi nhận, mọi giờ trong ngày.
+1. **Đ1 — Mặc định đơn phải được duyệt.**
+   - Dịch vụ không có dòng cờ riêng và nhóm của nó cũng không có dòng thì là **cần**. Dịch vụ nhập tay là cần.
+   - Hệ quả, chạy bằng khung đã có: Đối tác bấm «Gửi đơn» thì đơn chờ; Thực tập phải bấm «Gửi kiểm vé»; người giữ ô xét duyệt bấm «Còn vé» thì đơn thành «Đã xác nhận» và người bấm thành người phụ trách (ô Bán hàng). «Hết vé», Huỷ, Rút lại như hôm nay.
+   - Đơn đang chờ chưa giữ vé, chưa ghi gì lên sổ; các việc đó chạy lúc duyệt.
+   - **Đường miễn:** dịch vụ hoặc nhóm có dòng «không cần» ghi rõ thì đơn chỉ gồm các dịch vụ đó vẫn tự xác nhận như hôm nay. Dòng ghi trước ngày phát hành vẫn có hiệu lực; trước khi phát hành phải liệt kê cho chủ xem.
+2. **Đ2 — Người được tự quyết vẫn bấm một lần, và thành người phụ trách.**
+   - Người được tự quyết = người lập là nội bộ (không giữ quyền Đối tác, không giữ quyền Thực tập), giữ ô xét duyệt, khi công tắc «tự xác nhận cho nhân viên nội bộ» đang Bật (ADR-0136 Đ5, không đổi).
+   - Với đơn mình lập mà lý do duy nhất phải duyệt là mặc định ở Đ1, người đó bấm «Xác nhận» là xong, không phải «Gửi kiểm vé» rồi «Còn vé». Đơn có dịch vụ ghi rõ «cần», hoặc có lượt đón dưới mốc chưa đặt gấp, đi đường cũ.
+   - Cùng lô: đơn không mời ai thì người bấm thành người phụ trách. Đơn đã mời một đồng nghiệp thì như hôm nay: lời mời mở, đồng nghiệp có 15 phút ưu tiên.
+3. **Đ3 — Thẻ «Đơn chưa có người phụ trách» nhận đơn ngay.**
+   - Bỏ điều kiện 15 phút giờ hành chính: đơn vào thẻ ngay lúc ghi nhận (lúc gửi chờ duyệt, hoặc lúc xác nhận), kể cả khi đang có người được mời.
    - Năm điều kiện kia của ADR-0142 Đ6 và phần «ai thấy» giữ nguyên.
+   - 15 phút ưu tiên vẫn quyết định **ai được bấm** trong lúc có lời mời; chỉ không còn giấu đơn khỏi thẻ.
 
 ## Phương án bị bác
 
-- **Chặn xác nhận cho tới khi văn phòng bấm** (đơn đối tác Thanh toán ngay luôn đi nhánh A): đơn gửi sau 17 giờ chờ tới sáng mới giữ vé; mọi đơn thêm một lần bấm; «Duyệt trả sau» phải chờ theo. Rủi ro tiền đã có cửa mở vé chặn. Để ngỏ cho chủ chọn ở đặc tả mục 5.
-- **Câu «chưa có người phụ trách»:** chữ này đang dùng cho ô Hướng dẫn viên ở bộ lọc danh sách đơn và khối Hướng dẫn viên của trang đơn; thêm một nghĩa nữa là trái Hiến chương 5.27.
-- **Thêm tin thứ hai bên cạnh tin «chưa có Hướng dẫn viên»:** hai tin cho một lần xác nhận, trái ADR-0062 Đ3.
-- **Đưa chữ «chưa thanh toán» vào câu tin ngay lần này:** hộp thông báo phải đọc thêm dữ liệu tiền qua module khác; người nhận phụ trách mở đơn là thấy số còn lại. Để sau.
-- **Bảng việc riêng cho «đơn mới của đối tác»:** thẻ Trang chủ đã là danh sách theo trạng thái; thêm bảng là thêm một nơi phải giữ cho khớp.
+- **Chỉ báo mạnh, không chặn** (bản một): chủ đã chọn chặn.
+- **Luôn chặn, bỏ hẳn đường miễn:** mất chỗ để chủ đổi luật bằng dữ liệu; đường miễn đã có sẵn, có nhật ký, không tốn mã.
+- **Công tắc mới «đơn đối tác phải duyệt»:** thêm bảng và màn cài đặt cho việc mà cờ theo dịch vụ, theo nhóm đã làm được.
+- **Bắt cả người được tự quyết đi hai bước:** mỗi đơn văn phòng lập sẽ bắn một tin «chờ xác nhận» cho cả nhóm rồi tự duyệt vài giây sau; thêm việc mà không thêm người kiểm.
+- **Tin «Chờ Bán hàng nhận» trong hộp thông báo** (Đ1 của bản một): đường chính nay đã có tin «đang chờ xác nhận»; đơn đã xác nhận mà trống người phụ trách chỉ còn ở ca miễn và ca đồng nghiệp từ chối, thẻ ở Đ3 đã giữ.
+- **Báo mọi người ngay cả khi đơn đã mời đích danh một Bán hàng:** giữ ADR-0142 Đ7 (chỉ người được mời nhận tin trong thời gian ưu tiên); người khác thấy đơn qua hai thẻ Trang chủ.
 
 ## Tiêu chí nghiệm thu
 
-- Đối tác gửi đơn không cần kiểm vé, không mời ai, lúc 18:50 ⇒ Bán hàng, Quản lý bán hàng, Quản trị, Quản trị hệ thống thấy đúng một tin «Đơn <mã> đang Chờ Bán hàng nhận» ở «Của tôi», số đỏ tăng 1; Kế toán thấy tin xác nhận thường ở «Tất cả»; tài khoản chỉ Hướng dẫn viên thấy «chưa có Hướng dẫn viên»; Đối tác khác không thấy gì.
-- Cùng đơn đó ⇒ `GET /api/orders/chua-co-ban-hang` trả đơn ngay sau khi gửi, không chờ 07:15 hôm sau.
-- Một Bán hàng bấm «Nhận phụ trách» ⇒ đơn rời thẻ; ở tài khoản Bán hàng khác dòng xác nhận đọc lại như hôm nay («chưa có Hướng dẫn viên» nếu đơn chưa có Hướng dẫn viên, không thì tin xác nhận thường).
-- Đơn có lời mời còn trong 15 phút ưu tiên ⇒ không vào thẻ, không có tin «Chờ Bán hàng nhận»; chỉ người được mời có tin lời mời. Hết ưu tiên hoặc người được mời từ chối ⇒ vào thẻ ngay và tin hiện ở lần đọc kế tiếp.
-- Bài kiểm đỏ trước, xanh sau cho luật thuần của tin và của thẻ; một kịch bản e2e cho ca đầu.
+- Đối tác gửi đơn dịch vụ không có dòng cờ lúc 18:50 ⇒ câu trả lời «Đơn của bạn đã được gửi và chờ xác nhận»; đơn chưa «Đã xác nhận», chưa giữ vé. Bán hàng, Quản lý bán hàng, Quản trị, Quản trị hệ thống có tin «Đơn <mã> đang chờ xác nhận» ở «Của tôi»; hai thẻ «Đơn chờ xác nhận» và «Đơn chưa có người phụ trách» tăng 1 ngay, không chờ 07:15 hôm sau.
+- Bán hàng A bấm «Còn vé» ⇒ đơn «Đã xác nhận», A là người phụ trách, vé được giữ; đơn rời hai thẻ.
+- Dịch vụ có dòng «không cần» ⇒ Đối tác gửi là tự xác nhận như hôm nay, và đơn vào thẻ «Đơn chưa có người phụ trách» ngay.
+- Bán hàng B lập đơn không mời ai, bấm «Xác nhận» ⇒ một lần bấm, B là người phụ trách, không ai khác nhận tin «chờ xác nhận». Công tắc tự xác nhận Tắt ⇒ B phải gửi chờ người khác duyệt.
+- Thực tập lập đơn, bấm «Xác nhận» ⇒ bị từ chối với câu hướng dẫn «Gửi kiểm vé».
+- Đơn có mời X ⇒ vào thẻ ngay; trong 15 phút ưu tiên chỉ X (và Quản trị, Quản trị hệ thống) duyệt được.
+- Trước khi phát hành: danh sách dòng «không cần» còn hiệu lực trên bản chạy thật đã trình chủ.
+- Bài kiểm đỏ trước, xanh sau cho luật thuần đọc cờ và luật thẻ; kịch bản e2e cho ba ca đầu.
 
 ## Hệ quả
 
-- Sửa `src/shared/thong-bao.ts` (loại tin mới cho dòng xác nhận), `src/shared/ban-hang-phu-trach.ts` (`vaoTheCanhBao` nhận thêm dữ kiện lời mời), route thẻ ở `orders`, bảng chữ và biểu tượng tin ở `web/`. Cập nhật `docs/SYSTEM-DESIGN.md`, `docs/BANG-THAM-CHIEU.md` cùng lần lưu (bảng từ hôm nay chưa có mục «Chờ Bán hàng nhận» và tên thẻ «Đơn chưa có người phụ trách»).
-- Báo đẩy vẫn chỉ tới máy người dùng tự bật thông báo; ADR này không đổi điều đó.
-- **Nợ từ ngữ có sẵn, không sửa ở đây:** «chưa có người phụ trách» đang mang hai nghĩa trên màn hình (ô Bán hàng ở thẻ Trang chủ, ô Hướng dẫn viên ở bộ lọc danh sách đơn). Trình chủ chọn tên khi làm bảng từ.
-- Chưa làm, ghi `docs/BACKLOG.md` khi chủ muốn: chữ «chưa thanh toán» trong tin, danh sách «đơn Thanh toán ngay chưa thu đủ», nhắc lại khi quá lâu chưa ai nhận.
+- **Chủ cần biết trước khi duyệt:** Đối tác không còn được xác nhận tức thì. Đơn gửi lúc không ai trực thì chờ tới khi có người bấm (bấm được mọi giờ; không tự huỷ), và trong lúc chờ vé chưa được giữ. Mọi đơn đối tác cần một lần bấm của Bán hàng hoặc Quản trị. «Duyệt trả sau» đứng sau bước này.
+- Các luật riêng của đường chờ nay áp cho mọi đơn đối tác: đang chờ thì người lập không sửa được (phải Rút lại), và đơn đã có khoản thu thì không gửi chờ được. Kế hoạch thi công phải rà từng cổng của hai đường trước khi viết mã.
+- Sửa luật thuần đọc cờ (`src/shared/xac-nhan-don.ts`), đường xác nhận thẳng và điểm ghi nhận người phụ trách ở `orders`, luật thẻ (`src/shared/ban-hang-phu-trach.ts`), màn cài đặt kiểm vé (hiện đúng giá trị mặc định mới). Khoảng hai mươi kịch bản e2e đang dựa vào mặc định cũ phải khai rõ dòng «không cần» hoặc đổi kỳ vọng. Cập nhật `docs/SYSTEM-DESIGN.md` cùng lần lưu.
+- Chữ trên màn hình không đổi lần này: vẫn «Gửi kiểm vé», «Còn vé», «Hết vé», «Đơn chờ xác nhận». Nếu chủ muốn đổi sang chữ «duyệt đơn» thì chọn tên qua bảng từ, bằng việc riêng.
+- **Nợ từ ngữ có sẵn, không sửa ở đây:** «chưa có người phụ trách» đang mang hai nghĩa trên màn hình (ô Bán hàng ở thẻ Trang chủ, ô Hướng dẫn viên ở bộ lọc danh sách đơn).
