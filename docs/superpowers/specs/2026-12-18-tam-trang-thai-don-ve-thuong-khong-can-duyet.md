@@ -1,6 +1,6 @@
 # Đặc tả ngắn — Vé thông thường không cần người phụ trách duyệt; huy hiệu của đơn hiện tám trạng thái
 
-> Trạng thái: **đề xuất 18/12/2026, bản ba** (sau một vòng kiểm sự thật và một vòng thẩm định theo luật), chờ chủ duyệt cùng ADR-0277. Quyết định: `docs/adr/ADR-0277-ve-thuong-khong-can-duyet-va-tam-trang-thai-don.md`. Khi hai văn bản lệch nhau, ADR thắng.
+> Trạng thái: **chủ duyệt 19/12/2026** cùng ADR-0277, nguyên văn: «Điều 1 - a giữ tên đang có, điều 2 -chấp nhận , theo khuyến nghị .» — tức phương án (a) ở câu 1 mục 5 và chấp nhận ở câu 2 mục 5. Tên thứ nhất, thứ hai, thứ sáu trong các ví dụ là «Chưa xác nhận», «Chờ xác nhận», «Hoàn thành». **Đóng băng từ đây.** Bản ba, sau một vòng kiểm sự thật và một vòng thẩm định theo luật. Quyết định: `docs/adr/ADR-0277-ve-thuong-khong-can-duyet-va-tam-trang-thai-don.md`. Khi hai văn bản lệch nhau, ADR thắng.
 
 ## 1. Việc gì, cho ai, vì sao
 
