@@ -275,6 +275,20 @@ export function seedStaff(sqlite, { id, phone, name, perms, vai, kieuCu }) {
 }
 
 /**
+ * ADR-0276 Đ1 — MỘT chỗ khai «không cần kiểm vé» GHI RÕ cho dịch vụ mẫu của khung thử. Từ ADR-0276 dịch vụ không có dòng cờ nào là «cần» (đơn phải được người phụ trách duyệt), nên bài
+ * cũ muốn giữ nghĩa «đơn thường, xác nhận ngay» phải đi ĐƯỜNG MIỄN: dòng cờ `required = 0` của chính dịch vụ, đúng thứ Quản trị hệ thống gạt ở màn cài đặt kiểm vé (chỉ khác là chèn thẳng).
+ * Gọi ở chỗ gieo danh mục của khung / bài; bài kiểm đường mặc định (đơn chờ duyệt) thì KHÔNG gọi. Mốc cố định trong quá khứ nên dòng bài tự đặt sau đó (`datCo`, route cài đặt) thắng.
+ * Lưu ý: dòng riêng của dịch vụ thắng dòng nhóm — bài đặt cờ theo NHÓM cho dịch vụ này thì đừng khai ở đây. Chạy lại không sinh dòng thứ hai. Không có trong mã chạy thật hay migration.
+ */
+export const MOC_MIEN_KIEM_VE = "2026-01-01T00:00:00.000Z";
+export function khaiKhongCanKiemVe(sqlite, ...ma) {
+  const them = sqlite.prepare(
+    "INSERT INTO ord_service_confirm_flag (id, scope, code, required, valid_from_at, created_at, updated_at) SELECT ?1, 'SERVICE', ?2, 0, ?3, ?3, ?3 WHERE NOT EXISTS (SELECT 1 FROM ord_service_confirm_flag WHERE scope = 'SERVICE' AND code = ?2 AND valid_from_at = ?3)",
+  );
+  for (const m of ma) them.run(`mien-kiem-ve-${m}`, m, MOC_MIEN_KIEM_VE);
+}
+
+/**
  * ADR-0161 Đ3 (kế hoạch 2026-11-03 Task 1): nới GIỚI HẠN NHẬP mức hoa hồng của `w` (trần 100%, bước 1 đ) bằng cách chèn thêm MỘT dòng chỉ-thêm — đúng đường Toàn quyền đổi giới hạn, chỉ khác là chèn thẳng.
  * CHỈ cho bài cố ý dùng «số lạ» (vd 48,17%, 480.017 đ/khách) làm dấu để dò rò rỉ hay thử làm tròn, chứ không kiểm giới hạn: bài đó giữ nguyên số đầu vào và đáp án, chỉ gọi hàm này ở phần gieo.
  * Mốc dòng mới = mốc lớn nhất hiện có + 1 ms (dòng gieo của migration lấy giờ thật lúc dựng `world()`; bài mock đồng hồ về quá khứ vẫn thấy dòng này là dòng mới nhất).
