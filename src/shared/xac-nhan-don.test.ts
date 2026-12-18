@@ -1,4 +1,4 @@
-// Luật thuần bước xác nhận đơn (ADR-0136 Đ1, Đ5, Đ9): «cần xác nhận» ba bước, hạn 15 phút tính trong giờ hành chính 07:00–17:00 giờ Việt Nam (ADR-0142 Đ5), ai quyết định được.
+// Luật thuần bước xác nhận đơn (ADR-0136 Đ1, Đ5, Đ9; mặc định «cần» từ ADR-0276 Đ1): «cần xác nhận» ba bước, hạn 15 phút tính trong giờ hành chính 07:00–17:00 giờ Việt Nam (ADR-0142 Đ5), ai quyết định được.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canXacNhan, duocQuyetDinh, hanXacNhan } from "./xac-nhan-don.ts";
@@ -37,12 +37,21 @@ const KHONG_UU_TIEN = { uuTienCuaNguoiKhac: false, laQuanTriHoacToanQuyen: false
 const khong = new Map<string, boolean>();
 const dv = (ma: string | null, nhom: string | null = null) => ({ ma, nhom });
 
-test("canXacNhan: nhóm «cần» → cần; dịch vụ không có dòng nào → không cần", () => {
+// ADR-0276 Đ1 (sửa ADR-0136 Đ1 bước ba): dịch vụ không có dòng riêng, nhóm cũng không có dòng ⇒ «cần»; dịch vụ nhập tay ⇒ «cần». Dòng «không cần» ghi rõ (dịch vụ hoặc nhóm) là đường miễn.
+// `chiMacDinh` = đơn «cần» CHỈ vì mặc định đó (không dịch vụ nào «cần» do dòng ghi rõ, không lượt đón dưới mốc chưa đặt gấp) — Đ2 dựa vào nó.
+test("canXacNhan (ADR-0276 Đ1): dịch vụ không có dòng nào → cần, chỉ vì mặc định; nhóm «cần» ghi rõ → cần, không phải mặc định; đơn không dịch vụ → không cần", () => {
   const nhomCan = new Map([["TOUR", true]]);
-  assert.deepEqual(canXacNhan({ dichVu: [dv("A", "TOUR")], coDichVu: khong, coNhom: nhomCan, coChangDuoiMocChuaDatGap: false }), { can: true, vi: ["DICH_VU"] });
-  assert.deepEqual(canXacNhan({ dichVu: [dv("A", "KHAC")], coDichVu: khong, coNhom: nhomCan, coChangDuoiMocChuaDatGap: false }), { can: false, vi: [] });
-  assert.deepEqual(canXacNhan({ dichVu: [dv("A", null)], coDichVu: khong, coNhom: nhomCan, coChangDuoiMocChuaDatGap: false }), { can: false, vi: [] });
-  assert.deepEqual(canXacNhan({ dichVu: [], coDichVu: khong, coNhom: nhomCan, coChangDuoiMocChuaDatGap: false }), { can: false, vi: [] });
+  assert.deepEqual(canXacNhan({ dichVu: [dv("A", "TOUR")], coDichVu: khong, coNhom: nhomCan, coChangDuoiMocChuaDatGap: false }), { can: true, vi: ["DICH_VU"], chiMacDinh: false });
+  assert.deepEqual(canXacNhan({ dichVu: [dv("A", "KHAC")], coDichVu: khong, coNhom: nhomCan, coChangDuoiMocChuaDatGap: false }), { can: true, vi: ["DICH_VU"], chiMacDinh: true }, "nhóm không có dòng");
+  assert.deepEqual(canXacNhan({ dichVu: [dv("A", null)], coDichVu: khong, coNhom: nhomCan, coChangDuoiMocChuaDatGap: false }), { can: true, vi: ["DICH_VU"], chiMacDinh: true }, "chưa có nhóm");
+  assert.deepEqual(canXacNhan({ dichVu: [], coDichVu: khong, coNhom: nhomCan, coChangDuoiMocChuaDatGap: false }), { can: false, vi: [], chiMacDinh: false });
+});
+
+test("canXacNhan (ADR-0276 Đ1): đường miễn — dòng «không cần» ghi rõ của dịch vụ, hoặc của nhóm, thì không cần", () => {
+  const mien = { can: false, vi: [], chiMacDinh: false };
+  assert.deepEqual(canXacNhan({ dichVu: [dv("A", null)], coDichVu: new Map([["A", false]]), coNhom: khong, coChangDuoiMocChuaDatGap: false }), mien, "dòng riêng không cần");
+  assert.deepEqual(canXacNhan({ dichVu: [dv("A", "TOUR")], coDichVu: khong, coNhom: new Map([["TOUR", false]]), coChangDuoiMocChuaDatGap: false }), mien, "dòng nhóm không cần");
+  assert.deepEqual(canXacNhan({ dichVu: [dv("A", "TOUR"), dv("B", null)], coDichVu: new Map([["B", false]]), coNhom: new Map([["TOUR", false]]), coChangDuoiMocChuaDatGap: false }), mien, "mọi dịch vụ đều được miễn");
 });
 
 test("canXacNhan: dòng dịch vụ thắng dòng nhóm, cả hai chiều", () => {
@@ -51,23 +60,29 @@ test("canXacNhan: dòng dịch vụ thắng dòng nhóm, cả hai chiều", () =
   assert.equal(canXacNhan({ dichVu: [dv("A", "TOUR")], coDichVu: dvKhongCan, coNhom: nhomCan, coChangDuoiMocChuaDatGap: false }).can, false);
   const nhomKhong = new Map([["TOUR", false]]);
   const dvCan = new Map([["A", true]]);
-  assert.equal(canXacNhan({ dichVu: [dv("A", "TOUR")], coDichVu: dvCan, coNhom: nhomKhong, coChangDuoiMocChuaDatGap: false }).can, true);
+  assert.deepEqual(canXacNhan({ dichVu: [dv("A", "TOUR")], coDichVu: dvCan, coNhom: nhomKhong, coChangDuoiMocChuaDatGap: false }), { can: true, vi: ["DICH_VU"], chiMacDinh: false });
 });
 
-test("canXacNhan: đơn trộn dịch vụ thường + dịch vụ «cần» → cả đơn cần", () => {
-  const r = canXacNhan({ dichVu: [dv("THUONG", "KHAC"), dv("VE", "TOUR")], coDichVu: khong, coNhom: new Map([["TOUR", true]]), coChangDuoiMocChuaDatGap: false });
-  assert.deepEqual(r, { can: true, vi: ["DICH_VU"] });
+test("canXacNhan (ADR-0276): chiMacDinh — đơn trộn dịch vụ được miễn + dịch vụ theo mặc định → cần, chỉ vì mặc định; thêm một dịch vụ «cần» ghi rõ → không còn là chỉ mặc định", () => {
+  const coDichVu = new Map([["MIEN", false]]);
+  const coNhom = new Map([["TOUR", true]]);
+  assert.deepEqual(canXacNhan({ dichVu: [dv("MIEN", null), dv("THUONG", "KHAC")], coDichVu, coNhom, coChangDuoiMocChuaDatGap: false }), { can: true, vi: ["DICH_VU"], chiMacDinh: true });
+  assert.deepEqual(canXacNhan({ dichVu: [dv("THUONG", "KHAC"), dv("VE", "TOUR")], coDichVu, coNhom, coChangDuoiMocChuaDatGap: false }), { can: true, vi: ["DICH_VU"], chiMacDinh: false });
 });
 
-test("canXacNhan: dịch vụ nhập tay (ma null) không gắn cờ được, kể cả khi nhóm có cờ «cần»", () => {
-  const r = canXacNhan({ dichVu: [dv(null, "TOUR")], coDichVu: new Map([["null", true]]), coNhom: new Map([["TOUR", true]]), coChangDuoiMocChuaDatGap: false });
-  assert.deepEqual(r, { can: false, vi: [] });
+test("canXacNhan (ADR-0276 Đ1): dịch vụ nhập tay (ma null) → cần theo mặc định; không gắn cờ được — dòng «không cần» của nhóm hay dòng mang khoá \"null\" không miễn cho nó", () => {
+  const macDinh = { can: true, vi: ["DICH_VU"], chiMacDinh: true };
+  assert.deepEqual(canXacNhan({ dichVu: [dv(null, null)], coDichVu: khong, coNhom: khong, coChangDuoiMocChuaDatGap: false }), macDinh);
+  assert.deepEqual(canXacNhan({ dichVu: [dv(null, "TOUR")], coDichVu: new Map([["null", false]]), coNhom: new Map([["TOUR", false]]), coChangDuoiMocChuaDatGap: false }), macDinh);
+  assert.deepEqual(canXacNhan({ dichVu: [dv(null, "TOUR")], coDichVu: khong, coNhom: new Map([["TOUR", true]]), coChangDuoiMocChuaDatGap: false }), macDinh, "nhóm «cần» cũng không biến nó thành «cần ghi rõ»");
 });
 
-test("canXacNhan: chặng dưới mốc chưa đặt gấp → cần, lý do DAT_GAP; đủ hai lý do khi có cả hai", () => {
-  assert.deepEqual(canXacNhan({ dichVu: [], coDichVu: khong, coNhom: khong, coChangDuoiMocChuaDatGap: true }), { can: true, vi: ["DAT_GAP"] });
+test("canXacNhan: chặng dưới mốc chưa đặt gấp → cần, lý do DAT_GAP, không bao giờ là «chỉ mặc định»; đủ hai lý do khi có cả hai", () => {
+  assert.deepEqual(canXacNhan({ dichVu: [], coDichVu: khong, coNhom: khong, coChangDuoiMocChuaDatGap: true }), { can: true, vi: ["DAT_GAP"], chiMacDinh: false });
   const r = canXacNhan({ dichVu: [dv("A", "TOUR")], coDichVu: khong, coNhom: new Map([["TOUR", true]]), coChangDuoiMocChuaDatGap: true });
-  assert.deepEqual(r, { can: true, vi: ["DICH_VU", "DAT_GAP"] });
+  assert.deepEqual(r, { can: true, vi: ["DICH_VU", "DAT_GAP"], chiMacDinh: false });
+  assert.deepEqual(canXacNhan({ dichVu: [dv("A", null)], coDichVu: khong, coNhom: khong, coChangDuoiMocChuaDatGap: true }), { can: true, vi: ["DICH_VU", "DAT_GAP"], chiMacDinh: false }, "mặc định + lượt dưới mốc");
+  assert.deepEqual(canXacNhan({ dichVu: [dv("A", null)], coDichVu: new Map([["A", false]]), coNhom: khong, coChangDuoiMocChuaDatGap: true }), { can: true, vi: ["DAT_GAP"], chiMacDinh: false }, "được miễn nhưng có lượt dưới mốc");
 });
 
 test("duocQuyetDinh: bảng chân trị đầy đủ", () => {
