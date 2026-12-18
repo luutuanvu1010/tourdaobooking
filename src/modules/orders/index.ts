@@ -85,7 +85,7 @@ import {
 } from "./service";
 import { CAU_CHUA_GAN_HO_SO, CAU_CHUA_GAN_HO_SO_VAN_PHONG, cauVuotTong, nhanSoKhai, vuotTong } from "../../shared/dat-coc-truoc";
 import type { ChanKhaiLai } from "../../shared/dat-coc-kieu";
-import { CAN_YEU_CAU, phaiGuiCho, CAU_LUU_THIEU_DOI_TAC, GIA_DANH_MUC, MOC_CHUA_CO, NOT_ACTING_FOR_ORG, RACED, chanGhiNhap, conThayMatToChuc, quyenGhiNhap, STALE, BAN_CU, TRANSFER_DISABLED, TRANSFER_FEE_NOT_ALLOWED, TRAN_GIAM_GIA, catChoXetDuyet, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, dichLoiXacNhan, kemChupXacNhan, khoaKhiCho, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, phiSoChoLenh, tienChoHoaHong, tinhCanXacNhan, xacNhanTrenDon, type KetQuaLenhDon } from "./xac-nhan-chung";
+import { CAN_YEU_CAU, phaiGuiCho, tuNhanKhiDiThang, CAU_LUU_THIEU_DOI_TAC, GIA_DANH_MUC, MOC_CHUA_CO, NOT_ACTING_FOR_ORG, RACED, chanGhiNhap, conThayMatToChuc, quyenGhiNhap, STALE, BAN_CU, TRANSFER_DISABLED, TRANSFER_FEE_NOT_ALLOWED, TRAN_GIAM_GIA, catChoXetDuyet, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, dichLoiXacNhan, kemChupXacNhan, khoaKhiCho, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, phiSoChoLenh, tienChoHoaHong, tinhCanXacNhan, xacNhanTrenDon, type KetQuaLenhDon } from "./xac-nhan-chung";
 import { PHAI_GUI_DON, phaiGuiDon, xacNhanRoutes } from "./xac-nhan-route";
 import { thanhVienRoutes } from "./thanh-vien-route";
 import { congHuyNhieuDon, laChanTienHuyNhieu, nhapThungRacChoToanQuyen, thungRacRoutes, xetDonDaXoa } from "./thung-rac-route";
@@ -95,7 +95,7 @@ import { thanLapDonKhiAn, thanNhapKhiAn, type AnKhach } from "./an-thong-tin-kha
 import { apTruongDichVu, boHanhKhachKhiAn, thanKhiAnTruong, thieuBatBuoc, traDichVu, truongTaoDon } from "./an-truong-giao-dien";
 import { thanKhiKhongNhapNoiDon } from "./noi-don-doi-tac";
 import { anKhachBat, cauGhiNguoiMoi, docChanChuaGioSatNgay, docHienODatCoc, docKhongNhapHanhKhach, docMienDuTen, loiKhaiDangLuu, nguoiDuocMoiCuaDon, nguoiLapGiuDoiTac, soKhaiCuaDoiTac, quyenMoCuaNguoiLap, thongTinKhachDangLuu, tuyChonDangLuu, yeuCauMoCuaDon, nhapDangChoCuaBen } from "./xac-nhan-repo";
-import { cauKhepLoiMoi, docKhungGio, soanGhiNhan, tuNhanKhiXacNhanThang } from "./ban-hang-ghi-nhan";
+import { cauKhepLoiMoi, docKhungGio, soanGhiNhan } from "./ban-hang-ghi-nhan";
 import { describeTripUpdates, giaiOPhuNhap, validateTripUpdate } from "./service-rules";
 
 /** `soNguoi` (ADR-0104 Đ2 điểm gọi 4): số người hiệu lực của chặng trước / sau — chỉ khi lệnh đụng số người chiều về. */
@@ -2711,7 +2711,8 @@ export const ordersModule: AppModule = {
         { const ngung = await congNgungBanNgay(env.DB, order.services); if (ngung) return ngung; } // ADR-0220 Đ3 (`/status` — trước «cần xác nhận», như luật bán)
         // ADR-0276 Đ1, Đ2: dịch vụ không có dòng cờ nay cũng «cần» — nhưng người được tự quyết đơn mình lập (giữ ô xét duyệt, không Đối tác, không Thực tập, công tắc tự xác nhận Bật) KHÔNG bị đòi gửi chờ
         // khi lý do duy nhất là mặc định đó (`phaiGuiCho`, cùng hàm với «Gửi đơn» và khối `xacNhan` của chi tiết đơn). Thực tập, công tắc Tắt, dịch vụ ghi rõ «cần», lượt dưới mốc: 409 như cũ.
-        if (await phaiGuiCho(env.DB, await tinhCanXacNhan(env.DB, order, moc, nowMs), { staff, laNguoiLap: meta.staffId === staff.id }, nowMs)) return CAN_YEU_CAU();
+        const kqCan = await tinhCanXacNhan(env.DB, order, moc, nowMs);
+        if (await phaiGuiCho(env.DB, kqCan, { staff, laNguoiLap: meta.staffId === staff.id }, nowMs)) return CAN_YEU_CAU();
         // ADR-0185 Đ1: người bấm là người lập (nháp chỉ người lập ghi được); người lập giữ quyền Đối tác đã bị Đ13.5 chặn ở trên — cổng vai trò ở đây là lưới.
         // Đợt C, Task 4: thiếu phí đưa đón ⇒ 409 `transfer_fee_missing`, đơn ở lại nháp (trang ghép §3).
         const cong = await kiemCongXacNhan(env.DB, { actor: staff, order, kiemMoc: true, mocToiThieu: moc, nguoiLapDoiTac: nguoiLapLaNguoiBam(staff), traSau: { kiemTraSau, cauGacPhienBanTraSau }, cheDoThieuPhi: "TU_CHOI" });
@@ -2733,9 +2734,10 @@ export const ordersModule: AppModule = {
         try {
           // ADR-0049 D2 (I15, I25): điều kiện mốc nằm TRONG câu xác nhận — ngưỡng chuỗi giờ VN tính bằng `nguongMocVn` (MỘT luật với `kiemMocDat`).
           // ADR-0142: điểm ghi nhận «đơn không cần kiểm» — Bán hàng được mời mở lời mời, hoặc người lập tự mời mình thì thành Bán hàng phụ trách ngay; nối CUỐI lô, gác bằng id nhật ký `confirmed`.
-          // ADR-0276 Đ2: đơn KHÔNG mời ai mà người bấm giữ ô xét duyệt (không Đối tác, không Thực tập, có hồ sơ) ⇒ người bấm thành người phụ trách trong cùng lô (`tuNhanKhiXacNhanThang`).
+          // ADR-0276 Đ2: đơn phải duyệt chỉ vì mặc định mà người bấm được tự quyết (vừa qua cổng `phaiGuiCho` ở trên), KHÔNG mời ai ⇒ người bấm thành người phụ trách trong cùng lô
+          // (`tuNhanKhiDiThang`). Đơn thuộc đường miễn (không cần duyệt): ô người phụ trách để trống như trước ADR-0276.
           const xn = soanXacNhan(env.DB, id, staff.id, cong.today, meta.updatedAt, nguongMocVn(nowMs, moc!.phut), cong.detail, kemChupXacNhan(env.DB, { orderId: id, staffId: staff.id, today: cong.today, chup: cong.chup }), cocXn.coc, cong.traSau, cong.phiDon.cauLenh, phiSo.cau, { chanChuaGio: chanGio });
-          const gn = await soanGhiNhan({ db: env.DB, banHang, orderId: id, nguoiLap: { id: staff.id, partyId: staff.partyId }, at: xn.at, auditId: xn.auditId, canKiem: false, khung: gio.khung, tuNhanKhiKhongMoi: tuNhanKhiXacNhanThang(staff) });
+          const gn = await soanGhiNhan({ db: env.DB, banHang, orderId: id, nguoiLap: { id: staff.id, partyId: staff.partyId }, at: xn.at, auditId: xn.auditId, canKiem: false, khung: gio.khung, tuNhanKhiKhongMoi: tuNhanKhiDiThang(kqCan, false) });
           thang = daXacNhan(await env.DB.batch([...xn.cau, ...gn.cau]), xn.chiSoXacNhan);
         } catch (e) {
           if (laVaChamOBanHang(e)) return error(409, "stale", "Đơn vừa có người phụ trách, hãy tải lại.");

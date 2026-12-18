@@ -182,7 +182,7 @@ test("thứ tự lô xác nhận cố định: điền ngày chặng → UPDATE 
     return goc(stmts);
   };
   assert.equal((await xacNhan(w, id)).status, 200);
-  // ADR-0276 Đ2: Bán hàng xác nhận thẳng đơn mình lập, không mời ai ⇒ thêm MỘT câu mở ô người phụ trách, nối CUỐI lô (sau mọi câu của đơn) nên chỉ số câu thắng / thua không đổi.
+  // ADR-0276 Đ2: dịch vụ của bài không có dòng cờ (đường mặc định); Bán hàng được tự quyết xác nhận thẳng đơn mình lập, không mời ai ⇒ thêm MỘT câu mở ô người phụ trách, nối CUỐI lô (sau mọi câu của đơn) nên chỉ số câu thắng / thua không đổi.
   assert.deepEqual(thuTu, ["khác", "UPDATE orders", "nhật ký confirmed", "chụp", "chụp", "nhật ký order_terms_captured", "mở ô người phụ trách"]);
 });
 

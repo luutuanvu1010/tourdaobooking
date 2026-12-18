@@ -1,6 +1,6 @@
 // ADR-0142 Task 5 — bài Node (SQLite thật, cả ứng dụng) cho các ca mà e2e KHÔNG làm được vì cần thời gian trôi: lời mời đã HẾT ưu tiên (gieo thẳng dòng có hạn trong quá khứ — bảng cho chèn, chỉ cấm
 // sửa), thẻ cảnh báo (hạ mốc phát hành về 2020 bằng cách gỡ trigger CHỈ trong cơ sở dữ liệu thử), tự mời chính mình, ý định mời trên nháp (vắng giữ, null xoá, sai 400).
-// ADR-0276 (18/12/2026): thẻ không còn chờ 15 phút; người xác nhận thẳng đơn không mời ai thành người phụ trách ⇒ đơn «chưa ai phụ trách» của các bài dựng bằng `chuaAiPhuTrach`.
+// ADR-0276 (18/12/2026): thẻ không còn chờ 15 phút (Đ3). Khung `setup()` khai rõ «không cần kiểm vé» cho hai dịch vụ mẫu (đường miễn) nên xác nhận thẳng ở đây KHÔNG mở ô người phụ trách — như trước ADR-0276.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
@@ -21,18 +21,6 @@ async function xacNhan(w: any, as = A, extra: Record<string, unknown> = {}) {
   assert.equal((await goi(w, o.id, as, "status", { status: "confirmed" })).status, 200);
   return o;
 }
-/**
- * ADR-0276 Đ2 (18/12/2026): Bán hàng xác nhận thẳng đơn mình lập mà KHÔNG mời ai thì thành người phụ trách ngay trong lô xác nhận. Đơn «đã xác nhận, CHƯA có người phụ trách» do A lập
- * nay chỉ còn khi Quản trị bỏ trống (hoặc đồng nghiệp được mời từ chối) — các bài về Nhận / lời mời dựng trạng thái đó bằng đường thật: A xác nhận rồi Quản trị bỏ trống.
- */
-async function chuaAiPhuTrach(w: any) {
-  const o = await xacNhan(w);
-  assert.equal(chuO(w, o.id), pty(A), "A xác nhận thẳng, không mời ai ⇒ A là người phụ trách (ADR-0276 Đ2)");
-  const bo = await w.call("PUT", `/api/orders/${o.id}/ban-hang`, { as: ADM, body: { staffId: null } });
-  assert.equal(bo.status, 200, bo.text);
-  assert.equal(chuO(w, o.id), null);
-  return o;
-}
 function themY(w: any) {
   // một Bán hàng thứ ba (khung dựng sẵn chỉ có A, B); dùng cùng cách seedStaff
   w.sqlite.exec(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-${Y}', 'PERSON', 'Yên', 1, '2026-01-01', '2026-01-01')`);
@@ -44,17 +32,17 @@ function themY(w: any) {
 test("lời mời đã HẾT ưu tiên: Bán hàng khác Nhận được (NGUOI_KHAC), X Nhận vẫn được (NHAN); trong ưu tiên Bán hàng khác 409 dang_cho_nguoi_khac", async () => {
   const w = setup();
   themY(w);
-  const o1 = await chuaAiPhuTrach(w);
+  const o1 = await xacNhan(w);
   moi(w, o1.id, B, -5); // hạn đã qua
   const r1 = await goi(w, o1.id, Y, "ban-hang/nhan");
   assert.equal(r1.status, 200, r1.text);
   assert.equal(chuO(w, o1.id), pty(Y));
   assert.deepEqual(loiMoi(w, o1.id).map((x: any) => x.o), ["NGUOI_KHAC"]);
-  const o2 = await chuaAiPhuTrach(w);
+  const o2 = await xacNhan(w);
   moi(w, o2.id, B, -5);
   assert.equal((await goi(w, o2.id, B, "ban-hang/nhan")).status, 200);
   assert.deepEqual(loiMoi(w, o2.id).map((x: any) => x.o), ["NHAN"]);
-  const o3 = await chuaAiPhuTrach(w);
+  const o3 = await xacNhan(w);
   moi(w, o3.id, B, +10);
   const r3 = await goi(w, o3.id, Y, "ban-hang/nhan");
   assert.equal(r3.status, 409, r3.text);
@@ -131,12 +119,12 @@ test("thẻ cảnh báo «chưa có Bán hàng phụ trách»: đơn vào thẻ 
   // hạ mốc phát hành về 2020 (CHỈ cơ sở dữ liệu thử: gỡ trigger chống sửa) — để «đơn cũ» bên dưới là cũ so với một mốc cố định, không phụ thuộc lúc dựng bản mẫu
   w.sqlite.exec("DROP TRIGGER dsp_sales_policy_no_update; UPDATE dsp_sales_policy SET created_at = '2020-01-01T00:00:00.000Z' WHERE id = 'gieo-ban-hang'");
   // ADR-0276 Đ3: KHÔNG lùi giờ xác nhận / giờ gửi nữa — đơn vừa ghi nhận xong phải có mặt ở thẻ ngay (trước đây bài phải lùi về 01/01 để «đã quá 15 phút giờ hành chính»).
-  const xa = await chuaAiPhuTrach(w); // đã xác nhận, Quản trị bỏ trống người phụ trách
-  const co = await xacNhan(w); // ADR-0276 Đ2: A xác nhận thẳng ⇒ đơn có người phụ trách (A) ngay
-  assert.equal(chuO(w, co.id), pty(A));
-  const huy = await chuaAiPhuTrach(w);
+  const xa = await xacNhan(w);
+  const co = await xacNhan(w);
+  w.sqlite.prepare("INSERT INTO dsp_sales_owner (id, order_id, party_id, valid_from_at, created_at, updated_at) VALUES ('so1', ?, ?, '2026-01-01', '2026-01-01', '2026-01-01')").run(co.id, pty(B));
+  const huy = await xacNhan(w);
   assert.equal((await goi(w, huy.id, ADM, "status", { status: "cancelled", lyDo: "KHACH_DOI_Y" })).status, 200);
-  const cu = await chuaAiPhuTrach(w);
+  const cu = await xacNhan(w);
   w.sqlite.prepare("UPDATE orders SET confirmed_at = '2019-01-01T00:00:00.000Z' WHERE id = ?").run(cu.id);
   datCo(w, "SERVICE", "ZA1", true);
   const cho = await lap(w, A, [svc("ZA1", inDays(3))]);
@@ -161,7 +149,7 @@ test("thẻ cảnh báo «chưa có Bán hàng phụ trách»: đơn vào thẻ 
 
 test("Nhận / Đổi / Từ chối: cổng quyền và trạng thái (403 Kế toán, HDV, Thực tập; 404 đơn lạ; Đổi nháp 409 don_nhap; Từ chối khi không được mời 409)", async () => {
   const w = setup();
-  const o = await chuaAiPhuTrach(w);
+  const o = await xacNhan(w);
   for (const as of [ACC, H]) assert.equal((await goi(w, o.id, as, "ban-hang/nhan")).status, 403, `${as} Nhận`);
   assert.equal((await goi(w, "00000000-0000-4000-8000-000000000000", B, "ban-hang/nhan")).status, 404);
   assert.equal((await goi(w, o.id, B, "ban-hang/tu-choi")).status, 409, "không có lời mời");
@@ -207,7 +195,7 @@ const nhatKy = (w: any, id: string, action: string) => w.q("SELECT 1 FROM audit_
 
 test("đua huỷ đúng lúc NHẬN: 409 cancelled, không có người đứng tên trên đơn huỷ, không nhật ký, lời mời không bị ghi NHAN", async () => {
   const w = setup();
-  const o = await chuaAiPhuTrach(w);
+  const o = await xacNhan(w);
   moi(w, o.id, B, +10);
   huyChenVao(w, o.id);
   const r = await goi(w, o.id, B, "ban-hang/nhan");
@@ -221,7 +209,7 @@ test("đua huỷ đúng lúc NHẬN: 409 cancelled, không có người đứng 
 test("đua huỷ đúng lúc ĐỔI người: 409 cancelled, người cũ giữ nguyên (không bị khép nửa chừng), không nhật ký", async () => {
   const w = setup();
   const o = await xacNhan(w);
-  assert.equal(chuO(w, o.id), pty(A), "ADR-0276 Đ2: A xác nhận thẳng đơn mình lập ⇒ đã là người phụ trách, không cần bấm Nhận");
+  assert.equal((await goi(w, o.id, A, "ban-hang/nhan")).status, 200);
   huyChenVao(w, o.id);
   const r = await w.call("PUT", `/api/orders/${o.id}/ban-hang`, { as: ADM, body: { staffId: B } });
   assert.equal(r.status, 409, r.text);
@@ -233,7 +221,7 @@ test("đua huỷ đúng lúc ĐỔI người: 409 cancelled, người cũ giữ 
 test("đua huỷ đúng lúc BỎ TRỐNG người phụ trách: 409 cancelled, người cũ giữ nguyên, không nhật ký", async () => {
   const w = setup();
   const o = await xacNhan(w);
-  assert.equal(chuO(w, o.id), pty(A), "ADR-0276 Đ2: A xác nhận thẳng đơn mình lập ⇒ đã là người phụ trách, không cần bấm Nhận");
+  assert.equal((await goi(w, o.id, A, "ban-hang/nhan")).status, 200);
   huyChenVao(w, o.id);
   const r = await w.call("PUT", `/api/orders/${o.id}/ban-hang`, { as: ADM, body: { staffId: null } });
   assert.equal(r.status, 409, r.text);
@@ -244,12 +232,11 @@ test("đua huỷ đúng lúc BỎ TRỐNG người phụ trách: 409 cancelled, 
 
 test("đua huỷ đúng lúc ĐỔI TỪ TRỐNG: 409 cancelled, đơn huỷ không có người đứng tên, không nhật ký (câu mở sau đổi là lớp chặn duy nhất ở nhánh này)", async () => {
   const w = setup();
-  const o = await chuaAiPhuTrach(w);
-  const nhatKyTruoc = nhatKy(w, o.id, "sales_owner_changed"); // dòng của chính bước «Quản trị bỏ trống» lúc dựng bài
+  const o = await xacNhan(w);
   huyChenVao(w, o.id);
   const r = await w.call("PUT", `/api/orders/${o.id}/ban-hang`, { as: ADM, body: { staffId: B } });
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "cancelled");
   assert.equal(chuO(w, o.id), null);
-  assert.equal(nhatKy(w, o.id, "sales_owner_changed"), nhatKyTruoc, "lệnh đổi thua không ghi thêm nhật ký");
+  assert.equal(nhatKy(w, o.id, "sales_owner_changed"), 0);
 });

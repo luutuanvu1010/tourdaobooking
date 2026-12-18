@@ -533,6 +533,13 @@ export async function phaiGuiCho(db: D1Database, kq: { can: boolean; chiMacDinh:
 }
 
 /**
+ * ADR-0276 Đ2 «Cùng lô: đơn không mời ai thì người bấm thành người phụ trách» — CHỈ cho ca của Đ2: đơn phải duyệt chỉ vì mặc định của Đ1 mà người bấm được tự quyết đơn mình lập nên đi
+ * thẳng. `phaiGui` = kết quả `phaiGuiCho` của CHÍNH `kq` và người bấm đó: không phải gửi mà đơn vẫn «cần» ⇔ đúng ca trên (không đọc công tắc lần hai). Đơn không cần duyệt (đường miễn:
+ * mọi dịch vụ có dòng «không cần» ghi rõ) ⇒ sai, ô người phụ trách để trống như trước ADR-0276. Giá trị này là tham số `tuNhanKhiKhongMoi` của `soanGhiNhan` ở `POST /status` và nhánh B của «Gửi đơn».
+ */
+export const tuNhanKhiDiThang = (kq: { can: boolean; chiMacDinh: boolean }, phaiGui: boolean): boolean => kq.can && kq.chiMacDinh && !phaiGui;
+
+/**
  * ADR-0154 Đ1.2: người lập giữ quyền Đối tác (kể cả lai) mà LƯỢT ĐẦU của một dịch vụ chọn Đón chưa có giờ ⇒ «Gửi đơn» luôn vào nhánh A (cờ «cần chốt giờ»). MỘT luật cho route Gửi đơn VÀ khối `xacNhan`
  * của chi tiết đơn (`canXacNhan`: trang đơn dựa vào đó để biết đơn nháp này thuộc diện phải chờ văn phòng, chưa có ảnh xác nhận). Không nằm trong `tinhCanXacNhan` (đơn văn phòng không đổi).
  */

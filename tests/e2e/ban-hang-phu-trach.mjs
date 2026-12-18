@@ -270,9 +270,6 @@ try {
   // ---- ca 6: hai người Nhận cùng lúc (đơn không lời mời — trạng thái tương đương «sau hạn»), và X cùng Quản trị trong ưu tiên --------------------------------------------------
   const o14 = await lap(SALES, "ZXN2");
   await coMa(status(SALES, o14.id, "confirmed"), 200);
-  // ADR-0276 Đ2: người lập xác nhận thẳng đơn không mời ai ⇒ chính họ là người phụ trách. Ca đua cần đơn CHƯA ai phụ trách ⇒ Quản trị bỏ trống trước (đường thật).
-  assert.equal(await chuO(o14.id), await partyCua(await idCua(ACCOUNTS.salesA.phone)), "người xác nhận thẳng là người phụ trách (ADR-0276 Đ2)");
-  await coMa(doi(ADMIN, o14.id, null), 200, "Quản trị bỏ trống người phụ trách");
   const kq = await Promise.all([SALES_B, Y.cookie].map((who) => nhan(who, o14.id)));
   assert.deepEqual(kq.map((x) => x.status).sort(), [200, 409], `đua: ${JSON.stringify(kq.map((x) => x.body))}`);
   assert.equal(await oMo(o14.id), 1, "không bao giờ hai dòng mở");

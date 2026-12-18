@@ -189,16 +189,26 @@ test("Đ2: Quản trị hệ thống không giữ quyền Đối tác dùng «G�
   assert.deepEqual(chuO(w, t.id), []);
 });
 
-test("Đ2 (điều kế hoạch tự áp): xác nhận thẳng đơn thuộc đường miễn mà không mời ai → người bấm giữ ô xét duyệt cũng thành người phụ trách; Đối tác, tài khoản lai thì không", async () => {
+test("Đ1 đường miễn, Đ3: Bán hàng xác nhận thẳng đơn CHỈ gồm dịch vụ «không cần» ghi rõ, không mời ai → đơn đã xác nhận, KHÔNG có người phụ trách (như trước ADR-0276), vào thẻ «Đơn chưa có người phụ trách» ngay", async () => {
+  // Đ2 «đơn không mời ai thì người bấm thành người phụ trách» chỉ viết cho đơn phải duyệt CHỈ VÌ mặc định mà người được tự quyết bấm một lần. Đường miễn: «vẫn tự xác nhận như hôm nay».
   const w = setup(); // khung mặc định: ZA1, ZB1 khai rõ «không cần»
   const o = await lap(w, A, [svc("ZB1", inDays(3))]);
   assert.equal((await xacNhanThang(w, o.id, A)).status, 200);
-  assert.deepEqual(chuO(w, o.id), [pty(A)]);
-  // Công tắc tự xác nhận Tắt không đổi điều này: đơn miễn vẫn xác nhận thẳng, người bấm vẫn thành người phụ trách (điều kiện không gồm công tắc).
+  assert.equal(trangThai(w, o.id), "confirmed");
+  assert.deepEqual(chuO(w, o.id), [], "đường miễn: người bấm KHÔNG thành người phụ trách");
+  assert.deepEqual(loiMoi(w, o.id), []);
+  for (const as of [A, B, ADM, SUP]) assert.ok((await theChuaCo(w, as)).includes(o.id), `${as}: đơn miễn vào thẻ chưa có người phụ trách ngay`);
+  // Cửa «Gửi đơn» của Quản trị hệ thống (nhánh B) với đơn miễn mình lập: cũng không ai phụ trách.
+  const s = await lap(w, SUP, [svc("ZB1", inDays(3))]);
+  const rs = await goi(w, s.id, SUP, "gui-don");
+  assert.deepEqual([rs.status, rs.json.nhanh], [200, "B"], rs.text);
+  assert.deepEqual(chuO(w, s.id), []);
+  assert.ok((await theChuaCo(w, B)).includes(s.id));
+  // Công tắc tự xác nhận Tắt: đơn miễn vẫn xác nhận thẳng (không thuộc diện phải duyệt), vẫn không ai phụ trách.
   await tatTuXacNhan(w);
   const o2 = await lap(w, A, [svc("ZB1", inDays(3))]);
   assert.equal((await xacNhanThang(w, o2.id, A)).status, 200);
-  assert.deepEqual(chuO(w, o2.id), [pty(A)]);
+  assert.deepEqual(chuO(w, o2.id), []);
   const p = await lap(w, PARTNER, [svc("ZB1", inDays(3))]);
   assert.equal((await goi(w, p.id, PARTNER, "gui-don")).status, 200);
   assert.deepEqual(chuO(w, p.id), []);

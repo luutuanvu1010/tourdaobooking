@@ -602,7 +602,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nhom: "Xác nhận đơn",
     manHinh: "Chi tiết đơn › nhóm nút đầu trang (đơn nháp)",
     ten: "Xác nhận đơn",
-    thatSuLam: "Chốt đơn nháp thành đơn đã xác nhận ngay: dịch vụ và đơn giá bị khoá, mức hoa hồng của ngày xác nhận được chụp lại, vé điện tử được cấp, khoản khách khai đặt cọc trở thành khoản thu của người lập. Bấm được khi đơn không thuộc diện cần người kiểm vé, hoặc đơn cần kiểm vé chỉ vì mặc định và người bấm là nhân viên nội bộ được tự kiểm vé đơn mình lập (công tắc «Nhân viên tự kiểm vé đơn mình lập» đang bật). Đơn không mời ai thì người bấm là Bán hàng, Quản trị hoặc Quản trị hệ thống thành người phụ trách.",
+    thatSuLam: "Chốt đơn nháp thành đơn đã xác nhận ngay: dịch vụ và đơn giá bị khoá, mức hoa hồng của ngày xác nhận được chụp lại, vé điện tử được cấp, khoản khách khai đặt cọc trở thành khoản thu của người lập. Bấm được khi đơn không thuộc diện cần người kiểm vé, hoặc đơn cần kiểm vé chỉ vì mặc định và người bấm là nhân viên nội bộ được tự kiểm vé đơn mình lập (công tắc «Nhân viên tự kiểm vé đơn mình lập» đang bật). Riêng ở trường hợp sau, đơn không mời ai thì người bấm thành người phụ trách.",
     hoiLai: "có: hộp hỏi trong trang kèm các cảnh báo sớm",
     hoanTac: "một phần: không về nháp được; chỉ sửa thông tin chuyến, số khách có lý do, hoặc huỷ đơn",
     duongLenh: ["/api/orders/:x/status"],

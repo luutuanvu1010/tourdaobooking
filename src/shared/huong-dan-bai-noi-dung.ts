@@ -168,7 +168,6 @@ export const BAI_VIEC: readonly BaiViec[] = [
 4. Muốn áp cho mọi vé của một nhóm: Quản trị, Quản trị hệ thống bấm dòng nhóm ở khối **Nhóm dịch vụ** rồi gạt công tắc **Cần kiểm vé** ở đầu khối dịch vụ; Quản lý bán hàng mở nhóm rồi gạt công tắc **Cả nhóm cần kiểm vé**.
 
 ### Điều dễ sai
-- Vé chưa ai gạt thì mặc định là cần kiểm vé; gạt tắt công tắc thì vé đó mới không cần kiểm vé.
 - Vé đã gạt riêng không đổi theo nhóm nữa. Ví dụ nhóm đang bật mà một vé gạt tắt thì vé đó không cần kiểm vé.
 - Công tắc **Nhân viên tự kiểm vé đơn mình lập** chỉ Quản trị hệ thống đổi được. Đang bật thì người kiểm vé tự quyết được đơn do chính mình lập. Đối tác và Thực tập luôn chờ người khác.`,
   },

@@ -88,9 +88,7 @@ test("việc dở của tài khoản (người LẬP): nháp, đã xác nhận c
   const nhap = await lap(w, A, [svc("ZB1", inDays(3))]);
   const xn = await lap(w, A, [svc("ZB1", inDays(4))]);
   await xacNhan(w, xn.id);
-  // ADR-0276 Đ2 (đổi kỳ vọng 18/12/2026): A xác nhận thẳng đơn mình lập, không mời ai ⇒ A cũng là Bán hàng phụ trách của đơn đó, nên tài khoản vướng thêm «ban_hang_phu_trach»
-  // (trước ADR-0276 đơn vừa xác nhận chưa có ai phụ trách, chỉ vướng «don_dang_lam»). Đơn huỷ thì cả hai việc dở cùng hết.
-  await kiem(w, "tk", A, ["don_dang_lam", "ban_hang_phu_trach"], "nháp + đã xác nhận");
+  await kiem(w, "tk", A, ["don_dang_lam"], "nháp + đã xác nhận");
   assert.equal(soCua(await vuongTk(w, A), "don_dang_lam"), 2);
   await kiem(w, "tk", B, [], "Bán hàng khác không lập đơn nào");
   await huyDon(w, xn.id);
@@ -108,8 +106,7 @@ test("đang phụ trách và Bán hàng phụ trách (theo hồ sơ của tài k
       ? w.sqlite.prepare("INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, updated_at) VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, ?)").run(id, d.id, party, AT, AT, AT)
       : w.sqlite.prepare("INSERT INTO dsp_sales_owner (id, order_id, party_id, valid_from_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, d.id, party, AT, AT, AT);
   w.sqlite.prepare("UPDATE dsp_assignment SET valid_to_at = ?, updated_at = ? WHERE order_id = ? AND valid_to_at IS NULL").run(AT, AT, d.id);
-  // ADR-0276 Đ2: B xác nhận thẳng đơn mình lập ⇒ lô xác nhận đã mở ô Bán hàng cho B (từ lúc xác nhận) — khép nó bằng giờ hiện tại (AT đứng trước lúc mở, CHECK của bảng từ chối).
-  { const luc = new Date().toISOString(); w.sqlite.prepare("UPDATE dsp_sales_owner SET valid_to_at = ?, updated_at = ? WHERE order_id = ? AND valid_to_at IS NULL").run(luc, luc, d.id); }
+  w.sqlite.prepare("UPDATE dsp_sales_owner SET valid_to_at = ?, updated_at = ? WHERE order_id = ? AND valid_to_at IS NULL").run(AT, AT, d.id);
   moDong("dsp_assignment", `pty-${A}`, "pt-a");
   moDong("dsp_sales_owner", `pty-${A}`, "bh-a");
   await kiem(w, "tk", A, ["don_dang_phu_trach", "ban_hang_phu_trach"], "A phụ trách + Bán hàng phụ trách đơn chưa giao");

@@ -570,8 +570,8 @@ test("ADR-0246 (d)(e)(f): Bán hàng khác 403 kể cả khi là «Bán hàng ph
   const id = await donVanPhong(w, BEN_LE);
   assert.equal((await phieuR(w, id, B)).status, 403);
   assert.equal((await ghiThay(w, id, 800_000, 1_000_000, B)).status, 403);
-  // ADR-0276 Đ2: A xác nhận thẳng đơn mình lập ⇒ A đã là người phụ trách; B thành «Bán hàng phụ trách» bằng route «Đổi» của Quản trị (trước đó bài chèn thẳng dòng ô vì đơn chưa có ai).
-  { const doi = await w.call("PUT", `/api/orders/${id}/ban-hang`, { as: ADM, body: { staffId: B } }); assert.equal(doi.status, 200, doi.text); }
+  w.sqlite.prepare(`INSERT INTO dsp_sales_owner (id, order_id, party_id, valid_from_at, valid_to_at, created_at, created_by, updated_at, updated_by, closed_by) VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, NULL, NULL)`)
+    .run(crypto.randomUUID(), id, `pty-${B}`, AT0, AT0, AT0);
   assert.equal((await phieuR(w, id, B)).status, 403, "Bán hàng phụ trách (ADR-0142) KHÔNG xem phiếu");
   assert.equal((await ghiThay(w, id, 800_000, 1_000_000, B)).status, 403, "Bán hàng phụ trách KHÔNG ghi thay");
   nguoiPhuTrach(w, id, C);
@@ -914,8 +914,8 @@ test("ADR-0246 Task 4: GET /api/orders/:id có lamThayBenDat === true cho Bán h
   const giup = await donVanPhong(w, BEN);
   assert.equal((await chiTiet(w, giup, A)).lamThayBenDat, true, "lập giùm đối tác đang có tài khoản");
   assert.equal(Object.hasOwn(await chiTiet(w, id, B), "lamThayBenDat"), false, "Bán hàng khác");
-  // ADR-0276 Đ2: A xác nhận thẳng đơn mình lập ⇒ A đã là người phụ trách; B thành «Bán hàng phụ trách» bằng route «Đổi» của Quản trị (trước đó bài chèn thẳng dòng ô vì đơn chưa có ai).
-  { const doi = await w.call("PUT", `/api/orders/${id}/ban-hang`, { as: ADM, body: { staffId: B } }); assert.equal(doi.status, 200, doi.text); }
+  w.sqlite.prepare(`INSERT INTO dsp_sales_owner (id, order_id, party_id, valid_from_at, valid_to_at, created_at, created_by, updated_at, updated_by, closed_by) VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, NULL, NULL)`)
+    .run(crypto.randomUUID(), id, `pty-${B}`, AT0, AT0, AT0);
   assert.equal(Object.hasOwn(await chiTiet(w, id, B), "lamThayBenDat"), false, "Bán hàng phụ trách (ADR-0142) không");
   nguoiPhuTrach(w, id, LAI);
   assert.equal(Object.hasOwn(await chiTiet(w, id, LAI), "lamThayBenDat"), false, "tài khoản giữ quyền Đối tác (lai) đang phụ trách đơn");

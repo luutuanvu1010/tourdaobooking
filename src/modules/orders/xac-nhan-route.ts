@@ -19,7 +19,7 @@ import { duocQuyetDinh, hanXacNhan, quaHanXacNhan } from "../../shared/xac-nhan-
 import { cachThayTheCanhBao, laVaChamOBanHang, phutGioHanhChinhConLai, trangThaiLoiMoi, vaoTheCanhBao, type KhungGioHanhChinh } from "../../shared/ban-hang-phu-trach";
 import { tripDeparted } from "../../shared/trip-rules";
 import type { BanHangNoi } from "../../shared/router";
-import { docKhungGio, soanGhiNhan, tuNhanKhiXacNhanThang } from "./ban-hang-ghi-nhan";
+import { docKhungGio, soanGhiNhan } from "./ban-hang-ghi-nhan";
 import { CAU_BAO_GUI_DON } from "../../shared/gui-don-cau-bao";
 import { tuCachCuaDon } from "../../shared/booker";
 import { duocGuiLenTourDao } from "../../shared/to-chuc";
@@ -30,7 +30,7 @@ import { activeLocations, legDatGapByOrder, legShortNoticeConVe, khungGioDonTheo
 import { daXacNhan, findOrder, getMeta, getStoredServices, nextStamp, soanHuyDon, soanXacNhan } from "./repository";
 import { congHuyTraSau, VE_CHUA_SOAN_DUOC } from "./tra-sau-cong";
 import { cauVuotTongNguoiXet } from "../../shared/dat-coc-truoc";
-import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, phaiGuiCho, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
+import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, phaiGuiCho, tuNhanKhiDiThang, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
 import { laDoiTacTraSau } from "../../shared/tra-sau";
 import { chuanBiPhiDonXacNhan } from "./service";
 import type { DoiTayLuu } from "./phi-don-don";
@@ -370,8 +370,9 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     if ("loi" in phiSo) return phiSo.loi;
     const xn = soanXacNhan(env.DB, id, staff.id, cong.today, meta.updatedAt, nguongMocVn(nowMs, moc.phut), detail, (at) => [...kemChup(at), ...guiThayB(at)], cocXn.coc, cong.traSau, cong.phiDon.cauLenh, phiSo.cau, { chanChuaGio: chanGio });
     // ADR-0142: điểm ghi nhận «đơn không cần kiểm» — Bán hàng được mời mở lời mời, hoặc người lập tự mời mình thì thành Bán hàng phụ trách ngay; nối CUỐI lô, gác bằng id nhật ký `confirmed`.
-    // ADR-0276 Đ2: đơn không mời ai mà người bấm giữ ô xét duyệt, không Đối tác, không Thực tập, có hồ sơ ⇒ thành người phụ trách (Đối tác gửi nhánh B thì không — `tuNhanKhiXacNhanThang` sai).
-    const gn = await soanGhiNhan({ db: env.DB, banHang, orderId: id, nguoiLap: { id: staff.id, partyId: staff.partyId }, at: xn.at, auditId: xn.auditId, canKiem: false, khung: gio.khung, tuNhanKhiKhongMoi: tuNhanKhiXacNhanThang(staff) });
+    // ADR-0276 Đ2: đơn phải duyệt chỉ vì mặc định mà người bấm được tự quyết đơn mình lập (`guiCho` sai dù đơn «cần»), không mời ai ⇒ người bấm thành người phụ trách (`tuNhanKhiDiThang`).
+    // Đơn thuộc đường miễn (Đối tác gửi nhánh B, hay Quản trị hệ thống gửi đơn không cần duyệt): ô người phụ trách để trống như trước ADR-0276.
+    const gn = await soanGhiNhan({ db: env.DB, banHang, orderId: id, nguoiLap: { id: staff.id, partyId: staff.partyId }, at: xn.at, auditId: xn.auditId, canKiem: false, khung: gio.khung, tuNhanKhiKhongMoi: tuNhanKhiDiThang(canXN, guiCho) });
     let kq: D1Result[] | null;
     try {
       kq = await env.DB.batch([...xn.cau, ...gn.cau]);
