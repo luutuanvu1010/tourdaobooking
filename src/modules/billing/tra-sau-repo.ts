@@ -138,6 +138,12 @@ export async function donTraSauCuaCacBen(db: D1Database, partyIds: readonly stri
 }
 const DON_THEO_ID = defineSql("billing", "credit_order_by_id", `SELECT id, order_code, booker_party_id, status, delivered_at, credit_due_at, credit_grace_until, credit_basis, credit_approved FROM v_ord_don_tra_sau WHERE id = ?1`);
 export const donTraSauTheoId = (db: D1Database, orderId: string): Promise<DonTraSauRow | null> => db.prepare(DON_THEO_ID).bind(orderId).first<DonTraSauRow>();
+/** ADR-0277 Đ2 điểm 5: các đơn Trả sau trong một tập mã đơn — cùng cột, cùng view với `donTraSauTheoId`, đọc một lượt cho danh sách. Rỗng ⇒ không truy vấn. */
+const DON_THEO_CAC_ID = defineSql("billing", "credit_orders_by_ids", `SELECT id, order_code, booker_party_id, status, delivered_at, credit_due_at, credit_grace_until, credit_basis, credit_approved FROM v_ord_don_tra_sau WHERE id IN (SELECT value FROM json_each(?1))`);
+export async function donTraSauTheoCacId(db: D1Database, orderIds: readonly string[]): Promise<DonTraSauRow[]> {
+  if (orderIds.length === 0) return [];
+  return (await db.prepare(DON_THEO_CAC_ID).bind(JSON.stringify(orderIds)).all<DonTraSauRow>()).results;
+}
 // ADR-0238 Phần 2 (Task 6 phần 2; kế hoạch Task 6 Bước 1 «billing bỏ hàng hồ sơ đã xoá có số dư 0»): bên đặt ở Thùng rác không vào danh sách hạn mức Trả sau — nó không còn đơn
 // sống, không hạn mức mở và không còn nợ Trả sau kể cả đơn đã xoá (ba điều chặn lệnh Xoá), nên dòng của nó luôn số 0 (view công bố v_pty_party_trash). Đơn đã xoá vẫn «đã xác nhận» trong view.
 const BEN_CO_DON = defineSql("billing", "credit_parties_with_orders",

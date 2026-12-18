@@ -20,9 +20,10 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
       "TÍNH PHÍ: phiDaNop đọc phí trên sổ (phiTrenSo) cùng giữ hộ gốc (HELD) và đã nộp (SETTLEMENT) — phần bên đặt nộp cho dòng phí; soDuCap HOA_HONG sửa sau «Đã giao» (không liên quan phí).",
   },
   "modules/billing/dat-coc.ts": {
-    goi: { linesOfOrder: 1, soKhaiChuaNop: 1, soChuaVeCongTy: 1 },
+    goi: { linesOfOrder: 1, dongCuaCacDon: 1, soKhaiChuaNop: 1, soChuaVeCongTy: 1 },
     nhom: ["BO_PHI"],
-    lyDo: "Cổng mở vé (tienDonVe): soChuaVeCongTy nhận dòng đã lọc LOAI_DONG_NGOAI_GIU_HO; số khai chưa nộp qua soKhaiChuaNop (tự bỏ PHI_DUA_DON, giữ hoa hồng như cũ).",
+    lyDo: "Cổng mở vé (tienDonVe): soChuaVeCongTy nhận dòng đã lọc LOAI_DONG_NGOAI_GIU_HO; số khai chưa nộp qua soKhaiChuaNop (tự bỏ PHI_DUA_DON, giữ hoa hồng như cũ). " +
+      "ADR-0277 Đ2 điểm 5: tienVeNhieuDon đọc dòng sổ của NHIỀU đơn một lượt (dongCuaCacDon) rồi đưa vào CHÍNH phần quyết định đó (tinhTienDonVe) — cùng hai hàm, cùng bộ lọc, không thêm chỗ tính.",
   },
   "modules/billing/rules.ts": {
     goi: { soDuCap: 4, soKhaiChuaNop: 2, soDuGiuHo: 2 },
@@ -59,9 +60,10 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
     lyDo: "Chính nơi ghi dòng phí: đọc dòng PHI_DUA_DON đang có để ghi phần chênh (dongPhiCanGhi).",
   },
   "modules/billing/coc.ts": {
-    goi: { linesOfOrder: 1, soDuTheoBen: 1 },
+    goi: { linesOfOrder: 1, dongCuaCacDon: 1, soDuTheoBen: 1 },
     nhom: ["KHONG_LIEN_QUAN"],
-    lyDo: "Cọc của đơn ĐÃ HUỶ: lệnh huỷ đơn dấu 1 đã bù dòng phí về 0 cùng lô (Q2.1), nên tổng ròng PHI_DUA_DON của mọi bên ở đơn huỷ là 0.",
+    lyDo: "Cọc của đơn ĐÃ HUỶ: lệnh huỷ đơn dấu 1 đã bù dòng phí về 0 cùng lô (Q2.1), nên tổng ròng PHI_DUA_DON của mọi bên ở đơn huỷ là 0. " +
+      "ADR-0277 Đ2 điểm 5: hoanCuaCacDonHuy đọc dòng sổ của NHIỀU đơn ĐÃ HUỶ một lượt (dongCuaCacDon) cho cùng hàm soTienCoc của docCoc — cùng lý do.",
   },
   "modules/billing/thay-lan-thu.ts": {
     goi: { linesOfOrder: 1 },

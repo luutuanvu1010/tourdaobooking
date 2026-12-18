@@ -3,12 +3,13 @@
 // Vai BOOKER / STAFF theo bản chụp của CHÍNH lô: `benDatHuong` trên đơn chưa chụp trả null, nên không đọc phần thương mại đang lưu.
 import type { CauCocXacNhan, ChanKhaiLai, VaoCauCoc } from "../../shared/dat-coc-kieu";
 import { CAU_CHUA_GAN_HO_SO, CAU_CHUA_GAN_HO_SO_VAN_PHONG, NHAN_DAT_COC, NHAN_TRA_TRUOC } from "../../shared/dat-coc-truoc";
-import { LOAI_DONG_NGOAI_GIU_HO, benDatHuong, hieuLuc, soChuaVeCongTy, soKhaiChuaNop, tienBenDatCam } from "./rules";
+import { LOAI_DONG_NGOAI_GIU_HO, benDatHuong, hieuLuc, soChuaVeCongTy, soKhaiChuaNop, tienBenDatCam, type DoiChieuRow, type LineRow } from "./rules";
 import { GHI_CHU_KHOAN_LOI_KHAI, cocLapLaiConGiu, hoSoNhanVien } from "./coc-repo";
-import { linesOfOrder, nguoiLapGiuDoiTac, orderOwners, ownerCompanyId, receiptOnConfirmStatement, receiptsOfOrder, reconOfOrder } from "./repository";
+import { linesOfOrder, nguoiLapGiuDoiTac, orderOwners, ownerCompanyId, receiptOnConfirmStatement, receiptsOfOrder, receiptsOfOrders, reconOfOrder } from "./repository";
 import { cauLanThu, tienNhieuDon, toDoiChieuRow, toLineRow, toReceiptRow } from "./service";
-import { traSauCuaDon } from "./tra-sau";
-import { phanKhaiCuaDon } from "./khoan-khai";
+import { noVaCocTheoDon, traSauCuaDon } from "./tra-sau";
+import { dongCuaCacDon, doiChieuCuaCacDon, donTraSauTheoCacId } from "./tra-sau-repo";
+import { phanKhaiCuaDon, type KhoanDon } from "./khoan-khai";
 import { kiemNguoiThuKenh } from "./kenh-thu";
 import { congNoNhieuDon } from "./cong-no-dai-ly";
 import { benDatCuaDon, quyenMoCua } from "./khoan-nop-repo";
@@ -35,34 +36,115 @@ export async function chanKhaiCocLai(db: D1Database, nguoiLapId: string): Promis
   };
 }
 
+/** Kết quả của phép tính tiền cho cổng vé (`tienDonVe`). */
+export type TienDonVe = { daThu: number; phaiThu: number; choNop: number; choXacNhan: number; traSau: { hanTra: string | null; hetAnHan: string | null; no: number } | null };
+/** Cột của một khoản thu mà phép tính cần — bản đọc từng đơn (`receiptsOfOrder`) và bản đọc nhiều đơn (`receiptsOfOrders`) đều có đủ. */
+type KhoanThuVe = KhoanDon & Parameters<typeof toReceiptRow>[0];
+/**
+ * Các phép ĐỌC của phép tính tiền cho cổng vé, tách khỏi phần QUYẾT ĐỊNH (`tinhTienDonVe`) để có hai nguồn đọc mà chỉ MỘT cách tính (ADR-0277 Đ2 điểm 5, Hiến chương 5.4):
+ * `docTungDon` đọc thẳng cơ sở dữ liệu cho một đơn (đúng các câu `tienDonVe` vẫn chạy); `docNhieuDon` nạp sẵn cho nhiều đơn bằng các câu đọc theo lô rồi trả từ bộ nhớ.
+ */
+interface DocTienVe {
+  tien(orderId: string): Promise<{ daThu: number; phaiThu: number } | undefined>;
+  traSau(orderId: string): Promise<TienDonVe["traSau"]>;
+  chuDon(orderId: string): Promise<string | undefined>;
+  laDoiTac(staffId: string): Promise<boolean>;
+  khoanThu(orderId: string): Promise<KhoanThuVe[]>;
+  congTyId(): Promise<string | null>;
+  dong(orderId: string): Promise<LineRow[]>;
+  doiChieu(orderId: string): Promise<DoiChieuRow[]>;
+  hoSo(staffId: string): Promise<string | null>;
+}
+const docTungDon = (db: D1Database): DocTienVe => ({
+  tien: async (id) => (await tienNhieuDon(db, [id])).get(id),
+  traSau: (id) => traSauCuaDon(db, id),
+  chuDon: async (id) => (await orderOwners(db, [id])).get(id),
+  laDoiTac: (staffId) => nguoiLapGiuDoiTac(db, staffId),
+  khoanThu: (id) => receiptsOfOrder(db, id),
+  congTyId: () => ownerCompanyId(db),
+  dong: async (id) => (await linesOfOrder(db, id)).map(toLineRow),
+  doiChieu: async (id) => (await reconOfOrder(db, id)).map(toDoiChieuRow),
+  hoSo: (staffId) => hoSoNhanVien(db, staffId),
+});
+
 /**
  * ADR-0153 Đ3 sửa bởi ADR-0159 Đ2 mục 2 và ADR-0170 Đ2 — {số tính «thu đủ», phải thu} của MỘT đơn do GỐC LẮP RÁP tiêm vào `ctx.tienDonVe` (kho vé so ở MỘT hàm thuần `thuDu`; ve-dien-tu không đọc bảng bil_).
  * `daThu` Ở ĐÂY đã trừ số khai chưa nộp, chỉ dùng cho vé; «đã thu» hiển thị ở nơi khác vẫn đọc `tienNhieuDon`. KHÔNG tự kiểm quyền — route của ve-dien-tu hỏi `can(` trước.
  * Đơn do người HIỆN giữ quyền Đối tác lập (ADR-0170): chỉ tính tiền ĐÃ VỀ công ty — trừ thêm khoản người lập còn giữ và khoản đang chờ Kế toán xác nhận (`soChuaVeCongTy`), áp cho mọi người xem.
  * Đơn của nhân viên văn phòng: ADR-0272 Đ2 — trừ thêm tiền BÊN ĐẶT đang cầm (`tienBenDatCam`); tiền nhân viên cầm, khoản «Công ty thu», quầy nhà cung cấp thu vẫn tính như cũ. `null` khi không đọc được (kể cả quyền / hồ sơ người lập): không mở vé. `choNop` / `choXacNhan` để giao diện nói đúng câu.
  */
-export async function tienDonVe(db: D1Database, orderId: string): Promise<{ daThu: number; phaiThu: number; choNop: number; choXacNhan: number; traSau: { hanTra: string | null; hetAnHan: string | null; no: number } | null } | null> {
-  const t = (await tienNhieuDon(db, [orderId])).get(orderId);
+export const tienDonVe = (db: D1Database, orderId: string): Promise<TienDonVe | null> => tinhTienDonVe(db, docTungDon(db), orderId);
+
+/**
+ * ADR-0277 Đ2 điểm 5 — `tienDonVe` cho NHIỀU đơn một lượt (danh sách Đơn hàng đặt tên trạng thái). CHỈ ĐỌC, không luật mới: phần quyết định là chính `tinhTienDonVe`;
+ * ở đây chỉ gom việc đọc thành lô (tiền, người lập, khoản thu, dòng sổ, dấu đối chiếu, đơn Trả sau và nợ — số câu không phụ thuộc số đơn; đọc theo người lập thì nhớ lại theo
+ * từng người). Các nhánh hiếm (khoản chuyển từ đơn huỷ, phiếu theo giá đại lý) vẫn đọc theo từng đơn như bản gốc. Bài so từng đơn với hàng loạt: tien-ve-nhieu-don.test.ts.
+ * KHÔNG tự kiểm quyền — nơi gọi đã lọc tập đơn người xem được xem tiền.
+ */
+export async function tienVeNhieuDon(db: D1Database, orderIds: readonly string[]): Promise<Map<string, TienDonVe | null>> {
+  const out = new Map<string, TienDonVe | null>();
+  if (orderIds.length === 0) return out;
+  const doc = await docNhieuDon(db, orderIds);
+  for (const id of orderIds) out.set(id, await tinhTienDonVe(db, doc, id));
+  return out;
+}
+
+async function docNhieuDon(db: D1Database, ids: readonly string[]): Promise<DocTienVe> {
+  const [tien, chu, khoanThu, dong, doiChieu, donTraSau] = await Promise.all([
+    tienNhieuDon(db, ids), orderOwners(db, ids), receiptsOfOrders(db, ids), dongCuaCacDon(db, ids), doiChieuCuaCacDon(db, ids), donTraSauTheoCacId(db, ids),
+  ]);
+  // Nợ của đơn Trả sau: đúng hàm của `traSauCuaDon` (`noVaCocTheoDon`), tính chung một lượt cho các đơn Trả sau trong tập.
+  const no = await noVaCocTheoDon(db, donTraSau);
+  const traSau = new Map(donTraSau.map((d) => [d.id, { hanTra: d.credit_due_at, hetAnHan: d.credit_grace_until, no: no.get(d.id)?.no ?? 0 }]));
+  const nhom = <T extends { order_id: string }>(rows: readonly T[]): Map<string, T[]> => {
+    const m = new Map<string, T[]>();
+    for (const r of rows) { const a = m.get(r.order_id); if (a) a.push(r); else m.set(r.order_id, [r]); }
+    return m;
+  };
+  const khoanTheoDon = nhom(khoanThu), dongTheoDon = nhom(dong), doiChieuTheoDon = nhom(doiChieu);
+  const nho = <T>(doc1: (k: string) => Promise<T>): ((k: string) => Promise<T>) => {
+    const m = new Map<string, Promise<T>>();
+    return (k) => { let v = m.get(k); if (!v) { v = doc1(k); m.set(k, v); } return v; };
+  };
+  let congTy: Promise<string | null> | null = null;
+  return {
+    tien: async (id) => tien.get(id),
+    traSau: async (id) => traSau.get(id) ?? null,
+    chuDon: async (id) => chu.get(id),
+    laDoiTac: nho((staffId) => nguoiLapGiuDoiTac(db, staffId)),
+    khoanThu: async (id) => khoanTheoDon.get(id) ?? [],
+    congTyId: () => (congTy ??= ownerCompanyId(db)),
+    dong: async (id) => (dongTheoDon.get(id) ?? []).map((l): LineRow => ({
+      id: l.id, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, kind: l.kind_code as LineRow["kind"], orderId: l.order_id, receiptId: l.receipt_id, reversesLineId: l.reverses_line_id,
+    })),
+    doiChieu: async (id) => (doiChieuTheoDon.get(id) ?? []).map((x): DoiChieuRow => ({ receiptId: x.receipt_id, kind: x.kind_code, occurredDate: x.occurred_date })),
+    hoSo: nho((staffId) => hoSoNhanVien(db, staffId)),
+  };
+}
+
+/** Phần QUYẾT ĐỊNH của `tienDonVe` — MỘT bản cho cả đọc từng đơn lẫn đọc nhiều đơn. Thứ tự đọc và mọi nhánh giữ nguyên như trước khi tách nguồn đọc. */
+async function tinhTienDonVe(db: D1Database, doc: DocTienVe, orderId: string): Promise<TienDonVe | null> {
+  const t = await doc.tien(orderId);
   if (!t) return null;
   // ADR-0168 Đ3 mục 1: đơn Trả sau mở vé không cần thu đủ — hạn trả và nợ đi kèm để route vé hỏi MỘT hàm `moVeDuoc`. `null` = đơn Trả trước.
-  const traSau = await traSauCuaDon(db, orderId);
-  const chu = (await orderOwners(db, [orderId])).get(orderId);
+  const traSau = await doc.traSau(orderId);
+  const chu = await doc.chuDon(orderId);
   if (chu === undefined) return null; // không đọc được chủ đơn ⇒ không biết ai lập ⇒ chưa mở
-  const laDoiTac = await nguoiLapGiuDoiTac(db, chu);
-  const receipts = await receiptsOfOrder(db, orderId);
+  const laDoiTac = await doc.laDoiTac(chu);
+  const receipts = await doc.khoanThu(orderId);
   const khoan = await phanKhaiCuaDon(db, receipts, new Set([orderId]));
   // ADR-0272 Đ2: đơn nhân viên lập có khoản «bên đặt nhận» còn hiệu lực ⇒ phải xét tiền bên đặt đang cầm. Đơn không có khoản như vậy đi đúng đường cũ, không tốn thêm câu đọc.
   const coThuBenDat = !laDoiTac && hieuLuc(receipts.map(toReceiptRow)).some((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "BOOKER");
   if (!laDoiTac && khoan.length === 0 && !coThuBenDat) return { daThu: t.daThu, phaiThu: t.phaiThu, choNop: 0, choXacNhan: 0, traSau };
-  const [congTyId, lines] = await Promise.all([ownerCompanyId(db), linesOfOrder(db, orderId)]);
+  const [congTyId, lines] = await Promise.all([doc.congTyId(), doc.dong(orderId)]);
   if (!congTyId) return null;
-  const choNopKhai = khoan.length === 0 ? 0 : soKhaiChuaNop(khoan, lines.map(toLineRow), congTyId);
+  const choNopKhai = khoan.length === 0 ? 0 : soKhaiChuaNop(khoan, lines, congTyId);
   if (!laDoiTac) {
     if (!coThuBenDat) return { daThu: t.daThu - choNopKhai, phaiThu: t.phaiThu, choNop: choNopKhai, choXacNhan: 0, traSau };
     // ADR-0272 Đ2 mục 1–3: trừ thêm tiền bên đặt đang cầm (chờ xác nhận: cả khoản; đã xác nhận: phần chưa nộp). «Tôi thu», «Công ty thu», quầy nhà cung cấp thu: KHÔNG trừ.
     const benDatCam = tienBenDatCam({
-      receipts: receipts.map(toReceiptRow), lines: lines.map(toLineRow), doiChieu: (await reconOfOrder(db, orderId)).map(toDoiChieuRow), congTyId, boKhoan: new Set(khoan.map((k) => k.receiptId)),
-      nguoiLapPartyId: await hoSoNhanVien(db, chu), // tiền chính người lập (nhân viên) cầm không trừ, dù khoản ghi vai bên đặt
+      receipts: receipts.map(toReceiptRow), lines, doiChieu: await doc.doiChieu(orderId), congTyId, boKhoan: new Set(khoan.map((k) => k.receiptId)),
+      nguoiLapPartyId: await doc.hoSo(chu), // tiền chính người lập (nhân viên) cầm không trừ, dù khoản ghi vai bên đặt
     });
     const cu = { daThu: t.daThu - choNopKhai - benDatCam, phaiThu: t.phaiThu, choNop: choNopKhai + benDatCam, choXacNhan: 0, traSau };
     // Chủ dự án đồng ý 17/12/2026 («Đồng ý hai luật mở vé ở đơn nhân viên lập.» — sổ điều phối 2026-12-17-duyet-tra-sau-thi-cong-nhat-ky.md, điều 5):
@@ -74,11 +156,11 @@ export async function tienDonVe(db: D1Database, orderId: string): Promise<{ daTh
     return phieu !== null && phieu.conLai <= 0 ? { daThu: t.daThu, phaiThu: t.phaiThu, choNop: 0, choXacNhan: 0, traSau } : cu;
   }
   // Người lập giữ quyền Đối tác. Không đọc được hồ sơ của họ ⇒ không biết khoản nào là của họ ⇒ chưa mở (null).
-  const partyId = await hoSoNhanVien(db, chu);
+  const partyId = await doc.hoSo(chu);
   if (!partyId) return null;
-  const recon = await reconOfOrder(db, orderId);
+  const recon = await doc.doiChieu(orderId);
   // ADR-0251 Q3.2: số người lập còn giữ chỉ tính dòng tiền khách — bỏ ba loại thương mại và dòng phí đưa đón (cùng tập với «Công nợ đại lý», `LOAI_DONG_NGOAI_GIU_HO`).
-  const v = soChuaVeCongTy({ receipts: receipts.map(toReceiptRow), lines: lines.map(toLineRow).filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind)), doiChieu: recon.map(toDoiChieuRow), nguoiLapPartyId: partyId, congTyId, khaiThem: khoan });
+  const v = soChuaVeCongTy({ receipts: receipts.map(toReceiptRow), lines: lines.filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind)), doiChieu: recon, nguoiLapPartyId: partyId, congTyId, khaiThem: khoan });
   // Khoản khai đặt cọc đã gộp vào cùng lượt tính (không trừ hai lần, không bỏ sót khoản do người khác cầm): `nguoiLapGiu` là tổng chưa nộp của mọi khoản đang giữ.
   const choNop = v.nguoiLapGiu;
   const cu = { daThu: t.daThu - choNop - v.choXacNhan, phaiThu: t.phaiThu, choNop, choXacNhan: v.choXacNhan, traSau };

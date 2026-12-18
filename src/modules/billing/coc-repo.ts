@@ -67,6 +67,30 @@ export interface OutsideDbRow {
 }
 export const outsideOfOrder = async (db: D1Database, orderId: string): Promise<OutsideDbRow[]> => (await db.prepare(OUTSIDE_OF_ORDER).bind(orderId).all<OutsideDbRow>()).results;
 
+// ---- ADR-0277 Đ2 điểm 5: khoản duyệt và dòng «đã hoàn ngoài hệ thống» của NHIỀU đơn huỷ một lượt (danh sách Đơn hàng đặt tên «Đã hoàn tiền»). Cùng bảng, cùng thứ tự (rowid) với hai câu
+// đọc từng đơn ở trên; chỉ lấy cột mà `soTienCoc` cần, không nối nhãn người, nhãn đơn. Rỗng ⇒ không truy vấn. ----
+export type ApprovalTinhRow = Pick<ApprovalDbRow, "id" | "order_id" | "kind_code" | "amount" | "target_order_id" | "approved_date" | "voids_id" | "created_by">;
+const APPROVALS_OF_ORDERS = defineSql(
+  "billing",
+  "coc_approvals_of_orders",
+  `SELECT a.id, a.order_id, a.kind_code, a.amount, a.target_order_id, a.approved_date, a.voids_id, a.created_by FROM bil_deposit_approval a
+   WHERE a.order_id IN (SELECT value FROM json_each(?1)) ORDER BY a.rowid`,
+);
+export async function approvalsOfOrders(db: D1Database, orderIds: readonly string[]): Promise<ApprovalTinhRow[]> {
+  if (orderIds.length === 0) return [];
+  return (await db.prepare(APPROVALS_OF_ORDERS).bind(JSON.stringify(orderIds)).all<ApprovalTinhRow>()).results;
+}
+export type OutsideTinhRow = Pick<OutsideDbRow, "id" | "order_id" | "kind_code" | "amount" | "target_id" | "created_by">;
+const OUTSIDE_OF_ORDERS = defineSql(
+  "billing",
+  "coc_outside_of_orders",
+  `SELECT g.id, g.order_id, g.kind_code, g.amount, g.target_id, g.created_by FROM bil_outside_refund g WHERE g.order_id IN (SELECT value FROM json_each(?1)) ORDER BY g.rowid`,
+);
+export async function outsideOfOrders(db: D1Database, orderIds: readonly string[]): Promise<OutsideTinhRow[]> {
+  if (orderIds.length === 0) return [];
+  return (await db.prepare(OUTSIDE_OF_ORDERS).bind(JSON.stringify(orderIds)).all<OutsideTinhRow>()).results;
+}
+
 /** Đơn theo MÃ (lệnh chuyển gửi mã đơn nhận) — id + trạng thái qua view công bố. */
 const ORDER_BY_CODE = defineSql(
   "billing",

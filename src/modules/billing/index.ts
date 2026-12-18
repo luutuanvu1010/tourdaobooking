@@ -1318,6 +1318,9 @@ export { cauChanXoaDonCoTien, donDaCoDongTien } from "./repository"; // + câu g
 export { tienCuaTapDeXoa, type TienCuaTapDeXoa } from "./xoa-ho-so";
 
 export { cauDatCocKhiXacNhan, chanKhaiCocLai, tienDonVe } from "./dat-coc";
+// ADR-0277 Đ2 điểm 5: số liệu tiền để ĐẶT TÊN trạng thái cho nhiều đơn một lượt (chỉ đọc; `orders` không đọc bảng `bil_*` — gốc lắp ráp trao cho route danh sách và route chi tiết đơn).
+export { tienVeNhieuDon, type TienDonVe } from "./dat-coc";
+export { hoanCuaCacDonHuy } from "./coc";
 export { cauPhiDonTrenSo } from "./phi-don-so"; // ADR-0251 Q2: gốc lắp ráp tiêm vào bốn lô của orders
 // Trả sau theo hạn mức (ADR-0168): hàm công bố cho gốc lắp ráp tiêm vào `ctx` của orders / ve-dien-tu (orders không import billing).
 export { cauGacPhienBan, cauTangPhienBan, hanMucHieuLuc, kiemTraSau, maDonTraSauDaXacNhan, noCuaBenDat, traSauCuaDon } from "./tra-sau";
