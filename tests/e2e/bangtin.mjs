@@ -293,10 +293,23 @@ const P2 = await taoTaiKhoanDungMotLan("Đối Tác Bảng Tin 2 (test)", ["PART
     try {
       const r = await call(salesACookie, "POST", `/api/orders/${o.id}/status`, { status: "confirmed" });
       assert.equal(r.status, 200, JSON.stringify(r.body));
-      // ADR-0142 L9: đơn xác nhận mà không mời ai thì có thêm MỘT tin phụ «Chờ Bán hàng nhận»; mỗi loại đúng một tin.
-      assert.ok(await phien.cho((tin) => tin.some((t) => t.orderId === o.id && t.thayDoi === "xac_nhan") && tin.some((t) => t.orderId === o.id && t.thayDoi === "cho_ban_hang")), "ca 5d: phải có tin xac_nhan và tin cho_ban_hang");
+      // ĐỔI KỲ VỌNG theo ADR-0276 Đ2 (18/12/2026): salesA xác nhận thẳng đơn mình lập, không mời ai ⇒ chính salesA thành người phụ trách ngay trong lô xác nhận, nên KHÔNG còn tin phụ
+      // «Chờ Bán hàng nhận» (ADR-0142 L9 chỉ phát khi đơn đã xác nhận mà chưa ai phụ trách); đúng MỘT tin 'xac_nhan'.
+      assert.ok(await phien.cho((tin) => tin.some((t) => t.orderId === o.id && t.thayDoi === "xac_nhan")), "ca 5d: phải có tin xac_nhan");
       await yen(ON_DINH_MS);
-      assert.deepEqual(phien.tin.filter((t) => t.orderId === o.id).map((t) => t.thayDoi).sort(), ["cho_ban_hang", "xac_nhan"], "ca 5d: mỗi loại đúng một tin");
+      assert.deepEqual(phien.tin.filter((t) => t.orderId === o.id).map((t) => t.thayDoi).sort(), ["xac_nhan"], "ca 5d: người xác nhận thẳng đã là người phụ trách ⇒ không có tin cho_ban_hang; đúng một tin xac_nhan");
+    } finally { dongHet(phien); }
+
+    // ADR-0142 L9 (giữ nguyên): đơn xác nhận mà CHƯA ai phụ trách vẫn có thêm MỘT tin phụ «Chờ Bán hàng nhận». Từ ADR-0276 ca đó là đơn Đối tác gửi thuộc đường miễn kiểm vé
+    // (danh mục giả ZE1 khai «không cần kiểm vé» ở `ensureFakeCatalog`): Gửi đơn nhánh B, Đối tác không thành người phụ trách. Văn phòng (salesA) nhận mỗi loại đúng một tin.
+    const od = (await call(P1.cookie, "POST", "/api/orders", orderInput())).body.order;
+    phien = (await moiPhien(salesACookie))[0];
+    try {
+      const g = await call(P1.cookie, "POST", `/api/orders/${od.id}/gui-don`, {});
+      assert.deepEqual([g.status, g.body.nhanh], [200, "B"], JSON.stringify(g.body));
+      assert.ok(await phien.cho((tin) => tin.some((t) => t.orderId === od.id && t.thayDoi === "xac_nhan") && tin.some((t) => t.orderId === od.id && t.thayDoi === "cho_ban_hang")), "ca 5d: đơn Đối tác tự xác nhận (đường miễn) phải có tin xac_nhan và tin cho_ban_hang");
+      await yen(ON_DINH_MS);
+      assert.deepEqual(phien.tin.filter((t) => t.orderId === od.id).map((t) => t.thayDoi).sort(), ["cho_ban_hang", "xac_nhan"], "ca 5d: mỗi loại đúng một tin");
     } finally { dongHet(phien); }
 
     phien = (await moiPhien(salesACookie))[0];
@@ -307,7 +320,7 @@ const P2 = await taoTaiKhoanDungMotLan("Đối Tác Bảng Tin 2 (test)", ["PART
       await khongTinNao(phien, o.id, "ca 5d POST /api/orders/:id/status thất bại (409 invalid_transition)");
     } finally { dongHet(phien); }
   }
-  console.log("✓ ca 5d: POST /api/orders/:id/status — thành công → một tin 'xac_nhan'; 409 (đã xác nhận rồi) → không tin nào");
+  console.log("✓ ca 5d: POST /api/orders/:id/status — thành công → một tin 'xac_nhan' (người xác nhận thẳng là người phụ trách, không tin chờ Bán hàng); đơn Đối tác tự xác nhận → 'xac_nhan' + 'cho_ban_hang'; 409 (đã xác nhận rồi) → không tin nào");
 
   // --- POST /api/orders/:id/handler-cancel → 'huy' (FIELD đang phụ trách, ADR-0014 điều 11) ---
   {

@@ -10,7 +10,7 @@
 // Hạn mức dùng số nhỏ (500.000) vì đơn thử ZE1 chỉ 100.000 mỗi người lớn; luật không đổi theo cỡ số. Luật vé chi tiết (quá hạn, ân hạn) nằm ở src/tra-sau-ve.test.ts.
 // Dùng salesA / accountant / superAdmin / field / admin (không đổi tài khoản dùng chung). Hồ sơ đối tác tạo mới mỗi lần chạy.
 import assert from "node:assert/strict";
-import { ACCOUNTS, BASE, call, catalogService, ensureFakeCatalog, login, orderInput, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
+import { ACCOUNTS, BASE, call, catalogService, ensureFakeCatalog, login, orderInput, randomPhone, session, sql, sqlRows, vnDate, khaiKhongCanKiemVe } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const SA = await session(ACCOUNTS.superAdmin);
@@ -146,6 +146,7 @@ console.log("✓ 4) Huỷ đơn nợ ⇒ nợ về 0; ngừng hạn mức ⇒ đ
   await sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,price_senior,price_infant,note_child,note_senior,note_infant,sheet_row,in_sheet,first_seen_at,updated_at) VALUES
     ('ZTS1','Vé điện tử Trả sau thử','perPax',100000,NULL,NULL,NULL,NULL,NULL,NULL,95,1,${AT},${AT})
     ON CONFLICT(code) DO UPDATE SET name = excluded.name, price_adult = excluded.price_adult, in_sheet = 1`);
+  await khaiKhongCanKiemVe("ZTS1"); // ADR-0276 Đ1: mã riêng của kịch bản khai RÕ «không cần kiểm vé» (đường miễn) để kịch bản giữ nghĩa «đơn thường, xác nhận ngay»
   const tag = Date.now().toString(36);
   const CHU = String(T).slice(-6).replace(/\d/g, (d) => "ABCDEGHKLM"[d]);
   // Nhúng `tag` vào ảnh và mã vé: ADR-0156 chặn ảnh / mã trùng giữa các lần chạy trên cùng D1.

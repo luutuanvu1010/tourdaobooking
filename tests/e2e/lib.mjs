@@ -344,9 +344,28 @@ export async function ensureFakeCatalog() {
     const p = (k) => (it.prices[k] ?? "NULL");
     return `('${code}','${it.name}','perPax',${p("adult")},${p("child")},NULL,NULL,NULL,NULL,NULL,${90 + i},1,${FAKE_AT},${FAKE_AT})`;
   });
+  // ADR-0276 Đ1: danh mục giả dùng chung khai RÕ «không cần kiểm vé» (cùng một lệnh ghi với câu chèn danh mục — không thêm lần gọi wrangler) — xem `cauKhaiKhongCanKiemVe`.
   await sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,price_senior,price_infant,note_child,note_senior,note_infant,sheet_row,in_sheet,first_seen_at,updated_at) VALUES ${rows.join(",")}
-    ON CONFLICT(code) DO UPDATE SET name = excluded.name, unit = excluded.unit, price_adult = excluded.price_adult, price_child = excluded.price_child, in_sheet = 1`);
+    ON CONFLICT(code) DO UPDATE SET name = excluded.name, unit = excluded.unit, price_adult = excluded.price_adult, price_child = excluded.price_child, in_sheet = 1; ${cauKhaiKhongCanKiemVe(Object.keys(FAKE_CATALOG))}`);
   await gieoCapNguoiMuaMoi(); // ADR-0250: đơn mặc định có bên đặt người mua mới — cần cấp có mức (run.mjs đã gieo; chạy lẻ một kịch bản thì gieo ở đây)
+}
+
+/**
+ * ADR-0276 Đ1 (18/12/2026) — MỘT chỗ khai «không cần kiểm vé» GHI RÕ cho dịch vụ mẫu của bộ e2e. Từ ADR-0276 dịch vụ không có dòng cờ nào là «cần»: đơn Đối tác gửi phải chờ người
+ * phụ trách duyệt, Thực tập phải gửi kiểm vé, và văn phòng chỉ xác nhận thẳng được khi công tắc «tự xác nhận nội bộ» Bật. Kịch bản cũ viết cho «đơn thường, xác nhận ngay» giữ nghĩa
+ * bằng ĐƯỜNG MIỄN: dòng cờ `required = 0` của chính dịch vụ — đúng thứ Quản trị hệ thống gạt ở màn cài đặt kiểm vé, chỉ khác là chèn thẳng. `ensureFakeCatalog` khai sẵn cho danh mục
+ * giả dùng chung (ZE*); kịch bản tự gieo mã riêng mà cần đường miễn thì gọi `khaiKhongCanKiemVe("ZXX1", …)` cạnh câu chèn danh mục. Kịch bản kiểm đường MẶC ĐỊNH
+ * (tests/e2e/nguoi-phu-trach-duyet-don.mjs) KHÔNG khai. Mốc cố định trong quá khứ nên cờ kịch bản đặt qua API sau đó vẫn thắng; chạy lại không sinh dòng thứ hai (bảng chỉ-thêm).
+ * Lưu ý: dòng riêng của dịch vụ thắng dòng nhóm — kịch bản đặt cờ theo NHÓM cho một mã thì đừng khai mã đó ở đây. Không có trong mã chạy thật hay migration.
+ */
+export const MOC_MIEN_KIEM_VE = "2026-01-01T00:00:00.000Z";
+const cauKhaiKhongCanKiemVe = (ma) => {
+  const la = ma.filter((m) => !/^[A-Z0-9_]{1,40}$/.test(m));
+  if (la.length) throw new Error(`khaiKhongCanKiemVe: mã dịch vụ lạ ${la.join(", ")}`);
+  return ma.map((m) => `INSERT INTO ord_service_confirm_flag (id, scope, code, required, valid_from_at, created_at, updated_at) SELECT 'mien-kiem-ve-${m}', 'SERVICE', '${m}', 0, '${MOC_MIEN_KIEM_VE}', '${MOC_MIEN_KIEM_VE}', '${MOC_MIEN_KIEM_VE}' WHERE NOT EXISTS (SELECT 1 FROM ord_service_confirm_flag WHERE scope = 'SERVICE' AND code = '${m}' AND valid_from_at = '${MOC_MIEN_KIEM_VE}');`).join(" ");
+};
+export async function khaiKhongCanKiemVe(...ma) {
+  if (ma.length) await sql(cauKhaiKhongCanKiemVe(ma));
 }
 
 /** Dịch vụ DANH MỤC giả ZE1 (theo người): mặc định 1 người lớn × 100.000₫, đủ ngày khởi hành để xác nhận được. `extra` ghi đè (vd `pax`, `unitPrices`, `catalogCode`). */

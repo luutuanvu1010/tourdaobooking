@@ -2,13 +2,14 @@
 // huỷ đơn (trả vé về kho) → chưa thu đủ thì ảnh 403 → đường dẫn khách sai token 404 → Kế toán không thấy lô hãng ngoài. Dùng RIÊNG mã danh mục giả ZVD1; mọi vé của kịch bản nằm trong lô riêng.
 // ADR-0156: chống trùng theo mã + dấu vân tệp, trần lô (chỉ Toàn quyền đổi, khoá lạc quan, đợt sau cộng dồn), Bỏ lô rồi nhập lại đúng ảnh đó, lô từng giữ chỗ không bỏ được.
 import assert from "node:assert/strict";
-import { ACCOUNTS, BASE, call, catalogService, ensureFakeCatalog, login, orderInput, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
+import { ACCOUNTS, BASE, call, catalogService, ensureFakeCatalog, login, orderInput, randomPhone, session, sql, sqlRows, vnDate, khaiKhongCanKiemVe } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const AT = "'2026-01-01T00:00:00.000Z'";
 await sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,price_senior,price_infant,note_child,note_senior,note_infant,sheet_row,in_sheet,first_seen_at,updated_at) VALUES
   ('ZVD1','Vé điện tử thử','perPax',100000,NULL,NULL,NULL,NULL,NULL,NULL,96,1,${AT},${AT})
   ON CONFLICT(code) DO UPDATE SET name = excluded.name, price_adult = excluded.price_adult, in_sheet = 1`);
+await khaiKhongCanKiemVe("ZVD1", "ZVD2", "ZVD3"); // ADR-0276 Đ1: mã riêng của kịch bản khai RÕ «không cần kiểm vé» (đường miễn) để kịch bản giữ nghĩa «đơn thường, xác nhận ngay» (ZVD2, ZVD3 gieo ở dưới — dòng cờ không đòi dịch vụ có trước)
 
 const SALES = await session(ACCOUNTS.salesA);
 // ADR-0174: dịch vụ phải Có vé thì máy mới giữ vé. Chưa khai: kiểm ở ca 11b bằng mã riêng.

@@ -64,6 +64,8 @@ let r;
 
 const dauChinhSach = (await call(SUPER, "GET", URL_BH)).body;
 assert.ok(dauChinhSach.phutUuTien >= 1, JSON.stringify(dauChinhSach));
+// ADR-0276: công tắc «tự xác nhận nội bộ» nay quyết cả việc văn phòng bấm «Xác nhận» thẳng đơn theo mặc định, nên kịch bản phải TRẢ nó về giá trị đầu (trước đây để Tắt lại cho D1 chung).
+const dauCongTac = (await call(SUPER, "GET", URL_CD)).body.tuXacNhanNoiBo;
 await coMa(call(SUPER, "POST", URL_CD, { pham: "SERVICE", ma: "ZXN1", canXacNhan: true }), 200);
 await coMa(call(SUPER, "POST", URL_CD, { pham: "SERVICE", ma: "ZXN2", canXacNhan: false }), 200);
 await coMa(call(SUPER, "POST", URL_CD, { tuXacNhanNoiBo: false }), 200);
@@ -268,6 +270,9 @@ try {
   // ---- ca 6: hai người Nhận cùng lúc (đơn không lời mời — trạng thái tương đương «sau hạn»), và X cùng Quản trị trong ưu tiên --------------------------------------------------
   const o14 = await lap(SALES, "ZXN2");
   await coMa(status(SALES, o14.id, "confirmed"), 200);
+  // ADR-0276 Đ2: người lập xác nhận thẳng đơn không mời ai ⇒ chính họ là người phụ trách. Ca đua cần đơn CHƯA ai phụ trách ⇒ Quản trị bỏ trống trước (đường thật).
+  assert.equal(await chuO(o14.id), await partyCua(await idCua(ACCOUNTS.salesA.phone)), "người xác nhận thẳng là người phụ trách (ADR-0276 Đ2)");
+  await coMa(doi(ADMIN, o14.id, null), 200, "Quản trị bỏ trống người phụ trách");
   const kq = await Promise.all([SALES_B, Y.cookie].map((who) => nhan(who, o14.id)));
   assert.deepEqual(kq.map((x) => x.status).sort(), [200, 409], `đua: ${JSON.stringify(kq.map((x) => x.body))}`);
   assert.equal(await oMo(o14.id), 1, "không bao giờ hai dòng mở");
@@ -311,8 +316,9 @@ try {
   assert.equal((await nhatKyHeThong()).length >= 2, true, "đổi cài đặt có nhật ký không gắn đơn");
   console.log("✓ thẻ cảnh báo theo vai; cài đặt giờ hành chính: 403 / 200 không ghi / 400 / đổi và trả lại");
 } finally {
-  // Trả D1 chung về như lúc đầu: bỏ cờ ZXN1; chính sách giờ hành chính đã trả về giá trị cũ trong kịch bản (bảng chỉ-thêm).
+  // Trả D1 chung về như lúc đầu: bỏ cờ ZXN1; trả công tắc tự xác nhận (ADR-0276); chính sách giờ hành chính đã trả về giá trị cũ trong kịch bản (bảng chỉ-thêm).
   await call(SUPER, "POST", URL_CD, { pham: "SERVICE", ma: "ZXN1", canXacNhan: false });
+  await call(SUPER, "POST", URL_CD, { tuXacNhanNoiBo: dauCongTac });
 }
 async function nhatKyHeThong() {
   return sqlRows("SELECT id FROM audit_log WHERE action = 'sales_policy_changed' AND order_id IS NULL");

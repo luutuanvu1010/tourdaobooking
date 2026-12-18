@@ -5,7 +5,7 @@
 // Trả sau còn nợ chỉ có vé Tour Đảo (huy-ve-tour-dao.test.ts), «đổi người bán dịch vụ không đổi luật vé», cửa sổ 5 phút bỏ lượt (quet-route.test.ts, đồng hồ giả).
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { ACCOUNTS, BASE, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, sql, sqlRows, truocMocBd1, vnDate } from "./lib.mjs";
+import { ACCOUNTS, BASE, call, catalogService, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, sql, sqlRows, truocMocBd1, vnDate, khaiKhongCanKiemVe } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const AT = "'2026-01-01T00:00:00.000Z'";
@@ -24,6 +24,7 @@ for (const [ma, ten, hang] of [["ZTD1", "Tour Đảo vé riêng thử", 191], ["
     ('${ma}','${ten}','perPax',100000,NULL,NULL,NULL,NULL,NULL,NULL,${hang},1,${AT},${AT})
     ON CONFLICT(code) DO UPDATE SET name = excluded.name, price_adult = excluded.price_adult, in_sheet = 1`);
 }
+await khaiKhongCanKiemVe("ZTD1", "ZTD2", "ZTD3"); // ADR-0276 Đ1: mã riêng của kịch bản khai RÕ «không cần kiểm vé» (đường miễn) để kịch bản giữ nghĩa «đơn thường, xác nhận ngay»
 const SALES = await session(ACCOUNTS.salesA);
 const KT = await session(ACCOUNTS.accountant);
 const ADM = await session(ACCOUNTS.admin);
