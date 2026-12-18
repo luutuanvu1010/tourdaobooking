@@ -13,40 +13,26 @@ export interface DichVuXet {
 }
 
 /**
- * Dòng cờ GHI RÕ đang áp cho MỘT dịch vụ (Đ1 hai bước đầu): dòng riêng trong `coDichVu` (khoá = `ma`) thắng; không có thì dòng của nhóm trong `coNhom` (khoá = `nhom`).
- * `undefined` = không có dòng nào (dịch vụ theo MẶC ĐỊNH), kể cả dịch vụ nhập tay (`ma` null — không gắn cờ được, cũng không theo nhóm).
- */
-export function coGhiRo(d: DichVuXet, coDichVu: ReadonlyMap<string, boolean>, coNhom: ReadonlyMap<string, boolean>): boolean | undefined {
-  if (d.ma === null) return undefined;
-  const rieng = coDichVu.get(d.ma);
-  if (rieng !== undefined) return rieng;
-  return d.nhom === null ? undefined : coNhom.get(d.nhom);
-}
-
-/**
  * Đ1 ba bước cho TỪNG dịch vụ: có dòng riêng trong `coDichVu` (khoá = `ma`) thì theo dòng đó; không có thì theo `coNhom` (khoá = `nhom`); không có cả hai,
- * hoặc `ma` null (nhập tay) thì CẦN — mặc định từ ADR-0276 Đ1 (trước đó: không cần). Dòng «không cần» ghi rõ của dịch vụ hoặc của nhóm là đường miễn.
- * `DICH_VU` khi có ≥ 1 dịch vụ cần (ghi rõ hay mặc định — không thêm mã lý do); `DAT_GAP` khi còn chặng dưới mốc 6 giờ chưa đặt gấp.
- * `chiMacDinh` (ADR-0276 Đ2) = đơn «cần» CHỈ vì mặc định: có dịch vụ theo mặc định, không dịch vụ nào «cần» do dòng ghi rõ, không có `DAT_GAP`. Người được tự quyết đơn mình lập
- * dựa vào cờ này để bấm «Xác nhận» một lần; mọi ca khác đi đường Gửi kiểm vé như cũ.
+ * hoặc `ma` null (nhập tay) thì KHÔNG cần. `DICH_VU` khi có ≥ 1 dịch vụ cần; `DAT_GAP` khi còn chặng dưới mốc 6 giờ chưa đặt gấp.
  */
 export function canXacNhan(i: {
   dichVu: readonly DichVuXet[];
   coDichVu: ReadonlyMap<string, boolean>;
   coNhom: ReadonlyMap<string, boolean>;
   coChangDuoiMocChuaDatGap: boolean;
-}): { can: boolean; vi: ("DICH_VU" | "DAT_GAP")[]; chiMacDinh: boolean } {
+}): { can: boolean; vi: ("DICH_VU" | "DAT_GAP")[] } {
   const vi: ("DICH_VU" | "DAT_GAP")[] = [];
-  let canGhiRo = false;
-  let canMacDinh = false;
-  for (const d of i.dichVu) {
-    const co = coGhiRo(d, i.coDichVu, i.coNhom);
-    if (co === undefined) canMacDinh = true;
-    else if (co) canGhiRo = true;
-  }
-  if (canGhiRo || canMacDinh) vi.push("DICH_VU");
+  const canDichVu = i.dichVu.some((d) => {
+    if (d.ma === null) return false;
+    const rieng = i.coDichVu.get(d.ma);
+    if (rieng !== undefined) return rieng;
+    if (d.nhom === null) return false;
+    return i.coNhom.get(d.nhom) === true;
+  });
+  if (canDichVu) vi.push("DICH_VU");
   if (i.coChangDuoiMocChuaDatGap) vi.push("DAT_GAP");
-  return { can: vi.length > 0, vi, chiMacDinh: canMacDinh && !canGhiRo && !i.coChangDuoiMocChuaDatGap };
+  return { can: vi.length > 0, vi };
 }
 
 const HAN_PHUT = 15;

@@ -1,13 +1,13 @@
-// ADR-0276 (chủ duyệt 18/12/2026) — mặc định đơn phải được người phụ trách duyệt (Đ1), người được tự quyết bấm một lần và thành người phụ trách (Đ2), thẻ Trang chủ nhận đơn ngay (Đ3).
-// Chạy CẢ ứng dụng trên SQLite thật (tests/audit/harness.mjs). Khung `setup({ kiemVeMacDinh: true })`: hai dịch vụ mẫu KHÔNG có dòng cờ nào — đúng đường mặc định mới. Ngày đi cách ≥ 3 ngày,
-// không dựng lượt dưới hạn chốt trừ ca ghi rõ. Luật thuần: src/shared/xac-nhan-don.test.ts, src/shared/ban-hang-phu-trach.test.ts.
+// ADR-0277 Đ1 (chủ duyệt 19/12/2026) — vé thông thường KHÔNG cần người phụ trách duyệt: thu hồi Đ1, Đ2 của ADR-0276 (bản 3.109), giữ Đ3 (thẻ Trang chủ nhận đơn ngay).
+// Chạy CẢ ứng dụng trên SQLite thật (tests/audit/harness.mjs). Khung `setup()`: hai dịch vụ mẫu ZA1, ZB1 không có dòng cờ nào ⇒ «không cần kiểm vé» (cách đọc cờ của ADR-0136 Đ1).
+// Ngày đi cách ≥ 3 ngày, không dựng lượt dưới hạn chốt. Luật thuần: src/shared/xac-nhan-don.test.ts, src/shared/dich-vu-kiem-ve.test.ts, src/shared/ban-hang-phu-trach.test.ts.
+// (Tên tệp giữ từ ADR-0276 để các sổ đo giờ không phải đổi; nội dung nay là bài của ADR-0277 Đ1.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orderActions } from "../../shared/order-view.ts";
+import { CAU_BAO_GUI_DON } from "../../shared/gui-don-cau-bao.ts";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { A, ADM, B, INTERN, LAI, PARTNER, SUP, datCo, inDays, lap, leg, setup, svc, vnSau } from "../../../tests/audit/xac-nhan-khung.mjs";
+import { A, ACC, ADM, B, INTERN, PARTNER, SUP, datCo, inDays, lap, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
 
-const macDinh = () => setup({ kiemVeMacDinh: true });
 const pty = (id: string) => `pty-${id}`;
 const goi = (w: any, id: string, as: string, duong: string, body: unknown = {}) => w.call("POST", `/api/orders/${id}/${duong}`, { as, body });
 const xacNhanThang = (w: any, id: string, as: string) => goi(w, id, as, "status", { status: "confirmed" });
@@ -15,221 +15,166 @@ const trangThai = (w: any, id: string) => w.q("SELECT status FROM orders WHERE i
 const chuO = (w: any, id: string) => w.q("SELECT party_id p FROM dsp_sales_owner WHERE order_id = ? AND valid_to_at IS NULL", id).map((r: any) => r.p) as string[];
 const yeuCauMo = (w: any, id: string) => w.q("SELECT id FROM ord_confirm_request WHERE order_id = ? AND decided_at IS NULL", id).map((r: any) => r.id) as string[];
 const loiMoi = (w: any, id: string) => w.q("SELECT invitee_party_id p, outcome o FROM dsp_sales_invite WHERE order_id = ? ORDER BY recorded_at, rowid", id).map((r: any) => [r.p, r.o]);
-const nhatKy = (w: any, id: string, action: string) => w.q("SELECT staff_id FROM audit_log WHERE order_id = ? AND action = ?", id, action).length as number;
 const quyet = (w: any, id: string, as: string, ketQua: string) =>
   goi(w, id, as, "quyet-dinh", { ketQua, yeuCauId: yeuCauMo(w, id)[0], updatedAt: w.q("SELECT updated_at u FROM orders WHERE id = ?", id)[0].u });
 const choXacNhan = async (w: any, as: string) => ((await w.call("GET", "/api/orders/cho-xac-nhan", { as })).json.don as any[]).map((d) => d.orderId);
 const theChuaCo = async (w: any, as: string) => ((await w.call("GET", "/api/orders/chua-co-ban-hang", { as })).json.don as any[]).map((d) => d.orderId);
-const tatTuXacNhan = async (w: any) => assert.equal((await w.call("POST", "/api/cai-dat/xac-nhan-don", { as: SUP, body: { tuXacNhanNoiBo: false } })).status, 200);
-const khoiXacNhan = async (w: any, id: string, as: string) => (await w.call("GET", `/api/orders/${id}`, { as })).json.xacNhan;
-/** Bộ nút trang đơn mà giao diện dựng từ khối `xacNhan` của máy chủ (cùng hàm `orderActions` với web/order.ts) — người lập, không giữ quyền Đối tác. */
-const nutCuaNguoiLap = (xn: any) => orderActions("draft", true, false, { canXacNhan: xn.canXacNhan, dangCho: xn.yeuCau !== null, quyetDinhDuoc: xn.quyetDinhDuoc, giuDoiTacLap: false });
+const caiDat = (w: any, as: string, body: unknown) => w.call("POST", "/api/cai-dat/xac-nhan-don", { as, body });
+const nhapTay = () => ({ kind: "manual", pickupChoice: "KHONG_DON", name: "Xe đưa đón riêng", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, departDate: inDays(3), items: [{ description: "Xe 7 chỗ", quantity: 1, unitPrice: 200000 }] });
 
-test("Đ1: Đối tác «Gửi đơn» dịch vụ không có dòng cờ → nhánh A, đơn vẫn nháp, chưa có người phụ trách; người giữ ô xét duyệt thấy NGAY ở «Đơn chờ xác nhận» và ở thẻ «Đơn chưa có người phụ trách»", async () => {
-  const w = macDinh();
-  const o = await lap(w, PARTNER, [svc("ZB1", inDays(3))]);
-  const r = await goi(w, o.id, PARTNER, "gui-don");
-  assert.equal(r.status, 201, r.text);
-  assert.equal(r.json.nhanh, "A");
-  assert.equal(r.json.thongBao, "Đơn của bạn đã được gửi và chờ xác nhận");
-  assert.deepEqual(r.json.yeuCau.vi, ["DICH_VU"], "mặc định mới dùng lại mã lý do DICH_VU — không thêm mã");
-  assert.equal(trangThai(w, o.id), "draft");
-  assert.equal(yeuCauMo(w, o.id).length, 1);
-  assert.deepEqual(chuO(w, o.id), []);
-  assert.equal(nhatKy(w, o.id, "confirmed"), 0);
-  for (const as of [A, B, ADM, SUP]) {
-    assert.ok((await choXacNhan(w, as)).includes(o.id), `${as}: đơn ở danh sách chờ xác nhận`);
-    assert.ok((await theChuaCo(w, as)).includes(o.id), `${as}: đơn ở thẻ chưa có người phụ trách ngay, không chờ 15 phút`);
-  }
-  assert.ok((await theChuaCo(w, PARTNER)).includes(o.id), "người lập cũng thấy đơn mình ở thẻ");
-});
-
-test("Đ1: Bán hàng bấm «Còn vé» → đơn đã xác nhận, người bấm là người phụ trách; đơn rời cả hai danh sách", async () => {
-  const w = macDinh();
-  const o = await lap(w, PARTNER, [svc("ZB1", inDays(3))]);
-  assert.equal((await goi(w, o.id, PARTNER, "gui-don")).status, 201);
-  const r = await quyet(w, o.id, B, "CON_VE");
-  assert.equal(r.status, 200, r.text);
-  assert.equal(trangThai(w, o.id), "confirmed");
-  assert.deepEqual(chuO(w, o.id), [pty(B)]);
-  for (const as of [A, B, ADM]) {
-    assert.ok(!(await choXacNhan(w, as)).includes(o.id), `${as}: rời danh sách chờ`);
-    assert.ok(!(await theChuaCo(w, as)).includes(o.id), `${as}: rời thẻ chưa có người phụ trách`);
-  }
-});
-
-test("Đ1 đường miễn: dịch vụ có dòng «không cần» ghi rõ → Đối tác gửi là xác nhận ngay (nhánh B), và đơn vào thẻ «Đơn chưa có người phụ trách» ngay", async () => {
-  const w = macDinh();
-  datCo(w, "SERVICE", "ZB1", false);
+test("Đ1 điểm 2, tiêu chí 1: Đối tác «Gửi đơn» dịch vụ KHÔNG có dòng cờ → đơn được xác nhận ngay (nhánh B), không mở yêu cầu; đơn có NGAY ở thẻ «Đơn chưa có người phụ trách» (ADR-0276 Đ3 giữ)", async () => {
+  const w = setup();
+  assert.equal(w.q("SELECT count(*) n FROM ord_service_confirm_flag")[0].n, 0, "khung không khai dòng cờ nào: đúng «vé thông thường»");
   const o = await lap(w, PARTNER, [svc("ZB1", inDays(3))]);
   const r = await goi(w, o.id, PARTNER, "gui-don");
   assert.equal(r.status, 200, r.text);
   assert.equal(r.json.nhanh, "B");
+  assert.equal(r.json.thongBao, CAU_BAO_GUI_DON.B);
   assert.equal(trangThai(w, o.id), "confirmed");
-  assert.deepEqual(chuO(w, o.id), [], "Đối tác không thành người phụ trách");
   assert.deepEqual(yeuCauMo(w, o.id), []);
-  for (const as of [B, ADM, SUP]) assert.ok((await theChuaCo(w, as)).includes(o.id), `${as}: thấy đơn ở thẻ ngay`);
-  // Đơn trộn một dịch vụ được miễn + một dịch vụ theo mặc định ⇒ cả đơn phải chờ duyệt.
-  const tron = await lap(w, PARTNER, [svc("ZB1", inDays(3)), svc("ZA1", inDays(3))]);
-  const rt = await goi(w, tron.id, PARTNER, "gui-don");
-  assert.deepEqual([rt.status, rt.json.nhanh], [201, "A"], rt.text);
-});
-
-test("Đ2: Bán hàng tự lập đơn, không mời ai, bấm «Xác nhận» → 200 một lần, người bấm là người phụ trách, không mở yêu cầu (không ai nhận tin «chờ xác nhận»)", async () => {
-  const w = macDinh();
-  const o = await lap(w, A, [svc("ZB1", inDays(3))]);
-  const xn = await khoiXacNhan(w, o.id, A);
-  assert.equal(xn.canXacNhan, false, "khối xác nhận: người được tự quyết không phải gửi chờ");
-  assert.deepEqual([nutCuaNguoiLap(xn).confirm, nutCuaNguoiLap(xn).send], [true, false], "trang đơn hiện «Xác nhận», không phải «Gửi kiểm vé»");
-  const r = await xacNhanThang(w, o.id, A);
-  assert.equal(r.status, 200, r.text);
-  assert.equal(trangThai(w, o.id), "confirmed");
-  assert.deepEqual(chuO(w, o.id), [pty(A)]);
-  assert.equal(w.q("SELECT count(*) n FROM ord_confirm_request WHERE order_id = ?", o.id)[0].n, 0);
-  assert.equal(nhatKy(w, o.id, "order_confirm_requested"), 0);
-  assert.deepEqual(loiMoi(w, o.id), [], "không lời mời nào");
-  assert.ok(!(await theChuaCo(w, B)).includes(o.id), "đơn đã có người phụ trách không vào thẻ");
-  // Quản trị, Quản trị hệ thống cũng vậy (cùng giữ ô xét duyệt, có hồ sơ).
-  for (const as of [ADM, SUP]) {
-    const d = await lap(w, as, [svc("ZB1", inDays(3))]);
-    assert.equal((await xacNhanThang(w, d.id, as)).status, 200, as);
-    assert.deepEqual(chuO(w, d.id), [pty(as)], as);
+  assert.equal(w.q("SELECT count(*) n FROM ord_confirm_request WHERE order_id = ?", o.id)[0].n, 0, "không qua bước chờ");
+  assert.deepEqual(chuO(w, o.id), [], "Đối tác gửi: ô người phụ trách trống");
+  for (const as of [A, B, ADM, SUP]) {
+    assert.ok(!(await choXacNhan(w, as)).includes(o.id), `${as}: đơn không nằm ở danh sách chờ xác nhận`);
+    assert.ok((await theChuaCo(w, as)).includes(o.id), `${as}: đơn ở thẻ chưa có người phụ trách NGAY, không chờ 15 phút`);
   }
 });
 
-test("Đ2: công tắc tự xác nhận nội bộ Tắt → Bán hàng bấm «Xác nhận» nhận 409 đòi gửi chờ; trang đơn hiện «Gửi kiểm vé»; gửi được và người KHÁC duyệt", async () => {
-  const w = macDinh();
-  await tatTuXacNhan(w);
-  const o = await lap(w, A, [svc("ZB1", inDays(3))]);
-  const xn = await khoiXacNhan(w, o.id, A);
-  assert.equal(xn.canXacNhan, true);
-  assert.deepEqual([nutCuaNguoiLap(xn).confirm, nutCuaNguoiLap(xn).send], [false, true]);
+test("Đ1 điểm 1: dịch vụ nhập tay không cần kiểm vé — nhân viên xác nhận thẳng được, kể cả khi công tắc tự kiểm vé Tắt", async () => {
+  const w = setup();
+  assert.equal((await w.call("POST", "/api/cai-dat/nhap-tay", { as: SUP, body: { batNhapTay: true } })).status, 200); // ADR-0061: nhập tay mặc định tắt
+  assert.equal((await caiDat(w, SUP, { tuXacNhanNoiBo: false })).status, 200);
+  const o = await lap(w, A, [nhapTay()]);
   const r = await xacNhanThang(w, o.id, A);
-  assert.equal(r.status, 409, r.text);
-  assert.equal(r.json.error.code, "confirm_request_required");
-  assert.equal(trangThai(w, o.id), "draft");
-  assert.deepEqual(chuO(w, o.id), []);
-  assert.equal((await goi(w, o.id, A, "gui-xac-nhan")).status, 201);
-  assert.equal((await quyet(w, o.id, A, "CON_VE")).status, 403, "công tắc Tắt: người lập không tự duyệt");
-  assert.equal((await quyet(w, o.id, B, "CON_VE")).status, 200);
-  assert.deepEqual(chuO(w, o.id), [pty(B)]);
+  assert.equal(r.status, 200, r.text);
+  assert.equal(trangThai(w, o.id), "confirmed");
+  assert.deepEqual(yeuCauMo(w, o.id), []);
 });
 
-test("Đ1: Thực tập lập đơn rồi bấm «Xác nhận» → 409 confirm_request_required với câu hướng dẫn «Gửi kiểm vé»; Thực tập gửi kiểm vé được", async () => {
-  const w = macDinh();
-  const o = await lap(w, INTERN, [svc("ZB1", inDays(3))]);
-  const xn = await khoiXacNhan(w, o.id, INTERN);
-  assert.equal(xn.canXacNhan, true, "Thực tập không được tự quyết");
-  const r = await xacNhanThang(w, o.id, INTERN);
-  assert.equal(r.status, 409, r.text);
-  assert.equal(r.json.error.code, "confirm_request_required");
-  assert.match(r.json.error.message, /Gửi kiểm vé/);
-  assert.equal(trangThai(w, o.id), "draft");
-  assert.equal((await goi(w, o.id, INTERN, "gui-xac-nhan")).status, 201);
-  assert.ok((await choXacNhan(w, B)).includes(o.id));
-  // Dịch vụ được miễn ghi rõ: Thực tập vẫn tự xác nhận như trước, nhưng KHÔNG thành người phụ trách (không giữ ô xét duyệt).
-  datCo(w, "SERVICE", "ZA1", false);
-  const mien = await lap(w, INTERN, [svc("ZA1", inDays(3))]);
-  assert.equal((await xacNhanThang(w, mien.id, INTERN)).status, 200);
-  assert.deepEqual(chuO(w, mien.id), []);
-});
-
-test("Đ2: đơn có dịch vụ ghi rõ «cần», hoặc có lượt đón dưới hạn chốt chưa đặt gấp, đi đường cũ — người được tự quyết vẫn 409 ở «Xác nhận»", async () => {
-  const w = macDinh();
+test("Đ1 điểm 5, tiêu chí 4: dịch vụ được gạt bật «Cần kiểm vé» → Đối tác gửi thì đơn chờ, nhân viên phải «Gửi kiểm vé»; «Còn vé» → đã xác nhận, người bấm là người phụ trách; «Hết vé» → đã huỷ, lý do Hết chỗ", async () => {
+  const w = setup();
   datCo(w, "SERVICE", "ZA1", true);
-  const ghiRo = await lap(w, A, [svc("ZA1", inDays(3))]);
-  assert.equal((await khoiXacNhan(w, ghiRo.id, A)).canXacNhan, true);
-  const r1 = await xacNhanThang(w, ghiRo.id, A);
-  assert.deepEqual([r1.status, r1.json.error?.code], [409, "confirm_request_required"], r1.text);
-  const tron = await lap(w, A, [svc("ZB1", inDays(3)), svc("ZA1", inDays(3))]);
-  const r2 = await xacNhanThang(w, tron.id, A);
-  assert.deepEqual([r2.status, r2.json.error?.code], [409, "confirm_request_required"], "mặc định + ghi rõ «cần» ⇒ không còn là chỉ mặc định");
-  const gio = vnSau(60);
-  const duoiMoc = await lap(w, A, [svc("ZB1", gio.date, [leg(gio.date, gio.time)])]);
-  const r3 = await xacNhanThang(w, duoiMoc.id, A);
-  assert.deepEqual([r3.status, r3.json.error?.code], [409, "confirm_request_required"], "mặc định + lượt dưới hạn chốt chưa đặt gấp");
-  const g = await goi(w, duoiMoc.id, A, "gui-xac-nhan");
-  assert.equal(g.status, 201, g.text);
-  assert.deepEqual(g.json.yeuCau.vi, ["DICH_VU", "DAT_GAP"]);
-  for (const id of [ghiRo.id, tron.id]) assert.deepEqual(chuO(w, id), []);
-});
-
-test("Đ2, Đ3: đơn có mời X → vào thẻ ngay; lời mời mở, người bấm KHÔNG thành người phụ trách; trong thời gian ưu tiên Bán hàng khác không nhận, không duyệt được", async () => {
-  const w = macDinh();
-  const o = await lap(w, A, [svc("ZB1", inDays(3))], { banHangMoiStaffId: B });
-  assert.equal((await xacNhanThang(w, o.id, A)).status, 200);
-  assert.deepEqual(chuO(w, o.id), [], "đã mời đồng nghiệp ⇒ như trước: chưa ai phụ trách");
-  assert.deepEqual(loiMoi(w, o.id), [[pty(B), null]]);
-  for (const as of [A, B, ADM, SUP]) assert.ok((await theChuaCo(w, as)).includes(o.id), `${as}: thẻ có đơn ngay dù đang có người được mời`);
-  const khac = await goi(w, o.id, A, "ban-hang/nhan");
-  assert.deepEqual([khac.status, khac.json.error?.code], [409, "dang_cho_nguoi_khac"], "trong ưu tiên của X, Bán hàng khác (kể cả người lập) chưa nhận được");
-  assert.equal((await goi(w, o.id, ADM, "ban-hang/nhan")).status, 200, "Quản trị nhận thay trong ưu tiên được (ADR-0142 Đ5)");
-  // Đơn CHỜ DUYỆT có mời X: trong ưu tiên chỉ X (và Quản trị, Quản trị hệ thống) duyệt được.
-  const c = await lap(w, PARTNER, [svc("ZB1", inDays(3))], { banHangMoiStaffId: B });
-  assert.equal((await goi(w, c.id, PARTNER, "gui-don")).status, 201);
-  assert.ok((await theChuaCo(w, A)).includes(c.id), "đơn chờ có mời X cũng vào thẻ ngay");
-  const a = await quyet(w, c.id, A, "CON_VE");
-  assert.deepEqual([a.status, a.json.error?.code], [409, "dang_cho_nguoi_khac"], a.text);
-  assert.equal((await quyet(w, c.id, B, "CON_VE")).status, 200);
-  assert.deepEqual(chuO(w, c.id), [pty(B)]);
-});
-
-test("Đ2: Quản trị hệ thống không giữ quyền Đối tác dùng «Gửi đơn» với đơn mình lập → tự quyết như nút «Xác nhận» (nhánh B) và thành người phụ trách; tài khoản lai thì phải chờ", async () => {
-  const w = macDinh();
-  const o = await lap(w, SUP, [svc("ZB1", inDays(3))]);
-  const r = await goi(w, o.id, SUP, "gui-don");
-  assert.deepEqual([r.status, r.json.nhanh], [200, "B"], r.text);
+  const o = await lap(w, PARTNER, [svc("ZA1", inDays(3))]);
+  const r = await goi(w, o.id, PARTNER, "gui-don");
+  assert.deepEqual([r.status, r.json.nhanh, r.json.thongBao], [201, "A", CAU_BAO_GUI_DON.A], r.text);
+  assert.equal(trangThai(w, o.id), "draft");
+  assert.ok((await choXacNhan(w, B)).includes(o.id));
+  assert.equal((await quyet(w, o.id, B, "CON_VE")).status, 200);
   assert.equal(trangThai(w, o.id), "confirmed");
-  assert.deepEqual(chuO(w, o.id), [pty(SUP)]);
-  // Công tắc Tắt ⇒ Quản trị hệ thống cũng phải gửi chờ.
-  await tatTuXacNhan(w);
-  const t = await lap(w, SUP, [svc("ZB1", inDays(3))]);
-  const rt = await goi(w, t.id, SUP, "gui-don");
-  assert.deepEqual([rt.status, rt.json.nhanh], [201, "A"], rt.text);
-  assert.deepEqual(chuO(w, t.id), []);
+  assert.deepEqual(chuO(w, o.id), [pty(B)], "ADR-0142 Đ4: ai bấm «Còn vé» người đó phụ trách");
+  // Đơn trộn một vé thông thường + một vé gạt bật ⇒ cả đơn phải chờ.
+  const tron = await lap(w, PARTNER, [svc("ZB1", inDays(3)), svc("ZA1", inDays(3))]);
+  assert.deepEqual([(await goi(w, tron.id, PARTNER, "gui-don")).status], [201]);
+  const h = await quyet(w, tron.id, B, "HET_VE");
+  assert.equal(h.status, 200, h.text);
+  assert.equal(trangThai(w, tron.id), "cancelled");
+  assert.deepEqual(w.q("SELECT reason_code c FROM ord_cancel_reason WHERE order_id = ?", tron.id).map((x: any) => x.c), ["HET_CHO"]);
+  // Nhân viên văn phòng với vé gạt bật: «Xác nhận đơn» bị từ chối, phải «Gửi kiểm vé».
+  const nv = await lap(w, A, [svc("ZA1", inDays(3))]);
+  const x = await xacNhanThang(w, nv.id, A);
+  assert.deepEqual([x.status, x.json.error?.code], [409, "confirm_request_required"], x.text);
+  assert.equal((await goi(w, nv.id, A, "gui-xac-nhan")).status, 201);
 });
 
-test("Đ1 đường miễn, Đ3: Bán hàng xác nhận thẳng đơn CHỈ gồm dịch vụ «không cần» ghi rõ, không mời ai → đơn đã xác nhận, KHÔNG có người phụ trách (như trước ADR-0276), vào thẻ «Đơn chưa có người phụ trách» ngay", async () => {
-  // Đ2 «đơn không mời ai thì người bấm thành người phụ trách» chỉ viết cho đơn phải duyệt CHỈ VÌ mặc định mà người được tự quyết bấm một lần. Đường miễn: «vẫn tự xác nhận như hôm nay».
-  const w = setup(); // khung mặc định: ZA1, ZB1 khai rõ «không cần»
-  const o = await lap(w, A, [svc("ZB1", inDays(3))]);
-  assert.equal((await xacNhanThang(w, o.id, A)).status, 200);
+test("Đ1 điểm 3, tiêu chí 8: Thực tập tự xác nhận được đơn mình lập với dịch vụ không cần kiểm vé (như trước 3.109)", async () => {
+  const w = setup();
+  const o = await lap(w, INTERN, [svc("ZB1", inDays(3))]);
+  assert.equal((await w.call("GET", `/api/orders/${o.id}`, { as: INTERN })).json.xacNhan.canXacNhan, false, "khối xác nhận: không phải gửi chờ");
+  const r = await xacNhanThang(w, o.id, INTERN);
+  assert.equal(r.status, 200, r.text);
   assert.equal(trangThai(w, o.id), "confirmed");
-  assert.deepEqual(chuO(w, o.id), [], "đường miễn: người bấm KHÔNG thành người phụ trách");
-  assert.deepEqual(loiMoi(w, o.id), []);
-  for (const as of [A, B, ADM, SUP]) assert.ok((await theChuaCo(w, as)).includes(o.id), `${as}: đơn miễn vào thẻ chưa có người phụ trách ngay`);
-  // Cửa «Gửi đơn» của Quản trị hệ thống (nhánh B) với đơn miễn mình lập: cũng không ai phụ trách.
+  assert.deepEqual(yeuCauMo(w, o.id), []);
+  assert.deepEqual(chuO(w, o.id), []);
+});
+
+test("Đ1 điểm 4, tiêu chí 5: nhân viên bấm «Xác nhận đơn» không mời ai → đơn đã xác nhận, ô người phụ trách TRỐNG, đơn vào thẻ; công tắc tự kiểm vé Tắt không đổi điều này", async () => {
+  const w = setup();
+  for (const as of [A, ADM, SUP]) {
+    const o = await lap(w, as, [svc("ZB1", inDays(3))]);
+    const r = await xacNhanThang(w, o.id, as);
+    assert.equal(r.status, 200, `${as}: ${r.text}`);
+    assert.equal(trangThai(w, o.id), "confirmed");
+    assert.deepEqual(chuO(w, o.id), [], `${as}: bấm xác nhận không làm người bấm thành người phụ trách`);
+    assert.deepEqual(loiMoi(w, o.id), []);
+    assert.ok((await theChuaCo(w, B)).includes(o.id), `${as}: đơn không ai phụ trách vào thẻ ngay`);
+  }
+  // Cửa «Gửi đơn» của Quản trị hệ thống với đơn mình lập: nhánh B, ô cũng trống.
   const s = await lap(w, SUP, [svc("ZB1", inDays(3))]);
   const rs = await goi(w, s.id, SUP, "gui-don");
   assert.deepEqual([rs.status, rs.json.nhanh], [200, "B"], rs.text);
   assert.deepEqual(chuO(w, s.id), []);
-  assert.ok((await theChuaCo(w, B)).includes(s.id));
-  // Công tắc tự xác nhận Tắt: đơn miễn vẫn xác nhận thẳng (không thuộc diện phải duyệt), vẫn không ai phụ trách.
-  await tatTuXacNhan(w);
-  const o2 = await lap(w, A, [svc("ZB1", inDays(3))]);
-  assert.equal((await xacNhanThang(w, o2.id, A)).status, 200);
-  assert.deepEqual(chuO(w, o2.id), []);
-  const p = await lap(w, PARTNER, [svc("ZB1", inDays(3))]);
-  assert.equal((await goi(w, p.id, PARTNER, "gui-don")).status, 200);
-  assert.deepEqual(chuO(w, p.id), []);
+  // Công tắc «Nhân viên tự kiểm vé đơn mình lập» Tắt: vé thông thường vẫn xác nhận thẳng (công tắc chỉ nói về đơn ĐANG CHỜ kiểm vé — ADR-0136 Đ5).
+  assert.equal((await caiDat(w, SUP, { tuXacNhanNoiBo: false })).status, 200);
+  const t = await lap(w, A, [svc("ZB1", inDays(3))]);
+  assert.equal((await xacNhanThang(w, t.id, A)).status, 200);
+  assert.deepEqual(chuO(w, t.id), []);
 });
 
-test("tài khoản lai (Bán hàng + Đối tác) không được tự quyết: khối xác nhận báo phải chờ", async () => {
-  const w = macDinh();
-  // Tài khoản lai kiểu cũ không có người hưởng nên không gửi được đơn (ADR-0185) — ở đây chỉ kiểm cờ của khối xác nhận và việc `/status` vẫn đóng với họ.
-  const o = await lap(w, LAI, [svc("ZB1", inDays(3))]);
-  assert.equal((await khoiXacNhan(w, o.id, LAI)).canXacNhan, true);
-  const r = await xacNhanThang(w, o.id, LAI);
-  assert.deepEqual([r.status, r.json.error?.code], [409, "partner_submit_required"], r.text);
+test("Đ1 điểm 4: người phụ trách chỉ có theo ADR-0142 — Bán hàng tự mời mình thì thành người phụ trách ngay; mời người khác thì lời mời mở, chờ người đó nhận", async () => {
+  const w = setup();
+  const tu = await lap(w, A, [svc("ZB1", inDays(3))], { banHangMoiStaffId: A });
+  assert.equal((await xacNhanThang(w, tu.id, A)).status, 200);
+  assert.deepEqual(chuO(w, tu.id), [pty(A)]);
+  const moi = await lap(w, A, [svc("ZB1", inDays(3))], { banHangMoiStaffId: B });
+  assert.equal((await xacNhanThang(w, moi.id, A)).status, 200);
+  assert.deepEqual(chuO(w, moi.id), [], "đã mời đồng nghiệp: chưa ai phụ trách tới khi người đó nhận");
+  assert.deepEqual(loiMoi(w, moi.id), [[pty(B), null]]);
+  assert.ok((await theChuaCo(w, B)).includes(moi.id), "ADR-0276 Đ3: đơn đang có người được mời cũng vào thẻ ngay");
+  assert.equal((await goi(w, moi.id, B, "ban-hang/nhan")).status, 200);
+  assert.deepEqual(chuO(w, moi.id), [pty(B)]);
 });
 
-test("Đ2: người bấm CHƯA gắn hồ sơ (dữ liệu cũ) vẫn xác nhận thẳng được nhưng không mở ô người phụ trách — đơn vào thẻ «chưa có người phụ trách»", async () => {
-  const w = macDinh();
-  const o = await lap(w, A, [svc("ZB1", inDays(3))]);
-  w.sqlite.prepare("UPDATE staff SET party_id = NULL WHERE id = ?").run(A); // tài khoản chưa gắn hồ sơ: chỉ còn trong khoảng giữa hai lần triển khai N1
-  const r = await xacNhanThang(w, o.id, A);
-  assert.equal(r.status, 200, r.text);
-  assert.equal(trangThai(w, o.id), "confirmed");
-  assert.deepEqual(chuO(w, o.id), [], "không có hồ sơ thì không đứng tên ô người phụ trách được");
-  assert.ok((await theChuaCo(w, B)).includes(o.id));
+test("Đ1 điểm 7, tiêu chí 9: dòng «không cần» đã ghi từ trước vẫn có hiệu lực (thắng dòng «cần» của nhóm); đơn đang chờ vẫn chờ tới khi có người quyết, hoặc người lập «Rút lại» rồi gửi lại", async () => {
+  const w = setup();
+  // Dòng «không cần» ghi rõ của ZB1 (như dòng Quản trị hệ thống gạt tắt trong lúc 3.109 chạy), rồi cả nhóm của ZB1 được gạt bật: dòng riêng thắng dòng nhóm.
+  const at = "2026-12-18T08:00:00.000Z";
+  w.sqlite.prepare("INSERT INTO ord_service_confirm_flag (id, scope, code, required, valid_from_at, created_at, updated_at) VALUES ('khong-can-zb1', 'SERVICE', 'ZB1', 0, ?, ?, ?)").run(at, at, at);
+  const nhom = (await w.call("POST", "/api/catalog/groups", { as: ADM, body: { name: "Nhóm thử ADR-0277" } })).json.group;
+  assert.equal((await w.call("PUT", "/api/catalog/group-assignments", { as: ADM, body: { codes: ["ZB1", "ZA1"], groupCode: nhom.code } })).status, 200);
+  assert.equal((await caiDat(w, SUP, { pham: "GROUP", ma: nhom.code, canXacNhan: true })).status, 200);
+  const mien = await lap(w, PARTNER, [svc("ZB1", inDays(3))]);
+  const rm = await goi(w, mien.id, PARTNER, "gui-don");
+  assert.deepEqual([rm.status, rm.json.nhanh], [200, "B"], rm.text);
+  // ZA1 đi theo nhóm (đang «cần») ⇒ đơn chờ. Nhóm được gạt tắt sau đó: đơn ĐANG CHỜ vẫn chờ.
+  const cho = await lap(w, PARTNER, [svc("ZA1", inDays(3))]);
+  assert.equal((await goi(w, cho.id, PARTNER, "gui-don")).status, 201);
+  assert.equal((await caiDat(w, SUP, { pham: "GROUP", ma: nhom.code, canXacNhan: false })).status, 200);
+  assert.equal(yeuCauMo(w, cho.id).length, 1, "đơn đang chờ không tự được xác nhận khi cờ đổi");
+  assert.equal(trangThai(w, cho.id), "draft");
+  assert.ok((await choXacNhan(w, B)).includes(cho.id));
+  assert.equal((await goi(w, cho.id, PARTNER, "rut-xac-nhan")).status, 200);
+  const lai = await goi(w, cho.id, PARTNER, "gui-don");
+  assert.deepEqual([lai.status, lai.json.nhanh], [200, "B"], "rút lại rồi gửi lại: nay không cần kiểm vé nên được xác nhận ngay");
+});
+
+test("Đ1 điểm 8, tiêu chí 9: vé và nhóm chưa có dòng cờ là «không cần» — máy chủ không trả dòng nào; gửi «không cần» không ghi gì, gạt BẬT thì ghi ngay một dòng «cần»", async () => {
+  const w = setup();
+  const dau = await w.call("GET", "/api/cai-dat/xac-nhan-don", { as: SUP });
+  assert.equal(dau.status, 200, dau.text);
+  assert.deepEqual(dau.json.dongCo, [], "chưa ai gạt: không có dòng cờ — màn hiện công tắc Tắt, chữ «Mặc định: không cần kiểm» (src/shared/dich-vu-kiem-ve.test.ts)");
+  const tat = await caiDat(w, SUP, { pham: "SERVICE", ma: "ZA1", canXacNhan: false });
+  assert.equal(tat.status, 200, tat.text);
+  assert.equal(w.q("SELECT count(*) n FROM ord_service_confirm_flag")[0].n, 0, "gửi «không cần» cho vé đang không cần: đúng trạng thái hiệu lực, không ghi dòng");
+  const bat = await caiDat(w, SUP, { pham: "SERVICE", ma: "ZA1", canXacNhan: true });
+  assert.equal(bat.status, 200, bat.text);
+  assert.deepEqual(bat.json.dongCo.map((d: any) => [d.pham, d.ma, d.canXacNhan]), [["SERVICE", "ZA1", true]], "gạt bật một lần là có dòng «cần»");
+});
+
+test("tiêu chí 2 (ghi lại hành vi đang có, ADR-0045): Đối tác gửi đơn vé thông thường, đơn chưa có Hướng dẫn viên → Bán hàng có tin «Có đơn mới <mã>, chưa có Hướng dẫn viên» ở ngăn «Của tôi»; Kế toán không có", async () => {
+  const w = setup();
+  const o = await lap(w, PARTNER, [svc("ZB1", inDays(3))]);
+  assert.equal((await goi(w, o.id, PARTNER, "gui-don")).status, 200);
+  const cuaDon = (res: any) => res.json.tin.filter((t: any) => t.maDon === o.orderCode);
+  for (const as of [A, B]) {
+    const hop = await w.call("GET", "/api/thong-bao?ngan=cua-toi", { as });
+    assert.equal(hop.status, 200, hop.text);
+    const tin = cuaDon(hop).filter((t: any) => t.loai === "cho_nhan");
+    assert.equal(tin.length, 1, `${as}: ${JSON.stringify(cuaDon(hop))}`);
+    assert.equal(tin[0].cau, `Có đơn mới ${o.orderCode}, chưa có Hướng dẫn viên`, as);
+    assert.equal(tin[0].cuaToi, true, as);
+    assert.ok(!cuaDon(hop).some((t: any) => t.loai === "cho_xac_nhan"), `${as}: không còn tin «đang chờ xác nhận» cho vé thông thường`);
+  }
+  const keToan = await w.call("GET", "/api/thong-bao?ngan=cua-toi", { as: ACC });
+  assert.equal(keToan.status, 200, keToan.text);
+  assert.deepEqual(cuaDon(keToan).filter((t: any) => t.loai === "cho_nhan"), [], "Kế toán không giữ ô nhận đơn nên không có tin này");
 });

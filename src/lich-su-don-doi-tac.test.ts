@@ -15,7 +15,7 @@ import { giuChiTiet } from "./shared/lich-su-doi-tac.ts";
 import { LICH_SU_NOI_BO_CHO_PHEP } from "./shared/lich-su-noi-bo.ts";
 import type { AuditEntryDto } from "./shared/contracts.ts";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { seedStaff, khaiKhongCanKiemVe } from "../tests/audit/harness.mjs";
+import { seedStaff } from "../tests/audit/harness.mjs";
 import { ACC, ADM, NGAY, PARTNER, SALES, SUP, setup } from "../tests/audit/dieu-phoi-khung.mjs";
 
 type W = ReturnType<typeof setup>;
@@ -80,7 +80,6 @@ const lichSu = async (w: W, as: string, id: string) => {
 
 function dungWorld(): W {
   const w = setup();
-  khaiKhongCanKiemVe(w.sqlite, "ZA1"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
   seedStaff(w.sqlite, { id: HYB, phone: "0900000012", name: "Sơn Lai Bán", perms: ["SALES", "PARTNER"] });
   return w;
 }

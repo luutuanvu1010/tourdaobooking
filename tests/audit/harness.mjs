@@ -27,25 +27,7 @@ export function dungTuMigration(duongDan = ":memory:") {
   const db = new DatabaseSync(duongDan);
   db.exec("PRAGMA journal_mode = MEMORY; PRAGMA synchronous = OFF; PRAGMA foreign_keys = ON");
   for (const f of readdirSync(MIG).filter((f) => f.endsWith(".sql")).sort()) db.exec(readFileSync(MIG + f, "utf8"));
-  coDinhMocCongTacTuXacNhan(db);
   return db;
-}
-
-/**
- * CHỈ CSDL thử (ADR-0276, 18/12/2026). Migration 0119 gieo dòng công tắc «nhân viên nội bộ tự xác nhận» (Bật) với `valid_from_at` = GIỜ THẬT lúc áp migration; trên bản chạy thật giờ đó
- * luôn nằm trong quá khứ. Ở khung thử, giờ đó là lúc DỰNG BẢN MẪU, nên bài chạy ĐỒNG HỒ GIẢ (đứng yên ở «bây giờ» ngay trước khi dựng, hay lùi về một ngày cũ) đọc ra «chưa có dòng» ⇒ Tắt.
- * Trước ADR-0276 điều đó vô hại (công tắc chỉ đọc khi người lập tự quyết đơn đang chờ); từ ADR-0276 Đ2 mọi lần văn phòng xác nhận thẳng đơn theo mặc định đều đọc công tắc, nên kết quả bài
- * sẽ tuỳ tiến trình nào dựng bản mẫu trước (đã thấy: src/modules/van-chuyen/tu-choi.test.ts đỏ khi tự dựng bản mẫu). Hàm này đưa mốc của ĐÚNG dòng gieo đó về một mốc cố định trong quá khứ
- * — như trên bản chạy thật — bằng cách gỡ trigger chống sửa, sửa một cột của một dòng, rồi dựng lại NGUYÊN VĂN trigger (đọc từ sqlite_master). Không đổi giá trị công tắc, không thêm dòng;
- * bài muốn Tắt vẫn thêm dòng mới như trước. CSDL chưa có bảng (dựng dở) thì bỏ qua.
- */
-export const MOC_CONG_TAC_TU_XAC_NHAN = "2026-01-01T00:00:00.000Z";
-function coDinhMocCongTacTuXacNhan(db) {
-  const t = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'ord_confirm_policy_no_update'").get();
-  if (!t) return;
-  db.exec("DROP TRIGGER ord_confirm_policy_no_update");
-  db.prepare("UPDATE ord_confirm_policy SET valid_from_at = ? WHERE id = 'gieo-0119'").run(MOC_CONG_TAC_TU_XAC_NHAN);
-  db.exec(t.sql);
 }
 
 // Việc 2.5 (kế hoạch 2026-11-15): áp migration chiếm gần hết thời gian của mỗi `world()` (~0,8 giây). Dựng bản mẫu MỘT lần mỗi tiến trình (lần gọi
@@ -290,20 +272,6 @@ export function seedStaff(sqlite, { id, phone, name, perms, vai, kieuCu }) {
   // từ NOW giả ở trên, kẻo hạn đã qua và cổng lớp hai chặn đăng nhập PIN của mọi bài). Bài kiểm cổng tự đặt lại cột này.
   const grace = mfaGraceOnCreate(perms, Date.now());
   if (grace) sqlite.prepare("UPDATE staff SET mfa_grace_until = ? WHERE id = ?").run(grace, id);
-}
-
-/**
- * ADR-0276 Đ1 — MỘT chỗ khai «không cần kiểm vé» GHI RÕ cho dịch vụ mẫu của khung thử. Từ ADR-0276 dịch vụ không có dòng cờ nào là «cần» (đơn phải được người phụ trách duyệt), nên bài
- * cũ muốn giữ nghĩa «đơn thường, xác nhận ngay» phải đi ĐƯỜNG MIỄN: dòng cờ `required = 0` của chính dịch vụ, đúng thứ Quản trị hệ thống gạt ở màn cài đặt kiểm vé (chỉ khác là chèn thẳng).
- * Gọi ở chỗ gieo danh mục của khung / bài; bài kiểm đường mặc định (đơn chờ duyệt) thì KHÔNG gọi. Mốc cố định trong quá khứ nên dòng bài tự đặt sau đó (`datCo`, route cài đặt) thắng.
- * Lưu ý: dòng riêng của dịch vụ thắng dòng nhóm — bài đặt cờ theo NHÓM cho dịch vụ này thì đừng khai ở đây. Chạy lại không sinh dòng thứ hai. Không có trong mã chạy thật hay migration.
- */
-export const MOC_MIEN_KIEM_VE = "2026-01-01T00:00:00.000Z";
-export function khaiKhongCanKiemVe(sqlite, ...ma) {
-  const them = sqlite.prepare(
-    "INSERT INTO ord_service_confirm_flag (id, scope, code, required, valid_from_at, created_at, updated_at) SELECT ?1, 'SERVICE', ?2, 0, ?3, ?3, ?3 WHERE NOT EXISTS (SELECT 1 FROM ord_service_confirm_flag WHERE scope = 'SERVICE' AND code = ?2 AND valid_from_at = ?3)",
-  );
-  for (const m of ma) them.run(`mien-kiem-ve-${m}`, m, MOC_MIEN_KIEM_VE);
 }
 
 /**
@@ -606,27 +574,12 @@ export function world(tuyChon = {}) {
     let json = null; try { json = JSON.parse(text); } catch {}
     return { status: res.status, json, text, bytes, headers: res.headers };
   }
-  const giuQuyen = (as, ma) => sqlite.prepare("SELECT 1 FROM stf_permission WHERE staff_id = ? AND permission_type_code = ? AND valid_to_at IS NULL").get(as, ma) !== undefined;
-  /**
-   * ADR-0276 Đ1 (đơn mặc định phải được người phụ trách duyệt): trợ giúp này đưa nháp sang ĐÃ XÁC NHẬN ngay trong một lệnh, nên với người lập KHÔNG được tự quyết (Đối tác, Thực tập) nó
-   * đi ĐƯỜNG MIỄN — khai rõ «không cần kiểm vé» (`khaiKhongCanKiemVe`) cho các dịch vụ danh mục của CHÍNH đơn đó mà chưa có dòng cờ nào (dịch vụ có dòng riêng, hoặc nhóm của nó có dòng,
-   * thì giữ nguyên: bài đã tự đặt cờ). Người lập văn phòng (Bán hàng, Quản trị, Quản trị hệ thống) KHÔNG khai gì: họ xác nhận thẳng theo Đ2 trên đúng đường mặc định. Bài kiểm chính bước
-   * xác nhận / Gửi đơn gọi route trực tiếp và tự khai ở chỗ gieo danh mục.
-   */
-  function mienKiemVeChoDon(id) {
-    const ma = sqlite.prepare("SELECT DISTINCT catalog_code AS c FROM order_service WHERE order_id = ? AND catalog_code IS NOT NULL").all(id).map((r) => r.c);
-    const coDong = sqlite.prepare(
-      "SELECT 1 FROM ord_service_confirm_flag f WHERE (f.scope = 'SERVICE' AND f.code = ?1) OR (f.scope = 'GROUP' AND f.code IN (SELECT g.group_code FROM v_ctl_service_group g WHERE g.catalog_code = ?1)) LIMIT 1",
-    );
-    khaiKhongCanKiemVe(sqlite, ...ma.filter((m) => coDong.get(m) === undefined));
-  }
   /**
    * Xác nhận một đơn nháp THAY NGƯỜI LẬP `as` theo đúng đường của ADR-0136 Đ13.5: người giữ quyền Đối tác không xác nhận thẳng (409 `partner_submit_required`) — họ «Gửi đơn»
-   * (`gui-don`, đơn được miễn kiểm vé → nhánh B, 200); người khác dùng `POST /status`. Chỉ là trợ giúp dựng bài; bài kiểm đường cũ/mới gọi route trực tiếp.
+   * (`gui-don`, đơn thường → nhánh B, 200); người khác dùng `POST /status`. Chỉ là trợ giúp dựng bài; bài kiểm đường cũ/mới gọi route trực tiếp.
    */
   const xacNhanDon = (id, as) => {
-    const laDoiTac = giuQuyen(as, "PARTNER");
-    if (laDoiTac || giuQuyen(as, "INTERN")) mienKiemVeChoDon(id);
+    const laDoiTac = sqlite.prepare("SELECT 1 FROM stf_permission WHERE staff_id = ? AND permission_type_code = 'PARTNER' AND valid_to_at IS NULL").get(as) !== undefined;
     return laDoiTac ? call("POST", `/api/orders/${id}/gui-don`, { as, body: {} }) : call("POST", `/api/orders/${id}/status`, { as, body: { status: "confirmed" } });
   };
   /**

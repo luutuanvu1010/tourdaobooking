@@ -617,9 +617,6 @@ function suatGianDoan(w, c, legId) {
 async function donDayDu(w, dau) {
   const r = chac(await goi(w, "POST", "/api/orders", CHU, {
     customerName: `Khách Thử ${dau === "Zq7" ? "Xoá" : "Sống"} ${dau}`, customerPhone: "0912345678", bookerPartyId: TO_CHUC, paymentTerm: "CREDIT", handlerStaffId: HDV,
-    // ADR-0276 Đ2: dịch vụ của khuôn không có dòng cờ (đường mặc định) nên người lập được tự quyết xác nhận thẳng đơn KHÔNG mời ai thì chính họ thành Bán hàng phụ trách. Khuôn này cần ghế «SALES phụ trách» là người KHÁC người lập ⇒ người lập mời ghế đó
-    // ngay trên nháp; lời mời mở trong lô xác nhận và ghế được mời bấm Nhận (đường thật của «đơn đã mời một đồng nghiệp»).
-    banHangMoiStaffId: PHU_TRACH,
     services: [dvDanhMuc(NGAY, [changDi(NGAY, "09:00")]), dvRieng(`Dịch Vụ Riêng ${dau}`, NGAY)],
     passengers: [{ fullName: `Hành Khách ${dau}`, birthYear: 1990, paxCode: "adult" }],
   }), [201], `lập đơn ${dau}`);

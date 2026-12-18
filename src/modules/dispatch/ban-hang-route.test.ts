@@ -1,6 +1,6 @@
 // ADR-0142 Task 5 — bài Node (SQLite thật, cả ứng dụng) cho các ca mà e2e KHÔNG làm được vì cần thời gian trôi: lời mời đã HẾT ưu tiên (gieo thẳng dòng có hạn trong quá khứ — bảng cho chèn, chỉ cấm
 // sửa), thẻ cảnh báo (hạ mốc phát hành về 2020 bằng cách gỡ trigger CHỈ trong cơ sở dữ liệu thử), tự mời chính mình, ý định mời trên nháp (vắng giữ, null xoá, sai 400).
-// ADR-0276 (18/12/2026): thẻ không còn chờ 15 phút (Đ3). Khung `setup()` khai rõ «không cần kiểm vé» cho hai dịch vụ mẫu (đường miễn) nên xác nhận thẳng ở đây KHÔNG mở ô người phụ trách — như trước ADR-0276.
+// ADR-0276 Đ3 (18/12/2026; ADR-0277 giữ): thẻ không còn chờ 15 phút.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts

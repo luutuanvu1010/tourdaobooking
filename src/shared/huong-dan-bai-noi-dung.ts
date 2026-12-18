@@ -277,7 +277,7 @@ Khách xin thêm thời gian: mở đơn, ở khối Thanh toán bấm [[Ân h�
 1. Mở **Phí đưa đón**, bấm [[Đặt ngày bắt đầu áp]] và chọn ngày. Không cần nhập bảng mức. Trước ngày đó đơn không có dòng phí.
 2. Xem phần nhắc «dịch vụ chưa có giá gốc phí đưa đón»: dịch vụ nào còn trống ô giá gốc trên Sheet thì đơn có lượt đón của dịch vụ đó không xác nhận được. Nhập giá gốc trên Sheet (ghi 0 nếu miễn phí), hoặc văn phòng bấm Đổi phí trên đơn để đặt số riêng kèm lý do.
 3. Muốn miễn phí đưa đón theo đợt: mở khối **Chương trình miễn phí đưa đón**, chọn khoảng ngày đi, và phạm vi (tất cả dịch vụ, một số dịch vụ hoặc một số đối tác). Đơn chưa xác nhận có ngày đón trong khoảng thì phí là 0 đồng; đơn đã xác nhận giữ phí đã chụp.
-4. Đơn do Đối tác gửi chờ người kiểm vé bấm [[Còn vé, xác nhận đơn]]; nếu Nền tảng không tính được phí thì người kiểm vé đặt số lúc bấm. Riêng dịch vụ đã gạt tắt **Cần kiểm vé**: Nền tảng tính được phí thì đơn xác nhận luôn.
+4. Đơn do Đối tác gửi: nếu Nền tảng tính được phí thì đơn xác nhận luôn; không tính được thì người kiểm vé đặt số lúc bấm [[Còn vé, xác nhận đơn]].
 5. Muốn dừng tính phí: bấm [[Tắt phí đưa đón]]. Đơn đã xác nhận giữ nguyên phí đã chụp.
 6. Khi có từ hai điểm đến: ô đầu màn chọn «Chung cho mọi điểm đến» hoặc một điểm đến. Điểm đến chưa đặt riêng hiện «Dùng giá trị chung» và theo ngày chung; bấm «Đặt riêng cho điểm đến này» để đặt ngày riêng, «Quay về giá trị chung» để theo lại ngày chung (ADR-0254). Mỗi đơn tính theo điểm đến của chính nó.
 

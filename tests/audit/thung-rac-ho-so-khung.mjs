@@ -659,8 +659,7 @@ export async function gieoHoSoSeXoa(w, cookie, nen, ghe) {
   }, [201], "TK lập đơn cũ");
   const donCu = { id: r.json.order.id, code: r.json.order.orderCode };
   await goi(w, "POST", `/api/orders/${donCu.id}/status`, TK.id, { status: "confirmed" }, [200], "TK xác nhận đơn cũ");
-  // ADR-0276 Đ2: dịch vụ của khuôn không có dòng cờ (đường mặc định); TK được tự quyết xác nhận thẳng đơn mình lập, không mời ai ⇒ lô xác nhận đã ghi TK là Bán hàng phụ trách (trước ADR-0276 TK phải bấm «Nhận» thêm một lần).
-  assert.equal(w.q("SELECT party_id AS p FROM dsp_sales_owner WHERE order_id = ? AND valid_to_at IS NULL", donCu.id)[0]?.p, TK.party, "gieo: TK là Bán hàng phụ trách của đơn cũ ngay sau khi xác nhận");
+  await goi(w, "POST", `/api/orders/${donCu.id}/ban-hang/nhan`, TK.id, {}, [200, 201], "TK nhận Bán hàng phụ trách");
   await goi(w, "POST", `/api/orders/${donCu.id}/payments`, TK.id, { soTien: 600_000, hinhThuc: "CASH", nguoiThu: "toi" }, [201], "TK thu đủ đơn cũ");
   await goi(w, "POST", `/api/orders/${donCu.id}/delivered`, TK.id, {}, [200], "khách đã trả đủ");
   await goi(w, "POST", "/api/ledger/settlements", KT, { chieu: "nop", partyId: TK.party, phanBo: [{ orderId: donCu.id, soTien: 600_000 }] }, [201], "TK nộp tiền thu về công ty");

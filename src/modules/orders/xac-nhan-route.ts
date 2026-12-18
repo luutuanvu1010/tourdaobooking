@@ -30,7 +30,7 @@ import { activeLocations, legDatGapByOrder, legShortNoticeConVe, khungGioDonTheo
 import { daXacNhan, findOrder, getMeta, getStoredServices, nextStamp, soanHuyDon, soanXacNhan } from "./repository";
 import { congHuyTraSau, VE_CHUA_SOAN_DUOC } from "./tra-sau-cong";
 import { cauVuotTongNguoiXet } from "../../shared/dat-coc-truoc";
-import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, phaiGuiCho, tuNhanKhiDiThang, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
+import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
 import { laDoiTacTraSau } from "../../shared/tra-sau";
 import { chuanBiPhiDonXacNhan } from "./service";
 import type { DoiTayLuu } from "./phi-don-don";
@@ -144,7 +144,7 @@ async function moYeuCau(db: D1Database, i: { id: string; staffId: string; partyI
   let kq: D1Result[];
   try {
     // ADR-0142: điểm ghi nhận «đơn cần kiểm» — lời mời (nếu có) mở CÙNG lô, đứng SAU câu mở yêu cầu, gác bằng id dòng nhật ký `order_confirm_requested` của lô này.
-    const gn = await soanGhiNhan({ db, banHang: i.banHang, orderId: i.id, nguoiLap: { id: i.staffId, partyId: i.partyId }, at, auditId, canKiem: true, khung: i.khung, tuNhanKhiKhongMoi: false }); // đơn còn CHỜ: người phụ trách ghi lúc «Còn vé»
+    const gn = await soanGhiNhan({ db, banHang: i.banHang, orderId: i.id, nguoiLap: { id: i.staffId, partyId: i.partyId }, at, auditId, canKiem: true, khung: i.khung });
     kq = await db.batch([
       orderTouchDraft(db, i.id, at, i.meta.updatedAt),
       auditStatement(db, { id: auditId, orderId: i.id, staffId: i.staffId, action: "order_confirm_requested", at, detail: ["Gửi kiểm vé", i.vi.map((v) => NHAN_VI[v]).join("; ")].filter(Boolean).join(" · ") }, "changes() > 0"),
@@ -346,10 +346,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     const thieuPhi = cong.phiDon.thieu.length > 0; // Đợt C: chụp cờ vào yêu cầu; văn phòng chốt phí thật lúc Còn vé (đơn đang chờ không qua `/status`)
     // ADR-0258 Đ2 (chủ duyệt 11/12/2026, thay ADR-0221 Đ3): lượt mang chữ tạm ở nơi đón KHÔNG còn đẩy đơn sang nhánh A — đơn đi nhánh nào theo các lý do còn lại; dịch vụ không cần
     // kiểm vé thì xác nhận ngay (nhánh B), vai nội bộ điền nơi đón sau bằng «Sửa đưa đón», Điều phối xe giữ lượt đó tới khi có nơi đón (`CHUA_CO_NOI_DON`).
-    // ADR-0276 Đ1, Đ2: dịch vụ không có dòng cờ nay «cần» ⇒ đơn Đối tác đi nhánh A (chờ người phụ trách duyệt). Ngoại lệ duy nhất, cùng hàm với `/status`: người bấm là người lập được tự
-    // quyết (Quản trị hệ thống không giữ quyền Đối tác — ô `order.submit` của họ là «any») mà lý do duy nhất là mặc định đó ⇒ không đòi gửi chờ. `vi` của nhánh A vẫn lấy từ `canXN.vi`.
-    const guiCho = await phaiGuiCho(env.DB, canXN, { staff, laNguoiLap: meta.staffId === staff.id }, nowMs);
-    if (guiCho || canChot || thieuPhi) {
+    if (canXN.can || canChot || thieuPhi) {
       const chan = await chanKhoanThu(daThuCuaDon, id);
       if (chan) return chan;
       const chot = coChotGio(canChot, canChot ? await docBatBuocGioDon(env.DB, new Date(nowMs).toISOString()) : true);
@@ -370,9 +367,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     if ("loi" in phiSo) return phiSo.loi;
     const xn = soanXacNhan(env.DB, id, staff.id, cong.today, meta.updatedAt, nguongMocVn(nowMs, moc.phut), detail, (at) => [...kemChup(at), ...guiThayB(at)], cocXn.coc, cong.traSau, cong.phiDon.cauLenh, phiSo.cau, { chanChuaGio: chanGio });
     // ADR-0142: điểm ghi nhận «đơn không cần kiểm» — Bán hàng được mời mở lời mời, hoặc người lập tự mời mình thì thành Bán hàng phụ trách ngay; nối CUỐI lô, gác bằng id nhật ký `confirmed`.
-    // ADR-0276 Đ2: đơn phải duyệt chỉ vì mặc định mà người bấm được tự quyết đơn mình lập (`guiCho` sai dù đơn «cần»), không mời ai ⇒ người bấm thành người phụ trách (`tuNhanKhiDiThang`).
-    // Đơn thuộc đường miễn (Đối tác gửi nhánh B, hay Quản trị hệ thống gửi đơn không cần duyệt): ô người phụ trách để trống như trước ADR-0276.
-    const gn = await soanGhiNhan({ db: env.DB, banHang, orderId: id, nguoiLap: { id: staff.id, partyId: staff.partyId }, at: xn.at, auditId: xn.auditId, canKiem: false, khung: gio.khung, tuNhanKhiKhongMoi: tuNhanKhiDiThang(canXN, guiCho) });
+    const gn = await soanGhiNhan({ db: env.DB, banHang, orderId: id, nguoiLap: { id: staff.id, partyId: staff.partyId }, at: xn.at, auditId: xn.auditId, canKiem: false, khung: gio.khung });
     let kq: D1Result[] | null;
     try {
       kq = await env.DB.batch([...xn.cau, ...gn.cau]);
@@ -793,10 +788,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     const hien = co.find((r) => r.scope === pham && r.code === ma);
     // Đ1: dịch vụ chưa có dòng riêng đang ĐI THEO NHÓM — so với giá trị đang hiệu lực, nếu không «không cần» của một dịch vụ trong nhóm «cần» không bao giờ được ghi.
     const nhomCua = !hien && pham === "SERVICE" ? (await nhomTheoMa(env.DB, [ma])).get(ma) : undefined;
-    // ADR-0276 Đ1: KHÔNG có dòng nào (dịch vụ không dòng riêng mà nhóm cũng không dòng; hoặc nhóm chưa có dòng) ⇒ đang «cần» theo mặc định. So với giá trị đó thì gạt TẮT mới ghi được dòng
-    // «không cần» (đường miễn); gửi «cần» cho thứ đang cần theo mặc định là đúng trạng thái hiệu lực, không ghi.
-    const dongApDung = hien ?? co.find((r) => r.scope === "GROUP" && r.code === nhomCua);
-    const dangCan = dongApDung ? dongApDung.required === 1 : true;
+    const dangCan = (hien ?? co.find((r) => r.scope === "GROUP" && r.code === nhomCua))?.required === 1;
     if (dangCan !== canXacNhan) {
       const at = lanSau(await coMoiNhat(env.DB), now);
       const loi = await luu(cauThemCo(env.DB, { id: crypto.randomUUID(), pham, ma, can: canXacNhan, at, by: staff.id }), "confirm_flag_changed", at, `${pham === "SERVICE" ? "Dịch vụ" : "Nhóm"} ${ma}: ${canXacNhan ? "cần xác nhận" : "không cần xác nhận"}`);

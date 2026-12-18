@@ -1130,10 +1130,6 @@ export interface ThanhVienTrenDonDto {
 /** ADR-0213 Đ8 (Task 18 phần 1a): một dòng «Nháp chờ» trên màn tổ chức của người quản lý — `GET /api/to-chuc/:id/nhap-thanh-vien`. Không tên / số điện thoại khách. */
 export interface NhapThanhVienDto { id: string; maDon: string; /** tên người lập (thành viên lúc lập) */ nguoiLap: string; ngayDi: string | null; /** đang chờ người quản lý xác nhận */ choQuanLy: boolean; /** đã gửi lên, chờ kiểm vé */ choVanPhong: boolean }
 export interface NhapThanhVienResponse { nhap: NhapThanhVienDto[] }
-/**
- * Khối `xacNhan` của `GET /api/orders/:id` (đơn nháp). `canXacNhan` = NGƯỜI XEM (người lập) phải GỬI đơn chờ người khác duyệt: đơn thuộc diện cần xác nhận, đã TRỪ ca người xem được tự
- * quyết đơn mình lập mà lý do duy nhất là mặc định của ADR-0276 Đ1 (`phaiGuiCho` ở máy chủ) — cờ sai ⇒ trang đơn hiện «Xác nhận», cờ đúng ⇒ «Gửi kiểm vé» (`orderActions`).
- */
 export interface XacNhanTrenDonDto { yeuCau: YeuCauXacNhanDto | null; canXacNhan: boolean; quyetDinhDuoc: boolean }
 /**
  * `POST /api/orders/:id/money-edit` (ADR-0063 D1): đơn HIỆN HÀNH sau lần sửa; `daGhi` false = số khách y nguyên, không ghi gì; `canhBaoTongAm` (tên khoá GIỮ, nghĩa
@@ -3926,7 +3922,6 @@ export interface ChupBuResponse { chup: BanChup[] }
  * Vì sao đơn phải qua bước xác nhận: có dịch vụ «cần xác nhận» (Đ1) và/hoặc còn chặng đón dưới mốc 6 giờ chưa đặt gấp, và/hoặc (ADR-0154 Đ1.2) đơn của tài khoản Đối tác có lượt đầu của
  * một dịch vụ chọn Đón mà chưa có giờ (`CHOT_GIO` — văn phòng phải ghi giờ ở Còn vé; máy chủ chụp một lần vào yêu cầu, KHÔNG suy từ `tinhCanXacNhan`), và/hoặc (Đợt C, Task 4) Gửi đơn
  * của Đối tác còn chặng chưa tính được phí đưa đón (`PHI_DON` — Quản trị đặt mức trước khi Còn vé; chụp vào yêu cầu như `CHOT_GIO`). Giao diện đổi sang chữ thường, không hiện mã.
- * ADR-0276 Đ1: dịch vụ «cần» vì MẶC ĐỊNH (không có dòng cờ nào, hoặc nhập tay) cũng mang `DICH_VU` — không thêm mã lý do.
  */
 export type LyDoCanXacNhan = "DICH_VU" | "DAT_GAP" | "CHOT_GIO" | "PHI_DON";
 /** Một yêu cầu xác nhận (đang mở). `quaHan` chỉ để CẢNH BÁO (Đ9) — không tự huỷ. */

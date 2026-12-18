@@ -486,11 +486,10 @@ export const CAN_YEU_CAU = () => error(409, "confirm_request_required", "Đơn c
 export const KHOA_KHI_CHO = () => error(409, "confirm_pending_locked", "Đơn đang chờ xác nhận, hãy Rút lại trước khi sửa.");
 
 /**
- * Đ1: đơn này có PHẢI qua bước xác nhận không (cờ dịch vụ → cờ nhóm hiện hành → mặc định CẦN từ ADR-0276 Đ1, và chặng dưới mốc 6 giờ chưa đặt gấp). Đọc cờ HIỆN HÀNH lúc `nowMs`.
+ * Đ1: đơn này có PHẢI qua bước xác nhận không (cờ dịch vụ → cờ nhóm hiện hành → không cần, và chặng dưới mốc 6 giờ chưa đặt gấp). Đọc cờ HIỆN HÀNH lúc `nowMs`.
  * `moc` null (khung thử không tiêm / bảng rỗng) ⇒ không xét được phần chặng dưới mốc, coi là KHÔNG có — nơi gọi phải tự trả 503 khi việc của nó cần mốc.
- * `chiMacDinh` (ADR-0276 Đ2): đơn «cần» CHỈ vì mặc định (không dịch vụ nào «cần» do dòng ghi rõ, không lượt đón dưới mốc chưa đặt gấp) — đầu vào của `phaiGuiCho`.
  */
-export async function tinhCanXacNhan(db: D1Database, order: DonXacNhan, moc: MocToiThieu | null, nowMs: number): Promise<{ can: boolean; vi: LyDoCanXacNhan[]; chiMacDinh: boolean }> {
+export async function tinhCanXacNhan(db: D1Database, order: DonXacNhan, moc: MocToiThieu | null, nowMs: number): Promise<{ can: boolean; vi: LyDoCanXacNhan[] }> {
   const ma = order.services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : []));
   const [co, nhom] = await Promise.all([coHienHanh(db, new Date(nowMs).toISOString()), nhomTheoMa(db, ma)]);
   const coDichVu = new Map<string, boolean>();
@@ -505,39 +504,8 @@ export async function tinhCanXacNhan(db: D1Database, order: DonXacNhan, moc: Moc
     dichVu: order.services.map((s) => ({ ma: s.catalogCode, nhom: s.catalogCode ? (nhom.get(s.catalogCode) ?? null) : null })),
     coDichVu, coNhom, coChangDuoiMocChuaDatGap: duoiMoc,
   });
-  return { can: kq.can, vi: kq.vi, chiMacDinh: kq.chiMacDinh };
+  return { can: kq.can, vi: kq.vi };
 }
-
-/**
- * ADR-0276 Đ2 — «người được tự quyết đơn MÌNH LẬP»: người lập là nội bộ (không giữ quyền Đối tác, không giữ quyền Thực tập), giữ ô `order.confirm.review`, khi công tắc «tự xác nhận cho
- * nhân viên nội bộ» đang Bật. Chính là `duocQuyetDinh` (ADR-0136 Đ5) với `laNguoiLap: true` và không ai đang được ưu tiên — KHÔNG viết lại luật. Công tắc chỉ đọc khi hai vế kia đã đạt.
- * MỘT hàm cho ba nơi qua `phaiGuiCho`: `POST /status`, «Gửi đơn», khối `xacNhan` của chi tiết đơn.
- */
-export async function tuQuyetDonMinhLap(db: D1Database, staff: StaffProfile, laNguoiLap: boolean, nowMs: number): Promise<boolean> {
-  const coQuyenXetDuyet = can(staff, "order.confirm.review");
-  const laNoiBo = !holdsPartner(staff) && !holdsIntern(staff);
-  if (!laNguoiLap || !coQuyenXetDuyet || !laNoiBo) return false;
-  return duocQuyetDinh({
-    laNguoiLap: true, laNoiBo, coQuyenXetDuyet, choTuXacNhan: await tuXacNhanNoiBo(db, new Date(nowMs).toISOString()),
-    uuTienCuaNguoiKhac: false, laQuanTriHoacToanQuyen: passesAdminGate(staff), giuDoiTac: holdsPartner(staff),
-  });
-}
-
-/**
- * ADR-0276 Đ2 (sửa câu «đơn cần xác nhận mà bấm Xác nhận ⇒ 409» của ADR-0136 Đ3): đơn có PHẢI gửi chờ người khác duyệt không, xét theo NGƯỜI BẤM. Không cần ⇒ không. Cần ⇒ phải gửi,
- * TRỪ khi lý do duy nhất là mặc định của Đ1 (`chiMacDinh`) và người bấm được tự quyết đơn mình lập. Đơn có dịch vụ ghi rõ «cần», hoặc có lượt đón dưới mốc chưa đặt gấp: đường cũ.
- */
-export async function phaiGuiCho(db: D1Database, kq: { can: boolean; chiMacDinh: boolean }, nguoi: { staff: StaffProfile; laNguoiLap: boolean }, nowMs: number): Promise<boolean> {
-  if (!kq.can) return false;
-  return !(kq.chiMacDinh && (await tuQuyetDonMinhLap(db, nguoi.staff, nguoi.laNguoiLap, nowMs)));
-}
-
-/**
- * ADR-0276 Đ2 «Cùng lô: đơn không mời ai thì người bấm thành người phụ trách» — CHỈ cho ca của Đ2: đơn phải duyệt chỉ vì mặc định của Đ1 mà người bấm được tự quyết đơn mình lập nên đi
- * thẳng. `phaiGui` = kết quả `phaiGuiCho` của CHÍNH `kq` và người bấm đó: không phải gửi mà đơn vẫn «cần» ⇔ đúng ca trên (không đọc công tắc lần hai). Đơn không cần duyệt (đường miễn:
- * mọi dịch vụ có dòng «không cần» ghi rõ) ⇒ sai, ô người phụ trách để trống như trước ADR-0276. Giá trị này là tham số `tuNhanKhiKhongMoi` của `soanGhiNhan` ở `POST /status` và nhánh B của «Gửi đơn».
- */
-export const tuNhanKhiDiThang = (kq: { can: boolean; chiMacDinh: boolean }, phaiGui: boolean): boolean => kq.can && kq.chiMacDinh && !phaiGui;
 
 /**
  * ADR-0154 Đ1.2: người lập giữ quyền Đối tác (kể cả lai) mà LƯỢT ĐẦU của một dịch vụ chọn Đón chưa có giờ ⇒ «Gửi đơn» luôn vào nhánh A (cờ «cần chốt giờ»). MỘT luật cho route Gửi đơn VÀ khối `xacNhan`
@@ -582,8 +550,6 @@ export const catChoXetDuyet = (o: OrderDetailDto, tuyChon: { cheGhiChu: boolean 
  * Khối `xacNhan` của `GET /api/orders/:id` (Task 3.5): giao diện KHÔNG suy ra «đang chờ», «cần xác nhận», «quyết định được» — máy chủ quyết theo người xem, cùng hàm với các route
  * (`tinhCanXacNhan`, `duocQuyetDinh`, `tuXacNhanNoiBo`). Chỉ cho đơn NHÁP và chỉ người liên quan (người lập; hoặc người giữ ô xét duyệt khi đơn đang chờ); còn lại null.
  * `canXacNhan` chỉ tính cho người lập. Không chứa dữ liệu khách.
- * ADR-0276 Đ2: `canXacNhan` = «đơn này người lập phải GỬI chờ» — đã TRỪ ca người xem được tự quyết đơn mình lập mà lý do duy nhất là mặc định của Đ1 (`phaiGuiCho`, cùng hàm với
- * `/status` và «Gửi đơn»), nên luật nút ở src/shared/order-view.ts không đổi: cờ sai ⇒ nút «Xác nhận», cờ đúng ⇒ «Gửi kiểm vé».
  */
 export async function xacNhanTrenDon(db: D1Database, i: { staff: StaffProfile; order: { id: string; staffId: string; status: OrderStatus }; moc: MocToiThieu | null; nowMs: number; banHang: Pick<BanHangNoi, "loiMoiMoCua"> }): Promise<XacNhanTrenDonDto | null> {
   if (i.order.status !== "draft") return null;
@@ -606,7 +572,7 @@ export async function xacNhanTrenDon(db: D1Database, i: { staff: StaffProfile; o
     const khongCan = thieuGio && (await docKhongCanGioDon(db, luc));
     const satHan = khongCan && (i.moc === null || chanChuaGioSatNgay(changDangLuu(don.services), i.nowMs, i.moc.phut, await docChanChuaGioSatNgay(db, luc)) !== null);
     const viThieuGio = thieuGio && diNhanhAViThieuGio(true, khongCan, satHan);
-    canXN = laNguoiLap && ((await phaiGuiCho(db, kq, { staff: i.staff, laNguoiLap }, i.nowMs)) || viThieuGio);
+    canXN = laNguoiLap && (kq.can || viThieuGio);
   }
   // ADR-0142: cùng phép tính «lời mời còn ưu tiên của người KHÁC» với route `quyet-dinh` (một lần đọc, chỉ khi có yêu cầu mở).
   const loiMoi = y !== null ? await i.banHang.loiMoiMoCua(i.order.id) : null;

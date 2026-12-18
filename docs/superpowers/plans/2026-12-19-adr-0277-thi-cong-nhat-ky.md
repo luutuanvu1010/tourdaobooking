@@ -1,0 +1,23 @@
+# Nhật ký thi công ADR-0277 (vé thông thường không cần duyệt; huy hiệu tám trạng thái) — 19/12/2026
+
+Chuẩn: `docs/adr/ADR-0277-ve-thuong-khong-can-duyet-va-tam-trang-thai-don.md` và đặc tả `docs/superpowers/specs/2026-12-18-tam-trang-thai-don-ve-thuong-khong-can-duyet.md`. Kế hoạch: `docs/superpowers/plans/2026-12-19-adr-0277-ve-thuong-va-tam-trang-thai-ke-hoach.md`. Nhánh `claude/pricing-policy-time-period-3fe385`; gốc của lượt này `71e25580a`; bản chính lúc bắt đầu `b70fd3fd0` (bản 3.109). Người thi công tự chạy các lệnh dưới; đây là bằng chứng chạy được, chưa phải nghiệm thu (N8).
+
+## Việc 1 — Đ1: thu hồi Đ1 và Đ2 của ADR-0276, giữ Đ3
+
+**Đã làm.** 39 tệp ngoài `docs/` đổi trong `a0442b16a..b70fd3fd0` trở về đúng nội dung ở `a0442b16a` (mã chạy: `src/shared/xac-nhan-don.ts`, `src/shared/dich-vu-kiem-ve.ts`, `src/shared/contracts.ts`, `src/modules/orders/index.ts`, `xac-nhan-chung.ts`, `ban-hang-ghi-nhan.ts`, `web/catalog.ts`; khung thử `tests/audit/harness.mjs`, `xac-nhan-khung.mjs`, ba khung thùng rác, `tests/e2e/lib.mjs`; các bài và kịch bản đã chỉnh cho mặc định «cần»; chữ bài hướng dẫn, dấu của bài và hai mô tả nút trong bảng tham chiếu). `src/modules/orders/xac-nhan-route.ts` trở về đúng nội dung ở lần lưu `8a07feeee` (= `a0442b16a` cộng chỗ gọi của Đ3).
+
+**Giữ lại, khác `a0442b16a`:**
+- Đ3 của ADR-0276: `src/shared/ban-hang-phu-trach.ts` và bài cạnh nó (đúng nội dung `8a07feeee`); chỗ gọi `vaoTheCanhBao` ở route `GET /api/orders/chua-co-ban-hang`; phần «thẻ nhận đơn ngay, không lùi giờ» của `src/modules/dispatch/ban-hang-route.test.ts`.
+- Mục nhật ký thay đổi 3.109 (đã phát hành, là lịch sử).
+- Hai tệp bài mới của ADR-0276 viết lại thành bài của ADR-0277 Đ1, giữ tên tệp (để sổ thứ tự và sổ đo giờ không phải đổi): `src/modules/orders/nguoi-phu-trach-duyet-don.test.ts` (9 bài) và `tests/e2e/nguoi-phu-trach-duyet-don.mjs` (năm ca). Kéo theo: dòng của hai tệp ở `scripts/thoi-gian-test.json`, `tests/e2e/thoi-gian.json`, `tests/e2e/danh-sach.mjs`, `tests/e2e/README.md`.
+
+**Đỏ trước, xanh sau.**
+- Bài đơn vị mới chạy trên mã 3.109 (khung không khai dòng cờ): 6 / 9 đỏ — Đối tác gửi ra nhánh A (201) thay vì xác nhận ngay; nhân viên xác nhận đơn nhập tay khi công tắc tự kiểm vé Tắt nhận 409; khối xác nhận của Thực tập đòi gửi chờ; người bấm xác nhận thành người phụ trách; gửi «không cần» cho vé chưa có dòng lại ghi một dòng; tin «chưa có Hướng dẫn viên» không có vì đơn còn chờ. Ba bài xanh sẵn vì hành vi không đổi (vé gạt bật, lời mời theo ADR-0142, dòng riêng thắng dòng nhóm). Sau khi gỡ: 9 / 9 xanh.
+- Ba tệp bài cũ đưa về `a0442b16a` (`src/shared/xac-nhan-don.test.ts`, `src/shared/dich-vu-kiem-ve.test.ts`, `src/modules/orders/xac-nhan-cai-dat.test.ts`) chạy trên mã 3.109: 27 bài, 14 đỏ; sau khi gỡ: xanh.
+- Kịch bản e2e mới chạy trên mã 3.109: đỏ ở ca (1) (`201 !== 200`, nhánh A); sau khi gỡ: xanh.
+
+**Tiêu chí 2 (tin báo) — kết quả ĐÚNG như Bối cảnh 5 của ADR, không sửa luật báo.** Đối tác gửi đơn vé thông thường, đơn chưa có Hướng dẫn viên: Bán hàng có đúng một tin loại `cho_nhan` ở ngăn «Của tôi», câu «Có đơn mới <mã>, chưa có Hướng dẫn viên», không có tin «đang chờ xác nhận»; Kế toán không có tin này. Bài: `src/modules/orders/nguoi-phu-trach-duyet-don.test.ts` (bài «tiêu chí 2»), e2e ca (1). Câu lấy từ `src/shared/thong-bao.ts` (`CAU.cho_nhan.khongTen`).
+
+**Kết quả lệnh (sau khi gỡ).** `tsc` máy chủ và `web/`: 0 lỗi. 359 tệp bài chỉ định tên (mọi bài đọc xác nhận đơn, người phụ trách, kiểm vé, khung thùng rác, cùng bài canh bảng tham chiếu, hướng dẫn, nhật ký thay đổi, `kiem-phan`, `release-lib`, `claude-md-gioi-han`, `architecture`, `goi-trang-nhe`): 4.398 bài, 4.395 đạt, 0 đỏ, 3 «todo» có sẵn, mã thoát 0. e2e chạy RIÊNG từng kịch bản đã chạm, mỗi lượt mã thoát 0: `nguoi-phu-trach-duyet-don` (34,0 giây), `ban-hang-phu-trach`, `luat-ban`, `nhap-tay-va-gia-doi-tac`, `so-dai-ly-dot-2`, `tra-sau-dich-vu`, `tra-sau`, `ve-dien-tu`, `ve-tour-dao`.
+
+**Chưa làm ở việc này (để Việc 6):** `docs/SYSTEM-DESIGN.md`, `docs/CHANGE-GUIDE.md`, `docs/data-dictionary.json` còn câu của ADR-0276 Đ1, Đ2; mục nhật ký thay đổi 3.110; đọc lại hai bài hướng dẫn rồi ghi dấu.

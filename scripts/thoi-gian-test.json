@@ -492,7 +492,7 @@
  "src/modules/orders/nguoi-dat-gop.test.ts": 1.4,
  "src/modules/orders/nguoi-lap-route.test.ts": 90,
  "src/modules/orders/nguoi-lon-route.test.ts": 1.6,
- "src/modules/orders/nguoi-phu-trach-duyet-don.test.ts": 0.6,
+ "src/modules/orders/nguoi-phu-trach-duyet-don.test.ts": 1.2,
  "src/modules/orders/nhap-cu-gia-moi.test.ts": 1.7,
  "src/modules/orders/nhap-rieng-tu.test.ts": 3.3,
  "src/modules/orders/nhap-tay-route.test.ts": 1.8,

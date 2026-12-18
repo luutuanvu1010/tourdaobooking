@@ -22,7 +22,7 @@ import { execFile } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { ACCOUNTS, call, catalogService, cauNgungTaiKhoanKieuCu, donKhachLeCu, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, sql, sqlRows, vnDate, khaiKhongCanKiemVe } from "./lib.mjs";
+import { ACCOUNTS, call, catalogService, cauNgungTaiKhoanKieuCu, donKhachLeCu, ensureFakeCatalog, gieoTaiKhoanLai, login, orderInput, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const ACC = await session(ACCOUNTS.accountant);
@@ -47,7 +47,6 @@ await sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,pric
   ('ZSD2T','Tour đảo đợt hai','perPax',5000000,NULL,NULL,NULL,NULL,NULL,NULL,96,1,${AT0},${AT0}),
   ('ZSD2I','Vé tắm bùn đợt hai','perPax',300000,NULL,NULL,NULL,NULL,NULL,NULL,97,1,${AT0},${AT0})
   ON CONFLICT(code) DO UPDATE SET name = excluded.name, unit = excluded.unit, price_adult = excluded.price_adult, price_child = excluded.price_child, in_sheet = 1`);
-await khaiKhongCanKiemVe("ZSD2T", "ZSD2I"); // ADR-0276 Đ1: mã riêng của kịch bản khai RÕ «không cần kiểm vé» (đường miễn) để kịch bản giữ nghĩa «đơn thường, xác nhận ngay»
 const dv = (code, nguoiLon, extra = {}) => ({ kind: "catalog", catalogCode: code, pax: { adult: nguoiLon }, catalogPriceSeen: { adult: code === "ZSD2T" ? 5000000 : 300000 }, departDate: HOM_NAY, pickupChoice: "KHONG_DON", ...extra });
 
 // ---- Tiện ích

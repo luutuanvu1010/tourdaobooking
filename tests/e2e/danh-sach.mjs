@@ -82,9 +82,9 @@
 //   email, SĐT, số căn cước theo Date.now(); mã email gieo bằng E2E_SESSION_SECRET (run.mjs). Dùng admin (xác minh), hr (duyệt), superAdmin (công tắc).
 // "ban-hang-phu-trach" (ADR-0142, Task 5) ngay sau "xac-nhan-don" (cùng mã danh mục giả ZXN1 / ZXN2: xac-nhan-don trả cờ về trước khi nó chạy): bốn tài khoản dùng một lần (Bán hàng Y / X2 / X3, lai, Đối tác),
 // một mã dịch vụ có cờ trả về ở cuối; thêm hai dòng chính sách giờ hành chính rồi trả về giá trị cũ (bảng chỉ-thêm); đơn thử dùng một lần; KHÔNG đổi công ty chủ; dùng salesA/salesB/admin/accountant/field/superAdmin.
-// "nguoi-phu-trach-duyet-don" (ADR-0276) ngay sau "doi-tac-chua-co-vai-tro": mã danh mục riêng ZPT1 (KHÔNG BAO GIỜ đặt cờ — luôn theo mặc định «cần») / ZPT2 (gạt «không cần» qua route
-// thật), lô vé riêng của ZPT1, ba tài khoản dùng một lần (Bán hàng Y, Đối tác, Thực tập); tắt rồi TRẢ công tắc tự xác nhận nội bộ ở `finally`; cuối kịch bản không để lại đơn đang chờ
-// hay đơn chưa có người phụ trách. Dùng salesA/salesB/admin/accountant/superAdmin (chỉ đọc, không đổi PIN / quyền).
+// "nguoi-phu-trach-duyet-don" (ADR-0277 Đ1; tên tệp giữ từ ADR-0276) ngay sau "doi-tac-chua-co-vai-tro": mã danh mục riêng ZPT1 (KHÔNG BAO GIỜ đặt cờ — vé thông thường) / ZPT2 (gạt
+// bật «cần» qua route thật, gạt tắt lại ở `finally`), lô vé riêng của ZPT1, ba tài khoản dùng một lần (Bán hàng Y, Đối tác, Thực tập); tắt rồi TRẢ công tắc tự xác nhận nội bộ ở
+// `finally`; cuối kịch bản không để lại đơn đang chờ hay đơn chưa có người phụ trách. Dùng salesA/salesB/admin/accountant/superAdmin (chỉ đọc, không đổi PIN / quyền).
 // "doi-tac-chua-co-vai-tro" (ADR-0185 Đ1) ngay sau "gui-don": mã danh mục riêng ZCV1 (cờ «không cần xác nhận» đặt tường minh), một tài khoản Đối tác KIỂU CŨ dùng một lần được
 // Toàn quyền gán vai trò Cộng tác viên rồi ĐỂ LẠI (không vào danh sách ngưng — audit-invariants cuối máy kiểm trạng thái cuối); không đụng tài khoản dùng chung.
 // "passkey" đứng CUỐI CÙNG: đổi PIN của salesB, tạm ngưng rồi kích hoạt lại field — mọi kịch bản CÙNG NHÓM dùng chung một D1 tạm (passkey luôn cuối nhóm của nó).

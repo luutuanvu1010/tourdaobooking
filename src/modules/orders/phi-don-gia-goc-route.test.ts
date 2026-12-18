@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { world, seedStaff, khaiKhongCanKiemVe } from "../../../tests/audit/harness.mjs";
+import { world, seedStaff } from "../../../tests/audit/harness.mjs";
 
 const SALES = "11111111-1111-4111-8111-111111111111";
 const KT = "44444444-4444-4444-8444-444444444444";
@@ -46,7 +46,6 @@ async function setup(batDau: string | null = HOM_NAY): Promise<{ w: W; c3: strin
   seedStaff(w.sqlite, { id: DT, phone: "0900000021", name: "Đối Tác Hưởng", perms: ["PARTNER"] });
   for (const [ma, ten] of [["TOUR_LAN", "Tour lặn biển"], ["TOUR_TRONG", "Tour chưa có giá gốc"]] as const)
     w.sqlite.prepare("INSERT INTO catalog_item (code, name, unit, price_adult, price_child, price_infant, in_sheet, first_seen_at, updated_at) VALUES (?, ?, 'perPax', 500000, 300000, 0, 1, ?, ?)").run(ma, ten, AT, AT);
-  khaiKhongCanKiemVe(w.sqlite, "TOUR_LAN", "TOUR_TRONG"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
   giaGoc(w, "TOUR_LAN", 50_000, 300_000);
   giaGoc(w, "TOUR_TRONG", null, null);
   const c3 = (await ok(w.call("POST", "/api/pricing/muc-ta", { as: KT, body: { ten: "Đại lý cấp 3" } }), 201)).json.muc.code as string;

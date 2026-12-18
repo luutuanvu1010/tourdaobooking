@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import {
   ACC, ADM, DRIVER, DRIVER2, FIELD, LOC, NGAY, NGAY_SAU, PARTNER, SALES, batDongHo, chuyenSan, denGio, don, setup, taoChuyen, xe, xepHet,
 } from "../../../tests/audit/dieu-phoi-khung.mjs";
-import { khaiKhongCanKiemVe } from "../../../tests/audit/harness.mjs";
 
 type Tin = { loai: string; cau: string; lienKet: string; cuaToi: boolean; maDon: string | null };
 const hopCua = async (w: any, as: string, ngan: "cua-toi" | "tat-ca" = "cua-toi"): Promise<Tin[]> => {
@@ -46,7 +45,6 @@ async function donDoiTac(w: any) {
   });
   assert.equal(r.status, 201, r.text);
   const id = r.json.order.id;
-  khaiKhongCanKiemVe(w.sqlite, "ZA1"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
   assert.equal((await w.call("POST", `/api/orders/${id}/gui-don`, { as: PARTNER, body: {} })).status, 200);
   assert.equal((await w.call("PUT", `/api/orders/${id}/handler`, { as: ADM, body: { staffId: SALES } })).status, 200);
   return { id, code: r.json.order.orderCode as string, legId: r.json.order.services[0].legs[0].id as string };

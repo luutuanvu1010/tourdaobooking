@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { world, seedStaff, khaiKhongCanKiemVe } from "../../../tests/audit/harness.mjs";
+import { world, seedStaff } from "../../../tests/audit/harness.mjs";
 import { CHECKS, demViPham } from "../../../scripts/audit-checks.mjs";
 import { donTruocNgayAp } from "../../../tests/audit/chi-tien-mat.mjs";
 import { svc, inDays } from "../../../tests/audit/xac-nhan-khung.mjs";
@@ -32,7 +32,6 @@ function setup(tuyChon: Record<string, unknown> = {}): W {
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-kt-ncc', ?, 'SUPPLIER', '2026-01-01', ?, ?)").run(NCC, AT, AT);
   w.sqlite.exec(`INSERT INTO catalog_item (code, name, unit, price_adult, sheet_row, in_sheet, first_seen_at, updated_at) VALUES ('IRESORT', 'Vé tắm bùn i-resort', 'perPax', 1000000, 1, 1, '${AT}', '${AT}')`);
   w.sqlite.exec(`INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('ZB1', 'Tour thường', 'perPax', 300000, 1, '2026-01-01', '2026-01-01')`);
-  khaiKhongCanKiemVe(w.sqlite, "IRESORT", "ZB1"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
   return w;
 }
 async function ganNcc(w: W) {

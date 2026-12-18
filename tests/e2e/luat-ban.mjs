@@ -11,7 +11,7 @@
 //   6) dọn (ADR-0152 Đ6 (k)): kết thúc mọi luật, rút yêu cầu, trả cờ «cần xác nhận», đóng mọi dòng gắn, tắt đặc điểm, rồi tắt loại → 200 (đối chứng của 3).
 // Dùng salesA / admin / superAdmin / accountant (không đổi tài khoản dùng chung); tài khoản Đối tác (vai Cộng tác viên) tạo một lần. KHÔNG đổi công ty chủ.
 import assert from "node:assert/strict";
-import { ACCOUNTS, call, login, randomPhone, session, sql, sqlRows, vnDate, khaiKhongCanKiemVe } from "./lib.mjs";
+import { ACCOUNTS, call, login, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
 
 const SALES = await session(ACCOUNTS.salesA);
 const ADM = await session(ACCOUNTS.admin);
@@ -32,7 +32,6 @@ const DV = { ZLB1: "Tour đảo luật bán", ZLB2: "Tour nhóm luật bán", ZL
 await sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,price_senior,price_infant,note_child,note_senior,note_infant,sheet_row,in_sheet,first_seen_at,updated_at) VALUES
   ${Object.entries(DV).map(([c, n], i) => `('${c}','${n} ${CHU}','perPax',100000,NULL,NULL,NULL,NULL,NULL,NULL,${180 + i},1,${AT},${AT})`).join(",")}
   ON CONFLICT(code) DO UPDATE SET name = excluded.name, price_adult = excluded.price_adult, in_sheet = 1`);
-await khaiKhongCanKiemVe(...Object.keys(DV)); // ADR-0276 Đ1: mã riêng của kịch bản khai RÕ «không cần kiểm vé» (đường miễn) để kịch bản giữ nghĩa «đơn thường, xác nhận ngay»; `datCo("ZLB1", true)` bên dưới ghi dòng «cần» sau nó
 const dv = (ma) => ({ kind: "catalog", catalogCode: ma, pax: { adult: 2 }, catalogPriceSeen: { adult: 100000 }, departDate: NGAY_DI, pickupChoice: "KHONG_DON" });
 const than = (ma, extra = {}) => ({ customerName: `Khách Luật Bán ${CHU}`, customerPhone: "0913 579 135", services: [dv(ma)], ...extra });
 const lap = (who, ma, extra = {}) => call(who, "POST", "/api/orders", than(ma, extra));

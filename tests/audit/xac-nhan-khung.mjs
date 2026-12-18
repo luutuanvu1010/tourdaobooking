@@ -1,7 +1,7 @@
 // Khung dựng thế giới thử cho các bài của bước xác nhận đơn (ADR-0136, Task 3.3): nhân viên mẫu, hai dịch vụ danh mục, đánh dấu cờ «cần xác nhận» thẳng CSDL, lập đơn nháp.
 // Chỉ là trợ giúp của bài kiểm (không phải bài); mã sản phẩm không import tệp này.
 import assert from "node:assert/strict";
-import { world, seedStaff, khaiKhongCanKiemVe } from "./harness.mjs";
+import { world, seedStaff } from "./harness.mjs";
 
 export const A = "11111111-1111-4111-8111-111111111111"; // Bán hàng — người lập
 export const B = "11111111-1111-4111-8111-222222222222"; // Bán hàng khác
@@ -35,9 +35,6 @@ export function setup(tuyChon = {}) {
   w.sqlite.exec("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('ZB1', 'Tour thường', 'perPax', 300000, 1, '2026-01-01', '2026-01-01')");
   // ADR-0174: ZA1 mặc định Có vé (như dieu-phoi-khung) để các bài vé không phải tự khai; ZB1 chưa khai là Không vé. Bài cần ZA1 chưa khai truyền `chuaKhaiCoVe`.
   if (!tuyChon.chuaKhaiCoVe) w.sqlite.exec("INSERT INTO ctl_service_ticket_flag (id, scope, code, has_ticket, valid_from_at, created_at, updated_at) VALUES ('co-ve-za1', 'SERVICE', 'ZA1', 1, '2026-01-01T00:00:00.000Z', '2026-01-01', '2026-01-01')");
-  // ADR-0276 Đ1: hai dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để các bài sẵn có giữ nghĩa «đơn thường, xác nhận ngay»; bài muốn «cần» gọi `datCo` như trước (dòng sau thắng).
-  // Bài kiểm đường MẶC ĐỊNH của ADR-0276 (dịch vụ không có dòng cờ nào ⇒ đơn phải được duyệt), hoặc bài đặt cờ theo NHÓM cho hai dịch vụ này, truyền `kiemVeMacDinh: true`.
-  if (!tuyChon.kiemVeMacDinh) khaiKhongCanKiemVe(w.sqlite, "ZA1", "ZB1");
   return w;
 }
 /** Đánh dấu «cần xác nhận» thẳng CSDL (route cài đặt có bài riêng ở xac-nhan-cai-dat.test.ts). */

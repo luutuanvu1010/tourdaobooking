@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { app, seedStaff, khaiKhongCanKiemVe } from "../tests/audit/harness.mjs";
+import { app, seedStaff } from "../tests/audit/harness.mjs";
 import { ACC, ADM, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
 import { addDays, vnToday } from "./shared/vn-date.ts";
 import { datQuaHan } from "../tests/audit/tra-sau-moc.mjs";
@@ -155,7 +155,6 @@ async function donCoQuayNcc(w: W): Promise<string> {
   w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Quầy Thử', 1, ?, ?)").run(NCC, AT, AT);
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-ncc-ts', ?, 'SUPPLIER', '2026-01-01', ?, ?)").run(NCC, AT, AT);
   w.sqlite.exec(`INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('IRESORT', 'Vé tắm bùn', 'perPax', 300000, 1, '${AT}', '${AT}')`);
-  khaiKhongCanKiemVe(w.sqlite, "IRESORT"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
   const c = await w.call("POST", "/api/pricing/cung-ung", { as: ACC, body: { phamVi: "SERVICE", catalogCode: "IRESORT", nguoiBanPartyId: NCC, tyLeMuaBp: 8000, tuNgay: "2026-01-01" } });
   assert.equal(c.status, 201, c.text);
   const r = await w.call("POST", "/api/orders", { as: DT, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("IRESORT", inDays(3))], paymentTerm: "CREDIT" } });

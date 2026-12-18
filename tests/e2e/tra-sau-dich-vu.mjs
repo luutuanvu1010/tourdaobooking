@@ -6,7 +6,7 @@
 // Mã dịch vụ riêng ZSD1 / ZSD2, tài khoản đối tác dùng một lần. Mã vé TD1 sinh ngẫu nhiên, không in ra. KHÔNG đổi công ty chủ.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { ACCOUNTS, call, ensureFakeCatalog, login, orderInput, randomPhone, session, sql, sqlRows, vnDate, khaiKhongCanKiemVe } from "./lib.mjs";
+import { ACCOUNTS, call, ensureFakeCatalog, login, orderInput, randomPhone, session, sql, sqlRows, vnDate } from "./lib.mjs";
 
 await ensureFakeCatalog();
 const AT = "'2026-01-01T00:00:00.000Z'";
@@ -20,7 +20,6 @@ for (const [ma, ten, hang] of [["ZSD1", "Tour Đảo trả sau thử", 195], ["Z
     ('${ma}','${ten}','perPax',100000,NULL,NULL,NULL,NULL,NULL,NULL,${hang},1,${AT},${AT})
     ON CONFLICT(code) DO UPDATE SET name = excluded.name, price_adult = excluded.price_adult, in_sheet = 1`);
 }
-await khaiKhongCanKiemVe("ZSD1", "ZSD2"); // ADR-0276 Đ1: mã riêng của kịch bản khai RÕ «không cần kiểm vé» (đường miễn) để kịch bản giữ nghĩa «đơn thường, xác nhận ngay»
 const SA = await session(ACCOUNTS.superAdmin);
 const KT = await session(ACCOUNTS.accountant);
 const sv = (ma, n = 2) => ({ kind: "catalog", catalogCode: ma, pax: { adult: n }, catalogPriceSeen: { adult: 100000 }, departDate: vnDate(3), pickupChoice: "KHONG_DON" });

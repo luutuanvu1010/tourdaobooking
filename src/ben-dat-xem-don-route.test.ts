@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { world, seedStaff, khaiKhongCanKiemVe } from "../tests/audit/harness.mjs";
+import { world, seedStaff } from "../tests/audit/harness.mjs";
 import { laBenDatCuaDon } from "./shared/ben-dat-cua-toi.ts";
 
 const SALES = "11111111-1111-4111-8111-111111111111";
@@ -47,7 +47,6 @@ async function setup() {
     [TV, "0900000023", "Tú Thành Viên", ["PARTNER"]], [TV2, "0900000025", "Vy Thành Viên", ["PARTNER"]], [A, "0900000026", "Đối Tác A", ["PARTNER"]], [C, "0900000027", "Đối Tác C", ["PARTNER"]],
   ] as const) seedStaff(w.sqlite, { id, phone, name, perms: [...perms] });
   w.sqlite.exec("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('ZA1', 'Tour đảo', 'perPax', 500000, 1, '2026-01-01', '2026-01-01')");
-  khaiKhongCanKiemVe(w.sqlite, "ZA1"); // ADR-0276 Đ1: dịch vụ mẫu khai RÕ «không cần kiểm vé» (đường miễn) để bài giữ nghĩa «đơn thường, xác nhận ngay»
   w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Khách sạn Sunrise', 1, ?, ?)").run(SUNRISE, AT, AT);
   vai(w, SUNRISE); // hồ sơ cá nhân đã mang loại đối tác từ `seedStaff`
   lienKet(w, NAM, "MANAGER_OF");

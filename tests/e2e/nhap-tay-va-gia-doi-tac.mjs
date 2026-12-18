@@ -483,13 +483,9 @@ for (const [ten, who, ma] of [["Thực tập", INTERN, "a"], ["Thực tập + B�
   assert.equal((await confirm(who, r.body.order)).status, 200, `${ten}: sửa giảm giá về 0 rồi xác nhận`);
   console.log(`✓ ADR-0100 (${ten}): lập lệch giá / giảm giá → 403 đúng câu, không lưu; đúng giá → 201; PUT hạ giá / thêm giảm → 403 (đơn không đổi); đúng giá tự xác nhận → 200; xác nhận nháp cũ lệch giá / có giảm giá → 403 (vẫn nháp), sửa về đúng → 200`);
 }
-// 10g) Đơn nháp CŨ của Thực tập có dịch vụ nhập tay (không có giá danh mục): xác nhận → bị từ chối, đơn vẫn nháp; xoá dịch vụ nhập tay → 200, xác nhận → 200.
-// ĐỔI KỲ VỌNG theo ADR-0276 Đ1 (18/12/2026): dịch vụ nhập tay nay là «cần» nên cổng «đơn cần xác nhận» (đứng TRƯỚC luật giá R2 ở `/status`) trả 409 `confirm_request_required` —
-// Thực tập không tự xác nhận được đơn này bằng bất kỳ đường nào; trước ADR-0276 chính R2 chặn bằng 403. R2 của Thực tập vẫn được kiểm ở 10a–10f (dịch vụ danh mục được miễn).
+// 10g) Đơn nháp CŨ của Thực tập có dịch vụ nhập tay (không có giá danh mục): xác nhận → 403 (R2); xoá dịch vụ nhập tay → 200, xác nhận → 200
 const ttLeg = await legacyDraft(INTERN, `TT nháp cũ nhập tay ${tag}`);
-r = await confirm(INTERN, ttLeg);
-assert.deepEqual([r.status, r.body.error?.code], [409, "confirm_request_required"], `Thực tập: xác nhận nháp cũ có dịch vụ nhập tay: ${JSON.stringify(r.body)}`);
-assert.equal((await get(INTERN, ttLeg.id)).status, "draft", "Thực tập: đơn có dịch vụ nhập tay vẫn là nháp");
+biChan(await confirm(INTERN, ttLeg), CAU_THUC_TAP, "Thực tập: xác nhận nháp cũ có dịch vụ nhập tay");
 r = await put(INTERN, ttLeg, [catalogAsStored(ttLeg.services[0])]);
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal((await confirm(INTERN, r.body.order)).status, 200);
@@ -500,6 +496,6 @@ r = await call(P0, "POST", "/api/orders", orderInput({ customerName: `TT đối 
 assert.equal(r.status, 403, JSON.stringify(r.body));
 assert.match(r.body.error.message, NO_DISCOUNT);
 assert.notEqual(r.body.error.message, CAU_THUC_TAP, "Đối tác giữ câu của Đối tác");
-console.log("✓ ADR-0100: Thực tập (cả Thực tập + Bán hàng) theo luật giá của Đối tác ở ba cổng; xác nhận nháp cũ có nhập tay → 409 phải gửi kiểm vé (ADR-0276); Bán hàng thường vẫn giảm giá được, Đối tác vẫn bằng câu của Đối tác");
+console.log("✓ ADR-0100: Thực tập (cả Thực tập + Bán hàng) theo luật giá của Đối tác ở ba cổng; xác nhận nháp cũ có nhập tay → 403; Bán hàng thường vẫn giảm giá được, Đối tác vẫn bằng câu của Đối tác");
 
 console.log("E2E NHẬP TAY + GIÁ ĐỐI TÁC OK");
