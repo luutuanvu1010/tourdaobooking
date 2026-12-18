@@ -1,8 +1,9 @@
 // Luật THUẦN của màn «Dịch vụ cần kiểm vé» (ADR-0136 Đ1): xếp dịch vụ đang bán theo nhóm và cho biết từng dịch vụ đang cần kiểm vé không, do dòng riêng hay do nhóm.
 // «Đang cần» gọi đúng `canXacNhan` (một nguồn với máy chủ), không viết lại ba bước đọc ở đây. Test cạnh tệp: dich-vu-kiem-ve.test.ts.
+// ADR-0276 Đ1: dịch vụ không có dòng riêng, nhóm cũng không có dòng ⇒ đang CẦN (mặc định mới). Màn hiện đúng giá trị hiệu lực đó; gạt tắt mới ghi dòng «không cần» (đường miễn).
 import type { DongCoXacNhanDto } from "./contracts.ts";
 import { boDau } from "./so-cong-no-hien-thi.ts";
-import { canXacNhan } from "./xac-nhan-don.ts";
+import { canXacNhan, coGhiRo } from "./xac-nhan-don.ts";
 
 export interface DongDichVuKiemVe {
   ma: string;
@@ -11,8 +12,8 @@ export interface DongDichVuKiemVe {
   can: boolean;
   /** true = có dòng riêng của dịch vụ, đổi nhóm không kéo theo; false = đang đi theo nhóm. */
   rieng: boolean;
-  /** Dịch vụ nằm trong một nhóm đang hiện trên màn (false = «Chưa phân loại», không có gì để theo). */
-  coNhom: boolean;
+  /** true = không có dòng riêng và NHÓM của dịch vụ có dòng cờ: đang đi theo dòng nhóm. Cả hai cờ false = không dòng nào, theo mặc định «cần» (ADR-0276 Đ1). */
+  theoNhom: boolean;
   /** ADR-0169 Đ4: false = đã ngừng bán. Chỉ màn hẹp mới có dòng false. */
   dangBan: boolean;
 }
@@ -40,15 +41,9 @@ export function xepNhomKiemVe(
   const dung = (ma: string | null, ten: string): NhomKiemVe => {
     const ds = dangBan
       .filter((d) => (ma === null ? d.groupCode === null || !nhom.some((n) => n.code === d.groupCode) : d.groupCode === ma))
-      .map((d) => ({
-        ma: d.code,
-        ten: d.ten,
-        dangBan: d.dangBan,
-        can: canXacNhan({ dichVu: [{ ma: d.code, nhom: d.groupCode }], coDichVu, coNhom, coChangDuoiMocChuaDatGap: false }).can,
-        rieng: coDichVu.has(d.code),
-        coNhom: ma !== null,
-      }));
-    return { ma, ten, caNhomCan: ma !== null && coNhom.get(ma) === true, soCan: ds.filter((d) => d.can).length, dichVu: ds };
+      .map((d) => ({ ma: d.code, ten: d.ten, dangBan: d.dangBan, ...docKiemVe(d.code, d.groupCode, coDichVu, coNhom) }));
+    // ADR-0276 Đ1: nhóm KHÔNG có dòng thì vé của nhóm đang cần theo mặc định ⇒ công tắc cả nhóm hiện Bật; chỉ dòng nhóm «không cần» mới là Tắt.
+    return { ma, ten, caNhomCan: ma !== null && coNhom.get(ma) !== false, soCan: ds.filter((d) => d.can).length, dichVu: ds };
   };
   return [...nhom.map((n) => dung(n.code, n.ten)), dung(null, TEN_CHUA_PHAN_LOAI)].filter((n) => n.dichVu.length > 0);
 }
@@ -64,21 +59,29 @@ export function locNhomKiemVe(ds: readonly NhomKiemVe[], tu: string): NhomKiemVe
   });
 }
 
-/** Chữ nguồn dưới công tắc «Cần kiểm vé», MỘT nơi cho màn hẹp và màn đủ. «Mặc định: không cần kiểm» = chủ chọn B-4 (1), 9/11 (thay «Chưa đặt»). */
-export const nhanNguonKiemVe = (d: Pick<DongDichVuKiemVe, "rieng" | "coNhom">): string => (d.rieng ? "Đặt riêng cho vé này" : d.coNhom ? "Theo nhóm" : "Mặc định: không cần kiểm");
+/**
+ * Chữ nguồn dưới công tắc «Cần kiểm vé», MỘT nơi cho màn hẹp và màn đủ. «Mặc định: cần kiểm» = chữ chủ duyệt cùng ADR-0276 (18/12/2026), thay «Mặc định: không cần kiểm» của B-4 (9/11).
+ * «Theo nhóm» chỉ khi NHÓM có dòng cờ; vé trong nhóm chưa có dòng nào là theo mặc định.
+ */
+export const nhanNguonKiemVe = (d: Pick<DongDichVuKiemVe, "rieng" | "theoNhom">): string => (d.rieng ? "Đặt riêng cho vé này" : d.theoNhom ? "Theo nhóm" : "Mặc định: cần kiểm");
 export const demKiemVe = (n: NhomKiemVe): string => (n.soCan === 0 ? `Không có vé cần kiểm (${n.dichVu.length} vé)` : `${n.soCan}/${n.dichVu.length} vé cần kiểm`);
 
 /** Nhóm nào mở sẵn: màn chỉ còn một nhóm, đang tìm, hoặc nhóm có vé cần kiểm. (Nhóm người dùng tự mở thì trang nhớ riêng.) */
 export const moSanNhomKiemVe = (ds: readonly NhomKiemVe[], n: NhomKiemVe, dangTim: boolean): boolean => dangTim || ds.length === 1 || n.soCan > 0;
 
-/** ADR-0169 Đ4: một dòng của màn đủ (Dịch vụ & giá): đang cần kiểm không, do dòng riêng hay theo nhóm. Cùng `canXacNhan` với máy chủ. */
-export function kiemVeCua(ma: string, nhom: string | null, dongCo: readonly DongCoXacNhanDto[]): { can: boolean; rieng: boolean } {
+/** Ba cờ của MỘT vé cho cả hai màn: đang cần kiểm không (`canXacNhan` của máy chủ), có dòng riêng không, hay đang theo dòng của nhóm (`coGhiRo` — cùng cách đọc dòng với máy chủ). */
+function docKiemVe(ma: string, nhom: string | null, coDichVu: ReadonlyMap<string, boolean>, coNhom: ReadonlyMap<string, boolean>): { can: boolean; rieng: boolean; theoNhom: boolean } {
+  const rieng = coDichVu.has(ma);
+  return { can: canXacNhan({ dichVu: [{ ma, nhom }], coDichVu, coNhom, coChangDuoiMocChuaDatGap: false }).can, rieng, theoNhom: !rieng && coGhiRo({ ma, nhom }, coDichVu, coNhom) !== undefined };
+}
+/** ADR-0169 Đ4: một dòng của màn đủ (Dịch vụ & giá): đang cần kiểm không, do dòng riêng, theo dòng nhóm, hay theo mặc định (ADR-0276 Đ1). Cùng `canXacNhan` với máy chủ. */
+export function kiemVeCua(ma: string, nhom: string | null, dongCo: readonly DongCoXacNhanDto[]): { can: boolean; rieng: boolean; theoNhom: boolean } {
   const coDichVu = new Map(dongCo.filter((d) => d.pham === "SERVICE").map((d) => [d.ma, d.canXacNhan]));
   const coNhom = new Map(dongCo.filter((d) => d.pham === "GROUP").map((d) => [d.ma, d.canXacNhan]));
-  return { can: canXacNhan({ dichVu: [{ ma, nhom }], coDichVu, coNhom, coChangDuoiMocChuaDatGap: false }).can, rieng: coDichVu.has(ma) };
+  return docKiemVe(ma, nhom, coDichVu, coNhom);
 }
-/** Cả nhóm đang đặt «cần kiểm vé» (dòng nhóm, không tính dòng riêng của từng vé). */
-export const caNhomCanKiem = (nhom: string, dongCo: readonly DongCoXacNhanDto[]): boolean => dongCo.some((d) => d.pham === "GROUP" && d.ma === nhom && d.canXacNhan);
+/** Cả nhóm đang «cần kiểm vé» (giá trị áp cho vé không đặt riêng): dòng nhóm «cần», hoặc nhóm KHÔNG có dòng (mặc định «cần» — ADR-0276 Đ1). Chỉ dòng nhóm «không cần» là Tắt. */
+export const caNhomCanKiem = (nhom: string, dongCo: readonly DongCoXacNhanDto[]): boolean => !dongCo.some((d) => d.pham === "GROUP" && d.ma === nhom && !d.canXacNhan);
 
 /** Hộp hỏi lại trước khi Ngừng bán một dịch vụ, MỘT nơi cho màn hẹp và màn đủ (chủ chọn B-5 (1), 9/11). Mở bán lại không hỏi. */
 export const cauHoiNgungBan = (ten: string): { tieuDe: string; hauQua: string; nhanNguyHiem: string; nhanGiu: string } => ({

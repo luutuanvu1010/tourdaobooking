@@ -792,7 +792,10 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     const hien = co.find((r) => r.scope === pham && r.code === ma);
     // Đ1: dịch vụ chưa có dòng riêng đang ĐI THEO NHÓM — so với giá trị đang hiệu lực, nếu không «không cần» của một dịch vụ trong nhóm «cần» không bao giờ được ghi.
     const nhomCua = !hien && pham === "SERVICE" ? (await nhomTheoMa(env.DB, [ma])).get(ma) : undefined;
-    const dangCan = (hien ?? co.find((r) => r.scope === "GROUP" && r.code === nhomCua))?.required === 1;
+    // ADR-0276 Đ1: KHÔNG có dòng nào (dịch vụ không dòng riêng mà nhóm cũng không dòng; hoặc nhóm chưa có dòng) ⇒ đang «cần» theo mặc định. So với giá trị đó thì gạt TẮT mới ghi được dòng
+    // «không cần» (đường miễn); gửi «cần» cho thứ đang cần theo mặc định là đúng trạng thái hiệu lực, không ghi.
+    const dongApDung = hien ?? co.find((r) => r.scope === "GROUP" && r.code === nhomCua);
+    const dangCan = dongApDung ? dongApDung.required === 1 : true;
     if (dangCan !== canXacNhan) {
       const at = lanSau(await coMoiNhat(env.DB), now);
       const loi = await luu(cauThemCo(env.DB, { id: crypto.randomUUID(), pham, ma, can: canXacNhan, at, by: staff.id }), "confirm_flag_changed", at, `${pham === "SERVICE" ? "Dịch vụ" : "Nhóm"} ${ma}: ${canXacNhan ? "cần xác nhận" : "không cần xác nhận"}`);
