@@ -11,6 +11,7 @@ export const TEN_VIEC_DINH_GIO = {
   "nhac-han-tra-sau": "Nhắc hạn trả sau",
   "don-phieu-dang-ky": "Dọn phiếu đăng ký",
   "soat-tien": "Soát tiền và vé hằng ngày",
+  "tinh-han-khi-du-ve": "Tính hạn trả khi đủ vé", // ADR-0278 Đ2 mục 4: lượt bắt bù hạn trả của đơn duyệt lúc chờ vé
 } as const;
 export type ViecDinhGio = keyof typeof TEN_VIEC_DINH_GIO;
 

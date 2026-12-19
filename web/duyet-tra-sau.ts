@@ -8,7 +8,7 @@ import { h } from "./dom";
 import { cap, thanhNut } from "./khung";
 import { hienBaoNgan } from "./toast";
 import { kiemLyDoDuyet } from "../src/shared/duyet-tra-sau";
-import { NHAN_CO_SO_TRA_SAU } from "../src/shared/tra-sau";
+import { CHU_HAN_CHO_VE, NHAN_CO_SO_TRA_SAU } from "../src/shared/tra-sau";
 import { vnDateTimeText } from "../src/shared/vn-date";
 
 type TheoDuyet = NonNullable<NonNullable<Api.OrderDetailResponse["traSau"]>["theoDuyet"]>;
@@ -73,7 +73,7 @@ function moBangDuyet(orderId: string, opener: HTMLElement, napLai: () => Promise
     }
     bang.setBusy(false);
     bang.close(false);
-    hienBaoNgan(`Đã duyệt trả sau. Hạn trả ${vnDateTimeText(kq.hanTra)}.`);
+    hienBaoNgan(kq.hanTra === null ? `Đã duyệt trả sau. ${CHU_HAN_CHO_VE}.` : `Đã duyệt trả sau. Hạn trả ${vnDateTimeText(kq.hanTra)}.`); // ADR-0278 Đ2 mục 7
     await napLai();
   });
   oLyDo.addEventListener("input", () => { loi.hidden = true; }); // gõ lại thì thôi báo lỗi cũ (người chấm giao diện 17/12)

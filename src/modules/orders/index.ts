@@ -43,7 +43,7 @@ import {
 import { coVeTheoMa, nguonVeTheoMa } from "../catalog";
 import type { NguonVe } from "../../shared/nguon-ve.ts";
 import { benDatChoHauKiem, benDatHuong, checkinDangLuu, dongDuyetTraSau, chuAnhCuaDiemDen, diemDenCuaCacDon, diemDenCuaDon, mocTraSauCuaDon, nhapThanhVienCuaToChuc, tvLyDoTraLaiGanNhat, noiHanTraSauStatement, soHanhKhachDangLuu, tenHaiDiemDen } from "./chang-hanh-khach-repo";
-import { cauChoHauKiem, kiemNoiHan, laDoiTacTraSau, ngayCuaMoc, trangThaiHan } from "../../shared/tra-sau";
+import { CAU_LUI_HAN_CHO_VE, cauChoHauKiem, kiemNoiHan, laDoiTacTraSau, ngayCuaMoc, trangThaiHan } from "../../shared/tra-sau";
 import { checkinTheoBenDat, traLucCheckinHopLe } from "../../shared/tra-luc-checkin";
 import { checkinDichVuChoPhep, checkinDichVuRoutes } from "./checkin-dich-vu-route";
 import { duocDuyetTraSau, duyetTraSauRoutes, maDonKhongDuyet, thayNguoiDuyet, theoDuyetTrenDon } from "./duyet-tra-sau-route";
@@ -940,6 +940,8 @@ export { donDangThuTien, phaiThuNhieuDon, thongTinGiaoDon, type PhaiThuDon, type
 export { datGiaoStatement, hoanThanhStatement, type DatGiaoInput } from "./hoan-tat-repo";
 /** ADR-0251 (B4-R8): MỘT vị từ «hồ sơ đang mang vai được hưởng» — billing dùng cho dấu của lệnh xác nhận và lớp an toàn dòng phí (`billing/phi-don-so.ts`). */
 export { benDatHuong } from "./chang-hanh-khach-repo";
+// ADR-0278 Đ2, Đ3: chụp hạn trả của đơn duyệt lúc chờ vé — gốc lắp ráp gọi sau mỗi lần giữ vé (`chupHanNeuDuVe`) và ở Cron (`chupHanChoVeAnToan`); kho vé hỏi qua hàm truyền vào.
+export { chupHanChoVeAnToan, chupHanNeuDuVe, type HoiVeChoHan } from "./cho-ve-han";
 
 /** ADR-0170 Đ3: khoá `coVeDaMo` của chi tiết đơn cho người giữ quyền Đối tác; không đọc được ⇒ không có khoá (không nói sai «đã mở vé»). */
 const coVeDaMoTrenDon = async (hoi: (orderId: string) => Promise<boolean | null>, orderId: string): Promise<{ coVeDaMo?: boolean }> => {
@@ -2476,6 +2478,8 @@ export const ordersModule: AppModule = {
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
       // ADR-0181 Đ1: NGOẠI LỆ CÓ TÊN duy nhất của NT-F7 — đơn đã tới bước «Khách đã trả đủ» mà còn nợ (đối tác chưa nộp, ADR-0177) vẫn «Ân hạn» được. KHÔNG chặn sớm theo
       // `delivered_at` ở route này; chỉ ba cột hạn trả đổi, lớp CSDL (trigger `orders_delivered_lock`, migration 0146) cho đúng trường hợp đó. Bài: sau-da-giao.test.ts (NGOAI_LE).
+      // ADR-0278 Đ2 mục 7: đơn Trả sau đã xác nhận còn trống hạn (duyệt lúc chờ vé) ⇒ câu riêng; hạn chưa có thì không có gì để lùi.
+      if (d.payment_term === "CREDIT" && d.status === "confirmed" && d.credit_due_at === null) return error(409, "chua_co_han_tra", CAU_LUI_HAN_CHO_VE);
       if (d.payment_term !== "CREDIT" || d.status !== "confirmed" || d.credit_due_at === null || d.credit_grace_until === null) {
         return error(409, "khong_phai_don_tra_sau", "Chỉ lùi được hạn trả của đơn trả sau đã xác nhận.");
       }

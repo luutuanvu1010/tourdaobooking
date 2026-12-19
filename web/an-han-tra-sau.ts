@@ -7,7 +7,7 @@ import { h } from "./dom";
 import { cap, thanhNut } from "./khung";
 import { hienBaoNgan } from "./toast";
 import { NHAN_TRANG_THAI_HAN, docHanMoi, giaTriOGioVn } from "../src/shared/han-muc-tra-sau-hien-thi";
-import { dongTien } from "../src/shared/tra-sau";
+import { CHU_HAN_CHO_VE, dongTien } from "../src/shared/tra-sau";
 import { vnDateTimeText } from "../src/shared/vn-date";
 
 type TraSauDon = NonNullable<Api.OrderDetailResponse["traSau"]>;
@@ -16,7 +16,9 @@ const lyDoLoi = (err: unknown): string => (err instanceof ApiError ? err.message
 
 /** Các dòng của khối Trả sau để chèn vào khối Thanh toán. `ts` null ⇒ đơn không phải Trả sau đã xác nhận ⇒ không có dòng nào. */
 export function dongTraSauDon(order: { id: string; hanTra: string | null; hetAnHan?: string | null }, ts: TraSauDon | null, napLai: () => Promise<void>): HTMLElement[] {
-  if (ts === null || order.hanTra === null) return [];
+  if (ts === null) return [];
+  // ADR-0278 Đ2 mục 7: đơn Trả sau đã xác nhận còn trống hạn = duyệt lúc chờ vé ⇒ dòng «Hạn trả: tính khi đủ vé» (chữ chủ chọn), không có nút «Ân hạn».
+  if (order.hanTra === null) return [cap("Hạn trả", ts.no <= 0 ? "Đã thu đủ" : `${CHU_HAN_CHO_VE.replace(/^Hạn trả: /, "")} · còn nợ ${dongTien(ts.no)}`, { kieu: "so", thuoc: { "data-tra-sau": "cho_ve" } })];
   const cau =
     ts.no <= 0
       ? "Đã thu đủ"

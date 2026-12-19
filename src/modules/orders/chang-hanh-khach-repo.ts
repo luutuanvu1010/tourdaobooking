@@ -991,10 +991,54 @@ export const dongDuyetTraSau = (db: D1Database, orderId: string): Promise<DongDu
 const ORDER_APPROVAL_INSERT = defineSql(
   "orders",
   "order_credit_approval_insert",
-  `INSERT INTO ord_credit_approval (order_id, reason, debt_amount, order_ceiling, party_ceiling, term_hours, grace_hours, self_approved, created_at, created_by, updated_at, updated_by)
-   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?9, ?10
+  `INSERT INTO ord_credit_approval (order_id, reason, debt_amount, order_ceiling, party_ceiling, term_hours, grace_hours, self_approved, awaiting_tickets, created_at, created_by, updated_at, updated_by)
+   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?12, ?9, ?10, ?9, ?10
    WHERE EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = 'confirmed' AND payment_term = 'PREPAID' AND delivered_at IS NULL AND updated_at = ?11)`,
 );
+
+// ---- ADR-0278 (migration 0240): duyệt lúc còn chờ vé ở dịch vụ «Cần kiểm vé», hạn trả chụp khi đơn giữ đủ vé ------------------------------------------------------------
+
+/** Lúc bấm «Còn vé, xác nhận đơn» của LẦN XÁC NHẬN HIỆN TẠI (lô đó ghi `decided_at` = `confirmed_at`); null = đơn không được xác nhận qua «Còn vé» (Đ1 mục 1.a). */
+const ORDER_CON_VE_AT = defineSql(
+  "orders",
+  "order_con_ve_at",
+  `SELECT r.decided_at FROM ord_confirm_request r JOIN orders o ON o.id = r.order_id
+   WHERE r.order_id = ?1 AND r.outcome = 'XAC_NHAN' AND r.ticket = 'CON_VE' AND r.decided_at = o.confirmed_at LIMIT 1`,
+);
+export const lucConVeCuaDon = async (db: D1Database, orderId: string): Promise<string | null> =>
+  (await db.prepare(ORDER_CON_VE_AT).bind(orderId).first<{ decided_at: string }>())?.decided_at ?? null;
+
+/** Điều kiện «đơn đang chờ hạn» (ADR-0278 Đ2 mục 3) — MỘT chuỗi cho câu đọc một đơn, câu quét và câu chụp. `o` = dòng `orders`. */
+const DANG_CHO_HAN = `o.payment_term = 'CREDIT' AND o.status = 'confirmed' AND o.delivered_at IS NULL AND o.credit_due_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM v_ord_order_trash t WHERE t.order_id = o.id)`;
+export interface DonChoHanRow { order_id: string; created_at: string; term_hours: number; grace_hours: number }
+const ORDER_WAITING_ONE = defineSql(
+  "orders",
+  "order_credit_waiting_one",
+  `SELECT a.order_id, a.created_at, a.term_hours, a.grace_hours FROM ord_credit_approval a JOIN orders o ON o.id = a.order_id
+   WHERE a.order_id = ?1 AND a.awaiting_tickets = 1 AND ${DANG_CHO_HAN}`,
+);
+export const donChoHanVe = (db: D1Database, orderId: string): Promise<DonChoHanRow | null> => db.prepare(ORDER_WAITING_ONE).bind(orderId).first<DonChoHanRow>();
+/** Lượt Cron bắt bù (Đ2 mục 4): mọi đơn đang chờ hạn, cũ trước; trần 200 đơn mỗi lượt (lượt sau quét tiếp). */
+const ORDER_WAITING_ALL = defineSql(
+  "orders",
+  "order_credit_waiting_all",
+  `SELECT a.order_id, a.created_at, a.term_hours, a.grace_hours FROM ord_credit_approval a JOIN orders o ON o.id = a.order_id
+   WHERE a.awaiting_tickets = 1 AND ${DANG_CHO_HAN} ORDER BY a.created_at, a.order_id LIMIT 200`,
+);
+export const donDangChoHanVe = async (db: D1Database): Promise<DonChoHanRow[]> => (await db.prepare(ORDER_WAITING_ALL).all<DonChoHanRow>()).results;
+/**
+ * Câu chụp hạn (Đ2 mục 3, 5): chỉ đơn ĐANG chờ hạn ⇒ chạy lại vô hại, chụp đúng một lần. KHÔNG đổi `updated_at` (người đang mở màn sửa đơn không bị báo «vừa bị đổi»).
+ * Hai mốc do nơi gọi tính từ số giờ của dòng duyệt; trigger `orders_credit_due_on_tickets` (0240) canh lại cách tính.
+ */
+const ORDER_DUE_ON_TICKETS = defineSql(
+  "orders",
+  "order_credit_due_on_tickets",
+  `UPDATE orders AS o SET credit_due_at = ?2, credit_grace_until = ?3, credit_due_date = ?4
+   WHERE o.id = ?1 AND ${DANG_CHO_HAN} AND EXISTS (SELECT 1 FROM ord_credit_approval a WHERE a.order_id = ?1 AND a.awaiting_tickets = 1)`,
+);
+export const cauChupHanKhiDuVe = (db: D1Database, v: { orderId: string; hanTra: string; hetAnHan: string; ngayHan: string }): D1PreparedStatement =>
+  db.prepare(ORDER_DUE_ON_TICKETS).bind(v.orderId, v.hanTra, v.hetAnHan, v.ngayHan);
 const ORDER_APPROVAL_SWITCH = defineSql(
   "orders",
   "order_credit_approval_switch",
@@ -1006,12 +1050,13 @@ const ORDER_APPROVAL_SWITCH = defineSql(
  * Hai câu ĐỨNG ĐẦU lô duyệt, theo đúng thứ tự: [0] chèn dòng duyệt (lưới 0239 đòi dòng duyệt có trước câu đổi), [1] đổi đơn sang Trả sau và chụp hai mốc hạn tính từ lúc duyệt.
  * Câu [1] đổi 0 dòng ⇒ đơn vừa bị người khác đổi (mốc lệch) hoặc không còn đủ điều kiện ⇒ route trả 409; khi đó câu [0] cũng không chèn gì. Cột loại `credit_basis` để trống
  * (ADR-0273 Đ1 mục 6: đơn theo duyệt nhận ra bằng dòng duyệt).
+ * ADR-0278 Đ2 mục 2: `choVe` = duyệt lúc còn chờ vé ⇒ dòng duyệt mang cờ và ba cột hạn để TRỐNG (`hanTra`, `hetAnHan`, `ngayHan` = null); lưới 0240 chỉ cho trống khi có cờ.
  */
 export const cauDuyetTraSau = (db: D1Database, v: {
   orderId: string; lyDo: string; no: number; tranDon: number; tranDoiTac: number; gioTra: number; gioAnHan: number; tuDuyet: boolean; at: string; by: string; mocCu: string;
-  hanTra: string; hetAnHan: string; ngayHan: string;
+  hanTra: string | null; hetAnHan: string | null; ngayHan: string | null; choVe: boolean;
 }): [D1PreparedStatement, D1PreparedStatement] => [
-  db.prepare(ORDER_APPROVAL_INSERT).bind(v.orderId, v.lyDo, v.no, v.tranDon, v.tranDoiTac, v.gioTra, v.gioAnHan, v.tuDuyet ? 1 : 0, v.at, v.by, v.mocCu),
+  db.prepare(ORDER_APPROVAL_INSERT).bind(v.orderId, v.lyDo, v.no, v.tranDon, v.tranDoiTac, v.gioTra, v.gioAnHan, v.tuDuyet ? 1 : 0, v.at, v.by, v.mocCu, v.choVe ? 1 : 0),
   db.prepare(ORDER_APPROVAL_SWITCH).bind(v.orderId, v.hanTra, v.hetAnHan, v.ngayHan, v.at, v.mocCu),
 ];
 

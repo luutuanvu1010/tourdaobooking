@@ -32,7 +32,7 @@ import { chinhSachChoNguoi, giaoDienModule } from "./modules/giao-dien";
 import { checkLanGuiConfig, lanGuiNoi } from "./modules/lan-gui";
 import { cauGacDiemDenLocations, cauGacKhuVuc, demVuongDiemDenLocations, demVuongKhuVuc, diemDenTrongThungRac, khuVucTrongThungRac, maDiemDenDaXoa, maKhuVucDaXoa, diaDiemTrongThungRac, diemDenChoPhiDon, locationsModule, maDiaDiemDaXoa, vungDangBat } from "./modules/locations";
 import { cauGacPhieuHoTroDangGiu, demPhieuHoTroDangGiu, feedbackModule } from "./modules/feedback";
-import { canBangVeTheoSoKhach, cauChanDuoiSoDaDung, cauGacLoVeTheoDichVu, demLoVeTheoDichVu, cauChanVeDaDung, capVeChoDon, conThieuVe, donHangChoXoaVe, nhatKyThat, soVeDaDungTheoDichVu, soanTraVeKhiHuy, cauChanXoaVeDaCap, veDaCapChuaDongCuaDon, veDaMoCuaDon, veDienTuModule, veHangNgoaiDaMoCuaDon } from "./modules/ve-dien-tu";
+import { canBangVeTheoSoKhach, cauChanDuoiSoDaDung, cauGacLoVeTheoDichVu, demLoVeTheoDichVu, cauChanVeDaDung, capVeChoDon, conThieuVe, dichVuThieuVe, donHangChoXoaVe, nhatKyThat, soVeDaDungTheoDichVu, soanTraVeKhiHuy, cauChanXoaVeDaCap, veDaCapChuaDongCuaDon, veDaMoCuaDon, veDienTuModule, veHangNgoaiDaMoCuaDon } from "./modules/ve-dien-tu";
 import { maintenanceBlock, maintenanceModule, type MaintenanceState } from "./modules/maintenance";
 import {
   LY_DO_GO_TEP_CHO, cauChuyenTepCho, cauChuyenTepChoToChuc, cauDongYTuPhieu, cauGhiGiaTriDaXacMinh, cauGhiGiaTriToChuc, cauGoTepCho, cauLienKetNguoiToChuc, cauMoHoSoDangKy, cauMoHoSoToChucDangKy, cauQuanLyToChucDangKy,
@@ -42,7 +42,7 @@ import {
   cauGacDiaDiemParties, demVuongDiaDiemParties, giayToNguoiTrongThungRac, giayToToChucTrongThungRac, maGiayToNguoiDaXoa, maGiayToToChucDaXoa,
 } from "./modules/parties";
 import { cauGacDacDiemPricing, cauGacNhomPricing, cauGacPhiDonTheoKhuVuc, demPhiDonTheoKhuVuc, demVuongDacDiemPricing, demVuongNhomPricing, capMacDinhChoDuyet, capSeApChoDuyet, capTrongThungRac, maCapDaXoa, mucTrongThungRac, thoiHanMuc, cauGacCapPricing, cauGacDichVuPricing, cauGacLoaiDoiTacPricing, demVuongCapPricing, demVuongDichVuPricing, demVuongLoaiDoiTacPricing, cauCapMacDinhChoHoSo, cauGacKyDieuKhoanCuaTap, cauGacThoaThuanCuaTap, demThoaThuanCuaTap, kyDieuKhoanCuaTap, kiemLuatBan, nguoiHuongCuaHoSo, pricingModule, viecDoKhiThoiVai } from "./modules/pricing";
-import { cauGacDiemDenOrders, demVuongDiemDenOrders, cauGacDiaDiemOrders, demVuongDiaDiemOrders, cauGacDichVuOrders, cauGacDonChoChupBuTheoMuc, demDonChoChupBuTheoMuc, demVuongDichVuOrders, cauGacDonChoChupBuTrongKy, cauGacDonDangLam, cauGacDonGanHoSo, demDonChoChupBuTrongKy, demDonDangLam, demDonGanHoSo, demDonXacNhanTheoMaVaNgay, cauDoiNguoiDat, dichVuChoDoiChieu, dichVuChoVe, dienDoiTacCuaDon, donChoQuet, donChuaXacNhanCua, donTrongThungRac, donXacNhanTheoMa, donCuaNguoiDat, findOrderRef, locDonConSong, ngayChupGanNhat, ordersModule } from "./modules/orders";
+import { cauGacDiemDenOrders, demVuongDiemDenOrders, cauGacDiaDiemOrders, demVuongDiaDiemOrders, cauGacDichVuOrders, cauGacDonChoChupBuTheoMuc, demDonChoChupBuTheoMuc, demVuongDichVuOrders, cauGacDonChoChupBuTrongKy, cauGacDonDangLam, cauGacDonGanHoSo, demDonChoChupBuTrongKy, demDonDangLam, demDonGanHoSo, demDonXacNhanTheoMaVaNgay, cauDoiNguoiDat, dichVuChoDoiChieu, dichVuChoVe, dienDoiTacCuaDon, donChoQuet, donChuaXacNhanCua, donTrongThungRac, donXacNhanTheoMa, donCuaNguoiDat, findOrderRef, locDonConSong, ngayChupGanNhat, ordersModule, chupHanChoVeAnToan, chupHanNeuDuVe, type HoiVeChoHan } from "./modules/orders";
 import { maHoacNhanDaXoa } from "./shared/thung-rac";
 import { vuongTuDem, type MaVuongXoa, type VuongXoa } from "./shared/thung-rac-ho-so";
 import type { LoaiCauHinhXoa } from "./shared/thung-rac-cau-hinh";
@@ -71,6 +71,23 @@ export { BangTin } from "./modules/bangtin/tram";
  */
 /** Loại báo KHÔNG cần đọc Bán hàng phụ trách / lời mời hiện tại (ADR-0142): không đổi người nhận, và không tự sinh tin phụ. Mọi loại khác đọc thêm hai lần. */
 const LOAI_KHONG_CAN_BAN_HANG: ReadonlySet<ThayDoiDon> = new Set<ThayDoiDon>(["tao", "tao_cho_nhan", "sua", "chuyen", "tien", "chot_giao", "tu_choi"]);
+
+/**
+ * ADR-0278 Đ2 mục 3: ngay sau mỗi lần giữ vé (`capVeSauXacNhan`, `canBangVeSauSuaKhach`) — đơn «Trả sau theo duyệt» duyệt lúc chờ vé mà nay đã đủ vé thì chụp hạn trả, người làm
+ * = người của lần giữ vé. Lần ghi thứ hai: NUỐT lỗi (khai ở src/shared/lan-gui-no.ts); lượt Cron `tinh-han-khi-du-ve` bắt bù.
+ */
+async function chupHanSauGiuVe(env: Env, actor: StaffProfile, orderId: string): Promise<void> {
+  try {
+    await chupHanNeuDuVe(env.DB, orderId, async () => conThieuVe(env.DB, await dichVuChoVe(env.DB, orderId)), actor);
+  } catch (e) { console.error("tinh_han_khi_du_ve_loi", orderId, e instanceof Error ? e.name : "loi"); }
+}
+/** ADR-0278 Đ2 mục 4, 6: lượt Cron hỏi kho vé cho một đơn đang chờ hạn — còn thiếu không, ngày đi sớm nhất trong các dịch vụ còn thiếu. Đọc lỗi ⇒ null (bỏ qua lượt này). */
+const hoiVeChoHan = (env: Env): HoiVeChoHan => async (orderId) => {
+  try {
+    const thieu = await dichVuThieuVe(env.DB, await dichVuChoVe(env.DB, orderId));
+    return { thieu: thieu.length > 0, ngayDiThieuSomNhat: thieu.length === 0 ? null : thieu.map((d) => d.ngayDi).sort()[0]! };
+  } catch { return null; }
+};
 
 async function nemNeuLoi(viec: [string, Promise<unknown> | null][]): Promise<void> {
   const kq = await Promise.allSettled(viec.map(([, p]) => p));
@@ -841,7 +858,11 @@ const APP_OPTIONS: AppOptions = {
     // `donDuVe` KHÔNG nuốt lỗi thành «đủ»: đọc lỗi ⇒ router trả "khong_doc_duoc" ⇒ lệnh duyệt 503.
     kiemDuyetTraSau: (env, i) => kiemDuyetTraSau(env.DB, i),
     duyetTraSauBat: async (env) => (await chinhSachDuyetHienHanh(env.DB, new Date().toISOString()))?.bat === true,
-    donDuVe: async (env, orderId) => ((await conThieuVe(env.DB, await dichVuChoVe(env.DB, orderId))) ? "thieu" : "du"),
+    // ADR-0278 Đ2 mục 9 (i): «thiếu» kèm mã danh mục các dịch vụ đang thiếu (orders so với cờ «Cần kiểm vé» của chính mình).
+    donDuVe: async (env, orderId) => {
+      const thieu = await dichVuThieuVe(env.DB, await dichVuChoVe(env.DB, orderId));
+      return thieu.length === 0 ? "du" : { thieu: thieu.map((d) => d.catalogCode) };
+    },
     doiTacTuGhiDuoc: (env, nguoiLap, ben) => doiTacTuGhiDuoc(env.DB, nguoiLap, ben), // ADR-0246 Đ1: cờ «văn phòng làm thay» của chi tiết đơn (orders không import billing)
     veDaMoCuaDon: (env, id) => veDaMoCuaDon(env.DB, id),
     soVeDaDungTheoDichVu: (env, id) => soVeDaDungTheoDichVu(env.DB, id), // ADR-0175 Đ3 mục 3: chặn giảm số khách dưới số vé đã dùng
@@ -893,6 +914,7 @@ const APP_OPTIONS: AppOptions = {
         }
         await capVeChoDon(env.DB, dichVu, actor.id, nhatKyThat(env.DB), new Date().toISOString(), chiBaoMa);
       } catch (e) { console.error("ve_cap_loi", orderId, e instanceof Error ? e.name : "loi"); }
+      await chupHanSauGiuVe(env, actor, orderId);
     },
     // Cờ câu bảo vệ «vé vừa mở» (ADR-0170 Đ3; kế hoạch 2026-11-05 Task 2): người giữ quyền Đối tác HOẶC cổng huỷ Trả sau đòi. Có cờ (lô huỷ) mà soạn lỗi thì trả null — nơi gọi
     // trả 503 và KHÔNG chạy lô (Task 5 việc B; trước đó NÉM ra 500 thô). Nuốt lỗi ở đây sẽ bỏ mất câu bảo vệ (mở cửa); không cờ thì nuốt như cũ (thiếu câu trả vé chỉ để lại
@@ -905,6 +927,7 @@ const APP_OPTIONS: AppOptions = {
     },
     canBangVeSauSuaKhach: async (env, actor, orderId) => {
       try { await canBangVeTheoSoKhach(env.DB, await dichVuChoVe(env.DB, orderId), actor.id, nhatKyThat(env.DB), new Date().toISOString(), vnToday(new Date())); } catch (e) { console.error("ve_can_bang_loi", orderId, e instanceof Error ? e.name : "loi"); }
+      await chupHanSauGiuVe(env, actor, orderId);
     },
     // DIỆN ĐỐI TÁC CỦA ĐƠN (ADR-0175 Đ2.4): kho vé không đọc orders — gốc lắp ráp gọi hàm công bố; router bọc lỗi thành null (diện đối tác).
     dienDoiTacCuaDon: (env, orderId) => dienDoiTacCuaDon(env.DB, orderId),
@@ -955,6 +978,7 @@ export default {
       "don-anh-ve": donHangChoXoaVe(env),
       "nhac-han-tra-sau": nhacHanTraSauAnToan(env),
       "don-phieu-dang-ky": donPhieuDangKyDinhGio(env), // ADR-0208 Đ8 (đợt 1 Task 9): tác nhân dọn phiếu đăng ký
+      "tinh-han-khi-du-ve": chupHanChoVeAnToan(env, hoiVeChoHan(env)), // ADR-0278 Đ2 mục 4, Đ3: lượt bắt bù hạn trả của đơn duyệt lúc chờ vé (tác nhân TINH_HAN_KHI_DU_VE)
       "soat-tien": soatTienHangNgay(env, event.scheduledTime, { kiem: CHECKS, demViPham }), // Đợt 2 sau kiểm toán: chỉ lượt 7 giờ sáng giờ VN; chỉ đọc, thư khi lệch; lượt soát hỏng ⇒ vào thư lỗi
     } as const;
     for (const p of Object.values(viec)) ctx.waitUntil(p.catch(() => undefined)); // lỗi được baoLoiDinhGio log; không để lời từ chối trôi

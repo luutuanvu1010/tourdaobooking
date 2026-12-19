@@ -1,7 +1,7 @@
 // Chữ hiện của Trả sau (ADR-0168, ADR-0172, ADR-0173): màn «Hạn mức trả sau», ô «Trả sau» ở Cấp độ đại lý, khối Thanh toán và nút «Ân hạn» trên đơn, mục «Trả sau của tôi».
 // Thuần, không DOM. Mốc giờ là ISO UTC của máy chủ; MỌI chỗ hiện cho người dùng đi qua `vnDateTimeText` (giờ Việt Nam, ADR-0172 Đ3 mục 4) — không cắt chuỗi ngày.
 // Lý do khoá lấy từ `CAU_KHOA_QUA_HAN` — cùng ý với câu máy chủ (`lyDoKhongTraSau`).
-import { CAU_VUOT_HAN_MUC_DOI_TAC, GIO_TOI_DA, cauChoHauKiem, NHAN_CO_SO_TRA_SAU, NHAN_HINH_THUC, dongTien, type HinhThucThanhToan, type KetQuaKiemTraSau, type TrangThaiHan } from "./tra-sau.ts";
+import { CAU_VUOT_HAN_MUC_DOI_TAC, CHU_HAN_CHO_VE, GIO_TOI_DA, cauChoHauKiem, NHAN_CO_SO_TRA_SAU, NHAN_HINH_THUC, dongTien, type HinhThucThanhToan, type KetQuaKiemTraSau, type TrangThaiHan } from "./tra-sau.ts";
 import { msToVnLocal, vnDateTimeText, vnLocalToIso } from "./vn-date.ts";
 import { boDau } from "./so-cong-no-hien-thi.ts";
 
@@ -42,7 +42,8 @@ export const nhanHinhThucDon = (hinh: HinhThucThanhToan, hanTra: string | null):
 /** Một dòng đơn còn nợ (màn Hạn mức trả sau, Trả sau của tôi): số nợ, hạn trả, và trạng thái khi đã quá hạn. */
 export function cauDonNo(d: { hanTra: string | null; hetAnHan: string | null; no: number; trangThai: TrangThaiHan }): string {
   const phan = [`nợ ${dongTien(d.no)}`];
-  if (d.hanTra) phan.push(`hạn trả ${vnDateTimeText(d.hanTra)}`);
+  // ADR-0278 Đ2 mục 7: dòng đơn còn nợ (luôn là đơn đã xác nhận) mà trống hạn = duyệt lúc chờ vé ⇒ chữ chủ chọn.
+  phan.push(d.hanTra ? `hạn trả ${vnDateTimeText(d.hanTra)}` : CHU_HAN_CHO_VE);
   if (d.trangThai === "an_han") phan.push(`${NHAN_TRANG_THAI_HAN.an_han}${d.hetAnHan ? ` tới ${vnDateTimeText(d.hetAnHan)}` : ""}`);
   if (d.trangThai === "qua_han") phan.push(NHAN_TRANG_THAI_HAN.qua_han);
   return phan.join(" · ");

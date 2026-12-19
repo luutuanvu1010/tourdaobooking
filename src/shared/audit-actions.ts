@@ -227,6 +227,9 @@ export const AUDIT_ACTIONS = {
   // (không SĐT, không email). Đ2 mục 5: đặt chính sách duyệt — `order_id` NULL; `detail` trước → sau.
   credit_order_approved: { label: "Duyệt trả sau", group: "order" },
   credit_approval_policy_set: { label: "Đổi cài đặt duyệt trả sau", group: "ledger" },
+  // ADR-0278 Đ2 mục 3, 4: hạn trả của đơn duyệt lúc chờ vé được chụp khi đơn giữ đủ vé (hoặc tới ngày đi) — `order_id` = đơn; người làm = người của lần giữ vé, hoặc tác nhân
+  // TINH_HAN_KHI_DU_VE (lượt Cron); `detail` = hai mốc và hai số giờ đã chụp lúc duyệt (không SĐT, không email). Nhãn theo chữ chủ chọn 19/12 (câu 2 — a).
+  credit_due_set_on_tickets: { label: "Hạn trả: tính khi đủ vé", group: "order" },
   credit_due_soon_reminded: { label: "Nhắc đơn trả sau sắp tới hạn", group: "ledger" },
   credit_overdue_reminded: { label: "Nhắc đơn trả sau quá hạn", group: "ledger" },
   // Khoá sổ tháng (ADR-0080 D1; module ky-so — route ở billing): `order_id` NULL; `detail` = "Khoá sổ tháng MM/YYYY" (không tiền, không SĐT).

@@ -116,8 +116,35 @@ export const MA_DON_KHONG_DUYET = {
   don_tra_luc_checkin: "Đơn «Trả lúc check-in» không duyệt trả sau được.",
   don_khong_phai_don_doi_tac: CAU_BEN_DAT_KHONG_PHAI_DOI_TAC,
   don_thieu_ve: "Đơn còn thiếu vé nên chưa duyệt trả sau được. Chờ vé vào kho và máy giữ đủ vé cho đơn.",
+  // ADR-0278 Đ1 mục 2: chỉ dùng tên đã có trong bảng từ («Cần kiểm vé», «Còn vé, xác nhận đơn»).
+  don_chua_con_ve: "Đơn còn thiếu vé ở dịch vụ «Cần kiểm vé» nhưng chưa được bấm «Còn vé, xác nhận đơn» cho dịch vụ đó, nên chưa duyệt trả sau được.",
 } as const;
 export type MaDonKhongDuyet = keyof typeof MA_DON_KHONG_DUYET;
 
-/** Trả lời của hàm tiêm «đơn đã giữ đủ vé chưa» (ADR-0273 Đ1 mục 11 (ii)): BA trạng thái — không đọc được thì lệnh duyệt trả 503, không coi là đủ. */
-export type DonDuVe = "du" | "thieu" | "khong_doc_duoc";
+/**
+ * Trả lời của hàm tiêm «đơn đã giữ đủ vé chưa» (ADR-0273 Đ1 mục 11 (ii); ADR-0278 Đ2 mục 9 (i)): BA trạng thái — không đọc được thì lệnh duyệt trả 503, không coi là đủ.
+ * «Thiếu» kèm MÃ DANH MỤC các dịch vụ «Có vé» đang thiếu (để `orders` so với cờ «Cần kiểm vé» của chính mình).
+ */
+export type DonDuVe = "du" | "khong_doc_duoc" | { readonly thieu: readonly string[] };
+
+/**
+ * ADR-0278 Đ1: đơn còn thiếu vé thì được duyệt «lúc chờ vé» khi MỌI dịch vụ đang thiếu đều cần kiểm vé ở cả lúc bấm duyệt (`canLucDuyet`) lẫn lúc bấm «Còn vé, xác nhận đơn»
+ * của lần xác nhận hiện tại (`canLucConVe`; null = đơn không có «Còn vé» đó). Thứ tự từ chối: dịch vụ không cần kiểm vé lúc duyệt ⇒ `don_thieu_ve` (như ADR-0273);
+ * còn lại ⇒ `don_chua_con_ve`.
+ */
+export function xetThieuVe(i: { maThieu: readonly string[]; canLucDuyet: ReadonlySet<string>; canLucConVe: ReadonlySet<string> | null }): "du" | "cho_ve" | "don_thieu_ve" | "don_chua_con_ve" {
+  if (i.maThieu.length === 0) return "du";
+  if (i.maThieu.some((m) => !i.canLucDuyet.has(m))) return "don_thieu_ve";
+  if (i.canLucConVe === null || i.maThieu.some((m) => !i.canLucConVe!.has(m))) return "don_chua_con_ve";
+  return "cho_ve";
+}
+
+/** 00:00 giờ Việt Nam (UTC+7, không đổi giờ mùa hè) của một ngày dân sự `YYYY-MM-DD`, dạng ISO UTC của `toISOString()`. */
+const dauNgayVn = (ngay: string): string => new Date(Date.parse(`${ngay}T00:00:00.000+07:00`)).toISOString();
+/** ADR-0278 Đ2 mục 6 (câu 1 — a): mốc gốc khi tới ngày đi mà vẫn thiếu vé = mốc muộn hơn của 00:00 ngày đi và lúc duyệt (hạn không bao giờ sớm hơn lúc duyệt + số giờ trả). */
+export const mocGocHanChoVe = (i: { ngayDi: string; lucDuyet: string }): string => {
+  const dau = dauNgayVn(i.ngayDi);
+  return dau > i.lucDuyet ? dau : i.lucDuyet;
+};
+/** Đã tới mốc muộn nhất chưa: bây giờ không trước 00:00 giờ Việt Nam của ngày đi. */
+export const daToiNgayDi = (i: { ngayDi: string; bayGio: string }): boolean => i.bayGio >= dauNgayVn(i.ngayDi);

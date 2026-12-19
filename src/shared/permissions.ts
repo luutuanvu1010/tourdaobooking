@@ -252,6 +252,9 @@ export const MATRIX = {
   // ADR-0186 Đ2: gửi tin nhắc hạn trả sau — chỉ tác nhân NHAC_HAN_TRA_SAU dùng (Cron, src/modules/billing/tra-sau-nhac.ts); không route cho người. Toàn quyền có ô
   // chỉ vì ADR-0014 điều 2 (Toàn quyền `any` ở mọi ô); Trợ lý không kể ô này là việc người làm được (O_HEP ở tro-ly-cau-truc-ten.ts).
   "credit.due.remind": chiToanQuyen(),
+  // ADR-0278 Đ3: chụp hạn trả của đơn «Trả sau theo duyệt» khi đơn đã giữ đủ vé (hoặc tới ngày đi) — chỉ tác nhân TINH_HAN_KHI_DU_VE dùng (Cron, src/modules/orders/cho-ve-han.ts);
+  // không route cho người, không thuộc O_GHI_TIEN (không ghi dòng sổ). Toàn quyền có ô chỉ vì ADR-0014 điều 2, như credit.due.remind.
+  "credit.due.set_on_tickets": chiToanQuyen(),
   // ADR-0152 Đ3: gắn / đổi / bỏ giá trị ĐẶC ĐIỂM cho MỘT dịch vụ (route PUT /api/catalog/:code/dac-diem/:attr, cổng office) và xem màn Đặc điểm dịch vụ (cùng admin.manage) —
   // Bán hàng, Quản trị, Toàn quyền. Không rộng hơn sales.block.write ở cột nào (hàng rào (i), permissions.test.ts). Định nghĩa đặc điểm, gắn theo nhóm: admin.manage.
   "catalog.attribute.assign": banHangQuanTri(),
@@ -522,7 +525,7 @@ export const O_NHAN_QUAN_LY_BEN_DAT = [...O_NHAN_BEN_DAT, "order.submit", "dai-l
  * định giờ (và đồng bộ lần đầu) dựng tác nhân — bài src/tac-nhan-tu-dong.test.ts canh chỗ gọi hàm dựng. Dòng nhật ký của tác nhân mang `audit_log.agent_code`.
  * Ngoại lệ có tên (ADR-0257 Đ3): tác nhân mở tài khoản ngay chạy trong lời gọi gửi phiếu — đúng một hàm, đúng một chỗ gọi (bài cùng tệp canh mức hàm).
  */
-export const MA_TAC_NHAN = ["DONG_BO_DANH_MUC", "NHAC_HAN_TRA_SAU", "DON_ANH_VE", "DON_PHIEU_DANG_KY", "SOAT_TIEN_HANG_NGAY", "TU_MO_TAI_KHOAN"] as const;
+export const MA_TAC_NHAN = ["DONG_BO_DANH_MUC", "NHAC_HAN_TRA_SAU", "DON_ANH_VE", "DON_PHIEU_DANG_KY", "SOAT_TIEN_HANG_NGAY", "TU_MO_TAI_KHOAN", "TINH_HAN_KHI_DU_VE"] as const;
 export type MaTacNhan = (typeof MA_TAC_NHAN)[number];
 export const laMaTacNhan = (v: unknown): v is MaTacNhan => typeof v === "string" && (MA_TAC_NHAN as readonly string[]).includes(v);
 /** ADR-0186 Đ2: quyền riêng của mỗi tác nhân — đúng ô nó cần. Không bao giờ ô ghi tiền (`O_GHI_TIEN`), không `admin.manage` (bài canh). */
@@ -534,6 +537,7 @@ export const QUYEN_TAC_NHAN: Readonly<Record<MaTacNhan, readonly OperationCode[]
   SOAT_TIEN_HANG_NGAY: ["audit.money.daily"], // Đợt 2 sau kiểm toán (đặc tả 2026-11-16): soát tiền và vé mỗi sáng — chỉ đọc, thư báo khi lệch
   // ADR-0257 Đ1.1, Đ3: ngoại lệ có tên của Đ1 ADR-0186 — tác nhân DUY NHẤT chạy trong một lời gọi công khai (gửi phiếu, src/modules/dang-ky/mo-ngay.ts); không ô tiền
   TU_MO_TAI_KHOAN: ["registration.auto_open"],
+  TINH_HAN_KHI_DU_VE: ["credit.due.set_on_tickets"], // ADR-0278 Đ3: lượt Cron chụp hạn trả của đơn duyệt lúc chờ vé — không ô tiền
 };
 /** Người phát lệnh là tác nhân: không giữ mã quyền nào của người, nên mọi cổng router từ chối nó; `can()` chỉ tra `QUYEN_TAC_NHAN`. */
 export interface TacNhan extends PermissionHolder {

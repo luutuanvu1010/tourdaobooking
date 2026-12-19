@@ -2974,7 +2974,9 @@ export const CHECKS = [
   {
     code: "R-CRD-1",
     what: "đơn Trả sau đã xác nhận mà thiếu hạn trả",
-    sql: `SELECT count(*) FROM orders WHERE payment_term = 'CREDIT' AND status = 'confirmed' AND credit_due_date IS NULL`,
+    // ADR-0278 Đ2 mục 10.d: đơn «Trả sau theo duyệt» duyệt lúc còn chờ vé (dòng duyệt mang cờ) để trống hạn tới khi giữ đủ vé — không phải thiếu hạn. Cột của 0240.
+    sql: `SELECT count(*) FROM orders WHERE payment_term = 'CREDIT' AND status = 'confirmed' AND credit_due_date IS NULL
+      AND NOT EXISTS (SELECT 1 FROM ord_credit_approval a WHERE a.order_id = orders.id AND a.awaiting_tickets = 1)`,
     level: "fail",
   },
   {
@@ -2987,7 +2989,9 @@ export const CHECKS = [
   {
     code: "R-CRD-4",
     what: "hai mốc giờ của đơn Trả sau sai cặp (thiếu mốc, hết ân hạn trước hạn trả, hoặc đơn Trả trước có mốc)",
-    sql: `SELECT count(*) FROM orders WHERE (payment_term = 'CREDIT' AND status = 'confirmed' AND (credit_due_at IS NULL OR credit_grace_until IS NULL OR credit_grace_until < credit_due_at))
+    // ADR-0278 Đ2 mục 10.d: đơn duyệt lúc chờ vé được để trống CẢ HAI mốc (một mốc có, một mốc trống vẫn là sai cặp).
+    sql: `SELECT count(*) FROM orders WHERE (payment_term = 'CREDIT' AND status = 'confirmed' AND (credit_due_at IS NULL OR credit_grace_until IS NULL OR credit_grace_until < credit_due_at)
+        AND NOT (credit_due_at IS NULL AND credit_grace_until IS NULL AND EXISTS (SELECT 1 FROM ord_credit_approval a WHERE a.order_id = orders.id AND a.awaiting_tickets = 1)))
       OR (payment_term = 'PREPAID' AND (credit_due_at IS NOT NULL OR credit_grace_until IS NOT NULL))`,
     level: "fail",
   },
@@ -3021,8 +3025,21 @@ export const CHECKS = [
   {
     code: "R-CRD-8",
     what: "dòng duyệt trả sau của đơn không phải đơn Trả sau theo duyệt (đơn còn Thanh toán ngay, còn nháp, thiếu hạn trả, hoặc mang loại Trả sau khác)",
+    // ADR-0278 Đ2 mục 10.d: dòng duyệt mang cờ chờ vé được để trống hạn (cả hai mốc), kể cả khi đơn đã huỷ trước lúc có vé.
     sql: `SELECT count(*) FROM ord_credit_approval a JOIN orders o ON o.id = a.order_id
-      WHERE o.payment_term <> 'CREDIT' OR o.status = 'draft' OR o.credit_due_at IS NULL OR o.credit_grace_until IS NULL OR o.credit_basis IS NOT NULL`,
+      WHERE o.payment_term <> 'CREDIT' OR o.status = 'draft' OR o.credit_basis IS NOT NULL
+        OR ((o.credit_due_at IS NULL OR o.credit_grace_until IS NULL) AND NOT (a.awaiting_tickets = 1 AND o.credit_due_at IS NULL AND o.credit_grace_until IS NULL))`,
+    level: "fail",
+  },
+  // R-CRD-9 (ADR-0278 Đ2 mục 4, 6, 10.d; migration 0240): đơn duyệt lúc chờ vé, còn trống hạn, mà một dịch vụ của đơn đã QUA ngày đi (trước hôm nay giờ VN) ⇒ lượt Cron
+  // «tính hạn trả khi đủ vé» (mỗi 15 phút, chụp hạn từ 00:00 ngày đi khi vẫn thiếu vé) đã không chạy hoặc hỏng. Lề một ngày để lượt quét chạy kịp. Không in tiền, không SĐT.
+  {
+    code: "R-CRD-9",
+    what: "đơn trả sau duyệt lúc chờ vé đã qua ngày đi mà vẫn chưa có hạn trả (lượt tính hạn trả khi đủ vé không chạy)",
+    sql: `SELECT count(*) FROM orders o JOIN ord_credit_approval a ON a.order_id = o.id
+      WHERE a.awaiting_tickets = 1 AND o.payment_term = 'CREDIT' AND o.status = 'confirmed' AND o.delivered_at IS NULL AND o.credit_due_at IS NULL
+        AND o.id NOT IN (SELECT order_id FROM v_ord_order_trash)
+        AND EXISTS (SELECT 1 FROM order_service s WHERE s.order_id = o.id AND s.depart_date < ${HOM_NAY_VN})`,
     level: "fail",
   },
   // R-CRD-7 (ADR-0230 Đ2; migration 0187 phần B): «Trả lúc check-in» chỉ đi với Thanh toán ngay. Trigger chặn lúc chèn dòng bật và ở câu xác nhận; nháp đổi hình thức sau khi chọn

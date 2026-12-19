@@ -45,6 +45,13 @@ export async function conThieuVe(db: D1Database, dichVu: readonly DichCapVeCoO[]
   return false;
 }
 
+/** ADR-0278 Đ2 mục 9 (i): các dịch vụ «Có vé» đang thiếu vé của đơn (mã danh mục, ngày đi) — cùng phép đếm `soVeThieu` với `conThieuVe`. */
+export async function dichVuThieuVe(db: D1Database, dichVu: readonly DichCapVeCoO[]): Promise<{ catalogCode: string; ngayDi: string }[]> {
+  const ra: { catalogCode: string; ngayDi: string }[] = [];
+  for (const dv of dichVu) if ((await soVeThieu(db, dv)) > 0) ra.push({ catalogCode: dv.catalogCode, ngayDi: dv.ngayDi });
+  return ra;
+}
+
 /** Cửa sổ chống lặp tin «thiếu vé»: cùng đơn, cùng nguồn vé đã báo trong bấy nhiêu giờ thì không ghi lại (vòng sửa 1, I-2). */
 export const GIO_CHONG_LAP_THIEU_VE = 12;
 

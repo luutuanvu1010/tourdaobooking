@@ -7,13 +7,14 @@
 // (hai lệnh làm tăng nợ cùng lúc chỉ một lệnh qua). Sau lô, đơn là đơn Trả sau thường: vé mở theo cổng đang có, nhắc hạn, quá hạn, huỷ, đổi bên đặt dùng nguyên luật cũ.
 import { duocGiaoTheoO } from "../../shared/ban-hang-phu-trach";
 import type { DuyetTraSauResponse, OrderDetailResponse, StaffProfile } from "../../shared/contracts";
-import { MA_DON_KHONG_DUYET, kiemLyDoDuyet, type MaDonKhongDuyet } from "../../shared/duyet-tra-sau";
+import { MA_DON_KHONG_DUYET, kiemLyDoDuyet, xetThieuVe, type MaDonKhongDuyet } from "../../shared/duyet-tra-sau";
 import { UUID_RE, error, json, readJson } from "../../shared/http";
 import { can, holdsPartner } from "../../shared/permissions";
 import { route } from "../../shared/router";
-import { dongTien, hanTraTu, hetAnHanTu, ngayCuaMoc } from "../../shared/tra-sau";
+import { CHU_HAN_CHO_VE, dongTien, hanTraTu, hetAnHanTu, ngayCuaMoc } from "../../shared/tra-sau";
 import { auditStatement } from "../audit";
-import { cauDuyetTraSau, donChoDuyetTraSau, dongDuyetTraSau, type DonChoDuyetRow } from "./chang-hanh-khach-repo";
+import { cauDuyetTraSau, donChoDuyetTraSau, dongDuyetTraSau, lucConVeCuaDon, type DonChoDuyetRow } from "./chang-hanh-khach-repo";
+import { maCanKiemVeLuc } from "./xac-nhan-chung";
 import { bookerLaDoiTacCuaDon, nextStamp } from "./repository";
 import { dichLoiTraSau } from "./tra-sau-cong";
 
@@ -77,29 +78,39 @@ export const duyetTraSauRoutes = () => [
     const ma = maDonKhongDuyet(sangLuat(d, await bookerLaDoiTacCuaDon(env.DB, id)));
     if (ma) return loiDon(ma);
     const benDat = d.booker_party_id!; // `maDonKhongDuyet` đã chặn đơn không bên đặt
-    // Đủ vé (mục 2f): BA trạng thái — không đọc được thì 503, không coi là đủ.
+    // Đủ vé (ADR-0273 mục 2f, sửa bởi ADR-0278 Đ1): BA trạng thái — không đọc được thì 503, không coi là đủ. Thiếu ở dịch vụ «Cần kiểm vé» đã có «Còn vé, xác nhận đơn» (cờ bật
+    // cả lúc bấm «Còn vé» lẫn bây giờ) ⇒ duyệt LÚC CHỜ VÉ: hạn trả để trống, chụp khi đơn giữ đủ vé (cho-ve-han.ts).
     const ve = await donDuVe(id);
     if (ve === "khong_doc_duoc") return CHUA_KIEM_DUOC("Chưa kiểm được vé của đơn nên chưa duyệt trả sau được. Thử lại sau ít phút.");
-    if (ve === "thieu") return loiDon("don_thieu_ve");
+    let choVe = false;
+    if (ve !== "du") {
+      const maThieu = [...new Set(ve.thieu)];
+      const lucConVe = await lucConVeCuaDon(env.DB, id);
+      const bayGio = new Date().toISOString();
+      const [canLucDuyet, canLucConVe] = await Promise.all([maCanKiemVeLuc(env.DB, maThieu, bayGio), lucConVe === null ? Promise.resolve(null) : maCanKiemVeLuc(env.DB, maThieu, lucConVe)]);
+      const xet = xetThieuVe({ maThieu, canLucDuyet, canLucConVe });
+      if (xet === "don_thieu_ve" || xet === "don_chua_con_ve") return loiDon(xet);
+      choVe = xet === "cho_ve";
+    }
     // Cổng tiền của billing (mục 2c–2e, 2g): chính sách, loại bên đặt, chờ hậu kiểm, đơn quá hạn, công nợ của đơn, hai mức trần.
     const kq = await kiemDuyetTraSau({ orderId: id, benDat, nguoiDuyetPartyId: staff.partyId });
     if (!kq) return CHUA_KIEM_DUOC("Chưa đọc được công nợ của đơn nên chưa duyệt trả sau được. Thử lại sau ít phút.");
     // «Không ai tự cho mình nợ» là chuyện QUYỀN (bên đặt là chính người duyệt hoặc tổ chức của họ) ⇒ 403; các mã còn lại là trạng thái ⇒ 409.
     if (!kq.ok) return error(kq.ma === "ben_dat_cua_nguoi_duyet" ? 403 : 409, kq.ma, kq.cau);
     const at = nextStamp(d.updated_at);
-    const hanTra = hanTraTu(at, kq.gioTra);
-    const hetAnHan = hetAnHanTu(hanTra, kq.gioAnHan);
+    const hanTra = choVe ? null : hanTraTu(at, kq.gioTra);
+    const hetAnHan = hanTra === null ? null : hetAnHanTu(hanTra, kq.gioAnHan);
     const tuDuyet = d.staff_id === staff.id;
     let results: D1Result[];
     try {
       results = await env.DB.batch([
         ...cauDuyetTraSau(env.DB, {
           orderId: id, lyDo: lyDo.lyDo, no: kq.no, tranDon: kq.tranDon, tranDoiTac: kq.tranDoiTac, gioTra: kq.gioTra, gioAnHan: kq.gioAnHan, tuDuyet, at, by: staff.id, mocCu: d.updated_at,
-          hanTra, hetAnHan, ngayHan: ngayCuaMoc(hanTra),
+          hanTra, hetAnHan, ngayHan: hanTra === null ? null : ngayCuaMoc(hanTra), choVe,
         }),
         auditStatement(env.DB, {
           staffId: staff.id, action: "credit_order_approved", at, targetType: "order", targetId: id, orderId: id,
-          detail: `công nợ ${dongTien(kq.no)} · trần mỗi đơn ${dongTien(kq.tranDon)} · trần mỗi đối tác ${dongTien(kq.tranDoiTac)} · trả trong ${kq.gioTra} giờ, ân hạn ${kq.gioAnHan} giờ · hạn trả ${hanTra}${tuDuyet ? " · tự duyệt" : ""} · lý do: ${lyDo.lyDo}`,
+          detail: `công nợ ${dongTien(kq.no)} · trần mỗi đơn ${dongTien(kq.tranDon)} · trần mỗi đối tác ${dongTien(kq.tranDoiTac)} · trả trong ${kq.gioTra} giờ, ân hạn ${kq.gioAnHan} giờ · ${hanTra === null ? CHU_HAN_CHO_VE : `hạn trả ${hanTra}`}${tuDuyet ? " · tự duyệt" : ""} · lý do: ${lyDo.lyDo}`,
         }, "changes() > 0"),
         ...cauGacPhienBanTraSau(benDat, kq.version, at),
       ]);

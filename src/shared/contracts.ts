@@ -4032,8 +4032,11 @@ export interface HanMucTraSauListResponse {
   /** Người xem đặt được mức tối đa (chỉ Toàn quyền) — cũng là người không bị mức tối đa giới hạn. */
   coQuyenDatMucToiDa: boolean;
 }
-/** POST /api/tra-sau/don/:id/duyet (ADR-0273 Đ1): đơn vừa thành Trả sau — hai mốc hạn (ISO UTC) và công nợ lúc duyệt. */
-export interface DuyetTraSauResponse { ok: true; hanTra: string; hetAnHan: string; no: number }
+/**
+ * POST /api/tra-sau/don/:id/duyet (ADR-0273 Đ1): đơn vừa thành Trả sau — hai mốc hạn (ISO UTC) và công nợ lúc duyệt. ADR-0278 Đ2 mục 2: duyệt lúc còn chờ vé thì hai mốc là null
+ * (hạn tính khi đơn giữ đủ vé — giao diện hiện `CHU_HAN_CHO_VE`).
+ */
+export interface DuyetTraSauResponse { ok: true; hanTra: string | null; hetAnHan: string | null; no: number }
 /** GET / POST /api/tra-sau/chinh-sach-duyet (ADR-0273 Đ2): dòng chính sách đang áp dụng (null = chưa đặt lần nào) và người xem có đặt được không (chỉ Toàn quyền). */
 export interface ChinhSachDuyetTraSauResponse {
   chinhSach: { bat: boolean; tranDon: number; tranDoiTac: number; gioTra: number; gioAnHan: number; hieuLucTu: string } | null;

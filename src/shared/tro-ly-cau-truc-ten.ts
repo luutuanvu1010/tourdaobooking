@@ -145,6 +145,7 @@ export const TEN_THAO_TAC: Readonly<Record<OperationCode, TenLoiThuong>> = {
   "credit.approval_policy.view": { ten: "xem cài đặt duyệt trả sau", moTa: "Xem duyệt trả sau cho từng đơn đang bật hay tắt, hai mức trần và số giờ đang áp dụng." },
   "credit.own.view": { ten: "xem Trả sau của mình", moTa: "Đại lý xem hạn mức, số đang nợ, hạn mức khả dụng và từng đơn nợ kèm hạn trả của chính hồ sơ mình." },
   "credit.due.remind": { ten: "nhắc hạn trả sau (Nền tảng tự làm)", moTa: "Nền tảng tự gửi tin nhắc đại lý trước hạn trả 6 giờ và lúc quá hạn, mỗi 15 phút xét một lượt. Không có nút cho người bấm." },
+  "credit.due.set_on_tickets": { ten: "tính hạn trả khi đủ vé (Nền tảng tự làm)", moTa: "Đơn trả sau được duyệt lúc còn chờ vé: Nền tảng tự tính hạn trả khi đơn giữ đủ vé, hoặc khi tới ngày đi mà vẫn thiếu vé, mỗi 15 phút xét một lượt. Không có nút cho người bấm." },
   "credit.limit.view": { ten: "xem hạn mức trả sau và nợ", moTa: "Xem hạn mức, số đang nợ, hạn mức khả dụng và các đơn trả sau còn nợ của từng đối tác." },
   "supply.terms.view": { ten: "xem nhà cung cấp dịch vụ", moTa: "Xem dịch vụ nào do Tour Đảo bán, dịch vụ nào do nhà cung cấp bán và tỷ lệ mua lại." },
   "supply.terms.write": { ten: "đặt nhà cung cấp dịch vụ", moTa: "Thêm điều khoản nhà cung cấp mới, ngừng điều khoản cũ." },
@@ -235,6 +236,10 @@ export const TEN_THAO_TAC: Readonly<Record<OperationCode, TenLoiThuong>> = {
  * "none" (ô hẹp chỉ được THU HẸP, không được mở rộng). Khi route rộng được làm: xoá dòng ở đây trong cùng commit.
  */
 export const O_HEP: Readonly<Partial<Record<OperationCode, { readonly chiVai: readonly PermissionCode[]; readonly lyDo: string }>>> = {
+  "credit.due.set_on_tickets": {
+    chiVai: [],
+    lyDo: "ADR-0278 Đ3: chỉ tác nhân TINH_HAN_KHI_DU_VE (Cron) dùng; Quản trị hệ thống có ô chỉ vì ADR-0014 điều 2, không có nút hay route nào cho người.",
+  },
   "credit.due.remind": {
     chiVai: [],
     lyDo: "ADR-0186 Đ2: chỉ tác nhân NHAC_HAN_TRA_SAU (Cron) dùng; Quản trị hệ thống có ô chỉ vì ADR-0014 điều 2, không có nút hay route nào cho người.",

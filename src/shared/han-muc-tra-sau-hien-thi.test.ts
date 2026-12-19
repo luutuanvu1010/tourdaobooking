@@ -43,6 +43,8 @@ test("ba trạng thái hạn có nhãn riêng; dòng đơn nợ hiện giờ Vi�
   assert.equal(cauDonNo(d), "nợ 6.000.000 ₫ · hạn trả 16:00 10/11/2026 · Quá hạn, đang trong ân hạn tới 04:00 11/11/2026");
   assert.equal(cauDonNo({ ...d, trangThai: "trong_han" }), "nợ 6.000.000 ₫ · hạn trả 16:00 10/11/2026");
   assert.equal(cauDonNo({ ...d, trangThai: "qua_han" }), "nợ 6.000.000 ₫ · hạn trả 16:00 10/11/2026 · Quá hạn");
+  // ADR-0278 Đ2 mục 7: đơn duyệt lúc chờ vé còn trống hạn ⇒ chữ chủ chọn (câu 2 — a).
+  assert.equal(cauDonNo({ ...d, hanTra: null, hetAnHan: null, trangThai: "trong_han" }), "nợ 6.000.000 ₫ · Hạn trả: tính khi đủ vé");
 });
 
 test("ô hạn mới của «Ân hạn»: giá trị ô ngày giờ hiểu là giờ Việt Nam dù máy đặt múi giờ nào; giá trị mặc định là hạn cũ theo giờ Việt Nam", () => {

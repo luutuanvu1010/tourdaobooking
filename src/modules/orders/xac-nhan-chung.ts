@@ -508,6 +508,19 @@ export async function tinhCanXacNhan(db: D1Database, order: DonXacNhan, moc: Moc
 }
 
 /**
+ * ADR-0278 Đ1 mục 1.b: trong các mã dịch vụ `ma`, mã nào CẦN KIỂM VÉ theo cờ có hiệu lực lúc `luc` — cùng cách đọc của `tinhCanXacNhan` (dòng riêng của dịch vụ, rồi dòng của nhóm;
+ * nhóm đọc theo xếp nhóm hiện hành). Chỉ phần cờ dịch vụ, không xét chặng dưới mốc.
+ */
+export async function maCanKiemVeLuc(db: D1Database, ma: readonly string[], luc: string): Promise<Set<string>> {
+  if (ma.length === 0) return new Set();
+  const [co, nhom] = await Promise.all([coHienHanh(db, luc), nhomTheoMa(db, [...ma])]);
+  const coDichVu = new Map<string, boolean>();
+  const coNhom = new Map<string, boolean>();
+  for (const r of co) (r.scope === "SERVICE" ? coDichVu : r.scope === "GROUP" ? coNhom : new Map<string, boolean>()).set(r.code, r.required === 1);
+  return new Set(ma.filter((m) => canXacNhan({ dichVu: [{ ma: m, nhom: nhom.get(m) ?? null }], coDichVu, coNhom, coChangDuoiMocChuaDatGap: false }).can));
+}
+
+/**
  * ADR-0154 Đ1.2: người lập giữ quyền Đối tác (kể cả lai) mà LƯỢT ĐẦU của một dịch vụ chọn Đón chưa có giờ ⇒ «Gửi đơn» luôn vào nhánh A (cờ «cần chốt giờ»). MỘT luật cho route Gửi đơn VÀ khối `xacNhan`
  * của chi tiết đơn (`canXacNhan`: trang đơn dựa vào đó để biết đơn nháp này thuộc diện phải chờ văn phòng, chưa có ảnh xác nhận). Không nằm trong `tinhCanXacNhan` (đơn văn phòng không đổi).
  */

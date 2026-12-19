@@ -1204,7 +1204,7 @@ export const billingModule: AppModule = {
         const [h, no] = await Promise.all([hanMucHieuLuc(env.DB, party), noCuaBenDat(env.DB, party)]);
         return {
           coHanMuc: h !== null, hanMuc: h?.hanMuc ?? null, gioTra: h?.gioTra ?? null, gioAnHan: h?.gioAnHan ?? null, dangNo: no.tongHanMuc, dangNoDichVu: no.tongDichVu, conDuocDung: h ? Math.max(0, h.hanMuc - no.tongHanMuc) : null,
-          don: (await boDongDonDaXoa(env.DB, no.don)).sort((a, b) => (a.hanTra ?? "").localeCompare(b.hanTra ?? "") || a.maDon.localeCompare(b.maDon)),
+          don: (await boDongDonDaXoa(env.DB, no.don)).sort((a, b) => (a.hanTra === null ? 1 : 0) - (b.hanTra === null ? 1 : 0) || (a.hanTra ?? "").localeCompare(b.hanTra ?? "") || a.maDon.localeCompare(b.maDon)), // ADR-0278 Đ2 mục 7: đơn còn chờ vé (chưa có hạn) xếp sau
         };
       };
       const toChuc = await Promise.all((await toChucToiQuanLy()).map(async (party) => ({ partyId: party, ...(await soCua(party)) })));
