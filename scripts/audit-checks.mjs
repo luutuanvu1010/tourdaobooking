@@ -2976,7 +2976,7 @@ export const CHECKS = [
     what: "đơn Trả sau đã xác nhận mà thiếu hạn trả",
     // ADR-0278 Đ2 mục 10.d: đơn «Trả sau theo duyệt» duyệt lúc còn chờ vé (dòng duyệt mang cờ) để trống hạn tới khi giữ đủ vé — không phải thiếu hạn. Cột của 0240.
     sql: `SELECT count(*) FROM orders WHERE payment_term = 'CREDIT' AND status = 'confirmed' AND credit_due_date IS NULL
-      AND NOT EXISTS (SELECT 1 FROM ord_credit_approval a WHERE a.order_id = orders.id AND a.awaiting_tickets = 1)`,
+      AND NOT (credit_due_at IS NULL AND EXISTS (SELECT 1 FROM ord_credit_approval a WHERE a.order_id = orders.id AND a.awaiting_tickets = 1))`,
     level: "fail",
   },
   {
@@ -3031,7 +3031,7 @@ export const CHECKS = [
         OR ((o.credit_due_at IS NULL OR o.credit_grace_until IS NULL) AND NOT (a.awaiting_tickets = 1 AND o.credit_due_at IS NULL AND o.credit_grace_until IS NULL))`,
     level: "fail",
   },
-  // R-CRD-9 (ADR-0278 Đ2 mục 4, 6, 10.d; migration 0240): đơn duyệt lúc chờ vé, còn trống hạn, mà một dịch vụ của đơn đã QUA ngày đi (trước hôm nay giờ VN) ⇒ lượt Cron
+  // R-CRD-9 (ADR-0278 Đ2 mục 4, 6, 10.d; migration 0240): đơn duyệt lúc chờ vé, còn trống hạn, mà MỌI dịch vụ của đơn đã QUA ngày đi (trước hôm nay giờ VN — chắc chắn qua cả ngày đi của dịch vụ còn thiếu, không báo oan đơn có dịch vụ cũ đã đủ vé) ⇒ lượt Cron
   // «tính hạn trả khi đủ vé» (mỗi 15 phút, chụp hạn từ 00:00 ngày đi khi vẫn thiếu vé) đã không chạy hoặc hỏng. Lề một ngày để lượt quét chạy kịp. Không in tiền, không SĐT.
   {
     code: "R-CRD-9",
@@ -3039,7 +3039,8 @@ export const CHECKS = [
     sql: `SELECT count(*) FROM orders o JOIN ord_credit_approval a ON a.order_id = o.id
       WHERE a.awaiting_tickets = 1 AND o.payment_term = 'CREDIT' AND o.status = 'confirmed' AND o.delivered_at IS NULL AND o.credit_due_at IS NULL
         AND o.id NOT IN (SELECT order_id FROM v_ord_order_trash)
-        AND EXISTS (SELECT 1 FROM order_service s WHERE s.order_id = o.id AND s.depart_date < ${HOM_NAY_VN})`,
+        AND EXISTS (SELECT 1 FROM order_service s WHERE s.order_id = o.id)
+        AND NOT EXISTS (SELECT 1 FROM order_service s WHERE s.order_id = o.id AND (s.depart_date IS NULL OR s.depart_date >= ${HOM_NAY_VN}))`,
     level: "fail",
   },
   // R-CRD-7 (ADR-0230 Đ2; migration 0187 phần B): «Trả lúc check-in» chỉ đi với Thanh toán ngay. Trigger chặn lúc chèn dòng bật và ở câu xác nhận; nháp đổi hình thức sau khi chọn

@@ -7,7 +7,7 @@ import { h } from "./dom";
 import { cap, thanhNut } from "./khung";
 import { hienBaoNgan } from "./toast";
 import { NHAN_TRANG_THAI_HAN, docHanMoi, giaTriOGioVn } from "../src/shared/han-muc-tra-sau-hien-thi";
-import { CHU_HAN_CHO_VE, dongTien } from "../src/shared/tra-sau";
+import { CHU_HAN_CHO_VE_GON, dongTien } from "../src/shared/tra-sau";
 import { vnDateTimeText } from "../src/shared/vn-date";
 
 type TraSauDon = NonNullable<Api.OrderDetailResponse["traSau"]>;
@@ -16,13 +16,13 @@ const lyDoLoi = (err: unknown): string => (err instanceof ApiError ? err.message
 
 /** Các dòng của khối Trả sau để chèn vào khối Thanh toán. `ts` null ⇒ đơn không phải Trả sau đã xác nhận ⇒ không có dòng nào. */
 export function dongTraSauDon(order: { id: string; hanTra: string | null; hetAnHan?: string | null }, ts: TraSauDon | null, napLai: () => Promise<void>): HTMLElement[] {
-  if (ts === null) return [];
+  if (ts === null || (order.hanTra === null && ts.no <= 0)) return []; // trống hạn mà hết nợ: như trước, không có dòng
   // ADR-0278 Đ2 mục 7: đơn Trả sau đã xác nhận còn trống hạn = duyệt lúc chờ vé ⇒ dòng «Hạn trả: tính khi đủ vé» (chữ chủ chọn, bỏ tiền tố trùng nhãn dòng), không có nút «Ân hạn».
   const cau =
     ts.no <= 0
       ? "Đã thu đủ"
       : order.hanTra === null
-        ? `${CHU_HAN_CHO_VE.slice(9)} · còn nợ ${dongTien(ts.no)}`
+        ? `${CHU_HAN_CHO_VE_GON} · còn nợ ${dongTien(ts.no)}`
         : ts.trangThai === "an_han" && order.hetAnHan
         ? `${NHAN_TRANG_THAI_HAN.an_han} tới ${vnDateTimeText(order.hetAnHan)} · còn nợ ${dongTien(ts.no)}`
         : `${NHAN_TRANG_THAI_HAN[ts.trangThai]} · còn nợ ${dongTien(ts.no)}`;

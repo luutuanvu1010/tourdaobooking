@@ -22,7 +22,9 @@ export interface HanMucHieuLuc {
  * ADR-0278 Đ2 mục 7 (chủ chọn 19/12, câu 2 — a): chữ hiện ở chỗ hạn trả khi đơn Trả sau đã xác nhận còn TRỐNG hạn (chỉ đơn «Trả sau theo duyệt» duyệt lúc còn chờ vé — luật kiểm
  * dữ liệu R-CRD-1, R-CRD-4 canh mọi đơn khác). MỘT chuỗi cho máy chủ và giao diện; tên trong docs/BANG-THAM-CHIEU.md.
  */
-export const CHU_HAN_CHO_VE = "Hạn trả: tính khi đủ vé";
+/** Phần sau «Hạn trả:» — cho dòng đã mang nhãn «Hạn trả» (khối Thanh toán của trang đơn). */
+export const CHU_HAN_CHO_VE_GON = "tính khi đủ vé";
+export const CHU_HAN_CHO_VE = `Hạn trả: ${CHU_HAN_CHO_VE_GON}`;
 /** Lệnh lùi hạn trả ở đơn còn trống hạn (ADR-0278 Đ2 mục 7). */
 export const CAU_LUI_HAN_CHO_VE = `Đơn này chưa có hạn trả để lùi. ${CHU_HAN_CHO_VE}.`;
 

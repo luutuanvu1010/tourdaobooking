@@ -85,10 +85,16 @@ export const duyetTraSauRoutes = () => [
     let choVe = false;
     if (ve !== "du") {
       const maThieu = [...new Set(ve.thieu)];
-      const lucConVe = await lucConVeCuaDon(env.DB, id);
       const bayGio = new Date().toISOString();
-      const [canLucDuyet, canLucConVe] = await Promise.all([maCanKiemVeLuc(env.DB, maThieu, bayGio), lucConVe === null ? Promise.resolve(null) : maCanKiemVeLuc(env.DB, maThieu, lucConVe)]);
-      const xet = xetThieuVe({ maThieu, canLucDuyet, canLucConVe });
+      let co: { canLucDuyet: Set<string>; canLucConVe: Set<string> | null };
+      try { // ADR-0278 Đ1 mục 3: không đọc được cờ hay dấu «Còn vé» ⇒ 503, không đoán
+        const lucConVe = await lucConVeCuaDon(env.DB, id);
+        const [canLucDuyet, canLucConVe] = await Promise.all([maCanKiemVeLuc(env.DB, maThieu, bayGio), lucConVe === null ? Promise.resolve(null) : maCanKiemVeLuc(env.DB, maThieu, lucConVe)]);
+        co = { canLucDuyet, canLucConVe };
+      } catch {
+        return CHUA_KIEM_DUOC("Chưa kiểm được vé của đơn nên chưa duyệt trả sau được. Thử lại sau ít phút.");
+      }
+      const xet = xetThieuVe({ maThieu, ...co });
       if (xet === "don_thieu_ve" || xet === "don_chua_con_ve") return loiDon(xet);
       choVe = xet === "cho_ve";
     }
@@ -117,6 +123,7 @@ export const duyetTraSauRoutes = () => [
     } catch (e) {
       const thua = dichLoiTraSau(e); // câu gác phiên bản thua (có lệnh khác vừa làm nợ của bên đặt đổi) hoặc lưới chờ hậu kiểm ⇒ 409, cả lô lui
       if (thua) return thua;
+      if (/\bcredit_approval_waiting:/.test(e instanceof Error ? e.message : String(e))) return loiDon("don_chua_con_ve"); // lưới 0240 (đơn vừa bị rút xác nhận chen giữa) ⇒ 409, cả lô lui
       throw e;
     }
     if ((results[1]!.meta.changes ?? 0) === 0) return error(409, "stale", "Đơn vừa được người khác đổi. Mở lại đơn rồi thử lại.");

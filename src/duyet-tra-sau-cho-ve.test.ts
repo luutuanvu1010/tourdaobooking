@@ -103,6 +103,22 @@ test("bài 3: lô chỉ 1 vé ⇒ giữ 1/2, hạn vẫn trống", async () => {
   assert.equal(dong(w, id).credit_due_at, null);
 });
 
+test("bài 3b (Đ2 mục 3, đường sửa số khách): giữ 1/2 vé, bớt còn 1 khách ⇒ đơn đủ vé ⇒ có hạn ngay, người làm là người sửa", async () => {
+  const w = await dung();
+  datCo(w, "SERVICE", "ZA1", true);
+  const id = await donConVe(w);
+  assert.equal((await duyet(w, id)).status, 200);
+  await nhapKho(w, 1);
+  assert.equal(dong(w, id).credit_due_at, null);
+  const dv = w.q("SELECT id FROM order_service WHERE order_id = ?", id)[0].id as string;
+  const truoc = Date.now();
+  const bot = await w.call("POST", `/api/orders/${id}/money-edit`, { as: ADM, body: { lyDo: "BOT_NGUOI", services: [{ id: dv, pax: { adult: 1, child: 0, senior: 0, infant: 0 } }] } });
+  assert.equal(bot.status, 200, bot.text);
+  const han = dong(w, id).credit_due_at;
+  assert.ok(han && Date.parse(han) >= truoc + 24 * GIO - 5 && Date.parse(han) <= Date.now() + 24 * GIO + 5, `hạn ${han}`);
+  assert.equal(w.q("SELECT staff_id FROM audit_log WHERE action = 'credit_due_set_on_tickets' AND order_id = ?", id)[0].staff_id, ADM);
+});
+
 test("bài 4: thiếu ở dịch vụ «Có vé» không cần kiểm vé ⇒ don_thieu_ve; xác nhận thẳng trước khi gắn cờ ⇒ don_chua_con_ve", async () => {
   const w = await dung();
   datCo(w, "SERVICE", "ZA1", true);
