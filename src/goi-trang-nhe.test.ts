@@ -184,7 +184,10 @@ const CHO_PHEP_NHAT_KY = new Set(["web/help.ts"]);
 // dòng bằng hằng chung KE_TOAN_QUAN_TRI_QLBH để nhỏ nhất có thể (trước khi viết gọn: 129.893). ADR-0273 (chủ duyệt 17/12/2026) mục Trang ghép (4) nêu «trần dung lượng gói trang Đơn hàng» là việc
 // kéo theo nhưng không nêu số byte; chủ dự án duyệt riêng trong phiên thi công 17/12/2026, nguyên văn: «Đồng ý nới trần gói trang Đơn hàng thêm 104 byte.» (sổ điều phối
 // docs/superpowers/plans/2026-12-17-duyet-tra-sau-thi-cong-nhat-ky.md). Trần = đúng số đo.
-const TRAN_ORDERS = 129_819;
+// Nới 129.819 → 129.921 (+102, ADR-0278 Đ3, 19/12/2026): ô `credit.due.set_on_tickets` và mã tác nhân TINH_HAN_KHI_DU_VE trong bản đồ quyền dùng chung — chỉ dữ liệu quyền, không
+// mã giao diện Trả sau nào vào gói Đơn hàng (đã đo: bỏ riêng hai dòng đó thì gói về dưới trần; người kiểm độc lập đo lại cùng kết quả). Chủ dự án duyệt riêng trong phiên thi công
+// 19/12/2026, nguyên văn: «Đồng ý nới 102 byte». Trần = đúng số đo.
+const TRAN_ORDERS = 129_921;
 
 function dung(trang: string) {
   const r = buildSync({
