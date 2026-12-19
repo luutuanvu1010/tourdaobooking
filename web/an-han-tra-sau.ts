@@ -17,16 +17,17 @@ const lyDoLoi = (err: unknown): string => (err instanceof ApiError ? err.message
 /** Các dòng của khối Trả sau để chèn vào khối Thanh toán. `ts` null ⇒ đơn không phải Trả sau đã xác nhận ⇒ không có dòng nào. */
 export function dongTraSauDon(order: { id: string; hanTra: string | null; hetAnHan?: string | null }, ts: TraSauDon | null, napLai: () => Promise<void>): HTMLElement[] {
   if (ts === null) return [];
-  // ADR-0278 Đ2 mục 7: đơn Trả sau đã xác nhận còn trống hạn = duyệt lúc chờ vé ⇒ dòng «Hạn trả: tính khi đủ vé» (chữ chủ chọn), không có nút «Ân hạn».
-  if (order.hanTra === null) return [cap("Hạn trả", ts.no <= 0 ? "Đã thu đủ" : `${CHU_HAN_CHO_VE.replace(/^Hạn trả: /, "")} · còn nợ ${dongTien(ts.no)}`, { kieu: "so", thuoc: { "data-tra-sau": "cho_ve" } })];
+  // ADR-0278 Đ2 mục 7: đơn Trả sau đã xác nhận còn trống hạn = duyệt lúc chờ vé ⇒ dòng «Hạn trả: tính khi đủ vé» (chữ chủ chọn, bỏ tiền tố trùng nhãn dòng), không có nút «Ân hạn».
   const cau =
     ts.no <= 0
       ? "Đã thu đủ"
-      : ts.trangThai === "an_han" && order.hetAnHan
+      : order.hanTra === null
+        ? `${CHU_HAN_CHO_VE.slice(9)} · còn nợ ${dongTien(ts.no)}`
+        : ts.trangThai === "an_han" && order.hetAnHan
         ? `${NHAN_TRANG_THAI_HAN.an_han} tới ${vnDateTimeText(order.hetAnHan)} · còn nợ ${dongTien(ts.no)}`
         : `${NHAN_TRANG_THAI_HAN[ts.trangThai]} · còn nợ ${dongTien(ts.no)}`;
   const dong = cap("Hạn trả", cau, { kieu: "so", thuoc: { "data-tra-sau": ts.trangThai } }); // dòng của khối Thanh toán (cột phụ của trang đơn): giá trị canh phải
-  if (!ts.coQuyenAnHan || ts.no <= 0) return [dong];
+  if (!ts.coQuyenAnHan || ts.no <= 0 || order.hanTra === null) return [dong];
   const nut = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "an-han" }, "Ân hạn");
   nut.addEventListener("click", () => moBangAnHan(order.id, order.hanTra!, nut, napLai));
   return [dong, thanhNut(null, nut)];

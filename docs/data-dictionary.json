@@ -368,7 +368,7 @@
       "name": "ord_credit_approval",
       "module": "orders",
       "kind": "table",
-      "note": "dòng duyệt của lệnh «Duyệt trả sau» (ADR-0273 Đ1; migration 0239): bảng CHỈ THÊM, mỗi đơn tối đa một dòng (khoá chính order_id); người duyệt = created_by, lúc duyệt = created_at; reason bắt buộc; debt_amount = «Công nợ còn lại» của đơn lúc duyệt; order_ceiling, party_ceiling, term_hours, grace_hours là bản chụp chính sách đã áp; self_approved 0/1 (người duyệt chính là người lập đơn). Chỉ chèn khi đơn đang đã xác nhận, đang PREPAID, chưa «Khách đã trả đủ» (trigger ord_credit_approval_state); có dòng này thì trigger orders_payment_term_locked mới cho đổi PREPAID → CREDIT. Đơn Trả sau có dòng duyệt là «Trả sau theo duyệt» (credit_basis để trống)."
+      "note": "dòng duyệt của lệnh «Duyệt trả sau» (ADR-0273 Đ1; migration 0239): bảng CHỈ THÊM, mỗi đơn tối đa một dòng (khoá chính order_id); người duyệt = created_by, lúc duyệt = created_at; reason bắt buộc; debt_amount = «Công nợ còn lại» của đơn lúc duyệt; order_ceiling, party_ceiling, term_hours, grace_hours là bản chụp chính sách đã áp; self_approved 0/1 (người duyệt chính là người lập đơn). Chỉ chèn khi đơn đang đã xác nhận, đang PREPAID, chưa «Khách đã trả đủ» (trigger ord_credit_approval_state); có dòng này thì trigger orders_payment_term_locked mới cho đổi PREPAID → CREDIT. Đơn Trả sau có dòng duyệt là «Trả sau theo duyệt» (credit_basis để trống). awaiting_tickets 0/1 (ADR-0278, migration 0240): 1 = duyệt lúc kho còn thiếu vé ở dịch vụ «Cần kiểm vé» — chỉ chèn được khi đơn có «Còn vé, xác nhận đơn» đúng lúc xác nhận (trigger ord_credit_approval_waiting); đơn để trống ba cột hạn tới khi giữ đủ vé (trigger orders_credit_due_on_tickets canh câu chụp)."
     },
     {
       "name": "ord_checkin_service_rule",
@@ -2699,7 +2699,7 @@
     "ntf_read_mark": { "staff_id": "N1", "doc_den_luc": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_audit_cutoff": { "code": "N1", "cutoff_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_checkin_payment": { "id": "N1", "order_id": "N1", "enabled": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "ord_credit_approval": { "order_id": "N1", "reason": "N2", "debt_amount": "N1", "order_ceiling": "N1", "party_ceiling": "N1", "term_hours": "N1", "grace_hours": "N1", "self_approved": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "ord_credit_approval": { "order_id": "N1", "reason": "N2", "debt_amount": "N1", "order_ceiling": "N1", "party_ceiling": "N1", "term_hours": "N1", "grace_hours": "N1", "self_approved": "N1", "awaiting_tickets": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_cancel_reason": { "id": "N1", "order_id": "N1", "reason_code": "N1", "group_code": "N1", "note": "N2", "cancelled_date": "N1", "reclassifies_id": "N1", "legacy": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_manual_service_policy": { "id": "N1", "enabled": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_order_trash": { "id": "N1", "order_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },

@@ -14,13 +14,14 @@ import { app, world, seedStaff } from "../tests/audit/harness.mjs";
 
 // Đọc qua `any`: trước khi có mã của ADR-0186 các tên này chưa tồn tại — bài phải ĐỎ ở từng ca, không chết cả tệp lúc nạp.
 const Q = P as any;
-const MA = ["DONG_BO_DANH_MUC", "NHAC_HAN_TRA_SAU", "DON_ANH_VE", "DON_PHIEU_DANG_KY", "SOAT_TIEN_HANG_NGAY", "TU_MO_TAI_KHOAN"] as const;
+const MA = ["DONG_BO_DANH_MUC", "NHAC_HAN_TRA_SAU", "DON_ANH_VE", "DON_PHIEU_DANG_KY", "SOAT_TIEN_HANG_NGAY", "TU_MO_TAI_KHOAN", "TINH_HAN_KHI_DU_VE"] as const;
 const O_CUA = {
   DONG_BO_DANH_MUC: ["catalog.sync"], NHAC_HAN_TRA_SAU: ["credit.due.remind"], DON_ANH_VE: ["ve.kho.purge"], DON_PHIEU_DANG_KY: ["registration.agent.purge"], SOAT_TIEN_HANG_NGAY: ["audit.money.daily"], // ADR-0208 Đ8 (đợt 1 Task 9): tác nhân dọn phiếu đăng ký
   TU_MO_TAI_KHOAN: ["registration.auto_open"], // ADR-0257 Đ1.1, Đ3: tác nhân mở tài khoản ngay — đúng một ô, không ô tiền
+  TINH_HAN_KHI_DU_VE: ["credit.due.set_on_tickets"], // ADR-0278 Đ3: lượt Cron chụp hạn trả khi đơn duyệt lúc chờ vé đã đủ vé — đúng một ô, không ô tiền
 } as const;
 
-test("N7: sáu tác nhân (ADR-0186 + DON_PHIEU_DANG_KY của ADR-0208 Đ8 + SOAT_TIEN_HANG_NGAY của Đợt 2 sau kiểm toán + TU_MO_TAI_KHOAN của ADR-0257), mỗi tác nhân đúng một ô; ô có trong bản đồ quyền; không ô ghi tiền, không admin.manage", () => {
+test("N7: bảy tác nhân (ADR-0186 + DON_PHIEU_DANG_KY của ADR-0208 Đ8 + SOAT_TIEN_HANG_NGAY của Đợt 2 sau kiểm toán + TU_MO_TAI_KHOAN của ADR-0257 + TINH_HAN_KHI_DU_VE của ADR-0278), mỗi tác nhân đúng một ô; ô có trong bản đồ quyền; không ô ghi tiền, không admin.manage", () => {
   assert.deepEqual(Q.MA_TAC_NHAN, MA);
   assert.deepEqual(Q.QUYEN_TAC_NHAN, O_CUA);
   for (const [ma, ops] of Object.entries(Q.QUYEN_TAC_NHAN as Record<string, string[]>)) {
@@ -69,7 +70,8 @@ function walk(dir: string): string[] {
   return out;
 }
 // ADR-0257 Đ3: thêm ĐÚNG một tệp dựng — tệp của hàm mở tài khoản ngay (ngoại lệ có tên: tác nhân chạy trong lời gọi công khai gửi phiếu).
-const CHO_DUNG_TAC_NHAN = ["src/modules/audit/soat-tien-hang-ngay.ts", "src/modules/billing/tra-sau-nhac.ts", "src/modules/dang-ky/index.ts", "src/modules/dang-ky/mo-ngay.ts", "src/modules/ve-dien-tu/index.ts", "src/shared/permissions.ts"];
+// ADR-0278 Đ3: thêm ĐÚNG một tệp dựng — tệp lượt Cron tính hạn trả khi đủ vé của orders.
+const CHO_DUNG_TAC_NHAN = ["src/modules/audit/soat-tien-hang-ngay.ts", "src/modules/billing/tra-sau-nhac.ts", "src/modules/dang-ky/index.ts", "src/modules/dang-ky/mo-ngay.ts", "src/modules/orders/cho-ve-han.ts", "src/modules/ve-dien-tu/index.ts", "src/shared/permissions.ts"];
 
 test("N7: chỉ năm việc định giờ dựng tác nhân — không route, không trang giao diện nào dựng được", () => {
   const co = [...walk(join(ROOT, "src")), ...walk(join(ROOT, "web"))]

@@ -1086,12 +1086,21 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Trả sau theo duyệt",
-    giaiNghia: "Đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, được người của Tour Đảo bấm «Duyệt trả sau» nên thành đơn trả sau: vé mở ngay, công nợ của đơn tính cho bên đặt, hạn trả tính từ lúc duyệt. Chỉ duyệt được khi công nợ của đơn không vượt «trần mỗi đơn» và tổng công nợ theo duyệt của bên đặt không vượt «trần mỗi đối tác»; hai mức trần, thời hạn trả, ân hạn và công tắc bật tắt do Quản trị hệ thống đặt. Người duyệt chính là người lập đơn thì trang đơn ghi «tự duyệt». Đơn đã duyệt không quay lại Thanh toán ngay.",
+    giaiNghia: "Đơn Thanh toán ngay đã xác nhận, đã giữ đủ vé, được người của Tour Đảo bấm «Duyệt trả sau» nên thành đơn trả sau: vé mở ngay, công nợ của đơn tính cho bên đặt, hạn trả tính từ lúc duyệt. Riêng dịch vụ «Cần kiểm vé» đã được bấm «Còn vé, xác nhận đơn» thì duyệt được cả khi kho còn thiếu vé; khi đó hạn trả tính từ lúc đơn giữ đủ vé (xem «Hạn trả: tính khi đủ vé»). Chỉ duyệt được khi công nợ của đơn không vượt «trần mỗi đơn» và tổng công nợ theo duyệt của bên đặt không vượt «trần mỗi đối tác»; hai mức trần, thời hạn trả, ân hạn và công tắc bật tắt do Quản trị hệ thống đặt. Người duyệt chính là người lập đơn thì trang đơn ghi «tự duyệt». Đơn đã duyệt không quay lại Thanh toán ngay.",
     khacVoi: "Khác «Trả sau» theo hạn mức: đối tác chưa có hạn mức, hoặc đã dùng hết, vẫn được duyệt, vì lệnh duyệt chỉ xét hai mức trần; số nợ theo duyệt vẫn trừ vào hạn mức nếu đối tác có hạn mức. Khác «Trả sau theo dịch vụ»: theo từng đơn do người bấm, không theo dấu của dịch vụ. Khách lẻ không được duyệt trả sau.",
     chuDaLoai: [],
     maNoiBo: ["ord_credit_approval", "bil_credit_approval_policy", "credit.order.approve", "credit.approval_policy.write", "CoSoTraSau = APPROVAL"],
     trangThai: "da-chot",
     chuChon: "2026-12-17 (ADR-0273, chủ duyệt; nhãn theo phương án (a) của đặc tả 2026-12-17-duyet-tra-sau-tung-don, chủ không nêu tên khác khi duyệt)",
+  }),
+  KN({
+    ten: "Hạn trả: tính khi đủ vé",
+    giaiNghia: "Chữ hiện ở chỗ hạn trả của đơn «Trả sau theo duyệt» được duyệt lúc kho còn thiếu vé ở dịch vụ «Cần kiểm vé». Đơn chưa có hạn trả: không nhắc hạn, không quá hạn. Khi máy giữ đủ vé cho đơn, hạn trả tính từ lúc đó theo số giờ trả và ân hạn đã chụp lúc duyệt; tới 00:00 ngày đi mà vẫn thiếu vé thì hạn tính từ 00:00 ngày đi (không sớm hơn lúc duyệt). Hạn chỉ tính một lần.",
+    khacVoi: "Khác «Ân hạn»: ân hạn là thời gian sau hạn trả. Công nợ của đơn vẫn tính ngay vào hai mức trần duyệt trả sau và hạn mức của bên đặt từ lúc duyệt.",
+    chuDaLoai: ["Chờ đủ vé mới tính hạn trả", "Chưa có hạn trả (chờ vé)"],
+    maNoiBo: ["ord_credit_approval.awaiting_tickets", "credit_due_set_on_tickets", "TINH_HAN_KHI_DU_VE", "CHU_HAN_CHO_VE"],
+    trangThai: "da-chot",
+    chuChon: "2026-12-19 (ADR-0278, chủ trả lời «Duyệt theo khuyến nghị»: câu 2 — a)",
   }),
   KN({
     ten: "Khách thanh toán trước",

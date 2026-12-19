@@ -73,7 +73,7 @@ function moBangDuyet(orderId: string, opener: HTMLElement, napLai: () => Promise
     }
     bang.setBusy(false);
     bang.close(false);
-    hienBaoNgan(kq.hanTra === null ? `Đã duyệt trả sau. ${CHU_HAN_CHO_VE}.` : `Đã duyệt trả sau. Hạn trả ${vnDateTimeText(kq.hanTra)}.`); // ADR-0278 Đ2 mục 7
+    hienBaoNgan(`Đã duyệt trả sau. ${kq.hanTra ? `Hạn trả ${vnDateTimeText(kq.hanTra)}` : CHU_HAN_CHO_VE}.`); // ADR-0278 Đ2 mục 7: duyệt lúc chờ vé ⇒ chữ chủ chọn
     await napLai();
   });
   oLyDo.addEventListener("input", () => { loi.hidden = true; }); // gõ lại thì thôi báo lỗi cũ (người chấm giao diện 17/12)

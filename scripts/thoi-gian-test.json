@@ -1136,5 +1136,8 @@
  "src/xem-nhu-vai-web.test.ts": 0.1,
  "src/xoa-an-danh-giao-dien.test.ts": 0.1,
  "src/xoa-khong-so-thoi-han.test.ts": 0.4,
- "src/xoa-mot-lenh-co-ten.test.ts": 0.5
+ "src/xoa-mot-lenh-co-ten.test.ts": 0.5,
+ "src/duyet-tra-sau-cho-ve.test.ts": 15,
+ "src/duyet-tra-sau-cho-ve-csdl.test.ts": 3,
+ "src/shared/duyet-tra-sau-cho-ve.test.ts": 0.2
 }

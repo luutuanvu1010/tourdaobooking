@@ -334,7 +334,7 @@ test("ADR-0030 L1-12: MỌI ô của Đối tác (PARTNER) giữ nguyên — ghi
     "catalog.confirm_flag.write": "none", "catalog.hidden.write": "none", // ADR-0169 Đ1: Đối tác không dùng, kể cả tài khoản kiêm (route chặn thêm)
     "catalog.ticket_flag.write": "none", // ADR-0174 Đ4
     "order.terms.view": "own", "order.terms.override": "none", // Task 5: Đối tác xem phần đối tác của ĐƠN CỦA MÌNH (DTO hẹp: chỉ số tiền hoa hồng — holdsPartner ở route); không ghi mức tay
-    "catalog.sync": "none", "credit.due.remind": "none", "ve.kho.purge": "none", // ADR-0186: đồng bộ danh mục là việc văn phòng; hai ô kia là việc Nền tảng tự làm
+    "catalog.sync": "none", "credit.due.remind": "none", "credit.due.set_on_tickets": "none", "ve.kho.purge": "none", // ADR-0186: đồng bộ danh mục là việc văn phòng; hai ô kia là việc Nền tảng tự làm
     "catalog.seasonal.write": "none", "catalog.seasonal.approve": "none", "catalog.seasonal.cap": "none", // ADR-0229 Đ8: giá mùa vụ là việc văn phòng
     "catalog.price_policy.write": "none", "catalog.price_policy.approve": "none", // ADR-0266 Đ3: chính sách giá là việc văn phòng
     "data.trash": "none", "data.restore": "none", "data.trash.bulk": "none", // ADR-0238 Đ2: Đối tác không xoá, không khôi phục (không nhận được «Quyền xoá»)

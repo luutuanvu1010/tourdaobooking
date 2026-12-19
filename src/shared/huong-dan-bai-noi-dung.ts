@@ -224,6 +224,7 @@ Khách xin thêm thời gian: mở đơn, ở khối Thanh toán bấm [[Ân h�
 - Lý do chỉ ghi bằng lời, không ghi số điện thoại hay email.
 - Nút chỉ hiện khi Quản trị hệ thống đã bật và đặt **Trần mỗi đơn**, **Trần mỗi đối tác** ở khối **Duyệt trả sau cho từng đơn** cuối màn Cấp độ đại lý. Chưa đặt hoặc đang tắt thì không ai duyệt được.
 - Đơn còn thiếu vé, đơn của khách lẻ, đơn «Trả lúc check-in», đối tác còn đơn trả sau quá hạn, hoặc công nợ vượt mức trần thì Nền tảng không cho duyệt và nói rõ lý do.
+- Riêng vé gắn «Cần kiểm vé» (ví dụ Vinpearl có ăn) mà đơn đã được bấm «Còn vé, xác nhận đơn» thì duyệt được cả khi kho chưa có vé. Hạn trả lúc đó ghi «Hạn trả: tính khi đủ vé»: khi vé về đủ, hạn tính từ lúc máy giữ đủ vé cho đơn; tới 00:00 ngày đi mà vẫn thiếu vé thì hạn tính từ lúc đó. Công nợ của đơn vẫn tính ngay vào mức trần. Nhà cung cấp hết chỗ thì huỷ đơn như huỷ đơn trả sau.
 - Lệnh duyệt không xét hạn mức còn lại của đối tác, nên có thể làm nợ của đối tác vượt hạn mức; khi đó đối tác chưa đặt thêm được đơn trả sau cho tới khi trả bớt.
 - Đơn đã duyệt không quay lại Thanh toán ngay. Muốn hết nợ thì thu đủ tiền, hoặc huỷ đơn.`,
   },

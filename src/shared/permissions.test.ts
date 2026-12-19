@@ -175,6 +175,7 @@ const ADR: Record<string, [Scope, Scope, Scope, Scope, Scope, Scope, Scope, Scop
   "credit.approval_policy.view": ["none", "any", "any", "none", "none", "any", "none", "none", "none", "none", "any"], // ADR-0273 Đ2 mục 5: xem chính sách — Kế toán, Quản trị, Toàn quyền, Quản lý bán hàng
   "credit.own.view": ["none", "none", "none", "none", "own", "any", "none", "none", "none", "none", "none"], // ADR-0173 Đ3 mục 3: đại lý xem Trả sau của chính mình
   "credit.due.remind": ["none", "none", "none", "none", "none", "any", "none", "none", "none", "none", "none"], // ADR-0186 Đ2: chỉ tác nhân NHAC_HAN_TRA_SAU dùng; Toàn quyền có ô chỉ vì ADR-0014 điều 2
+  "credit.due.set_on_tickets": ["none", "none", "none", "none", "none", "any", "none", "none", "none", "none", "none"], // ADR-0278 Đ3: chỉ tác nhân TINH_HAN_KHI_DU_VE dùng; Toàn quyền có ô chỉ vì ADR-0014 điều 2
   "sales.block.write": ["any", "none", "any", "none", "none", "any", "none", "none", "none", "none", "none"], // ADR-0146 Đ5 (bổ sung 28/10): luật bán theo loại đối tác — Bán hàng, Quản trị, Toàn quyền
   "catalog.attribute.assign": ["any", "none", "any", "none", "none", "any", "none", "none", "none", "none", "none"], // ADR-0152 Đ3: gắn giá trị đặc điểm cho MỘT dịch vụ — Bán hàng, Quản trị, Toàn quyền
   "supply.terms.view": ["none", "any", "any", "none", "none", "any", "none", "none", "none", "none", "none"], // Bán hàng KHÔNG xem tỷ lệ mua lại của nhà cung cấp
@@ -416,7 +417,7 @@ const ADMIN_NONE_OPS: readonly OperationCode[] = [
   "credit.ceiling.write", // ADR-0173 Đ1 mục 1: mức tối đa Quản trị được cấp chỉ Toàn quyền đặt (Quản trị không tự nâng trần của mình)
   "credit.approval_policy.write", // ADR-0273 Đ2 mục 5: chính sách duyệt trả sau chỉ Toàn quyền đặt (Quản trị duyệt được đơn nhưng không tự đặt trần cho mình)
   "credit.own.view", // ADR-0173 Đ3 mục 3: chỉ đại lý xem Trả sau của chính mình — Quản trị xem mọi đại lý qua credit.limit.view
-  "credit.due.remind", "ve.kho.purge", "audit.money.daily", // ADR-0186 Đ2: việc chỉ tác nhân tự động làm (nhắc hạn trả sau, xoá ảnh vé hết hạn lưu) — không người nào ngoài Toàn quyền có ô
+  "credit.due.remind", "credit.due.set_on_tickets", "ve.kho.purge", "audit.money.daily", // ADR-0186 Đ2, ADR-0278 Đ3: việc chỉ tác nhân tự động làm (nhắc hạn trả sau, xoá ảnh vé hết hạn lưu) — không người nào ngoài Toàn quyền có ô
   "party.document.reveal", // ADR-0083 điều 2: xem đủ số giấy tờ chỉ Toàn quyền — Quản trị chỉ thấy số đã che
   "party.attachment.view", // ADR-0124 đ4: mở ảnh giấy tờ chỉ Toàn quyền — Quản trị ghi giấy tờ nhưng không mở ảnh (ruling Q1 kế hoạch H-2 kho tệp)
   "party.self.view", "party.self.submit", // ADR-0124 đ4: ô `own` — Quản trị chỉ hồ sơ của chính mình (ngữ cảnh ownerId người khác → không)
@@ -548,7 +549,7 @@ test("ADR-0040 D3 + ADR-0049 D3: MỌI ô của Tài xế (DRIVER) — ghim nguy
     "credit.limit.write": "none", "credit.limit.view": "none", "credit.ceiling.write": "none", "credit.due.extend": "none", "credit.order.approve": "none", "credit.approval_policy.write": "none", "credit.approval_policy.view": "none", "credit.own.view": "none", "billing.partner_channel.write": "none", "billing.partner_channel.view": "none", "credit.service_rule.write": "none", "credit.service_rule.view": "none", "checkin.service_rule.write": "none", "checkin.service_rule.view": "none", // ADR-0168, ADR-0172, ADR-0173, ADR-0237: Trả sau, dấu «Trả lúc check-in» không phải việc của vai này
     "catalog.attribute.assign": "none", // ADR-0152 Đ3: gắn đặc điểm chỉ Bán hàng, Quản trị, Toàn quyền
     "catalog.confirm_flag.write": "none", "catalog.hidden.write": "none", "catalog.ticket_flag.write": "none", // ADR-0169 Đ1: chỉ Quản lý bán hàng, Quản trị, Toàn quyền; ADR-0174 Đ4: chỉ Quản trị, Toàn quyền
-    "catalog.sync": "none", "credit.due.remind": "none", "ve.kho.purge": "none", "audit.money.daily": "none", // ADR-0186 Đ2
+    "catalog.sync": "none", "credit.due.remind": "none", "credit.due.set_on_tickets": "none", "ve.kho.purge": "none", "audit.money.daily": "none", // ADR-0186 Đ2, ADR-0278 Đ3
     "catalog.seasonal.write": "none", "catalog.seasonal.approve": "none", "catalog.seasonal.cap": "none", // ADR-0229 Đ8
     "catalog.price_policy.write": "none", "catalog.price_policy.approve": "none", // ADR-0266 Đ3
     "order.terms.view": "none", "order.terms.override": "none", // Task 5: tài xế không xem phần đối tác của đơn
@@ -618,7 +619,7 @@ test("ADR-0048 D2: MỌI ô của Tài xế đối tác (DRIVER_PARTNER) — ghi
     "credit.limit.write": "none", "credit.limit.view": "none", "credit.ceiling.write": "none", "credit.due.extend": "none", "credit.order.approve": "none", "credit.approval_policy.write": "none", "credit.approval_policy.view": "none", "credit.own.view": "none", "billing.partner_channel.write": "none", "billing.partner_channel.view": "none", "credit.service_rule.write": "none", "credit.service_rule.view": "none", "checkin.service_rule.write": "none", "checkin.service_rule.view": "none", // ADR-0168, ADR-0172, ADR-0173, ADR-0237: Trả sau, dấu «Trả lúc check-in» không phải việc của vai này
     "catalog.attribute.assign": "none", // ADR-0152 Đ3: gắn đặc điểm chỉ Bán hàng, Quản trị, Toàn quyền
     "catalog.confirm_flag.write": "none", "catalog.hidden.write": "none", "catalog.ticket_flag.write": "none", // ADR-0169 Đ1: chỉ Quản lý bán hàng, Quản trị, Toàn quyền; ADR-0174 Đ4: chỉ Quản trị, Toàn quyền
-    "catalog.sync": "none", "credit.due.remind": "none", "ve.kho.purge": "none", "audit.money.daily": "none", // ADR-0186 Đ2
+    "catalog.sync": "none", "credit.due.remind": "none", "credit.due.set_on_tickets": "none", "ve.kho.purge": "none", "audit.money.daily": "none", // ADR-0186 Đ2, ADR-0278 Đ3
     "catalog.seasonal.write": "none", "catalog.seasonal.approve": "none", "catalog.seasonal.cap": "none", // ADR-0229 Đ8
     "catalog.price_policy.write": "none", "catalog.price_policy.approve": "none", // ADR-0266 Đ3
     "order.terms.view": "none", "order.terms.override": "none", // Task 5: tài xế đối tác không thấy phần đối tác của đơn
@@ -682,7 +683,7 @@ test("ADR-0071: MỌI ô của Nhân sự (HR) — ghim nguyên dòng, chỉ ba 
     "credit.limit.write": "none", "credit.limit.view": "none", "credit.ceiling.write": "none", "credit.due.extend": "none", "credit.order.approve": "none", "credit.approval_policy.write": "none", "credit.approval_policy.view": "none", "credit.own.view": "none", "billing.partner_channel.write": "none", "billing.partner_channel.view": "none", "credit.service_rule.write": "none", "credit.service_rule.view": "none", "checkin.service_rule.write": "none", "checkin.service_rule.view": "none", // ADR-0168, ADR-0172, ADR-0173, ADR-0237: Trả sau, dấu «Trả lúc check-in» không phải việc của vai này
     "catalog.attribute.assign": "none", // ADR-0152 Đ3: gắn đặc điểm chỉ Bán hàng, Quản trị, Toàn quyền
     "catalog.confirm_flag.write": "none", "catalog.hidden.write": "none", "catalog.ticket_flag.write": "none", // ADR-0169 Đ1: chỉ Quản lý bán hàng, Quản trị, Toàn quyền; ADR-0174 Đ4: chỉ Quản trị, Toàn quyền
-    "catalog.sync": "none", "credit.due.remind": "none", "ve.kho.purge": "none", "audit.money.daily": "none", // ADR-0186 Đ2
+    "catalog.sync": "none", "credit.due.remind": "none", "credit.due.set_on_tickets": "none", "ve.kho.purge": "none", "audit.money.daily": "none", // ADR-0186 Đ2, ADR-0278 Đ3
     "catalog.seasonal.write": "none", "catalog.seasonal.approve": "none", "catalog.seasonal.cap": "none", // ADR-0229 Đ8
     "catalog.price_policy.write": "none", "catalog.price_policy.approve": "none", // ADR-0266 Đ3
     "order.terms.view": "none", "order.terms.override": "none", // Task 5: Nhân sự không thấy phần đối tác của đơn

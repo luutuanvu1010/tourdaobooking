@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0278 (chủ duyệt 19/12/2026, «Duyệt theo khuyến nghị»: câu 1 — a, câu 2 — a): «Duyệt trả sau» được cả khi kho còn thiếu vé ở dịch vụ «Cần kiểm vé» đã có «Còn vé»; hạn trả
+    // tính khi đơn giữ đủ vé (hoặc 00:00 ngày đi). CÓ migration 0240 (chủ tự áp). Số 3.111 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.111",
+    date: "2026-12-19",
+    items: [
+      { kind: "doi", text: "Vé gắn «Cần kiểm vé» (như Vinpearl có ăn) đã được bấm «Còn vé, xác nhận đơn» nay bấm «Duyệt trả sau» được cả khi kho chưa có vé.", bai: { id: "viec/han-muc-tra-sau", ten: "Cấp hạn mức trả sau cho đối tác" } },
+      { kind: "moi", text: "Đơn duyệt lúc chưa có vé ghi «Hạn trả: tính khi đủ vé»: hạn tính từ lúc máy giữ đủ vé, hoặc từ 00:00 ngày đi nếu vẫn thiếu vé." },
+      { kind: "doi", text: "Công nợ của đơn chưa có vé vẫn tính ngay vào mức trần duyệt trả sau và hạn mức của đối tác." },
+    ],
+  },
+  {
     // ADR-0277 Đ1 (chủ duyệt 19/12/2026): thu hồi Đ1, Đ2 của ADR-0276 (bản 3.109) — dịch vụ không có dòng cờ kiểm vé trở lại là «không cần», bấm «Xác nhận đơn» không mở ô người phụ trách;
     // GIỮ Đ3 (thẻ Trang chủ hiện đơn ngay). Phần huy hiệu tám trạng thái (Đ2) CHƯA có ở bản này. KHÔNG migration. Số 3.110 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.110",
