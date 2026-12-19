@@ -22,7 +22,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.110",
     date: "2026-12-19",
     items: [
-      { kind: "doi", text: "Đối tác bấm «Gửi đơn» với vé thông thường thì đơn lại được xác nhận ngay. Chỉ vé hoặc nhóm đã gạt bật «Cần kiểm vé» mới phải chờ người kiểm vé." },
+      { kind: "doi", text: "Đối tác bấm «Gửi đơn» với vé thông thường thì đơn lại được xác nhận ngay. Vé hoặc nhóm đã gạt bật «Cần kiểm vé» thì vẫn phải chờ người kiểm vé." },
       { kind: "doi", text: "Thực tập lại tự xác nhận được đơn vé thông thường." },
       { kind: "doi", text: "Bấm «Xác nhận đơn» không còn tự đưa người bấm thành người phụ trách của đơn." },
       { kind: "doi", text: "Thẻ «Đơn chưa có người phụ trách» ở Trang chủ vẫn hiện đơn ngay, không chờ 15 phút." },
