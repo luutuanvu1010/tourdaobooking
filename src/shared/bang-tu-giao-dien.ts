@@ -95,6 +95,8 @@ export const TU_DA_LOAI: readonly TuDaLoai[] = [
   { cam: /Ghi khoản thu(?! này| đòi được| và huỷ)/u, thay: "Nhập khoản thu", nguon: "chủ 2026-11-20 (đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md, H3; áp cho mọi vai)" },
   { cam: /Xem công nợ với Tour Đảo/u, thay: "Thanh toán đơn này cho công ty Tour Đảo", nguon: "chủ 2026-11-20 (đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md, H3)" },
   // Tên quyền cao nhất (mã `SUPER_ADMIN` giữ nguyên). Phân biệt hoa thường: chữ thường theo nghĩa thông thường («toàn quyền quyết định») không bị chặn.
+  // ADR-0278 Đ2 mục 7: chữ ở chỗ hạn trả của đơn duyệt lúc chờ vé — chủ chọn (a), loại (b), (c) của đặc tả 2026-12-19-duyet-tra-sau-khi-cho-ve-can-kiem.md mục 5 câu 2.
+  { cam: /[Cc]hờ đủ vé mới tính hạn trả|[Cc]hưa có hạn trả \(chờ vé\)/u, thay: "Hạn trả: tính khi đủ vé", nguon: "chủ 2026-12-19 (ADR-0278, trả lời «Duyệt theo khuyến nghị»: câu 2 — a)" },
   { cam: /Toàn [Qq]uyền|TOÀN QUYỀN/u, thay: "Quản trị hệ thống", nguon: "chủ 2026-12-05 (nguyên văn «Đồng ý cả 3 nhưng thêm lưu ý, Đổi chữ Toàn quyền thành Quản trị hệ thống để tế nhị hơn»); đặc tả docs/superpowers/specs/2026-12-06-doi-ten-toan-quyen.md, chủ duyệt 2026-12-06" },
 ];
 
