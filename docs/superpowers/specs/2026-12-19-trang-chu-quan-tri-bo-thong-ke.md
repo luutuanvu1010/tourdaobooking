@@ -1,6 +1,6 @@
 # Đặc tả ngắn: Trang chủ của Quản trị bỏ thống kê, ẩn lưới lối tắt điện thoại, dải đơn chờ xác nhận màu đỏ (19/12/2026)
 
-> Trạng thái: **chờ chủ duyệt**. Căn cứ: câu chủ gõ 19/12/2026, nguyên văn: «1- Chỉ vai riêng quản trị, nếu 1 người có nhiều vai thì chỉ cần có vai quản trị là cũng được coi là nằm trong phạm vi điều chỉnh, 2- Ok , 3- ok theo khuyến nghị». Ảnh thật trước/đề xuất chụp trên máy thử (chỉ nằm trên máy, ADR-0215 Đ3).
+> Trạng thái: **chủ duyệt 19/12/2026**, nguyên văn: «Duyệt, 1a và 2a» (câu hỏi 1 chọn (a), câu hỏi 2 chọn (a)). Căn cứ: câu chủ gõ 19/12/2026, nguyên văn: «1- Chỉ vai riêng quản trị, nếu 1 người có nhiều vai thì chỉ cần có vai quản trị là cũng được coi là nằm trong phạm vi điều chỉnh, 2- Ok , 3- ok theo khuyến nghị». Ảnh thật trước/đề xuất chụp trên máy thử (chỉ nằm trên máy, ADR-0215 Đ3).
 
 ## 1. Việc gì, cho ai, vì sao
 Người giữ quyền Quản trị mở Trang chủ để xử lý việc, không để xem doanh thu của riêng mình. Ba đổi chỉ đổi hiển thị, không đổi dữ liệu, quyền hay tiền: (1) tài khoản có quyền **Quản trị** (`ADMIN`, kể cả khi kèm quyền khác) không còn phần thống kê, danh sách việc đang chờ lên đầu; (2) lưới lối tắt trên Trang chủ điện thoại được ẩn để lấy chỗ; (3) dải «N đơn chờ xác nhận» tô đỏ để nổi bật.
