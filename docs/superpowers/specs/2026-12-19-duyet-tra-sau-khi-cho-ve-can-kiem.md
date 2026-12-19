@@ -21,7 +21,7 @@ Lời chủ 19/12, nguyên văn: *«với những vé cần duyệt thủ công 
 Không miễn cho dịch vụ «Có vé» thường; không tự đặt vé với nhà cung cấp; không tin báo mới cho đối tác khi vé về; không đổi hai mức trần, công tắc, ô quyền; không lùi lại hạn khi đơn thiếu vé trở lại sau khi đã có hạn; không đổi luật huỷ; không đổi cờ nút «Duyệt trả sau».
 
 ## 4. Loại việc
-- [x] Việc lớn (tiền, dữ liệu) ⇒ người kiểm độc lập. Cần ADR (ADR-0278), có một thay đổi dữ liệu do chủ tự áp khi phát hành.
+- [x] Việc lớn (tiền, dữ liệu, quyền) ⇒ người kiểm độc lập. Cần ADR (ADR-0278, ba điều), có một thay đổi dữ liệu do chủ tự áp khi phát hành, và một tác nhân tự động mới chỉ để tính hạn trả khi vé về (không giữ quyền nào của người).
 
 ## 5. Câu hỏi cho chủ (hai câu)
 1. **Vé mãi không về đủ thì hạn trả tính từ đâu?** Vì nếu không có mốc muộn nhất, món nợ của đơn mà nhà cung cấp im lặng sẽ không bao giờ đến hạn, không nhắc, không chặn, cho tới khi có người nhớ huỷ đơn.
@@ -33,7 +33,9 @@ Không miễn cho dịch vụ «Có vé» thường; không tự đặt vé vớ
    - (c) «Chưa có hạn trả (chờ vé)».
 
 ## 6. Điều AI tự quyết (chủ bác được)
-- Cờ «Cần kiểm vé» đọc theo giá trị lúc bấm duyệt, cùng cách màn xác nhận đơn đang đọc.
+- Dịch vụ chỉ được miễn khi cờ «Cần kiểm vé» bật **cả lúc bấm «Còn vé» lẫn lúc bấm duyệt**: để chắc người bấm «Còn vé» đã phải hỏi nhà cung cấp về chính dịch vụ này, chứ không chỉ duyệt đơn vì giờ đón hay đặt gấp.
+- Chuyến đi ngay trong ngày duyệt mà còn thiếu vé (theo câu 1 a): hạn tính từ lúc duyệt, không từ 00:00 ngày đi, để hạn không bao giờ sớm hơn lúc duyệt.
+- Ở danh sách đang nợ, đơn còn chờ vé xếp sau các đơn đã có hạn.
 - Hai số giờ trả và ân hạn lấy theo lúc duyệt (đã ghi ở dòng duyệt), không theo chính sách lúc vé về.
 - Hạn tính một lần, lúc đơn lần đầu đủ vé; thiếu lại sau đó thì không lùi hạn (muốn lùi dùng nút lùi hạn đang có).
 - Có lượt tự động mỗi 15 phút bắt bù khi lần tính hạn ngay sau cấp vé bị lỗi; lượt này ghi nhật ký bằng tên tác nhân tự động, không tên người.
