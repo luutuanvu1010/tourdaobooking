@@ -1,6 +1,6 @@
 # Đặc tả ngắn — «Duyệt trả sau» khi còn chờ vé ở dịch vụ «Cần kiểm vé» (19/12/2026)
 
-> Quyết định đi kèm: `docs/adr/ADR-0278-duyet-tra-sau-khi-cho-ve-can-kiem.md` (proposed). Khi hai văn bản lệch nhau, ADR thắng.
+> Quyết định đi kèm: `docs/adr/ADR-0278-duyet-tra-sau-khi-cho-ve-can-kiem.md` (accepted 19/12, chủ trả lời «Duyệt theo khuyến nghị»: câu 1 — a, câu 2 — a «Hạn trả: tính khi đủ vé»). Khi hai văn bản lệch nhau, ADR thắng.
 
 ## 1. Việc gì, cho ai, vì sao
 Lời chủ 19/12, nguyên văn: *«với những vé cần duyệt thủ công như Vinpearl có ăn, cần khách đặt trước, rồi mới nhập vé từ nhà cung cấp Vinpearl về kho»*; chọn hướng: *«(4) a- khuyến nghị, chỉ cho duyệt thiếu vé ở dịch vụ đã gắn cần kiểm vé»*. Hôm nay Bán hàng, Kế toán, Quản trị bấm «Duyệt trả sau» ở đơn chưa có vé thì bị từ chối, nên công ty phải mua vé trước khi đối tác cam kết trả. Sau việc này, ở dịch vụ gắn «Cần kiểm vé» mà người phụ trách đã bấm «Còn vé, xác nhận đơn», văn phòng duyệt cho nợ được ngay, rồi mới đặt vé với nhà cung cấp; hạn trả chỉ bắt đầu khi vé về đủ.

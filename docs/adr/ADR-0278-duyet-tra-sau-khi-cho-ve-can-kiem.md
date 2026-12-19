@@ -1,6 +1,6 @@
 # ADR-0278 — «Duyệt trả sau» được cả khi kho còn thiếu vé, chỉ ở dịch vụ «Cần kiểm vé» đã được bấm «Còn vé»; hạn trả tính từ lúc đơn giữ đủ vé
 
-- **Trạng thái:** **proposed** 2026-12-19. AI soạn, không tự duyệt (Hiến pháp N3).
+- **Trạng thái:** **accepted** 2026-12-19. Chủ dự án trả lời trong khung trò chuyện của phiên soạn, nguyên văn: *«Duyệt theo khuyến nghị»*. Đó là câu trả lời cho câu hỏi «Bạn duyệt ADR-0278 theo hai khuyến nghị chứ?», hỏi ngay dưới câu duyệt mẫu «Duyệt ADR-0278 (Đ1, Đ2, Đ3): câu 1 — a, câu 2 — a.». Người soạn ghi đây là lời duyệt Đ1, Đ2, Đ3 với câu 1 — (a) (mốc muộn nhất 00:00 ngày đi) và câu 2 — (a) (chữ «Hạn trả: tính khi đủ vé»), và nói rõ cách hiểu này với chủ trước khi thi công. Trước đó: proposed cùng ngày, AI soạn, không tự duyệt (Hiến pháp N3).
   - Lời chủ dự án ngày 19/12/2026 nêu lý do, nguyên văn: *«với những vé cần duyệt thủ công như Vinpearl có ăn, cần khách đặt trước, rồi mới nhập vé từ nhà cung cấp Vinpearl về kho»*.
   - Câu chọn hướng, nguyên văn: *«(4) a- khuyến nghị, chỉ cho duyệt thiếu vé ở dịch vụ đã gắn cần kiểm vé»*. Hướng (a) đã đưa chủ gồm ba phần:
     - (i) chỉ dịch vụ hoặc nhóm gắn «Cần kiểm vé» được miễn điều kiện đủ vé;
