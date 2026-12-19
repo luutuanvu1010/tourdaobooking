@@ -95,6 +95,7 @@ import { thanLapDonKhiAn, thanNhapKhiAn, type AnKhach } from "./an-thong-tin-kha
 import { apTruongDichVu, boHanhKhachKhiAn, thanKhiAnTruong, thieuBatBuoc, traDichVu, truongTaoDon } from "./an-truong-giao-dien";
 import { thanKhiKhongNhapNoiDon } from "./noi-don-doi-tac";
 import { anKhachBat, cauGhiNguoiMoi, docChanChuaGioSatNgay, docHienODatCoc, docKhongNhapHanhKhach, docMienDuTen, loiKhaiDangLuu, nguoiDuocMoiCuaDon, nguoiLapGiuDoiTac, soKhaiCuaDoiTac, quyenMoCuaNguoiLap, thongTinKhachDangLuu, tuyChonDangLuu, yeuCauMoCuaDon, nhapDangChoCuaBen } from "./xac-nhan-repo";
+import { tenTrangThaiCacDon } from "./ten-trang-thai";
 import { cauKhepLoiMoi, docKhungGio, soanGhiNhan } from "./ban-hang-ghi-nhan";
 import { describeTripUpdates, giaiOPhuNhap, validateTripUpdate } from "./service-rules";
 
@@ -1569,7 +1570,7 @@ export const ordersModule: AppModule = {
       return json({ chup } satisfies ChupBuResponse);
     }),
 
-    route("GET", "/api/orders", "orders", async ({ env, url, staff, myHandledOrderIds, nhapKeToanCuaDon, ordersWithHandler, toChucToiQuanLy, tuCachCuaToi }) => {
+    route("GET", "/api/orders", "orders", async ({ env, url, staff, myHandledOrderIds, nhapKeToanCuaDon, ordersWithHandler, toChucToiQuanLy, tuCachCuaToi, tienDatTen }) => {
       // BA NHÁNH LỌC (ADR-0030 S23-4, Review Focus 1), mỗi nhánh hỏi bảng quyền với ĐÚNG ngữ cảnh của tập đơn nó trả:
       //  (1) `can(order.view)` KHÔNG ngữ cảnh ("any" — SALES/ACCOUNTING/ADMIN/SUPER_ADMIN) → mọi đơn, không lọc;
       //  (2) "mình lập": `can(order.view, { ownerId: chính mình })` ("own" — PARTNER/INTERN) → đơn có người lập = chính mình;
@@ -1690,7 +1691,9 @@ export const ordersModule: AppModule = {
       const coDau = hang.map((o) => (daNhap?.has(o.id) && choXem.has(o.id) ? { ...o, nhapKeToan: true as const } : o));
       // ADR-0226: Kế toán thuần không nhận Tổng bán lẻ của đơn đối tác (số nợ lấy ở `POST /api/ledger/balances`).
       const orders = await boTongDonDaiLy(env.DB, staff, coDau);
-      return json({ orders, hasMore: result.hasMore } satisfies OrderListResponse);
+      // ADR-0277 Đ2: tên ở huy hiệu của từng đơn do máy chủ tính (màn không tự tính). Người xem đã qua ô xem đơn và ô xem tiền của tập đơn này ở đầu route.
+      const ten = await tenTrangThaiCacDon(tienDatTen, result.orders.map((o) => ({ id: o.id, status: o.status, completedAt: o.completedAt, dangCho: o.dangCho === true })));
+      return json({ orders: orders.map((o) => ({ ...o, tenTrangThai: ten.get(o.id)! })), hasMore: result.hasMore } satisfies OrderListResponse);
     }),
 
     // Lập đơn. Đơn mới KHÔNG tự gắn người lập (ADR-0030 S20-4, ADR-0020 điều 1, Q-C): người lập chọn người phụ trách ngay trong form (`handlerStaffId`,
@@ -1818,7 +1821,7 @@ export const ordersModule: AppModule = {
       return json({ order: dtoBenDat(staff, taoXong), ...(await phanHoiMoc(env.DB, id, taoXong, moc)), ...dauBenDat(tao.ben) } satisfies OrderResponse, 201, { location: trangDon(id) });
     }),
 
-    route("GET", "/api/orders/:id", "orders", async ({ env, params, staff, isAssigned, isSalesOwner, mocToiThieu, banHang, veDaMoCuaDon, traSauCuaDon, laQuanLyCuaBen, cheDoThanhVien, benDangThayMat, tuCachCuaToi, doiTacTuGhiDuoc, duyetTraSauBat }) => {
+    route("GET", "/api/orders/:id", "orders", async ({ env, params, staff, isAssigned, isSalesOwner, mocToiThieu, banHang, veDaMoCuaDon, traSauCuaDon, laQuanLyCuaBen, cheDoThanhVien, benDangThayMat, tuCachCuaToi, doiTacTuGhiDuoc, duyetTraSauBat, tienDatTen }) => {
       if (!UUID_RE.test(params.id!)) return NOT_FOUND();
       // ADR-0049 I31: kèm mốc tối thiểu đang hiệu lực (biểu mẫu cảnh báo trước khi xác nhận) — đọc không bị chặn khi chưa có mốc (null).
       const [order, assigned, laBanHang, moc] = await Promise.all([loadOrderView(env.DB, params.id!, xemDuDatGap(staff)), isAssigned(params.id!), isSalesOwner(params.id!), mocToiThieu()]);
@@ -1855,7 +1858,8 @@ export const ordersModule: AppModule = {
         if ("chan" in xoaCho) return xoaCho.chan;
         return json({
           order: dtoBenDat(staff, catChoXetDuyet(order, { cheGhiChu: await nguoiLapGiuDoiTac(env.DB, order.staffId) })), history: [], canModify: false, mocToiThieuPhut: moc?.phut ?? null, suaSoKhach: null, canhBaoKhuyenMai: null, lichSuSoKhach: null, canhBaoGiamGia: null, xacNhan, laBanHangPhuTrach: false,
-          ...(xoaCho.daXoa ? { daXoa: true as const } : {}),
+          // ADR-0277 Đ2: đơn ở nhánh này luôn đang có yêu cầu xác nhận mở ⇒ cùng hàm đặt tên, không cần số liệu tiền. Đơn ở Thùng rác không mang tên.
+          ...(xoaCho.daXoa ? { daXoa: true as const } : { tenTrangThai: (await tenTrangThaiCacDon(tienDatTen, [{ id: order.id, status: order.status, completedAt: order.completedAt, dangCho: true }])).get(order.id)! }),
         } satisfies OrderDetailResponse);
       }
       // ADR-0019 điều 2: chi tiết đơn trả tiền và liên hệ khách — hỏi hai ô với phạm vi CỦA ĐƠN NÀY; sai thì 403 (không cắt bớt trường).
@@ -1927,6 +1931,9 @@ export const ordersModule: AppModule = {
         ...((await nutDuyetTraSau(duyetTraSauBat, staff, order, duocGiaoTheoO("credit.order.approve", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }))) ? { duyetTraSau: true as const } : {}),
         ...(lamThay ? { lamThayBenDat: true as const } : {}),
         ...(xemPhieu ? { xemPhieu: true as const } : {}),
+        // ADR-0277 Đ2: tên ở huy hiệu — cùng hàm, cùng số liệu tiền với danh sách (tiêu chí 11). «Đang chờ» = đơn chưa xác nhận có yêu cầu xác nhận mở, không phụ thuộc người xem.
+        // Đơn ở Thùng rác không thuộc tám tên (Đ2 điểm 1): không gửi, trang giữ nhãn đang có.
+        ...(xoa.daXoa ? {} : { tenTrangThai: (await tenTrangThaiCacDon(tienDatTen, [{ id: order.id, status: order.status, completedAt: order.completedAt, dangCho: dangCho || (order.status === "draft" && order.staffId === staff.id && (await yeuCauMoCuaDon(env.DB, order.id)) !== null) }])).get(order.id)! }),
         ...(holdsPartner(staff) ? await coVeDaMoTrenDon(veDaMoCuaDon, order.id) : {}), // ADR-0170 Đ3: chỉ để giao diện ẩn nút Huỷ (không đọc được ⇒ bỏ khoá, nút còn và máy chủ nói «chưa kiểm tra được»); máy chủ vẫn chặn ở hai đường huỷ
         // ADR-0142: Bán hàng người lập đã mời — CHỈ người lập đơn nháp thấy (tên + mã tài khoản để chọn lại), và chỉ khi người đó còn mời được.
         ...(order.status === "draft" && order.staffId === staff.id ? { banHangMoi: await banHangMoiCuaNhap(env.DB, banHang, order.id) } : {}),

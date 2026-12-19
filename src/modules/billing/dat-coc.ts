@@ -11,8 +11,8 @@ import { noVaCocTheoDon, traSauCuaDon } from "./tra-sau";
 import { dongCuaCacDon, doiChieuCuaCacDon, donTraSauTheoCacId } from "./tra-sau-repo";
 import { phanKhaiCuaDon, type KhoanDon } from "./khoan-khai";
 import { kiemNguoiThuKenh } from "./kenh-thu";
-import { congNoNhieuDon } from "./cong-no-dai-ly";
-import { benDatCuaDon, quyenMoCua } from "./khoan-nop-repo";
+import { congNoNhieuDon, type PhieuCongNo } from "./cong-no-dai-ly";
+import { benDatCuaDon, benDatNhieuDon, quyenMoCua } from "./khoan-nop-repo";
 import { coPhieuNopTien } from "../../shared/cong-no-dai-ly";
 import { isPermissionCode } from "../../shared/permissions";
 
@@ -54,6 +54,11 @@ interface DocTienVe {
   dong(orderId: string): Promise<LineRow[]>;
   doiChieu(orderId: string): Promise<DoiChieuRow[]>;
   hoSo(staffId: string): Promise<string | null>;
+  /** Bên đặt của đơn (view công bố của orders); `null` = không đọc được dòng đơn. */
+  benDat(orderId: string): Promise<{ booker_party_id: string | null } | null>;
+  quyenMo(staffId: string): Promise<string[]>;
+  /** Phiếu «Công nợ đại lý» của đơn với bên đặt `bookerPartyId` (`congNoNhieuDon`, trạng thái «đã xác nhận» như hai chỗ gọi vẫn truyền); `null` = đơn không có phiếu. */
+  phieu(orderId: string, bookerPartyId: string | null): Promise<PhieuCongNo | null>;
 }
 const docTungDon = (db: D1Database): DocTienVe => ({
   tien: async (id) => (await tienNhieuDon(db, [id])).get(id),
@@ -65,6 +70,9 @@ const docTungDon = (db: D1Database): DocTienVe => ({
   dong: async (id) => (await linesOfOrder(db, id)).map(toLineRow),
   doiChieu: async (id) => (await reconOfOrder(db, id)).map(toDoiChieuRow),
   hoSo: (staffId) => hoSoNhanVien(db, staffId),
+  benDat: (id) => benDatCuaDon(db, id),
+  quyenMo: (staffId) => quyenMoCua(db, staffId),
+  phieu: async (id, bookerPartyId) => (await congNoNhieuDon(db, [{ id, booker_party_id: bookerPartyId, status: "confirmed" }])).get(id)?.phieu ?? null,
 });
 
 /**
@@ -78,7 +86,8 @@ export const tienDonVe = (db: D1Database, orderId: string): Promise<TienDonVe | 
 /**
  * ADR-0277 Đ2 điểm 5 — `tienDonVe` cho NHIỀU đơn một lượt (danh sách Đơn hàng đặt tên trạng thái). CHỈ ĐỌC, không luật mới: phần quyết định là chính `tinhTienDonVe`;
  * ở đây chỉ gom việc đọc thành lô (tiền, người lập, khoản thu, dòng sổ, dấu đối chiếu, đơn Trả sau và nợ — số câu không phụ thuộc số đơn; đọc theo người lập thì nhớ lại theo
- * từng người). Các nhánh hiếm (khoản chuyển từ đơn huỷ, phiếu theo giá đại lý) vẫn đọc theo từng đơn như bản gốc. Bài so từng đơn với hàng loạt: tien-ve-nhieu-don.test.ts.
+ * từng người; phiếu theo giá đại lý chỉ tính khi có đơn cần, và tính MỘT lượt cho cả tập bằng `congNoNhieuDon`). Nhánh hiếm «khoản chuyển từ đơn huỷ» vẫn đọc theo từng khoản
+ * như bản gốc (`phanKhaiCuaDon`). Bài so từng đơn với hàng loạt: tien-ve-nhieu-don.test.ts.
  * KHÔNG tự kiểm quyền — nơi gọi đã lọc tập đơn người xem được xem tiền.
  */
 export async function tienVeNhieuDon(db: D1Database, orderIds: readonly string[]): Promise<Map<string, TienDonVe | null>> {
@@ -107,6 +116,15 @@ async function docNhieuDon(db: D1Database, ids: readonly string[]): Promise<DocT
     return (k) => { let v = m.get(k); if (!v) { v = doc1(k); m.set(k, v); } return v; };
   };
   let congTy: Promise<string | null> | null = null;
+  // Bên đặt và phiếu «Công nợ đại lý»: chỉ đọc khi có đơn đi tới nhánh cần, và đọc MỘT lượt cho cả tập (cùng `congNoNhieuDon` mà bản từng đơn gọi cho một đơn).
+  let benDatTap: Promise<Map<string, string | null>> | null = null;
+  const docBenDat = () => (benDatTap ??= benDatNhieuDon(db, ids));
+  let phieuTap: Promise<Map<string, PhieuCongNo | null>> | null = null;
+  const docPhieu = () => (phieuTap ??= (async () => {
+    const ben = await docBenDat();
+    const kq = await congNoNhieuDon(db, ids.filter((id) => ben.has(id)).map((id) => ({ id, booker_party_id: ben.get(id) ?? null, status: "confirmed" })));
+    return new Map([...kq].map(([id, x]) => [id, x.phieu]));
+  })());
   return {
     tien: async (id) => tien.get(id),
     traSau: async (id) => traSau.get(id) ?? null,
@@ -119,6 +137,9 @@ async function docNhieuDon(db: D1Database, ids: readonly string[]): Promise<DocT
     })),
     doiChieu: async (id) => (doiChieuTheoDon.get(id) ?? []).map((x): DoiChieuRow => ({ receiptId: x.receipt_id, kind: x.kind_code, occurredDate: x.occurred_date })),
     hoSo: nho((staffId) => hoSoNhanVien(db, staffId)),
+    benDat: async (id) => { const m = await docBenDat(); return m.has(id) ? { booker_party_id: m.get(id) ?? null } : null; },
+    quyenMo: nho((staffId) => quyenMoCua(db, staffId)),
+    phieu: async (id) => (await docPhieu()).get(id) ?? null,
   };
 }
 
@@ -151,8 +172,8 @@ async function tinhTienDonVe(db: D1Database, doc: DocTienVe, orderId: string): P
     // ADR-0182 Đ2 mục 12 (ADR-0272 ghi «Giữ»): đơn đại lý mở vé khi khách đã trả đủ theo sổ VÀ «Công nợ còn lại» theo giá đại lý ≤ 0 — bên đặt đã nộp đủ phần mình nợ công ty,
     // phần còn ở tay họ là hoa hồng. Cùng MỘT công thức «Công nợ đại lý», không công thức thứ hai. Không đọc được gì ⇒ giữ khoá (chặt hơn).
     if (benDatCam <= 0 || traSau || cu.daThu >= t.phaiThu || t.daThu < t.phaiThu) return cu;
-    const ben = await benDatCuaDon(db, orderId);
-    const phieu = ben ? (await congNoNhieuDon(db, [{ id: orderId, booker_party_id: ben.booker_party_id, status: "confirmed" }])).get(orderId)?.phieu ?? null : null;
+    const ben = await doc.benDat(orderId);
+    const phieu = ben ? await doc.phieu(orderId, ben.booker_party_id) : null;
     return phieu !== null && phieu.conLai <= 0 ? { daThu: t.daThu, phaiThu: t.phaiThu, choNop: 0, choXacNhan: 0, traSau } : cu;
   }
   // Người lập giữ quyền Đối tác. Không đọc được hồ sơ của họ ⇒ không biết khoản nào là của họ ⇒ chưa mở (null).
@@ -168,16 +189,16 @@ async function tinhTienDonVe(db: D1Database, doc: DocTienVe, orderId: string): P
   // (i) khách đã trả đủ theo sổ (tổng khoản thu đang hiệu lực ≥ phải thu bán lẻ) và (ii) Công nợ còn lại theo Đ1 ≤ 0 (chỉ tiền Tour Đảo đã nhận VÀ đã xác nhận — từ «Công nợ đại lý»,
   // không công thức thứ hai). Đơn văn phòng, đơn Trả sau, đơn Đối tác không có phiếu: giữ nguyên nhánh trên. Cổng cũ qua được thì vẫn qua (đại lý nộp đủ giá lẻ như hôm nay).
   if (traSau || cu.daThu >= t.phaiThu || t.daThu < t.phaiThu) return cu;
-  if (await moVeTheoGiaDaiLy(db, orderId, chu, partyId)) return { daThu: t.daThu, phaiThu: t.phaiThu, choNop: 0, choXacNhan: 0, traSau };
+  if (await moVeTheoGiaDaiLy(doc, orderId, chu, partyId)) return { daThu: t.daThu, phaiThu: t.phaiThu, choNop: 0, choXacNhan: 0, traSau };
   return cu;
 }
 
 /** B2 (Đ2 mục 12): đơn CÓ PHIẾU theo người lập và Công nợ còn lại ≤ 0. Không đọc được gì ⇒ false (giữ cổng cũ — chặt hơn). */
-async function moVeTheoGiaDaiLy(db: D1Database, orderId: string, nguoiLap: string, partyNguoiLap: string): Promise<boolean> {
-  const [ben, quyen] = await Promise.all([benDatCuaDon(db, orderId), quyenMoCua(db, nguoiLap)]);
+async function moVeTheoGiaDaiLy(doc: DocTienVe, orderId: string, nguoiLap: string, partyNguoiLap: string): Promise<boolean> {
+  const [ben, quyen] = await Promise.all([doc.benDat(orderId), doc.quyenMo(nguoiLap)]);
   if (!ben) return false;
   if (!coPhieuNopTien({ nguoi: { id: nguoiLap, permissions: quyen.filter(isPermissionCode) }, partyId: partyNguoiLap, bookerPartyId: ben.booker_party_id, laDonDaiLy: true })) return false;
-  const phieu = (await congNoNhieuDon(db, [{ id: orderId, booker_party_id: ben.booker_party_id, status: "confirmed" }])).get(orderId)?.phieu ?? null;
+  const phieu = await doc.phieu(orderId, ben.booker_party_id);
   return phieu !== null && phieu.conLai <= 0;
 }
 

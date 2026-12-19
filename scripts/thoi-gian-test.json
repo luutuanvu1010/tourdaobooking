@@ -1075,6 +1075,7 @@
  "src/tao-don-khong-tra-truoc.test.ts": 0.1,
  "src/tat-thong-bao-dung-may.test.ts": 1.6,
  "src/ten-nut-ra-soat-noi-day.test.ts": 0.2,
+ "src/ten-trang-thai-don-route.test.ts": 2.6,
  "src/thanh-dinh-day.test.ts": 0.1,
  "src/thanh-duoi-ghim.test.ts": 0.4,
  "src/thanh-hanh-dong-cuoi.test.ts": 0.1,

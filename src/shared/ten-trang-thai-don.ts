@@ -67,3 +67,13 @@ export const duTienChoTen = (i: { thuDu: boolean; noTraSau: number | null }): bo
 
 /** Bảng Đ2 dòng 8 — đơn huỷ «đã có khoản hoàn trả cho khách và không còn khoản hoàn nào chờ chi»: hai số «đã chi» và «chờ chi» của khối tiền đơn huỷ. */
 export const daHoanTienChoTen = (i: { daChi: number; choChi: number }): boolean => i.daChi > 0 && i.choChi <= 0;
+
+/**
+ * Số liệu tiền của MỘT đơn mà vùng tiền trao cho vùng đơn để đặt tên (qua gốc lắp ráp — vùng đơn không đọc bảng tiền, Đ2 điểm 5). `thuDu` = kết quả «đã thu đủ» của cổng mở vé;
+ * `noTraSau` = số nợ của đơn Trả sau, `null` = đơn Thanh toán ngay; `daChi` / `choChi` = hai số của khối tiền đơn huỷ (đơn chưa huỷ: 0).
+ */
+export interface TienDatTen { thuDu: boolean; noTraSau: number | null; daChi: number; choChi: number }
+
+/** Tên của một đơn từ dữ liệu của đơn và số liệu tiền vừa đọc. Không có số liệu tiền (không đọc được) ⇒ coi như chưa đủ tiền, chưa hoàn tiền — không bao giờ đoán «đã». */
+export const tenTrangThaiTheoTien = (o: Pick<VaoTenTrangThai, "status" | "dangCho" | "completedAt">, t: TienDatTen | undefined): TenTrangThai =>
+  tenTrangThaiDon({ ...o, traSau: t !== undefined && t.noTraSau !== null, duTien: t !== undefined && duTienChoTen(t), daHoanTien: t !== undefined && daHoanTienChoTen(t) });

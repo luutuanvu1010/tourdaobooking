@@ -19,6 +19,7 @@ import { duocQuyetDinh, hanXacNhan, quaHanXacNhan } from "../../shared/xac-nhan-
 import { cachThayTheCanhBao, laVaChamOBanHang, phutGioHanhChinhConLai, trangThaiLoiMoi, vaoTheCanhBao, type KhungGioHanhChinh } from "../../shared/ban-hang-phu-trach";
 import { tripDeparted } from "../../shared/trip-rules";
 import type { BanHangNoi } from "../../shared/router";
+import { tenTrangThaiTheoTien } from "../../shared/ten-trang-thai-don";
 import { docKhungGio, soanGhiNhan } from "./ban-hang-ghi-nhan";
 import { CAU_BAO_GUI_DON } from "../../shared/gui-don-cau-bao";
 import { tuCachCuaDon } from "../../shared/booker";
@@ -175,6 +176,9 @@ async function chanKhoanThu(daThuCuaDon: (orderId: string) => Promise<number | n
  * `xetDatGap` = hàm chỗ canh đặt gấp `xetDatGapSua` của `index.ts` (kiểu `XetDatGapSua` ở `dat-gap.ts`), TIÊM vào đây vì tệp này không import được `index.ts` (vòng) và dấu đặt gấp chỉ được dựng ở MỘT chỗ
  * (ADR-0107; bài tĩnh dat-gap-sat-gio.test.ts). Chỉ route Còn vé (`quyet-dinh`) dùng nó (ADR-0154 Đ1.4).
  */
+/** ADR-0277 Đ2: đơn ở danh sách chờ đều là đơn chưa xác nhận đang có yêu cầu xác nhận mở — tên do CÙNG hàm thuần đặt (không cần số liệu tiền). */
+const TEN_DANG_CHO = tenTrangThaiTheoTien({ status: "draft", dangCho: true, completedAt: null }, undefined);
+
 export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
   // DANH SÁCH CHỜ (Đ6, Đ9): MỌI yêu cầu đang mở cho người giữ ô `order.confirm.review` — dịch vụ, ngày, số khách, giờ đón, tiền, hạn; KHÔNG tên khách / SĐT / email (DTO không có chỗ chứa).
   // Phải đứng TRƯỚC `GET /api/orders/:id` (index.ts spread mảng này ở ĐẦU `routes`). Quá hạn chỉ là cờ cảnh báo.
@@ -190,7 +194,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
       const ngay = o.services.map((s) => s.departDate).filter((d): d is string => d !== null).sort()[0] ?? null;
       const dau = o.services.flatMap((s) => s.legs).filter((l) => l.pickupTime !== null).sort((a, b) => `${a.pickupDate ?? ""} ${a.pickupTime}`.localeCompare(`${b.pickupDate ?? ""} ${b.pickupTime}`))[0];
       don.push({
-        yeuCauId: y.id, orderId: o.id, orderCode: o.orderCode, dichVu: o.services.map((s) => s.name), ngayDi: ngay,
+        yeuCauId: y.id, orderId: o.id, orderCode: o.orderCode, tenTrangThai: TEN_DANG_CHO, dichVu: o.services.map((s) => s.name), ngayDi: ngay,
         soKhach: o.services.reduce((t, s) => t + (s.pax.adult ?? 0) + (s.pax.child ?? 0) + (s.pax.senior ?? 0), 0),
         // yêu cầu mang cờ «cần chốt giờ» (ADR-0154 Đ1.7): lượt đầu CHƯA có giờ — giờ gợi ý của chiều về (hay lượt khác) không được trông như giờ đón của cả đơn.
         // ADR-0193: cờ = 0 khi công tắc Tắt nên xét thẳng «lượt đầu còn thiếu giờ», không chỉ dựa vào cờ.

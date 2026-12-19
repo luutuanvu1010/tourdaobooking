@@ -16,6 +16,7 @@ import type { KhungGio, LuaChonDon } from "./khung-gio-don.ts";
 import type { QuyTacDuaDon } from "./dua-don-dich-vu.ts";
 import type { CaiDatHanMuc } from "./han-muc-tu-choi.ts";
 import type { MaLyDoTuChoi } from "./ly-do-tu-choi.ts";
+import type { TenTrangThai } from "./ten-trang-thai-don.ts";
 
 export type { AuditAction, AuditTargetType, FeedbackKind, FeedbackStatus, CatalogService, LyDoSuaSai, PaxCode, PaxCounts, PermissionCode, Prices, RoleCode };
 
@@ -606,6 +607,11 @@ export type OrderSummaryDto = Pick<
    * CHỈ có (true) khi đúng; mọi trường hợp khác VẮNG khoá (không gửi false). Hết sau Rút lại và sau mọi quyết định (Còn vé, Hết vé, Huỷ).
    */
   dangCho?: true;
+  /**
+   * ADR-0277 Đ2: tên ở huy hiệu trạng thái của đơn (một trong tám tên) — máy chủ tính (`tenTrangThaiDon`), màn chỉ hiện. Danh sách Đơn hàng (`GET /api/orders`) luôn gửi;
+   * route khác dùng chung kiểu này (Trang chủ) không gửi.
+   */
+  tenTrangThai?: TenTrangThai;
   /** ADR-0271 Đ2: CHỈ gửi cho tài khoản Đối tác, đơn đã xác nhận mà họ mở được phiếu công nợ ⇒ hàng có nút «Thanh toán đơn này cho công ty Tour Đảo». Vắng = không. */
   xemPhieu?: true;
 };
@@ -901,6 +907,8 @@ export interface OrderDetailResponse {
    * (không phải người lập, không xét duyệt được). Vắng khoá = máy chủ cũ.
    */
   xacNhan?: XacNhanTrenDonDto | null;
+  /** ADR-0277 Đ2: tên ở huy hiệu trạng thái của đơn — cùng hàm, cùng số liệu tiền với danh sách Đơn hàng. VẮNG khi đơn đang ở Thùng rác (đơn đã xoá không thuộc tám tên). */
+  tenTrangThai?: TenTrangThai;
   /** Task 17: nháp thành viên tổ chức (ADR-0213 Đ8) — null / vắng = không phải. */
   thanhVien?: ThanhVienTrenDonDto | null;
   /** ADR-0142: người xem là Bán hàng phụ trách ĐANG MỞ của đơn (không phải người phụ trách HDV). Giao diện dùng cho nút sửa chuyến / hành khách / đổi người; máy chủ vẫn kiểm lại ở từng route. */
@@ -3944,6 +3952,8 @@ export interface DonChoXacNhanDto {
   yeuCauId: string;
   orderId: string;
   orderCode: string;
+  /** ADR-0277 Đ2: tên ở huy hiệu trạng thái của đơn — đơn ở danh sách này đều đang có yêu cầu xác nhận mở. */
+  tenTrangThai: TenTrangThai;
   dichVu: string[];
   ngayDi: string | null;
   soKhach: number;
