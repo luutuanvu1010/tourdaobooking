@@ -17,6 +17,19 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0277 Đ1 (chủ duyệt 19/12/2026): thu hồi Đ1, Đ2 của ADR-0276 (bản 3.109) — dịch vụ không có dòng cờ kiểm vé trở lại là «không cần», bấm «Xác nhận đơn» không mở ô người phụ trách;
+    // GIỮ Đ3 (thẻ Trang chủ hiện đơn ngay). Phần huy hiệu tám trạng thái (Đ2) CHƯA có ở bản này. KHÔNG migration. Số 3.110 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.110",
+    date: "2026-12-19",
+    items: [
+      { kind: "doi", text: "Đối tác bấm «Gửi đơn» với vé thông thường thì đơn lại được xác nhận ngay. Chỉ vé hoặc nhóm đã gạt bật «Cần kiểm vé» mới phải chờ người kiểm vé." },
+      { kind: "doi", text: "Thực tập lại tự xác nhận được đơn vé thông thường." },
+      { kind: "doi", text: "Bấm «Xác nhận đơn» không còn tự đưa người bấm thành người phụ trách của đơn." },
+      { kind: "doi", text: "Thẻ «Đơn chưa có người phụ trách» ở Trang chủ vẫn hiện đơn ngay, không chờ 15 phút." },
+      { kind: "doi", text: "Ở màn Dịch vụ & giá, vé và nhóm chưa ai gạt nay hiện công tắc «Cần kiểm vé» ở tắt; chữ dưới công tắc của vé là «Theo nhóm» hoặc «Mặc định: không cần kiểm».", bai: { id: "viec/dich-vu-can-kiem-ve", ten: "Đánh dấu vé cần kiểm vé" } },
+    ],
+  },
+  {
     // ADR-0276 (chủ duyệt 18/12/2026: «Duyệt ADR-0276 (Đ1, Đ2, Đ3).»): mặc định đơn phải được người phụ trách duyệt mới thành «Đã xác nhận» (dịch vụ không có dòng cờ kiểm vé nay là
     // «cần»); người được tự quyết vẫn bấm một lần và thành người phụ trách; thẻ Trang chủ bỏ điều kiện 15 phút. KHÔNG migration. Số 3.109 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.109",

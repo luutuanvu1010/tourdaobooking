@@ -78,3 +78,30 @@ Chuẩn: `docs/adr/ADR-0277-ve-thuong-khong-can-duyet-va-tam-trang-thai-don.md` 
 - Đơn tổng 0 đồng đã xác nhận: cổng mở vé đòi «phải thu > 0» nên tên ra «Chờ thanh toán» (đúng chữ Đ2 điểm 2; thấy nhưng không sửa).
 - Tên ở chi tiết không phụ thuộc người xem; người xét duyệt mở đơn đang chờ cũng nhận tên «Chờ xác nhận».
 - Các route khác dùng chung kiểu dòng đơn (Trang chủ) không gửi tên: ADR chỉ nêu ba màn.
+
+## Tách Đ1 lên trước (19/12)
+
+**Lý do.** Việc 4 dừng ở tiêu chí 14 (danh sách 50 đơn: 1,27 ms → 3,47 ms; 9 → 60 câu đọc mỗi lần gọi), chờ chủ dự án quyết về tốc độ. Phần Đ1 không phụ thuộc quyết định đó nên được đưa lên trước.
+
+**Sắp xếp nhánh (phiên điều phối làm).** Phần Đ2 đang dở (việc 2–4) giữ nguyên ở nhánh `claude/adr-0277-d2-dang-lam`, lần lưu `8fc46b914`; lượt này không đụng nhánh đó. Trên nhánh làm việc `claude/pricing-policy-time-period-3fe385`, ba lần lưu của việc 2–4 được rút tạm bằng lần lưu `727ced6e5`. Sau lần rút, mã ngoài bài kiểm chỉ còn khác bản trước ADR-0276 (`a0442b16a`) ở ba tệp: `src/modules/orders/xac-nhan-route.ts`, `src/shared/ban-hang-phu-trach.ts` (Đ3) và `src/shared/changelog.ts`.
+
+**Hai dữ kiện phiên điều phối đọc trên bản chạy thật lúc 19/12 (chỉ đọc).**
+- Công tắc «Nhân viên tự kiểm vé đơn mình lập» đang BẬT.
+- Dòng cờ kiểm vé đang hiệu lực: 3 dòng «không cần» (vé IRTBTD4, LPCBT, TBTB6) và 14 dòng «cần» (nhóm DTH, KON, NHD; vé IRTBA1, IRTBA4, IRTBTDA1, IRTBTDA4, IRTDA4, IRTKA, TTKPA, TTTGA, TTTHA, VB350, VB500). Theo ADR-0277 Đ1 điểm 7 các dòng này giữ hiệu lực; không có bước dọn nào.
+- Danh sách đơn trên bản chạy thật trả lời trung vị 116 ms (lượt đọc nền 54 ms) với 2 đơn.
+
+**Việc A — nhật ký thay đổi.** Thêm mục 3.110 (số tạm, ngày 19/12/2026) ở `src/shared/changelog.ts`, năm gạch, chỉ nói điều Đ1 làm; mục 3.109 giữ nguyên. Gạch thứ năm viết khác lời giao một chỗ, vì mã thật: vé chưa ai gạt mà THUỘC một nhóm thì chữ dưới công tắc là «Theo nhóm»; chỉ vé ở nhóm «Chưa phân loại» mới ghi «Mặc định: không cần kiểm» (`nhanNguonKiemVe`, `src/shared/dich-vu-kiem-ve.ts`; đúng như trước bản 3.109). Kịch bản trình duyệt đã thấy thật: vé thử TD101 (chưa phân loại) hiện công tắc Tắt và «Mặc định: không cần kiểm».
+
+**Việc B — tài liệu sống.**
+- `docs/SYSTEM-DESIGN.md`: các dòng mà ADR-0276 Đ1, Đ2 đã sửa (bảng `ord_confirm_policy`, đoạn «Bước xác nhận», đoạn «Gửi đơn», mục j2 «Mời và nhận», ba dòng API `/status`, `/gui-don`, `/cai-dat/xac-nhan-don`) trả về lời trước ADR-0276; đoạn «Mặc định đơn phải được người phụ trách duyệt … CHƯA lên production» thay bằng đoạn «Vé thông thường không cần người phụ trách duyệt (ADR-0277 Đ1)», giữ gạch về thẻ (ADR-0276 Đ3); dòng bảng `ord_service_confirm_flag` ghi rõ «không có dòng ⇒ không cần». Câu Đ3 ở mục «Đọc» giữ nguyên. Không thêm dòng §16 (thuộc Đ2).
+- `docs/CHANGE-GUIDE.md`: công thức «Đánh dấu một dịch vụ / nhóm cần xác nhận» và bẫy 105 viết lại theo Đ1 (bỏ các tên hàm, trợ giúp đã gỡ: `phaiGuiCho`, `tuNhanKhiDiThang`, `khaiKhongCanKiemVe`, `kiemVeMacDinh`, `coDinhMocCongTacTuXacNhan`).
+- `docs/data-dictionary.json` + `npm run dict`: ghi chú bảng cờ nói đúng mặc định «không cần».
+- `docs/BANG-THAM-CHIEU.md`: không đổi (nguồn của nó đã về đúng ở việc 1, bản sinh đã khớp).
+- Bài hướng dẫn «Đánh dấu vé cần kiểm vé» (đã trả về lời cũ ở việc 1): đọc lại, đúng với Đ1; máy canh không đòi ghi dấu lại.
+- Thấy nhưng không sửa: dòng API `/api/cai-dat/xac-nhan-don` vẫn ghi cổng «admin», «chỉ Toàn quyền» trong khi route là `office` + ô `catalog.confirm_flag.write` (lỗi tài liệu có từ trước ADR-0276).
+
+**Việc C — kịch bản trình duyệt của Đ1** (bản chép 19/12 ở `docs/evidence/2026-12-19-adr-0277/kich-ban/`, chạy kèm `AXE_JS`, ảnh ra ngoài kho; bảng `docs/KICH-BAN-CHROME.md` đã trỏ sang bản 19/12 ở bốn dòng):
+- `xac-nhan-smoke.mjs` = bản 06/12 + phần vá đỏ sẵn của bản 18/12 (đơn Bán hàng lập kèm đối tác, ADR-0250 Đ3). 9 bước, 9/9 ✓; axe có chạy (bước 1, 4, 5, 2, 2c, 3b). Bước 4: Đối tác «Gửi đơn» vé thông thường ⇒ câu B, đơn được xác nhận ngay.
+- `ban-hang-phu-trach-smoke.mjs` = bản 27/10 + phần vá đỏ sẵn (tài khoản Đối tác kèm `vai`, đơn kèm đối tác) + Đ3 (bước 5c không chờ 65 giây). 18 bước, 14 ✓ / 4 ✗; axe có chạy. Đỏ sẵn, không do việc này, không sửa: bước 2, 2c, 3 (axe ở nút chuông «9+» khi người xem có hơn 9 tin chưa đọc — `web/thong-bao-ui.ts`; mọi phép so khác của ba bước đạt; bản 18/12 bước 3 xanh vì lúc đó người xem ít tin hơn) và bước 9-doi-tac (form của Đối tác không còn khối «Người phụ trách» từ 20/11). O2, O5 lập không mời ai rồi «Xác nhận đơn» ⇒ «Chờ Bán hàng nhận» (không ai thành người phụ trách); thẻ hiện đơn ngay (bước 5c, 6, 8 xanh).
+- `ql-ban-hang-smoke.mjs` = đúng bản D2 (26/11) + một khẳng định về chữ dưới công tắc. Hai khổ 390 và 1040 đều 5 ✓ (1, 3, 4, 5, 5b) / 3 ✗ (2, 6, 7 — đỏ sẵn như đã ghi ngày 18/12: nút `#pull` không còn; màn đủ không còn `ca-nhom`). Phép kiểm axe của kịch bản nằm ở bước 2 và 6 nên chưa chạy tới. Bước 3: công tắc của vé chưa ai gạt bắt đầu ở Tắt.
+- Tiến trình thử: số tiến trình `wrangler dev` / Chrome ẩn trên máy trước và sau mỗi lượt chạy bằng nhau (8, của phiên khác) — không sót tiến trình của lượt này.
