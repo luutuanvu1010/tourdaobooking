@@ -13,7 +13,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Chưa xác nhận",
     giaiNghia: "Đơn mới lưu mà chưa gửi đi kiểm vé: người lập còn tự sửa được và chưa ai được giao việc xét đơn này.",
-    khacVoi: "«Chờ xác nhận» là đơn đã gửi đi kiểm vé và đang chờ người kiểm quyết. Chữ «Nháp» không dùng trên giao diện nữa. Vừa là tên ở huy hiệu của đơn, vừa là tên nhóm ở nút lọc của danh sách: nút lọc «Chưa xác nhận» gồm cả đơn đang hiện «Chờ xác nhận» (hai mức tên, ADR-0277 Đ2 điểm 4).",
+    khacVoi: "«Chờ xác nhận» là đơn đã gửi đi kiểm vé và đang chờ người kiểm quyết. Chữ «Nháp» không dùng trên giao diện nữa.",
     chuDaLoai: [],
     maNoiBo: ["orders.status = draft", "STATUS_LABEL.draft"],
     trangThai: "da-chot",
@@ -31,7 +31,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Đã xác nhận",
     giaiNghia: "Đơn đã được chốt với khách: giá và dịch vụ bị khoá, mức hoa hồng được chụp lại, vé điện tử được cấp. Từ đây chỉ sửa được chuyến, số khách (có lý do) hoặc huỷ đơn.",
-    khacVoi: "Chưa phải là tour đã xong. Sau «Đã xác nhận» đơn còn hai bước chốt nữa là «Khách đã trả đủ» và «Hoàn thành». «Đã xác nhận» nay là tên nhóm: dùng ở nút lọc của danh sách, ở câu báo khi một lệnh chuyển trạng thái bị từ chối, ở phiếu hỗ trợ, sổ công nợ và dải «Đơn của tôi». Huy hiệu của đơn đã xác nhận ghi tên chi tiết theo tiền: «Chờ thanh toán», «Xác nhận và chờ thanh toán», «Đã thanh toán» hoặc «Hoàn thành» (hai mức tên, ADR-0277 Đ2 điểm 4).",
+    khacVoi: "Chưa phải là tour đã xong. Sau «Đã xác nhận» đơn còn hai bước chốt nữa là «Khách đã trả đủ» và «Hoàn thành».",
     chuDaLoai: [],
     maNoiBo: ["orders.status = confirmed", "STATUS_LABEL.confirmed"],
     trangThai: "da-chot",
@@ -40,7 +40,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Đã huỷ",
     giaiNghia: "Đơn đã bị huỷ và không đi tiếp được nữa. Trên màn hình luôn ghi kèm lý do huỷ.",
-    khacVoi: "Không có đường quay lại: đơn đã huỷ không mở lại, muốn có đơn mới thì lập đơn mới. Vừa là tên ở huy hiệu của đơn, vừa là tên nhóm ở nút lọc của danh sách: nút lọc «Đã huỷ» gồm cả đơn đang hiện «Đã hoàn tiền», còn huy hiệu «Đã huỷ» thì không (hai mức tên, ADR-0277 Đ2 điểm 4).",
+    khacVoi: "Không có đường quay lại: đơn đã huỷ không mở lại, muốn có đơn mới thì lập đơn mới.",
     chuDaLoai: [],
     maNoiBo: ["orders.status = cancelled", "STATUS_LABEL.cancelled"],
     trangThai: "da-chot",
@@ -49,7 +49,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Khách đã trả đủ",
     giaiNghia: "Bước chốt thứ nhất sau khi tour xong: hướng dẫn viên bấm nút «Xác nhận khách đã trả đủ» khi đã phục vụ xong và khách đã trả đủ tiền, dù khách trả trước hay trả sau, trả cho hướng dẫn viên, cho đối tác hay cho công ty. Đơn bị khoá và các khoản được ghi vào sổ. Khách đã trả đủ chưa chắc là tiền đã về công ty.",
-    khacVoi: "Khác «Hoàn thành»: bước đó do Kế toán bấm, khi mọi khoản người khác còn nợ công ty của đơn đã về đủ, tức là tiền đã về công ty. Không nói về việc giao vé. Đây là tên bước, không còn là tên ở huy hiệu trạng thái của đơn: huy hiệu không cho biết đơn đã qua bước này (ADR-0277 Đ2 điểm 3).",
+    khacVoi: "Khác «Hoàn thành»: bước đó do Kế toán bấm, khi mọi khoản người khác còn nợ công ty của đơn đã về đủ, tức là tiền đã về công ty. Không nói về việc giao vé.",
     chuDaLoai: ["Xong và đủ tiền", "Đã giao – đã thu đủ", "Đã giao", "Đã thu đủ sau dịch vụ"],
     maNoiBo: ["deliveredAt", "KhoaTrangThai delivered", "POST …/delivered"],
     trangThai: "da-chot",
@@ -63,43 +63,6 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
     maNoiBo: ["completedAt", "KhoaTrangThai completed", "POST …/completed"],
     trangThai: "da-chot",
     chuChon: "2026-09-29 (ADR-0025)",
-  }),
-  // ---- Bốn tên về tiền ở huy hiệu trạng thái của đơn (ADR-0277 Đ2) ----
-  KN({
-    ten: "Chờ thanh toán",
-    giaiNghia: "Tên ở huy hiệu của đơn đã xác nhận, hình thức Thanh toán ngay, chưa đủ tiền. «Đủ tiền» là đúng kết quả «đã thu đủ» mà Nền tảng đang dùng để mở vé: ở đơn Đối tác tự lập chỉ tính tiền đã về công ty và đã được Kế toán xác nhận; ở đơn nhân viên lập tính cả tiền nhân viên đã thu.",
-    khacVoi: "Khác «Xác nhận và chờ thanh toán» (đơn Trả sau còn nợ). Đơn đã qua bước «Khách đã trả đủ» mà tiền chưa đủ theo cách tính trên vẫn hiện «Chờ thanh toán»; đơn «Trả lúc check-in» chưa thu cũng vậy.",
-    chuDaLoai: [],
-    maNoiBo: ["tenTrangThaiDon", "KhoaTenTrangThai cho_thanh_toan"],
-    trangThai: "da-chot",
-    chuChon: "2026-12-19 (ADR-0277 Đ2, bảng tám tên)",
-  }),
-  KN({
-    ten: "Xác nhận và chờ thanh toán",
-    giaiNghia: "Tên ở huy hiệu của đơn đã xác nhận, hình thức Trả sau (theo hạn mức, theo dịch vụ, hoặc theo «Duyệt trả sau»), còn nợ.",
-    khacVoi: "Khác «Chờ thanh toán» (đơn Thanh toán ngay chưa đủ tiền). Đơn Trả sau mở vé trước khi trả; tên này chỉ nói đơn còn nợ.",
-    chuDaLoai: [],
-    maNoiBo: ["tenTrangThaiDon", "KhoaTenTrangThai xac_nhan_cho_thanh_toan"],
-    trangThai: "da-chot",
-    chuChon: "2026-12-19 (ADR-0277 Đ2, bảng tám tên)",
-  }),
-  KN({
-    ten: "Đã thanh toán",
-    giaiNghia: "Tên ở huy hiệu của đơn đã xác nhận, đã đủ tiền, Kế toán chưa bấm «Hoàn thành». Đơn Thanh toán ngay: đủ tiền theo đúng kết quả «đã thu đủ» mà Nền tảng đang dùng để mở vé. Đơn Trả sau: số nợ của đơn bằng 0, đúng số đang hiện ở khối Thanh toán.",
-    khacVoi: "Khác «Khách đã trả đủ» (tên bước chốt sau tour) và «Hoàn thành» (Kế toán đã bấm). Ở đơn nhân viên lập, «Đã thanh toán» có thể hiện khi tiền còn nằm ở nhân viên đã thu, chưa về công ty, vì đó là luật mở vé đang có.",
-    chuDaLoai: [],
-    maNoiBo: ["tenTrangThaiDon", "KhoaTenTrangThai da_thanh_toan", "duTienChoTen"],
-    trangThai: "da-chot",
-    chuChon: "2026-12-19 (ADR-0277 Đ2, bảng tám tên)",
-  }),
-  KN({
-    ten: "Đã hoàn tiền",
-    giaiNghia: "Tên ở huy hiệu của đơn đã huỷ, đã có khoản hoàn trả cho khách và không còn khoản hoàn nào chờ chi.",
-    khacVoi: "Khác «Đã huỷ» (đơn huỷ không thuộc trường hợp trên). Đơn huỷ được hoàn một phần, công ty giữ phần còn lại, vẫn hiện «Đã hoàn tiền». Nút lọc «Đã huỷ» gồm cả đơn đang hiện «Đã hoàn tiền».",
-    chuDaLoai: [],
-    maNoiBo: ["tenTrangThaiDon", "KhoaTenTrangThai da_hoan_tien", "daHoanTienChoTen"],
-    trangThai: "da-chot",
-    chuChon: "2026-12-19 (ADR-0277 Đ2, bảng tám tên)",
   }),
   // ---- Mười quyền của Nền tảng ----
   KN({

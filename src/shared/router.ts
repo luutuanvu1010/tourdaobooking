@@ -19,7 +19,6 @@ export type LoTaiKhoanChoPhieu = { loi: Response } | { statements: D1PreparedSta
 import type { CauCocXacNhan, ChanKhaiLai, VaoCauCoc } from "./dat-coc-kieu.ts";
 import type { KetQuaPhiSo, VaoPhiSo } from "./phi-don-so-kieu.ts";
 import type { HoiTraSau, KetQuaKiemTraSau } from "./tra-sau.ts";
-import type { TienDatTen } from "./ten-trang-thai-don.ts";
 import type { DonDuVe, KetQuaKiemDuyet } from "./duyet-tra-sau.ts";
 import type { NguonVe } from "./nguon-ve.ts";
 import { dongBoDiThang, type DongBoTheoDon, type VaoDongBoTheoDon } from "./dong-bo-chuyen.ts";
@@ -572,12 +571,6 @@ export interface Ctx<A extends Access = Access> {
   dichVuChoVe: (orderId: string) => Promise<{ serviceId: string; catalogCode: string; ngayDi: string; coVe: boolean; nguonVe: NguonVe; pax: { adult: number; child: number; senior: number; infant: number } }[]>;
   /** {số tính «thu đủ», phải thu, số khai chưa nộp, số chờ Kế toán xác nhận, thông tin Trả sau} (`billing.tienDonVe`; `daThu` đã trừ `choNop`, ADR-0159 Đ2, và `choXacNhan`, ADR-0170 Đ2) — để so ở một hàm thuần. Không tiêm / không đọc được ⇒ `null` (KHÔNG mở khoá). */
   tienDonVe: (orderId: string) => Promise<{ daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number; traSau?: { hanTra: string | null; hetAnHan: string | null; no: number } | null } | null>;
-  /**
-   * ADR-0277 Đ2 điểm 5 — số liệu tiền để ĐẶT TÊN trạng thái ở huy hiệu của đơn, cho nhiều đơn một lượt (`billing.tienVeNhieuDon` + `billing.hoanCuaCacDonHuy`; «đã thu đủ» so ở chính hàm
-   * `thuDu` của cổng mở vé). `daXacNhan` / `daHuy` = mã các đơn đã xác nhận / đã huỷ cần tên. KHÔNG tự kiểm quyền: route hỏi `can(` trước và chỉ đưa đơn người xem được xem tiền.
-   * Không tiêm (khung thử cố ý) hoặc đơn không đọc được ⇒ đơn vắng khỏi kết quả: tên coi như «chưa đủ tiền», «chưa hoàn tiền».
-   */
-  tienDatTen: (i: { daXacNhan: readonly string[]; daHuy: readonly string[] }) => Promise<Map<string, TienDatTen>>;
   /** `chanVeDaMoTraSau` (BẮT BUỘC, kế hoạch 2026-11-05 Task 2): `qua.chanVeDaMo` của cổng huỷ Trả sau — lô mang câu bảo vệ «vé HÃNG NGOÀI vừa mở» (ADR-0175 Đ2.6) kể cả khi người bấm không giữ quyền Đối tác; người giữ quyền Đối tác luôn mang câu bảo vệ mọi loại vé. */
   /** `null` (Task 5 việc B): lô huỷ phải mang câu bảo vệ mà không soạn được câu trả vé ⇒ nơi gọi trả 503 `VE_CHUA_SOAN_DUOC`, KHÔNG chạy lô (bỏ câu bảo vệ = mở cửa). */
   traVeKhiHuy: (orderId: string, lyDo: "DON_HUY" | "RUT_XAC_NHAN", chanVeDaMoTraSau: boolean) => Promise<D1PreparedStatement[] | null>;
@@ -875,8 +868,6 @@ export interface AppOptions {
     /** ADR-0153 Đ3. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `orders.dichVuChoVe`, `billing.tienDonVe`); thiếu (khung thử cố ý) → rỗng / null. */
     dichVuChoVe: (env: Env, orderId: string) => Promise<{ serviceId: string; catalogCode: string; ngayDi: string; coVe: boolean; nguonVe: NguonVe; pax: { adult: number; child: number; senior: number; infant: number } }[]>;
     tienDonVe: (env: Env, orderId: string) => Promise<{ daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number; traSau?: { hanTra: string | null; hetAnHan: string | null; no: number } | null } | null>;
-    /** ADR-0277 Đ2 điểm 5. Mã chạy thật (`src/index.ts`: `billing.tienVeNhieuDon`, `billing.hoanCuaCacDonHuy`, `thuDu` của ve-dien-tu); thiếu (khung thử cố ý) → rỗng. */
-    tienDatTen: (env: Env, i: { daXacNhan: readonly string[]; daHuy: readonly string[] }) => Promise<Map<string, TienDatTen>>;
     /** ADR-0148 Đ1. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `ngayChupGanNhat` của orders); thiếu (khung thử cố ý) → router trả `null` (route Sửa / Đổi / Ngừng của pricing 503). */
     hoiDaChup: (env: Env, q: HoiDaChup) => Promise<string | null>;
     /** ADR-0220 Đ5. Thiếu (khung thử cố ý) → router trả `null`. */
@@ -1167,7 +1158,6 @@ export function createApp(opts: AppOptions) {
       capVeSauXacNhan: async (id, chiBaoMa) => { if (who && typeof opts.injected.capVeSauXacNhan === "function") await opts.injected.capVeSauXacNhan(envH, who, id, chiBaoMa); },
       dichVuChoVe: async (id) => (typeof opts.injected.dichVuChoVe === "function" ? opts.injected.dichVuChoVe(envH, id) : []),
       tienDonVe: async (id) => (typeof opts.injected.tienDonVe === "function" ? opts.injected.tienDonVe(envH, id) : null),
-      tienDatTen: async (i) => (typeof opts.injected.tienDatTen === "function" ? opts.injected.tienDatTen(envH, i) : new Map()),
       traVeKhiHuy: async (id, lyDo, chanVeDaMoTraSau) => (who && typeof opts.injected.traVeKhiHuy === "function" ? opts.injected.traVeKhiHuy(envH, who, id, lyDo, chanVeDaMoTraSau) : []),
       canBangVeSauSuaKhach: async (id) => { if (who && typeof opts.injected.canBangVeSauSuaKhach === "function") await opts.injected.canBangVeSauSuaKhach(envH, who, id); },
       donChoCapBu: async (ma, toiDa) => (typeof opts.injected.donChoCapBu === "function" ? opts.injected.donChoCapBu(envH, ma, toiDa) : { ids: [], conNua: false }),

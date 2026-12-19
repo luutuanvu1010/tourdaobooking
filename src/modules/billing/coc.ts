@@ -10,13 +10,12 @@ import { nhanTienDaTra } from "../../shared/nhan-tien";
 import { vnToday } from "../../shared/vn-date";
 import {
   approvalInsertStatement, approvalsOfOrder, approvalsOpen, approvalVoidStatement, cancelledHolders, cancelStateOf, cocCancelledOrders, coKhoanLoiKhai, orderByCode, outsideDecideStatement,
-  approvalsOfOrders, outsideOfOrder, outsideOfOrders, outsideRecordStatement, receiptPayoutStatement, receiptTransferInStatement, type ApprovalDbRow, type ApprovalTinhRow, type CancelStateRow, type OutsideDbRow, type OutsideTinhRow,
+  outsideOfOrder, outsideRecordStatement, receiptPayoutStatement, receiptTransferInStatement, type ApprovalDbRow, type CancelStateRow, type OutsideDbRow,
 } from "./coc-repo";
-import { linesOfOrder, orderState, ownerCompanyId, partyLabels, pendingCompany, postingIfReceiptStatement, receiptsOfOrder, receiptsOfOrders, reconOfOrder, lineIfPostingStatement } from "./repository";
-import { dongCuaCacDon, doiChieuCuaCacDon } from "./tra-sau-repo";
+import { linesOfOrder, orderState, ownerCompanyId, partyLabels, pendingCompany, postingIfReceiptStatement, receiptsOfOrder, reconOfOrder, lineIfPostingStatement } from "./repository";
 import {
   conLaiCuaKhoan, hoanNgoaiTrangThai, kiemChi, kiemDuyet, kiemGhiHoanNgoai, kiemHuyDuyet, kiemXacNhanHoanNgoai, METHOD_CODES, nhacCoc, nhacDoiChieu, sinhDongHoanKhach, sinhDongLanThu,
-  soDuTheoBen, soTienCoc, type DuyetRow, type HoanNgoaiRow, type KiemCoc, type LineRow, type SoTienCoc,
+  soDuTheoBen, soTienCoc, type DuyetRow, type HoanNgoaiRow, type KiemCoc, type SoTienCoc,
 } from "./rules";
 import { cauTangChoDon } from "./tra-sau-tang";
 import { kiemNguoiThuKenh } from "./kenh-thu";
@@ -31,10 +30,10 @@ const CAU_DON_NHAN_HONG = "Đơn nhận đã huỷ hoặc đã tới bước Kh�
  */
 const DON_NHAN_CO_LOI_KHAI = () => loi(409, "coc_target_has_declared_deposit", "Đơn nhận đã có khoản khách đặt cọc cho đối tác do đối tác khai. Chuyển thêm dễ tính hai lần cùng một số tiền — kiểm với đối tác; nếu đúng là cùng số tiền thì huỷ khoản khai rồi chuyển lại.");
 
-const toDuyetRow = (a: ApprovalTinhRow): DuyetRow => ({
+const toDuyetRow = (a: ApprovalDbRow): DuyetRow => ({
   id: a.id, kind: a.kind_code, amount: a.amount, voidsId: a.voids_id, targetOrderId: a.target_order_id, createdBy: a.created_by, approvedDate: a.approved_date,
 });
-const toHoanNgoaiRow = (g: OutsideTinhRow): HoanNgoaiRow => ({ id: g.id, kind: g.kind_code, amount: g.amount, targetId: g.target_id, createdBy: g.created_by });
+const toHoanNgoaiRow = (g: OutsideDbRow): HoanNgoaiRow => ({ id: g.id, kind: g.kind_code, amount: g.amount, targetId: g.target_id, createdBy: g.created_by });
 
 /** Câu tiếng Việt cho lỗi trigger 0079 / 0045 (mã có tiền tố trong thông báo RAISE) — không lộ mã thô. */
 const CAU_TRIGGER: [string, string][] = [
@@ -106,31 +105,6 @@ async function docCoc(db: D1Database, orderId: string): Promise<DuLieuCoc | null
     huy, coc: soTienCoc({ receipts, lines, duyet, hoanNgoai, doiChieu: reconDb.map(toDoiChieuRow) }), duyet, duyetRows, hoanNgoai, hoanNgoaiRows, receipts,
     soDu: congTyId ? soDuTheoBen(lines, congTyId) : new Map(), congTyId,
   };
-}
-
-/**
- * ADR-0277 Đ2 điểm 5 (bảng Đ2 dòng 8) — hai số «đã chi» và «chờ chi» của khối tiền đơn huỷ cho NHIỀU đơn một lượt (danh sách Đơn hàng đặt tên «Đã hoàn tiền»). CHỈ ĐỌC, không luật mới:
- * cùng HÀM DUY NHẤT `soTienCoc` và cùng các đầu vào như `docCoc` của trang đơn, chỉ gom việc đọc thành lô (số câu không phụ thuộc số đơn). Đơn không có dòng nào ra 0 / 0.
- * Nơi gọi chỉ đưa mã của đơn ĐÃ HUỶ. KHÔNG tự kiểm quyền — nơi gọi đã lọc tập đơn người xem được xem tiền. Bài so từng đơn với hàng loạt: tien-ve-nhieu-don.test.ts.
- */
-export async function hoanCuaCacDonHuy(db: D1Database, orderIds: readonly string[]): Promise<Map<string, Pick<SoTienCoc, "daChi" | "choChi">>> {
-  const out = new Map<string, Pick<SoTienCoc, "daChi" | "choChi">>();
-  if (orderIds.length === 0) return out;
-  const [receipts, lines, duyet, hoanNgoai, recon] = await Promise.all([
-    receiptsOfOrders(db, orderIds), dongCuaCacDon(db, orderIds), approvalsOfOrders(db, orderIds), outsideOfOrders(db, orderIds), doiChieuCuaCacDon(db, orderIds),
-  ]);
-  const cua = <T extends { order_id: string }>(rows: readonly T[], id: string): T[] => rows.filter((r) => r.order_id === id);
-  for (const id of orderIds) {
-    const coc = soTienCoc({
-      receipts: cua(receipts, id).map(toReceiptRow),
-      lines: cua(lines, id).map((l) => ({ id: l.id, kind: l.kind_code as LineRow["kind"], receiptId: l.receipt_id, reversesLineId: l.reverses_line_id, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount })),
-      duyet: cua(duyet, id).map(toDuyetRow),
-      hoanNgoai: cua(hoanNgoai, id).map(toHoanNgoaiRow),
-      doiChieu: cua(recon, id).map((x) => ({ receiptId: x.receipt_id, kind: x.kind_code, occurredDate: x.occurred_date })),
-    });
-    out.set(id, { daChi: coc.daChi, choChi: coc.choChi });
-  }
-  return out;
 }
 
 export interface CoCoc {

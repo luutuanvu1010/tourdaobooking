@@ -226,13 +226,11 @@ test("Đối tác Gửi đơn: ô Sheet có số ⇒ nhánh B (xác nhận thẳ
   assert.deepEqual(ga.json.yeuCau.vi, ["PHI_DON"]);
   const v = (await ok(w.call("GET", `/api/orders/${a.id}`, { as: ADM }), 200)).json;
   assert.deepEqual(v.order.phiDuaDon.thieu.map((t: any) => t.lyDo), ["O_TRONG"]);
-  assert.equal(v.tenTrangThai.ten, "Chờ xác nhận", "ADR-0277 tiêu chí 4: đơn chờ vì thiếu phí đưa đón cũng mang tên «Chờ xác nhận»");
   const l0 = v.order.services[0].legs[0];
   const conVe = (them: Record<string, unknown>) => w.call("POST", `/api/orders/${a.id}/quyet-dinh`, { as: ADM, body: { ketQua: "CON_VE", yeuCauId: v.xacNhan.yeuCau.id, updatedAt: v.order.updatedAt, ...them } });
   assert.equal((await conVe({})).status, 409, "chưa có số ⇒ thiếu phí");
   await ok(conVe({ doiPhi: [{ legId: l0.id, donGia: 25_000, lyDo: "Báo giá riêng" }] }), 200, "Còn vé kèm số đổi");
   assert.deepEqual(dong(w, a.id).map((d: any) => [d.nguon, d.gia, d.tien, d.nguoi]), [["DOI_TAY", 25_000, 50_000, ADM]]);
-  assert.equal((await ok(w.call("GET", `/api/orders/${a.id}`, { as: ADM }), 200)).json.tenTrangThai.ten, "Chờ thanh toán", "ADR-0277 tiêu chí 4: «Còn vé» ⇒ đã xác nhận, chưa đủ tiền");
 });
 
 test("trình duyệt cũ gửi khoá `phiDon` (danh sách mức ADR-0214) ⇒ 400 client_outdated «Nền tảng vừa cập nhật. Tải lại trang rồi thử lại.» ở lập đơn, lưu nháp, Còn vé — không ghi gì; Đối tác gửi `phiDon` hoặc `doiPhi` ⇒ 400 transfer_fee_not_allowed (ưu tiên hơn)", async () => {

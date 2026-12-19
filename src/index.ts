@@ -15,7 +15,6 @@
 
 import { baoLoiDinhGio } from "./bao-loi-dinh-gio.ts";
 import { fetchBanDungThu, lamMoiNeuDenMoc } from "./ban-dung-thu.ts";
-import type { TienDatTen } from "./shared/ten-trang-thai-don";
 import { laBanDungThu } from "./shared/ban-dung-thu.ts";
 // Soát tiền hằng ngày (Đợt 2 sau kiểm toán): gốc lắp ráp tiêm CHÍNH danh sách kiểm của script soát vào module audit (module không nhập scripts/).
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
@@ -23,7 +22,7 @@ import { accountsModule, dungLoKhoiPhucTaiKhoanChoGoc, dungLoXoaTaiKhoanChoGoc }
 import { auditModule, auditStatement, auditToChucStatement, soatTienHangNgay } from "./modules/audit";
 import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAttempts, currentStaff, reserveAttempts } from "./modules/auth";
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
-import { billingModule, kiemDuyetTraSau, chinhSachDuyetHienHanh, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, tienVeNhieuDon, hoanCuaCacDonHuy, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
+import { billingModule, kiemDuyetTraSau, chinhSachDuyetHienHanh, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
 import { receiptModule } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDacDiemCatalog, cauGacDiemDenCatalog, cauGacNhomCatalog, dacDiemTrongThungRac, demVuongDacDiemCatalog, demVuongDiemDenCatalog, demVuongNhomCatalog, maDacDiemDaXoa, maNhomDaXoa, nhomTrongThungRac, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
@@ -33,7 +32,7 @@ import { chinhSachChoNguoi, giaoDienModule } from "./modules/giao-dien";
 import { checkLanGuiConfig, lanGuiNoi } from "./modules/lan-gui";
 import { cauGacDiemDenLocations, cauGacKhuVuc, demVuongDiemDenLocations, demVuongKhuVuc, diemDenTrongThungRac, khuVucTrongThungRac, maDiemDenDaXoa, maKhuVucDaXoa, diaDiemTrongThungRac, diemDenChoPhiDon, locationsModule, maDiaDiemDaXoa, vungDangBat } from "./modules/locations";
 import { cauGacPhieuHoTroDangGiu, demPhieuHoTroDangGiu, feedbackModule } from "./modules/feedback";
-import { canBangVeTheoSoKhach, thuDu, cauChanDuoiSoDaDung, cauGacLoVeTheoDichVu, demLoVeTheoDichVu, cauChanVeDaDung, capVeChoDon, conThieuVe, donHangChoXoaVe, nhatKyThat, soVeDaDungTheoDichVu, soanTraVeKhiHuy, cauChanXoaVeDaCap, veDaCapChuaDongCuaDon, veDaMoCuaDon, veDienTuModule, veHangNgoaiDaMoCuaDon } from "./modules/ve-dien-tu";
+import { canBangVeTheoSoKhach, cauChanDuoiSoDaDung, cauGacLoVeTheoDichVu, demLoVeTheoDichVu, cauChanVeDaDung, capVeChoDon, conThieuVe, donHangChoXoaVe, nhatKyThat, soVeDaDungTheoDichVu, soanTraVeKhiHuy, cauChanXoaVeDaCap, veDaCapChuaDongCuaDon, veDaMoCuaDon, veDienTuModule, veHangNgoaiDaMoCuaDon } from "./modules/ve-dien-tu";
 import { maintenanceBlock, maintenanceModule, type MaintenanceState } from "./modules/maintenance";
 import {
   LY_DO_GO_TEP_CHO, cauChuyenTepCho, cauChuyenTepChoToChuc, cauDongYTuPhieu, cauGhiGiaTriDaXacMinh, cauGhiGiaTriToChuc, cauGoTepCho, cauLienKetNguoiToChuc, cauMoHoSoDangKy, cauMoHoSoToChucDangKy, cauQuanLyToChucDangKy,
@@ -884,15 +883,6 @@ const APP_OPTIONS: AppOptions = {
     // Cấp / cân bằng chạy SAU lô của lệnh và NUỐT lỗi (lệnh đã thắng; thiếu vé là suy ra lúc đọc); câu trả vé khi huỷ nối vào CHÍNH lô huỷ. Log chỉ ghi mã đơn lỗi, không mã vé.
     dichVuChoVe: (env, orderId) => dichVuChoVe(env.DB, orderId),
     tienDonVe: (env, orderId) => tienDonVe(env.DB, orderId),
-    // TÊN TRẠNG THÁI Ở HUY HIỆU CỦA ĐƠN (ADR-0277 Đ2 điểm 5): `orders` không đọc bảng `bil_*` — gốc lắp ráp trao số liệu tiền của nhiều đơn một lượt. «Đã thu đủ» = chính `thuDu`
-    // của cổng mở vé trên chính kết quả `tienDonVe` (bản đọc theo lô); nợ Trả sau và «đã chi / chờ chi» của đơn huỷ là các số billing đang hiện ở trang đơn. Chỉ đọc.
-    tienDatTen: async (env, i) => {
-      const [ve, hoan] = await Promise.all([tienVeNhieuDon(env.DB, i.daXacNhan), hoanCuaCacDonHuy(env.DB, i.daHuy)]);
-      const out = new Map<string, TienDatTen>();
-      for (const [id, t] of ve) out.set(id, { thuDu: thuDu(t), noTraSau: t?.traSau ? t.traSau.no : null, daChi: 0, choChi: 0 });
-      for (const [id, h] of hoan) out.set(id, { thuDu: false, noTraSau: null, daChi: h.daChi, choChi: h.choChi });
-      return out;
-    },
     // `chiBaoMa` (cấp bù khi lô vào kho): đơn không còn thiếu ở đúng mã của lô ⇒ không chạy lô giữ vé (lọc dần, vòng sửa 1 I-1); có thiếu thì giữ vé, chỉ báo thiếu mã đó (I-2).
     capVeSauXacNhan: async (env, actor, orderId, chiBaoMa) => {
       try {

@@ -60,8 +60,6 @@ export const soVeDaDungTheoDichVu = async (db: D1Database, orderId: string): Pro
 /** Nối nhật ký thật (module audit) vào các hàm soạn câu của cap-ve.ts. Gốc lắp ráp dùng khi tiêm (Task 5). */
 export const nhatKyThat = (db: D1Database): GhiNhatKy => (e: NhatKyVe, onlyIf: string) => auditStatement(db, e, onlyIf);
 export { NHAN_NHOM, soanCapVe, soanTraVe, veDangGiu };
-// ADR-0277 Đ2 điểm 2: «đủ tiền» của đơn Thanh toán ngay ở huy hiệu trạng thái là ĐÚNG kết quả «đã thu đủ» của cổng mở vé — gốc lắp ráp dùng chính hàm này, không viết phép so thứ hai.
-export { thuDu };
 export { canBangVeTheoSoKhach, capVeChoDon, conThieuVe, soanTraVeKhiHuy } from "./noi-orders.ts";
 
 const MAX_BYTE_ANH = TOI_DA_BYTE_ANH;
