@@ -1899,7 +1899,7 @@ body.login-bao-tri .maint-nut .nut[data-co="lon"] { min-height: var(--tap-min); 
    xương, dòng thời gian, viên "Sắp tới") cũng mặc định ẩn — chỉ hiện ở khối "Trang chủ MÁY TÍNH" bên dưới.
    Dải đầu trang = CHÍNH #topbar đổi kiểu (body.trang-chu ở public/index.html): chuông của web/thong-bao-ui.ts giữ nguyên nút, ngăn tin, cách đếm. */
 .dash-tim, .dash-o, .dash-so, .dash-xuong, .dash-hero-chao, .dash-hero-nut, .dash-loi-ico, .dash-loi-nut { display: none; }
-.dash-dai, .dash-gap, .dash-so-mt, .dash-xuong-mt, .dash-sap-toi, .dash-loi-tat, .dash-dang-cho { display: none; } /* .dash-gap, .dash-dang-cho: chỉ máy tính (khối ≥641px bên dưới) */
+.dash-dai, .dash-gap, .dash-so-mt, .dash-xuong-mt, .dash-sap-toi, .dash-loi-tat, .dash-dang-cho { display: none; } /* .dash-gap: chỉ máy tính (khối ≥641px bên dưới); .dash-dang-cho: máy tính, và điện thoại của Trang chủ Quản trị (body.trang-chu-quan-tri, 19/12/2026) */
 .dash-cot-chinh, .dash-cot-phu { display: contents; } /* điện thoại: hai cột chỉ là vỏ, các khối con vào thẳng #dash-grid như trước */
 /* Ô của lưới chức năng — dùng chung lưới chính và bảng trượt "Tất cả chức năng" (bảng trượt chỉ mở được từ lưới điện thoại). */
 .dash-o-luoi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--s3); column-gap: calc(var(--s1) / 2); }
@@ -2184,30 +2184,15 @@ body.login-bao-tri .maint-nut .nut[data-co="lon"] { min-height: var(--tap-min); 
 
   /* Dải việc gấp (bản vẽ 05/12): chỉ khi có đơn chờ xác nhận gấp (src/shared/viec-gap.ts). Thẻ trắng; đồng hồ giữ tông cát (luật khung 8: nhắc nhở màu cát), «N đơn chờ xác nhận» đậm,
      «· M đơn quá 2 giờ» nhạt cùng dòng, dòng phụ «đi hôm nay hoặc ngày mai». Nút «Xem đơn chờ xác nhận» ở cấp chính (chỉ là liên kết mở trang — bản vẽ thay luật 7 «nút san hô duy nhất»). */
-  .dash-gap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); min-width: 0; padding: var(--s3) var(--s4); background: var(--c-card); border: 1px solid var(--c-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
-  .dash-gap > svg { flex: none; color: var(--c-sand-text); }
+  .dash-gap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); min-width: 0; padding: var(--s3) var(--s4); color: var(--c-danger-text); background: var(--c-danger-soft); border: 1px solid var(--c-danger-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+  .dash-gap > svg { flex: none; color: var(--c-danger-text); } /* 19/12/2026 (chủ chọn theo khuyến nghị): dải đơn chờ xác nhận đỏ bằng bộ màu nguy hiểm đã có — nền, viền, chữ, hình */
   .dash-gap-chu { display: flex; flex: 1 1 var(--home-greet-basis); flex-direction: column; gap: var(--s1); min-width: 0; }
-  .dash-gap-cau { margin: 0; font-size: var(--fs-step-5); line-height: var(--lh-24); color: var(--c-text); text-wrap: pretty; }
+  .dash-gap-cau { margin: 0; font-size: var(--fs-step-5); line-height: var(--lh-24); color: var(--c-danger-text); text-wrap: pretty; }
   .dash-gap-cau > b { font-weight: var(--fw-heading); }
-  .dash-gap-qua { color: var(--c-text-muted); }
-  .dash-gap-phu { margin: 0; font-size: var(--fs-step-3); line-height: var(--lh-20); color: var(--c-text-muted); text-wrap: pretty; }
+  .dash-gap-qua { color: var(--c-danger-text); }
+  .dash-gap-phu { margin: 0; font-size: var(--fs-step-3); line-height: var(--lh-20); color: var(--c-danger-text); text-wrap: pretty; }
 
-  /* Thẻ «Đang chờ bạn» (đầu cột rộng; bản vẽ 05/12): mỗi việc một dòng — nhãn, dòng phụ «<phạm vi> · <mô tả>», số, mũi tên ›; cả dòng là liên kết. Dòng số 0 không có (web/home.ts);
-     không dòng nào thì ẩn cả thẻ. Dòng lỗi giữ viên phạm vi cạnh nhãn, không mũi tên. */
-  .dash-dang-cho { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--c-card); border: 1px solid var(--c-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
-  .dash-dc-tieu-de { margin: 0; padding: var(--s3) var(--s4) var(--s1); font-size: var(--fs-step-6); font-weight: var(--fw-heading); line-height: var(--lh-24); color: var(--c-text); }
-  .dash-dc-ds { margin: 0; padding: 0; list-style: none; }
-  .dash-dc-dong { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--icon-md); align-items: center; gap: var(--s3); width: 100%; min-height: var(--tap-min); margin: 0; padding: var(--s2) var(--s4); font: inherit; color: var(--c-text); text-align: left; text-decoration: none; background: none; border: 0; border-top: 1px solid var(--c-border); cursor: pointer; transition: background-color var(--m-fast) ease; }
-  .dash-dc-dong:hover { color: var(--c-text); background: var(--c-soft-hover); }
-  .dash-dc-dong:focus-visible { outline-offset: calc(-1 * var(--focus-ring)); }
-  .dash-dc-chu { display: flex; flex-direction: column; gap: calc(var(--s1) / 2); min-width: 0; }
-  .dash-dc-nhan { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); font-size: var(--fs-step-4); font-weight: var(--fw-semibold); line-height: var(--lh-22); text-wrap: pretty; }
-  .dash-dc-nhan .dash-pham-vi, .dash-dc-phu .dash-pham-vi { display: inline; font-size: var(--fs-step-1); font-weight: var(--fw-regular); line-height: var(--lh-16); }
-  .dash-dc-phu { font-size: var(--fs-step-2); line-height: var(--lh-18); color: var(--c-text-muted); text-wrap: pretty; }
-  .dash-dc-so { font-size: var(--fs-step-9); font-weight: var(--fw-home-stat); line-height: var(--lh-24); color: var(--c-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .dash-dc-dong[data-tone="cat"] .dash-dc-so { color: var(--c-sand-text); }
-  .dash-dc-dong.is-loi .dash-dc-so { color: var(--c-text-muted); }
-  .dash-dc-dong.is-loi .dash-dc-phu { color: var(--c-danger-text); }
+  .dash-dang-cho { display: flex; } /* kiểu của thẻ ở khối chung «Thẻ Đang chờ bạn» bên dưới (dùng cả cho điện thoại của Quản trị) */
 
   /* Cửa sổ hẹp (641–899px, bản vẽ 768): dải và nội dung đệm 16px. Lồng trong khối ≥641px (không áp vào điện thoại). */
   @media (max-width: 899px) {
@@ -2223,6 +2208,28 @@ body.login-bao-tri .maint-nut .nut[data-co="lon"] { min-height: var(--tap-min); 
   .dash-grid, .dash-xuong-mt { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
   .dash-grid:has(> .dash-cot-chinh[hidden]) { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Thẻ «Đang chờ bạn» dùng chung hai khổ (chuyển ra khỏi khối ≥641px ngày 19/12/2026): máy tính hiện thẻ ở khối ≥641px; điện thoại chỉ hiện cho Trang chủ của Quản trị
+   (lớp `trang-chu-quan-tri` của body, đặc tả 2026-12-19-trang-chu-quan-tri-bo-thong-ke) — khi đó «Cần xem lại» bỏ dòng lặp như máy tính. */
+/* Thẻ «Đang chờ bạn» (đầu cột rộng; bản vẽ 05/12): mỗi việc một dòng — nhãn, dòng phụ «<phạm vi> · <mô tả>», số, mũi tên ›; cả dòng là liên kết. Dòng số 0 không có (web/home.ts);
+   không dòng nào thì ẩn cả thẻ. Dòng lỗi giữ viên phạm vi cạnh nhãn, không mũi tên. */
+.dash-dang-cho { flex-direction: column; min-width: 0; overflow: hidden; background: var(--c-card); border: 1px solid var(--c-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.dash-dc-tieu-de { margin: 0; padding: var(--s3) var(--s4) var(--s1); font-size: var(--fs-step-6); font-weight: var(--fw-heading); line-height: var(--lh-24); color: var(--c-text); }
+.dash-dc-ds { margin: 0; padding: 0; list-style: none; }
+.dash-dc-dong { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--icon-md); align-items: center; gap: var(--s3); width: 100%; min-height: var(--tap-min); margin: 0; padding: var(--s2) var(--s4); font: inherit; color: var(--c-text); text-align: left; text-decoration: none; background: none; border: 0; border-top: 1px solid var(--c-border); cursor: pointer; transition: background-color var(--m-fast) ease; }
+.dash-dc-dong:hover { color: var(--c-text); background: var(--c-soft-hover); }
+.dash-dc-dong:focus-visible { outline-offset: calc(-1 * var(--focus-ring)); }
+.dash-dc-chu { display: flex; flex-direction: column; gap: calc(var(--s1) / 2); min-width: 0; }
+.dash-dc-nhan { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); font-size: var(--fs-step-4); font-weight: var(--fw-semibold); line-height: var(--lh-22); text-wrap: pretty; }
+.dash-dc-nhan .dash-pham-vi, .dash-dc-phu .dash-pham-vi { display: inline; font-size: var(--fs-step-1); font-weight: var(--fw-regular); line-height: var(--lh-16); }
+.dash-dc-phu { font-size: var(--fs-step-2); line-height: var(--lh-18); color: var(--c-text-muted); text-wrap: pretty; }
+.dash-dc-so { font-size: var(--fs-step-9); font-weight: var(--fw-home-stat); line-height: var(--lh-24); color: var(--c-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dash-dc-dong[data-tone="cat"] .dash-dc-so { color: var(--c-sand-text); }
+.dash-dc-dong.is-loi .dash-dc-so { color: var(--c-text-muted); }
+.dash-dc-dong.is-loi .dash-dc-phu { color: var(--c-danger-text); }
+body.trang-chu-quan-tri .dash-dang-cho { display: flex; }
+body.trang-chu-quan-tri .dash-review-row.dash-trung { display: none; }
+body.trang-chu-quan-tri .dash-review:not(:has(.dash-review-row:not(.dash-trung))) { display: none; }
 
 /* ---------- Trang chủ vòng 2 (31/10): hai khối chi tiết gọn (Chờ đối chiếu, Thu trước của đơn huỷ), Lối tắt lên đầu, bỏ lặp, Đơn đi rỗng thu gọn ---------- */
 /* Điện thoại và máy tính: khối chi tiết = đầu khối + danh sách một dòng mỗi đơn. Dòng thẳng cột (lưới) chỉ khi khối đủ rộng (container query bên dưới); hẹp hơn thì các ô xuống dòng. */
@@ -3607,10 +3614,9 @@ body[data-title="Tạo đơn"] .topbar-new { display: none; }
 .cx-ghi-chu-dv { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .cx-the-dau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .cx-the-ma { font-weight: var(--fw-bold); color: var(--c-text); }
-.dash-cho-dt { display: flex; align-items: center; gap: var(--s2); min-height: var(--tap-min); padding: var(--s2) var(--s4); font-size: var(--fs-label); color: var(--c-text); text-decoration: none; background: var(--c-card); border: 1px solid var(--c-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); } /* Trang chủ điện thoại, bản vẽ 05/12: thẻ trắng ngay dưới ô tìm (khoảng cách do main đặt) — đồng hồ cát, số đậm, mũi tên › */
+.dash-cho-dt { display: flex; align-items: center; gap: var(--s2); min-height: var(--tap-min); padding: var(--s2) var(--s4); font-size: var(--fs-label); color: var(--c-danger-text); text-decoration: none; background: var(--c-danger-soft); border: 1px solid var(--c-danger-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); } /* 19/12/2026: đỏ bằng bộ màu nguy hiểm (chủ chọn theo khuyến nghị). Trang chủ điện thoại, bản vẽ 05/12: thẻ ngay dưới ô tìm (khoảng cách do main đặt) — đồng hồ, số đậm, mũi tên › */
 .dash-cho-dt[hidden] { display: none; }
-.dash-cho-dt > svg { flex: none; color: var(--c-sand-text); }
-.dash-cho-dt > svg:last-child { color: var(--c-text-muted); }
+.dash-cho-dt > svg { flex: none; color: var(--c-danger-text); }
 .dash-cho-dt-chu { flex: 1; min-width: 0; }
 .dash-cho-dt.dash-cho-dt-qua-han { border-color: var(--c-danger-border); }
 .dash-cho-dt-qua-han > svg:first-child, .dash-cho-dt-qua { color: var(--c-danger-text); } /* quá hạn 15 phút: màu nghĩa ở chữ và biểu tượng (bản vẽ không vẽ, phải giữ) */

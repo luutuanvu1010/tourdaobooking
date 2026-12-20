@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Trang chủ của Quản trị (đặc tả docs/superpowers/specs/2026-12-19-trang-chu-quan-tri-bo-thong-ke.md, chủ duyệt 19/12/2026 «Duyệt, 1a và 2a»): chỉ đổi hiển thị, KHÔNG migration.
+    // Số 3.113 TẠM (3.111 và 3.112 đã có trên bản chính): chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.113",
+    date: "2026-12-20",
+    items: [
+      { kind: "doi", text: "Tài khoản có quyền Quản trị: Trang chủ không còn phần số liệu (doanh thu tuần, các ô số); danh sách «Đang chờ bạn» đứng đầu, trên điện thoại cũng có." },
+      { kind: "doi", text: "Tài khoản có quyền Quản trị: Trang chủ trên điện thoại bỏ hàng ô lối tắt; các mục vẫn mở được ở tab «Thiết lập» và trang «Tôi»." },
+      { kind: "doi", text: "Dải «… đơn chờ xác nhận» ở Trang chủ nay màu đỏ cho dễ thấy." },
+    ],
+  },
+  {
     // Sự cố 19/12/2026 (chủ 20/12 «Làm hàng rào chặn»): Hotline của công ty chủ bị «Ngừng dùng», số mới không ghi chú «Hotline» → mọi biên nhận và ảnh gửi
     // khách báo lỗi. Nay máy chủ chặn ngừng dùng Hotline cuối cùng (409). KHÔNG migration. Số 3.112 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.112",

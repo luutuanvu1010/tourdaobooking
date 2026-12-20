@@ -42,12 +42,14 @@ test("web/home.ts: mỗi khối chi tiết tối đa 3 dòng, «Xem tất cả (
   for (const giu of ["ben-kia-da-nhan", "Xác nhận bên nhận đã nhận tiền", "coKhoiChoDoiChieu", "coKhoiThuTruoc", "/confirm"]) assert.ok(home.includes(giu), `phải còn ${giu}`);
 });
 
-test("«Cần xem lại» bỏ dòng lặp với «Đang chờ bạn» CHỈ ở máy tính, và chỉ khi người xem có khối chi tiết (cùng cổng với dòng Đang chờ bạn)", () => {
+test("«Cần xem lại» bỏ dòng lặp với «Đang chờ bạn» CHỈ ở máy tính (và điện thoại của Trang chủ Quản trị — nơi duy nhất điện thoại có «Đang chờ bạn», 19/12/2026), và chỉ khi người xem có khối chi tiết (cùng cổng với dòng Đang chờ bạn)", () => {
   assert.match(home, /if \(coKhoiDoiChieu\(staffDangXem\)\) r\.classList\.add\("dash-trung"\)/);
   assert.match(home, /if \(coKhoiThuTruoc\(staffDangXem\)\) r\.classList\.add\("dash-trung"\)/);
   const khoiMayTinh = css.slice(css.indexOf("/* Cột rộng: khối chi tiết"));
   assert.match(khoiMayTinh, /\.dash-review-row\.dash-trung \{ display: none; \}/);
-  assert.ok(!/\.dash-trung/.test(css.slice(0, css.indexOf("Trang chủ vòng 2 (31/10)"))), "luật ẩn dòng lặp chỉ nằm trong khối vòng 2 (media ≥641px), điện thoại giữ đủ dòng");
+  const truocVong2 = css.slice(0, css.indexOf("Trang chủ vòng 2 (31/10)"));
+  assert.ok(truocVong2.split("\n").filter((d) => d.includes(".dash-trung")).every((d) => d.startsWith("body.trang-chu-quan-tri ")), "ngoài khối vòng 2 (media ≥641px), luật ẩn dòng lặp chỉ áp cho Trang chủ Quản trị — điện thoại người khác giữ đủ dòng");
+  assert.match(truocVong2, /\nbody\.trang-chu-quan-tri \.dash-review-row\.dash-trung \{ display: none; \}/);
 });
 
 test("CSS khối chi tiết chỉ dùng token (cột, chiều cao) — không số cứng", () => {

@@ -21,7 +21,7 @@ import { homeRedirect } from "../src/shared/start-page";
 import { conLai, dongThoiGian, loiChao, phutVN, type LoaiChuyen } from "../src/shared/trang-chu-may-tinh";
 import { loiTatMayTinh, luoiDienThoai, mauO, nhomMayTinh, type KhoaO, type LuoiTrangChu, type OChucNang } from "../src/shared/trang-chu-o";
 import { vnToday } from "../src/shared/vn-date";
-import { cauTomTatViec, coOSoCuaToi, KHOA_PHAM_VI, nguonCanTai, soTuKetQua, soXemLai, viecCuaBan, type NguonSo, type TheViec } from "../src/shared/viec-cua-ban";
+import { cauTomTatViec, coOSoCuaToi, KHOA_PHAM_VI, nguonCanTai, soTuKetQua, soXemLai, trangChuQuanTri, viecCuaBan, type NguonSo, type TheViec } from "../src/shared/viec-cua-ban";
 import { viecGap } from "../src/shared/viec-gap";
 import { NHAN_PHAM_VI, PHAM_VI_O_TRANG_CHU, type PhamVi } from "../src/shared/pham-vi-so";
 
@@ -94,7 +94,8 @@ function renderSoMayTinh(staff: Staff, data: Api.DashboardResponse): void {
   const rev = data.revenueWeek;
   // Ô duy nhất của thẻ là «Doanh thu của tôi»: người không lập được đơn (Kế toán…) luôn 0 ⇒ ẩn cả thẻ (chủ 28/10). Cột hẹp khi đó chỉ còn «Đơn đi».
   const the = byId("dash-so-mt");
-  the.hidden = !coOSoCuaToi(staff);
+  // Trang chủ của Quản trị (đặc tả 2026-12-19-trang-chu-quan-tri-bo-thong-ke): không còn phần thống kê.
+  the.hidden = !coOSoCuaToi(staff) || trangChuQuanTri(staff);
   if (the.hidden) {
     replaceChildren(the);
     return;
@@ -474,6 +475,8 @@ let soNgoaiGanNhat: { dieuChinh?: number | null; gopY?: number | null; tuGhi?: n
 let ngoaiDaTai = false;
 /** Khối máy tính có đang hiện không — hỏi chính trình duyệt (`offsetParent` null khi CSS ẩn), cùng cách web/shell.ts nạp huy hiệu thanh bên; không chép mốc 641px sang JS. */
 const khoiHien = (): boolean => byId("dash-dai").offsetParent !== null;
+/** Thẻ «Đang chờ bạn» có hiện không: máy tính luôn; điện thoại chỉ Trang chủ của Quản trị (lớp `trang-chu-quan-tri` của body, đặc tả 2026-12-19). */
+const dangChoHien = (staff: Staff): boolean => khoiHien() || trangChuQuanTri(staff);
 
 /** Nút cuộn tới khối cùng trang (thẻ "Chuyến hôm nay", "Cần xem lại"): không đổi địa chỉ trang; tôn trọng `prefers-reduced-motion`; chuyển tiêu điểm tới khối cho bàn phím. */
 function cuonToi(id: string): void {
@@ -686,10 +689,16 @@ function nutTatCa(mayTinh: boolean): HTMLElement {
 /** Lưới điện thoại (bản vẽ 1.73): một hàng 4 chỗ, không lặp ô đã có tab (`luoiDienThoai`). */
 function veLuoi(staff: Staff): void {
   const luoi = luoiDienThoai(staff);
-  luoiTrangChu = luoi;
+  luoiTrangChu = luoi; // vẫn giữ: napHuyHieu đọc nhóm ô để biết có gọi số giấy tờ sắp hết hạn cho thẻ Lối tắt máy tính không
+  const nav = byId("dash-o");
+  if (trangChuQuanTri(staff)) {
+    // Trang chủ của Quản trị (đặc tả 2026-12-19): ẩn lưới lối tắt điện thoại — mọi ô trong lưới đều có ở tab «Thiết lập» hoặc trang «Tôi».
+    replaceChildren(nav);
+    nav.hidden = true;
+    return;
+  }
   const cacO: HTMLElement[] = luoi.luoi.map((x) => oChucNang(x, true));
   if (luoi.coTatCa) cacO.push(nutTatCa(false));
-  const nav = byId("dash-o");
   replaceChildren(nav, ...cacO);
   nav.hidden = false;
 }
@@ -825,6 +834,12 @@ function oSo(iconName: IconName, nhan: string, phamVi: PhamVi, giaTri: string, p
 
 /** Thứ tự bản vẽ: Còn thiếu · Doanh thu của tôi · Chờ xác nhận · Chưa phụ trách — cùng số với thẻ số liệu máy tính (renderSoMayTinh), tiền viết đủ kiểu «2.800.000 ₫» (G-06d). */
 function renderSoDienThoai(staff: Staff, data: Api.DashboardResponse, unpaid: Api.UnpaidSummaryResponse | null): void {
+  if (trangChuQuanTri(staff)) {
+    // Trang chủ của Quản trị (đặc tả 2026-12-19): không ô số; điện thoại dùng thẻ «Đang chờ bạn» (cùng số «Còn thiếu», «Chưa phụ trách»).
+    replaceChildren(byId("dash-so"));
+    byId("dash-so").hidden = true;
+    return;
+  }
   const rev = data.revenueWeek;
   // Hai ô «Của tôi» chỉ cho người lập được đơn (coOSoCuaToi, chủ 28/10); Kế toán còn hai ô «Còn thiếu», «Chưa phụ trách» trên một hàng.
   const cuaToi = coOSoCuaToi(staff);
@@ -897,13 +912,14 @@ async function main(): Promise<void> {
   // Lời chào, ô tìm và ô chức năng hiện NGAY khi biết người dùng (cả hai khổ); số liệu + chuyến đón hiện khung xương tới khi về (bản vẽ điện thoại 1e, máy tính v2).
   // Viên bảo trì (cả hai khổ) suy từ dải "Đang ở chế độ bảo trì" chung của khung (web/shell.ts) — đã dựng xong khi initShell() trả về.
   nguoiXem = staff;
+  document.body.classList.toggle("trang-chu-quan-tri", trangChuQuanTri(staff)); // CSS: điện thoại hiện «Đang chờ bạn», bỏ dòng lặp ở «Cần xem lại»
   dungDauTrang(staff);
   veLuoi(staff);
   veDai(staff);
   veLoiTat(staff);
   napHuyHieu();
   await taiDashboard(staff);
-  if (!khoiHien()) {
+  if (!dangChoHien(staff)) {
     // Điện thoại / iPad dựng đứng: hai nguồn ngoài chưa tải. Cửa sổ rộng ra tới khổ máy tính thì tải và vẽ lại MỘT lần rồi tự gỡ người nghe (khuôn web/shell.ts).
     const khiDoiKho = (): void => {
       if (!khoiHien()) return;
@@ -932,7 +948,7 @@ async function taiDashboard(staff: Staff, lamMoi = false, taiMoi = false): Promi
     // dashboard chính, không làm chậm phần còn lại của trang.
     // Nguồn số của "Việc của bạn": CHỈ gọi route mà nguonCanTai(staff) đòi (không gọi route chỉ-quản-trị cho người không phải quản trị); lỗi mạng một nguồn → null cho khoá đó.
     const canTai = nguonCanTai(staff);
-    const lay = !ngoaiDaTai && khoiHien();
+    const lay = !ngoaiDaTai && dangChoHien(staff);
     staffDangXem = staff;
     // ADR-0136 Đ9: đơn chờ xác nhận — gọi mọi khổ (điện thoại cũng cần số cho dải riêng); chỉ người giữ ô xét duyệt (`nguonCanTai`). Lỗi → null ("—"), không phải 0.
     // Giữ CẢ danh sách (không chỉ hai số): dải việc gấp cần `ngayDi`, `guiLuc` của từng đơn (Phương án A).
@@ -990,8 +1006,8 @@ async function taiDashboard(staff: Staff, lamMoi = false, taiMoi = false): Promi
       nhap: data.draftCount, chuaPhuTrach: data.unassignedCount, chuaBanHang: soChuaBanHang, choChayThieu: soChoChayThieu, conThieu: unpaid, xemLai: soXemLaiGanNhat,
       dieuChinh: soNgoaiGanNhat.dieuChinh, gopY: soNgoaiGanNhat.gopY, tuGhi: soNgoaiGanNhat.tuGhi, donCho, doiChieu: soDoiChieu, thuTruoc: soThuTruoc, doiChieuQuaHan: quaHanGanNhat.doiChieu, thuTruocChiTiet: quaHanGanNhat.thuTruoc,
     }; // `chuyenHomNay` không còn nguồn: «Đơn đi hôm nay» là chính thẻ Chuyến đón (Phương án A)
-    // Dải lỗi chung (thiếu số "Còn thiếu"): máy tính mà thẻ "Đơn còn thiếu tiền" đang hiện "—" + Thử lại thì thẻ là chỗ thử lại DUY NHẤT (không cộng nút ở dải); điện thoại (thẻ ẩn) vẫn dùng dải.
-    baoLoi(unpaid || (khoiHien() && dongCuaBan(staff, nguon).some((t) => t.khoa === "conThieu")) ? null : LOI_SO_LIEU);
+    // Dải lỗi chung (thiếu số "Còn thiếu"): máy tính (và điện thoại của Quản trị) mà thẻ "Đơn còn thiếu tiền" đang hiện "—" + Thử lại thì thẻ là chỗ thử lại DUY NHẤT (không cộng nút ở dải); điện thoại (thẻ ẩn) vẫn dùng dải.
+    baoLoi(unpaid || (dangChoHien(staff) && dongCuaBan(staff, nguon).some((t) => t.khoa === "conThieu")) ? null : LOI_SO_LIEU);
     datTomTatDai(data.today.length, renderDangCho(staff, nguon));
     datDaiGap(staff, dsDonCho);
     datHuyHieu("don-hang", data.draftCount); // huy hiệu ô "Đơn hàng" = số đơn chưa xác nhận (quyết định 8 của chủ dự án — cùng số huy hiệu thanh bên)

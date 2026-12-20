@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cauConLai, cauTomTatViec, coOSoCuaToi, KHOA_PHAM_VI, nguonCanTai, soTuKetQua, soXemLai, viecCuaBan } from "./viec-cua-ban.ts";
+import { cauConLai, cauTomTatViec, coOSoCuaToi, KHOA_PHAM_VI, nguonCanTai, soTuKetQua, soXemLai, trangChuQuanTri, viecCuaBan } from "./viec-cua-ban.ts";
 import { PHAM_VI_O_TRANG_CHU } from "./pham-vi-so.ts";
 import { PERMISSION_CODES, seesAllOrders } from "./permissions.ts";
 import type { PermissionCode } from "./permissions.ts";
@@ -198,4 +198,16 @@ test("thẻ choChayThieu: Quản trị / Toàn quyền thấy, Bán hàng và K�
   }
   assert.ok(!viecCuaBan(who("ADMIN"), { choChayThieu: 0 }).the.some((x) => x.khoa === "choChayThieu"));
   assert.equal(viecCuaBan(who("ADMIN"), { choChayThieu: null }).the.find((x) => x.khoa === "choChayThieu")?.so, null);
+});
+
+// Trang chủ của Quản trị (đặc tả 2026-12-19-trang-chu-quan-tri-bo-thong-ke, chủ duyệt 19/12): phạm vi là người GIỮ quyền Quản trị (ADMIN), kèm quyền khác vẫn tính;
+// chỉ Quản trị hệ thống (SUPER_ADMIN) không kèm ADMIN thì KHÔNG thuộc phạm vi — chủ định nghĩa bằng chính mã quyền, không bằng ô thao tác.
+test("trangChuQuanTri: có ADMIN (dù kèm quyền khác) thì thuộc phạm vi; chỉ Quản trị hệ thống hay vai khác thì không", () => {
+  assert.equal(trangChuQuanTri({ permissions: ["ADMIN"] }), true);
+  assert.equal(trangChuQuanTri({ permissions: ["ADMIN", "SALES"] }), true);
+  assert.equal(trangChuQuanTri({ permissions: ["SUPER_ADMIN", "ADMIN"] }), true);
+  assert.equal(trangChuQuanTri({ permissions: ["SUPER_ADMIN"] }), false);
+  assert.equal(trangChuQuanTri({ permissions: ["SALES"] }), false);
+  assert.equal(trangChuQuanTri({ permissions: ["SALES_MANAGER", "SALES"] }), false);
+  assert.equal(trangChuQuanTri({ permissions: ["ACCOUNTING"] }), false);
 });

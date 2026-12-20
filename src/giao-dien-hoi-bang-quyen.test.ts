@@ -30,6 +30,12 @@ const CHO_PHEP: { file: string; khuon: RegExp; ma: string; lyDo: string }[] = [
     lyDo: "ADR-0198 Đ1 mục 1 (theo ADR-0196 mục 1) định nghĩa «đối tác» thẳng bằng MÃ quyền: giữ Đối tác và không giữ Kế toán. Chỉ đổi chữ hiển thị và lựa chọn sẵn của Trả sau, không quyết ai được làm gì (máy chủ vẫn hỏi bảng quyền)",
   },
   {
+    file: "src/shared/viec-cua-ban.ts",
+    khuon: /^export const trangChuQuanTri = \(who: PermissionHolder\): boolean => who\.permissions\.includes\("ADMIN"\);$/,
+    ma: "ADMIN",
+    lyDo: "chủ dự án 19/12/2026 định nghĩa phạm vi Trang chủ của Quản trị thẳng bằng MÃ quyền («chỉ cần có vai quản trị», đặc tả 2026-12-19-trang-chu-quan-tri-bo-thong-ke): chỉ đổi cách bày Trang chủ (bỏ thống kê, ẩn lưới lối tắt điện thoại), không quyết ai được làm gì",
+  },
+  {
     file: "src/shared/maintenance.ts",
     khuon: /hasPermission\(\{ permissions \}, "SUPER_ADMIN"\)/,
     ma: "SUPER_ADMIN",

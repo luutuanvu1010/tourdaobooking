@@ -100,6 +100,13 @@ const khong = (): boolean => false;
  */
 export const coOSoCuaToi = (who: PermissionHolder): boolean => can(who, "order.create");
 
+/**
+ * Trang chủ của Quản trị (đặc tả docs/superpowers/specs/2026-12-19-trang-chu-quan-tri-bo-thong-ke.md, chủ duyệt 19/12/2026): người GIỮ quyền Quản trị, kèm quyền khác vẫn tính,
+ * không có phần thống kê (ô số điện thoại, thẻ «Doanh thu của tôi»), không lưới lối tắt điện thoại, và điện thoại có thẻ «Đang chờ bạn». Chủ định nghĩa phạm vi bằng CHÍNH
+ * mã quyền («chỉ cần có vai quản trị»), không bằng ô thao tác: tài khoản chỉ Quản trị hệ thống giữ Trang chủ cũ. Chỉ đổi cách bày, không quyết ai được làm gì.
+ */
+export const trangChuQuanTri = (who: PermissionHolder): boolean => who.permissions.includes("ADMIN");
+
 const THE: readonly MoTa[] = [
   { khoa: "xemLai", uuTien: () => 1, hien: quanTri, nhan: "Cần xem lại", nut: () => "Xem lại", href: "#dash-review", tone: "cat", chot: khong,
     phu: () => "Những điều Nền tảng đang nhắc Quản trị" },
