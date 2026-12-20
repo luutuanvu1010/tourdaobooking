@@ -932,7 +932,7 @@ Ghi 2026-10-29 khi đồng bộ bộ «Island Booking System — Design System v
 
 ## 89. Cổng tích hợp vé Vinwonders (OTA API) — mới nghiên cứu, chưa làm (mã `BL-VW-…`, 2026-12-20)
 
-- **Chủ nêu · trạng thái:** 2026-12-20, nguyên văn: *«nghiên cứu phương án để mở rộng chức năng của hệ sinh thái phần mềm một cách chủ động và đúng với thiết kế cấu trúc của nền tảng. Đây là tài liệu để kết nối với nhà cung cấp vé»* · `ý tưởng`.
+- **Chủ nêu · trạng thái:** 2026-12-20, nguyên văn: *«Tôi đang cần nghiên cứu phương án để mở rộng chức năng của hệ sinh thái phần mềm một cách chủ động và đúng với thiết kế cấu trúc của nền tảng. Đây là tài liệu để kế nối với nhà cung cấp vé»* · `ý tưởng`.
 - **Đã có:** trang nghiên cứu do AI soạn (đề xuất, chưa phải quyết định; riêng tư): https://claude.ai/artifact/1WzKj3csXUGKXuM5gwJ5Ux. Tài liệu OTA API của Vinwonders (bản v260127, chủ gửi 20/12) là tài liệu đối tác, nằm ngoài kho, không chép vào kho.
 - **`BL-VW-HOI`:** Vinwonders chưa trả lời mười câu ở trang trên; ba câu chặn thiết kế: gửi lại lệnh xác nhận cùng BookingCode có bị mua trùng không, có cửa tra cứu đơn không, huỷ/hoàn vé đã xuất thế nào. Tài liệu không có tra cứu, huỷ, chống trùng, nên Hiến chương K14 («chạy lại không sinh trùng») chưa đạt được ở phía họ.
 - **`BL-VW-QUYET`:** chủ chưa quyết ba điều (khuyến nghị ở trang trên): ai bấm mua vé thật và lúc nào (tác nhân tự động không được giữ ô ghi tiền — `src/tac-nhan-tu-dong.test.ts`); có lưu giá mua trên lượt mua không (mở lại mục 66 `BL-VE-VON` ở mức chép số, chưa vào sổ); gửi dữ liệu khách nào, bán vé có suất qua cổng hay chưa (Hiến chương 5.20, 5.21).
