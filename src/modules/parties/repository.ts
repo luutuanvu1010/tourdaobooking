@@ -151,8 +151,10 @@ const RELATIONSHIP_TYPES = defineSql("parties", "relationship_types", "SELECT co
 // rồi mới nhất; email = liên hệ EMAIL đang mở, ưu tiên liên hệ chính. KHÔNG trả Zalo (chưa nơi nào đọc; CompanyDto cố ý không có).
 // Định danh công ty của hồ sơ `p` (+ tổ chức `o`): MỘT định nghĩa cho hai câu dưới (công ty chủ hiện tại; một hồ sơ sắp làm công ty chủ — Ruling T8),
 // để "Hotline là gì" không có hai bản.
+// «Liên hệ c là Hotline đang dùng»: MỘT định nghĩa cho câu định danh dưới và câu chặn ngừng dùng Hotline cuối cùng (HOTLINE_KHAC_CON_MO).
+const LA_HOTLINE_MO = "c.contact_kind_code = 'PHONE' AND c.valid_to_date IS NULL AND lower(trim(c.label)) = 'hotline'";
 const DINH_DANH_CONG_TY = `p.id, p.display_name, o.legal_name, o.tax_code, o.address,
-     (SELECT c.value FROM pty_contact_point c WHERE c.party_id = p.id AND c.contact_kind_code = 'PHONE' AND c.valid_to_date IS NULL AND lower(trim(c.label)) = 'hotline'
+     (SELECT c.value FROM pty_contact_point c WHERE c.party_id = p.id AND ${LA_HOTLINE_MO}
        ORDER BY c.is_primary DESC, c.valid_from_date DESC, c.created_at DESC, c.id LIMIT 1) AS hotline,
      (SELECT c.value FROM pty_contact_point c WHERE c.party_id = p.id AND c.contact_kind_code = 'EMAIL' AND c.valid_to_date IS NULL
        ORDER BY c.is_primary DESC, c.valid_from_date DESC, c.created_at DESC, c.id LIMIT 1) AS email`;
@@ -237,6 +239,19 @@ export interface OwnerCompanyRow { id: string; display_name: string; legal_name:
 /** Các hồ sơ đang mở vai `roleCode` (tối đa 2) kèm định danh — chỉ `ownerCompany` của index.ts gọi, với mã vai công ty chủ. */
 export async function ownerCompanyRows(db: D1Database, roleCode: string): Promise<OwnerCompanyRow[]> {
   return (await db.prepare(OWNER_COMPANY).bind(roleCode).all<OwnerCompanyRow>()).results;
+}
+// Sự cố 19/12/2026 (áp Ruling T8 «không lúc nào trống» ở cửa ngừng dùng liên hệ): liên hệ ?2 của hồ sơ ?1 có phải Hotline đang dùng không, và còn
+// bao nhiêu Hotline đang dùng KHÁC. Route chặn khi hồ sơ là công ty chủ, ?2 là Hotline và không còn cái nào khác.
+const HOTLINE_KHAC_CON_MO = defineSql(
+  "parties",
+  "hotline_khac_con_mo",
+  `SELECT EXISTS (SELECT 1 FROM pty_contact_point c WHERE c.id = ?2 AND c.party_id = ?1 AND ${LA_HOTLINE_MO}) AS la_hotline,
+          (SELECT count(*) FROM pty_contact_point c WHERE c.party_id = ?1 AND c.id <> ?2 AND ${LA_HOTLINE_MO}) AS con_lai`,
+);
+/** Ngừng dùng liên hệ `contactId` có làm hồ sơ `partyId` hết Hotline đang dùng không — NỘI BỘ module (route ngừng dùng liên hệ của công ty chủ). */
+export async function laHotlineCuoiCung(db: D1Database, partyId: string, contactId: string): Promise<boolean> {
+  const r = await db.prepare(HOTLINE_KHAC_CON_MO).bind(partyId, contactId).first<{ la_hotline: number; con_lai: number }>();
+  return !!r && r.la_hotline === 1 && r.con_lai === 0;
 }
 /** Định danh công ty của một hồ sơ (null nếu không có hồ sơ) — NỘI BỘ module: route gán "Công ty chủ" kiểm đủ mục (Ruling T8). KHÔNG xuất qua index.ts. */
 export async function companyIdentityOf(db: D1Database, partyId: string): Promise<OwnerCompanyRow | null> {

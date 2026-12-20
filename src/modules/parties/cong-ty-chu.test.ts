@@ -309,3 +309,49 @@ test("editable của GET /api/parties/:id (hồ sơ công ty chủ): false với
     assert.equal(r.json.party.editable, mong, as);
   }
 });
+
+// ---- Hotline cuối cùng của công ty chủ (sự cố 19/12/2026: Hotline bị «Ngừng dùng», số mới không ghi chú «Hotline» → GET /api/company 404, mọi biên
+// nhận và ảnh gửi khách báo lỗi). Cùng luật «không lúc nào trống» (Ruling T8, ADR-0043) mà trước đây chỉ áp ở cửa ĐỔI công ty chủ.
+const hotlineMo = (w: any, id: string) =>
+  w.q("SELECT id FROM pty_contact_point WHERE party_id = ? AND contact_kind_code = 'PHONE' AND valid_to_date IS NULL AND lower(trim(label)) = 'hotline'", id);
+
+test("Hotline cuối cùng: Quản trị hệ thống ngừng dùng Hotline DUY NHẤT của công ty chủ → 409 owner_company_last_hotline, không ghi, không nhật ký; biên nhận vẫn đọc được", async () => {
+  const w = setup();
+  const CT = congTyChu(w);
+  const [hl] = hotlineMo(w, CT);
+  assert.ok(hl, "dữ liệu gieo có một Hotline đang dùng");
+  assert.equal(hotlineMo(w, CT).length, 1);
+  const truoc = { lh: lienHe(w, CT), log: logCount(w, CT) };
+  const r = await dongLienHe(w, SUP, CT, hl.id);
+  assert.equal(r.status, 409, r.text);
+  assert.equal(r.json.error.code, "owner_company_last_hotline");
+  assert.match(r.json.error.message, /Hotline/);
+  assert.doesNotMatch(r.text, /SQLITE|constraint|\d{9,}/i, "không lộ lỗi thô, không chép số điện thoại");
+  assert.deepEqual({ lh: lienHe(w, CT), log: logCount(w, CT) }, truoc);
+  assert.equal((await w.call("GET", "/api/company", {})).status, 200);
+});
+
+test("Hotline cuối cùng — không chặn quá tay: còn Hotline khác (ghi chú viết thường, có khoảng trắng) thì ngừng dùng Hotline cũ → 200 và biên nhận đọc số mới; liên hệ không phải Hotline → 200; hồ sơ thường → 200", async () => {
+  const w = setup();
+  const CT = congTyChu(w);
+  const [cu] = hotlineMo(w, CT);
+  let r = await w.call("POST", `/api/parties/${CT}/contacts`, { as: SUP, body: { kind: "PHONE", value: "0911 000 222", label: " hotline " } });
+  assert.equal(r.status, 201, r.text);
+  r = await dongLienHe(w, SUP, CT, cu.id);
+  assert.equal(r.status, 200, r.text);
+  const cty = await w.call("GET", "/api/company", {});
+  assert.equal(cty.status, 200, cty.text);
+  assert.equal(cty.json.company.hotline, "0911 000 222");
+  // Hotline còn lại giờ là cái cuối: chặn lại.
+  const [moi] = hotlineMo(w, CT);
+  assert.equal((await dongLienHe(w, SUP, CT, moi.id)).json.error.code, "owner_company_last_hotline");
+  // Liên hệ không ghi chú Hotline của công ty chủ: ngừng dùng bình thường.
+  r = await themSdt(w, SUP, CT);
+  assert.equal(r.status, 201, r.text);
+  const thu = lienHe(w, CT).find((c: any) => c.label === "Thử" && c.valid_to_date === null);
+  assert.equal((await dongLienHe(w, SUP, CT, thu.id)).status, 200);
+  // Hồ sơ tổ chức THƯỜNG: ngừng dùng Hotline duy nhất của nó không bị chặn (luật chỉ áp cho công ty chủ).
+  const KHAC = await toChucDu(w, SALES, "Đại lý Khác");
+  const [hlKhac] = hotlineMo(w, KHAC);
+  assert.equal((await dongLienHe(w, SALES, KHAC, hlKhac.id)).status, 200);
+});

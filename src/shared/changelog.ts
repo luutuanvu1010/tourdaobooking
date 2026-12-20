@@ -17,6 +17,15 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Sự cố 19/12/2026 (chủ 20/12 «Làm hàng rào chặn»): Hotline của công ty chủ bị «Ngừng dùng», số mới không ghi chú «Hotline» → mọi biên nhận và ảnh gửi
+    // khách báo lỗi. Nay máy chủ chặn ngừng dùng Hotline cuối cùng (409). KHÔNG migration. Số 3.112 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.112",
+    date: "2026-12-20",
+    items: [
+      { kind: "doi", text: "Ở Danh bạ, Hotline cuối cùng của công ty chủ không bấm «Ngừng dùng» được nữa: thêm Hotline mới trước, vì biên nhận và ảnh gửi khách cần Hotline." },
+    ],
+  },
+  {
     // ADR-0278 (chủ duyệt 19/12/2026, «Duyệt theo khuyến nghị»: câu 1 — a, câu 2 — a): «Duyệt trả sau» được cả khi kho còn thiếu vé ở dịch vụ «Cần kiểm vé» đã có «Còn vé»; hạn trả
     // tính khi đơn giữ đủ vé (hoặc 00:00 ngày đi). CÓ migration 0240 (chủ tự áp). Số 3.111 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.111",

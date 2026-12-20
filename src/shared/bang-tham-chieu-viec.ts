@@ -5317,7 +5317,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nhom: "Hồ sơ Danh bạ",
     manHinh: "Danh bạ › chi tiết hồ sơ › mục «Liên hệ» › cuối mỗi dòng liên hệ đang dùng",
     ten: "Ngừng dùng",
-    thatSuLam: "Kết thúc dòng liên hệ này từ hôm nay: số hay email đó không còn là liên hệ đang dùng của hồ sơ (dòng còn nằm làm lịch sử, mờ đi). Tìm hồ sơ theo số đó và cảnh báo trùng số cũng không còn tính nó. Bấm là ghi ngay, không hỏi. Hồ sơ có tài khoản thì chỉ Quản trị, Quản trị hệ thống đóng được; hồ sơ công ty chủ thì chỉ Quản trị hệ thống.",
+    thatSuLam: "Kết thúc dòng liên hệ này từ hôm nay: số hay email đó không còn là liên hệ đang dùng của hồ sơ (dòng còn nằm làm lịch sử, mờ đi). Tìm hồ sơ theo số đó và cảnh báo trùng số cũng không còn tính nó. Bấm là ghi ngay, không hỏi. Hồ sơ có tài khoản thì chỉ Quản trị, Quản trị hệ thống đóng được; hồ sơ công ty chủ thì chỉ Quản trị hệ thống. Hotline cuối cùng của công ty chủ thì máy chủ chặn, vì biên nhận và ảnh gửi khách cần Hotline: thêm Hotline mới trước rồi mới ngừng dùng số cũ.",
     hoiLai: "không",
     hoanTac: "một phần: thêm lại bằng Thêm liên hệ (thành dòng mới, ngày bắt đầu mới); không mở lại dòng cũ",
     duongLenh: ["/api/parties/:x/contacts/:x/end"],

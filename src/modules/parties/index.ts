@@ -32,7 +32,7 @@ import type { DanhMucGiayToToChuc } from "../../shared/to-chuc";
 import { gioiTinhHopLe } from "../../shared/xung-ho";
 import {
   lmTheoBam, activeBanks, bankAccountCloseStatement, bankAccountInsertStatement, bankAccountOpenOf, bankActive, ownerBankAccountRows,
-  accountRolesOf as accountRoleRows, addContactStatements, addRelationshipStatement, addRoleStatement, endContactStatement, endRelationshipStatement, endRoleStatement,
+  accountRolesOf as accountRoleRows, laHotlineCuoiCung, addContactStatements, addRelationshipStatement, addRoleStatement, endContactStatement, endRelationshipStatement, endRoleStatement,
   companyIdentityOf, docsForMerge, driverDocsForDispatch, driversForDispatch, expiringDocumentsOfRoles, findLicenseClass, findParty, findPartiesByPhone, findPersonDocument, findPersonDocumentNumber, findPersonDocumentType, getPartyDetail,
   insertLicenseClassStatement, insertPersonDocTypeStatement, updateLicenseClassStatement, updatePersonDocTypeStatement, insertPersonDocStatement, isCarrierParty, isOwnerCompanyParty, listLicenseClasses, listParties,
   listCarriers, listPartiesByIds, openPersonPhones, personsForMatch, listOrgDocumentTypes, listPersonDocumentTypes, listPersonDocuments, listRelationshipTypes, listRoleTypes, mergedFromOf, newOrganizationStatements, newPersonStatements, updatePersonDocStatement,
@@ -630,6 +630,10 @@ const NGAY_BAT_DAU_HOM_NAY = "Đổi công ty chủ có hiệu lực từ hôm n
 // Ruling T8 (điều phối, áp ADR-0043 "không lúc nào trống"): hồ sơ sắp làm công ty chủ phải đủ các mục biên nhận cần (một nguồn: thieuChoCongTyChu).
 const OWNER_COMPANY_INCOMPLETE = (thieu: string[]) =>
   error(409, "owner_company_incomplete", `Hồ sơ này chưa đủ thông tin để làm công ty chủ — còn thiếu: ${thieu.join(", ")}. Bổ sung ở Danh bạ rồi thử lại.`);
+// Sự cố 19/12/2026 (cùng luật T8 ở cửa ngừng dùng liên hệ): Hotline cuối cùng của công ty chủ không ngừng dùng được — hết Hotline thì GET /api/company 404,
+// mọi biên nhận và ảnh gửi khách báo lỗi. Câu không chép số điện thoại.
+const OWNER_COMPANY_LAST_HOTLINE = () =>
+  error(409, "owner_company_last_hotline", "Đây là Hotline cuối cùng của công ty chủ, nên chưa ngừng dùng được: biên nhận và ảnh gửi khách cần Hotline. Bấm “Thêm liên hệ” để thêm Hotline mới (ghi chú “Hotline”) trước, rồi mới ngừng dùng số này.");
 // Ruling D17 (điều phối, cùng loại T8 — điều kiện trước thao tác, không trigger): công ty chủ luôn là hồ sơ ĐANG DÙNG.
 const OWNER_COMPANY_INACTIVE = () =>
   error(409, "owner_company_inactive", "Hồ sơ này đang ngưng dùng nên chưa làm công ty chủ được. Bật lại “Đang dùng” cho hồ sơ rồi thử lại.");
@@ -2553,6 +2557,8 @@ export const partiesModule: AppModule = {
       const now = new Date();
       const to = validateEndDate(await readJson(request), vnToday(now));
       if (!to.ok) return error(400, "invalid_input", to.message);
+      // Sự cố 19/12/2026: điều kiện TRƯỚC (như Ruling T8, không trigger) — công ty chủ luôn còn ít nhất một Hotline đang dùng.
+      if (chu && (await laHotlineCuoiCung(env.DB, id, cid))) return OWNER_COMPANY_LAST_HOTLINE();
       const at = now.toISOString();
       const results = await env.DB.batch([
         endContactStatement(env.DB, id, cid, to.value, staff.id, at),
