@@ -3053,13 +3053,16 @@ export interface LanThuInput {
   bienLai?: { noiDung: string };
 }
 
-/** `POST /api/ledger/balances` — tiền từng đơn (chỉ đơn người gọi được xem tiền; đơn khác bị bỏ khỏi kết quả). */
+/**
+ * `POST /api/ledger/balances` — tiền từng đơn (chỉ đơn người gọi được xem tiền; đơn khác bị bỏ khỏi kết quả). Thân: `{ orderIds, banLe? }`.
+ * `banLe: true` (ADR-0279 Đ3 mục 5 — chỉ màn «Việc của tôi» gửi): xin số bán lẻ của đơn đại lý; Kế toán thuần gửi cũng không được số bán lẻ.
+ */
 export interface LedgerBalancesResponse {
-  /** Đơn đối tác KHÔNG có ở đây khi người gọi là Kế toán thuần (ADR-0226) — xem `noDoiTac`. */
+  /** Đơn đại lý KHÔNG có ở đây khi người gọi nhận số nợ thay số bán lẻ (ADR-0226: Kế toán thuần; ADR-0279 Đ3: mọi vai xem được tiền và hoa hồng của đơn, Đối tác ở đơn mở được phiếu) — xem `noDoiTac`. */
   balances: Record<string, { phaiThu: number; daThu: number; conLai: number; du: number; chuaRo: number; daGiao: boolean; hoanThanh: boolean }>;
   /**
-   * ADR-0226 (Việc 6): CHỈ khi người gọi là Kế toán thuần — đơn đối tác ĐÃ XÁC NHẬN: `no` = công nợ còn lại của phiếu công nợ (giữ dấu; âm = Tour Đảo cần trả lại đối tác),
-   * `thuHoTienMat` = «Tour Đảo đã thu hộ tiền mặt». Đơn đối tác chưa xác nhận / đã huỷ: không có khoá (chưa có giá đại lý chụp). Không có số bán lẻ nào.
+   * ADR-0226 (Việc 6) + ADR-0279 Đ3: đơn đại lý ĐÃ XÁC NHẬN của người gọi được nhận số nợ: `no` = công nợ còn lại của phiếu công nợ (giữ dấu; âm = Tour Đảo cần trả lại đối tác),
+   * `thuHoTienMat` = «Tour Đảo đã thu hộ tiền mặt». Đơn đại lý chưa xác nhận / đã huỷ: không có khoá (chưa có giá đại lý chụp). Không có số bán lẻ nào. Vắng khi người gọi đi đường cũ.
    */
   noDoiTac?: Record<string, NoDoiTacDto>;
 }

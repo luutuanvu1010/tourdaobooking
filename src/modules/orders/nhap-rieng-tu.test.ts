@@ -93,9 +93,15 @@ test("[GET …/passengers] [GET …/thuong-mai] [GET …/receipt] [GET …/qr-th
 
 test("[POST /api/ledger/balances] số dư: đơn nháp của người khác bị bỏ khỏi kết quả", async () => {
   const { w, nhap } = await theGioi();
-  const lay = async (as: string) => (await w.call("POST", "/api/ledger/balances", { as, body: { orderIds: [nhap] } })).json?.balances ?? {};
-  for (const [ten, id] of Object.entries(NGUOI_KHAC)) assert.equal(nhap in (await lay(id)), false, `${ten} thấy số dư của nháp`);
-  assert.equal(nhap in (await lay(A)), true);
+  // ĐỔI CÓ CHỦ ĐÍCH 21/12/2026 (ADR-0279 Đ3 mục 4, 5): nháp là đơn đại lý chưa xác nhận ⇒ ở Đơn hàng / Trang chủ không có số nào (cột để trống), kể cả với người lập; số bán lẻ của
+  // nháp chỉ còn qua dấu `banLe` («Việc của tôi»). Luật riêng tư của nháp giữ nguyên ở CẢ hai đường: người khác không bao giờ thấy.
+  const lay = async (as: string, banLe = false) => {
+    const j = (await w.call("POST", "/api/ledger/balances", { as, body: { orderIds: [nhap], ...(banLe ? { banLe: true } : {}) } })).json ?? {};
+    return { ...(j.balances ?? {}), ...(j.noDoiTac ?? {}) };
+  };
+  for (const [ten, id] of Object.entries(NGUOI_KHAC)) for (const banLe of [false, true]) assert.equal(nhap in (await lay(id, banLe)), false, `${ten} thấy số dư của nháp`);
+  assert.equal(nhap in (await lay(A, true)), true);
+  assert.equal(nhap in (await lay(A)), false, "đơn đại lý chưa xác nhận: cột «Còn thu» để trống");
 });
 
 test("[GET /api/van-chuyen/xe-cua-don/:orderId] xe trên đơn nháp của người khác: 404", async () => {

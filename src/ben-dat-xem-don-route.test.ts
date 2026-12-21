@@ -78,7 +78,8 @@ test("Đ1: đơn nhân viên lập giùm, đã xác nhận ⇒ bên đặt thấ
   assert.equal(ct.json.canModify, false);
   for (const x of ["payments", "passengers", "receipt", "cong-no-dai-ly"]) assert.equal(await ma(w, A, `/api/orders/${id}/${x}`), 200, x);
   const tien = await w.call("POST", "/api/ledger/balances", { as: A, body: { orderIds: [id] } });
-  assert.deepEqual(Object.keys(tien.json.balances), [id]);
+  // ĐỔI CÓ CHỦ ĐÍCH 21/12/2026 (ADR-0279 Đ3 mục 2 (b)): bên đặt mở được phiếu công nợ của đơn ⇒ danh sách nhận SỐ NỢ (`noDoiTac`), không còn số bán lẻ (`balances`).
+  assert.deepEqual([Object.keys(tien.json.balances), Object.keys(tien.json.noDoiTac)], [[], [id]]);
   const p = await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: A });
   assert.equal(p.json.phieu.nop.ghiDuoc, true, "bên đặt tự ghi «Đã chuyển tiền» được");
   assert.equal((await w.call("GET", `/api/orders/${id}/receipt`, { as: A })).json.receipt.mau, "doi_tac", "Đ1 mục 6: mẫu của đối tác");

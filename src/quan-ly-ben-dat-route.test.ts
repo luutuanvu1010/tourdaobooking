@@ -91,7 +91,8 @@ test("Đ5: người quản lý thấy đơn đã gửi của tổ chức (kể c
   assert.ok(!ds.includes(d2) && !ds.includes(d5), "không nháp chưa gửi, không tổ chức khác");
   const tien = await w.call("POST", "/api/ledger/balances", { as: NAM, body: { orderIds: [d1, d5] } });
   assert.equal(tien.status, 200, tien.text);
-  assert.deepEqual(Object.keys(tien.json.balances), [d1], "tiền của đơn tổ chức trên danh sách");
+  // ĐỔI CÓ CHỦ ĐÍCH 21/12/2026 (ADR-0279 Đ3 mục 2 (b)): người quản lý mở được phiếu công nợ của đơn tổ chức ⇒ danh sách nhận SỐ NỢ (`noDoiTac`) thay số bán lẻ; đơn tổ chức khác vẫn không có gì.
+  assert.deepEqual([Object.keys(tien.json.balances), Object.keys(tien.json.noDoiTac)], [[], [d1]], "tiền của đơn tổ chức trên danh sách");
 });
 
 test("R13: người quản lý không huỷ, không sửa hành khách, không xem / gửi vé đơn tổ chức người khác lập", async () => {

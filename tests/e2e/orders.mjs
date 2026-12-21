@@ -62,7 +62,8 @@ assert.deepEqual(summary.pax, { adult: 3, child: 1, senior: 0, infant: 0 });
 assert.equal(summary.trip.departDate, vnDate(7), "departDate mặc định của catalogService");
 assert.equal(summary.trip.pickupTime, null, "không gửi pickupTime trong input này");
 assert.equal(summary.trip.pickupPlace, null);
-assert.equal((await call(A, "POST", "/api/ledger/balances", { orderIds: [oTien.id] })).body.balances[oTien.id].daThu, 500000, "số đã thu của thẻ danh sách lấy từ billing");
+// ADR-0279 Đ3 (21/12/2026): thẻ danh sách của đơn đại lý nay nhận số đại lý còn nợ; số bán lẻ của billing lấy bằng dấu `banLe` (đường của «Việc của tôi»).
+assert.equal((await call(A, "POST", "/api/ledger/balances", { orderIds: [oTien.id], banLe: true })).body.balances[oTien.id].daThu, 500000, "số đã thu bán lẻ lấy từ billing");
 assert.equal(summary.customerNote, null, "input không gửi customerNote");
 
 // Đơn 2 dịch vụ: kiểm chỗ GHÉP giữa câu SQL (ORDER BY order_id, sort_order) và summarizeServices — pax cộng dồn, trip lấy dịch vụ ĐẦU

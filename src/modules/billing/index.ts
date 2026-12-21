@@ -52,7 +52,7 @@ import { doiTacTuGhiDuoc, ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type Don
 import { anhCuaKhoanNop, anhNopChoXoa, benDatCuaDon, benDatNhieuDon, nopChoTatCa, quyetXoaAnhNopStatement } from "./khoan-nop-repo";
 import { coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
-import { NHAN_THU_HO_TIEN_MAT, keToanThuan, nhanNoDoiTac } from "../../shared/no-doi-tac-ke-toan";
+import { NHAN_THU_HO_TIEN_MAT, duongSoDonDaiLy, keToanThuan, nhanNoDoiTac } from "../../shared/no-doi-tac-ke-toan";
 import { CAU_BIEN_LAI_QUA_CO, LY_DO_GO_BIEN_LAI, TOI_DA_THAN_KHOAN_THU_CO_ANH } from "../../shared/bien-lai";
 import { CHUA_TAI_DUOC_SAU_MS, dauPhanHoiTepChung } from "../../shared/tep-dinh-kem";
 
@@ -671,7 +671,7 @@ export const billingModule: AppModule = {
 
     // Tiền nhiều đơn cùng lúc (danh sách, Trang chủ, "Việc của tôi") — POST chỉ-đọc (thân = danh sách id, tối đa 100; GĐ kế hoạch §3.4). Mỗi đơn hỏi
     // `order.view` + `money.view` với phạm vi CỦA ĐƠN ĐÓ; đơn không được xem tiền bị bỏ khỏi kết quả (không 403 cả lô).
-    route("POST", "/api/ledger/balances", "orders", async ({ env, request, staff, myHandledOrderIds, toChucToiQuanLy }) => {
+    route("POST", "/api/ledger/balances", "orders", async ({ env, request, staff, myHandledOrderIds, toChucToiQuanLy, tuCachCuaToi }) => {
       if (!can(staff, "money.view", { ownerId: staff.id }) && !can(staff, "money.view", { assigned: true })) return FORBIDDEN_VIEW();
       const body = await readJson(request);
       const raw = body && typeof body === "object" ? (body as Record<string, unknown>).orderIds : undefined;
@@ -694,13 +694,30 @@ export const billingModule: AppModule = {
         // ADR-0135 Đ1: đơn nháp của người khác bị bỏ khỏi kết quả (cùng luật thuần với các đường đọc khác).
         return owners.has(id) && status !== undefined && ketQuaXemDon({ coQuyenXem: can(staff, "order.view", scope), status, laNguoiLap: owners.get(id) === staff.id, dangCho: false, xetDuyetDuoc: false, chiXemDonDuocGiao: false }) === "ok" && can(staff, "money.view", scope);
       });
-      // ADR-0226 (Việc 6): Kế toán thuần — đơn đối tác bỏ hẳn khỏi `balances` (không gửi số bán lẻ); đơn đã xác nhận nhận số nợ của phiếu công nợ (cùng `congNoNhieuDon`, một lượt).
-      const ktThuan = keToanThuan(staff);
-      const daiLy = ktThuan && xemDuoc.length > 0 ? await donDaiLyTrongTap(env.DB, xemDuoc) : new Set<string>();
+      // ADR-0226 (Việc 6) + ADR-0279 Đ3 (chủ duyệt 21/12/2026): đơn ĐẠI LÝ mà người gọi được nhận số nợ thì bỏ hẳn khỏi `balances` (không gửi số bán lẻ) và, khi đã xác nhận,
+      // nhận Công nợ còn lại của phiếu công nợ (cùng `congNoNhieuDon`, một lượt). Ai được nhận: `duongSoDonDaiLy` + phạm vi từng đơn. Dấu `banLe` («Việc của tôi» xin số bán lẻ —
+      // chủ chọn 3a) đưa nhân viên về đường cũ; Kế toán thuần gửi cũng không được số bán lẻ (ADR-0226 Đ3). Đơn chưa xác nhận / đã huỷ: không số nào (Đ3 mục 4).
+      const duong = duongSoDonDaiLy(staff);
+      const xinBanLe = body !== null && typeof body === "object" && (body as Record<string, unknown>).banLe === true;
+      const theoNo = duong === "ke-toan-thuan" || ((duong === "nhan-vien" || duong === "doi-tac") && !xinBanLe);
+      const daiLyXem = theoNo && xemDuoc.length > 0 ? await donDaiLyTrongTap(env.DB, xemDuoc) : new Set<string>();
+      let daiLy = daiLyXem;
+      if (duong === "nhan-vien") {
+        // Đ3 mục 2 (a): cả ô xem tiền (đã lọc ở trên) lẫn ô xem hoa hồng trong phạm vi ĐƠN ĐÓ.
+        daiLy = new Set([...daiLyXem].filter((id) => can(staff, "order.terms.view", { ownerId: owners.get(id), assigned: phuTrach.has(id) })));
+      } else if (duong === "doi-tac") {
+        // Đ3 mục 2 (b): đúng những đơn mở được Phiếu công nợ hôm nay (ADR-0271 Đ2) — cùng luật dạng tập với danh sách đơn (`xemPhieuToChuc`).
+        const toChucToi = [...daiLyXem].some((id) => owners.get(id) === staff.id && ben.get(id) !== staff.partyId)
+          ? new Set((await tuCachCuaToi()).filter((t) => t.laToChuc).map((t) => t.partyId)) : new Set<string>();
+        daiLy = new Set([...daiLyXem].filter((id) => {
+          const b = ben.get(id) ?? null;
+          return trangThai.get(id) === "confirmed" && xemDuocPhieuCongNo(staff, b, b !== null && (toChuc.includes(b) || (owners.get(id) === staff.id && toChucToi.has(b))));
+        }));
+      }
       const tien = await tienNhieuDon(env.DB, xemDuoc.filter((id) => !daiLy.has(id)));
       const balances: LedgerBalancesResponse["balances"] = {};
       for (const [id, t] of tien) balances[id] = { phaiThu: t.phaiThu, daThu: t.daThu, conLai: t.conLai, du: t.du, chuaRo: t.chuaRo, daGiao: t.daGiao, hoanThanh: t.hoanThanh };
-      if (!ktThuan) return json({ balances } satisfies LedgerBalancesResponse);
+      if (!theoNo) return json({ balances } satisfies LedgerBalancesResponse);
       const daXacNhan = [...daiLy].filter((id) => trangThai.get(id) === "confirmed");
       const benDat = daXacNhan.length > 0 ? await benDatNhieuDon(env.DB, daXacNhan) : new Map<string, string | null>();
       const kq = await congNoNhieuDon(env.DB, daXacNhan.map((id) => ({ id, booker_party_id: benDat.get(id) ?? null, status: "confirmed" })));

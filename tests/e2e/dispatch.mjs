@@ -1000,10 +1000,11 @@ try {
     assert.ok(s.dashboard, "D5 phải có trong Trang chủ hôm nay");
     assert.equal(s.dashboard.total, expectedTotal, "D5 Trang chủ: total");
     const pay = (await call(A, "GET", `/api/orders/${d5.id}/payments`)).body;
-    const bal = (await call(A, "POST", "/api/ledger/balances", { orderIds: [d5.id] })).body.balances[d5.id];
-    const balHdv = (await call(FIELD, "POST", "/api/ledger/balances", { orderIds: [d5.id] })).body.balances[d5.id];
+    // ADR-0279 Đ3 (21/12/2026): ở Đơn hàng / Trang chủ đơn đại lý nay hiện số đại lý còn nợ; số bán lẻ «còn thu» của billing lấy bằng dấu `banLe` (đường của «Việc của tôi»).
+    const bal = (await call(A, "POST", "/api/ledger/balances", { orderIds: [d5.id], banLe: true })).body.balances[d5.id];
+    const balHdv = (await call(FIELD, "POST", "/api/ledger/balances", { orderIds: [d5.id], banLe: true })).body.balances[d5.id];
     assert.equal(pay.conLai, expectedRemaining, "D5 chi tiết đơn (billing): còn thu");
-    assert.equal(bal.conLai, expectedRemaining, "D5 danh sách / Trang chủ (billing): còn thu");
+    assert.equal(bal.conLai, expectedRemaining, "D5 số bán lẻ của billing (dấu banLe): còn thu");
     assert.equal(balHdv.conLai, expectedRemaining, "D5 Việc của tôi (billing, HDV): còn thu");
     measured.push({ ca: "D5 TRỘN + trả trước (còn thu — billing)", tuTinh: expectedRemaining, chiTiet: pay.conLai, orders: bal.conLai, dashboard: bal.conLai });
     console.log(`✓ D5 (TRỘN + trả trước 300.000): tự tính total ${expectedTotal.toLocaleString("vi-VN")}₫, còn thu ${expectedRemaining.toLocaleString("vi-VN")}₫ — khớp chi tiết + danh sách + Việc của tôi (một hàm của billing)`);

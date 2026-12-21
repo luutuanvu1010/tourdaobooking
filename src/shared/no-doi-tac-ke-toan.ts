@@ -14,6 +14,21 @@ export function keToanThuan(who: Pick<PermissionHolder, "permissions">): boolean
   return who.permissions.includes("ACCOUNTING") && !who.permissions.some((p) => GIU_GIA_BAN.has(p));
 }
 
+/**
+ * ADR-0279 Đ3 mục 2 (chủ duyệt 21/12/2026 «Duyệt, mọi vai»): đường chọn SỐ GỬI cho đơn đại lý ở `POST /api/ledger/balances` (cột «Còn thu» của Đơn hàng, Trang chủ).
+ *  - `ke-toan-thuan`: như ADR-0226 — số nợ, không bao giờ có số bán lẻ (kể cả khi gửi dấu «xin số bán lẻ»).
+ *  - `nhan-vien`: tài khoản KHÔNG giữ quyền Đối tác — số nợ ở đơn có cả `money.view` lẫn `order.terms.view` trong phạm vi đơn (route hỏi từng đơn); «Việc của tôi» xin số bán lẻ thì đi đường cũ.
+ *  - `doi-tac`: tài khoản chỉ giữ quyền Đối tác — số nợ ở đúng những đơn mở được phiếu công nợ (`xemDuocPhieuCongNo`, route hỏi từng đơn).
+ *  - `cu`: tài khoản lai mã nội bộ + Đối tác (dữ liệu cũ) — đường cũ, số nợ đối tác là tiền thương mại của đại lý khác (ADR-0226 Đ1).
+ * Luật HIỂN THỊ: chỉ chọn số nào được gửi, không cho thêm quyền xem đơn (route lọc `order.view`, `money.view` trước).
+ */
+export type DuongSoDonDaiLy = "ke-toan-thuan" | "nhan-vien" | "doi-tac" | "cu";
+export function duongSoDonDaiLy(who: Pick<PermissionHolder, "permissions">): DuongSoDonDaiLy {
+  if (keToanThuan(who)) return "ke-toan-thuan";
+  if (!who.permissions.includes("PARTNER")) return "nhan-vien";
+  return who.permissions.every((p) => p === "PARTNER") ? "doi-tac" : "cu";
+}
+
 /** Nhãn của số nợ (giữ dấu, từ phiếu công nợ): âm ⇒ Tour Đảo nợ đối tác, hiện số dương với nhãn đảo chiều. */
 export function nhanNoDoiTac(no: number): { nhan: string; soTien: number } {
   return no < 0 ? { nhan: "Tour Đảo cần trả lại đối tác", soTien: -no } : { nhan: "Đối tác nợ Tour Đảo", soTien: no };
