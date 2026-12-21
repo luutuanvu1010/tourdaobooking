@@ -218,7 +218,7 @@ async function thanhVienTrenDon(
 /** ADR-0135 Đ2: MỘT chỗ canh đường GHI của đơn nháp — chỉ người lập (luật thuần `chiNguoiLapGhiNhap`); người khác nhận 404 như đơn không tồn tại. */
 const ghiDuocNhap = (meta: { status: OrderStatus; staffId: string }, staff: { id: string }): boolean => chiNguoiLapGhiNhap({ status: meta.status, laNguoiLap: meta.staffId === staff.id });
 /** Ghi mức hoa hồng tay (sổ đại lý đợt 1): chỉ Kế toán, Quản trị, Toàn quyền; không bao giờ cho tài khoản có quyền Đối tác. */
-const FORBIDDEN_TERMS = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới ghi được mức hoa hồng tay.");
+const FORBIDDEN_TERMS = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới sửa được hoa hồng, nhà cung cấp.");
 /** «Chụp bù» (sổ đại lý đợt 2): cùng ô `order.terms.override` và cùng luật không cho tài khoản có quyền Đối tác với ghi mức tay. */
 const FORBIDDEN_CHUP_BU = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới chụp bù được mức hoa hồng.");
 const NOT_EDITABLE = () => error(409, "not_editable", "Chỉ sửa được đơn chưa xác nhận. Muốn đổi đơn đã xác nhận, hãy huỷ và tạo đơn mới.");
@@ -1523,7 +1523,7 @@ export const ordersModule: AppModule = {
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
       if (meta.status !== "confirmed") return error(409, "not_confirmed", "Chỉ chụp bù cho đơn đã xác nhận.");
       if (meta.deliveredAt) return DA_GIAO();
-      if ((await demBanChup(env.DB, id)) > 0) return error(409, "da_co_ban_chup", "Đơn đã có bản chụp — ghi mức tay cho dòng thiếu");
+      if ((await demBanChup(env.DB, id)) > 0) return error(409, "da_co_ban_chup", "Đơn đã có bản chụp — bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ còn thiếu");
       const order = await findOrder(env.DB, id);
       if (!order) return NOT_FOUND();
       const ngay = vnToday(new Date(order.confirmedAt ?? order.createdAt));
@@ -2830,10 +2830,10 @@ export const ordersModule: AppModule = {
       // ADR-0238 Phần 2 (Task 6): bên bán ghi tay là hồ sơ ở Thùng rác ⇒ 410 (ghế ghi tay là văn phòng — xem được Danh bạ), trước trạng thái và lô; trigger 0198 chặn chèn bản chụp.
       const daXoaBan = await chanGhiHoSoDaXoa(than.value.nguoiBan?.partyId);
       if (daXoaBan) return daXoaBan;
-      if (meta.status !== "confirmed") return error(409, "not_confirmed", "Chỉ ghi mức tay cho đơn đã xác nhận.");
+      if (meta.status !== "confirmed") return error(409, "not_confirmed", "Chỉ sửa hoa hồng, nhà cung cấp cho đơn đã xác nhận.");
       if (meta.deliveredAt) return DA_GIAO();
       const hienHanh = await banChupHienHanh(env.DB, id);
-      if (hienHanh.length === 0) return error(409, "chua_chup", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm Chụp bù trước, rồi ghi mức tay cho dòng còn thiếu.");
+      if (hienHanh.length === 0) return error(409, "chua_chup", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm Chụp bù trước, rồi bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ còn thiếu.");
       const dong = hienHanh.find((r) => r.order_service_id === params.serviceId);
       if (!dong) return error(404, "not_found", "Không tìm thấy dịch vụ này trong đơn.");
       const truoc = banChupTuDb(dong);

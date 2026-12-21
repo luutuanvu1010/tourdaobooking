@@ -89,7 +89,7 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
   // ---- dạng văn phòng ----
   function dongVanPhong(d: Api.ThuongMaiDongVanPhong, coNut: boolean, daChup: boolean): HTMLElement {
     const canh = canhBaoThieuMuc(d.thieu, daChup);
-    const nut = coNut ? h("button", { type: "button", class: "nut pdt-nut", "data-cap": "phu", "data-action": "ghi-tay", "data-service-id": d.serviceId }, "Ghi mức tay") : null;
+    const nut = coNut ? h("button", { type: "button", class: "nut pdt-nut", "data-cap": "phu", "data-action": "ghi-tay", "data-service-id": d.serviceId }, "Sửa hoa hồng, nhà cung cấp") : null;
     nut?.addEventListener("click", () => void moGhiTay(d, nut));
     return h(
       "article",
@@ -161,7 +161,7 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
     return h(
       "div",
       { class: "pdt-chup-bu", "data-khoi": "chup-bu" },
-      h("p", { class: "muted" }, "Đơn chưa có bản chụp mức nên chưa bấm được «Xác nhận khách đã trả đủ». Chụp bù lấy mức đang áp ở ngày xác nhận; dịch vụ nhập tay ghi mức tay sau đó."),
+      h("p", { class: "muted" }, "Đơn chưa có bản chụp mức nên chưa bấm được «Xác nhận khách đã trả đủ». Chụp bù lấy mức đang áp ở ngày xác nhận; dịch vụ nhập tay thì sau đó bấm «Sửa hoa hồng, nhà cung cấp»."),
       nut,
       loi,
     );
@@ -280,7 +280,7 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
 
     const nutGui = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-rong": "day", "data-action": "ghi-tay-gui" }, "Ghi mức");
     const bang = moBangTruot({
-      title: "Ghi mức tay",
+      title: "Sửa hoa hồng, nhà cung cấp",
       opener,
       body: [
         h("p", { class: "muted" }, "Dịch vụ: ", h("strong", null, d.ten), ` · Mức hiện tại: ${d.muc ?? "chưa có"}`),

@@ -392,7 +392,7 @@ const tenThieu = (thieu: readonly DichVuPhu[]): string => {
 // §5.1 dải cảnh báo đầu trang
 export const cauTieuDeDai = (n: number): string => `Có ${n} vai trò còn thiếu mức hôm nay`;
 export const CAU_THAN_DAI =
-  "Đối tác chỉ thuộc vai trò này và chưa có mức riêng hay cấp riêng sẽ bị chờ ở bước «Khách đã trả đủ» nếu đơn xác nhận từ hôm nay có dịch vụ chưa có mức. Đối tác thuộc thêm vai trò khác có mức thì vẫn tính theo vai trò đó. Đơn đã xác nhận trước đó không tự tính lại khi thêm mức: Kế toán dùng «Ghi mức tay» cho từng đơn.";
+  "Đối tác chỉ thuộc vai trò này và chưa có mức riêng hay cấp riêng sẽ bị chờ ở bước «Khách đã trả đủ» nếu đơn xác nhận từ hôm nay có dịch vụ chưa có mức. Đối tác thuộc thêm vai trò khác có mức thì vẫn tính theo vai trò đó. Đơn đã xác nhận trước đó không tự tính lại khi thêm mức: Kế toán dùng «Sửa hoa hồng, nhà cung cấp» cho từng đơn.";
 /** Một dòng cho mỗi loại thiếu mức; phụ chú §4.2 «Có thay đổi sắp áp dụng từ <ngày>» nối sau dấu «—». Loại không thiếu (TAT, DU, CHUA_KIEM) không có dòng: trả rỗng. */
 export function cauDongLoaiDai(ten: string, kq: KetQuaPhu, sapApTu: string | null): string {
   let dong: string;
@@ -442,7 +442,7 @@ export const hopKhoaCap = (ten: string): { tieuDe: string; hauQua: string; nhanN
 export const hopTatLoai = (ten: string): { tieuDe: string; hauQua: string; nhanNguyHiem: string } => ({
   tieuDe: `Tắt vai trò «${ten}»?`,
   hauQua:
-    "Đối tác chỉ thuộc vai trò này sẽ không được hưởng hoa hồng. Đơn của họ xác nhận từ lúc tắt sẽ chờ ở bước «Khách đã trả đủ» tới khi Kế toán nhập tay («Ghi mức tay»). Đơn đã xác nhận trước lúc tắt giữ nguyên hoa hồng.",
+    "Đối tác chỉ thuộc vai trò này sẽ không được hưởng hoa hồng. Đơn của họ xác nhận từ lúc tắt sẽ chờ ở bước «Khách đã trả đủ» tới khi Kế toán bấm «Sửa hoa hồng, nhà cung cấp». Đơn đã xác nhận trước lúc tắt giữ nguyên hoa hồng.",
   nhanNguyHiem: "Tắt vai trò",
 });
 /** Huy hiệu tông `cat` của cấp đã khoá. */

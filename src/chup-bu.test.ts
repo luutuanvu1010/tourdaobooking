@@ -161,7 +161,7 @@ test("(A3) từ chối: đơn đã có bản chụp (kể cả bản thiếu m�
   gieoBanChup(w.sqlite, coChup.id);
   const a = await chupBu(w, coChup.id);
   assert.equal(a.status, 409, a.text);
-  assert.deepEqual([a.json.error.code, a.json.error.message], ["da_co_ban_chup", "Đơn đã có bản chụp — ghi mức tay cho dòng thiếu"]);
+  assert.deepEqual([a.json.error.code, a.json.error.message], ["da_co_ban_chup", "Đơn đã có bản chụp — bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ còn thiếu"]);
   // (b) đã có bản chụp THIẾU mức (MISSING) — bản chụp đóng băng (ADR-0077 điều 9): vẫn từ chối
   const thieu = donCu(w, { booker: null, dichVu: [{ ten: "Ca nô", catalog: null, gia: 900_000 }] });
   gieoBanChup(w.sqlite, thieu.id, { nhapTay: "thieu" });
@@ -269,7 +269,7 @@ test("(A8) Ruling R-P13: đơn ĐẠI LÝ có dòng nhập tay — Chụp bù 20
   assert.equal((await danhSach(w)).json.don.some((d: { orderId: string }) => d.orderId === id), false, "đã có bản chụp ⇒ ra khỏi danh sách");
   await thuDu(w, id, 2_900_000);
   const giu = await lyDoGiu(w, id);
-  assert.deepEqual([giu?.ma, giu?.cau], ["terms_missing", "Thiếu mức hoa hồng / nhà cung cấp cho Ca nô riêng — cài mức mới không gỡ được đơn đã xác nhận; Kế toán ghi mức tay cho dòng này."], "câu giữ cố định của Task 3 (canChupBu = false)");
+  assert.deepEqual([giu?.ma, giu?.cau], ["terms_missing", "Thiếu mức hoa hồng / nhà cung cấp cho Ca nô riêng — cài mức mới không gỡ được đơn đã xác nhận; Kế toán bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ này."], "câu giữ cố định của Task 3 (canChupBu = false)");
   assert.equal((await daGiao(w, id)).status, 409, "còn giữ trước khi ghi tay");
   chuaGiao(w, id);
   const t = await w.call("POST", `/api/orders/${id}/thuong-mai/${svc[1]}`, { as: KT, body: { lyDo: "ca nô riêng thoả thuận với đại lý C", hoaHong: { kieu: "RATE", tyLeBp: 500 }, nguoiBan: { partyId: congTy(w) } } });
@@ -288,7 +288,7 @@ test("(A8b) Ruling R-P13: đơn KHÁCH LẺ có dòng nhập tay (không lọt 0
   assert.deepEqual([tay!.commission_status, tay!.beneficiary_party_id, tay!.supply_status], ["NONE", null, "MISSING"]);
   await thuDu(w, id, 900_000);
   const giu = await lyDoGiu(w, id);
-  assert.deepEqual([giu?.ma, giu?.cau], ["terms_missing", "Thiếu mức hoa hồng / nhà cung cấp cho Ca nô riêng — cài mức mới không gỡ được đơn đã xác nhận; Kế toán ghi mức tay cho dòng này."]);
+  assert.deepEqual([giu?.ma, giu?.cau], ["terms_missing", "Thiếu mức hoa hồng / nhà cung cấp cho Ca nô riêng — cài mức mới không gỡ được đơn đã xác nhận; Kế toán bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ này."]);
   const t = await w.call("POST", `/api/orders/${id}/thuong-mai/${svc[0]}`, { as: KT, body: { lyDo: "dòng nhập tay do Tour Đảo bán", nguoiBan: { partyId: congTy(w) } } });
   assert.equal(t.status, 200, t.text);
   const g = await daGiao(w, id);

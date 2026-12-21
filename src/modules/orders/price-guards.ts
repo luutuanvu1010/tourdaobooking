@@ -179,7 +179,7 @@ export function tranGiamGiaDon(v: { coNguoiHuong: boolean; tongHoaHong: number; 
 export type ViPhamTran = { status: 403; code: "forbidden"; cau: string } | { status: 400; code: "discount_exceeds_commission"; cau: string };
 
 /** Câu riêng khi bên đặt mang vai bên ngoài mà KHÔNG còn được hưởng (mọi dòng thiếu mức `BOOKER_NOT_BENEFICIARY` ⇒ trần 0) — vòng sửa Task 7, M-1. */
-export const CAU_BEN_DAT_KHONG_HUONG = "Chưa giảm giá được: bên đặt không còn được hưởng hoa hồng — nhờ văn phòng sửa bên đặt hoặc Kế toán ghi mức.";
+export const CAU_BEN_DAT_KHONG_HUONG = "Chưa giảm giá được: bên đặt không còn được hưởng hoa hồng — nhờ văn phòng sửa bên đặt hoặc Kế toán bấm «Sửa hoa hồng, nhà cung cấp».";
 
 /**
  * Người hưởng + tổng hoa hồng TÍNH VÀO TRẦN của ĐƠN do route tính từ bản chụp (dự kiến hoặc vừa chụp; dòng thiếu mức và dòng vượt thành tiền đã tính 0 — ADR-0161 Đ5).

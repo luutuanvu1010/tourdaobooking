@@ -327,7 +327,7 @@ test("Task 7 vòng sửa (I-1): Đối tác / tài khoản lai Bán hàng + Đ�
 test("Task 7 vòng sửa (M-1): bên đặt không còn được hưởng ⇒ câu riêng, không «Giảm tối đa 0 ₫»", () => {
   const khongHuong = { coNguoiHuong: true, tongHoaHong: 0, beneficiaryPartyId: "dla", benDatKhongHuong: true };
   assert.deepEqual(viPhamTranGiamGia(nguoi("SALES"), 1, khongHuong), { status: 400, code: "discount_exceeds_commission", cau: CAU_BEN_DAT_KHONG_HUONG });
-  assert.equal(CAU_BEN_DAT_KHONG_HUONG, "Chưa giảm giá được: bên đặt không còn được hưởng hoa hồng — nhờ văn phòng sửa bên đặt hoặc Kế toán ghi mức.");
+  assert.equal(CAU_BEN_DAT_KHONG_HUONG, "Chưa giảm giá được: bên đặt không còn được hưởng hoa hồng — nhờ văn phòng sửa bên đặt hoặc Kế toán bấm «Sửa hoa hồng, nhà cung cấp».");
   assert.equal(viPhamTranGiamGia(nguoi("SALES"), 0, khongHuong), null);
 });
 

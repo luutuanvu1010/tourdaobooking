@@ -65,7 +65,7 @@ if (!can(staff, "order.terms.override") || holdsPartner(staff)) {
       trangThai.hidden = false;
       if (loi === null) {
         trangThai.className = "o-phu";
-        trangThai.textContent = d.lyDo === "nhap_tay" ? "Đã chụp bù. Mở đơn để ghi mức tay cho dịch vụ nhập tay." : "Đã chụp bù.";
+        trangThai.textContent = d.lyDo === "nhap_tay" ? "Đã chụp bù. Mở đơn, bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ nhập tay." : "Đã chụp bù.";
         nut.remove();
         daChup = true;
         return true;

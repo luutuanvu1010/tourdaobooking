@@ -74,7 +74,7 @@ export const AUDIT_ACTIONS = {
   // Sổ đại lý đợt 1 (ADR-0077 điều 8): chụp mức hoa hồng + người bán của từng dòng lúc Xác nhận — `detail` chỉ đếm dòng (không tỷ lệ, không tiền, không tên đối tác).
   order_terms_captured: { label: "Chụp mức hoa hồng lúc xác nhận", group: "order" },
   order_terms_recaptured: { label: "Chụp lại mức khi đổi bên đặt", group: "order" },
-  order_terms_manual: { label: "Ghi mức hoa hồng tay", group: "order" }, // Task 5: Kế toán / Quản trị / Toàn quyền ghi mức hoặc người bán cho một dịch vụ; detail "<dịch vụ>: mức trước → sau" (không tiền khách, không a%, không lý do); lịch sử đơn lọc bỏ khi người xem giữ quyền Đối tác
+  order_terms_manual: { label: "Sửa hoa hồng, nhà cung cấp", group: "order" }, // Task 5: Kế toán / Quản trị / Toàn quyền ghi mức hoặc người bán cho một dịch vụ; detail "<dịch vụ>: mức trước → sau" (không tiền khách, không a%, không lý do); lịch sử đơn lọc bỏ khi người xem giữ quyền Đối tác
   // Sổ đại lý đợt 2, Task 6 (ADR-0079 điều 7 b2, C4 = A): Kế toán bấm «Chụp bù» cho đơn xác nhận trước khi có bảng mức — `detail` chỉ ngày chụp + đếm dòng (khuôn `moTaChup`:
   // không tỷ lệ, không tiền, không tên đối tác). Tiền tố `ord_terms_` thuộc nhóm hành động thương mại (`laHanhDongThuongMai`); ẩn khỏi lịch sử đơn của Đối tác.
   ord_terms_backfilled: { label: "Chụp bù mức hoa hồng", group: "order" },

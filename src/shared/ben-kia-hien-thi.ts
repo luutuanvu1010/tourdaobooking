@@ -94,7 +94,7 @@ export function cauChoKeToan(nguoiThu: string, laKeToan: boolean): string | null
 /** Nhãn lời thường của ba lý do ở danh sách chờ «Chụp bù» (Ruling R-52, R-P19). */
 export const NHAN_LY_DO_CHUP_BU: Readonly<Record<ChoChupBuDto["lyDo"], string>> = {
   co_nguoi_huong: "Đơn có người hưởng hoa hồng",
-  nhap_tay: "Đơn có dịch vụ nhập tay — sau khi chụp, ghi mức tay cho dịch vụ đó",
+  nhap_tay: "Đơn có dịch vụ nhập tay — sau khi chụp, bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ đó",
   khach_le: "Đơn khách lẻ chưa được chụp tự động",
 };
 export const nhanLyDoChupBu = (ma: ChoChupBuDto["lyDo"]): string => NHAN_LY_DO_CHUP_BU[ma] ?? "Đơn chưa có bản chụp mức";

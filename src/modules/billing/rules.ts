@@ -822,7 +822,7 @@ export function lyDoGiuThuongMai(t: TinhTrangThuongMai, anGiaVon?: boolean): LyD
   if (t.trangThai === "KHONG_DOC") return { ma: "stale", cau: CAU_DON_VUA_DOI, aiXuLy: "Văn phòng" };
   if (t.trangThai === "THIEU") {
     if (t.ma === "booker_not_beneficiary") {
-      return { ma: "booker_not_beneficiary", cau: "Bên đặt của đơn không thuộc danh sách được hưởng hoa hồng — Văn phòng sửa bên đặt hoặc Kế toán ghi mức tay.", aiXuLy: "Văn phòng hoặc Kế toán" };
+      return { ma: "booker_not_beneficiary", cau: "Bên đặt của đơn không thuộc danh sách được hưởng hoa hồng — Văn phòng sửa bên đặt hoặc Kế toán bấm «Sửa hoa hồng, nhà cung cấp».", aiXuLy: "Văn phòng hoặc Kế toán" };
     }
     if (t.canChupBu) return { ma: "terms_missing", cau: "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm Chụp bù.", aiXuLy: "Kế toán" };
     return { ma: "terms_missing", cau: `Thiếu mức hoa hồng / nhà cung cấp cho ${tenDichVu(t.dichVu, "một dịch vụ của đơn")} — ${CAU_THIEU_MUC_DA_CHUP}.`, aiXuLy: "Kế toán" };

@@ -56,7 +56,7 @@ test("Chụp bù: nhãn lời thường cho cả ba lý do của GET /api/orders
     assert.ok(nhan.length > 5 && !nhan.includes("_"), `${ma}: ${nhan}`);
   }
   assert.equal(new Set((["co_nguoi_huong", "nhap_tay", "khach_le"] as const).map(B.nhanLyDoChupBu)).size, 3, "ba nhãn khác nhau");
-  assert.match(B.nhanLyDoChupBu("nhap_tay"), /ghi mức tay/);
+  assert.match(B.nhanLyDoChupBu("nhap_tay"), /Sửa hoa hồng, nhà cung cấp/);
 });
 
 test("nút «Chụp bù» trong khối Phần đối tác: chỉ đơn đã xác nhận chưa có bản chụp, người có ô ghi tay (không nháp)", () => {

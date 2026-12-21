@@ -151,16 +151,16 @@ Cấp của vai trò xét sau cùng. Đổi sang cấp khác: [[Đổi cấp]]. 
 Cấp riêng: khối **Người có cấp riêng**, bấm [[Chọn cấp riêng cho đối tác]]; mở đối tác, bấm [[Đổi cấp]], sửa hoặc ngừng.`,
     },
     {
-      tieuDe: "Chụp bù, ghi mức tay cho một đơn",
-      noiDung: `Đơn đặt qua đại lý có khối **Phần đối tác**: người hưởng hoa hồng, và với từng dịch vụ là mức, hoa hồng, giá đại lý. Đơn thiếu mức thì chưa bấm được **Xác nhận khách đã trả đủ**.
+      tieuDe: "Chụp bù, sửa hoa hồng của đơn",
+      noiDung: `Đơn đặt qua đại lý có khối **Phần đối tác**: người hưởng, và từng dịch vụ với mức, hoa hồng, giá đại lý. Đơn thiếu mức thì chưa bấm được **Xác nhận khách đã trả đủ**.
 
 **Đơn xác nhận trước khi có bảng mức** (chưa có bản chụp mức):
 1. Bấm [[Chụp bù mức]] (điện thoại: trang [[Tôi]]) để xem các đơn chờ, hoặc mở đơn rồi bấm [[Chụp bù]] ở khối **Phần đối tác**.
 2. Nền tảng lấy mức đang áp ở ngày xác nhận. Còn thiếu mức thì Nền tảng không chụp và nêu dịch vụ: cài mức rồi bấm lại.
 
-**Đơn đã có bản chụp mà một dòng thiếu mức** (kể cả dịch vụ nhập tay): cài mức mới không gỡ được. Ở dòng đó bấm [[Ghi mức tay]], chọn mức và nhà cung cấp, ghi lý do (ít nhất 10 ký tự), bấm [[Ghi mức]].
+**Đơn đã có bản chụp mà một dòng thiếu mức** (kể cả dịch vụ nhập tay): cài mức mới không gỡ được. Ở dòng đó bấm [[Sửa hoa hồng, nhà cung cấp]], chọn mức và nhà cung cấp, ghi lý do (ít nhất 10 ký tự), bấm [[Ghi mức]].
 
-> Đơn đã tới bước **Khách đã trả đủ** thì không chụp bù, không ghi tay được.`,
+> Đơn đã tới bước **Khách đã trả đủ** thì không chụp bù, không sửa được.`,
     },
     {
       tieuDe: "Khoá sổ tháng",

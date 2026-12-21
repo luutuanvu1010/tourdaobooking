@@ -101,7 +101,7 @@ test("chữ hiển thị của khối: người hưởng, trạng thái, cảnh 
   // T-02 (Đợt 3): đơn ĐÃ chụp mức lúc xác nhận thì cài thêm mức không gỡ được — câu không được bảo «cần cài mức».
   const daChup = canhBaoThieuMuc("Chưa có mức cho dịch vụ này", true) ?? "";
   assert.doesNotMatch(daChup, /cần cài mức/);
-  assert.equal(daChup, "Chưa có mức cho đối tác này — cài mức mới không gỡ được đơn đã xác nhận; Kế toán ghi mức tay cho dòng này.");
+  assert.equal(daChup, "Chưa có mức cho đối tác này — cài mức mới không gỡ được đơn đã xác nhận; Kế toán bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ này.");
   assert.equal(canhBaoThieuMuc(null, true), null);
   assert.equal(canhBaoThieuMuc(null), null);
   assert.equal(chuTongHoaHong(null, f), "Chưa đủ mức");

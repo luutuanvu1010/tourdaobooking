@@ -17,6 +17,14 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Đổi tên nút «Ghi mức tay» (chủ 21/12/2026 «Chọn tên B»): chỉ đổi chữ, KHÔNG migration, không đổi hành vi. Số 3.114 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.114",
+    date: "2026-12-21",
+    items: [
+      { kind: "doi", text: "Trang đơn, khối «Phần đối tác»: nút «Ghi mức tay» đổi tên thành «Sửa hoa hồng, nhà cung cấp»; các câu báo và Hướng dẫn Kế toán dùng tên mới." },
+    ],
+  },
+  {
     // Trang chủ của Quản trị (đặc tả docs/superpowers/specs/2026-12-19-trang-chu-quan-tri-bo-thong-ke.md, chủ duyệt 19/12/2026 «Duyệt, 1a và 2a»): chỉ đổi hiển thị, KHÔNG migration.
     // Số 3.113 TẠM (3.111 và 3.112 đã có trên bản chính): chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.113",

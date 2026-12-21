@@ -34,6 +34,7 @@ export const TU_DA_LOAI: readonly TuDaLoai[] = [
   // nghĩa khác giữ nguyên («mốc nhắc» giấy tờ, «mốc cập nhật», «phiên bản», «Đang giữ đơn», tiền công ty giữ của khách).
   { cam: /[Nn]gười nhận tiền|[Nn]gười thu(?! tiền)(?!\p{L})/u, thay: "Người thu tiền", nguon: "chủ 2026-10-18 (lượt 2)" },
   { cam: /[Gg]iữ hộ|[Nn]gười đang giữ tiền|đang giữ .{0,40}? của công ty/u, thay: "chưa nộp về công ty (Tiền chưa nộp về công ty)", nguon: "chủ 2026-10-18 (lượt 2)" },
+  { cam: /[Gg]hi mức (?:hoa hồng )?tay/u, thay: "Sửa hoa hồng, nhà cung cấp", nguon: "chủ 2026-12-21 «Chọn tên B»" },
   { cam: /[Cc]hặng|CHẶNG/u, thay: "lượt đưa đón (gọi tắt «lượt» khi đã rõ)", nguon: "chủ 2026-10-18 (lượt 2)" },
   { cam: /[Mm]ốc (?:tối thiểu|ra lệnh|6 giờ)|(?:[Dd]ưới|[Ss]át|[Qq]uá|trước) mốc(?! nhắc| cập nhật| giờ hẹn)/u, thay: "hạn chốt (Hạn chốt trước giờ đón · Sắp tới hạn chốt · Quá hạn chốt)", nguon: "chủ 2026-10-18 (lượt 2)" },
   { cam: /[Xx]uất bến|XUẤT BẾN/u, thay: "cho xe chạy / xe chạy", nguon: "chủ 2026-10-18 (lượt 2)" },

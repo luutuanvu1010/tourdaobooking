@@ -417,7 +417,7 @@ test("§5.1 dải cảnh báo: câu ghim nguyên văn", () => {
   assert.equal(HT.cauTieuDeDai(3), "Có 3 vai trò còn thiếu mức hôm nay");
   assert.equal(
     HT.CAU_THAN_DAI,
-    "Đối tác chỉ thuộc vai trò này và chưa có mức riêng hay cấp riêng sẽ bị chờ ở bước «Khách đã trả đủ» nếu đơn xác nhận từ hôm nay có dịch vụ chưa có mức. Đối tác thuộc thêm vai trò khác có mức thì vẫn tính theo vai trò đó. Đơn đã xác nhận trước đó không tự tính lại khi thêm mức: Kế toán dùng «Ghi mức tay» cho từng đơn.",
+    "Đối tác chỉ thuộc vai trò này và chưa có mức riêng hay cấp riêng sẽ bị chờ ở bước «Khách đã trả đủ» nếu đơn xác nhận từ hôm nay có dịch vụ chưa có mức. Đối tác thuộc thêm vai trò khác có mức thì vẫn tính theo vai trò đó. Đơn đã xác nhận trước đó không tự tính lại khi thêm mức: Kế toán dùng «Sửa hoa hồng, nhà cung cấp» cho từng đơn.",
   );
   assert.equal(HT.cauLoaiTatDai(2), "2 vai trò đã tắt: đối tác chỉ mang vai trò đã tắt không được hưởng hoa hồng, đơn của họ bị giữ ở bước Khách đã trả đủ.");
   assert.equal(HT.CAU_DAI_CHUA_KIEM, "Chưa kiểm được vai trò nào thiếu mức vì không tải được danh mục dịch vụ. Tải lại trang.");
@@ -459,7 +459,7 @@ test("§5.2 §5.4 §3 §3.3 câu hộp, huy hiệu, ô trống, xung đột, toa
   assert.deepEqual(HT.hopTatLoai("Đại lý"), {
     tieuDe: "Tắt vai trò «Đại lý»?",
     hauQua:
-      "Đối tác chỉ thuộc vai trò này sẽ không được hưởng hoa hồng. Đơn của họ xác nhận từ lúc tắt sẽ chờ ở bước «Khách đã trả đủ» tới khi Kế toán nhập tay («Ghi mức tay»). Đơn đã xác nhận trước lúc tắt giữ nguyên hoa hồng.",
+      "Đối tác chỉ thuộc vai trò này sẽ không được hưởng hoa hồng. Đơn của họ xác nhận từ lúc tắt sẽ chờ ở bước «Khách đã trả đủ» tới khi Kế toán bấm «Sửa hoa hồng, nhà cung cấp». Đơn đã xác nhận trước lúc tắt giữ nguyên hoa hồng.",
     nhanNguyHiem: "Tắt vai trò",
   });
   assert.equal(HT.NHAN_CAP_DA_KHOA, "Đã khoá — vẫn áp cho vai trò và đối tác đang theo");
