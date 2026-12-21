@@ -17,6 +17,16 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0279 (chủ duyệt 21/12/2026 «Duyệt, mọi vai»): đơn đại lý theo số đại lý phải trả Tour Đảo. KHÔNG migration. Số 3.115 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.115",
+    date: "2026-12-22",
+    items: [
+      { kind: "doi", text: "Đơn của đối tác: bấm được «Xác nhận khách đã trả đủ» khi đối tác đã trả đủ cho Tour Đảo; phần khách chưa ghi trên sổ thì máy tự ghi là khách đã trả đối tác." },
+      { kind: "moi", text: "Kế toán nay cũng bấm được «Xác nhận khách đã trả đủ» trên trang đơn." },
+      { kind: "doi", text: "Đơn hàng và Trang chủ: cột «Còn thu» của đơn đối tác nay hiện số đối tác còn nợ Tour Đảo với mọi tài khoản; «Việc của tôi» vẫn hiện số khách còn phải trả." },
+    ],
+  },
+  {
     // Đổi tên nút «Ghi mức tay» (chủ 21/12/2026 «Chọn tên B») và «Chụp bù» (chủ 21/12 «a»): chỉ đổi chữ, KHÔNG migration, không đổi hành vi. Số 3.114 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.114",
     date: "2026-12-21",
