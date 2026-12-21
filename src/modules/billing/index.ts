@@ -77,7 +77,8 @@ const FORBIDDEN_VIEW = () => error(403, "forbidden", "Tài khoản này không �
 const DRAFT_NO_PAYMENT = () => error(409, "order_draft_no_payment", "Đơn chưa xác nhận, chưa ghi thu được.");
 const CANNOT_RECEIVE = () => error(403, "forbidden", "Tài khoản này không được ghi tiền cho đơn này.");
 const CANNOT_RECEIVE_CANCELLED = () => error(403, "forbidden", "Đơn đã huỷ — chỉ Kế toán hoặc Quản trị hệ thống ghi được khoản thu (khách chuyển khoản muộn).");
-const CANNOT_HANDOVER = () => error(403, "forbidden", "Chỉ hướng dẫn viên đang phụ trách đơn, Quản trị hoặc Quản trị hệ thống mới bấm được Xác nhận khách đã trả đủ.");
+// ADR-0279 Đ2 (21/12/2026): thêm «Kế toán» vào danh sách người bấm được — câu cũ thành sai sự thật khi ô quyền đổi.
+const CANNOT_HANDOVER = () => error(403, "forbidden", "Chỉ hướng dẫn viên đang phụ trách đơn, Kế toán, Quản trị hoặc Quản trị hệ thống mới bấm được Xác nhận khách đã trả đủ.");
 const CANNOT_COMPLETE = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới bấm được Hoàn thành.");
 const CANNOT_LEDGER = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới ghi được sổ công nợ.");
 /** Ruling R-P18 (người kiểm Task 6 I-2): tài khoản giữ quyền Đối tác (kể cả lai Kế toán + Đối tác) không xem / tạo / duyệt / từ chối / rút yêu cầu điều chỉnh công nợ —
@@ -589,7 +590,7 @@ export const billingModule: AppModule = {
       return json({ ok: true }, 201, { location: trangDon(id) });
     }),
 
-    // "ĐÃ GIAO – ĐÃ THU ĐỦ" (ADR-0025 điều 2–5): ô `order.handover` { assigned } — HDV đang phụ trách, Quản trị, Toàn quyền. MỘT lô ghi: [câu bảo vệ người phụ
+    // "ĐÃ GIAO – ĐÃ THU ĐỦ" (ADR-0025 điều 2–5): ô `order.handover` { assigned } — HDV đang phụ trách, Kế toán (ADR-0279 Đ2), Quản trị, Toàn quyền. MỘT lô ghi: [câu bảo vệ người phụ
     // trách của dispatch — chỉ khi người gọi được phép NHỜ đang phụ trách] → câu orders đặt mốc → [khoản thu nhập ở bước này] → phiếu Đã giao (trigger kiểm
     // đã thu = phải thu) → nhật ký. Thân tuỳ chọn { lanThu }.
     route("POST", "/api/orders/:id/delivered", "orders", async ({ chanGhiDonDaXoa, env, request, params, staff, isAssigned, baoThayDoi }) => {
@@ -707,7 +708,8 @@ export const billingModule: AppModule = {
         daiLy = new Set([...daiLyXem].filter((id) => can(staff, "order.terms.view", { ownerId: owners.get(id), assigned: phuTrach.has(id) })));
       } else if (duong === "doi-tac") {
         // Đ3 mục 2 (b): đúng những đơn mở được Phiếu công nợ hôm nay (ADR-0271 Đ2) — cùng luật dạng tập với danh sách đơn (`xemPhieuToChuc`).
-        const toChucToi = [...daiLyXem].some((id) => owners.get(id) === staff.id && ben.get(id) !== staff.partyId)
+        // Tổ chức của người xem chỉ cần khi có đơn đại lý do CHÍNH họ lập (thành viên lập đơn đứng tên tổ chức); bên đặt là chính họ thì `xemDuocPhieuCongNo` tự nhận, không cần tập này.
+        const toChucToi = [...daiLyXem].some((id) => owners.get(id) === staff.id)
           ? new Set((await tuCachCuaToi()).filter((t) => t.laToChuc).map((t) => t.partyId)) : new Set<string>();
         daiLy = new Set([...daiLyXem].filter((id) => {
           const b = ben.get(id) ?? null;

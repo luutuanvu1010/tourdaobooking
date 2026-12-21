@@ -23,7 +23,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "doi", text: "Đơn của đối tác: bấm được «Xác nhận khách đã trả đủ» khi đối tác đã trả đủ cho Tour Đảo; phần khách chưa ghi trên sổ thì máy tự ghi là khách đã trả đối tác." },
       { kind: "moi", text: "Kế toán nay cũng bấm được «Xác nhận khách đã trả đủ» trên trang đơn." },
-      { kind: "doi", text: "Đơn hàng và Trang chủ: cột «Còn thu» của đơn đối tác nay hiện số đối tác còn nợ Tour Đảo với mọi tài khoản; «Việc của tôi» vẫn hiện số khách còn phải trả." },
+      { kind: "doi", text: "Đơn hàng và Trang chủ: cột «Còn thu» của đơn đối tác đã xác nhận nay hiện số đối tác còn nợ Tour Đảo; «Việc của tôi» vẫn hiện số khách còn phải trả." },
     ],
   },
   {

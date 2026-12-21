@@ -5,7 +5,7 @@ import "./dat-out.mjs"; // đặt OUT TRƯỚC khi các thư viện gốc đọc
 //   1. Kế toán mở đơn «đủ» ⇒ nút «Xác nhận khách đã trả đủ» bấm được (Đ2), không dòng «Đang giữ đơn»; hộp hỏi lại có câu «Máy sẽ ghi khách đã trả đối tác 270.000 ₫.» (Đ1 mục 4).
 //   2. Đồng ý ⇒ «Khách đã trả đủ. Đơn đã khoá.», đã thu 2.700.000, có khoản thu 270.000.
 //   3. Kế toán mở đơn «nợ» ⇒ nút mờ, dòng «Đang giữ đơn: Đối tác còn nợ Tour Đảo 1.000.000 ₫ — chờ đối tác thanh toán.» (Đ1 mục 9).
-//   4. Bán hàng mở Đơn hàng ⇒ đơn «nợ» hiện 1.000.000 ₫ (số đại lý còn nợ), không hiện 1.270.000 ₫ (Đ3).
+//   4. Bán hàng mở Đơn hàng ⇒ đơn «nợ» hiện 1.000.000 ₫ (số đại lý còn nợ), không hiện 1.270.000 ₫ (Đ3); ở 1280 bấm chỉ dấu «i» của cột «Còn thu» ra câu ghi chú (bước 4b).
 //   5. Bán hàng mở Trang chủ ⇒ dòng chuyến đón của đơn «nợ» hiện 1.000.000 ₫ với nhãn «Đối tác nợ Tour Đảo» (Đ3).
 //   6. Hướng dẫn viên đang phụ trách đơn «nợ» mở «Việc của tôi» ⇒ «Còn lại» vẫn là số khách còn phải trả 1.270.000 ₫ (chủ chọn 3a).
 //   7. Đối tác mở Đơn hàng ⇒ đơn «nợ» của mình hiện 1.000.000 ₫ (Đ3 mục 2 (b)).
@@ -123,6 +123,16 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     assert.equal(await p.ev(noOverflowX), true);
     await chup(p, `05-don-hang-ban-hang-${hau}`, khung);
     await axe(p, `Đơn hàng của Bán hàng ${hau}`);
+  });
+  // Người chấm giao diện 21/12: ở bảng rộng ô số không mang nhãn (khuôn chủ duyệt 11/12 cho Kế toán) — chỉ dấu «i» ở đầu cột phải hiện và bấm ra đúng câu ghi chú.
+  if (!khung.mobile) await b.step(`${hau}-4b`, `${hau}: Bán hàng ở Đơn hàng — đầu cột «Còn thu» có chỉ dấu «i», bấm ra câu ghi chú về số nợ của đối tác`, async () => {
+    assert.equal(await p.ev(`((el) => !!el && el.getClientRects().length > 0)(document.querySelector('#don-dau .cot-i'))`), true, "chỉ dấu «i» hiện khi có dòng mang số nợ");
+    await p.ev(`document.querySelector('#don-dau .cot-i').click(), true`);
+    await sleep(300);
+    assert.equal(await p.ev(`document.querySelector('#don-no-ghi-chu').matches(':popover-open')`), true, "ghi chú mở");
+    assert.equal(await p.ev(`document.querySelector('#don-no-ghi-chu').innerText.trim()`), "Với đơn của đối tác, số ở cột này là khoản công nợ của đối tác với Công ty TNHH Tour Đảo. Với đơn khác, đây là số tiền khách còn phải trả.");
+    await chup(p, `05b-ghi-chu-cot-con-thu-${hau}`, khung, false);
+    await p.ev(`document.querySelector('#don-no-ghi-chu').hidePopover(), true`);
   });
   p.close();
   p = await env.as(BH, "/", khung);
