@@ -141,12 +141,15 @@ test("NT-F3: hai người bấm cùng lúc (HDV + Quản trị) → đúng MỘT
   assert.equal(nhatKy(w, id, "order_delivered"), 1);
 });
 
-test("NT-Q2: Đã giao — HDV không phụ trách → 403; Bán hàng ĐANG phụ trách → 403; Kế toán → 403; Quản trị / Toàn quyền → được", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 21/12/2026 (ADR-0279 Đ2, chủ duyệt «Duyệt, mọi vai»): ô `order.handover` của Kế toán `none` → `any` — bài trước ghi «Kế toán → 403» (lựa chọn A ngày 30/9).
+test("NT-Q2: Đã giao — HDV không phụ trách → 403; Bán hàng ĐANG phụ trách → 403; Kế toán (ADR-0279 Đ2) / Quản trị / Toàn quyền → được", async () => {
   const w = setup();
   const id = donDaXacNhan(w);
   await thu(w, HDV, id, tienMat(1_000_000));
   assert.equal((await giao(w, HDV2, id)).status, 403);
-  assert.equal((await giao(w, KT, id)).status, 403);
+  const ktDon = donDaXacNhan(w);
+  await thu(w, HDV, ktDon, tienMat(1_000_000));
+  assert.equal((await giao(w, KT, ktDon)).status, 200, "Kế toán bấm được mọi đơn (ADR-0279 Đ2)");
   const banPT = donDaXacNhan(w, { handler: SALES });
   await thu(w, SALES, banPT, tienMat(1_000_000));
   assert.equal((await giao(w, SALES, banPT)).status, 403, "Bán hàng đang phụ trách không bấm được (ADR-0025 đ2 — chủ chọn A)");

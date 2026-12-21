@@ -78,7 +78,7 @@ const ADR: Record<string, [Scope, Scope, Scope, Scope, Scope, Scope, Scope, Scop
   // ADR-0246 Đ2 (chủ duyệt 8/12/2026): ghi thay «đối tác đã chuyển tiền» — Bán hàng đơn mình lập hoặc đang là người phụ trách, Kế toán, Toàn quyền; Quản trị, Quản lý bán hàng (cột riêng), mọi cột khác KHÔNG.
   "dai-ly.nop.ghi-thay": ["ownOrAssigned", "any", "none", "none", "none", "any", "none", "none", "none", "none", "none"],
   // Sổ tiền lượt 1 — bốn ô MỚI (bảng 9 cột bản làm mới §2): Đã giao (ADR-0025 đ2), Hoàn thành (đ6), xem sổ / ghi sổ (ADR-0026 đ7, đ10).
-  "order.handover": ["none", "none", "any", "assigned", "none", "any", "none", "none", "none", "none", "none"],
+  "order.handover": ["none", "any", "any", "assigned", "none", "any", "none", "none", "none", "none", "none"], // ADR-0279 Đ2 (chủ duyệt 21/12/2026): Kế toán none → any
   "order.complete": ["none", "any", "none", "none", "none", "any", "none", "none", "none", "none", "none"],
   "ledger.view": ["own", "any", "own", "own", "none", "any", "own", "none", "none", "none", "none"],
   "ledger.write": ["none", "any", "none", "none", "none", "any", "none", "none", "none", "none", "none"],

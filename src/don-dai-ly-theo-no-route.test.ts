@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { A, ACC, ADM, H, PARTNER, SUP, inDays, leg, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
+import { A, ACC, ADM, H, INTERN, PARTNER, SUP, inDays, leg, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
 import { cauDoiTacConNo } from "./shared/cong-no-dai-ly.ts";
 
 const BEN = `pty-${PARTNER}`;
@@ -324,4 +324,30 @@ test("tiêu chí 9: công tắc ADR-0178 đang Tắt — đơn văn phòng lập
   const g = await bam(w, id, { khachDaTraDoiTac: 300_000 });
   assert.equal(g.status, 200, g.text);
   assert.equal(soDu(w, id), 0);
+});
+
+test("tiêu chí 6 (ADR-0279 Đ2): Kế toán bấm được «Xác nhận khách đã trả đủ» rồi bấm tiếp «Hoàn thành»; Bán hàng, Thực tập, Đối tác nhận 403; cờ `quyenGiao` theo đúng ô quyền", async () => {
+  const w = await dung();
+  const id = await donDaiLy(w);
+  assert.equal((await congTyThu(w, id, 1_700_000)).status, 201);
+  toiNgayDi(w, id);
+  for (const [ten, ai] of [["Bán hàng", A], ["Đối tác", PARTNER]] as const) {
+    const g = await bam(w, id, { khachDaTraDoiTac: 300_000 }, ai);
+    assert.equal(g.status, 403, `${ten}: ${g.text}`);
+    assert.equal((await tien(w, id, ai)).quyenGiao, false, ten);
+  }
+  // Thực tập: đơn của chính mình (xem được tiền) vẫn không bấm được.
+  const tt = await w.call("POST", "/api/orders", { as: INTERN, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: BEN, services: [svc("ZA1", inDays(0), [], BON_KHACH)] } });
+  assert.equal(tt.status, 201, tt.text);
+  assert.equal((await bam(w, tt.json.order.id, {}, INTERN)).status, 403);
+  assert.equal(daGiao(w, id), false);
+  const t = await tien(w, id, ACC);
+  assert.deepEqual([t.quyenGiao, t.coTheGiao, t.mayGhiKhachDaTra], [true, true, 300_000]);
+  const g = await bam(w, id, { khachDaTraDoiTac: 300_000 }, ACC);
+  assert.equal(g.status, 200, g.text);
+  assert.deepEqual([khoanThu(w, id).at(-1)!.amount, khoanThu(w, id).at(-1)!.ghi], [300_000, ACC], "khoản máy ghi mang tên người bấm");
+  assert.equal(soDu(w, id), 0);
+  const h = await w.call("POST", `/api/orders/${id}/completed`, { as: ACC, body: {} });
+  assert.equal(h.status, 200, h.text);
+  assert.deepEqual(nhatKy(w, id).filter((a) => a === "order_delivered" || a === "order_completed"), ["order_delivered", "order_completed"], "nhật ký ghi từng lần bấm");
 });

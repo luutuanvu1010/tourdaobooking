@@ -192,8 +192,9 @@ export const MATRIX = {
   // ADR-0089 đ16, X-4: GHI "đã hoàn ngoài hệ thống" cho đơn huỷ cũ — chỉ Toàn quyền (Quản trị xác nhận). Route POST /api/orders/:id/coc/hoan-ngoai.
   "deposit.outside.record": chiToanQuyen(),
   // Sổ tiền lượt 1 — BỐN Ô MỚI (bảng 9 cột bản làm mới §2, accepted 2026-09-29), mỗi ô có route hỏi nó ở module billing:
-  // "Đã giao – đã thu đủ" (ADR-0025 đ2): HDV đang phụ trách (assigned), Quản trị, Toàn quyền — Bán hàng, Kế toán KHÔNG (chủ chọn A 30/9). Route POST /api/orders/:id/delivered.
-  "order.handover": row("none", "none", "any", "assigned", "none", "any", "none", "none", "none", "none"),
+  // "Đã giao – đã thu đủ" (ADR-0025 đ2): HDV đang phụ trách (assigned), Quản trị, Toàn quyền — Bán hàng KHÔNG (chủ chọn A 30/9). Route POST /api/orders/:id/delivered.
+  // ADR-0279 Đ2 (chủ duyệt 21/12/2026, sửa một phần lựa chọn A 30/9): Kế toán `none` → `any`, mọi đơn (ô không chia theo loại đơn). Không vào nhóm «ghi tiền» O_GHI_TIEN.
+  "order.handover": row("none", "any", "any", "assigned", "none", "any", "none", "none", "none", "none"),
   // "Hoàn thành" (ADR-0025 đ6): Kế toán, Toàn quyền — Quản trị KHÔNG. Route POST /api/orders/:id/completed.
   "order.complete": row("none", "any", "none", "none", "none", "any", "none", "none", "none", "none"),
   // Xem sổ công nợ (ADR-0026 đ7, đ10): own = "Sổ của tôi" (GET /api/ledger/mine); any = sổ mọi bên (GET /api/ledger). Đối tác none ở lượt 1; tài xế none.

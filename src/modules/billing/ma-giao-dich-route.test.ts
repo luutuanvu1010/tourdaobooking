@@ -104,7 +104,7 @@ test("đường 2: Kế toán tự ghi CK – Công ty thu thiếu mã 400 (cả
   assert.equal((await thu(w, SALES, id, ck(1_000))).status, 201, "Bán hàng khai bình thường ⇒ giữ hộ, chưa cần mã");
 });
 
-test("đường 2 kèm Đã giao: Toàn quyền thiếu mã 400, có mã 200; Quản trị khai kèm Đã giao ⇒ không đòi mã nhưng bị chặn vì khoản đang đối chiếu (ADR-0120); Kế toán thuần ⇒ 403", async () => {
+test("đường 2 kèm Đã giao: Toàn quyền thiếu mã 400, có mã 200; Quản trị khai kèm Đã giao ⇒ không đòi mã nhưng bị chặn vì khoản đang đối chiếu (ADR-0120); Kế toán thuần (ADR-0279 Đ2) ⇒ như Toàn quyền", async () => {
   const w = setup();
   const a = don(w);
   let g = await w.call("POST", `/api/orders/${a}/delivered`, { as: SA, body: { lanThu: ck(1_000_000) } });
@@ -115,7 +115,12 @@ test("đường 2 kèm Đã giao: Toàn quyền thiếu mã 400, có mã 200; Qu
   g = await w.call("POST", `/api/orders/${b}/delivered`, { as: ADM, body: { lanThu: ck(1_000_000) } });
   assert.equal(g.status, 409, g.text);
   assert.equal(soDong(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ?", b), 0, "lô bị chặn không để lại lần thu nào");
-  assert.equal((await w.call("POST", `/api/orders/${don(w)}/delivered`, { as: KT, body: {} })).status, 403);
+  // ĐỔI CÓ CHỦ ĐÍCH 21/12/2026 (ADR-0279 Đ2): Kế toán nay bấm được «Khách đã trả đủ» (trước: 403) ⇒ đi đúng đường 2 như Quản trị hệ thống — thiếu mã 400, có mã 200.
+  const c = don(w);
+  g = await w.call("POST", `/api/orders/${c}/delivered`, { as: KT, body: { lanThu: ck(1_000_000) } });
+  assert.equal(g.status, 400, g.text);
+  g = await w.call("POST", `/api/orders/${c}/delivered`, { as: KT, body: { lanThu: ck(1_000_000, { maGiaoDich: "DG0002", soThucChuyen: 1_000_000 }) } });
+  assert.equal(g.status, 200, g.text);
 });
 
 test("đường 3: Thay một lần thu có mã bằng lần thu mới CÙNG mã ⇒ 201; thiếu mã ⇒ 400; hai lần thu mới cùng mã cùng đơn ⇒ 409 trùng", async () => {

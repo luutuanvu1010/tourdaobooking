@@ -510,7 +510,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nhom: "Chốt đơn",
     manHinh: "Chi tiết đơn › thẻ Thanh toán (dưới các dòng tiền)",
     ten: "Xác nhận khách đã trả đủ",
-    thatSuLam: "Chốt rằng tour đã xong và khách đã trả đủ (trả cho hướng dẫn viên, đối tác hay công ty đều được, nên tiền chưa chắc đã về công ty; tiền về đủ là bước «Hoàn thành» của Kế toán): đơn bị khoá, không sửa, không huỷ, không đổi người phụ trách, không ghi thêm khoản thu. Cùng lúc Nền tảng ghi các dòng hoa hồng đại lý, giá vốn nhà cung cấp và giảm giá do bên đặt chịu của đơn vào sổ. Nút mờ khi chưa đủ điều kiện, lý do hiện ở dòng «Đang giữ đơn».",
+    thatSuLam: "Chốt rằng tour đã xong và khách đã trả đủ (trả cho hướng dẫn viên, đối tác hay công ty đều được, nên tiền chưa chắc đã về công ty; tiền về đủ là bước «Hoàn thành» của Kế toán): đơn bị khoá, không sửa, không huỷ, không đổi người phụ trách, không ghi thêm khoản thu. Cùng lúc Nền tảng ghi các dòng hoa hồng đại lý, giá vốn nhà cung cấp và giảm giá do bên đặt chịu của đơn vào sổ. Nút mờ khi chưa đủ điều kiện, lý do hiện ở dòng «Đang giữ đơn». Đơn đại lý (ADR-0279): bấm được khi đại lý đã trả đủ cho Tour Đảo (Công nợ còn lại không còn dương); phần khách chưa trả trên sổ thì máy tự ghi là khách đã trả đối tác trong cùng lần bấm. Người bấm được: Hướng dẫn viên đang phụ trách đơn, Kế toán, Quản trị, Quản trị hệ thống.",
     hoiLai: "có: hộp hỏi trong trang",
     hoanTac: "không: không có nút mở lại; sửa sai chỉ qua «Sửa khoản thu đã ghi» và «Đề nghị phân định»",
     duongLenh: ["/api/orders/:x/delivered"],

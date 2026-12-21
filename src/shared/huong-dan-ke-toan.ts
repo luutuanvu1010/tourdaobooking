@@ -230,7 +230,6 @@ Nền tảng **không xuất hoá đơn**. Khi đã nhập đơn vào phần m�
 - Nhận phụ trách, giao đơn cho người khác: không. Nhờ nhân viên bán hàng hoặc Quản trị.
 - Tự duyệt yêu cầu điều chỉnh công nợ của chính mình: không. Nhờ Quản trị, Quản trị hệ thống hoặc một Kế toán khác.
 - Xếp xe, tạo chuyến, bấm tiến độ chuyến: không, bạn chỉ xem. Nhờ nhân viên bán hàng hoặc Quản trị.
-- Bấm **Xác nhận khách đã trả đủ**: không. Hướng dẫn viên đang phụ trách đơn hoặc Quản trị bấm.
 - Sửa bảng giá dịch vụ, quản lý tài khoản nhân viên: không. Nhờ Quản trị.`,
     },
     {
