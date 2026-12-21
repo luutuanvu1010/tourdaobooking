@@ -85,3 +85,32 @@ Xem báo cáo cuối của phiên và lần lưu sau tệp này; tệp này khô
 - Chưa bấm thử trên iPhone thật; chưa thử với dữ liệu thật trên bản chạy thật (9 đơn đang kẹt ngày 21/12).
 - Chưa kiểm trạng thái công tắc ADR-0178 trên bản chạy thật.
 - Kịch bản Chrome cũ của `web/order.ts`, `web/viec-cua-toi.ts`, `web/home.ts` chạy ở việc 7.
+
+## 7. Bổ sung 22/12/2026 — lời chủ về câu 1, lần thử luật «chặn», ba loại đơn kẹt
+
+> Mục này viết sau các mục trên; các mục 1–6 giữ nguyên như lúc đóng (lần lưu `04e7beaca`).
+
+**Lời chủ dự án (22/12/2026, trả lời câu 1, nguyên văn):** «về câu hỏi (Đơn mà đại lý đang giữ tiền khách, chưa nộp đủ: vẫn cho bấm «Khách đã trả đủ» như hôm nay chứ?) thì cần trả lời dưới góc độ hệ thống hơn : tức ở đây hệ thống chỉ theo dõi công nợ giữa đại lý và công ty Tour đảo, không theo dõi công nợ giữa khách lẻ và đại lý».
+
+**Người thi công hiểu:** theo nguyên tắc này, đáp án câu 1 là phương án (b): đơn đại lý chỉ xét Công nợ còn lại; sổ bán lẻ đã đủ hay chưa không mở được bước. Đây là cách hiểu của người thi công, chủ chưa nói chữ «chặn».
+
+**Đã thử làm đúng (b), KHÔNG lưu vào nhánh.** Bỏ vế `input.so.conLai > 0` ở `lyDoChuaGiaoDuoc`, viết lại hai bài «CHỜ CHỦ QUYẾT», sửa bài cũ theo khuôn «bấm thử ⇒ 409 đúng số nợ ⇒ Kế toán ghi nhận đại lý nộp ⇒ bấm lại». Toàn bộ phần thử nằm ở tệp vá `adr-0279-thu-luat-chan-22-12.patch` trong thư mục ghi chú chung của nhóm phiên (áp lại được trên `04e7beaca`), kèm nhật ký chạy `adr-0279-thu-luat-chan-e2e-9.log`.
+- `npm test` với luật (b): 34 bài đỏ, đúng danh sách đã nêu ở câu 1 (không có bài nào ngoài danh sách). Chín kịch bản e2e có bấm bước: 7 xanh, 2 đỏ (`so-dai-ly-dot-2`, `tra-sau`) vì đúng luật mới.
+- Sửa được: khoảng 12 bài (ví dụ C-1 của ADR-0079, SV-DC-02 không phải sửa tệp sổ vàng, cọc trả sau, ba bài «bất biến sổ», phí đưa đón).
+- Tin tốt: đơn trả sau **chưa** qua bước vẫn được nhắc hạn như cũ (đã chạy thử), nên phần nhắc hạn không mất; chỉ phần «đơn đã xong còn nợ» của ADR-0181 gần như không còn đường tới.
+
+**Ba loại đơn sẽ kẹt hẳn nếu bật (b) như chữ ADR hôm nay** (đều đã quan sát bằng lệnh thật: bấm ⇒ 409 câu công nợ; `POST /api/ledger/settlements` chiều «nộp» ⇒ 409 `settlement_exceeds_held` «còn 0 ₫ chưa nộp»):
+1. **Khách trả tại quầy nhà cung cấp** (ca sổ vàng SV-HT-05, đã xác nhận; 7 bài của `so-cong-no-ben.test.ts`, «Task 9 (2)»). Hàm «Công nợ đại lý» không tính tiền quầy thu là tiền Tour Đảo đã nhận, nên đại lý «còn nợ» đủ giá đại lý (540.000 ₫ ở ca mẫu) dù không cầm đồng nào. Theo số của chính bài cũ, ở ca này quầy nợ Tour Đảo 120.000 ₫ và Tour Đảo nợ đại lý 60.000 ₫ hoa hồng.
+2. **Giảm giá hiệu lực lớn hơn hoa hồng** (bớt khách sau xác nhận: «Review Focus 4» nợ 50.000 ₫, SV-SK-04 bản đại lý nợ 250.000 ₫ khi khách phải trả 0 ₫). Đại lý nợ thật, nhưng trước bước sổ không có dòng nào để nộp vào.
+3. **Đại lý giữ ít hơn số bị tính nợ** vì một phần tiền nằm ở quầy («Task 9 (1)», «(6)»: giữ 300.000 ₫, bị tính nợ 740.000 ₫).
+Khoản nộp kèm biên lai (ADR-0182 phần B) dùng cùng cổng `kiemQuyetToan` lúc Kế toán xác nhận: người thi công mới đọc mã, **chưa chạy thử** đường này.
+
+**Điểm chưa khớp nguyên tắc còn lại:** Đ1 mục 4 («lệnh có kèm khoản thu của người bấm thì đi luật cũ») là một lối qua bước theo sổ bán lẻ. Giao diện không gửi khoản thu kèm bước này (`nutChot` ở `web/order.ts`), chỉ gọi thẳng API mới tới được.
+
+**Cần chủ quyết trước khi bật (b)** (mỗi điều chạm tiền, người thi công không tự quyết):
+- **Câu 4 — tiền khách trả tại quầy nhà cung cấp** có tính là đã về phía Tour Đảo khi tính Công nợ còn lại không? (a) Có **(khuyến nghị)**: hết kẹt loại 1 và 3, nhưng đổi công thức của ADR-0182 Đ1, phiếu công nợ và hạn mức trả sau đổi số theo; (b) không, và chỉ ra đường nộp cho đại lý.
+- **Câu 5 — đại lý còn nợ mà không giữ tiền của đơn** (loại 2): (a) cho Kế toán ghi nhận đại lý nộp tới đúng Công nợ còn lại dù sổ bán lẻ không có gì để nộp **(khuyến nghị, đúng nguyên tắc «chỉ theo dõi nợ đại lý»)**; (b) phần nợ do giảm giá vượt hoa hồng không chặn bước, ghi nợ sau bước như hôm nay; (c) giữ kẹt, văn phòng sửa giảm giá của đơn bằng tay.
+
+**Khuyến nghị của người thi công:** nhập bản «gỡ kẹt» đã kiểm (`04e7beaca`) trước, vì nó giải 9 đơn đang kẹt và không chặn thêm luồng nào; luật «chặn» làm thành một quyết định bổ sung (phiên lập kế hoạch soạn, nêu rõ phần nào của ADR-0177, ADR-0181, ADR-0182 Đ1 bị thay), kèm câu 4, câu 5 và việc xử Đ1 mục 4. Tệp vá ở trên dùng lại được làm điểm xuất phát.
+
+**Trạng thái nhánh sau mục này:** mã và bài kiểm đúng như `04e7beaca` (luật tạm (a)); chỉ thêm mục 7 này. Không chạy lại `npm test` đủ bộ sau khi hoàn nguyên (cây mã trùng lần lưu đã kiểm); đã chạy lại 12 tệp bài liên quan: 227 đạt, 0 đỏ.
