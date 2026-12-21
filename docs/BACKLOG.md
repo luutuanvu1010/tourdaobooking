@@ -929,3 +929,9 @@ Ghi 2026-10-29 khi đồng bộ bộ «Island Booking System — Design System v
 - **`BL-DTS-DANH-SACH`:** chưa có danh sách các lần duyệt, chưa có bước «người thứ hai soát» cho lần tự duyệt; chưa có trần tổng nợ theo duyệt của cả công ty; chưa có chế độ tự duyệt dưới một mức tiền (ADR-0273 ghi «không làm lần này»).
 - **`BL-DTS-LICH-SU-DON`:** hai hành động nhật ký `credit_order_approved`, `credit_approval_policy_set` đang ẩn ở lịch sử đơn (nội bộ và phía đối tác); muốn hiện ở lịch sử nội bộ thì chủ thêm vào danh sách cho phép.
 - **`BL-BANG-GIAY-90`:** `scripts/thoi-gian-test.json` chỉ còn hơn ngưỡng 90 % một tệp; chép lại số đo đồng hồ tường của lượt kiểm GitHub gần nhất.
+
+## 89. Đơn đại lý: «Khách đã trả đủ» chỉ cần đại lý trả đủ giá đại lý cho Tour Đảo (2026-12-21)
+
+- **Ai nêu · trạng thái:** chủ dự án 21/12/2026, nguyên văn: «khách đã trả đủ, ở đây chúng ta chỉ quan tâm đến số tiền Đối tác phải thanh toán (tùy theo cấp độ đại lý) cho công ty Tour đảo thôi, còn phần biên lai và số tiền khách lẻ phải trả cho đối tác thì không phải là vấn đề quan tâm ( nền tảng hỗ trợ đối tác lập biên lai để cấp cho khách thôi)»; chủ chọn «Ghi và soạn đặc tả». Trạng thái: `ý tưởng`, đặc tả chờ chủ duyệt: `docs/superpowers/specs/2026-12-21-khach-da-tra-du-don-dai-ly-theo-gia-dai-ly.md`.
+- **Vì sao:** cả 9 đơn đang mở trên bản chạy thật ngày 21/12 đều đã trả đủ giá đại lý (Công nợ đại lý còn lại 0, một đơn âm 10.000 ₫) mà vẫn kẹt ở «Còn thiếu …» đúng bằng phần hoa hồng, vì khoản thu ghi theo giá đại lý còn bước «Khách đã trả đủ» so với giá bán lẻ (ADR-0182 Đ2 mục 9, cách (b1) chủ chọn 12/11).
+- **Còn vướng:** đổi luật tiền ⇒ cần ADR mới chủ duyệt; xây trên HC-5.19 (chủ đã chấp nhận rủi ro 22/11).
