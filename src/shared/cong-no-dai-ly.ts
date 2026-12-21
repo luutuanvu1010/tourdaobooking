@@ -50,6 +50,13 @@ export const NUT_DA_CHUYEN_TIEN = "Đã chuyển tiền";
 export const TEN_KHOAN_NOP = "Khoản nộp";
 /** Dòng khai trong form «Đã chuyển tiền» (Đ2 mục 9); `soTien` đã định dạng. */
 export const dongKhachDaTra = (soTien: string): string => `Khách đã trả bạn ${soTien}`;
+/**
+ * ADR-0279 Đ1 mục 9 (chủ duyệt 21/12/2026, cột «Khuyến nghị» của bảng chữ): câu giữ bước «Khách đã trả đủ» của ĐƠN ĐẠI LÝ khi đại lý chưa trả đủ cho Tour Đảo. Số là Công nợ
+ * còn lại (hàm «Công nợ đại lý»), không phải số bán lẻ còn thiếu. `soTien` đã định dạng.
+ */
+export const cauDoiTacConNo = (soTien: string): string => `Đối tác còn nợ Tour Đảo ${soTien} — chờ đối tác thanh toán.`;
+/** ADR-0279 Đ1 mục 4 (cột «Khuyến nghị»): câu thêm trong hộp hỏi lại của «Xác nhận khách đã trả đủ» khi máy sẽ tự ghi phần chênh X > 0. `soTien` đã định dạng. */
+export const cauMayGhiKhachDaTra = (soTien: string): string => `Máy sẽ ghi khách đã trả đối tác ${soTien}.`;
 /** ADR-0246 «Chữ trên màn»: nút ghi thay của văn phòng; nhãn nhật ký dùng lại đúng chữ này. */
 export const NUT_GHI_THAY = "Ghi đối tác đã chuyển tiền";
 /** ADR-0246 «Chữ trên màn»: dòng khai trong form ghi thay (khuôn `dongKhachDaTra`); `soTien` đã định dạng. */

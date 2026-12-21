@@ -13,6 +13,7 @@ import { cauKyKhoa, kyCua } from "../../shared/ky-khoa.ts";
 import { CAU_THIEU_MUC_DA_CHUP } from "../../shared/so-dai-ly-nhan.ts";
 import type { NhomHuy } from "../../shared/ly-do-huy.ts";
 import { cauChoDoiTacThanhToan } from "../../shared/tra-sau.ts";
+import { cauDoiTacConNo } from "../../shared/cong-no-dai-ly.ts";
 
 export type ReceiptKind = "CUSTOMER_PAYMENT" | "CUSTOMER_REFUND";
 export type CollectorRole = "COMPANY" | "STAFF" | "BOOKER" | "SUPPLIER" | "UNKNOWN";
@@ -1000,6 +1001,11 @@ export function lyDoChuaGiaoDuoc(input: {
   /** Chủ dự án 12/11 «Chặn tới khi nộp» (ADR-0173 Đ3.1 áp cho ô cọc của ADR-0197): đơn Trả sau còn tiền khách đặt cọc ở tay đối tác (`cocConGiu` của `traSauCuaDon`)
    *  thì chưa «Khách đã trả đủ» — hoa hồng không vào sổ, không cấn trừ trước khi cọc về Công ty. Chỉ xét khi `traSau`; vắng = 0. */
   cocConGiu?: number;
+  /**
+   * ADR-0279 Đ1 mục 2: Công nợ còn lại của ĐƠN ĐẠI LÝ với Tour Đảo — số của hàm «Công nợ đại lý» (ADR-0182 Đ1 mục 9), nơi gọi đọc sát trước lô; âm = Tour Đảo nợ lại đại lý.
+   * Có số ⇒ điều kiện tiền là số này (> 0 chặn, ≤ 0 qua), KHÔNG so giá bán lẻ. Vắng / null ⇒ luật cũ: đơn thường, đơn không có bên đặt được hưởng, hoặc lệnh kèm khoản thu của người bấm (Đ1 mục 4).
+   */
+  congNoDaiLy?: number | null;
   so: SoTienDon;
 }): LyDoGiu | null {
   if (input.deliveredAt) return { ma: "already_delivered", cau: "Đơn đã ở bước Khách đã trả đủ.", aiXuLy: "Văn phòng" };
@@ -1025,10 +1031,12 @@ export function lyDoChuaGiaoDuoc(input: {
   if (input.so.chuaRo > 0) {
     return { ma: "unknown_collector", cau: "Còn tiền trả trước chưa rõ người thu tiền — Kế toán xác nhận lại người thu tiền trước.", aiXuLy: "Kế toán" };
   }
-  if (input.so.conLai > 0 && input.traSau) {
+  if (input.congNoDaiLy !== undefined && input.congNoDaiLy !== null) {
+    // ADR-0279 Đ1 mục 2, 9: đơn đại lý — chỉ Công nợ còn lại quyết; phần bán lẻ còn thiếu do máy tự ghi trong lô (`daGiao`).
+    if (input.congNoDaiLy > 0) return { ma: "underpaid", cau: cauDoiTacConNo(dong(input.congNoDaiLy)), aiXuLy: "Kế toán" };
+  } else if (input.so.conLai > 0 && input.traSau) {
     return { ma: "underpaid", cau: cauChoDoiTacThanhToan(input.so.conLai), aiXuLy: "Kế toán" };
-  }
-  if (input.so.conLai > 0) {
+  } else if (input.so.conLai > 0) {
     return { ma: "underpaid", cau: `Còn thiếu ${dong(input.so.conLai)} — ghi thêm khoản thu hoặc sửa đơn trước.`, aiXuLy: "Hướng dẫn viên" };
   }
   if (input.traSau && (input.cocConGiu ?? 0) > 0) {
