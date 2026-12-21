@@ -114,3 +114,14 @@ Khoản nộp kèm biên lai (ADR-0182 phần B) dùng cùng cổng `kiemQuyetTo
 **Khuyến nghị của người thi công:** nhập bản «gỡ kẹt» đã kiểm (`04e7beaca`) trước, vì nó giải 9 đơn đang kẹt và không chặn thêm luồng nào; luật «chặn» làm thành một quyết định bổ sung (phiên lập kế hoạch soạn, nêu rõ phần nào của ADR-0177, ADR-0181, ADR-0182 Đ1 bị thay), kèm câu 4, câu 5 và việc xử Đ1 mục 4. Tệp vá ở trên dùng lại được làm điểm xuất phát.
 
 **Trạng thái nhánh sau mục này:** mã và bài kiểm đúng như `04e7beaca` (luật tạm (a)); chỉ thêm mục 7 này. Không chạy lại `npm test` đủ bộ sau khi hoàn nguyên (cây mã trùng lần lưu đã kiểm); đã chạy lại 12 tệp bài liên quan: 227 đạt, 0 đỏ.
+
+## 8. Chủ trả lời ngày 22/12/2026 (sau mục 7)
+
+Người thi công hỏi lại bằng ba câu ngắn; chủ dự án trả lời nguyên văn: **«1 nhập ngay, 2 đúng, 3 đúng»**. Ba câu đã hỏi, đúng chữ:
+1. «Nhập lúc nào? Nhập bản đã kiểm ngay để gỡ 9 đơn kẹt, rồi làm luật chặn sau (tôi khuyên cách này). Hoặc chờ làm xong luật chặn rồi nhập một lần.» ⇒ **nhập ngay** bản đã kiểm (mã như `04e7beaca`, luật tạm «chỉ gỡ kẹt»); luật chặn làm sau.
+2. «Khách trả tại quầy nhà cung cấp: coi như đối tác không nợ phần tiền đó, đúng không?» ⇒ **đúng** (trả lời câu 4 của mục 7).
+3. «Đối tác nợ mà không cầm tiền của đơn (ví dụ giảm giá cho khách nhiều hơn hoa hồng được hưởng): cho Kế toán ghi nhận đối tác nộp thẳng số còn nợ, đúng không?» ⇒ **đúng** (trả lời câu 5 của mục 7).
+
+**Hệ quả cho việc làm tiếp (không thuộc phiên này):** hai câu «đúng» là nguyên tắc chủ đã chốt cho luật «chặn theo nợ đại lý», chưa phải ADR. Cả hai chạm tiền và đổi điều đã duyệt (công thức «Công nợ đại lý» của ADR-0182 Đ1; cổng nộp `kiemQuyetToan`; phần «đơn đã xong còn nợ» của ADR-0177, ADR-0181; Đ1 mục 4 của ADR-0279), nên cần một quyết định bổ sung do phiên lập kế hoạch soạn và chủ duyệt, rồi mới thi công. Tệp vá ở mục 7 là điểm xuất phát.
+
+**Vẫn chờ chủ từ mục 1:** câu 2 (đơn mang dấu Tắt do người khác bên đặt lập giữ luật cũ) và câu 3 (chữ trong Hướng dẫn). Hai câu này không chặn việc nhập.
