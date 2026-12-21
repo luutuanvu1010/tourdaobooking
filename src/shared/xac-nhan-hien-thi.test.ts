@@ -28,9 +28,9 @@ test("không lộ mã thô: lý do cần xác nhận và kết quả đều là 
   assert.equal(nhanLyDoCanXacNhan(["DAT_GAP"]), "Có lượt đón dưới hạn chốt, cần Quản trị đặt gấp.");
   assert.equal(nhanLyDoCanXacNhan(["DICH_VU", "DAT_GAP"]), "Có dịch vụ cần kiểm vé, chờ người kiểm vé báo còn vé. Có lượt đón dưới hạn chốt, cần Quản trị đặt gấp.");
   assert.equal(nhanLyDoCanXacNhan([]), "");
-  assert.deepEqual(NHAN_KET_QUA, { CON_VE: "Còn vé, xác nhận đơn", HET_VE: "Hết vé", HUY: "Huỷ" });
+  assert.deepEqual(NHAN_KET_QUA, { CON_VE: "Còn vé, xác nhận đơn", HET_VE: "Hết vé, huỷ đơn", HUY: "Huỷ đơn" });
   assert.equal(NHAN_NUT_XAC_NHAN.send, "Gửi kiểm vé");
-  assert.equal(NHAN_NUT_XAC_NHAN.withdraw, "Rút lại");
+  assert.equal(NHAN_NUT_XAC_NHAN.withdraw, "Rút đơn về để sửa");
   assert.equal(NHAN_NUT_XAC_NHAN.submit, "Gửi đơn");
   for (const v of Object.values(NHAN_NUT_XAC_NHAN)) assert.ok(!/[A-Z_]{4,}/.test(v), v);
 });

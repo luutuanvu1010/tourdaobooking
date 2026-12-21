@@ -77,9 +77,9 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Sổ công nợ]], 
 3. Chọn lý do: [[Khách thêm người]], [[Khách bớt người]], [[Đổi dịch vụ]] hoặc [[Khác]].
 4. Bấm [[Lưu số khách]]. Tiền tự tính lại theo đơn giá đã chốt của đơn; giảm giá giữ nguyên. Người lập và người phụ trách nhận tin đơn đổi.
 
-Bớt khách sau khi khách đã trả: khối **Thanh toán** hiện **Khách trả dư** — hoàn cho khách bằng [[Ghi hoàn cho khách]] như thường lệ.
+Bớt khách sau khi khách đã trả: khối **Thanh toán** hiện **Khách trả dư** — hoàn cho khách bằng [[Ghi đã trả lại tiền thừa]] như thường lệ.
 
-Nếu giảm giá lớn hơn tiền dịch vụ còn lại, vẫn lưu và tính **Tổng cộng** bằng 0; phần giảm giá vượt không dùng tới. Khối **Thanh toán** hiện câu cảnh báo, và toàn bộ tiền khách đã trả hiện ở **Khách trả dư**. Hoàn bằng [[Ghi hoàn cho khách]] như thường lệ; hoàn xong thì đơn không còn bị giữ ở bước **Khách đã trả đủ** vì khách trả dư.
+Nếu giảm giá lớn hơn tiền dịch vụ còn lại, vẫn lưu và tính **Tổng cộng** bằng 0; phần giảm giá vượt không dùng tới. Khối **Thanh toán** hiện câu cảnh báo, và toàn bộ tiền khách đã trả hiện ở **Khách trả dư**. Hoàn bằng [[Ghi đã trả lại tiền thừa]] như thường lệ; hoàn xong thì đơn không còn bị giữ ở bước **Khách đã trả đủ** vì khách trả dư.
 
 Bớt khách mà đơn có giảm giá: khối **Thanh toán** hiện thêm một câu màu đỏ nhắc bạn xem lại khuyến mại. Chỉ nhắc, không đổi số tiền và không chặn; câu nhắc còn cho tới khi số khách đủ lại như lúc xác nhận.
 
@@ -206,12 +206,12 @@ Trong khối **Thanh toán**, bấm [[Nhập khoản thu]]: số tiền, hình t
 ### Đối chiếu tiền trên trang đơn
 
 Trên trang đơn:
-- Khoản thu người khác khai là tiền vào công ty: đối chiếu tài khoản, bấm [[Xác nhận đã nhận]] rồi [[Công ty đã nhận]].
-- Khách trả cho đại lý hoặc tại quầy nhà cung cấp (người khác khai): hỏi bên kia, bấm [[Bên kia đã nhận]]. Bên kia báo không nhận thì [[Huỷ khoản thu]].
+- Khoản thu người khác khai là tiền vào công ty: đối chiếu tài khoản, bấm [[Công ty đã nhận tiền]] rồi bấm [[Công ty đã nhận tiền]] lần nữa để chốt.
+- Khách trả cho đại lý hoặc tại quầy nhà cung cấp (người khác khai): hỏi bên kia, bấm [[Đại lý, nhà cung cấp đã nhận tiền]]. Bên kia báo không nhận thì [[Huỷ khoản thu]].
 - Sai số tiền, hình thức hay người thu tiền: [[Sửa khoản thu đã ghi]] → [[Lưu khoản thu đúng]] (đơn đã tới bước Khách đã trả đủ chỉ sửa được cách này).
 - Ghi nhầm hẳn, đơn chưa tới bước Khách đã trả đủ: [[Huỷ khoản thu]], ghi lý do → [[Huỷ khoản này]]. Sổ giữ dòng cũ, thêm dòng trừ.
 - Khối **Kế toán** ghi ai chưa nộp tiền về công ty: nhận tiền rồi bấm [[Đã nộp về công ty]].
-- Khách trả dư: bấm [[Ghi hoàn cho khách]].
+- Khách trả dư: bấm [[Ghi đã trả lại tiền thừa]].
 
 ### Hoàn thành đơn
 

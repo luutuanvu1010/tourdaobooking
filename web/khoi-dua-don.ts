@@ -297,7 +297,7 @@ export function taoKhoiDuaDon(o: KhoiDuaDonOptions): KhoiDuaDon {
       });
       return h("label", { class: st.lyDo === ma ? "dd-radio dd-radio-chon" : "dd-radio" }, r, h("span", { class: "dd-radio-vong", "aria-hidden": "true" }), h("span", null, nhan));
     });
-    const bo = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-tong": "nguy-hiem", "data-action": "xac-nhan-bo" }, "Bỏ lượt");
+    const bo = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-tong": "nguy-hiem", "data-action": "xac-nhan-bo" }, "Bỏ lượt đưa đón này");
     bo.addEventListener("click", () => {
       if (st.lyDo === "") {
         boMo.set(l.key, { lyDo: "", loi: true });
@@ -360,7 +360,7 @@ export function taoKhoiDuaDon(o: KhoiDuaDonOptions): KhoiDuaDon {
     const nn = o.che === "form";
     const id = (f: string) => `${o.ma}-${l.key}-${f}`;
     const g = goiYChang(l, o.ngayDi());
-    const boBtn = h("button", { type: "button", class: "nut dd-bo-nut", "data-cap": "loi", "data-action": "bo-chang" }, "Bỏ lượt");
+    const boBtn = h("button", { type: "button", class: "nut dd-bo-nut", "data-cap": "loi", "data-action": "bo-chang" }, "Bỏ lượt đưa đón này");
     boBtn.addEventListener("click", () => {
       if (o.che === "bang" && l.id !== null) {
         boMo.set(l.key, { lyDo: "", loi: false });

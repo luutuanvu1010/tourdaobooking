@@ -452,7 +452,7 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
   };
   function poolCard(o: Api.PoolOrderDto, today: string): HTMLElement {
     // Cấp nút theo bảng động từ (src/shared/cap-nut.ts): «Nhận» là nút phụ — mỗi thẻ một nút, không nút nào nền đặc.
-    const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "nhan", disabled: claiming }, "Nhận");
+    const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "nhan", disabled: claiming }, "Nhận đơn này");
     claimButtons.add(btn);
     btn.addEventListener("click", () => void claim(o, btn));
     // ADR-0030 điều 3: đơn vừa được người phụ trách trước trả lại → «Chờ nhận · được trả lại» (cờ của máy chủ — không tên, không lý do).

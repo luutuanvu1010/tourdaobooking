@@ -36,7 +36,7 @@ function hoi<T>(dau: CanhBaoTrung, gui: (boQua: BoQuaTrung[] | undefined) => Pro
     ve();
     const lyDo = h("textarea", { rows: 2, maxlength: 300, autocomplete: "off", "aria-label": "Lý do vẫn ghi" }) as HTMLTextAreaElement;
     const loi = h("p", { class: "alert", role: "alert", hidden: true });
-    const xem = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "xem-ban-cu" }, "Xem bản cũ");
+    const xem = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "xem-ban-cu" }, "Không ghi nữa");
     const van = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "van-ghi" }, "Vẫn ghi");
     let xong = false;
     const dungLai = () => reject(new ApiError(0, "da_dung", "Chưa ghi gì — xem lại các khoản thu đã có của đơn."));

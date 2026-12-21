@@ -79,7 +79,7 @@ function veKhoi(el: HTMLElement, vao: VeDonVao, res: VeDonRes, dong: VeDonRes["d
     let tep: File[] = [];
     const nutChuanBi = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "chuan-bi-ve" }, `Mở ${res.veXem.length} vé để gửi khách`);
     const canhBaoMo = h("p", { class: "muted", "data-khoi": "ve-khong-ve-kho" }, CAU_VE_KHONG_VE_KHO);
-    const nutGui = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "gui-zalo", hidden: true }, "Gửi Zalo");
+    const nutGui = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "gui-zalo", hidden: true }, "Gửi vé cho khách");
     const khuTai = h("div", { class: "handler-actions", hidden: true });
     const ghiLanGiao = async (): Promise<void> => {
       try { await api("/api/ve/giao", { method: "POST", body: { orderId: vao.orderId, requestId: crypto.randomUUID() } }); } catch (err) { hien(lyDoLoi(err), true); }
@@ -113,7 +113,7 @@ function veKhoi(el: HTMLElement, vao: VeDonVao, res: VeDonRes, dong: VeDonRes["d
     // ---- Đường dẫn riêng cho khách -------------------------------------------------------------------------------------------------------------------------
     const khuLink = h("div", { "data-khoi": "duong-dan" });
     const veLink = (): void => replaceChildren(khuLink, ...res.duongDan.map((l) => {
-      const nut = l.daThuHoi ? null : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "thu-hoi-duong-dan", "data-id": l.id }, "Thu hồi");
+      const nut = l.daThuHoi ? null : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "thu-hoi-duong-dan", "data-id": l.id }, "Khoá đường dẫn");
       nut?.addEventListener("click", async () => {
         nut.disabled = true;
         try { await api(`/api/ve/duong-dan/${encodeURIComponent(l.id)}/thu-hoi`, { method: "POST", body: {} }); l.daThuHoi = true; veLink(); hien("Đã thu hồi đường dẫn."); } catch (err) { hien(lyDoLoi(err), true); nut.disabled = false; }

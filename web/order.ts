@@ -869,12 +869,12 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
       const so = oSoTien(k.conLai);
       const hinhThuc = h("select", null, ...(["BANK_TRANSFER", "CASH", "OTHER"] as const).map((m) => h("option", { value: m }, METHOD_LABEL[m]))) as HTMLSelectElement;
       nut.push(hangXacNhan({
-        nhan: "Ghi chi hoàn", action: "coc-chi", nutGhi: "Ghi chi hoàn",
+        nhan: "Ghi đã hoàn tiền đơn huỷ", action: "coc-chi", nutGhi: "Ghi đã hoàn tiền đơn huỷ",
         cau: `Ghi đã hoàn cho khách theo khoản duyệt ${vnd(k.soTien)} (còn ${vnd(k.conLai)}). Người duyệt không tự chi.`,
         o: [h("label", null, "Số tiền (₫)", so), h("label", null, "Hình thức", hinhThuc)],
         kiem: () => (parseMoney(so.value) > 0 ? null : "Nhập số tiền đã hoàn."),
         ghi: () => api(`/api/orders/${encodeURIComponent(order.id)}/coc/chi`, { method: "POST", body: { duyetId: k.id, soTien: parseMoney(so.value), hinhThuc: hinhThuc.value, nguoiTra: "cong_ty" } }),
-        bao: "Đã ghi chi hoàn.",
+        bao: "Đã ghi hoàn tiền đơn huỷ.",
       }));
     }
     if (k.loai === "chuyen" && c.coTheChuyen && k.conLai > 0) {
@@ -897,14 +897,14 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
     }
     if ((k.loai === "chuyen" ? c.coTheDuyetChuyen : c.coTheDuyet) && k.conLai > 0 && k.daHuy === 0) {
       const so = oSoTien(k.conLai);
-      const lyDo = oLyDo("Vì sao huỷ duyệt (bắt buộc)");
+      const lyDo = oLyDo("Vì sao bỏ duyệt (bắt buộc)");
       nut.push(hangXacNhan({
-        nhan: "Huỷ duyệt", action: "coc-huy-duyet", nutGhi: "Huỷ duyệt",
+        nhan: "Bỏ duyệt phần chưa trả", action: "coc-huy-duyet", nutGhi: "Bỏ duyệt phần chưa trả",
         cau: `Huỷ phần chưa chi của khoản duyệt (tối đa ${vnd(k.conLai)}).`,
         o: [h("label", null, "Số tiền (₫)", so), h("label", null, "Lý do", lyDo)],
-        kiem: () => (parseMoney(so.value) <= 0 ? "Nhập số tiền huỷ duyệt." : lyDo.value.trim() ? null : "Nhập lý do."),
+        kiem: () => (parseMoney(so.value) <= 0 ? "Nhập số tiền bỏ duyệt." : lyDo.value.trim() ? null : "Nhập lý do."),
         ghi: () => api(`/api/orders/${encodeURIComponent(order.id)}/coc/duyet/${encodeURIComponent(k.id)}/huy`, { method: "POST", body: { soTien: parseMoney(so.value), lyDo: lyDo.value.trim() } }),
-        bao: "Đã huỷ duyệt phần chưa chi.",
+        bao: "Đã bỏ duyệt phần chưa trả.",
       }));
     }
     return h(
@@ -924,7 +924,7 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
         nhan: "Xác nhận", action: "coc-xac-nhan-ngoai", nutGhi: "Xác nhận",
         cau: `Xác nhận công ty đã trả tay ${vnd(g.soTien)} cho khách? Người ghi không tự xác nhận.`,
         ghi: () => api(`/api/orders/${encodeURIComponent(order.id)}/coc/hoan-ngoai/${encodeURIComponent(g.id)}/xac-nhan`, { method: "POST", body: { dongY: true } }),
-        bao: "Đã xác nhận dòng đã hoàn ngoài hệ thống.",
+        bao: "Đã xác nhận dòng đã trả khách từ trước.",
       }));
       const lyDo = oLyDo("Vì sao từ chối (bắt buộc)");
       nut.push(hangXacNhan({
@@ -932,10 +932,10 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
         cau: "Từ chối dòng này (Quản trị hệ thống ghi lại được).", o: [h("label", null, "Lý do", lyDo)],
         kiem: () => (lyDo.value.trim() ? null : "Nhập lý do từ chối."),
         ghi: () => api(`/api/orders/${encodeURIComponent(order.id)}/coc/hoan-ngoai/${encodeURIComponent(g.id)}/xac-nhan`, { method: "POST", body: { dongY: false, lyDo: lyDo.value.trim() } }),
-        bao: "Đã từ chối dòng đã hoàn ngoài hệ thống.",
+        bao: "Đã từ chối dòng đã trả khách từ trước.",
       }));
     }
-    return h("li", { "data-khoi": "hoan-ngoai" }, `Đã hoàn ngoài hệ thống ${vnd(g.soTien)} · ${nhanTT}${g.lyDo ? ` · ${g.lyDo}` : ""}`, nut.length ? h("span", { class: "kt-actions" }, ...nut) : null);
+    return h("li", { "data-khoi": "hoan-ngoai" }, `Đã trả khách từ trước ${vnd(g.soTien)} · ${nhanTT}${g.lyDo ? ` · ${g.lyDo}` : ""}`, nut.length ? h("span", { class: "kt-actions" }, ...nut) : null);
   });
 
   const nut: HTMLElement[] = [];
@@ -943,12 +943,12 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
     const nhom = h("select", null, ...(["KHACH_HUY", "CONG_TY_HUY", "LAP_LAI"] as const).map((v) => h("option", { value: v }, NHOM_HUY_NHAN[v]))) as HTMLSelectElement;
     const lyDo = oLyDo("Vì sao xếp nhóm này (bắt buộc)");
     nut.push(hangXacNhan({
-      nhan: "Phân loại lý do", action: "phan-loai-huy", nutGhi: "Phân loại",
+      nhan: "Xếp nhóm lý do huỷ", action: "phan-loai-huy", nutGhi: "Lưu nhóm",
       cau: "Lý do huỷ đang “chưa kết luận”. Chọn nhóm (quyết định giữ thu trước và hạn hoàn):",
       o: [h("label", null, "Nhóm", nhom), h("label", null, "Lý do", lyDo)],
-      kiem: () => (lyDo.value.trim() ? null : "Nhập lý do phân loại."),
+      kiem: () => (lyDo.value.trim() ? null : "Nhập lý do xếp nhóm."),
       ghi: () => api(`/api/orders/${encodeURIComponent(order.id)}/cancel-reason`, { method: "POST", body: { nhom: nhom.value, lyDo: lyDo.value.trim() } }),
-      bao: "Đã phân loại lý do huỷ.",
+      bao: "Đã xếp nhóm lý do huỷ.",
     }));
   }
   if (c.coTheDuyet || c.coTheDuyetChuyen) {
@@ -961,7 +961,7 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
     const donNhan = h("input", { type: "text", autocomplete: "off", placeholder: "Mã đơn nhận (khi chuyển)" }) as HTMLInputElement;
     const lyDo = oLyDo("Vì sao hoàn / chuyển (bắt buộc)");
     nut.push(hangXacNhan({
-      nhan: c.coTheDuyet ? "Duyệt hoàn thu trước" : "Duyệt chuyển sang đơn mới", action: "coc-duyet", nutGhi: "Duyệt",
+      nhan: c.coTheDuyet ? "Duyệt hoàn tiền cho khách" : "Duyệt chuyển sang đơn mới", action: "coc-duyet", nutGhi: "Duyệt",
       cau: `Công ty còn giữ ${vnd(c.conGiu)}.${c.nhom === "KHACH_HUY" ? ` Hạn hoàn: ${ngayDayDu(c.han)}.` : ""} Người duyệt không tự chi.`,
       o: [h("label", null, "Loại", loai), h("label", null, "Số tiền (₫)", so), h("label", null, "Đơn nhận", donNhan), h("label", null, "Lý do", lyDo)],
       kiem: () => (parseMoney(so.value) <= 0 ? "Nhập số tiền." : !lyDo.value.trim() ? "Nhập lý do." : loai.value === "chuyen" && !donNhan.value.trim() ? "Nhập mã đơn nhận." : null),
@@ -978,7 +978,7 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
     const so = oSoTien(c.conGiu);
     const lyDo = oLyDo("Đã trả tay khách thế nào (bắt buộc, không số tài khoản)");
     nut.push(hangXacNhan({
-      nhan: "Ghi đã hoàn ngoài hệ thống", action: "coc-ghi-ngoai", nutGhi: "Ghi",
+      nhan: "Ghi khoản đã trả khách từ trước", action: "coc-ghi-ngoai", nutGhi: "Ghi",
       cau: "Đơn huỷ trước khi có lệnh hoàn thu trước: ghi khoản công ty đã trả tay cho khách (cần Quản trị xác nhận mới tính).",
       o: [h("label", null, "Số tiền (₫)", so), h("label", null, "Lý do", lyDo)],
       kiem: () => (parseMoney(so.value) <= 0 ? "Nhập số tiền." : lyDo.value.trim() ? null : "Nhập lý do."),
@@ -1024,7 +1024,7 @@ function nutKeToanLanThu(order: Order, t: Api.OrderPaymentsResponse, l: Api.LanT
     const hinhThuc = (Object.keys(METHOD_LABEL) as (keyof typeof METHOD_LABEL)[]).find((m) => METHOD_LABEL[m] === l.hinhThuc) ?? "OTHER";
     nut.push(
       hangXacNhan({
-        nhan: "Xác nhận đã nhận", action: "xac-nhan-ck", nutGhi: "Công ty đã nhận",
+        nhan: "Công ty đã nhận tiền", action: "xac-nhan-ck", nutGhi: "Công ty đã nhận tiền",
         cau: cauXacNhanDaNhan({ hinhThuc, soTien: vnd(l.soTien) }),
         o: ma?.o,
         kiem: () => loiCuaMa(ma?.doc() ?? null),
@@ -1046,7 +1046,7 @@ function nutKeToanLanThu(order: Order, t: Api.OrderPaymentsResponse, l: Api.LanT
   if (t.keToan!.choBenKia.includes(l.id) && l.kemKhoanNopCho !== true) {
     nut.push(
       hangXacNhan({
-        nhan: "Bên kia đã nhận", action: "ben-kia-da-nhan", nutGhi: "Bên kia đã nhận",
+        nhan: "Đại lý, nhà cung cấp đã nhận tiền", action: "ben-kia-da-nhan", nutGhi: "Đại lý, nhà cung cấp đã nhận tiền",
         cau: cauBenKiaDaNhan(l.nguoiThu, vnd(l.soTien)),
         ghi: () => api(`/api/ledger/counterparty-receipts/${encodeURIComponent(l.id)}/confirm`, { method: "POST", body: {} }),
         bao: `Đã ghi bên kia nhận ${vnd(l.soTien)}.`,
@@ -1130,14 +1130,14 @@ function khoiPhanDinh(order: Order, t: Api.OrderPaymentsResponse): HTMLElement |
   const lyDo = h("input", { type: "text", autocomplete: "off", maxlength: "300", placeholder: "Việc gì đã xảy ra (ít nhất 10 ký tự)" }) as HTMLInputElement;
   return h("div", { class: "pay-inline", "data-khoi": "phan-dinh" },
     hangXacNhan({
-      nhan: "Đề nghị phân định", action: "de-nghi-phan-dinh", nutGhi: "Gửi đề nghị",
+      nhan: "Đề nghị hoàn, bồi thường", action: "de-nghi-phan-dinh", nutGhi: "Gửi đề nghị",
       cau: "Khách cần được hoàn hoặc bồi thường, hoặc sổ đã ghi nhầm sau khi đơn đã tới bước Khách đã trả đủ: gửi đề nghị để Quản trị hoặc Quản trị hệ thống phân định ai chịu.",
       o: [h("label", null, "Số tiền đề nghị (₫)", so), h("label", null, "Lý do", lyDo)],
       kiem: () => (parseMoney(so.value) <= 0 ? "Nhập số tiền." : lyDo.value.trim().length < 10 ? "Lý do ít nhất 10 ký tự." : null),
       ghi: () => api("/api/ledger/phan-dinh", { method: "POST", body: { orderId: order.id, soTien: parseMoney(so.value), lyDo: lyDo.value.trim() } }),
-      bao: "Đã gửi đề nghị phân định.",
+      bao: "Đã gửi đề nghị hoàn, bồi thường.",
     }),
-    h("a", { class: "nut", "data-cap": "loi", href: "/phan-dinh" }, "Xem phiếu phân định"),
+    h("a", { class: "nut", "data-cap": "loi", href: "/phan-dinh" }, "Xem các đề nghị"),
   );
 }
 
@@ -1171,7 +1171,7 @@ function khoiKeToan(order: Order, t: Api.OrderPaymentsResponse): HTMLElement | n
     const hinhThuc = h("select", null, ...(["BANK_TRANSFER", "CASH", "OTHER"] as const).map((m) => h("option", { value: m }, METHOD_LABEL[m]))) as HTMLSelectElement;
     const nguoiTra = h("select", null, h("option", { value: "cong_ty" }, "Công ty"), ...kt.dangGiu.map((d) => h("option", { value: d.partyId }, d.ten))) as HTMLSelectElement;
     hoan = hangXacNhan({
-      nhan: "Ghi hoàn cho khách", action: "ghi-hoan", nutGhi: "Ghi hoàn",
+      nhan: "Ghi đã trả lại tiền thừa", action: "ghi-hoan", nutGhi: "Ghi đã trả lại tiền thừa",
       cau: `Khách đã trả dư ${vnd(t.du)}. Ghi số tiền đã hoàn cho khách:`,
       o: [h("label", null, "Số tiền (₫)", soTien), h("label", null, "Hình thức", hinhThuc), h("label", null, "Người trả cho khách", nguoiTra)],
       kiem: () => (parseMoney(soTien.value) > 0 ? null : "Nhập số tiền hoàn."),
@@ -1239,7 +1239,7 @@ function nutTaiLaiDon(): HTMLButtonElement {
 /** "Đã giao – đã thu đủ" / "Hoàn thành": nút TẮT khi máy chủ báo chưa đủ điều kiện (lý do hiện ngay trên); bấm → hỏi xác nhận → route billing → tải lại. */
 function nutChot(order: Order, loai: "delivered" | "completed", t: Api.OrderPaymentsResponse): HTMLButtonElement {
   const giao = loai === "delivered";
-  const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": giao ? "da-giao" : "hoan-thanh" }, giao ? "Xác nhận khách đã trả đủ" : "Hoàn thành");
+  const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": giao ? "da-giao" : "hoan-thanh" }, giao ? "Xác nhận khách đã trả đủ" : "Hoàn thành đơn (đóng sổ)");
   btn.disabled = giao ? !t.coTheGiao : !t.coTheHoanThanh;
   btn.addEventListener("click", async () => {
     // ADR-0279 Đ1 mục 4, 7: đơn đại lý — số X máy sẽ ghi do máy chủ gửi (`mayGhiKhachDaTra`); hộp hỏi lại hiện nó, lệnh gửi lại đúng nó (lệch ⇒ 409 «tải lại»).
@@ -1247,7 +1247,7 @@ function nutChot(order: Order, loai: "delivered" | "completed", t: Api.OrderPaym
     const cau = giao
       ? `Xác nhận khách đã trả đủ? Từ lúc này đơn bị khoá, không sửa, huỷ hay đổi người phụ trách được nữa.${mayGhi > 0 ? ` ${cauMayGhiKhachDaTra(vnd(mayGhi))}` : ""}${t.banDangGiu > 0 ? ` Bạn còn ${vnd(t.banDangGiu)} chưa nộp về công ty — nhớ nộp.` : ""}`
       : "Xác nhận Hoàn thành đơn này? Không mở lại được.";
-    if (!(await hoiXacNhan({ tieuDe: giao ? "Xác nhận khách đã trả đủ" : "Hoàn thành", hauQua: cau, nhanNguyHiem: giao ? "Xác nhận khách đã trả đủ" : "Hoàn thành", opener: btn }))) return;
+    if (!(await hoiXacNhan({ tieuDe: giao ? "Xác nhận khách đã trả đủ" : "Hoàn thành đơn (đóng sổ)", hauQua: cau, nhanNguyHiem: giao ? "Xác nhận khách đã trả đủ" : "Hoàn thành đơn (đóng sổ)", opener: btn }))) return;
     btn.disabled = true;
     show(null);
     try {
@@ -1784,7 +1784,7 @@ const focusChangeBooker = (): void => document.querySelector<HTMLElement>('[data
 
 /** Đơn đã xác nhận: mở bảng "Đổi khách" (ADR-0011 điều 2 — cùng điều kiện hiện nút với "Sửa thông tin chuyến"). Đơn nháp đổi khách trong form. */
 function bookerButton(order: Order): HTMLButtonElement {
-  const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "change-booker" }, "Đổi khách");
+  const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "change-booker" }, "Sửa khách, đối tác");
   btn.addEventListener("click", () =>
     openBookerSheet(
       {

@@ -348,7 +348,7 @@ async function taiDoiChieu(staff: Staff, lamMoi = false): Promise<number | null 
     const nutNhan = nutXacNhanDoiChieu(k.loai);
     const nut = nutNhan ? h("button", { type: "button", class: "nut", "data-cap": "loi", "data-action": "ben-kia-da-nhan", "data-receipt-id": k.receiptId }, nutNhan) : null;
     nut?.addEventListener("click", async () => {
-      if (!(await hoiXacNhan({ tieuDe: "Xác nhận bên nhận đã nhận tiền", hauQua: `${nhanKhoanDoiChieu(k)}: đã đối chiếu, bên nhận tiền xác nhận đã nhận ${vnd(k.soTien)} (đơn ${chuMaDon(k)})?`, nhanNguyHiem: "Xác nhận đã nhận", opener: nut }))) return;
+      if (!(await hoiXacNhan({ tieuDe: "Xác nhận bên nhận đã nhận tiền", hauQua: `${nhanKhoanDoiChieu(k)}: đã đối chiếu, bên nhận tiền xác nhận đã nhận ${vnd(k.soTien)} (đơn ${chuMaDon(k)})?`, nhanNguyHiem: "Đại lý, nhà cung cấp đã nhận tiền", opener: nut }))) return;
       nut.disabled = true;
       try {
         await api(`/api/ledger/counterparty-receipts/${encodeURIComponent(k.receiptId)}/confirm`, { method: "POST", body: {} });
@@ -440,7 +440,7 @@ function renderReview(alerts: ReviewAlerts | null): void {
   }
   if (alerts.doiChieu) {
     // Task 12: dòng trỏ xuống khối «Chờ đối chiếu» của chính Trang chủ khi người xem có khối đó (ledger.write, không Đối tác); còn lại mở danh sách đơn như cũ.
-    const r = reviewRow("dash-review-icon-sand", "money", coKhoiDoiChieu(staffDangXem) ? "#dash-doi-chieu" : "/orders", tieuDeDemDoiChieu(alerts.doiChieu.count), "Đối chiếu rồi bấm “Xác nhận đã nhận”, “Bên kia đã nhận” hoặc huỷ khoản thu");
+    const r = reviewRow("dash-review-icon-sand", "money", coKhoiDoiChieu(staffDangXem) ? "#dash-doi-chieu" : "/orders", tieuDeDemDoiChieu(alerts.doiChieu.count), "Đối chiếu rồi bấm “Công ty đã nhận tiền”, “Đại lý, nhà cung cấp đã nhận tiền” hoặc huỷ khoản thu");
     if (coKhoiDoiChieu(staffDangXem)) r.classList.add("dash-trung"); // đã có dòng «Chờ đối chiếu» ở «Đang chờ bạn» + khối chi tiết: máy tính ẩn dòng lặp (CSS), điện thoại giữ
     rows.push(r);
   }

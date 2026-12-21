@@ -6,12 +6,12 @@ import { chuCuaNhom, nutCuaNhom } from "./huong-dan.ts";
 import { HD_DOI_TAC } from "./huong-dan-doi-tac.ts";
 import { CAU_BAO_GUI_DON } from "./gui-don-cau-bao.ts";
 
-test("Trợ giúp Đối tác: không còn nút «Lưu, chờ xác nhận» / «Xác nhận đơn» (cả trong chữ lẫn trong tên nút [[…]]); có nút «Gửi đơn» và «Rút lại»", () => {
+test("Trợ giúp Đối tác: không còn nút «Lưu, chờ xác nhận» / «Xác nhận đơn» (cả trong chữ lẫn trong tên nút [[…]]); có nút «Gửi đơn» và «Rút đơn về để sửa»", () => {
   const chu = chuCuaNhom(HD_DOI_TAC).join("\n");
   assert.ok(!chu.includes("Lưu đơn (chưa xác nhận)"), "còn mẫu «Lưu đơn (chưa xác nhận)»");
   assert.ok(!/\[\[Xác nhận đơn\]\]/.test(readFileSync(new URL("./huong-dan-doi-tac.ts", import.meta.url), "utf8")), "còn nút [[Xác nhận đơn]]");
   const nut = nutCuaNhom(HD_DOI_TAC);
-  assert.ok(nut.includes("Gửi đơn") && nut.includes("Rút lại"), nut.join("|"));
+  assert.ok(nut.includes("Gửi đơn") && nut.includes("Rút đơn về để sửa"), nut.join("|"));
   assert.ok(!nut.includes("Xác nhận đơn") && !nut.includes("Lưu đơn (chưa xác nhận)"), nut.join("|"));
 });
 

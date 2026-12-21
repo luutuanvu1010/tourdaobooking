@@ -71,8 +71,8 @@ test("nhãn loại khoản chờ đối chiếu (Trang chủ Kế toán): ba lo�
   assert.equal(B.nhanKhoanDoiChieu({ loai: "nha_cung_cap", benKia: "i-resort" }), "Khách trả tại quầy i-resort");
   // «Công ty thu» gồm cả khoản tiền mặt người ghi chưa nộp về công ty (nhánh HELD của `PENDING_COMPANY`) — nhãn không được nói «chuyển khoản» (rà chữ Trang chủ 28/10).
   assert.equal(B.nhanKhoanDoiChieu({ loai: "cong_ty", benKia: null }), "Công ty thu");
-  assert.equal(B.nutXacNhanDoiChieu("ben_dat"), "Bên kia đã nhận");
-  assert.equal(B.nutXacNhanDoiChieu("nha_cung_cap"), "Bên kia đã nhận");
+  assert.equal(B.nutXacNhanDoiChieu("ben_dat"), "Đại lý, nhà cung cấp đã nhận tiền");
+  assert.equal(B.nutXacNhanDoiChieu("nha_cung_cap"), "Đại lý, nhà cung cấp đã nhận tiền");
   assert.equal(B.nutXacNhanDoiChieu("cong_ty"), null, "khoản Công ty thu cần mã giao dịch — xác nhận ở trang đơn");
 });
 

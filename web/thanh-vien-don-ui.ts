@@ -32,9 +32,9 @@ export function nutThanhVien(c: BoiCanhXacNhan, tv: Api.ThanhVienTrenDonDto, cha
   if (tv.choVanPhong) return [h("p", { class: "muted", "data-thanh-vien": "cho-van-phong" }, "Người quản lý đã gửi đơn lên Tour Đảo. Đơn đang chờ kiểm vé.")];
   if (tv.dangCho) {
     return [
-      h("p", { class: "muted", "data-thanh-vien": "dang-cho" }, "Đơn đang chờ người quản lý của tổ chức xác nhận. Muốn sửa, bấm «Rút lại»."),
-      nut("Rút lại", "nut phu", "rut-gui-quan-ly", async () => {
-        if (!(await hoiXacNhan({ tieuDe: "Rút lại", hauQua: "Rút lại yêu cầu gửi người quản lý? Đơn trở về nháp để bạn sửa tiếp.", nhanNguyHiem: "Rút lại" }))) return;
+      h("p", { class: "muted", "data-thanh-vien": "dang-cho" }, "Đơn đang chờ người quản lý của tổ chức xác nhận. Muốn sửa, bấm «Rút đơn về để sửa»."),
+      nut("Rút đơn về để sửa", "nut phu", "rut-gui-quan-ly", async () => {
+        if (!(await hoiXacNhan({ tieuDe: "Rút đơn về để sửa", hauQua: "Rút lại yêu cầu gửi người quản lý? Đơn trở về nháp để bạn sửa tiếp.", nhanNguyHiem: "Rút đơn về để sửa" }))) return;
         await goi(c, "rut-gui-quan-ly", {}, "Đã rút lại. Đơn trở về nháp.");
       }),
     ];
@@ -50,13 +50,13 @@ export function nutThanhVien(c: BoiCanhXacNhan, tv: Api.ThanhVienTrenDonDto, cha
 
 /** «Trả lại» (người quản lý, nháp đang chờ): bảng trượt chọn một lý do trong danh sách đóng. */
 export function nutTraLai(c: BoiCanhXacNhan): HTMLButtonElement {
-  const n = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "tra-lai" }, "Trả lại") as HTMLButtonElement;
+  const n = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "tra-lai" }, "Trả đơn về để sửa") as HTMLButtonElement;
   n.addEventListener("click", () => {
     const o = h("select", { class: "o", id: "tra-lai-ly-do", "aria-label": "Lý do trả lại" },
       h("option", { value: "" }, "Chọn lý do"), ...MA_LY_DO_TRA_LAI.map((m) => h("option", { value: m }, NHAN_LY_DO_TRA_LAI[m]))) as HTMLSelectElement;
     const loi = h("p", { class: "o-loi", hidden: true }, "Hãy chọn một lý do.");
     const thoi = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Thôi") as HTMLButtonElement;
-    const tra = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-tong": "nguy-hiem", "data-action": "tra-lai-gui" }, "Trả lại") as HTMLButtonElement;
+    const tra = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-tong": "nguy-hiem", "data-action": "tra-lai-gui" }, "Trả đơn về để sửa") as HTMLButtonElement;
     const bang = moBangTruot({
       title: "Trả lại cho thành viên",
       body: [h("p", null, "Đơn về lại thành viên để sửa; bạn thôi thấy đơn tới khi thành viên gửi lại."), h("label", { class: "dk-o" }, h("span", { class: "nhan" }, "Lý do"), o), loi],

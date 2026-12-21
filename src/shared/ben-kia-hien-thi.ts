@@ -113,7 +113,7 @@ export function nhanKhoanDoiChieu(k: { loai: LoaiDoiChieu; benKia: string | null
 }
 
 /** Nút xác nhận ngay trong danh sách: chỉ khoản bên kia («Bên kia đã nhận»); khoản Công ty thu cần mã giao dịch ngân hàng ⇒ xác nhận ở trang đơn. */
-export const nutXacNhanDoiChieu = (loai: LoaiDoiChieu): string | null => (loai === "cong_ty" ? null : "Bên kia đã nhận");
+export const nutXacNhanDoiChieu = (loai: LoaiDoiChieu): string | null => (loai === "cong_ty" ? null : "Đại lý, nhà cung cấp đã nhận tiền");
 
 /** Câu cảnh báo khi giảm giá hiệu lực lớn hơn tổng hoa hồng sau xác nhận (`OrderDetailResponse.canhBaoGiamGia` — ADR-0079 điều 8 gạch 3; không chặn). */
 export const cauCanhBaoGiamGia = (c: { vuot: number } | null, dinhDang: (n: number) => string): string | null =>

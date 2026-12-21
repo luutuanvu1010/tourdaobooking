@@ -19,7 +19,7 @@ export interface ThuTruocDem {
 /** Danh sách có tên người giữ tiền (đ9b: chỉ `ledger.view` any) — không cho tài khoản giữ quyền Đối tác, kể cả lai (R-91, khuôn `coKhoiChoDoiChieu`). */
 export const coKhoiThuTruoc = (s: PermissionHolder | null): boolean => !!s && can(s, "ledger.view") && !holdsPartner(s);
 
-const HUONG_DAN_CHI = "Mở đơn rồi bấm “Ghi chi hoàn” hoặc “Chuyển tiền sang đơn mới”";
+const HUONG_DAN_CHI = "Mở đơn rồi bấm “Ghi đã hoàn tiền đơn huỷ” hoặc “Chuyển tiền sang đơn mới”";
 
 /** Dòng của khối «Cần xem lại»: mỗi số > 0 một dòng. */
 export function dongThuTruoc(t: ThuTruocDem): { khoa: "canChi" | "sapHetHan" | "conNguoiGiu"; tieuDe: string; phu: string }[] {

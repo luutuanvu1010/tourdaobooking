@@ -37,6 +37,11 @@ export const TU_DA_LOAI: readonly TuDaLoai[] = [
   { cam: /[Gg]hi mức (?:hoa hồng )?tay/u, thay: "Sửa hoa hồng, nhà cung cấp", nguon: "chủ 2026-12-21 «Chọn tên B»" },
   // «chụp bù trong 15 phút» (lượt Cron làm bù, src/shared/lan-gui-no.ts) là nghĩa khác, không chặn.
   { cam: /[Cc]hụp bù(?! trong \d)/u, thay: "Lấy hoa hồng theo bảng mức (trang: Đơn chờ lấy hoa hồng)", nguon: "chủ 2026-12-21 «a»" },
+  // Rà tên nút lượt 1 (chủ 2026-12-22 «Theo khuyến nghị», docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md). Chỉ ghi ba tên đã hết hẳn trên giao diện;
+  // các tên cũ còn nghĩa đúng ở chỗ khác («Rút lại», «Thu hồi», «Hết vé», «Hoàn thành»…) hoặc còn là nhãn nhật ký, câu máy chủ («Ghi chi hoàn», «Huỷ duyệt»…) chưa cấm: lượt câu báo.
+  { cam: /Xem bản cũ/u, thay: "Không ghi nữa", nguon: "chủ 2026-12-22 «Theo khuyến nghị» (rà tên nút lượt 1, câu 16)" },
+  { cam: /Gửi Zalo/u, thay: "Gửi vé cho khách", nguon: "chủ 2026-12-22 «Theo khuyến nghị» (rà tên nút lượt 1, câu 17)" },
+  { cam: /Ghi hoàn cho khách/u, thay: "Ghi đã trả lại tiền thừa", nguon: "chủ 2026-12-22 «Theo khuyến nghị» (rà tên nút lượt 1, câu 9)" },
   { cam: /[Cc]hặng|CHẶNG/u, thay: "lượt đưa đón (gọi tắt «lượt» khi đã rõ)", nguon: "chủ 2026-10-18 (lượt 2)" },
   { cam: /[Mm]ốc (?:tối thiểu|ra lệnh|6 giờ)|(?:[Dd]ưới|[Ss]át|[Qq]uá|trước) mốc(?! nhắc| cập nhật| giờ hẹn)/u, thay: "hạn chốt (Hạn chốt trước giờ đón · Sắp tới hạn chốt · Quá hạn chốt)", nguon: "chủ 2026-10-18 (lượt 2)" },
   { cam: /[Xx]uất bến|XUẤT BẾN/u, thay: "cho xe chạy / xe chạy", nguon: "chủ 2026-10-18 (lượt 2)" },

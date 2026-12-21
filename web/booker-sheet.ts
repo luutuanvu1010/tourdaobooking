@@ -47,7 +47,7 @@ export function openBookerSheet(o: BookerSheetOptions, opener: HTMLElement): voi
   const dialog = h(
     "div",
     { class: "sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": "booker-sheet-title", tabindex: -1 },
-    h("div", { class: "sheet-head" }, h("h2", { id: "booker-sheet-title", class: "sheet-title" }, "Đổi khách"), closeBtn),
+    h("div", { class: "sheet-head" }, h("h2", { id: "booker-sheet-title", class: "sheet-title" }, "Sửa khách, đối tác"), closeBtn),
     h(
       "div",
       { class: "sheet-body" },

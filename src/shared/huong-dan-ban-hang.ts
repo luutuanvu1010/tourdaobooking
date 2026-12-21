@@ -135,7 +135,7 @@ Mục "Giờ hẹn đổi — gọi báo khách" ở [[Cần xử lý]]: gọi k
     },
     {
       tieuDe: "Đơn của đối tác chờ xác nhận: kiểm vé",
-      noiDung: `Đơn đối tác gửi ở trạng thái [[Chờ xác nhận]]; khối **Xác nhận đơn** có [[Còn vé, xác nhận đơn]], [[Hết vé]] và Huỷ. Mỗi dịch vụ có **Ghi chú** của đối tác và ô **Giờ đón** từng lượt; lượt chưa có nơi đón có thêm ô **Nơi đón**, không bắt buộc: để trống thì đơn vẫn xác nhận, điền sau bằng **Sửa đưa đón** (Điều phối xe chưa xếp lượt đó lên xe cho tới khi có nơi đón). Ô ghi **(bắt buộc)** phải điền rồi bấm [[Còn vé, xác nhận đơn]]. Giờ qua hạn chốt thì bấm [[Đặt gấp]] ngay trong bảng. Xác nhận xong, gọi số liên hệ trên đơn để báo giờ; số này là của đối tác khi công tắc ẩn thông tin khách đang bật.`,
+      noiDung: `Đơn đối tác gửi ở trạng thái [[Chờ xác nhận]]; khối **Xác nhận đơn** có [[Còn vé, xác nhận đơn]], [[Hết vé, huỷ đơn]] và [[Huỷ đơn]]. Mỗi dịch vụ có **Ghi chú** của đối tác và ô **Giờ đón** từng lượt; lượt chưa có nơi đón có thêm ô **Nơi đón**, không bắt buộc: để trống thì đơn vẫn xác nhận, điền sau bằng **Sửa đưa đón** (Điều phối xe chưa xếp lượt đó lên xe cho tới khi có nơi đón). Ô ghi **(bắt buộc)** phải điền rồi bấm [[Còn vé, xác nhận đơn]]. Giờ qua hạn chốt thì bấm [[Đặt gấp]] ngay trong bảng. Xác nhận xong, gọi số liên hệ trên đơn để báo giờ; số này là của đối tác khi công tắc ẩn thông tin khách đang bật.`,
     },
     {
       tieuDe: "Tình huống hay gặp",
@@ -149,7 +149,7 @@ Mục "Giờ hẹn đổi — gọi báo khách" ở [[Cần xử lý]]: gọi k
 4. Nền tảng nhắc bản xác nhận đã gửi khách có thể lỗi thời → bấm [[Xem ảnh gửi khách]] và gửi lại ảnh.
 5. Tự gọi hoặc nhắn hướng dẫn viên phụ trách: họ chưa được tự báo khi giờ hoặc nơi đón đổi.
 
-> Lưu ý: nếu giờ đón cũ hoặc mới đã qua hạn chốt, bảng mở khung [[Đặt gấp]]: chọn lý do rồi bấm [[Ghi đặt gấp]]. Muốn đổi đối tác của đơn đã xác nhận thì bấm [[Đổi khách]].
+> Lưu ý: nếu giờ đón cũ hoặc mới đã qua hạn chốt, bảng mở khung [[Đặt gấp]]: chọn lý do rồi bấm [[Ghi đặt gấp]]. Muốn đổi đối tác của đơn đã xác nhận thì bấm [[Sửa khách, đối tác]].
 
 ### Khách đổi số người hoặc dịch vụ sau khi đã xác nhận
 
@@ -197,7 +197,7 @@ Huỷ được đơn bạn lập hoặc đang phụ trách. Đơn đã xếp xe 
 - **Menu hẹp hơn**: không có [[Trang chủ]], [[Danh bạ]], [[Điều phối xe]]. Mục [[Đơn hàng]] chỉ có đơn bạn lập. Trên điện thoại có tab [[Đơn hàng]], [[Tạo đơn]] và [[Tôi]].
 - **Mời được người phụ trách**; không chọn Hướng dẫn viên.
 - **Không thấy ai phụ trách đơn** (cả trên ảnh biên nhận).
-- **Sau khi xác nhận, Thực tập không có nút** [[Sửa thông tin chuyến]], [[Đổi khách]], [[Sửa số khách dịch vụ]] — nhờ người phụ trách hoặc Quản trị.
+- **Sau khi xác nhận, Thực tập không có nút** [[Sửa thông tin chuyến]], [[Sửa khách, đối tác]], [[Sửa số khách dịch vụ]] — nhờ người phụ trách hoặc Quản trị.
 - **Không nhận phụ trách, không giao đơn**: không có nút [[Nhận phụ trách]].
 - **Chỉ giá danh mục, không giảm giá**: không có [[Sửa giá đơn này]], ô giảm giá chỉ đọc; cần giá khác nhờ Bán hàng.`,
     },

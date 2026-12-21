@@ -83,14 +83,14 @@ Muốn đăng nhập nhanh bằng Face ID: vào [[Tôi]], phần **Đăng nhập
 2. Bấm [[Sửa]]. Màn **Sửa đơn** mở ra.
 3. Sửa những gì cần, rồi bấm [[Lưu thay đổi]].
 
-Đơn đã gửi và đang chờ thì bấm [[Rút lại]] trước khi sửa.
+Đơn đã gửi và đang chờ thì bấm [[Rút đơn về để sửa]] trước khi sửa.
 
 Nháp lập từ trước đã có giờ đón: lưu lại thì giờ của lượt đầu bị bỏ, và đơn chờ văn phòng chốt giờ.`,
     },
     {
       tieuDe: "Xác nhận đơn",
       noiDung: `1. Mở đơn nháp, kiểm lại ngày, số khách, nơi đón.
-2. Bấm [[Gửi đơn]]. Nền tảng báo một trong hai câu: **Đơn của bạn đã được gửi và chờ xác nhận** (nhân viên kiểm vé, bạn có thể [[Rút lại]]), hoặc **Đơn của bạn đã được chuyển đến chuyên viên phụ trách & chờ hướng dẫn viên** (đơn đã xác nhận, có ảnh biên nhận). Đơn có **Đón** thường nhận câu thứ nhất: văn phòng chọn giờ đón rồi báo giờ cho khách.
+2. Bấm [[Gửi đơn]]. Nền tảng báo một trong hai câu: **Đơn của bạn đã được gửi và chờ xác nhận** (nhân viên kiểm vé, bạn có thể [[Rút đơn về để sửa]]), hoặc **Đơn của bạn đã được chuyển đến chuyên viên phụ trách & chờ hướng dẫn viên** (đơn đã xác nhận, có ảnh biên nhận). Đơn có **Đón** thường nhận câu thứ nhất: văn phòng chọn giờ đón rồi báo giờ cho khách.
 
 Sau khi xác nhận, dịch vụ, số khách và tiền **bị khoá**.
 
@@ -125,7 +125,7 @@ Giờ đón quá sát không chặn bạn gửi đơn: văn phòng chốt giờ 
       noiDung: `1. Mở đơn đã xác nhận do bạn lập, kéo xuống khối **Vé điện tử**.
 2. Vé chỉ mở khi tiền của đơn đã về công ty. Khách trả tiền mặt cho bạn thì bạn nộp về công ty, Kế toán ghi nhận xong thì vé mới mở. Tự ghi "Tôi thu" thì khối báo "Vé mở sau khi Công ty ghi nhận bạn đã nộp tiền." Chờ Kế toán xác nhận thì báo "Công ty chưa xác nhận…". Đơn khách trả bạn: chỉ có "Tôi thu", không QR.
 3. Khi mở được, bấm [[Cấp vé]] nếu khối báo còn thiếu vé. Vẫn thiếu thì báo văn phòng nhập thêm vé.
-4. Bấm nút **Mở … vé để gửi khách**, rồi bấm [[Gửi Zalo]] và chọn người nhận.
+4. Bấm nút **Mở … vé để gửi khách**, rồi bấm [[Gửi vé cho khách]] và chọn người nhận.
 
 Bạn chỉ thấy vé của đơn do chính bạn lập, không thấy vé của đơn người khác.
 

@@ -22,12 +22,12 @@ test("số ngày nhắc của chữ giao diện khớp luật nhắc của máy 
 test("dongThuTruoc: mỗi số > 0 một dòng, thứ tự chờ chi → sắp hết hạn → người chưa nộp; dùng chữ «thu trước», không «cọc»", () => {
   const rows = dongThuTruoc({ canChi: 2, qua7Ngay: 1, sapHetHan: 1, conNguoiGiu: 3 });
   assert.deepEqual(rows, [
-    { khoa: "canChi", tieuDe: "2 khoản thu trước đã duyệt, chờ chi", phu: "1 khoản đã duyệt quá 7 ngày · Mở đơn rồi bấm “Ghi chi hoàn” hoặc “Chuyển tiền sang đơn mới”" },
+    { khoa: "canChi", tieuDe: "2 khoản thu trước đã duyệt, chờ chi", phu: "1 khoản đã duyệt quá 7 ngày · Mở đơn rồi bấm “Ghi đã hoàn tiền đơn huỷ” hoặc “Chuyển tiền sang đơn mới”" },
     { khoa: "sapHetHan", tieuDe: "1 đơn huỷ sắp hết hạn hoàn thu trước", phu: "Còn 10 ngày trở xuống · công ty định hoàn thì báo Quản trị duyệt trước hạn" },
     { khoa: "conNguoiGiu", tieuDe: "3 đơn huỷ còn người chưa nộp tiền", phu: "Thu trước của đơn huỷ là tiền công ty · nhắc người giữ nộp về" },
   ]);
   assert.deepEqual(dongThuTruoc({ canChi: 1, qua7Ngay: 0, sapHetHan: 0, conNguoiGiu: 0 }), [
-    { khoa: "canChi", tieuDe: "1 khoản thu trước đã duyệt, chờ chi", phu: "Mở đơn rồi bấm “Ghi chi hoàn” hoặc “Chuyển tiền sang đơn mới”" },
+    { khoa: "canChi", tieuDe: "1 khoản thu trước đã duyệt, chờ chi", phu: "Mở đơn rồi bấm “Ghi đã hoàn tiền đơn huỷ” hoặc “Chuyển tiền sang đơn mới”" },
   ]);
   assert.deepEqual(dongThuTruoc({ canChi: 0, qua7Ngay: 0, sapHetHan: 0, conNguoiGiu: 0 }), []);
   for (const r of rows) assert.ok(!/cọc/i.test(r.tieuDe + r.phu), r.tieuDe);

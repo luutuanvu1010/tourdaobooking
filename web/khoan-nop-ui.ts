@@ -32,7 +32,7 @@ function dongKhoan(orderId: string, k: Api.KhoanNopDto, xacNhanDuoc: boolean, ta
     k.quyetLuc ? h("p", { class: "muted" }, dateTime(k.quyetLuc)) : null,
   );
   if (!(xacNhanDuoc && k.trangThai === "PENDING" && !k.laNguoiGhi)) return li;
-  const nhan = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "xac-nhan-nop" }, "Xác nhận đã nhận");
+  const nhan = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "xac-nhan-nop" }, "Công ty đã nhận tiền");
   const tu = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "tu-choi-nop" }, "Từ chối");
   const loi = h("p", { class: "alert danger", role: "alert", hidden: true });
   const baoLoi = (cau: string) => {
@@ -43,7 +43,7 @@ function dongKhoan(orderId: string, k: Api.KhoanNopDto, xacNhanDuoc: boolean, ta
   nhan.addEventListener("click", () => {
     if (li.querySelector('[data-khoi="xac-nhan-nop"]')) return;
     const ma = oMaGiaoDich(); // mã giao dịch + số thực chuyển theo sao kê: BẮT BUỘC (máy chủ cũng kiểm); cùng ô với «Công ty đã nhận» của khoản thu
-    const chac = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "xac-nhan-nop-chac" }, "Xác nhận đã nhận");
+    const chac = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "xac-nhan-nop-chac" }, "Công ty đã nhận tiền");
     const thoi = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Thôi");
     const hang = h(
       "div",

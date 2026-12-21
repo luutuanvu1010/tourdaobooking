@@ -17,6 +17,14 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Rà tên nút lượt 1 (chủ 22/12/2026 «Theo khuyến nghị», docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md): chỉ đổi chữ 20 nút, KHÔNG migration, không đổi hành vi. Số 3.116 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.116",
+    date: "2026-12-22",
+    items: [
+      { kind: "doi", text: "Đổi tên 20 nút trên trang đơn, Trang chủ, Việc của tôi cho dễ hiểu, ví dụ «Hết vé, huỷ đơn», «Công ty đã nhận tiền», «Gửi vé cho khách»." },
+    ],
+  },
+  {
     // ADR-0279 (chủ duyệt 21/12/2026 «Duyệt, mọi vai»): đơn đại lý theo số đại lý phải trả Tour Đảo. KHÔNG migration. Số 3.115 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.115",
     date: "2026-12-22",
