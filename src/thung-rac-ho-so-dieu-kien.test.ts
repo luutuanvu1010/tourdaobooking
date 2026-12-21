@@ -607,7 +607,7 @@ test("chụp bù: điều khoản nhà cung cấp đã kết thúc hôm qua + đ
   const ngoai = donChuaChup(w, "ZB1", new Date().toISOString()); // xác nhận hôm nay — sau thời hạn
   await kiem(w, "hs", ncc, ["don_cho_chup_bu"], "có đơn chờ chụp bù trong thời hạn điều khoản");
   assert.equal(soCua(await vuongHs(w, ncc), "don_cho_chup_bu"), 2, "chỉ hai đơn có ngày xác nhận trong thời hạn");
-  assert.match((await vuongHs(w, ncc))[0]!.cau, /«Chụp bù mức»/);
+  assert.match((await vuongHs(w, ncc))[0]!.cau, /«Đơn chờ lấy hoa hồng»/);
   const chupBu = (id: string) => w.call("POST", `/api/orders/${id}/chup-bu`, { as: ACC });
   // Đối chứng (vì sao chặn): đặt nhà cung cấp vào Thùng rác khi còn đơn chờ ⇒ chụp bù đơn đó (việc của Kế toán) hỏng.
   vaoThungRac(w, ncc);

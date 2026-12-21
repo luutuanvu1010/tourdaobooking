@@ -143,7 +143,7 @@ test("(A2) confirmed_at trống ⇒ ngày tạo đơn (giờ VN); sau chụp bù
   const { id } = donCu(w, { xacNhanLuc: null, taoLuc: "2026-10-04T18:00:00.000Z" }); // 01:00 ngày 05/10 giờ VN
   const giu = (await w.call("GET", `/api/orders/${id}/payments`, { as: SUPER })).json.lyDoChuaGiao;
   assert.equal(giu?.ma, "terms_missing");
-  assert.match(String(giu?.cau), /Chụp bù/, "trước chụp bù: câu giữ chỉ nút «Chụp bù»");
+  assert.match(String(giu?.cau), /Lấy hoa hồng theo bảng mức/, "trước chụp bù: câu giữ chỉ nút «Chụp bù»");
   const r = await chupBu(w, id);
   assert.equal(r.status, 200, r.text);
   assert.equal(banChup(w, id)[0]!.captured_date, "2026-10-05");
@@ -387,7 +387,7 @@ test("(A11b) chạy đua: đơn bị SỬA (vd đổi bên đặt sang khách l�
 });
 
 test("(A12) nhật ký mới `ord_terms_backfilled` («Chụp bù mức hoa hồng»): khai ở audit-actions, ẩn khỏi lịch sử đơn của Đối tác, thuộc nhóm hành động thương mại (trang Nhật ký bỏ khi người xem giữ quyền Đối tác)", () => {
-  assert.deepEqual({ ...(AUDIT_ACTIONS as Record<string, { label: string; group: string }>).ord_terms_backfilled }, { label: "Chụp bù mức hoa hồng", group: "order" });
+  assert.deepEqual({ ...(AUDIT_ACTIONS as Record<string, { label: string; group: string }>).ord_terms_backfilled }, { label: "Lấy hoa hồng theo bảng mức", group: "order" });
   assert.ok((LICH_SU_DOI_TAC_AN as readonly string[]).includes("ord_terms_backfilled"));
   assert.equal(laHanhDongThuongMai("ord_terms_backfilled"), true);
 });

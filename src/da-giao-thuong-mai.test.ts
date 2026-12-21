@@ -208,7 +208,7 @@ test("đơn đại lý xác nhận trước 0090, chưa chụp ⇒ 409 terms_mis
   const { id } = nhap(w);
   xacNhanCu(w, id);
   await thuCongTy(w, id, 5_000_000);
-  const CAU = "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm Chụp bù.";
+  const CAU = "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm «Lấy hoa hồng theo bảng mức».";
   assert.deepEqual([(await tien(w, id)).lyDoChuaGiao?.ma, (await tien(w, id)).lyDoChuaGiao?.cau], ["terms_missing", CAU]);
   const g = await daGiao(w, id);
   assert.equal(g.status, 409, g.text);

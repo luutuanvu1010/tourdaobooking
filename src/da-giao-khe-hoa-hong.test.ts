@@ -262,7 +262,7 @@ test("9 — đơn xác nhận TRƯỚC 0090, không có bản chụp: vai còn m
   w.sqlite.prepare("UPDATE orders SET status = 'confirmed', updated_at = ? WHERE id = ?").run(AT, id); // giả đơn cũ: xác nhận thẳng, KHÔNG qua route nên không có bản chụp
   assert.equal(chup(w, id).length, 0);
   await thuDu(w, id);
-  const CHUP_BU = "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm Chụp bù.";
+  const CHUP_BU = "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm «Lấy hoa hồng theo bảng mức».";
   const g = await daGiao(w, id);
   assert.equal(g.status, 409, g.text);
   assert.deepEqual([g.json.error.code, g.json.error.message], ["not_deliverable", CHUP_BU]);

@@ -22,7 +22,7 @@ Thanh menu dọc bên trái có:
 - Đầu menu: [[Trang chủ]], [[Đơn hàng]], [[Danh bạ]], [[Quét vé]].
 - Nhóm VẬN CHUYỂN: [[Điều phối xe]], [[Xe đang chạy]], [[Giá & chi phí]].
 - Nhóm TIỀN: [[Điều chỉnh công nợ]], [[Sổ công nợ & khoá sổ]].
-- Nhóm THIẾT LẬP (bấm để mở, thu gọn): [[Hoa hồng đối tác]], [[Nhà cung cấp]], [[Chụp bù mức]].
+- Nhóm THIẾT LẬP (bấm để mở, thu gọn): [[Hoa hồng đối tác]], [[Nhà cung cấp]], [[Đơn chờ lấy hoa hồng]].
 - Chân menu: [[Của tôi]], [[Hỗ trợ]], [[Nhật ký thay đổi]].
 
 Ô tìm kiếm trên đầu trang: gõ mã đơn, tên khách hoặc số điện thoại rồi bấm Enter.
@@ -151,16 +151,16 @@ Cấp của vai trò xét sau cùng. Đổi sang cấp khác: [[Đổi cấp]]. 
 Cấp riêng: khối **Người có cấp riêng**, bấm [[Chọn cấp riêng cho đối tác]]; mở đối tác, bấm [[Đổi cấp]], sửa hoặc ngừng.`,
     },
     {
-      tieuDe: "Chụp bù, sửa hoa hồng của đơn",
+      tieuDe: "Lấy và sửa hoa hồng của đơn",
       noiDung: `Đơn đặt qua đại lý có khối **Phần đối tác**: người hưởng, và từng dịch vụ với mức, hoa hồng, giá đại lý. Đơn thiếu mức thì chưa bấm được **Xác nhận khách đã trả đủ**.
 
 **Đơn xác nhận trước khi có bảng mức** (chưa có bản chụp mức):
-1. Bấm [[Chụp bù mức]] (điện thoại: trang [[Tôi]]) để xem các đơn chờ, hoặc mở đơn rồi bấm [[Chụp bù]] ở khối **Phần đối tác**.
-2. Nền tảng lấy mức đang áp ở ngày xác nhận. Còn thiếu mức thì Nền tảng không chụp và nêu dịch vụ: cài mức rồi bấm lại.
+1. Bấm [[Đơn chờ lấy hoa hồng]] (điện thoại: trang [[Tôi]]), hoặc mở đơn rồi bấm [[Lấy hoa hồng theo bảng mức]] ở khối **Phần đối tác**.
+2. Nền tảng lấy mức của ngày xác nhận; thiếu mức thì báo dịch vụ thiếu: cài mức rồi bấm lại.
 
 **Đơn đã có bản chụp mà một dòng thiếu mức** (kể cả dịch vụ nhập tay): cài mức mới không gỡ được. Ở dòng đó bấm [[Sửa hoa hồng, nhà cung cấp]], chọn mức và nhà cung cấp, ghi lý do (ít nhất 10 ký tự), bấm [[Ghi mức]].
 
-> Đơn đã tới bước **Khách đã trả đủ** thì không chụp bù, không sửa được.`,
+> Đơn đã tới bước **Khách đã trả đủ** thì không lấy hay sửa hoa hồng được.`,
     },
     {
       tieuDe: "Khoá sổ tháng",

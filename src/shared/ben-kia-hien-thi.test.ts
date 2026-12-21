@@ -137,8 +137,8 @@ test("«Chụp bù cả danh sách» bấm lại: chỉ gửi đơn CHƯA xong; 
   const ds = [{ orderId: "a" }, { orderId: "b" }, { orderId: "c" }];
   assert.deepEqual(B.donChupBuConLai(ds, new Set(["a"])).map((d) => d.orderId), ["b", "c"]);
   assert.deepEqual(B.donChupBuConLai(ds, new Set(["a", "b", "c"])), []);
-  assert.equal(B.cauKetQuaChupBu(2, 0), "Đã chụp bù 2 đơn.");
-  assert.equal(B.cauKetQuaChupBu(1, 1), "Đã chụp bù 1 đơn; 1 đơn còn thiếu mức — xem câu dưới từng đơn.");
+  assert.equal(B.cauKetQuaChupBu(2, 0), "Đã lấy hoa hồng cho 2 đơn.");
+  assert.equal(B.cauKetQuaChupBu(1, 1), "Đã lấy hoa hồng cho 1 đơn; 1 đơn còn thiếu mức — xem câu dưới từng đơn.");
 });
 
 test("câu «Bên kia đã nhận»: người xem không được biết tên người thu (tài khoản lai — «Người thu tiền khác») ⇒ nói «bên nhận tiền», không ghép tên giả", () => {

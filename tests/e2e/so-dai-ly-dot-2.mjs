@@ -281,13 +281,13 @@ let don2;
 
   // Bị giữ: «Đã giao» 409 câu «chưa chụp mức»; khai «khách trả cho đại lý» 400 câu Chụp bù
   const tHdv = await tien(F, o.id);
-  assert.deepEqual([tHdv.lyDoChuaGiao?.ma, tHdv.lyDoChuaGiao?.cau], ["terms_missing", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm Chụp bù."]);
+  assert.deepEqual([tHdv.lyDoChuaGiao?.ma, tHdv.lyDoChuaGiao?.cau], ["terms_missing", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm «Lấy hoa hồng theo bảng mức»."]);
   let r = await giao(F, o.id, { lanThu: { soTien: 300000, hinhThuc: "CASH", nguoiThu: "toi" } });
   assert.equal(r.status, 409, JSON.stringify(r.body));
   assert.equal((await dongSo(o.id)).length, 0, "bị giữ ⇒ không dòng sổ (lần thu kèm Đã giao cũng không ghi)");
   r = await thu(F, o.id, 100000, "ben_dat");
   assert.equal(r.status, 400, JSON.stringify(r.body));
-  assert.equal(r.body.error.message, "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm Chụp bù rồi mới ghi được khoản khách trả cho đại lý.");
+  assert.equal(r.body.error.message, "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm «Lấy hoa hồng theo bảng mức» rồi mới ghi được khoản khách trả cho đại lý.");
   const cho = (await call(ACC, "GET", "/api/orders/cho-chup-bu")).body.don.filter((x) => x.orderId === o.id);
   assert.equal(cho.length, 1, "đơn nằm trong danh sách «Chụp bù mức» của Kế toán");
   assert.equal(cho[0].ngayXacNhan, NGAY_XN);

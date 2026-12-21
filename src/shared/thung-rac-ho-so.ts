@@ -169,7 +169,7 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   khoan_thu_cho_xac_nhan: (n) => `Còn ${n} khoản thu đã khai mà Kế toán chưa xác nhận, có hồ sơ này là người thu tiền hoặc người khai tiền chưa nộp về công ty (khoản «Công ty thu», khách trả cho đại lý hoặc tại quầy nhà cung cấp). Hãy xác nhận hoặc huỷ khoản thu đó ở màn «Sổ công nợ» (mục khoản chờ xác nhận) trước.`,
   khoan_nop_cho_xac_nhan: (n) => `Còn ${n} khoản nộp của đại lý đang chờ Kế toán xác nhận. Hãy xác nhận hoặc từ chối các khoản đó ở màn «Sổ công nợ» (mục khoản nộp chờ xác nhận) trước.`,
   dieu_khoan_cung_ung: (n) => `Hồ sơ này còn ${n} điều khoản nhà cung cấp đang hiệu lực hoặc sắp áp. Hãy ngừng các điều khoản đó ở màn «Nhà cung cấp»; ${QUA_NGAY}.`,
-  don_cho_chup_bu: (n) => `Còn ${n} đơn đã xác nhận chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn điều khoản nhà cung cấp của hồ sơ này — «Chụp bù» theo ngày đó sẽ chép hồ sơ này vào đơn. Hãy chụp bù các đơn đó ở màn «Chụp bù mức» trước (đơn nào chụp bù ghi hồ sơ này làm nhà cung cấp thì thành đơn gắn với hồ sơ).`,
+  don_cho_chup_bu: (n) => `Còn ${n} đơn đã xác nhận chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn điều khoản nhà cung cấp của hồ sơ này — «Lấy hoa hồng theo bảng mức» theo ngày đó sẽ chép hồ sơ này vào đơn. Hãy lấy hoa hồng cho các đơn đó ở màn «Đơn chờ lấy hoa hồng» trước (đơn nào lấy hoa hồng xong mà ghi hồ sơ này làm nhà cung cấp thì thành đơn gắn với hồ sơ).`,
   muc_hoa_hong_rieng: (n) => `Hồ sơ này còn ${n} mức hoa hồng riêng đang hiệu lực hoặc sắp áp. Hãy ngừng các mức đó ở màn «Hoa hồng đối tác»; ${QUA_NGAY}.`,
   cap_rieng: () => `Hồ sơ này còn cấp riêng đang hiệu lực hoặc sắp áp. Hãy ngừng cấp riêng ở màn «Cấp độ đại lý»; ${QUA_NGAY}.`,
   quan_ly_to_chuc: (n) => `Người này đang là người quản lý của ${n} tổ chức. Hãy giao người quản lý mới hoặc gỡ ở phần tổ chức của màn «Danh bạ» trước. ${NHO_QUAN_TRI}`,
@@ -214,8 +214,8 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   ct_giam_phi: (n) => `Cấp này còn ${n} mức giảm phí đưa đón đang hiệu lực hoặc sắp áp. Hãy ngừng các mức đó ở màn «Phí đưa đón» trước.`,
   ct_dieu_kien_phi: (n) => `Còn ${n} mức phí đưa đón riêng cho cấp này đang hiệu lực hoặc sắp áp. Hãy kết thúc các mức đó ở màn «Phí đưa đón» trước.`,
   // ADR-0238 Phần 3, Task 3 — XOÁ MỨC. CHỜ CHỦ CHỌN (AI viết 2026-12-05).
-  mh_don_cho_chup_bu: (n) => `Còn ${n} đơn đã xác nhận chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn của mức này — «Chụp bù» theo ngày đó có thể cần tới mức. Hãy chụp bù các đơn đó ở màn «Chụp bù mức» trước.`,
-  mh_don_da_xoa_cho_chup_bu: (n) => `Còn ${n} đơn đã xoá chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn của mức này. Hãy nhờ Quản trị hệ thống khôi phục rồi chụp bù các đơn đó trước.`,
+  mh_don_cho_chup_bu: (n) => `Còn ${n} đơn đã xác nhận chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn của mức này — «Lấy hoa hồng theo bảng mức» theo ngày đó có thể cần tới mức. Hãy lấy hoa hồng cho các đơn đó ở màn «Đơn chờ lấy hoa hồng» trước.`,
+  mh_don_da_xoa_cho_chup_bu: (n) => `Còn ${n} đơn đã xoá chưa có bản chụp phần đối tác, có ngày xác nhận nằm trong thời hạn của mức này. Hãy nhờ Quản trị hệ thống khôi phục rồi lấy hoa hồng cho các đơn đó trước.`,
   // ADR-0247 Đ4 — XOÁ XE. CHỜ CHỦ CHỌN (AI viết 2026-12-08); gói GHÉP khai bảng tham chiếu. Tên màn theo menu hiện hành.
   xe_chuyen_chua_xong: (n) => `Xe này còn ${n} chuyến chưa kết thúc. Hãy đổi xe của chuyến, huỷ chuyến hoặc chờ chuyến kết thúc ở màn «Điều phối xe» trước.`,
   xe_khung_ban: (n) => `Xe này còn ${n} lịch bận chưa rút ở phía trước. Hãy rút các lịch đó ở màn «Lịch xe bận» trước.`,

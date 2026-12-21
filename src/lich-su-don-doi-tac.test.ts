@@ -263,7 +263,7 @@ test("D-1 (f) dòng sửa số khách KIỂU CŨ (chữ lý do tự gõ, không 
 
 test("Sổ đại lý đợt 2 (Task 14 Step 1, Ruling R-P4): hai hành động mới `ord_terms_backfilled` (Chụp bù) và `ledger_counterparty_confirmed` (Bên kia đã nhận) ẨN với Đối tác — kể cả tài khoản lai có ô xem nhập kế toán", async () => {
   const m = await import("./shared/lich-su-doi-tac.ts");
-  const moi = [["ord_terms_backfilled", "Chụp bù mức hoa hồng", "order"], ["ledger_counterparty_confirmed", "Xác nhận bên kia đã nhận", "ledger"]] as const;
+  const moi = [["ord_terms_backfilled", "Lấy hoa hồng theo bảng mức", "order"], ["ledger_counterparty_confirmed", "Xác nhận bên kia đã nhận", "ledger"]] as const;
   for (const [a, nhan, nhom] of moi) {
     const { label, group } = (AUDIT_ACTIONS as Record<string, { label: string; group: string }>)[a]!; // chỉ so nhãn / nhóm (ADR-0187: `ledger_counterparty_confirmed` còn mang cờ `ghiTien`)
     assert.deepEqual({ label, group }, { label: nhan, group: nhom }, `${a}: nhãn / nhóm ở audit-actions.ts`);

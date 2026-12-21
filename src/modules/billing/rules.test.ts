@@ -226,7 +226,7 @@ test("tinhTrangThuongMai: mọi bản NONE + người bán SET ⇒ KHONG_NGUOI_H
 test("lyDoGiuThuongMai: bốn câu lời thường cố định (task-3-brief) + ai xử lý", () => {
   const c = (t: TinhTrangThuongMai) => { const l = lyDoGiuThuongMai(t)!; return [l.ma, l.cau, l.aiXuLy]; };
   assert.deepEqual(c({ trangThai: "THIEU", ma: "terms_missing", dichVu: ["Tour đảo"], canChupBu: true }),
-    ["terms_missing", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm Chụp bù.", "Kế toán"]);
+    ["terms_missing", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm «Lấy hoa hồng theo bảng mức».", "Kế toán"]);
   assert.deepEqual(c({ trangThai: "THIEU", ma: "terms_missing", dichVu: ["Dịch vụ nhập tay"], canChupBu: false }),
     ["terms_missing", "Thiếu mức hoa hồng / nhà cung cấp cho Dịch vụ nhập tay — cài mức mới không gỡ được đơn đã xác nhận; Kế toán bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ này.", "Kế toán"]);
   assert.deepEqual(c({ trangThai: "THIEU", ma: "booker_not_beneficiary", dichVu: ["Tour đảo"], canChupBu: false }),
@@ -284,7 +284,7 @@ test("lyDoChuaGiaoDuoc (NT-F1, NT-F6c, M1 = A): thứ tự lý do cố định, 
   // ĐẢO CÓ CHỦ ĐÍCH (sổ đại lý đợt 2, Task 3 — ADR-0079 điều 1): lý do `booker_partner` («đơn của đối tác — chưa bấm Đã giao được») BỎ; ở chỗ của nó là
   // lý do thương mại (`terms_missing` / `booker_not_beneficiary` / `terms_exceed_price`). Đơn có người hưởng đủ mức nay KHÔNG bị giữ.
   const doiTac = lyDoChuaGiaoDuoc({ ...base, thuongMai: { trangThai: "THIEU", ma: "terms_missing", dichVu: ["Tour đảo"], canChupBu: true }, so: du(1, 1) })!;
-  assert.deepEqual([doiTac.ma, doiTac.cau, doiTac.aiXuLy], ["terms_missing", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm Chụp bù.", "Kế toán"]);
+  assert.deepEqual([doiTac.ma, doiTac.cau, doiTac.aiXuLy], ["terms_missing", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán cài mức rồi bấm «Lấy hoa hồng theo bảng mức».", "Kế toán"]);
   assert.equal(lyDoChuaGiaoDuoc({ ...base, thuongMai: { trangThai: "DU", nguoiHuongPartyId: DAI_LY }, so: du(1, 1) }), null, "đơn có người hưởng đủ mức: không còn lý do booker_partner");
   const doiChieu = lyDoChuaGiaoDuoc({ ...base, soKhoanDoiChieu: 1, so: du(1_000_000, 1_000_000) })!;
   assert.deepEqual([doiChieu.ma, doiChieu.aiXuLy], ["reconciling", "Kế toán"], "ADR-0120: còn khoản Công ty thu đang đối chiếu ⇒ chưa Đã giao");

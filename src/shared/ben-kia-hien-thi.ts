@@ -163,7 +163,7 @@ export const donChupBuConLai = <T extends { orderId: string }>(ds: readonly T[],
 
 /** Câu kết quả một lượt «Chụp bù cả danh sách». */
 export const cauKetQuaChupBu = (xong: number, con: number): string =>
-  con === 0 ? `Đã chụp bù ${xong} đơn.` : `Đã chụp bù ${xong} đơn; ${con} đơn còn thiếu mức — xem câu dưới từng đơn.`;
+  con === 0 ? `Đã lấy hoa hồng cho ${xong} đơn.` : `Đã lấy hoa hồng cho ${xong} đơn; ${con} đơn còn thiếu mức — xem câu dưới từng đơn.`;
 
 /** Chữ máy chủ thay cho tên người thu mà người xem không được biết (`NGUOI_THU_KHAC` của billing — Task 9, R-91). */
 const NGUOI_THU_KHAC = "Người thu tiền khác";

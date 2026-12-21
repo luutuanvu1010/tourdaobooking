@@ -486,7 +486,7 @@ test("Task 9 (5) — người kiểm Task 5: «thu cho» của tài khoản Đ�
   phanCongT9(w, cu);
   const k = await w.call("POST", `/api/orders/${cu}/payments`, { as: T9_HDV, body: { soTien: 100_000, hinhThuc: "CASH", nguoiThu: "ben_dat" } });
   assert.equal(k.status, 400, k.text);
-  assert.equal(k.json.error.message, "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm Chụp bù rồi mới ghi được khoản khách trả cho đại lý.");
+  assert.equal(k.json.error.message, "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm «Lấy hoa hồng theo bảng mức» rồi mới ghi được khoản khách trả cho đại lý.");
 });
 
 test("Task 9 (6) — I-1 người kiểm Task 8+9: tài khoản lai Kế toán + Đối tác ⇒ thân 409 của «Hoàn thành» không tên / số người khác giữ; khối cọc của đơn huỷ không tên người giữ tiền (Kế toán thuần thấy — có răng)", async () => {

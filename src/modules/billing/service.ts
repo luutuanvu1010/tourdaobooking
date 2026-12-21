@@ -216,13 +216,13 @@ const KHONG_CO_DAI_LY = (phan: PhanChoNguoiThu | null) =>
   phan?.duKien
     ? loi(400, "invalid_input", "Đơn nháp chưa chốt đại lý đặt — xác nhận đơn trước rồi mới ghi khoản khách trả cho đại lý.")
     : phan?.chuaChup
-      ? loi(400, "invalid_input", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm Chụp bù rồi mới ghi được khoản khách trả cho đại lý.")
+      ? loi(400, "invalid_input", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm «Lấy hoa hồng theo bảng mức» rồi mới ghi được khoản khách trả cho đại lý.")
       : loi(400, "invalid_input", "Đơn này không có đại lý đặt.");
 const KHONG_PHAI_NCC = (phan: PhanChoNguoiThu | null) =>
   phan?.duKien
     ? loi(400, "invalid_input", "Đơn nháp chưa chốt nhà cung cấp — xác nhận đơn trước rồi mới ghi khoản khách trả tại quầy.")
     : phan?.chuaChup
-      ? loi(400, "invalid_input", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm Chụp bù rồi mới ghi được khoản khách trả tại quầy.")
+      ? loi(400, "invalid_input", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm «Lấy hoa hồng theo bảng mức» rồi mới ghi được khoản khách trả tại quầy.")
       : loi(400, "invalid_input", "Nhà cung cấp này không bán dịch vụ nào trên đơn.");
 /**
  * Sửa 3 sau rà soát «Sổ đại lý đợt 2» (chủ duyệt 24/10, Ruling R-155): tài khoản giữ quyền Đối tác (`holdsPartner`, KỂ CẢ tài khoản lai — cùng luật «có quyền Đối tác là áp»

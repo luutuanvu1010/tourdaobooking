@@ -143,7 +143,7 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
 
   // ---- «Chụp bù» (ADR-0079 điều 7 b2; Task 6): đơn xác nhận trước khi có bảng mức — chụp mức của NGÀY XÁC NHẬN, cùng hàm với lúc Xác nhận. Thiếu mức ⇒ 409 nêu dịch vụ, không ghi gì.
   function khoiChupBu(): HTMLElement {
-    const nut = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "chup-bu" }, "Chụp bù");
+    const nut = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "chup-bu" }, "Lấy hoa hồng theo bảng mức");
     const loi = h("p", { class: "alert", role: "alert", hidden: true });
     nut.addEventListener("click", async () => {
       nut.disabled = true;
@@ -153,7 +153,7 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
         if (v.daChupBu) v.daChupBu();
         else await napLai();
       } catch (err) {
-        loi.textContent = err instanceof ApiError ? err.message : "Không chụp bù được — kiểm tra mạng rồi thử lại.";
+        loi.textContent = err instanceof ApiError ? err.message : "Chưa lấy được hoa hồng — kiểm tra mạng rồi thử lại.";
         loi.hidden = false;
         nut.disabled = false;
       }
@@ -161,7 +161,7 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
     return h(
       "div",
       { class: "pdt-chup-bu", "data-khoi": "chup-bu" },
-      h("p", { class: "muted" }, "Đơn chưa có bản chụp mức nên chưa bấm được «Xác nhận khách đã trả đủ». Chụp bù lấy mức đang áp ở ngày xác nhận; dịch vụ nhập tay thì sau đó bấm «Sửa hoa hồng, nhà cung cấp»."),
+      h("p", { class: "muted" }, "Đơn chưa có bản chụp mức nên chưa bấm được «Xác nhận khách đã trả đủ». Nút «Lấy hoa hồng theo bảng mức» lấy mức đang áp ở ngày xác nhận; dịch vụ nhập tay thì sau đó bấm «Sửa hoa hồng, nhà cung cấp»."),
       nut,
       loi,
     );

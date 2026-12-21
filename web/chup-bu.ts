@@ -27,7 +27,7 @@ function hienOk(text: string | null): void {
 }
 
 if (!can(staff, "order.terms.override") || holdsPartner(staff)) {
-  trangThaiToanTrang("403", { cau: "Trang Chụp bù mức chỉ Kế toán, Quản trị và Quản trị hệ thống dùng được.", trangDau: homeRedirect(staff) ?? "/" });
+  trangThaiToanTrang("403", { cau: "Trang «Đơn chờ lấy hoa hồng» chỉ Kế toán, Quản trị và Quản trị hệ thống dùng được.", trangDau: homeRedirect(staff) ?? "/" });
 } else {
   noiDungEl.hidden = false;
   replaceChildren(dsEl, trangThaiHeThong("dang-tai", { khuon: "danh-sach" }));
@@ -44,7 +44,7 @@ if (!can(staff, "order.terms.override") || holdsPartner(staff)) {
 
   const dongDon = (d: Api.ChoChupBuDto): { li: HTMLElement; chay: () => Promise<boolean>; daChup: () => boolean } => {
     let daChup = false;
-    const nut = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "chup-bu-don", "data-order-id": d.orderId }, "Chụp bù");
+    const nut = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "chup-bu-don", "data-order-id": d.orderId }, "Lấy hoa hồng theo bảng mức");
     const trangThai = h("span", { class: "o-phu", role: "status", hidden: true });
     const li = h(
       "div",
@@ -65,7 +65,7 @@ if (!can(staff, "order.terms.override") || holdsPartner(staff)) {
       trangThai.hidden = false;
       if (loi === null) {
         trangThai.className = "o-phu";
-        trangThai.textContent = d.lyDo === "nhap_tay" ? "Đã chụp bù. Mở đơn, bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ nhập tay." : "Đã chụp bù.";
+        trangThai.textContent = d.lyDo === "nhap_tay" ? "Đã lấy hoa hồng theo bảng mức. Mở đơn, bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ nhập tay." : "Đã lấy hoa hồng theo bảng mức.";
         nut.remove();
         daChup = true;
         return true;
@@ -90,11 +90,11 @@ if (!can(staff, "order.terms.override") || holdsPartner(staff)) {
     }
     if (res.don.length === 0) {
       caDsEl.hidden = true;
-      replaceChildren(dsEl, trangThaiHeThong("rong", { cau: "Không còn đơn nào chờ chụp bù." }));
+      replaceChildren(dsEl, trangThaiHeThong("rong", { cau: "Không còn đơn nào chờ lấy hoa hồng." }));
       return;
     }
     const dong = res.don.map(dongDon);
-    const caDs = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "chup-bu-ca-danh-sach" }, `Chụp bù cả danh sách (${res.don.length} đơn)`);
+    const caDs = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "chup-bu-ca-danh-sach" }, `Lấy hoa hồng cho cả danh sách (${res.don.length} đơn)`);
     caDs.addEventListener("click", async () => {
       caDs.disabled = true;
       hienOk(null);

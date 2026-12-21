@@ -220,7 +220,7 @@ const ghiDuocNhap = (meta: { status: OrderStatus; staffId: string }, staff: { id
 /** Ghi mức hoa hồng tay (sổ đại lý đợt 1): chỉ Kế toán, Quản trị, Toàn quyền; không bao giờ cho tài khoản có quyền Đối tác. */
 const FORBIDDEN_TERMS = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới sửa được hoa hồng, nhà cung cấp.");
 /** «Chụp bù» (sổ đại lý đợt 2): cùng ô `order.terms.override` và cùng luật không cho tài khoản có quyền Đối tác với ghi mức tay. */
-const FORBIDDEN_CHUP_BU = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới chụp bù được mức hoa hồng.");
+const FORBIDDEN_CHUP_BU = () => error(403, "forbidden", "Chỉ Kế toán, Quản trị hoặc Quản trị hệ thống mới lấy được hoa hồng theo bảng mức.");
 const NOT_EDITABLE = () => error(409, "not_editable", "Chỉ sửa được đơn chưa xác nhận. Muốn đổi đơn đã xác nhận, hãy huỷ và tạo đơn mới.");
 const CANCELLED = () => error(409, "not_editable", "Đơn đã huỷ, không sửa được.");
 /** Sổ tiền lượt 1 (ADR-0025 đ5): đơn đã "Đã giao – đã thu đủ" bị khoá — mọi route ghi từ chối SỚM bằng câu tiếng Việt (trigger 0044 là lưới cuối). */
@@ -1521,7 +1521,7 @@ export const ordersModule: AppModule = {
       if (!meta) return NOT_FOUND();
       { const chan = await chanGhiNhap(meta, staff, benDangThayMat, NOT_FOUND); if (chan) return chan; } // ADR-0135 Đ2 (người khác 404) + ADR-0213 Đ3.4 (đã thôi thay mặt tổ chức 403)
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.status !== "confirmed") return error(409, "not_confirmed", "Chỉ chụp bù cho đơn đã xác nhận.");
+      if (meta.status !== "confirmed") return error(409, "not_confirmed", "Chỉ lấy hoa hồng theo bảng mức cho đơn đã xác nhận.");
       if (meta.deliveredAt) return DA_GIAO();
       if ((await demBanChup(env.DB, id)) > 0) return error(409, "da_co_ban_chup", "Đơn đã có bản chụp — bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ còn thiếu");
       const order = await findOrder(env.DB, id);
@@ -2833,7 +2833,7 @@ export const ordersModule: AppModule = {
       if (meta.status !== "confirmed") return error(409, "not_confirmed", "Chỉ sửa hoa hồng, nhà cung cấp cho đơn đã xác nhận.");
       if (meta.deliveredAt) return DA_GIAO();
       const hienHanh = await banChupHienHanh(env.DB, id);
-      if (hienHanh.length === 0) return error(409, "chua_chup", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm Chụp bù trước, rồi bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ còn thiếu.");
+      if (hienHanh.length === 0) return error(409, "chua_chup", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm «Lấy hoa hồng theo bảng mức» trước, rồi bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ còn thiếu.");
       const dong = hienHanh.find((r) => r.order_service_id === params.serviceId);
       if (!dong) return error(404, "not_found", "Không tìm thấy dịch vụ này trong đơn.");
       const truoc = banChupTuDb(dong);

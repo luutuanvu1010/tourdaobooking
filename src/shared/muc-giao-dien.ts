@@ -226,6 +226,9 @@ export interface ChoThanhBen extends ChoDat {
 // Nhãn dùng ở cả thanh bên lẫn trang Tôi: viết một chỗ (gói Đơn hàng có trần dung lượng).
 const NHAN_PHI_DON = "Phí đưa đón";
 const NHAN_CAP_DAI_LY = "Cấp độ đại lý";
+// Chủ 2026-12-21 «a» (thay «Chụp bù mức»): một hằng cho thanh bên và trang Tôi — gói trang Đơn hàng sát trần byte (src/goi-trang-nhe.test.ts).
+const NHAN_CHO_LAY_HOA_HONG = "Đơn chờ lấy hoa hồng";
+const NHAN_CUOC = "Cuốc của tôi"; // cùng lý do: ba mục menu dùng chung một chuỗi
 const NHAN_HOA_HONG = "Hoa hồng đối tác";
 const THIET_LAP = "THIẾT LẬP";
 // Dòng Thiết lập viết bằng `tl(trang, nhan, hình)`: gọn hơn chữ khoá lặp ~25 byte mỗi dòng trong gói nén (Việc 16 thêm hình cho cả 25 dòng); generic giữ nguyên kiểu chữ
@@ -248,7 +251,7 @@ export const THANH_BEN = [
   { nhom: "HẰNG NGÀY", trang: "danhBa", nhan: "Danh bạ", bieuTuong: "contact-card" },
   // Quét vé (đặc tả §2.10: Hướng dẫn viên, Tài xế công ty, Kế toán và văn phòng): mọi người có ô quét thấy, TRỪ tập quyền có cả Quản trị lẫn sổ công nợ (Toàn quyền, Kế toán + Quản trị) — trần 10 khối hiện sẵn của các tập ấy đã đầy nên họ vào qua trang Tôi (ADR-0175 Đ3).
   { nhom: "HẰNG NGÀY", trang: "quetVe", nhan: "Quét vé", bieuTuong: "doc-check", chiKhi: { that: (s: PermissionHolder) => !(quanTri(s) && can(s, "ledger.view")) } },
-  { nhom: "HẰNG NGÀY", trang: "cuoc", nhan: "Cuốc của tôi", bieuTuong: "assign" },
+  { nhom: "HẰNG NGÀY", trang: "cuoc", nhan: NHAN_CUOC, bieuTuong: "assign" },
   { nhom: "HẰNG NGÀY", trang: "ban", nhan: "Báo bận của tôi", bieuTuong: "clock" },
   { nhom: "VẬN CHUYỂN", trang: "dieuPhoi", nhan: "Điều phối xe", bieuTuong: "truck", nhomGap: DIEU_PHOI },
   { nhom: "VẬN CHUYỂN", trang: "deNghi", nhan: "Đề nghị chuyển khách", bieuTuong: "swap", nhomGap: DIEU_PHOI },
@@ -268,7 +271,7 @@ export const THANH_BEN = [
   tl("capDaiLy", NHAN_CAP_DAI_LY, "layers", TL_DT),
   tl("hoaHongGioiHan", "Giới hạn nhập hoa hồng", "bounds", TL_DT),
   tl("hanMucTraSau", "Hạn mức trả sau", "gauge", TL_DT),
-  tl("chupBu", "Chụp bù mức", "camera", TL_DT),
+  tl("chupBu", NHAN_CHO_LAY_HOA_HONG, "camera", TL_DT),
   tl("phieuDangKy", "Phiếu đăng ký đối tác", "userCheck", TL_DT),
   tl("veKho", "Vé điện tử", "ticket", TL_VE),
   tl("veDoiChieu", "Đối chiếu vé", "ticketCheck", TL_VE),
@@ -310,7 +313,7 @@ export const THANH_TAB = [
   { trang: "soCongNo", nhan: "Sổ công nợ", bieuTuong: "lock", chiKhi: { that: (s: PermissionHolder) => !can(s, "order.create") } },
   { trang: "danhBa", nhan: "Danh bạ", bieuTuong: "contact-card", chiKhi: { that: (s: PermissionHolder) => can(s, "order.create") && !quanTri(s) } },
   { trang: "thietLap", nhan: "Thiết lập", bieuTuong: "settings" },
-  { trang: "cuoc", nhan: "Cuốc của tôi", bieuTuong: "assign", chiKhi: { that: chiTaiXe } },
+  { trang: "cuoc", nhan: NHAN_CUOC, bieuTuong: "assign", chiKhi: { that: chiTaiXe } },
   { trang: "ban", nhan: "Báo bận", bieuTuong: "clock" },
   { trang: "gopY", nhan: "Hỗ trợ", bieuTuong: "handset", chiKhi: { that: (s: PermissionHolder) => !seesAllOrders(s) } },
   { trang: "toi", nhan: "Tôi", bieuTuong: "me" },
@@ -352,7 +355,7 @@ export const TRANG_TOI = [
   { phan: "van-chuyen", trang: "bangGiaXe", nhan: "Bảng giá thuê xe" },
   { phan: "van-chuyen", trang: "bangKeXe", nhan: "Bảng kê chi phí xe" },
   // Tài khoản vừa tài xế công ty vừa văn phòng (GA-K2b-T2): lối tới "Cuốc của tôi" ở điện thoại; tài khoản chỉ tài xế có tab riêng.
-  { phan: "van-chuyen", trang: "cuoc", nhan: "Cuốc của tôi", khongMoNhom: true, chiKhi: { that: (s: PermissionHolder) => !chiTaiXe(s) } },
+  { phan: "van-chuyen", trang: "cuoc", nhan: NHAN_CUOC, khongMoNhom: true, chiKhi: { that: (s: PermissionHolder) => !chiTaiXe(s) } },
   { phan: "van-chuyen", trang: "xe", nhan: "Xe" },
   { phan: "van-chuyen", trang: "lichXeBan", nhan: "Lịch xe bận" },
   { phan: "van-chuyen", trang: "sapHetHan", nhan: "Giấy tờ sắp hết hạn" },
@@ -368,7 +371,7 @@ export const TRANG_TOI = [
   { phan: "sau", trang: "luatBan", nhan: "Luật bán" },
   { phan: "sau", trang: "dacDiem", nhan: "Đặc điểm dịch vụ" },
   { phan: "sau", trang: "nguoiBan", nhan: "Nhà cung cấp" },
-  { phan: "sau", trang: "chupBu", nhan: "Chụp bù mức" },
+  { phan: "sau", trang: "chupBu", nhan: NHAN_CHO_LAY_HOA_HONG },
   { phan: "sau", trang: "veKho", nhan: "Vé điện tử" },
   { phan: "sau", trang: "veDoiChieu", nhan: "Đối chiếu vé" },
   { phan: "sau", trang: "veCaiDat", nhan: "Cài đặt vé điện tử" },

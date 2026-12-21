@@ -42,7 +42,7 @@ export const XEP: Readonly<Record<string, XepNhom>> = {
       ["Đơn của đối tác chờ xác nhận: kiểm vé", "choXacNhan"],
     ],
     "Sổ và hoa hồng": [
-      ["Đặt mức hoa hồng cho đối tác", "hoaHong"], ["Thêm vai trò", "hoaHong"], ["Cấp độ đại lý", "hoaHong"], ["Chụp bù, sửa hoa hồng của đơn", "chupBu"],
+      ["Đặt mức hoa hồng cho đối tác", "hoaHong"], ["Thêm vai trò", "hoaHong"], ["Cấp độ đại lý", "hoaHong"], ["Lấy và sửa hoa hồng của đơn", "chupBu"],
       ["Khoá sổ tháng", "soCongNo"], ["Điều chỉnh công nợ (cần người khác duyệt)", "dieuChinhCongNo"],
     ],
     "Khác": [["Xem Điều phối xe (chỉ xem)", "dieuPhoi"], ["Danh bạ", "danhBa"]],
