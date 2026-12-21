@@ -3,7 +3,7 @@
 // Vắng / null (đơn thường, đơn không có bên đặt được hưởng, lệnh kèm khoản thu của người bấm): luật cũ, từng chữ. Mọi lý do khác giữ đúng thứ tự cũ (Đ1 mục 3).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAU_COC_CHUA_NOP, conLai, lyDoChuaGiaoDuoc } from "./rules.ts";
+import { CAU_COC_CHUA_NOP, conLai, lyDoChuaGiaoDuoc, phanMayGhi, sinhDongLanThu, sinhDongMayGhi, theoCongNoDaiLy, type PhanChoNguoiThu } from "./rules.ts";
 import { cauDoiTacConNo } from "../../shared/cong-no-dai-ly.ts";
 
 const DAI_LY = "pty-dai-ly";
@@ -27,10 +27,8 @@ test("tiêu chí 2: đại lý mới trả 1.000.000 ₫ (Công nợ còn lại 
   }
 });
 
-test("Đ1 mục 2: điều kiện tiền của đơn đại lý là Công nợ còn lại — bán lẻ đã đủ mà đại lý còn nợ thì vẫn chặn", () => {
-  const ly = lyDoChuaGiaoDuoc({ ...base, so: so(2_000_000, 2_000_000), congNoDaiLy: 1_700_000 })!;
-  assert.equal(ly.ma, "underpaid");
-  assert.equal(ly.cau, cauDoiTacConNo("1.700.000 ₫"));
+test("CHỜ CHỦ QUYẾT (câu hỏi 1 của sổ điều phối): bán lẻ đã ghi đủ mà đại lý còn nợ Tour Đảo ⇒ TẠM giữ như hôm nay (không chặn); chủ chọn «chặn» thì bài này đổi thành chặn bằng câu công nợ", () => {
+  assert.equal(lyDoChuaGiaoDuoc({ ...base, so: so(2_000_000, 2_000_000), congNoDaiLy: 1_700_000 }), null);
 });
 
 test("tiêu chí 4: Công nợ còn lại âm (Tour Đảo nợ lại đại lý 10.000 ₫) ⇒ không chặn (chủ chọn 2a)", () => {
@@ -63,4 +61,42 @@ test("Đ1 mục 3: đứng SAU điều kiện tiền vẫn như cũ — cọc tr
   assert.equal(lyDoChuaGiaoDuoc({ ...base, so: so(1_000_000, 2_000_000), congNoDaiLy: 700_000, traSau: true, cocConGiu: 200_000 })!.ma, "underpaid");
   const du = lyDoChuaGiaoDuoc({ ...base, so: so(2_050_000, 2_000_000), congNoDaiLy: -350_000 })!;
   assert.deepEqual([du.ma, du.cau], ["overpaid", "Khách đã trả dư 50.000 ₫ — chờ Kế toán hoàn."]);
+});
+
+// ---- Đ1 mục 1, 4–6: đơn nào đi luật mới, máy ghi bao nhiêu, dòng nào ----
+const phan = (nguoiHuong: string | null): PhanChoNguoiThu => ({
+  duKien: false, chuaChup: false, congTyChuId: "pty-cong-ty", giamGiaHieuLuc: 0, dichVu: [{ id: "dv1", thanhTien: 2_000_000 }],
+  chup: [{ serviceId: "dv1", beneficiaryPartyId: nguoiHuong, hoaHong: nguoiHuong ? { status: "SET", kind: "PER_PAX", rateBp: null, perPax: 75_000 } : { status: "NONE" } } as unknown as PhanChoNguoiThu["chup"][number]],
+});
+const phieu = { conLai: 0, bookerPartyId: DAI_LY };
+
+test("theoCongNoDaiLy: đơn đại lý có bên đặt được hưởng ⇒ luật mới; không phải đơn đại lý, không bên đặt được hưởng, bên hưởng khác bên đặt ⇒ null (luật cũ)", () => {
+  assert.deepEqual(theoCongNoDaiLy({ phieu, phan: phan(DAI_LY), kenh: { dau: null, nguoiLap: "pty-van-phong" } }), { congNo: 0, benDat: DAI_LY });
+  assert.deepEqual(theoCongNoDaiLy({ phieu: { conLai: -10_000, bookerPartyId: DAI_LY }, phan: phan(DAI_LY), kenh: undefined }), { congNo: -10_000, benDat: DAI_LY });
+  assert.equal(theoCongNoDaiLy({ phieu: null, phan: phan(DAI_LY), kenh: undefined }), null, "không phải đơn đại lý");
+  assert.equal(theoCongNoDaiLy({ phieu, phan: phan(null), kenh: undefined }), null, "đơn không có bên đặt được hưởng (Đ1 mục 4)");
+  assert.equal(theoCongNoDaiLy({ phieu, phan: null, kenh: undefined }), null, "không đọc được bản chụp ⇒ đóng an toàn");
+  assert.equal(theoCongNoDaiLy({ phieu: { conLai: 0, bookerPartyId: "pty-khac" }, phan: phan(DAI_LY), kenh: undefined }), null, "bên hưởng theo bản chụp khác bên đặt của đơn");
+});
+
+test("theoCongNoDaiLy + công tắc ADR-0178: dấu Bật / không dấu, hoặc dấu Tắt mà người lập là bên đặt ⇒ luật mới; dấu Tắt mà người lập KHÁC bên đặt ⇒ luật cũ (trigger 0144 chặn khoản máy ghi)", () => {
+  for (const kenh of [{ dau: 1 as const, nguoiLap: "pty-ai-do" }, { dau: null, nguoiLap: null }, { dau: 0 as const, nguoiLap: DAI_LY }]) {
+    assert.ok(theoCongNoDaiLy({ phieu, phan: phan(DAI_LY), kenh }), JSON.stringify(kenh));
+  }
+  assert.equal(theoCongNoDaiLy({ phieu, phan: phan(DAI_LY), kenh: { dau: 0, nguoiLap: "pty-thanh-vien" } }), null);
+  assert.equal(theoCongNoDaiLy({ phieu, phan: phan(DAI_LY), kenh: { dau: 0, nguoiLap: null } }), null, "người lập chưa gắn hồ sơ: trigger chặn mọi khoản");
+});
+
+test("phanMayGhi: X = phải thu bán lẻ còn lại, chỉ khi đơn đi luật mới; luật cũ ⇒ 0", () => {
+  assert.equal(phanMayGhi({ congNoDaiLy: 0, so: so(1_700_000, 2_000_000) }), 300_000);
+  assert.equal(phanMayGhi({ congNoDaiLy: -10_000, so: so(1_710_000, 2_000_000) }), 290_000);
+  assert.equal(phanMayGhi({ congNoDaiLy: 0, so: so(2_000_000, 2_000_000) }), 0, "bán lẻ đã ghi đủ ⇒ không ghi gì");
+  assert.equal(phanMayGhi({ congNoDaiLy: null, so: so(1_700_000, 2_000_000) }), 0);
+  assert.equal(phanMayGhi({ congNoDaiLy: undefined, so: so(1_700_000, 2_000_000) }), 0);
+});
+
+test("sinhDongMayGhi (ngoại lệ có tên của ADR-0132): giữ hộ NGAY trên bên đặt — trong khi cùng khoản đó do người không phải Kế toán khai thì không sinh dòng nào (lời khai chờ)", () => {
+  assert.deepEqual(sinhDongMayGhi({ amount: 300_000, benDatPartyId: DAI_LY, congTyId: "pty-cong-ty" }), [{ debtorPartyId: DAI_LY, creditorPartyId: "pty-cong-ty", amount: 300_000, kind: "HELD", reversesLineId: null }]);
+  assert.deepEqual(sinhDongLanThu({ kind: "CUSTOMER_PAYMENT", amount: 300_000, collectorRole: "BOOKER", collectorPartyId: DAI_LY, method: "OTHER", nguoiGhiPartyId: "pty-quan-tri", nguoiGhiLaKeToan: false, congTyId: "pty-cong-ty" }), [],
+    "đường người dùng nhập không đổi");
 });

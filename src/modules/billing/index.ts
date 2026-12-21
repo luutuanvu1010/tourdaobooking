@@ -22,7 +22,7 @@ import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungTo
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
 import { donDaXoaTrong, nhanDonDaXoa } from "./don-da-xoa";
-import { congNoNhieuDon } from "./cong-no-dai-ly";
+import { congNoNhieuDon, phieuCongNoCuaDon } from "./cong-no-dai-ly";
 import { benDieuChinh, benDuyetYeuCau, benGhiPhanDinh, benHuyPhanDinh, benNguoiGiu, benNguoiTra, benQuyetToan, benThayLanThu, benXacNhanBenKia, benXacNhanCongTyNhan, benXacNhanKhoanNop } from "./ben-dong-moi";
 import { danhSachYeuCau, duyetYeuCau, ruYeuCau, taoYeuCau, tuChoiYeuCau } from "./dieu-chinh";
 import { donChoNhapKeToan, docNhapKeToan, ghiNhapKeToan } from "./nhap-ke-toan";
@@ -40,7 +40,7 @@ import { duyetTraSauRoutes } from "./duyet-tra-sau-route";
 import { cocChoBienNhan, cocCuaDon, danhSachCoc, demCoc, doiChieuCoc, ghiChiHoan, ghiChuyen, ghiDuyet, ghiHoanNgoai, ghiHuyDuyet, xacNhanHoanNgoai } from "./coc";
 import {
   MAX_SO_TIEN, PARTY_ID_RE, docLyDo, loiTrigger,
-  boMaDonDaXoa, daGiao, ghiDieuChinh, ghiHoanKhach, ghiLanThu, ghiQuyetToan, hoanThanh, kySoResponse, soCongNo, soCongNoBen, soCuaToi, tienCuaDon, tienNhieuDon, toReceiptRow, xacNhanBenKia, xacNhanCongTyNhan, type NguoiGoi,
+  boMaDonDaXoa, daGiao, ghiDieuChinh, ghiHoanKhach, ghiLanThu, ghiQuyetToan, hoanThanh, kySoResponse, soCongNo, soCongNoBen, soCuaToi, tienCuaDon, tienNhieuDon, toReceiptRow, type PhieuDaiLyCuaDon, xacNhanBenKia, xacNhanCongTyNhan, type NguoiGoi,
 } from "./service";
 import { ghiThayLanThu } from "./thay-lan-thu";
 import { daoKhoan, danhSachPhanDinh, doiBenChiu, ghiTheoPhanDinh, khoanCuaToi, phanDinh, phanHoi, taoDeNghi } from "./phan-dinh";
@@ -50,7 +50,7 @@ import { anhChoXoa, anhCuaKhoan, quyetXoaAnhStatement } from "./bien-lai-repo";
 import { BANG_NOP, xoaBienLaiKhoiKho } from "./kho-bien-lai";
 import { doiTacTuGhiDuoc, ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type DonNop } from "./khoan-nop";
 import { anhCuaKhoanNop, anhNopChoXoa, benDatCuaDon, benDatNhieuDon, nopChoTatCa, quyetXoaAnhNopStatement } from "./khoan-nop-repo";
-import { coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat } from "../../shared/cong-no-dai-ly";
+import { coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
 import { NHAN_THU_HO_TIEN_MAT, keToanThuan, nhanNoDoiTac } from "../../shared/no-doi-tac-ke-toan";
 import { CAU_BIEN_LAI_QUA_CO, LY_DO_GO_BIEN_LAI, TOI_DA_THAN_KHOAN_THU_CO_ANH } from "../../shared/bien-lai";
@@ -193,6 +193,25 @@ async function quanLyBenDatCuaDon(db: D1Database, staff: PermissionHolder & { pa
   return { quanLyBenDat: await laQuanLyCuaBen(ben.booker_party_id), laBenDat: laBenDatCuaDon(staff, { status: o.status, bookerPartyId: ben.booker_party_id }) };
 }
 
+/** ADR-0279 Đ1: phiếu công nợ của MỘT đơn cho luật «Khách đã trả đủ» — null khi không phải đơn đại lý / không đọc được bên đặt. KHÔNG tự kiểm quyền (route hỏi `can(` trước). */
+async function phieuDaiLyCuaDon(db: D1Database, id: string): Promise<PhieuDaiLyCuaDon | null> {
+  const ben = await benDatCuaDon(db, id);
+  if (!ben) return null;
+  const p = await phieuCongNoCuaDon(db, { id, booker_party_id: ben.booker_party_id, status: "confirmed" });
+  return p ? { conLai: p.phieu.conLai, bookerPartyId: ben.booker_party_id } : null;
+}
+/** Như trên, cho đường ĐỌC của trang đơn: tài khoản giữ quyền Đối tác chỉ nhận ở đơn mình mở được phiếu công nợ (`xemDuocPhieuCongNo` + `xemPhieuToChuc`, ADR-0271 Đ2). */
+async function phieuDaiLyChoNguoiXem(
+  db: D1Database, staff: PermissionHolder & { partyId: string | null }, id: string, ownerId: string,
+  tra: Parameters<typeof xemPhieuToChuc>[2],
+): Promise<PhieuDaiLyCuaDon | null> {
+  if (holdsPartner(staff)) {
+    const ben = await benDatCuaDon(db, id);
+    if (!ben || !xemDuocPhieuCongNo(staff, ben.booker_party_id, await xemPhieuToChuc(staff, { staffId: ownerId, bookerPartyId: ben.booker_party_id }, tra))) return null;
+  }
+  return phieuDaiLyCuaDon(db, id);
+}
+
 export const billingModule: AppModule = {
   name: "billing",
   routes: [
@@ -241,6 +260,9 @@ export const billingModule: AppModule = {
         xemBienLai: can(staff, "payment.proof.view", scopeXem), // ADR-0196 Đ5, Đ10: ownerId = người lập đơn; ADR-0213 Đ5: + người quản lý bên đặt
         // Chủ dự án 12/11 «Chặn tới khi nộp»: số cọc chỉ cần khi đơn còn bấm «Khách đã trả đủ» được — để màn đơn báo trước đúng câu của route ghi.
         cocConGiu: phan ? (await traSauCuaDon(env.DB, id))?.cocConGiu : undefined,
+        // ADR-0279 Đ1: đơn còn bấm «Khách đã trả đủ» được ⇒ đọc phiếu công nợ để chọn lý do giữ theo Công nợ còn lại (cùng hàm «Công nợ đại lý»). Tài khoản giữ quyền Đối tác chỉ
+        // nhận câu có số nợ ở đơn mình mở được phiếu (`xemDuocPhieuCongNo`, ADR-0271 Đ2); đơn khác giữ câu cũ.
+        phieuDaiLy: phan ? await phieuDaiLyChoNguoiXem(env.DB, staff, id, info.ownerId, { laQuanLyCuaBen, tuCachCuaToi }) : null,
       }, coc);
       return json(body satisfies OrderPaymentsResponse);
     }),
@@ -587,6 +609,9 @@ export const billingModule: AppModule = {
       const kq = await daGiao(env.DB, {
         orderId: id, info, phan, ai: nguoiGoi(staff), canCauBaoVe: !can(staff, "order.handover"), rawLanThu: lanThu, laDoiTac: holdsPartner(staff), anGiaVon: anGiaVon(staff),
         traSau: await traSauCuaDon(env.DB, id), // chủ dự án 12/11 «Chặn tới khi nộp»
+        // ADR-0279 Đ1: Công nợ còn lại đọc trong `daGiao`, sát trước lô; số X trình duyệt đã hiện gửi lại ở `khachDaTraDoiTac`.
+        phieuDaiLy: () => phieuDaiLyCuaDon(env.DB, id),
+        mayGhiDaThay: body && typeof body === "object" ? (body as Record<string, unknown>).khachDaTraDoiTac : undefined,
       });
       if (!kq.ok) return kq.res;
       baoThayDoi({ orderId: id, thayDoi: "chot_giao" });
@@ -1329,7 +1354,7 @@ export { dauTraSauDichVu } from "./tra-sau-dich-vu-route";
 // ADR-0238 Phần 3 (Task 2): dấu «Trả sau theo dịch vụ» còn mở chặn Xoá dịch vụ + câu gác cùng hằng — CHỈ gốc lắp ráp gọi.
 export { cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu } from "./tra-sau-dich-vu-repo";
 // ADR-0182 Đ2 mục 2: số của phiếu công nợ MỘT đơn (phần nghiệp vụ «Công nợ đại lý»). KHÔNG tự kiểm quyền — route của receipt hỏi `xemDuocPhieuCongNo` trước.
-export { phieuCongNoCuaDon } from "./cong-no-dai-ly";
+export { phieuCongNoCuaDon };
 // ADR-0182 phần B: số của phiếu kèm phần khoản nộp + DTO khoản nộp — route phiếu của receipt gọi SAU `xemDuocPhieuCongNo`. KHÔNG tự kiểm quyền.
 export { khoanNopDto, soNopCuaDon } from "./khoan-nop";
 // ADR-0246 Đ1: «đối tác tự ghi được» theo NGƯỜI LẬP đơn — route phiếu của receipt (receipt không import staff) và route ghi thay dùng chung. KHÔNG tự kiểm quyền.

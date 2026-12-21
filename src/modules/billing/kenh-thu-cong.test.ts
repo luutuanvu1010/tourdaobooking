@@ -288,6 +288,35 @@ test("lớp CSDL: chèn thẳng khoản thu Công ty vào đơn dấu Tắt ⇒ 
   chen("CUSTOMER_REFUND", ct); // tiền ra, người trả Công ty: miễn
 });
 
+test("ADR-0279 Đ1 mục 6 (tiêu chí 9, phần KHÔNG đạt được khi lớp CSDL không đổi): đơn dấu Tắt do người KHÁC bên đặt lập — trigger 0144 chặn khoản máy ghi ⇒ bước «Khách đã trả đủ» giữ luật cũ, không 5xx, không ghi", async () => {
+  const w = setup();
+  const m = await w.call("POST", "/api/pricing/hoa-hong", { as: KT, body: { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "PER_PAX", moiKhach: 100_000, tuNgay: "2026-01-01" } });
+  assert.equal(m.status, 201, m.text);
+  // Đúng chữ của tiêu chí 9: đơn văn phòng (Bán hàng) lập giùm đại lý, mang dấu Tắt. Giá lẻ 1.000.000, hoa hồng 100.000 ⇒ giá đại lý 900.000.
+  const id = await don(w, { owner: SALES, booker: `pty-${PT}`, dau: 0 });
+  // Ở đơn dấu Tắt chỉ hồ sơ người lập thu được tiền khách: Bán hàng thu 900.000 rồi nộp đủ ⇒ Tour Đảo đã nhận đủ giá đại lý.
+  assert.equal((await thu(w, SALES, id, "toi", 900_000)).status, 201);
+  const nop = await w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${SALES}`, phanBo: [{ orderId: id, soTien: 900_000 }] } });
+  assert.equal(nop.status, 201, nop.text);
+  const phieu = (await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: KT })).json.phieu;
+  assert.equal(phieu.conLai, 0, "Công nợ còn lại 0 — nếu là đơn không dấu Tắt thì bấm được");
+  // Lớp CSDL: khoản «khách đã trả đại lý» (người thu = bên đặt) bị trigger chặn vì bên đặt không phải người lập.
+  const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
+  assert.throws(() => w.sqlite.prepare(`INSERT INTO bil_payment_receipt (id, order_id, kind_code, amount, collector_party_id, collector_role_code, method_code, collected_for_party_id, stage_code, occurred_date, reverses_id, note, created_at, created_by, updated_at, updated_by)
+    VALUES (?, ?, 'CUSTOMER_PAYMENT', 100000, ?, 'BOOKER', 'OTHER', ?, 'PREPAID', ?, NULL, NULL, ?, ?, ?, ?)`).run(uuid(), id, `pty-${PT}`, ct, vnHomNay(), AT, KT, AT, KT), /partner_channel_collector:/);
+  // Máy chủ: đơn này giữ luật cũ (so giá bán lẻ) — câu cũ, không khoản máy ghi, không 5xx.
+  const CU = "Còn thiếu 100.000 ₫ — ghi thêm khoản thu hoặc sửa đơn trước.";
+  const t = (await w.call("GET", `/api/orders/${id}/payments`, { as: SUPER })).json;
+  assert.deepEqual([t.lyDoChuaGiao?.cau, t.coTheGiao, t.mayGhiKhachDaTra], [CU, false, 0]);
+  const truoc = soKhoan(w, id);
+  for (const body of [{}, { khachDaTraDoiTac: 100_000 }]) {
+    const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUPER, body });
+    assert.deepEqual([g.status, g.json.error.message], [409, CU], g.text);
+  }
+  assert.equal(soKhoan(w, id), truoc, "không ghi gì");
+  assert.equal(w.q("SELECT delivered_at d FROM orders WHERE id = ?", id)[0].d, null);
+});
+
 test("Review Focus 1: nháp của Đối tác tạo lúc Bật, công tắc đổi Tắt, rồi gửi đơn thật ⇒ dấu vẫn 1, Công ty thu được", async () => {
   let v: 0 | 1 = 1;
   const w = setup({ kenhThuGia: async () => v });

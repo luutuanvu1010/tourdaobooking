@@ -290,7 +290,7 @@ test("quét nơi gọi: mọi lời gọi `soanXacNhan` / `confirmOrder` ngoài 
   assert.equal(soLoiGoi, 3, "ba đường xác nhận: /status, quyet-dinh Còn vé, gui-don nhánh B");
 });
 
-test("«Đã giao» đơn Trả sau còn nợ đi qua ROUTE THẬT: 409 «Đơn trả sau còn nợ … — chờ đối tác thanh toán»; thu đủ thì qua (tiêu chí 8, không chỉ quét chữ trong mã)", async () => {
+test("«Đã giao» đơn Trả sau còn nợ đi qua ROUTE THẬT: 409 «Đối tác còn nợ Tour Đảo … — chờ đối tác thanh toán» (ADR-0279 Đ1 mục 9); thu đủ thì qua (tiêu chí 8, không chỉ quét chữ trong mã)", async () => {
   const w = dung();
   assert.equal((await hanMuc(w, 10_000_000, 168)).status, 201);
   // Bên đặt mang vai được hưởng nên «Đã giao» đòi có mức hoa hồng: đặt một mức để lý do «còn nợ» là lý do duy nhất còn lại.
@@ -300,7 +300,9 @@ test("«Đã giao» đơn Trả sau còn nợ đi qua ROUTE THẬT: 409 «Đơn 
   w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(HOM_NAY(), o.id); // «Đã giao» chỉ bấm từ ngày đi trở đi
   const chua = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: SUP, body: {} });
   assert.equal(chua.status, 409, chua.text);
-  assert.ok(String(chua.json.error.message).includes(`Đơn trả sau còn nợ ${T_ZB1.toLocaleString("vi-VN")} ₫ — chờ đối tác thanh toán.`), chua.text);
+  // ĐỔI CÓ CHỦ ĐÍCH 21/12/2026 (ADR-0279 Đ1 mục 9; «Quan hệ với ADR cũ»: câu của đơn trả sau còn nợ đổi số đọc): đơn ĐẠI LÝ nói số Công nợ còn lại (giá đại lý = thành tiền − hoa hồng
+  // 50.000 × 2 khách), không nói số bán lẻ. Câu cũ «Đơn trả sau còn nợ …» vẫn dùng cho đơn không đi luật công nợ (bài `src/modules/billing/tra-sau-giao.test.ts`).
+  assert.equal(String(chua.json.error.message), `Đối tác còn nợ Tour Đảo ${(T_ZB1 - 100_000).toLocaleString("vi-VN")} ₫ — chờ đối tác thanh toán.`, chua.text);
   assert.equal(w.q("SELECT delivered_at FROM orders WHERE id = ?", o.id)[0].delivered_at, null, "đơn chưa sang Đã giao");
   // ADR-0173 Đ3 mục 1, tiêu chí 5: còn nợ thì chưa có dòng hoa hồng nào trong sổ — không vào kỳ trả, không đối trừ được.
   const hoaHong = () => Number(w.q("SELECT count(*) AS n FROM bil_debt_line WHERE order_id = ? AND kind_code = 'HOA_HONG'", o.id)[0].n);

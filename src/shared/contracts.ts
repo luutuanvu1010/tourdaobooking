@@ -2894,6 +2894,11 @@ export interface OrderPaymentsResponse {
   /** Người xem ĐƯỢC bấm (ô quyền) — nút hiện; `coTheGiao` = được bấm VÀ đủ điều kiện ngay lúc này (nút bật). */
   quyenGiao: boolean;
   coTheGiao: boolean;
+  /**
+   * ADR-0279 Đ1 mục 4, 7: số X máy sẽ tự ghi «khách đã trả đối tác» khi bấm «Xác nhận khách đã trả đủ» ở đơn đại lý (0 = không ghi gì). Chỉ khác 0 khi `coTheGiao`.
+   * Hộp hỏi lại hiện số này; lệnh `POST …/delivered` gửi lại đúng nó ở `khachDaTraDoiTac` (máy chủ tính lại, lệch ⇒ 409).
+   */
+  mayGhiKhachDaTra: number;
   quyenHoanThanh: boolean;
   coTheHoanThanh: boolean;
   /** Người xem được chọn người thu khác mình / Công ty, và chọn ngày phát sinh khác hôm nay (Kế toán, Toàn quyền). */
