@@ -602,8 +602,9 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
     try {
       const { assignments } = await api<Api.MyAssignmentsResponse>(`/api/dispatch/mine${qDD()}`);
       // Tiền từng đơn: MỘT lời gọi billing cho cả danh sách; lỗi thì thẻ hiện "—" (không đoán số) — danh sách vẫn hiện.
+      // ADR-0279 Đ3 mục 5 (chủ chọn 3a): màn này xin riêng số BÁN LẺ (`banLe`) — hướng dẫn viên cần biết còn phải thu của khách bao nhiêu; Đơn hàng, Trang chủ hiện số đại lý còn nợ.
       const tien = assignments.length
-        ? await api<Api.LedgerBalancesResponse>("/api/ledger/balances", { method: "POST", body: { orderIds: assignments.map((a) => a.orderId) } }).then((r) => r.balances, () => ({}) as Api.LedgerBalancesResponse["balances"])
+        ? await api<Api.LedgerBalancesResponse>("/api/ledger/balances", { method: "POST", body: { orderIds: assignments.map((a) => a.orderId), banLe: true } }).then((r) => r.balances, () => ({}) as Api.LedgerBalancesResponse["balances"])
         : {};
       const today = vnToday(new Date());
       const rows = sortMyJobs(

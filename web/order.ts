@@ -53,7 +53,7 @@ import { CHU_MIEN_PHI, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
 import { can, holdsPartner } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
-import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, TEN_PHIEU_CONG_NO, laTaiKhoanDoiTac } from "../src/shared/cong-no-dai-ly";
+import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, laTaiKhoanDoiTac } from "../src/shared/cong-no-dai-ly";
 import { khoiKhoanNop } from "./khoan-nop-ui";
 import { GHI_CHU_HUY_TOI_DA, NHOM_HUY_NHAN, luaChonLyDo, nhanNhomHuy } from "../src/shared/ly-do-huy";
 import { nhanTienDaTra as nhanTienLuat } from "../src/shared/nhan-tien";
@@ -1242,14 +1242,16 @@ function nutChot(order: Order, loai: "delivered" | "completed", t: Api.OrderPaym
   const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": giao ? "da-giao" : "hoan-thanh" }, giao ? "Xác nhận khách đã trả đủ" : "Hoàn thành");
   btn.disabled = giao ? !t.coTheGiao : !t.coTheHoanThanh;
   btn.addEventListener("click", async () => {
+    // ADR-0279 Đ1 mục 4, 7: đơn đại lý — số X máy sẽ ghi do máy chủ gửi (`mayGhiKhachDaTra`); hộp hỏi lại hiện nó, lệnh gửi lại đúng nó (lệch ⇒ 409 «tải lại»).
+    const mayGhi = giao ? t.mayGhiKhachDaTra : 0;
     const cau = giao
-      ? `Xác nhận khách đã trả đủ? Từ lúc này đơn bị khoá, không sửa, huỷ hay đổi người phụ trách được nữa.${t.banDangGiu > 0 ? ` Bạn còn ${vnd(t.banDangGiu)} chưa nộp về công ty — nhớ nộp.` : ""}`
+      ? `Xác nhận khách đã trả đủ? Từ lúc này đơn bị khoá, không sửa, huỷ hay đổi người phụ trách được nữa.${mayGhi > 0 ? ` ${cauMayGhiKhachDaTra(vnd(mayGhi))}` : ""}${t.banDangGiu > 0 ? ` Bạn còn ${vnd(t.banDangGiu)} chưa nộp về công ty — nhớ nộp.` : ""}`
       : "Xác nhận Hoàn thành đơn này? Không mở lại được.";
     if (!(await hoiXacNhan({ tieuDe: giao ? "Xác nhận khách đã trả đủ" : "Hoàn thành", hauQua: cau, nhanNguyHiem: giao ? "Xác nhận khách đã trả đủ" : "Hoàn thành", opener: btn }))) return;
     btn.disabled = true;
     show(null);
     try {
-      await api(`/api/orders/${encodeURIComponent(order.id)}/${loai}`, { method: "POST", body: {} });
+      await api(`/api/orders/${encodeURIComponent(order.id)}/${loai}`, { method: "POST", body: giao ? { khachDaTraDoiTac: mayGhi } : {} });
       await load();
       if (bannerEl.hidden) show(banner("info", giao ? "Khách đã trả đủ. Đơn đã khoá." : "Đơn đã Hoàn thành."));
     } catch (err) {
