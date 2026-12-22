@@ -20,7 +20,7 @@ import { dichLoiTraSau } from "./tra-sau-cong";
 
 const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy đơn.");
 const KHONG_DUYET = () => error(403, "forbidden", "Chỉ Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống, hoặc Bán hàng lập hay đang phụ trách đơn mới duyệt trả sau được.");
-const DA_GIAO_DON = () => error(409, "order_delivered", "Đơn đã ở bước Khách đã trả đủ: không sửa, huỷ hay đổi người phụ trách được nữa.");
+const DA_GIAO_DON = () => error(409, "order_delivered", "Đơn đã ở bước Đối tác đã trả đủ: không sửa, huỷ hay đổi người phụ trách được nữa.");
 const CHUA_KIEM_DUOC = (cau: string) => error(503, "duyet_tra_sau_chua_dung_duoc", cau);
 const loiDon = (ma: MaDonKhongDuyet) => error(409, ma, MA_DON_KHONG_DUYET[ma]);
 
@@ -71,7 +71,7 @@ export const duyetTraSauRoutes = () => [
     // ADR-0135: nháp là riêng tư — người không lập đơn không được biết nháp có tồn tại.
     if (d.status === "draft" && d.staff_id !== staff.id) return NOT_FOUND();
     { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-    // NT-F7: đơn đã «Khách đã trả đủ» bị khoá mọi route ghi của orders bằng CÙNG mã `order_delivered` — đứng trước bước đọc thân (bài src/modules/billing/sau-da-giao.test.ts).
+    // NT-F7: đơn đã «Đối tác đã trả đủ» bị khoá mọi route ghi của orders bằng CÙNG mã `order_delivered` — đứng trước bước đọc thân (bài src/modules/billing/sau-da-giao.test.ts).
     if (d.delivered_at !== null) return DA_GIAO_DON();
     const lyDo = kiemLyDoDuyet((((await readJson(request)) ?? {}) as Record<string, unknown>).lyDo);
     if (!lyDo.ok) return error(400, "invalid_input", lyDo.cau);

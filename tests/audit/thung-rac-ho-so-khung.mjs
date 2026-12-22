@@ -8,7 +8,7 @@
 //   1. Dựng thế giới của Phần 1. Lượt S0 (trước khi gieo): chỉ để biết chữ nào route VỌNG LẠI từ truy vấn (dấu có sẵn ở S0 không tính).
 //   2. Gieo (gieoHoSoSeXoa) — chỉ những trạng thái lệnh «Xoá» CHO PHÉP (kế hoạch mục «Quyết định», ruling 6 của sổ điều phối):
 //      TK = tài khoản thứ 14 (không phải ghế quét; Bán hàng + Hướng dẫn viên + Tài xế công ty), HS = hồ sơ cá nhân KHÔNG tài khoản. Mỗi bên mang dấu riêng ở tên, SĐT, email, số giấy tờ
-//      (CCCD). TK: lập, phụ trách, nhận Bán hàng phụ trách, tự thu tiền mặt (rồi nộp về công ty) một ĐƠN CŨ đã «Khách đã trả đủ»; gửi PHIẾU HỖ
+//      (CCCD). TK: lập, phụ trách, nhận Bán hàng phụ trách, tự thu tiền mặt (rồi nộp về công ty) một ĐƠN CŨ đã «Đối tác đã trả đủ»; gửi PHIẾU HỖ
 //      TRỢ đã xong và xử lý xong phiếu của một ghế; là thành viên nhóm hỗ trợ, bấm «Đã hiểu» một tin thủ công, gửi phiếu xoá dữ liệu cá nhân (đang chờ — Trọng tâm soát 4), lái CHUYẾN ĐÃ KẾT THÚC (chuyến
 //      gián đoạn của Phần 1, đổi tài xế), có phiên đăng nhập. HS: vai «Tài xế taxi» còn mở (vai để nguyên — P2-2), tư cách thành viên tổ chức ĐÃ ĐÓNG (quan hệ mở với hồ sơ
 //      còn sống chặn xoá — ruling 6). DÒNG SỔ: hai phân định trên đơn cũ, bên chịu TK và HS, đã ghi sổ và đã nộp đủ ⇒ mỗi bên số dư 0 (còn số dư thì không xoá được).
@@ -652,7 +652,7 @@ export async function gieoHoSoSeXoa(w, cookie, nen, ghe) {
   assert.equal(w.q("SELECT merged_into_id AS m FROM pty_party WHERE id = ?", HP.id)[0].m, HS.id, "gieo: hồ sơ phụ đã gộp vào HS");
   w.sqlite.prepare(`INSERT INTO pty_party_relationship (id, from_party_id, to_party_id, relationship_type_code, valid_from_date, valid_to_date, created_at, updated_at)
      VALUES (?, ?, ?, 'MEMBER_OF', '2026-02-01', '2026-06-30', ?, ?)`).run(crypto.randomUUID(), HS.id, toChuc, at, at);
-  // ĐƠN CŨ của TK: ngày đi hôm nay («Khách đã trả đủ» chỉ từ ngày đi); TK lập, phụ trách, nhận Bán hàng phụ trách, tự thu đủ tiền mặt rồi nộp về công ty; đã giao.
+  // ĐƠN CŨ của TK: ngày đi hôm nay («Đối tác đã trả đủ» chỉ từ ngày đi); TK lập, phụ trách, nhận Bán hàng phụ trách, tự thu đủ tiền mặt rồi nộp về công ty; đã giao.
   const r = await goi(w, "POST", "/api/orders", TK.id, {
     customerName: "Khách Đơn Cũ", customerPhone: "0652846390", handlerStaffId: TK.id,
     services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZB1", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 300000 }, departDate: ngayVn(), legs: [] }],

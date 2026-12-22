@@ -1,4 +1,4 @@
-// ADR-0279 Đ1 (chủ duyệt 21/12/2026) — đơn đại lý qua «Khách đã trả đủ» theo Công nợ còn lại; máy tự ghi phần chênh «khách đã trả đại lý» trong CÙNG lô. Qua ỨNG DỤNG THẬT
+// ADR-0279 Đ1 (chủ duyệt 21/12/2026) — đơn đại lý qua «Đối tác đã trả đủ» theo Công nợ còn lại; máy tự ghi phần chênh «khách đã trả đại lý» trong CÙNG lô. Qua ỨNG DỤNG THẬT
 // (khung thử xac-nhan-khung, SQLite tạm đủ migration). Đơn ví dụ của ADR: ZA1 4 người lớn × 500.000 = 2.000.000 (giá lẻ), hoa hồng 75.000/khách = 300.000 ⇒ giá đại lý 1.700.000.
 // Tên người, SĐT là GIẢ.
 import { test } from "node:test";
@@ -37,7 +37,7 @@ async function giuRoiNop(w: W, id: string, soTien: number): Promise<void> {
   const n = await nop(w, id, soTien);
   assert.equal(n.status, 201, n.text);
 }
-const toiNgayDi = (w: W, id: string) => w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(0), id); // «Khách đã trả đủ» chỉ từ ngày đi
+const toiNgayDi = (w: W, id: string) => w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(0), id); // «Đối tác đã trả đủ» chỉ từ ngày đi
 const tien = async (w: W, id: string, as = SUP) => {
   const r = await w.call("GET", `/api/orders/${id}/payments`, { as });
   assert.equal(r.status, 200, r.text);
@@ -339,7 +339,7 @@ test("tiêu chí 9: công tắc ADR-0178 đang Tắt — đơn văn phòng lập
   assert.equal(soDu(w, id), 0);
 });
 
-test("tiêu chí 6 (ADR-0279 Đ2): Kế toán bấm được «Xác nhận khách đã trả đủ» rồi bấm tiếp «Hoàn thành»; Bán hàng, Thực tập, Đối tác nhận 403; cờ `quyenGiao` theo đúng ô quyền", async () => {
+test("tiêu chí 6 (ADR-0279 Đ2): Kế toán bấm được «Xác nhận đối tác đã trả đủ» rồi bấm tiếp «Hoàn thành»; Bán hàng, Thực tập, Đối tác nhận 403; cờ `quyenGiao` theo đúng ô quyền", async () => {
   const w = await dung();
   const id = await donDaiLy(w);
   assert.equal((await congTyThu(w, id, 1_700_000)).status, 201);

@@ -74,7 +74,7 @@ function chan(r: { status: number; text: string; json: any }, maLoi = "kenh_thu_
   assert.deepEqual([r.status, ma(r)], [409, maLoi], r.text);
 }
 
-test("ghi khoản thu trước «Khách đã trả đủ»: Công ty, quầy nhà cung cấp, nhân viên khác, hướng dẫn viên ⇒ 409; Đối tác «Tôi thu» ⇒ 201", async () => {
+test("ghi khoản thu trước «Đối tác đã trả đủ»: Công ty, quầy nhà cung cấp, nhân viên khác, hướng dẫn viên ⇒ 409; Đối tác «Tôi thu» ⇒ 201", async () => {
   const w = setup();
   await ganNcc(w);
   const id = await don(w);
@@ -132,7 +132,7 @@ test("Review Focus 2: văn phòng đổi bên đặt sau xác nhận (sang đố
   assert.deepEqual(viPham(), truoc, "không bất biến nào đỏ thêm");
 });
 
-test("/delivered kèm khoản thu Công ty ⇒ 409, đơn không sang «Khách đã trả đủ», không khoản thu", async () => {
+test("/delivered kèm khoản thu Công ty ⇒ 409, đơn không sang «Đối tác đã trả đủ», không khoản thu", async () => {
   const w = setup();
   const id = await don(w);
   const truoc = soKhoan(w, id);
@@ -288,7 +288,7 @@ test("lớp CSDL: chèn thẳng khoản thu Công ty vào đơn dấu Tắt ⇒ 
   chen("CUSTOMER_REFUND", ct); // tiền ra, người trả Công ty: miễn
 });
 
-test("ADR-0279 Đ1 mục 6 (tiêu chí 9, phần KHÔNG đạt được khi lớp CSDL không đổi): đơn dấu Tắt do người KHÁC bên đặt lập — trigger 0144 chặn khoản máy ghi ⇒ bước «Khách đã trả đủ» giữ luật cũ, không 5xx, không ghi", async () => {
+test("ADR-0279 Đ1 mục 6 (tiêu chí 9, phần KHÔNG đạt được khi lớp CSDL không đổi): đơn dấu Tắt do người KHÁC bên đặt lập — trigger 0144 chặn khoản máy ghi ⇒ bước «Đối tác đã trả đủ» giữ luật cũ, không 5xx, không ghi", async () => {
   const w = setup();
   const m = await w.call("POST", "/api/pricing/hoa-hong", { as: KT, body: { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "PER_PAX", moiKhach: 100_000, tuNgay: "2026-01-01" } });
   assert.equal(m.status, 201, m.text);

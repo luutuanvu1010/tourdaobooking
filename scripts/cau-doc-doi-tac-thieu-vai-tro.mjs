@@ -24,9 +24,9 @@ export const VE_LIEN_KET_TO_CHUC =
 export const CAU_DOC_TAI_KHOAN = `${CAU_DOC_TAI_KHOAN_ADR_0185.replace(/;$/, "")}${VE_LIEN_KET_TO_CHUC};`;
 
 /**
- * Đ3 mục 2 (kế hoạch K11) — đơn ĐÃ XÁC NHẬN, chưa «Khách đã trả đủ», người lập đang giữ quyền Đối tác, mà bản chụp hoa hồng HIỆN HÀNH (bản chưa bị bản nào thay)
+ * Đ3 mục 2 (kế hoạch K11) — đơn ĐÃ XÁC NHẬN, chưa «Đối tác đã trả đủ», người lập đang giữ quyền Đối tác, mà bản chụp hoa hồng HIỆN HÀNH (bản chưa bị bản nào thay)
  * của ít nhất một dòng dịch vụ là «không người hưởng». Văn phòng mở từng đơn, dùng «Đổi khách» chọn hồ sơ đối tác làm bên đặt — máy chụp lại hoa hồng
- * (ADR-0077 điều 9; ca thử ở bài kiểm). Danh sách ĐỂ SOÁT, không phải vi phạm: đơn văn phòng cố ý đổi sang khách lẻ cũng hiện. Đơn đã «Khách đã trả đủ» ngoài
+ * (ADR-0077 điều 9; ca thử ở bài kiểm). Danh sách ĐỂ SOÁT, không phải vi phạm: đơn văn phòng cố ý đổi sang khách lẻ cũng hiện. Đơn đã «Đối tác đã trả đủ» ngoài
  * phạm vi (ADR-0185, dòng «Xây trên lỗ đang hở»). Chỉ đọc mã đơn và mã người lập — không đọc tên, số điện thoại khách.
  */
 export const CAU_DOC_DON =

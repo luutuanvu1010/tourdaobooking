@@ -4,7 +4,7 @@
 // đỏ; miễn trừ có tên + lý do (khuôn `MIEN` của src/bang-tin-guard.test.ts), mục miễn trừ trỏ route không tồn tại → đỏ. Route của `billing` (Hoàn thành, sổ)
 // KHÔNG thuộc danh sách này (chạy được sau Đã giao). SQL chạy tay bị trigger 0044 chặn: src/migrations-orders-da-giao.test.ts (NT-D3).
 // Ngoại lệ CÓ TÊN (danh sách `NGOAI_LE`, khác `MIEN` vì route có tác động lên đơn đã có): «Ân hạn» đơn Trả sau đã xong còn nợ (ADR-0181 Đ1); Xoá / Khôi phục đơn, kể cả đơn
-// đã «Khách đã trả đủ» (ADR-0165 Đ1, ADR-0238 Đ6 — chỉ thêm / đóng dòng Thùng rác, không sửa đơn).
+// đã «Đối tác đã trả đủ» (ADR-0165 Đ1, ADR-0238 Đ6 — chỉ thêm / đóng dòng Thùng rác, không sửa đơn).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -66,7 +66,7 @@ const CA: Record<string, unknown> = {
   "PUT /api/orders/:id/handler": { staffId: HDV },
   "POST /api/orders/:id/handler-cancel": { reason: "customer_requested" },
   "POST /api/orders/:id/handler-money-edit": {},
-  "POST /api/tra-sau/don/:id/duyet": {}, // ADR-0273 Đ1 mục 2a: đơn đã «Khách đã trả đủ» không duyệt trả sau được — 409 order_delivered TRƯỚC khi đọc thân (lý do)
+  "POST /api/tra-sau/don/:id/duyet": {}, // ADR-0273 Đ1 mục 2a: đơn đã «Đối tác đã trả đủ» không duyệt trả sau được — 409 order_delivered TRƯỚC khi đọc thân (lý do)
   "POST /api/orders/:id/money-edit": {}, // ADR-0063 D1 (văn phòng sửa số khách) — 409 TRƯỚC khi đọc thân
   // Sổ đại lý đợt 1 (Task 5): ghi mức hoa hồng tay — thân HỢP LỆ (route kiểm thân trước đơn); đơn Đã giao ⇒ 409 order_delivered trước cả bước tìm bản chụp.
   "POST /api/orders/:id/thuong-mai/:serviceId": { lyDo: "thoả thuận miệng với CTV Lan", hoaHong: { kieu: "RATE", tyLeBp: 1500 } },
@@ -90,7 +90,7 @@ const CA: Record<string, unknown> = {
   "PUT /api/orders/:id/ban-hang": { staffId: HDV },
 };
 /**
- * NGOẠI LỆ CÓ TÊN (khác `MIEN`: route này CÓ ghi một đơn đã có): route ghi được phép chạy sau «Khách đã trả đủ». Mỗi mục nêu ADR chủ duyệt và mã lỗi mong đợi trên đơn
+ * NGOẠI LỆ CÓ TÊN (khác `MIEN`: route này CÓ ghi một đơn đã có): route ghi được phép chạy sau «Đối tác đã trả đủ». Mỗi mục nêu ADR chủ duyệt và mã lỗi mong đợi trên đơn
  * mẫu của bài dưới (đơn Trả trước đã Đã giao) — mã đó KHÔNG được là `order_delivered`, và đơn vẫn không đổi. Thêm mục mới phải có ADR; mục trỏ route không tồn tại → đỏ.
  */
 const NGOAI_LE: { route: string; lyDo: string; than: unknown; maMongDoi: string }[] = [
@@ -100,17 +100,17 @@ const NGOAI_LE: { route: string; lyDo: string; than: unknown; maMongDoi: string 
     than: { hanMoi: "2026-12-01T00:00:00.000Z", lyDo: "khách xin thêm hai ngày" },
     maMongDoi: "khong_phai_don_tra_sau",
   },
-  // ADR-0238 (Task 3 thêm route; Task 5 xếp ở đây): Xoá / Khôi phục CÓ tác động lên một đơn đã có, kể cả đơn đã «Khách đã trả đủ» — nhưng chỉ thêm / đóng dòng Thùng rác (bảng
+  // ADR-0238 (Task 3 thêm route; Task 5 xếp ở đây): Xoá / Khôi phục CÓ tác động lên một đơn đã có, kể cả đơn đã «Đối tác đã trả đủ» — nhưng chỉ thêm / đóng dòng Thùng rác (bảng
   // riêng ord_order_trash, HC 5.5), không sửa dòng nào của đơn. Thân của bài làm route dừng ở bước lý do (400 `ly_do`): gọi thật thì đơn mẫu bị xoá và các route sau trả 410 thay vì 409.
   {
     route: "POST /api/orders/:id/xoa",
-    lyDo: "ADR-0165 Đ1 (đọc theo ADR-0238): Toàn quyền xoá được cả đơn đã Đã giao, đơn có tiền — lệnh không bị khoá sau «Khách đã trả đủ»",
+    lyDo: "ADR-0165 Đ1 (đọc theo ADR-0238): Toàn quyền xoá được cả đơn đã Đã giao, đơn có tiền — lệnh không bị khoá sau «Đối tác đã trả đủ»",
     than: { lyDo: "Khách gọi 0905123456 huỷ" }, // Xoá không bắt buộc lý do từ 3.64: thân trống sẽ xoá thật đơn mẫu; lý do có số điện thoại vẫn 400 `ly_do`
     maMongDoi: "ly_do",
   },
   {
     route: "POST /api/orders/:id/khoi-phuc",
-    lyDo: "ADR-0238 Đ6 (Trọng tâm soát 5): khôi phục y nguyên mọi đơn đã xoá, kể cả đơn đã Đã giao — không bị khoá sau «Khách đã trả đủ»",
+    lyDo: "ADR-0238 Đ6 (Trọng tâm soát 5): khôi phục y nguyên mọi đơn đã xoá, kể cả đơn đã Đã giao — không bị khoá sau «Đối tác đã trả đủ»",
     // Bằng chứng chạy thật (xoá rồi khôi phục một đơn ĐÃ GIAO có tiền, mọi số như cũ): src/thung-rac-so-tien.test.ts, bài «tiêu chí 1, 2, 5».
     than: {},
     maMongDoi: "ly_do",
@@ -130,7 +130,7 @@ test("NT-F7: danh sách route ghi của orders + dispatch (sinh từ module th�
   assert.deepEqual(
     NGOAI_LE.map((n) => n.route),
     ["POST /api/tra-sau/don/:id/an-han", "POST /api/orders/:id/xoa", "POST /api/orders/:id/khoi-phuc"],
-    "ngoại lệ sau «Khách đã trả đủ» chỉ có đúng «Ân hạn» (ADR-0181), Xoá / Khôi phục (ADR-0165 Đ1, ADR-0238 Đ6) — thêm mục phải có ADR chủ duyệt",
+    "ngoại lệ sau «Đối tác đã trả đủ» chỉ có đúng «Ân hạn» (ADR-0181), Xoá / Khôi phục (ADR-0165 Đ1, ADR-0238 Đ6) — thêm mục phải có ADR chủ duyệt",
   );
   const thieu = that.filter((k) => !(k in CA) && !MIEN.some((m) => m.route === k) && !NGOAI_LE.some((n) => n.route === k));
   assert.deepEqual(thieu, [], "route ghi mới của orders/dispatch phải có dòng ở CA (quyết định: bị khoá sau Đã giao) hoặc miễn trừ có lý do");
@@ -165,7 +165,7 @@ test("NT-F7: sau Đã giao, MỌI route ghi của orders + dispatch (Toàn quy�
     const res = await w.call(r.method, path, { as: NGUOI_GOI[khoa(r)] ?? SA, body: CA[khoa(r)] });
     assert.equal(res.status, 409, `${khoa(r)} (${r.module}): ${res.text}`);
     assert.equal(res.json?.error?.code, "order_delivered", `${khoa(r)}: ${res.text}`);
-    assert.match(res.json.error.message, /^Đơn đã ở bước Khách đã trả đủ/, khoa(r));
+    assert.match(res.json.error.message, /^Đơn đã ở bước Đối tác đã trả đủ/, khoa(r));
   }
   assert.equal(JSON.stringify(w.q("SELECT * FROM orders WHERE id = ?", id)), truoc, "đơn không đổi");
   const chiTiet = await w.call("GET", `/api/orders/${id}`, { as: SA });
@@ -203,7 +203,7 @@ test("T-1 (kiểm độc lập): ĐUA — route đọc 'chưa Đã giao', ngư�
   assert.equal(daChen, true, "route đi qua db.batch (ca đua thật sự xảy ra)");
   assert.equal(res.status, 409, res.text);
   assert.equal(res.json?.error?.code, "order_delivered", res.text);
-  assert.match(res.json.error.message, /^Đơn đã ở bước Khách đã trả đủ/);
+  assert.match(res.json.error.message, /^Đơn đã ở bước Đối tác đã trả đủ/);
   assert.doesNotMatch(res.text, /SQLITE|D1_ERROR/);
   assert.equal(w.q("SELECT status FROM orders WHERE id = ?", id)[0].status, "confirmed", "lô huỷ: đơn không bị huỷ");
 });

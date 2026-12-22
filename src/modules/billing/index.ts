@@ -78,7 +78,7 @@ const DRAFT_NO_PAYMENT = () => error(409, "order_draft_no_payment", "Đơn chưa
 const CANNOT_RECEIVE = () => error(403, "forbidden", "Tài khoản này không được ghi tiền cho đơn này.");
 const CANNOT_RECEIVE_CANCELLED = () => error(403, "forbidden", "Đơn đã huỷ — chỉ Kế toán hoặc Quản trị hệ thống ghi được khoản thu (khách chuyển khoản muộn).");
 // ADR-0279 Đ2 (21/12/2026): thêm «Kế toán» vào danh sách người bấm được — câu cũ thành sai sự thật khi ô quyền đổi.
-const CANNOT_HANDOVER = () => error(403, "forbidden", "Chỉ hướng dẫn viên đang phụ trách đơn, Kế toán, Quản trị hoặc Quản trị hệ thống mới bấm được Xác nhận khách đã trả đủ.");
+const CANNOT_HANDOVER = () => error(403, "forbidden", "Chỉ hướng dẫn viên đang phụ trách đơn, Kế toán, Quản trị hoặc Quản trị hệ thống mới bấm được Xác nhận đối tác đã trả đủ.");
 const CANNOT_COMPLETE = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới bấm được Hoàn thành.");
 const CANNOT_LEDGER = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới ghi được sổ công nợ.");
 /** Ruling R-P18 (người kiểm Task 6 I-2): tài khoản giữ quyền Đối tác (kể cả lai Kế toán + Đối tác) không xem / tạo / duyệt / từ chối / rút yêu cầu điều chỉnh công nợ —
@@ -194,7 +194,7 @@ async function quanLyBenDatCuaDon(db: D1Database, staff: PermissionHolder & { pa
   return { quanLyBenDat: await laQuanLyCuaBen(ben.booker_party_id), laBenDat: laBenDatCuaDon(staff, { status: o.status, bookerPartyId: ben.booker_party_id }) };
 }
 
-/** ADR-0279 Đ1: phiếu công nợ của MỘT đơn cho luật «Khách đã trả đủ» — null khi không phải đơn đại lý / không đọc được bên đặt. KHÔNG tự kiểm quyền (route hỏi `can(` trước). */
+/** ADR-0279 Đ1: phiếu công nợ của MỘT đơn cho luật «Đối tác đã trả đủ» — null khi không phải đơn đại lý / không đọc được bên đặt. KHÔNG tự kiểm quyền (route hỏi `can(` trước). */
 async function phieuDaiLyCuaDon(db: D1Database, id: string): Promise<PhieuDaiLyCuaDon | null> {
   const ben = await benDatCuaDon(db, id);
   if (!ben) return null;
@@ -280,9 +280,9 @@ export const billingModule: AppModule = {
         // Task 9 (đặc tả P8; I-1 người kiểm Task 3+4): chỉ người có `supply.terms.view` và KHÔNG giữ quyền Đối tác được biết có giá vốn / số dư nhà cung cấp.
         anGiaVon: anGiaVon(staff),
         xemBienLai: can(staff, "payment.proof.view", scopeXem), // ADR-0196 Đ5, Đ10: ownerId = người lập đơn; ADR-0213 Đ5: + người quản lý bên đặt
-        // Chủ dự án 12/11 «Chặn tới khi nộp»: số cọc chỉ cần khi đơn còn bấm «Khách đã trả đủ» được — để màn đơn báo trước đúng câu của route ghi.
+        // Chủ dự án 12/11 «Chặn tới khi nộp»: số cọc chỉ cần khi đơn còn bấm «Đối tác đã trả đủ» được — để màn đơn báo trước đúng câu của route ghi.
         cocConGiu: phan ? (await traSauCuaDon(env.DB, id))?.cocConGiu : undefined,
-        // ADR-0279 Đ1: đơn còn bấm «Khách đã trả đủ» được ⇒ đọc phiếu công nợ để chọn lý do giữ theo Công nợ còn lại (cùng hàm «Công nợ đại lý»). Tài khoản giữ quyền Đối tác chỉ
+        // ADR-0279 Đ1: đơn còn bấm «Đối tác đã trả đủ» được ⇒ đọc phiếu công nợ để chọn lý do giữ theo Công nợ còn lại (cùng hàm «Công nợ đại lý»). Tài khoản giữ quyền Đối tác chỉ
         // nhận câu có số nợ ở đơn mình mở được phiếu (`xemDuocPhieuCongNo`, ADR-0271 Đ2); đơn khác giữ câu cũ.
         phieuDaiLy: phan ? await phieuDaiLyChoNguoiXem(env.DB, staff, id, info.ownerId, { laQuanLyCuaBen, tuCachCuaToi }) : null,
       }, coc);

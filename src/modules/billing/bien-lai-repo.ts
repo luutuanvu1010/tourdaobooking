@@ -5,7 +5,7 @@ import { defineSql } from "../../shared/sql-registry.ts";
 import type { LoaiTep } from "../../shared/tep-dinh-kem.ts";
 
 // Chèn MỘT dòng ảnh CÙNG lô với khoản thu (ADR-0196 Đ3 «lính gác cùng lô»): CHỈ khi khoản thu ?2 vừa chèn có mặt, do chính người tải ?7 ghi, là CUSTOMER_PAYMENT —
-// khoản thu thua lính gác (đơn vừa «Khách đã trả đủ» xen giữa) thì câu này không chèn gì ⇒ trigger người tải không chạy ⇒ lô ra 409, không 5xx. Trần giờ ở trigger
+// khoản thu thua lính gác (đơn vừa «Đối tác đã trả đủ» xen giữa) thì câu này không chèn gì ⇒ trigger người tải không chạy ⇒ lô ra 409, không 5xx. Trần giờ ở trigger
 // `bil_receipt_proof_rate_ins` (chạm trần ⇒ CẢ lô huỷ). ?1 id, ?2 khoản thu, ?3 khoá kho, ?4 loại, ?5 cỡ, ?6 băm, ?7 người tải, ?8 bây giờ.
 const INSERT_ANH = defineSql(
   "billing",

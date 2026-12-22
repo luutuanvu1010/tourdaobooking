@@ -274,10 +274,10 @@ test("bài kiểm 8: mỗi ca không duyệt được nhận 409 với mã riên
   w.sqlite.exec("DROP TRIGGER orders_booker_partner_snapshot_guard");
   w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0 WHERE id = ?").run(cu);
   assert.equal(ma(await duyet(w, cu, ACC)), "don_khong_phai_don_doi_tac");
-  // đơn «Khách đã trả đủ»
+  // đơn «Đối tác đã trả đủ»
   const giao = await don(w);
   w.sqlite.prepare("UPDATE orders SET delivered_at = ?, delivered_by = ? WHERE id = ?").run(new Date().toISOString(), SUP, giao);
-  assert.equal(ma(await duyet(w, giao, ACC)), "order_delivered"); // cùng mã khoá chung của mọi route ghi sau «Khách đã trả đủ» (NT-F7)
+  assert.equal(ma(await duyet(w, giao, ACC)), "order_delivered"); // cùng mã khoá chung của mọi route ghi sau «Đối tác đã trả đủ» (NT-F7)
   // Không ca nào để lại dòng duyệt.
   assert.equal(w.q("SELECT COUNT(*) AS n FROM ord_credit_approval")[0].n, 0);
 });

@@ -923,7 +923,7 @@ export interface OrderDetailResponse {
   } | null;
   /**
    * ADR-0273 Đ1 mục 12: người xem bấm được «Duyệt trả sau» ở đơn này (cờ máy chủ: đủ quyền với đơn, đơn đã xác nhận, đang Thanh toán ngay, không «Trả lúc check-in», là đơn đối tác,
-   * chưa «Khách đã trả đủ», và công tắc duyệt đang bật). Vắng = không có nút. Vé, hai mức trần, đơn quá hạn… máy chủ xét lúc bấm và trả câu nói rõ đang vướng điều gì.
+   * chưa «Đối tác đã trả đủ», và công tắc duyệt đang bật). Vắng = không có nút. Vé, hai mức trần, đơn quá hạn… máy chủ xét lúc bấm và trả câu nói rõ đang vướng điều gì.
    */
   duyetTraSau?: true;
   /**
@@ -2895,7 +2895,7 @@ export interface OrderPaymentsResponse {
   quyenGiao: boolean;
   coTheGiao: boolean;
   /**
-   * ADR-0279 Đ1 mục 4, 7: số X máy sẽ tự ghi «khách đã trả đối tác» khi bấm «Xác nhận khách đã trả đủ» ở đơn đại lý (0 = không ghi gì). Chỉ khác 0 khi `coTheGiao`.
+   * ADR-0279 Đ1 mục 4, 7: số X máy sẽ tự ghi «khách đã trả đối tác» khi bấm «Xác nhận đối tác đã trả đủ» ở đơn đại lý (0 = không ghi gì). Chỉ khác 0 khi `coTheGiao`.
    * Hộp hỏi lại hiện số này; lệnh `POST …/delivered` gửi lại đúng nó ở `khachDaTraDoiTac` (máy chủ tính lại, lệch ⇒ 409).
    */
   mayGhiKhachDaTra: number;
@@ -3879,7 +3879,7 @@ export interface ThuongMaiDongVanPhong {
   coSoHoaHong: number;
   /** "12%" / "50.000đ/khách"; null khi thiếu mức hoặc không người hưởng. */
   muc: string | null; hoaHong: number | null; giaDaiLy: number | null; ghiTay: boolean;
-  /** Câu tiếng Việt khi thiếu mức; null khi đủ. Giao diện nối thêm đuôi: «cần cài mức (cấp) thì mới tính được hoa hồng; đơn bị giữ ở bước Khách đã trả đủ» (đơn nháp / chưa chụp), hoặc «cài mức mới không gỡ được đơn đã xác nhận; Kế toán ghi mức tay cho dòng này» (đơn đã chụp). */
+  /** Câu tiếng Việt khi thiếu mức; null khi đủ. Giao diện nối thêm đuôi: «cần cài mức (cấp) thì mới tính được hoa hồng; đơn bị giữ ở bước Đối tác đã trả đủ» (đơn nháp / chưa chụp), hoặc «cài mức mới không gỡ được đơn đã xác nhận; Kế toán ghi mức tay cho dòng này» (đơn đã chụp). */
   thieu: string | null;
   nguoiBan: { ten: string; laCongTy: boolean } | null;
   /** Chỉ khi người gọi có `supply.terms.view` VÀ người bán là nhà cung cấp. */

@@ -37,7 +37,7 @@ async function donCuXacNhan(w: W, ngay = inDays(3)): Promise<{ id: string; ma: s
   const o = w.q("SELECT order_code, total FROM orders WHERE id = ?", id)[0];
   return { id, ma: String(o.order_code), tong: Number(o.total) };
 }
-/** Đơn ĐÃ GIAO có tiền: ngày đi hôm nay, người phụ trách H; người lập A tự thu đủ tiền mặt (dòng giữ hộ trên A) rồi H bấm «Khách đã trả đủ». */
+/** Đơn ĐÃ GIAO có tiền: ngày đi hôm nay, người phụ trách H; người lập A tự thu đủ tiền mặt (dòng giữ hộ trên A) rồi H bấm «Đối tác đã trả đủ». */
 async function donDaGiao(w: W) {
   const d = await donXacNhan(w, inDays(0), { handlerStaffId: H });
   await ok(w.call("POST", `/api/orders/${d.id}/payments`, { as: A, body: { soTien: d.tong, hinhThuc: "CASH", nguoiThu: "toi" } }), 201, "thu đủ");
@@ -122,7 +122,7 @@ const congTy = (w: W): string => String(w.q("SELECT party_id FROM v_pty_owner_co
 const khoanThu = (w: W, id: string): string => String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? AND reverses_id IS NULL AND kind_code = 'CUSTOMER_PAYMENT' ORDER BY rowid DESC LIMIT 1", id)[0].id);
 const homNayVn = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 7, 7, 7]);
-/** Mức hoa hồng cho vai Đại lý (bên đặt được hưởng: «Khách đã trả đủ» sinh dòng hoa hồng — công ty nợ đại lý) + tài khoản nhận tiền của công ty (phiếu công nợ, QR). */
+/** Mức hoa hồng cho vai Đại lý (bên đặt được hưởng: «Đối tác đã trả đủ» sinh dòng hoa hồng — công ty nợ đại lý) + tài khoản nhận tiền của công ty (phiếu công nợ, QR). */
 async function nenDaiLy(w: W) {
   await ok(w.call("PUT", `/api/parties/${congTy(w)}/tai-khoan-nhan-tien`, { as: SUP, body: { maNganHang: "VCB", soTaiKhoan: "0011001234567", chuTaiKhoan: "CONG TY TNHH TOUR DAO", truocDo: null } }), 200, "tài khoản nhận tiền");
   await ok(w.call("POST", "/api/pricing/hoa-hong", { as: ACC, body: { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "PER_PAX", moiKhach: 50_000, tuNgay: "2026-01-01" } }), 201, "mức hoa hồng");
@@ -514,7 +514,7 @@ test("C8-2 (vòng sửa 1): «Sửa khoản thu đã ghi» làm TĂNG tiền thu
 
 test("tiêu chí 4: khoản thu MỚI của khách trên đơn đã xoá bị chặn ở CSDL (quan sát chặn thật) và route trả 410 «Dữ liệu này đã bị xoá»; chuyển cọc VÀO đơn đã xoá bị chặn", async () => {
   const w = setup();
-  // Khoản thu mới của khách (đơn đã xác nhận, CHƯA giao — đơn đã giao thì máy chủ trả 409 «Khách đã trả đủ» trước): route trả 410 (máy chủ dịch lỗi CSDL) — không 500, không ghi gì.
+  // Khoản thu mới của khách (đơn đã xác nhận, CHƯA giao — đơn đã giao thì máy chủ trả 409 «Đối tác đã trả đủ» trước): route trả 410 (máy chủ dịch lỗi CSDL) — không 500, không ghi gì.
   const c = await donXacNhan(w);
   await ok(xoa(w, c.id), 200, "xoá đơn chưa giao");
   const truoc = anhSo(w).dem;

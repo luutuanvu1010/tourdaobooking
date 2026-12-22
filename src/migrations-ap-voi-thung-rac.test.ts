@@ -63,7 +63,7 @@ for (const f of canh) {
     const cau = tach(readFileSync(new URL(f, DIR), "utf8"));
     cau.forEach((c, i) => {
       try { db.exec(c); } catch (e) {
-        assert.fail(`${f} vấp ở câu thứ ${i + 1} «${c.replace(/\s+/g, " ").slice(0, 100)}…»: ${(e as Error).message} — gỡ khoá Thùng rác / «Khách đã trả đủ» trước câu điền, dựng lại sau (khuôn 0225 mục 2)`);
+        assert.fail(`${f} vấp ở câu thứ ${i + 1} «${c.replace(/\s+/g, " ").slice(0, 100)}…»: ${(e as Error).message} — gỡ khoá Thùng rác / «Đối tác đã trả đủ» trước câu điền, dựng lại sau (khuôn 0225 mục 2)`);
       }
     });
     const khoa = db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name IN ('orders_trash_frozen_update', 'orders_trash_frozen_booker', 'orders_delivered_lock') ORDER BY name").all().map((r) => (r as { name: string }).name);

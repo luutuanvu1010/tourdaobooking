@@ -139,7 +139,7 @@ test("3 — đối tác CHƯA có mức hoa hồng (bản chụp «thiếu mức
   assert.equal(w.q("SELECT count(*) AS n FROM bil_posting WHERE order_id = ? AND kind_code = 'DELIVERED'", id)[0].n, 0);
 });
 
-test("3b — T-02: đơn ĐÃ chụp «thiếu mức»; cài mức phủ ngày xác nhận rồi bấm Chụp bù ⇒ 409, «Khách đã trả đủ» ⇒ 409 với câu «không gỡ được» (không bảo cài mức)", async () => {
+test("3b — T-02: đơn ĐÃ chụp «thiếu mức»; cài mức phủ ngày xác nhận rồi bấm Chụp bù ⇒ 409, «Đối tác đã trả đủ» ⇒ 409 với câu «không gỡ được» (không bảo cài mức)", async () => {
   const w = setup();
   const id = await donDoiTacDaXacNhan(w, false);
   assert.equal(chup(w, id)[0]!.commission_status, "MISSING");

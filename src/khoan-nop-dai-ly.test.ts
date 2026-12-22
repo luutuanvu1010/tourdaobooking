@@ -73,7 +73,7 @@ const soDu = (w: W, id: string): number => {
 const thuCuaDon = (w: W, id: string) =>
   (w.q("SELECT amount, collector_role_code AS vai FROM bil_payment_receipt WHERE order_id = ? AND reverses_id IS NULL ORDER BY rowid", id) as { amount: number; vai: string }[]).map((r) => ({ amount: r.amount, vai: r.vai }));
 
-test("Ví dụ 1.000.000 / 800.000: «Đã chuyển tiền» ghi một lô (khoản chờ + «Khách đã trả bạn 1.000.000 ₫» + ảnh); Kế toán xác nhận ⇒ SETTLEMENT 800.000, nợ 0, vé mở; «Khách đã trả đủ» ⇒ hoa hồng 200.000, số dư 0", async () => {
+test("Ví dụ 1.000.000 / 800.000: «Đã chuyển tiền» ghi một lô (khoản chờ + «Khách đã trả bạn 1.000.000 ₫» + ảnh); Kế toán xác nhận ⇒ SETTLEMENT 800.000, nợ 0, vé mở; «Đối tác đã trả đủ» ⇒ hoa hồng 200.000, số dư 0", async () => {
   const w = await dung();
   const id = await donDaiLy(w);
   const p0 = await phieu(w, id);
@@ -215,7 +215,7 @@ test("Xác nhận kiểm lại trần: Kế toán tăng hoa hồng sau khi đạ
   assert.equal(w.q("SELECT status_code s FROM bil_agent_remittance")[0].s, "PENDING");
 });
 
-test("Khe phần A (Đ1 mục 4): điều chỉnh có duyệt tăng hoa hồng 50.000 SAU «Khách đã trả đủ» ⇒ Công nợ còn lại giảm 50.000 («Tour Đảo nợ đại lý 50.000»)", async () => {
+test("Khe phần A (Đ1 mục 4): điều chỉnh có duyệt tăng hoa hồng 50.000 SAU «Đối tác đã trả đủ» ⇒ Công nợ còn lại giảm 50.000 («Tour Đảo nợ đại lý 50.000»)", async () => {
   const w = await dung();
   const id = await donDaiLy(w);
   assert.equal((await ghiNop(w, id, 800_000, 1_000_000)).status, 201);
@@ -605,7 +605,7 @@ test("ADR-0246 (g1)(g2)(g3): đơn do tài khoản Đối tác bên đặt tự 
   assert.equal(g2.status, 201, `(g2) ${g2.text}`);
 });
 
-test("ADR-0246 (h): đơn đã «Khách đã trả đủ» ⇒ «Khách đã trả đối tác» = 0, ghi thay không sinh khoản thu; khách trả thẳng Công ty 400.000 ⇒ 600.000; số gửi lệch ⇒ 409 stale", async () => {
+test("ADR-0246 (h): đơn đã «Đối tác đã trả đủ» ⇒ «Khách đã trả đối tác» = 0, ghi thay không sinh khoản thu; khách trả thẳng Công ty 400.000 ⇒ 600.000; số gửi lệch ⇒ 409 stale", async () => {
   const w = await dung();
   benKhongTaiKhoan(w, BEN_LE);
   const id = await donVanPhong(w, BEN_LE);
@@ -690,7 +690,7 @@ test("ADR-0246 (m): bản chụp không chỉ ra bên đặt là người hưở
   assert.equal(r.json.error.code, "ghi_thay_ben_dat_khong_huong");
   assert.match(r.json.error.message, /Kế toán/);
   assert.deepEqual(["bil_agent_remittance", "bil_payment_receipt", "bil_receipt_recon"].map((b) => dem(w, b, id)), truoc);
-  // X = 0: đơn đã «Khách đã trả đủ» — đặt thẳng mốc giao trên SQLite tạm của bài (lệnh «Khách đã trả đủ» giữ đơn bên đặt không hưởng: booker_not_beneficiary).
+  // X = 0: đơn đã «Đối tác đã trả đủ» — đặt thẳng mốc giao trên SQLite tạm của bài (lệnh «Đối tác đã trả đủ» giữ đơn bên đặt không hưởng: booker_not_beneficiary).
   w.sqlite.prepare("UPDATE orders SET delivered_at = ?, delivered_by = ? WHERE id = ?").run(new Date().toISOString(), SUP, id);
   const p0 = (await phieuR(w, id, A)).json.phieu;
   assert.equal(p0.nop.khachDaTra, 0);

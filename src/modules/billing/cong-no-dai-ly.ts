@@ -1,7 +1,7 @@
 // Phần nghiệp vụ «Công nợ đại lý» (ADR-0182 Đ1 mục 9): MỘT chỗ giữ công thức, mọi màn (hạn mức, Trả sau của tôi, danh sách nợ, nhắc hạn, cổng huỷ, phiếu công nợ) gọi tới đây.
 //   Tổng công nợ = Σ giá đại lý từng dòng (orders `giaDaiLyNhieuDon` — bản chụp lúc xác nhận, dòng thiếu mức tính giá bán lẻ, không kẹp âm) + Σ phí đưa đón (Đợt C, SV-PD-25).
 //   Đã thu      = tiền Tour Đảo thật sự đã nhận: tổng khoản thu còn hiệu lực − khoản đang đối chiếu − phần bên đặt / người thu khác còn giữ (cùng hàm mở vé `soChuaVeCongTy`),
-//                 trong đó «còn giữ» tính trên dòng sổ TIỀN (bỏ ba loại dòng thương mại): hoa hồng đã trừ trong Tổng công nợ, tính thêm ở đây là trừ hai lần sau «Khách đã trả đủ».
+//                 trong đó «còn giữ» tính trên dòng sổ TIỀN (bỏ ba loại dòng thương mại): hoa hồng đã trừ trong Tổng công nợ, tính thêm ở đây là trừ hai lần sau «Đối tác đã trả đủ».
 //                 ADR-0280 (chủ duyệt 22/12/2026) thêm hai loại: (d) tiền khách trả tại quầy nhà cung cấp đã được Kế toán xác nhận (Đ2 mục 1 — `tienQuayDaXacNhan`) và
 //                 (e) phần khoản nộp của bên đặt vượt số tiền khách họ đang giữ, sau khi trừ phần nộp cho phí (Đ3 mục 2 — `nopVuotGiu`, khuôn `phiDaNop`).
 //   Công nợ còn lại = Tổng công nợ − Đã thu (âm = Tour Đảo nợ đại lý, Đ1 mục 7).
@@ -79,7 +79,7 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
       // ADR-0251 Q3.2: «còn giữ» chỉ tính dòng tiền khách — bỏ ba loại thương mại và dòng phí đưa đón.
       const dongTien = ls.filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind));
       const v = ve(dongTien);
-      // Đ1 mục 4 (khe phần A, sửa ở phần B): hoa hồng sửa SAU «Khách đã trả đủ» chỉ đi bằng dòng HOA_HONG của phiếu khác phiếu «Đã giao» (điều chỉnh có duyệt — ADR-0115; đảo) —
+      // Đ1 mục 4 (khe phần A, sửa ở phần B): hoa hồng sửa SAU «Đối tác đã trả đủ» chỉ đi bằng dòng HOA_HONG của phiếu khác phiếu «Đã giao» (điều chỉnh có duyệt — ADR-0115; đảo) —
       // bản chụp không đổi nên Tổng công nợ cộng phần chênh trên sổ giữa bên đặt và công ty (dương = bên đặt nợ thêm, tức hoa hồng giảm).
       const suaHoaHong = d.booker_party_id && congTyId
         ? soDuCap(dongDon.filter((l) => l.kind_code === "HOA_HONG" && l.posting_kind !== "DELIVERED").map((l) => ({ debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount })), d.booker_party_id, congTyId)

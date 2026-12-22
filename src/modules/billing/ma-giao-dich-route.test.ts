@@ -115,7 +115,7 @@ test("đường 2 kèm Đã giao: Toàn quyền thiếu mã 400, có mã 200; Qu
   g = await w.call("POST", `/api/orders/${b}/delivered`, { as: ADM, body: { lanThu: ck(1_000_000) } });
   assert.equal(g.status, 409, g.text);
   assert.equal(soDong(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ?", b), 0, "lô bị chặn không để lại lần thu nào");
-  // ĐỔI CÓ CHỦ ĐÍCH 21/12/2026 (ADR-0279 Đ2): Kế toán nay bấm được «Khách đã trả đủ» (trước: 403) ⇒ đi đúng đường 2 như Quản trị hệ thống — thiếu mã 400, có mã 200.
+  // ĐỔI CÓ CHỦ ĐÍCH 21/12/2026 (ADR-0279 Đ2): Kế toán nay bấm được «Đối tác đã trả đủ» (trước: 403) ⇒ đi đúng đường 2 như Quản trị hệ thống — thiếu mã 400, có mã 200.
   const c = don(w);
   g = await w.call("POST", `/api/orders/${c}/delivered`, { as: KT, body: { lanThu: ck(1_000_000) } });
   assert.equal(g.status, 400, g.text);

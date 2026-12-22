@@ -1,4 +1,4 @@
-// ADR-0279 Đ1 (chủ duyệt 21/12/2026), luật thuần: đơn ĐẠI LÝ qua bước «Khách đã trả đủ» theo Công nợ còn lại của đại lý với Tour Đảo, không theo giá bán lẻ.
+// ADR-0279 Đ1 (chủ duyệt 21/12/2026), luật thuần: đơn ĐẠI LÝ qua bước «Đối tác đã trả đủ» theo Công nợ còn lại của đại lý với Tour Đảo, không theo giá bán lẻ.
 // `lyDoChuaGiaoDuoc` nhận thêm `congNoDaiLy` (số của hàm «Công nợ đại lý», nơi gọi đọc). Có số: > 0 thì chặn bằng câu nói số công nợ; ≤ 0 thì không chặn vì tiền.
 // Vắng / null (đơn thường, đơn không có bên đặt được hưởng, lệnh kèm khoản thu của người bấm): luật cũ, từng chữ. Mọi lý do khác giữ đúng thứ tự cũ (Đ1 mục 3).
 import { test } from "node:test";

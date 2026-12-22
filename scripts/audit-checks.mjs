@@ -2841,7 +2841,7 @@ export const CHECKS = [
   },
   {
     // R-PRC-MM1 (Đ1): loại «Khách lẻ» (LD_MUA_MOI) phải có cấp gán hôm nay VÀ cấp đó có mức phạm vi «mọi dịch vụ» đang hiệu lực (0 % cũng là một mức). Thiếu thì đơn của người mua
-    // mới kẹt ở bước «Khách đã trả đủ». CÙNG điều kiện với cờ `nhacNguoiMuaMoi` của `GET /api/pricing/muc-ta` (hai cách viết, một bài cho cả hai: loai-nguoi-mua-moi.test.ts + bài này).
+    // mới kẹt ở bước «Đối tác đã trả đủ». CÙNG điều kiện với cờ `nhacNguoiMuaMoi` của `GET /api/pricing/muc-ta` (hai cách viết, một bài cho cả hai: loai-nguoi-mua-moi.test.ts + bài này).
     code: "R-PRC-MM1",
     what: "loại «Khách lẻ» (người mua mới) chưa được gán cấp hôm nay, hoặc cấp của nó không có mức hoa hồng phạm vi «mọi dịch vụ» đang hiệu lực",
     sql: `SELECT NOT EXISTS (SELECT 1 FROM prc_role_tier g JOIN prc_commission_rule r ON r.target_tier_code = g.tier_code AND r.scope = 'ALL' AND ${CHUA_HUY("r")}

@@ -248,7 +248,7 @@ test("sổ vàng phí đón — luật mới, lớp A: mỗi ca tự cân", () =
     if (d.so_do_tra_sau !== undefined) assert.equal(d.so_do_tra_sau, d.tong_don + v.phi_don, `${c.ma}: Trả sau đo dịch vụ sau giảm + phí (Q1.6)`);
     if (v.thanh_toan) {
       assert.equal(v.thanh_toan.khach_tra, d.phai_thu_khach, `${c.ma}: khách trả đúng phải thu`);
-      assert.equal(d.so_du_so, d.cong_no_con_lai, `${c.ma}: sau «Khách đã trả đủ» số dư sổ = công nợ còn lại`);
+      assert.equal(d.so_du_so, d.cong_no_con_lai, `${c.ma}: sau «Đối tác đã trả đủ» số dư sổ = công nợ còn lại`);
     }
   }
 });

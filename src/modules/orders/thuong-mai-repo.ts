@@ -32,12 +32,12 @@ const KHOA_CHUP_BU = defineSql("orders", "terms_backfill_gate",
 // Danh sách chờ chụp bù: đơn đã xác nhận, chưa «Đã giao», CHƯA có bản chụp nào. Hai cờ để route chọn lý do: có dòng nhập tay; bên đặt «đặc biệt» — ĐÚNG phần bù của điều kiện bên
 // đặt (b1) ở migration chụp bù tự động và câu đếm chỉ-đọc (vai đang mở được hưởng / nhóm bên ngoài / loại đối tác; không phải công ty chủ). Chỉ khoá + nhãn, không tên / SĐT khách.
 /**
- * Tiêu chí nhận đơn của «Chụp bù» — MỘT định nghĩa cho danh sách `terms_backfill_pending` và cho điều kiện chặn Xoá hồ sơ (ADR-0238 Phần 2): đã xác nhận, chưa «Khách đã trả đủ», chưa có
+ * Tiêu chí nhận đơn của «Chụp bù» — MỘT định nghĩa cho danh sách `terms_backfill_pending` và cho điều kiện chặn Xoá hồ sơ (ADR-0238 Phần 2): đã xác nhận, chưa «Đối tác đã trả đủ», chưa có
  * bản chụp nào, chưa xoá. Route `POST /api/orders/:id/chup-bu` xét cùng bốn điều đó bằng mã (cổng đơn đã xoá, `status`, `deliveredAt`, `demBanChup`).
  */
 export const DK_CHO_CHUP_BU = (o: string): string => `${DK_CHO_CHUP_BU_GOC(o)} AND ${DIEU_KIEN_DON_CON_SONG(o)}`;
 /**
- * Ba vế đầu của «chờ chụp bù» — đã xác nhận, chưa «Khách đã trả đủ», chưa có bản chụp nào — KHÔNG xét đơn còn sống. MỘT nguồn: `DK_CHO_CHUP_BU` = vế này + đơn còn sống; điều kiện chặn Xoá
+ * Ba vế đầu của «chờ chụp bù» — đã xác nhận, chưa «Đối tác đã trả đủ», chưa có bản chụp nào — KHÔNG xét đơn còn sống. MỘT nguồn: `DK_CHO_CHUP_BU` = vế này + đơn còn sống; điều kiện chặn Xoá
  * MỨC (ADR-0238 Phần 3, Task 3) đếm thêm đơn ĐÃ XOÁ có cùng ba vế (khôi phục xong thì «Chụp bù» lại nhận đơn đó).
  */
 export const DK_CHO_CHUP_BU_GOC = (o: string): string =>

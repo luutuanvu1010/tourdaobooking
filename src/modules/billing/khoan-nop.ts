@@ -2,8 +2,8 @@
 // (`coPhieuNopTien`, src/shared/cong-no-dai-ly.ts) TRƯỚC khi gọi tới đây. Số tiền chỉ tính ở máy chủ, từ phần «Công nợ đại lý» (cong-no-dai-ly.ts) — không công thức thứ hai.
 //
 // Cách ghi sổ (b1), Đ2 mục 9:
-//   ghi    — MỘT lô: khoản nộp CHỜ (câu ĐẦU, lính gác đơn đã xác nhận + chưa «Khách đã trả đủ» khi có khoản thu kèm) → khoản «Khách đã trả bạn X ₫» đi ĐÚNG đường «Tôi thu»
-//            (`docLanThu` / `cauLanThu`, người thu = chính đại lý, BOOKER, HELD ngay, lính gác `receiptWithRemittanceStatement` = «chưa Khách đã trả đủ» + khoản nộp của lô đã chèn) khi X > 0 → dòng ảnh biên lai → nhật ký;
+//   ghi    — MỘT lô: khoản nộp CHỜ (câu ĐẦU, lính gác đơn đã xác nhận + chưa «Đối tác đã trả đủ» khi có khoản thu kèm) → khoản «Khách đã trả bạn X ₫» đi ĐÚNG đường «Tôi thu»
+//            (`docLanThu` / `cauLanThu`, người thu = chính đại lý, BOOKER, HELD ngay, lính gác `receiptWithRemittanceStatement` = «chưa Đối tác đã trả đủ» + khoản nộp của lô đã chèn) khi X > 0 → dòng ảnh biên lai → nhật ký;
 //            đặt kho ảnh SAU lô (kho-bien-lai.ts, không ném).
 //   xác nhận — Kế toán / Toàn quyền KHÁC người ghi: kiểm lại trần (Đ2 mục 13) → MỘT lô: phiếu SETTLEMENT (chỉ khi khoản còn chờ) → dòng `sinhDongQuyetToan` (đúng hàm của quyết toán
 //            «nộp») → khoản sang CONFIRMED trỏ phiếu → nhật ký. Trigger `settlement_sign_flip` vẫn canh dòng KHÔNG mang dấu.
@@ -206,7 +206,7 @@ export async function ghiKhoanNop(
     throw e;
   }
   if ((kq[0]!.meta.changes ?? 0) === 0) return loi(409, "stale", "Đơn vừa đổi trạng thái — tải lại phiếu.");
-  // Khoản nộp đã chèn: câu khoản thu kèm có cùng lính gác «chưa Khách đã trả đủ» nên không thể thua riêng. Dòng ảnh không chèn (lưới phòng) ⇒ báo «chưa tải xong», không 5xx.
+  // Khoản nộp đã chèn: câu khoản thu kèm có cùng lính gác «chưa Đối tác đã trả đủ» nên không thể thua riêng. Dòng ảnh không chèn (lưới phòng) ⇒ báo «chưa tải xong», không 5xx.
   if ((kq[viTriAnh]!.meta.changes ?? 0) === 0) return { ok: true, value: { id, bienLaiChuaTaiXong: true } };
   const daLuu = await datBienLai(db, input.kho, { receiptId: id, anhId, bytes: k.tep.bytes, loai: k.tep.loai, luc: () => new Date().toISOString() }, BANG_NOP);
   return { ok: true, value: { id, bienLaiChuaTaiXong: !daLuu } };

@@ -223,7 +223,7 @@ test("Task 5 luật thuần (ADR-0251 Q3.1): phiDaNop — khoản nộp trừ v�
 });
 
 // Task 5 (ADR-0251 Q3; sổ vàng golden/phi-dua-don.json SV-PD-40, SV-PD-42): đường thật từ Đối tác lập đơn → Còn vé (phí 25.000 × 2) → «Đã chuyển tiền» → Kế toán xác nhận
-// → «Khách đã trả đủ» (sổ giữa đối tác và Công ty về 0) → «Hoàn thành».
+// → «Đối tác đã trả đủ» (sổ giữa đối tác và Công ty về 0) → «Hoàn thành».
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 7, 7, 7]);
 let demMa = 0;
 async function donDoiTacCoPhi(w: W, hoaHongBp: number | null): Promise<string> {
@@ -237,10 +237,10 @@ async function donDoiTacCoPhi(w: W, hoaHongBp: number | null): Promise<string> {
   await ok(w.call("POST", `/api/orders/${nhap.id}/quyet-dinh`, { as: ADM, body: { ketQua: "CON_VE", yeuCauId: v.xacNhan.yeuCau.id, updatedAt: v.order.updatedAt, doiPhi: [{ legId: v.order.services[0].legs[0].id, donGia: 25_000, lyDo: "Văn phòng đổi" }] } }), 200, "Còn vé");
   return nhap.id;
 }
-/** «Khách đã trả đủ» (POST /delivered) rồi «Hoàn thành»; trả số dư sổ đối tác ↔ Công ty sau «Khách đã trả đủ». */
+/** «Đối tác đã trả đủ» (POST /delivered) rồi «Hoàn thành»; trả số dư sổ đối tác ↔ Công ty sau «Đối tác đã trả đủ». */
 async function giaoVaHoanThanh(w: W, id: string): Promise<number> {
   w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(HOM_NAY, id);
-  await ok(w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} }), 200, "Khách đã trả đủ");
+  await ok(w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} }), 200, "Đối tác đã trả đủ");
   const ct = congTy(w);
   const so = (w.q("SELECT debtor_party_id d, creditor_party_id c, amount a FROM bil_debt_line WHERE order_id = ?", id) as { d: string; c: string; a: number }[])
     .reduce((t, l) => t + (l.d === B && l.c === ct ? l.a : l.d === ct && l.c === B ? -l.a : 0), 0);
@@ -256,14 +256,14 @@ async function nopVaXacNhan(w: W, id: string, soTien: number, khachDaTra: number
 
 test("SV-PD-42 (đường thật): hoa hồng 0, phí 50.000 — phiếu 1.050.000; khách trả đối tác 1.000.000, đối tác nộp 1.050.000 ⇒ khoản nộp được nhận (không settlement_exceeds_held), Kế toán xác nhận xong công nợ 0", async () => {
   const w = await setup();
-  const id = await donDoiTacCoPhi(w, 0); // mức hoa hồng 0% (có mức, bằng 0) — không mức thì «Khách đã trả đủ» bị chặn «thiếu mức»
+  const id = await donDoiTacCoPhi(w, 0); // mức hoa hồng 0% (có mức, bằng 0) — không mức thì «Đối tác đã trả đủ» bị chặn «thiếu mức»
   assert.deepEqual([(await don(w, id)).total, noPhi(w, id, B)], [1_000_000, 50_000]);
   const p0 = await phieuCN(w, id);
   assert.deepEqual([p0.tong, p0.conLai], [1_050_000, 1_050_000]);
   await nopVaXacNhan(w, id, 1_050_000, 1_000_000);
   const p1 = await phieuCN(w, id);
   assert.deepEqual([p1.daThu, p1.conLai], [1_050_000, 0]);
-  assert.equal(await giaoVaHoanThanh(w, id), 0, "sau «Khách đã trả đủ» sổ đối tác ↔ Công ty về 0, Hoàn thành được");
+  assert.equal(await giaoVaHoanThanh(w, id), 0, "sau «Đối tác đã trả đủ» sổ đối tác ↔ Công ty về 0, Hoàn thành được");
 });
 
 test("SV-PD-40 (đường thật): hoa hồng 10% (100.000), phí 50.000 — phiếu 950.000; khách trả đối tác 1.000.000, đối tác nộp 950.000 ⇒ Đã thu 950.000, công nợ 0", async () => {
@@ -274,7 +274,7 @@ test("SV-PD-40 (đường thật): hoa hồng 10% (100.000), phí 50.000 — phi
   await nopVaXacNhan(w, id, 950_000, 1_000_000);
   const p1 = await phieuCN(w, id);
   assert.deepEqual([p1.daThu, p1.conLai], [950_000, 0]);
-  assert.equal(await giaoVaHoanThanh(w, id), 0, "sau «Khách đã trả đủ» sổ đối tác ↔ Công ty về 0 (hoa hồng 100.000 cấn phần còn giữ), Hoàn thành được");
+  assert.equal(await giaoVaHoanThanh(w, id), 0, "sau «Đối tác đã trả đủ» sổ đối tác ↔ Công ty về 0 (hoa hồng 100.000 cấn phần còn giữ), Hoàn thành được");
 });
 
 // Vòng sửa 1 (B4-R31, kiểm mã Trung 1): hai nơi «bỏ phí» khỏi tiền bên đặt đang giữ hộ, đi đường thật với khoản thu do CHÍNH bên đặt cầm (receipt người thu = bên đặt) — khác

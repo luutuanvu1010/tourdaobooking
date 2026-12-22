@@ -6,7 +6,7 @@
 //  4) Huỷ đơn đang nợ ⇒ nợ về 0, hạn mức trống ra; ngừng hạn mức ⇒ đơn Trả sau mới không xác nhận được (409), đơn Trả trước vẫn qua.
 //  5) Vé của đơn Trả sau (kế hoạch 2026-11-05 Task 5 Step 1; ADR-0168 Đ3, ADR-0170 Đ2 mục 6, ADR-0171 Đ2): đối tác gửi đơn Trả sau ⇒ xác nhận, giữ vé; đối tác mở
 //     và gửi đường dẫn khi chưa trả đồng nào; ghi «Công ty thu» đủ rồi Kế toán nộp một phần ⇒ vẫn còn nợ đúng số; đường dẫn khách thấy đủ vé; Quản trị không huỷ được
-//     (còn nợ, vé đã mở); bước «Khách đã trả đủ» qua khi đã ghi đủ phải thu, nợ vẫn đếm tới khi nộp đủ. Gieo kho vé theo `moLo` / `themVe` của tests/e2e/ve-dien-tu.mjs, mã danh mục RIÊNG ZTS1.
+//     (còn nợ, vé đã mở); bước «Đối tác đã trả đủ» qua khi đã ghi đủ phải thu, nợ vẫn đếm tới khi nộp đủ. Gieo kho vé theo `moLo` / `themVe` của tests/e2e/ve-dien-tu.mjs, mã danh mục RIÊNG ZTS1.
 // Hạn mức dùng số nhỏ (500.000) vì đơn thử ZE1 chỉ 100.000 mỗi người lớn; luật không đổi theo cỡ số. Luật vé chi tiết (quá hạn, ân hạn) nằm ở src/tra-sau-ve.test.ts.
 // Dùng salesA / accountant / superAdmin / field / admin (không đổi tài khoản dùng chung). Hồ sơ đối tác tạo mới mỗi lần chạy.
 import assert from "node:assert/strict";
@@ -159,7 +159,7 @@ console.log("✓ 4) Huỷ đơn nợ ⇒ nợ về 0; ngừng hạn mức ⇒ đ
   assert.equal((await themVe(lo, [veThu(1), veThu(2)])).body?.themDuoc, 2);
   assert.equal((await call(A, "POST", `/api/ve/lo/${lo}/xac-nhan`, {})).status, 200);
 
-  // Đối tác (vai «Công ty lữ hành» ⇒ quyền Đối tác), có cấp hoa hồng riêng TRƯỚC khi xác nhận (bản chụp lúc xác nhận; thiếu mức thì «Khách đã trả đủ» bị giữ vì lý do khác).
+  // Đối tác (vai «Công ty lữ hành» ⇒ quyền Đối tác), có cấp hoa hồng riêng TRƯỚC khi xác nhận (bản chụp lúc xác nhận; thiếu mức thì «Đối tác đã trả đủ» bị giữ vì lý do khác).
   const tk = await call(SA, "POST", "/api/staff", { taoHoSoMoi: true, fullName: `Đại Lý Vé Trả Sau ${CHU}`, phone: randomPhone(), roles: ["TRAVEL_AGENCY"] });
   assert.equal(tk.status, 201, JSON.stringify(tk.body));
   const DT = (await login(tk.body.staff.phone, tk.body.pin)).cookie;
@@ -172,7 +172,7 @@ console.log("✓ 4) Huỷ đơn nợ ⇒ nợ về 0; ngừng hạn mức ⇒ đ
   r = await call(SA, "POST", "/api/tra-sau/han-muc", { partyId: BEN5, hanMuc: 1_000_000, gioTra: 168, gioAnHan: 0 });
   assert.equal(r.status, 201, JSON.stringify(r.body));
 
-  // Đối tác gửi đơn Trả sau 2 người lớn, đi hôm nay (để «Xác nhận khách đã trả đủ» bấm được ngay)
+  // Đối tác gửi đơn Trả sau 2 người lớn, đi hôm nay (để «Xác nhận đối tác đã trả đủ» bấm được ngay)
   r = await call(DT, "POST", "/api/orders", orderInput({ customerName: `Khách Vé Trả Sau ${CHU}`, customerPhone: "0913571360", paymentTerm: "CREDIT", services: [catalogService({ catalogCode: "ZTS1", catalogPriceSeen: { adult: 100000 }, pax: { adult: 2 }, departDate: vnDate(0) })] }));
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const don = { id: r.body.order.id, total: r.body.order.total };
@@ -199,7 +199,7 @@ console.log("✓ 4) Huỷ đơn nợ ⇒ nợ về 0; ngừng hạn mức ⇒ đ
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const noDon = async () => (await call(ACC, "GET", `/api/tra-sau/han-muc/${BEN5}/don`)).body.don.map((d) => [d.orderId, d.no]);
   // ADR-0182 Đ1 (12/11): nợ tính theo GIÁ ĐẠI LÝ ngay từ lúc xác nhận — đơn 200.000, hoa hồng 20.000 (mức riêng 10 % cấp cho BEN5 ở trên — không dựa vào mức theo vai do kịch bản khác để lại) ⇒
-  // 180.000 − 1.000 nộp = 179.000, đúng số «sau Khách đã trả đủ» bên dưới (bản cũ: 199.000 rồi mới tụt xuống 179.000).
+  // 180.000 − 1.000 nộp = 179.000, đúng số «sau Đối tác đã trả đủ» bên dưới (bản cũ: 199.000 rồi mới tụt xuống 179.000).
   assert.deepEqual(await noDon(), [[don.id, 179_000]], "nộp một phần: còn nợ = giá đại lý − phần đã nộp");
   r = await call(DT, "GET", `/api/tra-sau/con-duoc-dung?benDat=${BEN5}`);
   assert.equal(r.body.conDuocDung, 1_000_000 - 179_000, "hạn mức khả dụng không trống ra cả đơn (ADR-0182: theo giá đại lý)");
@@ -251,5 +251,5 @@ console.log("✓ 4) Huỷ đơn nợ ⇒ nợ về 0; ngừng hạn mức ⇒ đ
   assert.equal((await nop(179_001)).status, 409, "sổ không nhận nộp quá phần còn giữ");
   { const x = await nop(179_000); assert.equal(x.status, 201, JSON.stringify(x.body)); }
   assert.deepEqual(await noDon(), [], "nộp đủ: hết nợ");
-  console.log("✓ 5) Vé đơn Trả sau: gửi đơn ⇒ xác nhận + giữ vé; đối tác mở và gửi khi chưa thu; nộp một phần còn nợ 179.000 (giá đại lý, ADR-0182); khách thấy đủ vé; huỷ 409; bước Khách đã trả đủ qua khi ghi đủ, nợ còn 179.000 (trừ hoa hồng) tới khi nộp đủ");
+  console.log("✓ 5) Vé đơn Trả sau: gửi đơn ⇒ xác nhận + giữ vé; đối tác mở và gửi khi chưa thu; nộp một phần còn nợ 179.000 (giá đại lý, ADR-0182); khách thấy đủ vé; huỷ 409; bước Đối tác đã trả đủ qua khi ghi đủ, nợ còn 179.000 (trừ hoa hồng) tới khi nộp đủ");
 }

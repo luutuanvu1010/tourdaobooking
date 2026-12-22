@@ -327,7 +327,7 @@ const RECEIPT_BEFORE_DELIVERED = defineSql(
    WHERE EXISTS (SELECT 1 FROM v_ord_order_state WHERE id = ?2 AND delivered_at IS NULL)`,
 );
 /**
- * ADR-0182 phần B Đ2 mục 9, 13: khoản «Khách đã trả bạn X ₫» ghi kèm khoản nộp — CHỈ khi khoản nộp ?14 của CHÍNH lô đã chèn (còn chờ) và đơn chưa «Khách đã trả đủ».
+ * ADR-0182 phần B Đ2 mục 9, 13: khoản «Khách đã trả bạn X ₫» ghi kèm khoản nộp — CHỈ khi khoản nộp ?14 của CHÍNH lô đã chèn (còn chờ) và đơn chưa «Đối tác đã trả đủ».
  * Câu khoản nộp thua lính gác (đơn vừa đổi trạng thái giữa lúc đọc và lúc ghi) thì câu này không chèn ⇒ không có khoản thu / dòng giữ hộ mồ côi.
  */
 const RECEIPT_WITH_REMITTANCE = defineSql(

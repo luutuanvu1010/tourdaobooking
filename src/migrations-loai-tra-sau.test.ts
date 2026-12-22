@@ -37,7 +37,7 @@ function seedOrder(db: DatabaseSync, id: string, term: "PREPAID" | "CREDIT", xac
 const chup = (db: DatabaseSync, id: string, b: string | null) =>
   run(db, "UPDATE orders SET credit_due_at = ?, credit_grace_until = ?, credit_due_date = '2026-11-24', credit_basis = ? WHERE id = ?", HAN, HAN, b, id);
 
-test("0187 có mặt; đơn Trả sau cũ đã qua nháp (kể cả đã tới «Khách đã trả đủ») mang LIMIT; nháp Trả sau và đơn Thanh toán ngay giữ NULL", () => {
+test("0187 có mặt; đơn Trả sau cũ đã qua nháp (kể cả đã tới «Đối tác đã trả đủ») mang LIMIT; nháp Trả sau và đơn Thanh toán ngay giữ NULL", () => {
   assert.ok(files.includes(FILE), `phải có migration ${FILE}`);
   const db = open(files.filter((f) => f < FILE));
   seedStaff(db);
@@ -80,7 +80,7 @@ test("credit_basis: không gắn ngoài câu chụp hạn trả; không gắn ch
   assert.equal(basis(db, "b"), null);
 });
 
-test("khoá «Khách đã trả đủ» phủ credit_basis; view billing đọc có credit_basis và giữ mọi cột cũ", () => {
+test("khoá «Đối tác đã trả đủ» phủ credit_basis; view billing đọc có credit_basis và giữ mọi cột cũ", () => {
   const db = open(files);
   seedStaff(db);
   seedOrder(db, "e", "CREDIT", true);

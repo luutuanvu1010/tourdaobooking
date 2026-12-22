@@ -4,7 +4,7 @@
 import { defineSql } from "../../shared/sql-registry.ts";
 import type { LoaiTep } from "../../shared/tep-dinh-kem.ts";
 
-// Chèn khoản nộp — câu ĐẦU của lô (Đ2 mục 13). Lính gác: đơn ĐÃ XÁC NHẬN, và khi lô ghi kèm khoản «Khách đã trả đại lý» (?8 = 1) thì đơn CHƯA «Khách đã trả đủ» (cùng điều kiện câu khoản thu
+// Chèn khoản nộp — câu ĐẦU của lô (Đ2 mục 13). Lính gác: đơn ĐÃ XÁC NHẬN, và khi lô ghi kèm khoản «Khách đã trả đại lý» (?8 = 1) thì đơn CHƯA «Đối tác đã trả đủ» (cùng điều kiện câu khoản thu
 // `receipt_before_delivered` — khe đọc–ghi không để lại khoản nộp mồ côi không có dòng giữ hộ). Hai khoản chờ cùng đơn ⇒ chỉ mục duy nhất một phần huỷ CẢ lô.
 // ?1 id, ?2 đơn, ?3 hồ sơ đại lý, ?4 số tiền, ?5 ngày chuyển, ?6 người ghi, ?7 bây giờ, ?8 có khoản thu kèm (0/1).
 const CHEN_NOP = defineSql(

@@ -1,5 +1,5 @@
 // PHÍ ĐƯA ĐÓN CHỈ ĐỐI TÁC TRẢ CÔNG TY (ADR-0251, bản 4 Task 8) trên API THẬT (wrangler dev, D1 local tạm): bốn ca sổ vàng SV-PD-40…43 (golden/phi-dua-don.json, khoá
-// `cac_ca_ben_dat_tra`) từ Đối tác lập đơn tới «Khách đã trả đủ»: tổng đơn, phải thu, biên nhận (không phí), khối «Hoa hồng của bạn» (phí + «Bạn trả Công ty» = phiếu), phiếu
+// `cac_ca_ben_dat_tra`) từ Đối tác lập đơn tới «Đối tác đã trả đủ»: tổng đơn, phải thu, biên nhận (không phí), khối «Hoa hồng của bạn» (phí + «Bạn trả Công ty» = phiếu), phiếu
 // công nợ, công nợ còn lại, số dư sổ đối tác ↔ Công ty. Cộng một đơn LUẬT CŨ (dấu 0, gieo bằng sql() như đơn xác nhận trước ngày phát hành): biên nhận vẫn có dòng phí, tổng gồm phí.
 // D1 chung với kịch bản khác: mã danh mục riêng ZPB1 (cờ «cần xác nhận» tắt, trả về cuối kịch bản); bốn tài khoản Đối tác dùng một lần, mức hoa hồng RIÊNG của từng hồ sơ
 // (không đụng mức theo vai); phí đưa đón bật từ hôm nay rồi tắt ở `finally` (tests/e2e/lib-phi-don.mjs — đầu ca đòi phí đang tắt). Chỉ đọc tài khoản dùng chung.
@@ -71,10 +71,10 @@ try {
     const maGd = `E2EPBD${ma.replace(/\D/g, "")}${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     phai(await call(ACC, "POST", `/api/orders/${id}/khoan-nop/${r.id}/xac-nhan`, { maGiaoDich: maGd, soThucChuyen: soTien }), 200, `${ma} Kế toán xác nhận`);
   }
-  /** «Khách đã trả đủ» (ngày đi dời về hôm nay bằng SQL — như bài đường thật). Trả số dư sổ bên đặt ↔ Công ty sau lô. */
+  /** «Đối tác đã trả đủ» (ngày đi dời về hôm nay bằng SQL — như bài đường thật). Trả số dư sổ bên đặt ↔ Công ty sau lô. */
   async function giao(ma, { tk, id }) {
     await sql(`UPDATE order_service SET depart_date = '${vnDate(0)}' WHERE order_id = '${id}'`);
-    phai(await call(SUPER, "POST", `/api/orders/${id}/delivered`, {}), 200, `${ma} Khách đã trả đủ`);
+    phai(await call(SUPER, "POST", `/api/orders/${id}/delivered`, {}), 200, `${ma} Đối tác đã trả đủ`);
     return soDu(id, tk.partyId);
   }
 
@@ -86,9 +86,9 @@ try {
     await nop("SV-PD-40", d, 950_000, 1_000_000);
     const p1 = await phieu(d.id);
     assert.deepEqual([p1.daThu, p1.conLai], [950_000, 0], "SV-PD-40 công nợ về 0");
-    assert.equal(await giao("SV-PD-40", d), 0, "SV-PD-40 sổ về 0 sau «Khách đã trả đủ»");
+    assert.equal(await giao("SV-PD-40", d), 0, "SV-PD-40 sổ về 0 sau «Đối tác đã trả đủ»");
     phai(await call(ACC, "POST", `/api/orders/${d.id}/completed`, {}), 200, "SV-PD-40 Hoàn thành");
-    console.log("✓ SV-PD-40: tổng 1.000.000, biên nhận không phí, trả Công ty 950.000 = phiếu; nộp 950.000 ⇒ công nợ 0; «Khách đã trả đủ» sổ 0; Hoàn thành");
+    console.log("✓ SV-PD-40: tổng 1.000.000, biên nhận không phí, trả Công ty 950.000 = phiếu; nộp 950.000 ⇒ công nợ 0; «Đối tác đã trả đủ» sổ 0; Hoàn thành");
   }
   // ---- SV-PD-41: như ca 40; khách trả tiền mặt cho Công ty 1.000.000
   {
@@ -97,8 +97,8 @@ try {
     phai(await call(ACC, "POST", `/api/orders/${d.id}/payments`, { soTien: 1_000_000, hinhThuc: "CASH", nguoiThu: "cong_ty" }), 201, "SV-PD-41 Công ty thu");
     const p1 = await phieu(d.id);
     assert.equal(p1.conLai, -50_000, "SV-PD-41 Tour Đảo nợ đối tác 50.000");
-    assert.equal(await giao("SV-PD-41", d), -50_000, "SV-PD-41 sổ −50.000 sau «Khách đã trả đủ»");
-    console.log("✓ SV-PD-41: khách trả Công ty 1.000.000 ⇒ công nợ còn lại −50.000; «Khách đã trả đủ» sổ −50.000");
+    assert.equal(await giao("SV-PD-41", d), -50_000, "SV-PD-41 sổ −50.000 sau «Đối tác đã trả đủ»");
+    console.log("✓ SV-PD-41: khách trả Công ty 1.000.000 ⇒ công nợ còn lại −50.000; «Đối tác đã trả đủ» sổ −50.000");
   }
   // ---- SV-PD-42: hoa hồng 0, phí 50.000; khách trả đối tác 1.000.000, đối tác nộp 1.050.000
   {
@@ -110,7 +110,7 @@ try {
     assert.deepEqual([p1.daThu, p1.conLai], [1_050_000, 0], "SV-PD-42 khoản nộp gồm phí được nhận, công nợ 0");
     assert.equal(await giao("SV-PD-42", d), 0, "SV-PD-42 sổ về 0");
     phai(await call(ACC, "POST", `/api/orders/${d.id}/completed`, {}), 200, "SV-PD-42 Hoàn thành");
-    console.log("✓ SV-PD-42: phiếu 1.050.000; nộp 1.050.000 (khách trả 1.000.000) được nhận, công nợ 0; «Khách đã trả đủ» sổ 0; Hoàn thành");
+    console.log("✓ SV-PD-42: phiếu 1.050.000; nộp 1.050.000 (khách trả 1.000.000) được nhận, công nợ 0; «Đối tác đã trả đủ» sổ 0; Hoàn thành");
   }
   // ---- SV-PD-43: hoa hồng 10%, không đưa đón; nộp 900.000 — mọi số như hôm nay
   {
@@ -124,7 +124,7 @@ try {
     assert.equal((await phieu(d.id)).conLai, 0);
     assert.equal(await giao("SV-PD-43", d), 0, "SV-PD-43 sổ 0");
     phai(await call(ACC, "POST", `/api/orders/${d.id}/completed`, {}), 200, "SV-PD-43 Hoàn thành");
-    console.log("✓ SV-PD-43: không đưa đón ⇒ phiếu 900.000; nộp 900.000 ⇒ công nợ 0; «Khách đã trả đủ» sổ 0; Hoàn thành");
+    console.log("✓ SV-PD-43: không đưa đón ⇒ phiếu 900.000; nộp 900.000 ⇒ công nợ 0; «Đối tác đã trả đủ» sổ 0; Hoàn thành");
   }
   // ---- Đơn LUẬT CŨ (dấu 0): văn phòng lập nháp cho đối tác có lượt đón 25.000 × 2, rồi gieo xác nhận theo luật cũ bằng SQL (như đơn xác nhận trước ngày phát hành bản 4:
   // dấu 0, tạm tính gồm phí, không dòng phí trên sổ) — trigger gác dấu cho NULL → 0 trong chính câu nháp → xác nhận; trigger khớp tạm tính dấu 0 đòi Σ MỌI dòng.

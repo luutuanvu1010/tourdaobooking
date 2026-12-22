@@ -591,7 +591,7 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
       ),
       // ADR-0230 Đ2 mục 2: đơn «Trả lúc check-in» — HDV thu tiền mặt khi khách check-in; số «còn thu» từ sổ tiền (không đoán khi chưa tải được).
       a.traLucCheckin && a.status === "confirmed" && !tien?.daGiao ? h("p", { class: "hdv-note" }, cauNhacCheckin(tien ? tien.conLai : null, vnd)) : null,
-      tien?.daGiao ? h("p", { class: "hdv-note" }, tien.hoanThanh ? "Hoàn thành." : "Khách đã trả đủ: đơn đã khoá.") : null,
+      tien?.daGiao ? h("p", { class: "hdv-note" }, tien.hoanThanh ? "Hoàn thành." : "Đối tác đã trả đủ: đơn đã khoá.") : null,
       a.status === "draft" ? h("p", { class: "hdv-note" }, "Đơn chưa xác nhận — chưa thể huỷ hay sửa số khách.") : null,
       // bản 1.39: "Xem đơn" mở trang đơn (hướng dẫn viên xem được đơn mình đang phụ trách — máy chủ quyết). Ghi tiền đã thu / bấm "Đã giao – đã thu đủ"
       // làm ở đó (mục Thanh toán — sổ tiền lượt 1).

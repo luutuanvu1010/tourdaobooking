@@ -1313,7 +1313,7 @@ export function createApp(opts: AppOptions) {
         const msg = e instanceof Error ? e.message : String(e);
         if (/\border_(delivered|completed):/.test(msg)) {
           console.warn(JSON.stringify({ level: "warn", event: "order_delivered_race", requestId, method: request.method, path: new URL(request.url).pathname }));
-          return json({ error: { code: "order_delivered", message: "Đơn đã ở bước Khách đã trả đủ (vừa có người bấm) — không sửa được nữa. Tải lại để xem đơn mới nhất." } }, 409);
+          return json({ error: { code: "order_delivered", message: "Đơn đã ở bước Đối tác đã trả đủ (vừa có người bấm) — không sửa được nữa. Tải lại để xem đơn mới nhất." } }, 409);
         }
         // ADR-0238 / ADR-0164 Đ4 (Trọng tâm soát 1): lệnh ghi vào bản ghi đã ở Thùng rác (người khác vừa xoá giữa lúc đọc và lúc ghi) → trigger 0196 RAISE `da_xoa: …`, cả lô đã huỷ.
         // Trả 410 câu đã chốt (không lộ chữ thô của CSDL), không 500 chung.

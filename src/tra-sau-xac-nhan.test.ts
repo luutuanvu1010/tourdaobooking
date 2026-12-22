@@ -310,7 +310,7 @@ test("«Đã giao» đơn Trả sau còn nợ đi qua ROUTE THẬT: 409 «Đối
   assert.equal((await w.call("POST", `/api/orders/${o.id}/payments`, { as: ACC, body: { soTien: T_ZB1, hinhThuc: "CASH", nguoiThu: "cong_ty" } })).status, 201);
   const du = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: SUP, body: {} });
   assert.equal(du.status, 200, du.text);
-  assert.equal(hoaHong(), 1, "thu đủ rồi bấm Xác nhận khách đã trả đủ: hoa hồng mới vào sổ");
+  assert.equal(hoaHong(), 1, "thu đủ rồi bấm Xác nhận đối tác đã trả đủ: hoa hồng mới vào sổ");
 });
 
 // ADR-0198 Đ1.4: cổng hạn mức lúc LƯU đơn (POST /api/orders, PUT /api/orders/:id) — đối tác gửi ⇒ câu không số; văn phòng gửi ⇒ câu có số. Mã lỗi giữ nguyên ở cả hai.

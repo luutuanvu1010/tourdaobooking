@@ -124,7 +124,7 @@
 // ZQH1, hai tài khoản Đối tác dùng một lần (mức 10% RIÊNG của hồ sơ đại lý — không thêm mức theo vai, xem so-dai-ly), một dòng giá gốc phí đưa đón của ZQH1; `finally` tắt phí, kết
 // thúc mức của khu vực thử, ngưng khu vực, ghi dòng giá gốc rỗng mới; để lại một đơn nháp thử; chỉ đọc tài khoản dùng chung. Ca (g) đếm dòng mọi bảng: cần các kịch bản cùng nhóm chạy lần lượt.
 // "phi-don-ben-dat" (ADR-0251, bản 4 Task 8) ngay sau "tinh-thu-hoa-hong" (SAU "phi-don-xac-nhan" như mọi ca phí của tests/e2e/lib-phi-don.mjs — đầu ca đòi phí đang tắt): mã danh mục
-// riêng ZPB1, năm tài khoản Đối tác dùng một lần (mức hoa hồng RIÊNG của từng hồ sơ), bốn ca SV-PD-40…43 tới «Khách đã trả đủ» (ba ca tới «Hoàn thành») và một đơn luật cũ gieo
+// riêng ZPB1, năm tài khoản Đối tác dùng một lần (mức hoa hồng RIÊNG của từng hồ sơ), bốn ca SV-PD-40…43 tới «Đối tác đã trả đủ» (ba ca tới «Hoàn thành») và một đơn luật cũ gieo
 // bằng SQL; `finally` tắt phí; công tắc «Hiện riêng phí đưa đón trên biên nhận khách lẻ» trả về tắt (mặc định); chỉ đọc tài khoản dùng chung.
 // "diem-den" (ADR-0253, phần ba bản 1 Task 6) đứng MUỘN, ngay trước "anh-ban-giao": thêm một điểm đến dùng một lần (tên theo Date.now()), bật rồi TẮT lại (điểm đến không xoá được —
 // kịch bản sau cùng nhóm thấy một điểm đến đang bật như trước), một dịch vụ (route ADR-0242) + một nhóm của điểm đến đó, dịch vụ NGỪNG BÁN ở `finally`; tài xế / xe / hai chuyến

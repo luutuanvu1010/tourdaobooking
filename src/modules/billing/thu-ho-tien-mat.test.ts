@@ -94,7 +94,7 @@ test("đơn mang dấu: Công ty / HDV ghi chuyển khoản hoặc «Khác» ⇒
   assert.equal(w.q("SELECT collector_role_code AS v FROM bil_payment_receipt WHERE order_id = ? ORDER BY rowid DESC LIMIT 1", id)[0].v, "BOOKER");
 });
 
-test("/delivered kèm khoản thu chuyển khoản của HDV ⇒ 409, đơn không sang «Khách đã trả đủ»", async () => {
+test("/delivered kèm khoản thu chuyển khoản của HDV ⇒ 409, đơn không sang «Đối tác đã trả đủ»", async () => {
   const w = setup();
   const id = await don(w);
   const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: HDV, body: { lanThu: { soTien: 1_000_000, hinhThuc: "BANK_TRANSFER", nguoiThu: "toi" } } });

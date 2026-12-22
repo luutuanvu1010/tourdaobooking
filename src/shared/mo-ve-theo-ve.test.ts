@@ -1,5 +1,5 @@
 // ADR-0175 Đ2.1, Đ2.2 (kế hoạch vé Tour Đảo Task 7): cổng mở vé quyết THEO TỪNG VÉ. Vé hãng ngoài: đúng `moTheoTien` (kết quả `moVeDuoc` hiện hành), không thêm điều kiện.
-// Vé Tour Đảo: đơn đã xác nhận, và (không thuộc diện đối tác hoặc cổng tiền đạt). «Khách đã trả đủ» là cờ riêng, đơn vẫn `confirmed`.
+// Vé Tour Đảo: đơn đã xác nhận, và (không thuộc diện đối tác hoặc cổng tiền đạt). «Đối tác đã trả đủ» là cờ riêng, đơn vẫn `confirmed`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { veMoDuocTheoVe } from "./mo-ve-theo-ve.ts";
@@ -33,7 +33,7 @@ test("đơn huỷ hoặc nháp: vé Tour Đảo không bao giờ mở, kể cả
   }
 });
 
-test("đơn đã đánh dấu «Khách đã trả đủ» (vẫn confirmed): vé Tour Đảo vẫn mở, vé đã mở vẫn xem được", () => {
+test("đơn đã đánh dấu «Đối tác đã trả đủ» (vẫn confirmed): vé Tour Đảo vẫn mở, vé đã mở vẫn xem được", () => {
   assert.equal(veMoDuocTheoVe(TD(), { trangThai: "confirmed", dienDoiTac: false, moTheoTien: true }), true);
   assert.equal(veMoDuocTheoVe(TD(true), { trangThai: "confirmed", dienDoiTac: true, moTheoTien: true }), true);
   assert.equal(veMoDuocTheoVe(HN(true), { trangThai: "confirmed", dienDoiTac: false, moTheoTien: true }), true);
