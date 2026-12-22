@@ -27,7 +27,8 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "doi", text: "Tiền khách trả tại quầy nhà cung cấp, sau khi Kế toán xác nhận, được trừ vào số đối tác còn nợ Tour Đảo." },
       { kind: "moi", text: "Đối tác còn nợ mà không giữ tiền khách của đơn vẫn nộp được: Kế toán xác nhận khoản nộp tới đúng số còn nợ." },
       { kind: "doi", text: "Trang đơn của đối tác: dòng in đậm là số đối tác còn nợ Tour Đảo; ô «Còn thiếu» ở Trang chủ cũng cộng theo số này." },
-      { kind: "doi", text: "Kế toán lưu ý: đối tác nộp xong mà đơn chưa chốt thì Sổ công nợ tạm ghi «Công ty đang nợ» số vừa nộp. Đừng trả lại: số này tự hết khi chốt bước." },
+      { kind: "moi", text: "Sổ công nợ: tiền đối tác nộp trước khi đơn chốt bước nằm ở ô «Đối tác nộp trước», không tính là «Công ty đang nợ»; chốt bước xong thì tự hết." },
+      { kind: "doi", text: "Trang đơn của đối tác, khối «Kế toán»: ghi rõ số đối tác đang giữ là tiền khách của đơn, gồm cả hoa hồng, không phải số phải thu." },
     ],
   },
   {

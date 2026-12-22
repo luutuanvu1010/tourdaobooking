@@ -324,3 +324,46 @@ Phát hiện và cách xử lý:
 - Câu hỏi 5 rộng hơn: `service.ts` tính `dangGiu` từ số dư sổ chưa có dòng hoa hồng (dòng này ghi lúc chốt bước), nên sau khi đối tác nộp đúng số nợ, khối «Kế toán» vẫn còn dòng «… còn <hoa hồng> chưa nộp về công ty» kèm nút. Đọc từ mã, chưa chạy thử, chưa có ảnh.
 - Lệnh chỉ đọc (`scripts/bang-don-doi-so-adr-0280.mjs`) chỉ liệt kê đơn có số nợ cũ khác số nợ mới. Đơn bị chặn mới ở bước chốt (bán lẻ đủ, đối tác còn nợ) mà số nợ không đổi thì không vào bảng. Thêm một dòng đếm nhóm này là việc ngoài tiêu chí 14: chờ chủ nói có cần không.
 - Ví dụ số đúng của kịch bản trình duyệt: giá bán 2.700.000 ₫, hoa hồng 270.000 ₫, giá đại lý 2.430.000 ₫, khách đã trả đối tác đủ, đối tác đã nộp 1.430.000 ₫ ⇒ còn nợ 1.000.000 ₫ và đang cầm 1.270.000 ₫.
+
+## Câu hỏi 5 — chủ trả lời 22/12/2026: «Ghi rõ tiền đang giữ» (việc 6 đóng)
+
+- **Lời chủ** (ở phiên thi công, bấm nút trả lời của câu «Hai số đứng cạnh nhau ở trang đơn của Kế toán: bạn chọn xử lý thế nào?»): «Ghi rõ tiền đang giữ». Câu mẫu đã trình trong cùng lượt: «… đang giữ 1.270.000 ₫ tiền khách của đơn này, gồm cả hoa hồng».
+- **Đã làm:** ở đơn đi luật công nợ CHƯA chốt bước, dòng của bên đặt trong khối «Kế toán» của trang đơn ghi «<tên> đang giữ <số> tiền khách của đơn này, gồm cả hoa hồng» (`cauTienDangGiu`, `src/shared/nut-khoan-thu.ts`; gọi ở `khoiKeToan`, `web/order.ts`). Mọi dòng khác (nhân viên, hướng dẫn viên, đơn không đi luật công nợ, đơn đã chốt bước) giữ câu chủ duyệt 18/10. Chỉ đổi chữ: nút «Đã nộp về công ty», số nút ghi và máy chủ không đổi.
+- **Kiểm:** bài «ADR-0280 câu hỏi 5» đỏ trước, xanh sau; kịch bản trình duyệt của ADR-0280 11/11 ở hai khổ, bước 1 kiểm thêm câu mới. Trợ lý chấm giao diện xem lại hai ảnh `01-don-no-ke-toan-390/1280`: phát hiện Nặng cũ «đã hết», không có Nặng mới; một điểm Nhỏ (khổ 390 câu xuống ba dòng, chữ «hồng» đứng lẻ cạnh nút) và một điều cần chủ biết (nút vẫn đứng sau số tiền đang giữ, đúng như chủ chọn giữ nút).
+- **Lỗi gặp và cách sửa:** lượt `npm test` sau khi sửa đỏ 1 bài — bài canh «giao diện hỏi bảng quyền» thấy trang đơn nhập một tệp `src/shared` có hàm hỏi thẳng mã quyền Kế toán. Không thêm mục miễn: dời hàm chữ sang tệp chữ của thẻ Thanh toán. Lần lưu `80fab4425`, `3dd62123c`.
+- **Bảng việc gốc:** việc 6 xong ⇒ xong 9 / 10 (việc 9 chờ chủ chạy lệnh chỉ đọc).
+
+## ADR-0281 — làm chung lần phát hành (việc B1 đến B6, 22/12/2026)
+
+**Nguồn việc.** Tin của phiên lập kế hoạch gửi sang phiên thi công: chủ duyệt quyết định bổ sung 0281, nguyên văn «Duyệt 0281», chọn làm chung lần phát hành. Người thi công đã tự mở tệp quyết định sau khi gộp nhánh tài liệu (lần lưu gộp `d8da32332`): dòng Trạng thái ghi accepted 22/12/2026; sổ hạn có khoá `xay_tren_cho_phep_adr_0281` ở cả HC-5.19 và HC-4.2. Kế hoạch: `2026-12-22-adr-0281-khoan-nop-truoc-ke-hoach.md`.
+
+**Xây trên lỗ đang hở: HC-5.19, HC-4.2** (chủ cho phép kèm lời duyệt, như ADR-0280). Không migration, không trigger, không sửa tệp 0241, không đổi ô quyền nào.
+
+| Việc | Đã làm | Bằng chứng | Lần lưu |
+|---|---|---|---|
+| B1 | Hàm thuần `nopTruocChoChot` (Đ1); tầng đọc dòng sổ mang cột dấu (`LINE_COLS`, `LineDbRow`, `toLineRow`) | Bảng ca ở `rules.test.ts` (tiêu chí 1, 3, 4, 5, 8, đã qua bước, không dòng mang dấu) đỏ rồi xanh | `655c10adf` |
+| B2 | `ghiQuyetToan` chiều «trả»: trần = số công ty đang nợ − khoản nộp trước; mã `tra_khoan_nop_truoc`; câu chặn chữ chủ duyệt | Năm bài route «ADR-0281 tiêu chí 1 đến 8» đỏ rồi xanh; chiều «nộp» không bài nào đổi | `5a33a0703` |
+| B3 | Sổ công nợ phía máy chủ: hàng có `nopTruoc`, `dangGiu` là số dư còn lại; `tongNopTruoc`; chi tiết có nhóm `nopTruoc`, `conLai`; cờ «lệch» gồm nhóm mới | Bài «tiêu chí 9 (máy chủ)» ba ca và ca số dư sổ bằng 0; bài đối chiếu «tiêu chí 10»; bài so đôi «còn số dư» xanh | `c857f5b23`, `64f37bffd` |
+| B4 | Màn Sổ công nợ sáu chỗ; câu báo không xoá được hồ sơ thêm «nộp trước» | Bài chữ đỏ rồi xanh; kịch bản trình duyệt mới 8/8 ở hai khổ; trợ lý chấm: sáu chỗ khớp bảng, **còn một phát hiện Nặng ngoài điều quyết định nêu** (dưới đây) | `64f37bffd` |
+| B5 | Khái niệm «Đối tác nộp trước» ở bảng từ ngữ; dòng nhật ký 3.116 viết lại; tài liệu thiết kế, sổ tay sửa đổi, sổ hàng rào, bảng kịch bản trình duyệt; áp chữ câu hỏi 5 | Bài canh bảng từ ngữ, nhật ký thay đổi, Hướng dẫn và 1.297 bài canh tài liệu xanh | lần lưu của mục này |
+
+**Chi tiết cần người sau biết.**
+- **Tiêu chí 4** dựng được bằng lệnh thật: yêu cầu điều chỉnh loại hoàn khách (bên nợ là công ty, bên được nợ là đối tác) 100.000 ₫, người thứ hai duyệt ⇒ sổ ghi công ty nợ 350.000 ₫.
+- **Tiêu chí 5** dựng được bằng lệnh thật: 2 khách × 2.500.000, giảm 400.000, bớt còn 1 khách; Công ty thu 2.000.000, Kế toán ghi khách trả đối tác 100.000 ⇒ nợ 250.000, đang giữ 100.000; nộp 250.000 mang dấu ⇒ sổ ghi công ty nợ 150.000.
+- **Tiêu chí 8 KHÔNG dựng được bằng lệnh thật.** Ở loại đơn duy nhất mà sổ ghi công ty nợ sau khi nộp (giảm giá lớn hơn hoa hồng sau khi bớt khách), lệnh «Đổi khách» trả 409 `discount_exceeds_commission`. Bài route đổi bên đặt thẳng trên dữ liệu thử rồi gọi lệnh «trả» thật; luật thuần của ca này có ở `rules.test.ts`.
+- **Khoản này hiếm trong luồng thường.** Lệnh ghi khoản nộp tự ghi kèm «Khách đã trả bạn X ₫» (phần bán lẻ chưa thu), nên sổ chỉ ghi ngược khi bán lẻ đã thu đủ mà đối tác vẫn còn nợ, tức đơn có giảm giá lớn hơn hoa hồng (thường do bớt khách sau khi lập).
+- **Bài cũ đổi có chủ ý:** bài «Đ3 mục 4» của ADR-0280 trước khẳng định hàng Sổ công nợ là −250.000 và ô «Công ty đang nợ» 250.000; nay khẳng định số dư còn lại 0, nộp trước 250.000, ô «Công ty đang nợ» 0.
+- **Thứ tự hàng ở danh sách** vẫn xếp theo độ lớn số dư còn lại; bên chỉ có khoản nộp trước (số dư còn lại 0) đứng cuối. Quyết định không nói tới thứ tự nên không đổi.
+- **Lệnh chỉ đọc của việc 9** không đếm được đơn đang trong khoảng chờ ở bản chạy thật (cột dấu chưa có ở đó); không thêm cột vào lệnh, đúng kế hoạch.
+
+**Thấy chặn thật (tiêu chí 11, 22/12/2026):** bỏ `nopTruoc` khỏi lời gọi `kiemQuyetToan` trong `ghiQuyetToan` ⇒ bài «ADR-0281 tiêu chí 1, 2» đỏ (lệnh trả 1 ₫ được nhận, 201 thay vì 409); hoàn nguyên bằng `git checkout` ⇒ xanh. Đã ghi dòng vào sổ hàng rào.
+
+**Trợ lý chấm giao diện, màn Sổ công nợ (lần lưu `64f37bffd`; xem trọn bảy ảnh, không chạy máy đo):** sáu chỗ của Đ3 mục 2 khớp bảng ở cả hai khổ; không lộ chữ Anh, mã thô, chữ đã loại.
+
+| Mức | Phát hiện | Xử lý |
+|---|---|---|
+| Nặng | Cuối trang chi tiết, hai dòng «Cộng các đơn» và «= Số dư» vẫn mang số ÂM theo sổ (ca i: −250.000 ₫ ✓ Khớp, ngay dưới «Công ty nợ 0 ₫»; ca ii: −350.000 ₫; ca iii: −150.000 ₫). Người đọc quen «số âm là công ty nợ» có thể vẫn hiểu là tiền phải trả lại. | **Câu hỏi 6 cho chủ (dừng phần này).** Bảng sáu chỗ của quyết định chỉ nói thêm dòng «Nộp trước» và «Công ty nợ» không cộng khoản này; không nói hai dòng tổng cuối trang hiện số nào. Kế hoạch dặn: thấy một ô cũ đổi nghĩa ngoài điều quyết định nêu thì dừng và hỏi. Ba phương án: (a) giữ nguyên — hai dòng đó là số theo sổ, cộng đủ ba dòng trên thì khớp; (b) **khuyến nghị** — hai dòng tổng hiện SỐ DƯ CÒN LẠI (đã bỏ khoản nộp trước ra), dòng «Nộp trước» đứng riêng sau cùng; không cần chữ mới, cờ «lệch» vẫn do máy chủ so với sổ; (c) giữ số theo sổ nhưng đổi nhãn cho rõ (cần chủ chọn chữ). |
+| Nhỏ | Khổ 390: hàng hai vế «… · Nộp trước …» dài, ký hiệu «₫» có chỗ rớt xuống dòng một mình. | Không sửa lượt này (cách ngắt dòng của số tiền có từ trước); ghi cho chủ biết. |
+| Nhỏ | Câu giới thiệu đầu trang Sổ công nợ chưa nhắc «nộp trước»; nhóm mới không có dòng giải thích. | Cần chữ mới ngoài các chữ chủ đã duyệt ⇒ không tự thêm; ghi cho chủ biết. |
+| Nhỏ | Khổ 1280: hàng một vế xếp một dòng, hàng hai vế xếp hai dòng. | Bố cục hàng có từ trước; không đổi. |
+
