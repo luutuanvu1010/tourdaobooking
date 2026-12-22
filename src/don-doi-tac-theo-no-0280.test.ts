@@ -46,13 +46,14 @@ interface DvNhap { ten: string; catalog: string | null; khach: number; donGia: n
 const TAM_BUN = (khach: number): DvNhap => ({ ten: "Vé tắm bùn i-resort", catalog: "IRESORT", khach, donGia: 300_000 });
 const TOUR = (donGia: number, khach = 1): DvNhap => ({ ten: "Tour đảo", catalog: "HONTAM", khach, donGia });
 /** Đơn NHÁP bằng SQL (ngày đi = hôm nay), bên đặt = đại lý A, người lập = Bán hàng; rồi người lập xác nhận qua route thật (máy chủ chụp bản chụp) và phân HDV phụ trách. */
-async function donXacNhan(w: W, dichVu: DvNhap[], o: { owner?: string; giam?: number } = {}): Promise<string> {
+async function donXacNhan(w: W, dichVu: DvNhap[], o: { owner?: string; giam?: number; dauTat?: boolean } = {}): Promise<string> {
   const id = uuid();
   const sub = dichVu.reduce((t, d) => t + d.khach * d.donGia, 0);
   const tong = sub - (o.giam ?? 0);
   const owner = o.owner ?? SALES;
-  w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, discount, total, remaining_amount, booker_party_id, created_at, updated_at)
-    VALUES (?, ?, ?, 'draft', 'Khách Giả', '0900000099', ?, ?, ?, ?, ?, ?, ?)`).run(id, `TD-280-${seq}`, owner, sub, o.giam ?? 0, tong, tong, BEN, AT, AT);
+  // `dauTat`: đơn mang dấu Tắt của ADR-0178 (dấu chụp lúc lập đơn, không đổi được về sau) — chỉ để dựng nhóm thứ hai của ADR-0280 Đ1 mục 9.
+  w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, discount, total, remaining_amount, booker_party_id, company_collects_snapshot, created_at, updated_at)
+    VALUES (?, ?, ?, 'draft', 'Khách Giả', '0900000099', ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, `TD-280-${seq}`, owner, sub, o.giam ?? 0, tong, tong, BEN, o.dauTat ? 0 : null, AT, AT);
   dichVu.forEach((d, i) => {
     const s = `${id}-s${i}`;
     w.sqlite.prepare(`INSERT INTO order_service (pickup_choice, id, order_id, sort_order, catalog_code, name, unit, pax_adult, depart_date) VALUES ('KHONG_DON', ?, ?, ?, ?, ?, 'perPax', ?, ?)`).run(s, id, i, d.catalog, d.ten, d.khach, vnHomNay());
@@ -371,6 +372,71 @@ test("Đ3 mục 5 — R-BIL-13 bản mới không nới luật cũ: tiêu chí 5
   w.sqlite.exec("DROP TRIGGER bil_debt_line_settlement_no_flip");
   chenDongNop(w, { phieu: phieuTay(w, id), orderId: id, no: ct, co: BEN, so: 400_000, dau: 0 });
   assert.equal(soat(w, "R-BIL-13"), 1, "nộp không mang dấu vượt số giữ hộ ⇒ vẫn là lỗi như trước ADR-0280");
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Tiêu chí 10 (vế «hai nhóm của Đ1 mục 9») trên ĐƠN THẬT — bổ sung sau kiểm độc lập 22/12/2026. Mỗi nhóm: trang đơn (ba người xem), ô tổng Trang chủ (ba người xem),
+// bước chốt và cột «Còn thu» cùng lúc. Các con số dưới đây đã được chạy đối chiếu trên bản chép mã 3.115 (e29c9b2ef) bằng cùng một bài dò: giống hệt.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+const tongConThieu = async (w: W, as: string): Promise<[number, number] | number> => {
+  const r = await w.call("GET", "/api/ledger/unpaid-summary", { as });
+  return r.status === 200 ? [r.json.total, r.json.count] : r.status;
+};
+/** Ba người xem của trang đơn: không ai nhận dòng số nợ; phần bán lẻ và lý do giữ đơn như nhau. */
+const trangDonBanLe = async (w: W, id: string, mong: { conLai: number; ma: string | null; ai: string | null }) => {
+  for (const as of [KT, SALES, PT]) {
+    const t = await tien(w, id, as);
+    assert.equal(t.noDoiTac, undefined, `đơn không đi luật công nợ ⇒ trang đơn KHÔNG có dòng số nợ (người xem ${as})`);
+    assert.deepEqual([t.conLai, t.lyDoChuaGiao?.ma ?? null, t.lyDoChuaGiao?.aiXuLy ?? null], [mong.conLai, mong.ma, mong.ai], `phần bán lẻ và lý do giữ như bản 3.115 (người xem ${as})`);
+  }
+};
+
+test("tiêu chí 10 — nhóm 2 của Đ1 mục 9 (đơn mang dấu Tắt, người lập không phải bên đặt): bước chốt, trang đơn, ô tổng giữ luật bán lẻ như bản 3.115 — chặn «Còn thiếu …», không dòng số nợ, người lập thu đủ bán lẻ thì bấm được dù đối tác chưa nộp gì", async () => {
+  const { w } = await setup();
+  const id = await donXacNhan(w, [TOUR(1_000_000)], { dauTat: true });
+  await trangDonBanLe(w, id, { conLai: 1_000_000, ma: "underpaid", ai: "Hướng dẫn viên" });
+  assert.deepEqual([await tongConThieu(w, KT), await tongConThieu(w, SALES), await tongConThieu(w, ADMIN)], [[0, 0], [1_000_000, 1], [1_000_000, 1]], "ô tổng: theo sổ bán lẻ; Kế toán thuần vẫn bỏ đơn đại lý như bản 3.115");
+  const chan = await giao(w, id);
+  assert.deepEqual([chan.status, chan.json.error?.message], [409, "Còn thiếu 1.000.000 ₫ — ghi thêm khoản thu hoặc sửa đơn trước."], "câu của luật bán lẻ, KHÔNG phải «Đối tác còn nợ Tour Đảo …»");
+  assert.equal((await conThu(w, id))?.no, 900_000, "cột «Còn thu» vẫn theo ADR-0279 (không đổi ở lượt này)");
+  assert.equal((await thu(w, SALES, id, mat(1_000_000, "toi"))).status, 201);
+  await trangDonBanLe(w, id, { conLai: 0, ma: null, ai: null });
+  assert.deepEqual([await tongConThieu(w, KT), await tongConThieu(w, SALES), await tongConThieu(w, ADMIN)], [[0, 0], [0, 0], [0, 0]]);
+  assert.equal((await giao(w, id)).status, 200, "sổ bán lẻ đủ ⇒ qua bước như bản 3.115");
+  assert.equal(daGiao(w, id), true);
+});
+
+test("tiêu chí 10 — nhóm 1 của Đ1 mục 9 (bản chụp hoa hồng ghi HAI bên được hưởng): đang đi luật công nợ thì rời hẳn — không dòng số nợ, ô tổng theo sổ bán lẻ, bước chốt giữ đơn bằng câu «Thiếu mức hoa hồng …» của Kế toán cả khi công ty đã thu đủ, như bản 3.115", async () => {
+  const { w } = await setup();
+  const id = await donXacNhan(w, [TOUR(1_000_000), TOUR(500_000)]);
+  // Trước: đơn đi luật công nợ (hai dịch vụ, một bên hưởng là bên đặt) — nợ 1.350.000.
+  assert.deepEqual((await tien(w, id)).noDoiTac, { no: 1_350_000, nhan: "Đối tác nợ Tour Đảo" });
+  assert.deepEqual(await tongConThieu(w, KT), [1_350_000, 1]);
+  // Dựng: bản chụp của dịch vụ thứ hai được thay bằng bản mới (bảng chỉ-thêm: bản mới trỏ bản cũ) ghi người hưởng là đối tác KHÁC ⇒ đơn có hai bên được hưởng.
+  const cot = (w.q("SELECT name FROM pragma_table_info('ord_service_terms')") as { name: string }[]).map((c) => c.name);
+  const chon = cot.map((c) => c === "id" ? "'terms-0280-m9'" : c === "beneficiary_party_id" ? `'pty-${PT2}'` : c === "source" ? "'MANUAL'" : c === "reason" ? "'dựng dữ liệu thử'" : c === "supersedes_id" ? "id" : c).join(", ");
+  assert.equal(w.sqlite.prepare(`INSERT INTO ord_service_terms (${cot.join(", ")}) SELECT ${chon} FROM ord_service_terms WHERE order_service_id = ?`).run(`${id}-s1`).changes, 1);
+  await trangDonBanLe(w, id, { conLai: 1_500_000, ma: "terms_missing", ai: "Kế toán" });
+  assert.deepEqual([await tongConThieu(w, KT), await tongConThieu(w, SALES), await tongConThieu(w, ADMIN)], [[0, 0], [1_500_000, 1], [1_500_000, 1]]);
+  const chan = await giao(w, id);
+  assert.equal(chan.status, 409);
+  assert.match(String(chan.json.error?.message), /^Thiếu mức hoa hồng \/ nhà cung cấp/, "giữ đơn bằng luật cũ của bản chụp, không bằng câu công nợ");
+  assert.equal((await thu(w, KT, id, mat(1_500_000, "cong_ty"))).status, 201);
+  await trangDonBanLe(w, id, { conLai: 0, ma: "terms_missing", ai: "Kế toán" });
+  assert.deepEqual([await tongConThieu(w, KT), await tongConThieu(w, SALES), await tongConThieu(w, ADMIN)], [[0, 0], [0, 0], [0, 0]]);
+  assert.equal((await giao(w, id)).status, 409, "vẫn giữ tới khi Kế toán sửa bản chụp — như bản 3.115");
+  assert.equal(daGiao(w, id), false);
+});
+
+test("Đ1 mục 6 — Thực tập là người lập đơn nhận dòng số nợ ở đơn của mình (cùng số với Kế toán và phiếu); Thực tập không phải người lập thì không mở được tiền của đơn", async () => {
+  const { w } = await setup();
+  const cuaToi = await donXacNhan(w, [TOUR(1_000_000)], { owner: TT });
+  const cuaNguoiKhac = await donXacNhan(w, [TOUR(1_000_000)]);
+  assert.deepEqual((await tien(w, cuaToi, TT)).noDoiTac, { no: 900_000, nhan: "Đối tác nợ Tour Đảo" });
+  assert.equal((await tien(w, cuaToi, KT)).noDoiTac.no, (await phieu(w, cuaToi)).conLai);
+  const r = await w.call("GET", `/api/orders/${cuaNguoiKhac}/payments`, { as: TT });
+  assert.equal(r.status, 403, "Thực tập ngoài phạm vi không mở được tiền của đơn");
+  assert.equal(await tongConThieu(w, TT), 403, "Thực tập không có ô tổng (tiêu chí 9)");
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
