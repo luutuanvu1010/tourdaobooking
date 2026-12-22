@@ -1376,7 +1376,7 @@ export async function soCongNoBen(db: D1Database, partyId: string): Promise<SoCo
   });
   const congCacDon = nhom.x - nhom.y + nhom.z - nhom.w;
   return {
-    partyId, ten: nhan.get(partyId)!.label, soDu,
+    partyId, ten: nhan.get(partyId)!.label, soDu, conLai: soDu + nhom.w,
     dangGiu: { don: nhom.dangGiu.map(dto(true)), tong: nhom.x },
     congTyNo: { don: nhom.congTyNo.map(dto(false)), tong: nhom.y },
     nopTruoc: { don: nhom.nopTruoc.map(dto(false)), tong: nhom.w },

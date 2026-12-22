@@ -3187,12 +3187,14 @@ export interface SoCongNoDonDto {
 /**
  * `GET /api/ledger/ben/:partyId` (Kế toán, Toàn quyền — màn «Sổ công nợ» bản vẽ 2a): chi tiết một bên. MỌI số tính ở máy chủ. `soDu` đọc từ view số dư (cùng nguồn
  * `SoCongNoResponse.soDu`); các nhóm cộng từ từng dòng sổ (nguồn thứ hai) ⇒ `lech = soDu − congCacDon` khác 0 là dấu hiệu sổ có lỗi (màn hiện «Lệch …»).
- * `soDu` ở đây là số dư THEO SỔ (chưa bỏ khoản nộp trước): số dư còn lại để hiện = `soDu` + `nopTruoc.tong` − `khoanPhanDinh.tong`.
+ * `soDu` ở đây là số dư THEO SỔ (chưa bỏ khoản nộp trước); `conLai` = `soDu` + `nopTruoc.tong` là số dư còn lại cho câu đầu trang (trang không tự cộng).
  */
 export interface SoCongNoBenResponse {
   partyId: string;
   ten: string;
   soDu: number;
+  /** ADR-0281 Đ3 mục 2: số dư còn lại sau khi bỏ khoản nộp trước chờ chốt ra — câu đầu trang ghi số này trước, rồi «Nộp trước …». */
+  conLai: number;
   dangGiu: { don: SoCongNoDonDto[]; tong: number };
   /** Khoản phải nộp do phân định theo đơn; `congCacDon` = đang giữ − công ty nợ + khoản này − nộp trước. */
   khoanPhanDinh: { don: SoCongNoDonDto[]; tong: number };
