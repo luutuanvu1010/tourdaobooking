@@ -1,6 +1,6 @@
 # Đặc tả ngắn: đơn của đối tác — số chính là số đối tác còn nợ Tour Đảo
 
-> Trạng thái: **đề xuất, chờ chủ duyệt** (lượt duyệt thứ nhất). Người soạn: phiên lập kế hoạch, 22/12/2026. Đã qua một lượt soát dữ kiện độc lập cùng ngày (kết quả lần đầu «chưa đạt», bản này đã sửa theo). Nguồn: hồ sơ rà `2026-12-22-ra-soat-mot-su-that-theo-vai/README.md` (mã A…, C… bên dưới là mã trong bảng đó); ADR-0279; BACKLOG mục 89, 90.
+> Trạng thái: **chủ dự án đã duyệt 22/12/2026** (nguyên văn, trả lời câu «Bạn duyệt đặc tả lượt một (tiền của đơn đối tác) chứ?»: «Duyệt lượt một»). Bước tiếp: ADR bổ sung do chủ duyệt, rồi mới thi công. Lượt duyệt thứ nhất. Người soạn: phiên lập kế hoạch, 22/12/2026. Đã qua một lượt soát dữ kiện độc lập cùng ngày (kết quả lần đầu «chưa đạt», bản này đã sửa theo). Nguồn: hồ sơ rà `2026-12-22-ra-soat-mot-su-that-theo-vai/README.md` (mã A…, C… bên dưới là mã trong bảng đó); ADR-0279; BACKLOG mục 89, 90.
 
 ## 1. Việc gì, cho ai, vì sao
 
