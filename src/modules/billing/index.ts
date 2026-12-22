@@ -470,7 +470,9 @@ export const billingModule: AppModule = {
       if (!don) return NOP_NOT_FOUND();
       const daXoa = await chanGhiHoSoDaXoa(...(await benXacNhanKhoanNop(env.DB, don.id, params.nopId!))); // ruling 38 (T2-A): đại lý của khoản nộp ở Thùng rác ⇒ 410
       if (daXoa) return daXoa;
-      const kq = await xacNhanKhoanNop(env.DB, { don, nopId: params.nopId!, raw: await readJson(request), ai: nguoiGoi(staff, { ghiTien: true }) });
+      // ADR-0280 Đ3: phần thương mại của đơn (hàm công bố của orders, SAU `can(`) — `xacNhanKhoanNop` dùng để biết đơn có đi luật công nợ không (trần và dấu của dòng nộp).
+      const phan = await phanThuongMaiCuaDon(env.DB, id);
+      const kq = await xacNhanKhoanNop(env.DB, { don, phan, nopId: params.nopId!, raw: await readJson(request), ai: nguoiGoi(staff, { ghiTien: true }) });
       if (!kq.ok) return kq.res;
       baoThayDoi({ orderId: id, thayDoi: "tien" });
       return json({ ok: true, ...dauTuGhiThan(tuGhiDonMinhLap(don.ownerId, staff.id)) });

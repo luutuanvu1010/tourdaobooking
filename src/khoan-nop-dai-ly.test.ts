@@ -856,7 +856,10 @@ test("ADR-0246 Đ4 (e): bên đặt của đơn đổi sau khi ghi thay ⇒ xác
   assert.equal((await tuChoi(w, id, nid)).status, 200);
 });
 
-test("ADR-0246 Đ4 (f): lời khai khác của đơn (400.000, khai từ trước) không vào lô ⇒ xác nhận 409 settlement_exceeds_held; «Bên kia đã nhận» khoản đó rồi xác nhận lại ⇒ 200", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ3 mục 1): bài cũ khẳng định khoản nộp 800.000 bị từ chối `settlement_exceeds_held` khi bên đặt mới «giữ» 600.000 theo sổ (lời khai 400.000 khác
+// chưa được nhận). Nay khoản nộp của bên đặt ở đơn đi luật công nợ lấy trần là Công nợ còn lại (800.000) ⇒ xác nhận được ngay, dòng nộp mang dấu. Điều ADR-0246 Đ4 (f) cần giữ vẫn giữ:
+// lời khai KHÁC của đơn không vào lô (vẫn chờ nút «Bên kia đã nhận» riêng). Số dư cuối bài không đổi (200.000).
+test("ADR-0246 Đ4 (f): lời khai khác của đơn (400.000, khai từ trước) không vào lô, vẫn chờ «Bên kia đã nhận»; khoản nộp 800.000 = Công nợ còn lại ⇒ xác nhận 200 dù sổ mới ghi bên đặt giữ 600.000 (ADR-0280 Đ3)", async () => {
   const w = await dung();
   benKhongTaiKhoan(w, BEN_LE);
   const id = await donVanPhong(w, BEN_LE);
@@ -867,13 +870,12 @@ test("ADR-0246 Đ4 (f): lời khai khác của đơn (400.000, khai từ trướ
   assert.equal((await ghiThay(w, id, 800_000, 600_000)).status, 201);
   const nid = nopId(w, id);
   const x = await xacNhan(w, id, nid);
-  assert.equal(x.status, 409, x.text);
-  assert.equal(x.json.error.code, "settlement_exceeds_held");
-  assert.equal(trangThaiNop(w, nid), "PENDING");
-  assert.equal(dongGiuKem(w, id), 0, "lô thua không để lại dòng giữ hộ");
+  assert.equal(x.status, 200, x.text);
+  assert.equal(trangThaiNop(w, nid), "CONFIRMED");
+  assert.equal(Number(w.q("SELECT agent_debt_basis AS d FROM bil_debt_line WHERE order_id = ? AND kind_code = 'SETTLEMENT'", id)[0].d), 1, "dòng nộp mang dấu «nộp theo công nợ đại lý»");
+  assert.equal(Number(w.q("SELECT count(*) n FROM bil_receipt_recon WHERE receipt_id = ? AND kind_code = 'CONFIRMED'", cuId)[0].n), 0, "lời khai 400.000 khai từ trước KHÔNG được công nhận kèm");
+  assert.equal(soDuBen(w, id, BEN_LE), -200_000, "sổ tạm ghi Tour Đảo nợ lại bên đặt: giữ 600.000 (lời khai ghi kèm) − nộp 800.000");
   assert.equal((await benKiaNhan(w, cuId)).status, 200);
-  const lai = await xacNhan(w, id, nid);
-  assert.equal(lai.status, 200, lai.text);
   assert.equal(soDuBen(w, id, BEN_LE), 200_000);
 });
 

@@ -26,16 +26,6 @@ export async function chanRoiNop(w, { id, conNo, ben, bam, keToan }) {
 }
 
 /**
- * LẦN LƯU VIỆC 2 của kế hoạch ADR-0280 (bỏ ở việc 3): đối tác còn nợ `conNo` mà KHÔNG giữ đủ tiền khách của đơn ⇒ lệnh ghi nhận nộp đúng số nợ bị từ chối (trần cũ của ADR-0092 Đ2
- * = số đang giữ theo sổ) — đơn kẹt cho tới khi việc 3 mở trần «Công nợ còn lại» cho khoản nộp của bên đặt (ADR-0280 Đ3). Bài gọi hàm này rồi `return`.
- */
-export async function ketToiViec3(w, { id, conNo, ben, keToan }) {
-  const n = await w.call("POST", "/api/ledger/settlements", { as: keToan, body: { chieu: "nop", partyId: ben, phanBo: [{ orderId: id, soTien: conNo }] } });
-  assert.deepEqual([n.status, n.json.error?.code], [409, "settlement_exceeds_held"], n.text);
-  assert.equal(w.q("SELECT delivered_at d FROM orders WHERE id = ?", id)[0].d, null, "đơn chưa qua bước");
-}
-
-/**
  * «Đơn đã qua bước mà đối tác còn nợ» (chủ đề của ADR-0177, ADR-0181): từ ADR-0280 chỉ còn tới được khi nợ tăng SAU bước hoặc khoản nộp bị huỷ SAU bước. Hàm này đi đường thứ hai:
  * Kế toán huỷ dòng nộp (`dao_dong`) của `ben` ở đơn đã qua bước ⇒ nợ quay lại đúng số của dòng đó. Trả số tiền của dòng đã huỷ.
  */

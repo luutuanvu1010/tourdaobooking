@@ -512,6 +512,21 @@ export interface NewLine {
 export const lineIfPostingStatement = (db: D1Database, l: NewLine) =>
   db.prepare(LINE_IF_POSTING).bind(l.id, l.postingId, l.debtorPartyId, l.creditorPartyId, l.amount, l.kind, l.orderId, l.receiptId, l.reversesLineId, l.at, l.by, l.orderServiceId);
 
+/**
+ * ADR-0280 Đ3 mục 3 (migration 0241): dòng NỘP của bên đặt mang dấu «nộp theo công nợ đại lý» (`agent_debt_basis = 1`) — trigger `bil_debt_line_settlement_no_flip` không so dòng này
+ * với số đang nợ theo sổ; trigger `bil_debt_line_agent_debt_basis` tự kiểm đây là dòng nộp gốc mà bên nộp là bên đặt của đơn. Trần (Công nợ còn lại) do nơi gọi canh, sát trước lô.
+ * CHỈ `xacNhanKhoanNop` (khoan-nop.ts) dùng câu này; mọi dòng khác đi `lineIfPostingStatement` (dấu 0 mặc định). Cùng lính gác «phiếu đã chèn».
+ */
+const LINE_NOP_THEO_CONG_NO = defineSql(
+  "billing",
+  "line_nop_theo_cong_no",
+  `INSERT INTO bil_debt_line (id, posting_id, debtor_party_id, creditor_party_id, amount, kind_code, order_id, trip_id, order_service_id, receipt_id, reverses_line_id,
+     created_at, created_by, updated_at, updated_by, agent_debt_basis)
+   SELECT ?1, ?2, ?3, ?4, ?5, 'SETTLEMENT', ?6, NULL, NULL, NULL, NULL, ?7, ?8, ?7, ?8, 1 WHERE EXISTS (SELECT 1 FROM bil_posting WHERE id = ?2)`,
+);
+export const lineNopTheoCongNoStatement = (db: D1Database, l: Pick<NewLine, "id" | "postingId" | "debtorPartyId" | "creditorPartyId" | "amount" | "orderId" | "at" | "by">) =>
+  db.prepare(LINE_NOP_THEO_CONG_NO).bind(l.id, l.postingId, l.debtorPartyId, l.creditorPartyId, l.amount, l.orderId, l.at, l.by);
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Dấu "đã nhập phần mềm kế toán" (ADR-0060, migration *_billing_nhap_ke_toan.sql) — CHỈ-THÊM; trạng thái hiện tại = dòng rowid LỚN NHẤT của đơn.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------

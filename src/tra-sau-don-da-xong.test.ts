@@ -171,3 +171,35 @@ test("ADR-0280 Đ1 mục 3 (lời chủ 22/12): đối tác ghi «Tôi thu» đ�
   assert.equal(await nhacHanTraSau(w.env.DB, congGio(han, 1)), 1, "quá hạn: vẫn nhắc");
   assert.equal((await tinNhac(w, DT)).length, 2);
 });
+
+// ADR-0280 tiêu chí 11 (a), vế «được nhắc theo ADR-0181»: khoản nộp đi đường «khoản nộp» (đối tác bấm «Đã chuyển tiền», Kế toán xác nhận ⇒ dòng nộp mang dấu của migration 0241),
+// đơn qua bước, rồi khoản nộp bị sửa bằng điều chỉnh có người thứ hai duyệt (sau bước sổ đã cân nên là điều chỉnh tăng nợ — xem src/don-doi-tac-theo-no-0280.test.ts) ⇒ đơn đã qua
+// bước lại còn nợ đúng số đó và được nhắc hạn như mọi đơn trả sau còn nợ.
+test("ADR-0280 tiêu chí 11 (a): khoản nộp theo đường «khoản nộp» (dòng mang dấu) bị huỷ sau bước bằng điều chỉnh có duyệt ⇒ đơn đã qua bước còn nợ đúng 500.000 và được nhắc hạn (ADR-0181)", async () => {
+  const NOP = await import("../tests/audit/nop-theo-cong-no.mjs");
+  const ACC2 = "45454545-4545-4545-8545-454545454545";
+  const w = dung();
+  seedStaff(w.sqlite, { id: ACC2, phone: "0900000045", name: "Mai Kế Toán", perms: ["ACCOUNTING"] });
+  await chuanBi(w);
+  const r = await w.call("POST", "/api/orders", { as: DT, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))], paymentTerm: "CREDIT" } });
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id as string;
+  assert.equal((await w.call("POST", `/api/orders/${id}/gui-don`, { as: DT, body: {} })).status, 200);
+  assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: DT, body: { soTien: TONG, hinhThuc: "CASH", nguoiThu: "toi" } })).status, 201);
+  const g = await w.call("POST", `/api/orders/${id}/khoan-nop`, { as: DT, body: { soTien: NO, ngayChuyen: NOP.homNayVn(), khachDaTra: 0, bienLai: NOP.anhBienLai() } });
+  assert.equal(g.status, 201, g.text);
+  const x = await NOP.xacNhanNop(w, { id, nopId: NOP.nopCuoi(w, id), xacNhan: ACC });
+  assert.equal(x.status, 200, x.text);
+  assert.equal(Number(w.q("SELECT agent_debt_basis AS d FROM bil_debt_line WHERE order_id = ? AND kind_code = 'SETTLEMENT'", id)[0].d), 1, "dòng nộp mang dấu «nộp theo công nợ đại lý»");
+  assert.deepEqual(await noDon(w), [], "nộp đủ giá đại lý: hết nợ");
+  await xongVaDuTien(w, id);
+  const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
+  const t = await w.call("POST", "/api/ledger/adjustments", { as: ACC, body: { loai: "dieu_chinh", orderId: id, benNo: BEN, benDuocNo: ct, soTien: NO, loaiDong: "HELD", lyDo: "ghi nhầm lần nộp của đối tác" } });
+  assert.equal(t.status, 201, t.text);
+  assert.equal((await w.call("POST", `/api/ledger/adjustment-requests/${t.json.yeuCauId}/approve`, { as: ACC2 })).status, 201);
+  assert.ok(moc(w, id).d, "đơn vẫn ở sau bước chốt");
+  assert.deepEqual(await noDon(w), [[id, NO]], "đơn đã qua bước hiện đúng số đối tác còn nợ");
+  const han = moc(w, id).h;
+  assert.equal(await nhacHanTraSau(w.env.DB, congGio(han, -5)), 1, "trước hạn 6 giờ: được nhắc");
+  assert.equal(await nhacHanTraSau(w.env.DB, congGio(han, 1)), 1, "quá hạn: được nhắc");
+});

@@ -11,7 +11,8 @@ import { readFileSync } from "node:fs";
 import { giaVonDong, hoaHongDong, type KieuMuc } from "./shared/hoa-hong-dong.ts";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff } from "../tests/audit/harness.mjs";
-import { cauConNo, ketToiViec3 } from "../tests/audit/chan-roi-nop.mjs";
+import { cauConNo } from "../tests/audit/chan-roi-nop.mjs";
+import { nopTheoCongNo } from "../tests/audit/nop-theo-cong-no.mjs";
 import { lyDoChuaHoanThanh, sinhDongLanThu, sinhPhieuDaGiao, soDuTheoBen, type CollectorRole, type LineDraft } from "./modules/billing/rules.ts";
 import { tranGiamGiaDon, viPhamTranGiamGia } from "./modules/orders/price-guards.ts";
 import type { PermissionCode } from "./shared/permissions.ts";
@@ -331,13 +332,12 @@ test("sổ vàng — SV-SK-04 bản đại lý (mã thật): bớt khách sau X�
   const tien = await w.call("GET", `/api/orders/${id}/payments`, { as: KT });
   assert.equal(Number(tien.json.phaiThu), 0, "phải thu 0 (ADR-0109)");
   // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3, Đ3; tiêu chí 4 của ADR-0280 là đúng loại đơn này): khách không phải trả đồng nào (phải thu bán lẻ 0) nhưng giá đại lý là
-  // 500.000 − hoa hồng 250.000 = 250.000 ⇒ đại lý còn nợ Tour Đảo 250.000 ⇒ bước chốt bị chặn. Đại lý không giữ đồng nào của đơn nên phần nộp 250.000 phải đi theo ADR-0280 Đ3
-  // (việc 3 của kế hoạch). LẦN LƯU VIỆC 2: đơn kẹt đúng như lần thử 22/12 — bài ghim điều đó rồi dừng; việc 3 thay hai dòng `ketToiViec3` + `return` bằng khoản nộp theo công nợ,
-  // và đáp án sổ vàng bên dưới chạy lại (riêng số dư của đại lý sau bước là 0 thay cho 250.000, vì 250.000 đã nộp trước bước).
+  // 500.000 − hoa hồng 250.000 = 250.000 ⇒ đại lý còn nợ Tour Đảo 250.000 ⇒ bước chốt bị chặn. Đại lý không giữ đồng nào của đơn nên phần nộp 250.000 đi đường «khoản nộp» theo
+  // ADR-0280 Đ3 (văn phòng ghi thay, Kế toán xác nhận, dòng nộp mang dấu). Đáp án sổ vàng về dòng thương mại giữ nguyên; riêng số dư của đại lý sau bước là 0 thay cho 250.000,
+  // vì 250.000 đã nộp trước bước.
   const chan = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUPER, body: {} });
   assert.deepEqual([chan.status, chan.json.error?.message], [409, cauConNo(250_000)]);
-  await ketToiViec3(w, { id, conNo: 250_000, ben: dl, keToan: KT });
-  return;
+  await nopTheoCongNo(w, { id, soTien: 250_000, ghi: SALES, xacNhan: KT });
   const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUPER, body: {} });
   assert.equal(g.status, 200, g.text);
   const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
@@ -347,7 +347,7 @@ test("sổ vàng — SV-SK-04 bản đại lý (mã thật): bớt khách sau X�
     .map((r: Record<string, unknown>) => `${String(r.k)} ${r.no === ct ? "cong_ty" : r.no === dl ? "dai_ly" : String(r.no)}→${r.co === ct ? "cong_ty" : r.co === dl ? "dai_ly" : String(r.co)} ${Number(r.so)}`);
   assert.deepEqual(dong, ["GIAM_GIA_BEN_DAT dai_ly→cong_ty 500000", "HOA_HONG cong_ty→dai_ly 250000"]);
   const du = w.q("SELECT COALESCE(SUM(CASE WHEN debtor_party_id = ? THEN amount WHEN creditor_party_id = ? THEN -amount END), 0) s FROM bil_debt_line WHERE order_id = ?", dl, dl, id)[0];
-  assert.equal(Number(du.s), 250_000, "đại lý nợ Tour Đảo 500.000 − 250.000");
+  assert.equal(Number(du.s), 0, "đại lý: giảm giá bên đặt chịu 500.000 − hoa hồng 250.000 − đã nộp trước bước 250.000 = 0 (đáp án cũ 250.000 là số còn nợ SAU bước, nay phải nộp trước)");
   for (const code of ["R-BIL-2", "R-BIL-16", "R-ORD-DC1"]) {
     const c = AC.CHECKS.find((x) => x.code === code)!;
     assert.equal(AC.demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all()), 0, `${code} trên dữ liệu SV-SK-04 bản đại lý`);

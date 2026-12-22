@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff, fakeD1 } from "../tests/audit/harness.mjs";
 import { gieoBanChup } from "../tests/audit/gieo-ban-chup.mjs";
-import { chanRoiNop as chanRoiNopChung, cauConNo, ketToiViec3 } from "../tests/audit/chan-roi-nop.mjs";
+import { chanRoiNop as chanRoiNopChung, cauConNo } from "../tests/audit/chan-roi-nop.mjs";
+import { nopTheoCongNo } from "../tests/audit/nop-theo-cong-no.mjs";
 import { datGiaoStatement } from "./modules/orders/hoan-tat-repo.ts";
 import { soDuTheoBen } from "./modules/billing/rules.ts";
 
@@ -140,15 +141,16 @@ test("Review Focus 4: bớt khách sau xác nhận làm hoa hồng < giảm giá
   assert.equal(t.phaiThu, 850_000, "1.000.000 − 150.000");
   // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3, 4): giá đại lý 900.000 > phải thu bán lẻ 850.000 (đại lý nhường quá hoa hồng 50.000). Bài cũ: Công ty thu đủ bán lẻ 850.000
   // rồi bấm là qua, để đại lý còn nợ 50.000 sau bước. Nay: bấm KÈM khoản thu ⇒ 409 (Đ1 mục 4); Công ty thu 850.000 rồi bấm ⇒ vẫn 409 «Đối tác còn nợ Tour Đảo 50.000 ₫» (Đ1 mục 3).
-  // Đại lý không giữ đồng nào của đơn: phần nộp 50.000 phải đi theo ADR-0280 Đ3 (việc 3 của kế hoạch). LẦN LƯU VIỆC 2: đơn kẹt đúng như lần thử 22/12 — bài ghim trạng thái đó rồi dừng;
-  // việc 3 thay hai dòng `ketToiViec3` + `return` bằng khoản nộp theo công nợ, phần khẳng định dòng thương mại bên dưới chạy lại (số dư sau bước là 0; cũ: 50.000).
+  // Đại lý không giữ đồng nào của đơn: ghi quyết toán trực tiếp 50.000 vẫn bị từ chối (trần cũ); phần nộp 50.000 đi đường «khoản nộp» theo ADR-0280 Đ3 (văn phòng ghi thay, Kế toán
+  // xác nhận, dòng nộp mang dấu), rồi mới qua bước. Số dư của đại lý sau bước là 0 (cũ: 50.000).
   const kem = await daGiao(w, id, { lanThu: { soTien: 850_000, hinhThuc: "CASH", nguoiThu: "cong_ty" } });
   assert.deepEqual([kem.status, kem.json.error?.message], [409, cauConNo(900_000)], "lệnh kèm khoản thu bị từ chối, câu nói đúng số nợ lúc đó (chưa thu đồng nào)");
   await thuCongTy(w, id, 850_000);
   const chan = await daGiao(w, id);
   assert.deepEqual([chan.status, chan.json.error?.message], [409, cauConNo(50_000)]);
-  await ketToiViec3(w, { id, conNo: 50_000, ben: `pty-${PT}`, keToan: KT });
-  return;
+  const thang = await w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${PT}`, phanBo: [{ orderId: id, soTien: 50_000 }] } });
+  assert.deepEqual([thang.status, thang.json.error?.code], [409, "settlement_exceeds_held"]);
+  await nopTheoCongNo(w, { id, soTien: 50_000, ghi: SALES, xacNhan: KT });
   const g = await daGiao(w, id);
   assert.equal(g.status, 200, g.text);
   assert.deepEqual(phieuGiao(w, id), [{ gross_snapshot: 1_000_000, due_snapshot: 850_000 }]);

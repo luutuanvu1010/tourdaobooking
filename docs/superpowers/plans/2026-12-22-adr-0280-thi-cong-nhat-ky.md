@@ -121,3 +121,40 @@ Hai hàm khung thử mới ở `tests/audit/chan-roi-nop.mjs`: `chanRoiNop` (b�
 | `tests/e2e/so-dai-ly-dot-2.mjs` đoạn 1 (C-1) | Kèm khoản thu ⇒ 409; HDV thu trước; còn nợ 2.750.000 ₫ ⇒ 409; đại lý nộp ⇒ qua bước; sổ sau bước có thêm dòng nộp, đại lý hết nợ; «Hoàn thành» chờ HDV nộp. Ghi quyết toán trực tiếp quá số đang giữ vẫn 409. |
 | `tests/e2e/so-dai-ly-dot-2.mjs` đoạn 2 (SV-HT-03), đoạn 4 (chụp bù) | Đoạn 2: sau «Bên kia đã nhận» lễ tân còn nợ 100.000 ₫ ⇒ 409; nộp rồi qua. Đoạn 4: sau chụp bù, kèm khoản thu ⇒ 409; thu trước rồi bấm. |
 | `tests/e2e/tra-sau.mjs` đoạn 5 | Đối tác ghi đủ mà còn nợ 179.000 ₫ ⇒ 409; nộp ⇒ qua bước ⇒ Kế toán huỷ dòng nộp ⇒ đơn đã xong còn nợ 179.000 ₫, các bước «Ân hạn» của ADR-0181 chạy tiếp như cũ. |
+
+## Việc 3 — trần khoản nộp là Công nợ còn lại; migration 0241
+
+**Đã làm.**
+
+- **Migration `0241_nop_theo_cong_no_dai_ly.sql`** (số đã kiểm: không nhánh chưa nhập nào có migration từ 0241 trở lên): thêm cột `bil_debt_line.agent_debt_basis` (0 / 1, mặc định 0); trigger mới `bil_debt_line_agent_debt_basis` chỉ cho dấu trên dòng nộp gốc gắn đơn, chiều nộp, mà bên nộp là bên đặt hiện tại của đơn (đọc view công bố `v_ord_order_booker` của migration 0159, khuôn 0204 — không đọc thẳng bảng `orders`, không phải thêm view); trigger `bil_debt_line_settlement_no_flip` được thay bằng bản thêm đúng một điều kiện «dòng không mang dấu», mọi chữ khác giữ nguyên 0080. Không sửa dòng dữ liệu nào, không sửa tệp migration cũ.
+- **Mã** (`src/modules/billing/khoan-nop.ts`, `repository.ts`, `index.ts`): lệnh Kế toán xác nhận khoản nộp hỏi `theoCongNoDaiLy` (cùng vị từ với bước chốt). Đơn đi luật công nợ ⇒ trần chỉ là Công nợ còn lại, dòng nộp ghi bằng câu riêng mang dấu. Đơn thuộc hai nhóm của Đ1 mục 9 ⇒ giữ thêm trần cũ, dòng không mang dấu. Công nợ còn lại nay đọc **sau mọi lần đọc khác, sát trước lô** (bài quét thứ tự trong mã). Lệnh ghi khoản nộp (đối tác «Đã chuyển tiền» và văn phòng ghi thay) vốn đã lấy trần theo Công nợ còn lại (`tranNop`), không đổi. Đường ghi quyết toán trực tiếp (`ghiQuyetToan`) không đổi.
+- `docs/data-dictionary.json` thêm cột dấu; đã chạy `npm run dict`.
+
+**Điều quan sát được (chạy thật).**
+
+- Tiêu chí 4: nợ 250.000 ₫, không giữ đồng nào ⇒ ghi nộp 250.001 ₫: 409; 250.000 ₫: nhận, Kế toán xác nhận được, Công nợ còn lại 0 ₫; bấm được bước; số dư của đối tác ở đơn trên mọi loại dòng = 0. Tiêu chí 5: nộp 200.001 ₫: 409; 200.000 ₫ ⇒ nợ 0 ₫, «Đã thu» 900.000 ₫.
+- Tiêu chí 7: bốn ca vẫn bị chặn; thêm ba ca lớp cơ sở dữ liệu (dấu trên dòng chiều «trả», trên dòng không phải dòng nộp, giá trị dấu khác 0 / 1). Có răng: đúng dòng nộp của bên đặt mang dấu thì trigger nhận dù vượt số đang nợ theo sổ.
+- Trần đọc lại lúc xác nhận: khoản chờ 250.000 ₫ mà nợ đã tụt còn 150.000 ₫ ⇒ 409 `nop_vuot_cong_no`, không dòng nào, khoản vẫn chờ.
+- **Sổ công nợ ở ca số dư tạm đổi dấu (đã mở xem, như bảng việc đòi).** Giữa lúc nộp và lúc qua bước, màn Sổ công nợ hiện đối tác với số âm 250.000 ₫ và cộng vào ô «Công ty đang nợ»; trang đơn không báo ai «đang giữ chưa nộp»; phiếu công nợ 0 ₫; bước chốt mở. Đây đúng là điều ADR-0280 Đ3 mục 4 đã nêu («sổ có thể ghi Tour Đảo đang nợ lại đối tác»), nên tôi **không coi là số sai và không dừng**. Qua bước thì số về 0.
+
+**Câu hỏi 2 cho chủ (không chặn việc nào).** Trong khoảng giữa lúc đối tác nộp và lúc bấm bước chốt, Sổ công nợ ghi «Công ty đang nợ» đối tác đúng số vừa nộp. Kế toán nhìn màn đó có thể bấm «công ty trả» (lệnh trả nhận tới đúng số đó), và khi ấy nợ của đối tác quay lại. Khuyến nghị: lượt này không đổi màn Sổ công nợ; thêm một câu vào Hướng dẫn Kế toán (việc 8) rằng số đó tự về 0 khi bấm bước chốt, không cần trả lại. Phương án khác: lượt sau cho Sổ công nợ ghi chú riêng các đơn đang ở trạng thái này.
+
+**Tiêu chí 11 — hành vi mã đang có (ADR ghi «mới xét trên giấy»).**
+
+- (a) «Huỷ dòng sổ» riêng trên dòng của một khoản nộp đã xác nhận vẫn bị từ chối như hôm nay (câu chỉ sang «điều chỉnh có người thứ hai duyệt»). **Trước bước:** yêu cầu điều chỉnh loại «Nộp / trả» chiều ngược được duyệt, nợ trở lại, bước lại bị chặn. **Sau bước:** sổ của đối tác ở đơn đã về 0 nên yêu cầu loại «Nộp / trả» bị từ chối (luật không đổi dấu của ADR-0092 Đ2 giữ nguyên); yêu cầu điều chỉnh **tăng nợ** (loại dòng giữ hộ) thì được duyệt, và đơn hiện đúng số đối tác còn nợ ở phiếu, cột «Còn thu» và sổ; đơn trả sau trong trạng thái đó được nhắc hạn như ADR-0181; nộp lại được. Tôi không dựng thêm đường nào.
+- (b) Huỷ đơn sau khi đã nộp theo Đ3: lệnh huỷ nhận, sổ ghi Tour Đảo nợ lại đối tác đúng số đã nộp, lệnh «công ty trả» nhận đúng số đó và từ chối số lớn hơn.
+
+**Câu hỏi 3 cho chủ (không chặn việc nào).** Sau bước chốt, muốn huỷ một khoản nộp đã xác nhận thì Kế toán phải tạo yêu cầu điều chỉnh **tăng nợ** (không chọn được loại «Nộp / trả», vì sổ đã cân). Kết quả về số là đúng, nhưng cách làm không hiển nhiên. Khuyến nghị: chấp nhận như hiện có ở lượt này và nói rõ trong Hướng dẫn Kế toán; nếu chủ muốn một lệnh «Huỷ khoản nộp» riêng thì đó là việc mới, cần quyết định riêng.
+
+**Bài cũ đổi có chủ đích ở việc 3.**
+
+| Bài | Đổi gì, vì sao |
+|---|---|
+| `src/khoan-nop-dai-ly.test.ts` → «ADR-0246 Đ4 (f)» | Trước: khoản nộp 800.000 ₫ bị từ chối `settlement_exceeds_held` vì sổ mới ghi bên đặt giữ 600.000 ₫. Nay trần là Công nợ còn lại (800.000 ₫) ⇒ xác nhận được, dòng nộp mang dấu. Điều ADR-0246 Đ4 (f) cần giữ vẫn khẳng định: lời khai khác của đơn không vào lô. Số dư cuối bài không đổi. |
+| `src/da-giao-thuong-mai.test.ts` «Review Focus 4»; `src/so-vang-so-dai-ly.test.ts` «SV-SK-04 bản đại lý» | Mở lại sau khi ghim ở việc 2: nộp theo Đ3 rồi qua bước; phần khẳng định dòng thương mại chạy lại. Số dư của đại lý sau bước là 0 (đáp án cũ 50.000 ₫ / 250.000 ₫ là số còn nợ sau bước; nay phải nộp trước). |
+| `src/kiem-dinh-ky-so-dai-ly.test.ts` «dữ liệu do CHÍNH mã ghi…» | Vẫn dừng đơn «bớt khách» ở trước bước: nộp theo Đ3 rồi qua bước sẽ làm bài soát R-BIL-13 bản cũ báo lỗi (đúng điều ADR Đ3 mục 5 nêu). Mở lại ở việc 4, cùng lúc sửa R-BIL-13. |
+| `scripts/chia-se/luat-loc.mjs` (danh sách `KIEM_CHUNG_DI`) | Thêm tên hai tệp khung thử mới `tests/audit/chan-roi-nop.mjs`, `tests/audit/nop-theo-cong-no.mjs`. Bài canh `src/chia-se-ban-sao.test.ts` đòi: bài kiểm được đi theo bản sao chia sẻ chỉ nhập khẩu tệp cũng được đi. **Chủ cần biết:** đây là danh sách tệp đi theo bản sao chia sẻ (ADR-0269); hai tệp chỉ chứa hàm dựng dữ liệu thử, không có luật hay quyết định. Bài canh này đã đỏ ngay từ lần lưu việc 2 (tệp `chan-roi-nop.mjs`) mà nhóm bài tôi chạy lúc đó không gồm nó; sửa ở lần lưu này. |
+
+Tệp khung thử mới `tests/audit/nop-theo-cong-no.mjs`: `ghiNopThay`, `xacNhanNop`, `nopTheoCongNo` (văn phòng ghi thay, Kế toán khác người ghi xác nhận, đòi dòng nộp mang dấu). Hàm tạm `ketToiViec3` đã xoá.
+
+**Kiểm ở lần lưu việc 3.** Kiểm kiểu 0 lỗi; 232 tệp bài liên quan (vùng tiền, migration, kiến trúc, soát sổ, từ điển dữ liệu, bản sao chia sẻ): 3.001 bài, 0 đỏ. E2e riêng năm kịch bản `khoan-nop`, `so-dai-ly-dot-2`, `tra-sau`, `so-tien`, `so-dai-ly` trên cơ sở dữ liệu tạm đã áp migration 0241: xanh.
