@@ -79,9 +79,9 @@ test("mục trong một ô xếp theo giờ bắt đầu (khung và chuyến xen
 
 test("cauHoiRut: câu hỏi xác nhận rút (lệnh vẽ trạng thái 5)", () => {
   assert.equal(cauHoiRut({ loai: "BAN", id: "a", gio: "08:00–17:00", nhan: "Bảo dưỡng", rutDuoc: true, version: 1, href: null }, "2026-10-03"),
-    "Rút lịch bận Bảo dưỡng 08:00–17:00 03/10? Xe sẽ xếp chuyến được trong giờ này.");
+    "Bỏ lịch bận Bảo dưỡng 08:00–17:00 03/10? Xe sẽ xếp chuyến được trong giờ này.");
   assert.equal(cauHoiRut({ loai: "BAN", id: "a", gio: "Cả ngày", nhan: "Đăng kiểm", rutDuoc: true, version: 1, href: null }, "2026-10-03"),
-    "Rút lịch bận Đăng kiểm cả ngày 03/10? Xe sẽ xếp chuyến được trong giờ này.");
+    "Bỏ lịch bận Đăng kiểm cả ngày 03/10? Xe sẽ xếp chuyến được trong giờ này.");
 });
 
 test("daiBanTrenLich: phút trong ngày VN, kẹp [0, 1440]; khung qua nửa đêm có ở D (1380–1440) và D+1 (0–420); nhãn 'Xe bận … · lý do'", () => {

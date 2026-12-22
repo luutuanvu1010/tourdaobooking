@@ -66,10 +66,10 @@ test("ADR-0050 VK1-B: NOI_HEN_DOI — nơi đón / trả đổi sau khi xếp �
   assert.deepEqual(lyDoGiu("NOI_HEN_DOI", "ĐH-1024"), { ma: "NOI_HEN_DOI", loiNhan: "Nơi đón / trả đã đổi sau khi xếp — cập nhật điểm: ĐH-1024", aiXuLy: "VAN_PHONG" });
 });
 
-test("R-P29 (chủ lần 16): KHACH_DA_DOI — khách trong xe không còn trong đơn → văn phòng bấm nút 'Cập nhật khách theo đơn' (chữ nút DÙNG CHUNG); câu không lộ mã", () => {
-  assert.equal(NUT_CAP_NHAT_KHACH, "Cập nhật khách theo đơn");
-  assert.deepEqual({ ...MA_GIU.KHACH_DA_DOI }, { loiNhan: "Khách trong xe không còn trong đơn — bấm Cập nhật khách theo đơn", aiXuLy: "VAN_PHONG" });
-  assert.deepEqual(lyDoGiu("KHACH_DA_DOI", "ĐH-1024"), { ma: "KHACH_DA_DOI", loiNhan: "Khách trong xe không còn trong đơn — bấm Cập nhật khách theo đơn: ĐH-1024", aiXuLy: "VAN_PHONG" });
+test("R-P29 (chủ lần 16): KHACH_DA_DOI — khách trong xe không còn trong đơn → văn phòng bấm nút 'Sửa danh sách khách theo đơn' (chữ nút DÙNG CHUNG); câu không lộ mã", () => {
+  assert.equal(NUT_CAP_NHAT_KHACH, "Sửa danh sách khách theo đơn");
+  assert.deepEqual({ ...MA_GIU.KHACH_DA_DOI }, { loiNhan: "Khách trong xe không còn trong đơn — bấm Sửa danh sách khách theo đơn", aiXuLy: "VAN_PHONG" });
+  assert.deepEqual(lyDoGiu("KHACH_DA_DOI", "ĐH-1024"), { ma: "KHACH_DA_DOI", loiNhan: "Khách trong xe không còn trong đơn — bấm Sửa danh sách khách theo đơn: ĐH-1024", aiXuLy: "VAN_PHONG" });
 });
 
 test("ADR-0184 P10: «Ai xử lý» mỗi giá trị có danh sách vai; chữ gom bỏ trùng theo VAI, thứ tự Văn phòng → Quản trị → Toàn quyền; chỉ cặp Kiểm định / Bảo hiểm mang hai vai", () => {

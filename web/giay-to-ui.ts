@@ -164,7 +164,7 @@ export function moFormGiayTo(o: {
     return replaceChildren(suaPart, truong("Hạng", oHang()));
   };
 
-  const nhan = o.kind === "renew" ? "Lưu gia hạn" : o.kind === "fix" ? "Lưu sửa sai" : "Thêm giấy tờ";
+  const nhan = o.kind === "renew" ? "Lưu gia hạn" : o.kind === "fix" ? "Lưu chỗ sửa" : "Thêm giấy tờ";
   const nut = h("button", { id: "gt-submit", type: "button", class: "nut", "data-co": "lon", "data-cap": "chinh", disabled: o.kind === "fix" }, nhan);
 
   const dau: Child[] = [];
@@ -187,7 +187,7 @@ export function moFormGiayTo(o: {
     });
     dau.push(
       h("div", { class: "vc-field" }, h("div", { id: "gt-reason-label", class: "vc-label" }, "Lý do sửa"), h("div", { class: "vc-reasons", role: "radiogroup", "aria-labelledby": "gt-reason-label" }, ...nutLyDo)),
-      h("div", { class: "vc-fix-note" }, "Sửa sai ghi đè dòng hiện tại và được ghi nhật ký kèm lý do. Giấy mới được cấp thì dùng “Gia hạn”."),
+      h("div", { class: "vc-fix-note" }, "Sửa chỗ nhập sai ghi đè dòng hiện tại và được ghi nhật ký kèm lý do. Giấy mới được cấp thì dùng “Gia hạn”."),
     );
   }
   if (o.kind === "add") {
@@ -207,7 +207,7 @@ export function moFormGiayTo(o: {
   veNgay();
   veChk();
 
-  const tieuDe = o.kind === "add" ? "Thêm giấy tờ" : `${o.kind === "renew" ? "Gia hạn" : "Sửa sai"} · ${doc?.typeName ?? ""}`;
+  const tieuDe = o.kind === "add" ? "Thêm giấy tờ" : `${o.kind === "renew" ? "Gia hạn" : "Sửa chỗ nhập sai"} · ${doc?.typeName ?? ""}`;
   const bang = moBangTruot({
     title: tieuDe,
     body: [h("div", { class: "vc-gt" }, ...dau, ...(o.kind === "fix" ? [suaPart] : [soPart, ngayPart, chkPart]), errEl)],

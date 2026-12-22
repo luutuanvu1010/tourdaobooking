@@ -56,10 +56,10 @@ export function cauTuChoiKhaiGio(l: LoiKhaiGio, bayGioMs: number, ngayXem: strin
   return l.somNhat ? `${dau} — chọn từ ${hien(l.somNhat, ngayXem)} trở đi.` : `${dau}.`;
 }
 
-/** 409 `con_khach_chua_xong` (kết thúc chuyến khi còn khách) → câu có số + gợi ý "Kết thúc gián đoạn" (máy chủ gửi `goiY`). */
+/** 409 `con_khach_chua_xong` (kết thúc chuyến khi còn khách) → câu có số + gợi ý "Dừng chuyến giữa chừng" (máy chủ gửi `goiY`). */
 export function cauConKhach(e: { conSuat?: number; conDiem?: number; goiY?: string }): string {
   const so = `Còn ${e.conSuat ?? 0} khách chưa xong ở ${e.conDiem ?? 0} điểm.`;
-  return e.goiY === "KET_THUC_GIAN_DOAN" ? `${so} Nếu xe không đi tiếp được, dùng “Kết thúc gián đoạn”.` : so;
+  return e.goiY === "KET_THUC_GIAN_DOAN" ? `${so} Nếu xe không đi tiếp được, dùng “Dừng chuyến giữa chừng”.` : so;
 }
 
 // ---- điểm dừng + khách của chuyến đang chạy (bản vẽ 5a, 5c) ----------------------------------------------------------------------------------------------

@@ -701,7 +701,7 @@ function khungNhapMa(r: Extract<Api.LoginMfaStepResponse, { next: "mfa" }>): HTM
         f,
         h("h2", null, "Đã đăng nhập bằng mã dự phòng"),
         h("p", { id: "mfa-recovery-left" }, `Còn ${kq.recoveryLeft} mã dự phòng chưa dùng.`),
-        h("p", { class: "muted" }, kq.recoveryLeft <= 3 ? "Sắp hết mã: vào trang Tôi, mục Bảo mật đăng nhập, bấm “Tạo bộ mới”. Mất điện thoại thì nhờ Quản trị tắt bảo mật hai lớp để bật lại trên máy mới." : "Mất điện thoại thì nhờ Quản trị tắt bảo mật hai lớp để bật lại trên máy mới."),
+        h("p", { class: "muted" }, kq.recoveryLeft <= 3 ? "Sắp hết mã: vào trang Tôi, mục Bảo mật đăng nhập, bấm “Tạo bộ mã dự phòng mới”. Mất điện thoại thì nhờ Quản trị tắt bảo mật hai lớp để bật lại trên máy mới." : "Mất điện thoại thì nhờ Quản trị tắt bảo mật hai lớp để bật lại trên máy mới."),
         tiep,
       );
       tiep.focus();

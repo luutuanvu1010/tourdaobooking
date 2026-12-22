@@ -147,7 +147,7 @@ function dung(ngay: string, chuyen: ChuyenChiTietResponse["chuyen"] | null, xe: 
   const tuyenNgung = chuyen?.tuyen && !dangDung.some((t) => t.ma === chuyen.tuyen!.ma) ? chuyen.tuyen : null;
   const selTuyen = h("select", { id: "cx-tuyen", class: "o", "aria-describedby": "cx-tuyen-hint cx-tuyen-error" },
     h("option", { value: "" }, "Chưa chọn tuyến"),
-    tuyenNgung ? h("option", { value: tuyenNgung.ma }, `${tuyenNgung.ten} (đã ngưng dùng)`) : null,
+    tuyenNgung ? h("option", { value: tuyenNgung.ma }, `${tuyenNgung.ten} (đã ngừng dùng)`) : null,
     ...dangDung.map((t) => h("option", { value: t.ma }, t.ten)));
   selTuyen.value = st.tuyen;
   const hintTuyen = h("div", { id: "cx-tuyen-hint", class: "truong-goi-y" }, "Xe thuê của nhà xe lấy giá theo tuyến và cỡ xe.");

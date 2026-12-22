@@ -1,7 +1,7 @@
 // Danh mục lý do điều phối (/ly-do-dieu-phoi — ADR-0049 D2 CH-06; bản vẽ docs/design/van-chuyen-dieu-phoi/project/08 …, khung 8c / 8d).
 // Quản trị, Toàn quyền (ô admin.manage — máy chủ hỏi lại ở cả route đọc). Theo nhóm (nhãn nhóm từ NHAN_NHOM_LY_DO — một nguồn với nhật ký); thêm, sửa tên,
-// ngưng / dùng lại — không xoá (khuôn loc_location). Màn hình KHÔNG có ô mã (bản vẽ 8d chỉ "Lý do mới"): mã sinh từ nhãn (`maLyDoMoi`), trùng mã → thử hậu tố.
-// Bố cục (đợt D3 khung gốc, ADR-0222, 26/11/2026): khuôn Thiết lập — mỗi nhóm một khối kiểu bảng, «+ Thêm lý do» ở đầu khối, «Sửa» và «Ngưng»/«Dùng lại» cuối dòng;
+// ngừng / dùng lại — không xoá (khuôn loc_location). Màn hình KHÔNG có ô mã (bản vẽ 8d chỉ "Lý do mới"): mã sinh từ nhãn (`maLyDoMoi`), trùng mã → thử hậu tố.
+// Bố cục (đợt D3 khung gốc, ADR-0222, 26/11/2026): khuôn Thiết lập — mỗi nhóm một khối kiểu bảng, «+ Thêm lý do» ở đầu khối, «Sửa» và «Ngừng»/«Dùng lại» cuối dòng;
 // ô thêm và sửa mở trong bảng trượt (web/bang-truot.ts), lỗi của thao tác hiện ngay trong bảng. Đóng bảng thì trả tiêu điểm về nút đã mở.
 import { maLyDoMoi, nhomLyDoHien, nutBatTatLyDo, thuTuLyDoMoi, type NhomHien } from "../src/shared/chinh-sach-hien-thi";
 import { can } from "../src/shared/permissions";
@@ -41,7 +41,7 @@ const veNut = (sel: string): void => nhomEl.querySelector<HTMLElement>(sel)?.foc
 const selThem = (nhom: string): string => `.khoi[data-nhom="${nhom}"] [data-action="them"]`;
 const selSua = (nhom: string, code: string): string => `.khoi[data-nhom="${nhom}"] .dong[data-code="${code}"] [data-action="sua"]`;
 
-/** Chạy một lệnh ghi ở dòng (Ngưng / Dùng lại): khoá lúc gửi; 409 stale → nạp lại rồi báo; lỗi khác → câu máy chủ. */
+/** Chạy một lệnh ghi ở dòng (Ngừng / Dùng lại): khoá lúc gửi; 409 stale → nạp lại rồi báo; lỗi khác → câu máy chủ. */
 async function ghi(fn: () => Promise<string>): Promise<void> {
   if (dangGui) return;
   dangGui = true;
@@ -130,7 +130,7 @@ function moThem(n: NhomHien, opener: HTMLElement): void {
       const nhan = input.value.trim().replace(/\s+/g, " ");
       if (!nhan) return showError(loi, "Nhập lý do mới.");
       void ghiBang(bang, loi, them, selThem(n.nhom), async () => {
-        // Mã sinh từ nhãn; mã đã có (lý do cũ cùng tên, kể cả đã ngưng) → thử hậu tố _2, _3… (máy chủ báo 409 `code_taken`).
+        // Mã sinh từ nhãn; mã đã có (lý do cũ cùng tên, kể cả đã ngừng) → thử hậu tố _2, _3… (máy chủ báo 409 `code_taken`).
         for (let lan = 1; ; lan++) {
           try {
             reasons = (await api<Api.TripReasonListResponse>("/api/van-chuyen/ly-do", {
@@ -167,7 +167,7 @@ function moSua(n: NhomHien, l: Api.TripReasonDto, opener: HTMLElement): void {
 function dongLyDo(n: NhomHien, l: Api.TripReasonDto): HTMLElement {
   const sua = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "sua", "aria-label": `Sửa lý do ${l.label}` }, "Sửa");
   sua.addEventListener("click", () => moSua(n, l, sua));
-  // R-P22 (Q-B-3): lý do HỆ THỐNG đang dùng không có nút "Ngưng" — chỉ ghi chú; máy chủ vẫn chặn (409 `ly_do_he_thong`, câu của máy chủ hiện ở dải lỗi).
+  // R-P22 (Q-B-3): lý do HỆ THỐNG đang dùng không có nút "Ngừng" — chỉ ghi chú; máy chủ vẫn chặn (409 `ly_do_he_thong`, câu của máy chủ hiện ở dải lỗi).
   const nb = nutBatTatLyDo(l);
   const bat = nb.nut
     ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": l.active ? "ngung" : "dung-lai", "aria-label": `${nb.nut} lý do ${l.label}` }, nb.nut)
@@ -177,14 +177,14 @@ function dongLyDo(n: NhomHien, l: Api.TripReasonDto): HTMLElement {
       reasons = (await api<Api.TripReasonListResponse>(`/api/van-chuyen/ly-do/${encodeURIComponent(l.code)}`, {
         method: "PUT", body: { label: l.label, sortOrder: l.sortOrder, active: !l.active, expectedUpdatedAt: l.updatedAt },
       })).reasons;
-      return l.active ? `Đã ngưng lý do “${l.label}” — không còn hiện trong hộp chọn.` : `Đã dùng lại lý do “${l.label}”.`;
+      return l.active ? `Đã ngừng lý do “${l.label}” — không còn hiện trong hộp chọn.` : `Đã dùng lại lý do “${l.label}”.`;
     }),
   );
   return h(
     "div",
     { class: "dong", "data-code": l.code, "data-ngung": l.active ? undefined : "" },
     h("div", { class: "dong-chu" }, h("span", null, l.label), nb.ghiChu ? h("span", { class: "o-phu", "data-he-thong": "1" }, nb.ghiChu) : null),
-    l.active ? null : h("span", { class: "huy-hieu", "data-tong": "xam" }, "Đã ngưng"),
+    l.active ? null : h("span", { class: "huy-hieu", "data-tong": "xam" }, "Đã ngừng"),
     sua,
     bat,
   );

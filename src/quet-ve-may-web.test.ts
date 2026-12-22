@@ -199,12 +199,12 @@ describe("web/quet-ve-may.ts", () => {
     assert.equal(goiLuc.length, 1);
   });
 
-  it("kết quả vàng: «Xác nhận cho đi» gửi lại cùng mã kèm cờ xác nhận", async () => {
+  it("kết quả vàng: «Vẫn cho khách đi» gửi lại cùng mã kèm cờ xác nhận", async () => {
     const vang = ve("VANG", "LECH_NGAY", "Vé ngày 22/11, hôm nay 21/11.");
     const { may, ketQuaEl, goiLuc, ghiNho } = dung([vang, XANH]);
     may.nhanMa("TD1.A");
     await xa();
-    nut(ketQuaEl, "Xác nhận cho đi")!.click();
+    nut(ketQuaEl, "Vẫn cho khách đi")!.click();
     await xa();
     assert.deepEqual(goiLuc[1], { ...goiLuc[1]!, ma: "TD1.A", xn: { lechNgay: true } });
     assert.equal(ghiNho.length, 2);
@@ -271,13 +271,13 @@ describe("web/quet-ve-may.ts", () => {
     assert.equal(may.guiNgay("TD1.B"), false);
   });
 
-  it("«Xác nhận cho đi» đang gửi thì «Quét tiếp» bị khoá", async () => {
+  it("«Vẫn cho khách đi» đang gửi thì «Quét tiếp» bị khoá", async () => {
     const vang = ve("VANG", "CHUA_THU_DU", "Đơn chưa thu đủ.");
     const { may, ketQuaEl } = dung([vang, "treo-mai"]);
     may.nhanMa("TD1.A");
     await xa();
     const tiep = nut(ketQuaEl, "Quét tiếp")!;
-    nut(ketQuaEl, "Xác nhận cho đi")!.click();
+    nut(ketQuaEl, "Vẫn cho khách đi")!.click();
     assert.equal((tiep as unknown as { disabled?: boolean }).disabled, true);
   });
 

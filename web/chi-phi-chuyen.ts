@@ -124,10 +124,10 @@ export function taoKhoiChiPhi(staff: PermissionHolder, sauGhi: () => Promise<voi
       const tt = nutThoaThuan();
       if (tt) nut.push(tt);
       if (c.coTheChupLai) {
-        const b = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "chup-lai" }, "Lấy lại giá bảng");
+        const b = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "chup-lai" }, "Tính theo bảng giá thuê xe");
         b.addEventListener("click", () => void chupLai(b));
         nut.push(b);
-        if (c.giaBangCoThe !== null) goiY.push(`Bảng giá vừa có giá ${vnd(c.giaBangCoThe)} cho tuyến và cỡ xe này — bấm “Lấy lại giá bảng” để dùng.`);
+        if (c.giaBangCoThe !== null) goiY.push(`Bảng giá vừa có giá ${vnd(c.giaBangCoThe)} cho tuyến và cỡ xe này — bấm “Tính theo bảng giá thuê xe” để dùng.`);
       }
       if (c.dong.length > 0) {
         const b = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "dieu-chinh" }, "Điều chỉnh");

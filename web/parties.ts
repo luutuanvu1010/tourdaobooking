@@ -801,7 +801,7 @@ async function veGiayTo(sec: HTMLElement, p: Api.PartyDto, daXoa = false): Promi
       const dong = [d.issuedDate ? `Cấp ${ngayVN(d.issuedDate)}` : null, d.issuedPlace, d.expiryDate ? `hết hạn ${ngayVN(d.expiryDate)}` : "không hạn"].filter(Boolean).join(" · ");
       const nutDong = [
         ghi && d.expiryDate ? nut("Gia hạn", "vc-btn vc-btn-line", (b) => moBang("renew", b, d)) : null,
-        ghi ? nut("Sửa sai", "vc-btn vc-btn-ghost", (b) => moBang("fix", b, d)) : null,
+        ghi ? nut("Sửa chỗ nhập sai", "vc-btn vc-btn-ghost", (b) => moBang("fix", b, d)) : null,
         xoaDuoc ? nutXoaGiayTo(d) : null,
         cu.length ? nutLichSu(d, cu.length, "vc-btn vc-btn-text vc-hist-toggle") : null,
       ].filter((x): x is HTMLButtonElement => x !== null);
@@ -856,7 +856,7 @@ async function veGiayTo(sec: HTMLElement, p: Api.PartyDto, daXoa = false): Promi
           h(
             "span",
             { class: "vc-dt-actions" },
-            ghi ? nut("Sửa sai", "vc-btn vc-btn-ghost", (b) => moBang("fix", b, d)) : null,
+            ghi ? nut("Sửa chỗ nhập sai", "vc-btn vc-btn-ghost", (b) => moBang("fix", b, d)) : null,
             ghi && d.expiryDate ? nut("Gia hạn", "vc-btn vc-btn-line", (b) => moBang("renew", b, d)) : null,
             xoaDuoc ? nutXoaGiayTo(d) : null,
           ),

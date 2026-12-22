@@ -76,7 +76,7 @@ function nutXoa(tieuDe: string, duong: string, baoXong: string, sauKhiXoa: () =>
 
 /** Nút của một giấy tờ («Sửa sai», «Gia hạn», «Xoá»); xe đã ngừng hoặc giấy không hạn thì không có «Gia hạn». */
 function nutDong(d: Api.VehicleDocumentDto, ngung: boolean): HTMLButtonElement[] {
-  const suaSai = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Sửa sai");
+  const suaSai = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Sửa chỗ nhập sai");
   suaSai.addEventListener("click", () => moBang("fix", suaSai, d));
   const xoa = quyenXoaGiayToXe(staff).duoc
     ? nutXoa(`Xoá giấy tờ ${d.typeName} của xe ${xe.plateNumber}?`, `${url}/giay-to/${encodeURIComponent(d.id)}/xoa`, `Đã xoá giấy tờ ${d.typeName}.`, napLai)
@@ -124,7 +124,7 @@ function ve(): void {
     { id: "xe-viec", "data-len-dau": "", "data-chi": coCauDu ? undefined : "rong" },
     ngung ? null : themTren,
     h("a", { class: "nut", "data-cap": "phu", "data-chi": "rong", href: sua }, "Sửa thông tin xe"),
-    coCauDu ? h("p", { class: "khoi-mo-ta" }, "Xe đã có đủ các loại giấy tờ — dùng Gia hạn hoặc Sửa sai.") : null,
+    coCauDu ? h("p", { class: "khoi-mo-ta" }, "Xe đã có đủ các loại giấy tờ — dùng Gia hạn hoặc Sửa chỗ nhập sai.") : null,
   );
 
   // Khối tóm tắt xe: các cặp nhãn – giá trị trên lưới hai nửa (khối hẹp thì một cột), rồi tình trạng giấy tờ.

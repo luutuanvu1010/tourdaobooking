@@ -40,9 +40,9 @@ export function ganNutThanhDuoi(el: HTMLElement, staff: PermissionHolder & { rea
   };
   const luu = h("button", { class: "nut", "data-cap": "chinh", type: "button", id: "thanh-duoi-luu" }, "Lưu");
   luu.addEventListener("click", () => void gui(luu, o.filter((x) => x.hop.checked).map((x) => x.hop.value)));
-  const veMacDinh = daChon ? h("button", { class: "nut", "data-cap": "phu", type: "button", id: "thanh-duoi-mac-dinh" }, "Về mặc định") : null;
+  const veMacDinh = daChon ? h("button", { class: "nut", "data-cap": "phu", type: "button", id: "thanh-duoi-mac-dinh" }, "Để Nền tảng tự xếp") : null;
   veMacDinh?.addEventListener("click", () => void gui(veMacDinh, []));
-  // Khung gốc đợt E (trần một nút nền đặc mỗi màn): trên trang chỉ còn danh sách CHỈ ĐỌC các nút đang ghim + «Sửa»; ô chọn, «Lưu», «Về mặc định» (giữ nguyên id,
+  // Khung gốc đợt E (trần một nút nền đặc mỗi màn): trên trang chỉ còn danh sách CHỈ ĐỌC các nút đang ghim + «Sửa»; ô chọn, «Lưu», «Để Nền tảng tự xếp» (giữ nguyên id,
   // trình xử lý và lời gọi PUT /api/account/thanh-duoi) mở trong bảng trượt. Lưu xong vẫn tải lại trang như cũ.
   const nhanCua = new Map(luaChonGhim(staff).map((m) => [m.trang as string, m.nhan]));
   const dangGhim = [...dangCo].map((k) => nhanCua.get(k)).filter((x): x is string => !!x);

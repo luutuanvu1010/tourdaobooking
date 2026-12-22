@@ -263,7 +263,7 @@ async function respondKhungBan(db: D1Database, xeId: string, status = 200): Prom
 }
 const DOC_NOT_FOUND = () => error(404, "not_found", "Không tìm thấy giấy tờ này của xe.");
 // ADR-0056 VK3-B lớp ROUTE — lớp CSDL (trigger) trả document_type_conflict (loiRangBuocXe).
-const DOC_TYPE_EXISTS = (ten: string) => error(409, "document_type_exists", `Xe đã có ${ten} đang dùng — bấm Gia hạn hoặc Sửa sai.`);
+const DOC_TYPE_EXISTS = (ten: string) => error(409, "document_type_exists", `Xe đã có ${ten} đang dùng — bấm Gia hạn hoặc Sửa chỗ nhập sai.`);
 const DOC_NOT_CURRENT = () => error(409, "document_not_current", "Dòng này đã được gia hạn hoặc đã huỷ — chỉ dòng hiện hành mới gia hạn hay sửa sai được.");
 const DOC_STALE = () => error(409, "stale", "Giấy tờ vừa được người khác sửa, hãy tải lại rồi sửa tiếp.");
 
@@ -1009,7 +1009,7 @@ export const vanChuyenModule: AppModule = {
       if (!parsed.ok) return error(400, "invalid_input", parsed.message);
       const v = parsed.value;
       // R-P22: mã lý do máy tự dùng không ngưng được (máy chủ sẽ ghi mã này dù màn không còn chọn được) — sửa nhãn / thứ tự vẫn được.
-      if (!v.active && laLyDoHeThong(code)) return error(409, "ly_do_he_thong", "Lý do này do hệ thống tự dùng nên không ngưng được — chỉ sửa được tên và thứ tự.");
+      if (!v.active && laLyDoHeThong(code)) return error(409, "ly_do_he_thong", "Lý do này do hệ thống tự dùng nên không ngừng được — chỉ sửa được tên và thứ tự.");
       const at = new Date().toISOString();
       const results = await env.DB.batch([
         updateTripReasonStatement(env.DB, code, v, at, staff.id),

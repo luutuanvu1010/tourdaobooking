@@ -259,7 +259,7 @@ test("NT-5 huỷ đơn có khách CHỜ ĐÓN trên xe ĐANG CHẠY → không s
     const r = await huyVanPhong(w, c.don.id);
     assert.equal(r.status, 200, r.text);
     assert.deepEqual(r.json.dongBoChuyen, { nhac: CAU_NHAC_XE_DANG_CHAY, capNhatTay: false });
-    assert.equal(r.json.dongBoChuyen.nhac, "Đơn có khách trên xe đang chạy — văn phòng bấm Báo huỷ");
+    assert.equal(r.json.dongBoChuyen.nhac, "Đơn có khách trên xe đang chạy — văn phòng bấm «Báo tài xế: khách đã huỷ»");
     assert.deepEqual(w.q("SELECT id, valid_to_at, status, office_cancel_at FROM vc_trip_allocation WHERE trip_id = ? ORDER BY id", c.id).map((r: any) => ({ ...r })), truoc);
     assert.deepEqual(nhatKyDongBo(w), []);
     assert.doesNotMatch(JSON.stringify(r.json.dongBoChuyen), new RegExp(`${c.ma}|79C|Tài Xế`));

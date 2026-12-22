@@ -169,7 +169,7 @@ test("chuyến ĐANG CHẠY: không câu nào; cờ nhắc khi luật sẽ đón
   const kq = chay([chang("L1", { dong: "DON_HUY" })], [chayT]);
   assert.deepEqual(kq.khuc, []);
   assert.equal(kq.nhacXeDangChay, true);
-  assert.equal(CAU_NHAC_XE_DANG_CHAY, "Đơn có khách trên xe đang chạy — văn phòng bấm Báo huỷ");
+  assert.equal(CAU_NHAC_XE_DANG_CHAY, "Đơn có khách trên xe đang chạy — văn phòng bấm «Báo tài xế: khách đã huỷ»");
   const daLen = chuyen("T1", "CX-01", [suat("a1", "T1", "L1", "p1", { trangThai: "BOARDED" })], { trangThai: "RUNNING" });
   assert.equal(chay([chang("L1", { dong: "DON_HUY" })], [daLen]).nhacXeDangChay, false, "khách đã lên xe: không còn Báo huỷ được");
   const doiNguoi = chay([chang("L1", { nguoi: [] })], [chayT]);

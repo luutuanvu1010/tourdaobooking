@@ -282,7 +282,7 @@ export const AUDIT_ACTIONS = {
   // ADR-0040 D2: giấy tờ của người — `detail` KHÔNG BAO GIỜ chứa số giấy tờ, nơi cấp (chiTietNhatKy của src/modules/parties/giay-to.ts).
   party_document_added: { label: "Thêm giấy tờ của người", group: "party" },
   party_document_renewed: { label: "Gia hạn giấy tờ của người", group: "party" },
-  party_document_corrected: { label: "Sửa sai giấy tờ của người", group: "party" },
+  party_document_corrected: { label: "Sửa chỗ nhập sai giấy tờ của người", group: "party" },
   party_document_number_viewed: { label: "Xem đủ số giấy tờ", group: "party" },
   // ADR-0123 (kho tệp hồ sơ, lát H-2 Gói 2): `detail` CHỈ MÃ — "<tên loại giấy tờ> · tệp <mã tệp>" / "tệp <mã> · <mã lý do>"; KHÔNG tên tệp gốc, khoá kho, băm.
   party_attachment_added: { label: "Thêm ảnh giấy tờ", group: "party" },
@@ -362,7 +362,7 @@ export const AUDIT_ACTIONS = {
   // Giấy tờ xe — `detail` mở đầu bằng biển số, KHÔNG số giấy tờ (một luật chung với giấy tờ của người — giả định G4).
   vehicle_document_added: { label: "Thêm giấy tờ xe", group: "vehicle" },
   vehicle_document_renewed: { label: "Gia hạn giấy tờ xe", group: "vehicle" },
-  vehicle_document_corrected: { label: "Sửa sai giấy tờ xe", group: "vehicle" },
+  vehicle_document_corrected: { label: "Sửa chỗ nhập sai giấy tờ xe", group: "vehicle" },
   vehicle_document_type_changed: { label: "Sửa danh mục loại giấy tờ xe", group: "vehicle" },
   expiry_policy_changed: { label: "Đổi mốc nhắc giấy tờ sắp hết hạn", group: "vehicle" },
   // ADR-0055 VK2-A A6 (Đợt 3): khung bận của xe — `detail` = biển số + khung giờ VN + nhãn lý do; không dữ liệu cá nhân.
@@ -382,8 +382,8 @@ export const AUDIT_ACTIONS = {
   // ADR-0054 D10.1 (+ ADR nháp nơi trả mặc định, đã duyệt 1/10): mẫu đưa đón theo dịch vụ — `detail` = mã dịch vụ, chế độ cũ → mới, giờ gợi ý, nơi trả mặc định
   // (TÊN điểm danh mục). Không order_id, không dữ liệu cá nhân.
   transfer_template_set: { label: "Đổi mẫu đưa đón của dịch vụ", group: "trip" },
-  trip_passengers_synced: { label: "Cập nhật khách theo đơn", group: "trip" }, // R-P29 (chủ lần 16) — route `cap-nhat-khach`; detail chỉ mã chuyến, mã đơn, nhãn nguyên nhân, SỐ ghế (ADR-0104 Đ2.11)
-  trip_stops_synced: { label: "Cập nhật điểm theo đơn", group: "trip" }, // ADR-0050 VK1-B — route `cap-nhat-diem` (A13); detail chỉ mã đơn + tên nơi danh mục / "nơi tự do"
+  trip_passengers_synced: { label: "Sửa danh sách khách theo đơn", group: "trip" }, // R-P29 (chủ lần 16) — route `cap-nhat-khach`; detail chỉ mã chuyến, mã đơn, nhãn nguyên nhân, SỐ ghế (ADR-0104 Đ2.11)
+  trip_stops_synced: { label: "Sửa điểm đón, trả theo đơn", group: "trip" }, // ADR-0050 VK1-B — route `cap-nhat-diem` (A13); detail chỉ mã đơn + tên nơi danh mục / "nơi tự do"
   // ADR-0104 Đ2.9: máy cập nhật chuyến theo đơn — một dòng mỗi KHÚC chuyến của lô đồng bộ (cùng lô với lệnh đơn); staff_id = người vừa sửa đơn; detail chỉ mã
   // chuyến, mã đơn, nhãn nguyên nhân cố định, số ghế trả / thêm (LC-18). KHÔNG phải một trong ba hành động tin có điều kiện (HANH_DONG_TIN_KHACH).
   trip_order_synced: { label: "Máy cập nhật chuyến theo đơn", group: "trip" },
@@ -404,7 +404,7 @@ export const AUDIT_ACTIONS = {
   trip_passenger_dropped: { label: "Đã trả khách", group: "trip" },
   trip_stops_reordered: { label: "Đổi thứ tự điểm khi đang chạy", group: "trip" },
   trip_ended: { label: "Kết thúc chuyến", group: "trip" },
-  trip_ended_interrupted: { label: "Kết thúc chuyến gián đoạn", group: "trip" },
+  trip_ended_interrupted: { label: "Dừng chuyến giữa chừng", group: "trip" },
   // ADR-0052 D5 (Đợt 5): xe đang chạy — detail chỉ mã chuyến, mã đơn, SỐ người, nhãn lý do / tên nơi danh mục (không tên khách, không SĐT).
   trip_stop_added_running: { label: "Thêm điểm khi xe đang chạy", group: "trip" },
   trip_allocation_office_cancelled: { label: "Văn phòng báo huỷ khách", group: "trip" },

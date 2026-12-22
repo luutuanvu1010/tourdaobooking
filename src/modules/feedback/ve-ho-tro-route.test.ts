@@ -208,7 +208,7 @@ test("không ngưng được nhóm Kỹ thuật (nhóm mặc định cho phiếu
   const r = await admin(w, "PATCH", `/${KY_THUAT}`, SUPER, { active: false });
   assert.equal(r.status, 409, r.text);
   assert.equal(r.json.error.code, "conflict");
-  assert.equal(r.json.error.message, "Không thể ngưng nhóm Kỹ thuật: đây là nhóm mặc định cho yêu cầu cũ và tài khoản bên ngoài.");
+  assert.equal(r.json.error.message, "Không thể ngừng nhóm Kỹ thuật: đây là nhóm mặc định cho yêu cầu cũ và tài khoản bên ngoài.");
   assert.equal(w.q(`SELECT active FROM fbk_team WHERE id = '${KY_THUAT}'`)[0].active, 1);
   assert.equal(w.q("SELECT count(*) AS n FROM audit_log WHERE action = 'feedback_team_updated'")[0].n, 0, "lần bị chặn không ghi nhật ký");
   assert.equal((await admin(w, "PATCH", `/${KY_THUAT}`, SUPER, { sensitive: true })).status, 200, "sửa trường khác của Kỹ thuật vẫn được");

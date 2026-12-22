@@ -130,7 +130,7 @@ export function loiRangBuocXe(message: string): { status: number; code: string; 
   if (/UNIQUE constraint failed: vc_vehicle\.chassis_key/.test(message)) return { status: 409, code: "vehicle_chassis_conflict", message: CAU_KHUNG_TRUNG };
   // ADR-0056 VK3-B lớp CSDL (trigger vc_vehicle_document_one_current) — mã KHÁC lớp route (document_type_exists). Tới đây khi hai người cùng bấm "Thêm".
   if (/vehicle_document_type_current/.test(message)) {
-    return { status: 409, code: "document_type_conflict", message: "Xe vừa có giấy tờ loại này — tải lại rồi bấm Gia hạn hoặc Sửa sai." };
+    return { status: 409, code: "document_type_conflict", message: "Xe vừa có giấy tờ loại này — tải lại rồi bấm Gia hạn hoặc Sửa chỗ nhập sai." };
   }
   // Giấy tờ xe (Task A14): lớp CSDL của "chỉ dòng hiện hành gia hạn / sửa sai được" — mã KHÁC lớp route (document_not_current).
   if (/vehicle_document_superseded|vehicle_document_voided|vehicle_document_renew_mismatch|UNIQUE constraint failed: vc_vehicle_document\.previous_id/.test(message)) {
@@ -155,7 +155,7 @@ export const CAU_CHAN_TU_CHOI_KHACH_CHUYEN_VAO = "Chuyến này đang có khách
 /** ADR-0051 (0043): họ lệnh trên mốc giờ hẹn thua đua / chuỗi đổi giữa chừng → MỘT câu "tải lại" (khuôn H10). */
 export const CAU_GIO_HEN_VUA_DOI = "Giờ hẹn vừa đổi hoặc đã có người báo — tải lại.";
 /** ADR-0097 Đ3.2: thu hồi xuất bến khi chuyến đã có tiến độ (lớp CSDL — trigger vc_trip_revoke_no_progress). */
-export const CAU_THU_HOI_DA_CO_TIEN_DO = "Chuyến vừa có tiến độ sau lúc xe chạy nên không thu hồi được — tải lại, rồi sửa từng khách bằng \"Điều chỉnh…\" hoặc \"Kết thúc gián đoạn\".";
+export const CAU_THU_HOI_DA_CO_TIEN_DO = "Chuyến vừa có tiến độ sau lúc xe chạy nên không đưa về chưa chạy được — tải lại, rồi sửa từng khách bằng \"Điều chỉnh…\" hoặc \"Dừng chuyến giữa chừng\".";
 /** ADR-0184: lớp CSDL của «Cho chạy dù thiếu giấy tờ» (trigger waiver_* ở 0147) — câu của từng lỗi; lớp máy chủ (`lenhChoChayThieu`) đã kiểm trước. */
 export const CAU_CHI_TOAN_QUYEN_GIAY_TO = "Thiếu Kiểm định hoặc Bảo hiểm chỉ Quản trị hệ thống cho chạy được.";
 export function loiRangBuocChuyen(message: string): { status: number; code: string; message: string } | null {

@@ -3,9 +3,9 @@
 import type { DongBoChuyenDto } from "./contracts.ts";
 
 /** Đơn có khách chờ đón trên xe ĐANG CHẠY (máy không ghi lên xe đang chạy — Đ2.7). */
-export const CAU_NHAC_XE_DANG_CHAY = "Đơn có khách trên xe đang chạy — văn phòng bấm Báo huỷ";
+export const CAU_NHAC_XE_DANG_CHAY = "Đơn có khách trên xe đang chạy — văn phòng bấm «Báo tài xế: khách đã huỷ»";
 /** Máy không nối được phần chuyến (vượt trần câu / thua cổng chuyến). */
-export const CAU_CAP_NHAT_TAY = "Chuyến cần cập nhật tay — người xếp xe bấm Cập nhật khách theo đơn";
+export const CAU_CAP_NHAT_TAY = "Chuyến cần cập nhật tay — người xếp xe bấm «Sửa danh sách khách theo đơn»";
 
 /**
  * Câu màn hình hiện sau lệnh đơn có nối máy (trang đơn, bảng sửa đưa đón / hành khách / số khách, trang HDV — kế hoạch §8): `nhac` đúng như máy chủ trả,

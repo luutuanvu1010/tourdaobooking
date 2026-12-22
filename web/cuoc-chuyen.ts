@@ -26,7 +26,7 @@
 //   nút "Từ chối chuyến" hiện CHỈ theo cờ máy chủ `tuChoiDuoc`; tấm Từ chối (lý do nhóm Từ chối chuyến, "Xác nhận từ chối"); quá hạn, hoặc (ADR-0113 Đ3) chuyến có khách chuyển từ xe khác sang (`chanTuChoi`) → dải cảnh báo + "Gọi văn phòng" (`tel:`,
 //   ẩn khi chưa có số); thẻ "thấy tên khách … từ …" (`thayKhachTu`; chữ theo loại tài xế ở `cauThayKhach` từ 25/10). Cờ `trongNgayChay` của DTO nay mang nghĩa "trong khung xem khách" (G-A4-6).
 // - ADR-0111 (gói A5 T13; bản vẽ "Điều phối xe đang chạy" V8, V9): ô trip.transfer — "Nhờ xe khác đón" ở điểm đón chưa tới (đề nghị STOP), "Chuyển khách sang
-//   xe khác" cạnh "Kết thúc gián đoạn" (cứu hộ ONBOARD, có nơi gặp); thẻ đề nghị gửi đi (đếm ngược, Rút lại) và gửi tới (đếm ngược, Nhận / Không nhận). Đếm
+//   xe khác" cạnh "Dừng chuyến giữa chừng" (cứu hộ ONBOARD, có nơi gặp); thẻ đề nghị gửi đi (đếm ngược, Rút lại) và gửi tới (đếm ngược, Nhận / Không nhận). Đếm
 //   ngược theo `hanLuc` máy chủ gửi; hết giờ thì đọc lại danh sách. Thẻ không tên khách (LC-18). Chữ: src/shared/xe-dang-chay-man.ts.
 // - Đề xuất 25/10 (docs/superpowers/specs/2026-10-25-de-xuat-tai-xe-thay-khach-truoc-khi-cho-xe-chay.md, chủ duyệt Q1 a, Q2 a): tài xế CÔNG TY (`congTy` — không ô
 //   trip.refuse, cùng điều kiện máy chủ dựng phần chỉ tài xế công ty), trong khung xem khách, thấy tên + năm sinh từng khách và dòng "Liên hệ" ngay TRƯỚC khi cho xe
@@ -553,7 +553,7 @@ function ve(): void {
   // Kiểu A (V1.4): "Kết thúc chuyến" mở hộp xác nhận (tóm tắt kết quả khách) — lệnh chỉ gửi khi bấm nút trong hộp.
   const moKetThuc = (nut: HTMLElement) => moXacNhan(nut, hopKetThuc({ ma: c.ma, suat: r.suat }), "ket-thuc", () => void chay("ket-thuc", () => gui("ket-thuc")));
   // Việc của cả chuyến khi chạy — hai bản (`tren` = thanh việc đầu trang từ 560; bản kia cuối trang ở điện thoại): «Kết thúc chuyến» khoá (còn việc, kèm câu vì sao),
-  // «Chuyển khách sang xe khác», «Kết thúc gián đoạn» (việc nguy hiểm, tách phải). Khi «Kết thúc chuyến» bấm được thì nó là việc chính (thanh dính đáy / đầu thanh việc).
+  // «Chuyển khách sang xe khác», «Dừng chuyến giữa chừng» (việc nguy hiểm, tách phải). Khi «Kết thúc chuyến» bấm được thì nó là việc chính (thanh dính đáy / đầu thanh việc).
   // ADR-0111 Đ4 (cứu hộ ONBOARD — V8 / CH): tài xế tự nhờ xe đang chạy khác nhận cả khách trên xe và khách chờ đón, gặp ở một nơi.
   const conKhach = chiSuatKhach(r.suat).filter((s) => s.trangThai === "WAITING" || s.trangThai === "BOARDED").length;
   const viecChay = (tren: boolean): Child[] => {
@@ -563,10 +563,10 @@ function ve(): void {
       ? (h("button", { type: "button", class: "nut", "data-cap": "phu", disabled: dangGui, "data-action": "chuyen-khach-xe-khac" }, "Chuyển khách sang xe khác") as HTMLButtonElement)
       : null;
     chuyenXe?.addEventListener("click", () => void moNhoXe(chuyenXe, { phamVi: "ONBOARD", diemId: null, tenNoi: null, soKhach: conKhach }));
-    const gianDoan = h("button", { type: "button", class: tren ? "nut day-phai" : "nut", "data-cap": "nguy-hiem", disabled: dangGui, "data-action": "ket-thuc-gian-doan" }, "Kết thúc gián đoạn");
+    const gianDoan = h("button", { type: "button", class: tren ? "nut day-phai" : "nut", "data-cap": "nguy-hiem", disabled: dangGui, "data-action": "ket-thuc-gian-doan" }, "Dừng chuyến giữa chừng");
     gianDoan.addEventListener("click", () => moGianDoan(gianDoan));
     const cau = kq.duoc ? null : h("p", { class: "o-phu" }, cauChuaKetThuc(kq));
-    // Bản 1.39: «Kết thúc gián đoạn» không là nút to nhất lúc đang chạy — ở điện thoại đứng trong một hàng (không kéo kín bề ngang như các nút của thanh việc).
+    // Bản 1.39: «Dừng chuyến giữa chừng» không là nút to nhất lúc đang chạy — ở điện thoại đứng trong một hàng (không kéo kín bề ngang như các nút của thanh việc).
     return tren ? [ketThucKhoa, chuyenXe, gianDoan, cau] : [ketThucKhoa, cau, chuyenXe, h("div", { class: "hang" }, gianDoan)];
   };
   // "Vừa ghi …" của điểm đã xong (điểm thu gọn không còn thẻ để mang dòng đó) lên đầu danh sách.
@@ -600,7 +600,7 @@ function ve(): void {
     dongDiKem(),
     khoiDiKem(),
     chayDuoc ? khoiSuatKhach() : null,
-    c.ketThucThat ? h("p", { class: "doan-dan dp-ct-moc" }, dongMoc(c.trangThai === "ENDED_INTERRUPTED" ? "Kết thúc gián đoạn" : "Kết thúc", c.ketThucThat, ngay)) : null,
+    c.ketThucThat ? h("p", { class: "doan-dan dp-ct-moc" }, dongMoc(c.trangThai === "ENDED_INTERRUPTED" ? "Dừng giữa chừng" : "Kết thúc", c.ketThucThat, ngay)) : null,
     vuaGhiDau,
     ...diemCho.map((k) => h("div", { class: "dp-khach-cho" }, "Một lệnh ở điểm chưa gửi được", h("button", { type: "button", class: "nut", "data-cap": "phu", disabled: dangGui, "data-action": "bam-lai" }, "Bấm lại"))),
     chayDuoc ? khoiDiem("Điểm kế tiếp", "cc-ke-tiep", ...(keTiep.length ? keTiep : [h("p", { class: "rong" }, kq.duoc ? "Đã xong mọi điểm." : "Không còn điểm nào chờ bạn.")])) : null,
@@ -810,21 +810,21 @@ function traHet(l: Extract<LenhDiem, { loai: "tra-het" }>): void {
   });
 }
 
-/** Hộp "Kết thúc gián đoạn" (bản vẽ 5b): lý do nhóm Kết thúc gián đoạn; không ô ghi chú (Q1). */
+/** Hộp "Dừng chuyến giữa chừng" (bản vẽ 5b): lý do nhóm Dừng chuyến giữa chừng; không ô ghi chú (Q1). */
 function moGianDoan(opener: HTMLElement): void {
   const r = duLieu!;
   let lyDo: string | null = null;
   const conTren = chiSuatKhach(r.suat).filter((s) => s.trangThai === "BOARDED").length;
   const chuaDon = chiSuatKhach(r.suat).filter((s) => s.trangThai === "WAITING").length;
   const loi = h("div", { class: "vc-field-error", role: "alert", hidden: true });
-  const chinh = h("button", { type: "button", class: "nut", "data-co": "lon", "data-tong": "nguy-hiem", disabled: true, "data-action": "gian-doan-gui" }, "Kết thúc gián đoạn");
+  const chinh = h("button", { type: "button", class: "nut", "data-co": "lon", "data-tong": "nguy-hiem", disabled: true, "data-action": "gian-doan-gui" }, "Dừng chuyến giữa chừng");
   const dong = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "phu" }, "Đóng");
   const bang = moBangTruot({
-    title: "Kết thúc gián đoạn",
+    title: "Dừng chuyến giữa chừng",
     body: [
       h("p", { class: "dp-sheet-text" }, `${r.chuyen.ma} dừng ở đây. ${conTren} khách còn trên xe và ${chuaDon} khách chưa đón sẽ báo về văn phòng.`),
       // Đợt 5 A-1b (câu 5.2c, lời chủ): tài xế chưa chọn xe cứu hộ (D4 hoãn) — văn phòng nhận tin trip_ended_interrupted và xếp.
-      h("p", { class: "dp-note", "data-cau": "cuu-ho" }, "Xe hỏng mà còn khách? Đóng hộp này, bấm “Chuyển khách sang xe khác” để nhờ xe đang chạy tới đón trước — rồi mới kết thúc gián đoạn. Văn phòng nhận tin ngay."),
+      h("p", { class: "dp-note", "data-cau": "cuu-ho" }, "Xe hỏng mà còn khách? Đóng hộp này, bấm “Chuyển khách sang xe khác” để nhờ xe đang chạy tới đón trước — rồi mới dừng chuyến giữa chừng. Văn phòng nhận tin ngay."),
       nhomChon("cc-gd", "Lý do", r.lyDo.map((x) => ({ code: x.code, nhan: x.nhan })), (c) => {
         lyDo = c;
         chinh.disabled = false;
@@ -844,7 +844,7 @@ function moGianDoan(opener: HTMLElement): void {
     try {
       await gui("ket-thuc-gian-doan", { lyDo });
       bang.close(false);
-      baoCao = dai("info", `Đã kết thúc gián đoạn ${duLieu!.chuyen.ma}`, ["Văn phòng đã nhận báo."]);
+      baoCao = dai("info", `Đã dừng chuyến ${duLieu!.chuyen.ma} giữa chừng`, ["Văn phòng đã nhận báo."]);
       ve();
     } catch (e) {
       replaceChildren(loi, icon("alert", 16, 2), cauLoiTienDo(e, Date.now(), r.chuyen.gioBatDau.ngay).cau);

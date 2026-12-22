@@ -9,8 +9,8 @@
  * «Quản trị và toàn quyền» — xe thiếu Kiểm định / Bảo hiểm) ứng với HAI vai. Chữ hiện ra luôn đi qua `nhanAiXuLy` — gom nhiều lý do, bỏ trùng theo VAI rồi mới đổi ra tên.
  */
 export const AI_XU_LY = ["VAN_PHONG", "QUAN_TRI", "QUAN_TRI_TOAN_QUYEN", "TOAN_QUYEN"] as const;
-/** Chữ NÚT của lệnh "Cập nhật khách theo đơn" (R-P29, chủ lần 16 — route `POST /api/van-chuyen/chuyen/:id/cap-nhat-khach`) — màn và câu lý do giữ dùng CHUNG. */
-export const NUT_CAP_NHAT_KHACH = "Cập nhật khách theo đơn";
+/** Chữ NÚT của lệnh "Sửa danh sách khách theo đơn" (R-P29, chủ lần 16 — route `POST /api/van-chuyen/chuyen/:id/cap-nhat-khach`) — màn và câu lý do giữ dùng CHUNG. */
+export const NUT_CAP_NHAT_KHACH = "Sửa danh sách khách theo đơn";
 export type AiXuLy = (typeof AI_XU_LY)[number];
 /** Tên VAI; thứ tự khai báo = thứ tự khi ghép chữ: Văn phòng → Quản trị → Toàn quyền. */
 const TEN_VAI = { VAN_PHONG: "Văn phòng", QUAN_TRI: "Quản trị", TOAN_QUYEN: "Quản trị hệ thống" } as const;
@@ -54,7 +54,7 @@ export const MA_GIU = {
   // ADR-0050 VK1-B: nơi đón / trả của chặng đổi sau khi xếp (khoá so sánh nơi lệch điểm của suất) → văn phòng bấm "cập nhật điểm theo đơn".
   NOI_HEN_DOI: { loiNhan: "Nơi đón / trả đã đổi sau khi xếp — cập nhật điểm", aiXuLy: "VAN_PHONG" },
   // R-P29 (chủ lần 16, khuôn VK1-B): suất trên xe mang khoá người KHÔNG còn là hành khách hiện hành của đơn (khách bị bỏ / thay sau khi gắn tên) → văn phòng
-  // bấm "Cập nhật khách theo đơn". Câu không lộ tên; chi tiết chỉ mã đơn.
+  // bấm "Sửa danh sách khách theo đơn". Câu không lộ tên; chi tiết chỉ mã đơn.
   KHACH_DA_DOI: { loiNhan: `Khách trong xe không còn trong đơn — bấm ${NUT_CAP_NHAT_KHACH}`, aiXuLy: "VAN_PHONG" },
   // I38 (R-P9): chặng có suất trên chuyến mà ngày đón đã dời ra ngoài khoảng đọc quanh ngày chạy (không còn thuộc chuyến này).
   GIO_HEN_NGOAI_CHUYEN: { loiNhan: `Ngày đón của ${CUA_LUOT} đã đổi ra ngoài ngày chạy của chuyến`, aiXuLy: "VAN_PHONG" },
@@ -102,7 +102,7 @@ export const MA_GIU = {
 
 export type MaGiu = keyof typeof MA_GIU;
 /**
- * ADR-0104 Đ2.11: lý do giữ mà nút "Cập nhật khách theo đơn" gỡ được (luật thuần chung với máy đồng bộ — `dongBoChuyenTheoDon`): khách đổi, đơn huỷ, chặng đã
+ * ADR-0104 Đ2.11: lý do giữ mà nút "Sửa danh sách khách theo đơn" gỡ được (luật thuần chung với máy đồng bộ — `dongBoChuyenTheoDon`): khách đổi, đơn huỷ, chặng đã
  * bỏ, đơn không còn xác nhận, thừa suất (khi còn suất chưa tên; mọi suất có tên người vẫn trong đơn thì nút không đoán — người xếp xe rút). MỘT tập cho ba
  * chỗ hiện nút (Cần xử lý, thẻ chuyến đang chọn, dải ở Chi tiết chuyến). Ô quyền không đổi (`trip.dispatch`).
  */

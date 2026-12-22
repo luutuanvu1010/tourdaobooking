@@ -298,7 +298,7 @@ export function docKetThucGianDoan(body: Record<string, unknown> | null, v: { nh
   const t = docTienDo(body, v);
   if (!t.ok) return t;
   const lyDo = body!.lyDo;
-  if (typeof lyDo !== "string" || !MA_RE.test(lyDo)) return sai("Chọn lý do kết thúc gián đoạn.");
+  if (typeof lyDo !== "string" || !MA_RE.test(lyDo)) return sai("Chọn lý do dừng chuyến giữa chừng.");
   return { ok: true, value: { ...t.value, lyDo } };
 }
 /** Từ chối chuyến (ADR-0053 D8.6; kế hoạch A4 T7): `{ lyDo, requestId }` — luôn giờ máy chủ (`xayRaLuc` → 400 `xay_ra_khong_nhan`), version do máy chủ đọc. */

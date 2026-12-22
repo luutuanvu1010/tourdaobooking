@@ -98,7 +98,7 @@ export const TU_DA_LOAI: readonly TuDaLoai[] = [
   { cam: /Còn vé(?:(?!, xác nhận đơn))/u, thay: "Còn vé, xác nhận đơn", nguon: "chủ 2026-11-04 (ADR-0166 câu 4)" },
   { cam: /Lưu, chờ xác nhận|Xác nhận đơn để gửi khách/u, thay: "Lưu đơn (chưa xác nhận) · Ảnh gửi khách", nguon: "chủ 2026-11-04 (ADR-0166 câu 5)" },
   { cam: /Đòi được khách/u, thay: "Ghi khoản thu đòi được", nguon: "chủ 2026-11-04 (ADR-0166 câu 6)" },
-  { cam: /\[\[Cứu hộ\]\]/u, thay: "Kết thúc gián đoạn (xe hỏng)", nguon: "chủ 2026-11-04 (ADR-0166 câu 7)" },
+  { cam: /\[\[Cứu hộ\]\]/u, thay: "Dừng chuyến giữa chừng (xe hỏng)", nguon: "chủ 2026-11-04 (ADR-0166 câu 7); chữ «Kết thúc gián đoạn» đổi theo chủ 2026-12-22 (lượt 3, câu 8: a)" },
   { cam: /[Gg]ửi xác nhận/u, thay: "Gửi kiểm vé", nguon: "chủ 2026-11-04 (ADR-0166 câu 8)" },
   { cam: /Khách đã chuyển khoản/u, thay: "Ghi khoản thu này", nguon: "chủ 2026-11-04 (ADR-0166 câu 10)" },
   { cam: /Hẹn ngày kết thúc|Hẹn kết thúc|Đã hẹn kết thúc/u, thay: "Đặt ngày kết thúc", nguon: "chủ 2026-11-04 (ADR-0166 câu 11)" },

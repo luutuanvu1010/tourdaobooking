@@ -18,7 +18,7 @@ export const NHAN_NHOM_LY_DO: Readonly<Record<NhomLyDo, string>> = {
   BAO_HUY_DIEM: "Báo huỷ điểm đón",
   PHA_LE: "Điều chỉnh khẩn cấp, phá lệ", // ADR-0104 Đ1 mục 9: CÙNG danh mục lý do cho hai lớp (mã nhóm giữ PHA_LE)
   TU_CHOI_NHAN: "Không nhận chuyển điểm",
-  KET_THUC_GIAN_DOAN: "Kết thúc gián đoạn",
+  KET_THUC_GIAN_DOAN: "Dừng chuyến giữa chừng",
   HUY_CHUYEN: "Huỷ chuyến",
   BO_QUA_DIEM: "Bỏ qua điểm",
   BAN_XE: "Lý do xe bận", // ADR-0055 VK2-A (0071)
@@ -67,7 +67,7 @@ export const NHAN_SU_KIEN_CHUYEN: Readonly<Record<LoaiSuKienChuyen, string>> = {
   ALLOCATION_REMOVED: "Rút khách khỏi xe",
   ALLOCATION_MOVED: "Dời khách sang chuyến khác",
   ALLOCATION_STOP_CHANGED: "Đổi điểm đón / trả theo đơn", // ADR-0050 VK1-B — lệnh "cập nhật điểm theo đơn" (cùng chuyến; khác ALLOCATION_MOVED — Ruling R-K1)
-  ALLOCATION_PASSENGER_CHANGED: "Cập nhật khách theo đơn", // R-P29 (chủ lần 16) — lệnh "cập nhật khách theo đơn" (cùng chuyến; chỉ số lượng, không tên)
+  ALLOCATION_PASSENGER_CHANGED: "Sửa danh sách khách theo đơn", // R-P29 (chủ lần 16) — lệnh "cập nhật khách theo đơn" (cùng chuyến; chỉ số lượng, không tên)
   DEPARTED: "Xe chạy",
   STOP_ARRIVED: "Đã tới điểm",
   PASSENGER_BOARDED: "Đã đón",
@@ -76,7 +76,7 @@ export const NHAN_SU_KIEN_CHUYEN: Readonly<Record<LoaiSuKienChuyen, string>> = {
   PASSENGER_DROPPED: "Đã trả",
   STOPS_REORDERED: "Đổi thứ tự điểm",
   ENDED: "Kết thúc",
-  ENDED_INTERRUPTED: "Kết thúc gián đoạn",
+  ENDED_INTERRUPTED: "Dừng giữa chừng",
   STOP_ADDED_RUNNING: "Văn phòng thêm điểm khi xe đang chạy",
   ALLOCATION_OFFICE_CANCELLED: "Văn phòng báo huỷ khách",
   PASSENGER_NAMED: "Tài xế bổ sung tên khách",
@@ -121,7 +121,7 @@ export const NHAN_TRANG_THAI_CHUYEN: Readonly<Record<TrangThaiChuyen, string>> =
   PLANNED: "Đã lên kế hoạch",
   RUNNING: "Đang chạy",
   ENDED: "Đã kết thúc",
-  ENDED_INTERRUPTED: "Kết thúc gián đoạn",
+  ENDED_INTERRUPTED: "Dừng giữa chừng",
   CANCELLED: "Đã huỷ",
 };
 /** Trạng thái cuối — chuyến không sửa được nữa (LC-06). */

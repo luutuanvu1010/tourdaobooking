@@ -207,7 +207,7 @@ test("ADR-0097 Đ3.2: đã có tiến độ sau xuất bến → 409 chỉ đư�
     const tienDoRoi = await thuHoi(w, a.id);
     assert.equal(tienDoRoi.status, 409, tienDoRoi.text);
     assert.equal(tienDoRoi.json.error.code, "da_co_tien_do");
-    assert.match(tienDoRoi.json.error.message, /sửa từng khách bằng "Điều chỉnh…", hoặc "Kết thúc gián đoạn"/);
+    assert.match(tienDoRoi.json.error.message, /sửa từng khách bằng "Điều chỉnh…", hoặc "Dừng chuyến giữa chừng"/);
     assert.equal(w.q("SELECT count(*) n FROM vc_trip_event WHERE kind = 'DEPARTURE_REVOKED'")[0].n, 0);
   } finally {
     tat();
@@ -226,7 +226,7 @@ test("ADR-0097 Đ3.2: quá kẹp lùi của chính sách (180 phút) → 409 'Đ
     const qua = await thuHoi(w, b.id);
     assert.equal(qua.status, 409, qua.text);
     assert.equal(qua.json.error.code, "qua_gio_thu_hoi");
-    assert.match(qua.json.error.message, /^Đã quá 3 giờ từ giờ xe chạy nên không thu hồi được — sửa từng khách bằng "Điều chỉnh…", hoặc "Kết thúc gián đoạn"/);
+    assert.match(qua.json.error.message, /^Đã quá 3 giờ từ giờ xe chạy nên không đưa về chưa chạy được — sửa từng khách bằng "Điều chỉnh…", hoặc "Dừng chuyến giữa chừng"/);
     assert.equal(w.q("SELECT count(*) n FROM vc_trip_event WHERE kind = 'DEPARTURE_REVOKED'")[0].n, 0);
   } finally {
     tat();

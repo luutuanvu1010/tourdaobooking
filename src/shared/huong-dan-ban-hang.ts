@@ -119,7 +119,7 @@ Nền tảng chỉ cho xác nhận khi mỗi dịch vụ đã chọn Đón hoặ
       tieuDe: "Điều phối xe",
       noiDung: `Ở [[Điều phối xe]], chọn ngày; cột **Chưa xếp** có lượt đưa đón của đơn đã xác nhận. Bấm [[+ Chuyến mới]] (xe, tài xế, giờ) → [[Tạo chuyến]], rồi kéo lượt vào chuyến hoặc bấm [[Xếp vào chuyến]]. Chuyến bị giữ thì [[Mở chuyến]] xem lý do và ai xử lý.
 
-Xe đã chạy: mở [[Xe đang chạy]], bấm chuyến. Thêm khách: [[Thêm điểm đón / thêm khách]]. Khách huỷ: [[Báo huỷ]]; ghế giữ tới khi tài xế xác nhận. Đổi nơi đón: [[Cập nhật điểm theo đơn]]. Xe hỏng: [[Gửi đề nghị cứu hộ]] nhờ xe đang chạy (gõ nơi gặp), hoặc [[Kết thúc gián đoạn (xe hỏng)]] rồi xếp khách ở khối **Cứu hộ**.
+Xe đã chạy: mở [[Xe đang chạy]], bấm chuyến. Thêm: [[Thêm điểm đón / thêm khách]]. Khách huỷ: [[Báo tài xế: khách đã huỷ]]; ghế vẫn giữ. Đổi nơi đón: [[Sửa điểm đón, trả theo đơn]]. Xe hỏng: [[Gửi đề nghị cứu hộ]] nhờ xe đang chạy (gõ nơi gặp), hoặc [[Dừng chuyến giữa chừng (xe hỏng)]] rồi xếp khách ở khối **Cứu hộ**.
 
 > Lưu ý: xe chỉ chạy được khi đơn đủ họ tên, năm sinh khách và nơi trả. Khi đã tới hạn chốt trước giờ xe chạy, xếp, rút khách, đổi xe, tài xế, huỷ chuyến là **điều chỉnh khẩn cấp**: bạn làm kèm lý do.
 
@@ -181,7 +181,7 @@ Nền tảng tự tính lại tiền (giảm giá giữ nguyên), ghi [[Lịch s
 2. Chọn lý do (bắt buộc) → bấm [[Huỷ đơn]]. Không hoàn tác được.
 3. Đơn thành [[Đã huỷ]]; khách đặt lại thì lập đơn mới.
 
-Huỷ được đơn bạn lập hoặc đang phụ trách. Đơn đã xếp xe chưa chạy: Nền tảng tự trả ghế; xe đang chạy: văn phòng bấm [[Báo huỷ]].
+Huỷ được đơn bạn lập hoặc đang phụ trách. Xe chưa chạy: Nền tảng tự trả ghế; xe đang chạy: bấm [[Báo tài xế: khách đã huỷ]].
 
 ### Hướng dẫn viên nhận, huỷ, sửa đơn — bạn thấy gì
 

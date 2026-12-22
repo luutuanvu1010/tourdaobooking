@@ -137,7 +137,7 @@ Tin quan trọng có nút [[Đã hiểu]]. Đọc xong thì bấm.
 1. Mở Nền tảng trong Safari, bấm **Chia sẻ**, chọn **Thêm vào MH chính**.
 2. Mở Nền tảng từ biểu tượng vừa thêm.
 3. Vào [[Tôi]], bấm [[Bật thông báo trên điện thoại]] và cho phép.
-4. Muốn tắt: bấm [[Tắt]] ở cùng mục.`,
+4. Muốn tắt: bấm [[Tắt thông báo trên máy này]] ở cùng mục.`,
     },
     {
       tieuDe: "Đơn của đối tác chờ xác nhận: kiểm vé",

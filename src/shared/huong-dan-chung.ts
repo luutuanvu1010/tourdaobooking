@@ -34,7 +34,7 @@ export const HD_CHUNG: NhomHuongDan = {
 3. Bấm [[Tiếp tục với Face ID]] và nhìn vào máy. Chưa muốn thì bấm [[Để sau]].
 4. Lần sau, ở màn đăng nhập bấm nút hình Face ID cạnh nút Đăng nhập.
 
-Bật sau cũng được: trang **Tôi**, mục [[Đăng nhập bằng Face ID]]. Gỡ ở máy nào thì bấm [[Gỡ]]; nghi lộ PIN thì bấm [[Gỡ tất cả]].`,
+Bật sau: trang **Tôi**, mục [[Đăng nhập bằng Face ID]]. Gỡ một máy: [[Gỡ Face ID máy này]]; nghi lộ PIN: [[Gỡ Face ID mọi máy]].`,
     },
     {
       tieuDe: "Cài Nền tảng lên iPhone",
@@ -52,11 +52,11 @@ Bật sau cũng được: trang **Tôi**, mục [[Đăng nhập bằng Face ID]]
 1. Cài ra màn hình chính trước, mở từ biểu tượng.
 2. Vào **Tôi**, mục [[Thông báo trên điện thoại]].
 3. Bấm [[Bật thông báo trên điện thoại]], chọn **Cho phép**.
-4. Thấy dòng **Đang bật trên máy này** là xong. Muốn tắt: bấm [[Tắt]].
+4. Thấy **Đang bật trên máy này** là xong. Tắt: [[Tắt thông báo trên máy này]].
 
 - Từ 22 giờ đến 6 giờ sáng tin vẫn hiện nhưng không rung, trừ tin quan trọng.
 - Lỡ chặn thông báo: vào **Cài đặt** của iPhone, chọn **Thông báo**, chọn Island Booking, bật lại.
-- Đổi PIN, bị gỡ Face ID hoặc tài khoản bị ngưng thì thông báo tự tắt, phải bật lại.
+- Đổi PIN, gỡ Face ID hoặc tài khoản bị ngừng: thông báo tự tắt, phải bật lại.
 - Đăng xuất ở máy nào thì chỉ máy đó thôi nhận tin.
 - Không thấy mục này nghĩa là công ty chưa mở tính năng.`,
     },

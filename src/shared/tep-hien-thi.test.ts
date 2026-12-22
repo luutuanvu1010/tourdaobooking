@@ -30,7 +30,7 @@ test("cauTrangThaiTep: chỉ tệp chưa xem được mới có câu; đã lưu 
   assert.equal(cauTrangThaiTep("DA_LUU"), null);
   assert.equal(cauTrangThaiTep("DANG_TAI"), "Đang tải tệp…");
   assert.equal(cauTrangThaiTep("CHUA_TAI_DUOC"), "Tệp chưa tải lên được");
-  assert.equal(cauTrangThaiTep("DA_GO"), "Tệp đã được gỡ");
+  assert.equal(cauTrangThaiTep("DA_GO"), "Tệp đã bị xoá");
 });
 
 test("cauTepLoi: 0 ⇒ null; có số thì nói rõ tin đã gửi, tệp nào chưa lên", () => {

@@ -122,8 +122,8 @@ function ve(): void {
   const ds = r.khung.map((k) => {
     const dong = h("div", { class: "dong", "data-khung": k.id }, h("div", { class: "dong-chu" }, h("strong", null, nhanKhoangGio(k.batDauMs, k.ketThucMs)), h("span", { class: "o-phu" }, k.lyDo)));
     if (dangHoiRut === k.id) {
-      const co = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "rut-xac-nhan" }, "Rút khung bận");
-      const khong = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "rut-thoi" }, "Không rút");
+      const co = h("button", { type: "button", class: "nut", "data-cap": "loi", "data-action": "rut-xac-nhan" }, "Bỏ khung bận này");
+      const khong = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "rut-thoi" }, "Không bỏ");
       khong.addEventListener("click", () => {
         dangHoiRut = null;
         ve();
@@ -142,7 +142,7 @@ function ve(): void {
       });
       dong.append(dai("warning", "Rút khung này?", ["Văn phòng sẽ xếp chuyến được cho bạn trong giờ này."], undefined, [thanhNut(null, co, khong)]));
     } else {
-      const rut = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "rut-khung" }, "Rút khung bận");
+      const rut = h("button", { type: "button", class: "nut", "data-cap": "loi", "data-action": "rut-khung" }, "Bỏ khung bận này");
       rut.addEventListener("click", () => {
         dangHoiRut = k.id;
         ve();

@@ -149,7 +149,7 @@ function khoiGia(nx: NhaXeBangGiaDto | null, themDuoc: boolean): HTMLElement {
     if (!coSua || d.trangThai === "DA_KET_THUC") return [];
     const doi = nx.dangHopTac ? (h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "doi-gia" }, "Đổi giá") as HTMLButtonElement) : null;
     doi?.addEventListener("click", () => moFormGia(d, doi));
-    const ket = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "ket-thuc-gia" }, "Kết thúc") as HTMLButtonElement;
+    const ket = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "ket-thuc-gia" }, "Ngừng áp dụng") as HTMLButtonElement;
     ket.addEventListener("click", () => moKetThuc(d, ket));
     return doi ? [doi, ket] : [ket];
   };
@@ -271,11 +271,11 @@ function moFormGia(cu: BangGiaDto | null, opener: HTMLElement): void {
 function moKetThuc(d: BangGiaDto, opener: HTMLElement): void {
   const loi = daiLoi();
   const den = h("input", { type: "date", value: vnToday(new Date()) });
-  const nut = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "nguy-hiem", "data-action": "ket-thuc-gui" }, "Kết thúc giá") as HTMLButtonElement;
-  nut.dataset.nhan = "Kết thúc giá";
+  const nut = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "nguy-hiem", "data-action": "ket-thuc-gui" }, "Ngừng áp dụng giá này") as HTMLButtonElement;
+  nut.dataset.nhan = "Ngừng áp dụng giá này";
   const dong = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "phu" }, "Đóng");
   const bang = moBangTruot({
-    title: "Kết thúc giá",
+    title: "Ngừng áp dụng giá này",
     body: [
       h("p", { class: "dp-sheet-text" }, `${d.tuyen?.ten ?? "—"} · ${d.coXe?.nhan ?? "—"} · ${vnd(d.soTien)} (${hieuLuc(d.tuNgay, d.denNgay)})`),
       oKhung("bg-kt-den", "Đến ngày", den, { batBuoc: true, goiY: "Giá còn áp tới hết ngày này." }),
@@ -305,7 +305,7 @@ function moKetThuc(d: BangGiaDto, opener: HTMLElement): void {
 }
 
 // ---- Thẻ Tuyến / Cỡ xe -----------------------------------------------------------------------------------------------------------------------------------
-/** Khối danh mục: đầu khối có nút «Thêm» (mở form thêm), mô tả, mỗi dòng tên + huy hiệu + "Đổi tên" + "Ngưng dùng"/"Dùng lại". */
+/** Khối danh mục: đầu khối có nút «Thêm» (mở form thêm), mô tả, mỗi dòng tên + huy hiệu + "Đổi tên" + "Ngừng dùng"/"Dùng lại". */
 function khoiDanhMuc(o2: { id: string; tieuDe: string; goiY: string; nutThem: HTMLButtonElement | null; dong: { ten: string; dangDung: boolean; doiTen: () => void; doiDung: (b: HTMLButtonElement) => void }[]; loi: HTMLElement }): HTMLElement {
   nutThemDangHien = o2.nutThem;
   return khoi(
@@ -318,12 +318,12 @@ function khoiDanhMuc(o2: { id: string; tieuDe: string; goiY: string; nutThem: HT
           ...o2.dong.map((d) => {
             const doiTen = coSua ? (h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "doi-ten" }, "Đổi tên") as HTMLButtonElement) : null;
             doiTen?.addEventListener("click", d.doiTen);
-            const doiDung = coSua ? (h("button", { type: "button", class: "nut", "data-cap": "loi", "data-action": d.dangDung ? "ngung-dung" : "dung-lai" }, d.dangDung ? "Ngưng dùng" : "Dùng lại") as HTMLButtonElement) : null;
+            const doiDung = coSua ? (h("button", { type: "button", class: "nut", "data-cap": "loi", "data-action": d.dangDung ? "ngung-dung" : "dung-lai" }, d.dangDung ? "Ngừng dùng" : "Dùng lại") as HTMLButtonElement) : null;
             doiDung?.addEventListener("click", () => d.doiDung(doiDung));
             return h(
               "div",
-              { class: "dong", "data-ten": d.ten, "data-dang-dung": d.dangDung ? "co" : "khong" }, // không làm mờ dòng ngưng (thiếu tương phản — axe 24/11): trạng thái đã có chữ ở huy hiệu bên cạnh
-              h("span", { class: "dong-chu" }, h("strong", null, d.ten), h("span", null, chipTx(d.dangDung ? "Đang dùng" : "Ngưng dùng", d.dangDung ? "ok" : "muted"))),
+              { class: "dong", "data-ten": d.ten, "data-dang-dung": d.dangDung ? "co" : "khong" }, // không làm mờ dòng ngừng (thiếu tương phản — axe 24/11): trạng thái đã có chữ ở huy hiệu bên cạnh
+              h("span", { class: "dong-chu" }, h("strong", null, d.ten), h("span", null, chipTx(d.dangDung ? "Đang dùng" : "Ngừng dùng", d.dangDung ? "ok" : "muted"))),
               doiTen,
               doiDung,
             );
@@ -410,7 +410,7 @@ function khoiTuyen(ds: readonly TuyenDto[]): HTMLElement {
   }
   const sx = [...ds].sort((a, b) => Number(b.dangDung) - Number(a.dangDung) || a.thuTu - b.thuTu || a.ten.localeCompare(b.ten, "vi"));
   return khoiDanhMuc({
-    id: "bg-dm-tuyen", tieuDe: "Tuyến", goiY: "Thêm, đổi tên hoặc ngưng dùng. Tuyến ngưng dùng vẫn giữ trong giá cũ.", loi: loi.el, nutThem,
+    id: "bg-dm-tuyen", tieuDe: "Tuyến", goiY: "Thêm, đổi tên hoặc ngừng dùng. Tuyến ngừng dùng vẫn giữ trong giá cũ.", loi: loi.el, nutThem,
     dong: sx.map((t) => ({
       ten: t.ten, dangDung: t.dangDung,
       doiTen: () => moDoiTen("Đổi tên tuyến", "Tên tuyến", t.ten, 120, (ten) => sua(t.ma, { ten })),
@@ -437,15 +437,15 @@ function khoiCo(ds: readonly CoXeDto[]): HTMLElement {
     });
     nutThem = mo;
   }
-  /** Ngưng cỡ còn dòng giá đang áp: hỏi xác nhận trước (N do máy chủ đếm — `soDongGiaDangAp`). */
+  /** Ngừng cỡ còn dòng giá đang áp: hỏi xác nhận trước (N do máy chủ đếm — `soDongGiaDangAp`). */
   const ngung = (c: CoXeDto, b: HTMLButtonElement): void => {
     const n = c.soDongGiaDangAp ?? 0;
     if (!c.dangDung || n === 0) return void ghiDanhMuc(loi, b, () => sua(c.ma, { dangDung: !c.dangDung }));
-    const nut = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "nguy-hiem", "data-action": "ngung-xac-nhan" }, "Vẫn ngưng");
+    const nut = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "nguy-hiem", "data-action": "ngung-xac-nhan" }, "Vẫn ngừng");
     const dong = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "phu" }, "Đóng");
     const bang = moBangTruot({
-      title: `Ngưng dùng cỡ ${c.nhan}`,
-      body: [h("p", { class: "dp-sheet-text" }, `Cỡ này còn ${n} dòng giá đang áp. Ngưng dùng thì xe cùng số chỗ sẽ không còn khớp giá theo cỡ — vẫn ngưng?`)],
+      title: `Ngừng dùng cỡ ${c.nhan}`,
+      body: [h("p", { class: "dp-sheet-text" }, `Cỡ này còn ${n} dòng giá đang áp. Ngừng dùng thì xe cùng số chỗ sẽ không còn khớp giá theo cỡ — vẫn ngừng?`)],
       foot: [dong, nut], footClass: "vc-foot-2", opener: b,
     });
     if (!bang) return;

@@ -174,7 +174,7 @@ test("ADR-0104 Đ2.7 (T2.16): dòng nhắc trên thẻ xe đang chạy = ĐÚNG 
   assert.equal(nhacXeDangChay(c({ coKhachDonHuy: true })), CAU_NHAC_XE_DANG_CHAY);
   assert.equal(nhacXeDangChay(c({})), null);
   assert.equal(nhacXeDangChay(c({ coKhachDonHuy: true, trangThai: "ENDED" })), null, "chỉ xe đang chạy");
-  assert.equal(CAU_NHAC_XE_DANG_CHAY, "Đơn có khách trên xe đang chạy — văn phòng bấm Báo huỷ");
+  assert.equal(CAU_NHAC_XE_DANG_CHAY, "Đơn có khách trên xe đang chạy — văn phòng bấm «Báo tài xế: khách đã huỷ»");
 });
 
 // ---- Chuyển khách giữa hai xe (ADR-0111, ADR-0052 D4; bản vẽ V8, V9, V10 — gói A5 T13 / T14) ----------------------------------------------------------------

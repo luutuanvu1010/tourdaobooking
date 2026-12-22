@@ -64,7 +64,7 @@ export async function lenhDieuChinhSuat(
   let passengerRowId: string | null = null;
   if (a.passenger_key !== null) {
     passengerRowId = hk.find((c) => c.legId === a.leg_id)?.nguoi.find((p) => p.personKey === a.passenger_key)?.rowId ?? null;
-    if (passengerRowId === null) return loi409("khach_khong_thuoc_don", [], {}, "Khách này không còn trong đơn — xử lý theo đơn (Cập nhật khách theo đơn), không điều chỉnh được.");
+    if (passengerRowId === null) return loi409("khach_khong_thuoc_don", [], {}, "Khách này không còn trong đơn — xử lý theo đơn («Sửa danh sách khách theo đơn»), không điều chỉnh được.");
   }
   const l = lenh(b.requestId, nguoi, bayGioMs);
   const lo = loDieuChinh(db, {
@@ -81,7 +81,7 @@ const khoangPhut = (m: number): string => (m % 60 === 0 ? `${m / 60} giờ` : `$
 /**
  * Đ3 — thu hồi xuất bến nhầm (HT-03). Đủ ba điều kiện (Đ3.2): chuyến đang chạy; CHƯA có sự kiện tiến độ nào của chuyến sau sự kiện DEPARTED cuối (không tính
  * DEPARTED / DEPARTURE_REVOKED — cùng luật trigger vc_trip_revoke_no_progress); giờ bấm ≤ giờ xuất bến + kẹp lùi của chính sách HIỆN HÀNH. Quá điều kiện → 409
- * chỉ đường: sửa từng khách (Điều chỉnh…) hoặc Kết thúc gián đoạn.
+ * chỉ đường: sửa từng khách (Điều chỉnh…) hoặc Dừng chuyến giữa chừng.
  */
 export async function lenhThuHoiXuatBen(db: D1Database, nen: NenChuyen, b: ThuHoiXuatBenThan, nguoi: NguoiBam, bayGioMs: number): Promise<Response | null> {
   const t = nen.trip;
@@ -93,7 +93,7 @@ export async function lenhThuHoiXuatBen(db: D1Database, nen: NenChuyen, b: ThuHo
   const cs = await chinhSachHienHanh(db);
   if (!cs) return CHUA_CO_KEP();
   if (t.departed_ms === null || bayGioMs > t.departed_ms + cs.proxy_backdate_max_minutes * 60_000) {
-    return loi409("qua_gio_thu_hoi", [], {}, `Đã quá ${khoangPhut(cs.proxy_backdate_max_minutes)} từ giờ xe chạy nên không thu hồi được — sửa từng khách bằng "Điều chỉnh…", hoặc "Kết thúc gián đoạn" nếu xe thật sự không chạy tiếp.`);
+    return loi409("qua_gio_thu_hoi", [], {}, `Đã quá ${khoangPhut(cs.proxy_backdate_max_minutes)} từ giờ xe chạy nên không đưa về chưa chạy được — sửa từng khách bằng "Điều chỉnh…", hoặc "Dừng chuyến giữa chừng" nếu xe thật sự không chạy tiếp.`);
   }
   const l = lenh(b.requestId, nguoi, bayGioMs);
   const lo = loThuHoiXuatBen(db, {

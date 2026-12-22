@@ -65,7 +65,7 @@ function theMuc(m: MucO, ngay: string): HTMLElement {
   if (m.loai === "CHUYEN") {
     return h("a", { class: "xb-muc is-chuyen", href: m.href ?? "#", "aria-label": `Chuyến ${m.nhan} ${m.gio}` }, h("div", { class: "xb-muc-gio" }, m.gio), h("div", { class: "xb-muc-nhan" }, m.nhan));
   }
-  const x = m.rutDuoc && quanLy ? h("button", { type: "button", class: "xb-x", "aria-label": `Rút lịch bận ${m.nhan} ${m.gio}`, "data-action": "rut" }, icon("close", 14, 2)) : null;
+  const x = m.rutDuoc && quanLy ? h("button", { type: "button", class: "xb-x", "aria-label": `Bỏ lịch bận ${m.nhan} ${m.gio}`, "data-action": "rut" }, icon("close", 14, 2)) : null;
   x?.addEventListener("click", () => moRut(m, ngay, x));
   return h("div", { class: "xb-muc", "data-khung": m.id }, h("div", { class: "xb-muc-gio" }, m.gio), h("div", { class: "xb-muc-nhan" }, m.nhan), x);
 }
@@ -128,8 +128,8 @@ function ve(): void {
 function moRut(m: MucO, ngay: string, opener: HTMLElement): void {
   const loi = h("div", { class: "truong-loi", role: "alert", hidden: true });
   const dong = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "phu" }, "Đóng");
-  const rut = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "nguy-hiem", "data-action": "rut-xac-nhan" }, "Rút");
-  const bang = moBangTruot({ title: "Rút lịch bận", body: [h("p", null, cauHoiRut(m, ngay, homNay)), loi], foot: [dong, rut], footClass: "vc-foot-2", opener });
+  const rut = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "loi", "data-action": "rut-xac-nhan" }, "Bỏ lịch bận này");
+  const bang = moBangTruot({ title: "Bỏ lịch bận này", body: [h("p", null, cauHoiRut(m, ngay, homNay)), loi], foot: [dong, rut], footClass: "vc-foot-2", opener });
   if (!bang) return;
   dong.addEventListener("click", () => bang.close());
   rut.addEventListener("click", async () => {

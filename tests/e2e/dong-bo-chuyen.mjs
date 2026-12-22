@@ -141,7 +141,7 @@ assert.equal(r.body.chuyen.trangThai, "RUNNING");
 const [{ version: vTruoc }] = await sqlRows(`SELECT version FROM vc_trip WHERE id = '${trip2}'`);
 r = await call(SALES, "POST", `/api/orders/${e.body.order.id}/status`, { status: "cancelled", lyDo: "KHACH_DOI_Y" });
 assert.equal(r.status, 200, JSON.stringify(r.body));
-assert.deepEqual(r.body.dongBoChuyen, { nhac: "Đơn có khách trên xe đang chạy — văn phòng bấm Báo huỷ", capNhatTay: false });
+assert.deepEqual(r.body.dongBoChuyen, { nhac: "Đơn có khách trên xe đang chạy — văn phòng bấm «Báo tài xế: khách đã huỷ»", capNhatTay: false });
 const moE = await sqlRows(`SELECT status, office_cancel_at FROM vc_trip_allocation WHERE trip_id = '${trip2}' AND leg_id = '${legE}' AND valid_to_at IS NULL`);
 assert.deepEqual(moE.map((x) => [x.status, x.office_cancel_at]), [["WAITING", null], ["WAITING", null]], "máy không đóng suất, không đặt cờ báo huỷ trên xe đang chạy");
 assert.equal((await sqlRows(`SELECT version FROM vc_trip WHERE id = '${trip2}'`))[0].version, vTruoc, "không câu nào ghi lên chuyến đang chạy");

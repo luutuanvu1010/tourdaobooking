@@ -18,7 +18,7 @@ test("cứu hộ: chuyến chưa gián đoạn → 409; sau Kết thúc gián đ
     const truoc = await cuuHo(w, a.id);
     assert.equal(truoc.status, 409, truoc.text);
     assert.equal(truoc.json.error.code, "chua_gian_doan");
-    assert.equal(truoc.json.error.message, "Chỉ tạo chuyến cứu hộ sau khi xe đã Kết thúc gián đoạn.");
+    assert.equal(truoc.json.error.message, "Chỉ tạo chuyến cứu hộ sau khi đã bấm «Dừng chuyến giữa chừng».");
     assert.equal((await cuuHo(w, uuid())).status, 404);
     denGio("12:40");
     assert.equal((await tienDo(w, "tai-xe", a.id, "xuat-ben")).status, 200);

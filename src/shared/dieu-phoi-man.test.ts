@@ -94,7 +94,7 @@ test("viecCanXuLy: chuyến bị giữ (lý do + Ai xử lý theo NHAN_AI_XU_LY 
     "Chuyến bị giữ", "Chuyến bị giữ", "Chưa có tài xế", "Lượt đưa đón quá hạn chốt", "Lượt đưa đón quá hạn chốt", "Nơi đón / trả của đơn khác điểm của xe", "Giờ xe tới muộn hơn giờ hẹn", "Đơn nháp chờ duyệt đặt gấp",
   ]);
   assert.deepEqual([v[0]!.tieuDe, v[0]!.noiDung, v[0]!.aiXuLy], ["CX-3009-07 · 09:00 · 79B-123.45", "Nơi đón / trả đã đổi sau khi xếp — cập nhật điểm: TD-8", "Văn phòng"]);
-  assert.deepEqual(v[0]!.hanhDong, [{ nhan: "Cập nhật điểm theo đơn", kieu: "cap-nhat-diem", tripId: "t1" }]);
+  assert.deepEqual(v[0]!.hanhDong, [{ nhan: "Sửa điểm đón, trả theo đơn", kieu: "cap-nhat-diem", tripId: "t1" }]);
   assert.deepEqual(v[1]!.hanhDong, [], "không quản lý xe → không lối sang giấy tờ xe");
   assert.equal(v[1]!.aiXuLy, "Quản trị");
   assert.deepEqual(v[2]!.hanhDong, [{ nhan: "Chọn tài xế", kieu: "link", href: "/chuyen-sua?id=t3" }]);
@@ -154,8 +154,8 @@ test("hinhDongThoiGian: khoảng giờ theo dữ liệu (ít nhất 06–21, m�
 });
 
 test("cauKhoaMoc: câu khoá theo ô điều chỉnh khẩn cấp của người xem (ADR-0104 Đ1: vượt mốc luôn là điều chỉnh khẩn cấp / thiếu ô / chỉ xem)", () => {
-  assert.equal(cauKhoaMoc(360, { khanCap: true, dieuPhoi: true }), "Trong 6 giờ trước giờ xe chạy — khoá xếp khách, đổi xe, đổi tài xế. Bạn có thể điều chỉnh khẩn cấp kèm lý do. Cập nhật điểm theo đơn và cập nhật khách theo đơn không cần điều chỉnh khẩn cấp."); // vòng 5e
-  assert.equal(cauKhoaMoc(360, { khanCap: false, dieuPhoi: true }), "Trong 6 giờ trước giờ xe chạy — khoá xếp khách, đổi xe, đổi tài xế. Cần người xếp xe điều chỉnh khẩn cấp. Cập nhật điểm theo đơn và cập nhật khách theo đơn không cần điều chỉnh khẩn cấp."); // vòng 5e
+  assert.equal(cauKhoaMoc(360, { khanCap: true, dieuPhoi: true }), "Trong 6 giờ trước giờ xe chạy — khoá xếp khách, đổi xe, đổi tài xế. Bạn có thể điều chỉnh khẩn cấp kèm lý do. Sửa điểm đón, trả theo đơn và sửa danh sách khách theo đơn không cần điều chỉnh khẩn cấp."); // vòng 5e
+  assert.equal(cauKhoaMoc(360, { khanCap: false, dieuPhoi: true }), "Trong 6 giờ trước giờ xe chạy — khoá xếp khách, đổi xe, đổi tài xế. Cần người xếp xe điều chỉnh khẩn cấp. Sửa điểm đón, trả theo đơn và sửa danh sách khách theo đơn không cần điều chỉnh khẩn cấp."); // vòng 5e
   assert.equal(cauKhoaMoc(2880, { khanCap: false, dieuPhoi: false }), "Trong 48 giờ trước giờ xe chạy — khoá xếp khách, đổi xe, đổi tài xế.");
   assert.equal(cauKhoaMoc(null, { khanCap: false, dieuPhoi: false }), "Trong hạn chốt trước giờ xe chạy — khoá xếp khách, đổi xe, đổi tài xế.");
 });
@@ -345,9 +345,9 @@ test("nhomKhach: gom suất đang mở theo chặng (một đơn một nhóm), n
   assert.deepEqual(nhomKhach([], diem), []);
 });
 
-// ---- Vòng 5e (R-P29, chủ lần 16): "Cập nhật khách theo đơn" — khuôn "Cập nhật điểm theo đơn" ---------------------------------------------------------------
-test("vòng 5e: KHACH_DA_DOI → hành động 'Cập nhật khách theo đơn' ở Cần xử lý (chỉ khi có ô điều phối), cạnh 'Cập nhật điểm theo đơn'", () => {
-  const cauKhach = "Khách trong xe không còn trong đơn — bấm Cập nhật khách theo đơn: TD-8";
+// ---- Vòng 5e (R-P29, chủ lần 16): "Sửa danh sách khách theo đơn" — khuôn "Sửa điểm đón, trả theo đơn" ---------------------------------------------------------------
+test("vòng 5e: KHACH_DA_DOI → hành động 'Sửa danh sách khách theo đơn' ở Cần xử lý (chỉ khi có ô điều phối), cạnh 'Sửa điểm đón, trả theo đơn'", () => {
+  const cauKhach = "Khách trong xe không còn trong đơn — bấm Sửa danh sách khách theo đơn: TD-8";
   const L = lich({
     chuyen: [
       chuyen({ lyDoGiu: [ly("KHACH_DA_DOI", cauKhach)] }),
@@ -356,14 +356,14 @@ test("vòng 5e: KHACH_DA_DOI → hành động 'Cập nhật khách theo đơn' 
   });
   const v = viecCanXuLy(L, { dieuPhoi: true, khanCap: false, quanLyXe: false });
   const t1 = v.find((x) => x.href === "/chuyen?id=t1")!;
-  assert.deepEqual(t1.hanhDong, [{ nhan: "Cập nhật khách theo đơn", kieu: "cap-nhat-khach", tripId: "t1" }]);
+  assert.deepEqual(t1.hanhDong, [{ nhan: "Sửa danh sách khách theo đơn", kieu: "cap-nhat-khach", tripId: "t1" }]);
   assert.deepEqual([t1.noiDung, t1.aiXuLy], [cauKhach, "Văn phòng"]);
   assert.deepEqual(v.find((x) => x.href === "/chuyen?id=t2")!.hanhDong.map((a) => a.kieu), ["cap-nhat-diem", "cap-nhat-khach"]);
   // Không có ô điều phối (Kế toán) → không nút.
   assert.deepEqual(viecCanXuLy(L, { dieuPhoi: false, khanCap: false, quanLyXe: false }).flatMap((x) => x.hanhDong), []);
 });
 
-test("ADR-0104 Đ2.11: nút 'Cập nhật khách theo đơn' ở Cần xử lý cho MỌI lý do giữ nút gỡ được (đơn huỷ, chặng đã bỏ, đơn không xác nhận, thừa suất, khách đổi) — chỉ khi có ô điều phối; lý do khác không có nút", () => {
+test("ADR-0104 Đ2.11: nút 'Sửa danh sách khách theo đơn' ở Cần xử lý cho MỌI lý do giữ nút gỡ được (đơn huỷ, chặng đã bỏ, đơn không xác nhận, thừa suất, khách đổi) — chỉ khi có ô điều phối; lý do khác không có nút", () => {
   const L = lich({
     chuyen: [
       chuyen({ lyDoGiu: [ly("DON_DA_HUY", "Có đơn đã huỷ còn khách trên chuyến: TD-8")] }),
@@ -375,22 +375,22 @@ test("ADR-0104 Đ2.11: nút 'Cập nhật khách theo đơn' ở Cần xử lý 
   });
   const v = viecCanXuLy(L, { dieuPhoi: true, khanCap: false, quanLyXe: false });
   for (const id of ["t1", "t2", "t3", "t4"]) {
-    assert.deepEqual(v.find((x) => x.href === `/chuyen?id=${id}`)!.hanhDong, [{ nhan: "Cập nhật khách theo đơn", kieu: "cap-nhat-khach", tripId: id }], id);
+    assert.deepEqual(v.find((x) => x.href === `/chuyen?id=${id}`)!.hanhDong, [{ nhan: "Sửa danh sách khách theo đơn", kieu: "cap-nhat-khach", tripId: id }], id);
   }
   assert.deepEqual(v.find((x) => x.href === "/chuyen?id=t5")!.hanhDong, [], "chỉ dời ngày / thiếu suất: nút không gỡ được → không nút");
   assert.deepEqual(viecCanXuLy(L, { dieuPhoi: false, khanCap: false, quanLyXe: false }).flatMap((x) => x.hanhDong), [], "không ô điều phối → không nút");
 });
 
 test("vòng 5e: câu khoá nói cả hai lệnh 'theo đơn' không cần điều chỉnh khẩn cấp; KHACH_DA_DOI thuộc dòng 'Đủ tên khách'", () => {
-  assert.match(cauKhoaMoc(360, { khanCap: false, dieuPhoi: true }), /Cập nhật điểm theo đơn và cập nhật khách theo đơn không cần điều chỉnh khẩn cấp\.$/);
-  assert.match(cauKhoaMoc(360, { khanCap: true, dieuPhoi: true }), /Cập nhật điểm theo đơn và cập nhật khách theo đơn không cần điều chỉnh khẩn cấp\.$/);
-  const dk = dieuKienXuatBen([ly("KHACH_DA_DOI", "Khách trong xe không còn trong đơn — bấm Cập nhật khách theo đơn: TD-8")]);
-  assert.deepEqual(dk.filter((d) => !d.dat).map((d) => [d.nhan, d.chiTiet]), [["Đủ tên khách", "Khách trong xe không còn trong đơn — bấm Cập nhật khách theo đơn: TD-8 · Ai xử lý: Văn phòng"]]);
+  assert.match(cauKhoaMoc(360, { khanCap: false, dieuPhoi: true }), /Sửa điểm đón, trả theo đơn và sửa danh sách khách theo đơn không cần điều chỉnh khẩn cấp\.$/);
+  assert.match(cauKhoaMoc(360, { khanCap: true, dieuPhoi: true }), /Sửa điểm đón, trả theo đơn và sửa danh sách khách theo đơn không cần điều chỉnh khẩn cấp\.$/);
+  const dk = dieuKienXuatBen([ly("KHACH_DA_DOI", "Khách trong xe không còn trong đơn — bấm Sửa danh sách khách theo đơn: TD-8")]);
+  assert.deepEqual(dk.filter((d) => !d.dat).map((d) => [d.nhan, d.chiTiet]), [["Đủ tên khách", "Khách trong xe không còn trong đơn — bấm Sửa danh sách khách theo đơn: TD-8 · Ai xử lý: Văn phòng"]]);
   assert.equal(dk.some((d) => d.nhan === "Khác"), false, "không rơi vào dòng 'Khác'");
 });
 
 test("vòng 5g (K2e VỪA-1): CẢ THIEU_TEN lẫn KHACH_DA_DOI → dòng 'Đủ tên khách' mang ĐỦ hai câu (theo thứ tự máy chủ), không mất câu nào", () => {
-  const khach = "Khách trong xe không còn trong đơn — bấm Cập nhật khách theo đơn: TD-8";
+  const khach = "Khách trong xe không còn trong đơn — bấm Sửa danh sách khách theo đơn: TD-8";
   const thieu = "Chưa đủ tên khách: TD-8 thiếu 1 tên";
   const dong = (ds: LyDoGiuDto[]) => dieuKienXuatBen(ds).filter((d) => !d.dat);
   assert.deepEqual(dong([ly("KHACH_DA_DOI", khach), ly("THIEU_TEN", thieu)]), [{ nhan: "Đủ tên khách", dat: false, chiTiet: `${khach}; ${thieu} · Ai xử lý: Văn phòng`, khongCan: false }]);
@@ -421,7 +421,7 @@ test("(o2) dieuKienXuatBen: chuyến trộn — một đơn có dấu, một đ�
   assert.equal(dongTen(dieuKienXuatBen([ly("THIEU_TEN", "Chưa đủ tên khách: TD-9 thiếu 1 tên")])).chiTiet, "Chưa đủ tên khách: TD-9 thiếu 1 tên · Ai xử lý: Văn phòng");
 });
 test("(o3) dieuKienXuatBen: đơn có dấu kèm KHACH_DA_DOI → chưa đạt, khongCan false (dấu chỉ miễn tên còn thiếu, không miễn khách đã đổi)", () => {
-  const dk = dieuKienXuatBen([ly("KHACH_DA_DOI", "Khách trong xe không còn trong đơn — bấm Cập nhật khách theo đơn: TD-8")], [nhacDon("TD-8")]);
+  const dk = dieuKienXuatBen([ly("KHACH_DA_DOI", "Khách trong xe không còn trong đơn — bấm Sửa danh sách khách theo đơn: TD-8")], [nhacDon("TD-8")]);
   assert.equal(dongTen(dk).dat, false);
   assert.equal(dongTen(dk).khongCan, false);
   assert.match(dongTen(dk).chiTiet, /^Khách trong xe không còn trong đơn/);

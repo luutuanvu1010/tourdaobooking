@@ -153,7 +153,7 @@ test("VK3-B route: thêm Kiểm định khi đã có dòng hiện hành → 409 
   const x = await them(w, ADM, xe, { typeCode: "INSPECTION", number: "KD-9999", expiryDate: ngay(300) });
   assert.equal(x.status, 409, x.text);
   assert.equal(x.json.error.code, "document_type_exists", "lớp route (lớp CSDL trả document_type_conflict)");
-  assert.equal(x.json.error.message, "Xe đã có Kiểm định đang dùng — bấm Gia hạn hoặc Sửa sai.");
+  assert.equal(x.json.error.message, "Xe đã có Kiểm định đang dùng — bấm Gia hạn hoặc Sửa chỗ nhập sai.");
   assert.deepEqual([soNhatKy(w), w.q("SELECT count(*) n FROM vc_vehicle_document")[0].n], [n0, g0]);
   assert.equal((await giaHan(w, ADM, xe, d1, { expiryDate: ngay(385) })).status, 201, "Gia hạn vẫn được");
   assert.equal((await them(w, ADM, xe, { typeCode: "TPL_INSURANCE", expiryDate: ngay(100) })).status, 201, "loại chưa có vẫn được");

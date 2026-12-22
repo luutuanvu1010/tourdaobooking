@@ -124,7 +124,7 @@ export function cauKhoaMoc(mocPhut: number | null, co: { khanCap: boolean; dieuP
   const dau = `Trong ${mocPhut === null ? "hạn chốt" : nhanThoiLuong(mocPhut)} trước giờ xe chạy — khoá xếp khách, đổi xe, đổi tài xế.`;
   if (!co.dieuPhoi) return dau;
   // Vòng 5e (R-P29): "Cập nhật khách theo đơn" cũng KHÔNG khoá theo mốc (máy chủ `DOI_KHACH_THEO_DON` ngoài LENH_KHOA_THEO_MOC).
-  return `${dau} ${co.khanCap ? "Bạn có thể điều chỉnh khẩn cấp kèm lý do." : HOP_VUOT.KHAN_CAP.canNguoi} Cập nhật điểm theo đơn và ${NUT_CAP_NHAT_KHACH.toLowerCase()} không cần điều chỉnh khẩn cấp.`;
+  return `${dau} ${co.khanCap ? "Bạn có thể điều chỉnh khẩn cấp kèm lý do." : HOP_VUOT.KHAN_CAP.canNguoi} Sửa điểm đón, trả theo đơn và ${NUT_CAP_NHAT_KHACH.toLowerCase()} không cần điều chỉnh khẩn cấp.`;
 }
 
 /**
@@ -194,7 +194,7 @@ export function viecCanXuLy(l: LichChungResponse, co: { dieuPhoi: boolean; khanC
     const k = kieuChuyen(c);
     const ma = new Set(c.lyDoGiu.map((x) => x.ma));
     const hanhDong: HanhDong[] = [];
-    if (ma.has("NOI_HEN_DOI") && co.dieuPhoi) hanhDong.push({ nhan: "Cập nhật điểm theo đơn", kieu: "cap-nhat-diem", tripId: c.id });
+    if (ma.has("NOI_HEN_DOI") && co.dieuPhoi) hanhDong.push({ nhan: "Sửa điểm đón, trả theo đơn", kieu: "cap-nhat-diem", tripId: c.id });
     if (giuCapNhatKhach(c.lyDoGiu).length > 0 && co.dieuPhoi) hanhDong.push({ nhan: NUT_CAP_NHAT_KHACH, kieu: "cap-nhat-khach", tripId: c.id }); // ADR-0104 Đ2.11
     if ((ma.has("DIEU_KIEN_GIAY_TO_XE") || ma.has("DIEU_KIEN_GIAY_TO_XE_TOAN_QUYEN")) && co.quanLyXe) hanhDong.push({ nhan: "Mở giấy tờ xe", kieu: "link", href: `/xe-chi-tiet?id=${encodeURIComponent(c.xe.id)}` });
     // ADR-0184: nút mở hộp «Cho chạy dù thiếu giấy tờ» ở trang chuyến (ô `trip.override` — Quản trị / Toàn quyền; máy chủ kiểm lại từng loại giấy).
@@ -221,7 +221,7 @@ export function viecCanXuLy(l: LichChungResponse, co: { dieuPhoi: boolean; khanC
       daNhac = true;
     }
     if (BO_QUA_CANH_BAO.has(w.loai)) continue;
-    // Chuyến chưa chạy đã bị giữ "nơi đón / trả đã đổi": mục chuyến bị giữ ở trên đã nói + có nút "Cập nhật điểm theo đơn" — không thêm mục thứ hai.
+    // Chuyến chưa chạy đã bị giữ "nơi đón / trả đã đổi": mục chuyến bị giữ ở trên đã nói + có nút "Sửa điểm đón, trả theo đơn" — không thêm mục thứ hai.
     const tw = w.tripId ? chuyenTheoId.get(w.tripId) : undefined;
     if (w.loai === "NOI_HEN_KHAC_DIEM" && tw?.trangThai === "PLANNED" && tw.lyDoGiu.some((x) => x.ma === "NOI_HEN_DOI")) continue;
     out.push(viecTuCanhBao(w, l.ngay, w.legId ? changTheoId.get(w.legId) : undefined, w.tripId ? chuyenTheoId.get(w.tripId) : undefined, co));

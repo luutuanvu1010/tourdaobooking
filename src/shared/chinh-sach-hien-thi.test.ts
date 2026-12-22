@@ -146,7 +146,7 @@ test("nhomLyDoHien: năm nhóm lượt 1 theo thứ tự bản vẽ + Báo huỷ
   assert.deepEqual(nhom.map((n) => [n.nhom, n.tieuDe, n.lyDo.map((l) => l.code)]), [
     ["PHA_LE", "Điều chỉnh khẩn cấp, phá lệ", ["PHA_LE_KHAC"]], // ADR-0104 Đ1 mục 9: nhãn nhóm đổi, mã nhóm giữ
     ["HUY_CHUYEN", "Huỷ chuyến", ["HUY_B", "HUY_A"]],
-    ["KET_THUC_GIAN_DOAN", "Kết thúc gián đoạn", []],
+    ["KET_THUC_GIAN_DOAN", "Dừng chuyến giữa chừng", []],
     ["BO_QUA_DIEM", "Bỏ qua điểm", []],
     ["DOI_GIO_XE", "Đổi giờ xe tới", []],
     ["BAO_HUY_DIEM", "Báo huỷ điểm đón", []],
@@ -213,9 +213,9 @@ test("nhanSoKhachHang + docSoKhachHang: lời thường của bảng hạng bằ
 });
 
 test("nutBatTatLyDo (R-P22): lý do hệ thống đang dùng → KHÔNG có nút Ngưng (chỉ ghi chú); đang ngưng thì luôn có 'Dùng lại'; lý do thường như cũ", () => {
-  assert.deepEqual(nutBatTatLyDo({ active: true, heThong: false }), { nut: "Ngưng", ghiChu: null });
+  assert.deepEqual(nutBatTatLyDo({ active: true, heThong: false }), { nut: "Ngừng dùng", ghiChu: null });
   assert.deepEqual(nutBatTatLyDo({ active: false, heThong: false }), { nut: "Dùng lại", ghiChu: null });
-  assert.deepEqual(nutBatTatLyDo({ active: true, heThong: true }), { nut: null, ghiChu: "Hệ thống tự dùng — không ngưng được" });
+  assert.deepEqual(nutBatTatLyDo({ active: true, heThong: true }), { nut: null, ghiChu: "Hệ thống tự dùng — không ngừng được" });
   assert.deepEqual(nutBatTatLyDo({ active: false, heThong: true }), { nut: "Dùng lại", ghiChu: null });
 });
 

@@ -1,7 +1,7 @@
 // Thẻ «Hạn mức Từ chối của hướng dẫn viên» trên trang Chính sách điều phối (ADR-0032 điều 8 — giả định bề mặt; kế hoạch 2026-10-23 mục 6a).
 // Bảng số lần: ai có `admin.manage` (Quản trị, Toàn quyền — trang này chỉ mở cho hai nhóm đó). Ô cài đặt + nút «Đặt lại»: chỉ `settings.ops` (Toàn quyền).
 // Ẩn/hiện hỏi bảng quyền (`can`); máy chủ kiểm lại mọi lệnh. Không lộ mã thô (OFF/MEASURE/BLOCK, mã lý do): nhãn từ src/shared.
-// Khuôn Thiết lập của khung gốc (ADR-0222, đợt D3): `el` là một `.khoi` (public/chinh-sach-dieu-phoi.html) — đầu khối có tên và nút «Đặt lại tất cả», câu đang áp
+// Khuôn Thiết lập của khung gốc (ADR-0222, đợt D3): `el` là một `.khoi` (public/chinh-sach-dieu-phoi.html) — đầu khối có tên và nút «Tính lại từ 0 cho tất cả», câu đang áp
 // dụng là mô tả khối, rồi danh sách dòng theo người với nút «Đặt lại» cuối dòng. Cài đặt (Toàn quyền) mở bằng nút «Sửa» ở đầu khối: biểu mẫu nằm trong bảng
 // trượt, «Lưu cài đặt» ở chân bảng — như ô mức giảm phí sau nút «Sửa» của đợt C; khối chỉ đọc không có nút nền đặc thứ hai cạnh «Lưu thành bản mới».
 import type { StaffProfile } from "../src/shared/contracts";
@@ -58,7 +58,7 @@ export async function veTheHanMuc(el: HTMLElement, staff: StaffProfile): Promise
   );
 
   const dong = du.nguoi.map((n) => {
-    const nutDatLai = doiDuoc ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-dat-lai": n.partyId }, "Đặt lại") : null;
+    const nutDatLai = doiDuoc ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-dat-lai": n.partyId }, "Tính lại từ 0") : null;
     nutDatLai?.addEventListener("click", () => void datLai({ partyId: n.partyId }, nutDatLai, `Đặt lại số lần Từ chối của ${n.ten}?`));
     return h(
       "div",
@@ -80,7 +80,7 @@ export async function veTheHanMuc(el: HTMLElement, staff: StaffProfile): Promise
 
   async function datLai(than: { partyId: string } | { tatCa: true }, nut: HTMLElement, cauHoi: string): Promise<void> {
     const huy = h("button", { type: "button", class: "nut", "data-co": "lon" }, "Không");
-    const dongY = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "chinh", "data-action": "xac-nhan-dat-lai" }, "Đặt lại");
+    const dongY = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "chinh", "data-action": "xac-nhan-dat-lai" }, "Tính lại từ 0");
     const bang = moBangTruot({ title: cauHoi, body: [h("p", null, "Chuỗi liên tiếp và số lần trong tuần của người đó tính lại từ 0. Lịch sử vẫn giữ nguyên.")], foot: [huy, dongY], footClass: "vc-foot-2", opener: nut });
     if (!bang) return;
     huy.addEventListener("click", () => bang.close());
@@ -155,7 +155,7 @@ export async function veTheHanMuc(el: HTMLElement, staff: StaffProfile): Promise
   }
 
   if (doiDuoc) {
-    const tatCa = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "dat-lai-tat-ca" }, "Đặt lại tất cả");
+    const tatCa = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "dat-lai-tat-ca" }, "Tính lại từ 0 cho tất cả");
     tatCa.addEventListener("click", () => void datLai({ tatCa: true }, tatCa, `Đặt lại số lần Từ chối của ${du.nguoi.length} hướng dẫn viên?`));
     const sua = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "sua-cai-dat", "aria-label": "Sửa cài đặt hạn mức Từ chối" }, "Sửa");
     sua.addEventListener("click", () => moCaiDat(sua));

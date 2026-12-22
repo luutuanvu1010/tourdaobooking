@@ -135,7 +135,7 @@ export function taoMayQuet(o: {
     const nutTiep = h("button", { type: "button", class: "nut", "data-cap": co && kq.mau === "VANG" ? "phu" : "chinh", "data-co": "lon" }, "Quét tiếp");
     nutTiep.addEventListener("click", quetTiep);
     if (kq.mau === "VANG" && co) {
-      const nutXn = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-co": "lon" }, "Xác nhận cho đi");
+      const nutXn = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-co": "lon" }, "Vẫn cho khách đi");
       // Đang gửi lời xác nhận thì khoá cả «Quét tiếp»: khung không bị đóng rồi bật lại khi kết quả về.
       nutXn.addEventListener("click", () => { nutXn.disabled = true; nutTiep.disabled = true; void gui(ma, { ...xn, [co]: true }); });
       nut.push(nutXn);

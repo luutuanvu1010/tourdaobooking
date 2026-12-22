@@ -441,9 +441,9 @@ function theChon(): HTMLElement | null {
   if (t.tra.length) t.tra.forEach((d, i) => tuyen.push(h("span", { class: i ? "dp-route-sep" : "dp-route-arrow" }, i ? "·" : "►"), h("span", null, d)));
   const muc = c.trangThai === "PLANNED" ? mucTai(c.tai, c.xe.soCho) : null;
   const noiDoi = c.trangThai === "PLANNED" && c.lyDoGiu.some((x) => x.ma === "NOI_HEN_DOI") && co.dieuPhoi;
-  const capNhat = noiDoi ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cap-nhat-diem" }, "Cập nhật điểm theo đơn") : null;
+  const capNhat = noiDoi ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cap-nhat-diem" }, "Sửa điểm đón, trả theo đơn") : null;
   capNhat?.addEventListener("click", () => void capNhatDiem(c, capNhat));
-  // Vòng 5e (R-P29): "Cập nhật khách theo đơn" cạnh "Cập nhật điểm theo đơn" — cùng điều kiện (chuyến lên kế hoạch + ô điều phối); lý do giữ nút gỡ được
+  // Vòng 5e (R-P29): "Cập nhật khách theo đơn" cạnh "Sửa điểm đón, trả theo đơn" — cùng điều kiện (chuyến lên kế hoạch + ô điều phối); lý do giữ nút gỡ được
   // (ADR-0104 Đ2.11 — `giuCapNhatKhach`: khách đổi, đơn huỷ, chặng đã bỏ, đơn không xác nhận, thừa suất).
   const khachDoi = c.trangThai === "PLANNED" && giuCapNhatKhach(c.lyDoGiu).length > 0 && co.dieuPhoi;
   const capNhatKh = khachDoi ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cap-nhat-khach" }, NUT_CAP_NHAT_KHACH) : null;

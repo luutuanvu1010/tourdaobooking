@@ -82,7 +82,7 @@ Tìm: gõ tên hoặc số điện thoại, lọc theo loại, công việc, nơ
 3. Lưu.
 
 - Được cấp giấy mới: bấm [[Gia hạn]], dòng cũ giữ làm lịch sử, bấm [[Lưu gia hạn]].
-- Ghi sai: bấm [[Sửa sai]], chọn lý do, bấm [[Lưu sửa sai]].
+- Ghi sai: bấm [[Sửa chỗ nhập sai]], chọn lý do, bấm [[Lưu chỗ sửa]].
 - Số luôn bị che. Chỉ người phụ trách hệ thống xem được số đầy đủ: bấm [[Xem đủ số]] và xác nhận. Số hiện vài giây rồi tự che, hoặc bấm [[Che lại]].
 - Quản trị chỉ thấy số đã che (ví dụ ••••6789), vẫn thêm, gia hạn, sửa sai được. Cần số đầy đủ thì nhờ người phụ trách hệ thống, hoặc xem bản giấy.
 
@@ -133,7 +133,7 @@ Lọc: [[Cần kiểm vé]], [[Đã ngừng bán]].`,
       noiDung: `1. Vào [[Xe]], bấm [[Thêm xe]].
 2. Gõ [[Biển số]], [[Số khung]], [[Tên / đời xe]], chọn [[Chủ xe]] (công ty hoặc nhà xe đối tác), [[Số người được chở (không kể tài xế)]], trạng thái. Bấm [[Lưu xe]].
 3. Mở xe, bấm [[Thêm giấy tờ]]. Phải có Kiểm định và Bảo hiểm trách nhiệm dân sự, thiếu thì xe không chạy được.
-4. Giấy mới: [[Gia hạn]]. Ghi sai: [[Sửa sai]].
+4. Giấy mới: [[Gia hạn]]. Ghi sai: [[Sửa chỗ nhập sai]].
 5. Không dùng xe nữa: [[Sửa thông tin xe]], [[Ngừng dùng xe]], rồi [[Ngừng dùng]]. Xe không bị xoá; dùng lại bằng [[Dùng lại xe]].
 
 ### Giấy tờ sắp hết hạn
@@ -146,7 +146,7 @@ Mở [[Xe & giấy tờ]], chọn [[Giấy tờ sắp hết hạn]] (điện tho
 1. Thao tác như thường trên [[Điều phối xe]] hoặc màn chuyến.
 2. Hộp hỏi hiện nút như [[Điều chỉnh khẩn cấp và rút]], [[Điều chỉnh khẩn cấp và lưu]], [[Phá lệ và xếp]], [[Phá lệ và lưu]].
 3. Chọn lý do, bấm nút đó.
-4. Chờ duyệt chuyển khách: mở [[Đề nghị chuyển khách]], [[Duyệt]] hoặc [[Bác]].
+4. Chờ duyệt chuyển khách: mở [[Đề nghị chuyển khách]], [[Duyệt]] hoặc [[Không duyệt]].
 
 ### Lịch xe bận
 [[Lịch xe bận]]: ghi giờ xe vào xưởng; giờ đó không xếp chuyến cho xe được. Bấm ✕ để rút.`,
@@ -188,7 +188,7 @@ Trang [[Cài đặt lập đơn]]: [[Bật đối tác không nhập tên, SĐT 
 Mở [[Điểm đến]] ở nhóm THIẾT LẬP (điện thoại: trang **Tôi**). [[Thêm điểm đến]]: gõ tên, thứ tự, [[Lưu]]. Điểm đến mới đang tắt (chưa nhận đơn); khi đã có nhóm và dịch vụ thì [[Bật]]. Sửa: [[Sửa]], [[Lưu]]. Không xoá được; điểm đến **Mặc định** luôn bật. Có từ hai điểm đến thì form nhóm dịch vụ, form địa điểm, danh mục, danh sách đơn và điều phối có ô **Điểm đến**.
 
 ### Lý do điều phối
-Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ lý do, [[Thêm]]. Sửa tên: [[Sửa]]. Không dùng nữa: [[Ngưng]]; dùng lại: [[Dùng lại]]. Lý do hệ thống tự dùng không ngưng được.`,
+Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ lý do, [[Thêm]]. Sửa tên: [[Sửa]]. Bỏ: [[Ngừng dùng]]; dùng lại: [[Dùng lại]]. Lý do hệ thống tự dùng không ngừng được.`,
     },
     {
       tieuDe: "Tình huống hay gặp",
@@ -238,7 +238,7 @@ Mở [[Chính sách điều phối]], sửa [[Hạn chốt trước giờ đón 
 ### Máy đang đăng nhập
 Mở [[Máy đang đăng nhập]] (điện thoại: trang **Tôi**) xem ai đăng nhập máy nào.
 - [[Đăng xuất máy này]]: đăng xuất ngay.
-- Nghi lộ PIN, mất máy: [[Đăng xuất mọi máy + đặt lại PIN]]; PIN mới hiện một lần, gửi riêng cho người đó.
+- Nghi lộ PIN, mất máy: [[Đăng xuất mọi máy và cấp PIN mới]]; PIN mới hiện một lần, gửi riêng cho người đó.
 - **Chính sách đăng nhập**: mỗi quyền chọn Một máy hoặc Nhiều máy (một quyền Nhiều máy là đủ); [[Lưu chính sách]], xem số máy sẽ đăng xuất, [[Xác nhận lưu]].
 
 ### Nhật ký, Hỗ trợ, hồ sơ công ty

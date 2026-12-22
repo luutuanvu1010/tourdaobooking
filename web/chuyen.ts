@@ -1,16 +1,16 @@
 // Chi tiết chuyến (/chuyen?id=<chuyến>) — ADR-0049 V2 (route 3, 4, 8, 40), ADR-0050 thành phần B, C, D, E; bản vẽ docs/design/van-chuyen-dieu-phoi/project/02 Chi tiet
 // chuyen.dc.html; bản đối chiếu 2.7, 2.12, H10, H11, H14, H17, R-P16.
 // - Đầu: mã, trạng thái (bị giữ đỏ), ngày giờ; nút theo cờ quyền: "Sửa chuyến", "Huỷ chuyến" (chỉ chuyến lên kế hoạch, ô trip.dispatch). Dòng khoá theo `khoaMoc`.
-// - "Cập nhật điểm theo đơn" (route 40, lý do giữ "Nơi đón / trả đã đổi"): không cần phá lệ; kết quả: đã cập nhật N / không có gì cần cập nhật / chuyến vừa bị sửa.
+// - "Sửa điểm đón, trả theo đơn" (route 40, lý do giữ "Nơi đón / trả đã đổi"): không cần phá lệ; kết quả: đã cập nhật N / không có gì cần cập nhật / chuyến vừa bị sửa.
 // - Vòng 5e (R-P29, chủ lần 16): "Cập nhật khách theo đơn" (route `cap-nhat-khach`, lý do giữ KHACH_DA_DOI) — cùng khuôn, không hộp xác nhận, không phá lệ.
 // - Bảng điểm dừng (cờ `lechDon` → "Lệch đơn"), điều kiện xuất bến (danh mục cố định từ lý do giữ), nhật ký chuyến (ai bấm hoặc "máy"; hai giờ khi văn phòng khai).
-// - CHỜ A15 (chưa có route trên nhánh): "Xuất bến thay tài xế", nút tiến độ bấm thay, "Kết thúc gián đoạn", "Mở màn Xuất bến ›" — chưa dựng (không để nút chết).
+// - CHỜ A15 (chưa có route trên nhánh): "Xuất bến thay tài xế", nút tiến độ bấm thay, "Dừng chuyến giữa chừng", "Mở màn Xuất bến ›" — chưa dựng (không để nút chết).
 // - Đợt 5 (ADR-0052 D5; bản vẽ V11 "Điều phối xe đang chạy"): chuyến ĐANG CHẠY có "Khách đang chờ" (link "Báo huỷ", ô trip.dispatch) và "Việc của văn
 //   phòng" (ô trip.dispatch): "Thêm điểm đón / thêm khách" (route them-diem; chặng không đặt gấp: xe đang chạy luôn dưới mốc ⇒ người có ô trip.urgent_adjust
 //   — Bán hàng, Quản trị, Toàn quyền — qua hộp "Điều chỉnh khẩn cấp", ADR-0104 Đ1) và
-//   "Cập nhật điểm theo đơn" (route 40 khi xe chạy — câu "Đã cập nhật N · bỏ qua M …"). Kế toán chỉ xem.
-// - Đợt 5 A-1b (D5c cứu hộ đơn giản, lời chủ 5.2b): nút "Cứu hộ" ở "Việc của văn phòng" (ô trip.progress VÀ trip.dispatch) mở hộp "Kết thúc gián đoạn" bấm
-//   thay có sẵn; chuyến đã Kết thúc gián đoạn có khối "Cứu hộ" (ô trip.dispatch; GET …/cuu-ho): chặng cần chuyển, xe cùng ngày của tài xế công ty (bấm để mở
+//   "Sửa điểm đón, trả theo đơn" (route 40 khi xe chạy — câu "Đã cập nhật N · bỏ qua M …"). Kế toán chỉ xem.
+// - Đợt 5 A-1b (D5c cứu hộ đơn giản, lời chủ 5.2b): nút "Cứu hộ" ở "Việc của văn phòng" (ô trip.progress VÀ trip.dispatch) mở hộp "Dừng chuyến giữa chừng" bấm
+//   thay có sẵn; chuyến đã Dừng chuyến giữa chừng có khối "Cứu hộ" (ô trip.dispatch; GET …/cuu-ho): chặng cần chuyển, xe cùng ngày của tài xế công ty (bấm để mở
 //   chuyến đó rồi "Thêm điểm" / "Xếp"), "Tạo chuyến cứu hộ" (xe nhà xe). Form giá cứu hộ chưa dựng (phụ thuộc Đợt 4 — nợ).
 // - Gói A1 (ADR-0096 Đ1, ADR-0097): chuyến KẾ HOẠCH có nút ↑ / ↓ ở điểm (ô trip.dispatch — PUT /chuyen/:id thân `diem`); ↑ / ↓ (kế hoạch và đang chạy) khoá
 //   khi làm khách chờ lên bị đảo mới (`doiThuTuDuoc` — cùng luật 409 `thu_tu_dao`). Chuyến ĐANG CHẠY (ô trip.progress): link "Điều chỉnh…" ở dòng khách đã có
@@ -144,7 +144,7 @@ function ve(): void {
   // quá giờ kẹp lùi thì máy chủ trả 409 qua_gio_thu_hoi (câu hiện trong hộp).
   const nutThuHoi = () => {
     if (!(c.trangThai === "RUNNING" && coTienDo && chuaCoTienDo(r))) return null;
-    const b = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "thu-hoi-xuat-ben" }, "Thu hồi lệnh cho xe chạy") as HTMLButtonElement;
+    const b = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "thu-hoi-xuat-ben" }, "Đưa chuyến về chưa chạy") as HTMLButtonElement;
     b.addEventListener("click", () => moThuHoi(b));
     return b;
   };
@@ -202,7 +202,7 @@ function ve(): void {
     : null;
   // Mốc tiến độ đã có (thành phần B): xuất bến / kết thúc — một giờ, hoặc hai giờ khi văn phòng khai.
   const moc = c.xuatBen || c.ketThucThat
-    ? h("div", { class: "dp-ct-moc" }, dongMoc("Xe chạy", c.xuatBen, ngay), c.ketThucThat ? dongMoc(c.trangThai === "ENDED_INTERRUPTED" ? "Kết thúc gián đoạn" : "Kết thúc", c.ketThucThat, ngay) : null)
+    ? h("div", { class: "dp-ct-moc" }, dongMoc("Xe chạy", c.xuatBen, ngay), c.ketThucThat ? dongMoc(c.trangThai === "ENDED_INTERRUPTED" ? "Dừng giữa chừng" : "Kết thúc", c.ketThucThat, ngay) : null)
     : null;
   // Dải khoá 6 giờ: câu giải thích trong thanh việc (một hàng riêng từ 560).
   const khoa = c.khoaMoc.dangKhoa && keHoach
@@ -213,7 +213,7 @@ function ve(): void {
   const dais: Child[] = [];
   const noiDoi = c.lyDoGiu.filter((l) => l.ma === "NOI_HEN_DOI");
   if (keHoach && noiDoi.length) {
-    const nut = coDieuPhoi ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cap-nhat-diem" }, "Cập nhật điểm theo đơn") : null;
+    const nut = coDieuPhoi ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cap-nhat-diem" }, "Sửa điểm đón, trả theo đơn") : null;
     nut?.addEventListener("click", () => capNhatDiem(nut));
     dais.push(dai("danger", "Chuyến bị giữ: Nơi đón / trả đã đổi — cập nhật điểm", [
       ...noiDoi.map((l) => l.loiNhan),
@@ -254,7 +254,7 @@ function ve(): void {
     for (const w of r.canhBao.filter((x) => x.loai === "NOI_HEN_KHAC_DIEM")) {
       dais.push(dai("warning", "Nơi hẹn khác điểm xe", [
         `Đơn ${w.maDon ?? ""} hẹn khác điểm của xe.`,
-        coDieuPhoi ? "Bấm “Cập nhật điểm theo đơn” ở Việc của văn phòng — chỉ dời khách còn chờ ở điểm xe chưa tới." : `Báo người điều phối hoặc gọi tài xế${c.taiXe ? ` ${c.taiXe.ten}` : ""}.`,
+        coDieuPhoi ? "Bấm “Sửa điểm đón, trả theo đơn” ở Việc của văn phòng — chỉ dời khách còn chờ ở điểm xe chưa tới." : `Báo người điều phối hoặc gọi tài xế${c.taiXe ? ` ${c.taiXe.ten}` : ""}.`,
       ]));
     }
   }
@@ -524,10 +524,10 @@ function moThuHoi(opener: HTMLButtonElement): void {
   const c = r.chuyen;
   let code: string | null = null;
   const loi = h("div", { class: "vc-field-error", role: "alert", hidden: true });
-  const gui = h("button", { type: "button", class: "nut", "data-co": "lon", "data-tong": "nguy-hiem", disabled: true, "data-action": "thu-hoi-gui" }, "Thu hồi lệnh cho xe chạy") as HTMLButtonElement;
+  const gui = h("button", { type: "button", class: "nut", "data-co": "lon", "data-tong": "nguy-hiem", disabled: true, "data-action": "thu-hoi-gui" }, "Đưa chuyến về chưa chạy") as HTMLButtonElement;
   const quay = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "phu" }, "Quay lại");
   const bang = moBangTruot({
-    title: `Thu hồi lệnh cho xe chạy ${c.ma}`,
+    title: `Đưa chuyến ${c.ma} về chưa chạy`,
     body: [
       dai("warning", "Chuyến về trạng thái chưa chạy", [
         "Dùng khi tài xế bấm Cho xe chạy nhầm chuyến. Bản chụp lúc xe chạy vẫn giữ trong nhật ký.",
@@ -718,7 +718,7 @@ function moDieuChinh(k: KhachDiem, tu: TrangThaiSuatDto, dich: readonly TrangTha
 function diemChay(): HTMLElement {
   const r = duLieu!;
   const c = r.chuyen;
-  // Khối kiểu bảng: mỗi điểm một mục con (`veDiemChay` chế độ khung — phần ruột từng điểm giữ lớp .dp-run* / .dp-khach*). «Kết thúc chuyến» / «Kết thúc gián đoạn»
+  // Khối kiểu bảng: mỗi điểm một mục con (`veDiemChay` chế độ khung — phần ruột từng điểm giữ lớp .dp-run* / .dp-khach*). «Kết thúc chuyến» / «Dừng chuyến giữa chừng»
   // bấm thay là việc của cả chuyến: ở thanh việc đầu trang (`nutKetThuc`).
   return khoiKhung(
     { tieuDe: "Điểm dừng", idTieuDe: "ct-diem-title", kieu: "bang", moTa: `Tải hiện tại ${c.tai}/${c.xe.soCho}` },
@@ -727,7 +727,7 @@ function diemChay(): HTMLElement {
   );
 }
 
-/** Chuyến đang chạy + ô trip.progress: «Kết thúc chuyến» (khoá tới khi trả hết khách — câu giải thích kèm) và «Kết thúc gián đoạn» (việc nguy hiểm, hai bản như «Huỷ chuyến»). */
+/** Chuyến đang chạy + ô trip.progress: «Kết thúc chuyến» (khoá tới khi trả hết khách — câu giải thích kèm) và «Dừng chuyến giữa chừng» (việc nguy hiểm, hai bản như «Huỷ chuyến»). */
 function nutKetThuc(): { ketThuc: HTMLButtonElement | null; cau: HTMLElement | null; gianDoan: (tren: boolean) => HTMLButtonElement | null } {
   const r = duLieu!;
   const c = r.chuyen;
@@ -742,7 +742,7 @@ function nutKetThuc(): { ketThuc: HTMLButtonElement | null; cau: HTMLElement | n
     },
   }));
   const gianDoan = (tren: boolean) => {
-    const b = h("button", { type: "button", class: tren ? "nut day-phai" : "nut", "data-cap": "nguy-hiem", "data-chi": tren ? "rong" : undefined, "data-action": "ket-thuc-gian-doan" }, "Kết thúc gián đoạn") as HTMLButtonElement;
+    const b = h("button", { type: "button", class: tren ? "nut day-phai" : "nut", "data-cap": "nguy-hiem", "data-chi": tren ? "rong" : undefined, "data-action": "ket-thuc-gian-doan" }, "Dừng chuyến giữa chừng") as HTMLButtonElement;
     b.addEventListener("click", () => moGianDoan(b));
     return b;
   };
@@ -750,23 +750,23 @@ function nutKetThuc(): { ketThuc: HTMLButtonElement | null; cau: HTMLElement | n
 }
 
 /**
- * Hộp "Kết thúc gián đoạn" bấm thay tài xế (route ket-thuc-gian-doan, nhóm lý do KET_THUC_GIAN_DOAN). `cuuHo` (nút "Cứu hộ" — Đợt 5 A-1b): thêm dòng giải
+ * Hộp "Dừng chuyến giữa chừng" bấm thay tài xế (route ket-thuc-gian-doan, nhóm lý do KET_THUC_GIAN_DOAN). `cuuHo` (nút "Cứu hộ" — Đợt 5 A-1b): thêm dòng giải
  * thích; thành công thì đọc khối "Cứu hộ" và cuộn tới đó.
  */
 function moGianDoan(opener: HTMLButtonElement, laCuuHo = false): void {
   const r = duLieu!;
   const c = r.chuyen;
   moKhaiGio({
-    tieuDe: `Kết thúc gián đoạn ${c.ma} — bấm thay tài xế`,
-    ...(laCuuHo ? { dauHop: [dai("warning", "Xe hỏng: kết thúc gián đoạn rồi xếp khách sang xe cứu hộ.")] } : {}),
+    tieuDe: `Dừng chuyến giữa chừng ${c.ma} — bấm thay tài xế`,
+    ...(laCuuHo ? { dauHop: [dai("warning", "Xe hỏng: dừng chuyến giữa chừng rồi xếp khách sang xe cứu hộ.")] } : {}),
     moTa: `${moTaBamThay()} Khách còn trên xe và khách chưa đón sẽ báo về văn phòng.`,
-    nutChinh: "Kết thúc gián đoạn", kieuNut: "nguy-hiem",
+    nutChinh: "Dừng chuyến giữa chừng", kieuNut: "nguy-hiem",
     lyDo: r.lyDo.filter((l) => l.nhom === "KET_THUC_GIAN_DOAN"),
     somNhat: r.gioSomNhatKhai.ketThuc, ngayXem: c.ngayChay, opener,
     onGui: async (xayRaLuc, lyDo) => {
       await guiTienDo("ket-thuc-gian-doan", { lyDo, ...(xayRaLuc ? { xayRaLuc } : {}) });
       await napCuuHo();
-      xong(dai("info", `Đã kết thúc gián đoạn ${duLieu!.chuyen.ma}`, cuuHo && cuuHo !== "loi" ? ["Xếp khách sang xe cứu hộ ở khối “Cứu hộ” bên dưới."] : []));
+      xong(dai("info", `Đã dừng chuyến ${duLieu!.chuyen.ma} giữa chừng`, cuuHo && cuuHo !== "loi" ? ["Xếp khách sang xe cứu hộ ở khối “Cứu hộ” bên dưới."] : []));
       if (laCuuHo) document.getElementById("ct-cuu-ho")?.scrollIntoView({ block: "start" });
     },
   });
@@ -894,7 +894,7 @@ async function capNhatDiem(nut: HTMLButtonElement): Promise<void> {
   (baoCao ?? trangEl).scrollIntoView({ block: "nearest" });
 }
 
-/** Vòng 5e (R-P29): "Cập nhật khách theo đơn" — thân `{ version, requestId }`; phản hồi KHÔNG tên → đọc lại GET (GA-55); lỗi như "Cập nhật điểm theo đơn". */
+/** Vòng 5e (R-P29): "Cập nhật khách theo đơn" — thân `{ version, requestId }`; phản hồi KHÔNG tên → đọc lại GET (GA-55); lỗi như "Sửa điểm đón, trả theo đơn". */
 const lenhKhach = taoLenh();
 async function capNhatKhach(nut: HTMLButtonElement): Promise<void> {
   const c = duLieu!.chuyen;
@@ -919,9 +919,9 @@ function theViecVanPhong(): HTMLElement | null {
   if (!coDieuPhoi) return null;
   const them = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "them-diem" }, "Thêm điểm đón / thêm khách") as HTMLButtonElement;
   them.addEventListener("click", () => void moThemDiem(them));
-  const capNhat = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cap-nhat-diem" }, "Cập nhật điểm theo đơn") as HTMLButtonElement;
+  const capNhat = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cap-nhat-diem" }, "Sửa điểm đón, trả theo đơn") as HTMLButtonElement;
   capNhat.addEventListener("click", () => void capNhatDiem(capNhat));
-  const cuuHoNut = coTienDo ? (h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "cuu-ho" }, "Kết thúc gián đoạn (xe hỏng)") as HTMLButtonElement) : null;
+  const cuuHoNut = coTienDo ? (h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "cuu-ho" }, "Dừng chuyến giữa chừng (xe hỏng)") as HTMLButtonElement) : null;
   cuuHoNut?.addEventListener("click", () => moGianDoan(cuuHoNut, true));
   // Gói A5 (ADR-0111 Đ4): văn phòng gửi THAY tài xế đề nghị cứu hộ — xe đang chạy khác tới nơi gặp nhận cả khách trên xe và khách chờ (ô trip.progress).
   const deNghiNut = coTienDo ? (h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "gui-de-nghi-cuu-ho" }, "Gửi đề nghị cứu hộ") as HTMLButtonElement) : null;
@@ -981,7 +981,7 @@ async function moGuiCuuHo(opener: HTMLButtonElement): Promise<void> {
             chon = c;
             guiNut.disabled = false;
           })
-        : h("p", { class: "dp-note" }, `Hôm nay không có xe đang chạy nào khác còn đủ chỗ cho ${soKhach} khách — dùng "Kết thúc gián đoạn (xe hỏng)" rồi xếp xe.`),
+        : h("p", { class: "dp-note" }, `Hôm nay không có xe đang chạy nào khác còn đủ chỗ cho ${soKhach} khách — dùng "Dừng chuyến giữa chừng (xe hỏng)" rồi xếp xe.`),
       ...xe.filter((v) => !v.d.du).map((v) => h("p", { class: "dp-note" }, `${v.d.nhan} — ${v.d.cho}, không đủ chỗ`)),
       h("div", { class: "vc-field" }, h("label", { class: "vc-label", for: "ct-noi-gap" }, "Nơi gặp *"), noiGap),
       loi,
@@ -1021,7 +1021,7 @@ async function moGuiCuuHo(opener: HTMLButtonElement): Promise<void> {
 }
 
 /**
- * Bản vẽ CH.2 bản đơn giản (lời chủ 5.2b): khối "Cứu hộ" trên chuyến đã Kết thúc gián đoạn — ô trip.dispatch. Danh sách xe = chuyến cùng ngày của tài xế công
+ * Bản vẽ CH.2 bản đơn giản (lời chủ 5.2b): khối "Cứu hộ" trên chuyến đã Dừng chuyến giữa chừng — ô trip.dispatch. Danh sách xe = chuyến cùng ngày của tài xế công
  * ty (bấm để mở chuyến đó rồi "Thêm điểm đón" / "Xếp khách"); xe nhà xe đi "Tạo chuyến cứu hộ". Không km, không form giá (Đợt 4 — nợ).
  */
 function theCuuHoKhoi(): HTMLElement | null {
@@ -1062,7 +1062,7 @@ function theKhachCho(): HTMLElement | null {
   return khoiKhung(
     { tieuDe: "Khách đang chờ", idTieuDe: "ct-cho-title", kieu: "bang", moTa: `${ds.length} khách` },
     ...ds.map((k) => {
-      const nut = coDieuPhoi && !k.baoHuy ? (h("button", { type: "button", class: "nut", "data-cap": "loi", "data-action": "bao-huy", "data-suat": k.suatId }, "Báo huỷ") as HTMLButtonElement) : null;
+      const nut = coDieuPhoi && !k.baoHuy ? (h("button", { type: "button", class: "nut", "data-cap": "loi", "data-action": "bao-huy", "data-suat": k.suatId }, "Báo tài xế: khách đã huỷ") as HTMLButtonElement) : null;
       nut?.addEventListener("click", () => moBaoHuy(k, nut));
       return h(
         "div",
@@ -1081,10 +1081,10 @@ function moBaoHuy(k: KhachChoDong, opener: HTMLButtonElement): void {
   const r = duLieu!;
   let code: string | null = null;
   const loi = h("div", { class: "vc-field-error", role: "alert", hidden: true });
-  const gui = h("button", { type: "button", class: "nut", "data-co": "lon", "data-tong": "nguy-hiem", disabled: true, "data-action": "bao-huy-gui" }, "Báo huỷ") as HTMLButtonElement;
+  const gui = h("button", { type: "button", class: "nut", "data-co": "lon", "data-tong": "nguy-hiem", disabled: true, "data-action": "bao-huy-gui" }, "Báo tài xế: khách đã huỷ") as HTMLButtonElement;
   const quay = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "phu" }, "Quay lại");
   const bang = moBangTruot({
-    title: "Báo huỷ một suất",
+    title: "Báo tài xế: khách đã huỷ",
     body: [
       h("div", { class: "dp-sheet-sum" }, h("div", { class: "dp-sheet-sum-title" }, k.ten), h("div", { class: "dp-note" }, [k.maDon, k.noiDon].filter(Boolean).join(" · "))),
       nhomChon("ct-bao-huy", "Lý do", r.lyDo.filter((l) => l.nhom === "BAO_HUY_DIEM").map((l) => ({ code: l.code, nhan: l.nhan })), (c) => { code = c; gui.disabled = false; }),
@@ -1108,7 +1108,7 @@ function moBaoHuy(k: KhachChoDong, opener: HTMLButtonElement): void {
       const url = `${goc()}/phan-bo/${encodeURIComponent(k.suatId)}/bao-huy`;
       duLieu = await docLai(await l.gui<ChuyenChiTietResponse>(url, "POST", { version: duLieu!.chuyen.version, lyDo: code }));
       bang.close(false);
-      xong(dai("ok", `Đã báo huỷ ${k.ten}`, ["Suất vẫn chiếm chỗ cho đến khi tài xế xác nhận “Khách đã huỷ”."]));
+      xong(dai("ok", `Đã báo tài xế: ${k.ten} đã huỷ`, ["Suất vẫn chiếm chỗ cho đến khi tài xế xác nhận “Khách đã huỷ”."]));
     } catch (e) {
       replaceChildren(loi, icon("alert", 16, 2), loiTrongHop(e));
       loi.hidden = false;
@@ -1219,7 +1219,7 @@ async function moThemDiem(opener: HTMLButtonElement): Promise<void> {
   });
 }
 
-// ---- Vòng 5b: "Rút khỏi xe" / "Chuyển sang xe khác" trên từng nhóm khách (route 6 `rut`, route 7 `doi` của A13) ----------------------------------------------
+// ---- Vòng 5b: "Bỏ khỏi chuyến này" / "Chuyển sang xe khác" trên từng nhóm khách (route 6 `rut`, route 7 `doi` của A13) ----------------------------------------------
 // Chủ trả lời lần 15: "Làm ngay, thợ tự đặt nút" — bản vẽ không có chỗ bấm; đặt thẻ "Khách trong chuyến" dưới bảng điểm dừng (lệch bản vẽ D-B2-4). Nút theo ô
 // trip.dispatch + chuyến lên kế hoạch; trong vùng khoá (`khoaMoc` của máy chủ) người có ô trip.urgent_adjust (Bán hàng, Quản trị, Toàn quyền — ADR-0104 Đ1)
 // bấm được và đi qua hộp "Điều chỉnh khẩn cấp" khi máy chủ đòi (409 `canQuyen` + `lop`, khuôn huỷ chuyến H17); người thiếu ô chỉ thấy câu khoá (không nút).
@@ -1230,7 +1230,7 @@ function theKhach(): HTMLElement | null {
   const ds = nhomKhach(r.suat, r.diem);
   const khoa = c.khoaMoc.dangKhoa;
   const coNut = coDieuPhoi && (!khoa || coKhanCap);
-  // T-7: trong vùng khoá trước giờ xuất bến không có nút (khuôn câu khoá của "Rút khỏi xe").
+  // T-7: trong vùng khoá trước giờ xuất bến không có nút (khuôn câu khoá của "Bỏ khỏi chuyến này").
   const nutDiKem = coDieuPhoi && !khoa ? (h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "them-di-kem" }, "Thêm người đi kèm") as HTMLButtonElement) : null;
   nutDiKem?.addEventListener("click", () => void moThemDiKem(nutDiKem));
   if (!ds.length && !nutDiKem) return null;
@@ -1240,7 +1240,7 @@ function theKhach(): HTMLElement | null {
     ...ds.map((g) => {
       const nut: HTMLElement[] = [];
       if (coNut) {
-        const rut = h("button", { type: "button", class: "nut dp-khach-nhom-btn", "data-cap": "phu", "data-action": "rut", "data-nhom": g.khoa }, "Rút khỏi xe");
+        const rut = h("button", { type: "button", class: "nut dp-khach-nhom-btn", "data-cap": "phu", "data-action": "rut", "data-nhom": g.khoa }, "Bỏ khỏi chuyến này");
         const doi = h("button", { type: "button", class: "nut dp-khach-nhom-btn", "data-cap": "phu", "data-action": "doi", "data-nhom": g.khoa }, "Chuyển sang xe khác");
         rut.addEventListener("click", () => moRut(g, rut));
         doi.addEventListener("click", () => void moDoi(g, doi));
@@ -1363,7 +1363,7 @@ function hopLenh(o: { tieuDe: string; g: NhomKhach; them: Child[]; nutChinh: str
 function moRut(g: NhomKhach, opener: HTMLElement): void {
   const c = duLieu!.chuyen;
   hopLenh({
-    tieuDe: "Rút khỏi xe", g, opener, nutChinh: "Rút khỏi xe", kieuNut: "nguy-hiem", nutVuot: "rut",
+    tieuDe: "Bỏ khỏi chuyến này", g, opener, nutChinh: "Bỏ khỏi chuyến này", kieuNut: "nguy-hiem", nutVuot: "rut",
     them: [h("p", { class: "dp-sheet-text" }, `${g.suatIds.length} khách trở về cột “Chưa xếp” của Điều phối xe. Điểm dừng không còn khách sẽ bỏ qua.`)],
     gui: async (phaLe) => {
       const url = `/api/van-chuyen/chuyen/${encodeURIComponent(c.id)}/rut`;

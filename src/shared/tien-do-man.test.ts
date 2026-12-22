@@ -124,7 +124,7 @@ test("ketThucDuoc: được bấm 'Kết thúc chuyến' khi không còn khách 
 });
 
 test("cauConKhach: 409 con_khach_chua_xong → câu có số + gợi ý 'Kết thúc gián đoạn'", () => {
-  assert.equal(cauConKhach({ conSuat: 3, conDiem: 2, goiY: "KET_THUC_GIAN_DOAN" }), "Còn 3 khách chưa xong ở 2 điểm. Nếu xe không đi tiếp được, dùng “Kết thúc gián đoạn”.");
+  assert.equal(cauConKhach({ conSuat: 3, conDiem: 2, goiY: "KET_THUC_GIAN_DOAN" }), "Còn 3 khách chưa xong ở 2 điểm. Nếu xe không đi tiếp được, dùng “Dừng chuyến giữa chừng”.");
   assert.equal(cauConKhach({ conSuat: 1, conDiem: 1 }), "Còn 1 khách chưa xong ở 1 điểm.");
 });
 

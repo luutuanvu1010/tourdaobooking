@@ -33,7 +33,7 @@ export function veNhomHoTro(goc: HTMLElement): void {
       noiDung,
       h("div", { class: "ht-nhom-chan" }, nutThem, demNgung),
       dsNgung,
-      h("p", { class: "muted ht-nhom-ghi-chu" }, `Nhạy cảm: ${CAU_NHAY_CAM} Gạt công tắc là lưu ngay. Nhóm Kỹ thuật không ngưng được. Yêu cầu gửi vào nhóm chưa có thành viên chỉ Quản trị hệ thống xử lý được.`)),
+      h("p", { class: "muted ht-nhom-ghi-chu" }, `Nhạy cảm: ${CAU_NHAY_CAM} Gạt công tắc là lưu ngay. Nhóm Kỹ thuật không ngừng được. Yêu cầu gửi vào nhóm chưa có thành viên chỉ Quản trị hệ thống xử lý được.`)),
   );
 
   async function tai(): Promise<void> {
@@ -112,7 +112,7 @@ export function veNhomHoTro(goc: HTMLElement): void {
         h("div", { class: "ht-nhom-dong" }, h("span", null, "Nhạy cảm"), congTacNhayCam(t)),
         nutSua(t))));
     replaceChildren(noiDung, hoatDong.length ? bang : h("p", { class: "muted ht-trong" }, "Chưa có nhóm nào."), hoatDong.length ? the : null);
-    demNgung.textContent = `Nhóm đã ngưng: ${ngung.length}`;
+    demNgung.textContent = `Nhóm đã ngừng: ${ngung.length}`;
     replaceChildren(dsNgung, ...ngung.map((t) => {
       const lai = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-dung-lai": t.id, "aria-label": `Dùng lại nhóm ${t.name}` }, "Dùng lại");
       lai.addEventListener("click", async () => {
@@ -170,7 +170,7 @@ export function veNhomHoTro(goc: HTMLElement): void {
     });
   });
 
-  // ---- Hộp «Sửa»: tên, mô tả, nhạy cảm (lưu bằng nút «Lưu»), thành viên (mỗi thao tác lưu ngay), thêm người, ngưng nhóm. -----
+  // ---- Hộp «Sửa»: tên, mô tả, nhạy cảm (lưu bằng nút «Lưu»), thành viên (mỗi thao tác lưu ngay), thêm người, ngừng nhóm. -----
   function moHopSua(id: string, opener: HTMLElement): void {
     const t0 = ds.find((x) => x.id === id);
     if (!t0) return;
@@ -194,7 +194,7 @@ export function veNhomHoTro(goc: HTMLElement): void {
     const khoiThem = h("div", { class: "ht-nhom-them-nguoi" });
     const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh" }, "Lưu");
     const dong = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "Đóng");
-    const ngung = id === NHOM_KY_THUAT_ID ? null : h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", id: "ht-nhom-ngung-nut" }, "Ngưng nhóm");
+    const ngung = id === NHOM_KY_THUAT_ID ? null : h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", id: "ht-nhom-ngung-nut" }, "Ngừng nhóm");
     const bt = moBangTruot({
       title: "Sửa nhóm",
       opener,
@@ -288,7 +288,7 @@ export function veNhomHoTro(goc: HTMLElement): void {
       ngung.addEventListener("click", () => {
         if (!hoiLai) {
           hoiLai = true;
-          ngung.textContent = "Bấm lại để ngưng nhóm";
+          ngung.textContent = "Bấm lại để ngừng nhóm";
           return;
         }
         void chay(ngung, async () => {
@@ -298,7 +298,7 @@ export function veNhomHoTro(goc: HTMLElement): void {
         }).then((ok) => {
           if (!ok) {
             hoiLai = false;
-            ngung.textContent = "Ngưng nhóm";
+            ngung.textContent = "Ngừng nhóm";
           }
         });
       });

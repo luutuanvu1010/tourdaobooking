@@ -333,7 +333,7 @@ export function tuChoi(t: Api.FeedbackTicketDto, lyDoDaGui: Set<string>, sau: ()
   });
 }
 
-/** Gỡ một tệp gửi nhầm (Toàn quyền): xoá hẳn khỏi kho, tin còn dòng «Tệp đã được gỡ». 409 (đã gỡ / còn đang tải lên) hiện câu máy chủ trong hộp. */
+/** Gỡ một tệp gửi nhầm (Toàn quyền): xoá hẳn khỏi kho, tin còn dòng «Tệp đã bị xoá». 409 (đã gỡ / còn đang tải lên) hiện câu máy chủ trong hộp. */
 function hopGoTep(ticketId: string, tp: Api.FeedbackTepDto, nhan: string, opener: HTMLElement, sau: () => void): void {
   mo(NHAN_GO_TEP, opener, (hop) => {
     const nut = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-tong": "nguy-hiem", "data-xac-nhan-go": tp.id }, NHAN_GO_TEP);
@@ -344,7 +344,7 @@ function hopGoTep(ticketId: string, tp: Api.FeedbackTepDto, nhan: string, opener
       hop.bt?.close(false);
       sau();
     });
-    return [h("p", null, `${nhan} sẽ bị xoá khỏi kho, không khôi phục được. Tin vẫn còn dòng «Tệp đã được gỡ».`), nut];
+    return [h("p", null, `${nhan} sẽ bị xoá khỏi kho, không khôi phục được. Tin vẫn còn dòng «Tệp đã bị xoá».`), nut];
   });
 }
 

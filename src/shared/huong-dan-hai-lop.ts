@@ -33,14 +33,14 @@ export function mucBatHaiLop(loai: Loai): MucHuongDan {
 
 - Gõ PIN như cũ, rồi nhập mã 6 số đang hiện trong ứng dụng, bấm [[Xác nhận]].
 - Để ô **Tin máy này 30 ngày** được chọn trên máy riêng của bạn: máy đó không hỏi mã trong 30 ngày. Máy dùng chung thì bỏ chọn.
-- Không có điện thoại bên cạnh: bấm [[Dùng mã dự phòng]] và nhập một mã dự phòng. Mỗi mã chỉ dùng được một lần; sắp hết thì vào **Bảo mật đăng nhập** bấm [[Tạo bộ mới]].
+- Không có điện thoại: bấm [[Dùng mã dự phòng]], nhập một mã. Mỗi mã dùng một lần; sắp hết thì vào **Bảo mật đăng nhập** bấm [[Tạo bộ mã dự phòng mới]].
 - Báo mã sai nhiều lần: kiểm giờ tự động trên điện thoại (Cài đặt, mục ngày giờ), rồi nhập mã mới nhất.
 
 ### Đổi hoặc mất điện thoại
 
 - Còn điện thoại cũ: ở **Bảo mật đăng nhập** bấm [[Đổi sang điện thoại mới]], làm lại các bước trên máy mới, nhập thêm mã của máy cũ.
 - Mất điện thoại: dùng một mã dự phòng để đăng nhập rồi đổi như trên. ${HET_MA[loai]}
-- Thấy máy lạ trong danh sách **Máy được tin**: bấm [[Quên máy này]] hoặc [[Quên mọi máy]], rồi đổi PIN.`,
+- Thấy máy lạ ở **Máy được tin**: bấm [[Bỏ tin máy này]] hoặc [[Bỏ tin mọi máy]], rồi đổi PIN.`,
   };
 }
 

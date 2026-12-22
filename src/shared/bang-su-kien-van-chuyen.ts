@@ -177,7 +177,7 @@ export const BANG_SU_KIEN_VAN_CHUYEN: readonly DongSuKien[] = [
     tin: { nhom: "thuong", nhan: [{ ai: TX_LUC, loai: "huy_chuyen" }] }, bangTin: "huy", nguon: "ADR-0049 D1; ADR-0104 Đ1.2; ADR-0052 D6.2",
   },
   {
-    id: "cap-nhat-diem", ten: "Cập nhật điểm theo đơn (nút tay)", loai: "ke_hoach", trangThai: "co_ma",
+    id: "cap-nhat-diem", ten: "Sửa điểm đón, trả theo đơn (nút tay)", loai: "ke_hoach", trangThai: "co_ma",
     routes: [vp("/api/van-chuyen/chuyen/:id/cap-nhat-diem", "trip.dispatch", O_DIEU_PHOI, "lenhCapNhatDiem")], trangThaiChuyen: ["PLANNED", "RUNNING"], vuot: [],
     luat: "máy tự tìm suất lệch nơi; không khoá theo mốc; không lệch → không ghi", bang: [...LO_CHUNG, "vc_trip_stop", "vc_trip_allocation"],
     suKien: "ALLOCATION_STOP_CHANGED", nhatKy: "trip_stops_synced", lo: "loCapNhatDiem", bao: "route",
@@ -186,7 +186,7 @@ export const BANG_SU_KIEN_VAN_CHUYEN: readonly DongSuKien[] = [
     nguon: "ADR-0050 VK1-B; ADR-0052 D5.3a, D6.1; ADR-0112 Đ2",
   },
   {
-    id: "cap-nhat-khach", ten: "Cập nhật khách theo đơn (nút tay)", loai: "ke_hoach", trangThai: "co_ma",
+    id: "cap-nhat-khach", ten: "Sửa danh sách khách theo đơn (nút tay)", loai: "ke_hoach", trangThai: "co_ma",
     routes: [vp("/api/van-chuyen/chuyen/:id/cap-nhat-khach", "trip.dispatch", O_DIEU_PHOI, "lenhCapNhatKhach")], trangThaiChuyen: ["PLANNED"], vuot: [],
     luat: "cùng luật thuần với máy đồng bộ (đơn huỷ, chặng đóng, khách đổi, thừa suất); không khoá theo mốc", bang: [...LO_CHUNG, "vc_trip_allocation", "vc_trip_stop"],
     suKien: "ALLOCATION_PASSENGER_CHANGED", nhatKy: "trip_passengers_synced", lo: "loCapNhatKhach", bao: "route",
@@ -233,7 +233,7 @@ export const BANG_SU_KIEN_VAN_CHUYEN: readonly DongSuKien[] = [
     bangTin: "ket_thuc", nguon: "ADR-0049 D3",
   },
   {
-    id: "ket-thuc-gian-doan", ten: "Kết thúc chuyến gián đoạn", loai: "tien_do", trangThai: "co_ma", routes: capTienDo("/ket-thuc-gian-doan", "lenhKetThucGianDoan"),
+    id: "ket-thuc-gian-doan", ten: "Dừng chuyến giữa chừng", loai: "tien_do", trangThai: "co_ma", routes: capTienDo("/ket-thuc-gian-doan", "lenhKetThucGianDoan"),
     trangThaiChuyen: ["RUNNING"], vuot: [], luat: "lý do nhóm KET_THUC_GIAN_DOAN; đóng suất còn lại, bỏ điểm", bang: [...LO_CHUNG, "vc_trip_allocation", "vc_trip_stop"],
     suKien: "ENDED_INTERRUPTED", nhatKy: "trip_ended_interrupted", lo: "loKetThucGianDoan", bao: "route", tin: { nhom: "thuong", nhan: [{ ai: DIEU_PHOI, loai: "gian_doan" }] },
     bangTin: "gian_doan", nguon: "ADR-0049 D3; ADR-0052 D6.2 (người có trip.dispatch any)",

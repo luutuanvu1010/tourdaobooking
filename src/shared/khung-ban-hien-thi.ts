@@ -73,7 +73,7 @@ export function luoiTuanXeBan(v: LichXeBanResponse, homNay: string, bayGioMs: nu
 /** Câu hỏi xác nhận rút (ADR-0055 A1: rút một lần, không xoá). */
 export function cauHoiRut(m: MucO, ngay: string, homNay?: string): string {
   const gio = m.gio === "Cả ngày" ? "cả ngày" : m.gio;
-  return `Rút lịch bận ${m.nhan} ${gio} ${ngayNgan(ngay, homNay)}? Xe sẽ xếp chuyến được trong giờ này.`;
+  return `Bỏ lịch bận ${m.nhan} ${gio} ${ngayNgan(ngay, homNay)}? Xe sẽ xếp chuyến được trong giờ này.`;
 }
 
 // ---- Dải bận trên Điều phối xe ---------------------------------------------------------------------------------------------------------------------------

@@ -70,7 +70,7 @@ export function vanBanMaDuPhong(codes: readonly string[], nowIso: string): strin
     "Mã dự phòng — Tour Đảo Booking",
     `Tạo lúc ${vnDateTimeText(nowIso)}`,
     CHU_DO_MA_DU_PHONG,
-    "Tạo bộ mới thì bộ này hết hiệu lực.",
+    "Tạo bộ mã dự phòng mới thì bộ này hết hiệu lực.",
     "",
     ...codes.map((c, i) => `${i + 1}. ${c}`),
     "",

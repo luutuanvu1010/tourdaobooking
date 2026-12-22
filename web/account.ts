@@ -249,7 +249,7 @@ async function renderPasskeys(opts?: { afterPinChange?: boolean }): Promise<void
   const errorBox = h("div", { class: "alert", role: "alert", hidden: true });
 
   const rows = list.map((p) => {
-    const removeBtn = h("button", { class: "nut", "data-cap": "nguy-hiem", type: "button" }, "Gỡ");
+    const removeBtn = h("button", { class: "nut", "data-cap": "nguy-hiem", type: "button" }, "Gỡ Face ID máy này");
     removeBtn.addEventListener("click", async () => {
       showError(errorBox, null);
       try {
@@ -271,9 +271,9 @@ async function renderPasskeys(opts?: { afterPinChange?: boolean }): Promise<void
 
   const removeAllBtn = ((): HTMLElement | null => {
     if (list.length === 0) return null;
-    const b = h("button", { class: "nut", "data-cap": "nguy-hiem", type: "button" }, "Gỡ tất cả");
+    const b = h("button", { class: "nut", "data-cap": "nguy-hiem", type: "button" }, "Gỡ Face ID mọi máy");
     b.addEventListener("click", async () => {
-      if (!(await hoiXacNhan({ tieuDe: "Gỡ Face ID trên mọi máy", hauQua: "Gỡ Face ID trên mọi máy? Máy này vẫn giữ đăng nhập; các máy khác sẽ bị đăng xuất. Lần sau đăng nhập bằng số điện thoại và PIN.", nhanNguyHiem: "Gỡ Face ID", opener: b }))) return;
+      if (!(await hoiXacNhan({ tieuDe: "Gỡ Face ID mọi máy", hauQua: "Gỡ Face ID trên mọi máy? Máy này vẫn giữ đăng nhập; các máy khác sẽ bị đăng xuất. Lần sau đăng nhập bằng số điện thoại và PIN.", nhanNguyHiem: "Gỡ Face ID", opener: b }))) return;
       showError(errorBox, null);
       try {
         await api("/api/account/passkeys/remove-all", { method: "POST" });
@@ -289,7 +289,7 @@ async function renderPasskeys(opts?: { afterPinChange?: boolean }): Promise<void
     passkeysEl,
     h("header", { class: "khoi-dau" }, h("h2", { id: "passkeys-heading" }, "Đăng nhập bằng Face ID")),
     opts?.afterPinChange && list.length > 0
-      ? h("p", { class: "alert warn" }, "Face ID vẫn còn bật trên các máy dưới đây. Nếu nghi lộ PIN, bấm Gỡ tất cả.")
+      ? h("p", { class: "alert warn" }, "Face ID vẫn còn bật trên các máy dưới đây. Nếu nghi lộ PIN, bấm «Gỡ Face ID mọi máy».")
       : null,
     errorBox,
     list.length === 0 ? h("p", { class: "muted" }, "Chưa bật trên máy nào.") : h("div", { class: "passkey-list" }, ...rows),
@@ -378,7 +378,7 @@ async function renderPush(): Promise<void> {
   // cần đăng ký lại phía máy chủ.
   if (sub && status.mayNay) {
     const errorBox = h("div", { class: "alert", role: "alert", hidden: true });
-    const offBtn = h("button", { class: "nut", "data-cap": "phu", type: "button" }, "Tắt");
+    const offBtn = h("button", { class: "nut", "data-cap": "phu", type: "button" }, "Tắt thông báo trên máy này");
     offBtn.addEventListener("click", async () => {
       showError(errorBox, null);
       offBtn.disabled = true;
@@ -781,7 +781,7 @@ async function renderMfa(): Promise<void> {
     }
   };
   const dongMay = (d: Api.TrustedDeviceDto): HTMLElement => {
-    const b = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem" }, "Quên máy này");
+    const b = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "Bỏ tin máy này");
     b.addEventListener("click", () => void quen(`/api/account/mfa/trusted/${encodeURIComponent(d.id)}/forget`));
     return h(
       "div",
@@ -791,9 +791,9 @@ async function renderMfa(): Promise<void> {
       b,
     );
   };
-  const quenHet = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", id: "mfa-forget-all" }, "Quên mọi máy");
+  const quenHet = h("button", { type: "button", class: "nut", "data-cap": "loi", id: "mfa-forget-all" }, "Bỏ tin mọi máy");
   quenHet.addEventListener("click", async () => {
-    if (await hoiXacNhan({ tieuDe: "Quên mọi máy", hauQua: "Quên mọi máy được tin? Lần đăng nhập bằng PIN sau trên các máy đó sẽ hỏi mã 6 số. Máy đang đăng nhập không bị đăng xuất.", nhanNguyHiem: "Quên mọi máy", opener: quenHet })) void quen("/api/account/mfa/trusted/forget-all");
+    if (await hoiXacNhan({ tieuDe: "Bỏ tin mọi máy", hauQua: "Bỏ tin mọi máy? Lần đăng nhập bằng PIN sau trên các máy đó sẽ hỏi mã 6 số. Máy đang đăng nhập không bị đăng xuất.", nhanNguyHiem: "Bỏ tin mọi máy", opener: quenHet })) void quen("/api/account/mfa/trusted/forget-all");
   });
   const mayTin =
     coYeuTo || m.trustedDevices.length > 0
@@ -829,9 +829,9 @@ async function renderMfa(): Promise<void> {
 
   const nutTotp = totp
     ? [
-        nutVung("Tạo bộ mới", "phu", () =>
+        nutVung("Tạo bộ mã dự phòng mới", "phu", () =>
           thaoTacCanMa({
-            nhanO: "Mã 6 số đang hiện trên ứng dụng xác thực", duPhong: false, nhanNut: "Tạo bộ mã mới", nutCap: "chinh",
+            nhanO: "Mã 6 số đang hiện trên ứng dụng xác thực", duPhong: false, nhanNut: "Tạo bộ mã dự phòng mới", nutCap: "chinh",
             ghiChu: "Bộ mã dự phòng cũ hết hiệu lực ngay khi tạo bộ mới.",
             lam: async (code) => {
               const r = await api<Api.MfaRecoveryCodesResponse>("/api/account/mfa/recovery/regenerate", { method: "POST", body: { code } });
@@ -848,7 +848,7 @@ async function renderMfa(): Promise<void> {
   replaceChildren(
     vung,
     coYeuTo && h("p", { id: "mfa-recovery-left" }, `Mã dự phòng: còn ${m.recoveryLeft} mã chưa dùng.`),
-    coYeuTo && m.recoveryLeft <= 3 && h("p", { class: "mfa-note" }, totp ? "Sắp hết mã dự phòng — bấm “Tạo bộ mới”." : "Sắp hết mã dự phòng — bật thêm ứng dụng xác thực để tạo được bộ mã mới."),
+    coYeuTo && m.recoveryLeft <= 3 && h("p", { class: "mfa-note" }, totp ? "Sắp hết mã dự phòng — bấm “Tạo bộ mã dự phòng mới”." : "Sắp hết mã dự phòng — bật thêm ứng dụng xác thực để tạo được bộ mã mới."),
     h("div", { class: "actions" }, ...nutTotp, ...nutEmail),
     totp && goYeuTo("TOTP", "Gỡ ứng dụng xác thực", "Gỡ ứng dụng xác thực"),
     email && goYeuTo("EMAIL", "Gỡ email nhận mã", "Gỡ email"),

@@ -177,7 +177,7 @@ if (!can(staff, "auth.session.viewAll")) {
     }, "loi")];
     // Đặt lại PIN: máy chủ tính `datLaiPinDuoc` cho từng dòng bằng CÙNG luật route reset-pin (hai ô, không phải chính mình, cấp bậc) — trang không chép luật.
     if (s.datLaiPinDuoc) {
-      out.push(nut("Đăng xuất mọi máy + đặt lại PIN", () => {
+      out.push(nut("Đăng xuất mọi máy và cấp PIN mới", () => {
         xacNhan = { id: s.id, datLaiPin: true };
         render();
       }, "loi"));
@@ -197,7 +197,7 @@ if (!can(staff, "auth.session.viewAll")) {
       h("p", null, h("strong", null, cau)),
       thanhNut(
         null,
-        nut(kemPin ? "Xác nhận gỡ và đặt lại PIN" : "Xác nhận gỡ", () => void goPhien(s, kemPin), "nguy-hiem"),
+        nut(kemPin ? "Đăng xuất mọi máy và cấp PIN mới" : "Xác nhận gỡ", () => void goPhien(s, kemPin), "nguy-hiem"),
         nut("Thôi", () => {
           xacNhan = null;
           render();

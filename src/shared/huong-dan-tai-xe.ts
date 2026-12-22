@@ -65,7 +65,7 @@ Trên máy tính, menu bên trái có:
 - **Xe hỏng, không đi tiếp được:**
   1. Bấm [[Chuyển khách sang xe khác]], chọn một xe đang chạy còn đủ chỗ, gõ nơi gặp, bấm [[Gửi đề nghị]].
   2. Tài xế xe kia bấm Nhận thì khách trên xe và khách đang chờ đã sang xe đó. Hết giờ chờ hoặc bị từ chối thì gọi văn phòng.
-  3. Bấm [[Kết thúc gián đoạn]], chọn lý do, bấm [[Kết thúc gián đoạn]] trong bảng. Văn phòng nhận tin ngay và xếp xe cho khách còn lại.
+  3. Bấm [[Dừng chuyến giữa chừng]], chọn lý do, bấm [[Dừng chuyến giữa chừng]] trong bảng. Văn phòng nhận tin ngay và xếp xe cho khách còn lại.
 - **Không kịp tới một điểm đón:** ở điểm đó bấm [[Nhờ xe khác đón]], chọn xe cùng ngày, bấm [[Gửi đề nghị]]. Chưa ai nhận thì khách vẫn ở xe bạn; không cần nữa thì bấm [[Rút lại]].
 - **Xe khác nhờ bạn đón khách:** thẻ đề nghị hiện trên chuyến của bạn, có đếm ngược giờ chờ. Bấm [[Nhận]] để nhận khách, hoặc [[Không nhận]] rồi chọn lý do. Có lúc Nền tảng cần văn phòng duyệt; kết quả báo sau.
 - **Mất mạng:** dòng chưa gửi ghi **Chưa gửi được** kèm nút [[Bấm lại]]. Có mạng thì bấm lại đúng dòng đó. Máy không tự gửi lại. **Đừng tắt Nền tảng** trước khi bấm lại. Lỡ tắt thì gọi văn phòng bấm thay.
@@ -86,7 +86,7 @@ Trên máy tính, menu bên trái có:
 - Bạn xem cuốc và bấm các bước chạy như tài xế công ty, trừ bổ sung tên khách.
 - **Từ chối chuyến:** chuyến chưa chạy có dải "Từ chối được tới …". Không chạy được thì bấm [[Từ chối chuyến]], chọn lý do, bấm [[Xác nhận từ chối]]. Chuyến rời khỏi Cuốc của bạn, văn phòng xếp người khác. Quá giờ đó thì không từ chối được nữa: bấm [[Gọi văn phòng]].
 - **Tên khách và số liên hệ:** chỉ hiện sau khi bạn bấm [[Cho xe chạy]], sớm nhất từ giờ ghi ở dòng "Bạn thấy tên khách và số liên hệ sau khi bấm “Cho xe chạy”, sớm nhất từ …".
-- **Báo bận:** ở [[Báo bận của tôi]], chọn giờ bắt đầu, giờ kết thúc, lý do rồi bấm [[Lưu khung bận]]. Văn phòng chỉ thấy bạn bận, không thấy lý do. Giờ đó trùng chuyến bạn đang được xếp thì không lưu được: từ chối chuyến đó trước (nếu còn hạn) hoặc gọi văn phòng. Hết bận thì bấm [[Rút khung bận]].
+- **Báo bận:** ở [[Báo bận của tôi]], chọn giờ bắt đầu, giờ kết thúc, lý do rồi bấm [[Lưu khung bận]]. Văn phòng chỉ thấy bạn bận, không thấy lý do. Giờ đó trùng chuyến bạn đang được xếp thì không lưu được: từ chối chuyến đó trước (nếu còn hạn) hoặc gọi văn phòng. Hết bận thì bấm [[Bỏ khung bận này]].
 - Số giấy tờ bị che một phần. Bạn không thấy đơn, giá hay tin nội bộ của công ty.
 - Giấy tờ sai hoặc có giấy mới: báo văn phòng, hoặc bấm [[Hỗ trợ]].`,
     },

@@ -69,5 +69,5 @@ assert.equal((await me(LAI.cookie)).staff.thanhDuoi, undefined);
 const sau = await dongLuu(LAI.id);
 assert.ok(sau, "dòng vẫn còn (không xoá cứng)");
 assert.equal(sau.trang, null);
-assert.equal((await sqlRows(`SELECT detail FROM audit_log WHERE action = 'bottom_tabs_changed' AND staff_id = '${LAI.id}' ORDER BY created_at DESC LIMIT 1`))[0].detail, "Về mặc định");
+assert.equal((await sqlRows(`SELECT detail FROM audit_log WHERE action = 'bottom_tabs_changed' AND staff_id = '${LAI.id}' ORDER BY created_at DESC LIMIT 1`))[0].detail, "Để Nền tảng tự xếp");
 console.log("✓ Về mặc định: cột rỗng, dòng còn, nhật ký «Về mặc định»");

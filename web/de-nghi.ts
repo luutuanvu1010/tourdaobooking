@@ -49,10 +49,10 @@ function moHopLyDo(opener: HTMLButtonElement, d: DeNghiDto, loai: "duyet" | "bac
   let lyDo: string | null = null;
   const ds = lyDoNhom(loai === "duyet" ? "PHA_LE" : "TU_CHOI_NHAN");
   const chinh = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "chinh", disabled: true, "data-action": `${loai}-gui` },
-    loai === "duyet" ? "Duyệt chuyển khách" : "Bác đề nghị") as HTMLButtonElement;
+    loai === "duyet" ? "Duyệt chuyển khách" : "Không duyệt đề nghị") as HTMLButtonElement;
   const dong = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "loi" }, "Quay lại");
   const bang = moBangTruot({
-    title: loai === "duyet" ? "Duyệt đề nghị" : "Bác đề nghị",
+    title: loai === "duyet" ? "Duyệt đề nghị" : "Không duyệt đề nghị",
     body: [
       h("p", { class: "dp-sheet-text" }, loai === "duyet"
         ? `${d.soKhach} khách chuyển từ ${d.tuMaChuyen} sang ${d.denMaChuyen}. Máy sẽ kiểm lại các điều kiện trước khi chuyển.`
@@ -82,7 +82,7 @@ function moHopLyDo(opener: HTMLButtonElement, d: DeNghiDto, loai: "duyet" | "bac
       lenhCua.delete(url);
       baoCao = r.ketQua === "DA_CHUYEN"
         ? dai("ok", "Đã duyệt — khách đã sang xe nhận", [`${r.deNghi.tuMaChuyen} → ${r.deNghi.denMaChuyen}`])
-        : dai("ok", "Đã bác đề nghị", [`Khách ở lại chuyến ${r.deNghi.tuMaChuyen}.`]);
+        : dai("ok", "Đã không duyệt đề nghị", [`Khách ở lại chuyến ${r.deNghi.tuMaChuyen}.`]);
     } catch (e) {
       baoCao = dai("danger", loiCua(e));
     }
@@ -97,7 +97,7 @@ function theLeoThang(d: DeNghiDto): HTMLElement {
   const x = dongDeNghiVanPhong(d, ngay);
   const hop = hopDuyetDeNghi(d);
   const duyetNut = coDuyet && hop.coDuyet ? (h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "duyet" }, "Duyệt") as HTMLButtonElement) : null;
-  const bacNut = coDuyet && hop.coBac ? (h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "bac" }, "Bác") as HTMLButtonElement) : null;
+  const bacNut = coDuyet && hop.coBac ? (h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "bac" }, "Không duyệt") as HTMLButtonElement) : null;
   duyetNut?.addEventListener("click", () => moHopLyDo(duyetNut, d, "duyet"));
   bacNut?.addEventListener("click", () => moHopLyDo(bacNut, d, "bac"));
   return h(

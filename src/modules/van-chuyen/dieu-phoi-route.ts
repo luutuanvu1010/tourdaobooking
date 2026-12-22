@@ -60,7 +60,7 @@ const THONG_BAO_409: Record<string, string> = {
   cheo_xe_tai_xe: "Tài xế không thuộc chủ của xe này.",
   chuyen_da_ket_thuc: "Chuyến đã kết thúc hoặc đã huỷ.",
   xe_dang_chay: "Xe đang chạy — không đổi kế hoạch được.",
-  chua_gian_doan: "Chỉ tạo chuyến cứu hộ sau khi xe đã Kết thúc gián đoạn.", // Đợt 5 D5c (cứu hộ đơn giản)
+  chua_gian_doan: "Chỉ tạo chuyến cứu hộ sau khi đã bấm «Dừng chuyến giữa chừng».", // Đợt 5 D5c (cứu hộ đơn giản)
   suat_da_co_ten: "Khách này đã có tên — tải lại chuyến.", // Đợt 5 D5b (tài xế bổ sung tên)
   don_du_ten: "Đơn đã đủ tên khách — gọi văn phòng nếu cần đổi tên.", // Đợt 5 D5b
   xe_khong_dung: "Xe đang bảo dưỡng hoặc đã ngừng dùng.",
@@ -93,7 +93,7 @@ const THONG_BAO_409: Record<string, string> = {
   dieu_chinh_ngoai_bang: "Kết quả này không điều chỉnh được theo cách này.",
   diem_da_xong: "Điểm đã xong nên không đưa khách về trạng thái chờ được.",
   don_khong_con: "Đơn của khách này đã huỷ hoặc lượt đưa đón không còn hiệu lực — không điều chỉnh được; xử lý theo luồng huỷ đơn.",
-  da_co_tien_do: "Chuyến đã có tiến độ sau lúc xe chạy nên không thu hồi được — sửa từng khách bằng \"Điều chỉnh…\", hoặc \"Kết thúc gián đoạn\" nếu xe thật sự không chạy tiếp.",
+  da_co_tien_do: "Chuyến đã có tiến độ sau lúc xe chạy nên không đưa về chưa chạy được — sửa từng khách bằng \"Điều chỉnh…\", hoặc \"Dừng chuyến giữa chừng\" nếu xe thật sự không chạy tiếp.",
   qua_gio_thu_hoi: "Đã quá thời gian được thu hồi lệnh cho xe chạy.",
 };
 /** ADR-0104 Đ1: câu 409 khi mọi luật đang thiếu thuộc lớp KHAN_CAP (chuyến dưới mốc) — người xếp xe tự điều chỉnh khẩn cấp kèm lý do. */

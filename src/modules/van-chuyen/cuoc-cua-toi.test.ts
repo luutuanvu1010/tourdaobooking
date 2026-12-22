@@ -173,7 +173,7 @@ test("kết thúc gián đoạn (route 28): lý do nhóm KET_THUC_GIAN_DOAN bắ
     assert.equal(w.q("SELECT status, end_reason_code FROM vc_trip WHERE id = ?", a.id)[0].status, "ENDED_INTERRUPTED");
     assert.deepEqual(w.q("SELECT close_reason FROM vc_trip_allocation WHERE trip_id = ? ORDER BY id", a.id).map((x: any) => x.close_reason), ["TRIP_INTERRUPTED", "TRIP_INTERRUPTED"]);
     assert.deepEqual(w.q("SELECT status FROM vc_trip_stop WHERE trip_id = ? ORDER BY seq", a.id).map((x: any) => x.status), ["SKIPPED", "SKIPPED"]);
-    assert.match(w.q("SELECT detail FROM audit_log WHERE action = 'trip_ended_interrupted'")[0].detail, /kết thúc gián đoạn — .+ · 2 khách chưa xong/);
+    assert.match(w.q("SELECT detail FROM audit_log WHERE action = 'trip_ended_interrupted'")[0].detail, /dừng chuyến giữa chừng — .+ · 2 khách chưa xong/);
   } finally {
     tat();
   }

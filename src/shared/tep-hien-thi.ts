@@ -16,7 +16,7 @@ export const CAU_DANG_GUI_TEP = "Đang gửi tệp…";
 export const CAU_DANG_CHUAN_BI = "Đang chuẩn bị tệp…";
 export const NHAN_DINH_KEM = "Đính kèm";
 export const NHAN_TAI_VE = "Tải về";
-export const NHAN_GO_TEP = "Gỡ tệp";
+export const NHAN_GO_TEP = "Xoá hẳn tệp";
 
 /** Cỡ tệp cho người đọc: «350 KB», «1,2 MB», «10 MB» (dấu phẩy thập phân, không «,0»). */
 export function coTep(n: number): string {
@@ -33,7 +33,7 @@ export const nhanTep = (t: Pick<FeedbackTepDto, "loai" | "kichThuoc">, thuTu: nu
 export function cauTrangThaiTep(tt: FeedbackTepDto["trangThai"]): string | null {
   if (tt === "DANG_TAI") return "Đang tải tệp…";
   if (tt === "CHUA_TAI_DUOC") return "Tệp chưa tải lên được";
-  if (tt === "DA_GO") return "Tệp đã được gỡ";
+  if (tt === "DA_GO") return "Tệp đã bị xoá";
   return null;
 }
 

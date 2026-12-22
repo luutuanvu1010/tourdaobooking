@@ -23,7 +23,7 @@ test("ADR-0104 Đ2.9: hành động 'máy cập nhật chuyến theo đơn' (tri
   assert.deepEqual({ ...AUDIT_ACTIONS.trip_order_synced }, { label: "Máy cập nhật chuyến theo đơn", group: "trip" });
 });
 test("ADR-0050 VK1-B: hành động 'cập nhật điểm theo đơn' (trip_stops_synced) thuộc nhóm 'Điều phối xe' (trip), có nhãn", () => {
-  assert.deepEqual({ ...AUDIT_ACTIONS.trip_stops_synced }, { label: "Cập nhật điểm theo đơn", group: "trip" });
+  assert.deepEqual({ ...AUDIT_ACTIONS.trip_stops_synced }, { label: "Sửa điểm đón, trả theo đơn", group: "trip" });
 });
 
 test("ADR-0052 D5 (Đợt 5): văn phòng thêm điểm / báo huỷ khi xe đang chạy — hai hành động nhóm 'Điều phối xe', có nhãn", () => {

@@ -194,7 +194,7 @@ export async function lenhKetThuc(db: D1Database, nen: NenChuyen, b: TienDoThan,
   const t = nen.trip;
   const chan = dangChay(t);
   if (chan) return chan;
-  // LC-16: còn khách chưa có kết quả / điểm chưa xong → gợi ý "Kết thúc gián đoạn" (CSDL giữ lần nữa bằng trigger).
+  // LC-16: còn khách chưa có kết quả / điểm chưa xong → gợi ý "Dừng chuyến giữa chừng" (CSDL giữ lần nữa bằng trigger).
   const kk = kiemKetThuc({ suat: nen.allocs.map(suatVao), diem: nen.stops.map(diemVao) });
   if (!kk.duoc) return loi409("con_khach_chua_xong", [], { goiY: kk.goiY, conSuat: kk.conSuat, conDiem: kk.conDiem });
   const n = await nenGio(db, nen, bayGioMs, false);
@@ -208,13 +208,13 @@ export async function lenhKetThuc(db: D1Database, nen: NenChuyen, b: TienDoThan,
   return r.ok ? null : r.res;
 }
 
-// ---- Kết thúc gián đoạn (route 28 ↔ 38) ----------------------------------------------------------------------------------------------------------------
+// ---- Dừng chuyến giữa chừng (route 28 ↔ 38) ----------------------------------------------------------------------------------------------------------------
 export async function lenhKetThucGianDoan(db: D1Database, nen: NenChuyen, b: KetThucGianDoanThan, nguoi: NguoiBam, bayGioMs: number): Promise<Response | null> {
   const t = nen.trip;
   const chan = dangChay(t);
   if (chan) return chan;
   const lyDo = (await lyDoDangDung(db)).find((r) => r.code === b.lyDo && r.reason_group === "KET_THUC_GIAN_DOAN");
-  if (!lyDo) return error(400, "invalid_input", "Lý do kết thúc gián đoạn không có trong danh mục.");
+  if (!lyDo) return error(400, "invalid_input", "Lý do dừng chuyến giữa chừng không có trong danh mục.");
   const n = await nenGio(db, nen, bayGioMs, false);
   if (b.xayRaMs !== null && n.kepLuiPhut === null) return CHUA_CO_KEP();
   const l = lenh(b.requestId, nguoi, bayGioMs);
@@ -224,7 +224,7 @@ export async function lenhKetThucGianDoan(db: D1Database, nen: NenChuyen, b: Ket
   const soDong = nen.allocs.filter((a) => a.valid_to_at === null && (a.status === "WAITING" || a.status === "BOARDED")).length;
   const lo = loKetThucGianDoan(db, {
     ...l, tripId: t.id, xayRa: x, policyId: n.policyId, lyDo: b.lyDo, soSuatDong: soDong,
-    detail: `${t.code}: kết thúc gián đoạn — ${lyDo.label}${soDong > 0 ? ` · ${soDong} khách chưa xong` : ""}${duoi(nguoi, x)}`,
+    detail: `${t.code}: dừng chuyến giữa chừng — ${lyDo.label}${soDong > 0 ? ` · ${soDong} khách chưa xong` : ""}${duoi(nguoi, x)}`,
   });
   const r = await chayLo(db, lo, b.requestId);
   return r.ok ? null : r.res;

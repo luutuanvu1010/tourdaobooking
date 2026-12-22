@@ -1272,7 +1272,7 @@ export const accountsModule: AppModule = {
       const nhan = new Map(luaChonGhim(staff).map((m) => [m.trang as string, m.nhan]));
       // detail = nhãn các trang đã chọn (không dữ liệu cá nhân); rỗng ghi «Về mặc định». Thứ tự lô: nhật ký → trạng thái.
       await db.batch([
-        auditStatement(db, { staffId: staff.id, action: "bottom_tabs_changed", at, targetType: "staff", targetId: staff.id, detail: kq.trang.length ? kq.trang.map((k) => nhan.get(k) ?? k).join(", ") : "Về mặc định" }),
+        auditStatement(db, { staffId: staff.id, action: "bottom_tabs_changed", at, targetType: "staff", targetId: staff.id, detail: kq.trang.length ? kq.trang.map((k) => nhan.get(k) ?? k).join(", ") : "Để Nền tảng tự xếp" }),
         datThanhDuoiStatement(db, staff.id, kq.trang, at),
       ]);
       return json({ trang: kq.trang } satisfies ThanhDuoiResponse);

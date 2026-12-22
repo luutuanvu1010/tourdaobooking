@@ -83,7 +83,7 @@ test("loiRangBuocXe: lỗi CSDL của xe → mã lớp CSDL RIÊNG (khác mã l�
     status: 409, code: "vehicle_owner_conflict", message: "Chủ xe phải là công ty chủ hoặc nhà xe đối tác đang hợp tác.",
   });
   assert.deepEqual(loiRangBuocXe("D1_ERROR: vehicle_document_type_current: xe đã có giấy tờ loại này đang dùng — gia hạn hoặc sửa sai: SQLITE_CONSTRAINT"), {
-    status: 409, code: "document_type_conflict", message: "Xe vừa có giấy tờ loại này — tải lại rồi bấm Gia hạn hoặc Sửa sai.",
+    status: 409, code: "document_type_conflict", message: "Xe vừa có giấy tờ loại này — tải lại rồi bấm Gia hạn hoặc Sửa chỗ nhập sai.",
   });
 });
 
@@ -164,10 +164,10 @@ test("ADR-0096 (gói A1): RAISE lc19_ / lc20_ của trigger cổng xuất bến 
 });
 
 test("ADR-0097 (gói A1, V3-B): RAISE dc_revoke_progress → câu chỉ đường riêng; dc_scope / dc_balance → câu chung 'tải lại'; không lộ mã", () => {
-  const thuHoi = loiRangBuocChuyen("D1_ERROR: dc_revoke_progress: chuyến đã có tiến độ sau xuất bến — không thu hồi được: SQLITE_CONSTRAINT");
+  const thuHoi = loiRangBuocChuyen("D1_ERROR: dc_revoke_progress: chuyến đã có tiến độ sau xuất bến — không đưa về chưa chạy được: SQLITE_CONSTRAINT");
   assert.equal(thuHoi?.status, 409);
   assert.equal(thuHoi?.code, "trip_rule");
-  assert.match(thuHoi!.message, /^Chuyến vừa có tiến độ sau lúc xe chạy nên không thu hồi được — tải lại, rồi sửa từng khách bằng "Điều chỉnh…" hoặc "Kết thúc gián đoạn"\.$/);
+  assert.match(thuHoi!.message, /^Chuyến vừa có tiến độ sau lúc xe chạy nên không đưa về chưa chạy được — tải lại, rồi sửa từng khách bằng "Điều chỉnh…" hoặc "Dừng chuyến giữa chừng"\.$/);
   for (const m of ["dc_scope: điều chỉnh chỉ trên chuyến đang chạy", "dc_balance: điều chỉnh phải đóng đúng một suất"]) {
     assert.deepEqual(loiRangBuocChuyen(`D1_ERROR: ${m}: SQLITE_CONSTRAINT`), { status: 409, code: "trip_rule", message: "Chuyến vừa thay đổi hoặc lệnh vi phạm luật chuyến xe — tải lại rồi làm lại." }, m);
   }

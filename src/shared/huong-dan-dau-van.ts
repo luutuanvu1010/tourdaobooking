@@ -2,13 +2,13 @@
 export interface DauVanBai { readonly neo: string; readonly chu: string; readonly ban: string; readonly ngay: string }
 export const DAU_VAN: Readonly<Record<string, DauVanBai>> = {
   "kho-ve": {"neo":"4f1f7b1a4a4eaaf8","chu":"1396c2fbe6ae47f2","ban":"3.116","ngay":"2026-12-22"},
-  "quet-ve": {"neo":"005472c6ff7776c7","chu":"a44eef5edc87a346","ban":"3.56","ngay":"2026-11-30"},
+  "quet-ve": {"neo":"b09c4dee2b7c44c1","chu":"02401059b16c8e5c","ban":"3.116","ngay":"2026-12-22"},
   "doi-chieu-ve": {"neo":"58fdf487eb6cdcc1","chu":"35758636a8a36847","ban":"3.111","ngay":"2026-12-19"},
   "cai-dat-ve": {"neo":"16c59374b694541b","chu":"93fdf8fe442c5d94","ban":"3.71","ngay":"2026-12-06"},
   "dich-vu-can-kiem-ve": {"neo":"f69b9bdabcc42058","chu":"12c0830b249def98","ban":"3.96","ngay":"2026-12-11"},
   "gioi-han-nhap-hoa-hong": {"neo":"874773d1ce971a62","chu":"f2fe829bae2aff80","ban":"3.71","ngay":"2026-12-06"},
   "han-muc-tra-sau": {"neo":"c6db92e8fc25f5a2","chu":"6ab7adb61008051a","ban":"3.111","ngay":"2026-12-19"},
   "xem-no-tra-sau": {"neo":"c030f184ad33d802","chu":"ca2b9eeced2f7c94","ban":"3.96","ngay":"2026-12-11"},
-  "giao-dien": {"neo":"b3fbc9ccdc9e616c","chu":"4dcb38e93cd87deb","ban":"3.68","ngay":"2026-12-05"},
+  "giao-dien": {"neo":"b3fbc9ccdc9e616c","chu":"9763d3676bc77d3c","ban":"3.116","ngay":"2026-12-22"},
   "phi-don": {"neo":"3f60381494f2a932","chu":"8e892fad1d1818af","ban":"3.116","ngay":"2026-12-22"},
 };
