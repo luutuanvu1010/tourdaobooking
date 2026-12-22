@@ -116,9 +116,9 @@ function veKhoi(el: HTMLElement, vao: VeDonVao, res: VeDonRes, dong: VeDonRes["d
       const nut = l.daThuHoi ? null : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "thu-hoi-duong-dan", "data-id": l.id }, "Khoá đường dẫn");
       nut?.addEventListener("click", async () => {
         nut.disabled = true;
-        try { await api(`/api/ve/duong-dan/${encodeURIComponent(l.id)}/thu-hoi`, { method: "POST", body: {} }); l.daThuHoi = true; veLink(); hien("Đã thu hồi đường dẫn."); } catch (err) { hien(lyDoLoi(err), true); nut.disabled = false; }
+        try { await api(`/api/ve/duong-dan/${encodeURIComponent(l.id)}/thu-hoi`, { method: "POST", body: {} }); l.daThuHoi = true; veLink(); hien("Đã khoá đường dẫn."); } catch (err) { hien(lyDoLoi(err), true); nut.disabled = false; }
       });
-      return h("p", { class: "muted" }, `Đường dẫn khách · ${l.daThuHoi ? "đã thu hồi" : `hết hạn ${ngayVn(l.hetHan)}`} · mở ${l.luotMo} lần `, nut);
+      return h("p", { class: "muted" }, `Đường dẫn khách · ${l.daThuHoi ? "đã khoá" : `hết hạn ${ngayVn(l.hetHan)}`} · mở ${l.luotMo} lần `, nut);
     }));
     veLink();
     const nutLink = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "tao-duong-dan" }, "Tạo đường dẫn cho khách");

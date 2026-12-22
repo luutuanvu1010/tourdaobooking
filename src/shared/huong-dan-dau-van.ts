@@ -1,7 +1,7 @@
 // SINH bởi scripts/huong-dan-xem-lai.mjs, không sửa tay. Mỗi bài: dấu vân lúc xem lại gần nhất, kèm bản và ngày.
 export interface DauVanBai { readonly neo: string; readonly chu: string; readonly ban: string; readonly ngay: string }
 export const DAU_VAN: Readonly<Record<string, DauVanBai>> = {
-  "kho-ve": {"neo":"3bf1642eca5a15b4","chu":"1396c2fbe6ae47f2","ban":"3.115","ngay":"2026-12-22"},
+  "kho-ve": {"neo":"5cbe961d311de180","chu":"1396c2fbe6ae47f2","ban":"3.116","ngay":"2026-12-22"},
   "quet-ve": {"neo":"005472c6ff7776c7","chu":"a44eef5edc87a346","ban":"3.56","ngay":"2026-11-30"},
   "doi-chieu-ve": {"neo":"58fdf487eb6cdcc1","chu":"35758636a8a36847","ban":"3.111","ngay":"2026-12-19"},
   "cai-dat-ve": {"neo":"16c59374b694541b","chu":"93fdf8fe442c5d94","ban":"3.71","ngay":"2026-12-06"},

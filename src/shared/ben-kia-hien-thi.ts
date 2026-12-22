@@ -170,5 +170,5 @@ const NGUOI_THU_KHAC = "Người thu tiền khác";
 /** Câu hỏi lại của nút «Bên kia đã nhận» (Minor 4): không ghép chữ thay thế vào câu như một cái tên — nói «bên nhận tiền». */
 export function cauBenKiaDaNhan(nguoiThu: string, soTien: string): string {
   const ten = nguoiThu === NGUOI_THU_KHAC ? "bên nhận tiền" : nguoiThu;
-  return `Đã đối chiếu: ${ten} xác nhận đã nhận ${soTien} của khách? Từ lúc này khoản này là nợ của ${ten} với Tour Đảo. Bên kia báo không nhận thì dùng «Huỷ khoản thu».`;
+  return `Đã đối chiếu: ${ten} xác nhận đã nhận ${soTien} của khách? Từ lúc này khoản này là nợ của ${ten} với Tour Đảo. ${ten} báo không nhận thì dùng «Huỷ khoản thu».`;
 }

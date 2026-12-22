@@ -27,7 +27,7 @@ export const HOI_CON_VE = {
 } as const;
 
 /** Người xét duyệt không sửa được tiền khi đơn đang chờ (chạy tạm Hướng 2 — Task 3.3b hoãn). Chữ này chờ chủ duyệt nhãn. */
-export const CAU_TIEN_KHOA_KHI_CHO = "Đơn đang chờ nên tiền chỉ để xem. Muốn đổi tiền, hãy chọn Huỷ để người lập đơn tạo lại.";
+export const CAU_TIEN_KHOA_KHI_CHO = "Đơn đang chờ nên tiền chỉ để xem. Muốn đổi tiền, hãy chọn «Huỷ đơn» để người lập đơn tạo lại.";
 
 const NHAN_VI: Record<LyDoCanXacNhan, string> = {
   DICH_VU: "Có dịch vụ cần kiểm vé, chờ người kiểm vé báo còn vé.",

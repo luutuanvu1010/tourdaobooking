@@ -65,7 +65,7 @@ export function nutGuiXacNhan(c: BoiCanhXacNhan, chan: string | null): HTMLButto
 /** «Rút lại» (người lập, đơn đang chờ). */
 export function nutRutLai(c: BoiCanhXacNhan): HTMLButtonElement {
   return nutHanhDong(NHAN_NUT_XAC_NHAN.withdraw, "nut phu", "rut-xac-nhan", async () => {
-    if (!(await hoiXacNhan({ tieuDe: "Rút đơn về để sửa", hauQua: "Rút lại yêu cầu xác nhận? Đơn trở về nháp để bạn sửa tiếp.", nhanNguyHiem: "Rút đơn về để sửa" }))) return;
+    if (!(await hoiXacNhan({ tieuDe: "Rút đơn về để sửa", hauQua: "Đơn trở về nháp để bạn sửa tiếp.", nhanNguyHiem: "Rút đơn về để sửa" }))) return;
     c.xoaBao();
     try {
       await api(`/api/orders/${encodeURIComponent(c.orderId)}/rut-xac-nhan`, { method: "POST", body: {} });

@@ -58,7 +58,7 @@ export function nutTraLai(c: BoiCanhXacNhan): HTMLButtonElement {
     const thoi = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Thôi") as HTMLButtonElement;
     const tra = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-tong": "nguy-hiem", "data-action": "tra-lai-gui" }, "Trả đơn về để sửa") as HTMLButtonElement;
     const bang = moBangTruot({
-      title: "Trả lại cho thành viên",
+      title: "Trả đơn về để sửa",
       body: [h("p", null, "Đơn về lại thành viên để sửa; bạn thôi thấy đơn tới khi thành viên gửi lại."), h("label", { class: "dk-o" }, h("span", { class: "nhan" }, "Lý do"), o), loi],
       foot: [thoi, tra],
       opener: n,
