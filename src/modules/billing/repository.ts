@@ -59,7 +59,7 @@ export async function receiptsOfOrders(db: D1Database, orderIds: readonly string
 }
 export const receiptById = (db: D1Database, id: string): Promise<ReceiptDbRow | null> => db.prepare(RECEIPT_BY_ID).bind(id).first<ReceiptDbRow>();
 
-const LINE_COLS = `l.id, l.posting_id, l.debtor_party_id, l.creditor_party_id, l.amount, l.kind_code, l.order_id, l.receipt_id, l.reverses_line_id, l.created_at,
+const LINE_COLS = `l.id, l.posting_id, l.debtor_party_id, l.creditor_party_id, l.amount, l.kind_code, l.order_id, l.receipt_id, l.reverses_line_id, l.created_at, l.agent_debt_basis,
   p.kind_code AS posting_kind, p.occurred_date, p.reason, ol.order_code`;
 const LINE_JOIN = `FROM bil_debt_line l JOIN bil_posting p ON p.id = l.posting_id LEFT JOIN v_ord_order_label ol ON ol.id = l.order_id`;
 const LINES_OF_ORDER = defineSql("billing", "lines_of_order", `SELECT ${LINE_COLS} ${LINE_JOIN} WHERE l.order_id = ?1 ORDER BY l.rowid`);
@@ -84,6 +84,8 @@ export interface LineDbRow {
   receipt_id: string | null;
   reverses_line_id: string | null;
   created_at: string;
+  /** 1 = dòng nộp mang dấu «nộp theo công nợ đại lý» (ADR-0280 Đ3 mục 3, migration 0241). */
+  agent_debt_basis: number;
   posting_kind: string;
   occurred_date: string;
   reason: string | null;

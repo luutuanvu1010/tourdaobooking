@@ -54,7 +54,7 @@ export const toReceiptRow = (
 export const toDoiChieuRow = (r: ReconDbRow): DoiChieuRow => ({ receiptId: r.receipt_id, kind: r.kind_code, occurredDate: r.occurred_date });
 export const toLineRow = (l: LineDbRow) => ({
   id: l.id, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, kind: l.kind_code, orderId: l.order_id, receiptId: l.receipt_id,
-  reversesLineId: l.reverses_line_id,
+  reversesLineId: l.reverses_line_id, agentDebtBasis: l.agent_debt_basis === 1,
 });
 
 /**

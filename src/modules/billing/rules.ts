@@ -63,6 +63,8 @@ export interface LineRow {
   orderId: string | null;
   receiptId: string | null;
   reversesLineId: string | null;
+  /** Dấu «nộp theo công nợ đại lý» của dòng nộp (ADR-0280 Đ3 mục 3, cột `agent_debt_basis`). Vắng = không mang dấu. */
+  agentDebtBasis?: boolean;
 }
 
 /** Dòng nợ CẦN GHI (chưa có id) — repository thêm id, phiếu, mốc. `orderServiceId`: dòng dịch vụ của dòng HOA_HONG / GIA_VON (trigger 0112 (i) bắt buộc); vắng = null. */
@@ -335,6 +337,26 @@ export function kiemQuyetToan(input: { chieu: "nop" | "tra"; soDu: number; soTie
     return { ok: false, ma: "settlement_exceeds_owed", cau: `Số tiền trả vượt số công ty đang nợ người này cho đơn ${input.maDon} (đang nợ ${dong(Math.max(0, -input.soDu))}).` };
   }
   return { ok: true };
+}
+
+/**
+ * ADR-0281 Đ1 (chủ duyệt 22/12/2026) — «khoản nộp trước chờ chốt» của MỘT cặp (đơn, bên): số nhỏ hơn giữa (a) tổng các dòng nộp mang dấu «nộp theo công nợ đại lý» của bên
+ * đó ở đơn và (b) số công ty đang nợ bên đó ở đơn theo sổ (mọi loại dòng giữa bên và công ty — đúng tập dòng lệnh «trả» đang cộng). Chỉ tính khi đơn CHƯA huỷ và CHƯA qua
+ * bước «Đối tác đã trả đủ»; ngoài khoảng đó bằng 0. `lines` = dòng sổ của MỘT đơn. Cố ý: KHÔNG trừ phần đã huỷ bằng điều chỉnh và tính theo BÊN ĐÃ NỘP (không theo bên đặt
+ * hiện tại) — sai thì chỉ sai về phía giữ lại. Đơn trong Thùng rác không có luật riêng. MỘT định nghĩa cho trần lệnh «công ty trả» (Đ2) và Sổ công nợ (Đ3).
+ */
+export function nopTruocChoChot(input: {
+  lines: readonly Pick<LineRow, "debtorPartyId" | "creditorPartyId" | "amount" | "agentDebtBasis">[];
+  ben: string;
+  congTyId: string;
+  daHuy: boolean;
+  daQuaBuoc: boolean;
+}): number {
+  if (input.daHuy || input.daQuaBuoc) return 0;
+  let mangDau = 0;
+  for (const l of input.lines) if (l.agentDebtBasis && l.debtorPartyId === input.congTyId && l.creditorPartyId === input.ben) mangDau += l.amount;
+  if (mangDau <= 0) return 0;
+  return Math.min(mangDau, Math.max(0, -soDuCap(input.lines, input.ben, input.congTyId)));
 }
 
 type KetQuaKiem = { ok: true } | { ok: false; ma: string; cau: string };
