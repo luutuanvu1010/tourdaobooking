@@ -171,3 +171,21 @@ Tệp khung thử mới `tests/audit/nop-theo-cong-no.mjs`: `ghiNopThay`, `xacNh
 **Điều quan sát được.** Trên dữ liệu của tiêu chí 4 (do mã ghi): R-BIL-13 bản cũ báo 1 lỗi ngay sau khoản nộp (bài đỏ trước khi sửa); bản mới 0 lỗi cả trước lẫn sau bước chốt; chèn thẳng một dòng mang dấu 1 ₫ vượt số nợ ⇒ 1 lỗi. Tiêu chí 5 (vừa giữ hộ vừa nộp theo công nợ): 0 lỗi. Luật cũ còn răng: gỡ trigger rồi chèn dòng nộp **không** mang dấu vượt số giữ ⇒ 1 lỗi, kể cả ở đơn có dòng mang dấu. Bài kiểm định kỳ «dữ liệu do CHÍNH mã ghi» (`src/kiem-dinh-ky-so-dai-ly.test.ts`) được mở lại trọn: đơn bớt khách nộp theo Đ3 rồi qua bước, mọi bài soát sổ tiền sạch.
 
 **Chạy bằng chính lệnh `scripts/audit-invariants.mjs`.** Bài kiểm chạy đúng câu SQL và đúng hàm đếm của lệnh đó trên cơ sở dữ liệu thử (cùng một nguồn — `src/audit-invariants.test.ts` canh, kể cả độ dài lệnh ghép). Lượt chạy bằng lệnh thật trên cơ sở dữ liệu D1 ở máy là bước cuối của trọn bộ e2e (việc 10); kịch bản `khoan-nop` của e2e nay sinh dòng nộp mang dấu nên lượt đó có dữ liệu để soát.
+
+## Việc 5 — máy chủ gửi số nợ cho trang đơn và ô tổng Trang chủ
+
+**Đã làm.**
+
+- **Trang đơn** (`GET /api/orders/:id/payments`, `src/modules/billing/index.ts`): thêm trường `noDoiTac { no, nhan }` — dòng chính là số đối tác còn nợ Tour Đảo. Ai được nhận: đúng luật của cột «Còn thu» ở danh sách (ADR-0279 Đ3 mục 2, cùng hàm `duongSoDonDaiLy`): Kế toán thuần; nhân viên không giữ quyền Đối tác có ô xem hoa hồng trong phạm vi đơn; tài khoản chỉ giữ quyền Đối tác ở đơn mở được phiếu công nợ. Tài khoản lai mã nội bộ + Đối tác: không. Chỉ đơn đã xác nhận (kể cả đã qua bước chốt) và chỉ đơn đi luật công nợ (cùng vị từ `theoCongNoDaiLy` với bước chốt). Số bán lẻ (`phaiThu`, `daThu`, `conLai`) vẫn gửi như cũ; giao diện (việc 6) không in dòng «Còn lại» của phần giá bán khi có dòng chính. Nhãn do máy chủ chọn (`nhanNoTrangDon`): «Đối tác nợ Tour Đảo», đối tác đọc thì «Bạn còn phải trả Tour Đảo» (chữ đã duyệt), số âm giữ «Tour Đảo cần trả lại đối tác».
+- **Ô tổng «Còn thiếu tiền»** (`GET /api/ledger/unpaid-summary`): đơn đi luật công nợ góp theo số nợ (âm tính 0) cho cả nhóm có ô này; Kế toán thuần không còn bị bỏ các đơn đó. Đơn không phải đơn đại lý và đơn thuộc hai nhóm của Đ1 mục 9 giữ đúng cách của bản 3.115 (số bán lẻ; Kế toán thuần vẫn không cộng số bán lẻ của đơn đối tác). Quyền của ô không đổi (hai ô `order.view`, `money.view` không kèm ngữ cảnh).
+- **Để tính nhiều đơn một lượt mà không viết luật thứ hai:** `congNoNhieuDon` nhận tuỳ chọn `kemLuatCongNo` và trả kèm kết quả của chính vị từ `theoCongNoDaiLy` cho từng đơn. Bản chụp hoa hồng lấy từ lượt đọc sẵn có của `giaDaiLyNhieuDon` (orders trả thêm `banChup`); kênh thu đọc theo lô bằng một câu mới (`kenhThuNhieuDon`). Số câu truy vấn của ô tổng không phụ thuộc số đơn.
+
+**Điều quan sát được.** Tiêu chí 8: Kế toán, Quản trị, Toàn quyền, Bán hàng nhận dòng chính 700.000 ₫, bằng cột «Còn thu» và phiếu; đối tác chủ đơn nhận cùng số với nhãn «Bạn còn phải trả Tour Đảo»; đối tác khác không mở được đơn (403 / 404, thân không có số); Thực tập, Hướng dẫn viên ngoài phạm vi đơn và tài khoản lai: trang đơn và danh sách cùng trả «không có số nợ»; Hướng dẫn viên đang phụ trách thấy cùng số ở cả hai nơi. Tiêu chí 9: đơn của tiêu chí 1 góp 700.000 ₫ cho Kế toán thuần, Quản trị, Bán hàng, Toàn quyền; đơn nợ âm góp 0 ₫; đơn chưa thu góp đúng giá đại lý; đơn không phải đơn đại lý góp số bán lẻ; Hướng dẫn viên, Thực tập, Đối tác: 403. Bài `src/so-la-thuong-mai-toan-nen-tang.test.ts` xanh, không sửa danh sách miễn nào.
+
+**Bài cũ đổi có chủ đích ở việc 5.**
+
+| Bài | Đổi gì, vì sao |
+|---|---|
+| `src/no-doi-tac-ke-toan.test.ts` → «Kế toán thuần: ô Còn thiếu tiền … không cộng số bán lẻ của đơn đối tác; Toàn quyền vẫn cộng như cũ» | Trước: Kế toán thuần chỉ thấy đơn khách lẻ (600.000 ₫), Toàn quyền cộng số bán lẻ của đơn đối tác (tổng 5.300.000 ₫). Nay cả hai cùng nhận 4.800.000 ₫ = số nợ 4.200.000 ₫ của đơn đối tác + 600.000 ₫ bán lẻ của đơn khách lẻ (ADR-0280 Đ1 mục 7). |
+
+**Kiểm ở lần lưu việc 5.** Kiểm kiểu 0 lỗi; 308 tệp bài liên quan, 4.199 bài, 0 đỏ sau khi sửa bài trên.

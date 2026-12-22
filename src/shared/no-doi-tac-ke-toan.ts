@@ -35,3 +35,13 @@ export function nhanNoDoiTac(no: number): { nhan: string; soTien: number } {
 }
 
 export const NHAN_THU_HO_TIEN_MAT = "Tour Đảo đã thu hộ tiền mặt";
+
+/** ADR-0280 «Chữ chờ chủ chọn» (chủ duyệt theo cột «Khuyến nghị» 22/12/2026): dòng chính ở trang đơn khi ĐỐI TÁC đọc. */
+export const NHAN_BAN_CON_PHAI_TRA = "Bạn còn phải trả Tour Đảo";
+/**
+ * Nhãn dòng chính của trang đơn (ADR-0280 Đ1 mục 6): cùng nhãn với cột «Còn thu» (`nhanNoDoiTac`), riêng đối tác đọc số họ còn nợ thì là «Bạn còn phải trả Tour Đảo».
+ * Chiều ngược (số âm) giữ nhãn «Tour Đảo cần trả lại đối tác» cho mọi người đọc — ADR không đặt chữ riêng cho chiều này.
+ */
+export function nhanNoTrangDon(no: number, doiTacDoc: boolean): string {
+  return doiTacDoc && no >= 0 ? NHAN_BAN_CON_PHAI_TRA : nhanNoDoiTac(no).nhan;
+}

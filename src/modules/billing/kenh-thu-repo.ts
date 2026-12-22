@@ -51,6 +51,19 @@ const KENH_THU_CUA_DON = defineSql(
  * `chiTienMat` (ADR-0225 Đ2, migration 0184): đơn mang dấu «đơn đối tác chỉ thu hộ tiền mặt» = 1. `traLucCheckin` (ADR-0230 Đ2, migration 0187 phần B): đơn có dòng hiệu lực bật
  * của «Trả lúc check-in» (view `v_ord_tra_luc_checkin`). Hai cờ, hai nghĩa — cổng xét riêng từng luật.
  */
+/** Dấu kênh thu và hồ sơ người lập của NHIỀU đơn trong một câu (ADR-0280 Đ1 mục 7 — ô tổng Trang chủ xét luật công nợ từng đơn). Cùng nguồn với `KENH_THU_CUA_DON`. */
+const KENH_THU_NHIEU_DON = defineSql(
+  "billing",
+  "partner_channel_of_orders",
+  `SELECT k.id AS id, k.company_collects_snapshot AS dau, s.party_id AS nguoi_lap FROM v_ord_kenh_thu k LEFT JOIN v_stf_staff_label s ON s.id = k.staff_id
+   WHERE k.id IN (SELECT value FROM json_each(?1))`,
+);
+export async function kenhThuNhieuDon(db: D1Database, orderIds: readonly string[]): Promise<Map<string, { dau: 0 | 1 | null; nguoiLap: string | null }>> {
+  if (orderIds.length === 0) return new Map();
+  const { results } = await db.prepare(KENH_THU_NHIEU_DON).bind(JSON.stringify([...new Set(orderIds)])).all<{ id: string; dau: number | null; nguoi_lap: string | null }>();
+  return new Map(results.map((r) => [r.id, { dau: r.dau === 0 ? 0 : r.dau === 1 ? 1 : null, nguoiLap: r.nguoi_lap ?? null }]));
+}
+
 export const kenhThuCuaDon = async (db: D1Database, orderId: string): Promise<{ dau: 0 | 1 | null; nguoiLap: string | null; chiTienMat: boolean; traLucCheckin: boolean } | undefined> => {
   const r = await db.prepare(KENH_THU_CUA_DON).bind(orderId).first<{ dau: number | null; nguoi_lap: string | null; chi_tien_mat: number | null; tra_luc_checkin: number }>();
   if (!r) return undefined;

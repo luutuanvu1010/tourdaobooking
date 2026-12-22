@@ -18,7 +18,7 @@ import { dongTien } from "../../shared/tra-sau";
 import { docGhiChuKy, khoaKyStatements, kiemKhoaKy, thangDaKhoa } from "../ky-so";
 import { auditStatement } from "../audit";
 import { hoSoTrongThungRac } from "../parties";
-import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon, xemPhieuToChuc } from "../orders";
+import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon, xemPhieuToChuc, type PhanThuongMai } from "../orders";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
 import { donDaXoaTrong, nhanDonDaXoa } from "./don-da-xoa";
@@ -28,12 +28,12 @@ import { danhSachYeuCau, duyetYeuCau, ruYeuCau, taoYeuCau, tuChoiYeuCau } from "
 import { donChoNhapKeToan, docNhapKeToan, ghiNhapKeToan } from "./nhap-ke-toan";
 import { chiNguoiLapGhiNhap, donDaGuiLen, ketQuaXemDon } from "../../shared/xem-don-nhap";
 import { accountingEnteredAmong, earliestLedgerMonth, orderOwners, orderStatuses, partyLabels, receiptsOfOrder, soDongNoCuaNguoiRow } from "./repository";
-import { daTraTheoThuCho } from "./rules";
+import { daTraTheoThuCho, theoCongNoDaiLy } from "./rules";
 import { GIO_TOI_DA, kiemSoGio } from "../../shared/tra-sau";
 import { benCoLienQuanTraSau, cauTangPhienBan, dieuKienDichVuCuaBen, hanMucHieuLuc, hanMucMoiBen, homQua, noCacBenDat, noCuaBenDat, traSauCuaDon } from "./tra-sau";
 import { dichVuXetTuDanhMuc } from "../../shared/tra-sau-dich-vu";
 import { benChoHauKiem, dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucStatement, ghiGoiYStatement, goiYTheoCap, hanMucDangMo, mucToiDaQuanTri, themHanMucStatement, themMucToiDaStatement } from "./tra-sau-repo";
-import { dongKenhThuStatement, themKenhThuStatement } from "./kenh-thu-repo";
+import { dongKenhThuStatement, kenhThuCuaDon, themKenhThuStatement } from "./kenh-thu-repo";
 import { kenhThuDto, kenhThuHienTai as kenhThuDangBat } from "./kenh-thu";
 import { traSauDichVuRoutes } from "./tra-sau-dich-vu-route";
 import { duyetTraSauRoutes } from "./duyet-tra-sau-route";
@@ -52,7 +52,7 @@ import { doiTacTuGhiDuoc, ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type Don
 import { anhCuaKhoanNop, anhNopChoXoa, benDatCuaDon, benDatNhieuDon, nopChoTatCa, quyetXoaAnhNopStatement } from "./khoan-nop-repo";
 import { coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
-import { NHAN_THU_HO_TIEN_MAT, duongSoDonDaiLy, keToanThuan, nhanNoDoiTac } from "../../shared/no-doi-tac-ke-toan";
+import { NHAN_THU_HO_TIEN_MAT, duongSoDonDaiLy, keToanThuan, nhanNoDoiTac, nhanNoTrangDon } from "../../shared/no-doi-tac-ke-toan";
 import { CAU_BIEN_LAI_QUA_CO, LY_DO_GO_BIEN_LAI, TOI_DA_THAN_KHOAN_THU_CO_ANH } from "../../shared/bien-lai";
 import { CHUA_TAI_DUOC_SAU_MS, dauPhanHoiTepChung } from "../../shared/tep-dinh-kem";
 
@@ -213,6 +213,27 @@ async function phieuDaiLyChoNguoiXem(
   return phieuDaiLyCuaDon(db, id);
 }
 
+/**
+ * ADR-0280 Đ1 mục 6 — số nợ cho DÒNG CHÍNH của trang đơn, hoặc null khi người xem không được nhận / đơn không đi luật công nợ. Ai được nhận: đúng luật của cột «Còn thu»
+ * (ADR-0279 Đ3 mục 2): Kế toán thuần; nhân viên không giữ quyền Đối tác có `order.terms.view` trong phạm vi đơn (route đã hỏi `order.view`, `money.view`); tài khoản chỉ giữ quyền
+ * Đối tác ở đơn mở được phiếu công nợ (`phieuDaiLyChoNguoiXem`). Tài khoản lai mã nội bộ + Đối tác: không. Chỉ đơn ĐÃ XÁC NHẬN (kể cả đã qua bước chốt).
+ * `phanDaDoc`: phần thương mại route đã đọc cho đơn còn bấm được bước chốt; đơn đã qua bước thì đọc ở đây (hàm công bố của orders, SAU `can(` của route).
+ */
+async function noDoiTacChoTrangDon(
+  db: D1Database, staff: PermissionHolder & { partyId: string | null }, don: { id: string; ownerId: string; status: "draft" | "confirmed" | "cancelled"; assigned: boolean },
+  phanDaDoc: PhanThuongMai | null, tra: Parameters<typeof xemPhieuToChuc>[2],
+): Promise<{ no: number; nhan: string } | null> {
+  if (don.status !== "confirmed") return null;
+  const duong = duongSoDonDaiLy(staff);
+  if (duong === "cu") return null;
+  if (duong === "nhan-vien" && !can(staff, "order.terms.view", { ownerId: don.ownerId, assigned: don.assigned })) return null;
+  const phieu = await phieuDaiLyChoNguoiXem(db, staff, don.id, don.ownerId, tra);
+  if (!phieu) return null;
+  const phan = phanDaDoc ?? (await phanThuongMaiCuaDon(db, don.id));
+  const theoNo = theoCongNoDaiLy({ phieu, phan, kenh: await kenhThuCuaDon(db, don.id) });
+  return theoNo ? { no: theoNo.congNo, nhan: nhanNoTrangDon(theoNo.congNo, duong === "doi-tac") } : null;
+}
+
 export const billingModule: AppModule = {
   name: "billing",
   routes: [
@@ -265,7 +286,10 @@ export const billingModule: AppModule = {
         // nhận câu có số nợ ở đơn mình mở được phiếu (`xemDuocPhieuCongNo`, ADR-0271 Đ2); đơn khác giữ câu cũ.
         phieuDaiLy: phan ? await phieuDaiLyChoNguoiXem(env.DB, staff, id, info.ownerId, { laQuanLyCuaBen, tuCachCuaToi }) : null,
       }, coc);
-      return json(body satisfies OrderPaymentsResponse);
+      // ADR-0280 Đ1 mục 6: dòng chính của trang đơn là số nợ, cho ĐÚNG nhóm người đang nhận số nợ ở danh sách (ADR-0279 Đ3 mục 2 — cùng `duongSoDonDaiLy` và cùng phạm vi từng đơn
+      // với `POST /api/ledger/balances`), và chỉ ở đơn đi luật công nợ (`theoCongNoDaiLy`, cùng vị từ với bước chốt). Không ai nhận thêm số mới so với ADR-0279.
+      const noDoiTac = await noDoiTacChoTrangDon(env.DB, staff, { id, ownerId: info.ownerId, status: info.status, assigned }, phan, { laQuanLyCuaBen, tuCachCuaToi });
+      return json({ ...body, ...(noDoiTac ? { noDoiTac } : {}) } satisfies OrderPaymentsResponse);
     }),
 
     // Ghi một khoản thu TRƯỚC "Đã giao" (ADR-0026 đ2, đ10): ô `payment.receive` { ownerId, assigned } — Đối tác chỉ đơn mình, HDV chỉ đơn đang phụ trách.
@@ -738,16 +762,25 @@ export const billingModule: AppModule = {
       // ADR-0165 Đ2 (Task 5): «Còn thiếu tiền» tính từ đơn ⇒ không còn tính đơn đã xoá (sổ vẫn đòi — hệ quả có chủ ý).
       const song = await locDonConSong(env.DB, [...tatCa.keys()]);
       const don = new Map([...tatCa].filter(([id]) => song.has(id)));
-      // ADR-0226 Đ3: Kế toán thuần — ô này không cộng số bán lẻ của đơn đối tác (cùng luật với danh sách và «Chuyến đón»).
-      const daiLy = keToanThuan(staff) && don.size > 0 ? await donDaiLyTrongTap(env.DB, [...don.keys()]) : new Set<string>();
-      const tien = await tienNhieuDon(env.DB, [...don.keys()].filter((id) => !daiLy.has(id)));
+      const ids = [...don.keys()];
+      // ADR-0280 Đ1 mục 7 (chủ duyệt 22/12/2026): đơn đi luật công nợ góp vào tổng theo SỐ NỢ của đối tác với Tour Đảo (số âm tính 0), cho CẢ nhóm có ô này, cùng một cách — Kế toán
+      // thuần không còn bị bỏ các đơn đó. Số nợ từ CÙNG hàm «Công nợ đại lý»; đơn nào đi luật công nợ do cùng vị từ với bước chốt (`luatCongNo` của `congNoNhieuDon`).
+      const benDat = ids.length > 0 ? await benDatNhieuDon(env.DB, ids) : new Map<string, string | null>();
+      const congNo = await congNoNhieuDon(env.DB, ids.map((id) => ({ id, booker_party_id: benDat.get(id) ?? null, status: "confirmed" })), { kemLuatCongNo: true });
+      const theoNo = new Map([...congNo].flatMap(([id, x]) => (x.luatCongNo ? [[id, x.luatCongNo.congNo] as const] : [])));
+      // Đơn còn lại (không phải đơn đại lý, hoặc thuộc hai nhóm của ADR-0280 Đ1 mục 9) giữ đúng cách của bản 3.115: số bán lẻ; riêng Kế toán thuần vẫn không cộng số bán lẻ của
+      // đơn đối tác (ADR-0226 Đ3).
+      const banLe = ids.filter((id) => !theoNo.has(id));
+      const daiLy = keToanThuan(staff) && banLe.length > 0 ? await donDaiLyTrongTap(env.DB, banLe) : new Set<string>();
+      const tien = await tienNhieuDon(env.DB, ids.filter((id) => theoNo.has(id) || !daiLy.has(id)));
       let count = 0;
       let total = 0;
       let earliestDate: string | null = null;
-      for (const t of tien.values()) {
-        if (t.conLai <= 0) continue;
+      for (const [id, t] of tien) {
+        const thieu = theoNo.has(id) ? Math.max(0, theoNo.get(id)!) : t.conLai;
+        if (thieu <= 0) continue;
         count++;
-        total += t.conLai;
+        total += thieu;
         if (t.ngayDiSomNhat && (earliestDate === null || t.ngayDiSomNhat < earliestDate)) earliestDate = t.ngayDiSomNhat;
       }
       return json({ count, total, earliestDate } satisfies UnpaidSummaryResponse);

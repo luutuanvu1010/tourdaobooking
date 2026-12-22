@@ -2899,6 +2899,13 @@ export interface OrderPaymentsResponse {
    * Hộp hỏi lại hiện số này; lệnh `POST …/delivered` gửi lại đúng nó ở `khachDaTraDoiTac` (máy chủ tính lại, lệch ⇒ 409).
    */
   mayGhiKhachDaTra: number;
+  /**
+   * ADR-0280 Đ1 mục 6 (chủ duyệt 22/12/2026): DÒNG CHÍNH của trang đơn ở đơn đi luật công nợ — số đối tác còn nợ Tour Đảo (`no`, giữ dấu; âm = Tour Đảo cần trả lại đối tác),
+   * cùng số, cùng dấu với cột «Còn thu» (`POST /api/ledger/balances`) và phiếu công nợ. `nhan` do máy chủ chọn (`nhanNoTrangDon`): đối tác đọc «Bạn còn phải trả Tour Đảo».
+   * VẮNG khi người xem không thuộc nhóm được nhận số nợ ở danh sách (ADR-0279 Đ3 mục 2), đơn chưa xác nhận / đã huỷ, hoặc đơn thuộc hai nhóm của ADR-0280 Đ1 mục 9 — khi đó trang
+   * đơn giữ như bản 3.115. Có trường này thì phần giá bán cho khách KHÔNG in dòng «Còn lại». Giao diện vẽ đúng trường này, không tự tính.
+   */
+  noDoiTac?: { no: number; nhan: string };
   quyenHoanThanh: boolean;
   coTheHoanThanh: boolean;
   /** Người xem được chọn người thu khác mình / Công ty, và chọn ngày phát sinh khác hôm nay (Kế toán, Toàn quyền). */

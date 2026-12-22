@@ -140,17 +140,20 @@ test("Kế toán thuần: đơn đối tác CHƯA xác nhận (đang chờ văn 
   assert.equal(kt.json.noDoiTac?.[le.id], undefined);
 });
 
-test("Kế toán thuần: ô «Còn thiếu tiền» của Trang chủ không cộng số bán lẻ của đơn đối tác; Toàn quyền vẫn cộng như cũ", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 7, đóng mục BL-DL-O-CON-THIEU-TIEN): bài cũ khẳng định Kế toán thuần BỎ đơn của đối tác khỏi ô «Còn thiếu tiền» (chỉ đơn khách lẻ,
+// 600.000) và Toàn quyền cộng số bán lẻ của nó (4.700.000 ⇒ tổng 5.300.000). Nay đơn đi luật công nợ góp theo SỐ NỢ của đối tác với Tour Đảo, cho cả nhóm, cùng một cách:
+// 10 khách × 500.000 − hoa hồng 80.000 × 10 = giá đại lý 4.200.000 (giảm giá 300.000 là đối tác nhường hoa hồng, không đổi nợ). Kế toán thuần vẫn không nhận số bán lẻ nào của đơn đó.
+test("ô «Còn thiếu tiền» của Trang chủ (ADR-0280 Đ1 mục 7): đơn của đối tác góp theo số nợ 4.200.000 cho cả Kế toán thuần lẫn Toàn quyền; đơn khách lẻ kiểu cũ vẫn góp số bán lẻ 600.000", async () => {
   const w = dung();
   await chuanBi(w);
-  await donDoiTac(w); // phải thu bán lẻ 4.700.000
+  await donDoiTac(w); // phải thu bán lẻ 4.700.000; giá đại lý 4.200.000
   const le = await lap(w, A, [svc("ZB1", inDays(2))]);
   await w.xacNhanKhachLeCu(le.id, ACC); // ADR-0250 (bản 3): đơn khách lẻ = «đơn kiểu cũ» (đơn mới của người mua mới là đơn đối tác)
   const kt = await w.call("GET", "/api/ledger/unpaid-summary", { as: ACC });
   assert.equal(kt.status, 200, kt.text);
-  assert.deepEqual({ count: kt.json.count, total: kt.json.total }, { count: 1, total: 600_000 }, "chỉ đơn khách lẻ");
+  assert.deepEqual({ count: kt.json.count, total: kt.json.total }, { count: 2, total: 4_800_000 }, "Kế toán thuần: số nợ của đơn đối tác + số bán lẻ của đơn khách lẻ");
   const chu = (await w.call("GET", "/api/ledger/unpaid-summary", { as: SUP })).json;
-  assert.deepEqual({ count: chu.count, total: chu.total }, { count: 2, total: 5_300_000 });
+  assert.deepEqual({ count: chu.count, total: chu.total }, { count: 2, total: 4_800_000 }, "Toàn quyền: cùng một cách, cùng một số (không còn 5.300.000 theo giá bán lẻ)");
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
