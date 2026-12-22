@@ -122,7 +122,7 @@ function ve(): void {
   const ds = r.khung.map((k) => {
     const dong = h("div", { class: "dong", "data-khung": k.id }, h("div", { class: "dong-chu" }, h("strong", null, nhanKhoangGio(k.batDauMs, k.ketThucMs)), h("span", { class: "o-phu" }, k.lyDo)));
     if (dangHoiRut === k.id) {
-      const co = h("button", { type: "button", class: "nut", "data-cap": "loi", "data-action": "rut-xac-nhan" }, "Bỏ khung bận này");
+      const co = h("button", { type: "button", class: "nut", "data-tong": "nguy-hiem", "data-action": "rut-xac-nhan" }, "Bỏ khung bận này");
       const khong = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "rut-thoi" }, "Không bỏ");
       khong.addEventListener("click", () => {
         dangHoiRut = null;

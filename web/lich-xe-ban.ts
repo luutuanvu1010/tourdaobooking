@@ -128,7 +128,7 @@ function ve(): void {
 function moRut(m: MucO, ngay: string, opener: HTMLElement): void {
   const loi = h("div", { class: "truong-loi", role: "alert", hidden: true });
   const dong = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "phu" }, "Đóng");
-  const rut = h("button", { type: "button", class: "nut", "data-co": "lon", "data-cap": "loi", "data-action": "rut-xac-nhan" }, "Bỏ lịch bận này");
+  const rut = h("button", { type: "button", class: "nut", "data-co": "lon", "data-tong": "nguy-hiem", "data-action": "rut-xac-nhan" }, "Bỏ lịch bận này");
   const bang = moBangTruot({ title: "Bỏ lịch bận này", body: [h("p", null, cauHoiRut(m, ngay, homNay)), loi], foot: [dong, rut], footClass: "vc-foot-2", opener });
   if (!bang) return;
   dong.addEventListener("click", () => bang.close());
