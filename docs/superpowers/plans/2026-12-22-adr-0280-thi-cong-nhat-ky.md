@@ -236,3 +236,28 @@ Kết quả: **0**.
 **Điều quan sát thêm khi xem ảnh màn (chủ nên biết).** Ở trang đơn của Kế toán, đơn mà đối tác đang giữ tiền khách hiện **hai số cạnh nhau**: dòng chính «Đối tác nợ Tour Đảo 1.000.000 ₫» và, trong khối «Kế toán», «… còn 1.270.000 ₫ chưa nộp về công ty» kèm nút «Đã nộp về công ty». Số thứ hai là tiền khách đối tác đang giữ theo sổ (chưa trừ hoa hồng, vì hoa hồng chỉ vào sổ lúc qua bước), và nút đó đi đường ghi quyết toán trực tiếp, vẫn nhận tới 1.270.000 ₫ theo trần cũ mà ADR-0280 Đ3 mục 1 giữ nguyên. Nếu Kế toán ghi đủ 1.270.000 ₫ thì Công nợ còn lại thành âm 270.000 ₫ (Tour Đảo cần trả lại đối tác). Hành vi này đúng chữ ADR và có từ trước; tôi không đổi. Ghi lại vì hai số khác nhau trên cùng một khối dễ gây nhầm — nên đưa vào lượt sau (cùng mục `BL-DL-CUA-HAN-MUC-VA-MO-VE`).
 
 **Sửa bổ sung cho việc 5 trong lần lưu này.** Bài canh `src/orders-cong-bo.test.ts` (không nằm trong nhóm bài tôi chạy ở việc 5) bắt được: hàm trợ giúp mới của trang đơn gọi `phanThuongMaiCuaDon` ở ngoài thân route. Đã dời lời gọi vào thân route, sau bước hỏi quyền; hành vi không đổi, các bài tiêu chí 8 vẫn xanh.
+
+## Việc 9 — lệnh chỉ đọc cho chủ: bảng đơn đổi số trên bản chạy thật (tiêu chí 14)
+
+**Lệnh chủ tự chạy** (đứng ở thư mục gốc kho, trên nhánh có mã ADR-0280; phiên thi công KHÔNG chạy trên bản chạy thật):
+
+```bash
+node scripts/bang-don-doi-so-adr-0280.mjs --db remote
+```
+
+**Lệnh làm gì.** Đọc các đơn đang mở (đã xác nhận, chưa «Hoàn thành») rồi tính cho từng đơn số đối tác còn nợ Tour Đảo theo công thức cũ (bản 3.115) và công thức mới, bằng CHÍNH hàm «Công nợ đại lý» của máy chủ (`congNoNhieuDon`, đóng gói bằng esbuild như khung thử) — không có công thức thứ hai. Số cũ = số mới + tiền quầy nhà cung cấp đã xác nhận + phần nộp vượt tiền đang giữ (hai số hạng ADR-0280 thêm vào «Đã thu»); hàm trả hai số hạng này qua tuỳ chọn nội bộ `kemThanhPhan` (chỉ lệnh này dùng, không ra màn nào). Lệnh in:
+
+1. số đơn đang mở, chia bốn nhóm: đi luật công nợ; hai nhóm của Đ1 mục 9 (bản chụp hoa hồng không ghi đúng một bên hưởng trùng bên đặt; đơn mang dấu Tắt mà người lập không phải bên đặt — đơn rơi vào cả hai được đếm ở nhóm dấu Tắt); không phải đơn của đối tác;
+2. số đơn đứng tên loại đối tác «Khách lẻ» (mã `LD_MUA_MOI`) và chúng thuộc nhóm nào;
+3. bảng đơn bị đổi số: mã đơn, đã qua bước chốt chưa, số cũ, số mới, phần do tiền quầy, phần do nộp vượt, và «cửa mở vé (vế công nợ) có thể mở sớm hơn» khi đơn chưa qua bước, số cũ còn dương mà số mới không còn dương.
+
+**Vì sao là lệnh chỉ đọc.** Lệnh chỉ nói chuyện với cơ sở dữ liệu qua `wrangler d1 execute … --command`, mỗi lần một câu. Bộ nối trong tệp từ chối mọi khuôn câu không mở đầu bằng SELECT / WITH hoặc có dấu chấm phẩy nối câu thứ hai; `run`, `batch`, `exec` ném lỗi. Tham số được điền thành chữ SQL có bọc nháy (dấu nháy đơn nhân đôi). Lệnh không gọi `booking.tourdao.vn`. Kết quả chỉ có mã đơn và số tiền: không tên khách, không số điện thoại, không email.
+
+**Chạy được trên bản 3.115 (trước khi áp migration 0241).** Đường đọc của hàm công nợ không nhắc cột mới `agent_debt_basis` (chỉ câu CHÈN dòng nộp và hai trigger dùng nó — kiểm bằng `grep agent_debt_basis src/modules`). Trên bản chạy thật hiện nay số hạng «nộp vượt tiền đang giữ» có thể khác 0 chỉ ở đơn mà Kế toán đã từng ghi khoản nộp lớn hơn số giữ — bản 3.115 chặn việc đó, nên cột này dự kiến toàn 0; khác 0 là điều đáng nhìn.
+
+**Đã kiểm (không chạm bản chạy thật).**
+- `src/don-doi-tac-theo-no-0280.test.ts`, hai bài «tiêu chí 14»: lệnh chạy trên cơ sở dữ liệu thử qua CHÍNH bộ nối chỉ đọc (mọi câu của hàm công nợ được điền tham số rồi chạy như một câu `--command`): đơn tiền quầy 540.000 → −60.000, đơn nộp theo công nợ 250.000 → 0, đơn thường không vào bảng, đơn đã «Hoàn thành» ra khỏi bảng; số mới bằng đúng số phiếu công nợ trên màn; đếm đúng nhóm dấu Tắt và «Khách lẻ»; bảng in không có tên khách, số điện thoại. Bài thứ hai: năm kiểu câu ghi, `run`, `batch` đều bị từ chối trước khi tới nơi chạy.
+- Chạy thật lệnh với `--db local` (cơ sở dữ liệu thử của máy này, đủ 0241, không có đơn): wrangler trả kết quả, lệnh in bảng 0 đơn, thoát 0. Không tham số: in cách dùng, thoát 1. Lỗi khi chạy: thoát 2 kèm câu «Không chạy được (không phải "không có đơn nào")».
+- **Chưa kiểm:** lời gọi `--remote` thật (chỉ chủ chạy). Mỗi lô 100 đơn tốn khoảng mười lần gọi wrangler, mỗi lần vài giây.
+
+**Thứ tự giao cho chủ.** Bảng này phải tới tay chủ TRƯỚC lệnh nhập. Báo cáo cuối ghi lệnh chỉ đọc là bước 1; lệnh nhập là bước 2 và chỉ chạy sau khi chủ đã xem bảng và quyết phát hành.

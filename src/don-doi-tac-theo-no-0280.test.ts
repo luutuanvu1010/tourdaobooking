@@ -372,3 +372,72 @@ test("Đ3 mục 5 — R-BIL-13 bản mới không nới luật cũ: tiêu chí 5
   chenDongNop(w, { phieu: phieuTay(w, id), orderId: id, no: ct, co: BEN, so: 400_000, dau: 0 });
   assert.equal(soat(w, "R-BIL-13"), 1, "nộp không mang dấu vượt số giữ hộ ⇒ vẫn là lỗi như trước ADR-0280");
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Việc 9 — tiêu chí 14: lệnh CHỈ ĐỌC cho chủ (`scripts/bang-don-doi-so-adr-0280.mjs`). Ở đây lệnh chạy trên cơ sở dữ liệu thử qua CHÍNH bộ nối chỉ đọc của nó
+// (mỗi câu của hàm «Công nợ đại lý» được điền tham số thành chữ SQL rồi chạy như một câu `--command`) — phần duy nhất không thử được là lời gọi wrangler.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
+import * as BANG from "../scripts/bang-don-doi-so-adr-0280.mjs";
+
+test("tiêu chí 14 — lệnh chỉ đọc: liệt kê đúng đơn bị đổi số (số cũ, số mới, vì sao), đếm hai nhóm của Đ1 mục 9 và đơn «Khách lẻ»; mọi câu nó phát đều là câu đọc; không in tên khách, số điện thoại", async () => {
+  const { w } = await setup();
+  // (1) đơn tiền quầy đã xác nhận: cũ 540.000, mới −60.000; (2) đơn nộp theo công nợ khi không giữ đồng nào: cũ 250.000, mới 0; (3) đơn thường: không đổi; (4) đơn đã «Hoàn thành»: không thuộc bảng.
+  const quay = await donXacNhan(w, [TAM_BUN(2)]);
+  assert.equal((await thu(w, HDV, quay, mat(600_000, { nhaCungCapPartyId: NCC }))).status, 201);
+  assert.equal((await benKia(w, cuoi(w, quay))).status, 200);
+  const nop = await donNoKhongGiu(w);
+  await nopTheoCongNo(w, nop, 250_000);
+  const thuong = await donXacNhan(w, [TOUR(1_000_000)]);
+  const ma = (id: string) => String(w.q("SELECT order_code AS m FROM orders WHERE id = ?", id)[0].m);
+
+  const cau: string[] = [];
+  const db = BANG.dbChiDoc((sql: string) => (cau.push(sql), w.sqlite.prepare(sql).all()));
+  const { congNoNhieuDon } = await BANG.napCongNo();
+  let b = await BANG.tinhBang(db, congNoNhieuDon);
+  assert.ok(cau.length > 3 && cau.every((c) => /^\s*(SELECT|WITH)\b/i.test(c) && !/\?\d/.test(c)), "mọi câu lệnh phát ra mở đầu bằng SELECT / WITH và đã điền đủ tham số");
+  assert.deepEqual(b.tong, { dangMo: 3, congNo: 3, muc9BanChup: 0, muc9DauTat: 0, khongDaiLy: 0 });
+  assert.deepEqual(b.khachLe, { tong: 0, congNo: 0, muc9: 0, khongDaiLy: 0 });
+  assert.deepEqual(
+    b.doiSo.map((d: Record<string, unknown>) => [d.ma, d.daBuoc, d.cu, d.moi, d.quay, d.nopVuot]).sort(),
+    [[ma(quay), false, 540_000, -60_000, 600_000, 0], [ma(nop), false, 250_000, 0, 0, 250_000]].sort(),
+    "số cũ = số mới + hai số hạng mới; đơn thường không vào bảng",
+  );
+  // Số mới của lệnh = đúng số màn hình đang hiện (cùng một hàm).
+  for (const id of [quay, nop, thuong]) assert.equal(b.dong.find((d: { ma: string }) => d.ma === ma(id)).moi, (await phieu(w, id)).conLai);
+  const chu = BANG.inBang(b);
+  assert.match(chu, new RegExp(`${ma(quay)} \\| chưa \\| 540\\.000 ₫ \\| −60\\.000 ₫ \\| 600\\.000 ₫ \\| 0 ₫ \\| có thể mở sớm hơn`));
+  assert.match(chu, new RegExp(`${ma(nop)} \\| chưa \\| 250\\.000 ₫ \\| 0 ₫ \\| 0 ₫ \\| 250\\.000 ₫ \\| có thể mở sớm hơn`));
+  assert.ok(!/Khách Giả|09\d{8}|@/.test(chu), "bảng không mang tên khách, số điện thoại, email");
+
+  // Đơn qua bước chốt vẫn là đơn đang mở (chưa «Hoàn thành») và vẫn hiện số; cửa mở vé không còn là chuyện của đơn đã qua bước.
+  assert.equal((await giao(w, quay)).status, 200);
+  // Hai nhóm của Đ1 mục 9 + «Khách lẻ»: đơn thường mang dấu Tắt mà người lập (Bán hàng) không phải bên đặt ⇒ đi luật bán lẻ; bên đặt mang thêm loại «Khách lẻ».
+  w.sqlite.exec("DROP TRIGGER orders_company_collects_locked"); // chỉ để DỰNG dữ liệu thử: dấu chụp lúc lập đơn vốn không đổi được
+  w.sqlite.prepare("UPDATE orders SET company_collects_snapshot = 0 WHERE id = ?").run(thuong);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-0280-le', ?, ?, '2026-01-01', ?, ?)").run(BEN, BANG.LOAI_KHACH_LE, AT, AT);
+  b = await BANG.tinhBang(db, congNoNhieuDon);
+  assert.deepEqual(b.tong, { dangMo: 3, congNo: 2, muc9BanChup: 0, muc9DauTat: 1, khongDaiLy: 0 });
+  assert.deepEqual(b.khachLe, { tong: 3, congNo: 2, muc9: 1, khongDaiLy: 0 });
+  assert.match(BANG.inBang(b), new RegExp(`${ma(quay)} \\| rồi \\| 540\\.000 ₫ \\| −60\\.000 ₫ \\| 600\\.000 ₫ \\| 0 ₫ \\| không đổi`));
+  // Đơn đã «Hoàn thành» ra khỏi bảng.
+  w.sqlite.prepare("UPDATE orders SET completed_at = ?, completed_by = ? WHERE id = ?").run(new Date().toISOString(), KT, quay);
+  assert.equal((await BANG.tinhBang(db, congNoNhieuDon)).tong.dangMo, 2);
+});
+
+test("tiêu chí 14 — bộ nối của lệnh chỉ đọc từ chối mọi đường ghi: câu không phải SELECT / WITH, hai câu nối nhau, `run`, `batch`; tham số chuỗi có dấu nháy được nhân đôi", async () => {
+  const chay: string[] = [];
+  const db = BANG.dbChiDoc((sql: string) => (chay.push(sql), []));
+  for (const sql of ["UPDATE orders SET total = 0", "DELETE FROM orders", "SELECT 1; DELETE FROM orders", "INSERT INTO orders (id) VALUES (?1)", "PRAGMA writable_schema = 1"]) {
+    await assert.rejects(() => db.prepare(sql).bind("x").all(), /chỉ đọc từ chối/, sql);
+  }
+  await assert.rejects(() => db.prepare("SELECT 1").run(), /chỉ đọc/);
+  await assert.rejects(() => db.batch([]), /chỉ đọc/);
+  assert.deepEqual(chay, [], "không câu nào trong số đó tới được nơi chạy");
+  assert.equal(BANG.dienThamSo("SELECT * FROM t WHERE a = ?1 AND b = ?2 AND c = ?1 AND d = ?3", ["O'Hara", 7, null]), "SELECT * FROM t WHERE a = 'O''Hara' AND b = 7 AND c = 'O''Hara' AND d = NULL");
+  assert.throws(() => BANG.dienThamSo("SELECT ?1, ?2", ["a"]), /tham số thứ 2/);
+  assert.throws(() => BANG.dienThamSo("SELECT ?1", [{ a: 1 }]), /không điền được/);
+  // Một tham số chuỗi mang `; DROP …` nằm trọn trong dấu nháy — vẫn là một câu đọc.
+  await db.prepare("SELECT ?1 AS x").bind("a'; DROP TABLE orders; --").all();
+  assert.deepEqual(chay, ["SELECT 'a''; DROP TABLE orders; --' AS x"]);
+});
