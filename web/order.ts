@@ -850,18 +850,20 @@ const oLyDo = (goiY: string): HTMLInputElement => h("input", { type: "text", aut
  */
 function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
   const rows: HTMLElement[] = [
-    kvSo("Lý do huỷ", `${c.lyDoNhan} · ${c.nhomNhan} · ngày ${ngayDayDu(c.ngayHuy)}`),
-    kvSo(c.nhan, `${vnd(c.daTra)}${c.nhanPhu ? ` — ${c.nhanPhu}` : ""}`, "strong"),
+    // Dòng chữ dài dùng cặp thường (giá trị tự xuống dòng); cặp «số» giữ giá trị một dòng nên chỉ dành cho số tiền trần — chữ kèm theo xuống dòng riêng bên dưới.
+    kv("Lý do huỷ", `${c.lyDoNhan} · ${c.nhomNhan} · ngày ${ngayDayDu(c.ngayHuy)}`),
+    kvSo(c.nhan, vnd(c.daTra), "strong"),
   ];
+  if (c.nhanPhu) rows.push(h("p", { class: "muted" }, c.nhanPhu));
   // Chủ 28/10: SV-DH-13 «ghi đủ các dòng» (dư đã trả lại trước khi huỷ), SV-DH-04 chữ «Đã hoàn trả» — cùng chữ với thông báo gửi khách.
   if (c.hoanTruocHuy > 0) rows.push(kvSo("Đã trả lại khách trước khi huỷ", vnd(c.hoanTruocHuy)));
-  if (c.dangDoiChieu > 0) rows.push(kvSo("Đang đối chiếu", `${vnd(c.dangDoiChieu)} (khách khai chuyển khoản, chưa xác nhận)`));
+  if (c.dangDoiChieu > 0) rows.push(kvSo("Đang đối chiếu", vnd(c.dangDoiChieu)), h("p", { class: "muted" }, "Khách khai chuyển khoản, chưa xác nhận."));
   if (c.daDuyet > 0) rows.push(kvSo("Đã duyệt hoàn / chuyển", vnd(c.daDuyet)));
   if (c.daChi > 0) rows.push(kvSo("Đã hoàn trả", vnd(c.daChi)));
   if (c.daChuyen > 0) rows.push(kvSo("Đã chuyển sang đơn mới", vnd(c.daChuyen)));
   if (c.choChi > 0) rows.push(kvSo("Chờ chi", vnd(c.choChi)));
   rows.push(kvSo("Công ty còn giữ", vnd(c.conGiu), "strong"));
-  if (c.nguoiGiu?.length) rows.push(kvSo("Người chưa nộp tiền", c.nguoiGiu.map((g) => `${g.ten}: ${vnd(g.soTien)}`).join("; ")));
+  if (c.nguoiGiu?.length) rows.push(kv("Người chưa nộp tiền", c.nguoiGiu.map((g) => `${g.ten}: ${vnd(g.soTien)}`).join("; ")));
 
   const khoan = c.khoanDuyet.map((k) => {
     const nut: HTMLElement[] = [];
