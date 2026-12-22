@@ -69,6 +69,21 @@ const LINES_OF_PARTY = defineSql(
   "lines_of_party",
   `SELECT ${LINE_COLS}, (l.order_id IN (SELECT order_id FROM v_ord_order_trash)) AS don_da_xoa ${LINE_JOIN} WHERE l.debtor_party_id = ?1 OR l.creditor_party_id = ?1 ORDER BY l.rowid`,
 );
+/**
+ * ADR-0281 Đ3 (ô «Đối tác nộp trước» của Sổ công nợ): MỌI dòng sổ của những đơn đang có dòng nộp mang dấu «nộp theo công nợ đại lý» mà đơn CHƯA huỷ và CHƯA qua bước
+ * «Đối tác đã trả đủ» (view công bố `v_ord_order_state`). Số tính ở mã bằng hàm thuần `nopTruocChoChot` — câu này chỉ chọn đơn, không cộng tiền.
+ */
+const LINES_NOP_TRUOC_CHO_CHOT = defineSql(
+  "billing",
+  "lines_nop_truoc_cho_chot",
+  `SELECT l.order_id, l.debtor_party_id, l.creditor_party_id, l.amount, l.agent_debt_basis FROM bil_debt_line l
+   WHERE l.order_id IN (
+     SELECT m.order_id FROM bil_debt_line m JOIN v_ord_order_state s ON s.id = m.order_id
+     WHERE m.agent_debt_basis = 1 AND s.status <> 'cancelled' AND s.delivered_at IS NULL)
+   ORDER BY l.rowid`,
+);
+export type DongNopTruocRow = { order_id: string; debtor_party_id: string; creditor_party_id: string; amount: number; agent_debt_basis: number };
+export const linesNopTruocChoChot = async (db: D1Database): Promise<DongNopTruocRow[]> => (await db.prepare(LINES_NOP_TRUOC_CHO_CHOT).all<DongNopTruocRow>()).results;
 const LINES_OF_RECEIPT = defineSql("billing", "lines_of_receipt", `SELECT ${LINE_COLS} ${LINE_JOIN} WHERE l.receipt_id = ?1 ORDER BY l.rowid`);
 const LINE_BY_ID = defineSql("billing", "line_by_id", `SELECT ${LINE_COLS} ${LINE_JOIN} WHERE l.id = ?1`);
 const LINE_REVERSED = defineSql("billing", "line_reversed", `SELECT id FROM bil_debt_line WHERE reverses_line_id = ?1`);

@@ -3130,10 +3130,17 @@ export interface KhoanCuaToiResponse { khoan: KhoanTrachNhiemDto[] }
 
 /** `GET /api/ledger` (Kế toán, Toàn quyền): số dư từng bên với công ty, khoản "Công ty thu" chờ xác nhận, khoản thu chưa rõ người thu. */
 export interface SoCongNoResponse {
-  soDu: { partyId: string; ten: string; dangGiu: number; khoanPhanDinh?: number }[];
-  /** Tổng các số dư DƯƠNG (các bên đang giữ tiền của công ty) và tổng độ lớn các số dư ÂM (công ty đang nợ) — tính ở máy chủ cho ba ô tổng của màn «Sổ công nợ». */
+  /**
+   * `dangGiu` = số dư CÒN LẠI của bên sau khi bỏ khoản nộp trước chờ chốt ra (dương = đang giữ tiền của công ty, âm = công ty nợ thật), vẫn bù giữa các đơn.
+   * `nopTruoc` (ADR-0281 Đ3, chỉ có khi > 0) = «Đối tác nộp trước»: tiền đối tác đã nộp cho đơn chưa qua bước «Đối tác đã trả đủ», tính theo TỪNG ĐƠN rồi cộng lên — không phải
+   * tiền công ty nợ. Số dư theo sổ của bên = `dangGiu` − `nopTruoc` (+ `khoanPhanDinh`).
+   */
+  soDu: { partyId: string; ten: string; dangGiu: number; khoanPhanDinh?: number; nopTruoc?: number }[];
+  /** Tổng các số dư còn lại DƯƠNG (các bên đang giữ tiền của công ty) và tổng độ lớn các số dư còn lại ÂM (công ty đang nợ thật) — tính ở máy chủ cho các ô tổng của màn «Sổ công nợ». */
   tongDangGiu: number;
   tongCongTyNo: number;
+  /** Tổng `nopTruoc` của mọi bên (ADR-0281 Đ3): ô «Đối tác nộp trước», không nằm trong `tongCongTyNo`. */
+  tongNopTruoc: number;
   /** Tổng khoản phải nộp do phân định (ADR-0116): không nằm trong `tongDangGiu`. */
   tongPhanDinh: number;
   /** Khoản chờ xác nhận — `loai` / `benKia` như `CocListResponse.doiChieu` (ADR-0132). */
@@ -3179,16 +3186,20 @@ export interface SoCongNoDonDto {
 }
 /**
  * `GET /api/ledger/ben/:partyId` (Kế toán, Toàn quyền — màn «Sổ công nợ» bản vẽ 2a): chi tiết một bên. MỌI số tính ở máy chủ. `soDu` đọc từ view số dư (cùng nguồn
- * `SoCongNoResponse.soDu`); hai nhóm cộng từ từng dòng sổ (nguồn thứ hai) ⇒ `lech = soDu − congCacDon` khác 0 là dấu hiệu sổ có lỗi (màn hiện «Lệch …»).
+ * `SoCongNoResponse.soDu`); các nhóm cộng từ từng dòng sổ (nguồn thứ hai) ⇒ `lech = soDu − congCacDon` khác 0 là dấu hiệu sổ có lỗi (màn hiện «Lệch …»).
+ * `soDu` ở đây là số dư THEO SỔ (chưa bỏ khoản nộp trước): số dư còn lại để hiện = `soDu` + `nopTruoc.tong` − `khoanPhanDinh.tong`.
  */
 export interface SoCongNoBenResponse {
   partyId: string;
   ten: string;
   soDu: number;
   dangGiu: { don: SoCongNoDonDto[]; tong: number };
-  /** Khoản phải nộp do phân định theo đơn; `congCacDon` = đang giữ − công ty nợ + khoản này. */
+  /** Khoản phải nộp do phân định theo đơn; `congCacDon` = đang giữ − công ty nợ + khoản này − nộp trước. */
   khoanPhanDinh: { don: SoCongNoDonDto[]; tong: number };
+  /** Phần công ty nợ THẬT của từng đơn (đã bỏ khoản nộp trước chờ chốt của đơn đó ra). */
   congTyNo: { don: SoCongNoDonDto[]; tong: number };
+  /** ADR-0281 Đ3 — nhóm «Đối tác nộp trước»: khoản nộp trước chờ chốt theo từng đơn (đơn chưa huỷ, chưa qua bước «Đối tác đã trả đủ»); không phải tiền công ty nợ. */
+  nopTruoc: { don: SoCongNoDonDto[]; tong: number };
   congCacDon: number;
   lech: number;
 }

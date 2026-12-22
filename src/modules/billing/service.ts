@@ -13,7 +13,7 @@ import { UUID_RE, error, json } from "../../shared/http";
 import { vnToday } from "../../shared/vn-date";
 import { NHAN_DAT_COC } from "../../shared/dat-coc-truoc";
 import {
-  balanceOfParty, balancesAt, balancesWithOwner, phanDinhTheoBen, orderStatesOfParty, bankTxnInsertStatement, bankTxnOfCode, bankTxnOfOrder, earliestLedgerMonth, lineById, lineIfPostingStatement, lineReversed, linesOfOrder, linesOfParty, linesOfReceipt, mocMaGiaoDich, orderOwners, orderState, ownerCompanyId, partyLabels,
+  balanceOfParty, balancesAt, balancesWithOwner, phanDinhTheoBen, orderStatesOfParty, bankTxnInsertStatement, bankTxnOfCode, bankTxnOfOrder, earliestLedgerMonth, lineById, lineIfPostingStatement, lineReversed, linesNopTruocChoChot, linesOfOrder, linesOfParty, linesOfReceipt, mocMaGiaoDich, orderOwners, orderState, ownerCompanyId, partyLabels,
   pendingCompany, postingIfCompletedAtStatement, postingIfDeliveredAtStatement, postingIfReceiptStatement, postingPlainStatement, receiptAtDeliveryStatement,
   receiptBeforeDeliveredStatement, receiptById, reconInsertStatement, reconOfOrder, reconOfReceipt, type ReconDbRow, receiptRefundStatement, receiptReversalStatement, receiptsOfOrder, receiptsOfOrders, unknownReceipts, type LineDbRow,
   type NewLine, type NewReceipt, type ReceiptDbRow,
@@ -35,7 +35,7 @@ import { CAU_HOAN_SAU_GIAO } from "../../shared/phan-dinh";
 import { MA_LOI_TRUNG, kiemTrung, type UngVienTrung } from "../../shared/luat-trung";
 import {
   CAU_DA_NOP, LY_DO_DIEU_CHINH_TOI_THIEU, METHOD_CODES, benDatHuong, boNoPhanDinh, tachKhoanPhanDinh, congVaoTach, CAU_TU_NOP_PHAN_DINH, canDoiChieu, cumDoiChieu, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, type PhanChoNguoiThu, cauLoiCsdlThuongMai, conLai, dongThuongMaiTu, khoanMoiDoiChieu, sinhPhieuDaGiao, tinhTrangThuongMai, type DoiChieuRow, type DongThuongMai, type TinhTrangThuongMai, dong, khoanChoXacNhan, kiemDaoLanThu, kiemDieuChinh, kiemHoanNguoiGiu, kiemQuyetToan, soDuCap, lyDoChuaGiaoDuoc, phanMayGhi, sinhDongMayGhi, theoCongNoDaiLy, type PhieuDaiLyCuaDon, khongTinhDuocCoc, lyDoChuaHoanThanh, nhaCungCapTheoSo, type CheSoDu, ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy,
-  soDuTheoBen, nhomDonCuaBen, nopTruocChoChot, LOAI_DONG_THUONG_MAI, type LineDraft, type LineRow, type MethodCode, type ReceiptRow, type SoTienDon,
+  soDuTheoBen, nhomDonCuaBen, nopTruocChoChot, nopTruocTheoDon, LOAI_DONG_THUONG_MAI, type LineDraft, type LineRow, type MethodCode, type ReceiptRow, type SoTienDon,
 } from "./rules";
 
 export const MAX_SO_TIEN = 10_000_000_000;
@@ -1308,20 +1308,45 @@ export async function soDuTheoBenTaiNgay(db: D1Database, ngay: string): Promise<
   return tachSoDu(soDu, khoan).map((r) => ({ ten: r.ten, soDu: r.dangGiu, ...(r.khoan > 0 ? { khoanPhanDinh: r.khoan } : {}) }));
 }
 
+/**
+ * ADR-0281 Đ3 mục 1: tổng khoản nộp trước chờ chốt của TỪNG BÊN — tính theo từng đơn bằng hàm của Đ1 rồi cộng lên. Câu đọc chỉ chọn đơn còn trong khoảng chờ; số do hàm thuần tính
+ * (không có nơi thứ hai tự cộng). Bài đối chiếu: tiêu chí 10 ở src/don-doi-tac-theo-no-0280.test.ts.
+ */
+async function nopTruocTheoBen(db: D1Database, congTyId: string | null): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (!congTyId) return out;
+  const lines = (await linesNopTruocChoChot(db)).map((l) => ({ orderId: l.order_id, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, agentDebtBasis: l.agent_debt_basis === 1 }));
+  const ben = new Set(lines.filter((l) => l.agentDebtBasis && l.debtorPartyId === congTyId).map((l) => l.creditorPartyId));
+  for (const b of ben) {
+    let tong = 0;
+    for (const so of nopTruocTheoDon(lines, b, congTyId, () => ({ daHuy: false, daQuaBuoc: false })).values()) tong += so;
+    if (tong > 0) out.set(b, tong);
+  }
+  return out;
+}
+
 /** Màn sổ của Kế toán (ADR-0026 điều 7): số dư mọi bên, khoản chờ xác nhận («Công ty thu», khách trả bên kia), khoản thu chưa rõ người thu. */
 export async function soCongNo(db: D1Database): Promise<SoCongNoResponse> {
-  const [soDuSo, khoan, cho, chuaRo] = await Promise.all([balancesWithOwner(db), phanDinhTheoBen(db, "9999-12-31"), pendingCompany(db), unknownReceipts(db)]);
+  const [soDuSo, khoan, cho, chuaRo, congTyId] = await Promise.all([balancesWithOwner(db), phanDinhTheoBen(db, "9999-12-31"), pendingCompany(db), unknownReceipts(db), ownerCompanyId(db)]);
+  const nopTruoc = await nopTruocTheoBen(db, congTyId);
   // ADR-0238 Phần 2 (Task 6 phần 2; kế hoạch Task 6 Bước 1 «bỏ hàng hồ sơ đã xoá có số dư 0»): hàng «chỉ có khoản phân định» (tổng số dư 0 — khoản bù bằng dòng loại khác) của hồ sơ ở
   // Thùng rác bị bỏ KHỎI DANH SÁCH; dòng sổ không lọc. Ruling 33(c): ba ô tổng tính trên TOÀN BỘ sổ (`tatCa` — cùng nguồn bảng khoá tháng), không trên danh sách đã lọc — xoá chỉ ẩn
   // hàng, không đổi số tổng. Bảng khoá tháng (soDuTheoBenTaiNgay) giữ cả hàng đó (ruling 33(b)). Một câu đọc Thùng rác cho cả danh sách (soát m5).
-  const tatCa = tachSoDu(soDuSo, khoan);
-  const benDaXoa = await hoSoDaXoaTrongDs(db, tatCa.filter((r) => r.dangGiu + r.khoan === 0).map((r) => r.partyId));
+  const tachRa = tachSoDu(soDuSo, khoan);
+  // ADR-0281 Đ3 mục 1: bên có khoản nộp trước mà số dư sổ bằng 0 (giữ ở đơn này đúng bằng số nộp trước ở đơn khác) không có trong view số dư ⇒ thêm hàng, số dư sổ 0.
+  const thieu = [...nopTruoc.keys()].filter((p) => !tachRa.some((r) => r.partyId === p));
+  const nhanThieu = thieu.length > 0 ? await partyLabels(db, thieu) : new Map<string, { label: string }>();
+  const goc = [...tachRa, ...thieu.map((p) => ({ partyId: p, ten: nhanThieu.get(p)?.label ?? "—", dangGiu: 0, khoan: 0 }))];
+  // `dangGiu` từ đây là SỐ DƯ CÒN LẠI sau khi bỏ khoản nộp trước ra (khoản này nằm ở phía «công ty nợ» của sổ ⇒ cộng lại); phần còn lại vẫn bù giữa các đơn như trước.
+  const tatCa = goc.map((r) => ({ ...r, nopTruoc: nopTruoc.get(r.partyId) ?? 0, dangGiu: r.dangGiu + (nopTruoc.get(r.partyId) ?? 0) }));
+  const benDaXoa = await hoSoDaXoaTrongDs(db, tatCa.filter((r) => r.dangGiu + r.khoan === 0 && r.nopTruoc === 0).map((r) => r.partyId));
   const soDu = tatCa.filter((r) => !benDaXoa.has(r.partyId));
   const daXoa = await donDaXoaTrong(db, [...cho, ...chuaRo].map((r) => r.order_id)); // ADR-0165 Đ3: dòng giữ nguyên, kèm «Đơn đã xoá»
   return {
-    soDu: soDu.map((r) => ({ partyId: r.partyId, ten: r.ten, dangGiu: r.dangGiu, ...(r.khoan > 0 ? { khoanPhanDinh: r.khoan } : {}) })),
+    soDu: soDu.map((r) => ({ partyId: r.partyId, ten: r.ten, dangGiu: r.dangGiu, ...(r.khoan > 0 ? { khoanPhanDinh: r.khoan } : {}), ...(r.nopTruoc > 0 ? { nopTruoc: r.nopTruoc } : {}) })),
     tongDangGiu: tatCa.reduce((t, r) => t + (r.dangGiu > 0 ? r.dangGiu : 0), 0),
     tongCongTyNo: tatCa.reduce((t, r) => t + (r.dangGiu < 0 ? -r.dangGiu : 0), 0),
+    tongNopTruoc: tatCa.reduce((t, r) => t + r.nopTruoc, 0),
     tongPhanDinh: tatCa.reduce((t, r) => t + r.khoan, 0),
     choXacNhan: cho.map((r) => ({
       receiptId: r.receipt_id, orderId: r.order_id, maDon: r.order_code, soTien: r.amount, ngay: r.occurred_date, nguoiKhai: r.nguoi_khai ?? "—", loai: loaiCho(r.collector_role_code), benKia: r.ben_kia,
@@ -1340,18 +1365,21 @@ export async function soCongNoBen(db: D1Database, partyId: string): Promise<SoCo
   if (!congTyId) return null;
   const [lines, soDu, trangThai, nhan] = await Promise.all([linesOfParty(db, partyId), balanceOfParty(db, partyId), orderStatesOfParty(db, partyId), partyLabels(db, [partyId])]);
   if (lines.length === 0 || !nhan.has(partyId)) return null;
-  const nhom = nhomDonCuaBen(lines.map((l) => ({ orderId: l.order_id, maDon: l.order_code, ngay: l.occurred_date, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, kind: l.kind_code })), partyId, congTyId);
   const tt = new Map(trangThai.map((r) => [r.id, { status: r.status, deliveredAt: r.delivered_at, completedAt: r.completed_at, daXoa: r.is_trashed === 1 }]));
+  // ADR-0281 Đ3: khoản nộp trước chờ chốt theo từng đơn — cùng hàm của Đ1; trạng thái đơn từ view công bố (đã đọc cho nhãn).
+  const nopTruocDon = nopTruocTheoDon(lines.map(toLineRow), partyId, congTyId, (id) => { const o = tt.get(id); return o ? { daHuy: o.status === "cancelled", daQuaBuoc: o.deliveredAt !== null } : null; });
+  const nhom = nhomDonCuaBen(lines.map((l) => ({ orderId: l.order_id, maDon: l.order_code, ngay: l.occurred_date, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, kind: l.kind_code })), partyId, congTyId, nopTruocDon);
   // ADR-0165 Đ3 (Task 5): đơn đã xoá giữ dòng (số không đổi); nhãn trạng thái thành «Đơn đã xoá» — màn chỉ dành Kế toán, Toàn quyền (nội bộ) nên giữ mã đơn.
   const dto = (benDangGiu: boolean) => (d: (typeof nhom.dangGiu)[number]) => ({
     orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngayGanNhat, soTien: d.soTien, daHuy: !!d.orderId && tt.get(d.orderId)?.status === "cancelled",
     trangThai: d.orderId && tt.get(d.orderId)?.daXoa ? CHU_DON_DA_XOA : nhanDonTrongSo(d.orderId ? tt.get(d.orderId) ?? null : null, benDangGiu),
   });
-  const congCacDon = nhom.x - nhom.y + nhom.z;
+  const congCacDon = nhom.x - nhom.y + nhom.z - nhom.w;
   return {
     partyId, ten: nhan.get(partyId)!.label, soDu,
     dangGiu: { don: nhom.dangGiu.map(dto(true)), tong: nhom.x },
     congTyNo: { don: nhom.congTyNo.map(dto(false)), tong: nhom.y },
+    nopTruoc: { don: nhom.nopTruoc.map(dto(false)), tong: nhom.w },
     khoanPhanDinh: { don: nhom.phanDinh.map(dto(true)), tong: nhom.z },
     congCacDon, lech: soDu - congCacDon,
   };

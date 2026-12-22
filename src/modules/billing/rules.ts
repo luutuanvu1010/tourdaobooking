@@ -371,6 +371,33 @@ export function nopTruocChoChot(input: {
   return Math.min(mangDau, Math.max(0, -soDuCap(input.lines, input.ben, input.congTyId)));
 }
 
+/**
+ * ADR-0281 Đ3 mục 1: khoản nộp trước chờ chốt của MỘT bên, theo TỪNG ĐƠN (khoá = mã đơn; đơn ra 0 không có mặt). `lines` = dòng sổ của nhiều đơn (dòng không gắn đơn bị bỏ);
+ * `trangThai(orderId)` trả trạng thái đơn, null = không đọc được ⇒ coi như đơn còn trong khoảng chờ (sai về phía giữ lại, như lệnh «trả»). Cùng hàm `nopTruocChoChot`.
+ */
+export function nopTruocTheoDon(
+  lines: readonly Pick<LineRow, "orderId" | "debtorPartyId" | "creditorPartyId" | "amount" | "agentDebtBasis">[],
+  ben: string,
+  congTyId: string,
+  trangThai: (orderId: string) => { daHuy: boolean; daQuaBuoc: boolean } | null,
+): Map<string, number> {
+  const theoDon = new Map<string, Pick<LineRow, "orderId" | "debtorPartyId" | "creditorPartyId" | "amount" | "agentDebtBasis">[]>();
+  for (const l of lines) {
+    if (!l.orderId) continue;
+    const ds = theoDon.get(l.orderId);
+    if (ds) ds.push(l);
+    else theoDon.set(l.orderId, [l]);
+  }
+  const out = new Map<string, number>();
+  for (const [orderId, ds] of theoDon) {
+    if (!ds.some((l) => l.agentDebtBasis)) continue;
+    const tt = trangThai(orderId);
+    const so = nopTruocChoChot({ lines: ds, ben, congTyId, daHuy: tt?.daHuy ?? false, daQuaBuoc: tt?.daQuaBuoc ?? false });
+    if (so > 0) out.set(orderId, so);
+  }
+  return out;
+}
+
 type KetQuaKiem = { ok: true } | { ok: false; ma: string; cau: string };
 
 /**
@@ -961,10 +988,12 @@ export function soDuTheoBen(lines: readonly Pick<LineRow, "debtorPartyId" | "cre
  * Chi tiết MỘT bên của màn «Sổ công nợ» (bản vẽ 2a): cộng từng dòng sổ theo đơn — CHỈ dòng giữa bên và công ty chủ (cùng bộ lọc với `soDuTheoBen` và view số dư),
  * dương ⇒ nhóm «bên này đang giữ», âm ⇒ nhóm «công ty nợ bên này» (số tiền trả về luôn dương), đơn cộng ra 0 bị bỏ. `congCacDon` = X − Y. Thứ tự: số tiền lớn trước,
  * rồi mã đơn. Không I/O; số dư so sánh (`lech`) do nơi gọi đưa từ nguồn KHÁC (view) để cờ lệch có nghĩa.
+ * ADR-0281 Đ3 (chủ duyệt 22/12/2026): `nopTruoc` (khoản nộp trước chờ chốt theo đơn — `nopTruocTheoDon`) tách khỏi «công ty nợ bên này» thành nhóm riêng «Đối tác nộp trước»;
+ * phần công ty nợ thật của cùng đơn (nếu còn) vẫn ở nhóm «công ty nợ». `congCacDon` = X − Y + Z − W (W = tổng nhóm nộp trước) — bỏ W thì mọi bên có khoản này bị báo lệch.
  */
 export interface DongCuaBen { orderId: string | null; maDon: string | null; ngay: string; debtorPartyId: string; creditorPartyId: string; amount: number; kind?: string }
 export interface DonCuaBen { orderId: string | null; maDon: string | null; ngayGanNhat: string; soTien: number }
-export function nhomDonCuaBen(lines: readonly DongCuaBen[], partyId: string, congTyId: string): { dangGiu: DonCuaBen[]; congTyNo: DonCuaBen[]; phanDinh: DonCuaBen[]; x: number; y: number; z: number } {
+export function nhomDonCuaBen(lines: readonly DongCuaBen[], partyId: string, congTyId: string, nopTruocDon: ReadonlyMap<string, number> = new Map()): { dangGiu: DonCuaBen[]; congTyNo: DonCuaBen[]; phanDinh: DonCuaBen[]; nopTruoc: DonCuaBen[]; x: number; y: number; z: number; w: number } {
   const theoDon = new Map<string, { orderId: string | null; maDon: string | null; ngay: string; tach: { giuHo: number; nop: number; khac: number; khoan: number } }>();
   for (const l of lines) {
     const so = l.debtorPartyId === partyId && l.creditorPartyId === congTyId ? l.amount : l.creditorPartyId === partyId && l.debtorPartyId === congTyId ? -l.amount : 0;
@@ -979,18 +1008,24 @@ export function nhomDonCuaBen(lines: readonly DongCuaBen[], partyId: string, con
   const dangGiu: DonCuaBen[] = [];
   const phanDinh: DonCuaBen[] = [];
   const congTyNo: DonCuaBen[] = [];
+  const nopTruoc: DonCuaBen[] = [];
   for (const d of theoDon.values()) {
     const t = tachKhoanPhanDinh(d.tach);
     if (t.phaiNop > 0) phanDinh.push({ orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngay, soTien: t.phaiNop });
-    if (t.dangGiu === 0) continue;
-    (t.dangGiu > 0 ? dangGiu : congTyNo).push({ orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngay, soTien: Math.abs(t.dangGiu) });
+    // Khoản nộp trước chỉ có khi sổ ghi công ty nợ bên này ở đơn (Đ1: ≤ số công ty đang nợ) ⇒ kẹp theo phần «công ty nợ» của đơn, không bao giờ làm đơn đổi sang «đang giữ».
+    const nt = Math.min(d.orderId ? nopTruocDon.get(d.orderId) ?? 0 : 0, Math.max(0, -t.dangGiu));
+    if (nt > 0) nopTruoc.push({ orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngay, soTien: nt });
+    const con = t.dangGiu + nt;
+    if (con === 0) continue;
+    (con > 0 ? dangGiu : congTyNo).push({ orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngay, soTien: Math.abs(con) });
   }
   const xep = (a: DonCuaBen, b: DonCuaBen) => b.soTien - a.soTien || String(a.maDon ?? "").localeCompare(String(b.maDon ?? ""));
   dangGiu.sort(xep);
   congTyNo.sort(xep);
   phanDinh.sort(xep);
+  nopTruoc.sort(xep);
   const cong = (ds: DonCuaBen[]) => ds.reduce((t, d) => t + d.soTien, 0);
-  return { dangGiu, congTyNo, phanDinh, x: cong(dangGiu), y: cong(congTyNo), z: cong(phanDinh) };
+  return { dangGiu, congTyNo, phanDinh, nopTruoc, x: cong(dangGiu), y: cong(congTyNo), z: cong(phanDinh), w: cong(nopTruoc) };
 }
 
 /** 1000000 → "1.000.000 ₫" (không phụ thuộc bảng ngôn ngữ của máy chạy). */
