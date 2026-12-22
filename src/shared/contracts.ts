@@ -3195,6 +3195,11 @@ export interface SoCongNoBenResponse {
   soDu: number;
   /** ADR-0281 Đ3 mục 2: số dư còn lại sau khi bỏ khoản nộp trước chờ chốt ra — câu đầu trang ghi số này trước, rồi «Nộp trước …». */
   conLai: number;
+  /**
+   * Chủ chọn 22/12/2026 «Số dư còn lại» (câu hỏi 6): hai dòng tổng cuối trang chi tiết («Cộng các đơn», «= Số dư») hiện theo SỐ DƯ CÒN LẠI, dòng «Nộp trước» đứng riêng sau cùng.
+   * `congConLai` = đang giữ − công ty nợ + khoản phân định (không trừ nhóm nộp trước) = `congCacDon` + `nopTruoc.tong`; so với `conLai` cho ra đúng `lech`.
+   */
+  congConLai: number;
   dangGiu: { don: SoCongNoDonDto[]; tong: number };
   /** Khoản phải nộp do phân định theo đơn; `congCacDon` = đang giữ − công ty nợ + khoản này − nộp trước. */
   khoanPhanDinh: { don: SoCongNoDonDto[]; tong: number };

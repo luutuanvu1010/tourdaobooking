@@ -7,6 +7,7 @@ import "./dat-out.mjs"; // đặt OUT TRƯỚC khi các thư viện gốc đọc
 //   Ca (ii)  «Đại Lý Hai»: thêm 100.000 công ty nợ thật ở CÙNG đơn (điều chỉnh loại hoàn khách, người thứ hai duyệt) ⇒ «Công ty nợ 100.000 ₫ · Nộp trước 250.000 ₫».
 //   Ca (iii) «Đại Lý Ba»: nộp trước 250.000 ở đơn A, đang giữ 100.000 tiền khách ở đơn B ⇒ «Đang giữ 100.000 ₫ · Nộp trước 250.000 ₫».
 // Sáu chỗ của Đ3 mục 2: ô tổng, nút lọc, hàng danh sách, câu đầu trang chi tiết, nhóm, dòng cộng cuối trang chi tiết. Không ca nào báo «Lệch».
+// Chủ chọn 22/12/2026 «Số dư còn lại»: hai dòng «Cộng các đơn», «= Số dư» cuối trang chi tiết hiện số dư còn lại (ca i: 0 ₫), dòng «Nộp trước» đứng riêng sau cùng.
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS="$PWD/node_modules/axe-core/axe.min.js" CHROME_BIN=docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-22-adr-0281/kich-ban/so-cong-no-nop-truoc-smoke.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -84,9 +85,9 @@ const maDon = (o) => String(env.sql(`SELECT order_code FROM orders WHERE id = '$
 const chu = (sel) => `((el) => el ? el.innerText.replace(/\\s+/g, ' ').trim() : null)(document.querySelector(${JSON.stringify(sel)}))`;
 const hang = (ben) => chu(`#scn-ds [data-ben="${ben}"]`);
 const CA = [
-  { ten: "Đại Lý Một", ben: BEN[0], cau: "Nộp trước 250.000 ₫", nhom: { dangGiu: null, congTyNo: null, nopTruoc: [D1, "250.000 ₫"] }, cong: ["Đang giữ 0 ₫", "Công ty nợ 0 ₫", "Nộp trước 250.000 ₫"], ma: "i" },
-  { ten: "Đại Lý Hai", ben: BEN[1], cau: "Công ty nợ 100.000 ₫ · Nộp trước 250.000 ₫", nhom: { dangGiu: null, congTyNo: [D2, "100.000 ₫"], nopTruoc: [D2, "250.000 ₫"] }, cong: ["Đang giữ 0 ₫", "Công ty nợ 100.000 ₫", "Nộp trước 250.000 ₫"], ma: "ii" },
-  { ten: "Đại Lý Ba", ben: BEN[2], cau: "Đang giữ 100.000 ₫ · Nộp trước 250.000 ₫", nhom: { dangGiu: [D3B, "100.000 ₫"], congTyNo: null, nopTruoc: [D3A, "250.000 ₫"] }, cong: ["Đang giữ 100.000 ₫", "Công ty nợ 0 ₫", "Nộp trước 250.000 ₫"], ma: "iii" },
+  { ten: "Đại Lý Một", ben: BEN[0], cau: "Nộp trước 250.000 ₫", nhom: { dangGiu: null, congTyNo: null, nopTruoc: [D1, "250.000 ₫"] }, cong: "Đang giữ 0 ₫ Công ty nợ 0 ₫ Cộng các đơn 0 ₫ = Số dư 0 ₫ ✓ Khớp Nộp trước 250.000 ₫", ma: "i" },
+  { ten: "Đại Lý Hai", ben: BEN[1], cau: "Công ty nợ 100.000 ₫ · Nộp trước 250.000 ₫", nhom: { dangGiu: null, congTyNo: [D2, "100.000 ₫"], nopTruoc: [D2, "250.000 ₫"] }, cong: "Đang giữ 0 ₫ Công ty nợ 100.000 ₫ Cộng các đơn -100.000 ₫ = Số dư -100.000 ₫ ✓ Khớp Nộp trước 250.000 ₫", ma: "ii" },
+  { ten: "Đại Lý Ba", ben: BEN[2], cau: "Đang giữ 100.000 ₫ · Nộp trước 250.000 ₫", nhom: { dangGiu: [D3B, "100.000 ₫"], congTyNo: null, nopTruoc: [D3A, "250.000 ₫"] }, cong: "Đang giữ 100.000 ₫ Công ty nợ 0 ₫ Cộng các đơn 100.000 ₫ = Số dư 100.000 ₫ ✓ Khớp Nộp trước 250.000 ₫", ma: "iii" },
 ];
 
 try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
@@ -131,8 +132,8 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
         assert.ok(n.includes(maDon(mong[0])), `nhóm «${tieuDe}» có đơn ${maDon(mong[0])}: ${n}`);
       }
       const ct = await p.ev(chu("#scn-ct-khu"));
-      for (const dong of c.cong) assert.ok(ct.includes(dong), `dòng cộng «${dong}»: ${ct}`);
-      assert.match(ct, /✓ Khớp/, ct);
+      // Chủ chọn 22/12/2026 «Số dư còn lại»: hai dòng tổng theo số dư còn lại (không còn số âm của khoản nộp trước); «Nộp trước» đứng riêng sau cùng.
+      assert.ok(ct.endsWith(c.cong), `khối cộng cuối trang phải là «${c.cong}»: ${ct}`);
       assert.doesNotMatch(ct, /Lệch|lệch/, ct);
       if (c.ma === "i") assert.doesNotMatch(await p.ev(chu('#scn-ct-khu [data-khoi="cau-so-du"]')), /Công ty nợ/);
       assert.equal(await p.ev(noCode), "");

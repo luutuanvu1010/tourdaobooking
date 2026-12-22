@@ -638,7 +638,7 @@ const soBen = async (w: W) => {
   const r = await w.call("GET", `/api/ledger/ben/${BEN}`, { as: KT });
   assert.equal(r.status, 200, r.text);
   const nhom = (n: { don: { orderId: string; soTien: number }[]; tong: number }) => [n.don.map((d) => [d.orderId, d.soTien]), n.tong];
-  return { dangGiu: nhom(r.json.dangGiu), congTyNo: nhom(r.json.congTyNo), nopTruoc: nhom(r.json.nopTruoc), soDu: r.json.soDu, conLai: r.json.conLai, congCacDon: r.json.congCacDon, lech: r.json.lech };
+  return { dangGiu: nhom(r.json.dangGiu), congTyNo: nhom(r.json.congTyNo), nopTruoc: nhom(r.json.nopTruoc), soDu: r.json.soDu, conLai: r.json.conLai, congConLai: r.json.congConLai, congCacDon: r.json.congCacDon, lech: r.json.lech };
 };
 /** Đơn mà đối tác đang giữ 100.000 ₫ tiền khách (Kế toán ghi khách trả đối tác), không nộp gì. */
 async function donDangGiu100(w: W): Promise<string> {
@@ -655,7 +655,7 @@ test("ADR-0281 tiêu chí 9 (máy chủ): ca (i) chỉ nộp trước; ca (ii) t
     const id = await donNoKhongGiu(w);
     await nopTheoCongNo(w, id, 250_000);
     assert.deepEqual(await soTong(w), { hang: [0, 250_000], tong: [0, 0, 250_000] });
-    assert.deepEqual(await soBen(w), { dangGiu: [[], 0], congTyNo: [[], 0], nopTruoc: [[[id, 250_000]], 250_000], soDu: -250_000, conLai: 0, congCacDon: -250_000, lech: 0 });
+    assert.deepEqual(await soBen(w), { dangGiu: [[], 0], congTyNo: [[], 0], nopTruoc: [[[id, 250_000]], 250_000], soDu: -250_000, conLai: 0, congConLai: 0, congCacDon: -250_000, lech: 0 });
     // Đơn qua bước ⇒ ô, hàng và nhóm mới không còn đối tác đó (sổ ở đơn về 0).
     assert.equal((await giao(w, id)).status, 200);
     assert.deepEqual(await soTong(w), { hang: null, tong: [0, 0, 0] });
@@ -667,7 +667,7 @@ test("ADR-0281 tiêu chí 9 (máy chủ): ca (i) chỉ nộp trước; ca (ii) t
     await nopTheoCongNo(w, id, 250_000);
     assert.equal((await dieuChinhCoDuyet(w, { orderId: id, benNo: ct, benDuocNo: BEN, soTien: 100_000, loaiDong: "REFUND" })).status, 201);
     assert.deepEqual(await soTong(w), { hang: [-100_000, 250_000], tong: [0, 100_000, 250_000] });
-    assert.deepEqual(await soBen(w), { dangGiu: [[], 0], congTyNo: [[[id, 100_000]], 100_000], nopTruoc: [[[id, 250_000]], 250_000], soDu: -350_000, conLai: -100_000, congCacDon: -350_000, lech: 0 });
+    assert.deepEqual(await soBen(w), { dangGiu: [[], 0], congTyNo: [[[id, 100_000]], 100_000], nopTruoc: [[[id, 250_000]], 250_000], soDu: -350_000, conLai: -100_000, congConLai: -100_000, congCacDon: -350_000, lech: 0 });
   }
   // (iii) Ví dụ hai đơn của Đ3 mục 1: giữ 100.000 ₫ ở đơn B, nộp trước 250.000 ₫ ở đơn A ⇒ «Đang giữ 100.000 ₫ · Nộp trước 250.000 ₫»; ô «Công ty đang nợ» không cộng gì.
   {
@@ -676,7 +676,7 @@ test("ADR-0281 tiêu chí 9 (máy chủ): ca (i) chỉ nộp trước; ca (ii) t
     await nopTheoCongNo(w, a, 250_000);
     const b = await donDangGiu100(w);
     assert.deepEqual(await soTong(w), { hang: [100_000, 250_000], tong: [100_000, 0, 250_000] });
-    assert.deepEqual(await soBen(w), { dangGiu: [[[b, 100_000]], 100_000], congTyNo: [[], 0], nopTruoc: [[[a, 250_000]], 250_000], soDu: -150_000, conLai: 100_000, congCacDon: -150_000, lech: 0 });
+    assert.deepEqual(await soBen(w), { dangGiu: [[[b, 100_000]], 100_000], congTyNo: [[], 0], nopTruoc: [[[a, 250_000]], 250_000], soDu: -150_000, conLai: 100_000, congConLai: 100_000, congCacDon: -150_000, lech: 0 });
   }
 });
 

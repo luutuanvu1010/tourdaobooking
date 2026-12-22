@@ -232,10 +232,12 @@ if (!can(staff, "ledger.view")) {
       vungPhu(null,
         cap("Đang giữ", vnd(c.dangGiu.tong), { kieu: "so" }),
         cap("Công ty nợ", vnd(c.congTyNo.tong), { kieu: "so" }),
-        c.nopTruoc.tong > 0 ? cap(TEN_NOP_TRUOC_NGAN, vnd(c.nopTruoc.tong), { kieu: "so" }) : false,
         c.khoanPhanDinh.tong > 0 ? cap(NHAN_PHAN_DINH, vnd(c.khoanPhanDinh.tong), { kieu: "so" }) : false,
-        cap("Cộng các đơn", vnd(c.congCacDon), { kieu: "so" }),
-        lech ? cap("Số dư sổ", `${vnd(c.soDu)} — lệch ${vnd(Math.abs(c.lech))}`, { manh: true }) : cap("= Số dư", `${vnd(c.soDu)} ✓ Khớp`, { manh: true })),
+        // Chủ chọn 22/12/2026 «Số dư còn lại»: hai dòng tổng theo số dư còn lại (máy chủ gửi `congConLai`, `conLai`); khoản nộp trước không phải tiền công ty nợ nên không
+        // nằm trong hai dòng này — dòng «Nộp trước» đứng riêng sau cùng (ADR-0281 Đ3 mục 2). Cờ «lệch» vẫn do máy chủ so với sổ.
+        cap("Cộng các đơn", vnd(c.congConLai), { kieu: "so" }),
+        lech ? cap("Số dư sổ", `${vnd(c.conLai)} — lệch ${vnd(Math.abs(c.lech))}`, { manh: true }) : cap("= Số dư", `${vnd(c.conLai)} ✓ Khớp`, { manh: true }),
+        c.nopTruoc.tong > 0 ? cap(TEN_NOP_TRUOC_NGAN, vnd(c.nopTruoc.tong), { kieu: "so", thuoc: { "data-khoi": "cong-nop-truoc" } }) : false),
     );
   }
 
