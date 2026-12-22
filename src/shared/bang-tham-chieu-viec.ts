@@ -6814,7 +6814,7 @@ export const BO_QUA: readonly MucBoQua[] = [
   { tep: "web/confirmation-dialog.ts", chu: "Chia sẻ", lyDo: "Chia sẻ ảnh (cùng hộp với Tải ảnh về máy): mở bảng chia sẻ của điện thoại, không ghi gì" },
   { tep: "web/order.ts", chu: "Thử lại", lyDo: "Thử lại tải người phụ trách" },
   { tep: "web/order.ts", chu: "Thôi", lyDo: "Thôi: đóng hàng xác nhận" },
-  { tep: "web/order.ts", chu: "Xem phiếu phân định", lyDo: "liên kết sang màn Hoàn tiền, bồi thường" },
+  { tep: "web/order.ts", chu: "Xem các đề nghị", lyDo: "liên kết sang màn Hoàn tiền, bồi thường" },
   { tep: "web/order.ts", chu: "Tải lại", lyDo: "Tải lại đơn" },
   { tep: "web/order.ts", chu: "Tạo lại mã", lyDo: "Tạo lại mã QR (chỉ đọc, thuộc hàng QR thanh toán)" },
   { tep: "web/order.ts", chu: "Sửa", lyDo: "liên kết «Sửa» mở biểu mẫu đơn nháp" },

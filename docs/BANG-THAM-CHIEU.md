@@ -2095,7 +2095,7 @@ Nút máy dò là ghi dữ liệu hay nút chính nhưng thực ra không phải
 | `web/confirmation-dialog.ts` | Chia sẻ | Chia sẻ ảnh (cùng hộp với Tải ảnh về máy): mở bảng chia sẻ của điện thoại, không ghi gì |
 | `web/order.ts` | Thử lại | Thử lại tải người phụ trách |
 | `web/order.ts` | Thôi | Thôi: đóng hàng xác nhận |
-| `web/order.ts` | Xem phiếu phân định | liên kết sang màn Hoàn tiền, bồi thường |
+| `web/order.ts` | Xem các đề nghị | liên kết sang màn Hoàn tiền, bồi thường |
 | `web/order.ts` | Tải lại | Tải lại đơn |
 | `web/order.ts` | Tạo lại mã | Tạo lại mã QR (chỉ đọc, thuộc hàng QR thanh toán) |
 | `web/order.ts` | Sửa | liên kết «Sửa» mở biểu mẫu đơn nháp |
