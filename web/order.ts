@@ -695,6 +695,14 @@ function tienCard(order: Order): HTMLElement {
   if (order.status === "draft" && order.declaredDeposit > 0) rows.push(kvSo(nhanSoKhaiCho(order.declaredDepositCuaDoiTac !== false), vnd(order.declaredDeposit), "kv-dat-coc")); // ADR-0274; máy chủ bản cũ không gửi cờ ⇒ tên cũ
   if (t?.coc) {
     // ADR-0089: đơn huỷ — không có "Còn lại" (khách không còn nợ); số cọc do máy chủ tính.
+  } else if (t?.noDoiTac) {
+    // ADR-0280 Đ1 mục 6 (chủ duyệt 22/12/2026): đơn đi luật công nợ — DÒNG CHÍNH là số đối tác còn nợ Tour Đảo, đúng số và nhãn máy chủ gửi (`noDoiTac`; số âm hiện số dương với
+    // nhãn đảo chiều, như cột «Còn thu»). Các dòng trên là phần giá bán cho khách: KHÔNG in dòng «Còn lại» của nó; khách trả dư vẫn báo, nhưng không còn là dòng nhấn mạnh
+    // (một khối chỉ một dòng in to). Nút «Nhập khoản thu» của tài khoản Đối tác đứng ngay dưới dòng tiền khách đã trả (con số nó xử lý), trên dòng chính.
+    rows.push(kvSo(nhanTienDaTra(order).nhan, vnd(t.daThu)));
+    if (t.du > 0) rows.push(kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`));
+    sauConLai = rows.length;
+    rows.push(cap(t.noDoiTac.nhan, vnd(Math.abs(t.noDoiTac.no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }));
   } else if (t) {
     rows.push(kvSo(nhanTienDaTra(order).nhan, vnd(t.daThu)));
     rows.push(t.du > 0 ? kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`, "strong") : kvSo("Còn lại", vnd(t.conLai), "strong"));

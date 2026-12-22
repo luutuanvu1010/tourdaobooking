@@ -189,3 +189,11 @@ Tệp khung thử mới `tests/audit/nop-theo-cong-no.mjs`: `ghiNopThay`, `xacNh
 | `src/no-doi-tac-ke-toan.test.ts` → «Kế toán thuần: ô Còn thiếu tiền … không cộng số bán lẻ của đơn đối tác; Toàn quyền vẫn cộng như cũ» | Trước: Kế toán thuần chỉ thấy đơn khách lẻ (600.000 ₫), Toàn quyền cộng số bán lẻ của đơn đối tác (tổng 5.300.000 ₫). Nay cả hai cùng nhận 4.800.000 ₫ = số nợ 4.200.000 ₫ của đơn đối tác + 600.000 ₫ bán lẻ của đơn khách lẻ (ADR-0280 Đ1 mục 7). |
 
 **Kiểm ở lần lưu việc 5.** Kiểm kiểu 0 lỗi; 308 tệp bài liên quan, 4.199 bài, 0 đỏ sau khi sửa bài trên.
+
+## Việc 6 — giao diện trang đơn, hộp chặn, ô tổng Trang chủ
+
+**Đã làm (mã).** `web/order.ts`, khối «Thanh toán»: khi máy chủ gửi `noDoiTac`, dòng nhấn mạnh duy nhất của khối là dòng số nợ, vẽ đúng nhãn và số máy chủ gửi (số âm hiện số dương với nhãn «Tour Đảo cần trả lại đối tác», như cột «Còn thu»). Các dòng phía trên (tạm tính, giảm giá, tổng cộng, tiền khách đã trả) là phần giá bán cho khách và **không còn dòng «Còn lại»**; «Khách trả dư» vẫn báo nhưng không in to. Với tài khoản Đối tác, nút «Nhập khoản thu» đứng ngay dưới dòng tiền khách đã trả, phía trên dòng chính. Khi máy chủ không gửi `noDoiTac` (đơn không phải đơn đại lý, hai nhóm Đ1 mục 9, người xem không thuộc nhóm nhận số nợ) khối giữ nguyên như bản 3.115. Trình duyệt không tính số nào.
+
+**Không phải sửa mã:** hộp «Đang giữ đơn … Ai xử lý: …» in thẳng chữ máy chủ gửi nên đã ra «Đối tác, Kế toán» từ việc 2; ô «Còn thiếu» của Trang chủ in thẳng `total`, `count` của máy chủ nên đã theo số nợ từ việc 5.
+
+**Kịch bản trình duyệt mới:** `docs/evidence/2026-12-22-adr-0280/kich-ban/don-doi-tac-theo-no-smoke.mjs` (6 bước × hai khổ 390 và 1280; dòng mới trong `docs/KICH-BAN-CHROME.md`). Kịch bản kiểm cả tên bước mới của việc 7 nên **chạy sau việc 7**; kết quả chạy và kết quả của trợ lý chấm giao diện ghi ở mục «Việc 7» và «Việc 10».
