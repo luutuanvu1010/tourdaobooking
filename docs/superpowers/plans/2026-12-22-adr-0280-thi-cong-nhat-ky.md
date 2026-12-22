@@ -401,3 +401,10 @@ Người kiểm tự làm lại phép thử «thấy chặn thật»: bỏ `nopT
 - **Bảng việc ADR-0281:** xong 5 / 6. Còn của B6: lượt kiểm dài cuối `npm run kiem-truoc-nhap` trên lần lưu chứa mục này (kết quả ở báo cáo máy gắn mã lần lưu và ở lời báo cho chủ, không ghi thêm vào kho để mã không đổi sau khi kiểm); chủ chạy lệnh chỉ đọc; chủ chạy lệnh nhập và triển khai.
 - **Báo cáo kết quả bản mới:** `docs/superpowers/specs/2026-12-22-adr-0280-0281-ket-qua.md`.
 
+### Lượt kiểm cuối — rút gọn theo lời chủ (22/12/2026, tối)
+
+- Người thi công khởi chạy `npm run kiem-truoc-nhap` trên lần lưu `00343f1fe` và báo chủ thời gian khoảng 45 phút. **Chủ trả lời, nguyên văn: «chỉ chạy bộ kiểm 10 phút thôi».** Người thi công dừng lượt đó bằng đúng mã việc nền của mình và gỡ khoá chạy do chính lượt đó để lại (tiến trình giữ khoá đã dừng).
+- Lúc dừng, hai bước đầu của lượt đó ĐÃ XONG trên đúng mã `00343f1fe`: **kiểm kiểu 0 lỗi; `npm test` 12.602 đạt, 0 đỏ, 4 việc để sau có từ trước; bài đo giờ của hook đạt.** Bước thử đầu-cuối mới chạy tới kịch bản thứ 59 trong 116, chưa kịch bản nào đỏ; bước đo khung chưa chạy. Vì lượt bị dừng nên KHÔNG có báo cáo máy gắn mã lần lưu (`--doc` sẽ không thấy).
+- Như vậy trên mã sẽ nhập: bộ kiểm đầy đủ sạch; thử đầu-cuối đủ bộ gần nhất (116/116) là trên `f7bae1951`, trước các việc B1 đến B4 của ADR-0281 và phần chữ của câu hỏi 5, 6; đo khung màn hình chưa chạy ở máy lần nào cho nhánh này. Hai phần đó để máy GitHub kiểm lúc chủ chạy lệnh nhập; đỏ thì mất một lượt nhập. Đây là chỗ lệch so với cột «Xong khi» của việc B6 (đòi `kiem-truoc-nhap` xanh), làm theo lời chủ.
+- Lần lưu chứa mục này chỉ thêm chữ vào sổ và bảng việc (tệp tài liệu), không đổi mã đã kiểm.
+
