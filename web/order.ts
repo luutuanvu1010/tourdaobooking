@@ -4,6 +4,7 @@ import { dongChiDan } from "../src/shared/chi-dan-vuong-xoa";
 import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-giao-dien";
 import { ApiError, api, vuaLamBoiTabNay, type Api, type AuditEntry, type Order, type Staff } from "./api";
 import { nhanSoKhaiCho } from "../src/shared/dat-coc-truoc";
+import { cauTienDangGiu } from "../src/shared/no-doi-tac-ke-toan";
 import { nhanHinhThucDon } from "../src/shared/han-muc-tra-sau-hien-thi";
 import { NHAN_TRA_LUC_CHECKIN } from "../src/shared/tra-luc-checkin";
 import { dongTraSauDon } from "./an-han-tra-sau";
@@ -1159,7 +1160,8 @@ function khoiKeToan(order: Order, t: Api.OrderPaymentsResponse): HTMLElement | n
     return h(
       "li",
       { "data-khoi": "dang-giu" },
-      `${d.ten} còn ${vnd(d.soTien)} chưa nộp về công ty`,
+      // Chủ chọn 22/12/2026 «Ghi rõ tiền đang giữ»: đơn đi luật công nợ chưa chốt bước — dòng của bên đặt là tiền khách đang giữ, gồm cả hoa hồng (không phải số phải thu thứ hai).
+      cauTienDangGiu(d.ten, vnd(d.soTien), Boolean(t.noDoiTac) && !t.deliveredAt && d.partyId === order.bookerPartyId),
       d.choXacNhan > 0 ? ` (gồm ${vnd(d.choXacNhan)} chuyển khoản chờ xác nhận) ` : " ",
       tienMat > 0 && ghiSoNoiBo(staff!, "ledger.write") // người kiểm I-1: tài khoản giữ quyền Đối tác không ghi «Đã nộp» (máy chủ chặn cùng luật)
         ? hangXacNhan({

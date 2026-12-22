@@ -507,3 +507,13 @@ test("tiêu chí 14 — bộ nối của lệnh chỉ đọc từ chối mọi �
   await db.prepare("SELECT ?1 AS x").bind("a'; DROP TABLE orders; --").all();
   assert.deepEqual(chay, ["SELECT 'a''; DROP TABLE orders; --' AS x"]);
 });
+
+// Câu hỏi 5 của báo cáo kết quả — chủ chọn 22/12/2026 «Ghi rõ tiền đang giữ»: ở đơn đi luật công nợ chưa chốt bước, dòng của bên đặt trong khối «Kế toán» nói rõ đó là
+// tiền khách đối tác đang giữ, gồm cả hoa hồng (không còn đọc như một số phải thu thứ hai cạnh «Đối tác nợ Tour Đảo»). Mọi dòng khác giữ câu đã duyệt 18/10/2026.
+test("ADR-0280 câu hỏi 5: dòng tiền bên đặt đang giữ ở đơn đi luật công nợ ghi rõ là tiền khách, gồm cả hoa hồng", async () => {
+  const { cauTienDangGiu } = await import("./shared/no-doi-tac-ke-toan.ts");
+  assert.equal(cauTienDangGiu("Đại Lý A", "1.270.000 ₫", true), "Đại Lý A đang giữ 1.270.000 ₫ tiền khách của đơn này, gồm cả hoa hồng");
+  assert.equal(cauTienDangGiu("Đại Lý A", "270.000 ₫", true), "Đại Lý A đang giữ 270.000 ₫ tiền khách của đơn này, gồm cả hoa hồng", "đúng cả khi nợ đã về 0, chỉ còn phần hoa hồng");
+  assert.equal(cauTienDangGiu("Nam HDV", "500.000 ₫", false), "Nam HDV còn 500.000 ₫ chưa nộp về công ty", "nhân viên, hướng dẫn viên và đơn không đi luật công nợ: câu cũ");
+  assert.doesNotMatch(cauTienDangGiu("Đại Lý A", "1 ₫", true), /chưa nộp về công ty|của công ty/, "câu mới không gợi ý đây là số phải nộp");
+});

@@ -78,6 +78,10 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     assert.equal(await p.ev(`(${nutChot}).innerText.trim()`), NUT);
     const ly = await p.ev(`document.querySelector('[data-khoi="ly-do-giu"]').innerText.replace(/\\s+/g, ' ')`);
     assert.match(ly, /Đang giữ đơn: Đối tác còn nợ Tour Đảo 1\.000\.000 ₫ — chờ đối tác thanh toán\. Ai xử lý: Đối tác, Kế toán\./);
+    // Chủ chọn 22/12/2026 «Ghi rõ tiền đang giữ»: khối «Kế toán» nói rõ 1.270.000 ₫ là tiền khách đối tác đang giữ, gồm cả hoa hồng — không còn đọc như số phải thu thứ hai.
+    const giu = await p.ev(`[...document.querySelectorAll('[data-khoi="dang-giu"]')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim()).join(' | ')`);
+    assert.match(giu, /đang giữ 1\.270\.000 ₫ tiền khách của đơn này, gồm cả hoa hồng/, giu);
+    assert.doesNotMatch(giu, /chưa nộp về công ty/, giu);
     assert.equal(await p.ev(noCode), "");
     assert.equal(await p.ev(noOverflowX), true);
     await chup(p, `01-don-no-ke-toan-${hau}`, khung);
