@@ -217,21 +217,22 @@ async function phieuDaiLyChoNguoiXem(
  * ADR-0280 Đ1 mục 6 — số nợ cho DÒNG CHÍNH của trang đơn, hoặc null khi người xem không được nhận / đơn không đi luật công nợ. Ai được nhận: đúng luật của cột «Còn thu»
  * (ADR-0279 Đ3 mục 2): Kế toán thuần; nhân viên không giữ quyền Đối tác có `order.terms.view` trong phạm vi đơn (route đã hỏi `order.view`, `money.view`); tài khoản chỉ giữ quyền
  * Đối tác ở đơn mở được phiếu công nợ (`phieuDaiLyChoNguoiXem`). Tài khoản lai mã nội bộ + Đối tác: không. Chỉ đơn ĐÃ XÁC NHẬN (kể cả đã qua bước chốt).
- * `phanDaDoc`: phần thương mại route đã đọc cho đơn còn bấm được bước chốt; đơn đã qua bước thì đọc ở đây (hàm công bố của orders, SAU `can(` của route).
+ * `phan`: phần thương mại của đơn do ROUTE đọc (hàm công bố của orders không tự kiểm quyền nên chỉ gọi trong thân route, SAU `can(` — src/orders-cong-bo.test.ts).
  */
+function duocNhanNoTrangDon(staff: PermissionHolder, don: { ownerId: string; status: "draft" | "confirmed" | "cancelled"; assigned: boolean }): boolean {
+  if (don.status !== "confirmed") return false;
+  const duong = duongSoDonDaiLy(staff);
+  return duong === "ke-toan-thuan" || duong === "doi-tac" || (duong === "nhan-vien" && can(staff, "order.terms.view", { ownerId: don.ownerId, assigned: don.assigned }));
+}
 async function noDoiTacChoTrangDon(
   db: D1Database, staff: PermissionHolder & { partyId: string | null }, don: { id: string; ownerId: string; status: "draft" | "confirmed" | "cancelled"; assigned: boolean },
-  phanDaDoc: PhanThuongMai | null, tra: Parameters<typeof xemPhieuToChuc>[2],
+  phan: PhanThuongMai | null, tra: Parameters<typeof xemPhieuToChuc>[2],
 ): Promise<{ no: number; nhan: string } | null> {
-  if (don.status !== "confirmed") return null;
-  const duong = duongSoDonDaiLy(staff);
-  if (duong === "cu") return null;
-  if (duong === "nhan-vien" && !can(staff, "order.terms.view", { ownerId: don.ownerId, assigned: don.assigned })) return null;
+  if (!duocNhanNoTrangDon(staff, don)) return null;
   const phieu = await phieuDaiLyChoNguoiXem(db, staff, don.id, don.ownerId, tra);
   if (!phieu) return null;
-  const phan = phanDaDoc ?? (await phanThuongMaiCuaDon(db, don.id));
   const theoNo = theoCongNoDaiLy({ phieu, phan, kenh: await kenhThuCuaDon(db, don.id) });
-  return theoNo ? { no: theoNo.congNo, nhan: nhanNoTrangDon(theoNo.congNo, duong === "doi-tac") } : null;
+  return theoNo ? { no: theoNo.congNo, nhan: nhanNoTrangDon(theoNo.congNo, duongSoDonDaiLy(staff) === "doi-tac") } : null;
 }
 
 export const billingModule: AppModule = {
@@ -288,7 +289,10 @@ export const billingModule: AppModule = {
       }, coc);
       // ADR-0280 Đ1 mục 6: dòng chính của trang đơn là số nợ, cho ĐÚNG nhóm người đang nhận số nợ ở danh sách (ADR-0279 Đ3 mục 2 — cùng `duongSoDonDaiLy` và cùng phạm vi từng đơn
       // với `POST /api/ledger/balances`), và chỉ ở đơn đi luật công nợ (`theoCongNoDaiLy`, cùng vị từ với bước chốt). Không ai nhận thêm số mới so với ADR-0279.
-      const noDoiTac = await noDoiTacChoTrangDon(env.DB, staff, { id, ownerId: info.ownerId, status: info.status, assigned }, phan, { laQuanLyCuaBen, tuCachCuaToi });
+      const donNo = { id, ownerId: info.ownerId, status: info.status, assigned };
+      // Đơn đã qua bước chốt: `phan` ở trên chưa đọc (chỉ đọc cho đơn còn bấm được bước) — đọc ở đây, trong thân route, khi người xem thuộc nhóm được nhận số nợ.
+      const phanNo = phan ?? (duocNhanNoTrangDon(staff, donNo) ? await phanThuongMaiCuaDon(env.DB, id) : null);
+      const noDoiTac = await noDoiTacChoTrangDon(env.DB, staff, donNo, phanNo, { laQuanLyCuaBen, tuCachCuaToi });
       return json({ ...body, ...(noDoiTac ? { noDoiTac } : {}) } satisfies OrderPaymentsResponse);
     }),
 

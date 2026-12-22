@@ -135,7 +135,9 @@ Bạn chỉ thấy vé của đơn do chính bạn lập, không thấy vé củ
       tieuDe: "Xem lại đơn của mình",
       noiDung: `1. Mở danh sách [[Đơn hàng]] (xem cách mở ở mục Menu của bạn).
 2. Gõ mã đơn, tên hoặc số điện thoại vào ô tìm kiếm, hoặc bấm nút **Lọc** để lọc theo ngày đi, dịch vụ, trạng thái rồi bấm [[Áp dụng]]; [[Xoá lọc]] để bỏ.
-3. Bấm vào một đơn để xem đủ khách, dịch vụ, tiền.`,
+3. Bấm vào một đơn để xem đủ khách, dịch vụ, tiền.
+
+Trang đơn ghi **Bạn còn phải trả Tour Đảo**: số bạn còn nợ ở đơn đó.`,
     },
     {
       tieuDe: "Xem hoa hồng của bạn",

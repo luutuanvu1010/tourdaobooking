@@ -119,7 +119,7 @@ Thẻ đơn biến khỏi Đơn của tôi; người khác thấy đơn ở Đơ
 
 **Khách trả cho đại lý hoặc trả tại quầy nhà cung cấp** (bạn không cầm tiền): ở ô người thu tiền chọn "Khách trả cho đại lý …" hoặc "Khách trả tại quầy …"; đơn có dịch vụ của nhà cung cấp thì chọn thêm **Phần tiền này cho**. Khoản này chờ Kế toán xác nhận với bên kia; trong lúc chờ, chưa bấm Xác nhận đối tác đã trả đủ được.
 
-**Xong tour, khách đã trả đủ:** bấm [[Xác nhận đối tác đã trả đủ]] rồi đồng ý. Nút chỉ bấm được khi đơn đã xác nhận, từ ngày đi trở đi, và số đã thu **bằng đúng** số phải thu. Nút bị mờ thì dòng **Đang giữ đơn** ghi lý do và ai xử lý. Khách trả cho bạn, cho đối tác hay vào tài khoản công ty đều tính là đã trả; tiền về đủ công ty là bước **Hoàn thành** của Kế toán, làm sau.
+**Xong tour:** bấm [[Xác nhận đối tác đã trả đủ]] rồi đồng ý. Nút chỉ bấm được khi đơn đã xác nhận, từ ngày đi trở đi, và đối tác đã trả đủ số phải trả Tour Đảo của đơn. Tiền bạn thu hộ công ty được tính là Tour Đảo đã nhận; tiền khách trả thẳng cho đối tác thì không. Đối tác còn nợ thì nút mờ, dòng **Đang giữ đơn** ghi "Đối tác còn nợ Tour Đảo … — chờ đối tác thanh toán." và ai xử lý là Đối tác, Kế toán: bạn không cần làm gì thêm ở bước này, Kế toán sẽ bấm khi đối tác trả đủ. Tiền của mọi người khác về đủ công ty là bước **Hoàn thành** của Kế toán, làm sau.
 
 Sau bước Đối tác đã trả đủ, đơn **bị khoá**: không sửa số khách, không huỷ, không ghi thêm khoản thu. Thẻ ghi "Đối tác đã trả đủ: đơn đã khoá." Bạn đang cầm tiền mặt của công ty thì nhớ nộp về; Kế toán ghi đã nộp rồi bấm **Hoàn thành**.`,
     },
@@ -151,7 +151,7 @@ Tin quan trọng có nút [[Đã hiểu]]. Đọc xong thì bấm.
 - **Đang sửa thì văn phòng cũng sửa đơn đó:** Nền tảng đóng bảng, hiện dòng báo màu vàng rồi tải lại. Bạn xem lại rồi làm lại.
 - **Mất mạng:** Nền tảng báo chưa tải được đơn. Có mạng thì tải lại trang.
 - **Không thấy khối Đơn chờ nhận:** tài khoản có thêm quyền Đối tác. Hỏi Quản trị.
-- **Không bấm được Xác nhận đối tác đã trả đủ:** đọc dòng **Đang giữ đơn** trên trang đơn. Còn thiếu tiền thì ghi thêm khoản thu; khách trả dư hay khoản thu chưa rõ người thu tiền thì chờ Kế toán.`,
+- **Không bấm được Xác nhận đối tác đã trả đủ:** đọc dòng **Đang giữ đơn** trên trang đơn. Dòng ghi "Đối tác còn nợ Tour Đảo …" thì chờ đối tác thanh toán và Kế toán xác nhận, bạn không ghi thêm khoản thu để mở nút được. Đơn không phải của đối tác còn thiếu tiền thì ghi thêm khoản thu; khách trả dư hay khoản thu chưa rõ người thu tiền thì chờ Kế toán.`,
     },
     {
       tieuDe: "Điều bạn không làm được — hỏi ai",

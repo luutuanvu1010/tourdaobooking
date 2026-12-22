@@ -215,7 +215,7 @@ Trên trang đơn:
 
 ### Hoàn thành đơn
 
-Khi đơn đã qua bước **Đối tác đã trả đủ** và mọi người đã nộp tiền về công ty, bấm [[Hoàn thành]] rồi đồng ý. **Không mở lại được.** Nút mờ thì dòng **Đang giữ đơn** ghi lý do.
+[[Xác nhận đối tác đã trả đủ]] chỉ bấm được khi đối tác hết nợ. Khi đơn đã qua bước **Đối tác đã trả đủ** và mọi người đã nộp tiền về công ty, bấm [[Hoàn thành]] rồi đồng ý. **Không mở lại được.** Nút mờ thì dòng **Đang giữ đơn** ghi lý do.
 
 ### Đánh dấu đã nhập phần mềm kế toán
 

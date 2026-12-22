@@ -17,6 +17,19 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0280 (chủ duyệt 22/12/2026 «Duyệt 0280»): đơn của đối tác lấy số nợ với Tour Đảo làm số chính; bước chốt chặn theo nợ; đổi tên bước. CÓ một migration (0241).
+    // Số 3.116 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.116",
+    date: "2026-12-22",
+    items: [
+      { kind: "doi", text: "Đơn của đối tác: chỉ bấm được bước chốt thứ nhất khi đối tác đã trả đủ cho Tour Đảo, dù khách đã trả đối tác hay chưa." },
+      { kind: "doi", text: "Bước chốt thứ nhất của đơn nay tên là «Đối tác đã trả đủ»; nút là «Xác nhận đối tác đã trả đủ»." },
+      { kind: "doi", text: "Tiền khách trả tại quầy nhà cung cấp, sau khi Kế toán xác nhận, được trừ vào số đối tác còn nợ Tour Đảo." },
+      { kind: "moi", text: "Đối tác còn nợ mà không giữ tiền khách của đơn vẫn nộp được: Kế toán xác nhận khoản nộp tới đúng số còn nợ." },
+      { kind: "doi", text: "Trang đơn của đối tác: dòng in đậm là số đối tác còn nợ Tour Đảo; ô «Còn thiếu» ở Trang chủ cũng cộng theo số này." },
+    ],
+  },
+  {
     // ADR-0279 (chủ duyệt 21/12/2026 «Duyệt, mọi vai»): đơn đại lý theo số đại lý phải trả Tour Đảo. KHÔNG migration. Số 3.115 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.115",
     date: "2026-12-22",

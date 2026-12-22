@@ -140,7 +140,7 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     await p.waitFor(`!!document.querySelector('.dash-so-thieu')`, "Trang chủ có ô «Còn thiếu»", 20000);
     await b.step(`${hau}-6`, `${hau}: Bán hàng ở Trang chủ — ô «Còn thiếu» = 1.000.000 ₫, 1 đơn (chỉ đơn «nợ» góp, theo số nợ)${axeNote()}`, async () => {
       await sleep(800);
-      const o = await p.ev(`document.querySelector('.dash-so-thieu').innerText.replace(/\\s+/g, ' ')`);
+      const o = await p.ev(`document.querySelector('.dash-so-thieu').closest('.dash-so-o').innerText.replace(/\\s+/g, ' ')`); // cả ô: nhãn, số, dòng phụ «N đơn»
       assert.match(o, /1\.000\.000|1tr/);
       assert.match(o, /1 đơn/);
       assert.equal(await p.ev(noOverflowX), true);
