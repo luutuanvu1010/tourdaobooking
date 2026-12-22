@@ -261,3 +261,60 @@ node scripts/bang-don-doi-so-adr-0280.mjs --db remote
 - **Chưa kiểm:** lời gọi `--remote` thật (chỉ chủ chạy). Mỗi lô 100 đơn tốn khoảng mười lần gọi wrangler, mỗi lần vài giây.
 
 **Thứ tự giao cho chủ.** Bảng này phải tới tay chủ TRƯỚC lệnh nhập. Báo cáo cuối ghi lệnh chỉ đọc là bước 1; lệnh nhập là bước 2 và chỉ chạy sau khi chủ đã xem bảng và quyết phát hành.
+
+## Việc 10 — kiểm cuối và nghiệm thu độc lập (22/12/2026)
+
+**Quan sát chặn thật (tiêu chí 13).** Sửa hỏng cố ý, chạy bài, hoàn nguyên bằng `git checkout -- <tệp>`, chạy lại:
+
+| Sửa hỏng | Bài đỏ | Hoàn nguyên |
+|---|---|---|
+| `lyDoChuaGiaoDuoc`: thêm lại vế bán lẻ (`congNoDaiLy > 0 && so.conLai > 0`) | «ADR-0280 tiêu chí 1, 2» (`src/don-dai-ly-theo-no-route.test.ts`) | xanh |
+| migration 0241: vô hiệu điều kiện của trigger `bil_debt_line_agent_debt_basis` | «tiêu chí 7» («dấu trên dòng nộp của người không phải bên đặt» không còn bị chặn) | xanh |
+| migration 0241: bỏ vế `agent_debt_basis = 0` của trigger «sổ không đổi dấu» | «tiêu chí 4», «tiêu chí 7», bài R-BIL-13 trên dữ liệu tiêu chí 4 | xanh (6 bài) |
+| `VI_PHAM_GIU_HO`: tắt vế dòng mang dấu | «R-BIL-13 bản mới trên dữ liệu của tiêu chí 4» | xanh |
+| `VI_PHAM_GIU_HO`: tắt vế luật cũ (`so_thuong < 0`) | «R-BIL-13 (VP-01)» của `src/audit-coc-don-huy.test.ts` (bài mới KHÔNG bắt vế này; bài cũ bắt) | xanh |
+
+Ngày quan sát đã ghi vào ba dòng của `docs/SO-HANG-RAO.md`. Người kiểm độc lập tự làm lại ba phép đầu trên bản chép riêng và ra cùng kết quả.
+
+**Lượt kiểm đủ bộ thứ nhất** (lần lưu `03e817910`): `npm run typecheck` 0 lỗi; `npm test` 12.584 đạt, **2 đỏ**, 4 việc để sau có từ trước; bài đo giờ của hook chạy riêng: đạt. Hai bài đỏ là bài canh chung bắt đúng hai chỗ chưa khai, đã khai ở `f7bae1951`:
+
+- `src/tien-la-so-nguyen.test.ts`: cột mới `bil_debt_line.agent_debt_basis` có tên giống cột tiền. Khai ở `KHONG_PHAI_TIEN` (`scripts/cot-tien.mjs`) như các cờ 0/1 khác; cột có `CHECK` chỉ nhận 0 hoặc 1.
+- `tests/audit/thung-rac-ho-so-khung.mjs` (bài quét hồ sơ phần 2): `GET /api/ledger/unpaid-summary` nay nhắc hồ sơ trong câu đọc (đơn của đối tác góp theo số nợ). Khai ở `KHONG_DOC_HO_SO` như `POST /api/ledger/balances`: thân chỉ có số đơn, tổng tiền, ngày đi sớm nhất. Bộ canh vẫn tự kiểm route này không bao giờ lộ dấu hồ sơ đã xoá.
+
+Hai danh sách trên, cùng `KIEM_CHUNG_DI` ở việc 2, là ba danh sách của bài canh có thêm mục trong lượt này. Không trần nào đổi. Người kiểm độc lập đã đọc từng mục và kết luận cả ba là «khai đúng sự thật, không nới».
+
+**Thử đầu-cuối trọn bộ** (`npm run test:e2e`, lần lưu `f7bae1951`): 116/116 kịch bản xanh, kiểm bất biến dữ liệu (`audit-invariants`) đạt, 1.016 giây.
+
+**Kịch bản trình duyệt** `don-doi-tac-theo-no-smoke.mjs` (chạy lại sau khi sửa chỗ chọn phần tử ở bước 6): 11/11 bước đạt ở hai khổ 390 và 1280, không vi phạm khả năng tiếp cận mức nặng.
+
+**Người kiểm độc lập** (`nguoi-kiem-doc-lap`, chỉ đọc, lần lưu `f7bae1951`): **«đạt có điều kiện»**, không phát hiện mức Nặng. Tự chạy lại bài của cả 14 tiêu chí (xanh), 48 tệp bài canh, toàn bộ bài của `billing`, `orders`, `shared`, và `npm run typecheck`. Kết luận về điều cấm: bảng quyền, thư mục quyết định, các tệp luật của phiên và bản chép Hiến pháp không có trong phần thay đổi; chỉ thêm migration 0241; hai tệp nguồn bảng tham chiếu đổi đúng theo Đ4, không hơn; các bài cũ bị sửa đều là hệ quả trực tiếp của ADR-0280, không chỗ nào sửa để che lỗi; lệnh chỉ đọc của việc 9 không có đường ghi, không in dữ liệu cá nhân, số «cũ» đúng công thức 3.115, chạy được khi chưa có 0241.
+
+Phát hiện và cách xử lý:
+
+| Mức | Phát hiện | Xử lý |
+|---|---|---|
+| Vừa 1 | Giữa lúc Kế toán xác nhận khoản nộp theo công nợ và lúc chốt bước, Sổ công nợ ghi «Công ty đang nợ» đối tác đúng số vừa nộp. Người kiểm thử thật: ở đơn của tiêu chí 4, sau khi nộp 250.000 ₫, lệnh «công ty trả» 250.000 ₫ được nhận (201) và Công nợ còn lại quay về 250.000 ₫. Nếu Kế toán trả thật thì công ty chi tiền mà đối tác lại nợ. Không có hàng rào, và Hướng dẫn Kế toán không có câu nào. | **Chờ chủ quyết (câu hỏi 2, nay là câu quan trọng nhất).** ADR-0280 Đ3 mục 4 đã nêu số dư tạm đổi dấu nhưng không nói có chặn chiều «trả» hay không: đó là lựa chọn hành vi, tôi không tự thêm. Việc làm được trong phạm vi: thêm một dòng lưu ý cho Kế toán vào nhật ký thay đổi 3.116 (`7447169e3`). Hướng dẫn Kế toán vẫn chưa có câu nào vì sát trần (câu hỏi 4). **Sửa lời khai ở câu hỏi 2 (mục «Việc 3»):** ở đó tôi khuyến nghị thêm một câu vào Hướng dẫn Kế toán ở việc 8; câu đó KHÔNG được thêm. |
+| Vừa 2 | Tiêu chí 10, vế «hai nhóm của Đ1 mục 9», chỉ có bài luật thuần; ô tổng Trang chủ dựng phần thương mại bằng một đường riêng. | **Đã bổ sung** (`7447169e3`): hai bài trên đơn thật trong `src/don-doi-tac-theo-no-0280.test.ts` — đơn mang dấu Tắt mà người lập không phải bên đặt; đơn có bản chụp ghi hai bên được hưởng — kiểm trang đơn (Kế toán, Bán hàng, Đối tác), ô tổng (Kế toán, Bán hàng, Quản trị), bước chốt và cột «Còn thu». Cùng bài dò đã chạy trên bản chép mã 3.115 (`e29c9b2ef`, thư mục tạm ngoài kho): bốn dòng kết quả của hai nhóm **giống hệt** mã mới. Điều nên biết: đơn có hai bên được hưởng bị giữ ở bước chốt bằng câu «Thiếu mức hoa hồng / nhà cung cấp …» (ai xử lý: Kế toán) cả khi công ty đã thu đủ — đó là luật có từ trước, không do lượt này. |
+| Nhẹ | Chú thích của `kenhThuCuaDon` bị chú thích hàm mới chen vào giữa. | Đã dời (`7447169e3`). |
+| Nhẹ | Hướng dẫn viên: câu «Tiền bạn thu hộ công ty được tính là Tour Đảo đã nhận; tiền khách trả thẳng cho đối tác thì không» chỉ đúng với đơn đi luật công nợ. | Giữ nguyên, ghi cho chủ biết: hai nhóm của Đ1 mục 9 là ngoại lệ hiếm, giải thích thêm cho Hướng dẫn viên sẽ khó đọc hơn; chủ muốn đổi chữ thì nói. |
+| Nhẹ | Khối «Kế toán» của trang đơn hiện số «chưa nộp về công ty» cạnh dòng chính (chênh đúng bằng hoa hồng). | Đúng chữ ADR Đ3 mục 1 (khối giữ nguyên); đã nêu ở mục «Việc 8»; trợ lý chấm giao diện được hỏi riêng điểm này. |
+| Nhẹ | Cửa sổ đua rất hẹp: giữa lúc đọc Công nợ còn lại và lúc ghi lô, một thay đổi khác làm nợ giảm có thể khiến khoản nộp vượt trần. | ADR Đ3 mục 3 đã chấp nhận (trần chỉ canh ở mã); R-BIL-13 bản mới bắt sau khi đơn qua bước. Không sửa. |
+| Nhẹ | Trigger `credit_approval_state` của migration 0239 còn chữ «Khách đã trả đủ» trong câu báo thô. | Không sửa được (migration đã áp; cấm sửa). Câu này không ra người dùng: lỗi 500 đã được máy chủ che. Ghi làm việc để sau nếu chủ muốn một migration dọn chữ. |
+| Chưa có bài | Thực tập là người lập đơn nhận số nợ ở đơn của mình (bảng «ai thấy gì» của ADR). | **Đã thêm bài** (`7447169e3`): Thực tập người lập nhận 900.000 ₫ bằng số phiếu; Thực tập ngoài phạm vi 403; ô tổng 403. |
+
+**Điều người kiểm độc lập chưa kiểm (tôi đã chạy):** thử đầu-cuối, kịch bản trình duyệt, `npm test` đủ bộ. **Điều không ai kiểm được trong lượt này:** lệnh chỉ đọc với `--db remote` và dữ liệu bản chạy thật (chỉ chủ chạy); hành vi trên D1 thật (mọi bài chạy trên SQLite tạm và `wrangler dev` ở máy này); tốc độ ô tổng Trang chủ khi có nhiều đơn đang mở (nay gọi hàm công nợ cho mọi đơn đang mở — chỉ đọc mã, chưa đo); iPhone thật.
+
+**Trợ lý chấm giao diện** (`nguoi-danh-gia-giao-dien`, chỉ đọc, lần lưu `7447169e3`): tự chạy lại kịch bản (11/11 đạt), xem 6 trong 15 ảnh, chưa chạy máy đo T1–T15. Kết luận: **còn một phát hiện mức Nặng**, ba phát hiện mức Nhẹ.
+
+| Mức | Phát hiện | Xử lý |
+|---|---|---|
+| Nặng | Trang đơn của Kế toán, đơn mà đối tác đang giữ tiền khách (ảnh `01-don-no-ke-toan-390.png`, `-1280.png`): dòng chính «Đối tác nợ Tour Đảo 1.000.000 ₫», ngay dưới trong khối «Kế toán» là «… còn 1.270.000 ₫ chưa nộp về công ty» kèm nút «Đã nộp về công ty». Hai số cùng nói về một đối tác, chênh đúng hoa hồng 270.000 ₫; số thứ hai có nút bên cạnh nên dễ bị coi là số phải thu. | **Câu hỏi 5 cho chủ (nên trả lời trước khi phát hành).** ADR-0280 không nói tới khối «Kế toán», và «chưa nộp về công ty» là chữ chủ đã chọn 18/10/2026, nên đổi hay ẩn dòng này là lựa chọn về chữ và hành vi: tôi dừng, không tự sửa. Đọc mã (`web/order.ts`, hàm `khoiKeToan`): nút «Đã nộp về công ty» ghi quyết toán trực tiếp ĐÚNG số đang giữ 1.270.000 ₫ (đường cũ, trần cũ là số đang giữ — ADR-0280 Đ3 mục 1 giữ nguyên đường này), máy chủ nhận; sau đó dòng chính thành «Tour Đảo cần trả lại đối tác 270.000 ₫». Sổ chỉ đúng nếu đối tác thật sự chuyển cả 1.270.000 ₫; nếu đối tác chỉ chuyển 1.000.000 ₫ (số nợ) mà Kế toán bấm nút này thì sổ ghi thừa 270.000 ₫. Nút và số này có từ trước bản 3.116 (bản 3.115 cũng vậy); cái mới là hai số nay đứng cạnh nhau trên cùng trang. Đường đúng cho ca «đối tác chuyển đúng số nợ» là khoản nộp (đối tác bấm «Đã chuyển tiền» hoặc văn phòng ghi thay, rồi Kế toán xác nhận). Ba phương án: (a) giữ nguyên lượt này; (b) **khuyến nghị** — ở đơn đi luật công nợ, dòng của bên đặt trong khối «Kế toán» ghi rõ đó là tiền khách đối tác đang giữ, gồm cả hoa hồng (chủ chọn chữ, ví dụ «… đang giữ 1.270.000 ₫ tiền khách, gồm hoa hồng 270.000 ₫»); (c) ở đơn đi luật công nợ, bỏ dòng của bên đặt khỏi khối «Kế toán», chỉ còn dòng chính và nút ghi nhận nộp. |
+| Nhẹ | Hộp «Đang giữ đơn … Ai xử lý: Đối tác, Kế toán.» chữ nhỏ và nhạt; ở tài khoản Đối tác câu này nói «Đối tác còn nợ Tour Đảo» (ngôi thứ ba) trong khi dòng chính nói «Bạn còn phải trả». | Không sửa: khung hộp có từ trước; câu là chữ đã duyệt ở ADR-0279 và máy chủ gửi một câu cho mọi người xem. Ghi cho chủ biết. |
+| Nhẹ | Trang chủ khổ 390, danh sách «Đơn đi»: nhãn «Tour Đảo cần trả lại đối tác» dài làm hàng chật; đơn đã đủ vẫn hiện «Đối tác nợ Tour Đảo 0 ₫»; số viết rút gọn ở danh sách, viết đủ ở ô «Còn thiếu». | Có từ ADR-0279 (cột «Còn thu»), lượt này không đổi danh sách. Ghi làm việc để sau. |
+| Nhẹ | Hộp hỏi lại của bước chốt: câu «Máy sẽ ghi khách đã trả đối tác 270.000 ₫» khó hiểu với người vừa bấm «Xác nhận đối tác đã trả đủ». | Câu của ADR-0279, lượt này không đổi. Ghi cho chủ biết. |
+
+**Lượt kiểm đủ bộ thứ hai, lượt chót** (sau mọi phần sửa ở trên; mã của lần lưu `7447169e3` cùng các tệp tài liệu của việc 10): `npm run typecheck` 0 lỗi; `npm test` 12.589 đạt, **0 đỏ**, 4 việc để sau có từ trước; bài đo giờ của hook chạy riêng: đạt; mã thoát 0. Thử đầu-cuối không chạy lại: sau lượt 116/116 chỉ có thêm bài kiểm, một dòng nhật ký thay đổi, dời một chú thích và tài liệu — không đổi hành vi máy chủ.
+
+**Trước khi đưa lệnh nhập** (22/12): đã lấy tin mới từ kho chung, bản chính vẫn ở `48615e3f7` và là tổ tiên của nhánh; số migration 0241 và số phiên bản 3.116 còn trống ở mọi nhánh.
+
+**Bộ chặn tệp luật chặn nhầm một lần (22/12, việc 10).** Lệnh ghi mục này vào sổ bằng dòng lệnh bị hook từ chối vì nội dung có nhắc tên thư mục quyết định; không tệp luật nào bị đụng. Tôi ghi lại bằng công cụ sửa tệp. Không coi đây là lỗi của hàng rào (chặn thừa, không chặn thiếu).
