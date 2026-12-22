@@ -218,7 +218,7 @@ function veCanhBao(): void {
 
 function hanhDong(m: Api.MucPhiDonDto): HTMLElement[] {
   if (m.denNgay !== null) return [];
-  return [nutPhu("Đổi mức phí", () => moForm({ loai: "doi", m })), nutPhu("Kết thúc mức", () => moForm({ loai: "ketThuc", m }))];
+  return [nutPhu("Đổi mức phí", () => moForm({ loai: "doi", m })), nutPhu("Ngừng áp dụng mức này", () => moForm({ loai: "ketThuc", m }))];
 }
 
 function veMuc(): void {
@@ -292,7 +292,7 @@ function moForm(che: Che): void {
       });
       if (ok) hienBaoNgan("Đã kết thúc mức.");
     });
-    khung = khungNhap("Kết thúc mức", h("p", null, cauDieuKien(m, ten()), " · ", cauTien(m)), luoi(null, o("Ngày kết thúc (còn áp dụng đến hết ngày này)", ngay)), nutHang);
+    khung = khungNhap("Ngừng áp dụng mức này", h("p", null, cauDieuKien(m, ten()), " · ", cauTien(m)), luoi(null, o("Ngày kết thúc (còn áp dụng đến hết ngày này)", ngay)), nutHang);
   } else {
     const doi = che.loai === "doi" ? che.m : null;
     const vung = chon(d.vung.map((x) => [x.code, x.name]), "Chọn khu vực");

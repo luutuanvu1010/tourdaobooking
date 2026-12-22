@@ -504,7 +504,7 @@ export function taoMoHop(ctx: NguCanhHop): MoHop {
     });
     const ten = nhanDoiTuong(dong.doiTuong);
     moHop(ctx, {
-      title: "Đổi mức",
+      title: "Đặt mức mới",
       body: [
         h("p", null, h("span", { class: "hh-nhan-nho" }, "Ai được hưởng"), h("strong", null, ten.ten), " ", h("span", { class: "muted" }, ten.loai)),
         h("p", null, h("span", { class: "hh-nhan-nho" }, "Dịch vụ"), h("strong", null, tenSauNhanDichVu(dong, d.ten))),
@@ -512,7 +512,7 @@ export function taoMoHop(ctx: NguCanhHop): MoHop {
         cauCu,
         ...(cauMai ? [h("p", { class: "hint" }, cauMai)] : []),
       ],
-      nhan: "Đổi mức",
+      nhan: "Lưu mức mới",
       chuan() {
         const kq = docThanDoiMuc(ct.doc());
         if (!kq.ok) {
@@ -584,7 +584,7 @@ export function taoMoHop(ctx: NguCanhHop): MoHop {
         cauCu,
         lyDo.root,
       ],
-      nhan: "Lưu sửa",
+      nhan: "Lưu chỗ sửa",
       chuan() {
         const kq = docThanDoiMuc(ct.doc());
         const ld = lyDo.doc();
@@ -633,7 +633,7 @@ export function taoMoHop(ctx: NguCanhHop): MoHop {
           h("div", { class: "grid two" }, h("div", null, h("label", null, "Từ ngày", tu), loi.dong("tuNgay")), h("div", null, h("label", null, "Đến ngày", denChon), den, loi.dong("denNgay")))),
         lyDo.root,
       ],
-      nhan: "Lưu sửa",
+      nhan: "Lưu chỗ sửa",
       chuan() {
         const kq = docThanGan({ loai: gan.loai.code, muc: chon.value, tuNgay: tu.value, denNgay: denChon.value === "NGAY" ? den.value : "" });
         const ld = lyDo.doc();
@@ -679,7 +679,7 @@ export function taoMoHop(ctx: NguCanhHop): MoHop {
 
   function ngung(dong: Api.CommissionRuleDto, url: string, moTa?: string): void {
     const ten = nhanDoiTuong(dong.doiTuong);
-    hopNgay({ tuNgay: dong.tuNgay, moTa: moTa ?? `Ngừng mức: ${ten.ten} · ${nhanPhamVi(dong, ctx.lay().ten)} · ${nhanMucTheoDonVi(dong, cachCuaDong(ctx.lay(), dong).donVi)}`, url, title: "Ngừng", nhan: "Ngừng", daXong: "Đã ngừng." });
+    hopNgay({ tuNgay: dong.tuNgay, moTa: moTa ?? `Ngừng mức: ${ten.ten} · ${nhanPhamVi(dong, ctx.lay().ten)} · ${nhanMucTheoDonVi(dong, cachCuaDong(ctx.lay(), dong).donVi)}`, url, title: "Ngừng áp dụng mức này", nhan: "Ngừng áp dụng mức này", daXong: "Đã ngừng áp dụng mức này." });
   }
 
   function ngungApDung(gan: Api.GanLoaiMucDto): void {
@@ -825,7 +825,7 @@ export function taoMoHop(ctx: NguCanhHop): MoHop {
         hl.root,
         lyDo.root,
       ],
-      nhan: "Lưu sửa",
+      nhan: "Lưu chỗ sửa",
       chuan() {
         const kq = docThanGanRieng({ partyId, muc: cap.value, tuNgay: hl.tu.value, denNgay: hl.den() });
         const ld = lyDo.doc();

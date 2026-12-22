@@ -173,10 +173,10 @@ export function dungHangChoXacMinh(goc: HTMLElement, staff: Staff): void {
       }
       void taiDanhSach();
     };
-    const nutChap = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "xm-chap-nhan", disabled: khoaChapNhan !== null }, "Chấp nhận") as HTMLButtonElement;
+    const nutChap = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "xm-chap-nhan", disabled: khoaChapNhan !== null }, "Đúng, ghi vào hồ sơ") as HTMLButtonElement;
     const xacNhanChap = h("div", { class: "xm-xac-nhan", id: "xm-xac-nhan-chap", hidden: true },
-      h("p", null, "Chấp nhận nguyên văn thông tin khai? Người xác minh không sửa được thông tin."),
-      h("button", { type: "button", class: "nut", "data-cap": "phu", onclick: () => void xongLenh(() => api(`/api/parties/xac-minh/${d.id}/chap-nhan`, { method: "POST" }), "Đã chấp nhận.") }, "Chấp nhận"),
+      h("p", null, "Ghi nguyên văn thông tin khai vào hồ sơ? Người xác minh không sửa được thông tin."),
+      h("button", { type: "button", class: "nut", "data-cap": "phu", onclick: () => void xongLenh(() => api(`/api/parties/xac-minh/${d.id}/chap-nhan`, { method: "POST" }), "Đã ghi vào hồ sơ.") }, "Đúng, ghi vào hồ sơ"),
       h("button", { type: "button", class: "nut", "data-cap": "phu", onclick: () => { xacNhanChap.hidden = true; } }, "Thôi"));
     nutChap.addEventListener("click", () => { khungTuChoi.hidden = true; xacNhanChap.hidden = false; });
 

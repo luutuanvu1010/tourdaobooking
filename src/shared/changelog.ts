@@ -17,11 +17,13 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
-    // Rà tên nút lượt 1 (chủ 22/12/2026 «Theo khuyến nghị», docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md): chỉ đổi chữ 20 nút, KHÔNG migration, không đổi hành vi. Số 3.116 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    // Rà tên nút lượt 1 (chủ 22/12/2026 «Theo khuyến nghị», docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md): lượt 1 đổi chữ 20 nút, lượt 2 (…-luot-2-man-cai-dat-trinh-chu.md) đổi chữ 24 nút và tên trang Phân định, sửa bố cục khối tiền đơn huỷ; KHÔNG migration, không đổi hành vi. Số 3.116 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.116",
     date: "2026-12-22",
     items: [
       { kind: "doi", text: "Đổi tên 20 nút trên trang đơn, Trang chủ, Việc của tôi cho dễ hiểu, ví dụ «Hết vé, huỷ đơn», «Công ty đã nhận tiền», «Gửi vé cho khách»." },
+      { kind: "doi", text: "Đổi tên 24 nút ở các màn cài đặt cho dễ hiểu, ví dụ «Ngừng tài khoản», «Bỏ chặn ngay»; trang «Phân định trách nhiệm» nay là «Hoàn tiền, bồi thường»." },
+      { kind: "sua", text: "Trang đơn đã huỷ: khối «Tiền của đơn huỷ» không còn chồng chữ lên số tiền." },
     ],
   },
   {

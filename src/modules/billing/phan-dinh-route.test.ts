@@ -164,7 +164,7 @@ test("TC5: trả khách sau Đã giao không qua phân định ⇒ route cũ 409
   const h = await w.call("POST", "/api/ledger/refunds", { as: KT, body: { orderId: id, soTien: 100_000, hinhThuc: "CASH", nguoiTra: "cong_ty" } });
   assert.equal(h.status, 409, h.text);
   assert.equal(h.json.error.code, "refund_after_delivered");
-  assert.match(h.json.error.message, /mở màn «Phân định trách nhiệm»/);
+  assert.match(h.json.error.message, /mở màn «Hoàn tiền, bồi thường»/);
   const ct = congTy(w);
   assert.throws(() => w.sqlite.prepare(`INSERT INTO bil_payment_receipt (id, order_id, kind_code, amount, collector_party_id, collector_role_code, method_code, collected_for_party_id, stage_code, occurred_date, created_at, created_by, updated_at, updated_by)
     VALUES ('x1', ?, 'CUSTOMER_REFUND', 100000, ?, 'COMPANY', 'CASH', ?, 'AT_DELIVERY', ?, ?, ?, ?, ?)`).run(id, ct, ct, vnHomNay(), AT, KT, AT, KT), /receipt_after_delivered/);

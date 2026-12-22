@@ -9,7 +9,7 @@ export const THU_TU_THE: readonly TrangThaiLuatBan[] = ["DANG_AP_DUNG", "SAP_AP_
 export const NHAN_PHAM_VI: Readonly<Record<LuatBanDto["phamVi"], string>> = { SERVICE: "Một dịch vụ", GROUP: "Cả nhóm", ATTRIBUTE: "Theo đặc điểm" };
 export const tongTrangThai = (t: TrangThaiLuatBan): "la" | "bien" | "xam" => (t === "DANG_AP_DUNG" ? "la" : t === "SAP_AP_DUNG" ? "bien" : "xam");
 
-export const NUT_KET_THUC_NGAY = "Kết thúc ngay";
+export const NUT_KET_THUC_NGAY = "Bỏ chặn ngay";
 /** ADR-0166 câu 11: nói trước khi đặt — sau khi đặt, dòng luật mất hết nút, không đổi ngày hay dừng sớm hơn được. */
 export const CAU_CHI_DAT_MOT_LAN = "Chỉ đặt được một lần: đặt xong không đổi ngày hay dừng sớm hơn được.";
 export const CAU_KET_THUC_NGAY = "Luật thôi chặn từ bây giờ.";

@@ -209,7 +209,7 @@ test("C3 (a): còn đơn nháp đứng tên ⇒ gỡ vai cuối 409 role_end_has
   assert.ok(r.json.error.message.includes(cho1), "nêu mã đơn đang chờ xác nhận");
   assert.ok(!r.json.error.message.includes(nhap1), "mã đơn nháp riêng tư (ADR-0135 Đ1) không ra khỏi hàm");
   assert.match(r.json.error.message, /nhờ người lập huỷ hoặc xác nhận đơn nháp/);
-  assert.doesNotMatch(r.json.error.message, /Thôi theo cấp này|«Ngừng»/, "chỉ nêu lối ra của việc còn thật");
+  assert.doesNotMatch(r.json.error.message, /Thôi theo cấp này|«Ngừng áp dụng mức này»/, "chỉ nêu lối ra của việc còn thật");
   assert.match(r.json.error.message, /«Kết thúc»/);
   assert.equal(dem(w, "SELECT COUNT(*) AS n FROM pty_party_role WHERE id = ? AND valid_to_date IS NULL", rid), 1, "vai vẫn mở");
   // xử lý xong nháp (huỷ) ⇒ gỡ được
@@ -490,7 +490,7 @@ test("Câu C3 khớp tên nút / thẻ thật trong giao diện (web/): «Thôi 
   const dem = (f: string): string => readFileSync(new URL(`../../../${f}`, import.meta.url), "utf8");
   const parties = dem("web/parties.ts");
   for (const nhan of ['"Thôi theo cấp này"', '"Hoa hồng hiện hành"', '"Công việc tại đâu"', '"Kết thúc"']) assert.ok(parties.includes(nhan), `web/parties.ts thiếu ${nhan}`);
-  assert.ok(dem("src/shared/hoa-hong-hien-thi.ts").includes('"Ngừng"'), "nhãn «Ngừng» của dòng mức");
+  assert.ok(dem("src/shared/hoa-hong-hien-thi.ts").includes('"Ngừng áp dụng mức này"'), "nhãn «Ngừng áp dụng mức này» của dòng mức");
   assert.ok(dem("public/hoa-hong.html").includes("<h1>Hoa hồng đối tác</h1>"), "trang Hoa hồng đối tác");
 });
 
@@ -499,7 +499,7 @@ const DAU = "Chưa gỡ được vai trò này vì đây là vai trò hưởng h
 const CUOI = " Xong việc thì bấm lại «Kết thúc».";
 const RA_NHAP = "nhờ người lập huỷ hoặc xác nhận đơn nháp";
 const RA_CAP = "kết thúc cấp riêng bằng nút «Thôi theo cấp này» ở mục «Hoa hồng hiện hành»";
-const RA_MUC = "ngừng mức riêng bằng nút «Ngừng» ở trang «Hoa hồng đối tác»";
+const RA_MUC = "ngừng mức riêng bằng nút «Ngừng áp dụng mức này» ở trang «Hoa hồng đối tác»";
 
 test("Câu chặn nguyên văn — chỉ đơn nháp", async () => {
   const w = setup();

@@ -34,12 +34,12 @@ export async function khoiChuongTrinhPhiDon(el: HTMLElement, dichVu: readonly { 
     const homNay = vnToday(new Date());
     const dong = r.chuongTrinh.map((c) => {
       const daKetThuc = c.ketThucLuc !== null;
-      const nut = h("button", { type: "button", class: "nut", "data-cap": "phu", hidden: daKetThuc }, "Kết thúc");
+      const nut = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", hidden: daKetThuc }, "Ngừng chương trình");
       nut.addEventListener("click", async () => {
         const dongY = await hoiXacNhan({
-          tieuDe: "Kết thúc chương trình miễn phí đưa đón?",
+          tieuDe: "Ngừng chương trình miễn phí đưa đón?",
           hauQua: `Từ lúc kết thúc, đơn chưa xác nhận không còn được miễn phí theo «${c.ten}». Đơn đã xác nhận giữ số đã tính. Không bật lại được; muốn miễn phí tiếp thì tạo chương trình mới.`,
-          nhanNguyHiem: "Kết thúc chương trình",
+          nhanNguyHiem: "Ngừng chương trình",
           opener: nut,
         });
         if (!dongY) return;

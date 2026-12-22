@@ -112,9 +112,9 @@ export function dungKhoiQuanTriHeThong(o: {
   function moChuyenGoc(opener: HTMLElement): void {
     const ung = ds.filter((s) => giuQuanTriHeThong(s) && s.active && s.id !== o.toi);
     const chon = oChon("qtht-chon-goc", "Tài khoản sẽ làm tài khoản gốc", ung);
-    const chot = h("button", { type: "button", class: "nut", "data-co": "lon", "data-tong": "nguy-hiem", id: "qtht-chot-goc" }, "Chuyển tài khoản gốc") as HTMLButtonElement;
+    const chot = h("button", { type: "button", class: "nut", "data-co": "lon", "data-tong": "nguy-hiem", id: "qtht-chot-goc" }, "Chuyển quyền tài khoản gốc cho người khác") as HTMLButtonElement;
     hop({
-      tieuDe: "Chuyển tài khoản gốc cho người khác?",
+      tieuDe: "Chuyển quyền tài khoản gốc cho người khác?",
       than: [
         h("p", null, "Sau khi chuyển, bạn vẫn là Quản trị hệ thống, nhưng người giữ tài khoản gốc mới gỡ được quyền, ngưng hoặc xoá tài khoản của bạn. Chỉ người đó chuyển lại được cho bạn."),
         ung.length > 0 ? chon : h("p", { class: "muted" }, "Chưa có Quản trị hệ thống nào khác đang hoạt động. Hãy cấp quyền cho người đó trước."),
@@ -134,7 +134,7 @@ export function dungKhoiQuanTriHeThong(o: {
   const tomTat = h("span", { class: "o-phu" });
   const dsNguoi = h("div", { class: "ds-dong" });
   const nutCap = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "qtht-cap" }, "Cấp quyền");
-  const nutGoc = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "qtht-chuyen-goc", hidden: true }, "Chuyển tài khoản gốc");
+  const nutGoc = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "qtht-chuyen-goc", hidden: true }, "Chuyển quyền tài khoản gốc cho người khác");
   nutCap.addEventListener("click", () => moCap(nutCap));
   nutGoc.addEventListener("click", () => moChuyenGoc(nutGoc));
   replaceChildren(

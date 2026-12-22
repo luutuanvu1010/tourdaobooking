@@ -81,7 +81,7 @@ export function taoChinhSachGia(quyen: QuyenChinhSachGia, sauKhiDoi: () => void)
             hienBaoNgan(`${tenNhom}: chính sách giá ${khoangChu(moi)} đã duyệt.`);
           })
         : null;
-      const nutKt = nutLenh("Kết thúc", "chinh-sach-gia-ket-thuc", "nguy-hiem", `${duong}/ket-thuc`, () => {
+      const nutKt = nutLenh("Ngừng áp dụng", "chinh-sach-gia-ket-thuc", "nguy-hiem", `${duong}/ket-thuc`, () => {
         ds = ds.filter((x) => x.id !== c.id);
         hienBaoNgan(`${tenNhom}: đã kết thúc chính sách giá ${khoangChu(c)}. Đơn đã lập giữ nguyên giá.`);
       });
@@ -100,7 +100,7 @@ export function taoChinhSachGia(quyen: QuyenChinhSachGia, sauKhiDoi: () => void)
       dangCo.replaceChildren(
         ...nhomDs("Chờ duyệt", cac.filter((c) => !c.daDuyet), "Không có chính sách chờ duyệt."),
         ...nhomDs("Đang áp dụng và sắp áp dụng", cac.filter((c) => c.daDuyet), "Chưa có chính sách giá đã duyệt."),
-        h("p", { class: "muted" }, "Chính sách đã kết thúc hoặc đã qua ngày cuối xem ở Nhật ký. Chính sách đã đặt không sửa được: đặt nhầm thì bấm Kết thúc rồi đặt lại."),
+        h("p", { class: "muted" }, "Chính sách đã kết thúc hoặc đã qua ngày cuối xem ở Nhật ký. Chính sách đã đặt không sửa được: đặt nhầm thì bấm «Ngừng áp dụng» rồi đặt lại."),
       );
     };
     const veBangGia = (dichVu: Api.CatalogChinhSachGiaListResponse["dichVu"]): void => {

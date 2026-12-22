@@ -195,9 +195,9 @@ if (!nhapLo && !taoVe) {
     const khu = h("div", { class: "hang" });
     if (v.trangThaiAnh === "DA_MO") replaceChildren(khu, nutXem());
     if (v.trangThaiAnh === "CHUA_MO") {
-      const nut = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "mo-anh", "data-id": v.veId }, "Mở ảnh");
+      const nut = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "mo-anh", "data-id": v.veId }, "Mở ảnh (khoá vé này)");
       nut.addEventListener("click", async () => {
-        const dongY = await hoiXacNhan({ tieuDe: "Mở ảnh vé này?", hauQua: "Vé đã mở sẽ bị khoá hẳn: không nhập lại vào kho để bán được nữa và không hoàn tác được. Lần mở được ghi vào nhật ký.", nhanNguyHiem: "Mở ảnh", opener: nut });
+        const dongY = await hoiXacNhan({ tieuDe: "Mở ảnh vé này?", hauQua: "Vé đã mở sẽ bị khoá hẳn: không nhập lại vào kho để bán được nữa và không hoàn tác được. Lần mở được ghi vào nhật ký.", nhanNguyHiem: "Mở ảnh (khoá vé này)", opener: nut });
         if (!dongY) return;
         nut.disabled = true;
         try {

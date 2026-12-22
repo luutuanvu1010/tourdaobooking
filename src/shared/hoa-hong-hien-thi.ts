@@ -213,7 +213,7 @@ export function nhanLoaiDoiTac(l: Pick<LoaiDoiTacDto, "ten" | "coSan" | "dangBat
   return {
     nguon: l.coSan ? NHAN_LOAI_GOC : "",
     trangThai: l.dangBat ? "" : NHAN_LOAI_DA_TAT,
-    nut: l.coSan ? null : l.dangBat ? { hanhDong: "tat", nhan: "Tắt", ariaLabel: `Tắt vai trò: ${l.ten}` } : { hanhDong: "bat", nhan: "Bật", ariaLabel: `Bật vai trò: ${l.ten}` },
+    nut: l.coSan ? null : l.dangBat ? { hanhDong: "tat", nhan: "Ngừng hưởng hoa hồng", ariaLabel: `Ngừng hưởng hoa hồng: ${l.ten}` } : { hanhDong: "bat", nhan: "Cho hưởng hoa hồng lại", ariaLabel: `Cho hưởng hoa hồng lại: ${l.ten}` },
   };
 }
 
@@ -691,7 +691,7 @@ export const cauDemCap = (n: { loai: number; doiTac: number }): string => `Đang
 
 /** Nhãn một việc (§3.1): dòng mức «Đổi» · «Sửa» · «Ngừng»; lần xếp loại vào cấp «Đổi cấp» · «Sửa» · «Thôi theo cấp này» (Q-12). */
 export const nhanViec = (v: Viec, doiTuong: "dong" | "gan"): string =>
-  v === "XOA" ? "Xoá" : v === "SUA" ? "Sửa" : doiTuong === "dong" ? (v === "DOI" ? "Đổi" : "Ngừng") : v === "DOI" ? "Đổi cấp" : "Thôi theo cấp này";
+  v === "XOA" ? "Xoá" : v === "SUA" ? "Sửa chỗ nhập sai" : doiTuong === "dong" ? (v === "DOI" ? "Đặt mức mới từ ngày…" : "Ngừng áp dụng mức này") : v === "DOI" ? "Đổi cấp" : "Thôi theo cấp này";
 /** `aria-label` của nút «⋯» (§3.2). */
 export const nhanViecKhac = (tenDong: string): string => `Thao tác khác: ${tenDong}`;
 export const CAU_DA_KHOA_CAP = "Đã khoá cấp.";

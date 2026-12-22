@@ -58,7 +58,7 @@ function sentList(): { root: HTMLElement; reload: () => Promise<void> } {
 
   function revokeConfirm(t: TinDaGuiDto): HTMLElement | null {
     if (!confirmRevoke.has(t.id)) return null;
-    const yes = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem" }, "Thu hồi");
+    const yes = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem" }, "Gỡ tin này");
     const no = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "Giữ lại");
     no.addEventListener("click", () => {
       confirmRevoke.delete(t.id);
@@ -71,7 +71,7 @@ function sentList(): { root: HTMLElement; reload: () => Promise<void> } {
         await load();
       }, yes),
     );
-    return h("div", { class: "ntf-confirm" }, h("p", null, "Thu hồi tin này? Tin sẽ biến khỏi hộp thông báo và dải nhắc của mọi người. Không hoàn tác được."), thanhNut(null, yes, no));
+    return h("div", { class: "ntf-confirm" }, h("p", null, "Gỡ tin này? Tin sẽ biến khỏi hộp thông báo và dải nhắc của mọi người. Không hoàn tác được."), thanhNut(null, yes, no));
   }
 
   function itemEl(t: TinDaGuiDto): HTMLElement {
@@ -94,7 +94,7 @@ function sentList(): { root: HTMLElement; reload: () => Promise<void> } {
         });
       }
     });
-    const revokeBtn = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem" }, "Thu hồi");
+    const revokeBtn = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem" }, "Gỡ tin này");
     revokeBtn.addEventListener("click", () => {
       confirmRevoke.add(t.id);
       render();
@@ -107,7 +107,7 @@ function sentList(): { root: HTMLElement; reload: () => Promise<void> } {
         "div",
         { class: "ntf-sent-meta" },
         t.quanTrong && h("span", { class: "huy-hieu", "data-tong": "cat" }, "Quan trọng"),
-        t.thuHoiLuc && h("span", { class: "huy-hieu", "data-tong": "xam" }, "Đã thu hồi"),
+        t.thuHoiLuc && h("span", { class: "huy-hieu", "data-tong": "xam" }, "Đã gỡ"),
         h("span", null, `${nguoiNhanText(t.nguoiNhan)} · ${vnDateTimeText(t.luc)}`),
       ),
       t.quanTrong && h("div", { class: "ntf-sent-meta" }, h("span", null, `${t.soDaHieu}/${t.soNguoiNhan} người đã bấm Đã hiểu`)),

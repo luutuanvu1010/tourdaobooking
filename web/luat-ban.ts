@@ -270,9 +270,9 @@ async function moThemLuat(): Promise<void> {
   const ghiChu = h("textarea", { class: "o", "data-loai": "nhieu-dong", id: "lb-ghi-chu", maxLength: 200, rows: 2 });
   const loi = h("p", { class: "o-loi", role: "alert", hidden: true });
   const huy = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "Huỷ");
-  const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", id: "lb-luu" }, "Thêm luật");
+  const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", id: "lb-luu" }, "Thêm luật chặn bán");
   const bang = moBangTruot({
-    title: "Thêm luật bán",
+    title: "Thêm luật chặn bán",
     body: [luoi(null,
       cc.loi ? h("p", { class: "o-loi" }, `Chưa tải đủ danh sách để chọn: ${cc.loi}`) : null,
       !coDacDiem && dm ? h("p", { class: "khoi-mo-ta" }, "Chưa có đặc điểm dịch vụ nào đang dùng nên chưa đặt được luật theo đặc điểm.") : null,

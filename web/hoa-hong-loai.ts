@@ -51,7 +51,7 @@ function nutBatTat(nut: NonNullable<ReturnType<typeof nhanLoaiDoiTac>["nut"]>, t
     if (nut.hanhDong === "tat" && !(await hoiXacNhan({ ...hopTatLoai(ten), opener: n }))) return;
     n.disabled = true;
     loiEl.hidden = true;
-    const loi = await mo.guiNhanh(`/api/pricing/loai-doi-tac/${encodeURIComponent(code)}/${nut.hanhDong}`, nut.hanhDong === "tat" ? "Đã tắt vai trò." : "Đã bật vai trò.");
+    const loi = await mo.guiNhanh(`/api/pricing/loai-doi-tac/${encodeURIComponent(code)}/${nut.hanhDong}`, nut.hanhDong === "tat" ? "Đã ngừng hưởng hoa hồng." : "Đã cho hưởng hoa hồng lại.");
     if (loi !== null) {
       n.disabled = false;
       loiEl.textContent = loi;

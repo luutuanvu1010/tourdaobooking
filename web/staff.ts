@@ -239,7 +239,7 @@ const oCapCuaS = (s: Api.StaffListRowDto): HTMLElement | null =>
 
 /** Tài khoản đang tắt: «Chưa kích hoạt» (sinh từ phiếu đăng ký, chưa tự đặt PIN — ADR-0207 Đ7) hoặc «Ngưng». */
 const trangThaiTat = (s: Api.StaffListRowDto): HTMLElement =>
-  s.chuaKichHoat ? h("span", { class: "huy-hieu", "data-tong": "cat", "data-chua-kich-hoat": "1" }, "Chưa kích hoạt") : h("span", { class: "huy-hieu", "data-tong": "xam" }, "Ngưng");
+  s.chuaKichHoat ? h("span", { class: "huy-hieu", "data-tong": "cat", "data-chua-kich-hoat": "1" }, "Chưa kích hoạt") : h("span", { class: "huy-hieu", "data-tong": "xam" }, "Ngừng");
 
 /** Các huy hiệu của một tài khoản (dòng phụ dưới tên): đang tắt, bị khoá, hai lớp. */
 const huyHieuCua = (s: Api.StaffListRowDto): HTMLElement =>
@@ -351,9 +351,9 @@ function row(s: Api.StaffListRowDto): HTMLElement {
           !isMe &&
           !s.chuaKichHoat && // ADR-0207 Đ7: tài khoản chưa kích hoạt chỉ có đường «Gửi lại lời mời» (hàng chờ phiếu đăng ký); máy chủ trả 409 cho «Kích hoạt lại»
           btn(
-            s.active ? "Ngưng" : "Kích hoạt lại",
+            s.active ? "Ngừng tài khoản" : "Mở lại tài khoản",
             async () => {
-              if (s.active && !(await hoiXacNhan({ tieuDe: "Ngưng", hauQua: `Ngưng tài khoản ${s.fullName}? Họ sẽ bị đăng xuất ngay.`, nhanNguyHiem: "Ngưng" }))) return;
+              if (s.active && !(await hoiXacNhan({ tieuDe: "Ngừng tài khoản", hauQua: `Ngừng tài khoản ${s.fullName}? Họ sẽ bị đăng xuất ngay.`, nhanNguyHiem: "Ngừng tài khoản" }))) return;
               if (await act(() => api(`/api/staff/${s.id}`, { method: "PATCH", body: { active: !s.active } }))) await load();
             },
             s.active ? "nguy-hiem" : "loi",
@@ -415,9 +415,9 @@ function card(s: Api.StaffListRowDto): HTMLElement {
         !isMe &&
         !s.chuaKichHoat && // ADR-0207 Đ7: tài khoản chưa kích hoạt chỉ có đường «Gửi lại lời mời» (hàng chờ phiếu đăng ký); máy chủ trả 409 cho «Kích hoạt lại»
         btn(
-          s.active ? "Ngưng" : "Kích hoạt lại",
+          s.active ? "Ngừng tài khoản" : "Mở lại tài khoản",
           async () => {
-            if (s.active && !(await hoiXacNhan({ tieuDe: "Ngưng", hauQua: `Ngưng tài khoản ${s.fullName}? Họ sẽ bị đăng xuất ngay.`, nhanNguyHiem: "Ngưng" }))) return;
+            if (s.active && !(await hoiXacNhan({ tieuDe: "Ngừng tài khoản", hauQua: `Ngừng tài khoản ${s.fullName}? Họ sẽ bị đăng xuất ngay.`, nhanNguyHiem: "Ngừng tài khoản" }))) return;
             if (await act(() => api(`/api/staff/${s.id}`, { method: "PATCH", body: { active: !s.active } }))) await load();
           },
           s.active ? "nguy-hiem" : "loi",

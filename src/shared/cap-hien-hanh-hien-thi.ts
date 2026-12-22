@@ -22,7 +22,7 @@ export const CHU_CAP = {
   chonCapRieng: "Chọn cấp riêng cho đối tác",
   tuNgay: "Từ ngày",
   luu: "Lưu",
-  dungTheoVaiTro: "Dùng cấp theo vai trò",
+  dungTheoVaiTro: "Bỏ cấp riêng, theo cấp của vai trò",
   // Ruling R13 (chủ dự án, qua điều phối 2/11): câu CỐ ĐỊNH cạnh nút — nói cả ngày hiệu lực lẫn hậu quả khi vai trò chưa gắn cấp (DTO không cho biết cấp theo vai trò khi đang có cấp riêng, nên không thể
   // cảnh báo riêng từng hồ sơ; không thêm khoá DTO).
   dungTheoVaiTroLuuY: "Có hiệu lực từ ngày mai. Nếu vai trò chưa có cấp, tài khoản sẽ thành «Chưa có cấp».",

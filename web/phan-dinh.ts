@@ -138,7 +138,7 @@ const nutChot = (nhan: string, action: string, bam: (n: HTMLButtonElement) => vo
 };
 
 function formPhanDinh(p: Api.PhieuPhanDinhDto): { nut: HTMLButtonElement; bang: HTMLElement } {
-  return khoiMo("Phân định", "phan-dinh", () => {
+  return khoiMo("Quyết định ai chịu", "phan-dinh", () => {
     const th = oTruongHop();
     const ben = oBenChiu();
     const so = oTien(p.soTienDeNghi, "Số giảm trừ (₫)");
@@ -152,14 +152,14 @@ function formPhanDinh(p: Api.PhieuPhanDinhDto): { nut: HTMLButtonElement; bang: 
     };
     th.o.addEventListener("change", capNhat);
     capNhat();
-    return [th.el, ben.el, so.el, raEl, lyDo.el, nutChot("Lưu phân định", "chot-phan-dinh", (n) => {
+    return [th.el, ben.el, so.el, raEl, lyDo.el, nutChot("Lưu quyết định", "chot-phan-dinh", (n) => {
       const t = TRUONG_HOP[th.doc()];
       const benId = ben.doc();
       if (t.benChiu === "ho_so" && !benId) { showError(errorEl, "Chọn bên chịu trách nhiệm từ danh sách gợi ý."); return; }
       void chay(() => api(`/api/ledger/phan-dinh/${p.id}/quyet`, {
         method: "POST",
         body: { truongHop: th.doc(), soTien: so.doc(), coTienRa: t.tienRaDuoc && ra.checked, lyDo: lyDo.doc(), ...(benId && t.benChiu === "ho_so" ? { benChiuPartyId: benId } : {}) },
-      }), "Đã phân định — chờ một người khác ghi sổ.", n);
+      }), "Đã lưu quyết định — chờ một người khác ghi tiền.", n);
     })];
   });
 }
@@ -167,7 +167,7 @@ function formPhanDinh(p: Api.PhieuPhanDinhDto): { nut: HTMLButtonElement; bang: 
 /** Ghi sổ. Có trả khách: hình thức + người trả (Công ty). Không trả khách: nếu sổ còn ghi đủ thì sửa khoản thu trong chính lần ghi này (T4). */
 function formGhi(p: Api.PhieuPhanDinhDto): { nut: HTMLButtonElement; bang: HTMLElement } {
   const pd = p.phanDinh!;
-  return khoiMo("Ghi sổ theo phân định", "ghi-so", async () => {
+  return khoiMo("Ghi tiền theo quyết định", "ghi-so", async () => {
     const ngayThat = h("input", { type: "date" }) as HTMLInputElement;
     const ngayThatEl = oTr("Ngày thật nếu khác hôm nay (chỉ ghi chú)", ngayThat);
     const thanNgay = (): Record<string, unknown> => (ngayThat.value ? { ngayThat: ngayThat.value } : {});
@@ -175,14 +175,14 @@ function formGhi(p: Api.PhieuPhanDinhDto): { nut: HTMLButtonElement; bang: HTMLE
       const ht = oHinhThuc();
       return [
         h("p", null, `Trả ${vnd(pd.soTien)} cho khách, người trả: Công ty.`), ht.el, ngayThatEl,
-        nutChot("Ghi sổ", "chot-ghi", (n) => void chay(() => api(`/api/ledger/phan-dinh/${pd.id}/ghi`, { method: "POST", body: { hinhThuc: ht.doc(), nguoiTra: "cong_ty", ...thanNgay() } }), "Đã ghi sổ.", n)),
+        nutChot("Ghi tiền", "chot-ghi", (n) => void chay(() => api(`/api/ledger/phan-dinh/${pd.id}/ghi`, { method: "POST", body: { hinhThuc: ht.doc(), nguoiTra: "cong_ty", ...thanNgay() } }), "Đã ghi tiền.", n)),
       ];
     }
     const t = await api<Api.OrderPaymentsResponse>(`/api/orders/${encodeURIComponent(p.orderId)}/payments`);
     // ADR-0178 Đ1 mục 2: đơn mang dấu Tắt ⇒ khoản thu đúng do hồ sơ người lập thu; người lập chưa gắn hồ sơ ⇒ không sửa được ở đây (ghi sổ không kèm sửa vẫn chạy).
     const nguoiThuDung = nguoiThuSuaPhanDinh(t.kenhThu);
     if (nguoiThuDung === null) {
-      return [ngayThatEl, nutChot("Ghi sổ", "chot-ghi", (n) => void chay(() => api(`/api/ledger/phan-dinh/${pd.id}/ghi`, { method: "POST", body: thanNgay() }), "Đã ghi sổ.", n))];
+      return [ngayThatEl, nutChot("Ghi tiền", "chot-ghi", (n) => void chay(() => api(`/api/ledger/phan-dinh/${pd.id}/ghi`, { method: "POST", body: thanNgay() }), "Đã ghi tiền.", n))];
     }
     const conHieuLuc = t.lanThu.filter((l) => !l.traLai && !l.daDao && !l.laDongDao);
     const chon = conHieuLuc.map((l) => ({ l, o: h("input", { type: "checkbox" }) as HTMLInputElement }));
@@ -194,12 +194,12 @@ function formGhi(p: Api.PhieuPhanDinhDto): { nut: HTMLButtonElement; bang: HTMLE
       h("p", { class: "khoi-mo-ta" }, "Khách thật sự chưa trả phần này thì sổ phải ghi đúng số khách đã trả. Chọn khoản thu cần sửa và nhập số đúng; nếu sổ đã đúng thì bỏ qua phần này."),
       ...chon.map((c) => h("label", { class: "hang" }, c.o, ` ${vnd(c.l.soTien)} · ${c.l.hinhThuc} · ${c.l.nguoiThu}`)),
       moi.el, ht.el, ma.el, lyDo.el);
-    return [sua, ngayThatEl, nutChot("Ghi sổ", "chot-ghi", (n) => {
+    return [sua, ngayThatEl, nutChot("Ghi tiền", "chot-ghi", (n) => {
       const cu = chon.filter((c) => c.o.checked).map((c) => c.l.id);
       void chay(() => guiCoCanhBaoTrung((boQua) => api(`/api/ledger/phan-dinh/${pd.id}/ghi`, {
         method: "POST",
         body: { ...thanNgay(), ...(cu.length > 0 ? { thay: { cu, lyDo: lyDo.doc(), moi: [{ soTien: moi.doc(), hinhThuc: ht.doc(), nguoiThu: nguoiThuDung, ...ma.than() }], ...(boQua ? { boQuaTrung: boQua } : {}) } } : {}) },
-      }), n), "Đã ghi sổ.", n);
+      }), n), "Đã ghi tiền.", n);
     })];
   });
 }
@@ -212,7 +212,7 @@ function formDoiBen(p: Api.PhieuPhanDinhDto): { nut: HTMLButtonElement; bang: HT
     const capNhat = (): void => { ben.el.hidden = TRUONG_HOP[th.doc()].benChiu === "cong_ty"; };
     th.o.addEventListener("change", capNhat);
     capNhat();
-    return [h("p", { class: "khoi-mo-ta" }, "Giảm trừ và tiền đã trả khách không đổi. Một người khác ghi sổ lần đổi này."), th.el, ben.el, lyDo.el, nutChot("Lưu phân định mới", "chot-doi-ben", (n) => {
+    return [h("p", { class: "khoi-mo-ta" }, "Giảm trừ và tiền đã trả khách không đổi. Một người khác chuyển nợ sang bên chịu mới."), th.el, ben.el, lyDo.el, nutChot("Lưu bên chịu mới", "chot-doi-ben", (n) => {
       const t = TRUONG_HOP[th.doc()];
       const benId = ben.doc();
       if (t.benChiu === "ho_so" && !benId) { showError(errorEl, "Chọn bên chịu trách nhiệm từ danh sách gợi ý."); return; }
@@ -244,9 +244,9 @@ function formHuy(p: Api.PhieuPhanDinhDto): { nut: HTMLButtonElement; bang: HTMLE
 function thePhieu(p: Api.PhieuPhanDinhDto): HTMLElement {
   const pd = p.phanDinh;
   const ghiDoi = p.coTheGhiDoi && p.dangDoiBenChiu
-    ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "ghi-doi" }, "Ghi sổ lần đổi bên chịu") as HTMLButtonElement
+    ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "ghi-doi" }, "Chuyển nợ sang bên chịu mới") as HTMLButtonElement
     : null;
-  ghiDoi?.addEventListener("click", () => void chay(() => api(`/api/ledger/phan-dinh/${p.dangDoiBenChiu!.id}/ghi`, { method: "POST", body: {} }), "Đã ghi sổ lần đổi bên chịu.", ghiDoi));
+  ghiDoi?.addEventListener("click", () => void chay(() => api(`/api/ledger/phan-dinh/${p.dangDoiBenChiu!.id}/ghi`, { method: "POST", body: {} }), "Đã chuyển nợ sang bên chịu mới.", ghiDoi));
   const form = [p.coThePhanDinh ? formPhanDinh(p) : null, p.coTheGhi ? formGhi(p) : null, p.coTheDoiBenChiu ? formDoiBen(p) : null, p.coTheHuy ? formHuy(p) : null].filter((x) => x !== null);
   const nut = [...form.map((f) => f.nut), ghiDoi].filter((x) => x !== null);
   return h("div", { class: "dong", "data-id": p.id, "data-trang-thai": p.trangThai },
@@ -258,10 +258,10 @@ function thePhieu(p: Api.PhieuPhanDinhDto): HTMLElement {
         p.t11QuaHan ? h("span", { class: "huy-hieu", "data-tong": "do", "data-khoi": "t11-qua-han" }, "Quá 7 ngày chưa rõ ai chịu") : null),
       cap("Đề nghị", vnd(p.soTienDeNghi), { kieu: "so" }),
       h("span", { class: "o-phu" }, `${p.nguoiDeNghi} · ${dateTime(p.luc)} · ${p.lyDoDeNghi}`),
-      pd ? h("span", null, `Phân định: ${nhanTH(pd.truongHop)} · ${pd.benChiu} chịu ${vnd(pd.soTien)}${pd.coTienRa ? " · có trả tiền cho khách" : " · không trả tiền cho khách"}`) : null,
+      pd ? h("span", null, `Quyết định: ${nhanTH(pd.truongHop)} · ${pd.benChiu} chịu ${vnd(pd.soTien)}${pd.coTienRa ? " · có trả tiền cho khách" : " · không trả tiền cho khách"}`) : null,
       pd ? h("span", { class: "o-phu" }, `${pd.nguoiPhanDinh} · ${dateTime(pd.luc)} · ${pd.lyDo}`) : null,
       p.benChiuKhongTaiKhoan ? h("span", { "data-khoi": "ben-chiu-khong-tai-khoan" }, "Bên này chưa có tài khoản nên không nhận được tin và không phản hồi trên Nền tảng; văn phòng cần báo trực tiếp.") : null,
-      p.ghi ? h("span", null, `Đã ghi sổ: ${vnd(p.ghi.conHieuLuc)} còn hiệu lực · ${p.ghi.nguoiGhi} · ${dateTime(p.ghi.luc)}`) : null,
+      p.ghi ? h("span", null, `Đã ghi tiền: ${vnd(p.ghi.conHieuLuc)} còn hiệu lực · ${p.ghi.nguoiGhi} · ${dateTime(p.ghi.luc)}`) : null,
       p.ghi && p.ghi.daNop > 0 ? h("span", { "data-khoi": "da-nop" }, `Bên chịu đã nộp ${vnd(p.ghi.daNop)} cho khoản này nên không đổi hay huỷ được trên Nền tảng. Cần xử lý thì báo Quản trị hệ thống.`) : null,
       p.dangDoiBenChiu ? h("span", null, `Đổi bên chịu chờ ghi: ${nhanTH(p.dangDoiBenChiu.truongHop)} · ${p.dangDoiBenChiu.benChiu} · ${p.dangDoiBenChiu.lyDo}`) : null,
       ...p.phanHoi.map((r) => h("span", { class: "o-phu" }, `Phản hồi của ${r.nguoi} (${dateTime(r.luc)}): ${r.noiDung}`)),
@@ -295,7 +295,7 @@ async function taiLai(): Promise<void> {
   }
   const ds = await api<Api.DanhSachPhanDinhResponse>("/api/ledger/phan-dinh");
   byId("pd-khoi-phieu").hidden = false;
-  byId("pd-dem").textContent = `${ds.choPhanDinh} phiếu chờ phân định · ${ds.choGhi} phiếu chờ ghi sổ`;
+  byId("pd-dem").textContent = `${ds.choPhanDinh} phiếu chờ quyết định · ${ds.choGhi} phiếu chờ ghi tiền`;
   replaceChildren(byId("pd-phieu-ds"), ...ds.phieu.map(thePhieu));
   const rong = byId("pd-phieu-rong");
   rong.hidden = ds.phieu.length > 0;

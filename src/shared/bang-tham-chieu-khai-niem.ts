@@ -2065,6 +2065,7 @@ export const CHU_DUNG_CHUNG: readonly ChuDungChung[] = [
   { chu: "Duyệt", vi: "Đứng trên dòng yêu cầu hoặc đề nghị đang chờ và duyệt đúng thứ đó." },
   { chu: "Điều chỉnh", vi: "Đứng trên dòng khách hoặc khối chi phí đang xem và mở khung điều chỉnh đúng thứ đó." },
   { chu: "Lưu sửa", vi: "Nút lưu của hộp sửa; tiêu đề hộp nói đang sửa gì." },
+  { chu: "Lưu chỗ sửa", vi: "Nút lưu của hộp sửa chỗ nhập sai ở Hoa hồng đối tác (dòng mức, cấp của vai trò, cấp riêng); tiêu đề hộp nói đang sửa gì." },
   { chu: "Ngừng dùng", vi: "Đứng trên dòng liên hệ hoặc ở màn của một xe: cùng kiểu việc, khác đối tượng (ADR-0166 câu 9; hồ sơ rà soát 2026-11-04)." },
   { chu: "Thêm nhóm", vi: "Ở trang của từng loại nhóm (nhóm dịch vụ, nhóm hỗ trợ): tiêu đề trang nói đang thêm nhóm gì." },
   { chu: "Lưu thành bản mới", vi: "Ở trang cài đặt có nhiều bản (chính sách điều phối, Trợ lý): tiêu đề khối nói đang lưu cái gì." },

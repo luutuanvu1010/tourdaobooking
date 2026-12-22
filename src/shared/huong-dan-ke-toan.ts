@@ -118,7 +118,7 @@ Kế toán có nút [[+ Hồ sơ mới]] và được thêm, sửa hồ sơ khá
 
 1. Bấm [[Hoa hồng đối tác]]: ô **Kiểm tra hoa hồng** cho biết mức của một đối tác; thẻ **Cấp độ đại lý** là bảng mức (hàng là dịch vụ, cột là cấp); thẻ **Vai người dùng** cho biết vai trò theo cấp nào.
 2. Bấm ô **—** ở hàng dịch vụ và cột cấp, chọn **Tính bằng** (Phần trăm hoặc Số tiền) và **Áp cho**, nhập ngày bắt đầu rồi bấm [[Thêm mức]]. Hàng **Mọi dịch vụ** và hàng nhóm dùng cho mức chung.
-3. Đổi mức: bấm ô đã có mức, chọn [[Đổi]], nhập mức mới và ngày bắt đầu. Hết dùng hẳn: chọn [[Ngừng]] và ngày cuối; qua ngày đó, ai có «Quyền xoá» thì [[Xoá]] được.
+3. Bấm ô đã có mức, [[Đặt mức mới từ ngày…]], nhập mức và ngày. Hết dùng: [[Ngừng áp dụng mức này]] và ngày cuối; qua ngày đó, ai có «Quyền xoá» thì [[Xoá]] được.
 
 Mức riêng cho một đối tác: bấm [[＋ Thêm mức riêng cho đối tác]]; muốn xem mức của họ, gõ tên ở **Kiểm tra hoa hồng**. Vai trò chỉ theo cấp.
 
@@ -132,7 +132,7 @@ Mức riêng cho một đối tác: bấm [[＋ Thêm mức riêng cho đối t�
 
 1. Bấm [[Hoa hồng đối tác]], [[＋ Thêm vai trò]] và gõ tên.
 2. Cho vai trò mới theo một cấp bằng [[Chọn cấp cho vai trò này]].
-3. Không dùng nữa: [[Tắt]]; cần lại: [[Bật]]; bỏ hẳn: [[Xoá]]. Vai trò **Có sẵn** không tắt được.
+3. Không dùng nữa: [[Ngừng hưởng hoa hồng]]; cần lại: [[Cho hưởng hoa hồng lại]]; bỏ hẳn: [[Xoá]]. Vai trò **Có sẵn** không ngừng được.
 4. Đổi tên, ghi chú: bấm [[Sửa]].
 
 Gắn vai trò cho hồ sơ ở Danh bạ là việc của Quản trị hoặc Quản trị hệ thống. Vai trò đã tắt thì không gắn thêm, nhưng đơn đã xác nhận vẫn giữ nguyên hoa hồng.`,

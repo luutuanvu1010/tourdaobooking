@@ -107,7 +107,7 @@ test("đ4 (iv): hoàn cho khách SAU Đã giao ⇒ 409 chỉ sang màn Phân đ�
   const h = await w.call("POST", "/api/ledger/refunds", { as: KT, body: { orderId: id, soTien: 100_000, hinhThuc: "CASH", nguoiTra: "cong_ty" } });
   assert.equal(h.status, 409, h.text);
   assert.equal(h.json.error.code, "refund_after_delivered");
-  assert.equal(h.json.error.message, "Đơn đã ở bước Khách đã trả đủ — hoàn cho khách cần phân định trách nhiệm trước: mở màn «Phân định trách nhiệm».");
+  assert.equal(h.json.error.message, "Đơn đã ở bước Khách đã trả đủ — hoàn cho khách cần quyết định ai chịu trước: mở màn «Hoàn tiền, bồi thường».");
   // HDV nộp đủ để chỉ còn điều kiện I1; dữ liệu cũ lệch (SQL tay, gỡ trigger 0083 trong DB thử) ⇒ Hoàn thành bị chặn.
   assert.equal((await w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${HDV}`, phanBo: [{ orderId: id, soTien: 1_000_000 }] } })).status, 201);
   w.sqlite.exec("DROP TRIGGER bil_receipt_after_delivered");

@@ -42,14 +42,14 @@ test("R-1: hiệu lực ghi ngày tính trọn; khoảng rỗng nói «không ch
 });
 
 test("R-1 (K-7): «Kết thúc ngay» = luật thôi chặn từ bây giờ; ô «Đến ngày» nói luật vẫn chặn tới hết ngày đó (hẹn hôm nay ⇒ vẫn chặn hết hôm nay)", () => {
-  assert.equal(NUT_KET_THUC_NGAY, "Kết thúc ngay");
+  assert.equal(NUT_KET_THUC_NGAY, "Bỏ chặn ngay"); // tên chủ chọn 2026-12-22 (rà tên nút lượt 2, câu 8); tên cũ «Kết thúc ngay»
   assert.equal(CAU_KET_THUC_NGAY, "Luật thôi chặn từ bây giờ.");
   assert.equal(DONG_PHU_DEN_NGAY, "Luật vẫn chặn tới hết ngày này.");
   assert.equal(dongPhuDenNgay("", HOM_NAY), DONG_PHU_DEN_NGAY);
   assert.equal(dongPhuDenNgay("2026-11-05", HOM_NAY), "Luật vẫn chặn tới hết ngày này (05/11/2026), thôi chặn từ 06/11/2026.");
   const hn = dongPhuDenNgay(HOM_NAY, HOM_NAY);
   assert.match(hn, /vẫn chặn tới hết hôm nay/);
-  assert.match(hn, /Kết thúc ngay/);
+  assert.match(hn, /Bỏ chặn ngay/);
   // Hộp xác nhận: luật đang áp dụng ⇒ nói ngày ghi là hôm qua; luật sắp áp dụng ⇒ không chặn ngày nào.
   const dang = hauQuaKetThucNgay(luat(), HOM_NAY);
   assert.match(dang, /^Luật thôi chặn từ bây giờ\./);

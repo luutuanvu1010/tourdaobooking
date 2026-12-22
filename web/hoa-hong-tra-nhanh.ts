@@ -35,7 +35,7 @@ function dungForm(d: DuLieuHoaHong, cuonToi: (k: Api.ThuTraResponse["ketQua"]) =
   const loiDv = h("p", { class: "field-error", role: "alert", hidden: true });
   const ngay = h("input", { id: `${id}-ngay`, class: "o", type: "date", value: d.homNay });
   const loiNgay = h("p", { class: "field-error", role: "alert", hidden: true });
-  const tra = h("button", { type: "submit", class: "nut", "data-cap": "phu" }, "Tra");
+  const tra = h("button", { type: "submit", class: "nut", "data-cap": "phu" }, "Kiểm tra");
   const ketQua = h("div", { class: "hh-tn-ket-qua", "aria-live": "polite" });
 
   const loaiBat = d.loai.filter((l) => l.dangBat);

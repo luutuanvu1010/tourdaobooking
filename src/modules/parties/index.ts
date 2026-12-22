@@ -590,7 +590,7 @@ function cauViecDoKhiThoiVai(v: ViecDoKhiThoiVai): string | null {
   }
   if (v.mucRiengMo) {
     con.push("mức riêng đang áp dụng");
-    ra.push("ngừng mức riêng bằng nút «Ngừng» ở trang «Hoa hồng đối tác»");
+    ra.push("ngừng mức riêng bằng nút «Ngừng áp dụng mức này» ở trang «Hoa hồng đối tác»");
   }
   return con.length === 0 ? null : `Chưa gỡ được vai trò này vì đây là vai trò hưởng hoa hồng cuối cùng và hồ sơ còn: ${con.join("; ")}. Hãy ${ra.join("; ")}. Xong việc thì bấm lại «Kết thúc».`;
 }

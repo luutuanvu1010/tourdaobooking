@@ -38,7 +38,7 @@ Nền tảng tự chặn: một người vừa vai trò nội bộ vừa vai tr�
       noiDung: `1. [[Quản lý tài khoản]], ở dòng người đó bấm [[Sửa]].
 2. Sửa [[Họ tên]], [[Số điện thoại đăng nhập]] nếu cần. Đổi số là đổi tên đăng nhập của họ.
 3. Tick hoặc bỏ tick vai trò. Xem kỹ dòng **Sẽ thêm** và **Sẽ mất**. Đổi vai trò có thể đăng xuất máy thừa. Bấm [[Lưu]]; không lưu thì bấm [[Đóng]].
-4. **Nghỉ việc**: bấm [[Ngưng]], xác nhận. Họ bị đăng xuất ngay. Quay lại làm thì bấm [[Kích hoạt lại]]. Ngưng không xoá tài khoản.
+4. **Nghỉ việc**: bấm [[Ngừng tài khoản]], xác nhận. Họ bị đăng xuất ngay. Quay lại làm thì bấm [[Mở lại tài khoản]]. Ngừng không xoá tài khoản.
 
 Bạn chỉ sửa được tài khoản **không có quyền Quản trị hoặc Nhân sự**; trên dòng của họ các nút bị ẩn.`,
     },

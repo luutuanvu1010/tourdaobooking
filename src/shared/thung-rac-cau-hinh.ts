@@ -90,7 +90,7 @@ export const CAU_CAP_CHUA_KHOA = "Cấp độ đại lý này đang mở. Hãy �
 export const CAU_CAP_KHONG_O_THUNG_RAC = "Cấp độ đại lý này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
 
 // ---- Mức hoa hồng — ADR-0238 Phần 3, Task 3. CHỜ CHỦ CHỌN (AI viết 2026-12-05). «Đã ngừng hoặc đã huỷ» là hàm `mucDaNgungHoacHuy` của pricing (cùng `hieuLuc` / `conApHoacSap`). ----
-export const CAU_MUC_CON_AP = "Mức này còn hiệu lực hoặc sắp áp. Hãy «Ngừng» mức (ngày cuối là hôm qua hoặc trước đó) rồi mới xoá.";
+export const CAU_MUC_CON_AP = "Mức này còn hiệu lực hoặc sắp áp. Hãy bấm «Ngừng áp dụng mức này» (ngày cuối là hôm qua hoặc trước đó) rồi mới xoá.";
 export const CAU_MUC_KHONG_O_THUNG_RAC = "Mức hoa hồng này không còn trong dữ liệu đã xoá (có thể vừa được khôi phục). Tải lại để xem.";
 
 // ---- Xe, giấy tờ, địa điểm — ADR-0247 (kế hoạch docs/superpowers/plans/2026-12-08-nut-xoa-xe-giay-to-dia-diem.md, mục «Tên đã chốt»). CHỜ CHỦ CHỌN (AI viết 2026-12-08); gói GHÉP khai

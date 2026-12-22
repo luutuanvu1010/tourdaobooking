@@ -87,7 +87,7 @@ export function dungKhoiPhieuXoa(goc: HTMLElement, staff: Staff): void {
       p.lyDo ? h("span", null, `Lý do: ${p.lyDo}`) : null,
       h("span", { class: "muted" }, `${p.nguoiXuLy ? `Người xử lý: ${p.nguoiXuLy} · ` : ""}${vnDateTimeText(p.luc)}`),
       p.chuaChepNgoai
-        ? h("span", { class: "xm-hang-nut" }, h("span", { class: "xm-chan" }, "Chưa chép bản lưu ngoài"), h("button", { type: "button", class: "nut", "data-cap": "phu", onclick: () => void chayLai() }, "Chạy lại"))
+        ? h("span", { class: "xm-hang-nut" }, h("span", { class: "xm-chan" }, "Chưa chép bản lưu ngoài"), h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", onclick: () => void chayLai() }, "Xoá nốt ảnh còn sót"))
         : null);
   }
 
@@ -151,15 +151,15 @@ export function dungKhoiPhieuXoa(goc: HTMLElement, staff: Staff): void {
       dongChiTiet();
       void taiDanhSach();
     };
-    const nutThucHien = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", id: "px-thuc-hien" }, "Thực hiện") as HTMLButtonElement;
+    const nutThucHien = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", id: "px-thuc-hien" }, "Xoá dữ liệu của người này") as HTMLButtonElement;
     const nutTu = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "px-tu-choi" }, "Từ chối") as HTMLButtonElement;
     const xacNhanTh = h("div", { class: "xm-xac-nhan", id: "px-xac-nhan-thuc-hien", hidden: true },
-      h("p", null, "Thực hiện xoá? Việc này không hoàn tác được."),
+      h("p", null, "Xoá dữ liệu của người này? Việc này không hoàn tác được."),
       h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-tong": "nguy-hiem", id: "px-xac-nhan-thuc-hien-nut", onclick: () => void xongLenh(async () => {
         const r = await api<Api.PhieuXoaThucHienResponse>(`/api/parties/phieu-xoa/${d.id}/thuc-hien`, { method: "POST", body: { xacNhan: true } });
         const them = [r.conChoXoaKho > 0 ? `Còn ${r.conChoXoaKho} ảnh chờ xoá khỏi kho.` : null, r.chuaChepNgoai ? "Chưa chép bản lưu ngoài." : null].filter(Boolean);
-        return `Đã thực hiện xoá.${them.length ? ` ${them.join(" ")} Bấm “Chạy lại” ở tab Đã xử lý.` : ""}`;
-      }) }, "Thực hiện xoá"),
+        return `Đã xoá dữ liệu.${them.length ? ` ${them.join(" ")} Bấm “Xoá nốt ảnh còn sót” ở tab Đã xử lý.` : ""}`;
+      }) }, "Xoá dữ liệu"),
       h("button", { type: "button", class: "nut", "data-cap": "phu", onclick: () => { xacNhanTh.hidden = true; } }, "Thôi"));
     const gui = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-tong": "nguy-hiem", id: "px-gui-tu-choi", disabled: true }, "Gửi từ chối") as HTMLButtonElement;
     const chon = LY_DO_TU_CHOI_XOA.map((x) => {
@@ -205,7 +205,7 @@ export function dungKhoiPhieuXoa(goc: HTMLElement, staff: Staff): void {
         hienLoi(null);
         try {
           const r = await api<Api.AnhCanXoaXoaResponse>("/api/parties/anh-can-xoa/xoa", { method: "POST", body: { ids: [...chonAnh] } });
-          hienOk(`Đã xoá ${r.daQuyet} ảnh.${r.boQua > 0 ? ` Bỏ qua ${r.boQua} ảnh không còn đủ điều kiện xoá.` : ""}${r.conChoXoaKho > 0 ? ` Còn ${r.conChoXoaKho} ảnh chờ xoá khỏi kho, bấm “Chạy lại” ở mục Yêu cầu xoá dữ liệu.` : ""}`);
+          hienOk(`Đã xoá ${r.daQuyet} ảnh.${r.boQua > 0 ? ` Bỏ qua ${r.boQua} ảnh không còn đủ điều kiện xoá.` : ""}${r.conChoXoaKho > 0 ? ` Còn ${r.conChoXoaKho} ảnh chờ xoá khỏi kho, bấm “Xoá nốt ảnh còn sót” ở mục Yêu cầu xoá dữ liệu.` : ""}`);
         } catch (e) {
           hienLoi(cauLoi(e));
         }

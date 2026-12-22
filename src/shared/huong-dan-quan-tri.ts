@@ -39,7 +39,7 @@ Bạn không thấy các vai trò quản lý (Giám đốc, Điều hành chung,
 4. Cần cộng hoặc bớt riêng một quyền: mở [[Chỉnh riêng cho người này (cộng hoặc bớt quyền)]], tick ở [[Cộng thêm]] hoặc [[Bớt đi]], gõ lý do (bắt buộc).
 5. Bấm [[Lưu]]; không lưu thì bấm [[Đóng]].
 
-Tài khoản đối tác có cột **Cấp độ đại lý**: bấm ô, [[Chọn cấp độ đại lý]], **Từ ngày**, [[Lưu]]; [[Dùng cấp theo vai trò]] để bỏ cấp riêng.`,
+Tài khoản đối tác có cột **Cấp độ đại lý**: bấm ô, [[Chọn cấp độ đại lý]], **Từ ngày**, [[Lưu]]; [[Bỏ cấp riêng, theo cấp của vai trò]] để bỏ cấp riêng.`,
     },
     {
       tieuDe: "Quên PIN, bị khoá, mất máy, nghỉ việc",
@@ -48,7 +48,7 @@ Tài khoản đối tác có cột **Cấp độ đại lý**: bấm ô, [[Chọ
 - **Quên PIN**: bấm [[Đặt lại PIN]], xác nhận. PIN cũ, Face ID mất hiệu lực; mọi máy của họ bị đăng xuất. Gửi riêng PIN mới rồi bấm [[Đã ghi lại, ẩn đi]].
 - **Bị khoá vì gõ sai nhiều lần**: dòng có nhãn [[Bị khoá đăng nhập]]. Bấm [[Mở khoá]].
 - **Mất điện thoại**: bấm nút **Gỡ Face ID**, rồi [[Đặt lại PIN]].
-- **Nghỉ việc**: bấm [[Ngưng]], xác nhận. Họ bị đăng xuất ngay. Quay lại làm thì bấm [[Kích hoạt lại]].
+- **Nghỉ việc**: bấm [[Ngừng tài khoản]], xác nhận. Họ bị đăng xuất ngay. Quay lại làm thì bấm [[Mở lại tài khoản]].
 
 Bạn không đặt lại PIN của chính mình ở đây; tự đổi ở trang Tôi. Bạn chỉ quản lý được tài khoản **không có quyền Quản trị hoặc Nhân sự** (dòng còn lại không có nút).`,
     },
@@ -107,7 +107,7 @@ Lọc: [[Cần kiểm vé]], [[Đã ngừng bán]].`,
 
 1. [[Đặc điểm dịch vụ]], thẻ **Định nghĩa**: thêm, đổi tên, tắt đặc điểm và giá trị (tắt khi không còn dịch vụ, nhóm nào mang). Luật trỏ giá trị đã tắt thành «Không phủ dịch vụ nào» cho tới khi [[Bật lại]].
 2. Thẻ **Theo nhóm**: giá trị chung; giá trị riêng của dịch vụ thắng. Khai đủ thẻ «Chưa khai» trước khi đặt luật — dịch vụ chưa khai không bị chặn.
-3. [[Luật bán]]: [[Kết thúc ngay]] thôi chặn từ bây giờ; [[Đặt ngày kết thúc]] thì vẫn chặn tới hết ngày đó. Loại còn luật không tắt được.
+3. [[Luật bán]]: [[Bỏ chặn ngay]] thôi chặn từ bây giờ; [[Đặt ngày kết thúc]] thì vẫn chặn tới hết ngày đó. Loại còn luật không tắt được.
 4. Chuyển nhóm làm đổi luật bán: Nền tảng hỏi lại ([[Vẫn chuyển]]).`,
     },
     {
@@ -192,7 +192,7 @@ Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ l
     },
     {
       tieuDe: "Tình huống hay gặp",
-      noiDung: `- **Nhân viên không vào được Nền tảng**: xem dòng của họ. Bị khoá thì [[Mở khoá]]; có nhãn [[Ngưng]] thì hỏi lý do trước khi kích hoạt lại; quên PIN thì [[Đặt lại PIN]].
+      noiDung: `- **Nhân viên không vào được Nền tảng**: xem dòng của họ. Bị khoá thì [[Mở khoá]]; có nhãn [[Ngừng]] thì hỏi lý do trước khi mở lại tài khoản; quên PIN thì [[Đặt lại PIN]].
 - **Nhân viên không xác nhận được đơn vì giờ đón sát**: bấm [[Đặt gấp]] (đơn đối tác đang chờ: ngay trong bảng [[Còn vé, xác nhận đơn]]).
 - **Hai hồ sơ trùng trong Danh bạ**: [[Danh bạ]] → [[Hồ sơ nghi trùng]] → [[Gộp…]] → [[Gộp hồ sơ]].`,
     },
@@ -230,7 +230,7 @@ Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ l
 ### Gửi thông báo
 1. Mở [[Gửi thông báo]], gõ tiêu đề, nội dung.
 2. Chọn gửi cho [[Toàn công ty]] hoặc [[Chọn nhóm]]. Tick [[Tin quan trọng]] nếu cần mọi người bấm Đã hiểu.
-3. Bấm [[Gửi thông báo]]. Sau đó: [[Xem ai đã hiểu]], hoặc [[Thu hồi]] (không hoàn tác được).
+3. Bấm [[Gửi thông báo]]. Sau đó: [[Xem ai đã hiểu]], hoặc [[Gỡ tin này]] (không hoàn tác được).
 
 ### Chính sách điều phối
 Mở [[Chính sách điều phối]], sửa [[Hạn chốt trước giờ đón (phút)]], [[Cảnh báo sắp tới hạn chốt (phút)]], [[Khoảng nghỉ tài xế (phút)]], [[Khai lùi tối đa (phút)]], công tắc [[Phải đủ danh sách khách]]. Bấm [[Lưu thành bản mới]], có hiệu lực ngay; bản cũ vào [[Lịch sử bản]]. Liên kết [[Điều kiện theo cỡ xe, hạng bằng ›]] mở trang Điều kiện cho xe chạy.
