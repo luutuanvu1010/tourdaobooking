@@ -353,7 +353,10 @@ console.log("✓ 10) Hai lần Xác nhận cùng lúc ⇒ đúng [200, 409], m�
   await xacNhan(don.id);
   let chup3 = await banChup(don.id);
   assert.deepEqual(chup3.map((x) => [x.source, x.st, x.bp, x.rule, x.ben]), [["AUTO", "SET", 1200, CAP1.rule, DL3.id]], "bản chụp theo cấp riêng 12%");
-  r = await call(F, "POST", `/api/orders/${don.id}/delivered`, { lanThu: { soTien: 300000, hinhThuc: "CASH", nguoiThu: "toi" } });
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 4): lệnh chốt bước KÈM khoản thu bị từ chối ở đơn đi luật công nợ — HDV ghi khoản thu TRƯỚC rồi bấm (kịch bản cũ: thu kèm bước).
+  r = await call(F, "POST", `/api/orders/${don.id}/payments`, { soTien: 300000, hinhThuc: "CASH", nguoiThu: "toi" });
+  assert.equal(r.status, 201, `HDV thu trước: ${JSON.stringify(r.body)}`);
+  r = await call(F, "POST", `/api/orders/${don.id}/delivered`, {});
   assert.equal(r.status, 200, `Đã giao: ${JSON.stringify(r.body)}`);
   const dongHH = await sqlRows(`SELECT l.debtor_party_id AS no, l.creditor_party_id AS co, l.amount AS so FROM bil_debt_line l WHERE l.order_id = '${don.id}' AND l.kind_code = 'HOA_HONG'`);
   assert.deepEqual(dongHH, [{ no: congTyTruoc[0], co: DL3.id, so: 36000 }], "sổ ghi HOA_HONG 12% × 300.000 = 36.000 cho hồ sơ chưa tài khoản");

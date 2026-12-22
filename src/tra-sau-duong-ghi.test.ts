@@ -897,22 +897,38 @@ test("ADR-0197 «Chưa kiểm» — hoa hồng, chủ dự án 12/11 «Chặn t�
   assert.equal((await giao(khong.id)).status, 200);
   assert.ok(hh(khong.id) > 0, "có hoa hồng");
   assert.equal((await thu(w, co.id, T_ZB1 - 200_000)).status, 201);
-  // Màn đơn báo trước lý do giữ (cùng một hàm với route ghi).
-  const xem = await w.call("GET", `/api/orders/${co.id}/payments`, { as: SUP });
-  assert.equal(xem.status, 200, xem.text);
-  assert.equal(xem.json.lyDoChuaGiao?.ma, "deposit_held");
-  assert.equal(xem.json.coTheGiao, false);
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; chủ dự án 22/12: «hệ thống chỉ theo dõi công nợ giữa đại lý và công ty Tour đảo»): đơn đại lý xét Công nợ còn lại TRƯỚC, rồi
+  // mới tới luật cọc 12/11 (thứ tự lý do giữ như cũ: tiền trước, cọc sau). Bản cũ: Công ty thu 400.000 + cọc 200.000 ở tay đối tác là «thu đủ» nên lý do đầu tiên là cọc. Nay:
+  // giá đại lý 500.000 − Công ty đã nhận 400.000 = còn nợ 100.000 ⇒ câu công nợ; nộp 100.000 ⇒ hết nợ nhưng còn 100.000 cọc ở tay đối tác ⇒ câu cọc; nộp nốt ⇒ qua.
+  const xem = async () => {
+    const x = await w.call("GET", `/api/orders/${co.id}/payments`, { as: SUP });
+    assert.equal(x.status, 200, x.text);
+    return x.json;
+  };
+  const x1 = await xem();
+  assert.deepEqual([x1.lyDoChuaGiao?.ma, x1.lyDoChuaGiao?.cau, x1.coTheGiao], ["underpaid", "Đối tác còn nợ Tour Đảo 100.000 ₫ — chờ đối tác thanh toán.", false]);
   const chan = await giao(co.id);
   assert.equal(chan.status, 409, chan.text);
   assert.equal(chan.json.error?.code, "not_deliverable");
-  assert.match(chan.json.error?.message ?? "", /200\.000 ₫/);
+  assert.match(chan.json.error?.message ?? "", /còn nợ Tour Đảo 100\.000 ₫/);
   assert.equal(hh(co.id), 0, "bị chặn ⇒ chưa có dòng hoa hồng");
   assert.equal(w.q("SELECT delivered_at FROM orders WHERE id = ?", co.id)[0].delivered_at, null, "đơn chưa sang «Khách đã trả đủ»");
-  // Nộp một phần: vẫn chặn.
+  // Nộp 50.000: còn nợ 50.000, vẫn câu công nợ.
   assert.equal((await nopVe(w, co.id, 50_000)).status, 201);
-  assert.equal((await giao(co.id)).status, 409);
-  // Nộp đủ: giao được, hoa hồng bằng đơn không cọc.
-  assert.equal((await nopVe(w, co.id, 150_000)).status, 201);
+  const chan2 = await giao(co.id);
+  assert.equal(chan2.status, 409);
+  assert.match(chan2.json.error?.message ?? "", /còn nợ Tour Đảo 50\.000 ₫/);
+  // Nộp thêm 50.000: hết nợ với Tour Đảo, nhưng còn 100.000 tiền cọc ở tay đối tác ⇒ luật 12/11 «Chặn tới khi nộp» vẫn giữ đơn (màn đơn và route ghi cùng một hàm).
+  assert.equal((await nopVe(w, co.id, 50_000)).status, 201);
+  const x2 = await xem();
+  assert.deepEqual([x2.lyDoChuaGiao?.ma, x2.coTheGiao], ["deposit_held", false]);
+  const chan3 = await giao(co.id);
+  assert.equal(chan3.status, 409, chan3.text);
+  assert.equal(chan3.json.error?.code, "not_deliverable");
+  assert.match(chan3.json.error?.message ?? "", /100\.000 ₫ tiền khách đặt cọc cho đối tác chưa nộp về Công ty/);
+  assert.equal(hh(co.id), 0, "bị chặn ⇒ chưa có dòng hoa hồng");
+  // Nộp đủ cọc: giao được, hoa hồng bằng đơn không cọc.
+  assert.equal((await nopVe(w, co.id, 100_000)).status, 201);
   const g = await giao(co.id);
   assert.equal(g.status, 200, g.text);
   assert.equal(hh(co.id), hh(khong.id), "cọc không làm đổi hoa hồng");

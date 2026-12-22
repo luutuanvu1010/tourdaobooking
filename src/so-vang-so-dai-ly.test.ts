@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { giaVonDong, hoaHongDong, type KieuMuc } from "./shared/hoa-hong-dong.ts";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff } from "../tests/audit/harness.mjs";
+import { cauConNo, ketToiViec3 } from "../tests/audit/chan-roi-nop.mjs";
 import { lyDoChuaHoanThanh, sinhDongLanThu, sinhPhieuDaGiao, soDuTheoBen, type CollectorRole, type LineDraft } from "./modules/billing/rules.ts";
 import { tranGiamGiaDon, viPhamTranGiamGia } from "./modules/orders/price-guards.ts";
 import type { PermissionCode } from "./shared/permissions.ts";
@@ -329,6 +330,14 @@ test("sổ vàng — SV-SK-04 bản đại lý (mã thật): bớt khách sau X�
   assert.equal(sua.status, 200, sua.text);
   const tien = await w.call("GET", `/api/orders/${id}/payments`, { as: KT });
   assert.equal(Number(tien.json.phaiThu), 0, "phải thu 0 (ADR-0109)");
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3, Đ3; tiêu chí 4 của ADR-0280 là đúng loại đơn này): khách không phải trả đồng nào (phải thu bán lẻ 0) nhưng giá đại lý là
+  // 500.000 − hoa hồng 250.000 = 250.000 ⇒ đại lý còn nợ Tour Đảo 250.000 ⇒ bước chốt bị chặn. Đại lý không giữ đồng nào của đơn nên phần nộp 250.000 phải đi theo ADR-0280 Đ3
+  // (việc 3 của kế hoạch). LẦN LƯU VIỆC 2: đơn kẹt đúng như lần thử 22/12 — bài ghim điều đó rồi dừng; việc 3 thay hai dòng `ketToiViec3` + `return` bằng khoản nộp theo công nợ,
+  // và đáp án sổ vàng bên dưới chạy lại (riêng số dư của đại lý sau bước là 0 thay cho 250.000, vì 250.000 đã nộp trước bước).
+  const chan = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUPER, body: {} });
+  assert.deepEqual([chan.status, chan.json.error?.message], [409, cauConNo(250_000)]);
+  await ketToiViec3(w, { id, conNo: 250_000, ben: dl, keToan: KT });
+  return;
   const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUPER, body: {} });
   assert.equal(g.status, 200, g.text);
   const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);

@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { seedStaff } from "../../../tests/audit/harness.mjs";
 import { CHECKS, demViPham } from "../../../scripts/audit-checks.mjs";
 import { A, ACC, ADM, PARTNER, SUP, datCo, inDays, leg, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
+import { chanRoiNop } from "../../../tests/audit/chan-roi-nop.mjs";
 
 const AT = "2026-10-01T00:00:00.000Z";
 const DT_HUONG = "88888888-8888-4888-8888-888888888801"; // Đối tác có hồ sơ mang vai được hưởng ⇒ bên đặt = chính hồ sơ này ⇒ BOOKER
@@ -143,7 +144,9 @@ test("(b4) Khai 0 không sinh khoản thu ở cả đường có và không có 
   }
 });
 
-test("(b5) «Đã giao» không bị khoản khai của Đối tác chặn: khách trả đủ theo lời khai thì đi qua, số dư nằm trên đối tác (người lập là bên đặt được hưởng)", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): bài cũ cho đơn qua «Đã giao» ngay khi lời khai đủ bán lẻ 600.000, để đối tác còn nợ
+// 540.000; nay bước bị chặn bằng câu CÔNG NỢ (không phải vì lời khai), Kế toán ghi nhận đối tác nộp 540.000 rồi mới qua. Dòng giữ hộ của lời khai vẫn nằm trên đối tác.
+test("(b5) «Đã giao» không bị khoản khai của Đối tác chặn: khai đủ 600.000 nhưng còn nợ Tour Đảo 540.000 thì chặn bằng câu công nợ, nộp đủ thì đi qua; dòng giữ hộ nằm trên đối tác (người lập là bên đặt được hưởng)", async () => {
   const w = dung();
   const o = await lapCoc(w, DT_HUONG, 600000, [svc("ZB1", inDays(0))]);
   assert.equal(o.total, 600000);
@@ -155,15 +158,21 @@ test("(b5) «Đã giao» không bị khoản khai của Đối tác chặn: khá
   // Bên đặt được hưởng chưa có mức ⇒ «Đã giao» bị giữ vì THIẾU MỨC (việc khác): Kế toán ghi mức tay để ca này đi đúng tới chỗ cần xem.
   const m = await w.call("POST", `/api/orders/${o.id}/thuong-mai/${don.services[0].id}`, { as: ACC, body: { lyDo: "Khung thử ghi mức tay", hoaHong: { kieu: "RATE", tyLeBp: 1000 } } });
   assert.equal(m.status, 200, m.text);
+  await chanRoiNop(w, { id: o.id, conNo: 540000, ben: `pty-${DT_HUONG}`, bam: ADM, keToan: ACC }); // giá đại lý 600.000 − hoa hồng 10% 60.000 = 540.000; Tour Đảo chưa thật nhận đồng nào (600.000 đối tác tự khai giữ)
   const giao = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} });
   assert.equal(giao.status, 200, giao.text);
   assert.ok(w.q("SELECT delivered_at AS d FROM orders WHERE id = ?", o.id)[0].d);
   const no = dongNo(w, o.id).filter((d: any) => d.kind_code === "HELD");
   assert.equal(no.length, 1);
-  assert.equal(no[0].debtor_party_id, `pty-${DT_HUONG}`, "đối tác nợ đủ số cọc tới khi nộp");
+  assert.equal(no[0].debtor_party_id, `pty-${DT_HUONG}`, "dòng giữ hộ của lời khai nằm trên đối tác");
+  assert.equal(no[0].amount, 600000);
+  // Khoản nộp sinh thêm đúng một dòng quyết toán; cùng hoa hồng lúc «Đã giao» thì đối tác hết nợ: 600.000 − 540.000 − 60.000 = 0.
+  assert.deepEqual(dongNo(w, o.id).map((d: any) => [d.kind_code, d.amount, d.debtor_party_id === `pty-${DT_HUONG}` ? "đối tác nợ" : "Tour Đảo nợ"]), [["HELD", 600000, "đối tác nợ"], ["SETTLEMENT", 540000, "Tour Đảo nợ"], ["HOA_HONG", 60000, "Tour Đảo nợ"]]);
 });
 
-test("(b5b) ADR-0275 Đ2: người lập văn phòng (tài khoản đã thôi quyền Đối tác), bên đặt là đối tác khác — khoản ghi bên đặt giữ KHÔNG chờ Kế toán: «Đã giao» đi qua, số dư nằm trên bên đặt", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): bài cũ cho đơn qua «Đã giao» khi bên đặt còn nợ 540.000; nay lần bấm đầu bị chặn
+// bằng câu CÔNG NỢ (chứ không phải «đang đối chiếu» — vẫn chứng minh khoản ghi bên đặt giữ không chờ «Bên kia đã nhận»), Kế toán ghi nhận bên đặt nộp 540.000 rồi mới qua.
+test("(b5b) ADR-0275 Đ2: người lập văn phòng (tài khoản đã thôi quyền Đối tác), bên đặt là đối tác khác — khoản ghi bên đặt giữ KHÔNG chờ Kế toán: còn nợ 540.000 thì chặn bằng câu công nợ, nộp đủ thì «Đã giao» đi qua; dòng giữ hộ nằm trên bên đặt", async () => {
   const w = dung();
   const o = await lapCoc(w, DT_CU, 600000, [svc("ZB1", inDays(0))]);
   thoiDoiTac(w, DT_CU);
@@ -174,10 +183,14 @@ test("(b5b) ADR-0275 Đ2: người lập văn phòng (tài khoản đã thôi qu
   const don = (await w.call("GET", `/api/orders/${o.id}`, { as: ACC })).json.order;
   const m = await w.call("POST", `/api/orders/${o.id}/thuong-mai/${don.services[0].id}`, { as: ACC, body: { lyDo: "Khung thử ghi mức tay", hoaHong: { kieu: "RATE", tyLeBp: 1000 } } });
   assert.equal(m.status, 200, m.text);
+  await chanRoiNop(w, { id: o.id, conNo: 540000, ben: `pty-${DT_HUONG}`, bam: ADM, keToan: ACC }); // giá đại lý 600.000 − hoa hồng 10% 60.000 = 540.000; Tour Đảo chưa thật nhận đồng nào (600.000 ghi bên đặt giữ)
   const giao = await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} });
   assert.equal(giao.status, 200, `không còn chờ Kế toán «Bên kia đã nhận»: ${giao.text}`);
   const no = dongNo(w, o.id).filter((d: any) => d.kind_code === "HELD");
   assert.deepEqual(no.map((d: any) => [d.debtor_party_id, d.amount]), [[`pty-${DT_HUONG}`, 600000]], "tiền khách nằm trên bên đặt, không trên người lập");
+  // Khoản nộp sinh thêm đúng một dòng quyết toán; cùng hoa hồng lúc «Đã giao» thì bên đặt hết nợ: 600.000 − 540.000 − 60.000 = 0.
+  assert.deepEqual(dongNo(w, o.id).map((d: any) => [d.kind_code, d.amount, d.debtor_party_id === `pty-${DT_HUONG}` ? "bên đặt nợ" : "Tour Đảo nợ"]), [["HELD", 600000, "bên đặt nợ"], ["SETTLEMENT", 540000, "Tour Đảo nợ"], ["HOA_HONG", 60000, "Tour Đảo nợ"]]);
+  assert.equal(dauCho(w, o.id).length, 0, "suốt bài không có dấu chờ «Bên kia đã nhận» nào");
 });
 
 // ---- thua khoá ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -578,16 +591,21 @@ test("I-4 Tự quyết: cùng người vừa khai vừa «Tôi thu», sổ khôn
   assert.equal((await veDon(w, o.id)).thuDu, true);
 });
 
-test("I-4 Tự quyết: hoa hồng đã cấn trừ lúc Đã giao tính là đã nộp phần đó, không khoá vé vĩnh viễn", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): bài cũ qua «Đã giao» khi đối tác còn nợ 540.000 (vé khoá), rồi nộp 540.000 thì vé mở.
+// Nay còn nợ thì bước bị chặn nên THỨ TỰ đảo lại: chưa nộp ⇒ vé khoá; chặn đúng 540.000; nộp 540.000 ⇒ vé mở; «Đã giao» ⇒ hoa hồng 60.000 cấn đúng 60.000 đối tác còn giữ, vé vẫn mở
+// (sổ cuối bài giống hệt bản cũ: giữ hộ 600.000, nộp 540.000, hoa hồng 60.000). Trạng thái cũ «đã giao mà còn nợ 540.000» không còn dựng được bằng đường này.
+test("I-4 Tự quyết: đối tác chỉ nộp 540.000 (giá đại lý) cho lời khai 600.000; hoa hồng 60.000 cấn trừ lúc Đã giao tính là đã nộp phần đó, không khoá vé vĩnh viễn", async () => {
   const w = dung();
   const o = await moDon(w, DT_HUONG, 600000, [svc("ZB1", inDays(0))]);
   const don = (await w.call("GET", `/api/orders/${o.id}`, { as: ACC })).json.order;
   const m = await w.call("POST", `/api/orders/${o.id}/thuong-mai/${don.services[0].id}`, { as: ACC, body: { lyDo: "Khung thử ghi mức tay", hoaHong: { kieu: "RATE", tyLeBp: 1000 } } });
   assert.equal(m.status, 200, m.text);
-  assert.equal((await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} })).status, 200);
   assert.equal((await veDon(w, o.id)).thuDu, false, "còn nợ 540.000 ₫");
-  assert.equal((await nop(w, o.id, 540000, DT_HUONG)).status, 201);
-  assert.equal((await veDon(w, o.id)).thuDu, true, "đã hết nợ");
+  await chanRoiNop(w, { id: o.id, conNo: 540000, ben: `pty-${DT_HUONG}`, bam: ADM, keToan: ACC }); // giá đại lý 600.000 − hoa hồng 10% 60.000 = 540.000; trong hàm: bấm thử ⇒ 409 đúng số, rồi nộp 540.000 ⇒ 201
+  assert.equal((await veDon(w, o.id)).thuDu, true, "đã nộp đủ giá đại lý 540.000 ₫ (còn giữ 60.000 ₫ = đúng phần hoa hồng)");
+  assert.equal((await w.call("POST", `/api/orders/${o.id}/delivered`, { as: ADM, body: {} })).status, 200);
+  assert.equal((await veDon(w, o.id)).thuDu, true, "đã hết nợ: hoa hồng 60.000 ₫ cấn phần còn giữ, vé không khoá lại");
+  assert.deepEqual(dongNo(w, o.id).map((d: any) => [d.kind_code, d.amount, d.debtor_party_id === `pty-${DT_HUONG}` ? "đối tác nợ" : "Tour Đảo nợ"]), [["HELD", 600000, "đối tác nợ"], ["SETTLEMENT", 540000, "Tour Đảo nợ"], ["HOA_HONG", 60000, "Tour Đảo nợ"]], "600.000 − 540.000 − 60.000 = 0");
 });
 
 // ADR-0159 K7c: «Sửa khoản thu» không được làm mất dấu khoản khai.

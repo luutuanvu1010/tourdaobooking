@@ -965,7 +965,8 @@ const ngayVn = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/
 
 /** Ai phải xử lý (Hiến chương 5.7 — giữ đối tượng khi thiếu điều kiện: nói rõ lý do + ai làm tiếp). */
 /** «Văn phòng hoặc Kế toán»: lý do `booker_not_beneficiary` — Văn phòng sửa bên đặt, hoặc Kế toán ghi mức tay (ADR-0079 điều 1; đặc tả P1). */
-export type AiXuLy = "Kế toán" | "Hướng dẫn viên" | "Người lập đơn" | "Văn phòng" | "Văn phòng hoặc Kế toán";
+/** «Đối tác, Kế toán»: đơn của đối tác bị chặn vì Công nợ còn lại > 0 — đối tác nộp tiền, Kế toán xác nhận (ADR-0280 Đ1 mục 5, chủ duyệt theo cột «Khuyến nghị» 22/12/2026). */
+export type AiXuLy = "Kế toán" | "Hướng dẫn viên" | "Người lập đơn" | "Văn phòng" | "Văn phòng hoặc Kế toán" | "Đối tác, Kế toán";
 export type MaLyDo =
   | "not_confirmed" | "cancelled" | "already_delivered" | "missing_date" | "before_departure" | "terms_missing" | "booker_not_beneficiary" | "terms_exceed_price"
   | "unknown_collector" | "reconciling" | "underpaid" | "deposit_held" | "overpaid" | "stale";
@@ -1012,7 +1013,8 @@ export function lyDoChuaGiaoDuoc(input: {
   cocConGiu?: number;
   /**
    * ADR-0279 Đ1 mục 2: Công nợ còn lại của ĐƠN ĐẠI LÝ với Tour Đảo — số của hàm «Công nợ đại lý» (ADR-0182 Đ1 mục 9), nơi gọi đọc sát trước lô; âm = Tour Đảo nợ lại đại lý.
-   * Có số ⇒ điều kiện tiền là số này (> 0 chặn, ≤ 0 qua), KHÔNG so giá bán lẻ. Vắng / null ⇒ luật cũ: đơn thường, đơn không có bên đặt được hưởng, hoặc lệnh kèm khoản thu của người bấm (Đ1 mục 4).
+   * Có số ⇒ điều kiện tiền là số này (> 0 chặn, ≤ 0 qua), KHÔNG so giá bán lẻ (ADR-0280 Đ1 mục 3: bất kể sổ bán lẻ đã ghi đủ hay chưa). Vắng / null ⇒ luật cũ: đơn không phải
+   * đơn đại lý và hai nhóm của ADR-0280 Đ1 mục 9 (`theoCongNoDaiLy` trả null). Lệnh kèm khoản thu của người bấm ở đơn đi luật công nợ bị từ chối ở nơi gọi (`daGiao`, ADR-0280 Đ1 mục 4).
    */
   congNoDaiLy?: number | null;
   so: SoTienDon;
@@ -1041,11 +1043,10 @@ export function lyDoChuaGiaoDuoc(input: {
     return { ma: "unknown_collector", cau: "Còn tiền trả trước chưa rõ người thu tiền — Kế toán xác nhận lại người thu tiền trước.", aiXuLy: "Kế toán" };
   }
   if (input.congNoDaiLy !== undefined && input.congNoDaiLy !== null) {
-    // ADR-0279 Đ1 mục 2, 9: đơn đại lý — Công nợ còn lại ≤ 0 thì không chặn vì tiền (phần bán lẻ còn thiếu do máy tự ghi trong lô, `daGiao`); còn nợ thì câu nói số công nợ.
-    // CHỜ CHỦ QUYẾT (sổ điều phối ADR-0279, câu hỏi 1): ADR viết «thay» điều kiện bán lẻ bằng điều kiện công nợ. Làm đúng chữ thì đơn mà khoản thu bán lẻ đã ghi đủ (đại lý đang giữ
-    // tiền khách) nhưng đại lý chưa nộp đủ cho Tour Đảo sẽ bị CHẶN — luồng hôm nay vẫn qua (ADR-0079 ví dụ C-1, sổ vàng SV-DC-02, nhắc hạn ADR-0181), không tiêu chí nào trong 11 tiêu chí
-    // nêu. Tạm thời KHÔNG chặn thêm luồng đó: chỉ chặn khi cả công nợ lẫn bán lẻ còn thiếu. Chủ chọn chặn thì bỏ vế `input.so.conLai > 0` ở dòng dưới.
-    if (input.congNoDaiLy > 0 && input.so.conLai > 0) return { ma: "underpaid", cau: cauDoiTacConNo(dong(input.congNoDaiLy)), aiXuLy: "Kế toán" };
+    // ADR-0279 Đ1 mục 2, làm rõ và siết bởi ADR-0280 Đ1 mục 3 (chủ duyệt 22/12/2026; lời chủ: «hệ thống chỉ theo dõi công nợ giữa đại lý và công ty Tour đảo, không theo dõi công nợ
+    // giữa khách lẻ và đại lý»): đơn đi luật công nợ CHỈ xét Công nợ còn lại. > 0 thì chặn, bất kể sổ bán lẻ (`so.conLai`) đã ghi đủ hay chưa; ≤ 0 thì không chặn vì tiền (phần bán
+    // lẻ còn thiếu do máy tự ghi trong lô, `daGiao`). Câu giữ nguyên chữ đã duyệt ở ADR-0279; «Ai xử lý» ghi cả Đối tác lẫn Kế toán (ADR-0280 Đ1 mục 5).
+    if (input.congNoDaiLy > 0) return { ma: "underpaid", cau: cauDoiTacConNo(dong(input.congNoDaiLy)), aiXuLy: "Đối tác, Kế toán" };
   } else if (input.so.conLai > 0 && input.traSau) {
     return { ma: "underpaid", cau: cauChoDoiTacThanhToan(input.so.conLai), aiXuLy: "Kế toán" };
   } else if (input.so.conLai > 0) {
@@ -1075,7 +1076,8 @@ export interface PhieuDaiLyCuaDon { conLai: number; bookerPartyId: string | null
  *  - đơn không có bên đặt được hưởng theo bản chụp, hoặc bên đó khác bên đặt của đơn (không đoán ai giữ hộ);
  *  - đơn mang dấu Tắt của ADR-0178 mà người lập KHÔNG phải bên đặt: ADR-0279 Đ1 mục 6 miễn cổng máy chủ cho khoản máy ghi, nhưng trigger `bil_receipt_partner_channel` (0144) vẫn
  *    chặn đúng khoản đó và ADR cấm đổi lớp CSDL (Đ1 mục 8) ⇒ máy không ghi được, đơn giữ luật cũ. Đã trình chủ (sổ điều phối ADR-0279, mục «Câu hỏi cho chủ»).
- * Lệnh kèm khoản thu của người bấm đi luật cũ do NƠI GỌI quyết (không gọi hàm này).
+ * ADR-0280 Đ1 mục 1, 9: các trường hợp null ở trên là ĐÚNG hai nhóm đơn còn đi luật bán lẻ (cộng đơn không phải đơn đại lý). Hàm này không còn loại trừ lệnh kèm khoản thu:
+ * nơi gọi (`daGiao`) hỏi hàm này cả khi lệnh có kèm khoản thu, và từ chối lệnh đó nếu đơn đi luật công nợ (ADR-0280 Đ1 mục 4).
  */
 export function theoCongNoDaiLy(input: { phieu: PhieuDaiLyCuaDon | null; phan: PhanChoNguoiThu | null; kenh: { dau: 0 | 1 | null; nguoiLap: string | null } | undefined }): { congNo: number; benDat: string } | null {
   if (!input.phieu) return null;

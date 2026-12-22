@@ -137,7 +137,9 @@ const TAG = randomUUID().slice(0, 6);
 {
   const o = await lapDon(`KT04 Cùng Vé ${TAG}`, { ngay: vnDate(0), handler: fld.id });
   await xacNhan(o.id);
-  assert.equal((await call(F, "POST", `/api/orders/${o.id}/delivered`, { lanThu: { soTien: 200000, hinhThuc: "CASH", nguoiThu: "toi" } })).status, 200, "HDV Đã giao kèm thu");
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 4): lệnh chốt bước KÈM khoản thu bị từ chối ở đơn đi luật công nợ — HDV ghi khoản thu TRƯỚC rồi bấm (kịch bản cũ: thu kèm bước).
+  assert.equal((await call(F, "POST", `/api/orders/${o.id}/payments`, { soTien: 200000, hinhThuc: "CASH", nguoiThu: "toi" })).status, 201, "HDV thu trước");
+  assert.equal((await call(F, "POST", `/api/orders/${o.id}/delivered`, {})).status, 200, "HDV Đã giao sau khi thu");
   const hdvParty = (await sqlRows(`SELECT collector_party_id AS p FROM bil_payment_receipt WHERE order_id = '${o.id}' AND collector_role_code = 'STAFF'`))[0].p;
   const truoc = await dem(`SELECT count(*) AS n FROM audit_log WHERE action = 'ledger_settlement'`);
   await haiLanCungVe("KT04 nộp", ACC, "POST", "/api/ledger/settlements", { chieu: "nop", partyId: hdvParty, phanBo: [{ orderId: o.id, soTien: 200000 }] });

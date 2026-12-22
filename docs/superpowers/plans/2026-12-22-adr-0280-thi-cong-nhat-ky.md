@@ -56,3 +56,68 @@ Nhóm bài sổ công nợ bên (`src/modules/billing/so-cong-no-ben.test.ts`) v
 
 - Loại (d) coi một khoản quầy là «đã được Kế toán xác nhận» khi nó **không còn chờ** đối chiếu: Kế toán bấm «Bên kia đã nhận», hoặc Kế toán ghi thẳng khoản quầy (giữ hộ sinh ngay, không có dấu chờ). Đường thứ ba về lý thuyết: chính tài khoản có hồ sơ là nhà cung cấp tự ghi khoản quầy của mình (không phải lời khai nên cũng không có dấu chờ). Hôm nay hồ sơ nhà cung cấp là tổ chức không có tài khoản, và tài khoản Đối tác bị từ chối khi chọn «khách trả tại quầy», nên tôi không dựng được ca này bằng đường thật; nếu sau này có tài khoản như vậy thì khoản đó sẽ được tính vào «Đã thu» mà chưa qua tay Kế toán. Ghi lại để người kiểm xét.
 - Loại (e) tính trên **mọi** dòng nộp ròng của bên đặt ở đơn (đúng chữ Đ3 mục 2 và khuôn `phiDaNop`), không riêng dòng mang dấu mới của việc 3.
+
+## Việc 2 — bước chốt chặn theo nợ
+
+**Đã làm.**
+
+- `lyDoChuaGiaoDuoc` (`src/modules/billing/rules.ts`): đơn đi luật công nợ chỉ xét Công nợ còn lại. Bỏ vế «và bán lẻ còn thiếu» của bản 3.115 cùng chú thích «CHỜ CHỦ QUYẾT». Câu chặn giữ nguyên chữ đã duyệt; dòng «Ai xử lý» của đúng lý do này nay là «Đối tác, Kế toán» (Đ1 mục 5). Các lý do khác giữ thứ tự và chữ.
+- `daGiao` (`src/modules/billing/service.ts`): vẫn hỏi `theoCongNoDaiLy` cả khi lệnh có kèm khoản thu của người bấm (bản 3.115 thì không hỏi, nên lệnh có kèm rơi xuống luật bán lẻ). Đơn đi luật công nợ mà lệnh kèm khoản thu ⇒ 409, trả về trước mọi câu ghi (Đ1 mục 4).
+- Trang đơn (`tienCuaDon`) dùng cùng hàm luật nên `lyDoChuaGiao` và `coTheGiao` đổi theo, không sửa riêng.
+
+**Soát mọi màn và kịch bản gọi lệnh chốt kèm khoản thu (Đ1 mục 4 ghi «người soạn chưa soát hết»).**
+
+- Giao diện: chỉ `web/order.ts` (`nutChot`) gọi `POST /api/orders/:id/delivered`, thân là `{ khachDaTraDoiTac }`, không bao giờ kèm `lanThu`. Không màn nào khác gọi đường này (`grep -rn "/delivered" web/`: không dòng nào ngoài lời gọi dựng bằng biến `loai` trong `nutChot`).
+- Kịch bản e2e có gửi `lanThu` kèm lệnh chốt: `chong-ghi-trung`, `khoan-nop`, `so-dai-ly`, `so-tien`, `sua-so-khach` (năm chỗ). Kết quả chạy lại ghi ở cuối mục này.
+- Kịch bản gieo dữ liệu ở `docs/evidence/` (sáu tệp có gọi lệnh chốt) là hồ sơ có ngày, không chạy trong bộ kiểm: không sửa.
+
+**Điều quan sát được.** Tiêu chí 1: 409, câu «Đối tác còn nợ Tour Đảo 700.000 ₫ — chờ đối tác thanh toán.», «Ai xử lý: Đối tác, Kế toán», số khoản thu, dòng sổ, phiếu và dòng nhật ký của đơn không đổi sau ba lần bấm (Toàn quyền, Kế toán, Quản trị). Tiêu chí 2: nộp nốt 700.000 ₫ ⇒ bấm được, số dư của đối tác ở đơn 0. Tiêu chí 6: kèm khoản thu ⇒ 409 không ghi gì, cả khi còn nợ lẫn khi hết nợ; bấm không kèm thì qua. Các ca giữ nguyên của tiêu chí 10 thuộc việc này: cọc trả sau còn ở tay đại lý vẫn chặn (sau khi hết nợ); đơn trả sau quá hạn chưa qua bước vẫn được nhắc; đơn không phải đơn đại lý vẫn thu kèm được và đi luật bán lẻ.
+
+**Câu hỏi 1 cho chủ (chữ; không chặn việc nào).** ADR-0280 Đ1 mục 4 định hành vi (409, không ghi gì) nhưng không định câu báo. Màn trang đơn không gửi kiểu lệnh này, nên người dùng chỉ gặp câu này khi dùng một màn cũ chưa tải lại hoặc gọi thẳng máy chủ. Tôi **tạm dùng hai câu đã có sẵn**, không đặt chữ mới:
+
+- đối tác còn nợ ⇒ đúng câu chặn đã duyệt («Đối tác còn nợ Tour Đảo … — chờ đối tác thanh toán.»);
+- đối tác đã hết nợ ⇒ câu «Số tiền đã thu vừa thay đổi — tải lại màn hình rồi thử lại.» (câu sẵn có của chính lệnh này khi số trình duyệt gửi lệch số máy chủ).
+
+Khuyến nghị: giữ như vậy. Phương án khác nếu chủ muốn một câu riêng: «Đơn của đối tác không ghi khoản thu kèm bước này. Ghi khoản thu ở mục Thanh toán trước rồi bấm lại.» (chữ mới, cần chủ duyệt).
+
+**Hai nhóm đơn của Đ1 mục 9 (còn đi luật bán lẻ).** Hai nhóm này là đúng các trường hợp `theoCongNoDaiLy` trả «không»; khi đó mã đi cùng một nhánh với đơn không phải đơn đại lý. Bằng chứng: bài luật thuần «theoCongNoDaiLy…» và «theoCongNoDaiLy + công tắc ADR-0178…» (`src/modules/billing/don-dai-ly-theo-no.test.ts`, không đổi) cho cả hai nhóm; bài qua ứng dụng thật cho nhánh luật bán lẻ dùng đơn khách lẻ kiểu cũ («tiêu chí 5» và «tiêu chí 10 (giữ nguyên)» của `src/don-dai-ly-theo-no-route.test.ts`). Tôi **không** dựng riêng một đơn thật thuộc từng nhóm (cần tổ chức có thành viên lập đơn, hoặc bản chụp có bên hưởng khác bên đặt); ghi để người kiểm xét có cần thêm không.
+
+**Bài cũ đổi có chủ đích ở việc 2.** Nhóm A lấy từ tệp vá của lần thử 22/12 (đã trỏ chú thích về ADR-0280 Đ1 mục 3); nhóm B là bài phát hiện thêm khi chạy.
+
+| Bài (tệp → tên ngắn) | Đổi gì, vì sao |
+|---|---|
+| A · `src/cong-no-dai-ly.test.ts` → «Đ1: nợ = giá đại lý…» | Trước: qua bước khi còn nợ rồi nộp sau. Nay: chặn 409, nộp đủ rồi qua; vẫn khoá «qua bước số nợ không đổi» bằng phiếu. |
+| A · `src/da-giao-thuong-mai.test.ts` → «C-1 trọn (ADR-0079)» | Ví dụ C-1 đổi theo ADR-0280 «Quan hệ với ADR cũ»: chặn đúng 2.750.000 ₫, nộp rồi qua; số dư đại lý sau bước 0 (cũ 2.750.000 ₫). |
+| A · `src/don-dai-ly-theo-no-route.test.ts` → bài «CHỜ CHỦ QUYẾT» | Thành «ADR-0280 Đ1 mục 3»: bán lẻ đủ mà còn nợ ⇒ chặn; nộp đủ ⇒ qua. |
+| A · `src/modules/billing/don-dai-ly-theo-no.test.ts` → bài «CHỜ CHỦ QUYẾT»; «tiêu chí 2» | Như trên ở lớp luật thuần; «Ai xử lý» từ «Kế toán» thành «Đối tác, Kế toán». |
+| A · `src/modules/billing/ben-kia.test.ts` → «ADR-0132 tiêu chí 1–2» | Sau «Bên kia đã nhận» đại lý còn nợ 270.000 ₫ ⇒ chặn; nộp rồi qua. |
+| A · `src/modules/billing/dat-coc-route.test.ts` → «(b5)», «(b5b)», «I-4 Tự quyết: hoa hồng…» | Khai đủ bán lẻ nhưng còn nợ 540.000 ₫ ⇒ chặn bằng câu công nợ; nộp rồi qua. Bài I-4 đảo thứ tự (nộp trước, qua bước sau), sổ cuối bài như cũ. |
+| A · `src/modules/billing/so-du-bang-tong-dong-no.test.ts` → ba bài bất biến sổ | Thêm bước chặn rồi nộp trước khi qua bước; số dư sau bước giảm đúng số đã nộp; bất biến sổ kiểm thêm một lượt sau khoản nộp. |
+| A · `src/phi-don-doc-tien.test.ts` → «Khách đã trả đủ đơn có người hưởng + giảm giá + phí» | Công ty thu đủ bán lẻ nhưng đại lý còn nợ 160.000 ₫ (có phí đưa đón) ⇒ chặn; nộp rồi qua. |
+| A · `src/so-vang-dat-coc.test.ts` → ca sổ vàng có `sau: da_giao` (SV-DC-02) | Ca SV-DC-02 đổi theo ADR-0280: chặn đúng đáp án `no_tour_dao`, nộp rồi qua; số dư sau bước = đáp án − số đã nộp. Tệp sổ vàng không sửa. |
+| A · `src/tra-sau-duong-ghi.test.ts` → «ADR-0197 Chưa kiểm — hoa hồng…» | Thứ tự lý do giữ: công nợ trước, cọc sau. Còn nợ 100.000 ₫ ⇒ câu công nợ; hết nợ còn cọc ⇒ câu cọc; nộp đủ cọc ⇒ qua. |
+| B · `src/don-dai-ly-theo-no-route.test.ts` → «tiêu chí 5» (đoạn cuối) | Trước: lệnh kèm khoản thu đi luật bán lẻ («Còn thiếu 200.000 ₫…»). Nay 409 với câu tạm (ADR-0280 Đ1 mục 4 bỏ câu cuối của ADR-0279 Đ1 mục 4). |
+| B · `src/da-giao-thuong-mai.test.ts` → «lần thu kèm Đã giao (HDV thu nốt tại cảng)» | Đơn đại lý: kèm ⇒ 409; thu trước rồi bấm thì phiếu vẫn mang `gross_snapshot` và dòng hoa hồng. Thu kèm còn nguyên ở đơn khách lẻ kiểu cũ (thêm vế này để giữ chủ đề R-P8). |
+| B · `src/da-giao-thuong-mai.test.ts` → «cố ý hỏng MỘT dòng trong lô» | Khoản nằm trong lô từ «HDV thu kèm 1.000.000» thành khoản máy ghi 500.000 (ADR-0279 Đ1 mục 4); chủ đề «lô hỏng thì khoản cùng lô không lưu» giữ nguyên. |
+| B · `src/da-giao-thuong-mai.test.ts` → «Review Focus 4» | Xem «Bài ghim tới việc 3» dưới đây. |
+| B · `src/khoan-nop-dai-ly.test.ts` → «ADR-0246 (h)» | «Đơn đã qua bước mà còn nợ» nay dựng bằng: chặn 800.000 ₫ ⇒ nộp ⇒ qua bước ⇒ Kế toán huỷ dòng nộp. Phần khẳng định của ADR-0246 giữ. |
+| B · `src/modules/billing/ben-kia-lua-chon.test.ts` → «Task 12: đơn đã giao ⇒ benKia null» | HDV ghi khoản thu trước rồi bấm, thay cho thu kèm. |
+| B · `src/modules/billing/ben-kia.test.ts` → «P10 C-1», «P10 Công ty đã nhận sau Đã giao» | Với số cũ đại lý còn nợ 2.750.000 ₫ nên không qua bước; nộp để qua thì dòng giữ hộ đã tất toán, không còn là ca P10. Đổi số (đại lý giữ / khai 250.000 ₫, HDV thu 4.500.000 ₫) để giữ đúng chủ đề «hàng rào giữ hộ không bị dòng thương mại chặn nhầm». |
+| B · `src/modules/billing/ben-kia.test.ts` → «P10 SV-HT-03» | Thêm chặn đúng 140.000 ₫ rồi nộp trước khi qua bước; số của nhà cung cấp không đổi. |
+| B · `src/so-la-doi-tac.test.ts` → hàm dựng `donDaGiaoT9` (bài «Task 9 (1)», «Task 9 (6)») | Chặn đúng 140.000 ₫ ⇒ nộp ⇒ qua bước ⇒ huỷ dòng nộp, để giữ nguyên trạng thái sổ mà hai bài soi (đơn đã giao, đại lý còn 140.000 ₫). |
+| B · `src/tra-sau-don-da-xong.test.ts` → hàm dựng `donDaXongConNo` (ba bài ADR-0181) | Bỏ cách dựng bằng lệnh kèm khoản thu của tệp vá; dựng bằng huỷ dòng nộp sau bước, số nợ trở lại đúng 500.000 ₫ của bài gốc. |
+| B · `src/kiem-dinh-ky-so-dai-ly.test.ts` → «dữ liệu do CHÍNH mã ghi…» | Xem «Bài ghim tới việc 3». |
+| B · `src/so-vang-so-dai-ly.test.ts` → «SV-SK-04 bản đại lý (mã thật)» | Xem «Bài ghim tới việc 3». Bỏ cách của tệp vá (một bài ghim + một bài bỏ ngỏ `todo`). |
+
+Hai hàm khung thử mới ở `tests/audit/chan-roi-nop.mjs`: `chanRoiNop` (bấm thử ⇒ 409 đúng số nợ ⇒ Kế toán ghi nhận nộp) và `huyNopSauBuoc` (Kế toán huỷ dòng nộp của đơn đã qua bước — đường còn lại tới «đã qua bước mà còn nợ»).
+
+**Bài ghim tới việc 3 (đúng luật 8 của kế hoạch: lần lưu việc 2 chưa dùng được).** Ba bài có đơn «đối tác còn nợ nhưng không giữ đồng nào»: `src/da-giao-thuong-mai.test.ts` «Review Focus 4» (nợ 50.000 ₫), `src/kiem-dinh-ky-so-dai-ly.test.ts` «dữ liệu do CHÍNH mã ghi…» (đơn bớt khách, nợ 50.000 ₫), `src/so-vang-so-dai-ly.test.ts` «SV-SK-04 bản đại lý» (nợ 250.000 ₫). Ở lần lưu việc 2 chúng khẳng định đúng điều đang xảy ra: bước bị chặn và lệnh ghi nhận nộp bị từ chối (`ketToiViec3`), rồi dừng. Việc 3 thay phần ghim bằng khoản nộp theo công nợ và cho phần khẳng định gốc chạy lại; hàm `ketToiViec3` bị xoá ở việc 3.
+
+**Kịch bản e2e có lệnh chốt (chạy riêng chín kịch bản trên cơ sở dữ liệu tạm ở máy, 22/12).** Lượt đầu: `khoan-nop`, `so-tien`, `phi-don-ben-dat`, `phan-dinh` xanh không phải sửa; năm kịch bản đỏ đúng loại đổi có chủ đích và đã sửa, chạy lại xanh:
+
+| Kịch bản | Đổi gì |
+|---|---|
+| `tests/e2e/chong-ghi-trung.mjs` (KT04), `tests/e2e/sua-so-khach.mjs` (CA 4), `tests/e2e/so-dai-ly.mjs` (cấp riêng cho hồ sơ chưa tài khoản) | HDV ghi khoản thu trước rồi bấm chốt, thay cho thu kèm bước (Đ1 mục 4). Ba đơn này đứng tên «Khách lẻ» hoặc hồ sơ đối tác không tài khoản và **đều đi luật công nợ** — đúng điều ADR nêu ở «Hệ quả». |
+| `tests/e2e/so-dai-ly-dot-2.mjs` đoạn 1 (C-1) | Kèm khoản thu ⇒ 409; HDV thu trước; còn nợ 2.750.000 ₫ ⇒ 409; đại lý nộp ⇒ qua bước; sổ sau bước có thêm dòng nộp, đại lý hết nợ; «Hoàn thành» chờ HDV nộp. Ghi quyết toán trực tiếp quá số đang giữ vẫn 409. |
+| `tests/e2e/so-dai-ly-dot-2.mjs` đoạn 2 (SV-HT-03), đoạn 4 (chụp bù) | Đoạn 2: sau «Bên kia đã nhận» lễ tân còn nợ 100.000 ₫ ⇒ 409; nộp rồi qua. Đoạn 4: sau chụp bù, kèm khoản thu ⇒ 409; thu trước rồi bấm. |
+| `tests/e2e/tra-sau.mjs` đoạn 5 | Đối tác ghi đủ mà còn nợ 179.000 ₫ ⇒ 409; nộp ⇒ qua bước ⇒ Kế toán huỷ dòng nộp ⇒ đơn đã xong còn nợ 179.000 ₫, các bước «Ân hạn» của ADR-0181 chạy tiếp như cũ. |

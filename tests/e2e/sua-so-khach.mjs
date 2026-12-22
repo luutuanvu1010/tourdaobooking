@@ -161,7 +161,9 @@ const tienDon = async (id) => (await call(ACC, "GET", `/api/orders/${id}/payment
   // ADR-0135 Đ2: nháp của người KHÁC (Kế toán) → 404 (trước L1 là 409 use_order_form).
 
   const don = await donXacNhan({ adult: 1, departDate: vnDate(0) });
-  const d = await call(F, "POST", `/api/orders/${don.id}/delivered`, { lanThu: { soTien: 100000, hinhThuc: "CASH", nguoiThu: "toi" } });
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 4): lệnh chốt bước KÈM khoản thu bị từ chối ở đơn đi luật công nợ — HDV ghi khoản thu TRƯỚC rồi bấm (kịch bản cũ: thu kèm bước).
+  assert.equal((await call(F, "POST", `/api/orders/${don.id}/payments`, { soTien: 100000, hinhThuc: "CASH", nguoiThu: "toi" })).status, 201);
+  const d = await call(F, "POST", `/api/orders/${don.id}/delivered`, {});
   assert.equal(d.status, 200, JSON.stringify(d.body));
   const r = await sua(ACC, don, 2, "THEM_NGUOI");
   assert.equal(r.status, 409, JSON.stringify(r.body));

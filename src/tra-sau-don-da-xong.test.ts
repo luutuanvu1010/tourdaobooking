@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { app, seedStaff } from "../tests/audit/harness.mjs";
+import { chanRoiNop, huyNopSauBuoc } from "../tests/audit/chan-roi-nop.mjs";
 import { tacNhan } from "./shared/permissions.ts";
 import { A, ACC, ADM, PARTNER, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
 
@@ -31,14 +32,21 @@ const xongVaDuTien = async (w: W, id: string): Promise<void> => {
   const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} });
   assert.equal(g.status, 200, g.text);
 };
-/** Đối tác gửi đơn Trả sau, ghi «Tôi thu» đủ (tiền ở tay đối tác), rồi «Khách đã trả đủ» ⇒ đơn đã xong còn nợ (phần đối tác giữ trừ hoa hồng của họ — ADR-0177). */
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3, 4; quan hệ với ADR-0177, ADR-0181 «giữ, phạm vi hẹp lại»): đối tác ghi «Tôi thu» đủ mà chưa nộp thì KHÔNG còn qua bước chốt (bài cuối
+// tệp), và lệnh chốt kèm khoản thu cũng bị từ chối. «Đơn đã xong còn nợ» — chủ đề của ADR-0181 — nay chỉ còn khi nợ tăng sau bước hoặc khoản nộp bị huỷ sau bước. Bài dựng bằng đường
+// thứ hai: đối tác giữ đủ 600.000, bị chặn đúng 500.000, nộp 500.000, qua bước, rồi Kế toán huỷ dòng nộp ⇒ đơn đã xong, đối tác lại nợ 500.000 (đúng số của bài cũ).
+const NO = TONG - HOA_HONG; // 500.000 = giá đại lý
+/** Đối tác gửi đơn Trả sau, ghi «Tôi thu» đủ (tiền ở tay đối tác), nộp đủ giá đại lý rồi qua bước; sau bước Kế toán huỷ dòng nộp ⇒ đơn đã xong còn nợ (ADR-0177). */
 async function donDaXongConNo(w: W): Promise<string> {
   const r = await w.call("POST", "/api/orders", { as: DT, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))], paymentTerm: "CREDIT" } });
   assert.equal(r.status, 201, r.text);
   const id = r.json.order.id as string;
   assert.equal((await w.call("POST", `/api/orders/${id}/gui-don`, { as: DT, body: {} })).status, 200);
   assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: DT, body: { soTien: TONG, hinhThuc: "CASH", nguoiThu: "toi" } })).status, 201);
+  w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(0), id); // bước chốt chỉ từ ngày đi
+  await chanRoiNop(w, { id, conNo: NO, ben: BEN, bam: SUP, keToan: ACC });
   await xongVaDuTien(w, id);
+  assert.equal(await huyNopSauBuoc(w, { id, ben: BEN, keToan: ACC }), NO);
   return id;
 }
 /** Văn phòng lập đơn Trả sau cho đối tác, Kế toán ghi Công ty thu đủ, rồi «Khách đã trả đủ» ⇒ đơn đã xong HẾT nợ. */
@@ -67,7 +75,7 @@ test("ADR-0181 tiêu chí 1: đơn đã tới bước Khách đã trả đủ c�
   const id = await donDaXongConNo(w);
   const het = await donDaXongHetNo(w);
   assert.ok(moc(w, id).d && moc(w, het).d, "cả hai đơn đã ở bước Khách đã trả đủ");
-  assert.deepEqual(await noDon(w), [[id, TONG - HOA_HONG]], "đơn đã xong còn nợ phần đối tác giữ trừ hoa hồng; đơn kia hết nợ");
+  assert.deepEqual(await noDon(w), [[id, NO]], "đơn đã xong còn nợ phần đối tác giữ trừ hoa hồng; đơn kia hết nợ");
   const han = moc(w, id).h;
   assert.ok(moc(w, het).h >= han, "hạn của đơn hết nợ không sớm hơn — nếu bị nhắc thì lượt dưới đây đếm 2");
   assert.equal(await nhacHanTraSau(w.env.DB, congGio(han, -7)), 0, "chưa tới mốc 6 giờ");
@@ -93,7 +101,7 @@ test("ADR-0181 tiêu chí 2: «Ân hạn» đơn đã tới bước Khách đã 
   await chuanBi(w);
   const id = await donDaXongConNo(w);
   const xem = (await w.call("GET", `/api/orders/${id}`, { as: ADM })).json.traSau;
-  assert.deepEqual(xem, { no: TONG - HOA_HONG, trangThai: "trong_han", coQuyenAnHan: true }, "màn đơn đã xong vẫn gửi cờ «Ân hạn» cho Quản trị");
+  assert.deepEqual(xem, { no: NO, trangThai: "trong_han", coQuyenAnHan: true }, "màn đơn đã xong vẫn gửi cờ «Ân hạn» cho Quản trị");
   assert.equal((await w.call("GET", `/api/orders/${id}`, { as: ACC })).json.traSau.coQuyenAnHan, false, "Kế toán không có nút");
   const cu = moc(w, id);
   const hang = (): Record<string, unknown> => {
@@ -142,4 +150,24 @@ test("ADR-0181 tiêu chí 2 (lớp CSDL, khung thử thật): đơn đã tới b
   // Đối chứng: đúng ba cột hạn trả, đi về sau, giữ khoảng ân hạn ⇒ CSDL nhận.
   w.sqlite.prepare("UPDATE orders SET credit_due_at = ?, credit_grace_until = ?, updated_at = ? WHERE id = ?").run(congGio(cu.h, 2), congGio(cu.g, 2), new Date().toISOString(), id);
   assert.equal(moc(w, id).h, congGio(cu.h, 2));
+});
+
+test("ADR-0280 Đ1 mục 3 (lời chủ 22/12): đối tác ghi «Tôi thu» đủ mà chưa nộp ⇒ bước chốt bị chặn bằng câu công nợ; đơn CHƯA qua bước vẫn được nhắc hạn trả như mọi đơn trả sau còn nợ", async () => {
+  const w = dung();
+  await chuanBi(w);
+  const r = await w.call("POST", "/api/orders", { as: DT, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))], paymentTerm: "CREDIT" } });
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id as string;
+  assert.equal((await w.call("POST", `/api/orders/${id}/gui-don`, { as: DT, body: {} })).status, 200);
+  assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: DT, body: { soTien: TONG, hinhThuc: "CASH", nguoiThu: "toi" } })).status, 201);
+  w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(0), id);
+  const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} });
+  assert.equal(g.status, 409, g.text);
+  assert.ok(g.text.includes("Đối tác còn nợ Tour Đảo 500.000 ₫ — chờ đối tác thanh toán."), g.text);
+  assert.equal(moc(w, id).d, null, "chưa qua bước");
+  assert.deepEqual(await noDon(w), [[id, TONG - HOA_HONG]], "nợ = giá đại lý; khoản «Tôi thu» không phải tiền Tour Đảo đã nhận");
+  const han = moc(w, id).h;
+  assert.equal(await nhacHanTraSau(w.env.DB, congGio(han, -5)), 1, "trước hạn 6 giờ: vẫn nhắc");
+  assert.equal(await nhacHanTraSau(w.env.DB, congGio(han, 1)), 1, "quá hạn: vẫn nhắc");
+  assert.equal((await tinNhac(w, DT)).length, 2);
 });

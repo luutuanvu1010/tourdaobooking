@@ -9,6 +9,7 @@ import { doNhatKyHang } from "../tests/audit/nhat-ky-hang.mjs";
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
 import { A, ACC, ADM, B, H, INTERN, LAI, PARTNER, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
 import { donTruocNgayAp } from "../tests/audit/chi-tien-mat.mjs";
+import { chanRoiNop, huyNopSauBuoc } from "../tests/audit/chan-roi-nop.mjs";
 import { CAU_CO_KHOAN_CHO, CAU_QUYET_TOAN_TRUNG, NUT_GHI_THAY } from "./shared/cong-no-dai-ly.ts";
 import { AUDIT_ACTIONS } from "./shared/audit-actions.ts";
 
@@ -610,9 +611,14 @@ test("ADR-0246 (h): đơn đã «Khách đã trả đủ» ⇒ «Khách đã tr�
   const id = await donVanPhong(w, BEN_LE);
   assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: ACC, body: { soTien: 1_000_000, hinhThuc: "CASH", nguoiThu: "ben_dat" } })).status, 201);
   w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(0), id);
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3): bài cũ qua bước khi bên đặt còn nợ đủ 800.000 (giá đại lý), rồi ghi thay khoản nộp sau bước. Nay còn nợ thì bước bị chặn; «đơn đã
+  // qua bước mà còn nợ» chỉ còn khi khoản nộp bị huỷ sau bước: chặn đúng 800.000 ⇒ nộp ⇒ qua bước ⇒ Kế toán huỷ dòng nộp ⇒ nợ lại 800.000. Phần khẳng định của ADR-0246 (h) giữ nguyên.
+  await chanRoiNop(w, { id, conNo: 800_000, ben: BEN_LE, bam: SUP, keToan: ACC });
   const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} });
   assert.equal(g.status, 200, g.text);
+  assert.equal(await huyNopSauBuoc(w, { id, ben: BEN_LE, keToan: ACC }), 800_000);
   const p = (await phieuR(w, id, A)).json.phieu;
+  assert.deepEqual([p.conLai, p.nop.tran], [800_000, 800_000]);
   assert.equal(p.nop.khachDaTra, 0);
   const soThu = dem(w, "bil_payment_receipt", id);
   const r = await ghiThay(w, id, p.nop.tran, 0);

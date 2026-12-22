@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { app, world, seedStaff } from "../tests/audit/harness.mjs";
+import { chanRoiNop } from "../tests/audit/chan-roi-nop.mjs";
 import { buildConfirmation, MIEN_PHI } from "./shared/order-confirmation.ts";
 import { chiaPhanBienNhan } from "./modules/receipt/rules.ts";
 import { nhaCungCapCuaDon } from "./modules/billing/rules.ts";
@@ -373,6 +374,11 @@ test("«Khách đã trả đủ» đơn có người hưởng + giảm giá + ph
   assert.deepEqual([o.subtotal, o.giamGiaHieuLuc, o.total], [1_000_000, 60_000, 940_000]);
   await ok(w.call("POST", `/api/orders/${o.id}/payments`, { as: ACC, body: { soTien: 940_000, hinhThuc: "CASH", nguoiThu: "cong_ty" } }), 201, "thu đủ");
   w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(HOM_NAY, o.id); // «Khách đã trả đủ» chỉ từ ngày đi
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): bài cũ qua bước ngay khi Công ty thu đủ bán lẻ 940.000 dù đại lý còn nợ 160.000;
+  // nay bị chặn đúng 160.000, Kế toán ghi nhận đại lý nộp 160.000 rồi mới qua bước. Các khẳng định về phiếu và dòng giảm giá giữ nguyên.
+  // Công nợ còn lại = giá đại lý (1.000.000 − hoa hồng 50.000 × 2 khách) 900.000 + phí đưa đón bên đặt trả 100.000 × 2 = 1.100.000 − Công ty đã thu 940.000 = 160.000 (giảm giá 60.000 không đổi nợ).
+  // Đại lý không giữ đồng tiền khách nào; khoản nộp 160.000 trừ vào dòng phí đưa đón 200.000 bên đặt nợ trên sổ từ lúc xác nhận (ADR-0251) nên lệnh nộp được nhận.
+  await chanRoiNop(w, { id: o.id, conNo: 160_000, ben: BEN_DT, bam: SUP, keToan: ACC });
   await ok(w.call("POST", `/api/orders/${o.id}/delivered`, { as: SUP, body: {} }), 200, "khách đã trả đủ");
   const phieu = { ...w.q("SELECT gross_snapshot, due_snapshot FROM bil_posting WHERE order_id = ? AND kind_code = 'DELIVERED'", o.id)[0] };
   assert.deepEqual(phieu, { gross_snapshot: 1_000_000, due_snapshot: 940_000 }, "R-BIL-16: gross − due = giảm giá hiệu lực");

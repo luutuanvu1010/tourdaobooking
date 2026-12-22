@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff } from "../../../tests/audit/harness.mjs";
+import { chanRoiNop as chanRoiNopChung } from "../../../tests/audit/chan-roi-nop.mjs";
 import { balancesWithOwner } from "./repository.ts";
 
 const SALES = "11111111-1111-4111-8111-111111111111";
@@ -67,6 +68,9 @@ async function donXacNhan(w: W, o: Parameters<typeof nhap>[1] = {}): Promise<str
 const thu = (w: W, as: string, orderId: string, body: unknown) => w.call("POST", `/api/orders/${orderId}/payments`, { as, body });
 const mat = (soTien: number, nguoiThu: unknown) => ({ soTien, hinhThuc: "CASH", nguoiThu });
 const giao = (w: W, id: string) => w.call("POST", `/api/orders/${id}/delivered`, { as: HDV, body: {} });
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): đơn đại lý còn nợ Tour Đảo thì «Đã giao» bị chặn. Các bài dưới trước đây qua bước khi
+// đại lý còn nợ; nay khoá đúng số nợ bằng câu chặn, Kế toán ghi nhận đại lý nộp đủ số đó rồi mới qua bước (HDV bấm thử, như `giao`).
+const chanRoiNop = (w: W, id: string, conNo: number) => chanRoiNopChung(w, { id, conNo, ben: `pty-${PT}`, bam: HDV, keToan: KT });
 const cuoi = (w: W, orderId: string) => String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? AND reverses_id IS NULL ORDER BY rowid DESC LIMIT 1", orderId)[0].id);
 const daoLanThu = (w: W, receiptId: string) => w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dao_lan_thu", receiptId, lyDo: "kiểm bất biến sổ" } });
 
@@ -139,9 +143,14 @@ test("bất biến sổ: đối tác giữ hộ + hoa hồng (đại lý thu 300
   let so = await kiemBatBien(w, ct, "đại lý giữ hộ hai đơn");
   assert.equal(so.get(`pty-${PT}`), 800_000, "đại lý giữ hộ 300.000 + 500.000 (chưa Đã giao ⇒ chưa có hoa hồng)");
   assert.equal((await thu(w, HDV, a, mat(700_000, "toi"))).status, 201);
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): bài cũ qua «Đã giao» đơn a khi đại lý còn nợ 200.000 (số dư sau bước 700.000);
+  // nay bị chặn đúng 200.000, đại lý nộp 200.000 rồi mới qua bước ⇒ số dư sau bước 500.000. Bất biến sổ kiểm thêm một lượt ngay sau khoản nộp (có dòng quyết toán).
+  await chanRoiNop(w, a, 200_000); // giá đại lý 1.000.000 − hoa hồng 100.000 = 900.000; HDV của Công ty đã thu 700.000 ⇒ còn nợ 200.000 (300.000 đại lý tự ghi «Tôi thu» không tính)
+  so = await kiemBatBien(w, ct, "sau khi đại lý nộp 200.000 đơn a");
+  assert.equal(so.get(`pty-${PT}`), 800_000 - 200_000, "đại lý giữ 300.000 + 500.000, đã nộp 200.000 của đơn a");
   assert.equal((await giao(w, a)).status, 200);
   so = await kiemBatBien(w, ct, "sau Đã giao đơn a");
-  assert.equal(so.get(`pty-${PT}`), 800_000 - 100_000, "hoa hồng 10% của 1.000.000 = 100.000 công ty nợ đại lý");
+  assert.equal(so.get(`pty-${PT}`), 800_000 - 200_000 - 100_000, "hoa hồng 10% của 1.000.000 = 100.000 công ty nợ đại lý; số cũ 700.000 − đã nộp 200.000 = 500.000 (đơn a: 300.000 − 200.000 − 100.000 = 0; đơn b: 500.000)");
   assert.equal(so.get(`pty-${HDV}`), 700_000, "HDV cầm 700.000 của công ty");
 });
 
@@ -162,9 +171,16 @@ test("bất biến sổ: đơn trộn Hòn Tằm + i-resort giảm 60.000 (tối
   assert.equal((await thu(w, PT, id, mat(100_000, "toi"))).status, 201);
   assert.equal((await thu(w, HDV, id, mat(540_000, "toi"))).status, 201);
   await kiemBatBien(w, ct, "đơn trộn trước giao");
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): bài cũ qua «Đã giao» khi đại lý còn nợ 90.000; nay bị chặn đúng 90.000,
+  // đại lý nộp 90.000 rồi mới qua bước ⇒ số dư đại lý ở đơn sau bước 0 (cũ 90.000). Thêm khẳng định số cụ thể của từng bên (bài cũ chỉ đếm `size >= 2`).
+  await chanRoiNop(w, id, 90_000); // giá đại lý 700.000 − hoa hồng 10% × 700.000 = 630.000 (giảm giá 60.000 không đổi nợ); HDV của Công ty đã thu 540.000 ⇒ còn nợ 90.000
+  await kiemBatBien(w, ct, "đơn trộn sau khi đại lý nộp 90.000");
   assert.equal((await giao(w, id)).status, 200);
   const so = await kiemBatBien(w, ct, "đơn trộn sau giao");
   assert.ok(so.size >= 2);
+  assert.equal(so.get(`pty-${PT}`) ?? 0, 0, "đại lý: giữ 100.000 − đã nộp 90.000 − hoa hồng 70.000 + giảm giá bên đặt chịu 60.000 = 0 (số 0 không hiện ở sổ)");
+  assert.equal(so.get(`pty-${HDV}`), 540_000, "HDV cầm 540.000 của công ty — không đổi");
+  assert.equal(so.get(NCC), -480_000, "công ty nợ i-resort giá vốn 80% × 600.000 — không đổi");
 });
 
 test("bất biến sổ: đảo lần thu (trước Đã giao) và thay lần thu (sau Đã giao) — dòng đảo triệt tiêu đúng dòng gốc, số dư vẫn bằng tổng dòng", async () => {
@@ -180,8 +196,13 @@ test("bất biến sổ: đảo lần thu (trước Đã giao) và thay lần th
   const b = await donXacNhan(w, { owner: PT });
   assert.equal((await thu(w, PT, b, mat(400_000, "toi"))).status, 201);
   assert.equal((await thu(w, HDV, b, mat(600_000, "toi"))).status, 201);
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): bài cũ qua «Đã giao» đơn b khi đại lý còn nợ 300.000; nay bị chặn đúng 300.000,
+  // đại lý nộp 300.000 rồi mới qua bước. Khoản nộp là dòng quyết toán, không phải khoản thu ⇒ `cuoi` vẫn là khoản HDV thu 600.000 như bài cũ.
+  await chanRoiNop(w, b, 300_000); // giá đại lý 1.000.000 − hoa hồng 100.000 = 900.000; HDV của Công ty đã thu 600.000 ⇒ còn nợ 300.000 (400.000 đại lý tự ghi «Tôi thu» không tính)
   assert.equal((await giao(w, b)).status, 200);
+  assert.equal((await kiemBatBien(w, ct, "sau Đã giao đơn b")).get(`pty-${PT}`) ?? 0, 0, "đại lý ở đơn b: giữ 400.000 − đã nộp 300.000 − hoa hồng 100.000 = 0 (đơn a đã đảo hết)");
   const rb = cuoi(w, b);
+  assert.equal(w.q("SELECT amount AS a FROM bil_payment_receipt WHERE id = ?", rb)[0].a, 600_000, "khoản thay vẫn là khoản HDV thu 600.000 (chống lệch do khoản nộp)");
   const t = await w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: b, cu: [rb], moi: [mat(600_000, { partyId: `pty-${PT}` })], lyDo: "kiểm bất biến sổ" } });
   assert.equal(t.status, 201, t.text); // «Thay lần thu» sau Đã giao = đảo lần thu cũ + ghi lần thu mới
   await kiemBatBien(w, ct, "thay lần thu sau Đã giao");

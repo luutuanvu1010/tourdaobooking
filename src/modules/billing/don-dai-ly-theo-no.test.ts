@@ -20,15 +20,23 @@ test("tiêu chí 1: đơn 2.000.000 ₫, hoa hồng 300.000 ₫, đại lý đã
 test("tiêu chí 2: đại lý mới trả 1.000.000 ₫ (Công nợ còn lại 700.000 ₫) ⇒ chặn, câu nói số công nợ, không nói số bán lẻ; Trả trước lẫn Trả sau cùng một câu", () => {
   for (const traSau of [false, true]) {
     const ly = lyDoChuaGiaoDuoc({ ...base, so: so(1_000_000, 2_000_000), congNoDaiLy: 700_000, traSau })!;
-    assert.deepEqual([ly.ma, ly.aiXuLy], ["underpaid", "Kế toán"]);
+    // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 5, chủ duyệt theo cột «Khuyến nghị»): dòng «Ai xử lý» ghi cả Đối tác lẫn Kế toán (bản 3.115: chỉ «Kế toán»). Câu giữ nguyên chữ.
+    assert.deepEqual([ly.ma, ly.aiXuLy], ["underpaid", "Đối tác, Kế toán"]);
     assert.equal(ly.cau, "Đối tác còn nợ Tour Đảo 700.000 ₫ — chờ đối tác thanh toán.");
     assert.equal(ly.cau, cauDoiTacConNo("700.000 ₫"));
     assert.doesNotMatch(ly.cau, /1\.000\.000/, "không nói số bán lẻ còn thiếu");
   }
 });
 
-test("CHỜ CHỦ QUYẾT (câu hỏi 1 của sổ điều phối): bán lẻ đã ghi đủ mà đại lý còn nợ Tour Đảo ⇒ TẠM giữ như hôm nay (không chặn); chủ chọn «chặn» thì bài này đổi thành chặn bằng câu công nợ", () => {
-  assert.equal(lyDoChuaGiaoDuoc({ ...base, so: so(2_000_000, 2_000_000), congNoDaiLy: 1_700_000 }), null);
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 — ADR-0280 Đ1 mục 3 (chủ duyệt «Duyệt 0280»; lời chủ 22/12, nguyên văn: «hệ thống chỉ theo dõi công nợ giữa đại lý và công ty Tour đảo, không theo dõi
+// công nợ giữa khách lẻ và đại lý»). Bài cũ «CHỜ CHỦ QUYẾT» ghim luật tạm của bản 3.115 (bán lẻ đủ thì qua dù đại lý còn nợ); nay chỉ xét Công nợ còn lại, sổ bán lẻ KHÔNG mở được bước.
+test("ADR-0280 Đ1 mục 3: bán lẻ đã ghi đủ (đối tác đang giữ tiền khách) mà đối tác còn nợ Tour Đảo ⇒ CHẶN bằng câu công nợ, «Ai xử lý: Đối tác, Kế toán»; số bán lẻ không mở được bước", () => {
+  for (const traSau of [false, true]) {
+    const ly = lyDoChuaGiaoDuoc({ ...base, so: so(2_000_000, 2_000_000), congNoDaiLy: 1_700_000, traSau })!;
+    assert.deepEqual([ly.ma, ly.aiXuLy, ly.cau], ["underpaid", "Đối tác, Kế toán", cauDoiTacConNo("1.700.000 ₫")]);
+  }
+  // Chiều ngược lại: đại lý hết nợ thì qua, dù sổ bán lẻ ghi bao nhiêu.
+  assert.equal(lyDoChuaGiaoDuoc({ ...base, so: so(0, 2_000_000), congNoDaiLy: 0 }), null);
 });
 
 test("tiêu chí 4: Công nợ còn lại âm (Tour Đảo nợ lại đại lý 10.000 ₫) ⇒ không chặn (chủ chọn 2a)", () => {

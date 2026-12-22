@@ -27,7 +27,7 @@ import { cauBienLai, docBienLai, loiTriggerBienLai } from "./bien-lai";
 import { datBienLai } from "./kho-bien-lai";
 import { trangThaiAnhCuaKhoan, type TrangThaiAnhRow } from "./bien-lai-repo";
 import { trangThaiBienLai } from "../../shared/bien-lai";
-import { CAU_CONG_TY_THU_TRUNG, CAU_QUYET_TOAN_TRUNG } from "../../shared/cong-no-dai-ly";
+import { CAU_CONG_TY_THU_TRUNG, CAU_QUYET_TOAN_TRUNG, cauDoiTacConNo } from "../../shared/cong-no-dai-ly";
 import { coNopChoCuaBen, coNopChoCuaNguoi, laPhieuKhoanNopDaXacNhan, lanThuKemKhoanNop, nopCuaDon } from "./khoan-nop-repo";
 import { kenhThuCuaDon } from "./kenh-thu-repo";
 import { donTraSauTheoId } from "./tra-sau-repo";
@@ -757,10 +757,16 @@ export async function daGiao(
   if (lt) receipts.push(lanThuMoiRow(lt, "moi"));
   const homNay = vnToday(new Date());
   const so = conLai(receipts, info.phaiThu, info.status);
-  // ADR-0279 Đ1: đơn đại lý đã xác nhận, lệnh KHÔNG kèm khoản thu của người bấm (mục 4) ⇒ điều kiện tiền là Công nợ còn lại. Đọc phiếu SAU mọi lần đọc khác, sát trước lô (mục 8).
-  const xetCongNo = lt === null && info.status === "confirmed" && info.deliveredAt === null;
+  // ADR-0279 Đ1: đơn đại lý đã xác nhận ⇒ điều kiện tiền là Công nợ còn lại. Đọc phiếu SAU mọi lần đọc khác, sát trước lô (mục 8). ADR-0280 Đ1 mục 4: vẫn hỏi `theoCongNoDaiLy`
+  // cả khi lệnh CÓ kèm khoản thu của người bấm (bản 3.115 thì không hỏi, nên lệnh có kèm rơi xuống luật bán lẻ — lối đi đã đóng).
+  const xetCongNo = info.status === "confirmed" && info.deliveredAt === null;
   const kenh = xetCongNo ? await kenhThuCuaDon(db, input.orderId) : undefined;
   const theoNo = xetCongNo ? theoCongNoDaiLy({ phieu: await input.phieuDaiLy(), phan: input.phan, kenh }) : null;
+  // ADR-0280 Đ1 mục 4: đơn đi luật công nợ mà lệnh kèm khoản thu ⇒ 409, không ghi gì (trả về TRƯỚC mọi câu ghi). Câu: còn nợ thì đúng câu chặn đã duyệt; hết nợ thì câu «tải lại»
+  // sẵn có (màn trang đơn không gửi kiểu lệnh này — bấm lại từ màn vừa tải thì lệnh không kèm khoản thu). Hai câu này là câu TẠM dùng chữ đã có: sổ điều phối ADR-0280, câu hỏi 1.
+  if (theoNo && lt) {
+    return theoNo.congNo > 0 ? loi(409, "not_deliverable", cauDoiTacConNo(dong(theoNo.congNo))) : loi(409, "stale", "Số tiền đã thu vừa thay đổi — tải lại màn hình rồi thử lại.");
+  }
   const ly = lyDoChuaGiaoDuoc({
     status: info.status, deliveredAt: info.deliveredAt, homNay, ngayDi: info.ngayDi, dichVuThieuNgay: info.dichVuThieuNgay, thuongMai: tm.tinhTrang, soKhoanDoiChieu, cumDoiChieu: cum,
     so, anGiaVon: input.anGiaVon, traSau: input.traSau !== null, // ADR-0168 Đ3 mục 2

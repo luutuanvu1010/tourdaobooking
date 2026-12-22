@@ -73,10 +73,18 @@ test("Đ1: nợ = giá đại lý ngay từ lúc xác nhận; giảm giá không
   assert.equal((await nop(w, id, 200_000)).status, 201);
   const truoc = await noDon(w, id);
   assert.equal(truoc, giaDaiLy - 200_000, "nộp qua quyết toán: trừ đúng số nộp");
-  await xongVaDuTien(w, id);
-  assert.equal(await noDon(w, id), truoc, "qua «Khách đã trả đủ» số nợ không đổi (không trừ hoa hồng hai lần)");
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; chủ 22/12: «hệ thống chỉ theo dõi công nợ giữa đại lý và công ty Tour đảo»): còn nợ thì bước «Khách đã trả đủ» bị chặn,
+  // nên bài nộp đủ TRƯỚC rồi mới qua bước (bản cũ: qua bước khi còn nợ 300.000 rồi nộp sau). Vẫn khoá «qua bước số không đổi» bằng số của phiếu công nợ (có cả số âm).
+  const chan = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} });
+  assert.equal(chan.status, 409, "đại lý đã ghi «Tôi thu» đủ bán lẻ nhưng còn nợ Tour Đảo ⇒ chưa qua bước");
   assert.equal((await nop(w, id, truoc)).status, 201);
   assert.equal(await noDon(w, id), 0, "nộp đủ giá đại lý thì hết nợ");
+  assert.equal(await dangNo(w), 0);
+  const phieu = async () => (await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: ACC })).json.phieu.conLai as number;
+  assert.equal(await phieu(), 0);
+  await xongVaDuTien(w, id);
+  assert.equal(await phieu(), 0, "qua «Khách đã trả đủ» số nợ không đổi (không trừ hoa hồng hai lần — trừ hai lần thì ra −100.000)");
+  assert.equal(await noDon(w, id), 0);
   assert.equal(await dangNo(w), 0);
 });
 

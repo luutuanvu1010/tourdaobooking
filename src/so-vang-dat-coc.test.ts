@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { seedStaff, truocMocBd1 } from "../tests/audit/harness.mjs";
 import { ACC, ADM, PARTNER, datCo, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
+import { chanRoiNop } from "../tests/audit/chan-roi-nop.mjs";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const AT = "2026-10-01T00:00:00.000Z";
@@ -78,7 +79,15 @@ for (const c of cases) {
       const m = await w.call("POST", `/api/orders/${id}/thuong-mai/${don.services[0].id}`, { as: ACC, body: { lyDo: "Khung thử ghi mức tay", hoaHong: { kieu: "RATE", tyLeBp: d.hoa_hong_ty_le_bp } } });
       assert.equal(m.status, 200, m.text);
     }
+    // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; chủ dự án 22/12, nguyên văn: «hệ thống chỉ theo dõi công nợ giữa đại lý và công ty Tour đảo, không theo dõi công nợ giữa khách
+    // lẻ và đại lý»): ca SV-DC-02 «Đã giao không thu thêm» khi đối tác còn nợ nay BỊ CHẶN. Bài khoá đúng đáp án `no_tour_dao` của sổ vàng (540.000) bằng câu chặn, cho đối tác nộp
+    // đủ số đó rồi mới qua bước; số dư sau bước vì thế = đáp án − số đã nộp. SỔ VÀNG KHÔNG SỬA (ca còn «chờ Kế toán xác nhận»; ADR-0280 «Quan hệ với ADR cũ» ghi rõ ca SV-DC-02 đổi: nay phải nộp trước rồi mới qua bước).
+    let daNop = 0;
     if (d.sau === "da_giao") {
+      if (d.nguoi_lap_huong && c.dap_an.no_tour_dao > 0) {
+        await chanRoiNop(w, { id, conNo: c.dap_an.no_tour_dao, ben: `pty-${nguoi}`, bam: ADM, keToan: ACC });
+        daNop = c.dap_an.no_tour_dao;
+      }
       const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: ADM, body: {} });
       assert.equal(g.status, 200, g.text);
     }
@@ -92,7 +101,7 @@ for (const c of cases) {
     const ben = `pty-${nguoi}`;
     const dong = w.q("SELECT * FROM bil_debt_line WHERE order_id = ?", id);
     assert.equal(dong.filter((l: any) => l.kind_code === "HELD" && l.debtor_party_id === ben).reduce((s: number, l: any) => s + Number(l.amount), 0), c.dap_an.doi_tac_giu_ho, `${c.ma}: giữ hộ`);
-    assert.equal(dong.reduce((s: number, l: any) => s + (l.debtor_party_id === ben ? Number(l.amount) : l.creditor_party_id === ben ? -Number(l.amount) : 0), 0), c.dap_an.no_tour_dao, `${c.ma}: nợ công ty`);
+    assert.equal(dong.reduce((s: number, l: any) => s + (l.debtor_party_id === ben ? Number(l.amount) : l.creditor_party_id === ben ? -Number(l.amount) : 0), 0), c.dap_an.no_tour_dao - daNop, `${c.ma}: nợ công ty (đáp án sổ vàng trừ số đã nộp trước bước)`);
     const tien = (await w.call("GET", `/api/orders/${id}/payments`, { as: ACC })).json;
     assert.equal(tien.conLai ?? 0, c.dap_an.khach_con_phai_tra, `${c.ma}: khách còn phải trả ${JSON.stringify(tien).slice(0, 200)}`);
   });

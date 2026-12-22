@@ -148,28 +148,38 @@ let don1;
   assert.deepEqual(await dau(rDl.id), [], "đại lý tự ghi: không dấu chờ");
   assert.deepEqual(tron(await dongSo(don1.id)), [`HELD:${DLA.partyId}→cty:3000000`], "giữ hộ trên đại lý ngay");
 
-  // «Hoàn thành» chưa được trước «Đã giao»; HDV bấm «Đã giao» kèm lần thu 1.750.000
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3, 4; «Quan hệ với ADR cũ»: ví dụ C-1 của ADR-0079 đổi — nay phải nộp trước rồi mới qua bước). Kịch bản cũ: HDV bấm «Đã giao» KÈM
+  // lần thu 1.750.000 khi đại lý còn giữ 3.000.000, rồi đại lý nộp 2.750.000 sau bước. Nay: lệnh kèm khoản thu ⇒ 409; HDV ghi thu trước; còn nợ 2.750.000 ⇒ 409; đại lý nộp ⇒ qua bước.
   assert.equal((await call(ACC, "POST", `/api/orders/${don1.id}/completed`)).status, 409, "chưa Đã giao ⇒ không Hoàn thành");
   r = await giao(F, don1.id, { lanThu: { soTien: 1750000, hinhThuc: "CASH", nguoiThu: "toi" } });
+  assert.equal(r.status, 409, `lệnh chốt kèm khoản thu bị từ chối: ${JSON.stringify(r.body)}`);
+  assert.equal(r.body.error.message, "Đối tác còn nợ Tour Đảo 4.500.000 ₫ — chờ đối tác thanh toán.");
+  r = await thu(F, don1.id, 1750000, "toi");
+  assert.equal(r.status, 201, `HDV thu 1.750.000: ${JSON.stringify(r.body)}`);
+  r = await giao(F, don1.id, {});
+  assert.equal(r.status, 409, `đại lý còn nợ ⇒ chưa qua bước: ${JSON.stringify(r.body)}`);
+  assert.equal(r.body.error.message, "Đối tác còn nợ Tour Đảo 2.750.000 ₫ — chờ đối tác thanh toán.");
+  assert.deepEqual(tron(await dongSo(don1.id)), [`HELD:${DLA.partyId}→cty:3000000`, `HELD:${HDV.partyId}→cty:1750000`].sort(), "bị chặn: sổ chỉ có hai dòng giữ hộ");
+  assert.equal((await nop(DLA.partyId, don1.id, 3000001)).status, 409, "ghi quyết toán trực tiếp quá số đang giữ ⇒ 409 (trần cũ của ADR-0092 Đ2 giữ nguyên)");
+  r = await nop(DLA.partyId, don1.id, 2750000);
+  assert.ok([200, 201].includes(r.status), `đại lý nộp: ${JSON.stringify(r.body)}`);
+  r = await giao(F, don1.id, {});
   assert.equal(r.status, 200, `Đã giao: ${JSON.stringify(r.body)}`);
   const phieu = await sqlRows(`SELECT due_snapshot AS due, gross_snapshot AS gross FROM bil_posting WHERE order_id = '${don1.id}' AND kind_code = 'DELIVERED'`);
   assert.deepEqual(phieu.map((x) => [x.gross, x.due]), [[5000000, 4750000]], "phiếu Đã giao chụp thành tiền trước giảm 5.000.000, phải thu 4.750.000");
   assert.deepEqual(tron(await dongSo(don1.id)), [
-    `GIAM_GIA_BEN_DAT:${DLA.partyId}→cty:250000`, `HELD:${DLA.partyId}→cty:3000000`, `HELD:${HDV.partyId}→cty:1750000`, `HOA_HONG:cty→${DLA.partyId}:500000`,
-  ].sort(), "C-1: HOA_HONG 500.000 (trên giá TRƯỚC giảm) + GIAM_GIA_BEN_DAT 250.000 + hai dòng giữ hộ");
-  assert.deepEqual([await soDu(don1.id, DLA.partyId), await soDu(don1.id, HDV.partyId)], [2750000, 1750000], "C-1: đại lý nợ 2.750.000; HDV nợ 1.750.000");
+    `GIAM_GIA_BEN_DAT:${DLA.partyId}→cty:250000`, `HELD:${DLA.partyId}→cty:3000000`, `HELD:${HDV.partyId}→cty:1750000`, `HOA_HONG:cty→${DLA.partyId}:500000`, `SETTLEMENT:cty→${DLA.partyId}:2750000`,
+  ].sort(), "C-1: HOA_HONG 500.000 (trên giá TRƯỚC giảm) + GIAM_GIA_BEN_DAT 250.000 + hai dòng giữ hộ + dòng nộp 2.750.000 của đại lý");
+  assert.deepEqual([await soDu(don1.id, DLA.partyId), await soDu(don1.id, HDV.partyId)], [0, 1750000], "C-1: đại lý hết nợ (3.000.000 − 2.750.000 − 500.000 + 250.000); HDV nợ 1.750.000");
   const dangGiu = new Map((await tien(ACC, don1.id)).keToan.dangGiu.map((x) => [x.partyId, x.soTien]));
-  assert.deepEqual([dangGiu.get(DLA.partyId), dangGiu.get(HDV.partyId)], [2750000, 1750000], "màn đơn của Kế toán cùng số với sổ");
+  assert.deepEqual([dangGiu.get(DLA.partyId), dangGiu.get(HDV.partyId)], [undefined, 1750000], "màn đơn của Kế toán cùng số với sổ");
 
-  // Nộp từng đơn: HDV trước ⇒ còn đại lý giữ ⇒ 409; đại lý nộp 2.750.000 ⇒ Hoàn thành
+  // HDV còn giữ ⇒ chưa Hoàn thành; HDV nộp 1.750.000 ⇒ Hoàn thành
+  r = await call(ACC, "POST", `/api/orders/${don1.id}/completed`);
+  assert.equal(r.status, 409, `còn HDV giữ tiền ⇒ chưa Hoàn thành: ${JSON.stringify(r.body)}`);
+  assert.equal(maLoi(r), "not_completable");
   r = await nop(HDV.partyId, don1.id, 1750000);
   assert.ok([200, 201].includes(r.status), `HDV nộp: ${JSON.stringify(r.body)}`);
-  r = await call(ACC, "POST", `/api/orders/${don1.id}/completed`);
-  assert.equal(r.status, 409, `còn đại lý giữ tiền ⇒ chưa Hoàn thành: ${JSON.stringify(r.body)}`);
-  assert.equal(maLoi(r), "not_completable");
-  assert.equal((await nop(DLA.partyId, don1.id, 2750001)).status, 409, "nộp quá số đang giữ ⇒ 409");
-  r = await nop(DLA.partyId, don1.id, 2750000);
-  assert.ok([200, 201].includes(r.status), `đại lý nộp: ${JSON.stringify(r.body)}`);
   assert.deepEqual([await soDu(don1.id, DLA.partyId), await soDu(don1.id, HDV.partyId)], [0, 0], "nộp đủ ⇒ số dư 0");
   const thuVe = (await sqlRows(`SELECT COALESCE(SUM(amount), 0) AS n FROM bil_debt_line WHERE order_id = '${don1.id}' AND kind_code = 'SETTLEMENT'`))[0].n;
   assert.equal(thuVe, 4500000, "C-1: Tour Đảo thu về 4.500.000");
@@ -228,12 +238,19 @@ let don2;
   assert.equal(await demNhatKy(don2.id, "ledger_counterparty_confirmed"), 1);
   assert.equal((await call(ACC, "GET", "/api/ledger")).body.choXacNhan.filter((x) => x.orderId === don2.id).length, 0, "rời danh sách chờ");
   assert.equal((await call(ACC, "POST", `/api/ledger/counterparty-receipts/${rq.id}/confirm`, {})).status, 409, "xác nhận lần hai ⇒ 409");
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3, Đ2 mục 1): kịch bản cũ qua «Đã giao» ngay sau «Bên kia đã nhận», để lễ tân (bên đặt) còn nợ 100.000 sau bước. Nay 400.000 quầy thu
+  // (đã xác nhận) tính vào «Đã thu» của công nợ: giá đại lý 500.000 − 400.000 = còn nợ 100.000 (200.000 lễ tân tự ghi «Tôi thu» không tính) ⇒ chặn; lễ tân nộp 100.000 rồi mới qua bước.
   r = await giao(F, don2.id);
-  assert.equal(r.status, 200, `Đã giao sau xác nhận: ${JSON.stringify(r.body)}`);
+  assert.equal(r.status, 409, `lễ tân còn nợ ⇒ chưa qua bước: ${JSON.stringify(r.body)}`);
+  assert.equal(r.body.error.message, "Đối tác còn nợ Tour Đảo 100.000 ₫ — chờ đối tác thanh toán.");
+  r = await nop(HUONG.partyId, don2.id, 100000);
+  assert.ok([200, 201].includes(r.status), `lễ tân nộp 100.000: ${JSON.stringify(r.body)}`);
+  r = await giao(F, don2.id);
+  assert.equal(r.status, 200, `Đã giao sau khi nộp: ${JSON.stringify(r.body)}`);
   assert.deepEqual(tron(await dongSo(don2.id)), [
-    `GIA_VON:cty→${NCC}:480000`, `HELD:${HUONG.partyId}→cty:200000`, `HELD:${NCC}→cty:400000`, `HOA_HONG:cty→${HUONG.partyId}:100000`,
-  ].sort(), "SV-HT-03: HOA_HONG 50.000 × 2 = 100.000; GIA_VON 80% × 600.000 = 480.000");
-  assert.deepEqual([await soDu(don2.id, HUONG.partyId), await soDu(don2.id, NCC)], [100000, -80000], "SV-HT-03: lễ tân nợ 100.000; Tour Đảo nợ i-resort 80.000");
+    `GIA_VON:cty→${NCC}:480000`, `HELD:${HUONG.partyId}→cty:200000`, `HELD:${NCC}→cty:400000`, `HOA_HONG:cty→${HUONG.partyId}:100000`, `SETTLEMENT:cty→${HUONG.partyId}:100000`,
+  ].sort(), "SV-HT-03: HOA_HONG 50.000 × 2 = 100.000; GIA_VON 80% × 600.000 = 480.000; dòng nộp 100.000 của lễ tân");
+  assert.deepEqual([await soDu(don2.id, HUONG.partyId), await soDu(don2.id, NCC)], [0, -80000], "SV-HT-03: lễ tân hết nợ (200.000 − 100.000 − 100.000); Tour Đảo nợ i-resort 80.000");
   console.log(`✓ 2) SV-HT-03: lễ tân tự thu 200.000 (BOOKER); HDV khai «khách trả tại quầy» 400.000 ⇒ DECLARED, 0 dòng mới, HDV giữ không đổi; ở danh sách chờ + thẻ «Chờ đối chiếu» của Kế toán; Đã giao 409 «đang đối chiếu»; Bán hàng 403; Kế toán «Bên kia đã nhận» ⇒ một HELD quầy → Tour Đảo (receipt gốc), lần hai 409; Đã giao ⇒ HOA_HONG 100.000 + GIA_VON 480.000; lễ tân nợ 100.000, Tour Đảo nợ i-resort 80.000`);
 }
 
@@ -308,7 +325,14 @@ let don2;
   assert.equal(await demNhatKy(o.id, "ord_terms_backfilled"), 1);
   assert.equal((await call(ACC, "GET", "/api/orders/cho-chup-bu")).body.don.filter((x) => x.orderId === o.id).length, 0, "rời danh sách");
   assert.equal(maLoi(await call(ACC, "POST", `/api/orders/${o.id}/chup-bu`, {})), "da_co_ban_chup", "chụp bù lần hai ⇒ 409");
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 4): sau chụp bù đơn đi luật công nợ, lệnh chốt KÈM khoản thu bị từ chối (còn nợ 264.000 = 300.000 − hoa hồng 36.000); HDV ghi thu trước rồi bấm.
   r = await giao(F, o.id, { lanThu: { soTien: 300000, hinhThuc: "CASH", nguoiThu: "toi" } });
+  assert.equal(r.status, 409, `lệnh chốt kèm khoản thu bị từ chối: ${JSON.stringify(r.body)}`);
+  assert.equal(r.body.error.message, "Đối tác còn nợ Tour Đảo 264.000 ₫ — chờ đối tác thanh toán.");
+  assert.equal((await dongSo(o.id)).length, 0, "bị từ chối ⇒ không dòng sổ");
+  r = await thu(F, o.id, 300000, "toi");
+  assert.equal(r.status, 201, `HDV thu trước: ${JSON.stringify(r.body)}`);
+  r = await giao(F, o.id, {});
   assert.equal(r.status, 200, `Đã giao sau chụp bù: ${JSON.stringify(r.body)}`);
   assert.deepEqual(tron(await dongSo(o.id)), [`HELD:${HDV.partyId}→cty:300000`, `HOA_HONG:cty→${DLC}:36000`].sort(), "HOA_HONG 12% × 300.000 = 36.000");
   console.log("✓ 4) Đơn đại lý xác nhận trước khi có mức: Đã giao 409 «chưa chụp mức — Kế toán cài mức rồi bấm Chụp bù», khai «khách trả cho đại lý» 400; nằm ở danh sách Chụp bù; Bán hàng 403; Chụp bù khi chưa có mức 409 chup_bu_thieu_muc (không ghi gì); cài mức từ ngày xác nhận ⇒ Chụp bù 200 (12%, một nhật ký, rời danh sách, lần hai 409) ⇒ Đã giao, HOA_HONG 36.000");
