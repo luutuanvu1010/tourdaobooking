@@ -158,7 +158,7 @@ const anGiaVon = (staff: PermissionHolder): boolean => holdsPartner(staff) || !c
 /** HÀM CÔNG BỐ (ADR-0068 G10) — CHỈ gốc lắp ráp gọi (ctx.gopHoSo): số dòng công nợ còn hiệu lực của một hồ sơ (dòng ở lại hồ sơ phụ khi gộp). */
 export const soDongNoCuaNguoi = (db: D1Database, partyId: string): Promise<number> => soDongNoCuaNguoiRow(db, partyId);
 
-const FORBIDDEN_PHAN_DINH = () => error(403, "forbidden", "Màn Phân định trách nhiệm chỉ Kế toán, Quản trị và Quản trị hệ thống dùng được.");
+const FORBIDDEN_PHAN_DINH = () => error(403, "forbidden", "Màn Hoàn tiền, bồi thường chỉ Kế toán, Quản trị và Quản trị hệ thống dùng được.");
 /** Đơn của một dòng phân định (để đọc phần thương mại sau `can(`) — null nếu id lạ; hàm ghi tự trả 404. */
 // ADR-0196 — ảnh biên lai chuyển khoản.
 const QUA_CO_THAN_BIEN_LAI = () => error(413, "file_too_large", CAU_BIEN_LAI_QUA_CO);

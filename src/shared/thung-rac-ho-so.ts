@@ -161,7 +161,7 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   // Ruling 37(a) — CHỜ CHỦ CHỌN (AI viết 2026-12-05).
   chi_phi_chua_chot: (n) => `Còn ${n} chuyến xe chưa kết thúc có chi phí xe thuê ghi cho hồ sơ này (ví dụ phí huỷ muộn sau khi chuyến đổi sang xe công ty). Hãy xoá sau khi chuyến kết thúc hoặc bị huỷ; khoản ghi nhầm thì bấm «Huỷ dòng» ở khối «Chi phí chuyến» trong chi tiết chuyến (màn «Điều phối xe»).`,
   // Ruling 38 (T1-A, chủ chọn 2026-12-05) — CHỜ CHỦ CHỌN câu (AI viết 2026-12-05): xét từng cột theo từng đơn, nên hai khoản bù nhau thành số dư 0 vẫn vướng.
-  so_du: (n) => `Hồ sơ này còn khoản công nợ chưa quyết toán với ${n} bên: trên ít nhất một đơn còn tiền «đang giữ», «công ty nợ» hoặc «phân định» khác 0 (kể cả khi các khoản bù nhau thành số dư 0). Hãy quyết toán từng khoản ở màn «Sổ công nợ» (chi tiết của bên này) trước.`,
+  so_du: (n) => `Hồ sơ này còn khoản công nợ chưa quyết toán với ${n} bên: trên ít nhất một đơn còn tiền «đang giữ», «công ty nợ» hoặc khoản phải nộp theo quyết định ai chịu khác 0 (kể cả khi các khoản bù nhau thành số dư 0). Hãy quyết toán từng khoản ở màn «Sổ công nợ» (chi tiết của bên này) trước.`,
   tra_sau_con_no: (n) => `Còn ${n} đơn trả sau chưa trả hết nợ (kể cả đơn đã xoá). Hãy thu cho hết nợ ở màn «Sổ công nợ» trước.`,
   han_muc_tra_sau: () => `Hồ sơ này còn hạn mức trả sau đang mở. Quản trị hoặc Quản trị hệ thống bấm «Đóng hạn mức» ở màn «Cấp độ đại lý» trước.`,
   // Bổ sung ruling 38 («lớp chặn khoản chờ») — CHỜ CHỦ CHỌN: ba câu mới (AI viết 2026-12-05).

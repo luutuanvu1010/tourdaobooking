@@ -893,7 +893,7 @@ export function soDaNopKhoanPhanDinh(lines: readonly Pick<LineRow, "kind" | "deb
   return Math.min(Math.max(0, nop), Math.max(0, -soDuGiuHo(lines, ben, chu)));
 }
 export const CAU_DA_NOP_PHAN_DINH = "Bên chịu đã nộp tiền cho khoản này nên không đổi bên chịu hay huỷ khoản được trên Nền tảng. Cần xử lý thì báo Quản trị hệ thống.";
-export const CAU_TU_NOP_PHAN_DINH = "Đây là khoản phân định của chính bạn. Nhờ người khác ghi lần nộp này.";
+export const CAU_TU_NOP_PHAN_DINH = "Đây là khoản chính bạn phải chịu. Nhờ người khác ghi lần nộp này.";
 
 /**
  * MỘT phép tách số dư của một bên trên MỘT đơn: `giuHo` = dòng HELD + SETTLEMENT + REFUND, `nop` = riêng SETTLEMENT (âm khi đã nộp), `khac` = dòng thương mại (hoa hồng, giá vốn: công ty nợ bên đó), `khoan` = dòng phân định.

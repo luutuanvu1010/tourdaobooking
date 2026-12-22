@@ -136,7 +136,7 @@ if (!can(staff, "ledger.view")) {
           ? h("p", { class: "khoi-mo-ta" }, CAU_KHONG_CO)
           : dsDong(null, ...b.soDuCuoiThang.map((s) => h("div", { class: "dong" }, h("span", { class: "dong-chu" },
             h("span", null, s.ten),
-            s.khoanPhanDinh ? h("span", { class: "o-phu", "data-khoi": "khoan-phan-dinh" }, `Khoản phải nộp do phân định: ${vnd(s.khoanPhanDinh)}`) : false,
+            s.khoanPhanDinh ? h("span", { class: "o-phu", "data-khoi": "khoan-phan-dinh" }, `Khoản phải nộp theo quyết định ai chịu: ${vnd(s.khoanPhanDinh)}`) : false,
             cap("Số dư", vnd(s.soDu), { kieu: "so" }))))),
       ),
     );

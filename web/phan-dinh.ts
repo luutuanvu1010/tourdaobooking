@@ -216,7 +216,7 @@ function formDoiBen(p: Api.PhieuPhanDinhDto): { nut: HTMLButtonElement; bang: HT
       const t = TRUONG_HOP[th.doc()];
       const benId = ben.doc();
       if (t.benChiu === "ho_so" && !benId) { showError(errorEl, "Chọn bên chịu trách nhiệm từ danh sách gợi ý."); return; }
-      void chay(() => api(`/api/ledger/phan-dinh/${p.ghi!.id}/doi-ben-chiu`, { method: "POST", body: { truongHop: th.doc(), lyDo: lyDo.doc(), ...(benId && t.benChiu === "ho_so" ? { benChiuPartyId: benId } : {}) } }), "Đã phân định mới — chờ một người khác ghi sổ.", n);
+      void chay(() => api(`/api/ledger/phan-dinh/${p.ghi!.id}/doi-ben-chiu`, { method: "POST", body: { truongHop: th.doc(), lyDo: lyDo.doc(), ...(benId && t.benChiu === "ho_so" ? { benChiuPartyId: benId } : {}) } }), "Đã lưu bên chịu mới — chờ một người khác ghi tiền.", n);
     })];
   });
 }
@@ -290,7 +290,7 @@ async function taiLai(): Promise<void> {
   if (!coO) {
     const rongEl = byId("pd-rong");
     rongEl.hidden = cuaToi.khoan.length > 0;
-    if (cuaToi.khoan.length === 0) replaceChildren(rongEl, trangThaiHeThong("rong", { cau: "Bạn không có khoản nào theo phân định trách nhiệm." }));
+    if (cuaToi.khoan.length === 0) replaceChildren(rongEl, trangThaiHeThong("rong", { cau: "Bạn không có khoản nào phải chịu." }));
     return;
   }
   const ds = await api<Api.DanhSachPhanDinhResponse>("/api/ledger/phan-dinh");

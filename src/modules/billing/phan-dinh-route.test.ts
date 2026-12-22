@@ -298,10 +298,10 @@ test("Tin: đề nghị chỉ người có ô phân định thấy; đã phân �
   const hop = async (as: string) => (await w.call("GET", "/api/thong-bao", { as })).json;
   const q = await deNghi(w, id, 100_000);
   const cau = (j: { tin: { cau: string }[] }) => j.tin.map((m) => m.cau);
-  assert.ok(cau(await hop(QT)).some((c) => /đề nghị phân định/.test(c)), "Quản trị thấy đề nghị");
-  assert.ok(!cau(await hop(SALES)).some((c) => /phân định/.test(c)), "Bán hàng không thấy");
+  assert.ok(cau(await hop(QT)).some((c) => /đề nghị hoàn, bồi thường/.test(c)), "Quản trị thấy đề nghị");
+  assert.ok(!cau(await hop(SALES)).some((c) => /hoàn, bồi thường/.test(c)), "Bán hàng không thấy");
   const r = await quyet(w, q.json.id, { soTien: 100_000, truongHop: "T6", benChiuPartyId: hdv, coTienRa: true });
-  assert.ok(cau(await hop(KT2)).some((c) => /chờ ghi sổ/.test(c)), "người có ô ghi sổ thấy");
+  assert.ok(cau(await hop(KT2)).some((c) => /chờ ghi tiền/.test(c)), "người có ô ghi sổ thấy");
   assert.equal((await ghi(w, r.json.id, { hinhThuc: "CASH" })).status, 201);
   const hdvCau = cau(await hop(HDV));
   assert.ok(hdvCau.some((c) => /phản hồi trong 3 ngày làm việc/.test(c)), "bên chịu thấy");

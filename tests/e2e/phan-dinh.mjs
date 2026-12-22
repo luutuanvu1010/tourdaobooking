@@ -43,7 +43,7 @@ async function donDaGiao() {
   const toi = (await call(F, "GET", "/api/ledger/phan-dinh-cua-toi")).body.khoan;
   assert.ok(toi.some((k) => k.soTien === 1000), "bên chịu thấy khoản của mình");
   const tin = (await call(F, "GET", "/api/thong-bao")).body.tin;
-  assert.ok(tin.some((x) => /phân định trách nhiệm/.test(x.cau)), "bên chịu có tin");
+  assert.ok(tin.some((x) => /phải chịu một khoản/.test(x.cau)), "bên chịu có tin");
 }
 
 // Người ghi = người phân định: máy chủ chặn; I1 không lệch.

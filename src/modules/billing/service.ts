@@ -1204,7 +1204,7 @@ export async function ghiDieuChinh(db: D1Database, input: { raw: unknown; ai: Ng
     // BL-SDL2-DAO-DONG-TM (chủ chọn «Chặn» 19/10): dòng thương mại — gốc của phiếu «Đã giao» hay của phiếu điều chỉnh đã duyệt — không huỷ riêng; lệnh đảo ghi ngay,
     // không người thứ hai duyệt (ADR-0115 điều 3) nên sẽ là đường vòng qua luật hai người. Sửa bằng yêu cầu điều chỉnh có duyệt. Câu không nêu số, không nêu bên.
     if (LOAI_DONG_THUONG_MAI.has(l.kind_code)) return DAO_THUONG_MAI();
-    if (l.kind_code === "ATTRIBUTION") return loi(409, "attribution_line", "Khoản nợ theo phân định chỉ đổi hoặc huỷ ở màn «Phân định trách nhiệm».");
+    if (l.kind_code === "ATTRIBUTION") return loi(409, "attribution_line", "Khoản nợ theo quyết định ai chịu chỉ đổi hoặc huỷ ở màn «Hoàn tiền, bồi thường».");
     // ADR-0251 Q2.5: dòng phí đưa đón chỉ do bốn lệnh của máy ghi (xác nhận, sửa số khách, huỷ, đổi khách) — không đường tay, kể cả «Huỷ dòng sổ». Chữ TẠM, chờ chủ chọn.
     if (l.kind_code === "PHI_DUA_DON") return loi(409, "phi_dua_don_line", "Dòng phí đưa đón đi theo đơn — sửa số khách, đổi khách hoặc huỷ đơn thì sổ tự ghi lại; không huỷ riêng được.");
     // ADR-0092 Đ4: không đảo riêng dòng giữ hộ khi khoản thu sinh ra nó còn hiệu lực (lớp CSDL: trigger bil_held_no_single_reversal, 0082).
@@ -1247,7 +1247,7 @@ const HELD_DON_LE = () =>
 
 const LOAI_DONG: Record<string, string> = {
   RECEIPT: "Khoản thu", DELIVERED: "Khách đã trả đủ", COMPLETED: "Hoàn thành", COMPANY_RECEIVED: "Công ty đã nhận", COUNTERPARTY_CONFIRMED: "Bên kia đã nhận", SETTLEMENT: "Nộp / trả", REFUND: "Hoàn khách",
-  ADJUSTMENT: "Điều chỉnh", REVERSAL: "Huỷ", REPLACEMENT: "Sửa khoản thu đã ghi", ATTRIBUTION: "Phân định trách nhiệm",
+  ADJUSTMENT: "Điều chỉnh", REVERSAL: "Huỷ", REPLACEMENT: "Sửa khoản thu đã ghi", ATTRIBUTION: "Quyết định ai chịu",
 };
 
 /**

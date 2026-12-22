@@ -18,8 +18,8 @@ import { chuanBiLoThay, kiemNgayThay, loiLoThay, phaiThuSauThay } from "./thay-l
 import { phaiThuHienHanh } from "./thay-lan-thu-repo";
 import { cauTangChoDon } from "./tra-sau-tang";
 
-const NOT_FOUND = () => loi(404, "not_found", "Không tìm thấy phiếu phân định.");
-const CUNG_NGUOI = () => loi(409, "attribution_same_person", "Bạn là người đã phân định khoản này — cần một người khác ghi sổ (tách nhiệm vụ).");
+const NOT_FOUND = () => loi(404, "not_found", "Không tìm thấy phiếu này.");
+const CUNG_NGUOI = () => loi(409, "attribution_same_person", "Bạn là người đã quyết định khoản này — cần một người khác ghi tiền (tách nhiệm vụ).");
 const DA_NOP = () => loi(409, "attribution_da_nop", CAU_DA_NOP_PHAN_DINH);
 const LOI_I1 = () => loi(409, "attribution_i1", `Sau lần ghi, số đã thu phải bằng phải thu của đơn trừ giảm trừ. Khách chỉ trả thiếu thì sửa khoản thu đã ghi trong chính lần ghi này. ${CAU_KHACH_CHUA_TRA_DONG_NAO}`);
 
@@ -115,12 +115,12 @@ export async function phanDinh(db: D1Database, input: { requestId: string; raw: 
     // Nguồn tin cho người có ô ghi sổ (khoá 'ledger', lọc ở thong-bao.ts).
     auditStatement(db, { orderId: q.order_id, staffId: by, action: "attribution_ruled", at, targetType: "ledger", targetId: id, detail: `${b.truongHop} · ${dong(so.value)} · ${lyDo.value}` }),
   ];
-  if (q.created_by && q.created_by !== by) stmts.push(auditStatement(db, { orderId: q.order_id, staffId: by, action: "attribution_ruled", at, targetType: "staff", targetId: q.created_by, detail: "Đề nghị của bạn đã được phân định" }));
+  if (q.created_by && q.created_by !== by) stmts.push(auditStatement(db, { orderId: q.order_id, staffId: by, action: "attribution_ruled", at, targetType: "staff", targetId: q.created_by, detail: "Đề nghị của bạn đã có quyết định" }));
   try {
     await db.batch(stmts);
   } catch (e) {
-    if (/UNIQUE constraint failed: bil_attribution\.target_id/.test(e instanceof Error ? e.message : String(e))) return loi(409, "stale", "Đề nghị này vừa được phân định — tải lại.");
-    if (loiTrigger(e, "attribution_ruling_invalid")) return loi(409, "attribution_ruling_invalid", "Phân định không hợp lệ (bên chịu hoặc số tiền vừa thay đổi) — tải lại rồi thử lại.");
+    if (/UNIQUE constraint failed: bil_attribution\.target_id/.test(e instanceof Error ? e.message : String(e))) return loi(409, "stale", "Đề nghị này vừa có quyết định — tải lại.");
+    if (loiTrigger(e, "attribution_ruling_invalid")) return loi(409, "attribution_ruling_invalid", "Quyết định không hợp lệ (bên chịu hoặc số tiền vừa thay đổi) — tải lại rồi thử lại.");
     throw e;
   }
   return { ok: true, value: { id, orderId: q.order_id } };
@@ -141,7 +141,7 @@ export async function doiBenChiu(db: D1Database, input: { rootId: string; raw: u
   if (!ben.ok) return ben;
   const k = khoanCua(await phanDinhTheoDon(db, goc.order_id), goc);
   if (k.conHieuLuc <= 0) return loi(409, "invalid_state", "Khoản này đã được huỷ hết.");
-  if (k.dangDoi) return loi(409, "stale", "Khoản này đang có một phân định đổi bên chịu chờ ghi.");
+  if (k.dangDoi) return loi(409, "stale", "Khoản này đang có một lần đổi bên chịu chờ ghi tiền.");
   if (k.benChiu === ben.value) return loi(400, "invalid_input", "Bên chịu mới trùng bên chịu hiện tại.");
   if (await daNopKhoan(db, goc.order_id, k.benChiu, congTyId)) return DA_NOP();
   const id = crypto.randomUUID();
@@ -152,8 +152,8 @@ export async function doiBenChiu(db: D1Database, input: { rootId: string; raw: u
       auditStatement(db, { orderId: goc.order_id, staffId: input.ai.staffId, action: "attribution_ruled", at, targetType: "ledger", targetId: id, detail: `đổi bên chịu · ${b.truongHop} · ${dong(k.conHieuLuc)} · ${lyDo.value}` }),
     ]);
   } catch (e) {
-    if (/UNIQUE constraint failed: bil_attribution\.target_id/.test(e instanceof Error ? e.message : String(e))) return loi(409, "stale", "Khoản này vừa có phân định mới — tải lại.");
-    if (loiTrigger(e, "attribution_ruling_invalid")) return loi(409, "attribution_ruling_invalid", "Phân định không hợp lệ (số của khoản vừa thay đổi) — tải lại rồi thử lại.");
+    if (/UNIQUE constraint failed: bil_attribution\.target_id/.test(e instanceof Error ? e.message : String(e))) return loi(409, "stale", "Khoản này vừa có bên chịu mới — tải lại.");
+    if (loiTrigger(e, "attribution_ruling_invalid")) return loi(409, "attribution_ruling_invalid", "Quyết định không hợp lệ (số của khoản vừa thay đổi) — tải lại rồi thử lại.");
     throw e;
   }
   return { ok: true, value: { id, orderId: goc.order_id } };
@@ -176,7 +176,7 @@ async function cauTinBenChiu(db: D1Database, ben: readonly (string | null)[], ct
 
 function loiLoGhi(e: unknown): { ok: false; res: Response } | null {
   const m = e instanceof Error ? e.message : String(e);
-  if (/UNIQUE constraint failed: bil_attribution\.target_id|UNIQUE constraint failed: bil_payment_receipt\.attribution_id/.test(m)) return loi(409, "stale", "Phân định này vừa được ghi sổ — tải lại.");
+  if (/UNIQUE constraint failed: bil_attribution\.target_id|UNIQUE constraint failed: bil_payment_receipt\.attribution_id/.test(m)) return loi(409, "stale", "Quyết định này vừa được ghi tiền — tải lại.");
   if (loiTrigger(e, "attribution_same_person")) return CUNG_NGUOI();
   if (loiTrigger(e, "attribution_da_nop")) return DA_NOP();
   if (loiTrigger(e, "attribution_over_due")) return loi(409, "attribution_over_due", "Giảm trừ cộng dồn vượt phải thu của đơn — số vừa thay đổi, tải lại.");
@@ -211,7 +211,7 @@ export async function ghiTheoPhanDinh(db: D1Database, input: { rulingId: string;
   if (!r || r.step_code !== "RULING") return NOT_FOUND();
   if (r.created_by === input.ai.staffId) return CUNG_NGUOI();
   const dongDon = await phanDinhTheoDon(db, r.order_id);
-  if (dongDon.some((d) => d.target_id === r.id && (d.step_code === "POSTED" || d.step_code === "REASSIGNED"))) return loi(409, "stale", "Phân định này đã được ghi sổ.");
+  if (dongDon.some((d) => d.target_id === r.id && (d.step_code === "POSTED" || d.step_code === "REASSIGNED"))) return loi(409, "stale", "Quyết định này đã được ghi tiền.");
   const b = (input.raw ?? {}) as Record<string, unknown>;
   const ngay = await docNgayGhi(db, b.ngayPhatSinh);
   if (!ngay.ok) return ngay;
@@ -229,7 +229,7 @@ export async function ghiTheoPhanDinh(db: D1Database, input: { rulingId: string;
     // Đổi bên chịu: dòng ngược cho bên cũ + dòng mới cho bên mới, cùng số; I1 không đổi.
     const goc = dongDon.find((d) => d.id === r.root_id)!;
     const k = khoanCua(dongDon, goc);
-    if (k.conHieuLuc !== amount) return loi(409, "stale", "Số của khoản vừa thay đổi — cần phân định lại.");
+    if (k.conHieuLuc !== amount) return loi(409, "stale", "Số của khoản vừa thay đổi — cần quyết định lại.");
     if (await daNopKhoan(db, r.order_id, k.benChiu, congTyId)) return DA_NOP();
     const stmts = [
       chenPhanDinhStatement(db, { id: crypto.randomUUID(), orderId: r.order_id, buoc: "REASSIGNED", targetId: r.id, rootId: r.root_id, caseCode: r.case_code, liable: r.liable_party_id, amount, moneyOut: 0, reason: r.reason, postingId, at, by }),
@@ -237,7 +237,7 @@ export async function ghiTheoPhanDinh(db: D1Database, input: { rulingId: string;
       ...[...dongNo(k.benChiu, congTyId, amount, true), ...dongNo(r.liable_party_id, congTyId, amount, false)].map((d) => lineIfPostingStatement(db, lineOf(d, postingId, r.order_id, null, at, by))),
       auditStatement(db, { orderId: r.order_id, staffId: by, action: "attribution_posted", at, targetType: "ledger", targetId: r.root_id ?? r.id, detail: `đổi bên chịu · ${r.case_code} · ${dong(amount)}` }),
       ...await cauTinBenChiu(db, [k.benChiu], congTyId, { orderId: r.order_id, by, at, detail: "Bạn không còn chịu khoản này", action: "attribution_reassigned" }),
-      ...await cauTinBenChiu(db, [r.liable_party_id], congTyId, { orderId: r.order_id, by, at, detail: "Bạn được phân định chịu một khoản trên đơn" }),
+      ...await cauTinBenChiu(db, [r.liable_party_id], congTyId, { orderId: r.order_id, by, at, detail: "Bạn phải chịu một khoản trên đơn" }),
       ...(await cauTangChoDon(db, r.order_id, at)), // ADR-0168 Đ2 mục 4: dòng nợ đổi người ⇒ đơn Trả sau tăng phiên bản bên đặt (Task 2, nợ 1)
     ];
     return chayLo(db, stmts, ngay.value, r.order_id);
@@ -288,7 +288,7 @@ export async function ghiTheoPhanDinh(db: D1Database, input: { rulingId: string;
   stmts.push(postingPlainStatement(db, { id: postingId, kind: "ATTRIBUTION", orderId: r.order_id, reason: ghiChu.value, reversesPostingId: null, occurredDate: ngay.value, dueSnapshot: null, at, by, ghiTien: input.ai.ghiTien }));
   for (const d of dongNo(r.liable_party_id, congTyId, amount, false)) stmts.push(lineIfPostingStatement(db, lineOf(d, postingId, r.order_id, null, at, by)));
   stmts.push(auditStatement(db, { orderId: r.order_id, staffId: by, action: "attribution_posted", at, targetType: "ledger", targetId: attrId, detail: `${r.case_code} · giảm trừ ${dong(amount)}${moneyOut ? " · có trả khách" : ""}` }));
-  stmts.push(...await cauTinBenChiu(db, [r.liable_party_id], congTyId, { orderId: r.order_id, by, at, detail: "Bạn được phân định chịu một khoản trên đơn" }));
+  stmts.push(...await cauTinBenChiu(db, [r.liable_party_id], congTyId, { orderId: r.order_id, by, at, detail: "Bạn phải chịu một khoản trên đơn" }));
   // ADR-0168 Đ2 mục 4 (Task 2, nợ 1): giảm trừ / trả khách đổi nợ của đơn Trả sau ⇒ tăng phiên bản bên đặt. Lô Thay đã tự mang câu này (`chuanBiLoThay`) — không tăng hai lần.
   if (!thay?.ok) stmts.push(...(await cauTangChoDon(db, r.order_id, at)));
   return chayLo(db, stmts, ngay.value, r.order_id);
@@ -318,7 +318,7 @@ export async function daoKhoan(db: D1Database, input: { rootId: string; phan: Ph
   const dongDon = await phanDinhTheoDon(db, goc.order_id);
   if (dongDon.find((d) => d.id === goc.target_id)?.created_by === input.ai.staffId) return CUNG_NGUOI();
   const k = khoanCua(dongDon, goc);
-  if (k.dangDoi) return loi(409, "stale", "Khoản này đang có một phân định đổi bên chịu chờ ghi — ghi xong rồi mới huỷ.");
+  if (k.dangDoi) return loi(409, "stale", "Khoản này đang có một lần đổi bên chịu chờ ghi tiền — ghi xong rồi mới huỷ.");
   const b = (input.raw ?? {}) as Record<string, unknown>;
   const so = docSoTien(b.soTien);
   if (!so.ok) return so;

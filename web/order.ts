@@ -776,7 +776,7 @@ function tienCard(order: Order): HTMLElement {
   return khoiKhung(
     { tieuDe: "Thanh toán", thuoc: { "data-khoi": "thanh-toan" } },
     ...rows,
-    t && t.giamTru > 0 ? h("p", { class: "muted", "data-khoi": "giam-tru" }, `Phải thu đã trừ ${vnd(t.giamTru)} theo phân định trách nhiệm.`) : null,
+    t && t.giamTru > 0 ? h("p", { class: "muted", "data-khoi": "giam-tru" }, `Phải thu đã trừ ${vnd(t.giamTru)} theo quyết định ai chịu.`) : null,
     coc,
     lanThu,
     keToan,
@@ -1133,7 +1133,7 @@ function khoiPhanDinh(order: Order, t: Api.OrderPaymentsResponse): HTMLElement |
   return h("div", { class: "pay-inline", "data-khoi": "phan-dinh" },
     hangXacNhan({
       nhan: "Đề nghị hoàn, bồi thường", action: "de-nghi-phan-dinh", nutGhi: "Gửi đề nghị",
-      cau: "Khách cần được hoàn hoặc bồi thường, hoặc sổ đã ghi nhầm sau khi đơn đã tới bước Khách đã trả đủ: gửi đề nghị để Quản trị hoặc Quản trị hệ thống phân định ai chịu.",
+      cau: "Khách cần được hoàn hoặc bồi thường, hoặc sổ đã ghi nhầm sau khi đơn đã tới bước Khách đã trả đủ: gửi đề nghị để Quản trị hoặc Quản trị hệ thống quyết định ai chịu.",
       o: [h("label", null, "Số tiền đề nghị (₫)", so), h("label", null, "Lý do", lyDo)],
       kiem: () => (parseMoney(so.value) <= 0 ? "Nhập số tiền." : lyDo.value.trim().length < 10 ? "Lý do ít nhất 10 ký tự." : null),
       ghi: () => api("/api/ledger/phan-dinh", { method: "POST", body: { orderId: order.id, soTien: parseMoney(so.value), lyDo: lyDo.value.trim() } }),

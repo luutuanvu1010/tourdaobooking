@@ -123,12 +123,12 @@ export const AUDIT_ACTIONS = {
   ledger_receipt_replaced: { label: "Sửa khoản thu đã ghi", group: "ledger", ghiTien: true },
   ledger_receipt_collector_changed: { label: "Báo người thu tiền: khoản thu đã được sửa", group: "ledger" }, // ADR-0088 đ2: nguồn tin, khoá = tài khoản nhận
   ledger_duplicate_overridden: { label: "Vẫn ghi dù có cảnh báo trùng", group: "ledger" }, // ADR-0092 đ6, đ6a: detail = lý do của người bỏ qua
-  attribution_requested: { label: "Đề nghị phân định trách nhiệm", group: "ledger" }, // ADR-0116
-  attribution_ruled: { label: "Phân định trách nhiệm", group: "ledger" },
-  attribution_posted: { label: "Ghi sổ theo phân định trách nhiệm", group: "ledger", ghiTien: true },
-  attribution_reassigned: { label: "Khoản phân định chuyển sang bên khác", group: "ledger" },
-  attribution_reversed: { label: "Huỷ hoặc giảm khoản phân định", group: "ledger", ghiTien: true },
-  attribution_responded: { label: "Bên chịu phản hồi phân định", group: "ledger" },
+  attribution_requested: { label: "Đề nghị hoàn, bồi thường", group: "ledger" }, // ADR-0116
+  attribution_ruled: { label: "Quyết định ai chịu", group: "ledger" },
+  attribution_posted: { label: "Ghi tiền theo quyết định", group: "ledger", ghiTien: true },
+  attribution_reassigned: { label: "Chuyển nợ sang bên chịu mới", group: "ledger" },
+  attribution_reversed: { label: "Huỷ hoặc giảm khoản phải chịu", group: "ledger", ghiTien: true },
+  attribution_responded: { label: "Bên chịu phản hồi", group: "ledger" },
   ledger_reversal: { label: "Huỷ một dòng sổ tiền", group: "ledger", ghiTien: true },
   // ADR-0092 Đ6 (migration 0088): gắn mã giao dịch ngân hàng vào khoản thu — target = khoản thu (`ledger`, id khoản thu); `detail` = "gắn mã giao dịch ngân hàng"
   // (chữ cố định); KHÔNG chép mã giao dịch, không số tài khoản.

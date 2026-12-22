@@ -22,7 +22,7 @@ import { cap, dsDong, vungPhu } from "./khung";
 import { initShell } from "./shell";
 import { trangThaiHeThong, trangThaiToanTrang } from "./trang-thai-he-thong";
 
-const NHAN_PHAN_DINH = "Khoản phải nộp do phân định";
+const NHAN_PHAN_DINH = "Khoản phải nộp theo quyết định ai chịu";
 
 const noiDungEl = byId("scn-noi-dung");
 const canhBaoEl = byId("scn-canh-bao");

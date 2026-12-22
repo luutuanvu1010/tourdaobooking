@@ -106,12 +106,12 @@ export const CAU_DIEU_CHINH: Record<string, { coTen: (ten: string, ma: string) =
   ledger_adjustment_rejected: { coTen: (t, m) => `${t} đã từ chối yêu cầu điều chỉnh công nợ đơn ${m} của bạn`, khongTen: (m) => `Yêu cầu điều chỉnh công nợ đơn ${m} của bạn bị từ chối` },
   ledger_adjustment_affected: { coTen: (_t, m) => `Số dư của bạn trên đơn ${m} vừa được điều chỉnh`, khongTen: (m) => `Số dư của bạn trên đơn ${m} vừa được điều chỉnh` },
   // ADR-0116 (đ9 bước 3), ADR-0088 đ2: câu không số tiền, không lý do.
-  attribution_requested: { coTen: (t, m) => `${t} đề nghị phân định trách nhiệm đơn ${m}`, khongTen: (m) => `Có đề nghị phân định trách nhiệm đơn ${m}` },
-  attribution_ruled: { coTen: (t, m) => `${t} đã phân định trách nhiệm đơn ${m}, chờ ghi sổ`, khongTen: (m) => `Đơn ${m} đã được phân định trách nhiệm, chờ ghi sổ` },
-  attribution_posted: { coTen: (_t, m) => `Bạn có một khoản theo phân định trách nhiệm trên đơn ${m} — xem và phản hồi trong 3 ngày làm việc`, khongTen: (m) => `Bạn có một khoản theo phân định trách nhiệm trên đơn ${m} — xem và phản hồi trong 3 ngày làm việc` },
-  attribution_reassigned: { coTen: (_t, m) => `Khoản phân định của bạn trên đơn ${m} đã chuyển sang bên khác — bạn không còn chịu khoản này`, khongTen: (m) => `Khoản phân định của bạn trên đơn ${m} đã chuyển sang bên khác — bạn không còn chịu khoản này` },
-  attribution_reversed: { coTen: (_t, m) => `Khoản phân định của bạn trên đơn ${m} đã được huỷ hoặc giảm — xem số còn lại`, khongTen: (m) => `Khoản phân định của bạn trên đơn ${m} đã được huỷ hoặc giảm — xem số còn lại` },
-  attribution_responded: { coTen: (t, m) => `${t} đã phản hồi khoản phân định trên đơn ${m}`, khongTen: (m) => `Có phản hồi khoản phân định trên đơn ${m}` },
+  attribution_requested: { coTen: (t, m) => `${t} gửi đề nghị hoàn, bồi thường đơn ${m}`, khongTen: (m) => `Có đề nghị hoàn, bồi thường đơn ${m}` },
+  attribution_ruled: { coTen: (t, m) => `${t} đã quyết định ai chịu ở đơn ${m}, chờ ghi tiền`, khongTen: (m) => `Đơn ${m} đã có quyết định ai chịu, chờ ghi tiền` },
+  attribution_posted: { coTen: (_t, m) => `Bạn phải chịu một khoản trên đơn ${m} — xem và phản hồi trong 3 ngày làm việc`, khongTen: (m) => `Bạn phải chịu một khoản trên đơn ${m} — xem và phản hồi trong 3 ngày làm việc` },
+  attribution_reassigned: { coTen: (_t, m) => `Khoản bạn phải chịu trên đơn ${m} đã chuyển sang bên khác — bạn không còn chịu khoản này`, khongTen: (m) => `Khoản bạn phải chịu trên đơn ${m} đã chuyển sang bên khác — bạn không còn chịu khoản này` },
+  attribution_reversed: { coTen: (_t, m) => `Khoản bạn phải chịu trên đơn ${m} đã được huỷ hoặc giảm — xem số còn lại`, khongTen: (m) => `Khoản bạn phải chịu trên đơn ${m} đã được huỷ hoặc giảm — xem số còn lại` },
+  attribution_responded: { coTen: (t, m) => `${t} đã phản hồi khoản phải chịu trên đơn ${m}`, khongTen: (m) => `Có phản hồi khoản phải chịu trên đơn ${m}` },
   ledger_receipt_collector_changed: { coTen: (_t, m) => `Khoản thu có bạn là người thu tiền trên đơn ${m} vừa được sửa`, khongTen: (m) => `Khoản thu có bạn là người thu tiền trên đơn ${m} vừa được sửa` },
 };
 type LoaiTinDon = Exclude<LoaiTin, "thu_cong" | "chuyen" | "tai_khoan" | "dieu_chinh">;
@@ -412,7 +412,7 @@ export function locHopThongBao(
         : false;
       if (c && denToi) {
         tat.push({
-          id: d.id, loai: "dieu_chinh", cau: d.action === "attribution_posted" && !xemKhoanMinh ? `Bạn có một khoản theo phân định trách nhiệm trên đơn ${d.maDon} — liên hệ văn phòng để biết chi tiết` : d.tenNguoiLam !== null && xemTenNguoiLam(staff) ? c.coTen(d.tenNguoiLam, d.maDon) : c.khongTen(d.maDon), maDon: d.maDon, noiDung: null, nguoiGui: null, nhomNhan: null, quanTrong: false, daHieuLuc: null,
+          id: d.id, loai: "dieu_chinh", cau: d.action === "attribution_posted" && !xemKhoanMinh ? `Bạn phải chịu một khoản trên đơn ${d.maDon} — liên hệ văn phòng để biết chi tiết` : d.tenNguoiLam !== null && xemTenNguoiLam(staff) ? c.coTen(d.tenNguoiLam, d.maDon) : c.khongTen(d.maDon), maDon: d.maDon, noiDung: null, nguoiGui: null, nhomNhan: null, quanTrong: false, daHieuLuc: null,
           lienKet: d.action === "ledger_receipt_collector_changed" || !xemKhoanMinh ? (isOffice(staff) ? "/order" : "/account") : "/phan-dinh", luc: d.luc, cuaToi: true, chuaDoc: d.luc > vao.docDenLuc, mo: false,
         });
       }

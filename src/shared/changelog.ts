@@ -23,6 +23,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "doi", text: "Đổi tên 20 nút trên trang đơn, Trang chủ, Việc của tôi cho dễ hiểu, ví dụ «Hết vé, huỷ đơn», «Công ty đã nhận tiền», «Gửi vé cho khách»." },
       { kind: "doi", text: "Đổi tên 24 nút ở các màn cài đặt cho dễ hiểu, ví dụ «Ngừng tài khoản», «Bỏ chặn ngay»; trang «Phân định trách nhiệm» nay là «Hoàn tiền, bồi thường»." },
+      { kind: "doi", text: "Tin báo, lịch sử đơn và Sổ công nợ gọi theo tên mới: «đề nghị hoàn, bồi thường», «quyết định ai chịu», «chờ ghi tiền»." },
       { kind: "sua", text: "Trang đơn đã huỷ: khối «Tiền của đơn huỷ» không còn chồng chữ lên số tiền." },
     ],
   },

@@ -452,7 +452,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     ten: "Đề nghị hoàn, bồi thường",
     thatSuLam: "Gửi một đề nghị (số tiền, lý do ít nhất 10 ký tự) để Quản trị hoặc Quản trị hệ thống quyết định ai chịu khoản hoàn hay bồi thường khách sau khi đơn đã tới bước Khách đã trả đủ. Chỉ gửi đề nghị, chưa trừ tiền ai.",
     hoiLai: "có hộp nhập (số tiền, lý do)",
-    hoanTac: "không: không có nút rút đề nghị; bước tiếp theo là Quản trị hoặc Quản trị hệ thống quyết ở màn Phân định trách nhiệm",
+    hoanTac: "không: không có nút rút đề nghị; bước tiếp theo là Quản trị hoặc Quản trị hệ thống quyết ở màn Hoàn tiền, bồi thường",
     duongLenh: ["/api/ledger/phan-dinh"],
     maNhatKy: ["attribution_requested"],
     noiDat: [
@@ -1056,7 +1056,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Chống ghi trùng khoản thu",
-    manHinh: "Hộp «Có thể trùng» (hiện khi ghi khoản thu ở Chi tiết đơn và ở Phân định)",
+    manHinh: "Hộp «Có thể trùng» (hiện khi ghi khoản thu ở Chi tiết đơn và ở Hoàn tiền, bồi thường)",
     ten: "Vẫn ghi",
     thatSuLam: "Gửi lại đúng lệnh ghi khoản thu vừa bị máy chủ nghi trùng, kèm lý do (tối thiểu 10 ký tự, không ghi số điện thoại). Khoản thu được ghi như bình thường; lý do và người bấm vào nhật ký. «Không ghi nữa» không hiện gì thêm, chỉ đóng hộp và báo «Chưa ghi gì».",
     hoiLai: "có hộp nhập: bắt buộc nhập lý do",
@@ -2370,7 +2370,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Phân định: quyết ai chịu",
-    manHinh: "Phân định trách nhiệm › khối «Các phiếu» › phiếu «Chờ phân định» › «Phân định»",
+    manHinh: "Hoàn tiền, bồi thường ›khối «Các phiếu» › phiếu «Chờ quyết định» › «Quyết định ai chịu»",
     ten: "Quyết định ai chịu",
     thatSuLam: "Ghi QUYẾT ĐỊNH: trường hợp nào, ai chịu, giảm trừ bao nhiêu, có trả tiền cho khách không. Chưa ghi tiền; một người khác (Kế toán) phải bấm «Ghi sổ» sau đó. Nhắn người đã mở đề nghị. Ô «Trả tiền cho khách» mặc định đã tích.",
     hoiLai: "có hộp nhập",
@@ -2386,7 +2386,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Phân định: ghi sổ",
-    manHinh: "Phân định trách nhiệm › phiếu «Chờ ghi sổ» › «Ghi sổ theo phân định» › nút «Ghi sổ»",
+    manHinh: "Hoàn tiền, bồi thường ›phiếu «Chờ ghi tiền» › «Ghi tiền theo quyết định» › nút «Ghi tiền»",
     ten: "Ghi tiền theo quyết định → Ghi tiền",
     thatSuLam: "Ghi tiền thật theo quyết định, người ghi phải khác người phân định: giảm trừ phải thu của đơn; ghi nợ cho bên chịu (trừ khi công ty chịu) và nhắn họ; nếu có trả khách thì ghi hoàn tiền (người trả: Công ty); nếu khách thật sự chưa trả thì sửa khoản thu đã ghi ngay trong lần này. Ghi vào tháng đang mở, tháng đã khoá thì từ chối.",
     hoiLai: "có hộp nhập",
@@ -2402,7 +2402,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Phân định: đổi bên chịu",
-    manHinh: "Phân định trách nhiệm › phiếu «Đã ghi sổ» › «Đổi bên chịu» › nút «Lưu phân định mới»",
+    manHinh: "Hoàn tiền, bồi thường ›phiếu «Đã ghi tiền» › «Đổi bên chịu» › nút «Lưu bên chịu mới»",
     ten: "Đổi bên chịu",
     thatSuLam: "Ghi quyết định đổi người chịu của khoản đã ghi sổ (giảm trừ và tiền trả khách không đổi). Chưa đổi sổ nợ: chờ một người khác bấm «Ghi sổ lần đổi bên chịu». Không làm được nếu bên chịu hiện tại đã nộp tiền.",
     hoiLai: "có hộp nhập",
@@ -2418,7 +2418,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Phân định: ghi sổ lần đổi bên chịu",
-    manHinh: "Phân định trách nhiệm › phiếu có «Đổi bên chịu chờ ghi»",
+    manHinh: "Hoàn tiền, bồi thường ›phiếu có «Đổi bên chịu chờ ghi»",
     ten: "Chuyển nợ sang bên chịu mới",
     thatSuLam: "Bấm là ghi ngay: dòng ngược cho bên chịu cũ, dòng mới cho bên chịu mới, cùng số tiền. Nhắn cả hai bên (nếu có tài khoản). Phải là người khác người quyết định đổi.",
     hoiLai: "không",
@@ -2433,7 +2433,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Phân định: đòi được khách, bỏ phần đã phân định",
-    manHinh: "Phân định trách nhiệm › phiếu «Đã ghi sổ» › «Ghi khoản thu đòi được» › nút «Ghi khoản thu và huỷ phần này»",
+    manHinh: "Hoàn tiền, bồi thường ›phiếu «Đã ghi tiền» › «Ghi khoản thu đòi được» › nút «Ghi khoản thu và huỷ phần này»",
     ten: "Ghi khoản thu đòi được",
     thatSuLam: "Luôn làm HAI việc cùng lúc: (1) ghi thêm một khoản thu bằng đúng số nhập (người thu tiền: Công ty, ngày hôm nay); (2) bỏ phần giảm trừ và nợ của bên chịu bằng đúng số đó. Có thể làm một phần. Không có đường chỉ huỷ mà không ghi thu. Khác người đã phân định; không làm được nếu bên chịu đã nộp tiền. Nhắn bên chịu.",
     hoiLai: "có hộp nhập",
@@ -2449,7 +2449,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Phân định: bên chịu phản hồi",
-    manHinh: "Phân định trách nhiệm › khối «Khoản của tôi» › «Phản hồi» › nút «Gửi phản hồi»",
+    manHinh: "Hoàn tiền, bồi thường ›khối «Khoản của tôi» › «Phản hồi» › nút «Gửi phản hồi»",
     ten: "Phản hồi",
     thatSuLam: "Ghi một dòng chữ vào phiếu và nhắn người đã phân định. Không đổi số nợ, không tạm dừng, không đưa việc ra xem xét lại. Hạn 3 ngày làm việc chỉ để nhắc, phản hồi muộn vẫn nhận. Chỉ xem được khoản của chính hồ sơ mình.",
     hoiLai: "có hộp nhập",
@@ -6814,7 +6814,7 @@ export const BO_QUA: readonly MucBoQua[] = [
   { tep: "web/confirmation-dialog.ts", chu: "Chia sẻ", lyDo: "Chia sẻ ảnh (cùng hộp với Tải ảnh về máy): mở bảng chia sẻ của điện thoại, không ghi gì" },
   { tep: "web/order.ts", chu: "Thử lại", lyDo: "Thử lại tải người phụ trách" },
   { tep: "web/order.ts", chu: "Thôi", lyDo: "Thôi: đóng hàng xác nhận" },
-  { tep: "web/order.ts", chu: "Xem phiếu phân định", lyDo: "liên kết sang màn Phân định trách nhiệm" },
+  { tep: "web/order.ts", chu: "Xem phiếu phân định", lyDo: "liên kết sang màn Hoàn tiền, bồi thường" },
   { tep: "web/order.ts", chu: "Tải lại", lyDo: "Tải lại đơn" },
   { tep: "web/order.ts", chu: "Tạo lại mã", lyDo: "Tạo lại mã QR (chỉ đọc, thuộc hàng QR thanh toán)" },
   { tep: "web/order.ts", chu: "Sửa", lyDo: "liên kết «Sửa» mở biểu mẫu đơn nháp" },
