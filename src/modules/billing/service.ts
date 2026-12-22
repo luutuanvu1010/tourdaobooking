@@ -35,7 +35,7 @@ import { CAU_HOAN_SAU_GIAO } from "../../shared/phan-dinh";
 import { MA_LOI_TRUNG, kiemTrung, type UngVienTrung } from "../../shared/luat-trung";
 import {
   CAU_DA_NOP, LY_DO_DIEU_CHINH_TOI_THIEU, METHOD_CODES, benDatHuong, boNoPhanDinh, tachKhoanPhanDinh, congVaoTach, CAU_TU_NOP_PHAN_DINH, canDoiChieu, cumDoiChieu, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, type PhanChoNguoiThu, cauLoiCsdlThuongMai, conLai, dongThuongMaiTu, khoanMoiDoiChieu, sinhPhieuDaGiao, tinhTrangThuongMai, type DoiChieuRow, type DongThuongMai, type TinhTrangThuongMai, dong, khoanChoXacNhan, kiemDaoLanThu, kiemDieuChinh, kiemHoanNguoiGiu, kiemQuyetToan, soDuCap, lyDoChuaGiaoDuoc, phanMayGhi, sinhDongMayGhi, theoCongNoDaiLy, type PhieuDaiLyCuaDon, khongTinhDuocCoc, lyDoChuaHoanThanh, nhaCungCapTheoSo, type CheSoDu, ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy,
-  soDuTheoBen, nhomDonCuaBen, LOAI_DONG_THUONG_MAI, type LineDraft, type LineRow, type MethodCode, type ReceiptRow, type SoTienDon,
+  soDuTheoBen, nhomDonCuaBen, nopTruocChoChot, LOAI_DONG_THUONG_MAI, type LineDraft, type LineRow, type MethodCode, type ReceiptRow, type SoTienDon,
 } from "./rules";
 
 export const MAX_SO_TIEN = 10_000_000_000;
@@ -1044,7 +1044,14 @@ export async function ghiQuyetToan(db: D1Database, input: { raw: unknown; ai: Ng
     if (b.chieu === "nop" && b.partyId === input.ai.partyId && soDuCap(dongDon.map(toLineRow).filter((l) => l.kind === "ATTRIBUTION"), b.partyId, congTyId) > 0) return loi(409, "attribution_tu_nop", CAU_TU_NOP_PHAN_DINH);
     // ADR-0182 Đ2 mục 13: đơn đang có khoản nộp CHỜ của chính người nộp ⇒ một lần chuyển tiền không ghi được ở hai đường (xác nhận hoặc từ chối khoản đó trước).
     if (b.chieu === "nop" && (await coNopChoCuaBen(db, p.orderId, b.partyId))) return loi(409, "nop_dang_cho", CAU_QUYET_TOAN_TRUNG);
-    const k = kiemQuyetToan({ chieu: b.chieu, soDu: soDuCap(dongDon.map(toLineRow), b.partyId, congTyId), soTien: p.amount, maDon: dongDon[0]?.order_code ?? "này" });
+    const dong1Don = dongDon.map(toLineRow);
+    // ADR-0281 Đ2: «công ty trả» ghi trực tiếp không trả lại khoản nộp trước chờ chốt của đơn (Đ1 — một hàm thuần; trạng thái đơn đọc từ view công bố). Chỉ canh ở lệnh này.
+    let nopTruoc = 0;
+    if (b.chieu === "tra") {
+      const tt = await orderState(db, p.orderId);
+      nopTruoc = nopTruocChoChot({ lines: dong1Don, ben: b.partyId, congTyId, daHuy: tt?.status === "cancelled", daQuaBuoc: tt?.delivered_at != null });
+    }
+    const k = kiemQuyetToan({ chieu: b.chieu, soDu: soDuCap(dong1Don, b.partyId, congTyId), soTien: p.amount, maDon: dongDon[0]?.order_code ?? "này", nopTruoc });
     if (!k.ok) return loi(409, k.ma, k.cau);
   }
   const at = new Date().toISOString();

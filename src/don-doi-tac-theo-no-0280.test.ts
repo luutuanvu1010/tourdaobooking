@@ -517,3 +517,108 @@ test("ADR-0280 câu hỏi 5: dòng tiền bên đặt đang giữ ở đơn đi 
   assert.equal(cauTienDangGiu("Nam HDV", "500.000 ₫", false), "Nam HDV còn 500.000 ₫ chưa nộp về công ty", "nhân viên, hướng dẫn viên và đơn không đi luật công nợ: câu cũ");
   assert.doesNotMatch(cauTienDangGiu("Đại Lý A", "1 ₫", true), /chưa nộp về công ty|của công ty/, "câu mới không gợi ý đây là số phải nộp");
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// ADR-0281 (chủ duyệt 22/12/2026 «Duyệt 0281») — tiền đối tác nộp trước khi chốt bước không phải tiền Tour Đảo nợ. Việc B2 (Đ2): lệnh «công ty trả» ghi trực tiếp lấy trần
+// ở từng đơn = số công ty đang nợ theo sổ TRỪ khoản nộp trước chờ chốt; mã lỗi riêng, câu chặn chủ duyệt. Canh ở lệnh, không trigger. Tiêu chí 1 đến 8.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+const MA_TRA_NOP_TRUOC = "tra_khoan_nop_truoc";
+const cauTraNopTruoc = (ma: string, so: string) => `Đơn ${ma}: ${so} là tiền đối tác nộp trước, chưa phải tiền công ty nợ. Muốn trả lại trước khi đơn qua bước «Đối tác đã trả đủ» thì tạo yêu cầu điều chỉnh.`;
+const traThang = (w: W, phanBo: { orderId: string; soTien: number }[], ben = BEN) => w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "tra", partyId: ben, phanBo } });
+const maDon = (w: W, id: string) => String(w.q("SELECT order_code c FROM orders WHERE id = ?", id)[0].c);
+const soDong = (w: W, id: string) => Number(w.q("SELECT COUNT(*) n FROM bil_debt_line WHERE order_id = ?", id)[0].n);
+const ketQua = (r: { status: number; json: { error?: { code?: string; message?: string } } }) => [r.status, r.json.error?.code ?? null, r.json.error?.message ?? null];
+
+test("ADR-0281 tiêu chí 1, 2: đơn nợ 250.000 ₫ không giữ tiền khách, nộp 250.000 ₫ mang dấu, chưa qua bước ⇒ «công ty trả» 1 ₫ và 250.000 ₫ đều 409 mã riêng, câu ghi 250.000 ₫, không dòng sổ mới, nợ vẫn 0 ₫; qua bước ⇒ sổ về 0, hết khoản nộp trước", async () => {
+  const { w, ct } = await setup();
+  const id = await donNoKhongGiu(w);
+  await nopTheoCongNo(w, id, 250_000);
+  const truoc = soDong(w, id);
+  const cau = cauTraNopTruoc(maDon(w, id), "250.000 ₫");
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: id, soTien: 1 }])), [409, MA_TRA_NOP_TRUOC, cau]);
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: id, soTien: 250_000 }])), [409, MA_TRA_NOP_TRUOC, cau]);
+  assert.deepEqual([soDong(w, id), soDu(w, id, ct), (await phieu(w, id)).conLai], [truoc, -250_000, 0], "không dòng sổ mới; Công nợ còn lại vẫn 0 ₫");
+  // Tiêu chí 2: qua bước ⇒ số dư ở đơn về 0, khoản nộp trước chờ chốt bằng 0 ⇒ lệnh «trả» trở về luật cũ (không còn gì để trả).
+  assert.equal((await giao(w, id)).status, 200);
+  assert.equal(soDu(w, id, ct), 0);
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: id, soTien: 1 }])).slice(0, 2), [409, "settlement_exceeds_owed"], "sau bước: mã lỗi cũ, không còn mã «nộp trước»");
+});
+
+test("ADR-0281 tiêu chí 4: cùng đơn có thêm 100.000 ₫ công ty nợ thật (sổ ghi công ty nợ 350.000 ₫) ⇒ khoản nộp trước 250.000 ₫; trả 100.001 ₫ bị từ chối, 100.000 ₫ được nhận", async () => {
+  const { w, ct } = await setup();
+  const id = await donNoKhongGiu(w);
+  await nopTheoCongNo(w, id, 250_000);
+  // Công ty nợ thật: yêu cầu điều chỉnh loại hoàn khách, có người thứ hai duyệt (đường ghi ở ADR-0281 tiêu chí 4).
+  const d = await dieuChinhCoDuyet(w, { orderId: id, benNo: ct, benDuocNo: BEN, soTien: 100_000, loaiDong: "REFUND" });
+  assert.equal(d.status, 201, d.text);
+  assert.equal(soDu(w, id, ct), -350_000);
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: id, soTien: 100_001 }])), [409, MA_TRA_NOP_TRUOC, cauTraNopTruoc(maDon(w, id), "250.000 ₫")]);
+  const r = await traThang(w, [{ orderId: id, soTien: 100_000 }]);
+  assert.equal(r.status, 201, r.text);
+  assert.equal(soDu(w, id, ct), -250_000, "phần công ty nợ thật đã trả; khoản nộp trước còn nguyên");
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: id, soTien: 1 }])).slice(0, 2), [409, MA_TRA_NOP_TRUOC]);
+});
+
+/** Đơn của ADR-0281 tiêu chí 5: 2 khách × 2.500.000, giảm 400.000; bớt còn 1 khách ⇒ phải thu bán lẻ 2.100.000, hoa hồng 250.000, giá đại lý 2.250.000. Công ty thu 2.000.000,
+ *  khách trả đối tác 100.000 (Kế toán ghi) ⇒ đối tác đang giữ 100.000 theo sổ, còn nợ 250.000. */
+async function donNoGiuMotPhan(w: W, ct: string): Promise<string> {
+  const id = await donXacNhan(w, [TOUR(2_500_000, 2)], { giam: 400_000 });
+  const sua = await w.call("POST", `/api/orders/${id}/handler-money-edit`, { as: HDV, body: { reason: "Khách bớt người", services: [{ id: `${id}-s0`, pax: { adult: 1, child: 0, senior: 0, infant: 0 } }] } });
+  assert.equal(sua.status, 200, sua.text);
+  assert.equal((await thu(w, KT, id, mat(2_000_000, "cong_ty"))).status, 201);
+  const giu = await thu(w, KT, id, mat(100_000, "ben_dat"));
+  assert.equal(giu.status, 201, giu.text);
+  const p = await phieu(w, id);
+  assert.deepEqual([p.tong, p.conLai, soDu(w, id, ct)], [2_250_000, 250_000, 100_000], "nợ 250.000 ₫, đang giữ 100.000 ₫ theo sổ");
+  return id;
+}
+
+test("ADR-0281 tiêu chí 5: đối tác đang giữ 100.000 ₫ tiền khách ở chính đơn, nợ 250.000 ₫, nộp 250.000 ₫ mang dấu (sổ ghi công ty nợ 150.000 ₫) ⇒ khoản nộp trước 150.000 ₫; trả 1 ₫ bị từ chối", async () => {
+  const { w, ct } = await setup();
+  const id = await donNoGiuMotPhan(w, ct);
+  await nopTheoCongNo(w, id, 250_000);
+  assert.equal(soDu(w, id, ct), -150_000);
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: id, soTien: 1 }])), [409, MA_TRA_NOP_TRUOC, cauTraNopTruoc(maDon(w, id), "150.000 ₫")]);
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: id, soTien: 150_000 }])).slice(0, 2), [409, MA_TRA_NOP_TRUOC]);
+});
+
+test("ADR-0281 tiêu chí 3, 6, 7: huỷ đơn ⇒ trả được đúng số đã nộp; phiếu hai đơn mà một đơn vượt trần ⇒ cả phiếu không ghi; đơn không có dòng mang dấu ⇒ lệnh «trả» như cũ; điều chỉnh «Nộp / trả» chiều ngược có người thứ hai duyệt vẫn qua", async () => {
+  const { w, ct } = await setup();
+  // Đơn A: đã nộp 250.000 rồi HUỶ ⇒ công ty nợ thật 250.000 (tiêu chí 3). Đơn B: đã nộp 250.000, chưa qua bước ⇒ khoản nộp trước 250.000.
+  const a = await donNoKhongGiu(w);
+  await nopTheoCongNo(w, a, 250_000);
+  assert.equal((await w.call("POST", `/api/orders/${a}/status`, { as: SUPER, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } })).status, 200);
+  const b = await donNoKhongGiu(w);
+  await nopTheoCongNo(w, b, 250_000);
+  const [dA, dB] = [soDong(w, a), soDong(w, b)];
+  // Tiêu chí 7 vế một: phiếu hai đơn, đơn B vượt trần ⇒ cả phiếu không ghi (đơn A một mình thì trả được).
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: a, soTien: 250_000 }, { orderId: b, soTien: 1 }])), [409, MA_TRA_NOP_TRUOC, cauTraNopTruoc(maDon(w, b), "250.000 ₫")]);
+  assert.deepEqual([soDong(w, a), soDong(w, b), soDu(w, a, ct), soDu(w, b, ct)], [dA, dB, -250_000, -250_000], "không dòng nào được ghi ở cả hai đơn");
+  // Tiêu chí 3: đơn huỷ ⇒ 250.001 bị từ chối bằng mã CŨ (không phải khoản nộp trước), 250.000 được nhận.
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: a, soTien: 250_001 }])).slice(0, 2), [409, "settlement_exceeds_owed"]);
+  assert.equal((await traThang(w, [{ orderId: a, soTien: 250_000 }])).status, 201);
+  assert.equal(soDu(w, a, ct), 0);
+  // Tiêu chí 7 vế hai: đơn KHÔNG có dòng mang dấu (công ty nợ thật 100.000 do điều chỉnh hoàn khách) ⇒ kết quả như bản thi công ADR-0280: mã cũ, câu cũ, trả đúng số thì nhận.
+  const c = await donNoKhongGiu(w);
+  assert.equal((await dieuChinhCoDuyet(w, { orderId: c, benNo: ct, benDuocNo: BEN, soTien: 100_000, loaiDong: "REFUND" })).status, 201);
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: c, soTien: 100_001 }])), [409, "settlement_exceeds_owed", `Số tiền trả vượt số công ty đang nợ người này cho đơn ${maDon(w, c)} (đang nợ 100.000 ₫).`]);
+  assert.equal((await traThang(w, [{ orderId: c, soTien: 100_000 }])).status, 201);
+  // Tiêu chí 6: yêu cầu điều chỉnh «Nộp / trả» chiều ngược 250.000 ở đơn B, người thứ hai duyệt ⇒ được nhận (luật Đ2 chỉ nằm ở lệnh ghi trực tiếp), nợ trở lại 250.000, bước bị chặn.
+  const d = await dieuChinhCoDuyet(w, { orderId: b, benNo: BEN, benDuocNo: ct, soTien: 250_000, loaiDong: "SETTLEMENT" });
+  assert.equal(d.status, 201, d.text);
+  assert.deepEqual([(await phieu(w, b)).conLai, soDu(w, b, ct), (await giao(w, b)).status], [250_000, 0, 409]);
+});
+
+test("ADR-0281 tiêu chí 8: đổi bên đặt sau khi bên cũ đã nộp 250.000 ₫ mang dấu, đơn chưa qua bước ⇒ «công ty trả» cho bên cũ 1 ₫ vẫn bị từ chối (tính theo bên ĐÃ NỘP)", async () => {
+  const { w, ct } = await setup();
+  const id = await donNoKhongGiu(w);
+  await nopTheoCongNo(w, id, 250_000);
+  // Lệnh thật «Đổi khách» KHÔNG dựng được ca này: ở đơn giảm giá lớn hơn hoa hồng (loại đơn duy nhất sổ ghi công ty nợ sau khi nộp) lệnh trả 409 `discount_exceeds_commission`.
+  const doi = await w.call("PUT", `/api/orders/${id}/booker`, { as: SALES, body: { bookerPartyId: `pty-${PT2}`, customerName: "Khách Đổi", customerPhone: "0912345679", customerEmail: "", customerNote: "", expectedUpdatedAt: String(w.q("SELECT updated_at u FROM orders WHERE id = ?", id)[0].u) } });
+  assert.deepEqual([doi.status, doi.json.error?.code], [409, "discount_exceeds_commission"]);
+  // Nên đổi bên đặt thẳng trên dữ liệu thử (chỉ để dựng ca; luật thuần của ca này ở rules.test.ts).
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(`pty-${PT2}`, id);
+  assert.equal(String(w.q("SELECT booker_party_id b FROM orders WHERE id = ?", id)[0].b), `pty-${PT2}`);
+  assert.deepEqual(ketQua(await traThang(w, [{ orderId: id, soTien: 1 }])), [409, MA_TRA_NOP_TRUOC, cauTraNopTruoc(maDon(w, id), "250.000 ₫")]);
+  assert.equal(soDu(w, id, ct), -250_000);
+});

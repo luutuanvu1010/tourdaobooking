@@ -328,10 +328,22 @@ export const laLoiKhaiBenKia = (input: { collectorRole: CollectorRole; collector
 /**
  * Nộp / trả không đổi dấu số dư (ADR-0092 Đ2): `soDu` = số bên đó đang nợ công ty trên đơn. Nộp ≤ số đang nợ; trả ≤ số công ty đang nợ bên đó.
  * Lớp CSDL: trigger `bil_debt_line_settlement_no_flip` (0080).
+ * ADR-0281 Đ2 (chủ duyệt 22/12/2026): chiều «trả» ghi TRỰC TIẾP không trả lại khoản nộp trước chờ chốt (`nopTruoc` = `nopTruocChoChot` của đúng cặp đơn, bên) — trần = số công ty
+ * đang nợ theo sổ − khoản đó; vượt ⇒ mã riêng `tra_khoan_nop_truoc`. Luật về ĐƯỜNG GHI, chỉ canh ở lệnh (không trigger): dòng «trả» của yêu cầu điều chỉnh có người thứ hai
+ * duyệt không đi hàm này. `nopTruoc` vắng hoặc 0 ⇒ kết quả như trước ADR-0281.
  */
-export function kiemQuyetToan(input: { chieu: "nop" | "tra"; soDu: number; soTien: number; maDon: string }): { ok: true } | { ok: false; ma: string; cau: string } {
+export const MA_TRA_KHOAN_NOP_TRUOC = "tra_khoan_nop_truoc";
+/** Câu chặn của ADR-0281 Đ2 (chữ chủ duyệt theo cột «Khuyến nghị»); `soTien` = khoản nộp trước chờ chốt của đơn, đã định dạng. */
+export const cauTraKhoanNopTruoc = (maDon: string, soTien: string): string =>
+  `Đơn ${maDon}: ${soTien} là tiền đối tác nộp trước, chưa phải tiền công ty nợ. Muốn trả lại trước khi đơn qua bước «Đối tác đã trả đủ» thì tạo yêu cầu điều chỉnh.`;
+export function kiemQuyetToan(input: { chieu: "nop" | "tra"; soDu: number; soTien: number; maDon: string; nopTruoc?: number }): { ok: true } | { ok: false; ma: string; cau: string } {
   if (input.chieu === "nop" && input.soTien > Math.max(0, input.soDu)) {
     return { ok: false, ma: "settlement_exceeds_held", cau: `Số tiền nộp vượt số người này chưa nộp về công ty của đơn ${input.maDon} (còn ${dong(Math.max(0, input.soDu))} chưa nộp).` };
+  }
+  if (input.chieu === "tra") {
+    const dangNo = Math.max(0, -input.soDu);
+    const nopTruoc = Math.min(Math.max(0, input.nopTruoc ?? 0), dangNo);
+    if (nopTruoc > 0 && input.soTien > dangNo - nopTruoc) return { ok: false, ma: MA_TRA_KHOAN_NOP_TRUOC, cau: cauTraKhoanNopTruoc(input.maDon, dong(nopTruoc)) };
   }
   if (input.chieu === "tra" && input.soTien > Math.max(0, -input.soDu)) {
     return { ok: false, ma: "settlement_exceeds_owed", cau: `Số tiền trả vượt số công ty đang nợ người này cho đơn ${input.maDon} (đang nợ ${dong(Math.max(0, -input.soDu))}).` };
