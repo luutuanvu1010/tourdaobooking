@@ -331,3 +331,44 @@ test("tiêu chí 11 (b): huỷ đơn sau khi đã nộp theo Đ3 ⇒ sổ ghi To
   assert.equal(r.status, 201, `đường trả lại đối tác: ${r.text}`);
   assert.equal(soDu(w, id, ct), 0);
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Việc 4 — Đ3 mục 5: bài soát sổ định kỳ R-BIL-13 / R-BIL-13w (scripts/audit-checks.mjs) xét riêng dòng nộp mang dấu, với trần là số nợ. Chạy CHÍNH câu SQL của bài soát
+// (cùng hàm đếm `demViPham` với scripts/audit-invariants.mjs) trên cơ sở dữ liệu thử do mã ghi.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+interface KiemDK { code: string; sql: string; level: string }
+const AC = (await import(new URL("../scripts/audit-checks.mjs", import.meta.url).href)) as { CHECKS: KiemDK[]; demViPham: (c: KiemDK, rows: unknown[]) => number };
+const soat = (w: W, code: string): number => {
+  const c = AC.CHECKS.find((x) => x.code === code)!;
+  return AC.demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all());
+};
+
+test("Đ3 mục 5 — R-BIL-13 bản mới trên dữ liệu của tiêu chí 4: khoản nộp theo công nợ (không giữ đồng nào) không bị báo, cả trước lẫn sau bước chốt (bản cũ: báo lỗi); một dòng mang dấu vượt số nợ chèn tay ⇒ báo lỗi", async () => {
+  const { w, ct } = await setup();
+  const id = await donNoKhongGiu(w);
+  await nopTheoCongNo(w, id, 250_000);
+  assert.equal(soat(w, "R-BIL-13"), 0, "trước bước: dòng mang dấu không bị coi là nộp quá số giữ");
+  assert.equal((await giao(w, id)).status, 200);
+  assert.equal(soat(w, "R-BIL-13"), 0, "sau bước: giảm giá bên đặt chịu 500.000 − hoa hồng 250.000 − nộp 250.000 = 0, không âm");
+  assert.equal(soat(w, "R-BIL-13w"), 0);
+  // Chèn thẳng một dòng mang dấu 1 đồng VƯỢT số nợ (đúng bên đặt nên trigger nhận — trần chỉ canh ở mã): bài soát bắt.
+  chenDongNop(w, { phieu: phieuTay(w, id), orderId: id, no: ct, co: BEN, so: 1, dau: 1 });
+  assert.equal(soat(w, "R-BIL-13"), 1, "dòng mang dấu vượt số nợ ⇒ R-BIL-13 báo đúng một cặp (bên, đơn)");
+});
+
+test("Đ3 mục 5 — R-BIL-13 bản mới không nới luật cũ: tiêu chí 5 (vừa giữ hộ vừa nộp theo công nợ) sạch; dòng nộp KHÔNG mang dấu vượt số giữ (gỡ trigger rồi chèn tay) vẫn bị báo, kể cả ở đơn có dòng mang dấu", async () => {
+  const { w, ct } = await setup();
+  const id = await donXacNhan(w, [TAM_BUN(3), TOUR(100_000)]);
+  assert.equal((await thu(w, HDV, id, mat(300_000, "ben_dat"))).status, 201);
+  assert.equal((await benKia(w, cuoi(w, id))).status, 200);
+  assert.equal((await thu(w, HDV, id, mat(700_000, { nhaCungCapPartyId: NCC }))).status, 201);
+  assert.equal((await benKia(w, cuoi(w, id))).status, 200);
+  await nopTheoCongNo(w, id, 200_000);
+  assert.equal(soat(w, "R-BIL-13"), 0);
+  assert.equal((await giao(w, id)).status, 200);
+  assert.equal(soat(w, "R-BIL-13"), 0, "sau bước: giữ 300.000 − hoa hồng 100.000 − nộp 200.000 = 0");
+  // Luật cũ còn nguyên: bỏ trigger «sổ không đổi dấu» rồi chèn một dòng nộp KHÔNG mang dấu 400.000 (bên đặt chỉ giữ 300.000) ⇒ báo.
+  w.sqlite.exec("DROP TRIGGER bil_debt_line_settlement_no_flip");
+  chenDongNop(w, { phieu: phieuTay(w, id), orderId: id, no: ct, co: BEN, so: 400_000, dau: 0 });
+  assert.equal(soat(w, "R-BIL-13"), 1, "nộp không mang dấu vượt số giữ hộ ⇒ vẫn là lỗi như trước ADR-0280");
+});

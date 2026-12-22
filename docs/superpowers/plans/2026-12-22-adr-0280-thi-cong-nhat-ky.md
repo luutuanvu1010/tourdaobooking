@@ -158,3 +158,16 @@ Hai hàm khung thử mới ở `tests/audit/chan-roi-nop.mjs`: `chanRoiNop` (b�
 Tệp khung thử mới `tests/audit/nop-theo-cong-no.mjs`: `ghiNopThay`, `xacNhanNop`, `nopTheoCongNo` (văn phòng ghi thay, Kế toán khác người ghi xác nhận, đòi dòng nộp mang dấu). Hàm tạm `ketToiViec3` đã xoá.
 
 **Kiểm ở lần lưu việc 3.** Kiểm kiểu 0 lỗi; 232 tệp bài liên quan (vùng tiền, migration, kiến trúc, soát sổ, từ điển dữ liệu, bản sao chia sẻ): 3.001 bài, 0 đỏ. E2e riêng năm kịch bản `khoan-nop`, `so-dai-ly-dot-2`, `tra-sau`, `so-tien`, `so-dai-ly` trên cơ sở dữ liệu tạm đã áp migration 0241: xanh.
+
+## Việc 4 — bài soát sổ R-BIL-13, R-BIL-13w
+
+**Đã làm** (`scripts/audit-checks.mjs`). Hai bài dùng chung một câu tính số theo từng cặp (bên, đơn) và một điều kiện vi phạm, gồm hai vế:
+
+1. **Luật cũ, giữ nguyên**, tính trên dòng không mang dấu: số dư do giữ hộ, nộp / trả, phân định và phí đưa đón âm thì là lỗi. Dòng nộp mang dấu và dòng đảo của nó không vào vế này (nếu vào thì mọi khoản nộp theo Đ3 đều bị báo — đúng điều ADR Đ3 mục 5 nêu).
+2. **Vế mới cho dòng mang dấu**: cặp có dòng nộp mang dấu còn hiệu lực, ở đơn **đã qua bước chốt**: cộng cả dòng mang dấu và dòng hoa hồng, giảm giá bên đặt chịu của chính phiếu bước chốt; âm thì tổng nộp đã vượt số nợ. Sau bước chốt, «giữ hộ + giảm giá bên đặt chịu − hoa hồng + phí» chính là số bên đặt phải nộp (khoản máy tự ghi ở bước chốt làm sổ bán lẻ đủ), nên phép so này đúng từng đồng mà không phải viết lại công thức công nợ bằng SQL. Dòng thương mại của phiếu điều chỉnh sau bước không tính (công ty nợ thêm hoa hồng là số âm hợp lệ).
+
+**Giới hạn cần biết (không phải câu hỏi chặn).** Trước bước chốt, sổ chưa có dòng thương mại nên bài soát **chưa xét được** dòng mang dấu vượt số nợ; khi đó trần chỉ canh ở mã (đúng chỗ lệch có chủ ý của ADR Đ3 mục 3). Dòng vượt sẽ lộ ra ở bài soát ngay khi đơn qua bước. Đơn có dòng mang dấu rồi bị huỷ thì không bao giờ qua bước: bài soát không xét, số Tour Đảo nợ lại đối tác hiện ở Sổ công nợ. Tôi không viết lại công thức «Công nợ còn lại» trong bài soát (nó cần bản chụp hoa hồng, tính ở máy chủ) để giữ «mỗi số tiền một hàm».
+
+**Điều quan sát được.** Trên dữ liệu của tiêu chí 4 (do mã ghi): R-BIL-13 bản cũ báo 1 lỗi ngay sau khoản nộp (bài đỏ trước khi sửa); bản mới 0 lỗi cả trước lẫn sau bước chốt; chèn thẳng một dòng mang dấu 1 ₫ vượt số nợ ⇒ 1 lỗi. Tiêu chí 5 (vừa giữ hộ vừa nộp theo công nợ): 0 lỗi. Luật cũ còn răng: gỡ trigger rồi chèn dòng nộp **không** mang dấu vượt số giữ ⇒ 1 lỗi, kể cả ở đơn có dòng mang dấu. Bài kiểm định kỳ «dữ liệu do CHÍNH mã ghi» (`src/kiem-dinh-ky-so-dai-ly.test.ts`) được mở lại trọn: đơn bớt khách nộp theo Đ3 rồi qua bước, mọi bài soát sổ tiền sạch.
+
+**Chạy bằng chính lệnh `scripts/audit-invariants.mjs`.** Bài kiểm chạy đúng câu SQL và đúng hàm đếm của lệnh đó trên cơ sở dữ liệu thử (cùng một nguồn — `src/audit-invariants.test.ts` canh, kể cả độ dài lệnh ghép). Lượt chạy bằng lệnh thật trên cơ sở dữ liệu D1 ở máy là bước cuối của trọn bộ e2e (việc 10); kịch bản `khoan-nop` của e2e nay sinh dòng nộp mang dấu nên lượt đó có dữ liệu để soát.
