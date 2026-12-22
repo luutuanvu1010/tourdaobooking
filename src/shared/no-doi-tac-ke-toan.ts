@@ -45,13 +45,3 @@ export const NHAN_BAN_CON_PHAI_TRA = "Bạn còn phải trả Tour Đảo";
 export function nhanNoTrangDon(no: number, doiTacDoc: boolean): string {
   return doiTacDoc && no >= 0 ? NHAN_BAN_CON_PHAI_TRA : nhanNoDoiTac(no).nhan;
 }
-
-/**
- * Câu của MỘT dòng «ai đang cầm tiền của đơn» trong khối «Kế toán» ở trang đơn. Chủ chọn 22/12/2026 («Ghi rõ tiền đang giữ», câu hỏi 5 của báo cáo kết quả ADR-0280):
- * ở đơn đi luật công nợ CHƯA chốt bước «Đối tác đã trả đủ», dòng của bên đặt nói rõ đó là tiền khách họ đang giữ, gồm cả hoa hồng — dòng hoa hồng chỉ vào sổ lúc chốt bước,
- * nên trước đó số này lớn hơn «Đối tác nợ Tour Đảo» đúng bằng hoa hồng và không phải số phải thu. Mọi dòng khác (nhân viên, hướng dẫn viên, nhà cung cấp, đơn không đi luật
- * công nợ, đơn đã chốt bước) giữ câu chủ duyệt 18/10/2026. `soTien` là chuỗi đã định dạng (`vnd`).
- */
-export function cauTienDangGiu(ten: string, soTien: string, benDatDonCongNoChuaChot: boolean): string {
-  return benDatDonCongNoChuaChot ? `${ten} đang giữ ${soTien} tiền khách của đơn này, gồm cả hoa hồng` : `${ten} còn ${soTien} chưa nộp về công ty`;
-}
