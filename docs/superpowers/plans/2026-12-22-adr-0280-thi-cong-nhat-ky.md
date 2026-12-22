@@ -367,3 +367,26 @@ Phát hiện và cách xử lý:
 | Nhỏ | Câu giới thiệu đầu trang Sổ công nợ chưa nhắc «nộp trước»; nhóm mới không có dòng giải thích. | Cần chữ mới ngoài các chữ chủ đã duyệt ⇒ không tự thêm; ghi cho chủ biết. |
 | Nhỏ | Khổ 1280: hàng một vế xếp một dòng, hàng hai vế xếp hai dòng. | Bố cục hàng có từ trước; không đổi. |
 
+### Việc B6 — hai lượt soát chỉ đọc trước lượt kiểm dài cuối (22/12/2026)
+
+**Cổng kiểm tự động lúc dừng lượt** báo đỏ hai bài của `src/doc-dong-so-phi.test.ts` trên lần lưu `652fca9ca`: (1) bài đếm chỗ gọi `soDuCap` trong luật — `nopTruocChoChot` thêm một lời gọi (4 thành 5); (2) bài dò dạng lời gọi `kiemQuyetToan` ở lệnh nộp / trả — người thi công đã đặt một biến trung gian nên chuỗi không còn khớp. Sửa ở `6411df243`: khai thêm lời gọi kèm lý do (mọi dòng giữa bên và công ty, kể cả phí — đúng tập dòng trần lệnh «trả» đang cộng), và trả lời gọi về dạng cũ; biểu thức dò của bài canh KHÔNG đổi, không nhóm nào bị nới. Người thi công đã không chạy bài này ở B1, B2 vì nó nằm ngoài thư mục của phần sổ tiền — lỗi của người thi công, lộ ra nhờ cổng.
+
+**Lượt `npm test` giữa chừng** (mã của `6411df243`): 12.601 đạt, 0 đỏ, 4 việc để sau có từ trước; bài đo giờ của hook: đạt.
+
+**Người kiểm độc lập** (`nguoi-kiem-doc-lap`, chỉ đọc, soát lần lưu `652fca9ca` trong bản sao riêng): kết luận **«không đạt» ở đúng lần lưu đó**, vì bộ `npm test` đỏ hai bài nêu trên (cùng hai bài cổng đã báo; đã sửa ở `6411df243` trước khi báo cáo về), và ghi rõ «chỉ sửa hai bài canh đó thì kết luận thành đạt có điều kiện». Logic của ADR-0281 và phần bổ sung của ADR-0280: đúng. Phần sửa `6411df243` và các lần lưu sau đó CHƯA được người kiểm độc lập soát lại.
+
+| Mức | Phát hiện | Xử lý |
+|---|---|---|
+| Nặng 1 | Hai bài canh `doc-dong-so-phi` đỏ vì B1, B2; người thi công không báo | Đã sửa ở `6411df243` (khai, không nới); lượt `npm test` sau đó sạch |
+| Vừa 2 | Bài «(9) Xem đủ số…» của `src/modules/dang-ky/xac-minh-route.test.ts` đỏ trong lượt chạy cả bộ của người kiểm, xanh khi chạy riêng (31/31); tệp không đổi ở lần thi công này | Chập chờn khi máy tải (lúc đó có ba việc chạy song song). Lượt `npm test` của người thi công: xanh. Theo dõi ở lượt kiểm cuối |
+| Nhẹ 3 | Chưa có bài cho khoản phân định và phí đưa đón cùng đơn với khoản nộp trước (người kiểm tự tính và chạy thử: đúng, khớp) | Đã thêm bài ở `rules.test.ts`: nộp trước 180.000 ₫, cộng các nhóm bằng số dư sổ, lệnh trả 1 ₫ bị chặn |
+| Nhẹ 4 | Câu «… đang giữ … gồm cả hoa hồng» chỉ hiện cho người xem nhận được số nợ của đơn; người trong khối «Kế toán» mà không nhận số đó vẫn thấy câu cũ | Đúng thiết kế (điều kiện dựa trên trường máy chủ gửi); ghi cho chủ biết |
+| Nhẹ 5 | Câu đọc mới quét dòng sổ theo cột dấu, không có chỉ mục | Quy mô hiện tại ổn; không thêm migration (quyết định cấm) |
+| Nhẹ 6 | Số điện thoại trong kịch bản trình duyệt mới thuộc dải giả đã dùng ở các kịch bản cũ | Không phải số thật; giữ |
+
+Người kiểm tự làm lại phép thử «thấy chặn thật»: bỏ `nopTruoc` ở lệnh «trả» ⇒ 5 bài đỏ; bỏ `− w` ở phép cộng các nhóm ⇒ 3 bài của tiêu chí 9, 10 đỏ; hoàn nguyên, xanh. Mười một tiêu chí: 10 có bài, tiêu chí 9 «một phần» (phần vẽ trên màn chỉ có kịch bản trình duyệt, người kiểm không chạy). Người kiểm xác nhận: không đường nào khác chèn được dòng «trả» một người; không ca nào trần bị nới (tự thử chín ca); lệnh chỉ đọc không phát câu nào nhắc cột dấu; điều cấm không bị chạm. Không kiểm: e2e, kịch bản trình duyệt, màn thật, tranh chấp ghi đồng thời, `kiem-truoc-nhap`.
+
+**Trợ lý đối chiếu thay đổi với hai quyết định** (chỉ đọc, `e29c9b2ef..652fca9ca`; kiểm bằng máy 141 tệp của lần đổi tên, 75 tệp chỉ đổi tên, phần dư bằng 0): **không thấy thay đổi nào thuộc loại «làm thêm»**. Năm chỗ vùng xám, không chỗ nào phải gỡ: câu báo 409 khi lệnh chốt kèm khoản thu (đã là câu hỏi 1); nút «Nhập khoản thu» của đối tác đổi chỗ đứng vì dòng «Còn lại» đã bỏ; câu Hướng dẫn Kế toán «chỉ bấm được khi đối tác hết nợ» nói rộng hơn mã (dính câu hỏi 4 về trần độ dài); ba câu giải nghĩa ở bảng từ ngữ do người thi công viết lại theo quyết định; một câu báo ở Thùng rác viết lại theo tên bước mới. Bốn chỗ thiếu so với quyết định, đều là tài liệu: mục việc để sau chưa ghi trạng thái hai mã (đã bổ sung, `7d7fae533`); bảng từ ngữ thiếu nhãn «Bạn còn phải trả Tour Đảo» (đã bổ sung, cùng lần lưu); báo cáo kết quả chưa có phần ADR-0281 (làm ở cuối B6); trigger của migration 0239 còn chữ cũ (không sửa được tệp đã có; người dùng không thấy).
+
+**Còn lại của B6:** câu trả lời của chủ cho câu hỏi 6; rồi MỘT lượt kiểm dài cuối trên đúng mã sẽ nhập (`typecheck`, `npm test`, e2e đủ bộ, hai kịch bản trình duyệt, `kiem-truoc-nhap`); báo cáo kết quả bản mới; bảng đơn đổi số cho chủ trước lệnh nhập.
+

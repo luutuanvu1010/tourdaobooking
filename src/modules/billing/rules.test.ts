@@ -631,3 +631,24 @@ test("ADR-0281 Đ1: khoản nộp trước chờ chốt — bảng ca của tiê
   // Đơn trong Thùng rác không có luật riêng: hàm không nhận cờ «đã xoá», tính như đơn thường (đơn chưa huỷ, chưa qua bước).
   assert.equal(nopTruocChoChot.length, 1);
 });
+
+// Bổ sung sau kiểm độc lập (22/12/2026, phát hiện Nhẹ 3): khoản phân định và phí đưa đón CÙNG đơn với khoản nộp trước — hàm Đ1 và phép cộng của trang chi tiết phải khớp nhau.
+test("ADR-0281 Đ1, Đ3: khoản phân định 100.000 ₫ và phí đưa đón công ty nợ 30.000 ₫ cùng đơn với khoản nộp mang dấu 250.000 ₫ ⇒ nộp trước 180.000 ₫, các nhóm cộng ra đúng số dư sổ, lệnh «trả» 1 ₫ bị chặn", async () => {
+  const { nopTruocTheoDon, nhomDonCuaBen, kiemQuyetToan, soDuCap, MA_TRA_KHOAN_NOP_TRUOC } = await import("./rules.ts");
+  const CT = "pty-cong-ty", DL = "pty-dai-ly", DON = "don-1";
+  const dong = [
+    { orderId: DON, maDon: "TD-1", ngay: "2026-12-22", debtorPartyId: DL, creditorPartyId: CT, amount: 100_000, kind: "ATTRIBUTION" as const },
+    { orderId: DON, maDon: "TD-1", ngay: "2026-12-22", debtorPartyId: CT, creditorPartyId: DL, amount: 250_000, kind: "SETTLEMENT" as const, agentDebtBasis: true },
+    { orderId: DON, maDon: "TD-1", ngay: "2026-12-22", debtorPartyId: CT, creditorPartyId: DL, amount: 30_000, kind: "PHI_DUA_DON" as const },
+  ];
+  const soDu = soDuCap(dong, DL, CT);
+  assert.equal(soDu, -180_000, "sổ ghi công ty nợ 180.000 ₫ ở đơn");
+  const theoDon = nopTruocTheoDon(dong, DL, CT, () => ({ daHuy: false, daQuaBuoc: false }));
+  assert.deepEqual([...theoDon], [[DON, 180_000]], "min(250.000 mang dấu, 180.000 công ty nợ theo sổ) — cả phần phí cũng bị giữ lại (sai về phía giữ, ADR-0281 «Hệ quả»)");
+  const n = nhomDonCuaBen(dong, DL, CT, theoDon);
+  assert.deepEqual([n.x, n.y, n.z, n.w, n.x - n.y + n.z - n.w], [0, 0, 0, 180_000, soDu], "cộng các nhóm = số dư sổ ⇒ cờ «lệch» bằng 0");
+  assert.deepEqual(kiemQuyetToan({ chieu: "tra", soDu, soTien: 1, maDon: "TD-1", nopTruoc: 180_000 }), { ok: false, ma: MA_TRA_KHOAN_NOP_TRUOC, cau: "Đơn TD-1: 180.000 ₫ là tiền đối tác nộp trước, chưa phải tiền công ty nợ. Muốn trả lại trước khi đơn qua bước «Đối tác đã trả đủ» thì tạo yêu cầu điều chỉnh." });
+  // Đơn đã qua bước ⇒ không còn khoản nộp trước, cả 180.000 ₫ là công ty nợ thật.
+  assert.equal(nopTruocTheoDon(dong, DL, CT, () => ({ daHuy: false, daQuaBuoc: true })).size, 0);
+  assert.deepEqual(nhomDonCuaBen(dong, DL, CT).y, 180_000);
+});
