@@ -25,9 +25,11 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
     lyDo: "Cổng mở vé (tienDonVe): soChuaVeCongTy nhận dòng đã lọc LOAI_DONG_NGOAI_GIU_HO; số khai chưa nộp qua soKhaiChuaNop (tự bỏ PHI_DUA_DON, giữ hoa hồng như cũ).",
   },
   "modules/billing/rules.ts": {
-    goi: { soDuCap: 4, soKhaiChuaNop: 2, soDuGiuHo: 2 },
+    goi: { soDuCap: 4, soKhaiChuaNop: 2, soDuGiuHo: 2, soChuaVeCongTy: 2 },
     nhom: ["BO_PHI", "TINH_PHI"],
-    lyDo: "soKhaiChuaNop bỏ PHI_DUA_DON trước soDuCap; soChuaVeCongTy gọi soKhaiChuaNop; tienBenDatCam (ADR-0272 Đ2 — tiền bên đặt đang cầm ở đơn nhân viên lập) gọi soKhaiChuaNop trên dòng đã lọc LOAI_DONG_NGOAI_GIU_HO (bỏ phí); soDuGiuHo chỉ HELD/SETTLEMENT/REFUND (phí không vào); soDaNopKhoanPhanDinh: SETTLEMENT + soDuGiuHo " +
+    lyDo: "soKhaiChuaNop bỏ PHI_DUA_DON trước soDuCap; soChuaVeCongTy gọi soKhaiChuaNop; tienQuayDaXacNhan (ADR-0280 Đ2 mục 1 — tiền quầy nhà cung cấp đã được Kế toán xác nhận) gọi soChuaVeCongTy hai lần " +
+      "(có và bỏ khoản quầy) trên ĐÚNG tập dòng nơi gọi truyền, mà nơi gọi duy nhất (cong-no-dai-ly.ts) đã lọc LOAI_DONG_NGOAI_GIU_HO (bỏ phí); nopVuotGiu (ADR-0280 Đ3 mục 2) không đọc dòng, chỉ nhận ba số của phiDaNop; " +
+      "tienBenDatCam (ADR-0272 Đ2 — tiền bên đặt đang cầm ở đơn nhân viên lập) gọi soKhaiChuaNop trên dòng đã lọc LOAI_DONG_NGOAI_GIU_HO (bỏ phí); soDuGiuHo chỉ HELD/SETTLEMENT/REFUND (phí không vào); soDaNopKhoanPhanDinh: SETTLEMENT + soDuGiuHo " +
       "(phân định, không đọc phí); phiTrenSo: CHỈ dòng PHI_DUA_DON (tính phí).",
   },
   "modules/billing/service.ts": {

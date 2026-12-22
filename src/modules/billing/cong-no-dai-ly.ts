@@ -2,11 +2,13 @@
 //   Tổng công nợ = Σ giá đại lý từng dòng (orders `giaDaiLyNhieuDon` — bản chụp lúc xác nhận, dòng thiếu mức tính giá bán lẻ, không kẹp âm) + Σ phí đưa đón (Đợt C, SV-PD-25).
 //   Đã thu      = tiền Tour Đảo thật sự đã nhận: tổng khoản thu còn hiệu lực − khoản đang đối chiếu − phần bên đặt / người thu khác còn giữ (cùng hàm mở vé `soChuaVeCongTy`),
 //                 trong đó «còn giữ» tính trên dòng sổ TIỀN (bỏ ba loại dòng thương mại): hoa hồng đã trừ trong Tổng công nợ, tính thêm ở đây là trừ hai lần sau «Khách đã trả đủ».
+//                 ADR-0280 (chủ duyệt 22/12/2026) thêm hai loại: (d) tiền khách trả tại quầy nhà cung cấp đã được Kế toán xác nhận (Đ2 mục 1 — `tienQuayDaXacNhan`) và
+//                 (e) phần khoản nộp của bên đặt vượt số tiền khách họ đang giữ, sau khi trừ phần nộp cho phí (Đ3 mục 2 — `nopVuotGiu`, khuôn `phiDaNop`).
 //   Công nợ còn lại = Tổng công nợ − Đã thu (âm = Tour Đảo nợ đại lý, Đ1 mục 7).
 // Đơn KHÔNG phải đơn đại lý giữ cách tính cũ (phải thu − đã về, ADR-0168 Đ2 mục 2). Số tiền chỉ tính ở máy chủ. KHÔNG tự kiểm quyền — route hỏi `can(` trước.
 import { noMotDon } from "../../shared/tra-sau";
 import { giaDaiLyNhieuDon, type DongGiaDaiLy, type DongPhiGiaDaiLy } from "../orders";
-import { LOAI_DONG_NGOAI_GIU_HO, hieuLuc, khoanChoXacNhan, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, thuHoTienMat, tinhConLai, type DoiChieuRow, type LineRow } from "./rules";
+import { LOAI_DONG_NGOAI_GIU_HO, hieuLuc, khoanChoXacNhan, nopVuotGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, type DoiChieuRow, type LineRow } from "./rules";
 import { phanKhaiCuaDon } from "./khoan-khai";
 import { ownerCompanyId, receiptsOfOrders } from "./repository";
 import { tienNhieuDon, toReceiptRow } from "./service";
@@ -24,7 +26,7 @@ export interface PhieuCongNo { dong: DongGiaDaiLy[]; /** Dòng phí đưa đón 
 /** Số của một đơn sau lượt tính. `no` = số nợ dùng cho hạn mức / cổng huỷ / nhắc hạn: ≥ 0, đơn huỷ 0 (ADR-0168 Đ3 — một đơn âm không bù đơn khác). */
 export interface KetQuaCongNo { no: number; cocConGiu: number; phieu: PhieuCongNo | null; /** ADR-0226: «Tour Đảo đã thu hộ tiền mặt» (`thuHoTienMat`) — chỉ đơn đại lý, đơn khác 0. */ thuHoTienMat: number }
 
-/** Luật thuần ở rules.ts (ADR-0251 Q3.1: thêm phần bên đặt đã nộp cho dòng phí) — xuất lại cho nơi gọi cũ. */
+/** Luật thuần ở rules.ts (ADR-0251 Q3.1: thêm phần bên đặt đã nộp cho dòng phí; ADR-0280: thêm loại (d), (e)) — xuất lại cho nơi gọi cũ. */
 export { phiDaNop, tinhConLai };
 
 /**
@@ -58,14 +60,16 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[])
     // ADR-0171 / ADR-0168 Đ2 mục 2: ĐÚNG hàm mở vé `soChuaVeCongTy` (một bản, không viết hai) với người lập = BÊN ĐẶT; khoản khai đặt cọc và phần chuyển từ đơn huỷ gộp vào cùng lượt.
     const khai = await phanKhaiCuaDon(db, rcTheoDon.get(d.id) ?? [], new Set([d.id]));
     const cocConGiu = congTyId ? soKhaiChuaNop(khai, ls, congTyId) : khai.reduce((s, k) => s + k.soTien, 0); // không đọc được công ty chủ ⇒ coi cả phần khai là còn giữ (chặt hơn)
+    const vao = (dong: readonly LineRow[], ct: string) => ({ receipts: rs, lines: dong, doiChieu: dc, nguoiLapPartyId: d.booker_party_id ?? "", congTyId: ct, khaiThem: khai });
     const ve = (dong: readonly LineRow[]) => congTyId
-      ? soChuaVeCongTy({ receipts: rs, lines: dong, doiChieu: dc, nguoiLapPartyId: d.booker_party_id ?? "", congTyId, khaiThem: khai })
+      ? soChuaVeCongTy(vao(dong, congTyId))
       : { nguoiLapGiu: t.daThu, choXacNhan: 0 }; // không đọc được công ty ⇒ coi như chưa về (không mở)
     const daHuy = d.status === "cancelled";
     const g = gia.get(d.id);
     if (g?.laDonDaiLy) {
       // ADR-0251 Q3.2: «còn giữ» chỉ tính dòng tiền khách — bỏ ba loại thương mại và dòng phí đưa đón.
-      const v = ve(ls.filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind)));
+      const dongTien = ls.filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind));
+      const v = ve(dongTien);
       // Đ1 mục 4 (khe phần A, sửa ở phần B): hoa hồng sửa SAU «Khách đã trả đủ» chỉ đi bằng dòng HOA_HONG của phiếu khác phiếu «Đã giao» (điều chỉnh có duyệt — ADR-0115; đảo) —
       // bản chụp không đổi nên Tổng công nợ cộng phần chênh trên sổ giữa bên đặt và công ty (dương = bên đặt nợ thêm, tức hoa hồng giảm).
       const suaHoaHong = d.booker_party_id && congTyId
@@ -74,14 +78,21 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[])
       const tong = g.tong + suaHoaHong;
       // ADR-0251 Q3.1: phần bên đặt đã nộp cho dòng phí (giữ hộ gốc = HELD ròng TRƯỚC khoản nộp; đã nộp = SETTLEMENT chiều nộp ròng). Đơn luật cũ không có dòng phí ⇒ 0.
       const benDat = d.booker_party_id;
-      const phiNop = benDat && congTyId
-        ? phiDaNop({
+      const nopCuaBenDat = benDat && congTyId
+        ? {
           giuHo: soDuCap(ls.filter((l) => l.kind === "HELD"), benDat, congTyId),
           daNop: -soDuCap(ls.filter((l) => l.kind === "SETTLEMENT"), benDat, congTyId),
           phiTrenSo: phiTrenSo(ls, benDat, congTyId),
-        })
-        : 0;
-      const so = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, conGiu: v.nguoiLapGiu, phiDaNop: phiNop });
+        }
+        : null;
+      const phiNop = nopCuaBenDat ? phiDaNop(nopCuaBenDat) : 0;
+      // ADR-0280 Đ2 mục 1, Đ3 mục 2: (d) tiền quầy đã được Kế toán xác nhận — cộng lại đúng phần «còn giữ» đến từ quầy (cùng tập dòng tiền với `v`); (e) phần bên đặt nộp vượt tiền
+      // đang giữ, cùng ba số với `phiNop` nên không đồng nào tính hai lần. Không đọc được công ty ⇒ cả hai bằng 0 (chặt hơn).
+      const so = tinhConLai({
+        tong, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, conGiu: v.nguoiLapGiu, phiDaNop: phiNop,
+        quayDaXacNhan: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId)) : 0,
+        nopVuot: nopCuaBenDat ? nopVuotGiu(nopCuaBenDat) : 0,
+      });
       const cho = khoanChoXacNhan(rs, ls, dc);
       const congTyCho = hieuLuc(rs).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "COMPANY" && cho.has(r.id)).reduce((s2, r) => s2 + r.amount, 0);
       const thuHo = thuHoTienMat({ receipts: (rcTheoDon.get(d.id) ?? []).map((r) => ({ ...toReceiptRow(r), method: r.method_code })), bookerPartyId: d.booker_party_id, choXacNhan: cho, daThu: so.daThu });

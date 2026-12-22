@@ -1204,8 +1204,34 @@ export function phiDaNop(i: { giuHo: number; daNop: number; phiTrenSo: number })
   return Math.min(Math.max(0, i.phiTrenSo), Math.max(0, i.daNop - i.giuHo));
 }
 
-/** «Công nợ đại lý» (ADR-0182 Đ1 mục 9; ADR-0251 Q3.1): Đã thu = tiền khách đã về Công ty + phần bên đặt đã nộp cho dòng phí; Đã thu không âm; Còn lại giữ dấu. */
-export function tinhConLai(i: { tong: number; daThuRong: number; dangDoiChieu: number; conGiu: number; phiDaNop: number }): { daThu: number; conLai: number } {
-  const daThu = Math.max(0, i.daThuRong - i.dangDoiChieu - i.conGiu) + i.phiDaNop;
+/**
+ * ADR-0280 Đ3 mục 2 — loại (e) của «Đã thu»: phần khoản nộp của bên đặt VƯỢT số tiền khách họ đang giữ, SAU khi đã trừ phần nộp cho dòng phí (`phiDaNop`). Cùng ba số đầu vào với
+ * `phiDaNop`, nên một đồng nộp chỉ rơi vào đúng MỘT chỗ: tiền đang giữ (vế gốc của `tinhConLai`, qua «còn giữ» giảm), phí (`phiDaNop`), hoặc phần dư ở đây.
+ */
+export function nopVuotGiu(i: { giuHo: number; daNop: number; phiTrenSo: number }): number {
+  return Math.max(0, i.daNop - i.giuHo) - phiDaNop(i);
+}
+
+/**
+ * ADR-0280 Đ2 mục 1 — loại (d) của «Đã thu»: tiền khách trả tại QUẦY NHÀ CUNG CẤP đã được Kế toán xác nhận («Bên kia đã nhận», ADR-0132; Kế toán ghi thẳng cũng là đã xác nhận).
+ * `soChuaVeCongTy` coi phần quầy còn giữ là «chưa về công ty» (đúng cho cửa mở vé — ADR-0170 Đ2, hàm đó KHÔNG đổi); với công nợ của ĐỐI TÁC thì tiền đó không còn là nợ của đối
+ * tác (chủ dự án 22/12/2026: «2 đúng»), nên hàm «Công nợ đại lý» cộng lại đúng phần đó. Tính bằng HIỆU của chính `soChuaVeCongTy` khi có và khi bỏ các khoản quầy đã xác nhận:
+ * chỉ là phần quầy CÒN giữ theo sổ (phần quầy đã nộp về Công ty đã nằm ở vế gốc), không cộng trùng. Khoản quầy còn chờ xác nhận nằm ở `choXacNhan` — không vào đây.
+ * Việc quầy nợ lại Tour Đảo vẫn nằm ở sổ của nhà cung cấp (Đ2 mục 3), hàm này không đụng.
+ */
+export function tienQuayDaXacNhan(i: Parameters<typeof soChuaVeCongTy>[0]): number {
+  const cho = khoanChoXacNhan(i.receipts, i.lines, i.doiChieu);
+  const quay = new Set(hieuLuc(i.receipts).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "SUPPLIER" && !cho.has(r.id)).map((r) => r.id));
+  if (quay.size === 0) return 0;
+  const khongQuay = soChuaVeCongTy({ ...i, receipts: i.receipts.filter((r) => !quay.has(r.id)), khaiThem: i.khaiThem?.filter((k) => !quay.has(k.receiptId)) });
+  return Math.max(0, soChuaVeCongTy(i).nguoiLapGiu - khongQuay.nguoiLapGiu);
+}
+
+/**
+ * «Công nợ đại lý» (ADR-0182 Đ1 mục 9; ADR-0251 Q3.1; ADR-0280 Đ2 mục 1, Đ3 mục 2): Đã thu = tiền khách đã về Công ty + phần bên đặt đã nộp cho dòng phí
+ * + (d) tiền quầy nhà cung cấp đã được Kế toán xác nhận (`tienQuayDaXacNhan`) + (e) phần bên đặt nộp vượt tiền đang giữ (`nopVuotGiu`). Vế gốc không âm; Còn lại giữ dấu.
+ */
+export function tinhConLai(i: { tong: number; daThuRong: number; dangDoiChieu: number; conGiu: number; phiDaNop: number; quayDaXacNhan?: number; nopVuot?: number }): { daThu: number; conLai: number } {
+  const daThu = Math.max(0, i.daThuRong - i.dangDoiChieu - i.conGiu) + i.phiDaNop + (i.quayDaXacNhan ?? 0) + (i.nopVuot ?? 0);
   return { daThu, conLai: i.tong - daThu };
 }

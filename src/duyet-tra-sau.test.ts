@@ -489,3 +489,23 @@ test("bài kiểm 12 (tiếp): sửa tăng ở đơn theo duyệt cũng xét tr�
   assert.deepEqual([r.status, ma(r)], [409, "vuot_tran_doi_tac"], r.text);
   assert.equal((await noTraSau(w)).reduce((t, x) => t + x.no, 0), 2 * NO);
 });
+
+// ADR-0280 Đ2 mục 3 (chủ duyệt 22/12/2026): lệnh «Duyệt trả sau» đọc CÙNG hàm «Công nợ đại lý» — tiền khách trả tại quầy nhà cung cấp đã được Kế toán xác nhận nay tính vào «Đã thu».
+test("ADR-0280 Đ2 mục 3: quầy nhà cung cấp thu 400.000 đ (Kế toán ghi) ⇒ duyệt trả sau đúng số còn nợ 500.000 đ; quầy thu đủ giá đại lý 900.000 đ ⇒ không còn nợ để duyệt (bản 3.115: cả hai đơn còn nợ 900.000 đ)", async () => {
+  const w = await dung();
+  assert.equal((await datChinhSach(w)).status, 201);
+  const AT = "2026-10-01T00:00:00.000Z";
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('pty-ncc-0280', 'ORGANIZATION', 'Quầy Thử', 1, ?, ?)").run(AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-0280-ncc', 'pty-ncc-0280', 'SUPPLIER', '2026-01-01', ?, ?)").run(AT, AT);
+  const c = await w.call("POST", "/api/pricing/cung-ung", { as: ACC, body: { phamVi: "SERVICE", catalogCode: "ZA1", nguoiBanPartyId: "pty-ncc-0280", tyLeMuaBp: 8000, tuNgay: "2026-01-01" } });
+  assert.equal(c.status, 201, c.text);
+  const quay = (id: string, soTien: number) => w.call("POST", `/api/orders/${id}/payments`, { as: ACC, body: { soTien, hinhThuc: "CASH", nguoiThu: { nhaCungCapPartyId: "pty-ncc-0280" } } });
+  const mot = await don(w);
+  assert.equal((await quay(mot, 400_000)).status, 201);
+  const d = await duyet(w, mot, SUP);
+  assert.equal(d.status, 200, d.text);
+  assert.deepEqual((await noTraSau(w)).map((x) => [x.orderId, x.no]), [[mot, 500_000]], "số nợ được duyệt = giá đại lý 900.000 − 400.000 quầy đã thu");
+  const du = await don(w);
+  assert.equal((await quay(du, 900_000)).status, 201);
+  assert.equal(ma(await duyet(w, du, SUP)), "don_da_thu_du");
+});

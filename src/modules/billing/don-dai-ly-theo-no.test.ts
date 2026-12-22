@@ -100,3 +100,87 @@ test("sinhDongMayGhi (ngoại lệ có tên của ADR-0132): giữ hộ NGAY tr�
   assert.deepEqual(sinhDongLanThu({ kind: "CUSTOMER_PAYMENT", amount: 300_000, collectorRole: "BOOKER", collectorPartyId: DAI_LY, method: "OTHER", nguoiGhiPartyId: "pty-quan-tri", nguoiGhiLaKeToan: false, congTyId: "pty-cong-ty" }), [],
     "đường người dùng nhập không đổi");
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// ADR-0280 (chủ duyệt 22/12/2026) việc 1 — công thức «Đã thu» của hàm «Công nợ đại lý» thêm hai loại:
+//   (d) Đ2 mục 1: tiền khách trả tại quầy nhà cung cấp ĐÃ được Kế toán xác nhận;
+//   (e) Đ3 mục 2: phần khoản nộp của bên đặt VƯỢT số tiền khách họ đang giữ, theo khuôn `phiDaNop` (trừ tiền đang giữ trước, rồi phí, phần dư mới vào (e)).
+// Một đồng không tính hai lần. Số của các tiêu chí 3, 4, 5 của ADR-0280.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+const R280 = await import("./rules.ts");
+const CT = "pty-cong-ty";
+const QUAY = "pty-quay";
+type Rc = import("./rules.ts").ReceiptRow;
+type Ln = import("./rules.ts").LineRow;
+const khoan = (id: string, role: Rc["collectorRole"], thu: string | null, amount: number): Rc => ({ id, kind: "CUSTOMER_PAYMENT", amount, collectorRole: role, collectorPartyId: thu, reversesId: null });
+const giuHo = (id: string, receiptId: string, ben: string, amount: number): Ln => ({ id, debtorPartyId: ben, creditorPartyId: CT, amount, kind: "HELD", orderId: "o1", receiptId, reversesLineId: null });
+const nopVe = (id: string, ben: string, amount: number): Ln => ({ id, debtorPartyId: CT, creditorPartyId: ben, amount, kind: "SETTLEMENT", orderId: "o1", receiptId: null, reversesLineId: null });
+/** Lắp đúng như `congNoNhieuDon`: phần còn giữ theo `soChuaVeCongTy` (người lập = bên đặt), (d) = `tienQuayDaXacNhan`, (e) = `nopVuotGiu`. */
+function tinh(v: { tong: number; receipts: Rc[]; lines: Ln[]; doiChieu?: { receiptId: string; kind: "DECLARED" | "CONFIRMED" }[]; phi?: number }) {
+  const vao = { receipts: v.receipts, lines: v.lines, doiChieu: v.doiChieu ?? [], nguoiLapPartyId: DAI_LY, congTyId: CT };
+  const ve = R280.soChuaVeCongTy(vao);
+  const giu = R280.soDuCap(v.lines.filter((l) => l.kind === "HELD"), DAI_LY, CT);
+  const daNop = -R280.soDuCap(v.lines.filter((l) => l.kind === "SETTLEMENT"), DAI_LY, CT);
+  const phi = v.phi ?? 0;
+  return R280.tinhConLai({
+    tong: v.tong, daThuRong: v.receipts.reduce((s, r) => s + r.amount, 0), dangDoiChieu: ve.choXacNhan, conGiu: ve.nguoiLapGiu,
+    phiDaNop: R280.phiDaNop({ giuHo: giu, daNop, phiTrenSo: phi }),
+    quayDaXacNhan: (R280 as any).tienQuayDaXacNhan(vao),
+    nopVuot: (R280 as any).nopVuotGiu({ giuHo: giu, daNop, phiTrenSo: phi }),
+  } as any);
+}
+
+test("ADR-0280 tiêu chí 3 (Đ2 mục 1, 2): đơn 600.000 ₫, hoa hồng 60.000 ₫, khách trả đủ 600.000 ₫ tại quầy — đã xác nhận ⇒ Công nợ còn lại −60.000 ₫; còn chờ xác nhận ⇒ vẫn 540.000 ₫", () => {
+  const quay = [khoan("q", "SUPPLIER", QUAY, 600_000)];
+  // Còn chờ «Bên kia đã nhận»: lời khai, không dòng nợ ⇒ chưa tính.
+  assert.deepEqual(tinh({ tong: 540_000, receipts: quay, lines: [], doiChieu: [{ receiptId: "q", kind: "DECLARED" }] }), { daThu: 0, conLai: 540_000 });
+  // Kế toán đã xác nhận: dòng giữ hộ quầy → công ty ⇒ tính đủ 600.000, kể cả phần vượt giá đại lý (số âm = Tour Đảo cần trả lại đối tác).
+  const daNhan = [{ receiptId: "q", kind: "DECLARED" as const }, { receiptId: "q", kind: "CONFIRMED" as const }];
+  assert.deepEqual(tinh({ tong: 540_000, receipts: quay, lines: [giuHo("lq", "q", QUAY, 600_000)], doiChieu: daNhan }), { daThu: 600_000, conLai: -60_000 });
+  // Kế toán ghi thẳng khoản quầy (giữ hộ ngay, không dấu): cũng là đã xác nhận.
+  assert.deepEqual(tinh({ tong: 540_000, receipts: quay, lines: [giuHo("lq", "q", QUAY, 600_000)] }), { daThu: 600_000, conLai: -60_000 });
+  // Quầy đã nộp tiền đó về Công ty: «Đã thu» vẫn đúng 600.000, không thành 1.200.000 (phần đã nộp nằm ở vế gốc, (d) chỉ là phần quầy CÒN giữ).
+  assert.deepEqual(tinh({ tong: 540_000, receipts: quay, lines: [giuHo("lq", "q", QUAY, 600_000), nopVe("nq", QUAY, 600_000)] }), { daThu: 600_000, conLai: -60_000 });
+  assert.deepEqual(tinh({ tong: 540_000, receipts: quay, lines: [giuHo("lq", "q", QUAY, 600_000), nopVe("nq", QUAY, 250_000)] }), { daThu: 600_000, conLai: -60_000 });
+});
+
+test("ADR-0280 Đ2 mục 4: khoản đối tác tự khai «Tôi thu» vẫn KHÔNG tính vào «Đã thu» (tiền còn ở tay đối tác); khoản bên đặt nhận đã xác nhận cũng không", () => {
+  assert.deepEqual(tinh({ tong: 540_000, receipts: [khoan("t", "STAFF", DAI_LY, 600_000)], lines: [giuHo("lt", "t", DAI_LY, 600_000)] }), { daThu: 0, conLai: 540_000 });
+  assert.deepEqual(tinh({ tong: 540_000, receipts: [khoan("b", "BOOKER", DAI_LY, 600_000)], lines: [giuHo("lb", "b", DAI_LY, 600_000)] }), { daThu: 0, conLai: 540_000 });
+});
+
+test("ADR-0280 tiêu chí 5: đơn 1.000.000 ₫, hoa hồng 100.000 ₫; khách trả đối tác 300.000 ₫ và 700.000 ₫ tại quầy (đã xác nhận) ⇒ nợ 200.000 ₫; đối tác nộp 200.000 ₫ ⇒ nợ 0 ₫, «Đã thu» 900.000 ₫, không đồng nào hai lần", () => {
+  const receipts = [khoan("b", "BOOKER", DAI_LY, 300_000), khoan("q", "SUPPLIER", QUAY, 700_000)];
+  const lines = [giuHo("lb", "b", DAI_LY, 300_000), giuHo("lq", "q", QUAY, 700_000)];
+  assert.deepEqual(tinh({ tong: 900_000, receipts, lines }), { daThu: 700_000, conLai: 200_000 });
+  assert.deepEqual(tinh({ tong: 900_000, receipts, lines: [...lines, nopVe("n", DAI_LY, 200_000)] }), { daThu: 900_000, conLai: 0 });
+  // Mỗi đồng nộp chỉ rơi vào MỘT chỗ: nộp tới hết số đang giữ thì «Đã thu» tăng đúng số nộp; phần vượt mới vào (e).
+  assert.deepEqual(tinh({ tong: 900_000, receipts, lines: [...lines, nopVe("n", DAI_LY, 300_000)] }), { daThu: 1_000_000, conLai: -100_000 });
+  assert.deepEqual(tinh({ tong: 900_000, receipts, lines: [...lines, nopVe("n", DAI_LY, 350_000)] }), { daThu: 1_050_000, conLai: -150_000 });
+});
+
+test("ADR-0280 tiêu chí 4 (Đ3 mục 2): đối tác nợ 250.000 ₫ và không giữ đồng nào ⇒ nộp 250.000 ₫ thì Công nợ còn lại về 0 ₫ (bản 3.115: nợ đứng yên)", () => {
+  // Khách không phải trả đồng nào (giảm giá lớn hơn hoa hồng sau khi bớt khách); giá đại lý 250.000.
+  assert.deepEqual(tinh({ tong: 250_000, receipts: [], lines: [] }), { daThu: 0, conLai: 250_000 });
+  assert.deepEqual(tinh({ tong: 250_000, receipts: [], lines: [nopVe("n", DAI_LY, 250_000)] }), { daThu: 250_000, conLai: 0 });
+  assert.deepEqual(tinh({ tong: 250_000, receipts: [], lines: [nopVe("n", DAI_LY, 100_000)] }), { daThu: 100_000, conLai: 150_000 });
+});
+
+test("ADR-0280 Đ3 mục 2 — khuôn `phiDaNop`: khoản nộp trừ vào tiền đang giữ trước, rồi phí, phần dư mới vào (e); ca phí đưa đón của tiêu chí 10 giữ nguyên số", () => {
+  const f = (R280 as any).nopVuotGiu as (i: { giuHo: number; daNop: number; phiTrenSo: number }) => number;
+  assert.equal(f({ giuHo: 1_000_000, daNop: 950_000, phiTrenSo: 50_000 }), 0, "ca 40 của sổ vàng phí đón: chưa hết tiền đang giữ");
+  assert.equal(f({ giuHo: 1_000_000, daNop: 1_050_000, phiTrenSo: 50_000 }), 0, "ca 42: phần vượt số giữ vừa đủ phí");
+  assert.equal(f({ giuHo: 0, daNop: 80_000, phiTrenSo: 50_000 }), 30_000, "nộp 80.000 không giữ gì, phí 50.000 ⇒ 30.000 vào (e)");
+  assert.equal(f({ giuHo: 0, daNop: 30_000, phiTrenSo: -10_000 }), 30_000, "phí trên sổ âm không ăn vào khoản nộp");
+  assert.equal(f({ giuHo: 300_000, daNop: 200_000, phiTrenSo: 0 }), 0);
+  assert.equal(f({ giuHo: 0, daNop: 0, phiTrenSo: 0 }), 0);
+  for (const [giuHo, daNop, phiTrenSo] of [[1_000_000, 950_000, 50_000], [1_000_000, 1_050_000, 50_000], [0, 80_000, 50_000], [200_000, 900_000, 100_000]] as const) {
+    const phi = R280.phiDaNop({ giuHo, daNop, phiTrenSo });
+    assert.equal(Math.min(giuHo, daNop) + phi + f({ giuHo, daNop, phiTrenSo }), daNop, "tiền đang giữ + phí + (e) = đúng số đã nộp");
+  }
+  // Ca 40, 42 qua công thức đầy đủ: số như bài hiện có (src/modules/billing/phi-don-so.test.ts).
+  assert.deepEqual(R280.tinhConLai({ tong: 950_000, daThuRong: 1_000_000, dangDoiChieu: 0, conGiu: 50_000, phiDaNop: 0, quayDaXacNhan: 0, nopVuot: 0 } as any), { daThu: 950_000, conLai: 0 });
+  assert.deepEqual(R280.tinhConLai({ tong: 1_050_000, daThuRong: 1_000_000, dangDoiChieu: 0, conGiu: 0, phiDaNop: 50_000, quayDaXacNhan: 0, nopVuot: 0 } as any), { daThu: 1_050_000, conLai: 0 });
+  // Gọi kiểu cũ (không có hai số hạng mới) vẫn ra số cũ.
+  assert.deepEqual(R280.tinhConLai({ tong: 950_000, daThuRong: 1_000_000, dangDoiChieu: 0, conGiu: 50_000, phiDaNop: 0 }), { daThu: 950_000, conLai: 0 });
+});
