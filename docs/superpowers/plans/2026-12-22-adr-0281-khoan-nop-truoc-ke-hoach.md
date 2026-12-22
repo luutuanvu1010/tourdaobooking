@@ -1,6 +1,6 @@
 # Kế hoạch thi công ADR-0281 — làm chung một lần phát hành với ADR-0280
 
-> Hồ sơ có ngày (22/12/2026), bản 3 sau hai vòng kiểm độc lập. Quyết định: `docs/adr/ADR-0281-khoan-nop-truoc-cho-chot-khong-phai-cong-ty-no.md` (**đang đề xuất; chưa được thi công trước khi chủ duyệt**). Kế hoạch gốc của lần phát hành: `docs/superpowers/plans/2026-12-22-adr-0280-don-doi-tac-theo-no-ke-hoach.md`. Người lập kế hoạch không thi công, không nghiệm thu (P15, N8).
+> Hồ sơ có ngày (22/12/2026), bản 3 sau hai vòng kiểm độc lập. Quyết định: `docs/adr/ADR-0281-khoan-nop-truoc-cho-chot-khong-phai-cong-ty-no.md` (**chủ duyệt 22/12/2026, nguyên văn «Duyệt 0281»**). Kế hoạch gốc của lần phát hành: `docs/superpowers/plans/2026-12-22-adr-0280-don-doi-tac-theo-no-ke-hoach.md`. Người lập kế hoạch không thi công, không nghiệm thu (P15, N8).
 
 ## Điểm xuất phát
 

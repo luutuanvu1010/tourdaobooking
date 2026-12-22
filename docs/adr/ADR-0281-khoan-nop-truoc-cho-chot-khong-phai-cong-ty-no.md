@@ -1,6 +1,6 @@
 # ADR-0281 — Đơn của đối tác: tiền đối tác nộp trước khi chốt bước không phải tiền Tour Đảo nợ; Sổ công nợ gọi đúng tên và lệnh «công ty trả» không trả lại khoản đó
 
-- **Trạng thái:** **proposed 2026-12-22 (bản 3, sau hai vòng kiểm độc lập)** — chờ chủ dự án duyệt. Bổ sung cho ADR-0280 (accepted 22/12), dự kiến thi công và phát hành cùng lần với ADR-0280.
+- **Trạng thái:** **accepted 2026-12-22** (bản 3, sau hai vòng kiểm độc lập) — chủ dự án trả lời ở phiên lập kế hoạch, nguyên văn: «Duyệt 0281», cho câu «Bạn duyệt quyết định 0281 (bản 3) theo các khuyến nghị, hay cần sửa?» (lựa chọn còn lại lúc đó là «Để 0281 lượt sau»). Lời trình ngay trước đó ghi duyệt là đồng ý: ba điều Đ1 đến Đ3; bảng sáu chỗ của Sổ công nợ; tên «Đối tác nộp trước» (viết ngắn «Nộp trước»); hai câu chữ còn lại theo cột khuyến nghị; và cho phép làm trên hai mục an toàn đang mở như lần duyệt ADR-0280. Chủ không gõ nguyên câu «cho phép xây trên HC-5.19 và HC-4.2»; người chép ghi đúng như vậy. Bổ sung cho ADR-0280 (accepted 22/12), thi công và phát hành cùng lần với ADR-0280.
 - **Ngày:** 2026-12-22.
 - **Nguồn:**
   - Chủ dự án, 22/12/2026, ở phiên lập kế hoạch, nguyên văn: «quyết định bổ sung chặn chiều «trả» là gì? giải thích ngắn và nêu sự cần thiết, đồng thời lập kế hoạch để thi công 1 lần luôn»; rồi «chạy Subagent để review lại 0281».
