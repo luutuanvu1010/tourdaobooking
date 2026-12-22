@@ -61,6 +61,7 @@ export const COT_TIEN_CHECK = {
 
 /** Cột số có tên giống tiền nhưng KHÔNG phải tiền đồng: `"<bảng>.<cột>": "<vì sao>"`. */
 export const KHONG_PHAI_TIEN = {
+  "bil_debt_line.agent_debt_basis": "dấu 0/1 «nộp theo công nợ đại lý» của dòng nộp (ADR-0280 Đ3 mục 3, migration 0241; cột có CHECK chỉ nhận 0 hoặc 1), không phải số tiền",
   "dk_intro_content.discount_max_percent": "phần trăm chiết khấu quảng cáo 1–100 trên trang /dang-ky (ADR-0262), không phải số tiền",
   "ord_confirm_request.transfer_fee_missing": "cờ 0/1 «thiếu phí đưa đón»",
   "ord_service_terms.commission_rate_bp": "tỷ lệ hoa hồng, phần vạn",
