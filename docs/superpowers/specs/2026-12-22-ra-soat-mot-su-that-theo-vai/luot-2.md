@@ -65,7 +65,7 @@ Lời chủ dự án 22/12 sau lượt 1 (nguyên văn): «Bạn hiểu đúng, 
 | H10 | Đối tác cá nhân không có chỗ đọc «Cấp độ đại lý» của chính mình; chỉ người quản lý tổ chức đọc được. | thiếu | C | — |
 | H11 | Kho vé, Đối chiếu, Quản lý tài khoản, Danh bạ không tự làm mới. | kịp thời | C | — |
 
-Tổng lượt 2: 37 điều thấy (F 15, G 11, H 11); phiên lập kế hoạch đã tự kiểm 14. Cả hai lượt: 71 điều thấy, 38 đã tự kiểm.
+Tổng lượt 2: 37 điều thấy (F 15, G 11, H 11); phiên lập kế hoạch đã tự kiểm 16 (có điều mới kiểm một phần). Cả hai lượt: 71 điều thấy, 40 đã tự kiểm.
 
 Sửa một câu của lượt 1: «không thấy nút nào hiện rồi bị máy chủ từ chối» chỉ đúng cho các nút về tiền. Lượt 2 thấy hai nút như vậy (F11, F12).
 
