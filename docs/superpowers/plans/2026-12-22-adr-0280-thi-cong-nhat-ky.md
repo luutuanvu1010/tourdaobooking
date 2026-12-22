@@ -390,3 +390,14 @@ Người kiểm tự làm lại phép thử «thấy chặn thật»: bỏ `nopT
 
 **Còn lại của B6:** câu trả lời của chủ cho câu hỏi 6; rồi MỘT lượt kiểm dài cuối trên đúng mã sẽ nhập (`typecheck`, `npm test`, e2e đủ bộ, hai kịch bản trình duyệt, `kiem-truoc-nhap`); báo cáo kết quả bản mới; bảng đơn đổi số cho chủ trước lệnh nhập.
 
+### Câu hỏi 6 — chủ trả lời 22/12/2026: «Số dư còn lại» (việc B4 đóng)
+
+- **Lời chủ** (bấm nút trả lời của câu «Hai dòng tổng cuối trang chi tiết Sổ công nợ nên hiện số nào?»): «Số dư còn lại».
+- **Đã làm** (`5d55930ee`): máy chủ gửi thêm `congConLai` (= đang giữ − công ty nợ + khoản phân định); màn vẽ «Cộng các đơn» = `congConLai`, «= Số dư» = `conLai`, dòng «Nộp trước» đứng riêng sau cùng. Không chữ mới; màn không tự cộng. Khi sổ lệch thật, dòng «Số dư sổ … — lệch …» và cảnh báo đỏ vẫn hiện (`conLai − congConLai` luôn bằng `lech`).
+- **Kiểm:** bài route của tiêu chí 9 đỏ trước, xanh sau; kịch bản trình duyệt 8/8 ở hai khổ, khẳng định nguyên khối cộng của ba ca. Trợ lý chấm giao diện (xem trọn sáu ảnh): phát hiện Nặng cũ «đã hết», không có Nặng mới; hai điểm Nhỏ về bố cục (khổ 390, ca công ty nợ thật: chữ «Khớp» rớt xuống dòng hai vì số âm dài; ô «= Số dư» không thẳng cột phải với các số khác — cái sau có từ trước).
+- **Người kiểm độc lập, lượt ba** (chỉ đọc, bốn lần lưu `6411df243..5d55930ee`): **«đạt»**; kết luận gộp cho phần ADR-0281 ở `5d55930ee`: «đạt». Không phát hiện Nặng hay Vừa. Xác nhận: việc khai ở bài canh đúng sự thật, không nới; hành vi `ghiQuyetToan` như ở lượt soát trước; hai đẳng thức của `congConLai` luôn đúng; màn chỉ vẽ trường máy chủ gửi; điều cấm không bị chạm. Tự chạy: kiểm kiểu 0 lỗi, 110 bài ở bảy tệp đạt. Không chạy `npm test` đủ bộ, e2e, kịch bản trình duyệt.
+- **Kịch bản trình duyệt của trang đơn** chạy lại trên mã cuối: 11/11.
+- **Bản chính** vẫn ở `48615e3f7` và là tổ tiên của nhánh (đã lấy tin mới 22/12 tối); số migration 0241 và số phiên bản 3.116 còn trống.
+- **Bảng việc ADR-0281:** xong 5 / 6. Còn của B6: lượt kiểm dài cuối `npm run kiem-truoc-nhap` trên lần lưu chứa mục này (kết quả ở báo cáo máy gắn mã lần lưu và ở lời báo cho chủ, không ghi thêm vào kho để mã không đổi sau khi kiểm); chủ chạy lệnh chỉ đọc; chủ chạy lệnh nhập và triển khai.
+- **Báo cáo kết quả bản mới:** `docs/superpowers/specs/2026-12-22-adr-0280-0281-ket-qua.md`.
+
