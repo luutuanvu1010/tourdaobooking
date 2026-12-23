@@ -3709,6 +3709,7 @@ table.bang.hh-ma-tran th[scope="row"] { position: sticky; left: 0; white-space: 
 .hh-cap-nut { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0; }
 
 .bang.hh-muc-cap td:last-child { white-space: nowrap; }
+.bang.hh-muc-cap .nut.hh-viec-doi { white-space: normal; } /* tên nút «Đặt mức mới từ ngày…» được xuống dòng khi bảng hẹp — đo GitHub 23/12: 1.100–1.140 thò ra ngoài khối */
 body[data-khung-goc] table.bang.hh-muc-cap thead th { white-space: normal; } /* đợt C: bảng 7–9 cột từ khối 800 — chữ đầu cột («Thời gian áp dụng», «Tính bằng») xuống dòng thay vì đẩy bảng ra ngoài khối (đo GitHub 1.100: thò 13 phần tử) */
 .hh-nhan-dt { display: none; }
 .hh-viec { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); }
@@ -4717,6 +4718,7 @@ body[data-khung-goc="danh-sach"] .bang [data-manh] > * { white-space: nowrap; }
 body[data-khung-goc="danh-sach"] .bang td[data-co] { width: 1%; }
 body[data-khung-goc="danh-sach"] .bang td > .hang[data-mot-hang] { justify-content: flex-end; white-space: nowrap; }
 @container khoi (min-width: 1040px) { body[data-khung-goc="danh-sach"] .bang td > .hang[data-mot-hang] { flex-wrap: nowrap; } }
+@container khoi (min-width: 1040px) { body[data-khung-goc="danh-sach"] .bang td > .hang[data-mot-hang][data-nhieu-nut] { flex-wrap: wrap; } } /* data-nhieu-nut (Quản lý tài khoản, tới sáu nút một dòng): nút vẫn được xuống hàng khi bảng không đủ chỗ — đo GitHub 23/12: 1.340–1.400 thò ra ngoài khối sau khi tên nút dài hơn */
 /* .thanh-loc[data-o-deu] (thanh lọc có nhãn trên ô, như Danh bạ): mọi ô cùng một bề rộng cơ sở (điện thoại: mỗi ô kín hàng), nút canh đáy ngang ô nhập;
    vùng nội dung hẹp hơn 560 thì ô tích đứng riêng một hàng, các nút chung hàng dưới. */
 body[data-khung-goc="danh-sach"] .thanh-loc[data-o-deu] { align-items: flex-end; }

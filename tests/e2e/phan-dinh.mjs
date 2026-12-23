@@ -30,7 +30,7 @@ async function donDaGiao() {
   const { id, phaiThu } = await donDaGiao();
   const cu = await call(ACC, "POST", "/api/ledger/refunds", { orderId: id, soTien: 1000, hinhThuc: "CASH", nguoiTra: "cong_ty" });
   assert.equal(ma(cu), "refund_after_delivered");
-  assert.match(cu.body.error.message, /Phân định trách nhiệm/);
+  assert.match(cu.body.error.message, /Hoàn tiền, bồi thường/);
   const q = await call(ACC, "POST", "/api/ledger/phan-dinh", { orderId: id, soTien: 1000, lyDo: "Khách phản ánh HDV quên đón" });
   ok(q);
   assert.equal((await call(A, "POST", `/api/ledger/phan-dinh/${q.body.id}/quyet`, {})).status, 403);

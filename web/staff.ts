@@ -321,7 +321,7 @@ function row(s: Api.StaffListRowDto): HTMLElement {
       null,
       h(
         "div",
-        { class: "hang", "data-mot-hang": "" },
+        { class: "hang", "data-mot-hang": "", "data-nhieu-nut": "" },
         quanDuoc(s) && btn("Sửa", (b) => void openEdit(s, b), "phu"),
         // Cờ máy chủ theo dòng (ADR-0090 đ2): cùng hàm với cổng route — hai ô, cấp dưới, không phải chính mình (DK-T3-02: đổi PIN của mình ở trang "Tôi"),
         // tài khoản có quyền tiền chỉ Toàn quyền. Trang không tự tính.

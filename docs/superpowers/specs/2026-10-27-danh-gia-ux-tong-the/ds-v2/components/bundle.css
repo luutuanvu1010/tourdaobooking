@@ -927,6 +927,7 @@ body[data-khung-goc="danh-sach"] .bang [data-manh] > * { white-space: nowrap; }
 body[data-khung-goc="danh-sach"] .bang td[data-co] { width: 1%; }
 body[data-khung-goc="danh-sach"] .bang td > .hang[data-mot-hang] { justify-content: flex-end; white-space: nowrap; }
 @container khoi (min-width: 1040px) { body[data-khung-goc="danh-sach"] .bang td > .hang[data-mot-hang] { flex-wrap: nowrap; } }
+@container khoi (min-width: 1040px) { body[data-khung-goc="danh-sach"] .bang td > .hang[data-mot-hang][data-nhieu-nut] { flex-wrap: wrap; } } /* data-nhieu-nut (Quản lý tài khoản, tới sáu nút một dòng): nút vẫn được xuống hàng khi bảng không đủ chỗ — đo GitHub 23/12: 1.340–1.400 thò ra ngoài khối sau khi tên nút dài hơn */
 /* .thanh-loc[data-o-deu] (thanh lọc có nhãn trên ô, như Danh bạ): mọi ô cùng một bề rộng cơ sở (điện thoại: mỗi ô kín hàng), nút canh đáy ngang ô nhập;
    vùng nội dung hẹp hơn 560 thì ô tích đứng riêng một hàng, các nút chung hàng dưới. */
 body[data-khung-goc="danh-sach"] .thanh-loc[data-o-deu] { align-items: flex-end; }
