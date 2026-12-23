@@ -10,16 +10,28 @@ export function nhanDonTrongSo(o: { status: OrderStatus; deliveredAt: string | n
   return trangThaiHienThi(o).nhan;
 }
 
-/** Câu số dư một bên bằng LỜI (không chỉ dấu ±): dương = bên đó còn tiền chưa nộp về công ty; âm = công ty nợ bên đó. */
-export function cauSoDu(soDu: number, dinhDang: (n: number) => string): string {
-  if (soDu > 0) return `Đang giữ ${dinhDang(soDu)}`;
-  if (soDu < 0) return `Công ty nợ ${dinhDang(-soDu)}`;
-  return "Không còn số dư";
+/**
+ * ADR-0281 Đ3 (chủ duyệt 22/12/2026, cột «Khuyến nghị»): tên khoản «tiền đối tác đã nộp cho đơn chưa qua bước Đối tác đã trả đủ» — dùng cho ô tổng và nhóm; dạng ngắn dùng
+ * cho nút lọc, hàng danh sách, câu đầu trang chi tiết, dòng cộng. Khoản này KHÔNG phải tiền công ty nợ.
+ */
+export const TEN_NOP_TRUOC = "Đối tác nộp trước";
+export const TEN_NOP_TRUOC_NGAN = "Nộp trước";
+
+/**
+ * Câu số dư một bên bằng LỜI (không chỉ dấu ±): dương = bên đó còn tiền chưa nộp về công ty; âm = công ty nợ bên đó. `soDu` là số dư CÒN LẠI (máy chủ đã bỏ khoản nộp trước ra);
+ * có `nopTruoc` thì ghi số dư còn lại trước (nếu khác 0), rồi «Nộp trước …» (ADR-0281 Đ3 mục 2).
+ */
+export function cauSoDu(soDu: number, dinhDang: (n: number) => string, nopTruoc = 0): string {
+  const conLai = soDu > 0 ? `Đang giữ ${dinhDang(soDu)}` : soDu < 0 ? `Công ty nợ ${dinhDang(-soDu)}` : null;
+  if (nopTruoc > 0) return [conLai, `${TEN_NOP_TRUOC_NGAN} ${dinhDang(nopTruoc)}`].filter(Boolean).join(" · ");
+  return conLai ?? "Không còn số dư";
 }
 
-export type LocSoCongNo = "tat_ca" | "dang_giu" | "cong_ty_no";
-export const NHAN_LOC: Record<LocSoCongNo, string> = { tat_ca: "Tất cả", dang_giu: "Đang giữ", cong_ty_no: "Công ty nợ" };
-export const qua = (loc: LocSoCongNo, soDu: number): boolean => loc === "tat_ca" || (loc === "dang_giu" ? soDu > 0 : soDu < 0);
+export type LocSoCongNo = "tat_ca" | "dang_giu" | "cong_ty_no" | "nop_truoc";
+export const NHAN_LOC: Record<LocSoCongNo, string> = { tat_ca: "Tất cả", dang_giu: "Đang giữ", cong_ty_no: "Công ty nợ", nop_truoc: TEN_NOP_TRUOC_NGAN };
+/** Bên có khoản nộp trước nằm ở «Nộp trước»; chỉ nằm ở «Công ty nợ» khi số dư còn lại âm (công ty nợ thật). */
+export const qua = (loc: LocSoCongNo, soDu: number, nopTruoc = 0): boolean =>
+  loc === "tat_ca" || (loc === "nop_truoc" ? nopTruoc > 0 : loc === "dang_giu" ? soDu > 0 : soDu < 0);
 
 export type XepSoCongNo = "so_tien" | "ten";
 export const NHAN_XEP: Record<XepSoCongNo, string> = { so_tien: "Số tiền lớn nhất", ten: "Tên A → Z" };

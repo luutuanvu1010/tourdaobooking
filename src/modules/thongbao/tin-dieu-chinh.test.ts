@@ -193,7 +193,7 @@ test("kiểm bổ sung M-1 (ruling 37): tài khoản ở THÙNG RÁC không nh�
   seedStaff(w.sqlite, { id: Y, phone: "0903000012", name: "Hồ HDV Sống", perms: ["FIELD"] });
   const id = don(w);
   const ct = String(w.q("SELECT party_id FROM v_pty_owner_company")[0].party_id);
-  // Hoa hồng chỉ bổ sung được sau bước «Khách đã trả đủ»: ngày đi là hôm nay, công ty thu đủ, HDV phụ trách đánh dấu đã giao (không ai trong hai tài khoản thử giữ tiền).
+  // Hoa hồng chỉ bổ sung được sau bước «Đối tác đã trả đủ»: ngày đi là hôm nay, công ty thu đủ, HDV phụ trách đánh dấu đã giao (không ai trong hai tài khoản thử giữ tiền).
   w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10), id);
   gieoBanChup(w.sqlite, id);
   assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: KT, body: { soTien: 500_000, hinhThuc: "CASH", nguoiThu: "cong_ty" } })).status, 201);

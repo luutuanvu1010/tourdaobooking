@@ -19,7 +19,14 @@ import type { PermissionHolder } from "../../shared/permissions";
 export interface DongGiaDaiLy { serviceId: string; name: string; thanhTien: number; hoaHong: number | null; giaDaiLy: number }
 /** `laDonDaiLy`: bên đặt là đối tác HOẶC người lập là Đối tác thuần (như `mauBienNhan` trước ADR-0251 sửa đổi 9/12 — nay biên nhận của bên đặt chỉ mang «Khách lẻ» in mẫu nội bộ, còn phiếu công nợ vẫn coi là đơn đại lý). `tong` = Σ `giaDaiLy` + `phiDon`, có thể âm (Đ1 mục 2: không kẹp). `phiDon` = Σ dòng phí
  * đưa đón hiện hành (đã tính lại theo số khách mới nếu có sửa số khách); 0 = đơn không phí. */
-export interface GiaDaiLyDon { laDonDaiLy: boolean; dong: DongGiaDaiLy[]; phiDon: number; /** Mỗi dòng phí HIỆN HÀNH một phần tử (ADR-0203 ĐB3: phiếu in mỗi chặng một dòng); Σ `tien` = `phiDon`. `donGia` 0 ⇒ «Miễn phí». */ phiDong: DongPhiGiaDaiLy[]; tong: number }
+export interface GiaDaiLyDon {
+  laDonDaiLy: boolean; dong: DongGiaDaiLy[]; phiDon: number; /** Mỗi dòng phí HIỆN HÀNH một phần tử (ADR-0203 ĐB3: phiếu in mỗi chặng một dòng); Σ `tien` = `phiDon`. `donGia` 0 ⇒ «Miễn phí». */ phiDong: DongPhiGiaDaiLy[]; tong: number;
+  /**
+   * ADR-0280 Đ1 mục 7: bản chụp hoa hồng HIỆN HÀNH của các dòng dịch vụ của đơn (cùng các dòng đã dùng để tính `dong`), rỗng = đơn chưa chụp. `billing` đưa vào CHÍNH luật
+   * `benDatHuong` / `theoCongNoDaiLy` của mình để biết đơn có đi luật công nợ không khi tính NHIỀU đơn một lượt (ô tổng Trang chủ) — không viết luật thứ hai ở đây.
+   */
+  banChup: BanChup[];
+}
 /** Một dòng phí đưa đón của phiếu công nợ: tên dòng đã lưu (như biên nhận), thành tiền hiện hành (đã tính lại khi sửa số khách), đơn giá đã chụp. */
 export interface DongPhiGiaDaiLy { ten: string; tien: number; donGia: number }
 
@@ -56,7 +63,8 @@ export function ghepGiaDaiLy(v: {
     );
     const phiDon = phi.tong;
     const phiDong = phi.dong.map((d) => ({ ten: d.ten, tien: d.lineTotal, donGia: d.unitPrice }));
-    out.set(o.id, { laDonDaiLy: o.la === 1 || v.doiTacThuan.has(o.staff_id), dong, phiDon, phiDong, tong: dong.reduce((s, d) => s + d.giaDaiLy, 0) + phiDon });
+    const banChup = v.doc.chup.filter((r) => r.order_id === o.id).map(banChupTuDb);
+    out.set(o.id, { laDonDaiLy: o.la === 1 || v.doiTacThuan.has(o.staff_id), dong, phiDon, phiDong, tong: dong.reduce((s, d) => s + d.giaDaiLy, 0) + phiDon, banChup });
   }
   return out;
 }

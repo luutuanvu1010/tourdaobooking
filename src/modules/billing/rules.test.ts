@@ -280,7 +280,7 @@ test("lyDoChuaGiaoDuoc (NT-F1, NT-F6c, M1 = A): thứ tự lý do cố định, 
   const thieuNgay = lyDoChuaGiaoDuoc({ ...base, ngayDi: ["2026-10-09", null], dichVuThieuNgay: ["Vé Hòn Tằm"], so: du(1, 1) })!;
   assert.deepEqual([thieuNgay.ma, thieuNgay.cau, thieuNgay.aiXuLy], ["missing_date", "Dịch vụ Vé Hòn Tằm chưa có ngày đi — sửa đơn trước.", "Người lập đơn"]);
   const som = lyDoChuaGiaoDuoc({ ...base, homNay: "2026-10-09", so: du(1, 1) })!;
-  assert.deepEqual([som.ma, som.cau], ["before_departure", "Chưa tới ngày đi (10/10/2026). Từ ngày đi trở đi mới bấm được «Xác nhận khách đã trả đủ»."], "ngày đi MUỘN NHẤT");
+  assert.deepEqual([som.ma, som.cau], ["before_departure", "Chưa tới ngày đi (10/10/2026). Từ ngày đi trở đi mới bấm được «Xác nhận đối tác đã trả đủ»."], "ngày đi MUỘN NHẤT");
   // ĐẢO CÓ CHỦ ĐÍCH (sổ đại lý đợt 2, Task 3 — ADR-0079 điều 1): lý do `booker_partner` («đơn của đối tác — chưa bấm Đã giao được») BỎ; ở chỗ của nó là
   // lý do thương mại (`terms_missing` / `booker_not_beneficiary` / `terms_exceed_price`). Đơn có người hưởng đủ mức nay KHÔNG bị giữ.
   const doiTac = lyDoChuaGiaoDuoc({ ...base, thuongMai: { trangThai: "THIEU", ma: "terms_missing", dichVu: ["Tour đảo"], canChupBu: true }, so: du(1, 1) })!;
@@ -503,7 +503,7 @@ test("cumDoiChieu + lyDoChuaGiaoDuoc (ADR-0132 Hệ quả): câu nói khoản b�
   assert.equal(lyDoChuaGiaoDuoc({ ...base, soKhoanDoiChieu: 1, cumDoiChieu: [ct], so: du(1, 1) })!.cau, cu.cau, "chỉ Công ty thu: giữ nguyên câu ADR-0120");
   const moi = lyDoChuaGiaoDuoc({ ...base, soKhoanDoiChieu: 2, cumDoiChieu: ["khách trả cho Đại Lý A", ct], so: du(1, 1) })!;
   assert.deepEqual([moi.ma, moi.aiXuLy], ["reconciling", "Kế toán"]);
-  assert.equal(moi.cau, "Còn khoản khách trả cho Đại Lý A, chuyển khoản “Công ty thu” đang chờ Kế toán xác nhận — Kế toán xác nhận xong mới bấm Xác nhận khách đã trả đủ được.");
+  assert.equal(moi.cau, "Còn khoản khách trả cho Đại Lý A, chuyển khoản “Công ty thu” đang chờ Kế toán xác nhận — Kế toán xác nhận xong mới bấm Xác nhận đối tác đã trả đủ được.");
 });
 
 // ADR-0170 Đ2: tiền CHƯA về công ty của đơn do tài khoản giữ quyền Đối tác lập — tiêu chí là tình trạng của tiền, không phải ai ghi khoản.
@@ -593,3 +593,62 @@ test("soChuaVeCongTy: nộp một phần khoản «Công ty thu» có dòng gi�
   assert.ok(tong(r) <= 1_000_000);
 });
 
+
+// ADR-0281 Đ1 (chủ duyệt 22/12/2026 «Duyệt 0281») — «khoản nộp trước chờ chốt» của MỘT cặp (đơn, đối tác): min(tổng dòng nộp mang dấu của bên đã nộp, số công ty đang nợ bên đó
+// ở đơn theo sổ); chỉ khi đơn chưa huỷ và chưa qua bước «Đối tác đã trả đủ». Không trừ phần đã huỷ bằng điều chỉnh, tính theo bên đã nộp chứ không theo bên đặt hiện tại (cố ý).
+test("ADR-0281 Đ1: khoản nộp trước chờ chốt — bảng ca của tiêu chí 1, 3, 4, 5, 8, đã qua bước, Thùng rác, không dòng mang dấu", async () => {
+  const { nopTruocChoChot } = await import("./rules.ts");
+  const CT = "pty-cong-ty", DL = "pty-dai-ly", DL2 = "pty-dai-ly-moi", HDV = "pty-hdv";
+  const nop = (ben: string, amount: number, dau = true) => ({ debtorPartyId: CT, creditorPartyId: ben, amount, agentDebtBasis: dau }); // dòng nộp: công ty → bên nộp
+  const giu = (ben: string, amount: number) => ({ debtorPartyId: ben, creditorPartyId: CT, amount }); // bên đó đang giữ tiền khách
+  const ctNo = (ben: string, amount: number) => ({ debtorPartyId: CT, creditorPartyId: ben, amount }); // công ty nợ thật (vd hoàn khách bên đó trả)
+  const tinh = (lines: Parameters<typeof nopTruocChoChot>[0]["lines"], ben = DL, tt: { daHuy?: boolean; daQuaBuoc?: boolean } = {}) =>
+    nopTruocChoChot({ lines, ben, congTyId: CT, daHuy: tt.daHuy ?? false, daQuaBuoc: tt.daQuaBuoc ?? false });
+  // Tiêu chí 1: nợ 250.000, không giữ tiền khách, nộp 250.000 mang dấu, chưa qua bước ⇒ cả 250.000 là nộp trước.
+  assert.equal(tinh([nop(DL, 250_000)]), 250_000);
+  // Tiêu chí 3: đơn đã huỷ ⇒ 0 (công ty nợ thật, trả được).
+  assert.equal(tinh([nop(DL, 250_000)], DL, { daHuy: true }), 0);
+  // Đã qua bước ⇒ 0 (phần công ty còn nợ lúc đó là nợ thật).
+  assert.equal(tinh([nop(DL, 250_000)], DL, { daQuaBuoc: true }), 0);
+  // Tiêu chí 4: thêm 100.000 công ty nợ thật (sổ ghi công ty nợ 350.000) ⇒ nộp trước vẫn 250.000 (trần trả còn 100.000).
+  assert.equal(tinh([nop(DL, 250_000), ctNo(DL, 100_000)]), 250_000);
+  // Tiêu chí 5: đang giữ 100.000 tiền khách ở chính đơn, nộp 250.000 mang dấu (sổ ghi công ty nợ 150.000) ⇒ 150.000.
+  assert.equal(tinh([giu(DL, 100_000), nop(DL, 250_000)]), 150_000);
+  // Giữ nhiều hơn số đã nộp ⇒ sổ không ghi công ty nợ ⇒ 0.
+  assert.equal(tinh([giu(DL, 300_000), nop(DL, 250_000)]), 0);
+  // Tiêu chí 8: đổi bên đặt sau khi bên cũ đã nộp — tính theo BÊN ĐÃ NỘP: bên cũ vẫn 250.000, bên mới (không dòng mang dấu) 0.
+  assert.equal(tinh([nop(DL, 250_000), giu(DL2, 500_000)], DL), 250_000);
+  assert.equal(tinh([nop(DL, 250_000), giu(DL2, 500_000)], DL2), 0);
+  // Không trừ phần đã huỷ bằng điều chỉnh: dòng «trả» chiều ngược 250.000 làm sổ về 0 ⇒ min(250.000, 0) = 0; huỷ một phần 100.000 ⇒ min(250.000, 150.000).
+  assert.equal(tinh([nop(DL, 250_000), giu(DL, 250_000)]), 0);
+  assert.equal(tinh([nop(DL, 250_000), { debtorPartyId: DL, creditorPartyId: CT, amount: 100_000 }]), 150_000);
+  // Không có dòng mang dấu ⇒ 0, dù sổ ghi công ty nợ (hướng dẫn viên, hai nhóm Đ1 mục 9 của ADR-0280, đơn không phải của đối tác).
+  assert.equal(tinh([nop(HDV, 250_000, false)], HDV), 0);
+  assert.equal(tinh([ctNo(DL, 250_000)]), 0);
+  assert.equal(tinh([]), 0);
+  // Dòng mang dấu của bên KHÁC và dòng không chạm công ty không lẫn vào.
+  assert.equal(tinh([nop(DL2, 250_000), { debtorPartyId: DL, creditorPartyId: HDV, amount: 999 }]), 0);
+  // Đơn trong Thùng rác không có luật riêng: hàm không nhận cờ «đã xoá», tính như đơn thường (đơn chưa huỷ, chưa qua bước).
+  assert.equal(nopTruocChoChot.length, 1);
+});
+
+// Bổ sung sau kiểm độc lập (22/12/2026, phát hiện Nhẹ 3): khoản phân định và phí đưa đón CÙNG đơn với khoản nộp trước — hàm Đ1 và phép cộng của trang chi tiết phải khớp nhau.
+test("ADR-0281 Đ1, Đ3: khoản phân định 100.000 ₫ và phí đưa đón công ty nợ 30.000 ₫ cùng đơn với khoản nộp mang dấu 250.000 ₫ ⇒ nộp trước 180.000 ₫, các nhóm cộng ra đúng số dư sổ, lệnh «trả» 1 ₫ bị chặn", async () => {
+  const { nopTruocTheoDon, nhomDonCuaBen, kiemQuyetToan, soDuCap, MA_TRA_KHOAN_NOP_TRUOC } = await import("./rules.ts");
+  const CT = "pty-cong-ty", DL = "pty-dai-ly", DON = "don-1";
+  const dong = [
+    { orderId: DON, maDon: "TD-1", ngay: "2026-12-22", debtorPartyId: DL, creditorPartyId: CT, amount: 100_000, kind: "ATTRIBUTION" as const },
+    { orderId: DON, maDon: "TD-1", ngay: "2026-12-22", debtorPartyId: CT, creditorPartyId: DL, amount: 250_000, kind: "SETTLEMENT" as const, agentDebtBasis: true },
+    { orderId: DON, maDon: "TD-1", ngay: "2026-12-22", debtorPartyId: CT, creditorPartyId: DL, amount: 30_000, kind: "PHI_DUA_DON" as const },
+  ];
+  const soDu = soDuCap(dong, DL, CT);
+  assert.equal(soDu, -180_000, "sổ ghi công ty nợ 180.000 ₫ ở đơn");
+  const theoDon = nopTruocTheoDon(dong, DL, CT, () => ({ daHuy: false, daQuaBuoc: false }));
+  assert.deepEqual([...theoDon], [[DON, 180_000]], "min(250.000 mang dấu, 180.000 công ty nợ theo sổ) — cả phần phí cũng bị giữ lại (sai về phía giữ, ADR-0281 «Hệ quả»)");
+  const n = nhomDonCuaBen(dong, DL, CT, theoDon);
+  assert.deepEqual([n.x, n.y, n.z, n.w, n.x - n.y + n.z - n.w], [0, 0, 0, 180_000, soDu], "cộng các nhóm = số dư sổ ⇒ cờ «lệch» bằng 0");
+  assert.deepEqual(kiemQuyetToan({ chieu: "tra", soDu, soTien: 1, maDon: "TD-1", nopTruoc: 180_000 }), { ok: false, ma: MA_TRA_KHOAN_NOP_TRUOC, cau: "Đơn TD-1: 180.000 ₫ là tiền đối tác nộp trước, chưa phải tiền công ty nợ. Muốn trả lại trước khi đơn qua bước «Đối tác đã trả đủ» thì tạo yêu cầu điều chỉnh." });
+  // Đơn đã qua bước ⇒ không còn khoản nộp trước, cả 180.000 ₫ là công ty nợ thật.
+  assert.equal(nopTruocTheoDon(dong, DL, CT, () => ({ daHuy: false, daQuaBuoc: true })).size, 0);
+  assert.deepEqual(nhomDonCuaBen(dong, DL, CT).y, 180_000);
+});

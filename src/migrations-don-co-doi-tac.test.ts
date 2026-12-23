@@ -61,7 +61,7 @@ test("có đúng một tệp migration *_don_co_doi_tac.sql; hằng LOAI_NGUOI_M
   assert.equal(LOAI_NGUOI_MUA_MOI, "LD_MUA_MOI");
 });
 
-test("điền dấu cho đơn đã rời nháp theo biểu thức CŨ (B3-R6), kể cả đơn đã «Khách đã trả đủ» và đơn ở Thùng rác; nháp giữ NULL; gắn «Khách lẻ» sau đó không đổi dấu đơn cũ", () => {
+test("điền dấu cho đơn đã rời nháp theo biểu thức CŨ (B3-R6), kể cả đơn đã «Đối tác đã trả đủ» và đơn ở Thùng rác; nháp giữ NULL; gắn «Khách lẻ» sau đó không đổi dấu đơn cũ", () => {
   assert.ok(FILE);
   const db = open(files.filter((f) => f < FILE));
   seedStaff(db);
@@ -102,7 +102,7 @@ test("điền dấu cho đơn đã rời nháp theo biểu thức CŨ (B3-R6), k
   assert.equal(dau(db, "dl-nhap"), null, "nháp");
   assert.equal(dau(db, "khach-nhap"), null, "nháp");
   assert.equal(dau(db, "dl-huy"), 1, "đơn đã huỷ cũng rời nháp");
-  assert.equal(dau(db, "dl-giao"), 1, "đơn đã «Khách đã trả đủ»");
+  assert.equal(dau(db, "dl-giao"), 1, "đơn đã «Đối tác đã trả đủ»");
   assert.equal(dau(db, "dl-rac"), 1, "đơn ở Thùng rác");
 
   vai(db, khach, LOAI_NGUOI_MUA_MOI);
@@ -130,7 +130,7 @@ test("trigger gác dấu: NULL → giá trị chỉ trong câu draft → confirm
   assert.throws(() => run(db, "UPDATE orders SET booker_partner_snapshot = 1 WHERE id = 'b'"), /booker_partner_snapshot_locked/, "gắn lẻ sau xác nhận");
 });
 
-test("khoá «Khách đã trả đủ» và khoá Thùng rác phủ cột mới", () => {
+test("khoá «Đối tác đã trả đủ» và khoá Thùng rác phủ cột mới", () => {
   const db = open(files);
   seedStaff(db);
   const daiLy = hoSo(db, "ORGANIZATION");

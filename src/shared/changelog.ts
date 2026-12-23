@@ -17,15 +17,30 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
-    // Rà tên nút lượt 1 (chủ 22/12/2026 «Theo khuyến nghị», docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md): lượt 1 đổi chữ 20 nút, lượt 2 (…-luot-2-man-cai-dat-trinh-chu.md) đổi chữ 24 nút và tên trang Phân định, sửa bố cục khối tiền đơn huỷ; KHÔNG migration, không đổi hành vi. Số 3.116 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
-    version: "3.116",
-    date: "2026-12-22",
+    // Rà tên nút lượt 1 (chủ 22/12/2026 «Theo khuyến nghị», docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md): lượt 1 đổi chữ 20 nút, lượt 2 (…-luot-2-man-cai-dat-trinh-chu.md) đổi chữ 24 nút và tên trang Phân định, sửa bố cục khối tiền đơn huỷ; KHÔNG migration, không đổi hành vi. Số 3.117 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.117",
+    date: "2026-12-23",
     items: [
       { kind: "doi", text: "Đổi tên 20 nút trên trang đơn, Trang chủ, Việc của tôi cho dễ hiểu, ví dụ «Hết vé, huỷ đơn», «Công ty đã nhận tiền», «Gửi vé cho khách»." },
       { kind: "doi", text: "Đổi tên 24 nút ở các màn cài đặt cho dễ hiểu, ví dụ «Ngừng tài khoản», «Bỏ chặn ngay»; trang «Phân định trách nhiệm» nay là «Hoàn tiền, bồi thường»." },
       { kind: "doi", text: "Đổi tên khoảng 30 nút ở trang Tôi, Quét vé, Cuốc của tôi, Vận chuyển và Hỗ trợ, ví dụ «Bỏ tin máy này», «Dừng chuyến giữa chừng», «Không duyệt»." },
       { kind: "doi", text: "Tin báo, lịch sử đơn và Sổ công nợ gọi theo tên mới: «đề nghị hoàn, bồi thường», «quyết định ai chịu», «chờ ghi tiền»." },
       { kind: "sua", text: "Trang đơn đã huỷ: khối «Tiền của đơn huỷ» không còn chồng chữ lên số tiền." },
+    ],
+  },
+  {
+    // ADR-0280 (chủ duyệt 22/12/2026 «Duyệt 0280»): đơn của đối tác lấy số nợ với Tour Đảo làm số chính; bước chốt chặn theo nợ; đổi tên bước. CÓ một migration (0241).
+    // Số 3.116 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.116",
+    date: "2026-12-22",
+    items: [
+      { kind: "doi", text: "Đơn của đối tác: chỉ bấm được bước chốt thứ nhất khi đối tác đã trả đủ cho Tour Đảo, dù khách đã trả đối tác hay chưa." },
+      { kind: "doi", text: "Bước chốt thứ nhất của đơn nay tên là «Đối tác đã trả đủ»; nút là «Xác nhận đối tác đã trả đủ»." },
+      { kind: "doi", text: "Tiền khách trả tại quầy nhà cung cấp, sau khi Kế toán xác nhận, được trừ vào số đối tác còn nợ Tour Đảo." },
+      { kind: "moi", text: "Đối tác còn nợ mà không giữ tiền khách của đơn vẫn nộp được: Kế toán xác nhận khoản nộp tới đúng số còn nợ." },
+      { kind: "doi", text: "Trang đơn của đối tác: dòng in đậm là số đối tác còn nợ Tour Đảo; ô «Còn thiếu» ở Trang chủ cũng cộng theo số này." },
+      { kind: "moi", text: "Sổ công nợ: tiền đối tác nộp trước khi đơn chốt bước nằm ở ô «Đối tác nộp trước», không tính là «Công ty đang nợ»; chốt bước xong thì tự hết." },
+      { kind: "doi", text: "Trang đơn của đối tác, khối «Kế toán»: ghi rõ số đối tác đang giữ là tiền khách của đơn, gồm cả hoa hồng, không phải số phải thu." },
     ],
   },
   {

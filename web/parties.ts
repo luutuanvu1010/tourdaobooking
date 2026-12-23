@@ -590,7 +590,7 @@ function moHopGop(nguon: { id: string; displayName: string }, dichSan: { id: str
       h("p", null, "Hồ sơ chính: ", h("strong", null, r.target.displayName)), // luôn nêu tên hồ sơ sẽ gộp vào, ngay trên bảng
       ...r.chan.map((c) => h("div", { class: "alert", role: "alert" }, c.message)),
       luoi(null, cot("Chuyển sang hồ sơ chính", r.chuyen), cot("Giữ ở hồ sơ này", r.giu), cot("Bỏ vì đã có", r.bo)),
-      h("p", { class: "muted" }, `Đơn đổi người đặt sang hồ sơ chính: ${r.donDoi}. Đơn giữ ở hồ sơ này (đã tới bước Khách đã trả đủ hoặc đã huỷ): ${r.donGiu}. Dòng công nợ giữ ở hồ sơ này: ${r.dongNoGiu}.`),
+      h("p", { class: "muted" }, `Đơn đổi người đặt sang hồ sơ chính: ${r.donDoi}. Đơn giữ ở hồ sơ này (đã tới bước Đối tác đã trả đủ hoặc đã huỷ): ${r.donGiu}. Dòng công nợ giữ ở hồ sơ này: ${r.dongNoGiu}.`),
     );
     capNhatNut();
   };
@@ -653,7 +653,7 @@ function moHopGop(nguon: { id: string; displayName: string }, dichSan: { id: str
   });
   doKhoi(
     mergeEl,
-    { tieuDe: `Gộp “${nguon.displayName}” vào hồ sơ khác`, idTieuDe: "merge-title", moTa: "Hồ sơ này sẽ ẩn khỏi Danh bạ; liên hệ, công việc, quan hệ, giấy tờ còn hiệu lực và đơn chưa tới bước Khách đã trả đủ chuyển sang hồ sơ chính. Không tách lại được." },
+    { tieuDe: `Gộp “${nguon.displayName}” vào hồ sơ khác`, idTieuDe: "merge-title", moTa: "Hồ sơ này sẽ ẩn khỏi Danh bạ; liên hệ, công việc, quan hệ, giấy tờ còn hiệu lực và đơn chưa tới bước Đối tác đã trả đủ chuyển sang hồ sơ chính. Không tách lại được." },
     dichSan ? null : luoi(null, field("Tìm hồ sơ chính", tim, 6), field("Hồ sơ chính", chon, 6)), // điền sẵn: tên hồ sơ chính hiện ở đầu bảng xem trước
     bang,
     field(`Gõ lại tên “${nguon.displayName}” để xác nhận`, xacNhan, null),

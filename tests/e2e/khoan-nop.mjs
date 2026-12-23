@@ -89,7 +89,7 @@ try {
   assert.equal(nk[0].n, 0, "nhật ký không chép khoá kho");
   console.log("✓ nhật ký không chép khoá kho ảnh");
 
-  // ---- ADR-0279 Đ1 (chủ duyệt 21/12/2026): đơn đại lý qua «Khách đã trả đủ» theo Công nợ còn lại; máy tự ghi phần chênh «khách đã trả đại lý» trong cùng lô ----
+  // ---- ADR-0279 Đ1 (chủ duyệt 21/12/2026): đơn đại lý qua «Đối tác đã trả đủ» theo Công nợ còn lại; máy tự ghi phần chênh «khách đã trả đại lý» trong cùng lô ----
   // Cùng mã danh mục ZKN1, cùng tài khoản Đối tác dùng một lần (hoa hồng riêng 20 %): đơn 1.000.000, giá đại lý 800.000. Đại lý «Tôi thu» rồi Kế toán ghi quyết toán nộp (đường
   // không phụ thuộc công tắc ADR-0178 — D1 chung với kịch bản khác).
   const ADMIN = await session(ACCOUNTS.admin);
@@ -107,7 +107,7 @@ try {
     assert.equal((await call(DT, "POST", `/api/orders/${don}/payments`, { soTien: so, hinhThuc: "CASH", nguoiThu: "toi" })).status, 201);
     const n = await call(ACC, "POST", "/api/ledger/settlements", { chieu: "nop", partyId: BEN, phanBo: [{ orderId: don, soTien: so }] });
     assert.equal(n.status, 201, JSON.stringify(n.body));
-    await sql(`UPDATE order_service SET depart_date = '${vnDate(0)}' WHERE order_id = '${don}'`); // «Khách đã trả đủ» chỉ từ ngày đi
+    await sql(`UPDATE order_service SET depart_date = '${vnDate(0)}' WHERE order_id = '${don}'`); // «Đối tác đã trả đủ» chỉ từ ngày đi
   };
   const tienDon = async (c, don) => (await call(c, "GET", `/api/orders/${don}/payments`)).body;
   const thuCua = (don) => sqlRows(`SELECT id, amount, collector_role_code AS vai, collector_party_id AS ai, method_code AS ht, stage_code AS gd FROM bil_payment_receipt WHERE order_id = '${don}' AND reverses_id IS NULL ORDER BY rowid`);

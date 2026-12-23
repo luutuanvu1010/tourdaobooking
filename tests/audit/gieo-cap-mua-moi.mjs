@@ -1,6 +1,6 @@
 // ADR-0250 (kế hoạch bản 3 Task 5): MỘT nguồn dữ liệu «cấp cho người mua mới» của bộ thử — e2e (tests/e2e/lib.mjs, run.mjs) và khung thử (tests/audit/harness.mjs) cùng dùng.
 // Mặc định mới của mọi đơn thử là «có bên đặt người mua mới» (loại «Khách lẻ», mã LD_MUA_MOI): đơn đó là đơn đối tác, cần một cấp có mức «mọi dịch vụ» (Đ1 — thiếu mức thì
-// đơn kẹt ở bước «Khách đã trả đủ»). Gieo: một cấp, gán cho loại LD_MUA_MOI, mức 0 % phạm vi «mọi dịch vụ». Chạy lại nhiều lần không sinh dòng thứ hai (mỗi câu có NOT EXISTS).
+// đơn kẹt ở bước «Đối tác đã trả đủ»). Gieo: một cấp, gán cho loại LD_MUA_MOI, mức 0 % phạm vi «mọi dịch vụ». Chạy lại nhiều lần không sinh dòng thứ hai (mỗi câu có NOT EXISTS).
 // Chỉ dữ liệu thử; không nới luật nào. Ngày bắt đầu 2020-01-01 để bài giả lập đồng hồ về quá khứ vẫn thấy mức.
 export const CAP_NGUOI_MUA_MOI_THU = "MUA_MOI_THU";
 const AT = "2020-01-01T00:00:00.000Z";

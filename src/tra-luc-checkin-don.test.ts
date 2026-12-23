@@ -113,7 +113,7 @@ test("đơn văn phòng «Trả lúc check-in» đã xác nhận: HDV phụ trá
   const mine = await w.call("GET", "/api/dispatch/mine", { as: H });
   assert.equal(mine.status, 200, mine.text);
   assert.equal(mine.json.assignments.find((a: { orderId: string }) => a.orderId === id).traLucCheckin, true, "«Việc của tôi» mang cờ để nhắc thu");
-  // «Khách đã trả đủ» kèm khoản chuyển khoản của HDV ⇒ 409 (cùng cổng)
+  // «Đối tác đã trả đủ» kèm khoản chuyển khoản của HDV ⇒ 409 (cùng cổng)
   w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(0), id);
   const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: H, body: { lanThu: { soTien: 900_000, hinhThuc: "BANK_TRANSFER", nguoiThu: "toi" } } });
   assert.deepEqual([g.status, ma(g)], [409, "tra_luc_checkin_chi_tien_mat"], g.text);

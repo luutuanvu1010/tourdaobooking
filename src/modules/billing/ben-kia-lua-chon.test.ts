@@ -119,7 +119,9 @@ test("Task 12: đơn đã giao ⇒ benKia null (form ghi khoản thu không còn
   const w = await setup();
   const id = nhap(w, { iresort: false });
   await xacNhan(w, id);
-  const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: HDV, body: { lanThu: { soTien: 300_000, hinhThuc: "CASH", nguoiThu: "toi" } } });
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 4): lệnh chốt KÈM khoản thu bị từ chối ở đơn đi luật công nợ — bài cũ cho HDV thu 300.000 kèm bước; nay HDV ghi khoản thu TRƯỚC rồi bấm.
+  assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: HDV, body: { soTien: 300_000, hinhThuc: "CASH", nguoiThu: "toi" } })).status, 201);
+  const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: HDV, body: {} });
   assert.equal(g.status, 200, g.text);
   assert.equal((await tien(w, id, KT)).json.benKia, null);
 });

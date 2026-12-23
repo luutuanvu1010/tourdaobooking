@@ -40,10 +40,10 @@ export function congNgayLamViec(ngay: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export const CAU_MAN_HINH = "Khi khách cần được hoàn hoặc bồi thường sau khi đơn đã tới bước Khách đã trả đủ: một người mở đề nghị, Quản trị hoặc Quản trị hệ thống quyết định ai chịu, rồi Kế toán ghi tiền trong một lần. Người ghi phải khác người quyết định.";
+export const CAU_MAN_HINH = "Khi khách cần được hoàn hoặc bồi thường sau khi đơn đã tới bước Đối tác đã trả đủ: một người mở đề nghị, Quản trị hoặc Quản trị hệ thống quyết định ai chịu, rồi Kế toán ghi tiền trong một lần. Người ghi phải khác người quyết định.";
 export const NHAN_TRANG_THAI_PHIEU = { cho_phan_dinh: "Chờ quyết định", cho_ghi: "Chờ ghi tiền", da_ghi: "Đã ghi tiền", da_dao: "Đã huỷ khoản" } as const;
 export type TrangThaiPhieu = keyof typeof NHAN_TRANG_THAI_PHIEU;
 export const TONG_TRANG_THAI_PHIEU: Record<TrangThaiPhieu, "cat" | "bien" | "la" | "xam"> = { cho_phan_dinh: "cat", cho_ghi: "bien", da_ghi: "la", da_dao: "xam" };
 
 /** Câu chặn `refund_after_delivered` (ADR-0116 đ7) — đổi đuôi, chỉ tới đúng màn. */
-export const CAU_HOAN_SAU_GIAO = "Đơn đã ở bước Khách đã trả đủ — hoàn cho khách cần quyết định ai chịu trước: mở màn «Hoàn tiền, bồi thường».";
+export const CAU_HOAN_SAU_GIAO = "Đơn đã ở bước Đối tác đã trả đủ — hoàn cho khách cần quyết định ai chịu trước: mở màn «Hoàn tiền, bồi thường».";

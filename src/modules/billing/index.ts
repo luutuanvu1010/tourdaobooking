@@ -18,7 +18,7 @@ import { dongTien } from "../../shared/tra-sau";
 import { docGhiChuKy, khoaKyStatements, kiemKhoaKy, thangDaKhoa } from "../ky-so";
 import { auditStatement } from "../audit";
 import { hoSoTrongThungRac } from "../parties";
-import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon, xemPhieuToChuc } from "../orders";
+import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon, xemPhieuToChuc, type PhanThuongMai } from "../orders";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
 import { donDaXoaTrong, nhanDonDaXoa } from "./don-da-xoa";
@@ -28,12 +28,12 @@ import { danhSachYeuCau, duyetYeuCau, ruYeuCau, taoYeuCau, tuChoiYeuCau } from "
 import { donChoNhapKeToan, docNhapKeToan, ghiNhapKeToan } from "./nhap-ke-toan";
 import { chiNguoiLapGhiNhap, donDaGuiLen, ketQuaXemDon } from "../../shared/xem-don-nhap";
 import { accountingEnteredAmong, earliestLedgerMonth, orderOwners, orderStatuses, partyLabels, receiptsOfOrder, soDongNoCuaNguoiRow } from "./repository";
-import { daTraTheoThuCho } from "./rules";
+import { daTraTheoThuCho, theoCongNoDaiLy } from "./rules";
 import { GIO_TOI_DA, kiemSoGio } from "../../shared/tra-sau";
 import { benCoLienQuanTraSau, cauTangPhienBan, dieuKienDichVuCuaBen, hanMucHieuLuc, hanMucMoiBen, homQua, noCacBenDat, noCuaBenDat, traSauCuaDon } from "./tra-sau";
 import { dichVuXetTuDanhMuc } from "../../shared/tra-sau-dich-vu";
 import { benChoHauKiem, dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucStatement, ghiGoiYStatement, goiYTheoCap, hanMucDangMo, mucToiDaQuanTri, themHanMucStatement, themMucToiDaStatement } from "./tra-sau-repo";
-import { dongKenhThuStatement, themKenhThuStatement } from "./kenh-thu-repo";
+import { dongKenhThuStatement, kenhThuCuaDon, themKenhThuStatement } from "./kenh-thu-repo";
 import { kenhThuDto, kenhThuHienTai as kenhThuDangBat } from "./kenh-thu";
 import { traSauDichVuRoutes } from "./tra-sau-dich-vu-route";
 import { duyetTraSauRoutes } from "./duyet-tra-sau-route";
@@ -52,7 +52,7 @@ import { doiTacTuGhiDuoc, ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type Don
 import { anhCuaKhoanNop, anhNopChoXoa, benDatCuaDon, benDatNhieuDon, nopChoTatCa, quyetXoaAnhNopStatement } from "./khoan-nop-repo";
 import { coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
-import { NHAN_THU_HO_TIEN_MAT, duongSoDonDaiLy, keToanThuan, nhanNoDoiTac } from "../../shared/no-doi-tac-ke-toan";
+import { NHAN_THU_HO_TIEN_MAT, duongSoDonDaiLy, keToanThuan, nhanNoDoiTac, nhanNoTrangDon } from "../../shared/no-doi-tac-ke-toan";
 import { CAU_BIEN_LAI_QUA_CO, LY_DO_GO_BIEN_LAI, TOI_DA_THAN_KHOAN_THU_CO_ANH } from "../../shared/bien-lai";
 import { CHUA_TAI_DUOC_SAU_MS, dauPhanHoiTepChung } from "../../shared/tep-dinh-kem";
 
@@ -78,7 +78,7 @@ const DRAFT_NO_PAYMENT = () => error(409, "order_draft_no_payment", "Đơn chưa
 const CANNOT_RECEIVE = () => error(403, "forbidden", "Tài khoản này không được ghi tiền cho đơn này.");
 const CANNOT_RECEIVE_CANCELLED = () => error(403, "forbidden", "Đơn đã huỷ — chỉ Kế toán hoặc Quản trị hệ thống ghi được khoản thu (khách chuyển khoản muộn).");
 // ADR-0279 Đ2 (21/12/2026): thêm «Kế toán» vào danh sách người bấm được — câu cũ thành sai sự thật khi ô quyền đổi.
-const CANNOT_HANDOVER = () => error(403, "forbidden", "Chỉ hướng dẫn viên đang phụ trách đơn, Kế toán, Quản trị hoặc Quản trị hệ thống mới bấm được Xác nhận khách đã trả đủ.");
+const CANNOT_HANDOVER = () => error(403, "forbidden", "Chỉ hướng dẫn viên đang phụ trách đơn, Kế toán, Quản trị hoặc Quản trị hệ thống mới bấm được Xác nhận đối tác đã trả đủ.");
 const CANNOT_COMPLETE = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới bấm được Hoàn thành.");
 const CANNOT_LEDGER = () => error(403, "forbidden", "Chỉ Kế toán hoặc Quản trị hệ thống mới ghi được sổ công nợ.");
 /** Ruling R-P18 (người kiểm Task 6 I-2): tài khoản giữ quyền Đối tác (kể cả lai Kế toán + Đối tác) không xem / tạo / duyệt / từ chối / rút yêu cầu điều chỉnh công nợ —
@@ -194,7 +194,7 @@ async function quanLyBenDatCuaDon(db: D1Database, staff: PermissionHolder & { pa
   return { quanLyBenDat: await laQuanLyCuaBen(ben.booker_party_id), laBenDat: laBenDatCuaDon(staff, { status: o.status, bookerPartyId: ben.booker_party_id }) };
 }
 
-/** ADR-0279 Đ1: phiếu công nợ của MỘT đơn cho luật «Khách đã trả đủ» — null khi không phải đơn đại lý / không đọc được bên đặt. KHÔNG tự kiểm quyền (route hỏi `can(` trước). */
+/** ADR-0279 Đ1: phiếu công nợ của MỘT đơn cho luật «Đối tác đã trả đủ» — null khi không phải đơn đại lý / không đọc được bên đặt. KHÔNG tự kiểm quyền (route hỏi `can(` trước). */
 async function phieuDaiLyCuaDon(db: D1Database, id: string): Promise<PhieuDaiLyCuaDon | null> {
   const ben = await benDatCuaDon(db, id);
   if (!ben) return null;
@@ -211,6 +211,28 @@ async function phieuDaiLyChoNguoiXem(
     if (!ben || !xemDuocPhieuCongNo(staff, ben.booker_party_id, await xemPhieuToChuc(staff, { staffId: ownerId, bookerPartyId: ben.booker_party_id }, tra))) return null;
   }
   return phieuDaiLyCuaDon(db, id);
+}
+
+/**
+ * ADR-0280 Đ1 mục 6 — số nợ cho DÒNG CHÍNH của trang đơn, hoặc null khi người xem không được nhận / đơn không đi luật công nợ. Ai được nhận: đúng luật của cột «Còn thu»
+ * (ADR-0279 Đ3 mục 2): Kế toán thuần; nhân viên không giữ quyền Đối tác có `order.terms.view` trong phạm vi đơn (route đã hỏi `order.view`, `money.view`); tài khoản chỉ giữ quyền
+ * Đối tác ở đơn mở được phiếu công nợ (`phieuDaiLyChoNguoiXem`). Tài khoản lai mã nội bộ + Đối tác: không. Chỉ đơn ĐÃ XÁC NHẬN (kể cả đã qua bước chốt).
+ * `phan`: phần thương mại của đơn do ROUTE đọc (hàm công bố của orders không tự kiểm quyền nên chỉ gọi trong thân route, SAU `can(` — src/orders-cong-bo.test.ts).
+ */
+function duocNhanNoTrangDon(staff: PermissionHolder, don: { ownerId: string; status: "draft" | "confirmed" | "cancelled"; assigned: boolean }): boolean {
+  if (don.status !== "confirmed") return false;
+  const duong = duongSoDonDaiLy(staff);
+  return duong === "ke-toan-thuan" || duong === "doi-tac" || (duong === "nhan-vien" && can(staff, "order.terms.view", { ownerId: don.ownerId, assigned: don.assigned }));
+}
+async function noDoiTacChoTrangDon(
+  db: D1Database, staff: PermissionHolder & { partyId: string | null }, don: { id: string; ownerId: string; status: "draft" | "confirmed" | "cancelled"; assigned: boolean },
+  phan: PhanThuongMai | null, tra: Parameters<typeof xemPhieuToChuc>[2],
+): Promise<{ no: number; nhan: string } | null> {
+  if (!duocNhanNoTrangDon(staff, don)) return null;
+  const phieu = await phieuDaiLyChoNguoiXem(db, staff, don.id, don.ownerId, tra);
+  if (!phieu) return null;
+  const theoNo = theoCongNoDaiLy({ phieu, phan, kenh: await kenhThuCuaDon(db, don.id) });
+  return theoNo ? { no: theoNo.congNo, nhan: nhanNoTrangDon(theoNo.congNo, duongSoDonDaiLy(staff) === "doi-tac") } : null;
 }
 
 export const billingModule: AppModule = {
@@ -259,13 +281,19 @@ export const billingModule: AppModule = {
         // Task 9 (đặc tả P8; I-1 người kiểm Task 3+4): chỉ người có `supply.terms.view` và KHÔNG giữ quyền Đối tác được biết có giá vốn / số dư nhà cung cấp.
         anGiaVon: anGiaVon(staff),
         xemBienLai: can(staff, "payment.proof.view", scopeXem), // ADR-0196 Đ5, Đ10: ownerId = người lập đơn; ADR-0213 Đ5: + người quản lý bên đặt
-        // Chủ dự án 12/11 «Chặn tới khi nộp»: số cọc chỉ cần khi đơn còn bấm «Khách đã trả đủ» được — để màn đơn báo trước đúng câu của route ghi.
+        // Chủ dự án 12/11 «Chặn tới khi nộp»: số cọc chỉ cần khi đơn còn bấm «Đối tác đã trả đủ» được — để màn đơn báo trước đúng câu của route ghi.
         cocConGiu: phan ? (await traSauCuaDon(env.DB, id))?.cocConGiu : undefined,
-        // ADR-0279 Đ1: đơn còn bấm «Khách đã trả đủ» được ⇒ đọc phiếu công nợ để chọn lý do giữ theo Công nợ còn lại (cùng hàm «Công nợ đại lý»). Tài khoản giữ quyền Đối tác chỉ
+        // ADR-0279 Đ1: đơn còn bấm «Đối tác đã trả đủ» được ⇒ đọc phiếu công nợ để chọn lý do giữ theo Công nợ còn lại (cùng hàm «Công nợ đại lý»). Tài khoản giữ quyền Đối tác chỉ
         // nhận câu có số nợ ở đơn mình mở được phiếu (`xemDuocPhieuCongNo`, ADR-0271 Đ2); đơn khác giữ câu cũ.
         phieuDaiLy: phan ? await phieuDaiLyChoNguoiXem(env.DB, staff, id, info.ownerId, { laQuanLyCuaBen, tuCachCuaToi }) : null,
       }, coc);
-      return json(body satisfies OrderPaymentsResponse);
+      // ADR-0280 Đ1 mục 6: dòng chính của trang đơn là số nợ, cho ĐÚNG nhóm người đang nhận số nợ ở danh sách (ADR-0279 Đ3 mục 2 — cùng `duongSoDonDaiLy` và cùng phạm vi từng đơn
+      // với `POST /api/ledger/balances`), và chỉ ở đơn đi luật công nợ (`theoCongNoDaiLy`, cùng vị từ với bước chốt). Không ai nhận thêm số mới so với ADR-0279.
+      const donNo = { id, ownerId: info.ownerId, status: info.status, assigned };
+      // Đơn đã qua bước chốt: `phan` ở trên chưa đọc (chỉ đọc cho đơn còn bấm được bước) — đọc ở đây, trong thân route, khi người xem thuộc nhóm được nhận số nợ.
+      const phanNo = phan ?? (duocNhanNoTrangDon(staff, donNo) ? await phanThuongMaiCuaDon(env.DB, id) : null);
+      const noDoiTac = await noDoiTacChoTrangDon(env.DB, staff, donNo, phanNo, { laQuanLyCuaBen, tuCachCuaToi });
+      return json({ ...body, ...(noDoiTac ? { noDoiTac } : {}) } satisfies OrderPaymentsResponse);
     }),
 
     // Ghi một khoản thu TRƯỚC "Đã giao" (ADR-0026 đ2, đ10): ô `payment.receive` { ownerId, assigned } — Đối tác chỉ đơn mình, HDV chỉ đơn đang phụ trách.
@@ -470,7 +498,9 @@ export const billingModule: AppModule = {
       if (!don) return NOP_NOT_FOUND();
       const daXoa = await chanGhiHoSoDaXoa(...(await benXacNhanKhoanNop(env.DB, don.id, params.nopId!))); // ruling 38 (T2-A): đại lý của khoản nộp ở Thùng rác ⇒ 410
       if (daXoa) return daXoa;
-      const kq = await xacNhanKhoanNop(env.DB, { don, nopId: params.nopId!, raw: await readJson(request), ai: nguoiGoi(staff, { ghiTien: true }) });
+      // ADR-0280 Đ3: phần thương mại của đơn (hàm công bố của orders, SAU `can(`) — `xacNhanKhoanNop` dùng để biết đơn có đi luật công nợ không (trần và dấu của dòng nộp).
+      const phan = await phanThuongMaiCuaDon(env.DB, id);
+      const kq = await xacNhanKhoanNop(env.DB, { don, phan, nopId: params.nopId!, raw: await readJson(request), ai: nguoiGoi(staff, { ghiTien: true }) });
       if (!kq.ok) return kq.res;
       baoThayDoi({ orderId: id, thayDoi: "tien" });
       return json({ ok: true, ...dauTuGhiThan(tuGhiDonMinhLap(don.ownerId, staff.id)) });
@@ -736,16 +766,25 @@ export const billingModule: AppModule = {
       // ADR-0165 Đ2 (Task 5): «Còn thiếu tiền» tính từ đơn ⇒ không còn tính đơn đã xoá (sổ vẫn đòi — hệ quả có chủ ý).
       const song = await locDonConSong(env.DB, [...tatCa.keys()]);
       const don = new Map([...tatCa].filter(([id]) => song.has(id)));
-      // ADR-0226 Đ3: Kế toán thuần — ô này không cộng số bán lẻ của đơn đối tác (cùng luật với danh sách và «Chuyến đón»).
-      const daiLy = keToanThuan(staff) && don.size > 0 ? await donDaiLyTrongTap(env.DB, [...don.keys()]) : new Set<string>();
-      const tien = await tienNhieuDon(env.DB, [...don.keys()].filter((id) => !daiLy.has(id)));
+      const ids = [...don.keys()];
+      // ADR-0280 Đ1 mục 7 (chủ duyệt 22/12/2026): đơn đi luật công nợ góp vào tổng theo SỐ NỢ của đối tác với Tour Đảo (số âm tính 0), cho CẢ nhóm có ô này, cùng một cách — Kế toán
+      // thuần không còn bị bỏ các đơn đó. Số nợ từ CÙNG hàm «Công nợ đại lý»; đơn nào đi luật công nợ do cùng vị từ với bước chốt (`luatCongNo` của `congNoNhieuDon`).
+      const benDat = ids.length > 0 ? await benDatNhieuDon(env.DB, ids) : new Map<string, string | null>();
+      const congNo = await congNoNhieuDon(env.DB, ids.map((id) => ({ id, booker_party_id: benDat.get(id) ?? null, status: "confirmed" })), { kemLuatCongNo: true });
+      const theoNo = new Map([...congNo].flatMap(([id, x]) => (x.luatCongNo ? [[id, x.luatCongNo.congNo] as const] : [])));
+      // Đơn còn lại (không phải đơn đại lý, hoặc thuộc hai nhóm của ADR-0280 Đ1 mục 9) giữ đúng cách của bản 3.115: số bán lẻ; riêng Kế toán thuần vẫn không cộng số bán lẻ của
+      // đơn đối tác (ADR-0226 Đ3).
+      const banLe = ids.filter((id) => !theoNo.has(id));
+      const daiLy = keToanThuan(staff) && banLe.length > 0 ? await donDaiLyTrongTap(env.DB, banLe) : new Set<string>();
+      const tien = await tienNhieuDon(env.DB, ids.filter((id) => theoNo.has(id) || !daiLy.has(id)));
       let count = 0;
       let total = 0;
       let earliestDate: string | null = null;
-      for (const t of tien.values()) {
-        if (t.conLai <= 0) continue;
+      for (const [id, t] of tien) {
+        const thieu = theoNo.has(id) ? Math.max(0, theoNo.get(id)!) : t.conLai;
+        if (thieu <= 0) continue;
         count++;
-        total += t.conLai;
+        total += thieu;
         if (t.ngayDiSomNhat && (earliestDate === null || t.ngayDiSomNhat < earliestDate)) earliestDate = t.ngayDiSomNhat;
       }
       return json({ count, total, earliestDate } satisfies UnpaidSummaryResponse);

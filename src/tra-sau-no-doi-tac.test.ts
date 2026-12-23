@@ -164,16 +164,21 @@ async function donCoQuayNcc(w: W): Promise<string> {
   return id;
 }
 
-test("Task 1 bổ sung: bên khác bên đặt (quầy nhà cung cấp) cầm tiền và Kế toán ghi «Bên kia đã nhận» — đơn Trả sau vẫn còn nợ tới khi quầy nộp về công ty", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ2 mục 1, 3; chủ dự án 22/12, câu 2 «đúng»: khách trả tại quầy nhà cung cấp thì coi như đối tác không nợ phần tiền đó). Bài cũ khẳng định
+// «Kế toán đã ghi "Bên kia đã nhận" mà đơn Trả sau vẫn còn nợ đủ, tới khi quầy nộp về công ty». Nay: khoản quầy còn CHỜ xác nhận thì nợ đứng yên (như cũ); Kế toán xác nhận thì
+// nợ của đối tác và hạn mức đã dùng giảm đúng số quầy thu; việc quầy nộp về công ty sau đó là chuyện giữa quầy và Tour Đảo, không đổi nợ của đối tác nữa.
+test("Task 1 bổ sung (đổi theo ADR-0280 Đ2): quầy nhà cung cấp cầm tiền — còn chờ xác nhận thì đơn Trả sau vẫn còn nợ; Kế toán ghi «Bên kia đã nhận» thì đối tác hết nợ phần đó; quầy nộp về công ty không đổi số nữa", async () => {
   const w = dung();
   assert.equal((await hanMuc(w, 5_000_000)).status, 201);
   const a = await donCoQuayNcc(w);
   assert.equal(await dangNo(w), TONG);
   assert.equal((await w.call("POST", `/api/orders/${a}/payments`, { as: ADM, body: { soTien: TONG, hinhThuc: "CASH", nguoiThu: { nhaCungCapPartyId: NCC } } })).status, 201);
   const khoan = String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? AND reverses_id IS NULL AND kind_code = 'CUSTOMER_PAYMENT'", a)[0].id);
+  assert.equal(await dangNo(w), TONG, "lời khai còn chờ Kế toán xác nhận: chưa tính (Đ2 mục 1)");
   const xn = await w.call("POST", `/api/ledger/counterparty-receipts/${khoan}/confirm`, { as: ACC, body: {} });
   assert.equal(xn.status, 200, xn.text);
-  assert.equal(await dangNo(w), TONG, "tiền ở tay quầy, chưa về công ty");
+  assert.equal(await dangNo(w), 0, "Kế toán đã xác nhận quầy nhận đủ: đối tác không còn nợ phần tiền đó (bản 3.115: vẫn 600.000)");
+  assert.equal(w.q("SELECT COALESCE(SUM(amount), 0) AS so FROM bil_debt_line WHERE order_id = ? AND kind_code = 'HELD' AND debtor_party_id = ?", a, NCC)[0].so, TONG, "việc quầy nợ lại Tour Đảo vẫn nằm ở sổ của nhà cung cấp (Đ2 mục 3)");
   assert.equal((await w.call("POST", "/api/ledger/settlements", { as: ACC, body: { chieu: "nop", partyId: NCC, phanBo: [{ orderId: a, soTien: 1000 }] } })).status, 201);
-  assert.equal(await dangNo(w), TONG - 1000);
+  assert.equal(await dangNo(w), 0, "quầy nộp về công ty: không tính hai lần, nợ của đối tác không đổi");
 });

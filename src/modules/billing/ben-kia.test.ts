@@ -9,6 +9,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { world, seedStaff } from "../../../tests/audit/harness.mjs";
 // Đọc qua không gian tên: thiếu tên công bố (trước khi cài) thì từng bài đỏ riêng, không đỏ cả tệp lúc nạp.
 import { donTruocNgayAp } from "../../../tests/audit/chi-tien-mat.mjs";
+import { chanRoiNop as chanRoiNopChung } from "../../../tests/audit/chan-roi-nop.mjs";
 import * as R from "./rules.ts";
 const { soDuTheoBen } = R;
 
@@ -85,6 +86,9 @@ const thu = (w: W, as: string, orderId: string, body: unknown) => w.call("POST",
 const mat = (soTien: number, nguoiThu: unknown, them: Record<string, unknown> = {}) => ({ soTien, hinhThuc: "CASH", nguoiThu, ...them });
 const benKia = (w: W, receiptId: string, body: unknown = {}, as = KT) => w.call("POST", `/api/ledger/counterparty-receipts/${receiptId}/confirm`, { as, body });
 const giao = (w: W, id: string, body: Record<string, unknown> = {}, as = HDV) => w.call("POST", `/api/orders/${id}/delivered`, { as, body });
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): đơn đại lý còn nợ Tour Đảo thì «Đã giao» bị chặn. Các bài trước đây qua bước khi
+// đại lý A còn nợ nay khoá đúng số nợ đó bằng câu chặn (HDV bấm thử), Kế toán ghi nhận đại lý A nộp đủ, rồi mới bấm lại.
+const chanRoiNop = (w: W, id: string, conNo: number) => chanRoiNopChung(w, { id, conNo, ben: `pty-${PT}`, bam: HDV, keToan: KT });
 const thay = (w: W, body: Record<string, unknown>) => w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body });
 const tien = async (w: W, id: string, as = KT) => {
   const r = await w.call("GET", `/api/orders/${id}/payments`, { as });
@@ -131,7 +135,7 @@ function chenTruocDoc(w: W, re: RegExp, truoc: () => Promise<void>): void {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Khai và xác nhận (ADR-0132 tiêu chí 1–3)
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-test("ADR-0132 tiêu chí 1–2: HDV khai «khách trả cho đại lý» 300.000 ⇒ 201, không dòng giữ hộ, có DECLARED, bạn đang giữ không đổi, chờ Kế toán ở cả hai danh sách; «Đã giao» 409 nêu «khách trả cho Đại Lý A»; Kế toán «Bên kia đã nhận» ⇒ một phiếu, một HELD đại lý → cty mang receipt_id gốc; «Đã giao» được", async () => {
+test("ADR-0132 tiêu chí 1–2: HDV khai «khách trả cho đại lý» 300.000 ⇒ 201, không dòng giữ hộ, có DECLARED, bạn đang giữ không đổi, chờ Kế toán ở cả hai danh sách; «Đã giao» 409 nêu «khách trả cho Đại Lý A»; Kế toán «Bên kia đã nhận» ⇒ một phiếu, một HELD đại lý → cty mang receipt_id gốc; đại lý còn nợ 270.000 ⇒ «Đã giao» vẫn 409, nộp đủ ⇒ «Đã giao» được", async () => {
   const { w, ct } = await setup();
   const { id } = await donXacNhan(w);
   const giuTruoc = (await tien(w, id, HDV)).banDangGiu;
@@ -165,9 +169,17 @@ test("ADR-0132 tiêu chí 1–2: HDV khai «khách trả cho đại lý» 300.00
   assert.deepEqual(await choSo(w), [], "đơn rời danh sách chờ");
   assert.deepEqual((await tien(w, id, KT)).keToan.choBenKia, []);
   assert.equal((await tien(w, id, HDV)).banDangGiu, giuTruoc, "xác nhận không đổi nợ của HDV");
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — tests/audit/chan-roi-nop.mjs): bài cũ qua «Đã giao» ngay sau «Bên kia đã nhận», để đại lý còn nợ 270.000;
+  // nay lời khai đã được nhận (hết «đang đối chiếu») nhưng đại lý còn nợ ⇒ vẫn 409 với câu công nợ; đại lý nộp 270.000 rồi mới qua.
+  await chanRoiNop(w, id, 270_000); // giá đại lý 300.000 − hoa hồng 10% 30.000 = 270.000; Tour Đảo chưa thật nhận đồng nào (300.000 nằm ở đại lý)
   const g2 = await giao(w, id);
   assert.equal(g2.status, 200, g2.text);
-  assert.equal(soDu(w, id, ct).get(`pty-${PT}`), 300_000 - 30_000, "đại lý giữ 300.000, Tour Đảo nợ hoa hồng 30.000");
+  assert.equal(soDu(w, id, ct).get(`pty-${PT}`), 300_000 - 30_000 - 270_000, "đại lý giữ 300.000, Tour Đảo nợ hoa hồng 30.000, đại lý đã nộp 270.000 ⇒ 0");
+  assert.deepEqual(dongCua(w, id).map((d: any) => [d.phieu, d.loai, d.no, d.co, d.so]), [
+    ["COUNTERPARTY_CONFIRMED", "HELD", `pty-${PT}`, ct, 300_000],
+    ["SETTLEMENT", "SETTLEMENT", ct, `pty-${PT}`, 270_000], // dòng mới do khoản nộp sinh ra
+    ["DELIVERED", "HOA_HONG", ct, `pty-${PT}`, 30_000],
+  ], "sổ của đơn sau bước: giữ hộ 300.000, khoản nộp 270.000, hoa hồng 30.000");
   assert.equal((await benKia(w, r)).status, 409, "xác nhận lần hai ⇒ 409");
 });
 
@@ -324,7 +336,7 @@ test("từ chối: «khách trả cho đại lý» trên đơn khách lẻ ⇒ 4
   assert.match(vuot.json.error.message, /600\.000 ₫/, "nói phần còn chưa thu");
   assert.equal((await thu(w, HDV, id, mat(400_000, { nhaCungCapPartyId: NCC }))).status, 201);
   assert.equal((await thu(w, HDV, id, mat(200_001, { nhaCungCapPartyId: NCC }))).status, 400, "lời khai đang chờ cũng tính là đã thu cho nhà cung cấp");
-  const CAU_GIAO = "Ghi khoản khách trả cho đại lý / tại quầy trước, chờ Kế toán xác nhận rồi mới bấm Xác nhận khách đã trả đủ được.";
+  const CAU_GIAO = "Ghi khoản khách trả cho đại lý / tại quầy trước, chờ Kế toán xác nhận rồi mới bấm Xác nhận đối tác đã trả đủ được.";
   for (const nguoiThu of ["ben_dat", { nhaCungCapPartyId: NCC }]) {
     const g = await giao(w, id, { lanThu: mat(100_000, nguoiThu) });
     assert.equal(g.status, 400, g.text);
@@ -591,16 +603,19 @@ test("danh sách chờ = màn đơn: khoản «Công ty thu» tiền mặt cũ �
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // P10 — «Thay lần thu» và «Công ty đã nhận» sau «Đã giao» không bị hàng rào giữ hộ chặn nhầm vì dòng thương mại
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-test("P10 C-1: Thay lần thu sau «Đã giao» đổi người thu 3.000.000 từ đại lý sang HDV ⇒ 201; đại lý −250.000, HDV 1.750.000 + 3.000.000", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3): bài cũ cho đại lý giữ 3.000.000, HDV thu 1.750.000 rồi qua «Đã giao» khi đại lý còn nợ 2.750.000 — nay bị chặn, và nếu đại lý nộp
+// 2.750.000 để qua bước thì dòng giữ hộ 3.000.000 đã được tất toán một phần, không còn là ca của P10. Giữ đúng chủ đề (hàng rào giữ hộ không bị dòng thương mại chặn nhầm) với số mới:
+// đại lý giữ 250.000 (đúng phần hoa hồng trừ giảm giá), HDV thu 4.500.000 = giá đại lý ⇒ hết nợ, qua bước; sau bước số dư MỌI dòng của đại lý là 0 nhưng dòng giữ hộ 250.000 còn nguyên.
+test("P10 C-1: Thay lần thu sau «Đã giao» đổi người thu 250.000 từ đại lý sang HDV ⇒ 201 (số dư mọi dòng của đại lý đang 0, hàng rào giữ hộ chỉ nhìn dòng giữ hộ); đại lý −250.000, HDV 4.500.000 + 250.000", async () => {
   const { w, ct } = await setup();
   const { id } = await donXacNhan(w, { owner: PT, giam: 250_000, dichVu: [{ ten: "Tour đảo", catalog: "HONTAM", khach: 1, donGia: 5_000_000 }] });
-  assert.equal((await thu(w, PT, id, mat(3_000_000, "toi"))).status, 201);
+  assert.equal((await thu(w, PT, id, mat(250_000, "toi"))).status, 201);
   const rDl = cuoi(w, id);
   assert.equal(lanThu(w, rDl).vai, "BOOKER");
-  assert.equal((await thu(w, HDV, id, mat(1_750_000, "toi"))).status, 201);
+  assert.equal((await thu(w, HDV, id, mat(4_500_000, "toi"))).status, 201);
   assert.equal((await giao(w, id)).status, 200);
-  assert.deepEqual([soDu(w, id, ct).get(`pty-${PT}`), soDu(w, id, ct).get(`pty-${HDV}`)], [2_750_000, 1_750_000]);
-  const r = await thay(w, { orderId: id, cu: [rDl], moi: [mat(3_000_000, { partyId: `pty-${HDV}` })], lyDo: "Khách đưa tiền cho HDV, không phải đại lý" });
+  assert.deepEqual([soDu(w, id, ct).get(`pty-${PT}`) ?? 0, soDu(w, id, ct).get(`pty-${HDV}`)], [0, 4_500_000], "đại lý: giữ 250.000 − hoa hồng 500.000 + giảm giá 250.000 = 0");
+  const r = await thay(w, { orderId: id, cu: [rDl], moi: [mat(250_000, { partyId: `pty-${HDV}` })], lyDo: "Khách đưa tiền cho HDV, không phải đại lý" });
   assert.equal(r.status, 201, r.text);
   assert.deepEqual([soDu(w, id, ct).get(`pty-${PT}`), soDu(w, id, ct).get(`pty-${HDV}`)], [-250_000, 4_750_000]);
 });
@@ -614,6 +629,9 @@ test("P10 SV-HT-03: HDV khai «khách trả tại quầy i-resort» 400.000 ⇒ 
   assert.equal((await tien(w, id, KT)).keToan.choBenKia.length, 1, "đơn trong ô chờ đối chiếu của Kế toán");
   assert.equal((await giao(w, id)).status, 409, "đang đối chiếu");
   assert.equal((await benKia(w, rq)).status, 200);
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3, Đ2 mục 1): bài cũ qua «Đã giao» ngay sau «Bên kia đã nhận». Nay 400.000 quầy thu đã tính vào «Đã thu», nhưng lễ tân (bên đặt) còn nợ
+  // 540.000 − 400.000 = 140.000 (200.000 tự ghi «Tôi thu» không tính) ⇒ chặn đúng 140.000; nộp 140.000 rồi mới qua bước. Số của i-resort không đổi.
+  await chanRoiNop(w, id, 140_000);
   assert.equal((await giao(w, id)).status, 200);
   assert.equal(soDu(w, id, ct).get(NCC), 400_000 - 480_000, "Tour Đảo nợ i-resort 80.000");
   const r = await thay(w, { orderId: id, cu: [rq], moi: [mat(400_000, { partyId: `pty-${PT}` })], lyDo: "Khách trả lễ tân, không trả tại quầy" });
@@ -621,12 +639,14 @@ test("P10 SV-HT-03: HDV khai «khách trả tại quầy i-resort» 400.000 ⇒ 
   assert.equal(soDu(w, id, ct).get(NCC), -480_000);
 });
 
-test("P10 «Công ty đã nhận» sau «Đã giao»: tài khoản đại lý khai «Công ty thu» tiền mặt 3.000.000 (H3), «Đã giao», Kế toán xác nhận ⇒ 200; đại lý −250.000", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3): cùng lý do và cùng cách đổi số với «P10 C-1» ở trên — khoản khai «Công ty thu» của đại lý còn chờ thì chưa tính vào «Đã thu», nên với
+// số cũ (khai 3.000.000, HDV 1.750.000) đại lý còn nợ 2.750.000 và bước bị chặn. Số mới: khai 250.000, HDV thu 4.500.000 = giá đại lý ⇒ qua bước; khoản khai vẫn chờ sau bước.
+test("P10 «Công ty đã nhận» sau «Đã giao»: tài khoản đại lý khai «Công ty thu» tiền mặt 250.000 (H3), «Đã giao», Kế toán xác nhận ⇒ 200; đại lý −250.000", async () => {
   const { w, ct } = await setup();
   const { id } = await donXacNhan(w, { owner: PT, giam: 250_000, dichVu: [{ ten: "Tour đảo", catalog: "HONTAM", khach: 1, donGia: 5_000_000 }] });
-  assert.equal((await thu(w, PT, id, mat(3_000_000, "cong_ty"))).status, 201);
+  assert.equal((await thu(w, PT, id, mat(250_000, "cong_ty"))).status, 201);
   const r = cuoi(w, id);
-  assert.equal((await thu(w, HDV, id, mat(1_750_000, "toi"))).status, 201);
+  assert.equal((await thu(w, HDV, id, mat(4_500_000, "toi"))).status, 201);
   assert.equal((await giao(w, id)).status, 200);
   assert.deepEqual((await tien(w, id)).keToan.choXacNhan, [r], "màn đơn vẫn coi là khoản chờ (số dư giữ hộ chỉ cộng HELD / SETTLEMENT / REFUND)");
   const x = await w.call("POST", `/api/ledger/company-receipts/${r}/confirm`, { as: KT, body: {} });

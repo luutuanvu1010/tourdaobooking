@@ -11,6 +11,7 @@ import { THAY_DOI } from "./shared/bang-tin.ts";
 import { hanhDongCuaThayDoi } from "./shared/web-push.ts";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff, noiGioiHanNhap } from "../tests/audit/harness.mjs";
+import { chanRoiNop, huyNopSauBuoc } from "../tests/audit/chan-roi-nop.mjs";
 
 const SALES = "11111111-1111-4111-8111-111111111111";
 const KT = "44444444-4444-4444-8444-444444444444";
@@ -335,8 +336,13 @@ async function donDaGiaoT9(w: W, chu: string): Promise<string> {
   await ghiT9(w, chu, id, { soTien: 300_000, nguoiThu: "toi" });
   await ghiT9(w, KT, id, { soTien: 600_000, nguoiThu: { partyId: "pty-ncc" } });
   await ghiT9(w, SUP, id, { soTien: 200_000, nguoiThu: "cong_ty" });
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3, Đ2 mục 1): bài cũ qua «Đã giao» khi đại lý còn nợ 140.000. Nay: giá đại lý 1.440.000 − Tour Đảo đã nhận (HDV 500.000 + quầy đã
+  // xác nhận 600.000 + công ty 200.000) = còn nợ 140.000 ⇒ chặn đúng 140.000; nộp rồi mới qua bước. Để giữ NGUYÊN trạng thái sổ mà các bài Task 9 soi (đơn đã giao, đại lý còn 140.000),
+  // Kế toán huỷ dòng nộp đó sau bước (đường duy nhất còn lại tới «đã qua bước mà còn nợ» — ADR-0280, quan hệ với ADR-0177 / 0181).
+  await chanRoiNop(w, { id, conNo: 140_000, ben: `pty-${chu}`, bam: SUP, keToan: KT });
   const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} });
   assert.equal(g.status, 200, g.text);
+  assert.equal(await huyNopSauBuoc(w, { id, ben: `pty-${chu}`, keToan: KT }), 140_000);
   return id;
 }
 const tienT9 = async (w: W, id: string, as: string) => {

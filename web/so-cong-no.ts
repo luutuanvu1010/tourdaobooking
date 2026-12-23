@@ -8,7 +8,7 @@ import { ApiError, api, type Api } from "./api";
 import { can, holdsPartner } from "../src/shared/permissions";
 import { CAU_CHUA_CO_DONG, NHAN_CAN_SOAT, NUT_DA_SOAT, cauTrangThaiSoat } from "../src/shared/tach-nhiem-vu";
 import {
-  BEN_MOI_LAN, CAU_LECH, DON_MOI_LAN, NHAN_LOC, NHAN_XEP, cauSoDu, khopTen, qua, xepBen, type LocSoCongNo, type XepSoCongNo,
+  BEN_MOI_LAN, CAU_LECH, DON_MOI_LAN, NHAN_LOC, NHAN_XEP, TEN_NOP_TRUOC, TEN_NOP_TRUOC_NGAN, cauSoDu, khopTen, qua, xepBen, type LocSoCongNo, type XepSoCongNo,
 } from "../src/shared/so-cong-no-hien-thi";
 import { ngayDayDu } from "../src/shared/vn-date";
 import { TEN_KHOAN_NOP } from "../src/shared/cong-no-dai-ly";
@@ -67,7 +67,7 @@ if (!can(staff, "ledger.view")) {
   let cheDoSoat = soatDuoc && location.hash === "#tu-ghi";
   let tuGhi: Api.TuGhiListResponse | null = null;
   let tuGhiLoi: string | null = null;
-  const soDonHien = { dangGiu: DON_MOI_LAN, congTyNo: DON_MOI_LAN, khoanPhanDinh: DON_MOI_LAN };
+  const soDonHien = { dangGiu: DON_MOI_LAN, congTyNo: DON_MOI_LAN, khoanPhanDinh: DON_MOI_LAN, nopTruoc: DON_MOI_LAN };
 
   for (const k of Object.keys(NHAN_XEP) as XepSoCongNo[]) xepEl.append(h("option", { value: k }, NHAN_XEP[k]));
   xepEl.addEventListener("change", () => { xep = xepEl.value as XepSoCongNo; soBenHien = BEN_MOI_LAN; veDanhSach(); });
@@ -111,14 +111,16 @@ if (!can(staff, "ledger.view")) {
 
   function veTong(s: Api.SoCongNoResponse): void {
     const o = (nhan: string, so: string) => h("div", null, h("dt", null, nhan), h("dd", null, so));
-    replaceChildren(tongEl, o("Các bên đang giữ", vnd(s.tongDangGiu)), o("Công ty đang nợ", vnd(s.tongCongTyNo)), ...(s.tongPhanDinh > 0 ? [o(NHAN_PHAN_DINH, vnd(s.tongPhanDinh))] : []), o("Số bên", String(s.soDu.length)));
+    replaceChildren(tongEl, o("Các bên đang giữ", vnd(s.tongDangGiu)), o("Công ty đang nợ", vnd(s.tongCongTyNo)),
+      // ADR-0281 Đ3 mục 2: tiền đối tác nộp trước khi chốt bước không cộng vào «Công ty đang nợ» — ô riêng, chỉ hiện khi khác 0.
+      ...(s.tongNopTruoc > 0 ? [o(TEN_NOP_TRUOC, vnd(s.tongNopTruoc))] : []), ...(s.tongPhanDinh > 0 ? [o(NHAN_PHAN_DINH, vnd(s.tongPhanDinh))] : []), o("Số bên", String(s.soDu.length)));
   }
 
   function veLoc(s: Api.SoCongNoResponse): void {
     const nutSoat = soatDuoc && h("button", { type: "button", class: "vien", "aria-pressed": String(cheDoSoat), "data-loc": "tu-ghi" }, `${NHAN_CAN_SOAT} (${tuGhi ? tuGhi.soChuaSoat : "…"})`);
     if (nutSoat) nutSoat.addEventListener("click", () => { cheDoSoat = true; veLoc(s); veDanhSach(); });
     replaceChildren(locEl, ...(Object.keys(NHAN_LOC) as LocSoCongNo[]).map((k) => {
-      const dem = s.soDu.filter((b) => qua(k, b.dangGiu)).length;
+      const dem = s.soDu.filter((b) => qua(k, b.dangGiu, b.nopTruoc)).length;
       const b = h("button", { type: "button", class: "vien", "aria-pressed": String(!cheDoSoat && loc === k) }, `${NHAN_LOC[k]} (${dem})`);
       b.addEventListener("click", () => { loc = k; cheDoSoat = false; soBenHien = BEN_MOI_LAN; veLoc(s); veDanhSach(); });
       return b;
@@ -168,7 +170,7 @@ if (!can(staff, "ledger.view")) {
     if (cheDoSoat) { veSoat(); return; }
     if (!so) return;
     const tim = timEl.value;
-    const loc2 = xepBen(so.soDu.filter((b) => qua(loc, b.dangGiu) && (!tim.trim() || khopTen(b.ten, tim))), xep);
+    const loc2 = xepBen(so.soDu.filter((b) => qua(loc, b.dangGiu, b.nopTruoc) && (!tim.trim() || khopTen(b.ten, tim))), xep);
     if (so.soDu.length === 0) { replaceChildren(dsEl, trangThaiHeThong("rong", { cau: "Chưa bên nào có số dư với công ty." })); return; }
     if (loc2.length === 0) { replaceChildren(dsEl, trangThaiHeThong("rong", { cau: tim.trim() ? `Không tìm thấy bên nào tên «${tim.trim()}».` : "Không có bên nào trong nhóm này." })); return; }
     const hien = loc2.slice(0, soBenHien);
@@ -178,7 +180,7 @@ if (!can(staff, "ledger.view")) {
         h("span", { class: "dong-chu" },
           h("strong", null, b.ten),
           b.khoanPhanDinh ? h("span", { class: "o-phu", "data-khoi": "khoan-phan-dinh" }, `${NHAN_PHAN_DINH}: ${vnd(b.khoanPhanDinh)}`) : false),
-        h("span", null, cauSoDu(b.dangGiu, vnd)));
+        h("span", null, cauSoDu(b.dangGiu, vnd, b.nopTruoc)));
       nut.addEventListener("click", () => void chon(b.partyId));
       return nut;
     }));
@@ -188,7 +190,7 @@ if (!can(staff, "ledger.view")) {
     replaceChildren(dsEl, ul, them);
   }
 
-  function nhom(tieuDe: string, khoa: "dangGiu" | "congTyNo" | "khoanPhanDinh", n: Api.SoCongNoBenResponse["dangGiu"]): HTMLElement | false {
+  function nhom(tieuDe: string, khoa: "dangGiu" | "congTyNo" | "khoanPhanDinh" | "nopTruoc", n: Api.SoCongNoBenResponse["dangGiu"]): HTMLElement | false {
     if (n.don.length === 0) return false;
     const hien = n.don.slice(0, soDonHien[khoa]);
     const con = n.don.length - hien.length;
@@ -221,17 +223,21 @@ if (!can(staff, "ledger.view")) {
     const lech = c.lech !== 0;
     replaceChildren(ctKhuEl,
       ...dau(c.ten),
-      h("p", null, cauSoDu(c.soDu, vnd)),
+      h("p", { "data-khoi": "cau-so-du" }, cauSoDu(c.conLai, vnd, c.nopTruoc.tong)),
       lech && h("div", { class: "alert scn-lech", role: "alert" }, CAU_LECH(vnd(Math.abs(c.lech)))),
       nhom("Bên này đang giữ", "dangGiu", c.dangGiu),
       nhom("Công ty nợ bên này", "congTyNo", c.congTyNo),
+      nhom(TEN_NOP_TRUOC, "nopTruoc", c.nopTruoc),
       nhom(NHAN_PHAN_DINH, "khoanPhanDinh", c.khoanPhanDinh),
       vungPhu(null,
         cap("Đang giữ", vnd(c.dangGiu.tong), { kieu: "so" }),
         cap("Công ty nợ", vnd(c.congTyNo.tong), { kieu: "so" }),
         c.khoanPhanDinh.tong > 0 ? cap(NHAN_PHAN_DINH, vnd(c.khoanPhanDinh.tong), { kieu: "so" }) : false,
-        cap("Cộng các đơn", vnd(c.congCacDon), { kieu: "so" }),
-        lech ? cap("Số dư sổ", `${vnd(c.soDu)} — lệch ${vnd(Math.abs(c.lech))}`, { manh: true }) : cap("= Số dư", `${vnd(c.soDu)} ✓ Khớp`, { manh: true })),
+        // Chủ chọn 22/12/2026 «Số dư còn lại»: hai dòng tổng theo số dư còn lại (máy chủ gửi `congConLai`, `conLai`); khoản nộp trước không phải tiền công ty nợ nên không
+        // nằm trong hai dòng này — dòng «Nộp trước» đứng riêng sau cùng (ADR-0281 Đ3 mục 2). Cờ «lệch» vẫn do máy chủ so với sổ.
+        cap("Cộng các đơn", vnd(c.congConLai), { kieu: "so" }),
+        lech ? cap("Số dư sổ", `${vnd(c.conLai)} — lệch ${vnd(Math.abs(c.lech))}`, { manh: true }) : cap("= Số dư", `${vnd(c.conLai)} ✓ Khớp`, { manh: true }),
+        c.nopTruoc.tong > 0 ? cap(TEN_NOP_TRUOC_NGAN, vnd(c.nopTruoc.tong), { kieu: "so", thuoc: { "data-khoi": "cong-nop-truoc" } }) : false),
     );
   }
 
@@ -254,6 +260,7 @@ if (!can(staff, "ledger.view")) {
     soDonHien.dangGiu = DON_MOI_LAN;
     soDonHien.khoanPhanDinh = DON_MOI_LAN;
     soDonHien.congTyNo = DON_MOI_LAN;
+    soDonHien.nopTruoc = DON_MOI_LAN;
     if (!tuLichSu) history.pushState({ ben: partyId }, "", `#ben=${encodeURIComponent(partyId)}`);
     veBo();
     try {
@@ -297,7 +304,7 @@ if (!can(staff, "ledger.view")) {
     replaceChildren(dsEl, trangThaiHeThong("loi-may-chu", { loi: err instanceof ApiError ? err : null, thuLai: () => location.reload() }));
   }
   const dau = tuHash();
-  const dauDanhSach = so && rong() ? xepBen(so.soDu.filter((b) => qua(loc, b.dangGiu)), xep)[0] : undefined;
+  const dauDanhSach = so && rong() ? xepBen(so.soDu.filter((b) => qua(loc, b.dangGiu, b.nopTruoc)), xep)[0] : undefined;
   if (dau) void chon(dau, true);
   else if (dauDanhSach) {
     void chon(dauDanhSach.partyId, true);

@@ -34,7 +34,7 @@ function don(db: DatabaseSync, id: string, trangThai: "draft" | "confirmed" | "c
   run(db, `INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, created_at, updated_at, booker_party_id, confirmed_at, payment_term)
     VALUES (?, ?, 's1', ?, 'Khách Giả', '0900000009', 1000000, 1000000, 1000000, ?, ?, 'dl-1', ?, ?)`,
     id, `TD-${id}`, trangThai, AT, AT, trangThai === "draft" ? null : AT, them.hinhThuc ?? "PREPAID");
-  if (them.daGiao) run(db, "UPDATE orders SET delivered_at = ?, delivered_by = 's1' WHERE id = ?", AT, id); // đơn mới không được mang sẵn mốc «Khách đã trả đủ» ⇒ đặt bằng câu sửa
+  if (them.daGiao) run(db, "UPDATE orders SET delivered_at = ?, delivered_by = 's1' WHERE id = ?", AT, id); // đơn mới không được mang sẵn mốc «Đối tác đã trả đủ» ⇒ đặt bằng câu sửa
 }
 const DUYET = `INSERT INTO ord_credit_approval (order_id, reason, debt_amount, order_ceiling, party_ceiling, term_hours, grace_hours, self_approved, created_at, created_by, updated_at, updated_by)
   VALUES (?, 'đối tác quen, hẹn chuyển khoản thứ Hai', 900000, 5000000, 10000000, 72, 24, 0, ?, 's1', ?, 's1')`;
@@ -79,7 +79,7 @@ test("0239: dòng duyệt không sửa, không xoá; mỗi đơn tối đa một
   fails(db, DUYET, /UNIQUE|PRIMARY|credit_approval_state/, "d1", AT, AT);
 });
 
-test("0239: dòng duyệt chỉ chèn được khi đơn đã xác nhận, đang Thanh toán ngay, chưa «Khách đã trả đủ»", () => {
+test("0239: dòng duyệt chỉ chèn được khi đơn đã xác nhận, đang Thanh toán ngay, chưa «Đối tác đã trả đủ»", () => {
   const db = open();
   don(db, "nhap", "draft");
   fails(db, DUYET, /credit_approval_state/, "nhap", AT, AT);

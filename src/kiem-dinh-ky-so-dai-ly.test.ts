@@ -7,6 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff } from "../tests/audit/harness.mjs";
+import { cauConNo } from "../tests/audit/chan-roi-nop.mjs";
+import { nopTheoCongNo } from "../tests/audit/nop-theo-cong-no.mjs";
 import { chenPhieuDieuChinh } from "../tests/audit/dieu-chinh-lib.mjs";
 
 interface Check { code: string; what: string; sql: string; level: string; mode?: string }
@@ -147,7 +149,18 @@ test("dữ liệu do CHÍNH mã ghi ⇒ mọi kiểm mới 0: C-1 (đại lý, g
   await xacNhan(w, bot.id);
   const sua = await w.call("POST", `/api/orders/${bot.id}/handler-money-edit`, { as: HDV, body: { reason: "Khách bớt người", services: [{ id: bot.svc[0], pax: { adult: 1, child: 0, senior: 0, infant: 0 } }] } });
   assert.equal(sua.status, 200, sua.text);
-  await giaoDu(w, bot.id);
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3): giá đại lý 900.000 > phải thu bán lẻ 850.000 ⇒ Công ty thu đủ bán lẻ rồi bấm thì bị chặn «còn nợ 50.000»; đại lý không giữ đồng nào
+  // nên ghi quyết toán trực tiếp bị từ chối (trần cũ giữ nguyên); phần nộp 50.000 đi đường «khoản nộp» theo ADR-0280 Đ3 (dòng nộp mang dấu), rồi qua bước. Mọi kiểm định kỳ, kể cả
+  // R-BIL-13 bản mới (ADR-0280 Đ3 mục 5: xét riêng dòng mang dấu), phải sạch trên dữ liệu đó — bản R-BIL-13 cũ báo lỗi đúng ở đơn này.
+  const thuBot = await w.call("POST", `/api/orders/${bot.id}/payments`, { as: SUPER, body: { soTien: 850_000, hinhThuc: "CASH", nguoiThu: "cong_ty" } });
+  assert.equal(thuBot.status, 201, thuBot.text);
+  const chanBot = await w.call("POST", `/api/orders/${bot.id}/delivered`, { as: SUPER, body: {} });
+  assert.deepEqual([chanBot.status, chanBot.json.error?.message], [409, cauConNo(50_000)]);
+  const thangBot = await w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${PT}`, phanBo: [{ orderId: bot.id, soTien: 50_000 }] } });
+  assert.deepEqual([thangBot.status, thangBot.json.error?.code], [409, "settlement_exceeds_held"]);
+  await nopTheoCongNo(w, { id: bot.id, soTien: 50_000, ghi: SALES, xacNhan: KT });
+  const giaoBot = await w.call("POST", `/api/orders/${bot.id}/delivered`, { as: SUPER, body: {} });
+  assert.equal(giaoBot.status, 200, giaoBot.text);
   // D-3 (ADR-0080): mức đúng là 9% chứ không 10% — Kế toán điều chỉnh có người duyệt «đại lý → Tour Đảo 50.000 loại hoa hồng»; bản chụp vẫn 10% (đóng băng).
   const d3 = chenPhieuDieuChinh(w.sqlite, { id: uuid(), orderId: c1.id, reason: "mức Hòn Tằm của đại lý A là 9% theo hợp đồng", occurredDate: vnHomNay(), at: new Date().toISOString(), debtor: `pty-${PT}`, creditor: ct, amount: 50_000, kind: "HOA_HONG" });
   chenDong(w, { posting: d3.postingId, orderId: c1.id, no: `pty-${PT}`, co: ct, so: 50_000, loai: "HOA_HONG" });

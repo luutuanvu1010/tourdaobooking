@@ -192,7 +192,7 @@ test("trần chạm TRONG lô (lần gửi khác chen vào sau lúc đếm trư�
   assert.equal(n(w, "SELECT count(*) AS n FROM bil_payment_receipt r WHERE r.amount = 9999"), 0);
 });
 
-test("đơn vừa «Khách đã trả đủ» xen giữa ⇒ 409 (không 5xx); không khoản thu, không dòng ảnh mồ côi, không đặt kho", async () => {
+test("đơn vừa «Đối tác đã trả đủ» xen giữa ⇒ 409 (không 5xx); không khoản thu, không dòng ảnh mồ côi, không đặt kho", async () => {
   const w = setup();
   const id = don(w);
   w.chenTruocLo((stmts: { sql: string }[]) => stmts.some((s) => /INSERT INTO bil_receipt_proof/.test(s.sql)), async () => {

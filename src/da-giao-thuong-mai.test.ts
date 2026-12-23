@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff, fakeD1 } from "../tests/audit/harness.mjs";
 import { gieoBanChup } from "../tests/audit/gieo-ban-chup.mjs";
+import { chanRoiNop as chanRoiNopChung, cauConNo } from "../tests/audit/chan-roi-nop.mjs";
+import { nopTheoCongNo } from "../tests/audit/nop-theo-cong-no.mjs";
 import { datGiaoStatement } from "./modules/orders/hoan-tat-repo.ts";
 import { soDuTheoBen } from "./modules/billing/rules.ts";
 
@@ -70,6 +72,9 @@ const thuCongTy = async (w: W, id: string, soTien: number) => {
   assert.equal(t.status, 201, t.text);
 };
 const daGiao = (w: W, id: string, body: Record<string, unknown> = {}, as = SUPER) => w.call("POST", `/api/orders/${id}/delivered`, { as, body });
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; lời chủ 22/12 — xem tests/audit/chan-roi-nop.mjs): đơn đại lý còn nợ Tour Đảo thì «Đã giao» bị chặn. Bài C-1 và «bớt khách»
+// trước đây qua bước khi đại lý còn nợ; nay khoá đúng số nợ cũ bằng câu chặn, đại lý nộp đủ rồi mới qua bước.
+const chanRoiNop = (w: W, id: string, conNo: number, bam = SUPER) => chanRoiNopChung(w, { id, conNo, ben: `pty-${PT}`, bam, keToan: KT });
 const tien = async (w: W, id: string, as = SUPER) => {
   const r = await w.call("GET", `/api/orders/${id}/payments`, { as });
   assert.equal(r.status, 200, r.text);
@@ -113,6 +118,7 @@ test("C-1 trọn (ADR-0079): đại lý tự ghi 3.000.000, HDV ghi 1.750.000, g
   assert.equal(dl.status, 201, dl.text);
   const hdv = await w.call("POST", `/api/orders/${id}/payments`, { as: HDV, body: { soTien: 1_750_000, hinhThuc: "CASH", nguoiThu: "toi" } });
   assert.equal(hdv.status, 201, hdv.text);
+  await chanRoiNop(w, id, 2_750_000, HDV); // giá đại lý 4.500.000 − HDV của Công ty đã thu 1.750.000
   const g = await daGiao(w, id, {}, HDV);
   assert.equal(g.status, 200, g.text);
   assert.deepEqual(dongThuongMai(w, id), [
@@ -121,7 +127,7 @@ test("C-1 trọn (ADR-0079): đại lý tự ghi 3.000.000, HDV ghi 1.750.000, g
   ]);
   assert.deepEqual(phieuGiao(w, id), [{ gross_snapshot: 5_000_000, due_snapshot: 4_750_000 }]);
   const so = soDuTheoBen(w.q("SELECT debtor_party_id AS debtorPartyId, creditor_party_id AS creditorPartyId, amount FROM bil_debt_line WHERE order_id = ?", id), ct);
-  assert.deepEqual([so.get(`pty-${PT}`), so.get(`pty-${HDV}`)], [2_750_000, 1_750_000]);
+  assert.deepEqual([so.get(`pty-${PT}`) ?? 0, so.get(`pty-${HDV}`)], [0, 1_750_000], "đại lý: giữ 3.000.000 − đã nộp 2.750.000 − hoa hồng 500.000 + giảm giá 250.000 = 0");
 });
 
 test("Review Focus 4: bớt khách sau xác nhận làm hoa hồng < giảm giá ⇒ KHÔNG chặn; GIAM_GIA_BEN_DAT = gross − due đúng từng đồng (lưới (iv) của 0112 nhận)", async () => {
@@ -133,12 +139,23 @@ test("Review Focus 4: bớt khách sau xác nhận làm hoa hồng < giảm giá
   assert.equal(sua.status, 200, sua.text);
   const t = await tien(w, id);
   assert.equal(t.phaiThu, 850_000, "1.000.000 − 150.000");
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3, 4): giá đại lý 900.000 > phải thu bán lẻ 850.000 (đại lý nhường quá hoa hồng 50.000). Bài cũ: Công ty thu đủ bán lẻ 850.000
+  // rồi bấm là qua, để đại lý còn nợ 50.000 sau bước. Nay: bấm KÈM khoản thu ⇒ 409 (Đ1 mục 4); Công ty thu 850.000 rồi bấm ⇒ vẫn 409 «Đối tác còn nợ Tour Đảo 50.000 ₫» (Đ1 mục 3).
+  // Đại lý không giữ đồng nào của đơn: ghi quyết toán trực tiếp 50.000 vẫn bị từ chối (trần cũ); phần nộp 50.000 đi đường «khoản nộp» theo ADR-0280 Đ3 (văn phòng ghi thay, Kế toán
+  // xác nhận, dòng nộp mang dấu), rồi mới qua bước. Số dư của đại lý sau bước là 0 (cũ: 50.000).
+  const kem = await daGiao(w, id, { lanThu: { soTien: 850_000, hinhThuc: "CASH", nguoiThu: "cong_ty" } });
+  assert.deepEqual([kem.status, kem.json.error?.message], [409, cauConNo(900_000)], "lệnh kèm khoản thu bị từ chối, câu nói đúng số nợ lúc đó (chưa thu đồng nào)");
   await thuCongTy(w, id, 850_000);
+  const chan = await daGiao(w, id);
+  assert.deepEqual([chan.status, chan.json.error?.message], [409, cauConNo(50_000)]);
+  const thang = await w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${PT}`, phanBo: [{ orderId: id, soTien: 50_000 }] } });
+  assert.deepEqual([thang.status, thang.json.error?.code], [409, "settlement_exceeds_held"]);
+  await nopTheoCongNo(w, { id, soTien: 50_000, ghi: SALES, xacNhan: KT });
   const g = await daGiao(w, id);
   assert.equal(g.status, 200, g.text);
   assert.deepEqual(phieuGiao(w, id), [{ gross_snapshot: 1_000_000, due_snapshot: 850_000 }]);
   assert.deepEqual(dongThuongMai(w, id).map((d) => [d.kind_code, d.amount]), [["HOA_HONG", 100_000], ["GIAM_GIA_BEN_DAT", 150_000]], "hoa hồng 10% × 1.000.000 < giảm giá 150.000 — đại lý chịu phần chênh");
-  assert.equal(soDuTheoBen(w.q("SELECT debtor_party_id AS debtorPartyId, creditor_party_id AS creditorPartyId, amount FROM bil_debt_line WHERE order_id = ?", id), ct).get(`pty-${PT}`), 50_000);
+  assert.equal(soDuTheoBen(w.q("SELECT debtor_party_id AS debtorPartyId, creditor_party_id AS creditorPartyId, amount FROM bil_debt_line WHERE order_id = ?", id), ct).get(`pty-${PT}`) ?? 0, 0, "giảm giá 150.000 − hoa hồng 100.000 − đã nộp 50.000 = 0");
 });
 
 test("Review Focus 2: đơn đại lý có MỘT dòng nhập tay ⇒ 409, lý do terms_missing «ghi mức tay» (Kế toán); Kế toán ghi tay ⇒ «Đã giao» được", async () => {
@@ -246,17 +263,35 @@ test("đơn KHÁCH LẺ có dịch vụ nhập tay chưa ai ghi tay người bá
   chuaGiao(w, id);
 });
 
-test("lần thu kèm «Đã giao» (HDV thu nốt tại cảng) ⇒ phiếu Đã giao vẫn mang gross_snapshot (R-P8) và dòng hoa hồng", async () => {
+// ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 4): ở đơn đi luật công nợ, lệnh chốt KÈM khoản thu của người bấm bị từ chối. Bài cũ cho HDV «thu nốt tại cảng» 3.000.000 kèm bước ở đơn
+// đại lý. Nay: (a) đơn đại lý — kèm ⇒ 409 không ghi gì; HDV ghi khoản thu TRƯỚC rồi bấm ⇒ qua, phiếu vẫn mang gross_snapshot và dòng hoa hồng; (b) lần thu kèm bước còn nguyên ở đơn
+// không phải đơn đại lý (đơn khách lẻ kiểu cũ): phiếu vẫn mang gross_snapshot (R-P8), khoản thu mang giai đoạn AT_DELIVERY.
+test("lần thu kèm «Đã giao» (HDV thu nốt tại cảng): đơn đại lý ⇒ 409, thu trước rồi bấm thì phiếu mang gross_snapshot (R-P8) và dòng hoa hồng; đơn không phải đơn đại lý ⇒ vẫn thu kèm được, phiếu mang gross_snapshot", async () => {
   const { w } = await setup();
   const { id } = nhap(w);
   await xacNhan(w, id);
   phanCong(w, id);
   await thuCongTy(w, id, 2_000_000);
-  const g = await daGiao(w, id, { lanThu: { soTien: 3_000_000, hinhThuc: "CASH", nguoiThu: "toi" } }, HDV);
+  const kem = await daGiao(w, id, { lanThu: { soTien: 3_000_000, hinhThuc: "CASH", nguoiThu: "toi" } }, HDV);
+  assert.deepEqual([kem.status, kem.json.error?.message], [409, cauConNo(2_500_000)], "giá đại lý 4.500.000 − Công ty đã thu 2.000.000");
+  chuaGiao(w, id);
+  assert.equal(demSo(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ?", id), 1, "khoản kèm không được lưu");
+  const truoc = await w.call("POST", `/api/orders/${id}/payments`, { as: HDV, body: { soTien: 3_000_000, hinhThuc: "CASH", nguoiThu: "toi" } });
+  assert.equal(truoc.status, 201, truoc.text);
+  const g = await daGiao(w, id, {}, HDV);
   assert.equal(g.status, 200, g.text);
   assert.deepEqual(phieuGiao(w, id), [{ gross_snapshot: 5_000_000, due_snapshot: 5_000_000 }]);
   assert.deepEqual(dongThuongMai(w, id).map((d) => [d.kind_code, d.amount]), [["HOA_HONG", 500_000]]);
-  assert.equal(demSo(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ? AND stage_code = 'AT_DELIVERY'", id), 1);
+  assert.equal(demSo(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ? AND stage_code = 'AT_DELIVERY'", id), 0, "không khoản nào ghi kèm bước");
+  // (b) đơn khách lẻ kiểu cũ — không phải đơn đại lý, đi luật bán lẻ như bản 3.115.
+  const le = nhap(w, { booker: null });
+  await xacNhan(w, le.id);
+  phanCong(w, le.id);
+  await thuCongTy(w, le.id, 2_000_000);
+  const g2 = await daGiao(w, le.id, { lanThu: { soTien: 3_000_000, hinhThuc: "CASH", nguoiThu: "toi" } }, HDV);
+  assert.equal(g2.status, 200, g2.text);
+  assert.deepEqual(phieuGiao(w, le.id), [{ gross_snapshot: 5_000_000, due_snapshot: 5_000_000 }]);
+  assert.equal(demSo(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ? AND stage_code = 'AT_DELIVERY'", le.id), 1);
 });
 
 /** Chạy THẲNG câu «Đã giao» của orders (lớp 1), không qua bước kiểm trước của route. Trả số dòng đổi. */
@@ -317,7 +352,9 @@ test("cố ý hỏng MỘT dòng trong lô (hoa hồng vượt thành tiền) �
   const { id } = nhap(w);
   await xacNhan(w, id);
   phanCong(w, id);
-  await thuCongTy(w, id, 4_000_000);
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 4): bài cũ cho HDV kèm khoản thu 1.000.000 «tôi thu» vào lệnh chốt (nay 409 trước lô ở đơn đi luật công nợ). Khoản nằm trong lô nay
+  // là khoản MÁY ghi (ADR-0279 Đ1 mục 4): Công ty thu đúng giá đại lý 4.500.000 ⇒ hết nợ, bán lẻ còn thiếu 500.000 ⇒ máy ghi 500.000 cùng lô. Lô hỏng thì khoản đó cũng không được lưu.
+  await thuCongTy(w, id, 4_500_000);
   let daHong = false;
   w.chenTruocLo(laLoDaGiao, (stmts: Cau[]) => {
     const i = stmts.findIndex((c) => /^INSERT INTO bil_debt_line/.test(c.sql) && c.args[5] === "HOA_HONG");
@@ -328,14 +365,14 @@ test("cố ý hỏng MỘT dòng trong lô (hoa hồng vượt thành tiền) �
     daHong = true;
   });
   const truoc = demSo(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ?", id);
-  const g = await daGiao(w, id, { lanThu: { soTien: 1_000_000, hinhThuc: "CASH", nguoiThu: "toi" } }, HDV);
+  const g = await daGiao(w, id, { khachDaTraDoiTac: 500_000 }, HDV);
   assert.ok(daHong, "đã hỏng đúng lô Đã giao");
   assert.equal(g.status, 409, g.text);
   // Sổ đại lý đợt 2 Task 9 (I-1 người kiểm Task 3+4): người bấm là HDV (không `supply.terms.view`) ⇒ câu chung không nói tới giá vốn; câu đủ của Kế toán ở
   // src/so-la-doi-tac.test.ts «Task 9 (3)».
   assert.deepEqual([g.json.error.code, g.json.error.message], ["not_deliverable", "Đơn đang chờ Kế toán xem lại mức của một dịch vụ."]);
   chuaGiao(w, id);
-  assert.equal(demSo(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ?", id), truoc, "lần thu kèm không được lưu");
+  assert.equal(demSo(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ?", id), truoc, "khoản máy ghi cùng lô không được lưu");
   assert.equal(demSo(w, "SELECT count(*) AS n FROM audit_log WHERE order_id = ? AND action = 'payment_recorded'", id), 1, "chỉ nhật ký của lần thu trước");
 });
 

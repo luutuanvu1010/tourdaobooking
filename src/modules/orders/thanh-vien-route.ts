@@ -14,7 +14,7 @@ import { getMeta, nextStamp } from "./repository";
 
 const NOT_FOUND_DON = () => error(404, "not_found", "Không tìm thấy đơn.");
 const STALE = () => error(409, "stale", "Đơn vừa được người khác sửa, hãy tải lại rồi làm lại.");
-const DA_GIAO_DON = () => error(409, "order_delivered", "Đơn đã ở bước Khách đã trả đủ: không sửa, huỷ hay đổi người phụ trách được nữa.");
+const DA_GIAO_DON = () => error(409, "order_delivered", "Đơn đã ở bước Đối tác đã trả đủ: không sửa, huỷ hay đổi người phụ trách được nữa.");
 /** ADR-0213 Đ8.7: tổ chức không còn người quản lý có hiệu lực (câu nguyên văn của ADR). */
 const ORG_NO_MANAGER = () => error(409, "org_no_manager", "Tổ chức chưa có người quản lý, hãy liên hệ Tour Đảo");
 const KHONG_PHAI_DON_THANH_VIEN = () => error(409, "not_member_order", "Chỉ đơn lập thay mặt tổ chức với tư cách thành viên mới gửi người quản lý xác nhận.");

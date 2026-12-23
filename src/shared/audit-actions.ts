@@ -79,7 +79,7 @@ export const AUDIT_ACTIONS = {
   // không tỷ lệ, không tiền, không tên đối tác). Tiền tố `ord_terms_` thuộc nhóm hành động thương mại (`laHanhDongThuongMai`); ẩn khỏi lịch sử đơn của Đối tác.
   ord_terms_backfilled: { label: "Lấy hoa hồng theo bảng mức", group: "order" },
   // Sổ tiền lượt 1 (ADR-0025, ADR-0026) — `detail` không SĐT, không số tiền chi tiết (kế hoạch §3.4).
-  order_delivered: { label: "Khách đã trả đủ", group: "order" },
+  order_delivered: { label: "Đối tác đã trả đủ", group: "order" },
   order_completed: { label: "Hoàn thành", group: "order", ghiTien: true },
   payment_recorded: { label: "Nhập khoản thu", group: "order" },
   // ADR-0196 — ảnh biên lai chuyển khoản (nhật ký chỉ mã ảnh, không khoá kho, không nội dung).

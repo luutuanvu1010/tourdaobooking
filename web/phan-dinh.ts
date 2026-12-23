@@ -254,7 +254,7 @@ function thePhieu(p: Api.PhieuPhanDinhDto): HTMLElement {
       h("span", { class: "hang" },
         oMaDon(p), // ADR-0238: đơn ở Thùng rác ⇒ «mã · Đơn đã xoá», không liên kết
         h("span", { class: "huy-hieu", "data-tong": TONG_TRANG_THAI_PHIEU[p.trangThai] }, NHAN_TRANG_THAI_PHIEU[p.trangThai]),
-        p.quaHanNhac ? h("span", { class: "huy-hieu", "data-tong": "cat" }, "Quá 60 ngày sau bước Khách đã trả đủ") : null,
+        p.quaHanNhac ? h("span", { class: "huy-hieu", "data-tong": "cat" }, "Quá 60 ngày sau bước Đối tác đã trả đủ") : null,
         p.t11QuaHan ? h("span", { class: "huy-hieu", "data-tong": "do", "data-khoi": "t11-qua-han" }, "Quá 7 ngày chưa rõ ai chịu") : null),
       cap("Đề nghị", vnd(p.soTienDeNghi), { kieu: "so" }),
       h("span", { class: "o-phu" }, `${p.nguoiDeNghi} · ${dateTime(p.luc)} · ${p.lyDoDeNghi}`),
@@ -299,7 +299,7 @@ async function taiLai(): Promise<void> {
   replaceChildren(byId("pd-phieu-ds"), ...ds.phieu.map(thePhieu));
   const rong = byId("pd-phieu-rong");
   rong.hidden = ds.phieu.length > 0;
-  replaceChildren(rong, ds.phieu.length > 0 ? null : trangThaiHeThong("rong", { cau: "Chưa có phiếu nào. Mở đề nghị ở trang đơn đã tới bước Khách đã trả đủ." }));
+  replaceChildren(rong, ds.phieu.length > 0 ? null : trangThaiHeThong("rong", { cau: "Chưa có phiếu nào. Mở đề nghị ở trang đơn đã tới bước Đối tác đã trả đủ." }));
 }
 
 try {

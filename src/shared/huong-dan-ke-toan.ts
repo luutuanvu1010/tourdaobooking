@@ -70,22 +70,22 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Sổ công nợ]], 
     },
     {
       tieuDe: "Sửa số khách đơn đã xác nhận",
-      noiDung: `Bạn sửa được số khách của mọi đơn **Đã xác nhận** chưa tới bước **Khách đã trả đủ**, kể cả sau ngày đi:
+      noiDung: `Bạn sửa được số khách của mọi đơn **Đã xác nhận** chưa tới bước **Đối tác đã trả đủ**, kể cả sau ngày đi:
 
 1. Trên trang đơn, bấm **⋯** → [[Sửa số khách dịch vụ]].
-2. Bấm **+** và **−** để đổi số khách từng loại của từng dịch vụ. Dịch vụ nhập tay chỉ để xem, không sửa ở đây.
+2. Bấm **+** và **−** để đổi số khách từng loại của từng dịch vụ. Dịch vụ nhập tay chỉ xem, không sửa ở đây.
 3. Chọn lý do: [[Khách thêm người]], [[Khách bớt người]], [[Đổi dịch vụ]] hoặc [[Khác]].
 4. Bấm [[Lưu số khách]]. Tiền tự tính lại theo đơn giá đã chốt của đơn; giảm giá giữ nguyên. Người lập và người phụ trách nhận tin đơn đổi.
 
-Bớt khách sau khi khách đã trả: khối **Thanh toán** hiện **Khách trả dư** — hoàn cho khách bằng [[Ghi đã trả lại tiền thừa]] như thường lệ.
+Bớt khách sau khi khách đã trả: khối **Thanh toán** hiện **Khách trả dư** — hoàn bằng [[Ghi đã trả lại tiền thừa]].
 
-Nếu giảm giá lớn hơn tiền dịch vụ còn lại, vẫn lưu và tính **Tổng cộng** bằng 0; phần giảm giá vượt không dùng tới. Khối **Thanh toán** hiện câu cảnh báo, và toàn bộ tiền khách đã trả hiện ở **Khách trả dư**. Hoàn bằng [[Ghi đã trả lại tiền thừa]] như thường lệ; hoàn xong thì đơn không còn bị giữ ở bước **Khách đã trả đủ** vì khách trả dư.
+Nếu giảm giá lớn hơn tiền dịch vụ còn lại, vẫn lưu và tính **Tổng cộng** bằng 0; phần giảm giá vượt không dùng tới. Khối **Thanh toán** hiện câu cảnh báo, và toàn bộ tiền khách đã trả hiện ở **Khách trả dư**. Hoàn bằng [[Ghi đã trả lại tiền thừa]]; hoàn xong thì đơn không còn bị giữ ở bước **Đối tác đã trả đủ** vì khách trả dư.
 
-Bớt khách mà đơn có giảm giá: khối **Thanh toán** hiện thêm một câu màu đỏ nhắc bạn xem lại khuyến mại. Chỉ nhắc, không đổi số tiền và không chặn; câu nhắc còn cho tới khi số khách đủ lại như lúc xác nhận.
+Bớt khách mà đơn có giảm giá: khối **Thanh toán** hiện thêm một câu màu đỏ nhắc bạn xem lại khuyến mại. Chỉ nhắc, không đổi số tiền, không chặn; câu nhắc còn tới khi số khách đủ lại như lúc xác nhận.
 
-Khối **Lịch sử** có thêm phần **Số khách qua các lần sửa**: số khách và tạm tính lúc xác nhận, sau từng lần sửa và hiện tại. Phần này chỉ hiện khi đơn đã sửa số khách ít nhất một lần.
+Khối **Lịch sử** có thêm phần **Số khách qua các lần sửa**: số khách và tạm tính lúc xác nhận, sau từng lần sửa và hiện tại. Chỉ hiện khi đơn đã sửa số khách ít nhất một lần.
 
-Không bớt hết người lớn được: đơn luôn cần ít nhất một người lớn đi cùng.`,
+Không bớt hết người lớn được: đơn luôn cần ít nhất một người lớn.`,
     },
     {
       tieuDe: "Mở biên nhận để gửi khách",
@@ -152,7 +152,7 @@ Cấp riêng: khối **Người có cấp riêng**, bấm [[Chọn cấp riêng 
     },
     {
       tieuDe: "Lấy và sửa hoa hồng của đơn",
-      noiDung: `Đơn đặt qua đại lý có khối **Phần đối tác**: người hưởng, và từng dịch vụ với mức, hoa hồng, giá đại lý. Đơn thiếu mức thì chưa bấm được **Xác nhận khách đã trả đủ**.
+      noiDung: `Đơn đặt qua đại lý có khối **Phần đối tác**: người hưởng, và từng dịch vụ với mức, hoa hồng, giá đại lý. Đơn thiếu mức thì chưa bấm được **Xác nhận đối tác đã trả đủ**.
 
 **Đơn xác nhận trước khi có bảng mức** (chưa có bản chụp mức):
 1. Bấm [[Đơn chờ lấy hoa hồng]] (điện thoại: trang [[Tôi]]), hoặc mở đơn rồi bấm [[Lấy hoa hồng theo bảng mức]] ở khối **Phần đối tác**.
@@ -160,7 +160,7 @@ Cấp riêng: khối **Người có cấp riêng**, bấm [[Chọn cấp riêng 
 
 **Đơn đã có bản chụp mà một dòng thiếu mức** (kể cả dịch vụ nhập tay): cài mức mới không gỡ được. Ở dòng đó bấm [[Sửa hoa hồng, nhà cung cấp]], chọn mức và nhà cung cấp, ghi lý do (ít nhất 10 ký tự), bấm [[Ghi mức]].
 
-> Đơn đã tới bước **Khách đã trả đủ** thì không lấy hay sửa hoa hồng được.`,
+> Đơn đã tới bước **Đối tác đã trả đủ** thì không lấy hay sửa hoa hồng được.`,
     },
     {
       tieuDe: "Khoá sổ tháng",
@@ -201,21 +201,20 @@ Bạn không sửa được. Ghi lại mã đơn rồi báo người lập hoặ
 
 ### Khách đã trả thêm tiền, muốn ghi vào đơn
 
-Trong khối **Thanh toán**, bấm [[Nhập khoản thu]]: số tiền, hình thức, người thu tiền; riêng Kế toán chọn được **Ngày phát sinh**. Bấm [[Ghi]]. Sau bước **Khách đã trả đủ** thì không ghi thêm khoản thu được.
+Trong khối **Thanh toán**, bấm [[Nhập khoản thu]]: số tiền, hình thức, người thu tiền; riêng Kế toán chọn được **Ngày phát sinh**. Bấm [[Ghi]]. Sau bước **Đối tác đã trả đủ** thì không ghi thêm khoản thu được.
 
 ### Đối chiếu tiền trên trang đơn
 
-Trên trang đơn:
-- Khoản thu người khác khai là tiền vào công ty: đối chiếu tài khoản, bấm [[Công ty đã nhận tiền]] rồi bấm [[Công ty đã nhận tiền]] lần nữa để chốt.
+- Khoản thu người khác khai là tiền vào công ty: đối chiếu tài khoản, bấm [[Công ty đã nhận tiền]] hai lần, lần sau để chốt.
 - Khách trả cho đại lý hoặc tại quầy nhà cung cấp (người khác khai): hỏi bên kia, bấm [[Đại lý, nhà cung cấp đã nhận tiền]]. Bên kia báo không nhận thì [[Huỷ khoản thu]].
-- Sai số tiền, hình thức hay người thu tiền: [[Sửa khoản thu đã ghi]] → [[Lưu khoản thu đúng]] (đơn đã tới bước Khách đã trả đủ chỉ sửa được cách này).
-- Ghi nhầm hẳn, đơn chưa tới bước Khách đã trả đủ: [[Huỷ khoản thu]], ghi lý do → [[Huỷ khoản này]]. Sổ giữ dòng cũ, thêm dòng trừ.
+- Sai số tiền, hình thức hay người thu tiền: [[Sửa khoản thu đã ghi]] → [[Lưu khoản thu đúng]] (đơn đã tới bước Đối tác đã trả đủ chỉ sửa được cách này).
+- Ghi nhầm hẳn, đơn chưa tới bước Đối tác đã trả đủ: [[Huỷ khoản thu]], ghi lý do → [[Huỷ khoản này]]. Sổ giữ dòng cũ, thêm dòng trừ.
 - Khối **Kế toán** ghi ai chưa nộp tiền về công ty: nhận tiền rồi bấm [[Đã nộp về công ty]].
 - Khách trả dư: bấm [[Ghi đã trả lại tiền thừa]].
 
 ### Hoàn thành đơn
 
-Khi đơn đã qua bước **Khách đã trả đủ** và mọi người đã nộp tiền về công ty, bấm [[Hoàn thành]] rồi đồng ý. **Không mở lại được.** Nút mờ thì dòng **Đang giữ đơn** ghi lý do.
+[[Xác nhận đối tác đã trả đủ]] chỉ bấm được khi đối tác hết nợ. Khi đơn đã qua bước này và mọi người đã nộp tiền về công ty, bấm [[Hoàn thành đơn (đóng sổ)]] rồi đồng ý. **Không mở lại được.** Nút mờ thì dòng **Đang giữ đơn** ghi lý do.
 
 ### Đánh dấu đã nhập phần mềm kế toán
 

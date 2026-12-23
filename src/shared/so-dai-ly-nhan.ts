@@ -10,7 +10,7 @@ export const NHAN_LY_DO_THIEU = {
 export const CAU_THIEU_MUC = "cần cài mức (cấp) thì mới tính được hoa hồng";
 /** Đuôi câu cho dòng của đơn ĐÃ chụp mức lúc xác nhận (T-02, B-1 phương án 1): cài thêm mức không gỡ được, chỉ còn đường ghi mức tay. */
 export const CAU_THIEU_MUC_DA_CHUP = "cài mức mới không gỡ được đơn đã xác nhận; Kế toán bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ này";
-export const CAU_DON_BI_GIU = "đơn bị giữ ở bước Khách đã trả đủ";
+export const CAU_DON_BI_GIU = "đơn bị giữ ở bước Đối tác đã trả đủ";
 /** Luật X3 (đặc tả Phần A điểm 2): dịch vụ đưa đón / nhóm Thuê xe không ghi nhà cung cấp mua lại. MỘT câu cho trigger `prc_supply_term_x3` (route điều khoản) và cho đường ghi mức tay của đơn.
  * Nhóm Thuê xe nhận ra bằng dấu «nhóm thuê xe» trên nhóm (ADR-0253 Đ2.7), không so mã. */
 export const CAU_X3_THUE_XE = "Dịch vụ nhóm Thuê xe không ghi nhà cung cấp mua lại (để khỏi tính tiền xe hai lần).";

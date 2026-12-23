@@ -807,9 +807,9 @@ async function donHuyGiuCoc(w, dau) {
   w.sqlite.exec(t.sql);
   return { id, code: r.json.order.orderCode };
 }
-/** X9: đơn khách lẻ ĐÃ «Khách đã trả đủ» có phân định trách nhiệm (Kế toán đề nghị, Quản trị phân định ghế «SALES chủ đơn» chịu) — màn Phân định của văn phòng và «của tôi». */
+/** X9: đơn khách lẻ ĐÃ «Đối tác đã trả đủ» có phân định trách nhiệm (Kế toán đề nghị, Quản trị phân định ghế «SALES chủ đơn» chịu) — màn Phân định của văn phòng và «của tôi». */
 async function donCoPhanDinh(w, dau) {
-  const r = chac(await goi(w, "POST", "/api/orders", CHU, { customerName: `Khách Phân Định ${dau}`, customerPhone: "0912345674", handlerStaffId: HDV, services: [dvDanhMuc(NGAY_HOM_NAY())] }), [201], `lập đơn phân định ${dau}`); // ngày đi HÔM NAY: «Khách đã trả đủ» chỉ từ ngày đi
+  const r = chac(await goi(w, "POST", "/api/orders", CHU, { customerName: `Khách Phân Định ${dau}`, customerPhone: "0912345674", handlerStaffId: HDV, services: [dvDanhMuc(NGAY_HOM_NAY())] }), [201], `lập đơn phân định ${dau}`); // ngày đi HÔM NAY: «Đối tác đã trả đủ» chỉ từ ngày đi
   const id = r.json.order.id;
   chac(await goi(w, "POST", `/api/orders/${id}/status`, CHU, { status: "confirmed" }), [200], `xác nhận đơn phân định ${dau}`);
   chac(await goi(w, "POST", `/api/orders/${id}/payments`, KE_TOAN, { soTien: 600_000, hinhThuc: "CASH", nguoiThu: "cong_ty" }), [201], `thu đủ ${dau}`);

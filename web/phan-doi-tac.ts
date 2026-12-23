@@ -161,7 +161,7 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
     return h(
       "div",
       { class: "pdt-chup-bu", "data-khoi": "chup-bu" },
-      h("p", { class: "muted" }, "Đơn chưa có bản chụp mức nên chưa bấm được «Xác nhận khách đã trả đủ». Nút «Lấy hoa hồng theo bảng mức» lấy mức đang áp ở ngày xác nhận; dịch vụ nhập tay thì sau đó bấm «Sửa hoa hồng, nhà cung cấp»."),
+      h("p", { class: "muted" }, "Đơn chưa có bản chụp mức nên chưa bấm được «Xác nhận đối tác đã trả đủ». Nút «Lấy hoa hồng theo bảng mức» lấy mức đang áp ở ngày xác nhận; dịch vụ nhập tay thì sau đó bấm «Sửa hoa hồng, nhà cung cấp»."),
       nut,
       loi,
     );

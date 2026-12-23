@@ -106,3 +106,10 @@ test("dấu «hồ sơ vừa gắn tài khoản» (câu gác riêng của lô Xo
   assert.equal(loaiVuongXoa(loi), null);
   assert.equal(laHoSoVuaGanTaiKhoan(new Error("vuong_xoa_so_du_cong_no")), false);
 });
+
+// ADR-0281 Đ3 mục 4 (chủ duyệt 22/12/2026): câu báo không xoá được hồ sơ vì còn số dư thêm chữ «nộp trước» vào danh sách khoản; phép kiểm giữ nguyên.
+test("ADR-0281: câu báo còn số dư kể cả khoản «nộp trước»", async () => {
+  const m = await import("./thung-rac-ho-so.ts");
+  const cau = (Object.values(m).find((v) => v && typeof v === "object" && typeof (v as { so_du?: unknown }).so_du === "function") as { so_du: (n: number) => string }).so_du(1);
+  assert.match(cau, /còn tiền «đang giữ», «công ty nợ», «nộp trước» hoặc khoản phải nộp theo quyết định ai chịu khác 0/);
+});

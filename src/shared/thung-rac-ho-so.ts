@@ -151,17 +151,17 @@ export const trongTap = (cot: string, n = 1): string => `${cot} IN (SELECT value
 const NHO_QUAN_TRI = "Người không phải Quản trị hãy nhờ Quản trị làm việc này.";
 const QUA_NGAY = "xoá được khi ngày kết thúc đã qua";
 export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> = {
-  don_chua_xoa: (n) => `Còn ${n} đơn chưa xoá gắn với hồ sơ này (người đặt, bên thay mặt hoặc bên trong phần đối tác; kể cả đơn đã huỷ, đơn khách đã trả đủ). Hãy xoá các đơn đó ở màn «Đơn hàng» trước.`,
-  don_dang_lam: (n) => `Còn ${n} đơn do chính người này lập mà chưa xong (nháp, chờ xác nhận, hoặc đã xác nhận mà chưa tới bước «Khách đã trả đủ»). Hãy xử lý hoặc xoá các đơn đó ở màn «Đơn hàng» trước.`,
-  don_dang_phu_trach: (n) => `Người này đang phụ trách ${n} đơn chưa tới bước «Khách đã trả đủ». Hãy đổi người phụ trách ở màn «Đơn hàng» trước.`,
-  ban_hang_phu_trach: (n) => `Người này đang là Bán hàng phụ trách của ${n} đơn chưa tới bước «Khách đã trả đủ». Hãy đổi người phụ trách ở màn «Đơn hàng» trước.`,
-  ban_hang_duoc_moi: (n) => `Người này đang được mời làm Bán hàng phụ trách của ${n} đơn chưa xong (nháp, chờ xác nhận, hoặc đã xác nhận mà chưa tới bước «Khách đã trả đủ»). Hãy đổi người được mời hoặc xử lý các đơn đó ở màn «Đơn hàng» trước.`,
+  don_chua_xoa: (n) => `Còn ${n} đơn chưa xoá gắn với hồ sơ này (người đặt, bên thay mặt hoặc bên trong phần đối tác; kể cả đơn đã huỷ, đơn đã tới bước Đối tác đã trả đủ). Hãy xoá các đơn đó ở màn «Đơn hàng» trước.`,
+  don_dang_lam: (n) => `Còn ${n} đơn do chính người này lập mà chưa xong (nháp, chờ xác nhận, hoặc đã xác nhận mà chưa tới bước «Đối tác đã trả đủ»). Hãy xử lý hoặc xoá các đơn đó ở màn «Đơn hàng» trước.`,
+  don_dang_phu_trach: (n) => `Người này đang phụ trách ${n} đơn chưa tới bước «Đối tác đã trả đủ». Hãy đổi người phụ trách ở màn «Đơn hàng» trước.`,
+  ban_hang_phu_trach: (n) => `Người này đang là Bán hàng phụ trách của ${n} đơn chưa tới bước «Đối tác đã trả đủ». Hãy đổi người phụ trách ở màn «Đơn hàng» trước.`,
+  ban_hang_duoc_moi: (n) => `Người này đang được mời làm Bán hàng phụ trách của ${n} đơn chưa xong (nháp, chờ xác nhận, hoặc đã xác nhận mà chưa tới bước «Đối tác đã trả đủ»). Hãy đổi người được mời hoặc xử lý các đơn đó ở màn «Đơn hàng» trước.`,
   chuyen_chua_xong: (n) => `Còn ${n} chuyến xe chưa kết thúc có người này lái, đi kèm hoặc là chủ xe. Hãy đổi người ở màn «Điều phối xe» trước.`,
   xe_dang_dung: (n) => `Còn ${n} xe đang dùng đứng tên hồ sơ này. Hãy đổi chủ xe hoặc cho xe ngừng dùng ở màn «Xe & giấy tờ» trước.`,
   // Ruling 37(a) — CHỜ CHỦ CHỌN (AI viết 2026-12-05).
   chi_phi_chua_chot: (n) => `Còn ${n} chuyến xe chưa kết thúc có chi phí xe thuê ghi cho hồ sơ này (ví dụ phí huỷ muộn sau khi chuyến đổi sang xe công ty). Hãy xoá sau khi chuyến kết thúc hoặc bị huỷ; khoản ghi nhầm thì bấm «Huỷ dòng» ở khối «Chi phí chuyến» trong chi tiết chuyến (màn «Điều phối xe»).`,
   // Ruling 38 (T1-A, chủ chọn 2026-12-05) — CHỜ CHỦ CHỌN câu (AI viết 2026-12-05): xét từng cột theo từng đơn, nên hai khoản bù nhau thành số dư 0 vẫn vướng.
-  so_du: (n) => `Hồ sơ này còn khoản công nợ chưa quyết toán với ${n} bên: trên ít nhất một đơn còn tiền «đang giữ», «công ty nợ» hoặc khoản phải nộp theo quyết định ai chịu khác 0 (kể cả khi các khoản bù nhau thành số dư 0). Hãy quyết toán từng khoản ở màn «Sổ công nợ» (chi tiết của bên này) trước.`,
+  so_du: (n) => `Hồ sơ này còn khoản công nợ chưa quyết toán với ${n} bên: trên ít nhất một đơn còn tiền «đang giữ», «công ty nợ», «nộp trước» hoặc khoản phải nộp theo quyết định ai chịu khác 0 (kể cả khi các khoản bù nhau thành số dư 0). Hãy quyết toán từng khoản ở màn «Sổ công nợ» (chi tiết của bên này) trước.`,
   tra_sau_con_no: (n) => `Còn ${n} đơn trả sau chưa trả hết nợ (kể cả đơn đã xoá). Hãy thu cho hết nợ ở màn «Sổ công nợ» trước.`,
   han_muc_tra_sau: () => `Hồ sơ này còn hạn mức trả sau đang mở. Quản trị hoặc Quản trị hệ thống bấm «Đóng hạn mức» ở màn «Cấp độ đại lý» trước.`,
   // Bổ sung ruling 38 («lớp chặn khoản chờ») — CHỜ CHỦ CHỌN: ba câu mới (AI viết 2026-12-05).
@@ -182,7 +182,7 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   toan_quyen_cuoi: () => "Đây là Quản trị hệ thống cuối cùng đang hoạt động nên không xoá được.",
   quan_tri_cuoi: () => "Hệ thống phải còn ít nhất một quản trị viên đang hoạt động.", // nguyên văn LAST_ADMIN của accounts
   // ADR-0238 Phần 3, Task 2 — XOÁ DỊCH VỤ. CHỜ CHỦ CHỌN (AI viết 2026-12-05), khai bảng tham chiếu «Câu «còn vướng» khi xoá dịch vụ». Mỗi câu nêu đúng tên việc và chỗ xử lý.
-  dv_don_chua_xong: (n) => `Còn ${n} đơn có dịch vụ này chưa xong (nháp, chờ xác nhận, hoặc đã xác nhận mà chưa tới bước «Khách đã trả đủ»), kể cả đơn đã xoá. Hãy xử lý các đơn đó ở màn «Đơn hàng» trước.`,
+  dv_don_chua_xong: (n) => `Còn ${n} đơn có dịch vụ này chưa xong (nháp, chờ xác nhận, hoặc đã xác nhận mà chưa tới bước «Đối tác đã trả đủ»), kể cả đơn đã xoá. Hãy xử lý các đơn đó ở màn «Đơn hàng» trước.`,
   dv_don_o_thung_rac: (n) => `Trong đó ${n} đơn đã xoá — hãy nhờ Quản trị hệ thống xử lý các đơn đó.`, // ruling 3 (chữ người dùng thấy là «đã xoá», không «Thùng rác» — src/khong-con-chu-thung-rac.test.ts)
   dv_muc_hoa_hong: (n) => `Còn ${n} mức hoa hồng theo dịch vụ này đang hiệu lực hoặc sắp áp. Hãy ngừng các mức đó ở màn «Hoa hồng đối tác»; ${QUA_NGAY}.`,
   dv_dieu_khoan: (n) => `Còn ${n} điều khoản nhà cung cấp cho dịch vụ này đang hiệu lực hoặc sắp áp. Hãy ngừng các điều khoản đó ở màn «Nhà cung cấp»; ${QUA_NGAY}.`,
@@ -233,7 +233,7 @@ export const CAU_VUONG_XOA: Readonly<Record<MaVuongXoa, (n: number) => string>> 
   cx_de_nghi_chuyen: (n) => `Còn ${n} đề nghị chuyển khách đang chờ gắn với chuyến này. Hãy duyệt, bác hoặc chờ đề nghị được xử lý ở màn «Đề nghị chuyển khách» trước.`,
   dden_nhom: (n) => `Còn ${n} nhóm dịch vụ thuộc điểm đến này. Hãy chuyển các nhóm đó sang điểm đến khác hoặc xoá nhóm ở màn «Dịch vụ & giá» trước.`,
   dden_dia_diem: (n) => `Còn ${n} địa điểm thuộc điểm đến này. Hãy chuyển các địa điểm đó sang điểm đến khác hoặc xoá địa điểm ở màn «Địa điểm» trước.`,
-  dden_don_chua_xong: (n) => `Còn ${n} đơn của điểm đến này chưa xong (nháp, chờ xác nhận, hoặc đã xác nhận mà chưa tới bước «Khách đã trả đủ»). Hãy xử lý hoặc xoá các đơn đó ở màn «Đơn hàng» trước.`,
+  dden_don_chua_xong: (n) => `Còn ${n} đơn của điểm đến này chưa xong (nháp, chờ xác nhận, hoặc đã xác nhận mà chưa tới bước «Đối tác đã trả đủ»). Hãy xử lý hoặc xoá các đơn đó ở màn «Đơn hàng» trước.`,
   dden_chuyen_chua_xong: (n) => `Còn ${n} chuyến xe của điểm đến này chưa kết thúc. Hãy huỷ chuyến hoặc chờ chuyến kết thúc ở màn «Điều phối xe» trước.`,
   kv_dia_diem: (n) => `Còn ${n} địa điểm thuộc khu vực này (kể cả địa điểm đã ngưng dùng và đã xoá). Hãy chuyển các địa điểm đó sang khu vực khác ở màn «Địa điểm» trước.`,
   kv_dia_diem_da_xoa: (n) => `Trong đó ${n} địa điểm đã xoá — hãy nhờ Quản trị hệ thống khôi phục, chuyển sang khu vực khác rồi xoá lại.`,

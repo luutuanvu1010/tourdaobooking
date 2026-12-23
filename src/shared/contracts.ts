@@ -923,7 +923,7 @@ export interface OrderDetailResponse {
   } | null;
   /**
    * ADR-0273 Đ1 mục 12: người xem bấm được «Duyệt trả sau» ở đơn này (cờ máy chủ: đủ quyền với đơn, đơn đã xác nhận, đang Thanh toán ngay, không «Trả lúc check-in», là đơn đối tác,
-   * chưa «Khách đã trả đủ», và công tắc duyệt đang bật). Vắng = không có nút. Vé, hai mức trần, đơn quá hạn… máy chủ xét lúc bấm và trả câu nói rõ đang vướng điều gì.
+   * chưa «Đối tác đã trả đủ», và công tắc duyệt đang bật). Vắng = không có nút. Vé, hai mức trần, đơn quá hạn… máy chủ xét lúc bấm và trả câu nói rõ đang vướng điều gì.
    */
   duyetTraSau?: true;
   /**
@@ -2895,10 +2895,17 @@ export interface OrderPaymentsResponse {
   quyenGiao: boolean;
   coTheGiao: boolean;
   /**
-   * ADR-0279 Đ1 mục 4, 7: số X máy sẽ tự ghi «khách đã trả đối tác» khi bấm «Xác nhận khách đã trả đủ» ở đơn đại lý (0 = không ghi gì). Chỉ khác 0 khi `coTheGiao`.
+   * ADR-0279 Đ1 mục 4, 7: số X máy sẽ tự ghi «khách đã trả đối tác» khi bấm «Xác nhận đối tác đã trả đủ» ở đơn đại lý (0 = không ghi gì). Chỉ khác 0 khi `coTheGiao`.
    * Hộp hỏi lại hiện số này; lệnh `POST …/delivered` gửi lại đúng nó ở `khachDaTraDoiTac` (máy chủ tính lại, lệch ⇒ 409).
    */
   mayGhiKhachDaTra: number;
+  /**
+   * ADR-0280 Đ1 mục 6 (chủ duyệt 22/12/2026): DÒNG CHÍNH của trang đơn ở đơn đi luật công nợ — số đối tác còn nợ Tour Đảo (`no`, giữ dấu; âm = Tour Đảo cần trả lại đối tác),
+   * cùng số, cùng dấu với cột «Còn thu» (`POST /api/ledger/balances`) và phiếu công nợ. `nhan` do máy chủ chọn (`nhanNoTrangDon`): đối tác đọc «Bạn còn phải trả Tour Đảo».
+   * VẮNG khi người xem không thuộc nhóm được nhận số nợ ở danh sách (ADR-0279 Đ3 mục 2), đơn chưa xác nhận / đã huỷ, hoặc đơn thuộc hai nhóm của ADR-0280 Đ1 mục 9 — khi đó trang
+   * đơn giữ như bản 3.115. Có trường này thì phần giá bán cho khách KHÔNG in dòng «Còn lại». Giao diện vẽ đúng trường này, không tự tính.
+   */
+  noDoiTac?: { no: number; nhan: string };
   quyenHoanThanh: boolean;
   coTheHoanThanh: boolean;
   /** Người xem được chọn người thu khác mình / Công ty, và chọn ngày phát sinh khác hôm nay (Kế toán, Toàn quyền). */
@@ -3123,10 +3130,17 @@ export interface KhoanCuaToiResponse { khoan: KhoanTrachNhiemDto[] }
 
 /** `GET /api/ledger` (Kế toán, Toàn quyền): số dư từng bên với công ty, khoản "Công ty thu" chờ xác nhận, khoản thu chưa rõ người thu. */
 export interface SoCongNoResponse {
-  soDu: { partyId: string; ten: string; dangGiu: number; khoanPhanDinh?: number }[];
-  /** Tổng các số dư DƯƠNG (các bên đang giữ tiền của công ty) và tổng độ lớn các số dư ÂM (công ty đang nợ) — tính ở máy chủ cho ba ô tổng của màn «Sổ công nợ». */
+  /**
+   * `dangGiu` = số dư CÒN LẠI của bên sau khi bỏ khoản nộp trước chờ chốt ra (dương = đang giữ tiền của công ty, âm = công ty nợ thật), vẫn bù giữa các đơn.
+   * `nopTruoc` (ADR-0281 Đ3, chỉ có khi > 0) = «Đối tác nộp trước»: tiền đối tác đã nộp cho đơn chưa qua bước «Đối tác đã trả đủ», tính theo TỪNG ĐƠN rồi cộng lên — không phải
+   * tiền công ty nợ. Số dư theo sổ của bên = `dangGiu` − `nopTruoc` (+ `khoanPhanDinh`).
+   */
+  soDu: { partyId: string; ten: string; dangGiu: number; khoanPhanDinh?: number; nopTruoc?: number }[];
+  /** Tổng các số dư còn lại DƯƠNG (các bên đang giữ tiền của công ty) và tổng độ lớn các số dư còn lại ÂM (công ty đang nợ thật) — tính ở máy chủ cho các ô tổng của màn «Sổ công nợ». */
   tongDangGiu: number;
   tongCongTyNo: number;
+  /** Tổng `nopTruoc` của mọi bên (ADR-0281 Đ3): ô «Đối tác nộp trước», không nằm trong `tongCongTyNo`. */
+  tongNopTruoc: number;
   /** Tổng khoản phải nộp do phân định (ADR-0116): không nằm trong `tongDangGiu`. */
   tongPhanDinh: number;
   /** Khoản chờ xác nhận — `loai` / `benKia` như `CocListResponse.doiChieu` (ADR-0132). */
@@ -3172,16 +3186,27 @@ export interface SoCongNoDonDto {
 }
 /**
  * `GET /api/ledger/ben/:partyId` (Kế toán, Toàn quyền — màn «Sổ công nợ» bản vẽ 2a): chi tiết một bên. MỌI số tính ở máy chủ. `soDu` đọc từ view số dư (cùng nguồn
- * `SoCongNoResponse.soDu`); hai nhóm cộng từ từng dòng sổ (nguồn thứ hai) ⇒ `lech = soDu − congCacDon` khác 0 là dấu hiệu sổ có lỗi (màn hiện «Lệch …»).
+ * `SoCongNoResponse.soDu`); các nhóm cộng từ từng dòng sổ (nguồn thứ hai) ⇒ `lech = soDu − congCacDon` khác 0 là dấu hiệu sổ có lỗi (màn hiện «Lệch …»).
+ * `soDu` ở đây là số dư THEO SỔ (chưa bỏ khoản nộp trước); `conLai` = `soDu` + `nopTruoc.tong` là số dư còn lại cho câu đầu trang (trang không tự cộng).
  */
 export interface SoCongNoBenResponse {
   partyId: string;
   ten: string;
   soDu: number;
+  /** ADR-0281 Đ3 mục 2: số dư còn lại sau khi bỏ khoản nộp trước chờ chốt ra — câu đầu trang ghi số này trước, rồi «Nộp trước …». */
+  conLai: number;
+  /**
+   * Chủ chọn 22/12/2026 «Số dư còn lại» (câu hỏi 6): hai dòng tổng cuối trang chi tiết («Cộng các đơn», «= Số dư») hiện theo SỐ DƯ CÒN LẠI, dòng «Nộp trước» đứng riêng sau cùng.
+   * `congConLai` = đang giữ − công ty nợ + khoản phân định (không trừ nhóm nộp trước) = `congCacDon` + `nopTruoc.tong`; so với `conLai` cho ra đúng `lech`.
+   */
+  congConLai: number;
   dangGiu: { don: SoCongNoDonDto[]; tong: number };
-  /** Khoản phải nộp do phân định theo đơn; `congCacDon` = đang giữ − công ty nợ + khoản này. */
+  /** Khoản phải nộp do phân định theo đơn; `congCacDon` = đang giữ − công ty nợ + khoản này − nộp trước. */
   khoanPhanDinh: { don: SoCongNoDonDto[]; tong: number };
+  /** Phần công ty nợ THẬT của từng đơn (đã bỏ khoản nộp trước chờ chốt của đơn đó ra). */
   congTyNo: { don: SoCongNoDonDto[]; tong: number };
+  /** ADR-0281 Đ3 — nhóm «Đối tác nộp trước»: khoản nộp trước chờ chốt theo từng đơn (đơn chưa huỷ, chưa qua bước «Đối tác đã trả đủ»); không phải tiền công ty nợ. */
+  nopTruoc: { don: SoCongNoDonDto[]; tong: number };
   congCacDon: number;
   lech: number;
 }
@@ -3872,7 +3897,7 @@ export interface ThuongMaiDongVanPhong {
   coSoHoaHong: number;
   /** "12%" / "50.000đ/khách"; null khi thiếu mức hoặc không người hưởng. */
   muc: string | null; hoaHong: number | null; giaDaiLy: number | null; ghiTay: boolean;
-  /** Câu tiếng Việt khi thiếu mức; null khi đủ. Giao diện nối thêm đuôi: «cần cài mức (cấp) thì mới tính được hoa hồng; đơn bị giữ ở bước Khách đã trả đủ» (đơn nháp / chưa chụp), hoặc «cài mức mới không gỡ được đơn đã xác nhận; Kế toán ghi mức tay cho dòng này» (đơn đã chụp). */
+  /** Câu tiếng Việt khi thiếu mức; null khi đủ. Giao diện nối thêm đuôi: «cần cài mức (cấp) thì mới tính được hoa hồng; đơn bị giữ ở bước Đối tác đã trả đủ» (đơn nháp / chưa chụp), hoặc «cài mức mới không gỡ được đơn đã xác nhận; Kế toán ghi mức tay cho dòng này» (đơn đã chụp). */
   thieu: string | null;
   nguoiBan: { ten: string; laCongTy: boolean } | null;
   /** Chỉ khi người gọi có `supply.terms.view` VÀ người bán là nhà cung cấp. */

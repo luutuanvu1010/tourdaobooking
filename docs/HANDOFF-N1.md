@@ -2,7 +2,29 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.109 ĐÃ LÊN PRODUCTION (ADR-0276: mặc định đơn phải được người phụ trách duyệt mới thành «Đã xác nhận» — dịch vụ không có dòng cờ nay là «cần kiểm vé», dòng «không cần» ghi rõ là đường miễn; thẻ Trang chủ «Đơn chưa có người phụ trách» hiện đơn ngay, bỏ điều kiện 15 phút; không migration)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.115 ĐÃ LÊN PRODUCTION (ADR-0279 bản «gỡ kẹt»: đơn của đại lý qua bước «Khách đã trả đủ» khi đại lý đã trả đủ số phải trả cho Tour Đảo, máy tự ghi phần chênh; Kế toán bấm được bước này; cột «Còn thu» theo nợ của đại lý ở mọi vai; không migration)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` sáng 22/12. Quyết định: ADR-0279 (Đ1, Đ2, Đ3), chủ duyệt 21/12 «Duyệt, mọi vai»; chủ 22/12 trả lời phiên thi công «1 nhập ngay, 2 đúng, 3 đúng». Sổ điều phối `docs/superpowers/plans/2026-12-21-adr-0279-thi-cong-nhat-ky.md`; báo cáo `docs/superpowers/specs/2026-12-21-adr-0279-ket-qua.md`. Khối dưới đây do máy in ở ô Terminal của chủ, phiên thi công chép lại, phiên lập kế hoạch dán vào đây.
+
+- Ngày giờ: 2026-12-22 06:03 (giờ Việt Nam)
+- Commit: 48615e3f7 ADR-0279: ghi câu trả lời của chủ 22/12 («1 nhập ngay, 2 đúng, 3 đúng»)
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-21T22:50:13Z
+- Lượt kiểm: https://github.com/luutuanvu1010/tourdaobooking/actions/runs/50914764733
+- Migration đã áp: không có
+- Worker Version ID: 382c899a-e215-4fbf-b236-9fe5af46f41e
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.115
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 21 phút 20 giây (chuẩn bị ở máy 0 phút 02 giây; chờ GitHub kiểm 21 phút 14 giây; so sánh và tóm tắt 0 phút 04 giây); trien-khai 0 phút 43 giây (cổng chỉ-đọc 0 phút 10 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 00 giây; deploy 0 phút 24 giây; kiểm sau deploy 0 phút 07 giây); TỔNG 22 phút 03 giây
+
+Xác nhận chỉ đọc sau triển khai (phiên lập kế hoạch, sáng 22/12): `GET /api/auth/config` trả `version: 3.115`, bảo trì tắt; `origin/main` = `48615e3f7`.
+
+**Còn treo sau lần này (ADR-0279):** (1) Chưa ai bấm thử «Xác nhận khách đã trả đủ» trên chín đơn đại lý đang kẹt ở bản 3.115; chưa thử iPhone thật; chưa kiểm công tắc ADR-0178 trên bản chạy thật. (2) Bản này chỉ «gỡ kẹt»: đơn vẫn qua bước khi sổ bán lẻ đã đủ dù đại lý chưa nộp về Tour Đảo. Luật «chặn theo nợ đại lý» chưa làm, cần quyết định bổ sung do chủ duyệt; trong ADR-0279 chữ «thay» ở Đ1 mục 2 rộng hơn mã đang chạy và chưa có dòng làm rõ. (3) Chờ chủ, không gấp: câu 2 (đơn mang dấu Tắt ADR-0178 giữ luật cũ) và câu 3 (chữ Hướng dẫn cho Kế toán, hướng dẫn viên) ở mục 1 sổ điều phối. (4) Người kiểm độc lập kết luận «đạt có điều kiện» tại `71201f112`; các lần lưu sau đó chỉ là tài liệu. (5) Ý của chủ 22/12 về đổi tên bước thành «Đối tác đã trả đủ»: `docs/BACKLOG.md` mục 89, mã `BL-DL-DOI-TEN-BUOC`.
+
+**Sổ này thiếu khối của các bản 3.110 đến 3.114** (ghi 22/12): khối 3.110 nằm ở lần lưu `acb31924c` trên nhánh `claude/pricing-policy-time-period-3fe385`, chưa nhập bản chính, và sẽ vướng với đoạn này khi nhập (giữ cả hai, xếp theo số bản); khối 3.111 đến 3.114 chưa thấy ai dán. Nội dung từng bản xem nhật ký thay đổi `src/shared/changelog.ts`.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.109 ĐÃ LÊN PRODUCTION (ADR-0276: mặc định đơn phải được người phụ trách duyệt mới thành «Đã xác nhận» — dịch vụ không có dòng cờ nay là «cần kiểm vé», dòng «không cần» ghi rõ là đường miễn; thẻ Trang chủ «Đơn chưa có người phụ trách» hiện đơn ngay, bỏ điều kiện 15 phút; không migration)
 
 Chủ tự chạy `day-len` (chọn `c`, chờ GitHub xanh) rồi `npm run trien-khai` chiều 18/12. Quyết định: ADR-0276 (Đ1, Đ2, Đ3), chủ gõ 18/12 «Duyệt ADR-0276 (Đ1, Đ2, Đ3).»; đặc tả `docs/superpowers/specs/2026-12-18-bao-don-chua-co-nguoi-phu-trach.md`; sổ điều phối `docs/superpowers/plans/2026-12-18-adr-0276-nguoi-phu-trach-duyet-don-thi-cong-nhat-ky.md`. Khối dưới chép nguyên khối «DÁN VÀO» từ ô Terminal của chủ. Mục của bản 3.108 không có trong tệp này ở bản chính lúc ghi mục này; mục này không ghi thay.
 

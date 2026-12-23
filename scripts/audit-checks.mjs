@@ -267,6 +267,38 @@ const DO_COT_N3 = Object.entries(COT_N3_NHAT_KY)
   });
 
 /** @type {{ code: string, what: string, sql: string, level: 'fail' | 'warn-unless-strict' | 'warn', mode?: 'rows', note?: string, dem?: (rows: object[]) => number }[]} */
+/**
+ * R-BIL-13 / R-BIL-13w — số của từng cặp (bên, đơn) với công ty chủ, dương = bên đó nợ công ty. Ba cột số, tách theo ADR-0280 Đ3 mục 5 (migration 0241):
+ *  - `so_thuong`: giữ hộ, quyết toán, phân định và phí đưa đón chiều bên đặt → Công ty (đúng tập của R-BIL-13 trước ADR-0280), KHÔNG tính dòng nộp mang dấu
+ *    `agent_debt_basis` và dòng đảo của nó;
+ *  - `so_dau`: riêng các dòng nộp mang dấu và dòng đảo của chúng (dòng nộp là số âm);
+ *  - `so_thuong_mai`: dòng hoa hồng / giảm giá bên đặt chịu của CHÍNH phiếu «Đã giao» (không tính phiếu điều chỉnh sau bước — công ty nợ thêm hoa hồng là âm hợp lệ);
+ *  - `da_buoc`: đơn đã có phiếu «Đã giao»; `luc`: dòng mới nhất của cặp (so với mốc 0080).
+ */
+const SO_DU_GIU_HO_THEO_CAP = `SELECT x.ben, x.order_id, SUM(x.thuong) AS so_thuong, SUM(x.dau) AS so_dau, SUM(x.tm) AS so_thuong_mai, MAX(x.luc) AS luc,
+       EXISTS (SELECT 1 FROM bil_posting g WHERE g.order_id = x.order_id AND g.kind_code = 'DELIVERED') AS da_buoc FROM (
+       SELECT CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.debtor_party_id ELSE l.creditor_party_id END AS ben, l.order_id, l.created_at AS luc,
+              CASE WHEN l.agent_debt_basis = 1 OR l.reverses_line_id IN (SELECT d.id FROM bil_debt_line d WHERE d.agent_debt_basis = 1) THEN 0
+                   WHEN l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT') THEN 0
+                   WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END AS thuong,
+              CASE WHEN l.agent_debt_basis = 1 OR l.reverses_line_id IN (SELECT d.id FROM bil_debt_line d WHERE d.agent_debt_basis = 1)
+                   THEN (CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END) ELSE 0 END AS dau,
+              CASE WHEN l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT')
+                   THEN (CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END) ELSE 0 END AS tm
+       FROM bil_debt_line l WHERE l.order_id IS NOT NULL
+         AND (l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION') OR l.kind_code = 'PHI_DUA_DON' AND l.debtor_party_id NOT IN (SELECT party_id FROM v_pty_owner_company)
+              OR l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT') AND l.posting_id IN (SELECT g.id FROM bil_posting g WHERE g.kind_code = 'DELIVERED'))
+         AND (l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) OR l.debtor_party_id IN (SELECT party_id FROM v_pty_owner_company))) x
+     GROUP BY x.ben, x.order_id`;
+/**
+ * Hai vế, một cặp vi phạm khi một vế đúng:
+ *  (1) luật cũ (ADR-0092 Đ2, Đ2b), trên dòng KHÔNG mang dấu: số dư do giữ hộ và nộp âm;
+ *  (2) ADR-0280 Đ3 mục 5, cặp CÓ dòng nộp mang dấu còn hiệu lực ở đơn ĐÃ qua bước chốt: cộng cả dòng mang dấu và dòng thương mại của phiếu «Đã giao» mà âm ⇒ tổng nộp vượt số nợ
+ *      (sau bước, giữ hộ + giảm giá bên đặt chịu − hoa hồng + phí = đúng số bên đặt phải nộp). Trước bước chốt sổ chưa có dòng thương mại nên vế này CHƯA xét được: trần của dòng
+ *      mang dấu khi đó chỉ canh ở mã (ADR-0280 Đ3 mục 3 — lệch có chủ ý), vượt thì lộ ra ở đây ngay khi đơn qua bước.
+ */
+const VI_PHAM_GIU_HO = `so_thuong < 0 OR (so_dau <> 0 AND da_buoc = 1 AND so_thuong + so_dau + so_thuong_mai < 0)`;
+
 export const CHECKS = [
   { code: "R-N1-1", what: "mọi tài khoản có party_id", sql: "SELECT count(*) FROM staff WHERE party_id IS NULL", level: "warn-unless-strict" },
   { code: "R-N1-1", what: "một hồ sơ tối đa một tài khoản", sql: "SELECT count(*) FROM (SELECT party_id FROM staff WHERE party_id IS NOT NULL GROUP BY party_id HAVING count(*) > 1)", level: "fail" },
@@ -906,14 +938,11 @@ export const CHECKS = [
     // HELD + SETTLEMENT). Mốc (bil_audit_cutoff, 0080): cặp có dòng ghi TỪ mốc = LỖI; cặp chỉ có dòng cũ hơn mốc = cảnh báo (R-BIL-13w, kèm danh sách).
     // ADR-0251 Q3 (bản 4 Task 7): cộng dòng PHI_DUA_DON (bên đặt nợ Công ty phí đưa đón) — khoản nộp gồm cả phí (SV-PD-42: giữ 1.000.000, nộp 1.050.000) là hợp lệ.
     // B4-R32: chỉ dòng phí chiều bên đặt → Công ty (nợ gốc); dòng bù Công ty → bên đặt khi phí giảm / huỷ sau khi đã nộp đủ là Công ty nợ lại, âm hợp lệ.
+    // ADR-0280 Đ3 mục 5 (chủ duyệt 22/12/2026; migration 0241): dòng nộp mang dấu `agent_debt_basis` (khoản nộp của bên đặt lấy trần là Công nợ còn lại) được XÉT RIÊNG —
+    // xem `SO_DU_GIU_HO_THEO_CAP` / `VI_PHAM_GIU_HO` ở đầu tệp. Luật cũ cho mọi dòng không mang dấu giữ nguyên.
     code: "R-BIL-13",
-    what: "số dư người giữ tiền trên đơn không âm do nộp / tất toán giữ hộ hai lần (ghi từ mốc 0080)",
-    sql: `SELECT count(*) FROM (SELECT x.ben, x.order_id, SUM(x.so) AS so, MAX(x.luc) AS luc FROM (
-       SELECT CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.debtor_party_id ELSE l.creditor_party_id END AS ben, l.order_id,
-              CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END AS so, l.created_at AS luc
-       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND (l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION') OR l.kind_code = 'PHI_DUA_DON' AND l.debtor_party_id NOT IN (SELECT party_id FROM v_pty_owner_company))
-         AND (l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) OR l.debtor_party_id IN (SELECT party_id FROM v_pty_owner_company))) x
-     GROUP BY x.ben, x.order_id) WHERE so < 0 AND luc >= (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
+    what: "số dư người giữ tiền trên đơn không âm do nộp / tất toán giữ hộ hai lần (ghi từ mốc 0080); dòng nộp theo công nợ đại lý (ADR-0280) không vượt số nợ",
+    sql: `SELECT count(*) FROM (${SO_DU_GIU_HO_THEO_CAP}) WHERE (${VI_PHAM_GIU_HO}) AND luc >= (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
     level: "fail",
   },
   {
@@ -959,12 +988,8 @@ export const CHECKS = [
   {
     code: "R-BIL-13w",
     what: "số dư người giữ tiền âm do nộp / tất toán giữ hộ hai lần — dữ liệu TRƯỚC mốc 0080 (Kế toán sửa bằng lệnh đảo lần nộp)",
-    sql: `SELECT x.order_id, x.ben, SUM(x.so) AS so FROM (
-       SELECT CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.debtor_party_id ELSE l.creditor_party_id END AS ben, l.order_id,
-              CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END AS so, l.created_at AS luc
-       FROM bil_debt_line l WHERE l.order_id IS NOT NULL AND (l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION') OR l.kind_code = 'PHI_DUA_DON' AND l.debtor_party_id NOT IN (SELECT party_id FROM v_pty_owner_company))
-         AND (l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) OR l.debtor_party_id IN (SELECT party_id FROM v_pty_owner_company))) x
-     GROUP BY x.ben, x.order_id HAVING SUM(x.so) < 0 AND MAX(x.luc) < (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
+    sql: `SELECT order_id, ben, CASE WHEN so_thuong < 0 THEN so_thuong ELSE so_thuong + so_dau + so_thuong_mai END AS so FROM (${SO_DU_GIU_HO_THEO_CAP})
+     WHERE (${VI_PHAM_GIU_HO}) AND luc < (SELECT cutoff_at FROM bil_audit_cutoff WHERE code = 'R-BIL-13')`,
     mode: "rows",
     level: "warn",
   },
@@ -2816,7 +2841,7 @@ export const CHECKS = [
   },
   {
     // R-PRC-MM1 (Đ1): loại «Khách lẻ» (LD_MUA_MOI) phải có cấp gán hôm nay VÀ cấp đó có mức phạm vi «mọi dịch vụ» đang hiệu lực (0 % cũng là một mức). Thiếu thì đơn của người mua
-    // mới kẹt ở bước «Khách đã trả đủ». CÙNG điều kiện với cờ `nhacNguoiMuaMoi` của `GET /api/pricing/muc-ta` (hai cách viết, một bài cho cả hai: loai-nguoi-mua-moi.test.ts + bài này).
+    // mới kẹt ở bước «Đối tác đã trả đủ». CÙNG điều kiện với cờ `nhacNguoiMuaMoi` của `GET /api/pricing/muc-ta` (hai cách viết, một bài cho cả hai: loai-nguoi-mua-moi.test.ts + bài này).
     code: "R-PRC-MM1",
     what: "loại «Khách lẻ» (người mua mới) chưa được gán cấp hôm nay, hoặc cấp của nó không có mức hoa hồng phạm vi «mọi dịch vụ» đang hiệu lực",
     sql: `SELECT NOT EXISTS (SELECT 1 FROM prc_role_tier g JOIN prc_commission_rule r ON r.target_tier_code = g.tier_code AND r.scope = 'ALL' AND ${CHUA_HUY("r")}

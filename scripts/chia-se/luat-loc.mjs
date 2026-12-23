@@ -69,8 +69,8 @@ export const CONG_CU_TAY = ["scripts/create-staff.mjs", "scripts/dev-iphone.mjs"
 /** Tệp dùng chung của bài kiểm (khung thử, dữ liệu gieo) được đi. Bộ thử tấn công của kiểm toán (`*.test.mjs`) và README ở đó thì ở lại. */
 export const KIEM_CHUNG_DI = new Set(
   [
-    "harness.mjs", "chi-tien-mat.mjs", "cloudflare-workers-gia.mjs", "dieu-chinh-lib.mjs", "dieu-phoi-khung.mjs", "dong-ho-gio-xau.mjs", "dong-tien.mjs",
-    "gieo-ban-chup.mjs", "gieo-cap-mua-moi.mjs", "gieo-vc.mjs", "huy-don.mjs", "muc-hien-mo-duoc-khung.mjs", "nhat-ky-hang.mjs",
+    "harness.mjs", "chan-roi-nop.mjs", "chi-tien-mat.mjs", "cloudflare-workers-gia.mjs", "dieu-chinh-lib.mjs", "dieu-phoi-khung.mjs", "dong-ho-gio-xau.mjs", "dong-tien.mjs",
+    "gieo-ban-chup.mjs", "gieo-cap-mua-moi.mjs", "gieo-vc.mjs", "huy-don.mjs", "muc-hien-mo-duoc-khung.mjs", "nhat-ky-hang.mjs", "nop-theo-cong-no.mjs",
     "thung-rac-cau-hinh-khung.mjs", "thung-rac-ho-so-khung.mjs", "thung-rac-quet-khung.mjs",
     "thung-rac-route-ghi-ds.mjs", "tra-sau-moc.mjs", "xac-nhan-khung.mjs",
   ].map((t) => `tests/audit/${t}`),

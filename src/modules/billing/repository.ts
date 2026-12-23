@@ -59,7 +59,7 @@ export async function receiptsOfOrders(db: D1Database, orderIds: readonly string
 }
 export const receiptById = (db: D1Database, id: string): Promise<ReceiptDbRow | null> => db.prepare(RECEIPT_BY_ID).bind(id).first<ReceiptDbRow>();
 
-const LINE_COLS = `l.id, l.posting_id, l.debtor_party_id, l.creditor_party_id, l.amount, l.kind_code, l.order_id, l.receipt_id, l.reverses_line_id, l.created_at,
+const LINE_COLS = `l.id, l.posting_id, l.debtor_party_id, l.creditor_party_id, l.amount, l.kind_code, l.order_id, l.receipt_id, l.reverses_line_id, l.created_at, l.agent_debt_basis,
   p.kind_code AS posting_kind, p.occurred_date, p.reason, ol.order_code`;
 const LINE_JOIN = `FROM bil_debt_line l JOIN bil_posting p ON p.id = l.posting_id LEFT JOIN v_ord_order_label ol ON ol.id = l.order_id`;
 const LINES_OF_ORDER = defineSql("billing", "lines_of_order", `SELECT ${LINE_COLS} ${LINE_JOIN} WHERE l.order_id = ?1 ORDER BY l.rowid`);
@@ -69,6 +69,21 @@ const LINES_OF_PARTY = defineSql(
   "lines_of_party",
   `SELECT ${LINE_COLS}, (l.order_id IN (SELECT order_id FROM v_ord_order_trash)) AS don_da_xoa ${LINE_JOIN} WHERE l.debtor_party_id = ?1 OR l.creditor_party_id = ?1 ORDER BY l.rowid`,
 );
+/**
+ * ADR-0281 Đ3 (ô «Đối tác nộp trước» của Sổ công nợ): MỌI dòng sổ của những đơn đang có dòng nộp mang dấu «nộp theo công nợ đại lý» mà đơn CHƯA huỷ và CHƯA qua bước
+ * «Đối tác đã trả đủ» (view công bố `v_ord_order_state`). Số tính ở mã bằng hàm thuần `nopTruocChoChot` — câu này chỉ chọn đơn, không cộng tiền.
+ */
+const LINES_NOP_TRUOC_CHO_CHOT = defineSql(
+  "billing",
+  "lines_nop_truoc_cho_chot",
+  `SELECT l.order_id, l.debtor_party_id, l.creditor_party_id, l.amount, l.agent_debt_basis FROM bil_debt_line l
+   WHERE l.order_id IN (
+     SELECT m.order_id FROM bil_debt_line m JOIN v_ord_order_state s ON s.id = m.order_id
+     WHERE m.agent_debt_basis = 1 AND s.status <> 'cancelled' AND s.delivered_at IS NULL)
+   ORDER BY l.rowid`,
+);
+export type DongNopTruocRow = { order_id: string; debtor_party_id: string; creditor_party_id: string; amount: number; agent_debt_basis: number };
+export const linesNopTruocChoChot = async (db: D1Database): Promise<DongNopTruocRow[]> => (await db.prepare(LINES_NOP_TRUOC_CHO_CHOT).all<DongNopTruocRow>()).results;
 const LINES_OF_RECEIPT = defineSql("billing", "lines_of_receipt", `SELECT ${LINE_COLS} ${LINE_JOIN} WHERE l.receipt_id = ?1 ORDER BY l.rowid`);
 const LINE_BY_ID = defineSql("billing", "line_by_id", `SELECT ${LINE_COLS} ${LINE_JOIN} WHERE l.id = ?1`);
 const LINE_REVERSED = defineSql("billing", "line_reversed", `SELECT id FROM bil_debt_line WHERE reverses_line_id = ?1`);
@@ -84,6 +99,8 @@ export interface LineDbRow {
   receipt_id: string | null;
   reverses_line_id: string | null;
   created_at: string;
+  /** 1 = dòng nộp mang dấu «nộp theo công nợ đại lý» (ADR-0280 Đ3 mục 3, migration 0241). */
+  agent_debt_basis: number;
   posting_kind: string;
   occurred_date: string;
   reason: string | null;
@@ -327,7 +344,7 @@ const RECEIPT_BEFORE_DELIVERED = defineSql(
    WHERE EXISTS (SELECT 1 FROM v_ord_order_state WHERE id = ?2 AND delivered_at IS NULL)`,
 );
 /**
- * ADR-0182 phần B Đ2 mục 9, 13: khoản «Khách đã trả bạn X ₫» ghi kèm khoản nộp — CHỈ khi khoản nộp ?14 của CHÍNH lô đã chèn (còn chờ) và đơn chưa «Khách đã trả đủ».
+ * ADR-0182 phần B Đ2 mục 9, 13: khoản «Khách đã trả bạn X ₫» ghi kèm khoản nộp — CHỈ khi khoản nộp ?14 của CHÍNH lô đã chèn (còn chờ) và đơn chưa «Đối tác đã trả đủ».
  * Câu khoản nộp thua lính gác (đơn vừa đổi trạng thái giữa lúc đọc và lúc ghi) thì câu này không chèn ⇒ không có khoản thu / dòng giữ hộ mồ côi.
  */
 const RECEIPT_WITH_REMITTANCE = defineSql(
@@ -511,6 +528,21 @@ export interface NewLine {
 }
 export const lineIfPostingStatement = (db: D1Database, l: NewLine) =>
   db.prepare(LINE_IF_POSTING).bind(l.id, l.postingId, l.debtorPartyId, l.creditorPartyId, l.amount, l.kind, l.orderId, l.receiptId, l.reversesLineId, l.at, l.by, l.orderServiceId);
+
+/**
+ * ADR-0280 Đ3 mục 3 (migration 0241): dòng NỘP của bên đặt mang dấu «nộp theo công nợ đại lý» (`agent_debt_basis = 1`) — trigger `bil_debt_line_settlement_no_flip` không so dòng này
+ * với số đang nợ theo sổ; trigger `bil_debt_line_agent_debt_basis` tự kiểm đây là dòng nộp gốc mà bên nộp là bên đặt của đơn. Trần (Công nợ còn lại) do nơi gọi canh, sát trước lô.
+ * CHỈ `xacNhanKhoanNop` (khoan-nop.ts) dùng câu này; mọi dòng khác đi `lineIfPostingStatement` (dấu 0 mặc định). Cùng lính gác «phiếu đã chèn».
+ */
+const LINE_NOP_THEO_CONG_NO = defineSql(
+  "billing",
+  "line_nop_theo_cong_no",
+  `INSERT INTO bil_debt_line (id, posting_id, debtor_party_id, creditor_party_id, amount, kind_code, order_id, trip_id, order_service_id, receipt_id, reverses_line_id,
+     created_at, created_by, updated_at, updated_by, agent_debt_basis)
+   SELECT ?1, ?2, ?3, ?4, ?5, 'SETTLEMENT', ?6, NULL, NULL, NULL, NULL, ?7, ?8, ?7, ?8, 1 WHERE EXISTS (SELECT 1 FROM bil_posting WHERE id = ?2)`,
+);
+export const lineNopTheoCongNoStatement = (db: D1Database, l: Pick<NewLine, "id" | "postingId" | "debtorPartyId" | "creditorPartyId" | "amount" | "orderId" | "at" | "by">) =>
+  db.prepare(LINE_NOP_THEO_CONG_NO).bind(l.id, l.postingId, l.debtorPartyId, l.creditorPartyId, l.amount, l.orderId, l.at, l.by);
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Dấu "đã nhập phần mềm kế toán" (ADR-0060, migration *_billing_nhap_ke_toan.sql) — CHỈ-THÊM; trạng thái hiện tại = dòng rowid LỚN NHẤT của đơn.

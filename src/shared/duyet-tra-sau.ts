@@ -111,7 +111,7 @@ export function kiemLyDoDuyet(lyDo: unknown): { ok: true; lyDo: string } | { ok:
 export const MA_DON_KHONG_DUYET = {
   don_con_nhap: "Đơn còn nháp nên chưa duyệt trả sau được. Xác nhận đơn trước.",
   don_da_huy: "Đơn đã huỷ nên không duyệt trả sau được.",
-  don_da_giao: "Đơn đã ở bước «Khách đã trả đủ» nên không duyệt trả sau được.",
+  don_da_giao: "Đơn đã ở bước «Đối tác đã trả đủ» nên không duyệt trả sau được.",
   don_da_tra_sau: "Đơn này đã là đơn trả sau.",
   don_tra_luc_checkin: "Đơn «Trả lúc check-in» không duyệt trả sau được.",
   don_khong_phai_don_doi_tac: CAU_BEN_DAT_KHONG_PHAI_DOI_TAC,

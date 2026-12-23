@@ -1,5 +1,5 @@
 // ADR-0182 phần A — Đ1: công nợ đại lý = Σ giá đại lý (thành tiền − hoa hồng, bản chụp lúc xác nhận) − tiền Tour Đảo đã nhận (đã xác nhận). Số nợ Trả sau (hạn mức,
-// danh sách nợ) đọc ĐÚNG công thức này; số KHÔNG đổi khi qua «Khách đã trả đủ» (bản cũ đổi giữa chừng — Bối cảnh ADR-0182). Khung thử thật (tests/audit/xac-nhan-khung.mjs).
+// danh sách nợ) đọc ĐÚNG công thức này; số KHÔNG đổi khi qua «Đối tác đã trả đủ» (bản cũ đổi giữa chừng — Bối cảnh ADR-0182). Khung thử thật (tests/audit/xac-nhan-khung.mjs).
 // Tên người, SĐT là GIẢ.
 // ĐỔI CÓ CHỦ ĐÍCH 15/11 (phí đưa đón Đợt C, Task 5; ADR-0203 ĐB3, chủ chọn 14/11 «có, cộng vào số đại lý nợ»; sổ vàng SV-PD-25): bài «Đ1 mục 9» trước khoá «tổng công nợ trùng
 // `phanThuongMaiCuaDon` từng đơn»; nay đơn có dòng phí đưa đón nên khoá thành «trùng `phanThuongMaiCuaDon` + Σ phí đón hiện hành của đơn» (`phiDon` riêng, hoa hồng không tính trên phí;
@@ -56,12 +56,12 @@ const noDon = async (w: W, id: string): Promise<number> =>
   ((await w.call("GET", `/api/tra-sau/han-muc/${BEN}/don`, { as: ACC })).json.don as { orderId: string; no: number }[]).find((d) => d.orderId === id)?.no ?? 0;
 const dangNo = async (w: W) => ((await w.call("GET", "/api/tra-sau/han-muc", { as: ACC })).json.danhSach as { partyId: string; dangNo: number }[]).find((d) => d.partyId === BEN)?.dangNo;
 async function xongVaDuTien(w: W, id: string): Promise<void> {
-  w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(0), id); // «Khách đã trả đủ» chỉ từ ngày đi
+  w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(0), id); // «Đối tác đã trả đủ» chỉ từ ngày đi
   const g = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} });
   assert.equal(g.status, 200, g.text);
 }
 
-test("Đ1: nợ = giá đại lý ngay từ lúc xác nhận; giảm giá không đổi nợ; nộp một phần trừ đúng; qua «Khách đã trả đủ» số KHÔNG đổi; nộp đủ thì 0", async () => {
+test("Đ1: nợ = giá đại lý ngay từ lúc xác nhận; giảm giá không đổi nợ; nộp một phần trừ đúng; qua «Đối tác đã trả đủ» số KHÔNG đổi; nộp đủ thì 0", async () => {
   const w = dung();
   await hanMuc(w, true);
   const id = await donDaiLy(w, GIAM);
@@ -73,10 +73,18 @@ test("Đ1: nợ = giá đại lý ngay từ lúc xác nhận; giảm giá không
   assert.equal((await nop(w, id, 200_000)).status, 201);
   const truoc = await noDon(w, id);
   assert.equal(truoc, giaDaiLy - 200_000, "nộp qua quyết toán: trừ đúng số nộp");
-  await xongVaDuTien(w, id);
-  assert.equal(await noDon(w, id), truoc, "qua «Khách đã trả đủ» số nợ không đổi (không trừ hoa hồng hai lần)");
+  // ĐỔI CÓ CHỦ ĐÍCH 22/12/2026 (ADR-0280 Đ1 mục 3; chủ 22/12: «hệ thống chỉ theo dõi công nợ giữa đại lý và công ty Tour đảo»): còn nợ thì bước «Đối tác đã trả đủ» bị chặn,
+  // nên bài nộp đủ TRƯỚC rồi mới qua bước (bản cũ: qua bước khi còn nợ 300.000 rồi nộp sau). Vẫn khoá «qua bước số không đổi» bằng số của phiếu công nợ (có cả số âm).
+  const chan = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} });
+  assert.equal(chan.status, 409, "đại lý đã ghi «Tôi thu» đủ bán lẻ nhưng còn nợ Tour Đảo ⇒ chưa qua bước");
   assert.equal((await nop(w, id, truoc)).status, 201);
   assert.equal(await noDon(w, id), 0, "nộp đủ giá đại lý thì hết nợ");
+  assert.equal(await dangNo(w), 0);
+  const phieu = async () => (await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: ACC })).json.phieu.conLai as number;
+  assert.equal(await phieu(), 0);
+  await xongVaDuTien(w, id);
+  assert.equal(await phieu(), 0, "qua «Đối tác đã trả đủ» số nợ không đổi (không trừ hoa hồng hai lần — trừ hai lần thì ra −100.000)");
+  assert.equal(await noDon(w, id), 0);
   assert.equal(await dangNo(w), 0);
 });
 
@@ -219,4 +227,89 @@ test("Đ1 mục 2: hoa hồng lớn hơn thành tiền ⇒ giá đại lý ÂM, 
   assert.equal(await noDon(w, id), 0, "số dùng cho hạn mức kẹp ≥ 0 từng đơn (Đ1 mục 8)");
   const p = (await phieu(w, id, ACC)).json.phieu;
   assert.deepEqual([p.tong, p.conLai, p.qr], [-200_000, -200_000, null], "phiếu hiện số âm (Tour Đảo nợ đại lý), không QR");
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// ADR-0280 Đ2 mục 3 (chủ duyệt 22/12/2026): mọi nơi đọc hàm «Công nợ đại lý» đổi số theo khi có tiền quầy nhà cung cấp đã được Kế toán xác nhận. Hai nơi kiểm ở đây:
+// hạn mức trả sau đang dùng (+ danh sách nợ của bên đặt, «Trả sau của tôi» đọc cùng `noCuaBenDat`) và vế «công nợ ≤ 0» của cửa mở vé. Các nơi khác: bảng ở sổ điều phối ADR-0280.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+const NCC = "pty-ncc-0280"; // quầy nhà cung cấp của ZB1 — hồ sơ tổ chức, vai SUPPLIER, không tài khoản
+async function coNhaCungCap(w: W): Promise<void> {
+  const AT = "2026-10-01T00:00:00.000Z";
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Quầy Thử', 1, ?, ?)").run(NCC, AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-0280-ncc', ?, 'SUPPLIER', '2026-01-01', ?, ?)").run(NCC, AT, AT);
+  const c = await w.call("POST", "/api/pricing/cung-ung", { as: ACC, body: { phamVi: "SERVICE", catalogCode: "ZB1", nguoiBanPartyId: NCC, tyLeMuaBp: 8000, tuNgay: "2026-01-01" } });
+  assert.equal(c.status, 201, c.text);
+}
+async function mucHoaHong(w: W): Promise<void> {
+  const m = await w.call("POST", "/api/pricing/hoa-hong", { as: ACC, body: { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "PER_PAX", moiKhach: 50_000, tuNgay: "2026-01-01" } });
+  assert.equal(m.status, 201, m.text);
+}
+/** Kế toán ghi thẳng khoản khách trả tại quầy (giữ hộ ngay trên quầy — đã là «Kế toán xác nhận»). */
+const quayThu = (w: W, id: string, soTien: number) => w.call("POST", `/api/orders/${id}/payments`, { as: ACC, body: { soTien, hinhThuc: "CASH", nguoiThu: { nhaCungCapPartyId: NCC } } });
+
+/** Mọi nơi đọc số nợ của MỘT đơn Trả sau của đối tác, mỗi nơi qua đúng đường nó đang dùng: [hạn mức đã dùng (danh sách), nợ của đơn (danh sách đơn nợ), hạn mức của hồ sơ,
+ *  «Trả sau của tôi» (đối tác đọc), nợ trên trang đơn (`traSauCuaDon` — cũng là số cổng huỷ và cổng sửa tăng đọc), có điều vướng «Trả sau còn nợ» khi xoá hồ sơ không (1 / 0),
+ *  số trên QR của phiếu = trần khoản nộp]. */
+async function moiNoiDoc(w: W, id: string): Promise<number[]> {
+  const hoSo = await w.call("GET", `/api/tra-sau/han-muc/${BEN}`, { as: ACC });
+  assert.equal(hoSo.status, 200, hoSo.text);
+  const cuaToi = await w.call("GET", "/api/tra-sau/cua-toi", { as: DT });
+  assert.equal(cuaToi.status, 200, cuaToi.text);
+  const don = await w.call("GET", `/api/orders/${id}`, { as: ADM });
+  assert.equal(don.status, 200, don.text);
+  const p = await phieu(w, id, DT);
+  assert.equal(p.status, 200, p.text);
+  const vuong = (await app.vuongXoaHoSo(w.env.DB, BEN)) as { ma: string }[];
+  return [
+    (await dangNo(w)) ?? 0, await noDon(w, id), hoSo.json.dangNo as number, cuaToi.json.dangNo as number,
+    don.json.traSau.no as number, vuong.some((v) => v.ma === "tra_sau_con_no") ? 1 : 0, p.json.phieu.qr?.soTien ?? 0,
+  ];
+}
+
+test("ADR-0280 Đ2 mục 3 — mọi nơi đọc số nợ đổi theo khi quầy thu (đã xác nhận): hạn mức đã dùng, danh sách đơn nợ, «Trả sau của tôi», cổng huỷ, chặn xoá hồ sơ, số trên QR / trần khoản nộp, nhắc hạn", async () => {
+  const w = dung();
+  await hanMuc(w, true);
+  await caiTaiKhoan(w);
+  await coNhaCungCap(w);
+  const id = await donDaiLy(w);
+  const giaDaiLy = TONG - HOA_HONG; // 500.000
+  assert.deepEqual(await moiNoiDoc(w, id), [giaDaiLy, giaDaiLy, giaDaiLy, giaDaiLy, giaDaiLy, 1, giaDaiLy]);
+  assert.equal((await quayThu(w, id, 450_000)).status, 201);
+  assert.deepEqual(await moiNoiDoc(w, id), [50_000, 50_000, 50_000, 50_000, 50_000, 1, 50_000], "bản 3.115: mọi nơi vẫn 500.000 (tiền quầy bị coi là chưa về)");
+  assert.equal((await quayThu(w, id, 150_000)).status, 201);
+  assert.deepEqual(await moiNoiDoc(w, id), [0, 0, 0, 0, 0, 0, 0], "quầy thu đủ giá bán lẻ 600.000 > giá đại lý: nợ của đơn không âm trong hạn mức (ADR-0168 Đ3), không còn QR, không còn đơn nợ");
+  const p = (await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: ACC })).json.phieu;
+  assert.deepEqual([p.tong, p.daThu, p.conLai], [giaDaiLy, TONG, -HOA_HONG], "phiếu giữ dấu: Tour Đảo cần trả lại đối tác đúng hoa hồng");
+  // Nhắc hạn (ADR-0181): đơn đã hết nợ nhờ tiền quầy thì không bị nhắc, kể cả khi đã quá hạn trả.
+  const { tacNhan } = await import("./shared/permissions.ts");
+  const han = String(w.q("SELECT credit_due_at AS h FROM orders WHERE id = ?", id)[0].h);
+  assert.equal(await app.nhacHanTraSau(w.env.DB, tacNhan("NHAC_HAN_TRA_SAU"), new Date(Date.parse(han) + 3_600_000).toISOString()), 0, "bản 3.115: 1 tin nhắc");
+});
+
+test("ADR-0280 Đ2 mục 3 — vế «công nợ ≤ 0» của cửa mở vé: đơn Thanh toán ngay do đối tác lập, quầy thu 500.000 ₫ (đã xác nhận) + đối tác tự ghi «Tôi thu» 100.000 ₫ ⇒ sổ bán lẻ đủ VÀ công nợ 0 ⇒ vé mở (bản 3.115: khoá)", async () => {
+  const w = dung();
+  await mucHoaHong(w); // không cấp hạn mức: đối tác có hạn mức thì đơn buộc Trả sau, mà cửa này chỉ của đơn Thanh toán ngay
+  await coNhaCungCap(w);
+  const r = await w.call("POST", "/api/orders", { as: DT, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))], paymentTerm: "PREPAID" } });
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id as string;
+  assert.equal((await w.call("POST", `/api/orders/${id}/gui-don`, { as: DT, body: {} })).status, 200);
+  const ve = async () => { const v = await w.call("GET", `/api/ve/don/${id}`, { as: ADM }); assert.equal(v.status, 200, v.text); return v.json.thuDu as boolean; };
+  const conLai = async () => (await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: ACC })).json.phieu.conLai as number;
+  assert.equal((await quayThu(w, id, 400_000)).status, 201);
+  assert.equal((await toiThu(w, id, 200_000)).status, 201);
+  assert.deepEqual([await conLai(), await ve()], [100_000, false], "sổ bán lẻ đủ 600.000 nhưng đối tác còn nợ Tour Đảo 100.000 ⇒ vé còn khoá (vế bán lẻ và vế công nợ đều phải đúng)");
+  const w2 = dung();
+  await mucHoaHong(w2);
+  await coNhaCungCap(w2);
+  const r2 = await w2.call("POST", "/api/orders", { as: DT, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))], paymentTerm: "PREPAID" } });
+  const id2 = r2.json.order.id as string;
+  assert.equal((await w2.call("POST", `/api/orders/${id2}/gui-don`, { as: DT, body: {} })).status, 200);
+  assert.equal((await quayThu(w2, id2, 500_000)).status, 201);
+  assert.equal((await toiThu(w2, id2, 100_000)).status, 201);
+  const p2 = (await w2.call("GET", `/api/orders/${id2}/cong-no-dai-ly`, { as: ACC })).json.phieu;
+  assert.deepEqual([p2.daThu, p2.conLai], [500_000, 0], "quầy thu đúng giá đại lý; 100.000 đối tác giữ là hoa hồng của họ");
+  const v2 = await w2.call("GET", `/api/ve/don/${id2}`, { as: ADM });
+  assert.equal(v2.json.thuDu, true, `vé mở: ${v2.text}`);
 });

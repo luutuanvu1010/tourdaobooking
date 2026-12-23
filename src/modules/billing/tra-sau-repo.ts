@@ -210,7 +210,7 @@ const NHAC_GHI = defineSql(
 export const ghiNhacStatement = (db: D1Database, v: { orderId: string; loai: string; moc: string; partyId: string; at: string }) =>
   db.prepare(NHAC_GHI).bind(v.orderId, v.loai, v.moc, v.partyId, v.at);
 /**
- * Đơn Trả sau đã xác nhận còn mốc hạn trả (ứng viên nhắc) — lọc nợ ở JS bằng cùng hàm tính nợ. GỒM CẢ đơn đã tới bước «Khách đã trả đủ» (ADR-0181 Đ1): đối tác ghi đủ tiền mà chưa nộp
+ * Đơn Trả sau đã xác nhận còn mốc hạn trả (ứng viên nhắc) — lọc nợ ở JS bằng cùng hàm tính nợ. GỒM CẢ đơn đã tới bước «Đối tác đã trả đủ» (ADR-0181 Đ1): đối tác ghi đủ tiền mà chưa nộp
  * thì đơn vẫn còn nợ (ADR-0177) và vẫn được nhắc; ADR-0173 Đ3 mục 2 chỉ bỏ đơn ĐÃ TRẢ ĐỦ. Danh sách lớn dần theo mọi đơn Trả sau đã xong (ADR-0181 Hệ quả, xem lại khi lớn).
  */
 // ADR-0164 Đ3, ADR-0238 Đ1 (Task 5): CHỈ đường đọc của Cron nhắc hạn — bỏ đơn đang ở Thùng rác TRƯỚC khi ghi tin (trigger 0196 chặn `bil_credit_reminder` của đơn đó; thiếu
