@@ -2,7 +2,31 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.115 ĐÃ LÊN PRODUCTION (ADR-0279 bản «gỡ kẹt»: đơn của đại lý qua bước «Khách đã trả đủ» khi đại lý đã trả đủ số phải trả cho Tour Đảo, máy tự ghi phần chênh; Kế toán bấm được bước này; cột «Còn thu» theo nợ của đại lý ở mọi vai; không migration)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.116 ĐÃ LÊN PRODUCTION (ADR-0280: đơn của đối tác lấy số chính là số đối tác còn nợ Tour Đảo, bước chốt chặn theo nợ và đổi tên thành «Đối tác đã trả đủ», khoản nộp tới đúng Công nợ còn lại; ADR-0281: tiền đối tác nộp trước khi chốt bước đứng riêng ở «Đối tác nộp trước», không tính là «Công ty đang nợ», không trả lại được bằng lệnh một người; một migration 0241)
+
+Chủ tự chạy lệnh chỉ đọc xem bảng đơn đổi số, rồi `day-len`, rồi `npm run trien-khai` sáng 23/12. Quyết định: ADR-0280 (chủ duyệt 22/12 «Duyệt 0280») và ADR-0281 (chủ duyệt 22/12 «Duyệt 0281», chọn làm chung lần phát hành). Sổ điều phối `docs/superpowers/plans/2026-12-22-adr-0280-thi-cong-nhat-ky.md`; báo cáo `docs/superpowers/specs/2026-12-22-adr-0280-0281-ket-qua.md`. Khối dưới đây do máy in ở ô Terminal của chủ, phiên thi công chép lại nguyên văn.
+
+- Ngày giờ: 2026-12-23 07:58 (giờ Việt Nam)
+- Commit: 3b26f1b17 ADR-0281 việc B6: ghi lượt kiểm cuối rút gọn theo lời chủ
+- Kiểm đủ bộ (GitHub): XANH lúc 2026-12-22T23:53:35Z (có đổi quy trình kiểm — xem lý do bên dưới)
+- Lượt kiểm: https://github.com/luutuanvu1010/tourdaobooking/actions/runs/51201063552
+- Đổi quy trình kiểm — lý do của chủ: Khai cột dấu 0/1 mới của migration 0241 (ADR-0280) là không phải tiền; không nới luật cho cột tiền nào (tệp điều khiển việc kiểm đổi: scripts/cot-tien.mjs)
+- Migration đã áp: 0241_nop_theo_cong_no_dai_ly.sql
+- Điểm khôi phục Time Travel trước khi áp: 00004b17-00000000-0000514a-a3c09d2c77f50d7b3d9e9889041cc1df
+- Worker Version ID: aa2fbf1a-3441-427d-8334-32cafbdb10e8
+- Kiểm dữ liệu (audit-invariants --db remote): ĐẠT
+- Phiên bản: 3.116
+- Cổng phiên bản trước deploy: ĐẠT
+- Cổng phiên bản sau deploy: ĐẠT
+- Thời gian (không tính lúc chờ chủ trả lời): day-len 7 phút 21 giây (chuẩn bị ở máy 0 phút 03 giây; chờ GitHub kiểm 7 phút 15 giây; so sánh và tóm tắt 0 phút 03 giây); trien-khai 0 phút 44 giây (cổng chỉ-đọc 0 phút 10 giây; build và đọc kết quả kiểm 0 phút 02 giây; migration 0 phút 04 giây; deploy 0 phút 24 giây; kiểm sau deploy 0 phút 04 giây); TỔNG 8 phút 05 giây
+
+Xác nhận chỉ đọc sau triển khai (phiên thi công, sáng 23/12): `GET /api/auth/config` trả `version: 3.116`, bảo trì tắt; `origin/main` = `3b26f1b17`.
+
+Bảng đơn đổi số chủ chạy trước khi nhập (`node scripts/bang-don-doi-so-adr-0280.mjs --db remote`, chỉ đọc, sáng 23/12): 66 đơn đang mở; 65 đơn đi luật công nợ; 1 đơn còn đi luật bán lẻ vì mang dấu Tắt mà người lập không phải bên đặt; 0 đơn đứng tên «Khách lẻ»; **0 đơn bị đổi số nợ khi phát hành**.
+
+**Còn treo sau lần này (ADR-0280, ADR-0281):** (1) Chưa ai bấm thử trên bản chạy thật 3.116 (bước «Đối tác đã trả đủ», ô «Đối tác nộp trước» ở Sổ công nợ, khối «Kế toán» ở trang đơn); chưa thử iPhone thật. (2) Bảng đơn đổi số không đếm đơn mà khách đã trả đủ cho đối tác nhưng đối tác còn nợ công ty: các đơn đó trước 3.116 chốt bước được, nay bị giữ tới khi đối tác trả đủ (đúng ADR-0280 Đ1); chưa ai đếm có bao nhiêu đơn như vậy. (3) Ba câu hỏi không chặn còn chờ chủ, ở sổ điều phối: câu 1 (chữ câu báo khi lệnh chốt bước kèm khoản thu), câu 3 (huỷ một khoản nộp sau khi đã chốt bước: đi đường điều chỉnh hay làm lệnh riêng), câu 4 (Hướng dẫn Kế toán và Đối tác đã chạm trần độ dài; một câu nói rộng hơn mã). (4) Lượt kiểm ở máy trước khi nhập rút gọn theo lời chủ («chỉ chạy bộ kiểm 10 phút thôi»): kiểm kiểu và `npm test` đủ bộ sạch; thử đầu-cuối và đo khung do GitHub kiểm ở lượt trên (xanh). (5) Người kiểm độc lập kết luận «đạt» tại `5d55930ee`; các lần lưu sau đó chỉ là tài liệu. Chưa kiểm: tốc độ, và trường hợp hai lệnh «trả» ghi cùng lúc. (6) Mục nhật ký thay đổi 3.116 ghi ngày 22/12 và còn dòng chú thích «số tạm» trong `src/shared/changelog.ts`; bản chạy thật lên ngày 23/12. Sửa ngày là đổi mã, để lần phát hành sau. (7) Bản «Rà tên nút» (`claude/loving-rosalind-f331e2`) cũng ghi số 3.116 và vướng 13 tệp với bản này: nó phải lấy bản chính về, gỡ vướng, đổi số thành 3.117 rồi mới nhập.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.115 ĐÃ LÊN PRODUCTION (ADR-0279 bản «gỡ kẹt»: đơn của đại lý qua bước «Khách đã trả đủ» khi đại lý đã trả đủ số phải trả cho Tour Đảo, máy tự ghi phần chênh; Kế toán bấm được bước này; cột «Còn thu» theo nợ của đại lý ở mọi vai; không migration)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` sáng 22/12. Quyết định: ADR-0279 (Đ1, Đ2, Đ3), chủ duyệt 21/12 «Duyệt, mọi vai»; chủ 22/12 trả lời phiên thi công «1 nhập ngay, 2 đúng, 3 đúng». Sổ điều phối `docs/superpowers/plans/2026-12-21-adr-0279-thi-cong-nhat-ky.md`; báo cáo `docs/superpowers/specs/2026-12-21-adr-0279-ket-qua.md`. Khối dưới đây do máy in ở ô Terminal của chủ, phiên thi công chép lại, phiên lập kế hoạch dán vào đây.
 

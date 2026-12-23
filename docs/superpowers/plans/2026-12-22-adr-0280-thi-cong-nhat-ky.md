@@ -408,3 +408,13 @@ Người kiểm tự làm lại phép thử «thấy chặn thật»: bỏ `nopT
 - Như vậy trên mã sẽ nhập: bộ kiểm đầy đủ sạch; thử đầu-cuối đủ bộ gần nhất (116/116) là trên `f7bae1951`, trước các việc B1 đến B4 của ADR-0281 và phần chữ của câu hỏi 5, 6; đo khung màn hình chưa chạy ở máy lần nào cho nhánh này. Hai phần đó để máy GitHub kiểm lúc chủ chạy lệnh nhập; đỏ thì mất một lượt nhập. Đây là chỗ lệch so với cột «Xong khi» của việc B6 (đòi `kiem-truoc-nhap` xanh), làm theo lời chủ.
 - Lần lưu chứa mục này chỉ thêm chữ vào sổ và bảng việc (tệp tài liệu), không đổi mã đã kiểm.
 
+
+## Phát hành 3.116 — chủ tự chạy (23/12/2026, sáng)
+
+- **Tin từ phiên lập kế hoạch (sáng 23/12, chỉ để biết):** bản này vướng 13 tệp với bản «Rà tên nút» (`claude/loving-rosalind-f331e2`, cũng ghi số 3.116); thứ tự đề nghị là bản này nhập trước. Người thi công kiểm lại bằng lệnh chỉ đọc: đúng 13 tệp; không sửa gì.
+- **Việc 9 đóng.** Chủ chạy `node scripts/bang-don-doi-so-adr-0280.mjs --db remote` ở thư mục làm việc này, TRƯỚC lệnh nhập. Kết quả máy in: 66 đơn đang mở (đã xác nhận, chưa Hoàn thành); 65 đi luật công nợ; nhóm còn đi luật bán lẻ vì bản chụp hoa hồng: 0; nhóm còn đi luật bán lẻ vì mang dấu Tắt mà người lập không phải bên đặt: 1; đơn khách lẻ kiểu cũ: 0; đơn đứng tên «Khách lẻ»: 0; **đơn bị đổi số nợ khi phát hành: 0**. Bảng không đếm đơn mới bị giữ ở bước chốt mà số nợ không đổi, cũng không đếm đơn có khoản nộp trước (đã nói với chủ trước khi chủ nhập).
+- **Lệnh nhập.** Chủ chạy `npm run day-len -- claude/modest-napier-2b7a3e`. Lệnh dừng hỏi lý do vì `scripts/cot-tien.mjs` đổi một dòng (khai cột `bil_debt_line.agent_debt_basis` là dấu 0/1, không phải tiền). Lý do chủ gõ: «Khai cột dấu 0/1 mới của migration 0241 (ADR-0280) là không phải tiền; không nới luật cho cột tiền nào». Lượt «Kiểm đủ bộ» trên GitHub XANH lúc 2026-12-22T23:53:35Z; đây là lượt thử đầu-cuối và đo khung đầu tiên chạy trọn trên mã cuối.
+- **Triển khai.** Chủ chạy `npm run trien-khai`: áp migration `0241_nop_theo_cong_no_dai_ly.sql`, deploy, kiểm bất biến dữ liệu trên bản chạy thật ĐẠT (6 cảnh báo có từ trước), cổng phiên bản sau deploy ĐẠT. Khối máy in đã chép nguyên văn vào `docs/HANDOFF-N1.md` mục «TRẠNG THÁI TRIỂN KHAI».
+- **Người thi công xác nhận chỉ đọc sau triển khai:** `GET /api/auth/config` trả `version: 3.116`, bảo trì tắt; `origin/main` = `3b26f1b17`. Người thi công không chạy lệnh nào ghi lên bản chạy thật.
+- **Bảng việc:** ADR-0280 xong 10 / 10; ADR-0281 xong 6 / 6.
+- **Còn treo:** bảy điểm ở `docs/HANDOFF-N1.md`, đoạn «Còn treo sau lần này (ADR-0280, ADR-0281)». Lần lưu chứa mục này chỉ đổi tài liệu, cần một lượt nhập nữa, không cần triển khai.
