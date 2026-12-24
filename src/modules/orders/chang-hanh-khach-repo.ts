@@ -530,6 +530,20 @@ export async function benDatHuong(db: D1Database, partyId: string | null): Promi
   if (partyId === null) return false;
   return Number((await db.prepare(BEN_DAT_TRA_PHI).bind(partyId).first<{ la: number }>())?.la ?? 0) === 1;
 }
+// Thẻ «Đối tác nợ» của màn Sổ công nợ (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md câu 1 — chủ chọn a «khách lẻ tách riêng»): hồ sơ CHỈ mang loại đối tác
+// «Khách lẻ» = đang mở «Khách lẻ» VÀ KHÔNG phải «đối tác trả phí». Vế sau là CHÍNH `VE_BEN_DAT_HUONG` của dấu phí đưa đón (không viết vị từ thứ hai): mang thêm một loại được
+// hưởng khác thì thôi là khách lẻ. Đọc HIỆN TRẠNG theo lô — ?1 = mảng JSON mã hồ sơ, một câu cho cả tập (không tra từng hồ sơ). Chỉ để XẾP NHÓM hiển thị, không phải điều kiện cho phép.
+const BEN_DAT_CHI_KHACH_LE = defineSql(
+  "orders",
+  "bookers_retail_only",
+  `SELECT n.pid AS party_id FROM (SELECT value AS pid FROM json_each(?1)) n
+   WHERE EXISTS (SELECT 1 FROM v_pty_open_role k WHERE k.party_id = n.pid AND k.role_type_code = '${LOAI_NGUOI_MUA_MOI}') AND NOT ${VE_BEN_DAT_HUONG("n.pid")}`,
+);
+/** Trong `partyIds`, tập hồ sơ CHỈ mang loại đối tác «Khách lẻ» (xem chú thích câu). HÀM CÔNG BỐ, không tự kiểm quyền, chỉ trả mã hồ sơ. Rỗng ⇒ không truy vấn. */
+export async function benDatChiKhachLe(db: D1Database, partyIds: readonly string[]): Promise<Set<string>> {
+  if (partyIds.length === 0) return new Set();
+  return new Set((await db.prepare(BEN_DAT_CHI_KHACH_LE).bind(JSON.stringify([...new Set(partyIds)])).all<{ party_id: string }>()).results.map((r) => r.party_id));
+}
 
 // ADR-0251 Q1.1 (bản 4): câu xác nhận ghi MỘT lần dấu `transfer_fee_on_booker` = 1 ⟺ bên đặt lúc xác nhận là đối tác được hưởng (vị từ `VE_BEN_DAT_HUONG`, KHÔNG gồm vế
 // «đơn do tài khoản Đối tác lập» của partner_cash_only — Q1.7). Trigger 0224 chỉ cho NULL → giá trị trong câu này.

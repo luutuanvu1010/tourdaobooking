@@ -1,0 +1,98 @@
+// Thẻ «Đối tác nợ» của màn Sổ công nợ — việc V1 của kế hoạch docs/superpowers/plans/2026-12-24-man-tong-no-doi-tac-ke-hoach.md; đặc tả
+// docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md mục 3 gạch «Đơn nào được tính». Câu đọc «đơn được tính»: đơn ĐÃ XÁC NHẬN, chưa huỷ, chưa «Hoàn thành», có bên đặt —
+// đọc qua view công bố của orders (billing không đọc thẳng bảng `orders`). Khung thử thật (tests/audit/xac-nhan-khung.mjs); đơn dựng thẳng bằng INSERT để có đủ mọi trạng thái
+// mà không phải lập qua form; «Đối tác đã trả đủ», «Hoàn thành» và Thùng rác đi qua route thật. Tên người, SĐT là GIẢ.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+// tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
+import { A, ACC, PARTNER, SUP, setup } from "../../../tests/audit/xac-nhan-khung.mjs";
+import { gieoBanChup } from "../../../tests/audit/gieo-ban-chup.mjs";
+import { gieoLyDoHuy } from "../../../tests/audit/huy-don.mjs";
+import { donTinhCongNo } from "./doi-tac-no-repo.ts";
+
+type W = ReturnType<typeof setup>;
+const AT = "2026-12-01T00:00:00.000Z";
+const BEN = `pty-${PARTNER}`;
+const vnHomNay = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+let seq = 0;
+const uuid = () => `d0170000-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
+
+interface Don { ma: string; status?: "draft" | "confirmed" | "cancelled"; booker?: string | null; traSau?: boolean; hanTra?: string | null; hetAnHan?: string | null }
+/** Đơn dựng thẳng: chèn NHÁP (trigger chỉ cho thêm dịch vụ vào đơn nháp) rồi mới đổi trạng thái — khuôn `donDaXacNhan` của lo-ghi.test.ts. */
+function chen(w: W, d: Don): string {
+  const id = uuid();
+  w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, booker_party_id, payment_term, created_at, updated_at)
+    VALUES (?, ?, ?, 'draft', 'Khách Giả', '0900000099', 600000, 600000, 600000, ?, ?, ?, ?)`).run(id, d.ma, A, d.booker === undefined ? BEN : d.booker, d.traSau ? "CREDIT" : "PREPAID", AT, AT);
+  w.sqlite.prepare(`INSERT INTO order_service (id, order_id, name, unit, pax_adult, depart_date) VALUES (?, ?, 'Tour thường', 'perPax', 2, ?)`).run(`${id}-s`, id, vnHomNay());
+  w.sqlite.prepare(`INSERT INTO order_item (id, order_id, service_id, description, quantity, unit_price, line_total) VALUES (?, ?, ?, 'Người lớn', 2, 300000, 600000)`).run(`${id}-i`, id, `${id}-s`);
+  if ((d.status ?? "confirmed") === "draft") return id;
+  w.sqlite.prepare(`UPDATE orders SET status = 'confirmed', confirmed_at = ?, updated_at = ?, credit_due_at = ?, credit_grace_until = ?, credit_due_date = ? WHERE id = ?`)
+    .run(AT, AT, d.hanTra ?? null, d.hetAnHan ?? null, d.hanTra ? d.hanTra.slice(0, 10) : null, id);
+  gieoBanChup(w.sqlite, id); // thiếu bản chụp thì trigger của billing chặn «Đã giao»
+  if (d.status === "cancelled") {
+    gieoLyDoHuy(w.sqlite, id); // trigger `orders_cancel_requires_reason`: lý do trước, rồi mới đổi trạng thái
+    w.sqlite.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(id);
+  }
+  return id;
+}
+/** Đi luồng thật tới «Đối tác đã trả đủ» (Kế toán ghi «Công ty thu» tiền mặt đủ phải thu, Toàn quyền bấm bước) và, nếu cần, «Hoàn thành». */
+async function chot(w: W, id: string, hoanThanh: boolean): Promise<void> {
+  const thu = await w.call("POST", `/api/orders/${id}/payments`, { as: ACC, body: { soTien: 600_000, hinhThuc: "CASH", nguoiThu: "cong_ty" } });
+  assert.equal(thu.status, 201, thu.text);
+  const giao = await w.call("POST", `/api/orders/${id}/delivered`, { as: SUP, body: {} });
+  assert.equal(giao.status, 200, giao.text);
+  if (!hoanThanh) return;
+  const xong = await w.call("POST", `/api/orders/${id}/completed`, { as: ACC, body: {} });
+  assert.equal(xong.status, 200, xong.text);
+}
+const doc = async (w: W) => new Map((await donTinhCongNo(w.env.DB)).map((r) => [r.order_code, r]));
+
+test("V1: đơn nháp, đơn chờ xác nhận (vẫn là nháp), đơn đã huỷ, đơn đã «Hoàn thành», đơn không bên đặt KHÔNG ra; đơn đã xác nhận có ra", async () => {
+  const w = setup();
+  chen(w, { ma: "TD-NHAP", status: "draft" });
+  chen(w, { ma: "TD-HUY", status: "cancelled" });
+  await chot(w, chen(w, { ma: "TD-XONG" }), true);
+  chen(w, { ma: "TD-KHONG-BEN", booker: null });
+  const mo = chen(w, { ma: "TD-MO" });
+  const ra = await doc(w);
+  assert.deepEqual([...ra.keys()].sort(), ["TD-MO"], "chỉ đơn đã xác nhận, chưa «Hoàn thành», có bên đặt");
+  assert.deepEqual(ra.get("TD-MO"), { id: mo, order_code: "TD-MO", booker_party_id: BEN, tra_sau: 0, credit_due_at: null, credit_grace_until: null });
+});
+
+test("V1: đơn đã qua bước «Đối tác đã trả đủ» mà chưa «Hoàn thành» VẪN ra", async () => {
+  const w = setup();
+  const id = chen(w, { ma: "TD-DA-GIAO" });
+  await chot(w, id, false);
+  assert.ok(w.q("SELECT delivered_at FROM orders WHERE id = ?", id)[0].delivered_at, "đơn đã ở bước «Đối tác đã trả đủ»");
+  assert.deepEqual([...(await doc(w)).keys()], ["TD-DA-GIAO"]);
+});
+
+test("V1: đơn trong Thùng rác KHÔNG ra (số tính từ đơn đi theo đơn — ADR-0165 Đ2, ADR-0238 Đ4); khôi phục thì ra lại", async () => {
+  const w = setup();
+  const id = chen(w, { ma: "TD-XOA" });
+  chen(w, { ma: "TD-SONG" });
+  const xoa = await w.call("POST", `/api/orders/${id}/xoa`, { as: SUP, body: { lyDo: "Xoá thử để kiểm thẻ Đối tác nợ" } });
+  assert.equal(xoa.status, 200, xoa.text);
+  assert.deepEqual([...(await doc(w)).keys()], ["TD-SONG"], "đơn đã xoá rời thẻ");
+  const kp = await w.call("POST", `/api/orders/${id}/khoi-phuc`, { as: SUP, body: { lyDo: "Xoá nhầm, khôi phục" } });
+  assert.equal(kp.status, 200, kp.text);
+  assert.deepEqual([...(await doc(w)).keys()].sort(), ["TD-SONG", "TD-XOA"]);
+});
+
+test("V1: hình thức thanh toán và hai mốc hạn trả đi kèm từng đơn (đơn trả sau chưa có hạn: hai mốc trống)", async () => {
+  const w = setup();
+  chen(w, { ma: "TD-NGAY" });
+  chen(w, { ma: "TD-SAU", traSau: true, hanTra: "2026-12-20T03:00:00.000Z", hetAnHan: "2026-12-20T15:00:00.000Z" });
+  chen(w, { ma: "TD-SAU-CHO-HAN", traSau: true });
+  const ra = await doc(w);
+  assert.deepEqual(
+    ["TD-NGAY", "TD-SAU", "TD-SAU-CHO-HAN"].map((m) => [ra.get(m)?.tra_sau, ra.get(m)?.credit_due_at, ra.get(m)?.credit_grace_until]),
+    [[0, null, null], [1, "2026-12-20T03:00:00.000Z", "2026-12-20T15:00:00.000Z"], [1, null, null]],
+  );
+});
+
+test("V1: thứ tự ổn định theo mã đơn", async () => {
+  const w = setup();
+  for (const ma of ["TD-C", "TD-A", "TD-B"]) chen(w, { ma });
+  assert.deepEqual((await donTinhCongNo(w.env.DB)).map((r) => r.order_code), ["TD-A", "TD-B", "TD-C"]);
+});

@@ -940,6 +940,8 @@ export { donDangThuTien, phaiThuNhieuDon, thongTinGiaoDon, type PhaiThuDon, type
 export { datGiaoStatement, hoanThanhStatement, type DatGiaoInput } from "./hoan-tat-repo";
 /** ADR-0251 (B4-R8): MỘT vị từ «hồ sơ đang mang vai được hưởng» — billing dùng cho dấu của lệnh xác nhận và lớp an toàn dòng phí (`billing/phi-don-so.ts`). */
 export { benDatHuong } from "./chang-hanh-khach-repo";
+/** Thẻ «Đối tác nợ» (đặc tả 2026-12-24-man-tong-no-doi-tac): tập bên đặt CHỈ mang loại «Khách lẻ», dựng trên cùng vị từ `benDatHuong` — billing dùng để tách nhóm hiển thị. */
+export { benDatChiKhachLe } from "./chang-hanh-khach-repo";
 // ADR-0278 Đ2, Đ3: chụp hạn trả của đơn duyệt lúc chờ vé — gốc lắp ráp gọi sau mỗi lần giữ vé (`chupHanNeuDuVe`) và ở Cron (`chupHanChoVeAnToan`); kho vé hỏi qua hàm truyền vào.
 export { chupHanChoVeAnToan, chupHanNeuDuVe, type HoiVeChoHan } from "./cho-ve-han";
 

@@ -343,6 +343,7 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/xac-nhan", access: "office" }, // ADR-0182 Đ2 mục 8: dai-ly.nop.xac-nhan, không Đối tác
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/tu-choi", access: "office" }, // ADR-0182 Đ2 mục 8: dai-ly.nop.xac-nhan, không Đối tác
   { method: "GET", path: "/api/ledger/khoan-nop-cho", access: "office" }, // ADR-0182 Đ2 mục 4: dai-ly.nop.xem, không Đối tác
+  { method: "GET", path: "/api/ledger/doi-tac-no", access: "office" }, // thẻ «Đối tác nợ» của Sổ công nợ (đặc tả 2026-12-24-man-tong-no-doi-tac): ledger.view không ngữ cảnh, không Đối tác
   { method: "GET", path: "/api/orders/:id/nhap-ke-toan", access: "orders" }, // ADR-0060: order.view + accounting.entry.view phạm vi đơn
   { method: "POST", path: "/api/orders/:id/nhap-ke-toan", access: "office" }, // ADR-0060: accounting.entry.mark (Kế toán, Toàn quyền)
   { method: "POST", path: "/api/orders/:id/delivered", access: "orders" }, // order.handover { assigned } — HDV đang phụ trách, Quản trị, Toàn quyền
@@ -1067,6 +1068,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // POST /api/catalog/groups/:code/{xoa, khoi-phuc}, POST /api/catalog/dac-diem/:code/{xoa, khoi-phuc} = 681.
   // ADR-0270 (14/12): + POST /api/staff/tai-khoan-goc, POST /api/staff/:id/quan-tri-he-thong (admin; accounts) = 683.
   // ADR-0273 (17/12): + GET, POST /api/tra-sau/chinh-sach-duyet (office; billing; thân hỏi credit.approval_policy.*), POST /api/tra-sau/don/:id/duyet (office; orders; thân hỏi credit.order.approve) = 686.
-  assert.equal(actual.length, 686, "số route thực tế lệch 686 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 686,"SNAPSHOT phải có đúng 686 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // Thẻ «Đối tác nợ» (24/12/2026, đặc tả 2026-12-24-man-tong-no-doi-tac): + GET /api/ledger/doi-tac-no (office; billing; thân hỏi ledger.view rồi chặn tài khoản giữ quyền Đối tác) = 687.
+  assert.equal(actual.length, 687, "số route thực tế lệch 687 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 687,"SNAPSHOT phải có đúng 687 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

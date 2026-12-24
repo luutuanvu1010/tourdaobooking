@@ -1,0 +1,75 @@
+// Luật THUẦN của thẻ «Đối tác nợ» (màn Sổ công nợ — đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md mục 2, 3; kế hoạch V2): gom từng đơn theo bên đặt.
+// KHÔNG tính tiền của đơn: ba số (Tổng công nợ, Đã thu, Công nợ còn lại) do hàm «Công nợ đại lý» (cong-no-dai-ly.ts) tính, tệp này chỉ CỘNG theo bên đặt và xếp thứ tự.
+// «Quá hạn» dùng CHÍNH hàm `quaHan` của màn Hạn mức trả sau (src/shared/tra-sau.ts — hết ân hạn còn nợ), không viết luật thứ hai. Không I/O; import kèm đuôi .ts (bài kiểm
+// cạnh tệp nạp thẳng bằng Node).
+import type { DoiTacNoDonDto, DoiTacNoHangDto, DoiTacNoResponse } from "../../shared/contracts.ts";
+import { quaHan } from "../../shared/tra-sau.ts";
+
+/**
+ * Một đơn «được tính» đã kèm số của Phiếu. `phieu` null = đơn không có Phiếu công nợ (không phải đơn đại lý, hoặc chưa tính được tiền) ⇒ bỏ, không đoán số.
+ * `nopCho` = tổng khoản nộp của đơn đang chờ Kế toán xác nhận. `hanTra` / `hetAnHan`: mốc ISO UTC của đơn Trả sau (trống khi chưa có hạn).
+ */
+export interface DonDoiTacNo {
+  orderId: string; maDon: string; partyId: string; ngayDi: string | null;
+  traSau: boolean; hanTra: string | null; hetAnHan: string | null;
+  phieu: { tong: number; daThu: number; conLai: number; thieuMuc: boolean } | null;
+  nopCho: number;
+}
+
+/** Ngày trống đứng sau mọi ngày có thật. */
+const soNgay = (a: string | null, b: string | null): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1);
+
+function hangCua(partyId: string, ten: string, don: DoiTacNoDonDto[]): DoiTacNoHangDto {
+  const duong = don.filter((d) => d.conLai > 0);
+  const cong = (ds: readonly DoiTacNoDonDto[], lay: (d: DoiTacNoDonDto) => number): number => ds.reduce((t, d) => t + lay(d), 0);
+  // Trong một hàng: đơn quá hạn trước, rồi ngày đi sớm trước, rồi số còn lại lớn trước; mã đơn để thứ tự không đổi giữa hai lần tải.
+  const xep = [...don].sort((a, b) => Number(b.quaHan) - Number(a.quaHan) || soNgay(a.ngayDi, b.ngayDi) || b.conLai - a.conLai || a.maDon.localeCompare(b.maDon));
+  return {
+    partyId, ten, soDon: don.length,
+    no: cong(duong, (d) => d.conLai),
+    canTraLai: cong(don.filter((d) => d.conLai < 0), (d) => -d.conLai), // đứng riêng, không trừ vào nợ của đơn khác (đặc tả ví dụ 4)
+    traSau: cong(duong.filter((d) => d.traSau), (d) => d.conLai),
+    thanhToanNgay: cong(duong.filter((d) => !d.traSau), (d) => d.conLai),
+    quaHan: cong(duong.filter((d) => d.quaHan), (d) => d.conLai),
+    choXacNhan: cong(don, (d) => d.choXacNhan),
+    ngayDiGanNhat: don.map((d) => d.ngayDi).sort(soNgay)[0] ?? null,
+    don: xep,
+  };
+}
+
+/**
+ * Gom theo bên đặt. Đơn được hiện: có Phiếu và Công nợ còn lại KHÁC 0. Thứ tự mặc định của hàng: bên có đơn quá hạn trước; rồi ngày đi gần nhất (sớm trước, không có ngày
+ * đứng sau); rồi số nợ lớn; cuối cùng theo tên. Bên đặt trong `khachLe` (chỉ mang loại «Khách lẻ») nằm riêng, KHÔNG vào bốn ô tổng của đối tác (chủ chọn câu 1 — a).
+ */
+export function gomDoiTacNo(v: { don: readonly DonDoiTacNo[]; ten: (partyId: string) => string; khachLe: ReadonlySet<string>; bayGio: string }): DoiTacNoResponse {
+  const theoBen = new Map<string, DoiTacNoDonDto[]>();
+  for (const d of v.don) {
+    if (!d.phieu || d.phieu.conLai === 0) continue;
+    const { tong, daThu, conLai, thieuMuc } = d.phieu;
+    const dto: DoiTacNoDonDto = {
+      orderId: d.orderId, maDon: d.maDon, ngayDi: d.ngayDi, tong, daThu, conLai,
+      traSau: d.traSau, hanTra: d.traSau ? d.hanTra : null,
+      // Đơn Thanh toán ngay không có «quá hạn» (đặc tả mục 4); đơn mà Tour Đảo cần trả lại có số nợ 0 nên `quaHan` tự trả false.
+      quaHan: d.traSau && quaHan({ hanTra: d.hanTra, hetAnHan: d.hetAnHan, bayGio: v.bayGio, no: Math.max(0, conLai) }),
+      // «trong đó … chờ Kế toán xác nhận» là một PHẦN của số còn lại ⇒ không vượt số còn lại; đơn Tour Đảo cần trả lại: 0.
+      choXacNhan: Math.min(Math.max(0, d.nopCho), Math.max(0, conLai)),
+      thieuMuc,
+    };
+    theoBen.set(d.partyId, [...(theoBen.get(d.partyId) ?? []), dto]);
+  }
+  const hang = [...theoBen].map(([partyId, don]) => hangCua(partyId, v.ten(partyId), don))
+    .sort((a, b) => Number(b.quaHan > 0) - Number(a.quaHan > 0) || soNgay(a.ngayDiGanNhat, b.ngayDiGanNhat) || b.no - a.no || a.ten.localeCompare(b.ten, "vi") || a.partyId.localeCompare(b.partyId));
+  const doiTac = hang.filter((h) => !v.khachLe.has(h.partyId));
+  const le = hang.filter((h) => v.khachLe.has(h.partyId));
+  const cong = (ds: readonly DoiTacNoHangDto[], lay: (h: DoiTacNoHangDto) => number): number => ds.reduce((t, h) => t + lay(h), 0);
+  return {
+    tong: {
+      quaHan: cong(doiTac, (h) => h.quaHan),
+      traSauTrongHan: cong(doiTac, (h) => h.traSau - h.quaHan),
+      thanhToanNgay: cong(doiTac, (h) => h.thanhToanNgay),
+      canTraLai: cong(doiTac, (h) => h.canTraLai),
+    },
+    doiTac,
+    khachLe: { no: cong(le, (h) => h.no), canTraLai: cong(le, (h) => h.canTraLai), hang: le },
+  };
+}
