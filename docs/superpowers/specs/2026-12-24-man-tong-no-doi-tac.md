@@ -117,3 +117,11 @@ Người soạn đã tự mở mã kiểm ba điểm của bản thẩm định 
 - Tên mới chủ chọn phải vào `src/shared/bang-tham-chieu*.ts` trong cùng lần lưu; nếu chủ chọn một tên cho chiều ngược thì sửa Phiếu (`web/order.ts:1538`) cho khớp.
 - Bài kiểm viết đỏ trước: tám ví dụ và các gạch ở mục 3; ca không đổi số của thẻ hôm nay; ca quyền. Chạy bài «số lạ thương mại», kịch bản Chrome của màn Sổ công nợ, và máy đo giao diện ở khổ 390 và 1280.
 - Điều chưa kiểm khi soạn: số đơn đang mở trên bản chạy thật; đơn «Khách lẻ» trên dữ liệu thật có đủ bản chụp mức để có Phiếu hay không.
+
+## 11. Ghi chú sau lượt kiểm kế hoạch (24/12/2026; người soạn ghi thêm sau khi chủ duyệt, không đổi ba lựa chọn của chủ)
+
+- **Ví dụ 3** (hai thẻ ngược chiều) chỉ đúng ở quãng trước bước «Đối tác đã trả đủ». Qua bước đó sổ ghi cùng chiều với thẻ mới. Người kiểm độc lập đã chạy thử bằng hàm thật.
+- **Ví dụ 8:** số «trong đó trả sau» bằng số «Đang nợ» ở màn Hạn mức trả sau khi đối tác không có đơn đã «Hoàn thành» còn nợ; màn Hạn mức trả sau tính cả đơn đó, thẻ mới thì không (mục 3, gạch «Đơn nào được tính»).
+- **Đơn trong Thùng rác:** mục 3 viết «hiện chữ «Đơn đã xoá» thay mã đơn». Quyết định 0165 và 0238 đã định cho nhân viên nội bộ thấy «<mã> · Đơn đã xoá» ở sổ công nợ. Quyết định đã duyệt thắng đặc tả (CLAUDE.md §2), nên thẻ của Kế toán hiện mã kèm chữ «Đơn đã xoá», và dòng đó không có nút «Mở Phiếu» (Phiếu của đơn đã xoá không mở được).
+- Chi tiết cho người thi công: mục «Sửa sau lượt kiểm kế hoạch» của kế hoạch.
+

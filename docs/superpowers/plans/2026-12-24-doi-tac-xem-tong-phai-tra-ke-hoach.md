@@ -43,7 +43,17 @@
 
 ## Vòng kiểm kế hoạch
 
-- Chưa có. Kế hoạch dựa trên mã người soạn đã đọc: `web/tra-sau-cua-toi.ts`, route `GET /api/tra-sau/cua-toi`, `xemDuocPhieuCongNo`, `xemPhieuToChuc`, `dongTraSauCuaToi`, ô `credit.own.view`, ADR-0271 Đ2, ADR-0198 Đ1. Nên cho một người kiểm độc lập đọc đặc tả và kế hoạch trước W1.
+- **Lượt 1 (24/12/2026, người kiểm độc lập, chỉ đọc, mã `9418fd4d`):** «chưa dùng được như đang viết»: một điểm chặn (tài khoản lai lọt), ba điểm nặng hoặc vừa. Ví dụ người quản lý và thành viên khớp với `xemPhieuToChuc`. Các điểm sửa nằm ở mục dưới. **Bản đã sửa chưa được kiểm lại.**
+
+## Sửa sau lượt kiểm kế hoạch (24/12/2026) — thắng các dòng phía trên khi lệch
+
+1. **(Chặn) Ai có mục này:** KHÔNG dùng `laTaiKhoanDoiTac` (nó chỉ loại người giữ ô `ledger.write`: `src/shared/cong-no-dai-ly.ts:9`; Bán hàng, Quản trị, Hướng dẫn viên kèm quyền Đối tác sẽ lọt, trái đặc tả mục 3 gạch «Quyền»). Dùng luật «đối tác thuần» đang có: `apCongTacAnKhach` (`src/shared/an-thong-tin-khach.ts:10`: giữ quyền Đối tác và mọi quyền đều là quyền bên ngoài). Áp ở cả route (403) lẫn giao diện (không vẽ mục). Bài quyền của W2 phải có ca Bán hàng kèm Đối tác, Quản trị kèm Đối tác, Hướng dẫn viên kèm Đối tác.
+2. **Đơn trong Thùng rác:** đặc tả mục 7 (chủ đã duyệt) định «vẫn tính vào tổng, hiện một dòng «Đơn đã xoá» không kèm mã đơn». Dòng đó không có liên kết mở Phiếu (Phiếu trả 410: `src/modules/receipt/index.ts:126`). Bài so đôi của W2 ghi rõ đây là ngoại lệ duy nhất của luật «mọi đơn trong mục đều mở được Phiếu», và có ca riêng cho nó. Lưu ý khi đối chiếu ADR-0165: danh sách «Trả sau của tôi» hôm nay bỏ hẳn dòng của đơn đã xoá mà vẫn cộng tổng (`boDongDonDaXoa`, `src/modules/billing/index.ts:72`, lời chủ 1/12); mục mới giữ dòng không mã để các dòng cộng lại đúng bằng tổng. Điều này phải nêu cho chủ ở báo cáo cuối.
+3. **Tư cách theo tập, không hỏi từng đơn:** không gọi `xemPhieuToChuc` cho từng đơn. Dùng dạng tập như `src/modules/billing/index.ts:734-746` (`toChucToiQuanLy()` một lần, `tuCachCuaToi()` một lần, rồi lọc trong bộ nhớ bằng `xemDuocPhieuCongNo`).
+4. **Người lập của từng đơn** lấy từ đầu ra theo đơn của phần 1 (mục 1 của «Sửa sau lượt kiểm» ở kế hoạch phần 1). Phần 1 chưa giữ thì dừng, báo lại.
+5. **Dòng đầu khi có nhiều nhóm:** mỗi nhóm một tiêu đề và một tổng riêng, không cộng chung. Nhóm «của chính mình» chỉ vẽ khi hồ sơ của phiên có ít nhất một đơn được tính, hoặc khi không có nhóm tổ chức nào. Câu «Bạn không còn khoản nào phải trả Tour Đảo.» chỉ hiện khi mọi nhóm đều trống. (Người lập kế hoạch tự định, thuộc bề mặt, chủ bác được.)
+6. **W4 là một lần lưu riêng.** Chủ đã chọn 1a khi duyệt đặc tả; việc đó đổi cách hiện đã ghi ở ADR-0173 Đ3 mục 3 và ADR-0198 Đ1 mục 5. Trước khi lưu W4: thêm mục «Sửa đổi 2026-12-24» (dẫn lời duyệt của chủ) vào hai ADR đó bằng công cụ sửa tệp, để chủ được hỏi ngay lúc sửa. Chủ không chấp nhận thì bỏ lần lưu W4, phần còn lại của 1b vẫn dùng được (đơn trả sau khi đó hiện ở hai nơi).
+7. Ân hạn và «chờ vé» không tính là quá hạn: dùng `quaHan` (`src/shared/tra-sau.ts:79`).
 
 ## Việc để sau (không làm ở lần này)
 

@@ -44,7 +44,20 @@
 
 ## Vòng kiểm kế hoạch
 
-- Chưa có. Kế hoạch dựa trên: mã người soạn đã đọc (`congNoNhieuDon`, `soCongNo`, `noCacBenDat`, ô quyền `ledger.view`, lỗi tải của màn), và bản thẩm định bán hàng, trải nghiệm ngày 24/12 (các tệp:dòng của màn). Nên cho một người kiểm độc lập đọc kế hoạch trước V1.
+- **Lượt 1 (24/12/2026, người kiểm độc lập, chỉ đọc, mã `9418fd4d`):** «dùng được nếu sửa». Các hàm, route, ô quyền được trích là có thật; `billing` được phép gọi `orders`. Các điểm phải sửa nằm ở mục dưới; đã chuyển cho phiên thi công trong lúc V1–V4 đang làm. Người kiểm chưa kiểm được: e2e, kịch bản Chrome, giao diện thật, tốc độ 500 đơn; ví dụ 1, 5, 6, 7 mới đối chiếu bằng đọc mã.
+
+## Sửa sau lượt kiểm kế hoạch (24/12/2026) — thắng các dòng phía trên khi lệch
+
+1. **V1/V2 giữ dòng theo từng đơn, kèm người lập** (`staff_id` của đơn): phần 1b lọc «đơn mình lập» từ chính đầu ra này. Ngày đi lấy từ `phaiThuNhieuDon().ngayDiSomNhat` (`src/modules/orders/hoan-tat.ts:62`), không cần migration. «Ngày đi gần nhất» của một đối tác: ngày đi sớm nhất trong các đơn còn nợ chưa đi; mọi đơn còn nợ đều đã đi thì lấy ngày đi muộn nhất.
+2. **«Khách lẻ»:** không dùng vị từ phí đưa đón `VE_BEN_DAT_HUONG` (`src/modules/orders/chang-hanh-khach-repo.ts:523`): nó không tương đương «bên đặt chỉ mang loại đối tác Khách lẻ» và đọc vai hiện tại. Viết câu đọc đúng định nghĩa qua `v_pty_open_role`, hoặc dùng lại nguồn của `benDatKhachLe` nếu khớp. (Thay gạch «Khách lẻ» ở «Chỗ dễ sai».)
+3. **Đơn trong Thùng rác ở thẻ của Kế toán:** theo ADR-0165, ADR-0238, nhân viên nội bộ thấy «<mã> · Đơn đã xoá» (`chuMaDon`, `CHU_DON_DA_XOA` ở `src/shared/thung-rac.ts`). ADR thắng câu «thay mã đơn» của đặc tả. Dòng này không có nút «Mở Phiếu» (route Phiếu trả 410: `src/modules/receipt/index.ts:126`).
+4. **Số «chờ Kế toán xác nhận»:** `tranNop` là trần khoản nộp, không phải số đang chờ; lấy từ nguồn của khối khoản nộp chờ (`nopChoTatCa`).
+5. **Quá hạn:** dùng `quaHan` (`src/shared/tra-sau.ts:79`); đơn đang ân hạn và «chờ vé» thuộc ô «Trả sau trong hạn».
+6. **Ví dụ 3 của đặc tả chỉ đúng trước bước «Đối tác đã trả đủ»** (người kiểm đã chạy thử: giá đại lý kèm phí 540.000, thu 600.000 ⇒ Phiếu −60.000, sổ +40.000; qua bước chốt sổ thành −60.000). Bài kiểm ghim ở trước bước này.
+7. **Ví dụ 8:** `noCacBenDat` tính cả đơn «Hoàn thành», thẻ mới thì bỏ. Bài so phải dựng dữ liệu không có đơn «Hoàn thành» còn nợ, và có một ca riêng chứng minh chỗ khác nhau.
+8. **Việc thêm vào V3/V6/V7:** khai route mới ở `src/route-access.test.ts`; xem `tests/audit/thung-rac-quet-khung.mjs` và `tests/audit/thung-rac-ho-so-khung.mjs` có đòi khai không; thêm dòng vào bảng kịch bản Chrome (`docs/KICH-BAN-CHROME.md`); `docs/SYSTEM-DESIGN.md` §7 chắc chắn phải thêm route; dòng `docs/SO-HANG-RAO.md` cho phép thử P16 của V7.
+9. **V4:** `phanKhaiCuaDon` chỉ đọc thêm cơ sở dữ liệu với khoản chuyển từ đơn huỷ (`src/modules/billing/khoan-khai.ts`); đo trước rồi mới quyết có đổi đường đọc không.
+10. **Chữ được dùng:** mọi chữ trong đặc tả đã duyệt và chữ đã có trong bảng tham chiếu hoặc mã (ba tên số của Phiếu, «Đơn đã xoá», «Đối tác nợ Tour Đảo», «Xem thêm», ghi chú thiếu mức). Chữ ngoài hai nguồn đó mới phải dừng hỏi. Trần cỡ gói chỉ áp cho trang Đơn hàng (`src/goi-trang-nhe.test.ts:190-214`).
 
 ## Việc để sau (không làm ở lần này)
 
