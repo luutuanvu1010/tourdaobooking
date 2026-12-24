@@ -186,20 +186,117 @@ test("L1 ngay thẳng (a): người quản lý ghi «Tôi thu» 1.050.000 ₫, r
   assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 }, "sau bước chốt Phiếu vẫn 0");
 });
 
-test("L1 ngay thẳng (b): người quản lý ghi «Tôi thu» 1.050.000 ₫, tổ chức chuyển khoản 997.500 ₫ — Kế toán ghi thay khoản nộp, Kế toán khác xác nhận ⇒ Phiếu còn 0, hết nợ", async () => {
-  const w = await setup();
+// Điểm 1 sau kiểm độc lập (25/12/2026): bản vá làm Phiếu hiện còn nợ khi người của tổ chức đang cầm tiền, nên đường «tổ chức nộp» (Kế toán ghi thay khoản nộp) từng mở ra — tổ chức
+// nộp 997.500 ₫ rồi người cầm nộp thêm thì Tour Đảo thu hai lần (Phiếu −997.500 ₫). Lối cũ được giữ: trần khoản nộp của tổ chức TRỪ phần tiền người phía đối tác đang cầm chưa nộp;
+// tiền đó về Công ty bằng đúng đường «người cầm nộp tiền đang giữ».
+const taiKhoanNhanTien = async (w: W) => {
   const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
   assert.equal((await w.call("PUT", `/api/parties/${ct}/tai-khoan-nhan-tien`, { as: SUP, body: { maNganHang: "VCB", soTaiKhoan: "0011001234567", chuTaiKhoan: "CONG TY TNHH TOUR DAO", truocDo: null } })).status, 200);
+};
+const ghiThay = (w: W, id: string, soTien: number, khachDaTra: number) =>
+  w.call("POST", `/api/orders/${id}/khoan-nop-thay`, { as: KT, body: { soTien, ngayChuyen: homNay(), khachDaTra, bienLai: { noiDung: Buffer.from(PNG).toString("base64") } } });
+const xacNhanNop = (w: W, id: string, soTien: number, ma: string) => {
+  const nid = String(w.q("SELECT id FROM bil_agent_remittance WHERE order_id = ? AND status_code = 'PENDING'", id)[0].id);
+  return w.call("POST", `/api/orders/${id}/khoan-nop/${nid}/xac-nhan`, { as: KT2, body: { maGiaoDich: ma, soThucChuyen: soTien } });
+};
+const nopDangGiu = (w: W, id: string, nguoi: string, soTien: number) => w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${nguoi}`, phanBo: [{ orderId: id, soTien }] } });
+const phanNop = async (w: W, id: string): Promise<{ tran: number; ghiThay: boolean }> => {
+  const r = await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: KT });
+  assert.equal(r.status, 200, r.text);
+  return { tran: r.json.phieu.nop.tran, ghiThay: r.json.phieu.nop.ghiThay };
+};
+const hoanThanh = (w: W, id: string) => w.call("POST", `/api/orders/${id}/completed`, { as: KT, body: {} });
+
+test("L1 điểm 1: người của tổ chức đang cầm 1.050.000 ₫ ⇒ tổ chức KHÔNG nộp trùng được 997.500 ₫ (trần khoản nộp 0, ghi thay bị từ chối); người cầm nộp đủ ⇒ chốt và «Hoàn thành», không đồng nào thu hai lần", async () => {
+  const w = await setup();
+  await taiKhoanNhanTien(w);
   const id = await donThayMat(w, QL);
   assert.equal((await thu(w, id, QL)).status, 201);
-  const ghi = await w.call("POST", `/api/orders/${id}/khoan-nop-thay`, { as: KT, body: { soTien: GIA_DAI_LY, ngayChuyen: homNay(), khachDaTra: 0, bienLai: { noiDung: Buffer.from(PNG).toString("base64") } } });
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+  assert.deepEqual(await phanNop(w, id), { tran: 0, ghiThay: false }, "Phiếu còn nợ nhưng phần đó đang ở tay người của tổ chức: không còn gì để tổ chức nộp bằng khoản nộp");
+  const r = await ghiThay(w, id, GIA_DAI_LY, 0);
+  assert.equal(r.status, 409, r.text);
+  assert.deepEqual(r.json.error, { code: "nop_vuot_tran", message: "Đơn này không còn công nợ để nộp." });
+  assert.equal(w.q("SELECT count(*) AS n FROM bil_agent_remittance WHERE order_id = ?", id)[0].n, 0, "không khoản nộp nào được ghi");
+  // Lối ngay thẳng (i): chính người cầm nộp tiền đang giữ. Nộp đủ giá bán lẻ ⇒ Tour Đảo nợ lại tổ chức phần hoa hồng, chốt và «Hoàn thành» được.
+  assert.equal((await nopDangGiu(w, id, QL, GIA_LE)).status, 201);
+  assert.deepEqual(await phieu(w, id), DA_VE);
+  assert.equal((await chot(w, id)).status, 200);
+  const xong = await hoanThanh(w, id);
+  assert.equal(xong.status, 200, xong.text);
+  assert.deepEqual(await phieu(w, id), DA_VE, "sau «Hoàn thành»: Tour Đảo nợ lại đúng 52.500 ₫ hoa hồng, không hơn");
+});
+
+test("L1 điểm 1, cầm một phần: người của tổ chức cầm 500.000 ₫ ⇒ tổ chức chỉ nộp được phần còn lại 497.500 ₫; người cầm nộp 500.000 ₫ ⇒ Phiếu 0, chốt và «Hoàn thành»", async () => {
+  const w = await setup();
+  await taiKhoanNhanTien(w);
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, QL, "toi", "CASH", 500_000)).status, 201);
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+  assert.deepEqual(await phanNop(w, id), { tran: GIA_DAI_LY - 500_000, ghiThay: true });
+  const vuot = await ghiThay(w, id, GIA_DAI_LY, GIA_LE - 500_000);
+  assert.equal(vuot.status, 409, vuot.text);
+  assert.deepEqual(vuot.json.error, { code: "nop_vuot_tran", message: "Số tiền vượt số còn phải nộp của đơn (còn 497.500 ₫)." });
+  const dung = await ghiThay(w, id, GIA_DAI_LY - 500_000, GIA_LE - 500_000);
+  assert.equal(dung.status, 201, dung.text);
+  const xn = await xacNhanNop(w, id, GIA_DAI_LY - 500_000, "MAKN000011");
+  assert.equal(xn.status, 200, xn.text);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY - 500_000, conLai: 500_000 });
+  assert.equal((await phanNop(w, id)).tran, 0, "phần còn lại đang ở tay người của tổ chức");
+  assert.equal((await nopDangGiu(w, id, QL, 500_000)).status, 201);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 });
+  assert.deepEqual(await hanMucCua(w, ORG), HET_NO);
+  assert.equal((await chot(w, id)).status, 200);
+  const xong = await hoanThanh(w, id);
+  assert.equal(xong.status, 200, xong.text);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 });
+});
+
+test("L1 điểm 1, lối ngay thẳng (ii): tổ chức không có ai cầm tiền ⇒ nộp bình thường — Kế toán ghi thay khoản nộp 997.500 ₫ kèm «Khách đã trả đối tác», Kế toán khác xác nhận ⇒ Phiếu 0, chốt và «Hoàn thành»", async () => {
+  const w = await setup();
+  await taiKhoanNhanTien(w);
+  const id = await donThayMat(w, QL);
+  assert.deepEqual(await phanNop(w, id), { tran: GIA_DAI_LY, ghiThay: true });
+  const ghi = await ghiThay(w, id, GIA_DAI_LY, GIA_LE);
   assert.equal(ghi.status, 201, ghi.text);
   assert.deepEqual(await phieu(w, id), CON_NGUYEN, "khoản nộp còn chờ xác nhận chưa trừ nợ");
-  const nid = String(w.q("SELECT id FROM bil_agent_remittance WHERE order_id = ?", id)[0].id);
-  const xn = await w.call("POST", `/api/orders/${id}/khoan-nop/${nid}/xac-nhan`, { as: KT2, body: { maGiaoDich: "MAKN000001", soThucChuyen: GIA_DAI_LY } });
+  const xn = await xacNhanNop(w, id, GIA_DAI_LY, "MAKN000012");
   assert.equal(xn.status, 200, xn.text);
   assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 });
   assert.deepEqual(await hanMucCua(w, ORG), HET_NO);
+  assert.equal((await chot(w, id)).status, 200);
+  const xong = await hoanThanh(w, id);
+  assert.equal(xong.status, 200, xong.text);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 });
+});
+
+test("L1 điểm 1, lúc xác nhận: khoản nộp của tổ chức đang chờ mà sau đó một người của tổ chức được ghi là đang cầm tiền của đơn ⇒ Kế toán xác nhận bị từ chối, khoản nộp vẫn chờ", async () => {
+  const w = await setup();
+  await taiKhoanNhanTien(w);
+  const id = await donThayMat(w, QL);
+  assert.equal((await ghiThay(w, id, GIA_DAI_LY, GIA_LE)).status, 201);
+  assert.equal((await thu(w, id, KT, { partyId: `pty-${TV}` })).status, 201); // Kế toán ghi thêm: một thành viên đang cầm 1.050.000 ₫ của đơn
+  const xn = await xacNhanNop(w, id, GIA_DAI_LY, "MAKN000013");
+  assert.equal(xn.status, 409, xn.text);
+  assert.deepEqual(xn.json.error, { code: "nop_vuot_tran", message: "Đơn này không còn công nợ để nộp." });
+  assert.equal(w.q("SELECT status_code AS s FROM bil_agent_remittance WHERE order_id = ?", id)[0].s, "PENDING");
+  assert.deepEqual(loaiDong(w, id).filter((k) => k === "SETTLEMENT"), [], "không dòng nộp nào được ghi");
+});
+
+test("HÀNH VI CÓ TỪ TRƯỚC, KHÔNG VÁ (ghim): người của tổ chức cầm 1.050.000 ₫ mà chỉ nộp đúng giá đại lý 997.500 ₫ ⇒ Phiếu 0, chốt được, nhưng «Hoàn thành» bị chặn vì còn 52.500 ₫ treo trên hồ sơ cá nhân; nộp nốt thì «Hoàn thành» được", async () => {
+  // Trên mã gốc 9418fd4 cũng vậy: phía ghi gán khoản «Tôi thu» của người của tổ chức vào hồ sơ CÁ NHÂN, còn hoa hồng ghi cho TỔ CHỨC nên hai số không tự cấn trừ. Đổi là việc của phía ghi (cần quyết định riêng).
+  const w = await setup();
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, QL)).status, 201);
+  assert.equal((await nopDangGiu(w, id, QL, GIA_DAI_LY)).status, 201);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 });
+  assert.equal((await chot(w, id)).status, 200);
+  const ket = await hoanThanh(w, id);
+  assert.equal(ket.status, 409, ket.text);
+  assert.deepEqual(ket.json.error, { code: "not_completable", message: "Còn người chưa nộp tiền về công ty: Quang Quản Lý còn 52.500 ₫ chưa nộp — ghi nộp tiền / xác nhận công ty đã nhận trước." });
+  assert.equal((await nopDangGiu(w, id, QL, GIA_LE - GIA_DAI_LY)).status, 201);
+  assert.equal((await hoanThanh(w, id)).status, 200);
+  assert.deepEqual(await phieu(w, id), DA_VE);
 });
 
 test("L1 ngay thẳng (c), đơn Thanh toán ngay: cửa mở vé của người lập thay mặt không đổi — nộp đủ giá bán lẻ thì vé mở; Phiếu về 0 ngay khi đã nộp đủ giá đại lý", async () => {
