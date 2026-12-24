@@ -1,6 +1,6 @@
 # Trang ghép: ba đề xuất quyết định A, B, C của việc tách hai luồng tiền
 
-- **Ngày:** 2026-12-24. **Trạng thái:** bản 2, do phiên điều phối viết lại sau lượt soát lại (mục 6). **Chờ chủ duyệt.** AI soạn, không tự duyệt.
+- **Ngày:** 2026-12-24. **Trạng thái:** bản 3, do phiên điều phối sửa sau lượt soát lần ba (mục 6). **Chờ chủ duyệt.** AI soạn, không tự duyệt.
 - **Vì sao có trang này:** một lượt duyệt gồm ba quyết định chạm tiền, dữ liệu (`CLAUDE.md` §9; `docs/adr/README.md`). Ba bản đúng riêng lẻ vẫn có thể hở khi ghép; trang này trả lời ba câu của luật trang ghép và ghi các chỗ chỉ lộ ra khi ghép.
 - **Ba bản:** `A-cua-mo-ve-va-han-muc.md` (bản 3), `B-so-chi-ghi-luong-a.md` (sau hai lần sửa), `C-luong-b-chi-lap-phieu-thu.md` (bản 3), cùng thư mục. Chỗ nào ba bản nói khác trang này thì **trang này thắng** (mục 4).
 - **Nguồn:** lời chủ 24/12/2026 (chép ở đầu bản nghiên cứu `../2026-12-24-nghien-cuu-tach-hai-luong-thanh-toan.md`): tách phần tính công nợ Tour Đảo với đối tác khỏi phần đối tác với khách; Nền tảng không theo dõi nợ của khách với đối tác, chỉ hỗ trợ lập phiếu thu.
@@ -32,11 +32,11 @@ Khoản 500.000 ₫ và 1.050.000 ₫ của khách không vào sổ ở dòng n�
 | A1 | Đơn văn phòng lập hộ đối tác mở vé theo luật nào | Một luật «đối tác hết nợ thì mở» |
 | B1 | Bỏ hai điều kiện chặn bước chốt thuộc tiền của khách («cọc còn ở tay đối tác», «khách trả dư») | Bỏ cả hai ở đơn luật mới |
 | B2 | Trả lại phần Tour Đảo nợ đối tác bằng cách nào | Nút «Công ty trả» sau bước chốt hoặc ở đơn huỷ; trước chốt vẫn cần hai người |
-| B4 | Hướng dẫn viên bấm bước chốt trước khi ghi tiền mặt đã thu hộ thì sao | Chặn bước chốt tới khi ghi đủ số đối tác nhờ thu hộ, hoặc người lập đơn, văn phòng hạ số đó |
+| B4 | Hướng dẫn viên bấm bước chốt trước khi ghi tiền mặt đã thu hộ thì sao | Chặn bước chốt khi còn tiền phải thu hộ chưa ghi; gỡ bằng cách ghi khoản thu, hoặc người lập đơn, người phụ trách, Quản trị hạ số nhờ thu hộ (Kế toán không hạ được) |
 | C1 | Tờ giấy gửi khách gọi là gì | Giữ «Biên nhận» (chữ «phiếu thu» hiểu là tờ đang có) |
-| C2 | Biên nhận đứng tên ai | Giữ thương hiệu Tour Đảo; thêm câu «Số tiền đã trả cho nơi bán do nơi bán ghi nhận.»; **bỏ** câu «Khi khách huỷ, tiền cọc không được hoàn lại…» trên biên nhận đơn đối tác |
+| C2 | Biên nhận đứng tên ai | Giữ thương hiệu Tour Đảo; thêm câu «Số tiền đã trả cho nơi bán do nơi bán ghi nhận.»; **bỏ** câu «Khi khách huỷ, tiền cọc không được hoàn lại…» trên biên nhận và trên thông báo huỷ của đơn đối tác (cho phần khách đã trả đối tác) |
 | C3 | Ai sửa hai số của khách, tới lúc nào | Người lập đơn, và phía văn phòng theo quyền sửa đơn đang có (không gồm Kế toán); «khách đã trả» tới «Hoàn thành», «nhờ thu hộ» tới bước chốt |
-| Chữ | A câu 2 (câu khoá vé, câu vượt hạn mức, câu vàng ở màn quét vé); B câu 3 (năm chữ trên Sổ công nợ và Phiếu); C Đ11 (bảy chữ) | Không chọn khác thì dùng cột khuyến nghị của từng bản |
+| Chữ | A câu 2 (câu khoá vé, câu vượt hạn mức, câu vàng ở màn quét vé: bản A dùng một câu chung, câu tách hai ca để tới bản B cùng C); B câu 3 (năm chữ trên Sổ công nợ và Phiếu); C Đ11 (bảy chữ) | Không chọn khác thì dùng cột khuyến nghị của từng bản |
 
 **Điều cần chủ chấp nhận rõ khi duyệt** (mỗi điều là một cái giá đã nằm trong phần quyết định):
 
@@ -52,6 +52,8 @@ Khoản 500.000 ₫ và 1.050.000 ₫ của khách không vào sổ ở dòng n�
 7. Đối tác có phần hạn mức còn lại nằm giữa hai cách đo sẽ bị buộc «Trả sau» ở đơn đó và mất «Trả lúc check-in»: Công ty cho nợ ở nhiều đơn hơn.
 8. Sau khi phát hành, vé đã mở có thể khoá lại ở **ba** ca bị siết (đơn văn phòng lập hộ: tiền mặt «Công ty thu» chờ Kế toán, tiền tại quầy chờ Kế toán, đối tác còn nợ phí đưa đón).
 9. Câu vàng ở màn quét vé đổi nghĩa và đổi chữ cho đơn của đối tác.
+9a. A nới cửa ở chiều ngược lại: vé mở khi đối tác hết nợ dù khách chưa trả đủ giá bán (ví dụ Tour Đảo thu hộ đủ giá đại lý).
+9b. Sau khi đóng một kẽ có sẵn (sửa số khách làm nợ vượt hạn mức mà không qua cổng), sửa số khách của đơn trả sau có thể bị từ chối vì vượt hạn mức.
 
 *Của B*
 10. Thêm một điều kiện chặn bước chốt: còn khoản thu chưa được tính là Tour Đảo đã nhận thì chưa chốt.
@@ -60,6 +62,7 @@ Khoản 500.000 ₫ và 1.050.000 ₫ của khách không vào sổ ở dòng n�
 13. Đơn luật mới đã qua bước chốt: «Nhập khoản thu», sửa khoản thu, hoàn tiền cho khách, phân định trách nhiệm bị từ chối; sửa số chỉ còn đường yêu cầu điều chỉnh hai người; biên nhận của khách khi đó không sửa theo được.
 14. Ngày bắt đầu luật mới do Quản trị hệ thống đặt, không đặt lùi về trước; thêm một bảng cài đặt nhỏ, chỉ-thêm.
 15. Tài khoản Đối tác thôi khai được «Công ty thu» ở đơn luật mới (hôm nay khai được).
+15a. Thêm một lý do chặn bước chốt: hoa hồng của đơn đang ghi cho bên khác bên đặt.
 
 *Của C*
 16. Số trên biên nhận do đối tác tự ghi, không ai kiểm (lệch Hiến chương 5.23; chủ đã chọn hướng này 24/12).
@@ -69,6 +72,7 @@ Khoản 500.000 ₫ và 1.050.000 ₫ của khách không vào sổ ở dòng n�
 20. Đơn có số «khách đã trả» (kể cả đơn huỷ) vẫn là «đơn có tiền», chỉ Quản trị hệ thống xoá được.
 21. Nới ba hàng rào quanh ô cọc đã ghi ở sổ hàng rào, cho riêng đơn luật mới.
 22. Tài khoản vừa là nhân viên vừa giữ quyền Đối tác không ghi được khoản thu nào ở đơn luật mới.
+23. Thu hộ chỉ có ở đơn «Trả lúc check-in»; đơn thường hiện «Đối tác không nhờ thu hộ». Hướng dẫn viên thu vượt số được nhờ thì vẫn ghi được, khi đó Tour Đảo nợ lại đối tác.
 
 ## 2. Câu 1 của luật trang ghép: mỗi bảng nay chứa gì
 
@@ -89,13 +93,13 @@ Không bản nào đổi một ô của bảng quyền. Đổi là **nghĩa** c�
 
 | Cửa hoặc chỗ trên màn | Ai | Hôm nay xét gì | Sau khi ghép | Bản |
 |---|---|---|---|---|
-| Mở vé (đơn đối tác, thanh toán ngay, kể cả «Trả lúc check-in») | mọi người xem vé | khách trả đủ theo sổ **và** đối tác hết nợ | chỉ đối tác hết nợ; áp cả đơn văn phòng lập hộ và đơn của tổ chức | A |
+| Mở vé (đơn đối tác, thanh toán ngay, kể cả «Trả lúc check-in») | mọi người xem vé | đơn đối tác tự lập: khách trả đủ theo sổ **và** đối tác hết nợ; đơn văn phòng lập hộ: khách trả đủ theo sổ, không xét nợ | chỉ đối tác hết nợ; áp cả đơn văn phòng lập hộ và đơn của tổ chức | A |
 | Câu vàng ở màn quét vé | người quét vé | «Đơn chưa thu đủ, báo văn phòng trước khi thu khách» | đơn đối tác: câu mới, tách đơn thường và đơn «Trả lúc check-in» | A |
 | Hạn mức trả sau | người lưu, xác nhận, sửa tăng đơn | giá bán lẻ + phí | số đối tác trả Công ty; sửa tăng đo theo phần tăng của số nợ | A |
 | Nút «Đã chuyển tiền» | bên đặt; văn phòng ghi thay | buộc khai «Khách đã trả bạn» | không còn dòng khai | B |
 | «Nhập khoản thu» | tài khoản giữ quyền Đối tác | ghi «Tôi thu», «Công ty thu» | đơn luật mới: không có lối vào; máy chủ từ chối mọi khoản do tài khoản Đối tác ghi | B, C |
 | Nút sửa hai số của khách | người lập đơn; phía văn phòng theo quyền sửa đơn (không gồm Kế toán) | chưa có (số khai khoá khi rời nháp) | sửa được sau xác nhận | C |
-| Bước «Đối tác đã trả đủ» | hướng dẫn viên phụ trách, Kế toán, Quản trị | đối tác hết nợ; thêm cọc, khách trả dư | đối tác hết nợ; mọi khoản thu đã được tính; đã ghi đủ số nhờ thu hộ (câu B4) | B |
+| Bước «Đối tác đã trả đủ» | hướng dẫn viên phụ trách, Kế toán, Quản trị | đối tác hết nợ; thêm cọc, khách trả dư | đối tác hết nợ; mọi khoản thu đã được tính; không còn tiền phải thu hộ chưa ghi (câu B4); hoa hồng ghi đúng bên đặt | B |
 | «Hoàn thành» | như hôm nay | thu đủ giá bán lẻ và hết nợ gộp | không bên nào còn nợ Công ty | B |
 | Sau bước chốt: sửa khoản thu, hoàn tiền cho khách, phân định trách nhiệm | như hôm nay | chạy theo luật bán lẻ | đơn luật mới: từ chối; còn yêu cầu điều chỉnh hai người | B |
 | Nút «Công ty trả» | người giữ quyền ghi sổ | chưa có nút | có nút, trần là số Công ty đang nợ theo sổ | B |
@@ -110,9 +114,9 @@ Không bản nào đổi một ô của bảng quyền. Đổi là **nghĩa** c�
 
 ## 4. Điều trang ghép định (thắng ba bản khi lệch)
 
-1. **«Khoản thu phía đối tác»** = khoản mà người **thu** là bên đặt của đơn, **hoặc** người **ghi** là tài khoản giữ quyền Đối tác, bất kể chọn người thu nào. Ở đơn luật mới cả hai bị từ chối. Bản vá lỗi «Tôi thu» dùng cùng nghĩa cho khoản đã ghi từ trước.
+1. **«Khoản thu phía đối tác»** = khoản mà người **thu** là bên đặt của đơn, **hoặc** người **ghi** là tài khoản giữ quyền Đối tác, bất kể chọn người thu nào. Ở đơn luật mới cả hai bị từ chối ngay lúc ghi. Bản vá lỗi «Tôi thu» (cho khoản đã ghi từ trước, ở đơn luật cũ) xét theo người **cầm** tiền là người phía đối tác, không theo người ghi khoản (quyết định 0170 cấm dựa vào người ghi).
 2. **Ba con số, ba tên, không gộp:** (a) «Đã thu» của luồng A và dòng thu hộ lúc chốt: chỉ tiền đã về hoặc đã xác nhận, do B định; (b) số «đã trả» trên biên nhận: nguồn biên nhận đang dùng, gồm cả khoản chờ Kế toán và tiền tại quầy; (c) tiền mặt phía Tour Đảo đã ghi thu, dùng để tính số hướng dẫn viên cần thu.
-3. **Số nợ không đọc số của khách.** Hàm «Công nợ đại lý», cửa mở vé, hạn mức, «Hoàn thành» không đọc số «khách đã trả» lẫn số «nhờ thu hộ». Số hướng dẫn viên cần thu do một hàm thuần dùng chung tính, ghép ở phần biên nhận. Riêng lệnh chốt nhận con số «còn phải thu hộ» do gốc lắp ráp tiêm, chỉ để chặn hoặc cảnh báo theo câu B4. Có bài quét canh.
+3. **Số nợ không đọc số của khách.** Hàm «Công nợ đại lý», cửa mở vé, hạn mức, «Hoàn thành» không đọc số «khách đã trả» lẫn số «nhờ thu hộ». Số hướng dẫn viên cần thu do một hàm thuần dùng chung tính, ghép ở phần biên nhận. Riêng lệnh chốt nhận con số «còn phải thu hộ» do gốc lắp ráp tiêm (một công thức của bản C: phần nhỏ hơn giữa số khách còn phải trả ở phần Tour Đảo và số nhờ thu hộ trừ tiền mặt đã ghi thu), chặn khi số đó lớn hơn 0, theo câu B4. Người lập đơn nâng số «khách đã trả» hoặc hạ số «nhờ thu hộ» là gỡ được chốt chặn; đó là lời của phía đối tác về việc Tour Đảo còn phải thu bao nhiêu, không phải số nợ. Có bài quét canh.
 4. **Form «Đã chuyển tiền» do B đổi.** Lối vào «Nhập khoản thu» trên màn của đối tác do C bỏ; máy chủ từ chối do B.
 5. **Một tệp đổi cơ sở dữ liệu chung** cho B và C: hai cột mới của `orders`, hai mã loại dòng, bảng mốc bắt đầu, và mỗi trigger liệt kê cột của `orders` chỉ dựng lại một lần.
 6. **Số khai trên đơn lúc xác nhận** (đơn luật mới): đơn vẫn xác nhận bình thường, không sinh khoản thu, số ở lại trên đơn.
@@ -139,7 +143,7 @@ Không bản nào đổi một ô của bảng quyền. Đổi là **nghĩa** c�
 
 - **Lượt kiểm một** (ba người kiểm độc lập, 24/12): A «đủ để trình nếu sửa», B «đủ nếu sửa sáu điểm», C «đủ nếu sửa hai điểm chặn và các điểm nặng». Ba bản đã sửa.
 - **Lượt soát lại** (một người kiểm độc lập khác, 24/12, trên ba bản đã sửa và bản 1 của trang này): «chưa đủ để trình»: hai điểm chặn (G2 viết sai trình tự tiền; G3), ba điểm nặng (định nghĩa «phía đối tác» lệch; công tắc bật luật mới không làm được như viết; màn quét vé), và mười hai quyết định chưa đưa ra cho chủ. Ba bản đã sửa lần hai; trang này viết lại thành bản 2. Mục 13 của từng bản ghi từng điểm.
-- **Bản sau lần sửa hai chưa được soát lại.**
+- **Lượt soát lần ba** (một người kiểm độc lập khác, 24/12, chỉ xét các điểm vừa sửa): «đủ để trình chủ nếu sửa»: luật chặn bước chốt theo thu hộ còn tả hai kiểu ở B và C; trang này gán sai luật cho bản vá «Tôi thu»; nháp chưa xét mốc bắt đầu; câu vàng màn quét phương án tách hai ca chưa dùng được khi A đi trước C; sáu điều chưa ra danh sách «cần chấp nhận»; một dòng sai ở mục 3. Đã sửa cả bốn tệp. **Các chỗ sửa sau lượt ba chưa được soát lại.**
 - Chưa ai nhìn màn chạy thật; chưa có số liệu của bản chạy thật (số đơn đang mở, số đơn của tổ chức đối tác đã dính lỗi «Tôi thu», số đơn có phần quầy nhà cung cấp, số đối tác ở dải giữa hai cách đo hạn mức). Trước mỗi bản phát hành, phiên trên máy của chủ chạy lệnh chỉ đọc và trình chủ danh sách đơn bị ảnh hưởng.
 - Chưa có dòng mã nào cho A, B, C.
 
