@@ -188,7 +188,8 @@ export interface LienKetToChuc { personPartyId: string; tuNgay: string; denNgay:
 export function coLienKetHieuLuc(lienKet: readonly LienKetToChuc[], partyId: string, ngay: string): boolean {
   return lienKet.some((k) => k.personPartyId === partyId && k.tuNgay <= ngay && (k.denNgay === null || ngay <= k.denNgay));
 }
-export function soChuaVeCongTy(i: {
+/** Đầu vào chung của `soChuaVeCongTy` và `phiaDoiTacDangGiu` (cùng MỘT danh sách khoản, không viết hai bản). */
+export interface VaoChuaVeCongTy {
   receipts: readonly ReceiptRow[];
   lines: readonly LineRow[];
   doiChieu: readonly DoiChieuRow[];
@@ -201,7 +202,12 @@ export function soChuaVeCongTy(i: {
   congTyId: string;
   /** Khoản khai đặt cọc (ADR-0159) và phần chuyển từ đơn huỷ, mỗi khoản kèm id khoản thu của đơn này: gộp vào CÙNG một lượt tính, khoản trùng id chỉ tính một lần, người cầm có thể khác người lập. */
   khaiThem?: readonly { receiptId: string; collectorPartyId: string | null; soTien: number }[];
-}): { nguoiLapGiu: number; choXacNhan: number } {
+}
+/**
+ * Danh sách khoản CHƯA VỀ công ty ngoài diện chờ xác nhận, mỗi khoản gắn với NGƯỜI ĐANG CẦM tiền, kèm cờ `phia` = người cầm thuộc phía đối tác của đơn mà KHÔNG phải «người lập»
+ * của hàm (nơi gọi «Công nợ đại lý» truyền người lập = bên đặt). Phần dùng chung của hai hàm dưới.
+ */
+function khoanChuaVe(i: VaoChuaVeCongTy): { choXacNhan: number; tong: number; khoan: { collectorPartyId: string | null; soTien: number; phia: boolean }[]; linesDaTru: Pick<LineRow, "kind" | "debtorPartyId" | "creditorPartyId" | "amount">[] } {
   const cho = khoanChoXacNhan(i.receipts, i.lines, i.doiChieu);
   const thu = hieuLuc(i.receipts).filter((r) => r.kind === "CUSTOMER_PAYMENT");
   const choXacNhan = thu.filter((r) => cho.has(r.id)).reduce((s, r) => s + r.amount, 0);
@@ -220,18 +226,35 @@ export function soChuaVeCongTy(i: {
   const khaiId = new Set((i.khaiThem ?? []).map((k) => k.receiptId));
   const nguoiCam = (r: ReceiptRow): string | null =>
     i.lines.find((l) => l.kind === "HELD" && l.reversesLineId === null && !daoDong.has(l.id) && l.receiptId === r.id && l.creditorPartyId === i.congTyId)?.debtorPartyId ?? r.collectorPartyId;
-  const khoan = new Map<string, { collectorPartyId: string | null; soTien: number }>();
+  /** Người cầm thuộc phía đối tác của đơn và KHÔNG phải «người lập» của hàm — xét cho MỌI vai của khoản (cọc do họ khai, «Công ty thu» tiền mặt họ khai, «Tôi thu»). */
+  const phiaKhacNguoiLap = (cam: string | null, khoanId: string): boolean => cam !== null && cam !== i.nguoiLapPartyId && i.phiaDoiTac(cam, khoanId);
+  const khoan = new Map<string, { collectorPartyId: string | null; soTien: number; phia: boolean }>();
   for (const r of thu) {
     if (cho.has(r.id)) continue;
     const cam = nguoiCam(r);
-    const phiaDoiTacCam = cam === i.nguoiLapPartyId || (cam !== null && i.phiaDoiTac(cam, r.id));
-    if (r.collectorRole === "STAFF" && !phiaDoiTacCam && !khaiId.has(r.id)) continue;
-    khoan.set(r.id, { collectorPartyId: cam, soTien: r.amount });
+    const phia = phiaKhacNguoiLap(cam, r.id);
+    if (r.collectorRole === "STAFF" && cam !== i.nguoiLapPartyId && !phia && !khaiId.has(r.id)) continue;
+    khoan.set(r.id, { collectorPartyId: cam, soTien: r.amount, phia });
   }
-  for (const k of i.khaiThem ?? []) if (!khoan.has(k.receiptId) && !cho.has(k.receiptId)) khoan.set(k.receiptId, { collectorPartyId: k.collectorPartyId, soTien: k.soTien });
-  const tong = thu.reduce((s, r) => s + r.amount, 0);
-  const nguoiLapGiu = Math.min(soKhaiChuaNop([...khoan.values()], linesDaTru, i.congTyId), Math.max(0, tong - choXacNhan));
-  return { nguoiLapGiu, choXacNhan };
+  for (const k of i.khaiThem ?? []) if (!khoan.has(k.receiptId) && !cho.has(k.receiptId)) khoan.set(k.receiptId, { collectorPartyId: k.collectorPartyId, soTien: k.soTien, phia: phiaKhacNguoiLap(k.collectorPartyId, k.receiptId) });
+  return { choXacNhan, tong: thu.reduce((s, r) => s + r.amount, 0), khoan: [...khoan.values()], linesDaTru };
+}
+export function soChuaVeCongTy(i: VaoChuaVeCongTy): { nguoiLapGiu: number; choXacNhan: number } {
+  const k = khoanChuaVe(i);
+  const nguoiLapGiu = Math.min(soKhaiChuaNop(k.khoan, k.linesDaTru, i.congTyId), Math.max(0, k.tong - k.choXacNhan));
+  return { nguoiLapGiu, choXacNhan: k.choXacNhan };
+}
+
+/**
+ * Bản vá L1 (lượt soát 2, 25/12/2026) — phần tiền khách mà người PHÍA ĐỐI TÁC của đơn (không phải «người lập» của hàm, tức không phải bên đặt ở nơi gọi «Công nợ đại lý») ĐANG CẦM
+ * chưa nộp về Công ty, tính TRỰC TIẾP từ số họ còn giữ của đơn: mọi khoản họ cầm — «Tôi thu», khoản khai đặt cọc, «Công ty thu» tiền mặt họ khai đã rời diện chờ — theo số dư thật
+ * của từng người (cùng danh sách khoản và cùng `soKhaiChuaNop` với `soChuaVeCongTy`, không công thức thứ hai). KHÔNG gồm khoản còn trong diện chờ xác nhận: phần đó trần khoản
+ * nộp đã trừ riêng («Công ty thu» chờ), số dư của người khai cũng đã trừ đi phần khoản chờ chiếm — không trừ trùng. Không vượt `nguoiLapGiu` của cùng lượt tính.
+ * Dùng cho trần khoản nộp của bên đặt (`tranNop`): phần này chỉ về Công ty bằng đường «người cầm nộp tiền đang giữ».
+ */
+export function phiaDoiTacDangGiu(i: VaoChuaVeCongTy): number {
+  const k = khoanChuaVe(i);
+  return Math.min(soKhaiChuaNop(k.khoan.filter((x) => x.phia), k.linesDaTru, i.congTyId), Math.max(0, k.tong - k.choXacNhan));
 }
 
 /**
@@ -1319,7 +1342,7 @@ export function nopVuotGiu(i: { giuHo: number; daNop: number; phiTrenSo: number 
  * chỉ là phần quầy CÒN giữ theo sổ (phần quầy đã nộp về Công ty đã nằm ở vế gốc), không cộng trùng. Khoản quầy còn chờ xác nhận nằm ở `choXacNhan` — không vào đây.
  * Việc quầy nợ lại Tour Đảo vẫn nằm ở sổ của nhà cung cấp (Đ2 mục 3), hàm này không đụng.
  */
-export function tienQuayDaXacNhan(i: Parameters<typeof soChuaVeCongTy>[0]): number {
+export function tienQuayDaXacNhan(i: VaoChuaVeCongTy): number {
   const cho = khoanChoXacNhan(i.receipts, i.lines, i.doiChieu);
   const quay = new Set(hieuLuc(i.receipts).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "SUPPLIER" && !cho.has(r.id)).map((r) => r.id));
   if (quay.size === 0) return 0;

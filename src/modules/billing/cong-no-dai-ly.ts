@@ -12,7 +12,7 @@ import { noMotDon } from "../../shared/tra-sau";
 import { giaDaiLyNhieuDon, nguoiLapThayMat, type DongGiaDaiLy, type DongPhiGiaDaiLy } from "../orders";
 import { tcLienKetCuaToChuc } from "../parties";
 import { vnToday } from "../../shared/vn-date";
-import { KHONG_AI_PHIA_DOI_TAC, LOAI_DONG_NGOAI_GIU_HO, coLienKetHieuLuc, hieuLuc, khoanChoXacNhan, nopVuotGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, theoCongNoDaiLy, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, type DoiChieuRow, type LineRow, type PhiaDoiTac } from "./rules";
+import { KHONG_AI_PHIA_DOI_TAC, LOAI_DONG_NGOAI_GIU_HO, coLienKetHieuLuc, hieuLuc, khoanChoXacNhan, nopVuotGiu, phiaDoiTacDangGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, theoCongNoDaiLy, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, type DoiChieuRow, type LineRow, type PhiaDoiTac } from "./rules";
 import { kenhThuNhieuDon } from "./kenh-thu-repo";
 import { phanKhaiCuaDon } from "./khoan-khai";
 import { ownerCompanyId, receiptsOfOrders, type ReceiptDbRow } from "./repository";
@@ -34,7 +34,8 @@ export interface KetQuaCongNo {
   /**
    * Bản vá L1 (25/12/2026) — chỉ đơn đại lý, đơn khác 0: phần tiền khách mà người PHÍA ĐỐI TÁC của đơn (không phải bên đặt) đang cầm chưa nộp về Công ty. Đã KHÔNG nằm trong Đã thu;
    * trần khoản nộp của bên đặt trừ thêm nó (`tranNop`) và Kế toán xác nhận khoản nộp cũng kiểm lại, để phần đó chỉ về Công ty bằng đường «người cầm nộp tiền đang giữ» — không
-   * thu hai lần. Tính bằng HIỆU của chính `soChuaVeCongTy` khi có và khi không có vị từ phía đối tác (khuôn `tienQuayDaXacNhan`), nên luôn khớp với số đã trừ khỏi Đã thu.
+   * thu hai lần. Tính TRỰC TIẾP từ số họ còn giữ của đơn (`phiaDoiTacDangGiu`, rules.ts): gồm cả khoản khai đặt cọc và khoản «Công ty thu» tiền mặt họ khai đã rời diện chờ;
+   * khoản còn chờ Kế toán xác nhận không vào đây (trần đã trừ riêng ở `congTyCho`).
    */
   phiaDoiTacGiu: number;
   /**
@@ -157,9 +158,9 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
       // đang giữ, cùng ba số với `phiNop` nên không đồng nào tính hai lần. Không đọc được công ty ⇒ cả hai bằng 0 (chặt hơn).
       const thanhPhanMoi = { quay: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId)) : 0, nopVuot: nopCuaBenDat ? nopVuotGiu(nopCuaBenDat) : 0 };
       const so = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, conGiu: v.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: thanhPhanMoi.quay, nopVuot: thanhPhanMoi.nopVuot });
-      // Bản vá L1 (điểm 1 sau kiểm độc lập): phần người phía đối tác đang cầm chưa nộp = `nguoiLapGiu` có vị từ − `nguoiLapGiu` khi không ai là phía đối tác. Đơn không có ai ⇒ 0, không tính thêm.
-      const vKhongPhia = phia === KHONG_AI_PHIA_DOI_TAC ? v : ve(dongTien, KHONG_AI_PHIA_DOI_TAC);
-      const phiaDoiTacGiu = Math.max(0, v.nguoiLapGiu - vKhongPhia.nguoiLapGiu);
+      // Bản vá L1 (trần khoản nộp): phần người phía đối tác (không phải bên đặt) đang cầm chưa nộp, tính TRỰC TIẾP trên cùng tập dòng tiền với `v`. Lượt soát 2 (25/12/2026): KHÔNG lấy
+      // hiệu hai lượt tính — hiệu bằng 0 với khoản hàm vốn đã tính ở cả hai lượt (cọc do họ khai, «Công ty thu» tiền mặt họ khai). Đơn không có ai phía đối tác ⇒ 0.
+      const phiaDoiTacGiu = congTyId && phia !== KHONG_AI_PHIA_DOI_TAC ? phiaDoiTacDangGiu(vao(dongTien, congTyId)) : 0;
       const cho = khoanChoXacNhan(rs, ls, dc);
       const congTyCho = hieuLuc(rs).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "COMPANY" && cho.has(r.id)).reduce((s2, r) => s2 + r.amount, 0);
       const thuHo = thuHoTienMat({ receipts: (rcTheoDon.get(d.id) ?? []).map((r) => ({ ...toReceiptRow(r), method: r.method_code })), bookerPartyId: d.booker_party_id, phiaDoiTac: phia, choXacNhan: cho, daThu: so.daThu });
@@ -174,7 +175,7 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
       // Lệnh đọc của bản vá L1: số theo công thức TRƯỚC bản vá = cùng lượt tính khi KHÔNG ai là phía đối tác (không viết công thức thứ hai).
       let truocVa: KetQuaCongNo["phiaDoiTac"];
       if (tuy.kemPhiaDoiTac) {
-        const vTruoc = vKhongPhia;
+        const vTruoc = phia === KHONG_AI_PHIA_DOI_TAC ? v : ve(dongTien, KHONG_AI_PHIA_DOI_TAC);
         const soTruoc = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: vTruoc.choXacNhan, conGiu: vTruoc.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId, KHONG_AI_PHIA_DOI_TAC)) : 0, nopVuot: thanhPhanMoi.nopVuot });
         truocVa = { tien: tienPhia(), conLaiTruoc: soTruoc.conLai };
       }

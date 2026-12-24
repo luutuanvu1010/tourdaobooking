@@ -41,7 +41,7 @@ export function coPhieuNopTien(v: { nguoi: Pick<PermissionHolder, "id" | "permis
 /**
  * Trần chống khai trùng (Đ2 mục 4) = số trên QR của phiếu khi có khoản chờ (Đ2 mục 7) — MỘT con số: Công nợ còn lại − khoản nộp đang chờ − khoản «Công ty thu» đang chờ đối chiếu
  * − phần tiền người PHÍA ĐỐI TÁC của đơn (không phải bên đặt) đang cầm chưa nộp. Không âm (≤ 0 ⇒ không ghi được khoản nộp, không hiện QR).
- * `phiaDoiTacGiu` (bản vá L1, 25/12/2026): người của tổ chức bên đặt cầm tiền khách dưới vai nhân viên thì số đó chưa nằm trong Đã thu, nhưng nó phải về Công ty bằng đường
+ * `phiaDoiTacGiu` (bản vá L1, 25/12/2026): người của tổ chức bên đặt cầm tiền khách («Tôi thu», cọc họ khai, «Công ty thu» tiền mặt họ khai) thì số đó chưa nằm trong Đã thu, nhưng nó phải về Công ty bằng đường
  * «người cầm nộp tiền đang giữ» (dòng giữ hộ nằm trên hồ sơ CÁ NHÂN người đó). Để tổ chức nộp trùng phần ấy bằng khoản nộp thì khi người cầm nộp nốt, Tour Đảo thu hai lần.
  * Bắt buộc, không mặc định: nơi gọi phải tự trả lời (đơn không có ai như vậy = 0).
  */
