@@ -1,7 +1,7 @@
 # Đề xuất quyết định C: Luồng B — Nền tảng không theo dõi nợ của khách với đối tác, chỉ hỗ trợ lập phiếu thu
 
 - Trạng thái: đề xuất, chờ chủ duyệt. AI soạn, không tự duyệt. Chưa có số ADR (phiên trên máy của chủ đặt số khi chép vào docs/adr/). Mã được đọc: 9418fd4d.
-- Nguồn: lời chủ 24/12/2026, chép ở đầu `docs/superpowers/specs/2026-12-24-nghien-cuu-tach-hai-luong-thanh-toan.md`. Việc lớn (tiền, dữ liệu). Bản 3, sửa sau hai lượt kiểm (mục 13).
+- Nguồn: lời chủ 24/12/2026, chép ở đầu `docs/superpowers/specs/2026-12-24-nghien-cuu-tach-hai-luong-thanh-toan.md`. Việc lớn (tiền, dữ liệu). Bản 4, sửa sau ba lượt kiểm (mục 13).
 - **xây trên lỗ đang hở: HC-5.19** (có migration mới trên bảng `orders`). HC-4.2 không chạm.
 - Viết tắt: **K** = số khách đã trả phía đối tác (phía đối tác tự ghi); **X** = số «nhờ Tour Đảo thu hộ»; **T** = số «khách đã trả phía Tour Đảo» in trên giấy; **M** = tiền mặt phía Tour Đảo đã thu ở phần Tour Đảo; **đơn luật mới** = đơn mang dấu của đề xuất B.
 
@@ -11,20 +11,20 @@
 2. Biên nhận gửi khách vẫn in «đã trả», «còn phải trả», lấy từ hai ô đó và tiền Tour Đảo đã thật thu. Hướng dẫn viên thấy một dòng «Cần thu của khách … ₫», thay cho số còn lại theo giá bán.
 3. Tài khoản Đối tác không còn ghi khoản thu nào; Kế toán không còn bấm «Bên kia đã nhận» cho tiền khách trả đối tác. Đơn huỷ: tiền khách đã đưa đối tác không vào danh sách cọc của Công ty, không ai đòi.
 4. **Vì sao.** Lời bạn tối 24/12: không theo dõi công nợ của đối tác với khách, chỉ hỗ trợ lập phiếu thu.
-5. **Được.** Sổ của Công ty chỉ còn tiền của Công ty; người lập đơn sửa được số khách đã trả sau xác nhận; hướng dẫn viên không thu trùng.
-6. **Mất.** Số trên biên nhận do đối tác tự ghi, không ai kiểm; đơn huỷ thì bỏ quyền đòi cọc theo luật 2/10 (bạn đã chọn 24/12).
-7. **Cần bạn quyết** ba câu ở mục 6: tên tờ giấy; biên nhận đứng tên ai; ai sửa hai số và tới lúc nào. Bảy chỗ chữ ở Đ11: không chọn khác thì dùng chữ khuyến nghị.
-8. **Cần bạn chấp nhận rõ khi duyệt** (mỗi điều kèm lý do):
+5. **Được, mất.** Được: sổ của Công ty chỉ còn tiền của Công ty; người lập đơn sửa được số khách đã trả sau xác nhận; hướng dẫn viên không thu trùng. Mất: số trên biên nhận do đối tác tự ghi, không ai kiểm; đơn huỷ thì bỏ quyền đòi cọc theo luật 2/10 (bạn đã chọn 24/12).
+6. **Cần bạn quyết** ba câu ở mục 6: tên tờ giấy; biên nhận đứng tên ai; ai sửa hai số và tới lúc nào. Bảy chỗ chữ ở Đ11: không chọn khác thì dùng chữ khuyến nghị. Phải phát hành cùng bản với đề xuất B.
+7. **Cần bạn chấp nhận rõ khi duyệt** (mỗi điều kèm lý do):
     - Giấy gửi khách mang số tự khai: Tour Đảo không kiểm được số này.
     - Tài khoản Đối tác có thêm một lệnh ghi số tiền sau khi đơn xác nhận, số đó in lên giấy gửi khách, dùng quyền sửa đơn đang có: thiếu nó thì biên nhận sai, dễ thu trùng.
     - Luật «hai số không vượt phần khách còn phải trả» chỉ máy chủ canh: tổng của đơn sau xác nhận là số tính, cơ sở dữ liệu không canh được.
     - Ô «khách đã trả» hiện cả khi chọn «Trả lúc check-in», ngược điều bạn duyệt 17/12: khách thường đưa cọc cho đối tác rồi trả nốt lúc check-in.
+    - Thu hộ chỉ có ở đơn «Trả lúc check-in»; đơn khác hiện «Đối tác không nhờ thu hộ»: thu hộ ở đơn khác dễ sinh khoản Tour Đảo nợ lại đối tác khi chưa có nút trả lại.
+    - Hướng dẫn viên thu nhiều hơn số nhờ thu hộ vẫn ghi được, phần vượt số đối tác nợ thì Tour Đảo nợ lại đối tác: tiền đã cầm thì phải vào sổ.
     - Rút đề xuất cũ về «Thu hộ đối tác» (7/11, chưa duyệt), kèm công tắc «đại lý được sửa tay Thu hộ» và luật mã QR: phần còn dùng đã viết lại ở đây.
-    - Phương án khuyến nghị của câu 2 bỏ câu «Khi khách huỷ, tiền cọc không được hoàn lại…» khỏi biên nhận đơn đối tác: cọc nay là việc giữa đối tác và khách.
+    - Phương án khuyến nghị của câu 2 bỏ câu «Khi khách huỷ, tiền cọc không được hoàn lại…» khỏi biên nhận đơn đối tác; thông báo huỷ gửi khách cũng không in câu đó cho phần khách đã trả đối tác: cọc nay là việc giữa đối tác và khách.
     - Tiền mặt nhân viên đã ghi thu mà Kế toán chưa xác nhận vẫn tính là hướng dẫn viên đã thu: để không thu của khách lần nữa.
     - Đơn có số «khách đã trả» (kể cả đơn huỷ) vẫn là «đơn có tiền», chỉ Quản trị hệ thống xoá được: không nới hàng rào đang có.
     - Nới ba hàng rào quanh ô cọc; xây khi diễn tập khôi phục dữ liệu còn mở.
-9. Phải phát hành cùng bản với đề xuất B.
 
 ## 2. Quyết định
 
@@ -43,7 +43,7 @@
 2. Trang đơn đã xác nhận: một nút trong thẻ «Thanh toán» mở form hai ô K, X.
 3. Người sửa, theo ô `order.modify` đang có (không đổi ô quyền): Đối tác, Thực tập **chỉ với đơn chính mình lập**; Bán hàng với đơn mình lập hoặc đang là người phụ trách; Quản trị, Quản trị hệ thống với mọi đơn. **Phải nhờ người lập hoặc văn phòng:** bên đặt của đơn văn phòng lập hộ, người quản lý và thành viên khác của tổ chức, «Bán hàng phụ trách», Kế toán, hướng dẫn viên.
 4. Hạn sửa (khuyến nghị ở mục 6, câu 3): K tới khi đơn «Hoàn thành» hoặc bị huỷ; X tới bước «Đối tác đã trả đủ».
-5. Luật số, **chỉ canh ở máy chủ** (một hàm thuần; lúc lưu, lúc xác nhận, mỗi lần sửa): 0 ≤ K ≤ phải thu hiện hành − T; 0 ≤ X ≤ phần Tour Đảo − K (vế phải âm thì coi là 0); X > 0 chỉ ở đơn «Trả lúc check-in». Phải thu hiện hành là số tính của `orders` (sau xác nhận, sửa số khách nằm ở bảng điều chỉnh, không ở cột `total`), nên cơ sở dữ liệu chỉ canh K, X ≥ 0 và khoá theo trạng thái. Sửa số khách về sau làm vượt thì không chặn: công thức kẹp về 0, trang đơn cảnh báo.
+5. Luật số, **chỉ canh ở máy chủ** (một hàm thuần; lúc lưu, lúc xác nhận, mỗi lần sửa). Trần: K ≤ phải thu hiện hành − T; X ≤ phần Tour Đảo − K (vế phải âm thì coi là 0); X > 0 chỉ ở đơn «Trả lúc check-in». Lệnh sửa **chỉ kiểm ô được đổi trong lần đó**, và chỉ cấm **nâng** vượt trần; hạ thì luôn được. Ô không đổi giữ nguyên dù đang vượt (ví dụ sau khi bớt khách): không ai bị buộc hạ số khách đã trả thật; giấy in «Phải thu 0 ₫», trang đơn cảnh báo (Đ7). Phải thu hiện hành là số tính của `orders` (sau xác nhận, sửa số khách nằm ở bảng điều chỉnh, không ở cột `total`), nên cơ sở dữ liệu chỉ canh K, X ≥ 0 và khoá theo trạng thái.
 6. Mỗi lần sửa là một lệnh, một lô, có khoá lạc quan và nhật ký trước → sau.
 
 **Đ5. Biên nhận gửi khách của đơn luật mới (mẫu HD-02-DT).**
@@ -57,10 +57,10 @@
 **Đ6. Hướng dẫn viên.**
 1. Số cần thu R = min(phần Tour Đảo còn phải trả, max(0, X − M)). Phần Tour Đảo còn phải trả lấy từ hàm chia phần ở Đ5; đơn chỉ có Tour Đảo bán thì bằng «Phải thu». M gồm cả tiền mặt đang chờ Kế toán (đã có người cầm thì không thu lần nữa), không gồm tiền tại quầy.
 2. «Việc của tôi» và trang đơn chỉ hiện một dòng tiền: «Cần thu của khách: R ₫ tiền mặt»; X = 0 thì «Đối tác không nhờ thu hộ ở đơn này»; thu đủ thì «Đã thu hộ đủ X ₫». Không hiện «Tổng tiền», «Còn lại» theo giá bán.
-3. Hộp «Nhập khoản thu» của phía Tour Đảo điền sẵn R; thu khác R vẫn ghi được (tiền thật), hộp báo số lệch trước khi ghi.
+3. Hộp «Nhập khoản thu» của phía Tour Đảo điền sẵn R; thu khác R vẫn ghi được (tiền thật), hộp báo số lệch trước khi ghi. Tiền thu được tính cho đối tác ở luồng A; vượt số đối tác nợ thì Tour Đảo nợ lại đối tác.
 4. R do một hàm thuần ở `src/shared/` tính; `receipt` (đã phụ thuộc `orders`, `billing`) và gốc lắp ráp ghép số; `billing` chỉ cấp số đã thu, **không đọc K, X**.
 5. Hướng dẫn viên không sửa X. Khách nói «đã trả đối tác rồi»: không thu, gọi người lập đơn hoặc văn phòng (Bán hàng đã lập đơn hoặc đang là người phụ trách, Quản trị, Quản trị hệ thống) hạ X; Kế toán không sửa được.
-6. X là lời nhờ Tour Đảo thu, không phải số nợ: hàm «Công nợ đại lý», cửa mở vé, hạn mức không đọc X; K thì không cửa nào đọc (có bài quét). Riêng lệnh chốt nhận con số «còn phải thu hộ» (chính là R) do gốc lắp ráp tiêm, để chặn chốt khi tiền thu hộ chưa ghi đủ (đề xuất B, câu 4): sau bước chốt máy chủ từ chối mọi khoản thu, chốt sớm thì tiền mặt nằm ngoài sổ. Hết chặn khi ghi đủ hoặc X được hạ.
+6. Số nợ (hàm «Công nợ đại lý»), cửa mở vé, hạn mức, «Hoàn thành» không đọc K lẫn X (có bài quét). Riêng lệnh chốt nhận R do gốc lắp ráp tiêm và **chặn khi R > 0**, đúng công thức R ở gạch 1 của Đ6; đây là một luật chung của cả ba bản (bản B, câu 4). Lý do: sau bước chốt máy chủ từ chối mọi khoản thu, chốt sớm thì tiền mặt nằm ngoài sổ. R tính từ K và X, nên người lập đơn nâng K hoặc hạ X là gỡ được chốt chặn: đó là lời của phía đối tác về việc Tour Đảo còn phải thu bao nhiêu, không phải số nợ.
 
 **Đ7. Các màn đang trộn hai luồng (đơn luật mới).**
 
@@ -71,7 +71,7 @@
 | Hộp «Nhập khoản thu» | Không có: tài khoản Đối tác không ghi khoản thu nào ở đơn luật mới; người lập có nút sửa K, X | Chỉ «Tôi thu» tiền mặt, «Khách trả tại quầy …»; điền sẵn R |
 | Dòng «… đang giữ … tiền khách của đơn này, gồm cả hoa hồng» | — | Hết dòng của bên đặt |
 
-Ô «Còn thiếu», cột «Còn thu» giữ số nợ luồng A (đã vậy từ ADR-0279, 0280); «Việc của tôi» theo Đ6. **Cảnh báo:** khi K + T lớn hơn phải thu hiện hành, trang đơn hiện «Hai số đã trả cộng lại vượt tổng … ₫» (chữ chờ chọn); máy chủ không cho nâng K.
+Ô «Còn thiếu», cột «Còn thu» giữ số nợ luồng A (đã vậy từ ADR-0279, 0280); «Việc của tôi» theo Đ6. **Cảnh báo:** khi K + T lớn hơn phải thu hiện hành, trang đơn hiện «Hai số đã trả cộng lại vượt tổng … ₫» (chữ chờ chọn). Máy chủ chỉ cấm **nâng** số đang vượt, không buộc hạ.
 
 **Đ8. Đơn huỷ (đơn luật mới).**
 1. K không phải tiền của Công ty: không dòng sổ, không vào «Đơn huỷ giữ cọc», không nhãn «Đã huỷ — cọc còn giữ» hay «Cọc giữ lại – khách huỷ», không duyệt hoàn, không chuyển sang đơn khác, không trừ đối soát. Riêng luật xoá giữ nguyên: đơn có K > 0 vẫn là «đơn có tiền» (không nới ADR-0238 Đ4).
@@ -110,6 +110,7 @@
    - Nếu đối tác chưa chuyển gì: đối tác thấy «Tour Đảo đã thu hộ tiền mặt 550.000 ₫», «Bạn còn phải trả Tour Đảo 447.500 ₫».
    - **Vé** mở khi nợ với Tour Đảo về 0 (hôm nay cũng vậy; đề xuất A chỉ bỏ vế «sổ ghi khách trả đủ giá bán»). Đã chạy `tinhConLai`: (i) đối tác chuyển trước 447.500 ₫ thì Phiếu còn 550.000 ₫, vé vẫn khoá, và mở **đúng lúc** hướng dẫn viên ghi xong khoản thu hộ 550.000 ₫, không sớm hơn; (ii) muốn có vé trước giờ check-in thì đối tác phải chuyển đủ 997.500 ₫; khi hướng dẫn viên thu hộ 550.000 ₫, Tour Đảo nợ lại đối tác 550.000 ₫, theo đề xuất B chỉ trả lại được sau bước chốt. Ở (ii), bước chốt bị chặn vì «còn phải thu hộ 550.000 ₫» tới khi khoản thu được ghi hoặc X được hạ.
    - **Thu quá:** gõ 800.000 thì hộp báo «nhiều hơn số cần thu 250.000 ₫»; vẫn ghi thì giấy in Đã trả cho Tour Đảo 800.000 ₫ · Phải thu 0 ₫, trang đơn hiện «Hai số đã trả cộng lại vượt tổng 250.000 ₫». Đã thu 550.000 rồi mà nâng K lên 1.050.000: máy từ chối.
+   - **Bớt khách sau khi đã thu một phần:** đã thu 300.000, rồi bớt còn một khách (tổng 525.000). K = 500.000 giữ nguyên dù vượt; hạ X từ 550.000 xuống 300.000 là lưu được, không phải hạ K. Giấy in Đã trả cho nơi bán 500.000 ₫ · Đã trả cho Tour Đảo 300.000 ₫ · Phải thu 0 ₫; trang đơn cảnh báo vượt 275.000 ₫; R = 0, chốt không bị chặn.
 4. **Đơn huỷ sau khi khách đã đưa cọc 500.000 ₫** (K = 500.000, Tour Đảo chưa thu gì).
    - Thông báo huỷ gửi khách: Tổng cộng 1.050.000 ₫ · Đã trả cho nơi bán 500.000 ₫ · câu ghi chú; không có câu «tiền cọc không được hoàn lại». Nếu hướng dẫn viên đã thu 300.000 ₫: thêm dòng Đã trả cho Tour Đảo 300.000 ₫ và câu chính sách cho khoản đó.
    - Trang đơn: «Đối tác đã thu của khách 500.000 ₫», «Khoản này do đối tác và khách tự thu xếp.» Không có «Cọc giữ lại – khách huỷ», nút duyệt hoàn, nút chuyển cọc. Sổ công nợ và danh sách «Đơn huỷ giữ cọc» không có đơn này.
@@ -170,7 +171,7 @@ Bảy chỗ chữ ở Đ11: không chọn khác thì dùng cột khuyến nghị
 - **Theo Oracle** (`docs/Ref/Oracle-crm-triet-ly-va-checklist.md`): bên có công nợ với Công ty là đối tác, khách đi tour là liên hệ của đối tác (mục II), nên không mở tài khoản phải thu cho khách: C theo. Theo nguyên lý 1, 2, 4: K một cột, «Phải thu» một hàm; sửa qua một lệnh có dấu vết; quyền theo phạm vi đơn. Lệch nguyên lý 3 và việc chứng từ chỉ mang số đã xác minh (nêu dưới).
 - **Theo MWG** (`docs/Ref/MWG-5-tru-cot.md`): T1, T2: biên nhận, màn của hướng dẫn viên, trang đơn đọc cùng một hàm. T3: máy đưa số cần thu, máy chặn chốt khi chưa ghi tiền thu hộ. T4: bước nhỏ; nên thống nhất bằng văn bản với Kế toán và vài đối tác cách dùng ô thu hộ trước khi viết mã.
 - **Kernel 18** (`docs/kernel-18.md`): dòng 6 (biên nhận), 9 (bỏ bước Kế toán xác nhận tiền phía đối tác), 12 (nhật ký sửa K, X); dòng 10, 13 thuộc đề xuất B. Sửa tờ khai dòng 6, 9 khi thi công.
-- **Hiến chương** (`docs/ARCHITECTURE.md` Phần I): 1.1; 4.3 (một sổ: giữ; không số nợ, cửa vé, hạn mức nào đọc K, X; lệnh chốt chỉ dùng «còn phải thu hộ» làm chốt chặn); 4.4; 5.3 (ghép ở `receipt`, không vòng phụ thuộc); 5.4; 5.12; 5.27.
+- **Hiến chương** (`docs/ARCHITECTURE.md` Phần I): 1.1; 4.3 (một sổ: giữ; số nợ, cửa mở vé, hạn mức, «Hoàn thành» không đọc K, X; lệnh chốt chỉ nhận R làm chốt chặn); 4.4; 5.3 (ghép ở `receipt`, không vòng phụ thuộc); 5.4; 5.12; 5.27.
 - **Chỗ lệch cần chủ chấp nhận rõ:**
   - **5.23** (giá trị tự khai «không lên chứng từ … cho tới khi một người khác người khai xác minh»): biên nhận in K. Chủ đã chọn hướng này 24/12; ADR-0275 Đ2 là tiền lệ. Bù lại: câu ghi chú trên giấy.
   - **5.1** (bất biến hai lớp): trần của K, X chỉ canh ở máy chủ, vì phải thu hiện hành sau xác nhận là số tính, trigger không đọc đúng được.
@@ -192,14 +193,14 @@ Hai chiều chỉ tới khi có đơn luật mới đầu tiên; sau đó chỉ 
 ## 10. Cho người thi công
 
 - **`orders`:** `src/modules/orders/repository.ts:233` (trả K = 0 khi rời nháp) → trả K sống, thêm X. `src/modules/orders/index.ts:293`, `:1791`, `:2061` → thêm cổng X. Lệnh mới sửa K, X: cổng `orders`, hỏi `can(staff, "order.modify", …)`; trần so với phải thu hiện hành (`computeEffectiveMoney`, `repository.ts:1561`), T qua `ctx.daThuCuaDon` đã có (`src/index.ts:840`), phần Tour Đảo qua `src/shared/chia-phan-nguoi-ban.ts:40`. `src/modules/orders/xac-nhan-chung.ts:375` → không sinh khoản thu (điểm giao với B).
-- **`billing`:** `src/modules/billing/dat-coc.ts:28-36`, `:108-147` không áp cho đơn luật mới; `src/modules/billing/coc.ts:31`, `:208`, `:320` theo Đ8 mục 5 (số K do gốc lắp ráp tiêm); công bố thêm số M. Không đọc K, X. Lệnh chốt nhận «còn phải thu hộ» do gốc lắp ráp tiêm (phần của B; sau chốt từ chối khoản thu ở `src/modules/billing/service.ts:628`).
+- **`billing`:** `src/modules/billing/dat-coc.ts:28-36`, `:108-147` không áp cho đơn luật mới; `src/modules/billing/coc.ts:31`, `:208`, `:320` theo Đ8 mục 5 (số K do gốc lắp ráp tiêm); công bố thêm số M. Không đọc K, X. Lệnh chốt nhận R («còn phải thu hộ») do gốc lắp ráp tiêm, chặn khi R > 0 (phần của B; sau chốt từ chối khoản thu ở `src/modules/billing/service.ts:628`).
 - **Ghép số:** hàm thuần mới ở `src/shared/` (Phải thu, R, cảnh báo vượt); `receipt` ghép cho biên nhận, trang đơn, «Việc của tôi» (thay dấu `banLe` ở `src/modules/billing/index.ts:705-759`). Luật thuần phải sửa ở `src/shared/`: `ben-kia-hien-thi.ts:26-37`, `so-tien-ghi-thu.ts:6-14`, `tra-luc-checkin.ts:72`, `nut-khoan-thu.ts:47`, `so-cong-no-hien-thi.ts:7-11`.
 - **Biên nhận:** `src/modules/receipt/rules.ts:49-115` (đưa K vào `chiaPhanBienNhan`), `:132-184`; `src/modules/receipt/index.ts:48-54`; `src/shared/contracts.ts:3323`; `src/shared/order-confirmation.ts:262-270`, `:339-354` (nhãn `:341`), `:367-377`, `:386-402`.
 - **Màn:** `web/order-form.ts:701-712`, `:871`, `:1486-1494`, `:1566-1573`; `public/order-form.html:58`. `web/order.ts:691-713`, `:722-743`, `:755-762`, `:859`, `:1159-1166`, `:1279-1298`, `:1763-1768`. `web/viec-cua-toi.ts:584-593`, `:607`.
 - **Migration** (chung một tệp với B theo trang ghép; số đặt sau khi quét mọi nhánh, đang thấy lớn nhất 0241): thêm cột X; dựng lại `orders_declared_deposit_locked` (0136:16-18; X khoá cùng điều kiện «đang chờ xác nhận»), bỏ vế đơn luật mới khỏi `orders_declared_deposit_within_total`; `orders_delivered_lock` và `orders_trash_frozen_update` (0196:134) phải liệt kê cột X (bài `src/migrations-orders-da-giao.test.ts`, `src/migrations-thung-rac-don.test.ts:272`). Sửa `docs/data-dictionary.json`, chạy `npm run dict`.
 - **Giữ nguyên:** luật xoá (`src/modules/orders/thung-rac-route.ts:44`, `:95`, `thung-rac-repo.ts:124`); ô quyền `src/shared/permissions.ts:117`, `:161` (`order.modify` không có trong hai danh sách cờ ở `:515-522`, nên «của mình» là người lập, `:568`).
 - **Bất biến:** `scripts/audit-checks.mjs:1097` (R-BIL-DC2) miễn đơn luật mới.
-- **Bài kiểm (đỏ trước, xanh sau):** năm ví dụ mục 3 từng đồng (cả hai trình tự vé); trần K, X kể cả sau khi thêm, bớt khách; ai sửa được, ai 403; chuyển cọc vào đơn có K > 0 và khoản thu do tài khoản Đối tác ghi đều bị từ chối; bài quét của Đ6; danh sách trắng `src/modules/receipt/bien-nhan.test.ts`; đơn luật cũ ra đúng số cũ. Hàng rào mới ghi vào `docs/SO-HANG-RAO.md`.
+- **Bài kiểm (đỏ trước, xanh sau):** năm ví dụ mục 3 từng đồng (cả hai trình tự vé); trần K, X chỉ kiểm ô được đổi, kể cả sau khi thêm, bớt khách; chốt bị chặn khi R > 0; ai sửa được, ai 403; chuyển cọc vào đơn có K > 0 và khoản thu do tài khoản Đối tác ghi đều bị từ chối; bài quét của Đ6; danh sách trắng `src/modules/receipt/bien-nhan.test.ts`; đơn luật cũ ra đúng số cũ. Hàng rào mới ghi vào `docs/SO-HANG-RAO.md`.
 - **Kịch bản Chrome:** `docs/KICH-BAN-CHROME.md` dòng 7, 10, 11, 16; thêm kịch bản «Việc của tôi»; rồi người chấm giao diện. **Bảng tham chiếu** (công thức z34): chữ của Đ11; sửa dòng về số khai, «Phải thu (biên nhận HD-02-DT)», «Trả lúc check-in».
 - **Bài Hướng dẫn:** `src/shared/huong-dan-doi-tac.ts:63`, `:105-108`, `:126` (bỏ «số này thành khoản thu…», «Tự ghi "Tôi thu"…»; sửa tên nút cũ «Xem ảnh gửi khách»; thêm ô thu hộ, cách sửa số, ai phải nhờ văn phòng, vé mở lúc nào). `src/shared/huong-dan-hdv.ts:58`, `:65`, `:113-120`, `:182`. Hướng dẫn Bán hàng, Kế toán: chưa mở.
 
@@ -208,7 +209,7 @@ Hai chiều chỉ tới khi có đơn luật mới đầu tiên; sau đó chỉ 
 Đã đọc bản A, B tối 24/12; chỗ lệch thì trang ghép (`TRANG-GHEP.md`) thắng.
 - **B** đặt dấu theo đơn và mốc bắt đầu luật mới; công bố hàm «đơn này theo luật mới?» (C hỏi hàm đó, kể cả cho nháp); đóng ở máy chủ mọi khoản thu phía đối tác theo hai vế của Đ1. C bỏ lối vào trên màn, đề nghị câu từ chối ở Đ11.
 - **B** định số «Đã thu» của luồng A và dòng thu hộ lúc chốt; giấy dùng T, hướng dẫn viên dùng M.
-- **B** chặn bước chốt khi còn phải thu hộ (câu 4 của bản B, nếu chủ chọn theo khuyến nghị); C cấp con số qua gốc lắp ráp (Đ6 mục 6).
+- **B** chặn bước chốt khi R > 0 (một luật chung của cả ba bản; câu 4 của bản B, nếu chủ chọn theo khuyến nghị); C định R và cấp qua gốc lắp ráp (Đ6 mục 1, 6).
 - **A** không đọc K, X; giữ «hết nợ mới mở vé», cả với đơn «Trả lúc check-in»; chỉ bỏ vế «sổ ghi khách trả đủ giá bán».
 - **Ba chỗ giáp ranh đã được phiên điều phối giao rõ** (trang ghép mục 4): (1) số khai của đơn luật mới lúc xác nhận: đơn vẫn xác nhận, không sinh khoản thu, số ở lại cột; (2) form «Đã chuyển tiền» do đề xuất B đổi; (3) hai điều kiện «khách trả dư», «cọc trả sau ở tay đối tác» của bước chốt do đề xuất B quyết (B đề nghị bỏ, câu 1 của bản B).
 
@@ -222,16 +223,15 @@ Hai chiều chỉ tới khi có đơn luật mới đầu tiên; sau đó chỉ 
 
 ## 13. Vòng kiểm
 
-**Lượt một** (người kiểm độc lập, chỉ đọc, 24/12): «đủ trình chủ nếu sửa hai điểm chặn và các điểm nặng». Người soạn mở mã kiểm lại mười hai điểm, đều đúng. Bản 2 đã sửa: hai điểm chặn (trần K, X chỉ canh ở máy chủ; đơn có phần nhà cung cấp, ví dụ 5) và mười điểm còn lại (tách ba con số; K + T vượt tổng; chuyển cọc vào đơn có K > 0; ai sửa được; trigger thùng rác và khoá X khi chờ xác nhận; đủ dòng sổ hàng rào; `billing` không đọc K, X; nhãn thông báo huỷ; chữ của K). Riêng điểm «phía đối tác» bản 2 viết **chưa khớp** chữ của bản B; lượt soát lại bắt được.
+**Lượt một** (người kiểm độc lập, chỉ đọc, 24/12): «đủ trình chủ nếu sửa hai điểm chặn và các điểm nặng». Mười hai điểm, người soạn mở mã kiểm lại đều đúng. Bản 2 đã sửa: trần K, X về máy chủ; đơn có phần nhà cung cấp (ví dụ 5); tách ba con số; K + T vượt tổng; chuyển cọc vào đơn có K > 0; ai sửa được; trigger thùng rác; sổ hàng rào; `billing` không đọc K, X; nhãn thông báo huỷ; chữ của K. Điểm «phía đối tác» bản 2 viết chưa khớp bản B.
 
-**Lượt soát lại** (người kiểm độc lập khác, 24/12): cả lượt «chưa đủ để trình». Người soạn mở mã kiểm lại bảy điểm của bản C, đều đúng; đã chạy `tinhConLai` cho điểm 1. Bản 3 sửa:
+**Lượt soát lại** (người kiểm độc lập khác, 24/12): cả lượt «chưa đủ để trình». Bảy điểm của bản C, mở mã kiểm lại đều đúng; đã chạy `tinhConLai`. Bản 3 đã sửa: trình tự tiền và vé ở ví dụ 3; số nhờ thu hộ là lời nhờ, lệnh chốt dùng làm chốt chặn; «phía đối tác» theo hai vế của bản B; đưa các quyết định bị giấu ra mục 1; câu 3 nêu rõ vai; mục 8 chỉ sửa tiến; bỏ chữ «từ ngày áp».
 
-1. (chặn) Ví dụ 3: viết lại trình tự tiền và vé (chuyển trước 447.500 ₫ thì vé mở lúc ghi khoản thu hộ; muốn vé sớm phải chuyển đủ 997.500 ₫).
-2. (chặn, giáp ranh với B) X là lời nhờ thu hộ; lệnh chốt dùng «còn phải thu hộ» làm chốt chặn; không số nợ, cửa vé, hạn mức nào đọc X; K không cửa nào đọc; ai hạ X (Đ6 mục 5, 6).
-3. «Phía đối tác» theo đúng hai vế của bản B (Đ1, Đ7, mục 11).
-4. Đưa các quyết định bị giấu ra mục 1; câu 2 ghi rõ việc bỏ câu về cọc; mục 6 ghi «bảy chỗ chữ».
-5. Câu 3 nêu vai nào của văn phòng sửa được, không gồm Kế toán.
-6. Mục 8: sau đơn luật mới đầu tiên chỉ sửa tiến.
-7. Bỏ chữ «từ ngày áp»; mốc bắt đầu do đề xuất B định.
+**Lượt soát lần ba** (24/12): «đủ để trình chủ nếu sửa». Bản 4 sửa:
 
-Bản 3 chưa được kiểm lại.
+1. Chốt chặn theo thu hộ là một luật ở cả ba bản: chặn khi R > 0, đúng R của Đ6 mục 1 (Đ6 mục 6, mục 11).
+2. Trần K, X chỉ kiểm ô được đổi và chỉ cấm nâng; ô kia giữ nguyên dù đang vượt (Đ4 mục 5, Đ7; thêm ca bớt khách ở ví dụ 3).
+3. Bỏ câu «K không cửa nào đọc»: số nợ, cửa mở vé, hạn mức, «Hoàn thành» không đọc K, X; lệnh chốt nhận R, nên nâng K hoặc hạ X gỡ được chốt chặn (Đ6 mục 6).
+4. Mục 1 thêm ba điều cần chấp nhận: thu vượt số nhờ thu hộ; thu hộ chỉ ở đơn «Trả lúc check-in»; thông báo huỷ cũng bỏ câu về cọc.
+
+Bản 4 chưa được kiểm lại.
