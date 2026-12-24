@@ -492,7 +492,10 @@ test("L1 vế (b), múi giờ: ngày ghi khoản thu tính theo giờ Việt Nam
   }
 });
 
-test("L1 vế (b), Kế toán «Sửa khoản thu đã ghi»: khoản mới mang mốc ghi là NGÀY SỬA — người lập đơn thay mặt vẫn là phía đối tác (vế đơn); thành viên đã rời tổ chức trước ngày sửa thì không còn (hành vi hiện có, đã báo chủ)", async () => {
+// Lượt soát 2 (25/12/2026): Kế toán «Sửa khoản thu đã ghi» và lệnh «chuyển tiền sang đơn mới» sinh khoản thu MỚI mang mốc ghi của lúc sửa / lúc chuyển cho cùng một món tiền.
+// Xét liên kết theo ngày của khoản mới thì nợ tự mất (người thu đã rời tổ chức trước ngày sửa), hoặc số đã có đổi ngược (người thu được gắn vào tổ chức trước ngày sửa).
+// Nay xét theo ngày ghi của khoản GỐC trong chuỗi (`mocGhiGoc`, src/modules/billing/rules.ts).
+test("L1 vế (b), Kế toán «Sửa khoản thu đã ghi» sau khi người thu đã rời tổ chức ⇒ số GIỮ NGUYÊN 997.500 ₫ — xét theo ngày ghi của khoản gốc, không theo ngày sửa (cả người lập đơn thay mặt lẫn thành viên không phải người lập)", async () => {
   mock.timers.enable({ apis: ["Date"], now: Date.now() });
   try {
     const w = await setup(9_000_000);
@@ -502,17 +505,60 @@ test("L1 vế (b), Kế toán «Sửa khoản thu đã ghi»: khoản mới mang
     assert.equal((await thu(w, cuaQl2, KT, { partyId: `pty-${TV}` })).status, 201); // Kế toán ghi một thành viên (không phải người lập) làm người thu
     assert.deepEqual(await phieu(w, cuaQl), CON_NGUYEN);
     assert.deepEqual(await phieu(w, cuaQl2), CON_NGUYEN);
-    // Hai người rời tổ chức hôm nay; ba ngày sau Kế toán sửa cả hai khoản (giữ nguyên người thu, số tiền).
+    // Hai người rời tổ chức hôm nay; ba ngày sau Kế toán sửa cả hai khoản (giữ nguyên người thu, số tiền), rồi ba ngày sau nữa sửa lần hai (chuỗi hai mắt).
     for (const n of [QL, TV]) w.sqlite.prepare("UPDATE pty_party_relationship SET valid_to_date = ?, replaced_by_id = 'x', updated_at = ? WHERE id = ?").run(homNay(), new Date().toISOString(), `lk-${n}`);
     assert.deepEqual(await phieu(w, cuaQl2), CON_NGUYEN, "rời tổ chức sau khi thu: khoản đã ghi vẫn chưa về");
-    mock.timers.tick(3 * 86400e3);
-    for (const [don, nguoi] of [[cuaQl, QL], [cuaQl2, TV]] as const) {
-      const cu = String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? AND reverses_id IS NULL", don)[0].id);
-      const r = await w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: don, cu: [cu], moi: [{ soTien: GIA_LE, hinhThuc: "CASH", nguoiThu: { partyId: `pty-${nguoi}` } }], lyDo: "Ghi lại khoản thu cho đúng người thu" } });
-      assert.ok(r.status === 200 || r.status === 201, r.text);
+    for (const lan of [1, 2]) {
+      mock.timers.tick(3 * 86400e3);
+      for (const [don, nguoi] of [[cuaQl, QL], [cuaQl2, TV]] as const) {
+        const cu = String(w.q("SELECT r.id FROM bil_payment_receipt r WHERE r.order_id = ? AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt d WHERE d.reverses_id = r.id)", don)[0].id);
+        const r = await w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: don, cu: [cu], moi: [{ soTien: GIA_LE, hinhThuc: "CASH", nguoiThu: { partyId: `pty-${nguoi}` } }], lyDo: `Ghi lại khoản thu cho đúng (lần ${lan})` } });
+        assert.ok(r.status === 200 || r.status === 201, r.text);
+      }
+      assert.deepEqual(await phieu(w, cuaQl), CON_NGUYEN, `lần sửa ${lan}: người lập đơn thay mặt`);
+      assert.deepEqual(await phieu(w, cuaQl2), CON_NGUYEN, `lần sửa ${lan}: thành viên đã rời trước ngày sửa — tiền vẫn ở tay họ, nợ không tự mất`);
     }
-    assert.deepEqual(await phieu(w, cuaQl), CON_NGUYEN, "người lập đơn thay mặt: vế đơn không phụ thuộc ngày");
-    assert.deepEqual(await phieu(w, cuaQl2), DA_VE, "thành viên đã rời trước ngày sửa: khoản mới không còn tính là phía đối tác");
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("L1 vế (b), vô can qua đường sửa: Bán hàng thu trước, được gắn làm thành viên sau, rồi Kế toán «Sửa khoản thu đã ghi» sau ngày gắn ⇒ số đã có KHÔNG đổi ngược", async () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  try {
+    const w = await setup();
+    const id = await donThuong(w, SALES, { bookerPartyId: ORG, paymentTerm: "CREDIT" });
+    assert.equal((await thu(w, id, SALES)).status, 201);
+    assert.deepEqual(await phieu(w, id), DA_VE);
+    lienKet(w, "lk-sau-sales", SALES, "MEMBER_OF", ngay(1), null);
+    mock.timers.tick(3 * 86400e3);
+    const cu = String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? AND reverses_id IS NULL", id)[0].id);
+    const r = await w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: id, cu: [cu], moi: [{ soTien: GIA_LE, hinhThuc: "CASH", nguoiThu: { partyId: `pty-${SALES}` } }], lyDo: "Ghi lại khoản thu cho đúng người thu" } });
+    assert.ok(r.status === 200 || r.status === 201, r.text);
+    assert.deepEqual(await phieu(w, id), DA_VE, "khoản gốc ghi trước ngày gắn: sửa về sau không làm nó thành tiền phía đối tác");
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("L1 vế (b), chuyển tiền từ đơn huỷ sang đơn mới sau khi người cầm đã rời tổ chức ⇒ ở đơn nhận tiền vẫn CHƯA về — xét theo ngày ghi của khoản gốc ở đơn huỷ, không theo ngày chuyển", async () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  try {
+    const w = await setup(9_000_000);
+    const a = await donThayMat(w, QL);
+    assert.equal((await thu(w, a, KT, { partyId: `pty-${TV}` }, "CASH", 300_000)).status, 201); // thành viên (không phải người lập) cầm 300.000 ₫ của đơn A
+    assert.deepEqual(await phieu(w, a), CON_NGUYEN);
+    assert.equal((await w.call("POST", `/api/orders/${a}/status`, { as: SUP, body: { status: "cancelled", lyDo: "THOI_TIET" } })).status, 200);
+    const b = await donThayMat(w, QL);
+    const maB = String(w.q("SELECT order_code AS m FROM orders WHERE id = ?", b)[0].m);
+    w.sqlite.prepare("UPDATE pty_party_relationship SET valid_to_date = ?, updated_at = ? WHERE id = ?").run(homNay(), new Date().toISOString(), `lk-${TV}`); // rời tổ chức hôm nay
+    mock.timers.tick(3 * 86400e3);
+    const d = await w.call("POST", `/api/orders/${a}/coc/duyet`, { as: SUP, body: { loai: "chuyen", soTien: 300_000, lyDo: "Dời lịch do thời tiết", donNhan: maB } });
+    assert.equal(d.status, 201, d.text);
+    const c = await w.call("POST", `/api/orders/${a}/coc/chuyen`, { as: KT, body: { duyetId: d.json.duyetId, soTien: 300_000, nguoiGiu: { partyId: `pty-${TV}` } } });
+    assert.equal(c.status, 201, c.text);
+    assert.deepEqual(khoanThu(w, b), [{ vai: "STAFF", nguoiThu: `pty-${TV}`, soTien: 300_000 }]);
+    assert.deepEqual(await phieu(w, b), CON_NGUYEN, "300.000 ₫ vẫn ở tay người đã rời tổ chức: Đã thu 0");
   } finally {
     mock.timers.reset();
   }

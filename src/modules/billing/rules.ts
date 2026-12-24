@@ -188,6 +188,55 @@ export interface LienKetToChuc { personPartyId: string; tuNgay: string; denNgay:
 export function coLienKetHieuLuc(lienKet: readonly LienKetToChuc[], partyId: string, ngay: string): boolean {
   return lienKet.some((k) => k.personPartyId === partyId && k.tuNgay <= ngay && (k.denNgay === null || ngay <= k.denNgay));
 }
+/** Một khoản thu, đủ cột để lần chuỗi về khoản gốc (bản vá L1). `createdAt` = mốc máy chủ ghi (ISO UTC). */
+export interface KhoanChuoi {
+  id: string; orderId: string; kind: ReceiptKind; collectorPartyId: string | null; reversesId: string | null;
+  /** Dấu nối của lô «Sửa khoản thu đã ghi» / phân định (migration 0083): khoản MỚI (`reversesId` null) và dòng ĐẢO khoản cũ của cùng một lô mang cùng mã. */
+  replacementId: string | null;
+  /** Khoản ở đơn nhận của lệnh «chuyển tiền sang đơn mới» trỏ «nửa chi» ở đơn huỷ. */
+  transferOfId: string | null;
+  createdAt: string;
+}
+/**
+ * Bản vá L1 (lượt soát 2, 25/12/2026) — MỐC GHI GỐC của từng khoản thu: cùng một món tiền có thể được ghi lại thành khoản MỚI với mốc ghi mới — Kế toán «Sửa khoản thu đã ghi»
+ * (khoản mới thay các khoản cũ bị đảo trong cùng lô, nối bằng `replacementId`), lệnh «chuyển tiền sang đơn mới» (khoản ở đơn nhận trỏ «nửa chi» ở đơn huỷ; tiền đó là tiền người
+ * cầm đã thu ở đơn huỷ: mọi khoản khách trả của đơn huỷ do chính người đó thu). Lần ngược qua cả hai loại mắt xích, nhiều mắt liên tiếp, và lấy mốc SỚM NHẤT trong các khoản gốc
+ * tìm được; khoản không có mắt xích nào (hoặc không lần được) giữ mốc của chính nó. Vế liên kết tổ chức của «phía đối tác» xét theo mốc này: sửa hay chuyển về sau không làm tiền
+ * «tự về» (người thu đã rời tổ chức) và không làm số đã có đổi ngược (người thu được gắn vào tổ chức sau khi thu). `rows` phải gồm cả khoản của đơn nguồn khi có lệnh chuyển.
+ */
+export function mocGhiGoc(rows: readonly KhoanChuoi[]): Map<string, string> {
+  const theoId = new Map(rows.map((r) => [r.id, r]));
+  const nho = new Map<string, string>();
+  const khoanTruoc = (r: KhoanChuoi): string[] => {
+    const out: string[] = [];
+    if (r.replacementId !== null && r.reversesId === null) {
+      for (const v of rows) if (v.replacementId === r.replacementId && v.reversesId !== null && v.reversesId !== r.id) out.push(v.reversesId);
+    }
+    const chi = r.transferOfId !== null ? theoId.get(r.transferOfId) : undefined;
+    if (chi) {
+      for (const x of rows) if (x.orderId === chi.orderId && x.kind === "CUSTOMER_PAYMENT" && x.reversesId === null && x.collectorPartyId === chi.collectorPartyId && x.id !== r.id) out.push(x.id);
+    }
+    return out;
+  };
+  const tinh = (id: string, dangXet: ReadonlySet<string>): string | null => {
+    const co = nho.get(id);
+    if (co !== undefined) return co;
+    const r = theoId.get(id);
+    if (!r) return null;
+    if (dangXet.has(id)) return r.createdAt; // vòng (không có trong dữ liệu thật): dừng ở mốc của chính khoản
+    const tiep = new Set([...dangXet, id]);
+    let moc = r.createdAt;
+    for (const t of khoanTruoc(r)) {
+      const m = tinh(t, tiep);
+      if (m !== null && m < moc) moc = m;
+    }
+    if (dangXet.size === 0) nho.set(id, moc); // chỉ nhớ kết quả tính từ gốc lời gọi (kết quả giữa chừng của một vòng không dùng lại)
+    return moc;
+  };
+  for (const r of rows) tinh(r.id, new Set());
+  return nho;
+}
+
 /** Đầu vào chung của `soChuaVeCongTy` và `phiaDoiTacDangGiu` (cùng MỘT danh sách khoản, không viết hai bản). */
 export interface VaoChuaVeCongTy {
   receipts: readonly ReceiptRow[];

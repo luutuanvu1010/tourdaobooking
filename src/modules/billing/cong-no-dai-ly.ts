@@ -12,10 +12,10 @@ import { noMotDon } from "../../shared/tra-sau";
 import { giaDaiLyNhieuDon, nguoiLapThayMat, type DongGiaDaiLy, type DongPhiGiaDaiLy } from "../orders";
 import { tcLienKetCuaToChuc } from "../parties";
 import { vnToday } from "../../shared/vn-date";
-import { KHONG_AI_PHIA_DOI_TAC, LOAI_DONG_NGOAI_GIU_HO, coLienKetHieuLuc, hieuLuc, khoanChoXacNhan, nopVuotGiu, phiaDoiTacDangGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, theoCongNoDaiLy, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, type DoiChieuRow, type LineRow, type PhiaDoiTac } from "./rules";
+import { KHONG_AI_PHIA_DOI_TAC, LOAI_DONG_NGOAI_GIU_HO, coLienKetHieuLuc, hieuLuc, khoanChoXacNhan, mocGhiGoc, nopVuotGiu, phiaDoiTacDangGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, theoCongNoDaiLy, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, type DoiChieuRow, type LineRow, type PhiaDoiTac } from "./rules";
 import { kenhThuNhieuDon } from "./kenh-thu-repo";
 import { phanKhaiCuaDon } from "./khoan-khai";
-import { ownerCompanyId, receiptsOfOrders, type ReceiptDbRow } from "./repository";
+import { khoanCuaDonNguon, ownerCompanyId, receiptsOfOrders, type KhoanChuoiDbRow } from "./repository";
 import { tienNhieuDon, toReceiptRow } from "./service";
 import { dongCuaCacDon, doiChieuCuaCacDon, donTraSauTheoId } from "./tra-sau-repo";
 
@@ -60,28 +60,43 @@ export interface KetQuaCongNo {
  * «HỒ SƠ PHÍA ĐỐI TÁC» của từng đơn, ngoài chính bên đặt — MỘT nguồn cho mọi nơi gọi `soChuaVeCongTy` (hàm này và cửa mở vé `tienDonVe`). Bản vá L1 (24–25/12/2026): tiền những
  * hồ sơ này cầm, dù khoản mang vai nhân viên (STAFF), KHÔNG được tin như tiền nhân viên Tour Đảo cầm hộ (ADR-0182 Đ1 mục 6; ADR-0170 Đ2 mục 2). Hai vế, đều đọc dữ liệu bền:
  *  (a) đơn lập THAY MẶT một tổ chức (ADR-0213 Đ3 — cột tư cách của đơn, ghi lúc lập): hồ sơ của người lập đơn, ở MỌI khoản thu của đơn (hàm công bố `nguoiLapThayMat` của orders);
- *  (b) bên đặt là tổ chức: hồ sơ có liên kết «Người quản lý của» / «Thành viên của» tới tổ chức đó CÒN HIỆU LỰC vào NGÀY GHI khoản thu — ngày dân sự giờ Việt Nam của cột
- *      `created_at` của khoản thu (mốc máy chủ ghi, không phải ngày phát sinh người ghi chọn được, không phải `created_by`); liên kết đọc cả dòng đã đóng (`tcLienKetCuaToChuc` của parties).
+ *  (b) bên đặt là tổ chức: hồ sơ có liên kết «Người quản lý của» / «Thành viên của» tới tổ chức đó CÒN HIỆU LỰC vào NGÀY GHI của khoản thu GỐC — ngày dân sự giờ Việt Nam của cột
+ *      `created_at` (mốc máy chủ ghi, không phải ngày phát sinh người ghi chọn được, không phải `created_by`); liên kết đọc cả dòng đã đóng (`tcLienKetCuaToChuc` của parties).
  *      Xét theo ngày ghi nên: người rời tổ chức SAU khi thu vẫn là phía đối tác ở khoản đó (tiền không «tự về»); người từng gắn nhưng đã rời TRƯỚC khi thu, hay được gắn SAU khi thu,
- *      không bị bắt (không hồi tố). Kế toán «Sửa khoản thu đã ghi» sinh khoản MỚI mang mốc ghi của lúc sửa ⇒ vế này xét theo ngày sửa (vế (a) không phụ thuộc ngày).
+ *      không bị bắt (không hồi tố). «Khoản GỐC» (`mocGhiGoc`, rules.ts): Kế toán «Sửa khoản thu đã ghi» và lệnh «chuyển tiền sang đơn mới» sinh khoản MỚI cho cùng món tiền — lần
+ *      ngược chuỗi (dấu nối của lô sửa; `transfer_of_id` về đơn huỷ, đọc thêm khoản của đơn nguồn) và lấy mốc ghi sớm nhất, để sửa / chuyển về sau không đổi câu trả lời.
  * Không đọc quyền hiện tại của tài khoản: gỡ quyền Đối tác không đổi số. Bên đặt là cá nhân ⇒ chỉ còn vế (a) (đối tác cá nhân tự ghi đã mang vai bên đặt, luật cũ lo).
  * `khoanThu` = khoản thu của các đơn (nơi gọi đã đọc sẵn); khoản không có trong đó chỉ được xét vế (a). Mọi đơn trong `dons` đều có khoá.
  */
-export async function phiaDoiTacNhieuDon(
-  db: D1Database, dons: readonly Pick<DonCongNo, "id" | "booker_party_id">[], khoanThu: readonly Pick<ReceiptDbRow, "id" | "created_at">[],
-): Promise<Map<string, PhiaDoiTac>> {
+export async function phiaDoiTacNhieuDon(db: D1Database, dons: readonly Pick<DonCongNo, "id" | "booker_party_id">[], khoanThu: readonly KhoanChuoiDbRow[]): Promise<Map<string, PhiaDoiTac>> {
   const out = new Map<string, PhiaDoiTac>();
   if (dons.length === 0) return out;
   const benDat = [...new Set(dons.flatMap((d) => (d.booker_party_id ? [d.booker_party_id] : [])))];
   const [lapThayMat, lienKet] = await Promise.all([nguoiLapThayMat(db, dons.map((d) => d.id)), tcLienKetCuaToChuc(db, benDat)]);
-  const ngayGhi = new Map(khoanThu.map((r) => [r.id, vnToday(new Date(r.created_at))]));
+  // Ngày ghi GỐC của từng khoản — chỉ tính khi có đơn cần vế (b); đọc thêm khoản của đơn nguồn khi có lệnh chuyển (tối đa 5 mắt chuyển liên tiếp, quá thì dừng ở mốc đã lần được).
+  let ngayGhi: Map<string, string> | null = null;
+  const docNgayGhi = async (): Promise<Map<string, string>> => {
+    const chuoi = new Map<string, KhoanChuoiDbRow>(khoanThu.map((r) => [r.id, r]));
+    let canDoc = [...new Set(khoanThu.flatMap((r) => (r.transfer_of_id !== null && !chuoi.has(r.transfer_of_id) ? [r.transfer_of_id] : [])))];
+    for (let buoc = 0; buoc < 5 && canDoc.length > 0; buoc++) {
+      const them = (await khoanCuaDonNguon(db, canDoc)).filter((r) => !chuoi.has(r.id));
+      for (const r of them) chuoi.set(r.id, r);
+      canDoc = [...new Set(them.flatMap((r) => (r.transfer_of_id !== null && !chuoi.has(r.transfer_of_id) ? [r.transfer_of_id] : [])))];
+    }
+    const goc = mocGhiGoc([...chuoi.values()].map((r) => ({
+      id: r.id, orderId: r.order_id, kind: r.kind_code, collectorPartyId: r.collector_party_id, reversesId: r.reverses_id, replacementId: r.replacement_id ?? null, transferOfId: r.transfer_of_id, createdAt: r.created_at,
+    })));
+    return new Map(khoanThu.map((r) => [r.id, vnToday(new Date(goc.get(r.id) ?? r.created_at))]));
+  };
   for (const d of dons) {
     const lap = lapThayMat.get(d.id) ?? null;
     const cuaToChuc = (d.booker_party_id ? lienKet.get(d.booker_party_id) : undefined) ?? [];
     if (lap === null && cuaToChuc.length === 0) { out.set(d.id, KHONG_AI_PHIA_DOI_TAC); continue; }
+    if (cuaToChuc.length > 0 && ngayGhi === null) ngayGhi = await docNgayGhi();
+    const ngayCuaKhoan = ngayGhi;
     out.set(d.id, (partyId, receiptId) => {
       if (partyId === lap) return true;
-      const ngay = ngayGhi.get(receiptId);
+      const ngay = ngayCuaKhoan?.get(receiptId);
       return ngay !== undefined && coLienKetHieuLuc(cuaToChuc, partyId, ngay);
     });
   }

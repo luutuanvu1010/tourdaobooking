@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
-  HAN_YEU_CAU_NGAY, phiaDoiTacDangGiu, coLienKetHieuLuc, LOAI_DONG_GIU_HO, VAI_DOI_CHIEU, benDatHuong, canDoiChieu, cauLoiCsdlThuongMai, conLai, cumDoiChieu, dong, laLoiKhaiBenKia, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, dongThuongMaiTu, hetHanYeuCau, hieuLuc, khoanChoXacNhan, khoanMoiDoiChieu, soChuaVeCongTy, kiemDieuChinh, lyDoChuaGiaoDuoc, lyDoChuaHoanThanh, lyDoGiuThuongMai,
+  HAN_YEU_CAU_NGAY, mocGhiGoc, phiaDoiTacDangGiu, coLienKetHieuLuc, LOAI_DONG_GIU_HO, VAI_DOI_CHIEU, benDatHuong, canDoiChieu, cauLoiCsdlThuongMai, conLai, cumDoiChieu, dong, laLoiKhaiBenKia, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, dongThuongMaiTu, hetHanYeuCau, hieuLuc, khoanChoXacNhan, khoanMoiDoiChieu, soChuaVeCongTy, kiemDieuChinh, lyDoChuaGiaoDuoc, lyDoChuaHoanThanh, lyDoGiuThuongMai,
   ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy, sinhPhieuDaGiao, soDuTheoBen, tinhTrangThuongMai, type DongThuongMai, type LineDraft, type LineRow,
   type ReceiptRow, type TinhTrangThuongMai,
 } from "./rules.ts";
@@ -621,6 +621,38 @@ test("phiaDoiTacDangGiu (bản vá L1, trần khoản nộp): tính TRỰC TIẾ
   assert.equal(tinh([khoan("b", "BOOKER", TO_CHUC, 550_000), khoan("q", "STAFF", QUAN_LY, 500_000)], [giuHo("lb", "b", TO_CHUC, 550_000), giuHo("lq", "q", QUAN_LY, 500_000)]), 500_000);
   // Đơn không có ai phía đối tác: luôn 0.
   assert.equal(phiaDoiTacDangGiu({ receipts: toiThu, lines: [giuHo("la", "a", QUAN_LY, 1_050_000)], doiChieu: [], nguoiLapPartyId: TO_CHUC, phiaDoiTac: () => false, congTyId: CT }), 0);
+});
+
+test("mocGhiGoc (bản vá L1): lần chuỗi «Sửa khoản thu đã ghi» và «chuyển tiền sang đơn mới» về khoản gốc — lấy mốc ghi sớm nhất; không có mắt xích thì giữ mốc của chính khoản", () => {
+  const k = (id: string, createdAt: string, them: Partial<Parameters<typeof mocGhiGoc>[0][number]> = {}) =>
+    ({ id, orderId: "A", kind: "CUSTOMER_PAYMENT" as const, collectorPartyId: "p", reversesId: null, replacementId: null, transferOfId: null, createdAt, ...them });
+  const D = (n: number) => `2026-12-${String(n).padStart(2, "0")}T03:00:00.000Z`;
+  // Không mắt xích nào.
+  assert.deepEqual([...mocGhiGoc([k("a", D(1)), k("b", D(2))])], [["a", D(1)], ["b", D(2)]]);
+  // Sửa một lần: «a» (ngày 1) bị đảo trong lô M1, «b» (ngày 5) là khoản mới của lô ⇒ b lấy mốc của a. Dòng đảo giữ mốc của chính nó.
+  const mot = [k("a", D(1)), k("a-dao", D(5), { reversesId: "a", replacementId: "M1" }), k("b", D(5), { replacementId: "M1" })];
+  assert.equal(mocGhiGoc(mot).get("b"), D(1));
+  assert.equal(mocGhiGoc(mot).get("a"), D(1));
+  // Sửa hai lần liên tiếp: c (ngày 9) thay b (ngày 5) thay a (ngày 1) ⇒ c lấy mốc ngày 1.
+  const hai = [...mot, k("b-dao", D(9), { reversesId: "b", replacementId: "M2" }), k("c", D(9), { replacementId: "M2", collectorPartyId: "q" })];
+  assert.equal(mocGhiGoc(hai).get("c"), D(1), "đổi người thu khi sửa vẫn lần về khoản gốc");
+  // Một lô thay HAI khoản cũ (ngày 2 và ngày 4) bằng một khoản mới ⇒ mốc sớm nhất.
+  const gop = [k("x", D(2)), k("y", D(4)), k("x-dao", D(7), { reversesId: "x", replacementId: "M" }), k("y-dao", D(7), { reversesId: "y", replacementId: "M" }), k("z", D(7), { replacementId: "M" })];
+  assert.equal(mocGhiGoc(gop).get("z"), D(2));
+  // Chuyển từ đơn huỷ A sang đơn B: khoản ở B trỏ «nửa chi» ở A; gốc = khoản khách trả của A do CHÍNH người đó thu (không lấy khoản của người khác).
+  const chuyen = [
+    k("a-nguoi-khac", D(1), { collectorPartyId: "nguoi-khac" }), k("a-goc", D(3)), k("a-chi", D(10), { kind: "CUSTOMER_REFUND" }),
+    k("b-thu", D(10), { orderId: "B", transferOfId: "a-chi" }),
+  ];
+  assert.equal(mocGhiGoc(chuyen).get("b-thu"), D(3));
+  // Chuyển hai lần (A → B → C) và có sửa ở đơn nguồn: lần qua mọi mắt.
+  const xa = [...mot.map((r) => ({ ...r })), k("a-chi", D(10), { kind: "CUSTOMER_REFUND" }), k("b-thu", D(10), { orderId: "B", transferOfId: "a-chi" }),
+    k("b-chi", D(12), { orderId: "B", kind: "CUSTOMER_REFUND" }), k("c-thu", D(12), { orderId: "C", transferOfId: "b-chi" })];
+  assert.equal(mocGhiGoc(xa).get("c-thu"), D(1));
+  // Không đọc được đơn nguồn (thiếu dòng «nửa chi») ⇒ giữ mốc của chính khoản; dữ liệu vòng (không có thật) không treo.
+  assert.equal(mocGhiGoc([k("b-thu", D(10), { orderId: "B", transferOfId: "khong-co" })]).get("b-thu"), D(10));
+  const vong = [k("v1", D(5), { replacementId: "V" }), k("v1-dao", D(5), { reversesId: "v1", replacementId: "V" })];
+  assert.equal(mocGhiGoc(vong).get("v1"), D(5));
 });
 
 test("coLienKetHieuLuc (bản vá L1, vế liên kết tổ chức): còn hiệu lực vào ngày ghi khoản thu — hai đầu đều tính; đóng trước ngày ghi hoặc bắt đầu sau ngày ghi thì không", () => {
