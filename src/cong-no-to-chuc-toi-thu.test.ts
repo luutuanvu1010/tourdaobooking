@@ -373,3 +373,33 @@ test("KHÔNG ĐỔI (nhóm 3): khoản «Công ty thu» — Kế toán ghi thì 
     assert.deepEqual(await cuaVe(w2, b), { daThu: 0, phaiThu: GIA_LE, choNop: 0, choXacNhan: GIA_LE });
   }
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Tiêu chí 6: lệnh CHỈ ĐỌC `scripts/bang-don-dinh-l1.mjs` — liệt kê đơn đang có khoản vai STAFF do người phía đối tác cầm, số nợ trước và sau bản vá.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+test("lệnh chỉ đọc bang-don-dinh-l1: liệt kê đúng đơn dính, số nợ trước (công thức cũ) và sau bản vá; không phát câu ghi nào; không tên người, không số điện thoại", async () => {
+  const BANG = await import("../scripts/bang-don-dinh-l1.mjs");
+  const w = await setup(9_000_000); // đủ hạn mức cho ba đơn
+  const dinh = await donThayMat(w, QL); // người quản lý tự ghi «Tôi thu» — DÍNH
+  assert.equal((await thu(w, dinh, QL)).status, 201);
+  const hdv = await donThayMat(w, QL); // hướng dẫn viên thu tiền mặt — KHÔNG dính
+  ganHdv(w, hdv);
+  assert.equal((await thu(w, hdv, HDV)).status, 201);
+  const caNhan = await donThuong(w, CN, { paymentTerm: "CREDIT" }); // đối tác cá nhân tự ghi — KHÔNG dính (vai bên đặt, số không đổi)
+  assert.equal((await thu(w, caNhan, CN)).status, 201);
+  const cau: string[] = [];
+  const db = BANG.dbChiDoc((sql: string) => (cau.push(sql), w.sqlite.prepare(sql).all()));
+  const { congNoNhieuDon } = await BANG.napCongNo();
+  const b = await BANG.tinhBang(db, congNoNhieuDon);
+  const ma = (id: string) => String(w.q("SELECT order_code AS m FROM orders WHERE id = ?", id)[0].m);
+  assert.equal(b.dangMo, 3);
+  assert.deepEqual(b.dinh, [{ ma: ma(dinh), toChuc: "Khách sạn Sunrise", tien: GIA_LE, noTruoc: GIA_DAI_LY - GIA_LE, noSau: GIA_DAI_LY }]);
+  assert.ok(cau.length > 0 && cau.every((c) => BANG.laCauDoc(c)), "mọi câu phát ra là SELECT / WITH");
+  const chu = BANG.inBang(b);
+  assert.match(chu, new RegExp(`${ma(dinh)} \\| Khách sạn Sunrise \\| 1\\.050\\.000 ₫ \\| −52\\.500 ₫ \\| 997\\.500 ₫`));
+  for (const cam of ["Quang Quản Lý", "Khách Thử", "0912345678", "0900000021"]) assert.ok(!chu.includes(cam), `bảng không được chứa «${cam}»`);
+  const soCau = cau.length;
+  await assert.rejects(() => db.prepare("UPDATE orders SET total = 0").all(), /chỉ đọc từ chối/);
+  await assert.rejects(() => db.batch([]), /không chạy lô ghi/);
+  assert.equal(cau.length, soCau, "câu ghi không tới được nơi chạy");
+});
