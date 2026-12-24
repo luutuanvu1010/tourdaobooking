@@ -4,27 +4,50 @@
 <header id="topbar"></header>
 <div id="strips"></div>
 <main>
-  <!-- Sổ công nợ theo đối tác (kế hoạch docs/superpowers/plans/2026-10-24-so-cong-no-doi-tac-ke-hoach-thi-cong.md P1; bản vẽ docs/design/so-cong-no-2026-10-25/ bản 2a). Chỉ Kế toán, Toàn quyền
-       (ô ledger.view không ngữ cảnh). CHỈ ĐỌC. web/so-cong-no.ts dựng nội dung; mọi số do máy chủ tính. -->
+  <!-- Sổ công nợ (kế hoạch docs/superpowers/plans/2026-10-24-so-cong-no-doi-tac-ke-hoach-thi-cong.md P1; bản vẽ docs/design/so-cong-no-2026-10-25/ bản 2a). Chỉ Kế toán, Toàn quyền
+       (ô ledger.view không ngữ cảnh). CHỈ ĐỌC. web/so-cong-no.ts dựng nội dung; mọi số do máy chủ tính.
+       HAI THẺ, hai nguồn số (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md): «Tiền đang giữ» đọc sổ (mở trước, nội dung như trước); «Đối tác nợ» đọc Phiếu
+       công nợ từng đơn (web/so-cong-no-the-no.ts, tải riêng khi mở thẻ). Mỗi thẻ một câu dẫn và một dải ô tổng riêng; chữ thẻ và câu dẫn do web/so-cong-no.ts điền từ
+       src/shared/so-cong-no-hien-thi.ts. Hai vùng thẻ mang lớp «gop» (không tham gia bố cục) nên các khối bên trong xếp như con trực tiếp của vùng nội dung. -->
   <h1>Sổ công nợ</h1>
-  <div class="dau-trang"><p class="doan-dan">Mỗi bên còn bao nhiêu tiền chưa nộp về công ty, hoặc công ty còn nợ bên đó bao nhiêu. Bấm một bên để đối chiếu từng đơn. <a href="/khoa-thang">Khoá sổ tháng ›</a></p></div>
   <div id="error" class="alert" role="alert" hidden></div>
   <div id="scn-noi-dung" class="vung-ve" hidden>
-    <div id="scn-canh-bao"></div>
-    <section id="scn-tong-khu" class="khoi">
-      <dl id="scn-tong" class="dai-so" data-o="dai"></dl>
-    </section>
-    <div class="luoi">
-      <section id="scn-ds-khu" class="khoi" data-cot="6" aria-labelledby="scn-ds-tieu-de">
-        <h2 id="scn-ds-tieu-de" class="visually-hidden">Danh sách các bên</h2>
-        <div class="thanh-loc">
-          <input id="scn-tim" class="o" type="search" placeholder="Tìm theo tên bên" autocomplete="off" aria-label="Tìm theo tên bên">
-          <label class="hang"><span class="o-phu">Xếp</span><select id="scn-xep" class="o"></select></label>
-        </div>
-        <div id="scn-loc" class="thanh-loc" role="group" aria-label="Lọc nhanh"></div>
-        <div id="scn-ds" aria-live="polite"></div>
+    <div id="scn-the" class="tab-phu" data-kieu="gach" role="tablist" aria-label="Sổ công nợ" hidden>
+      <button type="button" role="tab" id="scn-tab-giu" aria-selected="true" aria-controls="scn-the-giu" tabindex="0" data-the="giu"></button>
+      <button type="button" role="tab" id="scn-tab-no" aria-selected="false" aria-controls="scn-the-no" tabindex="-1" data-the="no"></button>
+    </div>
+    <div id="scn-the-giu" class="gop" role="tabpanel" aria-labelledby="scn-tab-giu">
+      <div class="dau-trang"><p class="doan-dan"><span id="scn-dan-giu"></span> Mỗi bên còn bao nhiêu tiền chưa nộp về công ty, hoặc công ty còn nợ bên đó bao nhiêu. Bấm một bên để đối chiếu từng đơn. <a href="/khoa-thang">Khoá sổ tháng ›</a></p></div>
+      <div id="scn-canh-bao"></div>
+      <section id="scn-tong-khu" class="khoi">
+        <dl id="scn-tong" class="dai-so" data-o="dai"></dl>
       </section>
-      <section id="scn-ct-khu" class="khoi" data-cot="6" aria-live="polite"></section>
+      <div class="luoi">
+        <section id="scn-ds-khu" class="khoi" data-cot="6" aria-labelledby="scn-ds-tieu-de">
+          <h2 id="scn-ds-tieu-de" class="visually-hidden">Danh sách các bên</h2>
+          <div class="thanh-loc">
+            <input id="scn-tim" class="o" type="search" placeholder="Tìm theo tên bên" autocomplete="off" aria-label="Tìm theo tên bên">
+            <label class="hang"><span class="o-phu">Xếp</span><select id="scn-xep" class="o"></select></label>
+          </div>
+          <div id="scn-loc" class="thanh-loc" role="group" aria-label="Lọc nhanh"></div>
+          <div id="scn-ds" aria-live="polite"></div>
+        </section>
+        <section id="scn-ct-khu" class="khoi" data-cot="6" aria-live="polite"></section>
+      </div>
+    </div>
+    <div id="scn-the-no" class="gop" role="tabpanel" aria-labelledby="scn-tab-no" hidden>
+      <div class="dau-trang"><p id="scn-dan-no" class="doan-dan"></p></div>
+      <section id="dtn-tong-khu" class="khoi" hidden>
+        <dl id="dtn-tong" class="dai-so" data-o="dai"></dl>
+      </section>
+      <section id="dtn-ds-khu" class="khoi" aria-labelledby="scn-tab-no">
+        <div class="thanh-loc">
+          <input id="dtn-tim" class="o" type="search" placeholder="Tìm theo tên" autocomplete="off" aria-label="Tìm theo tên">
+        </div>
+        <div id="dtn-loc" class="thanh-loc" role="group" aria-label="Lọc nhanh"></div>
+        <div id="dtn-ds" aria-live="polite"></div>
+      </section>
+      <section id="dtn-ct-khu" class="khoi" data-kieu="bang" aria-live="polite" hidden></section>
     </div>
   </div>
 </main>
