@@ -1,6 +1,7 @@
 # Nghiên cứu: tách hai luồng tiền của đơn đối tác — luồng A (Tour Đảo ↔ đối tác) và luồng B (đối tác ↔ khách lẻ)
 
 - **Ngày:** 2026-12-24. **Trạng thái:** bản nghiên cứu để chủ dự án chọn hướng, **bản 5** (bản 4 viết lại sau lượt kiểm thứ ba do chủ yêu cầu; bản 5 sửa thêm theo lượt soát lại bản 4; khuyến nghị đã đổi so với bản 3, xem mục 16). **Chưa phải đặc tả, chưa phải quyết định.** Chưa sửa dòng mã hay dòng dữ liệu nào. AI soạn, không tự duyệt (Hiến pháp N3).
+- **Hướng chủ đã chọn (24/12/2026):** chủ dự án bấm nút trả lời «Theo khuyến nghị» cho câu «Ba câu ở mục 7 của bản 5: bạn chọn theo khuyến nghị, hay trả lời từng câu?» (lựa chọn kia là «Sửa từng câu»). Người chép hiểu là: câu 1 **có**; câu 2 **Cách Chốt**; câu 3 **(2) không đòi lúc này, soạn (3) nếu muốn có tiền từ đơn huỷ**. Đây là chọn hướng trên một bản nghiên cứu, **chưa phải lời duyệt ADR**: mỗi phần của lộ trình vẫn cần đặc tả và, ở phần đổi luật đã duyệt (phần 2, 3, 4), một ADR do chủ duyệt. Chủ nói khác thì sửa dòng này.
 - **Nguồn (chủ dự án, 24/12/2026, nguyên văn):** «Bây giờ hệ thống cần tách bạch 2 luồng thanh toán và theo dõi khác nhau , luồng A giữa công ty tour đảo với đối tác, luồng B là giữa đối tác với khách lẻ. Hiện tại đang dùng chính mức hoa hồng của đại lý làm cầu nối giữa 2 luồng A và B này, điều đó gây nên những bất tiện nhất định trong việc theo dõi công nợ và hiển thị . Hãy nghiên cứu việc tách bạch 2 luồng A và B với 2 Booking engine riêng biệt và không cấn trừ khoản thu trước của đối tác vào công nợ».
 - **Mã được đọc:** bản chính `9418fd4d` (sau bản 3.117). Chỉ đọc mã và tài liệu. **Chưa nhìn màn chạy thật; phiên này không đọc được dữ liệu của bản chạy thật.**
 - **Nếu làm:** việc lớn (tiền, dữ liệu). Mỗi bước cần đặc tả ngắn, quyết định (ADR) do chủ duyệt, người kiểm độc lập sau thi công.
@@ -130,6 +131,8 @@ Sổ luồng A không đọc số khách trả cho đối tác. Nhưng hai luồ
 - (3) Thu phí huỷ theo một chính sách riêng (ví dụ theo số ngày trước ngày đi), không phụ thuộc khách đã đưa đối tác bao nhiêu. Phải soạn chính sách đó.
 
 Khuyến nghị: (2) lúc này, và soạn (3) nếu bạn muốn có tiền từ đơn huỷ. Lý do: sau khi tách, Tour Đảo không còn cách biết chắc khách đã đưa đối tác bao nhiêu, nên (1) chỉ đòi được theo số đối tác tự khai. Cái giá của (2): Tour Đảo bỏ một khoản mà theo luật 2/10 đang có quyền đòi.
+
+**Chủ trả lời 24/12/2026:** «Theo khuyến nghị» cho cả ba câu (xem dòng «Hướng chủ đã chọn» ở đầu tệp). Đặc tả phần 1: `docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md`.
 
 ## 8. Điều tôi đề nghị, và điều để sau
 
