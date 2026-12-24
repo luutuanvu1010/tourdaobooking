@@ -1,6 +1,6 @@
 # Đối tác tự xem tổng mình còn phải trả Tour Đảo (phần 1b của việc tách hai luồng tiền)
 
-- **Ngày:** 2026-12-24. **Trạng thái:** đặc tả ngắn, bản 1, **chờ chủ duyệt**. AI soạn, không tự duyệt. Chưa có dòng mã nào.
+- **Ngày:** 2026-12-24. **Trạng thái:** đặc tả ngắn, bản 1, **chủ đã duyệt 24/12/2026**: chủ dự án bấm nút trả lời «Duyệt phần 1b» cho câu «Đặc tả phần 1b: bạn duyệt theo khuyến nghị ở ba câu hỏi, hay cần sửa?» (lựa chọn kia là «Sửa phần 1b»). Người chép hiểu là: câu 1 chọn **a** (mục mới là danh sách duy nhất; «Trả sau của tôi» giữ hai câu, bỏ danh sách đơn); câu 2 chọn các chữ ở cột khuyến nghị (tên mục «Công nợ với Tour Đảo»; dòng tổng «Bạn còn phải trả Tour Đảo … ₫»; chiều ngược «Tour Đảo cần trả lại bạn … ₫»; câu trống «Bạn không còn khoản nào phải trả Tour Đảo.»; «chỉ gồm đơn bạn lập»); câu 3 chọn **a** (thành viên có mục, chỉ gồm đơn chính họ lập). Chủ nói khác thì sửa dòng này. Đặc tả chưa qua người kiểm độc lập hay phiên thẩm định. AI soạn, không tự duyệt. Chưa có dòng mã nào. Kế hoạch thi công: `docs/superpowers/plans/2026-12-24-doi-tac-xem-tong-phai-tra-ke-hoach.md`.
 - **Nguồn:** chủ dự án bấm «Soạn phần 1b» ngày 24/12/2026; bản nghiên cứu `docs/superpowers/specs/2026-12-24-nghien-cuu-tach-hai-luong-thanh-toan.md` (mục 9 phần 1b, mục 17); đặc tả phần 1 đã duyệt `docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md`.
 - **Mã được đọc:** bản chính `9418fd4d`: mục «Trả sau của tôi» (`web/tra-sau-cua-toi.ts`, `GET /api/tra-sau/cua-toi`), luật ai mở được Phiếu công nợ (`src/shared/cong-no-dai-ly.ts`), ô quyền `credit.own.view`, quyết định 0271, 0198, 0081. Chưa nhìn màn chạy thật.
 
@@ -87,4 +87,5 @@ Hôm nay đối tác chỉ thấy số phải trả Tour Đảo của từng đ�
 - Phạm vi đơn của một người = đúng tập đơn mà `xemDuocPhieuCongNo` trả «được». Viết bài so đôi: với cùng dữ liệu, mọi đơn trong mục đều mở được Phiếu bằng tài khoản đó, và không đơn nào mở được Phiếu mà có số khác 0 lại thiếu trong mục.
 - Màn: mục mới ở `public/account.html`, vẽ ở một tệp cạnh `web/tra-sau-cua-toi.ts`; khởi chạy từ `web/account.ts`. Chữ thuần đặt ở `src/shared/`, có bài kiểm. Nếu chủ chọn 1a: hai câu của `dongTraSauCuaToi` (`src/shared/han-muc-tra-sau-hien-thi.ts`) giữ nguyên, chỉ bỏ danh sách đơn ở `web/tra-sau-cua-toi.ts`; bài của quyết định 0198 (chữ không chứa số hạn mức) phải giữ xanh.
 - Bài kiểm viết đỏ trước: sáu ví dụ ở mục 3; ca quyền (nhân viên, tài khoản lai, đối tác khác); ca không nhận mã hồ sơ từ trình duyệt; ca lỗi tải hiện lỗi chứ không ẩn. Kịch bản Chrome ở khổ 390 và 1280.
-- Chưa kiểm khi soạn: hàm quyết cờ «xem được phiếu» cho thành viên nằm ở tệp nào; trang «Của tôi» của đối tác trên điện thoại hiện dài tới đâu.
+- Hàm quyết cờ «xem được phiếu» của tổ chức: `xemPhieuToChuc` (`src/modules/orders/index.ts:169`), nhận `{ laQuanLyCuaBen, tuCachCuaToi }` do gốc lắp ráp tiêm; `GET /api/orders` đang tính cờ này cho từng hàng.
+- Chưa kiểm khi soạn: trang «Của tôi» của đối tác trên điện thoại hiện dài tới đâu.
