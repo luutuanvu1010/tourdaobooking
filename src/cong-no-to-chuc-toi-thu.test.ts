@@ -580,13 +580,31 @@ test("lệnh chỉ đọc bang-don-dinh-l1: liệt kê đúng đơn dính, số 
   const b = await BANG.tinhBang(db, congNoNhieuDon);
   const ma = (id: string) => String(w.q("SELECT order_code AS m FROM orders WHERE id = ?", id)[0].m);
   assert.equal(b.dangMo, 3);
-  assert.deepEqual(b.dinh, [{ ma: ma(dinh), toChuc: "Khách sạn Sunrise", tien: GIA_LE, noTruoc: GIA_DAI_LY - GIA_LE, noSau: GIA_DAI_LY }]);
+  assert.deepEqual(b.dinh, [{ ma: ma(dinh), toChuc: "Khách sạn Sunrise", tien: GIA_LE, noTruoc: GIA_DAI_LY - GIA_LE, noSau: GIA_DAI_LY, coPhieu: true }]);
   assert.ok(cau.length > 0 && cau.every((c) => BANG.laCauDoc(c)), "mọi câu phát ra là SELECT / WITH");
   const chu = BANG.inBang(b);
-  assert.match(chu, new RegExp(`${ma(dinh)} \\| Khách sạn Sunrise \\| 1\\.050\\.000 ₫ \\| −52\\.500 ₫ \\| 997\\.500 ₫`));
+  assert.match(chu, new RegExp(`${ma(dinh)} \\| Khách sạn Sunrise \\| 1\\.050\\.000 ₫ \\| −52\\.500 ₫ \\| 997\\.500 ₫ \\| Phiếu công nợ`));
   for (const cam of ["Quang Quản Lý", "Khách Thử", "0912345678", "0900000021"]) assert.ok(!chu.includes(cam), `bảng không được chứa «${cam}»`);
   const soCau = cau.length;
   await assert.rejects(() => db.prepare("UPDATE orders SET total = 0").all(), /chỉ đọc từ chối/);
   await assert.rejects(() => db.batch([]), /không chạy lô ghi/);
   assert.equal(cau.length, soCau, "câu ghi không tới được nơi chạy");
+});
+
+test("lệnh chỉ đọc bang-don-dinh-l1 (điểm 3): đơn KHÔNG có Phiếu công nợ (không còn là đơn đại lý) mà người lập thay mặt đang cầm tiền cũng đổi số nợ ⇒ được liệt kê, ghi rõ số theo giá bán lẻ", async () => {
+  const BANG = await import("../scripts/bang-don-dinh-l1.mjs");
+  const w = await setup();
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, QL)).status, 201);
+  // Dựng bằng SQL trạng thái «đơn không phải đơn đại lý»: dấu chụp bên đặt là đối tác = 0 và người lập không còn là Đối tác thuần (đường thật: người lập là tài khoản lai, bên đặt
+  // không mang vai được hưởng lúc xác nhận). Nhánh này của `congNoNhieuDon` tính nợ theo phải thu bán lẻ (`noMotDon`) và cũng nhận vị từ phía đối tác.
+  w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0 WHERE id = ?").run(id);
+  w.sqlite.prepare("UPDATE stf_permission SET valid_to_at = ?, updated_at = ? WHERE staff_id = ? AND permission_type_code = 'PARTNER'").run(new Date().toISOString(), new Date().toISOString(), QL);
+  assert.equal((await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: SUP })).json.phieu ?? null, null, "chống bài rỗng: đơn không còn Phiếu công nợ");
+  const db = BANG.dbChiDoc((sql: string) => w.sqlite.prepare(sql).all());
+  const { congNoNhieuDon } = await BANG.napCongNo();
+  const b = await BANG.tinhBang(db, congNoNhieuDon);
+  const ma = String(w.q("SELECT order_code AS m FROM orders WHERE id = ?", id)[0].m);
+  assert.deepEqual(b.dinh, [{ ma, toChuc: "Khách sạn Sunrise", tien: GIA_LE, noTruoc: 0, noSau: GIA_LE, coPhieu: false }]);
+  assert.match(BANG.inBang(b), new RegExp(`${ma} \\| Khách sạn Sunrise \\| 1\\.050\\.000 ₫ \\| 0 ₫ \\| 1\\.050\\.000 ₫ \\| không có Phiếu`));
 });

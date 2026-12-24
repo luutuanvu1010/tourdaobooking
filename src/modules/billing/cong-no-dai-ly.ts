@@ -48,8 +48,9 @@ export interface KetQuaCongNo {
    */
   thanhPhanMoi?: { quay: number; nopVuot: number };
   /**
-   * Bản vá L1 — CHỈ có khi nơi gọi xin (`kemPhiaDoiTac`), chỉ đơn đại lý: `tien` = tổng khoản khách trả còn hiệu lực vai nhân viên (STAFF) mà người thu thuộc phía đối tác (`phiaDoiTacNhieuDon`)
-   * và không phải bên đặt; `conLaiTruoc` = Công nợ còn lại theo công thức TRƯỚC bản vá (coi những người đó là nhân viên Tour Đảo). Chỉ lệnh đọc `scripts/bang-don-dinh-l1.mjs` dùng.
+   * Bản vá L1 — CHỈ có khi nơi gọi xin (`kemPhiaDoiTac`): `tien` = tổng khoản khách trả còn hiệu lực vai nhân viên (STAFF) mà người thu thuộc phía đối tác (`phiaDoiTacNhieuDon`)
+   * và không phải bên đặt; `conLaiTruoc` = số theo công thức TRƯỚC bản vá (coi những người đó là nhân viên Tour Đảo) — đơn đại lý: Công nợ còn lại của Phiếu; đơn KHÔNG phải đơn
+   * đại lý (không có Phiếu, nợ tính theo phải thu bán lẻ — `noMotDon`): số `no` cũ. Chỉ lệnh đọc `scripts/bang-don-dinh-l1.mjs` dùng.
    */
   phiaDoiTac?: { tien: number; conLaiTruoc: number };
 }
@@ -129,6 +130,8 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
       ? soChuaVeCongTy(vao(dong, congTyId, phiaDon))
       : { nguoiLapGiu: t.daThu, choXacNhan: 0 }; // không đọc được công ty ⇒ coi như chưa về (không mở)
     const daHuy = d.status === "cancelled";
+    /** Lệnh đọc của bản vá L1: tổng khoản vai nhân viên do người phía đối tác (không phải bên đặt) thu, còn hiệu lực. */
+    const tienPhia = (): number => hieuLuc(rs).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "STAFF" && r.collectorPartyId !== null && r.collectorPartyId !== d.booker_party_id && phia(r.collectorPartyId, r.id)).reduce((s2, r) => s2 + r.amount, 0);
     const g = gia.get(d.id);
     if (g?.laDonDaiLy) {
       // ADR-0251 Q3.2: «còn giữ» chỉ tính dòng tiền khách — bỏ ba loại thương mại và dòng phí đưa đón.
@@ -173,15 +176,18 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
       if (tuy.kemPhiaDoiTac) {
         const vTruoc = vKhongPhia;
         const soTruoc = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: vTruoc.choXacNhan, conGiu: vTruoc.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId, KHONG_AI_PHIA_DOI_TAC)) : 0, nopVuot: thanhPhanMoi.nopVuot });
-        const tienPhia = hieuLuc(rs).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "STAFF" && r.collectorPartyId !== null && r.collectorPartyId !== d.booker_party_id && phia(r.collectorPartyId, r.id)).reduce((s2, r) => s2 + r.amount, 0);
-        truocVa = { tien: tienPhia, conLaiTruoc: soTruoc.conLai };
+        truocVa = { tien: tienPhia(), conLaiTruoc: soTruoc.conLai };
       }
       out.set(d.id, { no: daHuy ? 0 : Math.max(0, so.conLai), cocConGiu, phieu: { dong: g.dong, phiDong: g.phiDong, tong, ...so, congTyCho }, thuHoTienMat: thuHo, phiaDoiTacGiu, ...(kenh ? { luatCongNo } : {}), ...(tuy.kemThanhPhan ? { thanhPhanMoi } : {}), ...(truocVa ? { phiaDoiTac: truocVa } : {}) });
       continue;
     }
     // Đơn không phải đơn đại lý: «còn giữ» cũng bỏ dòng phí (đơn dấu 1 mà bên đặt đã thôi được hưởng — nợ phí không phải tiền khách bên đặt cầm).
-    const v = ve(ls.filter((l) => l.kind !== "PHI_DUA_DON"));
-    out.set(d.id, { no: noMotDon({ daHuy, phaiThu: t.phaiThu, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, benDatDangGiu: v.nguoiLapGiu }), cocConGiu, phieu: null, thuHoTienMat: 0, phiaDoiTacGiu: 0, ...(kenh ? { luatCongNo: null } : {}) });
+    const dongKhongPhi = ls.filter((l) => l.kind !== "PHI_DUA_DON");
+    const v = ve(dongKhongPhi);
+    const noCua = (x: { choXacNhan: number; nguoiLapGiu: number }) => noMotDon({ daHuy, phaiThu: t.phaiThu, daThuRong: t.daThu, dangDoiChieu: x.choXacNhan, benDatDangGiu: x.nguoiLapGiu });
+    // Nhánh này cũng nhận vị từ phía đối tác (cùng `ve`), nên số nợ của đơn không có Phiếu cũng có thể đổi vì bản vá L1 — lệnh đọc liệt kê cả các đơn đó.
+    const truocVa: KetQuaCongNo["phiaDoiTac"] = tuy.kemPhiaDoiTac ? { tien: tienPhia(), conLaiTruoc: noCua(phia === KHONG_AI_PHIA_DOI_TAC ? v : ve(dongKhongPhi, KHONG_AI_PHIA_DOI_TAC)) } : undefined;
+    out.set(d.id, { no: noCua(v), cocConGiu, phieu: null, thuHoTienMat: 0, phiaDoiTacGiu: 0, ...(kenh ? { luatCongNo: null } : {}), ...(truocVa ? { phiaDoiTac: truocVa } : {}) });
   }
   return out;
 }
