@@ -10,7 +10,7 @@ import { cauLanThu, tienNhieuDon, toDoiChieuRow, toLineRow, toReceiptRow } from 
 import { traSauCuaDon } from "./tra-sau";
 import { phanKhaiCuaDon } from "./khoan-khai";
 import { kiemNguoiThuKenh } from "./kenh-thu";
-import { congNoNhieuDon } from "./cong-no-dai-ly";
+import { congNoNhieuDon, phiaDoiTacNhieuDon } from "./cong-no-dai-ly";
 import { benDatCuaDon, quyenMoCua } from "./khoan-nop-repo";
 import { coPhieuNopTien } from "../../shared/cong-no-dai-ly";
 import { isPermissionCode } from "../../shared/permissions";
@@ -77,8 +77,11 @@ export async function tienDonVe(db: D1Database, orderId: string): Promise<{ daTh
   const partyId = await hoSoNhanVien(db, chu);
   if (!partyId) return null;
   const recon = await reconOfOrder(db, orderId);
+  // Bản vá L1 (24/12/2026): CÙNG tập «hồ sơ phía đối tác» với «Công nợ đại lý» (`phiaDoiTacNhieuDon`, một nguồn) — tiền người của tổ chức bên đặt cầm (vd Kế toán ghi một
+  // thành viên không phải người lập làm người thu) không mở vé như tiền nhân viên Tour Đảo cầm hộ. Không đọc được bên đặt ⇒ chỉ còn vế «người lập thay mặt».
+  const phiaDoiTac = (await phiaDoiTacNhieuDon(db, [{ id: orderId, booker_party_id: (await benDatCuaDon(db, orderId))?.booker_party_id ?? null }])).get(orderId) ?? new Set<string>();
   // ADR-0251 Q3.2: số người lập còn giữ chỉ tính dòng tiền khách — bỏ ba loại thương mại và dòng phí đưa đón (cùng tập với «Công nợ đại lý», `LOAI_DONG_NGOAI_GIU_HO`).
-  const v = soChuaVeCongTy({ receipts: receipts.map(toReceiptRow), lines: lines.map(toLineRow).filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind)), doiChieu: recon.map(toDoiChieuRow), nguoiLapPartyId: partyId, congTyId, khaiThem: khoan });
+  const v = soChuaVeCongTy({ receipts: receipts.map(toReceiptRow), lines: lines.map(toLineRow).filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind)), doiChieu: recon.map(toDoiChieuRow), nguoiLapPartyId: partyId, phiaDoiTac, congTyId, khaiThem: khoan });
   // Khoản khai đặt cọc đã gộp vào cùng lượt tính (không trừ hai lần, không bỏ sót khoản do người khác cầm): `nguoiLapGiu` là tổng chưa nộp của mọi khoản đang giữ.
   const choNop = v.nguoiLapGiu;
   const cu = { daThu: t.daThu - choNop - v.choXacNhan, phaiThu: t.phaiThu, choNop, choXacNhan: v.choXacNhan, traSau };

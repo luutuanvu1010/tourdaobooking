@@ -2179,6 +2179,25 @@ export async function tcToChucCuaNguoi(db: D1Database, person: string): Promise<
   return results.map((r) => ({ orgPartyId: r.to_party_id, loai: r.relationship_type_code }));
 }
 
+// NGƯỜI CỦA TỔ CHỨC (bản vá L1, 24/12/2026 — ADR-0182 Đ1 mục 6; ADR-0170 Đ2 mục 2): mọi hồ sơ cá nhân TỪNG có liên kết «Người quản lý của» / «Thành viên của» tới các tổ chức ?1
+// (mảng JSON mã hồ sơ), KỂ CẢ liên kết đã đóng — mã chỉ đóng dòng quan hệ bằng `valid_to_date`, không có đường nào xoá hay đổi đầu dòng (cơ sở dữ liệu KHÔNG chặn DELETE trên bảng
+// này: ai thêm đường xoá phải xét lại nơi dùng), nên câu trả lời không đổi khi người đó rời tổ chức hay bị gỡ quyền.
+// billing dùng để KHÔNG coi tiền những người này cầm ở đơn của tổ chức là «nhân viên Tour Đảo cầm hộ» (`phiaDoiTacNhieuDon`). Chỉ khoá; không đọc tài khoản; không phải điều kiện cho phép.
+const TC_NGUOI_CUA_TO_CHUC = defineSql(
+  "parties",
+  "tc_nguoi_cua_to_chuc",
+  `SELECT DISTINCT r.to_party_id, r.from_party_id FROM pty_party_relationship r
+   WHERE r.relationship_type_code IN ('MANAGER_OF', 'MEMBER_OF') AND r.to_party_id IN (SELECT value FROM json_each(?1))`,
+);
+/** Tổ chức → tập hồ sơ cá nhân từng gắn với nó. Tổ chức không có ai (hoặc hồ sơ không phải tổ chức) không có khoá. */
+export async function tcNguoiCuaToChuc(db: D1Database, orgs: readonly string[]): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  if (orgs.length === 0) return out;
+  const { results } = await db.prepare(TC_NGUOI_CUA_TO_CHUC).bind(JSON.stringify(orgs)).all<{ to_party_id: string; from_party_id: string }>();
+  for (const r of results) out.set(r.to_party_id, (out.get(r.to_party_id) ?? new Set<string>()).add(r.from_party_id));
+  return out;
+}
+
 // ---- Chế độ thành viên của tổ chức (ADR-0213 Đ8.2, Đ8.3; mốc B2 Task 16) — bảng chỉ thêm pty_org_member_mode. Hiện hành = dòng mới nhất có valid_from_at <= ?2; không dòng ⇒ null
 // (nơi gọi hiểu là «Soạn và gửi», mặc định Đ8.2). ?1 tổ chức, ?2 lúc xét.
 const TC_CHE_DO = defineSql(

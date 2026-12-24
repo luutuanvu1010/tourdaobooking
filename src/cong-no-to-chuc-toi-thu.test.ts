@@ -1,0 +1,375 @@
+// Bản vá L1 (24/12/2026) — mã lệch ADR-0182 Đ1 mục 6 («Không tính: khoản đại lý tự khai («Tôi thu»)…», và mục «Một luật cố định») và ADR-0170 Đ2 mục 2
+// («Tiêu chí là tình trạng của tiền, không phải ai ghi khoản»; «đối tác không tự tạo được ca này»). Sau ADR-0213, người của một TỔ CHỨC đối tác (hồ sơ cá nhân khác hồ sơ tổ chức
+// đứng tên đơn) ghi «Tôi thu» thì khoản mang vai STAFF, và hàm «Công nợ đại lý» từng coi đó là tiền nhân viên Tour Đảo cầm hộ (đã về Công ty): tổ chức tự xoá nợ của mình.
+// Bản vá ở PHÍA ĐỌC: `soChuaVeCongTy` nhận tập «hồ sơ phía đối tác» của đơn (`phiaDoiTacNhieuDon`, src/modules/billing/cong-no-dai-ly.ts) — tiền họ cầm không được miễn.
+// Chạy qua ỨNG DỤNG THẬT (khung thử `world()`, SQLite tạm đủ migration). Tên người, SĐT là GIẢ. Đơn mẫu: 2 người lớn × 525.000 ₫ = 1.050.000 ₫; hoa hồng 5 % ⇒ giá đại lý 997.500 ₫.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+// tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
+import { app, world, seedStaff } from "../tests/audit/harness.mjs";
+
+const SALES = "11111111-1111-4111-8111-111111111111";
+const HDV = "22222222-2222-4222-8222-222222222222";
+const KT = "44444444-4444-4444-8444-444444444444";
+const KT2 = "45454545-4545-4545-8545-454545454545";
+const SUP = "77777777-7777-4777-8777-777777777777";
+const QL = "66666666-6666-4666-8666-666666666601"; // người quản lý của tổ chức
+const TV = "66666666-6666-4666-8666-666666666603"; // thành viên của tổ chức
+const CN = "66666666-6666-4666-8666-666666666604"; // đối tác CÁ NHÂN, không gắn tổ chức nào
+const LAI = "66666666-6666-4666-8666-666666666605"; // vừa Bán hàng vừa giữ quyền Đối tác, là thành viên của tổ chức
+const ORG = "dda00000-0000-4000-8000-0000000000a1";
+const AT = "2026-10-01T00:00:00.000Z";
+const GIA_LE = 1_050_000;
+const GIA_DAI_LY = 997_500;
+const HAN_MUC = 1_100_000; // đủ MỘT đơn (997.500), không đủ hai
+const CAU_CON_NO = "Đối tác còn nợ Tour Đảo 997.500 ₫ — chờ đối tác thanh toán.";
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 7, 7, 7]);
+const homNay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+type W = ReturnType<typeof world>;
+type NguoiThu = "toi" | "cong_ty" | { partyId: string };
+
+/** `hanMuc`: hạn mức Trả sau của tổ chức và của đối tác cá nhân. Đơn Thanh toán ngay cần hạn mức KHÔNG đủ một đơn (đối tác còn hạn mức đủ thì máy chỉ nhận Trả sau — ADR-0224). */
+async function setup(hanMuc = HAN_MUC): Promise<W> {
+  const w = world();
+  for (const [id, phone, name, perms] of [
+    [SALES, "0900000001", "An Bán", ["SALES"]], [HDV, "0900000002", "Nam HDV", ["FIELD"]], [KT, "0900000005", "Lan Kế Toán", ["ACCOUNTING"]], [KT2, "0900000045", "Mai Kế Toán", ["ACCOUNTING"]],
+    [SUP, "0900000007", "Chủ", ["SUPER_ADMIN"]], [QL, "0900000021", "Quang Quản Lý", ["PARTNER"]], [TV, "0900000023", "Tú Thành Viên", ["PARTNER"]], [CN, "0900000024", "Cúc Cá Nhân", ["PARTNER"]],
+    [LAI, "0900000025", "Lai Bán Hàng", ["SALES", "PARTNER"]],
+  ] as const) seedStaff(w.sqlite, { id, phone, name, perms: [...perms] });
+  w.sqlite.exec("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('ZA1', 'Tour đảo', 'perPax', 525000, 1, '2026-01-01', '2026-01-01')");
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Khách sạn Sunrise', 1, ?, ?)").run(ORG, AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_organization (party_id, legal_name, created_at, updated_at) VALUES (?, 'Khách sạn Sunrise', ?, ?)").run(ORG, AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-org-l1', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)").run(ORG, AT, AT);
+  for (const [nguoi, loai] of [[QL, "MANAGER_OF"], [TV, "MEMBER_OF"], [LAI, "MEMBER_OF"]] as const) {
+    w.sqlite.prepare("INSERT INTO pty_party_relationship (id, from_party_id, to_party_id, relationship_type_code, valid_from_date, created_at, updated_at) VALUES (?, ?, ?, ?, '2026-10-01', ?, ?)")
+      .run(`lk-${nguoi}`, `pty-${nguoi}`, ORG, loai, AT, AT);
+  }
+  const m = await w.call("POST", "/api/pricing/hoa-hong", { as: KT, body: { tuNgay: "2026-01-01", doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "RATE", tyLeBp: 500 } });
+  assert.equal(m.status, 201, m.text);
+  for (const ben of [ORG, `pty-${CN}`]) {
+    const r = await w.call("POST", "/api/tra-sau/han-muc", { as: SUP, body: { partyId: ben, hanMuc, gioTra: 168, gioAnHan: 12, lyDo: "thử" } });
+    assert.equal(r.status, 201, r.text);
+  }
+  return w;
+}
+/** Ngày đi = hôm nay: bước «Xác nhận đối tác đã trả đủ» chỉ bấm được từ ngày đi. */
+const than = (them: Record<string, unknown>) => ({
+  customerName: "Khách Thử", customerPhone: "0912345678",
+  services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZA1", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 525000 }, departDate: homNay() }],
+  ...them,
+});
+const lap = (w: W, as: string, them: Record<string, unknown>) => w.call("POST", "/api/orders", { as, body: than(them) });
+/** Đơn lập THAY MẶT tổ chức, đã xác nhận: người quản lý tự gửi; thành viên gửi người quản lý rồi người quản lý gửi lên (ADR-0213 Đ8). */
+async function donThayMat(w: W, nguoiLap: string, hinhThuc: "CREDIT" | "PREPAID" = "CREDIT"): Promise<string> {
+  const r = await lap(w, nguoiLap, { tuCach: ORG, paymentTerm: hinhThuc });
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id as string;
+  if (nguoiLap !== QL) assert.equal((await w.call("POST", `/api/orders/${id}/gui-quan-ly`, { as: nguoiLap, body: {} })).status, 201);
+  const g = await w.call("POST", `/api/orders/${id}/gui-don`, { as: QL, body: {} });
+  assert.equal(g.status, 200, g.text);
+  assert.deepEqual({ ...w.q("SELECT status, staff_id AS lap, booker_party_id AS ben, acting_party_id AS thay FROM orders WHERE id = ?", id)[0] }, { status: "confirmed", lap: nguoiLap, ben: ORG, thay: ORG });
+  return id;
+}
+/** Đơn do người `as` lập và tự xác nhận (đối tác cá nhân: Gửi đơn; văn phòng: xác nhận), bên đặt theo `them`. */
+async function donThuong(w: W, as: string, them: Record<string, unknown>): Promise<string> {
+  const r = await lap(w, as, them);
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id as string;
+  assert.equal((await w.xacNhanDon(id, as)).status, 200);
+  return id;
+}
+const thu = (w: W, id: string, as: string, nguoiThu: NguoiThu = "toi", hinhThuc = "CASH", soTien = GIA_LE) => w.call("POST", `/api/orders/${id}/payments`, { as, body: { soTien, hinhThuc, nguoiThu } });
+async function phieu(w: W, id: string): Promise<{ tong: number; daThu: number; conLai: number }> {
+  const r = await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: SUP });
+  assert.equal(r.status, 200, r.text);
+  return { tong: r.json.phieu.tong, daThu: r.json.phieu.daThu, conLai: r.json.phieu.conLai };
+}
+/** Màn «Hạn mức trả sau» của Kế toán: số «Đang nợ» và phần còn dùng được của một bên đặt. */
+async function hanMucCua(w: W, ben: string): Promise<{ dangNo: number; conDuocDung: number }> {
+  const r = await w.call("GET", "/api/tra-sau/han-muc", { as: KT });
+  assert.equal(r.status, 200, r.text);
+  const d = r.json.danhSach.find((x: { partyId: string }) => x.partyId === ben);
+  return { dangNo: d.dangNo, conDuocDung: d.conDuocDung };
+}
+const cuaVe = async (w: W, id: string) => { const t = await app.tienDonVe(w.env.DB, id); return { daThu: t.daThu, phaiThu: t.phaiThu, choNop: t.choNop, choXacNhan: t.choXacNhan }; };
+const khoanThu = (w: W, id: string) => w.q("SELECT collector_role_code AS vai, collector_party_id AS nguoiThu, amount AS soTien FROM bil_payment_receipt WHERE order_id = ? ORDER BY rowid", id).map((x: object) => ({ ...x }));
+const loaiDong = (w: W, id: string): string[] => w.q("SELECT kind_code AS k FROM bil_debt_line WHERE order_id = ? ORDER BY rowid", id).map((x: { k: string }) => x.k);
+const chot = (w: W, id: string) => w.call("POST", `/api/orders/${id}/delivered`, { as: KT, body: {} });
+const ganHdv = (w: W, id: string) => w.sqlite.prepare(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by)
+  VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, NULL, ?, NULL)`).run(crypto.randomUUID(), id, `pty-${HDV}`, AT, AT, AT);
+
+const CON_NGUYEN = { tong: GIA_DAI_LY, daThu: 0, conLai: GIA_DAI_LY };
+const NO_NGUYEN = { dangNo: GIA_DAI_LY, conDuocDung: HAN_MUC - GIA_DAI_LY };
+const DA_VE = { tong: GIA_DAI_LY, daThu: GIA_LE, conLai: GIA_DAI_LY - GIA_LE }; // tiền Tour Đảo đã nhận đủ giá bán lẻ ⇒ Tour Đảo nợ lại phần hoa hồng
+const HET_NO = { dangNo: 0, conDuocDung: HAN_MUC };
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Tiêu chí 1: người của tổ chức tự ghi «Tôi thu» khi chưa đồng nào về Công ty ⇒ nợ của tổ chức KHÔNG đổi, hạn mức không nhả, bước chốt vẫn bị từ chối.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+const TU_GHI: readonly { ten: string; nguoi: string; hinhThuc: string; nguoiThu: NguoiThu }[] = [
+  { ten: "người quản lý, tiền mặt", nguoi: QL, hinhThuc: "CASH", nguoiThu: "toi" },
+  { ten: "người quản lý, chuyển khoản", nguoi: QL, hinhThuc: "BANK_TRANSFER", nguoiThu: "toi" },
+  { ten: "người quản lý, hình thức «khác»", nguoi: QL, hinhThuc: "OTHER", nguoiThu: "toi" },
+  { ten: "người quản lý, người thu ghi bằng mã hồ sơ của chính mình", nguoi: QL, hinhThuc: "CASH", nguoiThu: { partyId: `pty-${QL}` } },
+  { ten: "thành viên, đơn mình lập (người quản lý gửi lên)", nguoi: TV, hinhThuc: "CASH", nguoiThu: "toi" },
+  { ten: "tài khoản vừa Bán hàng vừa giữ quyền Đối tác, là thành viên", nguoi: LAI, hinhThuc: "CASH", nguoiThu: "toi" },
+];
+for (const c of TU_GHI) {
+  test(`L1: ${c.ten} — tự ghi «Tôi thu» 1.050.000 ₫ ⇒ Phiếu công nợ vẫn còn 997.500 ₫, «Đang nợ» không đổi, đơn Trả sau thứ hai vẫn vượt hạn mức, bước chốt vẫn bị từ chối`, async () => {
+    const w = await setup();
+    const id = await donThayMat(w, c.nguoi);
+    assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+    assert.deepEqual(await hanMucCua(w, ORG), NO_NGUYEN);
+    const truoc = await lap(w, c.nguoi, { tuCach: ORG, paymentTerm: "CREDIT" });
+    assert.equal(truoc.status, 409, truoc.text);
+    assert.equal(truoc.json.error.code, "vuot_han_muc");
+
+    const r = await thu(w, id, c.nguoi, c.nguoiThu, c.hinhThuc);
+    assert.equal(r.status, 201, r.text);
+    // Phía GHI không đổi (bản vá ở phía đọc, phủ cả khoản đã ghi từ trước): khoản vẫn mang vai STAFF, người thu là hồ sơ cá nhân của người ghi.
+    assert.deepEqual(khoanThu(w, id), [{ vai: "STAFF", nguoiThu: `pty-${c.nguoi}`, soTien: GIA_LE }]);
+
+    assert.deepEqual(await phieu(w, id), CON_NGUYEN, "chưa đồng nào về Công ty: Đã thu 0, còn 997.500 ₫");
+    assert.deepEqual(await hanMucCua(w, ORG), NO_NGUYEN, "«Đang nợ» của tổ chức không đổi");
+    const sau = await lap(w, c.nguoi, { tuCach: ORG, paymentTerm: "CREDIT" });
+    assert.equal(sau.status, 409, sau.text);
+    assert.equal(sau.json.error.code, "vuot_han_muc", "đơn Trả sau thứ hai vẫn vượt hạn mức");
+    const g = await chot(w, id);
+    assert.equal(g.status, 409, g.text);
+    assert.deepEqual(g.json.error, { code: "not_deliverable", message: CAU_CON_NO });
+    assert.deepEqual(loaiDong(w, id), ["HELD"], "sổ không ghi thêm dòng hoa hồng nào");
+  });
+}
+
+test("L1: người quản lý thấy đúng số ở «Trả sau của tôi» — tổ chức vẫn đang nợ 997.500 ₫ sau khi tự ghi «Tôi thu»", async () => {
+  const w = await setup();
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, QL)).status, 201);
+  const r = await w.call("GET", "/api/tra-sau/cua-toi", { as: QL });
+  assert.equal(r.status, 200, r.text);
+  const tc = r.json.toChuc.find((t: { partyId: string }) => t.partyId === ORG);
+  assert.equal(tc.dangNo, GIA_DAI_LY);
+  assert.equal(tc.conDuocDung, HAN_MUC - GIA_DAI_LY);
+});
+
+test("L1 (cửa mở vé, đơn Thanh toán ngay): người lập thay mặt tự ghi «Tôi thu» ⇒ vé vẫn khoá và Phiếu công nợ vẫn còn 997.500 ₫", async () => {
+  const w = await setup(100_000);
+  const id = await donThayMat(w, QL, "PREPAID");
+  assert.equal((await thu(w, id, QL)).status, 201);
+  assert.deepEqual(await cuaVe(w, id), { daThu: 0, phaiThu: GIA_LE, choNop: GIA_LE, choXacNhan: 0 });
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Tiêu chí 2: luồng ngay thẳng vẫn chạy — «Tôi thu» rồi tiền thật về Công ty đúng giá đại lý ⇒ Phiếu còn 0.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+test("L1 ngay thẳng (a): người quản lý ghi «Tôi thu» 1.050.000 ₫, rồi nộp 997.500 ₫ tiền đang giữ về Công ty (Kế toán ghi nhận tiền nộp) ⇒ Phiếu còn 0, hết nợ, chốt được", async () => {
+  const w = await setup();
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, QL)).status, 201);
+  const thieu = await w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${QL}`, phanBo: [{ orderId: id, soTien: GIA_DAI_LY - 1 }] } });
+  assert.equal(thieu.status, 201, thieu.text);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY - 1, conLai: 1 }, "nộp thiếu 1 đồng ⇒ còn nợ đúng 1 đồng");
+  const not = await w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${QL}`, phanBo: [{ orderId: id, soTien: 1 }] } });
+  assert.equal(not.status, 201, not.text);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 });
+  assert.deepEqual(await hanMucCua(w, ORG), HET_NO);
+  assert.equal((await lap(w, QL, { tuCach: ORG, paymentTerm: "CREDIT" })).status, 201, "hạn mức đã nhả: đơn Trả sau thứ hai lập được");
+  const g = await chot(w, id);
+  assert.equal(g.status, 200, g.text);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 }, "sau bước chốt Phiếu vẫn 0");
+});
+
+test("L1 ngay thẳng (b): người quản lý ghi «Tôi thu» 1.050.000 ₫, tổ chức chuyển khoản 997.500 ₫ — Kế toán ghi thay khoản nộp, Kế toán khác xác nhận ⇒ Phiếu còn 0, hết nợ", async () => {
+  const w = await setup();
+  const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
+  assert.equal((await w.call("PUT", `/api/parties/${ct}/tai-khoan-nhan-tien`, { as: SUP, body: { maNganHang: "VCB", soTaiKhoan: "0011001234567", chuTaiKhoan: "CONG TY TNHH TOUR DAO", truocDo: null } })).status, 200);
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, QL)).status, 201);
+  const ghi = await w.call("POST", `/api/orders/${id}/khoan-nop-thay`, { as: KT, body: { soTien: GIA_DAI_LY, ngayChuyen: homNay(), khachDaTra: 0, bienLai: { noiDung: Buffer.from(PNG).toString("base64") } } });
+  assert.equal(ghi.status, 201, ghi.text);
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN, "khoản nộp còn chờ xác nhận chưa trừ nợ");
+  const nid = String(w.q("SELECT id FROM bil_agent_remittance WHERE order_id = ?", id)[0].id);
+  const xn = await w.call("POST", `/api/orders/${id}/khoan-nop/${nid}/xac-nhan`, { as: KT2, body: { maGiaoDich: "MAKN000001", soThucChuyen: GIA_DAI_LY } });
+  assert.equal(xn.status, 200, xn.text);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 });
+  assert.deepEqual(await hanMucCua(w, ORG), HET_NO);
+});
+
+test("L1 ngay thẳng (c), đơn Thanh toán ngay: cửa mở vé của người lập thay mặt không đổi — nộp đủ giá bán lẻ thì vé mở; Phiếu về 0 ngay khi đã nộp đủ giá đại lý", async () => {
+  const w = await setup(100_000);
+  const id = await donThayMat(w, QL, "PREPAID");
+  assert.equal((await thu(w, id, QL)).status, 201);
+  const nop = (soTien: number) => w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${QL}`, phanBo: [{ orderId: id, soTien }] } });
+  assert.equal((await nop(GIA_DAI_LY)).status, 201);
+  assert.deepEqual(await phieu(w, id), { tong: GIA_DAI_LY, daThu: GIA_DAI_LY, conLai: 0 });
+  // Người của tổ chức không có phiếu nộp tiền theo chính mình (ADR-0182 Đ2 mục 11) nên cửa vé giữ luật cũ: tiền về Công ty đủ giá bán lẻ mới mở — như trước bản vá.
+  assert.deepEqual(await cuaVe(w, id), { daThu: GIA_DAI_LY, phaiThu: GIA_LE, choNop: GIA_LE - GIA_DAI_LY, choXacNhan: 0 });
+  assert.equal((await nop(GIA_LE - GIA_DAI_LY)).status, 201);
+  assert.deepEqual(await cuaVe(w, id), { daThu: GIA_LE, phaiThu: GIA_LE, choNop: 0, choXacNhan: 0 });
+  assert.deepEqual(await phieu(w, id), DA_VE);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Tiêu chí 5: Kế toán ghi thay khoản thu, chọn một người của tổ chức làm người thu; người cầm tiền là người phía đối tác nhưng không phải người lập đơn.
+// (Người của tổ chức KHÔNG tự ghi được trên đơn người khác lập — 403 — nên ca này chỉ Kế toán tạo ra được.)
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+test("L1: người của tổ chức không tự ghi tiền được trên đơn người khác lập (người quản lý trên đơn thành viên lập, trên đơn văn phòng lập cho tổ chức; thành viên trên đơn người quản lý lập)", async () => {
+  const w = await setup(9_000_000); // đủ hạn mức cho ba đơn của bài này
+  const cuaTv = await donThayMat(w, TV);
+  assert.equal((await thu(w, cuaTv, QL)).status, 403);
+  const cuaQl = await donThayMat(w, QL);
+  assert.equal((await thu(w, cuaQl, TV)).status, 403);
+  const cuaVp = await donThuong(w, SALES, { bookerPartyId: ORG, paymentTerm: "CREDIT" });
+  assert.equal((await thu(w, cuaVp, QL)).status, 403);
+  assert.equal((await thu(w, cuaVp, TV)).status, 403);
+});
+
+test("L1: Kế toán ghi thay khoản thu, người thu là NGƯỜI LẬP đơn thay mặt tổ chức ⇒ tiền vẫn ở tay người phía đối tác: Phiếu còn 997.500 ₫", async () => {
+  const w = await setup();
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, KT, { partyId: `pty-${QL}` })).status, 201);
+  assert.deepEqual(khoanThu(w, id), [{ vai: "STAFF", nguoiThu: `pty-${QL}`, soTien: GIA_LE }]);
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+  assert.deepEqual(await hanMucCua(w, ORG), NO_NGUYEN);
+});
+
+test("L1: Kế toán ghi thay khoản thu, người thu là một THÀNH VIÊN của tổ chức bên đặt (không phải người lập đơn) ⇒ Phiếu còn 997.500 ₫; đơn Thanh toán ngay thì vé vẫn khoá", async () => {
+  const w = await setup();
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, KT, { partyId: `pty-${TV}` })).status, 201);
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+  assert.deepEqual(await hanMucCua(w, ORG), NO_NGUYEN);
+
+  const w2 = await setup(100_000);
+  const id2 = await donThayMat(w2, QL, "PREPAID");
+  assert.equal((await thu(w2, id2, KT, { partyId: `pty-${TV}` })).status, 201);
+  assert.deepEqual(await cuaVe(w2, id2), { daThu: 0, phaiThu: GIA_LE, choNop: GIA_LE, choXacNhan: 0 });
+  assert.deepEqual(await phieu(w2, id2), CON_NGUYEN);
+});
+
+test("L1: đơn văn phòng lập cho tổ chức — Kế toán ghi người thu là người quản lý của tổ chức ⇒ Phiếu còn 997.500 ₫", async () => {
+  const w = await setup();
+  const id = await donThuong(w, SALES, { bookerPartyId: ORG, paymentTerm: "CREDIT" });
+  assert.equal((await thu(w, id, KT, { partyId: `pty-${QL}` })).status, 201);
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+  assert.deepEqual(await hanMucCua(w, ORG), NO_NGUYEN);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Tính bền: «người phía đối tác» đọc từ dữ liệu của đơn (đơn lập thay mặt tổ chức, người lập) và liên kết của hồ sơ (kể cả liên kết đã đóng) —
+// không phụ thuộc quyền Đối tác hiện tại, không phụ thuộc người đó còn ở tổ chức hay không.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+test("L1 bền: gỡ quyền Đối tác của người đã tự ghi «Tôi thu» ⇒ Phiếu vẫn còn 997.500 ₫, «Đang nợ» không đổi", async () => {
+  const w = await setup();
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, QL)).status, 201);
+  w.sqlite.prepare("UPDATE stf_permission SET valid_to_at = ?, updated_at = ? WHERE staff_id = ? AND permission_type_code = 'PARTNER'").run(new Date().toISOString(), new Date().toISOString(), QL);
+  assert.equal(w.q("SELECT count(*) AS n FROM v_stf_quyen_mo WHERE staff_id = ?", QL)[0].n, 0, "chống bài rỗng: quyền đã gỡ thật");
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+  assert.deepEqual(await hanMucCua(w, ORG), NO_NGUYEN);
+});
+
+test("L1 bền: thành viên rời tổ chức sau khi tự ghi «Tôi thu», hoặc sau khi Kế toán ghi họ là người thu ⇒ Phiếu vẫn còn 997.500 ₫", async () => {
+  const w = await setup(9_000_000); // đủ hạn mức cho hai đơn
+  const cuaTv = await donThayMat(w, TV);
+  assert.equal((await thu(w, cuaTv, TV)).status, 201);
+  const cuaQl = await donThayMat(w, QL);
+  assert.equal((await thu(w, cuaQl, KT, { partyId: `pty-${TV}` })).status, 201);
+  w.sqlite.prepare("UPDATE pty_party_relationship SET valid_to_date = ?, updated_at = ? WHERE id = ?").run(homNay(), new Date().toISOString(), `lk-${TV}`);
+  assert.equal(w.q("SELECT count(*) AS n FROM v_pty_org_link WHERE person_party_id = ?", `pty-${TV}`)[0].n, 0, "chống bài rỗng: liên kết đã đóng thật");
+  assert.deepEqual(await phieu(w, cuaTv), CON_NGUYEN, "đơn chính họ lập thay mặt");
+  assert.deepEqual(await phieu(w, cuaQl), CON_NGUYEN, "đơn người khác lập, Kế toán ghi họ là người thu");
+});
+
+test("L1 bền (vế đơn, độc lập với liên kết): dòng liên kết của người lập không còn trong cơ sở dữ liệu ⇒ đơn lập thay mặt vẫn nhận ra người lập là phía đối tác, Phiếu vẫn còn 997.500 ₫", async () => {
+  // Mã hiện không có đường nào xoá dòng liên kết (chỉ đóng bằng ngày), nhưng cơ sở dữ liệu không chặn DELETE trên bảng này: vế đọc tư cách của ĐƠN phải tự đứng được.
+  const w = await setup();
+  const id = await donThayMat(w, TV);
+  assert.equal((await thu(w, id, TV)).status, 201);
+  w.sqlite.prepare("DELETE FROM pty_party_relationship WHERE id = ?").run(`lk-${TV}`);
+  assert.equal(w.q("SELECT count(*) AS n FROM pty_party_relationship WHERE from_party_id = ?", `pty-${TV}`)[0].n, 0, "chống bài rỗng: dòng liên kết đã mất thật");
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+  assert.deepEqual(await hanMucCua(w, ORG), NO_NGUYEN);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Tiêu chí 3: ba nhóm KHÔNG đổi một số nào. Các bài dưới đây xanh ở mã trước bản vá (9418fd4d) và xanh sau bản vá — cùng đáp án.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+test("KHÔNG ĐỔI (nhóm 1): đối tác cá nhân tự lập đơn, tự ghi «Tôi thu» ⇒ khoản vai bên đặt; Phiếu còn 997.500 ₫, vẫn vượt hạn mức, bước chốt bị từ chối, vé khoá", async () => {
+  const w = await setup();
+  const ben = `pty-${CN}`;
+  const id = await donThuong(w, CN, { paymentTerm: "CREDIT" });
+  assert.equal((await thu(w, id, CN)).status, 201);
+  assert.deepEqual(khoanThu(w, id), [{ vai: "BOOKER", nguoiThu: ben, soTien: GIA_LE }]);
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+  assert.deepEqual(await hanMucCua(w, ben), NO_NGUYEN);
+  const lan2 = await lap(w, CN, { paymentTerm: "CREDIT" });
+  assert.equal(lan2.status, 409, lan2.text);
+  assert.equal(lan2.json.error.code, "vuot_han_muc");
+  const g = await chot(w, id);
+  assert.equal(g.status, 409, g.text);
+  assert.deepEqual(g.json.error, { code: "not_deliverable", message: CAU_CON_NO });
+
+  const w2 = await setup(100_000);
+  const id2 = await donThuong(w2, CN, { paymentTerm: "PREPAID" });
+  assert.equal((await thu(w2, id2, CN)).status, 201);
+  assert.deepEqual(await cuaVe(w2, id2), { daThu: 0, phaiThu: GIA_LE, choNop: GIA_LE, choXacNhan: 0 });
+  assert.deepEqual(await phieu(w2, id2), CON_NGUYEN);
+});
+
+test("KHÔNG ĐỔI (nhóm 2): nhân viên Tour Đảo không giữ quyền Đối tác ghi «Tôi thu» tiền mặt trên đơn đối tác ⇒ vẫn tính là đã về (ADR-0182 Đ1 mục 6 c)", async () => {
+  // Hướng dẫn viên phụ trách, trên đơn người quản lý lập thay mặt tổ chức và trên đơn đối tác cá nhân tự lập.
+  for (const [ten, nguoiLap, them, ben] of [["đơn thay mặt tổ chức", QL, { tuCach: ORG }, ORG], ["đơn đối tác cá nhân", CN, {}, `pty-${CN}`]] as const) {
+    const w = await setup();
+    const id = await donThuong(w, nguoiLap, { ...them, paymentTerm: "CREDIT" });
+    ganHdv(w, id);
+    assert.equal((await thu(w, id, HDV)).status, 201, ten);
+    assert.deepEqual(khoanThu(w, id), [{ vai: "STAFF", nguoiThu: `pty-${HDV}`, soTien: GIA_LE }], ten);
+    assert.deepEqual(await phieu(w, id), DA_VE, ten);
+    assert.deepEqual(await hanMucCua(w, ben), HET_NO, ten);
+
+    const w2 = await setup(100_000);
+    const id2 = await donThuong(w2, nguoiLap, { ...them, paymentTerm: "PREPAID" });
+    ganHdv(w2, id2);
+    assert.equal((await thu(w2, id2, HDV)).status, 201, ten);
+    assert.deepEqual(await cuaVe(w2, id2), { daThu: GIA_LE, phaiThu: GIA_LE, choNop: 0, choXacNhan: 0 }, `${ten}: vé mở`);
+    assert.deepEqual(await phieu(w2, id2), DA_VE, ten);
+  }
+  // Bán hàng lập đơn cho tổ chức / cho đối tác cá nhân rồi tự ghi «Tôi thu».
+  for (const ben of [ORG, `pty-${CN}`]) {
+    const w = await setup();
+    const id = await donThuong(w, SALES, { bookerPartyId: ben, paymentTerm: "CREDIT" });
+    assert.equal((await thu(w, id, SALES)).status, 201);
+    assert.deepEqual(khoanThu(w, id), [{ vai: "STAFF", nguoiThu: `pty-${SALES}`, soTien: GIA_LE }]);
+    assert.deepEqual(await phieu(w, id), DA_VE);
+    assert.deepEqual(await hanMucCua(w, ben), HET_NO);
+
+    const w2 = await setup(100_000);
+    const id2 = await donThuong(w2, SALES, { bookerPartyId: ben, paymentTerm: "PREPAID" });
+    assert.equal((await thu(w2, id2, SALES)).status, 201);
+    assert.deepEqual(await cuaVe(w2, id2), { daThu: GIA_LE, phaiThu: GIA_LE, choNop: 0, choXacNhan: 0 });
+    assert.deepEqual(await phieu(w2, id2), DA_VE);
+  }
+});
+
+test("KHÔNG ĐỔI (nhóm 3): khoản «Công ty thu» — Kế toán ghi thì về ngay; người phía đối tác khai tiền mặt thì chờ Kế toán xác nhận như cũ", async () => {
+  const w = await setup();
+  const id = await donThayMat(w, QL);
+  assert.equal((await thu(w, id, KT, "cong_ty")).status, 201);
+  assert.deepEqual(await phieu(w, id), DA_VE);
+  assert.deepEqual(await hanMucCua(w, ORG), HET_NO);
+
+  for (const [nguoi, ben, lapDon] of [[QL, ORG, (x: W, h: "CREDIT" | "PREPAID") => donThayMat(x, QL, h)], [CN, `pty-${CN}`, (x: W, h: "CREDIT" | "PREPAID") => donThuong(x, CN, { paymentTerm: h })]] as const) {
+    const w1 = await setup();
+    const a = await lapDon(w1, "CREDIT");
+    assert.equal((await thu(w1, a, nguoi, "cong_ty")).status, 201);
+    assert.deepEqual(khoanThu(w1, a).map((k: { vai: string }) => k.vai), ["COMPANY"]);
+    assert.deepEqual(await phieu(w1, a), CON_NGUYEN);
+    assert.deepEqual(await hanMucCua(w1, ben), NO_NGUYEN);
+    const w2 = await setup(100_000);
+    const b = await lapDon(w2, "PREPAID");
+    assert.equal((await thu(w2, b, nguoi, "cong_ty")).status, 201);
+    assert.deepEqual(await cuaVe(w2, b), { daThu: 0, phaiThu: GIA_LE, choNop: 0, choXacNhan: GIA_LE });
+  }
+});

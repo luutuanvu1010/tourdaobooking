@@ -166,13 +166,21 @@ export function soKhaiChuaNop(
  * tiền, không phải ai ghi khoản (Kế toán sửa khoản thì người ghi đổi mà dòng giữ hộ vẫn nằm trên người lập). Hai phần, không cộng trùng:
  *  - `choXacNhan`: khoản còn hiệu lực nằm trong `khoanChoXacNhan` (Công ty thu tiền mặt còn dòng giữ hộ, Công ty thu chuyển khoản DECLARED, lời khai bên đặt / quầy nhà cung cấp);
  *  - `nguoiLapGiu`: khoản không nằm ở trên mà người thu là chính người lập (`toi`, `ben_dat` tự ghi), tính như `soKhaiChuaNop`; số nợ của người lập đã bị khoản chờ chiếm thì không tính lần nữa.
- * Tổng hai phần không vượt tổng khoản thu còn hiệu lực. Tiền nhân viên khác cầm hộ (người thu khác người lập) tính là đã về, có chủ ý (ADR-0170 Đ2 mục 2).
+ * Tổng hai phần không vượt tổng khoản thu còn hiệu lực. Tiền nhân viên TOUR ĐẢO cầm hộ (vai STAFF, người cầm khác người lập) tính là đã về, có chủ ý (ADR-0170 Đ2 mục 2).
+ * Bản vá L1 (24/12/2026): «nhân viên Tour Đảo» KHÔNG gồm người phía đối tác. Sau ADR-0213, người của một tổ chức đối tác ghi «Tôi thu» thì khoản mang vai STAFF (hồ sơ cá nhân
+ * khác hồ sơ tổ chức đứng tên đơn); miễn cho họ là để đại lý tự xoá nợ của mình — trái ADR-0182 Đ1 mục 6 («Không tính: khoản đại lý tự khai») và câu «đối tác không tự tạo được
+ * ca này» của ADR-0170 Đ2 mục 2. Nên nơi gọi BẮT BUỘC đưa `phiaDoiTac`; tiền người trong tập đó cầm tính như tiền người lập cầm: chỉ về Công ty khi họ đã nộp (số dư thật trên sổ).
  */
 export function soChuaVeCongTy(i: {
   receipts: readonly ReceiptRow[];
   lines: readonly LineRow[];
   doiChieu: readonly DoiChieuRow[];
   nguoiLapPartyId: string;
+  /**
+   * Hồ sơ PHÍA ĐỐI TÁC của đơn ngoài `nguoiLapPartyId` (MỘT nguồn: `phiaDoiTacNhieuDon`, cong-no-dai-ly.ts — người lập đơn thay mặt tổ chức, người của tổ chức bên đặt).
+   * Bắt buộc, không mặc định: nơi gọi mới phải tự trả lời «đơn này có ai phía đối tác cầm tiền không»; tập rỗng = không ai.
+   */
+  phiaDoiTac: ReadonlySet<string>;
   congTyId: string;
   /** Khoản khai đặt cọc (ADR-0159) và phần chuyển từ đơn huỷ, mỗi khoản kèm id khoản thu của đơn này: gộp vào CÙNG một lượt tính, khoản trùng id chỉ tính một lần, người cầm có thể khác người lập. */
   khaiThem?: readonly { receiptId: string; collectorPartyId: string | null; soTien: number }[];
@@ -190,7 +198,8 @@ export function soChuaVeCongTy(i: {
   }
   // Một danh sách khoản, không trùng, mỗi khoản gắn với NGƯỜI ĐANG CẦM tiền: người nợ của dòng giữ hộ gốc chưa đảo (khoản «Công ty thu» tiền mặt do ai ghi thì người đó cầm, dù người thu là Công ty),
   // không có dòng giữ hộ thì người thu. Khoản vừa rời diện chờ xác nhận (nộp MỘT PHẦN) vẫn còn nợ thật nên phải được trừ theo số dư thực ở đây, không được rơi lọt cả hai phần.
-  // Miễn: nhân viên cầm hộ (vai STAFF, khác người lập) — tin nhân viên, có chủ ý (ADR-0170 Đ2 mục 2). Bên đặt / quầy nhà cung cấp khác người lập KHÔNG được miễn: tiền ở tay họ chưa về công ty.
+  // Miễn: nhân viên Tour Đảo cầm hộ (vai STAFF, khác người lập, KHÔNG thuộc `phiaDoiTac`) — tin nhân viên, có chủ ý (ADR-0170 Đ2 mục 2). Bên đặt / quầy nhà cung cấp khác người lập
+  // KHÔNG được miễn: tiền ở tay họ chưa về công ty. Người phía đối tác mang vai STAFF (bản vá L1) cũng KHÔNG được miễn — xét theo NGƯỜI CẦM tiền, không theo ai ghi khoản.
   const khaiId = new Set((i.khaiThem ?? []).map((k) => k.receiptId));
   const nguoiCam = (r: ReceiptRow): string | null =>
     i.lines.find((l) => l.kind === "HELD" && l.reversesLineId === null && !daoDong.has(l.id) && l.receiptId === r.id && l.creditorPartyId === i.congTyId)?.debtorPartyId ?? r.collectorPartyId;
@@ -198,7 +207,8 @@ export function soChuaVeCongTy(i: {
   for (const r of thu) {
     if (cho.has(r.id)) continue;
     const cam = nguoiCam(r);
-    if (r.collectorRole === "STAFF" && cam !== i.nguoiLapPartyId && !khaiId.has(r.id)) continue;
+    const phiaDoiTacCam = cam === i.nguoiLapPartyId || (cam !== null && i.phiaDoiTac.has(cam));
+    if (r.collectorRole === "STAFF" && !phiaDoiTacCam && !khaiId.has(r.id)) continue;
     khoan.set(r.id, { collectorPartyId: cam, soTien: r.amount });
   }
   for (const k of i.khaiThem ?? []) if (!khoan.has(k.receiptId) && !cho.has(k.receiptId)) khoan.set(k.receiptId, { collectorPartyId: k.collectorPartyId, soTien: k.soTien });
@@ -1228,11 +1238,13 @@ export function ngayPhatSinh(input: { chon: unknown; homNay: string; laKeToan: b
  * không phải bên đặt / quầy nhà cung cấp), không đang chờ Kế toán đối chiếu — tức phần tiền mặt nằm trong «Đã thu» của phiếu công nợ (nhân viên cầm hộ được tin như `soChuaVeCongTy`, ADR-0170 Đ2).
  * Luật thuần; chỉ để HIỂN THỊ, không vào số nợ (số nợ vẫn là `tinhConLai`). Kẹp trên bằng `daThu` của phiếu (người kiểm độc lập 21/11, mục Vừa): khoản khai / cọc còn ở tay người thu đã bị
  * trừ khỏi «Đã thu», nên thu hộ không bao giờ hiện lớn hơn số đã trừ vào nợ.
+ * Bản vá L1 (24/12/2026): người phía đối tác mang vai nhân viên (`phiaDoiTac` — cùng tập với `soChuaVeCongTy`) KHÔNG phải «người phía Tour Đảo»: tiền họ thu rồi nộp là tiền đối tác
+ * nộp, không phải Tour Đảo thu hộ.
  */
-export function thuHoTienMat(i: { receipts: readonly (ReceiptRow & { method: string })[]; bookerPartyId: string | null; choXacNhan: ReadonlySet<string>; daThu: number }): number {
+export function thuHoTienMat(i: { receipts: readonly (ReceiptRow & { method: string })[]; bookerPartyId: string | null; phiaDoiTac: ReadonlySet<string>; choXacNhan: ReadonlySet<string>; daThu: number }): number {
   return Math.min(i.daThu, hieuLuc(i.receipts)
     .filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.method === "CASH" && (r.collectorRole === "COMPANY" || r.collectorRole === "STAFF") && !i.choXacNhan.has(r.id)
-      && (r.collectorPartyId === null || r.collectorPartyId !== i.bookerPartyId))
+      && (r.collectorPartyId === null || (r.collectorPartyId !== i.bookerPartyId && !i.phiaDoiTac.has(r.collectorPartyId))))
     .reduce((s, r) => s + r.amount, 0));
 }
 
