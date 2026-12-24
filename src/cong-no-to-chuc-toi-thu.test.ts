@@ -1,9 +1,9 @@
 // Bản vá L1 (24/12/2026) — mã lệch ADR-0182 Đ1 mục 6 («Không tính: khoản đại lý tự khai («Tôi thu»)…», và mục «Một luật cố định») và ADR-0170 Đ2 mục 2
 // («Tiêu chí là tình trạng của tiền, không phải ai ghi khoản»; «đối tác không tự tạo được ca này»). Sau ADR-0213, người của một TỔ CHỨC đối tác (hồ sơ cá nhân khác hồ sơ tổ chức
 // đứng tên đơn) ghi «Tôi thu» thì khoản mang vai STAFF, và hàm «Công nợ đại lý» từng coi đó là tiền nhân viên Tour Đảo cầm hộ (đã về Công ty): tổ chức tự xoá nợ của mình.
-// Bản vá ở PHÍA ĐỌC: `soChuaVeCongTy` nhận tập «hồ sơ phía đối tác» của đơn (`phiaDoiTacNhieuDon`, src/modules/billing/cong-no-dai-ly.ts) — tiền họ cầm không được miễn.
+// Bản vá ở PHÍA ĐỌC: `soChuaVeCongTy` nhận vị từ «hồ sơ phía đối tác» của đơn (`phiaDoiTacNhieuDon`, src/modules/billing/cong-no-dai-ly.ts) — tiền họ cầm không được miễn.
 // Chạy qua ỨNG DỤNG THẬT (khung thử `world()`, SQLite tạm đủ migration). Tên người, SĐT là GIẢ. Đơn mẫu: 2 người lớn × 525.000 ₫ = 1.050.000 ₫; hoa hồng 5 % ⇒ giá đại lý 997.500 ₫.
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { app, world, seedStaff } from "../tests/audit/harness.mjs";
@@ -24,7 +24,9 @@ const GIA_DAI_LY = 997_500;
 const HAN_MUC = 1_100_000; // đủ MỘT đơn (997.500), không đủ hai
 const CAU_CON_NO = "Đối tác còn nợ Tour Đảo 997.500 ₫ — chờ đối tác thanh toán.";
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 7, 7, 7]);
-const homNay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+/** Ngày dân sự giờ Việt Nam, lệch `n` ngày so với hôm nay. */
+const ngay = (n: number) => new Date(Date.now() + 7 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+const homNay = () => ngay(0);
 type W = ReturnType<typeof world>;
 type NguoiThu = "toi" | "cong_ty" | { partyId: string };
 
@@ -52,6 +54,10 @@ async function setup(hanMuc = HAN_MUC): Promise<W> {
   }
   return w;
 }
+/** Liên kết người → tổ chức bằng SQL (như phần gieo); `den` = ngày đóng (hai đầu đều còn hiệu lực), null = đang mở. */
+const lienKet = (w: W, id: string, nguoi: string, loai: "MANAGER_OF" | "MEMBER_OF", tu: string, den: string | null) =>
+  w.sqlite.prepare("INSERT INTO pty_party_relationship (id, from_party_id, to_party_id, relationship_type_code, valid_from_date, valid_to_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(id, `pty-${nguoi}`, ORG, loai, tu, den, AT, AT);
 /** Ngày đi = hôm nay: bước «Xác nhận đối tác đã trả đủ» chỉ bấm được từ ngày đi. */
 const than = (them: Record<string, unknown>) => ({
   customerName: "Khách Thử", customerPhone: "0912345678",
@@ -257,7 +263,7 @@ test("L1: đơn văn phòng lập cho tổ chức — Kế toán ghi người th
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// Tính bền: «người phía đối tác» đọc từ dữ liệu của đơn (đơn lập thay mặt tổ chức, người lập) và liên kết của hồ sơ (kể cả liên kết đã đóng) —
+// Tính bền: «người phía đối tác» đọc từ dữ liệu của đơn (đơn lập thay mặt tổ chức, người lập) và liên kết của hồ sơ còn hiệu lực vào ngày ghi khoản thu —
 // không phụ thuộc quyền Đối tác hiện tại, không phụ thuộc người đó còn ở tổ chức hay không.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 test("L1 bền: gỡ quyền Đối tác của người đã tự ghi «Tôi thu» ⇒ Phiếu vẫn còn 997.500 ₫, «Đang nợ» không đổi", async () => {
@@ -291,6 +297,90 @@ test("L1 bền (vế đơn, độc lập với liên kết): dòng liên kết c
   assert.equal(w.q("SELECT count(*) AS n FROM pty_party_relationship WHERE from_party_id = ?", `pty-${TV}`)[0].n, 0, "chống bài rỗng: dòng liên kết đã mất thật");
   assert.deepEqual(await phieu(w, id), CON_NGUYEN);
   assert.deepEqual(await hanMucCua(w, ORG), NO_NGUYEN);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Vế (b) xét theo NGÀY GHI khoản thu (giờ Việt Nam; cột `created_at` của khoản thu), không xét «từng gắn» và không xét «đang gắn hôm nay»:
+// người vô can không bị bắt, số đã có không đổi ngược về trước, và người rời tổ chức sau khi thu thì tiền họ cầm vẫn chưa về.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+test("L1 vế (b), vô can 1: hướng dẫn viên TỪNG là thành viên của tổ chức, liên kết đã đóng trước ngày thu ⇒ tiền mặt họ thu vẫn tính là đã về như mọi nhân viên Tour Đảo", async () => {
+  const w = await setup();
+  lienKet(w, "lk-cu-hdv", HDV, "MEMBER_OF", ngay(-60), ngay(-1)); // đóng từ hôm qua
+  const id = await donThayMat(w, QL);
+  ganHdv(w, id);
+  assert.equal((await thu(w, id, HDV)).status, 201);
+  assert.deepEqual(await phieu(w, id), DA_VE);
+  assert.deepEqual(await hanMucCua(w, ORG), HET_NO);
+
+  const w2 = await setup(100_000);
+  lienKet(w2, "lk-cu-hdv", HDV, "MEMBER_OF", ngay(-60), ngay(-1));
+  const id2 = await donThayMat(w2, QL, "PREPAID");
+  ganHdv(w2, id2);
+  assert.equal((await thu(w2, id2, HDV)).status, 201);
+  assert.deepEqual(await cuaVe(w2, id2), { daThu: GIA_LE, phaiThu: GIA_LE, choNop: 0, choXacNhan: 0 }, "vé mở như trước");
+});
+
+test("L1 vế (b), vô can 2: Bán hàng thu trước, về sau mới được gắn làm thành viên của tổ chức ⇒ số đã có KHÔNG đổi ngược về trước", async () => {
+  const w = await setup();
+  const id = await donThuong(w, SALES, { bookerPartyId: ORG, paymentTerm: "CREDIT" });
+  assert.equal((await thu(w, id, SALES)).status, 201);
+  assert.deepEqual(await phieu(w, id), DA_VE);
+  lienKet(w, "lk-sau-sales", SALES, "MEMBER_OF", ngay(1), null); // liên kết chỉ có hiệu lực từ ngày mai — sau ngày ghi khoản thu
+  assert.equal(w.q("SELECT count(*) AS n FROM v_pty_org_link WHERE person_party_id = ?", `pty-${SALES}`)[0].n, 1, "chống bài rỗng: liên kết đã có thật");
+  assert.deepEqual(await phieu(w, id), DA_VE, "khoản ghi trước ngày gắn không bị tính lại");
+  assert.deepEqual(await hanMucCua(w, ORG), HET_NO);
+});
+
+test("L1 vế (b), ranh giới ngày: liên kết đóng đúng NGÀY ghi khoản thu vẫn tính là có hiệu lực (hai đầu đều tính) — thành viên thu rồi rời tổ chức trong ngày thì tiền vẫn chưa về", async () => {
+  const w = await setup();
+  const id = await donThayMat(w, QL);
+  w.sqlite.prepare("UPDATE pty_party_relationship SET valid_to_date = ?, updated_at = ? WHERE id = ?").run(homNay(), new Date().toISOString(), `lk-${TV}`);
+  assert.equal((await thu(w, id, KT, { partyId: `pty-${TV}` })).status, 201);
+  assert.deepEqual(await phieu(w, id), CON_NGUYEN);
+});
+
+test("L1 vế (b), múi giờ: ngày ghi khoản thu tính theo giờ Việt Nam — khoản ghi lúc 03:00 sáng giờ Việt Nam (còn là «hôm qua» theo UTC) thuộc ngày mới, liên kết đóng hôm qua không còn hiệu lực", async () => {
+  const d = new Date();
+  const moc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 20, 0, 0); // 20:00 UTC = 03:00 sáng hôm sau theo giờ Việt Nam
+  mock.timers.enable({ apis: ["Date"], now: moc });
+  try {
+    const homQuaVn = ngay(-1);
+    assert.equal(homQuaVn, new Date(moc).toISOString().slice(0, 10), "chống bài rỗng: lúc này ngày UTC chính là «hôm qua» theo giờ Việt Nam");
+    const w = await setup();
+    lienKet(w, "lk-cu-hdv", HDV, "MEMBER_OF", ngay(-60), homQuaVn);
+    const id = await donThayMat(w, QL);
+    ganHdv(w, id);
+    assert.equal((await thu(w, id, HDV)).status, 201);
+    assert.deepEqual(await phieu(w, id), DA_VE);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("L1 vế (b), Kế toán «Sửa khoản thu đã ghi»: khoản mới mang mốc ghi là NGÀY SỬA — người lập đơn thay mặt vẫn là phía đối tác (vế đơn); thành viên đã rời tổ chức trước ngày sửa thì không còn (hành vi hiện có, đã báo chủ)", async () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  try {
+    const w = await setup(9_000_000);
+    const cuaQl = await donThayMat(w, QL);
+    assert.equal((await thu(w, cuaQl, QL)).status, 201); // người lập thay mặt tự ghi
+    const cuaQl2 = await donThayMat(w, QL);
+    assert.equal((await thu(w, cuaQl2, KT, { partyId: `pty-${TV}` })).status, 201); // Kế toán ghi một thành viên (không phải người lập) làm người thu
+    assert.deepEqual(await phieu(w, cuaQl), CON_NGUYEN);
+    assert.deepEqual(await phieu(w, cuaQl2), CON_NGUYEN);
+    // Hai người rời tổ chức hôm nay; ba ngày sau Kế toán sửa cả hai khoản (giữ nguyên người thu, số tiền).
+    for (const n of [QL, TV]) w.sqlite.prepare("UPDATE pty_party_relationship SET valid_to_date = ?, replaced_by_id = 'x', updated_at = ? WHERE id = ?").run(homNay(), new Date().toISOString(), `lk-${n}`);
+    assert.deepEqual(await phieu(w, cuaQl2), CON_NGUYEN, "rời tổ chức sau khi thu: khoản đã ghi vẫn chưa về");
+    mock.timers.tick(3 * 86400e3);
+    for (const [don, nguoi] of [[cuaQl, QL], [cuaQl2, TV]] as const) {
+      const cu = String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? AND reverses_id IS NULL", don)[0].id);
+      const r = await w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: don, cu: [cu], moi: [{ soTien: GIA_LE, hinhThuc: "CASH", nguoiThu: { partyId: `pty-${nguoi}` } }], lyDo: "Ghi lại khoản thu cho đúng người thu" } });
+      assert.ok(r.status === 200 || r.status === 201, r.text);
+    }
+    assert.deepEqual(await phieu(w, cuaQl), CON_NGUYEN, "người lập đơn thay mặt: vế đơn không phụ thuộc ngày");
+    assert.deepEqual(await phieu(w, cuaQl2), DA_VE, "thành viên đã rời trước ngày sửa: khoản mới không còn tính là phía đối tác");
+  } finally {
+    mock.timers.reset();
+  }
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------

@@ -5,16 +5,17 @@
 //                 ADR-0280 (chủ duyệt 22/12/2026) thêm hai loại: (d) tiền khách trả tại quầy nhà cung cấp đã được Kế toán xác nhận (Đ2 mục 1 — `tienQuayDaXacNhan`) và
 //                 (e) phần khoản nộp của bên đặt vượt số tiền khách họ đang giữ, sau khi trừ phần nộp cho phí (Đ3 mục 2 — `nopVuotGiu`, khuôn `phiDaNop`).
 //                 Bản vá L1 (24/12/2026): «nhân viên Tour Đảo cầm hộ» (loại (c) của ADR-0182 Đ1 mục 6) KHÔNG gồm người phía đối tác — người lập đơn thay mặt tổ chức,
-//                 người của tổ chức bên đặt (`phiaDoiTacNhieuDon`): tiền họ cầm chỉ vào Đã thu khi đã nộp về Công ty, dù khoản thu mang vai nhân viên.
+//                 người của tổ chức bên đặt vào ngày ghi khoản thu (`phiaDoiTacNhieuDon`): tiền họ cầm chỉ vào Đã thu khi đã nộp về Công ty, dù khoản thu mang vai nhân viên.
 //   Công nợ còn lại = Tổng công nợ − Đã thu (âm = Tour Đảo nợ đại lý, Đ1 mục 7).
 // Đơn KHÔNG phải đơn đại lý giữ cách tính cũ (phải thu − đã về, ADR-0168 Đ2 mục 2). Số tiền chỉ tính ở máy chủ. KHÔNG tự kiểm quyền — route hỏi `can(` trước.
 import { noMotDon } from "../../shared/tra-sau";
 import { giaDaiLyNhieuDon, nguoiLapThayMat, type DongGiaDaiLy, type DongPhiGiaDaiLy } from "../orders";
-import { tcNguoiCuaToChuc } from "../parties";
-import { LOAI_DONG_NGOAI_GIU_HO, hieuLuc, khoanChoXacNhan, nopVuotGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, theoCongNoDaiLy, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, type DoiChieuRow, type LineRow } from "./rules";
+import { tcLienKetCuaToChuc } from "../parties";
+import { vnToday } from "../../shared/vn-date";
+import { KHONG_AI_PHIA_DOI_TAC, LOAI_DONG_NGOAI_GIU_HO, coLienKetHieuLuc, hieuLuc, khoanChoXacNhan, nopVuotGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, theoCongNoDaiLy, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, type DoiChieuRow, type LineRow, type PhiaDoiTac } from "./rules";
 import { kenhThuNhieuDon } from "./kenh-thu-repo";
 import { phanKhaiCuaDon } from "./khoan-khai";
-import { ownerCompanyId, receiptsOfOrders } from "./repository";
+import { ownerCompanyId, receiptsOfOrders, type ReceiptDbRow } from "./repository";
 import { tienNhieuDon, toReceiptRow } from "./service";
 import { dongCuaCacDon, doiChieuCuaCacDon, donTraSauTheoId } from "./tra-sau-repo";
 
@@ -41,30 +42,40 @@ export interface KetQuaCongNo {
    */
   thanhPhanMoi?: { quay: number; nopVuot: number };
   /**
-   * Bản vá L1 — CHỈ có khi nơi gọi xin (`kemPhiaDoiTac`), chỉ đơn đại lý: `tien` = tổng khoản khách trả còn hiệu lực vai nhân viên (STAFF) mà người cầm thuộc `phiaDoiTacNhieuDon`
+   * Bản vá L1 — CHỈ có khi nơi gọi xin (`kemPhiaDoiTac`), chỉ đơn đại lý: `tien` = tổng khoản khách trả còn hiệu lực vai nhân viên (STAFF) mà người thu thuộc phía đối tác (`phiaDoiTacNhieuDon`)
    * và không phải bên đặt; `conLaiTruoc` = Công nợ còn lại theo công thức TRƯỚC bản vá (coi những người đó là nhân viên Tour Đảo). Chỉ lệnh đọc `scripts/bang-don-dinh-l1.mjs` dùng.
    */
   phiaDoiTac?: { tien: number; conLaiTruoc: number };
 }
 
 /**
- * «HỒ SƠ PHÍA ĐỐI TÁC» của từng đơn, ngoài chính bên đặt — MỘT nguồn cho mọi nơi gọi `soChuaVeCongTy` (hàm này và cửa mở vé `tienDonVe`). Bản vá L1 (24/12/2026): tiền những
+ * «HỒ SƠ PHÍA ĐỐI TÁC» của từng đơn, ngoài chính bên đặt — MỘT nguồn cho mọi nơi gọi `soChuaVeCongTy` (hàm này và cửa mở vé `tienDonVe`). Bản vá L1 (24–25/12/2026): tiền những
  * hồ sơ này cầm, dù khoản mang vai nhân viên (STAFF), KHÔNG được tin như tiền nhân viên Tour Đảo cầm hộ (ADR-0182 Đ1 mục 6; ADR-0170 Đ2 mục 2). Hai vế, đều đọc dữ liệu bền:
- *  (a) đơn lập THAY MẶT một tổ chức (ADR-0213 Đ3 — cột tư cách của đơn, ghi lúc lập): hồ sơ của người lập đơn (hàm công bố `nguoiLapThayMat` của orders);
- *  (b) bên đặt là tổ chức: mọi hồ sơ cá nhân TỪNG có liên kết «Người quản lý của» / «Thành viên của» tới tổ chức đó, kể cả liên kết đã đóng (hàm công bố `tcNguoiCuaToChuc` của parties).
- * Không đọc quyền hiện tại của tài khoản, không đọc ai ghi khoản thu: gỡ quyền Đối tác hay rời tổ chức về sau không làm tiền «tự về Công ty». Bên đặt là cá nhân ⇒ tập rỗng
- * (đối tác cá nhân tự ghi đã mang vai bên đặt, luật cũ lo). Mọi đơn trong `dons` đều có khoá (tập có thể rỗng).
+ *  (a) đơn lập THAY MẶT một tổ chức (ADR-0213 Đ3 — cột tư cách của đơn, ghi lúc lập): hồ sơ của người lập đơn, ở MỌI khoản thu của đơn (hàm công bố `nguoiLapThayMat` của orders);
+ *  (b) bên đặt là tổ chức: hồ sơ có liên kết «Người quản lý của» / «Thành viên của» tới tổ chức đó CÒN HIỆU LỰC vào NGÀY GHI khoản thu — ngày dân sự giờ Việt Nam của cột
+ *      `created_at` của khoản thu (mốc máy chủ ghi, không phải ngày phát sinh người ghi chọn được, không phải `created_by`); liên kết đọc cả dòng đã đóng (`tcLienKetCuaToChuc` của parties).
+ *      Xét theo ngày ghi nên: người rời tổ chức SAU khi thu vẫn là phía đối tác ở khoản đó (tiền không «tự về»); người từng gắn nhưng đã rời TRƯỚC khi thu, hay được gắn SAU khi thu,
+ *      không bị bắt (không hồi tố). Kế toán «Sửa khoản thu đã ghi» sinh khoản MỚI mang mốc ghi của lúc sửa ⇒ vế này xét theo ngày sửa (vế (a) không phụ thuộc ngày).
+ * Không đọc quyền hiện tại của tài khoản: gỡ quyền Đối tác không đổi số. Bên đặt là cá nhân ⇒ chỉ còn vế (a) (đối tác cá nhân tự ghi đã mang vai bên đặt, luật cũ lo).
+ * `khoanThu` = khoản thu của các đơn (nơi gọi đã đọc sẵn); khoản không có trong đó chỉ được xét vế (a). Mọi đơn trong `dons` đều có khoá.
  */
-export async function phiaDoiTacNhieuDon(db: D1Database, dons: readonly Pick<DonCongNo, "id" | "booker_party_id">[]): Promise<Map<string, Set<string>>> {
-  const out = new Map<string, Set<string>>();
+export async function phiaDoiTacNhieuDon(
+  db: D1Database, dons: readonly Pick<DonCongNo, "id" | "booker_party_id">[], khoanThu: readonly Pick<ReceiptDbRow, "id" | "created_at">[],
+): Promise<Map<string, PhiaDoiTac>> {
+  const out = new Map<string, PhiaDoiTac>();
   if (dons.length === 0) return out;
   const benDat = [...new Set(dons.flatMap((d) => (d.booker_party_id ? [d.booker_party_id] : [])))];
-  const [lapThayMat, nguoiCuaToChuc] = await Promise.all([nguoiLapThayMat(db, dons.map((d) => d.id)), tcNguoiCuaToChuc(db, benDat)]);
+  const [lapThayMat, lienKet] = await Promise.all([nguoiLapThayMat(db, dons.map((d) => d.id)), tcLienKetCuaToChuc(db, benDat)]);
+  const ngayGhi = new Map(khoanThu.map((r) => [r.id, vnToday(new Date(r.created_at))]));
   for (const d of dons) {
-    const tap = new Set<string>(d.booker_party_id ? nguoiCuaToChuc.get(d.booker_party_id) : undefined);
-    const lap = lapThayMat.get(d.id);
-    if (lap) tap.add(lap);
-    out.set(d.id, tap);
+    const lap = lapThayMat.get(d.id) ?? null;
+    const cuaToChuc = (d.booker_party_id ? lienKet.get(d.booker_party_id) : undefined) ?? [];
+    if (lap === null && cuaToChuc.length === 0) { out.set(d.id, KHONG_AI_PHIA_DOI_TAC); continue; }
+    out.set(d.id, (partyId, receiptId) => {
+      if (partyId === lap) return true;
+      const ngay = ngayGhi.get(receiptId);
+      return ngay !== undefined && coLienKetHieuLuc(cuaToChuc, partyId, ngay);
+    });
   }
   return out;
 }
@@ -80,10 +91,11 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
   const out = new Map<string, KetQuaCongNo>();
   if (dons.length === 0) return out;
   const ids = dons.map((d) => d.id);
-  const [tien, receipts, lines, recon, congTyId, gia, kenh, phiaDoiTac] = await Promise.all([
+  const [tien, receipts, lines, recon, congTyId, gia, kenh] = await Promise.all([
     tienNhieuDon(db, ids), receiptsOfOrders(db, ids), dongCuaCacDon(db, ids), doiChieuCuaCacDon(db, ids), ownerCompanyId(db), giaDaiLyNhieuDon(db, ids),
-    tuy.kemLuatCongNo ? kenhThuNhieuDon(db, ids) : Promise.resolve(null), phiaDoiTacNhieuDon(db, dons),
+    tuy.kemLuatCongNo ? kenhThuNhieuDon(db, ids) : Promise.resolve(null),
   ]);
+  const phiaDoiTac = await phiaDoiTacNhieuDon(db, dons, receipts); // sau khi có khoản thu: vế liên kết tổ chức xét theo ngày ghi từng khoản
   const nhom = <T extends { order_id: string }>(rows: readonly T[]): Map<string, T[]> => {
     const m = new Map<string, T[]>();
     for (const r of rows) m.set(r.order_id, [...(m.get(r.order_id) ?? []), r]);
@@ -104,10 +116,10 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
     // ADR-0171 / ADR-0168 Đ2 mục 2: ĐÚNG hàm mở vé `soChuaVeCongTy` (một bản, không viết hai) với người lập = BÊN ĐẶT; khoản khai đặt cọc và phần chuyển từ đơn huỷ gộp vào cùng lượt.
     const khai = await phanKhaiCuaDon(db, rcTheoDon.get(d.id) ?? [], new Set([d.id]));
     const cocConGiu = congTyId ? soKhaiChuaNop(khai, ls, congTyId) : khai.reduce((s, k) => s + k.soTien, 0); // không đọc được công ty chủ ⇒ coi cả phần khai là còn giữ (chặt hơn)
-    // Bản vá L1: tiền người PHÍA ĐỐI TÁC cầm (người lập thay mặt tổ chức, người của tổ chức bên đặt) không được miễn như tiền nhân viên Tour Đảo — `phiaDoiTacNhieuDon`.
-    const phia = phiaDoiTac.get(d.id) ?? new Set<string>();
-    const vao = (dong: readonly LineRow[], ct: string, phiaDon: ReadonlySet<string> = phia) => ({ receipts: rs, lines: dong, doiChieu: dc, nguoiLapPartyId: d.booker_party_id ?? "", phiaDoiTac: phiaDon, congTyId: ct, khaiThem: khai });
-    const ve = (dong: readonly LineRow[], phiaDon: ReadonlySet<string> = phia) => congTyId
+    // Bản vá L1: tiền người PHÍA ĐỐI TÁC cầm (người lập thay mặt tổ chức, người của tổ chức bên đặt vào ngày ghi khoản thu) không được miễn như tiền nhân viên Tour Đảo — `phiaDoiTacNhieuDon`.
+    const phia = phiaDoiTac.get(d.id) ?? KHONG_AI_PHIA_DOI_TAC;
+    const vao = (dong: readonly LineRow[], ct: string, phiaDon: PhiaDoiTac = phia) => ({ receipts: rs, lines: dong, doiChieu: dc, nguoiLapPartyId: d.booker_party_id ?? "", phiaDoiTac: phiaDon, congTyId: ct, khaiThem: khai });
+    const ve = (dong: readonly LineRow[], phiaDon: PhiaDoiTac = phia) => congTyId
       ? soChuaVeCongTy(vao(dong, congTyId, phiaDon))
       : { nguoiLapGiu: t.daThu, choXacNhan: 0 }; // không đọc được công ty ⇒ coi như chưa về (không mở)
     const daHuy = d.status === "cancelled";
@@ -147,13 +159,12 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
           phan: { duKien: false, chuaChup: g.banChup.length === 0, chup: g.banChup, dichVu: [], congTyChuId: null, giamGiaHieuLuc: 0 }, kenh: kenh.get(d.id),
         })
         : undefined;
-      // Lệnh đọc của bản vá L1: số theo công thức TRƯỚC bản vá = cùng lượt tính với tập phía đối tác RỖNG (không viết công thức thứ hai).
+      // Lệnh đọc của bản vá L1: số theo công thức TRƯỚC bản vá = cùng lượt tính khi KHÔNG ai là phía đối tác (không viết công thức thứ hai).
       let truocVa: KetQuaCongNo["phiaDoiTac"];
       if (tuy.kemPhiaDoiTac) {
-        const rong = new Set<string>();
-        const vTruoc = ve(dongTien, rong);
-        const soTruoc = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: vTruoc.choXacNhan, conGiu: vTruoc.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId, rong)) : 0, nopVuot: thanhPhanMoi.nopVuot });
-        const tienPhia = hieuLuc(rs).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "STAFF" && r.collectorPartyId !== null && r.collectorPartyId !== d.booker_party_id && phia.has(r.collectorPartyId)).reduce((s2, r) => s2 + r.amount, 0);
+        const vTruoc = ve(dongTien, KHONG_AI_PHIA_DOI_TAC);
+        const soTruoc = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: vTruoc.choXacNhan, conGiu: vTruoc.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId, KHONG_AI_PHIA_DOI_TAC)) : 0, nopVuot: thanhPhanMoi.nopVuot });
+        const tienPhia = hieuLuc(rs).filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "STAFF" && r.collectorPartyId !== null && r.collectorPartyId !== d.booker_party_id && phia(r.collectorPartyId, r.id)).reduce((s2, r) => s2 + r.amount, 0);
         truocVa = { tien: tienPhia, conLaiTruoc: soTruoc.conLai };
       }
       out.set(d.id, { no: daHuy ? 0 : Math.max(0, so.conLai), cocConGiu, phieu: { dong: g.dong, phiDong: g.phiDong, tong, ...so, congTyCho }, thuHoTienMat: thuHo, ...(kenh ? { luatCongNo } : {}), ...(tuy.kemThanhPhan ? { thanhPhanMoi } : {}), ...(truocVa ? { phiaDoiTac: truocVa } : {}) });

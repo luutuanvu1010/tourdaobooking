@@ -125,7 +125,7 @@ const giuHo = (id: string, receiptId: string, ben: string, amount: number): Ln =
 const nopVe = (id: string, ben: string, amount: number): Ln => ({ id, debtorPartyId: CT, creditorPartyId: ben, amount, kind: "SETTLEMENT", orderId: "o1", receiptId: null, reversesLineId: null });
 /** Lắp đúng như `congNoNhieuDon`: phần còn giữ theo `soChuaVeCongTy` (người lập = bên đặt), (d) = `tienQuayDaXacNhan`, (e) = `nopVuotGiu`. */
 function tinh(v: { tong: number; receipts: Rc[]; lines: Ln[]; doiChieu?: { receiptId: string; kind: "DECLARED" | "CONFIRMED" }[]; phi?: number }) {
-  const vao = { receipts: v.receipts, lines: v.lines, doiChieu: v.doiChieu ?? [], nguoiLapPartyId: DAI_LY, phiaDoiTac: new Set<string>(), congTyId: CT }; // bản vá L1: tham số bắt buộc mới; các ca ở đây không có người phía đối tác nào khác bên đặt
+  const vao = { receipts: v.receipts, lines: v.lines, doiChieu: v.doiChieu ?? [], nguoiLapPartyId: DAI_LY, phiaDoiTac: () => false, congTyId: CT }; // bản vá L1: tham số bắt buộc mới; các ca ở đây không có người phía đối tác nào khác bên đặt
   const ve = R280.soChuaVeCongTy(vao);
   const giu = R280.soDuCap(v.lines.filter((l) => l.kind === "HELD"), DAI_LY, CT);
   const daNop = -R280.soDuCap(v.lines.filter((l) => l.kind === "SETTLEMENT"), DAI_LY, CT);

@@ -44,20 +44,20 @@ test("luật thuần: thu hộ tiền mặt = khoản thu khách TIỀN MẶT c�
       r("f", { amount: 40_000 }),
     ],
     bookerPartyId: BEN,
-    phiaDoiTac: new Set(), // bản vá L1 (24/12/2026): tham số bắt buộc mới — ca này không có người phía đối tác nào ngoài bên đặt
+    phiaDoiTac: () => false, // bản vá L1 (24/12/2026): tham số bắt buộc mới — ca này không có người phía đối tác nào ngoài bên đặt
     choXacNhan: new Set(["f"]),
     daThu: 5_000_000,
   });
   assert.equal(so, 1_200_000);
   // Kẹp trên bằng «Đã thu» của phiếu: khoản khai / cọc còn ở tay người thu đã bị trừ khỏi Đã thu thì thu hộ cũng không vượt.
-  assert.equal(thuHoTienMat({ receipts: [r("a", { amount: 1_000_000 })], bookerPartyId: BEN, phiaDoiTac: new Set(), choXacNhan: new Set(), daThu: 600_000 }), 600_000);
+  assert.equal(thuHoTienMat({ receipts: [r("a", { amount: 1_000_000 })], bookerPartyId: BEN, phiaDoiTac: () => false, choXacNhan: new Set(), daThu: 600_000 }), 600_000);
 });
 
 test("luật thuần (bản vá L1): tiền mặt do người PHÍA ĐỐI TÁC thu dưới vai nhân viên không phải «Tour Đảo đã thu hộ tiền mặt»; hướng dẫn viên Tour Đảo thu thì vẫn tính", () => {
   const r = (id: string, thu: string, amount: number) => ({ id, kind: "CUSTOMER_PAYMENT" as const, amount, collectorRole: "STAFF" as const, collectorPartyId: thu, reversesId: null, method: "CASH" });
   const receipts = [r("a", "pty-nguoi-quan-ly", 1_050_000), r("b", "pty-hdv", 200_000)];
-  assert.equal(thuHoTienMat({ receipts, bookerPartyId: BEN, phiaDoiTac: new Set(["pty-nguoi-quan-ly"]), choXacNhan: new Set(), daThu: 5_000_000 }), 200_000);
-  assert.equal(thuHoTienMat({ receipts, bookerPartyId: BEN, phiaDoiTac: new Set(), choXacNhan: new Set(), daThu: 5_000_000 }), 1_250_000, "tập rỗng = hành vi trước bản vá");
+  assert.equal(thuHoTienMat({ receipts, bookerPartyId: BEN, phiaDoiTac: (p) => p === "pty-nguoi-quan-ly", choXacNhan: new Set(), daThu: 5_000_000 }), 200_000);
+  assert.equal(thuHoTienMat({ receipts, bookerPartyId: BEN, phiaDoiTac: () => false, choXacNhan: new Set(), daThu: 5_000_000 }), 1_250_000, "không ai phía đối tác = hành vi trước bản vá");
 });
 
 function dung(): W {
