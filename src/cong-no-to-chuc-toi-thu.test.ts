@@ -598,6 +598,26 @@ for (const roi of [true, false]) {
   });
 }
 
+test("L1 vế (b), chuỗi chuyển DÀI (bảy lần chuyển liên tiếp qua tám đơn) sau khi người cầm đã rời tổ chức ⇒ ở đơn cuối tiền vẫn CHƯA về — lần tới khoản gốc dù chuỗi dài bao nhiêu mắt", async () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  try {
+    const w = await setup(9_000_000);
+    let don = await donThayMat(w, QL);
+    assert.equal((await thu(w, don, KT, { partyId: `pty-${TV}` }, "CASH", 300_000)).status, 201);
+    roiToChuc(w, TV);
+    mock.timers.tick(3 * 86400e3);
+    for (let mat = 1; mat <= 7; mat++) {
+      await huyDon(w, don);
+      const moi = await donThayMat(w, QL);
+      await chuyenSangDonMoi(w, don, moi, 300_000, TV);
+      assert.deepEqual(await phieu(w, moi), CON_NGUYEN, `sau ${mat} lần chuyển: 300.000 ₫ vẫn ở tay người đã rời tổ chức`);
+      don = moi;
+    }
+  } finally {
+    mock.timers.reset();
+  }
+});
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Tiêu chí 3: ba nhóm KHÔNG đổi một số nào. Các bài dưới đây xanh ở mã trước bản vá (9418fd4d) và xanh sau bản vá — cùng đáp án.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------

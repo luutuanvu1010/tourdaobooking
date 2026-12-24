@@ -73,12 +73,13 @@ export async function phiaDoiTacNhieuDon(db: D1Database, dons: readonly Pick<Don
   if (dons.length === 0) return out;
   const benDat = [...new Set(dons.flatMap((d) => (d.booker_party_id ? [d.booker_party_id] : [])))];
   const [lapThayMat, lienKet] = await Promise.all([nguoiLapThayMat(db, dons.map((d) => d.id)), tcLienKetCuaToChuc(db, benDat)]);
-  // Ngày ghi GỐC của từng khoản — chỉ tính khi có đơn cần vế (b); đọc thêm khoản của đơn nguồn khi có lệnh chuyển (tối đa 5 mắt chuyển liên tiếp, quá thì dừng ở mốc đã lần được).
+  // Ngày ghi GỐC của từng khoản — chỉ tính khi có đơn cần vế (b); đọc thêm khoản của đơn nguồn khi có lệnh chuyển, lặp TỚI HẾT chuỗi (lượt soát 3: không ngưỡng số mắt — dừng sớm là
+  // lấy mốc của ngày chuyển, tức LỎNG). Vòng tự dừng: mỗi lượt chỉ đọc «nửa chi» CHƯA có trong tập đã đọc, không đọc thêm được gì thì hết.
   let ngayGhi: Map<string, string> | null = null;
   const docNgayGhi = async (): Promise<Map<string, string>> => {
     const chuoi = new Map<string, KhoanChuoiDbRow>(khoanThu.map((r) => [r.id, r]));
     let canDoc = [...new Set(khoanThu.flatMap((r) => (r.transfer_of_id !== null && !chuoi.has(r.transfer_of_id) ? [r.transfer_of_id] : [])))];
-    for (let buoc = 0; buoc < 5 && canDoc.length > 0; buoc++) {
+    while (canDoc.length > 0) {
       const them = (await khoanCuaDonNguon(db, canDoc)).filter((r) => !chuoi.has(r.id));
       for (const r of them) chuoi.set(r.id, r);
       canDoc = [...new Set(them.flatMap((r) => (r.transfer_of_id !== null && !chuoi.has(r.transfer_of_id) ? [r.transfer_of_id] : [])))];
