@@ -11,7 +11,9 @@
 | V2 | Xong | `src/modules/billing/doi-tac-no-luat.test.ts` 16/16 (ví dụ 1, 3, 4, 5, 6, 7 đúng từng đồng) |
 | V3 | Xong | `src/modules/billing/doi-tac-no-route.test.ts` 8/8 (quyền, ví dụ 2, 6, 8, không đổi `GET /api/ledger`, không ghi gì) |
 | V4 | Xong, không phải sửa `congNoNhieuDon` | `src/modules/billing/doi-tac-no-toc-do.test.ts`: xem «Con số đo» |
-| V5–V7 | Xem cuối tệp | |
+| V5 | Xong | Kịch bản Chrome `docs/evidence/2026-12-24-the-doi-tac-no/kich-ban/the-doi-tac-no-smoke.mjs`: 20/20 bước ở khổ 390 và 1280 (ví dụ 1, 2, 3, 4, 6, 7, 8; hai thẻ tải riêng; không cuộn ngang; axe); kịch bản cũ của thẻ «Tiền đang giữ» (`so-cong-no-nop-truoc-smoke.mjs`) chạy lại 8/8 |
+| V6 | **Thiếu mục Hướng dẫn Kế toán** (chờ chủ, câu 1). Đã làm: tám dòng bảng tham chiếu, Phiếu gọi «Tour Đảo cần trả lại đối tác», mục nhật ký thay đổi 3.118 (số tạm), `docs/SYSTEM-DESIGN.md`, `docs/KICH-BAN-CHROME.md`, hai dòng sổ hàng rào | Bài canh bảng tham chiếu và bài nhật ký thay đổi xanh |
+| V7 | Xem mục «Kiểm cuối» | |
 
 ## Vòng kiểm kế hoạch trước V1 (người kiểm độc lập, chỉ đọc, 24/12)
 
@@ -58,6 +60,15 @@ Kết luận của người kiểm: làm được V1–V5 sau khi sửa các đi
 - 550 đơn hiện (500 của 40 đối tác, 50 của khách lẻ) trên 750 đơn phải tính (thêm 50 đơn đã trả đủ, 150 đơn không có Phiếu): **51 mili giây** (nhanh nhất trong 3 lần: 52, 51, 51), **24 câu truy vấn**. Tải 100 đơn: 18 mili giây, cũng 24 câu. Trần của đặc tả: 2.000 mili giây.
 - Số câu không lớn theo số đơn, nên không sửa đường đọc khoản khai của `congNoNhieuDon` (đường đó chỉ truy vấn khi đơn có khoản chuyển từ đơn huỷ).
 - Giới hạn: đây là số của phần máy chủ trên SQLite trong bộ nhớ; D1 thật mất thêm một lượt mạng cho mỗi câu (24 câu). Chưa đo trên bản chạy thật.
+
+## Ghi thêm khi làm V5, V6
+
+- **Bố cục thẻ mới (người thi công chọn, chủ bác được):** bấm một đối tác thì danh sách nhường chỗ cho chi tiết ở MỌI khổ (thẻ «Tiền đang giữ» ở màn rộng là hai cột). Lý do: khuôn «bảng có danh sách dòng thay thế» của khung gốc chỉ hiện bảng khi khối rộng từ 800; để ở cột phải thì khổ 1280 chỉ còn khoảng 640 nên không bao giờ ra bảng của ví dụ 1. Ngày đi và hạn trả là dòng phụ dưới mã đơn, thành cột riêng khi khối từ 1040.
+- **Câu dẫn cũ của màn** («Mỗi bên còn bao nhiêu tiền chưa nộp về công ty…») chuyển vào thẻ «Tiền đang giữ», đứng sau câu dẫn mới, vì nó chỉ đúng với thẻ đó.
+- **Mở lại thẻ đang lỗi thì thẻ tự tải lại**; nút «Thử lại» vẫn có trong khối lỗi.
+- **Tệp chữ `src/shared/nhan-no-doi-tac.ts`:** tách hàm `nhanNoDoiTac` khỏi `no-doi-tac-ke-toan.ts` vì bài canh «giao diện hỏi bảng quyền» đỏ khi giao diện nhập tệp có luật «Kế toán thuần» (quan sát 24/12: «no-doi-tac-ke-toan.ts:14 hỏi mã "ACCOUNTING"»). Không thêm mục cho phép vào bài canh; tệp cũ xuất lại hàm cho nơi gọi cũ.
+- **Bảng tham chiếu:** tệp nguồn phần khái niệm chỉ sửa bằng công cụ sửa tệp (móc chặn đúng hai lần sửa bằng dòng lệnh ngày 24/12, chưa ghi gì). Tám dòng mới mang trạng thái «đã chốt» theo lời duyệt đặc tả; chủ cần xem lại vì lời duyệt là một lần bấm cho cả đặc tả.
+- **Máy phiên đám mây chạy kịch bản Chrome** bằng Chromium có sẵn; kết nối giữ-sống của `fetch` tới `wrangler dev` hay bị đóng nên kịch bản mới tự thử lại ở hàm `call` của nó, còn kịch bản cũ chạy kèm một tệp nạp trước ngoài kho. Một lần chạy kịch bản cũ đỏ vì «database is locked» của máy chủ thử (lỗi hạ tầng), chạy lại xanh.
 
 ## Chờ chủ
 

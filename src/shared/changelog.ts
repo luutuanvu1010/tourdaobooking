@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Thẻ «Đối tác nợ» của Sổ công nợ — phần 1 của việc tách hai luồng tiền (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md, chủ duyệt 24/12/2026). Chỉ thêm
+    // hiển thị: KHÔNG migration, không đổi ô quyền, không đổi công thức «Công nợ đại lý», không ghi dòng sổ nào. Số 3.118 TẠM: chỉnh số và ngày nếu bản khác phát hành trước.
+    version: "3.118",
+    date: "2026-12-24",
+    items: [
+      { kind: "moi", text: "Sổ công nợ có thêm thẻ «Đối tác nợ»: mỗi đối tác còn phải trả Tour Đảo bao nhiêu, cộng từ Phiếu công nợ của từng đơn, kể cả đối tác chưa có dòng nào trong sổ." },
+      { kind: "moi", text: "Thẻ «Đối tác nợ» tách bốn ô tổng (quá hạn, trả sau trong hạn, thanh toán ngay chưa trả, Tour Đảo cần trả lại), có ô tìm, nút lọc và nút «Mở Phiếu» ở từng đơn." },
+      { kind: "moi", text: "Khoản đối tác đã bấm «Đã chuyển tiền» mà Kế toán chưa xác nhận được ghi ngay trên hàng của đối tác, để không ai gọi đòi người đã chuyển." },
+      { kind: "doi", text: "Phiếu công nợ: dòng «Tour Đảo nợ đại lý» nay ghi «Tour Đảo cần trả lại đối tác», cùng tên với trang đơn và danh sách Đơn hàng." },
+    ],
+  },
+  {
     // Rà tên nút lượt 1 (chủ 22/12/2026 «Theo khuyến nghị», docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md): lượt 1 đổi chữ 20 nút, lượt 2 (…-luot-2-man-cai-dat-trinh-chu.md) đổi chữ 24 nút và tên trang Phân định, sửa bố cục khối tiền đơn huỷ; KHÔNG migration, không đổi hành vi. Số 3.117 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.117",
     date: "2026-12-23",
