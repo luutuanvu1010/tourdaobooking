@@ -311,4 +311,4 @@ Ba mục «phương án đã loại» bị đảo: ADR-0279 và 0280 (đổi san
   - thấp: không gán lý do «b2 quá rộng» cho chủ; nói đúng mức người kiểm đã đọc các ADR; dẫn thêm đoạn bổ sung 10/12 của ADR-0251.
   - Người kiểm chưa chạy được ca văn phòng ghi thay (bài tạm bị 403); điểm đó dựa trên đọc mã `B/khoan-nop.ts:126-131`, người soạn đã đọc lại cùng đoạn.
 - **Bản 3 không được soát lại lần ba.**
-- **Bộ kiểm máy của kho** (`npm test`, chạy trên bản làm việc riêng có tệp này): đang chạy lúc lưu lần này; kết quả ghi ở lần lưu kế tiếp. Bài `src/chi-duong-tinh.test.ts` (đường dẫn trong tài liệu) đã chạy riêng: 4 trên 4 đạt.
+- **Bộ kiểm máy của kho** (`npm test`, chạy trên bản làm việc riêng có tệp này): xanh, thoát 0 ở cả hai bước. Bước một: 12.606 bài, 12.602 đạt, 0 đỏ, 4 bài để ngỏ (todo). Bước hai (bài đo giờ của hook, chạy một mình): 1 trên 1 đạt. Lượt chạy đầu đỏ hơn 50 tệp vì máy đám mây chưa cài gói `esbuild`, `wrangler`; cài xong (`npm ci`) chạy lại thì xanh. Bản nghiên cứu chỉ thêm một tệp tài liệu nên kết quả này chỉ cho biết tệp mới không làm đỏ bài nào.
