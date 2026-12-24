@@ -1,6 +1,6 @@
 # Nghiên cứu: tách hai luồng tiền của đơn đối tác — luồng A (Tour Đảo ↔ đối tác) và luồng B (đối tác ↔ khách lẻ)
 
-- **Ngày:** 2026-12-24. **Trạng thái:** bản nghiên cứu để chủ dự án chọn hướng, **bản 5** (bản 4 viết lại sau lượt kiểm thứ ba do chủ yêu cầu; bản 5 sửa thêm theo lượt soát lại bản 4; khuyến nghị đã đổi so với bản 3, xem mục 16). **Chưa phải đặc tả, chưa phải quyết định.** Chưa sửa dòng mã hay dòng dữ liệu nào. AI soạn, không tự duyệt (Hiến pháp N3).
+- **Ngày:** 2026-12-24. **Trạng thái:** bản nghiên cứu để chủ dự án chọn hướng, **bản 5** (bản 4 viết lại sau lượt kiểm thứ ba do chủ yêu cầu; bản 5 sửa thêm theo lượt soát lại bản 4; khuyến nghị đã đổi so với bản 3, xem mục 16; sau đó bổ sung theo lượt thẩm định bán hàng và trải nghiệm người dùng, xem mục 17). **Chưa phải đặc tả, chưa phải quyết định.** Chưa sửa dòng mã hay dòng dữ liệu nào. AI soạn, không tự duyệt (Hiến pháp N3).
 - **Hướng chủ đã chọn (24/12/2026):** chủ dự án bấm nút trả lời «Theo khuyến nghị» cho câu «Ba câu ở mục 7 của bản 5: bạn chọn theo khuyến nghị, hay trả lời từng câu?» (lựa chọn kia là «Sửa từng câu»). Người chép hiểu là: câu 1 **có**; câu 2 **Cách Chốt**; câu 3 **(2) không đòi lúc này, soạn (3) nếu muốn có tiền từ đơn huỷ**. Đây là chọn hướng trên một bản nghiên cứu, **chưa phải lời duyệt ADR**: mỗi phần của lộ trình vẫn cần đặc tả và, ở phần đổi luật đã duyệt (phần 2, 3, 4), một ADR do chủ duyệt. Chủ nói khác thì sửa dòng này.
 - **Nguồn (chủ dự án, 24/12/2026, nguyên văn):** «Bây giờ hệ thống cần tách bạch 2 luồng thanh toán và theo dõi khác nhau , luồng A giữa công ty tour đảo với đối tác, luồng B là giữa đối tác với khách lẻ. Hiện tại đang dùng chính mức hoa hồng của đại lý làm cầu nối giữa 2 luồng A và B này, điều đó gây nên những bất tiện nhất định trong việc theo dõi công nợ và hiển thị . Hãy nghiên cứu việc tách bạch 2 luồng A và B với 2 Booking engine riêng biệt và không cấn trừ khoản thu trước của đối tác vào công nợ».
 - **Mã được đọc:** bản chính `9418fd4d` (sau bản 3.117). Chỉ đọc mã và tài liệu. **Chưa nhìn màn chạy thật; phiên này không đọc được dữ liệu của bản chạy thật.**
@@ -105,6 +105,8 @@ Phần sổ ở mục 4 không phụ thuộc mục này. Ba hình khác nhau ở
 | **2. Một đơn đặt và một phiếu bán cho khách** (khuyến nghị) | Cửa thứ nhất: đối tác, hoặc văn phòng lập giùm, đặt dịch vụ với Tour Đảo; thấy giá đại lý, phí và số phải trả Tour Đảo. Cửa thứ hai: từ đơn đó, đối tác mở phiếu bán cho khách để ghi giảm giá, khách đã trả trước, rồi tạo biên nhận. | Tách thật ở cả màn, dữ liệu và sổ. Cửa thứ hai không bắt buộc, không làm chậm việc gửi đơn. Hợp việc bạn đã cho bỏ ô cọc khỏi màn tạo đơn của đối tác (quyết định 0225). | Đối tác qua hai bước khi cần biên nhận. Nhiều việc hơn hình 1. Chưa có số liệu bao nhiêu đơn cần biên nhận. |
 | **3. Hai ứng dụng riêng** | Cửa bán cho khách thành một sản phẩm riêng: trang bán tour mang tên đối tác, khách tự đặt, tự trả. | Đối tác có công cụ bán hàng thật. | Lớn hơn nhiều. Vượt nhu cầu hôm nay. Làm sau được, trên nền hình 2. |
 
+**Biến thể do lượt thẩm định 24/12 đề nghị, «hình 2 gọn»:** tách thật ở sổ và ở chứng từ như hình 2, nhưng trên màn hình phần bán cho khách là một thẻ tuỳ chọn ngay trên trang đơn sau khi gửi đơn, không phải một lối vào riêng. Lý do: lễ tân biết giá bán và số khách đã trả ngay lúc khách đứng ở quầy; tách thành cửa mở sau thì dễ quên, và khi quên thì biên nhận in «Phải thu» bằng cả giá. Bạn đã viết «2 Booking engine riêng biệt»; riêng tới mức màn hình, hay chỉ tới mức sổ và chứng từ, là điều bạn quyết khi tới phần 5. Trước đó nên đếm trên bản chạy thật: bao nhiêu đối tác tự lập đơn, bao nhiêu đơn có giảm giá hoặc có khách trả trước.
+
 ## 6. Chỗ hai luồng còn chạm nhau
 
 Sổ luồng A không đọc số khách trả cho đối tác. Nhưng hai luồng vẫn dùng chung vài thứ, cần nói rõ để không ai tưởng chúng rời hẳn nhau:
@@ -150,15 +152,23 @@ Khuyến nghị: (2) lúc này, và soạn (3) nếu bạn muốn có tiền t�
 - Hoàn tiền, bồi thường sau bước chốt làm đổi số nợ của đối tác thế nào.
 - Hai điều kiện đang chặn bước chốt mà thuộc luồng B: khách trả dư, và cọc của đơn trả sau còn ở tay đối tác (lời bạn 12/11).
 - Đơn «Khách lẻ»: ba chỗ nêu ở cuối mục 4.
-- Việc đổi từ «đối tác hưởng hoa hồng» sang «đối tác mua theo giá đại lý rồi bán lại» có ý nghĩa gì về chứng từ, thuế: nên hỏi Kế toán. Nền tảng hôm nay không làm sổ thuế.
+- Việc đổi từ «đối tác hưởng hoa hồng» sang «đối tác mua theo giá đại lý rồi bán lại» có ý nghĩa gì về chứng từ, thuế: nên hỏi Kế toán **trước phần 3**, vì nó quyết định chữ trên màn và trên chứng từ. Nền tảng hôm nay không làm sổ thuế.
+- Lượt thẩm định 24/12 nêu thêm các điều chỉ bạn quyết được:
+  - Tour Đảo thu hộ dư thì trả lại đối tác bằng cách nào: chuyển khoản từng đơn, bù vào đơn sau, hay đối soát theo kỳ (lời bạn 2/10: «thông thường là trừ vào đối soát»).
+  - Ai xác nhận tiền chuyển khoản ngoài giờ hành chính, khi cửa mở vé của đơn «Khách lẻ» phải chờ Kế toán (phần 2b).
+  - Biên nhận gửi khách đang mang thương hiệu và đường dây nóng của Tour Đảo; khi số trên đó do đối tác tự khai thì biên nhận đứng tên ai, có thêm dòng «số do đối tác ghi nhận» không.
+  - Đối tác có được tự sửa giảm giá và số khách đã trả sau khi đơn xác nhận không; ô «nhờ Tour Đảo thu hộ» sửa được tới lúc nào.
+  - Đơn thanh toán ngay chưa trả thì lúc nào tính là quá hạn.
+  - Có cho một lần chuyển tiền trả nhiều đơn không.
 
 ## 9. Lộ trình, rủi ro, điều chưa kiểm
 
 **Lộ trình theo Cách Chốt, chia thành các phần nhỏ, mỗi phần một bản phát hành và một lượt duyệt riêng.** Thứ tự dưới đây là suy từ đọc mã, chưa thử.
-1. **Màn tổng số mỗi đối tác đang nợ Tour Đảo**, lấy đúng số của Phiếu công nợ, kèm cột «đã nộp trước». Chỉ thêm hiển thị, không đổi luật nào. Giải điều bất tiện số 5.
-2. **Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo.** Phải đi trước phần 3, nếu không đơn đối tác đã trả đủ sẽ không mở được vé. Giải điều số 6. Phần này đổi hai luật đã duyệt theo hai chiều: hạn mức được nới (đo theo giá đại lý), còn cửa vé của đơn «Khách lẻ» do nhân viên lập bị siết (phải chờ Kế toán xác nhận tiền chuyển khoản).
+1. **Màn tổng số mỗi đối tác đang nợ Tour Đảo**, lấy đúng ba số của Phiếu công nợ từng đơn. Chỉ thêm hiển thị, không đổi luật nào. Giải điều bất tiện số 5. Đặc tả: `docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md`.
+   - **1b (thẩm định đề nghị thêm):** màn để chính đối tác xem tổng mình còn phải trả Tour Đảo, làm ngay sau phần 1. Đây là lợi ích sớm nhất cho số đông đối tác. Chạm quyền, cần đặc tả riêng.
+2. **Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo.** Phải đi trước phần 3, nếu không đơn đối tác đã trả đủ sẽ không mở được vé. Giải điều số 6. Thẩm định đề nghị tách làm hai: **2a** là đơn của đối tác (cửa vé và hạn mức chỉ xét số nợ; hạn mức được nới vì đo theo giá đại lý); **2b** là cửa vé của đơn «Khách lẻ» do nhân viên lập bị siết (phải chờ Kế toán xác nhận tiền chuyển khoản), một quyết định vận hành riêng vì dễ gây vướng vào buổi tối và cuối tuần.
 3. **Bỏ dòng khai kèm «Khách đã trả bạn» khi nộp tiền; tiền khách trả đối tác thôi vào sổ.** Cần câu 1 và câu 3. Giải điều số 2, 3, 4. Sau phần này sổ ghi «Nộp trước» bằng số đối tác đã chuyển (đơn có phí đưa đón thì trừ phần phí), và bảng khoá sổ tháng phải có nhãn «Nộp trước». Ba việc phải định ở đặc tả của phần này; nếu không định được thì gộp phần 3 với phần 4:
-   - số khách đã trả đối tác lưu ở đâu để in biên nhận, và hướng dẫn viên xem số cần thu ở đâu (ô «nhờ Tour Đảo thu hộ» ở mục 6), để không thu trùng;
+   - số khách đã trả đối tác lưu ở đâu để in biên nhận, và hướng dẫn viên xem số cần thu ở đâu (ô «nhờ Tour Đảo thu hộ» ở mục 6), để không thu trùng. Thẩm định coi đây là điều kiện cứng: ô thu hộ và con số trên màn của hướng dẫn viên **phải đổi cùng bản với phần 3**, không làm sau;
    - một nhóm nhỏ đơn còn theo luật bán lẻ cũ (ví dụ người của một tổ chức đối tác lập đơn) hôm nay chỉ nộp được tiền khi sổ ghi họ đang giữ tiền khách; phải xử nhóm này trước;
    - cho tới phần 4, mỗi lần bấm bước chốt máy vẫn tự ghi một khoản «khách đã trả đối tác» bằng cả giá bán lẻ, kèm dòng hoa hồng. Tức là sau phần 3, tiền khách trả đối tác mới chỉ ra khỏi sổ ở quãng trước bước chốt.
 4. **Bước chốt ghi thẳng dòng «đối tác nợ theo giá đại lý»**, cùng dòng «Tour Đảo đã thu hộ» nếu có, thay cho cặp «khách đã trả (máy ghi)» và «hoa hồng» hôm nay. Bước «Hoàn thành» bỏ điều kiện thu đủ giá bán lẻ. Cùng phần này: nút trả lại phần Tour Đảo nợ đối tác; cách xử các lệnh sửa sau bước chốt (hoàn tiền, bồi thường, sửa khoản thu, sửa mức hoa hồng); và đơn «Khách lẻ». Sau phần này hoa hồng không còn trên sổ.
@@ -389,5 +399,20 @@ Mỗi lượt duyệt tối đa ba quyết định chạm quyền, dữ liệu (
   - phần 4 thiếu dòng «Tour Đảo thu hộ», làm sai ca hướng dẫn viên thu dư;
   - câu 3 thiếu một lựa chọn và chưa công bằng.
   - Cũng đã sửa các câu nói quá ở nửa cho chủ, và đổi tên hai cách từ «X», «Y» thành «Chốt», «Xác nhận».
-- **Bản 5 chưa được soát lại.**
+- **Bản 5 chưa được soát lại** về dữ kiện và thiết kế sổ; lượt thẩm định ở mục 17 đọc nó từ góc bán hàng và trải nghiệm.
 - **Bộ kiểm máy của kho** (`npm test`, người soạn chạy trên bản làm việc riêng có bản 3): thoát 0 ở cả hai bước; bước một 12.606 bài, 12.602 đạt, 0 đỏ, 4 để ngỏ; bước hai 1 trên 1 đạt. Lượt chạy đầu đỏ hơn 50 tệp vì máy đám mây chưa cài gói; cài xong chạy lại thì xanh. Kết quả này chỉ cho biết tệp tài liệu mới không làm đỏ bài nào; người kiểm lượt ba không tái hiện được trọn bộ.
+
+## 17. Thẩm định bán hàng và trải nghiệm người dùng (24/12, theo yêu cầu của chủ)
+
+Một phiên phụ đóng vai kiến trúc sư hệ thống bán hàng kiêm chuyên gia trải nghiệm người dùng, chỉ đọc, đọc bản 5 và đặc tả phần 1, mở mã các màn đang chạy (không có ảnh màn hình, không chạy Nền tảng). Đây là ý kiến chuyên gia; lời duyệt là của chủ.
+
+- **Hướng tách và Cách Chốt:** đồng ý đi tiếp.
+- **Đặc tả phần 1:** «nên duyệt có điều kiện»; năm điều kiện đã được đưa vào bản 2 của đặc tả.
+- **«Hai Booking engine»:** chưa cần quyết; nghiêng về «hình 2 gọn» (đã ghi ở mục 5). Chưa có số liệu để chọn hình; việc tạo biên nhận hôm nay không để lại dấu nào nên không đếm được ai dùng.
+- **Hành trình, đếm theo mã:** lễ tân tự đặt, có biên nhận, tự chuyển tiền hôm nay qua 2 trang và 2 bảng trượt, khoảng 13 đến 16 lần chạm. Hình 2 như viết ở mục 5 làm biên nhận thêm một bảng nhập và mất lối biên nhận tự mở; hình 2 gọn giữ số lần chạm như hôm nay.
+- **Số chính trên màn đặt của đối tác:** nên là «Bạn trả Tour Đảo … ₫», dòng phụ là giá công bố và «bạn được … ₫». Trên iPhone hôm nay thanh đáy chỉ có «Tổng» theo giá bán lẻ; «Bạn trả Công ty» nằm trong phần phải chạm mới mở. Giữ chữ «hoa hồng» trên màn của đối tác ở giai đoạn này.
+- **Ô «nhờ Tour Đảo thu hộ»:** đặt ở bước đặt với Tour Đảo, dưới «Hình thức thanh toán», chỉ hiện khi chọn «Trả lúc check-in»; hướng dẫn viên chỉ thấy một dòng «Cần thu của khách … ₫»; biên nhận của khách in cùng con số đó.
+- **Lộ trình:** giữ khung; thêm 1b, tách phần 2 thành 2a và 2b, ô thu hộ đi cùng phần 3 (đã ghi ở mục 9). Đổi luật tiền nên rơi vào đầu tháng, ngay sau khi khoá sổ tháng trước, tránh cao điểm Tết. Phần 5 nên bật thử cho một nhóm nhỏ đối tác trước.
+- **Thắng nhanh không chờ đổi luật tiền:** sửa bài Hướng dẫn Đối tác (chưa có mục trả tiền cho Tour Đảo; ghi tên nút cũ «Xem ảnh gửi khách»; tự mâu thuẫn về giảm giá) và thêm mục Sổ công nợ vào Hướng dẫn Kế toán; sửa câu nhắc «Còn lại … đã điền sẵn» ở form «Nhập khoản thu» của đơn đi luật công nợ; gom bốn tên đang dùng cho cùng một nghĩa vụ («Bạn trả Công ty», «Bạn còn phải trả Tour Đảo», «Công nợ còn lại», «Đang nợ»); đưa «Bạn trả Công ty» ra thanh đáy của màn đặt trên iPhone.
+- **Điều chỉ chủ quyết được:** đã ghi ở mục 8.
+- Người soạn đã tự mở mã kiểm ba điểm của bản thẩm định (xem mục 9 của đặc tả phần 1); các điểm còn lại lấy theo bản thẩm định, chưa mở lại.
