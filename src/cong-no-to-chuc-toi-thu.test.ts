@@ -564,6 +564,40 @@ test("L1 vế (b), chuyển tiền từ đơn huỷ sang đơn mới sau khi ng�
   }
 });
 
+// Lượt soát 3 (25/12/2026): (1) khoản gốc của lệnh chuyển phải tìm theo NGƯỜI CẦM (bên nợ của dòng giữ hộ gắn với khoản), không theo người thu ghi trên khoản — «Công ty thu»
+// tiền mặt ghi người thu là Công ty trong khi tiền nằm ở tay người khai; (2) chuỗi chuyển dài bao nhiêu mắt cũng phải lần tới gốc.
+const chuyenSangDonMoi = async (w: W, tu: string, sang: string, soTien: number, nguoiGiu: string) => {
+  const ma = String(w.q("SELECT order_code AS m FROM orders WHERE id = ?", sang)[0].m);
+  const d = await w.call("POST", `/api/orders/${tu}/coc/duyet`, { as: SUP, body: { loai: "chuyen", soTien, lyDo: "Dời lịch do thời tiết", donNhan: ma } });
+  assert.equal(d.status, 201, d.text);
+  const c = await w.call("POST", `/api/orders/${tu}/coc/chuyen`, { as: KT, body: { duyetId: d.json.duyetId, soTien, nguoiGiu: { partyId: `pty-${nguoiGiu}` } } });
+  assert.equal(c.status, 201, c.text);
+};
+const huyDon = async (w: W, id: string) => assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: SUP, body: { status: "cancelled", lyDo: "THOI_TIET" } })).status, 200);
+const roiToChuc = (w: W, nguoi: string) => w.sqlite.prepare("UPDATE pty_party_relationship SET valid_to_date = ?, updated_at = ? WHERE id = ?").run(homNay(), new Date().toISOString(), `lk-${nguoi}`);
+
+for (const roi of [true, false]) {
+  test(`L1 vế (b), chuyển tiền mà khoản gốc là «Công ty thu» tiền mặt do thành viên khai (người thu ghi là Công ty, người cầm là thành viên)${roi ? ", thành viên đã rời tổ chức trước ngày chuyển" : " — đối chứng: không rời tổ chức"} ⇒ ở đơn nhận tiền vẫn CHƯA về`, async () => {
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    try {
+      const w = await setup(9_000_000);
+      const a = await donThayMat(w, TV);
+      assert.equal((await thu(w, a, TV, "cong_ty", "CASH", 300_000)).status, 201);
+      assert.deepEqual(khoanThu(w, a).map((k: { vai: string }) => k.vai), ["COMPANY"], "người thu ghi trên khoản là Công ty");
+      assert.equal((await nopDangGiu(w, a, TV, 1_000)).status, 201);
+      await huyDon(w, a);
+      const b = await donThayMat(w, QL);
+      if (roi) roiToChuc(w, TV);
+      mock.timers.tick(3 * 86400e3);
+      await chuyenSangDonMoi(w, a, b, 299_000, TV);
+      assert.deepEqual(khoanThu(w, b), [{ vai: "STAFF", nguoiThu: `pty-${TV}`, soTien: 299_000 }]);
+      assert.deepEqual(await phieu(w, b), CON_NGUYEN, "299.000 ₫ vẫn ở tay thành viên: Đã thu 0");
+    } finally {
+      mock.timers.reset();
+    }
+  });
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Tiêu chí 3: ba nhóm KHÔNG đổi một số nào. Các bài dưới đây xanh ở mã trước bản vá (9418fd4d) và xanh sau bản vá — cùng đáp án.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------

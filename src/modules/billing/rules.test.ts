@@ -653,6 +653,17 @@ test("mocGhiGoc (bản vá L1): lần chuỗi «Sửa khoản thu đã ghi» và
   assert.equal(mocGhiGoc([k("b-thu", D(10), { orderId: "B", transferOfId: "khong-co" })]).get("b-thu"), D(10));
   const vong = [k("v1", D(5), { replacementId: "V" }), k("v1-dao", D(5), { reversesId: "v1", replacementId: "V" })];
   assert.equal(mocGhiGoc(vong).get("v1"), D(5));
+  // Lượt soát 3: khoản gốc tìm theo NGƯỜI CẦM. «Công ty thu» tiền mặt ở đơn huỷ ghi người thu là Công ty («cong-ty») nhưng dòng giữ hộ nằm trên người khai «p» ⇒ vẫn là khoản gốc của
+  // lệnh chuyển do «p» cầm; khoản Công ty thật sự thu (không dòng giữ hộ, người cầm = người thu = Công ty) thì không.
+  const congTyThu = (cam: string | null) => [
+    k("a-cty", D(3), { collectorPartyId: "cong-ty", nguoiCamPartyId: cam }), k("a-chi", D(10), { kind: "CUSTOMER_REFUND" }), k("b-thu", D(10), { orderId: "B", transferOfId: "a-chi" }),
+  ];
+  assert.equal(mocGhiGoc(congTyThu("p")).get("b-thu"), D(3), "người cầm là người khai: lần được về khoản gốc");
+  assert.equal(mocGhiGoc(congTyThu(null)).get("b-thu"), D(10), "không dòng giữ hộ ⇒ người cầm là người thu (Công ty): không phải khoản của người chuyển");
+  // Chuỗi chuyển chín mắt (mười đơn): hàm thuần lần tới gốc, không có ngưỡng số mắt.
+  const dai = [k("goc", D(1), { orderId: "D0" })];
+  for (let i = 1; i <= 9; i++) dai.push(k(`chi-${i}`, D(10 + i), { orderId: `D${i - 1}`, kind: "CUSTOMER_REFUND" }), k(`thu-${i}`, D(10 + i), { orderId: `D${i}`, transferOfId: `chi-${i}` }));
+  assert.equal(mocGhiGoc(dai).get("thu-9"), D(1));
 });
 
 test("coLienKetHieuLuc (bản vá L1, vế liên kết tổ chức): còn hiệu lực vào ngày ghi khoản thu — hai đầu đều tính; đóng trước ngày ghi hoặc bắt đầu sau ngày ghi thì không", () => {

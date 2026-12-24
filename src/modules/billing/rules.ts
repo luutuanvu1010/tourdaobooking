@@ -196,17 +196,23 @@ export interface KhoanChuoi {
   /** Khoản ở đơn nhận của lệnh «chuyển tiền sang đơn mới» trỏ «nửa chi» ở đơn huỷ. */
   transferOfId: string | null;
   createdAt: string;
+  /**
+   * NGƯỜI CẦM món tiền của khoản: bên nợ của dòng giữ hộ gốc gắn với khoản (`nguoiCamCuaKhoan`, repository.ts). Vắng / null ⇒ lấy người thu ghi trên khoản. Cần cho khoản của
+   * ĐƠN NGUỒN của lệnh chuyển: «Công ty thu» tiền mặt ghi người thu là Công ty trong khi tiền nằm ở tay người khai (lượt soát 3).
+   */
+  nguoiCamPartyId?: string | null;
 }
 /**
  * Bản vá L1 (lượt soát 2, 25/12/2026) — MỐC GHI GỐC của từng khoản thu: cùng một món tiền có thể được ghi lại thành khoản MỚI với mốc ghi mới — Kế toán «Sửa khoản thu đã ghi»
  * (khoản mới thay các khoản cũ bị đảo trong cùng lô, nối bằng `replacementId`), lệnh «chuyển tiền sang đơn mới» (khoản ở đơn nhận trỏ «nửa chi» ở đơn huỷ; tiền đó là tiền người
- * cầm đã thu ở đơn huỷ: mọi khoản khách trả của đơn huỷ do chính người đó thu). Lần ngược qua cả hai loại mắt xích, nhiều mắt liên tiếp, và lấy mốc SỚM NHẤT trong các khoản gốc
+ * cầm đang giữ ở đơn huỷ: mọi khoản khách trả của đơn huỷ do chính người đó CẦM — xét theo người cầm `nguoiCamPartyId`, không theo người thu ghi trên khoản). Lần ngược qua cả hai loại mắt xích, nhiều mắt liên tiếp, và lấy mốc SỚM NHẤT trong các khoản gốc
  * tìm được; khoản không có mắt xích nào (hoặc không lần được) giữ mốc của chính nó. Vế liên kết tổ chức của «phía đối tác» xét theo mốc này: sửa hay chuyển về sau không làm tiền
  * «tự về» (người thu đã rời tổ chức) và không làm số đã có đổi ngược (người thu được gắn vào tổ chức sau khi thu). `rows` phải gồm cả khoản của đơn nguồn khi có lệnh chuyển.
  */
 export function mocGhiGoc(rows: readonly KhoanChuoi[]): Map<string, string> {
   const theoId = new Map(rows.map((r) => [r.id, r]));
   const nho = new Map<string, string>();
+  const nguoiCam = (x: KhoanChuoi): string | null => x.nguoiCamPartyId ?? x.collectorPartyId;
   const khoanTruoc = (r: KhoanChuoi): string[] => {
     const out: string[] = [];
     if (r.replacementId !== null && r.reversesId === null) {
@@ -214,7 +220,8 @@ export function mocGhiGoc(rows: readonly KhoanChuoi[]): Map<string, string> {
     }
     const chi = r.transferOfId !== null ? theoId.get(r.transferOfId) : undefined;
     if (chi) {
-      for (const x of rows) if (x.orderId === chi.orderId && x.kind === "CUSTOMER_PAYMENT" && x.reversesId === null && x.collectorPartyId === chi.collectorPartyId && x.id !== r.id) out.push(x.id);
+      const giu = nguoiCam(chi);
+      for (const x of rows) if (x.orderId === chi.orderId && x.kind === "CUSTOMER_PAYMENT" && x.reversesId === null && giu !== null && nguoiCam(x) === giu && x.id !== r.id) out.push(x.id);
     }
     return out;
   };

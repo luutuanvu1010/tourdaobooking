@@ -15,7 +15,7 @@ import { vnToday } from "../../shared/vn-date";
 import { KHONG_AI_PHIA_DOI_TAC, LOAI_DONG_NGOAI_GIU_HO, coLienKetHieuLuc, hieuLuc, khoanChoXacNhan, mocGhiGoc, nopVuotGiu, phiaDoiTacDangGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, theoCongNoDaiLy, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, type DoiChieuRow, type LineRow, type PhiaDoiTac } from "./rules";
 import { kenhThuNhieuDon } from "./kenh-thu-repo";
 import { phanKhaiCuaDon } from "./khoan-khai";
-import { khoanCuaDonNguon, ownerCompanyId, receiptsOfOrders, type KhoanChuoiDbRow } from "./repository";
+import { khoanCuaDonNguon, nguoiCamCuaKhoan, ownerCompanyId, receiptsOfOrders, type KhoanChuoiDbRow } from "./repository";
 import { tienNhieuDon, toReceiptRow } from "./service";
 import { dongCuaCacDon, doiChieuCuaCacDon, donTraSauTheoId } from "./tra-sau-repo";
 
@@ -64,7 +64,7 @@ export interface KetQuaCongNo {
  *      `created_at` (mốc máy chủ ghi, không phải ngày phát sinh người ghi chọn được, không phải `created_by`); liên kết đọc cả dòng đã đóng (`tcLienKetCuaToChuc` của parties).
  *      Xét theo ngày ghi nên: người rời tổ chức SAU khi thu vẫn là phía đối tác ở khoản đó (tiền không «tự về»); người từng gắn nhưng đã rời TRƯỚC khi thu, hay được gắn SAU khi thu,
  *      không bị bắt (không hồi tố). «Khoản GỐC» (`mocGhiGoc`, rules.ts): Kế toán «Sửa khoản thu đã ghi» và lệnh «chuyển tiền sang đơn mới» sinh khoản MỚI cho cùng món tiền — lần
- *      ngược chuỗi (dấu nối của lô sửa; `transfer_of_id` về đơn huỷ, đọc thêm khoản của đơn nguồn) và lấy mốc ghi sớm nhất, để sửa / chuyển về sau không đổi câu trả lời.
+ *      ngược chuỗi (dấu nối của lô sửa; `transfer_of_id` về đơn huỷ, đọc thêm khoản của đơn nguồn và người cầm của chúng) và lấy mốc ghi sớm nhất, để sửa / chuyển về sau không đổi câu trả lời.
  * Không đọc quyền hiện tại của tài khoản: gỡ quyền Đối tác không đổi số. Bên đặt là cá nhân ⇒ chỉ còn vế (a) (đối tác cá nhân tự ghi đã mang vai bên đặt, luật cũ lo).
  * `khoanThu` = khoản thu của các đơn (nơi gọi đã đọc sẵn); khoản không có trong đó chỉ được xét vế (a). Mọi đơn trong `dons` đều có khoá.
  */
@@ -83,8 +83,12 @@ export async function phiaDoiTacNhieuDon(db: D1Database, dons: readonly Pick<Don
       for (const r of them) chuoi.set(r.id, r);
       canDoc = [...new Set(them.flatMap((r) => (r.transfer_of_id !== null && !chuoi.has(r.transfer_of_id) ? [r.transfer_of_id] : [])))];
     }
+    // Khoản gốc của lệnh chuyển tìm theo NGƯỜI CẦM (lượt soát 3): đọc bên nợ dòng giữ hộ của các khoản khách trả ở những đơn NGUỒN (đơn chứa «nửa chi») — không có lệnh chuyển thì không đọc.
+    const donNguon = new Set([...chuoi.values()].flatMap((r) => { const chi = r.transfer_of_id !== null ? chuoi.get(r.transfer_of_id) : undefined; return chi ? [chi.order_id] : []; }));
+    const nguoiCam = await nguoiCamCuaKhoan(db, [...chuoi.values()].filter((r) => donNguon.has(r.order_id) && r.kind_code === "CUSTOMER_PAYMENT" && r.reverses_id === null).map((r) => r.id));
     const goc = mocGhiGoc([...chuoi.values()].map((r) => ({
       id: r.id, orderId: r.order_id, kind: r.kind_code, collectorPartyId: r.collector_party_id, reversesId: r.reverses_id, replacementId: r.replacement_id ?? null, transferOfId: r.transfer_of_id, createdAt: r.created_at,
+      nguoiCamPartyId: nguoiCam.get(r.id) ?? null,
     })));
     return new Map(khoanThu.map((r) => [r.id, vnToday(new Date(goc.get(r.id) ?? r.created_at))]));
   };
