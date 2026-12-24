@@ -1,6 +1,6 @@
 # Nghiên cứu: tách hai luồng tiền của đơn đối tác — luồng A (Tour Đảo ↔ đối tác) và luồng B (đối tác ↔ khách lẻ)
 
-- **Ngày:** 2026-12-24. **Trạng thái:** bản nghiên cứu để chủ dự án chọn hướng, **bản 4** (viết lại sau lượt kiểm thứ ba do chủ yêu cầu; khuyến nghị đã đổi so với bản 3, xem mục 16). **Chưa phải đặc tả, chưa phải quyết định.** Chưa sửa dòng mã hay dòng dữ liệu nào. AI soạn, không tự duyệt (Hiến pháp N3).
+- **Ngày:** 2026-12-24. **Trạng thái:** bản nghiên cứu để chủ dự án chọn hướng, **bản 5** (bản 4 viết lại sau lượt kiểm thứ ba do chủ yêu cầu; bản 5 sửa thêm theo lượt soát lại bản 4; khuyến nghị đã đổi so với bản 3, xem mục 16). **Chưa phải đặc tả, chưa phải quyết định.** Chưa sửa dòng mã hay dòng dữ liệu nào. AI soạn, không tự duyệt (Hiến pháp N3).
 - **Nguồn (chủ dự án, 24/12/2026, nguyên văn):** «Bây giờ hệ thống cần tách bạch 2 luồng thanh toán và theo dõi khác nhau , luồng A giữa công ty tour đảo với đối tác, luồng B là giữa đối tác với khách lẻ. Hiện tại đang dùng chính mức hoa hồng của đại lý làm cầu nối giữa 2 luồng A và B này, điều đó gây nên những bất tiện nhất định trong việc theo dõi công nợ và hiển thị . Hãy nghiên cứu việc tách bạch 2 luồng A và B với 2 Booking engine riêng biệt và không cấn trừ khoản thu trước của đối tác vào công nợ».
 - **Mã được đọc:** bản chính `9418fd4d` (sau bản 3.117). Chỉ đọc mã và tài liệu. **Chưa nhìn màn chạy thật; phiên này không đọc được dữ liệu của bản chạy thật.**
 - **Nếu làm:** việc lớn (tiền, dữ liệu). Mỗi bước cần đặc tả ngắn, quyết định (ADR) do chủ duyệt, người kiểm độc lập sau thi công.
@@ -10,7 +10,7 @@
 
 ## 1. Kết luận, và ba điều cần bạn quyết
 
-**Tách được.** Việc gồm hai phần, và phần thứ nhất làm được ngay, không phải đổi cách ghi sổ từ gốc:
+**Tách được.** Việc gồm hai phần. Phần thứ nhất làm được trước, sau khi bạn trả lời câu 1 và câu 3, và không phải đổi cách ghi sổ từ gốc:
 
 1. **Đưa tiền của luồng B ra khỏi sổ của Công ty.** Tiền khách lẻ trả cho đối tác thôi được ghi là «đối tác đang giữ hộ Tour Đảo», thôi được trừ qua lại với tiền đối tác nộp. Nó chỉ còn nằm trên biên nhận gửi khách.
 2. **Bỏ hoa hồng khỏi sổ.** Sổ ghi thẳng «đối tác nợ Tour Đảo theo giá đại lý». Hoa hồng chỉ còn là cách tính ra giá đại lý lúc đặt.
@@ -23,7 +23,7 @@
 
 Việc làm «hai Booking engine» theo hình nào (mục 5) quyết sau cũng được, vì nó chỉ cần ở các bước cuối.
 
-**Điều bạn nên biết về chính bản này:** ở bản trước tôi đề nghị dời luôn mốc ghi nợ về lúc xác nhận đơn và coi đó là hướng duy nhất. Lượt kiểm thứ ba chỉ ra đó là một quyết định lớn bị giấu trong đề nghị, có hệ quả tới bảng khoá sổ tháng, và có một cách nhỏ hơn. Bản này trình cả hai cách và đổi khuyến nghị sang cách nhỏ hơn.
+**Điều bạn nên biết về chính bản này:** ở bản trước tôi đề nghị dời luôn thời điểm ghi nợ về lúc xác nhận đơn và coi đó là hướng duy nhất. Lượt kiểm thứ ba chỉ ra đó là một quyết định lớn bị giấu trong đề nghị, có hệ quả tới bảng khoá sổ tháng, và có một cách nhỏ hơn. Bản này trình cả hai cách và đổi khuyến nghị sang cách nhỏ hơn. Cách nhỏ hơn cũng có cái giá riêng, nêu thẳng ở mục 4.
 
 ## 2. Tôi hiểu yêu cầu thế nào
 
@@ -33,7 +33,7 @@ Việc làm «hai Booking engine» theo hình nào (mục 5) quyết sau cũng �
   - (a) tiền đối tác đã thu trước của khách lẻ (ô «Khách thanh toán trước», ô «Khách đặt cọc cho đối tác», khoản «Tôi thu» do đối tác ghi);
   - (b) tiền Tour Đảo đã thu trước của đối tác, tức tiền đối tác chuyển cho Tour Đảo khi đơn chưa tới bước chốt.
 
-  Tôi nghiêng về (a), vì ngày 25/9 bạn dùng gần đúng chữ này: hoa hồng «trừ số đã thu trước của khách là số thực nhận». Cách tôi khuyến nghị ở mục 4 đáp ứng cả hai nghĩa.
+  Tôi nghiêng về (a), vì ngày 25/9 bạn dùng gần đúng chữ này: hoa hồng «trừ số đã thu trước của khách là số thực nhận». Cách tôi khuyến nghị ở mục 4 đưa khoản (a) ra khỏi sổ và để khoản (b) đứng riêng trên Sổ công nợ. Riêng Phiếu công nợ thì vẫn lấy số nợ trừ số đã nộp để ra số còn phải trả.
 - **«2 Booking engine»:** hai cửa lập riêng. Cửa thứ nhất để đối tác đặt dịch vụ với Tour Đảo, theo giá đại lý. Cửa thứ hai để đối tác bán cho khách của mình, theo giá bán lẻ, ra biên nhận. Hôm nay cả hai nằm chung một màn lập đơn và một đơn.
 
 ## 3. Hôm nay đang chạy thế nào, và vì sao bất tiện
@@ -57,7 +57,7 @@ Cả năm thời điểm đã được người kiểm độc lập dựng lại
 3. **Muốn trả tiền cho Tour Đảo, đối tác phải khai một số của luồng B.** Dòng «Khách đã trả bạn 550.000 ₫» là số Nền tảng không biết có thật hay không, và đối tác không sửa được. Nếu Kế toán từ chối khoản nộp, lời khai này vẫn ở lại sổ.
 4. **Đối tác đã trả đủ mà sổ vẫn ghi họ «đang giữ» 52.500 ₫**, trong ví dụ này đúng bằng hoa hồng, cho tới khi có người bấm bước chốt. Bước này chỉ bấm được từ ngày đi. Đây là chỗ hoa hồng làm cầu nối theo đúng nghĩa đen.
 5. **Không có nơi nào cho biết tổng một đối tác đang nợ Tour Đảo trên mọi đơn.** Sổ công nợ không hiện đối tác chưa có dòng sổ; màn hạn mức chỉ cộng đơn trả sau.
-6. **Hai cửa vẫn đòi theo giá bán lẻ.** Cửa mở vé của đơn thanh toán ngay đòi sổ ghi khách đã trả đủ giá bán lẻ. Cửa hạn mức trả sau đo đơn mới theo giá bán lẻ, trong khi nợ đang có đo theo giá đại lý.
+6. **Hai cửa vẫn đòi theo giá bán lẻ.** Cửa mở vé của đơn thanh toán ngay đòi sổ ghi khách đã trả đủ giá bán lẻ. Cửa hạn mức trả sau đo đơn mới theo giá bán lẻ, trong khi nợ đang có đo theo giá đại lý. Ví dụ: lúc xét, đơn này chiếm 1.050.000 ₫ hạn mức; khi đã thành nợ thì chỉ tính 997.500 ₫.
 7. **Mỗi lần sửa lại thêm một ngoại lệ.** Ba quyết định gần nhất (0279, 0280, 0281) đã phải thêm ba ngoại lệ có tên của luật cũ, một dấu riêng trên dòng nộp, khái niệm «khoản nộp trước chờ chốt», và ba chỗ luật chỉ canh được ở mã chứ không canh được ở cơ sở dữ liệu.
 
 Lượt rà ngày 22/12 đã gọi tên nguyên nhân: «một đơn của đối tác đang có hai bộ số chạy song song». Bản nghiên cứu này là bước tiếp theo của lượt rà đó.
@@ -66,27 +66,29 @@ Lượt rà ngày 22/12 đã gọi tên nguyên nhân: «một đơn của đố
 
 Cả hai cách đều đưa tiền khách trả đối tác ra khỏi sổ, bỏ dòng khai kèm «Khách đã trả bạn», và bỏ dòng hoa hồng. Chúng khác nhau ở một điểm: **sổ ghi «đối tác nợ Tour Đảo» vào lúc nào.**
 
-- **Cách X, giữ mốc ở bước chốt (khuyến nghị).** Như hôm nay, nợ chỉ lên sổ ở bước «Đối tác đã trả đủ», từ ngày đi. Tiền đối tác chuyển trước đó đứng riêng dưới tên «Đối tác nộp trước» (tên này đã có từ bản 3.116), tới bước chốt mới áp vào nợ.
-- **Cách Y, ghi nợ ngay lúc xác nhận đơn.** Đơn vừa xác nhận là sổ ghi đối tác nợ; tiền đối tác chuyển tới đâu trừ nợ tới đó.
+- **Cách Chốt: ghi nợ khi chốt (khuyến nghị).** Như hôm nay, nợ chỉ lên sổ ở bước «Đối tác đã trả đủ». Bước này chỉ bấm được từ ngày đi và khi đối tác đã hết nợ, nên dòng nợ vừa ghi là được trừ hết ngay. Tiền đối tác chuyển trước đó đứng riêng dưới tên «Đối tác nộp trước» (tên này đã có từ bản 3.116). Hệ quả: **Sổ công nợ không lúc nào ghi đối tác đang nợ**; số còn nợ xem ở Phiếu công nợ và ở màn tổng nợ mới.
+- **Cách Xác nhận: ghi nợ ngay khi đơn được xác nhận.** Đơn vừa xác nhận là sổ ghi đối tác nợ; tiền đối tác chuyển tới đâu trừ nợ tới đó. Sổ công nợ lúc nào cũng cho biết đối tác còn nợ bao nhiêu.
 
 Cùng ví dụ ở mục 3:
 
-| Lúc | Sổ theo Cách X | Sổ theo Cách Y | Phiếu công nợ (cả hai cách) |
+| Lúc | Sổ theo Cách Chốt | Sổ theo Cách Xác nhận | Phiếu công nợ (cả hai cách) |
 |---|---|---|---|
 | 1. Đơn vừa được xác nhận | chưa ghi gì | Đối tác nợ 997.500 ₫ | còn 997.500 ₫ |
 | 2. Khách trả trước cho đối tác 500.000 ₫ | chưa ghi gì | Đối tác nợ 997.500 ₫ | còn 997.500 ₫ |
 | 3. Đối tác bấm «Đã chuyển tiền» 997.500 ₫ | chưa ghi gì, có khoản chờ Kế toán | Đối tác nợ 997.500 ₫, có khoản chờ | còn 997.500 ₫ |
 | 4. Kế toán xác nhận | «Nộp trước 997.500 ₫» | Hết nợ | còn 0 ₫ |
-| 5. Bước chốt, từ ngày đi | ghi nợ 997.500 ₫, áp khoản nộp trước, về 0 | không ghi thêm gì | còn 0 ₫ |
+| 5. Bước chốt, từ ngày đi | ghi nợ 997.500 ₫, trừ với khoản nộp trước, về 0 | không ghi thêm gì | còn 0 ₫ |
 
 500.000 ₫ khách đưa đối tác không xuất hiện ở cột nào: nó chỉ nằm trên biên nhận của khách.
 
-| | Cách X | Cách Y |
-|---|---|---|
-| Được | Nhỏ hơn nhiều; dùng lại phần «nộp trước» vừa phát hành. Bảng khoá sổ tháng giữ nguyên nghĩa. Không đi ngược lời bạn 1/10 («đơn "Đã giao" thì sổ ghi ngay ai nợ ai»). Đáp ứng cả hai nghĩa (a) và (b) của «khoản thu trước». Chia được thành các lát nhỏ, phát hành riêng. | Sổ công nợ và Phiếu công nợ là một số ở mọi lúc. Luật «không nộp quá số nợ» canh được ngay ở cơ sở dữ liệu. Bỏ được khái niệm «nộp trước» và nhiều ngoại lệ. |
-| Mất | Trước bước chốt, sổ chỉ ghi tiền đã nộp trước; số còn nợ phải xem ở Phiếu và ở màn tổng nợ mới (lát 1 ở mục 9). Luật «không nộp quá số nợ» vẫn chỉ canh ở mã. | Bảng khoá sổ tháng đổi nghĩa: đơn xác nhận 28/12, đi 5/1 sẽ làm bảng tháng 12 ghi đối tác nợ 997.500 ₫ cho một tour chưa đi. Đi ngược lời bạn 1/10 và hai quyết định đã duyệt nói «nợ không phải một loại dòng sổ mới». Theo nghĩa (b), tiền nộp trước bị trừ thẳng vào nợ. Phải làm một lần lớn. |
+Với đơn trả sau mà đối tác chưa trả, kể cả khi tour đã đi: theo Cách Chốt sổ vẫn chưa ghi gì (bước chốt chưa bấm được), số nợ 997.500 ₫ chỉ hiện ở Phiếu công nợ và màn tổng nợ; theo Cách Xác nhận sổ ghi «Đối tác nợ 997.500 ₫» từ lúc xác nhận.
 
-Cách Y không mất đi: nếu sau này bạn muốn sổ mang cả nợ của tour chưa đi, làm tiếp từ Cách X được.
+| | Cách Chốt | Cách Xác nhận |
+|---|---|---|
+| Được | Nhỏ hơn nhiều; dùng lại phần «nộp trước» vừa phát hành. Bảng khoá sổ tháng không ghi nợ của tour chưa đi. Giữ thời điểm ghi sổ theo lời bạn 1/10 («đơn "Đã giao" thì sổ ghi ngay ai nợ ai»). Trên Sổ công nợ, tiền đối tác nộp trước đứng riêng, không trừ qua lại với khoản nào. Chia được thành các phần nhỏ, phát hành riêng. | Sổ công nợ và Phiếu công nợ là một số ở mọi lúc. Luật «không nộp quá số nợ» canh được ngay ở cơ sở dữ liệu. Bỏ được khái niệm «nộp trước» và nhiều ngoại lệ. |
+| Mất | Sổ công nợ và bảng khoá sổ tháng không lúc nào ghi đối tác đang nợ, kể cả đơn trả sau đã đi mà chưa trả; việc theo dõi nợ nằm ở Phiếu công nợ và màn tổng nợ mới (phần 1 ở mục 9). Bảng khoá sổ tháng sẽ ghi tiền nộp trước của tour chưa đi thành số âm (trong ví dụ là −997.500 ₫, hôm nay là +52.500 ₫), phải thêm nhãn «Nộp trước» để không đọc nhầm là Công ty nợ. Luật «không nộp quá số nợ» vẫn chỉ canh ở mã. Nộp dư trước bước chốt (ví dụ bớt khách sau khi đã nộp) chưa có nút trả lại. | Bảng khoá sổ tháng đổi nghĩa: đơn xác nhận 28/12, đi 5/1 sẽ làm bảng tháng 12 ghi đối tác nợ 997.500 ₫ cho một tour chưa đi. Đi ngược lời bạn 1/10 và hai quyết định đã duyệt nói «nợ không phải một loại dòng sổ mới». Theo nghĩa (b), tiền nộp trước bị trừ thẳng vào nợ. Phải làm một lần lớn. |
+
+Cách Xác nhận không mất đi: nếu sau này bạn muốn chính Sổ công nợ cho biết ai đang nợ bao nhiêu, làm tiếp từ Cách Chốt được. Còn một hướng thứ ba tôi chưa xét kỹ: ghi nợ vào ngày đi, không chờ đối tác trả đủ; khi đó sổ sẽ hiện nợ của đơn trả sau đã đi mà chưa trả. Hướng này lớn, vì phải tách hai việc đang gắn trong một bước chốt.
 
 **Hoa hồng.** Ở cả hai cách, bảng mức hoa hồng theo cấp vẫn là nơi Công ty đặt giá cho đối tác: giá công bố trừ mức đó ra giá đại lý.
 
@@ -94,7 +96,7 @@ Cách Y không mất đi: nếu sau này bạn muốn sổ mang cả nợ của 
 
 ## 5. «Hai Booking engine»: ba hình
 
-Phần sổ ở mục 4 không phụ thuộc mục này. Ba hình khác nhau ở màn hình và ở nơi lưu phần luồng B. **Chưa cần quyết ngay**; tới lát 5 của lộ trình mới cần.
+Phần sổ ở mục 4 không phụ thuộc mục này. Ba hình khác nhau ở màn hình và ở nơi lưu phần luồng B. **Chưa cần quyết ngay**; tới phần 5 của lộ trình mới cần.
 
 | Hình | Làm gì | Được | Mất |
 |---|---|---|---|
@@ -107,7 +109,7 @@ Phần sổ ở mục 4 không phụ thuộc mục này. Ba hình khác nhau ở
 Sổ luồng A không đọc số khách trả cho đối tác. Nhưng hai luồng vẫn dùng chung vài thứ, cần nói rõ để không ai tưởng chúng rời hẳn nhau:
 
 1. **Phía Tour Đảo thu tiền của khách trên đơn của đối tác.** Có hai ca: hướng dẫn viên hoặc nhân viên thu tiền mặt (kể cả đơn «Trả lúc check-in»), và khách trả tại quầy nhà cung cấp. Đề nghị giữ đúng luật đang có: tiền mặt nhân viên cầm tính là đối tác đã trả Tour Đảo ngay; tiền tại quầy tính khi Kế toán xác nhận. Thu nhiều hơn số đối tác nợ thì Tour Đảo nợ lại đối tác phần dư. Ca mẫu bạn đã duyệt giữ nguyên kết quả: dịch vụ 1.000.000 ₫, hoa hồng 100.000 ₫, phí đưa đón 50.000 ₫, khách trả hướng dẫn viên 1.000.000 ₫ thì Tour Đảo nợ lại đối tác 50.000 ₫.
-2. **Trả lại phần Tour Đảo nợ đối tác.** Hôm nay chưa màn nào có nút «công ty trả»; muốn trả phải đi yêu cầu điều chỉnh có người thứ hai duyệt, và chưa có cách bù sang đơn khác. Việc này phải làm, vì sau khi tách, «Tour Đảo nợ lại đối tác» sẽ gặp thường hơn (thu hộ dư, bớt khách sau khi đã nộp, huỷ đơn).
+2. **Trả lại phần Tour Đảo nợ đối tác.** Hôm nay chưa màn nào có nút «công ty trả»; muốn trả phải đi yêu cầu điều chỉnh có người thứ hai duyệt, và chưa có cách bù sang đơn khác. Việc này phải làm, vì sau khi tách, «Tour Đảo nợ lại đối tác» sẽ gặp thường hơn (thu hộ dư, bớt khách sau khi đã nộp, huỷ đơn). Riêng tiền nộp dư trước bước chốt, luật hiện nay còn chặn lệnh trả lại; phải xét lại luật đó.
 3. **Số hướng dẫn viên cần thu của khách lúc check-in.** Đề nghị thành một ô của đơn luồng A («nhờ Tour Đảo thu hộ … ₫»), do đối tác điền, để luồng A không phải đọc ngược phiếu của luồng B.
 4. **Biên nhận của khách** in cả phần phía Tour Đảo đã thu, để khách thấy đủ số mình đã trả.
 5. **Dùng chung từ gốc:** giá công bố (là gốc để tính giá đại lý), số khách, và luật «giảm giá cho khách không quá phần chênh giữa giá công bố và giá đại lý».
@@ -118,14 +120,16 @@ Sổ luồng A không đọc số khách trả cho đối tác. Nhưng hai luồ
 **Câu 1. Tiền khách lẻ trả cho đối tác ra hẳn khỏi sổ của Công ty?**
 - Có (khuyến nghị): khoản 500.000 ₫ trong ví dụ chỉ in trên biên nhận. Sổ không ghi đối tác «đang giữ», Kế toán thôi bấm «bên kia đã nhận» cho loại tiền này, không ai nhắc nợ khách. Hệ quả: số trên biên nhận là số phía đối tác tự khai, không ai xác minh. Bạn đã chấp nhận điều này cho riêng ô «Khách thanh toán trước» ngày 17/12; ở đây nó áp cho mọi khoản khách trả đối tác.
 - Không: giữ như hôm nay; khi đó chỉ sửa được hiển thị, không bỏ được việc trừ qua lại.
-- Nếu «khoản thu trước của đối tác» bạn muốn nói là tiền đối tác chuyển trước cho Tour Đảo (nghĩa b), xin nói rõ; khi đó Cách X ở câu 2 là cách giữ khoản đó đứng riêng.
+- Nếu «khoản thu trước của đối tác» bạn muốn nói là tiền đối tác chuyển trước cho Tour Đảo (nghĩa b), xin nói rõ; khi đó Cách Chốt ở câu 2 là cách giữ khoản đó đứng riêng.
 
-**Câu 2. Sổ ghi «đối tác nợ» vào lúc nào?** Cách X (giữ ở bước chốt, khuyến nghị) hay Cách Y (ngay lúc xác nhận). Bảng so sánh ở mục 4.
+**Câu 2. Sổ ghi «đối tác nợ» vào lúc nào?** Cách Chốt (giữ ở bước chốt, khuyến nghị) hay Cách Xác nhận (ngay lúc xác nhận). Bảng so sánh ở mục 4. Điều cần cân nhắc nhất: theo Cách Chốt, Sổ công nợ không lúc nào ghi đối tác đang nợ; bạn và Kế toán theo dõi nợ ở Phiếu công nợ và màn tổng nợ. Nếu bạn muốn chính Sổ công nợ cho biết ai đang nợ bao nhiêu thì đó là Cách Xác nhận, làm lớn hơn nhiều.
 
-**Câu 3. Đơn huỷ mà khách đã đưa cọc cho đối tác, Tour Đảo có đòi khoản cọc đó không?** Ví dụ: khách đã đưa đối tác 500.000 ₫, đối tác chưa chuyển gì cho Tour Đảo, rồi khách huỷ.
-- (1) Giữ luật ngày 2/10 (quyết định 0089): cọc là tiền của Công ty, đối tác nợ Tour Đảo 500.000 ₫, mặc định trừ vào kỳ đối soát. Lời bạn khi đó: «Thông thường là trừ vào đối soát, dù cách nào thì bản chất là không đổi». Muốn giữ luật này thì sổ phải tiếp tục biết khách đã đưa đối tác bao nhiêu, tức câu 1 không «có» trọn vẹn được.
-- (2) Không đòi (khuyến nghị nếu câu 1 là «có»): tiền khách đưa đối tác là việc giữa họ. Tour Đảo chỉ xét phần đối tác đã chuyển cho Tour Đảo. Đối tác nợ 0 ₫.
+**Câu 3. Đơn huỷ mà khách đã đưa cọc cho đối tác, Tour Đảo có đòi khoản cọc đó không?** Ví dụ: khách đã đưa đối tác 500.000 ₫, rồi khách huỷ.
+- (1) Giữ luật ngày 2/10 (quyết định 0089): cọc là tiền của Công ty, đối tác nợ Tour Đảo 500.000 ₫, mặc định trừ vào kỳ đối soát. Lời bạn khi đó: «Thông thường là trừ vào đối soát, dù cách nào thì bản chất là không đổi». Vẫn làm được khi câu 1 là «có»: lúc huỷ, sổ ghi một lần khoản 500.000 ₫ theo số phía đối tác đã khai trên biên nhận. Điểm yếu: số đó do đối tác tự khai, khai ít thì nợ ít.
+- (2) Không đòi: tiền khách đưa đối tác là việc giữa họ. Tour Đảo không thu được gì từ khoản cọc đó; đối tác giữ hoặc tự trả lại khách. Tour Đảo chỉ xét phần đối tác đã chuyển cho mình: nếu đối tác đã chuyển 300.000 ₫ thì theo luật hôm nay sổ ghi Tour Đảo nợ lại 300.000 ₫; giữ lại hay trả lại là câu để sau ở mục 8.
 - (3) Thu phí huỷ theo một chính sách riêng (ví dụ theo số ngày trước ngày đi), không phụ thuộc khách đã đưa đối tác bao nhiêu. Phải soạn chính sách đó.
+
+Khuyến nghị: (2) lúc này, và soạn (3) nếu bạn muốn có tiền từ đơn huỷ. Lý do: sau khi tách, Tour Đảo không còn cách biết chắc khách đã đưa đối tác bao nhiêu, nên (1) chỉ đòi được theo số đối tác tự khai. Cái giá của (2): Tour Đảo bỏ một khoản mà theo luật 2/10 đang có quyền đòi.
 
 ## 8. Điều tôi đề nghị, và điều để sau
 
@@ -133,10 +137,10 @@ Sổ luồng A không đọc số khách trả cho đối tác. Nhưng hai luồ
 1. Phía Tour Đảo thu tiền của khách trên đơn đối tác thì ghi như điểm 1 mục 6, giữ nguyên kết quả đang có.
 2. Giá bán cho khách trên biên nhận giữ như hôm nay. Cho đối tác tự đặt giá bán là một quyết định kinh doanh riêng.
 3. Giữ bảng mức hoa hồng làm nguồn tính giá đại lý. Chưa lập bảng giá đại lý riêng.
-4. Làm sổ trước, màn sau.
+4. Sửa luật tiền trước, làm hai cửa lập sau.
 5. Tên hai cửa, tên phiếu luồng B, tên nhóm mới trên Sổ công nợ, và việc giữ chữ «hoa hồng» hay đổi tên trên màn của đối tác: tới bước đặc tả tôi đưa hai ba tên cho bạn chọn.
 
-**Để sau, sẽ hỏi ở đặc tả của từng lát:**
+**Để sau, sẽ hỏi ở đặc tả của từng phần:**
 - Hình của «hai Booking engine» (mục 5).
 - Đơn đang mở lúc đổi luật. Cần biết trước: các đơn trên bản chạy thật đã là đơn thật chưa, và có bao nhiêu đơn đang mở. Phiên này không đọc được bản chạy thật.
 - Đơn huỷ sau khi đối tác đã chuyển tiền: giữ lại hay trả lại. Hôm nay sổ ghi Tour Đảo nợ lại đúng số đã nộp.
@@ -147,20 +151,23 @@ Sổ luồng A không đọc số khách trả cho đối tác. Nhưng hai luồ
 
 ## 9. Lộ trình, rủi ro, điều chưa kiểm
 
-**Lộ trình theo Cách X, mỗi lát một bản phát hành và một lượt duyệt riêng.** Thứ tự dưới đây là suy từ đọc mã, chưa thử.
-1. **Màn tổng số mỗi đối tác đang nợ Tour Đảo**, lấy đúng số của Phiếu công nợ. Chỉ thêm hiển thị, không đổi luật nào. Giải điều bất tiện số 5.
-2. **Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo.** Phải đi trước lát 3, nếu không đơn đối tác đã trả đủ sẽ không mở được vé. Giải điều số 6.
-3. **Bỏ dòng khai kèm «Khách đã trả bạn» khi nộp tiền; tiền khách trả đối tác thôi vào sổ.** Cần câu 1 và câu 3. Giải điều số 2, 3, 4. Sau lát này sổ ghi đúng «Nộp trước» bằng số đối tác đã chuyển.
-4. **Bước chốt ghi thẳng dòng «đối tác nợ theo giá đại lý»**, thay cho cặp «khách đã trả (máy ghi)» và «hoa hồng» hôm nay. Bước «Hoàn thành» bỏ điều kiện thu đủ giá bán lẻ. Sau lát này hoa hồng không còn trên sổ.
-5. **Phiếu bán cho khách và hai cửa lập riêng** (theo hình bạn chọn ở mục 5). Cùng lúc: nút trả lại phần Tour Đảo nợ đối tác.
-6. **Nếu bạn chọn Cách Y:** dời mốc ghi nợ về lúc xác nhận, làm sau cùng, như một quyết định riêng.
+**Lộ trình theo Cách Chốt, chia thành các phần nhỏ, mỗi phần một bản phát hành và một lượt duyệt riêng.** Thứ tự dưới đây là suy từ đọc mã, chưa thử.
+1. **Màn tổng số mỗi đối tác đang nợ Tour Đảo**, lấy đúng số của Phiếu công nợ, kèm cột «đã nộp trước». Chỉ thêm hiển thị, không đổi luật nào. Giải điều bất tiện số 5.
+2. **Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo.** Phải đi trước phần 3, nếu không đơn đối tác đã trả đủ sẽ không mở được vé. Giải điều số 6. Phần này đổi hai luật đã duyệt theo hai chiều: hạn mức được nới (đo theo giá đại lý), còn cửa vé của đơn «Khách lẻ» do nhân viên lập bị siết (phải chờ Kế toán xác nhận tiền chuyển khoản).
+3. **Bỏ dòng khai kèm «Khách đã trả bạn» khi nộp tiền; tiền khách trả đối tác thôi vào sổ.** Cần câu 1 và câu 3. Giải điều số 2, 3, 4. Sau phần này sổ ghi «Nộp trước» bằng số đối tác đã chuyển (đơn có phí đưa đón thì trừ phần phí), và bảng khoá sổ tháng phải có nhãn «Nộp trước». Ba việc phải định ở đặc tả của phần này; nếu không định được thì gộp phần 3 với phần 4:
+   - số khách đã trả đối tác lưu ở đâu để in biên nhận, và hướng dẫn viên xem số cần thu ở đâu (ô «nhờ Tour Đảo thu hộ» ở mục 6), để không thu trùng;
+   - một nhóm nhỏ đơn còn theo luật bán lẻ cũ (ví dụ người của một tổ chức đối tác lập đơn) hôm nay chỉ nộp được tiền khi sổ ghi họ đang giữ tiền khách; phải xử nhóm này trước;
+   - cho tới phần 4, mỗi lần bấm bước chốt máy vẫn tự ghi một khoản «khách đã trả đối tác» bằng cả giá bán lẻ, kèm dòng hoa hồng. Tức là sau phần 3, tiền khách trả đối tác mới chỉ ra khỏi sổ ở quãng trước bước chốt.
+4. **Bước chốt ghi thẳng dòng «đối tác nợ theo giá đại lý»**, cùng dòng «Tour Đảo đã thu hộ» nếu có, thay cho cặp «khách đã trả (máy ghi)» và «hoa hồng» hôm nay. Bước «Hoàn thành» bỏ điều kiện thu đủ giá bán lẻ. Cùng phần này: nút trả lại phần Tour Đảo nợ đối tác; cách xử các lệnh sửa sau bước chốt (hoàn tiền, bồi thường, sửa khoản thu, sửa mức hoa hồng); và đơn «Khách lẻ». Sau phần này hoa hồng không còn trên sổ.
+5. **Phiếu bán cho khách và hai cửa lập riêng** (theo hình bạn chọn ở mục 5).
+6. **Nếu bạn chọn Cách Xác nhận:** dời thời điểm ghi nợ về lúc xác nhận, làm sau cùng, như một quyết định riêng.
 
 **Rủi ro bạn cần biết:**
-- Các lát 3 và 4 thay một phần lựa chọn của bạn ngày 12/11 (khi đó bạn chọn cách ghi hiện nay, gọi là b1; cách ghi thẳng theo công nợ gọi là b2 và không được chọn). Cần quyết định mới ghi rõ câu nào bị thay.
-- Số trên biên nhận của khách là số phía đối tác tự khai, không ai xác minh (câu 1). Hiến chương có điều «giá trị tự khai không lên chứng từ khi chưa có người khác xác minh» (5.23); theo chữ thì biên nhận luồng B thuộc diện này, nên cần bạn chấp nhận rõ khi duyệt.
+- Phần 3 và 4 thay một phần lựa chọn của bạn ngày 12/11 (khi đó có hai cách ghi sổ, bạn chọn cách đang chạy hôm nay; cách ghi thẳng theo công nợ không được chọn). Cần quyết định mới ghi rõ câu nào bị thay.
+- Số trên biên nhận của khách là số phía đối tác tự khai, không ai xác minh (câu 1). Hiến chương có điều «giá trị tự khai không lên chứng từ khi chưa có người khác xác minh»; theo chữ thì biên nhận luồng B thuộc diện này, nên cần bạn chấp nhận rõ khi duyệt.
 - Việc chạm vào sổ tiền. Các ca mẫu về tiền phải được bạn hoặc Kế toán xác nhận lại từng đồng trước khi mã được nhận.
-- Hai mục an toàn còn mở trong sổ hạn mà việc này xây lên trên: chưa diễn tập khôi phục dữ liệu đủ, và phần còn lại của việc «bút toán điều chỉnh phải có người thứ hai duyệt». Mỗi lượt duyệt cần thêm một câu cho phép, như các lần trước.
-- Đơn xác nhận trước và sau mỗi lát sẽ chạy hai luật khác nhau trong một thời gian. Một đối tác có cả hai loại đơn thì các màn cộng theo đối tác phải được thiết kế để không cộng lẫn hai nghĩa.
+- Hai việc an toàn còn để mở mà việc này xây lên trên: chưa diễn tập khôi phục dữ liệu đủ, và phần còn lại của việc «bút toán điều chỉnh phải có người thứ hai duyệt». Mỗi lượt duyệt cần thêm một câu cho phép, như các lần trước.
+- Đơn xác nhận trước và sau mỗi phần có thể chạy hai luật khác nhau trong một thời gian. Theo Cách Chốt việc này nhẹ: phần 3 chỉ là thôi ghi thêm, đơn cũ vẫn tính đúng. Theo Cách Xác nhận thì nặng: một đối tác có cả hai loại đơn thì các màn cộng theo đối tác phải được thiết kế để không cộng lẫn hai nghĩa.
 
 **Chưa kiểm:**
 - Chưa nhìn màn chạy thật, chưa bấm thử trên bản chạy thật.
@@ -242,21 +249,26 @@ Các dòng dưới đây đã được người kiểm lượt ba mở `web/` đ
 ### 11.1 Phần chung của cả hai
 
 1. **Tiền khách trả phía đối tác không sinh dòng sổ.** «Phía đối tác» = bên đặt, và người lập là tài khoản Đối tác thuộc tổ chức bên đặt (ADR-0213); định nghĩa theo người thu thuộc phía nào, không theo vai ghi trên khoản.
-2. **Lệnh nộp tiền bỏ khoản khai kèm.** Sau khi bỏ, hàm thuần hiện có vẫn cho đúng số (người phản biện đã chạy: không khai X, nộp 997.500 thì phiếu còn 0, sổ −997.500, «Nộp trước 997.500»; bước chốt máy ghi 1.050.000 cùng hoa hồng 52.500, sổ về 0). Route hôm nay còn ép X (`B/khoan-nop.ts:157-158`).
+2. **Lệnh nộp tiền bỏ khoản khai kèm.** Sau khi bỏ, hàm thuần hiện có vẫn cho đúng số (người phản biện đã chạy: không khai X, nộp 997.500 thì phiếu còn 0, sổ −997.500, «Nộp trước 997.500»; bước chốt máy ghi 1.050.000 cùng hoa hồng 52.500, sổ về 0). Route hôm nay còn ép X (`B/khoan-nop.ts:157-158`). Hai điều kiện (người phản biện đã chạy hàm): (i) số khách trả đối tác không được nằm ở bảng khoản thu; nếu còn khoản thu 500.000 mà không có dòng sổ thì bước chốt kiểu hôm nay chỉ ghi 550.000 và sau chốt sổ ghi Công ty nợ đối tác 500.000, sai; (ii) đơn ngoài luật công nợ (hai nhóm của ADR-0280 Đ1 mục 9) vẫn theo trần «không quá số đang giữ» (`B/khoan-nop.ts:259-263`), không còn dòng giữ hộ thì khoản nộp bị từ chối `settlement_exceeds_held` và bước chốt theo luật bán lẻ bị kẹt; phải xử nhóm này trước.
 3. **Cửa mở vé và hạn mức chỉ xét số nợ luồng A.** Phải đi trước điểm 2: không có khoản khai kèm thì vế «đủ bán lẻ theo sổ» của `tienDonVe` không bao giờ đạt (suy từ `B/dat-coc.ts:88`, chưa thử).
-4. **Tiền phía Tour Đảo thu của khách** giữ đúng luật «Đã thu» hôm nay (ADR-0182 Đ1 mục 6, ADR-0280 Đ2). Để ghi việc giảm nợ thành dòng sổ cần **một loại dòng riêng, được phép làm sổ đổi dấu** (Tour Đảo nợ lại đối tác khi thu dư); dòng nộp `SETTLEMENT` không làm được vì trigger cấm đổi dấu (`M/0241`). ADR-0079 câu C1 phương án B đã từng trình đúng cặp này: `MUA_GIA_DAI_LY` (người hưởng nợ Tour Đảo) và `THU_HO` (Tour Đảo nợ người hưởng); khi đó chủ chọn phương án A.
+4. **Tiền phía Tour Đảo thu của khách** giữ đúng luật «Đã thu» hôm nay (ADR-0182 Đ1 mục 6, ADR-0280 Đ2). Để ghi việc giảm nợ thành dòng sổ cần **một loại dòng riêng, được phép làm sổ đổi dấu** (Tour Đảo nợ lại đối tác khi thu dư); dòng nộp `SETTLEMENT` không làm được vì trigger cấm đổi dấu (`M/0241`). ADR-0079 câu C1 phương án B đã từng trình đúng cặp này: `MUA_GIA_DAI_LY` (người hưởng nợ Tour Đảo) và `THU_HO` (Tour Đảo nợ người hưởng); khi đó chủ chọn phương án A. Theo Cách Chốt, dòng thu hộ phải ghi **cùng lô chốt** với dòng nghĩa vụ (ghi sớm hơn thì Sổ báo «Công ty nợ» sớm); thiếu nó thì ca hướng dẫn viên thu 1.000.000 (SV-PD-41) ra +950.000 thay vì −50.000 và «Hoàn thành» kẹt (người phản biện đã chạy).
 5. **Đường trả lại phần Tour Đảo nợ đối tác** phải có nút và luật riêng (ca thu hộ dư, bớt khách sau khi nộp, huỷ, đổi bên đặt, tăng mức hoa hồng sau khi nộp). Hôm nay chỉ có yêu cầu điều chỉnh có người thứ hai duyệt; không có bù sang đơn khác.
 6. **Bước chốt ghi thẳng nghĩa vụ theo giá đại lý**, không sinh `HOA_HONG`, `GIAM_GIA_BEN_DAT` cho bên đặt, không có khoản máy ghi. `GIA_VON` (Công ty ↔ nhà cung cấp) không đổi. Trigger `bil_posting_delivered_paid`, vế `due_mismatch` của «Hoàn thành» và bất biến R-BIL-1 phải đổi cùng bản.
 7. **Dấu theo đơn**, ghi một lần lúc xác nhận (khuôn `orders.transfer_fee_on_booker`), để đơn cũ và đơn mới đi đúng luật của mình. Mọi nơi đọc hỏi một hàm.
 
-### 11.2 Cách X: giữ mốc ghi nợ ở bước chốt
+### 11.2 Cách Chốt: giữ mốc ghi nợ ở bước chốt
 
 - Trước bước chốt: sổ chỉ có dòng nộp mang dấu `agent_debt_basis` («Đối tác nộp trước», ADR-0280 Đ3, ADR-0281) và dòng phí `PHI_DUA_DON` (đã ghi lúc xác nhận từ ADR-0251). Số nợ vẫn do hàm «Công nợ đại lý» tính; công thức gọn lại vì không còn vế «còn giữ».
 - Trần khoản nộp vẫn canh ở mã (như ADR-0280 Đ3 mục 3).
-- Màn Sổ công nợ thêm tổng «Công nợ còn lại» theo đối tác, đọc từ hàm (lát 1). Phải chọn một định nghĩa: theo đối tác thì sổ bù trừ giữa các đơn, còn hạn mức thì «đơn âm không bù đơn khác» (ADR-0168).
-- Chỗ chưa gọn: phí đưa đón ghi nợ lúc xác nhận, tiền dịch vụ ghi nợ lúc chốt (hai mốc cho một đơn); dòng phí chưa nộp hiện là «đang giữ».
+- Màn Sổ công nợ thêm tổng «Công nợ còn lại» theo đối tác, đọc từ hàm (phần 1). Phải chọn một định nghĩa: theo đối tác thì sổ bù trừ giữa các đơn, còn hạn mức thì «đơn âm không bù đơn khác» (ADR-0168).
+- Sổ và bảng kiểm khoá tháng không lúc nào ghi đối tác đang nợ, vì bước chốt chỉ qua khi nợ ≤ 0 (`B/rules.ts:1114-1118`). Bảng kiểm chỉ in «Số dư» có dấu, không có nhãn «Nộp trước» (`web/khoa-thang.ts`; ADR-0281 Đ3 mục 4 để nguyên bảng này): tiền nộp trước của tour chưa đi sẽ là số âm lớn; phải thêm nhãn trong phần 3. (R)
+- Đơn có phí, người phản biện đã chạy hàm với giá đại lý 900.000, phí 50.000: vừa xác nhận «Đang giữ 50.000», phiếu còn 950.000; nộp 30.000 thì «Đang giữ 20.000»; nộp 500.000 thì «Nộp trước 450.000», phiếu còn 450.000; nộp 950.000 thì «Nộp trước 900.000», phiếu còn 0. Không ra số vô lý, nhưng «Nộp trước» bằng số đã chuyển trừ phí, và phí chưa nộp hiện là «đang giữ». Hai mốc ghi cho một đơn: phí lúc xác nhận, tiền dịch vụ lúc chốt.
+- Phần nộp dư trước chốt (bớt khách, tăng mức hoa hồng sau khi nộp đủ) bị luật của ADR-0281 Đ2 giữ lại: lệnh «công ty trả» bị từ chối `tra_khoan_nop_truoc`, chỉ còn yêu cầu điều chỉnh có duyệt. Phải xét lại trần đó khi dựng nút trả. (R)
+- Sửa mức hoa hồng trước chốt không cần dòng sổ nào, hàm tự đổi.
+- Giữa phần 3 và phần 4, khoản máy ghi lúc chốt bằng toàn bộ giá bán lẻ và mang tên người bấm; hàng «tự ghi đơn mình lập chờ soát» có thể phình (suy luận).
+- Hướng chưa xét: ghi nợ vào ngày đi, tách khỏi điều kiện «đã trả đủ».
 
-### 11.3 Cách Y: ghi nợ ngay lúc xác nhận
+### 11.3 Cách Xác nhận: ghi nợ ngay lúc xác nhận
 
 - Thêm dòng nghĩa vụ trong lô xác nhận, theo khuôn `PHI_DUA_DON`. Các lệnh làm số đổi phải ghi dòng chênh cùng lô: xác nhận, sửa số khách, huỷ, đổi bên đặt, và sửa mức sau xác nhận. Hai lệnh «ghi mức tay» và «chụp bù» hôm nay không nhận câu sổ nào, cần điểm tiêm mới (`O/index.ts`; R). Sau bước chốt chỉ còn đường yêu cầu điều chỉnh loại «Hoa hồng» (`B/dieu-chinh.ts:23-27`; R); phải quyết loại dòng nghĩa vụ có nhận điều chỉnh có duyệt không.
 - Khoản nộp trừ thẳng vào nợ; bản trigger gốc «sổ không đổi dấu» tự canh được; không cần dấu, không cần «nộp trước».
@@ -294,20 +306,20 @@ Các điều kiện khác của từng cửa (ngày đi, thiếu mức, khoản 
 ### 11.6 Việc phải thiết kế riêng, chưa có lời giải ở bản này
 
 - **Đơn huỷ** (câu 3 mục 7; ADR-0089 đ11, đ12; ADR-0120; trigger `bil_refund_within_held`). Và nhánh đối tác đã nộp rồi huỷ: theo ADR-0280 tiêu chí 11 và ADR-0281 Đ2 mục 4, hôm nay sổ ghi Tour Đảo nợ lại đúng số đã nộp và trả được; bộ máy duyệt hoàn của ADR-0089 chạy trên khoản thu của khách, chưa phủ khoản nộp của đối tác (R).
-- **Phân định trách nhiệm, «Thay lần thu», điều chỉnh có duyệt** (ADR-0088, 0116, 0115): bất biến «đã thu bán lẻ = phải thu» và trần tăng nợ theo phải thu bán lẻ (`kiemDieuChinh`, `B/rules.ts:446`) hết nghĩa với đơn mới. Lộ trình phải nói rõ: đơn luật mới gặp các lệnh này thì từ chối bằng câu rõ, hoặc làm luôn trong lát 4.
+- **Phân định trách nhiệm, «Thay lần thu», điều chỉnh có duyệt** (ADR-0088, 0116, 0115): bất biến «đã thu bán lẻ = phải thu» và trần tăng nợ theo phải thu bán lẻ (`kiemDieuChinh`, `B/rules.ts:446`) hết nghĩa với đơn mới. Lộ trình phải nói rõ: đơn luật mới gặp các lệnh này thì từ chối bằng câu rõ, hoặc làm luôn trong phần 4.
 - **Đơn «Khách lẻ»:** ô «Khách thanh toán trước» (ẩn ô, hay coi là tiền Tour Đảo thu); mức của cấp gán cho «Khách lẻ» khác 0 thì biên nhận và mã QR ghi giá công bố còn Phiếu ghi số thấp hơn (ADR-0250 Đ1 không gieo cấp, không gieo mức; nên có luật «mức của loại này bằng 0» hoặc hỏi chủ); cửa vé của đơn nhân viên lập hôm nay tính cả chuyển khoản chưa đối chiếu, theo «nợ ≤ 0» sẽ phải chờ Kế toán, tức siết (R).
 - **Đơn do thành viên tổ chức lập:** thành viên không có nút «Đã chuyển tiền» (R); nhóm «dấu Tắt, người lập khác bên đặt» của ADR-0280 Đ1 mục 9 phải xét lại.
 - **Chưa xét:** tài khoản lai Bán hàng + Đối tác thuộc phía nào; khoản nộp có ngày chuyển rơi vào tháng đã khoá; một lần chuyển tiền cho nhiều đơn; khách của đơn đối tác lỡ chuyển khoản vào Công ty; ai đứng tên trên biên nhận luồng B.
 
 ## 12. Quyết định cũ bị chạm
 
-Cột «Cách»: C = cả hai cách chạm; Y = chỉ Cách Y chạm; — = không bị thay. Người soạn đã đọc trọn ADR-0182, 0275, 0279, 0280, 0281 và phần quyết định của 0251; đọc phần điều được nhắc của 0077, 0079, 0080, 0089, 0168, 0273. Các ADR còn lại do hai người kiểm đọc phần điều được nhắc. Bước đặc tả vẫn phải đọc trọn trước khi viết câu «thay».
+Cột «Cách»: C = cả hai cách chạm; Y = chỉ Cách Xác nhận chạm; — = không bị thay. Người soạn đã đọc trọn ADR-0182, 0275, 0279, 0280, 0281 và phần quyết định của 0251; đọc phần điều được nhắc của 0077, 0079, 0080, 0089, 0168, 0273. Các ADR còn lại do hai người kiểm đọc phần điều được nhắc. Bước đặc tả vẫn phải đọc trọn trước khi viết câu «thay».
 
 | ADR hoặc lời chủ | Điều | Việc với đơn mới | Cách |
 |---|---|---|---|
 | 0026 điều 4; 0079 điều 3 | ai cầm tiền khách thì có dòng giữ hộ nợ Tour Đảo, kể cả đại lý tự thu | thay cho phía đối tác; giữ cho nhân viên và quầy nhà cung cấp | C |
 | Lời chủ 25/9 và 1/10 (nguồn của 0079, 0080) | hoa hồng «trừ số đã thu trước của khách»; «bù trừ hoa hồng với tiền đại lý đang giữ» | thay: không còn bù trừ; đây chính là yêu cầu 24/12 | C |
-| Lời chủ 1/10 | «đơn "Đã giao" thì sổ ghi ngay ai nợ ai» | Cách X giữ; Cách Y đổi mốc | Y |
+| Lời chủ 1/10 | «đơn "Đã giao" thì sổ ghi ngay ai nợ ai» | Cách Chốt giữ; Cách Xác nhận đổi mốc | Y |
 | 0079 điều 2 | dòng `HOA_HONG`, `GIAM_GIA_BEN_DAT` ở phiếu chốt (phương án A; phương án B là cặp `MUA_GIA_DAI_LY`, `THU_HO`) | thôi sinh cho bên đặt; `GIA_VON` giữ | C |
 | 0025; 0088 điều 5; migration 0045, 0083, 0135 | chốt bước và «Hoàn thành» đòi thu đủ bán lẻ | điều kiện tiền là số nợ luồng A | C |
 | 0182 Đ1 mục 6 | định nghĩa «Đã thu» | giữ nghĩa (tiền Tour Đảo thật nhận), bỏ vế «còn giữ» | C |
@@ -315,7 +327,7 @@ Cột «Cách»: C = cả hai cách chạm; Y = chỉ Cách Y chạm; — = khô
 | 0246 | văn phòng ghi thay khoản nộp, cũng khai kèm X; Đ4 công nhận lời khai kèm | bỏ phần khai kèm | C |
 | 0182 Đ2 mục 12; 0170 Đ2; 0272 Đ2 | cửa mở vé | chỉ xét số nợ | C |
 | 0168 Đ2 (cổng hạn mức); 0224 | hạn mức đo đơn mới theo bán lẻ | đo theo giá đại lý + phí | C |
-| 0168 Đ2 mục 8; 0273 Đ1 mục 5 | «Xác nhận đơn `CREDIT` không sinh dòng sổ. Nợ không phải một loại dòng sổ mới» | Cách Y thay | Y |
+| 0168 Đ2 mục 8; 0273 Đ1 mục 5 | 0168: «Xác nhận đơn `CREDIT` không sinh dòng sổ. Nợ không phải một loại dòng sổ mới.»; 0273: «Ghi nhận công nợ» là số tính từ sổ, «không phải một dòng sổ mới» | Cách Xác nhận thay | Y |
 | 0273; 0181 | «Duyệt trả sau», nhắc và ân hạn | giữ luật; số đọc theo nguồn mới | — |
 | 0177 | nợ trả sau sau bước chốt | đã bị 0182 thay; không còn áp | — |
 | 0132 | lời khai «khách trả cho đại lý» chờ Kế toán | hết cần cho phía đối tác (nới một kiểm soát đã duyệt: câu 1); giữ cho quầy nhà cung cấp | C |
@@ -323,31 +335,32 @@ Cột «Cách»: C = cả hai cách chạm; Y = chỉ Cách Y chạm; — = khô
 | 0089 đ11, đ12; lời chủ 2/10; 0120 | cọc đơn huỷ là tiền của Công ty; đại lý cầm cọc thì trừ vào kỳ đối soát; chuyển cọc | câu 3 | C |
 | Lời chủ 12/11 «Chặn tới khi nộp» | cọc trả sau còn ở tay đối tác thì chưa chốt được | thành thừa nếu câu 1 là «có»; phải ghi là đảo lời chủ | C |
 | 0088; 0116; 0115 | thay lần thu, phân định trách nhiệm, điều chỉnh có duyệt | xét lại bất biến và trần theo bán lẻ (11.6) | C |
-| 0092 Đ2 | nộp, trả không vượt số đang nợ theo sổ | Cách X: giữ ngoại lệ của 0280 Đ3; Cách Y: hết cần ngoại lệ | — |
-| 0279 Đ1 mục 4 đến 8 | khoản máy tự ghi | bỏ ở lát 4 | C |
-| 0280 Đ3; 0281 | dấu trên dòng nộp; «khoản nộp trước chờ chốt» | Cách X dùng tiếp, thành đường chính; Cách Y không cần cho đơn mới | — |
+| 0092 Đ2 | nộp, trả không vượt số đang nợ theo sổ | Cách Chốt: giữ ngoại lệ của 0280 Đ3; Cách Xác nhận: hết cần ngoại lệ | — |
+| 0279 Đ1 mục 4 đến 8 | khoản máy tự ghi | bỏ ở phần 4 | C |
+| 0280 Đ3; 0281 | dấu trên dòng nộp; «khoản nộp trước chờ chốt» | Cách Chốt dùng tiếp, thành đường chính; Cách Xác nhận không cần cho đơn mới | — |
 | 0280 Đ1 mục 9 | hai nhóm đơn còn theo luật bán lẻ | xét lại | C |
 | 0251 Q3.1; bản sửa 9/12 | khoản nộp trừ tiền giữ trước rồi mới tới phí; đơn «Khách lẻ» dấu 0 | không còn «tiền giữ» nên không cần thứ tự; đơn «Khách lẻ» xem 11.6 | C |
 | 0178; 0225; 0237 | công tắc «Khách của đối tác trả cho Công ty»; chỉ thu hộ tiền mặt; «Trả lúc check-in» | giữ; thành luật của điểm chạm ở mục 6 | — |
 | 0183 (proposed) | ô cọc, «Thu hộ đối tác», biên nhận đơn đại lý | trùng vùng; phải xử lý cùng lúc (rút, hoặc viết lại) | C |
-| 0080 | quyết toán tháng, khoá kỳ | Cách X giữ; Cách Y đổi nghĩa bảng kiểm | Y |
-| 0238 Đ4 | «đơn đã có tiền» và luật xoá | Cách Y làm mọi đơn đã xác nhận thành đơn có tiền (R) | Y |
-| 0081 | đối tác xem sổ: đã duyệt, chưa có trong mã | xét làm cùng lát 1 | — |
+| 0080 | quyết toán tháng, khoá kỳ | Cách Chốt giữ; Cách Xác nhận đổi nghĩa bảng kiểm | Y |
+| 0238 Đ4 | «đơn đã có tiền» và luật xoá | Cách Xác nhận làm mọi đơn đã xác nhận thành đơn có tiền (R) | Y |
+| 0081 | đối tác xem sổ: đã duyệt, chưa có trong mã | xét làm cùng phần 1 | — |
 
 Mỗi lượt duyệt tối đa ba quyết định chạm quyền, dữ liệu (CLAUDE.md §9), nên việc này cần nhiều lượt duyệt, mỗi lượt một trang ghép.
 
 ## 13. Đối chiếu
 
-- **Theo Oracle** (`docs/Ref/Oracle-crm-triet-ly-va-checklist.md`): luật phải luôn đúng nằm sát dữ liệu (nguyên lý 3) — Cách Y đưa trần khoản nộp về lại trigger; Cách X vẫn canh ở mã, là chỗ lệch có sẵn từ ADR-0280. Lớp «tài khoản giao dịch, hạn mức công nợ» (mục II của tài liệu đó) gắn với quan hệ thương mại, tức đối tác; người đi tour là liên hệ, không phải bên nợ: cả hai cách đều theo. «Một sự thật, mỗi số tiền một hàm» là tiêu chí CLAUDE.md §2 gán cho Oracle 1 và MWG T1, T2: Cách Y còn một nơi sinh; Cách X còn hai (dòng sổ sau chốt, hàm tính trước chốt) nhưng hết mâu thuẫn về nghĩa. Thêm, từ hiểu biết chung về phân hệ công nợ phải thu của Oracle, không nằm trong tài liệu của kho: nghĩa vụ được ghi khi giao dịch hoàn tất, tiền nhận trước đứng thành loại riêng cho tới khi áp vào đúng hoá đơn. Câu này mô tả **Cách X** (ADR-0281 mục Đối chiếu đã nêu), không phải Cách Y.
-- **Theo MWG** (`docs/Ref/MWG-5-tru-cot.md`): một sự thật (T2); kiểm soát bằng thiết kế (T3) — đối tác không phải khai số mình không muốn khai; chuẩn hoá trước, từng bước (T4) — Cách X chia được thành lát nhỏ, và cần Kế toán xác nhận cách làm ngoài đời bằng văn bản trước lát 3. Không sao chép quy mô — loại hình 3 của mục 5.
+- **Theo Oracle** (`docs/Ref/Oracle-crm-triet-ly-va-checklist.md`): luật phải luôn đúng nằm sát dữ liệu (nguyên lý 3) — Cách Xác nhận đưa trần khoản nộp về lại trigger; Cách Chốt vẫn canh ở mã, là chỗ lệch có sẵn từ ADR-0280. Lớp «tài khoản giao dịch, hạn mức công nợ» (mục II của tài liệu đó) gắn với quan hệ thương mại, tức đối tác; người đi tour là liên hệ, không phải bên nợ: cả hai cách đều theo. «Một sự thật, mỗi số tiền một hàm» là tiêu chí CLAUDE.md §2 gán cho Oracle 1 và MWG T1, T2: Cách Xác nhận còn một nơi sinh; Cách Chốt còn hai (dòng sổ sau chốt, hàm tính trước chốt) nhưng hết mâu thuẫn về nghĩa. Thêm, từ hiểu biết chung về phân hệ công nợ phải thu của Oracle, không nằm trong tài liệu của kho: nghĩa vụ được ghi khi giao dịch hoàn tất, tiền nhận trước đứng thành loại riêng cho tới khi áp vào đúng hoá đơn. Câu này mô tả **Cách Chốt** (ADR-0281 mục Đối chiếu đã nêu), không phải Cách Xác nhận.
+- **Theo MWG** (`docs/Ref/MWG-5-tru-cot.md`): một sự thật (T2); kiểm soát bằng thiết kế (T3) — đối tác không phải khai số mình không muốn khai; chuẩn hoá trước, từng bước (T4) — Cách Chốt chia được thành phần nhỏ, và cần Kế toán xác nhận cách làm ngoài đời bằng văn bản trước phần 3. Không sao chép quy mô — loại hình 3 của mục 5.
 - **Kernel 18** (`docs/kernel-18.md`): chạm dòng 5 (đối tượng có vòng đời: phiếu luồng B), 6 (chứng từ: biên nhận), 9 (luồng, giữ, duyệt: các cửa), 10 (bản chụp: dấu theo đơn), 13 (hình chiếu tiền: loại dòng mới). Tờ khai phải sửa dòng 5, 6 và 13 khi thi công.
-- **Hiến chương:** 1.1 («ai đang giữ tiền của ai»: phía đối tác không giữ tiền của Tour Đảo, họ nợ Tour Đảo); 4.2 (tiền là hình chiếu của sự kiện: Cách X lấy sự kiện «đã giao», Cách Y lấy sự kiện «xác nhận»); 4.3 (một sổ: giữ, điều kiện ở 11.5); 5.1 (bất biến hai lớp: Cách Y khôi phục, Cách X chưa); 5.4 (một hàm một số); 5.6 (mốc chụp mức không đổi ở cả hai cách; Cách Y đổi mốc ghi nghĩa vụ, là mốc của ADR-0079); 5.14 (hai trục thời gian, khoá kỳ: dòng chênh sau khi khoá ghi vào kỳ đang mở; Cách Y đổi nghĩa số dư cuối tháng); 5.17 (sổ vàng: phải duyệt lại ca mẫu); 5.23 (giá trị tự khai không lên chứng từ khi chưa có người khác xác minh: theo chữ, biên nhận luồng B thuộc diện này; là chỗ lệch cần chủ chấp nhận rõ, như ADR-0275 Đ2 đã bỏ bước Kế toán xác nhận theo lời chủ).
-- **Chọn:** Cách X, đi từng lát; để ngỏ Cách Y. Lỗi thật nó chặn: khoản khách trả trước bị ghi thành nợ của đối tác và trừ qua lại với tiền nộp; đối tác phải khai «khách đã trả» mới nộp được tiền; sổ ghi đối tác «đang giữ» hoa hồng sau khi đã trả đủ; không có tổng nợ theo đối tác. Chỗ lệch cần chủ biết: 5.1 (trần nộp ở mã), 5.23 (biên nhận tự khai), và thời gian đơn cũ, đơn mới chạy hai luật.
+- **Hiến chương:** 1.1 («ai đang giữ tiền của ai»: phía đối tác không giữ tiền của Tour Đảo, họ nợ Tour Đảo); 4.2 (tiền là hình chiếu của sự kiện: Cách Chốt lấy sự kiện «đã giao», Cách Xác nhận lấy sự kiện «xác nhận»); 4.3 (một sổ: giữ, điều kiện ở 11.5); 5.1 (bất biến hai lớp: Cách Xác nhận khôi phục, Cách Chốt chưa); 5.4 (một hàm một số); 5.6 (mốc chụp mức không đổi ở cả hai cách; Cách Xác nhận đổi mốc ghi nghĩa vụ, là mốc của ADR-0079); 5.14 (hai trục thời gian, khoá kỳ: dòng chênh sau khi khoá ghi vào kỳ đang mở; Cách Xác nhận đổi nghĩa số dư cuối tháng); 5.17 (sổ vàng: phải duyệt lại ca mẫu); 5.23 (giá trị tự khai không lên chứng từ khi chưa có người khác xác minh: theo chữ, biên nhận luồng B thuộc diện này; là chỗ lệch cần chủ chấp nhận rõ, như ADR-0275 Đ2 đã bỏ bước Kế toán xác nhận theo lời chủ).
+- **Chọn:** Cách Chốt, đi từng phần; để ngỏ Cách Xác nhận. Lỗi thật nó chặn: khoản khách trả trước bị ghi thành nợ của đối tác và trừ qua lại với tiền nộp; đối tác phải khai «khách đã trả» mới nộp được tiền; sổ ghi đối tác «đang giữ» hoa hồng sau khi đã trả đủ; không có tổng nợ theo đối tác. Chỗ lệch cần chủ biết: 5.1 (trần nộp ở mã), 5.23 (biên nhận tự khai), và thời gian đơn cũ, đơn mới chạy hai luật.
 
 ## 14. Chuyển tiếp
 
-- Theo khuôn mở rộng rồi thu gọn: mỗi lát thêm đường mới theo dấu của đơn, giữ đường cũ cho đơn cũ. «Dọn đường cũ» chỉ gỡ được đường ghi; đường đọc các loại dòng cũ phải giữ mãi vì sổ chỉ-thêm.
-- **Bẫy khi hai luật chạy song song** (người phản biện đã chạy hàm): một đối tác có đơn cũ «đang giữ 1.050.000» và đơn theo Cách Y «nợ 997.500» thì màn cộng theo đối tác ra «đang giữ 2.047.500», trong khi nợ thật là 1.995.000. Màn Sổ công nợ, bảng khoá tháng và câu chặn xoá hồ sơ phải nằm trong phạm vi của lát đổi luật.
+- Theo Cách Chốt, chuyển tiếp nhẹ: phần 3 chỉ là thôi ghi dòng giữ hộ và khoản khai kèm cho đơn mới; hàm hiện có vẫn tính đúng đơn đã có dòng giữ hộ (người phản biện đã chạy). Ba lối ở gạch thứ tư dưới đây chủ yếu là chuyện của phần 4 và của Cách Xác nhận.
+- Theo khuôn mở rộng rồi thu gọn: mỗi phần thêm đường mới theo dấu của đơn, giữ đường cũ cho đơn cũ. «Dọn đường cũ» chỉ gỡ được đường ghi; đường đọc các loại dòng cũ phải giữ mãi vì sổ chỉ-thêm.
+- **Bẫy khi hai luật chạy song song** (người phản biện đã chạy hàm): một đối tác có đơn cũ «đang giữ 1.050.000» và đơn theo Cách Xác nhận «nợ 997.500» thì màn cộng theo đối tác ra «đang giữ 2.047.500», trong khi nợ thật là 1.995.000. Màn Sổ công nợ, bảng khoá tháng và câu chặn xoá hồ sơ phải nằm trong phạm vi của phần đổi luật.
 - Chuyển cọc từ đơn huỷ luật cũ sang đơn luật mới sinh dòng giữ hộ trên đơn mới (ADR-0089 đ6; R): phải có luật.
 - **Đơn đang mở lúc đổi luật**, ba lối: (a) đơn đã xác nhận giữ luật cũ tới khi xong; (b) ghi bù một lần cho mọi đơn đang mở; (c) đơn đang mở chưa có dòng sổ nào của phía đối tác thì chuyển sang luật mới mà không sửa dòng nào, đơn còn lại giữ luật cũ. Chọn lối nào cần số liệu thật: ADR-0279 ghi 9 đơn đang mở ngày 21/12; chưa ai kiểm lại, và chưa rõ dữ liệu đơn đã là dữ liệu thật chưa.
 - Trước mỗi bản: trình chủ danh sách đơn đang mở bị ảnh hưởng, đọc từ bản chạy thật (khuôn tiêu chí 14 của ADR-0280). Phiên đám mây không đọc được bản chạy thật; việc này phải làm ở phiên trên máy của chủ.
@@ -355,7 +368,7 @@ Mỗi lượt duyệt tối đa ba quyết định chạm quyền, dữ liệu (
 ## 15. Cách tính ví dụ
 
 - **Ví dụ mục 3.** Người soạn chạy hàm thật của kho ở lần lưu `9418fd4d` (`tinhConLai`, `phiDaNop`, `nopVuotGiu`, `soDuCap`, `sinhPhieuDaGiao`, `phanMayGhi` ở `B/rules.ts`). Người kiểm lượt ba dựng lại cả năm thời điểm **qua lệnh thật** (giá 1.050.000, mức 5 %, khai trước 500.000; hai biến thể văn phòng lập và đối tác lập, ra cùng số): sổ 0; 500.000; 1.050.000; 52.500; 0. Chữ màn tính bằng `cauSoDu`: «Đang giữ 500.000 ₫», «Đang giữ 1.050.000 ₫», «Đang giữ 52.500 ₫». Phiếu còn 997.500; 997.500; 997.500; 0; 0. Gửi X = 0 bị 409; khoản máy ghi lúc chốt bằng 0.
-- **Bảng mục 4.** Cột Cách X ở thời điểm 4 dựa trên hàm thuần hiện có khi không có khoản khai kèm và không có dòng giữ hộ của bên đặt (người phản biện đã chạy: sổ −997.500, «Nộp trước 997.500», phiếu còn 0). Thời điểm 5 theo lát 4 (ghi thẳng dòng nghĩa vụ) là đi tay, chưa có mã. Cột Cách Y toàn bộ là đi tay.
+- **Bảng mục 4.** Cột Cách Chốt ở thời điểm 4 dựa trên hàm thuần hiện có khi không có khoản khai kèm và không có dòng giữ hộ của bên đặt (người phản biện đã chạy: sổ −997.500, «Nộp trước 997.500», phiếu còn 0). Thời điểm 5 theo phần 4 (ghi thẳng dòng nghĩa vụ) là đi tay, chưa có mã. Cột Cách Xác nhận toàn bộ là đi tay. Ca có phí ở 11.2 do người phản biện chạy bằng hàm thật.
 - **Ca thu hộ.** Người kiểm lượt ba thử: «Tôi thu» tiền mặt 1.000.000 của hướng dẫn viên trên đơn nợ 900.000 thì nợ thành −100.000; «Công ty thu» thì nợ chưa đổi. Ca 50.000 ở mục 6 là SV-PD-41 (`golden/phi-dua-don.json`).
 
 ## 16. Vòng kiểm
@@ -366,6 +379,12 @@ Mỗi lượt duyệt tối đa ba quyết định chạm quyền, dữ liệu (
   - **Người kiểm dữ kiện: «đạt có điều kiện», không điểm chặn.** Ví dụ mục 3 đúng cả năm thời điểm khi dựng bằng lệnh thật. Ba điểm cao: câu về lựa chọn 12/11 dễ đọc ngược (b1 là cách chủ chọn, b2 là cách không được chọn); đoạn đơn huỷ bỏ sót ADR-0089 đ11, đ12 và lời chủ 2/10; bảng quyết định cũ thiếu ADR-0168 Đ2 mục 8 và ADR-0273 Đ1 mục 5. Ba điểm vừa (0177 đã bị 0182 thay; Phiếu công nợ còn mang số luồng B ở form nộp; ô «Khách thanh toán trước» của đơn «Khách lẻ») và mười điểm thấp. Người kiểm chạy bốn tệp bài kiểm liên quan: 136 trên 136 đạt; chạy `npm test` trọn bộ thì không xong trong giới hạn 25 phút, nên **không xác nhận** con số của người soạn ở dòng cuối mục này.
   - **Người phản biện thiết kế: «chưa đủ để trình chủ».** Điểm chặn: bản 3 giấu một quyết định lớn (dời mốc ghi nợ về lúc xác nhận) trong đề nghị, không nêu phương án khác, không nêu hệ quả tới bảng khoá tháng, lời chủ 1/10, tên nhóm trên Sổ công nợ. Sáu điểm cao: đơn huỷ phải hỏi ngay; điểm chạm chưa có dòng giảm nợ và đường trả lại; «bước 1 không chia nhỏ được» không đứng; bẫy khi hai luật chạy song song; lộ trình thiếu chỗ cho đơn huỷ, phân định, sửa mức; ba câu hỏi chưa phải ba câu quan trọng nhất.
   - **Người soạn đã tự mở mã và ADR kiểm lại** các điểm chặn và cao của cả hai (lời chủ 1/10 ở ADR-0079, 0080; `balancesAt`; `nhomDonCuaBen`; ADR-0089 đ11, đ12; ADR-0168 Đ2 mục 8; ADR-0273 Đ1 mục 5; `BANG_TIEN_CUA_DON`) và thấy đúng.
-  - **Bản 4 sửa theo cả hai:** trình hai cách sổ, đổi khuyến nghị sang Cách X; đổi ba câu hỏi; lộ trình thành các lát; viết lại mục 6, 11, 12, 13, 14; nửa cho chủ bớt số hiệu.
-- **Bản 4:** (kết quả kiểm lại điền ở dưới.)
+  - **Bản 4 sửa theo cả hai:** trình hai cách sổ, đổi khuyến nghị sang Cách Chốt; đổi ba câu hỏi; lộ trình thành các phần; viết lại mục 6, 11, 12, 13, 14; nửa cho chủ bớt số hiệu.
+- **Soát lại bản 4 (người phản biện của lượt ba, chỉ đọc): «đủ để trình chủ nếu sửa bốn điểm».** Điểm chặn và phần lớn điểm cao của lượt ba được xác nhận đã giải đúng. Cách Chốt đứng được với đơn đi luật công nợ: người phản biện đã chạy hàm thật cho ví dụ mục 4 và cho ca có phí. Bốn điểm cao mới, đã sửa ở bản 5:
+  - theo Cách Chốt, Sổ công nợ và bảng khoá tháng không lúc nào ghi đối tác đang nợ, và bảng khoá tháng hiện tiền nộp trước thành số âm không nhãn; phải nói thẳng ở mục 4 và ở câu 2;
+  - phần 3 của lộ trình còn ba việc chưa định (đơn ngoài luật công nợ; nơi lưu số khách trả đối tác và số hướng dẫn viên cần thu; khoản thu không có dòng sổ làm lệch bước chốt);
+  - phần 4 thiếu dòng «Tour Đảo thu hộ», làm sai ca hướng dẫn viên thu dư;
+  - câu 3 thiếu một lựa chọn và chưa công bằng.
+  - Cũng đã sửa các câu nói quá ở nửa cho chủ, và đổi tên hai cách từ «X», «Y» thành «Chốt», «Xác nhận».
+- **Bản 5 chưa được soát lại.**
 - **Bộ kiểm máy của kho** (`npm test`, người soạn chạy trên bản làm việc riêng có bản 3): thoát 0 ở cả hai bước; bước một 12.606 bài, 12.602 đạt, 0 đỏ, 4 để ngỏ; bước hai 1 trên 1 đạt. Lượt chạy đầu đỏ hơn 50 tệp vì máy đám mây chưa cài gói; cài xong chạy lại thì xanh. Kết quả này chỉ cho biết tệp tài liệu mới không làm đỏ bài nào; người kiểm lượt ba không tái hiện được trọn bộ.
