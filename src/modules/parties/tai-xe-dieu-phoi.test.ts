@@ -219,5 +219,9 @@ test("TC-3 parties/index.ts xuất đúng hai mươi hai hàm mới (sdtChinhCua
     // pty_post_review_mark
     "coHoSoMangLienHe", "cauDatDauChoHauKiem", "cauGoDauChoHauKiem",
     // ADR-0257 Đ4.1 (Task 6): danh sách «Chờ hậu kiểm» hiện cờ «có phiếu tự khai đang chờ» — chỉ mã hồ sơ
-    "hoSoCoPhieuTuKhaiCho"].sort());
+    "hoSoCoPhieuTuKhaiCho",
+    // Bản vá L1 (24–25/12/2026 — mã lệch ADR-0182 Đ1 mục 6 «Không tính: khoản đại lý tự khai»; ADR-0170 Đ2 mục 2): liên kết «Người quản lý của» / «Thành viên của» tới tổ chức kèm
+    // khoảng hiệu lực, cả dòng đã đóng — billing (`phiaDoiTacNhieuDon`) so với ngày ghi khoản thu để không tin tiền người của tổ chức cầm như tiền nhân viên Tour Đảo. Chỉ khoá và
+    // ngày, chỉ đọc; không phải điều kiện cho phép. THÊM một hàm công bố = đổi hợp đồng công bố của parties: chủ dự án duyệt khi gộp bản vá.
+    "tcLienKetCuaToChuc"].sort());
 });
