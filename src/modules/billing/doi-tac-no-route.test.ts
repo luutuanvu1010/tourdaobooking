@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { seedStaff } from "../../../tests/audit/harness.mjs";
 import { A, ACC, ADM, H, INTERN, LAI, PARTNER, SUP, inDays, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
+import { gieoBanChup } from "../../../tests/audit/gieo-ban-chup.mjs";
 import { anhBienLai, homNayVn } from "../../../tests/audit/nop-theo-cong-no.mjs";
 import { datQuaHan } from "../../../tests/audit/tra-sau-moc.mjs";
 
@@ -19,12 +20,13 @@ const GIA_ZB1 = 500_000; // 2 người lớn × 300.000 − hoa hồng 50.000 / 
 const GIA_ZA1 = 900_000; // 2 người lớn × 500.000 − 100.000
 const DUONG = "/api/ledger/doi-tac-no";
 
-async function dung(): Promise<W> {
+async function dung(coMuc = true): Promise<W> {
   const w = setup();
   seedStaff(w.sqlite, { id: LAI_KT, phone: "0900000046", name: "Lai Kế Toán", perms: ["ACCOUNTING", "PARTNER"] });
   const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
   const tk = await w.call("PUT", `/api/parties/${ct}/tai-khoan-nhan-tien`, { as: SUP, body: { maNganHang: "VCB", soTaiKhoan: "0011001234567", chuTaiKhoan: "CONG TY TNHH TOUR DAO", truocDo: null } });
   assert.equal(tk.status, 200, tk.text);
+  if (!coMuc) return w;
   const m = await w.call("POST", "/api/pricing/hoa-hong", { as: ACC, body: { doiTuong: { loai: "VAI", code: "TRAVEL_AGENCY" }, phamVi: "ALL", kieu: "PER_PAX", moiKhach: 50_000, tuNgay: "2026-01-01" } });
   assert.equal(m.status, 201, m.text);
   return w;
@@ -199,4 +201,35 @@ test("Không đổi — route mới CHỈ ĐỌC: không thêm dòng nào vào s
   assert.ok((truoc.so.soDu as any[]).length > 0, "chống bài rỗng: sổ đang có số dư");
   for (let i = 0; i < 2; i++) assert.equal((await doc(w)).status, 200);
   assert.deepEqual({ so: (await w.call("GET", "/api/ledger", { as: ACC })).json, dem: dem() }, truoc);
+});
+
+test("Đơn thiếu mức hoa hồng: vẫn hiện, tính theo giá bán lẻ, mang cờ để màn ghi «chưa có mức hoa hồng, tính theo giá bán lẻ»; đơn đủ mức thì không có cờ", async () => {
+  const thieu = await dung(false); // chưa đặt mức hoa hồng nào cho loại đối tác
+  const id = await donDaiLy(thieu, "ZB1", "PREPAID");
+  const p = await thieu.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: ACC });
+  assert.deepEqual((p.json.phieu.dong as any[]).map((d) => d.thieuMuc), [true], "Phiếu của đơn cũng ghi dòng thiếu mức");
+  const h = hangCua(await doc(thieu));
+  assert.deepEqual([h.don[0].orderId, h.don[0].thieuMuc, h.don[0].tong, h.no], [id, true, 600_000, 600_000], "thiếu mức ⇒ giá bán lẻ 600.000, có cờ");
+  const du = await dung();
+  await donDaiLy(du, "ZB1", "PREPAID");
+  assert.equal(hangCua(await doc(du)).don[0].thieuMuc, false);
+});
+
+test("Đơn do người của một tổ chức đối tác lập được gom về TỔ CHỨC đứng tên đơn (bên đặt), không về hồ sơ của người lập", async () => {
+  const w = await dung();
+  const AT = "2026-12-01T00:00:00.000Z";
+  const TO_CHUC = "pty-to-chuc-the-no";
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Công Ty Lữ Hành Thử', 1, ?, ?)").run(TO_CHUC, AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-to-chuc-the-no', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)").run(TO_CHUC, AT, AT);
+  // Đơn do tài khoản Đối tác (thành viên) lập, đứng tên tổ chức: dựng thẳng (chèn nháp → dịch vụ → xác nhận → bản chụp), tổng 600.000.
+  const id = "d7000000-0000-4000-8000-000000000001";
+  w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, booker_party_id, payment_term, created_at, updated_at)
+    VALUES (?, 'TD-TO-CHUC-1', ?, 'draft', 'Khách Giả', '0900000099', 600000, 600000, 600000, ?, 'PREPAID', ?, ?)`).run(id, PARTNER, TO_CHUC, AT, AT);
+  w.sqlite.prepare(`INSERT INTO order_service (id, order_id, catalog_code, name, unit, pax_adult, depart_date) VALUES (?, ?, 'ZB1', 'Tour thường', 'perPax', 2, ?)`).run(`${id}-s`, id, inDays(3));
+  w.sqlite.prepare(`INSERT INTO order_item (id, order_id, service_id, catalog_code, pax_code, description, quantity, unit_price, catalog_price, line_total) VALUES (?, ?, ?, 'ZB1', 'adult', 'Người lớn', 2, 300000, 300000, 600000)`).run(`${id}-i`, id, `${id}-s`);
+  w.sqlite.prepare(`UPDATE orders SET status = 'confirmed', confirmed_at = ?, updated_at = ? WHERE id = ?`).run(AT, AT, id);
+  gieoBanChup(w.sqlite, id);
+  const r = await doc(w);
+  assert.deepEqual((r.json.doiTac as any[]).map((h) => [h.partyId, h.ten, h.soDon, (h.don as any[]).map((d) => d.orderId)]), [[TO_CHUC, "Công Ty Lữ Hành Thử", 1, [id]]], "một hàng, đứng tên tổ chức");
+  assert.equal(hangCua(r, BEN), undefined, "người lập (thành viên) không có hàng riêng");
 });

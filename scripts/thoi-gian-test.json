@@ -1142,5 +1142,10 @@
  "src/xoa-mot-lenh-co-ten.test.ts": 0.5,
  "src/duyet-tra-sau-cho-ve.test.ts": 15,
  "src/duyet-tra-sau-cho-ve-csdl.test.ts": 3,
- "src/shared/duyet-tra-sau-cho-ve.test.ts": 0.2
+ "src/shared/duyet-tra-sau-cho-ve.test.ts": 0.2,
+ "src/modules/billing/doi-tac-no-luat.test.ts": 0.2,
+ "src/modules/billing/doi-tac-no-repo.test.ts": 1.4,
+ "src/modules/billing/doi-tac-no-route.test.ts": 2.5,
+ "src/modules/billing/doi-tac-no-toc-do.test.ts": 4.3,
+ "src/modules/orders/ben-dat-chi-khach-le.test.ts": 1.0
 }

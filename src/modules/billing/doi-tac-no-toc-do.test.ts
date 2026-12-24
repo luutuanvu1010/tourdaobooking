@@ -100,3 +100,18 @@ test("V4 — tốc độ: 500 đơn đối tác còn nợ (cùng 50 đơn khách
   assert.ok(kq.ms <= TRAN_MS, `route mất ${kq.ms.toFixed(0)} ms cho ${soHien} đơn — trần của đặc tả là ${TRAN_MS} ms`);
   assert.equal(kq.soCau, kqNho.soCau, "gấp năm số đơn mà số câu truy vấn không đổi — không có vòng lặp câu đọc theo từng đơn");
 });
+
+test("khoản chờ KHÔNG bị cắt ở 200: 205 đơn cùng có khoản nộp chờ ⇒ cả 205 đơn mang số đang chờ (danh sách hàng chờ của màn cắt ở 200 dòng, thẻ thì không được cắt)", async () => {
+  const w = setup();
+  await gieo(w, 210);
+  // Mỗi đơn đối tác một khoản nộp CHỜ 1.000 đ (chỉ mục duy nhất: một khoản chờ mỗi đơn), chèn thẳng — đi qua route cho 205 đơn thì bài chậm vô ích.
+  const dons = w.q("SELECT o.id, o.booker_party_id AS ben FROM orders o WHERE o.booker_party_id LIKE 'pty-47000000-%' ORDER BY o.order_code LIMIT 205") as { id: string; ben: string }[];
+  assert.equal(dons.length, 205);
+  const chen = w.sqlite.prepare(`INSERT INTO bil_agent_remittance (id, order_id, agent_party_id, amount, transfer_date, status_code, created_at, created_by, updated_at, updated_by)
+    VALUES (?, ?, ?, 1000, '2026-12-24', 'PENDING', ?, ?, ?, ?)`);
+  dons.forEach((d, i) => chen.run(`nop-v4-${String(i).padStart(4, "0")}`, d.id, d.ben, `2026-12-24T00:00:${String(i % 60).padStart(2, "0")}.${String(i).padStart(3, "0")}Z`, A, AT, A));
+  const { json } = await goi(w);
+  const hang = json.doiTac as any[];
+  assert.equal(hang.reduce((t, h) => t + h.choXacNhan, 0), 205 * 1000, "tổng số đang chờ của mọi hàng");
+  assert.equal(hang.flatMap((h) => h.don as any[]).filter((d) => d.choXacNhan === 1000).length, 205, "cả 205 đơn đều ghi «chờ Kế toán xác nhận»");
+});

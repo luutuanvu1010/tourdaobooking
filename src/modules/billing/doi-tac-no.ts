@@ -6,7 +6,7 @@ import { benDatChiKhachLe, phaiThuNhieuDon } from "../orders";
 import { congNoNhieuDon } from "./cong-no-dai-ly";
 import { gomDoiTacNo, type DonDoiTacNo } from "./doi-tac-no-luat";
 import { donTinhCongNo } from "./doi-tac-no-repo";
-import { nopChoTatCa } from "./khoan-nop-repo";
+import { nopChoTheoDon } from "./khoan-nop-repo";
 import { partyLabels } from "./repository";
 
 /**
@@ -22,14 +22,12 @@ export async function doiTacNo(db: D1Database, bayGio: string = new Date().toISO
   });
   const ids = hien.map((d) => d.id);
   const ben = [...new Set(hien.map((d) => d.booker_party_id))];
-  const [ngay, nop, ten, khachLe] = await Promise.all([
+  const [ngay, nopCho, ten, khachLe] = await Promise.all([
     phaiThuNhieuDon(db, ids), // chỉ lấy ngày đi sớm nhất của đơn (hàm công bố của orders)
-    ids.length > 0 ? nopChoTatCa(db) : Promise.resolve([]),
+    nopChoTheoDon(db, ids), // tổng khoản nộp chờ theo từng đơn, không trần dòng
     partyLabels(db, ben),
     benDatChiKhachLe(db, ben),
   ]);
-  const nopCho = new Map<string, number>();
-  for (const n of nop) nopCho.set(n.order_id, (nopCho.get(n.order_id) ?? 0) + n.amount);
   const don: DonDoiTacNo[] = hien.map((d) => {
     const p = kq.get(d.id)!.phieu!;
     return {

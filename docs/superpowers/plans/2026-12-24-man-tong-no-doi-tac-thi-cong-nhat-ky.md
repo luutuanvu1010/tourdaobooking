@@ -47,12 +47,13 @@ Kết luận của người kiểm: làm được V1–V5 sau khi sửa các đi
 - **R8. «Ngày đi gần nhất»** = ngày đi SỚM NHẤT trong các đơn được tính của bên đó; ngày đã qua đứng trước ngày sắp tới; bên không có ngày đi đứng sau cùng. Trong một hàng: đơn quá hạn trước, rồi ngày đi sớm, rồi số còn lại lớn.
 - **R9. Tài khoản lai** (kể cả Kế toán + Đối tác): route mới trả 403 với câu sẵn có của chi tiết một bên. `GET /api/ledger` không đổi.
 
-## Bài canh đã khai (đều theo hướng siết, không thêm ngoại lệ nào)
+## Bài canh đã khai (không thêm tên nào vào danh sách ngoại lệ)
 
-- `src/architecture.test.ts`: tệp `modules/billing/doi-tac-no-repo.ts` vào `STRICT` (chịu bài EXPLAIN).
-- `src/route-access.test.ts`: thêm dòng ảnh chụp, 686 → 687 route.
-- `tests/audit/thung-rac-quet-khung.mjs`: route vào `PHAI_NHAY`; bài tĩnh đếm route dưới `/api/ledger` 16 → 17, route mới vào nhóm «tính từ đơn, PHẢI lọc».
-- `tests/audit/thung-rac-ho-so-khung.mjs`: route vào `KHONG_VOI_TOI_HO_SO` kèm lý do cấu trúc (hồ sơ còn là bên đặt của đơn chưa xoá thì lệnh Xoá bị chặn). Người kiểm độc lập ở V7 cần soát riêng dòng này.
+- `src/architecture.test.ts`: tệp `modules/billing/doi-tac-no-repo.ts` vào `STRICT` (chịu bài EXPLAIN). Siết.
+- `src/route-access.test.ts`: thêm dòng ảnh chụp, 686 → 687 route. Cập nhật bắt buộc khi thêm route.
+- `tests/audit/thung-rac-quet-khung.mjs`: route vào `PHAI_NHAY`; bài tĩnh đếm route dưới `/api/ledger` 16 → 17, route mới vào nhóm «tính từ đơn, PHẢI lọc». Siết.
+- `tests/audit/thung-rac-ho-so-khung.mjs`: route vào `KHONG_VOI_TOI_HO_SO` kèm lý do cấu trúc (hồ sơ còn là bên đặt của đơn chưa xoá thì lệnh Xoá bị chặn). **Đây KHÔNG phải siết** (sửa lời theo người kiểm độc lập ở V7): là một lời xếp loại tay, miễn cho route này việc chứng minh bài quét hồ sơ «với tới» nó; phép dò dấu vết sau khi xoá vẫn chạy trên route. Người kiểm đã đối chiếu lý do với mã (`DEM_DON_GAN_HO_SO`) và thấy đúng; gỡ dòng này thì bài quét hồ sơ đỏ.
+- `scripts/thoi-gian-test.json`: thêm số đo của năm tệp kiểm mới. Bài «bảng giây» đòi ít nhất 90 % tệp kiểm có số đo; năm tệp mới kéo tỷ lệ xuống 89,7 % nên bài đỏ. Số ghi vào là số đo trên MÁY PHIÊN (0,2 đến 4,3 giây), không phải số của GitHub: máy phiên không tải được tệp kết quả của lượt kiểm trên GitHub (mạng của phiên chặn máy chủ lưu tệp). Lượt kiểm đầu trên GitHub nên chép lại số thật.
 - Hai bài «số lạ» (`src/so-la-thuong-mai-toan-nen-tang.test.ts`, `src/so-la-doi-tac.test.ts`) tự quét route GET mới: xanh, không phải khai gì.
 
 ## Con số đo (V4, 24/12/2026, máy phiên đám mây 4 nhân, SQLite trong bộ nhớ của khung thử)
@@ -70,10 +71,31 @@ Kết luận của người kiểm: làm được V1–V5 sau khi sửa các đi
 - **Bảng tham chiếu:** tệp nguồn phần khái niệm chỉ sửa bằng công cụ sửa tệp (móc chặn đúng hai lần sửa bằng dòng lệnh ngày 24/12, chưa ghi gì). Tám dòng mới mang trạng thái «đã chốt» theo lời duyệt đặc tả; chủ cần xem lại vì lời duyệt là một lần bấm cho cả đặc tả.
 - **Máy phiên đám mây chạy kịch bản Chrome** bằng Chromium có sẵn; kết nối giữ-sống của `fetch` tới `wrangler dev` hay bị đóng nên kịch bản mới tự thử lại ở hàm `call` của nó, còn kịch bản cũ chạy kèm một tệp nạp trước ngoài kho. Một lần chạy kịch bản cũ đỏ vì «database is locked» của máy chủ thử (lỗi hạ tầng), chạy lại xanh.
 
+## Kiểm cuối (V7, 24/12/2026)
+
+**Người kiểm độc lập (chỉ đọc, trên `6ce9abe`): «đạt có điều kiện».** Số tiền và quyền đúng: ba số lấy thẳng từ Phiếu, chỉ cộng ở luật thuần, khách lẻ không vào bốn ô tổng, trình duyệt không cộng trừ tiền; họ tự dựng một ca qua route thật (quá hạn 900.000, ân hạn 500.000, cần trả lại 100.000) và khớp tính tay; tự làm lại phép gỡ kiểm quyền trên bản sao (đỏ rồi xanh). Phát hiện và cách xử lý:
+
+| Phát hiện | Xử lý |
+|---|---|
+| Nặng: đơn Thùng rác làm trái đặc tả đã duyệt, chưa có lời chủ. Lý do ADR có cơ sở nhưng không kín (ADR-0238 Đ1 vẫn cho Sổ công nợ hiện «Đơn đã xoá»; nợ Trả sau vẫn tính đơn đã xoá). Hệ quả: đơn thanh toán ngay chưa thu đồng nào không có dòng sổ, xoá đi thì nợ không còn ở thẻ nào; đơn «chưa có tiền» thì người được cấp «Quyền xoá» xoá được. Người thi công đáng lẽ phải dừng và hỏi | **Chờ chủ** (câu 4). Người thi công nhận: đã nêu với chủ ngay khi bài quét đỏ và làm tiếp theo ADR, nhưng chưa dừng phần việc này để chờ lời chủ |
+| Vừa: khoản chờ bị cắt ở 200 (dùng lại danh sách hàng chờ có `LIMIT 200`) | **Đã sửa:** câu đọc riêng `remittances_pending_by_orders` cộng theo từng đơn, không trần; bài «khoản chờ KHÔNG bị cắt ở 200» đỏ trước (200.000 thay vì 205.000), xanh sau |
+| Vừa: hai gạch của mục 3 chưa có bài khoá (đơn thiếu mức hoa hồng; đơn đứng tên tổ chức) | **Đã thêm** hai bài route. Bài thiếu mức đã thấy chặn thật: đổi cờ thành `false` thì đỏ |
+| Nhẹ: chỉ còn khách lẻ nợ thì câu trống sai | **Đã sửa:** không đối tác nào nợ thì ghi đúng câu của đặc tả |
+| Nhẹ: nút «Khách lẻ» chỉ in tổng nợ, không in phần cần trả lại | Chưa sửa: nút chỉ đủ chỗ cho một số; phần cần trả lại hiện ở từng hàng |
+| Nhẹ: «ngày đi gần nhất» là tự diễn giải (R8); bên chỉ có phần cần trả lại có thể đứng trên bên đang nợ | Giữ đúng thứ tự của đặc tả, không thêm tiêu chí; ghi vào «Chờ chủ» câu 6 |
+| Nhẹ: sổ ghi quá «đều theo hướng siết» | **Đã sửa lời** ở mục «Bài canh đã khai» |
+| Nhẹ: chưa có kịch bản thử đầu-cuối (`tests/e2e`) cho route mới | **Chưa làm:** bộ thử đầu-cuối có đăng nhập không chạy được trên máy phiên (bước xác minh đăng nhập cần mạng ngoài, máy chủ trả 503); không viết kịch bản mà không chạy được. Route đã có bài route trên máy chủ thật và kịch bản Chrome đi qua HTTP thật |
+| Nhẹ: bảng màn của tài liệu thiết kế thiếu câu «tài khoản giữ quyền Đối tác không có thẻ mới» | **Đã thêm** |
+
+**Người đánh giá giao diện (chỉ đọc, khổ 390 và 1280, máy đo + ảnh kịch bản): thẻ mới không có phát hiện mức nặng.** Một phát hiện nặng ở thẻ «Tiền đang giữ» là lỗi CÓ SẴN, không do lần sửa này: liên kết «Khoá sổ tháng ›» ở khổ 390 chỉ cao 18 (dưới 44), **không sửa ở việc này** (ngoài phạm vi), ghi cho chủ. Điểm nhỏ đã sửa: dòng «trong đó … chờ Kế toán xác nhận» nay đứng sau con số nó nói tới (hàng, thẻ con, ô bảng) và không lặp ở tóm tắt chi tiết; bốn ô tổng chia đều bề ngang và thẳng hàng (biến thể mới `data-o="deu"` của dải số); số ở ô chiều ngược của bảng thẳng hàng với hai số cạnh; ô tìm ẩn khi thẻ chưa có số. Điểm nhỏ chưa sửa: thẻ mới ở điện thoại không có lối sang Khoá sổ tháng; hàng chỉ có đơn trả sau lặp cùng một số («1 đơn · 300.000 ₫ · trong đó trả sau 300.000 ₫», giữ để khớp ví dụ 8); trạng thái rỗng không có lối đi tiếp (đúng câu đặc tả); «Công ty» và «công ty» trong câu dẫn của thẻ cũ (câu mới chép nguyên văn đặc tả, câu cũ không đổi); liên kết mã đơn ở thẻ con thấp hơn 44. Chưa chấm được bằng máy: trạng thái có dữ liệu (máy đo chỉ tới trạng thái rỗng), tên dài, hơn 50 đối tác, khối rộng từ 1040.
+
+**Lệnh và kết quả sau khi sửa:** ghi ở báo cáo `docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac-ket-qua.md`.
+
 ## Chờ chủ
 
 1. Bài Hướng dẫn Kế toán đã chạm trần: cắt chữ cũ (người thi công đề xuất đoạn cắt), hay chưa thêm mục lần này, hay nới trần.
 2. Đơn trả sau đã qua hạn trả mà còn ân hạn: «Trả sau trong hạn» (đang làm) hay «Quá hạn».
 3. Đơn «Trả lúc check-in»: «Thanh toán ngay chưa trả» (đang làm) hay cách khác.
-4. Đơn trong Thùng rác: không vào thẻ theo ADR-0165, ADR-0238 (đang làm), hay vẫn tính như đặc tả (cần lời duyệt riêng để thêm ngoại lệ vào bài quét).
+4. Đơn trong Thùng rác: không vào thẻ theo ADR-0165, ADR-0238 (đang làm), hay vẫn tính như đặc tả (cần lời duyệt riêng để thêm ngoại lệ vào bài quét). Người kiểm độc lập xếp mức nặng: phải có lời chủ trước khi gộp.
 5. Tệp bản nghiên cứu để hoàn tất V0.
+6. «Ngày đi gần nhất» đang là ngày đi sớm nhất trong các đơn của bên đó, kể cả ngày đã qua và đơn chỉ cần trả lại: giữ, hay cho bên đang nợ đứng trước bên chỉ có phần cần trả lại.

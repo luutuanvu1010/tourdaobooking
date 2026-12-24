@@ -31,6 +31,17 @@ const call = async (...a) => {
     }
   }
 };
+// `env.sql` chạy `wrangler d1 execute` trên tệp D1 mà máy chủ thử đang mở: có lúc vấp «database is locked» (SQLITE_BUSY) — lỗi hạ tầng, câu chưa chạy nên thử lại là an toàn.
+const sql = (cau) => {
+  for (let i = 0; ; i++) {
+    try { return env.sql(cau); } catch (e) {
+      if (i >= 5 || !/database is locked|SQLITE_BUSY/.test(`${e?.message ?? e}${e?.stdout ?? ""}${e?.stderr ?? ""}`)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+    }
+  }
+};
+// Kịch bản chết giữa lúc dựng dữ liệu (trước khối try … finally bên dưới) thì vẫn tắt máy chủ thử và Chrome: phần đầu của `env.stop()` là các lệnh tắt chạy ngay.
+process.on("exit", () => { void env.stop(); });
 const b = boDem("SO CONG NO — THE DOI TAC NO (dac ta 2026-12-24)");
 const ANH = join(OUT, "anh");
 mkdirSync(ANH, { recursive: true });
@@ -51,11 +62,11 @@ let demMa = 0;
 
 // ---- Danh mục thử (giá chọn để ra đúng số của đặc tả) và mức hoa hồng riêng từng đối tác ----
 const T = "'2026-12-01T00:00:00.000Z'";
-env.sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,price_senior,price_infant,sheet_row,in_sheet,first_seen_at,updated_at) VALUES
+sql(`INSERT INTO catalog_item (code,name,unit,price_adult,price_child,price_senior,price_infant,sheet_row,in_sheet,first_seen_at,updated_at) VALUES
   ('ZN1050','Tour thử 1.050','perPax',1050000,NULL,NULL,NULL,91,1,${T},${T}), ('ZN1000','Tour thử 1.000','perPax',1000000,NULL,NULL,NULL,92,1,${T},${T}),
   ('ZN400','Vé thử 400','perPax',400000,NULL,NULL,NULL,93,1,${T},${T}), ('ZN6250','Tour thử 6.250','perPax',6250000,NULL,NULL,NULL,94,1,${T},${T})`);
 for (const ma of ["ZN1050", "ZN1000", "ZN400", "ZN6250"]) dung(await call(CHU, "POST", "/api/cai-dat/xac-nhan-don", { pham: "SERVICE", ma, canXacNhan: false }), 200, `tắt cờ cần xác nhận ${ma}`);
-const partyCua = (a) => env.sql(`SELECT party_id FROM staff WHERE phone = '${a.phone}'`)[0].party_id;
+const partyCua = (a) => sql(`SELECT party_id FROM staff WHERE phone = '${a.phone}'`)[0].party_id;
 const BEN = Object.fromEntries(Object.entries(DL).map(([k, a]) => [k, partyCua(a)]));
 const HDV_PARTY = partyCua(HDV);
 const muc = async (k, ma, tyLeBp) => dung(await call(CHU, "POST", "/api/pricing/hoa-hong", { doiTuong: { loai: "DOI_TAC", partyId: BEN[k] }, phamVi: "SERVICE", catalogCode: ma, kieu: "RATE", tyLeBp, tuNgay: vnDate(0) }), 201, `mức riêng ${k} ${ma}`);
@@ -97,12 +108,12 @@ const A2 = await lapGium("Khách A Hai", "A", dv("ZN1000", 1_000_000, vnDate(5),
 assert.deepEqual(await baSo(A2), [950_000, 0, 950_000], "đơn 2 của A trước khi nộp");
 const pA2 = await phieu(A2, BH);
 dung(await call(BH, "POST", `/api/orders/${A2.id}/khoan-nop-thay`, { soTien: 500_000, ngayChuyen: vnDate(0), khachDaTra: pA2.nop.khachDaTra ?? 0, bienLai: { noiDung: PNG } }), 201, "ghi đối tác A đã chuyển 500.000");
-const nopA2 = env.sql(`SELECT id FROM bil_agent_remittance WHERE order_id = '${A2.id}' ORDER BY rowid DESC LIMIT 1`)[0].id;
+const nopA2 = sql(`SELECT id FROM bil_agent_remittance WHERE order_id = '${A2.id}' ORDER BY rowid DESC LIMIT 1`)[0].id;
 dung(await call(KT, "POST", `/api/orders/${A2.id}/khoan-nop/${nopA2}/xac-nhan`, { maGiaoDich: `MATN${String(++demMa).padStart(6, "0")}`, soThucChuyen: 500_000 }), 200, "Kế toán xác nhận 500.000");
 assert.deepEqual(await baSo(A2), [950_000, 500_000, 450_000], "đơn 2 của A sau khi nộp");
 // B — đơn phải trả 950.000, hướng dẫn viên đã thu của khách 1.000.000 ⇒ Tour Đảo cần trả lại 50.000; đơn khác nợ 300.000.
 const B1 = await lapGium("Khách B Một", "B", dv("ZN1000", 1_000_000, vnDate(4), true));
-env.sql(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES ('${crypto.randomUUID()}', '${B1.id}', 'HANDLE', '${HDV_PARTY}', 'PENDING', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z', NULL, '2026-12-01T00:00:00.000Z', NULL)`);
+sql(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES ('${crypto.randomUUID()}', '${B1.id}', 'HANDLE', '${HDV_PARTY}', 'PENDING', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z', NULL, '2026-12-01T00:00:00.000Z', NULL)`);
 dung(await call(HDV, "POST", `/api/orders/${B1.id}/payments`, { soTien: 1_000_000, hinhThuc: "CASH", nguoiThu: "toi" }), 201, "hướng dẫn viên thu của khách 1.000.000");
 assert.deepEqual(await baSo(B1), [950_000, 1_000_000, -50_000], "đơn của B mà Tour Đảo cần trả lại");
 const B2 = await lapGium("Khách B Hai", "B", dv("ZN400", 400_000, vnDate(5), false));
@@ -118,10 +129,10 @@ await hanMuc("X");
 const X1 = await lapGium("Khách X", "X", dv("ZN400", 400_000, vnDate(9), false), "CREDIT");
 {
   const gio = (n) => new Date(Date.now() + n * 3_600_000).toISOString();
-  const trg = env.sql("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'orders_credit_due_forward_only'")[0]?.sql;
-  if (trg) env.sql("DROP TRIGGER orders_credit_due_forward_only");
-  env.sql(`UPDATE orders SET credit_due_at = '${gio(-72)}', credit_grace_until = '${gio(-48)}', credit_due_date = '${gio(-72 + 7).slice(0, 10)}' WHERE id = '${X1.id}'`);
-  if (trg) env.sql(trg);
+  const trg = sql("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'orders_credit_due_forward_only'")[0]?.sql;
+  if (trg) sql("DROP TRIGGER orders_credit_due_forward_only");
+  sql(`UPDATE orders SET credit_due_at = '${gio(-72)}', credit_grace_until = '${gio(-48)}', credit_due_date = '${gio(-72 + 7).slice(0, 10)}' WHERE id = '${X1.id}'`);
+  if (trg) sql(trg);
 }
 
 const chu = (sel) => `((el) => el ? el.innerText.replace(/\\s+/g, ' ').trim() : null)(document.querySelector(${JSON.stringify(sel)}))`;
@@ -129,7 +140,7 @@ const hangNo = (k) => chu(`#dtn-ds [data-doi-tac="${BEN[k]}"]`);
 const bam = (sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.click(); return true; })()`;
 const bamLoc = (ten) => `(() => { const el = [...document.querySelectorAll('#dtn-loc button')].find((x) => x.innerText.startsWith(${JSON.stringify(ten)})); if (!el) return false; el.click(); return true; })()`;
 const tenHang = `[...document.querySelectorAll('#dtn-ds [data-doi-tac]')].map((x) => x.querySelector('strong').innerText)`;
-const maDon = (o) => String(env.sql(`SELECT order_code FROM orders WHERE id = '${o.id}'`)[0].order_code);
+const maDon = (o) => String(sql(`SELECT order_code FROM orders WHERE id = '${o.id}'`)[0].order_code);
 /** Mở trang với phiên của `account`; `chan` = đường API bị làm hỏng ngay từ đầu (đặt `window.__chan = null` để thôi chặn). */
 async function moTrang(account, path, khung, chan = null) {
   const p = await env.openPage(khung);
@@ -169,7 +180,7 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     assert.deepEqual(await p.ev(`[...document.querySelectorAll('#dtn-tong [data-nhan-manh]')].map((x) => x.dataset.oTong)`), ["quaHan"], "«Quá hạn» là số duy nhất được nhấn");
     assert.equal(await p.ev(chu("#dtn-loc")), "Tất cả (5) Quá hạn (1) Trả sau (3) Thanh toán ngay (3) Cần trả lại (1) Có khoản chờ (1) Khách lẻ (0)");
     assert.deepEqual(await p.ev(tenHang), ["Đại Lý X", "Đại Lý Y", "Đại Lý A", "Đại Lý B", "Đại Lý Z"], "ví dụ 7: quá hạn trước, rồi ngày đi gần nhất");
-    assert.equal(await p.ev(hangNo("A")), "Đại Lý A trong đó 997.500 ₫ chờ Kế toán xác nhận 2 đơn · 1.447.500 ₫ · trong đó trả sau 450.000 ₫", "ví dụ 1, 6");
+    assert.equal(await p.ev(hangNo("A")), "Đại Lý A 2 đơn · 1.447.500 ₫ · trong đó trả sau 450.000 ₫ trong đó 997.500 ₫ chờ Kế toán xác nhận", "ví dụ 1, 6: dòng khoản chờ đứng sau con số");
     assert.equal(await p.ev(hangNo("B")), "Đại Lý B Đối tác nợ Tour Đảo 300.000 ₫ · Tour Đảo cần trả lại đối tác 50.000 ₫", "ví dụ 3, 4");
     assert.equal(await p.ev(hangNo("X")), "Đại Lý X Quá hạn 300.000 ₫ 1 đơn · 300.000 ₫ · trong đó trả sau 300.000 ₫");
     assert.equal(await p.ev(hangNo("Y")), "Đại Lý Y 1 đơn · 997.500 ₫", "ví dụ 2: đơn chưa có dòng sổ vẫn có ở thẻ này");
@@ -204,13 +215,14 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     await sleep(400);
     assert.equal(await p.ev("location.hash"), `#doi-tac-no=${encodeURIComponent(BEN.A)}`);
     assert.equal(await p.ev(`document.querySelector('#dtn-ds-khu').hidden && document.querySelector('#dtn-tong-khu').hidden`), true, "chi tiết thay danh sách");
-    assert.equal(await p.ev(chu('#dtn-ct-khu [data-khoi="cau-hang"]')), "2 đơn · 1.447.500 ₫ · trong đó trả sau 450.000 ₫ trong đó 997.500 ₫ chờ Kế toán xác nhận");
+    assert.equal(await p.ev(chu('#dtn-ct-khu [data-khoi="cau-hang"]')), "2 đơn · 1.447.500 ₫ · trong đó trả sau 450.000 ₫");
     const dangBang = await p.ev(`getComputedStyle(document.querySelector('#dtn-ct-khu > .bang')).display !== 'none'`);
     assert.equal(dangBang, hau === "1280", `${hau}: ${hau === "1280" ? "bảng" : "mỗi đơn một thẻ con"}`);
     const goc = dangBang ? "#dtn-ct-khu > .bang" : "#dtn-ct-khu > .ds-dong";
     const so = (o, khoa) => chu(`${goc} [data-don-no="${o.id}"] [data-so-phieu="${khoa}"]`);
     const tien = (nhan, s) => (dangBang ? s : `${nhan} ${s}`);
-    assert.deepEqual([await p.ev(so(A1, "tong")), await p.ev(so(A1, "da-thu")), await p.ev(so(A1, "con-lai"))], [tien("Tổng công nợ", "997.500 ₫"), tien("Đã thu", "0 ₫"), tien("Công nợ còn lại", "997.500 ₫")]);
+    // Bảng: dòng khoản chờ nằm ngay dưới số còn lại, trong cùng ô; thẻ con: nằm ngay dưới dòng «Công nợ còn lại».
+    assert.deepEqual([await p.ev(so(A1, "tong")), await p.ev(so(A1, "da-thu")), await p.ev(so(A1, "con-lai"))], [tien("Tổng công nợ", "997.500 ₫"), tien("Đã thu", "0 ₫"), dangBang ? "997.500 ₫ trong đó 997.500 ₫ chờ Kế toán xác nhận" : "Công nợ còn lại 997.500 ₫"]);
     assert.deepEqual([await p.ev(so(A2, "tong")), await p.ev(so(A2, "da-thu")), await p.ev(so(A2, "con-lai"))], [tien("Tổng công nợ", "950.000 ₫"), tien("Đã thu", "500.000 ₫"), tien("Công nợ còn lại", "450.000 ₫")]);
     const d1 = await p.ev(chu(`${goc} [data-don-no="${A1.id}"]`));
     const d2 = await p.ev(chu(`${goc} [data-don-no="${A2.id}"]`));
@@ -232,7 +244,7 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     assert.equal(await p.ev(chu('#dtn-ct-khu [data-khoi="cau-hang"]')), "Đối tác nợ Tour Đảo 300.000 ₫ · Tour Đảo cần trả lại đối tác 50.000 ₫");
     const dangBang = await p.ev(`getComputedStyle(document.querySelector('#dtn-ct-khu > .bang')).display !== 'none'`);
     const goc = dangBang ? "#dtn-ct-khu > .bang" : "#dtn-ct-khu > .ds-dong";
-    assert.equal(await p.ev(chu(`${goc} [data-don-no="${B1.id}"] [data-so-phieu="con-lai"]`)), "Tour Đảo cần trả lại đối tác 50.000 ₫");
+    assert.equal(await p.ev(chu(`${goc} [data-don-no="${B1.id}"] [data-so-phieu="con-lai"]`)), dangBang ? "50.000 ₫ Tour Đảo cần trả lại đối tác" : "Tour Đảo cần trả lại đối tác 50.000 ₫");
     assert.equal(await p.ev(chu(`${goc} [data-don-no="${B2.id}"] [data-so-phieu="con-lai"]`)), dangBang ? "300.000 ₫" : "Công nợ còn lại 300.000 ₫");
     assert.doesNotMatch(await p.ev(chu("#dtn-ct-khu")), /-\s?50\.000|−50\.000/, "số âm nói bằng lời, không dấu trừ");
     assert.equal(await p.ev(noOverflowX), true);
@@ -266,7 +278,7 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     assert.equal(await p.ev(bam("#scn-tab-no")), true);
     await p.waitFor(`!!document.querySelector('#dtn-ds .trang-thai[data-loai="loi-may-chu"]')`, "thẻ «Đối tác nợ» báo lỗi", 8000);
     assert.equal(await p.ev(`[...document.querySelectorAll('#dtn-ds button, #dtn-ds a')].some((x) => x.innerText.trim() === 'Thử lại')`), true, "có nút thử lại của riêng thẻ");
-    assert.equal(await p.ev(`document.querySelector('#dtn-tong-khu').hidden`), true, "không hiện ô tổng khi chưa có số");
+    assert.equal(await p.ev(`document.querySelector('#dtn-tong-khu').hidden && document.querySelector('#dtn-tim').hidden`), true, "không hiện ô tổng, ô tìm khi chưa có số");
     await chup(p, `06-loi-the-no-${hau}`, khung);
     assert.equal(await p.ev(bam("#scn-tab-giu")), true);
     await sleep(200);

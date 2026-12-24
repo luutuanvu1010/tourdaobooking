@@ -71,14 +71,16 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
     if (!du) return;
     const tim = timEl.value.trim();
     const d = du;
-    if (d.doiTac.length === 0 && d.khachLe.hang.length === 0) { replaceChildren(dsEl, trangThaiHeThong("rong", { cau: CAU_KHONG_AI_NO })); return; }
+    // Không đối tác nào nợ: nói đúng câu của đặc tả, kể cả khi còn khách lẻ nợ (nhóm đó nằm sau nút lọc «Khách lẻ», có số đếm ngay trên nút).
+    if (loc !== "khach_le" && d.doiTac.length === 0) { replaceChildren(dsEl, trangThaiHeThong("rong", { cau: CAU_KHONG_AI_NO })); return; }
     const hang = hangDangLoc(d).filter((b) => !tim || khopTen(b.ten, tim));
     if (hang.length === 0) { replaceChildren(dsEl, trangThaiHeThong("rong", { cau: tim ? `Không tìm thấy bên nào tên «${tim}».` : "Không có bên nào trong nhóm này." })); return; }
     const hien = hang.slice(0, soHien);
     const ds = dsDong(null, ...hien.map((b) => {
       const nut = h("button", { type: "button", class: "dong scn-ben", "data-doi-tac": b.partyId },
-        h("span", { class: "dong-chu" }, h("strong", null, b.ten), b.quaHan > 0 ? huyHieuQuaHan(`${O_TONG_NO.quaHan} ${vnd(b.quaHan)}`) : false, dongCho(b.choXacNhan)),
-        h("span", { "data-khoi": "cau-hang" }, cauHangNo(b, vnd)));
+        h("span", { class: "dong-chu" }, h("strong", null, b.ten), b.quaHan > 0 ? huyHieuQuaHan(`${O_TONG_NO.quaHan} ${vnd(b.quaHan)}`) : false),
+        // Dòng «trong đó … chờ Kế toán xác nhận» đứng SAU con số nó nói tới (người đánh giá giao diện 24/12: «trong đó» chưa có gì để trỏ khi đứng trước tổng).
+        h("span", null, h("span", { "data-khoi": "cau-hang" }, cauHangNo(b, vnd)), dongCho(b.choXacNhan)));
       nut.addEventListener("click", () => chon(b.partyId));
       return nut;
     }));
@@ -98,7 +100,6 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
       d.ngayDi ? o(`${TEN_SO_PHIEU.ngayDi} ${ngayDayDu(d.ngayDi)}`, true) : false,
       d.hanTra ? o(`${TEN_SO_PHIEU.hanTra} ${dateTime(d.hanTra)}`, true) : false,
       d.quaHan ? huyHieuQuaHan(O_TONG_NO.quaHan) : false,
-      dongCho(d.choXacNhan),
       d.thieuMuc ? o(CHU_THIEU_MUC) : false,
     ];
   }
@@ -123,9 +124,10 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
     const con = b.don.length - hien.length;
     const them = con > 0 && h("button", { type: "button", class: "nut", "data-cap": "phu" }, `Xem thêm ${Math.min(DON_MOI_LAN, con)} đơn`);
     if (them) them.addEventListener("click", () => { soDonHien += DON_MOI_LAN; veChiTiet(); });
+    // Ô «Công nợ còn lại» của bảng: SỐ đứng trước để thẳng hàng với hai số cạnh nó; chữ chiều ngược và dòng khoản chờ nằm dưới con số chúng nói tới.
     const soConLai = (d: Don): Child[] => {
       const c = conLaiCuaDonNo(d.conLai);
-      return d.conLai < 0 ? [h("span", { class: "o-phu" }, c.nhan), vnd(c.soTien)] : [vnd(c.soTien)];
+      return [vnd(c.soTien), d.conLai < 0 ? h("span", { class: "o-phu" }, c.nhan) : false, dongCho(d.choXacNhan)];
     };
     const bang = h("table", { class: "bang" },
       h("thead", null, h("tr", null,
@@ -146,12 +148,13 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
         h("div", { class: "dong-chu" },
           h("span", null, maDon(d)), ...phuCuaDon(d, false),
           cap(c.nhan, vnd(c.soTien), { kieu: "so", manh: true, thuoc: { "data-so-phieu": "con-lai" } }),
+          dongCho(d.choXacNhan),
           cap(TEN_SO_PHIEU.tong, vnd(d.tong), { kieu: "so", thuoc: { "data-so-phieu": "tong" } }),
           cap(TEN_SO_PHIEU.daThu, vnd(d.daThu), { kieu: "so", thuoc: { "data-so-phieu": "da-thu" } })),
         nutPhieu(d));
     }));
     replaceChildren(ctEl, ...dau(b.ten),
-      h("p", { class: "khoi-mo-ta", "data-khoi": "cau-hang" }, cauHangNo(b, vnd), dongCho(b.choXacNhan)),
+      h("p", { class: "khoi-mo-ta", "data-khoi": "cau-hang" }, cauHangNo(b, vnd)),
       bang, the, them && h("div", { class: "khoi-viec" }, them));
   }
 
@@ -178,9 +181,11 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
       replaceChildren(dangChon ? ctEl : dsEl, trangThaiHeThong("loi-may-chu", { loi: err instanceof ApiError ? err : null, thuLai: () => void tai() }));
       replaceChildren(locEl);
       tongKhuEl.hidden = true;
+      timEl.hidden = true; // chưa có gì để tìm
       return;
     }
     dangTai = false;
+    timEl.hidden = false;
     veBo();
   }
 
