@@ -1,6 +1,6 @@
 # Màn tổng số mỗi đối tác đang nợ Tour Đảo (phần 1 của việc tách hai luồng tiền)
 
-- **Ngày:** 2026-12-24. **Trạng thái:** đặc tả ngắn, **bản 2, chờ chủ duyệt**. AI soạn, không tự duyệt. Chưa có dòng mã nào.
+- **Ngày:** 2026-12-24. **Trạng thái:** đặc tả ngắn, bản 2, **chủ đã duyệt 24/12/2026**: chủ dự án bấm nút trả lời «Duyệt đặc tả» cho câu «Đặc tả phần 1 bản 2: bạn duyệt theo khuyến nghị ở ba câu hỏi, hay cần sửa?» (lựa chọn kia là «Sửa đặc tả»). Người chép hiểu là: câu 1 chọn **a** (khách lẻ tách riêng); câu 2 chọn các tên ở cột khuyến nghị (thẻ mới «Đối tác nợ», thẻ hôm nay «Tiền đang giữ», chiều ngược «Tour Đảo cần trả lại đối tác», hai câu dẫn và bốn tên ô tổng như mục 2); câu 3 chọn **a** (Quản trị chưa xem). Chủ nói khác thì sửa dòng này. AI soạn, không tự duyệt. Chưa có dòng mã nào. Kế hoạch thi công: `docs/superpowers/plans/2026-12-24-man-tong-no-doi-tac-ke-hoach.md`.
 - **Nguồn:** bản nghiên cứu `docs/superpowers/specs/2026-12-24-nghien-cuu-tach-hai-luong-thanh-toan.md` (mục 3 điều bất tiện số 5; mục 9 phần 1); chủ dự án chọn «Theo khuyến nghị» ngày 24/12/2026.
 - **Thẩm định (24/12, theo yêu cầu của chủ):** một phiên phụ đóng vai kiến trúc sư hệ thống bán hàng kiêm chuyên gia trải nghiệm người dùng, chỉ đọc, kết luận về bản 1: **«nên duyệt có điều kiện»**, năm điều kiện (một chặn, bốn cao). Bản 2 này sửa theo cả năm; mục 9 ghi từng điều. Ý kiến thẩm định không thay lời duyệt của chủ.
 - **Mã được đọc:** bản chính `9418fd4d`. Chưa nhìn màn chạy thật.
