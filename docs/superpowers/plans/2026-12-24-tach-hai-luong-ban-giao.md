@@ -42,7 +42,8 @@ Gốc chung: bản chính `9418fd4d`. Không nhánh nào đã lên GitHub.
 - **Chưa có chữ:** khi trần nộp bằng 0 vì người của tổ chức đang cầm tiền, Phiếu ghi còn nợ mà không có câu giải thích. Chủ chọn một trong hai câu (đã trình); chỗ gắn: `src/modules/receipt/rules.ts:244`, `src/modules/billing/khoan-nop.ts:52`, hằng câu cạnh `src/shared/cong-no-dai-ly.ts:76`.
 - **Trước khi phát hành:** chạy `node scripts/bang-don-dinh-l1.mjs --db remote` (chỉ đọc; chủ tự chạy) và trình chủ danh sách đơn đang dính; chạy e2e.
 - **Sổ hạn:** nếu bản vá chưa phát hành ngay thì thêm mục vào `docs/quyen-hoan.json` (`phat_hien`); mục đề nghị ở mục 7. Bản vá phát hành rồi thì không cần mục.
-- **Kết quả cuối:** (điền sau khi lượt kiểm cuối và bộ kiểm máy chạy xong)
+- **Kết quả cuối** (lần lưu `df59eb4`, mười ba lần lưu trên `9418fd4d`): lượt kiểm độc lập cuối **đạt**. Bộ kiểm máy trọn bộ (`npm test`) chạy trên máy đám mây: bước một 12.651 bài, 12.647 đạt, 0 đỏ, 4 todo có sẵn; bước hai 1/1 đạt; thoát 0. Tệp bài của bản vá: 40 bài; trên mã gốc 28 trong 37 bài của lượt trước đỏ, tức lỗi được tái hiện trước khi vá.
+- **Một điểm nhỏ người kiểm cuối nêu, chưa sửa:** hàm lần về khoản gốc (`mocGhiGoc`, `src/modules/billing/rules.ts:227-242`) tốn thời gian tăng rất nhanh khi một chuỗi chuyển cọc dài mà mỗi đơn có nhiều khoản chuyển cùng người cầm (hàm thuần, ba khoản mỗi đơn: 10 lần chuyển 0,2 giây; 12 lần 1,8 giây; 14 lần 21 giây). Ca này khó gặp ngoài đời. Nên nhớ cả kết quả trung gian; phiên trên máy của chủ sửa kèm một bài đo, rồi chạy lại bộ kiểm.
 
 ## 5. Việc của phiên trên máy của chủ, theo thứ tự
 
