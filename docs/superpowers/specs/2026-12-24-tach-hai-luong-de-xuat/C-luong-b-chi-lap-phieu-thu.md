@@ -200,11 +200,11 @@ Hai chiều về mã và màn; cột X và trigger mới ở lại vô hại. M�
 
 ## 11. Giao diện với đề xuất A và B (giả định của người soạn)
 
-Đã đọc lướt bản A, B đang soạn tối 24/12 (có thể còn đổi).
+Đã đọc bản A, B tối 24/12; chỗ lệch thì trang ghép (`TRANG-GHEP.md`) thắng.
 - **B** đặt dấu theo đơn lúc xác nhận, công bố hàm «đơn này theo luật mới?» (C hỏi hàm đó, kể cả cho nháp), và đóng ở máy chủ mọi đường ghi tiền khách phía đối tác. C bỏ lối vào trên màn, đề nghị câu từ chối ở Đ11.
 - **B** định số «Đã thu» của luồng A và dòng thu hộ lúc chốt. C không dùng số đó trên giấy: giấy dùng T, hướng dẫn viên dùng M. Số 447.500 ₫ ở ví dụ 3 là số của B, đúng hành vi hôm nay (tiền mặt hướng dẫn viên «Tôi thu» tính ngay).
 - **A** không đọc K, X và giữ «hết nợ mới mở vé», cả với đơn «Trả lúc check-in».
-- **Chỗ chưa khớp, cần phiên điều phối giao rõ:** (1) số khai của đơn luật mới lúc xác nhận phải là «không sinh khoản thu, đơn vẫn xác nhận, số ở lại cột», không phải «từ chối xác nhận»; (2) B giả định C sửa form «Đã chuyển tiền» (bỏ dòng «Khách đã trả bạn … ₫»), C chưa nhận; (3) bước chốt còn bị chặn bởi «khách trả dư», «cọc trả sau ở tay đối tác» hay không là việc của B.
+- **Ba chỗ giáp ranh đã được phiên điều phối giao rõ** (trang ghép mục 4): (1) số khai của đơn luật mới lúc xác nhận: đơn vẫn xác nhận, không sinh khoản thu, số ở lại cột; (2) form «Đã chuyển tiền» do đề xuất B đổi; (3) hai điều kiện «khách trả dư», «cọc trả sau ở tay đối tác» của bước chốt do đề xuất B quyết (B đề nghị bỏ, câu 1 của bản B).
 
 ## 12. Điều chưa kiểm, điều chưa chắc
 
