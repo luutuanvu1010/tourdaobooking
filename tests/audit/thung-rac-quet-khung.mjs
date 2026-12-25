@@ -10,9 +10,9 @@
 //      Tài xế + Hướng dẫn viên phụ trách + Bán hàng phụ trách + ảnh bàn giao đã lưu và ảnh tải dở; X2 nháp; X3 chờ nhận, chưa có Bán hàng phụ trách; X4 nháp chờ văn phòng; X5 nháp
 //      thành viên chờ người quản lý; X7 có chặng đón chưa lên chuyến — chặng đó vừa bị gián đoạn trên chuyến xe hỏng — và dịch vụ vé Tour Đảo ZV2; X6 đơn cũ chưa có bản chụp thương mại;
 //      X8, X9 sổ của Task 5; X10 giữ hai vé ZV1, đã tạo đường dẫn cho khách, một vé đã quét «đã dùng»; X11, X12 bên đặt là tổ chức riêng, chụp ba dòng mức: mức theo loại và gắn
-//      loại (X11), gắn đối tác (X12) — Task 5b; một lần Từ chối của ghế Hướng dẫn viên trên X3 — Task 5b). Lượt S1 = lượt NHẠY: (route, ghế) nào thấy X khi X còn sống — route ở
+//      loại (X11), gắn đối tác (X12) — Task 5b; X13 theo luật sổ mới (dấu 1): có hai số của khách, tiền mặt Hướng dẫn viên báo thu còn chờ Kế toán — ADR-0283, 0284, 0287; một lần Từ chối của ghế Hướng dẫn viên trên X3 — Task 5b). Lượt S1 = lượt NHẠY: (route, ghế) nào thấy X khi X còn sống — route ở
 //      PHAI_NHAY không thấy thì đỏ «gieo không đủ».
-//   4. Xoá (X1, X3, X6–X12 qua route thật của Toàn quyền — X10 trả vé qua Kho vé trước; nháp chèn thẳng dòng Thùng rác — Toàn quyền nhận 404 với nháp người khác, ADR-0135 Đ2). Lượt S2.
+//   4. Xoá (X1, X3, X6–X13 qua route thật của Toàn quyền — X10 trả vé qua Kho vé trước; nháp chèn thẳng dòng Thùng rác — Toàn quyền nhận 404 với nháp người khác, ADR-0135 Đ2). Lượt S2.
 //   Biến thể mỗi route: route không tham số gọi thêm `?q=Zq7` (tìm theo tên khách — biết trước khi gieo nên so được ba lượt), `?q=<mã đơn X1>` (chỉ S1 / S2, chỉ quét dấu vết) và các chuỗi
 //   ở TRUY_VAN; route gắn đơn gọi với TỪNG đơn đã xoá; route công khai gọi một lần, không phiên.
 //   ĐỎ khi (route, ghế) sau khi xoá:
@@ -254,6 +254,7 @@ export const PHAI_NHAY = [
   // Task 5b (chủ C7): lần Từ chối của ghế Hướng dẫn viên trên X3; ba dòng mức X11, X12 chụp.
   "GET /api/dispatch/han-muc-tu-choi", "GET /api/pricing/hoa-hong/:id/sua", "GET /api/pricing/muc-ta/gan/:id/sua", "GET /api/pricing/muc-rieng/:id/sua",
   "POST /api/parties/:id/merge/preview", // 2026-12-03: TO_CHUC là bên đặt của X1, X4, X5
+  "POST /api/orders/can-thu", "GET /api/orders/:id/tien-khach", // ADR-0284 (lát L7): X13 theo luật sổ mới
 ];
 
 /**
@@ -306,7 +307,6 @@ export const KHONG_DOC_DON = {
  * (route có tên mà thấy đơn sẽ xoá ⇒ đỏ) chỉ là dây báo động.
  */
 export const KHONG_VOI_TOI = {
-  "POST /api/orders/can-thu": "ADR-0284 Đ6: số cần thu của khách, CHỈ trả đơn theo luật sổ mới (dấu 1) — mọi đơn của khung là đơn luật cũ (chưa đặt mốc) nên thân luôn rỗng; đơn đã xoá bị `locDonConSong` bỏ TRƯỚC khi đọc số. Ca chạy thật với đơn dấu 1 đã xoá: src/so-luong-a-bien-nhan-va-can-thu.test.ts «ai xem được»",
   "GET /api/bang-tin": "kênh WebSocket Bảng tin (khung thử không mở được — 426): sự kiện của đơn chỉ tới qua baoThayDoi của gốc lắp ráp, nơi bỏ đơn đang ở Thùng rác (Task 5); lệnh Xoá không phát gì — bài src/thung-rac-bang-tin.test.ts",
   "GET /api/van-chuyen/nhac-goi-khach": "chỉ đọc suất khách CHỜ (valid_to_at IS NULL, WAITING) trên chuyến PLANNED / RUNNING — điều kiện xoá ADR-0164 Đ2 (route Xoá, 409) và trigger 0196 không cho đơn đã xoá có suất như thế",
   // Task 6 (1/12):
@@ -728,6 +728,11 @@ export async function dungTheGioi() {
   // Task 6: chuyến «Kết thúc gián đoạn» KHÔNG khách, có từ trước S0 (màn cứu hộ trả 200, rỗng) — gieo thêm suất đã đóng của X7 sau S0.
   const gianDoan = chuyenDaChay(w, null, null, "CX-QUET-GD", "15:00", true);
   const muc = await nenMuc(w); // Task 5b: ba dòng mức có từ trước S0, chưa đơn nào chụp
+  // Lát L7: dịch vụ nhận «Trả lúc check-in» của X13, và ngày bắt đầu luật sổ mới đã từng đặt rồi dừng (gieo X13 lặp lại đúng như vậy, nên màn cài đặt không đổi).
+  w.sqlite.exec("INSERT INTO catalog_item (code, name, unit, price_adult, in_sheet, first_seen_at, updated_at) VALUES ('ZT1', 'Tour trả lúc check-in', 'perPax', 300000, 1, '2026-01-01', '2026-01-01')");
+  chac(await goi(w, "POST", "/api/tra-luc-checkin/dich-vu", TQ, { targetKind: "SERVICE", targetCode: "ZT1", allowed: true }), [200], "bật Trả lúc check-in");
+  await datMoc(w, NGAY_HOM_NAY());
+  await datMoc(w, null);
   await nenNguoiMua(w); // ADR-0250: bên đặt người mua mới của các đơn khách lẻ, có trước S0
   // Y lập 3 ngày trước (ô «gần nhất» của «Người lập» phải đổi khi có đơn mới hôm nay — ADR-0067).
   const truoc = new Date(Date.now() - 3 * 86400e3).toISOString();
@@ -932,6 +937,29 @@ function tuChoiX3(w, x3) {
      VALUES (?, (SELECT coalesce(max(seq), 0) + 1 FROM dsp_release_event), ?, ?, 'REFUSE', 'BAN_LICH', ?, ?, ?, ?, ?)`).run(crypto.randomUUID(), `pty-${HDV}`, x3.id, at, at, HDV, at, HDV);
 }
 
+// ---- Đơn theo luật sổ mới (ADR-0283, 0284, 0287 — lát L7) ----
+/** Quản trị hệ thống đặt ngày bắt đầu luật sổ mới (`ngay` null = dừng) qua route thật. */
+async function datMoc(w, ngay) {
+  const { tuLuc } = chac(await goi(w, "GET", "/api/moc-so-luong-a", TQ), [200], "đọc ngày bắt đầu").json;
+  chac(await goi(w, "POST", "/api/moc-so-luong-a", TQ, { ngay, tuLucDaDoc: tuLuc }), [200], "đặt ngày bắt đầu");
+}
+/**
+ * X13 — đơn DẤU 1 duy nhất của khung: bên đặt là tổ chức ghế Đối tác quản lý, «Trả lúc check-in», khách đã trả đối tác 200.000, nhờ thu hộ 400.000 (tổng 600.000), Hướng dẫn viên phụ trách
+ * đã báo thu 150.000 tiền mặt, Kế toán chưa xác nhận. Ngày bắt đầu chỉ bật quanh lúc xác nhận rồi dừng, để mọi đơn khác giữ luật cũ và màn cài đặt trước, sau như nhau.
+ */
+async function donLuatMoi(w, dau) {
+  await datMoc(w, NGAY_HOM_NAY());
+  const r = chac(await goi(w, "POST", "/api/orders", CHU, { customerName: `Khách Luật Mới ${dau}`, customerPhone: "0912345677", bookerPartyId: TO_CHUC, handlerStaffId: HDV, paymentTerm: "PREPAID", traLucCheckin: true,
+    declaredDeposit: 200_000, nhoThuHo: 400_000, services: [{ ...dvDanhMuc(NGAY), catalogCode: "ZT1" }] }), [201], `lập đơn luật mới ${dau}`);
+  const id = r.json.order.id;
+  chac(await goi(w, "POST", `/api/orders/${id}/status`, CHU, { status: "confirmed" }), [200], `xác nhận đơn luật mới ${dau}`);
+  await datMoc(w, null);
+  chac(await goi(w, "POST", `/api/orders/${id}/payments`, HDV, { soTien: 150_000, hinhThuc: "CASH", nguoiThu: "toi" }), [201], `báo thu ${dau}`);
+  const x = chac(await goi(w, "POST", "/api/orders/can-thu", HDV, { orderIds: [id] }), [200], "số cần thu").json.canThu[id];
+  assert.deepEqual([x?.canThu, x?.choXacNhan], [250_000, 150_000], "gieo: đơn luật mới có số cần thu và khoản chờ Kế toán");
+  return { id, code: r.json.order.orderCode };
+}
+
 /** Gieo các đơn SẼ XOÁ (còn sống). */
 export async function gieoDonSeXoa(w, f) {
   const x1 = await donDayDu(w, "Zq7");
@@ -955,12 +983,13 @@ export async function gieoDonSeXoa(w, f) {
   const x11 = await donCoMuc(w, "Zq7 Mười Một", TO_CHUC_MUC, ["ZB1", "ZM1"]); // mức theo loại (ZB1) + gắn loại (ZM1)
   assert.ok(x11.chup.some((c) => c.r === f.mucHoaHong), "gieo: X11 chụp đúng dòng mức theo loại");
   const x12 = await donCoMuc(w, "Zq7 Mười Hai", TO_CHUC_GAN_RIENG, ["ZM2"]); // gắn đối tác
+  const x13 = await donLuatMoi(w, "Zq7 Mười Ba");
   tuChoiX3(w, x3);
-  return { ...f, x1, chuyenX: x1.chuyen, loVe, veToken: x10.veToken, xoa: [x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12] };
+  return { ...f, x1, chuyenX: x1.chuyen, loVe, veToken: x10.veToken, xoa: [x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13] };
 }
-/** Xoá: X1 (có tiền), X3, X6, X7, X8 (đã huỷ, còn giữ cọc), X9 (đã giao, có phân định), X10 (đã trả vé), X11, X12 (có mức đã chụp) qua route thật của Toàn quyền; ba nháp chèn thẳng dòng Thùng rác. */
+/** Xoá: X1 (có tiền), X3, X6, X7, X8 (đã huỷ, còn giữ cọc), X9 (đã giao, có phân định), X10 (đã trả vé), X11, X12 (có mức đã chụp), X13 (luật sổ mới, còn khoản chờ) qua route thật của Toàn quyền; ba nháp chèn thẳng dòng Thùng rác. */
 export async function xoaDon(w, f) {
-  const [x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12] = f.xoa;
+  const [x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13] = f.xoa;
   // X10 (Task 6): trả vé trước khi xoá (ADR-0164 Đ2 «không còn vé đã cấp chưa đóng») qua route thật của Kho vé, đơn GIỮ trạng thái đã xác nhận (huỷ đơn thì các route của đơn trả
   // mã của đơn huỷ chứ không phải của đơn đã xoá): bỏ lượt quét «đã dùng» (vé đã dùng chặn mọi đường trả vé), rồi huỷ từng vé (vé đã gửi khách — gõ bốn chữ cuối số sê-ri; kho hết
   // vé nên máy không cấp vé thay). Các số của kho vé đổi ở BƯỚC NÀY chứ không ở lệnh Xoá — bài quét không tách được hai bước, nên các route kho vé là ngoại lệ «sổ vé» (SO_VE).
@@ -969,7 +998,7 @@ export async function xoaDon(w, f) {
     chac(await goi(w, "POST", "/api/ve/huy-ve", KE_TOAN, { soSeri: seri, lyDo: "Khách đổi ý không đi nữa", xacNhanBonCuoi: seri.slice(-4) }), [200], `huỷ vé ${seri}`);
   }
   assert.equal(w.q("SELECT count(*) AS n FROM vdt_allocation WHERE order_id = ? AND released_at IS NULL", x10.id)[0].n, 0, "gieo: vé của đơn có vé đã trả");
-  for (const x of [x1, x3, x6, x7, x8, x9, x10, x11, x12]) chac(await goi(w, "POST", `/api/orders/${x.id}/xoa`, TQ, { lyDo: "Nhập trùng đơn, xoá thử" }), [200], `xoá ${x.code}`);
+  for (const x of [x1, x3, x6, x7, x8, x9, x10, x11, x12, x13]) chac(await goi(w, "POST", `/api/orders/${x.id}/xoa`, TQ, { lyDo: "Nhập trùng đơn, xoá thử" }), [200], `xoá ${x.code}`);
   for (const x of [x2, x4, x5]) xoaThang(w, x.id);
 }
 
