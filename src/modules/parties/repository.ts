@@ -2179,6 +2179,25 @@ export async function tcToChucCuaNguoi(db: D1Database, person: string): Promise<
   return results.map((r) => ({ orgPartyId: r.to_party_id, loai: r.relationship_type_code }));
 }
 
+// LIÊN KẾT NGƯỜI → TỔ CHỨC, CẢ ĐÃ ĐÓNG (bản vá L1, 24–25/12/2026 — ADR-0182 Đ1 mục 6; ADR-0170 Đ2 mục 2): mọi dòng «Người quản lý của» / «Thành viên của» tới các tổ chức ?1
+// (mảng JSON mã hồ sơ) kèm khoảng hiệu lực. billing (`phiaDoiTacNhieuDon`) so khoảng này với NGÀY GHI khoản thu để KHÔNG coi tiền người của tổ chức cầm là «nhân viên Tour Đảo
+// cầm hộ» — đọc cả dòng đã đóng vì người rời tổ chức sau khi thu vẫn đang cầm tiền. Mã chỉ đóng dòng quan hệ bằng `valid_to_date`, không có đường nào xoá hay đổi đầu dòng (cơ sở
+// dữ liệu KHÔNG chặn DELETE trên bảng này: ai thêm đường xoá phải xét lại nơi dùng). Chỉ khoá và ngày; không đọc tài khoản; không phải điều kiện cho phép.
+const TC_LIEN_KET_CUA_TO_CHUC = defineSql(
+  "parties",
+  "tc_lien_ket_cua_to_chuc",
+  `SELECT r.to_party_id, r.from_party_id, r.valid_from_date, r.valid_to_date FROM pty_party_relationship r
+   WHERE r.relationship_type_code IN ('MANAGER_OF', 'MEMBER_OF') AND r.to_party_id IN (SELECT value FROM json_each(?1))`,
+);
+/** Tổ chức → các liên kết (đang mở lẫn đã đóng) của hồ sơ cá nhân tới nó. Tổ chức chưa từng có ai (hoặc hồ sơ không phải tổ chức) không có khoá. */
+export async function tcLienKetCuaToChuc(db: D1Database, orgs: readonly string[]): Promise<Map<string, { personPartyId: string; tuNgay: string; denNgay: string | null }[]>> {
+  const out = new Map<string, { personPartyId: string; tuNgay: string; denNgay: string | null }[]>();
+  if (orgs.length === 0) return out;
+  const { results } = await db.prepare(TC_LIEN_KET_CUA_TO_CHUC).bind(JSON.stringify(orgs)).all<{ to_party_id: string; from_party_id: string; valid_from_date: string; valid_to_date: string | null }>();
+  for (const r of results) out.set(r.to_party_id, [...(out.get(r.to_party_id) ?? []), { personPartyId: r.from_party_id, tuNgay: r.valid_from_date, denNgay: r.valid_to_date }]);
+  return out;
+}
+
 // ---- Chế độ thành viên của tổ chức (ADR-0213 Đ8.2, Đ8.3; mốc B2 Task 16) — bảng chỉ thêm pty_org_member_mode. Hiện hành = dòng mới nhất có valid_from_at <= ?2; không dòng ⇒ null
 // (nơi gọi hiểu là «Soạn và gửi», mặc định Đ8.2). ?1 tổ chức, ?2 lúc xét.
 const TC_CHE_DO = defineSql(

@@ -10,6 +10,7 @@
 //            ADR-0280 Đ3 (chủ duyệt 22/12/2026): đơn đi luật công nợ (`theoCongNoDaiLy`) ⇒ trần của khoản nộp là Công nợ còn lại, KHÔNG còn là «số bên đặt đang giữ theo sổ»; dòng nộp
 //            mang dấu `agent_debt_basis` (migration 0241). Trần này chỉ canh ở mã, đọc SÁT trước lô. Đơn thuộc hai nhóm của ADR-0280 Đ1 mục 9 và đường ghi quyết toán trực tiếp
 //            (`ghiQuyetToan`, service.ts) giữ trần cũ của ADR-0092 Đ2.
+//            Bản vá L1 (25/12/2026): trần ở lệnh ghi và lúc xác nhận trừ thêm phần tiền người phía đối tác của đơn (không phải bên đặt) đang cầm chưa nộp (`phiaDoiTacGiu`).
 //   từ chối — có lý do; không dòng sổ nào; khoản «Khách đã trả bạn» ghi kèm VẪN GIỮ.
 import { auditStatement } from "../audit";
 import type { PhanThuongMai, ThongTinGiaoDon } from "../orders";
@@ -47,6 +48,11 @@ const KHONG_PHAI_DAI_LY = () => loi(409, "khong_phai_don_dai_ly", "Đơn này kh
 const DANG_CHO = () => loi(409, "nop_dang_cho", "Đơn này đã có khoản nộp đang chờ Kế toán xác nhận. Chờ Kế toán xác nhận hoặc từ chối khoản đó rồi mới gửi khoản mới.");
 const STALE = () => loi(409, "stale", "Số tiền của đơn vừa thay đổi — tải lại phiếu rồi gửi lại.");
 const BIEN_LAI_BAT_BUOC = () => loi(400, "bien_lai_required", "Chọn ảnh biên lai chuyển khoản trước khi gửi.");
+/** Số tiền vượt trần khoản nộp (`tranNop`) — MỘT chỗ giữ ba câu, dùng ở lệnh ghi và ở lần kiểm lại lúc xác nhận. `tran` ≥ 0. */
+const VUOT_TRAN = (tran: number, congTyCho: number) =>
+  tran === 0
+    ? loi(409, "nop_vuot_tran", congTyCho > 0 ? "Đơn đang có khoản «Công ty thu» chờ Kế toán xác nhận, chưa ghi thêm khoản nộp được." : "Đơn này không còn công nợ để nộp.")
+    : loi(409, "nop_vuot_tran", `Số tiền vượt số còn phải nộp của đơn (còn ${dong(tran)}).`);
 /**
  * ADR-0246 Đ3 gạch 5: ghi thay có «Khách đã trả đối tác» > 0 mà bản chụp của đơn không chỉ ra bên đặt là người hưởng hoa hồng (`benDatHuong` null hoặc khác bên đặt) ⇒ từ chối, không ghi gì.
  */
@@ -61,6 +67,8 @@ export interface SoNop {
   khoan: NopRow[];
   /** Tổng khoản nộp đang chờ (mỗi đơn tối đa một). */
   nopCho: number;
+  /** Bản vá L1: phần tiền người phía đối tác của đơn (không phải bên đặt) đang cầm chưa nộp — đã trừ trong `tran`; lệnh xác nhận kiểm lại. */
+  phiaDoiTacGiu: number;
   /** Trần khoản nộp mới = số trên QR (Đ2 mục 4, 7 — `tranNop`). */
   tran: number;
   /** X của dòng «Khách đã trả bạn X ₫» (Đ2 mục 9): phải thu bán lẻ − mọi khoản thu đang hiệu lực (kể cả khoản chờ đối chiếu, kể cả khách trả thẳng Công ty). */
@@ -71,8 +79,8 @@ export async function soNopCuaDon(db: D1Database, d: { id: string; bookerPartyId
   if (!so) return null;
   const nopCho = khoan.filter((k) => k.status_code === "PENDING").reduce((s, k) => s + k.amount, 0);
   return {
-    phieu: so.phieu, hanTra: so.hanTra, khoan, nopCho,
-    tran: tranNop({ conLai: so.phieu.conLai, nopCho, congTyCho: so.phieu.congTyCho }),
+    phieu: so.phieu, hanTra: so.hanTra, khoan, nopCho, phiaDoiTacGiu: so.phiaDoiTacGiu,
+    tran: tranNop({ conLai: so.phieu.conLai, nopCho, congTyCho: so.phieu.congTyCho, phiaDoiTacGiu: so.phiaDoiTacGiu }),
     khachDaTra: Math.max(0, tien.get(d.id)?.conLai ?? 0),
   };
 }
@@ -149,11 +157,7 @@ export async function ghiKhoanNop(
   const so = await soNopCuaDon(db, { id: don.id, bookerPartyId: don.bookerPartyId, status: don.status });
   if (!so) return KHONG_PHAI_DAI_LY();
   if (so.nopCho > 0) return DANG_CHO();
-  if (soTien > so.tran) {
-    return so.tran === 0
-      ? loi(409, "nop_vuot_tran", so.phieu.congTyCho > 0 ? "Đơn đang có khoản «Công ty thu» chờ Kế toán xác nhận, chưa ghi thêm khoản nộp được." : "Đơn này không còn công nợ để nộp.")
-      : loi(409, "nop_vuot_tran", `Số tiền vượt số còn phải nộp của đơn (còn ${dong(so.tran)}).`);
-  }
+  if (soTien > so.tran) return VUOT_TRAN(so.tran, so.phieu.congTyCho);
   const X = don.deliveredAt ? 0 : so.khachDaTra;
   if (khachDaTra !== X) return STALE();
   // Khoản «Khách đã trả bạn X ₫» — ĐÚNG đường «Tôi thu» của tài khoản Đối tác (`ben_dat` tự ghi ⇒ BOOKER, HELD ngay, không dấu chờ). Hình thức «Khác»: đại lý không khai cách khách trả
@@ -254,6 +258,10 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; phan
   if (nop.amount > so.phieu.conLai) {
     return loi(409, "nop_vuot_cong_no", `Khoản nộp ${dong(nop.amount)} vượt Công nợ còn lại của đơn (${dong(Math.max(0, so.phieu.conLai))}). Từ chối khoản này kèm lý do, hoặc dùng điều chỉnh có duyệt.`);
   }
+  // Bản vá L1 (điểm 1 sau kiểm độc lập, 25/12/2026): kiểm lại ĐÚNG trần của lệnh ghi — trong Công nợ còn lại, phần người phía đối tác của đơn đang cầm chưa nộp không được nộp
+  // trùng bằng khoản nộp của bên đặt (người cầm nộp sau thì Tour Đảo thu hai lần). Cùng câu với lệnh ghi; khoản nộp vẫn chờ, Kế toán từ chối được.
+  const tranLucNay = Math.max(0, so.phieu.conLai - so.phiaDoiTacGiu);
+  if (nop.amount > tranLucNay) return VUOT_TRAN(tranLucNay, 0);
   // ADR-0280 Đ3 mục 1: đơn đi luật công nợ (Đ1 mục 1 — MỘT vị từ `theoCongNoDaiLy`, cùng hàm với bước chốt) ⇒ trần chỉ là Công nợ còn lại (đã kiểm ở trên), dòng nộp mang dấu.
   // Đơn thuộc hai nhóm của Đ1 mục 9 ⇒ giữ trần cũ của ADR-0092 Đ2 (số ≤ số bên đặt đang nợ theo sổ), dòng không mang dấu.
   const theoCongNo = theoCongNoDaiLy({ phieu: { conLai: so.phieu.conLai, bookerPartyId: don.bookerPartyId }, phan: input.phan, kenh }) !== null;

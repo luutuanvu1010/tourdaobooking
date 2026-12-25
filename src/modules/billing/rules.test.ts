@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
-  HAN_YEU_CAU_NGAY, LOAI_DONG_GIU_HO, VAI_DOI_CHIEU, benDatHuong, canDoiChieu, cauLoiCsdlThuongMai, conLai, cumDoiChieu, dong, laLoiKhaiBenKia, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, dongThuongMaiTu, hetHanYeuCau, hieuLuc, khoanChoXacNhan, khoanMoiDoiChieu, soChuaVeCongTy, kiemDieuChinh, lyDoChuaGiaoDuoc, lyDoChuaHoanThanh, lyDoGiuThuongMai,
+  HAN_YEU_CAU_NGAY, mocGhiGoc, phiaDoiTacDangGiu, coLienKetHieuLuc, LOAI_DONG_GIU_HO, VAI_DOI_CHIEU, benDatHuong, canDoiChieu, cauLoiCsdlThuongMai, conLai, cumDoiChieu, dong, laLoiKhaiBenKia, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, dongThuongMaiTu, hetHanYeuCau, hieuLuc, khoanChoXacNhan, khoanMoiDoiChieu, soChuaVeCongTy, kiemDieuChinh, lyDoChuaGiaoDuoc, lyDoChuaHoanThanh, lyDoGiuThuongMai,
   ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy, sinhPhieuDaGiao, soDuTheoBen, tinhTrangThuongMai, type DongThuongMai, type LineDraft, type LineRow,
   type ReceiptRow, type TinhTrangThuongMai,
 } from "./rules.ts";
@@ -513,7 +513,7 @@ test("soChuaVeCongTy (ADR-0170 Đ2): giữ hộ trên người lập, chờ xác
   const khoan = (id: string, role: ReceiptRow["collectorRole"], thu: string | null, amount = 600_000, them: Partial<ReceiptRow> = {}): ReceiptRow => ({ id, kind: "CUSTOMER_PAYMENT", amount, collectorRole: role, collectorPartyId: thu, reversesId: null, ...them });
   const giuHo = (id: string, receiptId: string, ben: string, amount = 600_000, them: Partial<LineRow> = {}): LineRow => ({ id, debtorPartyId: ben, creditorPartyId: CT, amount, kind: "HELD", orderId: "o1", receiptId, reversesLineId: null, ...them });
   const tinh = (receipts: ReceiptRow[], lines: LineRow[], doiChieu: { receiptId: string; kind: "DECLARED" | "CONFIRMED" }[] = []) =>
-    soChuaVeCongTy({ receipts, lines, doiChieu, nguoiLapPartyId: LAP, congTyId: CT });
+    soChuaVeCongTy({ receipts, lines, doiChieu, nguoiLapPartyId: LAP, phiaDoiTac: () => false, congTyId: CT });
   // «Tôi thu»: dòng giữ hộ trên người lập, chưa nộp.
   assert.deepEqual(tinh([khoan("a", "STAFF", LAP)], [giuHo("la", "a", LAP)]), { nguoiLapGiu: 600_000, choXacNhan: 0 });
   // Đã nộp đủ (dòng quyết toán trả nợ): về công ty.
@@ -548,13 +548,131 @@ test("soChuaVeCongTy (ADR-0170 Đ2): giữ hộ trên người lập, chờ xác
   const haiNguoi = [khoan("k", "STAFF", X, 100_000), khoan("t", "STAFF", LAP, 200_000)];
   const noHaiNguoi = [giuHo("lk", "k", X, 100_000), giuHo("lt", "t", LAP, 200_000)];
   const khaiX = [{ receiptId: "k", collectorPartyId: X, soTien: 100_000 }];
-  assert.deepEqual(soChuaVeCongTy({ receipts: haiNguoi, lines: noHaiNguoi, doiChieu: [], nguoiLapPartyId: LAP, congTyId: CT, khaiThem: khaiX }), { nguoiLapGiu: 300_000, choXacNhan: 0 });
+  assert.deepEqual(soChuaVeCongTy({ receipts: haiNguoi, lines: noHaiNguoi, doiChieu: [], nguoiLapPartyId: LAP, phiaDoiTac: () => false, congTyId: CT, khaiThem: khaiX }), { nguoiLapGiu: 300_000, choXacNhan: 0 });
   // Cùng một người: khai 100.000 + «Tôi thu» 200.000, nợ 300.000 ⇒ 300.000, không thành 400.000 (khoản khai đã nằm trong danh sách khoản của người lập).
   const mot = [khoan("k", "STAFF", LAP, 100_000), khoan("t", "STAFF", LAP, 200_000)];
   const noMot = [giuHo("lk", "k", LAP, 100_000), giuHo("lt", "t", LAP, 200_000)];
-  assert.deepEqual(soChuaVeCongTy({ receipts: mot, lines: noMot, doiChieu: [], nguoiLapPartyId: LAP, congTyId: CT, khaiThem: [{ receiptId: "k", collectorPartyId: LAP, soTien: 100_000 }] }), { nguoiLapGiu: 300_000, choXacNhan: 0 });
+  assert.deepEqual(soChuaVeCongTy({ receipts: mot, lines: noMot, doiChieu: [], nguoiLapPartyId: LAP, phiaDoiTac: () => false, congTyId: CT, khaiThem: [{ receiptId: "k", collectorPartyId: LAP, soTien: 100_000 }] }), { nguoiLapGiu: 300_000, choXacNhan: 0 });
   // Ca 250.000 «Tôi thu» + 350.000 «Công ty thu» vẫn đúng khi có khoản khai kèm theo.
-  assert.deepEqual(soChuaVeCongTy({ receipts: hai, lines: [giuHo("lt", "t", LAP, 250_000), giuHo("lc", "c", LAP, 350_000)], doiChieu: [], nguoiLapPartyId: LAP, congTyId: CT, khaiThem: [{ receiptId: "t", collectorPartyId: LAP, soTien: 100_000 }] }), { nguoiLapGiu: 250_000, choXacNhan: 350_000 });
+  assert.deepEqual(soChuaVeCongTy({ receipts: hai, lines: [giuHo("lt", "t", LAP, 250_000), giuHo("lc", "c", LAP, 350_000)], doiChieu: [], nguoiLapPartyId: LAP, phiaDoiTac: () => false, congTyId: CT, khaiThem: [{ receiptId: "t", collectorPartyId: LAP, soTien: 100_000 }] }), { nguoiLapGiu: 250_000, choXacNhan: 350_000 });
+});
+
+// Bản vá L1 (24/12/2026): người của tổ chức đối tác ghi «Tôi thu» ⇒ khoản vai STAFF, người cầm khác «người lập» (= bên đặt là hồ sơ tổ chức). Trước bản vá hàm miễn khoản đó
+// như tiền nhân viên Tour Đảo cầm hộ ⇒ tổ chức tự xoá nợ (trái ADR-0182 Đ1 mục 6, ADR-0170 Đ2 mục 2). Nay nơi gọi đưa `phiaDoiTac`: người trong tập không được miễn.
+test("soChuaVeCongTy (bản vá L1): tiền người PHÍA ĐỐI TÁC cầm vai nhân viên không được miễn — chỉ về Công ty theo số họ đã nộp; nhân viên Tour Đảo vẫn được tin như cũ", () => {
+  const TO_CHUC = "to-chuc-ben-dat";
+  const QUAN_LY = "nguoi-quan-ly";
+  const HDV = "huong-dan-vien";
+  const khoan = (id: string, role: ReceiptRow["collectorRole"], thu: string | null, amount: number): ReceiptRow => ({ id, kind: "CUSTOMER_PAYMENT", amount, collectorRole: role, collectorPartyId: thu, reversesId: null });
+  const giuHo = (id: string, receiptId: string, ben: string, amount: number): LineRow => ({ id, debtorPartyId: ben, creditorPartyId: CT, amount, kind: "HELD", orderId: "o1", receiptId, reversesLineId: null });
+  const nop = (id: string, ben: string, amount: number): LineRow => ({ id, debtorPartyId: CT, creditorPartyId: ben, amount, kind: "SETTLEMENT", orderId: "o1", receiptId: null, reversesLineId: null });
+  const tinh = (receipts: ReceiptRow[], lines: LineRow[], phia: string[]) => soChuaVeCongTy({ receipts, lines, doiChieu: [], nguoiLapPartyId: TO_CHUC, phiaDoiTac: (p) => phia.includes(p), congTyId: CT });
+  const toiThu = [khoan("a", "STAFF", QUAN_LY, 1_050_000)];
+  // Người quản lý của tổ chức tự ghi «Tôi thu» 1.050.000, chưa nộp gì: cả khoản CHƯA về Công ty.
+  assert.deepEqual(tinh(toiThu, [giuHo("la", "a", QUAN_LY, 1_050_000)], [QUAN_LY]), { nguoiLapGiu: 1_050_000, choXacNhan: 0 });
+  // Nộp dần: phần chưa về giảm đúng theo số đã nộp (số dư thật trên sổ của CHÍNH người cầm).
+  assert.deepEqual(tinh(toiThu, [giuHo("la", "a", QUAN_LY, 1_050_000), nop("n", QUAN_LY, 997_500)], [QUAN_LY]), { nguoiLapGiu: 52_500, choXacNhan: 0 });
+  assert.deepEqual(tinh(toiThu, [giuHo("la", "a", QUAN_LY, 1_050_000), nop("n", QUAN_LY, 1_050_000)], [QUAN_LY]), { nguoiLapGiu: 0, choXacNhan: 0 });
+  // Khoản không có dòng giữ hộ (dữ liệu lạ): người cầm = người thu của khoản, vẫn không được miễn; sổ không nói họ nợ ⇒ 0 (theo số dư thật, như luật cũ với người lập).
+  assert.deepEqual(tinh(toiThu, [], [QUAN_LY]), { nguoiLapGiu: 0, choXacNhan: 0 });
+  // CÙNG khoản, CÙNG dòng, nhưng người cầm KHÔNG thuộc phía đối tác (hướng dẫn viên Tour Đảo): tin nhân viên, đã về — luật cũ giữ nguyên.
+  assert.deepEqual(tinh([khoan("a", "STAFF", HDV, 1_050_000)], [giuHo("la", "a", HDV, 1_050_000)], [QUAN_LY]), { nguoiLapGiu: 0, choXacNhan: 0 });
+  assert.deepEqual(tinh(toiThu, [giuHo("la", "a", QUAN_LY, 1_050_000)], []), { nguoiLapGiu: 0, choXacNhan: 0 }); // không ai phía đối tác = hành vi trước bản vá
+  // Vị từ xét theo TỪNG khoản thu (vế liên kết tổ chức tính theo ngày ghi khoản đó): cùng một người, khoản «q1» ghi lúc còn là người của tổ chức, khoản «q2» ghi sau khi đã rời.
+  const haiKhoan = [khoan("q1", "STAFF", QUAN_LY, 600_000), khoan("q2", "STAFF", QUAN_LY, 450_000)];
+  const dongHaiKhoan = [giuHo("l1", "q1", QUAN_LY, 600_000), giuHo("l2", "q2", QUAN_LY, 450_000)];
+  assert.deepEqual(soChuaVeCongTy({ receipts: haiKhoan, lines: dongHaiKhoan, doiChieu: [], nguoiLapPartyId: TO_CHUC, phiaDoiTac: (p, id) => p === QUAN_LY && id === "q1", congTyId: CT }), { nguoiLapGiu: 600_000, choXacNhan: 0 });
+  // Hai người cầm trên một đơn: hướng dẫn viên 400.000 (đã về) + người quản lý 650.000 (chưa về) ⇒ đúng 650.000.
+  const hai = [khoan("h", "STAFF", HDV, 400_000), khoan("q", "STAFF", QUAN_LY, 650_000)];
+  assert.deepEqual(tinh(hai, [giuHo("lh", "h", HDV, 400_000), giuHo("lq", "q", QUAN_LY, 650_000)], [QUAN_LY]), { nguoiLapGiu: 650_000, choXacNhan: 0 });
+  // Kế toán ghi «Công ty thu» trên cùng đơn: không dòng, không dấu ⇒ đã về, tập phía đối tác không đụng tới.
+  assert.deepEqual(tinh([khoan("c", "COMPANY", CT, 1_050_000)], [], [QUAN_LY]), { nguoiLapGiu: 0, choXacNhan: 0 });
+});
+
+test("phiaDoiTacDangGiu (bản vá L1, trần khoản nộp): tính TRỰC TIẾP số người phía đối tác (không phải bên đặt) còn giữ — «Tôi thu», cọc họ khai, «Công ty thu» tiền mặt họ khai đã rời diện chờ; không tính khoản còn chờ, không tính bên đặt, không tính nhân viên Tour Đảo", () => {
+  const TO_CHUC = "to-chuc-ben-dat";
+  const QUAN_LY = "nguoi-quan-ly";
+  const HDV = "huong-dan-vien";
+  const khoan = (id: string, role: ReceiptRow["collectorRole"], thu: string | null, amount: number): ReceiptRow => ({ id, kind: "CUSTOMER_PAYMENT", amount, collectorRole: role, collectorPartyId: thu, reversesId: null });
+  const giuHo = (id: string, receiptId: string, ben: string, amount: number): LineRow => ({ id, debtorPartyId: ben, creditorPartyId: CT, amount, kind: "HELD", orderId: "o1", receiptId, reversesLineId: null });
+  const nop = (id: string, ben: string, amount: number): LineRow => ({ id, debtorPartyId: CT, creditorPartyId: ben, amount, kind: "SETTLEMENT", orderId: "o1", receiptId: null, reversesLineId: null });
+  const tinh = (receipts: ReceiptRow[], lines: LineRow[], khaiThem?: { receiptId: string; collectorPartyId: string | null; soTien: number }[]) =>
+    phiaDoiTacDangGiu({ receipts, lines, doiChieu: [], nguoiLapPartyId: TO_CHUC, phiaDoiTac: (p) => p === QUAN_LY, congTyId: CT, khaiThem });
+  // «Tôi thu» của người quản lý: còn giữ bao nhiêu tính bấy nhiêu.
+  const toiThu = [khoan("a", "STAFF", QUAN_LY, 1_050_000)];
+  assert.equal(tinh(toiThu, [giuHo("la", "a", QUAN_LY, 1_050_000)]), 1_050_000);
+  assert.equal(tinh(toiThu, [giuHo("la", "a", QUAN_LY, 1_050_000), nop("n", QUAN_LY, 997_500)]), 52_500);
+  assert.equal(tinh(toiThu, [giuHo("la", "a", QUAN_LY, 1_050_000), nop("n", QUAN_LY, 1_050_000)]), 0);
+  // Cọc do người quản lý khai lúc lập đơn (khoản khai): hàm `soChuaVeCongTy` tính khoản này dù có vị từ hay không, nên lấy hiệu hai lượt thì ra 0 — ở đây phải ra đủ.
+  const coc = [khoan("k", "STAFF", QUAN_LY, 1_050_000)];
+  const khai = [{ receiptId: "k", collectorPartyId: QUAN_LY, soTien: 1_050_000 }];
+  assert.equal(tinh(coc, [giuHo("lk", "k", QUAN_LY, 1_050_000)], khai), 1_050_000);
+  const vao = { receipts: coc, lines: [giuHo("lk", "k", QUAN_LY, 1_050_000)], doiChieu: [], nguoiLapPartyId: TO_CHUC, congTyId: CT, khaiThem: khai };
+  assert.equal(soChuaVeCongTy({ ...vao, phiaDoiTac: (p) => p === QUAN_LY }).nguoiLapGiu - soChuaVeCongTy({ ...vao, phiaDoiTac: () => false }).nguoiLapGiu, 0, "chống bài rỗng: hiệu hai lượt đúng là 0 ở ca này");
+  // «Công ty thu» tiền mặt do người quản lý khai: còn chờ Kế toán ⇒ 0 (trần đã trừ riêng phần chờ, không trừ trùng); nộp một phần ⇒ khoản rời diện chờ, phần còn giữ phải hiện ra.
+  const congTyThu = [khoan("c", "COMPANY", CT, 1_050_000)];
+  assert.equal(tinh(congTyThu, [giuHo("lc", "c", QUAN_LY, 1_050_000)]), 0);
+  assert.equal(soChuaVeCongTy({ receipts: congTyThu, lines: [giuHo("lc", "c", QUAN_LY, 1_050_000)], doiChieu: [], nguoiLapPartyId: TO_CHUC, phiaDoiTac: (p) => p === QUAN_LY, congTyId: CT }).choXacNhan, 1_050_000);
+  assert.equal(tinh(congTyThu, [giuHo("lc", "c", QUAN_LY, 1_050_000), nop("n", QUAN_LY, 1_000)]), 1_049_000);
+  // Bên đặt tự giữ (vai bên đặt): KHÔNG tính — khoản nộp của bên đặt tất toán được chính phần đó. Hướng dẫn viên Tour Đảo: không phải phía đối tác.
+  assert.equal(tinh([khoan("b", "BOOKER", TO_CHUC, 1_050_000)], [giuHo("lb", "b", TO_CHUC, 1_050_000)]), 0);
+  assert.equal(tinh([khoan("h", "STAFF", HDV, 1_050_000)], [giuHo("lh", "h", HDV, 1_050_000)]), 0);
+  // Lẫn: bên đặt giữ 550.000, người quản lý giữ 500.000 ⇒ chỉ 500.000.
+  assert.equal(tinh([khoan("b", "BOOKER", TO_CHUC, 550_000), khoan("q", "STAFF", QUAN_LY, 500_000)], [giuHo("lb", "b", TO_CHUC, 550_000), giuHo("lq", "q", QUAN_LY, 500_000)]), 500_000);
+  // Đơn không có ai phía đối tác: luôn 0.
+  assert.equal(phiaDoiTacDangGiu({ receipts: toiThu, lines: [giuHo("la", "a", QUAN_LY, 1_050_000)], doiChieu: [], nguoiLapPartyId: TO_CHUC, phiaDoiTac: () => false, congTyId: CT }), 0);
+});
+
+test("mocGhiGoc (bản vá L1): lần chuỗi «Sửa khoản thu đã ghi» và «chuyển tiền sang đơn mới» về khoản gốc — lấy mốc ghi sớm nhất; không có mắt xích thì giữ mốc của chính khoản", () => {
+  const k = (id: string, createdAt: string, them: Partial<Parameters<typeof mocGhiGoc>[0][number]> = {}) =>
+    ({ id, orderId: "A", kind: "CUSTOMER_PAYMENT" as const, collectorPartyId: "p", reversesId: null, replacementId: null, transferOfId: null, createdAt, ...them });
+  const D = (n: number) => `2026-12-${String(n).padStart(2, "0")}T03:00:00.000Z`;
+  // Không mắt xích nào.
+  assert.deepEqual([...mocGhiGoc([k("a", D(1)), k("b", D(2))])], [["a", D(1)], ["b", D(2)]]);
+  // Sửa một lần: «a» (ngày 1) bị đảo trong lô M1, «b» (ngày 5) là khoản mới của lô ⇒ b lấy mốc của a. Dòng đảo giữ mốc của chính nó.
+  const mot = [k("a", D(1)), k("a-dao", D(5), { reversesId: "a", replacementId: "M1" }), k("b", D(5), { replacementId: "M1" })];
+  assert.equal(mocGhiGoc(mot).get("b"), D(1));
+  assert.equal(mocGhiGoc(mot).get("a"), D(1));
+  // Sửa hai lần liên tiếp: c (ngày 9) thay b (ngày 5) thay a (ngày 1) ⇒ c lấy mốc ngày 1.
+  const hai = [...mot, k("b-dao", D(9), { reversesId: "b", replacementId: "M2" }), k("c", D(9), { replacementId: "M2", collectorPartyId: "q" })];
+  assert.equal(mocGhiGoc(hai).get("c"), D(1), "đổi người thu khi sửa vẫn lần về khoản gốc");
+  // Một lô thay HAI khoản cũ (ngày 2 và ngày 4) bằng một khoản mới ⇒ mốc sớm nhất.
+  const gop = [k("x", D(2)), k("y", D(4)), k("x-dao", D(7), { reversesId: "x", replacementId: "M" }), k("y-dao", D(7), { reversesId: "y", replacementId: "M" }), k("z", D(7), { replacementId: "M" })];
+  assert.equal(mocGhiGoc(gop).get("z"), D(2));
+  // Chuyển từ đơn huỷ A sang đơn B: khoản ở B trỏ «nửa chi» ở A; gốc = khoản khách trả của A do CHÍNH người đó thu (không lấy khoản của người khác).
+  const chuyen = [
+    k("a-nguoi-khac", D(1), { collectorPartyId: "nguoi-khac" }), k("a-goc", D(3)), k("a-chi", D(10), { kind: "CUSTOMER_REFUND" }),
+    k("b-thu", D(10), { orderId: "B", transferOfId: "a-chi" }),
+  ];
+  assert.equal(mocGhiGoc(chuyen).get("b-thu"), D(3));
+  // Chuyển hai lần (A → B → C) và có sửa ở đơn nguồn: lần qua mọi mắt.
+  const xa = [...mot.map((r) => ({ ...r })), k("a-chi", D(10), { kind: "CUSTOMER_REFUND" }), k("b-thu", D(10), { orderId: "B", transferOfId: "a-chi" }),
+    k("b-chi", D(12), { orderId: "B", kind: "CUSTOMER_REFUND" }), k("c-thu", D(12), { orderId: "C", transferOfId: "b-chi" })];
+  assert.equal(mocGhiGoc(xa).get("c-thu"), D(1));
+  // Không đọc được đơn nguồn (thiếu dòng «nửa chi») ⇒ giữ mốc của chính khoản; dữ liệu vòng (không có thật) không treo.
+  assert.equal(mocGhiGoc([k("b-thu", D(10), { orderId: "B", transferOfId: "khong-co" })]).get("b-thu"), D(10));
+  const vong = [k("v1", D(5), { replacementId: "V" }), k("v1-dao", D(5), { reversesId: "v1", replacementId: "V" })];
+  assert.equal(mocGhiGoc(vong).get("v1"), D(5));
+  // Lượt soát 3: khoản gốc tìm theo NGƯỜI CẦM. «Công ty thu» tiền mặt ở đơn huỷ ghi người thu là Công ty («cong-ty») nhưng dòng giữ hộ nằm trên người khai «p» ⇒ vẫn là khoản gốc của
+  // lệnh chuyển do «p» cầm; khoản Công ty thật sự thu (không dòng giữ hộ, người cầm = người thu = Công ty) thì không.
+  const congTyThu = (cam: string | null) => [
+    k("a-cty", D(3), { collectorPartyId: "cong-ty", nguoiCamPartyId: cam }), k("a-chi", D(10), { kind: "CUSTOMER_REFUND" }), k("b-thu", D(10), { orderId: "B", transferOfId: "a-chi" }),
+  ];
+  assert.equal(mocGhiGoc(congTyThu("p")).get("b-thu"), D(3), "người cầm là người khai: lần được về khoản gốc");
+  assert.equal(mocGhiGoc(congTyThu(null)).get("b-thu"), D(10), "không dòng giữ hộ ⇒ người cầm là người thu (Công ty): không phải khoản của người chuyển");
+  // Chuỗi chuyển chín mắt (mười đơn): hàm thuần lần tới gốc, không có ngưỡng số mắt.
+  const dai = [k("goc", D(1), { orderId: "D0" })];
+  for (let i = 1; i <= 9; i++) dai.push(k(`chi-${i}`, D(10 + i), { orderId: `D${i - 1}`, kind: "CUSTOMER_REFUND" }), k(`thu-${i}`, D(10 + i), { orderId: `D${i}`, transferOfId: `chi-${i}` }));
+  assert.equal(mocGhiGoc(dai).get("thu-9"), D(1));
+});
+
+test("coLienKetHieuLuc (bản vá L1, vế liên kết tổ chức): còn hiệu lực vào ngày ghi khoản thu — hai đầu đều tính; đóng trước ngày ghi hoặc bắt đầu sau ngày ghi thì không", () => {
+  const lk = [{ personPartyId: "a", tuNgay: "2026-10-01", denNgay: "2026-10-31" }, { personPartyId: "a", tuNgay: "2026-12-01", denNgay: null }, { personPartyId: "b", tuNgay: "2026-11-15", denNgay: null }];
+  const co = (nguoi: string, ngay: string) => coLienKetHieuLuc(lk, nguoi, ngay);
+  assert.deepEqual(["2026-09-30", "2026-10-01", "2026-10-15", "2026-10-31", "2026-11-01", "2026-11-30", "2026-12-01", "2027-06-01"].map((n) => co("a", n)), [false, true, true, true, false, false, true, true]);
+  assert.deepEqual(["2026-11-14", "2026-11-15"].map((n) => co("b", n)), [false, true]);
+  assert.equal(co("c", "2026-12-01"), false, "người không có liên kết");
+  assert.equal(coLienKetHieuLuc([], "a", "2026-12-01"), false);
 });
 
 // ADR-0170 Đ2, sửa sau người kiểm độc lập: vé chỉ mở khi phần tiền chưa về công ty thật bằng 0. Khoản «Công ty thu» có dòng giữ hộ rời diện chờ xác nhận ngay khi nộp MỘT PHẦN,
@@ -564,7 +682,7 @@ test("soChuaVeCongTy: nộp một phần khoản «Công ty thu» có dòng gi�
   const khoan = (id: string, role: ReceiptRow["collectorRole"], thu: string | null, amount: number): ReceiptRow => ({ id, kind: "CUSTOMER_PAYMENT", amount, collectorRole: role, collectorPartyId: thu, reversesId: null });
   const giuHo = (id: string, receiptId: string, ben: string, amount: number): LineRow => ({ id, debtorPartyId: ben, creditorPartyId: CT, amount, kind: "HELD", orderId: "o1", receiptId, reversesLineId: null });
   const nop = (id: string, ben: string, amount: number): LineRow => ({ id, debtorPartyId: CT, creditorPartyId: ben, amount, kind: "SETTLEMENT", orderId: "o1", receiptId: null, reversesLineId: null });
-  const tinh = (receipts: ReceiptRow[], lines: LineRow[]) => soChuaVeCongTy({ receipts, lines, doiChieu: [], nguoiLapPartyId: LAP, congTyId: CT });
+  const tinh = (receipts: ReceiptRow[], lines: LineRow[]) => soChuaVeCongTy({ receipts, lines, doiChieu: [], nguoiLapPartyId: LAP, phiaDoiTac: () => false, congTyId: CT });
   const tong = (r: { nguoiLapGiu: number; choXacNhan: number }) => r.nguoiLapGiu + r.choXacNhan;
   const a = [khoan("a", "COMPANY", CT, 1_000_000)];
   assert.equal(tong(tinh(a, [giuHo("l1", "a", LAP, 1_000_000)])), 1_000_000, "chưa nộp: chờ xác nhận");

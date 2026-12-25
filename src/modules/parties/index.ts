@@ -93,6 +93,8 @@ export { soNamGiuAnh } from "./repository"; // ADR-0232 Đ10: số năm giữ �
 export { dauXacMinhTheoHoSo };
 // Người quản lý có hiệu lực (ADR-0213 Đ2.8): gốc lắp ráp ghép phần của parties (liên kết mở, hồ sơ chưa gộp, tổ chức còn vai) với phần tài khoản của staff.
 export { tcQuanLyMo, tcToChucCuaNguoi } from "./repository";
+// Bản vá L1 (24–25/12/2026): liên kết người → tổ chức kèm khoảng hiệu lực, cả dòng đã đóng — billing so với ngày ghi khoản thu để không tin tiền người của tổ chức cầm như tiền nhân viên Tour Đảo (`phiaDoiTacNhieuDon`).
+export { tcLienKetCuaToChuc } from "./repository";
 // Chế độ thành viên hiện hành của tổ chức (ADR-0213 Đ8.2; Task 16): gốc lắp ráp tiêm `ctx.cheDoThanhVien` cho orders (orders không đọc bảng của parties).
 export { tcCheDo } from "./repository";
 // ADR-0238 Phần 2 (Task 2): tập hồ sơ của lệnh Xoá (hồ sơ + hồ sơ phụ đã gộp) và câu gác «tập không đổi» — CHỈ gốc lắp ráp gọi (src/index.ts vuongXoaHoSo / cauGacXoaHoSo).

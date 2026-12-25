@@ -16,17 +16,25 @@ import { dkNopCho } from "./khoan-nop-repo.ts";
 // Đọc
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 const RECEIPT_COLS = `r.id, r.order_id, r.kind_code, r.amount, r.collector_party_id, r.collector_role_code, r.method_code, r.collected_for_party_id, r.stage_code, r.occurred_date,
-  r.reverses_id, r.note, r.created_at, r.created_by, r.approval_id, r.transfer_of_id, pl.display_name AS collector_label, sl.label AS created_by_label`;
+  r.reverses_id, r.note, r.created_at, r.created_by, r.approval_id, r.transfer_of_id, r.replacement_id, pl.display_name AS collector_label, sl.label AS created_by_label`;
 const RECEIPT_JOIN = `FROM bil_payment_receipt r LEFT JOIN v_pty_party_label pl ON pl.id = r.collector_party_id LEFT JOIN v_stf_staff_label sl ON sl.id = r.created_by`;
 
 const RECEIPTS_OF_ORDER = defineSql("billing", "receipts_of_order", `SELECT ${RECEIPT_COLS} ${RECEIPT_JOIN} WHERE r.order_id = ?1 ORDER BY r.rowid`);
 const RECEIPTS_OF_ORDERS = defineSql(
   "billing",
   "receipts_of_orders",
-  `SELECT r.id, r.order_id, r.kind_code, r.amount, r.collector_party_id, r.collector_role_code, r.reverses_id, r.approval_id, r.note, r.transfer_of_id, r.method_code FROM bil_payment_receipt r
+  `SELECT r.id, r.order_id, r.kind_code, r.amount, r.collector_party_id, r.collector_role_code, r.reverses_id, r.approval_id, r.note, r.transfer_of_id, r.method_code, r.created_at, r.replacement_id FROM bil_payment_receipt r
    WHERE r.order_id IN (SELECT value FROM json_each(?1)) ORDER BY r.rowid`,
 );
 const RECEIPT_BY_ID = defineSql("billing", "receipt_by_id", `SELECT ${RECEIPT_COLS} ${RECEIPT_JOIN} WHERE r.id = ?1`);
+// Bản vá L1 (lượt soát 2, 25/12/2026): mọi khoản thu của các ĐƠN NGUỒN của lệnh «chuyển tiền sang đơn mới» — ?1 = mảng JSON mã «nửa chi» (`transfer_of_id` của khoản ở đơn nhận).
+// Chỉ khoá, vai, mốc ghi: để lần ngược chuỗi về khoản gốc (`mocGhiGoc`, rules.ts). Không số tiền, không ghi chú.
+const KHOAN_CUA_DON_NGUON = defineSql(
+  "billing",
+  "receipts_of_transfer_sources",
+  `SELECT g.id, g.order_id, g.kind_code, g.collector_party_id, g.reverses_id, g.replacement_id, g.transfer_of_id, g.created_at FROM bil_payment_receipt g
+   WHERE g.order_id IN (SELECT c.order_id FROM bil_payment_receipt c WHERE c.id IN (SELECT value FROM json_each(?1))) ORDER BY g.rowid`,
+);
 
 export interface ReceiptDbRow {
   id: string;
@@ -48,14 +56,39 @@ export interface ReceiptDbRow {
   approval_id: string | null;
   /** Nửa thu ở đơn nhận trỏ nửa chi ở đơn huỷ (0079). */
   transfer_of_id: string | null;
+  /** Dấu nối của lô «Sửa khoản thu đã ghi» / phân định (0083): khoản mới và dòng đảo của một lô mang cùng mã. Để lần chuỗi về khoản gốc (bản vá L1). */
+  replacement_id: string | null;
   collector_label: string | null;
   created_by_label: string | null;
 }
 export const receiptsOfOrder = async (db: D1Database, orderId: string): Promise<ReceiptDbRow[]> =>
   (await db.prepare(RECEIPTS_OF_ORDER).bind(orderId).all<ReceiptDbRow>()).results;
-export async function receiptsOfOrders(db: D1Database, orderIds: readonly string[]): Promise<Pick<ReceiptDbRow, "id" | "order_id" | "kind_code" | "amount" | "collector_party_id" | "collector_role_code" | "reverses_id" | "approval_id" | "note" | "transfer_of_id" | "method_code">[]> {
+export async function receiptsOfOrders(db: D1Database, orderIds: readonly string[]): Promise<Pick<ReceiptDbRow, "id" | "order_id" | "kind_code" | "amount" | "collector_party_id" | "collector_role_code" | "reverses_id" | "approval_id" | "note" | "transfer_of_id" | "method_code" | "created_at" | "replacement_id">[]> {
   if (orderIds.length === 0) return [];
   return (await db.prepare(RECEIPTS_OF_ORDERS).bind(JSON.stringify(orderIds)).all<ReceiptDbRow>()).results;
+}
+// Bản vá L1 (lượt soát 3, 25/12/2026): NGƯỜI CẦM của từng khoản thu = bên nợ của dòng giữ hộ GỐC gắn với khoản (dòng đảo không tính; dòng gốc đã bị đảo về sau vẫn tính — câu hỏi là
+// «ai đã cầm món tiền này», để lần chuỗi chuyển về khoản gốc). «Công ty thu» tiền mặt ghi người thu là Công ty nhưng dòng giữ hộ nằm trên người khai. ?1 = mảng JSON mã khoản thu.
+const NGUOI_CAM_CUA_KHOAN = defineSql(
+  "billing",
+  "receipt_holder_of_receipts",
+  `SELECT l.receipt_id, l.debtor_party_id FROM bil_debt_line l
+   WHERE l.kind_code = 'HELD' AND l.reverses_line_id IS NULL AND l.receipt_id IN (SELECT value FROM json_each(?1)) ORDER BY l.rowid`,
+);
+/** Mã khoản thu → hồ sơ người cầm (dòng giữ hộ gốc đầu tiên của khoản). Khoản không có dòng giữ hộ không có khoá — nơi gọi lấy người thu. */
+export async function nguoiCamCuaKhoan(db: D1Database, receiptIds: readonly string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (receiptIds.length === 0) return out;
+  for (const r of (await db.prepare(NGUOI_CAM_CUA_KHOAN).bind(JSON.stringify(receiptIds)).all<{ receipt_id: string; debtor_party_id: string }>()).results) {
+    if (!out.has(r.receipt_id)) out.set(r.receipt_id, r.debtor_party_id);
+  }
+  return out;
+}
+/** Cột của một khoản thu đủ để lần chuỗi sửa / chuyển về khoản gốc. */
+export type KhoanChuoiDbRow = Pick<ReceiptDbRow, "id" | "order_id" | "kind_code" | "collector_party_id" | "reverses_id" | "replacement_id" | "transfer_of_id" | "created_at">;
+export async function khoanCuaDonNguon(db: D1Database, nuaChiIds: readonly string[]): Promise<KhoanChuoiDbRow[]> {
+  if (nuaChiIds.length === 0) return [];
+  return (await db.prepare(KHOAN_CUA_DON_NGUON).bind(JSON.stringify(nuaChiIds)).all<KhoanChuoiDbRow>()).results;
 }
 export const receiptById = (db: D1Database, id: string): Promise<ReceiptDbRow | null> => db.prepare(RECEIPT_BY_ID).bind(id).first<ReceiptDbRow>();
 

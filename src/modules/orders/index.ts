@@ -2905,3 +2905,5 @@ export { donDangChoXacNhan, ghiNhanCuaDon, hienRiengPhiDonBienNhan } from "./xac
 export { ngayChupGanNhat } from "./thuong-mai-repo";
 /** ADR-0220 Đ5: chỉ con số, chỉ gốc lắp ráp gọi (tiêm cho `catalog`). */
 export { demDonXacNhanTheoMaVaNgay } from "./chang-hanh-khach-repo";
+/** Bản vá L1 (24/12/2026): hồ sơ của người lập ở các đơn lập THAY MẶT tổ chức — billing đọc để không tin tiền người đó cầm như tiền nhân viên Tour Đảo (`phiaDoiTacNhieuDon`). Chỉ khoá, không tự kiểm quyền. */
+export { nguoiLapThayMat } from "./chang-hanh-khach-repo";

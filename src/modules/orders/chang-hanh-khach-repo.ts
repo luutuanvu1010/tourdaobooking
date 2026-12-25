@@ -1276,6 +1276,22 @@ export async function nhapThanhVienCuaToChuc(db: D1Database, orgPartyId: string,
   return (await db.prepare(NHAP_THANH_VIEN_CUA_TO_CHUC).bind(orgPartyId, nguoiGoi).all<NhapThanhVienRow>()).results;
 }
 
+// ---- Bản vá L1 (24/12/2026): hồ sơ của NGƯỜI LẬP ở các đơn lập THAY MẶT một tổ chức (ADR-0213 Đ3 — tư cách MANAGER / MEMBER ghi lúc lập; trigger `orders_acting_immutable` không
+// cho đổi sang giá trị khác, «Đổi khách» của văn phòng đưa tư cách về NULL và đơn thôi có dòng ở đây). billing (`phiaDoiTacNhieuDon`) dùng để KHÔNG coi tiền người đó cầm là tiền
+// nhân viên Tour Đảo cầm hộ (ADR-0182 Đ1 mục 6; ADR-0170 Đ2 mục 2). Đọc dữ liệu bền của đơn: không đọc quyền hiện tại của tài khoản, không đọc ai ghi khoản thu — gỡ quyền Đối tác
+// hay rời tổ chức về sau không đổi câu trả lời. Chỉ khoá (mã đơn, mã hồ sơ qua view công bố `v_stf_staff_label`); không dữ liệu khách; không tự kiểm quyền. ?1 = mảng JSON mã đơn.
+const NGUOI_LAP_THAY_MAT = defineSql(
+  "orders",
+  "acting_creator_party_of_orders",
+  `SELECT o.id AS order_id, sl.party_id AS party_id FROM orders o JOIN v_stf_staff_label sl ON sl.id = o.staff_id
+   WHERE o.acting_link_kind IN ('MANAGER', 'MEMBER') AND sl.party_id IS NOT NULL AND o.id IN (SELECT value FROM json_each(?1))`,
+);
+/** Mã đơn → hồ sơ của người lập, CHỈ các đơn lập thay mặt tổ chức; đơn văn phòng, đơn cá nhân của đối tác không có khoá. */
+export async function nguoiLapThayMat(db: D1Database, ids: readonly string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  return new Map((await db.prepare(NGUOI_LAP_THAY_MAT).bind(JSON.stringify(ids)).all<{ order_id: string; party_id: string }>()).results.map((r) => [r.order_id, r.party_id]));
+}
+
 // ---- Kiểm toàn mốc B2 (I-B): mã lý do của lần «chờ người quản lý» GẦN NHẤT nếu lần đó là TRẢ LẠI (ADR-0213 Đ8.2 «trả lại kèm lý do») — cho khối `thanhVien` của NGƯỜI LẬP. ----
 const TV_LY_DO_TRA_LAI_GAN_NHAT = defineSql(
   "orders",
