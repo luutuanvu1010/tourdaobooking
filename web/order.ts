@@ -1521,7 +1521,7 @@ function nutCongNo(order: Order): HTMLButtonElement {
   return btn;
 }
 
-async function moPhieuCongNo(order: Order, opener: HTMLElement): Promise<void> {
+async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number): Promise<void> {
   const than = h("div", { "data-khoi": "phieu-cong-no" }, h("p", { class: "muted", role: "status" }, "Đang tải…"));
   const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "phieu-luu-anh", hidden: true }, "Lưu ảnh");
   const bang = moBangTruot({ title: TEN_PHIEU_CONG_NO, body: [than], foot: [luu], footClass: "qr-foot", opener });
@@ -1544,8 +1544,9 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement): Promise<void> {
       khoiKhoanNop(order.id, p.nop, () => {
         bang.close();
         void load().then(() => moPhieuCongNo(order, opener));
-      }),
+      }, soSan),
     );
+    if (soSan !== undefined) (than.querySelector("#nop-so-tien") as HTMLInputElement | null)?.focus();
     if (!p.qr) return;
     const qr = p.qr;
     veMaQr(canvas, qr.payload);
@@ -1838,6 +1839,7 @@ function nutSuaSoKhach(order: Order, nguon: MoneyEditSource[]): HTMLButtonElemen
             focusSoKhach();
           }),
         onReload: () => void load().then(focusSoKhach),
+        onTraNgay: (soTien) => void moPhieuCongNo(order, btn, soTien), // ADR-0285 Đ2
       },
       btn,
     ),

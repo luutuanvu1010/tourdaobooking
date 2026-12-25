@@ -2,8 +2,7 @@
 // (khuôn `cocChoXacNhan`, ADR-0159). Hai cửa: `congTraSauKhiLuu` (lưu đơn — báo sớm) và `traSauChoXacNhan` (lô xác nhận — chốt thật, kèm câu gác phiên bản và hạn trả).
 // KHÔNG tự kiểm quyền người gọi (route đã làm). Không nhắc bảng `bil_`, không import `billing` (bài src/architecture.test.ts, src/dat-coc-noi-goi.test.ts).
 import { chanVeDaDungTrongLo, chanVeDaMoTrongLo, laLoiVeDaDungTrongLo, laLoiVeDaMoTrongLo } from "../../shared/chan-doi-tac-huy";
-import { CAU_TRA_SAU_BAT_BUOC_DOI_TAC, hinhThucDuocNhan, trangThaiTuKetQua } from "../../shared/han-muc-tra-sau-hien-thi";
-import { error } from "../../shared/http";
+import { error, json } from "../../shared/http";
 import { CAU_VUOT_TRAN_DOI_TAC } from "../../shared/duyet-tra-sau";
 import { CAU_CHO_HAU_KIEM, CAU_TRA_SAU_DICH_VU_KHONG_DAU, cauKhongTraSauChoNguoiGui, dongTien, hanTraTu, hetAnHanTu, laLoiChoHauKiem, laLoiPhienBanTraSau, ngayCuaMoc, type CoSoCot, type HinhThucThanhToan, type HoiTraSau, type KetQuaKiemTraSau, type MaKhongTraSau } from "../../shared/tra-sau";
 
@@ -63,16 +62,10 @@ async function kiemDon(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: Don
 
 /**
  * Lưu đơn (lập mới, lưu nháp): chỉ kiểm để BÁO SỚM — chốt thật ở lô xác nhận. `null` = qua.
- * Đơn Trả trước: văn phòng không tốn một câu đọc. ADR-0224 Đ2.1: người GỬI là đối tác (`nguoiGuiLaDoiTac` = `laDoiTacTraSau`) và có bên đặt ⇒ hỏi hạn mức một lần;
- * luật thuần `hinhThucDuocNhan` không nhận «Thanh toán ngay» (Trả sau dùng được cho đúng bên đặt và số đo này) ⇒ 409, câu không số. Không đọc được hạn mức ⇒ qua (Đ2.2).
- * KHÔNG áp ở lô xác nhận (Đ2.3): nháp lưu Trả trước hợp lệ lúc Trả sau khoá vẫn xác nhận được.
+ * Đơn «Thanh toán ngay» qua luôn, không tốn câu đọc nào, kể cả khi người gửi là đối tác còn hạn mức: họ được tự chọn (ADR-0285 Đ1, thay ADR-0224 Đ2 mục 1).
  */
 export async function congTraSauKhiLuu(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: DonTraSau): Promise<Response | null> {
-  if (d.paymentTerm !== "CREDIT") {
-    if (!h.nguoiGuiLaDoiTac || d.bookerPartyId === null) return null;
-    const kq = await h.kiemTraSau(await hoiChoDon({ ...d, bookerPartyId: d.bookerPartyId })); // quyết định A Đ4: phép thử «Trả sau dùng được» đo CÙNG số với nhánh Trả sau
-    return hinhThucDuocNhan({ laDoiTac: true, traSau: trangThaiTuKetQua(kq) }).chonDuoc.includes(d.paymentTerm) ? null : error(409, "tra_sau_bat_buoc_doi_tac", CAU_TRA_SAU_BAT_BUOC_DOI_TAC);
-  }
+  if (d.paymentTerm !== "CREDIT") return null;
   const r = await kiemDon(h, d);
   return "loi" in r ? r.loi : null;
 }
@@ -163,6 +156,8 @@ export async function congSuaTangTraSau(
     // Đối tác không thấy số trần (ADR-0198, ADR-0273 Đ1 mục 12): hai mã vượt trần nhận câu không số.
     const cau = kq.ma === "tra_sau_dich_vu_khong_dau" ? CAU_TRA_SAU_DICH_VU_KHONG_DAU
       : h.nguoiGuiLaDoiTac && (kq.ma === "vuot_tran_don" || kq.ma === "vuot_tran_doi_tac") ? CAU_VUOT_TRAN_DOI_TAC : cauKhongTraSauChoNguoiGui(kq, h.nguoiGuiLaDoiTac);
+    // ADR-0285 Đ2: đơn theo hạn mức vượt thì kèm hai số để văn phòng đề xuất đối tác trả ngay. Vẫn TỪ CHỐI như cũ; đối tác không nhận số nào (ADR-0198).
+    if (kq.ma === "vuot_han_muc" && kq.vuot !== undefined && !h.nguoiGuiLaDoiTac) return { loi: json({ error: { code: kq.ma, message: cau, vuotHanMuc: { phanTang: soDoMoi - order.soDo, vuot: kq.vuot } } }, 409) };
     return { loi: error(409, kq.ma, cau) };
   }
   return quaSuaTang(h.cauGacPhienBanTraSau(order.bookerPartyId, t.version, new Date().toISOString()));

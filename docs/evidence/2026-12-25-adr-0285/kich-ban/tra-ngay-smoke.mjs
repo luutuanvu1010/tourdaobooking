@@ -1,0 +1,86 @@
+// Kịch bản Chrome ADR-0285 — D1 tạm + wrangler dev + Chrome headless, không chạm production, không cần mạng ngoài. Hai khổ 390 và 1280. SĐT, tên là GIẢ.
+//   1. Bán hàng sửa số khách ở đơn Trả sau làm Phải thu vượt hạn mức ⇒ bảng còn mở, số đang gõ còn nguyên, câu «Phải thu tăng … vượt hạn mức …», hai nút «Trả phần vượt», «Trả hết».
+//   2. Bấm «Trả phần vượt» ⇒ mở phiếu công nợ với form «Ghi đối tác đã chuyển tiền» điền sẵn đúng số.
+//   3. Đối tác còn hạn mức mở màn Tạo đơn ⇒ thấy cả «Thanh toán ngay» lẫn «Trả sau», chọn sẵn «Trả sau», đổi được.
+// Chạy từ GỐC kho, sau `npm run build:web`:
+//   AXE_JS="$PWD/node_modules/axe-core/axe.min.js" OUT=<thư mục ảnh ngoài kho> node docs/evidence/2026-12-25-adr-0285/kich-ban/tra-ngay-smoke.mjs
+import { CHU, MOB, assert, axe, axeNote, boDem, dungMoiTruong, noCode, noOverflowX, sleep, vnDate } from "../../2026-11-24-khung-goc-dot-b/kich-ban/dp-lib.mjs";
+
+const BH = { name: "Bán Hàng Trả Ngay", phone: "0900000791", pin: "246791", permissions: ["SALES"] };
+const KT = { name: "Kế Toán Trả Ngay", phone: "0900000792", pin: "246792", permissions: ["ACCOUNTING"] };
+const DT = { name: "Đối Tác Trả Ngay", phone: "0900000794", pin: "246794", permissions: ["PARTNER"], vai: "TRAVEL_AGENCY" };
+const RONG = { width: 1280, height: 860, mobile: false };
+const { env, call } = await dungMoiTruong([CHU, BH, KT, DT]);
+const b = boDem("TRA NGAY (ADR-0285)");
+const dung = (r, ma, viec) => assert.equal(r.status, ma, `${viec}: ${r.status} ${r.text}`);
+try {
+  dung(await call(CHU, "POST", "/api/cai-dat/xac-nhan-don", { pham: "SERVICE", ma: "TD101", canXacNhan: false }), 200, "tắt cờ cần xác nhận");
+  const BEN = env.sql(`SELECT party_id FROM staff WHERE phone = '${DT.phone}'`)[0].party_id;
+  dung(await call(CHU, "POST", "/api/pricing/hoa-hong", { doiTuong: { loai: "DOI_TAC", partyId: BEN }, phamVi: "ALL", kieu: "RATE", tyLeBp: 1000, tuNgay: vnDate(0) }), 201, "mức riêng 10%");
+  const hanMuc = async (so) => dung(await call(CHU, "POST", "/api/tra-sau/han-muc", { partyId: BEN, hanMuc: so, gioTra: 168, gioAnHan: 0, lyDo: "thử" }), 201, `hạn mức ${so}`);
+  await hanMuc(10_000_000);
+  const r = await call(BH, "POST", "/api/orders", { customerName: "Khách Sửa Vượt", customerPhone: "0903261004", customerEmail: "", customerNote: "", discount: 0, paymentNote: "", paymentTerm: "CREDIT", bookerPartyId: BEN,
+    services: [{ kind: "catalog", catalogCode: "TD101", pickupChoice: "KHONG_DON", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 1350000 }, departDate: vnDate(3), legs: [] }] });
+  dung(r, 201, "lập đơn Trả sau");
+  const id = r.json.order.id;
+  dung(await call(BH, "POST", `/api/orders/${id}/status`, { status: "confirmed" }), 200, "xác nhận");
+  await hanMuc(3_000_000); // nợ 2.430.000 ⇒ còn dùng 570.000; thêm 1 người lớn: Phải thu +1.215.000 ⇒ vượt 645.000
+
+  for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
+    const p = await env.as(BH, `/order?id=${id}`, khung);
+    const nut = "document.querySelector('[data-action=\"sua-so-khach\"]')";
+    await p.waitFor(`!!${nut} || !!document.querySelector('[data-action="viec-khac"]')`, "trang đơn", 15000);
+    await b.step(`${hau}-1`, `sửa vượt hạn mức ⇒ câu và hai nút, bảng còn mở, số gõ còn nguyên${axeNote()}`, async () => {
+      if (!(await p.ev(`!!${nut}`))) await p.ev("document.querySelector('[data-action=\"viec-khac\"]').click()");
+      await p.waitFor(`!!${nut}`, "nút Sửa số khách", 5000);
+      await p.ev(`${nut}.click()`);
+      await p.waitFor("!!document.querySelector('[data-action=\"luu-so-khach\"]')", "bảng mở", 5000);
+      await p.ev("document.querySelector('.sheet-root [aria-label^=\"Tăng Người lớn\"], .sheet-root [aria-label^=\"Thêm Người lớn\"]').click()");
+      await p.ev("document.querySelector('input[name=\"so-khach-ly-do\"][value=\"THEM_NGUOI\"]').click()");
+      await p.ev("document.querySelector('[data-action=\"luu-so-khach\"]').click()");
+      await p.waitFor("document.querySelectorAll('[data-khoi=\"tra-ngay\"]:not([hidden]) button').length === 2", "hai nút trả ngay", 8000);
+      const chu = await p.ev("document.querySelector('.sheet-root .banner:not([hidden])').innerText.replace(/\\s+/g, ' ').trim()");
+      assert.ok(chu.includes("Phải thu tăng 1.215.000 ₫, vượt hạn mức 645.000 ₫. Đối tác trả ngay thì sửa được."), chu);
+      assert.deepEqual(await p.ev("[...document.querySelectorAll('[data-khoi=\"tra-ngay\"] button')].map((x) => x.textContent)"), ["Trả phần vượt 645.000 ₫", "Trả hết 2.430.000 ₫"]);
+      assert.equal(await p.ev("document.querySelector('.sheet-root .counter-field').value"), "3", "số đang gõ còn nguyên");
+      const cao = await p.ev("[...document.querySelectorAll('[data-khoi=\"tra-ngay\"] button, [data-action=\"luu-so-khach\"]')].map((x) => Math.round(x.getBoundingClientRect().height * 10) / 10)");
+      assert.ok(cao.every((c) => c >= 44), `vùng chạm ≥ 44: ${cao} (hai nút trả ngay, nút Lưu)`);
+      const cach = await p.ev("(() => { const k = document.querySelector('[data-khoi=\"tra-ngay\"]'); const [x, y] = [...k.querySelectorAll('button')].map((n) => n.getBoundingClientRect()); const sau = k.nextElementSibling.getBoundingClientRect(); return { giua: Math.max(y.left - x.right, y.top - x.bottom), duoi: sau.top - y.bottom }; })()");
+      assert.ok(cach.giua >= 8 && cach.duoi >= 8, `hai nút không dính nhau, không dính khối dưới: ${JSON.stringify(cach)}`);
+      assert.equal(await p.ev(noCode), "");
+      assert.equal(await p.ev(noOverflowX), true);
+      await p.shot(`${process.env.OUT ?? "docs/evidence/2026-12-25-adr-0285"}/01-vuot-${hau}.png`);
+      await axe(p, `bảng vượt hạn mức ${hau}`);
+    });
+    await b.step(`${hau}-2`, `bấm «Trả phần vượt» ⇒ form ghi tiền mở sẵn, điền 645.000${axeNote()}`, async () => {
+      await p.ev("document.querySelector('[data-khoi=\"tra-ngay\"] button').click()");
+      await p.waitFor("!!document.querySelector('[data-khoi=\"form-nop\"] #nop-so-tien')", "form mở", 8000);
+      await sleep(400);
+      assert.equal(await p.ev("document.querySelector('#nop-so-tien').value"), "645.000");
+      assert.equal(await p.ev("document.querySelector('[data-action=\"ghi-thay-gui\"]').textContent"), "Ghi đối tác đã chuyển tiền");
+      assert.equal(await p.ev(noOverflowX), true);
+      await p.shot(`${process.env.OUT ?? "docs/evidence/2026-12-25-adr-0285"}/02-form-${hau}.png`);
+      await axe(p, `form ghi tiền ${hau}`);
+    });
+    p.close();
+    const q = await env.as(DT, "/order-form", khung);
+    await b.step(`${hau}-3`, `đối tác còn hạn mức: thấy cả hai hình thức, chọn sẵn «Trả sau», đổi được${axeNote()}`, async () => {
+      const o = (v) => `document.querySelector('input[type="radio"][value="${v}"]')`;
+      const hien = (v) => `(() => { const l = ${o(v)}?.closest('label'); return !!l && l.getClientRects().length > 0; })()`;
+      await q.waitFor(`${hien("CREDIT")} && ${hien("PREPAID")}`, "hai lựa chọn", 12000);
+      assert.equal(await q.ev(`${o("CREDIT")}.checked`), true, "chọn sẵn Trả sau");
+      await q.ev(`${o("PREPAID")}.click()`);
+      await sleep(600);
+      assert.equal(await q.ev(`${o("PREPAID")}.checked`), true, "đổi sang Thanh toán ngay và giữ nguyên");
+      assert.equal(await q.ev(noOverflowX), true);
+      await q.ev(`${o("PREPAID")}.closest('label').scrollIntoView({ block: 'center' })`);
+      await q.shot(`${process.env.OUT ?? "docs/evidence/2026-12-25-adr-0285"}/03-tao-don-${hau}.png`);
+      await axe(q, `Tạo đơn của đối tác ${hau}`);
+    });
+    q.close();
+  }
+} finally {
+  await env.stop?.();
+  await env.tat?.();
+}
+b.xong();

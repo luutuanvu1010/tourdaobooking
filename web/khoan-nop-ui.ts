@@ -103,9 +103,9 @@ function dongKhoan(orderId: string, k: Api.KhoanNopDto, xacNhanDuoc: boolean, ta
  * Form «Đã chuyển tiền» (Đ2 mục 4, 9): số tiền (điền sẵn số còn được nộp, sửa được), ngày chuyển, dòng «Khách đã trả bạn X ₫» (máy chủ tính), ảnh biên lai BẮT BUỘC.
  * `thay` (ADR-0246 Đ3): văn phòng ghi thay — nút «Ghi đối tác đã chuyển tiền», dòng «Khách đã trả đối tác X ₫», gửi tới `…/khoan-nop-thay`; mọi ô khác như của đối tác.
  */
-function formNop(orderId: string, nop: Api.PhieuNopDto, wrap: HTMLElement, mo: HTMLElement, taiLai: () => void, thay = false): HTMLFormElement {
+function formNop(orderId: string, nop: Api.PhieuNopDto, wrap: HTMLElement, mo: HTMLElement, taiLai: () => void, thay = false, soSan = nop.tran): HTMLFormElement {
   const so = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", id: "nop-so-tien" }) as HTMLInputElement;
-  setMoneyValue(so, nop.tran);
+  setMoneyValue(so, Math.min(soSan, nop.tran));
   so.addEventListener("input", () => regroupMoney(so));
   const homNay = vnToday(new Date());
   const ngay = h("input", { type: "date", id: "nop-ngay", value: homNay, max: homNay }) as HTMLInputElement;
@@ -160,7 +160,7 @@ function formNop(orderId: string, nop: Api.PhieuNopDto, wrap: HTMLElement, mo: H
 }
 
 /** Khối khoản nộp của phiếu. `null` khi không có gì để hiện (không khoản nào, không bấm được). `taiLai` mở lại phiếu với số mới. */
-export function khoiKhoanNop(orderId: string, nop: Api.PhieuNopDto | undefined, taiLai: () => void): HTMLElement | null {
+export function khoiKhoanNop(orderId: string, nop: Api.PhieuNopDto | undefined, taiLai: () => void, soSan?: number): HTMLElement | null {
   if (!nop || (nop.khoan.length === 0 && !nop.ghiDuoc && !nop.ghiThay)) return null;
   const ds = nop.khoan.length ? h("ul", { class: "pay-list", "data-khoi": "khoan-nop" }, ...nop.khoan.map((k) => dongKhoan(orderId, k, nop.xacNhanDuoc, taiLai))) : null;
   let nut: HTMLElement | null = null;
@@ -175,7 +175,8 @@ export function khoiKhoanNop(orderId: string, nop: Api.PhieuNopDto | undefined, 
       replaceChildren(wrap, formNop(orderId, nop, wrap, mo, taiLai, thay));
       (wrap.querySelector("#nop-so-tien") as HTMLInputElement | null)?.focus();
     });
-    replaceChildren(wrap, mo);
+    // ADR-0285 Đ2 mục 2: tới từ đề xuất «trả ngay» của màn Sửa số khách ⇒ form mở sẵn, điền số đã chọn (vẫn sửa được).
+    replaceChildren(wrap, soSan === undefined ? mo : formNop(orderId, nop, wrap, mo, taiLai, thay, soSan));
     nut = wrap;
   }
   return h("div", { "data-khoi": "phieu-khoan-nop" }, h("h3", null, TEN_KHOAN_NOP), ds, nut);

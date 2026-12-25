@@ -12,7 +12,8 @@ import { paxSummary, type MoneyEditSource } from "../src/shared/viec-cua-toi";
 import { PAX_LABEL, type PaxCode } from "../src/shared/order-lines";
 import { LY_DO_SUA_SO_KHACH, MA_LY_DO_SUA_SO_KHACH, thanSuaSoKhach, type MaLyDoSuaSoKhach } from "../src/shared/so-khach-van-phong";
 import { CAU_THIEU_NGUOI_LON, bangSuaSoKhachVeKhong } from "../src/shared/nguoi-di-kem";
-import { LOI_409_KHONG_CU, NETWORK_BANNER, classifyOrderError } from "../src/shared/order-errors";
+import { LOI_409_KHONG_CU, NETWORK_BANNER, banner, classifyOrderError } from "../src/shared/order-errors";
+import { deXuatTraNgay, docVuotHanMuc } from "../src/shared/vuot-han-muc";
 
 export interface SheetSoKhachOptions {
   orderId: string;
@@ -22,6 +23,8 @@ export interface SheetSoKhachOptions {
   /** Lưu xong (máy chủ đã ghi hoặc số y nguyên): trang tải lại và báo bằng dải trên cùng. */
   onSaved: (r: Api.MoneyEditResponse) => void;
   onReload: () => void;
+  /** ADR-0285 Đ2: người dùng chọn cho đối tác trả ngay `soTien` — trang mở form «Ghi đối tác đã chuyển tiền» điền sẵn số này. */
+  onTraNgay: (soTien: number) => void;
 }
 
 export function openSheetSoKhach(o: SheetSoKhachOptions, opener: HTMLElement): void {
@@ -55,6 +58,7 @@ export function openSheetSoKhach(o: SheetSoKhachOptions, opener: HTMLElement): v
   const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "luu-so-khach", disabled: true }, "Lưu số khách");
   const huy = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "Huỷ");
   const bannerEl = h("div", { class: "banner", role: "alert", hidden: true });
+  const traNgayEl = h("div", { class: "handler-actions", "data-khoi": "tra-ngay", role: "group", "aria-label": "Đối tác trả ngay", hidden: true });
   // ADR-0114 D3 — BÁO SỚM: số ô đang gõ đưa đơn từ ≥ 1 người đi kèm xuống 0 thì hiện đúng câu của luật dùng chung và khoá nút Lưu. Máy chủ mới là nơi quyết (409 thieu_nguoi_lon, hiện ở dải bên dưới).
   const thieuNguoiLon = h("p", { class: "field-error", role: "alert", "data-canh-bao": "thieu-nguoi-lon", hidden: true }, icon("alert", 16), CAU_THIEU_NGUOI_LON);
   // Một nơi duy nhất quyết nút Lưu: đang lưu, chưa chọn lý do, hay số khách sẽ về 0 người đi kèm.
@@ -75,7 +79,7 @@ export function openSheetSoKhach(o: SheetSoKhachOptions, opener: HTMLElement): v
   const lyDo = h("fieldset", { class: "pick-list", "data-khoi": "ly-do-so-khach" }, h("legend", { class: "pick-legend" }, "Lý do sửa (bắt buộc)"), ...radios);
   const ghiChu = h("p", { class: "muted" }, "Nền tảng tự tính lại tiền theo đơn giá đã chốt của đơn; giảm giá giữ nguyên.");
 
-  const bt = moBangTruot({ title: "Sửa số khách dịch vụ", opener, footClass: "dd-sheet-foot", body: [bannerEl, ...khoi, thieuNguoiLon, lyDo, ghiChu], foot: [huy, luu] });
+  const bt = moBangTruot({ title: "Sửa số khách dịch vụ", opener, footClass: "dd-sheet-foot", body: [bannerEl, traNgayEl, ...khoi, thieuNguoiLon, lyDo, ghiChu], foot: [huy, luu] });
   if (!bt) return;
   const setBusy = (busy: boolean): void => {
     dangBan = busy;
@@ -91,11 +95,30 @@ export function openSheetSoKhach(o: SheetSoKhachOptions, opener: HTMLElement): v
     if (chon === null) return;
     setBusy(true);
     renderBanner(bannerEl, null);
+    traNgayEl.hidden = true;
     try {
       const r = await api<Api.MoneyEditResponse>(`/api/orders/${encodeURIComponent(o.orderId)}/money-edit`, { method: "POST", body: thanSuaSoKhach(chon, o.nguon, nhap) });
       bt.close(false);
       o.onSaved(r);
     } catch (err) {
+      const vuot = err instanceof ApiError && err.code === "vuot_han_muc" ? docVuotHanMuc(err.details) : null;
+      if (vuot) {
+        // ADR-0285 Đ2: chưa ghi gì, màn không cũ — giữ số đang gõ, đọc phiếu để biết đơn còn nộp được bao nhiêu. Không đọc được phiếu (không có quyền) ⇒ giữ câu của máy chủ.
+        const dx = deXuatTraNgay(vuot, await api<Api.PhieuCongNoResponse>(`/api/orders/${encodeURIComponent(o.orderId)}/cong-no-dai-ly`).then((r) => r.phieu.nop, () => null));
+        setBusy(false);
+        renderBanner(bannerEl, banner("warning", dx?.cau ?? (err as ApiError).message));
+        traNgayEl.replaceChildren(...(dx?.nut ?? []).map((n) => {
+          const b = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-tra-ngay": String(n.soTien) }, n.chu);
+          b.addEventListener("click", () => {
+            bt.close(false);
+            o.onTraNgay(n.soTien);
+          });
+          return b;
+        }));
+        traNgayEl.hidden = !dx || dx.nut.length === 0;
+        bannerEl.scrollIntoView({ block: "nearest" });
+        return;
+      }
       setBusy(false);
       const b = err instanceof ApiError ? classifyOrderError({ status: err.status, code: err.code, message: err.message, details: err.details }, { serviceNames: [], formatMoney: vnd }) : NETWORK_BANNER;
       // Đơn vừa đổi / đã ở bước Đã giao / không còn quyền: màn hình đã cũ → nút "Tải lại đơn" (đóng bảng, tải lại trang đơn).

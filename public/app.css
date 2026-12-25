@@ -1629,6 +1629,7 @@ body.sheet-open { overflow: hidden; }
 .handler-unknown { margin: 0 0 var(--s3); color: var(--c-text-muted); }
 .handler-actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
 .handler-actions :is(.btn, .nut) { min-height: var(--tap-min); }
+.handler-actions[data-khoi="tra-ngay"] { margin-bottom: var(--s4); } /* ADR-0285: hai nút trả ngay ở bảng Sửa số khách, tách khỏi khối dịch vụ bên dưới */
 @media (max-width: 640px) { .handler-actions :is(.btn, .nut) { flex: 1 1 auto; } }
 .pick-hint { margin: 0 0 var(--s3); font-size: var(--fs-label); color: var(--c-text-muted); }
 .pick-list { min-width: 0; margin: 0; padding: 0; border: 0; }

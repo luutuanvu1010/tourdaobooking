@@ -177,12 +177,12 @@ test("đơn có vé hãng ngoài, dòng nhập tay, hoặc chỉ dịch vụ kh�
   assert.deepEqual((await conDuocDung(w, DT, "dv=ZA1&dv=ZB1")).json.traSauDichVu, { gioTra: 24 }, "dịch vụ không vé đi kèm không làm hỏng");
 });
 
-test("ADR-0224 áp cho đơn đủ điều kiện theo dịch vụ: đối tác gửi «Thanh toán ngay» hoặc bỏ trống ⇒ 409 tra_sau_bat_buoc_doi_tac; văn phòng «Qua đối tác» chọn được cả hai", async () => {
+test("ADR-0285 Đ1 áp cho đơn đủ điều kiện theo dịch vụ: đối tác gửi «Thanh toán ngay» hoặc bỏ trống ⇒ 201; văn phòng «Qua đối tác» chọn được cả hai", async () => {
   const w = dung();
   await datDau(w, "SERVICE", "ZA1", 24, 0);
   for (const term of ["PREPAID", undefined] as const) {
     const r = await lap(w, DT, ["ZA1"], term);
-    assert.deepEqual([r.status, r.json.error?.code], [409, "tra_sau_bat_buoc_doi_tac"], r.text);
+    assert.deepEqual([r.status, r.json.order?.paymentTerm], [201, "PREPAID"], r.text);
   }
   assert.equal((await lap(w, DT, ["ZB1"], "PREPAID")).status, 201, "đơn không đủ điều kiện, không hạn mức ⇒ Thanh toán ngay được");
   assert.equal((await lap(w, A, ["ZA1"], "PREPAID")).status, 201);

@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Cửa mở vé và hạn mức trả sau của đơn đối tác chỉ xét số nợ với Tour Đảo (đề xuất quyết định A ngày 24/12/2026, chủ dự án duyệt 25/12/2026 «ok theo khuyến nghị»; ADR-0282). Hai mươi mốt ca chép từ bảng «xong khi» mục 3 của đề xuất, khoá `dong` là số dòng của bảng. AI soạn 25/12/2026. Chủ dự án duyệt từng ca trong khung trò chuyện cùng ngày: 19 ca «Đúng»; ca 16, 18 «Sai», còn chờ sửa luật (xem `ghi_chu_chu_du_an`). Đơn mẫu: 2 người lớn × 525.000 ₫ = 1.050.000 ₫, hoa hồng 5 % ⇒ đối tác trả Công ty 997.500 ₫. Ca cửa vé: mỗi bước có `phieu_con` (Công nợ còn lại của Phiếu công nợ với Tour Đảo sau bước đó; âm = Tour Đảo nợ lại đối tác) và `ve_mo`. Ca hạn mức: `so_do` là số đem so với hạn mức khả dụng `kha_dung`. Nhóm: a = đối tác tự lập; b = Bán hàng lập hộ đối tác; c = người của tổ chức đối tác lập thay mặt tổ chức. Bài: src/so-vang-cua-ve-han-muc.test.ts — LỚP 1 (ca tự cân) và LỚP 2 (chạy từng ca của tệp này trên ứng dụng thật).",
+  "_ghi_chu": "Cửa mở vé và hạn mức trả sau của đơn đối tác chỉ xét số nợ với Tour Đảo (đề xuất quyết định A ngày 24/12/2026, chủ dự án duyệt 25/12/2026 «ok theo khuyến nghị»; ADR-0282). Hai mươi mốt ca chép từ bảng «xong khi» mục 3 của đề xuất, khoá `dong` là số dòng của bảng. AI soạn 25/12/2026. Chủ dự án duyệt từng ca trong khung trò chuyện cùng ngày: 19 ca «Đúng»; ca 16, 18 đổi đáp án theo ADR-0285 chủ duyệt cùng ngày (xem `ghi_chu_chu_du_an`). Đơn mẫu: 2 người lớn × 525.000 ₫ = 1.050.000 ₫, hoa hồng 5 % ⇒ đối tác trả Công ty 997.500 ₫. Ca cửa vé: mỗi bước có `phieu_con` (Công nợ còn lại của Phiếu công nợ với Tour Đảo sau bước đó; âm = Tour Đảo nợ lại đối tác) và `ve_mo`. Ca hạn mức: `so_do` là số đem so với hạn mức khả dụng `kha_dung`. Nhóm: a = đối tác tự lập; b = Bán hàng lập hộ đối tác; c = người của tổ chức đối tác lập thay mặt tổ chức. Bài: src/so-vang-cua-ve-han-muc.test.ts — LỚP 1 (ca tự cân) và LỚP 2 (chạy từng ca của tệp này trên ứng dụng thật).",
   "cac_ca": [
     {
       "ma": "SV-CV-01", "dong": 1, "loai": "cua_ve",
@@ -244,28 +244,43 @@
     },
     {
       "ma": "SV-HM-16", "dong": 16, "loai": "han_muc",
-      "mo_ta": "Hạn mức 1.000.000 ₫. Đối tác lưu đơn mẫu «Thanh toán ngay»: bị từ chối, chỉ còn «Trả sau», vì Trả sau dùng được khi đo 997.500 ₫. Trước quyết định A: nhận, vì đo 1.050.000 ₫ vượt hạn mức.",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
-      "ghi_chu_chu_du_an": "Chủ dự án báo SAI 25/12/2026: còn hạn mức thì đối tác vẫn được TỰ CHỌN «Thanh toán ngay» hoặc «Trả sau» (nguyên văn lựa chọn: «Cho tự chọn»). Đáp án trong ca là hành vi mã hiện tại, chờ quyết định sửa ADR-0224.",
+      "mo_ta": "Hạn mức 1.000.000 ₫. Đối tác lưu đơn mẫu «Thanh toán ngay»: nhận. «Trả sau»: cũng nhận. Còn hạn mức thì đối tác tự chọn (ADR-0285 Đ1).",
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-25"},
+      "ghi_chu_chu_du_an": "Chủ dự án báo đáp án cũ (từ chối «Thanh toán ngay») SAI 25/12/2026, chọn «Cho tự chọn»; đáp án mới theo ADR-0285, chủ «duyệt» cùng ngày.",
       "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
       "buoc": [
         {"lenh": "cap_han_muc", "so_tien": 1000000},
-        {"lenh": "luu_don", "ai": "DOI_TAC", "hinh_thuc": "PREPAID", "so_do": 997500, "kha_dung": 1000000, "qua": false, "ma_loi": "tra_sau_bat_buoc_doi_tac"}
+        {"lenh": "luu_don", "ai": "DOI_TAC", "hinh_thuc": "PREPAID", "so_do": 997500, "kha_dung": 1000000, "qua": true},
+        {"lenh": "luu_don", "ai": "DOI_TAC", "hinh_thuc": "CREDIT", "so_do": 997500, "kha_dung": 1000000, "qua": true}
       ]
     },
     {
       "ma": "SV-HM-18", "dong": 18, "loai": "han_muc",
-      "mo_ta": "Đơn trả sau đã xác nhận: 2 người lớn, 1 trẻ em, 1 người cao tuổi; giá bán 1.700.000 ₫, Tổng công nợ 1.000.000 ₫; hạn mức hạ còn 1.050.000 ₫, khả dụng 50.000 ₫. Bớt 1 người lớn, thêm 1 trẻ em: giá bán giảm 100.000 ₫ nhưng Tổng công nợ tăng 100.000 ₫, lớn hơn khả dụng ⇒ bị từ chối. Trước quyết định A: lệnh qua, nợ 1.100.000 ₫ vượt hạn mức.",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
-      "ghi_chu_chu_du_an": "Chủ dự án báo SAI 25/12/2026, nguyên văn: «trường hợp này cần đề xuất cho khách qua hình thức trả ngay (thay vì trả sau)»; hỏi trả ngay phần nào: «Cho tuỳ chọn trả phần vượt hoặc trả hết». Đáp án trong ca là hành vi mã hiện tại (từ chối), chờ quyết định mới.",
+      "mo_ta": "Đơn trả sau đã xác nhận: 2 người lớn, 1 trẻ em, 1 người cao tuổi; giá bán 1.700.000 ₫, Tổng công nợ 1.000.000 ₫; hạn mức hạ còn 1.050.000 ₫, khả dụng 50.000 ₫. Bớt 1 người lớn, thêm 1 trẻ em: giá bán giảm 100.000 ₫ nhưng Tổng công nợ tăng 100.000 ₫, vượt 50.000 ₫ ⇒ chưa ghi, đề xuất trả ngay phần vượt 50.000 ₫ hoặc trả hết 1.000.000 ₫. Nộp phần vượt, Kế toán xác nhận, sửa lại: được, nợ 1.050.000 ₫. Nộp hết rồi sửa lại: được, nợ 100.000 ₫, nộp nốt thì về 0 (ADR-0285 Đ2).",
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-25"},
+      "ghi_chu_chu_du_an": "Chủ dự án báo đáp án cũ (chỉ từ chối) SAI 25/12/2026, nguyên văn: «trường hợp này cần đề xuất cho khách qua hình thức trả ngay (thay vì trả sau)», «Cho tuỳ chọn trả phần vượt hoặc trả hết»; đáp án mới theo ADR-0285, chủ «duyệt» cùng ngày.",
       "dau_vao": {"hoa_hong_moi_khach": {"nguoi_lon": 200000, "tre_em": 0, "nguoi_cao_tuoi": 300000}, "dich_vu": "ba_loai", "gia": {"nguoi_lon": 500000, "tre_em": 400000, "nguoi_cao_tuoi": 300000}, "so_khach": {"nguoi_lon": 2, "tre_em": 1, "nguoi_cao_tuoi": 1}, "gia_ban_le": 1700000, "doi_tac_tra": 1000000},
       "buoc": [
         {"lenh": "cap_han_muc", "so_tien": 1700000},
         {"lenh": "don_tra_sau_da_xac_nhan", "ai": "BAN_HANG"},
         {"lenh": "cap_han_muc", "so_tien": 1050000},
         {"lenh": "kiem_han_muc", "dang_no": 1000000, "kha_dung": 50000},
-        {"lenh": "sua_so_khach", "so_khach": {"nguoi_lon": 1, "tre_em": 2, "nguoi_cao_tuoi": 1}, "phan_tang_gia_ban": -100000, "phan_tang_cong_no": 100000, "kha_dung": 50000, "qua": false, "ma_loi": "vuot_han_muc"},
-        {"lenh": "kiem_han_muc", "dang_no": 1000000, "kha_dung": 50000}
+        {"lenh": "sua_so_khach", "so_khach": {"nguoi_lon": 1, "tre_em": 2, "nguoi_cao_tuoi": 1}, "phan_tang_gia_ban": -100000, "phan_tang_cong_no": 100000, "kha_dung": 50000, "qua": false, "ma_loi": "vuot_han_muc", "tra_phan_vuot": 50000, "tra_het": 1000000},
+        {"lenh": "kiem_han_muc", "dang_no": 1000000, "kha_dung": 50000},
+        {"lenh": "tra_ngay", "so_tien": 50000},
+        {"lenh": "sua_so_khach", "so_khach": {"nguoi_lon": 1, "tre_em": 2, "nguoi_cao_tuoi": 1}, "phan_tang_gia_ban": -100000, "phan_tang_cong_no": 100000, "kha_dung": 100000, "qua": true},
+        {"lenh": "kiem_han_muc", "dang_no": 1050000, "kha_dung": 0},
+        {"lenh": "the_gioi_moi"},
+        {"lenh": "cap_han_muc", "so_tien": 1700000},
+        {"lenh": "don_tra_sau_da_xac_nhan", "ai": "BAN_HANG"},
+        {"lenh": "cap_han_muc", "so_tien": 1050000},
+        {"lenh": "kiem_han_muc", "dang_no": 1000000, "kha_dung": 50000},
+        {"lenh": "sua_so_khach", "so_khach": {"nguoi_lon": 1, "tre_em": 2, "nguoi_cao_tuoi": 1}, "phan_tang_gia_ban": -100000, "phan_tang_cong_no": 100000, "kha_dung": 50000, "qua": false, "ma_loi": "vuot_han_muc", "tra_phan_vuot": 50000, "tra_het": 1000000},
+        {"lenh": "tra_ngay", "so_tien": 1000000},
+        {"lenh": "sua_so_khach", "so_khach": {"nguoi_lon": 1, "tre_em": 2, "nguoi_cao_tuoi": 1}, "phan_tang_gia_ban": -100000, "phan_tang_cong_no": 100000, "kha_dung": 1050000, "qua": true},
+        {"lenh": "kiem_han_muc", "dang_no": 100000, "kha_dung": 950000},
+        {"lenh": "tra_ngay", "so_tien": 100000},
+        {"lenh": "kiem_han_muc", "dang_no": 0, "kha_dung": 1050000}
       ]
     },
     {

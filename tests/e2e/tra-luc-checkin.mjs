@@ -1,7 +1,7 @@
 // «TRẢ LÚC CHECK-IN» trên API THẬT (wrangler dev, D1 local tạm; ADR-0230 Đ2):
 //  1) Văn phòng lập đơn «Trả lúc check-in» (Thanh toán ngay) → DTO mang cờ → xác nhận → giao hướng dẫn viên phụ trách.
 //  2) Hướng dẫn viên ghi thu chuyển khoản ⇒ 409 (chỉ tiền mặt); ghi thu tiền mặt ⇒ 201; QR công ty của đơn tắt; «Việc của tôi» mang cờ nhắc thu.
-//  3) Đối tác có hạn mức Trả sau dùng được gửi «Trả lúc check-in» ⇒ 409 (luật Việc 2 — ADR-0224 — từ chối như mọi đơn Thanh toán ngay).
+//  3) Đối tác có hạn mức Trả sau dùng được gửi «Trả lúc check-in» ⇒ 201 (ADR-0285 Đ1 mục 4: còn hạn mức vẫn tự chọn).
 // Tài khoản đối tác dùng một lần. Tên, SĐT khách là GIẢ. KHÔNG đổi công ty chủ, không đổi công tắc «Khách của đối tác trả cho Công ty».
 import assert from "node:assert/strict";
 import { ACCOUNTS, call, ensureFakeCatalog, login, orderInput, randomPhone, session, sqlRows, xacNhanKhachLeCu } from "./lib.mjs";
@@ -56,6 +56,6 @@ r = await call(SA, "POST", "/api/tra-sau/han-muc", { partyId: tk.body.staff.part
 assert.equal(r.status, 201, JSON.stringify(r.body));
 const DT = (await login(tk.body.staff.phone, tk.body.pin)).cookie;
 r = await call(DT, "POST", "/api/orders", orderInput({ customerName: `Khách Check-in ĐT ${tag}`, customerPhone: "0913571362", paymentTerm: "PREPAID", traLucCheckin: true }));
-assert.deepEqual([r.status, r.body?.error?.code], [409, "tra_sau_bat_buoc_doi_tac"], JSON.stringify(r.body));
-console.log("✓ 3) Đối tác có Trả sau dùng được gửi «Trả lúc check-in» ⇒ 409");
+assert.deepEqual([r.status, r.body?.order?.traLucCheckin], [201, true], JSON.stringify(r.body));
+console.log("✓ 3) Đối tác có Trả sau dùng được gửi «Trả lúc check-in» ⇒ 201");
 console.log("E2E TRA LUC CHECK-IN OK");

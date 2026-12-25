@@ -958,7 +958,6 @@ async function onSaveError(err: unknown): Promise<void> {
   const daBoChang = err instanceof ApiError && err.code === "transfer_disabled" ? await boChangNhomVuaTat() : "";
   // ADR-0224 Đ3: đối tác vượt mức ⇒ hiện lại «Thanh toán ngay» (câu máy chủ bảo chọn nó); máy chủ vừa đòi Trả sau ⇒ hỏi lại hạn mức để chọn lại.
   if (err instanceof ApiError && err.code === "vuot_han_muc" && laDoiTacTraSau(staff)) { vuotTuMayChu = benDatId(); void napTraSau(); }
-  if (err instanceof ApiError && err.code === "tra_sau_bat_buoc_doi_tac") { vuotTuMayChu = null; void napTraSau(); }
   // ADR-0250 Đ2: số trùng nhiều hồ sơ ⇒ ô «Đối tác» hiện danh sách (chỉ mã và tên) để chọn một.
   if (err instanceof ApiError && err.code === "ben_dat_trung_so") oDt?.hienTrung((err.details as { trung?: { partyId: string; ten: string }[] } | undefined)?.trung ?? []);
   if (failure.action === "lock_form") lockForm(failure);
@@ -1630,7 +1629,7 @@ async function napTraSau(): Promise<void> {
     }
   }
   if (luot !== traSauLuot) return; // có lần hỏi mới hơn (đổi bên đặt liên tục): bỏ kết quả cũ
-  // ADR-0224 Đ2.4: cùng luật với cổng lưu đơn của máy chủ; văn phòng không truyền `chonDuoc` (giữ y như trước).
+  // ADR-0224 Đ2.4, ADR-0285 Đ1: luật chọn hình thức của đối tác; văn phòng không truyền `chonDuoc` (giữ y như trước).
   const luat = laDoiTac ? hinhThucDuocNhan({ laDoiTac, traSau: trangThai }) : null;
   const q = quyetHinhThuc({ dangChon: hinhThucMuon, c, benDatChuaNap: id === null && !donDaNap, chonSan: duocChonSanTraSau({ laDoiTac, donMoi: !editId, daChon: daChonHinhThuc }), ...(luat ? { chonDuoc: luat.chonDuoc } : {}) });
   traSauHien = c.hien;
@@ -1646,7 +1645,7 @@ async function napTraSau(): Promise<void> {
   khoiTraSau.hidden = !coKhoi;
   byId("hinh-thuc-cho").hidden = !formGon || !coKhoi; // H1: thẻ chứa ở cột phải chỉ hiện khi form Đối tác có lựa chọn hình thức
   byId("tra-sau-cau").textContent = luat?.lyDo ?? c.khoa ?? c.cau;
-  oHinhThuc("PREPAID").closest("label")!.hidden = luat !== null && !luat.chonDuoc.includes("PREPAID"); // ADR-0224 Đ3: đối tác dùng được Trả sau chỉ thấy «Trả sau»
+  oHinhThuc("PREPAID").closest("label")!.hidden = luat !== null && !luat.chonDuoc.includes("PREPAID"); // ADR-0285 Đ1: đối tác còn hạn mức thấy cả hai, tự chọn
   oHinhThuc("CREDIT").closest("label")!.hidden = !c.hien; // khối hiện chỉ vì «Trả lúc check-in» ⇒ không có ô Trả sau
   oHinhThuc("CREDIT").disabled = c.khoa !== null || (luat !== null && !luat.chonDuoc.includes("CREDIT"));
   byId("tra-luc-checkin-nhan").hidden = !checkinDuoc;

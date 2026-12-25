@@ -1,6 +1,6 @@
 // TRẢ SAU THEO DỊCH VỤ trên API THẬT (wrangler dev, D1 local tạm; ADR-0230 Đ1, thi công ADR-0178 Đ2):
 //  1) Toàn quyền gieo «Có vé» + «Vé do ai phát = Tour Đảo» (qua route catalog) cho ZSD1, «Có vé» + vé hãng ngoài cho ZSD2; nhập lô vé Tour Đảo; đặt dấu Trả sau theo dịch vụ 24 giờ cho ZSD1.
-//  2) Đối tác KHÔNG hạn mức: đường hẹp `con-duoc-dung` kèm dịch vụ trả số giờ; gửi «Thanh toán ngay» ⇒ 409 (ADR-0224); lập «Trả sau» → Gửi đơn → xác nhận, `credit_basis = SERVICE`,
+//  2) Đối tác KHÔNG hạn mức: đường hẹp `con-duoc-dung` kèm dịch vụ trả số giờ; gửi «Thanh toán ngay» ⇒ 201 (ADR-0285 Đ1); lập «Trả sau» → Gửi đơn → xác nhận, `credit_basis = SERVICE`,
 //     hạn trả = giờ xác nhận + 24 giờ, vé Tour Đảo xem được ngay (route vé) khi chưa trả đồng nào.
 //  3) Thêm dịch vụ vé hãng ngoài ⇒ không còn Trả sau theo dịch vụ (đường hẹp trả null; gửi Trả sau ⇒ 409 khong_co_han_muc).
 // Mã dịch vụ riêng ZSD1 / ZSD2, tài khoản đối tác dùng một lần. Mã vé TD1 sinh ngẫu nhiên, không in ra. KHÔNG đổi công ty chủ.
@@ -47,7 +47,7 @@ r = await call(DT, "GET", "/api/tra-sau/con-duoc-dung?dv=ZSD1");
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.deepEqual([r.body.coHanMuc, r.body.traSauDichVu], [false, { gioTra: 24 }], "không hạn mức, đơn đủ điều kiện ⇒ có số giờ");
 r = await call(DT, "POST", "/api/orders", orderInput({ customerName: `Khách Trả Sau DV ${tag}`, customerPhone: "0913571360", paymentTerm: "PREPAID", services: [sv("ZSD1")] }));
-assert.deepEqual([r.status, r.body?.error?.code], [409, "tra_sau_bat_buoc_doi_tac"], JSON.stringify(r.body));
+assert.deepEqual([r.status, r.body?.order?.paymentTerm], [201, "PREPAID"], `đối tác tự chọn được (ADR-0285 Đ1): ${JSON.stringify(r.body)}`);
 r = await call(DT, "POST", "/api/orders", orderInput({ customerName: `Khách Trả Sau DV ${tag}`, customerPhone: "0913571360", paymentTerm: "CREDIT", services: [sv("ZSD1")] }));
 assert.equal(r.status, 201, JSON.stringify(r.body));
 const id = r.body.order.id;
@@ -62,7 +62,7 @@ assert.equal(r.body.veXem.length, 2, `vé Tour Đảo hiện ngay khi chưa tr�
 assert.doesNotMatch(JSON.stringify(r.body), /TD1\.[A-Z2-7]{26}/, "không lộ mã vé");
 r = await call(DT, "GET", "/api/tra-sau/cua-toi");
 assert.deepEqual([r.body.dangNo, r.body.dangNoDichVu > 0], [0, true], "nợ theo dịch vụ tách khỏi nợ theo hạn mức");
-console.log("✓ 2) Đối tác không hạn mức: chỉ «Trả sau»; Gửi đơn ⇒ xác nhận SERVICE, hạn trả +24 giờ, vé hiện ngay; nợ tách hai số");
+console.log("✓ 2) Đối tác không hạn mức: chọn được cả hai; Gửi đơn ⇒ xác nhận SERVICE, hạn trả +24 giờ, vé hiện ngay; nợ tách hai số");
 
 // ---- 3) thêm vé hãng ngoài
 r = await call(DT, "GET", "/api/tra-sau/con-duoc-dung?dv=ZSD1&dv=ZSD2");

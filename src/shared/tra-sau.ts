@@ -162,7 +162,7 @@ export interface HoiTraSau {
 /** `gioTra` / `gioAnHan`: số giờ của LOẠI được chọn (SERVICE: nhỏ nhất của các dấu; LIMIT: của hạn mức) — lô xác nhận chụp hạn trả theo hai số này. `hanMuc` null được ở SERVICE. */
 export type KetQuaKiemTraSau =
   | { ok: true; coSo: CoSoTraSau; gioTra: number; gioAnHan: number; hanMuc: HanMucHieuLuc | null; version: number }
-  | { ok: false; ma: MaKhongTraSau; cau: string };
+  | { ok: false; ma: MaKhongTraSau; cau: string; /** ADR-0285 Đ2: chỉ ở `vuot_han_muc` của lần sửa tăng — phần vượt hạn mức còn dùng được. */ vuot?: number };
 
 export const CAU_CO_DON_QUA_HAN = "Bên đặt còn đơn trả sau quá hạn chưa thanh toán. Cần thanh toán đủ các đơn đó trước khi đặt thêm đơn trả sau.";
 /** Lý do một đơn không được xác nhận theo Trả sau (ADR-0168 Đ2 mục 3); `null` = được. */
@@ -172,14 +172,14 @@ export const CAU_CO_DON_QUA_HAN = "Bên đặt còn đơn trả sau quá hạn c
  * `doiTacTra` (quyết định A Đ5, câu 2 — chữ chủ chốt 25/12/2026, tên trong docs/BANG-THAM-CHIEU.md): `soTienDon` của đơn mới là «Đối tác trả Công ty» ⇒ câu «Đơn trả sau này đối
  * tác trả Công ty … ₫, vượt hạn mức khả dụng…». Vắng ⇒ câu cũ «Đơn trả sau … ₫ vượt…» (số đo là tổng đơn — đơn «Khách lẻ»). Câu «Số tiền tăng thêm…» của lần sửa giữ nguyên chữ.
  */
-export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: number; soTienDon: number; coDonQuaHan: boolean; loai?: "sua_tang" | "doi_ben"; doiTacTra?: boolean }): { ma: MaKhongTraSau; cau: string } | null {
+export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: number; soTienDon: number; coDonQuaHan: boolean; loai?: "sua_tang" | "doi_ben"; doiTacTra?: boolean }): { ma: MaKhongTraSau; cau: string; vuot?: number } | null {
   // ADR-0230 Đ1 mục 3 (Kiểm): quá hạn xét TRƯỚC thiếu hạn mức — bên đặt còn đơn Trả sau (bất kỳ loại) hết ân hạn còn nợ luôn nhận «có đơn quá hạn».
   if (i.coDonQuaHan) return { ma: "co_don_qua_han", cau: CAU_CO_DON_QUA_HAN };
   if (!i.hanMuc) return { ma: "khong_co_han_muc", cau: "Bên đặt chưa có hạn mức trả sau còn hiệu lực. Hãy chọn thanh toán ngay, hoặc nhờ Quản trị hay Quản trị hệ thống cấp hạn mức trả sau cho bên đặt." };
   const conLai = Math.max(0, i.hanMuc.hanMuc - i.noHienTai);
   if (i.soTienDon > conLai) {
     const dau = i.loai === "sua_tang" ? `Số tiền tăng thêm ${dongTien(i.soTienDon)}` : i.doiTacTra ? `Đơn trả sau này đối tác trả Công ty ${dongTien(i.soTienDon)},` : `Đơn trả sau ${dongTien(i.soTienDon)}`;
-    return { ma: "vuot_han_muc", cau: `${dau} vượt hạn mức khả dụng của bên đặt là ${dongTien(conLai)} (hạn mức ${dongTien(i.hanMuc.hanMuc)}, đang nợ ${dongTien(i.noHienTai)}).` };
+    return { ma: "vuot_han_muc", cau: `${dau} vượt hạn mức khả dụng của bên đặt là ${dongTien(conLai)} (hạn mức ${dongTien(i.hanMuc.hanMuc)}, đang nợ ${dongTien(i.noHienTai)}).`, ...(i.loai === "sua_tang" ? { vuot: i.soTienDon - conLai } : {}) };
   }
   return null;
 }
@@ -197,7 +197,7 @@ export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: nu
 export function quyetTraSau(i: {
   laDoiTacHuong: boolean; dichVu: { gioTra: number; gioAnHan: number } | null; hanMuc: HanMucHieuLuc | null; noHanMuc: number; soTienDon: number; coDonQuaHan: boolean;
   choHauKiem: boolean; loai?: "sua_tang" | "doi_ben"; coSo?: CoSoCot; /** Quyết định A Đ5: `soTienDon` là «Đối tác trả Công ty» — chỉ chọn câu vượt hạn mức. */ doiTacTra?: boolean;
-}): { ok: true; coSo: CoSoCot; gioTra: number; gioAnHan: number; hanMuc: HanMucHieuLuc | null } | { ok: false; ma: MaKhongTraSau; cau: string } {
+}): { ok: true; coSo: CoSoCot; gioTra: number; gioAnHan: number; hanMuc: HanMucHieuLuc | null } | { ok: false; ma: MaKhongTraSau; cau: string; vuot?: number } {
   // `!== false`: lời gọi JS không kiểu (bài kiểm, kịch bản) thiếu cờ ⇒ coi như đang chờ — phía an toàn về tiền.
   if (i.choHauKiem !== false) return { ok: false, ma: "cho_hau_kiem", cau: CAU_CHO_HAU_KIEM };
   const theoDichVu = i.coSo !== "LIMIT" && i.laDoiTacHuong ? i.dichVu : null;
@@ -213,8 +213,7 @@ export function quyetTraSau(i: {
 
 /**
  * ADR-0198 Đ1 mục 1: «đối tác» = tài khoản giữ quyền Đối tác và KHÔNG giữ quyền Kế toán (cùng cách nhận diện của ADR-0196 mục 1). Chỉ đổi điều người đó NHÌN THẤY
- * (câu báo, chữ trên màn hình, lựa chọn sẵn). Ngoại lệ DUY NHẤT (ADR-0224 Đ2.1, sửa ADR-0198 Đ1.1): cổng lưu đơn `congTraSauKhiLuu` dùng nó để TỪ CHỐI «Thanh toán ngay»
- * khi Trả sau dùng được — chỉ siết, không bao giờ cho thêm quyền.
+ * (câu báo, chữ trên màn hình, lựa chọn sẵn), không bao giờ là điều kiện cho phép. ADR-0285 Đ1 (25/12/2026) bỏ ngoại lệ của ADR-0224: cổng lưu đơn không còn từ chối «Thanh toán ngay».
  */
 export const laDoiTacTraSau = (who: { readonly permissions: readonly string[] }): boolean => who.permissions.includes("PARTNER") && !who.permissions.includes("ACCOUNTING");
 

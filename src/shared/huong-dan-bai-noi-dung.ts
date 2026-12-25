@@ -211,7 +211,7 @@ export const BAI_VIEC: readonly BaiViec[] = [
 - Quản trị chỉ đặt được hạn mức tới **Mức tối đa Quản trị được cấp** do Quản trị hệ thống đặt ở khối **Hạn mức trả sau** cuối màn. Chưa có mức này thì Quản trị chưa cấp được cho ai.
 - Không ai tự cấp hạn mức trả sau cho hồ sơ của chính mình.
 - Tài khoản đối tác do Nền tảng tự mở lúc đăng ký thì chưa dùng được Trả sau, dù đã có hạn mức, cho tới khi được hậu kiểm «Đạt» (danh sách «Chờ hậu kiểm» ở trang Phiếu đăng ký đối tác).
-- Đối tác không thấy con số hạn mức, chỉ thấy mình được trả sau và số giờ phải trả. Đối tác đang được trả sau chỉ thấy lựa chọn «Trả sau», không tự chọn Thanh toán ngay được; muốn một đơn trả ngay thì văn phòng lập hộ. «Thanh toán ngay» chỉ hiện lại cho đối tác khi còn đơn quá hạn, hoặc khi đơn vượt hạn mức (đối tác được báo chọn Thanh toán ngay hoặc liên hệ Tour Đảo).
+- Đối tác không thấy con số hạn mức, chỉ thấy mình được trả sau và số giờ phải trả. Đối tác đang được trả sau tự chọn «Trả sau» hoặc «Thanh toán ngay»; đơn mới chọn sẵn «Trả sau». Còn đơn quá hạn thì chỉ chọn được «Thanh toán ngay». Sửa số khách làm vượt hạn mức thì chưa lưu: ở đơn văn phòng lập hộ, bấm «Trả phần vượt» hoặc «Trả hết» để ghi tiền đối tác chuyển, Kế toán xác nhận rồi sửa lại.
 - Bấm [[Đóng hạn mức]] (rồi xác nhận ở hộp hỏi) thì đối tác không đặt thêm đơn trả sau được, nhưng nợ cũ vẫn phải thu. Muốn giữ thì bấm «Giữ hạn mức». Đối tác còn nợ thì chưa ngừng tài khoản hay gỡ vai trò đối tác được.
 - Ngay dưới khối **Hạn mức trả sau** có thẻ **Khách của đối tác trả cho Công ty**: chỉ Quản trị hệ thống bật, tắt. Tắt thì đơn đối tác lập từ lúc đó chỉ do chính đối tác ghi khoản thu và không có QR thanh toán; đơn đã lập giữ nguyên.
 

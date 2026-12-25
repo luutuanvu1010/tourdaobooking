@@ -3,14 +3,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cauChonTraSau, duongConDuocDung, hinhThucDuocNhan, trangThaiTuConDuocDung, CAU_TRA_SAU_DOI_TAC } from "./han-muc-tra-sau-hien-thi.ts";
 
-test("đối tác KHÔNG hạn mức, đơn đủ điều kiện theo dịch vụ ⇒ hiện, câu lời thường kèm số giờ, chỉ «Trả sau»", () => {
+test("đối tác KHÔNG hạn mức, đơn đủ điều kiện theo dịch vụ ⇒ hiện, câu lời thường kèm số giờ, chọn được cả hai (ADR-0285 Đ1)", () => {
   const r = { coHanMuc: false, conDuocDung: 0, coDonQuaHan: false, traSauDichVu: { gioTra: 24 } };
   const c = cauChonTraSau({ ...r, laDoiTac: true });
   assert.deepEqual(c, { hien: true, khoa: null, cau: "Đơn này được trả sau: vé hiện ngay, trả Tour Đảo trong 24 giờ (1 ngày)." });
   assert.doesNotMatch(c.cau, /hạn mức/i, "đối tác không thấy chữ «hạn mức» (ADR-0198 Đ1)");
   const t = trangThaiTuConDuocDung(r, false);
   assert.equal(t, "dung_duoc");
-  assert.deepEqual(hinhThucDuocNhan({ laDoiTac: true, traSau: t }).chonDuoc, ["CREDIT"]);
+  assert.deepEqual(hinhThucDuocNhan({ laDoiTac: true, traSau: t }).chonDuoc, ["PREPAID", "CREDIT"]);
 });
 
 test("văn phòng «Qua đối tác», đơn đủ điều kiện ⇒ hiện Trả sau với tên «Trả sau theo dịch vụ»; có hạn mức vẫn ưu tiên câu theo dịch vụ", () => {

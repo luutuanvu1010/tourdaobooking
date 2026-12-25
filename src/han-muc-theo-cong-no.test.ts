@@ -9,7 +9,6 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { BEN, DT, GIA_DAI_LY, KT, ORG, QL, SALES, capHanMuc, dichVuDau, donA, donB, dung, dvBaLoai, dvCoPhi, loi, manHanMuc, phieu, suaSoKhach, than } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { CAU_VUOT_HAN_MUC_DOI_TAC, lyDoKhongTraSau } from "./shared/tra-sau.ts";
-import { CAU_TRA_SAU_BAT_BUOC_DOI_TAC } from "./shared/han-muc-tra-sau-hien-thi.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const ok = (r: { status: number; text: string }, ma: number, ten: string) => assert.equal(r.status, ma, `${ten}: ${r.text}`);
@@ -75,20 +74,13 @@ test("dòng 15: đơn có phí đưa đón (giá đại lý 900.000 ₫ + phí 5
   assert.deepEqual(await manHanMuc(w, BEN), { hanMuc: 950_000, dangNo: 950_000, conDuocDung: 0 });
 });
 
-test("dòng 16: hạn mức 1.000.000 ₫ — đối tác lưu đơn mẫu «Thanh toán ngay»: TỪ CHỐI, chỉ còn «Trả sau» (Nay: nhận, vì phép thử ADR-0224 đo 1.050.000 ₫ > hạn mức)", async () => {
+test("dòng 16 (đáp án mới — ADR-0285 Đ1, chủ 25/12/2026 «Cho tự chọn»): hạn mức 1.000.000 ₫ — đối tác lưu «Thanh toán ngay» hay «Trả sau» đều được; đơn «Thanh toán ngay» không vào nợ trả sau", async () => {
   const w = await dung();
   await hanMuc(w, BEN, 1_000_000);
-  const ngay = await w.call("POST", "/api/orders", { as: DT, body: than({ paymentTerm: "PREPAID" }) });
-  assert.deepEqual(loi(ngay), { status: 409, ma: "tra_sau_bat_buoc_doi_tac", cau: CAU_TRA_SAU_BAT_BUOC_DOI_TAC });
-  ok(await w.call("POST", "/api/orders", { as: DT, body: than({ paymentTerm: "CREDIT" }) }), 201, "đối tác lưu Trả sau");
-  // Lưu nháp lại cũng qua cùng phép thử: nháp Trả sau đổi sang Thanh toán ngay bị từ chối.
-  const nhap = (await w.call("POST", "/api/orders", { as: DT, body: than({ paymentTerm: "CREDIT" }) })).json.order;
-  const doi = await w.call("PUT", `/api/orders/${nhap.id}`, { as: DT, body: { ...than({ paymentTerm: "PREPAID" }), expectedUpdatedAt: nhap.updatedAt } });
-  assert.deepEqual(loi(doi), { status: 409, ma: "tra_sau_bat_buoc_doi_tac", cau: CAU_TRA_SAU_BAT_BUOC_DOI_TAC });
-  // Biên: hạn mức thiếu 1 đồng so với số đối tác trả ⇒ Trả sau không dùng được ⇒ «Thanh toán ngay» được nhận như trước.
-  const w2 = await dung();
-  await hanMuc(w2, BEN, GIA_DAI_LY - 1);
-  ok(await w2.call("POST", "/api/orders", { as: DT, body: than({ paymentTerm: "PREPAID" }) }), 201, "đối tác lưu Thanh toán ngay khi hạn mức không đủ");
+  await donA(w, { paymentTerm: "PREPAID" });
+  assert.deepEqual(await manHanMuc(w, BEN), { hanMuc: 1_000_000, dangNo: 0, conDuocDung: 1_000_000 });
+  await donA(w, { paymentTerm: "CREDIT" });
+  assert.deepEqual(await manHanMuc(w, BEN), { hanMuc: 1_000_000, dangNo: GIA_DAI_LY, conDuocDung: 2_500 });
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------

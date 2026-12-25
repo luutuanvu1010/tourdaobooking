@@ -87,7 +87,7 @@ test("đối tác không hạn mức, công tắc Bật ⇒ được chọn; cô
   await datCongTac(w, true);
   assert.equal((await w.call("POST", "/api/tra-sau/han-muc", { as: SUP, body: { partyId: BEN, hanMuc: 10_000_000, gioTra: 168, gioAnHan: 0, lyDo: "thử" } })).status, 201);
   const coTraSau = await lap(w, DT, { paymentTerm: "PREPAID", traLucCheckin: true });
-  assert.deepEqual([coTraSau.status, ma(coTraSau)], [409, "tra_sau_bat_buoc_doi_tac"], coTraSau.text);
+  assert.deepEqual([coTraSau.status, coTraSau.json.order?.traLucCheckin], [201, true], `còn hạn mức vẫn chọn được «Trả lúc check-in» (ADR-0285 Đ1 mục 4): ${coTraSau.text}`);
 });
 
 test("đơn văn phòng «Trả lúc check-in» đã xác nhận: HDV phụ trách ghi chuyển khoản ⇒ 409, tiền mặt ⇒ 201; Công ty chuyển khoản ⇒ 409; không QR; sổ tiền báo chỉ tiền mặt", async () => {

@@ -300,7 +300,7 @@
   "src/tra-luc-checkin-don.test.ts",
   "src/tra-sau-cai-dat.test.ts",
   "src/tra-sau-dich-vu-don.test.ts",
-  "src/tra-sau-doi-tac-chi-tra-sau.test.ts",
+  "src/tra-sau-doi-tac-tu-chon.test.ts",
   "src/tra-sau-don-da-xong.test.ts",
   "src/tra-sau-duong-ghi.test.ts",
   "src/tra-sau-go-vai.test.ts",

@@ -11,6 +11,7 @@ import {
   BEN, DT, HDV, KT, KT2, NCC, QL, SALES, benKiaDaNhan, capHanMuc, dichVuDau, donA, donB, donC, dung, dvBaLoai, dvCoPhi, dvMau, ghiNop, ghiThay, khoiVe, lapDon, loi, manHanMuc,
   nopThang, nopVaXacNhan, phieu, phuTrach, suaSoKhach, than, thu, tienVe, tuChoiNop, xacNhanNop,
 } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { deXuatTraNgay, docVuotHanMuc } from "./shared/vuot-han-muc.ts";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const cases = (JSON.parse(readFileSync(join(ROOT, "golden/cua-ve-han-muc-doi-tac.json"), "utf8")) as { cac_ca: any[] }).cac_ca;
@@ -54,13 +55,14 @@ test("sổ vàng hạn mức LỚP 1: số đo là số đối tác trả Công 
       if (b.lenh === "luu_don") {
         assert.equal(b.so_do, c.dau_vao.doi_tac_tra, `${c.ma}: số đo`);
         const traSauDungDuoc = b.so_do <= b.kha_dung;
-        // Đơn «Thanh toán ngay» của đối tác bị từ chối đúng khi Trả sau dùng được (ADR-0224); đơn Trả sau qua đúng khi dùng được.
-        assert.equal(b.qua, b.hinh_thuc === "CREDIT" ? traSauDungDuoc : !traSauDungDuoc, `${c.ma}: lưu ${b.hinh_thuc}`);
-        assert.equal(b.ma_loi ?? null, b.qua ? null : b.hinh_thuc === "CREDIT" ? "vuot_han_muc" : "tra_sau_bat_buoc_doi_tac", `${c.ma}: mã lỗi`);
+        // «Thanh toán ngay» luôn được, kể cả khi còn hạn mức (ADR-0285 Đ1); đơn Trả sau qua đúng khi dùng được.
+        assert.equal(b.qua, b.hinh_thuc === "PREPAID" || traSauDungDuoc, `${c.ma}: lưu ${b.hinh_thuc}`);
+        assert.equal(b.ma_loi ?? null, b.qua ? null : "vuot_han_muc", `${c.ma}: mã lỗi`);
         dem++;
       }
       if (b.lenh === "sua_so_khach") {
         assert.equal(b.qua, b.phan_tang_cong_no <= 0 || b.phan_tang_cong_no <= b.kha_dung, `${c.ma}: sửa số khách`);
+        if (!b.qua) assert.equal(b.tra_phan_vuot, b.phan_tang_cong_no - b.kha_dung, `${c.ma}: phần vượt (ADR-0285 Đ2)`);
         // Chính số của ca: giá và hoa hồng mỗi khách × số khách trước / sau phải ra đúng hai «phần tăng» đã ghi.
         const { gia, hoa_hong_moi_khach: hh, so_khach: truoc } = c.dau_vao;
         const tong = (sk: any, don: (loai: string) => number) => ["nguoi_lon", "tre_em", "nguoi_cao_tuoi"].reduce((s, l) => s + (sk[l] ?? 0) * don(l), 0);
@@ -163,6 +165,10 @@ for (const c of cases.filter((x) => x.loai === "han_muc")) {
           dat(doiTac ? await w.call("POST", `/api/orders/${id}/gui-don`, { as: DT, body: {} }) : await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } }), 200, `${ten}: xác nhận`);
           assert.equal((await phieu(w, id))?.tong, b.so_do, `${ten}: số đo = Tổng công nợ của Phiếu`);
         },
+        tra_ngay: async () => {
+          dat(await ghiThay(w, id, b.so_tien), 201, ten);
+          dat(await xacNhanNop(w, id), 200, `${ten}: Kế toán xác nhận`);
+        },
         sua_so_khach: async () => {
           await khaDung(b.kha_dung, ten);
           const so = async () => [(await tienVe(w, id)).phaiThu, (await phieu(w, id))!.tong];
@@ -176,6 +182,8 @@ for (const c of cases.filter((x) => x.loai === "han_muc")) {
             assert.deepEqual([loi(r).status, loi(r).ma], [409, b.ma_loi], `${ten}: ${r.text}`);
             assert.ok(loi(r).cau.includes(`Số tiền tăng thêm ${dong(b.phan_tang_cong_no)} `), `${ten}: câu từ chối nêu phần tăng — ${loi(r).cau}`);
             assert.deepEqual(sau, truoc, `${ten}: bị từ chối thì không ghi gì`);
+            const nop = (await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: SALES })).json.phieu.nop;
+            assert.deepEqual(deXuatTraNgay(docVuotHanMuc(r.json.error)!, nop)?.nut.map((n) => n.soTien), [b.tra_phan_vuot, b.tra_het], `${ten}: hai lựa chọn trả ngay`);
           }
         },
       }, b.lenh, ten)();
