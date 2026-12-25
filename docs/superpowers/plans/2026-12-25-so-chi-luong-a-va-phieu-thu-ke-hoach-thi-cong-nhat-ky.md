@@ -7,9 +7,9 @@
 | # | Điều | Trạng thái 25/12/2026 |
 |---|---|---|
 | D1 | Xây khi HC-5.19, HC-4.2 còn mở | ĐÃ CÓ lời chủ «cho phép»; đã ghi bốn khoá ở `docs/quyen-hoan.json` |
-| D2 | Ca sổ vàng mới được chủ hoặc Kế toán xác nhận từng đồng | CHỜ; chưa soạn |
+| D2 | Ca sổ vàng mới được chủ hoặc Kế toán xác nhận từng đồng | XONG 26/12/2026: chủ gõ «duyệt 12 ví dụ» trên bảng gom 12 dòng của 34 ca (hai dòng 11, 12 nêu rõ do điều phối chọn) |
 | D3 | Ý kiến Kế toán bằng văn bản | CHỦ DỰ ÁN trả lời thẳng 25/12/2026 (mục «Ba câu trả lời» dưới); L5, L6 hết bị chặn. Câu 3 đã làm rõ, không còn chặn L4 |
-| D4 | Câu trên Phiếu khi người của tổ chức đang cầm tiền | CHỜ |
+| D4 | Câu trên Phiếu khi người của tổ chức đang cầm tiền | CHỜ; giữ hiện trạng, không chặn bản 3.120 |
 
 ## L0 — sổ sách đầu việc
 

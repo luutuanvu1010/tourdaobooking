@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Sổ chỉ ghi luồng A, luồng B chỉ lập phiếu thu, tiền mặt thu hộ chờ Kế toán (ADR-0283, ADR-0284, ADR-0287). AI soạn 25/12/2026, đáp án CHÉP từ văn bản đã duyệt nêu ở `nguon`; mọi ca CHỜ chủ dự án hoặc Kế toán xác nhận từng đồng, AI không tự đánh dấu. Ca là chuỗi bước trên một đơn mang dấu luật sổ mới (trừ ca `luat: \"cu\"`). `dap_an` chỉ nêu điều văn bản có nói ở bước đó: `dong` = dòng sổ MỚI của bước (dương = bên đó nợ Công ty), `so_du_*` = số dư sổ sau bước, `man_so` = nhóm và số ở trang một bên của Sổ công nợ (null = không có hàng), `phieu_con` = Công nợ còn lại của Phiếu (null = không có Phiếu). `tu_choi`: lệnh bị từ chối (chuỗi = mã lỗi). `cho_ghep`: bước cần lát chưa ghép; bật ở khoá `da_ghep` của tệp này. Bài: src/so-vang-so-luong-a-vi-du.test.ts.",
+  "_ghi_chu": "Sổ chỉ ghi luồng A, luồng B chỉ lập phiếu thu, tiền mặt thu hộ chờ Kế toán (ADR-0283, ADR-0284, ADR-0287). AI soạn 25/12/2026, đáp án CHÉP từ văn bản đã duyệt nêu ở `nguon`; chủ dự án duyệt 26/12/2026, nguyên văn «duyệt 12 ví dụ», trên bảng gom 12 dòng; `ghi_chu` của từng ca nói thuộc dòng nào. AI không tự đánh dấu. Ca là chuỗi bước trên một đơn mang dấu luật sổ mới (trừ ca `luat: \"cu\"`). `dap_an` chỉ nêu điều văn bản có nói ở bước đó: `dong` = dòng sổ MỚI của bước (dương = bên đó nợ Công ty), `so_du_*` = số dư sổ sau bước, `man_so` = nhóm và số ở trang một bên của Sổ công nợ (null = không có hàng), `phieu_con` = Công nợ còn lại của Phiếu (null = không có Phiếu). `tu_choi`: lệnh bị từ chối (chuỗi = mã lỗi). `cho_ghep`: bước cần lát chưa ghép; bật ở khoá `da_ghep` của tệp này. Bài: src/so-vang-so-luong-a-vi-du.test.ts.",
   "da_ghep": {"L5": true, "L6": true},
   "chua_co_dap_an": {
     "ma": ["C-1", "C-2", "C-3", "C-4", "C-5"],
@@ -11,7 +11,7 @@
       "ma": "SV-VD-A1",
       "mo_ta": "Đơn mẫu: khách trả trước cho đối tác 500.000 ₫ không vào sổ; đối tác nộp 997.500 ₫; bước chốt ghi một dòng nghĩa vụ 997.500 ₫, sổ về 0; «Hoàn thành» bấm được.",
       "nguon": "ADR-0283, mục «Tiêu chí nghiệm thu» 3.1",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 1 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500},
       "kich_ban": [
         {
@@ -38,7 +38,7 @@
       "ma": "SV-VD-A2",
       "mo_ta": "Có phí đưa đón: giá đại lý 900.000 ₫ cộng phí 50.000 ₫. Phí ghi sổ lúc xác nhận; dòng nghĩa vụ lúc chốt chỉ là 900.000 ₫.",
       "nguon": "ADR-0283, mục «Tiêu chí nghiệm thu» 3.2",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 2 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "co_phi", "hoa_hong_ty_le_bp": 1000, "phi_moi_khach": 25000, "gia_ban_le": 1000000, "doi_tac_tra": 950000},
       "kich_ban": [
         {
@@ -56,7 +56,7 @@
       "ma": "SV-VD-A3",
       "mo_ta": "Hướng dẫn viên thu hộ 1.000.000 ₫ (bản luật mới của SV-PD-41): đối tác nợ 950.000 ₫ nên Tour Đảo nợ lại 50.000 ₫; «Công ty trả» 50.000 ₫ đưa sổ và Phiếu về 0; «Hoàn thành» chờ hướng dẫn viên nộp.",
       "nguon": "ADR-0283, mục «Tiêu chí nghiệm thu» 3.3",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 3 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "co_phi", "hoa_hong_ty_le_bp": 1000, "phi_moi_khach": 25000, "gia_ban_le": 1000000, "doi_tac_tra": 950000},
       "kich_ban": [
         {
@@ -87,7 +87,7 @@
       "ma": "SV-VD-A4",
       "mo_ta": "Huỷ sau khi đối tác đã chuyển 997.500 ₫: «Nộp trước» thành «Công ty nợ», trả lại được bằng lệnh «Công ty trả»; không đòi 500.000 ₫ khách đưa đối tác.",
       "nguon": "ADR-0283, mục «Tiêu chí nghiệm thu» 3.4",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 4 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "khach_da_tra": 500000},
       "kich_ban": [
         {
@@ -105,7 +105,7 @@
       "ma": "SV-VD-A5",
       "mo_ta": "Bớt khách sau khi đã chuyển đủ (2 khách còn 1, nợ mới 498.750 ₫): trước chốt lệnh «Công ty trả» bị từ chối; bước chốt ghi nghĩa vụ 498.750 ₫, thành «Công ty nợ 498.750 ₫».",
       "nguon": "ADR-0283, mục «Tiêu chí nghiệm thu» 3.5",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 5 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500},
       "kich_ban": [
         {
@@ -129,7 +129,7 @@
       "ma": "SV-VD-B1",
       "mo_ta": "Khách đã trả đối tác 500.000 ₫: giấy ghi Phải thu 550.000 ₫.",
       "nguon": "ADR-0284, «Ví dụ xong khi» số 1",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "không hiện số riêng trong bảng 12 ví dụ; đáp án theo ADR-0284 ví dụ 1, đã duyệt trước"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "khach_da_tra": 500000},
       "kich_ban": [
         {
@@ -147,7 +147,7 @@
       "ma": "SV-VD-B2",
       "mo_ta": "Người lập sửa thành khách đã trả đủ: Phải thu 0 ₫, nợ với Tour Đảo không đổi, vé không mở nhờ số này.",
       "nguon": "ADR-0284, «Ví dụ xong khi» số 2",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "không hiện số riêng trong bảng 12 ví dụ; đáp án theo ADR-0284 ví dụ 2, đã duyệt trước"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "khach_da_tra": 500000},
       "kich_ban": [
         {
@@ -171,7 +171,7 @@
       "ma": "SV-VD-B3",
       "mo_ta": "Nhờ thu hộ 550.000 ₫ tiền mặt lúc check-in.",
       "nguon": "ADR-0284, «Ví dụ xong khi» số 3; hai màn trong lúc chờ và lúc Kế toán đã xác nhận theo ADR-0287 mục 2, 5",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 6 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "tra_luc_checkin": true, "khach_da_tra": 500000, "nho_thu_ho": 550000},
       "kich_ban": [
         {
@@ -259,7 +259,7 @@
       "ma": "SV-VD-B4",
       "mo_ta": "Đơn huỷ sau khi khách đã đưa cọc 500.000 ₫ cho đối tác: Nền tảng không coi là cọc của Công ty.",
       "nguon": "ADR-0284, «Ví dụ xong khi» số 4",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "không hiện số riêng trong bảng 12 ví dụ; đáp án theo ADR-0284 ví dụ 4, đã duyệt trước"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "khach_da_tra": 500000},
       "kich_ban": [
         {
@@ -279,7 +279,7 @@
       "ma": "SV-VD-B5",
       "mo_ta": "Đơn có phần nhà cung cấp bán tại quầy: 2.000.000 ₫ = Tour Đảo 1.000.000 ₫ + quầy 1.000.000 ₫.",
       "nguon": "ADR-0284, «Ví dụ xong khi» số 5",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "không hiện số riêng trong bảng 12 ví dụ; đáp án theo ADR-0284 ví dụ 5, đã duyệt trước"},
       "dau_vao": {"dich_vu": "mau_va_quay", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 2000000, "tra_luc_checkin": true, "khach_da_tra": 500000},
       "kich_ban": [
         {
@@ -314,7 +314,7 @@
       "ma": "SV-VD-T1",
       "mo_ta": "Hướng dẫn viên ghi thu 550.000 ₫: nợ giữ nguyên, có phần chờ, vé mở.",
       "nguon": "ADR-0287, bảng «Ví dụ xong khi» dòng 1",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 8 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "tra_luc_checkin": true, "khach_da_tra": 500000, "nho_thu_ho": 550000},
       "kich_ban": [
         {
@@ -335,7 +335,7 @@
       "ma": "SV-VD-T2",
       "mo_ta": "Kế toán xác nhận: nợ về 0.",
       "nguon": "ADR-0287, bảng «Ví dụ xong khi» dòng 2",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 8 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "tra_luc_checkin": true, "khach_da_tra": 500000, "nho_thu_ho": 550000},
       "kich_ban": [
         {
@@ -356,7 +356,7 @@
       "ma": "SV-VD-T3",
       "mo_ta": "Chỉ ghi 300.000 ₫: vé khoá, còn cần thu 250.000 ₫.",
       "nguon": "ADR-0287, bảng «Ví dụ xong khi» dòng 3",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 9 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "tra_luc_checkin": true, "khach_da_tra": 500000, "nho_thu_ho": 550000},
       "kich_ban": [
         {
@@ -373,7 +373,7 @@
       "ma": "SV-VD-T4",
       "mo_ta": "Kế toán huỷ vì báo sai: nợ 550.000 ₫, vé khoá lại, cần thu 550.000 ₫.",
       "nguon": "ADR-0287, bảng «Ví dụ xong khi» dòng 4",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 10 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "tra_luc_checkin": true, "khach_da_tra": 500000, "nho_thu_ho": 550000},
       "kich_ban": [
         {
@@ -391,7 +391,7 @@
       "ma": "SV-VD-T5",
       "mo_ta": "Đang chờ thì phiếu công nợ còn được nộp 0 ₫, không QR.",
       "nguon": "ADR-0287, bảng «Ví dụ xong khi» dòng 5",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "không hiện số riêng trong bảng 12 ví dụ; đáp án theo ADR-0287 bảng ví dụ, dòng 5, đã duyệt trước"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "tra_luc_checkin": true, "khach_da_tra": 500000, "nho_thu_ho": 550000},
       "kich_ban": [
         {
@@ -408,7 +408,7 @@
       "ma": "SV-VD-T6",
       "mo_ta": "Đơn cũ (không mang dấu): nợ giảm ngay như ADR-0282.",
       "nguon": "ADR-0287, bảng «Ví dụ xong khi» dòng 6",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "không hiện số riêng trong bảng 12 ví dụ; đáp án theo ADR-0287 bảng ví dụ, dòng 6, đã duyệt trước"},
       "dau_vao": {"dich_vu": "mau", "hoa_hong_ty_le_bp": 500, "gia_ban_le": 1050000, "doi_tac_tra": 997500, "luat": "cu", "tra_luc_checkin": true},
       "kich_ban": [
         {
@@ -425,7 +425,7 @@
       "ma": "SV-PD-40-LA",
       "mo_ta": "Bản luật mới của SV-PD-40: khách trả đối tác 1.000.000 ₫ không vào sổ; đối tác nộp 950.000 ₫.",
       "nguon": "SV-PD-40 (golden/phi-dua-don.json, chủ xác nhận 2026-12-09): tổng, công nợ, số dư sổ giữ nguyên đáp án; số của khách theo ADR-0283 Đ2, dòng nghĩa vụ theo Đ5 (tổng giá đại lý, không gồm phí)",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "dòng 2 của bảng 12 ví dụ"},
       "dau_vao": {"dich_vu": "co_phi", "hoa_hong_ty_le_bp": 1000, "gia_ban_le": 1000000, "doi_tac_tra": 950000, "khach_da_tra": 1000000, "phi_moi_khach": 25000},
       "kich_ban": [
         {
@@ -443,7 +443,7 @@
       "ma": "SV-PD-42-LA",
       "mo_ta": "Bản luật mới của SV-PD-42 (hoa hồng 0): đối tác nộp 1.050.000 ₫, khoản nộp được nhận.",
       "nguon": "SV-PD-42 (golden/phi-dua-don.json, chủ xác nhận 2026-12-09): tổng, công nợ, số dư sổ giữ nguyên đáp án; số của khách theo ADR-0283 Đ2, dòng nghĩa vụ theo Đ5 (tổng giá đại lý, không gồm phí)",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "không hiện số riêng trong bảng 12 ví dụ; đáp án theo SV-PD-42 chủ xác nhận 2026-12-09, dòng sổ theo ADR-0283 Đ5, đã duyệt trước"},
       "dau_vao": {"dich_vu": "co_phi", "hoa_hong_ty_le_bp": 0, "gia_ban_le": 1000000, "doi_tac_tra": 1050000, "khach_da_tra": 1000000, "phi_moi_khach": 25000},
       "kich_ban": [
         {
@@ -461,7 +461,7 @@
       "ma": "SV-PD-43-LA",
       "mo_ta": "Bản luật mới của SV-PD-43 (không đưa đón): đối tác nộp 900.000 ₫.",
       "nguon": "SV-PD-43 (golden/phi-dua-don.json, chủ xác nhận 2026-12-09): tổng, công nợ, số dư sổ giữ nguyên đáp án; số của khách theo ADR-0283 Đ2, dòng nghĩa vụ theo Đ5 (tổng giá đại lý, không gồm phí)",
-      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "xac_nhan": {"trang_thai": "da_xac_nhan", "nguoi": "chủ dự án", "ngay": "2026-12-26", "ghi_chu": "không hiện số riêng trong bảng 12 ví dụ; đáp án theo SV-PD-43 chủ xác nhận 2026-12-09, dòng sổ theo ADR-0283 Đ5, đã duyệt trước"},
       "dau_vao": {"dich_vu": "dich_vu_1_trieu", "hoa_hong_ty_le_bp": 1000, "gia_ban_le": 1000000, "doi_tac_tra": 900000, "khach_da_tra": 1000000},
       "kich_ban": [
         {

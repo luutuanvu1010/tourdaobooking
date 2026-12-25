@@ -21,7 +21,7 @@ Soạn 25/12/2026, sửa 26/12/2026 sau lượt kiểm độc lập cuối. Hai 
 ### A. Trước khi phát hành
 
 1. L5, L6, L7, L9 đã ghép; `npm test`, `npm run typecheck`, `npm run test:e2e`, kịch bản Chrome đều đạt; người kiểm độc lập «đạt», không còn phát hiện mức cao.
-2. Ca sổ vàng mới được chủ hoặc Kế toán xác nhận từng đồng (D2). Có ý kiến Kế toán bằng văn bản (D3): chứng từ, thuế, cách trả lại tiền cho đối tác.
+2. Ca sổ vàng mới: chủ duyệt 26/12/2026 («duyệt 12 ví dụ»). Cách ghi sổ, phiếu trả lại đối tác: chủ trả lời 25/12/2026. Phần thuế chưa ai trả lời: nên để Kế toán xem TRƯỚC KHI ĐẶT NGÀY bắt đầu.
 3. Số migration (`0242`), số bản, ngày trong nhật ký thay đổi khớp `main`. Nút đặt ngày đã mở khoá (26/12/2026).
 4. Trình chủ danh sách đơn đối tác đang mở trên bản chạy thật (lệnh chỉ đọc của L9, chủ tự chạy).
 5. Kiểm bảng ngày bắt đầu còn trống sau khi áp migration ở bản thử. Migration không được tự thêm dòng nào vào bảng này.
