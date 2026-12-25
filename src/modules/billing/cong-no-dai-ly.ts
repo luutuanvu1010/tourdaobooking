@@ -214,8 +214,8 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
 }
 
 /** Phiếu của MỘT đơn: `null` khi đơn không phải đơn đại lý hoặc chưa tính được tiền. `hanTra` chỉ đơn Trả sau (ADR-0172 Đ3 mục 2). `phiaDoiTacGiu`: xem `KetQuaCongNo` (trần khoản nộp). */
-export async function phieuCongNoCuaDon(db: D1Database, d: DonCongNo): Promise<{ phieu: PhieuCongNo; hanTra: string | null; phiaDoiTacGiu: number } | null> {
-  const [kq, ts] = await Promise.all([congNoNhieuDon(db, [d]), donTraSauTheoId(db, d.id)]);
+export async function phieuCongNoCuaDon(db: D1Database, d: DonCongNo): Promise<{ phieu: PhieuCongNo; hanTra: string | null; phiaDoiTacGiu: number; /** ADR-0286: đơn đi luật công nợ (`theoCongNoDaiLy`). */ theoCongNo: boolean } | null> {
+  const [kq, ts] = await Promise.all([congNoNhieuDon(db, [d], { kemLuatCongNo: true }), donTraSauTheoId(db, d.id)]);
   const x = kq.get(d.id);
-  return x?.phieu ? { phieu: x.phieu, hanTra: ts?.credit_due_at ?? null, phiaDoiTacGiu: x.phiaDoiTacGiu } : null;
+  return x?.phieu ? { phieu: x.phieu, hanTra: ts?.credit_due_at ?? null, phiaDoiTacGiu: x.phiaDoiTacGiu, theoCongNo: !!x.luatCongNo } : null;
 }

@@ -3471,6 +3471,8 @@ export interface PhieuNopDto {
   /** ADR-0246 Đ2, Đ3: người xem ghi thay được (`lamThayBenDat`, không có khoản chờ, trần > 0) — form dùng nút «Ghi đối tác đã chuyển tiền» và gửi tới `…/khoan-nop-thay`. `khachDaTra` có giá trị khi `ghiDuoc || ghiThay`. */
   ghiThay: boolean;
   khachDaTra: number | null;
+  /** ADR-0286: đơn đi luật công nợ — nộp một phần thì form gửi 0 thay `khachDaTra` (`khaiKhachDaTra`). */
+  theoCongNo: boolean;
   xacNhanDuoc: boolean;
   khoan: KhoanNopDto[];
 }

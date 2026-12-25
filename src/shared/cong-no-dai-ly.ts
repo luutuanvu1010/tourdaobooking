@@ -54,6 +54,12 @@ export function coPhieuNopTien(v: { nguoi: Pick<PermissionHolder, "id" | "permis
  */
 export const tranNop = (v: { conLai: number; nopCho: number; congTyCho: number; phiaDoiTacGiu: number }): number => Math.max(0, v.conLai - v.nopCho - v.congTyCho - v.phiaDoiTacGiu);
 
+/**
+ * ADR-0286 (chủ 25/12/2026, chọn «Không ghi gì»): số «Khách đã trả đối tác» ghi KÈM một khoản nộp — MỘT hàm cho máy chủ và form. Nộp một phần ⇒ 0 (Tour Đảo chưa biết khách đã trả
+ * bao nhiêu); nộp đủ số còn phải nộp ⇒ phần khách chưa trả trên sổ, như cũ. Đơn không đi luật công nợ (ADR-0280 Đ1 mục 9) luôn ghi kèm: thiếu nó Kế toán không xác nhận được.
+ */
+export const khaiKhachDaTra = (v: { soTien: number; tran: number; khachDaTra: number; theoCongNo: boolean }): number => (v.theoCongNo && v.soTien < v.tran ? 0 : v.khachDaTra);
+
 /** Nút ghi khoản nộp trên phiếu (Đ2 mục 4). */
 export const NUT_DA_CHUYEN_TIEN = "Đã chuyển tiền";
 /** Tên khoản (Đ2 mục 4, 7). */

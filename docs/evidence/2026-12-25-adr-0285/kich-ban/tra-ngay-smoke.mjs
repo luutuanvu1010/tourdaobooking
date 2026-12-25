@@ -83,6 +83,8 @@ try {
         await p.waitFor(`${QR_HIEN} && document.querySelector('.qr-dong').innerText.includes('Số tiền: ${so}đ') && !document.querySelector('[data-action="phieu-luu-anh"]').hidden`, `QR ${so} — ${viec}`, 8000);
       };
       await soQr("645.000", "trả phần vượt: QR khớp số đã chọn");
+      const khai = () => p.ev("(() => { const d = document.querySelector('[data-khoi=\"khach-da-tra\"]'); return d.hidden ? '' : d.textContent; })()");
+      assert.equal(await khai(), "", "ADR-0286: nộp một phần thì không hiện «Khách đã trả đối tác»");
       const go = (so) => p.ev(`(() => { const o = document.querySelector('#nop-so-tien'); o.value = '${so}'; o.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       await go("700000");
       assert.equal(await p.ev(QR_HIEN), false, "vừa sửa số: QR cũ biến mất ngay");
@@ -93,6 +95,8 @@ try {
       assert.equal(await p.ev(QR_HIEN), false, "mất mạng: không có QR, không giữ QR số cũ");
       await p.ev("window.fetch = window.__f");
       await soQr("500.000", "có mạng lại: QR tự hiện");
+      await go("2430000");
+      assert.equal(await khai(), "Khách đã trả đối tác 2.700.000 ₫", "gõ đủ số còn phải nộp: dòng khai hiện lại");
       await go("9000000");
       await sleep(900);
       assert.equal(await p.ev(QR_HIEN), false, "số quá mức còn phải nộp: không có QR");

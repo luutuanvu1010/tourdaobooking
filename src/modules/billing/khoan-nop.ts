@@ -17,7 +17,7 @@ import type { PhanThuongMai, ThongTinGiaoDon } from "../orders";
 import type { KhoanNopDto } from "../../shared/contracts";
 import { vnToday } from "../../shared/vn-date";
 import { CAU_BIEN_LAI_QUA_CO, kiemBienLai, trangThaiBienLai } from "../../shared/bien-lai";
-import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
+import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, khaiKhachDaTra, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
 import { getStaffAccount } from "../staff";
 import { bamSha256, taoKhoaNgauNhien, TEP_MOI_GIO } from "../../shared/tep-dinh-kem";
 import { dauCuaSoBienLai, KHO_BIEN_LAI_CHUA_BAT } from "./bien-lai";
@@ -73,6 +73,8 @@ export interface SoNop {
   tran: number;
   /** X của dòng «Khách đã trả bạn X ₫» (Đ2 mục 9): phải thu bán lẻ − mọi khoản thu đang hiệu lực (kể cả khoản chờ đối chiếu, kể cả khách trả thẳng Công ty). */
   khachDaTra: number;
+  /** ADR-0286: đơn đi luật công nợ ⇒ khoản nộp một phần không ghi kèm X (`khaiKhachDaTra`). */
+  theoCongNo: boolean;
 }
 export async function soNopCuaDon(db: D1Database, d: { id: string; bookerPartyId: string | null; status: string }): Promise<SoNop | null> {
   const [so, khoan, tien] = await Promise.all([phieuCongNoCuaDon(db, { id: d.id, booker_party_id: d.bookerPartyId, status: d.status }), nopCuaDon(db, d.id), tienNhieuDon(db, [d.id])]);
@@ -82,6 +84,7 @@ export async function soNopCuaDon(db: D1Database, d: { id: string; bookerPartyId
     phieu: so.phieu, hanTra: so.hanTra, khoan, nopCho, phiaDoiTacGiu: so.phiaDoiTacGiu,
     tran: tranNop({ conLai: so.phieu.conLai, nopCho, congTyCho: so.phieu.congTyCho, phiaDoiTacGiu: so.phiaDoiTacGiu }),
     khachDaTra: Math.max(0, tien.get(d.id)?.conLai ?? 0),
+    theoCongNo: so.theoCongNo,
   };
 }
 
@@ -134,7 +137,7 @@ export async function khoanNopDto(db: D1Database, khoan: readonly NopRow[], staf
 
 /**
  * Ghi khoản nộp (Đ2 mục 4, 5, 9, 13). Route đã kiểm: ô `dai-ly.nop.ghi`, vị từ «đơn có phiếu» với người PHIÊN, cỡ thân. Thân: `{ soTien, ngayChuyen, khachDaTra, bienLai: { noiDung } }`.
- * `khachDaTra` là số X trình duyệt đã thấy — máy chủ tính lại, lệch ⇒ 409 (không nhận số X do người dùng tự gõ).
+ * `khachDaTra` là số X trình duyệt đã thấy (nộp một phần thì 0 — ADR-0286) — máy chủ tính lại, lệch ⇒ 409 (không nhận số X do người dùng tự gõ).
  * `thay` (ADR-0246 Đ3 — văn phòng ghi thay, route `…/khoan-nop-thay` đã kiểm `lamThayBenDat`): người nộp = `thay.benDat` (bên đặt của đơn), người ghi = người bấm; khoản «Khách đã trả
  * đối tác X ₫» đi đường «khách trả cho đại lý» (`nguoiThu: "ben_dat"` — lời khai có dấu chờ khi người bấm không phải Kế toán, giữ hộ ngay khi là Kế toán) và người thu phải đúng bên
  * đặt được hưởng theo bản chụp, sai ⇒ 409 `ghi_thay_ben_dat_khong_huong`; nhật ký `agent_remittance_recorded_for`. Vắng `thay` ⇒ đường của đối tác, không đổi hành vi.
@@ -158,7 +161,7 @@ export async function ghiKhoanNop(
   if (!so) return KHONG_PHAI_DAI_LY();
   if (so.nopCho > 0) return DANG_CHO();
   if (soTien > so.tran) return VUOT_TRAN(so.tran, so.phieu.congTyCho);
-  const X = don.deliveredAt ? 0 : so.khachDaTra;
+  const X = don.deliveredAt ? 0 : khaiKhachDaTra({ soTien, tran: so.tran, khachDaTra: so.khachDaTra, theoCongNo: so.theoCongNo });
   if (khachDaTra !== X) return STALE();
   // Khoản «Khách đã trả bạn X ₫» — ĐÚNG đường «Tôi thu» của tài khoản Đối tác (`ben_dat` tự ghi ⇒ BOOKER, HELD ngay, không dấu chờ). Hình thức «Khác»: đại lý không khai cách khách trả
   // (giả định của người thi công, ghi ở nhật ký thi công). Kiểm cùng cổng công tắc ADR-0178 Đ1 như lệnh ghi khoản thu.

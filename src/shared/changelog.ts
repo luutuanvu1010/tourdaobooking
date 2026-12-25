@@ -17,7 +17,7 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
-    // ADR-0282 (chủ duyệt 25/12/2026 «ok theo khuyến nghị»): đơn của đối tác — cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo; ADR-0285 (chủ «duyệt» cùng ngày). KHÔNG migration. Số 3.119 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    // ADR-0282 (chủ duyệt 25/12/2026 «ok theo khuyến nghị»): đơn của đối tác — cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo; ADR-0285 (chủ «duyệt» cùng ngày); ADR-0286 (chủ «1» cùng ngày). KHÔNG migration. Số 3.119 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.119",
     date: "2026-12-25",
     items: [
@@ -27,6 +27,8 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "doi", text: "Quét vé của đơn mà đối tác còn nợ: màn hình báo «Đối tác chưa trả đủ cho Tour Đảo», không còn hiện số tiền thiếu của khách." },
       { kind: "doi", text: "Đối tác được trả sau nay tự chọn «Trả sau» hoặc «Thanh toán ngay» khi lập đơn; đơn mới vẫn chọn sẵn «Trả sau»." },
       { kind: "moi", text: "Sửa số khách vượt hạn mức trả sau: ở đơn văn phòng lập hộ có nút «Trả phần vượt» và «Trả hết»; Kế toán xác nhận tiền rồi sửa lại được." },
+      { kind: "moi", text: "Phiếu công nợ: văn phòng ghi thay đối tác thì mã QR theo đúng số tiền ở ô «Số tiền đã chuyển»." },
+      { kind: "doi", text: "Đối tác mới chuyển một phần thì Nền tảng không ghi «Khách đã trả đối tác» nữa; trả đủ mới ghi." },
     ],
   },
   {

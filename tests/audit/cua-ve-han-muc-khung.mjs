@@ -3,6 +3,7 @@
 // Chỉ là trợ giúp của bài kiểm (không phải bài); mã sản phẩm không import tệp này. Tên người, SĐT là GIẢ.
 // Đơn mẫu của mục 3 bản A: 2 người lớn × 525.000 ₫ = 1.050.000 ₫; hoa hồng 5 % ⇒ giá đại lý 997.500 ₫.
 import assert from "node:assert/strict";
+import { khaiKhachDaTra } from "../../src/shared/cong-no-dai-ly.ts";
 import { app, noiGioiHanNhap, seedStaff, world } from "./harness.mjs";
 
 export const SALES = "11111111-1111-4111-8111-111111111111"; // Bán hàng
@@ -115,17 +116,18 @@ export const benKiaDaNhan = (w, id) => w.call("POST", `/api/ledger/counterparty-
 /** Kế toán ghi một bên nộp tiền đang giữ về Công ty (Sổ công nợ). */
 export const nopThang = (w, id, soTien, ben = BEN) => w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: ben, phanBo: [{ orderId: id, soTien }] } });
 /** Số buộc khai kèm «Khách đã trả bạn …» của form «Đã chuyển tiền» (đọc từ Phiếu như màn). */
-async function khaiKem(w, id, as) {
-  return (await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as })).json?.phieu?.nop?.khachDaTra ?? 0;
+async function khaiKem(w, id, as, soTien) {
+  const nop = (await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as })).json?.phieu?.nop;
+  return nop ? khaiKhachDaTra({ soTien, tran: nop.tran, khachDaTra: nop.khachDaTra ?? 0, theoCongNo: nop.theoCongNo }) : 0; // ADR-0286: đúng hàm form dùng
 }
 /** Đối tác bấm «Đã chuyển tiền» (khoản nộp chờ Kế toán). `khachDaTra` vắng ⇒ lấy đúng số màn buộc khai. */
 export async function ghiNop(w, id, soTien, khachDaTra, as = DT) {
-  const x = khachDaTra ?? (await khaiKem(w, id, as));
+  const x = khachDaTra ?? (await khaiKem(w, id, as, soTien));
   return w.call("POST", `/api/orders/${id}/khoan-nop`, { as, body: { soTien, ngayChuyen: ngayVN(0), khachDaTra: x, bienLai: anh() } });
 }
 /** Văn phòng «Ghi đối tác đã chuyển tiền» (ghi thay). */
 export async function ghiThay(w, id, soTien, khachDaTra, as = SALES) {
-  const x = khachDaTra ?? (await khaiKem(w, id, as));
+  const x = khachDaTra ?? (await khaiKem(w, id, as, soTien));
   return w.call("POST", `/api/orders/${id}/khoan-nop-thay`, { as, body: { soTien, ngayChuyen: ngayVN(0), khachDaTra: x, bienLai: anh() } });
 }
 const nopId = (w, id) => String(w.q("SELECT id FROM bil_agent_remittance WHERE order_id = ? ORDER BY rowid DESC", id)[0].id);

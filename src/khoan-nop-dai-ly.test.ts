@@ -233,7 +233,7 @@ test("Khe phần A (Đ1 mục 4): điều chỉnh có duyệt tăng hoa hồng 5
 test("Từ chối có lý do ⇒ đại lý thấy lý do; khoản «Khách đã trả bạn» vẫn giữ; ghi được khoản mới (X = 0)", async () => {
   const w = await dung();
   const id = await donDaiLy(w);
-  assert.equal((await ghiNop(w, id, 400_000, 1_000_000)).status, 201);
+  assert.equal((await ghiNop(w, id, 800_000, 1_000_000)).status, 201); // nộp đủ thì mới có dòng khai kèm (ADR-0286)
   const nid = nopId(w, id);
   assert.equal((await tuChoi(w, id, nid, "ngắn")).status, 400, "lý do quá ngắn");
   const tc = await tuChoi(w, id, nid);
@@ -283,7 +283,7 @@ test("B2: đơn Đối tác thiếu mức (giá đại lý = giá lẻ) giữ c�
   const id = await donDaiLy(w);
   const p = await phieu(w, id);
   assert.equal(p.conLai, 1_000_000);
-  assert.equal((await ghiNop(w, id, 800_000, 1_000_000)).status, 201);
+  assert.equal((await ghiNop(w, id, 800_000, 0)).status, 201); // một phần ⇒ không khai tiền khách (ADR-0286)
   assert.equal((await xacNhan(w, id, nopId(w, id))).status, 200);
   assert.equal(await veMo(w, id), false, "Công nợ còn lại 200.000 > 0");
 });
@@ -294,8 +294,8 @@ test("Đơn chưa xác nhận (nháp) không ghi được khoản nộp; ảnh b
   const nhap = r.json.order.id as string;
   assert.equal((await ghiNop(w, nhap, 100_000, 1_000_000)).status, 409);
   const id = await donDaiLy(w);
-  assert.equal((await ghiNop(w, id, 100_000, 1_000_000, { bienLai: null })).status, 400);
-  assert.equal((await ghiNop(w, id, 100_000, 1_000_000, { ngayChuyen: "2999-01-01" })).status, 400);
+  assert.equal((await ghiNop(w, id, 100_000, 0, { bienLai: null })).status, 400);
+  assert.equal((await ghiNop(w, id, 100_000, 0, { ngayChuyen: "2999-01-01" })).status, 400);
   assert.equal(w.q("SELECT count(*) n FROM bil_agent_remittance")[0].n, 0);
 });
 
