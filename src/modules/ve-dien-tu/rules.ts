@@ -65,6 +65,15 @@ export function choDoiTacNop(t: TienCuaVe): boolean {
   return t !== null && !thuDu(t) && cho > 0 && t.phaiThu > 0 && t.daThu + cho >= t.phaiThu;
 }
 
+/**
+ * Quyết định A Đ9: cảnh báo vàng «chưa thu đủ» lúc quét vé của đơn này nghĩa là «đối tác còn nợ Tour Đảo» — đơn thuộc Đ1 (có `congNoDoiTac`) mà cửa tiền là số nợ:
+ * đơn Thanh toán ngay có Tổng công nợ > 0 (`cuaTheoCongNo`), hoặc đơn Trả sau (vàng khi đã quá hạn còn nợ). Đơn thuộc Đ1 có Tổng công nợ ≤ 0 giữ cửa cũ theo sổ bán lẻ nên
+ * giữ câu cũ; đơn ngoài Đ1 («Khách lẻ», đơn không có Phiếu) giữ câu cũ. Chỉ để CHỌN CÂU, không mở khoá.
+ */
+export function vangDoDoiTacNo(t: TienCuaVe): boolean {
+  return cuaTheoCongNo(t) || (t !== null && t.congNoDoiTac != null && !!t.traSau);
+}
+
 // ---- ADR-0217 Đ3: huỷ vé lẻ và tình trạng vé. Thuần, không I/O. ----
 export type TinhTrangVe = "TRONG_KHO" | "DA_GIU" | "DA_GUI" | "DA_DUNG" | "DA_HUY";
 /** Nhãn người dùng thấy (ADR-0217 Phần B dùng lại). */

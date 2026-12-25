@@ -1,7 +1,7 @@
 // Luật quét vé Tour Đảo (ADR-0175 Đ3; đặc tả 2026-11-05-ve-tour-dao-design.md §2.5): một ca cho mỗi dòng bảng thứ tự kiểm.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAU_QUET, canXacNhanQuet, ketQuaQuet, type VeQuet } from "./ket-qua-quet.ts";
+import { CAU_QUET, CAU_QUET_DOI_TAC_CHUA_TRA_DU, canXacNhanQuet, cauChuaThuDu, ketQuaQuet, type VeQuet } from "./ket-qua-quet.ts";
 
 const HOM_NAY = "2026-11-10";
 const ve = (o: Partial<VeQuet> = {}): VeQuet => ({
@@ -98,4 +98,21 @@ test("ADR-0217 Đ2: gõ số sê-ri luôn thêm cảnh báo vàng NHAP_TAY, đ�
   // quét QR (không nhapTay) không đổi
   assert.equal(ketQuaQuet(ve(), nhap()).ma, "HOP_LE");
   assert.match(CAU_QUET.NHAP_TAY, /nhập tay/i);
+});
+
+// ---- Quyết định A Đ9 (đề xuất 2026-12-24 «Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo», câu 2 phương án b; chủ duyệt 25/12/2026) ----
+test("Đ9: câu của cảnh báo vàng «chưa thu đủ» — đơn của đối tác còn nợ Tour Đảo dùng MỘT câu chung, không kèm số; đơn khác giữ nguyên câu cũ", () => {
+  assert.equal(CAU_QUET_DOI_TAC_CHUA_TRA_DU, "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng trước khi cho khách đi.");
+  // Đơn của đối tác: dù người quét có quyền xem tiền (có số còn thiếu) cũng KHÔNG hiện số — số đó là nợ của đối tác, không phải số cần thu của khách.
+  assert.equal(cauChuaThuDu({ doiTacConNo: true, conThieu: null }), CAU_QUET_DOI_TAC_CHUA_TRA_DU);
+  assert.equal(cauChuaThuDu({ doiTacConNo: true, conThieu: "997.500" }), CAU_QUET_DOI_TAC_CHUA_TRA_DU);
+  // Đơn «Khách lẻ», đơn không có Phiếu: hai câu hôm nay, nguyên chữ.
+  assert.equal(cauChuaThuDu({ doiTacConNo: false, conThieu: null }), "Đơn chưa thu đủ, báo văn phòng trước khi thu khách");
+  assert.equal(cauChuaThuDu({ doiTacConNo: false, conThieu: "1.554.000" }), "Đơn chưa thu đủ, còn thiếu 1.554.000 đ, báo văn phòng trước khi thu khách");
+  assert.equal(CAU_QUET.CHUA_THU_DU, "Đơn chưa thu đủ, báo văn phòng trước khi thu khách", "câu cũ không bị sửa");
+});
+
+test("Đ9: mã kết quả và ô xác nhận không đổi — vàng `CHUA_THU_DU` khi cửa tiền chưa đạt, người quét xác nhận `chuaThu` thì xanh", () => {
+  assert.deepEqual(ketQuaQuet(ve({ moTheoTien: false }), ngu()), { mau: "VANG", ma: "CHUA_THU_DU", ghi: null });
+  assert.deepEqual(ketQuaQuet(ve({ moTheoTien: false }), ngu({ chuaThu: true })), { mau: "XANH", ma: "HOP_LE", ghi: "DA_TINH" });
 });

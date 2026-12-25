@@ -1589,7 +1589,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nhom: "Vé điện tử: quét",
     manHinh: "Quét vé › kết quả vàng «Cần xác nhận»",
     ten: "Vẫn cho khách đi",
-    thatSuLam: "Gửi lại cùng mã vé (hoặc cùng số sê-ri đã gõ) kèm lời xác nhận cảnh báo vàng (ngày đi khác hôm nay, đơn chưa thu đủ, số vé đã dùng đủ số khách, hoặc số sê-ri do người quét gõ tay mà chưa quét mã). Gửi lại với lời xác nhận thì vé hợp lệ được ghi là «Đã dùng» (người chỉ xem thì không ghi đã dùng). Máy chủ vẫn kiểm lại từng điều.",
+    thatSuLam: "Gửi lại cùng mã vé (hoặc cùng số sê-ri đã gõ) kèm lời xác nhận cảnh báo vàng (ngày đi khác hôm nay, đơn chưa thu đủ, đối tác chưa trả đủ cho Tour Đảo ở đơn của đối tác, số vé đã dùng đủ số khách, hoặc số sê-ri do người quét gõ tay mà chưa quét mã). Gửi lại với lời xác nhận thì vé hợp lệ được ghi là «Đã dùng» (người chỉ xem thì không ghi đã dùng). Máy chủ vẫn kiểm lại từng điều.",
     hoiLai: "không",
     hoanTac: "được: «Bỏ lượt quét» trong 5 phút",
     duongLenh: ["/api/ve/quet"],

@@ -14,8 +14,8 @@ import { ngayNgan, vnToday } from "../../shared/vn-date";
 import { moVeDuoc } from "../../shared/tra-sau";
 import { cauKhoaVe } from "../../shared/ve-cau-khoa.ts";
 import { veMoDuocTheoVe } from "../../shared/mo-ve-theo-ve.ts";
-import { CAU_HOP_LE, CAU_QUET, canXacNhanQuet, ketQuaQuet, type VeQuet } from "../../shared/ket-qua-quet.ts";
-import { canVe, choDoiTacNop, cuaTheoCongNo, thuDu, NHAN_TINH_TRANG_VE, quyetHuyVe, tinhTrangVe } from "./rules.ts";
+import { CAU_HOP_LE, CAU_QUET, canXacNhanQuet, cauChuaThuDu, ketQuaQuet, type VeQuet } from "../../shared/ket-qua-quet.ts";
+import { canVe, choDoiTacNop, cuaTheoCongNo, thuDu, vangDoDoiTacNo, NHAN_TINH_TRANG_VE, quyetHuyVe, tinhTrangVe } from "./rules.ts";
 import type { CongNoDoiTac } from "../../shared/cong-no-dai-ly.ts";
 import { chuanHoaSoSeri } from "../../shared/so-seri-ve.ts";
 import { chuaMaHoacSdt } from "../../shared/text-guards.ts"; // ADR-0238 (Task 3): hàm thuần dùng chung với lý do Xoá / Khôi phục — nguyên văn, không đổi hành vi
@@ -1083,7 +1083,8 @@ export const veDienTuModule: AppModule = {
       const cauDaDung = (d: { luc: string; nguoi: string }) => `${CAU_QUET.DA_DUNG} lúc ${gioVn(d.luc)}${d.nguoi ? ` bởi ${d.nguoi}` : ""}`;
       if (kq.ghi === null) {
         let cau = CAU_QUET[kq.ma];
-        if (kq.ma === "CHUA_THU_DU" && dich?.xemTien && don?.tien) cau = `Đơn chưa thu đủ, còn thiếu ${dauNghin(Math.max(0, don.tien.phaiThu - don.tien.daThu))} đ, báo văn phòng trước khi thu khách`;
+        // Quyết định A Đ9: đơn của đối tác còn nợ Tour Đảo ⇒ một câu chung, không kèm số; đơn khác giữ câu cũ (người xem được tiền thấy số còn thiếu theo sổ bán lẻ). Chọn câu ở MỘT hàm thuần.
+        if (kq.ma === "CHUA_THU_DU") cau = cauChuaThuDu({ doiTacConNo: vangDoDoiTacNo(don?.tien ?? null), conThieu: dich?.xemTien && don?.tien ? dauNghin(Math.max(0, don.tien.phaiThu - don.tien.daThu)) : null });
         return phanHoi(kq.mau, kq.ma, null, cau);
       }
       const id = crypto.randomUUID();

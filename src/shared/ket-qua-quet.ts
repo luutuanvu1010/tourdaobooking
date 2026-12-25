@@ -42,6 +42,23 @@ export const CAU_QUET: Readonly<Record<MaQuet, string>> = {
   HOP_LE: "Vé hợp lệ",
 };
 
+/**
+ * Quyết định A Đ9 (đề xuất 2026-12-24 «Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo», câu 2 phương án b; chủ duyệt 25/12/2026; tên trong docs/BANG-THAM-CHIEU.md):
+ * câu của cảnh báo vàng `CHUA_THU_DU` ở ĐƠN CỦA ĐỐI TÁC. Ở các đơn đó vàng hiện khi vé đã giao mà đối tác còn nợ Tour Đảo, nên câu «Đơn chưa thu đủ … trước khi thu khách»
+ * (bảo đừng thu khách) không còn đúng. MỘT câu chung cho bản A; tách đơn thường và đơn «Trả lúc check-in» để tới bản B cùng C.
+ */
+export const CAU_QUET_DOI_TAC_CHUA_TRA_DU = "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng trước khi cho khách đi.";
+/**
+ * Câu của cảnh báo vàng mã `CHUA_THU_DU` — MỘT nơi chọn câu cho route quét; mã kết quả và ô xác nhận `chuaThu` không đổi (Đ9 mục iii).
+ * `doiTacConNo`: đơn của đối tác mà cửa tiền là số nợ với Tour Đảo (máy chủ tính — `vangDoDoiTacNo`, ve-dien-tu/rules.ts) ⇒ câu chung ở trên, KHÔNG kèm số: số còn thiếu ở đơn
+ * đó là nợ của đối tác, không phải số cần thu của khách (Đ9 mục i). Đơn khác («Khách lẻ», đơn không có Phiếu): giữ hai câu cũ — người có quyền xem tiền thấy thêm số còn
+ * thiếu `conThieu` (đã định dạng dấu chấm hàng nghìn), `null` = không kèm số.
+ */
+export function cauChuaThuDu(v: { doiTacConNo: boolean; conThieu: string | null }): string {
+  if (v.doiTacConNo) return CAU_QUET_DOI_TAC_CHUA_TRA_DU;
+  return v.conThieu === null ? CAU_QUET.CHUA_THU_DU : `Đơn chưa thu đủ, còn thiếu ${v.conThieu} đ, báo văn phòng trước khi thu khách`;
+}
+
 /** Câu cho vé hợp lệ (xanh): người tính được thì «đã tính», người chỉ xem (Tài xế công ty) thì nói rõ «chưa tính đã dùng». */
 export const CAU_HOP_LE: Readonly<Record<"DA_TINH" | "CHI_XEM", string>> = {
   DA_TINH: "Vé hợp lệ. Đã tính đã dùng",

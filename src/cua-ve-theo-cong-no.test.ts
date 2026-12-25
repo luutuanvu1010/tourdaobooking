@@ -13,7 +13,7 @@ import {
 } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { seedStaff } from "../tests/audit/harness.mjs";
 import { CAU_CHO_CONG_TY_XAC_NHAN, CAU_CHO_DOI_TAC_NOP, CAU_DOI_TAC_CHO_NOP } from "./shared/ve-cau-khoa.ts";
-import { choDoiTacNop, cuaTheoCongNo, thuDu } from "./modules/ve-dien-tu/rules.ts";
+import { choDoiTacNop, cuaTheoCongNo, thuDu, vangDoDoiTacNo } from "./modules/ve-dien-tu/rules.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const ok = (r: { status: number; text: string }, ma: number, ten: string) => assert.equal(r.status, ma, `${ten}: ${r.text}`);
@@ -262,6 +262,19 @@ test("(iv) luật thuần `thuDu`: Tổng công nợ ≤ 0 (Đ2 câu cuối), đ
   }
   assert.equal(thuDu(null), false);
   assert.equal(cuaTheoCongNo(null), false);
+});
+
+test("Đ9 luật thuần `vangDoDoiTacNo`: câu vàng của đơn đối tác chỉ áp khi cửa tiền là số nợ — đơn thuộc Đ1 Thanh toán ngay có Tổng công nợ > 0, hoặc đơn thuộc Đ1 Trả sau; còn lại giữ câu cũ", () => {
+  const goc = { daThu: 0, phaiThu: GIA_LE, choNop: 0, choXacNhan: 0 };
+  const phieuNo = { tong: GIA_DAI_LY, daThu: 0, conLai: GIA_DAI_LY };
+  const traSau = { hanTra: null, hetAnHan: null, no: GIA_DAI_LY };
+  assert.equal(vangDoDoiTacNo({ ...goc, traSau: null, congNoDoiTac: phieuNo }), true, "Đ1, Thanh toán ngay");
+  assert.equal(vangDoDoiTacNo({ ...goc, traSau, congNoDoiTac: phieuNo }), true, "Đ1, Trả sau (vàng khi quá hạn còn nợ)");
+  assert.equal(vangDoDoiTacNo({ ...goc, traSau: null, congNoDoiTac: { tong: 0, daThu: 0, conLai: 0 } }), false, "Đ1 mà Tổng công nợ ≤ 0: cửa cũ theo sổ bán lẻ ⇒ câu cũ");
+  assert.equal(vangDoDoiTacNo({ ...goc, traSau: null }), false, "đơn «Khách lẻ», đơn không có Phiếu");
+  assert.equal(vangDoDoiTacNo({ ...goc, traSau }), false, "đơn Trả sau ngoài Đ1");
+  assert.equal(vangDoDoiTacNo({ ...goc, traSau: null, congNoDoiTac: null }), false);
+  assert.equal(vangDoDoiTacNo(null), false, "không đọc được tiền");
 });
 
 test("Đ2 câu cuối: đơn thuộc Đ1 mà Tổng công nợ ≤ 0 (hoa hồng bằng cả giá bán) giữ cửa hôm nay — chưa thu thì khoá, khách trả đủ theo sổ thì mở", async () => {

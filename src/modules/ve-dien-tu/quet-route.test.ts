@@ -474,3 +474,86 @@ test("GET /api/ve/don/:id: lỗi đọc số vé đã dùng không làm hỏng c
     loi.mock.restore();
   } finally { tat(); }
 });
+
+// ===== Quyết định A Đ9 (đề xuất 2026-12-24 «Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo», câu 2 phương án b; chủ duyệt 25/12/2026) =====
+// Ở đơn của đối tác (thuộc Đ1), cảnh báo vàng lúc quét hiện khi vé đã giao mà đối tác còn nợ Tour Đảo: MỘT câu chung, không kèm số «còn thiếu … đ». Mã kết quả, ô xác nhận không đổi.
+const CAU_DOI_TAC_CHUA_TRA_DU = "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng trước khi cho khách đi.";
+/** Vé của đơn đã có dấu «đã giao» từ trước (vd mở lúc đối tác chưa nợ, hoặc mở trước quyết định A) — đặt thẳng dấu, như bài doi-tac-mo-ve.test.ts. */
+const danhDauDaGiao = (w: any, id: string) => w.sqlite.prepare("UPDATE vdt_allocation SET revealed_at = ? WHERE order_id = ? AND released_at IS NULL").run("2027-03-10T00:00:00.000Z", id);
+
+test("Đ9: đơn đối tác tự lập, vé đã giao mà đối tác còn nợ ⇒ VÀNG, câu chung «Đối tác chưa trả đủ cho Tour Đảo…»; người có quyền xem tiền cũng KHÔNG thấy số còn thiếu; xác nhận rồi mới ghi", async () => {
+  const tat = batDongHo();
+  try {
+    const w = setup();
+    NGUON(w, "TOUR_DAO");
+    await loVaoKho(w, "TOUR_DAO", 2, 0);
+    const d = await donDoiTac(w, { soNguoi: 2 });
+    danhDauDaGiao(w, d.id);
+    const [m1] = maCuaDon(w, d.id);
+    assert.ok(m1, "chống bài rỗng: đơn đối tác có vé Tour Đảo");
+    assert.equal((await w.call("GET", `/api/ve/don/${d.id}`, { as: ADM })).json.thuDu, false, "chống bài rỗng: đối tác còn nợ, cửa tiền chưa đạt");
+    for (const as of [FIELD, SALES, ADM]) {
+      const r = await quet(w, as, m1!);
+      assert.equal(r.status, 200, r.text);
+      assert.deepEqual([r.json.mau, r.json.ma, r.json.cau], ["VANG", "CHUA_THU_DU", CAU_DOI_TAC_CHUA_TRA_DU], `người quét ${as.slice(0, 4)}`);
+      assert.doesNotMatch(r.json.cau, /còn thiếu|\d/, "không hiện số tiền nào");
+    }
+    assert.equal(luot(w).length, 0, "vàng chưa xác nhận thì chưa ghi");
+    const x = await quet(w, FIELD, m1!, { chuaThu: true });
+    assert.equal(x.json.mau, "XANH");
+    assert.equal(luot(w, "DA_TINH")[0].xac_nhan_chua_thu, 1);
+  } finally { tat(); }
+});
+
+test("Đ9: đơn văn phòng lập hộ đối tác, vé đã giao mà đối tác còn nợ ⇒ cùng câu chung; đối tác trả đủ (Kế toán ghi Công ty thu) ⇒ XANH", async () => {
+  const tat = batDongHo();
+  try {
+    const w = setup();
+    NGUON(w, "TOUR_DAO");
+    await loVaoKho(w, "TOUR_DAO", 4, 0);
+    const r = await w.call("POST", "/api/orders", { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: `pty-${PARTNER}`,
+      services: [{ kind: "catalog", catalogCode: "ZA1", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 777000 }, departDate: "2027-03-11", pickupChoice: "KHONG_DON", legs: [] }] } });
+    assert.equal(r.status, 201, r.text);
+    const id = r.json.order.id as string;
+    assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } })).status, 200);
+    danhDauDaGiao(w, id);
+    const [m1, m2] = maCuaDon(w, id);
+    assert.ok(m1 && m2, "chống bài rỗng: đơn giữ 2 vé Tour Đảo");
+    const v = await quet(w, SALES, m1!);
+    assert.deepEqual([v.json.mau, v.json.ma, v.json.cau], ["VANG", "CHUA_THU_DU", CAU_DOI_TAC_CHUA_TRA_DU]);
+    assert.equal((await w.call("POST", `/api/orders/${id}/payments`, { as: ACC, body: { soTien: 1_554_000, hinhThuc: "CASH", nguoiThu: "cong_ty" } })).status, 201);
+    const x = await quet(w, FIELD, m2!);
+    assert.deepEqual([x.json.mau, x.json.ma], ["XANH", "HOP_LE"], "đối tác hết nợ: không còn cảnh báo");
+  } finally { tat(); }
+});
+
+test("Đ9: đơn Trả sau của đối tác đã quá hạn còn nợ ⇒ VÀNG với câu chung của đơn đối tác (không còn «Đơn chưa thu đủ…»)", async () => {
+  const tat = batDongHo();
+  try {
+    const w = setup();
+    const id = await donTraSauDaMo(w);
+    datQuaHan(w.sqlite, id);
+    const [ma] = maCuaDon(w, id);
+    for (const as of [FIELD, SALES]) {
+      const r = await quet(w, as, ma!);
+      assert.deepEqual([r.json.mau, r.json.ma, r.json.cau], ["VANG", "CHUA_THU_DU", CAU_DOI_TAC_CHUA_TRA_DU], `người quét ${as.slice(0, 4)}`);
+    }
+  } finally { tat(); }
+});
+
+test("Đ9 (giữ nguyên): đơn «Khách lẻ» chưa thu đủ mà vé đã giao ⇒ vẫn hai câu hôm nay — câu chung cho người không xem tiền, kèm số còn thiếu cho người xem tiền", async () => {
+  const tat = batDongHo();
+  try {
+    const w = setup();
+    NGUON(w, "TOUR_DAO");
+    await loVaoKho(w, "TOUR_DAO", 4, 0);
+    const d = await don(w, { soNguoi: 2 });
+    assert.deepEqual(w.q("SELECT r.role_type_code AS r FROM orders o JOIN pty_party_role r ON r.party_id = o.booker_party_id WHERE o.id = ? AND r.valid_to_date IS NULL", d.id).map((x: { r: string }) => x.r), ["LD_MUA_MOI"], "chống bài rỗng: bên đặt chỉ mang «Khách lẻ»");
+    danhDauDaGiao(w, d.id);
+    const [m1] = maCuaDon(w, d.id);
+    const cu = await quet(w, FIELD, m1!);
+    assert.deepEqual([cu.json.mau, cu.json.ma, cu.json.cau], ["VANG", "CHUA_THU_DU", "Đơn chưa thu đủ, báo văn phòng trước khi thu khách"]);
+    const co = await quet(w, SALES, m1!);
+    assert.match(co.json.cau, /^Đơn chưa thu đủ, còn thiếu [\d.]+ đ, báo văn phòng trước khi thu khách$/);
+  } finally { tat(); }
+});
