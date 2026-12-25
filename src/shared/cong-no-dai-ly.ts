@@ -5,8 +5,9 @@ import { can, holdsPartner, type PermissionHolder } from "./permissions.ts";
  * Quyết định A (đề xuất 2026-12-24 «Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo», chủ duyệt 25/12/2026) — ba số của «Phiếu công nợ với Tour Đảo» mà billing đưa cho kho vé
  * trong `tienDonVe`, CHỈ có ở đơn thuộc Đ1 (đã xác nhận, chưa huỷ, có Phiếu, bên đặt mang loại đối tác được hưởng khác «Khách lẻ»). Số do hàm «Công nợ đại lý» tính; MỘT kiểu cho
  * billing (nơi tính), gốc lắp ráp (`src/shared/router.ts`) và kho vé (nơi so, `thuDu`).
+ * `tienMatCho` (ADR-0287 mục 3): tiền mặt nhân viên Tour Đảo đã thu, chờ Kế toán xác nhận — CHỈ cửa mở vé cộng; `conLai` không bớt số này. Vắng = 0 (mọi đơn luật cũ).
  */
-export interface CongNoDoiTac { tong: number; daThu: number; conLai: number }
+export interface CongNoDoiTac { tong: number; daThu: number; conLai: number; tienMatCho?: number }
 
 /**
  * «Tài khoản Đối tác» theo ADR-0196 mục 1 (1): giữ quyền Đối tác và KHÔNG giữ quyền Kế toán — hỏi bằng ô `ledger.write` như `laKeToan` của billing (Nền tảng không cho tồn tại tài khoản lai Kế toán + Đối tác, luật vẫn viết đủ).
@@ -50,9 +51,10 @@ export function coPhieuNopTien(v: { nguoi: Pick<PermissionHolder, "id" | "permis
  * − phần tiền người PHÍA ĐỐI TÁC của đơn (không phải bên đặt) đang cầm chưa nộp. Không âm (≤ 0 ⇒ không ghi được khoản nộp, không hiện QR).
  * `phiaDoiTacGiu` (bản vá L1, 25/12/2026): người của tổ chức bên đặt cầm tiền khách («Tôi thu», cọc họ khai, «Công ty thu» tiền mặt họ khai) thì số đó chưa nằm trong Đã thu, nhưng nó phải về Công ty bằng đường
  * «người cầm nộp tiền đang giữ» (dòng giữ hộ nằm trên hồ sơ CÁ NHÂN người đó). Để tổ chức nộp trùng phần ấy bằng khoản nộp thì khi người cầm nộp nốt, Tour Đảo thu hai lần.
+ * `nhanVienCho` (ADR-0287 mục 4): tiền mặt nhân viên Tour Đảo đã thu, chờ Kế toán xác nhận — trừ để đối tác không nộp trùng khoản khách đã trả.
  * Bắt buộc, không mặc định: nơi gọi phải tự trả lời (đơn không có ai như vậy = 0).
  */
-export const tranNop = (v: { conLai: number; nopCho: number; congTyCho: number; phiaDoiTacGiu: number }): number => Math.max(0, v.conLai - v.nopCho - v.congTyCho - v.phiaDoiTacGiu);
+export const tranNop = (v: { conLai: number; nopCho: number; congTyCho: number; phiaDoiTacGiu: number; nhanVienCho: number }): number => Math.max(0, v.conLai - v.nopCho - v.congTyCho - v.phiaDoiTacGiu - v.nhanVienCho);
 
 /**
  * ADR-0286 (chủ 25/12/2026, chọn «Không ghi gì»): số «Khách đã trả đối tác» ghi KÈM một khoản nộp — MỘT hàm cho máy chủ và form. Nộp một phần ⇒ 0 (Tour Đảo chưa biết khách đã trả

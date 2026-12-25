@@ -29,6 +29,7 @@ export async function docBienLai(
   const dc = canDoiChieu({
     kind: "CUSTOMER_PAYMENT", collectorRole: v.lt.collectorRole, collectorPartyId: v.lt.collectorPartyId, method: v.lt.hinhThuc,
     nguoiGhiPartyId: v.ai.partyId ?? (v.ai.laKeToan ? v.congTyId : ""), nguoiGhiLaKeToan: v.ai.laKeToan, congTyId: v.congTyId,
+    soLuongA: false, // ảnh biên lai chỉ xét khoản «Công ty thu» chuyển khoản; tiền mặt nhân viên (ADR-0287) không đòi ảnh
   });
   const batBuoc = canBienLai({ laDoiTac: v.ai.laDoiTac, laKeToan: v.ai.laKeToan, collectorRole: v.lt.collectorRole, method: v.lt.hinhThuc, canDoiChieu: dc });
   const k = kiemBienLai(v.raw);

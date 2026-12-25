@@ -64,13 +64,13 @@ const LAN_THU_KEM = defineSql(
 );
 /** MỘT định nghĩa «khoản nộp CHỜ Kế toán xác nhận» (dòng `a`): danh sách chờ bên dưới và điều kiện chặn Xoá hồ sơ «còn khoản nộp chờ» (repository.ts — bổ sung ruling 38) dùng chung. */
 export const dkNopCho = (a: string): string => `${a}.status_code = 'PENDING'`;
-// Danh sách khoản CHỜ cho Kế toán (màn Sổ công nợ): kèm mã đơn, tên đại lý, và đơn còn khoản «Công ty thu» đang chờ đối chiếu không (Đ2 mục 4 — hiện cạnh nhau). Tối đa 200.
+// Danh sách khoản CHỜ cho Kế toán (màn Sổ công nợ): kèm mã đơn, tên đại lý, và đơn còn khoản «Công ty thu» đang chờ đối chiếu không (Đ2 mục 4 — hiện cạnh nhau; tiền mặt nhân viên chờ của ADR-0287 không phải «Công ty thu»). Tối đa 200.
 const CHO_TAT_CA = defineSql(
   "billing",
   "remittances_pending",
   `SELECT a.id, a.order_id, ol.order_code, pl.display_name AS dai_ly, a.amount, a.transfer_date, a.created_at,
      EXISTS (SELECT 1 FROM bil_payment_receipt r JOIN bil_receipt_recon d ON d.receipt_id = r.id AND d.kind_code = 'DECLARED'
-             WHERE r.order_id = a.order_id AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt y WHERE y.reverses_id = r.id)
+             WHERE r.order_id = a.order_id AND r.collector_role_code <> 'STAFF' AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt y WHERE y.reverses_id = r.id)
                AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon c WHERE c.receipt_id = r.id AND c.kind_code = 'CONFIRMED')
                AND NOT (${dkLanThuKem("a", "r")})) AS co_cong_ty_cho,
      (SELECT k.amount FROM bil_payment_receipt k JOIN bil_receipt_recon kd ON kd.receipt_id = k.id AND kd.kind_code = 'DECLARED'
@@ -230,6 +230,14 @@ export async function benDatNhieuDon(db: D1Database, ids: readonly string[]): Pr
 export async function quyenMoCua(db: D1Database, staffId: string): Promise<string[]> {
   return (await db.prepare(QUYEN_MO_CUA).bind(staffId).all<{ permission_code: string }>()).results.map((r) => r.permission_code);
 }
+
+/** ADR-0283 Đ2 lệnh (3): hồ sơ này có tài khoản đang giữ quyền Đối tác không (kể cả tài khoản lai) — người giữ như vậy là phía đối tác. */
+const HO_SO_GIU_DOI_TAC = defineSql(
+  "billing",
+  "party_account_holds_partner",
+  "SELECT 1 AS co FROM v_stf_staff_label s JOIN v_stf_quyen_mo q ON q.staff_id = s.id WHERE s.party_id = ?1 AND q.permission_code = 'PARTNER' LIMIT 1",
+);
+export const nguoiGiuCoQuyenDoiTac = async (db: D1Database, partyId: string): Promise<boolean> => (await db.prepare(HO_SO_GIU_DOI_TAC).bind(partyId).first()) !== null;
 
 export const ganMaNopStatement = (db: D1Database, v: { id: string; remittanceId: string; ma: string; soThucChuyen: number; at: string; by: string; postingId: string }): D1PreparedStatement =>
   db.prepare(GAN_MA).bind(v.id, v.remittanceId, v.ma, v.soThucChuyen, v.at, v.by, v.postingId);

@@ -35,6 +35,7 @@ test("HANH_DONG_GHI_TIEN: đúng tập hành động nhật ký mà các route c
     "ledger_refund", // refunds — payment.refund
     "ledger_reversal", // adjustments (dao_lan_thu / dao_dong) — ledger.write
     "ledger_settlement", // settlements — ledger.write
+    "ledger_staff_cash_confirmed", // counterparty-receipts confirm, tiền mặt nhân viên (ADR-0287) — ledger.write
     "order_accounting_entry_marked", "order_accounting_entry_unmarked", // nhap-ke-toan — accounting.entry.mark
     "order_completed", // completed — order.complete
   ]);

@@ -243,7 +243,7 @@ export function dungPhieuCongNo(i: {
       if (!q.ok) return { ok: false };
       qr = q.dto;
     }
-  } else if (conLai > 0 && i.nop && i.nop.nopCho + i.nop.congTyCho > 0) ghiChuQr = CAU_CO_KHOAN_CHO;
+  } else if (conLai > 0 && i.nop && i.nop.nopCho + i.nop.congTyCho + (i.nop.nhanVienCho ?? 0) > 0) ghiChuQr = CAU_CO_KHOAN_CHO;
   return {
     ok: true,
     dto: {

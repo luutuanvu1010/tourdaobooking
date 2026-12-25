@@ -14,12 +14,14 @@ import {
 } from "./coc-repo";
 import { linesOfOrder, orderState, ownerCompanyId, partyLabels, pendingCompany, postingIfReceiptStatement, receiptsOfOrder, reconOfOrder, lineIfPostingStatement } from "./repository";
 import {
-  conLaiCuaKhoan, hoanNgoaiTrangThai, kiemChi, kiemDuyet, kiemGhiHoanNgoai, kiemHuyDuyet, kiemXacNhanHoanNgoai, METHOD_CODES, nhacCoc, nhacDoiChieu, sinhDongHoanKhach, sinhDongLanThu,
+  conLaiCuaKhoan, hoanNgoaiTrangThai, kiemChi, kiemDuyet, kiemGhiHoanNgoai, kiemHuyDuyet, kiemXacNhanHoanNgoai, laKhoanPhiaDoiTac, METHOD_CODES, nhacCoc, nhacDoiChieu, sinhDongHoanKhach, sinhDongLanThu,
   soDuTheoBen, soTienCoc, type DuyetRow, type HoanNgoaiRow, type KiemCoc, type SoTienCoc,
 } from "./rules";
 import { cauTangChoDon } from "./tra-sau-tang";
 import { kiemNguoiThuKenh } from "./kenh-thu";
-import { CHUA_CO_CONG_TY, PARTY_ID_RE, loaiCho, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loiKhoaKy, toDoiChieuRow, toLineRow, toReceiptRow, type KetQua, type NguoiGoi } from "./service";
+import { luatMoiCuaDon } from "./so-luong-a-repo";
+import { benDatCuaDon, nguoiGiuCoQuyenDoiTac } from "./khoan-nop-repo";
+import { CHUA_CO_CONG_TY, PARTY_ID_RE, loaiCho, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiPhiaDoiTac, TIEN_KHACH_PHIA_DOI_TAC, toDoiChieuRow, toLineRow, toReceiptRow, type KetQua, type NguoiGoi } from "./service";
 
 /** Kiểm độc lập vòng 2 CAO-1: đơn nhận đổi trạng thái giữa lúc duyệt chuyển và lúc chuyển. */
 const CAU_DON_NHAN_HONG = "Đơn nhận đã huỷ hoặc đã tới bước Đối tác đã trả đủ — huỷ khoản duyệt chuyển rồi duyệt lại sang đơn khác.";
@@ -72,7 +74,7 @@ async function chayLo(db: D1Database, stmts: D1PreparedStatement[], ngays: reado
   } catch (e) {
     const k = await loiKhoaKy(db, e, ngays);
     if (k) return k;
-    const l = dichLoiTrigger(e);
+    const l = dichLoiTrigger(e) ?? loiPhiaDoiTac(e);
     if (l) return l;
     throw e;
   }
@@ -320,6 +322,14 @@ export async function ghiChuyen(db: D1Database, input: { orderId: string; raw: u
   if (await coKhoanLoiKhai(db, goc.targetOrderId)) return DON_NHAN_CO_LOI_KHAI();
   const giu = await docBen(db, b.nguoiGiu, d.congTyId, "Chọn ai đang cầm khoản tiền này (Công ty, hoặc nhân viên chưa nộp về công ty).");
   if (!giu.ok) return giu;
+  // ADR-0283 Đ2 lệnh (3), ADR-0284 Đ8 mục 5: đơn nhận theo luật sổ mới chỉ nhận tiền do Công ty hoặc nhân viên đang giữ. Người giữ là phía đối tác khi là bên đặt của đơn nhận hoặc của
+  // đơn cũ, hoặc tài khoản của họ giữ quyền Đối tác (người của tổ chức đối tác, tài khoản lai).
+  const luatMoi = await luatMoiCuaDon(db, goc.targetOrderId);
+  if (luatMoi) {
+    const benCu = (await benDatCuaDon(db, input.orderId))?.booker_party_id ?? null;
+    const phia = laKhoanPhiaDoiTac({ vai: giu.value === d.congTyId ? "COMPANY" : "STAFF", nguoiThuPartyId: giu.value, nguoiCamPartyId: giu.value, benDat: [luatMoi.benDat, benCu], nguoiGhiLaDoiTac: input.ai.laDoiTac });
+    if (phia || (giu.value !== d.congTyId && (await nguoiGiuCoQuyenDoiTac(db, giu.value)))) return TIEN_KHACH_PHIA_DOI_TAC();
+  }
   // ADR-0178 Đ1 mục 2: nửa «thu» ở đơn nhận là khoản khách trả mới — đơn nhận mang dấu Tắt chỉ qua khi người đang giữ là hồ sơ người lập đơn nhận (có chủ ý).
   // ADR-0225 Đ2 (đề xuất): lệnh chuyển cọc là tiền cũ đổi chỗ, không phải thu mới ⇒ bỏ qua luật «chỉ thu hộ tiền mặt» (trigger 0184 miễn theo transfer_of_id).
   const kenh = await kiemNguoiThuKenh(db, goc.targetOrderId, { collectorPartyId: giu.value, collectorRole: giu.value === d.congTyId ? "COMPANY" : "STAFF", hinhThuc: "OTHER", boQuaChiTienMat: true });
@@ -348,7 +358,7 @@ export async function ghiChuyen(db: D1Database, input: { orderId: string; raw: u
     stmts.push(postingIfReceiptStatement(db, { id: p, kind: "REFUND", orderId: input.orderId, reason: null, reversesPostingId: null, occurredDate: ngay.value, dueSnapshot: null, at, by: input.ai.staffId, ghiTien: input.ai.ghiTien }, raId));
     for (const x of ra) stmts.push(lineIfPostingStatement(db, lineOf(x, p, input.orderId, raId, at, input.ai.staffId)));
   }
-  const vao = sinhDongLanThu({ kind: "CUSTOMER_PAYMENT", amount: so.value, collectorRole: role, collectorPartyId: giu.value, nguoiGhiPartyId: input.ai.partyId ?? d.congTyId, nguoiGhiLaKeToan: true, congTyId: d.congTyId });
+  const vao = sinhDongLanThu({ kind: "CUSTOMER_PAYMENT", amount: so.value, collectorRole: role, collectorPartyId: giu.value, nguoiGhiPartyId: input.ai.partyId ?? d.congTyId, nguoiGhiLaKeToan: true, congTyId: d.congTyId, soLuongA: luatMoi !== null });
   if (vao.length > 0) {
     const p = crypto.randomUUID();
     stmts.push(postingIfReceiptStatement(db, { id: p, kind: "RECEIPT", orderId: goc.targetOrderId, reason: null, reversesPostingId: null, occurredDate: ngay.value, dueSnapshot: null, at, by: input.ai.staffId, ghiTien: input.ai.ghiTien }, vaoId));

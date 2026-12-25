@@ -11,13 +11,15 @@
 //            mang dấu `agent_debt_basis` (migration 0241). Trần này chỉ canh ở mã, đọc SÁT trước lô. Đơn thuộc hai nhóm của ADR-0280 Đ1 mục 9 và đường ghi quyết toán trực tiếp
 //            (`ghiQuyetToan`, service.ts) giữ trần cũ của ADR-0092 Đ2.
 //            Bản vá L1 (25/12/2026): trần ở lệnh ghi và lúc xác nhận trừ thêm phần tiền người phía đối tác của đơn (không phải bên đặt) đang cầm chưa nộp (`phiaDoiTacGiu`).
+//            ADR-0287 mục 4: trần trừ thêm tiền mặt nhân viên Tour Đảo đã thu, chờ Kế toán xác nhận (`nhanVienCho`), ở cả hai lần kiểm.
+//   Đơn theo LUẬT SỔ MỚI (ADR-0283 Đ2, Đ3, Đ12): không khai kèm (`soNopCuaDon` trả `khachDaTra` 0), không công nhận lời khai lúc xác nhận, dòng nộp LUÔN mang dấu.
 //   từ chối — có lý do; không dòng sổ nào; khoản «Khách đã trả bạn» ghi kèm VẪN GIỮ.
 import { auditStatement } from "../audit";
 import type { PhanThuongMai, ThongTinGiaoDon } from "../orders";
 import type { KhoanNopDto } from "../../shared/contracts";
 import { vnToday } from "../../shared/vn-date";
 import { CAU_BIEN_LAI_QUA_CO, kiemBienLai, trangThaiBienLai } from "../../shared/bien-lai";
-import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, khaiKhachDaTra, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
+import { CAU_CO_KHOAN_CHO, CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, khaiKhachDaTra, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
 import { getStaffAccount } from "../staff";
 import { bamSha256, taoKhoaNgauNhien, TEP_MOI_GIO } from "../../shared/tep-dinh-kem";
 import { dauCuaSoBienLai, KHO_BIEN_LAI_CHUA_BAT } from "./bien-lai";
@@ -29,6 +31,7 @@ import {
 } from "./khoan-nop-repo";
 import { docGiaoDich } from "./ma-giao-dich";
 import { kenhThuCuaDon } from "./kenh-thu-repo";
+import { luatMoiCuaDon } from "./so-luong-a-repo";
 import {
   lineIfPostingStatement, lineNopTheoCongNoStatement, linesOfOrder, ownerCompanyId, postingIfRemittancePendingStatement, receiptWithRemittanceStatement, receiptsOfOrder, reconIfRemittancePendingStatement, reconOfOrder,
 } from "./repository";
@@ -48,10 +51,10 @@ const KHONG_PHAI_DAI_LY = () => loi(409, "khong_phai_don_dai_ly", "Đơn này kh
 const DANG_CHO = () => loi(409, "nop_dang_cho", "Đơn này đã có khoản nộp đang chờ Kế toán xác nhận. Chờ Kế toán xác nhận hoặc từ chối khoản đó rồi mới gửi khoản mới.");
 const STALE = () => loi(409, "stale", "Số tiền của đơn vừa thay đổi — tải lại phiếu rồi gửi lại.");
 const BIEN_LAI_BAT_BUOC = () => loi(400, "bien_lai_required", "Chọn ảnh biên lai chuyển khoản trước khi gửi.");
-/** Số tiền vượt trần khoản nộp (`tranNop`) — MỘT chỗ giữ ba câu, dùng ở lệnh ghi và ở lần kiểm lại lúc xác nhận. `tran` ≥ 0. */
-const VUOT_TRAN = (tran: number, congTyCho: number) =>
+/** Số tiền vượt trần khoản nộp (`tranNop`) — MỘT chỗ giữ bốn câu, dùng ở lệnh ghi và ở lần kiểm lại lúc xác nhận. `tran` ≥ 0. */
+const VUOT_TRAN = (tran: number, congTyCho: number, nhanVienCho: number) =>
   tran === 0
-    ? loi(409, "nop_vuot_tran", congTyCho > 0 ? "Đơn đang có khoản «Công ty thu» chờ Kế toán xác nhận, chưa ghi thêm khoản nộp được." : "Đơn này không còn công nợ để nộp.")
+    ? loi(409, "nop_vuot_tran", nhanVienCho > 0 ? CAU_CO_KHOAN_CHO : congTyCho > 0 ? "Đơn đang có khoản «Công ty thu» chờ Kế toán xác nhận, chưa ghi thêm khoản nộp được." : "Đơn này không còn công nợ để nộp.")
     : loi(409, "nop_vuot_tran", `Số tiền vượt số còn phải nộp của đơn (còn ${dong(tran)}).`);
 /**
  * ADR-0246 Đ3 gạch 5: ghi thay có «Khách đã trả đối tác» > 0 mà bản chụp của đơn không chỉ ra bên đặt là người hưởng hoa hồng (`benDatHuong` null hoặc khác bên đặt) ⇒ từ chối, không ghi gì.
@@ -73,18 +76,18 @@ export interface SoNop {
   tran: number;
   /** X của dòng «Khách đã trả bạn X ₫» (Đ2 mục 9): phải thu bán lẻ − mọi khoản thu đang hiệu lực (kể cả khoản chờ đối chiếu, kể cả khách trả thẳng Công ty). */
   khachDaTra: number;
-  /** ADR-0286: đơn đi luật công nợ ⇒ khoản nộp một phần không ghi kèm X (`khaiKhachDaTra`). */
+  /** ADR-0286: đơn đi luật công nợ ⇒ khoản nộp một phần không ghi kèm X (`khaiKhachDaTra`). Đơn theo luật sổ mới: luôn true và X luôn 0 (ADR-0283 Đ3) — phiếu, form, máy chủ tự đúng. */
   theoCongNo: boolean;
 }
 export async function soNopCuaDon(db: D1Database, d: { id: string; bookerPartyId: string | null; status: string }): Promise<SoNop | null> {
-  const [so, khoan, tien] = await Promise.all([phieuCongNoCuaDon(db, { id: d.id, booker_party_id: d.bookerPartyId, status: d.status }), nopCuaDon(db, d.id), tienNhieuDon(db, [d.id])]);
+  const [so, khoan, tien, luatMoi] = await Promise.all([phieuCongNoCuaDon(db, { id: d.id, booker_party_id: d.bookerPartyId, status: d.status }), nopCuaDon(db, d.id), tienNhieuDon(db, [d.id]), luatMoiCuaDon(db, d.id)]);
   if (!so) return null;
   const nopCho = khoan.filter((k) => k.status_code === "PENDING").reduce((s, k) => s + k.amount, 0);
   return {
     phieu: so.phieu, hanTra: so.hanTra, khoan, nopCho, phiaDoiTacGiu: so.phiaDoiTacGiu,
-    tran: tranNop({ conLai: so.phieu.conLai, nopCho, congTyCho: so.phieu.congTyCho, phiaDoiTacGiu: so.phiaDoiTacGiu }),
-    khachDaTra: Math.max(0, tien.get(d.id)?.conLai ?? 0),
-    theoCongNo: so.theoCongNo,
+    tran: tranNop({ conLai: so.phieu.conLai, nopCho, congTyCho: so.phieu.congTyCho, phiaDoiTacGiu: so.phiaDoiTacGiu, nhanVienCho: so.phieu.nhanVienCho }),
+    khachDaTra: luatMoi ? 0 : Math.max(0, tien.get(d.id)?.conLai ?? 0),
+    theoCongNo: luatMoi !== null || so.theoCongNo,
   };
 }
 
@@ -160,7 +163,7 @@ export async function ghiKhoanNop(
   const so = await soNopCuaDon(db, { id: don.id, bookerPartyId: don.bookerPartyId, status: don.status });
   if (!so) return KHONG_PHAI_DAI_LY();
   if (so.nopCho > 0) return DANG_CHO();
-  if (soTien > so.tran) return VUOT_TRAN(so.tran, so.phieu.congTyCho);
+  if (soTien > so.tran) return VUOT_TRAN(so.tran, so.phieu.congTyCho, so.phieu.nhanVienCho);
   const X = don.deliveredAt ? 0 : khaiKhachDaTra({ soTien, tran: so.tran, khachDaTra: so.khachDaTra, theoCongNo: so.theoCongNo });
   if (khachDaTra !== X) return STALE();
   // Khoản «Khách đã trả bạn X ₫» — ĐÚNG đường «Tôi thu» của tài khoản Đối tác (`ben_dat` tự ghi ⇒ BOOKER, HELD ngay, không dấu chờ). Hình thức «Khác»: đại lý không khai cách khách trả
@@ -169,7 +172,7 @@ export async function ghiKhoanNop(
   // ADR-0246 Đ3 gạch 5: kiểm TRƯỚC `docLanThu` (đường «ben_dat» của văn phòng sẽ trả 400 «không có đại lý đặt» chung chung).
   if (thay && X > 0 && benDatHuong(input.phan) !== thay.benDat) return GHI_THAY_BEN_DAT_KHONG_HUONG();
   if (X > 0) {
-    lt = await docLanThu(db, { soTien: X, hinhThuc: "OTHER", nguoiThu: "ben_dat" }, ai, congTyId, { phan: input.phan, receipts: (await receiptsOfOrder(db, don.id)).map(toReceiptRow), kemDaGiao: false });
+    lt = await docLanThu(db, { soTien: X, hinhThuc: "OTHER", nguoiThu: "ben_dat" }, ai, congTyId, { phan: input.phan, receipts: (await receiptsOfOrder(db, don.id)).map(toReceiptRow), kemDaGiao: false, luatMoi: null }); // X > 0 chỉ có ở đơn luật cũ
     if (!lt.ok) return lt;
     if (thay && (lt.value.collectorRole !== "BOOKER" || lt.value.collectorPartyId !== thay.benDat)) return GHI_THAY_BEN_DAT_KHONG_HUONG();
     const kenh = await kiemNguoiThuKenh(db, don.id, lt.value);
@@ -192,7 +195,7 @@ export async function ghiKhoanNop(
   if (!nguoiNop) return KHONG_PHAI_DAI_LY();
   const stmts: D1PreparedStatement[] = [chenNopStatement(db, { id, orderId: don.id, partyId: nguoiNop, soTien, ngayChuyen: b.ngayChuyen, by: ai.staffId, at, coThuKem: X > 0 })];
   if (lt?.ok) {
-    stmts.push(...cauLanThu(db, { orderId: don.id, lt: lt.value, stage: "PREPAID", ai, congTyId, at, nhatKy: { staffId: ai.staffId, detail: `ghi kèm ${TEN_KHOAN_NOP.toLowerCase()} · ${dong(X)}` } }, (r) => receiptWithRemittanceStatement(db, r, id)));
+    stmts.push(...cauLanThu(db, { orderId: don.id, lt: lt.value, stage: "PREPAID", ai, congTyId, soLuongA: false, at, nhatKy: { staffId: ai.staffId, detail: `ghi kèm ${TEN_KHOAN_NOP.toLowerCase()} · ${dong(X)}` } }, (r) => receiptWithRemittanceStatement(db, r, id)));
   }
   const viTriAnh = stmts.length;
   stmts.push(
@@ -247,7 +250,9 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; phan
   const lines = (await linesOfOrder(db, don.id)).map(toLineRow);
   // ADR-0246 Đ4: lời khai «Khách đã trả đối tác» ghi KÈM chính khoản nộp này, còn chờ đối chiếu ⇒ được công nhận trong CÙNG lô (dòng giữ hộ bên đặt → Công ty), nên số dư
   // kiểm quyết toán tính như thể dòng đó đã có. Lời khai khác của đơn không vào (vẫn chờ nút «Bên kia đã nhận»).
-  const kem = await loiKhaiKemCho(db, nop);
+  // ADR-0283 Đ2 đường (5): đơn theo luật sổ mới không có lời khai nào để công nhận.
+  const luatMoi = await luatMoiCuaDon(db, don.id);
+  const kem = luatMoi ? null : await loiKhaiKemCho(db, nop);
   // Lớp 1 của mã (cả khoản thu «Công ty thu» lẫn khoản nộp khác cùng mã): trùng cùng đơn, số thực chuyển khác, tổng vượt; cùng mã ở đơn khác ⇒ cảnh báo, gửi lại kèm lý do thì qua.
   const k = await kiemCacMa(db, [{ gd: gd.value!, orderId: don.id, soTien: nop.amount }], new Set(), b.boQuaTrung);
   if (!k.ok) return k;
@@ -263,11 +268,12 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; phan
   }
   // Bản vá L1 (điểm 1 sau kiểm độc lập, 25/12/2026): kiểm lại ĐÚNG trần của lệnh ghi — trong Công nợ còn lại, phần người phía đối tác của đơn đang cầm chưa nộp không được nộp
   // trùng bằng khoản nộp của bên đặt (người cầm nộp sau thì Tour Đảo thu hai lần). Cùng câu với lệnh ghi; khoản nộp vẫn chờ, Kế toán từ chối được.
-  const tranLucNay = Math.max(0, so.phieu.conLai - so.phiaDoiTacGiu);
-  if (nop.amount > tranLucNay) return VUOT_TRAN(tranLucNay, 0);
+  // ADR-0287 mục 4: tiền mặt nhân viên đã thu còn chờ cũng trừ — Kế toán xác nhận hoặc huỷ khoản đó trước, kẻo Tour Đảo nhận hai lần cùng một món nợ.
+  const tranLucNay = Math.max(0, so.phieu.conLai - so.phiaDoiTacGiu - so.phieu.nhanVienCho);
+  if (nop.amount > tranLucNay) return VUOT_TRAN(tranLucNay, 0, so.phieu.nhanVienCho);
   // ADR-0280 Đ3 mục 1: đơn đi luật công nợ (Đ1 mục 1 — MỘT vị từ `theoCongNoDaiLy`, cùng hàm với bước chốt) ⇒ trần chỉ là Công nợ còn lại (đã kiểm ở trên), dòng nộp mang dấu.
   // Đơn thuộc hai nhóm của Đ1 mục 9 ⇒ giữ trần cũ của ADR-0092 Đ2 (số ≤ số bên đặt đang nợ theo sổ), dòng không mang dấu.
-  const theoCongNo = theoCongNoDaiLy({ phieu: { conLai: so.phieu.conLai, bookerPartyId: don.bookerPartyId }, phan: input.phan, kenh }) !== null;
+  const theoCongNo = theoCongNoDaiLy({ phieu: { conLai: so.phieu.conLai, bookerPartyId: don.bookerPartyId }, phan: input.phan, kenh, soLuongA: luatMoi !== null }) !== null;
   if (!theoCongNo) {
     const kt = kiemQuyetToan({ chieu: "nop", soDu: soDuCap(lines, nop.agent_party_id, congTyId) + (kem?.amount ?? 0), soTien: nop.amount, maDon: don.maDon });
     if (!kt.ok) return loi(409, kt.ma, kt.cau);

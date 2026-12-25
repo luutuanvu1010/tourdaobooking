@@ -4,6 +4,8 @@
  * Dấu `orders.agent_ledger_basis` do câu xác nhận ghi MỘT lần: 1 = luật mới; 0 hoặc trống = luật cũ. Nháp chưa có dấu: luật mới ⟺ bên đặt là «đối tác trả phí» (vị từ `VE_BEN_DAT_HUONG`,
  * cùng vị từ với dấu phí đưa đón) VÀ có mốc bắt đầu VÀ hôm nay (giờ Việt Nam) từ mốc trở đi. Chưa đặt mốc, hoặc mốc đã dừng ⇒ không nháp nào theo luật mới.
  */
+/** Câu từ chối khi ghi tiền khách trả phía đối tác vào sổ ở đơn theo luật sổ mới (chữ chủ chốt — ADR-0284 Đ11). */
+export const CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC = "Đơn này không ghi tiền khách trả cho đối tác vào sổ. Hãy sửa số trên đơn.";
 export interface DuKienXacNhan { benDatTraPhi: boolean; /** Ngày bắt đầu đang áp (YYYY-MM-DD, giờ Việt Nam); null = chưa đặt hoặc đã dừng. */ moc: string | null; /** Hôm nay, giờ Việt Nam. */ homNay: string }
 
 /** Dấu câu xác nhận sẽ ghi — cùng luật với vế SQL của `ORDER_CONFIRM` (orders/chang-hanh-khach-repo.ts). */

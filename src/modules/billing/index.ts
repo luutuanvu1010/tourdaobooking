@@ -36,6 +36,7 @@ import { benChoHauKiem, dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucS
 import { dongKenhThuStatement, kenhThuCuaDon, themKenhThuStatement } from "./kenh-thu-repo";
 import { kenhThuDto, kenhThuHienTai as kenhThuDangBat } from "./kenh-thu";
 import { datMocSoLuongA, mocSoLuongADto } from "./moc-so-luong-a";
+import { luatMoiCuaDon } from "./so-luong-a-repo";
 import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { traSauDichVuRoutes } from "./tra-sau-dich-vu-route";
 import { duyetTraSauRoutes } from "./duyet-tra-sau-route";
@@ -233,7 +234,7 @@ async function noDoiTacChoTrangDon(
   if (!duocNhanNoTrangDon(staff, don)) return null;
   const phieu = await phieuDaiLyChoNguoiXem(db, staff, don.id, don.ownerId, tra);
   if (!phieu) return null;
-  const theoNo = theoCongNoDaiLy({ phieu, phan, kenh: await kenhThuCuaDon(db, don.id) });
+  const theoNo = theoCongNoDaiLy({ phieu, phan, kenh: await kenhThuCuaDon(db, don.id), soLuongA: (await luatMoiCuaDon(db, don.id)) !== null });
   return theoNo ? { no: theoNo.congNo, nhan: nhanNoTrangDon(theoNo.congNo, duongSoDonDaiLy(staff) === "doi-tac") } : null;
 }
 

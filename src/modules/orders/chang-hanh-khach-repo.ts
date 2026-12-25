@@ -536,6 +536,8 @@ export async function benDatHuong(db: D1Database, partyId: string | null): Promi
 // ADR-0251 bổ sung 2026-12-10 (sửa ADR-0225 Đ2): vế bên đặt của partner_cash_only cũng dùng `VE_BEN_DAT_HUONG` ⇒ bên đặt chỉ mang «Khách lẻ» có QR công ty.
 // ADR-0283 Đ1: cùng câu ghi MỘT lần dấu luật sổ `agent_ledger_basis` = 1 ⟺ bên đặt là «đối tác trả phí» (cùng vị từ với dấu phí) VÀ có mốc bắt đầu (?9, gốc lắp ráp tiêm) VÀ hôm nay (?3 = đầu
 // cửa sổ ngày đi của `confirmWindow`, giờ Việt Nam) từ mốc trở đi. MỘT luật với `dauSoLucXacNhan` (src/shared/so-luong-a.ts; bài khớp hai phía ở src/so-luong-a-xac-nhan.test.ts).
+// ADR-0283 Đ2: lô xác nhận bỏ khoản thu của số khai theo dấu DỰ KIẾN (`cocChoXacNhan`), còn câu này tự tính dấu lúc ghi. Vế ?10 đòi hai dấu là MỘT: vai của bên đặt đổi chen giữa thì câu
+// không đổi dòng nào — không để đơn mang dấu 0 có số khai mà không có khoản thu, hay đơn dấu 1 có khoản thu. NULL = không gác (chỉ bài kiểm gọi `confirmOrder` thẳng).
 const ORDER_CONFIRM = defineSql(
   "orders",
   "order_confirm",
@@ -556,6 +558,7 @@ const ORDER_CONFIRM = defineSql(
      AND NOT EXISTS (
        SELECT 1 FROM ord_transfer_leg l WHERE ?8 = 1 AND l.order_id = orders.id AND l.closed_at IS NULL AND l.pickup_time IS NULL
          AND l.pickup_date IS NOT NULL AND l.pickup_date || ' 00:00' < ?5)
+     AND (?10 IS NULL OR ?10 = (?9 IS NOT NULL AND ?3 >= ?9 AND ${VE_BEN_DAT_HUONG("orders.booker_party_id")}))
      AND (?7 IS NULL OR EXISTS (SELECT 1 FROM ord_confirm_request q WHERE q.id = ?7 AND q.order_id = orders.id AND q.decided_at IS NULL))`,
 );
 /**
@@ -563,8 +566,8 @@ const ORDER_CONFIRM = defineSql(
  * thì câu không đổi dòng nào. NULL = xác nhận thường (`/status`, không qua yêu cầu).
  * `mocSoLuongA` (ADR-0283 Đ1): mốc bắt đầu luật sổ mới đang áp; null = chưa đặt hoặc đã dừng ⇒ dấu 0. Nơi soạn lô (`soanXacNhan`) nhận nó BẮT BUỘC, không có mặc định.
  */
-export const orderConfirm = (db: D1Database, orderId: string, at: string, from: string, to: string, nguongMoc: string, prevUpdatedAt: string, yeuCauId: string | null = null, chanChuaGio = true, mocSoLuongA: string | null = null): D1PreparedStatement =>
-  db.prepare(ORDER_CONFIRM).bind(at, orderId, from, to, nguongMoc, prevUpdatedAt, yeuCauId, chanChuaGio ? 1 : 0, mocSoLuongA);
+export const orderConfirm = (db: D1Database, orderId: string, at: string, from: string, to: string, nguongMoc: string, prevUpdatedAt: string, yeuCauId: string | null = null, chanChuaGio = true, mocSoLuongA: string | null = null, dauSoDuKien: 0 | 1 | null = null): D1PreparedStatement =>
+  db.prepare(ORDER_CONFIRM).bind(at, orderId, from, to, nguongMoc, prevUpdatedAt, yeuCauId, chanChuaGio ? 1 : 0, mocSoLuongA, dauSoDuKien);
 
 // ---- Ghi kép hai cột cũ (Ruling R3, phát hành 1) ---------------------------------------------------------------------------------------------
 

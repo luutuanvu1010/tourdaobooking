@@ -2,7 +2,7 @@
 // Server (kiểm đầu vào, ghi nhật ký) và giao diện (nhãn, bộ lọc) cùng import file này. Từ migration 0007 SQL không còn
 // CHECK liệt kê → thêm hành động mới = thêm một dòng ở đây, không cần migration. Logic thuần; chỉ import hằng chữ tạm của ADR-0283 (bỏ khi chủ chọn chữ).
 
-import { NHAN_TAM_NHAT_KY_DAT_MOC } from "./so-luong-a-chu-tam.ts";
+import { NHAN_TAM_NHAT_KY_DAT_MOC, NHAN_TAM_NHAT_KY_XAC_NHAN_TIEN_MAT } from "./so-luong-a-chu-tam.ts";
 export const AUDIT_GROUPS = {
   order: "Đơn hàng",
   staff: "Tài khoản",
@@ -110,6 +110,8 @@ export const AUDIT_ACTIONS = {
   ledger_company_received: { label: "Xác nhận công ty đã nhận", group: "ledger", ghiTien: true },
   // Sổ đại lý đợt 2 (ADR-0132 điều 2): Kế toán xác nhận khoản khách trả cho bên đặt / tại quầy nhà cung cấp — không detail (không tên bên kia, không số).
   ledger_counterparty_confirmed: { label: "Xác nhận bên kia đã nhận", group: "ledger", ghiTien: true },
+  // ADR-0287 mục 5: Kế toán xác nhận tiền mặt nhân viên đã thu ở đơn theo luật sổ mới — không detail (không tên, không số). Nhãn tạm.
+  ledger_staff_cash_confirmed: { label: NHAN_TAM_NHAT_KY_XAC_NHAN_TIEN_MAT, group: "ledger", ghiTien: true },
   ledger_settlement: { label: "Ghi nộp / trả tiền", group: "ledger", ghiTien: true },
   ledger_refund: { label: "Ghi hoàn khách", group: "ledger", ghiTien: true },
   ledger_adjustment: { label: "Ghi điều chỉnh sổ", group: "ledger" },

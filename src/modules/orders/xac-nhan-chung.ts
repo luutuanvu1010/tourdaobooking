@@ -9,7 +9,7 @@ import { can, chiGiaDanhMuc, holdsIntern, holdsPartner, passesAdminGate } from "
 import { error, json } from "../../shared/http";
 import { CAU_CHECKIN_DICH_VU_KHONG_CHO, checkinTheoBenDat } from "../../shared/tra-luc-checkin";
 import { vnToday } from "../../shared/vn-date";
-import { tinhNhapTheoMoc } from "../../shared/so-luong-a";
+import { dauSoLucXacNhan, tinhNhapTheoMoc } from "../../shared/so-luong-a";
 import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { maskLongDigits } from "../../shared/text-guards";
 import { PAX_LABEL, parseUnit } from "../../shared/order-lines";
@@ -397,11 +397,13 @@ export const kemChupXacNhan = (db: D1Database, i: { orderId: string; staffId: st
 export async function cocChoXacNhan(
   cauCoc: (i: VaoCauCoc) => Promise<CauCocXacNhan | null>,
   /** `declaredDepositCuaDoiTac` (ADR-0274): chỉ chọn TÊN số khai trong câu báo; vắng ⇒ tên của đối tác như cũ. */
-  i: { order: { id: string; orderCode: string; staffId: string; total: number; declaredDeposit: number; declaredDepositCuaDoiTac?: boolean }; nguoiBamId: string; chup: readonly BanChup[]; today: string; cauVuot?: string },
+  i: { order: { id: string; orderCode: string; staffId: string; total: number; declaredDeposit: number; declaredDepositCuaDoiTac?: boolean }; nguoiBamId: string; chup: readonly BanChup[]; today: string; cauVuot?: string; /** ADR-0283 Đ2: dấu luật sổ lô này sẽ ghi (`dauSoDuKienCuaLenh`) — BẮT BUỘC. */ dauSo: 0 | 1 },
 ): Promise<{ loi: Response } | { coc: KemCoc }> {
   const soTien = i.order.declaredDeposit;
   if (soTien === 0) return { coc: KHONG_COC };
   if (vuotTong(soTien, i.order.total)) return { loi: error(409, "declared_deposit_exceeds_total", i.cauVuot ?? cauVuotTong(i.order.declaredDepositCuaDoiTac ?? true)) };
+  // ADR-0283 Đ2, ADR-0284 Đ8 mục 6: đơn sẽ theo luật sổ mới — số khai Ở LẠI trên đơn, không khoản thu, không dòng sổ, không cổng nào của billing chạy (kể cả chặn khai lại).
+  if (i.dauSo === 1) return { coc: KHONG_COC };
   const ROI = () => ({ loi: error(503, "dat_coc_chua_dung_duoc", `Chưa ghi được khoản ${nhanSoKhai(i.order.declaredDepositCuaDoiTac ?? true).replace(/^K/, "k")} nên chưa xác nhận đơn — báo người phụ trách hệ thống.`) });
   let kq: CauCocXacNhan | null;
   try {
@@ -439,6 +441,17 @@ export async function phiSoChoLenh(
  */
 export async function mocSoLuongAChoLenh(doc: () => Promise<{ moc: string | null } | null>): Promise<{ loi: Response } | { moc: string | null }> {
   return (await doc()) ?? { loi: error(503, "moc_so_chua_doc_duoc", CHU_TAM.chuaDocDuocMoc) };
+}
+/**
+ * Dấu luật sổ mà lô xác nhận SẼ ghi (ADR-0283 Đ1, Đ2): bên đặt là «đối tác trả phí» = dấu phí dự kiến của chính lệnh (`phiDon.dauSeGhi`, cùng vị từ `VE_BEN_DAT_HUONG`). Dùng cho
+ * `cocChoXacNhan` và truyền vào `soanXacNhan` — câu xác nhận tự tính lại, khác thì cả lô thua.
+ */
+export const dauSoDuKienCuaLenh = (moc: string | null, dauPhiSeGhi: 0 | 1 | null, today: string): 0 | 1 => dauSoLucXacNhan({ benDatTraPhi: dauPhiSeGhi === 1, moc, homNay: today });
+/** Nháp SẼ lưu có theo luật sổ mới không (cổng số khai lúc lưu). Chỉ gọi khi có số khai. Không đọc được mốc ⇒ coi như luật cũ (cổng chặn khai lại vẫn chạy — chặt hơn). */
+export async function nhapTheoLuatSoMoi(doc: () => Promise<{ moc: string | null } | null>, benDatTraPhi: boolean): Promise<boolean> {
+  if (!benDatTraPhi) return false;
+  const m = await doc();
+  return m !== null && dauSoLucXacNhan({ benDatTraPhi, moc: m.moc, homNay: vnToday(new Date()) }) === 1;
 }
 /** Điền cờ `soLuongA` cho đơn NHÁP trước khi trả ra (đơn đã rời nháp giữ nguyên, không đọc mốc). Đọc mốc lỗi ⇒ giữ null («chưa xét»), không làm hỏng việc xem đơn. */
 export async function kemMocNhap<T extends { status: string; phiBenDatTra: boolean; soLuongA: boolean | null }>(o: T, doc: () => Promise<{ moc: string | null } | null>): Promise<T> {

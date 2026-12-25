@@ -417,6 +417,21 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nguonTen: "chủ 2026-12-22 «Theo khuyến nghị» (docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md, câu 7: a); tên cũ «Bên kia đã nhận»",
   },
   {
+    nhom: "Đối chiếu khoản thu",
+    manHinh: "Chi tiết đơn › thẻ Thanh toán › khối «Kế toán» hoặc dòng của từng khoản thu (chỉ đơn theo cách ghi sổ mới)",
+    ten: "Xác nhận nhân viên đã thu tiền",
+    thatSuLam: "Kế toán xác nhận khoản tiền mặt nhân viên Tour Đảo đã báo thu của khách. Từ lúc đó nợ của đối tác giảm đúng số này và sổ ghi nhân viên đang giữ tiền tới khi nộp về Công ty. Vé đã mở từ lúc nhân viên báo thu (ADR-0287). Báo sai thì dùng «Huỷ khoản thu» kèm lý do: nợ giữ nguyên, vé chưa mở khoá lại.",
+    hoiLai: "có: «Xác nhận … đã thu của khách … tiền mặt? …»",
+    hoanTac: "một phần: huỷ bằng «Huỷ khoản thu» trước bước Đối tác đã trả đủ, khi nhân viên chưa nộp tiền",
+    duongLenh: ["/api/ledger/counterparty-receipts/:x/confirm"],
+    maNhatKy: ["ledger_staff_cash_confirmed"],
+    noiDat: [
+      { tep: "web/order.ts", chu: "NUT_TAM_XAC_NHAN_TIEN_MAT" }, // hằng ở src/shared/so-luong-a-chu-tam.ts; chủ chọn tên xong thì viết thẳng chữ
+    ],
+    trangThai: "cho-chon",
+    nguonTen: "tên tạm của người thi công lát L2 (ADR-0287), chờ chủ chọn",
+  },
+  {
     nhom: "Sửa sổ tiền",
     manHinh: "Chi tiết đơn › thẻ Thanh toán › khối «Kế toán» hoặc dòng của từng khoản thu",
     ten: "Sửa khoản thu đã ghi",

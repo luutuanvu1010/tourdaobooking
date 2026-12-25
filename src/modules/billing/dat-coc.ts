@@ -11,6 +11,7 @@ import { traSauCuaDon } from "./tra-sau";
 import { phanKhaiCuaDon } from "./khoan-khai";
 import { kiemNguoiThuKenh } from "./kenh-thu";
 import { congNoNhieuDon, phiaDoiTacNhieuDon } from "./cong-no-dai-ly";
+import { luatMoiCuaDon } from "./so-luong-a-repo";
 import { benDatCuaDon, quyenMoCua } from "./khoan-nop-repo";
 import { benDoiTacKhongLe } from "./duyet-tra-sau-repo";
 import { coPhieuNopTien, type CongNoDoiTac } from "../../shared/cong-no-dai-ly";
@@ -43,13 +44,16 @@ type TienVeBanLe = { daThu: number; phaiThu: number; choNop: number; choXacNhan:
  * Quyết định A (đề xuất 2026-12-24 «Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo», chủ duyệt 25/12/2026) Đ1 — đơn «thuộc Đ1»: đã xác nhận, chưa huỷ, CÓ Phiếu công nợ, bên đặt đang mang một loại đối tác được hưởng KHÁC «Khách lẻ» (`benDoiTacKhongLe` — cùng vị từ của
  * «Duyệt trả sau», ADR-0273 Đ1 mục 2c). Không xét ai lập đơn: (a) đối tác tự lập, (b) văn phòng lập hộ, (c) người của tổ chức lập thay mặt đều vào đây. `null` = không thuộc Đ1
  * (đơn nháp / đã huỷ và đơn không phải đơn đại lý không có Phiếu; đơn mà bên đặt chỉ mang «Khách lẻ»; đơn không bên đặt) ⇒ cửa vé giữ nguyên như trước.
+ * Đơn theo luật sổ MỚI (ADR-0283 Đ12 «luôn theo công nợ đại lý») luôn thuộc Đ1, kể cả khi bên đặt thôi vai đối tác sau lúc xác nhận: sổ của đơn đó không ghi tiền khách trả đối tác nên
+ * cửa theo sổ bán lẻ sẽ khoá vé mãi. `tienMatCho` (ADR-0287 mục 3): tiền mặt nhân viên chờ Kế toán xác nhận, chỉ có ở đơn luật mới.
  * Ba số lấy nguyên từ hàm «Công nợ đại lý» (`congNoNhieuDon`), không công thức thứ hai. Vị từ «khác Khách lẻ» hỏi TRƯỚC (một câu đọc) để đơn «Khách lẻ» không tốn thêm lượt đọc Phiếu.
  */
 async function congNoDoiTacCuaDon(db: D1Database, orderId: string): Promise<CongNoDoiTac | null> {
   const ben = await benDatCuaDon(db, orderId);
-  if (!ben?.booker_party_id || !(await benDoiTacKhongLe(db, ben.booker_party_id))) return null;
+  if (!ben?.booker_party_id) return null;
+  if (!(await benDoiTacKhongLe(db, ben.booker_party_id)) && (await luatMoiCuaDon(db, orderId)) === null) return null;
   const phieu = (await congNoNhieuDon(db, [{ id: orderId, booker_party_id: ben.booker_party_id, status: "confirmed" }])).get(orderId)?.phieu ?? null;
-  return phieu === null ? null : { tong: phieu.tong, daThu: phieu.daThu, conLai: phieu.conLai };
+  return phieu === null ? null : { tong: phieu.tong, daThu: phieu.daThu, conLai: phieu.conLai, ...(phieu.nhanVienCho > 0 ? { tienMatCho: phieu.nhanVienCho } : {}) };
 }
 
 /**
@@ -64,7 +68,11 @@ export async function tienDonVe(db: D1Database, orderId: string): Promise<(TienV
   const banLe = await tienDonVeTheoSoBanLe(db, orderId);
   if (banLe === null) return null;
   const congNoDoiTac = await congNoDoiTacCuaDon(db, orderId);
-  return congNoDoiTac === null ? banLe : { ...banLe, congNoDoiTac };
+  if (congNoDoiTac === null) return banLe;
+  // ADR-0287 mục 3: đơn Trả sau hết ân hạn khoá vé theo số nợ `traSau.no` (`moVeDuoc`) — cùng cửa mở vé, cùng cộng phần tiền mặt đang chờ. Màn hạn mức, danh sách nợ đọc hàm khác, không đổi.
+  const cho = congNoDoiTac.tienMatCho ?? 0;
+  const traSau = banLe.traSau && cho > 0 ? { ...banLe.traSau, no: Math.max(0, banLe.traSau.no - cho) } : banLe.traSau;
+  return { ...banLe, traSau, congNoDoiTac };
 }
 
 /**
@@ -172,6 +180,7 @@ export async function cauDatCocKhiXacNhan(db: D1Database, i: VaoCauCoc): Promise
           orderId: i.orderId,
           stage: "PREPAID",
           congTyId,
+          soLuongA: false, // ADR-0283 Đ2: lô xác nhận của đơn sẽ mang dấu 1 không gọi hàm này (`cocChoXacNhan`)
           at,
           ai: { staffId: i.nguoiLapId, partyId: hoSoGhi, laKeToan: false, laDoiTac, ghiTien: false },
           lt: { soTien: i.soTien, hinhThuc: "CASH", collectorRole: vai, collectorPartyId: nguoiThu, collectedForPartyId: null, ngayPhatSinh: i.homNay, ghiChu: laDoiTac ? GHI_CHU_KHOAN_LOI_KHAI : NHAN_TRA_TRUOC },

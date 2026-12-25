@@ -46,10 +46,11 @@ export function cuaTheoCongNo(t: TienCuaVe): t is NonNullable<TienCuaVe> & { con
 /**
  * «Thu đủ» để mở khoá xem / giao vé — MỘT hàm cho mọi nơi so; route không tự viết lại phép so.
  * Đơn có cửa theo công nợ (`cuaTheoCongNo`, quyết định A Đ2): CHỈ «Công nợ còn lại ≤ 0» của Phiếu — KHÔNG đọc cặp số bán lẻ `daThu` / `phaiThu` ở nhánh này.
+ * ADR-0287 mục 3 (đơn theo luật sổ mới): cộng thêm tiền mặt nhân viên đã thu, chờ Kế toán xác nhận (`tienMatCho`) — khách ở bến lên tàu được ngay; Kế toán huỷ khoản báo sai thì khoá lại.
  * Đơn khác (ADR-0153 Đ3): đã thu ròng ≥ phải thu VÀ phải thu > 0. `null` (không đọc được tiền, hoặc khung thử không tiêm) hoặc phải thu 0 ⇒ KHÔNG mở.
  */
 export function thuDu(t: TienCuaVe): boolean {
-  if (cuaTheoCongNo(t)) return t.congNoDoiTac.conLai <= 0;
+  if (cuaTheoCongNo(t)) return t.congNoDoiTac.conLai - (t.congNoDoiTac.tienMatCho ?? 0) <= 0;
   return t !== null && t.phaiThu > 0 && t.daThu >= t.phaiThu;
 }
 

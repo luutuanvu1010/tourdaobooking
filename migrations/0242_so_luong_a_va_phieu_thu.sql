@@ -1,8 +1,9 @@
 -- Migration 0242 (số tạm, đặt lại lúc gộp) — ADR-0283 «Sổ của Công ty chỉ ghi luồng A» và ADR-0284 «Luồng B chỉ lập phiếu thu» (chủ duyệt 25/12/2026). MỘT tệp chung cho hai ADR
 -- (trang ghép mục 4 điểm 5). Xây trên lỗ đang hở HC-5.19 và HC-4.2 — khoá `xay_tren_cho_phep_adr_0283`, `xay_tren_cho_phep_adr_0284` ở docs/quyen-hoan.json.
--- Phần này là lát L1 (nền): dấu theo đơn, mốc bắt đầu, cột «nhờ Tour Đảo thu hộ», hai loại dòng sổ. Các lát L2, L5, L6 nối tiếp vào CUỐI tệp cho tới khi tệp được đóng để phát hành;
+-- Mục 1–8 là lát L1 (nền): dấu theo đơn, mốc bắt đầu, cột «nhờ Tour Đảo thu hộ», hai loại dòng sổ. Mục 9–11 là lát L2: tiền khách phía đối tác không vào sổ, tiền mặt nhân viên thu
+-- chờ Kế toán xác nhận (ADR-0287). Các lát L5, L6 nối tiếp vào CUỐI tệp cho tới khi tệp được đóng để phát hành;
 -- mỗi tên trigger chỉ có một câu CREATE trong tệp.
--- CHỈ THÊM: hai cột, một bảng, hai loại dòng, một view, năm trigger mới; TẠO LẠI (giữ tên) ba trigger. KHÔNG câu UPDATE nào: đơn cũ giữ dấu trống (NULL) và số thu hộ 0, đọc như luật cũ.
+-- CHỈ THÊM: hai cột, một bảng, hai loại dòng, một view, bảy trigger mới; TẠO LẠI (giữ tên) năm trigger và view `v_bil_coc_don`. KHÔNG câu UPDATE nào: đơn cũ giữ dấu trống (NULL) và số thu hộ 0, đọc như luật cũ.
 -- Vì đơn cũ mang NULL, mọi trigger xét dấu bằng `IS 1` / `IS NOT 1` — viết `<> 1` là thôi canh mọi đơn cũ. Tệp KHÔNG tự mở/đóng giao dịch. Không `CASE … END)` trong thân trigger.
 -- Chưa có dòng nào ở bil_ledger_basis_start ⇒ không đơn nào mang dấu 1 ⇒ hệ thống chạy như trước migration.
 -- HOÀN TÁC: D1 không có bước «down». Chưa đặt mốc thì phát hành lại bản trước dùng được (mã cũ không đọc cột mới); đã có đơn dấu 1 thì chỉ sửa tiến (ADR-0283 «Cửa và cách lùi»).
@@ -132,3 +133,104 @@ BEGIN SELECT RAISE(ABORT, 'bil_append_only: không xoá ngày bắt đầu luậ
 INSERT INTO bil_debt_kind (code, name, sort_order, active) VALUES
   ('MUA_GIA_DAI_LY', 'Đối tác phải trả theo giá đại lý', 12, 1),
   ('THU_HO', 'Tour Đảo đã thu hộ', 13, 1);
+
+-- 9. Tiền khách trả PHÍA ĐỐI TÁC không vào sổ của đơn dấu 1 (ADR-0283 Đ2, lớp (7)): không khoản thu vai bên đặt, không dòng giữ hộ của bên đặt, không dòng hoa hồng, không dòng giảm giá bên
+-- đặt chịu. Vế «người GHI giữ quyền Đối tác» chỉ máy chủ canh (cơ sở dữ liệu không biết quyền lúc ghi). Dòng ĐẢO được nhận: gốc của nó đã qua lớp này. Đơn dấu 0 hoặc trống: không đổi.
+-- «Bên đặt» = bên đặt HIỆN TẠI của đơn (view công bố), nên đổi bên đặt sang chính người đang được ghi là người thu thì lần ghi sau bị chặn.
+CREATE TRIGGER bil_receipt_basis_partner BEFORE INSERT ON bil_payment_receipt
+WHEN NEW.kind_code = 'CUSTOMER_PAYMENT' AND NEW.reverses_id IS NULL
+  AND EXISTS (SELECT 1 FROM v_ord_so_luong_a s JOIN v_ord_order_booker b ON b.id = s.id
+    WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1 AND (NEW.collector_role_code = 'BOOKER' OR NEW.collector_party_id = b.booker_party_id))
+BEGIN SELECT RAISE(ABORT, 'partner_side_money: đơn theo luật sổ mới không ghi tiền khách trả cho đối tác'); END;
+CREATE TRIGGER bil_debt_line_basis_partner BEFORE INSERT ON bil_debt_line
+WHEN NEW.reverses_line_id IS NULL AND NEW.kind_code IN ('HELD', 'HOA_HONG', 'GIAM_GIA_BEN_DAT')
+  AND EXISTS (SELECT 1 FROM v_ord_so_luong_a s JOIN v_ord_order_booker b ON b.id = s.id
+    WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1
+      AND (NEW.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT') OR b.booker_party_id IN (NEW.debtor_party_id, NEW.creditor_party_id)))
+BEGIN SELECT RAISE(ABORT, 'partner_side_money: đơn theo luật sổ mới không có dòng giữ hộ của bên đặt, hoa hồng, giảm giá bên đặt'); END;
+
+-- 10. Dấu chờ DECLARED nhận thêm TIỀN MẶT nhân viên thu ở đơn dấu 1 (ADR-0287 mục 1) — tạo lại từ 0112. Khoản của nhân viên ở đơn cũ, hoặc không phải tiền mặt: vẫn bị chặn như trước.
+-- `bil_receipt_recon_confirmed`, `bil_receipt_recon_confirmed_txn` (chỉ đòi mã ngân hàng cho Công ty thu chuyển khoản) và `bil_posting_delivered_reconciling` (không xét vai) KHÔNG cần tạo lại.
+DROP TRIGGER bil_receipt_recon_declared;
+CREATE TRIGGER bil_receipt_recon_declared BEFORE INSERT ON bil_receipt_recon
+WHEN NEW.kind_code = 'DECLARED' AND NOT EXISTS (
+  SELECT 1 FROM bil_payment_receipt r WHERE r.id = NEW.receipt_id AND r.kind_code = 'CUSTOMER_PAYMENT' AND r.reverses_id IS NULL AND r.transfer_of_id IS NULL
+    AND ((r.collector_role_code = 'COMPANY' AND r.method_code = 'BANK_TRANSFER') OR r.collector_role_code IN ('BOOKER', 'SUPPLIER')
+      OR (r.collector_role_code = 'STAFF' AND r.method_code = 'CASH' AND EXISTS (SELECT 1 FROM v_ord_so_luong_a s WHERE s.id = r.order_id AND s.agent_ledger_basis IS 1))))
+BEGIN SELECT RAISE(ABORT, 'recon_receipt_invalid: chỉ đánh dấu đối chiếu cho lần thu chuyển khoản “Công ty thu” của khách, khoản khách trả cho bên đặt / tại quầy nhà cung cấp, hoặc tiền mặt nhân viên thu ở đơn theo luật sổ mới'); END;
+
+-- 11. View cọc và trigger đảo khoản thu: «đang đối chiếu» gồm khoản của nhân viên còn dấu chờ (ADR-0287) — chép NGUYÊN 0112 mục (9), thêm 'STAFF' vào ba danh sách vai của vế «khoản mới»
+-- (HAI NƠI với `VAI_DOI_CHIEU`, src/modules/billing/rules.ts). Đơn cũ không có dấu chờ nào trên khoản của nhân viên nên số không đổi.
+DROP TRIGGER bil_payment_receipt_coc_reversal;
+DROP VIEW v_bil_coc_don;
+CREATE VIEW v_bil_coc_don AS
+  SELECT t.order_id AS order_id,
+         t.da_tra AS da_tra,
+         t.dang_doi_chieu AS dang_doi_chieu,
+         t.hoan_truoc_huy AS hoan_truoc_huy,
+         t.duyet + t.ngoai AS da_duyet,
+         t.chi + t.ngoai AS da_chi,
+         t.chuyen AS da_chuyen,
+         t.ngoai AS hoan_ngoai,
+         t.da_tra - t.hoan_truoc_huy AS con_giu_luc_huy,
+         t.da_tra - t.hoan_truoc_huy - t.chi - t.ngoai - t.chuyen AS con_giu,
+         t.duyet - t.chi - t.chuyen AS cho_chi
+  FROM (
+    SELECT c.order_id AS order_id,
+           SUM(c.tra) AS da_tra, SUM(c.doi_chieu) AS dang_doi_chieu, SUM(c.hoan_truoc) AS hoan_truoc_huy,
+           SUM(c.duyet) AS duyet, SUM(c.chi) AS chi, SUM(c.chuyen) AS chuyen, SUM(c.ngoai) AS ngoai
+    FROM (
+      -- (a) lần thu còn hiệu lực: đã trả / đang đối chiếu
+      SELECT r.order_id AS order_id,
+             CASE WHEN (r.collector_role_code = 'COMPANY' AND EXISTS (
+                    SELECT 1 FROM bil_debt_line l WHERE l.receipt_id = r.id AND l.kind_code = 'HELD' AND l.reverses_line_id IS NULL
+                      AND NOT EXISTS (SELECT 1 FROM bil_debt_line d WHERE d.reverses_line_id = l.id)
+                      AND (SELECT COALESCE(SUM(CASE WHEN b.debtor_party_id = l.debtor_party_id THEN b.amount ELSE -b.amount END), 0) FROM bil_debt_line b
+                           WHERE b.order_id = l.order_id AND ((b.debtor_party_id = l.debtor_party_id AND b.creditor_party_id = l.creditor_party_id)
+                                                           OR (b.debtor_party_id = l.creditor_party_id AND b.creditor_party_id = l.debtor_party_id))) >= l.amount)) OR (r.collector_role_code IN ('COMPANY', 'BOOKER', 'SUPPLIER', 'STAFF') AND EXISTS (SELECT 1 FROM bil_receipt_recon dc WHERE dc.receipt_id = r.id AND dc.kind_code = 'DECLARED' AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon xc WHERE xc.receipt_id = r.id AND xc.kind_code = 'CONFIRMED'))) THEN 0 ELSE r.amount END AS tra,
+             CASE WHEN (r.collector_role_code = 'COMPANY' AND EXISTS (
+                    SELECT 1 FROM bil_debt_line l WHERE l.receipt_id = r.id AND l.kind_code = 'HELD' AND l.reverses_line_id IS NULL
+                      AND NOT EXISTS (SELECT 1 FROM bil_debt_line d WHERE d.reverses_line_id = l.id)
+                      AND (SELECT COALESCE(SUM(CASE WHEN b.debtor_party_id = l.debtor_party_id THEN b.amount ELSE -b.amount END), 0) FROM bil_debt_line b
+                           WHERE b.order_id = l.order_id AND ((b.debtor_party_id = l.debtor_party_id AND b.creditor_party_id = l.creditor_party_id)
+                                                           OR (b.debtor_party_id = l.creditor_party_id AND b.creditor_party_id = l.debtor_party_id))) >= l.amount)) OR (r.collector_role_code IN ('COMPANY', 'BOOKER', 'SUPPLIER', 'STAFF') AND EXISTS (SELECT 1 FROM bil_receipt_recon dc WHERE dc.receipt_id = r.id AND dc.kind_code = 'DECLARED' AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon xc WHERE xc.receipt_id = r.id AND xc.kind_code = 'CONFIRMED'))) THEN r.amount ELSE 0 END AS doi_chieu,
+             0 AS hoan_truoc, 0 AS duyet, 0 AS chi, 0 AS chuyen, 0 AS ngoai
+      FROM bil_payment_receipt r
+      WHERE r.kind_code = 'CUSTOMER_PAYMENT' AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)
+      UNION ALL
+      -- (b)(c) lần trả lại khách còn hiệu lực: không khoản duyệt = hoàn trước huỷ; khoản REFUND = chi; khoản TRANSFER = chuyển
+      SELECT r.order_id, 0, 0,
+             CASE WHEN r.approval_id IS NULL THEN r.amount ELSE 0 END,
+             0,
+             CASE WHEN a.kind_code = 'REFUND' THEN r.amount ELSE 0 END,
+             CASE WHEN a.kind_code = 'TRANSFER' THEN r.amount ELSE 0 END,
+             0
+      FROM bil_payment_receipt r LEFT JOIN bil_deposit_approval a ON a.id = r.approval_id
+      WHERE r.kind_code = 'CUSTOMER_REFUND' AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)
+      UNION ALL
+      -- (d) khoản duyệt: gốc cộng, huỷ duyệt trừ
+      SELECT a.order_id, 0, 0, 0, CASE WHEN a.voids_id IS NULL THEN a.amount ELSE -a.amount END, 0, 0, 0
+      FROM bil_deposit_approval a
+      UNION ALL
+      -- (e) hoàn ngoài hệ thống ĐÃ xác nhận
+      SELECT g.order_id, 0, 0, 0, 0, 0, 0, g.amount
+      FROM bil_outside_refund g
+      WHERE g.kind_code = 'RECORD' AND EXISTS (SELECT 1 FROM bil_outside_refund c WHERE c.target_id = g.id AND c.kind_code = 'CONFIRM')
+    ) c
+    GROUP BY c.order_id
+  ) t;
+
+CREATE TRIGGER bil_payment_receipt_coc_reversal BEFORE INSERT ON bil_payment_receipt
+WHEN NEW.reverses_id IS NOT NULL AND EXISTS (SELECT 1 FROM bil_deposit_approval a WHERE a.order_id = NEW.order_id)
+  AND COALESCE((SELECT v.da_duyet FROM v_bil_coc_don v WHERE v.order_id = NEW.order_id), 0) > (
+    COALESCE((SELECT v.con_giu_luc_huy FROM v_bil_coc_don v WHERE v.order_id = NEW.order_id), 0)
+    - (SELECT CASE WHEN g.kind_code = 'CUSTOMER_PAYMENT' AND NOT ((g.collector_role_code = 'COMPANY' AND EXISTS (
+                      SELECT 1 FROM bil_debt_line l WHERE l.receipt_id = g.id AND l.kind_code = 'HELD' AND l.reverses_line_id IS NULL
+                        AND NOT EXISTS (SELECT 1 FROM bil_debt_line d WHERE d.reverses_line_id = l.id)
+                      AND (SELECT COALESCE(SUM(CASE WHEN b.debtor_party_id = l.debtor_party_id THEN b.amount ELSE -b.amount END), 0) FROM bil_debt_line b
+                           WHERE b.order_id = l.order_id AND ((b.debtor_party_id = l.debtor_party_id AND b.creditor_party_id = l.creditor_party_id)
+                                                           OR (b.debtor_party_id = l.creditor_party_id AND b.creditor_party_id = l.debtor_party_id))) >= l.amount)) OR (g.collector_role_code IN ('COMPANY', 'BOOKER', 'SUPPLIER', 'STAFF') AND EXISTS (SELECT 1 FROM bil_receipt_recon dc WHERE dc.receipt_id = g.id AND dc.kind_code = 'DECLARED' AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon xc WHERE xc.receipt_id = g.id AND xc.kind_code = 'CONFIRMED')))) THEN g.amount
+                   WHEN g.kind_code = 'CUSTOMER_REFUND' AND g.approval_id IS NULL THEN -g.amount
+                   ELSE 0 END
+       FROM bil_payment_receipt g WHERE g.id = NEW.reverses_id))
+BEGIN SELECT RAISE(ABORT, 'coc_paid_below_approved: đảo lần thu làm đã trả dưới tổng duyệt hoàn cọc'); END;

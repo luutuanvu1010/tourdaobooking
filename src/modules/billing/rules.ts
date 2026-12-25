@@ -15,6 +15,7 @@ import type { NhomHuy } from "../../shared/ly-do-huy.ts";
 import { cauChoDoiTacThanhToan } from "../../shared/tra-sau.ts";
 import { cauDoiTacConNo } from "../../shared/cong-no-dai-ly.ts";
 import { nguoiThuHopLeKenhTat } from "../../shared/kenh-thu-doi-tac.ts";
+import { CHU_TAM } from "../../shared/so-luong-a-chu-tam.ts";
 
 export type ReceiptKind = "CUSTOMER_PAYMENT" | "CUSTOMER_REFUND";
 export type CollectorRole = "COMPANY" | "STAFF" | "BOOKER" | "SUPPLIER" | "UNKNOWN";
@@ -38,10 +39,12 @@ export type MethodCode = "CASH" | "BANK_TRANSFER" | "OTHER";
 export const METHOD_CODES: readonly MethodCode[] = ["CASH", "BANK_TRANSFER", "OTHER"];
 /**
  * Vai người thu của lần thu có thể ĐANG ĐỐI CHIẾU (dấu DECLARED chưa CONFIRMED — ADR-0120 Điều 1; ADR-0132 điều 1: khách trả cho bên đặt / tại quầy nhà cung cấp).
- * HAI NƠI: vế «khoản MỚI» của view `v_bil_coc_don` và trigger `bil_payment_receipt_coc_reversal` (migration mới nhất tạo chúng — 0112) liệt kê ĐÚNG tập này
+ * `STAFF` (ADR-0287): tiền mặt nhân viên đã thu ở đơn theo luật sổ mới (`laTienMatNhanVienCho`); đơn luật cũ không bao giờ có dấu này trên khoản của nhân viên (trigger
+ * `bil_receipt_recon_declared` cũng chặn), nên thêm vai không đổi gì ở đơn cũ.
+ * HAI NƠI: vế «khoản MỚI» của view `v_bil_coc_don` và trigger `bil_payment_receipt_coc_reversal` (migration mới nhất tạo chúng — *_so_luong_a_va_phieu_thu) liệt kê ĐÚNG tập này
  * (bài «hai nơi» ở ben-kia.test.ts). Sửa một nơi thì sửa cả nơi kia bằng migration mới.
  */
-export const VAI_DOI_CHIEU: readonly CollectorRole[] = ["COMPANY", "BOOKER", "SUPPLIER"];
+export const VAI_DOI_CHIEU: readonly CollectorRole[] = ["COMPANY", "BOOKER", "SUPPLIER", "STAFF"];
 
 export interface ReceiptRow {
   id: string;
@@ -419,9 +422,28 @@ export const nhacDoiChieu = (input: { homNay: string; ngayKhai: string }): boole
  */
 export const canDoiChieu = (input: {
   kind: ReceiptKind; collectorRole: CollectorRole; collectorPartyId: string | null; method?: MethodCode; nguoiGhiPartyId: string; nguoiGhiLaKeToan: boolean; congTyId: string;
+  /** Đơn theo luật sổ mới (ADR-0283 Đ1) — bắt buộc: nơi gọi phải tự trả lời. */
+  soLuongA: boolean;
 }): boolean =>
   input.kind === "CUSTOMER_PAYMENT"
-  && ((congTyThuChuyenKhoan(input) && !input.nguoiGhiLaKeToan && input.nguoiGhiPartyId !== input.congTyId) || laLoiKhaiBenKia(input));
+  && ((congTyThuChuyenKhoan(input) && !input.nguoiGhiLaKeToan && input.nguoiGhiPartyId !== input.congTyId) || laLoiKhaiBenKia(input) || laTienMatNhanVienCho(input));
+
+/**
+ * ADR-0287 mục 1: TIỀN MẶT nhân viên Tour Đảo ghi «Tôi thu» ở đơn theo luật sổ mới, người ghi không phải Kế toán ⇒ chờ Kế toán xác nhận: KHÔNG dòng giữ hộ, chỉ dấu DECLARED. MỘT vị
+ * từ cho cả hai quyết định «không sinh dòng» và «phải ghi dấu» (khuôn `laLoiKhaiBenKia`). Kế toán tự ghi (kể cả ghi hộ người thu khác) thì không chờ. «Công ty thu» tiền mặt không vào
+ * đây: giữ luật H3 (dòng giữ hộ trên người khai, chờ «Công ty đã nhận»). Lớp CSDL: trigger `bil_receipt_recon_declared` chỉ nhận dấu trên khoản nhân viên khi đơn mang dấu 1 và là tiền mặt.
+ */
+export const laTienMatNhanVienCho = (input: { collectorRole: CollectorRole; method?: MethodCode; nguoiGhiPartyId: string; nguoiGhiLaKeToan: boolean; congTyId: string; soLuongA: boolean }): boolean =>
+  input.soLuongA === true && input.collectorRole === "STAFF" && input.method === "CASH" && !input.nguoiGhiLaKeToan && input.nguoiGhiPartyId !== input.congTyId;
+
+/**
+ * «KHOẢN THU PHÍA ĐỐI TÁC» (ADR-0283 Đ2, trang ghép mục 4 điểm 1) — MỘT hàm cho ba lệnh ghi tiền khách («Nhập khoản thu», «Sửa khoản thu đã ghi», «Chuyển tiền sang đơn mới»); ở đơn theo
+ * luật sổ mới khoản như vậy bị từ chối ngay lúc ghi. Hai vế: (1) người THU là bên đặt — vai `BOOKER` theo bản chụp, hoặc hồ sơ người thu, hoặc hồ sơ sẽ đứng tên dòng giữ hộ («Công ty thu»
+ * tiền mặt do chính bên đặt khai) nằm trong `benDat`; (2) người GHI giữ quyền Đối tác (kể cả tài khoản lai), bất kể chọn người thu nào. Vế 2 chỉ máy chủ canh (CSDL không biết quyền của
+ * người ghi); vế 1 có lớp CSDL. Chỉ hỏi ở đơn theo luật sổ mới; đơn cũ không đi qua đây.
+ */
+export const laKhoanPhiaDoiTac = (i: { vai: CollectorRole; nguoiThuPartyId: string | null; nguoiCamPartyId: string | null; benDat: readonly (string | null)[]; nguoiGhiLaDoiTac: boolean }): boolean =>
+  i.nguoiGhiLaDoiTac || i.vai === "BOOKER" || [i.nguoiThuPartyId, i.nguoiCamPartyId].some((p) => p !== null && i.benDat.includes(p));
 
 /**
  * LỜI KHAI «khách trả bên kia» (ADR-0132 điều 1, 3): người thu là bên đặt (`BOOKER`) / quầy nhà cung cấp (`SUPPLIER`) mà người GHI không phải chính người thu, không
@@ -760,6 +782,7 @@ export function nhacCoc(input: { nhom: NhomHuy; han: string; homNay: string; coc
  *  - người thu = Công ty, người khác khai, TIỀN MẶT / hình thức khác ⇒ giữ luật H3 cũ: *giữ hộ* trên NGƯỜI KHAI tới khi Kế toán bấm "Công ty đã nhận";
  *  - người thu là bên đặt / quầy nhà cung cấp do NGƯỜI KHÁC khai (không phải Kế toán) ⇒ KHÔNG dòng nào — lời khai chờ «Bên kia đã nhận» (`laLoiKhaiBenKia`, ADR-0132);
  *  - người thu "chưa rõ" (cọc cũ) ⇒ không dòng (không biết ai nợ).
+ *  - người thu là nhân viên, TIỀN MẶT, đơn theo luật sổ mới, người ghi không phải Kế toán ⇒ KHÔNG dòng nào — chờ Kế toán xác nhận (`laTienMatNhanVienCho`, ADR-0287);
  * `method` thiếu coi như không phải chuyển khoản (đường H3 cũ). Trả lại khách (CUSTOMER_REFUND) không đi đường này — xem `sinhDongHoanKhach`.
  */
 export function sinhDongLanThu(input: {
@@ -771,9 +794,11 @@ export function sinhDongLanThu(input: {
   nguoiGhiPartyId: string;
   nguoiGhiLaKeToan: boolean;
   congTyId: string;
+  /** Đơn theo luật sổ mới (ADR-0283 Đ1) — bắt buộc: nơi gọi phải tự trả lời. */
+  soLuongA: boolean;
 }): LineDraft[] {
   if (input.kind !== "CUSTOMER_PAYMENT" || input.collectorRole === "UNKNOWN") return [];
-  if (laLoiKhaiBenKia(input)) return [];
+  if (laLoiKhaiBenKia(input) || laTienMatNhanVienCho(input)) return [];
   if (input.collectorRole === "COMPANY") {
     if (input.nguoiGhiLaKeToan || input.nguoiGhiPartyId === input.congTyId || input.method === "BANK_TRANSFER") return [];
     return [{ debtorPartyId: input.nguoiGhiPartyId, creditorPartyId: input.congTyId, amount: input.amount, kind: "HELD", reversesLineId: null }];
@@ -852,6 +877,7 @@ export function phanChuaThuNhaCungCap(input: { tong: number; ncc: string; receip
 export function cumDoiChieu(input: { collectorRole: CollectorRole; ten: string | null; anTen: boolean }): string {
   if (input.collectorRole === "BOOKER") return input.anTen || !input.ten ? "khách trả cho bên đặt" : `khách trả cho ${input.ten}`;
   if (input.collectorRole === "SUPPLIER") return input.anTen || !input.ten ? "khách trả tại quầy nhà cung cấp" : `khách trả tại quầy ${input.ten}`;
+  if (input.collectorRole === "STAFF") return CHU_TAM.cumTienMatCho;
   return "chuyển khoản “Công ty thu”";
 }
 
@@ -1253,11 +1279,13 @@ export interface PhieuDaiLyCuaDon { conLai: number; bookerPartyId: string | null
  *  - đơn không có bên đặt được hưởng theo bản chụp, hoặc bên đó khác bên đặt của đơn (không đoán ai giữ hộ);
  *  - đơn mang dấu Tắt của ADR-0178 mà người lập KHÔNG phải bên đặt: ADR-0279 Đ1 mục 6 miễn cổng máy chủ cho khoản máy ghi, nhưng trigger `bil_receipt_partner_channel` (0144) vẫn
  *    chặn đúng khoản đó và ADR cấm đổi lớp CSDL (Đ1 mục 8) ⇒ máy không ghi được, đơn giữ luật cũ. Đã trình chủ (sổ điều phối ADR-0279, mục «Câu hỏi cho chủ»).
+ * ADR-0283 Đ12: đơn theo luật sổ MỚI (`soLuongA`) LUÔN theo công nợ đại lý — không hỏi bản chụp, không hỏi kênh thu; dấu đặt ở ĐÂY để trang đơn, ô tổng Trang chủ, bước chốt và khoản nộp cùng đổi.
  * ADR-0280 Đ1 mục 1, 9: các trường hợp null ở trên là ĐÚNG hai nhóm đơn còn đi luật bán lẻ (cộng đơn không phải đơn đại lý). Hàm này không còn loại trừ lệnh kèm khoản thu:
  * nơi gọi (`daGiao`) hỏi hàm này cả khi lệnh có kèm khoản thu, và từ chối lệnh đó nếu đơn đi luật công nợ (ADR-0280 Đ1 mục 4).
  */
-export function theoCongNoDaiLy(input: { phieu: PhieuDaiLyCuaDon | null; phan: PhanChoNguoiThu | null; kenh: { dau: 0 | 1 | null; nguoiLap: string | null } | undefined }): { congNo: number; benDat: string } | null {
+export function theoCongNoDaiLy(input: { phieu: PhieuDaiLyCuaDon | null; phan: PhanChoNguoiThu | null; kenh: { dau: 0 | 1 | null; nguoiLap: string | null } | undefined; soLuongA: boolean }): { congNo: number; benDat: string } | null {
   if (!input.phieu) return null;
+  if (input.soLuongA) return input.phieu.bookerPartyId === null ? null : { congNo: input.phieu.conLai, benDat: input.phieu.bookerPartyId };
   const benDat = benDatHuong(input.phan);
   if (!benDat || benDat !== input.phieu.bookerPartyId) return null;
   if (input.kenh && !nguoiThuHopLeKenhTat({ dauDon: input.kenh.dau, nguoiLapPartyId: input.kenh.nguoiLap, collectorPartyId: benDat }).ok) return null;

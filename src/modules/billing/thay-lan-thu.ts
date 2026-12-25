@@ -17,12 +17,13 @@ import type { GiaoDich } from "./ma-giao-dich";
 import { conLai, dong, khoanChoXacNhan, sinhDongDao, sinhDongLanThu, type ReceiptRow, chonKhoanMangDau } from "./rules";
 import type { PhanThuongMai } from "../orders";
 import {
-  CHUA_CO_CONG_TY, cauBoQuaTrung, cauGanMa, docGiaoDichCuaLanThu, docLanThu, docLyDo, docNgay, kiemCacMa, kiemTrungTienMat, lanThuMoiRow, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiMaTrigger, loiTrigger, toDoiChieuRow, toLineRow, toReceiptRow, type KetQua,
+  CHUA_CO_CONG_TY, cauBoQuaTrung, cauGanMa, docGiaoDichCuaLanThu, docLanThu, docLyDo, docNgay, kiemCacMa, kiemTrungTienMat, lanThuMoiRow, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiMaTrigger, loiPhiaDoiTac, loiTrigger, toDoiChieuRow, toLineRow, toReceiptRow, type KetQua,
   type LanThuHopLe, type NguoiGoi,
 } from "./service";
 import { phaiThuHienHanh, receiptThayDaoStatement, receiptThayMoiStatement } from "./thay-lan-thu-repo";
 import { cauTangChoDon } from "./tra-sau-tang";
 import { kiemNguoiThuKenh } from "./kenh-thu";
+import { luatMoiCuaDon } from "./so-luong-a-repo";
 
 /** ADR-0088 đ2: lý do tối thiểu (ký tự, bỏ khoảng trắng hai đầu) — trigger 0083 ép cùng số. */
 export const LY_DO_THAY_TOI_THIEU = 10;
@@ -72,7 +73,7 @@ export async function ghiThayLanThu(db: D1Database, input: { orderId: string; ph
 
 /** Lỗi lớp CSDL của các câu trong lô Thay (dùng chung với lô phân định) — null nếu không phải lỗi của lô Thay. */
 export function loiLoThay(e: unknown): { ok: false; res: Response } | null {
-  const m = loiMaTrigger(e);
+  const m = loiMaTrigger(e) ?? loiPhiaDoiTac(e);
   if (m) return m;
   if (/UNIQUE constraint failed: bil_(payment_receipt\.reverses_id|debt_line\.reverses_line_id)/.test(e instanceof Error ? e.message : String(e))) return loi(409, "stale", "Khoản thu cần sửa vừa bị huỷ — tải lại rồi thử lại.");
   if (loiTrigger(e, "replacement_i1")) return loi(409, "replacement_i1", "Sau khi thay, số đã thu phải bằng phải thu của đơn — số vừa thay đổi, tải lại rồi thử lại.");
@@ -132,9 +133,10 @@ export async function chuanBiLoThay(db: D1Database, input: { orderId: string; ph
   const boQuaGhi: { ma: string; lyDo: string }[] = [];
   // Trần «thu cho» nhà cung cấp: lần thu cũ đang bị thay không tính; các lần thu mới ĐÃ đọc của chính lệnh này cộng dồn (đặc tả P4).
   const boQua = new Set(cu as string[]);
+  const luatMoi = await luatMoiCuaDon(db, orderId); // ADR-0283 Đ2 lệnh (2): khoản mới phía đối tác ⇒ từ chối
   const daCo: ReceiptRow[] = receipts.map(toReceiptRow);
   for (const m of moiRaw) {
-    const lt = await docLanThu(db, { ...(m as object), ngayPhatSinh: ngay.value, ...(cuKhai.length > 0 && goDungDau(m) ? { ghiChu: null } : {}) }, input.ai, congTyId, { phan: input.phan, receipts: daCo, kemDaGiao: false, boQua });
+    const lt = await docLanThu(db, { ...(m as object), ngayPhatSinh: ngay.value, ...(cuKhai.length > 0 && goDungDau(m) ? { ghiChu: null } : {}) }, input.ai, congTyId, { phan: input.phan, receipts: daCo, kemDaGiao: false, boQua, luatMoi });
     if (!lt.ok) return lt;
     // ADR-0178 Đ1 mục 2: khoản thay thế (kể cả «Ghi khoản thu đòi được» của phân định — cùng lô này) ở đơn mang dấu Tắt chỉ được là hồ sơ người lập; kiểm TRƯỚC lô.
     const kenh = await kiemNguoiThuKenh(db, orderId, lt.value);
@@ -179,7 +181,7 @@ export async function chuanBiLoThay(db: D1Database, input: { orderId: string; ph
     }));
     const dongMoi = sinhDongLanThu({
       kind: "CUSTOMER_PAYMENT", amount: m.soTien, collectorRole: m.collectorRole, collectorPartyId: m.collectorPartyId, method: m.hinhThuc, nguoiGhiPartyId: input.ai.partyId ?? congTyId,
-      nguoiGhiLaKeToan: input.ai.laKeToan, congTyId,
+      nguoiGhiLaKeToan: input.ai.laKeToan, congTyId, soLuongA: luatMoi !== null,
     });
     if (dongMoi.length > 0) {
       const p = crypto.randomUUID();

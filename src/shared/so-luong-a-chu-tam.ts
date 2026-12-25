@@ -3,6 +3,10 @@
 // Chưa ai thấy các câu này trên bản chạy thật khi chưa đặt mốc bắt đầu, trừ người tự gọi lệnh đặt mốc.
 /** Nhãn nhật ký của lệnh đặt mốc (hằng riêng: `audit-actions.ts` đi vào nhiều gói trang, chỉ mang theo đúng một câu). */
 export const NHAN_TAM_NHAT_KY_DAT_MOC = "Đặt ngày bắt đầu sổ chỉ ghi đối tác với Tour Đảo";
+/** Nhãn nhật ký của lệnh Kế toán xác nhận tiền mặt nhân viên đã thu (ADR-0287) — hằng riêng, cùng lý do. */
+export const NHAN_TAM_NHAT_KY_XAC_NHAN_TIEN_MAT = "Xác nhận nhân viên đã thu tiền mặt";
+/** Nút của Kế toán xác nhận tiền mặt nhân viên đã thu (ADR-0287) — hằng riêng để bài so bảng tham chiếu đọc được chữ. */
+export const NUT_TAM_XAC_NHAN_TIEN_MAT = "Xác nhận nhân viên đã thu tiền";
 export const CHU_TAM = {
   /** Chi tiết nhật ký: đặt ngày / dừng. */
   apDungTu: (ngay: string) => `áp dụng từ ${ngay}`,
@@ -19,4 +23,13 @@ export const CHU_TAM = {
   chuaDocDuocMoc: "Chưa đọc được cài đặt sổ công nợ — thử lại sau ít phút.",
   /** 409: đơn theo luật sổ mới đổi bên đặt sang hồ sơ không phải đối tác trả phí. */
   doiBenDatCanDoiTac: "Đơn này ghi nợ cho đối tác nên chỉ đổi được sang một đối tác khác.",
+  /** ADR-0287: cụm chèn vào câu giữ bước chốt «Còn khoản … đang chờ Kế toán xác nhận» khi khoản chờ là tiền mặt nhân viên thu. */
+  cumTienMatCho: "tiền mặt nhân viên đã thu",
+  /** ADR-0287: nhãn của khoản trong hàng chờ của Kế toán (Sổ công nợ, Trang chủ); `ten` = người thu. */
+  nhanTienMatCho: (ten: string | null) => `Tiền mặt ${ten ?? "nhân viên"} đã thu`,
+  /** ADR-0287: câu hỏi lại và câu báo xong của nút `NUT_TAM_XAC_NHAN_TIEN_MAT`. */
+  hoiXacNhanTienMat: (ten: string, soTien: string) => `Xác nhận ${ten} đã thu của khách ${soTien} tiền mặt? Nợ của đối tác giảm đúng số này, và ${ten} giữ số tiền đó tới khi nộp về Công ty.`,
+  baoXacNhanTienMat: (soTien: string) => `Đã xác nhận nhân viên thu ${soTien} tiền mặt.`,
+  /** 409 của bước chốt ở đơn theo luật sổ mới, chỉ tới khi lát L5 làm xong bước này (L5 xoá câu). */
+  chuaChotDuoc: "Đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được.",
 } as const;

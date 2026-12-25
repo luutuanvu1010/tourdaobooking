@@ -86,7 +86,7 @@ import {
 } from "./service";
 import { CAU_CHUA_GAN_HO_SO, CAU_CHUA_GAN_HO_SO_VAN_PHONG, cauVuotTong, nhanSoKhai, vuotTong } from "../../shared/dat-coc-truoc";
 import type { ChanKhaiLai } from "../../shared/dat-coc-kieu";
-import { CAN_YEU_CAU, CAU_LUU_THIEU_DOI_TAC, GIA_DANH_MUC, MOC_CHUA_CO, kemMocNhap, mocSoLuongAChoLenh, NOT_ACTING_FOR_ORG, RACED, chanGhiNhap, conThayMatToChuc, quyenGhiNhap, STALE, BAN_CU, TRANSFER_DISABLED, TRANSFER_FEE_NOT_ALLOWED, TRAN_GIAM_GIA, catChoXetDuyet, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, dichLoiXacNhan, kemChupXacNhan, khoaKhiCho, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, phiSoChoLenh, tienChoHoaHong, tinhCanXacNhan, xacNhanTrenDon, type KetQuaLenhDon } from "./xac-nhan-chung";
+import { CAN_YEU_CAU, CAU_LUU_THIEU_DOI_TAC, GIA_DANH_MUC, MOC_CHUA_CO, dauSoDuKienCuaLenh, kemMocNhap, mocSoLuongAChoLenh, nhapTheoLuatSoMoi, NOT_ACTING_FOR_ORG, RACED, chanGhiNhap, conThayMatToChuc, quyenGhiNhap, STALE, BAN_CU, TRANSFER_DISABLED, TRANSFER_FEE_NOT_ALLOWED, TRAN_GIAM_GIA, catChoXetDuyet, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, dichLoiXacNhan, kemChupXacNhan, khoaKhiCho, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, phiSoChoLenh, tienChoHoaHong, tinhCanXacNhan, xacNhanTrenDon, type KetQuaLenhDon } from "./xac-nhan-chung";
 import { PHAI_GUI_DON, phaiGuiDon, xacNhanRoutes } from "./xac-nhan-route";
 import { thanhVienRoutes } from "./thanh-vien-route";
 import { congHuyNhieuDon, laChanTienHuyNhieu, nhapThungRacChoToanQuyen, thungRacRoutes, xetDonDaXoa } from "./thung-rac-route";
@@ -291,7 +291,10 @@ const PARTNER_NO_PARTY = () => error(409, "partner_no_party", "Tài khoản đ�
  * «Khách thanh toán trước» — không theo công tắc, gửi 0 là xoá số. Trả số SẼ lưu: `null` = giữ số đang lưu (thân không có khoá — trình duyệt còn bản cũ). Tổng là tổng sau giảm của thân này.
  * Chưa gắn hồ sơ khai > 0 ⇒ 409 (`partner_no_party` / `staff_no_party`): lúc xác nhận khoản thu cần hồ sơ người thu.
  */
-async function congLoiKhaiKhiLuu(staff: StaffProfile, gui: number | null, dangLuu: number, tong: number, chanKhaiLai: (id: string) => Promise<ChanKhaiLai>, hienODatCoc: () => Promise<boolean>): Promise<{ loi: Response } | { giaTri: number | null }> {
+async function congLoiKhaiKhiLuu(staff: StaffProfile, gui: number | null, dangLuu: number, tong: number, chanKhaiLai: (id: string) => Promise<ChanKhaiLai>, hienODatCoc: () => Promise<boolean>,
+  /** ADR-0284 Đ8 mục 6: nháp theo luật sổ mới thì số khai không vào sổ nên không tính hai lần được — bỏ chặn khai lại (ADR-0159 Đ2 mục 1). Chỉ hỏi khi sắp chặn. */
+  theoLuatSoMoi: () => Promise<boolean>,
+): Promise<{ loi: Response } | { giaTri: number | null }> {
   const laDoiTac = holdsPartner(staff);
   // ADR-0236 Đ1: công tắc «Ô khách đặt cọc cho đối tác» Tắt ⇒ lời khai MỚI > 0 bị từ chối rõ (không lặng lẽ bỏ số); không gửi khoá / gửi 0 ⇒ giữ số đang lưu như ADR-0225 Đ1 mục 5. Chỉ đọc công tắc khi cần.
   if (laDoiTac && gui !== null && gui > 0 && !(await hienODatCoc())) return { loi: O_DAT_COC_DANG_TAT() };
@@ -301,7 +304,7 @@ async function congLoiKhaiKhiLuu(staff: StaffProfile, gui: number | null, dangLu
   if (giaTri !== null && staff.partyId === null) return { loi: error(409, laDoiTac ? "partner_no_party" : "staff_no_party", laDoiTac ? CAU_CHUA_GAN_HO_SO : CAU_CHUA_GAN_HO_SO_VAN_PHONG) };
   if (vuotTong(seLuu, tong)) return { loi: error(409, "declared_deposit_exceeds_total", cauVuotTong(laDoiTac)) };
   const chan = await chanKhaiLai(staff.id);
-  if (chan) return { loi: error(chan.status, chan.code, chan.message) };
+  if (chan && !(await theoLuatSoMoi())) return { loi: error(chan.status, chan.code, chan.message) };
   return { giaTri };
 }
 
@@ -1799,7 +1802,7 @@ export const ordersModule: AppModule = {
       // đơn và mốc `at` của TỪNG lần thử của `createOrder`, nên dòng phụ trách và nhật ký cùng mốc với dòng `created`. Không đạt → 400, không tạo đơn.
       const handler = pick.staffId === null ? null : await newOrderHandler(pick.staffId);
       if (handler && !handler.ok) return error(400, "invalid_assignee", handler.message);
-      const khai = await congLoiKhaiKhiLuu(staff, donGhi.declaredDeposit, 0, donGhi.total, chanKhaiCocLai, () => docHienODatCoc(env.DB, new Date().toISOString())); // ADR-0159 Đ1 mục 4
+      const khai = await congLoiKhaiKhiLuu(staff, donGhi.declaredDeposit, 0, donGhi.total, chanKhaiCocLai, () => docHienODatCoc(env.DB, new Date().toISOString()), () => nhapTheoLuatSoMoi(mocSoLuongA, phiBenDatTraLap)); // ADR-0159 Đ1 mục 4
       if ("loi" in khai) return khai.loi;
       // ADR-0230 Đ2 mục 3: «Trả lúc check-in» chỉ đi với Thanh toán ngay; đơn Đối tác lập lúc công tắc «Khách của đối tác trả cho Công ty» Tắt thì không có. Đối tác còn
       // hạn mức trả sau chọn được như đối tác khác (ADR-0285 Đ1 mục 4).
@@ -2069,7 +2072,7 @@ export const ordersModule: AppModule = {
       const ghiChuCoc = cocCu > donGhi.total ? `đưa tiền thu trước cũ ${cocCu.toLocaleString("vi-VN")} ₫ ghi trên đơn về 0 (tiền đã nằm ở khoản thu "chưa rõ" trong sổ)` : null;
       // ADR-0159 Đ1 mục 2, 4: khoá khi chờ và sau xác nhận đã do các cổng trên chặn (trigger 0136 là lưới cuối); ở đây kiểm quyền, hồ sơ, trần tổng theo số SẼ lưu.
       const dangKhai = await loiKhaiDangLuu(env.DB, id);
-      const khai = await congLoiKhaiKhiLuu(staff, donGhi.declaredDeposit, dangKhai, donGhi.total, chanKhaiCocLai, () => docHienODatCoc(env.DB, new Date().toISOString()));
+      const khai = await congLoiKhaiKhiLuu(staff, donGhi.declaredDeposit, dangKhai, donGhi.total, chanKhaiCocLai, () => docHienODatCoc(env.DB, new Date().toISOString()), () => nhapTheoLuatSoMoi(mocSoLuongA, phiBenDatTraLuu));
       if ("loi" in khai) return khai.loi;
       // ADR-0168 Đ2 mục 1, 3: như lúc lập — hình thức SẼ lưu = hình thức gửi lên, vắng thì giữ hình thức đang lưu; đơn đã rời nháp không tới được đây (NOT_EDITABLE ở trên).
       // ADR-0230 Đ2 mục 3: lựa chọn SẼ lưu = khoá gửi lên, vắng thì giữ lựa chọn đang lưu; dấu công tắc là dấu CHỤP LÚC LẬP của đơn (không phải công tắc hôm nay).
@@ -2735,7 +2738,8 @@ export const ordersModule: AppModule = {
         // ADR-0283 Đ1: mốc bắt đầu luật sổ mới, đọc MỘT lần cho cả lệnh; không đọc được ⇒ 503, không xác nhận.
         const mocSo = await mocSoLuongAChoLenh(mocSoLuongA);
         if ("loi" in mocSo) return mocSo.loi;
-        const cocXn = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: cong.phiDon.totalMoi }, nguoiBamId: staff.id, chup: cong.chup, today: cong.today });
+        const dauSo = dauSoDuKienCuaLenh(mocSo.moc, cong.phiDon.dauSeGhi, cong.today); // ADR-0283 Đ2: một dấu cho số khai và câu xác nhận
+        const cocXn = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: cong.phiDon.totalMoi }, nguoiBamId: staff.id, chup: cong.chup, today: cong.today, dauSo });
         if ("loi" in cocXn) return cocXn.loi;
         const gio = await docKhungGio(banHang); // ADR-0142: khung giờ hành chính MỘT lần; thiếu ⇒ 503 trước khi ghi
         if ("loi" in gio) return gio.loi;
@@ -2751,7 +2755,7 @@ export const ordersModule: AppModule = {
         try {
           // ADR-0049 D2 (I15, I25): điều kiện mốc nằm TRONG câu xác nhận — ngưỡng chuỗi giờ VN tính bằng `nguongMocVn` (MỘT luật với `kiemMocDat`).
           // ADR-0142: điểm ghi nhận «đơn không cần kiểm» — Bán hàng được mời mở lời mời, hoặc người lập tự mời mình thì thành Bán hàng phụ trách ngay; nối CUỐI lô, gác bằng id nhật ký `confirmed`.
-          const xn = soanXacNhan(env.DB, id, staff.id, cong.today, meta.updatedAt, nguongMocVn(nowMs, moc!.phut), cong.detail, kemChupXacNhan(env.DB, { orderId: id, staffId: staff.id, today: cong.today, chup: cong.chup }), cocXn.coc, cong.traSau, cong.phiDon.cauLenh, phiSo.cau, mocSo.moc, { chanChuaGio: chanGio });
+          const xn = soanXacNhan(env.DB, id, staff.id, cong.today, meta.updatedAt, nguongMocVn(nowMs, moc!.phut), cong.detail, kemChupXacNhan(env.DB, { orderId: id, staffId: staff.id, today: cong.today, chup: cong.chup }), cocXn.coc, cong.traSau, cong.phiDon.cauLenh, phiSo.cau, mocSo.moc, dauSo, { chanChuaGio: chanGio });
           const gn = await soanGhiNhan({ db: env.DB, banHang, orderId: id, nguoiLap: { id: staff.id, partyId: staff.partyId }, at: xn.at, auditId: xn.auditId, canKiem: false, khung: gio.khung });
           thang = daXacNhan(await env.DB.batch([...xn.cau, ...gn.cau]), xn.chiSoXacNhan);
         } catch (e) {

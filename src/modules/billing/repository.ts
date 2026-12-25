@@ -219,7 +219,7 @@ export const earliestLedgerMonth = async (db: D1Database): Promise<string | null
  * khoản CŨ — tiền mặt «Công ty thu»: dòng giữ hộ trên người khai chưa bị đảo (H3) VÀ người khai còn giữ hộ trên đơn ≥ số của dòng (đã «Nộp» đủ ⇒ hết chờ);
  * số giữ hộ CHỈ cộng `b.kind_code IN (…)` = `LOAI_DONG_GIU_HO` (HAI NƠI với `soDuGiuHo` và trigger `bil_debt_line_held_once` — bài ben-kia.test.ts);
  * khoản MỚI — dấu DECLARED (`bil_receipt_recon`, 0099) chưa có CONFIRMED, khoản thu còn hiệu lực: «Công ty thu» chuyển khoản, khách trả cho bên đặt, khách trả tại
- * quầy nhà cung cấp (ADR-0132). `collector_role_code` để màn Kế toán phân loại; `ben_kia` = tên người thu khi là bên đặt / nhà cung cấp. `ngay_khai` = ngày
+ * quầy nhà cung cấp (ADR-0132), tiền mặt nhân viên đã thu ở đơn theo luật sổ mới (vai STAFF — ADR-0287; `ben_kia` = tên nhân viên). `collector_role_code` để màn Kế toán phân loại; `ben_kia` = tên người thu khi là bên đặt / nhà cung cấp. `ngay_khai` = ngày
  * dân sự khai (gốc tính "quá 3 ngày"). `ben` = hồ sơ mà lệnh xác nhận sẽ ghi dòng tiền trỏ tới: người khai còn giữ hộ (khoản CŨ), người thu (khoản MỚI) — MỘT định nghĩa cho danh sách
  * chờ và điều kiện chặn Xoá «còn khoản thu chờ xác nhận» (`DEM_KHOAN_THU_CHO_CUA_TAP` — bổ sung ruling 38, lớp chặn khoản chờ).
  */
@@ -237,7 +237,7 @@ const KHOAN_CHO_XAC_NHAN = `
                 OR (b.debtor_party_id = l.creditor_party_id AND b.creditor_party_id = l.debtor_party_id))) >= l.amount
      UNION ALL
      SELECT r.rowid, r.id, r.order_id, ol.order_code, r.amount, r.occurred_date, sl.label, d.occurred_date, r.collector_role_code,
-       CASE WHEN r.collector_role_code IN ('BOOKER', 'SUPPLIER') THEN pl.display_name END, r.collector_party_id
+       CASE WHEN r.collector_role_code IN ('BOOKER', 'SUPPLIER', 'STAFF') THEN pl.display_name END, r.collector_party_id
      FROM bil_payment_receipt r JOIN bil_receipt_recon d ON d.receipt_id = r.id AND d.kind_code = 'DECLARED'
      LEFT JOIN v_ord_order_label ol ON ol.id = r.order_id LEFT JOIN v_stf_staff_label sl ON sl.id = r.created_by
      LEFT JOIN v_pty_party_label pl ON pl.id = r.collector_party_id
@@ -253,7 +253,7 @@ const PENDING_COMPANY = defineSql(
 export const pendingCompany = async (db: D1Database) =>
   (await db.prepare(PENDING_COMPANY).all<{
     receipt_id: string; order_id: string; order_code: string | null; amount: number; occurred_date: string; nguoi_khai: string | null; ngay_khai: string;
-    collector_role_code: "COMPANY" | "BOOKER" | "SUPPLIER"; ben_kia: string | null;
+    collector_role_code: "COMPANY" | "BOOKER" | "SUPPLIER" | "STAFF"; ben_kia: string | null;
   }>()).results;
 
 // ---- Dấu đối chiếu của khoản "Công ty thu" MỚI (ADR-0120 Điều 1; bảng `bil_receipt_recon`, 0099) — chỉ-thêm ----

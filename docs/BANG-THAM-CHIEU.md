@@ -361,13 +361,14 @@ Cùng một việc có nhiều lối vào, hoặc khác việc và đang chờ c
 | Dùng bản này | cùng một việc | Cùng một việc ở hai khối của trang cài đặt Trợ lý. |
 | Gửi yêu cầu | chờ chủ | Một nơi mở hộp gửi yêu cầu hỗ trợ, một nơi là nút chốt của hộp xin xoá dữ liệu cá nhân. Hộp xoá có câu hỏi riêng nói rõ, nhưng hai việc khác nhau xa; chờ chủ xem có đổi không. |
 
-## Việc chờ chọn (114)
+## Việc chờ chọn (115)
 
 Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ chọn tên mới thì sửa bảng và nút trong cùng một lần lưu.
 
 | Việc | Chữ đang hiện | Nhóm | Ghi chú |
 |---|---|---|---|
 | Xác nhận · Từ chối | `web/order.ts`: Xác nhận<br>`web/order.ts`: Từ chối | Tiền của đơn huỷ | rà soát 2026-11-04: chưa rõ, chờ chủ |
+| Xác nhận nhân viên đã thu tiền | `web/order.ts`: NUT_TAM_XAC_NHAN_TIEN_MAT | Đối chiếu khoản thu | tên tạm của người thi công lát L2 (ADR-0287), chờ chủ chọn |
 | Huỷ đơn | `web/order.ts`: Huỷ đơn | Huỷ đơn | rà soát 2026-11-04: chưa rõ, chờ chủ |
 | Gửi đơn | `web/xac-nhan-don-ui.ts`: Gửi đơn | Xác nhận đơn | rà soát 2026-11-04: chưa rõ, chờ chủ |
 | Đặt gấp | `web/xac-nhan-don-ui.ts`: Đặt gấp | Kiểm vé | rà soát 2026-11-04: chưa rõ, chờ chủ |
@@ -482,7 +483,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Cần bổ sung | `web/dang-ky-hang-cho.ts`: Cần bổ sung | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 | Ngưng tài khoản (hậu kiểm) | `web/dang-ky-hang-cho.ts`: Ngưng tài khoản | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 
-## Việc quan trọng (435)
+## Việc quan trọng (436)
 
 ### Tách nhiệm vụ (tiền)
 
@@ -566,6 +567,7 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 |---|---|---|---|---|---|---|---|
 | **Công ty đã nhận tiền** | Chi tiết đơn › thẻ Thanh toán › khối «Kế toán» hoặc dòng của từng khoản thu | Kế toán xác nhận công ty đã thật sự nhận khoản thu do người khác khai là «Công ty thu». Chuyển khoản thì phải nhập mã giao dịch và số tiền thực chuyển theo sao kê. Tiền mặt thì người khai không còn phải nộp khoản đó nữa. | có hộp nhập (mã giao dịch, số tiền thực chuyển nếu chuyển khoản) | một phần: khoản đã xác nhận chỉ sửa bằng «Sửa khoản thu đã ghi» hoặc huỷ bằng «Huỷ khoản thu» (trước bước Đối tác đã trả đủ) | `/api/ledger/company-receipts/:x/confirm`<br>nhật ký `ledger_company_received` | `web/order.ts`: Công ty đã nhận tiền | đã chốt (chủ 2026-12-22 «Theo khuyến nghị» (docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md, câu 6: a); tên cũ «Xác nhận đã nhận») |
 | **Đại lý, nhà cung cấp đã nhận tiền** | Chi tiết đơn › thẻ Thanh toán › khối «Kế toán» hoặc dòng của từng khoản thu | Kế toán xác nhận đại lý hoặc nhà cung cấp đã nhận tiền khách trả cho họ (do nhân viên khai). Từ lúc đó khoản này là nợ của bên đó với Tour Đảo. Bên kia báo không nhận thì dùng «Huỷ khoản thu». | có: «Đã đối chiếu: … xác nhận đã nhận … của khách?» | một phần: huỷ bằng «Huỷ khoản thu» trước bước Đối tác đã trả đủ | `/api/ledger/counterparty-receipts/:x/confirm`<br>nhật ký `ledger_counterparty_confirmed` | `web/order.ts`: Đại lý, nhà cung cấp đã nhận tiền | đã chốt (chủ 2026-12-22 «Theo khuyến nghị» (docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md, câu 7: a); tên cũ «Bên kia đã nhận») |
+| **Xác nhận nhân viên đã thu tiền** | Chi tiết đơn › thẻ Thanh toán › khối «Kế toán» hoặc dòng của từng khoản thu (chỉ đơn theo cách ghi sổ mới) | Kế toán xác nhận khoản tiền mặt nhân viên Tour Đảo đã báo thu của khách. Từ lúc đó nợ của đối tác giảm đúng số này và sổ ghi nhân viên đang giữ tiền tới khi nộp về Công ty. Vé đã mở từ lúc nhân viên báo thu (ADR-0287). Báo sai thì dùng «Huỷ khoản thu» kèm lý do: nợ giữ nguyên, vé chưa mở khoá lại. | có: «Xác nhận … đã thu của khách … tiền mặt? …» | một phần: huỷ bằng «Huỷ khoản thu» trước bước Đối tác đã trả đủ, khi nhân viên chưa nộp tiền | `/api/ledger/counterparty-receipts/:x/confirm`<br>nhật ký `ledger_staff_cash_confirmed` | `web/order.ts`: NUT_TAM_XAC_NHAN_TIEN_MAT | chờ chọn (tên tạm của người thi công lát L2 (ADR-0287), chờ chủ chọn) |
 
 ### Khoản nộp của đại lý
 

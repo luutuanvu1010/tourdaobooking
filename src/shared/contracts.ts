@@ -2921,8 +2921,9 @@ export interface OrderPaymentsResponse {
    * Thao tác Kế toán đặt TẠM trên trang đơn (điều phối 30/9 — hai màn sổ riêng chờ chủ vẽ lại): CHỈ có khi `laKeToan`, còn lại `null`.
    * `dangGiu` = ai đang giữ tiền của công ty VÌ ĐƠN NÀY (số dư dương của sổ, theo đơn); `choXacNhan` = id khoản thu "Công ty thu" chưa được xác nhận (nút
    * «Công ty đã nhận»); `choBenKia` = id khoản thu khách trả cho bên đặt / tại quầy nhà cung cấp chờ «Bên kia đã nhận» (ADR-0132).
+   * `choNhanVien` (ADR-0287) = id khoản tiền mặt nhân viên đã thu chờ Kế toán xác nhận — chỉ ở đơn theo luật sổ mới, vắng khi không có.
    */
-  keToan: { dangGiu: { partyId: string; ten: string; soTien: number; choXacNhan: number }[]; choXacNhan: string[]; choBenKia: string[] } | null;
+  keToan: { dangGiu: { partyId: string; ten: string; soTien: number; choXacNhan: number }[]; choXacNhan: string[]; choBenKia: string[]; choNhanVien?: string[] } | null;
   /** ADR-0089: tiền cọc của ĐƠN HUỶ (null với đơn không huỷ). */
   coc: CocDonDto | null;
   /**
@@ -3028,7 +3029,7 @@ export interface CocListResponse {
    * Khoản chờ Kế toán đối chiếu (ADR-0120 Điều 1.3; ADR-0132): `qua3Ngay` = khai quá 3 ngày ⇒ nhắc. `ngayKhai` ngày dân sự giờ VN. `loai` = nút xác nhận nó
    * («Công ty đã nhận» cho "cong_ty"; «Bên kia đã nhận» cho "ben_dat" / "nha_cung_cap"); `benKia` = tên bên đặt / nhà cung cấp, null với Công ty thu.
    */
-  doiChieu: { receiptId: string; orderId: string; maDon: string; soTien: number; ngayKhai: string; qua3Ngay: boolean; loai: "cong_ty" | "ben_dat" | "nha_cung_cap"; benKia: string | null; nhanDon?: string }[];
+  doiChieu: { receiptId: string; orderId: string; maDon: string; soTien: number; ngayKhai: string; qua3Ngay: boolean; loai: "cong_ty" | "ben_dat" | "nha_cung_cap" | "nhan_vien"; benKia: string | null; nhanDon?: string }[];
 }
 /** `GET /api/ledger/coc/doi-chieu` — đơn huỷ CŨ còn giữ tiền để đối chiếu "đã hoàn ngoài hệ thống" (đ16). */
 export interface CocDoiChieuResponse {
@@ -3150,7 +3151,7 @@ export interface SoCongNoResponse {
   tongPhanDinh: number;
   /** Khoản chờ xác nhận — `loai` / `benKia` như `CocListResponse.doiChieu` (ADR-0132). */
   /** `nhanDon` («Đơn đã xoá») ở hai danh sách dưới: đơn của dòng đang ở Thùng rác — dòng, số giữ nguyên (ADR-0165 Đ2–Đ3). */
-  choXacNhan: { receiptId: string; orderId: string; maDon: string | null; soTien: number; ngay: string; nguoiKhai: string; loai: "cong_ty" | "ben_dat" | "nha_cung_cap"; benKia: string | null; nhanDon?: string }[];
+  choXacNhan: { receiptId: string; orderId: string; maDon: string | null; soTien: number; ngay: string; nguoiKhai: string; loai: "cong_ty" | "ben_dat" | "nha_cung_cap" | "nhan_vien"; benKia: string | null; nhanDon?: string }[];
   chuaRo: { receiptId: string; orderId: string; maDon: string | null; soTien: number; ngay: string; nhanDon?: string }[];
 }
 
@@ -3474,6 +3475,8 @@ export interface PhieuCongNoDto {
 export interface PhieuNopDto {
   nopCho: number;
   congTyCho: number;
+  /** ADR-0287: tiền mặt nhân viên Tour Đảo đã thu, chờ Kế toán xác nhận — chưa vào Đã thu, đã trừ khỏi `tran`. Vắng khi bằng 0 (mọi đơn luật cũ). */
+  nhanVienCho?: number;
   tran: number;
   ghiDuoc: boolean;
   /** ADR-0246 Đ2, Đ3: người xem ghi thay được (`lamThayBenDat`, không có khoản chờ, trần > 0) — form dùng nút «Ghi đối tác đã chuyển tiền» và gửi tới `…/khoan-nop-thay`. `khachDaTra` có giá trị khi `ghiDuoc || ghiThay`. */
@@ -3502,7 +3505,7 @@ export interface KhoanNopDto {
 }
 /** Thân `POST /api/orders/:id/khoan-nop/:nopId/xac-nhan` (kiểm toán 14/11): mã giao dịch + số thực chuyển theo sao kê BẮT BUỘC; `boQuaTrung` khi gửi lại sau cảnh báo cùng mã khác đơn. */
 export interface XacNhanKhoanNopRequest { maGiaoDich: string; soThucChuyen: number; boQuaTrung?: { ma: string; lyDo: string }[] }
-/** Thân `POST /api/orders/:id/khoan-nop` (ADR-0182 Đ2 mục 4). `khachDaTra` = số X máy chủ đã gửi ở phiếu; `bienLai` BẮT BUỘC (base64, khuôn ADR-0196). */
+/** Thân `POST /api/orders/:id/khoan-nop` (ADR-0182 Đ2 mục 4). `khachDaTra` = số X máy chủ đã gửi ở phiếu (đơn theo luật sổ mới: luôn 0, gửi số khác bị từ chối — ADR-0283 Đ3); `bienLai` BẮT BUỘC (base64, khuôn ADR-0196). */
 export interface KhoanNopRequest { soTien: number; ngayChuyen: string; khachDaTra: number; bienLai: { noiDung: string } }
 /** `GET /api/ledger/khoan-nop-cho` (Kế toán, Quản trị, Toàn quyền): khoản nộp đang chờ; `coCongTyCho` = đơn còn khoản «Công ty thu» chờ đối chiếu (Đ2 mục 4 — hiện cạnh nhau). */
 export interface KhoanNopChoResponse {

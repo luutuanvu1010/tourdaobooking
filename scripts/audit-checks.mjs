@@ -266,6 +266,9 @@ const DO_COT_N3 = Object.entries(COT_N3_NHAT_KY)
     return `EXISTS (SELECT 1 FROM ${bang} x WHERE x.${ten} IS NOT NULL AND length(x.${ten}) >= 8 AND instr(${v.chuanHoa ? DETAIL_CHUAN : "a.detail"}, x.${ten}) > 0)`;
   });
 
+/** ADR-0283 (đơn theo luật sổ MỚI): cột mã đơn `cot` là đơn mang dấu 1. Ở đơn đó sổ không ghi tiền khách trả đối tác nên các luật «đã thu bán lẻ = phải thu» không áp. */
+const LA_DON_LUAT_MOI = (cot) => `EXISTS (SELECT 1 FROM orders lm WHERE lm.id = ${cot} AND lm.agent_ledger_basis IS 1)`;
+
 /** @type {{ code: string, what: string, sql: string, level: 'fail' | 'warn-unless-strict' | 'warn', mode?: 'rows', note?: string, dem?: (rows: object[]) => number }[]} */
 /**
  * R-BIL-13 / R-BIL-13w — số của từng cặp (bên, đơn) với công ty chủ, dương = bên đó nợ công ty. Ba cột số, tách theo ADR-0280 Đ3 mục 5 (migration 0241):
@@ -554,7 +557,7 @@ export const CHECKS = [
     code: "R-BIL-1",
     what: "đơn Đã giao: tổng lần thu còn hiệu lực bằng phải thu phiếu Đã giao đã chụp, mọi lúc (ghi từ mốc 0083)",
     sql: `SELECT count(*) FROM bil_posting p
-     WHERE p.kind_code = 'DELIVERED' AND NOT EXISTS (SELECT 1 FROM bil_posting x WHERE x.reverses_posting_id = p.id)
+     WHERE p.kind_code = 'DELIVERED' AND NOT EXISTS (SELECT 1 FROM bil_posting x WHERE x.reverses_posting_id = p.id) AND NOT ${LA_DON_LUAT_MOI("p.order_id")}
        AND COALESCE((SELECT SUM(CASE WHEN r.kind_code = 'CUSTOMER_REFUND' THEN -r.amount ELSE r.amount END) FROM bil_payment_receipt r
                      WHERE r.order_id = p.order_id AND r.reverses_id IS NULL
                        AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)), 0) IS NOT (SELECT v.phai_thu FROM v_bil_phai_thu_hien_hanh v WHERE v.order_id = p.order_id)
@@ -569,7 +572,7 @@ export const CHECKS = [
                      WHERE r.order_id = p.order_id AND r.reverses_id IS NULL
                        AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)), 0) AS da_thu
      FROM bil_posting p
-     WHERE p.kind_code = 'DELIVERED' AND NOT EXISTS (SELECT 1 FROM bil_posting x WHERE x.reverses_posting_id = p.id)
+     WHERE p.kind_code = 'DELIVERED' AND NOT EXISTS (SELECT 1 FROM bil_posting x WHERE x.reverses_posting_id = p.id) AND NOT ${LA_DON_LUAT_MOI("p.order_id")}
        AND COALESCE((SELECT SUM(CASE WHEN r.kind_code = 'CUSTOMER_REFUND' THEN -r.amount ELSE r.amount END) FROM bil_payment_receipt r
                      WHERE r.order_id = p.order_id AND r.reverses_id IS NULL
                        AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)), 0) IS NOT (SELECT v.phai_thu FROM v_bil_phai_thu_hien_hanh v WHERE v.order_id = p.order_id)
@@ -723,7 +726,7 @@ export const CHECKS = [
                  AND (NOT EXISTS (SELECT 1 FROM ord_service_terms t WHERE t.order_id = p.order_id AND t.beneficiary_party_id = l.debtor_party_id AND ${CHUP_HIEN_HANH("t")})
                       OR NOT EXISTS (SELECT 1 FROM pty_party_role r WHERE r.role_type_code = 'OWNER_COMPANY' AND r.party_id = l.creditor_party_id))) AS sai_ben
        FROM bil_posting p
-       WHERE p.kind_code = 'DELIVERED' AND ${PHIEU_HIEU_LUC("p")} AND p.gross_snapshot IS NOT NULL AND p.created_at >= ${MOC_BIL("R-BIL-16")}) x
+       WHERE p.kind_code = 'DELIVERED' AND ${PHIEU_HIEU_LUC("p")} AND p.gross_snapshot IS NOT NULL AND p.created_at >= ${MOC_BIL("R-BIL-16")} AND NOT ${LA_DON_LUAT_MOI("p.order_id")}) x
      WHERE x.giam < 0
         OR (x.co_huong AND x.giam > 0 AND (x.so_dong <> 1 OR x.tong <> x.giam))
         OR x.sai_ben > 0
@@ -1097,8 +1100,9 @@ export const CHECKS = [
     code: "R-BIL-DC2",
     // ADR-0274: số khai của người lập văn phòng («Khách thanh toán trước») sinh khoản thu THƯỜNG — Kế toán sửa được như mọi khoản thu, nên bằng chứng «đã sinh lúc xác nhận» là
     // dòng nhật ký `payment_recorded` của lô (nhật ký chỉ-thêm), không phải ghi chú của khoản đang sống.
+    // ADR-0283 Đ2: đơn theo luật sổ mới giữ số khai trên đơn, KHÔNG sinh khoản thu ⇒ ngoài phạm vi.
     what: "đơn đã xác nhận có số khai (đặt cọc cho đối tác / thanh toán trước) mà không có khoản thu đúng số hoặc dấu vết đã sinh khoản thu (ADR-0159 Đ1 mục 3; ADR-0274 Đ3)",
-    sql: `SELECT count(*) FROM orders o WHERE o.status = 'confirmed' AND o.declared_deposit > 0
+    sql: `SELECT count(*) FROM orders o WHERE o.status = 'confirmed' AND o.declared_deposit > 0 AND o.agent_ledger_basis IS NOT 1
       AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt r WHERE r.order_id = o.id AND r.kind_code = 'CUSTOMER_PAYMENT' AND r.note = 'Khách đặt cọc trước' AND r.reverses_id IS NULL AND r.amount = o.declared_deposit)
       AND NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.order_id = o.id AND a.action = 'payment_recorded' AND a.detail LIKE 'Khách thanh toán trước %')`,
     level: "fail",

@@ -1314,9 +1314,9 @@ const moTaLoiKhai = (n: number | null, cuaDoiTac = true): string | null => (n !=
  */
 export async function confirmOrder(
   db: D1Database, id: string, staffId: string, today: string, prevUpdatedAt: string, nguongMoc: string, detail: string | undefined,
-  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon, phiSo: CauPhiSo, mocSoLuongA: string | null,
+  alsoConfirm: ((at: string) => D1PreparedStatement[]) | undefined, coc: KemCoc, traSau: KemTraSau, phiDon: KemPhiDon, phiSo: CauPhiSo, mocSoLuongA: string | null, dauSoDuKien: 0 | 1 | null = null,
 ): Promise<boolean> {
-  const xn = soanXacNhan(db, id, staffId, today, prevUpdatedAt, nguongMoc, detail, alsoConfirm, coc, traSau, phiDon, phiSo, mocSoLuongA);
+  const xn = soanXacNhan(db, id, staffId, today, prevUpdatedAt, nguongMoc, detail, alsoConfirm, coc, traSau, phiDon, phiSo, mocSoLuongA, dauSoDuKien);
   return daXacNhan(await db.batch(xn.cau), xn.chiSoXacNhan);
 }
 
@@ -1345,6 +1345,8 @@ export function soanXacNhan(
   phiSo: CauPhiSo,
   /** ADR-0283 Đ1: BẮT BUỘC — mốc bắt đầu luật sổ mới, chỉ lấy từ `mocSoLuongAChoLenh` (xac-nhan-chung.ts), đọc MỘT lần mỗi lệnh; null = không có mốc ⇒ dấu 0. */
   mocSoLuongA: string | null,
+  /** ADR-0283 Đ2: BẮT BUỘC — dấu luật sổ mà lệnh đã dùng để quyết có sinh khoản thu của số khai không (`dauSoDuKienCuaLenh`); câu xác nhận tự tính lại, khác thì thua. null = bài kiểm. */
+  dauSoDuKien: 0 | 1 | null,
   opts?: { auditId?: string; yeuCauId?: string; chanChuaGio?: boolean },
 ): { at: string; cau: D1PreparedStatement[]; auditId: string; chiSoXacNhan: number } {
   const at = nextStamp(prevUpdatedAt);
@@ -1360,7 +1362,7 @@ export function soanXacNhan(
     cau: [
       ...cauPhi,
       legFillDateOnConfirm(db, id, at),
-      orderConfirm(db, id, at, from, to, nguongMoc, prevUpdatedAt, opts?.yeuCauId ?? null, opts?.chanChuaGio ?? true, mocSoLuongA ?? null), // ADR-0227: mặc định Bật (nơi gọi quên truyền vẫn an toàn)
+      orderConfirm(db, id, at, from, to, nguongMoc, prevUpdatedAt, opts?.yeuCauId ?? null, opts?.chanChuaGio ?? true, mocSoLuongA ?? null, dauSoDuKien), // ADR-0227: mặc định Bật (nơi gọi quên truyền vẫn an toàn)
       auditStatement(db, { id: auditId, orderId: id, staffId, action: "confirmed", at, detail }, "changes() > 0"),
       // Câu kèm (bản chụp thương mại — ADR-0077) đứng SAU nhật ký confirmed: chuỗi changes() > 0 nối từ UPDATE orders → nhật ký → từng câu chụp.
       ...(alsoConfirm?.(at) ?? []),
@@ -1371,7 +1373,8 @@ export function soanXacNhan(
       // ADR-0251 Q2.1: dòng phí bên đặt nợ Công ty — gác bằng id nhật ký `confirmed` của chính lô (phiếu chỉ chèn khi dòng đó đã ghi); đứng cuối nên chỉ số câu đổi trạng thái không đổi.
       ...phiSo({ at, auditId }),
       // Đợt C, Task 4: câu CHỐT — chỉ khi lô có câu phí (đơn phí chưa áp chạy y như trước). Đứng CUỐI: xem chú thích hàm.
-      ...(cauPhi.length > 0 ? [chotLoPhiDon(db, id)] : []),
+      // ADR-0283 Đ2: có mốc luật sổ mới thì cũng chốt — vế «dấu dự kiến = dấu ghi» làm câu xác nhận thua SAU khi lô đã ghi câu khác (đổi ngày, giờ của Còn vé); thiếu câu chốt, các câu đó ở lại.
+      ...(cauPhi.length > 0 || (mocSoLuongA ?? null) !== null ? [chotLoPhiDon(db, id)] : []),
     ],
   };
 }

@@ -58,8 +58,10 @@ test("khoanChoXacNhan (ADR-0120): khoản MỚI = DECLARED chưa CONFIRMED, lầ
   assert.deepEqual([...khoanChoXacNhan(rc, held, [{ receiptId: "m", kind: "DECLARED" }, { receiptId: "m", kind: "CONFIRMED" }])], ["c"], "đã xác nhận thì hết chờ");
   assert.deepEqual([...khoanChoXacNhan([...rc, { id: "d", collectorRole: "COMPANY", reversesId: "m" }], [], [{ receiptId: "m", kind: "DECLARED" }])], [], "lần thu đã bị đảo thì hết chờ");
   // ĐẢO CÓ CHỦ ĐÍCH (sổ đại lý đợt 2 Task 5, ADR-0132 điều 1): «đang đối chiếu» nay gồm lần thu vai Công ty, bên đặt, quầy nhà cung cấp (VAI_DOI_CHIEU) —
-  // trước đây chỉ vai Công ty. Nhân viên (STAFF) vẫn KHÔNG bao giờ đang đối chiếu (người thu cầm tiền thật ⇒ giữ hộ).
-  assert.deepEqual([...khoanMoiDoiChieu(rc, [{ receiptId: "x", kind: "DECLARED" }])], [], "vai nhân viên không đang đối chiếu");
+  // trước đây chỉ vai Công ty. ĐẢO CÓ CHỦ ĐÍCH lần hai (ADR-0287, chủ duyệt 25/12/2026): nhân viên (STAFF) CÓ dấu chờ thì đang đối chiếu — dấu đó chỉ sinh ở tiền mặt của đơn theo luật
+  // sổ mới; ở đơn cũ không nơi nào ghi (`canDoiChieu`, trigger `bil_receipt_recon_declared`).
+  assert.deepEqual([...khoanMoiDoiChieu(rc, [{ receiptId: "x", kind: "DECLARED" }])], ["x"], "vai nhân viên có dấu chờ");
+  assert.deepEqual([...khoanMoiDoiChieu(rc, [])], [], "không dấu thì không chờ");
   const benKia = [{ id: "b", collectorRole: "BOOKER" as const }, { id: "s", collectorRole: "SUPPLIER" as const }];
   assert.deepEqual([...khoanMoiDoiChieu(benKia, [{ receiptId: "b", kind: "DECLARED" }, { receiptId: "s", kind: "DECLARED" }])].sort(), ["b", "s"], "vai bên đặt / quầy nhà cung cấp đang đối chiếu");
   assert.deepEqual([...khoanMoiDoiChieu(rc, [{ receiptId: "m", kind: "DECLARED" }])], ["m"], "khoản cũ không nằm trong 'mới'");
@@ -441,7 +443,7 @@ test("laLoiKhaiBenKia / canDoiChieu / sinhDongLanThu (ADR-0132 điều 1, 3): ng
 
 test("soDuGiuHo (P10): chỉ cộng HELD / SETTLEMENT / REFUND — dòng thương mại không làm khoản cũ «Công ty thu» hết chờ; KT04 (đã nộp) vẫn hết chờ", () => {
   assert.deepEqual([...LOAI_DONG_GIU_HO].sort(), ["HELD", "REFUND", "SETTLEMENT"]);
-  assert.deepEqual([...VAI_DOI_CHIEU].sort(), ["BOOKER", "COMPANY", "SUPPLIER"]);
+  assert.deepEqual([...VAI_DOI_CHIEU].sort(), ["BOOKER", "COMPANY", "STAFF", "SUPPLIER"]);
   const rcCt = [{ id: "c", collectorRole: "COMPANY" as const }];
   const held = { id: "h", kind: "HELD" as const, receiptId: "c", reversesLineId: null, debtorPartyId: DAI_LY, creditorPartyId: CT, amount: 3_000_000 };
   const tm = [

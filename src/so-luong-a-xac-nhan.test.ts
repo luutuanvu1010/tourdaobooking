@@ -202,7 +202,7 @@ test("tĩnh: mọi lời gọi soanXacNhan của route truyền `mocSo.moc` lấ
       so++;
       const dauRoute = src.lastIndexOf("route(\"", m.index);
       const than = src.slice(dauRoute, src.indexOf("\n", m.index));
-      assert.match(src.slice(m.index, src.indexOf("\n", m.index)), /phiSo\.cau, mocSo\.moc, \{/, f);
+      assert.match(src.slice(m.index, src.indexOf("\n", m.index)), /phiSo\.cau, mocSo\.moc, dauSo, \{/, f);
       assert.equal(than.split("await mocSoLuongAChoLenh(mocSoLuongA)").length - 1, 1, `${f}: ${than.slice(0, 60)}`);
     }
   }

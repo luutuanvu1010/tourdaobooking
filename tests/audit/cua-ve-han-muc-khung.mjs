@@ -169,3 +169,22 @@ export const loi = (r) => ({ status: r.status, ma: r.json?.error?.code ?? null, 
 /** Sửa số khách của một dịch vụ ở đơn đã xác nhận (văn phòng). */
 export const suaSoKhach = (w, id, serviceId, pax, as = ADM) => w.call("POST", `/api/orders/${id}/money-edit`, { as, body: { lyDo: "KHAC", services: [{ id: serviceId, pax: { adult: 0, child: 0, senior: 0, infant: 0, ...pax } }] } });
 export const dichVuDau = (w, id) => String(w.q("SELECT id FROM order_service WHERE order_id = ? ORDER BY rowid LIMIT 1", id)[0].id);
+
+// ---- ADR-0283 / 0284 / 0287 (lát L2 trở đi): đơn theo luật sổ mới («dấu 1») ----
+/** Quản trị hệ thống đặt ngày bắt đầu luật sổ mới (mặc định hôm nay); null = dừng. */
+export async function datMocSo(w, ngay = ngayVN(0)) {
+  const { tuLuc } = dat(await w.call("GET", "/api/moc-so-luong-a", { as: SUP }), 200, "đọc mốc").json;
+  dat(await w.call("POST", "/api/moc-so-luong-a", { as: SUP, body: { ngay, tuLucDaDoc: tuLuc } }), 200, "đặt mốc");
+}
+export const dauSo = (w, id) => w.q("SELECT agent_ledger_basis AS d FROM orders WHERE id = ?", id)[0].d;
+/** Mọi dòng ghi của billing ở một đơn (đếm) — để chứng minh lệnh bị từ chối không ghi gì. */
+export const demGhi = (w, id) => Object.fromEntries([["thu", "bil_payment_receipt"], ["so", "bil_debt_line"], ["nop", "bil_agent_remittance"]].map(([k, b]) => [k, Number(w.q(`SELECT count(*) AS n FROM ${b} WHERE order_id = ?`, id)[0].n)]));
+/** Dòng sổ của đơn, gọn: loại, số có dấu theo bên đặt / nhân viên nợ Công ty (+) hay Công ty nợ lại (−), dấu nộp theo công nợ. */
+export const dongSo = (w, id) => w.q(`SELECT kind_code AS loai, agent_debt_basis AS dau, debtor_party_id AS no, creditor_party_id AS co, amount AS so,
+  (creditor_party_id IN (SELECT party_id FROM v_pty_owner_company)) AS vao FROM bil_debt_line WHERE order_id = ? ORDER BY rowid`, id).map((r) => ({ loai: r.loai, ben: r.vao ? r.no : r.co, so: r.vao ? r.so : -r.so, ...(r.dau === 1 ? { dau: 1 } : {}) }));
+/** Kế toán xác nhận tiền mặt nhân viên đã báo thu (ADR-0287). */
+export const xacNhanTienMat = (w, rid, as = KT) => w.call("POST", `/api/ledger/counterparty-receipts/${rid}/confirm`, { as, body: {} });
+/** Kế toán huỷ một khoản thu kèm lý do. */
+export const huyKhoanThu = (w, rid, as = KT, lyDo = "Báo nhầm, khách chưa đưa tiền") => w.call("POST", "/api/ledger/adjustments", { as, body: { loai: "dao_lan_thu", receiptId: rid, lyDo } });
+/** Phiếu công nợ đầy đủ như Kế toán thấy. */
+export const phieuDu = async (w, id, as = KT) => dat(await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as }), 200, "phiếu").json.phieu;

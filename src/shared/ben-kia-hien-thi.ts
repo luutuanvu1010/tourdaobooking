@@ -3,6 +3,7 @@
 //
 // Nguồn dữ liệu: `OrderPaymentsResponse.benKia` (máy chủ tính bằng CÙNG `benDatHuong` / `nhaCungCapCuaDon` mà lệnh ghi khoản thu dùng; null với tài khoản giữ
 // quyền Đối tác, đơn nháp, đơn chưa chụp, đơn đã giao) — giao diện KHÔNG tự suy đơn có đại lý / quầy nhà cung cấp hay không.
+import { CHU_TAM } from "./so-luong-a-chu-tam.ts";
 import type { BenKiaLuaChonDto, ChoChupBuDto, LanThuInput, OrderPaymentsResponse, ThuongMaiVanPhongDto } from "./contracts.ts";
 import { can, holdsPartner, type PermissionHolder } from "./permissions.ts";
 
@@ -102,18 +103,20 @@ export const nhanLyDoChupBu = (ma: ChoChupBuDto["lyDo"]): string => NHAN_LY_DO_C
 /** Nút «Chụp bù» ở khối Phần đối tác: người có ô ghi tay (`duocGhiTay` — cùng ô `order.terms.override`, không Đối tác, đơn đã xác nhận chưa giao) và đơn CHƯA có bản chụp. */
 export const hienNutChupBu = (coGhiTay: boolean, d: Pick<ThuongMaiVanPhongDto, "duKien" | "chuaChup">): boolean => coGhiTay && !d.duKien && d.chuaChup;
 
-export type LoaiDoiChieu = "cong_ty" | "ben_dat" | "nha_cung_cap";
+export type LoaiDoiChieu = "cong_ty" | "ben_dat" | "nha_cung_cap" | "nhan_vien";
 
 /** Nhãn một khoản chờ đối chiếu (`CocListResponse.doiChieu[]`, `SoCongNoResponse.choXacNhan[]`). */
 export function nhanKhoanDoiChieu(k: { loai: LoaiDoiChieu; benKia: string | null }): string {
   if (k.loai === "ben_dat") return `Khách trả cho đại lý ${k.benKia ?? ""}`.trim();
   if (k.loai === "nha_cung_cap") return `Khách trả tại quầy ${k.benKia ?? "nhà cung cấp"}`;
+  if (k.loai === "nhan_vien") return CHU_TAM.nhanTienMatCho(k.benKia); // ADR-0287
   // Không ghi «chuyển khoản»: loại `cong_ty` gồm cả khoản tiền mặt người ghi chưa nộp về công ty (nhánh HELD của `PENDING_COMPANY`, billing/repository.ts).
   return "Công ty thu";
 }
 
+/** Tiền mặt nhân viên đã thu (`nhan_vien`, ADR-0287): xác nhận ở trang đơn, nơi thấy số nợ của đối tác. */
 /** Nút xác nhận ngay trong danh sách: chỉ khoản bên kia («Bên kia đã nhận»); khoản Công ty thu cần mã giao dịch ngân hàng ⇒ xác nhận ở trang đơn. */
-export const nutXacNhanDoiChieu = (loai: LoaiDoiChieu): string | null => (loai === "cong_ty" ? null : "Đại lý, nhà cung cấp đã nhận tiền");
+export const nutXacNhanDoiChieu = (loai: LoaiDoiChieu): string | null => (loai === "cong_ty" || loai === "nhan_vien" ? null : "Đại lý, nhà cung cấp đã nhận tiền");
 
 /** Câu cảnh báo khi giảm giá hiệu lực lớn hơn tổng hoa hồng sau xác nhận (`OrderDetailResponse.canhBaoGiamGia` — ADR-0079 điều 8 gạch 3; không chặn). */
 export const cauCanhBaoGiamGia = (c: { vuot: number } | null, dinhDang: (n: number) => string): string | null =>

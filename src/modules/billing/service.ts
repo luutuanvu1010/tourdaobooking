@@ -30,11 +30,14 @@ import { trangThaiBienLai } from "../../shared/bien-lai";
 import { CAU_CONG_TY_THU_TRUNG, CAU_QUYET_TOAN_TRUNG, cauDoiTacConNo } from "../../shared/cong-no-dai-ly";
 import { coNopChoCuaBen, coNopChoCuaNguoi, laPhieuKhoanNopDaXacNhan, lanThuKemKhoanNop, nopCuaDon } from "./khoan-nop-repo";
 import { kenhThuCuaDon } from "./kenh-thu-repo";
+import { luatMoiCuaDon, type DonLuatMoi } from "./so-luong-a-repo";
+import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "../../shared/so-luong-a";
+import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { donTraSauTheoId } from "./tra-sau-repo";
 import { CAU_HOAN_SAU_GIAO } from "../../shared/phan-dinh";
 import { MA_LOI_TRUNG, kiemTrung, type UngVienTrung } from "../../shared/luat-trung";
 import {
-  CAU_DA_NOP, LY_DO_DIEU_CHINH_TOI_THIEU, METHOD_CODES, benDatHuong, boNoPhanDinh, tachKhoanPhanDinh, congVaoTach, CAU_TU_NOP_PHAN_DINH, canDoiChieu, cumDoiChieu, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, type PhanChoNguoiThu, cauLoiCsdlThuongMai, conLai, dongThuongMaiTu, khoanMoiDoiChieu, sinhPhieuDaGiao, tinhTrangThuongMai, type DoiChieuRow, type DongThuongMai, type TinhTrangThuongMai, dong, khoanChoXacNhan, kiemDaoLanThu, kiemDieuChinh, kiemHoanNguoiGiu, kiemQuyetToan, soDuCap, lyDoChuaGiaoDuoc, phanMayGhi, sinhDongMayGhi, theoCongNoDaiLy, type PhieuDaiLyCuaDon, khongTinhDuocCoc, lyDoChuaHoanThanh, nhaCungCapTheoSo, type CheSoDu, ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy,
+  CAU_DA_NOP, LY_DO_DIEU_CHINH_TOI_THIEU, METHOD_CODES, benDatHuong, boNoPhanDinh, tachKhoanPhanDinh, congVaoTach, CAU_TU_NOP_PHAN_DINH, canDoiChieu, cumDoiChieu, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, type PhanChoNguoiThu, cauLoiCsdlThuongMai, conLai, dongThuongMaiTu, khoanMoiDoiChieu, laKhoanPhiaDoiTac, sinhPhieuDaGiao, tinhTrangThuongMai, type DoiChieuRow, type DongThuongMai, type TinhTrangThuongMai, dong, khoanChoXacNhan, kiemDaoLanThu, kiemDieuChinh, kiemHoanNguoiGiu, kiemQuyetToan, soDuCap, lyDoChuaGiaoDuoc, phanMayGhi, sinhDongMayGhi, theoCongNoDaiLy, type PhieuDaiLyCuaDon, khongTinhDuocCoc, lyDoChuaHoanThanh, nhaCungCapTheoSo, type CheSoDu, ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy,
   soDuTheoBen, nhomDonCuaBen, nopTruocChoChot, nopTruocTheoDon, LOAI_DONG_THUONG_MAI, type LineDraft, type LineRow, type MethodCode, type ReceiptRow, type SoTienDon,
 } from "./rules";
 
@@ -206,7 +209,14 @@ export interface DonCuaLanThu {
   receipts: readonly ReceiptRow[];
   kemDaGiao: boolean;
   boQua?: ReadonlySet<string>;
+  /** ADR-0283 Đ2: đơn theo luật sổ MỚI (`luatMoiCuaDon`) ⇒ khoản phía đối tác bị từ chối; null = đơn luật cũ. BẮT BUỘC: nơi gọi mới phải tự trả lời. */
+  luatMoi: DonLuatMoi | null;
 }
+
+/** ADR-0283 Đ2 — câu từ chối chung của ba lệnh ghi tiền khách phía đối tác ở đơn theo luật sổ mới (chữ ở ADR-0284 Đ11). */
+export const TIEN_KHACH_PHIA_DOI_TAC = () => loi(409, "tien_khach_phia_doi_tac", CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC);
+/** Cùng luật ở lớp CSDL (trigger `bil_receipt_basis_partner`, `bil_debt_line_basis_partner`): bên đặt vừa đổi giữa lúc đọc và lúc ghi ⇒ cùng câu, không 5xx. null = lỗi khác. */
+export const loiPhiaDoiTac = (e: unknown): { ok: false; res: Response } | null => (loiTrigger(e, "partner_side_money") ? TIEN_KHACH_PHIA_DOI_TAC() : null);
 
 const KEM_GIAO_BEN_KIA = () => loi(400, "invalid_input", "Ghi khoản khách trả cho đại lý / tại quầy trước, chờ Kế toán xác nhận rồi mới bấm Xác nhận đối tác đã trả đủ được.");
 /** Ruling R-P12: MỘT câu cho mọi lần Đối tác khai hộ bên kia bị từ chối — không nêu, không phân biệt ai là bên đặt / nhà cung cấp. */
@@ -241,6 +251,8 @@ const DOI_TAC_THU_CHO = () => loi(400, "invalid_input", "Không ghi được «t
  */
 export async function docLanThu(db: D1Database, raw: unknown, ai: NguoiGoi, congTyId: string, don: DonCuaLanThu): Promise<KetQua<LanThuHopLe>> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return loi(400, "invalid_input", "Thiếu thông tin khoản thu.");
+  // ADR-0283 Đ2 vế 2: người ghi giữ quyền Đối tác (kể cả lai) — từ chối trước mọi kiểm khác, bất kể chọn người thu nào.
+  if (don.luatMoi && ai.laDoiTac) return TIEN_KHACH_PHIA_DOI_TAC();
   const b = raw as Partial<Record<keyof LanThuInput, unknown>>;
   const soTien = b.soTien;
   if (typeof soTien !== "number" || !Number.isInteger(soTien) || soTien <= 0 || soTien > MAX_SO_TIEN) return loi(400, "invalid_input", "Số tiền phải là số nguyên dương (đồng).");
@@ -274,6 +286,7 @@ export async function docLanThu(db: D1Database, raw: unknown, ai: NguoiGoi, cong
     collectorRole = "BOOKER";
     collectorPartyId = ai.partyId;
   } else if (nt === "ben_dat") {
+    if (don.luatMoi) return TIEN_KHACH_PHIA_DOI_TAC(); // vế 1, kể cả khi bản chụp không chỉ ra bên đặt được hưởng
     if (don.kemDaGiao) return KEM_GIAO_BEN_KIA();
     if (!benDat) return KHONG_CO_DAI_LY(don.phan);
     collectorRole = "BOOKER";
@@ -304,6 +317,11 @@ export async function docLanThu(db: D1Database, raw: unknown, ai: NguoiGoi, cong
     collectorPartyId = pid;
   } else {
     return loi(400, "invalid_input", "Chọn người thu tiền.");
+  }
+  // ADR-0283 Đ2 vế 1: người thu là bên đặt. «Công ty thu» không phải chuyển khoản do người khác Kế toán khai thì người khai cầm tiền (dòng giữ hộ mang tên họ) — cũng xét.
+  if (don.luatMoi) {
+    const nguoiCam = collectorRole === "COMPANY" && !ai.laKeToan && b.hinhThuc !== "BANK_TRANSFER" ? ai.partyId : collectorPartyId;
+    if (laKhoanPhiaDoiTac({ vai: collectorRole, nguoiThuPartyId: collectorPartyId, nguoiCamPartyId: nguoiCam, benDat: [benDat, don.luatMoi.benDat], nguoiGhiLaDoiTac: ai.laDoiTac })) return TIEN_KHACH_PHIA_DOI_TAC();
   }
   // «Thu cho» nhà cung cấp (ADR-0078 điều 9; đặc tả P4): chỉ nhà cung cấp của một dòng trên đơn; quầy nhà cung cấp thu thì luôn thu cho chính họ.
   if (coThuCho) {
@@ -346,7 +364,7 @@ export function cauLanThu(
   /** `nhatKy`: người BẤM và chữ nhật ký khi khác người ghi (ADR-0159: người ghi là người lập, người bấm ghi ở nhật ký); vắng ⇒ như cũ. */
   /** `receiptId`: ADR-0196 — lệnh ghi khoản thu kèm ảnh biên lai cấp mã trước để câu chèn ảnh cùng lô trỏ đúng khoản; vắng ⇒ sinh mới như cũ. */
   /** `mayGhi`: ADR-0279 Đ1 mục 4, 5 — khoản do MÁY ghi ở bước «Đối tác đã trả đủ» của đơn đại lý (chỉ `daGiao` đặt): giữ hộ ngay trên bên đặt, KHÔNG dấu chờ, dù người bấm là ai. */
-  input: { orderId: string; lt: LanThuHopLe; stage: "PREPAID" | "AT_DELIVERY"; ai: NguoiGoi; congTyId: string; at: string; giaoDich?: GiaoDich | null; nhatKy?: { staffId: string; detail: string }; receiptId?: string; mayGhi?: true },
+  input: { orderId: string; lt: LanThuHopLe; stage: "PREPAID" | "AT_DELIVERY"; ai: NguoiGoi; congTyId: string; /** Đơn theo luật sổ mới (ADR-0287: tiền mặt nhân viên thu chờ Kế toán xác nhận) — bắt buộc. */ soLuongA: boolean; at: string; giaoDich?: GiaoDich | null; nhatKy?: { staffId: string; detail: string }; receiptId?: string; mayGhi?: true },
   receiptStmt: (r: NewReceipt) => D1PreparedStatement,
 ): D1PreparedStatement[] {
   const receiptId = input.receiptId ?? crypto.randomUUID();
@@ -359,7 +377,7 @@ export function cauLanThu(
     ? sinhDongMayGhi({ amount: r.amount, benDatPartyId: input.lt.collectorPartyId, congTyId: input.congTyId })
     : sinhDongLanThu({
       kind: "CUSTOMER_PAYMENT", amount: r.amount, collectorRole: r.collectorRole, collectorPartyId: r.collectorPartyId, method: input.lt.hinhThuc, nguoiGhiPartyId: input.ai.partyId ?? congTyNeuKeToan(input.ai, input.congTyId),
-      nguoiGhiLaKeToan: input.ai.laKeToan, congTyId: input.congTyId,
+      nguoiGhiLaKeToan: input.ai.laKeToan, congTyId: input.congTyId, soLuongA: input.soLuongA,
     });
   const out = [
     receiptStmt(r),
@@ -370,7 +388,7 @@ export function cauLanThu(
   // ADR-0120 Điều 1 + ADR-0132 điều 1: "Công ty thu – CK" / khoản khách trả bên kia do người không phải Kế toán khai ⇒ KHÔNG dòng giữ hộ, chỉ dấu ĐANG ĐỐI CHIẾU
   // (lính gác "khoản thu đã chèn"). Cùng vị từ với `sinhDongLanThu` ở trên (`laLoiKhaiBenKia`) — không thể vừa có dòng vừa có dấu.
   // ADR-0279 Đ1 mục 5: khoản máy ghi không phải «lời khai bên kia» — không dấu chờ.
-  if (!input.mayGhi && canDoiChieu({ kind: r.kind, collectorRole: r.collectorRole, collectorPartyId: r.collectorPartyId, method: input.lt.hinhThuc, nguoiGhiPartyId: input.ai.partyId ?? congTyNeuKeToan(input.ai, input.congTyId), nguoiGhiLaKeToan: input.ai.laKeToan, congTyId: input.congTyId })) {
+  if (!input.mayGhi && canDoiChieu({ kind: r.kind, collectorRole: r.collectorRole, collectorPartyId: r.collectorPartyId, method: input.lt.hinhThuc, nguoiGhiPartyId: input.ai.partyId ?? congTyNeuKeToan(input.ai, input.congTyId), nguoiGhiLaKeToan: input.ai.laKeToan, congTyId: input.congTyId, soLuongA: input.soLuongA })) {
     out.push(reconInsertStatement(db, { id: crypto.randomUUID(), receiptId, kind: "DECLARED", occurredDate: vnToday(new Date()), at: input.at, by: input.ai.staffId }));
   }
   if (dong.length > 0) {
@@ -497,7 +515,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
   const so = conLai(receipts.map(toReceiptRow), phaiThuNay, info.status);
   const dangDoiChieu = khoanMoiDoiChieu(receipts.map(toReceiptRow), doiChieu);
   // ADR-0279 Đ1: đơn đại lý — lý do giữ và phần máy sẽ ghi tính bằng CÙNG vị từ, cùng hàm luật với lệnh bấm (`daGiao`).
-  const theoNo = quyen.phieuDaiLy ? theoCongNoDaiLy({ phieu: quyen.phieuDaiLy, phan, kenh: await kenhThuCuaDon(db, info.orderId) }) : null;
+  const theoNo = quyen.phieuDaiLy ? theoCongNoDaiLy({ phieu: quyen.phieuDaiLy, phan, kenh: await kenhThuCuaDon(db, info.orderId), soLuongA: (await luatMoiCuaDon(db, info.orderId)) !== null }) : null;
   const lyGiao = lyDoChuaGiaoDuoc({
     status: info.status, deliveredAt: info.deliveredAt, homNay: vnToday(new Date()), ngayDi: info.ngayDi, dichVuThieuNgay: info.dichVuThieuNgay, thuongMai: thuongMaiCuaDon(phan).tinhTrang,
     soKhoanDoiChieu: dangDoiChieu.size, cumDoiChieu: cumCuaKhoan(receipts, dangDoiChieu, quyen.laDoiTac), so, anGiaVon: quyen.anGiaVon,
@@ -516,6 +534,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
   const tatCaCho = [...khoanChoXacNhan(receipts.map(toReceiptRow), lines.map(toLineRow), doiChieu)];
   const choXacNhan = tatCaCho.filter((id) => vaiCua.get(id) === "COMPANY");
   const choBenKia = tatCaCho.filter((id) => vaiCua.get(id) === "BOOKER" || vaiCua.get(id) === "SUPPLIER");
+  const choNhanVien = tatCaCho.filter((id) => vaiCua.get(id) === "STAFF"); // ADR-0287: tiền mặt nhân viên đã thu, chỉ ở đơn theo luật sổ mới
   // ADR-0092 Đ2b (V2.6): phần "Công ty thu – CK" CHỜ XÁC NHẬN của từng người khai — nút "Đã nộp" không gộp phần đó (nộp nó = tất toán bằng đường nộp bù).
   const choCuaNguoi = new Map<string, number>();
   for (const l of lines) {
@@ -560,6 +579,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
           dangGiu: [...soDuGiu].filter(([p, v]) => v > 0 && (!quyen.laDoiTac || p === ai.partyId)).map(([partyId, soTien]) => ({ partyId, ten: ten.get(partyId)?.label ?? "Một người", soTien, choXacNhan: Math.min(soTien, choCuaNguoi.get(partyId) ?? 0) })),
           choXacNhan,
           choBenKia,
+          ...(choNhanVien.length > 0 ? { choNhanVien } : {}),
         }
       : null,
     coc,
@@ -642,7 +662,8 @@ export async function ghiLanThu(
   if (!congTyId) return CHUA_CO_CONG_TY();
   const receiptsDb = await receiptsOfOrder(db, input.orderId);
   const daCo = receiptsDb.map(toReceiptRow);
-  const lt = await docLanThu(db, input.raw, input.ai, congTyId, { phan: input.phan, receipts: daCo, kemDaGiao: false });
+  const luatMoi = await luatMoiCuaDon(db, input.orderId);
+  const lt = await docLanThu(db, input.raw, input.ai, congTyId, { phan: input.phan, receipts: daCo, kemDaGiao: false, luatMoi });
   if (!lt.ok) return lt;
   // ADR-0178 Đ1 mục 2: đơn mang dấu Tắt chỉ nhận người thu = hồ sơ người lập — kiểm TRƯỚC khi dựng lô (trigger 0144 là lớp sau).
   const kenh = await kiemNguoiThuKenh(db, input.orderId, lt.value);
@@ -665,7 +686,7 @@ export async function ghiLanThu(
   if (!bl.ok) return bl;
   const at = now.toISOString();
   const receiptId = crypto.randomUUID();
-  const stmts = cauLanThu(db, { orderId: input.orderId, lt: lt.value, stage: "PREPAID", ai: input.ai, congTyId, at, giaoDich: gd.value, receiptId }, (r) => receiptBeforeDeliveredStatement(db, r));
+  const stmts = cauLanThu(db, { orderId: input.orderId, lt: lt.value, stage: "PREPAID", ai: input.ai, congTyId, soLuongA: luatMoi !== null, at, giaoDich: gd.value, receiptId }, (r) => receiptBeforeDeliveredStatement(db, r));
   for (const bq of [trung.value, boQuaMa]) if (bq) stmts.push(cauBoQuaTrung(db, { orderId: input.orderId, by: input.ai.staffId, at, boQua: bq }, "changes() > 0"));
   // ADR-0196 Đ3: dòng ảnh ĐỨNG SAU khoản thu trong cùng lô (lính gác EXISTS khoản thu) — khoản thu luôn là câu ĐẦU (kq[0]).
   const viTriAnh = stmts.length;
@@ -679,6 +700,8 @@ export async function ghiLanThu(
     const m = loiMaTrigger(e) ?? loiTriggerBienLai(e);
     if (m) return m;
     if (loiTrigger(e, "remittance_pending_company")) return loi(409, "nop_dang_cho", CAU_CONG_TY_THU_TRUNG);
+    const pdt = loiPhiaDoiTac(e);
+    if (pdt) return pdt;
     throw e;
   }
   if ((kq[0]!.meta.changes ?? 0) === 0) return DA_GIAO(); // đơn vừa "Đã giao" giữa lúc đọc và lúc ghi (lính gác của câu khoản thu)
@@ -717,9 +740,10 @@ export async function daGiao(
   if (!congTyId) return CHUA_CO_CONG_TY();
   const tm = thuongMaiCuaDon(input.phan);
   const receiptsDb = await receiptsOfOrder(db, input.orderId);
+  const luatMoi = await luatMoiCuaDon(db, input.orderId);
   let lt: LanThuHopLe | null = null;
   if (input.rawLanThu !== undefined && input.rawLanThu !== null) {
-    const doc = await docLanThu(db, input.rawLanThu, ai, congTyId, { phan: input.phan, receipts: receiptsDb.map(toReceiptRow), kemDaGiao: true });
+    const doc = await docLanThu(db, input.rawLanThu, ai, congTyId, { phan: input.phan, receipts: receiptsDb.map(toReceiptRow), kemDaGiao: true, luatMoi });
     if (!doc.ok) return doc;
     lt = doc.value;
     // ADR-0178 Đ1 mục 2: khoản thu kèm «Đối tác đã trả đủ» của đơn mang dấu Tắt — kiểm TRƯỚC lô (đơn không sang «Đối tác đã trả đủ»).
@@ -750,7 +774,7 @@ export async function daGiao(
   const dangDoiChieu = khoanMoiDoiChieu(receipts, (await reconOfOrder(db, input.orderId)).map(toDoiChieuRow));
   const kemDoiChieu = lt !== null && canDoiChieu({
     kind: "CUSTOMER_PAYMENT", collectorRole: lt.collectorRole, collectorPartyId: lt.collectorPartyId, method: lt.hinhThuc, nguoiGhiPartyId: ai.partyId ?? congTyNeuKeToan(ai, congTyId),
-    nguoiGhiLaKeToan: ai.laKeToan, congTyId,
+    nguoiGhiLaKeToan: ai.laKeToan, congTyId, soLuongA: luatMoi !== null,
   });
   const soKhoanDoiChieu = dangDoiChieu.size + (kemDoiChieu ? 1 : 0);
   const cum = [...cumCuaKhoan(receiptsDb, dangDoiChieu, input.laDoiTac), ...(kemDoiChieu && lt ? [cumDoiChieu({ collectorRole: lt.collectorRole, ten: null, anTen: true })] : [])];
@@ -761,7 +785,7 @@ export async function daGiao(
   // cả khi lệnh CÓ kèm khoản thu của người bấm (bản 3.115 thì không hỏi, nên lệnh có kèm rơi xuống luật bán lẻ — lối đi đã đóng).
   const xetCongNo = info.status === "confirmed" && info.deliveredAt === null;
   const kenh = xetCongNo ? await kenhThuCuaDon(db, input.orderId) : undefined;
-  const theoNo = xetCongNo ? theoCongNoDaiLy({ phieu: await input.phieuDaiLy(), phan: input.phan, kenh }) : null;
+  const theoNo = xetCongNo ? theoCongNoDaiLy({ phieu: await input.phieuDaiLy(), phan: input.phan, kenh, soLuongA: luatMoi !== null }) : null;
   // ADR-0280 Đ1 mục 4: đơn đi luật công nợ mà lệnh kèm khoản thu ⇒ 409, không ghi gì (trả về TRƯỚC mọi câu ghi). Câu: còn nợ thì đúng câu chặn đã duyệt; hết nợ thì câu «tải lại»
   // sẵn có (màn trang đơn không gửi kiểu lệnh này — bấm lại từ màn vừa tải thì lệnh không kèm khoản thu). Hai câu này là câu TẠM dùng chữ đã có: sổ điều phối ADR-0280, câu hỏi 1.
   if (theoNo && lt) {
@@ -774,6 +798,8 @@ export async function daGiao(
     congNoDaiLy: theoNo?.congNo ?? null,
   });
   if (ly) return loi(409, ly.ma === "already_delivered" ? "order_delivered" : ly.ma === "stale" ? "stale" : "not_deliverable", ly.cau);
+  // Lát L5 của ADR-0283 (Đ5: dòng nghĩa vụ và thu hộ thay khoản máy ghi, hoa hồng) CHƯA làm: lô chốt kiểu cũ ghi tiền khách phía đối tác và dòng hoa hồng, lớp CSDL của Đ2 sẽ huỷ cả lô.
+  if (luatMoi) return loi(409, "not_deliverable", CHU_TAM.chuaChotDuoc);
   // ADR-0279 Đ1 mục 4, 7: phần chênh X do MÁY CHỦ tính; số trình duyệt đã hiện (vắng = 0) lệch ⇒ 409 «tải lại», không nhận số người dùng tự gõ (khuôn của khoản nộp).
   const mayGhi = phanMayGhi({ congNoDaiLy: theoNo?.congNo, so });
   const daThay = input.mayGhiDaThay === undefined || input.mayGhiDaThay === null ? 0 : input.mayGhiDaThay;
@@ -788,12 +814,12 @@ export async function daGiao(
   const stmts: D1PreparedStatement[] = [];
   if (input.canCauBaoVe) stmts.push(cauBaoVeNguoiPhuTrach(db, input.orderId, ai.partyId!));
   stmts.push(datGiaoStatement(db, { orderId: input.orderId, at, by: ai.staffId, expectedUpdatedAt: info.updatedAt, expectedAdjSeq: info.adjSeq, homNay, sauCauBaoVe: input.canCauBaoVe }));
-  if (lt) stmts.push(...cauLanThu(db, { orderId: input.orderId, lt, stage: "AT_DELIVERY", ai, congTyId, at, giaoDich: gd }, (r) => receiptAtDeliveryStatement(db, r, at)));
+  if (lt) stmts.push(...cauLanThu(db, { orderId: input.orderId, lt, stage: "AT_DELIVERY", ai, congTyId, soLuongA: luatMoi !== null, at, giaoDich: gd }, (r) => receiptAtDeliveryStatement(db, r, at)));
   // ADR-0279 Đ1 mục 4–6: khoản «khách đã trả đại lý» do MÁY ghi (người thu là bên đặt, hình thức «Khác»), CÙNG lô với bước này — một câu hỏng thì không ghi gì. Nhánh riêng: không qua
   // `docLanThu` (đường người dùng gửi `ben_dat` kèm bước này vẫn bị cấm), không qua cổng `kiemNguoiThuKenh` (mục 6; `theoCongNoDaiLy` đã loại đơn mà trigger 0144 sẽ chặn).
   if (theoNo && mayGhi > 0) {
     const ltMay: LanThuHopLe = { soTien: mayGhi, hinhThuc: "OTHER", collectorRole: "BOOKER", collectorPartyId: theoNo.benDat, collectedForPartyId: null, ngayPhatSinh: homNay, ghiChu: null };
-    stmts.push(...cauLanThu(db, { orderId: input.orderId, lt: ltMay, stage: "AT_DELIVERY", ai, congTyId, at, mayGhi: true }, (r) => receiptAtDeliveryStatement(db, r, at)));
+    stmts.push(...cauLanThu(db, { orderId: input.orderId, lt: ltMay, stage: "AT_DELIVERY", ai, congTyId, soLuongA: false, at, mayGhi: true }, (r) => receiptAtDeliveryStatement(db, r, at)));
   }
   const postingId = crypto.randomUUID();
   // R-P8: MỌI phiếu Đã giao mới mang `gross_snapshot` (kể cả đơn khách lẻ không dòng thương mại) — chữ ký `postingIfDeliveredAtStatement` bắt buộc trường này.
@@ -969,21 +995,25 @@ export async function xacNhanCongTyNhan(db: D1Database, input: { receiptId: stri
  * «Bên kia đã nhận» (ADR-0132 điều 2, tiêu chí 2, 4): Kế toán xác nhận khoản khách trả cho bên đặt / tại quầy nhà cung cấp do người khác khai (dấu DECLARED). MỘT lô
  * theo thứ tự: dấu CONFIRMED (trigger 0099 `bil_receipt_recon_confirmed` canh «còn DECLARED, lần thu chưa bị đảo»; UNIQUE canh hai người bấm) → phiếu
  * COUNTERPARTY_CONFIRMED → MỘT dòng giữ hộ người thu → công ty đúng số lần thu, mang `receipt_id` của lần thu GỐC (để «đảo lần thu» về sau đảo được nó) — lính
+ * ADR-0287 mục 5: cùng lệnh, cùng lô cho TIỀN MẶT nhân viên đã thu ở đơn theo luật sổ mới (vai STAFF, còn dấu chờ) — dòng giữ hộ đứng tên nhân viên, nợ của đối tác giảm từ lúc này;
+ * nhật ký mang mã riêng. Khoản nhân viên thu ở đơn cũ không bao giờ có dấu chờ ⇒ vẫn 409 câu cũ.
  * gác «phiếu đã chèn» → nhật ký (`changes() > 0`). Không mã giao dịch ngân hàng: tiền vào tài khoản của bên kia, công ty không có mã (điều 4) — gửi mã ⇒ 400.
  */
 export async function xacNhanBenKia(db: D1Database, input: { receiptId: string; raw: unknown; ai: NguoiGoi }): Promise<KetQua<{ orderId: string }>> {
   const rc = await receiptById(db, input.receiptId);
   if (!rc) return loi(404, "not_found", "Không tìm thấy khoản thu.");
-  if ((rc.collector_role_code !== "BOOKER" && rc.collector_role_code !== "SUPPLIER") || !rc.collector_party_id || rc.kind_code !== "CUSTOMER_PAYMENT") {
+  const recon = await reconOfReceipt(db, rc.id);
+  const tienMatNv = rc.collector_role_code === "STAFF" && recon.length > 0;
+  if ((rc.collector_role_code !== "BOOKER" && rc.collector_role_code !== "SUPPLIER" && !tienMatNv) || !rc.collector_party_id || rc.kind_code !== "CUSTOMER_PAYMENT") {
     return loi(409, "invalid_state", "Khoản thu này không phải khoản khách trả cho đại lý / tại quầy nhà cung cấp.");
   }
   const congTyId = await ownerCompanyId(db);
   if (!congTyId) return CHUA_CO_CONG_TY();
-  const [cacLanThu, recon] = await Promise.all([receiptsOfOrder(db, rc.order_id), reconOfReceipt(db, rc.id)]);
+  const cacLanThu = await receiptsOfOrder(db, rc.order_id);
   if (!khoanMoiDoiChieu(cacLanThu.map(toReceiptRow), recon.map(toDoiChieuRow)).has(rc.id)) return loi(409, "invalid_state", "Khoản này không còn chờ xác nhận.");
   const b = (input.raw && typeof input.raw === "object" ? input.raw : {}) as Record<string, unknown>;
   if ((b.maGiaoDich !== undefined && b.maGiaoDich !== null && b.maGiaoDich !== "") || (b.soThucChuyen !== undefined && b.soThucChuyen !== null)) {
-    return loi(400, "invalid_input", "Tiền này vào tài khoản của bên kia nên không có mã giao dịch của công ty — Kế toán đối chiếu với bên kia rồi bấm xác nhận.");
+    return loi(400, "invalid_input", tienMatNv ? "Tiền mặt không có mã giao dịch ngân hàng." : "Tiền này vào tài khoản của bên kia nên không có mã giao dịch của công ty — Kế toán đối chiếu với bên kia rồi bấm xác nhận.");
   }
   const ngay = docNgay(b.ngayPhatSinh, await layKyDaKhoa(db));
   if (!ngay.ok) return ngay;
@@ -995,7 +1025,7 @@ export async function xacNhanBenKia(db: D1Database, input: { receiptId: string; 
     reconInsertStatement(db, { id: crypto.randomUUID(), receiptId: rc.id, kind: "CONFIRMED", occurredDate: ngay.value, at, by }),
     postingPlainStatement(db, { id: postingId, kind: "COUNTERPARTY_CONFIRMED", orderId: rc.order_id, reason: null, reversesPostingId: null, occurredDate: ngay.value, dueSnapshot: null, at, by, ghiTien: input.ai.ghiTien }),
     lineIfPostingStatement(db, lineOf(dongGiu, postingId, rc.order_id, rc.id, at, by)),
-    auditStatement(db, { orderId: rc.order_id, staffId: by, action: "ledger_counterparty_confirmed", at }, "changes() > 0"),
+    auditStatement(db, { orderId: rc.order_id, staffId: by, action: tienMatNv ? "ledger_staff_cash_confirmed" : "ledger_counterparty_confirmed", at }, "changes() > 0"),
   ];
   try {
     await db.batch(stmts);
@@ -1004,6 +1034,8 @@ export async function xacNhanBenKia(db: D1Database, input: { receiptId: string; 
     if (k) return k;
     if (/UNIQUE constraint failed: bil_receipt_recon\./.test(e instanceof Error ? e.message : String(e))) return loi(409, "stale", "Khoản này vừa được xác nhận.");
     if (loiTrigger(e, "recon_not_declared")) return loi(409, "invalid_state", "Khoản này không còn chờ xác nhận.");
+    const pdt = loiPhiaDoiTac(e); // bên đặt của đơn đổi sang chính người thu sau lúc ghi (ADR-0283 Đ2 lớp 7)
+    if (pdt) return pdt;
     throw e;
   }
   return { ok: true, value: { orderId: rc.order_id } };
@@ -1175,7 +1207,8 @@ export async function ghiDieuChinh(db: D1Database, input: { raw: unknown; ai: Ng
     // khác xác nhận chen giữa lúc đọc và lúc ghi, lô xác nhận đã sinh MỘT dòng giữ hộ mang receipt_id này ⇒ câu đảo có lính gác «vẫn chưa CONFIRMED», không áp ⇒ 409.
     // Vòng 2: đọc DẤU TRƯỚC, dòng giữ hộ SAU (khuôn thay-lan-thu.ts) — xác nhận chen giữa hai lần đọc thì hoặc đã thấy CONFIRMED (dòng đọc sau thấy dòng giữ hộ,
     // đảo đủ), hoặc chưa thấy (câu có lính gác, không áp ⇒ 409). Đọc ngược lại để hở một khe: dòng rỗng mà dấu đã CONFIRMED ⇒ câu đảo không lính gác, dòng mồ côi.
-    const chuaXacNhan = (rc.collector_role_code === "BOOKER" || rc.collector_role_code === "SUPPLIER") && !(await reconOfReceipt(db, rc.id)).some((x) => x.kind_code === "CONFIRMED");
+    // ADR-0287 mục 6: tiền mặt nhân viên đã thu đang chờ (vai STAFF) cùng khe đua đó ⇒ cùng lính gác.
+    const chuaXacNhan = (rc.collector_role_code === "BOOKER" || rc.collector_role_code === "SUPPLIER" || rc.collector_role_code === "STAFF") && !(await reconOfReceipt(db, rc.id)).some((x) => x.kind_code === "CONFIRMED");
     const dongDao = [];
     for (const l of await linesOfReceipt(db, rc.id)) if (l.reverses_line_id === null && !(await lineReversed(db, l.id))) dongDao.push(l);
     const daoId = crypto.randomUUID();
@@ -1292,7 +1325,8 @@ export async function soCuaToi(db: D1Database, partyId: string | null): Promise<
 export const boMaDonDaXoa = (so: SoCuaToiResponse): SoCuaToiResponse => ({ ...so, dong: so.dong.map((d) => (d.nhanDon ? { ...d, maDon: null } : d)) });
 
 /** Loại khoản chờ xác nhận cho màn Kế toán (nút nào xác nhận nó): «Công ty thu» / khách trả cho bên đặt / khách trả tại quầy nhà cung cấp (ADR-0132). */
-export const loaiCho = (vai: "COMPANY" | "BOOKER" | "SUPPLIER"): "cong_ty" | "ben_dat" | "nha_cung_cap" => (vai === "BOOKER" ? "ben_dat" : vai === "SUPPLIER" ? "nha_cung_cap" : "cong_ty");
+/** ADR-0287: `nhan_vien` = tiền mặt nhân viên đã thu ở đơn theo luật sổ mới. */
+export const loaiCho = (vai: "COMPANY" | "BOOKER" | "SUPPLIER" | "STAFF"): "cong_ty" | "ben_dat" | "nha_cung_cap" | "nhan_vien" => (vai === "BOOKER" ? "ben_dat" : vai === "SUPPLIER" ? "nha_cung_cap" : vai === "STAFF" ? "nhan_vien" : "cong_ty");
 
 /** Số dư theo bên đã tách khoản phân định: `balance` (số dư sổ) − khoản = đang giữ. Bên chỉ có khoản (số dư sổ bằng 0) vẫn hiện. MỘT hàm cho Sổ công nợ và bảng khoá tháng. */
 function tachSoDu(soDu: readonly { party_id: string; label: string | null; balance: number }[], khoan: readonly { party_id: string; label: string | null; khoan: number }[]): { partyId: string; ten: string; dangGiu: number; khoan: number }[] {

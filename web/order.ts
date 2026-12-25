@@ -92,6 +92,7 @@ import { hopCoLyDo } from "./hop-ly-do";
 import { nutViecDong } from "./viec-dong";
 import { hienBoLocDiemDen } from "../src/shared/diem-den";
 import { layDiemDen } from "./diem-den-tai";
+import { CHU_TAM, NUT_TAM_XAC_NHAN_TIEN_MAT } from "../src/shared/so-luong-a-chu-tam";
 
 const id = new URLSearchParams(location.search).get("id");
 const bannerEl = byId("error");
@@ -1060,6 +1061,17 @@ function nutKeToanLanThu(order: Order, t: Api.OrderPaymentsResponse, l: Api.LanT
         cau: cauBenKiaDaNhan(l.nguoiThu, vnd(l.soTien)),
         ghi: () => api(`/api/ledger/counterparty-receipts/${encodeURIComponent(l.id)}/confirm`, { method: "POST", body: {} }),
         bao: `Đã ghi bên kia nhận ${vnd(l.soTien)}.`,
+      }),
+    );
+  }
+  // ADR-0287 mục 5: tiền mặt nhân viên đã thu ở đơn theo luật sổ mới — Kế toán xác nhận thì nợ của đối tác mới giảm. Báo sai ⇒ «Huỷ khoản thu» bên dưới kèm lý do. Chữ tạm (màn làm ở lát L4).
+  if (t.keToan!.choNhanVien?.includes(l.id)) {
+    nut.push(
+      hangXacNhan({
+        nhan: NUT_TAM_XAC_NHAN_TIEN_MAT, action: "nhan-vien-da-thu", nutGhi: NUT_TAM_XAC_NHAN_TIEN_MAT,
+        cau: CHU_TAM.hoiXacNhanTienMat(l.nguoiThu, vnd(l.soTien)),
+        ghi: () => api(`/api/ledger/counterparty-receipts/${encodeURIComponent(l.id)}/confirm`, { method: "POST", body: {} }),
+        bao: CHU_TAM.baoXacNhanTienMat(vnd(l.soTien)),
       }),
     );
   }
