@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0282 (chủ duyệt 25/12/2026 «ok theo khuyến nghị»): đơn của đối tác — cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo. KHÔNG migration. Số 3.119 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.119",
+    date: "2026-12-25",
+    items: [
+      { kind: "doi", text: "Vé của đơn đối tác nay mở khi đối tác đã trả đủ cho Tour Đảo, không xét khách đã trả đối tác đủ chưa; áp cả đơn văn phòng lập hộ." },
+      { kind: "doi", text: "Đơn đối tác: tiền mặt văn phòng ghi «Công ty thu» hoặc tiền thu tại quầy còn chờ Kế toán xác nhận thì vé chưa mở." },
+      { kind: "doi", text: "Hạn mức trả sau nay tính theo số đối tác phải trả Tour Đảo, không tính theo giá bán cho khách." },
+      { kind: "doi", text: "Quét vé của đơn mà đối tác còn nợ: màn hình báo «Đối tác chưa trả đủ cho Tour Đảo», không còn hiện số tiền thiếu của khách." },
+    ],
+  },
+  {
     // Bản vá L1 (chủ 25/12/2026 «ok phát hành»): tiền người của tổ chức đối tác cầm («Tôi thu») không còn tính là tổ chức đã trả Tour Đảo — đúng ADR-0182 Đ1 mục 6. KHÔNG migration. Kèm tài liệu ADR-0282–0284 (chưa có mã).
     version: "3.118",
     date: "2026-12-25",
