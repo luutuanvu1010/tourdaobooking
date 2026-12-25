@@ -1,6 +1,6 @@
 # ADR-0287 — Tiền mặt nhân viên thu hộ: vé mở ngay, sổ chờ Kế toán xác nhận
 
-- **Trạng thái:** **proposed 2026-12-25** — AI soạn theo ba câu trả lời của chủ, chờ chủ duyệt cả văn bản. Lời chủ, nguyên văn, cùng ngày, khung trò chuyện của phiên trên máy của chủ:
+- **Trạng thái:** **accepted 2026-12-25** — chủ dự án gõ trong khung trò chuyện của phiên trên máy của chủ, nguyên văn: **«duyệt quyết định 0287, gồm cả ba điểm trên»**. Ba điểm là ba mục đánh dấu (người soạn) ở phần Quyết định (mục 1, 4, 6), đã nêu ngay trước câu hỏi. Trước đó: proposed cùng ngày, AI soạn theo ba câu trả lời của chủ. Lời chủ, nguyên văn, cùng ngày:
   - «HDV đã thu tiền mặt của khách nhưng kế toán chưa xác nhận thì không tính là đã thu (HDV phải báo với kế toán và được xác nhận thì mới được ghi nhận)».
   - Về màn của hướng dẫn viên khi đã báo thu mà Kế toán chưa xác nhận: «ghi «Đã báo thu, chờ Kế toán xác nhận»».
   - Về vé ở lúc đó: «mở vé ngay, sổ chờ Kế toán xác nhận». Câu hỏi có nêu rủi ro: hướng dẫn viên báo sai thì vé đã mở rồi.

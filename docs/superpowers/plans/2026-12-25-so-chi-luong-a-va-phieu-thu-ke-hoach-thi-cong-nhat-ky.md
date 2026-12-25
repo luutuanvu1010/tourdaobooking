@@ -23,6 +23,7 @@
 - ADR-0285: đối tác tự chọn hình thức; vượt hạn mức thì đề xuất trả ngay. QR của phiếu khớp số chọn («trả phần vượt hay trả hết thì cũng đều hiện mã QR cho khớp số tiền»).
 - ADR-0286: nộp một phần không ghi «Khách đã trả đối tác» (chủ «1»); không thêm ô hỏi tiền khách ở form ghi khoản nộp (chủ «2»), ai biết thì nhập ở «Nhập khoản thu».
 - «hệ thống phải phản ánh trung thực và kịp thời những gì diễn ra».
+- ADR-0287 accepted: «duyệt quyết định 0287, gồm cả ba điểm trên». Vé mở ngay khi nhân viên ghi thu tiền mặt, sổ chờ Kế toán xác nhận; chỉ đơn dấu 1.
 
 ## Ba câu trả lời của chủ dự án (25/12/2026, khung trò chuyện của phiên trên máy của chủ, nguyên văn)
 

@@ -146,3 +146,9 @@ Kết luận của người kiểm: dùng được nếu sửa. `B/`, `O/`, `S/`
 - «Chốt bị chặn khi còn phải thu hộ 550.000» kiểm ở trình tự đối tác đã chuyển đủ 997.500; chưa chuyển thì lý do «đối tác còn nợ» chặn trước.
 
 **Trình chủ hoặc Kế toán (không chặn L1):** cách tính X điền sẵn (đề nghị: phần Tour Đảo trừ K, không âm); câu ở D4 và chữ còn thiếu; D2; D3. Trang ghép điều 6 khuyên hỏi Kế toán trước khi viết mã: đã gửi chủ ba câu để chuyển Kế toán ngày 25/12/2026; L1–L4 không dựa vào câu trả lời, L5 trở đi thì có.
+
+**ADR-0287 (accepted 25/12/2026) — tiền mặt nhân viên thu hộ, vé mở ngay, sổ chờ Kế toán xác nhận.** Chỉ đơn dấu 1. Chia vào các lát:
+- L2: khoản «Tôi thu» tiền mặt của nhân viên không phải Kế toán mang dấu DECLARED (mở rộng `canDoiChieu`, `VAI_DOI_CHIEU`, `khoanMoiDoiChieu`; không dòng sổ tới khi xác nhận); «Đã thu» và Công nợ còn lại không đổi khi chờ; `tranNop` và QR trừ phần chờ; `tienDonVe` của đơn dấu 1 so Công nợ còn lại trừ phần tiền mặt nhân viên đang chờ; Kế toán xác nhận thì sinh dòng giữ hộ của nhân viên như hôm nay; huỷ khoản báo sai kèm lý do, vé chưa dùng khoá lại. Trước khi viết: kiểm view `v_bil_coc_don` và các trigger đảo, đối chiếu đang theo vai người thu.
+- L4: M vẫn gồm phần chờ; màn ghi «Đã báo thu, chờ Kế toán xác nhận» kèm số tiền; «Đã thu hộ đủ …» chỉ khi đã xác nhận.
+- L5: bước chốt chặn khi còn khoản chờ (Đ6 sẵn có), dòng thu hộ chỉ gồm phần đã xác nhận.
+- L7: ca sổ vàng theo bảng sáu dòng của ADR-0287; ca 2, 3, 17, 20, 21 của ADR-0282 giữ nguyên cho đơn dấu 0.
