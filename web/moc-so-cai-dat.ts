@@ -13,8 +13,6 @@ import { hienBaoNgan } from "./toast";
 const DUONG = "/api/moc-so-luong-a";
 const LOI_MANG = "Không kết nối được. Kiểm tra mạng rồi thử lại.";
 const C = CHU_SO_MOI.manDatMoc;
-/** L9 MỞ KHOÁ: đổi thành false (hoặc xoá cùng câu `chuaDungDuoc`) khi kiểm cuối đạt. Chỉ khoá nút trên màn; máy chủ nhận lệnh như trước. «Dừng» không khoá: đó là lối an toàn. */
-const KHOA_DAT_MOC: boolean = true;
 
 /** Khối khác trên trang có câu đổi theo việc đã đặt ngày hay chưa (web/o-dat-coc-cai-dat.ts). Chưa đọc được ngày thì coi như chưa đặt: giữ câu cũ. */
 let daDatNgay = false;
@@ -34,8 +32,8 @@ export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
     for (const cb of nghe) cb(daDatNgay);
     const homNay = vnToday(new Date());
     const loi = h("p", { class: "alert", role: "alert", hidden: true });
-    const ngay = h("input", { class: "o", type: "date", id: "moc-so-ngay", min: homNay, value: d.ngay !== null && d.ngay > homNay ? d.ngay : "", disabled: KHOA_DAT_MOC });
-    const dat = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "moc-so-dat", disabled: KHOA_DAT_MOC, "aria-describedby": KHOA_DAT_MOC ? "moc-so-chua-dung-duoc" : null }, NUT_DAT_MOC);
+    const ngay = h("input", { class: "o", type: "date", id: "moc-so-ngay", min: homNay, value: d.ngay !== null && d.ngay > homNay ? d.ngay : "" });
+    const dat = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "moc-so-dat" }, NUT_DAT_MOC);
     const dung = d.ngay === null ? null : h("button", { type: "button", class: "nut", "data-cap": "loi", id: "moc-so-dung" }, NUT_DUNG_MOC);
     const baoLoi = (cau: string): void => { loi.textContent = cau; loi.hidden = false; };
     const ghi = async (nut: HTMLButtonElement, moi: string | null): Promise<void> => {
@@ -68,7 +66,6 @@ export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
       h("p", { class: "alert warn", id: "moc-so-canh-bao" }, C.canhBao),
       truong(C.oNgay, ngay),
       loi,
-      KHOA_DAT_MOC ? h("p", { class: "muted", id: "moc-so-chua-dung-duoc" }, C.chuaDungDuoc) : null,
       thanhNut(null, dat, dung),
     );
   };

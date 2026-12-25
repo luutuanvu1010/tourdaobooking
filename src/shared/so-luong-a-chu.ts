@@ -31,8 +31,6 @@ export const CHU_SO_MOI = {
     hauQuaDat: "Đơn của đối tác xác nhận từ ngày này ghi sổ theo cách mới, không quay về cách cũ được.",
     /** Đang áp dụng mà đặt lại một ngày ở phía trước. */
     hauQuaDatXaHon: (ngay: string) => `Cách ghi sổ mới đang áp dụng. Đặt lại ngày này thì đơn xác nhận từ bây giờ tới trước ${ngay} ghi sổ theo cách cũ; từ ${ngay} trở đi lại theo cách mới. Đơn đã xác nhận theo cách mới giữ nguyên.`,
-    /** Lý do khoá nút, đứng ngay trên nút. Gỡ ở lát L9 cùng `KHOA_DAT_MOC` (web/moc-so-cai-dat.ts), khi kiểm cuối đạt. */
-    chuaDungDuoc: "Chưa đặt được lúc này: cách ghi sổ mới còn đang kiểm lần cuối.",
     hoiDung: "Dừng cách ghi sổ mới?",
     hauQuaDung: "Đơn xác nhận sau lúc này ghi sổ theo cách cũ. Đơn đã xác nhận theo cách mới giữ nguyên cách mới.",
     daDat: (ngay: string) => `Đã đặt ngày bắt đầu ${ngay}.`,

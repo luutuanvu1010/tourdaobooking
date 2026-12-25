@@ -284,7 +284,7 @@ Câu báo lỗi hiếm gặp gộp một dòng. Cột «Câu khác» trống ngh
 9. Nháp «Trả lúc check-in» chưa ai xem số nhờ thu hộ: không xác nhận được theo luật mới (điểm 1). Cột `orders.collect_on_behalf_reviewed`, trigger `orders_collect_on_behalf_unreviewed`, nối vào migration 0242.
 10. Khách trả dư: một câu (điểm 5). Câu 403 của lệnh sửa hai số nói đúng người (điểm 6), không đổi quyền.
 
-### Phải gỡ ở L9
+### Phải gỡ ở L9 — ĐÃ GỠ 26/12/2026
 
 - Câu «Chưa dùng được lúc này…» ở khối và hộp hỏi đặt ngày bắt đầu (`CHU_TAM.manDatMoc.chuaDungDuoc`, `#moc-so-chua-dung-duoc`), khi L5 đã làm xong bước chốt.
 
@@ -529,7 +529,7 @@ Viết theo ADR, phải đối lại sau khi ghép:
 
 ## Lượt ghép L5, L7, L8, L6 (25–26/12/2026; người ghép ghi, CHƯA có người kiểm độc lập)
 
-### Phải gỡ ở L9
+### Phải gỡ ở L9 — ĐÃ GỠ 26/12/2026
 
 - `KHOA_DAT_MOC` ở `web/moc-so-cai-dat.ts` về `false` (hoặc xoá), xoá câu `chuaDungDuoc` ở `src/shared/so-luong-a-chu.ts` và hàng của nó ở bảng chữ. Máy chủ không khoá, không phải đổi. Bước `0c` của `hai-luong-tien-smoke.mjs` sẽ đỏ ở «nút khoá»: trả lại các bước bấm nút (bản cũ ở lần lưu `5f9adae8b`).
 

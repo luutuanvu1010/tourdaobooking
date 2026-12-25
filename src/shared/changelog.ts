@@ -20,7 +20,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     // ADR-0283, ADR-0284 (chủ duyệt 25/12/2026 «ok theo khuyến nghị»), ADR-0287 (chủ «duyệt quyết định 0287, gồm cả ba điểm trên»): sổ của đơn đối tác chỉ ghi đối tác với Tour Đảo. CÓ một migration (0242, số tạm).
     // Phát hành khi CHƯA đặt ngày bắt đầu: mọi đơn vẫn theo cách cũ. Số 3.120 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.120",
-    date: "2026-12-25",
+    date: "2026-12-26",
     items: [
       { kind: "moi", text: "Chuẩn bị cách ghi sổ mới cho đơn của đối tác. Chưa đặt ngày bắt đầu thì mọi đơn vẫn như cũ; Quản trị hệ thống sẽ đặt ngày và báo trước." },
       { kind: "doi", text: "Từ ngày bắt đầu, sổ chỉ ghi số đối tác phải trả Tour Đảo. Tiền khách trả đối tác chỉ in trên giấy gửi khách, sửa được sau khi xác nhận đơn." },

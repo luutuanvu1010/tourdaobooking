@@ -46,7 +46,6 @@
 | `hoiDat` | hộp hỏi lại | Bắt đầu cách ghi sổ mới từ {ngày}? | giữ | |
 | `hauQuaDat` | hộp hỏi lại | Từ ngày này, mọi đơn của đối tác khi xác nhận ghi sổ theo cách mới và không quay về cách cũ được. Không lùi ngày được. | Đơn của đối tác xác nhận từ ngày này ghi sổ theo cách mới, không quay về cách cũ được. | dải vàng đã nói không lùi ngày |
 | `hauQuaDatXaHon` | hộp hỏi lại, khi đang áp dụng | Cách ghi sổ mới đang áp dụng. Đặt ngày này thì đơn của đối tác xác nhận từ bây giờ tới trước ngày {ngày} quay về ghi sổ theo cách cũ. Từ ngày {ngày} mới theo cách mới trở lại. Đơn đã xác nhận theo cách mới giữ nguyên. | Cách ghi sổ mới đang áp dụng. Đặt lại ngày này thì đơn xác nhận từ bây giờ tới trước {ngày} ghi sổ theo cách cũ; từ {ngày} trở đi lại theo cách mới. Đơn đã xác nhận theo cách mới giữ nguyên. | ngắn hơn, cùng nghĩa |
-| `chuaDungDuoc` | dải đỏ, hộp hỏi lại | Chưa dùng được lúc này: đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được. Chờ Nền tảng làm xong bước đó rồi mới đặt ngày. | Chưa đặt được lúc này: cách ghi sổ mới còn đang kiểm lần cuối. | L5, L6 đã ghép nên lý do cũ hết đúng; nút khoá, câu đứng ngay trên nút. XOÁ ở L9 cùng `KHOA_DAT_MOC` |
 | `hoiDung` | hộp hỏi lại | Dừng cách ghi sổ mới? | giữ | |
 | `hauQuaDung` | hộp hỏi lại | Đơn xác nhận sau lúc này ghi sổ theo cách cũ. Đơn đã xác nhận theo cách mới giữ nguyên cách mới. | giữ | |
 | `daDat` | báo xong | Đã đặt ngày bắt đầu {ngày}. | giữ | |
@@ -181,4 +180,4 @@ Giữ câu tạm: `dieuChinhChiDonMoi`, `dieuChinhSaiBen`, `gopCanDoiTac`, `hoan
 
 ## 13. Còn lại cho L9
 
-Xoá `chuaDungDuoc` và mở khoá nút (`KHOA_DAT_MOC` ở `web/moc-so-cai-dat.ts`). Ba nút và hai khái niệm trước đây `cho-chon` ở bảng tham chiếu nay `da-chot`, nguồn là lời chủ ở đầu tệp.
+Đã xoá `chuaDungDuoc` và mở khoá nút (26/12/2026, bước kiểm cuối). Ba nút và hai khái niệm trước đây `cho-chon` ở bảng tham chiếu nay `da-chot`, nguồn là lời chủ ở đầu tệp.

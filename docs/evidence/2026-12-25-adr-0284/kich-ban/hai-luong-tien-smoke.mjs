@@ -145,50 +145,49 @@ try {
     p.close();
   });
   for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
-    // Tới lát L9 nút «Đặt ngày bắt đầu» bị khoá trên màn (KHOA_DAT_MOC ở web/moc-so-cai-dat.ts), nên đặt ngày bằng lệnh máy chủ. L9 mở khoá thì bước này đỏ ở dòng «nút khoá»: khi đó trả lại
-    // các bước bấm nút (chọn ngày, hộp hỏi, đặt ngày xa hơn) — bản cũ nằm ở lần lưu 5f9adae8b của tệp này.
-    await b.step(`0c-${hau}`, `màn đặt mốc: ${hau === "390" ? "chưa đặt ngày thấy ngay; nút đặt và ô ngày khoá, lý do đứng ngay trên nút; máy chủ chặn ngày hôm qua" : "đang áp dụng; «Dừng» vẫn bấm được"}${axeNote()}`, async () => {
+    await b.step(`0c-${hau}`, `màn đặt mốc: ${hau === "390" ? "chưa đặt ngày thấy ngay, có câu không lùi ngày; ngày hôm qua bị chặn; đặt hôm nay" : "đang áp dụng; dừng rồi đặt lại"}${axeNote()}`, async () => {
       const p = await env.as(CHU2, "/cai-dat-lap-don", khung);
       await p.waitFor(shown("#moc-so-cai-dat"), "khối đặt mốc", 20000);
       const tt = () => p.ev(txt("#moc-so-trang-thai"));
-      const datQuaLenh = async (ngay) => { const d = (await fetchTrang(p, "GET", "/api/moc-so-luong-a")).json; return fetchTrang(p, "POST", "/api/moc-so-luong-a", { ngay, tuLucDaDoc: d.tuLuc ?? null }); };
-      const khoa = async () => {
-        assert.deepEqual(await p.ev("['#moc-so-dat', '#moc-so-ngay'].map((x) => document.querySelector(x).disabled)"), [true, true], "nút khoá");
-        assert.equal(await p.ev(txt("#moc-so-chua-dung-duoc")), "Chưa đặt được lúc này: cách ghi sổ mới còn đang kiểm lần cuối.");
-        assert.equal(await p.ev("document.querySelector('#moc-so-dat').getAttribute('aria-describedby')"), "moc-so-chua-dung-duoc");
-        assert.ok((await p.ev("document.querySelector('#moc-so-dat').getBoundingClientRect().top - document.querySelector('#moc-so-chua-dung-duoc').getBoundingClientRect().bottom")) < 40, "lý do đứng cạnh nút");
-        await p.ev("document.querySelector('#moc-so-dat').click()"); await sleep(400);
-        assert.equal(await p.ev("!!document.querySelector('.sheet-foot')"), false, "bấm không mở hộp hỏi");
-      };
-      await khoa();
+      const chot = async (ten) => { await p.waitFor(`[...document.querySelectorAll('.sheet-foot button')].some((x) => x.textContent === ${JSON.stringify(ten)})`, `hộp hỏi ${ten}`, 5000); await sleep(350); await chupKhung(p, `00-moc-hoi-${ten === "Đặt ngày bắt đầu" ? "dat" : "dung"}-${hau}`); await p.ev(`[...document.querySelectorAll('.sheet-foot button')].find((x) => x.textContent === ${JSON.stringify(ten)}).click()`); };
       if (hau === "390") {
         assert.equal(await tt(), "Chưa đặt ngày Mọi đơn vẫn ghi sổ theo cách cũ.");
-        await p.waitFor(shown("#o-dat-coc-mo-ta"), "khối ô khách đặt cọc", 8000);
-        assert.equal(await p.ev(txt("#o-dat-coc-mo-ta")), "Đối tác ghi được tiền cọc khi tạo đơn. Đơn xác nhận thì số đó thành khoản thu tiền mặt do đối tác giữ.", "chưa đặt ngày: đúng câu bản 3.119");
         assert.match(await p.ev(txt("#moc-so-canh-bao")), /^Không lùi ngày được/);
+        await thayNgay(p, "#moc-so-canh-bao", "mở trang");
+        assert.deepEqual(await p.ev("['#moc-so-dat', '#moc-so-ngay'].map((x) => document.querySelector(x).disabled)"), [false, false], "L9: nút và ô ngày đã mở khoá");
         assert.equal(await p.ev(shown("#moc-so-dung")), false);
         assert.equal(await p.ev("document.querySelector('#moc-so-cai-dat').getBoundingClientRect().top < innerHeight"), true, "thấy ngay khi mở trang, không phải cuộn");
         await chup(p, `00-moc-chua-dat-${hau}`, khung);
         await axe(p, "đặt mốc");
-        const lui = await datQuaLenh(vnDate(-1));
-        assert.deepEqual([lui.status, lui.json.error.message], [400, "Ngày bắt đầu phải là hôm nay hoặc ngày sau."]);
+        await bam(p, "#moc-so-dat");
+        assert.equal(await p.ev(txt("#moc-so-cai-dat [role=alert]")), "Chọn ngày bắt đầu.");
+        await p.ev(typeInto("#moc-so-ngay", vnDate(-1)));
+        await bam(p, "#moc-so-dat");
+        assert.equal(await p.ev(txt("#moc-so-cai-dat [role=alert]")), "Ngày bắt đầu phải là hôm nay hoặc ngày sau.");
+        assert.equal((await fetchTrang(p, "POST", "/api/moc-so-luong-a", { ngay: vnDate(-1), tuLucDaDoc: null })).status, 400, "máy chủ cũng chặn");
       } else {
         assert.match(await tt(), /^Đang áp dụng Áp dụng từ/);
+        // Đặt ngày xa hơn lúc đang áp dụng: hộp hỏi nói rõ đơn quay về cách cũ; bấm «Giữ nguyên» thì không đổi gì.
+        await p.ev(typeInto("#moc-so-ngay", vnDate(5)));
+        await bam(p, "#moc-so-dat");
+        await p.waitFor("!!document.querySelector('.sheet-foot button')", "hộp hỏi ngày xa hơn", 5000);
+        assert.match(await p.ev(txt(".sheet-body")), /đơn xác nhận từ bây giờ tới trước .* ghi sổ theo cách cũ; từ .* lại theo cách mới/);
+        await chupKhung(p, `00-moc-hoi-ngay-xa-${hau}`);
+        await p.ev("[...document.querySelectorAll('.sheet-foot button')].find((x) => x.textContent === 'Giữ nguyên').click()");
+        await sleep(500);
+        assert.match(await tt(), /^Đang áp dụng/);
         await bam(p, "#moc-so-dung");
-        const NUT = "[...document.querySelectorAll('.sheet-foot button')].find((x) => x.textContent === 'Dừng cách ghi sổ mới')";
-        await p.waitFor(`!!(${NUT})`, "hộp hỏi dừng", 5000); await sleep(350); await chupKhung(p, `00-moc-hoi-dung-${hau}`);
-        await p.ev(`${NUT}.click()`);
+        await chot("Dừng cách ghi sổ mới");
         await p.waitFor(`${txt("#moc-so-trang-thai")}?.startsWith('Chưa đặt ngày')`, "đã dừng", 8000);
       }
-      assert.equal((await datQuaLenh(vnDate(0))).status, 200, "đặt hôm nay bằng lệnh");
+      await p.ev(typeInto("#moc-so-ngay", vnDate(0)));
+      await bam(p, "#moc-so-dat");
+      await chot("Đặt ngày bắt đầu");
+      await p.waitFor(`${txt("#moc-so-trang-thai")}?.startsWith('Đang áp dụng')`, "đang áp dụng", 8000);
+      await doTay(p, "#moc-so-cai-dat");
+      await xong(p, "đặt mốc");
+      await chup(p, `00-moc-da-dat-${hau}`, khung);
       p.close();
-      const q = await env.as(CHU2, "/cai-dat-lap-don", khung);
-      await q.waitFor(`${txt("#moc-so-trang-thai")}?.startsWith('Đang áp dụng')`, "đang áp dụng", 20000);
-      await q.waitFor(`${txt("#o-dat-coc-mo-ta")}?.includes('Đơn theo cách ghi sổ mới: số này chỉ in trên giấy gửi khách')`, "đã đặt ngày: câu mới", 8000);
-      await doTay(q, "#moc-so-cai-dat");
-      await xong(q, "đặt mốc");
-      await chup(q, `00-moc-da-dat-${hau}`, khung);
-      q.close();
     });
   }
 
