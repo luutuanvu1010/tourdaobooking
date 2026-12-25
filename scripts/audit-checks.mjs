@@ -10,7 +10,7 @@
 //                              dữ liệu thô, phép tính đi qua chính hàm thuần của máy chủ (scripts/audit-thuong-mai.mjs — viết công thức trong SQL là đường tính thứ hai,
 //                              Hiến chương 5.4). Script và bài kiểm đếm bằng CÙNG một hàm `demViPham` dưới đây.
 
-import { demRBil2, demRBilPd1, dsRBil2w, dsRORDDC1 } from "./audit-thuong-mai.mjs";
+import { demRBil2, demRBilPd1, dsLa1, dsLa4w, dsRBil2w, dsRORDDC1 } from "./audit-thuong-mai.mjs";
 import { cotTienTheoBang } from "./cot-tien.mjs";
 
 const OPEN_ADMIN = `SELECT s.id FROM staff s JOIN stf_permission p ON p.staff_id = s.id AND p.permission_type_code = 'ADMIN' AND p.valid_to_at IS NULL WHERE s.active = 1`;
@@ -269,6 +269,22 @@ const DO_COT_N3 = Object.entries(COT_N3_NHAT_KY)
     const [bang, ten] = cot.split(".");
     return `EXISTS (SELECT 1 FROM ${bang} x WHERE x.${ten} IS NOT NULL AND length(x.${ten}) >= 8 AND instr(${v.chuanHoa ? DETAIL_CHUAN : "a.detail"}, x.${ten}) > 0)`;
   });
+
+// ---- Lát L7 của ADR-0283 / 0284 / 0287: mảnh SQL dùng chung của các kiểm LA-* (khối «Sổ chỉ ghi luồng A» trong CHECKS). ----
+const LA_CONG_TY = (cot) => `${cot} IN (SELECT party_id FROM v_pty_owner_company)`;
+/** Khoản thu `r` còn hiệu lực (không phải dòng đảo, chưa bị đảo). */
+const THU_HIEU_LUC = (r) => `${r}.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt xr WHERE xr.reverses_id = ${r}.id)`;
+/** Khoản thu `r` đang mang dấu chờ Kế toán (DECLARED chưa có CONFIRMED). */
+const THU_DANG_CHO = (r) => `EXISTS (SELECT 1 FROM bil_receipt_recon dc WHERE dc.receipt_id = ${r}.id AND dc.kind_code = 'DECLARED'
+         AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon xc WHERE xc.receipt_id = ${r}.id AND xc.kind_code = 'CONFIRMED'))`;
+/** Số ròng khách đã trả của đơn `don` (thu cộng, trả lại khách trừ); `them` = điều kiện thêm trên khoản `r`. */
+const THU_RONG = (don, them = "") => `COALESCE((SELECT SUM(CASE WHEN r.kind_code = 'CUSTOMER_REFUND' THEN -r.amount ELSE r.amount END) FROM bil_payment_receipt r
+         WHERE r.order_id = ${don} AND ${THU_HIEU_LUC("r")}${them}), 0)`;
+/** Dòng sổ gốc của phiếu `p` thuộc loại `loai`, thành JSON [bên nợ, bên có, số]. */
+const DONG_PHIEU = (loai) => `(SELECT json_group_array(json_array(l.debtor_party_id, l.creditor_party_id, l.amount)) FROM bil_debt_line l
+          WHERE l.posting_id = p.id AND l.reverses_line_id IS NULL AND l.kind_code = '${loai}')`;
+/** Số ngày một khoản tiền mặt nhân viên báo thu được nằm chờ Kế toán trước khi LA-5w nhắc. ADR-0287 không đặt hạn: người thi công chọn 3, chỉ là ngưỡng của câu nhắc, không chặn gì. */
+const NGAY_CHO_TIEN_MAT = 3;
 
 /** @type {{ code: string, what: string, sql: string, level: 'fail' | 'warn-unless-strict' | 'warn', mode?: 'rows', note?: string, dem?: (rows: object[]) => number }[]} */
 /**
@@ -1121,6 +1137,102 @@ export const CHECKS = [
     code: "R-BIL-DC4",
     what: "đơn nháp có lời khai đặt cọc lớn hơn tổng (ADR-0159 Đ1 mục 4)",
     sql: `SELECT count(*) FROM orders o WHERE o.status = 'draft' AND o.declared_deposit > o.total`,
+    level: "fail",
+  },
+
+  // ---- Sổ chỉ ghi luồng A (ADR-0283, ADR-0284, ADR-0287; lát L7). Chỉ xét đơn mang dấu luật sổ mới; đơn dấu 0 và trống không có mặt ở đây. Mã LA-* của kế hoạch mang đầu
+  // R-BIL- để soát tiền hằng ngày (`NHOM_SOAT_TIEN_VE`) chạy cùng. Lưới thứ hai sau trigger 0242 và lưới của phiếu chốt. ----
+  {
+    // LA-1. Số tính lại đi qua CHÍNH hàm «Đối tác trả Công ty» của Phiếu (`doiTacTraTheoBanChup`), phí đưa đón bằng 0 vì phí đã có dòng riêng. Không cộng phiếu điều chỉnh (sửa có người duyệt).
+    code: "R-BIL-LA1",
+    what: "LA-1: phiếu chốt của đơn luật sổ mới có đúng một dòng «đối tác phải trả theo giá đại lý», bên đặt nợ Công ty, bằng tổng giá đại lý tính lại (ADR-0283 Đ5)",
+    sql: `SELECT p.id AS phieu, o.order_code AS ma_don, o.booker_party_id AS ben, (SELECT json_group_array(party_id) FROM v_pty_owner_company) AS chu,
+       ${DONG_PHIEU("MUA_GIA_DAI_LY")} AS nghia_vu, ${COT_DICH_VU("s")}
+     FROM bil_posting p JOIN orders o ON o.id = p.order_id JOIN order_service s ON s.order_id = p.order_id
+     WHERE p.kind_code = 'DELIVERED' AND ${PHIEU_HIEU_LUC("p")} AND o.agent_ledger_basis IS 1 ORDER BY p.id, s.sort_order, s.id`,
+    dem: (rows) => dsLa1(rows).length,
+    level: "fail",
+  },
+  {
+    // LA-2. Vế (a)(b) là lớp (7) của ADR-0283 Đ2 (trigger `bil_receipt_basis_partner`, `bil_debt_line_basis_partner`); vế (c): hai loại dòng mới chỉ có ở đơn luật mới, chỉ ở phiếu chốt
+    // hoặc phiếu điều chỉnh. Đếm dòng gốc, kể cả dòng đã bị đảo: đã từng ghi là đã lọt.
+    code: "R-BIL-LA2",
+    what: "LA-2: đơn luật sổ mới không có khoản thu, dòng giữ hộ của bên đặt, dòng hoa hồng, dòng giảm giá bên đặt chịu; hai loại dòng mới không nằm ở đơn luật cũ (ADR-0283 Đ2)",
+    sql: `SELECT (SELECT count(*) FROM bil_payment_receipt r JOIN orders o ON o.id = r.order_id
+         WHERE o.agent_ledger_basis IS 1 AND r.kind_code = 'CUSTOMER_PAYMENT' AND r.reverses_id IS NULL AND (r.collector_role_code = 'BOOKER' OR r.collector_party_id = o.booker_party_id))
+       + (SELECT count(*) FROM bil_debt_line l JOIN orders o ON o.id = l.order_id WHERE o.agent_ledger_basis IS 1 AND l.reverses_line_id IS NULL
+         AND (l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT') OR l.kind_code = 'HELD' AND o.booker_party_id IN (l.debtor_party_id, l.creditor_party_id)))
+       + (SELECT count(*) FROM bil_debt_line l WHERE l.kind_code IN ('MUA_GIA_DAI_LY', 'THU_HO') AND l.reverses_line_id IS NULL
+         AND (NOT ${LA_DON_LUAT_MOI("l.order_id")} OR NOT EXISTS (SELECT 1 FROM bil_posting p WHERE p.id = l.posting_id AND p.kind_code IN ('DELIVERED', 'ADJUSTMENT')))) AS n`,
+    level: "fail",
+  },
+  {
+    // LA-3. Sau bước chốt không lệnh nào đổi khoản thu (ADR-0283 Đ9), nên so được mọi lúc. Dòng thu hộ không ghi khi tổng bằng 0.
+    code: "R-BIL-LA3",
+    what: "LA-3: dòng «Tour Đảo đã thu hộ» của phiếu chốt bằng tổng khoản thu ròng của đơn luật sổ mới, Công ty nợ bên đặt, không cộng phiếu điều chỉnh (ADR-0283 Đ5)",
+    sql: `SELECT count(*) FROM (SELECT ${THU_RONG("p.order_id")} AS rong,
+         (SELECT count(*) FROM bil_debt_line l WHERE l.posting_id = p.id AND l.kind_code = 'THU_HO' AND l.reverses_line_id IS NULL) AS so_dong,
+         (SELECT COALESCE(SUM(l.amount), 0) FROM bil_debt_line l WHERE l.posting_id = p.id AND l.kind_code = 'THU_HO' AND l.reverses_line_id IS NULL) AS tong,
+         (SELECT count(*) FROM bil_debt_line l WHERE l.posting_id = p.id AND l.kind_code = 'THU_HO' AND l.reverses_line_id IS NULL
+            AND (l.creditor_party_id IS NOT o.booker_party_id OR NOT ${LA_CONG_TY("l.debtor_party_id")})) AS sai_ben
+       FROM bil_posting p JOIN orders o ON o.id = p.order_id
+       WHERE p.kind_code = 'DELIVERED' AND ${PHIEU_HIEU_LUC("p")} AND o.agent_ledger_basis IS 1) x
+     WHERE x.tong <> x.rong OR x.so_dong <> (x.rong > 0) OR x.sai_ben > 0`,
+    level: "fail",
+  },
+  {
+    // LA-4w. Hợp lệ (bớt khách sau khi đã nộp đủ; Kế toán xác nhận cả khoản chuyển khoản lẫn tiền mặt thu hộ): chỉ để Kế toán biết còn tiền phải trả lại đối tác. Trước bước chốt nợ tính bằng
+    // cùng hàm của Phiếu; sau bước chốt đọc số dư sổ (ADR-0283 Đ7). Đơn huỷ không xét: phần đã nộp là «Công ty nợ», Sổ công nợ đã nêu.
+    code: "R-BIL-LA4w",
+    what: "LA-4w: đơn luật sổ mới có tiền đối tác đã nộp vượt số nợ — Tour Đảo đang nợ lại đối tác (ADR-0283 Đ10)",
+    sql: `SELECT o.id AS don, o.order_code AS ma_don, EXISTS (SELECT 1 FROM bil_posting p WHERE p.order_id = o.id AND p.kind_code = 'DELIVERED' AND ${PHIEU_HIEU_LUC("p")}) AS da_chot,
+       ${THU_RONG("o.id", ` AND NOT ${THU_DANG_CHO("r")}`)} AS thu,
+       (SELECT json_group_array(json_array(l.kind_code, CASE WHEN l.debtor_party_id = o.booker_party_id THEN l.amount ELSE -l.amount END )) FROM bil_debt_line l
+          WHERE l.order_id = o.id AND (l.debtor_party_id = o.booker_party_id AND ${LA_CONG_TY("l.creditor_party_id")} OR l.creditor_party_id = o.booker_party_id AND ${LA_CONG_TY("l.debtor_party_id")})) AS so,
+       (SELECT json_group_array(json_array(g.order_service_id, i.fee_kind, i.fee_return_pax, i.quantity, i.unit_price, i.line_total)) FROM order_item i
+          JOIN ord_transfer_leg g ON g.id = i.transfer_leg_id WHERE i.order_id = o.id AND i.line_kind = 'TRANSFER_FEE') AS phi, ${COT_DICH_VU("s")}
+     FROM orders o JOIN order_service s ON s.order_id = o.id WHERE o.agent_ledger_basis IS 1 AND o.status = 'confirmed'
+       AND EXISTS (SELECT 1 FROM bil_debt_line n WHERE n.order_id = o.id AND n.kind_code = 'SETTLEMENT') ORDER BY o.id, s.sort_order, s.id`,
+    dem: (rows) => dsLa4w(rows).length,
+    level: "warn",
+    note: "cảnh báo, không làm hỏng kiểm: Kế toán xem Sổ công nợ; sau bước chốt trả bằng nút «Công ty trả», trước đó chờ tới bước chốt",
+  },
+  {
+    // LA-5w. Tiền mặt nhân viên đã báo thu mà Kế toán chưa trả lời: nợ của đối tác chưa giảm, bước chốt bị giữ (ADR-0287 mục 2, 7).
+    code: "R-BIL-LA5w",
+    what: `LA-5w: tiền mặt nhân viên đã báo thu ở đơn luật sổ mới chờ Kế toán xác nhận quá ${NGAY_CHO_TIEN_MAT} ngày (ADR-0287)`,
+    sql: `SELECT count(*) FROM bil_payment_receipt r JOIN orders o ON o.id = r.order_id
+     WHERE o.agent_ledger_basis IS 1 AND r.kind_code = 'CUSTOMER_PAYMENT' AND r.collector_role_code = 'STAFF' AND ${THU_HIEU_LUC("r")} AND ${THU_DANG_CHO("r")}
+       AND r.created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${NGAY_CHO_TIEN_MAT} days')`,
+    level: "warn",
+    note: "cảnh báo, không làm hỏng kiểm: Kế toán xác nhận hoặc huỷ khoản kèm lý do ở trang đơn",
+  },
+  {
+    // LA-6 (nợ của lát L2). Trigger chỉ biết khoản nào ĐƯỢC mang dấu chờ, không biết khoản nào PHẢI mang: vế đó chỉ máy chủ canh (`laTienMatNhanVienCho`). Người ghi là Kế toán hay không
+    // xét theo quyền LÚC GHI (ô `ledger.write`: Kế toán, Quản trị hệ thống). Nửa thu của lệnh chuyển cọc không phải tiền mới thu.
+    code: "R-BIL-LA6",
+    what: "LA-6: tiền mặt nhân viên thu ở đơn luật sổ mới, người ghi không phải Kế toán, đều mang dấu chờ Kế toán xác nhận (ADR-0287 mục 1)",
+    sql: `SELECT count(*) FROM bil_payment_receipt r JOIN orders o ON o.id = r.order_id
+     WHERE o.agent_ledger_basis IS 1 AND r.kind_code = 'CUSTOMER_PAYMENT' AND r.reverses_id IS NULL AND r.transfer_of_id IS NULL AND r.collector_role_code = 'STAFF' AND r.method_code = 'CASH'
+       AND r.created_by IS NOT NULL AND NOT EXISTS (SELECT 1 FROM bil_receipt_recon d WHERE d.receipt_id = r.id AND d.kind_code = 'DECLARED')
+       AND NOT EXISTS (SELECT 1 FROM stf_permission q WHERE q.staff_id = r.created_by AND q.permission_type_code IN ('ACCOUNTING', 'SUPER_ADMIN')
+         AND q.valid_from_at <= r.created_at AND (q.valid_to_at IS NULL OR q.valid_to_at > r.created_at))`,
+    level: "fail",
+  },
+  {
+    code: "R-ORD-LA1",
+    what: "đơn mang dấu luật sổ mới thì mang dấu «phí đưa đón do bên đặt trả» (hai dấu ghi cùng câu xác nhận — ADR-0283 Đ1)",
+    sql: `SELECT count(*) FROM orders WHERE agent_ledger_basis IS 1 AND transfer_fee_on_booker IS NOT 1`,
+    level: "fail",
+  },
+  {
+    // Vai của bên đặt có thể đổi sau xác nhận; dấu phí là bản chụp của đúng vị từ «đối tác trả phí» lúc xác nhận (cùng câu, cùng vị từ, không đổi về sau) nên đọc thay vai. Mốc: dòng đang là
+    // hiện hành lúc xác nhận. Hai lần đọc cách nhau 1 phút phải cùng nói «đã bắt đầu»: máy chủ đọc mốc trước khi ghi giờ xác nhận, đơn trúng đúng lúc đặt hay dừng mốc thì không kết luận.
+    code: "R-ORD-LA2",
+    what: "đơn của đối tác trả phí xác nhận từ ngày bắt đầu luật sổ mới đều mang dấu luật sổ mới (ADR-0283 Đ1)",
+    sql: `SELECT count(*) FROM orders o WHERE o.transfer_fee_on_booker = 1 AND o.agent_ledger_basis IS NOT 1 AND o.confirmed_at IS NOT NULL
+       AND ${["-0 seconds", "-60 seconds"].map((lui) => `date(o.confirmed_at, '+7 hours') >= (SELECT m.start_date FROM bil_ledger_basis_start m
+         WHERE m.valid_from_at <= strftime('%Y-%m-%dT%H:%M:%fZ', o.confirmed_at, '${lui}') ORDER BY m.valid_from_at DESC LIMIT 1)`).join(" AND ")}`,
     level: "fail",
   },
 
