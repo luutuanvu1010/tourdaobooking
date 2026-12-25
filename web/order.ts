@@ -1154,7 +1154,8 @@ function nutKeToanLanThu(order: Order, t: Api.OrderPaymentsResponse, l: Api.LanT
     ...(!laCongTy && l.nguoiThuPartyId ? [{ value: l.nguoiThuPartyId, nhan: `${l.nguoiThu} (người thu tiền cũ)` }] : []),
     ...t.keToan!.dangGiu.filter((d) => d.partyId !== l.nguoiThuPartyId).map((d) => ({ value: d.partyId, nhan: d.ten })),
   ]);
-  if (chonSua.length > 0 && ghiSoNoiBo(staff!, "ledger.write") && hienNutSuaKhoanThu(l, { choXacNhan: t.keToan!.choXacNhan, choNhanVien: t.keToan!.choNhanVien, donDaHuy: order.status === "cancelled" })) {
+  const donMoiDaChot = luatSoMoi(order) && Boolean(t.deliveredAt); // ADR-0283 Đ9: sau chốt chỉ còn yêu cầu điều chỉnh hai người (máy chủ từ chối cùng luật)
+  if (!donMoiDaChot && chonSua.length > 0 && ghiSoNoiBo(staff!, "ledger.write") && hienNutSuaKhoanThu(l, { choXacNhan: t.keToan!.choXacNhan, choNhanVien: t.keToan!.choNhanVien, donDaHuy: order.status === "cancelled" })) {
     const so = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", value: String(l.soTien) }) as HTMLInputElement;
     regroupMoney(so);
     so.addEventListener("input", () => regroupMoney(so));
@@ -1215,7 +1216,7 @@ function nutKeToanLanThu(order: Order, t: Api.OrderPaymentsResponse, l: Api.LanT
 
 /** ADR-0116: đơn đã giao — mở đề nghị phân định (ô attribution.request) và lối sang màn «Phân định trách nhiệm». Hoàn khách sau Đã giao chỉ đi đường này. */
 function khoiPhanDinh(order: Order, t: Api.OrderPaymentsResponse): HTMLElement | null {
-  if (!t.deliveredAt || order.status === "cancelled" || !can(staff!, "attribution.request") || holdsPartner(staff!)) return null;
+  if (!t.deliveredAt || luatSoMoi(order) || order.status === "cancelled" || !can(staff!, "attribution.request") || holdsPartner(staff!)) return null;
   const so = h("input", { type: "text", inputmode: "numeric", autocomplete: "off" }) as HTMLInputElement;
   so.addEventListener("input", () => regroupMoney(so));
   const lyDo = h("input", { type: "text", autocomplete: "off", maxlength: "300", placeholder: "Việc gì đã xảy ra (ít nhất 10 ký tự)" }) as HTMLInputElement;
@@ -1256,21 +1257,24 @@ function khoiKeToan(order: Order, t: Api.OrderPaymentsResponse): HTMLElement | n
     );
   });
   let hoan: HTMLElement | null = null;
-  if (t.du > 0 && ghiSoNoiBo(staff!, "payment.refund")) {
+  if (t.du > 0 && !(luatSoMoi(order) && t.deliveredAt) && ghiSoNoiBo(staff!, "payment.refund")) {
     const soTien = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", value: String(t.du) }) as HTMLInputElement;
     regroupMoney(soTien);
     soTien.addEventListener("input", () => regroupMoney(soTien));
     const hinhThuc = h("select", null, ...(["BANK_TRANSFER", "CASH", "OTHER"] as const).map((m) => h("option", { value: m }, METHOD_LABEL[m]))) as HTMLSelectElement;
     const nguoiTra = h("select", null, h("option", { value: "cong_ty" }, "Công ty"), ...kt.dangGiu.map((d) => h("option", { value: d.partyId }, d.ten))) as HTMLSelectElement;
+    // Lời chủ 25/12/2026 (đơn luật sổ mới có tiền khách trả tại quầy): khoản hoàn thuộc phần nào quyết định hướng dẫn viên có thu lại hay không — không chọn sẵn.
+    const quay = kt.hoanPhanQuay ?? [];
+    const thuocPhan = h("select", { "data-khoi": "hoan-thuoc-phan" }, h("option", { value: "" }, "Chọn"), h("option", { value: "tour_dao" }, CHU_TAM.hoanPhanTourDao), ...quay.map((q) => h("option", { value: q.partyId }, CHU_TAM.hoanPhanQuay(q.ten)))) as HTMLSelectElement;
     hoan = hangXacNhan({
       nhan: "Ghi đã trả lại tiền thừa", action: "ghi-hoan", nutGhi: "Ghi đã trả lại tiền thừa",
       cau: `Khách đã trả dư ${vnd(t.du)}. Ghi số tiền đã hoàn cho khách:`,
-      o: [h("label", null, "Số tiền (₫)", soTien), h("label", null, "Hình thức", hinhThuc), h("label", null, "Người trả cho khách", nguoiTra)],
-      kiem: () => (parseMoney(soTien.value) > 0 ? null : "Nhập số tiền hoàn."),
+      o: [h("label", null, "Số tiền (₫)", soTien), h("label", null, "Hình thức", hinhThuc), h("label", null, "Người trả cho khách", nguoiTra), ...(quay.length > 0 ? [h("label", null, CHU_TAM.hoanThuocPhan, thuocPhan)] : [])],
+      kiem: () => (parseMoney(soTien.value) <= 0 ? "Nhập số tiền hoàn." : quay.length > 0 && !thuocPhan.value ? CHU_TAM.hoanChonPhan : null),
       ghi: () =>
         api("/api/ledger/refunds", {
           method: "POST",
-          body: { orderId: order.id, soTien: parseMoney(soTien.value), hinhThuc: hinhThuc.value, nguoiTra: nguoiTra.value === "cong_ty" ? "cong_ty" : { partyId: nguoiTra.value } },
+          body: { orderId: order.id, soTien: parseMoney(soTien.value), hinhThuc: hinhThuc.value, nguoiTra: nguoiTra.value === "cong_ty" ? "cong_ty" : { partyId: nguoiTra.value }, ...(quay.length > 0 ? { thuocPhan: thuocPhan.value === "tour_dao" ? "tour_dao" : { nhaCungCapPartyId: thuocPhan.value } } : {}) },
         }),
       bao: "Đã ghi hoàn cho khách.",
     });
@@ -1278,7 +1282,7 @@ function khoiKeToan(order: Order, t: Api.OrderPaymentsResponse): HTMLElement | n
   // ADR-0088 đ2 + kiểm độc lập vòng 3: đơn đã ở bước Đã giao mà đã thu < phải thu (dữ liệu lệch từ trước bản vá) — ghi bù bằng lệnh sửa khoản thu KHÔNG khoản thu cũ.
   let bu: HTMLElement | null = null;
   const chonBu = luaChonNguoiThuSoKeToan(t.kenhThu, [{ value: "cong_ty", nhan: "Công ty" }, ...kt.dangGiu.map((d) => ({ value: d.partyId, nhan: d.ten }))]); // ADR-0178 Đ1 mục 2
-  if (t.deliveredAt && t.conLai > 0 && order.status !== "cancelled" && ghiSoNoiBo(staff!, "ledger.write") && chonBu.length > 0) {
+  if (t.deliveredAt && !luatSoMoi(order) && t.conLai > 0 && order.status !== "cancelled" && ghiSoNoiBo(staff!, "ledger.write") && chonBu.length > 0) {
     const so = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", value: String(t.conLai) }) as HTMLInputElement;
     regroupMoney(so);
     so.addEventListener("input", () => regroupMoney(so));

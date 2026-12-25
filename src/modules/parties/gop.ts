@@ -3,6 +3,7 @@
 // "Còn mở" = valid_to_date IS NULL hoặc > hôm nay (giờ VN) — dòng đóng đúng hôm nay coi là "vừa kết thúc" (kế hoạch R7).
 // Hệ quả (phán quyết F16): các đường đọc cũ dùng `>= hôm nay`, nên dòng của A đóng đúng hôm nay vẫn hiện là hiệu lực trong ngày ở đó — chấp nhận được vì A bị ẩn sau khi gộp.
 
+import { CHU_TAM } from "../../shared/so-luong-a-chu-tam.ts";
 import { vaiMoChoHoSoKhongTaiKhoan } from "../../shared/roles.ts";
 import { veKhoiPhucTruoc } from "../../shared/thung-rac.ts";
 import { laLienKetToChuc } from "../../shared/to-chuc.ts";
@@ -48,12 +49,14 @@ export type TrangThaiHauKiemGop = "KHONG" | "CHO" | "DA_KET_LUAN";
 export interface NgoaiGop {
   phuTrachDon: number; laiChuyen: number; toLaiChuyen: number; chuXeChuyen: number; soXe: number; donLechTien: string[]; donConNoTraSau?: string[];
   hauKiem: { a: TrangThaiHauKiemGop; b: TrangThaiHauKiemGop }; donTienDoi: number;
+  /** ADR-0283 Đ1 (lát L6): mã đơn theo luật sổ mới sẽ chuyển sang hồ sơ chính trong khi hồ sơ chính KHÔNG là «đối tác trả phí». Vắng hoặc rỗng ⇒ không chặn. */
+  donSoMoiThieuDoiTac?: string[];
 }
 export type MaChanGop =
   | "merge_same" | "merge_not_person" | "merge_inactive" | "merge_owner_company" | "merge_both_accounts" | "merge_source_has_account" | "merge_source_account_role"
   | "merge_role_group_conflict" | "merge_source_busy" | "merge_source_is_target" | "merge_source_future_row" | "merge_order_invalid" | "merge_source_owns_vehicle"
   | "merge_partner_label_internal" | "merge_erasure" | "merge_credit_debt" | "merge_credit_no_limit" | "merge_credit_overdue" | "merge_org_link" | "merge_party_trashed"
-  | "merge_cho_hau_kiem" | "merge_cho_hau_kiem_giu_lai";
+  | "merge_cho_hau_kiem" | "merge_cho_hau_kiem_giu_lai" | "merge_so_moi_can_doi_tac";
 export interface LyDoChan { code: MaChanGop; message: string }
 export interface KeHoachGop {
   chan: LyDoChan[];
@@ -66,7 +69,7 @@ export interface KeHoachGop {
   benThu3: string[];
 }
 
-const CAU: Record<Exclude<MaChanGop, "merge_source_busy" | "merge_order_invalid" | "merge_credit_debt">, string> = {
+const CAU: Record<Exclude<MaChanGop, "merge_source_busy" | "merge_order_invalid" | "merge_credit_debt" | "merge_so_moi_can_doi_tac">, string> = {
   merge_same: "Hồ sơ phụ và hồ sơ chính phải là hai hồ sơ khác nhau.",
   merge_not_person: "Chỉ gộp được hai hồ sơ cá nhân (chưa gộp được hồ sơ tổ chức).",
   merge_inactive: "Một trong hai hồ sơ đã ngưng dùng hoặc đã gộp vào hồ sơ khác.",
@@ -169,6 +172,8 @@ export function keHoachGop(a: HoSoGop, b: HoSoGop, ngoai: NgoaiGop, homNay: stri
   if ((ngoai.donConNoTraSau ?? []).length > 0) {
     chan.push({ code: "merge_credit_debt", message: `Có đơn trả sau của hồ sơ phụ còn nợ: ${ngoai.donConNoTraSau!.join(", ")} — chờ thanh toán xong rồi gộp.${veKhoiPhucTruoc(ngoai.donConNoTraSau!)}` });
   }
+  // ADR-0283 Đ1: đơn theo luật sổ mới chỉ đứng tên đối tác — gộp không được là đường vòng của lệnh đổi đối tác.
+  if ((ngoai.donSoMoiThieuDoiTac ?? []).length > 0) chan.push({ code: "merge_so_moi_can_doi_tac", message: `${CHU_TAM.gopCanDoiTac(ngoai.donSoMoiThieuDoiTac!.join(", "))}${veKhoiPhucTruoc(ngoai.donSoMoiThieuDoiTac!)}` });
   // [Dừng Q2] — khuyến nghị: chặn khi hồ sơ phụ đứng tên xe.
   if (ngoai.soXe > 0) chan.push(chanCo("merge_source_owns_vehicle"));
   // ADR-0213 Đ2.7: liên kết tổ chức đang mở (kể cả dòng bắt đầu sau hôm nay) ở hồ sơ phụ HOẶC hồ sơ chính ⇒ chặn. Hai loại này cũng bị loại khỏi bước 3 bên dưới.

@@ -26,10 +26,10 @@ export type CollectorRole = "COMPANY" | "STAFF" | "BOOKER" | "SUPPLIER" | "UNKNO
 /** ADR-0283 Đ5: `MUA_GIA_DAI_LY` (đối tác nợ Công ty tổng giá đại lý) và `THU_HO` (Công ty nợ đối tác phần tiền khách mà phía Tour Đảo đã nhận) — chỉ bước chốt của đơn theo luật sổ mới ghi. */
 export type DebtKind = "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON" | "MUA_GIA_DAI_LY" | "THU_HO";
 /**
- * Ba loại dòng THƯƠNG MẠI (sổ đại lý đợt 2, ADR-0079 điều 2). Chỉ thay đổi qua yêu cầu điều chỉnh có người thứ hai duyệt (ADR-0115): chờ «Đã giao» (Ruling R-P15) và
+ * Các loại dòng THƯƠNG MẠI: ba loại của phiếu «Đã giao», và hai loại của bước chốt theo luật sổ mới (ADR-0283 Đ5, Đ9 — lát L6). Ba loại đầu (sổ đại lý đợt 2, ADR-0079 điều 2). Chỉ thay đổi qua yêu cầu điều chỉnh có người thứ hai duyệt (ADR-0115): chờ «Đã giao» (Ruling R-P15) và
  * KHÔNG «Huỷ dòng sổ» riêng (`dao_dong` — BL-SDL2-DAO-DONG-TM, chủ chọn «Chặn» 19/10). MỘT nguồn cho cả `dieu-chinh.ts` lẫn `ghiDieuChinh`.
  */
-export const LOAI_DONG_THUONG_MAI: ReadonlySet<string> = new Set<DebtKind>(["HOA_HONG", "GIAM_GIA_BEN_DAT", "GIA_VON"]);
+export const LOAI_DONG_THUONG_MAI: ReadonlySet<string> = new Set<DebtKind>(["HOA_HONG", "GIAM_GIA_BEN_DAT", "GIA_VON", "MUA_GIA_DAI_LY", "THU_HO"]);
 /**
  * ADR-0251 Q3.2: loại dòng KHÔNG phải tiền khách mà một bên đang giữ hộ — ba loại thương mại, phí đưa đón (khoản bên đặt nợ Công ty) và hai loại của
  * bước chốt theo luật sổ mới (ADR-0283 Đ5: nghĩa vụ theo giá đại lý, thu hộ). Dùng ở số còn giữ của «Công nợ đại lý» và cổng
@@ -104,10 +104,11 @@ export function daTraTheoThuCho(receipts: readonly ReceiptRow[]): Map<string, nu
 }
 
 /** Khoản thu còn hiệu lực do Công ty hoặc nhân viên nhận, và khoản họ trả lại khách. Quầy trả lại khách thì bỏ: sổ ghi mọi người trả không phải Công ty là vai «nhân viên», nên nhận ra quầy
- * bằng khoản khách trả tại quầy của chính đơn (kể cả khoản đã huỷ). */
+ * bằng khoản khách trả tại quầy của chính đơn (kể cả khoản đã huỷ). Công ty trả lại tiền THUỘC phần quầy («thu cho» của khoản hoàn là quầy đó) cũng bỏ: hướng dẫn viên không thu bù (lời chủ
+ * 25/12/2026). Khoản hoàn ghi trước lát L6 luôn mang «thu cho» Công ty nên không đổi. */
 function phiaTourDao<T extends ReceiptRow>(receipts: readonly T[]): T[] {
   const quay = new Set(receipts.flatMap((r) => (r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "SUPPLIER" && r.collectorPartyId ? [r.collectorPartyId] : [])));
-  return hieuLuc(receipts).filter((r) => (r.collectorRole === "COMPANY" || r.collectorRole === "STAFF") && !(r.kind === "CUSTOMER_REFUND" && r.collectorPartyId !== null && quay.has(r.collectorPartyId)));
+  return hieuLuc(receipts).filter((r) => (r.collectorRole === "COMPANY" || r.collectorRole === "STAFF") && !(r.kind === "CUSTOMER_REFUND" && [r.collectorPartyId, r.collectedForPartyId ?? null].some((p) => p !== null && quay.has(p))));
 }
 /** Khách đã trả cho CHÍNH Tour Đảo, ròng, mọi hình thức, gồm khoản đang chờ; tiền tại quầy không tính (ADR-0284 Đ8 mục 3: câu không hoàn lại chỉ nói về khoản này). */
 export const daTraTourDao = (receipts: readonly ReceiptRow[]): number => phiaTourDao(receipts).reduce((s, r) => s + (r.kind === "CUSTOMER_REFUND" ? -r.amount : r.amount), 0);

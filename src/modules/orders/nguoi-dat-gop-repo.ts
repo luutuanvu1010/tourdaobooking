@@ -4,6 +4,8 @@
 import type { DonCuaNguoiDatTom } from "../../shared/router.ts";
 import { defineSql } from "../../shared/sql-registry.ts";
 import { maHoacNhanDaXoa } from "../../shared/thung-rac.ts";
+import { coSoTuDau } from "../../shared/so-luong-a.ts";
+import { VE_BEN_DAT_HUONG } from "./chang-hanh-khach-repo.ts";
 import { DIEU_KIEN_DON_CON_SONG } from "./thung-rac-repo.ts";
 
 /** Phần điều kiện tiền của trigger orders_money_update (0007) mà bề mặt mới được đọc: đơn thoả điều kiện này thì MỌI câu UPDATE lên nó bị CSDL từ chối.
@@ -14,16 +16,18 @@ const DON_CUA_NGUOI_DAT = defineSql(
   "orders",
   "don_cua_nguoi_dat",
   `SELECT o.order_code, o.status, o.delivered_at, ${LECH_TIEN} AS lech, NOT ${DIEU_KIEN_DON_CON_SONG("o")} AS da_xoa,
-     (o.payment_term = 'CREDIT' OR (SELECT c.enabled FROM ord_checkin_payment c WHERE c.order_id = o.id ORDER BY c.valid_from_at DESC LIMIT 1) IS 1) AS tien
+     (o.payment_term = 'CREDIT' OR (SELECT c.enabled FROM ord_checkin_payment c WHERE c.order_id = o.id ORDER BY c.valid_from_at DESC LIMIT 1) IS 1) AS tien,
+     o.agent_ledger_basis AS dau
    FROM orders o WHERE o.booker_party_id = ?1 ORDER BY o.order_code`,
 );
 // ?1 người đặt cũ (A), ?2 người đặt mới (B), ?3 mốc lô (ISO UTC). updated_at tăng NGHIÊM NGẶT (khuôn nextStamp của repository.ts): mốc lô nếu lớn hơn, không
-// thì mốc cũ + 1 mili-giây. Lính gác: A còn đang dùng (lô thua cuộc đua gộp — A đã bị lật — thì không chạm đơn nào), B là cá nhân đang dùng.
+// thì mốc cũ + 1 mili-giây. ADR-0283 Đ1: đơn luật sổ mới mà hồ sơ chính (vừa) không còn là đối tác ⇒ giờ sửa thành NULL, cột NOT NULL huỷ cả lô (kế hoạch gộp đã chặn trước với câu rõ).
+// KHÔNG đặt cột dấu trong SET: khoá Thùng rác xét theo tên cột. Lính gác: A còn đang dùng (lô thua cuộc đua gộp — A đã bị lật — thì không chạm đơn nào), B là cá nhân đang dùng.
 const DOI_NGUOI_DAT = defineSql(
   "orders",
   "doi_nguoi_dat_gop",
   `UPDATE orders SET booker_party_id = ?2,
-     updated_at = CASE WHEN ?3 > updated_at THEN ?3 ELSE strftime('%Y-%m-%dT%H:%M:%fZ', updated_at, '+0.001 seconds') END
+     updated_at = CASE WHEN agent_ledger_basis IS 1 AND NOT ${VE_BEN_DAT_HUONG("?2")} THEN NULL WHEN ?3 > updated_at THEN ?3 ELSE strftime('%Y-%m-%dT%H:%M:%fZ', updated_at, '+0.001 seconds') END
    WHERE booker_party_id = ?1 AND status IN ('draft', 'confirmed') AND delivered_at IS NULL
      AND EXISTS (SELECT 1 FROM v_pty_party_label WHERE id = ?1 AND active = 1)
      AND EXISTS (SELECT 1 FROM v_pty_party_label WHERE id = ?2 AND active = 1 AND party_kind = 'PERSON')`,
@@ -31,7 +35,7 @@ const DOI_NGUOI_DAT = defineSql(
 
 // Kiểu DonCuaNguoiDatTom khai MỘT lần ở src/shared/router.ts (shared không được import module).
 export async function donCuaNguoiDat(db: D1Database, partyId: string): Promise<DonCuaNguoiDatTom> {
-  const { results } = await db.prepare(DON_CUA_NGUOI_DAT).bind(partyId).all<{ order_code: string; status: string; delivered_at: string | null; lech: number; da_xoa: number; tien: number }>();
+  const { results } = await db.prepare(DON_CUA_NGUOI_DAT).bind(partyId).all<{ order_code: string; status: string; delivered_at: string | null; lech: number; da_xoa: number; tien: number; dau: number | null }>();
   const seDoi = results.filter((r) => r.status !== "cancelled" && r.delivered_at === null);
   const conSong = (r: { da_xoa: number }) => r.da_xoa !== 1;
   return {
@@ -45,6 +49,7 @@ export async function donCuaNguoiDat(db: D1Database, partyId: string): Promise<D
     lechTien: maHoacNhanDaXoa(seDoi.filter((r) => r.lech === 1 && r.status !== "draft").map((r) => ({ ma: r.order_code, daXoa: r.da_xoa === 1 }))),
     maDoi: maHoacNhanDaXoa(seDoi.filter((r) => r.status !== "draft").map((r) => ({ ma: r.order_code, daXoa: r.da_xoa === 1 }))),
     // ADR-0257 Đ5.6: đơn ĐÃ XÁC NHẬN sẽ đổi người đặt mà là trả sau / «Trả lúc check-in» — cùng điều kiện trigger orders_cho_hau_kiem_upd (dòng check-in hiệu lực bật). Chỉ đếm.
+    maSoMoi: maHoacNhanDaXoa(seDoi.filter((r) => coSoTuDau(r.status, r.dau) === true).map((r) => ({ ma: r.order_code, daXoa: r.da_xoa === 1 }))),
     tienDoi: seDoi.filter((r) => r.status !== "draft" && r.tien === 1).length,
   };
 }

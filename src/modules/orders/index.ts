@@ -3074,7 +3074,7 @@ async function boTongDonDaiLy<T extends { id: string; total?: number }>(db: D1Da
     return con;
   });
 }
-export { haiSoKhachNhieuDon, type HaiSoCuaDon } from "./chang-hanh-khach-repo"; // ADR-0284 Đ6: receipt ghép số cần thu
+export { haiSoKhachNhieuDon, type HaiSoCuaDon } from "./chang-hanh-khach-repo"; // ADR-0284 Đ6: receipt ghép số cần thu; lát L6: gốc lắp ráp tiêm cho chuyển cọc và gộp hồ sơ
 export { donDaiLyTrongTap, giaDaiLyNhieuDon, type DongGiaDaiLy, type DongPhiGiaDaiLy, type GiaDaiLyDon } from "./gia-dai-ly";
 // ADR-0068 Đ1 bước 5: CHỈ gốc lắp ráp gọi (ctx.gopHoSo của route gộp hồ sơ) — bài siết ở src/architecture.test.ts.
 export { cauDoiNguoiDat, donChuaXacNhanCua, donCuaNguoiDat } from "./nguoi-dat-gop-repo";

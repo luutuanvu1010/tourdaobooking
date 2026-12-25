@@ -36,6 +36,7 @@ const DUOC_NHAC_COT: Record<string, string> = {
   "src/shared/so-luong-a.ts": "hàm thuần",
   "src/modules/orders/chang-hanh-khach-repo.ts": "câu xác nhận ghi dấu",
   "src/modules/orders/repository.ts": "đọc cột rồi đưa thẳng vào hàm thuần; vế gác của câu đổi khách",
+  "src/modules/orders/nguoi-dat-gop-repo.ts": "đọc cột rồi đưa thẳng vào hàm thuần; vế gác của câu đổi người đặt khi gộp hồ sơ",
   "src/modules/billing/so-luong-a-repo.ts": "đọc view công bố rồi đưa thẳng vào hàm thuần (một nơi cho cả billing)",
   "scripts/audit-checks.mjs": "câu kiểm dữ liệu (SQL)",
 };

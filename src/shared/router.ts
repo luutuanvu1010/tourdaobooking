@@ -86,6 +86,8 @@ export interface ViecCuaHoSo { phuTrachDon: number; laiChuyen: number; toLaiChuy
  */
 export interface DonCuaNguoiDatTom {
   doi: number; giuDaGiao: number; giuDaHuy: number; doiConSong: number; giuConSong: number; lechTien: string[]; maDoi: string[]; tienDoi: number;
+  /** ADR-0283 Đ1 (lát L6): mã các đơn theo luật sổ mới sẽ đổi người đặt — hồ sơ chính phải là «đối tác trả phí» (`GopHoSoNoi.laDoiTacTraPhi`). */
+  maSoMoi: string[];
 }
 /**
  * ADR-0155 C3 — việc dở khi gỡ vai được hưởng cuối cùng của hồ sơ chưa có tài khoản. `parties` không import orders / pricing: gốc lắp ráp nối (khuôn `GopHoSoNoi`).
@@ -138,6 +140,8 @@ export interface GopHoSoNoi {
   coHanMucTraSauMo: (partyId: string) => Promise<boolean>;
   /** ADR-0181 Đ2 (b): câu chưa chạy của billing đóng hạn mức khi hồ sơ hết vai được hưởng — nối SAU câu đóng vai trong cùng `db.batch()`. Câu tự kiểm điều kiện. */
   cauDongHanMucKhiHetVai: (partyId: string, at: string, by: string) => D1PreparedStatement[];
+  /** ADR-0283 Đ1: hồ sơ có là «đối tác trả phí» không — cùng vị từ với dấu luật sổ (`benDatHuong` của orders). */
+  laDoiTacTraPhi: (partyId: string) => Promise<boolean>;
   cauDoiDon: (tuPartyId: string, sangPartyId: string, at: string) => D1PreparedStatement;
   soDongNo: (partyId: string) => Promise<number>;
   soDangNhap: () => Promise<{ partyId: string; phone: string }[]>;
@@ -579,6 +583,8 @@ export interface Ctx<A extends Access = Access> {
   tienDonVe: (orderId: string) => Promise<{ daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number; traSau?: { hanTra: string | null; hetAnHan: string | null; no: number } | null; congNoDoiTac?: CongNoDoiTac | null } | null>;
   /** Màn quét vé (ADR-0282 Đ9, ADR-0284 Đ6): số còn cần thu của khách ở đơn theo luật sổ mới (`receipt.soCanThuKhach`), chỉ để CHỌN CÂU. null = không áp dụng hoặc không đọc được. */
   soCanThuKhach: (orderId: string) => Promise<number | null>;
+  /** ADR-0284 Đ8 mục 5 (lát L6): số khách đã trả ĐỐI TÁC ghi trên một đơn theo luật sổ mới, cho lệnh chuyển cọc của billing (billing không đọc cột này). 0 = không có, hoặc đơn luật cũ; null = không đọc được. */
+  soKhachTraDoiTac: (orderId: string) => Promise<number | null>;
   /** `chanVeDaMoTraSau` (BẮT BUỘC, kế hoạch 2026-11-05 Task 2): `qua.chanVeDaMo` của cổng huỷ Trả sau — lô mang câu bảo vệ «vé HÃNG NGOÀI vừa mở» (ADR-0175 Đ2.6) kể cả khi người bấm không giữ quyền Đối tác; người giữ quyền Đối tác luôn mang câu bảo vệ mọi loại vé. */
   /** `null` (Task 5 việc B): lô huỷ phải mang câu bảo vệ mà không soạn được câu trả vé ⇒ nơi gọi trả 503 `VE_CHUA_SOAN_DUOC`, KHÔNG chạy lô (bỏ câu bảo vệ = mở cửa). */
   traVeKhiHuy: (orderId: string, lyDo: "DON_HUY" | "RUT_XAC_NHAN", chanVeDaMoTraSau: boolean) => Promise<D1PreparedStatement[] | null>;
@@ -879,6 +885,8 @@ export interface AppOptions {
     dichVuChoVe: (env: Env, orderId: string) => Promise<{ serviceId: string; catalogCode: string; ngayDi: string; coVe: boolean; nguonVe: NguonVe; pax: { adult: number; child: number; senior: number; infant: number } }[]>;
     tienDonVe: (env: Env, orderId: string) => Promise<{ daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number; traSau?: { hanTra: string | null; hetAnHan: string | null; no: number } | null; congNoDoiTac?: CongNoDoiTac | null } | null>;
     soCanThuKhach: (env: Env, orderId: string) => Promise<number | null>;
+    /** ADR-0284 Đ8 mục 5: `haiSoKhachNhieuDon` của orders. Thiếu (khung thử cố ý) hoặc lỗi ⇒ null, lệnh chuyển cọc vào đơn luật mới bị từ chối. */
+    soKhachTraDoiTac: (env: Env, orderId: string) => Promise<number>;
     /** ADR-0148 Đ1. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `ngayChupGanNhat` của orders); thiếu (khung thử cố ý) → router trả `null` (route Sửa / Đổi / Ngừng của pricing 503). */
     hoiDaChup: (env: Env, q: HoiDaChup) => Promise<string | null>;
     /** ADR-0220 Đ5. Thiếu (khung thử cố ý) → router trả `null`. */
@@ -1130,6 +1138,7 @@ export function createApp(opts: AppOptions) {
         coHanMucTraSauMo: (id) => opts.injected.gopHoSo(envH).coHanMucTraSauMo(id),
         cauDongHanMucKhiHetVai: (id, at, by) => opts.injected.gopHoSo(envH).cauDongHanMucKhiHetVai(id, at, by),
         cauDoiDon: (tu, sang, at) => opts.injected.gopHoSo(envH).cauDoiDon(tu, sang, at),
+        laDoiTacTraPhi: (id) => opts.injected.gopHoSo(envH).laDoiTacTraPhi(id),
         soDongNo: (id) => opts.injected.gopHoSo(envH).soDongNo(id),
         soDangNhap: () => opts.injected.gopHoSo(envH).soDangNhap(),
       },
@@ -1174,6 +1183,10 @@ export function createApp(opts: AppOptions) {
       dichVuChoVe: async (id) => (typeof opts.injected.dichVuChoVe === "function" ? opts.injected.dichVuChoVe(envH, id) : []),
       tienDonVe: async (id) => (typeof opts.injected.tienDonVe === "function" ? opts.injected.tienDonVe(envH, id) : null),
       soCanThuKhach: async (id) => (typeof opts.injected.soCanThuKhach === "function" ? opts.injected.soCanThuKhach(envH, id) : null),
+      soKhachTraDoiTac: async (id) => {
+        if (typeof opts.injected.soKhachTraDoiTac !== "function") return null;
+        try { return await opts.injected.soKhachTraDoiTac(envH, id); } catch (e) { console.error("so_khach_tra_doi_tac_loi", e instanceof Error ? e.name : "loi"); return null; }
+      },
       traVeKhiHuy: async (id, lyDo, chanVeDaMoTraSau) => (who && typeof opts.injected.traVeKhiHuy === "function" ? opts.injected.traVeKhiHuy(envH, who, id, lyDo, chanVeDaMoTraSau) : []),
       canBangVeSauSuaKhach: async (id) => { if (who && typeof opts.injected.canBangVeSauSuaKhach === "function") await opts.injected.canBangVeSauSuaKhach(envH, who, id); },
       donChoCapBu: async (ma, toiDa) => (typeof opts.injected.donChoCapBu === "function" ? opts.injected.donChoCapBu(envH, ma, toiDa) : { ids: [], conNua: false }),

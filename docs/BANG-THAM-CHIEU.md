@@ -485,13 +485,19 @@ Chữ ĐANG HIỆN là tên hiện hành; máy vẫn canh chữ đó. Khi chủ 
 | Cần bổ sung | `web/dang-ky-hang-cho.ts`: Cần bổ sung | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 | Ngưng tài khoản (hậu kiểm) | `web/dang-ky-hang-cho.ts`: Ngưng tài khoản | Phiếu đăng ký đối tác | ADR-0257 Đ4.2 (tên kết luận nguyên văn ADR), AI khai 2026-12-10, chờ chủ chọn |
 
-## Việc quan trọng (439)
+## Việc quan trọng (440)
 
 ### Tách nhiệm vụ (tiền)
 
 | Tên | Màn hình | Thật sự làm gì | Hỏi lại | Hoàn tác | Đường lệnh, nhật ký | Nơi đặt nút | Trạng thái |
 |---|---|---|---|---|---|---|---|
 | **Đã soát** | Sổ công nợ › bộ lọc «Cần người thứ hai soát» | Ghi nhận rằng BẠN (Kế toán khác hoặc Quản trị hệ thống) đã xem một dòng tiền do chính người lập đơn ghi. Không đổi số tiền. Máy chủ và CSDL cùng chặn nếu bạn chính là người đã ghi dòng đó (403), hay dòng đã có người soát (409). | không | không: dòng soát chỉ-thêm; soát nhầm thì báo Kế toán trưởng (nhật ký còn tên người soát) | `/api/ledger/tu-ghi/:x/da-soat`<br>nhật ký `ledger_self_write_reviewed` | `web/so-cong-no.ts`: Đã soát | đã chốt (ADR-0187 Đ3 mức (a), chủ duyệt 2026-11-08 «Duyệt, mức a» — chữ nguyên văn ADR) |
+
+### Trả lại tiền cho đối tác
+
+| Tên | Màn hình | Thật sự làm gì | Hỏi lại | Hoàn tác | Đường lệnh, nhật ký | Nơi đặt nút | Trạng thái |
+|---|---|---|---|---|---|---|---|
+| **Công ty trả** | Sổ công nợ › trang chi tiết một bên › nhóm «Công ty nợ bên này» (từng đơn theo cách ghi sổ mới) | Ghi rằng Công ty đã trả lại cho đối tác số tiền Công ty đang nợ họ ở đơn đó (cả số hoặc một phần, không quá số đang nợ theo sổ). Nền tảng chỉ ghi sổ, không chuyển tiền. Ghi kèm được số chứng từ của Kế toán. Tiền đối tác nộp trước cho đơn chưa qua bước «Đối tác đã trả đủ» không trả bằng nút này. | có hộp nhập (số tiền, số chứng từ không bắt buộc) | một phần: ghi ngược ở sổ công nợ (huỷ dòng sổ, hoặc yêu cầu điều chỉnh có người thứ hai duyệt), cần Kế toán | `/api/ledger/settlements`<br>nhật ký `ledger_settlement` | `web/cong-ty-tra.ts`: Công ty trả<br>`web/cong-ty-tra.ts`: Ghi Công ty trả | đã chốt (ADR-0283 Đ10 (câu 2 phương án a), chủ duyệt 2026-12-25 «ok theo khuyến nghị» — tên nút nguyên văn ADR) |
 
 ### Kiểm vé đơn chờ
 

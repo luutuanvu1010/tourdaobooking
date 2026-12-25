@@ -13,7 +13,9 @@ import { taiKhoanCuaHoSo, taiKhoanDangDungCuaHoSo } from "./dieu-chinh-repo";
 import { chenPhanDinhStatement, dongGiuHoCacDon, dsPhanDinh, hoanPhanDinhStatement, phanDinhCuaBenChiu, phanDinhTheoDon, phanDinhTheoId, thongTinBenChiu, type DongGiuHo, type DongPhanDinh } from "./phan-dinh-repo";
 import { lineIfPostingStatement, linesOfOrder, orderOwners, ownerCompanyId, partyLabels, postingIfReceiptStatement, postingPlainStatement, receiptsOfOrder } from "./repository";
 import { CAU_DA_NOP_PHAN_DINH, CAU_KHACH_CHUA_TRA_DONG_NAO, METHOD_CODES, conLai, dong, kiemHoanNguoiGiu, kiemLoPhanDinh, sinhDongHoanKhach, soDaNopKhoanPhanDinh, soDuGiuHo } from "./rules";
-import { CHUA_CO_CONG_TY, PARTY_ID_RE, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiTrigger, toLineRow, toReceiptRow, type KetQua, type NguoiGoi } from "./service";
+import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { luatMoiCuaDon } from "./so-luong-a-repo";
+import { CHUA_CO_CONG_TY, DON_MOI_DA_CHOT, PARTY_ID_RE, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiTrigger, toLineRow, toReceiptRow, type KetQua, type NguoiGoi } from "./service";
 import { chuanBiLoThay, kiemNgayThay, loiLoThay, phaiThuSauThay } from "./thay-lan-thu";
 import { phaiThuHienHanh } from "./thay-lan-thu-repo";
 import { cauTangChoDon } from "./tra-sau-tang";
@@ -50,6 +52,9 @@ export function khoanCua(dongDon: readonly DongPhanDinh[], goc: DongPhanDinh): {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Đề nghị
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
+/** ADR-0283 Đ9: luật «Hoàn tiền, bồi thường» dựa trên «đã thu bán lẻ bằng phải thu», đơn theo luật sổ mới không có điều đó ⇒ không đề nghị, không quyết, không ghi tiền (để sau). */
+const chanSoMoi = async (db: D1Database, orderId: string): Promise<{ ok: false; res: Response } | null> => ((await luatMoiCuaDon(db, orderId)) ? DON_MOI_DA_CHOT(CHU_TAM.sauChotHoanKhach) : null);
+
 export async function taoDeNghi(db: D1Database, input: { raw: unknown; ai: NguoiGoi }): Promise<KetQua<{ id: string; orderId: string }>> {
   const b = (input.raw ?? {}) as Record<string, unknown>;
   if (typeof b.orderId !== "string" || !UUID_RE.test(b.orderId)) return loi(400, "invalid_input", "Mã đơn không hợp lệ.");
@@ -60,6 +65,8 @@ export async function taoDeNghi(db: D1Database, input: { raw: unknown; ai: Nguoi
   const owners = await orderOwners(db, [b.orderId]);
   if (!owners.has(b.orderId)) return loi(404, "not_found", "Không tìm thấy đơn.");
   if ((await phaiThuHienHanh(db, b.orderId)) === null) return loi(409, "not_delivered", "Đơn chưa tới bước Đối tác đã trả đủ — trước bước Đối tác đã trả đủ, khoản thu và hoàn khách đi đường thường.");
+  const chan = await chanSoMoi(db, b.orderId);
+  if (chan) return chan;
   const id = crypto.randomUUID();
   const at = new Date().toISOString();
   await db.batch([
@@ -88,6 +95,8 @@ export async function phanDinh(db: D1Database, input: { requestId: string; raw: 
   if (!UUID_RE.test(input.requestId)) return NOT_FOUND();
   const q = await phanDinhTheoId(db, input.requestId);
   if (!q || q.step_code !== "REQUEST") return NOT_FOUND();
+  const chan = await chanSoMoi(db, q.order_id);
+  if (chan) return chan;
   const b = (input.raw ?? {}) as Record<string, unknown>;
   if (!laMaTruongHop(b.truongHop)) return loi(400, "invalid_input", "Chọn trường hợp.");
   const so = docSoTien(b.soTien);
@@ -210,6 +219,8 @@ export async function ghiTheoPhanDinh(db: D1Database, input: { rulingId: string;
   const r = await phanDinhTheoId(db, input.rulingId);
   if (!r || r.step_code !== "RULING") return NOT_FOUND();
   if (r.created_by === input.ai.staffId) return CUNG_NGUOI();
+  const chan = await chanSoMoi(db, r.order_id);
+  if (chan) return chan;
   const dongDon = await phanDinhTheoDon(db, r.order_id);
   if (dongDon.some((d) => d.target_id === r.id && (d.step_code === "POSTED" || d.step_code === "REASSIGNED"))) return loi(409, "stale", "Quyết định này đã được ghi tiền.");
   const b = (input.raw ?? {}) as Record<string, unknown>;

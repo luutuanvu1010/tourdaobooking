@@ -2938,7 +2938,8 @@ export interface OrderPaymentsResponse {
    * «Công ty đã nhận»); `choBenKia` = id khoản thu khách trả cho bên đặt / tại quầy nhà cung cấp chờ «Bên kia đã nhận» (ADR-0132).
    * `choNhanVien` (ADR-0287) = id khoản tiền mặt nhân viên đã thu chờ Kế toán xác nhận — chỉ ở đơn theo luật sổ mới, vắng khi không có.
    */
-  keToan: { dangGiu: { partyId: string; ten: string; soTien: number; choXacNhan: number }[]; choXacNhan: string[]; choBenKia: string[]; choNhanVien?: string[] } | null;
+  /** `hoanPhanQuay` (lời chủ 25/12/2026; chỉ đơn theo luật sổ mới có tiền khách trả cho quầy, không tài khoản Đối tác): các quầy và số khách đã trả, để Kế toán chọn khoản hoàn thuộc phần nào. */
+  keToan: { dangGiu: { partyId: string; ten: string; soTien: number; choXacNhan: number }[]; choXacNhan: string[]; choBenKia: string[]; choNhanVien?: string[]; hoanPhanQuay?: { partyId: string; ten: string; daTra: number }[] } | null;
   /** ADR-0089: tiền cọc của ĐƠN HUỶ (null với đơn không huỷ). */
   coc: CocDonDto | null;
   /**
