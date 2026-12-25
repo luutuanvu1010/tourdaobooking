@@ -29,6 +29,10 @@ export const CHU_TAM = {
     chuaChonNgay: "Chọn ngày bắt đầu.",
     hoiDat: (ngay: string) => `Bắt đầu cách ghi sổ mới từ ${ngay}?`,
     hauQuaDat: "Từ ngày này, mọi đơn của đối tác khi xác nhận ghi sổ theo cách mới và không quay về cách cũ được. Không lùi ngày được.",
+    /** Đang áp dụng mà đặt lại một ngày ở phía trước. */
+    hauQuaDatXaHon: (ngay: string) => `Cách ghi sổ mới đang áp dụng. Đặt ngày này thì đơn của đối tác xác nhận từ bây giờ tới trước ngày ${ngay} quay về ghi sổ theo cách cũ. Từ ngày ${ngay} mới theo cách mới trở lại. Đơn đã xác nhận theo cách mới giữ nguyên.`,
+    /** Gỡ ở lát L9, khi bước «Xác nhận đối tác đã trả đủ» của đơn theo cách mới đã làm xong. */
+    chuaDungDuoc: "Chưa dùng được lúc này: đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được. Chờ Nền tảng làm xong bước đó rồi mới đặt ngày.",
     hoiDung: "Dừng cách ghi sổ mới?",
     hauQuaDung: "Đơn xác nhận sau lúc này ghi sổ theo cách cũ. Đơn đã xác nhận theo cách mới giữ nguyên cách mới.",
     daDat: (ngay: string) => `Đã đặt ngày bắt đầu ${ngay}.`,
@@ -50,6 +54,10 @@ export const CHU_TAM = {
   doiBenDatHoiTienKhach: "Đơn đang có hai số tiền của đối tác cũ. Xem lại cho đúng với đối tác mới rồi bấm «Lưu khách».",
   /** Cùng chỗ đó, với người đổi được đối tác mà không sửa được hai số (Bán hàng phụ trách). */
   doiBenDatChiGiu: "Bạn giữ hai số này được. Cần sửa thì nhờ người lập đơn, «Người phụ trách» hoặc Quản trị.",
+  /** Phiếu công nợ khi có tiền mặt chờ Kế toán: số trên QR là số SAU KHI đã trừ khoản chờ (ADR-0287 mục 4). */
+  soCanChuyen: "Số cần chuyển, đã trừ khoản đang chờ",
+  chuyenDungSoNay: "Chuyển đúng số này (cũng là số trên mã QR), không chuyển theo «Công nợ còn lại».",
+  khongCanChuyen: "Chưa cần chuyển thêm: khoản đang chờ Kế toán xác nhận đã đủ số còn nợ.",
   /** ADR-0287: cụm chèn vào câu giữ bước chốt «Còn khoản … đang chờ Kế toán xác nhận» khi khoản chờ là tiền mặt nhân viên thu. */
   cumTienMatCho: "tiền mặt nhân viên đã thu",
   /** ADR-0287: nhãn của khoản trong hàng chờ của Kế toán (Sổ công nợ, Trang chủ); `ten` = người thu. */

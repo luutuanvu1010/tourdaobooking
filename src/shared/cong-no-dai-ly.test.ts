@@ -1,7 +1,7 @@
 // ADR-0246 Đ2 (chủ duyệt 8/12/2026): luật thuần «ai làm thay bên đặt» (`lamThayBenDat`) — một hàm cho máy chủ và giao diện. Không I/O.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NUT_GHI_THAY, dongKhachDaTraDoiTac, lamThayBenDat } from "./cong-no-dai-ly.ts";
+import { NUT_GHI_THAY, dongKhachDaTraDoiTac, lamThayBenDat, soCanChuyen } from "./cong-no-dai-ly.ts";
 import { QUYEN_DUOC_GIAO_BAN_HANG, duocGiaoTheoO } from "./ban-hang-phu-trach.ts";
 import type { PermissionCode } from "./permissions.ts";
 
@@ -39,4 +39,10 @@ test("Bán hàng phụ trách KHÔNG được cộng ô ghi thay (ADR-0142 QĐ1,
 test("Chữ trên màn (ADR-0246 «Chữ trên màn»): nút và dòng «Khách đã trả đối tác»", () => {
   assert.equal(NUT_GHI_THAY, "Ghi đối tác đã chuyển tiền");
   assert.equal(dongKhachDaTraDoiTac("1.000.000 ₫"), "Khách đã trả đối tác 1.000.000 ₫");
+});
+
+test("phiếu có tiền mặt nhân viên chờ Kế toán: số cần chuyển là trần nộp (= số trên QR), không phải Công nợ còn lại; không có khoản chờ đó thì phiếu như trước", () => {
+  assert.deepEqual(soCanChuyen({ tran: 447_500, nhanVienCho: 550_000 }), { so: 447_500 });
+  assert.deepEqual(soCanChuyen({ tran: 0, nhanVienCho: 997_500 }), { so: 0 });
+  for (const n of [{ tran: 997_500 }, { tran: 997_500, nhanVienCho: 0 }, null, undefined]) assert.equal(soCanChuyen(n), null);
 });

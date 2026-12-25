@@ -414,3 +414,12 @@ test("danh sách Đơn hàng: hướng dẫn viên nhận cờ «chỉ hiện s�
   if (h.has(daHuy)) assert.equal(h.get(daHuy)!.chiCanThu, true);
   for (const as of [SUP, KT, SALES]) assert.deepEqual([...(await ds(as)).values()].filter((o) => o.chiCanThu), [], as);
 });
+
+test("đơn huỷ luật cũ chưa thu gì: giữ nhãn của ADR-0089, không mang cờ «chưa có tiền» của luật sổ mới", async () => {
+  const w = await dung({ checkin: true });
+  const id = await donB(w, { traLucCheckin: true });
+  await datMocSo(w);
+  await huy(w, id);
+  const coc = (await w.call("GET", `/api/orders/${id}/payments`, { as: KT })).json.coc;
+  assert.deepEqual([coc.nhan, "chuaCoTien" in coc], ["Thu trước giữ lại – khách huỷ", false]);
+});

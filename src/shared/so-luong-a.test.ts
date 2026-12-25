@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { dauSoLucXacNhan, theoLuatSoMoi, tinhNhapTheoMoc } from "./so-luong-a.ts";
+import { dauSoLucXacNhan, theoLuatSoMoi, tinhNhapTheoMoc, datMocXaHon } from "./so-luong-a.ts";
 
 const nhap = (benDatTraPhi: boolean, moc: string | null, homNay: string) => ({ status: "draft", dau: null, benDatTraPhi, moc, homNay });
 
@@ -52,4 +52,13 @@ test("tĩnh: ngoài danh sách khai, không tệp mã nào nhắc cột dấu `a
   for (const t of ["src", "web", "scripts"]) quet(t);
   assert.ok(nhac.includes("src/modules/orders/chang-hanh-khach-repo.ts"), "chống bài rỗng");
   assert.deepEqual(nhac.filter((p) => !(p in DUOC_NHAC_COT)), []);
+});
+
+test("đặt lại ngày bắt đầu: chỉ khi đang áp dụng mà ngày mới ở phía trước thì đơn quay về cách cũ một thời gian", () => {
+  const h = (dangAp: string | null, moi: string) => datMocXaHon({ dangAp, moi, homNay: "2026-12-25" });
+  assert.equal(h("2026-12-20", "2026-12-31"), true);
+  assert.equal(h("2026-12-25", "2026-12-26"), true, "bắt đầu đúng hôm nay cũng là đang áp dụng");
+  assert.equal(h("2026-12-20", "2026-12-25"), false, "đặt lại hôm nay: không hở ngày nào");
+  assert.equal(h("2026-12-28", "2026-12-31"), false, "chưa tới ngày thì chưa áp dụng");
+  assert.equal(h(null, "2026-12-31"), false);
 });

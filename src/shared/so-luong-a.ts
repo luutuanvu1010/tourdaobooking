@@ -21,3 +21,6 @@ export const coSoTuDau = (status: string, dau: unknown): boolean | null =>
 /** Điền cờ cho NHÁP theo mốc (`phiBenDatTra` của nháp chính là «bên đặt hiện là đối tác trả phí»); đơn đã rời nháp giữ nguyên. */
 export const tinhNhapTheoMoc = <T extends { status: string; phiBenDatTra: boolean; soLuongA: boolean | null }>(o: T, moc: string | null, homNay: string): T =>
   o.status === "draft" ? { ...o, soLuongA: theoLuatSoMoi({ status: o.status, dau: null, benDatTraPhi: o.phiBenDatTra, moc, homNay }) } : o;
+
+/** Đặt lại ngày bắt đầu lúc cách ghi sổ mới ĐANG áp dụng mà ngày mới còn ở phía trước: từ giờ tới ngày đó đơn xác nhận quay về luật cũ (mốc đang áp là dòng đặt sau cùng) — hộp hỏi lại phải nói ra. */
+export const datMocXaHon = (i: { dangAp: string | null; moi: string; homNay: string }): boolean => i.dangAp !== null && i.dangAp <= i.homNay && i.moi > i.homNay;

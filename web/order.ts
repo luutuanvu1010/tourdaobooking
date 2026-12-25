@@ -53,7 +53,7 @@ import { CHU_MIEN_PHI, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
 import { can, holdsPartner, seesOnlyAssignedOrders } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
-import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, laTaiKhoanDoiTac } from "../src/shared/cong-no-dai-ly";
+import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, laTaiKhoanDoiTac, soCanChuyen } from "../src/shared/cong-no-dai-ly";
 import { khoiKhoanNop } from "./khoan-nop-ui";
 import { GHI_CHU_HUY_TOI_DA, NHOM_HUY_NHAN, luaChonLyDo, nhanNhomHuy } from "../src/shared/ly-do-huy";
 import { nhanTienDaTra as nhanTienLuat } from "../src/shared/nhan-tien";
@@ -1618,7 +1618,8 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
       if (soSan !== undefined && e instanceof ApiError && e.status === 400) return doc();
       throw e;
     });
-    const dong = (nhan: string, so: string, khoa?: string) => h("p", khoa ? { "data-so": khoa } : null, `${nhan}: `, h("strong", null, so));
+    const can = soCanChuyen(p.nop);
+    const dong = (nhan: string, so: string, khoa?: string) => h("p", khoa ? { "data-so": khoa } : null, `${nhan}: `, can && khoa !== "can-chuyen" ? so : h("strong", null, so));
     const canvas = h("canvas", { class: "qr-anh", role: "img", "aria-label": "Mã QR công nợ với Tour Đảo", hidden: true }) as HTMLCanvasElement;
     const dongQr = h("div", { class: "qr-dong", hidden: true });
     replaceChildren(
@@ -1627,9 +1628,11 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
       dong("Tổng công nợ", vnd(p.tong), "tong"),
       dong("Đã thu", vnd(p.daThu), "da-thu"),
       p.conLai < 0 ? dong("Tour Đảo nợ đại lý", vnd(-p.conLai), "con-lai") : dong("Công nợ còn lại", vnd(p.conLai), "con-lai"),
-      (p.nop?.nhanVienCho ?? 0) > 0 ? h("p", { class: "muted", "data-khoi": "nhan-vien-cho" }, `${NHAN_CHO_KE_TOAN}: ${vnd(p.nop!.nhanVienCho!)}`) : null, // ADR-0287 mục 2: nợ chưa giảm, nói rõ vì sao số còn nộp nhỏ hơn
+      // ADR-0287 mục 2, 4: nợ chưa giảm mà số cần chuyển đã nhỏ hơn ⇒ số cần chuyển là dòng nhấn mạnh DUY NHẤT, đứng ngay trên mã QR cùng câu nói nó khác «Công nợ còn lại».
+      ...(can ? [h("p", { class: "muted", "data-khoi": "nhan-vien-cho" }, `${NHAN_CHO_KE_TOAN}: ${vnd(p.nop!.nhanVienCho!)}`)] : []),
       p.hanTra ? dong("Hạn trả", dateTime(p.hanTra)) : null,
       p.ghiChuQr ? h("p", { class: "muted" }, p.ghiChuQr) : null,
+      ...(can ? (can.so > 0 ? [dong(CHU_TAM.soCanChuyen, vnd(can.so), "can-chuyen"), h("p", { class: "alert warn", "data-khoi": "chuyen-dung-so" }, CHU_TAM.chuyenDungSoNay)] : [h("p", { class: "alert warn", "data-khoi": "chuyen-dung-so" }, CHU_TAM.khongCanChuyen)]) : []),
       h("div", { class: "qr-khung" }, canvas),
       dongQr,
       // ADR-0182 phần B: khoản nộp (nút «Đã chuyển tiền», khoản chờ / đã quyết, Kế toán xác nhận / từ chối). Gửi / quyết xong: đóng phiếu, tải lại trang đơn, mở lại phiếu với số mới.

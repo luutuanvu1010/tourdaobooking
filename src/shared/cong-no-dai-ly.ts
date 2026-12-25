@@ -57,6 +57,12 @@ export function coPhieuNopTien(v: { nguoi: Pick<PermissionHolder, "id" | "permis
 export const tranNop = (v: { conLai: number; nopCho: number; congTyCho: number; phiaDoiTacGiu: number; nhanVienCho: number }): number => Math.max(0, v.conLai - v.nopCho - v.congTyCho - v.phiaDoiTacGiu - v.nhanVienCho);
 
 /**
+ * Phiếu công nợ khi có tiền mặt nhân viên đang chờ Kế toán (ADR-0287 mục 2, 4): «Công nợ còn lại» chưa giảm, nên số cần chuyển (= trần nộp, = số trên QR) nhỏ hơn. `null` = không có khoản
+ * chờ đó, phiếu như trước. `so` = 0: các khoản chờ đã đủ số còn nợ, không cần chuyển thêm.
+ */
+export const soCanChuyen = (nop: { tran: number; nhanVienCho?: number } | null | undefined): { so: number } | null => ((nop?.nhanVienCho ?? 0) > 0 ? { so: nop!.tran } : null);
+
+/**
  * ADR-0286 (chủ 25/12/2026, chọn «Không ghi gì»): số «Khách đã trả đối tác» ghi KÈM một khoản nộp — MỘT hàm cho máy chủ và form. Nộp một phần ⇒ 0 (Tour Đảo chưa biết khách đã trả
  * bao nhiêu); nộp đủ số còn phải nộp ⇒ phần khách chưa trả trên sổ, như cũ. Đơn không đi luật công nợ (ADR-0280 Đ1 mục 9) luôn ghi kèm: thiếu nó Kế toán không xác nhận được.
  */

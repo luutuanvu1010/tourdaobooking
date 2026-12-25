@@ -10,7 +10,6 @@ import { cauLanThu, tienNhieuDon, toDoiChieuRow, toLineRow, toReceiptRow } from 
 import { traSauCuaDon } from "./tra-sau";
 import { phanKhaiCuaDon } from "./khoan-khai";
 import { kiemNguoiThuKenh } from "./kenh-thu";
-import { kenhThuCuaDon } from "./kenh-thu-repo";
 import { congNoNhieuDon, phiaDoiTacNhieuDon } from "./cong-no-dai-ly";
 import { luatMoiCuaDon } from "./so-luong-a-repo";
 import { benDatCuaDon, quyenMoCua } from "./khoan-nop-repo";

@@ -1,6 +1,7 @@
 // Khối «Ngày bắt đầu cách ghi sổ mới» ở trang «Cài đặt lập đơn» (ADR-0283 Đ1; kế hoạch 25/12/2026, lát L4b): chỉ Quản trị hệ thống xem và đặt (ô `settings.ops`, máy chủ kiểm lại ở
 // `GET` / `POST /api/moc-so-luong-a`). Bảng chỉ thêm dòng: đặt lại = dòng mới, «dừng» = dòng để trống ngày; máy chủ từ chối ngày trước hôm nay. Chữ TẠM chờ chủ chọn. Không innerHTML.
 import { CHU_TAM, NUT_TAM_DAT_MOC, NUT_TAM_DUNG_MOC } from "../src/shared/so-luong-a-chu-tam";
+import { datMocXaHon } from "../src/shared/so-luong-a";
 import { ngayDayDu, vnToday } from "../src/shared/vn-date";
 import { ApiError, api, type Api } from "./api";
 import { hoiXacNhan } from "./bang-truot";
@@ -32,7 +33,7 @@ export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
       loi.hidden = true;
       const dongY = moi === null
         ? await hoiXacNhan({ tieuDe: C.hoiDung, hauQua: C.hauQuaDung, nhanNguyHiem: NUT_TAM_DUNG_MOC, opener: nut })
-        : await hoiXacNhan({ tieuDe: C.hoiDat(ngayDayDu(moi)), hauQua: C.hauQuaDat, nhanNguyHiem: NUT_TAM_DAT_MOC, opener: nut });
+        : await hoiXacNhan({ tieuDe: C.hoiDat(ngayDayDu(moi)), hauQua: `${datMocXaHon({ dangAp: d.ngay, moi, homNay }) ? C.hauQuaDatXaHon(ngayDayDu(moi)) : C.hauQuaDat} ${C.chuaDungDuoc}`, nhanNguyHiem: NUT_TAM_DAT_MOC, opener: nut });
       if (!dongY) return;
       nut.disabled = true;
       try {
@@ -55,6 +56,7 @@ export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
       h("h3", { id: "moc-so-heading" }, C.tieuDe),
       h("div", { class: "hang", id: "moc-so-trang-thai" }, h("span", { class: "huy-hieu", "data-tong": tong }, icon(d.ngay === null ? "alert" : "check", 16), nhan), h("span", null, cau)),
       h("p", { class: "muted" }, C.giaiThich),
+      h("p", { class: "alert", id: "moc-so-chua-dung-duoc" }, C.chuaDungDuoc),
       h("p", { class: "alert warn", id: "moc-so-canh-bao" }, C.canhBao),
       truong(C.oNgay, ngay),
       loi,

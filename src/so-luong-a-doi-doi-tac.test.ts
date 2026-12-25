@@ -92,3 +92,18 @@ test("người đổi được đối tác mà không sửa được tiền khá
   assert.equal((await doi(w, id, so(500_000, 0))).status, 200);
   await khongGhi(w, id, () => doi(w, id, { bookerPartyId: BEN }, KT), "forbidden", 403);
 });
+
+test("đơn đã tới bước «Đối tác đã trả đủ», đơn đã «Hoàn thành»: từ chối đổi đối tác, kể cả khi kèm hai số hoặc chỉ sửa tên khách; không hỏi hai số, không ghi gì", async () => {
+  const w = await mo();
+  const id = await mau(w);
+  const datThang = (cau: string) => { // chưa có lệnh chốt đơn luật mới (lát L5): đặt thẳng cột, giữ mọi trigger cho bước sau
+    const tr = w.q("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'orders'");
+    for (const t of tr) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
+    w.sqlite.prepare(cau).run(id);
+    for (const t of tr) w.sqlite.exec(String(t.sql));
+  };
+  for (const cau of ["UPDATE orders SET delivered_at = '2026-12-25T01:00:00.000Z', delivered_by = 's1' WHERE id = ?", "UPDATE orders SET completed_at = '2026-12-25T02:00:00.000Z', completed_by = 's1' WHERE id = ?"]) {
+    datThang(cau);
+    for (const them of [{}, so(0, 0), so(500_000, 550_000), { bookerPartyId: BEN, customerName: "Khách Khác" }]) await khongGhi(w, id, () => doi(w, id, them), "order_delivered");
+  }
+});
