@@ -101,7 +101,7 @@ Chỉ áp cho đơn dấu 1; đơn dấu 0 giữ nguyên.
 | ADR-0280 | Đ1 mục 3, 9; Đ3 mục 5 | «kể cả «cọc trả sau còn ở tay đại lý»»; hai nhóm đơn | Đ6, Đ12; R-BIL-13 đổi (mục 10) |
 | Lời chủ 12/11 | «Chặn tới khi nộp» | cọc trả sau ở tay đối tác thì chưa chốt | thôi áp (câu 1) |
 | ADR-0089; lời chủ 2/10 | đ6, đ11, đ12 | «Đơn của đối tác mà đại lý cầm cọc… mặc định trừ vào kỳ đối soát» | không đòi (chủ chọn 24/12); chuyển cọc: Đ2 lệnh 3 |
-| ADR-0281 | Đ2 mục 2, 6; Đ3 mục 4 | «Không dựng nút «công ty trả» ở lần này» | Đ10, Đ11; Đ1, Đ3 của 0281 giữ |
+| ADR-0281 | Đ2 mục 2, 6; Đ3 mục 4 | «Không dựng nút «công ty trả» ở lần này» | Đ10, Đ11 (sửa Đ2 mục 2, 6 và Đ3 mục 4 của 0281); Đ1 và phần còn lại của Đ3 giữ |
 | ADR-0251 | Q1.4 (mã đang hẹp: chỉ chặn đơn có phí) | đổi khách «sang bên đặt không phải đối tác bị từ chối» | đơn dấu 1: chặn cả khi không có phí (Đ1) |
 | ADR-0178, 0225 (chưa đọc trọn) | công tắc kênh thu; chỉ thu hộ tiền mặt | tài khoản Đối tác khai được «Công ty thu» tiền mặt khi công tắc Bật (đọc từ mã) | đơn dấu 1: từ chối (Đ2) |
 | ADR-0183 (proposed) | cả văn bản | ô cọc, «Thu hộ đối tác» | B không dựa vào; nên rút hoặc viết lại theo C |
@@ -133,7 +133,7 @@ Chỉ áp cho đơn dấu 1; đơn dấu 0 giữ nguyên.
 - Câu chặn khi bản chụp ghi sai bên (Đ12): «Hoa hồng của đơn đang ghi cho bên khác bên đặt — Kế toán lấy lại hoa hồng theo bảng mức.» (khuyến nghị) / chủ sửa chữ.
 
 **Câu 4. Hướng dẫn viên bấm bước chốt trước khi ghi tiền mặt đã thu hộ thì sao?** Sau bước chốt máy từ chối mọi khoản thu; hôm nay điều kiện «thu đủ bán lẻ» buộc ghi thu trước, luật mới bỏ điều kiện đó. Ví dụ: đối tác đã chuyển đủ 997.500 ₫ và nhờ thu hộ 550.000 ₫; hướng dẫn viên thu tiền mặt nhưng chốt trước khi ghi, thì đối tác không được cộng 550.000 ₫ và tiền mặt đó không có dòng nào trên sổ.
-- (a) Chặn bước chốt khi số «còn phải thu hộ» R > 0 (R theo Đ6), tới khi ghi đủ hoặc số nhờ thu hộ được hạ, có nhật ký (khuyến nghị của người điều phối). Người lập đơn, người phụ trách, Quản trị, Quản trị hệ thống hạ được; Kế toán không hạ được (không giữ quyền sửa đơn). Được: không đồng tiền mặt nào nằm ngoài sổ. Mất: bước chốt nhận một số tính từ lời nhờ thu của phía đối tác (không phải số nợ); số đó chưa sửa thì hướng dẫn viên phải gọi người hạ được.
+- (a) Chặn bước chốt khi số «còn phải thu hộ» R > 0 (R theo Đ6), tới khi ghi đủ hoặc số nhờ thu hộ được hạ, có nhật ký (khuyến nghị của người điều phối). Người lập đơn, Bán hàng lập hoặc phụ trách đơn, Quản trị, Quản trị hệ thống hạ được; Kế toán và hướng dẫn viên không hạ được (không giữ quyền sửa đơn; khớp đề xuất C). Được: không đồng tiền mặt nào nằm ngoài sổ. Mất: bước chốt nhận một số tính từ lời nhờ thu của phía đối tác (không phải số nợ); số đó chưa sửa thì hướng dẫn viên phải gọi người hạ được.
 - (b) Chỉ cảnh báo, người bấm xác nhận rồi chốt được. Được: không cửa nào của luồng A bị chặn bởi số của đối tác. Mất: bấm vội thì tiền mặt nằm ngoài sổ; sửa cần hai người và vẫn không có dòng «hướng dẫn viên đang giữ».
 - (c) Cho ghi khoản thu hộ sau bước chốt, máy tự thêm dòng sổ. Được: không ai bị chặn. Mất: thêm một đường ghi sau chốt, việc lớn hơn.
 
