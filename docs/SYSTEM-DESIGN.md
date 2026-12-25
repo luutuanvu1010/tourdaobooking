@@ -772,7 +772,7 @@ Năm bảng mới, đều chỉ-thêm (trigger cấm sửa/xoá, trừ việc đ
 - **Khoản hoàn thuộc phần nào (lời chủ 25/12/2026):** `POST /api/ledger/refunds` nhận `thuocPhan: "tour_dao" | { nhaCungCapPartyId }`, chỉ đơn dấu 1; ghi vào cột sẵn có `collected_for_party_id` của khoản hoàn, không thêm cột. Đơn có tiền khách trả quầy mà không nói phần nào ⇒ 400 `can_chon_phan_hoan`; quầy tự trả thì máy tự ghi. Khoản hoàn thuộc phần quầy không trừ vào số đã thu hộ (`phiaTourDao`). Số đối tác nợ Tour Đảo không đổi công thức. Khoản hoàn cũ luôn mang Công ty.
 - **Chuyển cọc vào đơn dấu 1 có K > 0** bị từ chối ở cả duyệt chuyển và lệnh chuyển; K do gốc lắp ráp tiêm (`ctx.soKhachTraDoiTac`), không đọc được ⇒ 503.
 - **Gộp hồ sơ:** hồ sơ phụ đứng tên đơn dấu 1 chưa chốt chỉ gộp vào «đối tác trả phí» (`merge_so_moi_can_doi_tac`); vế gác nằm trong câu `DOI_NGUOI_DAT` (giờ sửa NULL huỷ cả lô).
-- **Bài:** `src/so-luong-a-so-cong-no.test.ts`, `-sau-chot`, `-hoan-phan-quay`, `-gop-va-chuyen-coc`. Bài có `bamChot` (`tests/audit/so-luong-a-chot-tay.mjs`) bấm bước chốt thật; kịch bản `so-cong-no-so-moi-smoke.mjs` dựng tay bước chốt: PHẢI chạy lại với bước chốt thật sau khi ghép L5.
+- **Bài:** `src/so-luong-a-so-cong-no.test.ts`, `-sau-chot`, `-hoan-phan-quay`, `-gop-va-chuyen-coc`. Bài có `bamChot` (`tests/audit/so-luong-a-chot-tay.mjs`) và kịch bản `so-cong-no-so-moi-smoke.mjs` bấm bước chốt thật.
 
 ## 6. Luồng nghiệp vụ chính
 

@@ -22,6 +22,14 @@ const mauL5: Record<string, Muc[]> = GHI_L5 ? {} : JSON.parse(readFileSync(MAU_L
 /** Khoá, cột MỚI của ADR-0283/0284: không có trong mẫu; ở đơn dấu 0 phải mang đúng giá trị «không có gì» này. */
 const COT_MOI: Record<string, readonly unknown[]> = { agent_ledger_basis: [null, 0], collect_on_behalf_amount: [0], collect_on_behalf_reviewed: [0] };
 const KHOA_DTO_MOI: Record<string, readonly unknown[]> = { soLuongA: [false], nhoThuHo: [0] };
+/** Khoá mới của Sổ công nợ (lát L6): khi không có đơn theo cách ghi sổ mới thì phải là 0 hoặc nhóm rỗng, rồi mới được bỏ khỏi phần so. */
+function boNhomMoi<T extends { than: any }>(r: T, cho: string): T {
+  if (!r.than || typeof r.than !== "object") return r;
+  const { tongNoTheoSo, noTheoSo, ...than } = r.than;
+  if (tongNoTheoSo !== undefined) assert.equal(tongNoTheoSo, 0, `${cho}: tongNoTheoSo`);
+  if (noTheoSo !== undefined) assert.deepEqual(noTheoSo, { tong: 0, don: [] }, `${cho}: noTheoSo`);
+  return { ...r, than };
+}
 function boMoi(o: Record<string, unknown>, moi: Record<string, readonly unknown[]>, cho: string): Record<string, unknown> {
   return Object.fromEntries(Object.entries(o).filter(([k, v]) => {
     if (!(k in moi)) return true;
@@ -226,7 +234,7 @@ const chupSo = async (w: W, id: string): Promise<Muc> => {
   };
   return {
     ...(cheThang(await chup(w, id)) as Muc),
-    so: await xem("/api/ledger", KT), soBen: await xem(`/api/ledger/ben/${BEN}`, KT), soToChuc: await xem(`/api/ledger/ben/${ORG}`, KT), soHdv: await xem(`/api/ledger/ben/pty-${HDV}`, KT),
+    so: boNhomMoi(await xem("/api/ledger", KT), "so"), soBen: boNhomMoi(await xem(`/api/ledger/ben/${BEN}`, KT), "soBen"), soToChuc: boNhomMoi(await xem(`/api/ledger/ben/${ORG}`, KT), "soToChuc"), soHdv: boNhomMoi(await xem(`/api/ledger/ben/pty-${HDV}`, KT), "soHdv"),
     soCuaDoiTac: await xem("/api/ledger/mine", DT), khoaThang: await xem("/api/ledger/ky", KT), coc: await xem("/api/ledger/coc", KT), yeuCauDieuChinh: await xem("/api/ledger/adjustment-requests", KT),
     phanDinh: await xem("/api/ledger/phan-dinh", KT), conThieu: await xem("/api/ledger/unpaid-summary", SUP),
   };

@@ -1,6 +1,6 @@
 // Kịch bản Chrome ADR-0283 Đ9–Đ11, ADR-0284 Đ8 (lát L6) — Sổ công nợ, nút «Công ty trả», bảng kiểm khoá tháng, yêu cầu điều chỉnh, khoản hoàn thuộc phần nào. D1 tạm + wrangler dev + Chrome
 // headless; không chạm production, không cần mạng ngoài. Hai khổ 390 và 1280. Mốc CHỈ đặt trên D1 tạm của lượt chạy. SĐT, tên là GIẢ. 2 người lớn × 525.000 ₫ = 1.050.000 ₫; giá đại lý 997.500 ₫.
-// BƯỚC CHỐT DỰNG TAY bằng SQL trên D1 tạm (ADR-0283 Đ5), vì lát L5 chưa ghép lúc viết: ghép xong thì thay `chotTay` bằng nút thật rồi chạy lại; số mong đợi không đổi.
+// Bước chốt bấm bằng lệnh thật của Kế toán (lát L5); số mong đợi giữ nguyên từ bản dựng tay của lát L6.
 // Chạy từ GỐC kho, sau `npm run build:web`:
 //   AXE_JS="$PWD/node_modules/axe-core/axe.min.js" CHROME_BIN="$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh" OUT=<thư mục ảnh NGOÀI kho> node docs/evidence/2026-12-25-adr-0283-l6/kich-ban/so-cong-no-so-moi-smoke.mjs
 process.env.OUT ??= "/tmp/so-cong-no-so-moi";
@@ -62,7 +62,7 @@ const PNG = Buffer.from(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 const chu = (sel) => `((el) => el ? el.innerText.replace(/\\s+/g, ' ').trim() : null)(document.querySelector(${JSON.stringify(sel)}))`;
 const maDon = (id) => String(env.sql(`SELECT order_code FROM orders WHERE id = '${id}'`)[0].order_code);
 let stt = 0; let demMa = 0;
-const dv = (ma = "TD101") => ({ kind: "catalog", catalogCode: ma, pickupChoice: "KHONG_DON", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: ma === "TD101" ? 525000 : 500000 }, departDate: vnDate(3), legs: [] });
+const dv = (ma = "TD101", ngay = 3) => ({ kind: "catalog", catalogCode: ma, pickupChoice: "KHONG_DON", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: ma === "TD101" ? 525000 : 500000 }, departDate: vnDate(ngay), legs: [] });
 const don = async (ben, dichVu = [dv()]) => {
   const ten = `Khách Thử ${++stt}`;
   const id = dung(await call(BH, "POST", "/api/orders", { customerName: ten, customerPhone: `09032620${String(stt).padStart(2, "0")}`, customerEmail: "", customerNote: "", discount: 0, paymentNote: "", paymentTerm: "PREPAID", bookerPartyId: ben, services: dichVu }), 201, "lập đơn").json.order.id;
@@ -76,14 +76,9 @@ const nop = async (id, soTien) => {
   dung(await call(KT, "POST", `/api/orders/${id}/khoan-nop/${nid}/xac-nhan`, { maGiaoDich: `SOMOI${String(++demMa).padStart(6, "0")}`, soThucChuyen: soTien }), 200, "xác nhận nộp");
 };
 let CT;
-const goTrigger = () => { for (const t of env.sql("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN ('orders', 'bil_posting', 'bil_debt_line')")) env.sql(`DROP TRIGGER "${t.name}"`); };
-/** ADR-0283 Đ5: dòng nghĩa vụ = giá đại lý; dòng thu hộ = tiền phía Tour Đảo đã nhận của khách. Gọi sau `goTrigger`. */
-const chotTay = (id, ben, nghiaVu, thuHo) => {
-  const at = new Date().toISOString(); const p = randomUUID();
-  env.sql(`UPDATE orders SET delivered_at = '${at}', delivered_by = 'chot-tay' WHERE id = '${id}'`);
-  env.sql(`INSERT INTO bil_posting (id, kind_code, order_id, occurred_date, due_snapshot, created_at, created_by, updated_at) VALUES ('${p}', 'DELIVERED', '${id}', '${vnDate(0)}', 0, '${at}', 'x', '${at}')`);
-  for (const [loai, no, co, so] of [["MUA_GIA_DAI_LY", ben, CT, nghiaVu], ["THU_HO", CT, ben, thuHo]]) if (so > 0) env.sql(`INSERT INTO bil_debt_line (id, posting_id, debtor_party_id, creditor_party_id, amount, kind_code, order_id, created_at, updated_at) VALUES ('${randomUUID()}', '${p}', '${no}', '${co}', ${so}, '${loai}', '${id}', '${at}', '${at}')`);
-};
+/** Chỉ dùng trước bước 6: dời ngày phiếu về tháng trước. */
+const goTrigger = () => { for (const t of env.sql("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'bil_posting'")) env.sql(`DROP TRIGGER "${t.name}"`); };
+const chot = async (id) => dung(await call(KT, "POST", `/api/orders/${id}/delivered`, {}), 200, "bước chốt");
 
 try {
   const [BEN1, BEN2, NCC] = [party(DL1), party(DL2), randomUUID()];
@@ -108,16 +103,17 @@ try {
   const truoc = await don(BEN1); await nop(truoc, 997_500);
   const huy = await don(BEN1); await nop(huy, 400_000);
   dung(await call(CHU, "POST", `/api/orders/${huy}/status`, { status: "cancelled", lyDo: "KHACH_DOI_Y" }), 200, "huỷ");
-  const du = await don(BEN1); await congTyThu(du, 1_050_000);
-  const no = await don(BEN1);
+  const du = await don(BEN1, [dv("TD101", 0)]); await congTyThu(du, 1_050_000);
+  // Đơn còn nợ sau chốt chỉ có thật khi số phải trả tăng sau đó: nộp đủ, chốt, rồi điều chỉnh tăng có người thứ hai duyệt.
+  const no = await don(BEN1, [dv("TD101", 0)]); await nop(no, 997_500);
   // Đơn có phần quầy, khách trả dư: quầy đã thu 1.000.000, Công ty thu 1.050.000, rồi bớt còn một khách ở vé quầy.
   const quay = await don(BEN2, [dv(), dv(TD102)]);
   await congTyThu(quay, 1_000_000, { nhaCungCapPartyId: NCC }); await congTyThu(quay, 1_050_000);
   const dvDon = env.sql(`SELECT id, catalog_code AS ma FROM order_service WHERE order_id = '${quay}'`);
   dung(await call(CHU, "POST", `/api/orders/${quay}/money-edit`, { lyDo: "KHAC", services: dvDon.map((x) => ({ id: x.id, pax: { adult: x.ma === TD102 ? 1 : 2, child: 0, senior: 0, infant: 0 } })) }), 200, "bớt khách");
-  goTrigger();
-  chotTay(du, BEN1, 997_500, 1_050_000);
-  chotTay(no, BEN1, 997_500, 0);
+  await chot(du); await chot(no);
+  const yc = dung(await call(KT, "POST", "/api/ledger/adjustments", { loai: "dieu_chinh", orderId: no, benNo: BEN1, benDuocNo: CT, soTien: 997_500, loaiDong: "MUA_GIA_DAI_LY", lyDo: "Tăng số phải trả sau khi chốt" }), 201, "yêu cầu điều chỉnh").json.yeuCauId;
+  dung(await call(CHU, "POST", `/api/ledger/adjustment-requests/${yc}/approve`, {}), 201, "người thứ hai duyệt");
 
   const moSo = async (khung, ben = null) => { const p = await env.as(KT, `/so-cong-no${ben ? `#ben=${encodeURIComponent(ben)}` : ""}`, khung); await p.waitFor(ben ? "!!document.querySelector('#scn-ct-khu [data-khoi=\"cau-so-du\"]')" : "!!document.querySelector('#scn-ds [data-ben]')", "Sổ công nợ", 20000); await sleep(500); return p; };
   const CAU1 = { 390: "Đang giữ 200.000 ₫ · Công ty nợ 452.500 ₫ · Đối tác nợ theo sổ 997.500 ₫ · Nộp trước 997.500 ₫", 1280: "Đang giữ 200.000 ₫ · Công ty nợ 450.000 ₫ · Đối tác nợ theo sổ 997.500 ₫ · Nộp trước 997.500 ₫" };
@@ -217,8 +213,9 @@ try {
       p.close();
     });
   }
-  // Bảng kiểm khoá tháng: dời ngày mọi phiếu về tháng trước (D1 tạm, trigger đã gỡ).
+  // Bảng kiểm khoá tháng: dời ngày mọi phiếu về tháng trước (D1 tạm).
   const d = new Date(Date.now() + 7 * 3600e3); d.setUTCDate(0);
+  goTrigger();
   env.sql(`UPDATE bil_posting SET occurred_date = '${d.toISOString().slice(0, 10)}' WHERE kind_code <> 'DELIVERED'`);
   for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     await b.step(`6-${hau}`, `bảng kiểm khoá tháng: đơn luật mới tách dòng riêng, đơn luật cũ một dòng «Số dư»${axeNote()}`, async () => {
