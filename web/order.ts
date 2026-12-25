@@ -1527,11 +1527,11 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
   const bang = moBangTruot({ title: TEN_PHIEU_CONG_NO, body: [than], foot: [luu], footClass: "qr-foot", opener });
   if (!bang) return;
   try {
-    const { phieu: p } = await api<Api.PhieuCongNoResponse>(`/api/orders/${encodeURIComponent(order.id)}/cong-no-dai-ly`);
+    const doc = (soTien?: number) => api<Api.PhieuCongNoResponse>(`/api/orders/${encodeURIComponent(order.id)}/cong-no-dai-ly${soTien === undefined ? "" : `?soTien=${soTien}`}`);
+    const { phieu: p } = await doc(soSan);
     const dong = (nhan: string, so: string, khoa?: string) => h("p", khoa ? { "data-so": khoa } : null, `${nhan}: `, h("strong", null, so));
     const canvas = h("canvas", { class: "qr-anh", role: "img", "aria-label": "Mã QR công nợ với Tour Đảo", hidden: true }) as HTMLCanvasElement;
-    // ADR-0285 Đ2: QR của máy chủ luôn mang CẢ số còn được nộp (`nop.tran`). Đi từ «Trả phần vượt» thì số phải chuyển khác số đó ⇒ không hiện QR (gửi nhầm là đối tác chuyển sai số).
-    const qr = soSan === undefined || soSan === p.nop?.tran ? p.qr : null;
+    const dongQr = h("div", { class: "qr-dong", hidden: true });
     replaceChildren(
       than,
       h("ul", { class: "pay-list" }, ...p.dong.map((d) => h("li", null, `${d.ten} — ${d.mienPhi ? CHU_MIEN_PHI : vnd(d.giaDaiLy)}${d.thieuMuc ? " (chưa có mức hoa hồng, tính theo giá bán lẻ)" : ""}`))),
@@ -1541,27 +1541,64 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
       p.hanTra ? dong("Hạn trả", dateTime(p.hanTra)) : null,
       p.ghiChuQr ? h("p", { class: "muted" }, p.ghiChuQr) : null,
       h("div", { class: "qr-khung" }, canvas),
-      qr ? h("div", { class: "qr-dong" }, ...dongThongTinQr(qr).map((x) => h("p", null, x))) : null,
+      dongQr,
       // ADR-0182 phần B: khoản nộp (nút «Đã chuyển tiền», khoản chờ / đã quyết, Kế toán xác nhận / từ chối). Gửi / quyết xong: đóng phiếu, tải lại trang đơn, mở lại phiếu với số mới.
       khoiKhoanNop(order.id, p.nop, () => {
         bang.close();
         void load().then(() => moPhieuCongNo(order, opener));
       }, soSan),
     );
-    // Vừa chọn số phải trả: đưa form vào tầm nhìn, gọi lại mỗi khi QR hoặc nút «Lưu ảnh» hiện ra làm bố cục đổi.
-    const oSo = soSan === undefined ? null : than.querySelector<HTMLInputElement>("#nop-so-tien");
-    const denForm = () => oSo?.closest("form")?.scrollIntoView({ block: "center" });
-    oSo?.focus();
+    // Đi từ «trả ngay»: đưa form vào tầm nhìn, gọi lại mỗi khi QR hoặc nút «Lưu ảnh» hiện ra làm bố cục đổi.
+    const oSo = () => than.querySelector<HTMLInputElement>("#nop-so-tien");
+    const denForm = () => {
+      if (soSan !== undefined && document.activeElement === oSo()) oSo()?.closest("form")?.scrollIntoView({ block: "center" });
+    };
+    let luot = 0;
+    let anhHien: { anh: Blob; qr: Api.QrThanhToanDto } | null = null;
+    const hienQr = async (qr: Api.QrThanhToanDto | null): Promise<void> => {
+      const nay = ++luot;
+      anhHien = null;
+      luu.hidden = true;
+      canvas.hidden = dongQr.hidden = qr === null;
+      if (!qr) return;
+      veMaQr(canvas, qr.payload);
+      replaceChildren(dongQr, ...dongThongTinQr(qr).map((x) => h("p", null, x)));
+      denForm();
+      const anh = await dungAnhQr(qr).catch(() => null); // không dựng được ảnh: mã vẫn quét được trên màn hình, chỉ không có nút lưu
+      if (!anh || nay !== luot) return;
+      anhHien = { anh, qr };
+      luu.hidden = false;
+      denForm();
+    };
+    luu.addEventListener("click", () => {
+      if (anhHien) void luuHoacChiaSe(anhHien.anh, `QR-${anhHien.qr.noiDung}.png`, `Công nợ đơn ${anhHien.qr.maDon}`, bang.body);
+    });
+    // Chủ 25/12/2026: QR luôn khớp số tiền ở ô. Văn phòng sửa số ⇒ giấu QR cũ NGAY, gõ xong thì xin máy chủ QR của số mới (máy chủ kiểm trần; trình duyệt không tự dựng mã).
+    if (p.qr && p.nop?.ghiThay) {
+      let soQr = p.qr.soTien;
+      const khop = async (): Promise<void> => {
+        const o = oSo();
+        const so = o ? parseMoney(o.value) : p.nop!.tran;
+        if (so === soQr) return;
+        soQr = so;
+        void hienQr(null);
+        if (so <= 0 || so > p.nop!.tran) return;
+        const moi = await doc(so).then((r) => r.phieu.qr, () => null);
+        if (soQr === so) void hienQr(moi);
+      };
+      let hen = 0;
+      than.addEventListener("input", (e) => {
+        if (e.target !== oSo()) return;
+        void hienQr(null);
+        soQr = -1;
+        clearTimeout(hen);
+        hen = window.setTimeout(() => void khop(), 500);
+      });
+      than.addEventListener("click", () => void khop()); // «Thôi» rồi mở lại form: ô về số điền sẵn
+    }
+    if (soSan !== undefined) oSo()?.focus();
     denForm();
-    if (!qr) return;
-    veMaQr(canvas, qr.payload);
-    canvas.hidden = false;
-    denForm();
-    const anh = await dungAnhQr(qr).catch(() => null); // không dựng được ảnh: mã vẫn quét được trên màn hình, chỉ không có nút lưu
-    if (!anh) return;
-    luu.hidden = false;
-    if (document.activeElement === oSo) denForm();
-    luu.addEventListener("click", () => void luuHoacChiaSe(anh, `QR-${qr.noiDung}.png`, `Công nợ đơn ${qr.maDon}`, bang.body));
+    await hienQr(p.qr);
   } catch (err) {
     replaceChildren(than, h("p", { class: "alert danger", role: "alert" }, err instanceof ApiError ? err.message : "Không tải được phiếu — thử lại."));
   }

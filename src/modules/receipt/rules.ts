@@ -229,6 +229,8 @@ export function dungPhieuCongNo(i: {
   tk: { congTy: string; nganHang: string; bin: string; soTaiKhoan: string; chuTaiKhoan: string } | null;
   /** ADR-0182 phần B: phần khoản nộp. Số trên QR = `nop.tran` (Đ2 mục 7 — cùng con số với trần Đ2 mục 4); vắng ⇒ như phần A (QR = Công nợ còn lại). */
   nop?: PhieuNopDto;
+  /** ADR-0285 Đ2: số văn phòng chọn cho đối tác trả ngay (route đã kiểm 1…trần). Vắng ⇒ QR = trần. */
+  soTienQr?: number;
 }): { ok: true; dto: PhieuCongNoDto } | { ok: false } {
   const { tong, daThu, conLai } = i.phieu;
   const soQr = i.nop ? i.nop.tran : conLai;
@@ -237,7 +239,7 @@ export function dungPhieuCongNo(i: {
   if (soQr > 0) {
     if (!i.tk) ghiChuQr = "Công ty chưa cài tài khoản nhận tiền — báo người phụ trách hệ thống.";
     else {
-      const q = dungQrThanhToan({ maDon: i.maDon, soTien: soQr, conLai: soQr, tk: i.tk, tienTo: TIEN_TO_NOI_DUNG_DAI_LY });
+      const q = dungQrThanhToan({ maDon: i.maDon, soTien: i.soTienQr ?? soQr, conLai: soQr, tk: i.tk, tienTo: TIEN_TO_NOI_DUNG_DAI_LY });
       if (!q.ok) return { ok: false };
       qr = q.dto;
     }

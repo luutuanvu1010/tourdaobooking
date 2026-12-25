@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, BEN, HDV, SALES, capHanMuc, dichVuDau, donA, donB, dung, dvBaLoai, ghiThay, loi, manHanMuc, phieu, phuTrach, suaSoKhach } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { ADM, BEN, HDV, SALES, SUP, capHanMuc, dichVuDau, donA, donB, dung, dvBaLoai, ghiThay, loi, manHanMuc, phieu, phuTrach, suaSoKhach } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { CAU_CHO_XAC_NHAN_ROI_SUA, cauDeXuatTraNgay, deXuatTraNgay, docVuotHanMuc } from "./shared/vuot-han-muc.ts";
 import { lyDoKhongTraSau } from "./shared/tra-sau.ts";
 import { build } from "esbuild";
@@ -102,4 +102,17 @@ test("cổng sửa tăng: người gửi là đối tác thì thân lỗi KHÔNG
   const doiTac = await goi(true);
   assert.equal("vuotHanMuc" in doiTac, false);
   assert.doesNotMatch(doiTac.message, /\d/, "câu cho đối tác không có số nào");
+});
+
+test("QR của phiếu theo đúng số vừa chọn (chủ 25/12/2026: «trả phần vượt hay trả hết thì cũng đều hiện mã QR cho khớp số tiền»); số quá mức, số lạ ⇒ 400; đối tác gửi số thì không ăn", async () => {
+  const { w, id } = await dungDon();
+  const xem = async (q: string, as: string) => w.call("GET", `/api/orders/${id}/cong-no-dai-ly${q}`, { as });
+  const phanVuot = (await xem("?soTien=50000", SALES)).json.phieu;
+  assert.equal(phanVuot.qr.soTien, 50_000);
+  assert.match(phanVuot.qr.payload, /540550000/, "số trong mã QR cũng là 50.000 (trường 54 của VietQR)");
+  assert.equal(phanVuot.conLai, 1_000_000, "số của phiếu không đổi");
+  assert.equal((await xem("?soTien=1000000", SALES)).json.phieu.qr.soTien, 1_000_000);
+  assert.equal((await xem("", SALES)).json.phieu.qr.soTien, 1_000_000, "lối thường: như cũ");
+  for (const la of ["1000001", "0", "-5", "1e3", "5.5", "abc"]) assert.equal((await xem(`?soTien=${la}`, SALES)).status, 400, la);
+  assert.equal((await xem("?soTien=50000", ADM)).json.phieu.qr.soTien, 1_000_000, "không có ô ghi thay ⇒ số trên đường dẫn không ăn");
 });

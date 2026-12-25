@@ -79,7 +79,23 @@ try {
       await sleep(400);
       assert.equal(await p.ev("document.querySelector('#nop-so-tien').value"), "645.000");
       assert.equal(await p.ev("document.querySelector('[data-action=\"ghi-thay-gui\"]').textContent"), "Ghi đối tác đã chuyển tiền");
-      assert.equal(await p.ev(QR_HIEN), false, "trả phần vượt: không hiện QR đòi cả số còn lại");
+      const soQr = async (so, viec) => {
+        await p.waitFor(`${QR_HIEN} && document.querySelector('.qr-dong').innerText.includes('Số tiền: ${so}đ') && !document.querySelector('[data-action="phieu-luu-anh"]').hidden`, `QR ${so} — ${viec}`, 8000);
+      };
+      await soQr("645.000", "trả phần vượt: QR khớp số đã chọn");
+      const go = (so) => p.ev(`(() => { const o = document.querySelector('#nop-so-tien'); o.value = '${so}'; o.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      await go("700000");
+      assert.equal(await p.ev(QR_HIEN), false, "vừa sửa số: QR cũ biến mất ngay");
+      await soQr("700.000", "sửa số trong ô: QR đổi theo");
+      await go("9000000");
+      await sleep(900);
+      assert.equal(await p.ev(QR_HIEN), false, "số quá mức còn phải nộp: không có QR");
+      await p.ev("[...document.querySelectorAll('[data-khoi=\"form-nop\"] button')].find((x) => x.textContent === 'Thôi').click()");
+      await soQr("2.430.000", "bấm Thôi: QR về số còn phải nộp");
+      await p.ev("document.querySelector('[data-action=\"ghi-thay\"]').click()");
+      await soQr("645.000", "mở lại form: ô và QR về số đã chọn");
+      assert.equal(await p.ev("document.querySelector('#nop-so-tien').value"), "645.000");
+      await sleep(300);
       assert.equal(await p.ev(O_THAY), true, "ô số tiền nằm trong tầm nhìn");
       assert.equal(await p.ev(noOverflowX), true);
       await p.shot(`${process.env.OUT ?? "docs/evidence/2026-12-25-adr-0285"}/02-form-${hau}.png`);

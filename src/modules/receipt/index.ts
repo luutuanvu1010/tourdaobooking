@@ -88,9 +88,9 @@ export const receiptModule: AppModule = {
     }),
 
     // Phiếu công nợ với Tour Đảo của MỘT đơn đại lý (ADR-0182 Đ2 mục 2; accepted 12/11). Cổng `orders`; `order.view` TRƯỚC (khuôn route QR — không dò được đơn), rồi ô xem phiếu
-    // (`xemDuocPhieuCongNo`: Kế toán, Quản trị, Toàn quyền; đại lý chủ đơn). Chỉ đơn ĐÃ XÁC NHẬN. Mọi số do «Công nợ đại lý» của billing tính; route KHÔNG đọc tham số nào của đường dẫn
-    // hay thân ngoài mã đơn. QR có bất kể công tắc ADR-0178 Đ1 (tiền đại lý nộp, không phải tiền khách). Không ghi gì.
-    route("GET", "/api/orders/:id/cong-no-dai-ly", "orders", async ({ env, params, staff, isAssigned, laQuanLyCuaBen, tuCachCuaToi }) => {
+    // (`xemDuocPhieuCongNo`: Kế toán, Quản trị, Toàn quyền; đại lý chủ đơn). Chỉ đơn ĐÃ XÁC NHẬN. Mọi số do «Công nợ đại lý» của billing tính; route chỉ đọc MỘT
+    // tham số `soTien` cho QR, và chỉ khi người gọi ghi thay được (ADR-0285 Đ2, chủ 25/12/2026: QR khớp số vừa chọn); người khác gửi thì bỏ qua, QR = trần như ADR-0182 Đ2 mục 7. QR có bất kể công tắc ADR-0178 Đ1 (tiền đại lý nộp, không phải tiền khách). Không ghi gì.
+    route("GET", "/api/orders/:id/cong-no-dai-ly", "orders", async ({ env, params, url, staff, isAssigned, laQuanLyCuaBen, tuCachCuaToi }) => {
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
       const [order, assigned] = await Promise.all([donChoBienNhan(env.DB, id), isAssigned(id)]);
@@ -121,7 +121,9 @@ export const receiptModule: AppModule = {
         xacNhanDuoc: !laTaiKhoanDoiTac(staff) && can(staff, "dai-ly.nop.xac-nhan"), khoan: xemKhoan ? await khoanNopDto(env.DB, so.khoan, staff.id, !laTaiKhoanDoiTac(staff) && can(staff, "dai-ly.nop.xac-nhan")) : [],
       };
       const tk = so.tran > 0 ? await taiKhoanNhanTienHienHanh(env.DB) : null;
-      const p = dungPhieuCongNo({ maDon: order.orderCode, phieu: so.phieu, hanTra: so.hanTra, tk, nop });
+      const soQr = ghiThay ? kiemSoTienQr({ daGiao: false, conLai: so.tran, soTienRaw: url.searchParams.get("soTien") }) : null;
+      if (soQr && !soQr.ok) return error(soQr.status, soQr.ma, soQr.cau);
+      const p = dungPhieuCongNo({ maDon: order.orderCode, phieu: so.phieu, hanTra: so.hanTra, tk, nop, ...(soQr ? { soTienQr: soQr.soTien } : {}) });
       if (!p.ok) return error(409, "bank_account_invalid", "Tài khoản nhận tiền của công ty chưa đúng dạng — báo người phụ trách hệ thống.");
       return (await chanDonDaXoa(env.DB, staff, id)) ?? json({ phieu: p.dto } satisfies PhieuCongNoResponse); // ADR-0238 Đ1: đơn đã xoá ⇒ 410 thay phiếu
     }),

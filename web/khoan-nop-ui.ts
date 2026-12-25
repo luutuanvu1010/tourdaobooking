@@ -172,7 +172,7 @@ export function khoiKhoanNop(orderId: string, nop: Api.PhieuNopDto | undefined, 
       ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "ghi-thay" }, NUT_GHI_THAY)
       : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "da-chuyen-tien" }, NUT_DA_CHUYEN_TIEN);
     mo.addEventListener("click", () => {
-      replaceChildren(wrap, formNop(orderId, nop, wrap, mo, taiLai, thay));
+      replaceChildren(wrap, formNop(orderId, nop, wrap, mo, taiLai, thay, soSan));
       (wrap.querySelector("#nop-so-tien") as HTMLInputElement | null)?.focus();
     });
     // ADR-0285 Đ2 mục 2: tới từ đề xuất «trả ngay» của màn Sửa số khách ⇒ form mở sẵn, điền số đã chọn (vẫn sửa được).
