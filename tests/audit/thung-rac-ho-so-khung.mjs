@@ -310,6 +310,8 @@ export const KHONG_DOC_HO_SO = {
   "GET /api/feedback/:id/tep/:tid": "byte tệp đính kèm của phiếu hỗ trợ (mã tệp giả ⇒ 404) — đọc nhãn người để kiểm quyền, thân là tệp",
   "GET /api/feedback/badge": "số phiếu hỗ trợ chưa đọc của người gọi — chỉ số đếm, không tên / số liên lạc (đọc nhãn để kiểm quyền)",
   "GET /api/ledger/coc/dem": "số đếm của Sổ cọc — chỉ số, không tên / số liên lạc",
+  "GET /api/ledger/coc/doi-chieu":
+    "đối chiếu cọc đơn huỷ (đọc mã: doiChieuCoc) — mỗi dòng chỉ mã đơn, ngày huỷ, số tiền, cờ; không tên, số liên lạc, mã hồ sơ. Máy xếp «đọc» vì view v_bil_coc_don mang chữ vai người thu 'STAFF' (ADR-0287, migration 0242), trùng chữ với bảng staff; view không đọc bảng đó",
   "GET /api/orders/:id/khoan-nop/:nopId/bien-lai": "byte ảnh biên lai khoản nộp (tham số giả ⇒ 404)",
   "GET /api/orders/:id/payments/:receiptId/bien-lai": "byte ảnh biên lai (khoản thu tiền mặt không có ảnh ⇒ 404)",
   // Task 6 (điểm nhỏ M4 của soát Task 4): lý do viết lại cho thật — hai route NHẬN mã hồ sơ (đọc vai / cấp của nó) nhưng thân chỉ có cấp / mức, không tên, liên hệ, giấy tờ, mã người khác.

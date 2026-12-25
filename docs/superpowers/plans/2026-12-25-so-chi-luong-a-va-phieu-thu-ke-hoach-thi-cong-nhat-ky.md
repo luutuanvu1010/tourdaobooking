@@ -40,6 +40,44 @@ Không có câu nào của ba câu nói riêng về thuế; chủ là người t
 - Đỏ trước: chưa có tệp migration thì 24 ca của hai tệp bài migration đỏ, cùng tệp bài hàm thuần. Phá trigger: xem sáu dòng ngày 25/12/2026 ở `docs/SO-HANG-RAO.md`; năm phép ban đầu lọt, đã thêm hai bài.
 - Chưa chạy: `npm test` trọn bộ, e2e, kịch bản Chrome (điều phối chạy).
 
+## L2 — đóng đường ghi tiền khách phía đối tác; tiền mặt chờ Kế toán (25/12/2026; người thi công ghi, CHƯA có người kiểm độc lập)
+
+Trước L2, ba nợ người kiểm L1 tìm ra: (a) đổi khách của đơn dấu 1 báo 409 khi đối tác đã thôi vai mà bên đặt không đổi: đã sửa; (b) mẫu hồi quy chứa mã điểm đến gieo: che 64 chỗ (`csdlDon.destination_code` 24, `diemDen.ma` 40), không chỗ nào khác đổi, mẫu đã che vẫn xanh 9/9 trên `e761a773b`; (c) thêm bài cờ `soLuongA` của lưu nháp và bài gộp hồ sơ.
+
+### Rà mọi nơi đọc dấu chờ (DECLARED chưa CONFIRMED) theo vai người thu, trước khi thêm vai STAFF
+
+| Nơi | Đọc thế nào | Xử lý ở L2 |
+|---|---|---|
+| `VAI_DOI_CHIEU`, `khoanMoiDoiChieu`, `khoanChoXacNhan` (`billing/rules.ts`) | lọc theo vai | thêm STAFF; đơn cũ không có dấu nào trên khoản nhân viên |
+| `canDoiChieu`, `sinhDongLanThu` | vị từ ghi dấu, sinh dòng | cùng hỏi `laTienMatNhanVienCho`, tham số `soLuongA` bắt buộc |
+| view `v_bil_coc_don` | ba danh sách vai | dựng lại, thêm STAFF: tiền chờ của đơn huỷ là «đang đối chiếu», chưa là tiền đang giữ |
+| trigger `bil_payment_receipt_coc_reversal` | danh sách vai | dựng lại, thêm STAFF: đảo khoản chờ không làm tụt «đã trả» |
+| trigger `bil_receipt_recon_declared` | vai và hình thức được gắn dấu | dựng lại: thêm STAFF + tiền mặt + đơn dấu 1 |
+| trigger `bil_receipt_recon_confirmed`, `_confirmed_txn` | không xét vai; mã ngân hàng chỉ của Công ty | giữ |
+| trigger `bil_posting_delivered_reconciling` | mọi dấu, không xét vai | giữ: tự chặn bước chốt |
+| trigger `bil_held_no_single_reversal`, `bil_debt_line_held_once` | dòng giữ hộ | giữ: khoản chờ không có dòng; xác nhận xong như khoản thường |
+| `KHOAN_CHO_XAC_NHAN` (Sổ công nợ, Trang chủ, chặn Xoá hồ sơ) | mọi vai có dấu | tự có khoản mới; thêm tên nhân viên và loại `nhan_vien` |
+| `CHO_TAT_CA` (khoản nộp chờ, cờ «Công ty thu đang chờ») | mọi vai có dấu | loại STAFF, vì khoản đó không phải «Công ty thu» |
+| `lanThuKemKhoanNop`, `loiKhaiKemCho` | khoản kèm khoản nộp | đơn dấu 1 không hỏi |
+| `congNoNhieuDon` | trừ khoản chờ khỏi «Đã thu» | tự đúng khi thêm vai; thêm số `nhanVienCho` |
+| `thuHoTienMat`, `soTienCoc`, `tienBenDatCam` | bỏ hoặc tách khoản chờ | tự đúng |
+| `xacNhanBenKia` | chỉ bên đặt, quầy | nhận STAFF khi còn dấu; mã nhật ký riêng |
+| `dao_lan_thu` (`ghiDieuChinh`) | lính gác đua cho bên đặt, quầy | thêm STAFF |
+| `chuanBiLoThay` | cấm sửa khoản chờ | tự đúng (409 `ck_cho_xac_nhan`) |
+| `lyDoChuaGiaoDuoc`, `cumDoiChieu` | câu chặn theo vai | thêm cụm riêng, không gọi là chuyển khoản |
+| `tienCuaDon` (khối Kế toán) | tách danh sách theo vai | thêm `choNhanVien` |
+| `soTienBienNhan`, `daTraTheoThuCho` | mọi khoản còn hiệu lực | giữ: ADR-0287 mục 8 |
+| `scripts/audit-checks.mjs` R-BIL-D6b, DC3 | chỉ chuyển khoản, chỉ khoản khai cọc | giữ |
+
+### Bằng chứng
+
+- Đỏ trước: ba tệp bài mới (`phia-doi-tac`, `khoan-nop-dau-1`, `tien-mat-cho-xac-nhan`) 22 đỏ khi chưa có mã; năm bài xanh sẵn là bài ghim hành vi phải giữ. Bài soát dữ liệu: 2 trong 3 đỏ với `audit-checks.mjs` trước L2.
+- Phá có chủ ý 37 phép (15 ở migration, 22 ở mã): 32 đỏ ngay, 5 lọt; đã thêm bài, chạy lại 5 phép đều đỏ. Hoàn nguyên hết. Dòng sổ hàng rào: năm dòng ngày 25/12/2026.
+- `src/so-luong-a-dau-0.test.ts` xanh 9/9, không chụp lại mẫu.
+- 683 tệp bài liên quan: 7.408 bài, 1 đỏ (ruling 11), đã sửa và chạy lại riêng nhóm Thùng rác: xanh. `npm run typecheck` 0 lỗi, `npm run build:web` được.
+- E2E trên D1 cục bộ, 16 bộ, xanh hết: khoan-nop, khoan-nop-thay, cong-no-dai-ly, tra-luc-checkin, ve-dien-tu, coc-don-huy, so-dai-ly-dot-2, dat-coc, dieu-chinh-duyet, gop-ho-so, booker, xac-nhan-don, gui-don, orders, tra-sau, phan-dinh. Các bộ này chạy đơn dấu 0; CHƯA có bộ e2e cho đơn dấu 1.
+- Chưa chạy: `npm test` trọn bộ, kịch bản Chrome (điều phối chạy).
+
 ## Ruling và nợ
 
 Người thi công tự chọn ở L1 (không văn bản nào cấm, đảo được trước khi gộp; người kiểm soi lại):
@@ -57,3 +95,36 @@ Nợ:
 - Chữ tạm chờ chủ chọn, gom ở `src/shared/so-luong-a-chu-tam.ts`: nhãn nhật ký đặt mốc, hai chi tiết nhật ký (áp dụng từ, dừng), câu 403, câu ngày sai, câu ngày lùi, câu vừa đổi, câu 503 chưa đọc được mốc, câu từ chối đổi bên đặt. Tổng 9.
 - L2: ba cửa xác nhận đã đọc `mocSo` ngay trước `cocChoXacNhan`; dùng lại giá trị đó cho dấu dự kiến, không đọc lần hai. Còn thiếu vế gác «vai bên đặt đổi chen giữa» của «Chỗ dễ sai» mục 1.
 - Hai tên loại dòng mới chưa vào bảng tham chiếu (L8): chưa màn nào hiện.
+
+Người thi công tự chọn ở L2 (văn bản không nói thẳng, theo khuôn sẵn có; người kiểm soi lại):
+
+1. Người giữ tiền ở lệnh chuyển là «phía đối tác» khi là bên đặt của đơn nhận, bên đặt của đơn cũ, hoặc hồ sơ có tài khoản đang giữ quyền Đối tác (ADR-0284 Đ8 mục 5: chỉ Công ty hoặc nhân viên thì được).
+2. «Công ty thu» tiền mặt mà người khai chính là bên đặt: từ chối, vì dòng giữ hộ sẽ đứng tên bên đặt (Đ2 lớp 7).
+3. Kế toán xác nhận khoản nộp khi còn tiền mặt chờ: kiểm lại đúng trần của lệnh ghi (Công nợ còn lại trừ phần chờ), như bản vá «Tôi thu» đã làm với tiền người phía đối tác cầm.
+4. Cửa vé của đơn dấu 1 luôn theo công nợ, kể cả khi bên đặt thôi vai đối tác sau xác nhận (Đ12 «luôn theo công nợ đại lý»); để cửa cũ thì vé khoá mãi.
+5. Đơn Trả sau hết ân hạn: cửa vé cũng cộng tiền mặt chờ (ADR-0287 mục 3 không loại trừ hình thức).
+6. Yêu cầu điều chỉnh ở đơn dấu 1: từ chối dòng giữ hộ của bên đặt, hoa hồng, giảm giá bên đặt chịu ngay lúc tạo, cùng luật với trigger. Hai loại dòng mới vẫn chờ L6.
+7. Bước chốt của đơn dấu 1 trả 409 bằng câu tạm (L5 xoá câu).
+8. Đơn dấu 1 chỉ sửa tên khách thì hai dấu «đơn đối tác», «chỉ thu tiền mặt» giữ 1.
+9. Không đọc được mốc lúc LƯU nháp: coi như luật cũ, cổng chặn khai lại vẫn chạy (chặt hơn). Lúc xác nhận vẫn 503.
+10. Có mốc thì mọi lô xác nhận mang câu chốt, kể cả đơn «Khách lẻ»: thua thì cả lô lui.
+
+11. Bài quét Thùng rác xếp nhầm `GET /api/ledger/coc/doi-chieu` là «đọc hồ sơ» vì chữ vai `'STAFF'` trong view cọc trùng tên bảng `staff`: khai ở `KHONG_DOC_HO_SO` kèm lý do (đường khai bài đó dành sẵn), không sửa bộ quét.
+
+Chờ quyết (chưa làm, giữ như hôm nay):
+
+- **Q1. Đơn dấu 1 có Tổng công nợ ≤ 0** (hoa hồng bằng cả giá bán): ADR-0282 Đ2 câu cuối giữ cửa vé theo sổ bán lẻ, mà sổ đơn dấu 1 không ghi tiền khách trả đối tác, nên vé chỉ mở khi nhân viên Tour Đảo ghi thu đủ giá bán. ADR-0287 không nói ca này.
+- **Q2. «Công ty thu» tiền mặt do nhân viên khai** ở đơn dấu 1: giữ luật cũ (dòng giữ hộ trên người khai, chờ «Công ty đã nhận»), cửa vé KHÔNG cộng. ADR-0287 mục 1 chỉ nói «Tôi thu».
+- **Q3. Đơn kênh thu Tắt mang dấu 1:** luật ADR-0178 chỉ nhận người thu là người lập, mà người lập là phía đối tác, nên không ai ghi được khoản thu nào, kể cả hướng dẫn viên. Chưa văn bản nào nói có phải ý chủ không.
+- **Q4. «Tôi thu» không phải tiền mặt** ở đơn dấu 1: gần như không tới được (đơn đối tác chỉ nhận tiền mặt, trừ khoản của chính người lập); tới được thì ghi nhận ngay như cũ.
+- **Q5. Gộp hồ sơ bên đặt của đơn dấu 1 vào hồ sơ không phải đối tác:** lệnh gộp không xét «chỉ đổi sang đối tác trả phí» của ADR-0283 Đ1. Chưa sửa.
+
+Nợ của L2:
+
+- **Đơn cũ, chỉ báo:** vế phí đưa đón (ADR-0251 Q1.4) trong câu của `changeBooker` có cùng lỗi với việc (a): đơn dấu 0 có phí, đối tác đã thôi vai, chỉ sửa tên khách ⇒ 409 `stale`. Đã tái hiện, KHÔNG sửa.
+- Chữ tạm thêm bảy, tổng 16, ở `src/shared/so-luong-a-chu-tam.ts`: nhãn nhật ký xác nhận tiền mặt; nút, câu hỏi lại, câu báo xong của Kế toán; nhãn khoản trong hàng chờ; cụm trong câu giữ bước chốt; câu tạm của bước chốt (L5 bỏ). Nút đã có dòng «chờ chọn» ở bảng tham chiếu.
+- L4: màn hướng dẫn viên ghi «Đã báo thu, chờ Kế toán xác nhận»; hộp «Nhập khoản thu» còn hiện lựa chọn mà máy chủ từ chối; phiếu công nợ hiện dòng chờ (`nop.nhanVienCho` đã có trong DTO). Khoản tiền mặt chờ ở Trang chủ chưa có nút, xác nhận ở trang đơn.
+- L5: `tienCuaDon` còn tính phần máy sẽ ghi cho đơn dấu 1; hộp hỏi lại của bước chốt chưa đổi.
+- L6: chuyển tiền vào đơn đã có số «khách đã trả đối tác» > 0 chưa bị chặn (số do gốc lắp ráp tiêm); `ghiHoanKhach` chưa đổi.
+- L7: chưa có bài soát dữ liệu cho dòng phía đối tác ở đơn dấu 1 (LA-2) và cho khoản nhân viên thiếu dấu chờ.
+- Người không có hồ sơ khai số đặt cọc ở nháp luật mới vẫn bị 409 «chưa gắn hồ sơ», dù số đó không còn thành khoản thu.
