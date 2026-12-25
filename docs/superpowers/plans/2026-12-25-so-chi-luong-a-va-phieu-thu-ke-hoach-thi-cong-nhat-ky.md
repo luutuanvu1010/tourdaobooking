@@ -582,3 +582,4 @@ Lượt chạy sau khi sửa: 8.159 bài của các nhóm được giao, 3 đỏ
 - Số «Tour Đảo nợ lại đối tác» giữ nguyên để khớp Phiếu và sổ, kèm câu nói đã gồm khoản hoàn khách và số còn lại sau khi hoàn. Còn tiền chờ Kế toán, hoặc đơn đã chốt, thì không nói câu này.
 - Đơn cũ: trang đơn, Phiếu, Sổ công nợ của đối tác chỉ có đơn cũ giữ đúng bố cục và chữ bản 3.119. Riêng vùng chạm của liên kết «Khoá sổ tháng ›» nới ra ngoài chữ, không đổi bố cục.
 - Dòng phụ «Ở» trống ở bài «Lập đơn mới», «Lập đơn cho khách»: có từ bản 3.119, không do L8, chưa sửa.
+- Bằng chứng: nhóm bài liên quan 722 tệp, 7.940 bài, 0 đỏ, 2 «để sau» có sẵn; bốn phép phá đều đỏ; E2E so-luong-a-vi-du, tien-khach-tren-don, khoan-nop xanh; Chrome 390 và 1280: chot-cach-moi 10 bước, so-cong-no-so-moi 12, hai-luong-tien 32, tra-ngay 10. So chữ 118 màn khi chưa đặt ngày với bản 3.119 (`b26502470`): chỉ thêm khối đặt ngày. Chưa chạy: `npm test`, `test:e2e` trọn bộ, người chấm giao diện, iPhone thật.
