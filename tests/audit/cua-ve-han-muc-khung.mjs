@@ -134,11 +134,11 @@ export async function ghiThay(w, id, soTien, khachDaTra, as = SALES) {
 }
 const nopId = (w, id) => String(w.q("SELECT id FROM bil_agent_remittance WHERE order_id = ? ORDER BY rowid DESC", id)[0].id);
 let demMa = 0;
-/** Kế toán xác nhận khoản nộp mới nhất của đơn. */
-export function xacNhanNop(w, id, as = KT) {
+/** Kế toán xác nhận khoản nộp mới nhất của đơn. `them`: `{ vuotDaXem }` khi khoản vượt Công nợ còn lại (đơn theo luật sổ mới, lời chủ 25/12/2026). */
+export function xacNhanNop(w, id, as = KT, them = {}) {
   const nid = nopId(w, id);
   const so = Number(w.q("SELECT amount FROM bil_agent_remittance WHERE id = ?", nid)[0].amount);
-  return w.call("POST", `/api/orders/${id}/khoan-nop/${nid}/xac-nhan`, { as, body: { maGiaoDich: `MAKN${String(++demMa).padStart(6, "0")}`, soThucChuyen: so } });
+  return w.call("POST", `/api/orders/${id}/khoan-nop/${nid}/xac-nhan`, { as, body: { maGiaoDich: `MAKN${String(++demMa).padStart(6, "0")}`, soThucChuyen: so, ...them } });
 }
 export const tuChoiNop = (w, id) => w.call("POST", `/api/orders/${id}/khoan-nop/${nopId(w, id)}/tu-choi`, { as: KT, body: { lyDo: "Không thấy tiền về sao kê" } });
 /** Nộp theo nhóm: (a) đối tác tự bấm, (b) Bán hàng ghi thay; rồi Kế toán xác nhận. */

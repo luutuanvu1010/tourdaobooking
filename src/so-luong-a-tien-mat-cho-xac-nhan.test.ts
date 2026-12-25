@@ -130,14 +130,16 @@ test("đơn Trả sau đã hết ân hạn: cửa vé cũng cộng phần tiền
   assert.equal((await manHanMuc(w, BEN))!.dangNo, 997_500, "màn hạn mức không cộng");
 });
 
-test("Kế toán xác nhận khoản nộp khi có tiền mặt chờ: kiểm lại đúng trần của lệnh ghi, không cho nộp trùng", async () => {
+// Lời chủ 25/12/2026 («cho Kế toán xác nhận cả hai khoản»), làm ở lát L5: thay phép kiểm trần lúc XÁC NHẬN của lát L2. Trần lúc GHI khoản nộp không đổi (dòng 5 ở trên). Thứ tự ngược lại (tiền
+// mặt trước) và câu nói số vượt: src/so-luong-a-chot.test.ts.
+test("đối tác đã ghi khoản nộp đủ rồi hướng dẫn viên cũng thu của khách: Kế toán xác nhận được khoản nộp trước, rồi xác nhận tiền mặt; phần dư thành Tour Đảo nợ lại đối tác", async () => {
   const { w, id } = await mau();
   assert.equal((await ghiThay(w, id, 550_000)).status, 201);
   const rid = await ghi(w, id);
-  const x = loi(await xacNhanNop(w, id));
-  assert.deepEqual([x.status, x.ma, x.cau], [409, "nop_vuot_tran", "Đơn đang có khoản chờ Kế toán xác nhận."]);
-  assert.ok((await huyKhoanThu(w, rid)).status < 300);
   assert.equal((await xacNhanNop(w, id)).status, 200);
+  assert.equal((await phieu(w, id))!.conLai, 0);
+  assert.equal((await xacNhanTienMat(w, rid)).status, 200);
+  assert.equal((await phieu(w, id))!.conLai, -550_000);
 });
 
 test("hàng chờ của Kế toán: trang đơn, Sổ công nợ, danh sách Trang chủ đều có khoản, đúng loại; Sổ của hướng dẫn viên chưa ghi nợ", async () => {
@@ -161,18 +163,6 @@ test("bước chốt bị chặn khi còn tiền mặt chờ, câu nói đúng l
   assert.equal(l.ma, "not_deliverable");
   assert.match(l.cau, /tiền mặt/);
   assert.doesNotMatch(l.cau, /chuyển khoản/);
-});
-
-test("bước chốt của đơn dấu 1 chưa làm xong (lát L5): trả câu rõ, không lỗi 500, không ghi gì", async () => {
-  const w = await dung();
-  await datMocSo(w);
-  const id = await donB(w, {}, [{ ...dvMau(), departDate: ngayVN(0) }]);
-  assert.equal((await ghiThay(w, id, 997_500)).status, 201);
-  assert.equal((await xacNhanNop(w, id)).status, 200);
-  const truoc = demGhi(w, id);
-  const r = await w.call("POST", `/api/orders/${id}/delivered`, { as: KT, body: { khachDaTraDoiTac: 1_050_000 } });
-  assert.equal(r.status, 409, r.text);
-  assert.deepEqual(demGhi(w, id), truoc);
 });
 
 test("đơn huỷ còn tiền mặt chờ: tính là đang đối chiếu, chưa là tiền đang giữ; view và hàm cùng số; xác nhận xong thành đã trả", async () => {

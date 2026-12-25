@@ -181,12 +181,16 @@ const COT_DICH_VU = (s) => `${s}.id AS dv, ${s}.name AS ten, ${s}.unit AS unit, 
           FROM order_item i WHERE i.service_id = ${s}.id) AS items,
        (SELECT a.after_json FROM order_money_adjustment a WHERE a.order_id = ${s}.order_id ORDER BY a.seq DESC LIMIT 1) AS after_json,
        (SELECT ${CHUP_JSON("t")} FROM ord_service_terms t WHERE t.order_service_id = ${s}.id AND ${CHUP_HIEN_HANH("t")}) AS chup`;
+/** ADR-0283 (đơn theo luật sổ MỚI): cột mã đơn `cot` là đơn mang dấu 1. Ở đơn đó sổ không ghi tiền khách trả đối tác nên các luật «đã thu bán lẻ = phải thu» không áp. */
+const LA_DON_LUAT_MOI = (cot) => `EXISTS (SELECT 1 FROM orders lm WHERE lm.id = ${cot} AND lm.agent_ledger_basis IS 1)`;
+
 /**
  * Dữ liệu cho R-BIL-2 / R-BIL-2w: một dòng mỗi (phiếu «Đã giao» còn hiệu lực, dòng dịch vụ của đơn). `vung` = điều kiện so mốc R-BIL-2 trên `p.created_at` (cùng mốc chia
  * hai nửa). `chu` = mọi hồ sơ từng là công ty chủ (như R-BIL-S9); `dong_phieu` = dòng HOA_HONG / GIA_VON GỐC của phiếu; `dong_don` = MỌI dòng HOA_HONG / GIA_VON của đơn
- * (mọi phiếu, cả dòng đảo — nửa trước mốc cộng cả phiếu điều chỉnh, M1 = A). Alias nội bộ: p, o, s, l, r.
+ * (mọi phiếu, cả dòng đảo — nửa trước mốc cộng cả phiếu điều chỉnh, M1 = A). `luat_moi` = 1 ở đơn theo luật sổ mới (ADR-0283 Đ5: phiếu không có dòng hoa hồng, chỉ so giá vốn). Alias nội bộ: p, o, s, l, r, lm.
  */
 const DU_LIEU_R_BIL_2 = (vung) => `SELECT p.id AS phieu, o.order_code AS ma_don, CASE WHEN p.created_at >= ${MOC_BIL("R-BIL-2")} THEN 1 ELSE 0 END AS sau_moc,
+       ${LA_DON_LUAT_MOI("p.order_id")} AS luat_moi,
        (SELECT json_group_array(r.party_id) FROM pty_party_role r WHERE r.role_type_code = 'OWNER_COMPANY') AS chu,
        (SELECT json_group_array(json_object('kind', l.kind_code, 'dv', l.order_service_id, 'no', l.debtor_party_id, 'co', l.creditor_party_id, 'so', l.amount))
           FROM bil_debt_line l WHERE l.posting_id = p.id AND l.reverses_line_id IS NULL AND l.kind_code IN ('HOA_HONG', 'GIA_VON')) AS dong_phieu,
@@ -266,20 +270,19 @@ const DO_COT_N3 = Object.entries(COT_N3_NHAT_KY)
     return `EXISTS (SELECT 1 FROM ${bang} x WHERE x.${ten} IS NOT NULL AND length(x.${ten}) >= 8 AND instr(${v.chuanHoa ? DETAIL_CHUAN : "a.detail"}, x.${ten}) > 0)`;
   });
 
-/** ADR-0283 (đơn theo luật sổ MỚI): cột mã đơn `cot` là đơn mang dấu 1. Ở đơn đó sổ không ghi tiền khách trả đối tác nên các luật «đã thu bán lẻ = phải thu» không áp. */
-const LA_DON_LUAT_MOI = (cot) => `EXISTS (SELECT 1 FROM orders lm WHERE lm.id = ${cot} AND lm.agent_ledger_basis IS 1)`;
-
 /** @type {{ code: string, what: string, sql: string, level: 'fail' | 'warn-unless-strict' | 'warn', mode?: 'rows', note?: string, dem?: (rows: object[]) => number }[]} */
 /**
  * R-BIL-13 / R-BIL-13w — số của từng cặp (bên, đơn) với công ty chủ, dương = bên đó nợ công ty. Ba cột số, tách theo ADR-0280 Đ3 mục 5 (migration 0241):
  *  - `so_thuong`: giữ hộ, quyết toán, phân định và phí đưa đón chiều bên đặt → Công ty (đúng tập của R-BIL-13 trước ADR-0280), KHÔNG tính dòng nộp mang dấu
  *    `agent_debt_basis` và dòng đảo của nó;
  *  - `so_dau`: riêng các dòng nộp mang dấu và dòng đảo của chúng (dòng nộp là số âm);
+ *    (ADR-0283: ở đơn theo luật sổ mới cộng thêm dòng nghĩa vụ theo giá đại lý — món nợ gốc mà bên đặt nộp trực tiếp ở Sổ công nợ sau bước chốt);
+ *  - `luat_moi`: đơn theo luật sổ mới — vế (2) dưới không áp;
  *  - `so_thuong_mai`: dòng hoa hồng / giảm giá bên đặt chịu của CHÍNH phiếu «Đã giao» (không tính phiếu điều chỉnh sau bước — công ty nợ thêm hoa hồng là âm hợp lệ);
  *  - `da_buoc`: đơn đã có phiếu «Đã giao»; `luc`: dòng mới nhất của cặp (so với mốc 0080).
  */
 const SO_DU_GIU_HO_THEO_CAP = `SELECT x.ben, x.order_id, SUM(x.thuong) AS so_thuong, SUM(x.dau) AS so_dau, SUM(x.tm) AS so_thuong_mai, MAX(x.luc) AS luc,
-       EXISTS (SELECT 1 FROM bil_posting g WHERE g.order_id = x.order_id AND g.kind_code = 'DELIVERED') AS da_buoc FROM (
+       EXISTS (SELECT 1 FROM bil_posting g WHERE g.order_id = x.order_id AND g.kind_code = 'DELIVERED') AS da_buoc, ${LA_DON_LUAT_MOI("x.order_id")} AS luat_moi FROM (
        SELECT CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.debtor_party_id ELSE l.creditor_party_id END AS ben, l.order_id, l.created_at AS luc,
               CASE WHEN l.agent_debt_basis = 1 OR l.reverses_line_id IN (SELECT d.id FROM bil_debt_line d WHERE d.agent_debt_basis = 1) THEN 0
                    WHEN l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT') THEN 0
@@ -289,7 +292,7 @@ const SO_DU_GIU_HO_THEO_CAP = `SELECT x.ben, x.order_id, SUM(x.thuong) AS so_thu
               CASE WHEN l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT')
                    THEN (CASE WHEN l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) THEN l.amount ELSE -l.amount END) ELSE 0 END AS tm
        FROM bil_debt_line l WHERE l.order_id IS NOT NULL
-         AND (l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION') OR l.kind_code = 'PHI_DUA_DON' AND l.debtor_party_id NOT IN (SELECT party_id FROM v_pty_owner_company)
+         AND (l.kind_code IN ('HELD', 'SETTLEMENT', 'ATTRIBUTION', 'MUA_GIA_DAI_LY') OR l.kind_code = 'PHI_DUA_DON' AND l.debtor_party_id NOT IN (SELECT party_id FROM v_pty_owner_company)
               OR l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT') AND l.posting_id IN (SELECT g.id FROM bil_posting g WHERE g.kind_code = 'DELIVERED'))
          AND (l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company) OR l.debtor_party_id IN (SELECT party_id FROM v_pty_owner_company))) x
      GROUP BY x.ben, x.order_id`;
@@ -298,9 +301,10 @@ const SO_DU_GIU_HO_THEO_CAP = `SELECT x.ben, x.order_id, SUM(x.thuong) AS so_thu
  *  (1) luật cũ (ADR-0092 Đ2, Đ2b), trên dòng KHÔNG mang dấu: số dư do giữ hộ và nộp âm;
  *  (2) ADR-0280 Đ3 mục 5, cặp CÓ dòng nộp mang dấu còn hiệu lực ở đơn ĐÃ qua bước chốt: cộng cả dòng mang dấu và dòng thương mại của phiếu «Đã giao» mà âm ⇒ tổng nộp vượt số nợ
  *      (sau bước, giữ hộ + giảm giá bên đặt chịu − hoa hồng + phí = đúng số bên đặt phải nộp). Trước bước chốt sổ chưa có dòng thương mại nên vế này CHƯA xét được: trần của dòng
- *      mang dấu khi đó chỉ canh ở mã (ADR-0280 Đ3 mục 3 — lệch có chủ ý), vượt thì lộ ra ở đây ngay khi đơn qua bước.
+ *      mang dấu khi đó chỉ canh ở mã (ADR-0280 Đ3 mục 3 — lệch có chủ ý), vượt thì lộ ra ở đây ngay khi đơn qua bước. KHÔNG áp đơn theo luật sổ mới (ADR-0283): bớt khách sau khi
+ *      đối tác đã chuyển đủ, hoặc khách và đối tác cùng trả, thì số âm là «Công ty nợ» hợp lệ, trả lại bằng lệnh «Công ty trả».
  */
-const VI_PHAM_GIU_HO = `so_thuong < 0 OR (so_dau <> 0 AND da_buoc = 1 AND so_thuong + so_dau + so_thuong_mai < 0)`;
+const VI_PHAM_GIU_HO = `so_thuong < 0 OR (so_dau <> 0 AND da_buoc = 1 AND NOT luat_moi AND so_thuong + so_dau + so_thuong_mai < 0)`;
 
 export const CHECKS = [
   { code: "R-N1-1", what: "mọi tài khoản có party_id", sql: "SELECT count(*) FROM staff WHERE party_id IS NULL", level: "warn-unless-strict" },
@@ -746,9 +750,9 @@ export const CHECKS = [
     // — trigger 0112 chỉ canh phiếu «Đã giao» (đúng phạm vi ADR), R-BIL-2 chỉ đọc hai loại phiếu đó nên dòng nằm chỗ khác sẽ lọt. Dòng đảo ở phiếu nào cũng được (R-BIL-3b canh).
     // Mọi lúc (không mốc: loại dòng chỉ có từ 0112). Mã trống R-BIL-18.
     code: "R-BIL-18",
-    what: "dòng hoa hồng / giảm giá bên đặt / giá vốn gốc chỉ nằm trên phiếu Đã giao hoặc phiếu điều chỉnh",
+    what: "dòng hoa hồng / giảm giá bên đặt / giá vốn, nghĩa vụ theo giá đại lý / thu hộ gốc chỉ nằm trên phiếu Đã giao hoặc phiếu điều chỉnh",
     sql: `SELECT count(*) FROM bil_debt_line l JOIN bil_posting p ON p.id = l.posting_id
-     WHERE l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT', 'GIA_VON') AND l.reverses_line_id IS NULL AND p.kind_code NOT IN ('DELIVERED', 'ADJUSTMENT')`,
+     WHERE l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT', 'GIA_VON', 'MUA_GIA_DAI_LY', 'THU_HO') AND l.reverses_line_id IS NULL AND p.kind_code NOT IN ('DELIVERED', 'ADJUSTMENT')`,
     level: "fail",
   },
   {
@@ -767,8 +771,8 @@ export const CHECKS = [
     // câu này đếm thẳng dòng đảo đó (rẻ hơn so số ròng từng phiếu với bản chụp, và chặt hơn: mọi dòng đảo loại này đều sai). Mọi lúc (loại dòng chỉ có từ 0112, chưa lên
     // production lúc vá). Mã trống R-BIL-20.
     code: "R-BIL-20",
-    what: "không có dòng huỷ riêng của dòng hoa hồng / giảm giá bên đặt / giá vốn (chỉ đổi qua yêu cầu điều chỉnh có duyệt)",
-    sql: `SELECT count(*) FROM bil_debt_line l WHERE l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT', 'GIA_VON') AND l.reverses_line_id IS NOT NULL`,
+    what: "không có dòng huỷ riêng của dòng hoa hồng / giảm giá bên đặt / giá vốn, nghĩa vụ theo giá đại lý / thu hộ (chỉ đổi qua yêu cầu điều chỉnh có duyệt)",
+    sql: `SELECT count(*) FROM bil_debt_line l WHERE l.kind_code IN ('HOA_HONG', 'GIAM_GIA_BEN_DAT', 'GIA_VON', 'MUA_GIA_DAI_LY', 'THU_HO') AND l.reverses_line_id IS NOT NULL`,
     level: "fail",
   },
   {

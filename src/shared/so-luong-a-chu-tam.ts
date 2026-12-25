@@ -114,6 +114,13 @@ export const CHU_TAM = {
   /** L4 — thông báo huỷ, chỉ in khi khách đã trả Tour Đảo: câu chính sách nói rõ là khoản đã trả Tour Đảo (ADR-0284 Đ8 mục 3), và câu khi lý do huỷ chưa kết luận. */
   huyKhongHoan: "Theo chính sách của Tour Đảo, khoản đã trả cho Tour Đảo không được hoàn lại khi khách huỷ.",
   huyChuaKetLuan: "Tour Đảo sẽ liên hệ quý khách về khoản đã trả cho Tour Đảo.",
-  /** 409 của bước chốt ở đơn theo luật sổ mới, chỉ tới khi lát L5 làm xong bước này (L5 xoá câu). */
-  chuaChotDuoc: "Đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được.",
+  // ---- Lát L5: bước chốt và khoản nộp vượt ----
+  /** Bước chốt bị giữ vì còn phải thu hộ của khách (ADR-0283 Đ6 «Siết hai»; ADR-0284 Đ6 mục 6). */
+  chotConThuHo: (so: string) => `Còn ${so} tiền mặt phải thu hộ của khách — hướng dẫn viên thu rồi báo thu, hoặc người lập đơn sửa số nhờ thu hộ, rồi mới bấm Xác nhận đối tác đã trả đủ được.`,
+  /** Bước chốt bị giữ vì còn khoản thu chưa vào «Đã thu» (ADR-0283 Đ6 «Siết một»). */
+  chotConKhoanChuaTinh: (so: string) => `Còn ${so} tiền khách đã trả mà người đang cầm chưa nộp về Công ty — ghi người đó nộp tiền rồi mới bấm Xác nhận đối tác đã trả đủ được.`,
+  /** Bước chốt bị giữ vì sổ của đơn có khoản điều chỉnh ngoài Phiếu công nợ: chốt lúc này thì số nợ nhảy. */
+  chotSoLech: (so: string) => `Sổ của đơn lệch Phiếu công nợ ${so} vì có khoản điều chỉnh riêng — Kế toán điều chỉnh lại rồi mới bấm Xác nhận đối tác đã trả đủ được.`,
+  /** Kế toán xác nhận khoản nộp hoặc tiền mặt làm Tour Đảo nhận dư (lời chủ 25/12/2026): hiện trước khi bấm; cũng là câu 409 khi gửi lên mà chưa kèm số vượt. */
+  nopVuotCongNo: (so: string) => `Khoản này vượt số đối tác còn nợ ${so}. Xác nhận thì Tour Đảo nợ lại đối tác ${so}; trả lại được sau khi đơn qua bước «Đối tác đã trả đủ».`,
 } as const;

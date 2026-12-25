@@ -202,7 +202,7 @@ async function phieuDaiLyCuaDon(db: D1Database, id: string): Promise<PhieuDaiLyC
   const ben = await benDatCuaDon(db, id);
   if (!ben) return null;
   const p = await phieuCongNoCuaDon(db, { id, booker_party_id: ben.booker_party_id, status: "confirmed" });
-  return p ? { conLai: p.phieu.conLai, bookerPartyId: ben.booker_party_id } : null;
+  return p ? { conLai: p.phieu.conLai, bookerPartyId: ben.booker_party_id, ...(p.chot ? { chot: p.chot } : {}) } : null;
 }
 /** Như trên, cho đường ĐỌC của trang đơn: tài khoản giữ quyền Đối tác chỉ nhận ở đơn mình mở được phiếu công nợ (`xemDuocPhieuCongNo` + `xemPhieuToChuc`, ADR-0271 Đ2). */
 async function phieuDaiLyChoNguoiXem(
@@ -243,7 +243,7 @@ export const billingModule: AppModule = {
   routes: [
     // Tiền của MỘT đơn (NT-F11): đã thu / còn lại / dư chờ hoàn, khoản thu, lý do đang giữ + ai xử lý, nút nào hiện. Khuôn quyền = chi tiết đơn (ADR-0019 đ2):
     // `order.view` phạm vi đơn (chỉ-FIELD không phụ trách → 404), rồi `money.view`.
-    route("GET", "/api/orders/:id/payments", "orders", async ({ env, params, staff, isAssigned, laQuanLyCuaBen, tuCachCuaToi }) => {
+    route("GET", "/api/orders/:id/payments", "orders", async ({ env, params, staff, isAssigned, laQuanLyCuaBen, tuCachCuaToi, soCanThuKhach }) => {
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
       const [info, assigned] = await Promise.all([thongTinGiaoDon(env.DB, id), isAssigned(id)]);
@@ -289,6 +289,7 @@ export const billingModule: AppModule = {
         // ADR-0279 Đ1: đơn còn bấm «Đối tác đã trả đủ» được ⇒ đọc phiếu công nợ để chọn lý do giữ theo Công nợ còn lại (cùng hàm «Công nợ đại lý»). Tài khoản giữ quyền Đối tác chỉ
         // nhận câu có số nợ ở đơn mình mở được phiếu (`xemDuocPhieuCongNo`, ADR-0271 Đ2); đơn khác giữ câu cũ.
         phieuDaiLy: phan ? await phieuDaiLyChoNguoiXem(env.DB, staff, id, info.ownerId, { laQuanLyCuaBen, tuCachCuaToi }) : null,
+        canThuKhach: phan ? await soCanThuKhach(id) : null, // ADR-0283 Đ6: chỉ để chọn lý do giữ bước chốt ở đơn theo luật sổ mới (đơn luật cũ: null)
       }, coc);
       // ADR-0280 Đ1 mục 6: dòng chính của trang đơn là số nợ, cho ĐÚNG nhóm người đang nhận số nợ ở danh sách (ADR-0279 Đ3 mục 2 — cùng `duongSoDonDaiLy` và cùng phạm vi từng đơn
       // với `POST /api/ledger/balances`), và chỉ ở đơn đi luật công nợ (`theoCongNoDaiLy`, cùng vị từ với bước chốt). Không ai nhận thêm số mới so với ADR-0279.
@@ -626,7 +627,7 @@ export const billingModule: AppModule = {
     // "ĐÃ GIAO – ĐÃ THU ĐỦ" (ADR-0025 điều 2–5): ô `order.handover` { assigned } — HDV đang phụ trách, Kế toán (ADR-0279 Đ2), Quản trị, Toàn quyền. MỘT lô ghi: [câu bảo vệ người phụ
     // trách của dispatch — chỉ khi người gọi được phép NHỜ đang phụ trách] → câu orders đặt mốc → [khoản thu nhập ở bước này] → phiếu Đã giao (trigger kiểm
     // đã thu = phải thu) → nhật ký. Thân tuỳ chọn { lanThu }.
-    route("POST", "/api/orders/:id/delivered", "orders", async ({ chanGhiDonDaXoa, env, request, params, staff, isAssigned, baoThayDoi }) => {
+    route("POST", "/api/orders/:id/delivered", "orders", async ({ chanGhiDonDaXoa, env, request, params, staff, isAssigned, baoThayDoi, soCanThuKhach }) => {
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
       const [info, assigned] = await Promise.all([thongTinGiaoDon(env.DB, id), isAssigned(id)]);
@@ -645,6 +646,7 @@ export const billingModule: AppModule = {
         traSau: await traSauCuaDon(env.DB, id), // chủ dự án 12/11 «Chặn tới khi nộp»
         // ADR-0279 Đ1: Công nợ còn lại đọc trong `daGiao`, sát trước lô; số X trình duyệt đã hiện gửi lại ở `khachDaTraDoiTac`.
         phieuDaiLy: () => phieuDaiLyCuaDon(env.DB, id),
+        canThuKhach: () => soCanThuKhach(id), // ADR-0283 Đ6: R do gốc lắp ráp tiêm
         mayGhiDaThay: body && typeof body === "object" ? (body as Record<string, unknown>).khachDaTraDoiTac : undefined,
       });
       if (!kq.ok) return kq.res;

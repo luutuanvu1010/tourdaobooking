@@ -259,7 +259,7 @@ export function dungPhieuCongNo(i: {
   maDon: string;
   /** `phiDong` (Đợt C, SV-PD-25; ADR-0203 ĐB3): dòng phí đưa đón đã nằm trong `tong` — MỖI CHẶNG MỘT DÒNG, tên y như biên nhận («Phí đưa đón — chiều đi/về, <khu vực>»), để các
    *  dòng cộng khớp tổng. Dòng mức 0 đồng (`donGia` 0) vẫn in, cờ `mienPhi` (giao diện ghi «Miễn phí»). Vắng / rỗng ⇒ không dòng phí. */
-  phieu: { dong: readonly { name: string; hoaHong: number | null; giaDaiLy: number }[]; phiDong?: readonly { ten: string; tien: number; donGia: number }[]; tong: number; daThu: number; conLai: number };
+  phieu: { dong: readonly { name: string; hoaHong: number | null; giaDaiLy: number }[]; phiDong?: readonly { ten: string; tien: number; donGia: number }[]; tong: number; daThu: number; conLai: number; /** ADR-0283 Đ7 — chỉ đơn theo luật sổ mới đã qua bước chốt. */ daTraLai?: number };
   hanTra: string | null;
   tk: { congTy: string; nganHang: string; bin: string; soTaiKhoan: string; chuTaiKhoan: string } | null;
   /** ADR-0182 phần B: phần khoản nộp. Số trên QR = `nop.tran` (Đ2 mục 7 — cùng con số với trần Đ2 mục 4); vắng ⇒ như phần A (QR = Công nợ còn lại). */
@@ -288,6 +288,7 @@ export function dungPhieuCongNo(i: {
         ...(i.phieu.phiDong ?? []).map((d) => ({ ten: d.ten, giaDaiLy: d.tien, thieuMuc: false, mienPhi: d.donGia === 0 })),
       ],
       tong, daThu, conLai, hanTra: i.hanTra, qr, ghiChuQr,
+      ...(i.phieu.daTraLai ? { daTraLai: i.phieu.daTraLai } : {}),
       ...(i.nop ? { nop: i.nop } : {}),
     },
   };

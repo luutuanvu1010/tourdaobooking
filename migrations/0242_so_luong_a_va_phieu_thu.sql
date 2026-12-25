@@ -248,3 +248,72 @@ WHEN NEW.reverses_id IS NOT NULL AND EXISTS (SELECT 1 FROM bil_deposit_approval 
                    ELSE 0 END
        FROM bil_payment_receipt g WHERE g.id = NEW.reverses_id))
 BEGIN SELECT RAISE(ABORT, 'coc_paid_below_approved: đảo lần thu làm đã trả dưới tổng duyệt hoàn cọc'); END;
+
+
+-- ============================================================================================================================================================================
+-- LÁT L5 — bước chốt ghi thẳng, «Hoàn thành» (ADR-0283 Đ5–Đ8). Mục 12–14 TẠO LẠI ba trigger (chép NGUYÊN bản mới nhất, chỉ thêm phần của đơn dấu 1); mục 15 là lưới cho hai loại dòng mới.
+-- Chỉ thêm khối này vào cuối tệp; không câu UPDATE nào. Đơn dấu 0 hoặc trống: mọi vế cũ giữ nguyên (xét dấu bằng IS 1).
+-- ============================================================================================================================================================================
+
+-- 12. Phiếu chốt (nguồn 0045): đơn dấu 1 KHÔNG so tổng khoản thu với phải thu bán lẻ — sổ của đơn đó không ghi tiền khách trả đối tác. Vế «người thu chưa rõ» giữ cho MỌI đơn.
+DROP TRIGGER bil_posting_delivered_paid;
+CREATE TRIGGER bil_posting_delivered_paid BEFORE INSERT ON bil_posting
+WHEN NEW.kind_code = 'DELIVERED' AND (
+  COALESCE((SELECT SUM(CASE WHEN r.kind_code = 'CUSTOMER_REFUND' THEN -r.amount ELSE r.amount END) FROM bil_payment_receipt r
+            WHERE r.order_id = NEW.order_id AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)), 0)
+    IS NOT NEW.due_snapshot AND NOT EXISTS (SELECT 1 FROM v_ord_so_luong_a s WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1)
+  OR EXISTS (SELECT 1 FROM bil_payment_receipt r WHERE r.order_id = NEW.order_id AND r.collector_role_code = 'UNKNOWN' AND r.reverses_id IS NULL
+             AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)))
+BEGIN SELECT RAISE(ABORT, 'delivered_not_paid: đã thu chưa khớp phải thu, hoặc còn lần thu chưa rõ người thu'); END;
+
+-- 13. Phiếu «Hoàn thành» (nguồn 0135): đơn dấu 1 bỏ vế «đã thu bán lẻ bằng phải thu» (Đ8). Vế «còn bên nợ Công ty» nằm ở bil_posting_completed_settled, KHÔNG đổi.
+DROP TRIGGER bil_posting_completed_due;
+CREATE TRIGGER bil_posting_completed_due BEFORE INSERT ON bil_posting
+WHEN NEW.kind_code = 'COMPLETED' AND NOT EXISTS (SELECT 1 FROM v_ord_so_luong_a s WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1) AND EXISTS (
+  SELECT 1 FROM v_bil_phai_thu_hien_hanh g WHERE g.order_id = NEW.order_id
+    AND g.phai_thu IS NOT COALESCE((
+      SELECT SUM(CASE WHEN r.kind_code = 'CUSTOMER_REFUND' THEN -r.amount ELSE r.amount END) FROM bil_payment_receipt r
+      WHERE r.order_id = NEW.order_id AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)), 0))
+BEGIN SELECT RAISE(ABORT, 'completed_due_mismatch: số đã thu khác phải thu lúc Đã giao'); END;
+
+-- 14. Trần hoàn tiền cho khách của người đang giữ (nguồn 0224): nghĩa vụ theo giá đại lý và thu hộ không phải tiền khách đang giữ. HAI NƠI với `ghiHoanKhach` (billing/service.ts).
+DROP TRIGGER bil_refund_within_held;
+CREATE TRIGGER bil_refund_within_held BEFORE INSERT ON bil_payment_receipt
+WHEN NEW.kind_code = 'CUSTOMER_REFUND' AND NEW.reverses_id IS NULL
+  AND EXISTS (SELECT 1 FROM v_pty_owner_company)
+  AND NEW.collector_party_id NOT IN (SELECT party_id FROM v_pty_owner_company)
+  AND NEW.amount > COALESCE((
+    SELECT SUM(CASE WHEN l.debtor_party_id = NEW.collector_party_id THEN l.amount ELSE -l.amount END) FROM bil_debt_line l
+    WHERE l.order_id = NEW.order_id AND l.kind_code NOT IN ('ATTRIBUTION', 'PHI_DUA_DON', 'MUA_GIA_DAI_LY', 'THU_HO')
+      AND ((l.debtor_party_id = NEW.collector_party_id AND l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company))
+        OR (l.creditor_party_id = NEW.collector_party_id AND l.debtor_party_id IN (SELECT party_id FROM v_pty_owner_company)))), 0)
+BEGIN SELECT RAISE(ABORT, 'refund_exceeds_held: số hoàn vượt số người trả đang giữ cho đơn'); END;
+
+-- 15. Lưới của hai loại dòng mới (khuôn 0112 mục 5).
+-- (a) Chỉ ở đơn dấu 1, chỉ trên phiếu chốt hoặc phiếu điều chỉnh có duyệt — kể cả dòng ĐẢO: «Huỷ dòng sổ» của một người không được xoá nghĩa vụ của đối tác.
+CREATE TRIGGER bil_debt_line_basis_place BEFORE INSERT ON bil_debt_line
+WHEN NEW.kind_code IN ('MUA_GIA_DAI_LY', 'THU_HO') AND (
+  NOT EXISTS (SELECT 1 FROM v_ord_so_luong_a s WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1)
+  OR NOT EXISTS (SELECT 1 FROM bil_posting p WHERE p.id = NEW.posting_id AND p.kind_code IN ('DELIVERED', 'ADJUSTMENT')))
+BEGIN SELECT RAISE(ABORT, 'basis_line_invalid: dòng nghĩa vụ theo giá đại lý, thu hộ chỉ có ở đơn theo luật sổ mới, trên phiếu chốt hoặc phiếu điều chỉnh'); END;
+-- (b) Dòng của PHIẾU CHỐT đúng chiều, đúng hai bên: bên đặt nợ Công ty (nghĩa vụ), Công ty nợ bên đặt (thu hộ). Dòng của phiếu điều chỉnh không bị ràng chiều (giảm nợ là dòng ngược).
+CREATE TRIGGER bil_debt_line_basis_direction BEFORE INSERT ON bil_debt_line
+WHEN NEW.kind_code IN ('MUA_GIA_DAI_LY', 'THU_HO') AND EXISTS (SELECT 1 FROM bil_posting p WHERE p.id = NEW.posting_id AND p.kind_code = 'DELIVERED')
+  AND NOT ((CASE WHEN NEW.kind_code = 'MUA_GIA_DAI_LY' THEN NEW.creditor_party_id ELSE NEW.debtor_party_id END) IN (SELECT party_id FROM v_pty_owner_company)
+    AND EXISTS (SELECT 1 FROM v_ord_order_booker b WHERE b.id = NEW.order_id
+      AND b.booker_party_id = (CASE WHEN NEW.kind_code = 'MUA_GIA_DAI_LY' THEN NEW.debtor_party_id ELSE NEW.creditor_party_id END)))
+BEGIN SELECT RAISE(ABORT, 'basis_line_invalid: dòng của phiếu chốt sai chiều hoặc sai bên'); END;
+-- (c) Mỗi phiếu tối đa một dòng mỗi loại.
+CREATE UNIQUE INDEX bil_debt_line_one_basis ON bil_debt_line(posting_id, kind_code) WHERE kind_code IN ('MUA_GIA_DAI_LY', 'THU_HO');
+-- (d) Nghĩa vụ không vượt thành tiền trước giảm của đơn (phiếu chốt thiếu số này thì không nhận dòng nghĩa vụ). Số đúng từng đồng: máy chủ tính bằng cùng hàm của Phiếu công nợ.
+CREATE TRIGGER bil_debt_line_basis_gross BEFORE INSERT ON bil_debt_line
+WHEN NEW.kind_code = 'MUA_GIA_DAI_LY'
+  AND EXISTS (SELECT 1 FROM bil_posting p WHERE p.id = NEW.posting_id AND p.kind_code = 'DELIVERED' AND NEW.amount > COALESCE(p.gross_snapshot, -1))
+BEGIN SELECT RAISE(ABORT, 'basis_line_invalid: nghĩa vụ theo giá đại lý vượt thành tiền trước giảm của đơn'); END;
+-- (e) Thu hộ của phiếu chốt = tổng khoản thu ròng của đơn (đơn dấu 1 không có khoản thu phía đối tác — mục 9). Khoản thu chen giữa lúc máy chủ đọc và lúc ghi ⇒ cả lô chốt lui.
+CREATE TRIGGER bil_debt_line_basis_collected BEFORE INSERT ON bil_debt_line
+WHEN NEW.kind_code = 'THU_HO' AND EXISTS (SELECT 1 FROM bil_posting p WHERE p.id = NEW.posting_id AND p.kind_code = 'DELIVERED')
+  AND NEW.amount IS NOT COALESCE((
+    SELECT SUM(CASE WHEN r.kind_code = 'CUSTOMER_REFUND' THEN -r.amount ELSE r.amount END) FROM bil_payment_receipt r
+    WHERE r.order_id = NEW.order_id AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)), 0)
+BEGIN SELECT RAISE(ABORT, 'basis_collected_mismatch: thu hộ của phiếu chốt phải bằng tổng khoản thu của đơn'); END;
