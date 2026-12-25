@@ -169,6 +169,19 @@ test("điều chỉnh sổ ở đơn dấu 1: không nhận dòng giữ hộ c�
   assert.ok((await gui(cu, BEN)).status < 300);
 });
 
+test("điều chỉnh sổ ở đơn dấu 1 ĐÃ chốt: từ chối ngay lúc tạo yêu cầu «Hoa hồng» và «Giảm giá bên đặt chịu», dù hai bên của dòng không phải bên đặt; «Giá vốn» không thuộc lớp này", async () => {
+  const w = await dung();
+  await datMocSo(w);
+  const id = await donB(w);
+  // Bước chốt của đơn dấu 1 là việc của lát L5: đặt giờ chốt thẳng vào dữ liệu để tới được vế đang đo (chưa chốt thì câu «chưa tới bước» trả trước).
+  for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'orders'")) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
+  w.sqlite.prepare("UPDATE orders SET delivered_at = ? WHERE id = ?").run(new Date().toISOString(), id);
+  const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
+  const gui = (loaiDong: string, ben: string) => w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dieu_chinh", orderId: id, benNo: ben, benDuocNo: ct, soTien: 50_000, loaiDong, lyDo: "Bổ sung khoản sau khi chốt" } });
+  for (const loai of ["GIAM_GIA_BEN_DAT", "HOA_HONG"]) for (const ben of [BEN, `pty-${HDV}`]) assert.deepEqual(loi(await gui(loai, ben)), TU_CHOI, `${loai} ${ben}`);
+  assert.notEqual(loi(await gui("GIA_VON", NCC)).ma, TU_CHOI.ma);
+});
+
 test("người khai «Công ty thu» tiền mặt chính là bên đặt của đơn (dữ liệu ghi ngoài đường của mã): người cầm tiền là bên đặt ⇒ câu từ chối rõ, không lỗi 500", async () => {
   const w = await dung();
   await datMocSo(w);

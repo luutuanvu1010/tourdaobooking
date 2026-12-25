@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { ADM, BEN, HDV, KT, KT2, NCC, SALES, SUP, capHanMuc, datMocSo, demGhi, dongSo, donB, dung, dvMau, ghiThay, huyKhoanThu, khoanCuoi, khoiVe, loi, manHanMuc, ngayVN, nopThang, phieu, phieuDu, phuTrach, thu, tienVe, veMo, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { seedStaff } from "../tests/audit/harness.mjs";
+import { CAU_QUET_DOI_TAC_CHUA_TRA_DU } from "./shared/ket-qua-quet.ts";
 import { canDoiChieu, sinhDongLanThu } from "./modules/billing/rules.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -237,4 +238,40 @@ test("danh sách khoản nộp chờ: tiền mặt nhân viên chờ không bị
   await ghi(w, id, 200_000);
   const ds = (await w.call("GET", "/api/ledger/khoan-nop-cho", { as: KT })).json;
   assert.deepEqual(ds.ds.map((k: any) => k.coCongTyCho), [false]);
+});
+
+// Chủ dự án CHƯA quyết đổi gì ở ca này: bài ghim hành vi đang có để mọi lần đổi sau đều thấy.
+test("Kế toán huỷ khoản chờ khi vé đã gửi khách và một vé đã dùng: vé đã dùng giữ nguyên, vé chưa dùng không bị thu nhưng quét ra cảnh báo vàng «chưa thu đủ»", async () => {
+  const w = await dung();
+  await datMocSo(w);
+  // Dịch vụ mẫu có vé Tour Đảo, kho 2 vé (khuôn src/modules/ve-dien-tu/quet-route.test.ts); đơn đi hôm nay để quét được.
+  const AT = "2026-01-01T00:00:00.000Z";
+  w.sqlite.prepare("INSERT INTO ctl_service_ticket_source (id, code, source, valid_from_at, created_at, updated_at) VALUES ('ng', 'ZC1', 'TOUR_DAO', ?, ?, ?)").run(AT, AT, AT);
+  w.sqlite.prepare("INSERT INTO ctl_service_ticket_flag (id, scope, code, has_ticket, valid_from_at, created_at, updated_at) VALUES ('co-ve', 'SERVICE', 'ZC1', 1, ?, ?, ?)").run(AT, AT, AT);
+  const lo = await w.call("POST", "/api/ve/lo", { as: KT, body: { catalogCode: "ZC1", nhomKhach: "ADULT", tenSanPham: "Tour mẫu", nguon: "TOUR_DAO", soVeDuKien: 2 } });
+  assert.equal(lo.status, 201, lo.text);
+  const PNG = (n: number) => { const u = new Uint8Array(40); u.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 0, 0, n, n]); return Buffer.from(u).toString("base64"); };
+  const ve = ["A", "B"].map((c, i) => ({ noiDung: PNG(i + 1), maVe: `TD1.${c.repeat(26)}`, tuNgay: ngayVN(-1), denNgay: ngayVN(30), soSeri: lo.json.soSeri[i] }));
+  assert.equal((await w.call("POST", `/api/ve/lo/${lo.json.loId}/ve`, { as: KT, body: { ve } })).json.themDuoc, 2);
+  assert.equal((await w.call("POST", `/api/ve/lo/${lo.json.loId}/xac-nhan`, { as: KT, body: {} })).status, 200);
+  const id = await donB(w, {}, [{ ...dvMau(), departDate: ngayVN(0) }]);
+  phuTrach(w, id);
+  const rid = await ghi(w, id, 997_500);
+  assert.equal(await veMo(w, id), true);
+  const g = await w.call("POST", "/api/ve/giao", { as: SALES, body: { orderId: id, requestId: crypto.randomUUID() } });
+  assert.equal(g.status, 200, g.text);
+  const [m1, m2] = w.q("SELECT t.ticket_code AS ma FROM vdt_allocation a JOIN vdt_ticket t ON t.id = a.ticket_id WHERE a.order_id = ? AND a.released_at IS NULL ORDER BY a.slot_no", id).map((r: any) => r.ma);
+  const quet = (ma: string, xacNhan?: object) => w.call("POST", "/api/ve/quet", { as: HDV, body: { ma, ...(xacNhan ? { xacNhan } : {}) } });
+  { const q = (await quet(m1)).json; assert.equal(q.mau, "XANH", JSON.stringify(q)); }
+  assert.deepEqual([w.q("SELECT count(*) AS n FROM vdt_scan WHERE ket_qua = 'DA_TINH'")[0].n], [1]);
+  const veCuaDon = () => w.q("SELECT ticket_id, revealed_at, released_at FROM vdt_allocation WHERE order_id = ? ORDER BY slot_no", id).map((r: any) => ({ ...r }));
+  const truoc = veCuaDon();
+  const h = await huyKhoanThu(w, rid);
+  assert.ok(h.status < 300, h.text);
+  assert.deepEqual([(await phieu(w, id))!.conLai, await veMo(w, id)], [997_500, false]);
+  assert.deepEqual([veCuaDon(), w.q("SELECT count(*) AS n FROM vdt_scan WHERE ket_qua = 'DA_TINH'")[0].n], [truoc, 1], "không vé nào bị thu, lượt đã dùng còn nguyên");
+  assert.equal((await quet(m1)).json.ma, "DA_DUNG");
+  const v = (await quet(m2)).json;
+  assert.deepEqual([v.mau, v.ma, v.cau], ["VANG", "CHUA_THU_DU", CAU_QUET_DOI_TAC_CHUA_TRA_DU]);
+  assert.equal((await quet(m2, { chuaThu: true })).json.mau, "XANH", "người quét xác nhận thì vẫn cho đi, lượt ghi «chưa thu»");
 });

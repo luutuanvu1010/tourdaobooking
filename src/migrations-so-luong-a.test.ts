@@ -256,7 +256,7 @@ test("ADR-0283 Đ2 (7) — dòng sổ: đơn dấu 1 chặn giữ hộ của bê
   const LOI = /partner_side_money:/;
   // Lưới số của dòng thương mại (0112) không phải việc của bài này: gỡ để thấy đúng lớp đang đo.
   for (const t of hang(db, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'bil_debt_line' AND name LIKE 'bil_debt_line_commercial%'")) db.exec(`DROP TRIGGER ${String(t.name)}`);
-  for (const [loai, no, co] of [["HELD", "dt", CT], ["HELD", CT, "dt"], ["HOA_HONG", CT, "dt"], ["HOA_HONG", CT, "ben-khac"], ["GIAM_GIA_BEN_DAT", "dt", CT]] as const) {
+  for (const [loai, no, co] of [["HELD", "dt", CT], ["HELD", CT, "dt"], ["HOA_HONG", CT, "dt"], ["HOA_HONG", CT, "ben-khac"], ["GIAM_GIA_BEN_DAT", "dt", CT], ["GIAM_GIA_BEN_DAT", "ben-khac", CT]] as const) {
     assert.throws(() => themDong(db, "m", loai, no, co, { dv: "m-sv" }), LOI, `${loai} ${no}→${co}`);
     for (const don of ["k", "t"]) themDong(db, don, loai, no, co, { dv: `${don}-sv` });
   }

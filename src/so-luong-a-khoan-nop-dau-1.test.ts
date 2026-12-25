@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { BEN, DT, KT, KT2, ORG, SALES, SUP, ADM, datMocSo, dauSo, demGhi, dongSo, donA, donB, donC, dung, dvCoPhi, ghiNop, ghiThay, loi, ngayVN, nopThang, phieu, phieuDu, than, thu, tuChoiNop, veMo, xacNhanNop } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { BEN, DT, KT, KT2, ORG, SALES, SUP, ADM, datMocSo, dauSo, demGhi, dongSo, donA, donB, donC, dung, dvCoPhi, dvMau, ghiNop, ghiThay, loi, ngayVN, nopThang, phieu, phieuDu, than, thu, tuChoiNop, veMo, xacNhanNop } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { theoCongNoDaiLy } from "./modules/billing/rules.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -119,6 +119,22 @@ test("đơn huỷ «lập lại» còn giữ tiền: nháp theo luật mới kha
   const g = await w.call("POST", `/api/orders/${o.id}/gui-don`, { as: DT, body: {} });
   assert.equal(g.status, 200, g.text);
   assert.deepEqual([dauSo(w, o.id), khaiTrenDon(w, o.id), demGhi(w, o.id)], [1, 350_000, { thu: 0, so: 0, nop: 0 }]);
+});
+
+test("cửa «Gửi xác nhận» của văn phòng hỏi đúng dấu dự kiến: đơn huỷ «lập lại» còn giữ tiền thì nháp luật mới gửi được, nháp luật cũ (mốc chưa tới) vẫn bị chặn", async () => {
+  const w = await dung();
+  const luc = new Date(Date.now() - 1000).toISOString();
+  w.sqlite.prepare("INSERT INTO ord_service_confirm_flag (id, scope, code, required, valid_from_at, created_at, updated_at) VALUES ('co', 'SERVICE', 'ZQ1', 1, ?, ?, ?)").run(luc, luc, luc);
+  const cu = await donB(w, { declaredDeposit: 300_000 });
+  assert.equal((await w.call("POST", `/api/orders/${cu}/status`, { as: ADM, body: { status: "cancelled", lyDo: "SAI_THONG_TIN" } })).status, 200);
+  await datMocSo(w);
+  const id = (await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN, declaredDeposit: 300_000 }, [dvMau("ZQ1")]) })).json.order.id;
+  const gui = () => w.call("POST", `/api/orders/${id}/gui-xac-nhan`, { as: SALES, body: {} });
+  await datMocSo(w, ngayVN(1));
+  assert.equal(loi(await gui()).ma, "declared_deposit_reissue_held", "mốc chưa tới: luật cũ");
+  await datMocSo(w);
+  const g = await gui();
+  assert.equal(g.status, 201, g.text);
 });
 
 test("Sổ công nợ ghi trực tiếp «nộp» cho bên đặt đơn dấu 1 chưa có dòng phí ⇒ bị từ chối như cũ (không đường vòng sinh dòng không dấu)", async () => {
