@@ -55,7 +55,7 @@ Không nhận được đơn **đã huỷ** hay **đã qua ngày đi**.`,
 - Trạng thái: **Chưa xác nhận**, **Đã xác nhận** hoặc **Đã đi tour**.
 - Tên khách, số điện thoại và nút [[Gọi]]. Bấm là điện thoại quay số.
 - Từng dịch vụ: giờ đón, số khách, nơi đón, giờ khởi hành, khách có mặt, ghi chú.
-- Ba ô tiền: **Tổng tiền**, **Đã thu**, **Còn lại**.
+- Ba ô tiền: **Tổng tiền**, **Đã thu**, **Còn lại**. Đơn của đối tác theo cách ghi sổ mới thì chỉ có số cần thu (mục **Thu hộ đơn của đối tác, cách ghi sổ mới**).
 - Các nút [[Sửa số khách]], [[Từ chối đơn]], [[Xem đơn]] và cuối cùng [[Huỷ đơn]] (tuỳ trạng thái đơn).
 
 Đơn sắp đi ở trên. Đơn đã đi tour ở dưới cùng, sau dòng **Đã đi tour**.
@@ -88,9 +88,7 @@ Bấm [[Xem đơn]] để mở trang đầy đủ. Ở đó không sửa hay hu�
    - [[Không liên hệ được với khách]]
    - [[Khách yêu cầu huỷ]]
    - [[Khác]]: gõ lý do vào ô hiện ra. **Không gõ số điện thoại**, máy sẽ từ chối.
-3. Bấm [[Huỷ đơn]] trong bảng để huỷ. Đổi ý thì bấm [[Không huỷ]].
-
-> Ví dụ: Chị Lan gọi đoàn khách ba lần không ai nghe. Chị bấm Huỷ đơn, chọn Không liên hệ được với khách, rồi bấm Huỷ đơn.`,
+3. Bấm [[Huỷ đơn]] trong bảng để huỷ. Đổi ý thì bấm [[Không huỷ]].`,
     },
     {
       tieuDe: "Trả đơn (Từ chối)",
@@ -117,11 +115,25 @@ Thẻ đơn biến khỏi Đơn của tôi; người khác thấy đơn ở Đơ
 2. Gõ số tiền, chọn hình thức, chọn người thu tiền: [[Tôi thu]] (tiền mặt bạn cầm) hoặc [[Công ty (vào tài khoản công ty)]].
 3. Bấm [[Ghi]].
 
-**Khách trả cho đại lý hoặc trả tại quầy nhà cung cấp** (bạn không cầm tiền): ở ô người thu tiền chọn "Khách trả cho đại lý …" hoặc "Khách trả tại quầy …"; đơn có dịch vụ của nhà cung cấp thì chọn thêm **Phần tiền này cho**. Khoản này chờ Kế toán xác nhận với bên kia; trong lúc chờ, chưa bấm Xác nhận đối tác đã trả đủ được.
+**Khách trả cho đại lý (chỉ đơn theo cách cũ) hoặc trả tại quầy nhà cung cấp** (bạn không cầm tiền): ở ô người thu tiền chọn "Khách trả cho đại lý …" hoặc "Khách trả tại quầy …"; đơn có dịch vụ của nhà cung cấp thì chọn thêm **Phần tiền này cho**. Khoản này chờ Kế toán xác nhận với bên kia; trong lúc chờ, chưa bấm Xác nhận đối tác đã trả đủ được.
 
-**Xong tour:** bấm [[Xác nhận đối tác đã trả đủ]] rồi đồng ý. Nút chỉ bấm được khi đơn đã xác nhận, từ ngày đi trở đi, và đối tác đã trả đủ số phải trả Tour Đảo của đơn. Tiền bạn thu hộ công ty được tính là Tour Đảo đã nhận; tiền khách trả thẳng cho đối tác thì không. Đối tác còn nợ thì nút mờ, dòng **Đang giữ đơn** ghi "Đối tác còn nợ Tour Đảo … — chờ đối tác thanh toán." và ai xử lý là Đối tác, Kế toán: bạn không cần làm gì thêm ở bước này, Kế toán sẽ bấm khi đối tác trả đủ. Tiền của mọi người khác về đủ công ty là bước **Hoàn thành** của Kế toán, làm sau.
+**Xong tour:** bấm [[Xác nhận đối tác đã trả đủ]] rồi đồng ý. Nút chỉ bấm được khi đơn đã xác nhận, từ ngày đi trở đi, và đối tác đã trả đủ số phải trả Tour Đảo của đơn. Tiền bạn thu hộ công ty được tính là Tour Đảo đã nhận (đơn theo cách ghi sổ mới: sau khi Kế toán xác nhận); tiền khách trả thẳng cho đối tác thì không. Đối tác còn nợ thì nút mờ, dòng **Đang giữ đơn** ghi "Đối tác còn nợ Tour Đảo … — chờ đối tác thanh toán." và ai xử lý là Đối tác, Kế toán: bạn không cần làm gì thêm ở bước này, Kế toán sẽ bấm khi đối tác trả đủ. Tiền của mọi người khác về đủ công ty là bước **Hoàn thành** của Kế toán, làm sau.
 
 Sau bước Đối tác đã trả đủ, đơn **bị khoá**: không sửa số khách, không huỷ, không ghi thêm khoản thu. Thẻ ghi "Đối tác đã trả đủ: đơn đã khoá." Bạn đang cầm tiền mặt của công ty thì nhớ nộp về; Kế toán ghi đã nộp rồi bấm **Hoàn thành**.`,
+    },
+    {
+      tieuDe: "Thu hộ đơn của đối tác, cách ghi sổ mới",
+      noiDung: `Áp dụng cho đơn của đối tác xác nhận từ ngày Công ty bắt đầu cách ghi sổ mới. Đơn xác nhận trước ngày đó vẫn thu như cũ.
+
+1. Thẻ đơn ghi **Cần thu của khách** kèm số tiền: thu đúng số đó, bằng tiền mặt.
+2. Bấm [[Xem đơn]], [[Nhập khoản thu]]. Số tiền đã điền sẵn. Chọn [[Tôi thu]], bấm [[Ghi]].
+3. Thẻ ghi **Đã báo thu, chờ Kế toán xác nhận**: đừng thu lần nữa. Báo Kế toán, rồi nộp tiền về công ty.
+4. Kế toán xác nhận xong, thẻ ghi **Đã thu hộ đủ**.
+
+- Thẻ ghi **Đối tác không nhờ thu hộ ở đơn này** hoặc **Không cần thu thêm của khách**: đừng thu.
+- Khách nói đã trả đối tác rồi: đừng thu. Gọi người lập đơn hoặc văn phòng để họ sửa số trên đơn. Kế toán không sửa được số này.
+- Còn số cần thu thì chưa bấm được **Xác nhận đối tác đã trả đủ**.
+- Quét vé hiện vàng "Đối tác chưa trả đủ cho Tour Đảo": đọc hết câu. Câu bảo không thu thêm thì gọi văn phòng. Câu bảo xem số cần thu thì thu, ghi khoản thu, rồi quét lại.`,
     },
     {
       tieuDe: "Thông báo",
@@ -158,7 +170,6 @@ Tin quan trọng có nút [[Đã hiểu]]. Đọc xong thì bấm.
       noiDung: `- **Xem đơn của người khác:** không được. Bạn chỉ xem đơn mình lo và phần rút gọn của đơn chờ nhận.
 - **Lập đơn mới:** nhờ nhân viên bán hàng.
 - **Sửa dịch vụ, giờ đón, thông tin chuyến, xác nhận đơn:** nhờ người lập đơn hoặc văn phòng.
-- **Trả lại đơn đã nhận:** chưa có (chưa có ở bản này). Văn phòng giao cho người khác.
 - **Huỷ đơn chờ xác nhận, huỷ sau ngày đi:** nhờ văn phòng.
 - **Sửa số khách sau ngày đi:** nhờ văn phòng (người lập đơn, Kế toán hoặc Quản trị).
 - **Hoàn tiền cho khách, xác nhận tiền đã vào công ty, bấm Hoàn thành:** Kế toán làm.
@@ -169,17 +180,11 @@ Tin quan trọng có nút [[Đã hiểu]]. Đọc xong thì bấm.
       noiDung: `### Sao đơn chờ nhận không có số điện thoại khách?
 Vì đơn chưa phải của bạn. Bấm [[Nhận]] xong là thấy.
 
-### Hai người cùng bấm Nhận thì sao?
-Ai bấm trước được. Người sau thấy dòng báo, danh sách tự tải lại.
-
 ### Huỷ nhầm có lấy lại được không?
 Không. Gọi văn phòng ngay để lập đơn mới.
 
-### Sửa số khách sau ngày đi được không?
-Không. Bạn sửa được tới hết ngày đi. Từ hôm sau, nhờ văn phòng (người lập đơn, Kế toán hoặc Quản trị) sửa.
-
 ### Tôi có thấy tiền của đơn không?
-Có, chỉ ở đơn bạn đang lo: **Tổng tiền**, **Đã thu**, **Còn lại**.`,
+Có, chỉ ở đơn bạn đang lo. Đơn của đối tác theo cách ghi sổ mới thì bạn chỉ thấy số cần thu của khách.`,
     },
     mucBatHaiLop("noi-bo"), mucNhanMaEmail("noi-bo"),
   ],

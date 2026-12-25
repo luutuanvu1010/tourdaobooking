@@ -19,7 +19,7 @@ export const XEP: Readonly<Record<string, XepNhom>> = {
   "ban-hang": {
     "Bắt đầu": [["Menu của bạn", null], ["Danh sách đơn và Trang chủ", "donHang"], ["Thông báo", null]],
     "Đơn hàng": [
-      ["Lập đơn mới", "taoDon"], ["Sửa đơn chưa xác nhận", DON], ["Xác nhận đơn", DON], ["Người phụ trách đơn", DON],
+      ["Lập đơn mới", "taoDon"], ["Sửa đơn chưa xác nhận", DON], ["Xác nhận đơn", DON], ["Người phụ trách đơn", DON], ["Đơn của đối tác theo cách ghi sổ mới", DON],
       ["Đơn của đối tác chờ xác nhận: kiểm vé", "choXacNhan"],
     ],
     "Gửi cho khách": [["Gửi ảnh biên nhận cho khách", DON]],
@@ -30,7 +30,7 @@ export const XEP: Readonly<Record<string, XepNhom>> = {
     "Bắt đầu": [["Menu của bạn", null], ["Thông báo", null]],
     "Đơn của tôi": [
       ["Nhận một đơn đang chờ", "donHang"], ["Xem và lo đơn của mình", "donHang"], ["Sửa số khách", DON], ["Huỷ đơn", DON], ["Trả đơn (Từ chối)", DON],
-      ["Thu tiền và bấm Xác nhận đối tác đã trả đủ", DON], ["Đơn của đối tác chờ xác nhận: kiểm vé", "choXacNhan"],
+      ["Thu tiền và bấm Xác nhận đối tác đã trả đủ", DON], ["Thu hộ đơn của đối tác, cách ghi sổ mới", DON], ["Đơn của đối tác chờ xác nhận: kiểm vé", "choXacNhan"],
     ],
     "Khi vướng": VUONG("Tình huống hay gặp", "Điều bạn không làm được — hỏi ai", "Câu hỏi thường gặp"),
     "Bảo mật": [["Bật bảo mật hai lớp", "toi"], ["Nhận mã đăng nhập qua email", "toi"]],
@@ -38,7 +38,7 @@ export const XEP: Readonly<Record<string, XepNhom>> = {
   "ke-toan": {
     "Bắt đầu": [["Menu của bạn", null], ["Xem tình hình chung ở Trang chủ", "trangChu"]],
     "Đơn và tiền": [
-      ["Tìm và lọc đơn", "donHang"], ["Xem tiền của một đơn", DON], ["Sửa số khách đơn đã xác nhận", DON], ["Mở biên nhận để gửi khách", DON],
+      ["Tìm và lọc đơn", "donHang"], ["Xem tiền của một đơn", DON], ["Sửa số khách đơn đã xác nhận", DON], ["Đơn của đối tác theo cách ghi sổ mới", DON], ["Mở biên nhận để gửi khách", DON],
       ["Đơn của đối tác chờ xác nhận: kiểm vé", "choXacNhan"],
     ],
     "Sổ và hoa hồng": [
@@ -46,12 +46,12 @@ export const XEP: Readonly<Record<string, XepNhom>> = {
       ["Khoá sổ tháng", "soCongNo"], ["Điều chỉnh công nợ (cần người khác duyệt)", "dieuChinhCongNo"],
     ],
     "Khác": [["Xem Điều phối xe (chỉ xem)", "dieuPhoi"], ["Danh bạ", "danhBa"]],
-    "Khi vướng": VUONG("Tình huống hay gặp", "Điều bạn không làm được — hỏi ai", "Câu hỏi thường gặp"),
+    "Khi vướng": VUONG("Tình huống hay gặp", "Điều bạn không làm được — hỏi ai"),
   },
   "doi-tac": {
     "Bắt đầu": [["Menu của bạn", null], ["Đăng nhập và đổi mã PIN", "toi"]],
     "Đơn của tôi": [
-      ["Lập đơn cho khách", "taoDon"], ["Sửa đơn nháp", DON], ["Xác nhận đơn", DON], ["Gửi biên nhận cho khách", DON], ["Huỷ đơn", DON], ["Xem và gửi vé cho khách", DON], ["Xem lại đơn của mình", "donHang"],
+      ["Lập đơn cho khách", "taoDon"], ["Sửa đơn nháp", DON], ["Xác nhận đơn", DON], ["Gửi biên nhận cho khách", DON], ["Huỷ đơn", DON], ["Xem và gửi vé cho khách", DON], ["Xem lại đơn của mình", "donHang"], ["Đơn theo cách ghi sổ mới", DON],
     ],
     "Hoa hồng": [["Xem hoa hồng của bạn", null]],
     "Khi vướng": VUONG("Tình huống hay gặp", "Điều bạn không làm được — hỏi ai", "Câu hỏi thường gặp"),

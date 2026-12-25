@@ -29,9 +29,7 @@ Thanh menu dọc bên trái có:
 
 ### Trên điện thoại
 
-Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Sổ công nợ]], [[Tôi]]. Các mục khác như [[Danh bạ]], [[Điều phối xe]], [[Điều chỉnh công nợ]], [[Hỗ trợ]], [[Hướng dẫn]] nằm trong trang [[Tôi]].
-
-> Lưu ý: Bạn không thấy nút [[Tạo đơn]]. Đó là đúng, vì Kế toán không lập đơn.`,
+Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Sổ công nợ]], [[Tôi]]. Các mục khác như [[Danh bạ]], [[Điều phối xe]], [[Điều chỉnh công nợ]], [[Hỗ trợ]], [[Hướng dẫn]] nằm trong trang [[Tôi]].`,
     },
     {
       tieuDe: "Xem tình hình chung ở Trang chủ",
@@ -43,9 +41,7 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Sổ công nợ]], 
    - [[Chờ đối chiếu]], [[Thu trước đơn huỷ]]: khoản chờ bạn xử lý.
    Điện thoại: hai ô **Còn thiếu**, **Chưa phụ trách** (cả công ty), thêm một dải khi có đơn chờ xác nhận.
    Khối **Chờ đối chiếu** liệt kê khoản đang chờ bạn đối chiếu (mục "Đối chiếu tiền trên trang đơn").
-3. Xem thẻ **Đơn đi**: các đơn đã xác nhận có ngày đi hôm nay (bấm Ngày mai, Ngày kia để xem tiếp).
-
-> Lưu ý: Bạn không có ô **Doanh thu của tôi**, **Đơn nháp**, vì hai ô đó chỉ đếm đơn người xem tự lập.`,
+3. Xem thẻ **Đơn đi**: các đơn đã xác nhận có ngày đi hôm nay (bấm Ngày mai, Ngày kia để xem tiếp).`,
     },
     {
       tieuDe: "Tìm và lọc đơn",
@@ -66,7 +62,7 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Sổ công nợ]], 
    - Từng khoản thu: ngày, số tiền, hình thức, người thu tiền
 4. Khối **Lịch sử** ở cuối trang ghi đơn đã đổi gì, lúc nào (tên người làm chỉ Quản trị hệ thống xem được). Sửa số khách thì lý do cũng hiện ở đây.
 
-Đơn đã xác nhận có dòng khoá bắt đầu bằng "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá." Số khách vẫn sửa được (mục "Sửa số khách đơn đã xác nhận").`,
+Đơn đã xác nhận thì dịch vụ và đơn giá bị khoá; số khách vẫn sửa được.`,
     },
     {
       tieuDe: "Sửa số khách đơn đã xác nhận",
@@ -79,13 +75,25 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Sổ công nợ]], 
 
 Bớt khách sau khi khách đã trả: khối **Thanh toán** hiện **Khách trả dư** — hoàn bằng [[Ghi đã trả lại tiền thừa]].
 
-Nếu giảm giá lớn hơn tiền dịch vụ còn lại, vẫn lưu và tính **Tổng cộng** bằng 0; phần giảm giá vượt không dùng tới. Khối **Thanh toán** hiện câu cảnh báo, và toàn bộ tiền khách đã trả hiện ở **Khách trả dư**. Hoàn bằng [[Ghi đã trả lại tiền thừa]]; hoàn xong thì đơn không còn bị giữ ở bước **Đối tác đã trả đủ** vì khách trả dư.
+Giảm giá lớn hơn tiền dịch vụ còn lại thì **Tổng cộng** bằng 0, toàn bộ tiền khách đã trả hiện ở **Khách trả dư**; hoàn như trên.
 
 Bớt khách mà đơn có giảm giá: khối **Thanh toán** hiện thêm một câu màu đỏ nhắc bạn xem lại khuyến mại. Chỉ nhắc, không đổi số tiền, không chặn; câu nhắc còn tới khi số khách đủ lại như lúc xác nhận.
 
-Khối **Lịch sử** có thêm phần **Số khách qua các lần sửa**: số khách và tạm tính lúc xác nhận, sau từng lần sửa và hiện tại. Chỉ hiện khi đơn đã sửa số khách ít nhất một lần.
+Đơn đã sửa số khách thì khối **Lịch sử** có phần **Số khách qua các lần sửa**.
 
 Không bớt hết người lớn được: đơn luôn cần ít nhất một người lớn.`,
+    },
+    {
+      tieuDe: "Đơn của đối tác theo cách ghi sổ mới",
+      noiDung: `Áp dụng cho đơn của đối tác xác nhận từ ngày Công ty bắt đầu cách ghi sổ mới; các đơn này có nhóm **Tiền của khách** ở khối **Thanh toán**. Đơn xác nhận trước ngày đó vẫn theo cách cũ.
+
+- Sổ chỉ ghi số đối tác phải trả Tour Đảo. Tiền khách trả đối tác và hoa hồng không ghi sổ.
+- **Tiền mặt nhân viên thu hộ:** hỏi người thu, bấm [[Xác nhận nhân viên đã thu tiền]]. Nợ của đối tác giảm; sổ ghi người đó giữ tiền tới khi bạn bấm [[Đã nộp về công ty]]. Báo sai thì [[Huỷ khoản thu]], ghi lý do.
+- Chưa bấm được [[Xác nhận đối tác đã trả đủ]] khi đối tác còn nợ, còn khoản chờ bạn xác nhận, hoặc còn tiền phải thu hộ của khách.
+- **Sau bước đó** không ghi, không sửa khoản thu, không hoàn tiền khách được: kiểm kỹ trước khi bấm. Sai thì gửi yêu cầu ở [[Điều chỉnh công nợ]].
+- **Tour Đảo nợ lại đối tác** (thu hộ dư, bớt khách, huỷ đơn): mở đối tác ở [[Sổ công nợ]], nhóm **Công ty nợ bên này**, bấm **Công ty trả**. Đơn chưa qua bước trên thì tiền nộp dư là **Nộp trước**, chưa trả bằng nút này được.
+- Nhóm **Đối tác nợ theo sổ** ở Sổ công nợ là số đối tác còn phải trả ở các đơn này.
+- Hai số của khách (**Đối tác đã thu của khách**, **Nhờ Tour Đảo thu hộ lúc check-in**) bạn không sửa được: nhờ người lập đơn.`,
     },
     {
       tieuDe: "Mở biên nhận để gửi khách",
@@ -100,7 +108,7 @@ Không bớt hết người lớn được: đơn luôn cần ít nhất một n
       noiDung: `1. Máy tính: bấm [[Điều phối xe]] trong nhóm Vận chuyển. Điện thoại: bấm tab [[Tôi]], tìm nhóm VẬN CHUYỂN, bấm [[Điều phối xe]].
 2. Chọn ngày ở ô ngày trên cùng. Bấm mũi tên trái hoặc phải để lùi hay tiến một ngày.
 3. Màn có ba phần: **Chưa xếp**, **Xe**, **Cần xử lý**. Trên điện thoại, ba phần này là ba thẻ để bấm qua lại.
-4. Bạn sẽ thấy dải chữ "Chỉ xem — Kế toán không xếp xe, không điều chỉnh khẩn cấp hay phá lệ." Bạn không có nút [[+ Chuyến mới]], không xếp khách, không sửa chuyến.
+4. Bạn chỉ xem: không xếp khách, không tạo hay sửa chuyến.
 5. Bấm vào một chuyến để xem **Chi tiết chuyến**.
 6. [[Xe đang chạy]] liệt kê xe đang chạy; bạn chỉ xem, không thêm khách hay báo huỷ.`,
     },
@@ -185,19 +193,17 @@ Cần biết:
 - Người duyệt là Quản trị hệ thống, Quản trị hoặc Kế toán **khác tài khoản của bạn**. Công ty chỉ có một Kế toán thì nhờ Quản trị hoặc Quản trị hệ thống duyệt.
 - Người duyệt từ chối thì phải ghi lý do; lý do hiện ở yêu cầu của bạn, nhãn **Bị từ chối**. Yêu cầu quá 7 ngày không ai quyết thì chuyển **Hết hạn**: số dư vẫn giữ nguyên, bạn gửi lại nếu còn cần.
 - Tăng nợ có trần: tổng các lần tăng nợ trên một đơn (đã duyệt cộng đang chờ) không vượt số lớn hơn giữa tiền phải thu và tiền đã thu của đơn. Rút yêu cầu thì phần đó được trả lại. Giảm nợ không được vượt số đang nợ.
-- Máy kiểm lại các giới hạn này lúc duyệt. Số dư đã đổi từ lúc gửi hoặc tháng đã khoá sổ thì không duyệt được: từ chối rồi gửi lại.
-
-> Lưu ý: Chỉ lệnh điều chỉnh cần người khác duyệt. Việc khác như [[Huỷ khoản thu]] vẫn làm như trước.`,
+- Máy kiểm lại các giới hạn này lúc duyệt. Số dư đã đổi từ lúc gửi hoặc tháng đã khoá sổ thì không duyệt được: từ chối rồi gửi lại.`,
     },
     {
       tieuDe: "Đơn của đối tác chờ xác nhận: kiểm vé",
-      noiDung: `Đơn đối tác gửi lên ở trạng thái [[Chờ xác nhận]] cần người kiểm vé. Bạn **không** bấm [[Còn vé, xác nhận đơn]] được: việc này do Bán hàng, Quản trị hoặc Quản trị hệ thống làm. Muốn đơn đi tiếp thì báo một trong những người đó. Đơn xác nhận xong thì bạn xem như mọi đơn đã xác nhận.`,
+      noiDung: `Đơn đối tác gửi ở trạng thái [[Chờ xác nhận]] do Bán hàng, Quản trị hoặc Quản trị hệ thống bấm [[Còn vé, xác nhận đơn]]. Kế toán không bấm được.`,
     },
     {
       tieuDe: "Tình huống hay gặp",
       noiDung: `### Thấy một đơn sai tiền
 
-Bạn không sửa được. Ghi lại mã đơn rồi báo người lập hoặc người phụ trách đơn. Tên người lập có ở dòng "Lập … bởi …" ở đầu trang đơn. Tên người phụ trách có ở khối **Người phụ trách**. Sai số khách thì xem mục "Sửa số khách đơn đã xác nhận". Tiền của đơn đã xác nhận chỉ Quản trị hệ thống sửa được.
+Sai số khách thì bạn sửa được. Sai giá thì ghi mã đơn, báo người lập (dòng "Lập … bởi …" ở đầu trang đơn) hoặc người phụ trách. Tiền của đơn đã xác nhận chỉ Quản trị hệ thống sửa được.
 
 ### Khách đã trả thêm tiền, muốn ghi vào đơn
 
@@ -206,8 +212,8 @@ Trong khối **Thanh toán**, bấm [[Nhập khoản thu]]: số tiền, hình t
 ### Đối chiếu tiền trên trang đơn
 
 - Khoản thu người khác khai là tiền vào công ty: đối chiếu tài khoản, bấm [[Công ty đã nhận tiền]] hai lần, lần sau để chốt.
-- Khách trả cho đại lý hoặc tại quầy nhà cung cấp (người khác khai): hỏi bên kia, bấm [[Đại lý, nhà cung cấp đã nhận tiền]]. Bên kia báo không nhận thì [[Huỷ khoản thu]].
-- Sai số tiền, hình thức hay người thu tiền: [[Sửa khoản thu đã ghi]] → [[Lưu khoản thu đúng]] (đơn đã tới bước Đối tác đã trả đủ chỉ sửa được cách này).
+- Khách trả tại quầy nhà cung cấp, hoặc trả cho đại lý ở đơn theo cách cũ (người khác khai): hỏi bên kia, bấm [[Đại lý, nhà cung cấp đã nhận tiền]]. Bên kia báo không nhận thì [[Huỷ khoản thu]].
+- Sai số tiền, hình thức hay người thu tiền: [[Sửa khoản thu đã ghi]] → [[Lưu khoản thu đúng]] (đơn theo cách cũ đã tới bước Đối tác đã trả đủ chỉ sửa được cách này).
 - Ghi nhầm hẳn, đơn chưa tới bước Đối tác đã trả đủ: [[Huỷ khoản thu]], ghi lý do → [[Huỷ khoản này]]. Sổ giữ dòng cũ, thêm dòng trừ.
 - Khối **Kế toán** ghi ai chưa nộp tiền về công ty: nhận tiền rồi bấm [[Đã nộp về công ty]].
 - Khách trả dư: bấm [[Ghi đã trả lại tiền thừa]].
@@ -228,16 +234,7 @@ Nền tảng **không xuất hoá đơn**. Khi đã nhập đơn vào phần m�
 - Thêm dịch vụ, đổi giá sau khi xác nhận: chưa có cách sửa, kể cả Quản trị hệ thống — báo Quản trị. Số khách thì bạn sửa được (mục "Sửa số khách đơn đã xác nhận").
 - Nhận phụ trách, giao đơn cho người khác: không. Nhờ nhân viên bán hàng hoặc Quản trị.
 - Tự duyệt yêu cầu điều chỉnh công nợ của chính mình: không. Nhờ Quản trị, Quản trị hệ thống hoặc một Kế toán khác.
-- Xếp xe, tạo chuyến, bấm tiến độ chuyến: không, bạn chỉ xem. Nhờ nhân viên bán hàng hoặc Quản trị.
 - Sửa bảng giá dịch vụ, quản lý tài khoản nhân viên: không. Nhờ Quản trị.`,
-    },
-    {
-      tieuDe: "Câu hỏi thường gặp",
-      noiDung: `### Trang đơn ghi "Chỉ … (người lập đơn), Hướng dẫn viên của đơn hoặc quản trị viên mới được sửa, xác nhận hoặc huỷ đơn này." Có phải lỗi không?
-
-Không. Dòng này giải thích vì sao bạn không có nút sửa.
-
-`,
     },
   ],
 };
