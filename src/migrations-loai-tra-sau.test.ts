@@ -90,5 +90,5 @@ test("khoá «Đối tác đã trả đủ» phủ credit_basis; view billing đ
   const cot = db.prepare("PRAGMA table_info(v_ord_don_tra_sau)").all().map((c) => (c as { name: string }).name);
   for (const c of ["id", "order_code", "booker_party_id", "status", "delivered_at", "credit_due_date", "credit_due_at", "credit_grace_until", "credit_basis"]) assert.ok(cot.includes(c), c);
   const trig = (db.prepare("SELECT sql FROM sqlite_master WHERE name = 'orders_delivered_lock'").get() as { sql: string }).sql;
-  assert.equal(trig.match(/NEW\.credit_basis IS OLD\.credit_basis/g)?.length, 2, "credit_basis ở cả hai nhánh của khoá");
+  assert.equal(trig.match(/NEW\.credit_basis IS OLD\.credit_basis/g)?.length, 3, "credit_basis ở cả ba nhánh của khoá (nhánh thứ ba: ADR-0284 Đ4, migration 0242)");
 });

@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, DT, HDV, KT, SALES, SUP, dung, ngayVN } from "../../../tests/audit/cua-ve-han-muc-khung.mjs";
-import { ngayDayDu } from "../../shared/vn-date.ts";
+import { ADM, DT, HDV, KT, SALES, SUP, dung, ngayVN } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { ngayDayDu } from "./shared/vn-date.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const DUONG = "/api/moc-so-luong-a";
