@@ -14,6 +14,49 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
+## BẢN NHÁP RUNBOOK — Phiên bản 3.120 (số tạm), CHƯA PHÁT HÀNH (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`, số tạm)
+
+Soạn 25/12/2026 ở lát L8, khi L5, L6, L7, L9 chưa xong. Chưa ai chạy thử các bước dưới. Hai việc tách nhau: **phát hành** (mọi đơn vẫn theo cách cũ) và **đặt ngày bắt đầu** (đơn đối tác xác nhận từ ngày đó theo cách mới). Lệnh phát hành và nút đặt ngày đều do chủ tự làm.
+
+### A. Trước khi phát hành
+
+1. L5, L6, L7, L9 đã ghép; `npm test`, `npm run typecheck`, `npm run test:e2e`, kịch bản Chrome đều đạt; người kiểm độc lập «đạt», không còn phát hiện mức cao.
+2. Ca sổ vàng mới được chủ hoặc Kế toán xác nhận từng đồng (D2). Có ý kiến Kế toán bằng văn bản (D3): chứng từ, thuế, cách trả lại tiền cho đối tác.
+3. Số migration, số bản, ngày trong nhật ký thay đổi đã chỉnh theo `main`. Không còn chữ tạm; khối đặt ngày không còn câu «Chưa dùng được lúc này».
+4. Trình chủ danh sách đơn đối tác đang mở trên bản chạy thật (lệnh chỉ đọc của L9, chủ tự chạy).
+5. Kiểm bảng ngày bắt đầu còn trống sau khi áp migration ở bản thử. Migration không được tự thêm dòng nào vào bảng này.
+
+### B. Phát hành khi CHƯA đặt ngày bắt đầu
+
+1. Chủ chạy `npm run day-len` rồi `npm run trien-khai` ở thư mục gốc của kho. `trien-khai` áp migration, ghi điểm khôi phục trước khi áp, rồi kiểm dữ liệu.
+2. Sau phát hành: trang «Cài đặt lập đơn», khối «Ngày bắt đầu cách ghi sổ mới» phải ghi «Chưa đặt ngày».
+3. Xem một đơn đối tác đang mở: số nợ, vé, biên nhận như trước. Khác một đồng là dừng, báo phiên thi công.
+4. Để chạy ít nhất vài ngày trước khi đặt ngày.
+
+### C. Trước khi đặt ngày bắt đầu
+
+1. Báo nhân viên bán hàng, hướng dẫn viên, Kế toán, đối tác; mỗi người đọc mục «cách ghi sổ mới» trong Hướng dẫn. Kế toán phải biết: tiền mặt nhân viên thu cần bấm xác nhận từng khoản; sau bước «Đối tác đã trả đủ» không còn sửa khoản thu.
+2. Người lập đơn mở lại các đơn nháp «Trả lúc check-in», xem số nhờ thu hộ rồi lưu. Bỏ qua bước này thì tới ngày đó các nháp ấy chưa xác nhận được.
+3. Không thử một đơn trên bản chạy thật: đơn đã xác nhận theo cách mới không quay về cách cũ. Thử ở cơ sở dữ liệu tạm.
+4. Ngày đề nghị: ngày đầu tháng kế tiếp (ADR-0283), để một tháng sổ không lẫn hai cách. Không chọn được ngày đã qua.
+5. Quản trị hệ thống đặt ngày ở khối đó. Ngày đầu áp dụng: xem đơn đầu tiên cùng Kế toán, từ lúc xác nhận tới lúc nộp tiền, rồi chạy `node scripts/audit-invariants.mjs --db remote` (chỉ đọc, chủ tự chạy).
+
+### D. Cách dừng
+
+Bấm «Dừng cách ghi sổ mới» ở cùng khối; không cần phát hành lại. Đơn xác nhận sau đó theo cách cũ. Đơn đã theo cách mới giữ cách mới tới khi xong. Đã đặt ngày mà chưa tới ngày thì bấm dừng là như chưa đặt.
+
+### E. Cách lùi bản
+
+- **Chưa có đơn nào theo cách mới:** dừng ngày bắt đầu trước, rồi phát hành lại 3.119. Migration chỉ thêm nên để nguyên. Suy từ thiết kế, chưa chạy thử 3.119 trên cơ sở dữ liệu đã có `0242`: L9 cần thử một lần.
+- **Đã có đơn theo cách mới, dù một đơn:** không lùi bản. Bản cũ không chốt được và đọc sai các đơn đó. Bấm dừng, rồi sửa bằng bản mới.
+- Đếm số đơn theo cách mới (chỉ đọc, chủ tự chạy ở thư mục gốc của kho):
+
+```bash
+npx wrangler d1 execute tourdao-sales-db --remote --command "SELECT COUNT(*) AS so_don FROM orders WHERE agent_ledger_basis = 1"
+```
+
+- Khôi phục cả cơ sở dữ liệu về điểm trước khi áp migration là làm mất mọi đơn, khoản thu ghi sau đó, kể cả đơn thật. Chỉ chủ quyết, khi không còn cách nào khác.
+
 ## Lần phát hành trước — Phiên bản 3.118 ĐÃ LÊN PRODUCTION (bản vá L1 «Tôi thu»: tiền người của tổ chức đối tác cầm không còn tính là tổ chức đã trả Tour Đảo — ADR-0182 Đ1 mục 6; kèm tài liệu ADR-0282 đến 0284, chưa có mã của ba quyết định đó; không migration)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` sáng 25/12/2026. Khối tóm tắt của lệnh nằm ở Terminal của chủ, chưa chép về đây; các dòng dưới do phiên trên máy của chủ kiểm lại bằng lệnh chỉ đọc sau khi phát hành.
