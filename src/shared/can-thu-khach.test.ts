@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CAU_KHONG_NHO_THU_HO, canThuKhach, cauKhongThuThem, cauVuotTong, chiThaySoCanThu, dongCanThu, phaiThuKhach, soCanThu, soVuotTong, tienMatDaThuHo, type CanThuKhachDto } from "./can-thu-khach.ts";
-import { CHU_TAM } from "./so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./so-luong-a-chu.ts";
 
 const THOI = "Không cần thu thêm của khách.";
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
@@ -84,7 +84,7 @@ test("không nhờ thu hộ; khách đã trả đủ mà chưa thu hộ đồng 
   assert.equal(CAU_KHONG_NHO_THU_HO, "Đối tác không nhờ thu hộ ở đơn này");
   const c = canThuKhach({ phanConLai: 0, x: 550_000, m: 0, mCho: 0 });
   assert.deepEqual(c, { trangThai: "khong_can_thu", canThu: 0, choXacNhan: 0, daXacNhan: 0, daThuHo: null });
-  assert.deepEqual(chu(c), [CHU_TAM.khongCanThuNua]);
+  assert.deepEqual(chu(c), [CHU_SO_MOI.khongCanThuNua]);
   const thieu = canThuKhach({ phanConLai: 100_000, x: 550_000, m: 0, mCho: 0 });
   assert.ok(!JSON.stringify(thieu).includes("550000"), "số nhờ thu hộ thô không ra khi khác số cần thu");
   assert.deepEqual(chu(canThuKhach({ phanConLai: 550_000, x: 0, m: 100_000, mCho: 100_000 })), ["Đã báo thu, chờ Kế toán xác nhận: 100.000 ₫", THOI], "thu dù không được nhờ: vẫn báo khoản chờ");

@@ -3,7 +3,7 @@
 // Chỉ import file thuần của shared, không chạm I/O để kiểm thử độc lập bằng `npm test`.
 import { parseBooker, type BookerInput } from "../../shared/booker.ts";
 import { docLoiKhai } from "../../shared/dat-coc-truoc.ts";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu.ts";
 import { docThuHo, type HaiSoCuaKhach } from "../../shared/tien-khach.ts";
 import type { HinhThucThanhToan } from "../../shared/tra-sau.ts";
 import { MAX_CHANG_MOI_DICH_VU, doiNgayChang, kiemChang, tronChangCu, type ChangHopLe } from "../../shared/chang-dua-don.ts";
@@ -343,7 +343,7 @@ function docHaiSo(raw: unknown): { ok: true; value: HaiSoCuaKhach | null } | Fai
   const [k, x] = [docLoiKhai(b.declaredDeposit), docThuHo(b.nhoThuHo)];
   if (!k.ok) return fail(k.message);
   if (!x.ok) return fail(x.message);
-  return k.value === null || x.value === null ? fail(CHU_TAM.suaTienKhachThieu) : { ok: true, value: { k: k.value, x: x.value } };
+  return k.value === null || x.value === null ? fail(CHU_SO_MOI.suaTienKhachThieu) : { ok: true, value: { k: k.value, x: x.value } };
 }
 
 /** `PUT /api/orders/:id/booker` (ADR-0011 điều 2): tên/SĐT trên đơn + người đặt + mốc khoá lạc quan. */

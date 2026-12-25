@@ -442,10 +442,10 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     duongLenh: ["/api/ledger/counterparty-receipts/:x/confirm"],
     maNhatKy: ["ledger_staff_cash_confirmed"],
     noiDat: [
-      { tep: "web/order.ts", chu: "NUT_TAM_XAC_NHAN_TIEN_MAT" }, // hằng ở src/shared/so-luong-a-chu-tam.ts; chủ chọn tên xong thì viết thẳng chữ
+      { tep: "web/order.ts", chu: "NUT_XAC_NHAN_TIEN_MAT" }, // hằng ở src/shared/so-luong-a-chu.ts
     ],
-    trangThai: "cho-chon",
-    nguonTen: "tên tạm của người thi công lát L2 (ADR-0287), chờ chủ chọn",
+    trangThai: "da-chot",
+    nguonTen: "điều phối chọn theo lời chủ 2026-12-25 «từ giờ hãy chọn luôn phương án khuyến nghị mà không cần hỏi» (docs/superpowers/plans/2026-12-25-so-luong-a-bang-chu.md mục 2)",
   },
   {
     nhom: "Đối chiếu khoản thu",
@@ -1002,10 +1002,10 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     duongLenh: ["/api/moc-so-luong-a"],
     maNhatKy: ["ledger_basis_start_set"],
     noiDat: [
-      { tep: "web/moc-so-cai-dat.ts", chu: "Đặt ngày bắt đầu" }, // hằng ở src/shared/so-luong-a-chu-tam.ts
+      { tep: "web/moc-so-cai-dat.ts", chu: "Đặt ngày bắt đầu" }, // hằng ở src/shared/so-luong-a-chu.ts
     ],
-    trangThai: "cho-chon",
-    nguonTen: "tên tạm của người thi công lát L4b (ADR-0283), chờ chủ chọn",
+    trangThai: "da-chot",
+    nguonTen: "điều phối chọn theo lời chủ 2026-12-25 «từ giờ hãy chọn luôn phương án khuyến nghị mà không cần hỏi» (docs/superpowers/plans/2026-12-25-so-luong-a-bang-chu.md mục 2)",
   },
   {
     nhom: "Cài đặt vận hành",
@@ -1019,8 +1019,8 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     noiDat: [
       { tep: "web/moc-so-cai-dat.ts", chu: "Dừng cách ghi sổ mới" },
     ],
-    trangThai: "cho-chon",
-    nguonTen: "tên tạm của người thi công lát L4b (ADR-0283), chờ chủ chọn",
+    trangThai: "da-chot",
+    nguonTen: "điều phối chọn theo lời chủ 2026-12-25 «từ giờ hãy chọn luôn phương án khuyến nghị mà không cần hỏi» (docs/superpowers/plans/2026-12-25-so-luong-a-bang-chu.md mục 2)",
   },
   {
     nhom: "Cài đặt vận hành",

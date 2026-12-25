@@ -91,7 +91,7 @@ Không bớt hết người lớn được: đơn luôn cần ít nhất một n
 - **Tiền mặt nhân viên thu hộ:** hỏi người thu, bấm [[Xác nhận nhân viên đã thu tiền]]. Nợ của đối tác giảm; sổ ghi người đó giữ tiền tới khi bạn bấm [[Đã nộp về công ty]]. Báo sai thì [[Huỷ khoản thu]], ghi lý do.
 - Chưa bấm được [[Xác nhận đối tác đã trả đủ]] khi đối tác còn nợ, còn khoản chờ bạn xác nhận, hoặc còn tiền phải thu hộ của khách.
 - **Sau bước đó** không ghi, không sửa khoản thu, không hoàn tiền khách được: kiểm kỹ trước khi bấm. Sai thì gửi yêu cầu ở [[Điều chỉnh công nợ]].
-- **Tour Đảo nợ lại đối tác** (thu hộ dư, bớt khách, huỷ đơn): mở đối tác ở [[Sổ công nợ]], nhóm **Công ty nợ bên này**, bấm **Công ty trả**. Đơn chưa qua bước trên thì tiền nộp dư là **Nộp trước**, chưa trả bằng nút này được.
+- **Tour Đảo nợ lại đối tác** (thu hộ dư, bớt khách, huỷ đơn): mở đối tác ở [[Sổ công nợ]], nhóm **Công ty nợ bên này**, bấm [[Công ty trả]]. Đơn chưa qua bước trên thì tiền nộp dư là **Nộp trước**, chưa trả bằng nút này được.
 - Nhóm **Đối tác nợ theo sổ** ở Sổ công nợ là số đối tác còn phải trả ở các đơn này.
 - Hai số của khách (**Đối tác đã thu của khách**, **Nhờ Tour Đảo thu hộ lúc check-in**) bạn không sửa được: nhờ người lập đơn.`,
     },

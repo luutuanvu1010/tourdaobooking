@@ -8,7 +8,7 @@ import {
   suaSoKhach, thu, xacNhanNop, xacNhanTienMat,
 } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { seedStaff } from "../tests/audit/harness.mjs";
-import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 import { lyDoChuaGiaoDuoc, soSauChot, type TinhTrangThuongMai } from "./modules/billing/rules.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -145,7 +145,7 @@ test("còn phải thu hộ 550.000 thì chưa chốt, kể cả khi đối tác 
     assert.equal((await chan(w, id)).ma, "underpaid");
     await nopDu(w, id, 997_500);
     const l = await chan(w, id);
-    assert.deepEqual([l.ma, l.cau], ["collect_pending", CHU_TAM.chotConThuHo("550.000 ₫")]);
+    assert.deepEqual([l.ma, l.cau], ["collect_pending", CHU_SO_MOI.chotConThuHo("550.000 ₫")]);
     return { w, id };
   };
   const a = await lap();
@@ -220,7 +220,7 @@ test("còn khoản thu chưa vào «Đã thu» (nhân viên thu hộ là ngườ
   assert.equal((await xacNhanTienMat(w, khoanCuoi(w, id))).status, 200);
   assert.equal((await phieu(w, id))!.conLai, 997_500, "tiền người phía đối tác cầm chưa phải tiền đã về");
   const l = await chan(w, id);
-  assert.deepEqual([l.ma, l.cau, l.aiXuLy], ["receipt_uncounted", CHU_TAM.chotConKhoanChuaTinh("300.000 ₫"), "Kế toán"]);
+  assert.deepEqual([l.ma, l.cau, l.aiXuLy], ["receipt_uncounted", CHU_SO_MOI.chotConKhoanChuaTinh("300.000 ₫"), "Kế toán"]);
   assert.equal((await nopThang(w, id, 300_000, `pty-${SALES}`)).status, 201);
   await nopDu(w, id, 697_500);
   assert.equal((await buoc(w, id, "delivered")).status, 200);
@@ -242,7 +242,7 @@ test("khách và đối tác cùng trả một đơn (lời chủ 25/12/2026): K
   assert.equal("vuotCongNo" in (await phieuDu(w, id, DT)).nop.khoan[0], false, "đối tác không nhận cờ của Kế toán");
   const truoc = demGhi(w, id);
   const chua = loi(await xacNhanNop(w, id));
-  assert.deepEqual([chua.status, chua.ma, chua.cau], [409, "nop_vuot_chua_xem", CHU_TAM.nopVuotCongNo("997.500 ₫")]);
+  assert.deepEqual([chua.status, chua.ma, chua.cau], [409, "nop_vuot_chua_xem", CHU_SO_MOI.nopVuotCongNo("997.500 ₫")]);
   assert.deepEqual(demGhi(w, id), truoc);
   const x = await xacNhanNop(w, id, KT, { vuotDaXem: 997_500 });
   assert.equal(x.status, 200, x.text);
@@ -302,7 +302,7 @@ test("sổ đã có khoản điều chỉnh ngoài Phiếu (hoàn khách ghi cho
   };
   await dc(ct, BEN);
   const l = await chan(w, id);
-  assert.deepEqual([l.ma, l.cau], ["ledger_mismatch", CHU_TAM.chotSoLech("40.000 ₫")]);
+  assert.deepEqual([l.ma, l.cau], ["ledger_mismatch", CHU_SO_MOI.chotSoLech("40.000 ₫")]);
   await dc(BEN, ct);
   await chot(w, id);
 });

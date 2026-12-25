@@ -2,7 +2,7 @@
 // SQL ở `chang-hanh-khach-repo.ts`. Đơn luật cũ: số nhờ thu hộ luôn 0, không cổng nào ở đây chạy thêm câu đọc.
 import { error } from "../../shared/http";
 import type { BanChup } from "../../shared/hoa-hong-dong";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { dauSoLucXacNhan } from "../../shared/so-luong-a";
 import { phanTourDao, xetNhoThuHo, type KetQuaTienKhach } from "../../shared/tien-khach";
 import type { OrderDetailDto } from "../../shared/contracts";
@@ -12,10 +12,10 @@ const dong = (n: number): string => `${n.toLocaleString("vi-VN")} ₫`;
 /** Kết quả luật thuần → 409 kèm câu; `null` = hợp lệ. */
 export function loiTienKhach(kq: KetQuaTienKhach): Response | null {
   if (kq.ok) return null;
-  const cau = { khach_da_tra_vuot: CHU_TAM.khachDaTraVuot, thu_ho_vuot: CHU_TAM.thuHoVuot, thu_ho_ngoai_check_in: () => CHU_TAM.thuHoChiCheckin, thu_ho_kenh_tat: () => CHU_TAM.thuHoKenhTat }[kq.ma];
+  const cau = { khach_da_tra_vuot: CHU_SO_MOI.khachDaTraVuot, thu_ho_vuot: CHU_SO_MOI.thuHoVuot, thu_ho_ngoai_check_in: () => CHU_SO_MOI.thuHoChiCheckin, thu_ho_kenh_tat: () => CHU_SO_MOI.thuHoKenhTat }[kq.ma];
   return error(409, kq.ma, cau(dong(kq.tran)));
 }
-const THU_HO_DON_CU = () => error(409, "thu_ho_khong_ap", CHU_TAM.thuHoKhongAp);
+const THU_HO_DON_CU = () => error(409, "thu_ho_khong_ap", CHU_SO_MOI.thuHoKhongAp);
 
 /** Mốc luật sổ do route đọc (`mocSoLuongAChoLenh`): không đọc được ⇒ 503, không đoán. */
 type DocMoc = () => Promise<{ loi: Response } | { moc: string | null }>;
@@ -47,12 +47,12 @@ export function congThuHoXacNhan(o: DonXetThuHo, chup: readonly BanChup[], dauSo
   const x = o.nhoThuHo ?? 0; // đơn đọc thẳng từ cơ sở dữ liệu luôn có số; `null` chỉ ở bản đã che cho hướng dẫn viên
   // Lời chủ 25/12/2026: đơn «Trả lúc check-in» mà chưa ai xem số nhờ thu hộ (nháp soạn trước ngày bắt đầu) thì không xác nhận được. Số 0 đã xem là lời của người lập: được.
   if (dauSo === 1 && o.traLucCheckin && x === 0 && o.daXemThuHo !== true) {
-    return error(409, "thu_ho_chua_xem", nguoiXet ? CHU_TAM.thuHoChuaXemNguoiXet(nhoNguoiLap) : nhoNguoiLap !== null ? CHU_TAM.thuHoChuaXemNho(nhoNguoiLap) : CHU_TAM.thuHoChuaXem);
+    return error(409, "thu_ho_chua_xem", nguoiXet ? CHU_SO_MOI.thuHoChuaXemNguoiXet(nhoNguoiLap) : nhoNguoiLap !== null ? CHU_SO_MOI.thuHoChuaXemNho(nhoNguoiLap) : CHU_SO_MOI.thuHoChuaXem);
   }
   if (!(x > 0)) return null;
-  if (dauSo !== 1) return nguoiXet ? error(409, "thu_ho_khong_ap", CHU_TAM.thuHoNguoiXetKhongAp) : THU_HO_DON_CU();
+  if (dauSo !== 1) return nguoiXet ? error(409, "thu_ho_khong_ap", CHU_SO_MOI.thuHoNguoiXetKhongAp) : THU_HO_DON_CU();
   const dongDv = o.services.map((s) => ({ id: s.id, thanhTien: s.items.reduce((t, x) => t + x.lineTotal, 0) }));
   const kq = xetNhoThuHo({ x, k: o.declaredDeposit, phanTourDao: phanTourDao({ dong: dongDv, chup, giamGiaHieuLuc: o.giamGiaHieuLuc, phiKhachTra: 0 }), checkin: o.traLucCheckin, kenhTat: false });
-  if (nguoiXet && !kq.ok) return error(409, kq.ma, kq.ma === "thu_ho_vuot" ? CHU_TAM.thuHoNguoiXetVuot : CHU_TAM.thuHoNguoiXetKhongAp);
+  if (nguoiXet && !kq.ok) return error(409, kq.ma, kq.ma === "thu_ho_vuot" ? CHU_SO_MOI.thuHoNguoiXetVuot : CHU_SO_MOI.thuHoNguoiXetKhongAp);
   return loiTienKhach(kq);
 }

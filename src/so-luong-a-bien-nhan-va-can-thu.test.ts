@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { ADM, BEN, DT, HDV, KT, NCC, ORG, QL, SALES, SUP, TV, benKiaDaNhan, datMocSo, dichVuDau, donA, donB, donC, dung, dvCoPhi, dvMau, ghiThay, huyKhoanThu, khoanCuoi, loi, phieu, phuTrach, suaSoKhach, than, thu, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { CAU_KHONG_NHO_THU_HO, dongCanThu } from "./shared/can-thu-khach.ts";
 import { DIEU_KHOAN_HUY, HANDLER_HIDDEN, buildConfirmation } from "./shared/order-confirmation.ts";
-import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
@@ -97,7 +97,7 @@ test("ví dụ 3, bớt khách sau khi đã thu 300.000: giấy 500.000 · 300.0
   const rid = await hdvThu(w, id, 300_000);
   assert.equal((await suaSoKhach(w, id, dichVuDau(w, id), { adult: 1 })).status, 200);
   assert.equal((await xacNhanTienMat(w, rid)).status, 200);
-  assert.deepEqual(await viec(w, id), [CHU_TAM.khongCanThuNua, "Đã thu, Kế toán đã xác nhận: 300.000 ₫"], "nhờ thu 550.000, mới thu 300.000, nhưng khách không còn phải trả");
+  assert.deepEqual(await viec(w, id), [CHU_SO_MOI.khongCanThuNua, "Đã thu, Kế toán đã xác nhận: 300.000 ₫"], "nhờ thu 550.000, mới thu 300.000, nhưng khách không còn phải trả");
   assert.equal((await sua(w, id, { nhoThuHo: 300_000 })).status, 200);
   assert.deepEqual((await giay(w, id)).tien, ["Tổng giá công bố: 525.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo: 300.000 ₫", "*Phải thu: 0 ₫"]);
   const t = await trang(w, id);
@@ -118,7 +118,7 @@ test("khách trả đối tác rồi: người lập hạ số nhờ thu hoặc 
   const w = await mo();
   const id = await mauViDu3(w);
   assert.equal((await sua(w, id, { declaredDeposit: 1_050_000 })).status, 200);
-  assert.deepEqual(await viec(w, id), [CHU_TAM.khongCanThuNua]);
+  assert.deepEqual(await viec(w, id), [CHU_SO_MOI.khongCanThuNua]);
   assert.equal((await sua(w, id, { nhoThuHo: 0 })).status, 200);
   assert.deepEqual(await viec(w, id), [CAU_KHONG_NHO_THU_HO]);
 });
@@ -224,7 +224,7 @@ test("ví dụ 4: hướng dẫn viên đã thu 300.000 rồi khách huỷ — t
   const TIEN = ["Tổng cộng: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "*Đã trả cho Tour Đảo: 300.000 ₫"];
   const g = await giay(w, id);
   assert.deepEqual(g.tien, TIEN);
-  assert.ok(g.chan.includes(CHU_TAM.huyKhongHoan) && g.chan.includes(CAU_NOI_BAN), JSON.stringify(g.chan));
+  assert.ok(g.chan.includes(CHU_SO_MOI.huyKhongHoan) && g.chan.includes(CAU_NOI_BAN), JSON.stringify(g.chan));
   assert.equal((await xacNhanTienMat(w, rid)).status, 200);
   assert.deepEqual((await giay(w, id)).tien, TIEN);
   const coc = (await w.call("GET", `/api/orders/${id}/payments`, { as: KT })).json.coc;
@@ -243,7 +243,7 @@ test("đơn huỷ mà khách chỉ trả tại quầy: giấy có dòng tiền n
     await huy(w, id);
     const g = await giay(w, id);
     assert.ok(g.tien.includes(`*Đã trả cho Tour Đảo và tại quầy: ${vnd(1_000_000 + tourDao)}`), JSON.stringify(g.tien));
-    assert.equal(g.chan.includes(CHU_TAM.huyKhongHoan), co, JSON.stringify(g.chan));
+    assert.equal(g.chan.includes(CHU_SO_MOI.huyKhongHoan), co, JSON.stringify(g.chan));
   }
 });
 
@@ -253,7 +253,7 @@ test("đơn huỷ chưa kết luận lý do: câu chỉ nói về khoản đã t
   await hdvThu(w, b, 300_000);
   for (const id of [a, b]) { const r = await w.call("POST", `/api/orders/${id}/status`, { as: ADM, body: { status: "cancelled", lyDo: "OTHER", ghiChu: "thử" } }); assert.equal(r.status, 200, r.text); }
   assert.ok(!(await giay(w, a)).chan.some((c) => /liên hệ quý khách/.test(c)));
-  assert.ok((await giay(w, b)).chan.includes(CHU_TAM.huyChuaKetLuan));
+  assert.ok((await giay(w, b)).chan.includes(CHU_SO_MOI.huyChuaKetLuan));
 });
 
 test("Sổ công nợ: đơn huỷ luật mới — hướng dẫn viên cầm tiền mặt vẫn «cọc còn giữ», bên đặt thì không bao giờ", async () => {

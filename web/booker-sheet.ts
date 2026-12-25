@@ -10,7 +10,7 @@ import { vnd } from "./format";
 import { icon } from "./icons";
 import { oDoiTac } from "./o-doi-tac";
 import { oNhanNoi } from "./o-nhan-noi";
-import { CHU_TAM } from "../src/shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../src/shared/so-luong-a-chu";
 import { MA_HOI_TIEN_KHACH, NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO, type HoiTienKhachDto } from "../src/shared/tien-khach";
 import { regroupMoney, setMoneyValue } from "./money-input";
 import { parseMoney } from "./format";
@@ -60,11 +60,11 @@ export function openBookerSheet(o: BookerSheetOptions, opener: HTMLElement): voi
     const x = d.traLucCheckin || d.nhoThuHo > 0 ? o(NHAN_NHO_THU_HO, d.nhoThuHo) : null;
     hoi = { k: k.vao, x: x?.vao ?? null, dto: d };
     hoiEl.replaceChildren(
-      h("p", { id: "hoi-tien-khach", tabindex: -1 }, CHU_TAM.doiBenDatHoiTienKhach),
+      h("p", { id: "hoi-tien-khach", tabindex: -1 }, CHU_SO_MOI.doiBenDatHoiTienKhach),
       h("p", { class: "muted" }, `${NHAN_KHACH_DA_TRA_DOI_TAC}: ${vnd(d.khachDaTraDoiTac)}. ${NHAN_NHO_THU_HO}: ${vnd(d.nhoThuHo)}.`),
       k.el,
       ...(x ? [x.el] : []),
-      ...(d.suaDuoc ? [] : [h("p", { class: "muted" }, CHU_TAM.doiBenDatChiGiu)]),
+      ...(d.suaDuoc ? [] : [h("p", { class: "muted" }, CHU_SO_MOI.doiBenDatChiGiu)]),
     );
     hoiEl.hidden = false;
     hoiEl.scrollIntoView({ block: "nearest" });

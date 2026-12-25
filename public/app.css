@@ -4563,6 +4563,8 @@ body[data-khung-goc] .order-row-when > i::before { content: " · "; }
   body[data-khung-goc] .bang-luoi .order-row-when > i::before { content: none; }
   body[data-khung-goc] .bang-luoi .order-row-remaining > span:not([data-an-bang]) { display: block; font-size: var(--fs-label); color: var(--c-text-muted); text-wrap: balance; }
   body[data-khung-goc] .bang-luoi .order-row-remaining > b { white-space: nowrap; }
+  body[data-khung-goc] .bang-luoi .order-row-remaining.can-thu-hai-dong { justify-self: end; width: max-content; }
+  body[data-khung-goc] .bang-luoi .order-row-remaining.can-thu-hai-dong > span { white-space: nowrap; }
 }
 @container trang (min-width: 1040px) {
   body[data-khung-goc] .bang-luoi [data-o="dv"] { grid-column-end: dv; grid-row-end: span 2; }

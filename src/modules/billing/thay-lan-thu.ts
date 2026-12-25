@@ -23,7 +23,7 @@ import {
 } from "./service";
 import { phaiThuHienHanh, receiptThayDaoStatement, receiptThayMoiStatement } from "./thay-lan-thu-repo";
 import { cauTangChoDon } from "./tra-sau-tang";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { kiemNguoiThuKenh } from "./kenh-thu";
 import { luatMoiCuaDon } from "./so-luong-a-repo";
 
@@ -111,7 +111,7 @@ export async function chuanBiLoThay(db: D1Database, input: { orderId: string; ph
   const due = hienHanh === null ? null : input.phaiThuDich ?? hienHanh;
   if (!st) return loi(404, "not_found", "Không tìm thấy đơn.");
   const luatMoi = await luatMoiCuaDon(db, orderId);
-  if (luatMoi && st.delivered_at) return DON_MOI_DA_CHOT(CHU_TAM.sauChotSuaKhoanThu); // ADR-0283 Đ9: sau chốt chỉ còn yêu cầu điều chỉnh hai người
+  if (luatMoi && st.delivered_at) return DON_MOI_DA_CHOT(CHU_SO_MOI.sauChotSuaKhoanThu); // ADR-0283 Đ9: sau chốt chỉ còn yêu cầu điều chỉnh hai người
   if (cu.length === 0 && due === null) return loi(400, "invalid_input", "Đơn chưa tới bước Đối tác đã trả đủ — chọn khoản thu cần thay, hoặc ghi khoản thu như thường.");
   // ADR-0088 đ4 (i) + kiểm độc lập vòng 3 (CAO): khoản "Công ty thu – CK" do người khác khai còn CHỜ XÁC NHẬN thì KHÔNG đảo — dòng giữ hộ trên người khai còn
   // nguyên tới khi Kế toán xác nhận đã nhận hoặc người khai nộp (một khoản thu mới do Kế toán ghi "Công ty thu" sẽ xoá khoản người khai đang giữ).

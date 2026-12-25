@@ -16,7 +16,7 @@ import type { NhomHuy } from "../../shared/ly-do-huy.ts";
 import { cauChoDoiTacThanhToan } from "../../shared/tra-sau.ts";
 import { cauDoiTacConNo } from "../../shared/cong-no-dai-ly.ts";
 import { nguoiThuHopLeKenhTat } from "../../shared/kenh-thu-doi-tac.ts";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu.ts";
 import { phanLoaiSoMoi } from "./so-moi-rules.ts";
 
 export type ReceiptKind = "CUSTOMER_PAYMENT" | "CUSTOMER_REFUND";
@@ -910,7 +910,7 @@ export function phanChuaThuNhaCungCap(input: { tong: number; ncc: string; receip
 export function cumDoiChieu(input: { collectorRole: CollectorRole; ten: string | null; anTen: boolean }): string {
   if (input.collectorRole === "BOOKER") return input.anTen || !input.ten ? "khách trả cho bên đặt" : `khách trả cho ${input.ten}`;
   if (input.collectorRole === "SUPPLIER") return input.anTen || !input.ten ? "khách trả tại quầy nhà cung cấp" : `khách trả tại quầy ${input.ten}`;
-  if (input.collectorRole === "STAFF") return CHU_TAM.cumTienMatCho;
+  if (input.collectorRole === "STAFF") return CHU_SO_MOI.cumTienMatCho;
   return "chuyển khoản “Công ty thu”";
 }
 
@@ -1343,8 +1343,8 @@ export function lyDoChuaGiaoDuoc(input: {
   if (input.so.chuaRo > 0) {
     return { ma: "unknown_collector", cau: "Còn tiền trả trước chưa rõ người thu tiền — Kế toán xác nhận lại người thu tiền trước.", aiXuLy: "Kế toán" };
   }
-  if (moi && moi.chuaTinh !== 0) return { ma: "receipt_uncounted", cau: CHU_TAM.chotConKhoanChuaTinh(dong(Math.abs(moi.chuaTinh))), aiXuLy: "Kế toán" };
-  if (moi && moi.soLech !== 0) return { ma: "ledger_mismatch", cau: CHU_TAM.chotSoLech(dong(Math.abs(moi.soLech))), aiXuLy: "Kế toán" };
+  if (moi && moi.chuaTinh !== 0) return { ma: "receipt_uncounted", cau: CHU_SO_MOI.chotConKhoanChuaTinh(dong(Math.abs(moi.chuaTinh))), aiXuLy: "Kế toán" };
+  if (moi && moi.soLech !== 0) return { ma: "ledger_mismatch", cau: CHU_SO_MOI.chotSoLech(dong(Math.abs(moi.soLech))), aiXuLy: "Kế toán" };
   if (input.congNoDaiLy !== undefined && input.congNoDaiLy !== null) {
     // ADR-0279 Đ1 mục 2, làm rõ và siết bởi ADR-0280 Đ1 mục 3 (chủ duyệt 22/12/2026; lời chủ: «hệ thống chỉ theo dõi công nợ giữa đại lý và công ty Tour đảo, không theo dõi công nợ
     // giữa khách lẻ và đại lý»): đơn đi luật công nợ CHỈ xét Công nợ còn lại. > 0 thì chặn, bất kể sổ bán lẻ (`so.conLai`) đã ghi đủ hay chưa; ≤ 0 thì không chặn vì tiền (phần bán
@@ -1356,8 +1356,8 @@ export function lyDoChuaGiaoDuoc(input: {
     return { ma: "underpaid", cau: `Còn thiếu ${dong(input.so.conLai)} — ghi thêm khoản thu hoặc sửa đơn trước.`, aiXuLy: "Hướng dẫn viên" };
   }
   if (moi) {
-    if (moi.canThu === null) return { ma: "stale", cau: CHU_TAM.suaTienKhachChuaDocTien, aiXuLy: "Văn phòng" };
-    return moi.canThu > 0 ? { ma: "collect_pending", cau: CHU_TAM.chotConThuHo(dong(moi.canThu)), aiXuLy: "Hướng dẫn viên hoặc Người lập đơn" } : null;
+    if (moi.canThu === null) return { ma: "stale", cau: CHU_SO_MOI.suaTienKhachChuaDocTien, aiXuLy: "Văn phòng" };
+    return moi.canThu > 0 ? { ma: "collect_pending", cau: CHU_SO_MOI.chotConThuHo(dong(moi.canThu)), aiXuLy: "Hướng dẫn viên hoặc Người lập đơn" } : null;
   }
   if (input.traSau && (input.cocConGiu ?? 0) > 0) {
     return { ma: "deposit_held", cau: CAU_COC_CHUA_NOP(input.cocConGiu!), aiXuLy: "Kế toán" };

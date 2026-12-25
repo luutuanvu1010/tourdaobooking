@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { ADM, BEN, HDV, KT, KT2, NCC, SUP, datMocSo, demGhi, donB, dongSo, dung, khoanCuoi, loi, ngayVN, nopVaXacNhan, phuTrach, thu, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { bamChot, congTy, goTrigger, soDu } from "../tests/audit/so-luong-a-chot-tay.mjs";
-import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const khongGhi = async (w: W, id: string, lam: () => Promise<any>, mong: { status: number; ma: string; cau?: string }, ten = "") => {
@@ -37,10 +37,10 @@ test("đơn đã chốt: «Sửa khoản thu đã ghi», hoàn tiền cho khách
   const w = await mo();
   const { id, khoan } = await daChot(w);
   const sua = () => w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: id, cu: [khoan], moi: [{ soTien: 200_000, hinhThuc: "CASH", nguoiThu: { partyId: `pty-${HDV}` } }], lyDo: "Ghi nhầm số tiền thu" } });
-  await khongGhi(w, id, sua, { ...SAU_CHOT, cau: CHU_TAM.sauChotSuaKhoanThu }, "sửa khoản thu");
-  await khongGhi(w, id, () => w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: id, cu: [], moi: [{ soTien: 1_000, hinhThuc: "CASH", nguoiThu: "cong_ty" }], lyDo: "Ghi bù khoản thu thiếu" } }), { ...SAU_CHOT, cau: CHU_TAM.sauChotSuaKhoanThu }, "ghi bù khoản thu");
-  await khongGhi(w, id, () => w.call("POST", "/api/ledger/refunds", { as: KT, body: { orderId: id, soTien: 100_000, hinhThuc: "CASH", nguoiTra: "cong_ty" } }), { ...SAU_CHOT, cau: CHU_TAM.sauChotHoanKhach }, "hoàn khách");
-  await khongGhi(w, id, () => w.call("POST", "/api/ledger/phan-dinh", { as: KT, body: { orderId: id, soTien: 100_000, lyDo: "Khách bị trễ tàu, xin hoàn" } }), { ...SAU_CHOT, cau: CHU_TAM.sauChotHoanKhach }, "đề nghị hoàn, bồi thường");
+  await khongGhi(w, id, sua, { ...SAU_CHOT, cau: CHU_SO_MOI.sauChotSuaKhoanThu }, "sửa khoản thu");
+  await khongGhi(w, id, () => w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: id, cu: [], moi: [{ soTien: 1_000, hinhThuc: "CASH", nguoiThu: "cong_ty" }], lyDo: "Ghi bù khoản thu thiếu" } }), { ...SAU_CHOT, cau: CHU_SO_MOI.sauChotSuaKhoanThu }, "ghi bù khoản thu");
+  await khongGhi(w, id, () => w.call("POST", "/api/ledger/refunds", { as: KT, body: { orderId: id, soTien: 100_000, hinhThuc: "CASH", nguoiTra: "cong_ty" } }), { ...SAU_CHOT, cau: CHU_SO_MOI.sauChotHoanKhach }, "hoàn khách");
+  await khongGhi(w, id, () => w.call("POST", "/api/ledger/phan-dinh", { as: KT, body: { orderId: id, soTien: 100_000, lyDo: "Khách bị trễ tàu, xin hoàn" } }), { ...SAU_CHOT, cau: CHU_SO_MOI.sauChotHoanKhach }, "đề nghị hoàn, bồi thường");
   await khongGhi(w, id, () => thu(w, id, HDV, 1_000, "toi"), { status: 409, ma: "order_delivered" }, "nhập khoản thu như hôm nay");
 });
 

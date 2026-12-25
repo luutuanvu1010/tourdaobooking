@@ -1,10 +1,10 @@
 // Nhóm tiền của KHÁCH ở thẻ «Thanh toán» của trang đơn theo luật sổ mới (ADR-0284 Đ6, Đ7, Đ8 mục 2; ADR-0287; lát L4b). Số do máy chủ ghép (`GET /api/orders/:id/tien-khach`); tệp này chỉ
-// VẼ, không tính tiền. Đơn luật cũ và nháp không gọi tới đây. Chữ: `src/shared/can-thu-khach.ts`, `tien-khach.ts`; chữ tạm: `so-luong-a-chu-tam.ts`.
+// VẼ, không tính tiền. Đơn luật cũ và nháp không gọi tới đây. Chữ: `src/shared/can-thu-khach.ts`, `tien-khach.ts`, `so-luong-a-chu.ts`.
 import type * as Api from "../src/shared/contracts";
 import { CAU_DOI_TAC_TU_THU_XEP, NHAN_CHO_KE_TOAN, cauVuotTong, dongCanThu, type CanThuKhachDto } from "../src/shared/can-thu-khach";
 import { NHAN_CON_PHAI_TRA } from "../src/shared/dat-coc-truoc";
 import { nhanDaTraTourDao } from "../src/shared/order-confirmation";
-import { CHU_TAM } from "../src/shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../src/shared/so-luong-a-chu";
 import { NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO } from "../src/shared/tien-khach";
 import { api } from "./api";
 import { h } from "./dom";
@@ -27,7 +27,7 @@ export const veCanThu = (c: CanThuKhachDto): HTMLElement[] =>
 export function nhomTienKhach(n: NonNullable<NonNullable<Api.TienKhachResponse["tienKhach"]>["nhomKhach"]>, i: { giamGia: number; tamTinh: number; nutSua: HTMLElement | null }): HTMLElement {
   const vuot = cauVuotTong({ vuot: n.vuot, hoan: n.hoanDu }, vnd);
   return h("div", { class: "muc-con", role: "group", "aria-labelledby": "tien-khach-ten", "data-khoi": "tien-khach" },
-    h("h3", { id: "tien-khach-ten" }, CHU_TAM.tenNhomTienKhach),
+    h("h3", { id: "tien-khach-ten" }, CHU_SO_MOI.tenNhomTienKhach),
     ...(i.giamGia > 0 ? [so("Tạm tính", i.tamTinh), so("Giảm giá", i.giamGia)] : []),
     so("Tổng cộng", n.tongCong),
     so(NHAN_KHACH_DA_TRA_DOI_TAC, n.khachDaTraDoiTac),

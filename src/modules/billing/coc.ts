@@ -7,7 +7,7 @@ import type { CocDemResponse, CocDoiChieuResponse, CocDonDto, CocListResponse, H
 import { UUID_RE } from "../../shared/http";
 import { nhanLyDoHuy, nhanNhomHuy, type NhomHuy } from "../../shared/ly-do-huy";
 import { nhanTienDaTra } from "../../shared/nhan-tien";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { vnToday } from "../../shared/vn-date";
 import {
   approvalInsertStatement, approvalsOfOrder, approvalsOpen, approvalVoidStatement, cancelledHolders, cancelStateOf, cocCancelledOrders, coKhoanLoiKhai, orderByCode, outsideDecideStatement,
@@ -41,8 +41,8 @@ const DON_NHAN_CO_LOI_KHAI = () => loi(409, "coc_target_has_declared_deposit", "
 export type SoKhachTraDoiTac = (orderId: string) => Promise<number | null>;
 async function chanDonNhanCoTienKhach(orderId: string, doc: SoKhachTraDoiTac | undefined): Promise<{ ok: false; res: Response } | null> {
   const k = doc ? await doc(orderId) : null;
-  if (k === null) return loi(503, "chua_doc_tien_khach", CHU_TAM.chuyenCocChuaDocTienKhach);
-  return k > 0 ? loi(409, "coc_target_has_declared_deposit", CHU_TAM.chuyenCocDonCoTienKhach) : null;
+  if (k === null) return loi(503, "chua_doc_tien_khach", CHU_SO_MOI.chuyenCocChuaDocTienKhach);
+  return k > 0 ? loi(409, "coc_target_has_declared_deposit", CHU_SO_MOI.chuyenCocDonCoTienKhach) : null;
 }
 
 const toDuyetRow = (a: ApprovalDbRow): DuyetRow => ({

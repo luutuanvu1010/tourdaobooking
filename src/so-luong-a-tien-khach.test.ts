@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { ADM, BEN, DT, HDV, KT, NCC, ORG, QL, SALES, SUP, TV, datMocSo, dauSo, demGhi, dichVuDau, donA, donB, donC, dung, dvCoPhi, dvMau, ghiThay, loi, ngayVN, phieu, phuTrach, suaSoKhach, than, thu, veMo } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { seedStaff } from "../tests/audit/harness.mjs";
 import { tienKhachUpdate } from "./modules/orders/chang-hanh-khach-repo.ts";
-import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const mo = async (tuyChon: object = { checkin: true }) => { const w = await dung(tuyChon); await datMocSo(w); return w; };
@@ -53,7 +53,7 @@ test("ví dụ 2: người lập nâng K 500.000 → 1.050.000 ở đơn đã x�
   const ls = (await w.call("GET", `/api/orders/${id}`, { as: KT })).json.history.map((h: any) => h.detail);
   assert.ok(ls.includes("Đối tác đã thu của khách: 500.000 ₫ → 1.050.000 ₫"), "văn phòng thấy dòng này trong lịch sử đơn");
   assert.deepEqual([(await phieu(w, id))!.conLai, await veMo(w, id), demGhi(w, id)], [997_500, false, { thu: 0, so: 0, nop: 0 }]);
-  await tuChoi(w, id, () => sua(w, id, DT, { k: 1_050_001 }), "khach_da_tra_vuot", CHU_TAM.khachDaTraVuot("1.050.000 ₫"));
+  await tuChoi(w, id, () => sua(w, id, DT, { k: 1_050_001 }), "khach_da_tra_vuot", CHU_SO_MOI.khachDaTraVuot("1.050.000 ₫"));
 });
 
 test("ví dụ 3: Tour Đảo đã thu 550.000 (còn chờ Kế toán) mà nâng K lên 1.050.000 ⇒ từ chối, tối đa 500.000", async () => {
@@ -61,7 +61,7 @@ test("ví dụ 3: Tour Đảo đã thu 550.000 (còn chờ Kế toán) mà nâng
   const id = await mauViDu3(w);
   phuTrach(w, id);
   assert.equal((await thu(w, id, HDV, 550_000, "toi")).status, 201);
-  await tuChoi(w, id, () => sua(w, id, SALES, { k: 1_050_000 }), "khach_da_tra_vuot", CHU_TAM.khachDaTraVuot("500.000 ₫"));
+  await tuChoi(w, id, () => sua(w, id, SALES, { k: 1_050_000 }), "khach_da_tra_vuot", CHU_SO_MOI.khachDaTraVuot("500.000 ₫"));
 });
 
 test("ví dụ 3, bớt khách sau khi đã thu 300.000: hạ X 550.000 → 300.000 lưu được, K 500.000 giữ nguyên dù vượt; nâng ô nào cũng bị chặn", async () => {
@@ -76,8 +76,8 @@ test("ví dụ 3, bớt khách sau khi đã thu 300.000: hạ X 550.000 → 300.
   assert.equal(r.status, 200, r.text);
   assert.deepEqual(haiSo(w, id), [500_000, 300_000]);
   assert.deepEqual(nhatKy(w, id).map((x: any) => x.detail), ["Nhờ Tour Đảo thu hộ lúc check-in: 550.000 ₫ → 300.000 ₫"]);
-  await tuChoi(w, id, () => sua(w, id, SALES, { x: 300_001 }), "thu_ho_vuot", CHU_TAM.thuHoVuot("25.000 ₫"));
-  await tuChoi(w, id, () => sua(w, id, SALES, { k: 500_001 }), "khach_da_tra_vuot", CHU_TAM.khachDaTraVuot("225.000 ₫"));
+  await tuChoi(w, id, () => sua(w, id, SALES, { x: 300_001 }), "thu_ho_vuot", CHU_SO_MOI.thuHoVuot("25.000 ₫"));
+  await tuChoi(w, id, () => sua(w, id, SALES, { k: 500_001 }), "khach_da_tra_vuot", CHU_SO_MOI.khachDaTraVuot("225.000 ₫"));
   assert.equal((await sua(w, id, SALES, { k: 400_000 })).status, 200, "hạ K dù vẫn còn vượt");
 });
 
@@ -87,10 +87,10 @@ test("ví dụ 5: đơn 2.000.000 ₫ có phần quầy nhà cung cấp 1.000.00
   w.sqlite.exec("UPDATE catalog_item SET price_adult = 500000 WHERE code IN ('ZC1', 'ZQ1')");
   const dv = (ma: string) => ({ ...dvMau(ma), catalogPriceSeen: { adult: 500_000 } });
   const lap = (nhoThuHo: number) => w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN, traLucCheckin: true, declaredDeposit: 500_000, nhoThuHo }, [dv("ZC1"), dv("ZQ1")]) });
-  assert.deepEqual(loi(await lap(1_500_000)), { status: 409, ma: "thu_ho_vuot", cau: CHU_TAM.thuHoVuot("500.000 ₫") });
+  assert.deepEqual(loi(await lap(1_500_000)), { status: 409, ma: "thu_ho_vuot", cau: CHU_SO_MOI.thuHoVuot("500.000 ₫") });
   const id = await donB(w, { traLucCheckin: true, declaredDeposit: 500_000, nhoThuHo: 500_000 }, [dv("ZC1"), dv("ZQ1")]);
   assert.deepEqual([(await dto(w, id)).total, haiSo(w, id)], [2_000_000, [500_000, 500_000]]);
-  await tuChoi(w, id, () => sua(w, id, SALES, { x: 1_500_000 }), "thu_ho_vuot", CHU_TAM.thuHoVuot("500.000 ₫"));
+  await tuChoi(w, id, () => sua(w, id, SALES, { x: 1_500_000 }), "thu_ho_vuot", CHU_SO_MOI.thuHoVuot("500.000 ₫"));
   assert.equal((await sua(w, id, SALES, { k: 200_000, x: 800_000 })).status, 200, "đổi cả hai ô: trần theo K mới");
 });
 
@@ -119,7 +119,7 @@ test("năm nhóm phải nhờ người lập hoặc văn phòng ⇒ 403: bên đ
   const cam = async (id: string, ai: string, ten: string) => {
     const truoc = haiSo(w, id);
     const r = await sua(w, id, ai, { k: 1_000 });
-    assert.deepEqual(loi(r), { status: 403, ma: "forbidden", cau: CHU_TAM.suaTienKhachKhongQuyen }, `${ten}: ${r.text}`);
+    assert.deepEqual(loi(r), { status: 403, ma: "forbidden", cau: CHU_SO_MOI.suaTienKhachKhongQuyen }, `${ten}: ${r.text}`);
     assert.deepEqual([haiSo(w, id), nhatKy(w, id)], [truoc, []], ten);
   };
   const b = await donB(w);
@@ -142,12 +142,12 @@ test("hạn sửa: X tới bước «Đối tác đã trả đủ», K tới «H
   const w = await mo();
   const id = await mauViDu3(w);
   datThang(w, "UPDATE orders SET delivered_at = '2026-12-25T10:00:00.000Z' WHERE id = ?", id);
-  await tuChoi(w, id, () => sua(w, id, SALES, { x: 0 }), "order_delivered", CHU_TAM.thuHoDaChot);
+  await tuChoi(w, id, () => sua(w, id, SALES, { x: 0 }), "order_delivered", CHU_SO_MOI.thuHoDaChot);
   const r = await sua(w, id, SALES, { k: 600_000 });
   assert.equal(r.status, 200, r.text);
   assert.deepEqual(haiSo(w, id), [600_000, 550_000]);
   datThang(w, "UPDATE orders SET completed_at = '2026-12-25T11:00:00.000Z' WHERE id = ?", id);
-  await tuChoi(w, id, () => sua(w, id, SALES, { k: 1 }), "order_completed", CHU_TAM.suaTienKhachXong);
+  await tuChoi(w, id, () => sua(w, id, SALES, { k: 1 }), "order_completed", CHU_SO_MOI.suaTienKhachXong);
   const h = await mauViDu3(w);
   assert.equal((await w.call("POST", `/api/orders/${h}/status`, { as: ADM, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } })).status, 200);
   const truoc = haiSo(w, h);
@@ -161,10 +161,10 @@ test("đơn dấu 0, đơn trống dấu, nháp: lệnh bị từ chối; đơn 
   const trong = await donB(w);
   datThang(w, "UPDATE orders SET agent_ledger_basis = NULL WHERE id = ?", trong);
   await datMocSo(w);
-  for (const id of [cu, trong]) await tuChoi(w, id, () => sua(w, id, SALES, { k: 1 }), "tien_khach_don_cu", CHU_TAM.suaTienKhachKhongAp);
+  for (const id of [cu, trong]) await tuChoi(w, id, () => sua(w, id, SALES, { k: 1 }), "tien_khach_don_cu", CHU_SO_MOI.suaTienKhachKhongAp);
   assert.deepEqual([(await dto(w, cu)).declaredDeposit, haiSo(w, cu)[0]], [0, 100_000]);
   const n = (await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN }) })).json.order.id;
-  await tuChoi(w, n, () => sua(w, n, SALES, { k: 1 }), "invalid_state", CHU_TAM.suaTienKhachNhap);
+  await tuChoi(w, n, () => sua(w, n, SALES, { k: 1 }), "invalid_state", CHU_SO_MOI.suaTienKhachNhap);
 });
 
 test("khoá lạc quan: mốc cũ ⇒ 409; hai người lưu cùng lúc thì một người thua; người khác bớt khách chen giữa lúc đọc và lúc ghi ⇒ thua, không vượt trần", async () => {
@@ -239,7 +239,7 @@ test("công tắc «Ô khách đặt cọc cho đối tác» Tắt: Đối tác 
 test("lúc lưu: X > 0 mà đơn không phải «Trả lúc check-in» ⇒ 409, máy chủ không tự đổi số; nháp đổi khỏi check-in phải gửi X = 0", async () => {
   const w = await mo();
   const lap = (them: object) => w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN, ...them }) });
-  assert.deepEqual(loi(await lap({ nhoThuHo: 1 })), { status: 409, ma: "thu_ho_ngoai_check_in", cau: CHU_TAM.thuHoChiCheckin });
+  assert.deepEqual(loi(await lap({ nhoThuHo: 1 })), { status: 409, ma: "thu_ho_ngoai_check_in", cau: CHU_SO_MOI.thuHoChiCheckin });
   assert.equal(w.q("SELECT count(*) AS n FROM orders")[0].n, 0, "không lưu gì");
   const o = (await lap({ traLucCheckin: true, declaredDeposit: 500_000, nhoThuHo: 550_000 })).json.order;
   const luu = (them: object) => w.call("PUT", `/api/orders/${o.id}`, { as: SALES, body: { ...than({ bookerPartyId: BEN, ...them }), expectedUpdatedAt: moc(w, o.id) } });
@@ -259,7 +259,7 @@ test("lúc lưu: X > 0 mà đơn không phải «Trả lúc check-in» ⇒ 409, 
 test("nháp theo luật cũ (chưa có mốc; bên đặt chỉ mang «Khách lẻ») ⇒ X > 0 bị từ chối; X = 0 thì như trước; không đọc được mốc ⇒ 503", async () => {
   const w = await dung({ checkin: true });
   const lap = (them: object) => w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN, traLucCheckin: true, ...them }) });
-  assert.deepEqual(loi(await lap({ nhoThuHo: 1 })), { status: 409, ma: "thu_ho_khong_ap", cau: CHU_TAM.thuHoKhongAp });
+  assert.deepEqual(loi(await lap({ nhoThuHo: 1 })), { status: 409, ma: "thu_ho_khong_ap", cau: CHU_SO_MOI.thuHoKhongAp });
   assert.equal((await lap({ nhoThuHo: 0 })).status, 201);
   await datMocSo(w);
   assert.equal(loi(await lap({ nhoThuHo: 1, bookerPartyId: undefined, newBooker: { fullName: "Người Mua", phone: "0988777666" } })).ma, "thu_ho_khong_ap");
@@ -271,7 +271,7 @@ test("kênh thu Tắt: X phải bằng 0, cả lúc lưu và lệnh sửa (ADR-0
   const w = await mo();
   const id = await donB(w, { traLucCheckin: true });
   datThang(w, "UPDATE orders SET company_collects_snapshot = 0 WHERE id = ?", id);
-  await tuChoi(w, id, () => sua(w, id, SALES, { x: 1 }), "thu_ho_kenh_tat", CHU_TAM.thuHoKenhTat);
+  await tuChoi(w, id, () => sua(w, id, SALES, { x: 1 }), "thu_ho_kenh_tat", CHU_SO_MOI.thuHoKenhTat);
   const n = (await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN }) })).json.order;
   datThang(w, "UPDATE orders SET company_collects_snapshot = 0 WHERE id = ?", n.id);
   assert.equal(loi(await w.call("PUT", `/api/orders/${n.id}`, { as: SALES, body: { ...than({ bookerPartyId: BEN, nhoThuHo: 1 }), expectedUpdatedAt: moc(w, n.id) } })).ma, "thu_ho_kenh_tat");
@@ -305,14 +305,14 @@ test("lúc xác nhận kiểm lại ở cả ba cửa và cửa «Gửi xác nh�
   assert.equal(loi(await cua["gui-xac-nhan"]!(g)).ma, "thu_ho_vuot");
   for (const id of [c, d]) assert.equal((await cua["gui-xac-nhan"]!(id)).status, 201, "K = 0 mà X > 0 vẫn hỏi đúng dấu dự kiến");
   await datMocSo(w, null);
-  assert.deepEqual(loi(await cua["quyet-dinh"]!(c)), { status: 409, ma: "thu_ho_khong_ap", cau: CHU_TAM.thuHoNguoiXetKhongAp }, "người duyệt không sửa được số: nói phải trả đơn");
+  assert.deepEqual(loi(await cua["quyet-dinh"]!(c)), { status: 409, ma: "thu_ho_khong_ap", cau: CHU_SO_MOI.thuHoNguoiXetKhongAp }, "người duyệt không sửa được số: nói phải trả đơn");
   for (const id of [a, b, c, d, va, vb, g]) assert.equal(w.q("SELECT status AS s FROM orders WHERE id = ?", id)[0].s, "draft");
   await datMocSo(w);
   const x = await cua["quyet-dinh"]!(c);
   assert.equal(x.status, 200, x.text);
   assert.deepEqual([dauSo(w, c), haiSo(w, c)], [1, [500_000, 550_000]]);
   datThang(w, "UPDATE orders SET collect_on_behalf_amount = 1050001 WHERE id = ?", d);
-  assert.deepEqual(loi(await cua["quyet-dinh"]!(d)), { status: 409, ma: "thu_ho_vuot", cau: CHU_TAM.thuHoNguoiXetVuot });
+  assert.deepEqual(loi(await cua["quyet-dinh"]!(d)), { status: 409, ma: "thu_ho_vuot", cau: CHU_SO_MOI.thuHoNguoiXetVuot });
   assert.deepEqual(loi(await sua(w, d, SALES, { k: 1 })), { status: 409, ma: "confirm_pending_locked", cau: "Đơn đang chờ xác nhận, hãy Rút lại trước khi sửa." }, "người lập, đơn đang chờ xác nhận");
 });
 
@@ -347,7 +347,7 @@ test("số điền sẵn: tài khoản Đối tác luôn tính theo tư cách c�
 test("đơn có giảm giá: trần của X trừ giảm giá, cả lúc lưu nháp và lúc xác nhận", async () => {
   const w = await mo();
   const lap = (nhoThuHo: number) => w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN, traLucCheckin: true, discount: 50_000, declaredDeposit: 500_000, nhoThuHo }) });
-  const qua = { status: 409, ma: "thu_ho_vuot", cau: CHU_TAM.thuHoVuot("500.000 ₫") };
+  const qua = { status: 409, ma: "thu_ho_vuot", cau: CHU_SO_MOI.thuHoVuot("500.000 ₫") };
   assert.deepEqual(loi(await lap(500_001)), qua, "lập");
   const r = await lap(500_000);
   assert.equal(r.status, 201, r.text);
@@ -372,7 +372,7 @@ test("đơn có phí đưa đón (bên đặt trả): phí không vào phần kh
   const w = await mo({ checkin: true, phi: true });
   assert.equal((await w.call("POST", "/api/tra-luc-checkin/dich-vu", { as: ADM, body: { targetKind: "SERVICE", targetCode: "ZD1", allowed: true } })).status, 200);
   const id = await donB(w, { traLucCheckin: true, nhoThuHo: 1_000_000 }, [dvCoPhi(25_000)]);
-  await tuChoi(w, id, () => sua(w, id, SALES, { x: 1_000_001 }), "thu_ho_vuot", CHU_TAM.thuHoVuot("1.000.000 ₫"));
+  await tuChoi(w, id, () => sua(w, id, SALES, { x: 1_000_001 }), "thu_ho_vuot", CHU_SO_MOI.thuHoVuot("1.000.000 ₫"));
 });
 
 test("tĩnh: billing không đọc hai số của khách (ADR-0284 Đ6 mục 6)", () => {
@@ -429,14 +429,14 @@ test("nháp «Trả lúc check-in» soạn TRƯỚC ngày bắt đầu: không c
   assert.equal("daXemThuHo" in (await doc(vp, SALES)), false);
   await datMocSo(w);
   const xacNhan = (id: string) => w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } });
-  await tuChoi(w, vp, () => guiXN(vp), "thu_ho_chua_xem", CHU_TAM.thuHoChuaXem);
+  await tuChoi(w, vp, () => guiXN(vp), "thu_ho_chua_xem", CHU_SO_MOI.thuHoChuaXem);
   const conVe = () => w.call("POST", `/api/orders/${daGui}/quyet-dinh`, { as: ADM, body: { ketQua: "CON_VE", yeuCauId: w.q("SELECT id FROM ord_confirm_request WHERE order_id = ? AND decided_at IS NULL", daGui)[0].id, updatedAt: moc(w, daGui) } });
   const ten = String((await doc(daGui, ADM)).staffName);
-  assert.ok(ten && CHU_TAM.thuHoChuaXemNguoiXet(ten).includes(`trả đơn để người lập (${ten})`));
-  await tuChoi(w, daGui, conVe, "thu_ho_chua_xem", CHU_TAM.thuHoChuaXemNguoiXet(ten));
+  assert.ok(ten && CHU_SO_MOI.thuHoChuaXemNguoiXet(ten).includes(`trả đơn để người lập (${ten})`));
+  await tuChoi(w, daGui, conVe, "thu_ho_chua_xem", CHU_SO_MOI.thuHoChuaXemNguoiXet(ten));
   assert.equal((await w.call("POST", "/api/cai-dat/xac-nhan-don", { as: SUP, body: { pham: "SERVICE", ma: "ZC1", canXacNhan: false } })).status, 200);
-  await tuChoi(w, vp, () => xacNhan(vp), "thu_ho_chua_xem", CHU_TAM.thuHoChuaXem);
-  await tuChoi(w, dt, () => w.call("POST", `/api/orders/${dt}/gui-don`, { as: DT, body: {} }), "thu_ho_chua_xem", CHU_TAM.thuHoChuaXem);
+  await tuChoi(w, vp, () => xacNhan(vp), "thu_ho_chua_xem", CHU_SO_MOI.thuHoChuaXem);
+  await tuChoi(w, dt, () => w.call("POST", `/api/orders/${dt}/gui-don`, { as: DT, body: {} }), "thu_ho_chua_xem", CHU_SO_MOI.thuHoChuaXem);
   assert.equal((await doc(vp, SALES)).status, "draft");
   const luu = (id: string, as: string, them: object) => w.call("PUT", `/api/orders/${id}`, { as, body: { ...than({ ...(as === DT ? {} : { bookerPartyId: BEN }), traLucCheckin: true, ...them }), expectedUpdatedAt: moc(w, id) } });
   // Lưu lại bằng bản giao diện không có ô (không gửi dấu): vẫn là chưa ai xem.

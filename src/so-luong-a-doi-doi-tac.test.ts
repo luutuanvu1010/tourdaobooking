@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { BEN, KT, ORG, SALES, datMocSo, dichVuDau, donA, donB, dung, loi, suaSoKhach } from "../tests/audit/cua-ve-han-muc-khung.mjs";
-import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const mo = async () => { const w = await dung({ checkin: true }); await datMocSo(w); return w; };
@@ -26,7 +26,7 @@ test("đổi sang đối tác khác mà không kèm hai số đã xác nhận: t
   const id = await mau(w);
   const r = await khongGhi(w, id, () => doi(w, id), "can_xac_nhan_tien_khach");
   assert.deepEqual(r.json.error.tienKhach, { khachDaTraDoiTac: 500_000, nhoThuHo: 550_000, traLucCheckin: true, suaDuoc: true });
-  assert.equal(loi(r).cau, CHU_TAM.doiBenDatHoiTienKhach);
+  assert.equal(loi(r).cau, CHU_SO_MOI.doiBenDatHoiTienKhach);
   // Chỉ một trong hai số lớn hơn 0 cũng hỏi.
   for (const them of [{ declaredDeposit: 500_000 }, { traLucCheckin: true, nhoThuHo: 550_000 }]) { const i = await mau(w, them); await khongGhi(w, i, () => doi(w, i), "can_xac_nhan_tien_khach"); }
 });

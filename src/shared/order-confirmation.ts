@@ -22,7 +22,7 @@ import type { CompanyDto, ReceiptDto, ReceiptServiceDto } from "./contracts.ts";
 import { PAX_LABEL, PAX_ORDER, parseUnit, paxTotal, type PaxCounts } from "./order-lines.ts";
 import { formatDmy } from "./trip-form.ts";
 import { vnToday } from "./vn-date.ts";
-import { CHU_TAM } from "./so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./so-luong-a-chu.ts";
 import { CHU_MIEN_PHI, TEN_PHI_DUA_DON, chuThanhTienPhi, tenKhoiPhiDon } from "./phi-don-hien-thi.ts";
 
 export interface LabelValue { label: string; value: string }
@@ -411,7 +411,7 @@ function cauHuy(order: ReceiptDto): string | null {
   if (order.status.khoa !== "cancelled" || !h) return null;
   if (order.tienKhach) { // ADR-0284 Đ8 mục 3: chỉ nói về khoản đã trả Tour Đảo; tiền trả nơi bán do đối tác và khách tự thu xếp
     if (!order.tienKhach.coTraTourDao) return null; // chỉ trả tại quầy thì không có khoản nào của Tour Đảo để nói «không hoàn lại»
-    return h.nhom === "KHACH_HUY" && h.daDuyet === 0 ? CHU_TAM.huyKhongHoan : h.nhom === "CHUA_KET_LUAN" ? CHU_TAM.huyChuaKetLuan : null;
+    return h.nhom === "KHACH_HUY" && h.daDuyet === 0 ? CHU_SO_MOI.huyKhongHoan : h.nhom === "CHUA_KET_LUAN" ? CHU_SO_MOI.huyChuaKetLuan : null;
   }
   if (h.nhom === "KHACH_HUY" && h.daDuyet === 0) return "Theo chính sách của Tour Đảo, tiền cọc không được hoàn lại khi khách huỷ.";
   if (h.nhom === "CHUA_KET_LUAN") return "Tour Đảo sẽ liên hệ quý khách về khoản đã trả trước.";

@@ -57,7 +57,7 @@ import { byId, h, replaceChildren } from "./dom";
 import { grouped, parseMoney, vnd } from "./format";
 import { CAU_COC_TRA_SAU, GOI_Y_TRA_TRUOC, NHAN_TRA_TRUOC, cauVuotTong, conPhaiTra, vuotTong } from "../src/shared/dat-coc-truoc";
 import { taoKhoiThuHo } from "./thu-ho-form";
-import { CHU_TAM } from "../src/shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../src/shared/so-luong-a-chu";
 import { CAU_CHECKIN_VE_TRA_TRUOC, CAU_TRA_LUC_CHECKIN_FORM, NHAN_TRA_LUC_CHECKIN, checkinTheoDichVuDuoc, traLucCheckinDuocChon, type DauCheckin } from "../src/shared/tra-luc-checkin";
 import { CAU_TRA_SAU_DOI_TAC, cauChonTraSau, duocChonSanTraSau, duongConDuocDung, hinhThucDuocNhan, quyetHinhThuc, trangThaiTuConDuocDung, type TrangThaiTraSau } from "../src/shared/han-muc-tra-sau-hien-thi";
 import { NHAN_HINH_THUC, laDoiTacTraSau } from "../src/shared/tra-sau";
@@ -1060,6 +1060,7 @@ async function luu(datGap?: { entry: Entry; legKey: string; than: { lyDo: LyDoDa
   }
   await thuHo?.chot(); // chờ lần hỏi đang hẹn hoặc đang bay, để số nhờ thu hộ không theo dịch vụ cũ
   if (formLocked || saving) return;
+  if (thuHo?.phaiXemTruoc()) return void renderBanner(saveErrorEl, banner("warning", CHU_SO_MOI.xemSoThuHo)); // chưa ai thấy số nhờ thu hộ thì chưa lưu, chưa gửi dấu «đã xem»
   setSaving(true);
   try {
     const phanHoi = editId
@@ -1513,7 +1514,7 @@ if (!soKhaiCuaDoiTac) {
 }
 byId("dat-coc-o").hidden = !coODatCoc;
 byId("dat-coc-goi-y").hidden = !coODatCoc;
-/** Câu gốc dưới ô khách đã trả đối tác (đơn luật cũ); đơn luật sổ mới của tài khoản Đối tác dùng câu khác vì số này không còn thành khoản thu. */
+/** Câu gốc dưới ô khách đã trả đối tác (đơn luật cũ); đơn theo cách ghi sổ mới dùng câu khác vì số này không còn thành khoản thu. */
 const cauDatCocGoc = byId("dat-coc-goi-y").textContent ?? "";
 // Hai dòng đặt cọc của Tóm tắt do `recompute()` hiện khi có số khai (đặc tả 2026-11-20); ở đây giữ ẩn.
 ganViTriThongBao();
@@ -1610,7 +1611,6 @@ function anHienDatCoc(): void {
 }
 thuHo = taoKhoiThuHo({
   checkin: checkinChon,
-  luonHoi: soKhaiCuaDoiTac,
   layThan: () => {
     if (entries.length === 0 || benDatId() === null) return null;
     const t = collect() as OrderInput;
@@ -1620,8 +1620,9 @@ thuHo = taoKhoiThuHo({
     };
   },
   lo: loRa,
+  den: (el) => { moKhoiChua(el); el.scrollIntoView({ block: "center" }); loRa(el); },
   sauKhiBiet: () => {
-    if (soKhaiCuaDoiTac) byId("dat-coc-goi-y").textContent = thuHo!.laLuatMoi() ? CHU_TAM.goiYKhachDatCoc : cauDatCocGoc;
+    byId("dat-coc-goi-y").textContent = thuHo!.laLuatMoi() ? (soKhaiCuaDoiTac ? CHU_SO_MOI.goiYKhachDatCoc : CHU_SO_MOI.goiYKhachTraTruoc) : cauDatCocGoc;
     anHienCheckin();
     recompute();
   },

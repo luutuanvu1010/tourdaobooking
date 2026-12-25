@@ -34,7 +34,7 @@ import { kenhThuCuaDon } from "./kenh-thu-repo";
 import { donLuatMoiTrong, luatMoiCuaDon, soDuDonMoi, type DonLuatMoi } from "./so-luong-a-repo";
 import { gopSoMoi, laPhiaDoiTacSoMoi, phanLoaiSoMoi } from "./so-moi-rules";
 import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "../../shared/so-luong-a";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { donTraSauTheoId } from "./tra-sau-repo";
 import { CAU_HOAN_SAU_GIAO } from "../../shared/phan-dinh";
 import { MA_LOI_TRUNG, kiemTrung, type UngVienTrung } from "../../shared/luat-trung";
@@ -328,7 +328,7 @@ export async function docLanThu(db: D1Database, raw: unknown, ai: NguoiGoi, cong
     // «Chuyển tiền sang đơn mới» (`ghiChuyen`). Tiền ở tay họ không vào «Đã thu», ghi vào là khoản thu treo. Quầy nhà cung cấp không xét: đó là lựa chọn riêng của ADR-0284 Đ7.
     if (collectorRole === "STAFF" && (await nguoiGiuCoQuyenDoiTac(db, collectorPartyId))) return TIEN_KHACH_PHIA_DOI_TAC();
     // ADR-0284 Đ7: văn phòng ở đơn theo luật sổ mới chỉ còn «Tôi thu» tiền mặt và «Khách trả tại quầy». Chuyển khoản do cổng «chỉ tiền mặt» của đơn đối tác trả câu riêng (ADR-0225 Đ2).
-    if (collectorRole === "COMPANY" && !ai.laKeToan && b.hinhThuc !== "BANK_TRANSFER") return loi(409, "chi_toi_thu_hoac_tai_quay", CHU_TAM.chiToiThuHoacTaiQuay);
+    if (collectorRole === "COMPANY" && !ai.laKeToan && b.hinhThuc !== "BANK_TRANSFER") return loi(409, "chi_toi_thu_hoac_tai_quay", CHU_SO_MOI.chiToiThuHoacTaiQuay);
   }
   // «Thu cho» nhà cung cấp (ADR-0078 điều 9; đặc tả P4): chỉ nhà cung cấp của một dòng trên đơn; quầy nhà cung cấp thu thì luôn thu cho chính họ.
   if (coThuCho) {
@@ -1167,13 +1167,13 @@ function phanCuaKhoanHoan(i: { raw: unknown; nguoiTra: string; congTyId: string;
   const chon = i.raw && typeof i.raw === "object" ? (i.raw as { nhaCungCapPartyId?: unknown }).nhaCungCapPartyId : i.raw;
   const phan = quay.has(i.nguoiTra) && chon === undefined ? i.nguoiTra : chon;
   if (phan === undefined && quay.size === 0) return { ok: true, value: null };
-  if (phan === undefined && i.raw === undefined) return loi(400, "can_chon_phan_hoan", CHU_TAM.hoanChonPhan);
+  if (phan === undefined && i.raw === undefined) return loi(400, "can_chon_phan_hoan", CHU_SO_MOI.hoanChonPhan);
   if (phan === "tour_dao" && !quay.has(i.nguoiTra)) {
     const con = Math.max(0, i.daThu - [...quay.values()].reduce((s, x) => s + x, 0));
-    return i.soTien > con ? loi(400, "invalid_input", CHU_TAM.hoanPhanTourDaoVuot(dong(con))) : { ok: true, value: null };
+    return i.soTien > con ? loi(400, "invalid_input", CHU_SO_MOI.hoanPhanTourDaoVuot(dong(con))) : { ok: true, value: null };
   }
-  if (typeof phan !== "string" || typeof i.raw === "string" || !quay.has(phan) || (quay.has(i.nguoiTra) && phan !== i.nguoiTra)) return loi(400, "invalid_input", CHU_TAM.hoanPhanSai);
-  return i.soTien > quay.get(phan)! ? loi(400, "invalid_input", CHU_TAM.hoanPhanQuayVuot(dong(quay.get(phan)!))) : { ok: true, value: phan };
+  if (typeof phan !== "string" || typeof i.raw === "string" || !quay.has(phan) || (quay.has(i.nguoiTra) && phan !== i.nguoiTra)) return loi(400, "invalid_input", CHU_SO_MOI.hoanPhanSai);
+  return i.soTien > quay.get(phan)! ? loi(400, "invalid_input", CHU_SO_MOI.hoanPhanQuayVuot(dong(quay.get(phan)!))) : { ok: true, value: phan };
 }
 
 /** Hoàn khách (ADR-0026 điều 5, M2): khoản thu "trả lại khách" + (người trả không phải công ty) dòng hoàn khách công ty → người trả. Không hoàn quá số đã thu. */
@@ -1197,10 +1197,10 @@ export async function ghiHoanKhach(db: D1Database, input: { raw: unknown; ai: Ng
   if (state.status === "cancelled") return loi(409, "coc_needs_approval", "Đơn huỷ: hoàn qua “Duyệt hoàn thu trước” rồi “Ghi chi hoàn”.");
   // ADR-0088 đ4 (iv), ADR-0116 đ7: hoàn sau Đã giao chỉ đi qua màn Phân định trách nhiệm (phan-dinh.ts) — route này giữ làm hàng rào (lớp CSDL: trigger bil_receipt_after_delivered, 0135).
   const luatMoi = await luatMoiCuaDon(db, b.orderId);
-  if (state.delivered_at) return luatMoi ? DON_MOI_DA_CHOT(CHU_TAM.sauChotHoanKhach) : HOAN_SAU_GIAO();
+  if (state.delivered_at) return luatMoi ? DON_MOI_DA_CHOT(CHU_SO_MOI.sauChotHoanKhach) : HOAN_SAU_GIAO();
   const daThu = conLai(receipts.map(toReceiptRow), 0, state.status).daThu;
   if (so.value > daThu) return loi(400, "invalid_input", "Không hoàn quá số khách đã trả.");
-  if (!luatMoi && b.thuocPhan !== undefined) return loi(400, "invalid_input", CHU_TAM.hoanPhanKhongAp);
+  if (!luatMoi && b.thuocPhan !== undefined) return loi(400, "invalid_input", CHU_SO_MOI.hoanPhanKhongAp);
   const thuocPhan = luatMoi ? phanCuaKhoanHoan({ raw: b.thuocPhan, nguoiTra, congTyId, receipts: receipts.map(toReceiptRow), daThu, soTien: so.value }) : { ok: true as const, value: null };
   if (!thuocPhan.ok) return thuocPhan;
   if (nguoiTra !== congTyId) {

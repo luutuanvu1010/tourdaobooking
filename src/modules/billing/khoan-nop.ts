@@ -18,7 +18,7 @@ import { auditStatement } from "../audit";
 import type { PhanThuongMai, ThongTinGiaoDon } from "../orders";
 import type { KhoanNopDto } from "../../shared/contracts";
 import { vnToday } from "../../shared/vn-date";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { CAU_BIEN_LAI_QUA_CO, kiemBienLai, trangThaiBienLai } from "../../shared/bien-lai";
 import { CAU_CO_KHOAN_CHO, CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, khaiKhachDaTra, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
 import { getStaffAccount } from "../staff";
@@ -278,7 +278,7 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; phan
   // kèm số, không ghi gì). Không trừ tiền mặt còn chờ: khoản đó Kế toán cũng xác nhận được. Đơn luật cũ giữ nguyên hai phép kiểm ở dưới.
   if (luatMoi) {
     const vuot = soVuotCongNo(nop.amount, so.phieu.conLai);
-    if (vuot > 0 && b.vuotDaXem !== vuot) return loi(409, "nop_vuot_chua_xem", CHU_TAM.nopVuotCongNo(dong(vuot)));
+    if (vuot > 0 && b.vuotDaXem !== vuot) return loi(409, "nop_vuot_chua_xem", CHU_SO_MOI.nopVuotCongNo(dong(vuot)));
   } else if (nop.amount > so.phieu.conLai) {
     return loi(409, "nop_vuot_cong_no", `Khoản nộp ${dong(nop.amount)} vượt Công nợ còn lại của đơn (${dong(Math.max(0, so.phieu.conLai))}). Từ chối khoản này kèm lý do, hoặc dùng điều chỉnh có duyệt.`);
   }

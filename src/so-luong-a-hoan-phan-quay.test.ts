@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { ADM, HDV, KT, NCC, SALES, benKiaDaNhan, datMocSo, demGhi, donB, dung, dvMau, khoanCuoi, loi, phuTrach, thu, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { tienMatTheoThuCho, daTraTourDao } from "./modules/billing/rules.ts";
 import { dongCanThu } from "./shared/can-thu-khach.ts";
-import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const vnd = (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} ₫`;
@@ -56,16 +56,16 @@ test("đơn có tiền tại quầy mà không nói phần nào ⇒ 400, không 
   const id = await dungDon(w);
   const truoc = demGhi(w, id);
   const tu = async (r: any, cau: string, ma = "invalid_input") => { assert.deepEqual(loi(await r), { status: 400, ma, cau }); assert.deepEqual(demGhi(w, id), truoc); };
-  await tu(hoan(w, id, 200_000), CHU_TAM.hoanChonPhan, "can_chon_phan_hoan");
-  await tu(hoan(w, id, 1_000_001, quay), CHU_TAM.hoanPhanQuayVuot("1.000.000 ₫"));
-  await tu(hoan(w, id, 1_050_001, { thuocPhan: "tour_dao" }), CHU_TAM.hoanPhanTourDaoVuot("1.050.000 ₫"));
-  for (const sai of [{ nhaCungCapPartyId: `pty-${HDV}` }, "quay", 5, {}, { nhaCungCapPartyId: 7 }]) await tu(hoan(w, id, 1_000, { thuocPhan: sai }), CHU_TAM.hoanPhanSai);
+  await tu(hoan(w, id, 200_000), CHU_SO_MOI.hoanChonPhan, "can_chon_phan_hoan");
+  await tu(hoan(w, id, 1_000_001, quay), CHU_SO_MOI.hoanPhanQuayVuot("1.000.000 ₫"));
+  await tu(hoan(w, id, 1_050_001, { thuocPhan: "tour_dao" }), CHU_SO_MOI.hoanPhanTourDaoVuot("1.050.000 ₫"));
+  for (const sai of [{ nhaCungCapPartyId: `pty-${HDV}` }, "quay", 5, {}, { nhaCungCapPartyId: 7 }]) await tu(hoan(w, id, 1_000, { thuocPhan: sai }), CHU_SO_MOI.hoanPhanSai);
 });
 
 test("quầy tự trả lại khách: máy tự ghi thuộc phần quầy, không hỏi; nói phần khác thì từ chối", async () => {
   const w = await mo();
   const id = await dungDon(w);
-  assert.deepEqual(loi(await hoan(w, id, 200_000, { nguoiTra: { partyId: NCC }, thuocPhan: "tour_dao" })).cau, CHU_TAM.hoanPhanSai);
+  assert.deepEqual(loi(await hoan(w, id, 200_000, { nguoiTra: { partyId: NCC }, thuocPhan: "tour_dao" })).cau, CHU_SO_MOI.hoanPhanSai);
   assert.equal((await hoan(w, id, 200_000, { nguoiTra: { partyId: NCC } })).status, 201);
   assert.equal(await viec(w, id), "Đã thu hộ đủ 1.050.000 ₫");
   assert.deepEqual(await phan(w, id), [[false, 1_050_000, 0], [true, 800_000, 250_000]]);
@@ -80,7 +80,7 @@ test("đơn luật mới không có tiền tại quầy: không hỏi phần, nh
   const w0 = await dung();
   const cu = await donB(w0, {}, [dvMau("ZC1"), dvMau("ZQ1")]);
   assert.equal((await thu(w0, cu, KT, 1_000_000, { nhaCungCapPartyId: NCC })).status, 201);
-  assert.deepEqual(loi(await hoan(w0, cu, 100_000, quay)).cau, CHU_TAM.hoanPhanKhongAp);
+  assert.deepEqual(loi(await hoan(w0, cu, 100_000, quay)).cau, CHU_SO_MOI.hoanPhanKhongAp);
   assert.equal((await hoan(w0, cu, 100_000)).status, 201);
   const ct = w0.q("SELECT party_id AS p FROM v_pty_owner_company LIMIT 1")[0].p;
   assert.equal(w0.q("SELECT collected_for_party_id AS p FROM bil_payment_receipt WHERE kind_code = 'CUSTOMER_REFUND'")[0].p, ct);

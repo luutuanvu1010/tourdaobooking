@@ -4,7 +4,7 @@
  * K = khách đã trả phía đối tác; X = số nhờ Tour Đảo thu hộ; T = khách đã trả phía Tour Đảo, gồm tiền tại quầy và khoản đang chờ Kế toán; M = tiền mặt phía Tour Đảo đã thu ở phần Tour
  * Đảo, gồm khoản đang chờ (đã có người cầm thì không thu lần nữa), không gồm tiền tại quầy.
  */
-import { CHU_TAM } from "./so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./so-luong-a-chu.ts";
 
 /** «Phải thu» trên biên nhận và số khách còn phải trả ở trang đơn. `conLai` = «còn lại» của `billing` (đã trừ T). */
 export const phaiThuKhach = (i: { conLai: number; k: number }): number => Math.max(0, i.conLai - i.k);
@@ -54,7 +54,7 @@ export const CAU_DOI_TAC_TU_THU_XEP = "Khoản này do đối tác và khách t�
 export function cauVuotTong(i: { vuot: number; hoan: number }, vnd: (n: number) => string): string | null {
   if (i.vuot <= 0) return null;
   const con = i.vuot - i.hoan;
-  return `Hai số đã trả cộng lại vượt tổng ${vnd(i.vuot)}: ${i.hoan <= 0 ? CHU_TAM.duKhongHoan : con <= 0 ? CHU_TAM.duHoanHet(vnd(i.hoan)) : CHU_TAM.duHoanMotPhan(vnd(i.hoan), vnd(con))}`;
+  return `Hai số đã trả cộng lại vượt tổng ${vnd(i.vuot)}: ${i.hoan <= 0 ? CHU_SO_MOI.duKhongHoan : con <= 0 ? CHU_SO_MOI.duHoanHet(vnd(i.hoan)) : CHU_SO_MOI.duHoanMotPhan(vnd(i.hoan), vnd(con))}`;
 }
 
 export interface DongCanThu { loai: TrangThaiCanThu | "da_xac_nhan" | "khong_thu_them"; chu: string }
@@ -65,16 +65,16 @@ export interface DongCanThu { loai: TrangThaiCanThu | "da_xac_nhan" | "khong_thu
 export function dongCanThu(c: CanThuKhachDto, vnd: (n: number) => string): DongCanThu[] {
   const cho: DongCanThu[] = c.choXacNhan > 0 ? [{ loai: "cho_xac_nhan", chu: `${NHAN_CHO_KE_TOAN}: ${vnd(c.choXacNhan)}` }] : [];
   // «Đã thu hộ đủ X» đã nói đúng số này thì không lặp lại.
-  const daThu: DongCanThu[] = c.daXacNhan > 0 && c.daXacNhan !== c.daThuHo ? [{ loai: "da_xac_nhan", chu: CHU_TAM.daThuDaXacNhan(vnd(c.daXacNhan)) }] : [];
-  const thoi: DongCanThu = { loai: "khong_thu_them", chu: CHU_TAM.khongThuThem };
+  const daThu: DongCanThu[] = c.daXacNhan > 0 && c.daXacNhan !== c.daThuHo ? [{ loai: "da_xac_nhan", chu: CHU_SO_MOI.daThuDaXacNhan(vnd(c.daXacNhan)) }] : [];
+  const thoi: DongCanThu = { loai: "khong_thu_them", chu: CHU_SO_MOI.khongThuThem };
   switch (c.trangThai) {
     case "can_thu": return [{ loai: "can_thu", chu: `${NHAN_CAN_THU_KHACH}: ${vnd(c.canThu)} tiền mặt` }, ...cho, ...daThu];
     case "cho_xac_nhan": return [...cho, ...daThu, thoi];
     case "da_thu_du": return [{ loai: "da_thu_du", chu: `Đã thu hộ đủ ${vnd(c.daThuHo ?? 0)}` }, ...daThu, thoi];
     case "khong_nho": return [{ loai: "khong_nho", chu: CAU_KHONG_NHO_THU_HO }, ...daThu, thoi];
-    case "khong_can_thu": return [{ loai: "khong_can_thu", chu: CHU_TAM.khongCanThuNua }, ...daThu];
+    case "khong_can_thu": return [{ loai: "khong_can_thu", chu: CHU_SO_MOI.khongCanThuNua }, ...daThu];
   }
 }
 /** Câu đầu form «Nhập khoản thu» khi không còn gì phải thu: mời ghi chỉ khi khách thật sự đưa thêm (ADR-0284 Đ6 mục 3: tiền thật thì vẫn ghi được). null khi còn phải thu. */
 export const cauKhongThuThem = (c: CanThuKhachDto, vnd: (n: number) => string): string | null =>
-  c.canThu > 0 ? null : [...dongCanThu(c, vnd).map((d) => (/\.$/.test(d.chu) ? d.chu : `${d.chu}.`)), CHU_TAM.chiGhiKhiDuaThem].join(" ");
+  c.canThu > 0 ? null : [...dongCanThu(c, vnd).map((d) => (/\.$/.test(d.chu) ? d.chu : `${d.chu}.`)), CHU_SO_MOI.chiGhiKhiDuaThem].join(" ");

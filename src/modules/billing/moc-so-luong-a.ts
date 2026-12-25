@@ -3,7 +3,7 @@
 import { auditStatement } from "../audit";
 import type { MocSoLuongADto } from "../../shared/contracts";
 import { error, json, readJson } from "../../shared/http";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { ngayDayDu, vnToday } from "../../shared/vn-date";
 import { mocHienHanh, themMocStatement } from "./moc-so-luong-a-repo";
 
@@ -12,14 +12,14 @@ export const mocSoLuongAHienHanh = async (db: D1Database): Promise<string | null
 export const mocSoLuongADto = (db: D1Database): Promise<MocSoLuongADto> => mocHienHanh(db);
 
 const laNgayThat = (s: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
-const VUA_DOI = () => error(409, "stale", CHU_TAM.vuaDoi);
+const VUA_DOI = () => error(409, "stale", CHU_SO_MOI.vuaDoi);
 
 /** Thân: `{ ngay: "YYYY-MM-DD" | null, tuLucDaDoc: string | null }` — cả hai khoá BẮT BUỘC (thiếu `ngay` không được hiểu là dừng). */
 export async function datMocSoLuongA(db: D1Database, request: Request, by: string, now: Date): Promise<Response> {
   const b = ((await readJson(request)) ?? {}) as Record<string, unknown>;
   const { ngay, tuLucDaDoc } = b;
-  if ((ngay !== null && (typeof ngay !== "string" || !laNgayThat(ngay))) || (tuLucDaDoc !== null && typeof tuLucDaDoc !== "string")) return error(400, "invalid_input", CHU_TAM.ngaySai);
-  if (ngay !== null && ngay < vnToday(now)) return error(400, "invalid_input", CHU_TAM.ngayLui);
+  if ((ngay !== null && (typeof ngay !== "string" || !laNgayThat(ngay))) || (tuLucDaDoc !== null && typeof tuLucDaDoc !== "string")) return error(400, "invalid_input", CHU_SO_MOI.ngaySai);
+  if (ngay !== null && ngay < vnToday(now)) return error(400, "invalid_input", CHU_SO_MOI.ngayLui);
   const hien = await mocHienHanh(db);
   if (hien.tuLuc !== tuLucDaDoc) return VUA_DOI();
   // Mốc dòng mới = max(lúc ghi, mốc dòng mới nhất + 1 ms): hai lần đặt liền nhau không va UNIQUE (khuôn «ngày bắt đầu áp» của phí đưa đón).
@@ -29,7 +29,7 @@ export async function datMocSoLuongA(db: D1Database, request: Request, by: strin
   try {
     kq = await db.batch([
       themMocStatement(db, { id: crypto.randomUUID(), ngay, tuLuc, at, by, tuLucDaDoc }),
-      auditStatement(db, { staffId: by, action: "ledger_basis_start_set", at, targetType: "ledger", targetId: "moc-so-luong-a", detail: ngay === null ? CHU_TAM.dung : CHU_TAM.apDungTu(ngayDayDu(ngay)) }, "changes() > 0"),
+      auditStatement(db, { staffId: by, action: "ledger_basis_start_set", at, targetType: "ledger", targetId: "moc-so-luong-a", detail: ngay === null ? CHU_SO_MOI.dung : CHU_SO_MOI.apDungTu(ngayDayDu(ngay)) }, "changes() > 0"),
     ]);
   } catch (e) {
     if (/UNIQUE constraint failed: bil_ledger_basis_start/.test(e instanceof Error ? e.message : String(e))) return VUA_DOI();

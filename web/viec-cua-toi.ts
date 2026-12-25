@@ -19,7 +19,7 @@ import { tripDeparted, tuChoiQuaMuon } from "../src/shared/trip-rules";
 import { ngayNgan, vnToday } from "../src/shared/vn-date";
 import { nhanTienDaTra } from "../src/shared/nhan-tien";
 import { NHAN_TRA_LUC_CHECKIN, cauNhacCheckin, nhacHinhThucCheckin } from "../src/shared/tra-luc-checkin";
-import { CHU_TAM } from "../src/shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../src/shared/so-luong-a-chu";
 import { veCanThu } from "./tien-khach-don";
 import {
   EDIT_REASON_QUICK, departLabel, moneyEditServices, myJobChip, orderDepartDate, paxSummary, relLabel, sortMyJobs, telHref, type MyJobChipTone,
@@ -585,7 +585,7 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
         h("a", { class: "hdv-call", href: telHref(a.customerPhone), "aria-label": `Gọi khách ${a.customerName}` }, icon("handset", 18), h("span", null, "Gọi")),
       ),
       serviceRows(a.services), // bản 1.39: bỏ dòng "HDV: <tên>" lặp ở từng thẻ — tên đã ở đầu khối
-      canThu === "loi" ? h("p", { class: "hdv-note" }, CHU_TAM.chuaTaiTienKhach) : canThu ? h("div", { class: "hdv-note" }, ...veCanThu(canThu)) : h(
+      canThu === "loi" ? h("p", { class: "hdv-note" }, CHU_SO_MOI.chuaTaiTienKhach) : canThu ? h("div", { class: "hdv-note" }, ...veCanThu(canThu)) : h(
         "dl",
         { class: "hdv-money" },
         h("div", null, h("dt", null, "Tổng tiền"), h("dd", null, vnd(a.total))),

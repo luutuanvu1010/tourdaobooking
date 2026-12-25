@@ -7,7 +7,7 @@
 import { chiaPhanNguoiBan, nguoiBanCuaDong } from "./chia-phan-nguoi-ban.ts";
 import type { BanChup } from "./hoa-hong-dong.ts";
 import { TRAN_DAT_COC, type DocLoiKhai } from "./dat-coc-truoc.ts";
-import { CHU_TAM } from "./so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./so-luong-a-chu.ts";
 
 /** Chữ chủ chốt — ADR-0284 Đ11. */
 export const NHAN_KHACH_DA_TRA_DOI_TAC = "Đối tác đã thu của khách";
@@ -17,7 +17,7 @@ export const NUT_SUA_TIEN_KHACH = "Sửa tiền khách đã trả";
 /** Đọc số «nhờ Tour Đảo thu hộ» (ADR-0284 Đ3 mục 3), cùng khuôn: vắng ⇒ `null` = giữ số đang lưu. */
 export function docThuHo(raw: unknown): DocLoiKhai {
   if (raw === undefined || raw === null) return { ok: true, value: null };
-  return typeof raw === "number" && Number.isInteger(raw) && raw >= 0 && raw <= TRAN_DAT_COC ? { ok: true, value: raw } : { ok: false, message: CHU_TAM.thuHoSaiSo };
+  return typeof raw === "number" && Number.isInteger(raw) && raw >= 0 && raw <= TRAN_DAT_COC ? { ok: true, value: raw } : { ok: false, message: CHU_SO_MOI.thuHoSaiSo };
 }
 
 /** Hai số của một đơn: `k` = khách đã trả đối tác, `x` = nhờ thu hộ. */

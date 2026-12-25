@@ -26,7 +26,7 @@ import { route, type AppModule, type BanHangNoi } from "../../shared/router";
 import { vnToday, vnWeekRange } from "../../shared/vn-date";
 import { chiThaySoCanThu } from "../../shared/can-thu-khach";
 import { dauSoLucXacNhan } from "../../shared/so-luong-a";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { benDatChoTaiKhoan, benDatDoiTacBiCam, parseBooker, tuCachCuaDon, type BookerInput, type KetQuaChonTuCach, type TuCachDong } from "../../shared/booker";
 import { docLocDon } from "../../shared/loc-don";
 import { LOC_NHAP_TOI_DA_NGAY, LOC_NHAP_TOI_DA_UNG_VIEN, laDongNhapKeToan, soNgayKhoang } from "../../shared/nhap-ke-toan";
@@ -337,12 +337,12 @@ async function chanBenDatDoiTac(
  */
 async function xetDoiHaiSo(db: D1Database, i: { staff: PermissionHolder; order: OrderDetailDto; cu: HaiSoCuaKhach; moi: HaiSoCuaKhach; daThuCuaDon: (id: string) => Promise<number | null> }): Promise<Response | null> {
   const { order, cu, moi } = i;
-  if (moi.x !== cu.x && order.deliveredAt) return error(409, "order_delivered", CHU_TAM.thuHoDaChot);
+  if (moi.x !== cu.x && order.deliveredAt) return error(409, "order_delivered", CHU_SO_MOI.thuHoDaChot);
   // ADR-0236 Đ1: công tắc «Ô khách đặt cọc cho đối tác» Tắt ⇒ tài khoản Đối tác không NÂNG được số khách đã trả, cả ở lệnh này; hạ thì luôn được (ADR-0284 Đ4 mục 5).
   if (moi.k > cu.k && holdsPartner(i.staff) && !(await docHienODatCoc(db, new Date().toISOString()))) return O_DAT_COC_DANG_TAT();
   const [ck, phan, daThu] = await Promise.all([checkinDangLuu(db, order.id), phanThuongMaiCuaDon(db, order.id), i.daThuCuaDon(order.id)]);
   if (!phan) return NOT_FOUND();
-  if (daThu === null) return error(503, "money_unavailable", CHU_TAM.suaTienKhachChuaDocTien);
+  if (daThu === null) return error(503, "money_unavailable", CHU_SO_MOI.suaTienKhachChuaDocTien);
   return loiTienKhach(xetSuaTienKhach({
     cu, moi, phaiThu: order.total, daThu, checkin: order.traLucCheckin, kenhTat: ck.congTyThuLucLap === 0,
     phanTourDao: phanTourDao({ dong: phan.dichVu, chup: phan.chup, giamGiaHieuLuc: phan.giamGiaHieuLuc, phiKhachTra: phan.phiTrongPhaiThu }),
@@ -361,12 +361,12 @@ async function doiHaiSoKhiDoiBen(
   if (i.tienKhach === null) {
     if (cu.k === 0 && cu.x === 0) return { ghi: null };
     const tienKhach = { khachDaTraDoiTac: cu.k, nhoThuHo: cu.x, traLucCheckin: order.traLucCheckin, suaDuoc: i.suaDuoc } satisfies HoiTienKhachDto;
-    return { loi: json({ error: { code: MA_HOI_TIEN_KHACH, message: CHU_TAM.doiBenDatHoiTienKhach, tienKhach } }, 409) };
+    return { loi: json({ error: { code: MA_HOI_TIEN_KHACH, message: CHU_SO_MOI.doiBenDatHoiTienKhach, tienKhach } }, 409) };
   }
   const detail = moTaSuaTienKhach(cu, i.tienKhach);
   if (detail === null) return { ghi: null };
   // Đổi số là việc của người sửa được đơn (ADR-0284 Đ4 mục 3); người chỉ đổi được đối tác (Bán hàng phụ trách) thì giữ số.
-  if (!i.suaDuoc) return { loi: error(403, "forbidden", CHU_TAM.suaTienKhachKhongQuyen) };
+  if (!i.suaDuoc) return { loi: error(403, "forbidden", CHU_SO_MOI.suaTienKhachKhongQuyen) };
   const loi = await xetDoiHaiSo(db, { staff: i.staff, order, cu, moi: i.tienKhach, daThuCuaDon: i.daThuCuaDon });
   return loi ? { loi } : { ghi: { ...i.tienKhach, seq, detail } };
 }
@@ -2693,7 +2693,7 @@ export const ordersModule: AppModule = {
       const phiDon = meta.status === "confirmed" && meta.phiBenDatTra ? await phiCuaDon(env.DB, id) : { luu: 0, hieuLuc: 0 };
       if (phiDon.luu > 0 && benMoi !== meta.bookerPartyId && !(await benDatHuong(env.DB, benMoi))) return PHI_DON_CAN_DOI_TAC(); // ADR-0251 sửa đổi 9/12: hồ sơ chỉ mang «Khách lẻ» không gánh phí
       // ADR-0283 Đ1: đơn theo luật sổ mới chỉ đổi được sang «đối tác trả phí», có phí đưa đón hay không (sổ ghi nợ cho bên đặt). Câu đổi của lô có vế gác cùng luật.
-      if (meta.soLuongA === true && benMoi !== meta.bookerPartyId && !(await benDatHuong(env.DB, benMoi))) return error(409, "don_can_doi_tac", CHU_TAM.doiBenDatCanDoiTac);
+      if (meta.soLuongA === true && benMoi !== meta.bookerPartyId && !(await benDatHuong(env.DB, benMoi))) return error(409, "don_can_doi_tac", CHU_SO_MOI.doiBenDatCanDoiTac);
       // Lời chủ 25/12/2026: hai số của khách là số của đối tác CŨ — đổi thật mà còn số nào > 0 thì người bấm phải xác nhận giữ hay sửa, máy không đoán. Đơn luật cũ, đổi tên khách: không hỏi.
       const hoiTien = meta.soLuongA === true && benMoi !== meta.bookerPartyId ? await doiHaiSoKhiDoiBen(env.DB, { id, staff, tienKhach: v.tienKhach, expected: v.expectedUpdatedAt, suaDuoc: can(staff, "order.modify", { ownerId: meta.staffId, assigned }), daThuCuaDon }) : { ghi: null };
       if ("loi" in hoiTien) return hoiTien.loi;
@@ -2783,16 +2783,16 @@ export const ordersModule: AppModule = {
       if (!meta) return NOT_FOUND();
       { const chan = await chanGhiNhap(meta, staff, benDangThayMat, NOT_FOUND); if (chan) return chan; } // ADR-0135 Đ2: nháp của người khác 404
       { const khoa = await khoaKhiCho(env.DB, id, meta.status); if (khoa) return khoa; } // ADR-0136 Đ3: đang chờ xác nhận ⇒ phải Rút lại trước (câu «sửa ở form đơn» chỉ đúng với nháp chưa gửi)
-      if (!can(staff, "order.modify", { ownerId: meta.staffId, assigned })) return error(403, "forbidden", CHU_TAM.suaTienKhachKhongQuyen);
+      if (!can(staff, "order.modify", { ownerId: meta.staffId, assigned })) return error(403, "forbidden", CHU_SO_MOI.suaTienKhachKhongQuyen);
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; }
       if (meta.status === "cancelled") return CANCELLED();
-      if (meta.status === "draft") return error(409, "invalid_state", CHU_TAM.suaTienKhachNhap);
-      if (meta.soLuongA !== true) return meta.deliveredAt ? DA_GIAO() : error(409, "tien_khach_don_cu", CHU_TAM.suaTienKhachKhongAp);
+      if (meta.status === "draft") return error(409, "invalid_state", CHU_SO_MOI.suaTienKhachNhap);
+      if (meta.soLuongA !== true) return meta.deliveredAt ? DA_GIAO() : error(409, "tien_khach_don_cu", CHU_SO_MOI.suaTienKhachKhongAp);
       const b = (await readJson(request)) as Record<string, unknown> | null;
       const [gk, gx] = [docLoiKhai(b?.declaredDeposit), docThuHo(b?.nhoThuHo)];
       if (!gk.ok) return error(400, "invalid_input", gk.message);
       if (!gx.ok) return error(400, "invalid_input", gx.message);
-      if (gk.value === null && gx.value === null) return error(400, "invalid_input", CHU_TAM.suaTienKhachThieu);
+      if (gk.value === null && gx.value === null) return error(400, "invalid_input", CHU_SO_MOI.suaTienKhachThieu);
       const expected = b?.expectedUpdatedAt;
       if (typeof expected !== "string" || !expected) return error(400, "invalid_input", "Thiếu expectedUpdatedAt (mốc cập nhật của đơn mà trang đã đọc).");
       // Lần sửa số khách gần nhất đọc TRƯỚC đơn: ai sửa chen giữa thì câu ghi thua (409), trần không tính theo số cũ.
@@ -2800,7 +2800,7 @@ export const ordersModule: AppModule = {
       const order = await loadOrderView(env.DB, id, false);
       if (!order) return NOT_FOUND();
       if (order.updatedAt !== expected) return STALE();
-      if (order.completedAt) return error(409, "order_completed", CHU_TAM.suaTienKhachXong);
+      if (order.completedAt) return error(409, "order_completed", CHU_SO_MOI.suaTienKhachXong);
       const cu = { k: order.declaredDeposit, x: order.nhoThuHo ?? 0 };
       const moi = { k: gk.value ?? cu.k, x: gx.value ?? cu.x };
       const detail = moTaSuaTienKhach(cu, moi);

@@ -1,8 +1,8 @@
 // NGUỒN DUY NHẤT của các hành động nhật ký (audit_log.action) và loại đối tượng (audit_log.target_type).
 // Server (kiểm đầu vào, ghi nhật ký) và giao diện (nhãn, bộ lọc) cùng import file này. Từ migration 0007 SQL không còn
-// CHECK liệt kê → thêm hành động mới = thêm một dòng ở đây, không cần migration. Logic thuần; chỉ import hằng chữ tạm của ADR-0283 (bỏ khi chủ chọn chữ).
+// CHECK liệt kê → thêm hành động mới = thêm một dòng ở đây, không cần migration. Logic thuần; chỉ import hai nhãn của ADR-0283, 0287.
 
-import { NHAN_TAM_NHAT_KY_DAT_MOC, NHAN_TAM_NHAT_KY_XAC_NHAN_TIEN_MAT } from "./so-luong-a-chu-tam.ts";
+import { NHAN_NHAT_KY_DAT_MOC, NHAN_NHAT_KY_XAC_NHAN_TIEN_MAT } from "./so-luong-a-chu.ts";
 export const AUDIT_GROUPS = {
   order: "Đơn hàng",
   staff: "Tài khoản",
@@ -111,7 +111,7 @@ export const AUDIT_ACTIONS = {
   // Sổ đại lý đợt 2 (ADR-0132 điều 2): Kế toán xác nhận khoản khách trả cho bên đặt / tại quầy nhà cung cấp — không detail (không tên bên kia, không số).
   ledger_counterparty_confirmed: { label: "Xác nhận bên kia đã nhận", group: "ledger", ghiTien: true },
   // ADR-0287 mục 5: Kế toán xác nhận tiền mặt nhân viên đã thu ở đơn theo luật sổ mới — không detail (không tên, không số). Nhãn tạm.
-  ledger_staff_cash_confirmed: { label: NHAN_TAM_NHAT_KY_XAC_NHAN_TIEN_MAT, group: "ledger", ghiTien: true },
+  ledger_staff_cash_confirmed: { label: NHAN_NHAT_KY_XAC_NHAN_TIEN_MAT, group: "ledger", ghiTien: true },
   ledger_settlement: { label: "Ghi nộp / trả tiền", group: "ledger", ghiTien: true },
   ledger_refund: { label: "Ghi hoàn khách", group: "ledger", ghiTien: true },
   ledger_adjustment: { label: "Ghi điều chỉnh sổ", group: "ledger" },
@@ -215,7 +215,7 @@ export const AUDIT_ACTIONS = {
   credit_limit_stopped: { label: "Ngừng hạn mức trả sau", group: "ledger" },
   // ADR-0178 Đ1 mục 1: Toàn quyền đổi công tắc «Khách của đối tác trả cho Công ty» (POST /api/kenh-thu-doi-tac) — `target_type = 'ledger'`, `target_id` = 'kenh-thu-doi-tac'; `detail` = «Bật» / «Tắt».
   // ADR-0283 Đ1: Quản trị hệ thống đặt / dừng mốc bắt đầu luật sổ mới (POST /api/moc-so-luong-a) — `target_type = 'ledger'`, `detail` chỉ ngày. Nhãn TẠM, chờ chủ chọn chữ.
-  ledger_basis_start_set: { label: NHAN_TAM_NHAT_KY_DAT_MOC, group: "ledger" },
+  ledger_basis_start_set: { label: NHAN_NHAT_KY_DAT_MOC, group: "ledger" },
   partner_channel_set: { label: "Đổi «Khách của đối tác trả cho Công ty»", group: "ledger" },
   // ADR-0178 Đ2 mục 1, ADR-0230 Đ1 mục 1: Toàn quyền đặt / đổi / gỡ dấu «Trả sau theo dịch vụ» (POST /api/tra-sau/dich-vu, …/go) — `target_type = 'ledger'`,
   // `target_id` = «<GROUP|SERVICE>:<mã>»; `detail` chỉ loại đích, mã, số giờ: «SERVICE T3D: trả 24 giờ, ân hạn 6 giờ» / «GROUP NTD». Không tên, SĐT, email, MST.

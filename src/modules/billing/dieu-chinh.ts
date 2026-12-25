@@ -13,7 +13,7 @@ import {
 } from "./dieu-chinh-repo";
 import { lineIfPostingStatement, linesOfOrder, orderOwners, orderState, ownerCompanyId, partyLabels, receiptsOfOrder } from "./repository";
 import { HAN_YEU_CAU_NGAY, LOAI_DONG_THUONG_MAI, LY_DO_DIEU_CHINH_TOI_THIEU, conLai, dong, hetHanYeuCau, kiemDieuChinh, soDuCap, type DebtKind } from "./rules";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { cauTangChoDon } from "./tra-sau-tang";
 import { luatMoiCuaDon } from "./so-luong-a-repo";
 import { PARTY_ID_RE, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiPhiaDoiTac, loiTrigger, TIEN_KHACH_PHIA_DOI_TAC, toLineRow, toReceiptRow, type KetQua, type NguoiGoi } from "./service";
@@ -70,7 +70,7 @@ async function kiemTheoSoLieuHienTai(
   // Ruling R-P15 (người kiểm Task 6): loại dòng thương mại chỉ cho đơn ĐÃ «Đã giao» — trước đó lô «Đã giao» còn tự sinh dòng gốc, điều chỉnh sớm thành TRÙNG
   // (đơn đại lý: yêu cầu hoa hồng 100.000 duyệt trước rồi «Đã giao» ⇒ Tour Đảo nợ 200.000). Kiểm ở cả lúc tạo lẫn lúc duyệt (cùng hàm này).
   const luatMoi = await luatMoiCuaDon(db, y.orderId);
-  if (LOAI_DONG_DON_MOI.has(y.loaiDong) && !luatMoi) return loi(409, "dieu_chinh_chi_don_moi", CHU_TAM.dieuChinhChiDonMoi);
+  if (LOAI_DONG_DON_MOI.has(y.loaiDong) && !luatMoi) return loi(409, "dieu_chinh_chi_don_moi", CHU_SO_MOI.dieuChinhChiDonMoi);
   if (LOAI_DONG_THUONG_MAI.has(y.loaiDong) && !(await orderState(db, y.orderId))?.delivered_at) {
     return loi(409, "commercial_before_delivered", "Đơn chưa tới bước Đối tác đã trả đủ — chưa bổ sung được khoản này; chờ bước Đối tác đã trả đủ rồi tạo yêu cầu.");
   }
@@ -80,11 +80,11 @@ async function kiemTheoSoLieuHienTai(
   if (luatMoi && LOAI_DONG_DON_MOI.has(y.loaiDong)) {
     const benDat = luatMoi.benDat;
     const haiBen = [y.benNo, y.benDuocNo];
-    if (benDat === null || congTyId === null || !haiBen.includes(benDat) || !haiBen.includes(congTyId)) return loi(409, "dieu_chinh_sai_ben", CHU_TAM.dieuChinhSaiBen);
+    if (benDat === null || congTyId === null || !haiBen.includes(benDat) || !haiBen.includes(congTyId)) return loi(409, "dieu_chinh_sai_ben", CHU_SO_MOI.dieuChinhSaiBen);
     // Số đang ghi của chính loại dòng đó (nghĩa vụ: đối tác nợ Công ty; thu hộ: Công ty nợ đối tác) không được thành âm.
     const [no, co] = y.loaiDong === "MUA_GIA_DAI_LY" ? [benDat, congTyId] : [congTyId, benDat];
     const dangGhi = soDuCap(dongSo.filter((l) => l.kind === y.loaiDong), no, co);
-    if (y.benNo === co && y.soTien > dangGhi) return loi(409, "dieu_chinh_qua_so_da_ghi", CHU_TAM.dieuChinhQuaSoDaGhi(LOAI_DONG_NHAN[y.loaiDong as LoaiDongNhan], dong(dangGhi)));
+    if (y.benNo === co && y.soTien > dangGhi) return loi(409, "dieu_chinh_qua_so_da_ghi", CHU_SO_MOI.dieuChinhQuaSoDaGhi(LOAI_DONG_NHAN[y.loaiDong as LoaiDongNhan], dong(dangGhi)));
   }
   const bo = base.get(y.orderId);
   const phaiThu = bo?.phaiThu ?? 0;

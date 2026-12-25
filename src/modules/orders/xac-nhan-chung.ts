@@ -11,7 +11,7 @@ import { CAU_CHECKIN_DICH_VU_KHONG_CHO, checkinTheoBenDat } from "../../shared/t
 import { vnToday } from "../../shared/vn-date";
 import { dauSoLucXacNhan, tinhNhapTheoMoc } from "../../shared/so-luong-a";
 import { congThuHoXacNhan, type DonXetThuHo } from "./thu-ho";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { maskLongDigits } from "../../shared/text-guards";
 import { PAX_LABEL, parseUnit } from "../../shared/order-lines";
 import type { DongBoTheoDon } from "../../shared/dong-bo-chuyen";
@@ -442,7 +442,7 @@ export async function phiSoChoLenh(
  * «đơn sẽ mang dấu gì» (`dauSoLucXacNhan`, với `today` của chính lệnh). Đọc lỗi ⇒ 503, KHÔNG xác nhận: dấu ghi một lần và không đổi được, đoán sai là sai mãi.
  */
 export async function mocSoLuongAChoLenh(doc: () => Promise<{ moc: string | null } | null>): Promise<{ loi: Response } | { moc: string | null }> {
-  return (await doc()) ?? { loi: error(503, "moc_so_chua_doc_duoc", CHU_TAM.chuaDocDuocMoc) };
+  return (await doc()) ?? { loi: error(503, "moc_so_chua_doc_duoc", CHU_SO_MOI.chuaDocDuocMoc) };
 }
 /**
  * Dấu luật sổ mà lô xác nhận SẼ ghi (ADR-0283 Đ1, Đ2): bên đặt là «đối tác trả phí» = dấu phí dự kiến của chính lệnh (`phiDon.dauSeGhi`, cùng vị từ `VE_BEN_DAT_HUONG`). Dùng cho
@@ -476,7 +476,7 @@ export function dichLoiXacNhan(e: unknown, soKhaiCuaDoiTac = true): Response | n
   const loi = e instanceof Error ? e.message : String(e);
   // ADR-0159: lớp CSDL của lời khai và khoá tháng của câu khoản thu đặt cọc — cả lô rơi, đơn ở lại nháp.
   if (/\bdeclared_deposit_exceeds_total:/.test(loi)) return error(409, "declared_deposit_exceeds_total", cauVuotTong(soKhaiCuaDoiTac));
-  if (/\bcollect_on_behalf_unreviewed:/.test(loi)) return error(409, "thu_ho_chua_xem", CHU_TAM.thuHoChuaXem); // vừa đổi hình thức chen giữa lúc kiểm và lúc ghi: lưới của `congThuHoXacNhan`
+  if (/\bcollect_on_behalf_unreviewed:/.test(loi)) return error(409, "thu_ho_chua_xem", CHU_SO_MOI.thuHoChuaXem); // vừa đổi hình thức chen giữa lúc kiểm và lúc ghi: lưới của `congThuHoXacNhan`
   // ADR-0168 Đ2 mục 4: hai lệnh cùng làm tăng nợ của một bên đặt — lệnh thua cả lô huỷ, đơn ở lại nháp.
   if (/\bcredit_version_stale:/.test(loi)) return error(409, "credit_version_stale", "Hạn mức vừa thay đổi, mở lại đơn rồi thử lại.");
   if (/\bperiod_closed:/.test(loi)) return error(409, "period_closed", `Tháng này đã khoá sổ nên chưa ghi được khoản ${nhanSoKhai(soKhaiCuaDoiTac).replace(/^K/, "k")} — báo Kế toán.`);

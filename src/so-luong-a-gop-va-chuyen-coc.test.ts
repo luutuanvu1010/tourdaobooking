@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { ADM, BEN, HDV, KT, SALES, SUP, datMocSo, dauSo, demGhi, donB, dung, dvMau, loi, ngayVN, thu } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { app } from "../tests/audit/harness.mjs";
-import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
-const TU_CHOI = { status: 409, ma: "coc_target_has_declared_deposit", cau: CHU_TAM.chuyenCocDonCoTienKhach };
+const TU_CHOI = { status: 409, ma: "coc_target_has_declared_deposit", cau: CHU_SO_MOI.chuyenCocDonCoTienKhach };
 const maDon = (w: W, id: string) => String(w.q("SELECT order_code AS m FROM orders WHERE id = ?", id)[0].m);
 /** Đơn cũ đã huỷ, hướng dẫn viên đang cầm 200.000 ₫; đơn nhận luật mới với số khách đã trả đối tác `k`. */
 async function dungCoc(w: W, k: number) {
@@ -86,7 +86,7 @@ test("gộp hồ sơ đứng tên đơn luật mới vào hồ sơ KHÔNG phải
   const id = await donB(w, {}, [dvMau()], A);
   assert.equal(dauSo(w, id), 1);
   thoiVai(w, A);
-  const cau = CHU_TAM.gopCanDoiTac(maDon(w, id));
+  const cau = CHU_SO_MOI.gopCanDoiTac(maDon(w, id));
   assert.deepEqual(await xemGop(w), [{ code: "merge_so_moi_can_doi_tac", message: cau }]);
   assert.deepEqual(loi(await gop(w)), { status: 409, ma: "merge_so_moi_can_doi_tac", cau });
   assert.equal(benDat(w, id), A);

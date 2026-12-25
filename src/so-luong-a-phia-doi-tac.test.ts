@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { ADM, BEN, DT, HDV, KT, NCC, ORG, QL, SALES, TV, datMocSo, dauSo, demGhi, dongSo, donA, donB, donC, dung, dvMau, khoanCuoi, loi, ngayVN, phuTrach, thu } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { app, seedStaff } from "../tests/audit/harness.mjs";
 import { laKhoanPhiaDoiTac } from "./modules/billing/rules.ts";
-import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "./shared/so-luong-a.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -123,7 +123,7 @@ test("«Công ty thu» không phải chuyển khoản do người không phải 
   for (const ai of [SALES, HDV, ADM]) {
     const truoc = demGhi(w, id);
     const r = loi(await thu(w, id, ai, 100_000, "cong_ty"));
-    assert.deepEqual([r.status, r.ma, r.cau], [409, "chi_toi_thu_hoac_tai_quay", CHU_TAM.chiToiThuHoacTaiQuay], ai);
+    assert.deepEqual([r.status, r.ma, r.cau], [409, "chi_toi_thu_hoac_tai_quay", CHU_SO_MOI.chiToiThuHoacTaiQuay], ai);
     assert.deepEqual(demGhi(w, id), truoc);
   }
   assert.equal((await thu(w, id, KT, 100_000, "cong_ty")).status, 201);

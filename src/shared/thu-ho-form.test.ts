@@ -1,7 +1,7 @@
 // Ô «Nhờ Tour Đảo thu hộ lúc check-in» của form lập đơn (ADR-0284 Đ4 mục 1; lời chủ 25/12/2026): quyết định giữ, điền, xoá số là hàm thuần; phần hỏi máy chủ không gửi số tính theo dịch vụ cũ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { doiHinhThuc, guiThuHo, moThuHo, napSo, nhanTinh, oHien, suaTay, taoLichHoi, type ThuHo } from "./thu-ho-form.ts";
+import { chuaThay, doiHinhThuc, guiThuHo, moThuHo, napSo, nhanTinh, oHien, suaTay, taoLichHoi, thayO, type ThuHo } from "./thu-ho-form.ts";
 
 const MOI = { soLuongA: true, dienSan: 550_000 };
 /** Nháp nạp lại, đang chọn «Trả lúc check-in», máy chủ vừa trả số điền sẵn. */
@@ -9,7 +9,8 @@ const moLai = (so: number): ThuHo => nhanTinh(doiHinhThuc(napSo(moThuHo(), { so,
 
 test("form mới: chọn «Trả lúc check-in» thì điền sẵn; đổi dịch vụ thì điền theo số mới; sửa tay (kể cả về 0) thì giữ", () => {
   let s = nhanTinh(doiHinhThuc(moThuHo(), true), MOI);
-  assert.deepEqual([oHien(s), s.so, guiThuHo(s)], [true, 550_000, { nhoThuHo: 550_000, daXemThuHo: true }]);
+  assert.deepEqual([oHien(s), s.so, chuaThay(s), guiThuHo(s)], [true, 550_000, true, {}], "máy vừa điền, chưa ai thấy");
+  assert.deepEqual(guiThuHo(thayO(s)), { nhoThuHo: 550_000, daXemThuHo: true });
   s = nhanTinh(s, { soLuongA: true, dienSan: 1_050_000 });
   assert.equal(s.so, 1_050_000);
   for (const so of [400_000, 0]) assert.deepEqual(guiThuHo(nhanTinh(suaTay(s, so), MOI)), { nhoThuHo: so, daXemThuHo: true });
@@ -30,7 +31,20 @@ test("nháp nạp lúc lựa chọn chưa hỏi xong (chưa chọn, rồi mới 
 
 test("nháp chưa ai xem số (soạn trước ngày bắt đầu, hoặc lưu lúc không chọn «Trả lúc check-in») rồi mở lại: điền sẵn, và lần lưu sau gửi dấu đã xem", () => {
   const s = nhanTinh(doiHinhThuc(napSo(moThuHo(), { so: 0, laLuatMoi: true, daQuyet: false }), true), MOI);
-  assert.deepEqual(guiThuHo(s), { nhoThuHo: 550_000, daXemThuHo: true });
+  assert.deepEqual([s.so, chuaThay(s), guiThuHo(s)], [550_000, true, {}], "chưa thấy ô thì không gửi số, không gửi dấu");
+  assert.deepEqual(guiThuHo(thayO(s)), { nhoThuHo: 550_000, daXemThuHo: true });
+});
+
+test("«đã xem» là đã THẤY đúng số đang ở ô: máy điền số khác thì phải thấy lại; số không đổi, số tự gõ, số đã xem lúc lưu trước thì không", () => {
+  const thay = thayO(nhanTinh(doiHinhThuc(moThuHo(), true), MOI));
+  assert.equal(chuaThay(nhanTinh(thay, MOI)), false, "hỏi lại ra cùng số");
+  const doi = nhanTinh(thay, { soLuongA: true, dienSan: 1_050_000 });
+  assert.deepEqual([doi.so, chuaThay(doi), guiThuHo(doi)], [1_050_000, true, {}]);
+  assert.equal(chuaThay(suaTay(doi, 0)), false);
+  assert.equal(chuaThay(moLai(0)), false, "nháp đã xem");
+  assert.equal(chuaThay(nhanTinh(doiHinhThuc(doiHinhThuc(thay, false), true), MOI)), true, "bỏ chọn rồi chọn lại là số điền mới");
+  assert.equal(chuaThay(nhanTinh(doiHinhThuc(napSo(moThuHo(), { so: 400_000, laLuatMoi: true, daQuyet: false }), true), MOI)), true, "bản đang gõ dở, số chưa ai thấy");
+  assert.equal(thayO(moThuHo()).daThay, false, "ô không hiện thì không có gì để thấy");
 });
 
 test("bỏ chọn: số về 0, gửi 0, báo một dòng khi số đang lớn hơn 0; số đang 0 thì không báo; chọn lại thì câu báo mất", () => {

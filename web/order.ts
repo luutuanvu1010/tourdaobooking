@@ -96,7 +96,7 @@ import { layTienKhach, nhomTienKhach, veCanThu, type TienKhachDon } from "./tien
 import { NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO, NUT_SUA_TIEN_KHACH, oSaiTienKhach } from "../src/shared/tien-khach";
 import { NHAN_CHO_KE_TOAN, cauKhongThuThem, chiThaySoCanThu } from "../src/shared/can-thu-khach";
 import { cauCanThuGhiThu, cauLechCanThu } from "../src/shared/so-tien-ghi-thu";
-import { CHU_TAM, NUT_TAM_XAC_NHAN_TIEN_MAT } from "../src/shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI, NUT_XAC_NHAN_TIEN_MAT } from "../src/shared/so-luong-a-chu";
 
 const id = new URLSearchParams(location.search).get("id");
 const bannerEl = byId("error");
@@ -711,7 +711,7 @@ function tienCard(order: Order): HTMLElement {
     // ADR-0284 Đ7: nhóm tiền của khách tách khỏi dòng chính «Đối tác nợ Tour Đảo» / «Bạn còn phải trả Tour Đảo» (số và nhãn máy chủ gửi, `noDoiTac`).
     if (tienKhach?.nhomKhach) rows.push(nhomTienKhach(tienKhach.nhomKhach, { giamGia: order.discount, tamTinh: order.subtotal, nutSua: daXoaDon ? null : nutSuaTienKhach(order, tienKhach.nhomKhach) }));
     else if (tienKhach?.canThu) rows.push(...veCanThu(tienKhach.canThu));
-    else if (!tienKhach) rows.push(h("p", { class: "muted", "data-khoi": "tien-khach-loi" }, CHU_TAM.chuaTaiTienKhach));
+    else if (!tienKhach) rows.push(h("p", { class: "muted", "data-khoi": "tien-khach-loi" }, CHU_SO_MOI.chuaTaiTienKhach));
     if (t?.noDoiTac && !t.coc && !chiCanThu) rows.push(cap(t.noDoiTac.nhan, vnd(Math.abs(t.noDoiTac.no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }));
   } else if (t?.coc) {
     // ADR-0089: đơn huỷ — không có "Còn lại" (khách không còn nợ); số cọc do máy chủ tính.
@@ -907,16 +907,16 @@ function nutSuaTienKhach(order: Order, n: NonNullable<NonNullable<TienKhachDon>[
   const doi = (): Partial<Api.SuaTienKhachInput> => Object.fromEntries(cacO.filter((x) => x.doi()).map((x) => [x.khoa === "k" ? "declaredDeposit" : "nhoThuHo", parseMoney(x.vao.value)]));
   return hangXacNhan({
     nhan: NUT_SUA_TIEN_KHACH, action: "sua-tien-khach", nutGhi: "Lưu", cap: "phu",
-    cau: CHU_TAM.huongDanSuaTienKhach,
+    cau: CHU_SO_MOI.huongDanSuaTienKhach,
     o: cacO.map((x) => x.el),
-    kiem: () => (cacO.some((x) => x.doi()) ? null : CHU_TAM.suaTienKhachChuaDoi),
+    kiem: () => (cacO.some((x) => x.doi()) ? null : CHU_SO_MOI.suaTienKhachChuaDoi),
     baoTaiO: (loi) => {
       if (loi === null) return datLoi(null);
       const khoa = typeof loi === "string" ? cacO[0]!.khoa : oSaiTienKhach(loi.code);
       return khoa !== null && datLoi({ khoa, cau: typeof loi === "string" ? loi : loi.message });
     },
     ghi: () => api(`/api/orders/${encodeURIComponent(order.id)}/tien-khach`, { method: "PUT", body: { expectedUpdatedAt: order.updatedAt, ...doi() } satisfies Api.SuaTienKhachInput }),
-    bao: CHU_TAM.baoDaSuaTienKhach,
+    bao: CHU_SO_MOI.baoDaSuaTienKhach,
   });
 }
 
@@ -1139,10 +1139,10 @@ function nutKeToanLanThu(order: Order, t: Api.OrderPaymentsResponse, l: Api.LanT
     const vuot = t.noDoiTac ? Math.max(0, l.soTien - Math.max(0, t.noDoiTac.no)) : 0;
     nut.push(
       hangXacNhan({
-        nhan: NUT_TAM_XAC_NHAN_TIEN_MAT, action: "nhan-vien-da-thu", nutGhi: NUT_TAM_XAC_NHAN_TIEN_MAT,
-        cau: CHU_TAM.hoiXacNhanTienMat(l.nguoiThu, vnd(l.soTien)) + (vuot > 0 ? ` ${CHU_TAM.nopVuotCongNo(vnd(vuot))}` : ""),
+        nhan: NUT_XAC_NHAN_TIEN_MAT, action: "nhan-vien-da-thu", nutGhi: NUT_XAC_NHAN_TIEN_MAT,
+        cau: CHU_SO_MOI.hoiXacNhanTienMat(l.nguoiThu, vnd(l.soTien)) + (vuot > 0 ? ` ${CHU_SO_MOI.nopVuotCongNo(vnd(vuot))}` : ""),
         ghi: () => api(`/api/ledger/counterparty-receipts/${encodeURIComponent(l.id)}/confirm`, { method: "POST", body: {} }),
-        bao: CHU_TAM.baoXacNhanTienMat(vnd(l.soTien)),
+        bao: CHU_SO_MOI.baoXacNhanTienMat(vnd(l.soTien)),
       }),
     );
   }
@@ -1267,12 +1267,12 @@ function khoiKeToan(order: Order, t: Api.OrderPaymentsResponse): HTMLElement | n
     const nguoiTra = h("select", null, h("option", { value: "cong_ty" }, "Công ty"), ...kt.dangGiu.map((d) => h("option", { value: d.partyId }, d.ten))) as HTMLSelectElement;
     // Lời chủ 25/12/2026 (đơn luật sổ mới có tiền khách trả tại quầy): khoản hoàn thuộc phần nào quyết định hướng dẫn viên có thu lại hay không — không chọn sẵn.
     const quay = kt.hoanPhanQuay ?? [];
-    const thuocPhan = h("select", { "data-khoi": "hoan-thuoc-phan" }, h("option", { value: "" }, "Chọn"), h("option", { value: "tour_dao" }, CHU_TAM.hoanPhanTourDao), ...quay.map((q) => h("option", { value: q.partyId }, CHU_TAM.hoanPhanQuay(q.ten)))) as HTMLSelectElement;
+    const thuocPhan = h("select", { "data-khoi": "hoan-thuoc-phan" }, h("option", { value: "" }, "Chọn"), h("option", { value: "tour_dao" }, CHU_SO_MOI.hoanPhanTourDao), ...quay.map((q) => h("option", { value: q.partyId }, CHU_SO_MOI.hoanPhanQuay(q.ten)))) as HTMLSelectElement;
     hoan = hangXacNhan({
       nhan: "Ghi đã trả lại tiền thừa", action: "ghi-hoan", nutGhi: "Ghi đã trả lại tiền thừa",
       cau: `Khách đã trả dư ${vnd(t.du)}. Ghi số tiền đã hoàn cho khách:`,
-      o: [h("label", null, "Số tiền (₫)", soTien), h("label", null, "Hình thức", hinhThuc), h("label", null, "Người trả cho khách", nguoiTra), ...(quay.length > 0 ? [h("label", null, CHU_TAM.hoanThuocPhan, thuocPhan)] : [])],
-      kiem: () => (parseMoney(soTien.value) <= 0 ? "Nhập số tiền hoàn." : quay.length > 0 && !thuocPhan.value ? CHU_TAM.hoanChonPhan : null),
+      o: [h("label", null, "Số tiền (₫)", soTien), h("label", null, "Hình thức", hinhThuc), h("label", null, "Người trả cho khách", nguoiTra), ...(quay.length > 0 ? [h("label", null, CHU_SO_MOI.hoanThuocPhan, thuocPhan)] : [])],
+      kiem: () => (parseMoney(soTien.value) <= 0 ? "Nhập số tiền hoàn." : quay.length > 0 && !thuocPhan.value ? CHU_SO_MOI.hoanChonPhan : null),
       ghi: () =>
         api("/api/ledger/refunds", {
           method: "POST",
@@ -1636,10 +1636,10 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
       p.daTraLai ? dong(NHAN_DA_TRA_LAI, vnd(p.daTraLai), "da-tra-lai") : null, // ADR-0283 Đ7
       p.conLai < 0 ? dong("Tour Đảo nợ đại lý", vnd(-p.conLai), "con-lai") : dong("Công nợ còn lại", vnd(p.conLai), "con-lai"),
       // ADR-0287 mục 2, 4: nợ chưa giảm mà số cần chuyển đã nhỏ hơn ⇒ số cần chuyển là dòng nhấn mạnh DUY NHẤT, đứng ngay trên mã QR cùng câu nói nó khác «Công nợ còn lại».
-      ...(can ? [h("p", { class: "muted", "data-khoi": "nhan-vien-cho" }, `${NHAN_CHO_KE_TOAN}: ${vnd(p.nop!.nhanVienCho!)}`)] : []),
       p.hanTra ? dong("Hạn trả", dateTime(p.hanTra)) : null,
       p.ghiChuQr ? h("p", { class: "muted" }, p.ghiChuQr) : null,
-      ...(can ? (can.so > 0 ? [dong(CHU_TAM.soCanChuyen, vnd(can.so), "can-chuyen"), h("p", { class: "alert warn", "data-khoi": "chuyen-dung-so" }, CHU_TAM.chuyenDungSoNay)] : [h("p", { class: "alert warn", "data-khoi": "chuyen-dung-so" }, CHU_TAM.khongCanChuyen)]) : []),
+      ...(can ? [h("p", { class: "muted", "data-khoi": "nhan-vien-cho" }, `${NHAN_CHO_KE_TOAN}: ${vnd(p.nop!.nhanVienCho!)}`)] : []),
+      ...(can ? (can.so > 0 ? [dong(CHU_SO_MOI.soCanChuyen, vnd(can.so), "can-chuyen"), h("p", { class: "alert warn", "data-khoi": "chuyen-dung-so" }, CHU_SO_MOI.chuyenDungSoNay)] : [h("p", { class: "alert warn", "data-khoi": "chuyen-dung-so" }, CHU_SO_MOI.khongCanChuyen)]) : []),
       h("div", { class: "qr-khung" }, canvas),
       dongQr,
       // ADR-0182 phần B: khoản nộp (nút «Đã chuyển tiền», khoản chờ / đã quyết, Kế toán xác nhận / từ chối). Gửi / quyết xong: đóng phiếu, tải lại trang đơn, mở lại phiếu với số mới.

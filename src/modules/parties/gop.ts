@@ -3,7 +3,7 @@
 // "Còn mở" = valid_to_date IS NULL hoặc > hôm nay (giờ VN) — dòng đóng đúng hôm nay coi là "vừa kết thúc" (kế hoạch R7).
 // Hệ quả (phán quyết F16): các đường đọc cũ dùng `>= hôm nay`, nên dòng của A đóng đúng hôm nay vẫn hiện là hiệu lực trong ngày ở đó — chấp nhận được vì A bị ẩn sau khi gộp.
 
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu.ts";
 import { vaiMoChoHoSoKhongTaiKhoan } from "../../shared/roles.ts";
 import { veKhoiPhucTruoc } from "../../shared/thung-rac.ts";
 import { laLienKetToChuc } from "../../shared/to-chuc.ts";
@@ -173,7 +173,7 @@ export function keHoachGop(a: HoSoGop, b: HoSoGop, ngoai: NgoaiGop, homNay: stri
     chan.push({ code: "merge_credit_debt", message: `Có đơn trả sau của hồ sơ phụ còn nợ: ${ngoai.donConNoTraSau!.join(", ")} — chờ thanh toán xong rồi gộp.${veKhoiPhucTruoc(ngoai.donConNoTraSau!)}` });
   }
   // ADR-0283 Đ1: đơn theo luật sổ mới chỉ đứng tên đối tác — gộp không được là đường vòng của lệnh đổi đối tác.
-  if ((ngoai.donSoMoiThieuDoiTac ?? []).length > 0) chan.push({ code: "merge_so_moi_can_doi_tac", message: `${CHU_TAM.gopCanDoiTac(ngoai.donSoMoiThieuDoiTac!.join(", "))}${veKhoiPhucTruoc(ngoai.donSoMoiThieuDoiTac!)}` });
+  if ((ngoai.donSoMoiThieuDoiTac ?? []).length > 0) chan.push({ code: "merge_so_moi_can_doi_tac", message: `${CHU_SO_MOI.gopCanDoiTac(ngoai.donSoMoiThieuDoiTac!.join(", "))}${veKhoiPhucTruoc(ngoai.donSoMoiThieuDoiTac!)}` });
   // [Dừng Q2] — khuyến nghị: chặn khi hồ sơ phụ đứng tên xe.
   if (ngoai.soXe > 0) chan.push(chanCo("merge_source_owns_vehicle"));
   // ADR-0213 Đ2.7: liên kết tổ chức đang mở (kể cả dòng bắt đầu sau hôm nay) ở hồ sơ phụ HOẶC hồ sơ chính ⇒ chặn. Hai loại này cũng bị loại khỏi bước 3 bên dưới.

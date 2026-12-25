@@ -1,8 +1,8 @@
 # Bảng chốt chữ — ADR-0283, ADR-0284, ADR-0287 (lát L8, 25/12/2026)
 
-> Nguồn: `src/shared/so-luong-a-chu-tam.ts` ở lần lưu `ab70da75a`. Lời chủ 25/12/2026: «từ giờ hãy chọn luôn phương án khuyến nghị mà không cần hỏi». Người soạn chọn theo đó; CHƯA áp vào mã. Áp sau khi ghép L4, L5, L6, một lần, rồi xoá tệp chữ tạm (L9).
-> Chữ L4, L5, L6 thêm sau lần lưu trên chưa có ở đây: bổ sung dòng trước khi áp.
-> `{…}` = chỗ máy điền. «giữ» = câu chọn đúng bằng câu tạm.
+> **ĐÃ ÁP VÀO MÃ** 25/12/2026 sau khi ghép L5, L6, L8. Chữ nằm ở `src/shared/so-luong-a-chu.ts` (trước đó là `so-luong-a-chu-tam.ts`); hằng bỏ chữ `TAM` trong tên. Đổi câu thì sửa cả bảng này.
+> Lời chủ 25/12/2026: «từ giờ hãy chọn luôn phương án khuyến nghị mà không cần hỏi». Người soạn chọn theo đó, báo chủ sau; chủ đổi câu nào thì sửa câu đó.
+> «Câu tạm» = câu trước khi áp. `{…}` = chỗ máy điền. «giữ» = câu chọn đúng bằng câu tạm.
 
 ## 1. Tên thống nhất
 
@@ -20,11 +20,11 @@
 
 | Hằng | Chỗ hiện | Câu tạm | Câu chọn | Vì sao đổi |
 |---|---|---|---|---|
-| `NHAN_TAM_NHAT_KY_DAT_MOC` | Nhật ký | Đặt ngày bắt đầu sổ chỉ ghi đối tác với Tour Đảo | Đặt ngày bắt đầu cách ghi sổ mới | một tên cho cách ghi sổ |
-| `NHAN_TAM_NHAT_KY_XAC_NHAN_TIEN_MAT` | Nhật ký, lịch sử đơn | Xác nhận nhân viên đã thu tiền mặt | Xác nhận nhân viên đã thu tiền | trùng tên nút |
-| `NUT_TAM_XAC_NHAN_TIEN_MAT` | Trang đơn, nút của Kế toán | Xác nhận nhân viên đã thu tiền | giữ | |
-| `NUT_TAM_DAT_MOC` | Cài đặt lập đơn, nút | Đặt ngày bắt đầu | giữ | |
-| `NUT_TAM_DUNG_MOC` | Cài đặt lập đơn, nút | Dừng cách ghi sổ mới | giữ | |
+| `NHAN_NHAT_KY_DAT_MOC` | Nhật ký | Đặt ngày bắt đầu sổ chỉ ghi đối tác với Tour Đảo | Đặt ngày bắt đầu cách ghi sổ mới | một tên cho cách ghi sổ |
+| `NHAN_NHAT_KY_XAC_NHAN_TIEN_MAT` | Nhật ký, lịch sử đơn | Xác nhận nhân viên đã thu tiền mặt | Xác nhận nhân viên đã thu tiền | trùng tên nút |
+| `NUT_XAC_NHAN_TIEN_MAT` | Trang đơn, nút của Kế toán | Xác nhận nhân viên đã thu tiền | giữ | |
+| `NUT_DAT_MOC` | Cài đặt lập đơn, nút | Đặt ngày bắt đầu | giữ | |
+| `NUT_DUNG_MOC` | Cài đặt lập đơn, nút | Dừng cách ghi sổ mới | giữ | |
 | `apDungTu` | Nhật ký, chi tiết | áp dụng từ {ngày} | giữ | |
 | `dung` | Nhật ký, chi tiết | dừng, đơn xác nhận sau đó theo cách cũ | giữ | |
 
@@ -46,7 +46,7 @@
 | `hoiDat` | hộp hỏi lại | Bắt đầu cách ghi sổ mới từ {ngày}? | giữ | |
 | `hauQuaDat` | hộp hỏi lại | Từ ngày này, mọi đơn của đối tác khi xác nhận ghi sổ theo cách mới và không quay về cách cũ được. Không lùi ngày được. | Đơn của đối tác xác nhận từ ngày này ghi sổ theo cách mới, không quay về cách cũ được. | dải vàng đã nói không lùi ngày |
 | `hauQuaDatXaHon` | hộp hỏi lại, khi đang áp dụng | Cách ghi sổ mới đang áp dụng. Đặt ngày này thì đơn của đối tác xác nhận từ bây giờ tới trước ngày {ngày} quay về ghi sổ theo cách cũ. Từ ngày {ngày} mới theo cách mới trở lại. Đơn đã xác nhận theo cách mới giữ nguyên. | Cách ghi sổ mới đang áp dụng. Đặt lại ngày này thì đơn xác nhận từ bây giờ tới trước {ngày} ghi sổ theo cách cũ; từ {ngày} trở đi lại theo cách mới. Đơn đã xác nhận theo cách mới giữ nguyên. | ngắn hơn, cùng nghĩa |
-| `chuaDungDuoc` | dải đỏ, hộp hỏi lại | Chưa dùng được lúc này: đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được. Chờ Nền tảng làm xong bước đó rồi mới đặt ngày. | XOÁ | gỡ khi bước chốt đã làm xong (L5) và kiểm cuối đạt (L9) |
+| `chuaDungDuoc` | dải đỏ, hộp hỏi lại | Chưa dùng được lúc này: đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được. Chờ Nền tảng làm xong bước đó rồi mới đặt ngày. | Chưa đặt được lúc này: cách ghi sổ mới còn đang kiểm lần cuối. | L5, L6 đã ghép nên lý do cũ hết đúng; nút khoá, câu đứng ngay trên nút. XOÁ ở L9 cùng `KHOA_DAT_MOC` |
 | `hoiDung` | hộp hỏi lại | Dừng cách ghi sổ mới? | giữ | |
 | `hauQuaDung` | hộp hỏi lại | Đơn xác nhận sau lúc này ghi sổ theo cách cũ. Đơn đã xác nhận theo cách mới giữ nguyên cách mới. | giữ | |
 | `daDat` | báo xong | Đã đặt ngày bắt đầu {ngày}. | giữ | |
@@ -74,9 +74,9 @@
 
 | Hằng | Chỗ hiện | Câu tạm | Câu chọn | Vì sao đổi |
 |---|---|---|---|---|
-| `soCanChuyen` | Phiếu công nợ | Số cần chuyển, đã trừ khoản đang chờ | giữ | |
+| `soCanChuyen` | Phiếu công nợ | Số cần chuyển, đã trừ khoản đang chờ | Số cần chuyển | dòng ngay trên đã nói khoản đang chờ |
 | `chuyenDungSoNay` | Phiếu công nợ | Chuyển đúng số này (cũng là số trên mã QR), không chuyển theo «Công nợ còn lại». | giữ | |
-| `khongCanChuyen` | Phiếu công nợ | Chưa cần chuyển thêm: khoản đang chờ Kế toán xác nhận đã đủ số còn nợ. | giữ | |
+| `khongCanChuyen` | Phiếu công nợ | Chưa cần chuyển thêm: khoản đang chờ Kế toán xác nhận đã đủ số còn nợ. | Chưa cần chuyển thêm: khoản này đã đủ số còn nợ. | như trên |
 | `cumTienMatCho` | dòng «Đang giữ đơn» | tiền mặt nhân viên đã thu | giữ | |
 | `nhanTienMatCho` | hàng chờ của Kế toán | Tiền mặt {tên} đã thu | giữ | |
 | `hoiXacNhanTienMat` | hỏi lại | Xác nhận {tên} đã thu của khách {số} tiền mặt? Nợ của đối tác giảm đúng số này, và {tên} giữ số tiền đó tới khi nộp về Công ty. | giữ | |
@@ -87,8 +87,8 @@
 
 | Hằng | Chỗ hiện | Câu tạm | Câu chọn | Vì sao đổi |
 |---|---|---|---|---|
-| `khachDaTraVuot` | dưới ô | Số «Đối tác đã thu của khách» lớn hơn số khách còn phải trả. Nhập tối đa {số}. | giữ | |
-| `thuHoVuot` | dưới ô | Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Nhập tối đa {số}. | giữ | |
+| `khachDaTraVuot` | dưới ô | Số «Đối tác đã thu của khách» lớn hơn số khách còn phải trả. Nhập tối đa {số}. | Số «Đối tác đã thu của khách» tối đa {số} (tính cả số đang ghi). | ngắn; nói rõ số nhập là tổng, không phải phần thêm; giữ tên số vì câu còn hiện ở dải báo của form đơn, nơi có nhiều ô tiền |
+| `thuHoVuot` | dưới ô | Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Nhập tối đa {số}. | Số nhờ thu hộ tối đa {số} (tính cả số đang ghi). | như trên |
 | `thuHoChiCheckin` | báo lỗi | Chỉ đơn «Trả lúc check-in» mới nhờ Tour Đảo thu hộ được. Đưa số nhờ thu hộ về 0 rồi lưu lại. | giữ | |
 | `thuHoKenhTat` | báo lỗi | Đơn này khách trả tiền cho đối tác nên không nhờ Tour Đảo thu hộ được. Đưa số nhờ thu hộ về 0 rồi lưu lại. | giữ | |
 | `thuHoKhongAp` | báo lỗi | Đơn này không nhờ Tour Đảo thu hộ được. Đưa số nhờ thu hộ về 0 rồi lưu lại. | giữ | |
@@ -114,7 +114,9 @@
 | `thuHoVeKhong` | form đơn, bỏ «Trả lúc check-in» | Bạn đã bỏ «Trả lúc check-in» nên Tour Đảo không thu hộ nữa (số về 0 ₫). | giữ | |
 | `goiYKhachDatCoc` | form của đối tác, dưới ô | Số tiền bạn đã nhận của khách, in trên giấy gửi khách. Số này không vào sổ và không làm giảm số bạn nợ Tour Đảo. | Số tiền bạn đã nhận của khách, in trên giấy gửi khách. Số này không làm giảm số bạn nợ Tour Đảo. Ở trang đơn, số này tên là «Đối tác đã thu của khách». | nối tên ô với tên ở trang đơn |
 
-Ngoài tệp chữ tạm, cùng việc: `GOI_Y_TRA_TRUOC` (`src/shared/dat-coc-truoc.ts`, form văn phòng) hiện một câu cho cả hai cách. Ở đơn cách mới đề nghị: «Số tiền khách đã trả trước cho đối tác, in trên giấy gửi khách. Số này không làm giảm số đối tác nợ Tour Đảo. Ở trang đơn, số này tên là «Đối tác đã thu của khách».» Đơn cách cũ giữ câu đang có.
+| `xemSoThuHo` (mới) | form đơn, bấm Lưu khi chưa thấy số máy điền | — | Chưa lưu: xem số ở ô «Nhờ Tour Đảo thu hộ lúc check-in» đã đúng chưa, rồi bấm lần nữa. | nói đơn chưa đổi, nói đúng một việc phải làm |
+
+Hằng mới `goiYKhachTraTruoc`: `GOI_Y_TRA_TRUOC` (`src/shared/dat-coc-truoc.ts`, form văn phòng) hiện một câu cho cả hai cách. Ở đơn cách mới: «Số tiền khách đã trả trước cho đối tác, in trên giấy gửi khách. Số này không làm giảm số đối tác nợ Tour Đảo. Ở trang đơn, số này tên là «Đối tác đã thu của khách».» Đơn cách cũ giữ câu đang có.
 
 ## 8. Hướng dẫn viên, khách trả dư, thông báo huỷ
 
@@ -149,8 +151,18 @@ Ngoài tệp chữ tạm, cùng việc: `GOI_Y_TRA_TRUOC` (`src/shared/dat-coc-t
 | `chotSoLech` | như trên | Sổ của đơn lệch Phiếu công nợ {số} vì có khoản điều chỉnh riêng — Kế toán điều chỉnh lại rồi mới bấm Xác nhận đối tác đã trả đủ được. | Sổ của đơn lệch Phiếu công nợ {số} vì có khoản điều chỉnh riêng — chờ Kế toán điều chỉnh lại. | như trên |
 | `nopVuotCongNo` | Kế toán xác nhận khoản làm Tour Đảo nhận dư | Khoản này vượt số đối tác còn nợ {số}. Xác nhận thì Tour Đảo nợ lại đối tác {số}; trả lại được sau khi đơn qua bước «Đối tác đã trả đủ». | giữ | |
 
-## 11. Khi áp vào mã
+## 11. Chữ của L6
 
-1. Đổi chữ ở hằng, chạy lại các bài `so-luong-a-*`, `src/shared/can-thu-khach.test.ts`, `src/bang-tham-chieu.test.ts` và kịch bản Chrome `hai-luong-tien-smoke.mjs` (kịch bản có thể so chữ).
-2. Nhãn «Xác nhận nhân viên đã thu tiền», «Đặt ngày bắt đầu», «Dừng cách ghi sổ mới» giữ nguyên nên bài Hướng dẫn và bảng tham chiếu không phải sửa; đổi `trangThai` của ba hàng đó từ `cho-chon` sang `da-chot`.
-3. Chuyển hằng về tệp chính thức, xoá `so-luong-a-chu-tam.ts` (L9: số hằng tạm bằng 0).
+| Hằng | Chỗ hiện | Câu tạm | Câu chọn | Vì sao đổi |
+|---|---|---|---|---|
+| `sauChotSuaKhoanThu` | sửa, ghi bù khoản thu sau chốt | Đơn đã tới bước «Đối tác đã trả đủ» nên không sửa khoản thu được nữa. Số đối tác phải trả hoặc số đã thu hộ bị sai thì gửi yêu cầu điều chỉnh để người thứ hai duyệt. | Đơn đã tới bước «Đối tác đã trả đủ» nên không sửa được khoản thu nữa. Số phải trả hoặc số đã thu hộ bị sai thì gửi yêu cầu điều chỉnh để người thứ hai duyệt. | gọn |
+| `sauChotHoanKhach` | hoàn tiền cho khách sau chốt | … Tour Đảo trả lại tiền thì trả cho đối tác, đối tác và khách tự thu xếp. | … Tour Đảo trả lại thì trả cho đối tác; đối tác và khách tự thu xếp. | gọn |
+| `dieuChinhQuaSoDaGhi` | yêu cầu điều chỉnh | Giảm quá số đang ghi ở dòng «{tên}» của đơn ({số}). Nhập tối đa số đó. | Dòng «{tên}» của đơn đang ghi {số}. Chỉ giảm được tối đa số đó. | nói số trước |
+| `chuyenCocDonCoTienKhach` | duyệt, ghi chuyển tiền sang đơn mới | Đơn nhận đã ghi số khách trả cho đối tác. Chuyển thêm dễ tính hai lần cùng một số tiền. Hỏi lại đối tác: nếu đúng là cùng số tiền thì nhờ người lập đơn sửa số «Đối tác đã thu của khách» trên đơn nhận trước, rồi chuyển. | Đơn nhận đang ghi số «Đối tác đã thu của khách». Chuyển thêm dễ tính hai lần cùng một số tiền. Hỏi lại đối tác: đúng là cùng số tiền thì nhờ người lập đơn sửa số đó trước, rồi chuyển. | một tên |
+| `chuyenCocChuaDocTienKhach` | như trên | Chưa đọc được số khách đã trả đối tác của đơn nhận. Thử lại sau ít phút. | Chưa đọc được số «Đối tác đã thu của khách» của đơn nhận. Thử lại sau ít phút. | một tên |
+
+Giữ câu tạm: `dieuChinhChiDonMoi`, `dieuChinhSaiBen`, `gopCanDoiTac`, `hoanThuocPhan`, `hoanPhanTourDao`, `hoanPhanQuay`, `hoanChonPhan`, `hoanPhanSai`, `hoanPhanQuayVuot`, `hoanPhanTourDaoVuot`, `hoanPhanKhongAp`, `oSoChungTu`, `chungTuQuaDai`, `hoiCongTyTra`, `congTyTraQuaTran`, `daGhiCongTyTra`.
+
+## 12. Còn lại cho L9
+
+Xoá `chuaDungDuoc` và mở khoá nút (`KHOA_DAT_MOC` ở `web/moc-so-cai-dat.ts`). Ba nút và hai khái niệm trước đây `cho-chon` ở bảng tham chiếu nay `da-chot`, nguồn là lời chủ ở đầu tệp.

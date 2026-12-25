@@ -13,7 +13,7 @@ import { taiKhoanCuaHoSo, taiKhoanDangDungCuaHoSo } from "./dieu-chinh-repo";
 import { chenPhanDinhStatement, dongGiuHoCacDon, dsPhanDinh, hoanPhanDinhStatement, phanDinhCuaBenChiu, phanDinhTheoDon, phanDinhTheoId, thongTinBenChiu, type DongGiuHo, type DongPhanDinh } from "./phan-dinh-repo";
 import { lineIfPostingStatement, linesOfOrder, orderOwners, ownerCompanyId, partyLabels, postingIfReceiptStatement, postingPlainStatement, receiptsOfOrder } from "./repository";
 import { CAU_DA_NOP_PHAN_DINH, CAU_KHACH_CHUA_TRA_DONG_NAO, METHOD_CODES, conLai, dong, kiemHoanNguoiGiu, kiemLoPhanDinh, sinhDongHoanKhach, soDaNopKhoanPhanDinh, soDuGiuHo } from "./rules";
-import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { luatMoiCuaDon } from "./so-luong-a-repo";
 import { CHUA_CO_CONG_TY, DON_MOI_DA_CHOT, PARTY_ID_RE, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiTrigger, toLineRow, toReceiptRow, type KetQua, type NguoiGoi } from "./service";
 import { chuanBiLoThay, kiemNgayThay, loiLoThay, phaiThuSauThay } from "./thay-lan-thu";
@@ -53,7 +53,7 @@ export function khoanCua(dongDon: readonly DongPhanDinh[], goc: DongPhanDinh): {
 // Đề nghị
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 /** ADR-0283 Đ9: luật «Hoàn tiền, bồi thường» dựa trên «đã thu bán lẻ bằng phải thu», đơn theo luật sổ mới không có điều đó ⇒ không đề nghị, không quyết, không ghi tiền (để sau). */
-const chanSoMoi = async (db: D1Database, orderId: string): Promise<{ ok: false; res: Response } | null> => ((await luatMoiCuaDon(db, orderId)) ? DON_MOI_DA_CHOT(CHU_TAM.sauChotHoanKhach) : null);
+const chanSoMoi = async (db: D1Database, orderId: string): Promise<{ ok: false; res: Response } | null> => ((await luatMoiCuaDon(db, orderId)) ? DON_MOI_DA_CHOT(CHU_SO_MOI.sauChotHoanKhach) : null);
 
 export async function taoDeNghi(db: D1Database, input: { raw: unknown; ai: NguoiGoi }): Promise<KetQua<{ id: string; orderId: string }>> {
   const b = (input.raw ?? {}) as Record<string, unknown>;

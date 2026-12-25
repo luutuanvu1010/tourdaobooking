@@ -3,7 +3,7 @@
 //
 // Nguồn dữ liệu: `OrderPaymentsResponse.benKia` (máy chủ tính bằng CÙNG `benDatHuong` / `nhaCungCapCuaDon` mà lệnh ghi khoản thu dùng; null với tài khoản giữ
 // quyền Đối tác, đơn nháp, đơn chưa chụp, đơn đã giao) — giao diện KHÔNG tự suy đơn có đại lý / quầy nhà cung cấp hay không.
-import { CHU_TAM } from "./so-luong-a-chu-tam.ts";
+import { CHU_SO_MOI } from "./so-luong-a-chu.ts";
 import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "./so-luong-a.ts";
 import type { BenKiaLuaChonDto, ChoChupBuDto, LanThuInput, OrderPaymentsResponse, ThuongMaiVanPhongDto } from "./contracts.ts";
 import { can, holdsPartner, type PermissionHolder } from "./permissions.ts";
@@ -116,7 +116,7 @@ export type LoaiDoiChieu = "cong_ty" | "ben_dat" | "nha_cung_cap" | "nhan_vien";
 export function nhanKhoanDoiChieu(k: { loai: LoaiDoiChieu; benKia: string | null }): string {
   if (k.loai === "ben_dat") return `Khách trả cho đại lý ${k.benKia ?? ""}`.trim();
   if (k.loai === "nha_cung_cap") return `Khách trả tại quầy ${k.benKia ?? "nhà cung cấp"}`;
-  if (k.loai === "nhan_vien") return CHU_TAM.nhanTienMatCho(k.benKia); // ADR-0287
+  if (k.loai === "nhan_vien") return CHU_SO_MOI.nhanTienMatCho(k.benKia); // ADR-0287
   // Không ghi «chuyển khoản»: loại `cong_ty` gồm cả khoản tiền mặt người ghi chưa nộp về công ty (nhánh HELD của `PENDING_COMPANY`, billing/repository.ts).
   return "Công ty thu";
 }

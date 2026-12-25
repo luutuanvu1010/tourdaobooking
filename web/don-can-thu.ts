@@ -19,9 +19,11 @@ async function dien(goc: HTMLElement): Promise<void> {
         const c = canThu[x.dataset.canThu!];
         const dong = c && dongCanThu(c, vnd)[0];
         if (!dong) continue;
-        // Chỉ con số in đậm (không ngắt dòng); chữ quanh nó xuống dòng được khi cột tiền hẹp ở máy tính.
+        // Chỉ con số in đậm.
         const [truoc, sau] = dong.chu.split(vnd(c.canThu));
-        replaceChildren(x, ...(dong.loai === "can_thu" && sau !== undefined ? [h("span", null, truoc), h("b", { class: "money-due" }, vnd(c.canThu)), h("span", null, sau)] : [dong.chu]));
+        const haiDong = dong.loai === "can_thu" && sau !== undefined;
+        x.classList.toggle("can-thu-hai-dong", haiDong); // bảng máy tính: đúng hai dòng, tên rồi tới số
+        replaceChildren(x, ...(haiDong ? [h("span", null, truoc), h("span", null, h("b", { class: "money-due" }, vnd(c.canThu)), sau)] : [dong.chu]));
         x.hidden = false;
       }
     } catch {

@@ -1,6 +1,6 @@
 // Khối «Ngày bắt đầu cách ghi sổ mới» ở trang «Cài đặt lập đơn» (ADR-0283 Đ1; kế hoạch 25/12/2026, lát L4b): chỉ Quản trị hệ thống xem và đặt (ô `settings.ops`, máy chủ kiểm lại ở
-// `GET` / `POST /api/moc-so-luong-a`). Bảng chỉ thêm dòng: đặt lại = dòng mới, «dừng» = dòng để trống ngày; máy chủ từ chối ngày trước hôm nay. Chữ TẠM chờ chủ chọn. Không innerHTML.
-import { CHU_TAM, NUT_TAM_DAT_MOC, NUT_TAM_DUNG_MOC } from "../src/shared/so-luong-a-chu-tam";
+// `GET` / `POST /api/moc-so-luong-a`). Bảng chỉ thêm dòng: đặt lại = dòng mới, «dừng» = dòng để trống ngày; máy chủ từ chối ngày trước hôm nay. Không innerHTML.
+import { CHU_SO_MOI, NUT_DAT_MOC, NUT_DUNG_MOC } from "../src/shared/so-luong-a-chu";
 import { datMocXaHon } from "../src/shared/so-luong-a";
 import { ngayDayDu, vnToday } from "../src/shared/vn-date";
 import { ApiError, api, type Api } from "./api";
@@ -12,7 +12,9 @@ import { hienBaoNgan } from "./toast";
 
 const DUONG = "/api/moc-so-luong-a";
 const LOI_MANG = "Không kết nối được. Kiểm tra mạng rồi thử lại.";
-const C = CHU_TAM.manDatMoc;
+const C = CHU_SO_MOI.manDatMoc;
+/** L9 MỞ KHOÁ: đổi thành false (hoặc xoá cùng câu `chuaDungDuoc`) khi kiểm cuối đạt. Chỉ khoá nút trên màn; máy chủ nhận lệnh như trước. «Dừng» không khoá: đó là lối an toàn. */
+const KHOA_DAT_MOC: boolean = true;
 
 export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
   const doc = (): Promise<Api.MocSoLuongADto> => api<Api.MocSoLuongADto>(DUONG);
@@ -25,15 +27,15 @@ export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
   const ve = (d: Api.MocSoLuongADto): void => {
     const homNay = vnToday(new Date());
     const loi = h("p", { class: "alert", role: "alert", hidden: true });
-    const ngay = h("input", { class: "o", type: "date", id: "moc-so-ngay", min: homNay, value: d.ngay !== null && d.ngay > homNay ? d.ngay : "" });
-    const dat = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "moc-so-dat" }, NUT_TAM_DAT_MOC);
-    const dung = d.ngay === null ? null : h("button", { type: "button", class: "nut", "data-cap": "loi", id: "moc-so-dung" }, NUT_TAM_DUNG_MOC);
+    const ngay = h("input", { class: "o", type: "date", id: "moc-so-ngay", min: homNay, value: d.ngay !== null && d.ngay > homNay ? d.ngay : "", disabled: KHOA_DAT_MOC });
+    const dat = h("button", { type: "button", class: "nut", "data-cap": "phu", id: "moc-so-dat", disabled: KHOA_DAT_MOC, "aria-describedby": KHOA_DAT_MOC ? "moc-so-chua-dung-duoc" : null }, NUT_DAT_MOC);
+    const dung = d.ngay === null ? null : h("button", { type: "button", class: "nut", "data-cap": "loi", id: "moc-so-dung" }, NUT_DUNG_MOC);
     const baoLoi = (cau: string): void => { loi.textContent = cau; loi.hidden = false; };
     const ghi = async (nut: HTMLButtonElement, moi: string | null): Promise<void> => {
       loi.hidden = true;
       const dongY = moi === null
-        ? await hoiXacNhan({ tieuDe: C.hoiDung, hauQua: C.hauQuaDung, nhanNguyHiem: NUT_TAM_DUNG_MOC, opener: nut })
-        : await hoiXacNhan({ tieuDe: C.hoiDat(ngayDayDu(moi)), hauQua: `${datMocXaHon({ dangAp: d.ngay, moi, homNay }) ? C.hauQuaDatXaHon(ngayDayDu(moi)) : C.hauQuaDat} ${C.chuaDungDuoc}`, nhanNguyHiem: NUT_TAM_DAT_MOC, opener: nut });
+        ? await hoiXacNhan({ tieuDe: C.hoiDung, hauQua: C.hauQuaDung, nhanNguyHiem: NUT_DUNG_MOC, opener: nut })
+        : await hoiXacNhan({ tieuDe: C.hoiDat(ngayDayDu(moi)), hauQua: datMocXaHon({ dangAp: d.ngay, moi, homNay }) ? C.hauQuaDatXaHon(ngayDayDu(moi)) : C.hauQuaDat, nhanNguyHiem: NUT_DAT_MOC, opener: nut });
       if (!dongY) return;
       nut.disabled = true;
       try {
@@ -46,7 +48,7 @@ export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
     };
     dat.addEventListener("click", () => {
       if (!ngay.value) return baoLoi(C.chuaChonNgay);
-      if (ngay.value < homNay) return baoLoi(CHU_TAM.ngayLui);
+      if (ngay.value < homNay) return baoLoi(CHU_SO_MOI.ngayLui);
       void ghi(dat, ngay.value);
     });
     dung?.addEventListener("click", () => void ghi(dung, null));
@@ -56,10 +58,10 @@ export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
       h("h3", { id: "moc-so-heading" }, C.tieuDe),
       h("div", { class: "hang", id: "moc-so-trang-thai" }, h("span", { class: "huy-hieu", "data-tong": tong }, icon(d.ngay === null ? "alert" : "check", 16), nhan), h("span", null, cau)),
       h("p", { class: "muted" }, C.giaiThich),
-      h("p", { class: "alert", id: "moc-so-chua-dung-duoc" }, C.chuaDungDuoc),
       h("p", { class: "alert warn", id: "moc-so-canh-bao" }, C.canhBao),
       truong(C.oNgay, ngay),
       loi,
+      KHOA_DAT_MOC ? h("p", { class: "muted", id: "moc-so-chua-dung-duoc" }, C.chuaDungDuoc) : null,
       thanhNut(null, dat, dung),
     );
   };

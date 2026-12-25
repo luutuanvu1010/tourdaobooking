@@ -37,8 +37,8 @@ export async function ganCaiDatODatCoc(el: HTMLElement): Promise<void> {
         "p",
         { class: "muted" },
         s.hien
-          ? "Đối tác ghi được tiền cọc khi tạo đơn. Đơn xác nhận thì số đó thành khoản thu tiền mặt do đối tác giữ."
-          : "Đối tác không ghi được tiền cọc mới. Đơn nháp đã ghi trước đó vẫn giữ số và vẫn thành khoản thu khi xác nhận.",
+          ? "Đối tác ghi được tiền khách đã đưa cho họ. Đơn theo cách ghi sổ mới: số này chỉ in trên giấy gửi khách, không vào sổ. Đơn theo cách cũ: khi xác nhận, số này thành khoản thu tiền mặt do đối tác giữ."
+          : "Đối tác không ghi thêm được, chỉ hạ được số đã ghi. Đơn nháp đã ghi trước đó vẫn giữ số. Khi xác nhận theo cách cũ, số này thành khoản thu; theo cách ghi sổ mới thì chỉ in trên giấy gửi khách.",
       ),
       loi,
       h("div", { class: "thanh-nut" }, nut),

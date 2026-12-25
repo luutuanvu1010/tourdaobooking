@@ -12,26 +12,35 @@ export interface ThuHo {
   so: number;
   /** Vừa bỏ «Trả lúc check-in» khi đang có số ⇒ báo một dòng là số đã về 0. */
   baoVeKhong: boolean;
+  /** Người dùng đã thật sự THẤY con số đang ở ô (ô từng nằm trong tầm nhìn với đúng số này, hoặc tự gõ, hoặc đã xem lúc lưu trước). Máy điền số khác ⇒ phải thấy lại. */
+  daThay: boolean;
 }
-export const moThuHo = (): ThuHo => ({ soLuongA: null, dangChon: false, daQuyet: false, so: 0, baoVeKhong: false });
+export const moThuHo = (): ThuHo => ({ soLuongA: null, dangChon: false, daQuyet: false, so: 0, baoVeKhong: false, daThay: false });
 export const oHien = (s: ThuHo): boolean => s.soLuongA === true && s.dangChon;
+/** Ô đang hiện mà chưa ai thấy số: bấm Lưu thì đưa tới ô, chưa gửi (điều phối chốt 25/12/2026 — «đã xem» phải là thấy thật, không phải ô nằm ngoài màn). */
+export const chuaThay = (s: ThuHo): boolean => oHien(s) && !s.daThay;
+/** `web/thu-ho-form.ts` gọi khi ô đã nằm trong tầm nhìn đủ lâu. */
+export const thayO = (s: ThuHo): ThuHo => (chuaThay(s) ? { ...s, daThay: true } : s);
 
 /** Nạp nháp hoặc bản đang gõ dở. `daQuyet`: số đó là lời của người lập, kể cả khi bằng 0; không phải thì lần hỏi sau điền sẵn. */
 export const napSo = (s: ThuHo, i: { so: number; laLuatMoi: boolean | null; daQuyet: boolean }): ThuHo =>
-  ({ ...s, soLuongA: i.laLuatMoi ?? s.soLuongA, so: i.so, daQuyet: i.daQuyet || i.so > 0, baoVeKhong: false });
-export const suaTay = (s: ThuHo, so: number): ThuHo => ({ ...s, so, daQuyet: true });
+  ({ ...s, soLuongA: i.laLuatMoi ?? s.soLuongA, so: i.so, daQuyet: i.daQuyet || i.so > 0, baoVeKhong: false, daThay: i.daQuyet });
+export const suaTay = (s: ThuHo, so: number): ThuHo => ({ ...s, so, daQuyet: true, daThay: true });
 /** Hình thức thanh toán đang chọn; gọi lại khi không đổi thì không đổi gì. Bỏ chọn ⇒ số về 0 và quên lời đã quyết, nên chọn lại thì điền sẵn lại. */
 export function doiHinhThuc(s: ThuHo, chon: boolean): ThuHo {
-  if (s.dangChon && !chon) return { ...s, dangChon: false, daQuyet: false, so: 0, baoVeKhong: oHien(s) && s.so > 0 };
+  if (s.dangChon && !chon) return { ...s, dangChon: false, daQuyet: false, so: 0, baoVeKhong: oHien(s) && s.so > 0, daThay: false };
   return !s.dangChon && chon ? { ...s, dangChon: true, baoVeKhong: false } : s;
 }
 /** Trả lời của máy chủ. */
 export function nhanTinh(s: ThuHo, kq: { soLuongA: boolean; dienSan: number }): ThuHo {
   const moi = { ...s, soLuongA: kq.soLuongA };
-  return oHien(moi) && !moi.daQuyet ? { ...moi, so: kq.dienSan } : moi;
+  return oHien(moi) && !moi.daQuyet ? { ...moi, so: kq.dienSan, daThay: s.daThay && kq.dienSan === s.so } : moi;
 }
-/** Phần thân gửi lên, kèm dấu «người lập đã thấy ô này» khi ô đang hiện: 0 khi ô không hiện; chưa biết cách ghi sổ mà đang chọn «Trả lúc check-in» ⇒ không gửi khoá (máy chủ giữ số đang lưu). */
-export const guiThuHo = (s: ThuHo): { nhoThuHo?: number; daXemThuHo?: true } => (s.dangChon && s.soLuongA === null ? {} : oHien(s) ? { nhoThuHo: s.so, daXemThuHo: true } : { nhoThuHo: 0 });
+/**
+ * Phần thân gửi lên, kèm dấu «người lập đã thấy ô này»: 0 khi ô không hiện; chưa biết cách ghi sổ mà đang chọn «Trả lúc check-in», hoặc ô hiện mà chưa ai thấy số ⇒ không gửi khoá nào
+ * (máy chủ giữ số đang lưu; số lớn hơn 0 gửi lên là máy chủ coi như đã xem).
+ */
+export const guiThuHo = (s: ThuHo): { nhoThuHo?: number; daXemThuHo?: true } => ((s.dangChon && s.soLuongA === null) || chuaThay(s) ? {} : oHien(s) ? { nhoThuHo: s.so, daXemThuHo: true } : { nhoThuHo: 0 });
 
 /**
  * Lịch hỏi máy chủ: hẹn trễ, chỉ nhận trả lời của lần hỏi mới nhất. `chot()` chờ cả lần đang hẹn lẫn lần ĐANG BAY, kể cả lần hỏi nảy ra trong lúc chờ: sau nó thì số trên form là số theo
