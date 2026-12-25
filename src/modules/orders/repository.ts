@@ -1909,6 +1909,9 @@ export async function changeBooker(
   /** ADR-0218 Review Focus 4: đổi bên đặt trên NHÁP tính lại phí (cấp, chương trình theo đối tác). Câu xoá–chèn dòng phí và câu tiền đứng TRƯỚC câu UPDATE, gác bằng ĐÚNG mốc `expectedUpdatedAt` của câu UPDATE
    * (cùng khuôn `GAC_TRUOC`: lô nào thắng thì cả hai cùng chạy, thua thì cả hai cùng bỏ). */
   phiTruoc: readonly D1PreparedStatement[] = [],
+  /** Lời chủ 25/12/2026 (đơn theo luật sổ mới): hai số của khách đổi trong CHÍNH câu đổi bên đặt, nên không có chuyện đổi được bên mà số ở lại. `seq` = lần sửa số khách gần nhất lúc
+   * xét trần: có lần mới hơn thì cả lần đổi thua. null = không đổi số nào. */
+  tienKhach: { k: number; x: number; seq: number; detail: string } | null = null,
 ): Promise<boolean> {
   const at = nextStamp(change.expectedUpdatedAt);
   // ADR-0225 Đ2 (sửa bởi ADR-0251 bổ sung 2026-12-10): đơn đã xác nhận mang dấu «chỉ thu hộ tiền mặt» ⇒ chụp lại theo bên đặt MỚI (cùng vế `VE_BEN_DAT_HUONG` với câu xác nhận). Dấu NULL (nháp / đơn trước ngày áp) giữ NULL.
@@ -1926,19 +1929,21 @@ export async function changeBooker(
            partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL
              ELSE (company_collects_snapshot IS NOT NULL OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)) END | (agent_ledger_basis IS 1),
            booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL
-             ELSE (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n) END | (agent_ledger_basis IS 1)
+             ELSE (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n) END | (agent_ledger_basis IS 1)${tienKhach ? ", declared_deposit = ?, collect_on_behalf_amount = ?" : ""}
          WHERE id = ? AND status IN ('draft', 'confirmed') AND updated_at = ? AND (? IS NULL OR ${BOOKER_VALUE} IS NOT NULL)
            AND (agent_ledger_basis IS NOT 1 OR booker_party_id IS ? OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n))
            AND (COALESCE(transfer_fee_on_booker, 0) = 0 OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)
-                OR NOT EXISTS (SELECT 1 FROM order_item i WHERE i.order_id = orders.id AND i.line_kind = 'TRANSFER_FEE' AND i.line_total > 0))`,
+                OR NOT EXISTS (SELECT 1 FROM order_item i WHERE i.order_id = orders.id AND i.line_kind = 'TRANSFER_FEE' AND i.line_total > 0))${tienKhach ? `
+           AND agent_ledger_basis IS 1 AND COALESCE((SELECT MAX(a.seq) FROM order_money_adjustment a WHERE a.order_id = orders.id), 0) = ?` : ""}`,
       )
       // ADR-0251 Q1.4 (hẹp theo B4-R10): vế cuối — đơn dấu 1 CÓ dòng phí đưa đón chỉ đổi sang bên đặt cũng là đối tác được hưởng (route đã báo 409 trước; vế này canh lần đổi vai
       // chen giữa). Đơn dấu 1 không có phí đổi được như trước. Dấu không đổi ở đây.
       // ADR-0283 Đ1: vế đứng trước — đơn mang dấu luật sổ mới chỉ đổi sang bên đặt cũng là «đối tác trả phí», có phí đưa đón hay không. Bên đặt GIỮ NGUYÊN thì không xét vai:
       // đối tác đã thôi vai sau lúc xác nhận vẫn sửa được tên, số điện thoại khách. Cùng lý do, đơn này giữ hai dấu «đơn đối tác», «chỉ thu tiền mặt» bằng 1 (`| 1`): bên mới luôn là đối tác trả
       // phí nên hai dấu vốn luôn là 1; chụp lại lúc chỉ sửa tên khách của đối tác đã thôi vai sẽ đưa về 0. Đơn khác: `| 0`, không đổi.
-      .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, booker.partyId, orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId, booker.partyId, booker.partyId, booker.partyId),
+      .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, booker.partyId, ...(tienKhach ? [tienKhach.k, tienKhach.x] : []), orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId, booker.partyId, booker.partyId, booker.partyId, ...(tienKhach ? [tienKhach.seq] : [])),
     auditStatement(db, { id: auditId, orderId, staffId, action: "booker_changed", at, detail }, "changes() > 0"),
+    ...(tienKhach ? [auditStatement(db, { orderId, staffId, action: "customer_paid_changed", at, detail: tienKhach.detail }, "changes() > 0")] : []), // thua ⇒ câu trên 0 dòng ⇒ câu này 0 dòng, câu sau vẫn thấy đúng dấu thắng thua
     ...(alsoChange?.(at) ?? []),
     ...phiSo({ at, auditId }),
     ...qua.kem(at),

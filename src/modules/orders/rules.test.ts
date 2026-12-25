@@ -177,7 +177,7 @@ test("đổi khách: kiểm tên/SĐT như đơn, nhận người đặt, bắt 
   const good = { customerName: " Trần B ", customerPhone: "0909 000 111", bookerPartyId: PARTY, expectedUpdatedAt: "2026-09-21T00:00:00.000Z" };
   const r = validateBookerChange(good);
   assert.ok(r.ok, r.ok ? "" : r.message);
-  assert.deepEqual(r.value, { customerName: "Trần B", customerPhone: "0909 000 111", booker: { kind: "existing", partyId: PARTY }, expectedUpdatedAt: "2026-09-21T00:00:00.000Z" });
+  assert.deepEqual(r.value, { customerName: "Trần B", customerPhone: "0909 000 111", booker: { kind: "existing", partyId: PARTY }, expectedUpdatedAt: "2026-09-21T00:00:00.000Z", tienKhach: null });
   const bad = (input: unknown) => {
     const x = validateBookerChange(input);
     assert.ok(!x.ok);

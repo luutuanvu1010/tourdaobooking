@@ -23,6 +23,10 @@ export function docThuHo(raw: unknown): DocLoiKhai {
 /** Hai số của một đơn: `k` = khách đã trả đối tác, `x` = nhờ thu hộ. */
 export interface HaiSoCuaKhach { k: number; x: number }
 
+/** Đổi đơn sang đối tác khác mà chưa xác nhận hai số (lời chủ 25/12/2026): mã 409 và phần kèm theo (`error.tienKhach`) để màn hỏi. `suaDuoc` false = chỉ giữ được. */
+export const MA_HOI_TIEN_KHACH = "can_xac_nhan_tien_khach";
+export interface HoiTienKhachDto { khachDaTraDoiTac: number; nhoThuHo: number; traLucCheckin: boolean; suaDuoc: boolean }
+
 /** Phần Tour Đảo của số khách phải trả (cùng hàm chia phần với biên nhận): dịch vụ Tour Đảo bán, sau giảm giá, cộng phí đưa đón nếu khách trả phí. Đơn chỉ có quầy nhà cung cấp bán ⇒ 0. */
 export const phanTourDao = (i: { dong: readonly { id: string; thanhTien: number }[]; chup: readonly BanChup[]; giamGiaHieuLuc: number; phiKhachTra: number }): number => {
   const chup = new Map(i.chup.map((c) => [c.serviceId, c]));

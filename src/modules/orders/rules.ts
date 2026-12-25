@@ -3,7 +3,8 @@
 // Chỉ import file thuần của shared, không chạm I/O để kiểm thử độc lập bằng `npm test`.
 import { parseBooker, type BookerInput } from "../../shared/booker.ts";
 import { docLoiKhai } from "../../shared/dat-coc-truoc.ts";
-import { docThuHo } from "../../shared/tien-khach.ts";
+import { CHU_TAM } from "../../shared/so-luong-a-chu-tam.ts";
+import { docThuHo, type HaiSoCuaKhach } from "../../shared/tien-khach.ts";
 import type { HinhThucThanhToan } from "../../shared/tra-sau.ts";
 import { MAX_CHANG_MOI_DICH_VU, doiNgayChang, kiemChang, tronChangCu, type ChangHopLe } from "../../shared/chang-dua-don.ts";
 import type { OrderStatus } from "../../shared/contracts.ts";
@@ -328,6 +329,18 @@ export interface ValidBookerChange {
   customerPhone: string;
   booker: BookerInput;
   expectedUpdatedAt: string;
+  /** Hai số của khách mà người bấm đã xác nhận (đơn theo luật sổ mới, lời chủ 25/12/2026); null = chưa xác nhận. */
+  tienKhach: HaiSoCuaKhach | null;
+}
+
+/** `tienKhach` của thân đổi khách: phải đủ CẢ hai số (xác nhận một nửa là chưa xác nhận); vắng ⇒ null. */
+function docHaiSo(raw: unknown): { ok: true; value: HaiSoCuaKhach | null } | Failure {
+  if (raw === undefined || raw === null) return { ok: true, value: null };
+  const b = (typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  const [k, x] = [docLoiKhai(b.declaredDeposit), docThuHo(b.nhoThuHo)];
+  if (!k.ok) return fail(k.message);
+  if (!x.ok) return fail(x.message);
+  return k.value === null || x.value === null ? fail(CHU_TAM.suaTienKhachThieu) : { ok: true, value: { k: k.value, x: x.value } };
 }
 
 /** `PUT /api/orders/:id/booker` (ADR-0011 điều 2): tên/SĐT trên đơn + người đặt + mốc khoá lạc quan. */
@@ -339,7 +352,9 @@ export function validateBookerChange(input: unknown): { ok: true; value: ValidBo
   const booker = parseBooker(b.bookerPartyId, b.newBooker);
   if (!booker.ok) return fail(booker.message);
   if (typeof b.expectedUpdatedAt !== "string" || !b.expectedUpdatedAt) return fail("Thiếu expectedUpdatedAt (mốc cập nhật của đơn mà trang đã đọc).");
-  return { ok: true, value: { customerName: customer.name, customerPhone: customer.phone, booker: booker.value, expectedUpdatedAt: b.expectedUpdatedAt } };
+  const tienKhach = docHaiSo(b.tienKhach);
+  if (!tienKhach.ok) return tienKhach;
+  return { ok: true, value: { customerName: customer.name, customerPhone: customer.phone, booker: booker.value, expectedUpdatedAt: b.expectedUpdatedAt, tienKhach: tienKhach.value } };
 }
 
 // draft → confirmed → cancelled, hoặc draft → cancelled. Không có đường quay lại (§2.3).
