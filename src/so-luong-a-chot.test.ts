@@ -7,6 +7,7 @@ import {
   ADM, BEN, DT, HDV, KT, KT2, NCC, ORG, SALES, capHanMuc, datMocSo, dauSo, demGhi, dichVuDau, dongSo, donA, donB, dung, dvCoPhi, dvMau, ghiNop, ghiThay, khoanCuoi, loi, ngayVN, nopThang, phieu, phieuDu, phuTrach,
   suaSoKhach, thu, xacNhanNop, xacNhanTienMat,
 } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { seedStaff } from "../tests/audit/harness.mjs";
 import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
 import { lyDoChuaGiaoDuoc, soSauChot, type TinhTrangThuongMai } from "./modules/billing/rules.ts";
 
@@ -80,6 +81,8 @@ for (const [ten, lap, ghi] of [["đối tác tự lập", donA, ghiNop], ["văn 
     assert.deepEqual(await phieu(w, id), { tong: 997_500, daThu: 997_500, conLai: 0 });
     assert.deepEqual([await benSo(w), demGhi(w, id).thu], [{}, 0], "không còn hàng ở Sổ công nợ");
     assert.deepEqual(w.q("SELECT due_snapshot AS due, gross_snapshot AS gross FROM bil_posting WHERE order_id = ? AND kind_code = 'DELIVERED'", id).map((r: any) => [r.due, r.gross]), [[1_050_000, 1_050_000]]);
+    const t = (await w.call("GET", `/api/orders/${id}/payments`, { as: KT })).json;
+    assert.deepEqual([t.lyDoChuaHoanThanh, t.coTheHoanThanh], [null, true], "màn: nút Hoàn thành sáng");
     const h = await buoc(w, id, "completed");
     assert.equal(h.status, 200, h.text);
     assert.equal((await phieu(w, id))!.conLai, 0);
@@ -370,6 +373,11 @@ test("người xem không mở được phiếu công nợ của đơn (đối t
   assert.equal(r.status, 200, r.text);
   assert.deepEqual([r.json.lyDoChuaGiao, r.json.coTheGiao], [null, false]);
   assert.equal((await lyGiu(w, id)).ma, "underpaid", "Kế toán vẫn thấy lý do thật");
+  // Tài khoản cũ vừa là Quản trị vừa giữ quyền Đối tác: có quyền bấm bước chốt nhưng không mở được phiếu ⇒ nút không sáng khi máy chưa nói được đối tác còn nợ hay không.
+  const LAI = "99999999-9999-4999-8999-999999999901";
+  seedStaff(w.sqlite, { id: LAI, phone: "0900000091", name: "Tài Khoản Lai", perms: ["ADMIN", "PARTNER"] });
+  const l = (await w.call("GET", `/api/orders/${id}/payments`, { as: LAI })).json;
+  assert.deepEqual([l.quyenGiao, l.lyDoChuaGiao, l.coTheGiao], [true, null, false]);
 });
 
 test("người của tổ chức đặt đơn đang cầm tiền khách: khoản nộp của tổ chức gồm cả phần đó thì chưa xác nhận được, kẻo Tour Đảo thu hai lần", async () => {
@@ -410,6 +418,7 @@ test("luật thuần: thứ tự lý do ở đơn dấu 1; không đọc cọc t
   assert.equal(hoi({ congNoDaiLy: 1 }, { canThu: 1, soLech: 1 }), "ledger_mismatch");
   assert.equal(hoi({ congNoDaiLy: 1 }, { canThu: 1 }), "underpaid");
   assert.equal(hoi({}, { canThu: 1 }), "collect_pending");
+  assert.equal(hoi({}, { canThu: null }), "stale", "không đọc được số còn phải thu hộ ⇒ giữ, không đoán là 0");
 });
 
 test("luật thuần: số sau chốt cộng đúng từ sổ — Tổng − Đã thu + đã trả lại = số dư; phân định và giá vốn không tính; huỷ lần Công ty trả thì hết «đã trả lại»", () => {
