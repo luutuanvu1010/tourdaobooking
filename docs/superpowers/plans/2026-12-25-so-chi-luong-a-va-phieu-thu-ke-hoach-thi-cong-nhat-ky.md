@@ -103,6 +103,8 @@ Chỉ phần máy chủ, luật thuần, DTO; màn là L4. K = `orders.declared_
 - Phá có chủ ý 26 phép ở mã L3: 24 đỏ ngay, 2 lọt, đã thêm bài, chạy lại đều đỏ; thêm một phép cho bài quét `billing`. Hoàn nguyên hết. Ba phép cho các chỗ sửa sau kiểm L2, ba phép cho bài mới ở e: đều đỏ.
 - `src/so-luong-a-dau-0.test.ts` xanh 9/9, KHÔNG chụp lại mẫu; khoá DTO mới `nhoThuHo` khai ở `KHOA_DTO_MOI` và phải bằng 0.
 - E2E mới `tests/e2e/tien-khach-tren-don.mjs`, bộ đầu tiên chạy đơn dấu 1 trên D1 cục bộ tạm; đặt mốc rồi dừng mốc trong lượt chạy.
+- E2E 25 bộ trên D1 cục bộ, xanh hết: orders, nhap-rieng-tu, thung-rac, trip, xac-nhan-don, ban-hang-phu-trach, gui-don, dat-coc, booker, cong-no-dai-ly, tinh-thu-hoa-hong, phi-don-ben-dat, sua-so-khach, coc-don-huy, so-dai-ly-dot-2, dieu-chinh-duyet, phan-dinh, tra-sau, tra-luc-checkin, tien-khach-tren-don, khoan-nop, khoan-nop-thay, so-tien, ve-dien-tu, gop-ho-so.
+- Chưa chạy: `npm test` trọn bộ, kịch bản Chrome (điều phối chạy).
 
 ### Người thi công tự chọn ở L3 (người kiểm soi lại)
 
