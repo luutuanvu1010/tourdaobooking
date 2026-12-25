@@ -1,7 +1,9 @@
-// Phần chờ ghép của lát L7 (ADR-0283, 0284): sổ vàng, kiểm dữ liệu, e2e viết sẵn các bước cần bước chốt (L5) và sau chốt (L6). Ghép xong lát nào thì đổi dòng của lát đó thành `true`;
+// Phần chờ ghép của lát L7 (ADR-0283, 0284): sổ vàng, kiểm dữ liệu, e2e viết sẵn các bước cần bước chốt (L5) và sau chốt (L6). Ghép xong lát nào thì đổi cờ của lát đó thành `true` ở khoá `da_ghep` của golden/so-luong-a-vi-du.json (kịch bản e2e đọc cùng cờ đó);
 // bài «cờ chờ ghép còn đúng» (src/so-vang-so-luong-a-vi-du.test.ts) đỏ khi mã đã có mà cờ còn `false`.
 // Tệp chỉ là trợ giúp của bài kiểm; mã sản phẩm không import.
-export const DA_GHEP = { L5: false, L6: false };
+import { readFileSync } from "node:fs";
+
+export const DA_GHEP = JSON.parse(readFileSync(new URL("../../golden/so-luong-a-vi-du.json", import.meta.url), "utf8")).da_ghep;
 
 /**
  * Dựng TAY phiếu chốt của đơn dấu 1 đúng hai dòng ADR-0283 Đ5 mô tả (không phải bản thứ hai của bước chốt: mọi số do bài truyền vào, không tính gì ở đây). Gỡ trigger của phiếu, dòng sổ và

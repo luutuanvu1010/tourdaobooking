@@ -1,14 +1,14 @@
 // MƯỜI VÍ DỤ của đơn theo luật sổ mới trên API THẬT (wrangler dev, D1 local tạm): năm ví dụ của ADR-0283 (SV-VD-A*), năm của ADR-0284 (SV-VD-B*) — lát L7. Bước và đáp án đọc thẳng từ
-// golden/so-luong-a-vi-du.json, không chép số ở đây; lệnh hay khoá đáp án lạ ⇒ dừng. Bước mang `cho_ghep` mà lát đó chưa ghép (tests/audit/so-luong-a-ghep.mjs) thì chuỗi dừng ở đó, in ra.
+// golden/so-luong-a-vi-du.json, không chép số ở đây; lệnh hay khoá đáp án lạ ⇒ dừng. Bước mang `cho_ghep` mà lát đó chưa ghép (khoá `da_ghep` của tệp đó) thì chuỗi dừng ở đó, in ra.
 // Mốc đặt trên D1 TẠM của lượt chạy và DỪNG ở `finally`; phí đưa đón cũng tắt ở `finally`. Mã danh mục riêng ZLA1 (Tour Đảo), ZLA2 (quầy nhà cung cấp); mỗi kịch bản con một đối tác dùng một lần
 // với mức hoa hồng riêng, một nhà cung cấp dùng một lần. Để lại đơn đã xác nhận mang dấu 1. Tên, SĐT là GIẢ.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ACCOUNTS, call, ensureFakeCatalog, gieoTaiKhoanLai, orderInput, session, sql, sqlRows, vnDate } from "./lib.mjs";
 import { dungPhiDon, luotDon } from "./lib-phi-don.mjs";
-import { DA_GHEP } from "../audit/so-luong-a-ghep.mjs";
 
 const VANG = JSON.parse(readFileSync(new URL("../../golden/so-luong-a-vi-du.json", import.meta.url), "utf8"));
+const DA_GHEP = VANG.da_ghep;
 const ca = VANG.cac_ca.filter((c) => /^SV-VD-[AB]/.test(c.ma));
 assert.equal(ca.length, 10, "đủ mười ví dụ");
 await ensureFakeCatalog();

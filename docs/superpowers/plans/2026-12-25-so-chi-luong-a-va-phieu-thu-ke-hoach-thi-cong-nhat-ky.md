@@ -338,3 +338,31 @@ Nợ của L2:
 - L6: chuyển tiền vào đơn đã có số «khách đã trả đối tác» > 0 chưa bị chặn (số do gốc lắp ráp tiêm); `ghiHoanKhach` chưa đổi.
 - L7: chưa có bài soát dữ liệu cho dòng phía đối tác ở đơn dấu 1 (LA-2) và cho khoản nhân viên thiếu dấu chờ.
 - Người không có hồ sơ khai số đặt cọc ở nháp luật mới vẫn bị 409 «chưa gắn hồ sơ», dù số đó không còn thành khoản thu.
+
+## L7 — bất biến dữ liệu, sổ vàng, bài quét; chuẩn bị L9 (25/12/2026; người thi công ghi, CHƯA có người kiểm độc lập)
+
+Làm trên `ab70da75a`, chưa có mã của L5, L6.
+
+### Khi ghép L5, L6
+
+1. Đổi `L5` thành `true` ở khoá `da_ghep` của `golden/so-luong-a-vi-du.json`. Quên thì bài «cờ chờ ghép còn đúng» đỏ. Cờ này bật cùng lúc: tám chuỗi của sổ vàng ví dụ, phần sau bước chốt của bài quét, năm chuỗi của e2e `so-luong-a-vi-du`.
+2. L5 cũng có sổ vàng riêng `golden/so-luong-a.json`, trùng nội dung mười một ca với `golden/so-luong-a-vi-du.json` (ví dụ 3.1–3.5, sáu dòng ADR-0287). Chủ chỉ nên xác nhận một bản: điều phối chọn.
+3. `scripts/audit-checks.mjs`: L5 dời hằng `LA_DON_LUAT_MOI` lên trên đúng chỗ L7 chèn khối mảnh SQL; giữ cả hai phần. `R-BIL-18` của L5 và vế (c) của `R-BIL-LA2` cùng canh chỗ nằm của hai loại dòng mới; LA2 thêm vế «không ở đơn luật cũ».
+4. Khung Thùng rác: đơn X13 chưa qua bước chốt; màn sổ của đơn dấu 1 đã chốt chưa được quét.
+
+### Người thi công tự chọn (người kiểm soi lại)
+
+1. Mã LA-* mang đầu `R-BIL-` để soát tiền hằng ngày chạy cùng; hai mã về dấu là `R-ORD-LA1`, `R-ORD-LA2`.
+2. LA-4w báo khi đối tác đã nộp tiền và Công nợ còn lại âm, kể cả khi phần âm do tiền mặt thu hộ cộng vào. Đơn huỷ không báo (Sổ công nợ đã nêu «Công ty nợ»).
+3. LA-5w: tiền mặt chờ Kế toán quá 3 ngày. ADR-0287 không đặt hạn, khuôn có sẵn cũng không; đây là ngưỡng của câu nhắc, không chặn gì, đổi ở hằng `NGAY_CHO_TIEN_MAT`.
+4. `R-ORD-LA2` không kết luận với đơn xác nhận trong vòng một phút sau lúc đặt hay dừng mốc (máy chủ đọc mốc trước khi ghi giờ xác nhận).
+5. Thêm LA-6 (nợ của L2): tiền mặt nhân viên thu mà thiếu dấu chờ.
+6. C-1…C-5 bản luật mới: không văn bản nào ghi đáp án nên không tính, chỉ nêu tên trong tệp vàng.
+
+### Bằng chứng
+
+- Đỏ rồi xanh, phép phá: năm dòng của lát này ở `docs/SO-HANG-RAO.md`. Mã thoát của `audit-invariants --db local` trên D1 tạm: sạch 0, một đơn phá có chủ ý 1 (thử thật với `R-ORD-LA1`; các mã khác thử qua cùng câu SQL và hàm đếm trong bài).
+- E2E `so-luong-a-vi-du` xanh trên D1 cục bộ: 47 bước, năm chuỗi chờ ghép.
+- Lệnh L9: `node scripts/bang-don-dang-mo-adr-0283.mjs --db remote --ngay YYYY-MM-DD` (chủ tự chạy); mới chạy `--db local` trên D1 rỗng, trước và sau 0242.
+- Chưa chạy: `npm test` trọn bộ, `test:e2e` trọn bộ, bản ghép với L5 (hàng rào chặn lệnh ghép thử).
+- Nhóm bài liên quan: 241 tệp, 2.601 bài, 2 đỏ ở lượt đó. Một đỏ do lát này (kịch bản e2e nhập khẩu tệp không đi theo bản sao chia sẻ): đã sửa, chạy lại riêng thì xanh. Một đỏ có sẵn từ `ab70da75a` (dấu vân bài Hướng dẫn «Kho vé điện tử»; lát này không đổi mã sản phẩm), lượt sửa L4 `99ce5b91b` đã cập nhật tệp dấu vân, chưa chạy lại trên bản ghép.

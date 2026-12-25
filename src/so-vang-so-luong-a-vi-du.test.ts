@@ -1,5 +1,5 @@
 // Sổ vàng golden/so-luong-a-vi-du.json — năm ví dụ của ADR-0283, năm của ADR-0284, sáu dòng của ADR-0287, bản luật mới của SV-PD-40, 42, 43 (lát L7). Mọi ca CHỜ chủ dự án hoặc Kế toán xác nhận.
-// LỚP 1: ca tự cân. LỚP 2: chạy từng bước của TỆP trên ứng dụng thật, số lấy từ tệp; lệnh hay khoá đáp án lạ ⇒ đỏ. Bước mang `cho_ghep` mà lát đó chưa ghép (tests/audit/so-luong-a-ghep.mjs) thì
+// LỚP 1: ca tự cân. LỚP 2: chạy từng bước của TỆP trên ứng dụng thật, số lấy từ tệp; lệnh hay khoá đáp án lạ ⇒ đỏ. Bước mang `cho_ghep` mà lát đó chưa ghép (khoá `da_ghep` của tệp) thì
 // chuỗi dừng ở đó và phần còn lại hiện thành `todo` có tên. Tên người là GIẢ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -164,7 +164,7 @@ for (const c of cases) for (const k of c.kich_ban) {
   if (cho !== -1) test(`LỚP 2 ${c.ma} «${k.ten}»: ${k.buoc.length - cho} bước sau, từ «${k.buoc[cho].lenh}», chờ ghép ${k.buoc[cho].cho_ghep}`, { todo: true });
 }
 
-test("cờ chờ ghép còn đúng: mã của bước chốt đã có mà cờ L5 còn tắt (hoặc ngược lại) ⇒ đỏ, nhắc bật ở tests/audit/so-luong-a-ghep.mjs", async () => {
+test("cờ chờ ghép còn đúng: mã của bước chốt đã có mà cờ L5 còn tắt (hoặc ngược lại) ⇒ đỏ, nhắc bật ở khoá da_ghep của tệp vàng", async () => {
   const { w, id } = await dungDon(cases[0]);
   assert.equal((await LENH.doi_tac_nop!(w, id, { so_tien: 997_500 })).status, 201);
   assert.equal((await LENH.ke_toan_xac_nhan_nop!(w, id, {})).status, 200);
