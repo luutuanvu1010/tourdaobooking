@@ -11,6 +11,8 @@
   <div id="error" class="alert" role="alert" hidden></div>
   <div id="cai-dat-lap-don" class="khoi" role="group" aria-label="Cài đặt lập đơn" hidden>
   <!-- Dịch vụ nhập tay (ADR-0061): web/nhap-tay-cai-dat.ts chỉ hiện cho Toàn quyền (GET /api/cai-dat/nhap-tay trả doiDuoc — ô settings.ops). -->
+  <!-- Ngày bắt đầu cách ghi sổ mới (ADR-0283 Đ1) — chỉ Quản trị hệ thống; đứng đầu để thấy ngay chưa đặt hay đã đặt (web/moc-so-cai-dat.ts) -->
+  <section id="moc-so-cai-dat" class="muc-con" aria-labelledby="moc-so-heading" hidden></section>
   <section id="nhap-tay-cai-dat" class="muc-con" aria-labelledby="nhap-tay-heading" hidden></section>
   <!-- Ẩn thông tin khách khi đối tác đặt vé (ADR-0154 Đ2.1): web/an-khach-cai-dat.ts chỉ hiện cho Toàn quyền (GET /api/cai-dat/an-thong-tin-khach trả doiDuoc — ô settings.ops). -->
   <section id="an-khach-cai-dat" class="muc-con" aria-labelledby="an-khach-heading" hidden></section>

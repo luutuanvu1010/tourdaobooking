@@ -4,14 +4,14 @@
 import type { CanThuNhieuDonResponse, PhieuCongNoResponse, QrKhongCoResponse, QrThanhToanResponse, ReceiptResponse, TienKhachResponse } from "../../shared/contracts";
 import { UUID_RE, error, json, readJson } from "../../shared/http";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
-import { can, seesOnlyAssignedOrders } from "../../shared/permissions";
+import { can, holdsPartner, seesOnlyAssignedOrders } from "../../shared/permissions";
 import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
 import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { route, type AppModule } from "../../shared/router";
 import { donDaGuiLen, ketQuaXemDon } from "../../shared/xem-don-nhap";
 import { congTyNhanTienKhach, doiTacTuGhiDuoc, khoanNopDto, soNopCuaDon, soTienBienNhan, soTienChoQr, tienKhachTraNhieuDon } from "../billing";
 import { congTyChoBienNhan } from "../company";
-import { donChoBienNhan, donThanhVienCungToChuc, donTrongThungRac, haiSoKhachNhieuDon, hienRiengPhiDonBienNhan, locDonConSong, nguoiLapDoiTacThuan, phanThuongMaiCuaDon, xemPhieuToChuc } from "../orders";
+import { docHienODatCoc, donChoBienNhan, donThanhVienCungToChuc, donTrongThungRac, haiSoKhachNhieuDon, hienRiengPhiDonBienNhan, locDonConSong, nguoiLapDoiTacThuan, phanThuongMaiCuaDon, xemPhieuToChuc } from "../orders";
 import { taiKhoanNhanTienHienHanh } from "../parties";
 import { dungBienNhan, dungPhieuCongNo, dungQrThanhToan, kiemSoTienQr } from "./rules";
 import { tienKhachCuaDon, tienKhachNhieuDon } from "./tien-khach";
@@ -78,12 +78,13 @@ export const receiptModule: AppModule = {
       const so = tk.so;
       if (!so) return error(503, "money_unavailable", "Chưa đọc được số tiền của đơn — tải lại rồi thử lại.");
       const sua = !so.daHuy && !so.daXong && can(staff, "order.modify", { ownerId: order.staffId, assigned });
+      const suaK = sua && (!holdsPartner(staff) || (await docHienODatCoc(env.DB, new Date().toISOString()))); // ADR-0236 Đ1: công tắc Tắt thì tài khoản Đối tác không có ô này
       return json({
         tienKhach: {
           canThu: so.canThu,
           nhomKhach: chiXemDonDuocGiao ? null : {
             tongCong: so.phaiThu, khachDaTraDoiTac: so.k, khachDaTraTourDao: so.t, choKeToan: so.tCho, coQuay: so.coQuay, conPhaiTra: so.conPhaiTra, nhoThuHo: so.x, vuot: so.vuot, daHuy: so.daHuy,
-            suaDuoc: { khachDaTraDoiTac: sua, nhoThuHo: sua && !so.daChot && (order.traLucCheckin || so.x > 0) },
+            suaDuoc: { khachDaTraDoiTac: suaK, nhoThuHo: sua && !so.daChot && (order.traLucCheckin || so.x > 0) },
           },
         },
       } satisfies TienKhachResponse);

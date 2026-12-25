@@ -432,6 +432,21 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nguonTen: "tên tạm của người thi công lát L2 (ADR-0287), chờ chủ chọn",
   },
   {
+    nhom: "Đối chiếu khoản thu",
+    manHinh: "Chi tiết đơn › thẻ Thanh toán › nhóm tiền của khách (chỉ đơn theo cách ghi sổ mới, đã xác nhận)",
+    ten: "Sửa tiền khách đã trả",
+    thatSuLam: "Sửa hai số của khách trên đơn: «Đối tác đã thu của khách» và «Nhờ Tour Đảo thu hộ lúc check-in». Hai số in trên giấy gửi khách và quyết định hướng dẫn viên cần thu bao nhiêu; không vào sổ, không đổi số đối tác nợ Tour Đảo, không mở vé. Máy chủ từ chối số nâng quá phần khách còn phải trả; hạ thì luôn được. Người bấm được: người lập đơn, Bán hàng đang phụ trách đơn, Quản trị, Quản trị hệ thống.",
+    hoiLai: "có hộp nhập (hai ô số tiền)",
+    hoanTac: "được: sửa lại bằng chính nút này, tới khi đơn «Hoàn thành» (số nhờ thu hộ: tới bước «Đối tác đã trả đủ»)",
+    duongLenh: ["/api/orders/:x/tien-khach"],
+    maNhatKy: ["customer_paid_changed"],
+    noiDat: [
+      { tep: "web/order.ts", chu: "NUT_SUA_TIEN_KHACH" }, // hằng ở src/shared/tien-khach.ts
+    ],
+    trangThai: "da-chot",
+    nguonTen: "ADR-0284 Đ11, chủ duyệt 2026-12-25 «ok theo khuyến nghị»",
+  },
+  {
     nhom: "Sửa sổ tiền",
     manHinh: "Chi tiết đơn › thẻ Thanh toán › khối «Kế toán» hoặc dòng của từng khoản thu",
     ten: "Sửa khoản thu đã ghi",
@@ -960,6 +975,36 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     ],
     trangThai: "da-chot",
     nguonTen: "ADR-0227 câu 7b: chủ chọn phương án (1) ngày 2026-11-21 qua phiên điều phối («còn lại áp dụng như khuyến nghị»)",
+  },
+  {
+    nhom: "Cài đặt vận hành",
+    manHinh: "Thiết lập › Cài đặt lập đơn › khối «Ngày bắt đầu cách ghi sổ mới»",
+    ten: "Đặt ngày bắt đầu",
+    thatSuLam: "Chỉ Quản trị hệ thống bấm được. Từ ngày đã chọn, đơn của đối tác khi xác nhận ghi sổ theo cách mới: sổ chỉ ghi đối tác phải trả Tour Đảo bao nhiêu, tiền khách trả cho đối tác không vào sổ (ADR-0283, ADR-0284). Không chọn được ngày đã qua. Đơn đã xác nhận trước đó giữ cách cũ.",
+    hoiLai: "có: «Bắt đầu cách ghi sổ mới từ …?»",
+    hoanTac: "một phần: đặt ngày khác hoặc bấm «Dừng cách ghi sổ mới» cho các đơn xác nhận sau; đơn đã xác nhận theo cách mới thì không quay về cách cũ",
+    duongLenh: ["/api/moc-so-luong-a"],
+    maNhatKy: ["ledger_basis_start_set"],
+    noiDat: [
+      { tep: "web/moc-so-cai-dat.ts", chu: "Đặt ngày bắt đầu" }, // hằng ở src/shared/so-luong-a-chu-tam.ts
+    ],
+    trangThai: "cho-chon",
+    nguonTen: "tên tạm của người thi công lát L4b (ADR-0283), chờ chủ chọn",
+  },
+  {
+    nhom: "Cài đặt vận hành",
+    manHinh: "Thiết lập › Cài đặt lập đơn › khối «Ngày bắt đầu cách ghi sổ mới»",
+    ten: "Dừng cách ghi sổ mới",
+    thatSuLam: "Chỉ Quản trị hệ thống bấm được, chỉ hiện khi đã đặt ngày. Đơn của đối tác xác nhận sau lúc bấm ghi sổ theo cách cũ; đơn đã xác nhận theo cách mới giữ nguyên cách mới (ADR-0283).",
+    hoiLai: "có: «Dừng cách ghi sổ mới?»",
+    hoanTac: "được: đặt lại ngày bắt đầu (từ hôm nay trở đi)",
+    duongLenh: ["/api/moc-so-luong-a"],
+    maNhatKy: ["ledger_basis_start_set"],
+    noiDat: [
+      { tep: "web/moc-so-cai-dat.ts", chu: "Dừng cách ghi sổ mới" },
+    ],
+    trangThai: "cho-chon",
+    nguonTen: "tên tạm của người thi công lát L4b (ADR-0283), chờ chủ chọn",
   },
   {
     nhom: "Cài đặt vận hành",

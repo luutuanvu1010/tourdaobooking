@@ -7,10 +7,33 @@ export const NHAN_TAM_NHAT_KY_DAT_MOC = "Đặt ngày bắt đầu sổ chỉ gh
 export const NHAN_TAM_NHAT_KY_XAC_NHAN_TIEN_MAT = "Xác nhận nhân viên đã thu tiền mặt";
 /** Nút của Kế toán xác nhận tiền mặt nhân viên đã thu (ADR-0287) — hằng riêng để bài so bảng tham chiếu đọc được chữ. */
 export const NUT_TAM_XAC_NHAN_TIEN_MAT = "Xác nhận nhân viên đã thu tiền";
+/** Hai nút của khối đặt ngày bắt đầu (lát L4b) — hằng riêng, cùng lý do. */
+export const NUT_TAM_DAT_MOC = "Đặt ngày bắt đầu";
+export const NUT_TAM_DUNG_MOC = "Dừng cách ghi sổ mới";
 export const CHU_TAM = {
   /** Chi tiết nhật ký: đặt ngày / dừng. */
   apDungTu: (ngay: string) => `áp dụng từ ${ngay}`,
   dung: "dừng, đơn xác nhận sau đó theo cách cũ",
+  /** L4b — khối đặt ngày bắt đầu ở trang «Cài đặt lập đơn» (chỉ Quản trị hệ thống). */
+  manDatMoc: {
+    tieuDe: "Ngày bắt đầu cách ghi sổ mới",
+    giaiThich: "Từ ngày này, đơn của đối tác khi xác nhận chỉ ghi vào sổ số đối tác phải trả Tour Đảo. Tiền khách trả cho đối tác không vào sổ, chỉ in trên giấy gửi khách. Đơn đã xác nhận trước đó giữ cách cũ.",
+    canhBao: "Không lùi ngày được: chỉ chọn được hôm nay hoặc ngày sau. Đơn đã xác nhận theo cách mới thì không quay về cách cũ.",
+    nhanChuaDat: "Chưa đặt ngày",
+    cauChuaDat: "Mọi đơn vẫn ghi sổ theo cách cũ.",
+    nhanSapAp: "Đã đặt ngày",
+    cauSapAp: (ngay: string) => `Áp dụng từ ${ngay}. Tới ngày đó, đơn vẫn ghi sổ theo cách cũ.`,
+    nhanDangAp: "Đang áp dụng",
+    cauDangAp: (ngay: string) => `Áp dụng từ ${ngay}.`,
+    oNgay: "Ngày bắt đầu",
+    chuaChonNgay: "Chọn ngày bắt đầu.",
+    hoiDat: (ngay: string) => `Bắt đầu cách ghi sổ mới từ ${ngay}?`,
+    hauQuaDat: "Từ ngày này, mọi đơn của đối tác khi xác nhận ghi sổ theo cách mới và không quay về cách cũ được. Không lùi ngày được.",
+    hoiDung: "Dừng cách ghi sổ mới?",
+    hauQuaDung: "Đơn xác nhận sau lúc này ghi sổ theo cách cũ. Đơn đã xác nhận theo cách mới giữ nguyên cách mới.",
+    daDat: (ngay: string) => `Đã đặt ngày bắt đầu ${ngay}.`,
+    daDung: "Đã dừng cách ghi sổ mới.",
+  },
   /** 403 của lệnh đọc và đặt mốc. */
   chiQuanTriHeThong: "Chỉ Quản trị hệ thống được xem và đặt ngày bắt đầu này.",
   /** 400: thân sai, ngày sai. */
@@ -25,6 +48,8 @@ export const CHU_TAM = {
   doiBenDatCanDoiTac: "Đơn này ghi nợ cho đối tác nên chỉ đổi được sang một đối tác khác.",
   /** 409: đổi đối tác của đơn đang có số khách đã trả hoặc số nhờ thu hộ mà người bấm chưa xác nhận hai số (lời chủ 25/12/2026); cũng là câu hỏi trên màn. */
   doiBenDatHoiTienKhach: "Đơn đang ghi hai số dưới đây cho đối tác cũ. Giữ hay sửa lại cho đối tác mới, rồi bấm lưu.",
+  /** Cùng chỗ đó, với người đổi được đối tác mà không sửa được hai số (Bán hàng phụ trách). */
+  doiBenDatChiGiu: "Bạn giữ hai số này được. Cần sửa thì nhờ người lập đơn hoặc Quản trị.",
   /** ADR-0287: cụm chèn vào câu giữ bước chốt «Còn khoản … đang chờ Kế toán xác nhận» khi khoản chờ là tiền mặt nhân viên thu. */
   cumTienMatCho: "tiền mặt nhân viên đã thu",
   /** ADR-0287: nhãn của khoản trong hàng chờ của Kế toán (Sổ công nợ, Trang chủ); `ten` = người thu. */
@@ -55,6 +80,15 @@ export const CHU_TAM = {
   suaTienKhachChuaDocTien: "Chưa đọc được số tiền của đơn. Tải lại rồi thử lại.",
   /** L4 — dòng của hướng dẫn viên khi có nhờ thu hộ nhưng khách đã trả đủ phần Tour Đảo bằng đường khác (người lập nâng số khách đã trả, hoặc bớt khách): không gọi là «đã thu hộ đủ». */
   khongCanThuNua: "Khách không còn phải trả thêm ở đơn này",
+  /** L4b — trang đơn: tên nhóm tiền của khách trong thẻ «Thanh toán»; câu trên form «Sửa tiền khách đã trả»; câu báo xong; câu khi chưa đọc được số. */
+  tenNhomTienKhach: "Tiền của khách",
+  huongDanSuaTienKhach: "Số khách đã trả đối tác in trên giấy gửi khách, không vào sổ công nợ.",
+  baoDaSuaTienKhach: "Đã sửa tiền khách đã trả.",
+  chuaTaiTienKhach: "Chưa tải được tiền của khách. Tải lại đơn rồi thử lại.",
+  /** L4b — form lập đơn: câu dưới ô số nhờ thu hộ; câu báo khi bỏ «Trả lúc check-in»; câu dưới ô khách đặt cọc cho đối tác ở đơn theo cách ghi sổ mới (tài khoản Đối tác). */
+  goiYThuHo: "Tiền mặt hướng dẫn viên thu của khách lúc check-in. Máy điền sẵn số khách còn phải trả, bạn sửa được.",
+  thuHoVeKhong: "Đơn không còn «Trả lúc check-in» nên số nhờ Tour Đảo thu hộ đã về 0 ₫.",
+  goiYKhachDatCoc: "Số tiền bạn đã nhận của khách, in trên giấy gửi khách. Số này không vào sổ và không làm giảm số bạn nợ Tour Đảo.",
   /** L4 — thông báo huỷ, chỉ in khi khách đã trả Tour Đảo: câu chính sách nói rõ là khoản đã trả Tour Đảo (ADR-0284 Đ8 mục 3), và câu khi lý do huỷ chưa kết luận. */
   huyKhongHoan: "Theo chính sách của Tour Đảo, khoản đã trả cho Tour Đảo không được hoàn lại khi khách huỷ.",
   huyChuaKetLuan: "Tour Đảo sẽ liên hệ quý khách về khoản đã trả cho Tour Đảo.",

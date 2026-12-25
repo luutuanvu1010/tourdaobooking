@@ -29,7 +29,7 @@ function lineRow(l: LineView): HTMLElement {
   );
 }
 
-function serviceBlock(v: ServiceView, locked: boolean, extra: HTMLElement | null): HTMLElement {
+function serviceBlock(v: ServiceView, locked: boolean, extra: HTMLElement | null, anGia: boolean): HTMLElement {
   const chips = [
     h("span", { class: "chip chip-unit" }, v.unit),
     v.code ? h("span", { class: "chip chip-code" }, v.code) : null,
@@ -41,8 +41,8 @@ function serviceBlock(v: ServiceView, locked: boolean, extra: HTMLElement | null
     h("div", { class: "svc-head" }, h("div", { class: "svc-title" }, h("h3", { class: "svc-name" }, v.name), h("div", { class: "svc-chips" }, ...chips))),
     h("div", { class: "svc-facts" }, kv("Số khách", v.pax, { lock: locked }), ...v.trip.map((r) => kv(r.label, r.value, { warn: r.warn }))),
     extra,
-    h("div", { class: "svc-lines vung-phu" }, ...v.lines.map(lineRow)),
-    h("div", { class: "svc-sum" }, h("span", null, locked ? lockIcon() : null, "Tổng dịch vụ"), h("span", { class: "svc-total-amount" }, vnd(v.subtotal))),
+    anGia ? null : h("div", { class: "svc-lines vung-phu" }, ...v.lines.map(lineRow)),
+    anGia ? null : h("div", { class: "svc-sum" }, h("span", null, locked ? lockIcon() : null, "Tổng dịch vụ"), h("span", { class: "svc-total-amount" }, vnd(v.subtotal))),
   );
 }
 
@@ -51,6 +51,7 @@ function serviceBlock(v: ServiceView, locked: boolean, extra: HTMLElement | null
  * thông tin chuyến — nhãn đặt gấp / cảnh báo dưới mốc của các chặng (web/order.ts dựng); null = không có gì.
  */
 // Bản 1.39: ngày của đơn = ngày của dịch vụ ĐẦU (cùng quy ước dòng đầu trang, `dauDon` ở web/order.ts) — dịch vụ cùng ngày không lặp dòng "Khởi hành".
-export function renderServices(order: Order, locked: boolean, extra: (serviceId: string) => HTMLElement | null = () => null): HTMLElement {
-  return khoi({ tieuDe: "Dịch vụ", thuoc: { class: "services" } }, h("div", { class: "svc-list" }, ...order.services.map((s) => serviceBlock(serviceView(s, order.services[0]?.departDate ?? null), locked, extra(s.id)))));
+/** `anGia` (ADR-0284 Đ6 mục 2): hướng dẫn viên ở đơn theo luật sổ mới không thấy giá bán — bỏ dòng tiền và tổng của từng dịch vụ; số khách, giờ, điểm đón giữ nguyên. */
+export function renderServices(order: Order, locked: boolean, extra: (serviceId: string) => HTMLElement | null = () => null, anGia = false): HTMLElement {
+  return khoi({ tieuDe: "Dịch vụ", thuoc: { class: "services" } }, h("div", { class: "svc-list" }, ...order.services.map((s) => serviceBlock(serviceView(s, order.services[0]?.departDate ?? null), locked, extra(s.id), anGia))));
 }

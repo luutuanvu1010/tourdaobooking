@@ -56,6 +56,8 @@ import { cheDoTuCach, laTuCachThanhVien, nhanMucTuCach, tuCachBanDau, type TuCac
 import { byId, h, replaceChildren } from "./dom";
 import { grouped, parseMoney, vnd } from "./format";
 import { CAU_COC_TRA_SAU, GOI_Y_TRA_TRUOC, NHAN_TRA_TRUOC, cauVuotTong, conPhaiTra, vuotTong } from "../src/shared/dat-coc-truoc";
+import { taoKhoiThuHo } from "./thu-ho-form";
+import { CHU_TAM } from "../src/shared/so-luong-a-chu-tam";
 import { CAU_CHECKIN_VE_TRA_TRUOC, CAU_TRA_LUC_CHECKIN_FORM, NHAN_TRA_LUC_CHECKIN, checkinTheoDichVuDuoc, traLucCheckinDuocChon, type DauCheckin } from "../src/shared/tra-luc-checkin";
 import { CAU_TRA_SAU_DOI_TAC, cauChonTraSau, duocChonSanTraSau, duongConDuocDung, hinhThucDuocNhan, quyetHinhThuc, trangThaiTuConDuocDung, type TrangThaiTraSau } from "../src/shared/han-muc-tra-sau-hien-thi";
 import { NHAN_HINH_THUC, laDoiTacTraSau } from "../src/shared/tra-sau";
@@ -215,6 +217,8 @@ let guiDonKhiLuu = false;
  */
 let tinhThu: { capNhat(): void; huy(): void } | null = null;
 let khoiTinhThuGanNhat: KhoiTinhThu = { kieu: "an" };
+/** ADR-0284 Đ4 mục 1 (web/thu-ho-form.ts): ô «Nhờ Tour Đảo thu hộ lúc check-in». Khai ở đây vì `recompute()` có thể chạy trước dòng gắn. */
+let thuHo: ReturnType<typeof taoKhoiThuHo> | null = null;
 
 // ---- mốc 6 giờ + đặt gấp (ADR-0049 V12; bản vẽ docs/design/van-chuyen-dieu-phoi/project/07; ruling R-P15) ----
 // Mốc đọc từ GET /api/orders/moc-toi-thieu (đơn CHƯA lưu cũng cảnh báo được); chỉ để HIỆN — máy chủ quyết lúc lưu (canhBaoMoc) và lúc xác nhận (409).
@@ -740,6 +744,7 @@ function recompute(): void {
   // ADR-0243: tính thử lại sau trễ ngắn. Đang lưu thì không đặt hẹn mới (trang sắp chuyển đi, lần gọi bị cắt ngang để lại vé chống ghi trùng — nợ N1 của sổ điều phối);
   // hẹn đã đặt TRƯỚC lúc bấm lưu thì `setSaving(true)` huỷ (m1 của lượt soát Task 3).
   if (!saving) tinhThu?.capNhat();
+  if (!saving) thuHo?.capNhat();
 }
 
 for (const id of ["discount", "declaredDeposit"]) {
@@ -868,7 +873,8 @@ function collect(): OrderInput | OrderInputAn {
     paymentTerm: hinhThucChon(), // luôn gửi: khối ẩn thì là Trả trước, để PUT không giữ Trả sau cũ mà không còn chỗ chọn lại
     // ADR-0230 Đ2: gửi khi lựa chọn đã rõ; chưa hỏi được máy chủ mà nháp đang chọn ⇒ không gửi khoá (máy chủ giữ lựa chọn đang lưu, không tắt nhầm). Đi với paymentTerm PREPAID.
     ...(checkinDuoc || !checkinMuon ? { traLucCheckin: checkinChon() } : {}),
-    ...(coODatCoc ? { declaredDeposit: checkinChon() ? 0 : num("declaredDeposit") } : {}), // ADR-0197 Đ2: đơn Trả sau cũng gửi lời khai, không ép 0; «Trả lúc check-in» ẩn ô cọc ⇒ 0
+    ...(coODatCoc ? { declaredDeposit: anODatCoc() ? 0 : num("declaredDeposit") } : {}), // ADR-0197 Đ2: đơn Trả sau cũng gửi lời khai, không ép 0; «Trả lúc check-in» ẩn ô cọc ⇒ 0 (đơn luật sổ mới không ẩn)
+    ...(thuHo?.than() ?? {}), // ADR-0284 Đ4 mục 1: số nhờ thu hộ; ô không hiện ⇒ 0
     ...(orderUpdatedAt ? { expectedUpdatedAt: orderUpdatedAt } : {}),
     // Tư cách (ADR-0213 Đ3.1): chỉ khi LẬP đơn mà có tư cách để chọn; sửa đơn không gửi (đơn đã lập theo một tư cách thì không đổi bên đặt — máy chủ 409).
     ...(tuCachChon && !editId ? { tuCach: tuCachChon.partyId } : {}),
@@ -1041,6 +1047,8 @@ async function luu(datGap?: { entry: Entry; legKey: string; than: { lyDo: LyDoDa
     if (wide() || dangAn) (cham ? tieuDiemKhiCham(dich) : dich).focus({ preventScroll: true });
     return;
   }
+  await thuHo?.chot(); // còn lần hỏi đang hẹn ⇒ hỏi nốt, để số nhờ thu hộ không theo dịch vụ cũ
+  if (formLocked || saving) return;
   setSaving(true);
   try {
     const phanHoi = editId
@@ -1148,7 +1156,7 @@ function napBenDat(o: Api.OrderDetailDto): void {
 }
 
 /** Các ô thường của form mà đường nạp đơn điền (từ đơn đã lưu, hoặc từ bản chụp lúc hết phiên — ADR-0192). */
-type GiaTriO = Pick<Api.OrderDetailDto, "customerName" | "customerPhone" | "customerEmail" | "customerNote" | "discount" | "paymentNote" | "declaredDeposit" | "paymentTerm"> & { traLucCheckin?: boolean };
+type GiaTriO = Pick<Api.OrderDetailDto, "customerName" | "customerPhone" | "customerEmail" | "customerNote" | "discount" | "paymentNote" | "declaredDeposit" | "paymentTerm"> & { traLucCheckin?: boolean; nhoThuHo?: number | null; soLuongA?: boolean | null };
 /** Điền các ô thường; `giua` chạy đúng chỗ cũ của việc nạp bên đặt (sau tên + SĐT, trước email — ô tra hồ sơ khách tra theo SĐT vừa điền). */
 function napO(o: GiaTriO, giua: () => void): void {
   field("customerName").value = o.customerName;
@@ -1161,6 +1169,7 @@ function napO(o: GiaTriO, giua: () => void): void {
   (field("discount") as HTMLInputElement).value = o.discount ? grouped(o.discount) : "";
   field("paymentNote").value = o.paymentNote ?? "";
   (field("declaredDeposit") as HTMLInputElement).value = o.declaredDeposit ? grouped(o.declaredDeposit) : "";
+  thuHo?.nap(o.nhoThuHo ?? 0, o.soLuongA ?? null);
   datHinhThuc(o.paymentTerm, o.traLucCheckin === true);
 }
 
@@ -1244,6 +1253,7 @@ async function apBanChup(g: GiaTriForm): Promise<void> {
     declaredDeposit: t.declaredDeposit ?? 0,
     paymentTerm: t.paymentTerm ?? "PREPAID",
     traLucCheckin: t.traLucCheckin === true,
+    nhoThuHo: t.nhoThuHo ?? 0,
   };
   napO(o, () => {
     if (khoiBenDat.kieu === "chi-doc") return;
@@ -1491,6 +1501,8 @@ if (!soKhaiCuaDoiTac) {
 }
 byId("dat-coc-o").hidden = !coODatCoc;
 byId("dat-coc-goi-y").hidden = !coODatCoc;
+/** Câu gốc dưới ô khách đã trả đối tác (đơn luật cũ); đơn luật sổ mới của tài khoản Đối tác dùng câu khác vì số này không còn thành khoản thu. */
+const cauDatCocGoc = byId("dat-coc-goi-y").textContent ?? "";
 // Hai dòng đặt cọc của Tóm tắt do `recompute()` hiện khi có số khai (đặc tả 2026-11-20); ở đây giữ ẩn.
 ganViTriThongBao();
 picker.setTaiKhoan(staff.id); // ADR-0058 Đ8: nhóm đã chọn nhớ THEO TÀI KHOẢN trên máy — bộ chọn dựng trước khi biết tài khoản, trước dòng này không đọc / ghi bộ nhớ
@@ -1561,6 +1573,8 @@ const taiDauCheckin = (): Promise<DauCheckin[]> =>
 /** Đơn (nháp đã nạp, hoặc người dùng) muốn «Trả lúc check-in» — tách khỏi ô đang hiện như `hinhThucMuon`. */
 let checkinMuon = false;
 const checkinChon = (): boolean => checkinDuoc && oHinhThuc("TRA_LUC_CHECKIN").checked;
+/** ADR-0284 Đ4 mục 1: đơn theo luật sổ mới giữ ô «khách đã trả đối tác» cả khi chọn «Trả lúc check-in»; đơn luật cũ ẩn như ADR-0230. */
+const anODatCoc = (): boolean => checkinChon() && !(thuHo?.laLuatMoi() ?? false);
 /** Chọn «Trả lúc check-in»: một câu ngắn thay ô cọc (ẩn ô cọc của Đối tác nếu có). */
 function anHienCheckin(): void {
   // ADR-0285 Đ1: đối tác nay đổi được sang «Thanh toán ngay» — câu «Nhận vé trước…» chỉ đúng khi đang chọn «Trả sau». Câu khoá, câu của văn phòng: luôn hiện như cũ.
@@ -1570,8 +1584,9 @@ function anHienCheckin(): void {
   const cau = byId("tra-luc-checkin-cau");
   cau.textContent = CAU_TRA_LUC_CHECKIN_FORM;
   cau.hidden = !chon;
-  byId("dat-coc-o").hidden = !coODatCoc || chon;
-  byId("dat-coc-goi-y").hidden = !coODatCoc || chon;
+  byId("dat-coc-o").hidden = !coODatCoc || anODatCoc();
+  byId("dat-coc-goi-y").hidden = !coODatCoc || anODatCoc();
+  thuHo?.capNhat();
 }
 /** ADR-0197 Đ2, Đ3: ô cọc luôn có với tài khoản Đối tác, kể cả khi chọn Trả sau; chọn Trả sau thì thêm câu nhắc cọc không làm giảm nợ với Công ty. */
 function anHienDatCoc(): void {
@@ -1580,6 +1595,23 @@ function anHienDatCoc(): void {
   cau.textContent = CAU_COC_TRA_SAU;
   cau.hidden = !coODatCoc || !traSau || !soKhaiCuaDoiTac; // câu «cọc không làm giảm nợ với Công ty» chỉ nói với Đối tác
 }
+thuHo = taoKhoiThuHo({
+  checkin: checkinChon,
+  luonHoi: soKhaiCuaDoiTac,
+  layThan: () => {
+    if (entries.length === 0 || benDatId() === null) return null;
+    const t = collect() as OrderInput;
+    return {
+      services: t.services, discount: t.discount, paymentTerm: t.paymentTerm, traLucCheckin: checkinChon(), declaredDeposit: coODatCoc ? num("declaredDeposit") : 0,
+      ...(t.diemDen ? { diemDen: t.diemDen } : {}), ...(tuCachChon ? { tuCach: tuCachChon.partyId } : {}), ...(t.bookerPartyId ? { bookerPartyId: t.bookerPartyId } : {}),
+    };
+  },
+  sauKhiBiet: () => {
+    if (soKhaiCuaDoiTac) byId("dat-coc-goi-y").textContent = thuHo!.laLuatMoi() ? CHU_TAM.goiYKhachDatCoc : cauDatCocGoc;
+    anHienCheckin();
+    recompute();
+  },
+});
 /**
  * Hình thức của nháp hoặc người dùng đã chọn, tách khỏi ô đang hiện: `napTraSau` có thể đưa ô về Trả trước vì hết hạn mức, và các lần hỏi sau phải vẫn biết đơn muốn Trả sau.
  * Đọc từ ô thì lần hỏi thứ hai thấy Trả trước, xoá câu báo, và bấm lưu sẽ đổi đơn mà người dùng không được báo.

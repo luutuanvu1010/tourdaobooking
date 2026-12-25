@@ -1,5 +1,6 @@
 // Trang «Cài đặt lập đơn» (/cai-dat-lap-don — đặc tả 2026-11-26 menu Thiết lập nhiều tầng, câu 3; chủ duyệt «Duyệt cả ba»): mười một công tắc lập đơn của Toàn quyền,
 // trước nằm ở trang Tôi (ADR-0227 Đ2). Chốt chặn `moTrang` của bảng mục (ô settings.ops); mỗi thẻ vẫn chỉ hiện khi máy chủ trả `doiDuoc`, máy chủ kiểm lại khi ghi. Không innerHTML.
+import { ganCaiDatMocSo } from "./moc-so-cai-dat";
 import { ganCaiDatNhapTay } from "./nhap-tay-cai-dat";
 import { ganCaiDatAnKhach } from "./an-khach-cai-dat";
 import { ganCongTacDoiTac } from "./cong-tac-doi-tac-cai-dat";
@@ -25,6 +26,9 @@ if (!moTrang("caiDatLapDon", staff)) showError(byId("error"), "Trang này chỉ 
   const xet = (): void => { nhom.hidden = !nhom.querySelector(":scope > section:not([hidden])"); };
   new MutationObserver(xet).observe(nhom, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
 }
+
+// ADR-0283 Đ1: ngày bắt đầu cách ghi sổ mới — đứng đầu trang để thấy ngay chưa đặt hay đã đặt; chỉ Quản trị hệ thống (ô settings.ops; máy chủ kiểm lại).
+if (can(staff, "settings.ops")) void ganCaiDatMocSo(byId("moc-so-cai-dat"));
 
 // ---- Dịch vụ nhập tay (ADR-0061 điều 6): công tắc bật / tắt — chỉ Toàn quyền (ô settings.ops; máy chủ kiểm lại) ----
 if (can(staff, "settings.ops")) void ganCaiDatNhapTay(byId("nhap-tay-cai-dat"));

@@ -19,6 +19,8 @@ import { tripDeparted, tuChoiQuaMuon } from "../src/shared/trip-rules";
 import { ngayNgan, vnToday } from "../src/shared/vn-date";
 import { nhanTienDaTra } from "../src/shared/nhan-tien";
 import { cauNhacCheckin } from "../src/shared/tra-luc-checkin";
+import { CHU_TAM } from "../src/shared/so-luong-a-chu-tam";
+import { veCanThu } from "./tien-khach-don";
 import {
   EDIT_REASON_QUICK, departLabel, moneyEditServices, myJobChip, orderDepartDate, paxSummary, relLabel, sortMyJobs, telHref, type MyJobChipTone,
 } from "../src/shared/viec-cua-toi";
@@ -527,7 +529,10 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
   // -- Đơn của tôi --
   /** Tiền của đơn lấy từ billing (`POST /api/ledger/balances` — sổ tiền lượt 1, ADR-0026 đ9); `undefined` = chưa tải được (hiện "—", không đoán). */
   type TienDon = Api.LedgerBalancesResponse["balances"][string] | undefined;
-  function mineCard(a: Api.MyAssignmentDto, today: string, tien: TienDon): HTMLElement {
+  /** Số cần thu ở đơn theo luật sổ mới (ADR-0284 Đ6 mục 2, `POST /api/orders/can-thu`): thẻ chỉ có MỘT dòng tiền, không tổng tiền, không còn lại theo giá bán. `undefined` = đơn luật cũ. */
+  type CanThuDon = Api.CanThuNhieuDonResponse["canThu"][string] | "loi" | undefined;
+  function mineCard(a: Api.MyAssignmentDto, today: string, tienCu: TienDon, canThu: CanThuDon): HTMLElement {
+    const tien = canThu === undefined || canThu === "loi" ? tienCu : { daGiao: canThu.daChot, hoanThanh: canThu.daXong };
     const dates = a.services.map((s) => s.departDate);
     const departDate = orderDepartDate(dates);
     const departed = tripDeparted(dates, today);
@@ -580,17 +585,17 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
         h("a", { class: "hdv-call", href: telHref(a.customerPhone), "aria-label": `Gọi khách ${a.customerName}` }, icon("handset", 18), h("span", null, "Gọi")),
       ),
       serviceRows(a.services), // bản 1.39: bỏ dòng "HDV: <tên>" lặp ở từng thẻ — tên đã ở đầu khối
-      h(
+      canThu === "loi" ? h("p", { class: "hdv-note" }, CHU_TAM.chuaTaiTienKhach) : canThu ? h("div", { class: "hdv-note" }, ...veCanThu(canThu)) : h(
         "dl",
         { class: "hdv-money" },
         h("div", null, h("dt", null, "Tổng tiền"), h("dd", null, vnd(a.total))),
         // Số là đã thu ròng của billing (gồm cả tiền thu lúc giao). Nhãn theo ADR-0089 đ3 (một luật ở src/shared/nhan-tien.ts): chưa Đã giao → "Khách hàng đã
         // trả trước", sau Đã giao → "Đã thu" (Việc của tôi không có đơn huỷ).
-        h("div", null, h("dt", null, nhanTienDaTra({ status: a.status, deliveredAt: tien?.daGiao ? "x" : null }).nhan), h("dd", null, tien ? vnd(tien.daThu) : "—")),
-        h("div", null, h("dt", null, "Còn lại"), h("dd", { class: tien && tien.conLai > 0 ? "money-due" : null }, tien ? vnd(tien.conLai) : "—")),
+        h("div", null, h("dt", null, nhanTienDaTra({ status: a.status, deliveredAt: tienCu?.daGiao ? "x" : null }).nhan), h("dd", null, tienCu ? vnd(tienCu.daThu) : "—")),
+        h("div", null, h("dt", null, "Còn lại"), h("dd", { class: tienCu && tienCu.conLai > 0 ? "money-due" : null }, tienCu ? vnd(tienCu.conLai) : "—")),
       ),
       // ADR-0230 Đ2 mục 2: đơn «Trả lúc check-in» — HDV thu tiền mặt khi khách check-in; số «còn thu» từ sổ tiền (không đoán khi chưa tải được).
-      a.traLucCheckin && a.status === "confirmed" && !tien?.daGiao ? h("p", { class: "hdv-note" }, cauNhacCheckin(tien ? tien.conLai : null, vnd)) : null,
+      a.traLucCheckin && a.status === "confirmed" && !tien?.daGiao ? h("p", { class: "hdv-note" }, cauNhacCheckin(tienCu ? tienCu.conLai : null, vnd, canThu !== undefined)) : null,
       tien?.daGiao ? h("p", { class: "hdv-note" }, tien.hoanThanh ? "Hoàn thành." : "Đối tác đã trả đủ: đơn đã khoá.") : null,
       a.status === "draft" ? h("p", { class: "hdv-note" }, "Đơn chưa xác nhận — chưa thể huỷ hay sửa số khách.") : null,
       // bản 1.39: "Xem đơn" mở trang đơn (hướng dẫn viên xem được đơn mình đang phụ trách — máy chủ quyết). Ghi tiền đã thu / bấm "Đã giao – đã thu đủ"
@@ -603,9 +608,15 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
       const { assignments } = await api<Api.MyAssignmentsResponse>(`/api/dispatch/mine${qDD()}`);
       // Tiền từng đơn: MỘT lời gọi billing cho cả danh sách; lỗi thì thẻ hiện "—" (không đoán số) — danh sách vẫn hiện.
       // ADR-0279 Đ3 mục 5 (chủ chọn 3a): màn này xin riêng số BÁN LẺ (`banLe`) — hướng dẫn viên cần biết còn phải thu của khách bao nhiêu; Đơn hàng, Trang chủ hiện số đại lý còn nợ.
+      // ADR-0284 Đ6 (đơn theo luật sổ mới): số cần thu, gọi cạnh `balances`. Hỏng lời gọi này mà số bán lẻ cũng vắng khoá ở một đơn đã xác nhận ⇒ báo chưa tải được, không hiện tổng tiền.
+      const layCanThu = assignments.length
+        ? api<Api.CanThuNhieuDonResponse>("/api/orders/can-thu", { method: "POST", body: { orderIds: assignments.map((a) => a.orderId) } }).then((r) => r.canThu, () => null)
+        : Promise.resolve({} as Api.CanThuNhieuDonResponse["canThu"]);
       const tien = assignments.length
         ? await api<Api.LedgerBalancesResponse>("/api/ledger/balances", { method: "POST", body: { orderIds: assignments.map((a) => a.orderId), banLe: true } }).then((r) => r.balances, () => ({}) as Api.LedgerBalancesResponse["balances"])
         : {};
+      const canThu = await layCanThu;
+      const canThuCua = (a: Api.MyAssignmentDto): CanThuDon => (canThu === null ? (tien[a.orderId] === undefined && a.status === "confirmed" ? "loi" : undefined) : canThu[a.orderId]);
       const today = vnToday(new Date());
       const rows = sortMyJobs(
         assignments.map((a) => ({ a, orderCode: a.orderCode, status: a.status, departDate: orderDepartDate(a.services.map((s) => s.departDate)), departed: tripDeparted(a.services.map((s) => s.departDate), today) })),
@@ -615,7 +626,7 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
       mineEmpty.hidden = assignments.length > 0;
       // bản 1.39: tiêu đề nhóm "Đã đi tour" trước thẻ đầu tiên đã đi (cùng điều kiện xếp cuối của `sortMyJobs`: đã xác nhận và qua ngày đi)
       const daDi = rows.findIndex((r) => r.status === "confirmed" && r.departed);
-      const the = rows.map((r) => mineCard(r.a, today, tien[r.a.orderId]));
+      const the = rows.map((r) => mineCard(r.a, today, tien[r.a.orderId], canThuCua(r.a)));
       if (daDi >= 0) the.splice(daDi, 0, h("h3", { class: "hdv-nhom" }, "Đã đi tour"));
       replaceChildren(mineList, ...the);
       return true;
