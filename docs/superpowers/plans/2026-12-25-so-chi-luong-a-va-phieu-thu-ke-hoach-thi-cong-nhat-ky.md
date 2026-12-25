@@ -243,14 +243,14 @@ Câu báo lỗi hiếm gặp gộp một dòng. Cột «Câu khác» trống ngh
 | 3 | Trang đơn, sửa xong | Đã sửa tiền khách đã trả. | Đã lưu. |
 | 4 | Trang đơn, «Việc của tôi», mất mạng | Chưa tải được tiền của khách. Tải lại đơn rồi thử lại. | |
 | 5 | Hướng dẫn viên, khách trả đủ bằng đường khác | Khách không còn phải trả thêm ở đơn này | Không cần thu của khách nữa |
-| 6 | Form đơn, dưới ô nhờ thu hộ | Tiền mặt hướng dẫn viên thu của khách lúc check-in. Máy điền sẵn số khách còn phải trả, bạn sửa được. | Để nguyên thì hướng dẫn viên thu đúng số khách còn phải trả. |
-| 7 | Form đơn, bỏ «Trả lúc check-in» | Đơn không còn «Trả lúc check-in» nên số nhờ Tour Đảo thu hộ đã về 0 ₫. | Đã bỏ số nhờ thu hộ vì khách không trả lúc check-in. |
+| 6 | Form đơn, dưới ô nhờ thu hộ | Tiền mặt hướng dẫn viên sẽ thu của khách khi check-in. Đã điền sẵn số khách còn thiếu, bạn sửa được. Ghi 0 nếu không nhờ thu. | Để nguyên thì hướng dẫn viên thu đúng số khách còn phải trả. |
+| 7 | Form đơn, bỏ «Trả lúc check-in» | Bạn đã bỏ «Trả lúc check-in» nên Tour Đảo không thu hộ nữa (số về 0 ₫). | Đã bỏ số nhờ thu hộ vì khách không trả lúc check-in. |
 | 8 | Form đơn của đối tác, dưới ô đặt cọc | Số tiền bạn đã nhận của khách, in trên giấy gửi khách. Số này không vào sổ và không làm giảm số bạn nợ Tour Đảo. | Ghi để in giấy cho khách; bạn vẫn trả Tour Đảo đủ giá đại lý. |
-| 9 | Đổi đối tác, câu hỏi | Đơn đang ghi hai số dưới đây cho đối tác cũ. Giữ hay sửa lại cho đối tác mới, rồi bấm lưu. | Kiểm lại hai số này cho đối tác mới rồi bấm lưu. |
-| 10 | Đổi đối tác, người không sửa được số | Bạn giữ hai số này được. Cần sửa thì nhờ người lập đơn hoặc Quản trị. | |
+| 9 | Đổi đối tác, câu hỏi | Đơn đang có hai số tiền của đối tác cũ. Xem lại cho đúng với đối tác mới rồi bấm «Lưu khách». | Kiểm lại hai số này cho đối tác mới rồi bấm lưu. |
+| 10 | Đổi đối tác, người không sửa được số | Bạn giữ hai số này được. Cần sửa thì nhờ người lập đơn, «Người phụ trách» hoặc Quản trị. | |
 | 11 | Đổi sang người không phải đối tác | Đơn này ghi nợ cho đối tác nên chỉ đổi được sang một đối tác khác. | Đơn này chỉ đổi được sang đối tác khác. |
 | 12 | Cài đặt lập đơn, tên khối | Ngày bắt đầu cách ghi sổ mới | Ngày bắt đầu tách tiền khách và tiền đối tác |
-| 13 | Khối đó, giải thích | Từ ngày này, đơn của đối tác khi xác nhận chỉ ghi vào sổ số đối tác phải trả Tour Đảo. Tiền khách trả cho đối tác không vào sổ, chỉ in trên giấy gửi khách. Đơn đã xác nhận trước đó giữ cách cũ. | |
+| 13 | Khối đó, giải thích | Từ ngày này, sổ công nợ chỉ ghi số đối tác phải trả Tour Đảo. Tiền khách đưa cho đối tác không ghi sổ, chỉ in trên giấy gửi khách. | |
 | 14 | Khối đó, cảnh báo vàng | Không lùi ngày được: chỉ chọn được hôm nay hoặc ngày sau. Đơn đã xác nhận theo cách mới thì không quay về cách cũ. | |
 | 15 | Khối đó, trạng thái (6 chữ) | Chưa đặt ngày · Mọi đơn vẫn ghi sổ theo cách cũ. / Đã đặt ngày · Áp dụng từ … Tới ngày đó, đơn vẫn ghi sổ theo cách cũ. / Đang áp dụng · Áp dụng từ … | |
 | 16 | Khối đó, ô và hai nút | Ngày bắt đầu · Đặt ngày bắt đầu · Dừng cách ghi sổ mới | Bật từ ngày này · Ngừng áp dụng |
@@ -264,10 +264,55 @@ Câu báo lỗi hiếm gặp gộp một dòng. Cột «Câu khác» trống ngh
 | 24 | Nhập số quá trần (2) | Số «Đối tác đã thu của khách» lớn hơn số khách còn phải trả. Nhập tối đa … / Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Nhập tối đa … | Quá số khách còn phải trả. Tối đa … |
 | 25 | Nhờ thu hộ không áp (4) | Chỉ đơn «Trả lúc check-in» mới nhờ Tour Đảo thu hộ được. / Đơn này khách trả tiền cho đối tác nên không nhờ Tour Đảo thu hộ được. / Đơn này không nhờ Tour Đảo thu hộ được. (ba câu kèm: Đưa số nhờ thu hộ về 0 rồi lưu lại.) / Số nhờ thu hộ phải là số nguyên, không âm (đồng). | |
 | 26 | Người duyệt đơn gặp số sai (2) | Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Hãy trả đơn để người lập sửa số đó, rồi xác nhận lại. / Đơn này không nhờ Tour Đảo thu hộ được. Hãy trả đơn để người lập đưa số nhờ thu hộ về 0, rồi xác nhận lại. | |
-| 27 | Không sửa được hai số (7) | Đơn này không sửa được số tiền khách đã trả. / Đơn còn nháp: sửa hai số này ở form đơn. / Đơn đã hoàn thành, không sửa được số tiền khách đã trả. / Đơn đã tới bước «Đối tác đã trả đủ», không sửa được số nhờ thu hộ. / Chỉ người lập đơn, Bán hàng đang phụ trách đơn, Quản trị hoặc Quản trị hệ thống mới sửa được số tiền khách đã trả. / Nhập số tiền cần sửa. / Chưa đọc được số tiền của đơn. Tải lại rồi thử lại. | |
+| 27 | Không sửa được hai số (7) | Đơn này không sửa được số tiền khách đã trả. / Đơn còn nháp: sửa hai số này ở form đơn. / Đơn đã hoàn thành, không sửa được số tiền khách đã trả. / Đơn đã tới bước «Đối tác đã trả đủ», không sửa được số nhờ thu hộ. / Chỉ người lập đơn, Bán hàng đang là «Người phụ trách» của đơn, Quản trị hoặc Quản trị hệ thống mới sửa được số tiền khách đã trả. Nếu bạn là «Bán hàng phụ trách», hãy nhờ một trong những người đó. / Nhập số tiền cần sửa. / Chưa đọc được số tiền của đơn. Tải lại rồi thử lại. | |
 | 28 | Giấy báo huỷ gửi khách (2) | Theo chính sách của Tour Đảo, khoản đã trả cho Tour Đảo không được hoàn lại khi khách huỷ. / Tour Đảo sẽ liên hệ quý khách về khoản đã trả cho Tour Đảo. | |
 | 29 | Lúc xác nhận đơn, máy chủ trục trặc | Chưa đọc được cài đặt sổ công nợ — thử lại sau ít phút. | |
 | 30 | Bước chốt (câu tạm tới khi L5 xong) | Đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được. | Không cần chọn, L5 xoá |
+
+## Lượt sửa L4 (25/12/2026, sau người kiểm tiền và người chấm giao diện; người thi công ghi, CHƯA có người kiểm độc lập)
+
+### Đã sửa
+
+1. Ô nhờ thu hộ của form: số đã lưu, kể cả 0, được giữ; Lưu chờ cả lần hỏi đang bay; ô và câu báo đứng ngay dưới hình thức thanh toán ở cả hai loại form, tự vào tầm nhìn khi vừa bấm. Luật ở `src/shared/thu-ho-form.ts`.
+2. Bài «Đổi bên đặt» trong Thùng rác gọi chính `changeBooker`, chạy đúng câu nó gửi.
+3. Form «Sửa tiền khách đã trả»: lỗi dưới đúng ô, giữ số đang gõ. Công tắc ô đặt cọc Tắt: máy chủ và form cùng cho hạ, cấm nâng.
+4. Hướng dẫn viên: hết phải thu thì nói rõ; thấy số đã báo thu, số đã được xác nhận; danh sách Đơn hàng chỉ hiện số cần thu (điểm 2, 3).
+5. Phiếu công nợ có khoản chờ: số cần chuyển là số đậm duy nhất, ngay trên mã QR.
+6. Quét vé: câu «thu xong thì quét lại» theo số còn cần thu.
+7. Hoàn khoản không phải tiền mặt không trừ vào tiền mặt đã thu hộ.
+8. Đặt lại ngày bắt đầu xa hơn: hộp hỏi nói rõ hệ quả.
+9. Nháp «Trả lúc check-in» chưa ai xem số nhờ thu hộ: không xác nhận được theo luật mới (điểm 1). Cột `orders.collect_on_behalf_reviewed`, trigger `orders_collect_on_behalf_unreviewed`, nối vào migration 0242.
+10. Khách trả dư: một câu (điểm 5). Câu 403 của lệnh sửa hai số nói đúng người (điểm 6), không đổi quyền.
+
+### Phải gỡ ở L9
+
+- Câu «Chưa dùng được lúc này…» ở khối và hộp hỏi đặt ngày bắt đầu (`CHU_TAM.manDatMoc.chuaDungDuoc`, `#moc-so-chua-dung-duoc`), khi L5 đã làm xong bước chốt.
+
+### Người thi công tự chọn (người kiểm soi lại)
+
+1. Tiền trả lại khách trừ vào khoản không phải tiền mặt trước, hình thức hoàn nào cũng vậy. Hoàn đúng khoản tiền mặt trong khi đơn còn khoản khác thì máy vẫn trừ khoản khác, nên hướng dẫn viên không được báo thu lại: sổ không ghi hoàn cho khoản nào.
+2. Số nhờ thu hộ lớn hơn 0 thì coi như đã xem. Số 0 đã xem nhưng sau đó đổi dịch vụ thì vẫn giữ, không hỏi lại.
+3. Lưu bằng bản giao diện không gửi số nhờ thu hộ thì giữ dấu «đã xem» đang có; gửi số 0 mà không kèm dấu thì về «chưa ai xem».
+4. Đơn chỉ có quầy nhà cung cấp bán, hoặc khách đã trả đủ đối tác, vẫn phải có người xem số nhờ thu hộ (là 0) một lần. Theo đúng chữ lời chủ, không tự đặt ngoại lệ.
+5. Công tắc ô đặt cọc Tắt: hạ về số nào cũng được, không chỉ về 0 (ADR-0284 Đ4 mục 5 «hạ thì luôn được»). Nháp thì đối tác không có ô để hạ; hạ được sau khi xác nhận.
+6. Câu khách trả dư giữ phần đầu là chữ ADR-0284 Đ7, nối thêm vế ai phải hoàn.
+7. Quét vé mà không đọc được số cần thu: câu chung của ADR-0282, không đoán.
+8. Đơn huỷ luật mới trong danh sách của hướng dẫn viên: không hiện số tiền nào.
+9. Ở form, cờ «đã xem» do trình duyệt gửi; máy chủ không tự biết người lập có đọc hay không.
+
+### Chữ tạm thêm, sửa
+
+Sửa: dòng 6, 7, 9, 13 của bảng chữ tạm và câu 403 ở dòng 27, theo người chấm và điểm 6. Thêm, cùng tệp `src/shared/so-luong-a-chu-tam.ts`: `khongThuThem`, `daThuDaXacNhan`, `chiGhiKhiDuaThem`, `duKhongHoan`, `duHoanHet`, `duHoanMotPhan`, `suaTienKhachChuaDoi`, `soCanChuyen`, `chuyenDungSoNay`, `khongCanChuyen`, `hauQuaDatXaHon`, `chuaDungDuoc`, `thuHoChuaXem`, `thuHoChuaXemNho`, `thuHoChuaXemNguoiXet`.
+
+### Bằng chứng
+
+- Đỏ trước xanh sau: ô nhờ thu hộ (bốn bài đỏ trên luật cũ, gồm số 0 bị điền đè và lần hỏi đang bay). Các việc khác: bài viết cùng lúc với mã, thay lượt đỏ bằng phép phá.
+- Phá có chủ ý, đỏ cả rồi hoàn nguyên: xem bốn dòng mới và hai dòng sửa của `docs/SO-HANG-RAO.md`; thêm: khoá Thùng rác chỉ canh một cột; bỏ cổng «đơn đã chốt» ở lệnh đổi đối tác; bỏ điều kiện dấu của `cocLuatMoi`; tính sai phần Tour Đảo phải hoàn (lần đầu KHÔNG đỏ, đã thêm bài).
+- `src/so-luong-a-dau-0.test.ts` xanh, không chụp lại mẫu; chỉ khai thêm cột mới vào danh sách cột, giá trị phải bằng 0.
+- Bài: 382 tệp Thùng rác, migration, orders, billing, receipt, vé: 4.116 đạt, 1 đỏ (`khong-can-gio-don`, đỏ chập chờn khi hai lần bật tắt rơi vào cùng một mili giây, chạy lại hai trên ba lần xanh; không do lượt này). 314 tệp sổ sách và `src/shared`: xanh sau khi đọc lại ba bài Hướng dẫn Kho vé, Quét vé, Đối chiếu vé (không câu nào sai) và ghi lại dấu vân.
+- E2E trên D1 cục bộ: tien-khach-tren-don (thêm ca chưa ai xem số nhờ thu hộ), khoan-nop, tra-luc-checkin xanh.
+- Chrome: `hai-luong-tien-smoke.mjs` 32/32 ở 390 và 1280, có axe; có phép kiểm «thấy ngay, không cuộn». Đơn luật cũ: `don-doi-tac-theo-no-smoke` 11, `tra-truoc-smoke` 8, `dat-coc-smoke` 18, `tra-ngay-smoke` 10 bước, đạt trọn. Hai lỗi tìm ra nhờ kịch bản và xem ảnh, đã sửa: ô nhờ thu hộ ở form đối tác máy tính nằm dưới thanh nút; số cần thu đè lên cột Trạng thái ở danh sách Đơn hàng máy tính.
+- Chưa chạy: `npm test` trọn bộ, iPhone thật, người chấm giao diện.
 
 ## L5 — bước chốt ghi thẳng, «Hoàn thành», Phiếu sau chốt (25/12/2026; nhánh `claude/so-luong-a-l5` tách từ `ab70da75a`; người thi công ghi, CHƯA có người kiểm độc lập)
 
