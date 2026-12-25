@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cauConLaiGhiThu, cauLechConLai, soTienDienSan } from "./so-tien-ghi-thu.ts";
+import { cauCanThuGhiThu, cauConLaiGhiThu, cauLechCanThu, cauLechConLai, soTienDienSan } from "./so-tien-ghi-thu.ts";
 
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
 
@@ -37,4 +37,14 @@ test("số thu nhiều hơn Còn lại: báo khách trả dư", () => {
 test("ô trống (0) hoặc không có Còn lại: không báo lệch", () => {
   assert.equal(cauLechConLai(0, 1_500_000, vnd), null);
   assert.equal(cauLechConLai(500_000, 0, vnd), null);
+});
+
+test("đơn luật sổ mới (ADR-0284 ví dụ 3): điền sẵn số cần thu; gõ 800.000 khi cần thu 550.000 ⇒ báo nhiều hơn 250.000; cần thu 0 mà vẫn ghi ⇒ cũng báo", () => {
+  assert.equal(soTienDienSan(550_000, null), 550_000);
+  assert.equal(cauCanThuGhiThu(550_000, vnd), "Cần thu của khách 550.000 ₫. Ô số tiền đã điền sẵn số này; nếu khách thực trả khác thì sửa lại cho đúng số đã thu.");
+  assert.equal(cauCanThuGhiThu(0, vnd), null);
+  assert.equal(cauLechCanThu(800_000, 550_000, vnd), "Nhiều hơn số cần thu 250.000 ₫.");
+  assert.equal(cauLechCanThu(300_000, 550_000, vnd), "Ít hơn số cần thu 250.000 ₫.");
+  assert.equal(cauLechCanThu(100_000, 0, vnd), "Nhiều hơn số cần thu 100.000 ₫.");
+  for (const [so, can] of [[550_000, 550_000], [0, 550_000]]) assert.equal(cauLechCanThu(so!, can!, vnd), null);
 });

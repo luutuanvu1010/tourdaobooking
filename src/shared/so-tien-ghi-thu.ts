@@ -22,3 +22,14 @@ export function cauLechConLai(so: number, conLai: number, vnd: (n: number) => st
     ? `Ít hơn số Còn lại ${vnd(lech)} — sau khi ghi, đơn vẫn còn phải thu ${vnd(lech)}.`
     : `Nhiều hơn số Còn lại ${vnd(lech)} — sau khi ghi, khách trả dư ${vnd(lech)}.`;
 }
+
+// Đơn theo luật sổ mới (ADR-0284 Đ6 mục 3): số điền sẵn là số cần thu của khách (`CanThuKhachDto.canThu`, gọi `soTienDienSan(canThu, null)`), không phải «Còn lại» theo giá bán.
+/** Câu nhắc trên ô số tiền. null khi không còn gì cần thu. */
+export function cauCanThuGhiThu(canThu: number, vnd: (n: number) => string): string | null {
+  return canThu > 0 ? `Cần thu của khách ${vnd(canThu)}. Ô số tiền đã điền sẵn số này; nếu khách thực trả khác thì sửa lại cho đúng số đã thu.` : null;
+}
+/** Câu báo số lệch TRƯỚC khi ghi, không chặn (tiền thật). Cần thu 0 mà vẫn ghi thì cũng báo. null khi bằng nhau hoặc ô trống. */
+export function cauLechCanThu(so: number, canThu: number, vnd: (n: number) => string): string | null {
+  if (so <= 0 || so === canThu) return null;
+  return `${so > canThu ? "Nhiều" : "Ít"} hơn số cần thu ${vnd(Math.abs(so - canThu))}.`;
+}

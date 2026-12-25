@@ -213,3 +213,13 @@ test("ADR-0225 Đ2: đơn chỉ thu hộ tiền mặt — bỏ «Công ty (vào 
   assert.deepEqual(hinhThucChoPhep({ chiTienMat: true, laDoiTac: true, nguoiThu: "toi" }), ["BANK_TRANSFER", "CASH", "OTHER"]);
   assert.deepEqual(hinhThucChoPhep({ chiTienMat: false, laDoiTac: false, nguoiThu: "toi" }), ["BANK_TRANSFER", "CASH", "OTHER"]);
 });
+
+test("đơn luật sổ mới (ADR-0284 Đ7): văn phòng chỉ còn «Tôi thu» và «Khách trả tại quầy»; tài khoản Đối tác không có lựa chọn nào; kênh thu Tắt cũng vậy, câu thay form không bảo đối tác tự ghi", () => {
+  assert.deepEqual(giaTri(B.luaChonNguoiThu(DL, null, false, true, true)), ["toi", "ncc:pty-ncc"]);
+  assert.deepEqual(giaTri(B.luaChonNguoiThu(DL, null, false, false, true)), ["toi", "ncc:pty-ncc"], "không dựa vào cờ chỉ tiền mặt");
+  assert.deepEqual(B.luaChonNguoiThu(DL, null, true, true, true), []);
+  const tat = { congTyThu: false as const, nguoiLapTen: "Đại Lý A", nguoiLapLaBenDatHuong: true, nguoiLapPartyId: "p" };
+  for (const doiTac of [true, false]) assert.deepEqual(B.luaChonNguoiThu(DL, tat, doiTac, true, true), []);
+  assert.equal(B.cauThayFormGhiThu(true), "Đơn này không ghi tiền khách trả cho đối tác vào sổ. Hãy sửa số trên đơn.");
+  assert.equal(B.cauThayFormGhiThu(false), B.CAU_DOI_TAC_TU_GHI);
+});

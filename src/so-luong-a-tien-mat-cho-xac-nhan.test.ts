@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { ADM, BEN, HDV, KT, KT2, NCC, SALES, SUP, capHanMuc, datMocSo, demGhi, dongSo, donB, dung, dvMau, ghiThay, huyKhoanThu, khoanCuoi, khoiVe, loi, manHanMuc, ngayVN, nopThang, phieu, phieuDu, phuTrach, thu, tienVe, veMo, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { seedStaff } from "../tests/audit/harness.mjs";
-import { CAU_QUET_DOI_TAC_CHUA_TRA_DU } from "./shared/ket-qua-quet.ts";
+import { CAU_QUET_DOI_TAC_CHECKIN, CAU_QUET_DOI_TAC_DON_THUONG } from "./shared/ket-qua-quet.ts";
 import { canDoiChieu, sinhDongLanThu } from "./modules/billing/rules.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -241,8 +241,8 @@ test("danh sách khoản nộp chờ: tiền mặt nhân viên chờ không bị
 });
 
 // Chủ dự án chốt 25/12/2026 (chọn «1», làm rõ ADR-0287 mục 6): vé đã gửi khách giữ cảnh báo vàng, người quét gọi văn phòng rồi quyết; «khoá lại» chỉ áp cho vé CHƯA gửi.
-test("Kế toán huỷ khoản chờ khi vé đã gửi khách và một vé đã dùng: vé đã dùng giữ nguyên, vé chưa dùng không bị thu nhưng quét ra cảnh báo vàng «chưa thu đủ»", async () => {
-  const w = await dung();
+for (const checkin of [false, true]) test(`${checkin ? "đơn «Trả lúc check-in»" : "đơn thường"} — Kế toán huỷ khoản chờ khi vé đã gửi khách và một vé đã dùng: vé đã dùng giữ nguyên, vé chưa dùng không bị thu nhưng quét ra cảnh báo vàng «chưa thu đủ», câu theo hình thức của đơn (ADR-0282 Đ9)`, async () => {
+  const w = await dung({ checkin });
   await datMocSo(w);
   // Dịch vụ mẫu có vé Tour Đảo, kho 2 vé (khuôn src/modules/ve-dien-tu/quet-route.test.ts); đơn đi hôm nay để quét được.
   const AT = "2026-01-01T00:00:00.000Z";
@@ -254,7 +254,7 @@ test("Kế toán huỷ khoản chờ khi vé đã gửi khách và một vé đ�
   const ve = ["A", "B"].map((c, i) => ({ noiDung: PNG(i + 1), maVe: `TD1.${c.repeat(26)}`, tuNgay: ngayVN(-1), denNgay: ngayVN(30), soSeri: lo.json.soSeri[i] }));
   assert.equal((await w.call("POST", `/api/ve/lo/${lo.json.loId}/ve`, { as: KT, body: { ve } })).json.themDuoc, 2);
   assert.equal((await w.call("POST", `/api/ve/lo/${lo.json.loId}/xac-nhan`, { as: KT, body: {} })).status, 200);
-  const id = await donB(w, {}, [{ ...dvMau(), departDate: ngayVN(0) }]);
+  const id = await donB(w, checkin ? { traLucCheckin: true } : {}, [{ ...dvMau(), departDate: ngayVN(0) }]);
   phuTrach(w, id);
   const rid = await ghi(w, id, 997_500);
   assert.equal(await veMo(w, id), true);
@@ -272,6 +272,6 @@ test("Kế toán huỷ khoản chờ khi vé đã gửi khách và một vé đ�
   assert.deepEqual([veCuaDon(), w.q("SELECT count(*) AS n FROM vdt_scan WHERE ket_qua = 'DA_TINH'")[0].n], [truoc, 1], "không vé nào bị thu, lượt đã dùng còn nguyên");
   assert.equal((await quet(m1)).json.ma, "DA_DUNG");
   const v = (await quet(m2)).json;
-  assert.deepEqual([v.mau, v.ma, v.cau], ["VANG", "CHUA_THU_DU", CAU_QUET_DOI_TAC_CHUA_TRA_DU]);
+  assert.deepEqual([v.mau, v.ma, v.cau], ["VANG", "CHUA_THU_DU", checkin ? CAU_QUET_DOI_TAC_CHECKIN : CAU_QUET_DOI_TAC_DON_THUONG]);
   assert.equal((await quet(m2, { chuaThu: true })).json.mau, "XANH", "người quét xác nhận thì vẫn cho đi, lượt ghi «chưa thu»");
 });

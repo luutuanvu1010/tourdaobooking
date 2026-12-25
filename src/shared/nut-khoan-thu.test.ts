@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cauXacNhanDaNhan, hienNutSuaKhoanThu } from "./nut-khoan-thu.ts";
+import { cauXacNhanDaNhan, dongDangGiuHien, hienNutSuaKhoanThu } from "./nut-khoan-thu.ts";
 
 const khoan = { id: "k1", traLai: false, daDao: false, laDongDao: false };
 
@@ -56,4 +56,12 @@ test("ghiSoNoiBo (người kiểm I-1): «Sửa khoản thu», «Đã nộp», �
     assert.equal(ghiSoNoiBo(ai(["SUPER_ADMIN", "PARTNER"]), op), false, `lai Toàn quyền + Đối tác — ${op}`);
     assert.equal(ghiSoNoiBo(ai(["ADMIN"]), op), false, `Quản trị — ${op}`);
   }
+});
+
+test("đơn luật sổ mới: khoản tiền mặt nhân viên còn chờ Kế toán không có nút sửa (máy chủ từ chối); dòng «đang giữ» của bên đặt không hiện, của nhân viên vẫn hiện", () => {
+  assert.equal(hienNutSuaKhoanThu(khoan, { choXacNhan: [], choNhanVien: ["k1"], donDaHuy: false }), false);
+  assert.equal(hienNutSuaKhoanThu(khoan, { choXacNhan: [], choNhanVien: ["k2"], donDaHuy: false }), true);
+  const ds = [{ partyId: "ben", soTien: 1 }, { partyId: "hdv", soTien: 2 }];
+  assert.deepEqual(dongDangGiuHien(ds, { soLuongA: true, benDatId: "ben" }), [ds[1]]);
+  assert.deepEqual(dongDangGiuHien(ds, { soLuongA: false, benDatId: "ben" }), ds, "đơn luật cũ như hôm nay");
 });

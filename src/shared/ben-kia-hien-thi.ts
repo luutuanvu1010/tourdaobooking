@@ -4,6 +4,7 @@
 // Nguồn dữ liệu: `OrderPaymentsResponse.benKia` (máy chủ tính bằng CÙNG `benDatHuong` / `nhaCungCapCuaDon` mà lệnh ghi khoản thu dùng; null với tài khoản giữ
 // quyền Đối tác, đơn nháp, đơn chưa chụp, đơn đã giao) — giao diện KHÔNG tự suy đơn có đại lý / quầy nhà cung cấp hay không.
 import { CHU_TAM } from "./so-luong-a-chu-tam.ts";
+import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "./so-luong-a.ts";
 import type { BenKiaLuaChonDto, ChoChupBuDto, LanThuInput, OrderPaymentsResponse, ThuongMaiVanPhongDto } from "./contracts.ts";
 import { can, holdsPartner, type PermissionHolder } from "./permissions.ts";
 
@@ -16,6 +17,8 @@ const TIEN_TO_NCC = "ncc:";
 
 /** Câu thay form «Nhập khoản thu» khi văn phòng mở đơn mang dấu Tắt mà không có lựa chọn người thu nào (ADR-0178 Đ1 mục 2). */
 export const CAU_DOI_TAC_TU_GHI = "Đối tác lập đơn tự ghi khoản thu của đơn này.";
+/** Câu thay form khi không có lựa chọn người thu: đơn theo luật sổ mới thì đối tác cũng không ghi khoản thu, dùng câu ADR-0284 Đ11. */
+export const cauThayFormGhiThu = (soLuongA: boolean): string => (soLuongA ? CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC : CAU_DOI_TAC_TU_GHI);
 
 /**
  * Ô «Người thu tiền» của form «Nhập khoản thu»: luôn có Công ty và «Tôi thu»; thêm «Khách trả cho đại lý <tên>» khi đơn có đại lý được hưởng, và mỗi quầy nhà cung cấp
@@ -24,7 +27,11 @@ export const CAU_DOI_TAC_TU_GHI = "Đối tác lập đơn tự ghi khoản thu 
  * Đối tác ⇒ chỉ «Tôi thu»; văn phòng ⇒ «Khách trả cho đại lý <tên người lập>» khi hồ sơ người lập là bên đặt được hưởng, không thì rỗng (nơi gọi hiện `CAU_DOI_TAC_TU_GHI`).
  * Máy chủ vẫn kiểm lại (`kiemNguoiThuKenh`, trigger 0144).
  */
-export function luaChonNguoiThu(benKia: BenKiaLuaChonDto | null, kenhThu?: OrderPaymentsResponse["kenhThu"], laDoiTac = false, chiTienMat = false): LuaChon[] {
+export function luaChonNguoiThu(benKia: BenKiaLuaChonDto | null, kenhThu?: OrderPaymentsResponse["kenhThu"], laDoiTac = false, chiTienMat = false, soLuongA = false): LuaChon[] {
+  if (soLuongA) { // ADR-0284 Đ7: văn phòng chỉ «Tôi thu», «Khách trả tại quầy»; Đối tác không ghi khoản thu nào; kênh thu Tắt ⇒ máy chủ không nhận người thu nào
+    if (laDoiTac || kenhThu?.congTyThu === false) return [];
+    return [{ value: "toi", nhan: "Tôi thu" }, ...(benKia?.nhaCungCap ?? []).map((n) => ({ value: `${TIEN_TO_NCC}${n.partyId}`, nhan: `Khách trả tại quầy ${n.ten}` }))];
+  }
   if (kenhThu?.congTyThu === false) {
     if (laDoiTac) return [{ value: "toi", nhan: "Tôi thu" }];
     if (kenhThu.nguoiLapLaBenDatHuong) return [{ value: "ben_dat", nhan: `Khách trả cho đại lý ${kenhThu.nguoiLapTen ?? benKia?.benDat?.ten ?? ""}`.trim() }];

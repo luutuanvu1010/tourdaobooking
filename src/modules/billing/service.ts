@@ -30,7 +30,7 @@ import { trangThaiBienLai } from "../../shared/bien-lai";
 import { CAU_CONG_TY_THU_TRUNG, CAU_QUYET_TOAN_TRUNG, cauDoiTacConNo } from "../../shared/cong-no-dai-ly";
 import { coNopChoCuaBen, coNopChoCuaNguoi, laPhieuKhoanNopDaXacNhan, lanThuKemKhoanNop, nguoiGiuCoQuyenDoiTac, nopCuaDon } from "./khoan-nop-repo";
 import { kenhThuCuaDon } from "./kenh-thu-repo";
-import { luatMoiCuaDon, type DonLuatMoi } from "./so-luong-a-repo";
+import { donLuatMoiTrong, luatMoiCuaDon, type DonLuatMoi } from "./so-luong-a-repo";
 import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "../../shared/so-luong-a";
 import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { donTraSauTheoId } from "./tra-sau-repo";
@@ -1408,9 +1408,10 @@ export async function soCongNoBen(db: D1Database, partyId: string): Promise<SoCo
   const nopTruocDon = nopTruocTheoDon(lines.map(toLineRow), partyId, congTyId, (id) => { const o = tt.get(id); return o ? { daHuy: o.status === "cancelled", daQuaBuoc: o.deliveredAt !== null } : null; });
   const nhom = nhomDonCuaBen(lines.map((l) => ({ orderId: l.order_id, maDon: l.order_code, ngay: l.occurred_date, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, kind: l.kind_code })), partyId, congTyId, nopTruocDon);
   // ADR-0165 Đ3 (Task 5): đơn đã xoá giữ dòng (số không đổi); nhãn trạng thái thành «Đơn đã xoá» — màn chỉ dành Kế toán, Toàn quyền (nội bộ) nên giữ mã đơn.
+  const luatMoi = await donLuatMoiTrong(db, trangThai.filter((o) => o.status === "cancelled").map((o) => o.id)); // ADR-0284 Đ8: chỉ đơn huỷ mới có nhãn «cọc còn giữ»
   const dto = (benDangGiu: boolean) => (d: (typeof nhom.dangGiu)[number]) => ({
     orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngayGanNhat, soTien: d.soTien, daHuy: !!d.orderId && tt.get(d.orderId)?.status === "cancelled",
-    trangThai: d.orderId && tt.get(d.orderId)?.daXoa ? CHU_DON_DA_XOA : nhanDonTrongSo(d.orderId ? tt.get(d.orderId) ?? null : null, benDangGiu),
+    trangThai: d.orderId && tt.get(d.orderId)?.daXoa ? CHU_DON_DA_XOA : nhanDonTrongSo(d.orderId ? tt.get(d.orderId) ?? null : null, benDangGiu, d.orderId !== null && luatMoi.get(d.orderId)?.benDat === partyId),
   });
   const congCacDon = nhom.x - nhom.y + nhom.z - nhom.w;
   return {

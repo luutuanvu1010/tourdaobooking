@@ -51,6 +51,11 @@ export const CHU_TAM = {
   thuHoNguoiXetKhongAp: "Đơn này không nhờ Tour Đảo thu hộ được. Hãy trả đơn để người lập đưa số nhờ thu hộ về 0, rồi xác nhận lại.",
   suaTienKhachThieu: "Nhập số tiền cần sửa.",
   suaTienKhachChuaDocTien: "Chưa đọc được số tiền của đơn. Tải lại rồi thử lại.",
+  /** L4 — dòng của hướng dẫn viên khi có nhờ thu hộ nhưng khách đã trả đủ phần Tour Đảo bằng đường khác (người lập nâng số khách đã trả, hoặc bớt khách): không gọi là «đã thu hộ đủ». */
+  khongCanThuNua: "Khách không còn phải trả thêm ở đơn này",
+  /** L4 — thông báo huỷ, chỉ in khi khách đã trả Tour Đảo: câu chính sách nói rõ là khoản đã trả Tour Đảo (ADR-0284 Đ8 mục 3), và câu khi lý do huỷ chưa kết luận. */
+  huyKhongHoan: "Theo chính sách của Tour Đảo, khoản đã trả cho Tour Đảo không được hoàn lại khi khách huỷ.",
+  huyChuaKetLuan: "Tour Đảo sẽ liên hệ quý khách về khoản đã trả cho Tour Đảo.",
   /** 409 của bước chốt ở đơn theo luật sổ mới, chỉ tới khi lát L5 làm xong bước này (L5 xoá câu). */
   chuaChotDuoc: "Đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được.",
 } as const;

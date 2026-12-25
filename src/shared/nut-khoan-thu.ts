@@ -25,9 +25,9 @@ export function duocHuyKhoanSo(staff: PermissionHolder): boolean {
  */
 export function hienNutSuaKhoanThu(
   l: { id: string; traLai: boolean; daDao: boolean; laDongDao: boolean },
-  t: { choXacNhan: readonly string[]; donDaHuy: boolean },
+  t: { choXacNhan: readonly string[]; /** ADR-0287: tiền mặt nhân viên đã thu, chờ Kế toán — cùng luật, máy chủ từ chối sửa. */ choNhanVien?: readonly string[]; donDaHuy: boolean },
 ): boolean {
-  return !l.daDao && !l.laDongDao && !l.traLai && !t.donDaHuy && !t.choXacNhan.includes(l.id);
+  return !l.daDao && !l.laDongDao && !l.traLai && !t.donDaHuy && !t.choXacNhan.includes(l.id) && !t.choNhanVien?.includes(l.id);
 }
 
 /** Câu hỏi trước khi Kế toán bấm "Công ty đã nhận": chỉ chuyển khoản mới "vào tài khoản" và cần mã giao dịch (ADR-0092 Đ6). */
@@ -47,3 +47,9 @@ export function cauXacNhanDaNhan(i: { hinhThuc: "BANK_TRANSFER" | "CASH" | "OTHE
 export function cauTienDangGiu(ten: string, soTien: string, benDatDonCongNoChuaChot: boolean): string {
   return benDatDonCongNoChuaChot ? `${ten} đang giữ ${soTien} tiền khách của đơn này, gồm cả hoa hồng` : `${ten} còn ${soTien} chưa nộp về công ty`;
 }
+
+/**
+ * Các dòng «ai đang cầm tiền của đơn» được hiện. Đơn theo luật sổ mới (ADR-0284 Đ7): hết dòng của bên đặt — tiền khách trả đối tác không vào sổ, số bên đặt nợ Tour Đảo đã là dòng chính của thẻ,
+ * không phải tiền khách họ giữ. Đơn luật cũ: nguyên danh sách.
+ */
+export const dongDangGiuHien = <T extends { partyId: string }>(ds: readonly T[], i: { soLuongA: boolean; benDatId: string | null }): T[] => ds.filter((d) => !(i.soLuongA && d.partyId === i.benDatId));

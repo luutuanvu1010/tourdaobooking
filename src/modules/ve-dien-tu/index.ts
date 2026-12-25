@@ -1084,7 +1084,7 @@ export const veDienTuModule: AppModule = {
       if (kq.ghi === null) {
         let cau = CAU_QUET[kq.ma];
         // Quyết định A Đ9: đơn của đối tác còn nợ Tour Đảo ⇒ một câu chung, không kèm số; đơn khác giữ câu cũ (người xem được tiền thấy số còn thiếu theo sổ bán lẻ). Chọn câu ở MỘT hàm thuần.
-        if (kq.ma === "CHUA_THU_DU") cau = cauChuaThuDu({ doiTacConNo: vangDoDoiTacNo(don?.tien ?? null), conThieu: dich?.xemTien && don?.tien ? dauNghin(Math.max(0, don.tien.phaiThu - don.tien.daThu)) : null });
+        if (kq.ma === "CHUA_THU_DU") cau = cauChuaThuDu({ doiTacConNo: vangDoDoiTacNo(don?.tien ?? null), conThieu: dich?.xemTien && don?.tien ? dauNghin(Math.max(0, don.tien.phaiThu - don.tien.daThu)) : null, luatSoMoi: don?.tien?.congNoDoiTac?.luatSoMoi ?? null });
         return phanHoi(kq.mau, kq.ma, null, cau);
       }
       const id = crypto.randomUUID();

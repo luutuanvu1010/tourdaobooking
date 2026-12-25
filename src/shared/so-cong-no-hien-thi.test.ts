@@ -41,3 +41,9 @@ test("ADR-0281: câu số dư kèm khoản nộp trước — ba ca của tiêu 
   assert.deepEqual([m.qua("nop_truoc", -100_000, 250_000), m.qua("cong_ty_no", -100_000, 250_000), m.qua("nop_truoc", -100_000, 0), m.qua("nop_truoc", 5)], [true, true, false, false]);
   assert.deepEqual([m.TEN_NOP_TRUOC, m.TEN_NOP_TRUOC_NGAN], ["Đối tác nộp trước", "Nộp trước"]);
 });
+
+test("đơn huỷ theo luật sổ mới (ADR-0284 Đ8 mục 1): bên đặt không bao giờ mang nhãn «cọc còn giữ»; nhân viên cầm tiền mặt thì vẫn mang", () => {
+  const huy = { status: "cancelled" as const, deliveredAt: null, completedAt: null };
+  assert.equal(nhanDonTrongSo(huy, true, true), "Đã huỷ");
+  assert.equal(nhanDonTrongSo(huy, true, false), "Đã huỷ — cọc còn giữ");
+});

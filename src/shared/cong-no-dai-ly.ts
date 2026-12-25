@@ -7,7 +7,7 @@ import { can, holdsPartner, type PermissionHolder } from "./permissions.ts";
  * billing (nơi tính), gốc lắp ráp (`src/shared/router.ts`) và kho vé (nơi so, `thuDu`).
  * `tienMatCho` (ADR-0287 mục 3): tiền mặt nhân viên Tour Đảo đã thu, chờ Kế toán xác nhận — CHỈ cửa mở vé cộng; `conLai` không bớt số này. Vắng = 0 (mọi đơn luật cũ).
  */
-export interface CongNoDoiTac { tong: number; daThu: number; conLai: number; tienMatCho?: number }
+export interface CongNoDoiTac { tong: number; daThu: number; conLai: number; tienMatCho?: number; /** Chỉ có ở đơn theo luật sổ mới: để màn quét chọn câu (ADR-0282 Đ9). */ luatSoMoi?: { traLucCheckin: boolean } }
 
 /**
  * «Tài khoản Đối tác» theo ADR-0196 mục 1 (1): giữ quyền Đối tác và KHÔNG giữ quyền Kế toán — hỏi bằng ô `ledger.write` như `laKeToan` của billing (Nền tảng không cho tồn tại tài khoản lai Kế toán + Đối tác, luật vẫn viết đủ).

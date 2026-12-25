@@ -10,6 +10,7 @@ import { cauLanThu, tienNhieuDon, toDoiChieuRow, toLineRow, toReceiptRow } from 
 import { traSauCuaDon } from "./tra-sau";
 import { phanKhaiCuaDon } from "./khoan-khai";
 import { kiemNguoiThuKenh } from "./kenh-thu";
+import { kenhThuCuaDon } from "./kenh-thu-repo";
 import { congNoNhieuDon, phiaDoiTacNhieuDon } from "./cong-no-dai-ly";
 import { luatMoiCuaDon } from "./so-luong-a-repo";
 import { benDatCuaDon, quyenMoCua } from "./khoan-nop-repo";
@@ -51,9 +52,10 @@ type TienVeBanLe = { daThu: number; phaiThu: number; choNop: number; choXacNhan:
 async function congNoDoiTacCuaDon(db: D1Database, orderId: string): Promise<CongNoDoiTac | null> {
   const ben = await benDatCuaDon(db, orderId);
   if (!ben?.booker_party_id) return null;
-  if (!(await benDoiTacKhongLe(db, ben.booker_party_id)) && (await luatMoiCuaDon(db, orderId)) === null) return null;
+  const luatMoi = await luatMoiCuaDon(db, orderId);
+  if (luatMoi === null && !(await benDoiTacKhongLe(db, ben.booker_party_id))) return null;
   const phieu = (await congNoNhieuDon(db, [{ id: orderId, booker_party_id: ben.booker_party_id, status: "confirmed" }])).get(orderId)?.phieu ?? null;
-  return phieu === null ? null : { tong: phieu.tong, daThu: phieu.daThu, conLai: phieu.conLai, ...(phieu.nhanVienCho > 0 ? { tienMatCho: phieu.nhanVienCho } : {}) };
+  return phieu === null ? null : { tong: phieu.tong, daThu: phieu.daThu, conLai: phieu.conLai, ...(phieu.nhanVienCho > 0 ? { tienMatCho: phieu.nhanVienCho } : {}), ...(luatMoi ? { luatSoMoi: { traLucCheckin: (await kenhThuCuaDon(db, orderId))?.traLucCheckin === true } } : {}) };
 }
 
 /**

@@ -1,7 +1,7 @@
 // Luật quét vé Tour Đảo (ADR-0175 Đ3; đặc tả 2026-11-05-ve-tour-dao-design.md §2.5): một ca cho mỗi dòng bảng thứ tự kiểm.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAU_QUET, CAU_QUET_DOI_TAC_CHUA_TRA_DU, canXacNhanQuet, cauChuaThuDu, ketQuaQuet, type VeQuet } from "./ket-qua-quet.ts";
+import { CAU_QUET, CAU_QUET_DOI_TAC_CHUA_TRA_DU, CAU_QUET_DOI_TAC_CHECKIN, CAU_QUET_DOI_TAC_DON_THUONG, canXacNhanQuet, cauChuaThuDu, ketQuaQuet, type VeQuet } from "./ket-qua-quet.ts";
 
 const HOM_NAY = "2026-11-10";
 const ve = (o: Partial<VeQuet> = {}): VeQuet => ({
@@ -115,4 +115,12 @@ test("Đ9: câu của cảnh báo vàng «chưa thu đủ» — đơn của đ�
 test("Đ9: mã kết quả và ô xác nhận không đổi — vàng `CHUA_THU_DU` khi cửa tiền chưa đạt, người quét xác nhận `chuaThu` thì xanh", () => {
   assert.deepEqual(ketQuaQuet(ve({ moTheoTien: false }), ngu()), { mau: "VANG", ma: "CHUA_THU_DU", ghi: null });
   assert.deepEqual(ketQuaQuet(ve({ moTheoTien: false }), ngu({ chuaThu: true })), { mau: "XANH", ma: "HOP_LE", ghi: "DA_TINH" });
+});
+
+test("ADR-0282 Đ9 (ii) phương án a: đơn theo luật sổ mới tách hai câu theo «Trả lúc check-in», không kèm số; đơn luật cũ giữ câu chung", () => {
+  assert.equal(cauChuaThuDu({ doiTacConNo: true, conThieu: "997.500", luatSoMoi: { traLucCheckin: false } }), "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng. Không thu thêm của khách.");
+  assert.equal(cauChuaThuDu({ doiTacConNo: true, conThieu: null, luatSoMoi: { traLucCheckin: true } }), "Đối tác chưa trả đủ cho Tour Đảo. Xem số cần thu của khách ở Việc của tôi, thu xong thì quét lại.");
+  assert.deepEqual([CAU_QUET_DOI_TAC_DON_THUONG, CAU_QUET_DOI_TAC_CHECKIN].map((c) => /\d/.test(c)), [false, false]);
+  assert.equal(cauChuaThuDu({ doiTacConNo: true, conThieu: null, luatSoMoi: null }), CAU_QUET_DOI_TAC_CHUA_TRA_DU);
+  assert.equal(cauChuaThuDu({ doiTacConNo: false, conThieu: null, luatSoMoi: { traLucCheckin: true } }), CAU_QUET.CHUA_THU_DU);
 });

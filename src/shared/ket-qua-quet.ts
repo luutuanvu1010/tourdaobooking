@@ -48,14 +48,17 @@ export const CAU_QUET: Readonly<Record<MaQuet, string>> = {
  * (bảo đừng thu khách) không còn đúng. MỘT câu chung cho bản A; tách đơn thường và đơn «Trả lúc check-in» để tới bản B cùng C.
  */
 export const CAU_QUET_DOI_TAC_CHUA_TRA_DU = "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng trước khi cho khách đi.";
+/** ADR-0282 Đ9 (ii) phương án a, dùng từ khi có số «Cần thu của khách» (ADR-0283, 0284): CHỈ đơn theo luật sổ mới, tách theo dấu «Trả lúc check-in». Đơn luật cũ giữ câu chung ở trên. */
+export const CAU_QUET_DOI_TAC_DON_THUONG = "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng. Không thu thêm của khách.";
+export const CAU_QUET_DOI_TAC_CHECKIN = "Đối tác chưa trả đủ cho Tour Đảo. Xem số cần thu của khách ở Việc của tôi, thu xong thì quét lại.";
 /**
  * Câu của cảnh báo vàng mã `CHUA_THU_DU` — MỘT nơi chọn câu cho route quét; mã kết quả và ô xác nhận `chuaThu` không đổi (Đ9 mục iii).
  * `doiTacConNo`: đơn của đối tác mà cửa tiền là số nợ với Tour Đảo (máy chủ tính — `vangDoDoiTacNo`, ve-dien-tu/rules.ts) ⇒ câu chung ở trên, KHÔNG kèm số: số còn thiếu ở đơn
  * đó là nợ của đối tác, không phải số cần thu của khách (Đ9 mục i). Đơn khác («Khách lẻ», đơn không có Phiếu): giữ hai câu cũ — người có quyền xem tiền thấy thêm số còn
  * thiếu `conThieu` (đã định dạng dấu chấm hàng nghìn), `null` = không kèm số.
  */
-export function cauChuaThuDu(v: { doiTacConNo: boolean; conThieu: string | null }): string {
-  if (v.doiTacConNo) return CAU_QUET_DOI_TAC_CHUA_TRA_DU;
+export function cauChuaThuDu(v: { doiTacConNo: boolean; conThieu: string | null; /** Có = đơn theo luật sổ mới (`congNoDoiTac.luatSoMoi`). */ luatSoMoi?: { traLucCheckin: boolean } | null }): string {
+  if (v.doiTacConNo) return !v.luatSoMoi ? CAU_QUET_DOI_TAC_CHUA_TRA_DU : v.luatSoMoi.traLucCheckin ? CAU_QUET_DOI_TAC_CHECKIN : CAU_QUET_DOI_TAC_DON_THUONG;
   return v.conThieu === null ? CAU_QUET.CHUA_THU_DU : `Đơn chưa thu đủ, còn thiếu ${v.conThieu} đ, báo văn phòng trước khi thu khách`;
 }
 

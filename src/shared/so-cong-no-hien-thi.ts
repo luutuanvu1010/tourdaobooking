@@ -4,9 +4,9 @@ import { trangThaiHienThi } from "./order-status-label.ts";
 import type { OrderStatus } from "./contracts.ts";
 
 /** Nhãn trạng thái của một đơn trong chi tiết một bên. Đơn đã huỷ mà bên này còn giữ tiền: nói rõ cọc còn giữ (ADR-0089 — huỷ mặc định giữ cọc). */
-export function nhanDonTrongSo(o: { status: OrderStatus; deliveredAt: string | null; completedAt: string | null } | null, benDangGiu: boolean): string {
+export function nhanDonTrongSo(o: { status: OrderStatus; deliveredAt: string | null; completedAt: string | null } | null, benDangGiu: boolean, /** Bên này là bên đặt của một đơn theo luật sổ mới: số khách đã trả đối tác không phải tiền của Công ty nên không có «cọc còn giữ» (ADR-0284 Đ8 mục 1). */ benDatLuatMoi = false): string {
   if (!o) return "Không gắn đơn";
-  if (o.status === "cancelled" && benDangGiu) return "Đã huỷ — cọc còn giữ";
+  if (o.status === "cancelled" && benDangGiu && !benDatLuatMoi) return "Đã huỷ — cọc còn giữ";
   return trangThaiHienThi(o).nhan;
 }
 

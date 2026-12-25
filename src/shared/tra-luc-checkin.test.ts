@@ -44,4 +44,5 @@ test("cauNhacCheckin («Việc của tôi»): còn thu ⇒ số; đã đủ ⇒ 
   assert.equal(cauNhacCheckin(1_500_000, d), `Trả lúc check-in — cần thu ${d(1_500_000)}`);
   assert.equal(cauNhacCheckin(0, d), "Trả lúc check-in — khách đã trả đủ");
   assert.equal(cauNhacCheckin(null, d), "Trả lúc check-in — cần thu tiền mặt");
+  for (const c of [1_500_000, 0, null]) assert.equal(cauNhacCheckin(c, d, true), "Trả lúc check-in", "đơn luật sổ mới: không số theo giá bán, số cần thu ở dòng riêng (ADR-0284 Đ6 mục 2)");
 });
