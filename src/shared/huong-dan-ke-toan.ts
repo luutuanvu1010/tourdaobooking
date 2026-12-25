@@ -88,7 +88,7 @@ Không bớt hết người lớn được: đơn luôn cần ít nhất một n
       noiDung: `Áp dụng cho đơn của đối tác xác nhận từ ngày Công ty bắt đầu cách ghi sổ mới; các đơn này có nhóm **Tiền của khách** ở khối **Thanh toán**. Đơn xác nhận trước ngày đó vẫn theo cách cũ.
 
 - Sổ chỉ ghi số đối tác phải trả Tour Đảo. Tiền khách trả đối tác và hoa hồng không ghi sổ.
-- **Tiền mặt nhân viên thu hộ:** hỏi người thu, bấm [[Xác nhận nhân viên đã thu tiền]]. Nợ của đối tác giảm; sổ ghi người đó giữ tiền tới khi bạn bấm [[Đã nộp về công ty]]. Báo sai thì [[Huỷ khoản thu]], ghi lý do.
+- **Tiền mặt nhân viên thu hộ:** hỏi nhân viên, bấm [[Xác nhận nhân viên đã thu tiền]]. Nợ của đối tác giảm; sổ ghi người đó giữ tiền tới khi bạn bấm [[Đã nộp về công ty]]. Báo sai thì [[Huỷ khoản thu]], ghi lý do.
 - Chưa bấm được [[Xác nhận đối tác đã trả đủ]] khi đối tác còn nợ, còn khoản chờ bạn xác nhận, hoặc còn tiền phải thu hộ của khách.
 - **Sau bước đó** không ghi, không sửa khoản thu, không hoàn tiền khách được: kiểm kỹ trước khi bấm. Sai thì gửi yêu cầu ở [[Điều chỉnh công nợ]].
 - **Tour Đảo nợ lại đối tác** (thu hộ dư, bớt khách, huỷ đơn): mở đối tác ở [[Sổ công nợ]], nhóm **Công ty nợ bên này**, bấm [[Công ty trả]]. Đơn chưa qua bước trên thì tiền nộp dư là **Nộp trước**, chưa trả bằng nút này được.
