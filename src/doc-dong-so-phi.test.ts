@@ -19,6 +19,11 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
     lyDo: "BỎ PHÍ: «còn giữ» của Công nợ đại lý lọc LOAI_DONG_NGOAI_GIU_HO (đơn đại lý) hoặc bỏ PHI_DUA_DON (đơn khác), «cọc còn giữ» qua soKhaiChuaNop (tự bỏ phí). " +
       "TÍNH PHÍ: phiDaNop đọc phí trên sổ (phiTrenSo) cùng giữ hộ gốc (HELD) và đã nộp (SETTLEMENT) — phần bên đặt nộp cho dòng phí; soDuCap HOA_HONG sửa sau «Đã giao» (không liên quan phí).",
   },
+  "modules/billing/tien-khach-tra.ts": {
+    goi: { dongCuaCacDon: 1 },
+    nhom: ["KHONG_LIEN_QUAN"],
+    lyDo: "ADR-0284 Đ5, Đ6: số khách đã trả phía Tour Đảo đếm từ KHOẢN THU; dòng sổ chỉ để hỏi khoản nào còn chờ Kế toán (`khoanChoXacNhan`, chỉ cộng dòng giữ hộ). Không tính số dư của ai.",
+  },
   "modules/billing/dat-coc.ts": {
     goi: { linesOfOrder: 1, soKhaiChuaNop: 1, soChuaVeCongTy: 1 },
     nhom: ["BO_PHI"],

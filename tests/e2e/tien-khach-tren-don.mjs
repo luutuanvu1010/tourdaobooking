@@ -39,7 +39,14 @@ try {
   assert.deepEqual([r.status, r.body?.nhanh], [200, "B"], JSON.stringify(r.body));
   assert.deepEqual((await sqlRows(`SELECT status, agent_ledger_basis AS dau, declared_deposit AS k, collect_on_behalf_amount AS x FROM orders WHERE id = '${id}'`))[0], { status: "confirmed", dau: 1, k: K, x: tong - K });
   assert.equal((await sqlRows(`SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = '${id}'`))[0].n, 0);
-  console.log("✓ 1) Số điền sẵn, lập đơn có hai số, gửi đơn: dấu 1, không khoản thu");
+  // Lát L4a: biên nhận và số cần thu đọc cùng hai số đó; đơn chưa thu đồng nào nên số cần thu = số nhờ thu hộ.
+  r = await call(DT, "GET", `/api/orders/${id}/receipt`);
+  assert.deepEqual([r.status, r.body?.receipt?.tienKhach, r.body?.receipt?.conLai], [200, { daTraNoiBan: K, canThuCheckin: tong - K, coQuay: false }, tong - K], JSON.stringify(r.body));
+  r = await call(DT, "GET", `/api/orders/${id}/tien-khach`);
+  assert.deepEqual([r.status, r.body?.tienKhach?.canThu, r.body?.tienKhach?.nhomKhach?.nhoThuHo], [200, { trangThai: "can_thu", canThu: tong - K, choXacNhan: 0, daThuHo: null }, tong - K], JSON.stringify(r.body));
+  r = await call(KT, "POST", "/api/orders/can-thu", { orderIds: [id] });
+  assert.deepEqual([r.status, r.body?.canThu?.[id]?.canThu], [200, tong - K], JSON.stringify(r.body));
+  console.log("✓ 1) Số điền sẵn, lập đơn có hai số, gửi đơn: dấu 1, không khoản thu; biên nhận và số cần thu khớp");
 
   // ---- 2) sửa sau xác nhận
   const don = async () => (await call(DT, "GET", `/api/orders/${id}`)).body.order;

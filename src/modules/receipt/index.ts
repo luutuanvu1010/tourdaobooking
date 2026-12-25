@@ -1,19 +1,20 @@
 // Module receipt — BIÊN NHẬN / ảnh xác nhận gửi khách (ADR-0024 đ1, ADR-0026 đ11; kế hoạch sổ tiền lượt 1 Task 8). Hạng KHONG_BANG: không bảng, không câu
 // SQL — chỉ chuyển tay cầm `env.DB` cho HÀM CÔNG BỐ của module mình phụ thuộc (orders: chi tiết đơn; billing: đã trả / còn lại; company: hồ sơ công ty chủ)
 // rồi dựng `ReceiptDto` theo danh sách trắng (`rules.ts`); sổ đại lý đợt 2: chia phần theo người bán (bản chụp của orders). Chiều phụ thuộc: receipt → orders, billing, parties, company.
-import type { PhieuCongNoResponse, QrKhongCoResponse, QrThanhToanResponse, ReceiptResponse } from "../../shared/contracts";
-import { UUID_RE, error, json } from "../../shared/http";
+import type { CanThuNhieuDonResponse, PhieuCongNoResponse, QrKhongCoResponse, QrThanhToanResponse, ReceiptResponse, TienKhachResponse } from "../../shared/contracts";
+import { UUID_RE, error, json, readJson } from "../../shared/http";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { can, seesOnlyAssignedOrders } from "../../shared/permissions";
 import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
 import { CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { route, type AppModule } from "../../shared/router";
 import { donDaGuiLen, ketQuaXemDon } from "../../shared/xem-don-nhap";
-import { congTyNhanTienKhach, doiTacTuGhiDuoc, khoanNopDto, soNopCuaDon, soTienBienNhan, soTienChoQr } from "../billing";
+import { congTyNhanTienKhach, doiTacTuGhiDuoc, khoanNopDto, soNopCuaDon, soTienBienNhan, soTienChoQr, tienKhachTraNhieuDon } from "../billing";
 import { congTyChoBienNhan } from "../company";
-import { donChoBienNhan, donThanhVienCungToChuc, donTrongThungRac, hienRiengPhiDonBienNhan, nguoiLapDoiTacThuan, phanThuongMaiCuaDon, xemPhieuToChuc } from "../orders";
+import { donChoBienNhan, donThanhVienCungToChuc, donTrongThungRac, haiSoKhachNhieuDon, hienRiengPhiDonBienNhan, locDonConSong, nguoiLapDoiTacThuan, phanThuongMaiCuaDon, xemPhieuToChuc } from "../orders";
 import { taiKhoanNhanTienHienHanh } from "../parties";
 import { dungBienNhan, dungPhieuCongNo, dungQrThanhToan, kiemSoTienQr } from "./rules";
+import { tienKhachCuaDon, tienKhachNhieuDon } from "./tien-khach";
 
 const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy đơn.");
 const FORBIDDEN_VIEW = () => error(403, "forbidden", "Tài khoản này không được xem thông tin này.");
@@ -31,10 +32,10 @@ export const receiptModule: AppModule = {
   routes: [
     // Biên nhận của MỘT đơn: khuôn quyền = chi tiết đơn (ADR-0019 đ2) — `order.view` phạm vi đơn (chỉ-FIELD không phụ trách → 404), rồi `money.view` +
     // `contact.view` (biên nhận có tiền và tên/SĐT khách). Người phụ trách KHÔNG nằm ở đây (receipt không phụ thuộc dispatch): trình duyệt tự lấy như trước.
-    route("GET", "/api/orders/:id/receipt", "orders", async ({ env, params, staff, isAssigned, laQuanLyCuaBen, tuCachCuaToi }) => {
+    route("GET", "/api/orders/:id/receipt", "orders", async ({ mocSoLuongA, env, params, staff, isAssigned, laQuanLyCuaBen, tuCachCuaToi }) => {
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
-      const [order, assigned] = await Promise.all([donChoBienNhan(env.DB, id), isAssigned(id)]);
+      const [order, assigned] = await Promise.all([donChoBienNhan(env.DB, id, mocSoLuongA), isAssigned(id)]);
       if (!order) return NOT_FOUND();
       // ADR-0213 Đ5 (Task 12): người quản lý có hiệu lực của bên đặt — đơn đã gửi lên (biên nhận, QR, phiếu chỉ có ý nghĩa với đơn đã xác nhận; nháp đang chờ không mở ở đây).
       const quanLyBenDat = order.staffId !== staff.id && donDaGuiLen({ status: order.status, coYeuCauMo: false }) && (await laQuanLyCuaBen(order.bookerPartyId));
@@ -49,9 +50,63 @@ export const receiptModule: AppModule = {
       if (!company) return error(404, "not_found", "Chưa có thông tin công ty.");
       // ADR-0089 NT-5: thiếu số tiền thì báo, KHÔNG đoán "còn lại = tổng đơn" (đơn huỷ từng bị ghi "còn nợ" vì dự phòng này).
       if (!tien) return error(503, "money_unavailable", "Chưa đọc được số tiền của đơn — tải lại rồi thử lại.");
+      // ADR-0284 Đ5: đơn (và nháp) theo luật sổ mới — đọc thêm số khách đã trả phía Tour Đảo để ghép «Đã trả cho nơi bán», số cần thu. Đơn luật cũ: không đọc thêm gì, giấy như trước.
+      const luatMoi = order.soLuongA === true ? ((await tienKhachTraNhieuDon(env.DB, [id])).get(id) ?? null) : null;
+      if (order.soLuongA === true && !luatMoi) return error(503, "money_unavailable", "Chưa đọc được số tiền của đơn — tải lại rồi thử lại.");
       const ban = phan ? { chup: phan.chup, ten: phan.ten, congTyChuId: phan.congTyChuId } : null;
       // ADR-0238 Đ1 (Task 5): đơn đã xoá ⇒ 410 ngay trước khi dựng biên nhận (đường dẫn biên nhận đã gửi khách chết tới khi khôi phục — ADR-0165 «Hệ quả»).
-      return (await chanDonDaXoa(env.DB, staff, id)) ?? json({ receipt: dungBienNhan(order, company, tien, ban, laDoiTacThuan, hienRiengPhi) } satisfies ReceiptResponse);
+      return (await chanDonDaXoa(env.DB, staff, id)) ?? json({ receipt: dungBienNhan(order, company, tien, ban, laDoiTacThuan, hienRiengPhi, luatMoi) } satisfies ReceiptResponse);
+    }),
+
+    // ADR-0284 Đ6, Đ7 (lát L4a): số của KHÁCH ở trang đơn theo luật sổ mới. Cùng khuôn quyền với biên nhận (`order.view` rồi `money.view`). Người chỉ xem đơn được giao (hướng dẫn viên) chỉ nhận số
+    // cần thu, không nhận số nhờ thu hộ thô hay tổng tiền. Đơn luật cũ, nháp ⇒ null: trang dùng các dòng như trước. Không ghi gì.
+    route("GET", "/api/orders/:id/tien-khach", "orders", async ({ env, params, staff, isAssigned, laQuanLyCuaBen, tuCachCuaToi }) => {
+      const id = params.id!;
+      if (!UUID_RE.test(id)) return NOT_FOUND();
+      const [order, assigned] = await Promise.all([donChoBienNhan(env.DB, id), isAssigned(id)]);
+      if (!order) return NOT_FOUND();
+      const quanLyBenDat = order.staffId !== staff.id && donDaGuiLen({ status: order.status, coYeuCauMo: false }) && (await laQuanLyCuaBen(order.bookerPartyId));
+      const scopeXem = { ownerId: order.staffId, assigned, quanLyBenDat, laBenDat: laBenDatCuaDon(staff, order) }; // ADR-0271 Đ1
+      const chiXemDonDuocGiao = seesOnlyAssignedOrders(staff);
+      const xem = ketQuaXemDon({ coQuyenXem: can(staff, "order.view", scopeXem), status: order.status, laNguoiLap: order.staffId === staff.id, dangCho: false, xetDuyetDuoc: false, chiXemDonDuocGiao });
+      if (xem !== "ok") return xem === "404" || (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? NOT_FOUND() : FORBIDDEN_VIEW();
+      if (!can(staff, "money.view", scopeXem)) return FORBIDDEN_VIEW();
+      const tk = await tienKhachCuaDon(env.DB, id);
+      const xoa = await chanDonDaXoa(env.DB, staff, id);
+      if (xoa) return xoa;
+      if (!tk.laLuatMoi) return json({ tienKhach: null } satisfies TienKhachResponse);
+      const so = tk.so;
+      if (!so) return error(503, "money_unavailable", "Chưa đọc được số tiền của đơn — tải lại rồi thử lại.");
+      const sua = !so.daHuy && !so.daXong && can(staff, "order.modify", { ownerId: order.staffId, assigned });
+      return json({
+        tienKhach: {
+          canThu: so.canThu,
+          nhomKhach: chiXemDonDuocGiao ? null : {
+            tongCong: so.phaiThu, khachDaTraDoiTac: so.k, khachDaTraTourDao: so.t, choKeToan: so.tCho, coQuay: so.coQuay, conPhaiTra: so.conPhaiTra, nhoThuHo: so.x, vuot: so.vuot, daHuy: so.daHuy,
+            suaDuoc: { khachDaTraDoiTac: sua, nhoThuHo: sua && !so.daChot && (order.traLucCheckin || so.x > 0) },
+          },
+        },
+      } satisfies TienKhachResponse);
+    }),
+
+    // ADR-0284 Đ6 mục 2, ADR-0287 (lát L4a): số cần thu của khách ở NHIỀU đơn, cho «Việc của tôi» — thay số bán lẻ (`banLe`) ở đơn theo luật sổ mới. POST chỉ-đọc, thân = danh sách mã. Mỗi đơn hỏi
+    // `order.view` + `money.view` trong phạm vi CỦA ĐƠN ĐÓ; đơn không được xem, đơn luật cũ, nháp, đã huỷ, đã xoá: vắng khoá (không 403 cả lô).
+    route("POST", "/api/orders/can-thu", "orders", async ({ env, request, staff, myHandledOrderIds, toChucToiQuanLy }) => {
+      if (!can(staff, "money.view", { ownerId: staff.id }) && !can(staff, "money.view", { assigned: true })) return FORBIDDEN_VIEW();
+      const body = await readJson(request);
+      const raw = body && typeof body === "object" ? (body as Record<string, unknown>).orderIds : undefined;
+      if (!Array.isArray(raw) || raw.length > 100 || raw.some((x) => typeof x !== "string" || !UUID_RE.test(x))) return error(400, "invalid_input", "Danh sách đơn không hợp lệ (tối đa 100 mã).");
+      const song = await locDonConSong(env.DB, raw as string[]);
+      const [don, phuTrach, toChuc] = await Promise.all([haiSoKhachNhieuDon(env.DB, [...song]), myHandledOrderIds().then((x) => new Set(x)), toChucToiQuanLy()]);
+      const xemDuoc = new Map([...don].filter(([id, d]) => {
+        // Cùng ngữ cảnh với `POST /api/ledger/balances`: người quản lý có hiệu lực của tổ chức đặt đơn (ADR-0213 Đ5), bên đặt là chính người gọi (ADR-0271 Đ1). Đơn ở đây đã rời nháp.
+        const quanLyBenDat = d.nguoiLapId !== staff.id && d.benDatId !== null && toChuc.includes(d.benDatId);
+        const scope = { ownerId: d.nguoiLapId, assigned: phuTrach.has(id), quanLyBenDat, laBenDat: laBenDatCuaDon(staff, { status: d.daHuy ? "cancelled" : "confirmed", bookerPartyId: d.benDatId }) };
+        return !d.daHuy && can(staff, "order.view", scope) && can(staff, "money.view", scope);
+      }));
+      const canThu: CanThuNhieuDonResponse["canThu"] = {};
+      for (const [id, t] of await tienKhachNhieuDon(env.DB, xemDuoc)) if (t.canThu) canThu[id] = { ...t.canThu, daChot: t.daChot, daXong: t.daXong };
+      return json({ canThu } satisfies CanThuNhieuDonResponse);
     }),
 
     // QR thanh toán của MỘT đơn (ADR-0108 đ3; đặc tả QR §7): cổng `orders` (HDV, Đối tác, Thực tập vào được — cổng office sẽ chặn họ). `order.view` TRƯỚC

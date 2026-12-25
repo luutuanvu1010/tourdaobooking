@@ -38,7 +38,7 @@ import { CAU_HOAN_SAU_GIAO } from "../../shared/phan-dinh";
 import { MA_LOI_TRUNG, kiemTrung, type UngVienTrung } from "../../shared/luat-trung";
 import {
   CAU_DA_NOP, LY_DO_DIEU_CHINH_TOI_THIEU, METHOD_CODES, benDatHuong, boNoPhanDinh, tachKhoanPhanDinh, congVaoTach, CAU_TU_NOP_PHAN_DINH, canDoiChieu, cumDoiChieu, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, type PhanChoNguoiThu, cauLoiCsdlThuongMai, conLai, dongThuongMaiTu, khoanMoiDoiChieu, laKhoanPhiaDoiTac, sinhPhieuDaGiao, tinhTrangThuongMai, type DoiChieuRow, type DongThuongMai, type TinhTrangThuongMai, dong, khoanChoXacNhan, kiemDaoLanThu, kiemDieuChinh, kiemHoanNguoiGiu, kiemQuyetToan, soDuCap, lyDoChuaGiaoDuoc, phanMayGhi, sinhDongMayGhi, theoCongNoDaiLy, type PhieuDaiLyCuaDon, khongTinhDuocCoc, lyDoChuaHoanThanh, nhaCungCapTheoSo, type CheSoDu, ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy,
-  soDuTheoBen, nhomDonCuaBen, nopTruocChoChot, nopTruocTheoDon, LOAI_DONG_THUONG_MAI, type LineDraft, type LineRow, type MethodCode, type ReceiptRow, type SoTienDon,
+  hieuLuc, soDuTheoBen, nhomDonCuaBen, nopTruocChoChot, nopTruocTheoDon, LOAI_DONG_THUONG_MAI, type LineDraft, type LineRow, type MethodCode, type ReceiptRow, type SoTienDon,
 } from "./rules";
 
 export const MAX_SO_TIEN = 10_000_000_000;
@@ -510,8 +510,9 @@ export interface QuyenXemTien {
  * còn bấm «Đã giao» được (xác nhận, chưa giao), để chọn lý do giữ; khác đi thì null (`thuongMaiCuaDon`). Không số nào của `phan` ra DTO này.
  */
 export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: PhanThuongMai | null, ai: NguoiGoi, quyen: QuyenXemTien, coc: CocDonDto | null = null): Promise<OrderPaymentsResponse> {
-  const [receipts, lines, congTyId, maDon, recon] = await Promise.all([
+  const [receipts, lines, congTyId, maDon, recon, luatMoi] = await Promise.all([
     receiptsOfOrder(db, info.orderId), linesOfOrder(db, info.orderId), ownerCompanyId(db), ai.laKeToan ? bankTxnOfOrder(db, info.orderId) : Promise.resolve(null), reconOfOrder(db, info.orderId),
+    luatMoiCuaDon(db, info.orderId).then((x) => x !== null),
   ]);
   const doiChieu = recon.map(toDoiChieuRow);
   // ADR-0116 đ5: đơn đã giao — phải thu hiện hành (trừ giảm trừ đã phân định) là MỘT nguồn; "còn lại" tính trên số đó, không bao giờ báo khách còn nợ phần đã giảm trừ.
@@ -520,7 +521,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
   const so = conLai(receipts.map(toReceiptRow), phaiThuNay, info.status);
   const dangDoiChieu = khoanMoiDoiChieu(receipts.map(toReceiptRow), doiChieu);
   // ADR-0279 Đ1: đơn đại lý — lý do giữ và phần máy sẽ ghi tính bằng CÙNG vị từ, cùng hàm luật với lệnh bấm (`daGiao`).
-  const theoNo = quyen.phieuDaiLy ? theoCongNoDaiLy({ phieu: quyen.phieuDaiLy, phan, kenh: await kenhThuCuaDon(db, info.orderId), soLuongA: (await luatMoiCuaDon(db, info.orderId)) !== null }) : null;
+  const theoNo = quyen.phieuDaiLy ? theoCongNoDaiLy({ phieu: quyen.phieuDaiLy, phan, kenh: await kenhThuCuaDon(db, info.orderId), soLuongA: luatMoi }) : null;
   const lyGiao = lyDoChuaGiaoDuoc({
     status: info.status, deliveredAt: info.deliveredAt, homNay: vnToday(new Date()), ngayDi: info.ngayDi, dichVuThieuNgay: info.dichVuThieuNgay, thuongMai: thuongMaiCuaDon(phan).tinhTrang,
     soKhoanDoiChieu: dangDoiChieu.size, cumDoiChieu: cumCuaKhoan(receipts, dangDoiChieu, quyen.laDoiTac), so, anGiaVon: quyen.anGiaVon,
@@ -557,6 +558,8 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     // Dương khi đơn có giảm trừ đã phân định: trang đơn ghi rõ một dòng, không để số "phải thu" đổi không lời giải thích.
     giamTru: hienHanh?.giamTru ?? 0,
     daThu: so.daThu,
+    // ADR-0287: ở đơn theo luật sổ mới tiền mặt nhân viên thu còn chờ Kế toán thì CHƯA gọi là «đã thu» — phần đó nói riêng; `daThu` giữ nghĩa «khách đã trả» như biên nhận.
+    ...(luatMoi ? { daThuChoKeToan: hieuLuc(receipts.map(toReceiptRow)).filter((r) => r.kind === "CUSTOMER_PAYMENT" && tatCaCho.includes(r.id)).reduce((s, r) => s + r.amount, 0) } : {}),
     conLai: so.conLai,
     du: so.du,
     chuaRo: so.chuaRo,
@@ -570,7 +573,8 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     lyDoChuaGiao: info.deliveredAt ? null : (lyGiao as LyDoGiuDonDto | null),
     lyDoChuaHoanThanh: info.deliveredAt && !info.completedAt ? (lyHoan as LyDoGiuDonDto | null) : null,
     banDangGiu: ai.partyId ? Math.max(0, soDuGiu.get(ai.partyId) ?? 0) : 0,
-    coTheGhiThu: quyen.coTheGhiThu && info.deliveredAt === null,
+    // ADR-0284 Đ7: đơn theo luật sổ mới — tài khoản giữ quyền Đối tác không có lối vào «Nhập khoản thu» (máy chủ từ chối ở `docLanThu`).
+    coTheGhiThu: quyen.coTheGhiThu && info.deliveredAt === null && !(luatMoi && quyen.laDoiTac),
     quyenGiao: quyen.coTheBamGiao,
     coTheGiao,
     // ADR-0279 Đ1 mục 4, 7: số X máy sẽ ghi — chỉ gửi cho người bấm được ngay lúc này (hộp hỏi lại hiện số, lệnh gửi lại đúng số).

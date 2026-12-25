@@ -101,6 +101,24 @@ export function daTraTheoThuCho(receipts: readonly ReceiptRow[]): Map<string, nu
   return out;
 }
 
+/** Một số tiền và phần của nó còn chờ Kế toán xác nhận. */
+export interface SoCho { tong: number; cho: number }
+/**
+ * ADR-0284 Đ5 mục 1 (số «M»), Đ6 mục 1: TIỀN MẶT phía Tour Đảo đã thu của khách, theo «thu cho ai» — người thu là Công ty hoặc nhân viên; gồm khoản đang chờ Kế toán (đã có người cầm thì
+ * không thu khách lần nữa); không gồm tiền tại quầy. Ròng: trừ tiền mặt phía Tour Đảo đã trả lại khách, vì phần đó không còn ai cầm. Nơi ghép (`receipt`) bỏ phần thu cho nhà cung cấp còn
+ * bán trên đơn, đúng luật chia phần của biên nhận. Chỉ dùng để tính số cần thu, không phải «Đã thu» của sổ.
+ */
+export function tienMatTheoThuCho(receipts: readonly (ReceiptRow & { method: string })[], choXacNhan: ReadonlySet<string>): Map<string, SoCho> {
+  const out = new Map<string, SoCho>();
+  for (const r of hieuLuc(receipts)) {
+    if (r.method !== "CASH" || (r.collectorRole !== "COMPANY" && r.collectorRole !== "STAFF")) continue;
+    const k = r.collectedForPartyId ?? "";
+    const c = out.get(k) ?? { tong: 0, cho: 0 };
+    out.set(k, r.kind === "CUSTOMER_REFUND" ? { ...c, tong: c.tong - r.amount } : { tong: c.tong + r.amount, cho: c.cho + (choXacNhan.has(r.id) ? r.amount : 0) });
+  }
+  return out;
+}
+
 export interface SoTienDon {
   /** Đã thu ròng = thu của khách − trả lại khách (khoản thu còn hiệu lực). */
   daThu: number;

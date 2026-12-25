@@ -440,6 +440,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/ledger/adjustment-requests/:requestId/withdraw": SO_TIEN,
   "POST /api/ledger/adjustments": SO_TIEN,
   "POST /api/ledger/balances": SO_TIEN,
+  "POST /api/orders/can-thu": SO_TIEN, // ADR-0284 Đ6: chỉ đọc, số cần thu theo mã đơn
   "POST /api/ledger/bien-lai-cho-xoa/chay-lai": SO_TIEN,
   "POST /api/ledger/company-receipts/:receiptId/confirm": SO_TIEN,
   "POST /api/ledger/counterparty-receipts/:receiptId/confirm": SO_TIEN,

@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
   HAN_YEU_CAU_NGAY, mocGhiGoc, phiaDoiTacDangGiu, coLienKetHieuLuc, LOAI_DONG_GIU_HO, VAI_DOI_CHIEU, benDatHuong, canDoiChieu, cauLoiCsdlThuongMai, conLai, cumDoiChieu, dong, laLoiKhaiBenKia, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, dongThuongMaiTu, hetHanYeuCau, hieuLuc, khoanChoXacNhan, khoanMoiDoiChieu, soChuaVeCongTy, kiemDieuChinh, lyDoChuaGiaoDuoc, lyDoChuaHoanThanh, lyDoGiuThuongMai,
-  ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy, sinhPhieuDaGiao, soDuTheoBen, tinhTrangThuongMai, type DongThuongMai, type LineDraft, type LineRow,
+  tienMatTheoThuCho, ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy, sinhPhieuDaGiao, soDuTheoBen, tinhTrangThuongMai, type DongThuongMai, type LineDraft, type LineRow,
   type ReceiptRow, type TinhTrangThuongMai,
 } from "./rules.ts";
 import type { BanChup } from "../../shared/hoa-hong-dong.ts";
@@ -771,4 +771,16 @@ test("ADR-0281 Đ1, Đ3: khoản phân định 100.000 ₫ và phí đưa đón 
   // Đơn đã qua bước ⇒ không còn khoản nộp trước, cả 180.000 ₫ là công ty nợ thật.
   assert.equal(nopTruocTheoDon(dong, DL, CT, () => ({ daHuy: false, daQuaBuoc: true })).size, 0);
   assert.deepEqual(nhomDonCuaBen(dong, DL, CT).y, 180_000);
+});
+
+test("tienMatTheoThuCho (ADR-0284 Đ5, số «M»): chỉ TIỀN MẶT do Công ty, nhân viên thu; gồm khoản chờ; trừ tiền mặt đã trả lại khách; bỏ khoản đã huỷ, chuyển khoản, tiền tại quầy, tiền bên đặt; tách theo «thu cho ai»", () => {
+  const m = (p: Partial<ReceiptRow> & { amount: number }, method = "CASH") => ({ ...rc(p), collectedForPartyId: CT, ...p, method });
+  const [a, cho, huy] = [m({ amount: 300_000 }), m({ amount: 50_000 }), m({ amount: 7_000 })];
+  const ds = [
+    a, cho, huy, m({ amount: 7_000, reversesId: huy.id }),
+    m({ amount: 20_000, collectorRole: "COMPANY", collectorPartyId: CT }), m({ amount: 100_000, kind: "CUSTOMER_REFUND" }),
+    m({ amount: 11_000 }, "BANK_TRANSFER"), m({ amount: 13_000, collectorRole: "SUPPLIER" }), m({ amount: 17_000, collectorRole: "BOOKER" }),
+    m({ amount: 40_000, collectedForPartyId: "ncc" }), m({ amount: 1_000, collectedForPartyId: null }),
+  ];
+  assert.deepEqual([...tienMatTheoThuCho(ds, new Set([cho.id]))], [[CT, { tong: 270_000, cho: 50_000 }], ["ncc", { tong: 40_000, cho: 0 }], ["", { tong: 1_000, cho: 0 }]]);
 });

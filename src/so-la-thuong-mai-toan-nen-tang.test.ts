@@ -166,6 +166,7 @@ function bangDien(g: Gieo): Record<string, string[]> {
     "/api/orders/:id/payments": donB.map((id) => `/api/orders/${id}/payments`),
     "/api/orders/:id/nhap-ke-toan": donB.map((id) => `/api/orders/${id}/nhap-ke-toan`),
     "/api/orders/:id/receipt": donB.map((id) => `/api/orders/${id}/receipt`),
+    "/api/orders/:id/tien-khach": donB.map((id) => `/api/orders/${id}/tien-khach`),
     "/api/orders/:id/qr-thanh-toan": donB.map((id) => `/api/orders/${id}/qr-thanh-toan`),
     // ADR-0182 Đ2 mục 2: phiếu công nợ mang giá đại lý (thành tiền − hoa hồng) của đơn — Đối tác khác / lai không được thấy của đại lý B.
     "/api/orders/:id/cong-no-dai-ly": donB.map((id) => `/api/orders/${id}/cong-no-dai-ly`),

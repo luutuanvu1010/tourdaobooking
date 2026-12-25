@@ -274,7 +274,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     if (chan) return chan;
     // ADR-0159: đơn còn lời khai (người lập đã thôi giữ quyền Đối tác) mà sẽ không xác nhận được thì báo ngay, đừng để người xét gặp. Câu dựng ra bỏ đi — Còn vé dựng lại theo bản chụp của lô.
     // Đợt C: so với tổng ĐÃ GỒM phí tính lại hôm nay (Còn vé so lại lúc xác nhận).
-    const cocGui = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: phiDon.totalMoi }, nguoiBamId: staff.id, chup: [], today: homNay, dauSo: (order.declaredDeposit > 0 || order.nhoThuHo > 0) && (await nhapTheoLuatSoMoi(mocSoLuongA, phiDon.dauSeGhi === 1)) ? 1 : 0 });
+    const cocGui = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: phiDon.totalMoi }, nguoiBamId: staff.id, chup: [], today: homNay, dauSo: (order.declaredDeposit > 0 || (order.nhoThuHo ?? 0) > 0) && (await nhapTheoLuatSoMoi(mocSoLuongA, phiDon.dauSeGhi === 1)) ? 1 : 0 });
     if ("loi" in cocGui) return cocGui.loi;
     const mo = await moYeuCau(env.DB, { id, staffId: staff.id, partyId: staff.partyId, meta, vi: canXN.vi, nowMs, canChotGio: false, thieuPhi: false, banHang, khung: gio.khung });
     if ("loi" in mo) return mo.loi;

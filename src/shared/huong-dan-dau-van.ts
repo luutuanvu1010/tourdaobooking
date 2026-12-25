@@ -1,9 +1,9 @@
 // SINH bởi scripts/huong-dan-xem-lai.mjs, không sửa tay. Mỗi bài: dấu vân lúc xem lại gần nhất, kèm bản và ngày.
 export interface DauVanBai { readonly neo: string; readonly chu: string; readonly ban: string; readonly ngay: string }
 export const DAU_VAN: Readonly<Record<string, DauVanBai>> = {
-  "kho-ve": {"neo":"780d43d88dc5cf78","chu":"1da1007033929169","ban":"3.119","ngay":"2026-12-25"},
-  "quet-ve": {"neo":"55b785f23d13ecff","chu":"02401059b16c8e5c","ban":"3.117","ngay":"2026-12-25"},
-  "doi-chieu-ve": {"neo":"1404fdfb515c2e78","chu":"35758636a8a36847","ban":"3.117","ngay":"2026-12-25"},
+  "kho-ve": {"neo":"6aae598b494690e3","chu":"1da1007033929169","ban":"3.119","ngay":"2026-12-25"},
+  "quet-ve": {"neo":"59abd7250a723782","chu":"02401059b16c8e5c","ban":"3.119","ngay":"2026-12-25"},
+  "doi-chieu-ve": {"neo":"a672d957f7d182d5","chu":"35758636a8a36847","ban":"3.119","ngay":"2026-12-25"},
   "cai-dat-ve": {"neo":"16c59374b694541b","chu":"93fdf8fe442c5d94","ban":"3.71","ngay":"2026-12-06"},
   "dich-vu-can-kiem-ve": {"neo":"f69b9bdabcc42058","chu":"12c0830b249def98","ban":"3.96","ngay":"2026-12-11"},
   "gioi-han-nhap-hoa-hong": {"neo":"874773d1ce971a62","chu":"f2fe829bae2aff80","ban":"3.71","ngay":"2026-12-06"},

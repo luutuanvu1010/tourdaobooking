@@ -118,6 +118,81 @@ Chỉ phần máy chủ, luật thuần, DTO; màn là L4. K = `orders.declared_
 7. Lịch sử đơn của người nội bộ hiện dòng «Sửa tiền khách đã trả» (ví dụ 2 của ADR-0284 đòi). Của Đối tác thì ẨN, theo mặc định «loại dòng mới ẩn tới khi chủ xếp loại»: xem Q6.
 8. Lệnh sửa khoá thêm theo lần sửa số khách gần nhất, vì bảng điều chỉnh không đẩy mốc của đơn.
 
+## L4a — máy chủ và luật thuần: biên nhận, số cần thu, hai câu quét vé (25/12/2026; người thi công ghi, CHƯA có người kiểm độc lập)
+
+Trước L4a, năm việc sau lượt kiểm L3, mỗi việc một lần lưu: (a) ba bài cho bốn chỗ chưa ai canh; (b) hai dòng cũ của sổ hàng rào ghi rõ đã nới ở đơn dấu 1; (c) ba câu báo đúng người; (d) bài «Kho vé điện tử» và dòng cùng chữ ở bảng tham chiếu; (e) tái hiện «Đổi khách»: xem Q7.
+
+### Cho người làm màn (L4b)
+
+Máy chủ:
+
+| Đường | Trả gì | Dùng ở đâu |
+|---|---|---|
+| `GET /api/orders/:id/tien-khach` (`TienKhachResponse`) | `{ tienKhach: { canThu, nhomKhach } \| null }` | thẻ «Thanh toán» của trang đơn |
+| `POST /api/orders/can-thu` `{ orderIds }` (`CanThuNhieuDonResponse`) | `{ canThu: { [id]: CanThuKhachDto & { daChot, daXong } } }` | «Việc của tôi», gọi cạnh `balances` (`banLe`) |
+| `PUT /api/orders/:id/tien-khach` (L3) | `OrderResponse` | form «Sửa tiền khách đã trả» |
+| `GET /api/orders/:id/payments` | thêm `daThuChoKeToan?: number` (chỉ đơn dấu 1); `coTheGhiThu` false với tài khoản Đối tác | «đã thu» = `daThu` − `daThuChoKeToan` |
+| `GET /api/orders/:id` | `nhoThuHo: null` với hướng dẫn viên | đừng hiện số này với họ |
+
+- `tienKhach` null: đơn luật cũ hoặc nháp, giữ màn như hôm nay (nháp đọc `declaredDeposit`, `nhoThuHo` của đơn).
+- `nhomKhach` null: người xem chỉ được một dòng tiền (`dongCanThu`), không «Tổng tiền», «Còn lại», danh sách theo giá bán.
+- `nhomKhach`: `tongCong`, `khachDaTraDoiTac` (K), `khachDaTraTourDao` (T), `choKeToan` (phần của T còn chờ), `coQuay`, `conPhaiTra`, `nhoThuHo` (X), `vuot`, `daHuy`, `suaDuoc: { khachDaTraDoiTac, nhoThuHo }`.
+- Đơn dấu 1 KHÔNG có khoá trong `balances` khi gửi `banLe`: thẻ «Việc của tôi» phải lấy từ `can-thu`; `daChot`, `daXong` thay `daGiao`, `hoanThanh`.
+- Màn chưa làm L4b thì đơn dấu 1 ở «Việc của tôi» hiện «—» và câu nhắc cũ. Chưa đặt mốc nên chưa ai gặp.
+
+Hàm thuần (`src/shared/`):
+
+| Tệp | Hàm |
+|---|---|
+| `can-thu-khach.ts` | `dongCanThu(canThu, vnd)` → các dòng `{ loai, chu }`; `cauVuotTong(vuot, vnd)`; `CAU_DOI_TAC_TU_THU_XEP` (đơn huỷ, dưới dòng K) |
+| `tien-khach.ts` (L3) | `NHAN_KHACH_DA_TRA_DOI_TAC`, `NHAN_NHO_THU_HO`, `NUT_SUA_TIEN_KHACH` |
+| `so-tien-ghi-thu.ts` | đơn dấu 1: `soTienDienSan(canThu, null)`, `cauCanThuGhiThu(canThu, vnd)`, `cauLechCanThu(so, canThu, vnd)` |
+| `ben-kia-hien-thi.ts` | `luaChonNguoiThu(benKia, kenhThu, laDoiTac, chiTienMat, soLuongA)`; `cauThayFormGhiThu(soLuongA)` |
+| `nut-khoan-thu.ts` | `hienNutSuaKhoanThu(l, { choXacNhan, choNhanVien, donDaHuy })`; `dongDangGiuHien(dangGiu, { soLuongA, benDatId })` |
+| `tra-luc-checkin.ts` | `cauNhacCheckin(conLai, vnd, soLuongA)` |
+
+Giá trị ở các ví dụ của ADR-0284 (đều có trong `src/so-luong-a-bien-nhan-va-can-thu.test.ts`; «giấy» là các dòng tiền của biên nhận):
+
+| Ví dụ | `canThu` | `nhomKhach` (phần chính) | Giấy |
+|---|---|---|---|
+| 1: K 500.000 | `khong_nho` | tổng 1.050.000, K 500.000, T 0, còn 550.000 | Tổng 1.050.000 · Đã trả cho nơi bán 500.000 · Phải thu 550.000 |
+| 2: K 1.050.000 | `khong_nho` | còn 0 | Đã trả cho nơi bán 1.050.000 · Phải thu 0 |
+| 3: X 550.000, chưa thu | `can_thu`, 550.000 | K 500.000, X 550.000, còn 550.000 | thêm «Trả tiền mặt cho hướng dẫn viên lúc check-in: 550.000 ₫» |
+| 3: đã báo thu 550.000 | `cho_xac_nhan`, `choXacNhan` 550.000 | T 550.000, `choKeToan` 550.000, còn 0 | Đã trả cho Tour Đảo 550.000 · Phải thu 0 |
+| 3: Kế toán xác nhận | `da_thu_du`, `daThuHo` 550.000 | `choKeToan` 0 | như trên |
+| ADR-0287 dòng 3: báo thu 300.000 | `can_thu` 250.000, `choXacNhan` 300.000 | T 300.000, chờ 300.000 | Phải thu 250.000 |
+| 3: thu quá 800.000 | `cho_xac_nhan` 800.000 | `vuot` 250.000 | Đã trả cho Tour Đảo 800.000 · Phải thu 0 |
+| 3: bớt khách, X hạ còn 300.000 | `da_thu_du`, `daThuHo` 300.000 | tổng 525.000, `vuot` 275.000 | 500.000 · 300.000 · Phải thu 0 |
+| 4: huỷ, chưa thu | null | K 500.000, còn 0, `daHuy` | Tổng cộng 1.050.000 · Đã trả cho nơi bán 500.000 |
+| 4: huỷ, đã thu 300.000 | null | T 300.000 | thêm Đã trả cho Tour Đảo 300.000 và câu chính sách |
+| 5: có phần quầy | `can_thu` 500.000 | tổng 2.000.000, `coQuay`, còn 1.500.000 | Phải thu 1.500.000; Phần 1 còn 500.000 |
+
+Đơn huỷ dấu 1 chưa có khoản thu nào: `payments.coc` vẫn có (mọi số 0). ADR-0284 Đ8 mục 1 không cho nhãn cọc ở ca này, nên màn đừng vẽ khối cọc khi `coc.daTra` và `coc.dangDoiChieu` đều 0.
+
+### Người thi công tự chọn ở L4a (người kiểm soi lại)
+
+1. M trừ tiền mặt phía Tour Đảo đã TRẢ LẠI khách: phần đó không còn ai cầm. Khoản thu cho nhà cung cấp còn bán trên đơn không vào M, cùng luật chia phần.
+2. Có nhờ thu hộ, khách không còn phải trả phần Tour Đảo, mà chưa thu đủ số được nhờ (người lập nâng K, hoặc bớt khách): không gọi là «Đã thu hộ đủ», dùng câu tạm.
+3. Báo thu mới được một phần: màn hướng dẫn viên có hai dòng (còn cần thu, và khoản chờ), theo ADR-0287 ví dụ 3.
+4. Thông báo huỷ: khoản đang chờ Kế toán gộp vào dòng «Đã trả cho Tour Đảo», bỏ dòng «Đang đối chiếu» (ADR-0287 mục 8 và ví dụ 4: hướng dẫn viên đã thu 300.000 thì giấy ghi 300.000).
+5. Câu «Số tiền đã trả cho nơi bán do nơi bán ghi nhận.» chỉ in khi giấy có số đó.
+6. `ReceiptDto.tienKhach` có thêm một cờ `coQuay` ngoài K và R: chỉ để chọn nhãn «… và tại quầy» ở đơn huỷ, nơi không còn phần chia. Không phải số tiền.
+7. Kế toán cũng không có lựa chọn «Công ty thu» trên MÀN của đơn dấu 1 (bảng Đ7); máy chủ vẫn nhận (Q2).
+8. Đơn kênh thu Tắt mang dấu 1: không lựa chọn người thu nào, thay form bằng câu ADR-0284 Đ11; câu cũ «Đối tác lập đơn tự ghi khoản thu» không còn đúng. Bản chất vẫn chờ Q3.
+9. Hai câu vàng mới chỉ ở đơn dấu 1; đơn đối tác luật cũ giữ câu chung, vì màn của hướng dẫn viên ở đơn cũ chưa có số cần thu.
+10. `can-thu` trả cho đúng những người đọc được số tiền của đơn qua `balances`; đối tác nhận số cần thu vì họ là bên nhờ thu.
+11. Không đọc được mốc khi mở giấy của NHÁP: coi như chưa xét, giấy như cũ (khuôn `kemMocNhap`). Đơn đã xác nhận không đọc mốc.
+12. Bài quét Thùng rác: khai `can-thu` ở `KHONG_VOI_TOI` vì khung chỉ có đơn luật cũ; ca thật với đơn dấu 1 đã xoá nằm ở bài của L4a.
+
+### Bằng chứng
+
+- Đỏ trước, nói đúng thứ tự đã làm: ba bài của (c) đỏ trước khi sửa mã. Bài qua ứng dụng của L4a viết khi mã phần biên nhận và hai đường đọc đã có, phần còn lại chưa: lượt đầu đỏ 9 trên 22 (tách khoản chờ, che số thô, bỏ số bán lẻ, lối vào của đối tác chưa có mã; một lỗi thật ở câu đọc nhiều khoản thu thiếu cột «thu cho ai», làm tiền tại quầy bị tính cho phần Tour Đảo; số còn lại là bài viết sai). Bài hàm thuần viết cùng lúc với hàm, không quan sát riêng lượt đỏ; các phép phá thay cho nó.
+- Phá có chủ ý: 5 phép cho việc (a), 3 phép cho màn quét, 34 phép cho phần còn lại; số lọt và cách xử lý ghi ở ba dòng mới của sổ hàng rào. Hoàn nguyên hết. Một vế thừa (ép mẫu đối tác theo dấu sổ) lộ ra nhờ phép phá không đỏ và đã BỎ: dấu phí 1 vốn đã giữ mẫu.
+- `src/so-luong-a-dau-0.test.ts` xanh 9/9, KHÔNG chụp lại mẫu, không thêm khoá nào vào danh sách miễn.
+- Nhóm bài liên quan (billing, orders, receipt, ve-dien-tu, dispatch, shared, mọi bài ở gốc `src/` trừ bốn bài máy canh lệnh): 9.766 bài, 3 đỏ ở lượt đó (dấu vân hai bài Hướng dẫn, cờ người quản lý bên đặt ở `can-thu`, bảng điền của bài số lạ). Đã sửa và chạy lại riêng 1.018 bài gồm ba bài đó, các bài sổ sách và mọi bài `so-luong-a-*`: xanh hết. Không chạy lại trọn nhóm lớn sau khi sửa.
+- E2E trên D1 cục bộ, 21/21 kịch bản xanh: tien-khach-tren-don (thêm biên nhận, số của khách, số cần thu), orders, so-tien, ve-dien-tu, cong-no-dai-ly, tra-luc-checkin, dat-coc, coc-don-huy, khoan-nop, khoan-nop-thay, booker, gui-don, xac-nhan-don, so-dai-ly-dot-2, phi-don-ben-dat, trip, gop-ho-so, phan-dinh, và các bộ lượt chạy tự thêm.
+- Chưa chạy: `npm test` trọn bộ, kịch bản Chrome, xem ảnh biên nhận vẽ thật (điều phối, L4b).
+
 ## Ruling và nợ
 
 Người thi công tự chọn ở L1 (không văn bản nào cấm, đảo được trước khi gộp; người kiểm soi lại):
@@ -161,12 +236,22 @@ Chờ quyết (chưa làm, giữ như hôm nay):
 
 - **Q6. Đối tác có thấy dòng «Sửa tiền khách đã trả» trong lịch sử đơn của mình không:** ví dụ 2 của ADR-0284 nói lịch sử đơn ghi dòng này nhưng không nói ai đọc; danh sách dòng Đối tác thấy là bản chủ duyệt. Đang ẩn với Đối tác, hiện với người nội bộ.
 
+- **Q6, bổ sung ở L4a:** hướng dẫn viên phụ trách đơn đọc được dòng lịch sử lúc lập, lưu nháp («Nhờ Tour Đảo thu hộ lúc check-in: 0 ₫ → …») và dòng «Sửa tiền khách đã trả», tức vẫn thấy số nhờ thu hộ thô ở đó. Mọi đường khác đã che. Chưa động, vì ai thấy lịch sử đang hỏi chủ.
+- **Q7. «Đổi khách» của đơn dấu 1 sang đối tác khác giữ nguyên K và X của đối tác cũ.** Đã tái hiện 25/12/2026: đơn K 500.000, X 550.000, đổi từ đối tác cá nhân sang tổ chức ⇒ 200, dấu giữ 1, hai số không đổi, nhật ký chỉ ghi đổi hồ sơ. K khi đó là tiền khách trả đối tác CŨ, nhưng giấy và số cần thu tính cho đối tác mới. ADR-0283 Đ1 chỉ nói đổi được sang ai; ADR-0284 không nói hai số. Chưa sửa.
+
 Nợ của L3:
 
 - Chữ tạm thêm mười hai, tổng 29, ở `src/shared/so-luong-a-chu-tam.ts`: hai câu vượt trần, ba câu X không áp, câu X sai số, sáu câu của lệnh sửa.
 - Khoản thu mới ghi chen giữa lúc đọc và lúc ghi của lệnh sửa không khoá được (`orders` không đọc bảng tiền): kết quả là «hai số đã trả vượt tổng», trạng thái ADR cho phép và cảnh báo ở L4.
-- L4: ô X, số điền sẵn, form gửi 0 khi ô ẩn; ô K không còn ẩn khi chọn «Trả lúc check-in» (`web/order-form.ts` đang ép K = 0); nút «Sửa tiền khách đã trả»; R, biên nhận, cảnh báo vượt; hộp «Nhập khoản thu» bỏ «Công ty thu» với người không phải Kế toán.
+- L4 (phần màn, L4b): ô X, số điền sẵn, form gửi 0 khi ô ẩn; ô K không còn ẩn khi chọn «Trả lúc check-in» (`web/order-form.ts` đang ép K = 0); nút «Sửa tiền khách đã trả»; R, biên nhận, cảnh báo vượt; hộp «Nhập khoản thu» bỏ «Công ty thu» với người không phải Kế toán.
 - L7: bài quét «số nợ, cửa vé, hạn mức, Hoàn thành không đọc K, X» mới phủ `billing`, chưa phủ gốc lắp ráp.
+
+Nợ của L4a:
+
+- Chữ tạm thêm sáu, tổng 35: câu 403 của lệnh sửa hai số; hai câu của người duyệt; «Khách không còn phải trả thêm ở đơn này»; hai câu trên thông báo huỷ. Nhãn dòng R trên giấy «Trả tiền mặt cho hướng dẫn viên lúc check-in» lấy chữ trong ví dụ 3 của ADR, viết hoa đầu câu.
+- L8: hai câu quét vé mới, các nhãn mới của giấy và của hướng dẫn viên chưa vào bảng tham chiếu; bài Hướng dẫn của hướng dẫn viên chưa sửa.
+- L5: chốt chặn R > 0 lấy từ `tienKhachNhieuDon` (`receipt/tien-khach.ts`), gốc lắp ráp tiêm. Dòng nghĩa vụ của bên đặt sau chốt không được rơi vào «đang giữ» (`dongDangGiuHien` chỉ là lớp màn).
+- Người không xem được hoa hồng (Thực tập) mở danh sách đơn vẫn nhận «còn thu» theo giá bán, chưa trừ K, ở đơn dấu 1 do mình lập: cột «Còn thu» của nhóm này chưa văn bản nào nói.
 
 Nợ của L2:
 

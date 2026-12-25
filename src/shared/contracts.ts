@@ -10,6 +10,8 @@ import type { NhomLyDo } from "./dieu-phoi-kieu.ts";
 import type { PermissionCode } from "./permissions.ts";
 import type { RoleCode } from "./roles.ts";
 import type { BanChup } from "./hoa-hong-dong.ts";
+import type { CanThuKhachDto } from "./can-thu-khach.ts";
+export type { CanThuKhachDto };
 import type { DauXacMinh } from "./dau-xac-minh.ts";
 import type { MaintenanceContent } from "./maintenance.ts";
 import type { KhungGio, LuaChonDon } from "./khung-gio-don.ts";
@@ -497,8 +499,8 @@ export interface OrderDto {
    * mới (`soLuongA`): số «Đối tác đã thu của khách» đang sống, sửa được sau xác nhận (ADR-0284 Đ3, Đ4), không vào sổ.
    */
   declaredDeposit: number;
-  /** Số đối tác «Nhờ Tour Đảo thu hộ lúc check-in» (ADR-0284 Đ3 mục 3); đơn luật sổ cũ luôn 0. */
-  nhoThuHo: number;
+  /** Số đối tác «Nhờ Tour Đảo thu hộ lúc check-in» (ADR-0284 Đ3 mục 3); đơn luật sổ cũ luôn 0. `null` = người xem không được nhận số thô (chỉ xem đơn được giao, vd hướng dẫn viên): họ đọc số cần thu ở `GET …/tien-khach`. */
+  nhoThuHo: number | null;
   /** ADR-0274: số khai trên là «Khách đặt cọc cho đối tác» (người lập giữ quyền Đối tác — true) hay «Khách thanh toán trước» (false). Chỉ chọn TÊN hiển thị (`nhanSoKhaiCho`). */
   declaredDepositCuaDoiTac: boolean;
   /** Hình thức thanh toán (ADR-0168): `PREPAID` (mặc định) hoặc `CREDIT` (Trả sau). Nhãn hiện cho người dùng: `NHAN_HINH_THUC` (src/shared/tra-sau.ts). */
@@ -2889,6 +2891,8 @@ export interface OrderPaymentsResponse {
   giamTru: number;
   phaiThu: number;
   daThu: number;
+  /** CHỈ có ở đơn theo luật sổ mới (ADR-0287): phần của `daThu` còn chờ Kế toán xác nhận, chưa được gọi là «đã thu». «Đã thu» thật = `daThu` − số này. */
+  daThuChoKeToan?: number;
   conLai: number;
   du: number;
   chuaRo: number;
@@ -3073,7 +3077,8 @@ export interface LanThuInput {
 
 /**
  * `POST /api/ledger/balances` — tiền từng đơn (chỉ đơn người gọi được xem tiền; đơn khác bị bỏ khỏi kết quả). Thân: `{ orderIds, banLe? }`.
- * `banLe: true` (ADR-0279 Đ3 mục 5 — chỉ màn «Việc của tôi» gửi): xin số bán lẻ của đơn đại lý; Kế toán thuần gửi cũng không được số bán lẻ.
+ * `banLe: true` (ADR-0279 Đ3 mục 5 — chỉ màn «Việc của tôi» gửi): xin số bán lẻ của đơn đại lý; Kế toán thuần gửi cũng không được số bán lẻ. Đơn theo luật sổ mới (ADR-0284 Đ6 mục 2): vắng
+ * khoá khi gửi `banLe` — màn đó đọc `POST /api/orders/can-thu`.
  */
 export interface LedgerBalancesResponse {
   /** Đơn đại lý KHÔNG có ở đây khi người gọi nhận số nợ thay số bán lẻ (ADR-0226: Kế toán thuần; ADR-0279 Đ3: mọi vai xem được tiền và hoa hồng của đơn, Đối tác ở đơn mở được phiếu) — xem `noDoiTac`. */
@@ -3374,8 +3379,13 @@ export interface ReceiptDto {
   giamTru?: number;
   /** Đã trả trước (billing `conLai` — một hàm). */
   daTra: number;
-  /** Còn lại (≥ 0). */
+  /** Còn lại (≥ 0). Đơn có `tienKhach`: «Phải thu» = còn lại trừ số khách đã trả nơi bán. */
   conLai: number;
+  /**
+   * ADR-0284 Đ5: CHỈ có ở biên nhận đơn của đối tác theo luật sổ mới (vắng = giấy như trước). Danh sách trắng thêm đúng hai con số: `daTraNoiBan` = số khách đã trả phía đối tác, do nơi bán tự
+   * ghi; `canThuCheckin` = số hướng dẫn viên cần thu lúc check-in (0 = không in dòng). `coQuay` chỉ chọn nhãn của dòng `daTra` («… và tại quầy»). Không giá đại lý, hoa hồng, số đối tác nợ.
+   */
+  tienKhach?: { daTraNoiBan: number; canThuCheckin: number; coQuay: boolean };
   /**
    * ADR-0089 đ9a: tiền của ĐƠN HUỶ cho "thông báo huỷ" (null với đơn không huỷ) — danh sách trắng, chỉ số + nhóm + hạn. `daTra` = khách đã trả (đã xác nhận),
    * `dangDoiChieu` = khoản khai chuyển khoản chưa xác nhận, `hoanTruocHuy` = đã trả lại khách trước khi huỷ (chủ 28/10), `daDuyet` / `daChi` / `daChuyen` theo khoản
@@ -3941,6 +3951,37 @@ export interface ThuongMaiDoiTacDto extends ThuongMaiDoiTacDongTong, PhanPhiThuo
 export type ThuongMaiResponse = { vanPhong: ThuongMaiVanPhongDto } | { doiTac: ThuongMaiDoiTacDto };
 /** `PUT /api/orders/:id/tien-khach` — «Sửa tiền khách đã trả» ở đơn đã xác nhận theo luật sổ mới (ADR-0284 Đ4); vắng khoá = giữ số đang lưu. Trả `OrderResponse`. */
 export interface SuaTienKhachInput { expectedUpdatedAt: string; declaredDeposit?: number; nhoThuHo?: number }
+/**
+ * `GET /api/orders/:id/tien-khach` (ADR-0284 Đ6, Đ7; lát L4a) — số của KHÁCH ở trang đơn. `tienKhach` null = đơn luật sổ cũ, hoặc nháp: trang giữ các dòng như trước.
+ * `canThu`: điều hướng dẫn viên được biết (null = đơn huỷ); `canThu.canThu` cũng là số điền sẵn của hộp «Nhập khoản thu». `nhomKhach` null với người chỉ xem đơn được giao (hướng dẫn viên): họ
+ * không nhận số nhờ thu hộ thô, tổng tiền hay còn lại theo giá bán.
+ */
+export interface TienKhachResponse {
+  tienKhach: {
+    canThu: CanThuKhachDto | null;
+    nhomKhach: {
+      /** Phải thu hiện hành của khách (giá bán). */
+      tongCong: number;
+      /** K — dòng «Đối tác đã thu của khách». */
+      khachDaTraDoiTac: number;
+      /** T — khách đã trả phía Tour Đảo và tại quầy, gồm khoản đang chờ (như biên nhận). `choKeToan` = phần trong đó còn chờ Kế toán xác nhận: đừng gọi phần này là «đã thu». */
+      khachDaTraTourDao: number; choKeToan: number;
+      coQuay: boolean;
+      /** Khách còn phải trả = «Phải thu» của biên nhận; đơn huỷ: 0. */
+      conPhaiTra: number;
+      /** X — «Nhờ Tour Đảo thu hộ lúc check-in». */
+      nhoThuHo: number;
+      /** Hai số đã trả cộng lại vượt tổng bao nhiêu (0 = không cảnh báo; câu: `cauVuotTong`). */
+      vuot: number;
+      daHuy: boolean;
+      /** Người xem sửa được ô nào ở «Sửa tiền khách đã trả» (`PUT` cùng đường dẫn); máy chủ kiểm lại. */
+      suaDuoc: { khachDaTraDoiTac: boolean; nhoThuHo: boolean };
+    } | null;
+  } | null;
+}
+/** `POST /api/orders/can-thu` (chỉ đọc, «Việc của tôi»): thân `{ orderIds }` tối đa 100 mã. Chỉ có khoá của đơn ĐÃ XÁC NHẬN theo luật sổ mới mà người gọi xem được tiền; đơn khác dùng `balances` như trước. */
+/** `daChot` / `daXong`: đơn đã qua bước «Đối tác đã trả đủ» / «Hoàn thành» (thẻ «Việc của tôi» ghi đơn đã khoá). */
+export interface CanThuNhieuDonResponse { canThu: Record<string, CanThuKhachDto & { daChot: boolean; daXong: boolean }> }
 /** `POST /api/orders/tinh-thu-ho` (chỉ đọc) — số điền sẵn của ô «Nhờ Tour Đảo thu hộ lúc check-in» cho đơn chưa lưu; thân như lệnh lập đơn, không đòi khách. */
 export interface TinhThuHoResponse {
   /** Đơn sẽ theo luật sổ mới nếu xác nhận hôm nay ⇒ form có ô này; false ⇒ không có ô, gửi 0. */

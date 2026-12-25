@@ -342,8 +342,11 @@ const loaiSeMo = (b: Exclude<ResolvedBooker, { ok: false }>): string | null => (
  * lịch sử đơn — chỉ cờ `coBenDat`. Tài khoản Đối tác vẫn thấy bên đặt trên đơn của mình.
  */
 const cheBenDat = (staff: PermissionHolder): boolean => !can(staff, "party.view") && !holdsPartner(staff);
+/** ADR-0284 Đ6 mục 1: người chỉ xem đơn được giao (hướng dẫn viên) không nhận số nhờ thu hộ thô, chỉ nhận số cần thu đã tính (`GET /api/orders/:id/tien-khach`). Đơn luật cũ giữ số 0 như trước. */
+const cheNhoThuHo = <T extends object>(staff: PermissionHolder, o: T): T => ("nhoThuHo" in o && o.nhoThuHo !== 0 && seesOnlyAssignedOrders(staff) ? { ...o, nhoThuHo: null } : o);
 function dtoBenDat<T extends { bookerPartyId: string | null; bookerName: string | null }>(staff: PermissionHolder, o: T): T {
-  return cheBenDat(staff) ? { ...o, bookerPartyId: null, bookerName: null, coBenDat: o.bookerPartyId !== null } : o;
+  const d = cheNhoThuHo(staff, o);
+  return cheBenDat(staff) ? { ...d, bookerPartyId: null, bookerName: null, coBenDat: o.bookerPartyId !== null } : d;
 }
 /** Lịch sử đơn cho người bị che bên đặt: bỏ tên hồ sơ trong mẩu «gắn / bỏ gắn / đổi hồ sơ khách “…”» (`describeBookerChange`), giữ nguyên phần còn lại. */
 const cheTenBenDatTrongChu = (s: string | null): string | null => (s === null ? null : s.replace(/hồ sơ khách “[^”]*”(?: → “[^”]*”)?/g, "hồ sơ khách"));
@@ -961,9 +964,10 @@ const coVeDaMoTrenDon = async (hoi: (orderId: string) => Promise<boolean | null>
  * `ReceiptDto` (danh sách trắng — không trải đối tượng). KHÔNG tự kiểm quyền — route của receipt hỏi can() trước khi trả.
  */
 /** Đơn cho biên nhận + ADR-0254 Đ3.2: hai câu của điểm đến của đơn (`chuAnh`) cho đầu ảnh mẫu đối tác — receipt không đọc locations. */
-export async function donChoBienNhan(db: D1Database, id: string): Promise<(OrderDetailDto & { chuAnh: { thuongHieu: string; khauHieu: string } }) | null> {
-  const order = await loadOrderView(db, id, false);
-  if (!order) return null;
+export async function donChoBienNhan(db: D1Database, id: string, /** `ctx.mocSoLuongA`: truyền thì nháp cũng mang cờ luật sổ mới (ADR-0284 Đ1). */ mocSoLuongA?: () => Promise<{ moc: string | null } | null>): Promise<(OrderDetailDto & { chuAnh: { thuongHieu: string; khauHieu: string } }) | null> {
+  const doc = await loadOrderView(db, id, false);
+  if (!doc) return null;
+  const order = mocSoLuongA ? await kemMocNhap(doc, mocSoLuongA) : doc;
   return { ...order, chuAnh: await chuAnhCuaDiemDen(db, order.diemDen.ma) };
 }
 
@@ -2744,7 +2748,7 @@ export const ordersModule: AppModule = {
       if (!order || !phan) return NOT_FOUND();
       if (order.updatedAt !== expected) return STALE();
       if (order.completedAt) return error(409, "order_completed", CHU_TAM.suaTienKhachXong);
-      const cu = { k: order.declaredDeposit, x: order.nhoThuHo };
+      const cu = { k: order.declaredDeposit, x: order.nhoThuHo ?? 0 };
       const moi = { k: gk.value ?? cu.k, x: gx.value ?? cu.x };
       const detail = moTaSuaTienKhach(cu, moi);
       if (detail === null) return json({ order: dtoBenDat(staff, await kemMocNhap((await loadOrderView(env.DB, id, xemDuDatGap(staff)))!, mocSoLuongA)) } satisfies OrderResponse); // không đổi gì
@@ -3024,6 +3028,7 @@ async function boTongDonDaiLy<T extends { id: string; total?: number }>(db: D1Da
     return con;
   });
 }
+export { haiSoKhachNhieuDon, type HaiSoCuaDon } from "./chang-hanh-khach-repo"; // ADR-0284 Đ6: receipt ghép số cần thu
 export { donDaiLyTrongTap, giaDaiLyNhieuDon, type DongGiaDaiLy, type DongPhiGiaDaiLy, type GiaDaiLyDon } from "./gia-dai-ly";
 // ADR-0068 Đ1 bước 5: CHỈ gốc lắp ráp gọi (ctx.gopHoSo của route gộp hồ sơ) — bài siết ở src/architecture.test.ts.
 export { cauDoiNguoiDat, donChuaXacNhanCua, donCuaNguoiDat } from "./nguoi-dat-gop-repo";

@@ -329,6 +329,8 @@ export const KHONG_DOC_HO_SO = {
   "GET /api/ve/lo/:id/xem-truoc-huy": "chỉ đếm vé của lô (mã giả ⇒ 404) — không tên / số liên lạc",
   // Task 6 phần 2 (đọc mã từng route): câu đọc hồ sơ chỉ để xét quyền / bên đặt của NGƯỜI GỌI; thân không tên, liên hệ, giấy tờ, mã hồ sơ / tài khoản của ai.
   "GET /api/ledger/unpaid-summary": "ô «Còn thiếu tiền» của Trang chủ: thân chỉ có số đơn, tổng số tiền và ngày đi sớm nhất ({ count, total, earliestDate }) — từ ADR-0280 Đ1 mục 7 đơn của đối tác góp theo số đối tác còn nợ Tour Đảo, nên câu đọc có nhắc hồ sơ (công ty chủ, bên đặt, hồ sơ người lập của dấu kênh thu) chỉ để TÍNH số; không tên, số liên lạc, mã hồ sơ nào ra thân. Đơn đã xoá bị bỏ như trước (bài src/thung-rac-so-tien.test.ts)",
+  "POST /api/orders/can-thu": "số cần thu của khách theo mã đơn (ADR-0284 Đ6): trạng thái và ba con số — không tên, liên hệ, mã hồ sơ / tài khoản của ai; mã đơn đã xoá bị bỏ",
+  "GET /api/orders/:id/tien-khach": "số của khách ở trang đơn (ADR-0284 Đ7): số tiền và cờ — không tên khách, tên đối tác, mã hồ sơ của ai; câu đọc hồ sơ là của chi tiết đơn, chỉ để xét quyền xem",
   "POST /api/ledger/balances": "số tiền theo mã đơn (balances: phải thu, đã thu, còn lại…; noDoiTac: số nợ + nhãn cố định) — câu đọc hồ sơ (người quản lý có hiệu lực, bên đặt, người lập) chỉ để lọc đơn xem được; mã đơn đã xoá bị bỏ (Task 5)",
   "GET /api/orders/:id/han-muc-tu-choi": "thân chỉ số lượt Từ chối CÒN LẠI của người gọi ({ conLai }) — đọc người phụ trách đơn để kiểm quyền (chỉ chính người đang phụ trách)",
   "GET /api/orders/chua-co-ban-hang": "thẻ «đơn chưa có Bán hàng phụ trách»: mã đơn, mã hiển thị, ngày, tên dịch vụ, cờ «của tôi» — không tên người lập / người phụ trách (view v_dsp_sales_owner chỉ để biết đơn đã có Bán hàng chưa)",

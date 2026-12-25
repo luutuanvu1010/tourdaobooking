@@ -16,6 +16,7 @@
 import { defineSql } from "../../shared/sql-registry.ts";
 import { chonKhungGioDon, type KhungGioDonHieuLuc } from "../../shared/khung-gio-don.ts";
 import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles.ts";
+import { coSoTuDau } from "../../shared/so-luong-a.ts";
 import { CON_MO } from "./xac-nhan-repo.ts";
 import { DIEU_KIEN_DON_CON_SONG } from "./thung-rac-repo.ts";
 
@@ -1335,6 +1336,22 @@ const TIEN_KHACH_UPDATE = defineSql(
 );
 export const tienKhachUpdate = (db: D1Database, i: { orderId: string; at: string; expectedUpdatedAt: string; k: number; x: number; seq: number }): D1PreparedStatement =>
   db.prepare(TIEN_KHACH_UPDATE).bind(i.at, i.orderId, i.expectedUpdatedAt, i.k, i.x, i.seq);
+
+// ADR-0284 Đ6 (lát L4a): hai số của khách ở NHIỀU đơn theo luật sổ mới đã rời nháp, cho nơi ghép số cần thu (module receipt).
+const HAI_SO_NHIEU_DON = defineSql(
+  "orders",
+  "customer_amounts_of_orders",
+  `SELECT id, status, staff_id, booker_party_id, agent_ledger_basis AS dau, declared_deposit AS k, collect_on_behalf_amount AS x, discount AS giam_gia, delivered_at, completed_at
+   FROM orders WHERE id IN (SELECT value FROM json_each(?1)) AND status <> 'draft'`,
+);
+export interface HaiSoCuaDon { nguoiLapId: string; benDatId: string | null; daHuy: boolean; k: number; x: number; /** Giảm giá đã lưu. */ giamGia: number; daChot: boolean; daXong: boolean }
+/** Chỉ đơn mang dấu luật sổ mới; đơn luật cũ và nháp không có mặt. KHÔNG tự kiểm quyền, KHÔNG lọc đơn ở Thùng rác. */
+export async function haiSoKhachNhieuDon(db: D1Database, orderIds: readonly string[]): Promise<Map<string, HaiSoCuaDon>> {
+  if (orderIds.length === 0) return new Map();
+  const { results } = await db.prepare(HAI_SO_NHIEU_DON).bind(JSON.stringify(orderIds))
+    .all<{ id: string; status: string; staff_id: string; booker_party_id: string | null; dau: number | null; k: number; x: number; giam_gia: number; delivered_at: string | null; completed_at: string | null }>();
+  return new Map(results.filter((r) => coSoTuDau(r.status, r.dau) === true).map((r) => [r.id, { nguoiLapId: r.staff_id, benDatId: r.booker_party_id, daHuy: r.status === "cancelled", k: r.k, x: r.x, giamGia: r.giam_gia, daChot: r.delivered_at !== null, daXong: r.completed_at !== null }]));
+}
 
 // ---- «Trả lúc check-in» (ADR-0230 Đ2; migration 0187 phần B): bảng CHỈ THÊM `ord_checkin_payment`, dòng hiệu lực = `valid_from_at` lớn nhất ----
 // KHÔNG thuộc ngoại lệ xoá–chèn của đơn nháp (XOA_CUNG_NHAP): đổi ý khi còn nháp = chèn dòng mới; lưu y nguyên không chèn gì. Trigger chặn chèn khi đơn đã rời nháp.

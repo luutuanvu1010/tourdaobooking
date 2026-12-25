@@ -238,6 +238,7 @@ export const KHONG_CHAM_DON = {
   "PUT /api/van-chuyen/xe/:id": CAI_DAT,
   "PUT /api/ve/cai-dat": CAI_DAT,
   "POST /api/ledger/balances": CHI_DOC,
+  "POST /api/orders/can-thu": CHI_DOC, // ADR-0284 Đ6: số cần thu của khách theo mã đơn — đơn đã xoá bị bỏ (`locDonConSong`)
   "POST /api/orders/tinh-thu-ho": CHI_DOC, // ADR-0284 Đ4: số điền sẵn của ô «nhờ thu hộ» cho đơn chưa lưu — không nhận mã đơn
   "POST /api/orders/tinh-thu": CHI_DOC, // ADR-0243 Đ1: tính thử hoa hồng của đơn chưa gửi — thân là đơn chưa lưu, không nhận mã đơn; hàng rào «chỉ đọc» ở src/modules/orders/tinh-thu-route.test.ts
   "POST /api/parties/:id/merge/preview": CHI_DOC,

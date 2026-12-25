@@ -1,5 +1,6 @@
 // Luật THUẦN của biên nhận (module receipt — ADR-0024 đ1, ADR-0026 đ11; kế hoạch Task 8): dựng `ReceiptDto` theo DANH SÁCH TRẮNG — chép TỪNG trường được
 // phép, KHÔNG BAO GIỜ trải đối tượng nguồn (`...order`), nên thêm một trường bí mật vào đơn/sổ sau này không thể tự lọt ra biên nhận. Không I/O.
+import { canThuKhach, phaiThuKhach, soVuotTong } from "../../shared/can-thu-khach.ts";
 import type { CompanyDto, MauBienNhan, OrderDetailDto, PhieuCongNoDto, PhieuNopDto, QrThanhToanDto, ReceiptDto, ReceiptPhanDto } from "../../shared/contracts.ts";
 import { CAU_CO_KHOAN_CHO, TIEN_TO_NOI_DUNG_DAI_LY } from "../../shared/cong-no-dai-ly.ts";
 import { chiaPhanNguoiBan, nguoiBanCuaDong } from "../../shared/chia-phan-nguoi-ban.ts";
@@ -30,6 +31,11 @@ export interface TienBienNhan {
 }
 
 const TOUR_DAO = "";
+/** Phần của đơn mà hàm chia phần cần: đơn đầy đủ của biên nhận, hoặc dòng gọn dựng từ bản đọc nhiều đơn (tien-khach.ts). */
+export interface DonChiaPhan {
+  status: OrderDetailDto["status"]; giamGiaHieuLuc: number; phiDuaDon: { dong: readonly { lineTotal: number }[] } | null;
+  services: readonly { id: string; name: string; items: readonly { lineTotal: number }[] }[];
+}
 /** Tên «Phí đưa đón» ghi thêm vào phần Tour Đảo của biên nhận (tên màn hình trong bảng tham chiếu). Dòng phí của phiếu công nợ mang tên từng chặng, không dùng hằng này. */
 export const TEN_DONG_PHI_DON = "Phí đưa đón";
 /**
@@ -46,7 +52,7 @@ export const TEN_DONG_PHI_DON = "Phí đưa đón";
  *  - Đơn huỷ ⇒ không phần nào (biên nhận huỷ đọc `huy`).
  * Không I/O. Không chép mức, tỷ lệ, người hưởng.
  */
-export function chiaPhanBienNhan(order: OrderDetailDto, tenCongTy: string, ban: NguoiBanChoBienNhan | null, tien: Pick<TienBienNhan, "daTra" | "theoThuCho" | "giamTru">, tenDongPhanTourDao: readonly string[] | null = null): ReceiptPhanDto[] {
+export function chiaPhanBienNhan(order: DonChiaPhan, tenCongTy: string, ban: NguoiBanChoBienNhan | null, tien: Pick<TienBienNhan, "daTra" | "theoThuCho" | "giamTru">, tenDongPhanTourDao: readonly string[] | null = null): ReceiptPhanDto[] {
   if (order.status === "cancelled") return [];
   // Nhóm theo người bán + giảm giá trừ vào phần Tour Đảo trước (R-81): MỘT hàm `chiaPhanNguoiBan` — billing dùng cùng hàm cho trần phần của quầy (Ruling R-154).
   const chupCua = new Map((ban?.chup ?? []).map((c) => [c.serviceId, c]));
@@ -114,6 +120,30 @@ export function chiaPhanBienNhan(order: OrderDetailDto, tenCongTy: string, ban: 
   }));
 }
 
+/** Số khách đã trả phía Tour Đảo do billing cấp (`tienKhachTraNhieuDon`) — chỉ các trường ghép cần. */
+export interface TraPhiaTourDao { phaiThu: number; conLai: number; giamTru: number; daTra: { tong: number; cho: number }; theoThuCho: ReadonlyMap<string, number>; tienMat: ReadonlyMap<string, { tong: number; cho: number }>; coKhoanQuay: boolean }
+/**
+ * ADR-0284 Đ5, Đ6 mục 1, Đ7 (lát L4a): ghép số của KHÁCH ở MỘT đơn theo luật sổ mới — `k`, `x` của orders, số đã trả của billing, phần chia theo người bán. `phan` = kết quả
+ * `chiaPhanBienNhan` SAU khi đã tính K như một khoản không ghi «thu cho ai» (`daTra` = T + K). MỘT hàm cho biên nhận, trang đơn, «Việc của tôi» và chốt chặn bước chốt (lát L5).
+ */
+export function ghepTienKhach(i: { k: number; x: number; daHuy: boolean; tra: TraPhiaTourDao; phan: readonly ReceiptPhanDto[]; nhaCungCap: ReadonlySet<string> }) {
+  // Tiền mặt ở phần Tour Đảo: bỏ khoản thu cho nhà cung cấp còn bán trên đơn (cùng luật chia phần); khoản thu cho hồ sơ không còn bán gì vẫn thuộc phần Tour Đảo.
+  let m = 0; let mCho = 0;
+  for (const [thuCho, so] of i.tra.tienMat) if (!i.nhaCungCap.has(thuCho)) { m += so.tong; mCho += so.cho; }
+  const phanConLai = i.phan.find((p) => !p.traTaiQuay)?.conLai ?? 0;
+  return {
+    k: i.k, x: i.x, t: i.tra.daTra.tong, tCho: i.tra.daTra.cho, phaiThu: i.tra.phaiThu, daHuy: i.daHuy,
+    conPhaiTra: i.daHuy ? 0 : phaiThuKhach({ conLai: i.tra.conLai, k: i.k }),
+    vuot: i.daHuy ? 0 : soVuotTong({ phaiThu: i.tra.phaiThu, k: i.k, t: i.tra.daTra.tong }),
+    coQuay: i.daHuy ? i.tra.coKhoanQuay : i.phan.some((p) => p.traTaiQuay),
+    /** null = đơn huỷ: không thu của khách nữa. */
+    canThu: i.daHuy ? null : canThuKhach({ phanConLai, x: i.x, m: Math.max(0, m), mCho }),
+  };
+}
+export type TienKhachCuaDon = ReturnType<typeof ghepTienKhach>;
+/** Nhà cung cấp còn bán trên đơn, theo bản chụp (`nguoiBanCuaDong` — cùng luật chia phần). */
+export const nhaCungCapTheoChup = (chup: readonly BanChup[]): Set<string> => new Set(chup.flatMap((c) => { const n = nguoiBanCuaDong(c); return n === null ? [] : [n]; }));
+
 /** Mẫu in biên nhận (HD-02-DT): đơn của đối tác khi bên đặt là đối tác HOẶC người lập là Đối tác thuần; còn lại mẫu nội bộ. Luật thuần; các cờ do route đọc.
  * ADR-0251 sửa đổi 2026-12-09: bên đặt «Khách lẻ» trả phí trong tổng (`benDatKhachLe`) in mẫu nội bộ như trước bản 3 (công tắc «Hiện riêng phí» có tác dụng) — trừ khi người lập
  * là Đối tác thuần (đơn của chính đối tác). */
@@ -129,11 +159,14 @@ export function mauBienNhan(i: { bookerLaDoiTac: boolean; nguoiLapDoiTacThuan: b
  */
 const donChoKhach = <T extends OrderDetailDto>(order: T): T => (order.phiBenDatTra ? { ...order, phiDuaDon: null } : order);
 
-export function dungBienNhan(donGoc: OrderDetailDto & { chuAnh: { thuongHieu: string; khauHieu: string } }, company: CompanyDto, tien: TienBienNhan, ban: NguoiBanChoBienNhan | null, nguoiLapDoiTacThuan: boolean, hienRiengPhiDon = false): ReceiptDto {
+export function dungBienNhan(donGoc: OrderDetailDto & { chuAnh: { thuongHieu: string; khauHieu: string } }, company: CompanyDto, tien: TienBienNhan, ban: NguoiBanChoBienNhan | null, nguoiLapDoiTacThuan: boolean, hienRiengPhiDon = false, /** Đơn theo luật sổ mới (`soLuongA`): số của billing để ghép K, R. null = giấy như trước. */ luatMoi: TraPhiaTourDao | null = null): ReceiptDto {
   const order = donChoKhach(donGoc);
   const mau = mauBienNhan({ bookerLaDoiTac: order.bookerLaDoiTac, nguoiLapDoiTacThuan, benDatKhachLe: order.benDatKhachLe });
   // ADR-0218 Đ3: khách lẻ (mẫu nội bộ) gộp phí đưa đón vào giá dịch vụ khi công tắc «Hiện riêng» tắt; tiền của đơn không đổi (`subtotal`, `total`, đã trả, còn lại đọc đúng số cũ).
   const gop = gopPhiDonVaoDichVu(order, mau, hienRiengPhiDon, ban);
+  // ADR-0284 Đ5 mục 4: K vào hàm chia phần như một khoản không ghi «thu cho ai», nên các dòng «Phần 1, Phần 2» cộng khớp «Phải thu».
+  const phan = chiaPhanBienNhan(order, company.name, ban, luatMoi ? { ...tien, daTra: tien.daTra + order.declaredDeposit } : tien, gop.tenDongPhanTourDao);
+  const tk = luatMoi ? ghepTienKhach({ k: order.declaredDeposit, x: order.nhoThuHo ?? 0, daHuy: order.status === "cancelled", tra: luatMoi, phan, nhaCungCap: nhaCungCapTheoChup(ban?.chup ?? []) }) : null;
   return {
     mau,
     company: { name: company.name, taxCode: company.taxCode, address: company.address, hotline: company.hotline, email: company.email },
@@ -174,12 +207,13 @@ export function dungBienNhan(donGoc: OrderDetailDto & { chuAnh: { thuongHieu: st
     total: order.total,
     ...(tien.giamTru ? { giamTru: tien.giamTru } : {}),
     daTra: tien.daTra,
-    conLai: tien.conLai,
+    conLai: tk ? tk.conPhaiTra : tien.conLai,
+    ...(tk ? { tienKhach: { daTraNoiBan: tk.k, canThuCheckin: tk.canThu?.canThu ?? 0, coQuay: tk.coQuay } } : {}),
     // ADR-0089 đ9a — chép TỪNG trường (danh sách trắng), không trải đối tượng nguồn.
     huy: tien.huy
       ? { nhom: tien.huy.nhom, daTra: tien.huy.daTra, dangDoiChieu: tien.huy.dangDoiChieu, hoanTruocHuy: tien.huy.hoanTruocHuy, daDuyet: tien.huy.daDuyet, daChi: tien.huy.daChi, daChuyen: tien.huy.daChuyen, daDuyetChuyen: tien.huy.daDuyetChuyen, han: tien.huy.han }
       : null,
-    phan: chiaPhanBienNhan(order, company.name, ban, tien, gop.tenDongPhanTourDao),
+    phan,
   };
 }
 

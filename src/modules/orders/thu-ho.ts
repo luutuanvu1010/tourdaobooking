@@ -43,10 +43,11 @@ export type DonXetThuHo = Pick<OrderDetailDto, "nhoThuHo" | "declaredDeposit" | 
  * chính lô (nháp chỉ có người bán dự kiến). Kênh thu Tắt không tới được đây: đơn đó không chọn được «Trả lúc check-in» (`traLucCheckinHopLe`).
  */
 export function congThuHoXacNhan(o: DonXetThuHo, chup: readonly BanChup[], dauSo: 0 | 1, /** Người duyệt bấm «Còn vé»: không sửa được số, câu báo nói phải trả đơn cho người lập. */ nguoiXet = false): Response | null {
-  if (!(o.nhoThuHo > 0)) return null;
+  const x = o.nhoThuHo ?? 0; // đơn đọc thẳng từ cơ sở dữ liệu luôn có số; `null` chỉ ở bản đã che cho hướng dẫn viên
+  if (!(x > 0)) return null;
   if (dauSo !== 1) return nguoiXet ? error(409, "thu_ho_khong_ap", CHU_TAM.thuHoNguoiXetKhongAp) : THU_HO_DON_CU();
   const dongDv = o.services.map((s) => ({ id: s.id, thanhTien: s.items.reduce((t, x) => t + x.lineTotal, 0) }));
-  const kq = xetNhoThuHo({ x: o.nhoThuHo, k: o.declaredDeposit, phanTourDao: phanTourDao({ dong: dongDv, chup, giamGiaHieuLuc: o.giamGiaHieuLuc, phiKhachTra: 0 }), checkin: o.traLucCheckin, kenhTat: false });
+  const kq = xetNhoThuHo({ x, k: o.declaredDeposit, phanTourDao: phanTourDao({ dong: dongDv, chup, giamGiaHieuLuc: o.giamGiaHieuLuc, phiKhachTra: 0 }), checkin: o.traLucCheckin, kenhTat: false });
   if (nguoiXet && !kq.ok) return error(409, kq.ma, kq.ma === "thu_ho_vuot" ? CHU_TAM.thuHoNguoiXetVuot : CHU_TAM.thuHoNguoiXetKhongAp);
   return loiTienKhach(kq);
 }

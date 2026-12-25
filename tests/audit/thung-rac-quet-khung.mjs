@@ -306,6 +306,7 @@ export const KHONG_DOC_DON = {
  * (route có tên mà thấy đơn sẽ xoá ⇒ đỏ) chỉ là dây báo động.
  */
 export const KHONG_VOI_TOI = {
+  "POST /api/orders/can-thu": "ADR-0284 Đ6: số cần thu của khách, CHỈ trả đơn theo luật sổ mới (dấu 1) — mọi đơn của khung là đơn luật cũ (chưa đặt mốc) nên thân luôn rỗng; đơn đã xoá bị `locDonConSong` bỏ TRƯỚC khi đọc số. Ca chạy thật với đơn dấu 1 đã xoá: src/so-luong-a-bien-nhan-va-can-thu.test.ts «ai xem được»",
   "GET /api/bang-tin": "kênh WebSocket Bảng tin (khung thử không mở được — 426): sự kiện của đơn chỉ tới qua baoThayDoi của gốc lắp ráp, nơi bỏ đơn đang ở Thùng rác (Task 5); lệnh Xoá không phát gì — bài src/thung-rac-bang-tin.test.ts",
   "GET /api/van-chuyen/nhac-goi-khach": "chỉ đọc suất khách CHỜ (valid_to_at IS NULL, WAITING) trên chuyến PLANNED / RUNNING — điều kiện xoá ADR-0164 Đ2 (route Xoá, 409) và trigger 0196 không cho đơn đã xoá có suất như thế",
   // Task 6 (1/12):
@@ -345,6 +346,7 @@ export const ROUTE_QUET = [...new Set(TAT_CA_ROUTE.filter((k) => k.startsWith("G
 /** Thân gửi lên của route POST được quét (mọi route không phải GET có đúng một dòng). */
 export const THAN_GUI = {
   "POST /api/ledger/balances": (f) => ({ orderIds: idsTra(f).split(",") }),
+  "POST /api/orders/can-thu": (f) => ({ orderIds: idsTra(f).split(",") }),
   // ADR-0243 Đ1: tính thử hoa hồng — thân là đơn CHƯA lưu (dịch vụ ZB1 có từ trước S0), không nhận mã đơn; người quản lý tính thay tổ chức.
   "POST /api/orders/tinh-thu": () => ({
     tuCach: TO_CHUC,
@@ -404,6 +406,7 @@ export const THAM_SO = {
   "GET /api/pricing/ho-so/:id/hoa-hong": () => ({ duong: `/api/pricing/ho-so/${TO_CHUC}/hoa-hong` }),
   "GET /api/pricing/muc-rieng/:id/sua": (f) => ({ duong: `/api/pricing/muc-rieng/${f.ganRieng ?? GIA}/sua` }), // gắn đối tác thật, X12 chụp (Task 5b)
   "GET /api/orders/:id/receipt": (_f, x) => don(x, "/receipt"),
+  "GET /api/orders/:id/tien-khach": (_f, x) => don(x, "/tien-khach"),
   "GET /api/orders/:id/qr-thanh-toan": (_f, x) => don(x, "/qr-thanh-toan"),
   "GET /api/orders/:id/cong-no-dai-ly": (_f, x) => don(x, "/cong-no-dai-ly"),
   "GET /api/thong-bao/:id/nguoi-da-hieu": (f) => ({ duong: `/api/thong-bao/${f.tin}/nguoi-da-hieu` }), // tin thủ công thật (Task 5)

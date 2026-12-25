@@ -36,7 +36,7 @@ import { benChoHauKiem, dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucS
 import { dongKenhThuStatement, kenhThuCuaDon, themKenhThuStatement } from "./kenh-thu-repo";
 import { kenhThuDto, kenhThuHienTai as kenhThuDangBat } from "./kenh-thu";
 import { datMocSoLuongA, mocSoLuongADto } from "./moc-so-luong-a";
-import { luatMoiCuaDon } from "./so-luong-a-repo";
+import { donLuatMoiTrong, luatMoiCuaDon } from "./so-luong-a-repo";
 import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { traSauDichVuRoutes } from "./tra-sau-dich-vu-route";
 import { duyetTraSauRoutes } from "./duyet-tra-sau-route";
@@ -749,7 +749,9 @@ export const billingModule: AppModule = {
           return trangThai.get(id) === "confirmed" && xemDuocPhieuCongNo(staff, b, b !== null && (toChuc.includes(b) || (owners.get(id) === staff.id && toChucToi.has(b))));
         }));
       }
-      const tien = await tienNhieuDon(env.DB, xemDuoc.filter((id) => !daiLy.has(id)));
+      // ADR-0284 Đ6 mục 2: «Việc của tôi» không nhận số theo giá bán của đơn theo luật sổ mới (số đó chưa trừ phần khách đã trả đối tác) — màn đọc `POST /api/orders/can-thu`.
+      const boSoMoi = xinBanLe ? await donLuatMoiTrong(env.DB, xemDuoc) : new Map<string, unknown>();
+      const tien = await tienNhieuDon(env.DB, xemDuoc.filter((id) => !daiLy.has(id) && !boSoMoi.has(id)));
       const balances: LedgerBalancesResponse["balances"] = {};
       for (const [id, t] of tien) balances[id] = { phaiThu: t.phaiThu, daThu: t.daThu, conLai: t.conLai, du: t.du, chuaRo: t.chuaRo, daGiao: t.daGiao, hoanThanh: t.hoanThanh };
       if (!theoNo) return json({ balances } satisfies LedgerBalancesResponse);
@@ -1442,4 +1444,5 @@ export const cauDongHanMucKhiHetVai = (db: D1Database, partyId: string, at: stri
   ...cauTangPhienBan(db, partyId, at),
 ];
 export { congTyNhanTienKhach, kenhThuHienTai } from "./kenh-thu";
+export { tienKhachTraNhieuDon, type TienKhachTra } from "./tien-khach-tra"; // ADR-0284 Đ6 mục 4: số khách đã trả phía Tour Đảo, cho receipt ghép
 export { mocSoLuongAHienHanh } from "./moc-so-luong-a";
