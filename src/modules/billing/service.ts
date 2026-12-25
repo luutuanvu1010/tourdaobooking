@@ -28,7 +28,7 @@ import { datBienLai } from "./kho-bien-lai";
 import { trangThaiAnhCuaKhoan, type TrangThaiAnhRow } from "./bien-lai-repo";
 import { trangThaiBienLai } from "../../shared/bien-lai";
 import { CAU_CONG_TY_THU_TRUNG, CAU_QUYET_TOAN_TRUNG, cauDoiTacConNo } from "../../shared/cong-no-dai-ly";
-import { coNopChoCuaBen, coNopChoCuaNguoi, laPhieuKhoanNopDaXacNhan, lanThuKemKhoanNop, nopCuaDon } from "./khoan-nop-repo";
+import { coNopChoCuaBen, coNopChoCuaNguoi, laPhieuKhoanNopDaXacNhan, lanThuKemKhoanNop, nguoiGiuCoQuyenDoiTac, nopCuaDon } from "./khoan-nop-repo";
 import { kenhThuCuaDon } from "./kenh-thu-repo";
 import { luatMoiCuaDon, type DonLuatMoi } from "./so-luong-a-repo";
 import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "../../shared/so-luong-a";
@@ -322,6 +322,9 @@ export async function docLanThu(db: D1Database, raw: unknown, ai: NguoiGoi, cong
   if (don.luatMoi) {
     const nguoiCam = collectorRole === "COMPANY" && !ai.laKeToan && b.hinhThuc !== "BANK_TRANSFER" ? ai.partyId : collectorPartyId;
     if (laKhoanPhiaDoiTac({ vai: collectorRole, nguoiThuPartyId: collectorPartyId, nguoiCamPartyId: nguoiCam, benDat: [benDat, don.luatMoi.benDat], nguoiGhiLaDoiTac: ai.laDoiTac })) return TIEN_KHACH_PHIA_DOI_TAC();
+    // Người thu là hồ sơ khác bên đặt nhưng có tài khoản giữ quyền Đối tác (thành viên, người quản lý của tổ chức đặt đơn; tài khoản lai) cũng là phía đối tác — cùng phép kiểm với lệnh
+    // «Chuyển tiền sang đơn mới» (`ghiChuyen`). Tiền ở tay họ không vào «Đã thu», ghi vào là khoản thu treo. Quầy nhà cung cấp không xét: đó là lựa chọn riêng của ADR-0284 Đ7.
+    if (collectorRole === "STAFF" && (await nguoiGiuCoQuyenDoiTac(db, collectorPartyId))) return TIEN_KHACH_PHIA_DOI_TAC();
     // ADR-0284 Đ7: văn phòng ở đơn theo luật sổ mới chỉ còn «Tôi thu» tiền mặt và «Khách trả tại quầy». Chuyển khoản do cổng «chỉ tiền mặt» của đơn đối tác trả câu riêng (ADR-0225 Đ2).
     if (collectorRole === "COMPANY" && !ai.laKeToan && b.hinhThuc !== "BANK_TRANSFER") return loi(409, "chi_toi_thu_hoac_tai_quay", CHU_TAM.chiToiThuHoacTaiQuay);
   }

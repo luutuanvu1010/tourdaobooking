@@ -132,6 +132,20 @@ test("«Công ty thu» không phải chuyển khoản do người không phải 
   for (const [ai, so] of [[SALES, 100_000], [HDV, 110_000], [ADM, 120_000]] as const) assert.equal((await thu(w, cu, ai, so, "cong_ty")).status, 201, `đơn dấu 0, ${ai}`);
 });
 
+test("Kế toán chọn người thu là hồ sơ có tài khoản giữ quyền Đối tác (thành viên, người quản lý của tổ chức đặt đơn; tài khoản lai) ở đơn dấu 1 ⇒ từ chối ở cả nhập và sửa; nhân viên thường thì được; đơn dấu 0 như cũ", async () => {
+  const w = await dung();
+  lai(w);
+  const cu = await donB(w, {}, [dvMau()], ORG);
+  await datMocSo(w);
+  const id = await donB(w, {}, [dvMau()], ORG);
+  for (const ai of [TV, QL, LAI]) await khongGhi(w, id, () => thu(w, id, KT, 100_000, { partyId: `pty-${ai}` }), `nhập, ${ai}`);
+  assert.equal((await thu(w, id, KT, 100_000, { partyId: `pty-${HDV}` })).status, 201);
+  const sua = (don: string, nguoi: string) => w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: don, cu: [khoanCuoi(w, don)], moi: [{ soTien: 100_000, hinhThuc: "CASH", nguoiThu: { partyId: `pty-${nguoi}` } }], lyDo: "Ghi nhầm người thu tiền" } });
+  await khongGhi(w, id, () => sua(id, TV), "sửa, thành viên tổ chức");
+  assert.equal((await thu(w, cu, KT, 100_000, { partyId: `pty-${TV}` })).status, 201, "đơn dấu 0: nhập");
+  assert.equal((await sua(cu, QL)).status, 201, "đơn dấu 0: sửa");
+});
+
 test("đơn dấu 0 (chưa đặt mốc): đối tác, Bán hàng, Kế toán vẫn ghi được tiền khách phía đối tác như cũ", async () => {
   const w = await dung();
   const a = await donA(w);
