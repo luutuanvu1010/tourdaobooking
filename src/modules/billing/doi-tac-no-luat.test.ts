@@ -17,7 +17,7 @@ function don(partyId: string, tong: number, daThu = 0, them: Partial<DonDoiTacNo
 }
 const TEN: Record<string, string> = { A: "Đại lý A", B: "Đại lý B", X: "Đại lý X", Y: "Đại lý Y", Z: "Đại lý Z", L: "Khách Lẻ L" };
 /** `khachLe`: các bên đặt chỉ mang loại «Khách lẻ» (cờ `chiKhachLe` của từng đơn — máy chủ đọc từ vai đang mở của bên đặt). */
-const gom = (ds: DonDoiTacNo[], khachLe: string[] = []) => gomDoiTacNo({ don: ds.map((d) => ({ ...d, chiKhachLe: khachLe.includes(d.partyId) })), ten: (p) => TEN[p] ?? "—", bayGio: BAY_GIO, homNay: HOM_NAY });
+const gom = (ds: DonDoiTacNo[], khachLe: string[] = []) => gomDoiTacNo({ don: ds.map((d) => ({ ...d, chiKhachLe: khachLe.includes(d.partyId) })), ten: (p) => TEN[p] ?? "—", bayGio: BAY_GIO });
 const traSau = { traSau: true, hanTra: TUAN_SAU, hetAnHan: TUAN_SAU };
 const quaHan = { traSau: true, hanTra: HOM_QUA, hetAnHan: HOM_QUA };
 
@@ -97,6 +97,13 @@ test("Ngày đi gần nhất — mọi đơn còn nợ đều đã đi thì lấ
   assert.equal(gom([don("B", 950_000, 1_000_000, { ngayDi: "2026-12-25" }), don("B", 300_000, 0, { ngayDi: "2026-12-31" })]).doiTac[0]!.ngayDiGanNhat, "2026-12-31");
   assert.equal(gom([don("Z", 950_000, 1_000_000, { ngayDi: "2026-12-25" })]).doiTac[0]!.ngayDiGanNhat, null);
   assert.equal(ngayDiGanNhat([], HOM_NAY), null);
+});
+
+test("«Hôm nay» là ngày VIỆT NAM của mốc giờ, không phải ngày UTC: 00:30 sáng 25/12 giờ Việt Nam (17:30 ngày 24/12 UTC) thì đơn đi 24/12 đã là hôm qua", () => {
+  const dons = [don("A", 100_000, 0, { ngayDi: "2026-12-24" }), don("A", 100_000, 0, { ngayDi: "2026-12-27" })];
+  const luc = (bayGio: string) => gomDoiTacNo({ don: dons, ten: () => "Đại lý A", bayGio }).doiTac[0]!.ngayDiGanNhat;
+  assert.equal(luc("2026-12-24T16:59:00.000Z"), "2026-12-24", "23:59 ngày 24/12 giờ Việt Nam: đơn đi 24/12 còn là hôm nay");
+  assert.equal(luc("2026-12-24T17:30:00.000Z"), "2026-12-27", "00:30 ngày 25/12 giờ Việt Nam: đơn đi 24/12 đã đi, lấy đơn chưa đi");
 });
 
 test("Thứ tự mặc định — bên chỉ có phần cần trả lại (không có ngày) đứng sau bên đang nợ; bên có mọi đơn còn nợ đã đi đứng trước bên sắp đi", () => {

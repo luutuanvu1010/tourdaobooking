@@ -7,11 +7,11 @@
 | # | Trạng thái | Bằng chứng |
 |---|---|---|
 | V0 | **Thiếu một tệp.** Đặc tả và kế hoạch đã chép nguyên văn (lần lưu `cc06fbf`). Bản nghiên cứu `2026-12-24-nghien-cuu-tach-hai-luong-thanh-toan.md` chưa có: chủ đang giữ, đã hỏi một lần trong phiên | `node --test src/chi-duong-tinh.test.ts` 4/4 |
-| V1 | Xong | `src/modules/billing/doi-tac-no-repo.test.ts` 5/5; `src/modules/orders/ben-dat-chi-khach-le.test.ts` 2/2; `src/architecture.test.ts` xanh |
-| V2 | Xong | `src/modules/billing/doi-tac-no-luat.test.ts` 16/16 (ví dụ 1, 3, 4, 5, 6, 7 đúng từng đồng) |
-| V3 | Xong | `src/modules/billing/doi-tac-no-route.test.ts` 8/8 (quyền, ví dụ 2, 6, 8, không đổi `GET /api/ledger`, không ghi gì) |
+| V1 | Xong; sửa 25/12 (cờ «Khách lẻ», người lập, đơn đã xoá) | `src/modules/billing/doi-tac-no-repo.test.ts` 7/7 (ngày 24/12: 5/5, kèm tệp `ben-dat-chi-khach-le.test.ts` của `orders` 2/2, tệp này đã gỡ ngày 25/12 cùng hàm của nó); `src/architecture.test.ts` xanh |
+| V2 | Xong; sửa 25/12 («ngày đi gần nhất», «hôm nay» theo giờ Việt Nam, nhãn đơn đã xoá) | `src/modules/billing/doi-tac-no-luat.test.ts` 21/21 (ngày 24/12: 16/16; ví dụ 1, 3, 4, 5, 6, 7 đúng từng đồng) |
+| V3 | Xong; sửa 25/12 | `src/modules/billing/doi-tac-no-route.test.ts` 11/11 (ngày 24/12: 8/8, rồi 10/10 sau V7; quyền, ví dụ 2, 6, 8, không đổi `GET /api/ledger`, không ghi gì, thiếu mức, thành viên tổ chức đi đường thật, hai bài Thùng rác, khách lẻ) |
 | V4 | Xong, không phải sửa `congNoNhieuDon` | `src/modules/billing/doi-tac-no-toc-do.test.ts`: xem «Con số đo» |
-| V5 | Xong | Kịch bản Chrome `docs/evidence/2026-12-24-the-doi-tac-no/kich-ban/the-doi-tac-no-smoke.mjs`: 20/20 bước ở khổ 390 và 1280 (ví dụ 1, 2, 3, 4, 6, 7, 8; hai thẻ tải riêng; không cuộn ngang; axe); kịch bản cũ của thẻ «Tiền đang giữ» (`so-cong-no-nop-truoc-smoke.mjs`) chạy lại 8/8 |
+| V5 | Xong | Kịch bản Chrome `docs/evidence/2026-12-24-the-doi-tac-no/kich-ban/the-doi-tac-no-smoke.mjs`: 24/24 bước ngày 25/12 (ngày 24/12: 20/20) ở khổ 390 và 1280 (ví dụ 1, 2, 3, 4, 6, 7, 8; hai thẻ tải riêng; không cuộn ngang; axe); kịch bản cũ của thẻ «Tiền đang giữ» (`so-cong-no-nop-truoc-smoke.mjs`) chạy lại 8/8 |
 | V6 | **Thiếu mục Hướng dẫn Kế toán** (chờ chủ, câu 1). Đã làm: tám dòng bảng tham chiếu, Phiếu gọi «Tour Đảo cần trả lại đối tác», mục nhật ký thay đổi 3.118 (số tạm), `docs/SYSTEM-DESIGN.md`, `docs/KICH-BAN-CHROME.md`, hai dòng sổ hàng rào | Bài canh bảng tham chiếu và bài nhật ký thay đổi xanh |
 | V7 | Xem mục «Kiểm cuối» | |
 
@@ -40,7 +40,7 @@ Kết luận của người kiểm: làm được V1–V5 sau khi sửa các đi
 - **R1 (ĐÃ THAY ngày 25/12, xem mục «Đơn trong Thùng rác»: nay đơn đã xoá VẪN tính, đúng đặc tả). Lời cũ:** Đơn trong Thùng rác KHÔNG vào thẻ. LỆCH CÓ CHỦ Ý so với đặc tả (mục 3 «Đơn trong Thùng rác vẫn tính, hiện chữ "Đơn đã xoá" thay mã đơn»; mục 7). Lý do: ADR-0165 Đ2 và ADR-0238 Đ4 (đã duyệt, đứng trên đặc tả theo `CLAUDE.md` §2) quy định «số tính từ đơn thì lọc, số tính từ sổ thì giữ». Ba số của thẻ là số của Phiếu công nợ: tính từ đơn, cùng nguồn với cột «Còn thu» (`POST /api/ledger/balances`) và Phiếu, hai nơi này đã ẩn đơn đã xoá. Bài quét `tests/audit/thung-rac-quet-khung.mjs` giữ luật đó: làm theo đặc tả thì phải thêm route vào danh sách ngoại lệ, tức nới hàng rào, việc AI không được tự làm (N9, Điều 9.4). Quan sát chặn thật 24/12: bản đầu (đơn đã xoá vẫn tính) làm bài quét đỏ («thân có dấu maDon, id», «số còn tính đơn đã xoá»); thêm `is_trashed = 0` thì xanh. Hệ quả: với đối tác trả sau có đơn đã xoá còn nợ, dòng «trong đó trả sau» nhỏ hơn «Đang nợ» ở màn Hạn mức trả sau (màn đó vẫn tính đơn đã xoá theo lựa chọn C2 của chủ ngày 1/12). **Chờ chủ** câu 4.
 - **R2 (ĐÃ THAY ngày 25/12, xem mục «Sửa sau lượt kiểm kế hoạch» điểm 2). Lời cũ:** «Chỉ mang loại Khách lẻ» = hồ sơ đang mở loại «Khách lẻ» VÀ không phải «đối tác trả phí» (`VE_BEN_DAT_HUONG`, vị từ của dấu phí đưa đón, đúng lời kế hoạch «không viết vị từ thứ hai»). Đọc hiện trạng theo hồ sơ (không theo dấu chụp từng đơn) để một bên đặt không nằm ở hai nhóm; một câu cho cả tập hồ sơ (`benDatChiKhachLe`, hàm công bố của `orders`). Hồ sơ không còn mở loại đối tác nào mà còn đơn đại lý cũ thì nằm ở nhóm đối tác, không bị giấu sau nút «Khách lẻ». Khác đề nghị của người kiểm (dùng định nghĩa loại đối tác của `benDoiTacKhongLe`): giữ theo kế hoạch.
 - **R3. Không migration.** Danh sách đơn đọc bốn view công bố sẵn có (`v_ord_order_state`, `v_ord_order_booker`, `v_ord_order_label`, `v_ord_don_tra_sau`) trong tệp nghiêm mới `src/modules/billing/doi-tac-no-repo.ts` (đã khai ở `STRICT`). Ngày đi lấy qua hàm công bố sẵn có `phaiThuNhieuDon` của `orders` (không view nào có ngày đi của đơn chưa huỷ).
-- **R4. Ví dụ 8** khoá bằng `dangNo + dangNoDichVu` của `GET /api/tra-sau/han-muc` (= `tong` của `noCacBenDat`), trên dữ liệu không có đơn «Hoàn thành» còn nợ và không có đơn trả sau đã xoá. Hai ngoại lệ đó (thẻ không tính, màn Hạn mức có tính) ghi ở báo cáo cho chủ; không sửa thẻ cho khớp.
+- **R4. Ví dụ 8** khoá bằng `dangNo + dangNoDichVu` của `GET /api/tra-sau/han-muc` (= `tong` của `noCacBenDat`), trên dữ liệu không có đơn «Hoàn thành» còn nợ. Ngoại lệ đó (thẻ không tính đơn «Hoàn thành» theo đặc tả, màn Hạn mức có tính) ghi ở báo cáo cho chủ; không sửa thẻ cho khớp. (Lời 24/12 còn kể ngoại lệ thứ hai là đơn trả sau đã xoá; từ 25/12 thẻ cũng tính đơn đã xoá nên hai nơi khớp nhau ở điểm này.)
 - **R5. Phân ô tổng theo đúng lời kế hoạch:** «Quá hạn» dùng hàm `quaHan` của `src/shared/tra-sau.ts` (đã hết ân hạn còn nợ), nên đơn đã qua hạn trả mà còn ân hạn và đơn trả sau chưa có hạn nằm ở «Trả sau trong hạn»; hình thức lấy theo `payment_term`, nên đơn «Trả lúc check-in» (là `PREPAID`) nằm ở «Thanh toán ngay chưa trả». Đơn mà Tour Đảo cần trả lại không bao giờ «quá hạn».
 - **R6. Chữ.** Chỉ dùng chữ có trong đặc tả đã duyệt hoặc chữ đang có sẵn trên Nền tảng (ô tìm «Tìm theo tên»; hai câu «Không tìm thấy bên nào tên …», «Không có bên nào trong nhóm này.» và «Xem thêm … bên» của chính màn này; khối lỗi kèm «Thử lại» của khung chung). Tổng riêng của khách lẻ nằm ngay trên nút lọc «Khách lẻ», không thêm nhãn.
 - **R7. Khoản chờ** = khoản nộp ở trạng thái chờ Kế toán xác nhận (`bil_agent_remittance`, gồm cả khoản văn phòng ghi thay). Số hiện là PHẦN của «Công nợ còn lại» đang chờ: không vượt số còn lại; đơn mà Tour Đảo cần trả lại thì 0. Khoản «Công ty thu» chờ đối chiếu KHÔNG hiện là chờ (kế hoạch: muốn hiện thì hỏi chủ).
@@ -137,6 +137,35 @@ Thêm: bài route «đơn của thành viên tổ chức» nay đi đường th�
 - **Ca khoản nợ vẫn biến mất (phạm vi hẹp):** đơn thanh toán ngay chưa thu đồng nào bị xoá, rồi chính bên đặt cũng bị xoá, thì khoản đó không còn ở thẻ nào cho tới khi hồ sơ được khôi phục. Đây là lỗ mà hai lượt kiểm đã nêu, nay chỉ còn ở ca «xoá cả hai», và khác chữ «đơn trong Thùng rác vẫn tính» của đặc tả. Theo bảng Đ3 của ADR-0238, người được cấp «Quyền xoá» (không chỉ Quản trị hệ thống) cũng làm được hai bước này với đơn chưa có tiền và hồ sơ không gắn tài khoản; chưa thử bằng vai đó. Muốn bịt hẳn thì phải chọn một trong hai luật mới: cho hàng của bên đặt đã xoá ở lại (thêm một ngoại lệ ở bài quét hồ sơ), hoặc chặn xoá hồ sơ khi đơn đã xoá của nó còn số. Tôi không tự chọn.
 - Ô mã ghi «mã · Đơn đã xoá», không phải chỉ «Đơn đã xoá» như chữ của đặc tả.
 - Hai quyết định 0165, 0238 chưa có dòng bổ sung cho ngoại lệ này: đã ghi ở `docs/SYSTEM-DESIGN.md` §16.
+
+## Kiểm lại ngày 25/12 (trên lần lưu «đơn trong Thùng rác vẫn tính», lúc kiểm mang mã `ae9e703`)
+
+**Người kiểm độc lập (chỉ đọc), lượt hai: «đạt có điều kiện».** Phủ mọi lần lưu sau lượt đầu (`9512536`, `34ace2b`, `50f0622`, `ae9e703`). Họ xác nhận: tiền đúng (tự dựng ca 5 đơn được tính, 1 đơn «Hoàn thành», 1 khách lẻ qua route thật, khớp tính tay; ba số từng đơn bằng Phiếu; không có công thức tiền thứ hai, trình duyệt không cộng trừ); «Khách lẻ» đúng nghĩa; mã người lập và hai cờ nội bộ không lọt ra thân; xoá 4 đơn thì mọi số, tổng, khoản chờ, thứ tự y nguyên; cột «Còn thu», Phiếu, «Còn thiếu tiền», `GET /api/ledger` không đổi hành vi; sửa cố ý 14 chỗ thì 12 chỗ làm bài đỏ. Lệnh họ chạy: kiểm kiểu 0 lỗi; bốn tệp của thẻ 40/40; bốn tệp quét Thùng rác 52/52; bảy tệp canh 148/148. Phát hiện và cách xử lý:
+
+| Phát hiện | Xử lý |
+|---|---|
+| Nặng: báo cáo kết quả còn nói ngược mã (viết ngày 24/12, chưa sửa) | **Đã viết lại** (bản 2 của báo cáo) |
+| Nặng: hai chỗ nới hàng rào chưa được chủ duyệt đủ; riêng việc hiện tên bên đặt đã xoá thì chủ chưa hề được hỏi, và lý do ghi ở bài quét hồ sơ («sổ tiền») không đúng | **Đã thu hẹp còn một chỗ nới:** bên đặt đã xoá nay rời thẻ, bài quét hồ sơ không thêm ngoại lệ. Chỗ nới còn lại (bài quét đơn) ghi rõ ở mọi nơi là CHƯA được chủ duyệt riêng và cần dòng bổ sung cho hai quyết định 0165, 0238 |
+| Vừa: có cách hẹp hơn, là thêm route vào `SO_GIU_NGUYEN` | **Đã thêm** (siết); bốn tệp quét 52/52 |
+| Vừa: nhánh «nhóm OTHER có nhãn đối tác» của luật «Khách lẻ» không có bài khoá | **Đã thêm** ca tạo loại đối tác qua đường thật; bỏ nhánh đó thì bài đỏ, hoàn nguyên thì xanh |
+| Vừa: khoản của đơn đã xoá không thu được trong Nền tảng nếu không khôi phục đơn | Không sửa mã (đúng luật Thùng rác hiện có). **Ghi cho chủ** ở mục «Đơn trong Thùng rác», ở báo cáo và trong dòng nhật ký thay đổi |
+| Nhẹ: chú thích bài route nói quá lời chủ | **Đã sửa** (thêm «chủ chưa gõ riêng») |
+| Nhẹ: không bài nào khoá «hôm nay» theo giờ Việt Nam | **Đã thêm**: «hôm nay» nay tính ngay trong luật thuần từ mốc giờ; bài mới đỏ khi đổi sang cắt chuỗi UTC |
+| Nhẹ: sổ còn chỗ cũ (R4, dòng V1, 20/20); sổ hàng rào ghi «ba bài» / «bốn bài» | **Đã sửa** |
+| Nhẹ: bên mà mọi đơn đã đi từ lâu đứng trên bên đi ngày mai | Giữ: đúng mục «Sửa sau lượt kiểm kế hoạch» điểm 1. Ghi cho chủ ở báo cáo |
+| Nhẹ: mục nhật ký thay đổi không nói đơn đã xoá vẫn tính | **Đã thêm** một dòng |
+
+**Người đánh giá giao diện (chỉ đọc), lượt hai, chỉ chấm dòng của đơn đã xoá:** không có phát hiện mức nặng do lần sửa này. Họ tự dựng ca một đối tác có cả đơn còn sống lẫn đơn đã xoá ở bốn khổ (360, 390, 1024, 1280). Phát hiện và cách xử lý:
+
+| Phát hiện | Xử lý |
+|---|---|
+| Vừa: ở khổ 1024 (dòng thẻ có nút nằm bên) cột số của dòng có nút và dòng không nút lệch nhau (860 so với 976) | **Đã sửa:** nút «Mở Phiếu» ở dòng thẻ luôn nằm dưới (biến thể mới `data-nut-xuong="luon"` của khung). Chạy lại kịch bản của người đánh giá: mép số của hai loại dòng trùng nhau ở cả bốn khổ (1024: 976 và 976) |
+| Nhẹ: ở khổ 1280 nhãn gãy thành «… · Đơn đã» / «xoá» | **Đã sửa:** ô mã của đơn đã xoá đứng trong bảng không ngắt dòng (luật chung của khung, không nhắc tên màn) |
+| Nặng, có sẵn từ V5: liên kết mã đơn ở dòng thẻ chỉ cao 20 (dưới 44) | **Chưa sửa.** Liên kết này là ô mã đơn dùng chung `oMaDon` của nhiều màn; sửa riêng một màn sẽ lệch khuôn, sửa chung là việc khác. Dòng còn có nút «Mở Phiếu» đủ cỡ |
+| Nhẹ, có sẵn ở thẻ «Tiền đang giữ»: mã của đơn đã xoá vẫn là liên kết, chữ «Đơn đã xoá» nằm dòng dưới | Không sửa ở việc này (ngoài phạm vi); ghi cho chủ |
+| Điều chủ nên biết: đặc tả ghi «thay mã đơn», màn hiện cả mã lẫn chữ | Ghi cho chủ ở báo cáo |
+
+Các chỗ sửa sau hai lượt kiểm này (bên đặt đã xoá rời thẻ, `SO_GIU_NGUYEN`, hai bài mới, hai điểm giao diện) CHƯA qua vòng kiểm độc lập thứ ba; đều có bài đỏ trước, xanh sau, và kịch bản Chrome chạy lại 24/24.
 
 ## Chờ chủ
 

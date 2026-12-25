@@ -2,7 +2,6 @@
 // MỘT nguồn số: ba số của từng đơn là `phieu.tong`, `phieu.daThu`, `phieu.conLai` của hàm «Công nợ đại lý» (`congNoNhieuDon` — cùng hàm với Phiếu công nợ, cột «Còn thu», bước
 // chốt, cửa mở vé); tệp này không có công thức tiền nào, chỉ ghép dữ liệu rồi giao luật thuần `gomDoiTacNo` cộng theo bên đặt. KHÔNG tự kiểm quyền — route hỏi `can(` trước.
 import type { DoiTacNoResponse } from "../../shared/contracts";
-import { vnToday } from "../../shared/vn-date";
 import { phaiThuNhieuDon } from "../orders";
 import { congNoNhieuDon } from "./cong-no-dai-ly";
 import { gomDoiTacNo, type DonDoiTacNo } from "./doi-tac-no-luat";
@@ -40,9 +39,9 @@ export async function donNoDoiTac(db: D1Database): Promise<DonDoiTacNo[]> {
   });
 }
 
-/** Thân trả của thẻ cho Kế toán. `bayGio` (ISO UTC) quyết «quá hạn» và «hôm nay» (ngày Việt Nam) của «ngày đi gần nhất»; truyền vào để bài kiểm cố định được mốc. */
+/** Thân trả của thẻ cho Kế toán. `bayGio` (ISO UTC) quyết «quá hạn» và «hôm nay» (ngày Việt Nam, luật gom tự suy) của «ngày đi gần nhất»; truyền vào để bài kiểm cố định được mốc. */
 export async function doiTacNo(db: D1Database, bayGio: string = new Date().toISOString()): Promise<DoiTacNoResponse> {
   const don = await donNoDoiTac(db);
   const ten = await partyLabels(db, [...new Set(don.map((d) => d.partyId))]);
-  return gomDoiTacNo({ don, ten: (partyId) => ten.get(partyId)?.label ?? "—", bayGio, homNay: vnToday(new Date(bayGio)) });
+  return gomDoiTacNo({ don, ten: (partyId) => ten.get(partyId)?.label ?? "—", bayGio });
 }

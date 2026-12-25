@@ -105,12 +105,18 @@ function hoSo(w: W, id: string, vai: string[]): string {
 // cho hạn mức và «Duyệt trả sau» (vai đang mở thuộc nhóm EXTERNAL, hoặc nhóm OTHER có nhãn đối tác) — KHÔNG mượn vị từ phí đưa đón (vị từ đó còn tuỳ danh sách được hưởng đang bật).
 test("V1: cờ «chỉ Khách lẻ» của từng đơn — chỉ «Khách lẻ» ⇒ 1; mang thêm một loại đối tác khác (kể cả loại không nằm trong danh sách được hưởng, hoặc đã bị tắt hưởng) ⇒ 0; không loại nào ⇒ 0", async () => {
   const w = setup();
+  // Một loại đối tác tạo qua đường thật (Thiết lập → Loại đối tác): nhóm OTHER, có nhãn đối tác — nhánh thứ hai của định nghĩa «loại đối tác».
+  const tao = await w.call("POST", "/api/pricing/loai-doi-tac", { as: SUP, body: { ten: "Loại thử thẻ nợ" } });
+  assert.equal(tao.status, 201, tao.text);
+  const loaiNhan = String(tao.json.loai.code);
+  assert.deepEqual({ ...w.q("SELECT role_group, is_partner_label FROM v_pty_role_type WHERE code = ?", loaiNhan)[0] }, { role_group: "OTHER", is_partner_label: 1 }, "chống bài rỗng");
   const ben: Record<string, string> = {
     "TD-LE": hoSo(w, "pty-chi-le", [LOAI_NGUOI_MUA_MOI]),
     "TD-LE-KHACH": hoSo(w, "pty-le-va-vai-thuong", [LOAI_NGUOI_MUA_MOI, "CUSTOMER"]), // CUSTOMER: nhóm OTHER, không có nhãn đối tác ⇒ vẫn chỉ là khách lẻ
     "TD-LE-DL": hoSo(w, "pty-le-va-dai-ly", [LOAI_NGUOI_MUA_MOI, "TRAVEL_AGENCY"]),
     "TD-LE-TX": hoSo(w, "pty-le-va-tai-xe-doi-tac", [LOAI_NGUOI_MUA_MOI, "DRIVER_EXTERNAL"]), // nhóm EXTERNAL nhưng KHÔNG nằm trong danh sách được hưởng
     "TD-LE-CTV": hoSo(w, "pty-le-va-ctv-tat-huong", [LOAI_NGUOI_MUA_MOI, "COLLABORATOR"]), // loại bị tắt hưởng bên dưới
+    "TD-LE-NHAN": hoSo(w, "pty-le-va-loai-nhan-doi-tac", [LOAI_NGUOI_MUA_MOI, loaiNhan]), // loại đối tác do Nền tảng tạo: nhóm OTHER, có nhãn đối tác
     "TD-DL": hoSo(w, "pty-chi-dai-ly", ["TRAVEL_AGENCY"]),
     "TD-TRONG": hoSo(w, "pty-khong-loai", []),
   };
@@ -121,7 +127,7 @@ test("V1: cờ «chỉ Khách lẻ» của từng đơn — chỉ «Khách lẻ�
   const ra = await doc(w);
   assert.deepEqual(
     Object.fromEntries([...ra].map(([ma, r]) => [ma, r.chi_khach_le])),
-    { "TD-LE": 1, "TD-LE-KHACH": 1, "TD-LE-DL": 0, "TD-LE-TX": 0, "TD-LE-CTV": 0, "TD-DL": 0, "TD-TRONG": 0, "TD-TK-DOI-TAC": 0 },
+    { "TD-LE": 1, "TD-LE-KHACH": 1, "TD-LE-DL": 0, "TD-LE-TX": 0, "TD-LE-CTV": 0, "TD-LE-NHAN": 0, "TD-DL": 0, "TD-TRONG": 0, "TD-TK-DOI-TAC": 0 },
   );
   // Đóng loại «Khách lẻ» thì thôi là khách lẻ (đọc vai ĐANG MỞ).
   w.sqlite.prepare("UPDATE pty_party_role SET valid_to_date = '2026-06-30' WHERE party_id = ?").run(ben["TD-LE"]);
