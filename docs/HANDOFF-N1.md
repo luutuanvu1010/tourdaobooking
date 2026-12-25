@@ -2,7 +2,19 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.118 ĐÃ LÊN PRODUCTION (bản vá L1 «Tôi thu»: tiền người của tổ chức đối tác cầm không còn tính là tổ chức đã trả Tour Đảo — ADR-0182 Đ1 mục 6; kèm tài liệu ADR-0282 đến 0284, chưa có mã của ba quyết định đó; không migration)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.119 ĐÃ LÊN PRODUCTION (ADR-0282: cửa mở vé và hạn mức trả sau chỉ xét nợ với Tour Đảo; ADR-0285: đối tác tự chọn hình thức, vượt hạn mức thì đề xuất trả ngay; ADR-0286: nộp một phần không ghi tiền khách; không migration)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các dòng dưới do phiên trên máy của chủ kiểm bằng lệnh chỉ đọc sau khi phát hành.
+
+- Ngày giờ: 2026-12-25 18:04 (giờ Việt Nam; `wrangler deployments list`, tạo lúc 11:04:28Z), phiên bản Worker `2152d745-5335-4ce3-ae00-e0c9f9f1fb29`
+- Commit: b26502470 (`main` = `origin/main`)
+- Kiểm trước nhập trên máy: ĐẠT (12.746 bài, e2e 116/116, đo khung gốc). Kiểm đủ bộ (GitHub): XANH — https://github.com/luutuanvu1010/tourdaobooking/actions/runs/51773878774
+- Migration: không có; `wrangler d1 migrations list --remote` trả «No migrations to apply!»
+- Sau phát hành (GET công khai): `/api/auth/config` trả bản 3.119, bảo trì tắt; sáu trang chính trả 200. CHƯA xác nhận ở đây: kết quả `audit-invariants --db remote` mà `trien-khai` tự chạy; chưa thử trên iPhone thật.
+- Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
+- Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
+
+## Lần phát hành trước — Phiên bản 3.118 ĐÃ LÊN PRODUCTION (bản vá L1 «Tôi thu»: tiền người của tổ chức đối tác cầm không còn tính là tổ chức đã trả Tour Đảo — ADR-0182 Đ1 mục 6; kèm tài liệu ADR-0282 đến 0284, chưa có mã của ba quyết định đó; không migration)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` sáng 25/12/2026. Khối tóm tắt của lệnh nằm ở Terminal của chủ, chưa chép về đây; các dòng dưới do phiên trên máy của chủ kiểm lại bằng lệnh chỉ đọc sau khi phát hành.
 
