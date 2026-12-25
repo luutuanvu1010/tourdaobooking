@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { ADM, BEN, DT, HDV, KT, NCC, ORG, QL, SALES, TV, datMocSo, dauSo, demGhi, dongSo, donA, donB, donC, dung, dvMau, khoanCuoi, loi, ngayVN, phuTrach, thu } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { app, seedStaff } from "../tests/audit/harness.mjs";
 import { laKhoanPhiaDoiTac } from "./modules/billing/rules.ts";
+import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
 import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "./shared/so-luong-a.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -110,6 +111,25 @@ test("lệnh «Chuyển tiền sang đơn mới» vào đơn dấu 1: người g
   const r = await y.chuyen({ partyId: `pty-${HDV}` });
   assert.equal(r.status, 201, r.text);
   assert.deepEqual(dongSo(w2, y.nhan), [{ loai: "HELD", ben: `pty-${HDV}`, so: 200_000 }]);
+});
+
+test("«Công ty thu» không phải chuyển khoản do người không phải Kế toán khai ở đơn dấu 1 ⇒ từ chối, không ghi gì (ADR-0284 Đ7); Kế toán, «Tôi thu», «Khách trả tại quầy» vẫn được; đơn dấu 0 như cũ", async () => {
+  const w = await dung();
+  const cu = await donB(w);
+  phuTrach(w, cu);
+  await datMocSo(w);
+  const id = await donB(w, {}, [dvMau("ZQ1")]);
+  phuTrach(w, id);
+  for (const ai of [SALES, HDV, ADM]) {
+    const truoc = demGhi(w, id);
+    const r = loi(await thu(w, id, ai, 100_000, "cong_ty"));
+    assert.deepEqual([r.status, r.ma, r.cau], [409, "chi_toi_thu_hoac_tai_quay", CHU_TAM.chiToiThuHoacTaiQuay], ai);
+    assert.deepEqual(demGhi(w, id), truoc);
+  }
+  assert.equal((await thu(w, id, KT, 100_000, "cong_ty")).status, 201);
+  assert.equal((await thu(w, id, SALES, 110_000, "toi")).status, 201);
+  assert.equal((await thu(w, id, SALES, 120_000, { nhaCungCapPartyId: NCC })).status, 201);
+  for (const [ai, so] of [[SALES, 100_000], [HDV, 110_000], [ADM, 120_000]] as const) assert.equal((await thu(w, cu, ai, so, "cong_ty")).status, 201, `đơn dấu 0, ${ai}`);
 });
 
 test("đơn dấu 0 (chưa đặt mốc): đối tác, Bán hàng, Kế toán vẫn ghi được tiền khách phía đối tác như cũ", async () => {

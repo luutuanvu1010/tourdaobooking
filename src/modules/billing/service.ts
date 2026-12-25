@@ -322,6 +322,8 @@ export async function docLanThu(db: D1Database, raw: unknown, ai: NguoiGoi, cong
   if (don.luatMoi) {
     const nguoiCam = collectorRole === "COMPANY" && !ai.laKeToan && b.hinhThuc !== "BANK_TRANSFER" ? ai.partyId : collectorPartyId;
     if (laKhoanPhiaDoiTac({ vai: collectorRole, nguoiThuPartyId: collectorPartyId, nguoiCamPartyId: nguoiCam, benDat: [benDat, don.luatMoi.benDat], nguoiGhiLaDoiTac: ai.laDoiTac })) return TIEN_KHACH_PHIA_DOI_TAC();
+    // ADR-0284 Đ7: văn phòng ở đơn theo luật sổ mới chỉ còn «Tôi thu» tiền mặt và «Khách trả tại quầy». Chuyển khoản do cổng «chỉ tiền mặt» của đơn đối tác trả câu riêng (ADR-0225 Đ2).
+    if (collectorRole === "COMPANY" && !ai.laKeToan && b.hinhThuc !== "BANK_TRANSFER") return loi(409, "chi_toi_thu_hoac_tai_quay", CHU_TAM.chiToiThuHoacTaiQuay);
   }
   // «Thu cho» nhà cung cấp (ADR-0078 điều 9; đặc tả P4): chỉ nhà cung cấp của một dòng trên đơn; quầy nhà cung cấp thu thì luôn thu cho chính họ.
   if (coThuCho) {
