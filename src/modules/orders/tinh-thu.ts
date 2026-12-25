@@ -5,8 +5,9 @@ import type { ThuongMaiDoiTacDongTong, TinhThuHoaHongResponse } from "../../shar
 import { soTraCongTy } from "../../shared/phi-ben-dat.ts";
 import type { PhiNhap } from "./phi-don-don.ts";
 import type { ValidOrder } from "./rules.ts";
-import type { PhanThuongMai } from "./thuong-mai.ts";
+import { doiTacTraTheoBanChup, type PhanThuongMai } from "./thuong-mai.ts";
 import { tienChoHoaHong } from "./xac-nhan-chung.ts";
+import type { SoDoTraSau } from "./tra-sau-cong.ts";
 
 /** Bản chụp DỰ KIẾN của các dịch vụ chưa lưu theo bảng mức ngày `ngay` (khoá tạm `dv-<thứ tự>`); không ghi. MỘT chỗ cho trần giảm giá lúc lập đơn và cho route tính thử. */
 export async function chupThuTheoThan(db: D1Database, services: ValidOrder["services"], bookerPartyId: string, ngay: string, /** ADR-0250 B3-R13 */ vaiSeCo: string | null = null): Promise<Pick<PhanThuongMai, "chup" | "dichVu">> {
@@ -18,6 +19,21 @@ export async function chupThuTheoThan(db: D1Database, services: ValidOrder["serv
     dong: services.map((s, i) => ({ serviceId: khoa(i), catalogCode: s.catalogCode, groupCode: s.catalogCode ? (bang.nhom.get(s.catalogCode) ?? null) : null })),
   });
   return { chup, dichVu: services.map((s, i) => ({ id: khoa(i), name: s.name, ...tienChoHoaHong(s) })) };
+}
+
+/**
+ * Quyết định A Đ4 (đề xuất 2026-12-24, chủ duyệt 25/12/2026) — «số tiền của đơn này» ở cổng hạn mức LÚC LƯU (lập đơn, lưu nháp; cả nhánh Trả sau lẫn phép thử «Trả sau dùng được»
+ * của ADR-0224). Bên đặt SẼ lưu là «đối tác trả phí» (`benDatTraPhi` — cùng cờ `benDatHuong` mà route vừa dùng để tách phí khỏi tổng của khách) ⇒ «Đối tác trả Công ty» theo BẢN
+ * CHỤP DỰ KIẾN của hôm nay (`chupThuTheoThan` — cùng đường với tính thử và lệnh Xác nhận) cộng ĐỦ phí đưa đón `phi`; dòng thiếu mức tính giá bán lẻ. Bên đặt khác (chỉ mang
+ * «Khách lẻ», hoặc không có): số đo là tổng đơn `tongDon` như trước (phí đã nằm trong tổng) — Đ8 «Giữ». Chỉ đọc; chỉ gọi khi cổng phải hỏi hạn mức.
+ */
+export async function soDoTraSauKhiLuu(
+  db: D1Database,
+  v: { services: ValidOrder["services"]; bookerPartyId: string | null; vaiSeCo: string | null; benDatTraPhi: boolean; tongDon: number; phi: number; ngay: string },
+): Promise<SoDoTraSau> {
+  if (!v.benDatTraPhi || v.bookerPartyId === null) return { soTien: v.tongDon, doiTacTra: false };
+  const { chup, dichVu } = await chupThuTheoThan(db, v.services, v.bookerPartyId, v.ngay, v.vaiSeCo);
+  return { soTien: doiTacTraTheoBanChup(chup, dichVu, v.phi), doiTacTra: true };
 }
 
 /**

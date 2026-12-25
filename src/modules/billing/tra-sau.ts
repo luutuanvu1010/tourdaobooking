@@ -117,6 +117,8 @@ export async function dieuKienDichVuCuaBen(db: D1Database, benDat: string, dichV
 }
 
 /**
+ * Quyết định A Đ4 (đề xuất 2026-12-24, chủ duyệt 25/12/2026): `soTienDon` do `orders` đưa sang là «Đối tác trả Công ty» của đơn mới / phần tăng của Tổng công nợ khi sửa
+ * (đơn của đối tác trả phí); công thức «Đang nợ», «Hạn mức khả dụng» ở đây KHÔNG đổi. `doiTacTra` chỉ chọn câu vượt hạn mức.
  * Cổng Trả sau (ADR-0168 Đ2 mục 3; ADR-0230 Đ1 mục 3): chọn loại bằng luật thuần `quyetTraSau`. Theo dịch vụ ⇒ không kiểm hạn mức, chỉ chặn khi có đơn (mọi loại) quá hạn; theo hạn mức ⇒
  * có hạn mức hiệu lực, không đơn quá hạn, nợ THEO HẠN MỨC + đơn này không vượt. Đọc PHIÊN BẢN TRƯỚC khi tính nợ (cả hai nhánh): mọi lệnh làm tăng nợ sau đó đều tăng phiên bản,
  * nên lô gác `cauGacPhienBan` của lệnh này sẽ hỏng nếu có ai chen vào. `boQuaDon` = đơn đang xét (khỏi tính nợ của chính nó hai lần — chỉ trừ khi đơn đó theo hạn mức).
@@ -126,13 +128,13 @@ export async function dieuKienDichVuCuaBen(db: D1Database, benDat: string, dichV
  */
 export async function kiemTraSau(
   db: D1Database,
-  i: { benDat: string; soTienDon: number; boQuaDon?: string; bayGio?: string; loai?: "sua_tang" | "doi_ben"; dichVu?: readonly DichVuXetTraSau[]; coSo?: CoSoTraSau; seLaDoiTac?: boolean; donTheoDuyet?: string },
+  i: { benDat: string; soTienDon: number; boQuaDon?: string; bayGio?: string; loai?: "sua_tang" | "doi_ben"; dichVu?: readonly DichVuXetTraSau[]; coSo?: CoSoTraSau; seLaDoiTac?: boolean; donTheoDuyet?: string; /** Quyết định A Đ5: `soTienDon` là «Đối tác trả Công ty» — chỉ chọn câu. */ doiTacTra?: boolean },
 ): Promise<KetQuaKiemTraSau> {
   const bayGio = i.bayGio ?? bayGioMacDinh();
   const version = await phienBanHienTai(db, i.benDat);
   if (i.coSo === "APPROVAL") {
-    // ADR-0273 Đ1 mục 7: sửa tăng ở đơn theo duyệt xét HAI MỨC TRẦN hiện hành, KHÔNG xét hạn mức (kể cả khi bên đặt có hạn mức còn rộng). `soTienDon` = phần tăng theo tổng đơn
-    // (cùng số mà nhánh hạn mức dùng — không nhỏ hơn phần tăng của công nợ đại lý, nên chỉ chặt hơn). Phiên bản đã đọc ở trên, trước khi tính nợ.
+    // ADR-0273 Đ1 mục 7: sửa tăng ở đơn theo duyệt xét HAI MỨC TRẦN hiện hành, KHÔNG xét hạn mức (kể cả khi bên đặt có hạn mức còn rộng). `soTienDon` = PHẦN TĂNG CỦA TỔNG CÔNG NỢ
+    // (quyết định A Đ4, chủ duyệt 25/12/2026, sửa «phần tăng theo tổng đơn»: cùng số mà nhánh hạn mức dùng, do `orders` tính bằng `tongCongNoTruocSau`). Phiên bản đã đọc ở trên, trước khi tính nợ.
     const [chinhSach, no, choHauKiem] = await Promise.all([chinhSachDuyetHienHanh(db, bayGio), noCuaBenDat(db, i.benDat, bayGio), benChoHauKiem(db, i.benDat)]);
     const noCuaDon = i.donTheoDuyet ? no.don.find((d) => d.orderId === i.donTheoDuyet)?.no ?? 0 : 0;
     const kq = quyetTangTheoDuyet({ chinhSach, choHauKiem, coDonQuaHan: no.coDonQuaHan, noCuaDon, noTheoDuyet: no.tongTheoDuyet, phanTang: i.soTienDon });
@@ -147,7 +149,7 @@ export async function kiemTraSau(
   const cuaDon = i.boQuaDon ? no.don.find((d) => d.orderId === i.boQuaDon && d.coSo !== "SERVICE")?.no ?? 0 : 0;
   const kq = quyetTraSau({
     laDoiTacHuong: dichVu !== null, dichVu, hanMuc, noHanMuc: no.tongHanMuc - cuaDon, soTienDon: i.soTienDon, coDonQuaHan: no.coDonQuaHan, choHauKiem,
-    ...(i.loai ? { loai: i.loai } : {}), ...(i.coSo ? { coSo: i.coSo } : {}),
+    ...(i.loai ? { loai: i.loai } : {}), ...(i.coSo ? { coSo: i.coSo } : {}), ...(i.doiTacTra ? { doiTacTra: true } : {}),
   });
   return kq.ok ? { ...kq, version } : kq;
 }

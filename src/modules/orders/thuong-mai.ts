@@ -154,6 +154,22 @@ export function tongHoaHongDon(chup: readonly BanChup[], dichVu: readonly { id: 
   return dong.reduce((s, d) => s + (thieu === "tinh0" ? hoaHongTinhTran(d.t) : (d.t.hoaHong ?? 0)), 0);
 }
 
+// ---- Quyết định A Đ4 (đề xuất 2026-12-24 «Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo», chủ duyệt 25/12/2026): «Đối tác trả Công ty» ----------------------------
+// = Σ giá đại lý từng dòng dịch vụ (dòng thiếu mức tính giá bán lẻ — ADR-0182 Đ1 mục 3; không kẹp âm) + Σ phí đưa đón. Đây là «Tổng công nợ» của Phiếu công nợ với Tour Đảo.
+// MỘT phép cho hai nơi: Phiếu của đơn đã xác nhận (`ghepGiaDaiLy`, gia-dai-ly.ts) và «số tiền của đơn này» ở cổng hạn mức trả sau (lưu đơn: bản chụp dự kiến; xác nhận: bản chụp
+// ghi cùng lô) — số đem so với hạn mức đúng bằng số sẽ thành nợ. Không trừ giảm giá cấp đơn (đối tác tự chịu trong hoa hồng của mình), không trừ tiền khách đã đưa đối tác.
+/** Giá đại lý của một dòng khi cộng vào «Tổng công nợ»: dòng thiếu mức (`giaDaiLy` null) tính theo giá bán lẻ (ADR-0182 Đ1 mục 3). */
+export const giaDaiLyTinhNo = (t: { giaDaiLy: number | null; thanhTien: number }): number => t.giaDaiLy ?? t.thanhTien;
+/** «Tổng công nợ» / «Đối tác trả Công ty» = Σ giá đại lý từng dòng (đã qua `giaDaiLyTinhNo`) + Σ phí đưa đón. */
+export const tongDoiTacTra = (giaDaiLyTungDong: readonly number[], phi: number): number => giaDaiLyTungDong.reduce((s, g) => s + g, 0) + phi;
+/**
+ * «Đối tác trả Công ty» của đơn theo bản chụp `chup` (dòng không có bản chụp ⇒ thiếu mức «chưa chụp» ⇒ giá bán lẻ) và tiền từng dòng `dichVu`, cộng `phi` đưa đón.
+ * Cùng phép tính dòng với DTO phần thương mại và trần giảm giá (`tinhCacDong` — không thêm chỗ gọi `tinhDongDoiTac` nào).
+ */
+export function doiTacTraTheoBanChup(chup: readonly BanChup[], dichVu: readonly { id: string; thanhTien: number; coSoHoaHong: number; soKhachTinh: number; pax: { adult: number; child: number; senior: number } | null }[], phi: number): number {
+  return tongDoiTacTra(tinhCacDong(chup, dichVu).map((d) => giaDaiLyTinhNo(d.t)), phi);
+}
+
 export function dungThuongMai(v: { laDoiTac: boolean; xemNguoiBan: boolean } & PhanThuongMai): ThuongMaiResponse {
   const dong = tinhCacDong(v.chup, v.dichVu);
   const conThieu = dong.some((d) => d.t.hoaHong === null);

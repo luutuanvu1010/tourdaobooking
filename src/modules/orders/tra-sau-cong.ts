@@ -32,15 +32,30 @@ export const VE_CHUA_SOAN_DUOC = () => error(503, "tra_sau_chua_dung_duoc", "Ch�
 const CHUA_DUNG_DUOC = () => error(503, "tra_sau_chua_dung_duoc", "Chưa kiểm được hạn mức trả sau nên chưa dùng được hình thức này — báo người phụ trách hệ thống.");
 
 /**
- * Đơn đủ thông tin cho cổng. ADR-0197 Đ2, Đ3: đơn Trả sau NHẬN lời khai đặt cọc (bỏ 409 chặn cọc của ADR-0168); cọc ở tay Đối tác nên hạn mức kiểm trên TOÀN BỘ `total`,
+ * Quyết định A Đ4 (đề xuất 2026-12-24, chủ duyệt 25/12/2026; sửa ADR-0168 Đ2 mục 3, ADR-0197 mục 3, ADR-0251 Q1 mục 6, ADR-0224 Đ1 mục 2): «số tiền của đơn này» ở cổng hạn mức.
+ * `doiTacTra` true ⇒ `soTien` là «Đối tác trả Công ty» = tổng giá đại lý + phí đưa đón (`doiTacTraTheoBanChup`, thuong-mai.ts) — đúng số sẽ thành nợ trên Phiếu; áp cho đơn mà bên
+ * đặt là «đối tác trả phí» (vị từ `VE_BEN_DAT_HUONG`: đối tác được hưởng mang ít nhất một loại khác «Khách lẻ»). `false` ⇒ `soTien` là tổng đơn như trước (đơn mà bên đặt chỉ
+ * mang «Khách lẻ», đơn không có bên đặt được hưởng — Đ8 «Giữ»). Cờ chỉ đổi CÂU vượt hạn mức, không đổi phép so.
+ */
+export interface SoDoTraSau { soTien: number; doiTacTra: boolean }
+/**
+ * Đơn đủ thông tin cho cổng. ADR-0197 Đ2, Đ3: đơn Trả sau NHẬN lời khai đặt cọc (bỏ 409 chặn cọc của ADR-0168); cọc ở tay Đối tác nên hạn mức kiểm trên TOÀN BỘ số đo,
  * không trừ cọc — cổng không cần biết số khai.
+ * `soDo` (quyết định A Đ4; tên cũ `total` — đổi tên để nơi gọi nào còn truyền tổng bán lẻ thì typecheck đỏ): hàm TRẢ số đo, chỉ được gọi khi cổng thật sự phải hỏi hạn mức
+ * (đơn Thanh toán ngay do văn phòng lưu không tốn câu đọc bảng mức).
  */
 /** `maDichVu` (ADR-0230 Đ1): mã danh mục các dòng dịch vụ của đơn (null = dòng nhập tay) — BẮT BUỘC để cổng xét được «Trả sau theo dịch vụ» (quên truyền ⇒ typecheck đỏ). */
-export interface DonTraSau { id: string | null; paymentTerm: HinhThucThanhToan; bookerPartyId: string | null; total: number; maDichVu: readonly (string | null)[]; /** ADR-0250 B3-R13: lô lưu sắp mở loại «Khách lẻ» cho bên đặt */ benDatSeLaDoiTac?: boolean }
+export interface DonTraSau { id: string | null; paymentTerm: HinhThucThanhToan; bookerPartyId: string | null; soDo: () => Promise<SoDoTraSau>; maDichVu: readonly (string | null)[]; /** ADR-0250 B3-R13: lô lưu sắp mở loại «Khách lẻ» cho bên đặt */ benDatSeLaDoiTac?: boolean }
+
+/** Câu hỏi gửi cổng hạn mức của billing cho một đơn mới / nháp: số đo theo `soDo` (quyết định A Đ4), kèm cờ chọn câu. MỘT chỗ dựng cho cả nhánh Trả sau lẫn phép thử ADR-0224. */
+async function hoiChoDon(d: DonTraSau & { bookerPartyId: string }): Promise<HoiTraSau> {
+  const so = await d.soDo();
+  return { benDat: d.bookerPartyId, soTienDon: so.soTien, ...(so.doiTacTra ? { doiTacTra: true } : {}), maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}), ...(d.benDatSeLaDoiTac ? { seLaDoiTac: true } : {}) };
+}
 
 async function kiemDon(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: DonTraSau): Promise<{ loi: Response } | { benDat: string; kq: Extract<KetQuaKiemTraSau, { ok: true }> }> {
   if (d.bookerPartyId === null) return { loi: error(409, "tra_sau_thieu_ben_dat", CAU_TRA_SAU_THIEU_BEN_DAT) };
-  const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}), ...(d.benDatSeLaDoiTac ? { seLaDoiTac: true } : {}) });
+  const kq = await h.kiemTraSau(await hoiChoDon({ ...d, bookerPartyId: d.bookerPartyId }));
   if (!kq) return { loi: CHUA_DUNG_DUOC() };
   if (!kq.ok) return { loi: error(409, kq.ma, cauKhongTraSauChoNguoiGui(kq, h.nguoiGuiLaDoiTac)) };
   return { benDat: d.bookerPartyId, kq };
@@ -49,13 +64,13 @@ async function kiemDon(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: Don
 /**
  * Lưu đơn (lập mới, lưu nháp): chỉ kiểm để BÁO SỚM — chốt thật ở lô xác nhận. `null` = qua.
  * Đơn Trả trước: văn phòng không tốn một câu đọc. ADR-0224 Đ2.1: người GỬI là đối tác (`nguoiGuiLaDoiTac` = `laDoiTacTraSau`) và có bên đặt ⇒ hỏi hạn mức một lần;
- * luật thuần `hinhThucDuocNhan` không nhận «Thanh toán ngay» (Trả sau dùng được cho đúng bên đặt và tổng này) ⇒ 409, câu không số. Không đọc được hạn mức ⇒ qua (Đ2.2).
+ * luật thuần `hinhThucDuocNhan` không nhận «Thanh toán ngay» (Trả sau dùng được cho đúng bên đặt và số đo này) ⇒ 409, câu không số. Không đọc được hạn mức ⇒ qua (Đ2.2).
  * KHÔNG áp ở lô xác nhận (Đ2.3): nháp lưu Trả trước hợp lệ lúc Trả sau khoá vẫn xác nhận được.
  */
 export async function congTraSauKhiLuu(h: Pick<HamTraSau, "kiemTraSau"> & NguoiGuiTraSau, d: DonTraSau): Promise<Response | null> {
   if (d.paymentTerm !== "CREDIT") {
     if (!h.nguoiGuiLaDoiTac || d.bookerPartyId === null) return null;
-    const kq = await h.kiemTraSau({ benDat: d.bookerPartyId, soTienDon: d.total, maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}), ...(d.benDatSeLaDoiTac ? { seLaDoiTac: true } : {}) });
+    const kq = await h.kiemTraSau(await hoiChoDon({ ...d, bookerPartyId: d.bookerPartyId })); // quyết định A Đ4: phép thử «Trả sau dùng được» đo CÙNG số với nhánh Trả sau
     return hinhThucDuocNhan({ laDoiTac: true, traSau: trangThaiTuKetQua(kq) }).chonDuoc.includes(d.paymentTerm) ? null : error(409, "tra_sau_bat_buoc_doi_tac", CAU_TRA_SAU_BAT_BUOC_DOI_TAC);
   }
   const r = await kiemDon(h, d);
@@ -117,9 +132,12 @@ export interface HamNoTraSau {
 }
 
 /**
- * Sửa số khách (văn phòng và hướng dẫn viên — MỘT hàm `soanSuaSoKhach`): chỉ đơn Trả sau ĐÃ xác nhận mà tiền TĂNG mới qua cổng hạn mức; giảm hoặc y nguyên thì không gác.
+ * Sửa số khách (văn phòng và hướng dẫn viên — MỘT hàm `soanSuaSoKhach`): chỉ đơn Trả sau ĐÃ xác nhận mà SỐ ĐO TĂNG mới qua cổng hạn mức; giảm hoặc y nguyên thì không gác.
  * Nợ mới của đơn = nợ hiện tại CỦA ĐƠN + phần tăng (Task 3, nợ 3: không coi cả tổng mới là nợ, phần đã về công ty vẫn được tính). Cổng so PHẦN TĂNG với phần hạn mức còn được dùng
  * của bên đặt (gồm cả nợ của chính đơn này), câu báo nói đúng hai số đó. Gác phiên bản bằng số `traSauCuaDon` đọc TRƯỚC khi tính nợ: có ai làm nợ đổi sau lúc đọc thì lô thua.
+ * Quyết định A Đ4 (đề xuất 2026-12-24, chủ duyệt 25/12/2026; sửa ADR-0168 Đ2 mục 5, ADR-0273 Đ1 mục 7): «số đo» của đơn có Phiếu mà bên đặt là đối tác trả phí là TỔNG CÔNG NỢ —
+ * `order.soDo` trước lần sửa, `soDoMoi` sau lần sửa (nơi gọi tính bằng `tongCongNoTruocSau`). Qua cổng khi và chỉ khi Tổng công nợ TĂNG, đo đúng phần tăng đó, bất kể tổng bán
+ * lẻ tăng hay giảm, kể cả đơn «theo duyệt». Đơn khác: hai số vẫn là tổng đơn trước / sau như cũ. Tên cũ `total` / `tongMoi` đổi để nơi gọi còn truyền tổng bán lẻ thì typecheck đỏ.
  */
 /**
  * ADR-0230 Đ1 mục 4: đơn đã chụp loại SERVICE thì lần sửa tăng xét lại «Trả sau theo dịch vụ» theo dấu HIỆN HÀNH với chính các dòng của đơn (`maDichVu`) — hết đủ điều kiện
@@ -127,17 +145,17 @@ export interface HamNoTraSau {
  */
 export async function congSuaTangTraSau(
   h: HamTraSau & Pick<HamNoTraSau, "traSauCuaDon"> & NguoiGuiTraSau,
-  order: { id: string; paymentTerm: HinhThucThanhToan; status: string; bookerPartyId: string | null; total: number; creditBasis: CoSoCot | null; /** ADR-0273 Đ1 mục 7: đơn có dòng duyệt (orders tự đọc bảng của mình). BẮT BUỘC — quên truyền ⇒ typecheck đỏ. */ theoDuyet: boolean; maDichVu: readonly (string | null)[] },
-  tongMoi: number,
+  order: { id: string; paymentTerm: HinhThucThanhToan; status: string; bookerPartyId: string | null; /** Số đo TRƯỚC lần sửa (quyết định A Đ4). */ soDo: number; creditBasis: CoSoCot | null; /** ADR-0273 Đ1 mục 7: đơn có dòng duyệt (orders tự đọc bảng của mình). BẮT BUỘC — quên truyền ⇒ typecheck đỏ. */ theoDuyet: boolean; maDichVu: readonly (string | null)[] },
+  soDoMoi: number,
 ): Promise<{ loi: Response } | { qua: QuaCongSuaTang }> {
-  if (order.paymentTerm !== "CREDIT" || order.status !== "confirmed" || tongMoi <= order.total) return quaSuaTang([]);
+  if (order.paymentTerm !== "CREDIT" || order.status !== "confirmed" || soDoMoi <= order.soDo) return quaSuaTang([]);
   if (order.bookerPartyId === null) return { loi: error(409, "tra_sau_thieu_ben_dat", CAU_TRA_SAU_THIEU_BEN_DAT) };
   const t = await h.traSauCuaDon(order.id);
   if (!t || t.version === undefined || t.benDat !== order.bookerPartyId) return { loi: CHUA_DUNG_DUOC() };
   const theoDichVu = order.creditBasis === "SERVICE";
   // ADR-0273 Đ1 mục 7: đơn theo duyệt (có dòng duyệt, cột loại để trống) đi nhánh RIÊNG — xét hai mức trần hiện hành, không xét hạn mức, kể cả khi bên đặt có hạn mức.
   const kq = await h.kiemTraSau({
-    benDat: order.bookerPartyId, soTienDon: tongMoi - order.total, loai: "sua_tang",
+    benDat: order.bookerPartyId, soTienDon: soDoMoi - order.soDo, loai: "sua_tang",
     ...(order.theoDuyet ? { coSo: "APPROVAL" as const, donTheoDuyet: order.id } : theoDichVu ? { coSo: "SERVICE" as const, maDichVu: order.maDichVu } : { coSo: "LIMIT" as const }),
   });
   if (!kq) return { loi: CHUA_DUNG_DUOC() };

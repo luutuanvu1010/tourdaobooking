@@ -100,6 +100,7 @@
  "src/hai-lop-email-khong-lo.test.ts": 2.1,
  "src/hai-lop-khong-lo-khoa.test.ts": 0.1,
  "src/han-muc-duong-handle.test.ts": 1,
+ "src/han-muc-theo-cong-no.test.ts": 12,
  "src/hang-du-lieu.test.ts": 2.1,
  "src/hanh-khach-khong-lo-ten.test.ts": 5,
  "src/ho-so-cua-toi-giao-dien.test.ts": 0.1,

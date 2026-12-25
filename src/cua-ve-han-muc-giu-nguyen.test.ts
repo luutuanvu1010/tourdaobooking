@@ -100,3 +100,63 @@ test("giữ nguyên — đơn Trả sau của đối tác: mở trước khi tr�
   ok(await thu(w, id, KT, GIA_DAI_LY, "cong_ty"), 201, "Kế toán ghi Công ty thu đủ giá đại lý");
   await buoc(w, id, "đối tác trả đủ", { tien: [GIA_DAI_LY, GIA_LE, 0, 0], no: 0, co: [true, false, false, false], cau: null, phieuCon: 0 });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// HẠN MỨC TRẢ SAU: đơn mà bên đặt chỉ mang «Khách lẻ», và đơn không có Phiếu — số đo vẫn là tổng đơn / phần tăng của tổng đơn, câu vượt hạn mức giữ chữ cũ.
+// Mức hoa hồng của thế giới thử (200.000 / 0 / 300.000 ₫ mỗi khách, loại «Công ty lữ hành») là mức làm hai cách đo LỆCH nhau ở đơn của đối tác (dòng 18, 19 của bảng).
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+const BA_LOAI = { moiKhach: 200_000, theoLoai: { treEm: 0, nguoiCaoTuoi: 300_000 } };
+const CAU_TANG_300 = "Số tiền tăng thêm 300.000 ₫ vượt hạn mức khả dụng của bên đặt là 50.000 ₫ (hạn mức 1.750.000 ₫, đang nợ 1.700.000 ₫).";
+
+test("giữ nguyên — hạn mức của bên đặt chỉ mang «Khách lẻ»: lưu, xác nhận, sửa số khách vẫn đo theo tổng đơn; câu «Đơn trả sau … ₫ vượt…» giữ chữ cũ", async () => {
+  const w = await dung(BA_LOAI);
+  const kl = (await donKhachLe(w)).ben;
+  ok(await w.call("POST", `/api/orders/${String(w.q("SELECT id FROM orders WHERE booker_party_id = ?", kl)[0].id)}/status`, { as: SALES, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } }), 200, "huỷ đơn dựng hồ sơ");
+  ok(await capHanMuc(w, kl, 1_700_000), 201, "cấp hạn mức cho hồ sơ Khách lẻ");
+  const r = await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: kl, paymentTerm: "CREDIT" }, [dvBaLoai({ adult: 2, child: 1, senior: 1 })]) });
+  ok(r, 201, "lưu đơn Trả sau 1.700.000 ₫ khi hạn mức đúng 1.700.000 ₫");
+  const id = r.json.order.id as string;
+  ok(await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } }), 200, "xác nhận");
+  assert.deepEqual(await phieu(w, id), { tong: 1_700_000, daThu: 0, conLai: 1_700_000 });
+  assert.deepEqual(await manHanMuc(w, kl), { hanMuc: 1_700_000, dangNo: 1_700_000, conDuocDung: 0 });
+  const hai = await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: kl, paymentTerm: "CREDIT" }) });
+  assert.deepEqual(loi(hai), { status: 409, ma: "vuot_han_muc", cau: "Đơn trả sau 1.050.000 ₫ vượt hạn mức khả dụng của bên đặt là 0 ₫ (hạn mức 1.700.000 ₫, đang nợ 1.700.000 ₫)." });
+  ok(await capHanMuc(w, kl, 1_750_000), 201, "nới hạn mức");
+  const sv = dichVuDau(w, id);
+  assert.deepEqual(loi(await suaSoKhach(w, id, sv, { adult: 2, child: 1, senior: 2 })), { status: 409, ma: "vuot_han_muc", cau: CAU_TANG_300 });
+  ok(await suaSoKhach(w, id, sv, { adult: 1, child: 2, senior: 1 }), 200, "bớt 1 người lớn, thêm 1 trẻ em (tổng đơn giảm 100.000 ₫)");
+  assert.deepEqual(await manHanMuc(w, kl), { hanMuc: 1_750_000, dangNo: 1_600_000, conDuocDung: 150_000 });
+});
+
+test("giữ nguyên — đơn Trả sau KHÔNG có Phiếu (dấu «không phải đơn đối tác») dù bên đặt là đối tác có hoa hồng: sửa số khách vẫn đo theo tổng đơn — ngược hẳn hai dòng 18, 19 của đơn có Phiếu", async () => {
+  const w = await dung(BA_LOAI);
+  ok(await capHanMuc(w, BEN, 1_700_000), 201, "cấp hạn mức");
+  const id = await donB(w, { paymentTerm: "CREDIT" }, [dvBaLoai({ adult: 2, child: 1, senior: 1 })]);
+  w.sqlite.prepare("UPDATE orders SET booker_partner_snapshot = 0 WHERE id = ?").run(id);
+  assert.equal(await phieu(w, id), null, "chống bài rỗng: đơn không có Phiếu");
+  assert.deepEqual(await manHanMuc(w, BEN), { hanMuc: 1_700_000, dangNo: 1_700_000, conDuocDung: 0 }, "nợ của đơn không Phiếu = phải thu bán lẻ");
+  ok(await capHanMuc(w, BEN, 1_750_000), 201, "nới hạn mức");
+  const sv = dichVuDau(w, id);
+  // Thêm 1 người cao tuổi: tổng đơn +300.000 ₫ ⇒ từ chối (ở đơn có Phiếu, dòng 19, lệnh này QUA vì Tổng công nợ không đổi).
+  assert.deepEqual(loi(await suaSoKhach(w, id, sv, { adult: 2, child: 1, senior: 2 })), { status: 409, ma: "vuot_han_muc", cau: CAU_TANG_300 });
+  // Bớt 1 người lớn, thêm 1 trẻ em: tổng đơn −100.000 ₫ ⇒ qua, không qua cổng (ở đơn có Phiếu, dòng 18, lệnh này bị TỪ CHỐI vì Tổng công nợ +100.000 ₫).
+  ok(await suaSoKhach(w, id, sv, { adult: 1, child: 2, senior: 1 }), 200, "tổng đơn giảm");
+  assert.deepEqual(await manHanMuc(w, BEN), { hanMuc: 1_750_000, dangNo: 1_600_000, conDuocDung: 150_000 });
+});
+
+// Ca RANH GIỚI của Đ1 ở cổng sửa tăng: đơn CÓ Phiếu, bản chụp có hoa hồng, nhưng bên đặt NAY chỉ còn mang «Khách lẻ» (đối tác bị hạ loại sau khi đơn xác nhận) ⇒ ngoài Đ1 ⇒ giữ
+// cách đo cũ theo tổng đơn, kể cả cái kẽ mà dòng 18 đóng cho đơn thuộc Đ1 (nợ tăng 100.000 ₫ mà không qua cổng). Người thi công chọn cách hiểu HẸP (chỉ đơn thuộc Đ1 đổi cách đo);
+// muốn đóng kẽ cho cả loại đơn này thì cần chủ dự án quyết — khi đó đổi đáp án của bài này.
+test("giữ nguyên — đơn Trả sau có Phiếu mà bên đặt nay chỉ còn mang «Khách lẻ» (ngoài Đ1): sửa số khách vẫn đo theo tổng đơn như trước quyết định A", async () => {
+  const w = await dung(BA_LOAI);
+  ok(await capHanMuc(w, BEN, 1_700_000), 201, "cấp hạn mức");
+  const id = await donB(w, { paymentTerm: "CREDIT" }, [dvBaLoai({ adult: 2, child: 1, senior: 1 })]);
+  w.sqlite.prepare("UPDATE pty_party_role SET role_type_code = 'LD_MUA_MOI' WHERE party_id = ? AND role_type_code = 'TRAVEL_AGENCY'").run(BEN);
+  assert.deepEqual(await phieu(w, id), { tong: 1_000_000, daThu: 0, conLai: 1_000_000 }, "chống bài rỗng: Phiếu vẫn theo bản chụp có hoa hồng");
+  ok(await capHanMuc(w, BEN, 1_050_000), 201, "hạ hạn mức");
+  assert.deepEqual(await manHanMuc(w, BEN), { hanMuc: 1_050_000, dangNo: 1_000_000, conDuocDung: 50_000 });
+  const sv = dichVuDau(w, id);
+  assert.deepEqual(loi(await suaSoKhach(w, id, sv, { adult: 2, child: 1, senior: 2 })), { status: 409, ma: "vuot_han_muc", cau: "Số tiền tăng thêm 300.000 ₫ vượt hạn mức khả dụng của bên đặt là 50.000 ₫ (hạn mức 1.050.000 ₫, đang nợ 1.000.000 ₫)." });
+  ok(await suaSoKhach(w, id, sv, { adult: 1, child: 2, senior: 1 }), 200, "tổng đơn giảm ⇒ không qua cổng");
+  assert.deepEqual(await manHanMuc(w, BEN), { hanMuc: 1_050_000, dangNo: 1_100_000, conDuocDung: 0 });
+});

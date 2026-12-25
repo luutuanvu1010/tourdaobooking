@@ -151,6 +151,11 @@ export interface HoiTraSau {
   donTheoDuyet?: string;
   /** ADR-0250 B3-R13: lô lưu đơn sắp mở loại «Khách lẻ» cho bên đặt ⇒ xét «Trả sau theo dịch vụ» như bên đặt đã được hưởng (chỉ cổng lúc lưu). */
   seLaDoiTac?: boolean;
+  /**
+   * Quyết định A Đ4, Đ5 (đề xuất 2026-12-24, chủ duyệt 25/12/2026): `soTienDon` là «Đối tác trả Công ty» (tổng giá đại lý + phí đưa đón) chứ không phải tổng đơn —
+   * chỉ để câu vượt hạn mức của văn phòng nói đúng số đó (`lyDoKhongTraSau`); phép so không đổi.
+   */
+  doiTacTra?: boolean;
 }
 
 /** Kết quả cổng hạn mức (billing dựng, orders đọc qua `ctx` do gốc lắp ráp tiêm): `version` là phiên bản đã đọc, đưa vào câu gác của lô xác nhận. */
@@ -163,13 +168,18 @@ export const CAU_CO_DON_QUA_HAN = "Bên đặt còn đơn trả sau quá hạn c
 /** Lý do một đơn không được xác nhận theo Trả sau (ADR-0168 Đ2 mục 3); `null` = được. */
 /** `loai: "doi_ben"` (ADR-0188): đổi bên đặt / gộp hồ sơ với `soTienDon: 0` — nơi gọi dùng câu riêng của mình, chỉ đọc `ma`. */
 /** `loai: "sua_tang"` (kế hoạch 2026-11-05 Task 3): `soTienDon` là PHẦN TĂNG của một lần sửa số khách đơn đã xác nhận, `noHienTai` gồm cả nợ của chính đơn đó — câu nói «số tiền tăng thêm». */
-export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: number; soTienDon: number; coDonQuaHan: boolean; loai?: "sua_tang" | "doi_ben" }): { ma: MaKhongTraSau; cau: string } | null {
+/**
+ * `doiTacTra` (quyết định A Đ5, câu 2 — chữ chủ chốt 25/12/2026, tên trong docs/BANG-THAM-CHIEU.md): `soTienDon` của đơn mới là «Đối tác trả Công ty» ⇒ câu «Đơn trả sau này đối
+ * tác trả Công ty … ₫, vượt hạn mức khả dụng…». Vắng ⇒ câu cũ «Đơn trả sau … ₫ vượt…» (số đo là tổng đơn — đơn «Khách lẻ»). Câu «Số tiền tăng thêm…» của lần sửa giữ nguyên chữ.
+ */
+export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: number; soTienDon: number; coDonQuaHan: boolean; loai?: "sua_tang" | "doi_ben"; doiTacTra?: boolean }): { ma: MaKhongTraSau; cau: string } | null {
   // ADR-0230 Đ1 mục 3 (Kiểm): quá hạn xét TRƯỚC thiếu hạn mức — bên đặt còn đơn Trả sau (bất kỳ loại) hết ân hạn còn nợ luôn nhận «có đơn quá hạn».
   if (i.coDonQuaHan) return { ma: "co_don_qua_han", cau: CAU_CO_DON_QUA_HAN };
   if (!i.hanMuc) return { ma: "khong_co_han_muc", cau: "Bên đặt chưa có hạn mức trả sau còn hiệu lực. Hãy chọn thanh toán ngay, hoặc nhờ Quản trị hay Quản trị hệ thống cấp hạn mức trả sau cho bên đặt." };
   const conLai = Math.max(0, i.hanMuc.hanMuc - i.noHienTai);
   if (i.soTienDon > conLai) {
-    return { ma: "vuot_han_muc", cau: `${i.loai === "sua_tang" ? "Số tiền tăng thêm" : "Đơn trả sau"} ${dongTien(i.soTienDon)} vượt hạn mức khả dụng của bên đặt là ${dongTien(conLai)} (hạn mức ${dongTien(i.hanMuc.hanMuc)}, đang nợ ${dongTien(i.noHienTai)}).` };
+    const dau = i.loai === "sua_tang" ? `Số tiền tăng thêm ${dongTien(i.soTienDon)}` : i.doiTacTra ? `Đơn trả sau này đối tác trả Công ty ${dongTien(i.soTienDon)},` : `Đơn trả sau ${dongTien(i.soTienDon)}`;
+    return { ma: "vuot_han_muc", cau: `${dau} vượt hạn mức khả dụng của bên đặt là ${dongTien(conLai)} (hạn mức ${dongTien(i.hanMuc.hanMuc)}, đang nợ ${dongTien(i.noHienTai)}).` };
   }
   return null;
 }
@@ -186,7 +196,7 @@ export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: nu
  */
 export function quyetTraSau(i: {
   laDoiTacHuong: boolean; dichVu: { gioTra: number; gioAnHan: number } | null; hanMuc: HanMucHieuLuc | null; noHanMuc: number; soTienDon: number; coDonQuaHan: boolean;
-  choHauKiem: boolean; loai?: "sua_tang" | "doi_ben"; coSo?: CoSoCot;
+  choHauKiem: boolean; loai?: "sua_tang" | "doi_ben"; coSo?: CoSoCot; /** Quyết định A Đ5: `soTienDon` là «Đối tác trả Công ty» — chỉ chọn câu vượt hạn mức. */ doiTacTra?: boolean;
 }): { ok: true; coSo: CoSoCot; gioTra: number; gioAnHan: number; hanMuc: HanMucHieuLuc | null } | { ok: false; ma: MaKhongTraSau; cau: string } {
   // `!== false`: lời gọi JS không kiểu (bài kiểm, kịch bản) thiếu cờ ⇒ coi như đang chờ — phía an toàn về tiền.
   if (i.choHauKiem !== false) return { ok: false, ma: "cho_hau_kiem", cau: CAU_CHO_HAU_KIEM };
@@ -196,7 +206,7 @@ export function quyetTraSau(i: {
     if (i.coDonQuaHan) return { ok: false, ma: "co_don_qua_han", cau: CAU_CO_DON_QUA_HAN };
     return { ok: true, coSo: "SERVICE", gioTra: theoDichVu.gioTra, gioAnHan: theoDichVu.gioAnHan, hanMuc: i.hanMuc };
   }
-  const ly = lyDoKhongTraSau({ hanMuc: i.hanMuc, noHienTai: i.noHanMuc, soTienDon: i.soTienDon, coDonQuaHan: i.coDonQuaHan, ...(i.loai ? { loai: i.loai } : {}) });
+  const ly = lyDoKhongTraSau({ hanMuc: i.hanMuc, noHienTai: i.noHanMuc, soTienDon: i.soTienDon, coDonQuaHan: i.coDonQuaHan, ...(i.loai ? { loai: i.loai } : {}), ...(i.doiTacTra ? { doiTacTra: true } : {}) });
   if (ly) return { ok: false, ...ly };
   return { ok: true, coSo: "LIMIT", gioTra: i.hanMuc!.gioTra, gioAnHan: i.hanMuc!.gioAnHan, hanMuc: i.hanMuc };
 }

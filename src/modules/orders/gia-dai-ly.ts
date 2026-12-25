@@ -8,7 +8,7 @@ import { tinhDongDoiTac, type BanChup } from "../../shared/hoa-hong-dong.ts";
 import { thanhTienDong, type PaxCode } from "../../shared/order-lines.ts";
 import { effectiveService, phiHieuLuc, type SubtotalServiceInput } from "./money-adjustment.ts";
 import { getLatestAdjustments } from "./repository";
-import { banChupTuDb, chuaCoBanChup } from "./thuong-mai.ts";
+import { banChupTuDb, chuaCoBanChup, giaDaiLyTinhNo, tongDoiTacTra } from "./thuong-mai.ts";
 import { coDaiLyNhieuDon, docGiaDaiLyNhieu } from "./thuong-mai-repo.ts";
 import { quyenMoCuaNguoiLap } from "./xac-nhan-repo";
 import { tienChoHoaHong } from "./xac-nhan-chung";
@@ -55,7 +55,7 @@ export function ghepGiaDaiLy(v: {
         : { unit: s.unit, pax: goc, items };
       const tien = tienChoHoaHong(hienHanh);
       const t = tinhDongDoiTac(chupTheoDv.get(s.id) ?? chuaCoBanChup(s.id), tien);
-      return { serviceId: s.id, name: s.name, thanhTien: t.thanhTien, hoaHong: t.hoaHong, giaDaiLy: t.giaDaiLy ?? t.thanhTien };
+      return { serviceId: s.id, name: s.name, thanhTien: t.thanhTien, hoaHong: t.hoaHong, giaDaiLy: giaDaiLyTinhNo(t) };
     });
     const phi = phiHieuLuc(
       v.doc.phi.filter((p) => p.order_id === o.id).map((p) => ({ serviceId: p.order_service_id, kind: p.fee_kind, returnPax: p.fee_return_pax, quantity: p.quantity, unitPrice: p.unit_price, lineTotal: p.line_total, ten: p.description })),
@@ -64,7 +64,8 @@ export function ghepGiaDaiLy(v: {
     const phiDon = phi.tong;
     const phiDong = phi.dong.map((d) => ({ ten: d.ten, tien: d.lineTotal, donGia: d.unitPrice }));
     const banChup = v.doc.chup.filter((r) => r.order_id === o.id).map(banChupTuDb);
-    out.set(o.id, { laDonDaiLy: o.la === 1 || v.doiTacThuan.has(o.staff_id), dong, phiDon, phiDong, tong: dong.reduce((s, d) => s + d.giaDaiLy, 0) + phiDon, banChup });
+    // Quyết định A Đ4: `tong` qua CÙNG hai hàm thuần với số đo của cổng hạn mức trả sau (thuong-mai.ts: `doiTacTraTheoBanChup`) — số đem so với hạn mức lúc lưu / xác nhận đúng bằng số này sau xác nhận.
+    out.set(o.id, { laDonDaiLy: o.la === 1 || v.doiTacThuan.has(o.staff_id), dong, phiDon, phiDong, tong: tongDoiTacTra(dong.map((d) => d.giaDaiLy), phiDon), banChup });
   }
   return out;
 }
@@ -77,6 +78,23 @@ export async function giaDaiLyNhieuDon(db: D1Database, orderIds: readonly string
   const thuan = await Promise.all(nguoiLap.map(async (id) => [id, await nguoiLapDoiTacThuan(db, id)] as const));
   return ghepGiaDaiLy({ doc, dieuChinh, doiTacThuan: new Set(thuan.filter(([, la]) => la).map(([id]) => id)) });
 }
+
+/**
+ * Quyết định A Đ4 (sửa tăng; đóng kẽ «sửa số khách làm nợ tăng mà tổng bán lẻ không tăng»): «Tổng công nợ» của MỘT đơn đã xác nhận TRƯỚC và SAU một lần sửa số khách CHƯA ghi —
+ * `truoc` = số khách của dòng điều chỉnh gần nhất (null = chưa từng sửa), `sau` = số khách sẽ ghi. Cùng `ghepGiaDaiLy` của Phiếu công nợ trên CÙNG một lượt đọc (bản chụp đã lưu,
+ * dòng phí theo khách tính lại), nên hiệu hai số đúng bằng phần nợ sẽ tăng. `null` = đơn không có Phiếu (không phải đơn đại lý, hoặc chưa xác nhận) ⇒ nơi gọi giữ cách đo cũ.
+ * HÀM ĐỌC HẸP, không tự kiểm quyền: chỉ gọi từ đường soạn lần sửa số khách (route đã hỏi `can(`); chỉ trả hai số tiền.
+ */
+export async function tongCongNoTruocSau(db: D1Database, orderId: string, truoc: DieuChinhSoKhach | null, sau: DieuChinhSoKhach): Promise<{ truoc: number; sau: number } | null> {
+  const doc = await docGiaDaiLyNhieu(db, [orderId]);
+  const nguoiLap = doc.don.find((o) => o.id === orderId && o.la !== 1)?.staff_id;
+  const doiTacThuan = new Set(nguoiLap !== undefined && (await nguoiLapDoiTacThuan(db, nguoiLap)) ? [nguoiLap] : []);
+  const tinh = (after: DieuChinhSoKhach | null) => ghepGiaDaiLy({ doc, dieuChinh: new Map(after ? [[orderId, { after }]] : []), doiTacThuan }).get(orderId);
+  const [a, b] = [tinh(truoc), tinh(sau)];
+  return a?.laDonDaiLy && b ? { truoc: a.tong, sau: b.tong } : null;
+}
+/** Số khách sau một lần sửa, từng dịch vụ — cùng dạng `after` của dòng điều chỉnh mà `ghepGiaDaiLy` nhận. */
+export type DieuChinhSoKhach = readonly { serviceId: string; pax: { adult?: number; child?: number; senior?: number; infant?: number } }[];
 
 /**
  * ADR-0226 (Việc 6): tập đơn ĐẠI LÝ trong `orderIds`, MỌI trạng thái (nháp đang chờ, đã xác nhận, đã huỷ) — CÙNG luật `laDonDaiLy` của `ghepGiaDaiLy` (bên đặt là đối tác HOẶC người lập là

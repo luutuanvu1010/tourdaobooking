@@ -32,7 +32,7 @@ import type { CauCocXacNhan, VaoCauCoc } from "../../shared/dat-coc-kieu";
 import { KHONG_PHI_SO, type CauPhiSo, type KetQuaPhiSo, type VaoPhiSo } from "../../shared/phi-don-so-kieu";
 import { viPhamGiaDanhMuc, viPhamTranGiamGia } from "./price-guards";
 import { cauChupChuoi, kemTangMuaVu, tangMuaVuTheoDichVu } from "./thuong-mai-repo";
-import { donChoTran, dongGhiTuChup, moTaChup } from "./thuong-mai";
+import { doiTacTraTheoBanChup, donChoTran, dongGhiTuChup, moTaChup } from "./thuong-mai";
 import { catalogStatusOf, confirmGaps, giaDanhMucHienHanh, summarizeDeviations } from "./service-rules";
 import { getEffectiveServices, giaMuaVuChoDon } from "../catalog";
 import { coSoHoaHong } from "../../shared/gia-mua-vu";
@@ -303,9 +303,35 @@ export async function kiemCongXacNhan(
   if ("loi" in vaiTro) return { loi: vaiTro.loi };
   // ADR-0250 Đ3: mọi đơn xác nhận từ bản này phải có bên đặt là đối tác được hưởng — sau cổng ADR-0185 (mã của nó đứng trước), trước các cổng đọc bên đặt (Trả sau, trần giảm giá).
   { const chan = await congPhaiCoDoiTac(db, order); if (chan) return { loi: chan }; }
+  // Bản chụp của lô (Sổ đại lý đợt 1 — ADR-0077 điều 8; đặc tả §5): đọc bảng ở ngày xác nhận, tính MỘT lần mỗi lượt, kết quả ghi trong CÙNG lô (`kemChupXacNhan`). Đơn đang
+  // nháp nên dịch vụ đọc từ `order` là số hiện hành. ADR-0185 (kế hoạch K1): cổng vai trò đã đọc bảng (cùng tham số, cùng `today`) khi người lập giữ quyền Đối tác — dùng lại.
+  // `tien`: ADR-0229 Đ10 — trần giảm giá theo hoa hồng không tính phần tăng mùa vụ. Hàm lười (quyết định A Đ4): cổng Trả sau cần bản chụp TRƯỚC chỗ tính cũ; các cổng khác
+  // từ chối trước thì không tốn câu đọc nào.
+  let chupCuaLo: Promise<{ chup: BanChup[]; tien: ({ id: string } & ReturnType<typeof tienChoHoaHong>)[] }> | null = null;
+  const tinhChup = () => (chupCuaLo ??= (async () => {
+    const bang = vaiTro.bang ?? (await docBangChoChup(db, { bookerPartyId: order.bookerPartyId, catalogCodes: maDanhMucCua(order.services), ngay: today }));
+    const chup = chupDon({
+      nguoiHuong: bang.nguoiHuong, ngay: today, muc: bang.muc, gan: bang.gan, ganRieng: bang.ganRieng, dieuKhoan: bang.dieuKhoan,
+      dong: order.services.map((s) => ({ serviceId: s.id, catalogCode: s.catalogCode, groupCode: s.catalogCode ? (bang.nhom.get(s.catalogCode) ?? null) : null })),
+    });
+    const tien = kemTangMuaVu(order.services, await tangMuaVuTheoDichVu(db, [order.id])).map((s) => ({ id: s.id, ...tienChoHoaHong(s) }));
+    return { chup, tien };
+  })());
   // ADR-0168 Đ2 mục 3, 4: cổng hạn mức Trả sau — MỘT chỗ cho cả ba đường xác nhận (`/status`, `quyet-dinh` Còn vé, `gui-don` nhánh B). Đơn Trả trước: không tốn một câu đọc.
   // Thứ tự (kế hoạch ADR-0185 K4): ADR-0168 ghi cổng này «ngay sau luật bán»; từ ADR-0185 cổng vai trò đối tác xen giữa, vì cổng này đọc bên đặt.
-  const traSau = await traSauChoXacNhan({ ...i.traSau, nguoiGuiLaDoiTac: laDoiTacTraSau(actor) }, db, { order: { id: order.id, paymentTerm: order.paymentTerm, bookerPartyId: order.bookerPartyId, total: phiDon.tongGomPhi, maDichVu: order.services.map((s) => s.catalogCode ?? null) } }); // ADR-0251 Q1.6: đo gồm đủ phí
+  // Quyết định A Đ4 (đề xuất 2026-12-24, chủ duyệt 25/12/2026; Hiến chương 5.6): đơn sẽ mang dấu «bên đặt trả phí» (bên đặt là đối tác trả phí — cùng vị từ với câu xác nhận) ⇒ số
+  // đo là «Đối tác trả Công ty» tính trên CHÍNH bản chụp sẽ ghi cùng lô (`tinhChup` — cũng là bản chụp dùng cho trần giảm giá và `kemChupXacNhan` bên dưới) + phí hiện hành sau lô
+  // (`phiGhiSo`): đúng «Tổng công nợ» của Phiếu ngay sau xác nhận. Đơn khác: tổng gồm đủ phí như trước (ADR-0251 Q1.6). Bản chụp chỉ đọc khi cổng phải hỏi, hoặc ở chỗ cũ bên dưới.
+  const traSau = await traSauChoXacNhan({ ...i.traSau, nguoiGuiLaDoiTac: laDoiTacTraSau(actor) }, db, {
+    order: {
+      id: order.id, paymentTerm: order.paymentTerm, bookerPartyId: order.bookerPartyId, maDichVu: order.services.map((s) => s.catalogCode ?? null),
+      soDo: async () => {
+        if (phiDon.dauSeGhi !== 1) return { soTien: phiDon.tongGomPhi, doiTacTra: false };
+        const c = await tinhChup();
+        return { soTien: doiTacTraTheoBanChup(c.chup, c.tien, phiDon.phiGhiSo), doiTacTra: true };
+      },
+    },
+  });
   if ("loi" in traSau) return { loi: traSau.loi };
   // ADR-0237 Đ3: đơn mang «Trả lúc check-in» ⇒ mọi dịch vụ phải đang được bật (dấu HÔM NAY) — MỘT chỗ cho `/status`, Gửi đơn, Còn vé; trigger `orders_checkin_service_allowed` là lưới.
   if (order.traLucCheckin) { const chan = await checkinDichVuChoPhep(db, order.services.map((s) => s.catalogCode ?? null)); if (chan) return { loi: chan }; }
@@ -348,15 +374,9 @@ export async function kiemCongXacNhan(
   const detail = [summarizeDeviations(order.services.flatMap((s) => s.items)), nhatKyPhi].filter(Boolean).join(" | ") || undefined;
   // ADR-0049 D2 (I15, I25): mốc chưa có → 503, không đoán.
   if (i.kiemMoc && !i.mocToiThieu) return { loi: MOC_CHUA_CO() };
-  // Sổ đại lý đợt 1 (ADR-0077 điều 8; đặc tả §5): đọc bảng ở ngày xác nhận rồi gửi các câu chụp trong CÙNG lô. Đơn đang nháp nên dịch vụ đọc từ `order` là số hiện hành.
-  // ADR-0185 (kế hoạch K1): cổng vai trò đã đọc bảng (cùng tham số, cùng `today`) khi người lập giữ quyền Đối tác — dùng lại, không đọc lần hai.
-  const bang = vaiTro.bang ?? (await docBangChoChup(db, { bookerPartyId: order.bookerPartyId, catalogCodes: maDanhMucCua(order.services), ngay: today }));
-  const chup = chupDon({
-    nguoiHuong: bang.nguoiHuong, ngay: today, muc: bang.muc, gan: bang.gan, ganRieng: bang.ganRieng, dieuKhoan: bang.dieuKhoan,
-    dong: order.services.map((s) => ({ serviceId: s.id, catalogCode: s.catalogCode, groupCode: s.catalogCode ? (bang.nhom.get(s.catalogCode) ?? null) : null })),
-  });
+  // Quyết định A Đ4: bản chụp và tiền dòng tính ở `tinhChup` (MỘT lần mỗi lượt — cổng Trả sau ở trên có thể đã gọi), nguyên phép cũ.
   // Task 7 (ADR-0079 điều 8 gạch 2): R3 theo BẢN CHỤP VỪA TÍNH — đơn có người hưởng: trần = tổng hoa hồng (dòng thiếu mức tính 0); không người hưởng: luật hôm nay (Đối tác, Thực tập 0).
-  const tien = kemTangMuaVu(order.services, await tangMuaVuTheoDichVu(db, [order.id])).map((s) => ({ id: s.id, ...tienChoHoaHong(s) })); // ADR-0229 Đ10: trần giảm giá theo hoa hồng không tính phần tăng
+  const { chup, tien } = await tinhChup();
   const tranLoi = viPhamTranGiamGia(actor, order.discount, donChoTran(chup, tien)); // I-1: Đối tác trên đơn đại lý KHÁC ⇒ luật cũ, không nêu số
   if (tranLoi) return { loi: TRAN_GIAM_GIA(tranLoi) };
   return { ok: true, chup, detail, today, traSau: traSau.traSau, phiDon };
