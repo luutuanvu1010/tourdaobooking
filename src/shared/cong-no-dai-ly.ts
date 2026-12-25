@@ -2,6 +2,13 @@
 import { can, holdsPartner, type PermissionHolder } from "./permissions.ts";
 
 /**
+ * Quyết định A (đề xuất 2026-12-24 «Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo», chủ duyệt 25/12/2026) — ba số của «Phiếu công nợ với Tour Đảo» mà billing đưa cho kho vé
+ * trong `tienDonVe`, CHỈ có ở đơn thuộc Đ1 (đã xác nhận, chưa huỷ, có Phiếu, bên đặt mang loại đối tác được hưởng khác «Khách lẻ»). Số do hàm «Công nợ đại lý» tính; MỘT kiểu cho
+ * billing (nơi tính), gốc lắp ráp (`src/shared/router.ts`) và kho vé (nơi so, `thuDu`).
+ */
+export interface CongNoDoiTac { tong: number; daThu: number; conLai: number }
+
+/**
  * «Tài khoản Đối tác» theo ADR-0196 mục 1 (1): giữ quyền Đối tác và KHÔNG giữ quyền Kế toán — hỏi bằng ô `ledger.write` như `laKeToan` của billing (Nền tảng không cho tồn tại tài khoản lai Kế toán + Đối tác, luật vẫn viết đủ).
  * Dùng cho: chữ nút «Tạo biên nhận cho khách» (Đ2 mục 1), bỏ QR giá bán lẻ (Đ2 mục 3 — máy chủ chặn, giao diện ẩn).
  */

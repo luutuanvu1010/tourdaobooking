@@ -12,7 +12,8 @@ import { phanKhaiCuaDon } from "./khoan-khai";
 import { kiemNguoiThuKenh } from "./kenh-thu";
 import { congNoNhieuDon, phiaDoiTacNhieuDon } from "./cong-no-dai-ly";
 import { benDatCuaDon, quyenMoCua } from "./khoan-nop-repo";
-import { coPhieuNopTien } from "../../shared/cong-no-dai-ly";
+import { benDoiTacKhongLe } from "./duyet-tra-sau-repo";
+import { coPhieuNopTien, type CongNoDoiTac } from "../../shared/cong-no-dai-ly";
 import { isPermissionCode } from "../../shared/permissions";
 
 const dong = (n: number): string => `${n.toLocaleString("vi-VN")} ₫`;
@@ -35,13 +36,45 @@ export async function chanKhaiCocLai(db: D1Database, nguoiLapId: string): Promis
   };
 }
 
+/** Số theo SỔ BÁN LẺ của một đơn cho kho vé — cặp `daThu` / `phaiThu` của cửa trước quyết định A, kèm số chờ nộp / chờ xác nhận và thông tin Trả sau. */
+type TienVeBanLe = { daThu: number; phaiThu: number; choNop: number; choXacNhan: number; traSau: { hanTra: string | null; hetAnHan: string | null; no: number } | null };
+
 /**
- * ADR-0153 Đ3 sửa bởi ADR-0159 Đ2 mục 2 và ADR-0170 Đ2 — {số tính «thu đủ», phải thu} của MỘT đơn do GỐC LẮP RÁP tiêm vào `ctx.tienDonVe` (kho vé so ở MỘT hàm thuần `thuDu`; ve-dien-tu không đọc bảng bil_).
- * `daThu` Ở ĐÂY đã trừ số khai chưa nộp, chỉ dùng cho vé; «đã thu» hiển thị ở nơi khác vẫn đọc `tienNhieuDon`. KHÔNG tự kiểm quyền — route của ve-dien-tu hỏi `can(` trước.
+ * Quyết định A (đề xuất 2026-12-24 «Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo», chủ duyệt 25/12/2026) Đ1 — đơn «thuộc Đ1»: đã xác nhận, chưa huỷ, CÓ Phiếu công nợ, bên đặt đang mang một loại đối tác được hưởng KHÁC «Khách lẻ» (`benDoiTacKhongLe` — cùng vị từ của
+ * «Duyệt trả sau», ADR-0273 Đ1 mục 2c). Không xét ai lập đơn: (a) đối tác tự lập, (b) văn phòng lập hộ, (c) người của tổ chức lập thay mặt đều vào đây. `null` = không thuộc Đ1
+ * (đơn nháp / đã huỷ và đơn không phải đơn đại lý không có Phiếu; đơn mà bên đặt chỉ mang «Khách lẻ»; đơn không bên đặt) ⇒ cửa vé giữ nguyên như trước.
+ * Ba số lấy nguyên từ hàm «Công nợ đại lý» (`congNoNhieuDon`), không công thức thứ hai. Vị từ «khác Khách lẻ» hỏi TRƯỚC (một câu đọc) để đơn «Khách lẻ» không tốn thêm lượt đọc Phiếu.
+ */
+async function congNoDoiTacCuaDon(db: D1Database, orderId: string): Promise<CongNoDoiTac | null> {
+  const ben = await benDatCuaDon(db, orderId);
+  if (!ben?.booker_party_id || !(await benDoiTacKhongLe(db, ben.booker_party_id))) return null;
+  const phieu = (await congNoNhieuDon(db, [{ id: orderId, booker_party_id: ben.booker_party_id, status: "confirmed" }])).get(orderId)?.phieu ?? null;
+  return phieu === null ? null : { tong: phieu.tong, daThu: phieu.daThu, conLai: phieu.conLai };
+}
+
+/**
+ * Số của MỘT đơn do GỐC LẮP RÁP tiêm vào `ctx.tienDonVe` (ve-dien-tu không đọc bảng bil_; kho vé so ở MỘT hàm thuần `thuDu`). KHÔNG tự kiểm quyền — route của ve-dien-tu hỏi `can(` trước.
+ * Quyết định A Đ2 (thay ADR-0182 Đ2 mục 11–12, ADR-0170 Đ2 mục 1–2, ADR-0272 Đ2 mục 2–3 cho đơn thuộc Đ1): đơn thuộc Đ1 mang thêm `congNoDoiTac` — Phiếu công nợ với Tour Đảo. Với đơn
+ * Thanh toán ngay (kể cả «Trả lúc check-in») có Tổng công nợ > 0, `thuDu` CHỈ so «Công nợ còn lại ≤ 0» của trường này; cặp `daThu` / `phaiThu` (số bán lẻ) không tham gia cửa ở nhánh nào.
+ * Trường đứng RIÊNG, không đè lên cặp số bán lẻ: câu khoá, màn quét và vài bài kiểm còn đọc `choNop` / `choXacNhan`; kho vé chọn cửa bằng `cuaTheoCongNo` (ve-dien-tu/rules.ts).
+ * Đơn ngoài Đ1 (đơn «Khách lẻ», đơn không có Phiếu), đơn Trả sau, đơn có Tổng công nợ ≤ 0: KHÔNG đổi — cửa đọc đúng các số của `tienDonVeTheoSoBanLe` như trước (Đ8, Đ2 câu cuối).
+ * `null` (không đọc được — xem hàm dưới) giữ nguyên cho MỌI đơn: không mở vé.
+ */
+export async function tienDonVe(db: D1Database, orderId: string): Promise<(TienVeBanLe & { congNoDoiTac?: CongNoDoiTac }) | null> {
+  const banLe = await tienDonVeTheoSoBanLe(db, orderId);
+  if (banLe === null) return null;
+  const congNoDoiTac = await congNoDoiTacCuaDon(db, orderId);
+  return congNoDoiTac === null ? banLe : { ...banLe, congNoDoiTac };
+}
+
+/**
+ * Cửa TRƯỚC quyết định A, giữ nguyên văn — còn quyết định vé của đơn ngoài Đ1 và đơn thuộc Đ1 có Tổng công nợ ≤ 0; với đơn thuộc Đ1 còn lại chỉ cấp số cho câu khoá.
+ * ADR-0153 Đ3 sửa bởi ADR-0159 Đ2 mục 2 và ADR-0170 Đ2 — {số tính «thu đủ», phải thu} của MỘT đơn.
+ * `daThu` Ở ĐÂY đã trừ số khai chưa nộp, chỉ dùng cho vé; «đã thu» hiển thị ở nơi khác vẫn đọc `tienNhieuDon`.
  * Đơn do người HIỆN giữ quyền Đối tác lập (ADR-0170): chỉ tính tiền ĐÃ VỀ công ty — trừ thêm khoản người lập còn giữ và khoản đang chờ Kế toán xác nhận (`soChuaVeCongTy`), áp cho mọi người xem.
  * Đơn của nhân viên văn phòng: ADR-0272 Đ2 — trừ thêm tiền BÊN ĐẶT đang cầm (`tienBenDatCam`); tiền nhân viên cầm, khoản «Công ty thu», quầy nhà cung cấp thu vẫn tính như cũ. `null` khi không đọc được (kể cả quyền / hồ sơ người lập): không mở vé. `choNop` / `choXacNhan` để giao diện nói đúng câu.
  */
-export async function tienDonVe(db: D1Database, orderId: string): Promise<{ daThu: number; phaiThu: number; choNop: number; choXacNhan: number; traSau: { hanTra: string | null; hetAnHan: string | null; no: number } | null } | null> {
+async function tienDonVeTheoSoBanLe(db: D1Database, orderId: string): Promise<TienVeBanLe | null> {
   const t = (await tienNhieuDon(db, [orderId])).get(orderId);
   if (!t) return null;
   // ADR-0168 Đ3 mục 1: đơn Trả sau mở vé không cần thu đủ — hạn trả và nợ đi kèm để route vé hỏi MỘT hàm `moVeDuoc`. `null` = đơn Trả trước.

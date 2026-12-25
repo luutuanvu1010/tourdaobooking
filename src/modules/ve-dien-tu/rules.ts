@@ -1,4 +1,5 @@
 // Luật thuần chọn vé (ADR-0153; kế hoạch Task 2). KHÔNG I/O. Ngày dân sự giờ Việt Nam `YYYY-MM-DD`, so chuỗi (cùng độ dài nên so chữ = so ngày).
+import type { CongNoDoiTac } from "../../shared/cong-no-dai-ly.ts";
 export type Nhom = "ADULT" | "CHILD" | "SENIOR";
 export const NHOM_VE: readonly Nhom[] = ["ADULT", "CHILD", "SENIOR"];
 /** Loại khách của LÔ: thêm `ALL` cho vé không phân biệt loại khách (ADR-0157). Suất phân bổ vẫn chỉ mang `Nhom`. */
@@ -30,16 +31,36 @@ export function thieuVe(can: Record<Nhom, number>, daGiu: Record<Nhom, number>):
   return { ADULT: Math.max(0, can.ADULT - daGiu.ADULT), CHILD: Math.max(0, can.CHILD - daGiu.CHILD), SENIOR: Math.max(0, can.SENIOR - daGiu.SENIOR) };
 }
 
+/** Số của một đơn cho cửa tiền của vé. `traSau` khác null = đơn Trả sau; `congNoDoiTac` khác null = đơn thuộc Đ1. */
+export type TienCuaVe = { daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number; traSau?: unknown; congNoDoiTac?: CongNoDoiTac | null } | null;
+
 /**
- * «Thu đủ» để mở khoá xem / giao vé (ADR-0153 Đ3): đã thu ròng ≥ phải thu VÀ phải thu > 0. `null` (không đọc được tiền, hoặc khung thử không tiêm) hoặc phải thu 0 ⇒ KHÔNG mở.
- * MỘT hàm cho mọi nơi so — route không tự viết lại phép so.
+ * Quyết định A Đ2 (đề xuất 2026-12-24, chủ duyệt 25/12/2026): cửa tiền của đơn này là «đối tác hết nợ với Tour Đảo» — đơn thuộc Đ1 (có `congNoDoiTac`), Thanh toán ngay
+ * (kể cả «Trả lúc check-in»), Tổng công nợ > 0. MỘT vị từ cho `thuDu`, `choDoiTacNop`, cờ câu khoá và màn quét. Sai ⇒ cửa như trước: đơn Trả sau (Đ8), đơn ngoài Đ1 (không có
+ * trường), và đơn thuộc Đ1 mà Tổng công nợ ≤ 0 (Đ2 câu cuối «giữ cửa hôm nay» — hoa hồng nuốt cả giá bán thì Phiếu sinh ra đã ≤ 0, không dùng làm cửa).
  */
-export function thuDu(t: { daThu: number; phaiThu: number } | null): boolean {
+export function cuaTheoCongNo(t: TienCuaVe): t is NonNullable<TienCuaVe> & { congNoDoiTac: CongNoDoiTac } {
+  return t !== null && !t.traSau && t.congNoDoiTac != null && t.congNoDoiTac.tong > 0;
+}
+
+/**
+ * «Thu đủ» để mở khoá xem / giao vé — MỘT hàm cho mọi nơi so; route không tự viết lại phép so.
+ * Đơn có cửa theo công nợ (`cuaTheoCongNo`, quyết định A Đ2): CHỈ «Công nợ còn lại ≤ 0» của Phiếu — KHÔNG đọc cặp số bán lẻ `daThu` / `phaiThu` ở nhánh này.
+ * Đơn khác (ADR-0153 Đ3): đã thu ròng ≥ phải thu VÀ phải thu > 0. `null` (không đọc được tiền, hoặc khung thử không tiêm) hoặc phải thu 0 ⇒ KHÔNG mở.
+ */
+export function thuDu(t: TienCuaVe): boolean {
+  if (cuaTheoCongNo(t)) return t.congNoDoiTac.conLai <= 0;
   return t !== null && t.phaiThu > 0 && t.daThu >= t.phaiThu;
 }
 
-/** ADR-0159 Đ2 mục 2, ADR-0170 Đ2: chưa mở vé CHỈ vì tiền còn ở tay đối tác hoặc đang chờ Kế toán xác nhận (khách đã trả đủ trên sổ). Khách còn thiếu tiền thật thì là ca «chưa thu đủ» thường. Để nói đúng câu, không dùng để mở khoá. */
-export function choDoiTacNop(t: { daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number } | null): boolean {
+/**
+ * Cờ chọn câu khoá «chờ đối tác nộp» — để nói đúng câu, không dùng để mở khoá.
+ * Đơn có cửa theo công nợ (quyết định A Đ5, câu 2 phương án a): đang khoá thì lý do DUY NHẤT là đối tác chưa trả đủ cho Tour Đảo ⇒ luôn true khi khoá (câu «Đơn chưa thu đủ tiền…»
+ * nói về số bán lẻ, không còn đúng cho các đơn này).
+ * Đơn khác (ADR-0159 Đ2 mục 2, ADR-0170 Đ2): chưa mở vé CHỈ vì tiền còn ở tay đối tác hoặc đang chờ Kế toán xác nhận (khách đã trả đủ trên sổ). Khách còn thiếu tiền thật thì là ca «chưa thu đủ» thường.
+ */
+export function choDoiTacNop(t: TienCuaVe): boolean {
+  if (cuaTheoCongNo(t)) return !thuDu(t);
   const cho = (t?.choNop ?? 0) + (t?.choXacNhan ?? 0);
   return t !== null && !thuDu(t) && cho > 0 && t.phaiThu > 0 && t.daThu + cho >= t.phaiThu;
 }

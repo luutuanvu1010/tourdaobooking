@@ -564,12 +564,15 @@ test("I-4 (đổi theo ADR-0170): «Tôi thu» đủ tiền của đối tác kh
   assert.equal(v.choDoiTacNop, false);
 });
 
-test("I-4: khai một phần cộng khoản văn phòng thu: khoá tới khi nộp phần khai; thiếu tiền thật thì câu vẫn là chưa thu đủ", async () => {
+// ĐỔI ĐÁP ÁN theo quyết định A Đ5 (câu 2, phương án a; chủ duyệt 25/12/2026): đơn của đối tác đang khoá thì lý do duy nhất là đối tác chưa trả đủ cho Tour Đảo, nên cờ
+// `choDoiTacNop` (câu «Đang chờ đối tác nộp tiền về công ty…») bật NGAY khi còn nợ — kể cả lúc sổ bán lẻ còn thiếu (trước: cờ tắt, câu «Đơn chưa thu đủ tiền…», đáp án cũ `false`).
+// Hai bước khoá / mở của bài không đổi.
+test("I-4: khai một phần cộng khoản văn phòng thu: khoá tới khi nộp phần khai; còn nợ thì câu là «chờ đối tác nộp» (quyết định A Đ5), không còn «chưa thu đủ» của sổ bán lẻ", async () => {
   const w = dung();
   const o = await moDon(w, PARTNER, 200000);
   let v = await veDon(w, o.id);
   assert.equal(v.thuDu, false);
-  assert.equal(v.choDoiTacNop, false, "khách còn thiếu tiền thật: chưa phải ca chờ nộp");
+  assert.equal(v.choDoiTacNop, true, "đối tác còn nợ Tour Đảo: câu chờ đối tác nộp, dù sổ bán lẻ mới có 200.000 ₫");
   const t = await w.call("POST", `/api/orders/${o.id}/payments`, { as: ACC, body: { soTien: 400000, hinhThuc: "CASH", nguoiThu: "cong_ty" } });
   assert.equal(t.status, 201, t.text);
   v = await veDon(w, o.id);

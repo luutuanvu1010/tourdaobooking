@@ -14,14 +14,19 @@ export const CAU_CHO_DOI_TAC_NOP = "Đang chờ đối tác nộp tiền về c�
 /** Khách còn thiếu tiền thật. */
 export const CAU_CHUA_THU_DU = "Đơn chưa thu đủ tiền nên chưa xem hoặc gửi được vé.";
 
+/**
+ * Quyết định A Đ5 (đề xuất 2026-12-24, câu 2 phương án a; chủ duyệt 25/12/2026): đơn của đối tác (thuộc Đ1, Thanh toán ngay) đang khoá thì lý do duy nhất là đối tác chưa trả đủ
+ * cho Tour Đảo — DÙNG LẠI hai câu đang có, không thêm chữ: văn phòng nghe `CAU_CHO_DOI_TAC_NOP`, đối tác là người lập nghe `CAU_DOI_TAC_CHO_NOP`. Hàm chọn câu không đổi;
+ * máy chủ tính hai cờ `choDoiTacNop`, `nguoiLapCamTien` cho các đơn đó theo số nợ (ve-dien-tu: `choDoiTacNop`, `nguoiLapCamTien`). `CAU_CHUA_THU_DU` còn cho đơn «Khách lẻ», đơn không có Phiếu.
+ */
 export interface CoKhoaVe {
   /** Đơn Trả sau đã quá hạn còn nợ (câu riêng, mã lỗi riêng ở máy chủ). */
   traSauQuaHan: boolean;
   /** Người xem giữ quyền Đối tác. */
   nguoiXemLaDoiTac: boolean;
-  /** `choDoiTacNop` của kho vé: chưa mở CHỈ vì tiền chưa về Công ty (khách đã trả đủ trên sổ). */
+  /** `choDoiTacNop` của kho vé: chưa mở CHỈ vì tiền chưa về Công ty (khách đã trả đủ trên sổ). Đơn có cửa theo công nợ (quyết định A): luôn đúng khi vé đang khoá. */
   choDoiTacNop: boolean;
-  /** Người xem giữ quyền Đối tác, là người lập đơn, `tien.choNop > 0`, đơn chưa huỷ. */
+  /** Người xem giữ quyền Đối tác, là người lập đơn, `tien.choNop > 0`, đơn chưa huỷ. Đơn có cửa theo công nợ (quyết định A): thay vế `choNop` bằng «đối tác chưa hết nợ». */
   nguoiLapCamTien: boolean;
 }
 

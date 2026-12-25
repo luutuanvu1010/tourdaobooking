@@ -15,7 +15,8 @@ import { moVeDuoc } from "../../shared/tra-sau";
 import { cauKhoaVe } from "../../shared/ve-cau-khoa.ts";
 import { veMoDuocTheoVe } from "../../shared/mo-ve-theo-ve.ts";
 import { CAU_HOP_LE, CAU_QUET, canXacNhanQuet, ketQuaQuet, type VeQuet } from "../../shared/ket-qua-quet.ts";
-import { canVe, choDoiTacNop, thuDu, NHAN_TINH_TRANG_VE, quyetHuyVe, tinhTrangVe } from "./rules.ts";
+import { canVe, choDoiTacNop, cuaTheoCongNo, thuDu, NHAN_TINH_TRANG_VE, quyetHuyVe, tinhTrangVe } from "./rules.ts";
+import type { CongNoDoiTac } from "../../shared/cong-no-dai-ly.ts";
 import { chuanHoaSoSeri } from "../../shared/so-seri-ve.ts";
 import { chuaMaHoacSdt } from "../../shared/text-guards.ts"; // ADR-0238 (Task 3): hàm thuần dùng chung với lý do Xoá / Khôi phục — nguyên văn, không đổi hành vi
 import { docThamSoLo, khopDieuKien } from "../../shared/loc-dich-vu-kho.ts";
@@ -171,7 +172,7 @@ const CHUA_THU_DU = (t: Parameters<typeof choDoiTacNop>[0], nguoiXemLaDoiTac: bo
  */
 const coOGuiVe = (staff: { permissions: readonly string[] }): boolean => staff.permissions.some((p) => (MATRIX["ve.cap.send"] as Record<string, string>)[p] !== undefined && (MATRIX["ve.cap.send"] as Record<string, string>)[p] !== "none");
 const chanNeuKhongCoO = (staff: Parameters<typeof isOffice>[0], choVanPhong = false): Response | null => (coOGuiVe(staff) || (choVanPhong && isOffice(staff)) ? null : KHONG_QUYEN_GUI());
-type TienVe = { daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number; traSau?: { hanTra: string | null; hetAnHan: string | null; no: number } | null } | null;
+type TienVe = { daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number; traSau?: { hanTra: string | null; hetAnHan: string | null; no: number } | null; /** Quyết định A: Phiếu công nợ của đơn thuộc Đ1. */ congNoDoiTac?: CongNoDoiTac | null } | null;
 /** Dữ kiện của MỘT đơn cho cổng mở vé: tiền (billing), trạng thái đơn (view của orders), diện đối tác (hàm tiêm; không đọc được ⇒ coi là diện đối tác — ADR-0175 Đ2.2). */
 type DonVe = { tien: TienVe; trangThai: string | null; dienDoiTac: boolean };
 const docDonVe = async (db: D1Database, ctx: Pick<Ctx, "tienDonVe" | "dienDoiTacCuaDon">, orderId: string): Promise<DonVe> => {
@@ -197,9 +198,13 @@ const locVeMoDuoc = <T extends { nguon: NguonVe; lo: boolean }>(d: DonVe, ds: re
 /**
  * Q-07 (Task 3.2 Đợt 3): người xem giữ quyền Đối tác, CHÍNH họ lập đơn, còn số chờ nộp (`choNop > 0`) và đơn chưa huỷ. Tính ở máy chủ, giao diện chỉ nhận cờ.
  * Đơn huỷ dùng trạng thái của view `orders` đã đọc trong `docDonVe` (không thêm `daHuy` vào `tienDonVe` của billing: cùng một dữ kiện, khỏi đọc hai nơi).
+ * Quyết định A Đ5 (câu 2, phương án a — dùng lại câu «Vé mở sau khi Công ty ghi nhận bạn đã nộp tiền.»): đơn có cửa theo công nợ (`cuaTheoCongNo`) thì cờ là «người lập giữ quyền
+ * Đối tác, đơn chưa huỷ, đối tác CHƯA hết nợ» (`choDoiTacNop` của các đơn đó = đang khoá) — không đọc `choNop` (số của sổ bán lẻ; đơn mà sổ không ghi tiền khách vẫn phải ra
+ * đúng câu). Người giữ quyền Đối tác xem đơn không do mình lập (không phải «bạn» của câu) giữ câu trung tính «Công ty chưa xác nhận đã nhận đủ tiền…» như trước.
+ * Không gọi hàm `thuDu` ở đây: cửa mở vé chỉ có MỘT nơi so (`moTheoTien` — hàng rào tĩnh ở xem-giao-ve.test.ts).
  */
 const nguoiLapCamTien = (staff: Parameters<typeof holdsPartner>[0] & { id: string }, chu: string, d: DonVe): boolean =>
-  holdsPartner(staff) && chu === staff.id && (d.tien?.choNop ?? 0) > 0 && d.trangThai !== "cancelled";
+  holdsPartner(staff) && chu === staff.id && d.trangThai !== "cancelled" && (cuaTheoCongNo(d.tien) ? choDoiTacNop(d.tien) : (d.tien?.choNop ?? 0) > 0);
 /** Câu khoá: đơn Trả sau quá hạn có câu riêng (mã `tra_sau_qua_han`); đơn Trả trước theo `cauKhoaVe` (mã `chua_thu_du`). */
 const CHUA_MO_VE = (d: DonVe, staff: Parameters<typeof nguoiLapCamTien>[0], chu: string) =>
   d.tien?.traSau

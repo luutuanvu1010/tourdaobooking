@@ -98,13 +98,18 @@ test("đơn Bán hàng lập, tự ghi «Tôi thu»: mở như cũ (luồng nhâ
   assert.equal((await veDon(w, id)).thuDu, true);
 });
 
-test("tài khoản đã thôi quyền Đối tác: khoản giữ hộ cũ thôi bị trừ (xét theo quyền hiện tại)", async () => {
+// ĐỔI ĐÁP ÁN theo quyết định A Đ2 (chủ duyệt 25/12/2026; thay ADR-0170 Đ2 mục 1–2 cho đơn thuộc Đ1): cửa vé chỉ so «Công nợ còn lại» của Phiếu, mà hàm «Công nợ đại lý» không
+// đọc quyền HIỆN TẠI của tài khoản người lập. Trước quyết định A bài này khoá điều ngược lại («xét theo quyền hiện tại»: gỡ quyền Đối tác thì khoản đối tác đang giữ được tính
+// như tiền nhân viên cầm ⇒ vé mở, đáp án cũ `true`). Nay bên đặt vẫn mang loại đối tác và tiền vẫn ở tay bên đặt ⇒ Phiếu còn nguyên ⇒ vé VẪN khoá, tới khi tiền về Công ty.
+test("tài khoản đã thôi quyền Đối tác: tiền bên đặt còn giữ vẫn CHƯA tính (quyết định A Đ2: cửa so số nợ, không xét quyền hiện tại); nộp về Công ty thì mở", async () => {
   const w = dung();
   const id = await moDon(w, PARTNER);
   assert.equal((await thu(w, id, PARTNER, { nguoiThu: "toi" })).status, 201);
   assert.equal((await veDon(w, id)).thuDu, false);
   w.sqlite.prepare("UPDATE stf_permission SET permission_type_code = 'SALES' WHERE staff_id = ? AND permission_type_code = 'PARTNER'").run(PARTNER);
-  assert.equal((await veDon(w, id)).thuDu, true);
+  assert.equal((await veDon(w, id)).thuDu, false, "gỡ quyền Đối tác không làm tiền «tự về» Công ty");
+  assert.equal((await nop(w, id, TONG)).status, 201);
+  assert.equal((await veDon(w, id)).thuDu, true, "tiền đã về Công ty");
 });
 
 test("Kế toán thu một phần, phần còn lại đối tác tự ghi: khoá tới khi phần tự ghi về công ty; nộp đủ rồi không bị khoá lại", async () => {
@@ -119,7 +124,9 @@ test("Kế toán thu một phần, phần còn lại đối tác tự ghi: khoá
   assert.equal((await veDon(w, id)).thuDu, true, "nộp đủ: mở, không tính hai lần");
 });
 
-test("câu nói đúng người nghe: người xem giữ quyền Đối tác (tài khoản lai) nghe «Công ty chưa xác nhận…», nhân viên nghe «Đang chờ đối tác nộp…»", async () => {
+// ĐỔI ĐÁP ÁN theo quyết định A Đ5 (câu 2, phương án a; chủ duyệt 25/12/2026): đơn của đối tác đang khoá thì đối tác LÀ NGƯỜI LẬP nghe «Vé mở sau khi Công ty ghi nhận bạn đã nộp
+// tiền.» — không còn phụ thuộc số chờ nộp của sổ bán lẻ (trước: khai «Công ty thu» chờ Kế toán ⇒ không có số chờ nộp ⇒ «Công ty chưa xác nhận đã nhận đủ tiền…»). Câu của nhân viên không đổi.
+test("câu nói đúng người nghe: người xem giữ quyền Đối tác là người lập (tài khoản lai) nghe «Vé mở sau khi Công ty ghi nhận bạn đã nộp tiền.», nhân viên nghe «Đang chờ đối tác nộp…»", async () => {
   const w = dung();
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES (?, ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)").run(`r-${LAI}`, `pty-${LAI}`, AT, AT);
   const r = await w.call("POST", "/api/orders", { as: LAI, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))] } });
@@ -138,10 +145,11 @@ test("câu nói đúng người nghe: người xem giữ quyền Đối tác (t�
   const l = await chan(LAI);
   assert.equal(l.status, 403, l.text);
   assert.equal(l.json.error.code, "chua_thu_du");
-  assert.match(l.json.error.message, /Công ty chưa xác nhận đã nhận đủ tiền nên chưa mở được vé\./);
+  assert.equal(l.json.error.message, CAU_DOI_TAC_CHO_NOP);
   const lv = await w.call("GET", `/api/ve/don/${id}`, { as: LAI });
   assert.equal(lv.status, 200, lv.text);
   assert.equal(lv.json.nguoiXemLaDoiTac, true);
+  assert.equal(lv.json.nguoiLapCamTien, true, "cờ của câu «Vé mở sau khi Công ty ghi nhận bạn đã nộp tiền.»");
 });
 
 // ===== Q-07 (Task 3.2 Đợt 3): câu khoá vé cho đối tác đang là người lập và còn số chờ nộp — cờ `nguoiLapCamTien` do máy chủ tính, câu ở `src/shared/ve-cau-khoa.ts` =====
@@ -200,13 +208,16 @@ test("Q-07: công tắc Bật, đối tác «Tôi thu» đủ: câu mới", asyn
   await khoaCauMoi(w, id, PARTNER, true, "Bật + Tôi thu");
 });
 
-test("Q-07: công tắc Bật, đối tác khai «Công ty thu»: giữ câu «Công ty chưa xác nhận…» (không có số chờ nộp)", async () => {
+// ĐỔI ĐÁP ÁN theo quyết định A Đ5 (câu 2, phương án a; chủ duyệt 25/12/2026): đơn của đối tác đang khoá ⇒ đối tác là người lập luôn nghe «Vé mở sau khi Công ty ghi nhận bạn đã nộp
+// tiền.», dù sổ bán lẻ không có số chờ nộp (trước: ca khai «Công ty thu» giữ câu «Công ty chưa xác nhận…», đáp án cũ `false`). Số chờ nộp của sổ bán lẻ vẫn bằng 0 như trước.
+test("Q-07: công tắc Bật, đối tác khai «Công ty thu»: người lập nghe «Vé mở sau khi Công ty ghi nhận bạn đã nộp tiền.» (quyết định A Đ5 — không còn xét số chờ nộp)", async () => {
   const w = dung();
   const id = await moDon(w, PARTNER);
   assert.equal((await thu(w, id, PARTNER, { nguoiThu: "cong_ty" })).status, 201);
   const v = await veCua(w, id, PARTNER);
   assert.equal(v.choDoiTacNop, true);
-  await khoaCauMoi(w, id, PARTNER, false, "Bật + Công ty thu");
+  assert.equal((await app.tienDonVe(w.env.DB, id)).choNop, 0, "chống bài rỗng: sổ bán lẻ không có số chờ nộp");
+  await khoaCauMoi(w, id, PARTNER, true, "Bật + Công ty thu");
 });
 
 test("Q-07: đơn đã huỷ mà tiền «Tôi thu» còn ở tay đối tác: không ra câu mới", async () => {

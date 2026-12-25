@@ -48,6 +48,8 @@
  "src/cong-phat-hanh-anh-tu-khai.test.ts": 0.4,
  "src/cot-cap-dai-ly-noi-day.test.ts": 0.6,
  "src/cua-so-khong-hang.test.ts": 0.2,
+ "src/cua-ve-han-muc-giu-nguyen.test.ts": 5,
+ "src/cua-ve-theo-cong-no.test.ts": 12,
  "src/d1-tam.test.ts": 79.2,
  "src/da-giao-khe-hoa-hong.test.ts": 2.6,
  "src/da-giao-theo-loai.test.ts": 1.5,
