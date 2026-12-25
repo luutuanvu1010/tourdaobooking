@@ -70,7 +70,7 @@ import { soNguoiSauSuaKhach, type ChangSoNguoi } from "./dong-bo-chuyen-don";
 import type { NoiChuyen } from "../../shared/dong-bo-chuyen";
 import { CAU_X3_THUE_XE } from "../../shared/so-dai-ly-nhan";
 import { lichSuChoDoiTac } from "../../shared/lich-su-doi-tac";
-import { lichSuNoiBo } from "../../shared/lich-su-noi-bo";
+import { cheTienKhach, lichSuNoiBo } from "../../shared/lich-su-noi-bo";
 import { apGhiTay, banChupTuDb, cheDoThuongMai, chuaCoBanChup, coDongVuotDon, coNguoiHuongDon, donChoTran, dongGhiTuChup, dungThuongMai, kiemGhiTayVoiBanChup, kiemThanGhiTay, moTaChup, moTaGhiTay, tongHoaHongDon, type PhanThuongMai } from "./thuong-mai";
 import { banChupHienHanh, cauChupChuoi, cauDoiMocSauGhiTay, cauGhiTayKemPax, cauKhoaChupBu, demBanChup, donChoChupBu, kemTangMuaVu, laDichVuThueXe, laNhaCungCap, tangMuaVuTheoDichVu, tenHoSo } from "./thuong-mai-repo";
 import { laThanDonCu, laThanTripCu } from "./than-cu";
@@ -342,8 +342,15 @@ const loaiSeMo = (b: Exclude<ResolvedBooker, { ok: false }>): string | null => (
  * lịch sử đơn — chỉ cờ `coBenDat`. Tài khoản Đối tác vẫn thấy bên đặt trên đơn của mình.
  */
 const cheBenDat = (staff: PermissionHolder): boolean => !can(staff, "party.view") && !holdsPartner(staff);
-/** ADR-0284 Đ6 mục 1: người chỉ xem đơn được giao (hướng dẫn viên) không nhận số nhờ thu hộ thô, chỉ nhận số cần thu đã tính (`GET /api/orders/:id/tien-khach`). Đơn luật cũ giữ số 0 như trước. */
-const cheNhoThuHo = <T extends object>(staff: PermissionHolder, o: T): T => ("nhoThuHo" in o && o.nhoThuHo !== 0 && seesOnlyAssignedOrders(staff) ? { ...o, nhoThuHo: null } : o);
+/**
+ * ADR-0284 Đ6 mục 1: người chỉ xem đơn được giao (hướng dẫn viên) không nhận số nhờ thu hộ thô, chỉ nhận số cần thu đã tính (`GET /api/orders/:id/tien-khach`). Số khách đã trả đối tác của
+ * đơn luật sổ mới cũng không gửi (lời chủ 25/12/2026: hướng dẫn viên không thấy hai số): trả 0 như mọi đơn đã rời nháp trước ADR-0284. Đơn luật cũ giữ nguyên.
+ */
+const cheNhoThuHo = <T extends object>(staff: PermissionHolder, o: T): T => {
+  if (!seesOnlyAssignedOrders(staff)) return o;
+  const x = "nhoThuHo" in o && o.nhoThuHo !== 0 ? { ...o, nhoThuHo: null } : o;
+  return "soLuongA" in x && x.soLuongA === true && "declaredDeposit" in x ? { ...x, declaredDeposit: 0 } : x;
+};
 function dtoBenDat<T extends { bookerPartyId: string | null; bookerName: string | null }>(staff: PermissionHolder, o: T): T {
   const d = cheNhoThuHo(staff, o);
   return cheBenDat(staff) ? { ...d, bookerPartyId: null, bookerName: null, coBenDat: o.bookerPartyId !== null } : d;
@@ -1943,7 +1950,7 @@ export const ordersModule: AppModule = {
           ? lichSuChoDoiTac(lichSuTheoVai(await getAuditTrail(env.DB, order.id), false), xemNhapKeToan)
           : can(staff, "audit.view")
             ? lichSuTheoVai(await getAuditTrail(env.DB, order.id), xemDuDatGap(staff)).filter((e) => xemNhapKeToan || !laDongNhapKeToan(e.action))
-            : lichSuNoiBo(lichSuTheoVai(await getAuditTrail(env.DB, order.id), xemDuDatGap(staff)), xemNhapKeToan, can(staff, "ledger.write"))
+            : (order.soLuongA && seesOnlyAssignedOrders(staff) ? cheTienKhach : (h: ReturnType<typeof lichSuNoiBo>) => h)(lichSuNoiBo(lichSuTheoVai(await getAuditTrail(env.DB, order.id), xemDuDatGap(staff)), xemNhapKeToan, can(staff, "ledger.write")))
               .map((e) => (cheBenDat(staff) ? { ...e, detail: cheTenBenDatTrongChu(e.detail ?? null) ?? e.detail } : e)) // ADR-0250 Đ6, B3-R12: không tên bên đặt cho Thực tập
         : [];
       // ADR-0063 D1: dữ liệu bảng "Sửa số khách dịch vụ" — chỉ khi người xem sửa được (cùng hàm ẩn/hiện của giao diện); loại khách sửa được tính từ BẢN CHỤP GỐC

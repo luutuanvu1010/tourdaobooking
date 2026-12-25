@@ -12,7 +12,9 @@
 import type { AuditAction } from "./audit-actions.ts";
 import type { AuditEntryDto } from "./contracts.ts";
 import { anNguoiLam, giuChiTiet, type CachGiuChiTiet } from "./lich-su-doi-tac.ts";
+import { nhanSoKhai } from "./dat-coc-truoc.ts";
 import { laDongNhapKeToan } from "./nhap-ke-toan.ts";
+import { NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO } from "./tien-khach.ts";
 
 /** Hành động người nội bộ ĐƯỢC thấy (chủ dự án duyệt — TRANG-GHEP.md mục 4). Mọi hành động khác: ẩn. */
 export const LICH_SU_NOI_BO_CHO_PHEP = {
@@ -41,7 +43,7 @@ export const LICH_SU_NOI_BO_CHO_PHEP = {
   order_claimed: "bo", // khuôn "… sang <tên>" luôn là CHÍNH người bấm: giữ dòng, bỏ chữ
   order_handler_refused: "giu", // chữ CHỈ là nhãn lý do (danh sách đóng) — không tên; Q2 (a) chủ 2026-10-23
   booker_changed: "giu",
-  customer_paid_changed: "giu", // ADR-0284 Đ4 mục 6, ví dụ 2: hai con số trước → sau, khuôn cố định, không tên người
+  customer_paid_changed: "giu", // ADR-0284 Đ4 mục 6, ví dụ 2; lời chủ 25/12/2026 «đối tác thấy, hướng dẫn viên không thấy» (văn phòng, người lập thấy): người chỉ xem đơn được giao bị `cheTienKhach` bỏ dòng này
   // Tiền của đơn trong sổ (không gác thêm ô — ADR-0131 đ2b)
   order_terms_captured: "giu",
   order_terms_recaptured: "giu",
@@ -175,3 +177,16 @@ export function lichSuNoiBo(history: readonly AuditEntryDto[], xemNhapKeToan: bo
     return [anNguoiLam({ ...e, detail: giuChiTiet(cach, e.detail) })];
   });
 }
+
+/** Các mẩu chữ mang số khách đã trả đối tác hoặc số nhờ thu hộ trong dòng lúc lập, lúc lưu nháp (`moTaLoiKhai`, `ghiChuKhai`, `moTaSuaTienKhach`). */
+const MAU_TIEN_KHACH = [...[true, false].map((d) => nhanSoKhai(d).replace(/^K/, "k")).flatMap((n) => [`khai ${n} `, `đổi khai ${n} `]), `${NHAN_KHACH_DA_TRA_DOI_TAC}: `, `${NHAN_NHO_THU_HO}: `];
+/**
+ * Lời chủ 25/12/2026 «đối tác thấy, hướng dẫn viên không thấy»: ở đơn theo luật sổ mới, người chỉ xem đơn được giao (kể cả người đang phụ trách) không nhận dòng «Sửa tiền khách đã trả»,
+ * và các dòng khác bỏ mẩu chữ mang hai số đó. Đơn luật cũ KHÔNG đi qua hàm này. Máy chủ gọi sau `lichSuNoiBo`.
+ */
+export const cheTienKhach = (history: readonly AuditEntryDto[]): AuditEntryDto[] =>
+  history.filter((e) => e.action !== "customer_paid_changed").map((e) => {
+    if (!e.detail) return e;
+    const con = e.detail.split(" | ").map((p) => p.split("; ").filter((m) => !MAU_TIEN_KHACH.some((x) => m.startsWith(x))).join("; ")).filter((p) => p !== "").join(" | ");
+    return con === e.detail ? e : { ...e, detail: con || null };
+  });

@@ -43,6 +43,7 @@ const CHO_PHEP: Record<string, "giu" | null | string> = {
   payment_recorded: "giu",
   order_delivered: null,
   order_completed: null,
+  customer_paid_changed: "giu", // lời chủ 25/12/2026: «đối tác thấy, hướng dẫn viên không thấy» (câu Q6 của ADR-0284)
 };
 
 /** Chi tiết gieo cho từng hành động: chứa MẬT để thấy rõ chỗ nào rò. */

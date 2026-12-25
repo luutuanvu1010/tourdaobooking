@@ -382,3 +382,30 @@ test("tĩnh: billing không đọc hai số của khách (ADR-0284 Đ6 mục 6)"
     assert.doesNotMatch(ma, /\bdeclared_deposit\b|\bcollect_on_behalf|\bdeclaredDeposit\b|\bnhoThuHo\b/, f);
   }
 });
+
+test("lịch sử đơn (lời chủ 25/12/2026 «đối tác thấy, hướng dẫn viên không thấy»): dòng «Sửa tiền khách đã trả» hiện với người lập, văn phòng, bên đặt; hướng dẫn viên phụ trách không nhận dòng đó và không nhận hai số ở dòng lúc lập, lưu nháp", async () => {
+  const w = await mo();
+  // Lập K 111.000, X 222.000; lưu nháp đổi 333.000, 444.000; xác nhận; sửa 555.000, 66.000. Mỗi số chỉ có ở một chỗ nên lộ ở đâu cũng nhận ra.
+  const id = (await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN, traLucCheckin: true, declaredDeposit: 111_000, nhoThuHo: 222_000 }) })).json.order.id as string;
+  const luu = await w.call("PUT", `/api/orders/${id}`, { as: SALES, body: { ...than({ bookerPartyId: BEN, traLucCheckin: true, declaredDeposit: 333_000, nhoThuHo: 444_000 }), expectedUpdatedAt: moc(w, id) } });
+  assert.equal(luu.status, 200, luu.text);
+  assert.equal((await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } })).status, 200);
+  phuTrach(w, id);
+  assert.equal((await sua(w, id, SALES, { k: 555_000, x: 66_000 })).status, 200);
+  const xem = async (as: string) => { const r = await w.call("GET", `/api/orders/${id}`, { as }); assert.equal(r.status, 200, r.text); return r.json; };
+  const CHU = "Đối tác đã thu của khách: 333.000 ₫ → 555.000 ₫; Nhờ Tour Đảo thu hộ lúc check-in: 444.000 ₫ → 66.000 ₫";
+  for (const as of [SALES, ADM, KT, SUP]) {
+    const h = (await xem(as)).history;
+    assert.ok(h.some((e: any) => e.action === "customer_paid_changed" && e.detail === CHU), as);
+    for (const so of ["111.000", "222.000", "333.000", "444.000"]) assert.ok(JSON.stringify(h).includes(so), `${as} ${so}`);
+  }
+  const dt = (await xem(DT)).history.filter((e: any) => e.action === "customer_paid_changed");
+  assert.deepEqual(dt.map((e: any) => [e.detail, e.staffId, e.staffName]), [[CHU, null, ""]], "bên đặt thấy hai số, không thấy ai bấm");
+  const hdv = await xem(HDV);
+  assert.ok(!hdv.history.some((e: any) => e.action === "customer_paid_changed"));
+  assert.ok(hdv.history.some((e: any) => e.action === "created") && hdv.history.some((e: any) => e.action === "updated"), "các dòng khác vẫn hiện");
+  const tho = JSON.stringify(hdv.history);
+  for (const so of ["111.000", "222.000", "333.000", "444.000", "555.000", "66.000"]) assert.ok(!tho.includes(so), so);
+  assert.doesNotMatch(tho, /thu hộ|khai khách|đổi khai|Đối tác đã thu|thanh toán trước/i);
+  assert.deepEqual([hdv.order.declaredDeposit, hdv.order.nhoThuHo], [0, null], "chi tiết đơn cũng không đưa hai số thô cho hướng dẫn viên");
+});

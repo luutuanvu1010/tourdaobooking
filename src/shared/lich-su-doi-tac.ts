@@ -41,6 +41,7 @@ export const LICH_SU_DOI_TAC_CHO_PHEP = {
   payment_recorded: "giu", // "trả trước" / "lúc Đã giao"
   order_delivered: "bo",
   order_completed: "bo",
+  customer_paid_changed: "giu", // chủ 25/12/2026: «đối tác thấy, hướng dẫn viên không thấy» — hai con số trước → sau do chính phía đối tác nhờ ghi, khuôn cố định
 } as const satisfies Partial<Record<AuditAction, CachGiuChiTiet>>;
 
 /**
@@ -51,7 +52,7 @@ export const LICH_SU_DOI_TAC_CHO_PHEP = {
 export const LICH_SU_DOI_TAC_AN = [
   // Nhóm đơn
   "order_cancel_reason_classified", "order_terms_captured", "order_terms_recaptured", "order_terms_manual", "ord_terms_backfilled", "order_accounting_entry_marked", "order_accounting_entry_unmarked",
-  "order_handler_changed", "order_claimed", "order_handler_refused", "booker_changed", "customer_paid_changed", /* ADR-0284 Đ4: mặc định ẩn cho tới khi chủ xếp loại */ "exported_png", "exported_pdf",
+  "order_handler_changed", "order_claimed", "order_handler_refused", "booker_changed", "exported_png", "exported_pdf",
   // Sổ tiền, cọc đơn huỷ, đối soát
   "ledger_company_received", "ledger_counterparty_confirmed", "ledger_staff_cash_confirmed", "ledger_settlement", "ledger_refund", "ledger_adjustment", "ledger_adjustment_requested", "ledger_adjustment_approved", "ledger_adjustment_rejected", "ledger_adjustment_withdrawn", "ledger_adjustment_affected",
   "ledger_receipt_replaced", "ledger_receipt_collector_changed", "ledger_duplicate_overridden", "attribution_requested", "attribution_ruled", "attribution_posted", "attribution_reassigned", "attribution_reversed", "attribution_responded", "ledger_reversal", "ledger_bank_txn_linked",
