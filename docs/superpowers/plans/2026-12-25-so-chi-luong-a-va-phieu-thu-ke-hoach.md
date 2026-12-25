@@ -159,3 +159,5 @@ Kết luận của người kiểm: dùng được nếu sửa. `B/`, `O/`, `S/`
 - Trần lúc GHI khoản nộp và số trên QR giữ nguyên (ADR-0287 mục 4). Đơn dấu 0 giữ nguyên.
 
 **Lời chủ 25/12/2026 — làm rõ ADR-0287 mục 6 (Kế toán huỷ khoản báo sai khi vé đã gửi khách).** Chủ chọn «1» trong hai phương án: (1) giữ cảnh báo vàng, người quét gọi văn phòng rồi quyết; (2) chặn hẳn, báo đỏ. Vậy «vé chưa dùng thì khoá lại» chỉ áp cho vé CHƯA gửi; vé đã gửi quét ra `CHUA_THU_DU` như ADR-0171 Đ2, không đổi mã. L8 ghi dòng này ở SYSTEM-DESIGN §16 vì chữ của ADR rộng hơn.
+
+**Lời chủ 25/12/2026 — ai thấy dòng lịch sử «Sửa tiền khách đã trả» (câu Q6 và phát hiện V3 của lượt kiểm L3).** Nguyên văn: «đối tác thấy, hướng dẫn viên không thấy». Phương án lúc hỏi ghi thêm: văn phòng và người lập đơn vẫn thấy. Việc của L4b (kèm phần máy chủ của lịch sử đơn): thêm dòng vào danh sách Đối tác được thấy (ADR-0131), ẩn với hướng dẫn viên kể cả người phụ trách đơn, sửa chú thích «chủ duyệt» ở `src/shared/lich-su-noi-bo.ts` cho đúng lời này.
