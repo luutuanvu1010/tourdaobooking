@@ -27,7 +27,7 @@ function boMoi(o: Record<string, unknown>, moi: Record<string, readonly unknown[
 
 const HOM_NAY = ngayVN(0);
 const lechNgay = (d: string) => `N${Math.round((Date.parse(d) - Date.parse(HOM_NAY)) / 86400e3) >= 0 ? "+" : ""}${Math.round((Date.parse(d) - Date.parse(HOM_NAY)) / 86400e3)}`;
-/** Bỏ phần đổi theo lần chạy: định danh, mã đơn, giờ, ngày (đổi thành số ngày lệch hôm nay), mã QR. Số tiền và chữ giữ nguyên. */
+/** Bỏ phần đổi theo lần chạy: định danh, mã đơn, giờ, ngày (đổi thành số ngày lệch hôm nay), mã QR; che mã điểm đến gieo (ADR-0253 Đ1.2: mã đó không được nằm trong tests/). Số tiền và chữ giữ nguyên. */
 function chuan(x: unknown): unknown {
   if (Array.isArray(x)) return x.map(chuan);
   if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, v]) => [chuan(k), k === "payload" && typeof v === "string" ? `QR ${/54\d\d(\d+?)5802VN/.exec(v)?.[1] ?? "không số tiền"}` : chuan(v)]));
@@ -38,6 +38,7 @@ function chuan(x: unknown): unknown {
     .replace(/(?<![0-9a-f])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-f])/g, (u) => (GIU.get(u) ?? "«id»"))
     .replace(/\b(20\d\d-\d\d-\d\d)\b/g, (_, d: string) => (d === "2026-01-01" || d === "2026-10-01" ? d : lechNgay(d)))
     .replace(/\b(\d\d)\/(\d\d)\/(20\d\d)\b/g, (_, d: string, m: string, y: string) => lechNgay(`${y}-${m}-${d}`))
+    .replace(/\bDD_[A-Z]{8}\b/g, "«điểm đến»")
     .replace(/ảnh [0-9a-f]{8}\b/g, "ảnh «id»")
     .replace(/\b\d\d:\d\d(:\d\d)?\b/g, "«giờ»");
 }
