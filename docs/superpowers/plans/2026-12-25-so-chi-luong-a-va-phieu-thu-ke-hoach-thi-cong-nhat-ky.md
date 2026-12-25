@@ -549,3 +549,8 @@ Viết theo ADR, phải đối lại sau khi ghép:
 3. Form văn phòng cũng hỏi máy chủ đơn theo cách nào khi chưa chọn «Trả lúc check-in», để câu dưới ô «Khách thanh toán trước» đúng.
 4. Bài «đổi đối tác sau khi đã nộp» của L6: bước chốt thật từ chối tới khi đối tác mới nộp đủ, nên bài thêm bước nộp đó. ADR không đổi; đáp án của đối tác cũ (997.500) giữ nguyên.
 5. Ba nút và hai khái niệm chuyển `cho-chon` sang `da-chot`, nguồn là lời chủ «từ giờ hãy chọn luôn phương án khuyến nghị mà không cần hỏi».
+
+### Ghép lượt sửa L5 (`f68b56684`) và chỗ gặp nhau với L6
+
+- Bên đặt cũng là nhà cung cấp: trần nút «Công ty trả» và nhóm «Công ty nợ» đọc số dư sổ, gồm cả giá vốn; Phiếu không gồm. Trả từng phần, trả hết, trả một lần cả hai món: Phiếu không nhảy, sổ về 0. Hai bài ở `src/so-luong-a-so-cong-no.test.ts`, ca sổ vàng `SV-LA-38` (chờ xác nhận).
+- Hoàn tiền trước bước chốt, thuộc phần quầy hay phần Tour Đảo: số thu hộ chụp trên phiếu chốt, dòng thu hộ, «Đã thu» của Phiếu đều là số ròng sau khoản hoàn. Hai bài ở `src/so-luong-a-hoan-phan-quay.test.ts`, chạy kèm mọi kiểm `LA-*`.

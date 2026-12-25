@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Sổ của Công ty chỉ ghi số đối tác phải trả Tour Đảo (ADR-0283) và tiền mặt nhân viên thu hộ chờ Kế toán xác nhận (ADR-0287). AI chép số từ các bảng ví dụ của hai ADR đã duyệt ngày 25/12/2026; hai ca SV-LA-36, SV-LA-37 và bước chốt của SV-TM-02 do AI tính theo luật của ADR. MỌI ca chờ chủ dự án hoặc Kế toán xác nhận từng đồng (Hiến chương 5.17); AI không tự đánh dấu. Đơn vị: đồng. `so_doi_tac` = số dư sổ giữa đối tác và Công ty ở đơn, dương là đối tác nợ Công ty, âm là Công ty nợ đối tác. `phieu` = ba số của Phiếu công nợ (thêm `da_tra_lai` sau khi Công ty trả lại); null = đơn huỷ, không có Phiếu. `so_cong_no` = nhóm của đơn ở trang một đối tác của Sổ công nợ: `nop_truoc` «Đối tác nộp trước», `cong_ty_no` «Công ty nợ», `no_theo_so` «Đối tác nợ theo sổ» (ADR-0283 Đ11; trước khi ghép lát L6 nhóm này nằm chung «đang giữ»). `cho` = tiền mặt chờ Kế toán. Bước có `ma_loi` là lệnh phải bị từ chối, số giữ nguyên. Bài: src/so-vang-so-luong-a.test.ts.",
+  "_ghi_chu": "Sổ của Công ty chỉ ghi số đối tác phải trả Tour Đảo (ADR-0283) và tiền mặt nhân viên thu hộ chờ Kế toán xác nhận (ADR-0287). AI chép số từ các bảng ví dụ của hai ADR đã duyệt ngày 25/12/2026; ba ca SV-LA-36, SV-LA-37, SV-LA-38 và bước chốt của SV-TM-02 do AI tính theo luật của ADR. MỌI ca chờ chủ dự án hoặc Kế toán xác nhận từng đồng (Hiến chương 5.17); AI không tự đánh dấu. Đơn vị: đồng. `so_doi_tac` = số dư sổ giữa đối tác và Công ty ở đơn, dương là đối tác nợ Công ty, âm là Công ty nợ đối tác. `phieu` = ba số của Phiếu công nợ (thêm `da_tra_lai` sau khi Công ty trả lại); null = đơn huỷ, không có Phiếu. `so_cong_no` = nhóm của đơn ở trang một đối tác của Sổ công nợ: `nop_truoc` «Đối tác nộp trước», `cong_ty_no` «Công ty nợ», `no_theo_so` «Đối tác nợ theo sổ» (ADR-0283 Đ11; trước khi ghép lát L6 nhóm này nằm chung «đang giữ»). `cho` = tiền mặt chờ Kế toán. `gia_von_con_no` = giá vốn Công ty còn nợ đối tác khi họ cũng là nhà cung cấp của đơn: nằm trên sổ, không nằm trên Phiếu. Bước có `ma_loi` là lệnh phải bị từ chối, số giữ nguyên. Bài: src/so-vang-so-luong-a.test.ts.",
   "cac_ca": [
     {
       "ma": "SV-LA-31", "nguon": "ADR-0283 ví dụ 3.1",
@@ -148,6 +148,19 @@
       "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "checkin": true, "da_nop": 447500, "don_cu": true},
       "buoc": [
         {"lenh": "hdv_thu", "so": 550000, "dap_an": {"phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "cho": 0, "ve_mo": true}}
+      ]
+    },
+    {
+      "ma": "SV-LA-38", "nguon": "ADR-0283 Đ5, Đ7; SYSTEM-DESIGN §16 (bên đặt cũng là nhà cung cấp); AI tính, chưa có ví dụ trong ADR",
+      "mo_ta": "Đối tác đặt đơn cũng là nhà cung cấp của dịch vụ đó. Giá bán 1.050.000 ₫, đối tác trả Tour Đảo 997.500 ₫; Tour Đảo mua dịch vụ của chính họ 840.000 ₫ (80% giá bán). Phiếu công nợ không trừ 840.000 ₫; Sổ công nợ ghi Công ty nợ họ 840.000 ₫, trả bằng nút «Công ty trả».",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "ben_dat_la_nha_cung_cap": true},
+      "buoc": [
+        {"lenh": "nop", "so": 997500, "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"nop_truoc": 997500}, "ve_mo": true}},
+        {"lenh": "chot", "dap_an": {"so_doi_tac": -840000, "gia_von_con_no": 840000, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"cong_ty_no": 840000}}},
+        {"lenh": "cong_ty_tra", "so": 300000, "dap_an": {"so_doi_tac": -540000, "gia_von_con_no": 540000, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"cong_ty_no": 540000}}},
+        {"lenh": "cong_ty_tra", "so": 540000, "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {}}},
+        {"lenh": "hoan_thanh", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {}}}
       ]
     }
   ]

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { ADM, BEN, HDV, KT, datMocSo, dichVuDau, donB, dongSo, dung, dvCoPhi, dvMau, ghiThay, huyKhoanThu, khoanCuoi, ngayVN, nopThang, phieuDu, phuTrach, suaSoKhach, thu, veMo, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { benLaNhaCungCap, ghiTayMuc } from "../tests/audit/so-luong-a-chot-tay.mjs";
 
 const cases = (JSON.parse(readFileSync(new URL("../golden/so-luong-a.json", import.meta.url), "utf8")) as { cac_ca: any[] }).cac_ca;
 
@@ -21,7 +22,7 @@ test("sổ vàng cách ghi sổ mới LỚP 1: đủ năm ví dụ của ADR-028
       const d = b.dap_an;
       if (b.lenh === "chot" && !b.ma_loi) daChot = true;
       if (d.phieu) assert.equal(d.phieu.tong - d.phieu.da_thu + (d.phieu.da_tra_lai ?? 0), d.phieu.con_lai, `${c.ma} ${b.lenh}: Tổng − Đã thu + đã trả lại`);
-      if (daChot && d.phieu) { soBuocSauChot++; assert.equal(d.so_doi_tac, d.phieu.con_lai, `${c.ma} ${b.lenh}: số dư sổ = Công nợ còn lại`); }
+      if (daChot && d.phieu) { soBuocSauChot++; assert.equal(d.so_doi_tac, d.phieu.con_lai - (d.gia_von_con_no ?? 0), `${c.ma} ${b.lenh}: số dư sổ = Công nợ còn lại trừ giá vốn còn nợ`); }
       if (d.so_doi_tac !== undefined) assert.equal((d.so_cong_no.dang_giu ?? 0) + (d.so_cong_no.no_theo_so ?? 0) - (d.so_cong_no.nop_truoc ?? 0) - (d.so_cong_no.cong_ty_no ?? 0), d.so_doi_tac, `${c.ma} ${b.lenh}: các nhóm của Sổ công nợ cộng lại bằng số dư`);
     }
   }
@@ -32,12 +33,14 @@ for (const c of cases) {
   test(`sổ vàng cách ghi sổ mới LỚP 2: ${c.ma} — ${c.nguon}`, async () => {
     const v = c.dau_vao;
     const w = await dung({ tyLeBp: v.hoa_hong_bp, checkin: !!v.checkin, phi: v.dich_vu === "co_phi" });
+    if (v.ben_dat_la_nha_cung_cap) await benLaNhaCungCap(w);
     if (!v.don_cu) await datMocSo(w);
     const homNay = ngayVN(0);
     const dv = v.dich_vu === "co_phi" ? dvCoPhi(v.phi_moi_khach) : { ...dvMau(), departDate: homNay };
     const id = await donB(w, { ...(v.checkin ? { traLucCheckin: true } : {}), ...(v.khach_da_tra_doi_tac ? { declaredDeposit: v.khach_da_tra_doi_tac } : {}), ...(v.nho_thu_ho ? { nhoThuHo: v.nho_thu_ho, daXemThuHo: true } : {}) }, [dv]);
     if (v.dich_vu === "co_phi") w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(homNay, id); // đơn có đón phải lập trước ngày đi; dời ngày để bấm được bước chốt
     phuTrach(w, id);
+    if (v.ben_dat_la_nha_cung_cap) await ghiTayMuc(w, id, v.hoa_hong_bp);
     const nop = async (so: number) => { const g = await ghiThay(w, id, so); return g.status === 201 ? xacNhanNop(w, id) : g; };
     if (v.da_nop) assert.equal((await nop(v.da_nop)).status, 200);
     const LENH: Record<string, (b: any) => Promise<any>> = {

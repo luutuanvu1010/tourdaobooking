@@ -150,6 +150,8 @@ Hằng mới `goiYKhachTraTruoc`: `GOI_Y_TRA_TRUOC` (`src/shared/dat-coc-truoc.t
 | `chotConKhoanChuaTinh` | như trên | Còn {số} tiền khách đã trả mà người đang cầm chưa nộp về Công ty — ghi người đó nộp tiền rồi mới bấm Xác nhận đối tác đã trả đủ được. | Còn {số} tiền của khách mà người đang cầm chưa nộp về Công ty — chờ người đó nộp, Kế toán ghi đã nộp. | như trên |
 | `chotSoLech` | như trên | Sổ của đơn lệch Phiếu công nợ {số} vì có khoản điều chỉnh riêng — Kế toán điều chỉnh lại rồi mới bấm Xác nhận đối tác đã trả đủ được. | Sổ của đơn lệch Phiếu công nợ {số} vì có khoản điều chỉnh riêng — chờ Kế toán điều chỉnh lại. | như trên |
 | `nopVuotCongNo` | Kế toán xác nhận khoản làm Tour Đảo nhận dư | Khoản này vượt số đối tác còn nợ {số}. Xác nhận thì Tour Đảo nợ lại đối tác {số}; trả lại được sau khi đơn qua bước «Đối tác đã trả đủ». | giữ | |
+| `nopVuotThem` | như trên, khi Tour Đảo đang nợ lại đối tác sẵn | Tour Đảo đang nợ lại đối tác {số}. Xác nhận khoản này thì nợ thêm {số}, tổng cộng nợ lại {số}; trả lại được sau khi đơn qua bước «Đối tác đã trả đủ». | giữ | |
+| `nopVuotTaiLai` | nối sau hai câu trên, khi máy chủ từ chối vì số đã đổi | Tải lại để xem đúng số rồi xác nhận lại. | giữ | |
 
 ## 11. Chữ của L6
 

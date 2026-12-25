@@ -3,7 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, HDV, KT, NCC, SALES, benKiaDaNhan, datMocSo, demGhi, donB, dung, dvMau, khoanCuoi, loi, phuTrach, thu, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { ADM, HDV, KT, NCC, SALES, benKiaDaNhan, datMocSo, demGhi, donB, dung, dvMau, khoanCuoi, loi, phieuDu, phuTrach, thu, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { bamChot } from "../tests/audit/so-luong-a-chot-tay.mjs";
+import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
 import { tienMatTheoThuCho, daTraTourDao } from "./modules/billing/rules.ts";
 import { dongCanThu } from "./shared/can-thu-khach.ts";
 import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
@@ -94,3 +96,25 @@ test("luật thuần: khoản hoàn thuộc phần quầy không trừ vào ti�
   ds[2].collectedForPartyId = "ct"; // khoản hoàn ghi trước lát L6: luôn mang «thu cho» Công ty
   assert.deepEqual([...tienMatTheoThuCho(ds, new Set())], [["ct", { mat: 500, cho: 0, khac: 0, hoan: 200 }]]);
 });
+
+// Chỗ gặp nhau của lát 5 (số thu hộ chụp trên phiếu chốt) và lát 6 (khoản hoàn thuộc phần nào).
+for (const [ten, thuocPhan] of [["vé quầy", quay.thuocPhan], ["Tour Đảo", "tour_dao"]] as const) {
+  test(`hoàn 50.000 thuộc phần ${ten} trước bước chốt: số thu hộ chụp trên phiếu chốt, dòng thu hộ và Phiếu đều trừ khoản hoàn; Phiếu trước và sau chốt bằng nhau; mọi kiểm dữ liệu sạch`, async () => {
+    const w = await mo();
+    const id = await dungDon(w);
+    assert.equal((await hoan(w, id, 50_000, { thuocPhan })).status, 201);
+    if (thuocPhan === "tour_dao") { // còn phải thu hộ 50.000 thì chưa chốt được: hướng dẫn viên thu lại
+      await assert.rejects(bamChot(w, id), /Còn 50\.000 ₫ tiền mặt phải thu hộ của khách/);
+      assert.equal((await thu(w, id, HDV, 50_000, "toi")).status, 201);
+      assert.equal((await xacNhanTienMat(w, khoanCuoi(w, id), KT, { vuotDaXem: 50_000 })).status, 200);
+    }
+    const rong = thuocPhan === "tour_dao" ? 2_050_000 : 2_000_000;
+    const so = async () => { const p = await phieuDu(w, id); return [p.tong, p.daThu, p.conLai]; };
+    const truoc = await so();
+    assert.equal(truoc[1], rong, "Đã thu trừ khoản hoàn, dù thuộc phần nào");
+    assert.equal((await bamChot(w, id)).thuHo, rong);
+    assert.equal(w.q("SELECT collected_snapshot AS n FROM bil_posting WHERE order_id = ? AND kind_code = 'DELIVERED'", id)[0].n, rong);
+    assert.deepEqual(await so(), truoc);
+    for (const c of (CHECKS as any[]).filter((x) => /^R-(BIL|ORD)-LA\d$/.test(x.code))) assert.equal(demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all()), 0, c.code);
+  });
+}

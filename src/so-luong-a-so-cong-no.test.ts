@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, BEN, DT, HDV, KT, NCC, ORG, SALES, SUP, datMocSo, dichVuDau, donA, donB, dongSo, dung, dvCoPhi, dvMau, loi, ngayVN, nopVaXacNhan, phuTrach, suaSoKhach, thu, xacNhanTienMat, khoanCuoi } from "../tests/audit/cua-ve-han-muc-khung.mjs";
-import { bamChot, congTy, goTrigger, soDu } from "../tests/audit/so-luong-a-chot-tay.mjs";
+import { ADM, BEN, DT, HDV, KT, NCC, ORG, SALES, SUP, datMocSo, dichVuDau, donA, donB, dongSo, dung, dvCoPhi, dvMau, loi, ngayVN, nopVaXacNhan, phieuDu, phuTrach, suaSoKhach, thu, xacNhanTienMat, khoanCuoi } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { bamChot, benLaNhaCungCap, congTy, ghiTayMuc, goTrigger, soDu } from "../tests/audit/so-luong-a-chot-tay.mjs";
 import { cauTraKhoanNopTruoc } from "./modules/billing/rules.ts";
 import { phanLoaiSoMoi } from "./modules/billing/so-moi-rules.ts";
 
@@ -248,4 +248,38 @@ test("đơn luật mới đã chốt bị xoá vào Thùng rác: chi tiết đ�
   const xoa = await w.call("POST", `/api/orders/${id}/xoa`, { as: SUP, body: { lyDo: "Nhập trùng đơn, xoá thử" } });
   assert.equal(xoa.status, 200, xoa.text);
   assert.deepEqual(await dong(), [id, 498_750, "Đơn đã xoá", undefined]);
+});
+
+// ---- Chỗ gặp nhau của lát 5 (Phiếu sau chốt không trừ giá vốn) và lát 6 (nút «Công ty trả» đọc số dư sổ) ----
+const soPhieu = async (w: W, id: string) => { const p = await phieuDu(w, id); return [p.tong, p.daThu, p.daTraLai ?? 0, p.conLai]; };
+test("bên đặt cũng là nhà cung cấp: sau chốt Sổ công nợ và trần nút «Công ty trả» gồm cả giá vốn; trả từng phần rồi trả hết, Phiếu không nhảy, trả quá thì từ chối", async () => {
+  const w = await dung();
+  await benLaNhaCungCap(w);
+  await datMocSo(w);
+  const id = await donB(w);
+  await ghiTayMuc(w, id);
+  await nopVaXacNhan(w, id, "b", 997_500);
+  assert.equal(loi(await tra(w, id, 1)).ma, "tra_khoan_nop_truoc", "trước chốt chưa có giá vốn trên sổ, tiền nộp trước không trả bằng nút");
+  assert.deepEqual(await bamChot(w, id), { nghiaVu: 997_500, thuHo: 0 });
+  const xem = async () => { const c = await chiTiet(w); return [nhom(c), c.congTyNo.don[0]?.traDuoc, c.lech, (await hang(w))?.soMoi, await soPhieu(w, id)]; };
+  const PHIEU = [997_500, 997_500, 0, 0];
+  assert.deepEqual(await xem(), [{ congTyNo: [[id, 840_000]] }, 840_000, 0, { dangGiu: 0, congTyNo: 840_000, noTheoSo: 0 }, PHIEU]);
+  assert.equal(loi(await tra(w, id, 840_001)).ma, "settlement_exceeds_owed");
+  assert.equal((await tra(w, id, 300_000)).status, 201);
+  assert.deepEqual(await xem(), [{ congTyNo: [[id, 540_000]] }, 540_000, 0, { dangGiu: 0, congTyNo: 540_000, noTheoSo: 0 }, PHIEU]);
+  assert.equal((await tra(w, id, 540_000)).status, 201);
+  assert.deepEqual([await hang(w), await soPhieu(w, id), soDu(w, id, BEN)], [null, PHIEU, 0]);
+});
+test("bên đặt cũng là nhà cung cấp, bớt khách sau khi nộp đủ: trần nút là tổng hai món; trả hết một lần thì Phiếu về 0, không thành đối tác nợ", async () => {
+  const w = await dung();
+  await benLaNhaCungCap(w);
+  await datMocSo(w);
+  const id = await donB(w);
+  await ghiTayMuc(w, id);
+  await nopVaXacNhan(w, id, "b", 997_500);
+  assert.equal((await suaSoKhach(w, id, dichVuDau(w, id), { adult: 1 })).status, 200);
+  assert.deepEqual(await bamChot(w, id), { nghiaVu: 498_750, thuHo: 0 });
+  assert.deepEqual([(await chiTiet(w)).congTyNo.don[0].traDuoc, await soPhieu(w, id)], [498_750 + 420_000, [498_750, 997_500, 0, -498_750]]);
+  assert.equal((await tra(w, id, 918_750)).status, 201);
+  assert.deepEqual([await hang(w), await soPhieu(w, id)], [null, [498_750, 997_500, 498_750, 0]]);
 });
