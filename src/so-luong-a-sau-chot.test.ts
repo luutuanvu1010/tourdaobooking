@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, BEN, HDV, KT, KT2, NCC, SUP, datMocSo, demGhi, donB, dongSo, dung, khoanCuoi, loi, ngayVN, nopVaXacNhan, phuTrach, thu, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { ADM, BEN, HDV, KT, KT2, NCC, ORG, SALES, SUP, datMocSo, demGhi, dichVuDau, donB, dongSo, dung, khoanCuoi, loi, ngayVN, nopVaXacNhan, phuTrach, suaSoKhach, thu, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { bamChot, congTy, goTrigger, soDu } from "../tests/audit/so-luong-a-chot-tay.mjs";
 import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 
@@ -136,5 +136,34 @@ test("không «Huỷ dòng sổ» riêng dòng nghĩa vụ, dòng thu hộ: ph�
   for (const loai of ["MUA_GIA_DAI_LY", "THU_HO"]) {
     const dong = String(w.q("SELECT id FROM bil_debt_line WHERE order_id = ? AND kind_code = ?", id, loai)[0].id);
     await khongGhi(w, id, () => w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dao_dong", lineId: dong, lyDo: "Thử huỷ riêng dòng" } }), { status: 409, ma: "commercial_line_needs_approval" }, loai);
+  }
+});
+
+test("câu «đơn đã ở bước …» ở đơn luật mới đã chốt trỏ sang yêu cầu điều chỉnh, không nhắc «Sửa khoản thu đã ghi»: sửa số khách, huỷ, đổi đối tác, ghi khoản thu, huỷ khoản thu, đổi hướng dẫn viên; đơn luật cũ giữ câu cũ", async () => {
+  const w = await dung();
+  const cu = await donB(w);
+  assert.equal((await thu(w, cu, KT, 1_050_000, "cong_ty")).status, 201);
+  const khoanCu = khoanCuoi(w, cu);
+  await bamChot(w, cu);
+  await datMocSo(w);
+  const { id, khoan } = await daChot(w);
+  const moc = (don: string) => w.q("SELECT updated_at AS u FROM orders WHERE id = ?", don)[0].u;
+  const lenh = (don: string, k: string): [string, () => Promise<any>][] => [
+    ["sửa số khách", () => suaSoKhach(w, don, dichVuDau(w, don), { adult: 1 })],
+    ["huỷ", () => w.call("POST", `/api/orders/${don}/status`, { as: ADM, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } })],
+    ["đổi đối tác", () => w.call("PUT", `/api/orders/${don}/booker`, { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: ORG, expectedUpdatedAt: moc(don) } })],
+    ["ghi khoản thu", () => thu(w, don, KT, 1_000, "cong_ty")],
+    ["huỷ khoản thu", () => w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dao_lan_thu", receiptId: k, lyDo: "Ghi nhầm khoản thu" } })],
+    ["đổi hướng dẫn viên", () => w.call("PUT", `/api/orders/${don}/handler`, { as: ADM, body: { staffId: HDV } })],
+  ];
+  for (const [ten, goi] of lenh(id, khoan)) {
+    const l = loi(await goi());
+    assert.equal(l.status, 409, `${ten}: ${l.cau}`);
+    assert.ok(l.cau.endsWith(CHU_SO_MOI.sauChotDuongSua) && !/Sửa khoản thu đã ghi/.test(l.cau), `${ten}: ${l.cau}`);
+  }
+  for (const [ten, goi] of lenh(cu, khoanCu)) {
+    const l = loi(await goi());
+    assert.equal(l.status, 409, `${ten}: ${l.cau}`);
+    assert.match(l.cau, /“Sửa khoản thu đã ghi”\.$/, `đơn cũ, ${ten}`);
   }
 });

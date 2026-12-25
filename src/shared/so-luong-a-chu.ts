@@ -133,6 +133,8 @@ export const CHU_SO_MOI = {
   nopVuotTaiLai: "Tải lại để xem đúng số rồi xác nhận lại.",
   // ---- Sau bước chốt (nút «Công ty trả», Sổ công nợ, đơn huỷ, chuyển cọc, gộp hồ sơ) ----
   /** 409 sau bước chốt (ADR-0283 Đ9): «Sửa khoản thu đã ghi», «Ghi bù khoản thu»; và hoàn tiền cho khách, «Đề nghị hoàn, bồi thường». */
+  /** Đuôi của các câu 409 «đơn đã ở bước …» ở đơn theo cách mới (sửa số khách, huỷ, đổi đối tác, đổi người phụ trách, ghi hoặc huỷ khoản thu): chỉ đường sang yêu cầu điều chỉnh, vì «Sửa khoản thu đã ghi» không dùng được. */
+  sauChotDuongSua: "Số đối tác phải trả hoặc số đã thu hộ bị sai thì gửi yêu cầu điều chỉnh để người thứ hai duyệt.",
   sauChotSuaKhoanThu: "Đơn đã tới bước «Đối tác đã trả đủ» nên không sửa được khoản thu nữa. Số phải trả hoặc số đã thu hộ bị sai thì gửi yêu cầu điều chỉnh để người thứ hai duyệt.",
   sauChotHoanKhach: "Đơn đã tới bước «Đối tác đã trả đủ» nên không ghi hoàn tiền cho khách được nữa. Tour Đảo trả lại thì trả cho đối tác; đối tác và khách tự thu xếp.",
   /** 409 của yêu cầu điều chỉnh trên hai loại dòng mới. */

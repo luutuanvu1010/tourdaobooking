@@ -7,7 +7,8 @@
 // Chiều phụ thuộc (ADR-0006 điều 8): dispatch → orders, staff, audit. `orders` KHÔNG import `dispatch` và không đọc view `v_dsp_*` (ADR-0030 S20-13,
 // `src/architecture.test.ts` canh): gốc lắp ráp (src/index.ts) tiêm `isOrderHandler`, `newOrderHandler`, `ordersWithHandler` và `handledOrderIdsOf`
 // vào ctx (ADR-0007 điều 4(b)). Ghi nhật ký và đổi dữ liệu trong cùng một db.batch() (`handlerChangeStatements`, `newOrderHandlerStatements`).
-import { cancelOrderByHandler, donThanhVienCungToChuc, donTrongThungRac, editMoneyAsHandler, findOrderDepartDates, findOrderOwner, getMyAssignments } from "../orders";
+import { cancelOrderByHandler, donThanhVienCungToChuc, donTrongThungRac, editMoneyAsHandler, findOrderDepartDates, findOrderOwner, getMyAssignments, haiSoKhachNhieuDon } from "../orders";
+import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { auditStatement, donDuocTraLai } from "../audit";
 import { getStaffAccount, listStaffAccounts } from "../staff";
 import { hoSoDaXoaTrongDs } from "../parties";
@@ -84,7 +85,9 @@ const REFUSE_TOO_LATE = () => error(409, "too_late", "Đơn đi hôm nay hoặc 
 const REFUSE_LIMIT = () => error(409, "refuse_limit", CAU_HET_LUOT);
 /** ADR-0032 (G6): không có dòng cài đặt hạn mức hiệu lực — không đoán con số (khuôn mốc 6 giờ). Thực tế không xảy ra (dòng gieo + trigger cấm xoá + R-DSP-7). */
 const REFUSE_POLICY_MISSING = () => error(503, "refuse_policy_missing", "Chưa có cài đặt hạn mức Từ chối — báo Quản trị hệ thống.");
-const DA_GIAO = () => error(409, "order_delivered", "Đơn đã ở bước Đối tác đã trả đủ: không sửa, huỷ hay đổi Hướng dẫn viên được nữa. Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”.");
+/** ADR-0283 Đ9: đơn theo luật sổ mới thì câu trỏ sang yêu cầu điều chỉnh («Sửa khoản thu đã ghi» không dùng được sau bước chốt); đơn khác giữ câu cũ. Chỉ hỏi đơn thuộc luật nào, không lấy số. */
+const DA_GIAO = async (db: D1Database, orderId: string) =>
+  error(409, "order_delivered", `Đơn đã ở bước Đối tác đã trả đủ: không sửa, huỷ hay đổi Hướng dẫn viên được nữa. ${(await haiSoKhachNhieuDon(db, [orderId])).has(orderId) ? CHU_SO_MOI.sauChotDuongSua : "Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”."}`);
 
 /**
  * Nhật ký `refuse_limit_hit` (ADR-0032 điều 5, 6) — LÔ RIÊNG một câu, sau khi đã biết lý do. `detail` chỉ số + chế độ (không tên, không SĐT).
@@ -296,7 +299,7 @@ export const dispatchModule: AppModule = {
       // Chỉ ghế văn phòng — ghế đó chọn từ danh sách người nhận (GET /api/dispatch/assignees); tài khoản giữ quyền Đối tác giữ câu cũ (không thấy danh sách nội bộ, không dò được).
       const daXoaTk = holdsPartner(staff) ? null : await chanGhiTaiKhoanDaXoa(input.staffId);
       if (daXoaTk) return daXoaTk;
-      if (await orderDelivered(env.DB, orderId)) return DA_GIAO();
+      if (await orderDelivered(env.DB, orderId)) return DA_GIAO(env.DB, orderId);
       // "Nhận" thật: đơn CHƯA có người (current === null) và người gọi tự đặt CHÍNH MÌNH. Chốt Nhận (ADR-0030 S20-5) và chặn tài khoản lai (có quyền Đối
       // tác) chỉ áp NHÁNH này — giao cho người khác không đổi (đúng chú thích ở trên).
       if (current === null && input.staffId === staff.id) {
@@ -349,7 +352,7 @@ export const dispatchModule: AppModule = {
       if (!can(staff, "order.cancel", { assigned })) return CANCEL_FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(orderId); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
       { const chan = await chanDoiTacHuy(staff, orderId, veDaMoCuaDon); if (chan) return chan; } // ADR-0170 Đ3: người giữ quyền Đối tác (kể cả lai) không tự huỷ đơn đã mở vé
-      if (await orderDelivered(env.DB, orderId)) return DA_GIAO();
+      if (await orderDelivered(env.DB, orderId)) return DA_GIAO(env.DB, orderId);
       if (order.status !== "confirmed") return NOT_CONFIRMED();
       if (tripDeparted(await findOrderDepartDates(env.DB, orderId), vnToday(new Date()))) return DEPARTED();
       const input = parseCancelReason(await readJson(request));
@@ -398,7 +401,7 @@ export const dispatchModule: AppModule = {
       const narrowEligible = assigned && staff.permissions.some((p) => MATRIX["order.money.edit"][p] === "assigned");
       if (!narrowEligible && !hasPermission(staff, "SUPER_ADMIN")) return MONEY_EDIT_FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(orderId); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (await orderDelivered(env.DB, orderId)) return DA_GIAO();
+      if (await orderDelivered(env.DB, orderId)) return DA_GIAO(env.DB, orderId);
       if (!hasPermission(staff, "SUPER_ADMIN") && tripDeparted(await findOrderDepartDates(env.DB, orderId), vnToday(new Date()))) return MONEY_EDIT_DEPARTED();
       { const chan = await chanDoiTacSuaSoKhach(staff, orderId, veDaMoCuaDon); if (chan) return chan; } // ADR-0171 Đ1: như route văn phòng
       // ADR-0104 Đ2 (điểm gọi 7): máy đồng bộ chuyến nối vào CHÍNH lô sửa số khách (HDV không có trip.view — phản hồi chỉ câu cố định + cờ, Đ2.13).
@@ -436,7 +439,7 @@ export const dispatchModule: AppModule = {
       { const xoa = await chanGhiDonDaXoa(orderId); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
       if (order.status === "draft") return REFUSE_NOT_CONFIRMED();
       if (order.status === "cancelled") return REFUSE_CANCELLED();
-      if (await orderDelivered(env.DB, orderId)) return DA_GIAO();
+      if (await orderDelivered(env.DB, orderId)) return DA_GIAO(env.DB, orderId);
       if (tuChoiQuaMuon(await findOrderDepartDates(env.DB, orderId), vnToday(new Date()))) return REFUSE_TOO_LATE();
       const lyDo = docLyDoTuChoi(await readJson(request));
       if (!lyDo.ok) return error(400, "invalid_input", lyDo.message);
@@ -461,7 +464,7 @@ export const dispatchModule: AppModule = {
       try {
         kq = await env.DB.batch(refuseStatements(env.DB, { orderId, partyId: current.party_id, actorId: staff.id, at, lyDo: lyDo.ma, dauTuan, biGioiHan, chiDo, vuotLucGhi }));
       } catch (e) {
-        if (isDeliveredLock(e)) return DA_GIAO(); // trigger 0044: đơn vừa Đã giao giữa lúc đọc và lúc ghi (cả lô đã quay lại)
+        if (isDeliveredLock(e)) return DA_GIAO(env.DB, orderId); // trigger 0044: đơn vừa Đã giao giữa lúc đọc và lúc ghi (cả lô đã quay lại)
         throw e;
       }
       const ketQua = ketQuaTuChoi(kq, vuotLucGhi !== null);

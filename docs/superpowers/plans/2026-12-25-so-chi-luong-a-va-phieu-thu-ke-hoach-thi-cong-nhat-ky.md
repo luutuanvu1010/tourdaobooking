@@ -502,7 +502,7 @@ Viết theo ADR, phải đối lại sau khi ghép:
 4. Bảng kiểm khoá tháng xét «đã chốt», «đã huỷ» tại ngày cuối tháng. «Nộp trước» của đơn dấu 0 vẫn nằm trong «Số dư» như trước.
 5. Điều chỉnh hai loại mới không được làm số đã ghi của loại đó thành âm. Chỉ máy chủ canh, xét lại lúc duyệt; hai lần duyệt cùng một mili giây thì chưa có lưới ở cơ sở dữ liệu.
 6. Đơn có tiền khách trả tại quầy mà lệnh hoàn không nói phần nào: từ chối, không đoán. Quầy tự trả lại khách: máy tự ghi thuộc quầy đó.
-7. Khoản hoàn thuộc phần quầy chỉ đổi số cần thu, số đã thu hộ và phần chia trên giấy. Số đối tác nợ Tour Đảo giữ công thức cũ (mọi khoản hoàn giảm «Đã thu»): lời chủ không nói tới, ADR-0283 Đ4 giữ công thức.
+7. (THAY ngày 26/12/2026, xem «Sửa sau lượt kiểm bản ghép».) Khoản hoàn thuộc phần quầy đổi số cần thu, số đã thu hộ, phần chia trên giấy, VÀ làm số đối tác nợ Tour Đảo tăng đúng số hoàn.
 8. Số khách đã trả đối tác ghi chen giữa lúc đọc và lúc chuyển cọc thì không khoá được (billing không đọc cột đó).
 9. Đơn dấu 1 không gửi được «Đề nghị hoàn, bồi thường» ở mọi lúc (cơ sở dữ liệu cũng chặn), không riêng sau chốt: trước chốt lệnh đó vốn đã bị từ chối.
 
@@ -562,3 +562,14 @@ Viết theo ADR, phải đối lại sau khi ghép:
 - Chrome 390 và 1280, có axe: `hai-luong-tien-smoke` 32/32, `chot-cach-moi-smoke` 6/6, `so-cong-no-so-moi-smoke` 12/12.
 - Phép phá: bảy ở `LA-7`…`LA-9`, ba ở ô nhờ thu hộ, hai ở nhãn «Đơn đã xoá» của đơn đã chốt; một phép ban đầu lọt ở khung quét Thùng rác (chi tiết đối tác không nằm trong lượt quét), đã thêm bài riêng.
 - Chưa chạy: `npm test` trọn bộ, `test:e2e` trọn bộ, người chấm giao diện, iPhone thật.
+
+## Sửa sau lượt kiểm bản ghép (26/12/2026; người thi công L6 ghi trên `9a1a22619`, CHƯA kiểm lại)
+
+1. **NẶNG, đã sửa.** Công ty hoàn cho khách tiền thuộc phần quầy, số hoàn lớn hơn tiền phía Tour Đảo đã thu: khoản hoàn mất dấu ở Phiếu và đơn dấu 1 không chốt được mãi (`receipt_uncounted`). Gốc: vế gốc của `tinhConLai` bị chặn ở 0 trước khi cộng tiền quầy. Điều phối quyết theo khuyến nghị: tiền Công ty bỏ ra làm nợ của ĐỐI TÁC tăng đúng số đó; quầy có lỗi thì xử lý riêng bằng điều chỉnh. Hướng dẫn viên vẫn không thu bù. Đơn dấu 1 nay không chặn vế gốc ở 0; đơn dấu 0 giữ công thức cũ từng đồng.
+   - Cùng gốc, tìm ra khi sửa: khoản khách trả còn CHỜ Kế toán mà Công ty đã hoàn thì khoản hoàn cũng mất dấu trong lúc chờ, đối tác nộp thiếu mà vé vẫn mở. Nay hết. Hệ quả: trong lúc chờ, dòng «Đã thu» của Phiếu có thể là số âm; Kế toán xác nhận xong thì hết âm.
+   - Đơn dấu 0 HÔM NAY cũng mất dấu khoản hoàn ở đúng ca này (chạy thật: nợ đứng yên 995.000, không tăng 200.000). Giữ nguyên theo luật «đơn dấu 0 không đổi», có bài ghim; chỉ báo.
+2. **NHẸ, đã sửa.** Đơn dấu 1 đã chốt: câu 409 của sửa số khách, huỷ, đổi đối tác, ghi khoản thu, huỷ khoản thu, đổi hướng dẫn viên trỏ sang yêu cầu điều chỉnh (`sauChotDuongSua`). Đơn dấu 0 giữ câu cũ.
+3. **NHẸ, đã sửa.** Chú thích ở `soCongNoBen`: đơn ở Thùng rác chỉ bị ẩn nút trên màn, lệnh vẫn nhận (luật cũ).
+4. **Ca hiếm, không sửa.** Phí đưa đón do đối tác cũ trả qua Sổ công nợ (quyết toán «nộp», dòng không mang dấu nộp theo công nợ), rồi đơn đổi sang đối tác khác: số đó hiện ở «Công ty nợ» của đối tác cũ, không ở «Nộp trước». Lý do: `laPhiaDoiTacSoMoi` nhận ra đối tác cũ bằng dòng nộp mang dấu.
+
+Bằng chứng: bài `src/so-luong-a-hoan-quay-va-no-doi-tac.test.ts` đỏ 6 trên 7 trước khi sửa mã, xanh sau; ca sổ vàng SV-LA-39 (chờ xác nhận); mười phép phá, một lọt (số thu hộ tiền mặt âm), đã thêm ca, nay đỏ; hoàn nguyên.
