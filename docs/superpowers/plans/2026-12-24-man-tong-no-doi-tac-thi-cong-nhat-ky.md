@@ -165,7 +165,16 @@ Thêm: bài route «đơn của thành viên tổ chức» nay đi đường th�
 | Nhẹ, có sẵn ở thẻ «Tiền đang giữ»: mã của đơn đã xoá vẫn là liên kết, chữ «Đơn đã xoá» nằm dòng dưới | Không sửa ở việc này (ngoài phạm vi); ghi cho chủ |
 | Điều chủ nên biết: đặc tả ghi «thay mã đơn», màn hiện cả mã lẫn chữ | Ghi cho chủ ở báo cáo |
 
-Các chỗ sửa sau hai lượt kiểm này (bên đặt đã xoá rời thẻ, `SO_GIU_NGUYEN`, hai bài mới, hai điểm giao diện) CHƯA qua vòng kiểm độc lập thứ ba; đều có bài đỏ trước, xanh sau, và kịch bản Chrome chạy lại 24/24.
+**Người kiểm độc lập soát lại phần sửa (lượt ba, chỉ đọc, trên `59bc429`): «đạt có điều kiện».** Mã và bài kiểm đã sửa đúng, không thấy lỗi mới làm sai số. Họ xác nhận: bỏ bên đặt đã xoá không bỏ nhầm bên đặt còn sống (view Thùng rác của hồ sơ gồm hồ sơ đã xoá và hồ sơ phụ đã gộp vào nó; lệnh Xoá đếm đơn chưa xoá trên cả tập đó; ca gộp họ chỉ đọc mã, chưa chạy riêng); bốn ô tổng, nhóm khách lẻ và danh sách cộng từ cùng một tập; `SO_GIU_NGUYEN`, bài «nhãn đối tác», bài «ranh nửa đêm» đều đỏ khi sửa cố ý. Lệnh họ chạy trên bản chép của `59bc429`: kiểm kiểu 0 lỗi; bốn tệp của thẻ 41/41; bốn tệp quét Thùng rác 52/52; mười tệp canh 181/181. Điều kiện còn lại đều là chữ, đã xử lý ở các lần lưu sau đó:
+
+| Phát hiện lượt ba | Xử lý |
+|---|---|
+| Vừa: sổ ghi «đã viết lại báo cáo» khi báo cáo chưa có trong lần lưu được kiểm | Báo cáo bản 2 nằm ở lần lưu ngay sau; từ đó câu này đúng |
+| Vừa: đếm sai «năm bài Thùng rác» (thật là bốn: route 2, tầng đọc 1, luật 1) | **Đã sửa** ở sổ hàng rào, sổ này và thông điệp lần lưu |
+| Vừa: ca khoản nợ biến mất khi xoá cả đơn lẫn bên đặt phải nói rõ hơn cho chủ, kèm chỗ khác với nợ trả sau và việc người có «Quyền xoá» cũng làm được | **Đã ghi** ở mục «Đơn trong Thùng rác», `docs/SYSTEM-DESIGN.md` §16 và báo cáo (mục 6, câu 1) |
+| Nhẹ: dòng nhật ký thay đổi không đúng khi đối tác cũng đã bị xoá | **Đã sửa** câu chữ (trong trần 160 ký tự của bài canh) |
+
+Họ chưa kiểm: `npm test` trọn bộ, kịch bản Chrome, hai chỗ sửa giao diện (chỉ đọc CSS). Luật không ngắt dòng `.bang [data-don-da-xoa]` áp cho mọi bảng của khung có ô mã đơn chung; tôi đã tra: hôm nay chưa bảng nào khác dùng ô đó (các nơi khác dùng nó trong danh sách dòng), nên chưa màn nào khác đổi.
 
 ## Chờ chủ
 
