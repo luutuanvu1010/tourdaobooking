@@ -121,7 +121,7 @@ export function chiaPhanBienNhan(order: DonChiaPhan, tenCongTy: string, ban: Ngu
 }
 
 /** Số khách đã trả phía Tour Đảo do billing cấp (`tienKhachTraNhieuDon`) — chỉ các trường ghép cần. */
-export interface TraPhiaTourDao { phaiThu: number; conLai: number; giamTru: number; daTra: { tong: number; cho: number }; theoThuCho: ReadonlyMap<string, number>; tienMat: ReadonlyMap<string, { tong: number; cho: number }>; coKhoanQuay: boolean }
+export interface TraPhiaTourDao { phaiThu: number; conLai: number; giamTru: number; daTra: { tong: number; cho: number }; theoThuCho: ReadonlyMap<string, number>; tienMat: ReadonlyMap<string, { tong: number; cho: number }>; traTourDao: number; coKhoanQuay: boolean }
 /**
  * ADR-0284 Đ5, Đ6 mục 1, Đ7 (lát L4a): ghép số của KHÁCH ở MỘT đơn theo luật sổ mới — `k`, `x` của orders, số đã trả của billing, phần chia theo người bán. `phan` = kết quả
  * `chiaPhanBienNhan` SAU khi đã tính K như một khoản không ghi «thu cho ai» (`daTra` = T + K). MỘT hàm cho biên nhận, trang đơn, «Việc của tôi» và chốt chặn bước chốt (lát L5).
@@ -208,7 +208,7 @@ export function dungBienNhan(donGoc: OrderDetailDto & { chuAnh: { thuongHieu: st
     ...(tien.giamTru ? { giamTru: tien.giamTru } : {}),
     daTra: tien.daTra,
     conLai: tk ? tk.conPhaiTra : tien.conLai,
-    ...(tk ? { tienKhach: { daTraNoiBan: tk.k, canThuCheckin: tk.canThu?.canThu ?? 0, coQuay: tk.coQuay } } : {}),
+    ...(tk ? { tienKhach: { daTraNoiBan: tk.k, canThuCheckin: tk.canThu?.canThu ?? 0, coQuay: tk.coQuay, coTraTourDao: (luatMoi?.traTourDao ?? 0) > 0 } } : {}),
     // ADR-0089 đ9a — chép TỪNG trường (danh sách trắng), không trải đối tượng nguồn.
     huy: tien.huy
       ? { nhom: tien.huy.nhom, daTra: tien.huy.daTra, dangDoiChieu: tien.huy.dangDoiChieu, hoanTruocHuy: tien.huy.hoanTruocHuy, daDuyet: tien.huy.daDuyet, daChi: tien.huy.daChi, daChuyen: tien.huy.daChuyen, daDuyetChuyen: tien.huy.daDuyetChuyen, han: tien.huy.han }

@@ -101,20 +101,27 @@ export function daTraTheoThuCho(receipts: readonly ReceiptRow[]): Map<string, nu
   return out;
 }
 
+/** Khoản thu còn hiệu lực do Công ty hoặc nhân viên nhận, và khoản họ trả lại khách. Quầy trả lại khách thì bỏ: sổ ghi mọi người trả không phải Công ty là vai «nhân viên», nên nhận ra quầy
+ * bằng khoản khách trả tại quầy của chính đơn (kể cả khoản đã huỷ). */
+function phiaTourDao<T extends ReceiptRow>(receipts: readonly T[]): T[] {
+  const quay = new Set(receipts.flatMap((r) => (r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "SUPPLIER" && r.collectorPartyId ? [r.collectorPartyId] : [])));
+  return hieuLuc(receipts).filter((r) => (r.collectorRole === "COMPANY" || r.collectorRole === "STAFF") && !(r.kind === "CUSTOMER_REFUND" && r.collectorPartyId !== null && quay.has(r.collectorPartyId)));
+}
+/** Khách đã trả cho CHÍNH Tour Đảo, ròng, mọi hình thức, gồm khoản đang chờ; tiền tại quầy không tính (ADR-0284 Đ8 mục 3: câu không hoàn lại chỉ nói về khoản này). */
+export const daTraTourDao = (receipts: readonly ReceiptRow[]): number => phiaTourDao(receipts).reduce((s, r) => s + (r.kind === "CUSTOMER_REFUND" ? -r.amount : r.amount), 0);
+
 /** Một số tiền và phần của nó còn chờ Kế toán xác nhận. */
 export interface SoCho { tong: number; cho: number }
 /**
  * ADR-0284 Đ5 mục 1 (số «M»), Đ6 mục 1: TIỀN MẶT phía Tour Đảo đã thu của khách, theo «thu cho ai» — người thu là Công ty hoặc nhân viên; gồm khoản đang chờ Kế toán (đã có người cầm thì
  * không thu khách lần nữa); không gồm tiền tại quầy. Ròng: trừ mọi khoản Công ty hoặc nhân viên đã trả lại khách, HÌNH THỨC NÀO CŨNG VẬY (thu tiền mặt rồi hoàn chuyển khoản thì khách vẫn phải đưa lại).
- * Quầy trả lại khách thì không trừ: đó là tiền trả tại quầy; sổ ghi mọi người trả không phải Công ty là vai «nhân viên», nên nhận ra quầy bằng khoản khách trả tại quầy của chính đơn.
+ * Quầy trả lại khách thì không trừ (`phiaTourDao`).
  * Nơi ghép (`receipt`) bỏ phần thu cho nhà cung cấp còn bán trên đơn, đúng luật chia phần của biên nhận. Chỉ dùng để tính số cần thu, không phải «Đã thu» của sổ.
  */
 export function tienMatTheoThuCho(receipts: readonly (ReceiptRow & { method: string })[], choXacNhan: ReadonlySet<string>): Map<string, SoCho> {
   const out = new Map<string, SoCho>();
-  const quay = new Set(receipts.flatMap((r) => (r.kind === "CUSTOMER_PAYMENT" && r.collectorRole === "SUPPLIER" && r.collectorPartyId ? [r.collectorPartyId] : [])));
-  for (const r of hieuLuc(receipts)) {
-    if (r.collectorRole !== "COMPANY" && r.collectorRole !== "STAFF") continue;
-    if (r.kind === "CUSTOMER_REFUND" ? r.collectorPartyId !== null && quay.has(r.collectorPartyId) : r.method !== "CASH") continue;
+  for (const r of phiaTourDao(receipts)) {
+    if (r.kind === "CUSTOMER_PAYMENT" && r.method !== "CASH") continue;
     const k = r.collectedForPartyId ?? "";
     const c = out.get(k) ?? { tong: 0, cho: 0 };
     out.set(k, r.kind === "CUSTOMER_REFUND" ? { ...c, tong: c.tong - r.amount } : { tong: c.tong + r.amount, cho: c.cho + (choXacNhan.has(r.id) ? r.amount : 0) });

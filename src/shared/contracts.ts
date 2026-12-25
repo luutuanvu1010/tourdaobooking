@@ -3383,9 +3383,10 @@ export interface ReceiptDto {
   conLai: number;
   /**
    * ADR-0284 Đ5: CHỈ có ở biên nhận đơn của đối tác theo luật sổ mới (vắng = giấy như trước). Danh sách trắng thêm đúng hai con số: `daTraNoiBan` = số khách đã trả phía đối tác, do nơi bán tự
-   * ghi; `canThuCheckin` = số hướng dẫn viên cần thu lúc check-in (0 = không in dòng). `coQuay` chỉ chọn nhãn của dòng `daTra` («… và tại quầy»). Không giá đại lý, hoa hồng, số đối tác nợ.
+   * ghi; `canThuCheckin` = số hướng dẫn viên cần thu lúc check-in (0 = không in dòng). `coQuay` chỉ chọn nhãn của dòng `daTra` («… và tại quầy»); `coTraTourDao` = khách có trả cho chính Tour Đảo,
+   * không chỉ tại quầy (thông báo huỷ chỉ nói «không hoàn lại» về khoản đó). Không giá đại lý, hoa hồng, số đối tác nợ.
    */
-  tienKhach?: { daTraNoiBan: number; canThuCheckin: number; coQuay: boolean };
+  tienKhach?: { daTraNoiBan: number; canThuCheckin: number; coQuay: boolean; coTraTourDao: boolean };
   /**
    * ADR-0089 đ9a: tiền của ĐƠN HUỶ cho "thông báo huỷ" (null với đơn không huỷ) — danh sách trắng, chỉ số + nhóm + hạn. `daTra` = khách đã trả (đã xác nhận),
    * `dangDoiChieu` = khoản khai chuyển khoản chưa xác nhận, `hoanTruocHuy` = đã trả lại khách trước khi huỷ (chủ 28/10), `daDuyet` / `daChi` / `daChuyen` theo khoản

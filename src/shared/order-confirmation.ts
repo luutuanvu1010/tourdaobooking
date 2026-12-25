@@ -410,7 +410,7 @@ function cauHuy(order: ReceiptDto): string | null {
   const h = order.huy;
   if (order.status.khoa !== "cancelled" || !h) return null;
   if (order.tienKhach) { // ADR-0284 Đ8 mục 3: chỉ nói về khoản đã trả Tour Đảo; tiền trả nơi bán do đối tác và khách tự thu xếp
-    if (daTraTourDaoCuaDonHuy(order) === 0) return null;
+    if (!order.tienKhach.coTraTourDao) return null; // chỉ trả tại quầy thì không có khoản nào của Tour Đảo để nói «không hoàn lại»
     return h.nhom === "KHACH_HUY" && h.daDuyet === 0 ? CHU_TAM.huyKhongHoan : h.nhom === "CHUA_KET_LUAN" ? CHU_TAM.huyChuaKetLuan : null;
   }
   if (h.nhom === "KHACH_HUY" && h.daDuyet === 0) return "Theo chính sách của Tour Đảo, tiền cọc không được hoàn lại khi khách huỷ.";

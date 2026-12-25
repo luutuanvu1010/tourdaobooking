@@ -200,6 +200,22 @@ test("ví dụ 4: hướng dẫn viên đã thu 300.000 rồi khách huỷ — t
   assert.deepEqual((await giay(w, id)).tien, TIEN);
 });
 
+test("đơn huỷ mà khách chỉ trả tại quầy: giấy có dòng tiền nhưng không câu «khoản đã trả cho Tour Đảo không được hoàn lại»; có trả cho Tour Đảo nữa thì có câu", async () => {
+  for (const [tourDao, co] of [[0, false], [300_000, true]] as const) {
+    const w = await mo();
+    assert.equal((await w.call("POST", "/api/tra-luc-checkin/dich-vu", { as: ADM, body: { targetKind: "SERVICE", targetCode: "ZQ1", allowed: true } })).status, 200);
+    const id = await donB(w, { traLucCheckin: true, nhoThuHo: 1_050_000 }, [dvMau("ZC1"), dvMau("ZQ1")]);
+    phuTrach(w, id);
+    assert.equal((await thu(w, id, SALES, 1_000_000, { nhaCungCapPartyId: NCC })).status, 201);
+    assert.equal((await benKiaDaNhan(w, id)).status, 200);
+    if (tourDao > 0) await hdvThu(w, id, tourDao);
+    await huy(w, id);
+    const g = await giay(w, id);
+    assert.ok(g.tien.includes(`*Đã trả cho Tour Đảo và tại quầy: ${vnd(1_000_000 + tourDao)}`), JSON.stringify(g.tien));
+    assert.equal(g.chan.includes(CHU_TAM.huyKhongHoan), co, JSON.stringify(g.chan));
+  }
+});
+
 test("đơn huỷ chưa kết luận lý do: câu chỉ nói về khoản đã trả Tour Đảo, chưa trả gì thì không câu nào", async () => {
   const w = await mo();
   const [a, b] = [await mauViDu3(w), await mauViDu3(w)];
@@ -236,14 +252,14 @@ test("nháp sẽ theo luật mới: giấy đã trừ số khách trả đối t
   assert.equal(await trang(w, id, SALES), null);
 });
 
-test("danh sách trắng: khoá của biên nhận luật mới = khoá cũ + `tienKhach` với đúng ba trường; không giá đại lý, hoa hồng, số đối tác nợ trên giấy, ở số của khách và ở số cần thu", async () => {
+test("danh sách trắng: khoá của biên nhận luật mới = khoá cũ + `tienKhach` với đúng bốn trường; không giá đại lý, hoa hồng, số đối tác nợ trên giấy, ở số của khách và ở số cần thu", async () => {
   const w = await mo();
   const id = await mauViDu3(w);
   const cu = await dung({ checkin: true });
   const idCu = await donB(cu, { traLucCheckin: true });
   const [moi, cuDto] = [(await giay(w, id)).dto, (await giay(cu, idCu)).dto];
   assert.deepEqual(Object.keys(moi).filter((k) => !(k in cuDto)), ["tienKhach"]);
-  assert.deepEqual(moi.tienKhach, { daTraNoiBan: 500_000, canThuCheckin: 550_000, coQuay: false });
+  assert.deepEqual(moi.tienKhach, { daTraNoiBan: 500_000, canThuCheckin: 550_000, coQuay: false, coTraTourDao: false });
   const thoHdv = JSON.stringify([await trang(w, id, HDV), (await w.call("POST", "/api/orders/can-thu", { as: HDV, body: { orderIds: [id] } })).json]);
   for (const s of [JSON.stringify(moi), JSON.stringify(await trang(w, id)), thoHdv]) for (const la of [/\b997500\b/, /\b52500\b/, /997\.500/, /hoa.?hong|giaDaiLy|congNo/i]) assert.doesNotMatch(s, la);
 });

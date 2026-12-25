@@ -1,6 +1,6 @@
 // Tiền KHÁCH đã trả phía Tour Đảo của nhiều đơn (ADR-0284 Đ5 mục 1, Đ6 mục 4; lát L4a) — phần billing cấp cho biên nhận, trang đơn, «Việc của tôi». Chỉ là số đã thu: KHÔNG biết số khách đã trả
 // đối tác, số nhờ thu hộ (hai số đó do `receipt` ghép từ orders). Không câu SQL mới: cùng các hàm đọc và cùng định nghĩa khoản chờ với «Công nợ đại lý». KHÔNG tự kiểm quyền.
-import { daTraTheoThuCho, hieuLuc, khoanChoXacNhan, tienMatTheoThuCho, type LineRow, type SoCho } from "./rules";
+import { daTraTheoThuCho, daTraTourDao, hieuLuc, khoanChoXacNhan, tienMatTheoThuCho, type LineRow, type SoCho } from "./rules";
 import { receiptsOfOrders } from "./repository";
 import { tienNhieuDon, toDoiChieuRow, toReceiptRow } from "./service";
 import { dongCuaCacDon, doiChieuCuaCacDon } from "./tra-sau-repo";
@@ -17,6 +17,8 @@ export interface TienKhachTra {
   theoThuCho: ReadonlyMap<string, number>;
   /** Tiền mặt phía Tour Đảo đang cầm, theo «thu cho ai» — nơi ghép bỏ phần của nhà cung cấp. */
   tienMat: ReadonlyMap<string, SoCho>;
+  /** Khách đã trả cho chính Tour Đảo, ròng, không gồm tiền tại quầy. */
+  traTourDao: number;
   /** Có khoản khách trả tại quầy nhà cung cấp còn hiệu lực. */
   coKhoanQuay: boolean;
 }
@@ -36,7 +38,7 @@ export async function tienKhachTraNhieuDon(db: D1Database, orderIds: readonly st
     const con = hieuLuc(rs);
     return [id, {
       phaiThu: t.phaiThu, conLai: t.conLai, giamTru: t.giamTru, daTra: { tong: t.daThu, cho: con.filter((r) => r.kind === "CUSTOMER_PAYMENT" && cho.has(r.id)).reduce((s, r) => s + r.amount, 0) },
-      theoThuCho: daTraTheoThuCho(rs), tienMat: tienMatTheoThuCho(rs, cho), coKhoanQuay: con.some((r) => r.collectorRole === "SUPPLIER"),
+      theoThuCho: daTraTheoThuCho(rs), tienMat: tienMatTheoThuCho(rs, cho), traTourDao: daTraTourDao(rs), coKhoanQuay: con.some((r) => r.collectorRole === "SUPPLIER"),
     }] as const;
   }));
 }
