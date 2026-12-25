@@ -83,7 +83,7 @@ Lệnh thứ hai chỉ tạo các nhánh `claude/…` ở máy, không đụng `
 
 ## 8. Quyết định đang chờ chủ
 
-**Cập nhật 25/12/2026:** chủ trả lời «ok theo khuyến nghị»; mục 1, 2, 3 dưới đây đã xong theo khuyến nghị (nguyên văn và phạm vi ở đầu trang ghép). Còn chờ: mục 4, 5, 6, và câu cho phép xây trên HC-5.19, HC-4.2.
+**Cập nhật 25/12/2026:** chủ trả lời «ok theo khuyến nghị»; mục 1, 2, 3 dưới đây đã xong theo khuyến nghị (nguyên văn và phạm vi ở đầu trang ghép). Còn chờ: mục 4, 5, 6. Câu cho phép xây trên HC-5.19, HC-4.2: chủ đã trả lời «cho phép» ngày 25/12/2026 (nguyên văn ở đầu trang ghép).
 
 1. Phần 1 giữ bản nào (mục 3).
 2. Đơn trong Thùng rác mà đối tác còn nợ có tính vào thẻ và vào mục của đối tác không. Tính thì phải thêm ngoại lệ vào bài quét Thùng rác (nới một hàng rào) và nên ghi dòng sửa đổi cho ADR-0165, ADR-0238.
