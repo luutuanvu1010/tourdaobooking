@@ -33,6 +33,27 @@
 
 Không có câu nào của ba câu nói riêng về thuế; chủ là người trả lời, không phải Kế toán.
 
+## L1 — nền (25/12/2026; người thi công ghi, CHƯA có người kiểm độc lập)
+
+- Bài hồi quy đơn dấu 0 viết đầu tiên, xanh trên `e761a773b` trước khi đổi mã: `src/so-luong-a-dau-0.test.ts`, mẫu `tests/audit/so-luong-a-dau-0.mau.json`, 9 ca. Mẫu còn xanh khi đồng hồ máy chủ lệch +1, +37, +100 ngày.
+- Tên đã chốt trong mã: cột X = `orders.collect_on_behalf_amount`; dấu = `orders.agent_ledger_basis`; bảng mốc `bil_ledger_basis_start`; lệnh `GET`, `POST /api/moc-so-luong-a`; nhật ký `ledger_basis_start_set`; cờ của đơn `OrderDetailDto.soLuongA` (`null` = nháp chưa xét mốc).
+- Đỏ trước: chưa có tệp migration thì 24 ca của hai tệp bài migration đỏ, cùng tệp bài hàm thuần. Phá trigger: xem sáu dòng ngày 25/12/2026 ở `docs/SO-HANG-RAO.md`; năm phép ban đầu lọt, đã thêm hai bài.
+- Chưa chạy: `npm test` trọn bộ, e2e, kịch bản Chrome (điều phối chạy).
+
 ## Ruling và nợ
 
-(chưa có)
+Người thi công tự chọn ở L1 (không văn bản nào cấm, đảo được trước khi gộp; người kiểm soi lại):
+
+1. Trigger gác dấu đòi dấu sổ 1 đi cùng dấu phí 1. Kế hoạch chỉ định bài soát ở L7; hai dấu ghi cùng câu, cùng vị từ nên siết luôn ở cơ sở dữ liệu. Thêm trigger cấm đơn mới mang sẵn dấu.
+2. X có trigger khoá riêng (`orders_collect_on_behalf_locked`), không gộp vào trigger của K, để hai lỗi có hai mã.
+3. «Mốc không trước ngày ghi» là CHECK của bảng, không phải trigger.
+4. Lệnh đặt mốc ở `/api/moc-so-luong-a`, không dưới `/api/ledger`: bài quét Thùng rác ghim số route đọc dưới đó; route này không đọc đơn nên không sửa số ghim.
+5. Không đọc được mốc lúc xác nhận thì 503 cho mọi đơn, kể cả «Khách lẻ». Gốc lắp ráp không tiêm thì coi như chưa có mốc (khuôn `kenhThuHienTai`).
+6. Điều chỉnh công nợ CHƯA nhận `MUA_GIA_DAI_LY`, `THU_HO`: nhận bây giờ là cho ghi hai loại này vào đơn luật cũ. L6 mở cho đơn dấu 1 đã chốt.
+7. Đổi bên đặt đơn dấu 1 có phí đưa đón giữ câu báo cũ của phí; đơn dấu 1 không phí dùng câu tạm.
+
+Nợ:
+
+- Chữ tạm chờ chủ chọn, gom ở `src/shared/so-luong-a-chu-tam.ts`: nhãn nhật ký đặt mốc, hai chi tiết nhật ký (áp dụng từ, dừng), câu 403, câu ngày sai, câu ngày lùi, câu vừa đổi, câu 503 chưa đọc được mốc, câu từ chối đổi bên đặt. Tổng 9.
+- L2: ba cửa xác nhận đã đọc `mocSo` ngay trước `cocChoXacNhan`; dùng lại giá trị đó cho dấu dự kiến, không đọc lần hai. Còn thiếu vế gác «vai bên đặt đổi chen giữa» của «Chỗ dễ sai» mục 1.
+- Hai tên loại dòng mới chưa vào bảng tham chiếu (L8): chưa màn nào hiện.

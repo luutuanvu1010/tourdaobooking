@@ -89,7 +89,7 @@ test("đổi bên đặt đơn dấu 1: sang «Khách lẻ» ⇒ 409, không đ�
   const id = await donB(w);
   const truoc = { ...w.q("SELECT * FROM orders WHERE id = ?", id)[0] };
   const r = await doiKhach(w, id, KHACH_LE);
-  assert.equal(loi(r).status, 409, r.text);
+  assert.deepEqual([loi(r).status, loi(r).ma], [409, "don_can_doi_tac"], r.text); // đúng câu của cổng, không phải «vừa được người khác sửa» của lớp SQL
   assert.deepEqual({ ...w.q("SELECT * FROM orders WHERE id = ?", id)[0] }, truoc);
   const s = await doiKhach(w, id, { bookerPartyId: ORG });
   assert.equal(s.status, 200, s.text);

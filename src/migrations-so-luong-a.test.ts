@@ -3,7 +3,9 @@
 // Khoá «đơn đã xong» phủ mọi cột: NT-R6, NT-R6b, NT-R6c ở src/migrations-orders-da-giao.test.ts; khoá Thùng rác phủ mọi cột: cotLotThungRac ở src/migrations-thung-rac-don.test.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gieoLyDoHuy } from "../tests/audit/huy-don.mjs"; // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 
@@ -17,7 +19,19 @@ type Row = Record<string, unknown>;
 const run = (db: DatabaseSync, sql: string, ...a: V[]) => db.prepare(sql).run(...a);
 const hang = (db: DatabaseSync, sql: string, ...a: V[]): Row[] => db.prepare(sql).all(...a).map((r) => ({ ...(r as Row) }));
 const mo = (list: string[]) => { const db = new DatabaseSync(":memory:"); db.exec("PRAGMA foreign_keys = OFF"); for (const f of list) db.exec(sqlOf(f)); return db; };
-const moSau = () => mo(files);
+// Dựng từ mọi migration mất gần một giây: dựng MỘT bản mẫu cho cả tệp rồi chép (mỗi bài vẫn một cơ sở dữ liệu riêng).
+const TAM = mkdtempSync(join(tmpdir(), "so-luong-a-"));
+process.on("exit", () => rmSync(TAM, { recursive: true, force: true }));
+let soBan = 0;
+const moSau = () => {
+  const mau = join(TAM, "mau.sqlite");
+  if (soBan === 0) mo(files).exec(`VACUUM INTO '${mau}'`);
+  const ban = join(TAM, `${++soBan}.sqlite`);
+  copyFileSync(mau, ban);
+  const db = new DatabaseSync(ban);
+  db.exec("PRAGMA journal_mode = MEMORY; PRAGMA synchronous = OFF; PRAGMA foreign_keys = OFF");
+  return db;
+};
 const chan = (db: DatabaseSync, re: RegExp, sql: string, ...a: V[]) => assert.throws(() => run(db, sql, ...a), re, sql);
 
 /** Đơn nháp một dịch vụ 100.000 ₫. */
@@ -87,6 +101,19 @@ test("dấu: chỉ NULL → 0 / 1 trong chính câu xác nhận; không đổi, 
   chan(db, /agent_ledger_basis_locked:/, `INSERT INTO orders (id, order_code, staff_id, customer_name, customer_phone, created_at, updated_at, agent_ledger_basis) VALUES ('m', 'TD-m', 's1', 'K', '0900000009', '${AT}', '${AT}', 0)`);
 });
 
+test("dấu đã có thì không đổi được KỂ CẢ trong câu xác nhận (nháp mang sẵn dấu chỉ có khi lớp chặn lúc chèn bị gỡ — hai lớp độc lập)", () => {
+  const db = moSau();
+  db.exec("DROP TRIGGER orders_agent_ledger_basis_insert");
+  nhap(db, "a");
+  run(db, `INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, created_at, updated_at, agent_ledger_basis)
+    VALUES ('m', 'TD-m', 's1', 'draft', 'K', '0900000009', 100000, 100000, 100000, ?, ?, 0)`, AT, AT);
+  run(db, "UPDATE order_service SET order_id = 'm' WHERE order_id = 'a'");
+  run(db, "UPDATE order_item SET order_id = 'm' WHERE order_id = 'a'");
+  assert.throws(() => xacNhan(db, "m", 1), /agent_ledger_basis_locked:/);
+  assert.throws(() => xacNhan(db, "m", null, 1), /agent_ledger_basis_locked:/);
+  xacNhan(db, "m", 0, 1);
+});
+
 test("mọi đơn dấu 1 mang dấu phí đưa đón 1: xác nhận với dấu sổ 1 mà dấu phí 0 hoặc trống bị chặn; dấu sổ 0 đi với dấu phí nào cũng được", () => {
   const db = moSau();
   nhap(db, "a");
@@ -125,6 +152,20 @@ for (const [ten, dungTt, k, x] of TRANG_THAI) {
     }
   });
 }
+
+test("đo RIÊNG từng khoá (gỡ mọi trigger khác của orders): mỗi khoá tự đủ ở mọi trạng thái, không nhờ khoá sau chốt hay luật chuyển trạng thái che hộ", () => {
+  for (const [cot, trigger, ma, viTri] of [["declared_deposit", "orders_declared_deposit_locked", /declared_deposit_locked:/, 2], ["collect_on_behalf_amount", "orders_collect_on_behalf_locked", /collect_on_behalf_locked:/, 3]] as const) {
+    for (const tt of TRANG_THAI) {
+      const db = moSau();
+      nhap(db, "o", { khai: 30_000 });
+      tt[1](db, "o");
+      for (const t of hang(db, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'orders' AND name <> ?", trigger)) db.exec(`DROP TRIGGER "${String(t.name)}"`);
+      const cau = `UPDATE orders SET ${cot} = 50000 WHERE id = 'o'`;
+      if (tt[viTri]) assert.equal(run(db, cau).changes, 1, `${cot} — ${tt[0]}`); else chan(db, ma, cau);
+      if (tt[0] === "dấu 1, đã huỷ") chan(db, ma, `UPDATE orders SET status = 'confirmed', ${cot} = 50000 WHERE id = 'o'`); // «hồi sinh» đơn huỷ kèm đổi số
+    }
+  }
+});
 
 test("đơn dấu 1: đổi hai số trong CÙNG câu huỷ hoặc câu chốt / Hoàn thành bị chặn (lệnh sửa số đứng riêng)", () => {
   const db = moSau();
