@@ -78,6 +78,18 @@ Trước L2, ba nợ người kiểm L1 tìm ra: (a) đổi khách của đơn d
 - E2E trên D1 cục bộ, 16 bộ, xanh hết: khoan-nop, khoan-nop-thay, cong-no-dai-ly, tra-luc-checkin, ve-dien-tu, coc-don-huy, so-dai-ly-dot-2, dat-coc, dieu-chinh-duyet, gop-ho-so, booker, xac-nhan-don, gui-don, orders, tra-sau, phan-dinh. Các bộ này chạy đơn dấu 0; CHƯA có bộ e2e cho đơn dấu 1.
 - Chưa chạy: `npm test` trọn bộ, kịch bản Chrome (điều phối chạy).
 
+### Kết quả kiểm L2 (người kiểm độc lập, 25/12/2026): ĐẠT CÓ ĐIỀU KIỆN; các chỗ đã sửa trước khi vào L3
+
+| Phát hiện | Xử lý |
+|---|---|
+| `src/chia-se-ban-sao.test.ts` đỏ: ba tệp bài ở `src/modules/billing/` nhập khẩu `tests/audit/` | dời ra gốc `src/` với tên `so-luong-a-*`; không khai ở `bai-kiem-goc-di.json` vì khung chúng dùng ở lại |
+| `src/huong-dan-may-canh.test.ts` đỏ ở bài «Kho vé điện tử» | đã đọc lại cả bài: câu «khoản còn chờ Kế toán xác nhận chưa đủ để mở» sai với tiền mặt nhân viên thu ở đơn dấu 1; thêm một câu ngoại lệ rồi mới ghi dấu vân |
+| «Công ty thu» tiền mặt do người không phải Kế toán khai còn được nhận | 409 `chi_toi_thu_hoac_tai_quay`, câu tạm |
+| Kế toán ghi được người thu là thành viên của tổ chức đặt đơn | nhập và sửa khoản thu dùng `nguoiGiuCoQuyenDoiTac`, 409 câu ADR-0284 Đ11 |
+| Bốn chỗ chưa ai canh | thêm bài: `GIAM_GIA_BEN_DAT` ở trigger; dấu dự kiến ở «Gửi xác nhận»; giảm giá bên đặt ở điều chỉnh; Kế toán huỷ khoản chờ khi vé đã gửi, đã dùng |
+
+Hành vi đang có, chủ CHƯA quyết đổi gì (bài chỉ ghim lại): Kế toán huỷ khoản tiền mặt báo sai sau khi vé đã gửi khách thì không vé nào bị thu; vé đã dùng giữ nguyên, vé chưa dùng quét ra vàng `CHUA_THU_DU`, người quét vẫn cho đi được.
+
 ## Ruling và nợ
 
 Người thi công tự chọn ở L1 (không văn bản nào cấm, đảo được trước khi gộp; người kiểm soi lại):
@@ -114,15 +126,15 @@ Người thi công tự chọn ở L2 (văn bản không nói thẳng, theo khu�
 Chờ quyết (chưa làm, giữ như hôm nay):
 
 - **Q1. Đơn dấu 1 có Tổng công nợ ≤ 0** (hoa hồng bằng cả giá bán): ADR-0282 Đ2 câu cuối giữ cửa vé theo sổ bán lẻ, mà sổ đơn dấu 1 không ghi tiền khách trả đối tác, nên vé chỉ mở khi nhân viên Tour Đảo ghi thu đủ giá bán. ADR-0287 không nói ca này.
-- **Q2. «Công ty thu» tiền mặt do nhân viên khai** ở đơn dấu 1: giữ luật cũ (dòng giữ hộ trên người khai, chờ «Công ty đã nhận»), cửa vé KHÔNG cộng. ADR-0287 mục 1 chỉ nói «Tôi thu».
+- **Q2. «Công ty thu» tiền mặt do nhân viên khai** ở đơn dấu 1: ĐÃ ĐÓNG sau lượt kiểm L2: máy chủ từ chối, theo ADR-0284 Đ7 (văn phòng chỉ còn «Tôi thu» tiền mặt và «Khách trả tại quầy»). Kế toán vẫn chọn «Công ty thu» được.
 - **Q3. Đơn kênh thu Tắt mang dấu 1:** luật ADR-0178 chỉ nhận người thu là người lập, mà người lập là phía đối tác, nên không ai ghi được khoản thu nào, kể cả hướng dẫn viên. Chưa văn bản nào nói có phải ý chủ không.
-- **Q4. «Tôi thu» không phải tiền mặt** ở đơn dấu 1: gần như không tới được (đơn đối tác chỉ nhận tiền mặt, trừ khoản của chính người lập); tới được thì ghi nhận ngay như cũ.
+- **Q4. «Tôi thu» không phải tiền mặt** ở đơn dấu 1: máy chủ TỪ CHỐI, 409 `don_doi_tac_chi_tien_mat` (đơn đối tác chỉ thu hộ tiền mặt; ngoại lệ «khoản của chính người lập là đối tác» không tới được vì tài khoản Đối tác bị chặn trước). Bản ghi đầu nói «ghi nhận ngay» là sai, sửa sau lượt kiểm L2. Không còn chờ quyết.
 - **Q5. Gộp hồ sơ bên đặt của đơn dấu 1 vào hồ sơ không phải đối tác:** lệnh gộp không xét «chỉ đổi sang đối tác trả phí» của ADR-0283 Đ1. Chưa sửa.
 
 Nợ của L2:
 
 - **Đơn cũ, chỉ báo:** vế phí đưa đón (ADR-0251 Q1.4) trong câu của `changeBooker` có cùng lỗi với việc (a): đơn dấu 0 có phí, đối tác đã thôi vai, chỉ sửa tên khách ⇒ 409 `stale`. Đã tái hiện, KHÔNG sửa.
-- Chữ tạm thêm bảy, tổng 16, ở `src/shared/so-luong-a-chu-tam.ts`: nhãn nhật ký xác nhận tiền mặt; nút, câu hỏi lại, câu báo xong của Kế toán; nhãn khoản trong hàng chờ; cụm trong câu giữ bước chốt; câu tạm của bước chốt (L5 bỏ). Nút đã có dòng «chờ chọn» ở bảng tham chiếu.
+- Chữ tạm thêm tám (cả câu từ chối «Công ty thu»), tổng 17, ở `src/shared/so-luong-a-chu-tam.ts`: nhãn nhật ký xác nhận tiền mặt; nút, câu hỏi lại, câu báo xong của Kế toán; nhãn khoản trong hàng chờ; cụm trong câu giữ bước chốt; câu tạm của bước chốt (L5 bỏ). Nút đã có dòng «chờ chọn» ở bảng tham chiếu.
 - L4: màn hướng dẫn viên ghi «Đã báo thu, chờ Kế toán xác nhận»; hộp «Nhập khoản thu» còn hiện lựa chọn mà máy chủ từ chối; phiếu công nợ hiện dòng chờ (`nop.nhanVienCho` đã có trong DTO). Khoản tiền mặt chờ ở Trang chủ chưa có nút, xác nhận ở trang đơn.
 - L5: `tienCuaDon` còn tính phần máy sẽ ghi cho đơn dấu 1; hộp hỏi lại của bước chốt chưa đổi.
 - L6: chuyển tiền vào đơn đã có số «khách đã trả đối tác» > 0 chưa bị chặn (số do gốc lắp ráp tiêm); `ghiHoanKhach` chưa đổi.
