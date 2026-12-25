@@ -50,7 +50,7 @@ Lệnh đã chạy:
 | Lệnh | Kết quả |
 |---|---|
 | `npm run typecheck` | 0 lỗi |
-| `npm test` (đủ bộ) | @@NPM_TEST@@ |
+| `npm test` (đủ bộ, trên `b396e63`, tức bản cuối trước khi điền dòng này) | bộ chính 12.651 bài: **12.647 đạt, 0 đỏ**, 4 bài có sẵn mang dấu «việc để sau»; bài đo giờ của hook 1/1 đạt; cả hai bước thoát 0. Sau lượt chạy này chỉ sửa đúng tệp báo cáo này |
 | Bốn tệp quét Thùng rác (`src/thung-rac-quet-duong-doc-*.test.ts`, `src/thung-rac-quet-ho-so-*.test.ts`) | 52/52 đạt |
 | Kịch bản Chrome `the-doi-tac-no-smoke.mjs` | 24/24 bước, khổ 390 và 1280, có axe |
 | Kịch bản «đơn sống đứng cạnh đơn đã xoá» của người đánh giá (ngoài kho), khổ 360, 390, 1024, 1280 | không tràn ngang; mép cột số của hai loại dòng trùng nhau ở cả bốn khổ |
@@ -75,7 +75,7 @@ Lệnh đã chạy:
 
 - Cần triển khai lên bản chạy thật (đổi giao diện và thêm một route đọc). Không migration. Mục nhật ký thay đổi 3.118 đã có, số và ngày là tạm.
 - **Mã nằm trên máy phiên đám mây, chưa lên GitHub** (AI không được đẩy; máy Mac không gắn được vào phiên). Ngày 25/12 gửi chủ một tệp gói của nhánh `the-doi-tac-no` qua ứng dụng, để phiên trên máy Mac nhận.
-- Lần lưu «đơn trong Thùng rác vẫn tính (đúng đặc tả; CHƯA được chủ duyệt riêng)» cần lời chủ trước khi gộp. Không đồng ý thì hoàn lại đúng lần lưu đó (thẻ trở về cách không tính đơn đã xoá), rồi sửa mấy dòng tương ứng ở báo cáo này và sổ điều phối.
+- Lần lưu «đơn trong Thùng rác vẫn tính (đúng đặc tả; CHƯA được chủ duyệt riêng)» cần lời chủ trước khi gộp. Không đồng ý thì hoàn lại đúng lần lưu đó (thẻ trở về cách không tính đơn đã xoá), rồi sửa mấy dòng tương ứng ở báo cáo này và sổ điều phối. Đã thử trên một bản chép ngoài kho: mã và bài kiểm hoàn sạch, chỉ sổ điều phối vướng một chỗ phải sửa tay; kiểm kiểu 0 lỗi; các bài của thẻ, bốn tệp quét Thùng rác và bốn tệp canh liên quan 184/184 đạt. Chưa chạy trọn bộ trên bản đó.
 - Phần 1b («đối tác tự xem») dựng trên hàm `donNoDoiTac` của bản này.
 
 ## 6. Cần chủ quyết
