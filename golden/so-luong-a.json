@@ -1,0 +1,154 @@
+{
+  "_ghi_chu": "Sổ của Công ty chỉ ghi số đối tác phải trả Tour Đảo (ADR-0283) và tiền mặt nhân viên thu hộ chờ Kế toán xác nhận (ADR-0287). AI chép số từ các bảng ví dụ của hai ADR đã duyệt ngày 25/12/2026; hai ca SV-LA-36, SV-LA-37 và bước chốt của SV-TM-02 do AI tính theo luật của ADR. MỌI ca chờ chủ dự án hoặc Kế toán xác nhận từng đồng (Hiến chương 5.17); AI không tự đánh dấu. Đơn vị: đồng. `so_doi_tac` = số dư sổ giữa đối tác và Công ty ở đơn, dương là đối tác nợ Công ty, âm là Công ty nợ đối tác. `phieu` = ba số của Phiếu công nợ (thêm `da_tra_lai` sau khi Công ty trả lại); null = đơn huỷ, không có Phiếu. `so_cong_no` = nhóm của đơn ở trang một đối tác của Sổ công nợ: `nop_truoc` «Đối tác nộp trước», `cong_ty_no` «Công ty nợ», `dang_giu` nhóm số dương (tên và cách tách nhóm này đổi ở lát L6). `cho` = tiền mặt chờ Kế toán. Bước có `ma_loi` là lệnh phải bị từ chối, số giữ nguyên. Bài: src/so-vang-so-luong-a.test.ts.",
+  "cac_ca": [
+    {
+      "ma": "SV-LA-31", "nguon": "ADR-0283 ví dụ 3.1",
+      "mo_ta": "Đơn mẫu: giá bán 1.050.000 ₫, đối tác trả Tour Đảo 997.500 ₫, khách đã trả trước cho đối tác 500.000 ₫. Số 500.000 không nằm ở cột nào.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "khach_da_tra_doi_tac": 500000},
+      "buoc": [
+        {"lenh": "xem", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 0, "con_lai": 997500}, "so_cong_no": {}, "ve_mo": false}},
+        {"lenh": "nop", "so": 997500, "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"nop_truoc": 997500}, "ve_mo": true}},
+        {"lenh": "chot", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {}}},
+        {"lenh": "hoan_thanh", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {}}}
+      ]
+    },
+    {
+      "ma": "SV-LA-32", "nguon": "ADR-0283 ví dụ 3.2",
+      "mo_ta": "Có phí đưa đón: giá đại lý 900.000 ₫, phí 50.000 ₫.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 1000, "dich_vu": "co_phi", "phi_moi_khach": 25000},
+      "buoc": [
+        {"lenh": "xem", "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 0, "con_lai": 950000}, "so_cong_no": {"dang_giu": 50000}}},
+        {"lenh": "nop", "so": 950000, "dap_an": {"so_doi_tac": -900000, "phieu": {"tong": 950000, "da_thu": 950000, "con_lai": 0}, "so_cong_no": {"nop_truoc": 900000}}},
+        {"lenh": "chot", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 950000, "con_lai": 0}, "so_cong_no": {}}},
+        {"lenh": "hoan_thanh", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 950000, "con_lai": 0}, "so_cong_no": {}}}
+      ]
+    },
+    {
+      "ma": "SV-LA-33", "nguon": "ADR-0283 ví dụ 3.3 (SV-PD-41)",
+      "mo_ta": "Hướng dẫn viên thu hộ cả 1.000.000 ₫ của khách; đối tác chỉ phải trả 950.000 ₫ nên Tour Đảo nợ lại 50.000 ₫.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 1000, "dich_vu": "co_phi", "phi_moi_khach": 25000},
+      "buoc": [
+        {"lenh": "hdv_thu", "so": 1000000, "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 0, "con_lai": 950000}, "so_cong_no": {"dang_giu": 50000}}},
+        {"lenh": "chot", "ma_loi": "not_deliverable", "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 0, "con_lai": 950000}, "so_cong_no": {"dang_giu": 50000}}},
+        {"lenh": "kt_xac_nhan_thu", "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": -50000}, "so_cong_no": {"dang_giu": 50000}}},
+        {"lenh": "chot", "dap_an": {"so_doi_tac": -50000, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": -50000}, "so_cong_no": {"cong_ty_no": 50000}}},
+        {"lenh": "cong_ty_tra", "so": 50000, "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": 0, "da_tra_lai": 50000}, "so_cong_no": {}}},
+        {"lenh": "hoan_thanh", "ma_loi": "not_completable", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": 0, "da_tra_lai": 50000}, "so_cong_no": {}}},
+        {"lenh": "hdv_nop", "so": 1000000, "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": 0, "da_tra_lai": 50000}, "so_cong_no": {}}},
+        {"lenh": "hoan_thanh", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": 0, "da_tra_lai": 50000}, "so_cong_no": {}}}
+      ]
+    },
+    {
+      "ma": "SV-LA-34", "nguon": "ADR-0283 ví dụ 3.4",
+      "mo_ta": "Huỷ đơn sau khi đối tác đã chuyển 997.500 ₫: Tour Đảo nợ lại đúng số đó, không đòi 500.000 ₫ khách đưa đối tác. Đơn huỷ không có Phiếu.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "khach_da_tra_doi_tac": 500000},
+      "buoc": [
+        {"lenh": "nop", "so": 997500, "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"nop_truoc": 997500}}},
+        {"lenh": "huy", "dap_an": {"so_doi_tac": -997500, "phieu": null, "so_cong_no": {"cong_ty_no": 997500}}},
+        {"lenh": "cong_ty_tra", "so": 997500, "dap_an": {"so_doi_tac": 0, "phieu": null, "so_cong_no": {}}}
+      ]
+    },
+    {
+      "ma": "SV-LA-35", "nguon": "ADR-0283 ví dụ 3.5",
+      "mo_ta": "Bớt từ hai khách còn một sau khi đối tác đã chuyển đủ 997.500 ₫; nợ mới 498.750 ₫.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau"},
+      "buoc": [
+        {"lenh": "nop", "so": 997500, "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"nop_truoc": 997500}}},
+        {"lenh": "bot_khach", "so": 1, "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 498750, "da_thu": 997500, "con_lai": -498750}, "so_cong_no": {"nop_truoc": 997500}}},
+        {"lenh": "cong_ty_tra", "so": 498750, "ma_loi": "tra_khoan_nop_truoc", "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 498750, "da_thu": 997500, "con_lai": -498750}, "so_cong_no": {"nop_truoc": 997500}}},
+        {"lenh": "chot", "dap_an": {"so_doi_tac": -498750, "phieu": {"tong": 498750, "da_thu": 997500, "con_lai": -498750}, "so_cong_no": {"cong_ty_no": 498750}}},
+        {"lenh": "cong_ty_tra", "so": 498750, "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 498750, "da_thu": 997500, "con_lai": 0, "da_tra_lai": 498750}, "so_cong_no": {}}}
+      ]
+    },
+    {
+      "ma": "SV-LA-36", "nguon": "ADR-0284 ví dụ 3, ADR-0283 Đ6 «Siết hai»",
+      "mo_ta": "Đối tác nhờ thu hộ 550.000 ₫ và đã chuyển đủ 997.500 ₫: chưa chốt được tới khi thu xong và Kế toán xác nhận; chốt xong Tour Đảo nợ lại đối tác đúng 550.000 ₫.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "checkin": true, "khach_da_tra_doi_tac": 500000, "nho_thu_ho": 550000},
+      "buoc": [
+        {"lenh": "nop", "so": 997500, "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"nop_truoc": 997500}, "ve_mo": true}},
+        {"lenh": "chot", "ma_loi": "not_deliverable", "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"nop_truoc": 997500}}},
+        {"lenh": "hdv_thu", "so": 550000, "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"nop_truoc": 997500}}},
+        {"lenh": "kt_xac_nhan_thu", "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 997500, "da_thu": 1547500, "con_lai": -550000}, "so_cong_no": {"nop_truoc": 997500}}},
+        {"lenh": "chot", "dap_an": {"so_doi_tac": -550000, "phieu": {"tong": 997500, "da_thu": 1547500, "con_lai": -550000}, "so_cong_no": {"cong_ty_no": 550000}}}
+      ]
+    },
+    {
+      "ma": "SV-LA-37", "nguon": "Lời chủ dự án 25/12/2026 («cho Kế toán xác nhận cả hai khoản»)",
+      "mo_ta": "Khách trả đủ 1.050.000 ₫ cho hướng dẫn viên, đối tác cũng đã chuyển 997.500 ₫: Kế toán xác nhận cả hai; phần vượt 997.500 ₫ thành Tour Đảo nợ lại đối tác.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau"},
+      "buoc": [
+        {"lenh": "nop_cho", "so": 997500, "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 0, "con_lai": 997500}, "so_cong_no": {}}},
+        {"lenh": "hdv_thu", "so": 1050000, "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 0, "con_lai": 997500}, "so_cong_no": {}}},
+        {"lenh": "kt_xac_nhan_thu", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 1050000, "con_lai": -52500}, "so_cong_no": {}}},
+        {"lenh": "kt_xac_nhan_nop", "ma_loi": "nop_vuot_chua_xem", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 1050000, "con_lai": -52500}, "so_cong_no": {}}},
+        {"lenh": "kt_xac_nhan_nop", "vuot_da_xem": 997500, "dap_an": {"so_doi_tac": -997500, "phieu": {"tong": 997500, "da_thu": 2047500, "con_lai": -1050000}, "so_cong_no": {"nop_truoc": 997500}}},
+        {"lenh": "chot", "dap_an": {"so_doi_tac": -1050000, "phieu": {"tong": 997500, "da_thu": 2047500, "con_lai": -1050000}, "so_cong_no": {"cong_ty_no": 1050000}}}
+      ]
+    },
+    {
+      "ma": "SV-TM-01", "nguon": "ADR-0287, dòng 1 của bảng ví dụ",
+      "mo_ta": "Hướng dẫn viên ghi thu 550.000 ₫: nợ chưa giảm, có phần chờ xác nhận, vé mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "checkin": true, "da_nop": 447500},
+      "buoc": [
+        {"lenh": "xem", "dap_an": {"so_doi_tac": -447500, "phieu": {"tong": 997500, "da_thu": 447500, "con_lai": 550000}, "so_cong_no": {"nop_truoc": 447500}, "cho": 0, "ve_mo": false}},
+        {"lenh": "hdv_thu", "so": 550000, "dap_an": {"so_doi_tac": -447500, "phieu": {"tong": 997500, "da_thu": 447500, "con_lai": 550000}, "so_cong_no": {"nop_truoc": 447500}, "cho": 550000, "ve_mo": true}}
+      ]
+    },
+    {
+      "ma": "SV-TM-02", "nguon": "ADR-0287, dòng 2 của bảng ví dụ",
+      "mo_ta": "Kế toán xác nhận: nợ về 0, vé mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "checkin": true, "da_nop": 447500},
+      "buoc": [
+        {"lenh": "hdv_thu", "so": 550000, "dap_an": {"so_doi_tac": -447500, "phieu": {"tong": 997500, "da_thu": 447500, "con_lai": 550000}, "so_cong_no": {"nop_truoc": 447500}, "cho": 550000, "ve_mo": true}},
+        {"lenh": "kt_xac_nhan_thu", "dap_an": {"so_doi_tac": -447500, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"nop_truoc": 447500}, "cho": 0, "ve_mo": true}},
+        {"lenh": "chot", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {}}}
+      ]
+    },
+    {
+      "ma": "SV-TM-03", "nguon": "ADR-0287, dòng 3 của bảng ví dụ",
+      "mo_ta": "Hướng dẫn viên chỉ ghi 300.000 ₫: nợ 550.000 ₫, chờ 300.000 ₫, vé khoá.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "checkin": true, "da_nop": 447500},
+      "buoc": [
+        {"lenh": "hdv_thu", "so": 300000, "dap_an": {"so_doi_tac": -447500, "phieu": {"tong": 997500, "da_thu": 447500, "con_lai": 550000}, "so_cong_no": {"nop_truoc": 447500}, "cho": 300000, "con_nop_duoc": 250000, "ve_mo": false}}
+      ]
+    },
+    {
+      "ma": "SV-TM-04", "nguon": "ADR-0287, dòng 4 của bảng ví dụ",
+      "mo_ta": "Kế toán huỷ khoản báo sai: nợ giữ 550.000 ₫, vé chưa gửi thì khoá lại.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "checkin": true, "da_nop": 447500},
+      "buoc": [
+        {"lenh": "hdv_thu", "so": 550000, "dap_an": {"so_doi_tac": -447500, "phieu": {"tong": 997500, "da_thu": 447500, "con_lai": 550000}, "so_cong_no": {"nop_truoc": 447500}, "cho": 550000, "ve_mo": true}},
+        {"lenh": "kt_huy_thu", "dap_an": {"so_doi_tac": -447500, "phieu": {"tong": 997500, "da_thu": 447500, "con_lai": 550000}, "so_cong_no": {"nop_truoc": 447500}, "cho": 0, "ve_mo": false}}
+      ]
+    },
+    {
+      "ma": "SV-TM-05", "nguon": "ADR-0287, dòng 5 của bảng ví dụ",
+      "mo_ta": "Đang chờ đủ 550.000 ₫: đối tác còn được nộp 0 ₫, không mã QR.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "checkin": true, "da_nop": 447500},
+      "buoc": [
+        {"lenh": "hdv_thu", "so": 550000, "dap_an": {"so_doi_tac": -447500, "phieu": {"tong": 997500, "da_thu": 447500, "con_lai": 550000}, "so_cong_no": {"nop_truoc": 447500}, "cho": 550000, "con_nop_duoc": 0, "ve_mo": true}}
+      ]
+    },
+    {
+      "ma": "SV-TM-06", "nguon": "ADR-0287, dòng 6 của bảng ví dụ",
+      "mo_ta": "Đơn cũ, không theo cách ghi mới: hướng dẫn viên ghi thu là nợ giảm ngay.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "checkin": true, "da_nop": 447500, "don_cu": true},
+      "buoc": [
+        {"lenh": "hdv_thu", "so": 550000, "dap_an": {"phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "cho": 0, "ve_mo": true}}
+      ]
+    }
+  ]
+}

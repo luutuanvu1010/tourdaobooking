@@ -9,6 +9,7 @@ import { oMaGiaoDich } from "./o-ma-giao-dich";
 import { ACCEPT_ANH_PDF, chuanBiBienLai } from "./thu-nho-anh";
 import { NHAN_O_BIEN_LAI, NHAN_XEM_BIEN_LAI, cauTrangThaiBienLai } from "../src/shared/bien-lai";
 import { NHAN_TRANG_THAI_NOP, NUT_DA_CHUYEN_TIEN, NUT_GHI_THAY, TEN_KHOAN_NOP, dongKhachDaTra, dongKhachDaTraDoiTac, duongBienLaiNop, khaiKhachDaTra } from "../src/shared/cong-no-dai-ly";
+import { CHU_TAM } from "../src/shared/so-luong-a-chu-tam";
 import { ngayDayDu, vnToday } from "../src/shared/vn-date";
 
 const loiCua = (err: unknown): string => (err instanceof ApiError ? err.message : "Không gửi được — kiểm tra mạng rồi thử lại.");
@@ -49,6 +50,8 @@ function dongKhoan(orderId: string, k: Api.KhoanNopDto, xacNhanDuoc: boolean, ta
       "div",
       { class: "stack", "data-khoi": "xac-nhan-nop", role: "group", "aria-label": "Xác nhận khoản nộp" },
       h("p", null, `Đã đối chiếu sao kê: công ty đã nhận ${vnd(k.soTien)} của đại lý? Khoản này sẽ trừ vào công nợ của đơn.`),
+      // Đơn theo cách ghi sổ mới: khách và đối tác cùng trả ⇒ nói rõ số vượt TRƯỚC khi bấm; số đó gửi lại để máy chủ đối chiếu.
+      k.vuotCongNo ? h("p", { class: "alert warn", "data-khoi": "nop-vuot" }, CHU_TAM.nopVuotCongNo(vnd(k.vuotCongNo))) : null,
       h("div", { class: "grid two" }, ...ma.o),
       h("div", { class: "handler-actions" }, chac, thoi),
     );
@@ -61,7 +64,7 @@ function dongKhoan(orderId: string, k: Api.KhoanNopDto, xacNhanDuoc: boolean, ta
       try {
         const url = `/api/orders/${encodeURIComponent(orderId)}/khoan-nop/${encodeURIComponent(k.id)}/xac-nhan`;
         // Cùng mã ở đơn khác (một lần chuyển trả nhiều đơn): hộp «Có thể trùng», «Vẫn ghi» gửi lại kèm lý do.
-        await guiCoCanhBaoTrung((boQua) => api(url, { method: "POST", body: { ...d, ...(boQua ? { boQuaTrung: boQua } : {}) } }), chac);
+        await guiCoCanhBaoTrung((boQua) => api(url, { method: "POST", body: { ...d, ...(k.vuotCongNo ? { vuotDaXem: k.vuotCongNo } : {}), ...(boQua ? { boQuaTrung: boQua } : {}) } }), chac);
         taiLai();
       } catch (err) {
         chac.disabled = false;

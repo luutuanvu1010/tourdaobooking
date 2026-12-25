@@ -86,7 +86,8 @@ function dongDuKien(dongPhieu) {
   if (tt.trangThai === "THIEU" || tt.trangThai === "VUOT") return { loi: tt.trangThai };
   try {
     const nhap = sinhPhieuDaGiao({ congTyId: CONG_TY, nguoiHuongPartyId: tt.trangThai === "DU" ? tt.nguoiHuongPartyId : null, giamGiaBenDat: 0, dong });
-    return { du: nhap.filter((d) => d.kind === "HOA_HONG" || d.kind === "GIA_VON").map((d) => ({ kind: d.kind, dv: d.orderServiceId, ben: d.creditorPartyId, so: d.amount })) };
+    // ADR-0283 Đ5: phiếu chốt của đơn theo luật sổ mới KHÔNG có dòng hoa hồng (có là vi phạm); giá vốn như cũ.
+    return { du: nhap.filter((d) => (d.kind === "HOA_HONG" && Number(dongPhieu[0].luat_moi) !== 1) || d.kind === "GIA_VON").map((d) => ({ kind: d.kind, dv: d.orderServiceId, ben: d.creditorPartyId, so: d.amount })) };
   } catch (e) {
     return { loi: String(e?.message ?? e) };
   }

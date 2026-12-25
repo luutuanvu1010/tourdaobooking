@@ -177,7 +177,7 @@ export const receiptModule: AppModule = {
       const xemKhoan = (laTaiKhoanDoiTac(staff) ? can(staff, "dai-ly.nop.xem", { ownerId: staff.id, quanLyBenDat }) : can(staff, "dai-ly.nop.xem")) || lamThay;
       const nop = {
         nopCho: so.nopCho, congTyCho: so.phieu.congTyCho, ...(so.phieu.nhanVienCho > 0 ? { nhanVienCho: so.phieu.nhanVienCho } : {}), tran: so.tran, ghiDuoc, ghiThay, khachDaTra: ghiDuoc || ghiThay ? (order.deliveredAt ? 0 : so.khachDaTra) : null, theoCongNo: so.theoCongNo,
-        xacNhanDuoc: !laTaiKhoanDoiTac(staff) && can(staff, "dai-ly.nop.xac-nhan"), khoan: xemKhoan ? await khoanNopDto(env.DB, so.khoan, staff.id, !laTaiKhoanDoiTac(staff) && can(staff, "dai-ly.nop.xac-nhan")) : [],
+        xacNhanDuoc: !laTaiKhoanDoiTac(staff) && can(staff, "dai-ly.nop.xac-nhan"), khoan: xemKhoan ? await khoanNopDto(env.DB, so.khoan, staff.id, !laTaiKhoanDoiTac(staff) && can(staff, "dai-ly.nop.xac-nhan"), so.luatSoMoi ? so.phieu.conLai : null) : [],
       };
       const tk = so.tran > 0 ? await taiKhoanNhanTienHienHanh(env.DB) : null;
       const soQr = ghiThay ? kiemSoTienQr({ daGiao: false, conLai: so.tran, soTienRaw: url.searchParams.get("soTien") }) : null;

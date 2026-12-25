@@ -68,6 +68,8 @@ export const soCanChuyen = (nop: { tran: number; nhanVienCho?: number } | null |
  */
 export const khaiKhachDaTra = (v: { soTien: number; tran: number; khachDaTra: number; theoCongNo: boolean }): number => (v.theoCongNo && v.soTien < v.tran ? 0 : v.khachDaTra);
 
+/** Dòng của Phiếu sau bước chốt ở đơn theo luật sổ mới (ADR-0283 Đ7, tên chủ duyệt ở câu 3). */
+export const NHAN_DA_TRA_LAI = "Tour Đảo đã trả lại đối tác";
 /** Nút ghi khoản nộp trên phiếu (Đ2 mục 4). */
 export const NUT_DA_CHUYEN_TIEN = "Đã chuyển tiền";
 /** Tên khoản (Đ2 mục 4, 7). */

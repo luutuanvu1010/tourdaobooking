@@ -3484,6 +3484,8 @@ export interface PhieuCongNoDto {
   dong: { ten: string; giaDaiLy: number; thieuMuc: boolean; mienPhi: boolean }[];
   tong: number;
   daThu: number;
+  /** ADR-0283 Đ7: Tour Đảo đã trả lại đối tác — chỉ ở đơn theo luật sổ mới đã qua bước «Đối tác đã trả đủ», khác 0. Khi đó `conLai` = `tong` − `daThu` + số này. */
+  daTraLai?: number;
   conLai: number;
   hanTra: string | null;
   qr: QrThanhToanDto | null;
@@ -3526,9 +3528,11 @@ export interface KhoanNopDto {
   khachDaTraKem: number | null;
   /** Chỉ đúng với người giữ ô xác nhận và khoản còn chờ: ảnh biên lai trùng ảnh của một khoản nộp / khoản thu khác. Cảnh báo, không chặn. Băm ảnh không bao giờ ra ngoài. */
   bienLaiTrung?: boolean;
+  /** Đơn theo luật sổ mới (lời chủ 25/12/2026): phần khoản nộp còn chờ này vượt Công nợ còn lại lúc đọc. Chỉ có khi > 0 và người xem giữ ô xác nhận; màn nói rõ rồi gửi lại ở `vuotDaXem`. */
+  vuotCongNo?: number;
 }
-/** Thân `POST /api/orders/:id/khoan-nop/:nopId/xac-nhan` (kiểm toán 14/11): mã giao dịch + số thực chuyển theo sao kê BẮT BUỘC; `boQuaTrung` khi gửi lại sau cảnh báo cùng mã khác đơn. */
-export interface XacNhanKhoanNopRequest { maGiaoDich: string; soThucChuyen: number; boQuaTrung?: { ma: string; lyDo: string }[] }
+/** Thân `POST /api/orders/:id/khoan-nop/:nopId/xac-nhan` (kiểm toán 14/11): `vuotDaXem` = số vượt người bấm đã thấy (đơn theo luật sổ mới; khác số lúc ghi ⇒ 409 `nop_vuot_chua_xem`); mã giao dịch + số thực chuyển theo sao kê BẮT BUỘC; `boQuaTrung` khi gửi lại sau cảnh báo cùng mã khác đơn. */
+export interface XacNhanKhoanNopRequest { maGiaoDich: string; soThucChuyen: number; boQuaTrung?: { ma: string; lyDo: string }[]; vuotDaXem?: number }
 /** Thân `POST /api/orders/:id/khoan-nop` (ADR-0182 Đ2 mục 4). `khachDaTra` = số X máy chủ đã gửi ở phiếu (đơn theo luật sổ mới: luôn 0, gửi số khác bị từ chối — ADR-0283 Đ3); `bienLai` BẮT BUỘC (base64, khuôn ADR-0196). */
 export interface KhoanNopRequest { soTien: number; ngayChuyen: string; khachDaTra: number; bienLai: { noiDung: string } }
 /** `GET /api/ledger/khoan-nop-cho` (Kế toán, Quản trị, Toàn quyền): khoản nộp đang chờ; `coCongTyCho` = đơn còn khoản «Công ty thu» chờ đối chiếu (Đ2 mục 4 — hiện cạnh nhau). */
