@@ -241,7 +241,8 @@ test("danh sách khoản nộp chờ: tiền mặt nhân viên chờ không bị
 });
 
 // Chủ dự án chốt 25/12/2026 (chọn «1», làm rõ ADR-0287 mục 6): vé đã gửi khách giữ cảnh báo vàng, người quét gọi văn phòng rồi quyết; «khoá lại» chỉ áp cho vé CHƯA gửi.
-for (const checkin of [false, true]) test(`${checkin ? "đơn «Trả lúc check-in»" : "đơn thường"} — Kế toán huỷ khoản chờ khi vé đã gửi khách và một vé đã dùng: vé đã dùng giữ nguyên, vé chưa dùng không bị thu nhưng quét ra cảnh báo vàng «chưa thu đủ», câu theo hình thức của đơn (ADR-0282 Đ9)`, async () => {
+for (const nho of [null, 0, 300_000]) test(`${nho === null ? "đơn thường" : nho === 0 ? "đơn «Trả lúc check-in» không nhờ thu hộ" : "đơn «Trả lúc check-in» nhờ thu hộ 300.000"} — Kế toán huỷ khoản chờ khi vé đã gửi khách và một vé đã dùng: vé đã dùng giữ nguyên, vé chưa dùng không bị thu nhưng quét ra cảnh báo vàng «chưa thu đủ», câu bảo thu rồi quét lại chỉ khi còn phải thu của khách (ADR-0282 Đ9, ADR-0284)`, async () => {
+  const checkin = nho !== null;
   const w = await dung({ checkin });
   await datMocSo(w);
   // Dịch vụ mẫu có vé Tour Đảo, kho 2 vé (khuôn src/modules/ve-dien-tu/quet-route.test.ts); đơn đi hôm nay để quét được.
@@ -254,7 +255,7 @@ for (const checkin of [false, true]) test(`${checkin ? "đơn «Trả lúc check
   const ve = ["A", "B"].map((c, i) => ({ noiDung: PNG(i + 1), maVe: `TD1.${c.repeat(26)}`, tuNgay: ngayVN(-1), denNgay: ngayVN(30), soSeri: lo.json.soSeri[i] }));
   assert.equal((await w.call("POST", `/api/ve/lo/${lo.json.loId}/ve`, { as: KT, body: { ve } })).json.themDuoc, 2);
   assert.equal((await w.call("POST", `/api/ve/lo/${lo.json.loId}/xac-nhan`, { as: KT, body: {} })).status, 200);
-  const id = await donB(w, checkin ? { traLucCheckin: true } : {}, [{ ...dvMau(), departDate: ngayVN(0) }]);
+  const id = await donB(w, checkin ? { traLucCheckin: true, nhoThuHo: nho } : {}, [{ ...dvMau(), departDate: ngayVN(0) }]);
   phuTrach(w, id);
   const rid = await ghi(w, id, 997_500);
   assert.equal(await veMo(w, id), true);
@@ -272,6 +273,11 @@ for (const checkin of [false, true]) test(`${checkin ? "đơn «Trả lúc check
   assert.deepEqual([veCuaDon(), w.q("SELECT count(*) AS n FROM vdt_scan WHERE ket_qua = 'DA_TINH'")[0].n], [truoc, 1], "không vé nào bị thu, lượt đã dùng còn nguyên");
   assert.equal((await quet(m1)).json.ma, "DA_DUNG");
   const v = (await quet(m2)).json;
-  assert.deepEqual([v.mau, v.ma, v.cau], ["VANG", "CHUA_THU_DU", checkin ? CAU_QUET_DOI_TAC_CHECKIN : CAU_QUET_DOI_TAC_DON_THUONG]);
+  assert.deepEqual([v.mau, v.ma, v.cau], ["VANG", "CHUA_THU_DU", nho ? CAU_QUET_DOI_TAC_CHECKIN : CAU_QUET_DOI_TAC_DON_THUONG]);
+  if (nho) {
+    await ghi(w, id, nho);
+    const sau = (await quet(m2)).json;
+    assert.deepEqual([sau.ma, sau.cau], ["CHUA_THU_DU", CAU_QUET_DOI_TAC_DON_THUONG], "đã thu xong phần được nhờ mà đối tác còn nợ: không bảo thu nữa");
+  }
   assert.equal((await quet(m2, { chuaThu: true })).json.mau, "XANH", "người quét xác nhận thì vẫn cho đi, lượt ghi «chưa thu»");
 });

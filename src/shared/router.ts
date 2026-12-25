@@ -577,6 +577,8 @@ export interface Ctx<A extends Access = Access> {
    * `congNoDoiTac` (quyết định A, chủ duyệt 25/12/2026): Phiếu công nợ với Tour Đảo, CHỈ có ở đơn thuộc Đ1 — cửa vé của đơn Thanh toán ngay thuộc Đ1 chỉ so «Công nợ còn lại ≤ 0» của trường này (`thuDu`, ve-dien-tu/rules.ts).
    */
   tienDonVe: (orderId: string) => Promise<{ daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number; traSau?: { hanTra: string | null; hetAnHan: string | null; no: number } | null; congNoDoiTac?: CongNoDoiTac | null } | null>;
+  /** Màn quét vé (ADR-0282 Đ9, ADR-0284 Đ6): số còn cần thu của khách ở đơn theo luật sổ mới (`receipt.soCanThuKhach`), chỉ để CHỌN CÂU. null = không áp dụng hoặc không đọc được. */
+  soCanThuKhach: (orderId: string) => Promise<number | null>;
   /** `chanVeDaMoTraSau` (BẮT BUỘC, kế hoạch 2026-11-05 Task 2): `qua.chanVeDaMo` của cổng huỷ Trả sau — lô mang câu bảo vệ «vé HÃNG NGOÀI vừa mở» (ADR-0175 Đ2.6) kể cả khi người bấm không giữ quyền Đối tác; người giữ quyền Đối tác luôn mang câu bảo vệ mọi loại vé. */
   /** `null` (Task 5 việc B): lô huỷ phải mang câu bảo vệ mà không soạn được câu trả vé ⇒ nơi gọi trả 503 `VE_CHUA_SOAN_DUOC`, KHÔNG chạy lô (bỏ câu bảo vệ = mở cửa). */
   traVeKhiHuy: (orderId: string, lyDo: "DON_HUY" | "RUT_XAC_NHAN", chanVeDaMoTraSau: boolean) => Promise<D1PreparedStatement[] | null>;
@@ -876,6 +878,7 @@ export interface AppOptions {
     /** ADR-0153 Đ3. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `orders.dichVuChoVe`, `billing.tienDonVe`); thiếu (khung thử cố ý) → rỗng / null. */
     dichVuChoVe: (env: Env, orderId: string) => Promise<{ serviceId: string; catalogCode: string; ngayDi: string; coVe: boolean; nguonVe: NguonVe; pax: { adult: number; child: number; senior: number; infant: number } }[]>;
     tienDonVe: (env: Env, orderId: string) => Promise<{ daThu: number; phaiThu: number; choNop?: number; choXacNhan?: number; traSau?: { hanTra: string | null; hetAnHan: string | null; no: number } | null; congNoDoiTac?: CongNoDoiTac | null } | null>;
+    soCanThuKhach: (env: Env, orderId: string) => Promise<number | null>;
     /** ADR-0148 Đ1. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `ngayChupGanNhat` của orders); thiếu (khung thử cố ý) → router trả `null` (route Sửa / Đổi / Ngừng của pricing 503). */
     hoiDaChup: (env: Env, q: HoiDaChup) => Promise<string | null>;
     /** ADR-0220 Đ5. Thiếu (khung thử cố ý) → router trả `null`. */
@@ -1170,6 +1173,7 @@ export function createApp(opts: AppOptions) {
       capVeSauXacNhan: async (id, chiBaoMa) => { if (who && typeof opts.injected.capVeSauXacNhan === "function") await opts.injected.capVeSauXacNhan(envH, who, id, chiBaoMa); },
       dichVuChoVe: async (id) => (typeof opts.injected.dichVuChoVe === "function" ? opts.injected.dichVuChoVe(envH, id) : []),
       tienDonVe: async (id) => (typeof opts.injected.tienDonVe === "function" ? opts.injected.tienDonVe(envH, id) : null),
+      soCanThuKhach: async (id) => (typeof opts.injected.soCanThuKhach === "function" ? opts.injected.soCanThuKhach(envH, id) : null),
       traVeKhiHuy: async (id, lyDo, chanVeDaMoTraSau) => (who && typeof opts.injected.traVeKhiHuy === "function" ? opts.injected.traVeKhiHuy(envH, who, id, lyDo, chanVeDaMoTraSau) : []),
       canBangVeSauSuaKhach: async (id) => { if (who && typeof opts.injected.canBangVeSauSuaKhach === "function") await opts.injected.canBangVeSauSuaKhach(envH, who, id); },
       donChoCapBu: async (ma, toiDa) => (typeof opts.injected.donChoCapBu === "function" ? opts.injected.donChoCapBu(envH, ma, toiDa) : { ids: [], conNua: false }),

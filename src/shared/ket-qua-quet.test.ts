@@ -117,10 +117,12 @@ test("Đ9: mã kết quả và ô xác nhận không đổi — vàng `CHUA_THU_
   assert.deepEqual(ketQuaQuet(ve({ moTheoTien: false }), ngu({ chuaThu: true })), { mau: "XANH", ma: "HOP_LE", ghi: "DA_TINH" });
 });
 
-test("ADR-0282 Đ9 (ii) phương án a: đơn theo luật sổ mới tách hai câu theo «Trả lúc check-in», không kèm số; đơn luật cũ giữ câu chung", () => {
-  assert.equal(cauChuaThuDu({ doiTacConNo: true, conThieu: "997.500", luatSoMoi: { traLucCheckin: false } }), "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng. Không thu thêm của khách.");
-  assert.equal(cauChuaThuDu({ doiTacConNo: true, conThieu: null, luatSoMoi: { traLucCheckin: true } }), "Đối tác chưa trả đủ cho Tour Đảo. Xem số cần thu của khách ở Việc của tôi, thu xong thì quét lại.");
+test("ADR-0282 Đ9 (ii) phương án a, ADR-0284 Đ6: đơn theo luật sổ mới chỉ bảo thu rồi quét lại khi CÒN phải thu của khách; thu xong hoặc không nhờ thu thì không thu thêm; không kèm số", () => {
+  const cau = (canThu: number | null, doiTacConNo = true) => cauChuaThuDu({ doiTacConNo, conThieu: null, luatSoMoi: { canThu } });
+  assert.equal(cau(550_000), "Đối tác chưa trả đủ cho Tour Đảo. Xem số cần thu của khách ở Việc của tôi, thu xong thì quét lại.");
+  assert.equal(cau(0), "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng. Không thu thêm của khách.");
+  assert.equal(cau(null), CAU_QUET_DOI_TAC_CHUA_TRA_DU, "không đọc được số cần thu: câu chung, không đoán");
   assert.deepEqual([CAU_QUET_DOI_TAC_DON_THUONG, CAU_QUET_DOI_TAC_CHECKIN].map((c) => /\d/.test(c)), [false, false]);
-  assert.equal(cauChuaThuDu({ doiTacConNo: true, conThieu: null, luatSoMoi: null }), CAU_QUET_DOI_TAC_CHUA_TRA_DU);
-  assert.equal(cauChuaThuDu({ doiTacConNo: false, conThieu: null, luatSoMoi: { traLucCheckin: true } }), CAU_QUET.CHUA_THU_DU);
+  assert.equal(cauChuaThuDu({ doiTacConNo: true, conThieu: null, luatSoMoi: null }), CAU_QUET_DOI_TAC_CHUA_TRA_DU, "đơn luật cũ");
+  assert.equal(cau(550_000, false), CAU_QUET.CHUA_THU_DU);
 });

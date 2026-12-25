@@ -28,3 +28,8 @@ export const tienKhachCuaDon = async (db: D1Database, orderId: string): Promise<
   const don = await haiSoKhachNhieuDon(db, [orderId]);
   return don.size === 0 ? { laLuatMoi: false } : { laLuatMoi: true, so: (await tienKhachNhieuDon(db, don)).get(orderId) ?? null };
 };
+/** Số còn cần thu của khách ở MỘT đơn (ADR-0284 Đ6 mục 1) cho màn quét vé — gốc lắp ráp tiêm. null = đơn luật cũ, đã huỷ, hoặc không đọc được. KHÔNG tự kiểm quyền. */
+export const soCanThuKhach = async (db: D1Database, orderId: string): Promise<number | null> => {
+  const r = await tienKhachCuaDon(db, orderId);
+  return r.laLuatMoi ? (r.so?.canThu?.canThu ?? null) : null;
+};

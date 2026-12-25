@@ -48,7 +48,7 @@ export const CAU_QUET: Readonly<Record<MaQuet, string>> = {
  * (bảo đừng thu khách) không còn đúng. MỘT câu chung cho bản A; tách đơn thường và đơn «Trả lúc check-in» để tới bản B cùng C.
  */
 export const CAU_QUET_DOI_TAC_CHUA_TRA_DU = "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng trước khi cho khách đi.";
-/** ADR-0282 Đ9 (ii) phương án a, dùng từ khi có số «Cần thu của khách» (ADR-0283, 0284): CHỈ đơn theo luật sổ mới, tách theo dấu «Trả lúc check-in». Đơn luật cũ giữ câu chung ở trên. */
+/** ADR-0282 Đ9 (ii) phương án a, dùng từ khi có số «Cần thu của khách» (ADR-0283, 0284): CHỈ đơn theo luật sổ mới. Đơn luật cũ giữ câu chung ở trên. */
 export const CAU_QUET_DOI_TAC_DON_THUONG = "Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng. Không thu thêm của khách.";
 export const CAU_QUET_DOI_TAC_CHECKIN = "Đối tác chưa trả đủ cho Tour Đảo. Xem số cần thu của khách ở Việc của tôi, thu xong thì quét lại.";
 /**
@@ -57,8 +57,10 @@ export const CAU_QUET_DOI_TAC_CHECKIN = "Đối tác chưa trả đủ cho Tour 
  * đó là nợ của đối tác, không phải số cần thu của khách (Đ9 mục i). Đơn khác («Khách lẻ», đơn không có Phiếu): giữ hai câu cũ — người có quyền xem tiền thấy thêm số còn
  * thiếu `conThieu` (đã định dạng dấu chấm hàng nghìn), `null` = không kèm số.
  */
-export function cauChuaThuDu(v: { doiTacConNo: boolean; conThieu: string | null; /** Có = đơn theo luật sổ mới (`congNoDoiTac.luatSoMoi`). */ luatSoMoi?: { traLucCheckin: boolean } | null }): string {
-  if (v.doiTacConNo) return !v.luatSoMoi ? CAU_QUET_DOI_TAC_CHUA_TRA_DU : v.luatSoMoi.traLucCheckin ? CAU_QUET_DOI_TAC_CHECKIN : CAU_QUET_DOI_TAC_DON_THUONG;
+export function cauChuaThuDu(v: { doiTacConNo: boolean; conThieu: string | null; /** Có = đơn theo luật sổ mới. `canThu` = số còn cần thu của khách (ADR-0284 Đ6 mục 1); null = không đọc được. */ luatSoMoi?: { canThu: number | null } | null }): string {
+  // Câu bảo thu rồi quét lại chỉ đúng khi CÒN phải thu: chỉ đơn «Trả lúc check-in» mới có số này. Thu xong rồi, hoặc đối tác không nhờ thu, mà đối tác còn nợ thì phần còn lại là việc của
+  // đối tác: nói như đơn thường, không thu thêm của khách. Không đọc được số thì không đoán, dùng câu chung.
+  if (v.doiTacConNo) return !v.luatSoMoi || v.luatSoMoi.canThu === null ? CAU_QUET_DOI_TAC_CHUA_TRA_DU : v.luatSoMoi.canThu > 0 ? CAU_QUET_DOI_TAC_CHECKIN : CAU_QUET_DOI_TAC_DON_THUONG;
   return v.conThieu === null ? CAU_QUET.CHUA_THU_DU : `Đơn chưa thu đủ, còn thiếu ${v.conThieu} đ, báo văn phòng trước khi thu khách`;
 }
 

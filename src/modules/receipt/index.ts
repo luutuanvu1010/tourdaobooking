@@ -27,6 +27,8 @@ async function chanDonDaXoa(db: D1Database, staff: Parameters<typeof can>[0], or
   return !can(staff, "data.restore") && (await donTrongThungRac(db, orderId)) ? error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA) : null;
 }
 
+/** CHỈ gốc lắp ráp gọi (tiêm vào `ctx.soCanThuKhach` cho màn quét vé). */
+export { soCanThuKhach } from "./tien-khach";
 export const receiptModule: AppModule = {
   name: "receipt",
   routes: [

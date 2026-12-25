@@ -55,7 +55,7 @@ async function congNoDoiTacCuaDon(db: D1Database, orderId: string): Promise<Cong
   const luatMoi = await luatMoiCuaDon(db, orderId);
   if (luatMoi === null && !(await benDoiTacKhongLe(db, ben.booker_party_id))) return null;
   const phieu = (await congNoNhieuDon(db, [{ id: orderId, booker_party_id: ben.booker_party_id, status: "confirmed" }])).get(orderId)?.phieu ?? null;
-  return phieu === null ? null : { tong: phieu.tong, daThu: phieu.daThu, conLai: phieu.conLai, ...(phieu.nhanVienCho > 0 ? { tienMatCho: phieu.nhanVienCho } : {}), ...(luatMoi ? { luatSoMoi: { traLucCheckin: (await kenhThuCuaDon(db, orderId))?.traLucCheckin === true } } : {}) };
+  return phieu === null ? null : { tong: phieu.tong, daThu: phieu.daThu, conLai: phieu.conLai, ...(phieu.nhanVienCho > 0 ? { tienMatCho: phieu.nhanVienCho } : {}), ...(luatMoi ? { luatSoMoi: true as const } : {}) };
 }
 
 /**

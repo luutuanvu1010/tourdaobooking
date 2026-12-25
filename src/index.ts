@@ -23,7 +23,7 @@ import { auditModule, auditStatement, auditToChucStatement, soatTienHangNgay } f
 import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAttempts, currentStaff, reserveAttempts } from "./modules/auth";
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
 import { billingModule, mocSoLuongAHienHanh, kiemDuyetTraSau, chinhSachDuyetHienHanh, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
-import { receiptModule } from "./modules/receipt";
+import { receiptModule, soCanThuKhach } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDacDiemCatalog, cauGacDiemDenCatalog, cauGacNhomCatalog, dacDiemTrongThungRac, demVuongDacDiemCatalog, demVuongDiemDenCatalog, demVuongNhomCatalog, maDacDiemDaXoa, maNhomDaXoa, nhomTrongThungRac, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
 import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, taiKhoanCuaPhieuDaXoa, hauKiemDaKetLuan, donPhieuDangKyDinhGio, suKienLenhStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
@@ -906,6 +906,7 @@ const APP_OPTIONS: AppOptions = {
     // Cấp / cân bằng chạy SAU lô của lệnh và NUỐT lỗi (lệnh đã thắng; thiếu vé là suy ra lúc đọc); câu trả vé khi huỷ nối vào CHÍNH lô huỷ. Log chỉ ghi mã đơn lỗi, không mã vé.
     dichVuChoVe: (env, orderId) => dichVuChoVe(env.DB, orderId),
     tienDonVe: (env, orderId) => tienDonVe(env.DB, orderId),
+    soCanThuKhach: (env, orderId) => soCanThuKhach(env.DB, orderId),
     // `chiBaoMa` (cấp bù khi lô vào kho): đơn không còn thiếu ở đúng mã của lô ⇒ không chạy lô giữ vé (lọc dần, vòng sửa 1 I-1); có thiếu thì giữ vé, chỉ báo thiếu mã đó (I-2).
     capVeSauXacNhan: async (env, actor, orderId, chiBaoMa) => {
       try {

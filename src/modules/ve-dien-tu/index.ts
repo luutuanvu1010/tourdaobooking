@@ -1036,7 +1036,7 @@ export const veDienTuModule: AppModule = {
       return json({ tinh });
     }),
 
-    route("POST", "/api/ve/quet", "staff", async ({ env, request, staff, donChoQuet, tienDonVe, dienDoiTacCuaDon, nhanNhanVien }) => {
+    route("POST", "/api/ve/quet", "staff", async ({ env, request, staff, donChoQuet, tienDonVe, dienDoiTacCuaDon, nhanNhanVien, soCanThuKhach }) => {
       const quyenTinh = can(staff, "ve.quet.tinh");
       if (!quyenTinh && !can(staff, "ve.quet.xem")) return error(403, "forbidden", "Bạn không có quyền quét vé.");
       const raw = await readJson(request);
@@ -1084,7 +1084,7 @@ export const veDienTuModule: AppModule = {
       if (kq.ghi === null) {
         let cau = CAU_QUET[kq.ma];
         // Quyết định A Đ9: đơn của đối tác còn nợ Tour Đảo ⇒ một câu chung, không kèm số; đơn khác giữ câu cũ (người xem được tiền thấy số còn thiếu theo sổ bán lẻ). Chọn câu ở MỘT hàm thuần.
-        if (kq.ma === "CHUA_THU_DU") cau = cauChuaThuDu({ doiTacConNo: vangDoDoiTacNo(don?.tien ?? null), conThieu: dich?.xemTien && don?.tien ? dauNghin(Math.max(0, don.tien.phaiThu - don.tien.daThu)) : null, luatSoMoi: don?.tien?.congNoDoiTac?.luatSoMoi ?? null });
+        if (kq.ma === "CHUA_THU_DU") cau = cauChuaThuDu({ doiTacConNo: vangDoDoiTacNo(don?.tien ?? null), conThieu: dich?.xemTien && don?.tien ? dauNghin(Math.max(0, don.tien.phaiThu - don.tien.daThu)) : null, luatSoMoi: don?.tien?.congNoDoiTac?.luatSoMoi && row.order_id !== null ? { canThu: await soCanThuKhach(row.order_id) } : null });
         return phanHoi(kq.mau, kq.ma, null, cau);
       }
       const id = crypto.randomUUID();
