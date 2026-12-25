@@ -110,3 +110,39 @@ Hai cửa lập riêng, module riêng cho luồng B, đơn «Khách lẻ» do nh
 - Chưa mở: `B/thay-lan-thu.ts`, `B/phan-dinh.ts` ngoài dòng đã dẫn; `W/so-cong-no.ts` ngoài chỗ dựng nhóm; năm tệp `web/` mà C mục 12 ghi chưa mở, `W/order-card.ts`; hai bài Hướng dẫn Kế toán, Bán hàng; các ADR bị thay.
 - Tên tệp mới, tên cột X, tên lệnh, mã bất biến là đề nghị. Chưa ước lượng công; chưa có số liệu của bản chạy thật.
 - Bốn chỗ ba bản còn hở (đã báo điều phối): C mục 10 bảo bỏ vế đơn luật mới ở `orders_declared_deposit_within_total` mà trigger chỉ xét nháp (`M/0136:8`; kế hoạch giữ nguyên); cột X «cho phép trống» (B mục 10) hay «mặc định 0» (C Đ3; kế hoạch theo C); số cần thu trên màn quét (A Đ9 chờ C, C không nói); màn nào chứa lệnh đặt mốc.
+
+## Sửa sau lượt kiểm kế hoạch (25/12/2026, kiểm trên `f2e7486d3`) — mục này THẮNG các mục trên khi lệch
+
+Kết luận của người kiểm: dùng được nếu sửa. `B/`, `O/`, `S/`, `W/` như đầu tệp.
+
+**Gốc và luật chung**
+- Gốc thi công: `claude/a-cua-ve-han-muc` (ADR-0282, 0285, 0286), KHÔNG phải `main`. Bản 3.119 phát hành trước; mỗi lần nhánh đó đổi thì ghép vào đây. Mọi số dòng ở trên là của mã cũ: tìm theo TÊN hàm.
+- Đơn dấu 1 nửa vời ở cuối L1–L4 (sau L2 không chốt được; trước L4 hướng dẫn viên thấy hai số). Vì vậy KHÔNG đặt mốc trên cơ sở dữ liệu giữ lại nào, kể cả môi trường thử, trước L9. Tệp migration còn nối thêm tới L6, mà wrangler theo dõi theo tên tệp: chỉ dùng cơ sở dữ liệu tạm cho tới khi đóng tệp.
+- Trigger dựng lại xét dấu bằng `IS 1` / `IS NOT 1`: đơn cũ mang NULL, viết `<> 1` là thôi chặn mọi đơn cũ.
+- e2e chạy ở mọi lát chạm API hoặc migration, không dồn về L7. Bài soát dữ liệu đổi CÙNG lát với mã làm đổi nó.
+
+**L1**
+- Cột X (và mọi cột tiền mới) có `CHECK (typeof(...) = 'integer' AND ... >= 0)` và khai ở `scripts/cot-tien.mjs` (`COT_TIEN_CHECK`), vì tên không giống tiền thì bài `src/tien-la-so-nguyen.test.ts` không bắt.
+- Hai mã loại dòng `MUA_GIA_DAI_LY`, `THU_HO` thêm đủ ở `DebtKind` và `LOAI_DONG_NGOAI_GIU_HO` (`B/rules.ts`), `B/repository.ts`, `S/contracts.ts`, `B/dieu-chinh.ts`. Thiếu ở `LOAI_DONG_NGOAI_GIU_HO` thì nghĩa vụ và thu hộ bị tính là tiền khách đang giữ.
+- Khoá K, X: ca kiểm theo TỪNG trạng thái, gồm đơn dấu 0 hoặc NULL đã rời nháp thì X không đổi được.
+- Màn đặt mốc chuyển từ L8 sang L4b (trang, `PAGES`, `build:web`) và có trong kịch bản Chrome của L9; L1 chỉ có lệnh máy chủ.
+- Bài hồi quy dấu 0 chụp thêm: nộp một phần và nộp đủ (ADR-0286), sửa số khách vượt hạn mức (ADR-0285), QR theo số chọn.
+
+**L2**
+- Đưa dấu vào CHÍNH `theoCongNoDaiLy` (một chỗ), để trang đơn, ô tổng Trang chủ, bước chốt và khoản nộp cùng đổi (ADR-0283 Đ12).
+- `soNopCuaDon` của đơn dấu 1 đặt `khachDaTra = 0`, `theoCongNo = true`: máy chủ, phiếu và form sẵn có tự đúng, không viết form thứ hai.
+- `congLoiKhaiKhiLuu` cũng bỏ `chanKhaiCocLai` khi nháp theo luật mới (ADR-0284 Đ8 mục 6), không chỉ ở lô xác nhận.
+- R-BIL-1, R-BIL-16 và phần của DC2 chạm đường nộp đổi ở lát này.
+- Ca có phí dùng đơn mẫu: giá đại lý 900.000 + phí 50.000.
+
+**L3, L4**
+- Thêm ba điều của ADR-0284: X điền sẵn do máy chủ tính (Đ4 mục 1); công tắc ô đặt cọc (ADR-0236 Đ1) áp cả lệnh sửa K; nháp đổi khỏi «Trả lúc check-in» thì X về 0 hay bị chặn — CHƯA văn bản nào quyết, hỏi chủ trước khi làm phần đó.
+- Ví dụ 5 của C nêu rõ X = 500.000 thì mới ra R = 500.000.
+- Đối tác còn hạn mức nay chọn được «Trả lúc check-in» (ADR-0285 Đ1 mục 4): thêm ca.
+
+**L5, L6, L7**
+- R-BIL-2 với đơn dấu 1 chỉ so `GIA_VON` (CHẶN: để nguyên thì mọi đơn dấu 1 có hoa hồng đã chốt báo lỗi).
+- R-BIL-13 vế (2) loại đơn dấu 1 (CHẶN: ca bớt khách ra −498.750 là «Công ty nợ» hợp lệ); nộp vượt do LA-4w cảnh báo.
+- «Chốt bị chặn khi còn phải thu hộ 550.000» kiểm ở trình tự đối tác đã chuyển đủ 997.500; chưa chuyển thì lý do «đối tác còn nợ» chặn trước.
+
+**Trình chủ hoặc Kế toán (không chặn L1):** cách tính X điền sẵn (đề nghị: phần Tour Đảo trừ K, không âm); câu ở D4 và chữ còn thiếu; D2; D3. Trang ghép điều 6 khuyên hỏi Kế toán trước khi viết mã: đã gửi chủ ba câu để chuyển Kế toán ngày 25/12/2026; L1–L4 không dựa vào câu trả lời, L5 trở đi thì có.

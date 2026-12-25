@@ -16,7 +16,7 @@
 - Ba dấu hiệu xuất phát: có `scripts/bang-don-dinh-l1.mjs`; cửa vé theo Công nợ còn lại (ADR-0282, nhánh gốc); có câu vàng `CAU_QUET_DOI_TAC_CHUA_TRA_DU`.
 - ADR-0283, ADR-0284 đã ở `docs/adr/`, mục lục có dòng.
 - Migration lớn nhất ở mọi nhánh trên máy: `0241`. Số mới đặt lúc gộp.
-- Kế hoạch bản 1 chưa có kết quả kiểm trên máy này (gói bản 3 của phiên đám mây chưa về): cho người độc lập kiểm lại trên mã mới nhất trước khi viết L1.
+- Kế hoạch đã được kiểm lại trên `f2e7486d3` (25/12/2026): dùng được nếu sửa; các chỗ sửa ở cuối tệp kế hoạch.
 
 ## Lời chủ mới, sau ngày viết kế hoạch
 
