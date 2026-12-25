@@ -31,7 +31,10 @@ function boMoi(o: Record<string, unknown>, moi: Record<string, readonly unknown[
 }
 
 const HOM_NAY = ngayVN(0);
-const lechNgay = (d: string) => `N${Math.round((Date.parse(d) - Date.parse(HOM_NAY)) / 86400e3) >= 0 ? "+" : ""}${Math.round((Date.parse(d) - Date.parse(HOM_NAY)) / 86400e3)}`;
+/** Ngày cuối tháng trước (giờ Việt Nam) — khoản ghi ngày đó mới vào được bảng kiểm khoá tháng; ở mẫu thứ hai che thành chữ cố định vì số ngày lệch đổi theo hôm chạy bài. */
+const CUOI_THANG_TRUOC = new Date(Date.parse(`${HOM_NAY.slice(0, 7)}-01`) - 86400e3).toISOString().slice(0, 10);
+let cheCuoiThang = false;
+const lechNgay = (d: string) => cheCuoiThang && d === CUOI_THANG_TRUOC ? "«cuối tháng trước»" : `N${Math.round((Date.parse(d) - Date.parse(HOM_NAY)) / 86400e3) >= 0 ? "+" : ""}${Math.round((Date.parse(d) - Date.parse(HOM_NAY)) / 86400e3)}`;
 /** Bỏ phần đổi theo lần chạy: định danh, mã đơn, giờ, ngày (đổi thành số ngày lệch hôm nay), mã QR; che mã điểm đến gieo (ADR-0253 Đ1.2: mã đó không được nằm trong tests/). Số tiền và chữ giữ nguyên. */
 function chuan(x: unknown): unknown {
   if (Array.isArray(x)) return x.map(chuan);
@@ -212,17 +215,14 @@ ca("đơn «Khách lẻ»: Công ty thu, chốt, Hoàn thành", async (ghi) => {
 });
 
 // ---- Mẫu thứ hai (lát L5): Sổ công nợ tổng hợp và một bên, khoá tháng, điều chỉnh sổ, chuyển cọc, phân định, cửa «Còn vé» quanh bước chốt và «Hoàn thành» ----
-/** Ngày cuối tháng trước (giờ Việt Nam) — khoản ghi ngày đó mới vào được bảng kiểm khoá tháng; che thành chữ cố định vì số ngày lệch đổi theo hôm chạy bài. */
-const CUOI_THANG_TRUOC = new Date(Date.parse(`${HOM_NAY.slice(0, 7)}-01`) - 86400e3).toISOString().slice(0, 10);
-const cheThang = (x: unknown): unknown => JSON.parse(JSON.stringify(x)
-  .replaceAll(CUOI_THANG_TRUOC, "«cuối tháng trước»").replaceAll(CUOI_THANG_TRUOC.split("-").reverse().join("/"), "«cuối tháng trước»").replaceAll(CUOI_THANG_TRUOC.slice(0, 7), "«tháng trước»")
-  .replaceAll(`${CUOI_THANG_TRUOC.slice(5, 7)}/${CUOI_THANG_TRUOC.slice(0, 4)}`, "«tháng trước»").replaceAll(HOM_NAY.slice(0, 7) + "\"", "«tháng này»\""));
+/** Tháng (không kèm ngày) đứng riêng trong bảng kiểm khoá tháng và câu báo. */
+const cheThang = (x: unknown): unknown => JSON.parse(JSON.stringify(x).replace(new RegExp(`(?<![-\\d/])(${CUOI_THANG_TRUOC.slice(0, 7)}|${CUOI_THANG_TRUOC.slice(5, 7)}/${CUOI_THANG_TRUOC.slice(0, 4)})(?![-\\d])`, "g"), "«tháng trước»"));
 /** Mọi điều của `chup`, cộng các màn sổ đọc MỌI đơn. Danh sách do CSDL trả theo giờ ghi (có thể trùng mili giây) thì sắp lại theo chữ. */
 const chupSo = async (w: W, id: string): Promise<Muc> => {
   const sap = (x: unknown): unknown => (Array.isArray(x) ? x.map(sap).sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1)) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, sap(v)])) : x);
   const xem = async (duong: string, as: string, method = "GET", body?: unknown) => {
     const r = await w.call(method, duong, { as, ...(body === undefined ? {} : { body }) });
-    return sap(chuan(cheThang({ ma: r.status, than: r.json ?? r.text })));
+    return sap(cheThang(chuan({ ma: r.status, than: r.json ?? r.text })));
   };
   return {
     ...(cheThang(await chup(w, id)) as Muc),
@@ -231,7 +231,7 @@ const chupSo = async (w: W, id: string): Promise<Muc> => {
     phanDinh: await xem("/api/ledger/phan-dinh", KT), conThieu: await xem("/api/ledger/unpaid-summary", SUP),
   };
 };
-const caL5 = (ten: string, viec: (ghi: Ghi) => Promise<void>) => ca(ten, viec, { mau: mauL5, tep: MAU_L5, ghi: GHI_L5, chup: chupSo });
+const caL5 = (ten: string, viec: (ghi: Ghi) => Promise<void>) => ca(ten, async (ghi) => { cheCuoiThang = true; await viec(ghi); }, { mau: mauL5, tep: MAU_L5, ghi: GHI_L5, chup: chupSo });
 const CT = (w: W) => String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
 const yeuCau = (w: W, id: string, them: Record<string, unknown>) => w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dieu_chinh", orderId: id, lyDo: "Điều chỉnh theo biên bản đối soát", ...them } });
 const duyetYeuCau = (w: W, id: string) => w.call("POST", `/api/ledger/adjustment-requests/${String(w.q("SELECT id FROM bil_adjustment_request WHERE order_id = ? AND kind_code = 'REQUEST' ORDER BY rowid DESC", id)[0].id)}/approve`, { as: KT2 });
