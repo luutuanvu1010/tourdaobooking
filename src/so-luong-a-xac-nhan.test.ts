@@ -135,6 +135,42 @@ test("đơn dấu 1 mà bên đặt đã thôi vai đối tác: giữ nguyên b�
   assert.deepEqual([r.json.order.customerName, r.json.order.bookerPartyId, ...dau(w, id)], ["Khách Đổi Tên", BEN, 1, 1]);
 });
 
+test("lưu nháp (PUT) trả cờ theo mốc và bên đặt đang lưu: đối tác = true, đổi sang «Khách lẻ» = false, chưa có mốc = false", async () => {
+  const w = await dung();
+  const luu = async (id: string, them: Record<string, unknown>) => {
+    const o = (await w.call("GET", `/api/orders/${id}`, { as: SALES })).json.order;
+    const r = await w.call("PUT", `/api/orders/${id}`, { as: SALES, body: { ...than(them), expectedUpdatedAt: o.updatedAt } });
+    assert.equal(r.status, 200, r.text);
+    return r.json.order.soLuongA;
+  };
+  const nhap = await lapNhap(w);
+  assert.equal(await luu(nhap.id, { bookerPartyId: BEN }), false);
+  await datMoc(w, ngayVN(0));
+  assert.equal(await luu(nhap.id, { bookerPartyId: BEN }), true);
+  assert.equal(await luu(nhap.id, KHACH_LE), false);
+});
+
+test("gộp hồ sơ bên đặt của đơn dấu 1: đơn theo hồ sơ còn lại, giữ dấu 1", async () => {
+  const w = await dung();
+  await datMoc(w, ngayVN(0));
+  const lap = async () => {
+    const r = await w.call("POST", "/api/parties", { as: ADM, body: { kind: "PERSON", fullName: "Trần Gộp", contacts: [{ kind: "PHONE", value: "0966555444" }] } });
+    assert.equal(r.status, 201, r.text);
+    return r.json.party.id as string;
+  };
+  const A = await lap();
+  const AT = "2026-10-01T00:00:00.000Z";
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-gop', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)").run(A, AT, AT);
+  const id = await donB(w, {}, [dvMau()], A);
+  assert.deepEqual(dau(w, id), [1, 1]);
+  // Luật gộp đòi hồ sơ phụ thôi vai đối tác trước (merge_source_account_role).
+  w.sqlite.prepare("UPDATE pty_party_role SET valid_to_date = '2026-06-01', updated_at = ? WHERE id = 'r-gop'").run(AT);
+  const r = await w.call("POST", `/api/parties/${A}/merge`, { as: ADM, body: { intoPartyId: BEN, xacNhan: "Trần Gộp" } });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", id)[0].b, BEN);
+  assert.deepEqual([dau(w, id), await co(w, id)], [[1, 1], true]);
+});
+
 test("không đọc được mốc ⇒ lệnh xác nhận 503, đơn ở lại nháp; vẫn xem được đơn, cờ của nháp = null (chưa xét), không phải false", async () => {
   const w = await dung();
   const nhap = await lapNhap(w);
