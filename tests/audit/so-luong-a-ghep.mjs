@@ -1,5 +1,5 @@
 // Phần chờ ghép của lát L7 (ADR-0283, 0284): sổ vàng, kiểm dữ liệu, e2e viết sẵn các bước cần bước chốt (L5) và sau chốt (L6). Ghép xong lát nào thì đổi dòng của lát đó thành `true`;
-// bài «cờ chờ ghép còn đúng» (src/so-vang-so-luong-a.test.ts) đỏ khi mã đã có mà cờ còn `false`.
+// bài «cờ chờ ghép còn đúng» (src/so-vang-so-luong-a-vi-du.test.ts) đỏ khi mã đã có mà cờ còn `false`.
 // Tệp chỉ là trợ giúp của bài kiểm; mã sản phẩm không import.
 export const DA_GHEP = { L5: false, L6: false };
 

@@ -22,7 +22,7 @@ const buocCua = (c: any): any[] => c.kich_ban.flatMap((k: any) => k.buoc);
 
 test("LỚP 1: đủ ca, mã không trùng, ca chờ xác nhận không có tên người, tiền là số nguyên, ca chưa có đáp án được nêu tên", () => {
   assert.deepEqual(cases.map((c) => c.ma), [
-    ...[1, 2, 3, 4, 5].map((n) => `SV-LA-0${n}`), ...[1, 2, 3, 4, 5].map((n) => `SV-LB-0${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `SV-TM-0${n}`), "SV-PD-40-LA", "SV-PD-42-LA", "SV-PD-43-LA",
+    ...[1, 2, 3, 4, 5].map((n) => `SV-VD-A${n}`), ...[1, 2, 3, 4, 5].map((n) => `SV-VD-B${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `SV-VD-T${n}`), "SV-PD-40-LA", "SV-PD-42-LA", "SV-PD-43-LA",
   ]);
   for (const c of cases) {
     if (c.xac_nhan.trang_thai === "cho_xac_nhan") assert.deepEqual([c.xac_nhan.nguoi, c.xac_nhan.ngay], [null, null], c.ma);

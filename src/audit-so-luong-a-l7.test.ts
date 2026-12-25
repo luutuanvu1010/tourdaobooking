@@ -1,5 +1,5 @@
 // Kiểm dữ liệu của lát L7 (ADR-0283, 0284, 0287): R-BIL-LA1, LA2, LA3, LA4w, LA5w, LA6, R-ORD-LA1, R-ORD-LA2. Mỗi mã một ca sạch và một ca phá có chủ ý, chạy CHÍNH câu kiểm và hàm đếm của
-// scripts/audit-checks.mjs trên dữ liệu dựng qua ứng dụng thật. Phiếu chốt dựng tay (`chotTay`) vì bước chốt là việc của lát L5; ca sạch qua bước chốt thật nằm ở src/so-vang-so-luong-a.test.ts.
+// scripts/audit-checks.mjs trên dữ liệu dựng qua ứng dụng thật. Phiếu chốt dựng tay (`chotTay`) vì bước chốt là việc của lát L5; ca sạch qua bước chốt thật nằm ở src/so-vang-so-luong-a-vi-du.test.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts

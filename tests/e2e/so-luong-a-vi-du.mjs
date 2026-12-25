@@ -1,4 +1,4 @@
-// MƯỜI VÍ DỤ của đơn theo luật sổ mới trên API THẬT (wrangler dev, D1 local tạm): năm ví dụ của ADR-0283 (SV-LA-*), năm của ADR-0284 (SV-LB-*) — lát L7. Bước và đáp án đọc thẳng từ
+// MƯỜI VÍ DỤ của đơn theo luật sổ mới trên API THẬT (wrangler dev, D1 local tạm): năm ví dụ của ADR-0283 (SV-VD-A*), năm của ADR-0284 (SV-VD-B*) — lát L7. Bước và đáp án đọc thẳng từ
 // golden/so-luong-a-vi-du.json, không chép số ở đây; lệnh hay khoá đáp án lạ ⇒ dừng. Bước mang `cho_ghep` mà lát đó chưa ghép (tests/audit/so-luong-a-ghep.mjs) thì chuỗi dừng ở đó, in ra.
 // Mốc đặt trên D1 TẠM của lượt chạy và DỪNG ở `finally`; phí đưa đón cũng tắt ở `finally`. Mã danh mục riêng ZLA1 (Tour Đảo), ZLA2 (quầy nhà cung cấp); mỗi kịch bản con một đối tác dùng một lần
 // với mức hoa hồng riêng, một nhà cung cấp dùng một lần. Để lại đơn đã xác nhận mang dấu 1. Tên, SĐT là GIẢ.
@@ -9,7 +9,7 @@ import { dungPhiDon, luotDon } from "./lib-phi-don.mjs";
 import { DA_GHEP } from "../audit/so-luong-a-ghep.mjs";
 
 const VANG = JSON.parse(readFileSync(new URL("../../golden/so-luong-a-vi-du.json", import.meta.url), "utf8"));
-const ca = VANG.cac_ca.filter((c) => /^SV-L[AB]-/.test(c.ma));
+const ca = VANG.cac_ca.filter((c) => /^SV-VD-[AB]/.test(c.ma));
 assert.equal(ca.length, 10, "đủ mười ví dụ");
 await ensureFakeCatalog();
 const AT = "'2026-01-01T00:00:00.000Z'";
@@ -68,7 +68,7 @@ const phieu = async (x) => { const r = await call(KT, "GET", `/api/orders/${x.id
 const giay = async (x) => phai(await call(BAN, "GET", `/api/orders/${x.id}/receipt`), 200, "biên nhận").body.receipt;
 const canThu = async (x) => phai(await call(HDV, "POST", "/api/orders/can-thu", { orderIds: [x.id] }), 200, "cần thu").body.canThu[x.id];
 const soTrongChu = (s) => { const m = /:\s*([\d.]+) ₫/.exec(s) ?? /([\d.]+) ₫/.exec(s); return Number(m[1].replaceAll(".", "")); };
-/** Cách đọc từng khoá đáp án. Giấy và dòng việc đọc bằng SỐ của phản hồi API (chữ trên giấy đã so ở src/so-vang-so-luong-a.test.ts, bằng chính hàm dựng ảnh). */
+/** Cách đọc từng khoá đáp án. Giấy và dòng việc đọc bằng SỐ của phản hồi API (chữ trên giấy đã so ở src/so-vang-so-luong-a-vi-du.test.ts, bằng chính hàm dựng ảnh). */
 const DOC = {
   dong: async (x, muon, truoc) => (await dongSo(x)).slice(truoc),
   so_du_doi_tac: (x) => soDu(x, "DOI_TAC"),
