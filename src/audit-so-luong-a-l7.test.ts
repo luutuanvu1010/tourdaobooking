@@ -17,6 +17,12 @@ const dem = (w: W, ma: Ma): number => demViPham(kiem(ma), w.sqlite.prepare(kiem(
 const lech = (w: W) => Object.fromEntries(MA.map((m) => [m, dem(w, m)]).filter(([, n]) => n !== 0));
 const congTy = (w: W) => String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
 const goTrigger = (w: W, ...bang: string[]) => { for (const b of bang) for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", b)) w.sqlite.exec(`DROP TRIGGER "${t.name}"`); };
+/** Dòng trùng loại trên một phiếu: cơ sở dữ liệu đã chặn (0242 mục 15c). Khẳng định chặn, rồi gỡ đúng chỉ mục đó để dựng dữ liệu hỏng: kiểm vẫn phải bắt khi lưới mất. */
+const themDongTrung = (w: W, id: string, p: string, loai: "MUA_GIA_DAI_LY" | "THU_HO", no: string, co: string, so: number) => {
+  assert.throws(() => themDong(w, id, p, loai, no, co, so), /UNIQUE constraint failed: bil_debt_line\.posting_id, bil_debt_line\.kind_code/, "lưới một dòng mỗi loại");
+  w.sqlite.exec("DROP INDEX bil_debt_line_one_basis");
+  themDong(w, id, p, loai, no, co, so);
+};
 async function don1(them = {}, tuy = {}, dv?: unknown[]) {
   const w = await dung(tuy);
   await datMocSo(w);
@@ -66,7 +72,7 @@ test("LA-1: dòng nghĩa vụ sai một đồng, thiếu dòng, hai dòng, sai c
   const dungPhieu = async (nghiaVu: number) => { const { w, id } = await don1({}, { tyLeBp: 1000, phi: true }, [dvCoPhi(25_000)]); return { w, id, p: chotTay(w, id, { nghiaVu }) }; };
   for (const so of [899_999, 900_001, 950_000, 1_000_000, 0]) { const { w } = await dungPhieu(so); assert.deepEqual(lech(w), { "R-BIL-LA1": 1 }, String(so)); }
   const { w, id, p } = await dungPhieu(450_000);
-  themDong(w, id, p, "MUA_GIA_DAI_LY", BEN, congTy(w), 450_000);
+  themDongTrung(w, id, p, "MUA_GIA_DAI_LY", BEN, congTy(w), 450_000);
   assert.equal(dem(w, "R-BIL-LA1"), 1, "hai dòng cộng đủ vẫn sai");
   const n = await dungPhieu(0);
   themDong(n.w, n.id, n.p, "MUA_GIA_DAI_LY", congTy(n.w), BEN, 900_000);
@@ -131,7 +137,7 @@ test("LA-3: dòng thu hộ khác tổng khoản thu ròng, thiếu, thừa, sai 
   assert.equal(dem(w, "R-BIL-LA3"), 1, "sai chiều");
   const h = await don1();
   await thuMat(h.w, h.id, 300_000);
-  themDong(h.w, h.id, chotTay(h.w, h.id, { nghiaVu: 997_500, thuHo: 100_000 }), "THU_HO", congTy(h.w), BEN, 200_000);
+  themDongTrung(h.w, h.id, chotTay(h.w, h.id, { nghiaVu: 997_500, thuHo: 100_000 }), "THU_HO", congTy(h.w), BEN, 200_000);
   assert.equal(dem(h.w, "R-BIL-LA3"), 1, "hai dòng cộng đủ vẫn sai");
 });
 
@@ -148,7 +154,11 @@ test("LA-4w: nộp đủ rồi bớt khách ⇒ nhắc trước và sau bước 
   const d = await don1();
   await nop(d.w, d.id, 997_500);
   assert.equal((await suaSoKhach(d.w, d.id, dichVuDau(d.w, d.id), { adult: 1 })).status, 200);
-  themDong(d.w, d.id, chotTay(d.w, d.id, { nghiaVu: 498_750 }), "MUA_GIA_DAI_LY", BEN, congTy(d.w), 498_750);
+  chotTay(d.w, d.id, { nghiaVu: 498_750 });
+  // Dòng tăng nợ sau chốt nằm ở phiếu điều chỉnh riêng (ADR-0283 Đ9), không phải dòng thứ hai của phiếu chốt.
+  const luc = new Date().toISOString();
+  d.w.sqlite.prepare("INSERT INTO bil_posting (id, kind_code, order_id, reason, occurred_date, created_at, updated_at) VALUES ('p-dc', 'ADJUSTMENT', ?, 'Tăng nợ sau chốt', ?, ?, ?)").run(d.id, luc.slice(0, 10), luc, luc);
+  themDong(d.w, d.id, "p-dc", "MUA_GIA_DAI_LY", BEN, congTy(d.w), 498_750);
   assert.equal(dem(d.w, "R-BIL-LA4w"), 0, "điều chỉnh tăng nợ sau chốt: sổ về 0 thì thôi nhắc");
   const v = await don1();
   await nop(v.w, v.id, 997_500);
