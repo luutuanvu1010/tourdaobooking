@@ -236,7 +236,7 @@ Chờ quyết (chưa làm, giữ như hôm nay):
 
 - **Q6. Đối tác có thấy dòng «Sửa tiền khách đã trả» trong lịch sử đơn của mình không:** ví dụ 2 của ADR-0284 nói lịch sử đơn ghi dòng này nhưng không nói ai đọc; danh sách dòng Đối tác thấy là bản chủ duyệt. Đang ẩn với Đối tác, hiện với người nội bộ.
 
-- **Q6, bổ sung ở L4a:** hướng dẫn viên phụ trách đơn đọc được dòng lịch sử lúc lập, lưu nháp («Nhờ Tour Đảo thu hộ lúc check-in: 0 ₫ → …») và dòng «Sửa tiền khách đã trả», tức vẫn thấy số nhờ thu hộ thô ở đó. Mọi đường khác đã che. Chưa động, vì ai thấy lịch sử đang hỏi chủ.
+- **Q6, bổ sung ở L4a:** hướng dẫn viên phụ trách đơn đọc được dòng lịch sử lúc lập, lưu nháp («Nhờ Tour Đảo thu hộ lúc check-in: 0 ₫ → …») và dòng «Sửa tiền khách đã trả», tức vẫn thấy số nhờ thu hộ thô ở đó. Mọi đường khác đã che. Chủ đã trả lời Q6 cùng ngày (cuối tệp kế hoạch: «đối tác thấy, hướng dẫn viên không thấy»), việc giao L4b kèm phần máy chủ của lịch sử. Người làm L4b lưu ý: ẩn riêng dòng «Sửa tiền khách đã trả» là CHƯA đủ, vì dòng lúc lập và lúc lưu nháp cũng mang số nhờ thu hộ.
 - **Q7. «Đổi khách» của đơn dấu 1 sang đối tác khác giữ nguyên K và X của đối tác cũ.** Đã tái hiện 25/12/2026: đơn K 500.000, X 550.000, đổi từ đối tác cá nhân sang tổ chức ⇒ 200, dấu giữ 1, hai số không đổi, nhật ký chỉ ghi đổi hồ sơ. K khi đó là tiền khách trả đối tác CŨ, nhưng giấy và số cần thu tính cho đối tác mới. ADR-0283 Đ1 chỉ nói đổi được sang ai; ADR-0284 không nói hai số. Chưa sửa.
 
 Nợ của L3:
