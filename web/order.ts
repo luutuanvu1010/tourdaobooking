@@ -1788,7 +1788,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
 
         // Sổ đại lý đợt 1 (Task 11): "Phần đối tác" — ẩn cho tới khi máy chủ trả dữ liệu (404 ⇒ ẩn luôn); nội dung do web/phan-doi-tac.ts dựng.
         // ADR-0238 (điều phối 1/12, C8-1): đơn ở Thùng rác vẫn hiện khối này CHỈ ĐỌC (phần tiền giữ nguyên) — `coGhiTay` tắt bên dưới (không «Ghi mức tay», «Chụp bù»).
-        coXemPhanDoiTac(staff!, order) && !(luatSoMoi(order) && seesOnlyAssignedOrders(staff!)) ? h("section", { class: "khoi pdt", id: "phan-doi-tac", hidden: true }) : null,
+        !(luatSoMoi(order) && seesOnlyAssignedOrders(staff!)) && coXemPhanDoiTac(staff!, order) ? h("section", { class: "khoi pdt", id: "phan-doi-tac", hidden: true }) : null,
         // Vé điện tử (ADR-0153, Task 9b): ẩn cho tới khi máy chủ trả dữ liệu (404 / 403 / không có vé nào cần giữ ⇒ ẩn luôn); nội dung do web/ve-don.ts dựng.
         order.status === "confirmed" && can(staff!, "order.view", { ownerId: order.staffId }) && !daXoaDon ? h("section", { class: "khoi", id: "ve-don", hidden: true }) : null,
         // Ảnh bàn giao (ADR-0232): ẩn cho tới khi máy chủ trả tóm tắt (403 / 404 / chưa có ảnh và không được gửi ⇒ ẩn luôn); nội dung do web/anh-ban-giao.ts dựng.

@@ -224,6 +224,14 @@ Giá trị ở các ví dụ của ADR-0284 (đều có trong `src/so-luong-a-bi
 - **Q8.** Giá bán, tổng tiền, hoa hồng, số đối tác nợ vẫn nằm trong phản hồi máy chủ gửi cho hướng dẫn viên ở đơn dấu 1 (chi tiết đơn, `payments`, phần thương mại); màn đã ẩn. ADR chỉ nói «không hiện». Muốn máy chủ cũng không gửi thì là đổi quyền đọc, cần lời chủ.
 - **Q9.** Khối «Ô khách đặt cọc cho đối tác» ở trang cài đặt còn nói số khai «thành khoản thu»: đúng cho đơn cũ, sai cho đơn mới. Chữ do chủ chốt nên chưa sửa; L8 làm cùng bài Hướng dẫn.
 
+### Bằng chứng
+
+- Đỏ trước xanh sau: (a), (b), (c), lịch sử đơn, công tắc ô đặt cọc quan sát đỏ trước khi sửa mã. Đổi đối tác: bài viết trước nhưng mã xong mới chạy lượt đầu, nên thay bằng bảy phép phá, đỏ cả bảy. Màn: không có lượt đỏ trước, dựa vào kịch bản Chrome.
+- `src/so-luong-a-dau-0.test.ts` xanh, không chụp lại mẫu. Nhóm bài liên quan và sổ sách: 6.239 bài, 1 đỏ (bài canh chữ của `web/order.ts`), đã sửa và chạy lại riêng tệp đó: xanh.
+- E2E trên D1 cục bộ 21/21 xanh, `tien-khach-tren-don` thêm bước đổi đối tác.
+- Chrome: `hai-luong-tien-smoke.mjs` 26/26 ở 390 và 1280, có axe. Kịch bản cũ: 14 bộ đạt trọn; 9 bộ đỏ đúng các bước vốn đỏ trên mã trước L4b. Chi tiết: `docs/evidence/2026-12-25-adr-0284/bao-cao.md`.
+- Chưa chạy: `npm test` trọn bộ, người chấm giao diện, iPhone thật, màn quét vé trên trình duyệt.
+
 ### Bảng chữ tạm chờ chủ chọn (63 chữ, `src/shared/so-luong-a-chu-tam.ts`)
 
 Câu báo lỗi hiếm gặp gộp một dòng. Cột «Câu khác» trống nghĩa là người thi công không thấy cách nói nào hơn hẳn.
