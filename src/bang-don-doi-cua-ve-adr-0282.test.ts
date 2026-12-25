@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { BEN, GIA_DAI_LY, GIA_LE, NCC, ORG, SALES, capHanMuc, donA, donB, dung, dvMau, thu } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { BEN, GIA_DAI_LY, GIA_LE, NCC, ORG, SALES, capHanMuc, donA, donB, dung, dvCoPhi, dvMau, thu } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { dbChiDocNhanh, inBang, napHam, tinhBang } from "../scripts/bang-don-doi-cua-ve-adr-0282.mjs";
 
 const ma = (w: any, id: string) => String(w.q("SELECT order_code AS ma FROM orders WHERE id = ?", id)[0].ma);
@@ -37,6 +37,20 @@ test("đối tác nằm giữa hai cách đo hạn mức: khả dụng đủ s�
     const b = await tinhBang(noi(w), await napHam());
     assert.deepEqual([b.coHanMuc, b.giua.length], [1, muon], `hạn mức ${hanMuc}`);
     if (muon) assert.equal(b.giua[0].khaDung, hanMuc);
+  }
+});
+
+test("đơn mà đối tác trả phí đưa đón: cách đo cũ gồm CẢ phí ⇒ vẫn nhận ra đối tác nằm giữa hai cách đo (người kiểm độc lập bắt 25/12/2026)", async () => {
+  // Giá bán 1.000.000 ₫, hoa hồng 10 %, phí 100.000 ₫ ⇒ cũ đo 1.100.000 ₫, mới đo 1.000.000 ₫; phaiThu 1.000.000 ₫ không gồm phí. Phí 150.000 ₫ (lớn hơn hoa hồng) ⇒ 1.150.000 / 1.050.000 ₫.
+  for (const [donGia, cu, moi] of [[50_000, 1_100_000, 1_000_000], [75_000, 1_150_000, 1_050_000]] as const) {
+    for (const [hanMuc, muon] of [[moi - 1, 0], [moi, 1], [cu - 1, 1], [cu, 0]] as const) {
+      const w = await dung({ tyLeBp: 1000, phi: true });
+      await donB(w, {}, [dvCoPhi(donGia)]);
+      assert.equal((await capHanMuc(w, BEN, hanMuc)).status, 201);
+      const b = await tinhBang(noi(w), await napHam());
+      assert.equal(b.giua.length, muon, `phí ${donGia} mỗi khách, hạn mức ${hanMuc}`);
+      if (muon) assert.deepEqual([b.giua[0].don[0].doCu, b.giua[0].don[0].doiTacTra], [cu, moi]);
+    }
   }
 });
 

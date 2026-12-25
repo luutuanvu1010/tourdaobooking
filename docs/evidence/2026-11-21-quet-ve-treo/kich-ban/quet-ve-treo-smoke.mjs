@@ -13,6 +13,8 @@ import { deflateSync } from "node:zlib";
 const W = process.cwd();
 const OUT = process.env.OUT ?? join(W, "docs/evidence/2026-11-21-quet-ve-treo/anh");
 mkdirSync(OUT, { recursive: true });
+// QV_DOI_TAC_NO=1 (ADR-0282 Đ9, 25/12/2026): đơn của đối tác còn nợ Tour Đảo mà vé đã giao ⇒ chỉ chạy bước 1v — cảnh báo VÀNG với câu mới, ở khổ điện thoại, có axe và đo bố cục.
+const DOI_TAC_NO = process.env.QV_DOI_TAC_NO === "1";
 const CHI_BUOC = Number(process.env.QV_CHI_BUOC ?? 99);
 const { default: qrcode } = await import(`${W}/web/vendor/qrcode.js`);
 
@@ -106,15 +108,23 @@ try {
   const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 0, 0, 9, 9, ...randomBytes(20)]).toString("base64");
   ghi("thêm vé A", await call(ACCOUNTS.accounting, "POST", `/api/ve/lo/${lo.json.loId}/ve`, { ve: [{ noiDung: png, maVe: MA_A, tuNgay: vnDate(-1), denNgay: vnDate(30), soSeri: lo.json.soSeri[0] }] }));
   ghi("xác nhận lô", await call(ACCOUNTS.accounting, "POST", `/api/ve/lo/${lo.json.loId}/xac-nhan`, {}));
+  // ADR-0250: đơn mới bắt buộc có đối tác ⇒ dựng một tổ chức mẫu mang loại «Công ty lữ hành» trên D1 tạm.
+  const benDat = "dda00000-0000-4000-8000-0000000000a1";
+  const luc = new Date().toISOString();
+  env.sql(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('${benDat}', 'ORGANIZATION', 'Khách sạn Mẫu', 1, '${luc}', '${luc}')`);
+  env.sql(`INSERT INTO pty_organization (party_id, legal_name, created_at, updated_at) VALUES ('${benDat}', 'Khách sạn Mẫu', '${luc}', '${luc}')`);
+  env.sql(`INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-ks-mau', '${benDat}', 'TRAVEL_AGENCY', '2026-01-01', '${luc}', '${luc}')`);
   const don = await call(ACCOUNTS.salesA, "POST", "/api/orders", {
+    bookerPartyId: benDat,
     customerName: "Khách Quét Treo", customerPhone: "0913571369", customerEmail: "", customerNote: "", discount: 0, paymentNote: "",
     services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "TD101", pax: { adult: 1, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 1350000, child: 950000, senior: 1200000, infant: 0 },
       departDate: vnDate(0), departTime: "", checkinDate: "", checkinTime: "", checkinPlace: "", note: "" }],
   });
   ghi("lập đơn", don, 201);
   ghi("xác nhận đơn", await call(ACCOUNTS.salesA, "POST", `/api/orders/${don.json.order.id}/status`, { status: "confirmed" }));
-  ghi("thu đủ", await call(ACCOUNTS.accounting, "POST", `/api/orders/${don.json.order.id}/payments`, { soTien: don.json.order.total, hinhThuc: "CASH", nguoiThu: "cong_ty" }), 201);
-  ghi("mở vé", await call(ACCOUNTS.salesA, "POST", "/api/ve/giao", { orderId: don.json.order.id, requestId: crypto.randomUUID() }));
+  if (!DOI_TAC_NO) ghi("thu đủ", await call(ACCOUNTS.accounting, "POST", `/api/orders/${don.json.order.id}/payments`, { soTien: don.json.order.total, hinhThuc: "CASH", nguoiThu: "cong_ty" }), 201);
+  if (!DOI_TAC_NO) ghi("mở vé", await call(ACCOUNTS.salesA, "POST", "/api/ve/giao", { orderId: don.json.order.id, requestId: crypto.randomUUID() }));
+  else env.sql(`UPDATE vdt_allocation SET revealed_at = '${new Date().toISOString()}' WHERE order_id = '${don.json.order.id}' AND released_at IS NULL`); // vé đã giao từ trước, đối tác còn nợ
   const [veA] = env.sql(`SELECT t.ticket_code AS ma FROM vdt_allocation a JOIN vdt_ticket t ON t.id = a.ticket_id WHERE a.order_id = '${don.json.order.id}' AND a.released_at IS NULL`);
   assert.equal(veA?.ma === MA_A, true, "đơn giữ đúng vé A");
 
@@ -125,6 +135,19 @@ try {
   const bamChu = (chu) => p.ev(`(() => { const b = [...document.querySelectorAll('#qv-ket-qua button, #qv-nhac button')].find((x) => x.textContent === ${JSON.stringify(chu)} && x.offsetParent !== null); if (!b) return false; b.click(); return true; })()`);
   const soLanGui = () => p.ev("window.__soLanGui");
 
+  if (DOI_TAC_NO) await buoc("1v", "Đơn đối tác còn nợ, vé đã giao: VÀNG, câu «Đối tác chưa trả đủ cho Tour Đảo…», không số tiền, còn nút «Vẫn cho khách đi»", async () => {
+    await p.waitFor("!document.getElementById('qv-noi-dung').hidden", "nội dung trang quét");
+    assert.equal(await bam(p, "#qv-bat"), true);
+    await choKetQua("VANG", 15_000);
+    const { chu } = await ketQua();
+    console.log(`    chữ trên màn: ${chu.replace(/\s+/g, " ").trim()}`);
+    assert.ok(chu.includes("Đối tác chưa trả đủ cho Tour Đảo, báo văn phòng trước khi cho khách đi."), chu);
+    assert.doesNotMatch(chu, /còn thiếu|thu khách/);
+    assert.match(chu, /Vẫn cho khách đi/);
+    await chup(p, "1v-vang-doi-tac-no", false);
+    await axeKiem(p, "cảnh báo vàng đối tác còn nợ");
+  });
+  else {
   await buoc("1", "Mở Quét vé, bật camera giả: đọc vé A, hiện xanh «Hợp lệ»", async () => {
     await p.waitFor("!document.getElementById('qv-noi-dung').hidden", "nội dung trang quét");
     await p.ev("window.__dau = 'chua-tai-lai'; true");
@@ -263,6 +286,7 @@ try {
       assert.match((await ketQua()).chu, /dùng/i);
       assert.equal(await p.ev("window.__dau"), "chua-tai-lai", "trang đã tự tải lại");
     });
+  }
   }
   await p.close?.();
 } finally {

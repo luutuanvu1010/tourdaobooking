@@ -1,6 +1,6 @@
 // LỆNH CHỈ ĐỌC cho chủ dự án — ADR-0282 (cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo), mục «Chuyển tiếp»: TRƯỚC khi phát hành, xem trên bản chạy thật
 //   (1) đơn đang mở (đã xác nhận, chưa «Hoàn thành») của đối tác đổi kết quả mở vé: đang khoá thành mở, hoặc đang mở thành khoá;
-//   (2) đối tác có hạn mức khả dụng nằm giữa hai cách đo, xét theo cỡ các đơn đang mở của chính họ (đo theo giá bán thì không đủ, đo theo số đối tác trả Công ty thì đủ).
+//   (2) đối tác có hạn mức khả dụng nằm giữa hai cách đo, xét theo cỡ các đơn đang mở của chính họ (đo theo giá bán cộng phí đưa đón thì không đủ, đo theo số đối tác trả Công ty thì đủ).
 // Chủ tự chạy; AI KHÔNG chạy lệnh nào trên bản chạy thật (CLAUDE.md §8). Đứng ở thư mục gốc kho (nhánh có mã ADR-0282), gõ:
 //   node scripts/bang-don-doi-cua-ve-adr-0282.mjs --db remote
 // Chỉ phát câu SELECT / WITH qua `wrangler d1 execute … --command` (cùng khoá `laCauDoc` của scripts/bang-don-doi-so-adr-0280.mjs; `batch`, `run`, `exec` ném lỗi). Kết quả chỉ có mã đơn,
@@ -17,7 +17,7 @@ const GOC = fileURLToPath(new URL("..", import.meta.url));
 const SONG_SONG = 8;
 
 /** Đơn đang mở có bên đặt, không ở Thùng rác. Tên chỉ lấy khi bên đặt là TỔ CHỨC. */
-export const CAU_DON_DANG_MO = `SELECT o.id, o.order_code AS ma, o.booker_party_id AS ben, o.payment_term AS hinh_thuc,
+export const CAU_DON_DANG_MO = `SELECT o.id, o.order_code AS ma, o.booker_party_id AS ben, COALESCE(o.transfer_fee_on_booker, 0) AS doi_tac_tra_phi,
   (SELECT p.display_name FROM pty_party p WHERE p.id = o.booker_party_id AND p.party_kind = 'ORGANIZATION') AS to_chuc
   FROM orders o WHERE o.status = 'confirmed' AND o.completed_at IS NULL AND o.booker_party_id IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM v_ord_order_trash x WHERE x.order_id = o.id) ORDER BY o.order_code`;
@@ -75,7 +75,7 @@ export async function napHam() {
   const esbuild = await import("esbuild");
   const gia = { name: "cloudflare-workers-gia", setup(b) { b.onResolve({ filter: /^cloudflare:workers$/ }, () => ({ path: resolve(GOC, "tests/audit/cloudflare-workers-gia.mjs") })); } };
   const built = await esbuild.build({
-    stdin: { contents: `export { tienDonVe } from "./modules/billing/dat-coc"; export { thuDu } from "./modules/ve-dien-tu/rules.ts"; export { hanMucMoiBen, noCacBenDat } from "./modules/billing/tra-sau"; export { vnToday } from "./shared/vn-date.ts";`, resolveDir: resolve(GOC, "src"), loader: "ts" },
+    stdin: { contents: `export { tienDonVe } from "./modules/billing/dat-coc"; export { thuDu } from "./modules/ve-dien-tu/rules.ts"; export { hanMucMoiBen, noCacBenDat } from "./modules/billing/tra-sau"; export { congNoNhieuDon } from "./modules/billing/cong-no-dai-ly"; export { vnToday } from "./shared/vn-date.ts";`, resolveDir: resolve(GOC, "src"), loader: "ts" },
     bundle: true, format: "esm", platform: "neutral", target: "es2022", write: false, logLevel: "silent", plugins: [gia],
   });
   return import(`data:text/javascript;base64,${Buffer.from(`${built.outputFiles[0].text}\n//# sourceURL=cua-ve-goi.mjs\n`).toString("base64")}`);
@@ -98,6 +98,10 @@ export async function tinhBang(db, ham, bayGio = new Date()) {
     const sau = ham.thuDu(t);
     if (truoc !== sau) doi.push({ ma: d.ma, toChuc: d.to_chuc ?? null, truoc, sau, no: t.congNoDoiTac.conLai, giaBan: t.phaiThu });
   }
+  // Cách đo hạn mức TRƯỚC ADR-0282 là giá bán CỘNG đủ phí đưa đón, kể cả phí do đối tác trả (ADR-0251 Q1 mục 6). `phaiThu` của đơn đối tác trả phí không gồm phí ⇒ cộng lại từ dòng phí của Phiếu.
+  const coPhieu = don.filter((_, i) => tien[i]?.congNoDoiTac);
+  const phieu = coPhieu.length ? await ham.congNoNhieuDon(db, coPhieu.map((d) => ({ id: d.id, booker_party_id: d.ben, status: "confirmed" }))) : new Map();
+  const doCu = (d, t) => t.phaiThu + (Number(d.doi_tac_tra_phi) === 1 ? phieu.get(d.id).phieu.phiDong.reduce((s, x) => s + x.tien, 0) : 0);
   const homNay = ham.vnToday(bayGio);
   const han = await ham.hanMucMoiBen(db, homNay);
   const ben = [...han.keys()];
@@ -106,8 +110,8 @@ export async function tinhBang(db, ham, bayGio = new Date()) {
   for (const b of ben) {
     const khaDung = han.get(b).hanMuc - no.get(b).tongHanMuc;
     const cua = don.map((d, i) => ({ d, t: tien[i] })).filter((x) => x.d.ben === b && x.t?.congNoDoiTac);
-    const trung = cua.filter(({ t }) => t.congNoDoiTac.tong <= khaDung && khaDung < t.phaiThu);
-    if (trung.length > 0) giua.push({ toChuc: cua[0].d.to_chuc ?? null, khaDung, don: trung.map(({ d, t }) => ({ ma: d.ma, giaBan: t.phaiThu, doiTacTra: t.congNoDoiTac.tong })) });
+    const trung = cua.filter(({ d, t }) => t.congNoDoiTac.tong <= khaDung && khaDung < doCu(d, t));
+    if (trung.length > 0) giua.push({ toChuc: cua[0].d.to_chuc ?? null, khaDung, don: trung.map(({ d, t }) => ({ ma: d.ma, doCu: doCu(d, t), doiTacTra: t.congNoDoiTac.tong })) });
   }
   return { dangMo: don.length, cuaDoiTac, doi, khongDoc, coHanMuc: ben.length, giua };
 }
@@ -127,7 +131,7 @@ export function inBang(b) {
   if (b.khongDoc.length > 0) out.push(`KHÔNG ĐỌC ĐƯỢC SỐ TIỀN (chưa biết có đổi không): ${b.khongDoc.join(", ")}`);
   out.push("");
   out.push(`ĐỐI TÁC ĐANG CÓ HẠN MỨC: ${b.coHanMuc}; phần còn dùng được nằm giữa hai cách đo: ${b.giua.length}`);
-  for (const g of b.giua) out.push(`  ${ten(g.toChuc)} | còn dùng được ${dong(g.khaDung)} | đơn cỡ như ${g.don.map((d) => `${d.ma} (giá bán ${dong(d.giaBan)}, đối tác trả ${dong(d.doiTacTra)})`).join("; ")}: trước không trả sau được, nay được và bắt buộc trả sau khi đối tác tự lập`);
+  for (const g of b.giua) out.push(`  ${ten(g.toChuc)} | còn dùng được ${dong(g.khaDung)} | đơn cỡ như ${g.don.map((d) => `${d.ma} (cách cũ đo ${dong(d.doCu)}, cách mới đo ${dong(d.doiTacTra)})`).join("; ")}: trước không trả sau được, nay được và bắt buộc trả sau khi đối tác tự lập`);
   out.push("");
   out.push("Số âm = Tour Đảo nợ lại đối tác. Lệnh này chỉ đọc, không ghi gì.");
   return out.join("\n");
