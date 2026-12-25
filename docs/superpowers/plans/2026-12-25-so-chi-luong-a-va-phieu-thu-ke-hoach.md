@@ -153,3 +153,7 @@ Kết luận của người kiểm: dùng được nếu sửa. `B/`, `O/`, `S/`
 - L4: M vẫn gồm phần chờ; màn ghi «Đã báo thu, chờ Kế toán xác nhận» kèm số tiền; «Đã thu hộ đủ …» chỉ khi đã xác nhận.
 - L5: bước chốt chặn khi còn khoản chờ (Đ6 sẵn có), dòng thu hộ chỉ gồm phần đã xác nhận.
 - L7: ca sổ vàng theo bảng sáu dòng của ADR-0287; ca 2, 3, 17, 20, 21 của ADR-0282 giữ nguyên cho đơn dấu 0.
+
+**Lời chủ 25/12/2026 sau lượt kiểm L2 — khách và đối tác cùng trả một đơn.** Câu hỏi: đối tác đã chuyển khoản đủ (đang chờ), hướng dẫn viên cũng thu đủ tiền mặt và Kế toán xác nhận khoản tiền mặt trước; máy đang chặn xác nhận khoản chuyển khoản. Chủ trả lời nguyên văn: «cho Kế toán xác nhận cả hai khoản, nhưng thường thì không xảy ra trường hợp đó.»
+- Việc của L5: ở đơn dấu 1, Kế toán xác nhận được khoản nộp ĐÃ GHI dù số vượt Công nợ còn lại; phần vượt thành «Công ty nợ lại đối tác» (trước chốt là «Nộp trước» theo ADR-0281). Màn xác nhận nói rõ số vượt trước khi bấm. Ca hiếm: làm gọn, không thêm màn riêng.
+- Trần lúc GHI khoản nộp và số trên QR giữ nguyên (ADR-0287 mục 4). Đơn dấu 0 giữ nguyên.
