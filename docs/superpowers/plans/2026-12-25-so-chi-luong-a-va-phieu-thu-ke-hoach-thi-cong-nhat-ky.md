@@ -75,7 +75,7 @@ Trước L2, ba nợ người kiểm L1 tìm ra: (a) đổi khách của đơn d
 - Phá có chủ ý 37 phép (15 ở migration, 22 ở mã): 32 đỏ ngay, 5 lọt; đã thêm bài, chạy lại 5 phép đều đỏ. Hoàn nguyên hết. Dòng sổ hàng rào: năm dòng ngày 25/12/2026.
 - `src/so-luong-a-dau-0.test.ts` xanh 9/9, không chụp lại mẫu.
 - 683 tệp bài liên quan: 7.408 bài, 1 đỏ (ruling 11), đã sửa và chạy lại riêng nhóm Thùng rác: xanh. `npm run typecheck` 0 lỗi, `npm run build:web` được.
-- E2E trên D1 cục bộ, 16 bộ, xanh hết: khoan-nop, khoan-nop-thay, cong-no-dai-ly, tra-luc-checkin, ve-dien-tu, coc-don-huy, so-dai-ly-dot-2, dat-coc, dieu-chinh-duyet, gop-ho-so, booker, xac-nhan-don, gui-don, orders, tra-sau, phan-dinh. Các bộ này chạy đơn dấu 0; CHƯA có bộ e2e cho đơn dấu 1.
+- E2E trên D1 cục bộ, 16 bộ, xanh hết: khoan-nop, khoan-nop-thay, cong-no-dai-ly, tra-luc-checkin, ve-dien-tu, coc-don-huy, so-dai-ly-dot-2, dat-coc, dieu-chinh-duyet, gop-ho-so, booker, xac-nhan-don, gui-don, orders, tra-sau, phan-dinh. Các bộ này chạy đơn dấu 0; bộ e2e đầu tiên cho đơn dấu 1 có ở L3.
 - Chưa chạy: `npm test` trọn bộ, kịch bản Chrome (điều phối chạy).
 
 ### Kết quả kiểm L2 (người kiểm độc lập, 25/12/2026): ĐẠT CÓ ĐIỀU KIỆN; các chỗ đã sửa trước khi vào L3
@@ -89,6 +89,31 @@ Trước L2, ba nợ người kiểm L1 tìm ra: (a) đổi khách của đơn d
 | Bốn chỗ chưa ai canh | thêm bài: `GIAM_GIA_BEN_DAT` ở trigger; dấu dự kiến ở «Gửi xác nhận»; giảm giá bên đặt ở điều chỉnh; Kế toán huỷ khoản chờ khi vé đã gửi, đã dùng |
 
 Hành vi đang có, chủ CHƯA quyết đổi gì (bài chỉ ghim lại): Kế toán huỷ khoản tiền mặt báo sai sau khi vé đã gửi khách thì không vé nào bị thu; vé đã dùng giữ nguyên, vé chưa dùng quét ra vàng `CHUA_THU_DU`, người quét vẫn cho đi được.
+
+## L3 — hai số của khách trên đơn (25/12/2026; người thi công ghi, CHƯA có người kiểm độc lập)
+
+Chỉ phần máy chủ, luật thuần, DTO; màn là L4. K = `orders.declared_deposit` (DTO `declaredDeposit`), X = `orders.collect_on_behalf_amount` (DTO `nhoThuHo`). Không thêm migration, không thêm trigger.
+
+- Tên đã chốt trong mã: luật thuần `src/shared/tien-khach.ts`; cổng X `src/modules/orders/thu-ho.ts`; lệnh sửa `PUT /api/orders/:id/tien-khach`; số điền sẵn `POST /api/orders/tinh-thu-ho` (chỉ đọc); nhật ký `customer_paid_changed`, nhãn «Sửa tiền khách đã trả» (chữ nút ở ADR-0284 Đ11).
+- Theo lời điều phối: X điền sẵn = phần Tour Đảo trừ K, không âm; X > 0 ở đơn không phải «Trả lúc check-in» thì máy chủ TỪ CHỐI (409), không lặng lẽ đổi số, form L4 gửi 0 khi ô ẩn; kênh thu Tắt thì X phải bằng 0.
+
+### Bằng chứng
+
+- Đỏ trước: gỡ phần `src/modules/orders/` của L3 thì 19 trên 20 bài của `src/so-luong-a-tien-khach.test.ts` đỏ (bài còn lại là bài quét `billing`, xanh sẵn). Bài hàm thuần viết cùng lúc với hàm, không quan sát riêng lượt đỏ; các phép phá bên dưới thay cho nó.
+- Phá có chủ ý 26 phép ở mã L3: 24 đỏ ngay, 2 lọt, đã thêm bài, chạy lại đều đỏ; thêm một phép cho bài quét `billing`. Hoàn nguyên hết. Ba phép cho các chỗ sửa sau kiểm L2, ba phép cho bài mới ở e: đều đỏ.
+- `src/so-luong-a-dau-0.test.ts` xanh 9/9, KHÔNG chụp lại mẫu; khoá DTO mới `nhoThuHo` khai ở `KHOA_DTO_MOI` và phải bằng 0.
+- E2E mới `tests/e2e/tien-khach-tren-don.mjs`, bộ đầu tiên chạy đơn dấu 1 trên D1 cục bộ tạm; đặt mốc rồi dừng mốc trong lượt chạy.
+
+### Người thi công tự chọn ở L3 (người kiểm soi lại)
+
+1. Thân lập đơn không có khoá X thì X = 0; máy chủ KHÔNG tự điền thay người lập. Số điền sẵn đi qua route đọc, người lập thấy rồi mới gửi: tự điền là tạo ra lời nhờ thu hộ mà không ai nói.
+2. Lúc lưu nháp và lúc xác nhận xét trần của X trên số SẼ lưu (cả khi chỉ K đổi), như trần của K hôm nay. Luật «chỉ ô được đổi, chỉ cấm nâng» áp cho lệnh sửa ở đơn đã xác nhận.
+3. Nháp theo luật cũ mà X > 0: từ chối lúc lưu; ở cửa xác nhận, lô sẽ ghi dấu 0 mà X > 0 cũng từ chối (mốc vừa dừng, bên đặt vừa thôi vai), vì số sẽ nằm chết trên đơn luật cũ.
+4. Đổi cả K và X trong một lần: trần của X theo K MỚI.
+5. Công tắc ô đặt cọc Tắt: tài khoản Đối tác không ghi được K lớn hơn 0 ở lệnh sửa, kể cả khi hạ; đưa về 0 thì được (đúng câu «gửi > 0 thì 409» của ADR-0236 Đ1). Văn phòng không bị công tắc chặn. X không theo công tắc này.
+6. Người thu là quầy nhà cung cấp không bị xét «tài khoản giữ quyền Đối tác» ở khoản thu: «Khách trả tại quầy» là lựa chọn riêng của ADR-0284 Đ7.
+7. Lịch sử đơn của người nội bộ hiện dòng «Sửa tiền khách đã trả» (ví dụ 2 của ADR-0284 đòi). Của Đối tác thì ẨN, theo mặc định «loại dòng mới ẩn tới khi chủ xếp loại»: xem Q6.
+8. Lệnh sửa khoá thêm theo lần sửa số khách gần nhất, vì bảng điều chỉnh không đẩy mốc của đơn.
 
 ## Ruling và nợ
 
@@ -130,6 +155,15 @@ Chờ quyết (chưa làm, giữ như hôm nay):
 - **Q3. Đơn kênh thu Tắt mang dấu 1:** luật ADR-0178 chỉ nhận người thu là người lập, mà người lập là phía đối tác, nên không ai ghi được khoản thu nào, kể cả hướng dẫn viên. Chưa văn bản nào nói có phải ý chủ không.
 - **Q4. «Tôi thu» không phải tiền mặt** ở đơn dấu 1: máy chủ TỪ CHỐI, 409 `don_doi_tac_chi_tien_mat` (đơn đối tác chỉ thu hộ tiền mặt; ngoại lệ «khoản của chính người lập là đối tác» không tới được vì tài khoản Đối tác bị chặn trước). Bản ghi đầu nói «ghi nhận ngay» là sai, sửa sau lượt kiểm L2. Không còn chờ quyết.
 - **Q5. Gộp hồ sơ bên đặt của đơn dấu 1 vào hồ sơ không phải đối tác:** lệnh gộp không xét «chỉ đổi sang đối tác trả phí» của ADR-0283 Đ1. Chưa sửa.
+
+- **Q6. Đối tác có thấy dòng «Sửa tiền khách đã trả» trong lịch sử đơn của mình không:** ví dụ 2 của ADR-0284 nói lịch sử đơn ghi dòng này nhưng không nói ai đọc; danh sách dòng Đối tác thấy là bản chủ duyệt. Đang ẩn với Đối tác, hiện với người nội bộ.
+
+Nợ của L3:
+
+- Chữ tạm thêm mười hai, tổng 29, ở `src/shared/so-luong-a-chu-tam.ts`: hai câu vượt trần, ba câu X không áp, câu X sai số, sáu câu của lệnh sửa.
+- Khoản thu mới ghi chen giữa lúc đọc và lúc ghi của lệnh sửa không khoá được (`orders` không đọc bảng tiền): kết quả là «hai số đã trả vượt tổng», trạng thái ADR cho phép và cảnh báo ở L4.
+- L4: ô X, số điền sẵn, form gửi 0 khi ô ẩn; ô K không còn ẩn khi chọn «Trả lúc check-in» (`web/order-form.ts` đang ép K = 0); nút «Sửa tiền khách đã trả»; R, biên nhận, cảnh báo vượt; hộp «Nhập khoản thu» bỏ «Công ty thu» với người không phải Kế toán.
+- L7: bài quét «số nợ, cửa vé, hạn mức, Hoàn thành không đọc K, X» mới phủ `billing`, chưa phủ gốc lắp ráp.
 
 Nợ của L2:
 

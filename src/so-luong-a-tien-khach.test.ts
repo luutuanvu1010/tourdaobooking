@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { ADM, BEN, DT, HDV, KT, NCC, ORG, QL, SALES, SUP, TV, datMocSo, dauSo, demGhi, dichVuDau, donA, donB, donC, dung, dvCoPhi, dvMau, ghiThay, loi, ngayVN, phieu, phuTrach, suaSoKhach, than, thu, veMo } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { seedStaff } from "../tests/audit/harness.mjs";
+import { tienKhachUpdate } from "./modules/orders/chang-hanh-khach-repo.ts";
 import { CHU_TAM } from "./shared/so-luong-a-chu-tam.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -172,6 +173,8 @@ test("khoá lạc quan: mốc cũ ⇒ 409; hai người lưu cùng lúc thì m�
   const cu = moc(w, id);
   assert.equal((await sua(w, id, SALES, { k: 400_000 }, cu)).status, 200);
   await tuChoi(w, id, () => sua(w, id, SALES, { k: 300_000 }, cu), "stale");
+  await tuChoi(w, id, () => sua(w, id, SALES, { k: 9_000_000 }, cu), "stale"); // mốc cũ được nói trước mọi câu về số tiền
+  await tuChoi(w, id, () => sua(w, id, SALES, { k: 400_000 }, cu), "stale");
   let chen = false;
   const laLo = (stmts: any[]) => stmts.some((s) => /collect_on_behalf_amount = \?5/.test(s.sql));
   w.chenTruocLo((stmts: any[]) => !chen && laLo(stmts), async () => { chen = true; assert.equal((await sua(w, id, ADM, { k: 450_000 })).status, 200); });
@@ -184,6 +187,21 @@ test("khoá lạc quan: mốc cũ ⇒ 409; hai người lưu cùng lúc thì m�
   assert.equal(loi(await sua(w, id, SALES, { k: 1_050_000 })).ma, "stale", "phải thu đã giảm còn 525.000");
   assert.ok(bot, "chống bài rỗng");
   assert.deepEqual([haiSo(w, id), nhatKy(w, id).length], [[450_000, 550_000], 2]);
+});
+
+test("lớp SQL đo riêng (gỡ mọi trigger của orders): câu ghi không đổi đơn luật cũ, đơn trống dấu, nháp, đã huỷ, đã hoàn thành; đơn luật mới đã chốt vẫn đổi được", async () => {
+  const w = await mo();
+  const id = await mauViDu3(w);
+  for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'orders'")) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
+  const ghi = async () => (await tienKhachUpdate(w.env.DB, { orderId: id, at: "2026-12-26T00:00:00.000Z", expectedUpdatedAt: moc(w, id), k: 1, x: 2, seq: 0 }).run()).meta.changes;
+  for (const [dat, tra] of [["agent_ledger_basis = 0", "agent_ledger_basis = 1"], ["agent_ledger_basis = NULL", "agent_ledger_basis = 1"], ["status = 'draft'", "status = 'confirmed'"], ["status = 'cancelled'", "status = 'confirmed'"], ["completed_at = 'x'", "completed_at = NULL"]]) {
+    w.sqlite.exec(`UPDATE orders SET ${dat}`);
+    assert.equal(await ghi(), 0, dat);
+    w.sqlite.exec(`UPDATE orders SET ${tra}`);
+  }
+  assert.deepEqual(haiSo(w, id), [500_000, 550_000]);
+  w.sqlite.exec("UPDATE orders SET delivered_at = 'x'");
+  assert.equal(await ghi(), 1);
 });
 
 test("đơn vừa chốt giữa lúc đọc và lúc ghi: sửa X ⇒ 409, không 500, không đổi gì", async () => {
