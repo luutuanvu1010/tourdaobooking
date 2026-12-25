@@ -135,6 +135,34 @@ test("ví dụ 5: đơn 2.000.000 có phần quầy 1.000.000 — Phải thu 1.5
   assert.ok((await giay(w, id)).tien.includes("*Đã trả cho Tour Đảo và tại quầy: 1.500.000 ₫"), "thông báo huỷ cũng không gọi tiền tại quầy là trả riêng cho Tour Đảo");
 });
 
+const hoan = (w: W, id: string, soTien: number, hinhThuc: string, nguoiTra: unknown = "cong_ty") => w.call("POST", "/api/ledger/refunds", { as: KT, body: { orderId: id, soTien, hinhThuc, nguoiTra } });
+
+test("Kế toán hoàn lại khách số đã thu hộ, bằng hình thức nào cũng vậy: cần thu lại đúng số đó, khớp «Phải thu» trên giấy; không còn «đã thu hộ đủ»", async () => {
+  for (const hinhThuc of ["CASH", "BANK_TRANSFER", "OTHER"]) {
+    const w = await mo();
+    const id = await mauViDu3(w);
+    assert.equal((await xacNhanTienMat(w, await hdvThu(w, id, 550_000))).status, 200);
+    const r = await hoan(w, id, 550_000, hinhThuc);
+    assert.equal(r.status, 201, r.text);
+    assert.ok((await giay(w, id)).tien.includes("*Phải thu: 550.000 ₫"), hinhThuc);
+    assert.deepEqual(await viec(w, id), ["Cần thu của khách: 550.000 ₫ tiền mặt"], hinhThuc);
+  }
+});
+
+test("quầy trả lại khách tiền khách trả tại quầy: số đã thu hộ không giảm", async () => {
+  const w = await mo();
+  assert.equal((await w.call("POST", "/api/tra-luc-checkin/dich-vu", { as: ADM, body: { targetKind: "SERVICE", targetCode: "ZQ1", allowed: true } })).status, 200);
+  const id = await donB(w, { traLucCheckin: true, nhoThuHo: 1_050_000 }, [dvMau("ZC1"), dvMau("ZQ1")]);
+  phuTrach(w, id);
+  assert.equal((await thu(w, id, SALES, 1_000_000, { nhaCungCapPartyId: NCC })).status, 201);
+  assert.equal((await benKiaDaNhan(w, id)).status, 200);
+  assert.equal((await xacNhanTienMat(w, await hdvThu(w, id, 1_050_000))).status, 200);
+  assert.deepEqual(await viec(w, id), ["Đã thu hộ đủ 1.050.000 ₫"]);
+  const r = await hoan(w, id, 200_000, "CASH", { partyId: NCC });
+  assert.equal(r.status, 201, r.text);
+  assert.deepEqual(await viec(w, id), ["Đã thu hộ đủ 1.050.000 ₫"]);
+});
+
 test("tiền mặt nhân viên thu hộ PHẦN nhà cung cấp không tính vào số đã thu hộ của phần Tour Đảo", async () => {
   const w = await mo();
   assert.equal((await w.call("POST", "/api/tra-luc-checkin/dich-vu", { as: ADM, body: { targetKind: "SERVICE", targetCode: "ZQ1", allowed: true } })).status, 200);

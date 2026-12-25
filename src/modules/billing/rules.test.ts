@@ -779,8 +779,21 @@ test("tienMatTheoThuCho (ADR-0284 Đ5, số «M»): chỉ TIỀN MẶT do Công 
   const ds = [
     a, cho, huy, m({ amount: 7_000, reversesId: huy.id }),
     m({ amount: 20_000, collectorRole: "COMPANY", collectorPartyId: CT }), m({ amount: 100_000, kind: "CUSTOMER_REFUND" }),
-    m({ amount: 11_000 }, "BANK_TRANSFER"), m({ amount: 13_000, collectorRole: "SUPPLIER" }), m({ amount: 17_000, collectorRole: "BOOKER" }),
+    m({ amount: 11_000 }, "BANK_TRANSFER"), m({ amount: 13_000, collectorRole: "SUPPLIER", collectorPartyId: "ncc" }), m({ amount: 17_000, collectorRole: "BOOKER" }),
     m({ amount: 40_000, collectedForPartyId: "ncc" }), m({ amount: 1_000, collectedForPartyId: null }),
   ];
   assert.deepEqual([...tienMatTheoThuCho(ds, new Set([cho.id]))], [[CT, { tong: 270_000, cho: 50_000 }], ["ncc", { tong: 40_000, cho: 0 }], ["", { tong: 1_000, cho: 0 }]]);
+});
+
+test("tienMatTheoThuCho: trả lại khách bằng hình thức nào cũng trừ, vì khách không còn đưa số đó cho Tour Đảo nữa; người trả là quầy (có khoản khách trả tại quầy ở đơn) thì không trừ", () => {
+  const m = (p: Partial<ReceiptRow> & { amount: number }, method = "CASH") => ({ ...rc(p), collectedForPartyId: CT, ...p, method });
+  for (const hinhThuc of ["CASH", "BANK_TRANSFER", "OTHER"]) {
+    const hoan = m({ amount: 550_000, kind: "CUSTOMER_REFUND", collectorRole: "COMPANY", collectorPartyId: CT }, hinhThuc);
+    assert.deepEqual(tienMatTheoThuCho([m({ amount: 550_000 }), hoan], new Set()).get(CT), { tong: 0, cho: 0 }, hinhThuc);
+  }
+  const quay = m({ amount: 1_000_000, collectorRole: "SUPPLIER", collectorPartyId: "ncc", collectedForPartyId: "ncc" }, "OTHER");
+  // Người trả không phải Công ty thì sổ ghi vai «nhân viên», kể cả quầy: nhận ra quầy bằng khoản khách trả tại quầy, còn hiệu lực hay không.
+  const hoanQuay = m({ amount: 200_000, kind: "CUSTOMER_REFUND", collectorRole: "STAFF", collectorPartyId: "ncc" });
+  assert.deepEqual(tienMatTheoThuCho([m({ amount: 500_000 }), quay, hoanQuay], new Set()).get(CT), { tong: 500_000, cho: 0 });
+  assert.deepEqual(tienMatTheoThuCho([m({ amount: 500_000 }), quay, m({ amount: 1_000_000, collectorRole: "SUPPLIER", collectorPartyId: "ncc", collectedForPartyId: "ncc", reversesId: quay.id }), hoanQuay], new Set()).get(CT), { tong: 500_000, cho: 0 });
 });
