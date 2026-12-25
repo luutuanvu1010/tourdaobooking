@@ -1167,7 +1167,7 @@ function napBenDat(o: Api.OrderDetailDto): void {
 }
 
 /** Các ô thường của form mà đường nạp đơn điền (từ đơn đã lưu, hoặc từ bản chụp lúc hết phiên — ADR-0192). */
-type GiaTriO = Pick<Api.OrderDetailDto, "customerName" | "customerPhone" | "customerEmail" | "customerNote" | "discount" | "paymentNote" | "declaredDeposit" | "paymentTerm"> & { traLucCheckin?: boolean; nhoThuHo?: number | null; soLuongA?: boolean | null };
+type GiaTriO = Pick<Api.OrderDetailDto, "customerName" | "customerPhone" | "customerEmail" | "customerNote" | "discount" | "paymentNote" | "declaredDeposit" | "paymentTerm"> & { traLucCheckin?: boolean; nhoThuHo?: number | null; daXemThuHo?: true; soLuongA?: boolean | null };
 /** Điền các ô thường; `giua` chạy đúng chỗ cũ của việc nạp bên đặt (sau tên + SĐT, trước email — ô tra hồ sơ khách tra theo SĐT vừa điền). */
 function napO(o: GiaTriO, giua: () => void): void {
   field("customerName").value = o.customerName;
@@ -1180,7 +1180,7 @@ function napO(o: GiaTriO, giua: () => void): void {
   (field("discount") as HTMLInputElement).value = o.discount ? grouped(o.discount) : "";
   field("paymentNote").value = o.paymentNote ?? "";
   (field("declaredDeposit") as HTMLInputElement).value = o.declaredDeposit ? grouped(o.declaredDeposit) : "";
-  thuHo?.nap(o.nhoThuHo ?? 0, o.soLuongA ?? null, o.nhoThuHo !== undefined && o.traLucCheckin === true); // nháp «Trả lúc check-in» đã lưu: số 0 cũng là lời của người lập
+  thuHo?.nap(o.nhoThuHo ?? 0, o.soLuongA ?? null, o.daXemThuHo === true); // đã có người xem lúc lưu: số 0 cũng là lời của người lập; chưa ai xem (nháp soạn trước ngày bắt đầu) thì điền sẵn
   datHinhThuc(o.paymentTerm, o.traLucCheckin === true);
 }
 
@@ -1265,6 +1265,7 @@ async function apBanChup(g: GiaTriForm): Promise<void> {
     paymentTerm: t.paymentTerm ?? "PREPAID",
     traLucCheckin: t.traLucCheckin === true,
     ...(t.nhoThuHo === undefined ? {} : { nhoThuHo: t.nhoThuHo }),
+    ...(t.daXemThuHo ? { daXemThuHo: true as const } : {}),
   };
   napO(o, () => {
     if (khoiBenDat.kieu === "chi-doc") return;

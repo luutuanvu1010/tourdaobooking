@@ -84,6 +84,10 @@ export const CHU_TAM = {
   /** Người duyệt bấm «Còn vé» mà số nhờ thu hộ không hợp lệ: người duyệt không sửa được số, nói như câu số khai (`CAU_VUOT_TONG_NGUOI_XET`). */
   thuHoNguoiXetVuot: "Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Hãy trả đơn để người lập sửa số đó, rồi xác nhận lại.",
   thuHoNguoiXetKhongAp: "Đơn này không nhờ Tour Đảo thu hộ được. Hãy trả đơn để người lập đưa số nhờ thu hộ về 0, rồi xác nhận lại.",
+  /** 409 ở mọi cửa xác nhận: đơn «Trả lúc check-in» chưa ai xem số nhờ thu hộ (lời chủ 25/12/2026). Người bấm là người lập / là người khác / là người duyệt. `ten` = tên người lập. */
+  thuHoChuaXem: "Đơn «Trả lúc check-in» này chưa có ai xem số nhờ Tour Đảo thu hộ. Mở form sửa đơn, xem số ở ô «Nhờ Tour Đảo thu hộ lúc check-in» rồi lưu, sau đó xác nhận lại.",
+  thuHoChuaXemNho: (ten: string) => `Đơn «Trả lúc check-in» này chưa có ai xem số nhờ Tour Đảo thu hộ. Nhờ người lập đơn${ten ? ` (${ten})` : ""} mở form sửa đơn, xem số đó rồi lưu, sau đó xác nhận lại.`,
+  thuHoChuaXemNguoiXet: (ten: string | null) => `Đơn «Trả lúc check-in» này chưa có ai xem số nhờ Tour Đảo thu hộ. Hãy trả đơn để người lập${ten ? ` (${ten})` : ""} mở form sửa đơn, xem số đó, lưu rồi gửi lại.`,
   suaTienKhachThieu: "Nhập số tiền cần sửa.",
   /** Trên form, bấm Lưu mà hai ô vẫn như đang lưu. */
   suaTienKhachChuaDoi: "Bạn chưa đổi số nào nên chưa có gì để lưu.",

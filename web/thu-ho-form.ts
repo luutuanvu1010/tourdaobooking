@@ -74,6 +74,6 @@ export function taoKhoiThuHo(v: TuyThuHo) {
     laLuatMoi: (): boolean => s.soLuongA === true,
     /** Trước khi gửi: chờ cả lần hỏi đang hẹn lẫn lần đang bay, để không gửi số tính theo dịch vụ cũ. */
     chot: (): Promise<void> => lich.chot(),
-    than: (): { nhoThuHo?: number } => guiThuHo(s),
+    than: (): { nhoThuHo?: number; daXemThuHo?: true } => guiThuHo(s),
   };
 }

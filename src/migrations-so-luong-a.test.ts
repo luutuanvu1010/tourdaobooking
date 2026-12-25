@@ -68,7 +68,7 @@ test("áp lên dữ liệu có sẵn: mọi giá trị cột cũ của orders gi
   nhap(db, "gi"); run(db, "UPDATE orders SET status = 'confirmed', confirmed_at = ? WHERE id = 'gi'", AT); giao(db, "gi");
   const truoc = hang(db, "SELECT * FROM orders ORDER BY id");
   db.exec(sqlOf(FILE));
-  assert.deepEqual(hang(db, "SELECT * FROM orders ORDER BY id"), truoc.map((r) => ({ ...r, agent_ledger_basis: null, collect_on_behalf_amount: 0 })));
+  assert.deepEqual(hang(db, "SELECT * FROM orders ORDER BY id"), truoc.map((r) => ({ ...r, agent_ledger_basis: null, collect_on_behalf_amount: 0, collect_on_behalf_reviewed: 0 })));
   assert.deepEqual(hang(db, "SELECT * FROM bil_ledger_basis_start"), []);
 });
 
@@ -77,13 +77,13 @@ test("trigger dựng lại chép đúng định nghĩa mới nhất: bỏ phần
   const sqlTr = (db: DatabaseSync, ten: string) => String(hang(db, "SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?", ten)[0]!.sql).replace(/\s+/g, " ");
   const cu = mo(files.filter((f) => f < FILE));
   const moi = moSau();
-  const HAI_COT = " AND NEW.agent_ledger_basis IS OLD.agent_ledger_basis AND NEW.collect_on_behalf_amount IS OLD.collect_on_behalf_amount";
+  const CAC_COT = " AND NEW.agent_ledger_basis IS OLD.agent_ledger_basis AND NEW.collect_on_behalf_amount IS OLD.collect_on_behalf_amount AND NEW.collect_on_behalf_reviewed IS OLD.collect_on_behalf_reviewed";
   const khoa = sqlTr(moi, "orders_delivered_lock");
-  assert.equal(khoa.split(HAI_COT).length - 1, 3, "ba trường hợp được phép đều canh hai cột mới");
+  assert.equal(khoa.split(CAC_COT).length - 1, 3, "ba trường hợp được phép đều canh các cột mới");
   const ba = khoa.indexOf(" AND NOT (OLD.agent_ledger_basis IS 1");
   assert.ok(ba > 0);
-  assert.equal((khoa.slice(0, ba) + khoa.slice(khoa.indexOf(" BEGIN SELECT"))).replaceAll(HAI_COT, ""), sqlTr(cu, "orders_delivered_lock"));
-  assert.equal(sqlTr(moi, "orders_trash_frozen_update").replace(", agent_ledger_basis, collect_on_behalf_amount", ""), sqlTr(cu, "orders_trash_frozen_update"));
+  assert.equal((khoa.slice(0, ba) + khoa.slice(khoa.indexOf(" BEGIN SELECT"))).replaceAll(CAC_COT, ""), sqlTr(cu, "orders_delivered_lock"));
+  assert.equal(sqlTr(moi, "orders_trash_frozen_update").replace(", agent_ledger_basis, collect_on_behalf_amount, collect_on_behalf_reviewed", ""), sqlTr(cu, "orders_trash_frozen_update"));
   assert.equal(sqlTr(moi, "orders_declared_deposit_locked").replace(/ AND NOT \(OLD\.agent_ledger_basis IS 1 .*?OLD\.completed_at IS NULL\)/, ""), sqlTr(cu, "orders_declared_deposit_locked"));
 });
 
@@ -292,4 +292,20 @@ test("ADR-0287 — ba đối tượng dựng lại chép đúng bản 0112: bỏ
   }
   const d = sqlCua(moi, "bil_receipt_recon_declared");
   assert.equal(d.replace(/ OR \(r\.collector_role_code = 'STAFF'.*? IS 1\)\)/, "").replace(/, khoản khách trả (.*?), hoặc tiền mặt.*?luật sổ mới'/, ", hoặc khoản khách trả $1'"), sqlCua(cu, "bil_receipt_recon_declared"));
+});
+
+// Lời chủ 25/12/2026 (nháp «Trả lúc check-in» soạn trước ngày bắt đầu): phân biệt «chưa ai xem» với «đã xem và để 0».
+test("chưa ai xem số nhờ thu hộ: đơn «Trả lúc check-in» số 0 không xác nhận được với dấu 1; đã xem, số lớn hơn 0, không check-in, đã bỏ check-in, hoặc dấu 0 / trống thì được", () => {
+  const db = moSau();
+  const checkin = (id: string, bat: 0 | 1 = 1, luc = AT) => run(db, "INSERT INTO ord_checkin_payment (id, order_id, enabled, valid_from_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)", `ck-${id}-${bat}`, id, bat, luc, luc, luc);
+  nhap(db, "chua"); checkin("chua");
+  assert.throws(() => xacNhan(db, "chua", 1), /collect_on_behalf_unreviewed:/);
+  assert.equal(hang(db, "SELECT status AS t FROM orders WHERE id = 'chua'")[0]!.t, "draft");
+  run(db, "UPDATE orders SET collect_on_behalf_reviewed = 1 WHERE id = 'chua'");
+  xacNhan(db, "chua", 1);
+  nhap(db, "so"); checkin("so"); run(db, "UPDATE orders SET collect_on_behalf_amount = 1 WHERE id = 'so'"); xacNhan(db, "so", 1);
+  nhap(db, "thuong"); xacNhan(db, "thuong", 1);
+  nhap(db, "bo"); checkin("bo"); checkin("bo", 0, "2026-12-25T04:00:00.000Z"); xacNhan(db, "bo", 1);
+  for (const [id, dau] of [["d0", 0], ["dn", null]] as const) { nhap(db, id); checkin(id); xacNhan(db, id, dau); }
+  for (const v of [2, -1, null]) chan(db, /CHECK|NOT NULL/, "UPDATE orders SET collect_on_behalf_reviewed = ? WHERE id = 'thuong'", v);
 });

@@ -30,8 +30,8 @@ export function nhanTinh(s: ThuHo, kq: { soLuongA: boolean; dienSan: number }): 
   const moi = { ...s, soLuongA: kq.soLuongA };
   return oHien(moi) && !moi.daQuyet ? { ...moi, so: kq.dienSan } : moi;
 }
-/** Phần thân gửi lên: 0 khi ô không hiện; chưa biết cách ghi sổ mà đang chọn «Trả lúc check-in» ⇒ không gửi khoá (máy chủ giữ số đang lưu). */
-export const guiThuHo = (s: ThuHo): { nhoThuHo?: number } => (s.dangChon && s.soLuongA === null ? {} : { nhoThuHo: oHien(s) ? s.so : 0 });
+/** Phần thân gửi lên, kèm dấu «người lập đã thấy ô này» khi ô đang hiện: 0 khi ô không hiện; chưa biết cách ghi sổ mà đang chọn «Trả lúc check-in» ⇒ không gửi khoá (máy chủ giữ số đang lưu). */
+export const guiThuHo = (s: ThuHo): { nhoThuHo?: number; daXemThuHo?: true } => (s.dangChon && s.soLuongA === null ? {} : oHien(s) ? { nhoThuHo: s.so, daXemThuHo: true } : { nhoThuHo: 0 });
 
 /**
  * Lịch hỏi máy chủ: hẹn trễ, chỉ nhận trả lời của lần hỏi mới nhất. `chot()` chờ cả lần đang hẹn lẫn lần ĐANG BAY, kể cả lần hỏi nảy ra trong lúc chờ: sau nó thì số trên form là số theo

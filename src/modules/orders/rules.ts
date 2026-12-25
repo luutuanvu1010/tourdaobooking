@@ -40,6 +40,8 @@ export interface ValidOrder {
   declaredDeposit: number | null;
   /** ADR-0284 Đ3: số «nhờ Tour Đảo thu hộ». `null` = thân không có khoá (máy còn bản giao diện cũ): lập đơn coi là 0, lưu nháp giữ số đang lưu. Cổng ở route (`congThuHoKhiLuu`). */
   nhoThuHo: number | null;
+  /** Lời chủ 25/12/2026: lần lưu này người lập có thấy ô số «nhờ thu hộ» không (số lớn hơn 0 thì đương nhiên có). `null` = thân không có số đó: giữ dấu đang lưu. */
+  daXemThuHo: boolean | null;
   /** ADR-0168: hình thức thanh toán. `null` = thân không có khoá này (máy còn bản giao diện cũ): lập đơn coi là Trả trước, lưu nháp giữ hình thức đang lưu. Cổng hạn mức ở route. */
   paymentTerm: HinhThucThanhToan | null;
   /** ADR-0230 Đ2: «Trả lúc check-in». `null` = thân không có khoá này (máy còn bản giao diện cũ): lập đơn coi là không chọn, lưu nháp giữ lựa chọn đang lưu. Cổng ở route. */
@@ -315,6 +317,7 @@ export function validateOrder(input: unknown, ctx: ServiceContext): Validated {
       paymentNote: paymentNote.value,
       declaredDeposit: datCoc.value,
       nhoThuHo: thuHo.value,
+      daXemThuHo: thuHo.value === null ? null : thuHo.value > 0 || b.daXemThuHo === true,
       paymentTerm: b.paymentTerm === "PREPAID" || b.paymentTerm === "CREDIT" ? b.paymentTerm : null,
       traLucCheckin: typeof b.traLucCheckin === "boolean" ? b.traLucCheckin : null,
       expectedUpdatedAt: typeof b.expectedUpdatedAt === "string" && b.expectedUpdatedAt ? b.expectedUpdatedAt : null,

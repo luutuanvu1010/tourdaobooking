@@ -501,6 +501,8 @@ export interface OrderDto {
   declaredDeposit: number;
   /** Số đối tác «Nhờ Tour Đảo thu hộ lúc check-in» (ADR-0284 Đ3 mục 3); đơn luật sổ cũ luôn 0. `null` = người xem không được nhận số thô (chỉ xem đơn được giao, vd hướng dẫn viên): họ đọc số cần thu ở `GET …/tien-khach`. */
   nhoThuHo: number | null;
+  /** CHỈ ở nháp mà lần lưu gần nhất người lập đã thấy ô số nhờ thu hộ: số 0 khi đó là lời của người lập. Vắng = chưa ai xem, form điền sẵn (lời chủ 25/12/2026). */
+  daXemThuHo?: true;
   /** ADR-0274: số khai trên là «Khách đặt cọc cho đối tác» (người lập giữ quyền Đối tác — true) hay «Khách thanh toán trước» (false). Chỉ chọn TÊN hiển thị (`nhanSoKhaiCho`). */
   declaredDepositCuaDoiTac: boolean;
   /** Hình thức thanh toán (ADR-0168): `PREPAID` (mặc định) hoặc `CREDIT` (Trả sau). Nhãn hiện cho người dùng: `NHAN_HINH_THUC` (src/shared/tra-sau.ts). */
@@ -679,6 +681,8 @@ export interface OrderInput {
   declaredDeposit?: number;
   /** ADR-0284 Đ3: «Nhờ Tour Đảo thu hộ lúc check-in»; vắng = giữ số đang lưu (đơn mới: 0). Lớn hơn 0 mà đơn không phải «Trả lúc check-in» ⇒ 409, máy chủ không tự đổi số. */
   nhoThuHo?: number;
+  /** Ô số nhờ thu hộ đang hiện trên form lúc lưu. */
+  daXemThuHo?: true;
   /** ADR-0168: hình thức thanh toán; vắng = giữ hình thức đang lưu (đơn mới: Trả trước). Trả sau chỉ nhận được khi bên đặt có hạn mức còn hiệu lực. */
   paymentTerm?: HinhThucThanhToan;
   /** ADR-0230 Đ2: hình thức «Trả lúc check-in» (chỉ đi với `paymentTerm` PREPAID); vắng = giữ lựa chọn đang lưu (đơn mới: không chọn). Form luôn gửi. */

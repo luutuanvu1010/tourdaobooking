@@ -3,16 +3,20 @@
 -- Mục 1–8 là lát L1 (nền): dấu theo đơn, mốc bắt đầu, cột «nhờ Tour Đảo thu hộ», hai loại dòng sổ. Mục 9–11 là lát L2: tiền khách phía đối tác không vào sổ, tiền mặt nhân viên thu
 -- chờ Kế toán xác nhận (ADR-0287). Các lát L5, L6 nối tiếp vào CUỐI tệp cho tới khi tệp được đóng để phát hành;
 -- mỗi tên trigger chỉ có một câu CREATE trong tệp.
--- CHỈ THÊM: hai cột, một bảng, hai loại dòng, một view, bảy trigger mới; TẠO LẠI (giữ tên) năm trigger và view `v_bil_coc_don`. KHÔNG câu UPDATE nào: đơn cũ giữ dấu trống (NULL) và số thu hộ 0, đọc như luật cũ.
+-- CHỈ THÊM: ba cột, một bảng, hai loại dòng, một view, tám trigger mới; TẠO LẠI (giữ tên) năm trigger và view `v_bil_coc_don`. KHÔNG câu UPDATE nào: đơn cũ giữ dấu trống (NULL) và số thu hộ 0, đọc như luật cũ.
 -- Vì đơn cũ mang NULL, mọi trigger xét dấu bằng `IS 1` / `IS NOT 1` — viết `<> 1` là thôi canh mọi đơn cũ. Tệp KHÔNG tự mở/đóng giao dịch. Không `CASE … END)` trong thân trigger.
 -- Chưa có dòng nào ở bil_ledger_basis_start ⇒ không đơn nào mang dấu 1 ⇒ hệ thống chạy như trước migration.
 -- HOÀN TÁC: D1 không có bước «down». Chưa đặt mốc thì phát hành lại bản trước dùng được (mã cũ không đọc cột mới); đã có đơn dấu 1 thì chỉ sửa tiến (ADR-0283 «Cửa và cách lùi»).
 
--- 1. Hai cột của `orders`.
+-- 1. Ba cột của `orders`.
 -- Dấu luật sổ: NULL = nháp, hoặc đơn xác nhận trước migration này (luật cũ); 0 = luật cũ; 1 = luật mới (bên đặt là «đối tác trả phí» và ngày xác nhận từ mốc bắt đầu trở đi).
 ALTER TABLE orders ADD COLUMN agent_ledger_basis INTEGER CHECK (agent_ledger_basis IS NULL OR agent_ledger_basis IN (0, 1));
 -- Số tiền đối tác nhờ Tour Đảo thu hộ khách lúc check-in (ADR-0284 Đ3 mục 3). Trần (phần Tour Đảo trừ số khách đã trả đối tác) chỉ canh ở máy chủ (ADR-0284 Đ4 mục 5).
 ALTER TABLE orders ADD COLUMN collect_on_behalf_amount INTEGER NOT NULL DEFAULT 0 CHECK (typeof(collect_on_behalf_amount) = 'integer' AND collect_on_behalf_amount >= 0);
+
+-- Đã có người xem số nhờ thu hộ lúc soạn đơn chưa (lời chủ 25/12/2026, câu nháp soạn dở): 1 = lần lưu gần nhất người lập thấy ô số đó (kể cả khi để 0). 0 = chưa ai xem, ví dụ nháp
+-- «Trả lúc check-in» soạn trước ngày bắt đầu, khi màn chưa có ô này.
+ALTER TABLE orders ADD COLUMN collect_on_behalf_reviewed INTEGER NOT NULL DEFAULT 0 CHECK (collect_on_behalf_reviewed IN (0, 1));
 
 -- 2. Cách ghi dấu (khuôn orders_transfer_fee_on_booker_guard của 0224): NULL → 0 hoặc 1 CHỈ trong chính câu xác nhận (nháp → xác nhận), không đổi sau đó, không về NULL. Dấu 1 chỉ đi cùng
 -- dấu phí đưa đón 1: câu xác nhận ghi hai dấu bằng CÙNG một vị từ «đối tác trả phí», nên lệch nhau là dữ liệu ghi ngoài đường của mã.
@@ -39,7 +43,14 @@ WHEN NEW.collect_on_behalf_amount IS NOT OLD.collect_on_behalf_amount
   AND NOT (OLD.agent_ledger_basis IS 1 AND OLD.status = 'confirmed' AND NEW.status = 'confirmed' AND OLD.delivered_at IS NULL)
 BEGIN SELECT RAISE(ABORT, 'collect_on_behalf_locked: số nhờ Tour Đảo thu hộ đã khoá'); END;
 
--- 4. Khoá «đơn đã xong» phủ MỌI cột (NT-R6, NT-R6b, NT-R6c ở src/migrations-orders-da-giao.test.ts): chép NGUYÊN thân 0225 (bản mới nhất), thêm hai cột mới ở cả hai trường hợp đang được phép,
+-- 3b. Đơn sẽ theo luật mới, «Trả lúc check-in», số nhờ thu hộ 0 mà chưa ai xem số đó ⇒ không xác nhận được, qua cửa nào cũng vậy (lưới cuối của `congThuHoXacNhan`). Dấu 0 hoặc trống: không xét.
+CREATE TRIGGER orders_collect_on_behalf_unreviewed BEFORE UPDATE OF status ON orders
+WHEN OLD.status = 'draft' AND NEW.status = 'confirmed' AND NEW.agent_ledger_basis IS 1
+  AND NEW.collect_on_behalf_amount = 0 AND NEW.collect_on_behalf_reviewed = 0
+  AND EXISTS (SELECT 1 FROM v_ord_tra_luc_checkin c WHERE c.order_id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'collect_on_behalf_unreviewed: chưa ai xem số nhờ Tour Đảo thu hộ của đơn này'); END;
+
+-- 4. Khoá «đơn đã xong» phủ MỌI cột (NT-R6, NT-R6b, NT-R6c ở src/migrations-orders-da-giao.test.ts): chép NGUYÊN thân 0225 (bản mới nhất), thêm các cột mới ở cả hai trường hợp đang được phép,
 -- và trường hợp được phép THỨ BA: đơn dấu 1 chưa «Hoàn thành» chỉ đổi «khách đã trả đối tác» (kèm giờ sửa) — số đó của luồng B, không vào sổ (ADR-0284 Đ4 mục 4).
 DROP TRIGGER orders_delivered_lock;
 CREATE TRIGGER orders_delivered_lock BEFORE UPDATE ON orders
@@ -60,7 +71,8 @@ WHEN OLD.delivered_at IS NOT NULL
     AND NEW.destination_code IS OLD.destination_code
     AND NEW.transfer_fee_on_booker IS OLD.transfer_fee_on_booker
     AND NEW.booker_partner_snapshot IS OLD.booker_partner_snapshot
-    AND NEW.agent_ledger_basis IS OLD.agent_ledger_basis AND NEW.collect_on_behalf_amount IS OLD.collect_on_behalf_amount)
+    AND NEW.agent_ledger_basis IS OLD.agent_ledger_basis AND NEW.collect_on_behalf_amount IS OLD.collect_on_behalf_amount
+    AND NEW.collect_on_behalf_reviewed IS OLD.collect_on_behalf_reviewed)
   AND NOT (OLD.payment_term = 'CREDIT' AND NEW.credit_due_at IS NOT NULL AND NEW.credit_due_at IS NOT OLD.credit_due_at
     AND NEW.id IS OLD.id AND NEW.order_code IS OLD.order_code AND NEW.staff_id IS OLD.staff_id AND NEW.status IS OLD.status
     AND NEW.customer_name IS OLD.customer_name AND NEW.customer_phone IS OLD.customer_phone AND NEW.customer_email IS OLD.customer_email
@@ -77,7 +89,8 @@ WHEN OLD.delivered_at IS NOT NULL
     AND NEW.destination_code IS OLD.destination_code
     AND NEW.transfer_fee_on_booker IS OLD.transfer_fee_on_booker
     AND NEW.booker_partner_snapshot IS OLD.booker_partner_snapshot
-    AND NEW.agent_ledger_basis IS OLD.agent_ledger_basis AND NEW.collect_on_behalf_amount IS OLD.collect_on_behalf_amount)
+    AND NEW.agent_ledger_basis IS OLD.agent_ledger_basis AND NEW.collect_on_behalf_amount IS OLD.collect_on_behalf_amount
+    AND NEW.collect_on_behalf_reviewed IS OLD.collect_on_behalf_reviewed)
   AND NOT (OLD.agent_ledger_basis IS 1 AND OLD.completed_at IS NULL AND NEW.declared_deposit IS NOT OLD.declared_deposit
     AND NEW.id IS OLD.id AND NEW.order_code IS OLD.order_code AND NEW.staff_id IS OLD.staff_id AND NEW.status IS OLD.status
     AND NEW.customer_name IS OLD.customer_name AND NEW.customer_phone IS OLD.customer_phone AND NEW.customer_email IS OLD.customer_email
@@ -95,17 +108,18 @@ WHEN OLD.delivered_at IS NOT NULL
     AND NEW.destination_code IS OLD.destination_code
     AND NEW.transfer_fee_on_booker IS OLD.transfer_fee_on_booker
     AND NEW.booker_partner_snapshot IS OLD.booker_partner_snapshot
-    AND NEW.agent_ledger_basis IS OLD.agent_ledger_basis AND NEW.collect_on_behalf_amount IS OLD.collect_on_behalf_amount)
+    AND NEW.agent_ledger_basis IS OLD.agent_ledger_basis AND NEW.collect_on_behalf_amount IS OLD.collect_on_behalf_amount
+    AND NEW.collect_on_behalf_reviewed IS OLD.collect_on_behalf_reviewed)
 BEGIN SELECT RAISE(ABORT, 'order_delivered: đơn đã tới bước Khách đã trả đủ, không sửa được'); END;
 
--- 5. Khoá Thùng rác phủ MỌI cột trừ hai cột của hình gộp hồ sơ (bài cotLotThungRac): chép NGUYÊN danh sách 0225, thêm hai cột mới. orders_trash_frozen_booker không liệt kê cột nên không dựng lại.
+-- 5. Khoá Thùng rác phủ MỌI cột trừ hai cột của hình gộp hồ sơ (bài cotLotThungRac): chép NGUYÊN danh sách 0225, thêm các cột mới. orders_trash_frozen_booker không liệt kê cột nên không dựng lại.
 DROP TRIGGER orders_trash_frozen_update;
 CREATE TRIGGER orders_trash_frozen_update BEFORE UPDATE OF
     id, order_code, staff_id, status, customer_name, customer_phone, customer_email, customer_note, subtotal, discount, total,
     deposit_amount, deposit_method, remaining_amount, payment_note, created_at, confirmed_at, delivered_at, delivered_by, completed_at, completed_by,
     manifest_exempt, declared_deposit, sales_invitee_party_id, payment_term, credit_due_date, credit_due_at, credit_grace_until,
     company_collects_snapshot, acting_party_id, acting_link_kind, partner_cash_only, credit_basis, destination_code, transfer_fee_on_booker, booker_partner_snapshot,
-    agent_ledger_basis, collect_on_behalf_amount
+    agent_ledger_basis, collect_on_behalf_amount, collect_on_behalf_reviewed
   ON orders
 WHEN EXISTS (SELECT 1 FROM v_ord_order_trash t WHERE t.order_id = OLD.id)
 BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;

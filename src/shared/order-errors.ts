@@ -55,7 +55,7 @@ export const banner = (tone: BannerTone, title: string, extra: Partial<Omit<Bann
  * Nơi gọi thường đổi mọi 409 thành
  * nút "Tải lại đơn" (đơn vừa đổi ở nơi khác); với mã trong tập này thì KHÔNG: tải lại sẽ xoá số khách vừa nhập, và câu máy chủ gửi đã nói đủ việc cần làm.
  */
-export const LOI_409_KHONG_CU: ReadonlySet<string> = new Set(["thieu_nguoi_lon", "pickup_choice_required", "transfer_disabled", "doi_tac_chua_co_vai_tro", "gia_danh_muc_da_doi"]);
+export const LOI_409_KHONG_CU: ReadonlySet<string> = new Set(["thieu_nguoi_lon", "pickup_choice_required", "transfer_disabled", "doi_tac_chua_co_vai_tro", "gia_danh_muc_da_doi", "thu_ho_chua_xem"]);
 
 export const NETWORK_BANNER: Banner = banner("danger", "Không kết nối được máy chủ.", { lines: [{ text: "Dữ liệu bạn đã nhập vẫn còn — kiểm tra kết nối rồi bấm Lưu lại." }] });
 

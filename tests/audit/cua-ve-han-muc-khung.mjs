@@ -80,24 +80,26 @@ export const dvCoPhi = (donGia) => ({
 export const dvBaLoai = (pax) => ({ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZE1", pax: { adult: 0, child: 0, senior: 0, infant: 0, ...pax }, catalogPriceSeen: { adult: 500000, child: 400000, senior: 300000 }, departDate: ngayVN(3), legs: [] });
 export const than = (them = {}, dichVu = [dvMau()]) => ({ customerName: "Khách Thử", customerPhone: "0912345678", services: dichVu, paymentTerm: "PREPAID", ...them });
 
+/** Như form hiện nay: đơn «Trả lúc check-in» sau khi đặt ngày bắt đầu mà bài không nói số nhờ thu hộ thì là người lập đã xem ô đó và để 0 (ADR-0284; nháp chưa ai xem thì không xác nhận được). */
+const daXem = (w, them) => (them.traLucCheckin === true && !them.nhoThuHo && w.q("SELECT count(*) AS n FROM bil_ledger_basis_start")[0].n > 0 ? { nhoThuHo: 0, daXemThuHo: true } : {});
 const daXacNhan = (w, id) => assert.equal(w.q("SELECT status FROM orders WHERE id = ?", id)[0].status, "confirmed", "đơn phải đã xác nhận");
 /** Nhóm (a): đối tác cá nhân tự lập cho mình rồi Gửi đơn (xác nhận ngay). */
 export async function donA(w, them = {}, dichVu = [dvMau()]) {
-  const id = dat(await w.call("POST", "/api/orders", { as: DT, body: than(them, dichVu) }), 201, "(a) lập").json.order.id;
+  const id = dat(await w.call("POST", "/api/orders", { as: DT, body: than({ ...daXem(w, them), ...them }, dichVu) }), 201, "(a) lập").json.order.id;
   dat(await w.call("POST", `/api/orders/${id}/gui-don`, { as: DT, body: {} }), 200, "(a) gửi đơn");
   daXacNhan(w, id);
   return id;
 }
 /** Nhóm (b): Bán hàng lập hộ, bên đặt là đối tác `ben`, rồi xác nhận. */
 export async function donB(w, them = {}, dichVu = [dvMau()], ben = BEN) {
-  const id = dat(await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: ben, ...them }, dichVu) }), 201, "(b) lập").json.order.id;
+  const id = dat(await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: ben, ...daXem(w, them), ...them }, dichVu) }), 201, "(b) lập").json.order.id;
   dat(await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } }), 200, "(b) xác nhận");
   daXacNhan(w, id);
   return id;
 }
 /** Nhóm (c): người của tổ chức lập THAY MẶT tổ chức; thành viên gửi người quản lý, người quản lý gửi lên. */
 export async function donC(w, nguoiLap = QL, them = {}) {
-  const id = dat(await w.call("POST", "/api/orders", { as: nguoiLap, body: than({ tuCach: ORG, ...them }) }), 201, "(c) lập").json.order.id;
+  const id = dat(await w.call("POST", "/api/orders", { as: nguoiLap, body: than({ tuCach: ORG, ...daXem(w, them), ...them }) }), 201, "(c) lập").json.order.id;
   if (nguoiLap !== QL) dat(await w.call("POST", `/api/orders/${id}/gui-quan-ly`, { as: nguoiLap, body: {} }), 201, "(c) gửi người quản lý");
   dat(await w.call("POST", `/api/orders/${id}/gui-don`, { as: QL, body: {} }), 200, "(c) gửi đơn");
   assert.deepEqual({ ...w.q("SELECT status, staff_id AS lap, booker_party_id AS ben FROM orders WHERE id = ?", id)[0] }, { status: "confirmed", lap: nguoiLap, ben: ORG });

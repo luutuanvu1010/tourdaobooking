@@ -398,9 +398,9 @@ export const kemChupXacNhan = (db: D1Database, i: { orderId: string; staffId: st
 export async function cocChoXacNhan(
   cauCoc: (i: VaoCauCoc) => Promise<CauCocXacNhan | null>,
   /** `declaredDepositCuaDoiTac` (ADR-0274): chỉ chọn TÊN số khai trong câu báo; vắng ⇒ tên của đối tác như cũ. */
-  i: { order: { id: string; orderCode: string; staffId: string; total: number; declaredDeposit: number; declaredDepositCuaDoiTac?: boolean } & DonXetThuHo; nguoiBamId: string; chup: readonly BanChup[]; today: string; cauVuot?: string; /** Người bấm là người duyệt, không phải người lập (cửa «Còn vé»). */ nguoiXet?: boolean; /** ADR-0283 Đ2: dấu luật sổ lô này sẽ ghi (`dauSoDuKienCuaLenh`) — BẮT BUỘC. */ dauSo: 0 | 1 },
+  i: { order: { id: string; orderCode: string; staffId: string; staffName?: string; total: number; declaredDeposit: number; declaredDepositCuaDoiTac?: boolean } & DonXetThuHo; nguoiBamId: string; chup: readonly BanChup[]; today: string; cauVuot?: string; /** Người bấm là người duyệt, không phải người lập (cửa «Còn vé»). */ nguoiXet?: boolean; /** ADR-0283 Đ2: dấu luật sổ lô này sẽ ghi (`dauSoDuKienCuaLenh`) — BẮT BUỘC. */ dauSo: 0 | 1 },
 ): Promise<{ loi: Response } | { coc: KemCoc }> {
-  { const chan = congThuHoXacNhan(i.order, i.chup, i.dauSo, i.nguoiXet); if (chan) return { loi: chan }; } // ADR-0284 Đ4 mục 5: số «nhờ thu hộ» kiểm lại ở mọi cửa xác nhận, cùng chỗ với số khai
+  { const chan = congThuHoXacNhan(i.order, i.chup, i.dauSo, i.nguoiXet, i.nguoiBamId === i.order.staffId ? null : (i.order.staffName ?? "")); if (chan) return { loi: chan }; } // ADR-0284 Đ4 mục 5: số «nhờ thu hộ» kiểm lại ở mọi cửa xác nhận, cùng chỗ với số khai
   const soTien = i.order.declaredDeposit;
   if (soTien === 0) return { coc: KHONG_COC };
   if (vuotTong(soTien, i.order.total)) return { loi: error(409, "declared_deposit_exceeds_total", i.cauVuot ?? cauVuotTong(i.order.declaredDepositCuaDoiTac ?? true)) };
@@ -476,6 +476,7 @@ export function dichLoiXacNhan(e: unknown, soKhaiCuaDoiTac = true): Response | n
   const loi = e instanceof Error ? e.message : String(e);
   // ADR-0159: lớp CSDL của lời khai và khoá tháng của câu khoản thu đặt cọc — cả lô rơi, đơn ở lại nháp.
   if (/\bdeclared_deposit_exceeds_total:/.test(loi)) return error(409, "declared_deposit_exceeds_total", cauVuotTong(soKhaiCuaDoiTac));
+  if (/\bcollect_on_behalf_unreviewed:/.test(loi)) return error(409, "thu_ho_chua_xem", CHU_TAM.thuHoChuaXem); // vừa đổi hình thức chen giữa lúc kiểm và lúc ghi: lưới của `congThuHoXacNhan`
   // ADR-0168 Đ2 mục 4: hai lệnh cùng làm tăng nợ của một bên đặt — lệnh thua cả lô huỷ, đơn ở lại nháp.
   if (/\bcredit_version_stale:/.test(loi)) return error(409, "credit_version_stale", "Hạn mức vừa thay đổi, mở lại đơn rồi thử lại.");
   if (/\bperiod_closed:/.test(loi)) return error(409, "period_closed", `Tháng này đã khoá sổ nên chưa ghi được khoản ${nhanSoKhai(soKhaiCuaDoiTac).replace(/^K/, "k")} — báo Kế toán.`);

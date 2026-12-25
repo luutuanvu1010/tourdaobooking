@@ -9,10 +9,10 @@ const moLai = (so: number): ThuHo => nhanTinh(doiHinhThuc(napSo(moThuHo(), { so,
 
 test("form mới: chọn «Trả lúc check-in» thì điền sẵn; đổi dịch vụ thì điền theo số mới; sửa tay (kể cả về 0) thì giữ", () => {
   let s = nhanTinh(doiHinhThuc(moThuHo(), true), MOI);
-  assert.deepEqual([oHien(s), s.so, guiThuHo(s)], [true, 550_000, { nhoThuHo: 550_000 }]);
+  assert.deepEqual([oHien(s), s.so, guiThuHo(s)], [true, 550_000, { nhoThuHo: 550_000, daXemThuHo: true }]);
   s = nhanTinh(s, { soLuongA: true, dienSan: 1_050_000 });
   assert.equal(s.so, 1_050_000);
-  for (const so of [400_000, 0]) assert.deepEqual(guiThuHo(nhanTinh(suaTay(s, so), MOI)), { nhoThuHo: so });
+  for (const so of [400_000, 0]) assert.deepEqual(guiThuHo(nhanTinh(suaTay(s, so), MOI)), { nhoThuHo: so, daXemThuHo: true });
 });
 
 test("mở lại nháp: số đã lưu được giữ, KỂ CẢ 0; chỉ bỏ chọn rồi chọn lại mới điền sẵn lại", () => {
@@ -28,9 +28,9 @@ test("nháp nạp lúc lựa chọn chưa hỏi xong (chưa chọn, rồi mới 
   assert.deepEqual([s.so, s.baoVeKhong], [0, false]);
 });
 
-test("nháp lưu lúc không chọn «Trả lúc check-in» rồi mở lại và chọn: điền sẵn (số 0 đó không phải lời của ai)", () => {
+test("nháp chưa ai xem số (soạn trước ngày bắt đầu, hoặc lưu lúc không chọn «Trả lúc check-in») rồi mở lại: điền sẵn, và lần lưu sau gửi dấu đã xem", () => {
   const s = nhanTinh(doiHinhThuc(napSo(moThuHo(), { so: 0, laLuatMoi: true, daQuyet: false }), true), MOI);
-  assert.equal(s.so, 550_000);
+  assert.deepEqual(guiThuHo(s), { nhoThuHo: 550_000, daXemThuHo: true });
 });
 
 test("bỏ chọn: số về 0, gửi 0, báo một dòng khi số đang lớn hơn 0; số đang 0 thì không báo; chọn lại thì câu báo mất", () => {

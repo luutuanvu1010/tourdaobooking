@@ -37,13 +37,18 @@ export async function congThuHoKhiLuu(
 }
 
 /** Phần của đơn mà cổng lúc xác nhận cần (đọc sau `getMeta` như số khai). */
-export type DonXetThuHo = Pick<OrderDetailDto, "nhoThuHo" | "declaredDeposit" | "traLucCheckin" | "services" | "giamGiaHieuLuc">;
+export type DonXetThuHo = Pick<OrderDetailDto, "nhoThuHo" | "daXemThuHo" | "declaredDeposit" | "traLucCheckin" | "services" | "giamGiaHieuLuc">;
 /**
  * Cổng số «nhờ thu hộ» ở mọi cửa xác nhận (gọi trong `cocChoXacNhan`): lô sẽ ghi dấu 0 mà số > 0 ⇒ từ chối (số nằm chết trên đơn luật cũ); còn lại kiểm lại trần theo bản chụp của
  * chính lô (nháp chỉ có người bán dự kiến). Kênh thu Tắt không tới được đây: đơn đó không chọn được «Trả lúc check-in» (`traLucCheckinHopLe`).
  */
-export function congThuHoXacNhan(o: DonXetThuHo, chup: readonly BanChup[], dauSo: 0 | 1, /** Người duyệt bấm «Còn vé»: không sửa được số, câu báo nói phải trả đơn cho người lập. */ nguoiXet = false): Response | null {
+export function congThuHoXacNhan(o: DonXetThuHo, chup: readonly BanChup[], dauSo: 0 | 1, /** Người duyệt bấm «Còn vé»: không sửa được số, câu báo nói phải trả đơn cho người lập. */ nguoiXet = false,
+  /** Tên người lập khi người bấm là người khác (để câu báo nói phải nhờ ai); null = chính người lập bấm. */ nhoNguoiLap: string | null = null): Response | null {
   const x = o.nhoThuHo ?? 0; // đơn đọc thẳng từ cơ sở dữ liệu luôn có số; `null` chỉ ở bản đã che cho hướng dẫn viên
+  // Lời chủ 25/12/2026: đơn «Trả lúc check-in» mà chưa ai xem số nhờ thu hộ (nháp soạn trước ngày bắt đầu) thì không xác nhận được. Số 0 đã xem là lời của người lập: được.
+  if (dauSo === 1 && o.traLucCheckin && x === 0 && o.daXemThuHo !== true) {
+    return error(409, "thu_ho_chua_xem", nguoiXet ? CHU_TAM.thuHoChuaXemNguoiXet(nhoNguoiLap) : nhoNguoiLap !== null ? CHU_TAM.thuHoChuaXemNho(nhoNguoiLap) : CHU_TAM.thuHoChuaXem);
+  }
   if (!(x > 0)) return null;
   if (dauSo !== 1) return nguoiXet ? error(409, "thu_ho_khong_ap", CHU_TAM.thuHoNguoiXetKhongAp) : THU_HO_DON_CU();
   const dongDv = o.services.map((s) => ({ id: s.id, thanhTien: s.items.reduce((t, x) => t + x.lineTotal, 0) }));

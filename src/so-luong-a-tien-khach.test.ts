@@ -411,3 +411,59 @@ test("lịch sử đơn (lời chủ 25/12/2026 «đối tác thấy, hướng d
   assert.doesNotMatch(tho, /thu hộ|khai khách|đổi khai|Đối tác đã thu|thanh toán trước/i);
   assert.deepEqual([hdv.order.declaredDeposit, hdv.order.nhoThuHo], [0, null], "chi tiết đơn cũng không đưa hai số thô cho hướng dẫn viên");
 });
+
+test("nháp «Trả lúc check-in» soạn TRƯỚC ngày bắt đầu: không cửa xác nhận nào cho qua tới khi người lập đã xem số nhờ thu hộ; xem rồi để 0 vẫn được; câu báo nói đúng người phải làm", async () => {
+  const w = await dung({ checkin: true });
+  const lap = async (as: string, them: object = {}) => {
+    const r = await w.call("POST", "/api/orders", { as, body: than({ ...(as === DT ? {} : { bookerPartyId: BEN }), traLucCheckin: true, ...them }) });
+    assert.equal(r.status, 201, r.text);
+    return String(r.json.order.id);
+  };
+  const daGui = await lap(SALES, { nhoThuHo: 0 });
+  assert.equal((await w.call("POST", "/api/cai-dat/xac-nhan-don", { as: SUP, body: { pham: "SERVICE", ma: "ZC1", canXacNhan: true } })).status, 200);
+  const guiXN = (id: string) => w.call("POST", `/api/orders/${id}/gui-xac-nhan`, { as: SALES, body: {} });
+  const gx = await guiXN(daGui); // gửi kiểm vé trước ngày bắt đầu, xét sau ngày đó
+  assert.equal(gx.status, 201, gx.text);
+  const [vp, dt, cho] = [await lap(SALES, { nhoThuHo: 0 }), await lap(DT, { nhoThuHo: 0 }), await lap(SALES, { nhoThuHo: 0 })]; // form lúc chưa có ô gửi 0, không gửi dấu đã xem
+  const doc = async (id: string, as: string) => (await w.call("GET", `/api/orders/${id}`, { as })).json.order;
+  assert.equal("daXemThuHo" in (await doc(vp, SALES)), false);
+  await datMocSo(w);
+  const xacNhan = (id: string) => w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } });
+  await tuChoi(w, vp, () => guiXN(vp), "thu_ho_chua_xem", CHU_TAM.thuHoChuaXem);
+  const conVe = () => w.call("POST", `/api/orders/${daGui}/quyet-dinh`, { as: ADM, body: { ketQua: "CON_VE", yeuCauId: w.q("SELECT id FROM ord_confirm_request WHERE order_id = ? AND decided_at IS NULL", daGui)[0].id, updatedAt: moc(w, daGui) } });
+  const ten = String((await doc(daGui, ADM)).staffName);
+  assert.ok(ten && CHU_TAM.thuHoChuaXemNguoiXet(ten).includes(`trả đơn để người lập (${ten})`));
+  await tuChoi(w, daGui, conVe, "thu_ho_chua_xem", CHU_TAM.thuHoChuaXemNguoiXet(ten));
+  assert.equal((await w.call("POST", "/api/cai-dat/xac-nhan-don", { as: SUP, body: { pham: "SERVICE", ma: "ZC1", canXacNhan: false } })).status, 200);
+  await tuChoi(w, vp, () => xacNhan(vp), "thu_ho_chua_xem", CHU_TAM.thuHoChuaXem);
+  await tuChoi(w, dt, () => w.call("POST", `/api/orders/${dt}/gui-don`, { as: DT, body: {} }), "thu_ho_chua_xem", CHU_TAM.thuHoChuaXem);
+  assert.equal((await doc(vp, SALES)).status, "draft");
+  const luu = (id: string, as: string, them: object) => w.call("PUT", `/api/orders/${id}`, { as, body: { ...than({ ...(as === DT ? {} : { bookerPartyId: BEN }), traLucCheckin: true, ...them }), expectedUpdatedAt: moc(w, id) } });
+  // Lưu lại bằng bản giao diện không có ô (không gửi dấu): vẫn là chưa ai xem.
+  assert.equal((await luu(vp, SALES, { nhoThuHo: 0 })).status, 200);
+  await tuChoi(w, vp, () => xacNhan(vp), "thu_ho_chua_xem");
+  // Xem rồi để 0: là lời của người lập.
+  assert.equal((await luu(vp, SALES, { nhoThuHo: 0, daXemThuHo: true })).status, 200);
+  assert.equal((await doc(vp, SALES)).daXemThuHo, true);
+  // Bản cũ lưu tiếp mà không gửi số: giữ dấu đang lưu.
+  assert.equal((await luu(vp, SALES, {})).status, 200);
+  const r = await xacNhan(vp);
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual([dauSo(w, vp), haiSo(w, vp)], [1, [0, 0]]);
+  // Số lớn hơn 0 thì đương nhiên đã có người quyết.
+  assert.equal((await luu(dt, DT, { nhoThuHo: 1_050_000 })).status, 200);
+  const g = await w.call("POST", `/api/orders/${dt}/gui-don`, { as: DT, body: {} });
+  assert.equal(g.status, 200, g.text);
+  assert.deepEqual(haiSo(w, dt), [0, 1_050_000]);
+  // Bỏ chọn rồi (qua bản cũ) chọn lại: dấu đã xem của lần trước không còn.
+  assert.equal((await luu(cho, SALES, { nhoThuHo: 0, daXemThuHo: true })).status, 200);
+  assert.equal((await luu(cho, SALES, { traLucCheckin: false, nhoThuHo: 0 })).status, 200);
+  assert.equal((await luu(cho, SALES, {})).status, 200);
+  await tuChoi(w, cho, () => xacNhan(cho), "thu_ho_chua_xem");
+});
+
+test("nháp chưa ai xem số nhờ thu hộ mà chưa tới ngày bắt đầu: xác nhận như trước", async () => {
+  const w = await dung({ checkin: true });
+  const id = await donB(w, { traLucCheckin: true });
+  assert.deepEqual([w.q("SELECT status AS t, agent_ledger_basis AS d FROM orders WHERE id = ?", id)[0].t, haiSo(w, id)], ["confirmed", [0, 0]]);
+});
