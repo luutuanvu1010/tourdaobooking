@@ -486,6 +486,8 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/orders/nguoi-lap", access: "orders" }, // ADR-0067: thân hỏi ba ô "xem mọi đơn" (order.view/money.view/contact.view, không ngữ cảnh) trước mọi đọc
   { method: "GET", path: "/api/orders/moc-toi-thieu", access: "orders" }, // ruling R-P15 (ADR-0049 I31 cách a): thân hỏi can(order.create) trước mọi đọc; mốc qua ctx.mocToiThieu
   { method: "GET", path: "/api/orders/phi-don-ap", access: "orders" }, // ADR-0214 Task 6: thân hỏi can(order.create) trước mọi đọc; chỉ trả cờ «phí đưa đón đang áp hôm nay»
+  { method: "POST", path: "/api/orders/tinh-thu-ho", access: "orders" }, // ADR-0284 Đ4 mục 1: POST chỉ-đọc — thân hỏi can(order.create) (403) trước mọi đọc; một con số và một cờ
+  { method: "PUT", path: "/api/orders/:id/tien-khach", access: "orders" }, // ADR-0284 Đ4: thân hỏi order.modify theo đơn (người lập, người phụ trách, Quản trị)
   { method: "POST", path: "/api/orders/tinh-thu", access: "orders" }, // ADR-0243 Đ1: POST chỉ-đọc — thân hỏi can(order.create) rồi quyền Đối tác (403) trước mọi đọc; số chỉ khi cheDoThuongMai ra «doiTac»
   { method: "GET", path: "/api/cai-dat/nhap-tay", access: "orders" }, // ADR-0061 điều 6: công tắc nhập tay (module orders) — thân hỏi can(order.create); trả duocNhapTay của người gọi
   { method: "POST", path: "/api/cai-dat/nhap-tay", access: "admin" }, // ADR-0061 điều 6: bật / tắt — thân hỏi can(settings.ops) (chỉ Toàn quyền)
@@ -1070,6 +1072,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0270 (14/12): + POST /api/staff/tai-khoan-goc, POST /api/staff/:id/quan-tri-he-thong (admin; accounts) = 683.
   // ADR-0273 (17/12): + GET, POST /api/tra-sau/chinh-sach-duyet (office; billing; thân hỏi credit.approval_policy.*), POST /api/tra-sau/don/:id/duyet (office; orders; thân hỏi credit.order.approve) = 686.
   // ADR-0283 Đ1 (25/12): + GET, POST /api/moc-so-luong-a (admin; billing; thân hỏi settings.ops) = 688.
-  assert.equal(actual.length, 688, "số route thực tế lệch 688 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 688,"SNAPSHOT phải có đúng 688 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0284 Đ4 (25/12): + PUT /api/orders/:id/tien-khach, POST /api/orders/tinh-thu-ho (orders; orders) = 690.
+  assert.equal(actual.length, 690, "số route thực tế lệch 690 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 690,"SNAPSHOT phải có đúng 690 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

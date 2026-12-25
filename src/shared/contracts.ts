@@ -493,9 +493,12 @@ export interface OrderDto {
   phiBenDatTra: boolean;
   paymentNote: string | null;
   /**
-   * Lời khai «Khách đặt cọc trước» của người lập (ADR-0159): chỉ có nghĩa khi đơn còn NHÁP, không phải khoản thu. Đơn đã rời nháp luôn là 0 — tiền đã thu đọc từ sổ, không đọc cột.
+   * Lời khai «Khách đặt cọc trước» của người lập (ADR-0159): không phải khoản thu. Đơn đã rời nháp theo luật sổ cũ luôn là 0 — tiền đã thu đọc từ sổ, không đọc cột. Đơn theo luật sổ
+   * mới (`soLuongA`): số «Đối tác đã thu của khách» đang sống, sửa được sau xác nhận (ADR-0284 Đ3, Đ4), không vào sổ.
    */
   declaredDeposit: number;
+  /** Số đối tác «Nhờ Tour Đảo thu hộ lúc check-in» (ADR-0284 Đ3 mục 3); đơn luật sổ cũ luôn 0. */
+  nhoThuHo: number;
   /** ADR-0274: số khai trên là «Khách đặt cọc cho đối tác» (người lập giữ quyền Đối tác — true) hay «Khách thanh toán trước» (false). Chỉ chọn TÊN hiển thị (`nhanSoKhaiCho`). */
   declaredDepositCuaDoiTac: boolean;
   /** Hình thức thanh toán (ADR-0168): `PREPAID` (mặc định) hoặc `CREDIT` (Trả sau). Nhãn hiện cho người dùng: `NHAN_HINH_THUC` (src/shared/tra-sau.ts). */
@@ -670,6 +673,8 @@ export interface OrderInput {
   paymentNote: string;
   /** ADR-0159: lời khai «Khách đặt cọc trước», chỉ tài khoản giữ quyền Đối tác gửi; vắng = giữ số đang lưu. */
   declaredDeposit?: number;
+  /** ADR-0284 Đ3: «Nhờ Tour Đảo thu hộ lúc check-in»; vắng = giữ số đang lưu (đơn mới: 0). Lớn hơn 0 mà đơn không phải «Trả lúc check-in» ⇒ 409, máy chủ không tự đổi số. */
+  nhoThuHo?: number;
   /** ADR-0168: hình thức thanh toán; vắng = giữ hình thức đang lưu (đơn mới: Trả trước). Trả sau chỉ nhận được khi bên đặt có hạn mức còn hiệu lực. */
   paymentTerm?: HinhThucThanhToan;
   /** ADR-0230 Đ2: hình thức «Trả lúc check-in» (chỉ đi với `paymentTerm` PREPAID); vắng = giữ lựa chọn đang lưu (đơn mới: không chọn). Form luôn gửi. */
@@ -3934,6 +3939,15 @@ export interface ThuongMaiDoiTacDongTong {
 }
 export interface ThuongMaiDoiTacDto extends ThuongMaiDoiTacDongTong, PhanPhiThuongMai {}
 export type ThuongMaiResponse = { vanPhong: ThuongMaiVanPhongDto } | { doiTac: ThuongMaiDoiTacDto };
+/** `PUT /api/orders/:id/tien-khach` — «Sửa tiền khách đã trả» ở đơn đã xác nhận theo luật sổ mới (ADR-0284 Đ4); vắng khoá = giữ số đang lưu. Trả `OrderResponse`. */
+export interface SuaTienKhachInput { expectedUpdatedAt: string; declaredDeposit?: number; nhoThuHo?: number }
+/** `POST /api/orders/tinh-thu-ho` (chỉ đọc) — số điền sẵn của ô «Nhờ Tour Đảo thu hộ lúc check-in» cho đơn chưa lưu; thân như lệnh lập đơn, không đòi khách. */
+export interface TinhThuHoResponse {
+  /** Đơn sẽ theo luật sổ mới nếu xác nhận hôm nay ⇒ form có ô này; false ⇒ không có ô, gửi 0. */
+  soLuongA: boolean;
+  /** Phần khách phải trả cho Tour Đảo trừ số khách đã trả đối tác, không âm; cũng là số lớn nhất nhận được. 0 khi đơn không phải «Trả lúc check-in» hoặc kênh thu Tắt. */
+  dienSan: number;
+}
 /**
  * ADR-0243 Đ1, Đ3: `POST /api/orders/tinh-thu` — tính thử hoa hồng của đơn CHƯA gửi (thân như thân lập đơn, không đòi khách), chỉ tài khoản giữ quyền Đối tác, chỉ đọc. Mọi số là dự kiến theo
  * bảng mức hôm nay; chưa biết thì null, không bao giờ 0.

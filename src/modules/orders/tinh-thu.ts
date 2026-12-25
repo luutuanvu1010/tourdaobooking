@@ -7,10 +7,12 @@ import type { PhiNhap } from "./phi-don-don.ts";
 import type { ValidOrder } from "./rules.ts";
 import { doiTacTraTheoBanChup, type PhanThuongMai } from "./thuong-mai.ts";
 import { tienChoHoaHong } from "./xac-nhan-chung.ts";
+import { phanTourDao } from "../../shared/tien-khach.ts";
+import { vnToday } from "../../shared/vn-date.ts";
 import type { SoDoTraSau } from "./tra-sau-cong.ts";
 
 /** Bản chụp DỰ KIẾN của các dịch vụ chưa lưu theo bảng mức ngày `ngay` (khoá tạm `dv-<thứ tự>`); không ghi. MỘT chỗ cho trần giảm giá lúc lập đơn và cho route tính thử. */
-export async function chupThuTheoThan(db: D1Database, services: ValidOrder["services"], bookerPartyId: string, ngay: string, /** ADR-0250 B3-R13 */ vaiSeCo: string | null = null): Promise<Pick<PhanThuongMai, "chup" | "dichVu">> {
+export async function chupThuTheoThan(db: D1Database, services: ValidOrder["services"], bookerPartyId: string | null, ngay: string, /** ADR-0250 B3-R13 */ vaiSeCo: string | null = null): Promise<Pick<PhanThuongMai, "chup" | "dichVu">> {
   const bang = await docBangChoChup(db, { bookerPartyId, catalogCodes: services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : [])), ngay, vaiSeCo });
   // Dịch vụ chưa lưu không có id: khoá tạm theo thứ tự (chỉ để ghép bản chụp dự kiến với tiền của dòng, không ghi).
   const khoa = (i: number) => `dv-${i}`;
@@ -54,4 +56,10 @@ export function dungTinhThu(v: { doiTac: ThuongMaiDoiTacDongTong; phi: Pick<PhiN
     phiChuaTinhDuoc,
     traCongTy: soTraCongTy(d.tong.giaDaiLy, phiChuaTinhDuoc ? null : (phiDon ?? 0)),
   };
+}
+
+/** Phần Tour Đảo của một đơn CHƯA lưu (người bán theo bản chụp DỰ KIẾN hôm nay, như tính thử hoa hồng). Phí đưa đón không tính: nháp theo luật mới thì bên đặt trả phí, không phải khách. */
+export async function phanTourDaoCuaThan(db: D1Database, v: { services: ValidOrder["services"]; bookerPartyId: string | null; vaiSeCo?: string | null; giamGia: number }): Promise<number> {
+  const { chup, dichVu } = await chupThuTheoThan(db, v.services, v.bookerPartyId, vnToday(new Date()), v.vaiSeCo ?? null);
+  return phanTourDao({ dong: dichVu, chup, giamGiaHieuLuc: v.giamGia, phiKhachTra: 0 });
 }

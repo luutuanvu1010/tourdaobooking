@@ -23,6 +23,7 @@ import type { PaxCode, PaxCounts } from "../../shared/order-lines";
 import { addDays, vnLocalToIso, vnToday } from "../../shared/vn-date";
 import { effectiveMoney, isAdjustmentSeqCollision, parseAdjustmentAfter, tienHieuLuc, type AdjustmentEntry, type DongPhiTien, type SubtotalServiceInput } from "./money-adjustment";
 import { coSoTuDau } from "../../shared/so-luong-a";
+import { moTaSuaTienKhach } from "../../shared/tien-khach";
 import { dauCuaDon, docDau, phiThuocBenDat, phiTrongPhaiThuTheoCo } from "../../shared/phi-ben-dat";
 import type { CauPhiSo } from "../../shared/phi-don-so-kieu";
 import type { PoolSourceOrder, PoolSourceService } from "./pool";
@@ -54,6 +55,8 @@ interface OrderRow {
   payment_note: string | null;
   /** ADR-0159: lời khai đặt cọc trước (0136). */
   declared_deposit: number;
+  /** ADR-0284 Đ3 mục 3 (0242): số «nhờ Tour Đảo thu hộ». */
+  collect_on_behalf_amount: number;
   /** ADR-0274: người lập HIỆN giữ quyền Đối tác (view công bố `v_stf_quyen_mo`) — chọn tên số khai, không phải điều kiện cho phép. */
   creator_partner: number;
   /** ADR-0168 (0141): hình thức thanh toán và hạn trả (chụp lúc xác nhận đơn Trả sau). */
@@ -232,8 +235,9 @@ function toDto(r: OrderRow): OrderDto {
     giamGiaHieuLuc: effectiveMoney(r.subtotal, r.discount, 0).giamGiaHieuLuc,
     phiBenDatTra: phiThuocBenDat(dauCuaDon({ status: r.status, dau: r.transfer_fee_on_booker, benDatHuong: r.booker_huong === 1 })),
     paymentNote: r.payment_note,
-    // ADR-0159 Đ1 mục 6: sau xác nhận đọc từ sổ, không đọc cột — nên chỉ đơn nháp mang số này.
-    declaredDeposit: r.status === "draft" ? r.declared_deposit : 0,
+    // ADR-0159 Đ1 mục 6: sau xác nhận đọc từ sổ, không đọc cột. ADR-0284 Đ3: đơn theo luật sổ mới thì số đó Ở LẠI trên đơn («khách đã trả đối tác»), trả số sống, kể cả đơn huỷ.
+    declaredDeposit: r.status === "draft" || coSoTuDau(r.status, r.agent_ledger_basis) === true ? r.declared_deposit : 0,
+    nhoThuHo: r.collect_on_behalf_amount,
     declaredDepositCuaDoiTac: r.creator_partner === 1,
     paymentTerm: r.payment_term,
     hanTra: r.payment_term === "CREDIT" ? r.credit_due_at : null,
@@ -1159,23 +1163,23 @@ export async function createOrder(
         db
           .prepare(
             `INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, customer_email, customer_note,
-               subtotal, discount, total, deposit_amount, deposit_method, remaining_amount, payment_note, created_at, updated_at, booker_party_id, manifest_exempt, declared_deposit, payment_term, company_collects_snapshot,
+               subtotal, discount, total, deposit_amount, deposit_method, remaining_amount, payment_note, created_at, updated_at, booker_party_id, manifest_exempt, declared_deposit, collect_on_behalf_amount, payment_term, company_collects_snapshot,
                acting_party_id, acting_link_kind, destination_code)
              SELECT ?, ? || printf('%04d', COALESCE((SELECT MAX(CAST(substr(order_code, length(?) + 1) AS INTEGER)) FROM orders WHERE order_code LIKE ?), 0) + 1),
-               ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${BOOKER_VALUE}, ?, ?, ?, ?, ?, ?, ?`,
+               ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${BOOKER_VALUE}, ?, ?, ?, ?, ?, ?, ?, ?`,
           )
           .bind(
             id, prefix, prefix, `${prefix}%`, staffId, order.customerName, order.customerPhone, order.customerEmail, order.customerNote,
             // Ba cột cọc cũ KHÔNG mang nghĩa nữa (ADR-0026 đ9): đơn mới ghi 0 / NULL / total — chỉ để thoả trigger 0007 (không ai đọc).
             order.subtotal, order.discount, order.total, 0, null, order.total, order.paymentNote, at, at,
-            booker.partyId, manifestExempt ? 1 : 0, order.declaredDeposit ?? 0, order.paymentTerm ?? "PREPAID", kenhThu, tuCach?.partyId ?? null, tuCach?.loai ?? null, order.diemDen,
+            booker.partyId, manifestExempt ? 1 : 0, order.declaredDeposit ?? 0, order.nhoThuHo ?? 0, order.paymentTerm ?? "PREPAID", kenhThu, tuCach?.partyId ?? null, tuCach?.loai ?? null, order.diemDen,
           ),
         ...(chonCheckin ? [checkinInsert(db, id, at, staffId)] : []),
         ...services.stmts,
         ...legs,
         ...dongPhi,
         ...passengers,
-        auditStatement(db, { orderId: id, staffId, action: "created", at, detail: joinDetail(summarizeDeviations(order.items), booker.note, paxNote, moTaLoiKhai(order.declaredDeposit, order.soKhaiCuaDoiTac ?? true), ghiChuPhi) }),
+        auditStatement(db, { orderId: id, staffId, action: "created", at, detail: joinDetail(summarizeDeviations(order.items), booker.note, paxNote, moTaLoiKhai(order.declaredDeposit, order.soKhaiCuaDoiTac ?? true), order.nhoThuHo ? moTaSuaTienKhach({ k: 0, x: 0 }, { k: 0, x: order.nhoThuHo }) : null, ghiChuPhi) }),
         ...(alsoCreate?.(id, at) ?? []),
       ]);
       return id;
@@ -1268,7 +1272,7 @@ export async function updateDraftOrder(
         `UPDATE orders SET customer_name = ?, customer_phone = ?, customer_email = ?, customer_note = ?,
            subtotal = ?, discount = ?, total = ?,
            ${COC_CU_THEO_TONG},
-           payment_note = ?, declared_deposit = COALESCE(?, declared_deposit), payment_term = COALESCE(?, payment_term),
+           payment_note = ?, declared_deposit = COALESCE(?, declared_deposit), collect_on_behalf_amount = COALESCE(?, collect_on_behalf_amount), payment_term = COALESCE(?, payment_term),
            booker_party_id = ${BOOKER_VALUE}, updated_at = ?,
            sales_invitee_party_id = CASE WHEN ? = 1 THEN ? ELSE sales_invitee_party_id END,
            destination_code = COALESCE(?, destination_code)
@@ -1276,7 +1280,7 @@ export async function updateDraftOrder(
       )
       .bind(
         order.customerName, order.customerPhone, order.customerEmail, order.customerNote,
-        order.subtotal, order.discount, order.total, order.total, order.total, order.total, order.total, order.total, order.paymentNote, order.declaredDeposit, order.paymentTerm,
+        order.subtotal, order.discount, order.total, order.total, order.total, order.total, order.total, order.total, order.paymentNote, order.declaredDeposit, order.nhoThuHo, order.paymentTerm,
         booker.partyId, at, nguoiMoi ? 1 : 0, nguoiMoi?.partyId ?? null, order.diemDen, id, order.expectedUpdatedAt,
       ),
     auditStatement(db, { id: auditId, orderId: id, staffId, action: "updated", at, detail: joinDetail(summarizeDeviations(order.items), booker.note, paxNote, ghiChuThem) }, "changes() > 0"),

@@ -336,6 +336,7 @@ export const KHONG_DOC_HO_SO = {
   "GET /api/thong-bao/da-gui": "tin đã gửi (chỉ Toàn quyền): tiêu đề, nhóm nhận (mã vai), lúc gửi / thu hồi, số người nhận và số đã hiểu — không tên người gửi / người nhận; số người nhận chỉ tính tài khoản đang hoạt động (tài khoản đã xoá staff.active = 0)",
   "GET /api/tra-sau/con-duoc-dung": "hạn mức Trả sau còn dùng của bên đặt: chỉ cờ và số (coHanMuc, conDuocDung, coDonQuaHan, giờ trả) — đọc tư cách thay mặt của người gọi để chọn bên đặt; không tên, liên hệ, mã người khác",
   // ADR-0243 Đ1 (khuôn GET /api/tra-sau/con-duoc-dung): tính thử hoa hồng của đơn chưa gửi.
+  "POST /api/orders/tinh-thu-ho": "số điền sẵn của ô «nhờ thu hộ» (ADR-0284 Đ4): chỉ một cờ và một con số — không tên, liên hệ, mã hồ sơ / tài khoản của ai",
   "POST /api/orders/tinh-thu": "tính thử hoa hồng (TinhThuHoaHongResponse): chỉ tên dịch vụ và số tiền (thành tiền, hoa hồng, giá đại lý, phí đưa đón, trả Công ty) — câu đọc hồ sơ chỉ để chọn tư cách thay mặt của người gọi (tuCachCuaToi), người hưởng của bên đặt và người quản lý có hiệu lực; không tên, liên hệ, giấy tờ, mã hồ sơ / tài khoản của ai",
   "GET /api/ve/don/:orderId": "khối vé của đơn: dịch vụ, số vé cần / giữ / đã dùng (chỉ con số — ADR-0175 §2.7), đường dẫn khách (mã, hạn, lượt mở — không token), mã phân bổ, cờ — không tên người giao / quét",
   "GET /ve/:token": "trang vé CÔNG KHAI của khách (token giả ⇒ 404): chỉ ô ảnh vé theo thứ tự, nhóm khách, ngày hiệu lực — không tên, liên hệ người nào (kể cả người liên hệ của đơn)",

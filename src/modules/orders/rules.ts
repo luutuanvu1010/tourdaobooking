@@ -3,6 +3,7 @@
 // Chỉ import file thuần của shared, không chạm I/O để kiểm thử độc lập bằng `npm test`.
 import { parseBooker, type BookerInput } from "../../shared/booker.ts";
 import { docLoiKhai } from "../../shared/dat-coc-truoc.ts";
+import { docThuHo } from "../../shared/tien-khach.ts";
 import type { HinhThucThanhToan } from "../../shared/tra-sau.ts";
 import { MAX_CHANG_MOI_DICH_VU, doiNgayChang, kiemChang, tronChangCu, type ChangHopLe } from "../../shared/chang-dua-don.ts";
 import type { OrderStatus } from "../../shared/contracts.ts";
@@ -36,6 +37,8 @@ export interface ValidOrder {
   paymentNote: string | null;
   /** ADR-0159: lời khai «Khách đặt cọc trước». `null` = thân không có khoá này (máy còn bản giao diện cũ): lập đơn coi là 0, lưu nháp giữ số đang lưu. Cổng quyền và trần tổng ở route. */
   declaredDeposit: number | null;
+  /** ADR-0284 Đ3: số «nhờ Tour Đảo thu hộ». `null` = thân không có khoá (máy còn bản giao diện cũ): lập đơn coi là 0, lưu nháp giữ số đang lưu. Cổng ở route (`congThuHoKhiLuu`). */
+  nhoThuHo: number | null;
   /** ADR-0168: hình thức thanh toán. `null` = thân không có khoá này (máy còn bản giao diện cũ): lập đơn coi là Trả trước, lưu nháp giữ hình thức đang lưu. Cổng hạn mức ở route. */
   paymentTerm: HinhThucThanhToan | null;
   /** ADR-0230 Đ2: «Trả lúc check-in». `null` = thân không có khoá này (máy còn bản giao diện cũ): lập đơn coi là không chọn, lưu nháp giữ lựa chọn đang lưu. Cổng ở route. */
@@ -284,6 +287,8 @@ export function validateOrder(input: unknown, ctx: ServiceContext): Validated {
   const total = subtotal - discount.value;
   const datCoc = docLoiKhai(b.declaredDeposit);
   if (!datCoc.ok) return fail(datCoc.message);
+  const thuHo = docThuHo(b.nhoThuHo);
+  if (!thuHo.ok) return fail(thuHo.message);
   if (b.paymentTerm !== undefined && b.paymentTerm !== null && b.paymentTerm !== "PREPAID" && b.paymentTerm !== "CREDIT") return fail("Hình thức thanh toán không hợp lệ.");
   if (b.traLucCheckin !== undefined && b.traLucCheckin !== null && typeof b.traLucCheckin !== "boolean") return fail("Lựa chọn «Trả lúc check-in» không hợp lệ.");
 
@@ -308,6 +313,7 @@ export function validateOrder(input: unknown, ctx: ServiceContext): Validated {
       total,
       paymentNote: paymentNote.value,
       declaredDeposit: datCoc.value,
+      nhoThuHo: thuHo.value,
       paymentTerm: b.paymentTerm === "PREPAID" || b.paymentTerm === "CREDIT" ? b.paymentTerm : null,
       traLucCheckin: typeof b.traLucCheckin === "boolean" ? b.traLucCheckin : null,
       expectedUpdatedAt: typeof b.expectedUpdatedAt === "string" && b.expectedUpdatedAt ? b.expectedUpdatedAt : null,

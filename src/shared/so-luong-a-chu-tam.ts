@@ -32,6 +32,20 @@ export const CHU_TAM = {
   baoXacNhanTienMat: (soTien: string) => `Đã xác nhận nhân viên thu ${soTien} tiền mặt.`,
   /** 409: người không phải Kế toán chọn «Công ty thu» ở đơn theo luật sổ mới (ADR-0284 Đ7 chỉ còn hai lựa chọn này cho văn phòng). */
   chiToiThuHoacTaiQuay: "Đơn này chỉ ghi được «Tôi thu» bằng tiền mặt, hoặc «Khách trả tại quầy».",
+  /** ADR-0284 Đ4 mục 5 (lát L3): câu từ chối của hai số của khách. `tran` = số lớn nhất nhận được, đã kèm « ₫». */
+  khachDaTraVuot: (tran: string) => `Số «Đối tác đã thu của khách» lớn hơn số khách còn phải trả. Nhập tối đa ${tran}.`,
+  thuHoVuot: (tran: string) => `Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Nhập tối đa ${tran}.`,
+  thuHoChiCheckin: "Chỉ đơn «Trả lúc check-in» mới nhờ Tour Đảo thu hộ được. Đưa số nhờ thu hộ về 0 rồi lưu lại.",
+  thuHoKenhTat: "Đơn này khách trả tiền cho đối tác nên không nhờ Tour Đảo thu hộ được. Đưa số nhờ thu hộ về 0 rồi lưu lại.",
+  thuHoKhongAp: "Đơn này không nhờ Tour Đảo thu hộ được. Đưa số nhờ thu hộ về 0 rồi lưu lại.",
+  thuHoSaiSo: "Số nhờ thu hộ phải là số nguyên, không âm (đồng).",
+  /** Lệnh «Sửa tiền khách đã trả»: đơn không sửa được hai số. */
+  suaTienKhachKhongAp: "Đơn này không sửa được số tiền khách đã trả.",
+  suaTienKhachNhap: "Đơn còn nháp: sửa hai số này ở form đơn.",
+  suaTienKhachXong: "Đơn đã hoàn thành, không sửa được số tiền khách đã trả.",
+  thuHoDaChot: "Đơn đã tới bước «Đối tác đã trả đủ», không sửa được số nhờ thu hộ.",
+  suaTienKhachThieu: "Nhập số tiền cần sửa.",
+  suaTienKhachChuaDocTien: "Chưa đọc được số tiền của đơn. Tải lại rồi thử lại.",
   /** 409 của bước chốt ở đơn theo luật sổ mới, chỉ tới khi lát L5 làm xong bước này (L5 xoá câu). */
   chuaChotDuoc: "Đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được.",
 } as const;

@@ -36,6 +36,8 @@ const CAN: Readonly<Record<string, string>> = {
 const KHONG_CAN: Readonly<Record<string, string>> = {
   "POST /api/orders": "lập đơn — chưa có suất",
   "POST /api/orders/tinh-thu": "tính thử hoa hồng (ADR-0243 Đ1) — route chỉ đọc, không ghi dòng nào, không đổi chuyến hay suất",
+  "POST /api/orders/tinh-thu-ho": "số điền sẵn của ô «nhờ thu hộ» (ADR-0284 Đ4) — route chỉ đọc, không ghi dòng nào",
+  "PUT /api/orders/:id/tien-khach": "sửa hai số của khách (ADR-0284 Đ4) — không đổi hành khách, chặng, số khách",
   "PUT /api/orders/:id": "chỉ đơn nháp — đơn nháp không có suất (lc09)",
   "PUT /api/orders/:id/trip": "phán quyết G8 — đổi ngày / giờ theo VK1-B (giữ + nút)",
   "POST /api/orders/:id/legs": "chặng mới chưa có suất",

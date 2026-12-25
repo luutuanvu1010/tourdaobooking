@@ -203,6 +203,7 @@ export const KHONG_VOI_TOI_CAU_HINH = {
   "GET /api/dang-ky/phieu": "phiếu của chính người đăng ký — cần cookie đăng ký (ADR-0206); khung quét không có ⇒ 401 — ca chạy thật ở src/thung-rac-cau-hinh-ghi.test.ts",
   "GET /api/parties/cua-toi": KHONG_AI_MANG_VAI,
   // ADR-0243 Đ1 (điều phối 8/12, Q2 của Task 2): khung chỉ gửi MỘT thân cố định cho route POST (THAN_GUI của khung Phần 1).
+  "POST /api/orders/tinh-thu-ho": "số điền sẵn của ô «nhờ thu hộ» (ADR-0284 Đ4): chỉ một cờ và một con số — không tên dịch vụ, nhóm, mức nào",
   "POST /api/orders/tinh-thu":
     "tính thử hoa hồng — quan sát (Task 2, 8/12): THAN_GUI chỉ gửi dịch vụ ZB1 còn sống (tuCach = tổ chức của khung); ở S0, S1, S2 chỉ ghế «PARTNER bên đặt + người quản lý tổ chức» nhận 200 (dòng «Tour thường», chờ cài mức vì mức M của ZB1 chỉ hiệu lực P1–P2), ghế lai 403 not_acting_for_org, mọi ghế khác 403 — thân không bao giờ nhắc DV nên không ghế nào thấy dấu. Ca chạy thật riêng: «Thùng rác: tính thử với mã dịch vụ đã xoá …» ở src/modules/orders/tinh-thu-route.test.ts — mã đã xoá trả GIỐNG HỆT từng byte mã không có (cùng câu với POST /api/orders). Hai lớp chặn: validationContext / danhMucConSong bỏ dịch vụ đã xoá khỏi danh mục; validateService từ chối dịch vụ đang ẩn bằng đúng câu của mã không có, mà dịch vụ đã xoá luôn đã ngừng bán — ca chạy thật xanh khi còn MỘT lớp, nên không bắt được việc bỏ một lớp",
   "GET /api/parties/:id/to-chuc": "màn tổ chức của một hồ sơ — tham số Phần 1 không phải tổ chức ⇒ 403 / 404; vai của tổ chức: " + KHONG_AI_MANG_VAI,

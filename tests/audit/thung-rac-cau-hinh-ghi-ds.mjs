@@ -334,6 +334,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/orders/:id/legs/:legId/close": DON_KHONG_TINH,
   "POST /api/orders/:id/legs/:legId/short-notice": DON_KHONG_TINH,
   "POST /api/orders/:id/passengers": DON_KHONG_TINH,
+  "PUT /api/orders/:id/tien-khach": DON_KHONG_TINH, // ADR-0284 Đ4: chỉ ghi hai cột số của khách trên đơn; trần đọc bản chụp đã có, không chọn mức hay cấu hình nào
   "POST /api/orders/:id/rut-gui-quan-ly": DON_KHONG_TINH,
   "POST /api/orders/:id/rut-xac-nhan": DON_KHONG_TINH,
   "POST /api/orders/:id/status": DON_KHONG_TINH,
@@ -538,6 +539,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/tra-sau/muc-toi-da": TRA_SAU_CHUNG,
   "POST /api/tra-sau/chinh-sach-duyet": TRA_SAU_CHUNG, // ADR-0273 Đ2: cài đặt duyệt trả sau chung (công tắc, hai mức trần, số giờ) — không nhận cấu hình bán hàng nào
   "PUT /api/staff/:id/roles": VAI_TAI_KHOAN,
+  "POST /api/orders/tinh-thu-ho": CHI_DOC_TINH_THU, // ADR-0284 Đ4: cùng loại; ca đếm dòng ở src/so-luong-a-tien-khach.test.ts
   "POST /api/orders/tinh-thu": CHI_DOC_TINH_THU,
   "POST /api/ve/cap": VE,
   "POST /api/ve/duong-dan": VE,

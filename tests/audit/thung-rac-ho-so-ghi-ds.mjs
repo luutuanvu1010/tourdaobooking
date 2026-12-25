@@ -475,6 +475,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/sessions/an-danh-cu": DON_KHO,
   "POST /api/auth/session-ended": CHI_DOC,
   "POST /api/ledger/balances": CHI_DOC,
+  "POST /api/orders/tinh-thu-ho": CHI_DOC, // ADR-0284 Đ4: không ghi dòng nào; bên đặt trong thân chỉ để biết đơn theo luật sổ nào
   "POST /api/orders/tinh-thu": CHI_DOC, // ADR-0243 Đ1: không ghi dòng nào; tư cách trong thân chỉ chọn trong danh sách tư cách hiện có (liên kết đang mở chặn Xoá tổ chức)
   "PATCH /api/feedback/admin/teams/:id": PHIEU_HO_TRO,
   "POST /api/feedback": PHIEU_HO_TRO,
@@ -520,6 +521,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/ve/duong-dan/:id/thu-hoi": TREN_DON,
   "POST /api/ve/giao": TREN_DON,
   "PUT /api/orders/:id/legs/:legId": TREN_DON,
+  "PUT /api/orders/:id/tien-khach": TREN_DON,
   "PUT /api/orders/:id/trip": TREN_DON,
   "POST /api/orders/:id/xoa": XOA_DON,
   "POST /api/van-chuyen/chuyen/:id/cap-nhat-diem": CHUYEN,

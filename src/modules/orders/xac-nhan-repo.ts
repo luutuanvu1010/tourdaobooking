@@ -463,9 +463,14 @@ const NHOM_CO_DICH_VU = defineSql("orders", "service_group_in_use", `SELECT 1 AS
 export const nhomDangDung = async (db: D1Database, ma: string): Promise<boolean> => (await db.prepare(NHOM_CO_DICH_VU).bind(ma).first()) !== null;
 
 // ---- ADR-0159: lời khai «Khách đặt cọc trước» đang lưu của đơn (cổng lúc lưu nháp; câu ghi ở `updateDraftOrder`) ----
-const LOI_KHAI_DANG_LUU = defineSql("orders", "loi_khai_dang_luu", `SELECT declared_deposit FROM orders WHERE id = ?1`);
+const LOI_KHAI_DANG_LUU = defineSql("orders", "loi_khai_dang_luu", `SELECT declared_deposit, collect_on_behalf_amount FROM orders WHERE id = ?1`);
+/** Hai số của khách đang lưu trên đơn (ADR-0284 Đ3): số khai và số «nhờ thu hộ». */
+export const haiSoDangLuu = async (db: D1Database, orderId: string): Promise<{ k: number; x: number }> => {
+  const r = await db.prepare(LOI_KHAI_DANG_LUU).bind(orderId).first<{ declared_deposit: number; collect_on_behalf_amount: number }>();
+  return { k: r?.declared_deposit ?? 0, x: r?.collect_on_behalf_amount ?? 0 };
+};
 export const loiKhaiDangLuu = async (db: D1Database, orderId: string): Promise<number> =>
-  (await db.prepare(LOI_KHAI_DANG_LUU).bind(orderId).first<{ declared_deposit: number }>())?.declared_deposit ?? 0;
+  (await haiSoDangLuu(db, orderId)).k;
 
 // ---- ADR-0142: Bán hàng phụ trách — ý định mời trên đơn nháp, nguồn của thẻ cảnh báo --------------------------------------------------------------
 /**

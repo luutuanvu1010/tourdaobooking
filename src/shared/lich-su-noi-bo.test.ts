@@ -21,6 +21,7 @@ const DUYET = {
   sales_owner_changed: "giu", // ADR-0142: chủ duyệt 27/10
   sales_invite_refused: "giu", // ADR-0142: chủ duyệt 27/10
   order_handler_changed: "giu", order_claimed: "bo", order_handler_refused: "giu", booker_changed: "giu",
+  customer_paid_changed: "giu", // ADR-0284 Đ4 mục 6 và ví dụ 2 (chủ duyệt 25/12/2026): «Lịch sử đơn ghi «Đối tác đã thu của khách: 500.000 ₫ → 1.050.000 ₫»»
   order_terms_captured: "giu", order_terms_recaptured: "giu", order_terms_manual: "giu",
   ledger_company_received: "giu", ledger_refund: "giu", ledger_adjustment_withdrawn: "giu", ledger_bank_txn_linked: "giu", deposit_refund_paid: "giu",
   deposit_transferred_out: "giu", deposit_transferred_in: "giu",

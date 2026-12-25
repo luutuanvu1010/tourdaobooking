@@ -39,6 +39,8 @@ const FUNCTION_KEYWORD = /\bfunction\s*[\w$*]*\s*$/;
 const MIEN: { route: string; lyDo: string }[] = [
   // ADR-0243 Đ1 (vòng sửa 1 của Task 4, R16): route chỉ đọc — không ghi dòng nào (bài tĩnh và ca đếm dòng mọi bảng ở src/modules/orders/tinh-thu-route.test.ts), không đơn nào đổi.
   { route: "POST /api/orders/tinh-thu", lyDo: "tính thử hoa hồng: route chỉ đọc, không ghi đơn nào" },
+  // ADR-0284 Đ4 mục 1: cùng loại — số điền sẵn của ô «nhờ thu hộ» cho đơn chưa lưu (ca đếm dòng ở src/so-luong-a-tien-khach.test.ts).
+  { route: "POST /api/orders/tinh-thu-ho", lyDo: "tính thử số nhờ thu hộ: route chỉ đọc, không ghi đơn nào" },
 ];
 
 interface RouteInfo {

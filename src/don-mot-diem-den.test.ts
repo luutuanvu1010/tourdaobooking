@@ -204,6 +204,6 @@ test("bài canh: validationContext LUÔN điền hai khoá điểm đến; mọi
   assert.match(ham, /\n {4}diemDenCuaDichVu,\n {4}diemDenCuaDon,\n/, "đối tượng trả về luôn có hai khoá");
   const idx = readFileSync(new URL("./modules/orders/index.ts", import.meta.url), "utf8");
   const goi = [...idx.matchAll(/validationContext\(([^)]*)\)/g)].map((m) => m[1]!.split(",").map((x) => x.trim()));
-  assert.equal(goi.length, 3, "đúng ba nơi gọi: tính thử, lập, sửa nháp");
+  assert.equal(goi.length, 4, "đúng bốn nơi gọi: tính thử hoa hồng, tính thử số nhờ thu hộ (ADR-0284 Đ4), lập, sửa nháp");
   for (const g of goi) assert.equal(g[2], "dd.ma", `nơi gọi truyền điểm đến đã chốt: ${g.join(", ")}`);
 });

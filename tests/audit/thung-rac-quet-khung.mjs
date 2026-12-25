@@ -350,6 +350,11 @@ export const THAN_GUI = {
     tuCach: TO_CHUC,
     services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZB1", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 300000 }, departDate: NGAY }],
   }),
+  // ADR-0284 Đ4: số điền sẵn của ô «nhờ thu hộ» — cùng thân đơn chưa lưu.
+  "POST /api/orders/tinh-thu-ho": () => ({
+    tuCach: TO_CHUC, traLucCheckin: true,
+    services: [{ kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: "ZB1", pax: { adult: 2, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: 300000 }, departDate: NGAY }],
+  }),
   "POST /api/parties/:id/merge/preview": () => ({ intoPartyId: TO_CHUC_MUC }),
 };
 

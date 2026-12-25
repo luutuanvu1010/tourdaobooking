@@ -1180,6 +1180,8 @@
  "src/so-luong-a-phia-doi-tac.test.ts": 0.8,
  "src/so-luong-a-khoan-nop-dau-1.test.ts": 0.6,
  "src/so-luong-a-tien-mat-cho-xac-nhan.test.ts": 0.9,
+ "src/so-luong-a-tien-khach.test.ts": 0.9,
+ "src/shared/tien-khach.test.ts": 0.1,
  "src/so-nguoi-chang-mot-luat.test.ts": 1,
  "src/so-vang-chi-phi-xe.test.ts": 0.2,
  "src/so-vang-cua-ve-han-muc.test.ts": 12,

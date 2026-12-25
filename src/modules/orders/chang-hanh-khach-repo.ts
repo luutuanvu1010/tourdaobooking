@@ -1323,6 +1323,19 @@ export async function demDonXacNhanTheoMaVaNgay(db: D1Database, codes: readonly 
   return (await db.prepare(CONFIRMED_COUNT_BY_CODE_DATE).bind(JSON.stringify(codes), tuNgay, denNgay).first<{ n: number }>())?.n ?? 0;
 }
 
+// ---- Hai số của khách ở đơn ĐÃ XÁC NHẬN theo luật sổ mới (ADR-0284 Đ4 mục 2, 6): MỘT câu cho lệnh «Sửa tiền khách đã trả» --------------------------------------
+// Khoá lạc quan theo `updated_at` form đã đọc (?3) VÀ theo lần sửa số khách gần nhất (?6): bảng điều chỉnh không đẩy mốc của đơn, mà trần tính theo phải thu hiện hành. Đơn luật cũ, nháp, đã
+// huỷ, đã hoàn thành: không đổi dòng nào (lớp hai; lớp ba là trigger 0242). «Nhờ thu hộ» sau bước chốt do trigger `orders_delivered_lock` khoá.
+const TIEN_KHACH_UPDATE = defineSql(
+  "orders",
+  "customer_amounts_update",
+  `UPDATE orders SET declared_deposit = ?4, collect_on_behalf_amount = ?5, updated_at = ?1
+   WHERE id = ?2 AND updated_at = ?3 AND status = 'confirmed' AND agent_ledger_basis IS 1 AND completed_at IS NULL
+     AND COALESCE((SELECT MAX(a.seq) FROM order_money_adjustment a WHERE a.order_id = orders.id), 0) = ?6`,
+);
+export const tienKhachUpdate = (db: D1Database, i: { orderId: string; at: string; expectedUpdatedAt: string; k: number; x: number; seq: number }): D1PreparedStatement =>
+  db.prepare(TIEN_KHACH_UPDATE).bind(i.at, i.orderId, i.expectedUpdatedAt, i.k, i.x, i.seq);
+
 // ---- «Trả lúc check-in» (ADR-0230 Đ2; migration 0187 phần B): bảng CHỈ THÊM `ord_checkin_payment`, dòng hiệu lực = `valid_from_at` lớn nhất ----
 // KHÔNG thuộc ngoại lệ xoá–chèn của đơn nháp (XOA_CUNG_NHAP): đổi ý khi còn nháp = chèn dòng mới; lưu y nguyên không chèn gì. Trigger chặn chèn khi đơn đã rời nháp.
 const CHECKIN_INSERT = defineSql(

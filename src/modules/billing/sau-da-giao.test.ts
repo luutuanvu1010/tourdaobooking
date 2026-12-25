@@ -26,6 +26,7 @@ for (const [dir, exp] of [["orders", "ordersModule"], ["dispatch", "dispatchModu
 const MIEN: { route: string; lyDo: string }[] = [
   { route: "POST /api/orders", lyDo: "tạo đơn MỚI — không có đơn đã Đã giao nào để khoá" },
   { route: "POST /api/orders/tinh-thu", lyDo: "tính thử hoa hồng trước khi gửi đơn (ADR-0243 Đ1): route chỉ đọc, không nhận mã đơn, không ghi dòng nào — không có đơn đã Đã giao nào để khoá" },
+  { route: "POST /api/orders/tinh-thu-ho", lyDo: "ADR-0284 Đ4 mục 1: số điền sẵn cho đơn chưa lưu — chỉ đọc, không nhận mã đơn" },
   // ADR-0061 điều 6 (miễn trừ có tên, chủ duyệt kèm ADR): bảng ord_manual_service_policy thuộc orders nên route nằm ở orders (chỉ module chủ ghi bảng).
   { route: "POST /api/cai-dat/nhap-tay", lyDo: "đổi chính sách nhập tay toàn hệ thống, không ghi đơn nào, không có đơn để khoá" },
   { route: "POST /api/cai-dat/xac-nhan-don", lyDo: "đổi cờ «cần xác nhận» / công tắc tự xác nhận toàn hệ thống (ADR-0136 Đ1, Đ5), không ghi đơn nào, không có đơn để khoá" },
@@ -62,6 +63,7 @@ const CA: Record<string, unknown> = {
   "POST /api/orders/:id/legs/:legId/short-notice": { lyDo: "KHAC" },
   "POST /api/orders/:id/passengers": {},
   "PUT /api/orders/:id/booker": {},
+  "PUT /api/orders/:id/tien-khach": {}, // ADR-0284 Đ4: đơn luật sổ cũ khoá như mọi lệnh sửa đơn. Riêng đơn luật mới, số «khách đã trả đối tác» còn sửa được tới «Hoàn thành» (src/so-luong-a-tien-khach.test.ts)
   "POST /api/orders/:id/status": { status: "cancelled" },
   "PUT /api/orders/:id/handler": { staffId: HDV },
   "POST /api/orders/:id/handler-cancel": { reason: "customer_requested" },

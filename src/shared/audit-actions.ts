@@ -249,6 +249,8 @@ export const AUDIT_ACTIONS = {
   // 2026-10-23): Toàn quyền đọc ở trang Nhật ký. `refuse_limit_hit` gắn đơn đang Từ chối; hai hành động sau không gắn đơn.
   refuse_limit_hit: { label: "Chạm hạn mức Từ chối", group: "order" },
   booker_changed: { label: "Đổi khách", group: "order" },
+  // ADR-0284 Đ4 mục 6: sửa «khách đã trả đối tác», «nhờ thu hộ» của đơn theo luật sổ mới. Nhãn = tên nút chủ chốt (Đ11); `detail` trước → sau.
+  customer_paid_changed: { label: "Sửa tiền khách đã trả", group: "order" },
   exported_png: { label: "Xuất PNG", group: "order" },
   exported_pdf: { label: "Xuất PDF", group: "order" },
   staff_created: { label: "Tạo tài khoản", group: "staff" },
