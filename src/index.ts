@@ -22,7 +22,7 @@ import { accountsModule, dungLoKhoiPhucTaiKhoanChoGoc, dungLoXoaTaiKhoanChoGoc }
 import { auditModule, auditStatement, auditToChucStatement, soatTienHangNgay } from "./modules/audit";
 import { anDanhPhienCuaTaiKhoanStatement, authModule, checkAuthConfig, clearAttempts, currentStaff, reserveAttempts } from "./modules/auth";
 import { bangtinModule, dongCua, phatChuyen, phatDon, xepHangDay } from "./modules/bangtin";
-import { billingModule, kiemDuyetTraSau, chinhSachDuyetHienHanh, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
+import { billingModule, mocSoLuongAHienHanh, kiemDuyetTraSau, chinhSachDuyetHienHanh, cauChanXoaDonCoTien, cauGacDauTraSauTheoDichVu, demDauTraSauTheoDichVu, tienCuaTapDeXoa, donDaCoDongTien, nhacHanTraSauAnToan, cauDatCocKhiXacNhan, cauPhiDonTrenSo, cauGacPhienBan, chanKhaiCocLai, daThuCuaDon, kiemTraSau, tienDonVe, nhapKeToanCuaDon, soDongNoCuaNguoi, noCuaBenDat, maDonTraSauDaXacNhan, traSauCuaDon, kenhThuHienTai, coHanMucTraSauMo, cauDongHanMucKhiHetVai, doiTacTuGhiDuoc } from "./modules/billing";
 import { receiptModule } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDacDiemCatalog, cauGacDiemDenCatalog, cauGacNhomCatalog, dacDiemTrongThungRac, demVuongDacDiemCatalog, demVuongDiemDenCatalog, demVuongNhomCatalog, maDacDiemDaXoa, maNhomDaXoa, nhomTrongThungRac, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
@@ -899,6 +899,8 @@ const APP_OPTIONS: AppOptions = {
     cauGacHoSoChuaCoTaiKhoan: (env, partyId) => cauGacHoSoChuaCoTaiKhoan(env.DB, partyId),
     // KÊNH THU ĐỐI TÁC (ADR-0178 Đ1): `orders` không import billing — gốc lắp ráp tiêm hàm đọc công tắc «Khách của đối tác trả cho Công ty» (chụp lên đơn lúc lập).
     kenhThuHienTai: (env) => kenhThuHienTai(env.DB),
+    // LUẬT SỔ MỚI (ADR-0283 Đ1): cùng khuôn — câu xác nhận của `orders` ghi dấu theo mốc do billing giữ.
+    mocSoLuongA: (env) => mocSoLuongAHienHanh(env.DB),
     chanKhaiCocLai: (env, staffId) => chanKhaiCocLai(env.DB, staffId),
     // KHO VÉ ĐIỆN TỬ (ADR-0153 Đ1 mục 4): `orders` và `ve-dien-tu` không import nhau — gốc lắp ráp đọc dịch vụ qua hàm công bố của orders (số khách hiệu lực) rồi đưa sang kho vé.
     // Cấp / cân bằng chạy SAU lô của lệnh và NUỐT lỗi (lệnh đã thắng; thiếu vé là suy ra lúc đọc); câu trả vé khi huỷ nối vào CHÍNH lô huỷ. Log chỉ ghi mã đơn lỗi, không mã vé.

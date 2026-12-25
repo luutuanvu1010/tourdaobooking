@@ -127,7 +127,7 @@ export interface LineDbRow {
   debtor_party_id: string;
   creditor_party_id: string;
   amount: number;
-  kind_code: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON";
+  kind_code: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON" | "MUA_GIA_DAI_LY" | "THU_HO";
   order_id: string | null;
   receipt_id: string | null;
   reverses_line_id: string | null;
@@ -550,7 +550,7 @@ export interface NewLine {
   debtorPartyId: string;
   creditorPartyId: string;
   amount: number;
-  kind: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON";
+  kind: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON" | "MUA_GIA_DAI_LY" | "THU_HO";
   orderId: string;
   /** Dòng dịch vụ của đơn (chỉ HOA_HONG / GIA_VON của phiếu Đã giao); null = dòng không gắn dòng dịch vụ. */
   orderServiceId: string | null;

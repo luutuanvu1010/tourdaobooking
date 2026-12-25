@@ -15,8 +15,8 @@ type Muc = Record<string, unknown>;
 const mau: Record<string, Muc[]> = GHI ? {} : JSON.parse(readFileSync(MAU, "utf8"));
 
 /** Khoá, cột MỚI của ADR-0283/0284: không có trong mẫu; ở đơn dấu 0 phải mang đúng giá trị «không có gì» này. */
-const COT_MOI: Record<string, readonly unknown[]> = {};
-const KHOA_DTO_MOI: Record<string, readonly unknown[]> = {};
+const COT_MOI: Record<string, readonly unknown[]> = { agent_ledger_basis: [null, 0], collect_on_behalf_amount: [0] };
+const KHOA_DTO_MOI: Record<string, readonly unknown[]> = { soLuongA: [false] };
 function boMoi(o: Record<string, unknown>, moi: Record<string, readonly unknown[]>, cho: string): Record<string, unknown> {
   return Object.fromEntries(Object.entries(o).filter(([k, v]) => {
     if (!(k in moi)) return true;

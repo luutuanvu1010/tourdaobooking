@@ -105,7 +105,8 @@ test("danh sách cột tiền khớp lược đồ: cột số nào có tên gi�
   assert.equal(khoa(COT_TIEN_TRIGGER).filter((k) => k.startsWith("bil_")).length, 15);
   // ADR-0266 (11/12): + 4 cột giá của ctl_price_policy_line rào bằng CHECK ⇒ 55.
   // ADR-0273 (17/12): + 2 mức trần của bil_credit_approval_policy và 3 cột bản chụp của ord_credit_approval (công nợ lúc duyệt, hai mức trần), đều rào bằng CHECK ⇒ 60.
-  assert.equal(tien.length, 60);
+  // ADR-0284 (25/12): + orders.collect_on_behalf_amount («nhờ Tour Đảo thu hộ») rào bằng CHECK ⇒ 61.
+  assert.equal(tien.length, 61);
 });
 
 test("cột tiền rào bằng CHECK: câu tạo bảng có điều kiện typeof(cột) = 'integer' cho đúng cột đó", () => {

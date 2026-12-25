@@ -20,17 +20,19 @@ export type ReceiptKind = "CUSTOMER_PAYMENT" | "CUSTOMER_REFUND";
 export type CollectorRole = "COMPANY" | "STAFF" | "BOOKER" | "SUPPLIER" | "UNKNOWN";
 /** Loại dòng nợ (`bil_debt_kind`). Ba loại thương mại của phiếu «Đã giao» từ sổ đại lý đợt 2 (ADR-0079 điều 2, migration 0112). */
 /** ADR-0251 Q2: `PHI_DUA_DON` — khoản bên đặt nợ Công ty về phí đưa đón của đơn dấu 1; chỉ bốn lệnh của máy ghi (`billing/phi-don-so.ts`), không đường tay. */
-export type DebtKind = "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON";
+/** ADR-0283 Đ5: `MUA_GIA_DAI_LY` (đối tác nợ Công ty tổng giá đại lý) và `THU_HO` (Công ty nợ đối tác phần tiền khách mà phía Tour Đảo đã nhận) — chỉ bước chốt của đơn theo luật sổ mới ghi. */
+export type DebtKind = "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "ATTRIBUTION" | "PHI_DUA_DON" | "MUA_GIA_DAI_LY" | "THU_HO";
 /**
  * Ba loại dòng THƯƠNG MẠI (sổ đại lý đợt 2, ADR-0079 điều 2). Chỉ thay đổi qua yêu cầu điều chỉnh có người thứ hai duyệt (ADR-0115): chờ «Đã giao» (Ruling R-P15) và
  * KHÔNG «Huỷ dòng sổ» riêng (`dao_dong` — BL-SDL2-DAO-DONG-TM, chủ chọn «Chặn» 19/10). MỘT nguồn cho cả `dieu-chinh.ts` lẫn `ghiDieuChinh`.
  */
 export const LOAI_DONG_THUONG_MAI: ReadonlySet<string> = new Set<DebtKind>(["HOA_HONG", "GIAM_GIA_BEN_DAT", "GIA_VON"]);
 /**
- * ADR-0251 Q3.2: loại dòng KHÔNG phải tiền khách mà một bên đang giữ hộ — ba loại thương mại và phí đưa đón (khoản bên đặt nợ Công ty). Dùng ở số còn giữ của «Công nợ đại lý» và cổng
+ * ADR-0251 Q3.2: loại dòng KHÔNG phải tiền khách mà một bên đang giữ hộ — ba loại thương mại, phí đưa đón (khoản bên đặt nợ Công ty) và hai loại của
+ * bước chốt theo luật sổ mới (ADR-0283 Đ5: nghĩa vụ theo giá đại lý, thu hộ). Dùng ở số còn giữ của «Công nợ đại lý» và cổng
  * mở vé (`congNoNhieuDon`, `tienDonVe`). Nơi kiểm trần KHOẢN NỘP (`kiemQuyetToan`, trigger `bil_debt_line_settlement_no_flip`) KHÔNG dùng tập này: phí là số bên đặt thật sự nợ.
  */
-export const LOAI_DONG_NGOAI_GIU_HO: ReadonlySet<DebtKind> = new Set<DebtKind>(["HOA_HONG", "GIAM_GIA_BEN_DAT", "GIA_VON", "PHI_DUA_DON"]);
+export const LOAI_DONG_NGOAI_GIU_HO: ReadonlySet<DebtKind> = new Set<DebtKind>(["HOA_HONG", "GIAM_GIA_BEN_DAT", "GIA_VON", "PHI_DUA_DON", "MUA_GIA_DAI_LY", "THU_HO"]);
 export type MethodCode = "CASH" | "BANK_TRANSFER" | "OTHER";
 
 export const METHOD_CODES: readonly MethodCode[] = ["CASH", "BANK_TRANSFER", "OTHER"];

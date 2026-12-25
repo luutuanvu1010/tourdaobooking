@@ -9,6 +9,8 @@ import { can, chiGiaDanhMuc, holdsIntern, holdsPartner, passesAdminGate } from "
 import { error, json } from "../../shared/http";
 import { CAU_CHECKIN_DICH_VU_KHONG_CHO, checkinTheoBenDat } from "../../shared/tra-luc-checkin";
 import { vnToday } from "../../shared/vn-date";
+import { tinhNhapTheoMoc } from "../../shared/so-luong-a";
+import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { maskLongDigits } from "../../shared/text-guards";
 import { PAX_LABEL, parseUnit } from "../../shared/order-lines";
 import type { DongBoTheoDon } from "../../shared/dong-bo-chuyen";
@@ -429,6 +431,20 @@ export async function phiSoChoLenh(
   }
   if (!kq) return ROI();
   return kq.ok ? { cau: kq.cau } : { loi: error(kq.status, kq.code, kq.message) };
+}
+
+/**
+ * ADR-0283 Đ1: mốc bắt đầu luật sổ mới cho MỘT lệnh xác nhận — MỘT hàm cho mọi cửa (bài src/so-luong-a-xac-nhan.test.ts), đọc một lần; cùng giá trị vào câu xác nhận và mọi chỗ của lệnh hỏi
+ * «đơn sẽ mang dấu gì» (`dauSoLucXacNhan`, với `today` của chính lệnh). Đọc lỗi ⇒ 503, KHÔNG xác nhận: dấu ghi một lần và không đổi được, đoán sai là sai mãi.
+ */
+export async function mocSoLuongAChoLenh(doc: () => Promise<{ moc: string | null } | null>): Promise<{ loi: Response } | { moc: string | null }> {
+  return (await doc()) ?? { loi: error(503, "moc_so_chua_doc_duoc", CHU_TAM.chuaDocDuocMoc) };
+}
+/** Điền cờ `soLuongA` cho đơn NHÁP trước khi trả ra (đơn đã rời nháp giữ nguyên, không đọc mốc). Đọc mốc lỗi ⇒ giữ null («chưa xét»), không làm hỏng việc xem đơn. */
+export async function kemMocNhap<T extends { status: string; phiBenDatTra: boolean; soLuongA: boolean | null }>(o: T, doc: () => Promise<{ moc: string | null } | null>): Promise<T> {
+  if (o.status !== "draft") return o;
+  const m = await doc();
+  return m ? tinhNhapTheoMoc(o, m.moc, vnToday(new Date())) : o;
 }
 
 /**

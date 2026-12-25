@@ -558,6 +558,8 @@ export interface Ctx<A extends Access = Access> {
   cauChanDuoiSoDaDung: (orderId: string, serviceId: string, soKhachMoi: number) => D1PreparedStatement | null;
   /** ADR-0178 Đ1: công tắc «Khách của đối tác trả cho Công ty» hiện hành (1 = Bật, 0 = Tắt). Gốc lắp ráp KHÔNG tiêm ⇒ 1 (như trước khi có công tắc); đã tiêm mà đọc lỗi ⇒ `null` ⇒ route lập đơn của tài khoản Đối tác trả 503 (không đoán). */
   kenhThuHienTai: () => Promise<0 | 1 | null>;
+  /** ADR-0283 Đ1: mốc bắt đầu luật sổ mới (`moc` = YYYY-MM-DD giờ Việt Nam, null = chưa đặt hoặc đã dừng). Gốc lắp ráp KHÔNG tiêm ⇒ `{ moc: null }` (như trước khi có luật); đã tiêm mà đọc lỗi ⇒ `null` ⇒ lệnh xác nhận trả 503 (không đoán luật của đơn). Đọc MỘT lần mỗi lệnh. */
+  mocSoLuongA: () => Promise<{ moc: string | null } | null>;
   /** ADR-0089 đ7 + ADR-0159: người lập còn giữ tiền của đơn huỷ để lập lại ⇒ không khai lại. Không tiêm ⇒ câu chặn 503 (không đoán «không có»). */
   chanKhaiCocLai: (nguoiLapId: string) => Promise<ChanKhaiLai>;
   /**
@@ -856,6 +858,8 @@ export interface AppOptions {
     cauChanDuoiSoDaDung: (env: Env, orderId: string, serviceId: string, soKhachMoi: number) => D1PreparedStatement;
     /** ADR-0178 Đ1. Mã chạy thật (`src/index.ts`: billing) PHẢI tiêm (bài `src/modules/orders/kenh-thu-chup.test.ts` ca «đường thật»); thiếu (khung thử) → router trả 1; ném lỗi → `null`. */
     kenhThuHienTai: (env: Env) => Promise<0 | 1>;
+    /** ADR-0283 Đ1: `mocSoLuongAHienHanh` của billing. */
+    mocSoLuongA: (env: Env) => Promise<string | null>;
     chanKhaiCocLai: (env: Env, nguoiLapId: string) => Promise<ChanKhaiLai>;
     /** ADR-0153 Đ1 mục 4. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `ve-dien-tu` + `dichVuChoVe` của orders); thiếu (khung thử cố ý) → router không cấp / không trả vé. Tự nuốt lỗi. */
     capVeSauXacNhan: (env: Env, actor: StaffProfile, orderId: string, chiBaoMa?: string) => Promise<void>;
@@ -1149,6 +1153,10 @@ export function createApp(opts: AppOptions) {
         } catch {
           return null;
         }
+      },
+      mocSoLuongA: async () => {
+        if (typeof opts.injected.mocSoLuongA !== "function") return { moc: null };
+        try { return { moc: await opts.injected.mocSoLuongA(envH) }; } catch (e) { console.error("moc_so_luong_a_loi", e instanceof Error ? e.name : "loi"); return null; }
       },
       veDaMoCuaDon: (id) => (typeof opts.injected.veDaMoCuaDon !== "function" ? Promise.resolve(null) : opts.injected.veDaMoCuaDon(envH, id)),
       soVeDaDungTheoDichVu: (id) => (typeof opts.injected.soVeDaDungTheoDichVu !== "function" ? Promise.resolve(new Map<string, number>()) : opts.injected.soVeDaDungTheoDichVu(envH, id)),

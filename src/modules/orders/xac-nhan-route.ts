@@ -30,7 +30,7 @@ import { activeLocations, legDatGapByOrder, legShortNoticeConVe, khungGioDonTheo
 import { daXacNhan, findOrder, getMeta, getStoredServices, nextStamp, soanHuyDon, soanXacNhan } from "./repository";
 import { congHuyTraSau, VE_CHUA_SOAN_DUOC } from "./tra-sau-cong";
 import { cauVuotTongNguoiXet } from "../../shared/dat-coc-truoc";
-import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
+import { MOC_CHUA_CO, RACED, STALE, congCheckinChoHauKiem, phiSoChoLenh, mocSoLuongAChoLenh, chanGhiNhap, quyenGhiNhap, type KetQuaLenhDon, canChotGioCuaNguoiLap, chanChuaGioSatNgay, chanDoanXacNhan, changDangLuu, chayLoNoiChuyen, cocChoXacNhan, congDoiTacChuaCoVaiTro, congNhomTatDuaDon, congThieuPhiDon, BAN_CU, TRANSFER_FEE_NOT_ALLOWED, dichLoiXacNhan, kemChupXacNhan, kiemCongXacNhan, laThuaChotPhiDon, nguoiLapLaNguoiBam, tinhCanXacNhan, viCuaYeuCau, type NguoiLapDoiTac } from "./xac-nhan-chung";
 import { laDoiTacTraSau } from "../../shared/tra-sau";
 import { chuanBiPhiDonXacNhan } from "./service";
 import type { DoiTayLuu } from "./phi-don-don";
@@ -286,7 +286,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
   // Thứ tự: nháp của người khác 404 (ADR-0135 Đ2) → `can(order.submit)` 403 → đã giao → không phải nháp / đã có yêu cầu mở 409 → mọi cổng của Xác nhận ngay THEO NGƯỜI GỬI (R2 giá danh mục, người lớn,
   // chọn Đón, R3 trần; mốc chỉ cần CÓ để phân nhánh — chặng dưới mốc KHÔNG bị từ chối lúc gửi) → phân nhánh bằng `canXacNhan`. Cổng hỏng ⇒ đơn ở lại nháp, không câu báo thứ ba. (Cổng «luật bán» — ADR-0146 Đ3:
   // dòng đầu `kiemCongXacNhan`, nên đứng trước mọi cổng khác và trước phân nhánh.) Nhánh A mở yêu cầu như Gửi xác nhận (kèm chặn khoản thu); nhánh B xác nhận ngay trong lô `soanXacNhan` (không mở yêu cầu, không kiểm khoản thu).
-  route("POST", "/api/orders/:id/gui-don", "orders", async ({ chanGhiDonDaXoa, env, request, params, staff, baoThayDoi, mocToiThieu, daThuCuaDon, capVeSauXacNhan, cauCocKhiXacNhan, cauPhiDonTrenSo, banHang, kiemTraSau, cauGacPhienBanTraSau, benDangThayMat, laQuanLyCuaBen, cheDoThanhVien }) => {
+  route("POST", "/api/orders/:id/gui-don", "orders", async ({ mocSoLuongA, chanGhiDonDaXoa, env, request, params, staff, baoThayDoi, mocToiThieu, daThuCuaDon, capVeSauXacNhan, cauCocKhiXacNhan, cauPhiDonTrenSo, banHang, kiemTraSau, cauGacPhienBanTraSau, benDangThayMat, laQuanLyCuaBen, cheDoThanhVien }) => {
     const id = params.id!;
     if (!UUID_RE.test(id)) return NOT_FOUND_DON();
     const meta = await getMeta(env.DB, id);
@@ -331,6 +331,9 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     if ("loi" in cong) return cong.loi;
     // ADR-0159: cổng lời khai đứng TRƯỚC phân nhánh — lời khai sai không vào hàng chờ của người xét. Nhánh A bỏ câu dựng ra (Còn vé dựng lại); nhánh B ghi trong lô xác nhận bên dưới.
     // Đợt C: so với tổng ĐÃ GỒM phí tính lại ở ngày xác nhận.
+    // ADR-0283 Đ1: mốc bắt đầu luật sổ mới, đọc MỘT lần cho cả lệnh; không đọc được ⇒ 503, không xác nhận.
+    const mocSo = await mocSoLuongAChoLenh(mocSoLuongA);
+    if ("loi" in mocSo) return mocSo.loi;
     const cocXn = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: cong.phiDon.totalMoi }, nguoiBamId: staff.id, chup: cong.chup, today: cong.today });
     if ("loi" in cocXn) return cocXn.loi;
     const canXN = await tinhCanXacNhan(env.DB, order, moc, nowMs);
@@ -365,7 +368,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     // ADR-0251 Q2.1: dòng phí bên đặt nợ Công ty — đúng phí sẽ chốt trong lô, chỉ khi lô sẽ ghi dấu 1.
     const phiSo = await phiSoChoLenh(cauPhiDonTrenSo, { orderId: id, benDat: order.bookerPartyId, phiMoi: cong.phiDon.phiGhiSo, ngay: cong.today, lyDo: "xac_nhan", by: staff.id }, cong.phiDon.dauSeGhi === 1);
     if ("loi" in phiSo) return phiSo.loi;
-    const xn = soanXacNhan(env.DB, id, staff.id, cong.today, meta.updatedAt, nguongMocVn(nowMs, moc.phut), detail, (at) => [...kemChup(at), ...guiThayB(at)], cocXn.coc, cong.traSau, cong.phiDon.cauLenh, phiSo.cau, { chanChuaGio: chanGio });
+    const xn = soanXacNhan(env.DB, id, staff.id, cong.today, meta.updatedAt, nguongMocVn(nowMs, moc.phut), detail, (at) => [...kemChup(at), ...guiThayB(at)], cocXn.coc, cong.traSau, cong.phiDon.cauLenh, phiSo.cau, mocSo.moc, { chanChuaGio: chanGio });
     // ADR-0142: điểm ghi nhận «đơn không cần kiểm» — Bán hàng được mời mở lời mời, hoặc người lập tự mời mình thì thành Bán hàng phụ trách ngay; nối CUỐI lô, gác bằng id nhật ký `confirmed`.
     const gn = await soanGhiNhan({ db: env.DB, banHang, orderId: id, nguoiLap: { id: staff.id, partyId: staff.partyId }, at: xn.at, auditId: xn.auditId, canKiem: false, khung: gio.khung });
     let kq: D1Result[] | null;
@@ -428,7 +431,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
   // giữ quyền Bán hàng quyết định được đơn chờ của người khác, còn đơn chờ của chính họ thì không). Nháp KHÔNG chờ của người khác vẫn 404 (ADR-0135 Đ2). Khoá lạc quan: `updatedAt` + `yeuCauId`
   // người xét duyệt đã đọc — Rút lại rồi Gửi lại là yêu cầu KHÁC (409). MỘT lô: [đổi ngày / giờ đón có lính gác] → [xác nhận có khoá + vế yêu cầu còn mở] → [nhật ký] → [bản chụp mức] → [khép yêu
   // cầu, gác bằng id nhật ký]; thua ⇒ không câu nào ghi (mọi câu mang cùng điều kiện: yêu cầu còn mở VÀ đơn còn nháp đúng mốc). Thứ tự kiểm TRƯỚC khi ghi để giờ mới không qua mặt mốc 6 giờ.
-  route("POST", "/api/orders/:id/quyet-dinh", "orders", async ({ chanGhiDonDaXoa, env, request, params, staff, baoThayDoi, mocToiThieu, dongBoChuyen, capVeSauXacNhan, traVeKhiHuy, cauCocKhiXacNhan, cauPhiDonTrenSo, banHang, kiemTraSau, cauGacPhienBanTraSau, traSauCuaDon, veHangNgoaiDaMoCuaDon }) => {
+  route("POST", "/api/orders/:id/quyet-dinh", "orders", async ({ mocSoLuongA, chanGhiDonDaXoa, env, request, params, staff, baoThayDoi, mocToiThieu, dongBoChuyen, capVeSauXacNhan, traVeKhiHuy, cauCocKhiXacNhan, cauPhiDonTrenSo, banHang, kiemTraSau, cauGacPhienBanTraSau, traSauCuaDon, veHangNgoaiDaMoCuaDon }) => {
     if (!can(staff, "order.confirm.review")) return error(403, "forbidden", "Tài khoản này không xét duyệt xác nhận đơn.");
     const id = params.id!;
     if (!UUID_RE.test(id)) return NOT_FOUND_DON();
@@ -647,6 +650,9 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     if ("loi" in cong) return cong.loi;
     // ADR-0159 Đ1 mục 3, 4: người LẬP là người thu dù người xét bấm; người xét không sửa được số khai nên câu vượt tổng nói phải trả đơn. `cong.chup` là bản chụp của CHÍNH lô này.
     // Đợt C: so với tổng ĐÃ GỒM phí tính lại ở ngày xác nhận.
+    // ADR-0283 Đ1: mốc bắt đầu luật sổ mới, đọc MỘT lần cho cả lệnh; không đọc được ⇒ 503, không xác nhận.
+    const mocSo = await mocSoLuongAChoLenh(mocSoLuongA);
+    if ("loi" in mocSo) return mocSo.loi;
     const cocXn = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: cong.phiDon.totalMoi }, nguoiBamId: staff.id, chup: cong.chup, today: cong.today, cauVuot: cauVuotTongNguoiXet(order.declaredDepositCuaDoiTac) });
     if ("loi" in cocXn) return cocXn.loi;
     // Người kiểm Đợt 1 N-1, ruling R6: `db.batch` KHÔNG lui khi câu xác nhận đổi 0 dòng — các câu đổi ngày / đổi giờ / đóng dấu bên dưới chỉ mang `CON_MO` nên vẫn GHI dù `ORDER_CONFIRM` thua vì một vế
@@ -707,7 +713,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     // ADR-0251 Q2.1: dòng phí bên đặt nợ Công ty — đúng phí sẽ chốt trong lô (kể cả mức văn phòng vừa chọn ở Còn vé), chỉ khi lô sẽ ghi dấu 1.
     const phiSo = await phiSoChoLenh(cauPhiDonTrenSo, { orderId: id, benDat: order.bookerPartyId, phiMoi: cong.phiDon.phiGhiSo, ngay: cong.today, lyDo: "xac_nhan", by: staff.id }, cong.phiDon.dauSeGhi === 1);
     if ("loi" in phiSo) return phiSo.loi;
-    const xn = soanXacNhan(env.DB, id, staff.id, cong.today, meta.updatedAt, nguongMocVn(nowMs, moc.phut), detail, kemChupXacNhan(env.DB, { orderId: id, staffId: staff.id, today: cong.today, chup: cong.chup }), cocXn.coc, cong.traSau, cong.phiDon.cauLenh, phiSo.cau, { auditId, yeuCauId: y.id, chanChuaGio: chanGio });
+    const xn = soanXacNhan(env.DB, id, staff.id, cong.today, meta.updatedAt, nguongMocVn(nowMs, moc.phut), detail, kemChupXacNhan(env.DB, { orderId: id, staffId: staff.id, today: cong.today, chup: cong.chup }), cocXn.coc, cong.traSau, cong.phiDon.cauLenh, phiSo.cau, mocSo.moc, { auditId, yeuCauId: y.id, chanChuaGio: chanGio });
     const khep = cauKhepYeuCau(env.DB, { id: y.id, at: xn.at, by: staff.id, outcome: "XAC_NHAN", ticket: "CON_VE", note: null, auditId });
     // ADR-0142 Đ4: Còn vé thêm CÂU MỞ Bán hàng phụ trách cho người bấm, CÙNG lô, gác bằng id nhật ký `confirmed` (bắt buộc: ô đã có người thì cả lô hỏng, đơn vẫn chờ) rồi khép lời mời
     // (X bấm ⇒ NHAN, người khác ⇒ NGUOI_KHAC). Người bấm giữ quyền Đối tác (tài khoản lai, ADR-0136 cho phép bấm) hoặc chưa có hồ sơ: đơn vẫn được xác nhận nhưng KHÔNG mở ô, KHÔNG khép lời mời

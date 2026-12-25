@@ -214,7 +214,7 @@ test("Task 5 luật thuần (ADR-0251 Q3.1): phiDaNop — khoản nộp trừ v�
   assert.equal(phiDaNop({ giuHo: 0, daNop: 30_000, phiTrenSo: -10_000 }), 0, "phí trên sổ âm (Công ty nợ) ⇒ 0");
   assert.deepEqual(tinhConLai({ tong: 950_000, daThuRong: 1_000_000, dangDoiChieu: 0, conGiu: 50_000, phiDaNop: 0 }), { daThu: 950_000, conLai: 0 }, "ca 40");
   assert.deepEqual(tinhConLai({ tong: 1_050_000, daThuRong: 1_000_000, dangDoiChieu: 0, conGiu: 0, phiDaNop: 50_000 }), { daThu: 1_050_000, conLai: 0 }, "ca 42");
-  assert.deepEqual([...LOAI_DONG_NGOAI_GIU_HO].sort(), ["GIAM_GIA_BEN_DAT", "GIA_VON", "HOA_HONG", "PHI_DUA_DON"]);
+  assert.deepEqual([...LOAI_DONG_NGOAI_GIU_HO].sort(), ["GIAM_GIA_BEN_DAT", "GIA_VON", "HOA_HONG", "MUA_GIA_DAI_LY", "PHI_DUA_DON", "THU_HO"]); // hai loại của ADR-0283 Đ5
   // «cọc còn giữ» (soKhaiChuaNop): bỏ RIÊNG dòng phí, giữ hoa hồng như cũ.
   const L = (no: string, co: string, so: number, kind: string) => ({ debtorPartyId: no, creditorPartyId: co, amount: so, kind } as any);
   const khoan = [{ collectorPartyId: "B", soTien: 300_000 }];

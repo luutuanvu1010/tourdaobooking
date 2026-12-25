@@ -241,6 +241,57 @@ test("NT-R6b (ADR-0181 Đ1): ngoại lệ hẹp — chỉ đổi credit_due_date
   fails(db, "UPDATE orders SET customer_note = 'x' WHERE id = 'ts'", /order_delivered:/);
 });
 
+/**
+ * NT-R6c (ADR-0284 Đ4 mục 4, migration *_so_luong_a_va_phieu_thu.sql): trường hợp được phép THỨ BA của khoá — đơn dấu 1 đã Đã giao, chưa Hoàn thành, đổi «khách đã trả đối tác»
+ * (declared_deposit, kèm giờ sửa). Với MỖI cột khác của `orders` (đọc PRAGMA), câu đó kèm đổi thêm cột ấy phải bị chặn. Như NT-R6: thử hành vi, không đọc chữ trong thân trigger.
+ */
+function donDau1DaGiao(db: DatabaseSync, id: string, dau: 0 | 1 | null = 1) {
+  seedOrder(db, id, "draft");
+  run(db, "UPDATE orders SET status = 'confirmed', confirmed_at = ?, updated_at = ?, transfer_fee_on_booker = 1, agent_ledger_basis = ? WHERE id = ?", AT, AT, dau, id);
+  deliver(db, id);
+}
+function cotLotSuaKhachDaTra(db: DatabaseSync): string[] {
+  // Đo RIÊNG trigger khoá Đã giao: gỡ mọi trigger khác của orders trong CSDL thử (mỗi cái báo lỗi riêng).
+  for (const t of rows(db, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'orders' AND name <> 'orders_delivered_lock'")) db.exec(`DROP TRIGGER "${String(t.name)}"`);
+  const lot: string[] = [];
+  for (const c of rows(db, "PRAGMA table_info(orders)").map((x) => String(x.name)).filter((x) => !["declared_deposit", "updated_at"].includes(x))) {
+    db.exec("SAVEPOINT thu");
+    try {
+      run(db, `UPDATE orders SET declared_deposit = 70000, updated_at = ?, ${c} = CASE WHEN ${c} IS NULL THEN 'z' ELSE NULL END WHERE id = 'd1'`, AT);
+      lot.push(c);
+    } catch (e) {
+      if (!/order_delivered:/.test(String(e))) lot.push(`${c} (lỗi khác: ${String(e).slice(0, 80)})`);
+    } finally {
+      db.exec("ROLLBACK TO thu");
+      db.exec("RELEASE thu");
+    }
+  }
+  return lot;
+}
+
+test("NT-R6c (ADR-0284 Đ4): đơn dấu 1 đã Đã giao — sửa «khách đã trả đối tác» được; kèm đổi BẤT KỲ cột nào khác bị chặn; tự kiểm: cột thêm tạm → lọt", () => {
+  const db = fresh();
+  donDau1DaGiao(db, "d1");
+  assert.equal(run(db, "UPDATE orders SET declared_deposit = 50000, updated_at = ? WHERE id = 'd1'", AT).changes, 1);
+  assert.deepEqual(cotLotSuaKhachDaTra(db), [], "cột lọt khoá — thêm cột vào orders thì PHẢI tạo lại trigger orders_delivered_lock liệt kê cột đó ở CẢ BA trường hợp được phép");
+  db.exec("ALTER TABLE orders ADD COLUMN cot_them_sau TEXT");
+  assert.deepEqual(cotLotSuaKhachDaTra(db), ["cot_them_sau"]);
+});
+
+test("NT-R6c (ADR-0284 Đ4): ngoại lệ hẹp — chỉ đổi giờ sửa, đổi «nhờ thu hộ», đơn dấu 0 hoặc trống, đơn đã Hoàn thành: đều bị chặn", () => {
+  const db = fresh();
+  donDau1DaGiao(db, "d1");
+  fails(db, "UPDATE orders SET updated_at = '2026-11-01T00:00:00.000Z' WHERE id = 'd1'", /order_delivered:/);
+  fails(db, "UPDATE orders SET collect_on_behalf_amount = 1 WHERE id = 'd1'", /order_delivered:|collect_on_behalf_locked:/);
+  donDau1DaGiao(db, "d0", 0);
+  donDau1DaGiao(db, "dn", null);
+  for (const t of ["orders_declared_deposit_locked", "orders_collect_on_behalf_locked"]) db.exec(`DROP TRIGGER ${t}`); // đo RIÊNG khoá Đã giao
+  for (const id of ["d0", "dn"]) fails(db, `UPDATE orders SET declared_deposit = 1 WHERE id = '${id}'`, /order_delivered:/);
+  fails(db, "UPDATE orders SET collect_on_behalf_amount = 1 WHERE id = 'd1'", /order_delivered:/);
+  complete(db, "d1");
+  fails(db, "UPDATE orders SET declared_deposit = 1 WHERE id = 'd1'", /order_delivered:/);
+});
+
 test("luồng hợp lệ không bị chặn trước Đã giao: xác nhận, sửa chuyến, thêm điều chỉnh, đổi người phụ trách, huỷ đơn đã xác nhận", () => {
   const db = fresh();
   seedOrder(db, "o1", "confirmed");

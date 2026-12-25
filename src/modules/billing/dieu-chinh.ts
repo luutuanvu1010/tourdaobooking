@@ -20,7 +20,9 @@ import { PARTY_ID_RE, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loi
 // (ví dụ D-3 «đại lý → công ty 20.000 loại hoa hồng»). Cùng mọi giới hạn của `kiemDieuChinh` (không đổi dấu, trần cộng dồn), không nới.
 // ADR-0116 quy tắc 9: dòng ATTRIBUTION KHÔNG có ở đây — không có lối dùng điều chỉnh thay phân định (trigger 0135 canh thêm).
 // ADR-0251 Q2.5: dòng PHI_DUA_DON cũng KHÔNG có ở đây — chỉ bốn lệnh của máy ghi (xác nhận, sửa số khách, huỷ, đổi khách), không đường tay.
-type LoaiDongNhan = Exclude<DebtKind, "ATTRIBUTION" | "PHI_DUA_DON">;
+// ADR-0283 Đ9: hai loại MUA_GIA_DAI_LY, THU_HO sẽ nhận ở đây cho đơn theo luật sổ mới ĐÃ chốt (lát L6, cùng lúc từ chối «Hoa hồng», «Giảm giá bên đặt chịu» ở đơn đó). Tới lúc ấy còn từ chối:
+// nhận sớm là cho ghi hai loại này vào đơn luật cũ.
+type LoaiDongNhan = Exclude<DebtKind, "ATTRIBUTION" | "PHI_DUA_DON" | "MUA_GIA_DAI_LY" | "THU_HO">;
 const LOAI_DONG_NHAN: Record<LoaiDongNhan, string> = {
   HELD: "Tiền chưa nộp về công ty", SETTLEMENT: "Quyết toán (nộp / trả)", REFUND: "Hoàn khách", HOA_HONG: "Hoa hồng", GIAM_GIA_BEN_DAT: "Giảm giá bên đặt chịu", GIA_VON: "Giá vốn",
 };

@@ -560,6 +560,11 @@ export interface PhiDuaDonCuaDonDto {
 
 export interface OrderDetailDto extends OrderDto {
   services: OrderServiceDto[];
+  /**
+   * ADR-0283 Đ1: đơn theo luật sổ MỚI (sổ của Công ty không ghi tiền khách trả đối tác). Máy chủ tính bằng `src/shared/so-luong-a.ts`: đơn đã rời nháp theo dấu chụp lúc xác nhận; nháp theo
+   * bên đặt hiện tại và mốc bắt đầu. `null` = nháp mà phản hồi này chưa xét mốc (hoặc chưa đọc được mốc) — đừng coi là `false`. Danh sách đơn không mang cờ này.
+   */
+  soLuongA: boolean | null;
   /** Bên đặt đang mang một vai được hưởng hoa hồng (sổ đại lý đợt 1) — máy chủ tính từ vai ĐANG MỞ của hồ sơ bên đặt; false khi đơn không có bên đặt. Chỉ cờ: không tỷ lệ, không tiền. */
   bookerLaDoiTac: boolean;
   /** ADR-0251 sửa đổi 2026-12-09: bên đặt mang loại «Khách lẻ» và đơn để phí đưa đón TRONG tổng (người mua trực tiếp với Công ty) — biên nhận dùng mẫu nội bộ như trước bản 3.
@@ -3211,6 +3216,9 @@ export interface SoCongNoBenResponse {
   lech: number;
 }
 
+/** Mốc bắt đầu luật sổ mới (ADR-0283 Đ1): `GET` / `POST /api/moc-so-luong-a`. `ngay` null = chưa đặt hoặc đã dừng; `tuLuc` = mốc ghi của dòng hiện hành, gửi lại làm `tuLucDaDoc`. */
+export interface MocSoLuongADto { ngay: string | null; tuLuc: string | null }
+
 /**
  * Điều chỉnh công nợ CẦN NGƯỜI THỨ HAI DUYỆT (ADR-0115 đợt 1; migration 0094). `POST /api/ledger/adjustments` lệnh `dieu_chinh` không đổi số dư ngay: trả 201
  * `TaoYeuCauDieuChinhResponse` (yêu cầu CHỜ DUYỆT). Trạng thái tính LÚC ĐỌC: `het_han` = quá 7 ngày kể từ lúc tạo mà chưa có quyết định (không bao giờ tự duyệt).
@@ -3225,7 +3233,7 @@ export interface YeuCauDieuChinhDto {
   benDuocNo: string;
   soTien: number;
   /** Sổ đại lý đợt 2 (Task 6): thêm ba loại dòng thương mại — điều chỉnh cho đơn đã «Đã giao» (bổ sung giá vốn, ví dụ D-3). */
-  loaiDong: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON";
+  loaiDong: "HELD" | "SETTLEMENT" | "REFUND" | "HOA_HONG" | "GIAM_GIA_BEN_DAT" | "GIA_VON" | "MUA_GIA_DAI_LY" | "THU_HO";
   loaiDongNhan: string;
   ngayPhatSinh: string;
   lyDo: string;

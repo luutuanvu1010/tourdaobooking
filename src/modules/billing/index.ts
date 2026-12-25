@@ -35,6 +35,8 @@ import { dichVuXetTuDanhMuc } from "../../shared/tra-sau-dich-vu";
 import { benChoHauKiem, dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucStatement, ghiGoiYStatement, goiYTheoCap, hanMucDangMo, mucToiDaQuanTri, themHanMucStatement, themMucToiDaStatement } from "./tra-sau-repo";
 import { dongKenhThuStatement, kenhThuCuaDon, themKenhThuStatement } from "./kenh-thu-repo";
 import { kenhThuDto, kenhThuHienTai as kenhThuDangBat } from "./kenh-thu";
+import { datMocSoLuongA, mocSoLuongADto } from "./moc-so-luong-a";
+import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { traSauDichVuRoutes } from "./tra-sau-dich-vu-route";
 import { duyetTraSauRoutes } from "./duyet-tra-sau-route";
 import { cocChoBienNhan, cocCuaDon, danhSachCoc, demCoc, doiChieuCoc, ghiChiHoan, ghiChuyen, ghiDuyet, ghiHoanNgoai, ghiHuyDuyet, xacNhanHoanNgoai } from "./coc";
@@ -1278,6 +1280,15 @@ export const billingModule: AppModule = {
       const res: KenhThuDoiTacDto = await kenhThuDto(env.DB);
       return json(res);
     }),
+    // ---- Mốc bắt đầu luật sổ mới (ADR-0283 Đ1): chỉ Quản trị hệ thống (ô `settings.ops`) xem và đặt; bảng chỉ-thêm, dừng = thêm dòng để trống ngày. Màn đặt mốc ở lát L4b.
+    route("GET", "/api/moc-so-luong-a", "admin", async ({ env, staff }) => {
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", CHU_TAM.chiQuanTriHeThong);
+      return json(await mocSoLuongADto(env.DB));
+    }),
+    route("POST", "/api/moc-so-luong-a", "admin", async ({ env, request, staff }) => {
+      if (!can(staff, "settings.ops")) return error(403, "forbidden", CHU_TAM.chiQuanTriHeThong);
+      return datMocSoLuongA(env.DB, request, staff.id, new Date());
+    }),
     // «Trả sau của tôi» (ADR-0173 Đ3 mục 3): ô `credit.own.view` phạm vi own; hồ sơ LẤY TỪ PHIÊN (`staff.partyId`), không nhận tham số nào từ trình duyệt — đại lý A không đọc được B.
     // ADR-0213 Đ5 (Task 12): người quản lý CÓ HIỆU LỰC thấy thêm Trả sau của từng tổ chức mình quản lý (`toChuc`) — tập do gốc lắp ráp tiêm (`ctx.toChucToiQuanLy`), không nhận từ trình duyệt;
     // ô `credit.own.view` KHÔNG nhận cờ (không thuộc danh sách R13) — vế tổ chức đi theo vai trên đối tượng, không nới bảng quyền.
@@ -1430,3 +1441,4 @@ export const cauDongHanMucKhiHetVai = (db: D1Database, partyId: string, at: stri
   ...cauTangPhienBan(db, partyId, at),
 ];
 export { congTyNhanTienKhach, kenhThuHienTai } from "./kenh-thu";
+export { mocSoLuongAHienHanh } from "./moc-so-luong-a";

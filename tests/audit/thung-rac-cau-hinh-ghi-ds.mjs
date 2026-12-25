@@ -531,6 +531,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/pricing/muc-ta": TAO_MOI,
   "POST /api/pricing/phi-don/bat-dau-ap": TAO_MOI,
   "POST /api/kenh-thu-doi-tac": TRA_SAU_CHUNG,
+  "POST /api/moc-so-luong-a": TAO_MOI,
   "POST /api/ledger/ky/:period/khoa": TRA_SAU_CHUNG,
   "POST /api/tra-sau/han-muc": TRA_SAU_CHUNG,
   "POST /api/tra-sau/han-muc/:partyId/ngung": TRA_SAU_CHUNG,

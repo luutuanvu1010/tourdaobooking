@@ -534,13 +534,16 @@ export async function benDatHuong(db: D1Database, partyId: string | null): Promi
 // ADR-0251 Q1.1 (bản 4): câu xác nhận ghi MỘT lần dấu `transfer_fee_on_booker` = 1 ⟺ bên đặt lúc xác nhận là đối tác được hưởng (vị từ `VE_BEN_DAT_HUONG`, KHÔNG gồm vế
 // «đơn do tài khoản Đối tác lập» của partner_cash_only — Q1.7). Trigger 0224 chỉ cho NULL → giá trị trong câu này.
 // ADR-0251 bổ sung 2026-12-10 (sửa ADR-0225 Đ2): vế bên đặt của partner_cash_only cũng dùng `VE_BEN_DAT_HUONG` ⇒ bên đặt chỉ mang «Khách lẻ» có QR công ty.
+// ADR-0283 Đ1: cùng câu ghi MỘT lần dấu luật sổ `agent_ledger_basis` = 1 ⟺ bên đặt là «đối tác trả phí» (cùng vị từ với dấu phí) VÀ có mốc bắt đầu (?9, gốc lắp ráp tiêm) VÀ hôm nay (?3 = đầu
+// cửa sổ ngày đi của `confirmWindow`, giờ Việt Nam) từ mốc trở đi. MỘT luật với `dauSoLucXacNhan` (src/shared/so-luong-a.ts; bài khớp hai phía ở src/so-luong-a-xac-nhan.test.ts).
 const ORDER_CONFIRM = defineSql(
   "orders",
   "order_confirm",
   `UPDATE orders SET status = 'confirmed', updated_at = ?1, confirmed_at = ?1,
      partner_cash_only = (company_collects_snapshot IS NOT NULL OR ${VE_BEN_DAT_HUONG("orders.booker_party_id")}),
      booker_partner_snapshot = ${benDatLaDoiTacSql("orders.booker_party_id")},
-     transfer_fee_on_booker = ${VE_BEN_DAT_HUONG("orders.booker_party_id")}
+     transfer_fee_on_booker = ${VE_BEN_DAT_HUONG("orders.booker_party_id")},
+     agent_ledger_basis = (?9 IS NOT NULL AND ?3 >= ?9 AND ${VE_BEN_DAT_HUONG("orders.booker_party_id")})
    WHERE id = ?2 AND status = 'draft' AND updated_at = ?6
      AND ${benDatLaDoiTacSql("orders.booker_party_id")}
      AND EXISTS (SELECT 1 FROM order_service WHERE order_id = orders.id)
@@ -558,9 +561,10 @@ const ORDER_CONFIRM = defineSql(
 /**
  * `yeuCauId` (Task 3.3, ADR-0136 Đ7): khi người xét duyệt bấm Còn vé, câu xác nhận còn mang vế «yêu cầu đã đọc VẪN CÒN MỞ» — người lập vừa Rút lại / người khác vừa quyết
  * thì câu không đổi dòng nào. NULL = xác nhận thường (`/status`, không qua yêu cầu).
+ * `mocSoLuongA` (ADR-0283 Đ1): mốc bắt đầu luật sổ mới đang áp; null = chưa đặt hoặc đã dừng ⇒ dấu 0. Nơi soạn lô (`soanXacNhan`) nhận nó BẮT BUỘC, không có mặc định.
  */
-export const orderConfirm = (db: D1Database, orderId: string, at: string, from: string, to: string, nguongMoc: string, prevUpdatedAt: string, yeuCauId: string | null = null, chanChuaGio = true): D1PreparedStatement =>
-  db.prepare(ORDER_CONFIRM).bind(at, orderId, from, to, nguongMoc, prevUpdatedAt, yeuCauId, chanChuaGio ? 1 : 0);
+export const orderConfirm = (db: D1Database, orderId: string, at: string, from: string, to: string, nguongMoc: string, prevUpdatedAt: string, yeuCauId: string | null = null, chanChuaGio = true, mocSoLuongA: string | null = null): D1PreparedStatement =>
+  db.prepare(ORDER_CONFIRM).bind(at, orderId, from, to, nguongMoc, prevUpdatedAt, yeuCauId, chanChuaGio ? 1 : 0, mocSoLuongA);
 
 // ---- Ghi kép hai cột cũ (Ruling R3, phát hành 1) ---------------------------------------------------------------------------------------------
 
