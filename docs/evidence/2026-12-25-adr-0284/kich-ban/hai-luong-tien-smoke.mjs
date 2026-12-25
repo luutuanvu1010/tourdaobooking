@@ -64,6 +64,9 @@ const doTay = async (p, goc) => {
 };
 /** Phần tử thật sự nhìn thấy: điểm giữa của nó không bị thứ khác che. */
 const thayDuoc = (sel) => `(() => { const o = document.querySelector(${JSON.stringify(sel)}); if (!o) return false; o.scrollIntoView({ block: 'center' }); const r = o.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === o || o.contains(t) || t.contains(o)); })()`;
+/** Trong tầm nhìn THẬT, không cuộn hộ: trọn phần tử nằm trong khung nhìn, và mép trên, giữa, mép dưới đều không bị thứ khác (thanh dính, bảng trượt) che. */
+const trongTam = (sel) => `(() => { const o = document.querySelector(${JSON.stringify(sel)}); if (!o || o.getClientRects().length === 0) return 'không hiện'; const r = o.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) return 'ngoài khung nhìn: ' + Math.round(r.top) + '..' + Math.round(r.bottom) + ' / ' + innerHeight; for (const y of [r.top + 3, (r.top + r.bottom) / 2, r.bottom - 3]) { const t = document.elementFromPoint(r.left + r.width / 2, y); if (!t || !(t === o || o.contains(t))) return 'bị che ở ' + Math.round(y) + ' bởi ' + (t ? t.tagName + '.' + t.className : 'không gì'); } return ''; })()`;
+const thayNgay = async (p, sel, viec) => { await sleep(150); assert.equal(await p.ev(trongTam(sel)), "", `${viec}: ${sel} phải thấy ngay, không cuộn`); };
 const xong = async (p, ten) => { assert.equal(await p.ev(noCode), "", `${ten}: lộ mã`); assert.equal(await p.ev(noOverflowX), true, `${ten}: tràn ngang`); };
 const moDon = async (a, id, khung) => { const p = await env.as(a, `/order?id=${id}`, khung); await p.waitFor(`!!document.querySelector('${THE}')`, "trang đơn", 20000); await sleep(500); return p; };
 const ghiThu = async (p, so) => {
@@ -183,21 +186,31 @@ try {
     const CK = "document.querySelector('input[name=paymentTerm][value=TRA_LUC_CHECKIN]')";
     const X = "document.querySelector('#nhoThuHo').value";
     const doiHinhThuc = (p, v) => p.ev(`document.querySelector('input[name=paymentTerm][value=${v}]').click()`);
+    /** Như người thật: đưa lựa chọn vào tầm nhìn (mép dưới phần thấy được) rồi bấm; sau đó KHÔNG cuộn. */
+    const bamHinhThuc = async (p, v) => { await p.ev(`(() => { const o = document.querySelector('input[name=paymentTerm][value=${v}]').closest('label'); o.scrollIntoView({ block: 'end' }); const day = Math.min(innerHeight, ...[...document.querySelectorAll('#thanh-nut, #thanh-day')].filter((t) => t.getClientRects().length).map((t) => t.getBoundingClientRect().top)); scrollBy(0, Math.max(0, o.getBoundingClientRect().bottom - day)); return true; })()`); await sleep(150); await doiHinhThuc(p, v); };
+    /** Đứng ngay sau khối lựa chọn, chỉ cách bởi thứ đang ẩn. */
+    const ngayDuoi = (sel) => `(() => { let o = document.querySelector(${JSON.stringify(sel)}).previousElementSibling; while (o && o.getClientRects().length === 0) o = o.previousElementSibling; return o?.id === 'tra-sau-khoi'; })()`;
     /** Dùng chung cho Bán hàng (nháp có sẵn) và Đối tác (form mới): hai ô, điền sẵn, bỏ chọn, chọn lại, sửa tay. */
     const thuHaiO = async (p, ten) => {
       assert.equal(await p.ev(shown("#nhoThuHo")), false, "chưa chọn check-in thì không có ô");
       await p.waitFor(`${CK}.closest('label').getClientRects().length > 0`, "lựa chọn check-in", 10000);
-      await doiHinhThuc(p, "TRA_LUC_CHECKIN");
+      await bamHinhThuc(p, "TRA_LUC_CHECKIN");
       await p.waitFor(`${shown("#nhoThuHo")} && ${X} === '1.050.000'`, "điền sẵn cả phần Tour Đảo", 8000);
+      await thayNgay(p, "#thu-ho-o", `${ten}: chọn check-in`);
+      assert.equal(await p.ev(ngayDuoi("#thu-ho-o")), true, "ô nằm ngay dưới lựa chọn hình thức");
+      await chupKhung(p, `01-form-${ten}-vua-chon-${hau}`);
       assert.equal(await p.ev(shown("#declaredDeposit")), true, "ô khách đã trả không ẩn");
       await p.ev(typeInto("#declaredDeposit", "500000"));
       await p.waitFor(`${X} === '550.000'`, "khách đã trả 500.000 ⇒ điền lại 550.000", 8000);
       await chup(p, `01-form-${ten}-${hau}`, khung);
       assert.equal(await p.ev(thayDuoc("#nhoThuHo")), true, "ô nhìn thấy được, không bị che");
-      await doTay(p, "#pay-card");
+      for (const g of ["#pay-card", "#hinh-thuc-cho"]) if (await p.ev(shown(g))) await doTay(p, g);
       await axe(p, `form ${ten} ${hau}`);
-      await doiHinhThuc(p, "PREPAID");
-      assert.deepEqual([await p.ev(shown("#nhoThuHo")), await p.ev(txt("#thu-ho-bao")), await p.ev(shown("#thu-ho-bao"))], [false, "Đơn không còn «Trả lúc check-in» nên số nhờ Tour Đảo thu hộ đã về 0 ₫.", true]);
+      await bamHinhThuc(p, "PREPAID");
+      assert.deepEqual([await p.ev(shown("#nhoThuHo")), (await p.ev(txt("#thu-ho-bao"))).replace(/\s+/g, " "), await p.ev(shown("#thu-ho-bao"))], [false, "Bạn đã bỏ «Trả lúc check-in» nên Tour Đảo không thu hộ nữa (số về 0 ₫).", true]);
+      await thayNgay(p, "#thu-ho-bao", `${ten}: bỏ chọn`);
+      assert.equal(await p.ev(ngayDuoi("#thu-ho-bao")), true, "câu báo nằm ngay dưới lựa chọn hình thức");
+      await chupKhung(p, `01b-form-${ten}-vua-bo-${hau}`);
       await chup(p, `01b-form-bo-checkin-${ten}-${hau}`, khung);
       await doiHinhThuc(p, "TRA_LUC_CHECKIN");
       await p.waitFor(`${shown("#nhoThuHo")} && ${X} === '550.000'`, "chọn lại ⇒ điền sẵn lại", 8000);
@@ -221,11 +234,33 @@ try {
       await q.waitFor(`${shown("#nhoThuHo")}`, "mở lại nháp", 20000);
       await sleep(1500);
       assert.equal(await q.ev(X), "400.000", "mở lại nháp: giữ số đã lưu, không điền đè");
-      await doiHinhThuc(q, "PREPAID");
+      // Số 0 là lời của người lập: lưu 0, mở lại vẫn 0, bấm Lưu không bị số điền sẵn ghi đè.
+      await q.ev(typeInto("#nhoThuHo", "0"));
       await bam(q, "#save");
-      await q.waitFor("location.pathname === '/order'", "lưu lần hai", 15000);
-      assert.deepEqual(haiSo(d.nhap), [450000, 0], "bỏ check-in ⇒ lưu 0");
+      await q.waitFor("location.pathname === '/order'", "lưu số 0", 15000);
+      assert.deepEqual(haiSo(d.nhap), [450000, 0]);
       q.close();
+      const o = await env.as(BH, `/order-form?id=${d.nhap}`, khung);
+      await o.waitFor(`${shown("#nhoThuHo")}`, "mở lại nháp ghi 0", 20000);
+      await sleep(2000);
+      assert.equal(await o.ev(X), "0", "mở lại nháp ghi 0: máy không điền 600.000");
+      await o.ev("document.querySelector('#thu-ho-o').scrollIntoView({ block: 'center' })");
+      await chupKhung(o, `01c-mo-lai-nhap-0-${hau}`);
+      await bam(o, "#save");
+      await o.waitFor("location.pathname === '/order'", "lưu lại", 15000);
+      assert.deepEqual(haiSo(d.nhap), [450000, 0], "lưu lại không đổi số 0");
+      o.close();
+      const k = await env.as(BH, `/order-form?id=${d.nhap}`, khung);
+      await k.waitFor(`${shown("#nhoThuHo")}`, "mở lần nữa", 20000);
+      await doiHinhThuc(k, "PREPAID");
+      await sleep(300);
+      await doiHinhThuc(k, "TRA_LUC_CHECKIN");
+      await k.waitFor(`${X} === '600.000'`, "bỏ chọn rồi chọn lại mới điền sẵn lại", 8000);
+      await doiHinhThuc(k, "PREPAID");
+      await bam(k, "#save");
+      await k.waitFor("location.pathname === '/order'", "lưu lần cuối", 15000);
+      assert.deepEqual(haiSo(d.nhap), [450000, 0], "bỏ check-in ⇒ lưu 0");
+      k.close();
     });
     await b.step(`${hau}-1b`, `Đối tác, form MỚI: cùng hai ô; câu dưới ô đặt cọc nói số này không vào sổ; gửi đơn đúng số${axeNote()}`, async () => {
       const p = await env.as(DT, "/order-form", khung);
@@ -421,7 +456,7 @@ try {
       await bam(p, LUU);
       await p.waitFor(shown('[data-khoi="hoi-tien-khach"]'), "bảng hỏi hai số", 8000);
       const hoi = await p.ev(txt('[data-khoi="hoi-tien-khach"]'));
-      assert.ok(hoi.includes("Giữ hay sửa lại cho đối tác mới") && hoi.includes("Đối tác đã thu của khách: 500.000 ₫. Nhờ Tour Đảo thu hộ lúc check-in: 550.000 ₫."), hoi);
+      assert.ok(hoi.includes("Đơn đang có hai số tiền của đối tác cũ. Xem lại cho đúng với đối tác mới rồi bấm «Lưu khách».") && hoi.includes("Đối tác đã thu của khách: 500.000 ₫. Nhờ Tour Đảo thu hộ lúc check-in: 550.000 ₫."), hoi);
       assert.equal(env.sql(`SELECT booker_party_id AS b FROM orders WHERE id = '${d.doi}'`)[0].b, BEN, "chưa đổi gì");
       const O = `[...document.querySelectorAll('[data-khoi="hoi-tien-khach"] input')]`;
       assert.deepEqual(await p.ev(`${O}.map((x) => x.value)`), ["500.000", "550.000"]);

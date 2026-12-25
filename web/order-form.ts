@@ -96,6 +96,17 @@ const wide = (): boolean => window.matchMedia("(min-width: 960px)").matches;
  */
 const cuonToiLoi = (el: HTMLElement): void => el.scrollIntoView({ block: wide() ? "center" : "start" });
 
+/** Cuộn vừa đủ để `el` nằm trọn trong phần nhìn thấy, phía trên thanh dính cuối trang; đang thấy trọn thì đứng yên. */
+const loRa = (el: HTMLElement): void => {
+  const thua = (o: Element): number =>
+    o.getBoundingClientRect().bottom - Math.min(innerHeight, ...[thanhNutEl, thanhDayEl].filter((t) => t.getClientRects().length > 0).map((t) => t.getBoundingClientRect().top));
+  if (thua(el) <= 0) return;
+  scrollBy({ top: thua(el) });
+  // Máy tính, form của Đối tác: cột phụ dính theo khung nhìn và cao hơn chỗ trống, cuộn ít không đẩy được nó lên. Cuộn tới hết hai cột thì cột phụ nhả ra, đáy của nó nằm ngay trên thanh nút.
+  const haiCot = el.closest(".hai-cot");
+  if (haiCot && thua(el) > 0) scrollBy({ top: thua(haiCot) });
+};
+
 const errorEl = byId("error"); // lỗi tải trang / khoá form
 const saveErrorEl = byId("save-error"); // lỗi khi lưu, ngay trên nút Lưu (trong thanh đang hiện: thanh nút của trang hay thanh dính đáy — `datChoNutLuu`)
 const formEl = byId<HTMLFormElement>("order-form");
@@ -1047,7 +1058,7 @@ async function luu(datGap?: { entry: Entry; legKey: string; than: { lyDo: LyDoDa
     if (wide() || dangAn) (cham ? tieuDiemKhiCham(dich) : dich).focus({ preventScroll: true });
     return;
   }
-  await thuHo?.chot(); // còn lần hỏi đang hẹn ⇒ hỏi nốt, để số nhờ thu hộ không theo dịch vụ cũ
+  await thuHo?.chot(); // chờ lần hỏi đang hẹn hoặc đang bay, để số nhờ thu hộ không theo dịch vụ cũ
   if (formLocked || saving) return;
   setSaving(true);
   try {
@@ -1169,7 +1180,7 @@ function napO(o: GiaTriO, giua: () => void): void {
   (field("discount") as HTMLInputElement).value = o.discount ? grouped(o.discount) : "";
   field("paymentNote").value = o.paymentNote ?? "";
   (field("declaredDeposit") as HTMLInputElement).value = o.declaredDeposit ? grouped(o.declaredDeposit) : "";
-  thuHo?.nap(o.nhoThuHo ?? 0, o.soLuongA ?? null);
+  thuHo?.nap(o.nhoThuHo ?? 0, o.soLuongA ?? null, o.nhoThuHo !== undefined && o.traLucCheckin === true); // nháp «Trả lúc check-in» đã lưu: số 0 cũng là lời của người lập
   datHinhThuc(o.paymentTerm, o.traLucCheckin === true);
 }
 
@@ -1253,7 +1264,7 @@ async function apBanChup(g: GiaTriForm): Promise<void> {
     declaredDeposit: t.declaredDeposit ?? 0,
     paymentTerm: t.paymentTerm ?? "PREPAID",
     traLucCheckin: t.traLucCheckin === true,
-    nhoThuHo: t.nhoThuHo ?? 0,
+    ...(t.nhoThuHo === undefined ? {} : { nhoThuHo: t.nhoThuHo }),
   };
   napO(o, () => {
     if (khoiBenDat.kieu === "chi-doc") return;
@@ -1522,6 +1533,7 @@ if (formGon) {
   (field("paymentNote") as HTMLTextAreaElement).placeholder = "";
   // (2) «Hình thức thanh toán» sang cột phải ngay trên nút gửi (điện thoại: cuối trang, ngay trước thanh nút); chỗ chứa hiện / ẩn cùng khối trong `napTraSau`;
   byId("hinh-thuc-cho").append(byId("tra-sau-khoi"), byId("tra-sau-bao"));
+  byId("hinh-thuc-cho").append(byId("thu-ho-o"), byId("thu-ho-bao")); // ADR-0284: ô nhờ thu hộ và câu báo luôn đi ngay dưới lựa chọn hình thức
   // (3) ba câu giải thích về tiền GẬP sau một nút, không bỏ (chủ: «ok nên gập lại»). Câu vẫn nằm trong cây DOM, ô vẫn trỏ `aria-describedby` tới nó; lưu bị từ chối (400) thì `moMoiKhoiGap` mở ra.
   const bocGiaiThich = h("div", { class: "pay-giai-thich" });
   document.querySelector<HTMLElement>("#pay-card .luoi")!.after(bocGiaiThich);
@@ -1606,6 +1618,7 @@ thuHo = taoKhoiThuHo({
       ...(t.diemDen ? { diemDen: t.diemDen } : {}), ...(tuCachChon ? { tuCach: tuCachChon.partyId } : {}), ...(t.bookerPartyId ? { bookerPartyId: t.bookerPartyId } : {}),
     };
   },
+  lo: loRa,
   sauKhiBiet: () => {
     if (soKhaiCuaDoiTac) byId("dat-coc-goi-y").textContent = thuHo!.laLuatMoi() ? CHU_TAM.goiYKhachDatCoc : cauDatCocGoc;
     anHienCheckin();
@@ -1691,11 +1704,12 @@ async function napTraSau(): Promise<void> {
   const bao = byId("tra-sau-bao");
   bao.textContent = baoChu ?? "";
   bao.hidden = baoChu === null;
+  if (formGon && baoChu !== null && thuHo?.laLuatMoi()) byId("hinh-thuc-cho").hidden = false; // số nhờ thu hộ vừa về 0 vì hết chọn được check-in: câu báo không được nằm trong khối ẩn
   anHienDatCoc();
   anHienCheckin();
 }
 for (const v of ["PREPAID", "CREDIT", "TRA_LUC_CHECKIN"]) {
-  oHinhThuc(v).addEventListener("change", () => { daChonHinhThuc = true; hinhThucMuon = hinhThucChon(); checkinMuon = oHinhThuc("TRA_LUC_CHECKIN").checked; byId("tra-sau-bao").hidden = true; anHienDatCoc(); anHienCheckin(); });
+  oHinhThuc(v).addEventListener("change", () => { daChonHinhThuc = true; hinhThucMuon = hinhThucChon(); checkinMuon = oHinhThuc("TRA_LUC_CHECKIN").checked; byId("tra-sau-bao").hidden = true; thuHo?.vuaBam(); anHienDatCoc(); anHienCheckin(); });
 }
 void napTraSau();
 if (khoiBenDat.kieu === "chi-doc") {
