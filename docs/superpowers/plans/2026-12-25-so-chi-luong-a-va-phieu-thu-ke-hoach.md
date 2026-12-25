@@ -165,3 +165,14 @@ Kết luận của người kiểm: dùng được nếu sửa. `B/`, `O/`, `S/`
 **Lời chủ 25/12/2026 — số «nhờ thu hộ» (X) khi đang soạn đơn.** Chủ chọn «1»: bỏ chọn «Trả lúc check-in» thì màn tự đưa X về 0 và báo một dòng cho người lập; chọn lại thì máy điền sẵn lại. Câu hỏi có nêu số điền sẵn = phần khách còn phải trả cho dịch vụ của Tour Đảo (ví dụ 550.000 ₫) và mời nói nếu muốn khác; chủ không nêu khác. Máy chủ vẫn từ chối khi X > 0 mà đơn không phải check-in.
 
 **Lời chủ 25/12/2026 — Q7, đổi khách của đơn dấu 1 sang đối tác khác.** Chủ chọn «1»: hỏi ngay lúc đổi. Màn đổi đối tác hiện hai số cũ (khách đã trả đối tác, nhờ thu hộ), người bấm phải xác nhận giữ hay sửa lại; máy không đoán. Việc của L4b, gồm phần máy chủ: bên đặt THẬT SỰ đổi mà K hoặc X lớn hơn 0, lệnh không kèm hai số người bấm đã xác nhận ⇒ từ chối, không ghi gì; kèm thì hai số đi qua đúng luật trần của lệnh sửa và ghi nhật ký trước → sau cùng lô. Chỉ sửa tên, số điện thoại khách thì không hỏi. Đơn dấu 0 không đổi.
+
+**Lời chủ 25/12/2026 — «1, từ giờ hãy chọn luôn phương án khuyến nghị mà không cần hỏi».** «1» trả lời câu nháp soạn dở. Vế sau: điều phối chọn phương án khuyến nghị cho các câu còn treo, ghi lại ở đây, báo chủ sau. Vế đó KHÔNG gồm đẩy, nhập, phát hành, đặt mốc trên bản chạy thật (lời chủ đầu việc: chưa bảo thì không làm).
+
+1. **Nháp «Trả lúc check-in» soạn trước ngày bắt đầu** (chủ chọn trực tiếp): không xác nhận được tới khi người lập đã xem số nhờ thu hộ. Mở nháp thì máy điền sẵn phần khách còn phải trả, người lập xem rồi lưu. Phân biệt được «chưa ai xem» với «đã xem và để 0».
+
+Điều phối chọn theo khuyến nghị:
+2. Danh sách Đơn hàng, đơn dấu 1: hướng dẫn viên không thấy «Đối tác nợ Tour Đảo» và tổng tiền, chỉ thấy số cần thu. Ẩn trên màn; quyền đọc ở máy chủ giữ nguyên (Q8, ADR-0017).
+3. Hướng dẫn viên thấy số mình đã báo thu và đã được xác nhận ở đơn.
+4. Công ty trả lại khách tiền thuộc phần vé quầy: hướng dẫn viên KHÔNG thu bù. Kế toán ghi được khoản hoàn thuộc phần nào. Làm ở L6; tệp migration còn mở tới lát đó.
+5. Khách trả dư: màn nói gộp một câu, phần Tour Đảo phải hoàn bao nhiêu, phần còn lại do đối tác và khách tự thu xếp.
+6. «Bán hàng phụ trách» (ADR-0142, không lập đơn, không phải người phụ trách): KHÔNG sửa hai số, đúng ADR-0284 Đ4 mục 3. Khuyến nghị «cho sửa» của người kiểm trái văn bản đã duyệt nên không theo; sửa câu báo cho đúng người được sửa.
