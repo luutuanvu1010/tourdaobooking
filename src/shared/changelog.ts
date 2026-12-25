@@ -17,6 +17,14 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Bản vá L1 (chủ 25/12/2026 «ok phát hành»): tiền người của tổ chức đối tác cầm («Tôi thu») không còn tính là tổ chức đã trả Tour Đảo — đúng ADR-0182 Đ1 mục 6. KHÔNG migration. Kèm tài liệu ADR-0282–0284 (chưa có mã).
+    version: "3.118",
+    date: "2026-12-25",
+    items: [
+      { kind: "sua", text: "Đơn của tổ chức đối tác: người của đối tác thu tiền khách rồi còn giữ thì đơn vẫn còn nợ Tour Đảo, tới khi họ nộp tiền về Công ty." },
+    ],
+  },
+  {
     // Rà tên nút lượt 1 (chủ 22/12/2026 «Theo khuyến nghị», docs/superpowers/specs/2026-12-22-ra-ten-nut-man-hang-ngay-trinh-chu.md): lượt 1 đổi chữ 20 nút, lượt 2 (…-luot-2-man-cai-dat-trinh-chu.md) đổi chữ 24 nút và tên trang Phân định, sửa bố cục khối tiền đơn huỷ; KHÔNG migration, không đổi hành vi. Số 3.117 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.117",
     date: "2026-12-23",
