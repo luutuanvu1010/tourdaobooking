@@ -17,6 +17,7 @@ import { cauChoDoiTacThanhToan } from "../../shared/tra-sau.ts";
 import { cauDoiTacConNo } from "../../shared/cong-no-dai-ly.ts";
 import { nguoiThuHopLeKenhTat } from "../../shared/kenh-thu-doi-tac.ts";
 import { CHU_TAM } from "../../shared/so-luong-a-chu-tam.ts";
+import { phanLoaiSoMoi } from "./so-moi-rules.ts";
 
 export type ReceiptKind = "CUSTOMER_PAYMENT" | "CUSTOMER_REFUND";
 export type CollectorRole = "COMPANY" | "STAFF" | "BOOKER" | "SUPPLIER" | "UNKNOWN";
@@ -1155,10 +1156,11 @@ export function soDuTheoBen(lines: readonly Pick<LineRow, "debtorPartyId" | "cre
  * rồi mã đơn. Không I/O; số dư so sánh (`lech`) do nơi gọi đưa từ nguồn KHÁC (view) để cờ lệch có nghĩa.
  * ADR-0281 Đ3 (chủ duyệt 22/12/2026): `nopTruoc` (khoản nộp trước chờ chốt theo đơn — `nopTruocTheoDon`) tách khỏi «công ty nợ bên này» thành nhóm riêng «Đối tác nộp trước»;
  * phần công ty nợ thật của cùng đơn (nếu còn) vẫn ở nhóm «công ty nợ». `congCacDon` = X − Y + Z − W (W = tổng nhóm nộp trước) — bỏ W thì mọi bên có khoản này bị báo lệch.
+ * ADR-0283 Đ11: `donMoi` = các đơn luật sổ mới mà bên này là phía đối tác — chia theo `phanLoaiSoMoi`, số dương sang nhóm riêng «Đối tác nợ theo sổ» (V); `congCacDon` cộng thêm V.
  */
 export interface DongCuaBen { orderId: string | null; maDon: string | null; ngay: string; debtorPartyId: string; creditorPartyId: string; amount: number; kind?: string }
 export interface DonCuaBen { orderId: string | null; maDon: string | null; ngayGanNhat: string; soTien: number }
-export function nhomDonCuaBen(lines: readonly DongCuaBen[], partyId: string, congTyId: string, nopTruocDon: ReadonlyMap<string, number> = new Map()): { dangGiu: DonCuaBen[]; congTyNo: DonCuaBen[]; phanDinh: DonCuaBen[]; nopTruoc: DonCuaBen[]; x: number; y: number; z: number; w: number } {
+export function nhomDonCuaBen(lines: readonly DongCuaBen[], partyId: string, congTyId: string, nopTruocDon: ReadonlyMap<string, number> = new Map(), donMoi: ReadonlyMap<string, { daHuy: boolean; daChot: boolean }> = new Map()): { dangGiu: DonCuaBen[]; congTyNo: DonCuaBen[]; phanDinh: DonCuaBen[]; nopTruoc: DonCuaBen[]; noTheoSo: DonCuaBen[]; x: number; y: number; z: number; w: number; v: number } {
   const theoDon = new Map<string, { orderId: string | null; maDon: string | null; ngay: string; tach: { giuHo: number; nop: number; khac: number; khoan: number } }>();
   for (const l of lines) {
     const so = l.debtorPartyId === partyId && l.creditorPartyId === congTyId ? l.amount : l.creditorPartyId === partyId && l.debtorPartyId === congTyId ? -l.amount : 0;
@@ -1174,9 +1176,16 @@ export function nhomDonCuaBen(lines: readonly DongCuaBen[], partyId: string, con
   const phanDinh: DonCuaBen[] = [];
   const congTyNo: DonCuaBen[] = [];
   const nopTruoc: DonCuaBen[] = [];
+  const noTheoSo: DonCuaBen[] = [];
   for (const d of theoDon.values()) {
     const t = tachKhoanPhanDinh(d.tach);
     if (t.phaiNop > 0) phanDinh.push({ orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngay, soTien: t.phaiNop });
+    const moi = d.orderId ? donMoi.get(d.orderId) : undefined;
+    if (moi) {
+      const l = phanLoaiSoMoi({ so: t.dangGiu, ...moi });
+      for (const [ds, soTien] of [[noTheoSo, l.noTheoSo], [nopTruoc, l.nopTruoc], [congTyNo, l.congTyNo]] as const) if (soTien > 0) ds.push({ orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngay, soTien });
+      continue;
+    }
     // Khoản nộp trước chỉ có khi sổ ghi công ty nợ bên này ở đơn (Đ1: ≤ số công ty đang nợ) ⇒ kẹp theo phần «công ty nợ» của đơn, không bao giờ làm đơn đổi sang «đang giữ».
     const nt = Math.min(d.orderId ? nopTruocDon.get(d.orderId) ?? 0 : 0, Math.max(0, -t.dangGiu));
     if (nt > 0) nopTruoc.push({ orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngay, soTien: nt });
@@ -1189,8 +1198,9 @@ export function nhomDonCuaBen(lines: readonly DongCuaBen[], partyId: string, con
   congTyNo.sort(xep);
   phanDinh.sort(xep);
   nopTruoc.sort(xep);
+  noTheoSo.sort(xep);
   const cong = (ds: DonCuaBen[]) => ds.reduce((t, d) => t + d.soTien, 0);
-  return { dangGiu, congTyNo, phanDinh, nopTruoc, x: cong(dangGiu), y: cong(congTyNo), z: cong(phanDinh), w: cong(nopTruoc) };
+  return { dangGiu, congTyNo, phanDinh, nopTruoc, noTheoSo, x: cong(dangGiu), y: cong(congTyNo), z: cong(phanDinh), w: cong(nopTruoc), v: cong(noTheoSo) };
 }
 
 /** 1000000 → "1.000.000 ₫" (không phụ thuộc bảng ngôn ngữ của máy chạy). */

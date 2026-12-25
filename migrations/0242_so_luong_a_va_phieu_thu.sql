@@ -248,3 +248,16 @@ WHEN NEW.reverses_id IS NOT NULL AND EXISTS (SELECT 1 FROM bil_deposit_approval 
                    ELSE 0 END
        FROM bil_payment_receipt g WHERE g.id = NEW.reverses_id))
 BEGIN SELECT RAISE(ABORT, 'coc_paid_below_approved: đảo lần thu làm đã trả dưới tổng duyệt hoàn cọc'); END;
+
+-- ==== LÁT L6 (ADR-0283 Đ9, Đ10; ADR-0281) ====
+-- L6-1. Đơn dấu 1 chưa huỷ, chưa chốt: số Công ty «nợ» phía đối tác là tiền nộp trước, không trả bằng phiếu quyết toán (chỉ qua yêu cầu điều chỉnh hai người — phiếu ADJUSTMENT không đi
+-- qua đây). «Phía đối tác» = bên đặt hiện tại, hoặc bên có dòng nộp mang dấu ở đơn (HAI NƠI với `laPhiaDoiTacSoMoi`, src/modules/billing/so-moi-rules.ts). Dòng đảo, dòng nộp, bên khác,
+-- đơn dấu 0 hoặc trống: không đổi. Đặt tên riêng, không đụng `bil_debt_line_settlement_no_flip`.
+CREATE TRIGGER bil_debt_line_basis_pay_early BEFORE INSERT ON bil_debt_line
+WHEN NEW.kind_code = 'SETTLEMENT' AND NEW.reverses_line_id IS NULL AND NEW.order_id IS NOT NULL
+  AND NEW.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company)
+  AND EXISTS (SELECT 1 FROM bil_posting p WHERE p.id = NEW.posting_id AND p.kind_code = 'SETTLEMENT')
+  AND EXISTS (SELECT 1 FROM v_ord_so_luong_a s JOIN v_ord_order_state t ON t.id = s.id WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1 AND t.status <> 'cancelled' AND t.delivered_at IS NULL)
+  AND (EXISTS (SELECT 1 FROM v_ord_order_booker b WHERE b.id = NEW.order_id AND b.booker_party_id = NEW.debtor_party_id)
+    OR EXISTS (SELECT 1 FROM bil_debt_line n WHERE n.order_id = NEW.order_id AND n.agent_debt_basis = 1 AND n.creditor_party_id = NEW.debtor_party_id))
+BEGIN SELECT RAISE(ABORT, 'tra_truoc_chot: đơn theo luật sổ mới chưa tới bước Đối tác đã trả đủ — tiền đối tác nộp trước chỉ trả lại qua yêu cầu điều chỉnh'); END;
