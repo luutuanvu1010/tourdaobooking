@@ -1,6 +1,6 @@
 // Luật THUẦN của biên nhận (module receipt — ADR-0024 đ1, ADR-0026 đ11; kế hoạch Task 8): dựng `ReceiptDto` theo DANH SÁCH TRẮNG — chép TỪNG trường được
 // phép, KHÔNG BAO GIỜ trải đối tượng nguồn (`...order`), nên thêm một trường bí mật vào đơn/sổ sau này không thể tự lọt ra biên nhận. Không I/O.
-import { canThuKhach, phaiThuKhach, soVuotTong } from "../../shared/can-thu-khach.ts";
+import { canThuKhach, phaiThuKhach, soVuotTong, tienMatDaThuHo, type KhoanPhiaTourDao } from "../../shared/can-thu-khach.ts";
 import type { CompanyDto, MauBienNhan, OrderDetailDto, PhieuCongNoDto, PhieuNopDto, QrThanhToanDto, ReceiptDto, ReceiptPhanDto } from "../../shared/contracts.ts";
 import { CAU_CO_KHOAN_CHO, TIEN_TO_NOI_DUNG_DAI_LY } from "../../shared/cong-no-dai-ly.ts";
 import { chiaPhanNguoiBan, nguoiBanCuaDong } from "../../shared/chia-phan-nguoi-ban.ts";
@@ -121,23 +121,24 @@ export function chiaPhanBienNhan(order: DonChiaPhan, tenCongTy: string, ban: Ngu
 }
 
 /** Số khách đã trả phía Tour Đảo do billing cấp (`tienKhachTraNhieuDon`) — chỉ các trường ghép cần. */
-export interface TraPhiaTourDao { phaiThu: number; conLai: number; giamTru: number; daTra: { tong: number; cho: number }; theoThuCho: ReadonlyMap<string, number>; tienMat: ReadonlyMap<string, { tong: number; cho: number }>; traTourDao: number; coKhoanQuay: boolean }
+export interface TraPhiaTourDao { phaiThu: number; conLai: number; giamTru: number; daTra: { tong: number; cho: number }; theoThuCho: ReadonlyMap<string, number>; tienMat: ReadonlyMap<string, KhoanPhiaTourDao>; traTourDao: number; coKhoanQuay: boolean }
 /**
  * ADR-0284 Đ5, Đ6 mục 1, Đ7 (lát L4a): ghép số của KHÁCH ở MỘT đơn theo luật sổ mới — `k`, `x` của orders, số đã trả của billing, phần chia theo người bán. `phan` = kết quả
  * `chiaPhanBienNhan` SAU khi đã tính K như một khoản không ghi «thu cho ai» (`daTra` = T + K). MỘT hàm cho biên nhận, trang đơn, «Việc của tôi» và chốt chặn bước chốt (lát L5).
  */
 export function ghepTienKhach(i: { k: number; x: number; daHuy: boolean; tra: TraPhiaTourDao; phan: readonly ReceiptPhanDto[]; nhaCungCap: ReadonlySet<string> }) {
   // Tiền mặt ở phần Tour Đảo: bỏ khoản thu cho nhà cung cấp còn bán trên đơn (cùng luật chia phần); khoản thu cho hồ sơ không còn bán gì vẫn thuộc phần Tour Đảo.
-  let m = 0; let mCho = 0;
-  for (const [thuCho, so] of i.tra.tienMat) if (!i.nhaCungCap.has(thuCho)) { m += so.tong; mCho += so.cho; }
+  const { m, mCho } = tienMatDaThuHo([...i.tra.tienMat].flatMap(([thuCho, so]) => (i.nhaCungCap.has(thuCho) ? [] : [so])));
   const phanConLai = i.phan.find((p) => !p.traTaiQuay)?.conLai ?? 0;
   return {
     k: i.k, x: i.x, t: i.tra.daTra.tong, tCho: i.tra.daTra.cho, phaiThu: i.tra.phaiThu, daHuy: i.daHuy,
     conPhaiTra: i.daHuy ? 0 : phaiThuKhach({ conLai: i.tra.conLai, k: i.k }),
     vuot: i.daHuy ? 0 : soVuotTong({ phaiThu: i.tra.phaiThu, k: i.k, t: i.tra.daTra.tong }),
+    /** Phần của `vuot` mà Tour Đảo phải hoàn khách: khách trả riêng phía Tour Đảo đã quá phải thu (đúng số «khách trả dư» của billing). */
+    hoanDu: i.daHuy ? 0 : soVuotTong({ phaiThu: i.tra.phaiThu, k: 0, t: i.tra.daTra.tong }),
     coQuay: i.daHuy ? i.tra.coKhoanQuay : i.phan.some((p) => p.traTaiQuay),
     /** null = đơn huỷ: không thu của khách nữa. */
-    canThu: i.daHuy ? null : canThuKhach({ phanConLai, x: i.x, m: Math.max(0, m), mCho }),
+    canThu: i.daHuy ? null : canThuKhach({ phanConLai, x: i.x, m, mCho }),
   };
 }
 export type TienKhachCuaDon = ReturnType<typeof ghepTienKhach>;

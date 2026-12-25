@@ -618,6 +618,8 @@ export type OrderSummaryDto = Pick<
   dangCho?: true;
   /** ADR-0271 Đ2: CHỈ gửi cho tài khoản Đối tác, đơn đã xác nhận mà họ mở được phiếu công nợ ⇒ hàng có nút «Thanh toán đơn này cho công ty Tour Đảo». Vắng = không. */
   xemPhieu?: true;
+  /** ADR-0284 Đ6 mục 2: màn chỉ hiện số cần thu của đơn này (hướng dẫn viên, đơn theo luật sổ mới đã rời nháp — `chiThaySoCanThu`), không tổng, không số đối tác nợ. Vắng = như thường. */
+  chiCanThu?: true;
 };
 
 /** Thông tin chuyến client gửi lên: "" = chưa có. */
@@ -3976,6 +3978,8 @@ export interface TienKhachResponse {
       nhoThuHo: number;
       /** Hai số đã trả cộng lại vượt tổng bao nhiêu (0 = không cảnh báo; câu: `cauVuotTong`). */
       vuot: number;
+      /** Phần của `vuot` mà Tour Đảo phải hoàn cho khách. */
+      hoanDu: number;
       daHuy: boolean;
       /** Người xem sửa được ô nào ở «Sửa tiền khách đã trả» (`PUT` cùng đường dẫn); máy chủ kiểm lại. */
       suaDuoc: { khachDaTraDoiTac: boolean; nhoThuHo: boolean };

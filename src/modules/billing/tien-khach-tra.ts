@@ -1,5 +1,6 @@
 // Tiền KHÁCH đã trả phía Tour Đảo của nhiều đơn (ADR-0284 Đ5 mục 1, Đ6 mục 4; lát L4a) — phần billing cấp cho biên nhận, trang đơn, «Việc của tôi». Chỉ là số đã thu: KHÔNG biết số khách đã trả
 // đối tác, số nhờ thu hộ (hai số đó do `receipt` ghép từ orders). Không câu SQL mới: cùng các hàm đọc và cùng định nghĩa khoản chờ với «Công nợ đại lý». KHÔNG tự kiểm quyền.
+import type { KhoanPhiaTourDao } from "../../shared/can-thu-khach";
 import { daTraTheoThuCho, daTraTourDao, hieuLuc, khoanChoXacNhan, tienMatTheoThuCho, type LineRow, type SoCho } from "./rules";
 import { receiptsOfOrders } from "./repository";
 import { tienNhieuDon, toDoiChieuRow, toReceiptRow } from "./service";
@@ -16,7 +17,7 @@ export interface TienKhachTra {
   daTra: SoCho;
   theoThuCho: ReadonlyMap<string, number>;
   /** Tiền mặt phía Tour Đảo đang cầm, theo «thu cho ai» — nơi ghép bỏ phần của nhà cung cấp. */
-  tienMat: ReadonlyMap<string, SoCho>;
+  tienMat: ReadonlyMap<string, KhoanPhiaTourDao>;
   /** Khách đã trả cho chính Tour Đảo, ròng, không gồm tiền tại quầy. */
   traTourDao: number;
   /** Có khoản khách trả tại quầy nhà cung cấp còn hiệu lực. */

@@ -25,7 +25,7 @@ export const veCanThu = (c: CanThuKhachDto): HTMLElement[] =>
 
 /** Các dòng của thẻ cho người xem được tiền của đơn. `nutSua` = nút «Sửa tiền khách đã trả» (null khi không được sửa). */
 export function nhomTienKhach(n: NonNullable<NonNullable<Api.TienKhachResponse["tienKhach"]>["nhomKhach"]>, i: { giamGia: number; tamTinh: number; nutSua: HTMLElement | null }): HTMLElement {
-  const vuot = cauVuotTong(n.vuot, vnd);
+  const vuot = cauVuotTong({ vuot: n.vuot, hoan: n.hoanDu }, vnd);
   return h("div", { class: "muc-con", role: "group", "aria-labelledby": "tien-khach-ten", "data-khoi": "tien-khach" },
     h("h3", { id: "tien-khach-ten" }, CHU_TAM.tenNhomTienKhach),
     ...(i.giamGia > 0 ? [so("Tạm tính", i.tamTinh), so("Giảm giá", i.giamGia)] : []),

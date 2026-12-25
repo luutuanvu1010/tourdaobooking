@@ -1614,7 +1614,7 @@ thuHo = taoKhoiThuHo({
     if (entries.length === 0 || benDatId() === null) return null;
     const t = collect() as OrderInput;
     return {
-      services: t.services, discount: t.discount, paymentTerm: t.paymentTerm, traLucCheckin: checkinChon(), declaredDeposit: coODatCoc ? num("declaredDeposit") : 0,
+      services: t.services, discount: t.discount, paymentTerm: t.paymentTerm, traLucCheckin: checkinChon(), declaredDeposit: num("declaredDeposit"), // ô ẩn vì công tắc Tắt vẫn mang số của nháp, đúng số máy chủ giữ
       ...(t.diemDen ? { diemDen: t.diemDen } : {}), ...(tuCachChon ? { tuCach: tuCachChon.partyId } : {}), ...(t.bookerPartyId ? { bookerPartyId: t.bookerPartyId } : {}),
     };
   },

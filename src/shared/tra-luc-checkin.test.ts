@@ -1,7 +1,7 @@
 // Luật thuần «Trả lúc check-in» (ADR-0230 Đ2 mục 3): ai được chọn — dùng CHUNG cổng lưu đơn của máy chủ và form Tạo đơn.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAU_CHECKIN_CHI_TIEN_MAT, NHAN_TRA_LUC_CHECKIN, TRA_LUC_CHECKIN, cauNhacCheckin, checkinChiTienMat, traLucCheckinDuocChon, traLucCheckinHopLe } from "./tra-luc-checkin.ts";
+import { CAU_CHECKIN_CHI_TIEN_MAT, NHAN_TRA_LUC_CHECKIN, TRA_LUC_CHECKIN, cauNhacCheckin, nhacHinhThucCheckin, checkinChiTienMat, traLucCheckinDuocChon, traLucCheckinHopLe } from "./tra-luc-checkin.ts";
 
 test("tên đúng bảng tham chiếu; mã nội bộ TRA_LUC_CHECKIN", () => {
   assert.equal(NHAN_TRA_LUC_CHECKIN, "Trả lúc check-in");
@@ -44,5 +44,5 @@ test("cauNhacCheckin («Việc của tôi»): còn thu ⇒ số; đã đủ ⇒ 
   assert.equal(cauNhacCheckin(1_500_000, d), `Trả lúc check-in — cần thu ${d(1_500_000)}`);
   assert.equal(cauNhacCheckin(0, d), "Trả lúc check-in — khách đã trả đủ");
   assert.equal(cauNhacCheckin(null, d), "Trả lúc check-in — cần thu tiền mặt");
-  for (const c of [1_500_000, 0, null]) assert.equal(cauNhacCheckin(c, d, true), "Trả lúc check-in", "đơn luật sổ mới: không số theo giá bán, số cần thu ở dòng riêng (ADR-0284 Đ6 mục 2)");
+  assert.deepEqual([550_000, 0, null].map(nhacHinhThucCheckin), [true, false, true], "đơn luật sổ mới: chữ này chỉ đứng cạnh số còn phải thu; chưa tải được số thì vẫn nhắc");
 });

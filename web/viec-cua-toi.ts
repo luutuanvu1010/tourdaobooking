@@ -18,7 +18,7 @@ import { can, holdsPartner } from "../src/shared/permissions";
 import { tripDeparted, tuChoiQuaMuon } from "../src/shared/trip-rules";
 import { ngayNgan, vnToday } from "../src/shared/vn-date";
 import { nhanTienDaTra } from "../src/shared/nhan-tien";
-import { cauNhacCheckin } from "../src/shared/tra-luc-checkin";
+import { NHAN_TRA_LUC_CHECKIN, cauNhacCheckin, nhacHinhThucCheckin } from "../src/shared/tra-luc-checkin";
 import { CHU_TAM } from "../src/shared/so-luong-a-chu-tam";
 import { veCanThu } from "./tien-khach-don";
 import {
@@ -595,7 +595,8 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
         h("div", null, h("dt", null, "Còn lại"), h("dd", { class: tienCu && tienCu.conLai > 0 ? "money-due" : null }, tienCu ? vnd(tienCu.conLai) : "—")),
       ),
       // ADR-0230 Đ2 mục 2: đơn «Trả lúc check-in» — HDV thu tiền mặt khi khách check-in; số «còn thu» từ sổ tiền (không đoán khi chưa tải được).
-      a.traLucCheckin && a.status === "confirmed" && !tien?.daGiao ? h("p", { class: "hdv-note" }, cauNhacCheckin(tienCu ? tienCu.conLai : null, vnd, canThu !== undefined)) : null,
+      a.traLucCheckin && a.status === "confirmed" && !tien?.daGiao && (canThu === undefined || nhacHinhThucCheckin(canThu === "loi" ? null : canThu.canThu))
+        ? h("p", { class: "hdv-note" }, canThu === undefined ? cauNhacCheckin(tienCu ? tienCu.conLai : null, vnd) : NHAN_TRA_LUC_CHECKIN) : null,
       tien?.daGiao ? h("p", { class: "hdv-note" }, tien.hoanThanh ? "Hoàn thành." : "Đối tác đã trả đủ: đơn đã khoá.") : null,
       a.status === "draft" ? h("p", { class: "hdv-note" }, "Đơn chưa xác nhận — chưa thể huỷ hay sửa số khách.") : null,
       // bản 1.39: "Xem đơn" mở trang đơn (hướng dẫn viên xem được đơn mình đang phụ trách — máy chủ quyết). Ghi tiền đã thu / bấm "Đã giao – đã thu đủ"

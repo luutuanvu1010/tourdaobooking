@@ -716,7 +716,7 @@ function dieuKienDanhSach(opts: ListOrdersOpts): { whereSql: string; binds: (str
 export async function listOrders(
   db: D1Database,
   opts: ListOrdersOpts & { limit: number; offset: number },
-): Promise<{ orders: OrderSummaryDto[]; hasMore: boolean; owners: Map<string, string>; benDat: Map<string, string | null> }> {
+): Promise<{ orders: OrderSummaryDto[]; hasMore: boolean; owners: Map<string, string>; benDat: Map<string, string | null>; /** Đơn theo luật sổ mới đã rời nháp (ADR-0283 Đ1). */ soLuongA: Set<string> }> {
   const { whereSql, binds } = dieuKienDanhSach(opts);
   const sql = `${ORDER_SELECT} ${whereSql} ORDER BY o.created_at DESC, o.rowid DESC LIMIT ? OFFSET ?`;
   const { results } = await db
@@ -725,7 +725,8 @@ export async function listOrders(
     .all<OrderRow>();
   const rows = results.slice(0, opts.limit);
   const orders = await toSummaryDtos(db, rows);
-  return { orders, hasMore: results.length > opts.limit, owners: new Map(rows.map((r) => [r.id, r.staff_id])), benDat: new Map(rows.map((r) => [r.id, r.booker_party_id])) };
+  return { orders, hasMore: results.length > opts.limit, owners: new Map(rows.map((r) => [r.id, r.staff_id])), benDat: new Map(rows.map((r) => [r.id, r.booker_party_id])),
+    soLuongA: new Set(rows.filter((r) => coSoTuDau(r.status, r.agent_ledger_basis) === true).map((r) => r.id)) };
 }
 
 /**

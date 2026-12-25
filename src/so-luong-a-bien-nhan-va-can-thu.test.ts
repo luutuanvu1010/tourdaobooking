@@ -26,7 +26,7 @@ const trang = async (w: W, id: string, as = SUP) => { const r = await w.call("GE
 const viec = async (w: W, id: string, as = HDV) => {
   const r = await w.call("POST", "/api/orders/can-thu", { as, body: { orderIds: [id] } });
   assert.equal(r.status, 200, r.text);
-  return r.json.canThu[id] ? dongCanThu(r.json.canThu[id], vnd).map((d) => d.chu) : null;
+  return r.json.canThu[id] ? dongCanThu(r.json.canThu[id], vnd).filter((d) => d.loai !== "khong_thu_them").map((d) => d.chu) : null; // câu «Không cần thu thêm» có bài ở can-thu-khach.test.ts
 };
 const mauViDu3 = async (w: W) => { const id = await donB(w, { traLucCheckin: true, declaredDeposit: 500_000, nhoThuHo: 550_000 }); phuTrach(w, id); return id; };
 const hdvThu = async (w: W, id: string, so: number) => { const r = await thu(w, id, HDV, so, "toi"); assert.equal(r.status, 201, r.text); return khoanCuoi(w, id); };
@@ -97,11 +97,21 @@ test("ví dụ 3, bớt khách sau khi đã thu 300.000: giấy 500.000 · 300.0
   const rid = await hdvThu(w, id, 300_000);
   assert.equal((await suaSoKhach(w, id, dichVuDau(w, id), { adult: 1 })).status, 200);
   assert.equal((await xacNhanTienMat(w, rid)).status, 200);
-  assert.deepEqual(await viec(w, id), [CHU_TAM.khongCanThuNua], "nhờ thu 550.000, mới thu 300.000, nhưng khách không còn phải trả");
+  assert.deepEqual(await viec(w, id), [CHU_TAM.khongCanThuNua, "Đã thu, Kế toán đã xác nhận: 300.000 ₫"], "nhờ thu 550.000, mới thu 300.000, nhưng khách không còn phải trả");
   assert.equal((await sua(w, id, { nhoThuHo: 300_000 })).status, 200);
   assert.deepEqual((await giay(w, id)).tien, ["Tổng giá công bố: 525.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo: 300.000 ₫", "*Phải thu: 0 ₫"]);
   const t = await trang(w, id);
-  assert.deepEqual([t.nhomKhach.tongCong, t.nhomKhach.vuot, t.canThu], [525_000, 275_000, { trangThai: "da_thu_du", canThu: 0, choXacNhan: 0, daThuHo: 300_000 }]);
+  assert.deepEqual([t.nhomKhach.tongCong, t.nhomKhach.vuot, t.canThu], [525_000, 275_000, { trangThai: "da_thu_du", canThu: 0, choXacNhan: 0, daXacNhan: 300_000, daThuHo: 300_000 }]);
+});
+
+test("khách trả dư: phần Tour Đảo phải hoàn là phần khách trả riêng phía Tour Đảo quá phải thu, đúng số «khách trả dư» của sổ; phần kia không phải của Tour Đảo", async () => {
+  const w = await mo();
+  const id = await mauViDu3(w);
+  await hdvThu(w, id, 800_000);
+  const so = async () => { const n = (await trang(w, id)).nhomKhach; return [n.vuot, n.hoanDu, (await w.call("GET", `/api/orders/${id}/payments`, { as: KT })).json.du]; };
+  assert.deepEqual(await so(), [250_000, 0, 0]);
+  assert.equal((await suaSoKhach(w, id, dichVuDau(w, id), { adult: 1 })).status, 200);
+  assert.deepEqual(await so(), [775_000, 275_000, 275_000]);
 });
 
 test("khách trả đối tác rồi: người lập hạ số nhờ thu hoặc nâng số đã trả ⇒ hướng dẫn viên không thu nữa", async () => {
@@ -147,6 +157,24 @@ test("Kế toán hoàn lại khách số đã thu hộ, bằng hình thức nào
     assert.ok((await giay(w, id)).tien.includes("*Phải thu: 550.000 ₫"), hinhThuc);
     assert.deepEqual(await viec(w, id), ["Cần thu của khách: 550.000 ₫ tiền mặt"], hinhThuc);
   }
+});
+
+test("chuyển cọc 500.000 từ đơn huỷ sang (không phải tiền mặt) rồi hoàn khách 500.000: số tiền mặt đã thu hộ 300.000 giữ nguyên, không bắt thu lại", async () => {
+  const w = await mo();
+  const cu = await mauViDu3(w);
+  assert.equal((await xacNhanTienMat(w, await hdvThu(w, cu, 500_000))).status, 200);
+  await huy(w, cu, "THOI_TIET");
+  const id = await donB(w, { traLucCheckin: true, nhoThuHo: 300_000 });
+  phuTrach(w, id);
+  const ma = w.q("SELECT order_code AS m FROM orders WHERE id = ?", id)[0].m;
+  const d = await w.call("POST", `/api/orders/${cu}/coc/duyet`, { as: SUP, body: { loai: "chuyen", soTien: 500_000, lyDo: "Dời lịch do thời tiết", donNhan: ma } });
+  assert.ok(d.status < 300, d.text);
+  const c = await w.call("POST", `/api/orders/${cu}/coc/chuyen`, { as: KT, body: { duyetId: d.json.duyetId, soTien: 500_000, nguoiGiu: { partyId: `pty-${HDV}` } } });
+  assert.ok(c.status < 300, c.text);
+  assert.equal((await xacNhanTienMat(w, await hdvThu(w, id, 300_000))).status, 200);
+  assert.deepEqual(await viec(w, id), ["Đã thu hộ đủ 300.000 ₫"]);
+  assert.equal((await hoan(w, id, 500_000, "BANK_TRANSFER")).status, 201);
+  assert.deepEqual(await viec(w, id), ["Đã thu hộ đủ 300.000 ₫"]);
 });
 
 test("quầy trả lại khách tiền khách trả tại quầy: số đã thu hộ không giảm", async () => {
@@ -273,7 +301,7 @@ test("hướng dẫn viên không nhận số nhờ thu hộ thô ở đâu: tra
   phuTrach(w, id);
   await hdvThu(w, id, 100_000); // cần thu 233.300, khác số nhờ thu
   const h = await trang(w, id, HDV);
-  assert.deepEqual(h, { canThu: { trangThai: "can_thu", canThu: 233_300, choXacNhan: 100_000, daThuHo: null }, nhomKhach: null });
+  assert.deepEqual(h, { canThu: { trangThai: "can_thu", canThu: 233_300, choXacNhan: 100_000, daXacNhan: 0, daThuHo: null }, nhomKhach: null });
   const ct = (await w.call("GET", `/api/orders/${id}`, { as: HDV })).json;
   assert.equal(ct.order.nhoThuHo, null);
   assert.ok(!JSON.stringify(ct.order).includes("333300"));
@@ -370,4 +398,19 @@ test("tài khoản Đối tác không có lối vào «Nhập khoản thu» ở 
   const vp = await donB(w);
   const co = async (i: string, as: string) => (await w.call("GET", `/api/orders/${i}/payments`, { as })).json.coTheGhiThu;
   assert.deepEqual([await co(cu, DT), await co(id, DT), await co(vp, SALES)], [true, false, true]);
+});
+
+test("danh sách Đơn hàng: hướng dẫn viên nhận cờ «chỉ hiện số cần thu» ở đơn luật sổ mới (kể cả đã huỷ); đơn luật cũ, nháp và người khác thì không; các số vẫn gửi như trước", async () => {
+  const w = await dung({ checkin: true });
+  const cu = await donB(w, { traLucCheckin: true });
+  await datMocSo(w);
+  const id = await mauViDu3(w);
+  const daHuy = await mauViDu3(w);
+  phuTrach(w, cu);
+  await huy(w, daHuy);
+  const ds = async (as: string) => { const r = await w.call("GET", "/api/orders?limit=30&offset=0", { as }); assert.equal(r.status, 200, r.text); return new Map<string, { chiCanThu?: true; total?: number }>(r.json.orders.map((o: { id: string }) => [o.id, o])); };
+  const h = await ds(HDV);
+  assert.deepEqual([cu, id].map((i) => [h.get(i)?.chiCanThu, h.get(i)?.total]), [[undefined, 1_050_000], [true, 1_050_000]]);
+  if (h.has(daHuy)) assert.equal(h.get(daHuy)!.chiCanThu, true);
+  for (const as of [SUP, KT, SALES]) assert.deepEqual([...(await ds(as)).values()].filter((o) => o.chiCanThu), [], as);
 });

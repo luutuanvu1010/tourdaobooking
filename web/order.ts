@@ -5,7 +5,7 @@ import { CHINH_SACH_DAY_DU, taiChinhSach, type ChinhSachUi } from "./chinh-sach-
 import { ApiError, api, vuaLamBoiTabNay, type Api, type AuditEntry, type Order, type Staff } from "./api";
 import { nhanSoKhaiCho } from "../src/shared/dat-coc-truoc";
 import { nhanHinhThucDon } from "../src/shared/han-muc-tra-sau-hien-thi";
-import { NHAN_TRA_LUC_CHECKIN } from "../src/shared/tra-luc-checkin";
+import { NHAN_TRA_LUC_CHECKIN, nhacHinhThucCheckin } from "../src/shared/tra-luc-checkin";
 import { dongTraSauDon } from "./an-han-tra-sau";
 import { dongTheoDuyet, nutDuyetTraSau } from "./duyet-tra-sau";
 import { renderBanner } from "./banner";
@@ -94,7 +94,7 @@ import { hienBoLocDiemDen } from "../src/shared/diem-den";
 import { layDiemDen } from "./diem-den-tai";
 import { layTienKhach, nhomTienKhach, veCanThu, type TienKhachDon } from "./tien-khach-don";
 import { NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO, NUT_SUA_TIEN_KHACH, oSaiTienKhach } from "../src/shared/tien-khach";
-import { NHAN_CHO_KE_TOAN } from "../src/shared/can-thu-khach";
+import { NHAN_CHO_KE_TOAN, cauKhongThuThem, chiThaySoCanThu } from "../src/shared/can-thu-khach";
 import { cauCanThuGhiThu, cauLechCanThu } from "../src/shared/so-tien-ghi-thu";
 import { CHU_TAM, NUT_TAM_XAC_NHAN_TIEN_MAT } from "../src/shared/so-luong-a-chu-tam";
 
@@ -123,6 +123,8 @@ let tien: Api.OrderPaymentsResponse | null = null;
 let tienKhach: TienKhachDon = null;
 /** Đơn theo luật sổ mới đã rời nháp: tiền của khách tách khỏi số đối tác nợ. */
 const luatSoMoi = (order: Order): boolean => order.soLuongA === true && order.status !== "draft";
+/** Hướng dẫn viên ở đơn đó: chỉ thấy số cần thu (luật thuần `chiThaySoCanThu`). */
+const chiCanThuCua = (order: Order): boolean => chiThaySoCanThu(order, seesOnlyAssignedOrders(staff!));
 /** Mở form "Nhập khoản thu" có điền sẵn số tiền (nút "Khách đã chuyển khoản" của bảng QR). null khi người xem không ghi thu được đơn này. */
 let moGhiThu: ((soTien: number) => void) | null = null;
 /** Xe chở từng chặng (ADR-0059, route của van-chuyen); null = không được xem / chưa tải được — KHÔNG hiện khối (không nói "Chưa xếp xe" khi không biết). */
@@ -698,7 +700,7 @@ function tienCard(order: Order): HTMLElement {
   }
   const moi = luatSoMoi(order);
   // ADR-0284 Đ6 mục 2: hướng dẫn viên chỉ có dòng cần thu — không tổng tiền, không còn lại theo giá bán, không danh sách khoản thu.
-  const chiCanThu = moi && seesOnlyAssignedOrders(staff!);
+  const chiCanThu = chiCanThuCua(order);
   // Chỉ «Còn lại» (hoặc «Khách trả dư») là dòng nhấn mạnh: hai dòng cùng in to thì không biết số nào phải thu (người chấm giao diện 05/12; lô 2 đã bỏ dải tóm tắt).
   if (!moi) rows.push(kvSo("Tạm tính", vnd(order.subtotal)), kvSo("Giảm giá", vnd(order.discount)), kvSo("Tổng cộng", vnd(order.total)));
   // Đặc tả 2026-11-20 (H3, chủ duyệt): tài khoản Đối tác thấy nút «Nhập khoản thu» NGAY DƯỚI dòng «Còn lại» (nút tiền đứng cạnh con số nó xử lý). -1 = đơn không có dòng đó.
@@ -710,7 +712,6 @@ function tienCard(order: Order): HTMLElement {
     if (tienKhach?.nhomKhach) rows.push(nhomTienKhach(tienKhach.nhomKhach, { giamGia: order.discount, tamTinh: order.subtotal, nutSua: daXoaDon ? null : nutSuaTienKhach(order, tienKhach.nhomKhach) }));
     else if (tienKhach?.canThu) rows.push(...veCanThu(tienKhach.canThu));
     else if (!tienKhach) rows.push(h("p", { class: "muted", "data-khoi": "tien-khach-loi" }, CHU_TAM.chuaTaiTienKhach));
-    if (!chiCanThu && t && !t.coc && t.du > 0) rows.push(kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`));
     if (t?.noDoiTac && !t.coc && !chiCanThu) rows.push(cap(t.noDoiTac.nhan, vnd(Math.abs(t.noDoiTac.no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }));
   } else if (t?.coc) {
     // ADR-0089: đơn huỷ — không có "Còn lại" (khách không còn nợ); số cọc do máy chủ tính.
@@ -728,7 +729,7 @@ function tienCard(order: Order): HTMLElement {
     sauConLai = rows.length;
   } else if (!anTienNhapNguoiKhac({ status: order.status, laNguoiLap: order.staffId === staff!.id, giuDoiTac: holdsPartner(staff!) }) && !(daXoaDon && order.status === "draft")) rows.push(kvSo("Đã thu / còn lại", "Chưa tải được")); // Task 18 (1b); ADR-0238: nháp người khác ở Thùng rác (C6) — route tiền giữ 404, nháp không có tiền
   if (order.paymentTerm === "CREDIT") rows.push(kvSo("Hình thức thanh toán", nhanHinhThucDon(order.paymentTerm, order.hanTra)), ...dongTraSauDon(order, traSauDon ?? null, () => load(true)), ...dongTheoDuyet(traSauDon?.theoDuyet));
-  else if (order.traLucCheckin) rows.push(kvSo("Hình thức thanh toán", NHAN_TRA_LUC_CHECKIN)); // ADR-0230 Đ2: khối ghi thu chỉ tiền mặt, không QR (cờ `chiTienMat` của sổ tiền)
+  else if (order.traLucCheckin && (!chiCanThu || nhacHinhThucCheckin(tienKhach?.canThu?.canThu ?? null))) rows.push(kvSo("Hình thức thanh toán", NHAN_TRA_LUC_CHECKIN)); // ADR-0230 Đ2: khối ghi thu chỉ tiền mặt, không QR (cờ `chiTienMat` của sổ tiền)
   else if (duocDuyetTraSau) rows.push(nutDuyetTraSau(order.id, () => load(true))); // ADR-0273: đơn Thanh toán ngay đã xác nhận, người xem duyệt được (cờ máy chủ)
   if (!anChiTiet("paymentNote")) rows.push(kvSo("Ghi chú thanh toán", order.paymentNote));
   // ADR-0063 D1 + ADR-0109 QĐ3: bớt khách tới mức giảm giá lớn hơn tạm tính KHÔNG bị chặn — câu cảnh báo hiện thường trực trên khối tiền (phải thu đã kẹp 0).
@@ -1358,13 +1359,15 @@ function nutChot(order: Order, loai: "delivered" | "completed", t: Api.OrderPaym
  * mã giao dịch ngân hàng khi CK – Công ty thu (ADR-0092 Đ6). `moGhiThu(soTien)` mở form có điền sẵn (nút "Khách đã chuyển khoản" của bảng QR — đặc tả §4.2). */
 function nutGhiThu(order: Order, t: Api.OrderPaymentsResponse, luaChon: readonly { value: string; nhan: string }[]): HTMLElement {
   const wrap = h("div", { class: "pay-inline gop" }); // gop: lớp bọc không tham gia bố cục — nút bên trong xếp như con trực tiếp của thanh nút
-  const mo = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "ghi-lan-thu" }, "Nhập khoản thu");
+  // ADR-0284 Đ6 mục 3: hết phải thu thì «Nhập khoản thu» chỉ còn là lối phụ (khách đưa thêm thật thì vẫn ghi), không phải việc phải làm.
+  const hetPhaiThu = luatSoMoi(order) && tienKhach?.canThu?.canThu === 0;
+  const mo = h("button", { type: "button", class: "nut", "data-cap": hetPhaiThu ? "loi" : "phu", "data-action": "ghi-lan-thu" }, "Nhập khoản thu");
   const moForm = (soTienSan: number | null) => {
     // Chủ 2026-11-13: bước này chỉ xác nhận số đã thu — điền sẵn số «Còn lại» (hoặc số của mã QR), nhân viên chỉ sửa khi khách thực trả khác.
     const soTien = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", placeholder: "0", id: "lan-thu-so-tien" }) as HTMLInputElement;
     // ADR-0284 Đ6 mục 3: đơn theo luật sổ mới điền sẵn SỐ CẦN THU, không phải «Còn lại» theo giá bán; thu khác số đó vẫn ghi được, câu báo số lệch hiện ngay dưới ô trước khi ghi.
     const canThu = luatSoMoi(order) ? (tienKhach?.canThu?.canThu ?? 0) : null;
-    const nhacConLai = canThu === null ? cauConLaiGhiThu(t.conLai, vnd) : cauCanThuGhiThu(canThu, vnd);
+    const nhacConLai = canThu === null ? cauConLaiGhiThu(t.conLai, vnd) : cauCanThuGhiThu(canThu, vnd) ?? (tienKhach?.canThu ? cauKhongThuThem(tienKhach.canThu, vnd) : null);
     const lechEl = h("p", { class: "muted", "data-khoi": "lech-con-lai", role: "status", hidden: true });
     const capNhatLech = () => {
       const cau = canThu === null ? cauLechConLai(parseMoney(soTien.value), t.conLai, vnd) : tienKhach?.canThu ? cauLechCanThu(parseMoney(soTien.value), canThu, vnd) : null;
@@ -1800,7 +1803,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
           const xe = khoiXe(order, sid);
           const dg = khoiChang(order, sid, canDatGap, duocDatGap);
           return xe && dg ? h("div", null, xe, dg) : xe ?? dg;
-        }, luatSoMoi(order) && seesOnlyAssignedOrders(staff!)),
+        }, chiCanThuCua(order)),
 
         // CT-5: «Khách hàng» rồi «Đưa đón», mỗi khối kín hàng (chia đôi ở 1280 làm số điện thoại khách gãy dòng — người chấm giao diện 05/12).
         khoiKhung(
@@ -1817,7 +1820,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
 
         // Sổ đại lý đợt 1 (Task 11): "Phần đối tác" — ẩn cho tới khi máy chủ trả dữ liệu (404 ⇒ ẩn luôn); nội dung do web/phan-doi-tac.ts dựng.
         // ADR-0238 (điều phối 1/12, C8-1): đơn ở Thùng rác vẫn hiện khối này CHỈ ĐỌC (phần tiền giữ nguyên) — `coGhiTay` tắt bên dưới (không «Ghi mức tay», «Chụp bù»).
-        !(luatSoMoi(order) && seesOnlyAssignedOrders(staff!)) && coXemPhanDoiTac(staff!, order) ? h("section", { class: "khoi pdt", id: "phan-doi-tac", hidden: true }) : null,
+        !chiCanThuCua(order) && coXemPhanDoiTac(staff!, order) ? h("section", { class: "khoi pdt", id: "phan-doi-tac", hidden: true }) : null,
         // Vé điện tử (ADR-0153, Task 9b): ẩn cho tới khi máy chủ trả dữ liệu (404 / 403 / không có vé nào cần giữ ⇒ ẩn luôn); nội dung do web/ve-don.ts dựng.
         order.status === "confirmed" && can(staff!, "order.view", { ownerId: order.staffId }) && !daXoaDon ? h("section", { class: "khoi", id: "ve-don", hidden: true }) : null,
         // Ảnh bàn giao (ADR-0232): ẩn cho tới khi máy chủ trả tóm tắt (403 / 404 / chưa có ảnh và không được gửi ⇒ ẩn luôn); nội dung do web/anh-ban-giao.ts dựng.

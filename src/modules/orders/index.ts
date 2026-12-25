@@ -24,6 +24,7 @@ import { CAU_CHUA_KIEM_DUOC_VE_DA_DUNG, CAU_DUOI_SO_VE_DA_DUNG, chanDoiTacHuy, c
 import { duocGiaoTheoO, laVaChamOBanHang } from "../../shared/ban-hang-phu-trach";
 import { route, type AppModule, type BanHangNoi } from "../../shared/router";
 import { vnToday, vnWeekRange } from "../../shared/vn-date";
+import { chiThaySoCanThu } from "../../shared/can-thu-khach";
 import { dauSoLucXacNhan } from "../../shared/so-luong-a";
 import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { benDatChoTaiKhoan, benDatDoiTacBiCam, parseBooker, tuCachCuaDon, type BookerInput, type KetQuaChonTuCach, type TuCachDong } from "../../shared/booker";
@@ -1797,7 +1798,9 @@ export const ordersModule: AppModule = {
       });
       const coDau = hang.map((o) => (daNhap?.has(o.id) && choXem.has(o.id) ? { ...o, nhapKeToan: true as const } : o));
       // ADR-0226: Kế toán thuần không nhận Tổng bán lẻ của đơn đối tác (số nợ lấy ở `POST /api/ledger/balances`).
-      const orders = await boTongDonDaiLy(env.DB, staff, coDau);
+      // ADR-0284 Đ6 mục 2 (điều phối chốt 25/12/2026): đơn theo luật sổ mới, màn của hướng dẫn viên chỉ hiện số cần thu (web/don-can-thu.ts). Chỉ là cờ cho màn: các số vẫn gửi như trước.
+      const chiGiao = seesOnlyAssignedOrders(staff);
+      const orders = (await boTongDonDaiLy(env.DB, staff, coDau)).map((o) => (chiThaySoCanThu({ soLuongA: result.soLuongA.has(o.id), status: o.status }, chiGiao) ? { ...o, chiCanThu: true as const } : o));
       return json({ orders, hasMore: result.hasMore } satisfies OrderListResponse);
     }),
 

@@ -69,11 +69,13 @@ export function checkinChiTienMat(i: { traLucCheckin: boolean; collectorRole: "C
 }
 
 /**
- * Dòng nhắc ở «Việc của tôi» của hướng dẫn viên: số lấy từ sổ tiền (`conLai`); chưa tải được ⇒ không số. Đơn theo luật sổ mới (`soLuongA`): chỉ tên hình thức, vì `conLai` tính theo giá bán
- * và chưa trừ số khách đã trả đối tác; số cần thu nằm ở MỘT dòng riêng (`dongCanThu`, can-thu-khach.ts — ADR-0284 Đ6 mục 2).
+ * Dòng nhắc ở «Việc của tôi» của hướng dẫn viên: số lấy từ sổ tiền (`conLai`); chưa tải được ⇒ không số. CHỈ cho đơn luật sổ cũ: đơn theo luật sổ mới có dòng số cần thu riêng
+ * (`dongCanThu`, can-thu-khach.ts — ADR-0284 Đ6 mục 2), hình thức chỉ nhắc cạnh số còn phải thu (`nhacHinhThucCheckin`).
  */
-export const cauNhacCheckin = (conLai: number | null, dongTien: (n: number) => string, soLuongA = false): string =>
-  soLuongA ? NHAN_TRA_LUC_CHECKIN : conLai === null ? `${NHAN_TRA_LUC_CHECKIN} — cần thu tiền mặt` : conLai > 0 ? `${NHAN_TRA_LUC_CHECKIN} — cần thu ${dongTien(conLai)}` : `${NHAN_TRA_LUC_CHECKIN} — khách đã trả đủ`;
+export const cauNhacCheckin = (conLai: number | null, dongTien: (n: number) => string): string =>
+  conLai === null ? `${NHAN_TRA_LUC_CHECKIN} — cần thu tiền mặt` : conLai > 0 ? `${NHAN_TRA_LUC_CHECKIN} — cần thu ${dongTien(conLai)}` : `${NHAN_TRA_LUC_CHECKIN} — khách đã trả đủ`;
+/** Đơn theo luật sổ mới, người chỉ thấy số cần thu: hiện chữ «Trả lúc check-in» chỉ khi còn phải thu — đứng một mình lúc đã thu xong thì đọc như còn phải thu. */
+export const nhacHinhThucCheckin = (canThu: number | null): boolean => canThu === null || canThu > 0;
 
 // ---- «Trả lúc check-in» theo nhóm / dịch vụ (ADR-0237; migration 0194, bảng `ord_checkin_service_rule`). Cùng luật trigger `orders_checkin_service_allowed`. ----
 /** Một dấu đang mở: đích nhóm hoặc dịch vụ, cho (true) hay không cho (false). */

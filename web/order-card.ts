@@ -63,6 +63,8 @@ export interface OrderCardData {
   nhapKeToan?: true;
   /** ADR-0166 câu 5: máy chủ chỉ gửi `true` khi đơn nháp đã gửi đi kiểm vé và chưa ai quyết → nhãn «Chờ xác nhận»; vắng = đơn nháp ghi «Chưa xác nhận». */
   dangCho?: true | undefined;
+  /** ADR-0284 Đ6 mục 2: người xem chỉ được thấy số cần thu ⇒ thẻ không có «Tổng», «Đã trả», «Đối tác nợ Tour Đảo»; web/don-can-thu.ts điền số cần thu. */
+  chiCanThu?: true;
 }
 
 export interface OrderCardResult {
@@ -120,7 +122,7 @@ export function orderCard(o: OrderCardData): OrderCardResult {
   if (pax) line2.push(h("span", { class: "order-row-pax icon-label", ...vungO(VUNG_O_DON.khach) }, icon("guests", 16), pax));
   // Sổ tiền lượt 1 (ADR-0026 đ9): "Còn thu" / "Đã trả" là số của billing — chỗ trống điền SAU (`dienTien`, một lời gọi `POST /api/ledger/balances` cho cả
   // trang); chưa có số thì ẩn, không đoán.
-  const tienSlot = h("span", { class: "order-row-remaining", ...vungO(VUNG_O_DON.tien), "data-so": "", hidden: true });
+  const tienSlot = h("span", { class: "order-row-remaining", ...vungO(VUNG_O_DON.tien), "data-so": "", "data-can-thu": o.chiCanThu ? o.id : null, hidden: true });
   line2.push(tienSlot);
 
   // ---- Hàng 4 (góp ý T5, 2026-09-30; trước lô 2 gọi là «dòng 3»): "Đón tại" luôn thấy — chỉ khi đơn có nơi đón; một hàng, dài thì cắt "…" (tên đầy đủ vẫn ở
@@ -168,7 +170,7 @@ export function orderCard(o: OrderCardData): OrderCardResult {
   const detailLines: Child[] = [h("div", null, "Mã đơn: ", o.orderCode)];
   const daTraSlot = h("div", { hidden: true });
   detailLines.push(daTraSlot);
-  if (o.total !== undefined) detailLines.push(h("div", null, "Tổng ", vnd(o.total)));
+  if (o.total !== undefined && !o.chiCanThu) detailLines.push(h("div", null, "Tổng ", vnd(o.total)));
   if (o.pickupPlace) detailLines.push(h("div", null, "Đón tại ", o.pickupPlace));
   if (o.staffName) detailLines.push(h("div", null, "Người lập: ", o.staffName));
   detailLines.push(h("div", null, "Lập lúc: ", dateTime(o.createdAt)));
@@ -186,7 +188,7 @@ export function orderCard(o: OrderCardData): OrderCardResult {
  */
 export function dienTien(slots: { tienSlot: HTMLElement; daTraSlot: HTMLElement }, t: { daThu: number; conLai: number } | undefined, n?: { no: number; thuHoTienMat: number; nhan: string; nhanThuHo: string }): void {
   const x = n ? ([n.nhan, n.no > 0, Math.abs(n.no), n.nhanThuHo, n.thuHoTienMat] as const) : t && (["Còn thu", t.conLai !== 0, t.conLai, "Đã trả", t.daThu] as const);
-  if (!x || !slots.tienSlot.isConnected) return;
+  if (!x || !slots.tienSlot.isConnected || slots.tienSlot.dataset.canThu) return;
   // Chữ «Còn thu» ẩn khi thẻ nằm trong bảng thẳng cột (đầu cột đã ghi) — data-an-bang của khung gốc.
   // Số viết đủ ở mọi khổ (DH-5, 05/12/2026): cách viết gọn «450k ₫» chỉ có vì luật cũ cấm dòng 2 xuống hàng.
   // 11/12/2026 (chủ dự án): nhãn «Đối tác nợ Tour Đảo» cũng ẩn trong bảng (data-an-bang="n") — đầu cột có chỉ dấu «i» ghi chú, phần khung hiện chỉ dấu khi có dòng mang dấu này.

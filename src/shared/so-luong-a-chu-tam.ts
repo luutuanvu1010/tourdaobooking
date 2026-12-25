@@ -49,7 +49,7 @@ export const CHU_TAM = {
   /** 409: đổi đối tác của đơn đang có số khách đã trả hoặc số nhờ thu hộ mà người bấm chưa xác nhận hai số (lời chủ 25/12/2026); cũng là câu hỏi trên màn. */
   doiBenDatHoiTienKhach: "Đơn đang có hai số tiền của đối tác cũ. Xem lại cho đúng với đối tác mới rồi bấm «Lưu khách».",
   /** Cùng chỗ đó, với người đổi được đối tác mà không sửa được hai số (Bán hàng phụ trách). */
-  doiBenDatChiGiu: "Bạn giữ hai số này được. Cần sửa thì nhờ người lập đơn hoặc Quản trị.",
+  doiBenDatChiGiu: "Bạn giữ hai số này được. Cần sửa thì nhờ người lập đơn, «Người phụ trách» hoặc Quản trị.",
   /** ADR-0287: cụm chèn vào câu giữ bước chốt «Còn khoản … đang chờ Kế toán xác nhận» khi khoản chờ là tiền mặt nhân viên thu. */
   cumTienMatCho: "tiền mặt nhân viên đã thu",
   /** ADR-0287: nhãn của khoản trong hàng chờ của Kế toán (Sổ công nợ, Trang chủ); `ten` = người thu. */
@@ -72,7 +72,7 @@ export const CHU_TAM = {
   suaTienKhachXong: "Đơn đã hoàn thành, không sửa được số tiền khách đã trả.",
   thuHoDaChot: "Đơn đã tới bước «Đối tác đã trả đủ», không sửa được số nhờ thu hộ.",
   /** 403 của lệnh sửa hai số: đúng những người sửa được (ADR-0284 Đ4 mục 3); hướng dẫn viên, Kế toán, bên đặt của đơn văn phòng lập thì không. */
-  suaTienKhachKhongQuyen: "Chỉ người lập đơn, Bán hàng đang phụ trách đơn, Quản trị hoặc Quản trị hệ thống mới sửa được số tiền khách đã trả.",
+  suaTienKhachKhongQuyen: "Chỉ người lập đơn, Bán hàng đang là «Người phụ trách» của đơn, Quản trị hoặc Quản trị hệ thống mới sửa được số tiền khách đã trả. Nếu bạn là «Bán hàng phụ trách», hãy nhờ một trong những người đó.",
   /** Người duyệt bấm «Còn vé» mà số nhờ thu hộ không hợp lệ: người duyệt không sửa được số, nói như câu số khai (`CAU_VUOT_TONG_NGUOI_XET`). */
   thuHoNguoiXetVuot: "Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Hãy trả đơn để người lập sửa số đó, rồi xác nhận lại.",
   thuHoNguoiXetKhongAp: "Đơn này không nhờ Tour Đảo thu hộ được. Hãy trả đơn để người lập đưa số nhờ thu hộ về 0, rồi xác nhận lại.",
@@ -82,6 +82,14 @@ export const CHU_TAM = {
   suaTienKhachChuaDocTien: "Chưa đọc được số tiền của đơn. Tải lại rồi thử lại.",
   /** L4 — dòng của hướng dẫn viên khi có nhờ thu hộ nhưng khách đã trả đủ phần Tour Đảo bằng đường khác (người lập nâng số khách đã trả, hoặc bớt khách): không gọi là «đã thu hộ đủ». */
   khongCanThuNua: "Khách không còn phải trả thêm ở đơn này",
+  /** Cùng chỗ, khi số cần thu bằng 0; số đã được Kế toán xác nhận; câu trên form «Nhập khoản thu» và dưới nút của nó khi không còn gì phải thu. */
+  khongThuThem: "Không cần thu thêm của khách.",
+  daThuDaXacNhan: (so: string) => `Đã thu, Kế toán đã xác nhận: ${so}`,
+  chiGhiKhiDuaThem: "Chỉ ghi khi khách thật sự đưa thêm tiền mặt.",
+  /** Vế sau của câu «Hai số đã trả cộng lại vượt tổng … ₫:» (khách trả dư). */
+  duKhongHoan: "Tour Đảo không phải hoàn, đối tác và khách tự thu xếp.",
+  duHoanHet: (hoan: string) => `Tour Đảo phải hoàn ${hoan}, chờ Kế toán hoàn.`,
+  duHoanMotPhan: (hoan: string, con: string) => `Tour Đảo phải hoàn ${hoan} (chờ Kế toán hoàn), ${con} còn lại đối tác và khách tự thu xếp.`,
   /** L4b — trang đơn: tên nhóm tiền của khách trong thẻ «Thanh toán»; câu trên form «Sửa tiền khách đã trả»; câu báo xong; câu khi chưa đọc được số. */
   tenNhomTienKhach: "Tiền của khách",
   huongDanSuaTienKhach: "Số khách đã trả đối tác in trên giấy gửi khách, không vào sổ công nợ.",

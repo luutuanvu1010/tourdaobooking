@@ -84,7 +84,7 @@ export const receiptModule: AppModule = {
         tienKhach: {
           canThu: so.canThu,
           nhomKhach: chiXemDonDuocGiao ? null : {
-            tongCong: so.phaiThu, khachDaTraDoiTac: so.k, khachDaTraTourDao: so.t, choKeToan: so.tCho, coQuay: so.coQuay, conPhaiTra: so.conPhaiTra, nhoThuHo: so.x, vuot: so.vuot, daHuy: so.daHuy,
+            tongCong: so.phaiThu, khachDaTraDoiTac: so.k, khachDaTraTourDao: so.t, choKeToan: so.tCho, coQuay: so.coQuay, conPhaiTra: so.conPhaiTra, nhoThuHo: so.x, vuot: so.vuot, hoanDu: so.hoanDu, daHuy: so.daHuy,
             suaDuoc: { khachDaTraDoiTac: suaK, nhoThuHo: sua && !so.daChot && (order.traLucCheckin || so.x > 0) },
           },
         },

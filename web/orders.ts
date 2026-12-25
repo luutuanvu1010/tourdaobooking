@@ -104,28 +104,8 @@ function row(o: OrderSummary, index: number): Row {
   // web/order-card.ts (chỉ áp cho /orders ở đợt này — xem đặc tả 2026-09-23-dot-e-the-don-gon-va-bieu-tuong.md,
   // mục "Vòng sửa 2026-09-24"). `handlerSlot` thay cho `slot` cũ: vẫn cùng class `order-row-handler`/`is-pending`,
   // chỉ đổi CHỖ ĐỨNG (nay trong phần xổ xuống thay vì luôn hiện).
-  const { el, handlerSlot, tien } = orderCard({
-    id: o.id,
-    href: `/order?id=${o.id}`, // mã đơn là UUID: không có ký tự cần mã hoá
-    orderCode: o.orderCode,
-    status: o.status,
-    departDate: o.trip.departDate,
-    pickupTime: o.trip.pickupTime,
-    customerName: o.customerName,
-    customerPhone: o.customerPhone,
-    pax: o.pax,
-    deliveredAt: o.deliveredAt,
-    completedAt: o.completedAt,
-    total: o.total,
-    serviceNames: o.serviceNames,
-    staffName: o.staffName,
-    createdAt: o.createdAt,
-    customerNote: o.customerNote,
-    pickupPlace: o.trip.pickupPlace,
-    index,
-    ...(o.nhapKeToan ? { nhapKeToan: true as const } : {}),
-    dangCho: o.dangCho,
-  });
+  // Các trường trùng tên của đơn đưa thẳng vào thẻ (kể cả `chiCanThu`: màn của hướng dẫn viên ở đơn theo luật sổ mới chỉ hiện số cần thu, web/don-can-thu.ts điền).
+  const { el, handlerSlot, tien } = orderCard({ ...o, href: `/order?id=${o.id}`, ...o.trip, index }); // mã đơn là UUID: không có ký tự cần mã hoá
   // Tên điểm đến là ô con riêng (thẻ <i>, cho gói trang nhẹ): trong bảng thẳng cột nó xuống dòng dưới ngày giờ; dấu « · » do phần khung vẽ (lỗi đè chữ 11/12/2026).
   if (hienDD) el.querySelector(".order-row-when")?.append(h("i", null, o.diemDen.ten));
   const bh = h("div", { class: "order-row-handler is-pending" });

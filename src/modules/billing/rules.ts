@@ -6,6 +6,7 @@
 // trigger `bil_posting_delivered_paid` (migration 0045) — bài đối chiếu ở rules.test.ts.
 // "Phải thu hiện hành" KHÔNG tính ở đây: `orders` công bố nó (một hàm tính tiền của đơn — `effectiveMoney`), billing nhận số.
 
+import type { KhoanPhiaTourDao } from "../../shared/can-thu-khach.ts";
 import { congTyThuChuyenKhoan } from "../../shared/bien-lai.ts";
 import { chiaPhanNguoiBan, nguoiBanCuaDong } from "../../shared/chia-phan-nguoi-ban.ts";
 import { tinhDongDoiTac, type BanChup } from "../../shared/hoa-hong-dong.ts";
@@ -114,19 +115,21 @@ export const daTraTourDao = (receipts: readonly ReceiptRow[]): number => phiaTou
 export interface SoCho { tong: number; cho: number }
 /**
  * ADR-0284 Đ5 mục 1 (số «M»), Đ6 mục 1: TIỀN MẶT phía Tour Đảo đã thu của khách, theo «thu cho ai» — người thu là Công ty hoặc nhân viên; gồm khoản đang chờ Kế toán (đã có người cầm thì
- * không thu khách lần nữa); không gồm tiền tại quầy. Ròng: trừ mọi khoản Công ty hoặc nhân viên đã trả lại khách, HÌNH THỨC NÀO CŨNG VẬY (thu tiền mặt rồi hoàn chuyển khoản thì khách vẫn phải đưa lại).
+ * không thu khách lần nữa); không gồm tiền tại quầy. Kèm phần khách trả không phải tiền mặt và phần đã trả lại khách để tính số ròng ở MỘT hàm (`tienMatDaThuHo`, src/shared/can-thu-khach.ts).
  * Quầy trả lại khách thì không trừ (`phiaTourDao`).
  * Nơi ghép (`receipt`) bỏ phần thu cho nhà cung cấp còn bán trên đơn, đúng luật chia phần của biên nhận. Chỉ dùng để tính số cần thu, không phải «Đã thu» của sổ.
  */
-export function tienMatTheoThuCho(receipts: readonly (ReceiptRow & { method: string })[], choXacNhan: ReadonlySet<string>): Map<string, SoCho> {
-  const out = new Map<string, SoCho>();
+export function tienMatTheoThuCho(receipts: readonly (ReceiptRow & { method: string })[], choXacNhan: ReadonlySet<string>): Map<string, KhoanPhiaTourDao> {
+  const gom = new Map<string, KhoanPhiaTourDao>();
   for (const r of phiaTourDao(receipts)) {
-    if (r.kind === "CUSTOMER_PAYMENT" && r.method !== "CASH") continue;
     const k = r.collectedForPartyId ?? "";
-    const c = out.get(k) ?? { tong: 0, cho: 0 };
-    out.set(k, r.kind === "CUSTOMER_REFUND" ? { ...c, tong: c.tong - r.amount } : { tong: c.tong + r.amount, cho: c.cho + (choXacNhan.has(r.id) ? r.amount : 0) });
+    const c = gom.get(k) ?? { mat: 0, cho: 0, khac: 0, hoan: 0 };
+    if (r.kind === "CUSTOMER_REFUND") c.hoan += r.amount;
+    else if (r.method !== "CASH") c.khac += r.amount;
+    else { c.mat += r.amount; if (choXacNhan.has(r.id)) c.cho += r.amount; }
+    gom.set(k, c);
   }
-  return out;
+  return gom;
 }
 
 export interface SoTienDon {
