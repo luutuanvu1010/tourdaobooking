@@ -57,7 +57,7 @@ test("V1: đơn nháp, đơn chờ xác nhận (vẫn là nháp), đơn đã hu�
   const mo = chen(w, { ma: "TD-MO" });
   const ra = await doc(w);
   assert.deepEqual([...ra.keys()].sort(), ["TD-MO"], "chỉ đơn đã xác nhận, chưa «Hoàn thành», có bên đặt");
-  assert.deepEqual(ra.get("TD-MO"), { id: mo, order_code: "TD-MO", staff_id: A, booker_party_id: BEN, tra_sau: 0, credit_due_at: null, credit_grace_until: null, chi_khach_le: 0 });
+  assert.deepEqual(ra.get("TD-MO"), { id: mo, order_code: "TD-MO", staff_id: A, booker_party_id: BEN, tra_sau: 0, credit_due_at: null, credit_grace_until: null, chi_khach_le: 0, da_xoa: 0 });
 });
 
 test("V1: đơn đã qua bước «Đối tác đã trả đủ» mà chưa «Hoàn thành» VẪN ra", async () => {
@@ -68,16 +68,18 @@ test("V1: đơn đã qua bước «Đối tác đã trả đủ» mà chưa «Ho
   assert.deepEqual([...(await doc(w)).keys()], ["TD-DA-GIAO"]);
 });
 
-test("V1: đơn trong Thùng rác KHÔNG ra (số tính từ đơn đi theo đơn — ADR-0165 Đ2, ADR-0238 Đ4); khôi phục thì ra lại", async () => {
+test("V1: đơn trong Thùng rác VẪN ra, mang cờ `da_xoa` (đặc tả mục 3, 7 «Đơn trong Thùng rác vẫn tính»); khôi phục thì hết cờ", async () => {
   const w = setup();
   const id = chen(w, { ma: "TD-XOA" });
   chen(w, { ma: "TD-SONG" });
+  const co = async () => Object.fromEntries([...(await doc(w))].map(([ma, r]) => [ma, r.da_xoa]));
+  assert.deepEqual(await co(), { "TD-SONG": 0, "TD-XOA": 0 });
   const xoa = await w.call("POST", `/api/orders/${id}/xoa`, { as: SUP, body: { lyDo: "Xoá thử để kiểm thẻ Đối tác nợ" } });
   assert.equal(xoa.status, 200, xoa.text);
-  assert.deepEqual([...(await doc(w)).keys()], ["TD-SONG"], "đơn đã xoá rời thẻ");
+  assert.deepEqual(await co(), { "TD-SONG": 0, "TD-XOA": 1 }, "đơn đã xoá vẫn được tính, kèm cờ");
   const kp = await w.call("POST", `/api/orders/${id}/khoi-phuc`, { as: SUP, body: { lyDo: "Xoá nhầm, khôi phục" } });
   assert.equal(kp.status, 200, kp.text);
-  assert.deepEqual([...(await doc(w)).keys()].sort(), ["TD-SONG", "TD-XOA"]);
+  assert.deepEqual(await co(), { "TD-SONG": 0, "TD-XOA": 0 });
 });
 
 test("V1: hình thức thanh toán và hai mốc hạn trả đi kèm từng đơn (đơn trả sau chưa có hạn: hai mốc trống)", async () => {

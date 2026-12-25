@@ -25,6 +25,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Sổ công nợ có thêm thẻ «Đối tác nợ»: mỗi đối tác còn phải trả Tour Đảo bao nhiêu, cộng từ Phiếu công nợ của từng đơn, kể cả đối tác chưa có dòng nào trong sổ." },
       { kind: "moi", text: "Thẻ «Đối tác nợ» tách bốn ô tổng (quá hạn, trả sau trong hạn, thanh toán ngay chưa trả, Tour Đảo cần trả lại), có ô tìm, nút lọc và nút «Mở Phiếu» ở từng đơn." },
       { kind: "moi", text: "Khoản đối tác đã bấm «Đã chuyển tiền» mà Kế toán chưa xác nhận được ghi ngay trên hàng của đối tác, để không ai gọi đòi người đã chuyển." },
+      { kind: "moi", text: "Đơn đã xoá mà đối tác còn nợ vẫn hiện ở thẻ «Đối tác nợ» (trừ khi đối tác cũng đã bị xoá); muốn thu thì nhờ Quản trị hệ thống «Khôi phục» đơn trước." },
       { kind: "doi", text: "Phiếu công nợ: dòng «Tour Đảo nợ đại lý» nay ghi «Tour Đảo cần trả lại đối tác», cùng tên với trang đơn và danh sách Đơn hàng." },
     ],
   },

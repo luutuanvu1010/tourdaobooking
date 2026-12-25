@@ -152,21 +152,68 @@ test("Quá hạn — đơn trả sau đã hết ân hạn còn nợ: vào ô «Q
   assert.deepEqual((h.don as any[]).map((d) => [d.orderId, d.quaHan]), [[sau, true], [ngay, false]], "đơn quá hạn đứng đầu hàng");
 });
 
-test("Thùng rác — đơn đã xoá rời thẻ (số tính từ đơn đi theo đơn, như cột «Còn thu» — ADR-0165 Đ2); khôi phục thì về đúng số cũ", async () => {
+// Đặc tả mục 3, 7 «Đơn trong Thùng rác vẫn tính»: khoản nợ không biến mất khi đơn bị xoá. Lời chủ 25/12 ở phiên điều phối «ok theo khuyến nghị» (khuyến nghị đã trình là «có
+// tính») KHÔNG nhắc riêng câu này — chủ chưa gõ riêng chữ nào về việc nới bài canh; phần này chờ chủ gật khi gộp. Bài quét Thùng rác so số của route này trước / sau lệnh Xoá
+// (`SO_GIU_NGUYEN`); bài này so thêm TỪNG SỐ kèm khoản chờ và chiều khôi phục.
+test("Thùng rác — đơn đã xoá VẪN tính: ba số của đơn, số của hàng và bốn ô tổng giữ nguyên từng đồng; dòng mang nhãn «Đơn đã xoá» kèm mã đơn; khôi phục thì hết nhãn", async () => {
   const w = await dung();
-  const id = await donDaiLy(w, "ZB1", "PREPAID");
-  const con = await donDaiLy(w, "ZA1", "PREPAID");
+  const id = await donDaiLy(w, "ZB1", "PREPAID"); // thanh toán ngay, chưa thu đồng nào ⇒ không có dòng sổ: xoá đi mà không tính thì khoản nợ không còn ở thẻ nào
+  await capHanMuc(w);
+  const sau = await donDaiLy(w, "ZA1", "CREDIT");
+  const nopId = await daChuyenTien(w, sau, 100_000); // khoản chờ của đơn sẽ xoá cũng phải ở lại
   const truoc = (await doc(w)).json;
-  assert.equal(hangCua({ json: truoc } as Res).no, GIA_ZB1 + GIA_ZA1);
-  assert.equal((await w.call("POST", `/api/orders/${id}/xoa`, { as: SUP, body: { lyDo: "Xoá thử để kiểm thẻ Đối tác nợ" } })).status, 200);
+  assert.deepEqual([hangCua({ json: truoc } as Res).no, hangCua({ json: truoc } as Res).choXacNhan], [GIA_ZB1 + GIA_ZA1, 100_000], "chống bài rỗng");
+  for (const x of [id, sau]) assert.equal((await w.call("POST", `/api/orders/${x}/xoa`, { as: SUP, body: { lyDo: "Xoá thử để kiểm thẻ Đối tác nợ" } })).status, 200);
   const r = await doc(w);
+  assert.equal(r.status, 200, r.text);
+  const boNhan = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === "nhanDon" ? undefined : v)));
+  assert.deepEqual(boNhan(r.json), truoc, "mọi con số, mọi dòng, mọi tổng như trước khi xoá");
   const h = hangCua(r);
-  assert.deepEqual([h.soDon, h.no, (h.don as any[]).map((d) => d.orderId)], [1, GIA_ZA1, [con]], "đơn đã xoá không còn được tính, không còn dòng");
-  assert.ok(!r.text.includes(id), "thân không mang mã nội bộ của đơn đã xoá");
-  const conThu = await w.call("POST", "/api/ledger/balances", { as: ACC, body: { orderIds: [id, con] } });
-  assert.deepEqual(Object.keys(conThu.json.noDoiTac), [con], "cùng luật với cột «Còn thu»: đơn đã xoá bị bỏ");
-  assert.equal((await w.call("POST", `/api/orders/${id}/khoi-phuc`, { as: SUP, body: { lyDo: "Xoá nhầm, khôi phục" } })).status, 200);
-  assert.deepEqual((await doc(w)).json, truoc, "khôi phục: mọi con số như cũ");
+  assert.deepEqual((h.don as any[]).map((d) => [d.orderId, d.nhanDon]).sort(), [[id, "Đơn đã xoá"], [sau, "Đơn đã xoá"]].sort(), "dòng của đơn đã xoá mang nhãn");
+  assert.ok((h.don as any[]).every((d) => typeof d.maDon === "string" && d.maDon.length > 0), "Kế toán (nội bộ) vẫn thấy mã đơn — ADR-0165 Đ3");
+  assert.deepEqual([h.no, h.traSau, h.thanhToanNgay, h.choXacNhan], [GIA_ZB1 + GIA_ZA1, GIA_ZA1, GIA_ZB1, 100_000]);
+  // Phiếu của đơn đã xoá không mở được (410) ⇒ màn không vẽ nút «Mở Phiếu» cho dòng này; cột «Còn thu» vẫn bỏ đơn đã xoá như trước (không đổi).
+  assert.equal((await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: ACC })).status, 410);
+  const conThu = await w.call("POST", "/api/ledger/balances", { as: ACC, body: { orderIds: [id, sau] } });
+  assert.deepEqual(Object.keys(conThu.json.noDoiTac), [], "cột «Còn thu» không đổi: đơn đã xoá bị bỏ");
+  assert.equal(w.q("SELECT status_code FROM bil_agent_remittance WHERE id = ?", nopId)[0].status_code, "PENDING", "khoản chờ của đơn đã xoá còn nguyên");
+  for (const x of [id, sau]) assert.equal((await w.call("POST", `/api/orders/${x}/khoi-phuc`, { as: SUP, body: { lyDo: "Xoá nhầm, khôi phục" } })).status, 200);
+  assert.deepEqual((await doc(w)).json, truoc, "khôi phục: thân y như cũ, không còn nhãn");
+});
+
+// Ranh giới của «đơn trong Thùng rác vẫn tính»: HỒ SƠ đã xoá vẫn ẩn ở mọi danh sách (ADR-0238 Phần 2; chỉ dòng lịch sử giữ tên — lời chủ P2-1). Bên đặt cũng đã bị xoá thì hàng
+// của nó rời thẻ, đúng «luật đang áp cho nợ trả sau» mà đặc tả dẫn (màn Hạn mức trả sau cũng bỏ bên đặt ở Thùng rác). Giữ hàng lại là thêm một ngoại lệ ở bài quét hồ sơ đã
+// xoá — việc chủ chưa được hỏi — nên KHÔNG làm. Hệ quả ghi cho chủ: khoản của đơn đã xoá mà bên đặt cũng đã xoá không hiện ở thẻ cho tới khi hồ sơ được khôi phục.
+test("Thùng rác — bên đặt cũng đã bị xoá: hàng của bên đó RỜI thẻ (hồ sơ đã xoá ẩn ở mọi danh sách), bốn ô tổng không còn tính nó; khôi phục hồ sơ thì hàng về đúng số cũ", async () => {
+  const w = await dung();
+  const AT = "2026-12-01T00:00:00.000Z";
+  const TC = "dda00000-0000-4000-8000-0000000000c1";
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'ORGANIZATION', 'Đại Lý Sẽ Xoá', 1, ?, ?)").run(TC, AT, AT);
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-dl-se-xoa', ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)").run(TC, AT, AT);
+  await donDaiLy(w, "ZA1", "PREPAID"); // một đối tác khác còn nợ, để thấy tổng chỉ bớt đúng phần của bên bị xoá
+  // Bán hàng lập đơn cho đại lý không có tài khoản (thanh toán ngay, chưa thu đồng nào ⇒ không có dòng sổ, không khoản chờ: lệnh Xoá hồ sơ không bị chặn).
+  const r0 = await w.call("POST", "/api/orders", { as: A, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZB1", inDays(3))], bookerPartyId: TC } });
+  assert.equal(r0.status, 201, r0.text);
+  const id = r0.json.order.id as string;
+  const xn = await w.call("POST", `/api/orders/${id}/status`, { as: A, body: { status: "confirmed" } });
+  assert.equal(xn.status, 200, xn.text);
+  const truoc = (await doc(w)).json;
+  const hTruoc = hangCua({ json: truoc } as Res, TC);
+  assert.deepEqual([hTruoc.ten, hTruoc.soDon, hTruoc.no > 0], ["Đại Lý Sẽ Xoá", 1, true], "chống bài rỗng");
+  assert.equal((await w.call("POST", `/api/orders/${id}/xoa`, { as: SUP, body: { lyDo: "Xoá thử để kiểm thẻ Đối tác nợ" } })).status, 200);
+  assert.equal(hangCua(await doc(w), TC).don[0].nhanDon, "Đơn đã xoá", "đơn đã xoá, hồ sơ còn sống: hàng ở lại");
+  const xoaHs = await w.call("POST", `/api/parties/${TC}/xoa`, { as: SUP, body: {} });
+  assert.equal(xoaHs.status, 200, xoaHs.text);
+  assert.equal(w.q("SELECT count(*) AS n FROM v_pty_party_trash WHERE party_id = ?", TC)[0].n, 1, "chống bài rỗng: hồ sơ đang ở Thùng rác");
+  const r = await doc(w);
+  assert.equal(hangCua(r, TC), undefined, "bên đặt đã xoá không còn hàng");
+  assert.ok(!r.text.includes(TC) && !r.text.includes("Đại Lý Sẽ Xoá") && !r.text.includes(id), "thân không mang tên, mã hồ sơ hay mã đơn của bên đã xoá");
+  assert.deepEqual((r.json.doiTac as any[]).map((h) => h.partyId), [BEN]);
+  assert.equal(r.json.tong.thanhToanNgay, truoc.tong.thanhToanNgay - hTruoc.no, "ô tổng bớt đúng phần của bên đã xoá");
+  const kp = await w.call("POST", `/api/parties/${TC}/khoi-phuc`, { as: SUP, body: { lyDo: "Xoá nhầm, khôi phục hồ sơ" } });
+  assert.equal(kp.status, 200, kp.text);
+  const boNhan = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === "nhanDon" ? undefined : v)));
+  assert.deepEqual(boNhan((await doc(w)).json), truoc, "khôi phục hồ sơ: hàng, tên và mọi con số như trước");
 });
 
 test("Khách lẻ — bên đặt chỉ mang loại «Khách lẻ» nằm riêng: không vào danh sách đối tác, không vào bốn ô tổng; có tổng riêng", async () => {

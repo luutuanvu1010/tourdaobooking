@@ -288,6 +288,9 @@ export const PHAI_NHAY_HO_SO = [
   "GET /api/ve/don/:orderId/tung-ve", // đặc tả 2026-12-08: vé đơn cũ TK quét «đã dùng» (gieo (s))
   "GET /api/thong-bao/moi-nhat", // Task 6 phần 2 vòng 2: tin «chờ nhận» của đơn TK lập là tin chưa đọc mới nhất của Toàn quyền
   "GET /api/ledger/ky", // vòng sửa 1 (ruling 33(b)): số dư cuối tháng trước của HS trên bảng kiểm khoá tháng — gieo (u)
+  // 25/12/2026 — thẻ «Đối tác nợ» (đơn trong Thùng rác vẫn tính): bên đặt TC CÒN SỐNG có đơn đã xoá còn Công nợ còn lại khác 0 ⇒ hàng của TC nêu tên ở lượt nhạy; TC vào Thùng
+  // rác thì hàng RỜI thẻ (câu `doi_tac_no_orders` bỏ bên đặt ở `v_pty_party_trash`). Route KHÔNG có tên ở ngoại lệ: hồ sơ đã xoá không để lại tên hay mã ở đây.
+  "GET /api/ledger/doi-tac-no",
 ];
 
 /**
@@ -355,8 +358,6 @@ const CONG_TY_CHU = "chỉ đọc hồ sơ công ty chủ (tên, liên hệ) —
 const TEP_PHIEU_DANG_KY =
   "ruling 24: tệp chỉ phục vụ khi phiếu CHỜ XÁC MINH — cùng luật hiển thị với phiếu cha (ruling 23, hàm banKhaiMoNoiDung; bài «(ruling 23)» của src/modules/dang-ky/xac-minh-route.test.ts), lúc đó chưa có tài khoản / hồ sơ sinh ra (staff_id, party_id chỉ có sau khi duyệt, đồ thị một chiều — bài quét mã «ruling 24 (bài ghim TEP_PHIEU_DANG_KY)» của src/thung-rac-ho-so.test.ts: chỉ câu duyệt gán hai cột đó), và phiếu chờ trỏ hồ sơ (bốn cột) chặn lệnh Xoá hồ sơ đó (điều kiện Task 2); lô duyệt CHUYỂN tệp sang hồ sơ (transferred_at) và từ đó route trả 403 «đã xử lý» cho mọi ghế, trước lẫn sau khi xoá tài khoản (bài «vòng sửa 2 (ruling 24 a)» của src/thung-rac-ho-so.test.ts); ảnh giấy tờ ấy nằm ở GET /api/parties/:id/documents/:did/tep/:tid — 410 mọi ghế (ruling 20). Phiếu chỉ KHỚP / khai trùng số với hồ sơ đã xoá thì tệp là ảnh của chính người đăng ký còn sống (vòng sửa 1 gieo thử: dấu đó ở S2 là dương tính giả của cách gieo)";
 export const KHONG_VOI_TOI_HO_SO = {
-  "GET /api/ledger/doi-tac-no":
-    "thẻ «Đối tác nợ» của Sổ công nợ (24/12/2026; đặc tả 2026-12-24-man-tong-no-doi-tac): chỉ nêu tên BÊN ĐẶT của đơn CHƯA XOÁ (đã xác nhận, chưa «Hoàn thành» — câu `doi_tac_no_orders` lọc `is_trashed = 0`); hồ sơ còn là bên đặt của một đơn chưa xoá thì lệnh Xoá bị chặn (DEM_DON_GAN_HO_SO — ADR-0164 Đ2, ruling 12) và đơn đã xoá không khôi phục được khi còn trỏ hồ sơ ở Thùng rác (ruling 10c), nên hồ sơ đã xoá không bao giờ có hàng ở thẻ này",
   "GET /api/dang-ky/thung-rac": "trang «Thùng rác» mục Phiếu đăng ký (ADR-0264 Đ2): chỉ Quản trị hệ thống (ô data.restore) — ghế khác 403 trước mọi câu đọc; thân chỉ mã phiếu, trạng thái, tên loại vai, mốc, tên NHÂN VIÊN đã xoá — không tên, liên hệ, giấy tờ của người đăng ký. Khung thử không gieo phiếu đã xoá nên Toàn quyền thấy danh sách rỗng",
   "GET /api/account/mfa": TU_THAN,
   "GET /api/account/sessions": TU_THAN,

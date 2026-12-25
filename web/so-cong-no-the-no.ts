@@ -9,6 +9,7 @@ import { byId, h, replaceChildren, type Child } from "./dom";
 import { cap, dsDong } from "./khung";
 import { dateTime, vnd } from "./format";
 import { icon } from "./icons";
+import { oMaDon } from "./o-ma-don";
 import { trangThaiHeThong } from "./trang-thai-he-thong";
 import { ngayDayDu } from "../src/shared/vn-date";
 import { CHU_THIEU_MUC } from "../src/shared/cong-no-dai-ly";
@@ -90,9 +91,13 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
     replaceChildren(dsEl, ds, them);
   }
 
-  /** Liên kết mở đơn (mã đơn) và nút «Mở Phiếu»: trang đơn tự bật Phiếu công nợ một lần khi mang `phieu=1` (ADR-0271 Đ2). */
-  const maDon = (d: Don): HTMLElement => h("a", { href: `/order?id=${encodeURIComponent(d.orderId)}` }, d.maDon);
-  const nutPhieu = (d: Don): HTMLElement => h("a", { class: "nut", "data-cap": "phu", href: `/order?phieu=1&id=${encodeURIComponent(d.orderId)}`, "data-mo-phieu": d.orderId }, NUT_MO_PHIEU);
+  /**
+   * Liên kết mở đơn (mã đơn) và nút «Mở Phiếu»: trang đơn tự bật Phiếu công nợ một lần khi mang `phieu=1` (ADR-0271 Đ2). Đơn ở Thùng rác (máy chủ gắn `nhanDon`) VẪN có dòng và
+   * đủ số, nhưng ô mã ghi «<mã> · Đơn đã xoá» không liên kết (ô dùng chung `oMaDon`) và KHÔNG có nút «Mở Phiếu»: Phiếu của đơn đã xoá trả «Dữ liệu này đã bị xoá» (410).
+   */
+  const maDon = (d: Don): HTMLElement => oMaDon(d);
+  const nutPhieu = (d: Don): Child =>
+    !d.nhanDon && h("a", { class: "nut", "data-cap": "phu", href: `/order?phieu=1&id=${encodeURIComponent(d.orderId)}`, "data-mo-phieu": d.orderId }, NUT_MO_PHIEU);
   /** Dòng phụ dưới mã đơn. `thayCot`: chữ này đã có cột riêng ở bảng rộng (từ 1040) nên bảng rộng ẩn nó đi. */
   function phuCuaDon(d: Don, thayCot: boolean): Child[] {
     const o = (chu: string, thay = false) => h("span", { class: "o-phu", "data-thay-cot": thay && thayCot ? "" : undefined }, chu);
@@ -144,7 +149,7 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
     // Khổ hẹp: mỗi đơn một dòng thẻ, «Công nợ còn lại» là số chính (đặc tả mục 2).
     const the = dsDong({ "data-thay-bang": "" }, ...hien.map((d) => {
       const c = conLaiCuaDonNo(d.conLai);
-      return h("div", { class: "dong", "data-don-no": d.orderId, "data-nut-xuong": "" }, // khối hẹp: phần chữ kín hàng, nút «Mở Phiếu» xuống dưới
+      return h("div", { class: "dong", "data-don-no": d.orderId, "data-nut-xuong": "luon" }, // phần chữ kín hàng, nút «Mở Phiếu» LUÔN xuống dưới: dòng của đơn đã xoá không có nút, số vẫn thẳng cột
         h("div", { class: "dong-chu" },
           h("span", null, maDon(d)), ...phuCuaDon(d, false),
           cap(c.nhan, vnd(c.soTien), { kieu: "so", manh: true, thuoc: { "data-so-phieu": "con-lai" } }),
