@@ -195,6 +195,27 @@ for (const [ten, batDau, chen, dauDuKien] of [
   });
 }
 
+test("ADR-0283 Đ2 — cùng ca đua ở cửa «Còn vé» kèm đổi ngày đi: CẢ lô lui, ngày đi cũ còn nguyên, yêu cầu còn chờ", async () => {
+  const w = await dung();
+  await datMoc(w, ngayVN(0));
+  const AT = "2026-10-01T00:00:00.000Z";
+  w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-org-le', ?, 'LD_MUA_MOI', '2026-01-01', ?, ?)").run(ORG, AT, AT);
+  const luc = new Date(Date.now() - 1000).toISOString();
+  w.sqlite.prepare("INSERT INTO ord_service_confirm_flag (id, scope, code, required, valid_from_at, created_at, updated_at) VALUES ('co', 'SERVICE', 'ZC1', 1, ?, ?, ?)").run(luc, luc, luc);
+  const nhap = await lapNhap(w, { bookerPartyId: ORG, declaredDeposit: 500_000 });
+  const gui = await w.call("POST", `/api/orders/${nhap.id}/gui-xac-nhan`, { as: SALES, body: {} });
+  assert.ok(gui.status < 300, gui.text);
+  const ngay = () => w.q("SELECT depart_date AS d FROM order_service WHERE order_id = ?", nhap.id)[0].d;
+  const cu = ngay();
+  let daChen = false;
+  w.chenTruocLo((stmts: any[]) => stmts.some((s) => /UPDATE orders SET status = 'confirmed'/.test(s.sql)), async () => { daChen = true; w.sqlite.exec("UPDATE pty_party_role SET valid_to_date = '2026-06-01', updated_at = '2026-10-01T00:00:00.000Z' WHERE id = 'r-org-a'"); });
+  const yc = w.q("SELECT id FROM ord_confirm_request WHERE order_id = ?", nhap.id)[0].id;
+  const q = await w.call("POST", `/api/orders/${nhap.id}/quyet-dinh`, { as: ADM, body: { ketQua: "CON_VE", yeuCauId: yc, updatedAt: w.q("SELECT updated_at AS u FROM orders WHERE id = ?", nhap.id)[0].u, ngayDi: ngayVN(10) } });
+  assert.ok(daChen, "chống bài rỗng");
+  assert.equal(q.status, 409, q.text);
+  assert.deepEqual([w.q("SELECT status FROM orders WHERE id = ?", nhap.id)[0].status, ngay(), w.q("SELECT decided_at AS d FROM ord_confirm_request WHERE id = ?", yc)[0].d], ["draft", cu, null]);
+});
+
 test("không đọc được mốc ⇒ lệnh xác nhận 503, đơn ở lại nháp; vẫn xem được đơn, cờ của nháp = null (chưa xét), không phải false", async () => {
   const w = await dung();
   const nhap = await lapNhap(w);

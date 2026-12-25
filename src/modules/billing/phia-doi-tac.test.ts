@@ -69,8 +69,8 @@ test("lệnh «Sửa khoản thu đã ghi»: vế 1 qua route; vế 2 ở hàm",
 });
 
 /** Đơn cũ (dấu 0) đã huỷ, `giu` đang cầm 200.000 ₫, đã duyệt chuyển sang đơn dấu 1. */
-async function duyetChuyen(w: W, ghiThuCu: (id: string) => Promise<any>, denBen = BEN) {
-  const cu = await donB(w);
+async function duyetChuyen(w: W, ghiThuCu: (id: string) => Promise<any>, denBen = BEN, tuBen = BEN) {
+  const cu = await donB(w, {}, [dvMau()], tuBen);
   const r = await ghiThuCu(cu);
   assert.equal(r.status, 201, r.text);
   await datMocSo(w);
@@ -91,6 +91,12 @@ test("lệnh «Chuyển tiền sang đơn mới» vào đơn dấu 1: người g
     await khongGhi(w, x.nhan, () => x.chuyen({ partyId: BEN }), den === BEN ? "cùng đối tác" : "đối tác khác");
     assert.deepEqual(demGhi(w, x.cu), cu);
   }
+});
+
+test("lệnh «Chuyển tiền sang đơn mới» vào đơn dấu 1: tổ chức đối tác (không có tài khoản riêng) là bên đặt đơn cũ đang giữ ⇒ từ chối dù đơn nhận của đối tác khác", async () => {
+  const w = await dung();
+  const x = await duyetChuyen(w, (id) => thu(w, id, KT, 200_000, "ben_dat"), BEN, ORG);
+  await khongGhi(w, x.nhan, () => x.chuyen({ partyId: ORG }), "tổ chức giữ");
 });
 
 test("lệnh «Chuyển tiền sang đơn mới» vào đơn dấu 1: người giữ có tài khoản giữ quyền Đối tác, hoặc người ghi giữ quyền Đối tác ⇒ từ chối; người giữ là nhân viên ⇒ được", async () => {
@@ -135,6 +141,9 @@ test("người khai «Công ty thu» tiền mặt chính là bên đặt của �
   const id = await donB(w);
   w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(`pty-${SALES}`, id);
   for (const nt of ["toi", "cong_ty"] as const) await khongGhi(w, id, () => thu(w, id, SALES, 100_000, nt), nt);
+  // Lớp máy chủ tự đủ, không nhờ trigger che hộ.
+  for (const t of ["bil_receipt_basis_partner", "bil_debt_line_basis_partner"]) w.sqlite.exec(`DROP TRIGGER ${t}`);
+  for (const nt of ["toi", "cong_ty"] as const) await khongGhi(w, id, () => thu(w, id, SALES, 100_000, nt), `${nt}, đã gỡ trigger`);
 });
 
 test("bên đặt đổi sang chính người đang có tiền mặt chờ: Kế toán xác nhận ⇒ câu từ chối rõ của lớp cơ sở dữ liệu, không lỗi 500, không ghi dở", async () => {

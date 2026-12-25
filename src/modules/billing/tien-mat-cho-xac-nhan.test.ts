@@ -217,3 +217,24 @@ test("luật thuần: «không sinh dòng» và «phải ghi dấu chờ» luôn
   assert.deepEqual(xet({ method: "OTHER" }), [false, 1]);
   assert.deepEqual(xet({ collectorRole: "COMPANY", collectorPartyId: "ct" }), [false, 1], "«Công ty thu» tiền mặt giữ luật cũ: dòng giữ hộ trên người khai");
 });
+
+test("đua: Kế toán khác xác nhận GIỮA lúc lệnh huỷ đọc và ghi ⇒ lệnh huỷ thua (409), không để dòng giữ hộ mồ côi", async () => {
+  const { w, id } = await mau();
+  const rid = await ghi(w, id);
+  let chen = false;
+  w.chenTruocLo((stmts: any[]) => !chen && stmts.some((s) => /INSERT INTO bil_payment_receipt/.test(s.sql)), async () => { chen = true; assert.equal((await xacNhanTienMat(w, rid, KT2)).status, 200); });
+  const h = loi(await huyKhoanThu(w, rid));
+  assert.ok(chen, "chống bài rỗng");
+  assert.deepEqual([h.status, h.ma], [409, "stale"]);
+  assert.deepEqual([dongSo(w, id).at(-1), (await phieu(w, id))!.conLai], [{ loai: "HELD", ben: PTY_HDV, so: 550_000 }, 0]);
+  assert.ok((await huyKhoanThu(w, rid)).status < 300, "bấm lại: huỷ cả khoản lẫn dòng giữ hộ");
+  assert.deepEqual([dongSo(w, id).filter((d: any) => d.loai === "HELD").reduce((s: number, d: any) => s + d.so, 0), (await phieu(w, id))!.conLai], [0, 550_000]);
+});
+
+test("danh sách khoản nộp chờ: tiền mặt nhân viên chờ không bị gọi là «Công ty thu» đang chờ", async () => {
+  const { w, id } = await mau();
+  assert.equal((await ghiThay(w, id, 100_000)).status, 201);
+  await ghi(w, id, 200_000);
+  const ds = (await w.call("GET", "/api/ledger/khoan-nop-cho", { as: KT })).json;
+  assert.deepEqual(ds.ds.map((k: any) => k.coCongTyCho), [false]);
+});
