@@ -124,6 +124,17 @@ test("lớp SQL của câu đổi bên đặt: vai của bên mới bị đóng 
   assert.equal(w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", id)[0].b, BEN);
 });
 
+test("đơn dấu 1 mà bên đặt đã thôi vai đối tác: giữ nguyên bên đặt thì vẫn sửa được tên, số điện thoại khách; đổi sang bên khác cũng thôi vai thì không", async () => {
+  const w = await dung();
+  await datMoc(w, ngayVN(0));
+  const id = await donB(w);
+  const AT = "2026-10-01T00:00:00.000Z";
+  w.sqlite.prepare("UPDATE pty_party_role SET valid_to_date = '2026-06-01', updated_at = ? WHERE party_id = ? AND valid_to_date IS NULL").run(AT, BEN);
+  const r = await doiKhach(w, id, { bookerPartyId: BEN, customerName: "Khách Đổi Tên", customerPhone: "0977666555" });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual([r.json.order.customerName, r.json.order.bookerPartyId, ...dau(w, id)], ["Khách Đổi Tên", BEN, 1, 1]);
+});
+
 test("không đọc được mốc ⇒ lệnh xác nhận 503, đơn ở lại nháp; vẫn xem được đơn, cờ của nháp = null (chưa xét), không phải false", async () => {
   const w = await dung();
   const nhap = await lapNhap(w);
