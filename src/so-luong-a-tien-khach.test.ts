@@ -223,15 +223,17 @@ test("thân sai: thiếu cả hai số, số lẻ, số âm, chữ ⇒ 400; gử
   assert.deepEqual([moc(w, id), nhatKy(w, id)], [m, []]);
 });
 
-test("công tắc «Ô khách đặt cọc cho đối tác» Tắt: Đối tác không ghi được K ở lệnh sửa (đưa về 0 được), văn phòng vẫn sửa được", async () => {
+test("công tắc «Ô khách đặt cọc cho đối tác» Tắt: Đối tác không nâng được K ở lệnh sửa, hạ thì luôn được; văn phòng vẫn sửa được", async () => {
   const w = await mo();
   const id = await donA(w, { declaredDeposit: 500_000 });
   const c = (await w.call("GET", "/api/cai-dat/o-dat-coc-doi-tac", { as: SUP })).json;
   const tat = await w.call("POST", "/api/cai-dat/o-dat-coc-doi-tac", { as: SUP, body: { hien: false, tuLucDaDoc: c.tuLuc ?? null } });
   assert.equal(tat.status, 200, tat.text);
-  for (const k of [600_000, 400_000]) await tuChoi(w, id, () => sua(w, id, DT, { k }), "o_dat_coc_dang_tat");
+  await tuChoi(w, id, () => sua(w, id, DT, { k: 500_001 }), "o_dat_coc_dang_tat");
   assert.equal((await sua(w, id, SUP, { k: 600_000 })).status, 200, "văn phòng");
-  assert.equal((await sua(w, id, DT, { k: 0 })).status, 200, "đưa về 0");
+  for (const k of [400_000, 0]) assert.equal((await sua(w, id, DT, { k })).status, 200, `hạ về ${k}`);
+  await tuChoi(w, id, () => sua(w, id, DT, { k: 1 }), "o_dat_coc_dang_tat");
+  assert.deepEqual(haiSo(w, id), [0, 0]);
 });
 
 test("lúc lưu: X > 0 mà đơn không phải «Trả lúc check-in» ⇒ 409, máy chủ không tự đổi số; nháp đổi khỏi check-in phải gửi X = 0", async () => {

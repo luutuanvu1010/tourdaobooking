@@ -337,8 +337,8 @@ async function chanBenDatDoiTac(
 async function xetDoiHaiSo(db: D1Database, i: { staff: PermissionHolder; order: OrderDetailDto; cu: HaiSoCuaKhach; moi: HaiSoCuaKhach; daThuCuaDon: (id: string) => Promise<number | null> }): Promise<Response | null> {
   const { order, cu, moi } = i;
   if (moi.x !== cu.x && order.deliveredAt) return error(409, "order_delivered", CHU_TAM.thuHoDaChot);
-  // ADR-0236 Đ1: công tắc «Ô khách đặt cọc cho đối tác» Tắt ⇒ tài khoản Đối tác không ghi được số khách đã trả, cả ở lệnh này; đưa về 0 thì được.
-  if (moi.k !== cu.k && moi.k > 0 && holdsPartner(i.staff) && !(await docHienODatCoc(db, new Date().toISOString()))) return O_DAT_COC_DANG_TAT();
+  // ADR-0236 Đ1: công tắc «Ô khách đặt cọc cho đối tác» Tắt ⇒ tài khoản Đối tác không NÂNG được số khách đã trả, cả ở lệnh này; hạ thì luôn được (ADR-0284 Đ4 mục 5).
+  if (moi.k > cu.k && holdsPartner(i.staff) && !(await docHienODatCoc(db, new Date().toISOString()))) return O_DAT_COC_DANG_TAT();
   const [ck, phan, daThu] = await Promise.all([checkinDangLuu(db, order.id), phanThuongMaiCuaDon(db, order.id), i.daThuCuaDon(order.id)]);
   if (!phan) return NOT_FOUND();
   if (daThu === null) return error(503, "money_unavailable", CHU_TAM.suaTienKhachChuaDocTien);

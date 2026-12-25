@@ -330,12 +330,14 @@ test("quyền sửa hai ô ở trang đơn: người lập, Quản trị đượ
   assert.deepEqual((await trang(w, await donB(w), SALES)).nhomKhach.suaDuoc, { khachDaTraDoiTac: true, nhoThuHo: false });
 });
 
-test("công tắc «Ô khách đặt cọc cho đối tác» Tắt (ADR-0236 Đ1): tài khoản Đối tác không có ô khách đã trả ở form sửa, văn phòng vẫn có", async () => {
+test("công tắc «Ô khách đặt cọc cho đối tác» Tắt (ADR-0236 Đ1): tài khoản Đối tác chỉ còn ô khách đã trả ở form sửa khi đang có số để hạ (ADR-0284 Đ4 mục 5), văn phòng vẫn có", async () => {
   const w = await mo();
   const id = await donA(w, { traLucCheckin: true, declaredDeposit: 500_000, nhoThuHo: 550_000 });
   assert.deepEqual((await trang(w, id, DT)).nhomKhach.suaDuoc, { khachDaTraDoiTac: true, nhoThuHo: true });
   assert.ok((await w.call("POST", "/api/cai-dat/o-dat-coc-doi-tac", { as: SUP, body: { hien: false, truocDo: true } })).status < 300);
-  assert.deepEqual((await trang(w, id, DT)).nhomKhach.suaDuoc, { khachDaTraDoiTac: false, nhoThuHo: true });
+  assert.deepEqual((await trang(w, id, DT)).nhomKhach.suaDuoc, { khachDaTraDoiTac: true, nhoThuHo: true }, "đang ghi 500.000: hạ được");
+  w.sqlite.prepare("UPDATE orders SET declared_deposit = 0 WHERE id = ?").run(id);
+  assert.deepEqual((await trang(w, id, DT)).nhomKhach.suaDuoc, { khachDaTraDoiTac: false, nhoThuHo: true }, "đang 0: không có gì để hạ, không có ô");
   assert.deepEqual((await trang(w, id, SUP)).nhomKhach.suaDuoc, { khachDaTraDoiTac: true, nhoThuHo: true });
 });
 

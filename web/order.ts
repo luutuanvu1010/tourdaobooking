@@ -93,7 +93,7 @@ import { nutViecDong } from "./viec-dong";
 import { hienBoLocDiemDen } from "../src/shared/diem-den";
 import { layDiemDen } from "./diem-den-tai";
 import { layTienKhach, nhomTienKhach, veCanThu, type TienKhachDon } from "./tien-khach-don";
-import { NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO, NUT_SUA_TIEN_KHACH } from "../src/shared/tien-khach";
+import { NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO, NUT_SUA_TIEN_KHACH, oSaiTienKhach } from "../src/shared/tien-khach";
 import { NHAN_CHO_KE_TOAN } from "../src/shared/can-thu-khach";
 import { cauCanThuGhiThu, cauLechCanThu } from "../src/shared/so-tien-ghi-thu";
 import { CHU_TAM, NUT_TAM_XAC_NHAN_TIEN_MAT } from "../src/shared/so-luong-a-chu-tam";
@@ -824,7 +824,8 @@ const loiCuaMa = (d: ReturnType<ReturnType<typeof oMaGiaoDich>["doc"]>): string 
 const thanCuaMa = (d: ReturnType<ReturnType<typeof oMaGiaoDich>["doc"]>): Record<string, unknown> => (d && !("loi" in d) ? d : {});
 
 /** Mở một hàng xác nhận tại chỗ: `noiDung` (các ô nhập, nếu có) + nút ghi + "Thôi"; `ghi` trả lời gọi máy chủ; xong → tải lại đơn và báo. */
-function hangXacNhan(opts: { nhan: string; action: string; cau: string; nutGhi: string; /** Cấp của nút mở; vắng ⇒ lối chữ. */ cap?: "phu"; o?: HTMLElement[]; ghi: () => Promise<unknown>; bao: string; kiem?: () => string | null }): HTMLElement {
+function hangXacNhan(opts: { nhan: string; action: string; cau: string; nutGhi: string; /** Cấp của nút mở; vắng ⇒ lối chữ. */ cap?: "phu"; o?: HTMLElement[]; ghi: () => Promise<unknown>; bao: string; kiem?: () => string | null;
+  /** Form tự báo lỗi NHẬP ngay dưới ô sai (hoặc ngay trên nút ghi), không đưa lên đầu trang; `null` = xoá câu cũ. Trả `false` ⇒ lỗi không phải của ô nào, báo ở đầu trang như thường. */ baoTaiO?: (loi: string | ApiError | null) => boolean }): HTMLElement {
   const wrap = h("span", { class: "pay-inline" });
   const mo = h("button", { type: "button", class: "nut", "data-cap": opts.cap ?? "loi", "data-action": opts.action }, opts.nhan);
   mo.addEventListener("click", () => {
@@ -840,8 +841,9 @@ function hangXacNhan(opts: { nhan: string; action: string; cau: string; nutGhi: 
     thoi.addEventListener("click", () => replaceChildren(wrap, mo));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      opts.baoTaiO?.(null);
       const loiNhap = opts.kiem?.() ?? null;
-      if (loiNhap) return hienLoiTaiCho(banner("danger", loiNhap));
+      if (loiNhap) return opts.baoTaiO?.(loiNhap) ? undefined : hienLoiTaiCho(banner("danger", loiNhap));
       ghi.disabled = true;
       show(null);
       try {
@@ -849,8 +851,8 @@ function hangXacNhan(opts: { nhan: string; action: string; cau: string; nutGhi: 
         await load();
         if (bannerEl.hidden) show(banner("info", opts.bao));
       } catch (err) {
-        hienLoiTaiCho(errorBanner(err));
         ghi.disabled = false;
+        if (!(err instanceof ApiError && opts.baoTaiO?.(err))) hienLoiTaiCho(errorBanner(err));
       }
     });
     replaceChildren(wrap, form);
@@ -874,17 +876,44 @@ const oLyDo = (goiY: string): HTMLInputElement => h("input", { type: "text", aut
 /** «Sửa tiền khách đã trả» (ADR-0284 Đ4 mục 2, 3): form hai ô tại chỗ, chỉ gửi ô đã đổi. Ai sửa được và ô nào sửa được do máy chủ gửi (`suaDuoc`); trần cũng máy chủ canh. */
 function nutSuaTienKhach(order: Order, n: NonNullable<NonNullable<TienKhachDon>["nhomKhach"]>): HTMLElement | null {
   if (!n.suaDuoc.khachDaTraDoiTac && !n.suaDuoc.nhoThuHo) return null;
-  const oK = n.suaDuoc.khachDaTraDoiTac ? oSoTien(n.khachDaTraDoiTac) : null;
-  const oX = n.suaDuoc.nhoThuHo ? oSoTien(n.nhoThuHo) : null;
-  const doi = (): Partial<Api.SuaTienKhachInput> => ({
-    ...(oK && parseMoney(oK.value) !== n.khachDaTraDoiTac ? { declaredDeposit: parseMoney(oK.value) } : {}),
-    ...(oX && parseMoney(oX.value) !== n.nhoThuHo ? { nhoThuHo: parseMoney(oX.value) } : {}),
-  });
+  /** Ô số tiền kèm chỗ báo lỗi ngay dưới ô. */
+  const o = (khoa: "k" | "x", nhan: string, so: number) => {
+    const vao = oSoTien(so);
+    if (so === 0) vao.value = "0";
+    const loi = h("span", { class: "field-error", id: `sua-tien-khach-loi-${khoa}`, role: "alert", hidden: true });
+    vao.setAttribute("aria-describedby", loi.id);
+    vao.addEventListener("input", () => datLoi(null));
+    return { khoa, vao, loi, so, doi: () => parseMoney(vao.value) !== so, el: h("label", null, `${nhan} (₫)`, vao, loi) };
+  };
+  const cacO = [
+    ...(n.suaDuoc.khachDaTraDoiTac ? [o("k", NHAN_KHACH_DA_TRA_DOI_TAC, n.khachDaTraDoiTac)] : []),
+    ...(n.suaDuoc.nhoThuHo ? [o("x", NHAN_NHO_THU_HO, n.nhoThuHo)] : []),
+  ];
+  const datLoi = (sai: { khoa: "k" | "x"; cau: string } | null): boolean => {
+    let co = false;
+    for (const x of cacO) {
+      const cau = sai?.khoa === x.khoa ? sai.cau : null;
+      replaceChildren(x.loi, ...(cau ? [icon("alert", 16), cau] : []));
+      x.loi.hidden = cau === null;
+      x.vao.setAttribute("aria-invalid", cau ? "true" : "false");
+      if (!cau) continue;
+      co = true;
+      x.vao.focus({ preventScroll: true });
+      x.el.scrollIntoView({ block: "center" }); // giữa khung: thanh dính cuối trang ở điện thoại không che câu báo
+    }
+    return co;
+  };
+  const doi = (): Partial<Api.SuaTienKhachInput> => Object.fromEntries(cacO.filter((x) => x.doi()).map((x) => [x.khoa === "k" ? "declaredDeposit" : "nhoThuHo", parseMoney(x.vao.value)]));
   return hangXacNhan({
     nhan: NUT_SUA_TIEN_KHACH, action: "sua-tien-khach", nutGhi: "Lưu", cap: "phu",
     cau: CHU_TAM.huongDanSuaTienKhach,
-    o: [...(oK ? [h("label", null, `${NHAN_KHACH_DA_TRA_DOI_TAC} (₫)`, oK)] : []), ...(oX ? [h("label", null, `${NHAN_NHO_THU_HO} (₫)`, oX)] : [])],
-    kiem: () => (Object.keys(doi()).length > 0 ? null : CHU_TAM.suaTienKhachThieu),
+    o: cacO.map((x) => x.el),
+    kiem: () => (cacO.some((x) => x.doi()) ? null : CHU_TAM.suaTienKhachChuaDoi),
+    baoTaiO: (loi) => {
+      if (loi === null) return datLoi(null);
+      const khoa = typeof loi === "string" ? cacO[0]!.khoa : oSaiTienKhach(loi.code);
+      return khoa !== null && datLoi({ khoa, cau: typeof loi === "string" ? loi : loi.message });
+    },
     ghi: () => api(`/api/orders/${encodeURIComponent(order.id)}/tien-khach`, { method: "PUT", body: { expectedUpdatedAt: order.updatedAt, ...doi() } satisfies Api.SuaTienKhachInput }),
     bao: CHU_TAM.baoDaSuaTienKhach,
   });

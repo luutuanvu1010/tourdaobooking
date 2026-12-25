@@ -64,6 +64,10 @@ export function xetSuaTienKhach(i: { cu: HaiSoCuaKhach; moi: HaiSoCuaKhach; phai
   return i.moi.x > i.cu.x ? xetNhoThuHo({ x: i.moi.x, k: i.moi.k, phanTourDao: i.phanTourDao, checkin: i.checkin, kenhTat: i.kenhTat }) : { ok: true };
 }
 
+/** Form «Sửa tiền khách đã trả»: máy chủ từ chối thì ô nào sai, để câu báo đứng ngay dưới ô đó. `null` = không phải lỗi của ô nào (đơn vừa đổi, hết quyền, mất mạng): báo như mọi lệnh. */
+export const oSaiTienKhach = (ma: string): "k" | "x" | null =>
+  ma === "khach_da_tra_vuot" || ma === "o_dat_coc_dang_tat" ? "k" : ma === "thu_ho_vuot" || ma === "thu_ho_ngoai_check_in" || ma === "thu_ho_kenh_tat" ? "x" : null;
+
 /** Chữ nhật ký trước → sau của lệnh sửa, chỉ nêu ô đã đổi; `null` = không ô nào đổi. */
 export function moTaSuaTienKhach(cu: HaiSoCuaKhach, moi: HaiSoCuaKhach): string | null {
   const dong = (n: number): string => `${n.toLocaleString("vi-VN")} ₫`;

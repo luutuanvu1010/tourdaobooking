@@ -78,7 +78,8 @@ export const receiptModule: AppModule = {
       const so = tk.so;
       if (!so) return error(503, "money_unavailable", "Chưa đọc được số tiền của đơn — tải lại rồi thử lại.");
       const sua = !so.daHuy && !so.daXong && can(staff, "order.modify", { ownerId: order.staffId, assigned });
-      const suaK = sua && (!holdsPartner(staff) || (await docHienODatCoc(env.DB, new Date().toISOString()))); // ADR-0236 Đ1: công tắc Tắt thì tài khoản Đối tác không có ô này
+      // ADR-0236 Đ1: công tắc Tắt thì tài khoản Đối tác không có ô này, trừ khi đơn đang ghi số lớn hơn 0: hạ thì luôn được (ADR-0284 Đ4 mục 5), khớp lệnh sửa của máy chủ.
+      const suaK = sua && (so.k > 0 || !holdsPartner(staff) || (await docHienODatCoc(env.DB, new Date().toISOString())));
       return json({
         tienKhach: {
           canThu: so.canThu,

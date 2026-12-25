@@ -77,6 +77,8 @@ export const CHU_TAM = {
   thuHoNguoiXetVuot: "Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Hãy trả đơn để người lập sửa số đó, rồi xác nhận lại.",
   thuHoNguoiXetKhongAp: "Đơn này không nhờ Tour Đảo thu hộ được. Hãy trả đơn để người lập đưa số nhờ thu hộ về 0, rồi xác nhận lại.",
   suaTienKhachThieu: "Nhập số tiền cần sửa.",
+  /** Trên form, bấm Lưu mà hai ô vẫn như đang lưu. */
+  suaTienKhachChuaDoi: "Bạn chưa đổi số nào nên chưa có gì để lưu.",
   suaTienKhachChuaDocTien: "Chưa đọc được số tiền của đơn. Tải lại rồi thử lại.",
   /** L4 — dòng của hướng dẫn viên khi có nhờ thu hộ nhưng khách đã trả đủ phần Tour Đảo bằng đường khác (người lập nâng số khách đã trả, hoặc bớt khách): không gọi là «đã thu hộ đủ». */
   khongCanThuNua: "Khách không còn phải trả thêm ở đơn này",
