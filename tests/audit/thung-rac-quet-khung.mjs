@@ -973,7 +973,7 @@ async function donLuatMoiDaChot(w, dau) {
   await datMoc(w, null);
   chac(await goi(w, "POST", `/api/orders/${id}/payments`, HDV, { soTien: 600_000, hinhThuc: "CASH", nguoiThu: "toi" }), [201], `báo thu ${dau}`);
   const khoan = w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ?", id)[0].id;
-  chac(await goi(w, "POST", `/api/ledger/counterparty-receipts/${khoan}/confirm`, KE_TOAN, {}), [200], `xác nhận tiền mặt ${dau}`);
+  chac(await goi(w, "POST", `/api/ledger/counterparty-receipts/${khoan}/confirm`, KE_TOAN, { vuotDaXem: 60_000 }), [200], `xác nhận tiền mặt ${dau}`); // đối tác nợ 540.000 (mức 10%), thu hộ 600.000: vượt 60.000
   chac(await goi(w, "POST", `/api/orders/${id}/delivered`, KE_TOAN, {}), [200], `bước chốt ${dau}`);
   assert.deepEqual(w.q("SELECT kind_code AS k FROM bil_debt_line WHERE order_id = ? AND kind_code IN ('MUA_GIA_DAI_LY', 'THU_HO') ORDER BY kind_code", id).map((x) => x.k), ["MUA_GIA_DAI_LY", "THU_HO"], "gieo: phiếu chốt có đủ hai dòng mới");
   const congTy = w.q("SELECT party_id AS p FROM v_pty_owner_company LIMIT 1")[0].p;
