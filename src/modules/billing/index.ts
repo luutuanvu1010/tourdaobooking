@@ -537,14 +537,14 @@ export const billingModule: AppModule = {
     // trigger 0079 kiểm lại. Các route /coc/... không trùng tiền tố route nào khác của orders/billing.
     // Duyệt hoàn / duyệt chuyển (đ4a, đ6; ADR-0120 Điều 2): duyệt HOÀN hỏi `deposit.refund.approve` (Quản trị, Toàn quyền); duyệt CHUYỂN hỏi
     // `deposit.transfer.approve` (Kế toán, Quản trị, Toàn quyền). Thân { loai: "hoan" | "chuyen", soTien, lyDo, donNhan? (mã đơn) }; loại khác "chuyen" tính như hoàn.
-    route("POST", "/api/orders/:id/coc/duyet", "office", async ({ env, request, params, staff, baoThayDoi }) => {
+    route("POST", "/api/orders/:id/coc/duyet", "office", async ({ env, request, params, staff, baoThayDoi, soKhachTraDoiTac }) => {
       const raw = await readJson(request);
       const laChuyen = (raw as { loai?: unknown } | null)?.loai === "chuyen";
       if (laChuyen ? !can(staff, "deposit.transfer.approve") : !can(staff, "deposit.refund.approve")) return laChuyen ? CANNOT_APPROVE_TRANSFER() : CANNOT_APPROVE();
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
       if (!(await thongTinGiaoDon(env.DB, id))) return NOT_FOUND();
-      const kq = await ghiDuyet(env.DB, { orderId: id, raw, ai: nguoiGoi(staff) });
+      const kq = await ghiDuyet(env.DB, { orderId: id, raw, ai: nguoiGoi(staff), soKhachTraDoiTac });
       if (!kq.ok) return kq.res;
       baoThayDoi({ orderId: id, thayDoi: "tien" });
       return json({ ok: true, duyetId: kq.value.duyetId }, 201, { location: trangDon(id) });
@@ -583,7 +583,7 @@ export const billingModule: AppModule = {
 
     // Chuyển tiền sang đơn mới (đ6): ô `ledger.write` (Kế toán, Toàn quyền); người chuyển ≠ người duyệt; MỘT lô hai đơn. Thân { duyetId, soTien, nguoiGiu, ngayPhatSinh? }.
     // Bảng tin: báo CẢ hai đơn (một lời gọi trong vòng lặp — hàng rào đếm lời gọi theo văn bản).
-    route("POST", "/api/orders/:id/coc/chuyen", "office", async ({ env, request, params, staff, baoThayDoi, chanGhiHoSoDaXoa }) => {
+    route("POST", "/api/orders/:id/coc/chuyen", "office", async ({ env, request, params, staff, baoThayDoi, chanGhiHoSoDaXoa, soKhachTraDoiTac }) => {
       if (!can(staff, "ledger.write")) return CANNOT_LEDGER();
       const id = params.id!;
       if (!UUID_RE.test(id)) return NOT_FOUND();
@@ -592,7 +592,7 @@ export const billingModule: AppModule = {
       const raw = await readJson(request);
       const daXoa = await chanGhiHoSoDaXoa(...benNguoiGiu(raw)); // ruling 39 (T2-A): người cầm tiền ở Thùng rác ⇒ 410
       if (daXoa) return daXoa;
-      const kq = await ghiChuyen(env.DB, { orderId: id, raw, ai: nguoiGoi(staff, { ghiTien: true }) });
+      const kq = await ghiChuyen(env.DB, { orderId: id, raw, ai: nguoiGoi(staff, { ghiTien: true }), soKhachTraDoiTac });
       if (!kq.ok) return kq.res;
       for (const orderId of [id, kq.value.donNhanId]) baoThayDoi({ orderId, thayDoi: "tien" });
       // ADR-0187 Đ3 mức (a): đơn gốc hoặc đơn nhận do chính người gọi lập ⇒ dấu.

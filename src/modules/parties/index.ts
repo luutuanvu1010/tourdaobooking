@@ -766,7 +766,8 @@ async function tinhGop(ctx: Ctx<"admin">, aId: string, bId: string, homNay: stri
     ctx.gopHoSo.viecCua(aId), ctx.gopHoSo.donNguoiDat(aId), ctx.gopHoSo.soDongNo(aId), ctx.gopHoSo.conNoTraSau(aId), ctx.gopHoSo.donTraSauDaXacNhan(aId),
     hauKiemGop(ctx, aId), hauKiemGop(ctx, bId),
   ]);
-  const ke = keHoachGop(A.hs, B.hs, { ...viec, donLechTien: don.lechTien, donConNoTraSau: conNo, hauKiem: { a: hkA, b: hkB }, donTienDoi: don.tienDoi }, homNay);
+  const donSoMoiThieuDoiTac = don.maSoMoi.length > 0 && aId !== bId && !(await ctx.gopHoSo.laDoiTacTraPhi(bId)) ? don.maSoMoi : [];
+  const ke = keHoachGop(A.hs, B.hs, { ...viec, donSoMoiThieuDoiTac, donLechTien: don.lechTien, donConNoTraSau: conNo, hauKiem: { a: hkA, b: hkB }, donTienDoi: don.tienDoi }, homNay);
   // ADR-0188 mục 4(a): hồ sơ phụ có đơn Trả sau đã xác nhận (kể cả hết nợ) chỉ gộp vào hồ sơ chính có hạn mức còn hiệu lực, không đơn quá hạn — cùng cổng `kiemTraSau` của
   // đường đổi bên đặt (`soTienDon: 0`). Không kiểm được ⇒ 503 (không đoán «đủ hạn mức»). Qua ⇒ giữ phiên bản đã đọc để lô gộp gác.
   let gacTraSau: number | null = null;

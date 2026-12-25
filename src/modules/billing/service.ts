@@ -31,14 +31,15 @@ import { trangThaiBienLai } from "../../shared/bien-lai";
 import { CAU_CONG_TY_THU_TRUNG, CAU_QUYET_TOAN_TRUNG, cauDoiTacConNo } from "../../shared/cong-no-dai-ly";
 import { coNopChoCuaBen, coNopChoCuaNguoi, laPhieuKhoanNopDaXacNhan, lanThuKemKhoanNop, nguoiGiuCoQuyenDoiTac, nopCuaDon } from "./khoan-nop-repo";
 import { kenhThuCuaDon } from "./kenh-thu-repo";
-import { donLuatMoiTrong, luatMoiCuaDon, type DonLuatMoi } from "./so-luong-a-repo";
+import { donLuatMoiTrong, luatMoiCuaDon, soDuDonMoi, type DonLuatMoi } from "./so-luong-a-repo";
+import { gopSoMoi, laPhiaDoiTacSoMoi, phanLoaiSoMoi } from "./so-moi-rules";
 import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "../../shared/so-luong-a";
 import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { donTraSauTheoId } from "./tra-sau-repo";
 import { CAU_HOAN_SAU_GIAO } from "../../shared/phan-dinh";
 import { MA_LOI_TRUNG, kiemTrung, type UngVienTrung } from "../../shared/luat-trung";
 import {
-  CAU_DA_NOP, LY_DO_DIEU_CHINH_TOI_THIEU, METHOD_CODES, benDatHuong, boNoPhanDinh, tachKhoanPhanDinh, congVaoTach, CAU_TU_NOP_PHAN_DINH, canDoiChieu, cumDoiChieu, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, type PhanChoNguoiThu, cauLoiCsdlThuongMai, conLai, dongThuongMaiTu, khoanMoiDoiChieu, laKhoanPhiaDoiTac, sinhPhieuDaGiao, sinhPhieuChotLuatMoi, CAU_DON_VUA_DOI, tinhTrangThuongMai, type DoiChieuRow, type DongThuongMai, type TinhTrangThuongMai, dong, khoanChoXacNhan, kiemDaoLanThu, kiemDieuChinh, kiemHoanNguoiGiu, kiemQuyetToan, soDuCap, lyDoChuaGiaoDuoc, phanMayGhi, sinhDongMayGhi, theoCongNoDaiLy, type PhieuDaiLyCuaDon, khongTinhDuocCoc, lyDoChuaHoanThanh, nhaCungCapTheoSo, type CheSoDu, ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy,
+  daTraTheoThuCho, CAU_DA_NOP, LY_DO_DIEU_CHINH_TOI_THIEU, METHOD_CODES, benDatHuong, boNoPhanDinh, tachKhoanPhanDinh, congVaoTach, CAU_TU_NOP_PHAN_DINH, canDoiChieu, cumDoiChieu, nhaCungCapCuaDon, phanChuaThuNhaCungCap, soDuGiuHo, type PhanChoNguoiThu, cauLoiCsdlThuongMai, conLai, dongThuongMaiTu, khoanMoiDoiChieu, laKhoanPhiaDoiTac, sinhPhieuDaGiao, sinhPhieuChotLuatMoi, CAU_DON_VUA_DOI, tinhTrangThuongMai, type DoiChieuRow, type DongThuongMai, type TinhTrangThuongMai, dong, khoanChoXacNhan, kiemDaoLanThu, kiemDieuChinh, kiemHoanNguoiGiu, kiemQuyetToan, soDuCap, lyDoChuaGiaoDuoc, phanMayGhi, sinhDongMayGhi, theoCongNoDaiLy, type PhieuDaiLyCuaDon, khongTinhDuocCoc, lyDoChuaHoanThanh, nhaCungCapTheoSo, type CheSoDu, ngayPhatSinh, sinhDongDao, sinhDongHoanKhach, sinhDongLanThu, sinhDongQuyetToan, sinhDongXacNhanCongTy,
   hieuLuc, soDuTheoBen, nhomDonCuaBen, nopTruocChoChot, nopTruocTheoDon, LOAI_DONG_THUONG_MAI, type LineDraft, type LineRow, type MethodCode, type ReceiptRow, type SoTienDon,
 } from "./rules";
 
@@ -560,6 +561,8 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     phaiThuLucGiao: luatMoi ? null : (hienHanh?.phaiThu ?? null), // ADR-0283 Đ8: đơn theo luật sổ mới không so đã thu bán lẻ với phải thu
     che: cheSoDu(quyen, ai, lines.map(toLineRow), receipts.map(toReceiptRow)),
   });
+  const quayDaTra = luatMoi && ai.laKeToan && !quyen.laDoiTac ? [...daTraTheoThuCho(receipts.map(toReceiptRow))].filter(([p, v]) => p !== congTyId && v > 0) : [];
+  const tenQuay = quayDaTra.length > 0 ? await partyLabels(db, quayDaTra.map(([p]) => p)) : new Map<string, { label: string }>();
   return {
     phaiThu: phaiThuNay,
     // Dương khi đơn có giảm trừ đã phân định: trang đơn ghi rõ một dòng, không để số "phải thu" đổi không lời giải thích.
@@ -597,6 +600,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
           choXacNhan,
           choBenKia,
           ...(choNhanVien.length > 0 ? { choNhanVien } : {}),
+          ...(quayDaTra.length > 0 ? { hoanPhanQuay: quayDaTra.map(([partyId, daTra]) => ({ partyId, ten: tenQuay.get(partyId)?.label ?? "Nhà cung cấp", daTra })) } : {}),
         }
       : null,
     coc: coc && luatMoi ? cocLuatMoi(coc) : coc,
@@ -1120,7 +1124,12 @@ export async function ghiQuyetToan(db: D1Database, input: { raw: unknown; ai: Ng
     let nopTruoc = 0;
     if (b.chieu === "tra") {
       const tt = await orderState(db, p.orderId);
-      nopTruoc = nopTruocChoChot({ lines: dongDon.map(toLineRow), ben: b.partyId, congTyId, daHuy: tt?.status === "cancelled", daQuaBuoc: tt?.delivered_at != null });
+      const dongSo = dongDon.map(toLineRow);
+      const luatMoi = await luatMoiCuaDon(db, p.orderId);
+      // ADR-0283 Đ10, Đ11: đơn luật sổ mới, phía đối tác — trước bước chốt MỌI số Công ty nợ là «Nộp trước», kể cả phần không mang dấu nộp (lớp CSDL: `bil_debt_line_basis_pay_early`).
+      nopTruoc = luatMoi && laPhiaDoiTacSoMoi({ benDat: luatMoi.benDat, ben: b.partyId, lines: dongSo })
+        ? phanLoaiSoMoi({ so: soDuCap(dongSo, b.partyId, congTyId), daHuy: tt?.status === "cancelled", daChot: tt?.delivered_at != null }).nopTruoc
+        : nopTruocChoChot({ lines: dongSo, ben: b.partyId, congTyId, daHuy: tt?.status === "cancelled", daQuaBuoc: tt?.delivered_at != null });
     }
     const k = kiemQuyetToan({ chieu: b.chieu, soDu: soDuCap(dongDon.map(toLineRow), b.partyId, congTyId), soTien: p.amount, maDon: dongDon[0]?.order_code ?? "này", nopTruoc });
     if (!k.ok) return loi(409, k.ma, k.cau);
@@ -1133,7 +1142,7 @@ export async function ghiQuyetToan(db: D1Database, input: { raw: unknown; ai: Ng
   const stmts = [
     postingPlainStatement(db, { id: postingId, kind: "SETTLEMENT", orderId: phanBo.length === 1 ? phanBo[0]!.orderId : null, reason: ghiChu.value, reversesPostingId: null, occurredDate: ngay.value, dueSnapshot: null, at, by: input.ai.staffId, ghiTien: input.ai.ghiTien }),
     ...drafts.map((d) => lineIfPostingStatement(db, lineOf(d, postingId, d.orderId, null, at, input.ai.staffId))),
-    auditStatement(db, { staffId: input.ai.staffId, action: "ledger_settlement", at, targetType: "party", targetId: b.partyId, detail: `${b.chieu === "nop" ? "nộp về công ty" : "công ty trả"} · ${phanBo.length} đơn` }),
+    auditStatement(db, { staffId: input.ai.staffId, action: "ledger_settlement", at, targetType: "party", targetId: b.partyId, detail: `${b.chieu === "nop" ? "nộp về công ty" : "công ty trả"} · ${phanBo.length} đơn${b.chieu === "tra" && ghiChu.value ? ` · ${ghiChu.value}` : ""}` }), // số chứng từ của Kế toán (lời chủ 25/12/2026) nằm ở ghi chú
   ];
   try {
     await db.batch(stmts);
@@ -1143,9 +1152,28 @@ export async function ghiQuyetToan(db: D1Database, input: { raw: unknown; ai: Ng
     // Người khác vừa ghi nộp / xác nhận giữa lúc đọc và lúc ghi → trigger 0080 huỷ cả lô.
     if (loiTrigger(e, "attribution_tu_nop")) return loi(409, "attribution_tu_nop", CAU_TU_NOP_PHAN_DINH);
     if (loiTrigger(e, "settlement_sign_flip")) return loi(409, "stale", "Số tiền người này chưa nộp về công ty vừa thay đổi — tải lại rồi thử lại.");
+    if (loiTrigger(e, "tra_truoc_chot")) return loi(409, "stale", "Trạng thái đơn vừa thay đổi — tải lại rồi thử lại.");
     throw e;
   }
   return { ok: true, value: { orderIds: phanBo.map((p) => p.orderId) } };
+}
+
+/**
+ * Khoản hoàn cho khách thuộc phần nào của đơn (lời chủ 25/12/2026, điểm 4; lát L6) — CHỈ đơn theo luật sổ mới. Ghi vào cột sẵn có `collected_for_party_id` của khoản hoàn («thu cho ai» của khoản thu):
+ * quầy nhà cung cấp, hoặc null = Công ty (Tour Đảo). Đơn không có tiền khách trả cho quầy thì không hỏi. Có mà không nói ⇒ từ chối, không đoán: đoán sai là khách bị thu hai lần.
+ */
+function phanCuaKhoanHoan(i: { raw: unknown; nguoiTra: string; congTyId: string; receipts: readonly ReceiptRow[]; daThu: number; soTien: number }): KetQua<string | null> {
+  const quay = new Map([...daTraTheoThuCho(i.receipts)].filter(([id, so]) => id !== i.congTyId && so > 0));
+  const chon = i.raw && typeof i.raw === "object" ? (i.raw as { nhaCungCapPartyId?: unknown }).nhaCungCapPartyId : i.raw;
+  const phan = quay.has(i.nguoiTra) && chon === undefined ? i.nguoiTra : chon;
+  if (phan === undefined && quay.size === 0) return { ok: true, value: null };
+  if (phan === undefined && i.raw === undefined) return loi(400, "can_chon_phan_hoan", CHU_TAM.hoanChonPhan);
+  if (phan === "tour_dao" && !quay.has(i.nguoiTra)) {
+    const con = Math.max(0, i.daThu - [...quay.values()].reduce((s, x) => s + x, 0));
+    return i.soTien > con ? loi(400, "invalid_input", CHU_TAM.hoanPhanTourDaoVuot(dong(con))) : { ok: true, value: null };
+  }
+  if (typeof phan !== "string" || typeof i.raw === "string" || !quay.has(phan) || (quay.has(i.nguoiTra) && phan !== i.nguoiTra)) return loi(400, "invalid_input", CHU_TAM.hoanPhanSai);
+  return i.soTien > quay.get(phan)! ? loi(400, "invalid_input", CHU_TAM.hoanPhanQuayVuot(dong(quay.get(phan)!))) : { ok: true, value: phan };
 }
 
 /** Hoàn khách (ADR-0026 điều 5, M2): khoản thu "trả lại khách" + (người trả không phải công ty) dòng hoàn khách công ty → người trả. Không hoàn quá số đã thu. */
@@ -1168,9 +1196,13 @@ export async function ghiHoanKhach(db: D1Database, input: { raw: unknown; ai: Ng
   // ADR-0089 (H-C7): đơn HUỶ không trả dư tự do — hoàn qua khoản duyệt (lớp CSDL: trigger coc_needs_approval).
   if (state.status === "cancelled") return loi(409, "coc_needs_approval", "Đơn huỷ: hoàn qua “Duyệt hoàn thu trước” rồi “Ghi chi hoàn”.");
   // ADR-0088 đ4 (iv), ADR-0116 đ7: hoàn sau Đã giao chỉ đi qua màn Phân định trách nhiệm (phan-dinh.ts) — route này giữ làm hàng rào (lớp CSDL: trigger bil_receipt_after_delivered, 0135).
-  if (state.delivered_at) return HOAN_SAU_GIAO();
+  const luatMoi = await luatMoiCuaDon(db, b.orderId);
+  if (state.delivered_at) return luatMoi ? DON_MOI_DA_CHOT(CHU_TAM.sauChotHoanKhach) : HOAN_SAU_GIAO();
   const daThu = conLai(receipts.map(toReceiptRow), 0, state.status).daThu;
   if (so.value > daThu) return loi(400, "invalid_input", "Không hoàn quá số khách đã trả.");
+  if (!luatMoi && b.thuocPhan !== undefined) return loi(400, "invalid_input", CHU_TAM.hoanPhanKhongAp);
+  const thuocPhan = luatMoi ? phanCuaKhoanHoan({ raw: b.thuocPhan, nguoiTra, congTyId, receipts: receipts.map(toReceiptRow), daThu, soTien: so.value }) : { ok: true as const, value: null };
+  if (!thuocPhan.ok) return thuocPhan;
   if (nguoiTra !== congTyId) {
     // ADR-0092 Đ3 (KT09): người trả không phải công ty chỉ hoàn trong số đang giữ cho đơn (lớp CSDL: trigger bil_refund_within_held, 0082).
     // ADR-0251 Q3.2: số đang giữ để hoàn khách bỏ dòng phân định và dòng phí đưa đón — đúng tập của trigger `bil_refund_within_held` (0224); nợ phí không thành «tiền giữ».
@@ -1186,7 +1218,7 @@ export async function ghiHoanKhach(db: D1Database, input: { raw: unknown; ai: Ng
   const stmts: D1PreparedStatement[] = [
     receiptRefundStatement(db, {
       id: receiptId, orderId: b.orderId, kind: "CUSTOMER_REFUND", amount: so.value, collectorPartyId: nguoiTra, collectorRole: nguoiTra === congTyId ? "COMPANY" : "STAFF",
-      method: b.hinhThuc, stage: state.delivered_at ? "AT_DELIVERY" : "PREPAID", occurredDate: ngay.value, note: ghiChu.value, at, by: input.ai.staffId,
+      method: b.hinhThuc, stage: state.delivered_at ? "AT_DELIVERY" : "PREPAID", occurredDate: ngay.value, note: ghiChu.value, at, by: input.ai.staffId, collectedForPartyId: thuocPhan.value,
     }),
     auditStatement(db, { orderId: b.orderId, staffId: input.ai.staffId, action: "ledger_refund", at }),
   ];
@@ -1322,6 +1354,8 @@ export async function ghiDieuChinh(db: D1Database, input: { raw: unknown; ai: Ng
 const DAO_SAU_GIAO = () => loi(409, "receipt_after_delivered", "Đơn đã tới bước Đối tác đã trả đủ — không huỷ riêng một khoản thu được. Dùng “Sửa khoản thu đã ghi”.");
 /** ADR-0088 đ4 (iv); đuôi câu đổi theo ADR-0116 đ7. */
 const HOAN_SAU_GIAO = () => loi(409, "refund_after_delivered", CAU_HOAN_SAU_GIAO);
+/** ADR-0283 Đ9 (lát L6): lệnh sau bước chốt không còn ở đơn theo luật sổ mới. Lớp CSDL: trigger `bil_receipt_basis_delivered`, `bil_attribution_basis`. */
+export const DON_MOI_DA_CHOT = (cau: string) => loi(409, "don_moi_da_chot", cau);
 const CHUYEN_KHOA = () =>
   loi(409, "coc_transfer_locked", "Tiền này đã chuyển sang đơn mới — không huỷ riêng một phía của lần chuyển được. Cần sửa thì báo Quản trị hệ thống.");
 const DAO_THUONG_MAI = () =>
@@ -1376,19 +1410,45 @@ function tachSoDu(soDu: readonly { party_id: string; label: string | null; balan
   return out;
 }
 /** Số dư cuối ngày cho bảng kiểm khoá tháng (ADR-0080 D1), tách khoản phân định (ADR-0116). */
-export async function soDuTheoBenTaiNgay(db: D1Database, ngay: string): Promise<{ ten: string; soDu: number; khoanPhanDinh?: number }[]> {
-  const [soDu, khoan] = await Promise.all([balancesAt(db, ngay), phanDinhTheoBen(db, ngay)]);
-  return tachSoDu(soDu, khoan).map((r) => ({ ten: r.ten, soDu: r.dangGiu, ...(r.khoan > 0 ? { khoanPhanDinh: r.khoan } : {}) }));
+export async function soDuTheoBenTaiNgay(db: D1Database, ngay: string): Promise<NonNullable<KySoResponse["bangKiem"]>["soDuCuoiThang"]> {
+  const [soDu, khoan, moi] = await Promise.all([balancesAt(db, ngay), phanDinhTheoBen(db, ngay), soMoiTheoBen(db, ngay)]);
+  // ADR-0283 Đ11: phần của đơn luật sổ mới tách ra ba số, không bù vào «Số dư» của đơn luật cũ. Bên không có đơn luật mới: đúng như trước.
+  return (await themBenThieu(db, tachSoDu(soDu, khoan), [...moi.keys()])).map((r) => {
+    const m = moi.get(r.partyId);
+    return {
+      ten: r.ten, soDu: r.dangGiu - (m?.rong ?? 0), ...(r.khoan > 0 ? { khoanPhanDinh: r.khoan } : {}),
+      ...(m && m.nopTruoc > 0 ? { nopTruoc: m.nopTruoc } : {}), ...(m && m.noTheoSo > 0 ? { noTheoSo: m.noTheoSo } : {}), ...(m && m.congTyNo > 0 ? { congTyNo: m.congTyNo } : {}),
+    };
+  });
+}
+/** ADR-0283 Đ11: phần đơn luật sổ mới của từng bên tính đến ngày `ngay`, phân loại theo TỪNG ĐƠN rồi cộng từng loại (không bù giữa các đơn). `rong` = tổng số dư sổ của các đơn đó, để bỏ khỏi số dư chung. */
+async function soMoiTheoBen(db: D1Database, ngay: string): Promise<Map<string, { rong: number; noTheoSo: number; nopTruoc: number; congTyNo: number }>> {
+  const out = new Map<string, { rong: number; noTheoSo: number; nopTruoc: number; congTyNo: number }>();
+  for (const d of await soDuDonMoi(db, ngay)) {
+    const c = out.get(d.ben) ?? { rong: 0, noTheoSo: 0, nopTruoc: 0, congTyNo: 0 };
+    const l = phanLoaiSoMoi(d);
+    out.set(d.ben, { rong: c.rong + d.so, noTheoSo: c.noTheoSo + l.noTheoSo, nopTruoc: c.nopTruoc + l.nopTruoc, congTyNo: c.congTyNo + l.congTyNo });
+  }
+  return out;
+}
+/** Thêm hàng số dư 0 cho bên không có trong view số dư (các đơn của họ cộng lại vừa bằng 0) mà vẫn có số phải hiện. */
+async function themBenThieu(db: D1Database, ds: ReturnType<typeof tachSoDu>, ben: readonly string[]): Promise<ReturnType<typeof tachSoDu>> {
+  const thieu = [...new Set(ben)].filter((p) => !ds.some((r) => r.partyId === p));
+  if (thieu.length === 0) return ds;
+  const nhan = await partyLabels(db, thieu);
+  return [...ds, ...thieu.map((p) => ({ partyId: p, ten: nhan.get(p)?.label ?? "—", dangGiu: 0, khoan: 0 }))];
 }
 
 /**
  * ADR-0281 Đ3 mục 1: tổng khoản nộp trước chờ chốt của TỪNG BÊN — tính theo từng đơn bằng hàm của Đ1 rồi cộng lên. Câu đọc chỉ chọn đơn còn trong khoảng chờ; số do hàm thuần tính
- * (không có nơi thứ hai tự cộng). Bài đối chiếu: tiêu chí 10 ở src/don-doi-tac-theo-no-0280.test.ts.
+ * (không có nơi thứ hai tự cộng). Bài đối chiếu: tiêu chí 10 ở src/don-doi-tac-theo-no-0280.test.ts. Chỉ đơn luật cũ: đơn luật sổ mới đi `soMoiTheoBen` (ADR-0283 Đ11).
  */
 async function nopTruocTheoBen(db: D1Database, congTyId: string | null): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (!congTyId) return out;
-  const lines = (await linesNopTruocChoChot(db)).map((l) => ({ orderId: l.order_id, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, agentDebtBasis: l.agent_debt_basis === 1 }));
+  const rows = await linesNopTruocChoChot(db);
+  const donMoi = await donLuatMoiTrong(db, [...new Set(rows.map((l) => l.order_id))]);
+  const lines = rows.filter((l) => !donMoi.has(l.order_id)).map((l) => ({ orderId: l.order_id, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, agentDebtBasis: l.agent_debt_basis === 1 }));
   const ben = new Set(lines.filter((l) => l.agentDebtBasis && l.debtorPartyId === congTyId).map((l) => l.creditorPartyId));
   for (const b of ben) {
     let tong = 0;
@@ -1400,26 +1460,30 @@ async function nopTruocTheoBen(db: D1Database, congTyId: string | null): Promise
 
 /** Màn sổ của Kế toán (ADR-0026 điều 7): số dư mọi bên, khoản chờ xác nhận («Công ty thu», khách trả bên kia), khoản thu chưa rõ người thu. */
 export async function soCongNo(db: D1Database): Promise<SoCongNoResponse> {
-  const [soDuSo, khoan, cho, chuaRo, congTyId] = await Promise.all([balancesWithOwner(db), phanDinhTheoBen(db, "9999-12-31"), pendingCompany(db), unknownReceipts(db), ownerCompanyId(db)]);
-  const nopTruoc = await nopTruocTheoBen(db, congTyId);
+  const [soDuSo, khoan, cho, chuaRo, congTyId, moi] = await Promise.all([balancesWithOwner(db), phanDinhTheoBen(db, "9999-12-31"), pendingCompany(db), unknownReceipts(db), ownerCompanyId(db), soMoiTheoBen(db, "9999-12-31")]);
+  const nopTruocCu = await nopTruocTheoBen(db, congTyId);
   // ADR-0238 Phần 2 (Task 6 phần 2; kế hoạch Task 6 Bước 1 «bỏ hàng hồ sơ đã xoá có số dư 0»): hàng «chỉ có khoản phân định» (tổng số dư 0 — khoản bù bằng dòng loại khác) của hồ sơ ở
   // Thùng rác bị bỏ KHỎI DANH SÁCH; dòng sổ không lọc. Ruling 33(c): ba ô tổng tính trên TOÀN BỘ sổ (`tatCa` — cùng nguồn bảng khoá tháng), không trên danh sách đã lọc — xoá chỉ ẩn
   // hàng, không đổi số tổng. Bảng khoá tháng (soDuTheoBenTaiNgay) giữ cả hàng đó (ruling 33(b)). Một câu đọc Thùng rác cho cả danh sách (soát m5).
-  const tachRa = tachSoDu(soDuSo, khoan);
-  // ADR-0281 Đ3 mục 1: bên có khoản nộp trước mà số dư sổ bằng 0 (giữ ở đơn này đúng bằng số nộp trước ở đơn khác) không có trong view số dư ⇒ thêm hàng, số dư sổ 0.
-  const thieu = [...nopTruoc.keys()].filter((p) => !tachRa.some((r) => r.partyId === p));
-  const nhanThieu = thieu.length > 0 ? await partyLabels(db, thieu) : new Map<string, { label: string }>();
-  const goc = [...tachRa, ...thieu.map((p) => ({ partyId: p, ten: nhanThieu.get(p)?.label ?? "—", dangGiu: 0, khoan: 0 }))];
+  // ADR-0281 Đ3 mục 1: bên có khoản nộp trước mà số dư sổ bằng 0 (giữ ở đơn này đúng bằng số nộp trước ở đơn khác) không có trong view số dư ⇒ thêm hàng, số dư sổ 0. ADR-0283 Đ11 cũng vậy.
+  const goc = await themBenThieu(db, tachSoDu(soDuSo, khoan), [...nopTruocCu.keys(), ...moi.keys()]);
   // `dangGiu` từ đây là SỐ DƯ CÒN LẠI sau khi bỏ khoản nộp trước ra (khoản này nằm ở phía «công ty nợ» của sổ ⇒ cộng lại); phần còn lại vẫn bù giữa các đơn như trước.
-  const tatCa = goc.map((r) => ({ ...r, nopTruoc: nopTruoc.get(r.partyId) ?? 0, dangGiu: r.dangGiu + (nopTruoc.get(r.partyId) ?? 0) }));
-  const benDaXoa = await hoSoDaXoaTrongDs(db, tatCa.filter((r) => r.dangGiu + r.khoan === 0 && r.nopTruoc === 0).map((r) => r.partyId));
+  // ADR-0283 Đ11: bỏ hẳn phần đơn luật sổ mới của phía đối tác ra khỏi số được bù; phần đó cộng theo từng đơn ở `moi`.
+  const tatCa = goc.map((r) => {
+    const cu = nopTruocCu.get(r.partyId) ?? 0;
+    const m = moi.get(r.partyId);
+    const dangGiu = r.dangGiu + cu - (m?.rong ?? 0);
+    return { ...r, dangGiu, nopTruoc: cu + (m?.nopTruoc ?? 0), noTheoSo: m?.noTheoSo ?? 0, congTyNoMoi: m?.congTyNo ?? 0, soMoi: m ? gopSoMoi(dangGiu, m) : undefined };
+  });
+  const benDaXoa = await hoSoDaXoaTrongDs(db, tatCa.filter((r) => r.dangGiu + r.khoan === 0 && r.nopTruoc === 0 && r.soMoi === undefined).map((r) => r.partyId));
   const soDu = tatCa.filter((r) => !benDaXoa.has(r.partyId));
   const daXoa = await donDaXoaTrong(db, [...cho, ...chuaRo].map((r) => r.order_id)); // ADR-0165 Đ3: dòng giữ nguyên, kèm «Đơn đã xoá»
   return {
-    soDu: soDu.map((r) => ({ partyId: r.partyId, ten: r.ten, dangGiu: r.dangGiu, ...(r.khoan > 0 ? { khoanPhanDinh: r.khoan } : {}), ...(r.nopTruoc > 0 ? { nopTruoc: r.nopTruoc } : {}) })),
+    soDu: soDu.map((r) => ({ partyId: r.partyId, ten: r.ten, dangGiu: r.dangGiu, ...(r.khoan > 0 ? { khoanPhanDinh: r.khoan } : {}), ...(r.nopTruoc > 0 ? { nopTruoc: r.nopTruoc } : {}), ...(r.soMoi ? { soMoi: r.soMoi } : {}) })),
     tongDangGiu: tatCa.reduce((t, r) => t + (r.dangGiu > 0 ? r.dangGiu : 0), 0),
-    tongCongTyNo: tatCa.reduce((t, r) => t + (r.dangGiu < 0 ? -r.dangGiu : 0), 0),
+    tongCongTyNo: tatCa.reduce((t, r) => t + (r.dangGiu < 0 ? -r.dangGiu : 0) + r.congTyNoMoi, 0),
     tongNopTruoc: tatCa.reduce((t, r) => t + r.nopTruoc, 0),
+    tongNoTheoSo: tatCa.reduce((t, r) => t + r.noTheoSo, 0),
     tongPhanDinh: tatCa.reduce((t, r) => t + r.khoan, 0),
     choXacNhan: cho.map((r) => ({
       receiptId: r.receipt_id, orderId: r.order_id, maDon: r.order_code, soTien: r.amount, ngay: r.occurred_date, nguoiKhai: r.nguoi_khai ?? "—", loai: loaiCho(r.collector_role_code), benKia: r.ben_kia,
@@ -1439,22 +1503,36 @@ export async function soCongNoBen(db: D1Database, partyId: string): Promise<SoCo
   const [lines, soDu, trangThai, nhan] = await Promise.all([linesOfParty(db, partyId), balanceOfParty(db, partyId), orderStatesOfParty(db, partyId), partyLabels(db, [partyId])]);
   if (lines.length === 0 || !nhan.has(partyId)) return null;
   const tt = new Map(trangThai.map((r) => [r.id, { status: r.status, deliveredAt: r.delivered_at, completedAt: r.completed_at, daXoa: r.is_trashed === 1 }]));
+  // ADR-0283 Đ11: đơn luật sổ mới mà bên này là phía đối tác — chia nhóm riêng.
+  const luatMoi = await donLuatMoiTrong(db, trangThai.map((o) => o.id));
+  const dongTheoDon = new Map<string, ReturnType<typeof toLineRow>[]>();
+  for (const l of lines) if (l.order_id && luatMoi.has(l.order_id)) dongTheoDon.set(l.order_id, [...(dongTheoDon.get(l.order_id) ?? []), toLineRow(l)]);
+  const donMoi = new Map([...dongTheoDon].filter(([id, ds]) => laPhiaDoiTacSoMoi({ benDat: luatMoi.get(id)!.benDat, ben: partyId, lines: ds })).map(([id]) => [id, { daHuy: tt.get(id)?.status === "cancelled", daChot: tt.get(id)?.deliveredAt != null }]));
   // ADR-0281 Đ3: khoản nộp trước chờ chốt theo từng đơn — cùng hàm của Đ1; trạng thái đơn từ view công bố (đã đọc cho nhãn).
   const nopTruocDon = nopTruocTheoDon(lines.map(toLineRow), partyId, congTyId, (id) => { const o = tt.get(id); return o ? { daHuy: o.status === "cancelled", daQuaBuoc: o.deliveredAt !== null } : null; });
-  const nhom = nhomDonCuaBen(lines.map((l) => ({ orderId: l.order_id, maDon: l.order_code, ngay: l.occurred_date, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, kind: l.kind_code })), partyId, congTyId, nopTruocDon);
+  const nhom = nhomDonCuaBen(lines.map((l) => ({ orderId: l.order_id, maDon: l.order_code, ngay: l.occurred_date, debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, kind: l.kind_code })), partyId, congTyId, nopTruocDon, donMoi);
   // ADR-0165 Đ3 (Task 5): đơn đã xoá giữ dòng (số không đổi); nhãn trạng thái thành «Đơn đã xoá» — màn chỉ dành Kế toán, Toàn quyền (nội bộ) nên giữ mã đơn.
-  const luatMoi = await donLuatMoiTrong(db, trangThai.filter((o) => o.status === "cancelled").map((o) => o.id)); // ADR-0284 Đ8: chỉ đơn huỷ mới có nhãn «cọc còn giữ»
   const dto = (benDangGiu: boolean) => (d: (typeof nhom.dangGiu)[number]) => ({
     orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngayGanNhat, soTien: d.soTien, daHuy: !!d.orderId && tt.get(d.orderId)?.status === "cancelled",
-    trangThai: d.orderId && tt.get(d.orderId)?.daXoa ? CHU_DON_DA_XOA : nhanDonTrongSo(d.orderId ? tt.get(d.orderId) ?? null : null, benDangGiu, d.orderId !== null && luatMoi.get(d.orderId)?.benDat === partyId),
+    trangThai: d.orderId && tt.get(d.orderId)?.daXoa ? CHU_DON_DA_XOA : nhanDonTrongSo(d.orderId ? tt.get(d.orderId) ?? null : null, benDangGiu, d.orderId !== null && luatMoi.get(d.orderId)?.benDat === partyId), // ADR-0284 Đ8: không «cọc còn giữ»
   });
-  const congCacDon = nhom.x - nhom.y + nhom.z - nhom.w;
+  // ADR-0283 Đ10: trần của nút «Công ty trả» = số Công ty đang nợ theo sổ ở đơn (đúng phép tính của lệnh `ghiQuyetToan`); đơn ở Thùng rác không có nút (máy chủ cũng chặn).
+  const congTyNoDto = (d: (typeof nhom.dangGiu)[number]) => {
+    const duoc = d.orderId && donMoi.has(d.orderId) && !tt.get(d.orderId)?.daXoa ? Math.max(0, -soDuCap(dongTheoDon.get(d.orderId)!, partyId, congTyId)) : 0;
+    return { ...dto(false)(d), ...(duoc > 0 ? { traDuoc: duoc } : {}) };
+  };
+  const congCacDon = nhom.x - nhom.y + nhom.z - nhom.w + nhom.v;
+  const cong = (ds: typeof nhom.dangGiu, moi: boolean) => ds.filter((d) => (d.orderId !== null && donMoi.has(d.orderId)) === moi).reduce((t, d) => t + d.soTien, 0);
+  const congTyNoMoi = cong(nhom.congTyNo, true);
+  const soMoi = gopSoMoi(nhom.x - (nhom.y - congTyNoMoi), { noTheoSo: nhom.v, congTyNo: congTyNoMoi });
   return {
     partyId, ten: nhan.get(partyId)!.label, soDu, conLai: soDu + nhom.w, congConLai: congCacDon + nhom.w,
     dangGiu: { don: nhom.dangGiu.map(dto(true)), tong: nhom.x },
-    congTyNo: { don: nhom.congTyNo.map(dto(false)), tong: nhom.y },
+    congTyNo: { don: nhom.congTyNo.map(congTyNoDto), tong: nhom.y },
     nopTruoc: { don: nhom.nopTruoc.map(dto(false)), tong: nhom.w },
     khoanPhanDinh: { don: nhom.phanDinh.map(dto(true)), tong: nhom.z },
+    noTheoSo: { don: nhom.noTheoSo.map(dto(true)), tong: nhom.v },
+    ...(soMoi ? { soMoi } : {}),
     congCacDon, lech: soDu - congCacDon,
   };
 }

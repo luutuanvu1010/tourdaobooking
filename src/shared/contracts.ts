@@ -2938,7 +2938,8 @@ export interface OrderPaymentsResponse {
    * «Công ty đã nhận»); `choBenKia` = id khoản thu khách trả cho bên đặt / tại quầy nhà cung cấp chờ «Bên kia đã nhận» (ADR-0132).
    * `choNhanVien` (ADR-0287) = id khoản tiền mặt nhân viên đã thu chờ Kế toán xác nhận — chỉ ở đơn theo luật sổ mới, vắng khi không có.
    */
-  keToan: { dangGiu: { partyId: string; ten: string; soTien: number; choXacNhan: number }[]; choXacNhan: string[]; choBenKia: string[]; choNhanVien?: string[] } | null;
+  /** `hoanPhanQuay` (lời chủ 25/12/2026; chỉ đơn theo luật sổ mới có tiền khách trả cho quầy, không tài khoản Đối tác): các quầy và số khách đã trả, để Kế toán chọn khoản hoàn thuộc phần nào. */
+  keToan: { dangGiu: { partyId: string; ten: string; soTien: number; choXacNhan: number }[]; choXacNhan: string[]; choBenKia: string[]; choNhanVien?: string[]; hoanPhanQuay?: { partyId: string; ten: string; daTra: number }[] } | null;
   /** ADR-0089: tiền cọc của ĐƠN HUỶ (null với đơn không huỷ). */
   coc: CocDonDto | null;
   /**
@@ -3153,18 +3154,26 @@ export interface KhoanTrachNhiemDto { id: string; maDon: string; soTien: number;
 export interface KhoanCuaToiResponse { khoan: KhoanTrachNhiemDto[] }
 
 /** `GET /api/ledger` (Kế toán, Toàn quyền): số dư từng bên với công ty, khoản "Công ty thu" chờ xác nhận, khoản thu chưa rõ người thu. */
+/**
+ * ADR-0283 Đ11 (lát L6): các số để hiện của một bên có đơn theo luật sổ mới — chỉ có mặt khi bên đó có «Đối tác nợ theo sổ» hoặc «Công ty nợ» ở đơn luật mới. Cộng theo TỪNG ĐƠN, không bù
+ * đơn luật cũ: `dangGiu`, `congTyNo` đã gồm phần của các đơn khác; `noTheoSo` chỉ của đơn luật mới. Đơn luật cũ không có khối này, màn vẽ như trước.
+ */
+export interface SoMoiCuaBenDto { dangGiu: number; congTyNo: number; noTheoSo: number }
 export interface SoCongNoResponse {
   /**
    * `dangGiu` = số dư CÒN LẠI của bên sau khi bỏ khoản nộp trước chờ chốt ra (dương = đang giữ tiền của công ty, âm = công ty nợ thật), vẫn bù giữa các đơn.
    * `nopTruoc` (ADR-0281 Đ3, chỉ có khi > 0) = «Đối tác nộp trước»: tiền đối tác đã nộp cho đơn chưa qua bước «Đối tác đã trả đủ», tính theo TỪNG ĐƠN rồi cộng lên — không phải
    * tiền công ty nợ. Số dư theo sổ của bên = `dangGiu` − `nopTruoc` (+ `khoanPhanDinh`).
    */
-  soDu: { partyId: string; ten: string; dangGiu: number; khoanPhanDinh?: number; nopTruoc?: number }[];
+  /** `dangGiu` KHÔNG gồm đơn luật sổ mới của phía đối tác (số của đơn đó ở `nopTruoc`, `soMoi`). */
+  soDu: { partyId: string; ten: string; dangGiu: number; khoanPhanDinh?: number; nopTruoc?: number; soMoi?: SoMoiCuaBenDto }[];
   /** Tổng các số dư còn lại DƯƠNG (các bên đang giữ tiền của công ty) và tổng độ lớn các số dư còn lại ÂM (công ty đang nợ thật) — tính ở máy chủ cho các ô tổng của màn «Sổ công nợ». */
   tongDangGiu: number;
   tongCongTyNo: number;
   /** Tổng `nopTruoc` của mọi bên (ADR-0281 Đ3): ô «Đối tác nộp trước», không nằm trong `tongCongTyNo`. */
   tongNopTruoc: number;
+  /** ADR-0283 Đ11: tổng «Đối tác nợ theo sổ» của mọi bên (đơn luật sổ mới), không nằm trong `tongDangGiu`. */
+  tongNoTheoSo: number;
   /** Tổng khoản phải nộp do phân định (ADR-0116): không nằm trong `tongDangGiu`. */
   tongPhanDinh: number;
   /** Khoản chờ xác nhận — `loai` / `benKia` như `CocListResponse.doiChieu` (ADR-0132). */
@@ -3207,6 +3216,8 @@ export interface SoCongNoDonDto {
   soTien: number;
   /** Đơn đã huỷ (trang tô màu dòng theo cờ này, không dò chữ nhãn). */
   daHuy: boolean;
+  /** ADR-0283 Đ10: số tối đa «Công ty trả» được ở đơn này (số Công ty đang nợ theo sổ). Chỉ có ở nhóm «Công ty nợ bên này» của đơn luật sổ mới, đơn không ở Thùng rác. Vắng ⇒ không có nút. */
+  traDuoc?: number;
 }
 /**
  * `GET /api/ledger/ben/:partyId` (Kế toán, Toàn quyền — màn «Sổ công nợ» bản vẽ 2a): chi tiết một bên. MỌI số tính ở máy chủ. `soDu` đọc từ view số dư (cùng nguồn
@@ -3231,6 +3242,10 @@ export interface SoCongNoBenResponse {
   congTyNo: { don: SoCongNoDonDto[]; tong: number };
   /** ADR-0281 Đ3 — nhóm «Đối tác nộp trước»: khoản nộp trước chờ chốt theo từng đơn (đơn chưa huỷ, chưa qua bước «Đối tác đã trả đủ»); không phải tiền công ty nợ. */
   nopTruoc: { don: SoCongNoDonDto[]; tong: number };
+  /** ADR-0283 Đ11 — nhóm «Đối tác nợ theo sổ»: số dương của đơn luật sổ mới (phí chưa nộp, nợ tăng sau bước chốt). `congCacDon` cộng nhóm này. */
+  noTheoSo: { don: SoCongNoDonDto[]; tong: number };
+  /** Như `SoCongNoResponse.soDu[].soMoi` — câu đầu trang. */
+  soMoi?: SoMoiCuaBenDto;
   congCacDon: number;
   lech: number;
 }
@@ -3301,7 +3316,8 @@ export interface KySoResponse {
     /** `nhanDon` («Đơn đã xoá»): đơn của dòng đang ở Thùng rác — bảng kiểm không đổi số (ADR-0165 Đ2). */
     choXacNhanCongTy: { orderCode: string | null; amount: number; ngay: string; nhanDon?: string }[];
     chuaRoNguoiThu: { orderCode: string | null; amount: number; ngay: string; nhanDon?: string }[];
-    soDuCuoiThang: { ten: string; soDu: number; khoanPhanDinh?: number }[];
+    /** ADR-0283 Đ11: `soDu` không gồm đơn luật sổ mới của phía đối tác; phần đó tách ba số (chỉ có khi khác 0). Đơn luật cũ: chỉ `soDu` như trước. */
+    soDuCuoiThang: { ten: string; soDu: number; khoanPhanDinh?: number; nopTruoc?: number; noTheoSo?: number; congTyNo?: number }[];
   } | null;
 }
 

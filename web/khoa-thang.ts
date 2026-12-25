@@ -28,6 +28,7 @@ import { vnd } from "./format";
 import { ganDaiTrangAnhEm } from "./dai-trang-anh-em";
 import { homeRedirect } from "../src/shared/start-page";
 import { dsDong, thanhNut, truong, cap } from "./khung";
+import { dongKiemThang } from "../src/shared/so-cong-no-hien-thi";
 import { initShell, showError } from "./shell";
 import { trangThaiHeThong, trangThaiToanTrang } from "./trang-thai-he-thong";
 
@@ -137,7 +138,7 @@ if (!can(staff, "ledger.view")) {
           : dsDong(null, ...b.soDuCuoiThang.map((s) => h("div", { class: "dong" }, h("span", { class: "dong-chu" },
             h("span", null, s.ten),
             s.khoanPhanDinh ? h("span", { class: "o-phu", "data-khoi": "khoan-phan-dinh" }, `Khoản phải nộp theo quyết định ai chịu: ${vnd(s.khoanPhanDinh)}`) : false,
-            cap("Số dư", vnd(s.soDu), { kieu: "so" }))))),
+            ...dongKiemThang(s).map((d) => cap(d.nhan, vnd(d.so), { kieu: "so" })))))), // ADR-0283 Đ11: đơn luật sổ mới tách khỏi «Số dư»
       ),
     );
   }

@@ -60,7 +60,8 @@ export async function benXacNhanKhoanNop(db: D1Database, orderId: string, nopId:
 /** Nộp / trả: bên của thân (`partyId`). */
 export const benQuyetToan = (raw: unknown): string[] => [chu(thanCua(raw).partyId)].filter((x): x is string => x !== null);
 /** Hoàn khách, chi hoàn cọc: người trả của thân (`nguoiTra: { partyId }`; Công ty ⇒ rỗng). */
-export const benNguoiTra = (raw: unknown): string[] => [maTrongO(thanCua(raw).nguoiTra)].filter((x): x is string => x !== null);
+/** Kèm quầy mà khoản hoàn thuộc về (`thuocPhan`, lát L6): khoản hoàn mang mã hồ sơ đó. */
+export const benNguoiTra = (raw: unknown): string[] => [maTrongO(thanCua(raw).nguoiTra), chu((thanCua(raw).thuocPhan as { nhaCungCapPartyId?: unknown } | null | undefined)?.nhaCungCapPartyId)].filter((x): x is string => x !== null);
 /** Chuyển cọc sang đơn mới (ruling 39): người đang cầm tiền của thân (`nguoiGiu: { partyId }`). */
 export const benNguoiGiu = (raw: unknown): string[] => [maTrongO(thanCua(raw).nguoiGiu)].filter((x): x is string => x !== null);
 /** Người thu tiền / «thu cho» của các khoản thu MỚI trong thân (`moi` của lô Thay, lô huỷ phân định): `nguoiThu.partyId`, `nguoiThu.nhaCungCapPartyId`, `thuChoNhaCungCapPartyId`. */

@@ -268,7 +268,7 @@ test("Sổ công nợ: đơn huỷ luật mới — hướng dẫn viên cầm t
   for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'bil_debt_line'")) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
   w.sqlite.prepare("UPDATE bil_debt_line SET debtor_party_id = ? WHERE order_id = ? AND kind_code = 'HELD'").run(BEN, id);
   const b = await w.call("GET", `/api/ledger/ben/${BEN}`, { as: KT });
-  assert.deepEqual([b.status, b.json.dangGiu.don[0].trangThai], [200, "Đã huỷ"]);
+  assert.deepEqual([b.status, b.json.dangGiu.don, b.json.noTheoSo.don[0].trangThai], [200, [], "Đã huỷ"], "từ lát L6 đơn luật mới không nằm ở nhóm «đang giữ» (ADR-0283 Đ11)");
 });
 
 test("nháp sẽ theo luật mới: giấy đã trừ số khách trả đối tác; chưa có mốc thì giấy như cũ", async () => {

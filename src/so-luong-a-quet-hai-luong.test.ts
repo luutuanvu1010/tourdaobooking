@@ -32,7 +32,12 @@ test("tĩnh: ngoài orders (chủ của hai cột) và receipt (nơi ghép giấ
 
 test("tĩnh: hàm trả hai số thô chỉ receipt gọi; billing không nhập khẩu receipt và không lấy hàm nào nhận hai số", () => {
   const goi = coNhac(/\b(haiSoKhachNhieuDon|tienKhachNhieuDon|tienKhachCuaDon)\b/);
-  assert.deepEqual(goi.sort(), ["src/modules/orders/chang-hanh-khach-repo.ts", "src/modules/orders/index.ts", "src/modules/receipt/index.ts", "src/modules/receipt/tien-khach.ts"]);
+  assert.deepEqual(goi.sort(), ["src/index.ts", "src/modules/orders/chang-hanh-khach-repo.ts", "src/modules/orders/index.ts", "src/modules/receipt/index.ts", "src/modules/receipt/tien-khach.ts"]);
+  // Gốc lắp ráp chỉ lấy số K cho MỘT ô tiêm: chặn chuyển cọc vào đơn đã có K (ADR-0283 Đ2 lệnh 3, ADR-0284 Đ8 mục 5); trong billing chỉ hai route chuyển cọc nhận ô đó.
+  assert.match(TEP.get("src/index.ts")!, /soKhachTraDoiTac: async \(env, orderId\) => \(await haiSoKhachNhieuDon\(env\.DB, \[orderId\]\)\)\.get\(orderId\)\?\.k \?\? 0,/);
+  assert.equal([...TEP.get("src/index.ts")!.matchAll(/\bhaiSoKhachNhieuDon\(/g)].length, 1);
+  assert.deepEqual(coNhac(/\bsoKhachTraDoiTac\b/).sort(), ["src/index.ts", "src/modules/billing/coc.ts", "src/modules/billing/index.ts", "src/shared/router.ts"]);
+  assert.deepEqual([...routeCua(TEP.get("src/modules/billing/index.ts")!)].filter(([, than]) => /\bsoKhachTraDoiTac\b/.test(than)).map(([k]) => k).sort(), ["POST /api/orders/:id/coc/chuyen", "POST /api/orders/:id/coc/duyet"]);
   const billing = [...TEP].filter(([p]) => p.startsWith("src/modules/billing/"));
   assert.ok(billing.length > 20, "chống bài rỗng");
   for (const [p, ma] of billing) {

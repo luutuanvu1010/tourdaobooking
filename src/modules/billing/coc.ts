@@ -7,6 +7,7 @@ import type { CocDemResponse, CocDoiChieuResponse, CocDonDto, CocListResponse, H
 import { UUID_RE } from "../../shared/http";
 import { nhanLyDoHuy, nhanNhomHuy, type NhomHuy } from "../../shared/ly-do-huy";
 import { nhanTienDaTra } from "../../shared/nhan-tien";
+import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { vnToday } from "../../shared/vn-date";
 import {
   approvalInsertStatement, approvalsOfOrder, approvalsOpen, approvalVoidStatement, cancelledHolders, cancelStateOf, cocCancelledOrders, coKhoanLoiKhai, orderByCode, outsideDecideStatement,
@@ -31,6 +32,18 @@ const CAU_DON_NHAN_HONG = "Đơn nhận đã huỷ hoặc đã tới bước Đ�
  * (khách bị báo đã trả gấp đôi, đối tác nợ gấp đôi). Không phải cùng số tiền thì Kế toán đảo khoản khai rồi ghi lại khoản thu thường, sau đó chuyển.
  */
 const DON_NHAN_CO_LOI_KHAI = () => loi(409, "coc_target_has_declared_deposit", "Đơn nhận đã có khoản khách đặt cọc cho đối tác do đối tác khai. Chuyển thêm dễ tính hai lần cùng một số tiền — kiểm với đối tác; nếu đúng là cùng số tiền thì huỷ khoản khai rồi chuyển lại.");
+
+/**
+ * ADR-0284 Đ8 mục 5 (lát L6): đơn nhận theo luật sổ mới đã ghi số khách trả đối tác ⇒ không nhận tiền chuyển, cùng lý do và cùng mã với `DON_NHAN_CO_LOI_KHAI` (khoản khai của đơn luật mới không
+ * nằm trong sổ nên `coKhoanLoiKhai` không thấy). billing KHÔNG đọc cột đó: số do gốc lắp ráp tiêm (`ctx.soKhachTraDoiTac`); không đọc được ⇒ 503, không đoán. Số đổi chen giữa lúc đọc và
+ * lúc ghi thì không khoá được từ đây; lệnh sửa số của khách tự xét trần theo số đã thu.
+ */
+export type SoKhachTraDoiTac = (orderId: string) => Promise<number | null>;
+async function chanDonNhanCoTienKhach(orderId: string, doc: SoKhachTraDoiTac | undefined): Promise<{ ok: false; res: Response } | null> {
+  const k = doc ? await doc(orderId) : null;
+  if (k === null) return loi(503, "chua_doc_tien_khach", CHU_TAM.chuyenCocChuaDocTienKhach);
+  return k > 0 ? loi(409, "coc_target_has_declared_deposit", CHU_TAM.chuyenCocDonCoTienKhach) : null;
+}
 
 const toDuyetRow = (a: ApprovalDbRow): DuyetRow => ({
   id: a.id, kind: a.kind_code, amount: a.amount, voidsId: a.voids_id, targetOrderId: a.target_order_id, createdBy: a.created_by, approvedDate: a.approved_date,
@@ -190,7 +203,7 @@ async function docBen(db: D1Database, raw: unknown, congTyId: string, cauThieu: 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Duyệt hoàn / duyệt chuyển (đ4a, đ6, X-1) — Quản trị, Toàn quyền
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-export async function ghiDuyet(db: D1Database, input: { orderId: string; raw: unknown; ai: NguoiGoi }): Promise<KetQua<{ duyetId: string; donNhanId: string | null }>> {
+export async function ghiDuyet(db: D1Database, input: { orderId: string; raw: unknown; ai: NguoiGoi; soKhachTraDoiTac?: SoKhachTraDoiTac }): Promise<KetQua<{ duyetId: string; donNhanId: string | null }>> {
   const b = (input.raw ?? {}) as Record<string, unknown>;
   if (b.loai !== "hoan" && b.loai !== "chuyen") return loi(400, "invalid_input", "Chọn duyệt hoàn hay duyệt chuyển sang đơn mới.");
   const so = docSoTien(b.soTien);
@@ -208,6 +221,8 @@ export async function ghiDuyet(db: D1Database, input: { orderId: string; raw: un
     if (nhan.status === "draft") return loi(400, "invalid_input", "Không tìm thấy đơn nhận tiền.");
     if (nhan.id === input.orderId || nhan.status === "cancelled" || nhan.delivered_at) return loi(409, "coc_bad_target", "Đơn nhận phải là đơn khác, còn hiệu lực và chưa tới bước Đối tác đã trả đủ.");
     if (await coKhoanLoiKhai(db, nhan.id)) return DON_NHAN_CO_LOI_KHAI();
+    const chan = (await luatMoiCuaDon(db, nhan.id)) ? await chanDonNhanCoTienKhach(nhan.id, input.soKhachTraDoiTac) : null;
+    if (chan) return chan;
     donNhanId = nhan.id;
   }
   const homNay = vnToday(new Date());
@@ -301,7 +316,7 @@ export async function ghiChiHoan(db: D1Database, input: { orderId: string; raw: 
 // cùng người đang giữ; nhật ký trên cả hai đơn.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 const CAU_CON_NGUOI_GIU = "Đơn cũ còn người chưa nộp tiền về công ty nên chưa ghi “Công ty giữ” được. Chọn đúng người chưa nộp, hoặc ghi họ nộp tiền trước.";
-export async function ghiChuyen(db: D1Database, input: { orderId: string; raw: unknown; ai: NguoiGoi }): Promise<KetQua<{ donNhanId: string }>> {
+export async function ghiChuyen(db: D1Database, input: { orderId: string; raw: unknown; ai: NguoiGoi; soKhachTraDoiTac?: SoKhachTraDoiTac }): Promise<KetQua<{ donNhanId: string }>> {
   const b = (input.raw ?? {}) as Record<string, unknown>;
   if (typeof b.duyetId !== "string" || !UUID_RE.test(b.duyetId)) return loi(400, "invalid_input", "Chọn khoản duyệt chuyển.");
   const so = docSoTien(b.soTien);
@@ -329,6 +344,8 @@ export async function ghiChuyen(db: D1Database, input: { orderId: string; raw: u
     const benCu = (await benDatCuaDon(db, input.orderId))?.booker_party_id ?? null;
     const phia = laKhoanPhiaDoiTac({ vai: giu.value === d.congTyId ? "COMPANY" : "STAFF", nguoiThuPartyId: giu.value, nguoiCamPartyId: giu.value, benDat: [luatMoi.benDat, benCu], nguoiGhiLaDoiTac: input.ai.laDoiTac });
     if (phia || (giu.value !== d.congTyId && (await nguoiGiuCoQuyenDoiTac(db, giu.value)))) return TIEN_KHACH_PHIA_DOI_TAC();
+    const chan = await chanDonNhanCoTienKhach(goc.targetOrderId, input.soKhachTraDoiTac);
+    if (chan) return chan;
   }
   // ADR-0178 Đ1 mục 2: nửa «thu» ở đơn nhận là khoản khách trả mới — đơn nhận mang dấu Tắt chỉ qua khi người đang giữ là hồ sơ người lập đơn nhận (có chủ ý).
   // ADR-0225 Đ2 (đề xuất): lệnh chuyển cọc là tiền cũ đổi chỗ, không phải thu mới ⇒ bỏ qua luật «chỉ thu hộ tiền mặt» (trigger 0184 miễn theo transfer_of_id).

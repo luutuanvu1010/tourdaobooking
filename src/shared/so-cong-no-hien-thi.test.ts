@@ -35,7 +35,7 @@ test("ADR-0281: câu số dư kèm khoản nộp trước — ba ca của tiêu 
   assert.equal(m.cauSoDu(100_000, vnd, 250_000), "Đang giữ 100000 ₫ · Nộp trước 250000 ₫", "ca (iii)");
   assert.equal(m.cauSoDu(-90_000, vnd, 0), "Công ty nợ 90000 ₫", "không có khoản nộp trước ⇒ như cũ");
   assert.equal(m.cauSoDu(0, vnd), "Không còn số dư");
-  assert.deepEqual(Object.entries(m.NHAN_LOC), [["tat_ca", "Tất cả"], ["dang_giu", "Đang giữ"], ["cong_ty_no", "Công ty nợ"], ["nop_truoc", "Nộp trước"]]);
+  assert.deepEqual(Object.entries(m.NHAN_LOC), [["tat_ca", "Tất cả"], ["dang_giu", "Đang giữ"], ["cong_ty_no", "Công ty nợ"], ["no_theo_so", "Đối tác nợ theo sổ"], ["nop_truoc", "Nộp trước"]], "«Đối tác nợ theo sổ» (ADR-0283 Đ11) chỉ hiện trên màn khi có đơn luật sổ mới còn nợ");
   // Đối tác chỉ có khoản nộp trước nằm ở «Nộp trước», KHÔNG nằm ở «Công ty nợ»; có cả hai thì nằm ở cả hai.
   assert.deepEqual([m.qua("nop_truoc", 0, 250_000), m.qua("cong_ty_no", 0, 250_000), m.qua("dang_giu", 0, 250_000), m.qua("tat_ca", 0, 250_000)], [true, false, false, true]);
   assert.deepEqual([m.qua("nop_truoc", -100_000, 250_000), m.qua("cong_ty_no", -100_000, 250_000), m.qua("nop_truoc", -100_000, 0), m.qua("nop_truoc", 5)], [true, true, false, false]);
@@ -46,4 +46,21 @@ test("đơn huỷ theo luật sổ mới (ADR-0284 Đ8 mục 1): bên đặt kh�
   const huy = { status: "cancelled" as const, deliveredAt: null, completedAt: null };
   assert.equal(nhanDonTrongSo(huy, true, true), "Đã huỷ");
   assert.equal(nhanDonTrongSo(huy, true, false), "Đã huỷ — cọc còn giữ");
+});
+
+// ADR-0283 Đ11 (lát L6): bên có đơn theo luật sổ mới — từng phía một số, không bù nhau; bên chỉ có đơn luật cũ giữ đúng câu cũ.
+test("câu số dư, lọc, xếp, dòng bảng kiểm khoá tháng của bên có đơn luật sổ mới; đơn luật cũ không đổi", async () => {
+  const m = await import("./so-cong-no-hien-thi.ts");
+  const soMoi = { dangGiu: 200_000, congTyNo: 50_000, noTheoSo: 70_000 };
+  assert.equal(m.cauSoDuCuaBen({ soDu: 200_000, nopTruoc: 9, soMoi }, vnd), "Đang giữ 200000 ₫ · Công ty nợ 50000 ₫ · Đối tác nợ theo sổ 70000 ₫ · Nộp trước 9 ₫");
+  for (const [soDu, nopTruoc] of [[5, 0], [-5, 0], [0, 0], [0, 7], [-5, 7], [5, undefined]] as const) assert.equal(m.cauSoDuCuaBen({ soDu, nopTruoc }, vnd), cauSoDu(soDu, vnd, nopTruoc));
+  assert.deepEqual((["tat_ca", "dang_giu", "cong_ty_no", "no_theo_so", "nop_truoc"] as const).map((k) => m.qua(k, 0, 0, { dangGiu: 0, congTyNo: 0, noTheoSo: 1 })), [true, false, false, true, false]);
+  assert.deepEqual([m.qua("no_theo_so", 5), m.qua("cong_ty_no", -5), m.qua("cong_ty_no", 5, 0, soMoi)], [false, true, true]);
+  assert.deepEqual(m.xepBen([{ ten: "A", dangGiu: 60_000 }, { ten: "B", dangGiu: 0, soMoi: { dangGiu: 0, congTyNo: 0, noTheoSo: 70_000 } }], "so_tien").map((b) => b.ten), ["B", "A"]);
+  assert.deepEqual(m.dongKiemThang({ soDu: 0 }), [{ nhan: "Số dư", so: 0 }]);
+  assert.deepEqual(m.dongKiemThang({ soDu: -3 }), [{ nhan: "Số dư", so: -3 }]);
+  assert.deepEqual(m.dongKiemThang({ soDu: 0, nopTruoc: 1, noTheoSo: 2, congTyNo: 3 }).map((d) => [d.nhan, d.so]), [["Đối tác nợ theo sổ", 2], ["Công ty nợ", 3], ["Nộp trước", 1]]);
+  assert.deepEqual(m.dongKiemThang({ soDu: 4, nopTruoc: 1 }).map((d) => d.nhan), ["Số dư", "Nộp trước"]);
+  assert.deepEqual([m.chungTuHopLe("PC-12/26"), m.chungTuHopLe(""), m.chungTuHopLe("0912 345 678"), m.chungTuHopLe("x".repeat(41))], [true, true, false, false]);
+  assert.deepEqual([m.ghiChuChungTu("  "), m.ghiChuChungTu(" PC 7 ")], [null, "Số chứng từ: PC 7"]);
 });

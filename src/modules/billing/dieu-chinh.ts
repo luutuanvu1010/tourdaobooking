@@ -13,6 +13,7 @@ import {
 } from "./dieu-chinh-repo";
 import { lineIfPostingStatement, linesOfOrder, orderOwners, orderState, ownerCompanyId, partyLabels, receiptsOfOrder } from "./repository";
 import { HAN_YEU_CAU_NGAY, LOAI_DONG_THUONG_MAI, LY_DO_DIEU_CHINH_TOI_THIEU, conLai, dong, hetHanYeuCau, kiemDieuChinh, soDuCap, type DebtKind } from "./rules";
+import { CHU_TAM } from "../../shared/so-luong-a-chu-tam";
 import { cauTangChoDon } from "./tra-sau-tang";
 import { luatMoiCuaDon } from "./so-luong-a-repo";
 import { PARTY_ID_RE, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiPhiaDoiTac, loiTrigger, TIEN_KHACH_PHIA_DOI_TAC, toLineRow, toReceiptRow, type KetQua, type NguoiGoi } from "./service";
@@ -21,12 +22,14 @@ import { PARTY_ID_RE, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loi
 // (ví dụ D-3 «đại lý → công ty 20.000 loại hoa hồng»). Cùng mọi giới hạn của `kiemDieuChinh` (không đổi dấu, trần cộng dồn), không nới.
 // ADR-0116 quy tắc 9: dòng ATTRIBUTION KHÔNG có ở đây — không có lối dùng điều chỉnh thay phân định (trigger 0135 canh thêm).
 // ADR-0251 Q2.5: dòng PHI_DUA_DON cũng KHÔNG có ở đây — chỉ bốn lệnh của máy ghi (xác nhận, sửa số khách, huỷ, đổi khách), không đường tay.
-// ADR-0283 Đ9: hai loại MUA_GIA_DAI_LY, THU_HO sẽ nhận ở đây cho đơn theo luật sổ mới ĐÃ chốt (lát L6, cùng lúc từ chối «Hoa hồng», «Giảm giá bên đặt chịu» ở đơn đó). Tới lúc ấy còn từ chối:
-// nhận sớm là cho ghi hai loại này vào đơn luật cũ.
-type LoaiDongNhan = Exclude<DebtKind, "ATTRIBUTION" | "PHI_DUA_DON" | "MUA_GIA_DAI_LY" | "THU_HO">;
+// ADR-0283 Đ9 (lát L6): hai loại MUA_GIA_DAI_LY, THU_HO chỉ nhận ở đơn theo luật sổ mới ĐÃ chốt, giữa bên đặt và Công ty, và không làm số đã ghi của loại đó thành âm; ở đơn đó «Hoa hồng»,
+// «Giảm giá bên đặt chịu» bị từ chối. Đây là đường DUY NHẤT sửa số đối tác phải trả, số đã thu hộ sau bước chốt.
+type LoaiDongNhan = Exclude<DebtKind, "ATTRIBUTION" | "PHI_DUA_DON">;
 const LOAI_DONG_NHAN: Record<LoaiDongNhan, string> = {
   HELD: "Tiền chưa nộp về công ty", SETTLEMENT: "Quyết toán (nộp / trả)", REFUND: "Hoàn khách", HOA_HONG: "Hoa hồng", GIAM_GIA_BEN_DAT: "Giảm giá bên đặt chịu", GIA_VON: "Giá vốn",
+  MUA_GIA_DAI_LY: "Đối tác phải trả theo giá đại lý", THU_HO: "Tour Đảo đã thu hộ",
 };
+const LOAI_DONG_DON_MOI: ReadonlySet<string> = new Set<DebtKind>(["MUA_GIA_DAI_LY", "THU_HO"]);
 const laLoaiDong = (x: unknown): x is LoaiDongNhan => typeof x === "string" && Object.hasOwn(LOAI_DONG_NHAN, x);
 const TOI_DA_DANH_SACH = 200;
 const MOT_NGAY_MS = 86_400_000;
@@ -66,13 +69,23 @@ async function kiemTheoSoLieuHienTai(
   ]);
   // Ruling R-P15 (người kiểm Task 6): loại dòng thương mại chỉ cho đơn ĐÃ «Đã giao» — trước đó lô «Đã giao» còn tự sinh dòng gốc, điều chỉnh sớm thành TRÙNG
   // (đơn đại lý: yêu cầu hoa hồng 100.000 duyệt trước rồi «Đã giao» ⇒ Tour Đảo nợ 200.000). Kiểm ở cả lúc tạo lẫn lúc duyệt (cùng hàm này).
+  const luatMoi = await luatMoiCuaDon(db, y.orderId);
+  if (LOAI_DONG_DON_MOI.has(y.loaiDong) && !luatMoi) return loi(409, "dieu_chinh_chi_don_moi", CHU_TAM.dieuChinhChiDonMoi);
   if (LOAI_DONG_THUONG_MAI.has(y.loaiDong) && !(await orderState(db, y.orderId))?.delivered_at) {
     return loi(409, "commercial_before_delivered", "Đơn chưa tới bước Đối tác đã trả đủ — chưa bổ sung được khoản này; chờ bước Đối tác đã trả đủ rồi tạo yêu cầu.");
   }
   // ADR-0283 Đ2 (7): đơn theo luật sổ mới không có dòng hoa hồng, giảm giá bên đặt chịu, dòng giữ hộ của bên đặt — kể cả qua điều chỉnh (cùng luật với trigger `bil_debt_line_basis_partner`).
-  const luatMoi = await luatMoiCuaDon(db, y.orderId);
   if (luatMoi && (y.loaiDong === "HOA_HONG" || y.loaiDong === "GIAM_GIA_BEN_DAT" || (y.loaiDong === "HELD" && (y.benNo === luatMoi.benDat || y.benDuocNo === luatMoi.benDat)))) return TIEN_KHACH_PHIA_DOI_TAC();
   const dongSo = dongDon.map(toLineRow);
+  if (luatMoi && LOAI_DONG_DON_MOI.has(y.loaiDong)) {
+    const benDat = luatMoi.benDat;
+    const haiBen = [y.benNo, y.benDuocNo];
+    if (benDat === null || congTyId === null || !haiBen.includes(benDat) || !haiBen.includes(congTyId)) return loi(409, "dieu_chinh_sai_ben", CHU_TAM.dieuChinhSaiBen);
+    // Số đang ghi của chính loại dòng đó (nghĩa vụ: đối tác nợ Công ty; thu hộ: Công ty nợ đối tác) không được thành âm.
+    const [no, co] = y.loaiDong === "MUA_GIA_DAI_LY" ? [benDat, congTyId] : [congTyId, benDat];
+    const dangGhi = soDuCap(dongSo.filter((l) => l.kind === y.loaiDong), no, co);
+    if (y.benNo === co && y.soTien > dangGhi) return loi(409, "dieu_chinh_qua_so_da_ghi", CHU_TAM.dieuChinhQuaSoDaGhi(LOAI_DONG_NHAN[y.loaiDong as LoaiDongNhan], dong(dangGhi)));
+  }
   const bo = base.get(y.orderId);
   const phaiThu = bo?.phaiThu ?? 0;
   const kiem = kiemDieuChinh({

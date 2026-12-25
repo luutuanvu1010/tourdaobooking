@@ -7,7 +7,7 @@
 import { ApiError, api, type Api } from "./api";
 import { can } from "../src/shared/permissions";
 import {
-  CAU_GIAI_THICH, CAU_LY_DO_TU_CHOI, CAU_RONG_CHO_DUYET, CAU_RONG_CUA_TOI, LOAI_DONG_CHON, LOP_TRANG_THAI, NHAN_TRANG_THAI,
+  CAU_GIAI_THICH, CAU_LY_DO_TU_CHOI, CAU_RONG_CHO_DUYET, CAU_RONG_CUA_TOI, loaiDongChon, LOP_TRANG_THAI, NHAN_TRANG_THAI,
   choDuyetTruoc, cuaToiTruoc, dongPhu, huongNhan, cauNoiDung,
 } from "../src/shared/dieu-chinh-hien-thi";
 import { byId, h, replaceChildren } from "./dom";
@@ -124,7 +124,21 @@ if (!duocTao && !duocDuyet) {
   if (duocTao) {
     const chon: { orderId: string | null; maDon: string; benNo: { id: string; ten: string } | null; benDuocNo: { id: string; ten: string } | null } = { orderId: null, maDon: "", benNo: null, benDuocNo: null };
     const loaiEl = byId<HTMLSelectElement>("dc-loai");
-    for (const o of LOAI_DONG_CHON) loaiEl.append(h("option", { value: o.ma }, o.nhan));
+    // Loại dòng theo đơn đã chọn: đơn luật sổ mới có thêm hai loại (ADR-0283 Đ9); đơn khác như trước. Giữ loại đang chọn nếu còn.
+    const veLoai = (soLuongA: boolean): void => {
+      const dang = loaiEl.value;
+      replaceChildren(loaiEl, ...loaiDongChon(soLuongA).map((o) => h("option", { value: o.ma }, o.nhan)));
+      if ([...loaiEl.options].some((o) => o.value === dang)) loaiEl.value = dang;
+    };
+    veLoai(false);
+    /** Danh sách tìm đơn không nói đơn theo luật sổ nào: đọc chi tiết đơn vừa chọn. Không đọc được thì giữ ba loại chung (máy chủ vẫn kiểm). */
+    const docLuatSo = async (orderId: string): Promise<void> => {
+      veLoai(false);
+      try {
+        const { order } = await api<Api.OrderResponse>(`/api/orders/${encodeURIComponent(orderId)}`);
+        if (chon.orderId === orderId) veLoai(order.soLuongA === true && order.status !== "draft");
+      } catch { /* giữ ba loại chung */ }
+    };
     const tienEl = byId<HTMLInputElement>("dc-so-tien");
     tienEl.addEventListener("input", () => regroupMoney(tienEl));
     const daChonEl = byId("dc-da-chon");
@@ -163,7 +177,7 @@ if (!duocTao && !duocDuyet) {
     }
     oTim("dc-don-q", "dc-don-kq",
       async (q) => (await api<Api.OrderListResponse>(`/api/orders?limit=8&q=${encodeURIComponent(q)}`)).orders.map((o) => ({ id: o.id, nhan: `${o.orderCode} · ${o.customerName}` })),
-      (x) => { chon.orderId = x.id; chon.maDon = x.nhan.split(" · ")[0] ?? x.nhan; });
+      (x) => { chon.orderId = x.id; chon.maDon = x.nhan.split(" · ")[0] ?? x.nhan; void docLuatSo(x.id); });
     const timBen = async (q: string) => (await api<Api.PartyListResponse>(`/api/parties?limit=8&q=${encodeURIComponent(q)}`)).parties.map((p) => ({ id: p.id, nhan: p.displayName }));
     oTim("dc-no-q", "dc-no-kq", timBen, (x) => { chon.benNo = { id: x.id, ten: x.nhan }; });
     oTim("dc-duoc-q", "dc-duoc-kq", timBen, (x) => { chon.benDuocNo = { id: x.id, ten: x.nhan }; });

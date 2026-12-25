@@ -42,7 +42,7 @@ import {
   cauGacDiaDiemParties, demVuongDiaDiemParties, giayToNguoiTrongThungRac, giayToToChucTrongThungRac, maGiayToNguoiDaXoa, maGiayToToChucDaXoa,
 } from "./modules/parties";
 import { cauGacDacDiemPricing, cauGacNhomPricing, cauGacPhiDonTheoKhuVuc, demPhiDonTheoKhuVuc, demVuongDacDiemPricing, demVuongNhomPricing, capMacDinhChoDuyet, capSeApChoDuyet, capTrongThungRac, maCapDaXoa, mucTrongThungRac, thoiHanMuc, cauGacCapPricing, cauGacDichVuPricing, cauGacLoaiDoiTacPricing, demVuongCapPricing, demVuongDichVuPricing, demVuongLoaiDoiTacPricing, cauCapMacDinhChoHoSo, cauGacKyDieuKhoanCuaTap, cauGacThoaThuanCuaTap, demThoaThuanCuaTap, kyDieuKhoanCuaTap, kiemLuatBan, nguoiHuongCuaHoSo, pricingModule, viecDoKhiThoiVai } from "./modules/pricing";
-import { cauGacDiemDenOrders, demVuongDiemDenOrders, cauGacDiaDiemOrders, demVuongDiaDiemOrders, cauGacDichVuOrders, cauGacDonChoChupBuTheoMuc, demDonChoChupBuTheoMuc, demVuongDichVuOrders, cauGacDonChoChupBuTrongKy, cauGacDonDangLam, cauGacDonGanHoSo, demDonChoChupBuTrongKy, demDonDangLam, demDonGanHoSo, demDonXacNhanTheoMaVaNgay, cauDoiNguoiDat, dichVuChoDoiChieu, dichVuChoVe, dienDoiTacCuaDon, donChoQuet, donChuaXacNhanCua, donTrongThungRac, donXacNhanTheoMa, donCuaNguoiDat, findOrderRef, locDonConSong, ngayChupGanNhat, ordersModule, chupHanChoVeAnToan, chupHanNeuDuVe, type HoiVeChoHan } from "./modules/orders";
+import { benDatHuong, haiSoKhachNhieuDon, cauGacDiemDenOrders, demVuongDiemDenOrders, cauGacDiaDiemOrders, demVuongDiaDiemOrders, cauGacDichVuOrders, cauGacDonChoChupBuTheoMuc, demDonChoChupBuTheoMuc, demVuongDichVuOrders, cauGacDonChoChupBuTrongKy, cauGacDonDangLam, cauGacDonGanHoSo, demDonChoChupBuTrongKy, demDonDangLam, demDonGanHoSo, demDonXacNhanTheoMaVaNgay, cauDoiNguoiDat, dichVuChoDoiChieu, dichVuChoVe, dienDoiTacCuaDon, donChoQuet, donChuaXacNhanCua, donTrongThungRac, donXacNhanTheoMa, donCuaNguoiDat, findOrderRef, locDonConSong, ngayChupGanNhat, ordersModule, chupHanChoVeAnToan, chupHanNeuDuVe, type HoiVeChoHan } from "./modules/orders";
 import { maHoacNhanDaXoa } from "./shared/thung-rac";
 import { vuongTuDem, type MaVuongXoa, type VuongXoa } from "./shared/thung-rac-ho-so";
 import type { LoaiCauHinhXoa } from "./shared/thung-rac-cau-hinh";
@@ -826,6 +826,7 @@ const APP_OPTIONS: AppOptions = {
       coHanMucTraSauMo: (partyId) => coHanMucTraSauMo(env.DB, partyId),
       cauDongHanMucKhiHetVai: (partyId, at, by) => cauDongHanMucKhiHetVai(env.DB, partyId, at, by),
       cauDoiDon: (tu, sang, at) => cauDoiNguoiDat(env.DB, tu, sang, at),
+      laDoiTacTraPhi: (partyId) => benDatHuong(env.DB, partyId), // ADR-0283 Đ1: đơn luật sổ mới chỉ đứng tên đối tác
       soDongNo: (partyId) => soDongNoCuaNguoi(env.DB, partyId),
       soDangNhap: () => soDangNhapTheoHoSo(env.DB),
     }),
@@ -907,6 +908,8 @@ const APP_OPTIONS: AppOptions = {
     dichVuChoVe: (env, orderId) => dichVuChoVe(env.DB, orderId),
     tienDonVe: (env, orderId) => tienDonVe(env.DB, orderId),
     soCanThuKhach: (env, orderId) => soCanThuKhach(env.DB, orderId),
+    // CHUYỂN CỌC VÀO ĐƠN LUẬT SỔ MỚI (ADR-0284 Đ8 mục 5): billing không đọc số khách đã trả đối tác — gốc lắp ráp lấy từ orders. Đơn luật cũ không có mặt ⇒ 0.
+    soKhachTraDoiTac: async (env, orderId) => (await haiSoKhachNhieuDon(env.DB, [orderId])).get(orderId)?.k ?? 0,
     // `chiBaoMa` (cấp bù khi lô vào kho): đơn không còn thiếu ở đúng mã của lô ⇒ không chạy lô giữ vé (lọc dần, vòng sửa 1 I-1); có thiếu thì giữ vé, chỉ báo thiếu mã đó (I-2).
     capVeSauXacNhan: async (env, actor, orderId, chiBaoMa) => {
       try {

@@ -123,4 +123,32 @@ export const CHU_TAM = {
   chotSoLech: (so: string) => `Sổ của đơn lệch Phiếu công nợ ${so} vì có khoản điều chỉnh riêng — Kế toán điều chỉnh lại rồi mới bấm Xác nhận đối tác đã trả đủ được.`,
   /** Kế toán xác nhận khoản nộp hoặc tiền mặt làm Tour Đảo nhận dư (lời chủ 25/12/2026): hiện trước khi bấm; cũng là câu 409 khi gửi lên mà chưa kèm số vượt. */
   nopVuotCongNo: (so: string) => `Khoản này vượt số đối tác còn nợ ${so}. Xác nhận thì Tour Đảo nợ lại đối tác ${so}; trả lại được sau khi đơn qua bước «Đối tác đã trả đủ».`,
+  // ---- Lát L6 (sau bước chốt, nút «Công ty trả», Sổ công nợ, đơn huỷ, chuyển cọc, gộp hồ sơ) ----
+  /** 409 sau bước chốt (ADR-0283 Đ9): «Sửa khoản thu đã ghi», «Ghi bù khoản thu»; và hoàn tiền cho khách, «Đề nghị hoàn, bồi thường». */
+  sauChotSuaKhoanThu: "Đơn đã tới bước «Đối tác đã trả đủ» nên không sửa khoản thu được nữa. Số đối tác phải trả hoặc số đã thu hộ bị sai thì gửi yêu cầu điều chỉnh để người thứ hai duyệt.",
+  sauChotHoanKhach: "Đơn đã tới bước «Đối tác đã trả đủ» nên không ghi hoàn tiền cho khách được nữa. Tour Đảo trả lại tiền thì trả cho đối tác, đối tác và khách tự thu xếp.",
+  /** 409 của yêu cầu điều chỉnh trên hai loại dòng mới. */
+  dieuChinhChiDonMoi: "Loại dòng này chỉ dùng cho đơn của đối tác theo cách ghi sổ mới.",
+  dieuChinhSaiBen: "Loại dòng này chỉ ghi giữa đối tác của đơn và Công ty. Chọn lại bên nợ và bên được nợ.",
+  dieuChinhQuaSoDaGhi: (ten: string, so: string) => `Giảm quá số đang ghi ở dòng «${ten}» của đơn (${so}). Nhập tối đa số đó.`,
+  /** 409 của duyệt chuyển và lệnh chuyển tiền sang đơn mới (ADR-0284 Đ8 mục 5): đơn nhận đã có số khách trả đối tác. */
+  chuyenCocDonCoTienKhach: "Đơn nhận đã ghi số khách trả cho đối tác. Chuyển thêm dễ tính hai lần cùng một số tiền. Hỏi lại đối tác: nếu đúng là cùng số tiền thì nhờ người lập đơn sửa số «Đối tác đã thu của khách» trên đơn nhận trước, rồi chuyển.",
+  chuyenCocChuaDocTienKhach: "Chưa đọc được số khách đã trả đối tác của đơn nhận. Thử lại sau ít phút.",
+  /** Gộp hồ sơ: hồ sơ phụ đứng tên đơn luật mới mà hồ sơ chính không phải đối tác. */
+  gopCanDoiTac: (don: string) => `Hồ sơ phụ đang đứng tên đơn ghi nợ cho đối tác (${don}) nên chỉ gộp được vào hồ sơ cũng là đối tác. Thêm vai trò đối tác cho hồ sơ chính, hoặc đổi các đơn đó sang đối tác khác trước.`,
+  /** Hoàn tiền cho khách: khoản hoàn thuộc phần nào (lời chủ 25/12/2026, điểm 4). */
+  hoanThuocPhan: "Khoản hoàn thuộc phần",
+  hoanPhanTourDao: "Tour Đảo",
+  hoanPhanQuay: (ten: string) => `Vé mua tại quầy ${ten}`,
+  hoanChonPhan: "Đơn có phần khách trả tại quầy. Chọn khoản hoàn này thuộc phần Tour Đảo hay phần vé mua tại quầy.",
+  hoanPhanSai: "Phần được hoàn không đúng. Chọn Tour Đảo hoặc quầy nhà cung cấp của đơn.",
+  hoanPhanQuayVuot: (con: string) => `Số hoàn vượt số khách đã trả cho phần vé mua tại quầy (còn ${con}).`,
+  hoanPhanTourDaoVuot: (con: string) => `Số hoàn vượt số khách đã trả cho phần Tour Đảo (còn ${con}). Phần còn lại thuộc vé mua tại quầy, ghi riêng.`,
+  hoanPhanKhongAp: "Đơn này không chọn phần được hoàn.",
+  /** Form của nút «Công ty trả» ở Sổ công nợ. */
+  oSoChungTu: "Số chứng từ (không bắt buộc)",
+  chungTuQuaDai: "Số chứng từ tối đa 40 ký tự, không quá 7 chữ số liền nhau.",
+  hoiCongTyTra: (ten: string, don: string, so: string) => `Công ty đang nợ ${ten} ${so} ở đơn ${don}. Nền tảng chỉ ghi sổ, không chuyển tiền: ghi sau khi đã trả thật.`,
+  congTyTraQuaTran: (tran: string) => `Nhập từ 1 ₫ tới ${tran}.`,
+  daGhiCongTyTra: (so: string, ten: string) => `Đã ghi Công ty trả ${so} cho ${ten}.`,
 } as const;

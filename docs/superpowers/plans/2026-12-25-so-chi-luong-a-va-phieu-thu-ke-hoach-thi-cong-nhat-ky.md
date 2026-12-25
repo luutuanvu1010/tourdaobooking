@@ -474,3 +474,47 @@ Viết theo ADR, phải đối lại sau khi ghép:
 - L6: nút «Công ty trả», nhóm «Công ty nợ bên này», «Đối tác nợ theo sổ», «Nộp trước» (bài Kế toán, bảng tham chiếu, một dòng nhật ký thay đổi); câu «sau bước đó không sửa khoản thu, không hoàn tiền khách». Bài Kế toán để tên nút «Công ty trả» chữ đậm vì mã chưa có nút; có rồi thì đổi sang dạng tên nút để máy canh.
 - D4 (câu trên Phiếu khi người của tổ chức đang cầm tiền): chủ chưa chọn chữ, chưa thêm gì.
 - Dấu vân bài «Kho vé điện tử» đỏ sẵn từ `ab70da75a`; bản L4 đang sửa. L8 không đụng.
+
+## L6 — sau bước chốt, «Công ty trả», Sổ công nợ, khoá tháng, đơn huỷ, chuyển cọc, gộp hồ sơ (25/12/2026; người thi công ghi, CHƯA có người kiểm độc lập; tách ở `ab70da75a`, chưa ghép L5)
+
+### Đã làm
+
+1. Sổ công nợ, chi tiết một bên, bảng kiểm khoá tháng: đơn dấu 1 phân loại từng đơn, không bù đơn dấu 0; nhóm «Đối tác nợ theo sổ». Q5 (gộp hồ sơ) đóng.
+2. Nút «Công ty trả», số chứng từ của Kế toán đi vào ô ghi chú sẵn có của lệnh (không thêm cột).
+3. Ba lệnh sau chốt 409; điều chỉnh nhận hai loại dòng mới; ba trigger mới ở cuối tệp 0242, không dựng lại trigger nào.
+4. Khoản hoàn thuộc phần nào: KHÔNG thêm cột. `bil_payment_receipt.collected_for_party_id` có sẵn, khoản hoàn cũ luôn mang Công ty.
+5. Chuyển cọc vào đơn có K > 0 bị từ chối ở cả duyệt chuyển và lệnh chuyển.
+
+### Người thi công tự chọn ở L6 (người kiểm soi lại)
+
+1. Trước bước chốt, MỌI số Công ty nợ đối tác ở đơn dấu 1 là nộp trước, kể cả phần không mang dấu nộp (phần do yêu cầu điều chỉnh sinh ra). ADR-0281 cho trả phần đó; ADR-0283 Đ10, Đ11 thì không. Đơn dấu 0 giữ ADR-0281.
+2. Đơn dấu 1 đổi sang đối tác khác sau khi đối tác cũ đã nộp: khoản nộp đó vẫn tính cho đối tác cũ («Nộp trước», sau chốt là «Công ty nợ»), cùng cách nhìn của ADR-0281 Đ1.
+3. Nút «Công ty trả» chỉ ở đơn dấu 1: màn của đơn dấu 0 giữ nguyên.
+4. Bảng kiểm khoá tháng xét «đã chốt», «đã huỷ» tại ngày cuối tháng. «Nộp trước» của đơn dấu 0 vẫn nằm trong «Số dư» như trước.
+5. Điều chỉnh hai loại mới không được làm số đã ghi của loại đó thành âm. Chỉ máy chủ canh, xét lại lúc duyệt; hai lần duyệt cùng một mili giây thì chưa có lưới ở cơ sở dữ liệu.
+6. Đơn có tiền khách trả tại quầy mà lệnh hoàn không nói phần nào: từ chối, không đoán. Quầy tự trả lại khách: máy tự ghi thuộc quầy đó.
+7. Khoản hoàn thuộc phần quầy chỉ đổi số cần thu, số đã thu hộ và phần chia trên giấy. Số đối tác nợ Tour Đảo giữ công thức cũ (mọi khoản hoàn giảm «Đã thu»): lời chủ không nói tới, ADR-0283 Đ4 giữ công thức.
+8. Số khách đã trả đối tác ghi chen giữa lúc đọc và lúc chuyển cọc thì không khoá được (billing không đọc cột đó).
+9. Đơn dấu 1 không gửi được «Đề nghị hoàn, bồi thường» ở mọi lúc (cơ sở dữ liệu cũng chặn), không riêng sau chốt: trước chốt lệnh đó vốn đã bị từ chối.
+
+### Bằng chứng
+
+- Bài viết trước mã nhưng KHÔNG chạy lượt đỏ trước (thiếu tệp thì đỏ cả tệp, không nói lên gì); thay bằng 47 phép phá: 43 đỏ ngay, 4 lọt, đã thêm ca, chạy lại đều đỏ. Hoàn nguyên hết.
+- `src/so-luong-a-dau-0.test.ts` xanh, không chụp lại mẫu. Nhóm liên quan và sổ sách: 7.388 bài, 3 đỏ. Hai đã sửa và chạy lại riêng (khai chỗ đọc số dư mới; bài đếm đơn khi gộp). Một có từ gốc `ab70da75a`: dấu vân bài «Kho vé điện tử», lát này không chạm tệp neo; nhánh `claude/so-luong-a` đã sửa ở `99ce5b91b`.
+- E2E: 10 trên 11 kịch bản xanh. `tien-khach-tren-don` đỏ vì kịch bản gốc chưa biết trường `daXacNhan` có từ `e4c037d25`; nhánh `claude/so-luong-a` đã sửa kịch bản. Chưa có kịch bản e2e riêng cho L6 (cần bước chốt thật).
+- Chrome: `so-cong-no-so-moi-smoke.mjs` 12/12, `so-cong-no-nop-truoc-smoke.mjs` (đơn cũ) 8/8, có axe.
+- Chưa chạy: `npm test` trọn bộ, `hai-luong-tien-smoke.mjs`, người chấm giao diện, iPhone thật.
+
+### Chờ ghép L5
+
+- Bài có `chotTay` (`src/so-luong-a-sau-chot.test.ts` cả tệp; `src/so-luong-a-so-cong-no.test.ts` năm bài) và kịch bản Chrome dựng tay bước chốt. Ghép xong: thay thân `chotTay` ở `tests/audit/so-luong-a-chot-tay.mjs` bằng lệnh thật, chạy lại.
+- Phiếu sau chốt «950.000 − 1.000.000 + 50.000 = 0» (B 3.3) là việc của L5 (Đ7).
+- `bil_receipt_basis_delivered` từ chối MỌI khoản thu khi đơn đã có giờ chốt: lô chốt của L5 không được chèn khoản thu sau câu đặt giờ chốt.
+- `bil_refund_within_held` (L5 dựng lại) không phụ thuộc gì ở L6.
+
+### Nợ, chỉ báo
+
+- Chữ tạm thêm 25 mục ở `so-luong-a-chu-tam.ts` (khối «Lát L6»). Khái niệm «Đối tác nợ theo sổ» và hai tên loại dòng chưa vào bảng khái niệm: L8.
+- «Sổ của tôi» (`GET /api/ledger/mine`) và trang «Của tôi» của đối tác: số tổng còn bù giữa các đơn như trước, kế hoạch không giao; chưa sửa.
+- L7: chưa có bài soát dữ liệu cho ba trigger mới.
+

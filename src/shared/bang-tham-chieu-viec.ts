@@ -23,6 +23,22 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nguonTen: "ADR-0187 Đ3 mức (a), chủ duyệt 2026-11-08 «Duyệt, mức a» — chữ nguyên văn ADR",
   },
   {
+    nhom: "Trả lại tiền cho đối tác",
+    manHinh: "Sổ công nợ › trang chi tiết một bên › nhóm «Công ty nợ bên này» (từng đơn theo cách ghi sổ mới)",
+    ten: "Công ty trả",
+    thatSuLam: "Ghi rằng Công ty đã trả lại cho đối tác số tiền Công ty đang nợ họ ở đơn đó (cả số hoặc một phần, không quá số đang nợ theo sổ). Nền tảng chỉ ghi sổ, không chuyển tiền. Ghi kèm được số chứng từ của Kế toán. Tiền đối tác nộp trước cho đơn chưa qua bước «Đối tác đã trả đủ» không trả bằng nút này.",
+    hoiLai: "có hộp nhập (số tiền, số chứng từ không bắt buộc)",
+    hoanTac: "một phần: ghi ngược ở sổ công nợ (huỷ dòng sổ, hoặc yêu cầu điều chỉnh có người thứ hai duyệt), cần Kế toán",
+    duongLenh: ["/api/ledger/settlements"],
+    maNhatKy: ["ledger_settlement"],
+    noiDat: [
+      { tep: "web/cong-ty-tra.ts", chu: "Công ty trả" },
+      { tep: "web/cong-ty-tra.ts", chu: "Ghi Công ty trả" },
+    ],
+    trangThai: "da-chot",
+    nguonTen: "ADR-0283 Đ10 (câu 2 phương án a), chủ duyệt 2026-12-25 «ok theo khuyến nghị» — tên nút nguyên văn ADR",
+  },
+  {
     nhom: "Kiểm vé đơn chờ",
     manHinh: "Đơn chờ xác nhận (danh sách thẻ)",
     ten: "Kiểm vé",

@@ -42,12 +42,12 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
       "soSauChot (ADR-0283 Đ7 — Phiếu sau bước chốt của đơn theo luật sổ mới) gọi soDuCap ba lần: số dư mọi dòng của Phiếu và Tổng (nghĩa vụ + phí) đều TÍNH PHÍ, «đã trả lại» chỉ dòng quyết toán.",
   },
   "modules/billing/service.ts": {
-    goi: { linesOfOrder: 5, soDuGiuHo: 1, soDuCap: 3, soDuTheoBen: 3 },
+    goi: { linesOfOrder: 5, soDuGiuHo: 1, soDuCap: 5, soDuTheoBen: 3 },
     nhom: ["TINH_PHI", "BO_PHI", "KHONG_LIEN_QUAN"],
     lyDo: "TÍNH PHÍ: số dư từng bên trên trang tiền của đơn và trên «Hoàn thành» (bil_posting_completed_settled tính mọi dòng trừ phân định — Hoàn thành bị giữ khi còn nợ phí, ADR nêu); " +
       "kiemQuyetToan nộp / trả (soDuCap mọi dòng — trần khoản nộp tính cả phí, cùng trigger settlement_no_flip). BỎ PHÍ: trần hoàn khách của người đang giữ (bỏ ATTRIBUTION, PHI_DUA_DON " +
       "— cùng trigger bil_refund_within_held 0224); soDuTheoBen thứ hai của trang tiền (soDuGiu, B4-R33) cho «còn … chưa nộp về công ty» của Kế toán và «Bạn còn … chưa nộp» " +
-      "(lọc PHI_DUA_DON; bài «B4-R33» ở billing/phi-don-so.test.ts). soDuTheoBen thứ nhất (lý do giữ Hoàn thành) và của hoanThanh: TÍNH PHÍ. KHÔNG LIÊN QUAN: soDuGiuHo «Công ty đã nhận» (chỉ dòng giữ hộ), soDuCap ATTRIBUTION (tự nộp khoản phân định).",
+      "(lọc PHI_DUA_DON; bài «B4-R33» ở billing/phi-don-so.test.ts). soDuTheoBen thứ nhất (lý do giữ Hoàn thành) và của hoanThanh: TÍNH PHÍ. KHÔNG LIÊN QUAN: soDuGiuHo «Công ty đã nhận» (chỉ dòng giữ hộ), soDuCap ATTRIBUTION (tự nộp khoản phân định). TÍNH PHÍ (lát L6, ADR-0283 Đ10, Đ11): hai soDuCap của đơn luật sổ mới — số nộp trước ở lệnh «công ty trả» và trần `traDuoc` của nút — trên MỌI dòng giữa phía đối tác và Công ty, cùng tập với trần của lệnh.",
   },
   "modules/billing/khoan-nop.ts": {
     goi: { linesOfOrder: 1, soDuCap: 1 },
@@ -55,9 +55,9 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
     lyDo: "Xác nhận khoản nộp: kiemQuyetToan với soDuCap mọi dòng — đối tác nộp được phần phí (SV-PD-42: 1.050.000 khi khách trả 1.000.000).",
   },
   "modules/billing/dieu-chinh.ts": {
-    goi: { linesOfOrder: 1, soDuCap: 2 },
+    goi: { linesOfOrder: 1, soDuCap: 3 },
     nhom: ["TINH_PHI"],
-    lyDo: "Điều chỉnh có duyệt: kiểm không đổi dấu số dư giữa hai bên trên MỌI dòng (số thật hai bên nợ nhau). Loại PHI_DUA_DON không nhận làm loại dòng điều chỉnh (Q2.5).",
+    lyDo: "KHÔNG LIÊN QUAN (lát L6): soDuCap riêng dòng MUA_GIA_DAI_LY / THU_HO — số đang ghi của chính loại dòng cần điều chỉnh. Điều chỉnh có duyệt: kiểm không đổi dấu số dư giữa hai bên trên MỌI dòng (số thật hai bên nợ nhau). Loại PHI_DUA_DON không nhận làm loại dòng điều chỉnh (Q2.5).",
   },
   "modules/billing/phan-dinh.ts": {
     goi: { linesOfOrder: 2, soDuGiuHo: 1 },

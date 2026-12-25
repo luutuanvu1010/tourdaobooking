@@ -35,7 +35,7 @@ const booker = (w: any, id: string) => w.q("SELECT booker_party_id b, updated_at
 
 test("donCuaNguoiDat: đếm đơn sẽ đổi / giữ, không đơn lệch tiền", async () => {
   const w = nen();
-  assert.deepEqual(await donCuaNguoiDat(w.env.DB, "pa"), { doi: 2, giuDaGiao: 1, giuDaHuy: 1, doiConSong: 2, giuConSong: 2, lechTien: [], maDoi: ["TD-o2"], tienDoi: 0 }); // ADR-0135: `doi` vẫn đếm nháp o1 (sẽ đổi) nhưng mã đơn NHÁP không lộ ra cho người gộp
+  assert.deepEqual(await donCuaNguoiDat(w.env.DB, "pa"), { doi: 2, giuDaGiao: 1, giuDaHuy: 1, doiConSong: 2, giuConSong: 2, lechTien: [], maDoi: ["TD-o2"], tienDoi: 0, maSoMoi: [] }); // ADR-0135: `doi` vẫn đếm nháp o1 (sẽ đổi) nhưng mã đơn NHÁP không lộ ra cho người gộp
 });
 
 test("ADR-0257 Đ5.6: tienDoi đếm đúng tập trigger orders_cho_hau_kiem_upd sẽ xét khi đổi người đặt — đã xác nhận, chưa giao, trả sau hoặc «Trả lúc check-in»; nháp, đã giao, đã huỷ không đếm", async () => {

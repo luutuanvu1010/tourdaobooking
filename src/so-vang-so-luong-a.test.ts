@@ -22,7 +22,7 @@ test("sổ vàng cách ghi sổ mới LỚP 1: đủ năm ví dụ của ADR-028
       if (b.lenh === "chot" && !b.ma_loi) daChot = true;
       if (d.phieu) assert.equal(d.phieu.tong - d.phieu.da_thu + (d.phieu.da_tra_lai ?? 0), d.phieu.con_lai, `${c.ma} ${b.lenh}: Tổng − Đã thu + đã trả lại`);
       if (daChot && d.phieu) { soBuocSauChot++; assert.equal(d.so_doi_tac, d.phieu.con_lai, `${c.ma} ${b.lenh}: số dư sổ = Công nợ còn lại`); }
-      if (d.so_doi_tac !== undefined) assert.equal((d.so_cong_no.dang_giu ?? 0) - (d.so_cong_no.nop_truoc ?? 0) - (d.so_cong_no.cong_ty_no ?? 0), d.so_doi_tac, `${c.ma} ${b.lenh}: các nhóm của Sổ công nợ cộng lại bằng số dư`);
+      if (d.so_doi_tac !== undefined) assert.equal((d.so_cong_no.dang_giu ?? 0) + (d.so_cong_no.no_theo_so ?? 0) - (d.so_cong_no.nop_truoc ?? 0) - (d.so_cong_no.cong_ty_no ?? 0), d.so_doi_tac, `${c.ma} ${b.lenh}: các nhóm của Sổ công nợ cộng lại bằng số dư`);
     }
   }
   assert.ok(soBuocSauChot >= 10, "chống bài rỗng");
@@ -65,7 +65,7 @@ for (const c of cases) {
       if (d.so_doi_tac !== undefined) {
         assert.equal(dongSo(w, id).filter((x: any) => x.ben === BEN).reduce((s: number, x: any) => s + x.so, 0), d.so_doi_tac, `${cho}: số dư sổ`);
         const so = (await w.call("GET", `/api/ledger/ben/${BEN}`, { as: KT })).json;
-        const nhom = Object.fromEntries([["dang_giu", so.dangGiu], ["cong_ty_no", so.congTyNo], ["nop_truoc", so.nopTruoc]].map(([k, x]: any) => [k, (x?.don ?? []).reduce((s: number, e: any) => s + e.soTien, 0)]).filter(([, x]) => x !== 0));
+        const nhom = Object.fromEntries([["dang_giu", so.dangGiu], ["cong_ty_no", so.congTyNo], ["nop_truoc", so.nopTruoc], ["no_theo_so", so.noTheoSo]].map(([k, x]: any) => [k, (x?.don ?? []).reduce((s: number, e: any) => s + e.soTien, 0)]).filter(([, x]) => x !== 0));
         assert.deepEqual([nhom, so.lech ?? 0], [d.so_cong_no, 0], `${cho}: nhóm ở Sổ công nợ`);
       }
       if (d.phieu === null) assert.notEqual((await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: KT })).status, 200, `${cho}: đơn huỷ không có Phiếu`);

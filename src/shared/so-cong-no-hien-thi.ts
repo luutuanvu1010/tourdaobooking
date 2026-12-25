@@ -1,7 +1,7 @@
 // Chữ của màn «Sổ công nợ» (Kế toán, Toàn quyền — bản vẽ docs/design/so-cong-no-2026-10-25/ bản 2a). Luật thuần dùng ở CẢ máy chủ (nhãn trạng thái đơn trong DTO
 // chi tiết một bên) và giao diện (web/so-cong-no.ts). Không cộng trừ tiền ở đây — số do máy chủ tính; tệp chỉ đặt chữ. Bài kiểm: so-cong-no-hien-thi.test.ts.
 import { trangThaiHienThi } from "./order-status-label.ts";
-import type { OrderStatus } from "./contracts.ts";
+import type { OrderStatus, SoMoiCuaBenDto } from "./contracts.ts";
 
 /** Nhãn trạng thái của một đơn trong chi tiết một bên. Đơn đã huỷ mà bên này còn giữ tiền: nói rõ cọc còn giữ (ADR-0089 — huỷ mặc định giữ cọc). */
 export function nhanDonTrongSo(o: { status: OrderStatus; deliveredAt: string | null; completedAt: string | null } | null, benDangGiu: boolean, /** Bên này là bên đặt của một đơn theo luật sổ mới: số khách đã trả đối tác không phải tiền của Công ty nên không có «cọc còn giữ» (ADR-0284 Đ8 mục 1). */ benDatLuatMoi = false): string {
@@ -27,17 +27,45 @@ export function cauSoDu(soDu: number, dinhDang: (n: number) => string, nopTruoc 
   return conLai ?? "Không còn số dư";
 }
 
-export type LocSoCongNo = "tat_ca" | "dang_giu" | "cong_ty_no" | "nop_truoc";
-export const NHAN_LOC: Record<LocSoCongNo, string> = { tat_ca: "Tất cả", dang_giu: "Đang giữ", cong_ty_no: "Công ty nợ", nop_truoc: TEN_NOP_TRUOC_NGAN };
+/** ADR-0283 Đ11 (chữ chủ chốt, câu 3): số đối tác nợ Tour Đảo theo sổ ở đơn theo luật sổ mới (phí chưa nộp, nợ tăng sau bước chốt) — không phải tiền đang giữ. */
+export const TEN_NO_THEO_SO = "Đối tác nợ theo sổ";
+/** Câu số dư của một bên: có đơn luật sổ mới (`soMoi`) thì liệt kê từng phía, không bù nhau; không có thì đúng câu cũ. */
+export function cauSoDuCuaBen(b: { soDu: number; nopTruoc?: number; soMoi?: SoMoiCuaBenDto }, dinhDang: (n: number) => string): string {
+  if (!b.soMoi) return cauSoDu(b.soDu, dinhDang, b.nopTruoc);
+  const m = b.soMoi;
+  return [m.dangGiu > 0 && `Đang giữ ${dinhDang(m.dangGiu)}`, m.congTyNo > 0 && `Công ty nợ ${dinhDang(m.congTyNo)}`, m.noTheoSo > 0 && `${TEN_NO_THEO_SO} ${dinhDang(m.noTheoSo)}`,
+    (b.nopTruoc ?? 0) > 0 && `${TEN_NOP_TRUOC_NGAN} ${dinhDang(b.nopTruoc!)}`].filter(Boolean).join(" · ");
+}
+/** Các dòng số của một bên ở bảng kiểm khoá tháng. Đơn luật cũ: một dòng «Số dư» như trước. Có số của đơn luật sổ mới: «Số dư» chỉ hiện khi khác 0, rồi từng số mới. */
+export function dongKiemThang(s: { soDu: number; nopTruoc?: number; noTheoSo?: number; congTyNo?: number }): { nhan: string; so: number }[] {
+  const moi = ([[TEN_NO_THEO_SO, s.noTheoSo], ["Công ty nợ", s.congTyNo], [TEN_NOP_TRUOC_NGAN, s.nopTruoc]] as const).flatMap(([nhan, so]) => ((so ?? 0) > 0 ? [{ nhan, so: so! }] : []));
+  return s.soDu !== 0 || moi.length === 0 ? [{ nhan: "Số dư", so: s.soDu }, ...moi] : moi;
+}
+
+/** Số chứng từ của Kế toán ở lần «Công ty trả» (lời chủ 25/12/2026: Kế toán ghi phiếu theo Thông tư 99) — đi vào ô ghi chú sẵn có của lệnh. Lệnh cấm dãy từ 8 chữ số (chống lộ số điện thoại). */
+export const chungTuHopLe = (so: string): boolean => so.trim().length <= 40 && !/\d{8,}/.test(so.replace(/[\s.-]/g, ""));
+export const ghiChuChungTu = (so: string): string | null => (so.trim() ? `Số chứng từ: ${so.trim()}` : null);
+
+export type LocSoCongNo = "tat_ca" | "dang_giu" | "cong_ty_no" | "no_theo_so" | "nop_truoc";
+export const NHAN_LOC: Record<LocSoCongNo, string> = { tat_ca: "Tất cả", dang_giu: "Đang giữ", cong_ty_no: "Công ty nợ", no_theo_so: TEN_NO_THEO_SO, nop_truoc: TEN_NOP_TRUOC_NGAN };
 /** Bên có khoản nộp trước nằm ở «Nộp trước»; chỉ nằm ở «Công ty nợ» khi số dư còn lại âm (công ty nợ thật). */
-export const qua = (loc: LocSoCongNo, soDu: number, nopTruoc = 0): boolean =>
-  loc === "tat_ca" || (loc === "nop_truoc" ? nopTruoc > 0 : loc === "dang_giu" ? soDu > 0 : soDu < 0);
+export function qua(loc: LocSoCongNo, soDu: number, nopTruoc = 0, soMoi?: SoMoiCuaBenDto): boolean {
+  switch (loc) {
+    case "tat_ca": return true;
+    case "nop_truoc": return nopTruoc > 0;
+    case "no_theo_so": return (soMoi?.noTheoSo ?? 0) > 0;
+    case "dang_giu": return (soMoi?.dangGiu ?? soDu) > 0;
+    case "cong_ty_no": return soMoi ? soMoi.congTyNo > 0 : soDu < 0;
+  }
+}
 
 export type XepSoCongNo = "so_tien" | "ten";
 export const NHAN_XEP: Record<XepSoCongNo, string> = { so_tien: "Số tiền lớn nhất", ten: "Tên A → Z" };
 /** Thứ tự danh sách bên: theo độ lớn số dư (lớn trước) hoặc theo tên (tiếng Việt). */
-export function xepBen<T extends { ten: string; dangGiu: number }>(ds: readonly T[], xep: XepSoCongNo): T[] {
-  return [...ds].sort((a, b) => (xep === "ten" ? a.ten.localeCompare(b.ten, "vi") : Math.abs(b.dangGiu) - Math.abs(a.dangGiu) || a.ten.localeCompare(b.ten, "vi")));
+/** Độ lớn để xếp: đơn luật cũ theo số dư; bên có đơn luật sổ mới theo số lớn nhất trong các phía. */
+const doLon = (b: { dangGiu: number; soMoi?: SoMoiCuaBenDto }): number => (b.soMoi ? Math.max(b.soMoi.dangGiu, b.soMoi.congTyNo, b.soMoi.noTheoSo) : Math.abs(b.dangGiu));
+export function xepBen<T extends { ten: string; dangGiu: number; soMoi?: SoMoiCuaBenDto }>(ds: readonly T[], xep: XepSoCongNo): T[] {
+  return [...ds].sort((a, b) => (xep === "ten" ? a.ten.localeCompare(b.ten, "vi") : doLon(b) - doLon(a) || a.ten.localeCompare(b.ten, "vi")));
 }
 
 /** Bỏ dấu + chữ thường để tìm tên bên («dai ly» khớp «Đại Lý»). */

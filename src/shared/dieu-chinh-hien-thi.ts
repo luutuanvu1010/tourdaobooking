@@ -22,6 +22,9 @@ export const LOAI_DONG_CHON: readonly { ma: "HELD" | "SETTLEMENT" | "REFUND"; nh
   { ma: "SETTLEMENT", nhan: "Quyết toán (nộp / trả)" },
   { ma: "REFUND", nhan: "Hoàn khách" },
 ];
+/** ADR-0283 Đ9 (lát L6): đơn theo luật sổ mới có thêm hai loại dòng của bước chốt (tên chủ chốt, câu 3) — đường duy nhất sửa số đối tác phải trả, số đã thu hộ sau bước «Đối tác đã trả đủ». */
+export const loaiDongChon = (soLuongA: boolean): readonly { ma: "HELD" | "SETTLEMENT" | "REFUND" | "MUA_GIA_DAI_LY" | "THU_HO"; nhan: string }[] =>
+  soLuongA ? [...LOAI_DONG_CHON, { ma: "MUA_GIA_DAI_LY", nhan: "Đối tác phải trả theo giá đại lý" }, { ma: "THU_HO", nhan: "Tour Đảo đã thu hộ" }] : LOAI_DONG_CHON;
 export const CAU_RONG_CHO_DUYET = "Không có yêu cầu nào đang chờ bạn duyệt.";
 export const CAU_RONG_CUA_TOI = "Bạn chưa gửi yêu cầu nào.";
 export const CAU_GIAI_THICH =

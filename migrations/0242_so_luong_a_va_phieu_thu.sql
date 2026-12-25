@@ -317,3 +317,25 @@ WHEN NEW.kind_code = 'THU_HO' AND EXISTS (SELECT 1 FROM bil_posting p WHERE p.id
     SELECT SUM(CASE WHEN r.kind_code = 'CUSTOMER_REFUND' THEN -r.amount ELSE r.amount END) FROM bil_payment_receipt r
     WHERE r.order_id = NEW.order_id AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)), 0)
 BEGIN SELECT RAISE(ABORT, 'basis_collected_mismatch: thu hộ của phiếu chốt phải bằng tổng khoản thu của đơn'); END;
+
+-- ==== LÁT L6 (ADR-0283 Đ9, Đ10; ADR-0281) ====
+-- L6-1. Đơn dấu 1 chưa huỷ, chưa chốt: số Công ty «nợ» phía đối tác là tiền nộp trước, không trả bằng phiếu quyết toán (chỉ qua yêu cầu điều chỉnh hai người — phiếu ADJUSTMENT không đi
+-- qua đây). «Phía đối tác» = bên đặt hiện tại, hoặc bên có dòng nộp mang dấu ở đơn (HAI NƠI với `laPhiaDoiTacSoMoi`, src/modules/billing/so-moi-rules.ts). Dòng đảo, dòng nộp, bên khác,
+-- đơn dấu 0 hoặc trống: không đổi. Đặt tên riêng, không đụng `bil_debt_line_settlement_no_flip`.
+CREATE TRIGGER bil_debt_line_basis_pay_early BEFORE INSERT ON bil_debt_line
+WHEN NEW.kind_code = 'SETTLEMENT' AND NEW.reverses_line_id IS NULL AND NEW.order_id IS NOT NULL
+  AND NEW.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company)
+  AND EXISTS (SELECT 1 FROM bil_posting p WHERE p.id = NEW.posting_id AND p.kind_code = 'SETTLEMENT')
+  AND EXISTS (SELECT 1 FROM v_ord_so_luong_a s JOIN v_ord_order_state t ON t.id = s.id WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1 AND t.status <> 'cancelled' AND t.delivered_at IS NULL)
+  AND (EXISTS (SELECT 1 FROM v_ord_order_booker b WHERE b.id = NEW.order_id AND b.booker_party_id = NEW.debtor_party_id)
+    OR EXISTS (SELECT 1 FROM bil_debt_line n WHERE n.order_id = NEW.order_id AND n.agent_debt_basis = 1 AND n.creditor_party_id = NEW.debtor_party_id))
+BEGIN SELECT RAISE(ABORT, 'tra_truoc_chot: đơn theo luật sổ mới chưa tới bước Đối tác đã trả đủ — tiền đối tác nộp trước chỉ trả lại qua yêu cầu điều chỉnh'); END;
+-- L6-2. Đơn dấu 1 ĐÃ chốt không nhận khoản thu, khoản trả khách, dòng đảo khoản thu nào (ADR-0283 Đ9): lệnh «Sửa khoản thu đã ghi» và hoàn sau chốt hết ở đơn này. `bil_receipt_after_delivered`
+-- (0135) còn mở cho lô thay và lô phân định của đơn cũ nên không đủ. Số đọc từ sổ sau chốt, khoản thu đổi mà sổ không đổi là lệch mãi. Đơn dấu 0 hoặc trống: không đổi.
+CREATE TRIGGER bil_receipt_basis_delivered BEFORE INSERT ON bil_payment_receipt
+WHEN EXISTS (SELECT 1 FROM v_ord_so_luong_a s JOIN v_ord_order_state t ON t.id = s.id WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1 AND t.delivered_at IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'don_moi_da_chot: đơn theo luật sổ mới đã tới bước Đối tác đã trả đủ — không ghi, sửa, huỷ khoản thu hay hoàn khách'); END;
+-- L6-3. «Hoàn tiền, bồi thường» (phân định trách nhiệm, ADR-0116) không áp cho đơn dấu 1: luật đó dựa trên «đã thu bán lẻ bằng phải thu» (ADR-0283 Đ9, để sau).
+CREATE TRIGGER bil_attribution_basis BEFORE INSERT ON bil_attribution
+WHEN EXISTS (SELECT 1 FROM v_ord_so_luong_a s WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1)
+BEGIN SELECT RAISE(ABORT, 'don_moi_da_chot: đơn theo luật sổ mới không dùng quyết định ai chịu'); END;

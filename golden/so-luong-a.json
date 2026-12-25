@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Sổ của Công ty chỉ ghi số đối tác phải trả Tour Đảo (ADR-0283) và tiền mặt nhân viên thu hộ chờ Kế toán xác nhận (ADR-0287). AI chép số từ các bảng ví dụ của hai ADR đã duyệt ngày 25/12/2026; hai ca SV-LA-36, SV-LA-37 và bước chốt của SV-TM-02 do AI tính theo luật của ADR. MỌI ca chờ chủ dự án hoặc Kế toán xác nhận từng đồng (Hiến chương 5.17); AI không tự đánh dấu. Đơn vị: đồng. `so_doi_tac` = số dư sổ giữa đối tác và Công ty ở đơn, dương là đối tác nợ Công ty, âm là Công ty nợ đối tác. `phieu` = ba số của Phiếu công nợ (thêm `da_tra_lai` sau khi Công ty trả lại); null = đơn huỷ, không có Phiếu. `so_cong_no` = nhóm của đơn ở trang một đối tác của Sổ công nợ: `nop_truoc` «Đối tác nộp trước», `cong_ty_no` «Công ty nợ», `dang_giu` nhóm số dương (tên và cách tách nhóm này đổi ở lát L6). `cho` = tiền mặt chờ Kế toán. Bước có `ma_loi` là lệnh phải bị từ chối, số giữ nguyên. Bài: src/so-vang-so-luong-a.test.ts.",
+  "_ghi_chu": "Sổ của Công ty chỉ ghi số đối tác phải trả Tour Đảo (ADR-0283) và tiền mặt nhân viên thu hộ chờ Kế toán xác nhận (ADR-0287). AI chép số từ các bảng ví dụ của hai ADR đã duyệt ngày 25/12/2026; hai ca SV-LA-36, SV-LA-37 và bước chốt của SV-TM-02 do AI tính theo luật của ADR. MỌI ca chờ chủ dự án hoặc Kế toán xác nhận từng đồng (Hiến chương 5.17); AI không tự đánh dấu. Đơn vị: đồng. `so_doi_tac` = số dư sổ giữa đối tác và Công ty ở đơn, dương là đối tác nợ Công ty, âm là Công ty nợ đối tác. `phieu` = ba số của Phiếu công nợ (thêm `da_tra_lai` sau khi Công ty trả lại); null = đơn huỷ, không có Phiếu. `so_cong_no` = nhóm của đơn ở trang một đối tác của Sổ công nợ: `nop_truoc` «Đối tác nộp trước», `cong_ty_no` «Công ty nợ», `no_theo_so` «Đối tác nợ theo sổ» (ADR-0283 Đ11; trước khi ghép lát L6 nhóm này nằm chung «đang giữ»). `cho` = tiền mặt chờ Kế toán. Bước có `ma_loi` là lệnh phải bị từ chối, số giữ nguyên. Bài: src/so-vang-so-luong-a.test.ts.",
   "cac_ca": [
     {
       "ma": "SV-LA-31", "nguon": "ADR-0283 ví dụ 3.1",
@@ -19,7 +19,7 @@
       "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
       "dau_vao": {"hoa_hong_bp": 1000, "dich_vu": "co_phi", "phi_moi_khach": 25000},
       "buoc": [
-        {"lenh": "xem", "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 0, "con_lai": 950000}, "so_cong_no": {"dang_giu": 50000}}},
+        {"lenh": "xem", "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 0, "con_lai": 950000}, "so_cong_no": {"no_theo_so": 50000}}},
         {"lenh": "nop", "so": 950000, "dap_an": {"so_doi_tac": -900000, "phieu": {"tong": 950000, "da_thu": 950000, "con_lai": 0}, "so_cong_no": {"nop_truoc": 900000}}},
         {"lenh": "chot", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 950000, "con_lai": 0}, "so_cong_no": {}}},
         {"lenh": "hoan_thanh", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 950000, "con_lai": 0}, "so_cong_no": {}}}
@@ -31,9 +31,9 @@
       "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
       "dau_vao": {"hoa_hong_bp": 1000, "dich_vu": "co_phi", "phi_moi_khach": 25000},
       "buoc": [
-        {"lenh": "hdv_thu", "so": 1000000, "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 0, "con_lai": 950000}, "so_cong_no": {"dang_giu": 50000}}},
-        {"lenh": "chot", "ma_loi": "not_deliverable", "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 0, "con_lai": 950000}, "so_cong_no": {"dang_giu": 50000}}},
-        {"lenh": "kt_xac_nhan_thu", "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": -50000}, "so_cong_no": {"dang_giu": 50000}}},
+        {"lenh": "hdv_thu", "so": 1000000, "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 0, "con_lai": 950000}, "so_cong_no": {"no_theo_so": 50000}}},
+        {"lenh": "chot", "ma_loi": "not_deliverable", "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 0, "con_lai": 950000}, "so_cong_no": {"no_theo_so": 50000}}},
+        {"lenh": "kt_xac_nhan_thu", "dap_an": {"so_doi_tac": 50000, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": -50000}, "so_cong_no": {"no_theo_so": 50000}}},
         {"lenh": "chot", "dap_an": {"so_doi_tac": -50000, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": -50000}, "so_cong_no": {"cong_ty_no": 50000}}},
         {"lenh": "cong_ty_tra", "so": 50000, "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": 0, "da_tra_lai": 50000}, "so_cong_no": {}}},
         {"lenh": "hoan_thanh", "ma_loi": "not_completable", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 950000, "da_thu": 1000000, "con_lai": 0, "da_tra_lai": 50000}, "so_cong_no": {}}},
