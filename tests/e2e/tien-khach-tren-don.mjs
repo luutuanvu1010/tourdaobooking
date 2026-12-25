@@ -44,7 +44,7 @@ try {
   r = await call(DT, "GET", `/api/orders/${id}/receipt`);
   assert.deepEqual([r.status, r.body?.receipt?.tienKhach, r.body?.receipt?.conLai], [200, { daTraNoiBan: K, canThuCheckin: tong - K, coQuay: false, coTraTourDao: false }, tong - K], JSON.stringify(r.body));
   r = await call(DT, "GET", `/api/orders/${id}/tien-khach`);
-  assert.deepEqual([r.status, r.body?.tienKhach?.canThu, r.body?.tienKhach?.nhomKhach?.nhoThuHo], [200, { trangThai: "can_thu", canThu: tong - K, choXacNhan: 0, daThuHo: null }, tong - K], JSON.stringify(r.body));
+  assert.deepEqual([r.status, r.body?.tienKhach?.canThu, r.body?.tienKhach?.nhomKhach?.nhoThuHo], [200, { trangThai: "can_thu", canThu: tong - K, choXacNhan: 0, daXacNhan: 0, daThuHo: null }, tong - K], JSON.stringify(r.body));
   r = await call(KT, "POST", "/api/orders/can-thu", { orderIds: [id] });
   assert.deepEqual([r.status, r.body?.canThu?.[id]?.canThu], [200, tong - K], JSON.stringify(r.body));
   console.log("✓ 1) Số điền sẵn, lập đơn có hai số, gửi đơn: dấu 1, không khoản thu; biên nhận và số cần thu khớp");
@@ -83,10 +83,19 @@ try {
   // ---- 3) không phải check-in; dừng mốc
   r = await call(DT, "POST", "/api/orders", than({ traLucCheckin: false, nhoThuHo: 1 }));
   assert.deepEqual([r.status, r.body?.error?.code], [409, "thu_ho_ngoai_check_in"], JSON.stringify(r.body));
+  // Đơn «Trả lúc check-in» mà chưa ai xem số nhờ thu hộ (nháp soạn trước ngày bắt đầu): không gửi được; xem rồi để 0 thì gửi được (lời chủ 25/12/2026).
+  r = await call(DT, "POST", "/api/orders", than({ traLucCheckin: true, nhoThuHo: 0 }));
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const chua = r.body.order;
+  r = await call(DT, "POST", `/api/orders/${chua.id}/gui-don`, {});
+  assert.deepEqual([r.status, r.body?.error?.code], [409, "thu_ho_chua_xem"], JSON.stringify(r.body));
+  r = await call(DT, "PUT", `/api/orders/${chua.id}`, { ...than({ traLucCheckin: true, nhoThuHo: 0, daXemThuHo: true, bookerPartyId: chua.bookerPartyId }), expectedUpdatedAt: chua.updatedAt });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal((await call(DT, "POST", `/api/orders/${chua.id}/gui-don`, {})).status, 200);
   await datMoc(null);
   r = await call(DT, "POST", "/api/orders", than({ traLucCheckin: true, nhoThuHo: 1 }));
   assert.deepEqual([r.status, r.body?.error?.code], [409, "thu_ho_khong_ap"], JSON.stringify(r.body));
-  console.log("✓ 3) Nhờ thu hộ ngoài check-in, hoặc đơn theo luật cũ ⇒ 409");
+  console.log("✓ 3) Nhờ thu hộ ngoài check-in, hoặc đơn theo luật cũ ⇒ 409; chưa ai xem số nhờ thu hộ ⇒ không gửi được");
 } finally {
   await datMoc(null);
 }

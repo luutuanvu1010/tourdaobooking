@@ -101,10 +101,10 @@ const loRa = (el: HTMLElement): void => {
   const thua = (o: Element): number =>
     o.getBoundingClientRect().bottom - Math.min(innerHeight, ...[thanhNutEl, thanhDayEl].filter((t) => t.getClientRects().length > 0).map((t) => t.getBoundingClientRect().top));
   if (thua(el) <= 0) return;
-  scrollBy({ top: thua(el) });
+  scrollBy({ top: Math.ceil(thua(el)) });
   // Máy tính, form của Đối tác: cột phụ dính theo khung nhìn và cao hơn chỗ trống, cuộn ít không đẩy được nó lên. Cuộn tới hết hai cột thì cột phụ nhả ra, đáy của nó nằm ngay trên thanh nút.
-  const haiCot = el.closest(".hai-cot");
-  if (haiCot && thua(el) > 0) scrollBy({ top: thua(haiCot) });
+  const haiCot = el.closest(".cot-phu")?.closest(".hai-cot");
+  if (haiCot && thua(el) > 1) scrollBy({ top: thua(haiCot) });
 };
 
 const errorEl = byId("error"); // lỗi tải trang / khoá form
