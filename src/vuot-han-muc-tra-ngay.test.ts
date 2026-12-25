@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { ADM, BEN, HDV, SALES, capHanMuc, dichVuDau, donA, donB, dung, dvBaLoai, ghiThay, loi, manHanMuc, phieu, phuTrach, suaSoKhach } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { CAU_CHO_XAC_NHAN_ROI_SUA, cauDeXuatTraNgay, deXuatTraNgay, docVuotHanMuc } from "./shared/vuot-han-muc.ts";
 import { lyDoKhongTraSau } from "./shared/tra-sau.ts";
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
 
 const MOI = { adult: 1, child: 2, senior: 1 }; // bớt 1 người lớn, thêm 1 trẻ em ⇒ Phải thu +100.000 ₫
 async function dungDon(lap: typeof donB = donB) {
@@ -69,5 +71,35 @@ test("số vượt chỉ kèm ở lần sửa tăng: lưu đơn mới, đổi b�
   const goc = { hanMuc: { hanMuc: 100, gioTra: 1, gioAnHan: 0, tuNgay: "2026-01-01", denNgay: null }, noHienTai: 60, soTienDon: 50, coDonQuaHan: false };
   assert.equal(lyDoKhongTraSau({ ...goc, loai: "sua_tang" })?.vuot, 10);
   assert.equal("vuot" in lyDoKhongTraSau(goc)!, false);
-  assert.equal(lyDoKhongTraSau({ ...goc, noHienTai: 500, loai: "sua_tang" })?.vuot, 50, "nợ đã vượt hạn mức từ trước: phần vượt là cả phần tăng");
+  assert.equal(lyDoKhongTraSau({ ...goc, noHienTai: 500, loai: "sua_tang" })?.vuot, 450, "nợ đã vượt hạn mức từ trước (hạn mức bị hạ): trả phần vượt là phải đủ để sửa được");
+});
+
+test("hạn mức hạ xuống DƯỚI số đang nợ: phần vượt gồm cả chỗ nợ đã quá; đúng số đó về thì lần sửa lại vừa khít, thiếu 1 ₫ thì không", async () => {
+  const { w, id, sv } = await dungDon();
+  assert.equal((await capHanMuc(w, BEN, 700_000)).status, 201); // đang nợ 1.000.000 ₫
+  const r = await suaSoKhach(w, id, sv, MOI, SALES);
+  assert.deepEqual(r.json.error.vuotHanMuc, { phanTang: 100_000, vuot: 400_000 });
+  const hanMuc = { hanMuc: 700_000, gioTra: 1, gioAnHan: 0, tuNgay: "2026-01-01", denNgay: null };
+  const sauKhiTra = (tien: number) => lyDoKhongTraSau({ hanMuc, noHienTai: 1_000_000 - tien, soTienDon: 100_000, coDonQuaHan: false, loai: "sua_tang" });
+  assert.equal(sauKhiTra(400_000), null);
+  assert.equal(sauKhiTra(399_999)?.vuot, 1);
+});
+
+test("cổng sửa tăng: người gửi là đối tác thì thân lỗi KHÔNG mang số hạn mức nào; văn phòng thì có (ADR-0198, ADR-0285 Đ2)", async () => {
+  // Mã module import không đuôi `.ts` nên nạp qua esbuild (khuôn `cancel-lock.test.ts`).
+  const goiMa = await build({ entryPoints: [fileURLToPath(new URL("./modules/orders/tra-sau-cong.ts", import.meta.url))], bundle: true, format: "esm", platform: "neutral", write: false, logLevel: "silent" });
+  const { congSuaTangTraSau } = await import(`data:text/javascript;base64,${Buffer.from(goiMa.outputFiles[0]!.contents).toString("base64")}`) as typeof import("./modules/orders/tra-sau-cong.ts");
+  const goi = async (nguoiGuiLaDoiTac: boolean) => {
+    const h = {
+      nguoiGuiLaDoiTac, traSauCuaDon: async () => ({ benDat: "b", version: 1 }), cauGacPhienBanTraSau: () => { throw new Error("không được tới lô ghi"); },
+      kiemTraSau: async () => ({ ok: false, ma: "vuot_han_muc", cau: "Số tiền tăng thêm 100 ₫ vượt hạn mức khả dụng của bên đặt là 50 ₫.", vuot: 50 }),
+    } as any;
+    const kq = await congSuaTangTraSau(h, { id: "d", paymentTerm: "CREDIT", status: "confirmed", bookerPartyId: "b", soDo: 1_000, creditBasis: "LIMIT", theoDuyet: false, maDichVu: [] }, 1_100);
+    assert.ok("loi" in kq); assert.equal(kq.loi.status, 409);
+    return ((await kq.loi.json()) as any).error;
+  };
+  assert.deepEqual((await goi(false)).vuotHanMuc, { phanTang: 100, vuot: 50 });
+  const doiTac = await goi(true);
+  assert.equal("vuotHanMuc" in doiTac, false);
+  assert.doesNotMatch(doiTac.message, /\d/, "câu cho đối tác không có số nào");
 });

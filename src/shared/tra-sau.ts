@@ -162,7 +162,7 @@ export interface HoiTraSau {
 /** `gioTra` / `gioAnHan`: số giờ của LOẠI được chọn (SERVICE: nhỏ nhất của các dấu; LIMIT: của hạn mức) — lô xác nhận chụp hạn trả theo hai số này. `hanMuc` null được ở SERVICE. */
 export type KetQuaKiemTraSau =
   | { ok: true; coSo: CoSoTraSau; gioTra: number; gioAnHan: number; hanMuc: HanMucHieuLuc | null; version: number }
-  | { ok: false; ma: MaKhongTraSau; cau: string; /** ADR-0285 Đ2: chỉ ở `vuot_han_muc` của lần sửa tăng — phần vượt hạn mức còn dùng được. */ vuot?: number };
+  | { ok: false; ma: MaKhongTraSau; cau: string; /** ADR-0285 Đ2: chỉ ở `vuot_han_muc` của lần sửa tăng — số phải trả để sửa được: nợ sau lần sửa trừ hạn mức (gồm cả chỗ nợ đã quá từ trước khi hạn mức bị hạ). */ vuot?: number };
 
 export const CAU_CO_DON_QUA_HAN = "Bên đặt còn đơn trả sau quá hạn chưa thanh toán. Cần thanh toán đủ các đơn đó trước khi đặt thêm đơn trả sau.";
 /** Lý do một đơn không được xác nhận theo Trả sau (ADR-0168 Đ2 mục 3); `null` = được. */
@@ -179,7 +179,7 @@ export function lyDoKhongTraSau(i: { hanMuc: HanMucHieuLuc | null; noHienTai: nu
   const conLai = Math.max(0, i.hanMuc.hanMuc - i.noHienTai);
   if (i.soTienDon > conLai) {
     const dau = i.loai === "sua_tang" ? `Số tiền tăng thêm ${dongTien(i.soTienDon)}` : i.doiTacTra ? `Đơn trả sau này đối tác trả Công ty ${dongTien(i.soTienDon)},` : `Đơn trả sau ${dongTien(i.soTienDon)}`;
-    return { ma: "vuot_han_muc", cau: `${dau} vượt hạn mức khả dụng của bên đặt là ${dongTien(conLai)} (hạn mức ${dongTien(i.hanMuc.hanMuc)}, đang nợ ${dongTien(i.noHienTai)}).`, ...(i.loai === "sua_tang" ? { vuot: i.soTienDon - conLai } : {}) };
+    return { ma: "vuot_han_muc", cau: `${dau} vượt hạn mức khả dụng của bên đặt là ${dongTien(conLai)} (hạn mức ${dongTien(i.hanMuc.hanMuc)}, đang nợ ${dongTien(i.noHienTai)}).`, ...(i.loai === "sua_tang" ? { vuot: i.noHienTai + i.soTienDon - i.hanMuc.hanMuc } : {}) };
   }
   return null;
 }
