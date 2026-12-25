@@ -21,6 +21,7 @@ const mauL5: Record<string, Muc[]> = GHI_L5 ? {} : JSON.parse(readFileSync(MAU_L
 
 /** Khoá, cột MỚI của ADR-0283/0284: không có trong mẫu; ở đơn dấu 0 phải mang đúng giá trị «không có gì» này. */
 const COT_MOI: Record<string, readonly unknown[]> = { agent_ledger_basis: [null, 0], collect_on_behalf_amount: [0], collect_on_behalf_reviewed: [0] };
+const COT_MOI_PHIEU: Record<string, readonly unknown[]> = { collected_snapshot: [null] };
 const KHOA_DTO_MOI: Record<string, readonly unknown[]> = { soLuongA: [false], nhoThuHo: [0] };
 function boMoi(o: Record<string, unknown>, moi: Record<string, readonly unknown[]>, cho: string): Record<string, unknown> {
   return Object.fromEntries(Object.entries(o).filter(([k, v]) => {
@@ -74,7 +75,7 @@ async function chup(w: W, id: string): Promise<Muc> {
     conThu: await doc(w, "/api/ledger/balances", KT, "POST", { orderIds: [id] }),
     csdlDon: dong("SELECT * FROM orders WHERE id = ?").map((r) => boMoi(r, COT_MOI, "orders")),
     csdlThu: dong("SELECT * FROM bil_payment_receipt WHERE order_id = ? ORDER BY rowid"),
-    csdlPhieu: dong("SELECT * FROM bil_posting WHERE order_id = ? ORDER BY rowid"),
+    csdlPhieu: dong("SELECT * FROM bil_posting WHERE order_id = ? ORDER BY rowid").map((r) => boMoi(r, COT_MOI_PHIEU, "bil_posting")),
     csdlSo: dong("SELECT * FROM bil_debt_line WHERE order_id = ? ORDER BY rowid"),
     csdlNop: dong("SELECT * FROM bil_agent_remittance WHERE order_id = ? ORDER BY rowid"),
     nhatKy: dong("SELECT action, detail, staff_id FROM audit_log WHERE order_id = ? ORDER BY rowid"),

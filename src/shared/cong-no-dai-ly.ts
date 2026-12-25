@@ -1,5 +1,6 @@
 // ADR-0182 phần A (accepted 2026-11-12) — luật thuần dùng chung máy chủ ↔ giao diện cho hai phiếu của đơn đại lý. Số tiền KHÔNG tính ở đây (phần nghiệp vụ «Công nợ đại lý» ở billing).
 import { can, holdsPartner, type PermissionHolder } from "./permissions.ts";
+import { CHU_TAM } from "./so-luong-a-chu-tam.ts";
 
 /**
  * Quyết định A (đề xuất 2026-12-24 «Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo», chủ duyệt 25/12/2026) — ba số của «Phiếu công nợ với Tour Đảo» mà billing đưa cho kho vé
@@ -68,6 +69,17 @@ export const soCanChuyen = (nop: { tran: number; nhanVienCho?: number } | null |
  */
 export const khaiKhachDaTra = (v: { soTien: number; tran: number; khachDaTra: number; theoCongNo: boolean }): number => (v.theoCongNo && v.soTien < v.tran ? 0 : v.khachDaTra);
 
+/**
+ * Lời chủ 25/12/2026 («cho Kế toán xác nhận cả hai khoản»): phần của một khoản ĐÃ GHI (khoản nộp, tiền mặt nhân viên thu) vượt Công nợ còn lại ở đơn theo luật sổ mới — thành tiền Tour Đảo nợ
+ * lại đối tác. MỘT hàm cho số hiện trước khi bấm và số máy chủ kiểm. Trần lúc GHI và số trên QR (`tranNop`) không đổi.
+ */
+export const soVuotCongNo = (soTien: number, conLai: number): number => Math.max(0, soTien - Math.max(0, conLai));
+/** Câu nói rõ số vượt trước khi bấm; null = không vượt. `conLai` âm = Tour Đảo đang nợ lại sẵn ⇒ nói «nợ thêm» và tổng sau khi xác nhận. */
+export function cauVuotCongNo(soTien: number, conLai: number, vnd: (n: number) => string): string | null {
+  const vuot = soVuotCongNo(soTien, conLai);
+  if (vuot === 0) return null;
+  return conLai < 0 ? CHU_TAM.nopVuotThem(vnd(-conLai), vnd(vuot), vnd(soTien - conLai)) : CHU_TAM.nopVuotCongNo(vnd(vuot));
+}
 /** Dòng của Phiếu sau bước chốt ở đơn theo luật sổ mới (ADR-0283 Đ7, tên chủ duyệt ở câu 3). */
 export const NHAN_DA_TRA_LAI = "Tour Đảo đã trả lại đối tác";
 /** Nút ghi khoản nộp trên phiếu (Đ2 mục 4). */

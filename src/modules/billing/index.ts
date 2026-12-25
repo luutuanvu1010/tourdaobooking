@@ -930,7 +930,9 @@ export const billingModule: AppModule = {
       if (!UUID_RE.test(params.receiptId!)) return error(404, "not_found", "Không tìm thấy khoản thu.");
       const daXoa = await chanGhiHoSoDaXoa(...(await benXacNhanBenKia(env.DB, params.receiptId!))); // ruling 38 (T2-A): người thu của khoản khai ở Thùng rác ⇒ 410
       if (daXoa) return daXoa;
-      const kq = await xacNhanBenKia(env.DB, { receiptId: params.receiptId!, raw: await readJson(request), ai: nguoiGoi(staff, { ghiTien: true }) });
+      const kq = await xacNhanBenKia(env.DB, {
+        receiptId: params.receiptId!, raw: await readJson(request), ai: nguoiGoi(staff, { ghiTien: true }), congNoConLai: async (orderId) => (await phieuDaiLyCuaDon(env.DB, orderId))?.conLai ?? null,
+      });
       if (!kq.ok) return kq.res;
       baoThayDoi({ orderId: kq.value.orderId, thayDoi: "tien" });
       return json({ ok: true, ...dauTuGhiThan(await dauTuGhi(env.DB, [kq.value.orderId], staff.id)) });

@@ -47,9 +47,11 @@ const themThu = (db: DatabaseSync, don: string, tien: number, them: { vai?: stri
     VALUES (?, ?, ?, ?, ?, ?, 'CASH', (SELECT party_id FROM v_pty_owner_company LIMIT 1), 'PREPAID', '2026-12-25', ?, ?, 's1', ?, 's1')`, id, don, them.loai ?? "CUSTOMER_PAYMENT", tien, them.vai === "UNKNOWN" ? null : (them.nguoi ?? "nv"), them.vai ?? "STAFF", them.dao ?? null, AT, AT);
   return id;
 };
-const phieu = (db: DatabaseSync, don: string, loai = "DELIVERED", due: number | null = 100_000, gross: number | null = 100_000): string => {
+/** Tổng khoản thu ròng — số thu hộ mà máy chủ chụp lên phiếu chốt của đơn dấu 1. */
+const rong = (db: DatabaseSync, don: string): number => Number(hang(db, "SELECT COALESCE(SUM(CASE WHEN r.kind_code = 'CUSTOMER_REFUND' THEN -r.amount ELSE r.amount END), 0) AS s FROM bil_payment_receipt r WHERE r.order_id = ? AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)", don)[0]!.s);
+const phieu = (db: DatabaseSync, don: string, loai = "DELIVERED", due: number | null = 100_000, gross: number | null = 100_000, thuHo: number | null = don === "m" && loai === "DELIVERED" ? rong(db, don) : null): string => {
   const id = `p${++so}`;
-  run(db, "INSERT INTO bil_posting (id, kind_code, order_id, reason, occurred_date, due_snapshot, gross_snapshot, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 'Lý do đủ dài', '2026-12-25', ?, ?, ?, 's1', ?, 's1')", id, loai, don, loai === "DELIVERED" ? due : null, loai === "DELIVERED" ? gross : null, AT, AT);
+  run(db, "INSERT INTO bil_posting (id, kind_code, order_id, reason, occurred_date, due_snapshot, gross_snapshot, collected_snapshot, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, 'Lý do đủ dài', '2026-12-25', ?, ?, ?, ?, 's1', ?, 's1')", id, loai, don, loai === "DELIVERED" ? due : null, loai === "DELIVERED" ? gross : null, thuHo, AT, AT);
   return id;
 };
 const dong = (db: DatabaseSync, p: string, don: string, loai: string, no: string, co: string, tien: number, dao: string | null = null): string => {
@@ -161,4 +163,17 @@ test("dòng của phiếu chốt: đúng chiều, đúng bên đặt, mỗi lo�
   // Phiếu chốt thiếu số trước giảm: không nhận dòng nghĩa vụ (không có gì để so).
   const c = moSau();
   assert.throws(() => dong(c.db, phieu(c.db, "m", "DELIVERED", 90_000, null), "m", "MUA_GIA_DAI_LY", "dt", c.CT, 1), /basis_line_invalid:.*vượt thành tiền/);
+});
+
+test("phiếu chốt của đơn dấu 1 chụp số thu hộ bằng đúng tổng khoản thu ròng, kể cả 0; thiếu số thì không nhận; đơn dấu 0 và trống không xét; chỉ phiếu chốt mang số này", () => {
+  const { db } = moSau();
+  for (const sai of [null, 1]) assert.throws(() => phieu(db, "m", "DELIVERED", 100_000, 100_000, sai), /basis_collected_mismatch:/, String(sai));
+  themThu(db, "m", 7000);
+  themThu(db, "m", 2000, { loai: "CUSTOMER_REFUND", vai: "COMPANY", nguoi: String(hang(db, "SELECT party_id FROM v_pty_owner_company LIMIT 1")[0]!.party_id) });
+  themThu(db, "m", 300, { dao: themThu(db, "m", 300) });
+  for (const sai of [0, 7000, 4999, null]) assert.throws(() => phieu(db, "m", "DELIVERED", 100_000, 100_000, sai), /basis_collected_mismatch:/, String(sai));
+  assert.throws(() => phieu(db, "m", "SETTLEMENT", null, null, 5000), /CHECK constraint failed/);
+  assert.throws(() => phieu(db, "k", "DELIVERED", 100_000, 100_000, -1), /CHECK constraint failed|delivered_not_paid/);
+  phieu(db, "m", "DELIVERED", 100_000, 100_000, 5000);
+  for (const don of ["k", "t"]) { themThu(db, don, 100_000); phieu(db, don); }
 });

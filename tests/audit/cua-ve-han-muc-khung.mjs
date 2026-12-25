@@ -184,8 +184,13 @@ export const demGhi = (w, id) => Object.fromEntries([["thu", "bil_payment_receip
 /** Dòng sổ của đơn, gọn: loại, số có dấu theo bên đặt / nhân viên nợ Công ty (+) hay Công ty nợ lại (−), dấu nộp theo công nợ. */
 export const dongSo = (w, id) => w.q(`SELECT kind_code AS loai, agent_debt_basis AS dau, debtor_party_id AS no, creditor_party_id AS co, amount AS so,
   (creditor_party_id IN (SELECT party_id FROM v_pty_owner_company)) AS vao FROM bil_debt_line WHERE order_id = ? ORDER BY rowid`, id).map((r) => ({ loai: r.loai, ben: r.vao ? r.no : r.co, so: r.vao ? r.so : -r.so, ...(r.dau === 1 ? { dau: 1 } : {}) }));
-/** Kế toán xác nhận tiền mặt nhân viên đã báo thu (ADR-0287). */
-export const xacNhanTienMat = (w, rid, as = KT) => w.call("POST", `/api/ledger/counterparty-receipts/${rid}/confirm`, { as, body: {} });
+/** Kế toán xác nhận tiền mặt nhân viên đã báo thu (ADR-0287) NHƯ MÀN: đọc số nợ ở trang đơn, khoản vượt thì gửi kèm số vượt đã thấy. Người không đọc được số nợ thì gửi thân trống. */
+export async function xacNhanTienMat(w, rid, as = KT) {
+  const r = w.q("SELECT order_id AS don, amount AS so FROM bil_payment_receipt WHERE id = ?", rid)[0];
+  const no = (await w.call("GET", `/api/orders/${r.don}/payments`, { as })).json?.noDoiTac?.no;
+  const vuot = no === undefined ? 0 : Math.max(0, Number(r.so) - Math.max(0, no));
+  return w.call("POST", `/api/ledger/counterparty-receipts/${rid}/confirm`, { as, body: vuot > 0 ? { vuotDaXem: vuot } : {} });
+}
 /** Kế toán huỷ một khoản thu kèm lý do. */
 export const huyKhoanThu = (w, rid, as = KT, lyDo = "Báo nhầm, khách chưa đưa tiền") => w.call("POST", "/api/ledger/adjustments", { as, body: { loai: "dao_lan_thu", receiptId: rid, lyDo } });
 /** Phiếu công nợ đầy đủ như Kế toán thấy. */

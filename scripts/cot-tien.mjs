@@ -57,6 +57,7 @@ export const COT_TIEN_CHECK = {
   order_item: ["base_price", "seasonal_increase"],
   bil_credit_approval_policy: ["order_ceiling", "party_ceiling"], // ADR-0273 Đ2 mục 6, migration 0239
   ord_credit_approval: ["debt_amount", "order_ceiling", "party_ceiling"], // ADR-0273 Đ1 mục 4, migration 0239 (bản chụp lúc duyệt)
+  bil_posting: ["collected_snapshot"], // ADR-0283 Đ5: số thu hộ chụp trên phiếu chốt, migration 0242
   orders: ["collect_on_behalf_amount"], // ADR-0284 Đ3 mục 3 «nhờ Tour Đảo thu hộ», migration 0242
 };
 

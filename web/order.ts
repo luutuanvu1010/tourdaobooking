@@ -53,7 +53,7 @@ import { CHU_MIEN_PHI, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
 import { can, holdsPartner, seesOnlyAssignedOrders } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
-import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, NHAN_DA_TRA_LAI, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, laTaiKhoanDoiTac, soCanChuyen } from "../src/shared/cong-no-dai-ly";
+import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, NHAN_DA_TRA_LAI, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, laTaiKhoanDoiTac, cauVuotCongNo, soCanChuyen, soVuotCongNo } from "../src/shared/cong-no-dai-ly";
 import { khoiKhoanNop } from "./khoan-nop-ui";
 import { GHI_CHU_HUY_TOI_DA, NHOM_HUY_NHAN, luaChonLyDo, nhanNhomHuy } from "../src/shared/ly-do-huy";
 import { nhanTienDaTra as nhanTienLuat } from "../src/shared/nhan-tien";
@@ -1136,12 +1136,12 @@ function nutKeToanLanThu(order: Order, t: Api.OrderPaymentsResponse, l: Api.LanT
   // ADR-0287 mục 5: tiền mặt nhân viên đã thu ở đơn theo luật sổ mới — Kế toán xác nhận thì nợ của đối tác mới giảm. Báo sai ⇒ «Huỷ khoản thu» bên dưới kèm lý do. Chữ tạm (màn làm ở lát L4).
   if (t.keToan!.choNhanVien?.includes(l.id)) {
     // Đối tác đã trả rồi mà khách cũng trả (lời chủ 25/12/2026): nói rõ số vượt trước khi bấm.
-    const vuot = t.noDoiTac ? Math.max(0, l.soTien - Math.max(0, t.noDoiTac.no)) : 0;
+    const vuot = t.noDoiTac ? soVuotCongNo(l.soTien, t.noDoiTac.no) : 0;
     nut.push(
       hangXacNhan({
         nhan: NUT_TAM_XAC_NHAN_TIEN_MAT, action: "nhan-vien-da-thu", nutGhi: NUT_TAM_XAC_NHAN_TIEN_MAT,
-        cau: CHU_TAM.hoiXacNhanTienMat(l.nguoiThu, vnd(l.soTien)) + (vuot > 0 ? ` ${CHU_TAM.nopVuotCongNo(vnd(vuot))}` : ""),
-        ghi: () => api(`/api/ledger/counterparty-receipts/${encodeURIComponent(l.id)}/confirm`, { method: "POST", body: {} }),
+        cau: CHU_TAM.hoiXacNhanTienMat(l.nguoiThu, vnd(l.soTien)) + (vuot > 0 ? ` ${cauVuotCongNo(l.soTien, t.noDoiTac!.no, vnd)}` : ""),
+        ghi: () => api(`/api/ledger/counterparty-receipts/${encodeURIComponent(l.id)}/confirm`, { method: "POST", body: vuot > 0 ? { vuotDaXem: vuot } : {} }),
         bao: CHU_TAM.baoXacNhanTienMat(vnd(l.soTien)),
       }),
     );

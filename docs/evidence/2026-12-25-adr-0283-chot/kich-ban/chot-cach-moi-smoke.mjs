@@ -98,7 +98,7 @@ try {
     await ghiNop(matSau); await xacNhanNop(matSau); await hdvThu(matSau, 1050000);
     const nopSau = await don({ declaredDeposit: 500000 });
     await ghiNop(nopSau); await hdvThu(nopSau, 1050000);
-    dung(await call(KT, "POST", `/api/ledger/counterparty-receipts/${khoanThu(nopSau)}/confirm`, {}), 200, "xác nhận tiền mặt");
+    dung(await call(KT, "POST", `/api/ledger/counterparty-receipts/${khoanThu(nopSau)}/confirm`, { vuotDaXem: 52500 }), 200, "xác nhận tiền mặt");
     ds[h] = { thuHo, matSau, nopSau };
   }
 
@@ -123,7 +123,7 @@ try {
       let p = await moDon(KT, id, khung);
       await moPhieu(p);
       await bam(p, '[data-action="xac-nhan-nop"]'); await sleep(300);
-      assert.match(await p.ev(txt('[data-khoi="nop-vuot"]')), /^Khoản này vượt số đối tác còn nợ 997\.500 ₫\./);
+      assert.match(await p.ev(txt('[data-khoi="nop-vuot"]')), /^Tour Đảo đang nợ lại đối tác 52\.500 ₫\. Xác nhận khoản này thì nợ thêm 997\.500 ₫, tổng cộng nợ lại 1\.050\.000 ₫;/);
       await chup(p, `03-nop-vuot-${h}`, khung); await axe(p, `khoản nộp vượt ${h}`); await xong(p, "khoản nộp vượt");
       const o = await p.ev("[...document.querySelectorAll('[data-khoi=\"xac-nhan-nop\"] input')].map((x) => x.id || x.name)");
       assert.equal(o.length, 2, JSON.stringify(o));

@@ -471,7 +471,7 @@ const POSTING_IF_RECEIPT = defineSql("billing", "posting_if_receipt", `INSERT IN
 const POSTING_IF_DELIVERED_AT = defineSql(
   "billing",
   "posting_if_delivered_at",
-  `INSERT INTO bil_posting (${POSTING_COLS}, gross_snapshot) SELECT ${POSTING_VALUES}, ?12 WHERE EXISTS (SELECT 1 FROM v_ord_order_state WHERE id = ?3 AND delivered_at = ?11)`,
+  `INSERT INTO bil_posting (${POSTING_COLS}, gross_snapshot, collected_snapshot) SELECT ${POSTING_VALUES}, ?12, ?13 WHERE EXISTS (SELECT 1 FROM v_ord_order_state WHERE id = ?3 AND delivered_at = ?11)`,
 );
 /** Phiếu "Hoàn thành" — chỉ áp khi câu `orders` của chính lô đã đặt mốc ?11; trigger `bil_posting_completed_settled` kiểm còn ai nợ công ty. */
 const POSTING_IF_COMPLETED_AT = defineSql(
@@ -485,6 +485,30 @@ const POSTING_IF_REMITTANCE_PENDING = defineSql(
   "posting_if_remittance_pending",
   `INSERT INTO bil_posting (${POSTING_COLS}) SELECT ${POSTING_VALUES} WHERE EXISTS (SELECT 1 FROM bil_agent_remittance WHERE id = ?11 AND status_code = 'PENDING')`,
 );
+/**
+ * MỐC TIỀN của một đơn (lượt sửa L5, 25/12/2026): số khoản thu, số dòng sổ, số dấu đối chiếu — ba bảng CHỈ-THÊM nên mốc bằng nhau là chưa ai ghi thêm gì về tiền của đơn. Đọc TRƯỚC khi đọc số nợ,
+ * so lại TRONG lô: hai Kế toán xác nhận hai khoản cùng lúc thì người ghi sau không xác nhận theo số vượt đã cũ.
+ */
+const MOC_TIEN = (don: string): string => `((SELECT count(*) FROM bil_payment_receipt WHERE order_id = ${don}) || '/' || (SELECT count(*) FROM bil_debt_line WHERE order_id = ${don})
+    || '/' || (SELECT count(*) FROM bil_receipt_recon c JOIN bil_payment_receipt r ON r.id = c.receipt_id WHERE r.order_id = ${don}))`;
+const DOC_MOC_TIEN = defineSql("billing", "order_money_mark", `SELECT ${MOC_TIEN("?1")} AS moc`);
+export const mocTienCuaDon = async (db: D1Database, orderId: string): Promise<string> => (await db.prepare(DOC_MOC_TIEN).bind(orderId).first<{ moc: string }>())!.moc;
+/** Như `POSTING_IF_REMITTANCE_PENDING`, thêm vế mốc tiền ?12 của đơn còn nguyên. */
+const POSTING_IF_REMITTANCE_PENDING_MOC = defineSql(
+  "billing",
+  "posting_if_remittance_pending_unchanged",
+  `INSERT INTO bil_posting (${POSTING_COLS}) SELECT ${POSTING_VALUES} WHERE EXISTS (SELECT 1 FROM bil_agent_remittance WHERE id = ?11 AND status_code = 'PENDING') AND ?12 = ${MOC_TIEN("?3")}`,
+);
+/** Dấu CONFIRMED của tiền mặt nhân viên thu, chỉ khi mốc tiền ?7 của đơn ?8 còn nguyên; và phiếu đi sau nó, chỉ khi dấu ?11 của chính lô đã chèn. */
+const RECON_IF_MOC = defineSql(
+  "billing",
+  "recon_if_unchanged",
+  `INSERT INTO bil_receipt_recon (id, receipt_id, kind_code, occurred_date, created_at, created_by, updated_at, updated_by) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?5, ?6 WHERE ?7 = ${MOC_TIEN("?8")}`,
+);
+const POSTING_IF_RECON = defineSql("billing", "posting_if_recon", `INSERT INTO bil_posting (${POSTING_COLS}) SELECT ${POSTING_VALUES} WHERE EXISTS (SELECT 1 FROM bil_receipt_recon WHERE id = ?11)`);
+export const reconIfMocStatement = (db: D1Database, r: { id: string; receiptId: string; kind: "CONFIRMED"; occurredDate: string; at: string; by: string }, orderId: string, moc: string): D1PreparedStatement =>
+  db.prepare(RECON_IF_MOC).bind(r.id, r.receiptId, r.kind, r.occurredDate, r.at, r.by, moc, orderId);
+
 /** Phiếu sổ của Kế toán (xác nhận công ty đã nhận, nộp/trả, hoàn, điều chỉnh, đảo) — không điều kiện mốc. */
 const POSTING_PLAIN = defineSql("billing", "posting_plain", `INSERT INTO bil_posting (${POSTING_COLS}) VALUES (${POSTING_VALUES})`);
 
@@ -507,9 +531,12 @@ export const postingIfReceiptStatement = (db: D1Database, p: NewPosting, receipt
 /** ADR-0246 Đ4 (phán quyết B2-R1): nới KIỂU cho phiếu COUNTERPARTY_CONFIRMED của lời khai ghi kèm khoản nộp; câu SQL không đổi. */
 export const postingIfRemittancePendingStatement = (db: D1Database, p: NewPosting & { kind: "SETTLEMENT" | "COUNTERPARTY_CONFIRMED" }, remittanceId: string) =>
   bindPosting(db, POSTING_IF_REMITTANCE_PENDING, p, remittanceId);
+export const postingIfRemittancePendingMocStatement = (db: D1Database, p: NewPosting & { kind: "SETTLEMENT" }, remittanceId: string, moc: string) =>
+  db.prepare(POSTING_IF_REMITTANCE_PENDING_MOC).bind(p.id, p.kind, p.orderId, p.reason, p.reversesPostingId, p.occurredDate, p.dueSnapshot, p.at, p.by, p.ghiTien ? 1 : 0, remittanceId, moc);
+export const postingIfReconStatement = (db: D1Database, p: NewPosting & { kind: "COUNTERPARTY_CONFIRMED" }, reconId: string) => bindPosting(db, POSTING_IF_RECON, p, reconId);
 /** Phiếu "Đã giao": `grossSnapshot` BẮT BUỘC (kiểu, không mặc định) — CSDL không đòi cột này (giữ đường lùi), nên chính chữ ký là chỗ không quên được (R-P8). */
-export const postingIfDeliveredAtStatement = (db: D1Database, p: NewPosting & { kind: "DELIVERED"; dueSnapshot: number; grossSnapshot: number }, deliveredAt: string) =>
-  db.prepare(POSTING_IF_DELIVERED_AT).bind(p.id, p.kind, p.orderId, p.reason, p.reversesPostingId, p.occurredDate, p.dueSnapshot, p.at, p.by, p.ghiTien ? 1 : 0, deliveredAt, p.grossSnapshot);
+export const postingIfDeliveredAtStatement = (db: D1Database, p: NewPosting & { kind: "DELIVERED"; dueSnapshot: number; grossSnapshot: number; /** ADR-0283 Đ5: số thu hộ máy chủ đã đọc (kể cả 0), chỉ đơn theo luật sổ mới; null = luật cũ. Trigger `bil_posting_basis_collected` so với tổng khoản thu. */ collectedSnapshot: number | null }, deliveredAt: string) =>
+  db.prepare(POSTING_IF_DELIVERED_AT).bind(p.id, p.kind, p.orderId, p.reason, p.reversesPostingId, p.occurredDate, p.dueSnapshot, p.at, p.by, p.ghiTien ? 1 : 0, deliveredAt, p.grossSnapshot, p.collectedSnapshot);
 export const postingIfCompletedAtStatement = (db: D1Database, p: NewPosting, completedAt: string) => bindPosting(db, POSTING_IF_COMPLETED_AT, p, completedAt);
 /** Phiếu không điều kiện mốc. KHÔNG nhận loại «Đã giao» (kiểu — M-1 của người kiểm Task 3+4): phiếu đó chỉ ghi qua `postingIfDeliveredAtStatement`, nơi `grossSnapshot` bắt
  * buộc (R-P8 không có lớp CSDL đòi cột này; kiểm định kỳ R-BIL-17 là lưới cuối). */

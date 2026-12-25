@@ -1070,20 +1070,45 @@ type DongSauChot = Pick<LineRow, "id" | "kind" | "debtorPartyId" | "creditorPart
 /** Dòng sổ giữa bên đặt và Công ty thuộc Phiếu công nợ: bỏ khoản phân định, và giá vốn (bên đặt cũng là nhà cung cấp của đơn: Công ty nợ họ theo quan hệ khác, trước chốt Phiếu cũng không tính). */
 export const dongCuaPhieu = <T extends { kind: DebtKind }>(lines: readonly T[]): T[] => boNoPhanDinh(lines).filter((l) => l.kind !== "GIA_VON");
 /**
- * ADR-0283 Đ7: số của Phiếu công nợ SAU bước chốt, đọc từ sổ. Công nợ còn lại = số dư sổ giữa bên đặt và Công ty; Tổng = nghĩa vụ ròng + phí; «đã trả lại» = các lần Công ty trả ghi trực tiếp
- * (trừ lần đã huỷ). Đã thu là phần còn lại của phép cộng (thu hộ ròng + đối tác đã nộp ròng), nên ba số LUÔN cộng đúng bằng số dư. Yêu cầu điều chỉnh loại quyết toán làm giảm «đã nộp».
+ * ADR-0283 Đ7: số của Phiếu công nợ SAU bước chốt, đọc từ sổ — đi từng dòng THEO THỨ TỰ GHI (`lines` xếp theo thứ tự đó), giữ hai số dư: `p` = phần của Phiếu, `v` = giá vốn (chỉ khác 0 khi bên
+ * đặt cũng là nhà cung cấp của đơn). Phiếu không trừ giá vốn, nên tiền Công ty trả phải tách: trừ số âm của Phiếu TRƯỚC, phần vượt là trả giá vốn và KHÔNG vào «đã trả lại» — kẻo trả xong giá
+ * vốn thì Phiếu đòi đối tác lần nữa (lệch chữ của Đ7, SYSTEM-DESIGN §16). Phần không khớp số nào (chỉ có khi sổ đã bị điều chỉnh) vào Phiếu.
+ *  - Đối tác nộp: trừ nợ của Phiếu trước, rồi nợ giá vốn (giá vốn điều chỉnh giảm sau khi đã trả), còn lại vào Phiếu. Yêu cầu điều chỉnh chiều nộp hoàn lại phần đã tính là trả giá vốn trước.
+ *  - Dòng huỷ chia đúng như dòng gốc đã chia.
+ * Tổng = nghĩa vụ ròng + phí; «đã trả lại» = phần vào Phiếu của các lần Công ty trả ghi TRỰC TIẾP; Đã thu là phần còn lại của phép cộng nên ba số LUÔN cộng đúng bằng Công nợ còn lại.
  */
 export function soSauChot(lines: readonly DongSauChot[], benDat: string, congTyId: string): { tong: number; daThu: number; daTraLai: number; conLai: number } {
-  const ds = dongCuaPhieu(lines);
-  const theoId = new Map(ds.map((l) => [l.id, l]));
-  const laTraLai = (l: DongSauChot): boolean => {
-    const g = (l.reversesLineId !== null ? theoId.get(l.reversesLineId) : undefined) ?? l;
-    return g.kind === "SETTLEMENT" && g.postingKind === "SETTLEMENT" && g.debtorPartyId === benDat;
-  };
-  const conLaiSo = soDuCap(ds, benDat, congTyId);
+  let [p, v, daTraGiaVon, daTraLai] = [0, 0, 0, 0];
+  const chia = new Map<string, { vaoPhieu: number; vaoGiaVon: number; traTrucTiep: boolean }>();
+  const ds = boNoPhanDinh(lines);
+  for (const l of ds) {
+    const so = soDuCap([l], benDat, congTyId);
+    if (so === 0) continue;
+    let [vaoPhieu, vaoGiaVon] = [so, 0];
+    const goc = l.reversesLineId !== null ? chia.get(l.reversesLineId) : undefined;
+    let traTrucTiep = l.kind === "SETTLEMENT" && l.postingKind === "SETTLEMENT" && so > 0;
+    if (goc) {
+      [vaoPhieu, vaoGiaVon, traTrucTiep] = [-goc.vaoPhieu, -goc.vaoGiaVon, goc.traTrucTiep];
+    } else if (l.kind === "GIA_VON") {
+      [vaoPhieu, vaoGiaVon] = [0, so];
+    } else if (l.kind === "SETTLEMENT" && so > 0) {
+      const buPhieu = Math.min(so, Math.max(0, -p));
+      vaoGiaVon = Math.min(so - buPhieu, Math.max(0, -v));
+      vaoPhieu = so - vaoGiaVon;
+    } else if (l.kind === "SETTLEMENT") {
+      const nop = -so;
+      const truNo = Math.min(nop, Math.max(0, p));
+      const giaVon = Math.min(nop - truNo, l.postingKind === "ADJUSTMENT" ? Math.max(0, v, daTraGiaVon) : Math.max(0, v));
+      [vaoPhieu, vaoGiaVon] = [giaVon - nop, -giaVon];
+    }
+    if (l.kind === "SETTLEMENT") daTraGiaVon += vaoGiaVon;
+    if (traTrucTiep) daTraLai += vaoPhieu;
+    p += vaoPhieu;
+    v += vaoGiaVon;
+    chia.set(l.id, { vaoPhieu, vaoGiaVon, traTrucTiep });
+  }
   const tong = soDuCap(ds.filter((l) => l.kind === "MUA_GIA_DAI_LY" || l.kind === "PHI_DUA_DON"), benDat, congTyId);
-  const daTraLai = soDuCap(ds.filter(laTraLai), benDat, congTyId);
-  return { tong, daThu: tong + daTraLai - conLaiSo, daTraLai, conLai: conLaiSo };
+  return { tong, daThu: tong + daTraLai - p, daTraLai, conLai: p };
 }
 
 const tenDichVu = (ds: readonly string[], neuRong: string): string => (ds.length > 0 ? ds.join(", ") : neuRong);
