@@ -9,7 +9,7 @@ import { CHU_TAM } from "../src/shared/so-luong-a-chu-tam";
 import { moBangTruot } from "./bang-truot";
 import { h } from "./dom";
 import { parseMoney, vnd } from "./format";
-import { truong } from "./khung";
+import { luoi, truong } from "./khung";
 import { moneyInput } from "./money-input";
 import { hienBaoNgan } from "./toast";
 
@@ -31,8 +31,8 @@ export function nutCongTyTra(i: { staff: Parameters<typeof can>[0]; ben: { party
     const thoi = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Thôi") as HTMLButtonElement;
     const form = h("form", { id: "ctt-form", class: "form", novalidate: true },
       h("p", null, CHU_TAM.hoiCongTyTra(ben.ten, don.maDon ?? "—", vnd(tran))),
-      truong("Số tiền (₫)", tien), truong(CHU_TAM.oSoChungTu, chungTu), loi) as HTMLFormElement;
-    const bang = moBangTruot({ title: `Công ty trả: ${ben.ten}`, opener: nut, body: [form], foot: [thoi, ghi] });
+      luoi(null, truong("Số tiền (₫)", tien), truong(CHU_TAM.oSoChungTu, chungTu)), loi) as HTMLFormElement;
+    const bang = moBangTruot({ title: `Công ty trả: ${ben.ten}`, opener: nut, body: [form], foot: [thoi, ghi], footClass: "vc-foot-2" });
     if (!bang) return;
     thoi.addEventListener("click", () => bang.close());
     form.addEventListener("submit", async (e) => {

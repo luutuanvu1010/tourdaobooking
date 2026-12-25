@@ -57,6 +57,8 @@ test("B 3.3: hướng dẫn viên thu hộ quá số nợ ⇒ sau chốt «Công
   assert.deepEqual((await hang(w)).soMoi, { dangGiu: 0, congTyNo: 50_000, noTheoSo: 0 });
   assert.equal((await tong(w)).no, 50_000);
   assert.deepEqual((await chiTiet(w, `pty-${HDV}`)).dangGiu.don.map((d: any) => d.soTien), [1_000_000], "người cầm tiền mặt vẫn ở nhóm đang giữ");
+  const hdv = await hang(w, `pty-${HDV}`);
+  assert.deepEqual([hdv.dangGiu, hdv.soMoi], [1_000_000, undefined], "danh sách cũng vậy");
   assert.equal(loi(await tra(w, id, 50_001)).ma, "settlement_exceeds_owed");
   for (const as of [SALES, HDV, ADM, DT]) assert.equal((await w.call("POST", "/api/ledger/settlements", { as, body: { chieu: "tra", partyId: BEN, phanBo: [{ orderId: id, soTien: 50_000 }] } })).status, 403, "quyền không đổi");
   const r = await tra(w, id, 50_000, BEN, { ghiChu: "Số chứng từ: PC-12/26" });
@@ -168,6 +170,7 @@ test("đổi sang đối tác khác sau khi đã nộp: khoản nộp của đ�
   assert.equal(loi(await tra(w, id, 1)).ma, "tra_khoan_nop_truoc");
   await chotTay(w, id);
   assert.deepEqual(nhom(await chiTiet(w)), { congTyNo: [[id, 997_500]] });
+  assert.equal((await chiTiet(w)).congTyNo.don[0].traDuoc, 997_500, "đối tác cũ cũng có nút");
   assert.equal((await chiTiet(w, ORG)).noTheoSo.tong, 997_500);
   assert.equal((await tra(w, id, 997_500)).status, 201);
 });
@@ -224,7 +227,8 @@ test("lớp cơ sở dữ liệu: đơn luật mới chưa huỷ, chưa chốt k
   assert.throws(() => chen(moi, BEN), /tra_truoc_chot/);
   chen(moi, BEN, { nop: true });
   const goc = String(w.q("SELECT id FROM bil_debt_line WHERE order_id = ? AND amount = 1000", moi)[0].id);
-  chen(moi, BEN, { phieu: "REVERSAL", dao: goc });
+  chen(moi, BEN, { dao: goc }); // dòng đảo, kể cả trong phiếu quyết toán
+  chen(moi, BEN, { phieu: "REFUND" }); // cùng dòng ở phiếu loại khác (đường điều chỉnh hai người ghi phiếu ADJUSTMENT) không thuộc lớp này
   chen(moi, NCC);
   chen(chot, BEN); chen(huy, BEN); chen(cu, BEN);
   assert.throws(() => goTrigger(w, ["orders"], () => { w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(ORG, moi); chen(moi, BEN); }), /tra_truoc_chot/, "đối tác cũ đã nộp cũng vậy");
