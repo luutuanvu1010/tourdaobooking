@@ -2,7 +2,19 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.116 ĐÃ LÊN PRODUCTION (ADR-0280: đơn của đối tác lấy số chính là số đối tác còn nợ Tour Đảo, bước chốt chặn theo nợ và đổi tên thành «Đối tác đã trả đủ», khoản nộp tới đúng Công nợ còn lại; ADR-0281: tiền đối tác nộp trước khi chốt bước đứng riêng ở «Đối tác nộp trước», không tính là «Công ty đang nợ», không trả lại được bằng lệnh một người; một migration 0241)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.118 ĐÃ LÊN PRODUCTION (bản vá L1 «Tôi thu»: tiền người của tổ chức đối tác cầm không còn tính là tổ chức đã trả Tour Đảo — ADR-0182 Đ1 mục 6; kèm tài liệu ADR-0282 đến 0284, chưa có mã của ba quyết định đó; không migration)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` sáng 25/12/2026. Khối tóm tắt của lệnh nằm ở Terminal của chủ, chưa chép về đây; các dòng dưới do phiên trên máy của chủ kiểm lại bằng lệnh chỉ đọc sau khi phát hành.
+
+- Ngày giờ: 2026-12-25 11:25 (giờ Việt Nam; `wrangler deployments list`, tạo lúc 04:25:47Z), phiên bản Worker `170f79b5-6c1d-4050-b633-36e443fc1bce`
+- Commit: 5c0712966 Nhật ký thay đổi 3.118: bản vá «Tôi thu» của người tổ chức đối tác (`main` = `origin/main`)
+- Kiểm đủ bộ (GitHub): XANH — https://github.com/luutuanvu1010/tourdaobooking/actions/runs/51721975152
+- Migration: không có; `wrangler d1 migrations list --remote` trả «No migrations to apply!»
+- Sau phát hành (GET công khai): `/api/auth/config` trả bản 3.118, bảo trì tắt; bảy trang chính trả 200. CHƯA xác nhận ở đây: kết quả `audit-invariants --db remote` mà `trien-khai` tự chạy.
+- Trước phát hành, chủ chạy `scripts/bang-don-dinh-l1.mjs --db remote`: 70 đơn đang mở có bên đặt, 0 đơn dính lỗi.
+- Bản 3.117 (rà tên nút, commit `9418fd4dc`) đã chạy thật từ 23/12/2026; lúc đó chưa có mục riêng ở tệp này.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.116 ĐÃ LÊN PRODUCTION (ADR-0280: đơn của đối tác lấy số chính là số đối tác còn nợ Tour Đảo, bước chốt chặn theo nợ và đổi tên thành «Đối tác đã trả đủ», khoản nộp tới đúng Công nợ còn lại; ADR-0281: tiền đối tác nộp trước khi chốt bước đứng riêng ở «Đối tác nộp trước», không tính là «Công ty đang nợ», không trả lại được bằng lệnh một người; một migration 0241)
 
 Chủ tự chạy lệnh chỉ đọc xem bảng đơn đổi số, rồi `day-len`, rồi `npm run trien-khai` sáng 23/12. Quyết định: ADR-0280 (chủ duyệt 22/12 «Duyệt 0280») và ADR-0281 (chủ duyệt 22/12 «Duyệt 0281», chọn làm chung lần phát hành). Sổ điều phối `docs/superpowers/plans/2026-12-22-adr-0280-thi-cong-nhat-ky.md`; báo cáo `docs/superpowers/specs/2026-12-22-adr-0280-0281-ket-qua.md`. Khối dưới đây do máy in ở ô Terminal của chủ, phiên thi công chép lại nguyên văn.
 
