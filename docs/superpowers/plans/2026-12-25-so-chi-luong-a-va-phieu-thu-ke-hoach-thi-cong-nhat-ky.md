@@ -251,7 +251,7 @@ Nợ của L4a:
 - Chữ tạm thêm sáu, tổng 35: câu 403 của lệnh sửa hai số; hai câu của người duyệt; «Khách không còn phải trả thêm ở đơn này»; hai câu trên thông báo huỷ. Nhãn dòng R trên giấy «Trả tiền mặt cho hướng dẫn viên lúc check-in» lấy chữ trong ví dụ 3 của ADR, viết hoa đầu câu.
 - L8: hai câu quét vé mới, các nhãn mới của giấy và của hướng dẫn viên chưa vào bảng tham chiếu; bài Hướng dẫn của hướng dẫn viên chưa sửa.
 - L5: chốt chặn R > 0 lấy từ `tienKhachNhieuDon` (`receipt/tien-khach.ts`), gốc lắp ráp tiêm. Dòng nghĩa vụ của bên đặt sau chốt không được rơi vào «đang giữ» (`dongDangGiuHien` chỉ là lớp màn).
-- Người không xem được hoa hồng (Thực tập) mở danh sách đơn vẫn nhận «còn thu» theo giá bán, chưa trừ K, ở đơn dấu 1 do mình lập: cột «Còn thu» của nhóm này chưa văn bản nào nói.
+- Câu ghi ở đây trước lượt kiểm («Thực tập mở danh sách đơn vẫn nhận «còn thu» theo giá bán») là SAI: người kiểm độc lập chạy thật, Thực tập nhận đúng số đối tác còn nợ ở đơn dấu 1 do mình lập. Không còn nợ.
 
 Nợ của L2:
 
