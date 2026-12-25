@@ -232,7 +232,7 @@ export function dsLa1(rows) {
 
 /**
  * LA-4w: đơn có tiền đối tác đã nộp (ròng, đã trừ phần Công ty trả lại) mà Công nợ còn lại âm. Trước bước chốt: tổng giá đại lý + phí hiện hành − khoản thu đã được xác nhận − tiền đã nộp;
- * sau bước chốt: số dư sổ giữa bên đặt và Công ty, trừ dòng phân định (ADR-0283 Đ7). Cột: don, ma_don, da_chot, thu, so (JSON [loại, số có dấu: dương = bên đặt nợ]), phi, after_json + cột tiền.
+ * sau bước chốt: số dư sổ giữa bên đặt và Công ty, không tính dòng phân định (ADR-0283 Đ7) và giá vốn khi bên đặt cũng là nhà cung cấp (nợ của việc khác, không thuộc Phiếu). Cột: don, ma_don, da_chot, thu, so (JSON [loại, số có dấu: dương = bên đặt nợ]), phi, after_json + cột tiền.
  */
 export function dsLa4w(rows) {
   const vuot = [];
@@ -243,7 +243,7 @@ export function dsLa4w(rows) {
     const nop = -cong((l) => l === "SETTLEMENT");
     if (nop <= 0) continue;
     const phi = phiHieuLuc(docJson(r.phi, []).map(([serviceId, kind, returnPax, quantity, unitPrice, lineTotal]) => ({ serviceId, kind, returnPax, quantity, unitPrice, lineTotal })), r.after_json ? parseAdjustmentAfter(r.after_json) : []).tong;
-    const conLai = Number(r.da_chot) === 1 ? cong((l) => l !== "ATTRIBUTION") : doiTacTraTheoBanChup(dong.map(banChupCua), dong.map((x) => tienDichVu(x, true)), phi) - Number(r.thu) - nop;
+    const conLai = Number(r.da_chot) === 1 ? cong((l) => l !== "ATTRIBUTION" && l !== "GIA_VON") : doiTacTraTheoBanChup(dong.map(banChupCua), dong.map((x) => tienDichVu(x, true)), phi) - Number(r.thu) - nop;
     if (conLai < 0) vuot.push(r.ma_don);
   }
   return vuot;

@@ -150,6 +150,10 @@ test("LA-4w: nộp đủ rồi bớt khách ⇒ nhắc trước và sau bước 
   assert.equal((await suaSoKhach(d.w, d.id, dichVuDau(d.w, d.id), { adult: 1 })).status, 200);
   themDong(d.w, d.id, chotTay(d.w, d.id, { nghiaVu: 498_750 }), "MUA_GIA_DAI_LY", BEN, congTy(d.w), 498_750);
   assert.equal(dem(d.w, "R-BIL-LA4w"), 0, "điều chỉnh tăng nợ sau chốt: sổ về 0 thì thôi nhắc");
+  const v = await don1();
+  await nop(v.w, v.id, 997_500);
+  themDong(v.w, v.id, chotTay(v.w, v.id, { nghiaVu: 997_500 }), "GIA_VON", congTy(v.w), BEN, 840_000);
+  assert.equal(dem(v.w, "R-BIL-LA4w"), 0, "bên đặt cũng là nhà cung cấp: giá vốn Công ty nợ không phải tiền nộp vượt");
   const h = await don1();
   await nop(h.w, h.id, 997_500);
   assert.equal((await suaSoKhach(h.w, h.id, dichVuDau(h.w, h.id), { adult: 1 })).status, 200);
