@@ -11,7 +11,7 @@
 // (việc của sổ vàng). Phép GHÉP tiền dòng ở đây là bản chép của `tienChoHoaHong` + `loadOrderView` (chỉ ghép, không có phép tính tiền riêng); hai chỗ đó đổi cách ghép
 // thì kiểm này báo lệch ngay (báo to, không im lặng). Hàng rào K-A-3 (src/hoa-hong-mot-nguon.test.ts) không quét `scripts/` — tệp này KHÔNG nhân / chia tỷ lệ nào.
 import { effectiveMoney, effectiveService, parseAdjustmentAfter, phiHieuLuc } from "../src/modules/orders/money-adjustment.ts";
-import { banChupTuDb, chuaCoBanChup, coNguoiHuongDon, tongHoaHongDon } from "../src/modules/orders/thuong-mai.ts";
+import { banChupTuDb, chuaCoBanChup, coNguoiHuongDon, doiTacTraTheoBanChup, tongHoaHongDon } from "../src/modules/orders/thuong-mai.ts";
 import { discountWithinCap } from "../src/modules/orders/price-guards.ts";
 import { soKhachTinhHoaHong } from "../src/modules/pricing/rules.ts";
 import { dongThuongMaiTu, sinhPhieuDaGiao, tinhTrangThuongMai } from "../src/modules/billing/rules.ts";
@@ -210,4 +210,41 @@ export function demRBilPd1(rows) {
     if (lech) n++;
   }
   return n;
+}
+
+// ---- Lát L7 của ADR-0283 (đơn theo luật sổ mới): LA-1, LA-4w. Giá đại lý qua CHÍNH `doiTacTraTheoBanChup` — hàm của Phiếu công nợ và cổng hạn mức; phí qua `phiHieuLuc`. ----
+/**
+ * LA-1: dòng nghĩa vụ của phiếu chốt = Σ giá đại lý từng dòng dịch vụ (không gồm phí đưa đón). Đúng một dòng khi số đó lớn hơn 0, không dòng nào khi không; bên nợ là bên đặt, bên có là
+ * Công ty. Trả mã đơn lệch. Cột: phieu, ma_don, ben, chu (JSON), nghia_vu (JSON [nợ, có, số]) + cột của `tienDichVu`, `banChupCua`.
+ */
+export function dsLa1(rows) {
+  const lech = [];
+  for (const dong of nhom(rows, "phieu").values()) {
+    const { ben, chu, nghia_vu, ma_don } = dong[0];
+    const phaiCo = doiTacTraTheoBanChup(dong.map(banChupCua), dong.map((r) => tienDichVu(r, true)), 0);
+    const co = docJson(nghia_vu, []);
+    const congTy = new Set(docJson(chu, []));
+    const dung = phaiCo > 0 ? co.length === 1 && co[0][0] === ben && congTy.has(co[0][1]) && co[0][2] === phaiCo : co.length === 0;
+    if (!dung) lech.push(ma_don);
+  }
+  return lech;
+}
+
+/**
+ * LA-4w: đơn có tiền đối tác đã nộp (ròng, đã trừ phần Công ty trả lại) mà Công nợ còn lại âm. Trước bước chốt: tổng giá đại lý + phí hiện hành − khoản thu đã được xác nhận − tiền đã nộp;
+ * sau bước chốt: số dư sổ giữa bên đặt và Công ty, trừ dòng phân định (ADR-0283 Đ7). Cột: don, ma_don, da_chot, thu, so (JSON [loại, số có dấu: dương = bên đặt nợ]), phi, after_json + cột tiền.
+ */
+export function dsLa4w(rows) {
+  const vuot = [];
+  for (const dong of nhom(rows, "don").values()) {
+    const r = dong[0];
+    const so = docJson(r.so, []);
+    const cong = (loc) => so.reduce((t, [loai, n]) => t + (loc(loai) ? n : 0), 0);
+    const nop = -cong((l) => l === "SETTLEMENT");
+    if (nop <= 0) continue;
+    const phi = phiHieuLuc(docJson(r.phi, []).map(([serviceId, kind, returnPax, quantity, unitPrice, lineTotal]) => ({ serviceId, kind, returnPax, quantity, unitPrice, lineTotal })), r.after_json ? parseAdjustmentAfter(r.after_json) : []).tong;
+    const conLai = Number(r.da_chot) === 1 ? cong((l) => l !== "ATTRIBUTION") : doiTacTraTheoBanChup(dong.map(banChupCua), dong.map((x) => tienDichVu(x, true)), phi) - Number(r.thu) - nop;
+    if (conLai < 0) vuot.push(r.ma_don);
+  }
+  return vuot;
 }
