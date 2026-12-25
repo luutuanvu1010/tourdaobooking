@@ -345,14 +345,19 @@ Sửa: dòng 6, 7, 9, 13 của bảng chữ tạm và câu 403 ở dòng 27, the
 - Bài qua ứng dụng `src/so-luong-a-chot.test.ts` chạy trên bản chép mã trước L5: đỏ cả 22 bài. Nói đúng thứ tự: bài viết trước, mã viết xong rồi mới chạy lượt đỏ trên bản chép. Bài trigger viết sau migration, nên thay lượt đỏ bằng phép phá.
 - Phá có chủ ý 46 phép: 27 ở mã, 14 ở migration, 5 ở bài soát. 43 đỏ ngay, 3 lọt (không đọc được số thu hộ thì qua; màn Hoàn thành còn so bán lẻ; tài khoản lai không mở được phiếu mà nút sáng), đã thêm bài, nay đỏ. Hoàn nguyên hết. Năm dòng mới ở sổ hàng rào, ba dòng cũ ghi chỗ đã nới.
 - `src/so-luong-a-dau-0.test.ts` xanh 15/15, không chụp lại.
-<<KQ>>
+- E2E trên D1 cục bộ, 23/23 mục xanh (20 bộ và ba bước kiểm nhật ký máy chủ), chạy TRƯỚC khi ghép lượt sửa L4: khoan-nop, khoan-nop-thay, cong-no-dai-ly, tien-khach-tren-don (thêm bước 2c đi hết đường cùng trả, chốt, Công ty trả, Hoàn thành), tra-luc-checkin, ve-dien-tu, so-dai-ly, so-dai-ly-dot-2, dieu-chinh-duyet, phan-dinh, khoa-thang, coc-don-huy, dat-coc, tra-sau, phi-don-ben-dat, tinh-thu-hoa-hong, so-tien, orders, gop-ho-so, xac-nhan-don.
+- Nhóm bài liên quan và sổ sách, 549 tệp, trước khi ghép: hai bài đỏ thật lúc đó đều không do L5 (dấu vân bài Hướng dẫn, lượt sửa L4 đã ghi lại; bài quét ở gạch dưới), 24 bài đỏ vì tệp mẫu dùng chung ở thư mục tạm bị một lượt chạy khác dọn. Sau khi ghép 99ce5b91b chạy lại nhóm có các bài đó cùng bài của L5, đơn dấu 0, migration, Thùng rác, sổ vàng, sổ sách: 1.917 trên 1.920 xanh, 2 bài «để sau» có sẵn, 1 đỏ.
+- **Bài còn đỏ, có từ `e4c037d25` (L4), L5 không sửa:** `src/ten-nut-ra-soat-noi-day.test.ts` «câu 5» tìm chữ `dangCho: o.dangCho,` trong `web/orders.ts`, mà L4 đã đổi sang chép cả đơn (`...o`). Cờ vẫn tới thẻ; bài quét cần đổi theo.
+- E2E chạy lại sau khi ghép, 9/9 mục xanh: khoan-nop, khoan-nop-thay, cong-no-dai-ly, tien-khach-tren-don, tra-luc-checkin, ve-dien-tu.
+- Chrome sau khi ghép, 390 và 1280: `chot-cach-moi-smoke` 6/6 (mới, có axe), `hai-luong-tien-smoke` 32/32, `don-doi-tac-theo-no-smoke` 11/11, `khoan-nop-smoke` 10/10 (cả hai bản). Lượt đầu của kịch bản mới đỏ một bước vì đọc cơ sở dữ liệu lúc máy chủ đang ghi; đã đọc trước. Đã xem ảnh khổ 390 của ba màn: xác nhận tiền mặt vượt, xác nhận khoản nộp vượt, Phiếu sau chốt.
+- Chưa chạy: `npm test` trọn bộ, người chấm giao diện, iPhone thật.
 
 ### Nợ và lưu ý
 
 - Chữ tạm thêm bốn câu và một nhãn «Ai xử lý» («Hướng dẫn viên hoặc Người lập đơn»), khối «Lát L5» cuối `CHU_TAM`.
 - L6: `ghiThayLanThu`, `ghiTheoPhanDinh` ở đơn dấu 1 đã chốt chưa bị từ chối bằng câu rõ; điều chỉnh chưa nhận hai loại dòng mới; nhóm số dương của đơn dấu 1 ở Sổ công nợ còn chung «đang giữ» (ca phí 50.000 của sổ vàng ghi đúng hiện trạng đó, L6 đổi).
 - L7: cơ sở dữ liệu không thấy được phiếu chốt THIẾU dòng nghĩa vụ hoặc thu hộ, và không biết số giá đại lý đúng từng đồng: LA-1, LA-3 canh.
-- Ghép với nhánh L4: xem «Ghép» ở báo cáo của người thi công; chỗ chung là cuối `CHU_TAM`, cuối tệp 0242, `web/order.ts` (ba chỗ), `web/khoan-nop-ui.ts`, `tests/audit/cua-ve-han-muc-khung.mjs`.
+- Đã ghép `claude/so-luong-a` ở 99ce5b91b; lượt sau có thể vướng ở cuối `CHU_TAM`, cuối tệp 0242, `web/order.ts` (ba chỗ), `web/khoan-nop-ui.ts`, `tests/audit/cua-ve-han-muc-khung.mjs`.
 
 ## Ruling và nợ
 

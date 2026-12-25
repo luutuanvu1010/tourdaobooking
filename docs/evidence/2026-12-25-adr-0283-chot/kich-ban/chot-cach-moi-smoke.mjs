@@ -65,7 +65,7 @@ const chot = async (p, ten) => {
 };
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 7, 7, 7]).toString("base64");
 
-let stt = 0; let BEN;
+let stt = 0; let BEN; let PTY_HDV;
 const don = async (them = {}) => {
   const ten = `Khách Chốt ${String.fromCharCode(65 + stt)}${++stt}`;
   const id = dung(await call(BH, "POST", "/api/orders", { customerName: ten, customerPhone: `09032620${String(stt).padStart(2, "0")}`, customerEmail: "", customerNote: "", discount: 0, paymentNote: "", paymentTerm: "PREPAID", bookerPartyId: BEN,
@@ -81,7 +81,7 @@ const hdvThu = async (id, so) => dung(await call(HDV, "POST", `/api/orders/${id}
 const khoanThu = (id) => env.sql(`SELECT id FROM bil_payment_receipt WHERE order_id = '${id}' ORDER BY rowid DESC LIMIT 1`)[0].id;
 
 try {
-  BEN = party(DT);
+  BEN = party(DT); PTY_HDV = party(HDV); // đọc trước: gọi wrangler lúc máy chủ đang ghi có thể gặp cơ sở dữ liệu bị khoá
   dung(await call(CHU, "POST", "/api/cai-dat/xac-nhan-don", { pham: "SERVICE", ma: "TD101", canXacNhan: false }), 200, "tắt cờ cần xác nhận");
   const ct = env.sql("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id;
   dung(await call(CHU, "PUT", `/api/parties/${ct}/tai-khoan-nhan-tien`, { maNganHang: "VCB", soTaiKhoan: "0011001234567", chuTaiKhoan: "CONG TY TNHH TOUR DAO", truocDo: null }), 200, "tài khoản nhận tiền");
@@ -140,7 +140,7 @@ try {
       await p.waitFor("document.querySelector('main').innerText.includes('Đối tác đã trả đủ. Đơn đã khoá.')", "đã chốt", 10000);
       p.close();
       dung(await call(KT, "POST", "/api/ledger/settlements", { chieu: "tra", partyId: BEN, phanBo: [{ orderId: id, soTien: 1050000 }] }), 201, "Công ty trả");
-      dung(await call(KT, "POST", "/api/ledger/settlements", { chieu: "nop", partyId: party(HDV), phanBo: [{ orderId: id, soTien: 1050000 }] }), 201, "hướng dẫn viên nộp");
+      dung(await call(KT, "POST", "/api/ledger/settlements", { chieu: "nop", partyId: PTY_HDV, phanBo: [{ orderId: id, soTien: 1050000 }] }), 201, "hướng dẫn viên nộp");
       p = await moDon(KT, id, khung);
       await moPhieu(p);
       const so = await p.ev("Object.fromEntries([...document.querySelectorAll('[data-khoi=\"phieu-cong-no\"] [data-so]')].map((x) => [x.dataset.so, x.textContent.replace(/\\s+/g, ' ').trim()]))");
