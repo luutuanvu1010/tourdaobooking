@@ -29,7 +29,7 @@ Gốc chung: bản chính `9418fd4d`. Không nhánh nào đã lên GitHub.
 
 ## 3. Lời chủ đã có, và điều còn chờ chủ
 
-Đã có (nguyên văn và phạm vi ở đầu trang ghép): duyệt A, B, C theo mọi phương án khuyến nghị; cho phép xây trên HC-5.19, HC-4.2; phần 1 giữ bản của phiên kia; đơn trong Thùng rác có tính (điều này phiên điều phối suy từ câu «mọi câu hỏi nhỏ còn lại theo khuyến nghị»; phiên kia muốn chủ xác nhận riêng vì phải thêm ngoại lệ vào bài canh Thùng rác).
+Đã có (nguyên văn và phạm vi ở đầu trang ghép): duyệt A, B, C theo mọi phương án khuyến nghị; cho phép xây trên HC-5.19, HC-4.2; phần 1 giữ bản của phiên kia; đơn trong Thùng rác **KHÔNG tính** (đính chính 25/12/2026; bản trước của dòng này ghi «có tính» là phiên điều phối suy sai). Lời chủ 25/12/2026 (phiên trên máy của chủ, nguyên văn): «tôi đã quyết «Không tính» đơn trong Thùng rác (25/12, ở phiên thi công thẻ «Đối tác nợ»). Thẻ và mục của đối tác (phần 1b) đều không tính đơn đã xoá; không thêm ngoại lệ vào bài canh Thùng rác. Hai nhánh tham khảo claude/doi-tac-no và claude/doi-tac-xem-tong còn tính, đừng theo chúng ở điểm này.»
 
 Còn chờ chủ:
 1. Câu giải thích trên Phiếu khi người của tổ chức đang cầm tiền của đơn (mục 5): «Số còn lại đang do người của đối tác giữ, chờ người đó nộp về Tour Đảo.» hoặc «Chờ người thu tiền của đơn này nộp về Tour Đảo.»
@@ -76,9 +76,9 @@ Còn chờ chủ:
 
 ## 8. Phần 1 và 1b
 
-- Phần 1 bị làm hai lần. Phiên đám mây «Thi công thẻ «Đối tác nợ» trong Sổ công nợ» làm trọn V1–V7 trên nhánh `the-doi-tac-no` (theo báo cáo của nó: `npm test` 12.640 đạt, kịch bản trình duyệt 20/20, kiểm độc lập «đạt có điều kiện»). Chủ chọn giữ bản đó. Phiên điều phối đã gửi phiên đó mười điểm của lượt kiểm kế hoạch (cách nhận ra «Khách lẻ», mỗi đơn kèm người lập, số chờ, quá hạn, ví dụ 3 và 8…) và lựa chọn «đơn trong Thùng rác có tính»; phiên đó nói sẽ sửa, cho kiểm lại rồi gửi chủ **một tệp gói riêng** của nhánh `the-doi-tac-no`.
+- Phần 1 bị làm hai lần. Phiên đám mây «Thi công thẻ «Đối tác nợ» trong Sổ công nợ» làm trọn V1–V7 trên nhánh `the-doi-tac-no` (theo báo cáo của nó: `npm test` 12.640 đạt, kịch bản trình duyệt 20/20, kiểm độc lập «đạt có điều kiện»). Chủ chọn giữ bản đó. Phiên điều phối đã gửi phiên đó mười điểm của lượt kiểm kế hoạch (cách nhận ra «Khách lẻ», mỗi đơn kèm người lập, số chờ, quá hạn, ví dụ 3 và 8…) và lựa chọn «đơn trong Thùng rác có tính» (**đã bị lời chủ «Không tính» thay**, xem mục 3); phiên đó nói sẽ sửa, cho kiểm lại rồi gửi chủ **một tệp gói riêng** của nhánh `the-doi-tac-no`.
 - Khi nhận bản đó: đối chiếu lại với mục «Sửa sau lượt kiểm kế hoạch» ở cuối `docs/superpowers/plans/2026-12-24-man-tong-no-doi-tac-ke-hoach.md`. Không gộp nhánh `claude/doi-tac-no` của gói này.
-- Phần 1b: theo `docs/superpowers/plans/2026-12-24-doi-tac-xem-tong-phai-tra-ke-hoach.md` (mục «Sửa sau lượt kiểm kế hoạch» thắng), dựng trên bản phần 1 được giữ; lấy hai lần lưu của `claude/doi-tac-xem-tong` làm mẫu (route `GET /api/cong-no/cua-toi`, luật thuần, bài so đôi).
+- Phần 1b: theo `docs/superpowers/plans/2026-12-24-doi-tac-xem-tong-phai-tra-ke-hoach.md` (mục «Sửa sau lượt kiểm kế hoạch» thắng), dựng trên bản phần 1 được giữ; lấy hai lần lưu của `claude/doi-tac-xem-tong` làm mẫu, **trừ chỗ tính đơn đã xoá** (mục 3) (route `GET /api/cong-no/cua-toi`, luật thuần, bài so đôi).
 
 ## 9. Cách nhận tệp gói
 

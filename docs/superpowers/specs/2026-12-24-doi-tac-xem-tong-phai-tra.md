@@ -89,3 +89,8 @@ Hôm nay đối tác chỉ thấy số phải trả Tour Đảo của từng đ�
 - Bài kiểm viết đỏ trước: sáu ví dụ ở mục 3; ca quyền (nhân viên, tài khoản lai, đối tác khác); ca không nhận mã hồ sơ từ trình duyệt; ca lỗi tải hiện lỗi chứ không ẩn. Kịch bản Chrome ở khổ 390 và 1280.
 - Hàm quyết cờ «xem được phiếu» của tổ chức: `xemPhieuToChuc` (`src/modules/orders/index.ts:169`), nhận `{ laQuanLyCuaBen, tuCachCuaToi }` do gốc lắp ráp tiêm; `GET /api/orders` đang tính cờ này cho từng hàng.
 - Chưa kiểm khi soạn: trang «Của tôi» của đối tác trên điện thoại hiện dài tới đâu.
+
+## Sửa đổi 25/12/2026: đơn trong Thùng rác KHÔNG tính
+
+- Lời chủ 25/12/2026 (phiên trên máy của chủ, nguyên văn): «tôi đã quyết «Không tính» đơn trong Thùng rác (25/12, ở phiên thi công thẻ «Đối tác nợ»). Thẻ và mục của đối tác (phần 1b) đều không tính đơn đã xoá; không thêm ngoại lệ vào bài canh Thùng rác. Hai nhánh tham khảo claude/doi-tac-no và claude/doi-tac-xem-tong còn tính, đừng theo chúng ở điểm này.»
+- Thay gạch «Đơn đã vào Thùng rác: vẫn tính vào tổng…» ở trên: mục của đối tác không cộng, không hiện dòng «Đơn đã xoá».

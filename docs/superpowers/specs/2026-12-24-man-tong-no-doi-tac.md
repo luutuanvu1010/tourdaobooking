@@ -125,3 +125,7 @@ Người soạn đã tự mở mã kiểm ba điểm của bản thẩm định 
 - **Đơn trong Thùng rác:** mục 3 viết «hiện chữ «Đơn đã xoá» thay mã đơn». Quyết định 0165 và 0238 đã định cho nhân viên nội bộ thấy «<mã> · Đơn đã xoá» ở sổ công nợ. Quyết định đã duyệt thắng đặc tả (CLAUDE.md §2), nên thẻ của Kế toán hiện mã kèm chữ «Đơn đã xoá», và dòng đó không có nút «Mở Phiếu» (Phiếu của đơn đã xoá không mở được).
 - Chi tiết cho người thi công: mục «Sửa sau lượt kiểm kế hoạch» của kế hoạch.
 
+## 12. Sửa đổi 25/12/2026: đơn trong Thùng rác KHÔNG tính
+
+- Lời chủ 25/12/2026 (phiên trên máy của chủ, nguyên văn): «tôi đã quyết «Không tính» đơn trong Thùng rác (25/12, ở phiên thi công thẻ «Đối tác nợ»). Thẻ và mục của đối tác (phần 1b) đều không tính đơn đã xoá; không thêm ngoại lệ vào bài canh Thùng rác. Hai nhánh tham khảo claude/doi-tac-no và claude/doi-tac-xem-tong còn tính, đừng theo chúng ở điểm này.»
+- Thay các câu «Đơn trong Thùng rác vẫn tính» ở mục 3 và các gạch liên quan (kể cả gạch «Đơn trong Thùng rác» ở mục 11). Thẻ không cộng, không hiện dòng nào cho đơn đã xoá; khôi phục đơn thì đơn trở lại thẻ.
