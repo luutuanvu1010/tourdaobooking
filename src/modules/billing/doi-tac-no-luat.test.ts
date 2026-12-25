@@ -13,7 +13,7 @@ let seq = 0;
 /** Một đơn đã có Phiếu: mặc định Thanh toán ngay, đi 30/12, chưa trả gì. */
 function don(partyId: string, tong: number, daThu = 0, them: Partial<DonDoiTacNo> = {}): DonDoiTacNo {
   const n = ++seq;
-  return { orderId: `don-${n}`, maDon: `TD-${String(n).padStart(4, "0")}`, partyId, ngayDi: "2026-12-30", nguoiLapId: `nv-${n}`, chiKhachLe: false, daXoa: false, traSau: false, hanTra: null, hetAnHan: null, phieu: { tong, daThu, conLai: tong - daThu, thieuMuc: false }, nopCho: 0, ...them };
+  return { orderId: `don-${n}`, maDon: `TD-${String(n).padStart(4, "0")}`, partyId, ngayDi: "2026-12-30", nguoiLapId: `nv-${n}`, chiKhachLe: false, traSau: false, hanTra: null, hetAnHan: null, phieu: { tong, daThu, conLai: tong - daThu, thieuMuc: false }, nopCho: 0, ...them };
 }
 const TEN: Record<string, string> = { A: "Đại lý A", B: "Đại lý B", X: "Đại lý X", Y: "Đại lý Y", Z: "Đại lý Z", L: "Khách Lẻ L" };
 /** `khachLe`: các bên đặt chỉ mang loại «Khách lẻ» (cờ `chiKhachLe` của từng đơn — máy chủ đọc từ vai đang mở của bên đặt). */
@@ -170,17 +170,6 @@ test("Trong một hàng: đơn quá hạn trước, rồi ngày đi sớm trư�
     don("A", 50_000, 0, { ngayDi: "2026-12-26" }), don("A", 10_000, 0, { ...quaHan, ngayDi: "2027-02-01" }),
   ]).doiTac[0]!;
   assert.deepEqual(a.don.map((d) => d.conLai), [10_000, 50_000, 900_000, 100_000]);
-});
-
-test("Đơn trong Thùng rác VẪN tính (đặc tả mục 3, 7): dòng mang nhãn «Đơn đã xoá» và giữ mã đơn; ba số, số của hàng và bốn ô tổng y như khi đơn còn sống; đơn còn sống không có trường nhãn", () => {
-  const [d1, d2] = viDu1();
-  const song = gom([d1!, d2!]);
-  const xoa = gom([{ ...d1!, daXoa: true }, d2!]);
-  const boNhan = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === "nhanDon" ? undefined : v)));
-  assert.deepEqual(boNhan(xoa), boNhan(song), "xoá đơn không đổi con số nào");
-  const nhan = (r: typeof xoa) => Object.fromEntries(r.doiTac[0]!.don.map((d) => [d.maDon, "nhanDon" in d ? d.nhanDon : null]));
-  assert.deepEqual(nhan(xoa), { [d1!.maDon]: "Đơn đã xoá", [d2!.maDon]: null });
-  assert.deepEqual(nhan(song), { [d1!.maDon]: null, [d2!.maDon]: null }, "đơn còn sống: thân không đổi (không có trường nhãn)");
 });
 
 test("Không đơn nào ⇒ danh sách rỗng, bốn ô tổng bằng 0", () => {

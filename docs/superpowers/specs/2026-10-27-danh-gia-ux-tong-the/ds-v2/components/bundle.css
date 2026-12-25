@@ -880,12 +880,6 @@ body[data-khung-goc] .khoi[data-gon] .trang-thai[data-loai="rong"] .trang-thai-t
 /* Dòng của trang «Dữ liệu đã xoá» ở khối hẹp (điện thoại): phần chữ kín hàng, nút «Khôi phục» xuống dưới — không ép nhãn «Cá nhân» bẻ giữa chữ. */
 body[data-khung-goc] .ds-dong > .dong[data-nut-xuong] > .dong-chu { flex-basis: 100%; }
 @container khoi (min-width: 560px) { body[data-khung-goc] .ds-dong > .dong[data-nut-xuong] > .dong-chu { flex-basis: var(--kg-cot-dai); } }
-/* Nút LUÔN xuống dưới (data-nut-xuong="luon"): danh sách mà có dòng có nút, có dòng không (thẻ «Đối tác nợ» của Sổ công nợ — dòng của đơn đã xoá không có «Mở Phiếu»). Nút đứng
-   bên phải ở khối từ 560 thì cột số của dòng có nút và dòng không nút lệch nhau (người đánh giá giao diện 25/12/2026, khổ 1024); cho nút xuống dưới ở mọi bề rộng thì số thẳng cột. */
-@container khoi (min-width: 560px) { body[data-khung-goc] .ds-dong > .dong[data-nut-xuong="luon"] > .dong-chu { flex-basis: 100%; } }
-/* Ô mã của đơn đã xoá (ô chung `oMaDon`, dấu data-don-da-xoa) đứng trong BẢNG: giữ «mã · Đơn đã xoá» trên một dòng (người đánh giá giao diện 25/12/2026, bảng chi tiết thẻ «Đối
-   tác nợ»: nhãn gãy thành «… · Đơn đã» / «xoá» khi cột bên cạnh rộng). Chỉ áp trong bảng (khối từ 800); ở dòng thẻ của khổ hẹp chữ vẫn tự xuống dòng. */
-body[data-khung-goc] .bang [data-don-da-xoa] { white-space: nowrap; }
 
 /* -- Khuôn Tổng quan (đợt B, 24/11/2026): đầu trang (đoạn dẫn hoặc bộ chọn ngày bên trái, tối đa MỘT nút chính bên phải) → dải số (tuỳ chọn, một khối)
    → lưới khối (.luoi; mỗi khối khai data-cot 3 · 4 · 6 · 8 hoặc kín hàng). Dòng thời gian của Điều phối xe là vùng tự do trong một khối (sổ ngoại lệ).

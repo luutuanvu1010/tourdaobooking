@@ -9,8 +9,6 @@ import "./dat-out.mjs"; // đặt OUT TRƯỚC khi các thư viện gốc đọc
 //   Ví dụ 7 «Đại Lý X / Y / Z»: X trả sau QUÁ HẠN 300.000; Y thanh toán ngay 997.500 đi ngày mai; Z trả sau trong hạn 5.000.000 đi tuần sau ⇒ thứ tự X, Y, …, Z.
 //   Ví dụ 2: Y vừa xác nhận, chưa ai trả gì ⇒ thẻ «Tiền đang giữ» không có Y, thẻ «Đối tác nợ» có.
 //   Hai thẻ tải riêng: chặn route của thẻ này ⇒ thẻ kia vẫn dùng được, và ngược lại; «Thử lại» chỉ tải lại thẻ «Đối tác nợ».
-//   Đơn trong Thùng rác vẫn tính (đặc tả mục 3, 7): Quản trị hệ thống xoá đơn của Y ⇒ hàng của Y và bốn ô tổng giữ nguyên; dòng ghi «<mã> · Đơn đã xoá», không liên kết mở đơn,
-//   không nút «Mở Phiếu»; khôi phục thì như cũ (mỗi khổ xoá rồi khôi phục, nên khổ sau bắt đầu từ cùng dữ liệu).
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS="$PWD/node_modules/axe-core/axe.min.js" CHROME_BIN=docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-24-the-doi-tac-no/kich-ban/the-doi-tac-no-smoke.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -321,42 +319,6 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     await sleep(300);
     assert.equal(await p.ev(chu('[data-so="con-lai"]')), "Tour Đảo cần trả lại đối tác: 50.000 ₫");
     await chup(p, `07-phieu-b-${hau}`, khung);
-  });
-  p.close();
-  // ---- 8. Đơn trong Thùng rác VẪN tính: hàng và các ô tổng giữ nguyên; dòng ghi «<mã> · Đơn đã xoá», không liên kết, không «Mở Phiếu»; khôi phục thì như cũ ----
-  dung(await call(CHU, "POST", `/api/orders/${Y1.id}/xoa`, { lyDo: "Xoá thử để xem thẻ Đối tác nợ" }), 200, "Quản trị hệ thống xoá đơn của Y");
-  p = await moTrang(KT, `/so-cong-no#doi-tac-no=${encodeURIComponent(BEN.Y)}`, khung);
-  await p.waitFor(`!!document.querySelector('#dtn-ct-khu [data-don-no="${Y1.id}"]')`, "chi tiết Y (đơn đã xoá) đã vẽ", 15000);
-  await b.step(`${hau}-thung-rac`, `${hau}: đơn của Y vào Thùng rác — chi tiết vẫn đủ ba số, ô mã ghi «<mã> · Đơn đã xoá», không liên kết mở đơn, không nút «Mở Phiếu»; hàng của Y và bốn ô tổng giữ nguyên${axeNote()}`, async () => {
-    await sleep(400);
-    const dangBang = await p.ev(`getComputedStyle(document.querySelector('#dtn-ct-khu > .bang')).display !== 'none'`);
-    const goc = `${dangBang ? "#dtn-ct-khu > .bang" : "#dtn-ct-khu > .ds-dong"} [data-don-no="${Y1.id}"]`;
-    const d = await p.ev(chu(goc));
-    assert.ok(d.includes(`${maDon(Y1)} · Đơn đã xoá`) && d.includes("997.500 ₫") && !d.includes("Mở Phiếu"), d);
-    assert.equal(await p.ev(`document.querySelectorAll(${JSON.stringify(`${goc} a`)}).length`), 0, "dòng của đơn đã xoá không có liên kết nào (mở đơn, Mở Phiếu)");
-    assert.equal(await p.ev(`!!document.querySelector(${JSON.stringify(`${goc} [data-don-da-xoa]`)})`), true);
-    assert.equal(await p.ev(chu('#dtn-ct-khu [data-khoi="cau-hang"]')), "1 đơn · 997.500 ₫", "số của hàng không đổi");
-    assert.equal(await p.ev(noCode), "");
-    assert.equal(await p.ev(noOverflowX), true, "không cuộn ngang");
-    await chup(p, `08-don-da-xoa-${hau}`, khung);
-    await axe(p, `Sổ công nợ, chi tiết đối tác có đơn đã xoá ${hau}`);
-    // Về danh sách: hàng của Y và bốn ô tổng y như trước khi xoá.
-    assert.equal(await p.ev(`(() => { const el = [...document.querySelectorAll('#dtn-ct-khu button')].find((x) => x.innerText.includes('Danh sách')); if (!el) return false; el.click(); return true; })()`), true);
-    await p.waitFor(`!document.querySelector('#dtn-ds-khu').hidden && document.querySelectorAll('#dtn-ds [data-doi-tac]').length === 5`, "về danh sách", 8000);
-    assert.equal(await p.ev(hangNo("Y")), "Đại Lý Y 1 đơn · 997.500 ₫");
-    assert.equal(await p.ev(chu("#dtn-tong")), "Quá hạn 300.000 ₫ Trả sau trong hạn 5.450.000 ₫ Thanh toán ngay chưa trả 2.295.000 ₫ Tour Đảo cần trả lại đối tác 50.000 ₫");
-    assert.deepEqual(await p.ev(tenHang), ["Đại Lý X", "Đại Lý Y", "Đại Lý A", "Đại Lý B", "Đại Lý Z"], "thứ tự không đổi");
-  });
-  p.close();
-  dung(await call(CHU, "POST", `/api/orders/${Y1.id}/khoi-phuc`, { lyDo: "Khôi phục sau khi xem thẻ Đối tác nợ" }), 200, "khôi phục đơn của Y");
-  p = await moTrang(KT, `/so-cong-no#doi-tac-no=${encodeURIComponent(BEN.Y)}`, khung);
-  await p.waitFor(`!!document.querySelector('#dtn-ct-khu [data-don-no="${Y1.id}"] [data-mo-phieu]')`, "khôi phục: dòng của Y có lại nút «Mở Phiếu»", 15000);
-  await b.step(`${hau}-khoi-phuc`, `${hau}: khôi phục đơn của Y — ô mã lại là liên kết mở đơn, có lại «Mở Phiếu», không còn chữ «Đơn đã xoá»`, async () => {
-    const dangBang = await p.ev(`getComputedStyle(document.querySelector('#dtn-ct-khu > .bang')).display !== 'none'`);
-    const goc = `${dangBang ? "#dtn-ct-khu > .bang" : "#dtn-ct-khu > .ds-dong"} [data-don-no="${Y1.id}"]`;
-    const d = await p.ev(chu(goc));
-    assert.ok(d.includes(maDon(Y1)) && !d.includes("Đơn đã xoá") && d.includes("Mở Phiếu"), d);
-    assert.equal(await p.ev(`document.querySelector(${JSON.stringify(`${goc} a`)}).getAttribute('href')`), `/order?id=${Y1.id}`);
   });
   p.close();
 } } finally { await env.stop(); }

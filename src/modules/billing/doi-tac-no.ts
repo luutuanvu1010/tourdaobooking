@@ -30,7 +30,7 @@ export async function donNoDoiTac(db: D1Database): Promise<DonDoiTacNo[]> {
   return hien.map((d) => {
     const p = kq.get(d.id)!.phieu!;
     return {
-      orderId: d.id, maDon: d.order_code, partyId: d.booker_party_id, nguoiLapId: d.staff_id, chiKhachLe: d.chi_khach_le === 1, daXoa: d.da_xoa === 1, ngayDi: ngay.get(d.id)?.ngayDiSomNhat ?? null,
+      orderId: d.id, maDon: d.order_code, partyId: d.booker_party_id, nguoiLapId: d.staff_id, chiKhachLe: d.chi_khach_le === 1, ngayDi: ngay.get(d.id)?.ngayDiSomNhat ?? null,
       traSau: d.tra_sau === 1, hanTra: d.credit_due_at, hetAnHan: d.credit_grace_until,
       // `hoaHong` null = dòng thiếu mức, đã tính theo giá bán lẻ (ADR-0182 Đ1 mục 3) — cùng cờ `thieuMuc` của Phiếu.
       phieu: { tong: p.tong, daThu: p.daThu, conLai: p.conLai, thieuMuc: p.dong.some((x) => x.hoaHong === null) },

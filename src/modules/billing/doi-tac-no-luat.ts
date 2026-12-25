@@ -3,7 +3,6 @@
 // «Quá hạn» dùng CHÍNH hàm `quaHan` của màn Hạn mức trả sau (src/shared/tra-sau.ts — hết ân hạn còn nợ), không viết luật thứ hai. Không I/O; import kèm đuôi .ts (bài kiểm
 // cạnh tệp nạp thẳng bằng Node).
 import type { DoiTacNoDonDto, DoiTacNoHangDto, DoiTacNoResponse } from "../../shared/contracts.ts";
-import { CHU_DON_DA_XOA } from "../../shared/thung-rac.ts";
 import { quaHan } from "../../shared/tra-sau.ts";
 import { vnToday } from "../../shared/vn-date.ts";
 
@@ -17,8 +16,6 @@ export interface DonDoiTacNo {
   nguoiLapId: string;
   /** Bên đặt đang mang loại «Khách lẻ» và không mang loại đối tác nào khác (máy chủ đọc từ vai đang mở — xem câu `doi_tac_no_orders`). */
   chiKhachLe: boolean;
-  /** Đơn đang ở Thùng rác: VẪN tính (đặc tả mục 3, 7); dòng của nó mang nhãn «Đơn đã xoá» (`nhanDon`), số giữ nguyên. */
-  daXoa: boolean;
   traSau: boolean; hanTra: string | null; hetAnHan: string | null;
   phieu: { tong: number; daThu: number; conLai: number; thieuMuc: boolean } | null;
   nopCho: number;
@@ -76,8 +73,6 @@ export function gomDoiTacNo(v: { don: readonly DonDoiTacNo[]; ten: (partyId: str
       // «trong đó … chờ Kế toán xác nhận» là một PHẦN của số còn lại ⇒ không vượt số còn lại; đơn Tour Đảo cần trả lại: 0.
       choXacNhan: Math.min(Math.max(0, d.nopCho), Math.max(0, conLai)),
       thieuMuc,
-      // Đơn ở Thùng rác: thêm nhãn, giữ mã đơn (thẻ chỉ mở cho Kế toán và Quản trị hệ thống — nhân viên nội bộ thấy kèm mã, ADR-0165 Đ3). Đơn còn sống: thân không đổi.
-      ...(d.daXoa ? { nhanDon: CHU_DON_DA_XOA } : {}),
     };
     theoBen.set(d.partyId, [...(theoBen.get(d.partyId) ?? []), dto]);
   }
