@@ -11,9 +11,9 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { registeredSql } from "./shared/sql-registry.ts";
-import { VE_BEN_DAT_HUONG, benDatLaDoiTacSql } from "./modules/orders/chang-hanh-khach-repo.ts";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts — hàm gieo DÙNG CHUNG mốc giờ hẹn (ADR-0051, 0043: suất khách đòi chặng có mốc)
 import { gieoMocXep } from "../tests/audit/gieo-vc.mjs";
+import * as esbuild from "esbuild";
 
 const DIR = new URL("../migrations/", import.meta.url);
 const files = readdirSync(DIR).filter((f) => f.endsWith(".sql")).sort();
@@ -650,35 +650,69 @@ test("C8-2: lô Thay KHÔNG dòng đảo (N = 0 — ghi bù, huỷ khoản phân
 
 // ---- Phân biệt gộp hồ sơ với «Đổi bên đặt» (vòng sửa 1 của người soát Task 2, IMPORTANT 1) ----------------------------------------------------------
 // Miễn của gộp hồ sơ dựa vào DANH SÁCH CỘT trong SET (trigger `UPDATE OF`), không chỉ giá trị: câu «Đổi bên đặt» (changeBooker) gửi lại tên / SĐT / tư cách tổ chức
-// không đổi vẫn có các cột đó trong SET ⇒ bị chặn. Bài dưới lấy NGUYÊN câu từ src/modules/orders/repository.ts (đổi câu ở đó thì bài tự theo).
+// không đổi vẫn có các cột đó trong SET ⇒ bị chặn. Bài dưới GỌI chính hàm `changeBooker` (đóng gói từ mã nguồn) với một D1 chỉ ghi lại câu và tham số, rồi chạy câu đó trên CSDL
+// thật: câu có chỗ chèn, có thêm hai số của khách (ADR-0284) hay đổi thứ tự tham số thì bài tự theo, không chép lại câu ở đây.
 const SRC = fileURLToPath(new URL("./", import.meta.url));
-function cauDoiBenDat(): string {
-  const ma = readFileSync(join(SRC, "modules/orders/repository.ts"), "utf8");
-  const benDat = /const BOOKER_VALUE = `([\s\S]*?)`;/.exec(ma)?.[1];
-  const cau = /`(UPDATE orders SET customer_name = \?, customer_phone = \?, booker_party_id = \$\{BOOKER_VALUE\}[\s\S]*?)`/.exec(ma)?.[1];
-  assert.ok(benDat && cau, "không tìm thấy câu «Đổi bên đặt» (changeBooker) ở orders/repository.ts — đổi khuôn tìm của bài này");
-  // ADR-0250 Đ4: hai vế chụp lại dấu dựng bằng `benDatLaDoiTacSql("n.pid")`; ADR-0251 Q1.4 (sửa đổi 9/12): vế gác phí dựng bằng `VE_BEN_DAT_HUONG("n.pid")` — thay đúng chuỗi hàm sinh.
-  return cau.replaceAll("${BOOKER_VALUE}", benDat).replaceAll('${benDatLaDoiTacSql("n.pid")}', benDatLaDoiTacSql("n.pid")).replaceAll('${VE_BEN_DAT_HUONG("n.pid")}', VE_BEN_DAT_HUONG("n.pid"));
+interface CauDaDung { sql: string; ts: (string | number | null)[] }
+type HaiSoMoi = { k: number; x: number; seq: number; detail: string } | null;
+let changeBookerThat: Promise<(...a: unknown[]) => Promise<boolean>> | null = null;
+const napChangeBooker = () => (changeBookerThat ??= (async () => {
+  const goi = await esbuild.build({ entryPoints: [join(SRC, "modules/orders/repository.ts")], bundle: true, format: "esm", platform: "neutral", target: "es2022", write: false, logLevel: "silent" });
+  const ma = `${goi.outputFiles[0]!.text}\n//# sourceURL=orders-repository-goi.mjs\n`;
+  return (await import(`data:text/javascript;base64,${Buffer.from(ma).toString("base64")}`)).changeBooker;
+})());
+/** Đúng câu `UPDATE orders` mà `changeBooker` gửi vào lô, kèm tham số; tên, số điện thoại khách giữ nguyên như đang lưu. */
+async function cauDoiBenDat(db: Db, o: string, ben: string, tienKhach: HaiSoMoi = null): Promise<CauDaDung> {
+  const r = one<{ customer_name: string; customer_phone: string; updated_at: string }>(db, "SELECT customer_name, customer_phone, updated_at FROM orders WHERE id = ?", o);
+  let lo: CauDaDung[] = [];
+  const d1 = {
+    prepare: (sql: string) => { const c = { sql, ts: [] as CauDaDung["ts"], bind: (...ts: CauDaDung["ts"]) => { c.ts = ts; return c; } }; return c; },
+    batch: async (ds: CauDaDung[]) => { lo = ds; return ds.map(() => ({ meta: { changes: 0 }, results: [] })); },
+  };
+  await (await napChangeBooker())(d1, o, "s1", { customerName: r.customer_name, customerPhone: r.customer_phone, expectedUpdatedAt: r.updated_at }, { partyId: ben, before: [], note: null }, "", { kem: () => [] }, () => [], undefined, false, [], tienKhach);
+  const cau = lo.filter((c) => /\bUPDATE\s+orders\b/.test(c.sql));
+  assert.equal(cau.length, 1, "changeBooker phải gửi đúng một câu UPDATE orders");
+  return cau[0]!;
 }
 
-test("«Đổi bên đặt» (nguyên câu changeBooker, tên / SĐT / tư cách giữ nguyên) trên đơn trong Thùng rác → da_xoa; đơn còn sống → được", () => {
+test("«Đổi bên đặt» (đúng câu changeBooker gửi, tên / SĐT / tư cách giữ nguyên) trên đơn trong Thùng rác → da_xoa; đơn còn sống → được", async () => {
   const db = openDb();
-  const sql = cauDoiBenDat();
   const a = hoSo(db, "PERSON", "Bên đặt A");
   const b = hoSo(db, "PERSON", "Bên đặt B");
-  const doi = (o: string) => {
-    const r = one<{ customer_name: string; customer_phone: string; updated_at: string }>(db, "SELECT customer_name, customer_phone, updated_at FROM orders WHERE id = ?", o);
-    // Thứ tự tham số đúng .bind(...) của changeBooker: tên, SĐT, bên đặt (BOOKER_VALUE), giờ sửa, xoá tư cách ×2, bên đặt (partner_cash_only), bên đặt (booker_partner_snapshot
-    // — ADR-0250), đơn, mốc cũ, bên đặt ×2, bên đặt (vế gác phí đưa đón ADR-0251 Q1.4).
-    return run(db, sql, r.customer_name, r.customer_phone, b, AT2, 0, 0, b, b, o, r.updated_at, b, b, b);
-  };
+  const doi = async (o: string) => { const c = await cauDoiBenDat(db, o, b); return () => run(db, c.sql, ...c.ts); };
   const song = donNhap(db);
   const xoa = donNhap(db);
   for (const o of [song, xoa]) run(db, "UPDATE orders SET booker_party_id = ? WHERE id = ?", a, o);
   thungRac(db, xoa);
-  assert.equal(doi(song).changes, 1);
-  chan(() => doi(xoa), "«Đổi bên đặt» trên đơn đã xoá (giá trị tên / SĐT không đổi) phải bị chặn");
+  assert.equal((await doi(song))().changes, 1);
+  chan(await doi(xoa), "«Đổi bên đặt» trên đơn đã xoá (giá trị tên / SĐT không đổi) phải bị chặn");
   assert.equal(one<{ b: string }>(db, "SELECT booker_party_id b FROM orders WHERE id = ?", xoa).b, a);
+});
+
+test("«Đổi bên đặt» kèm hai số của khách (ADR-0284, đơn theo luật sổ mới) trên đơn trong Thùng rác → da_xoa, không đổi gì; đơn còn sống → đổi cả ba", async () => {
+  const db = openDb();
+  const [a, b] = ["Đối tác A", "Đối tác B"].map((t) => {
+    const p = hoSo(db, "PERSON", t);
+    run(db, "INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES (?, ?, 'TRAVEL_AGENCY', '2026-01-01', ?, ?)", nid("vai"), p, AT, AT);
+    return p;
+  }) as [string, string];
+  const don = () => {
+    const o = donNhap(db);
+    run(db, "UPDATE orders SET booker_party_id = ?, subtotal = 1000000, total = 1000000, remaining_amount = 1000000, declared_deposit = 500000 WHERE id = ?", a, o);
+    const sv = nid("sv");
+    run(db, "INSERT INTO order_service (id, order_id, name, unit, pax_adult, depart_date) VALUES (?, ?, 'Tour Giả', 'perPax', 1, ?)", sv, o, DAY);
+    run(db, "INSERT INTO order_item (id, order_id, service_id, description, quantity, unit_price, line_total) VALUES (?, ?, ?, 'Người lớn', 1, 1000000, 1000000)", nid("it"), o, sv);
+    run(db, "UPDATE orders SET status = 'confirmed', confirmed_at = ?, transfer_fee_on_booker = 1, agent_ledger_basis = 1 WHERE id = ?", AT, o);
+    return o;
+  };
+  const ba = (o: string) => ({ ...one<object>(db, "SELECT booker_party_id b, declared_deposit k, collect_on_behalf_amount x FROM orders WHERE id = ?", o) });
+  const doi = async (o: string) => { const c = await cauDoiBenDat(db, o, b, { k: 100_000, x: 50_000, seq: 0, detail: "" }); return () => run(db, c.sql, ...c.ts); };
+  const [song, xoa] = [don(), don()];
+  thungRac(db, xoa);
+  assert.equal((await doi(song))().changes, 1);
+  assert.deepEqual(ba(song), { b, k: 100_000, x: 50_000 });
+  chan(await doi(xoa), "«Đổi bên đặt» kèm hai số trên đơn đã xoá phải bị chặn");
+  assert.deepEqual(ba(xoa), { b: a, k: 500_000, x: 0 });
 });
 
 /**
