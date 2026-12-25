@@ -44,7 +44,7 @@
 
 **L2. Đóng đường ghi tiền khách phía đối tác; lệnh nộp bỏ khai kèm** (B Đ2, Đ3, Đ12; trang ghép mục 4 điểm 1, 4, 6). Phụ thuộc: L1.
 - Việc: (a) MỘT hàm «phía đối tác» hai vế, gọi ở `docLanThu` (`B/service.ts:242`; vế 2 phủ cả nhánh «Công ty thu» `:260-265`), `ghiThayLanThu`, `chuanBiLoThay` (`B/thay-lan-thu.ts:56`, `:87`), `ghiChuyen` (`B/coc.ts:302`); từ chối bằng câu C Đ11. (b) `cocChoXacNhan` (`O/xac-nhan-chung.ts:375`; bốn cửa `O/index.ts:2722`, `O/xac-nhan-route.ts:277`, `:334`, `:650`): lô xác nhận của đơn sẽ mang dấu 1 không sinh khoản thu, số ở lại cột; `chanKhaiCocLai` (`B/dat-coc.ts:28-36`) không áp. (c) `soNopCuaDon`, `ghiKhoanNop`, `xacNhanKhoanNop` (`B/khoan-nop.ts:69`, `:134`, `:225`): đơn dấu 1 không khai kèm (`:145-189`), không lô «công nhận lời khai» (`:241-277`), không hỏi `theoCongNoDaiLy` (`:259-263`), dòng nộp luôn mang dấu. (d) `KhoanNopRequest` (`S/contracts.ts:3496`); form `W/khoan-nop-ui.ts:96-113`, `:151`; `R/index.ts:120`; `B/index.ts:526`; đơn dấu 0 giữ form cũ. (e) Nối migration: lớp (7) của B Đ2.
-- Bài viết trước: `B/phia-doi-tac.test.ts` (ba lệnh × hai vế = 6 ca bị từ chối, 0 dòng ghi; đơn dấu 0 vẫn được); `B/khoan-nop-dau-1.test.ts`; ca mới ở `src/dat-coc-noi-goi.test.ts`.
+- Bài viết trước: `src/so-luong-a-phia-doi-tac.test.ts` (ba lệnh × hai vế = 6 ca bị từ chối, 0 dòng ghi; đơn dấu 0 vẫn được); `src/so-luong-a-khoan-nop-dau-1.test.ts`; ca mới ở `src/dat-coc-noi-goi.test.ts`.
 - Xong khi (B 3.1 bước 1–3, 3.2; trang ghép mục 1): đơn mẫu 1.050.000 ₫, giá đại lý 997.500 ₫, số khai 500.000 ₫ xác nhận được, sổ 0 dòng, 0 khoản thu, Phiếu còn 997.500; nộp 997.500 không khai kèm rồi Kế toán xác nhận: đúng 1 dòng nộp mang dấu, «Nộp trước 997.500 ₫», Phiếu còn 0, vé mở. Ca có phí: sổ +50.000, nộp 950.000, sổ −900.000, Phiếu còn 0. Đơn «dấu Tắt, người lập khác bên đặt» mang dấu 1 nộp được.
 
 **L3. Hai số của khách trên đơn** (C Đ3, Đ4). Phụ thuộc: L1.
@@ -119,6 +119,7 @@ Kết luận của người kiểm: dùng được nếu sửa. `B/`, `O/`, `S/`
 - Gốc thi công: `claude/a-cua-ve-han-muc` (ADR-0282, 0285, 0286), KHÔNG phải `main`. Bản 3.119 phát hành trước; mỗi lần nhánh đó đổi thì ghép vào đây. Mọi số dòng ở trên là của mã cũ: tìm theo TÊN hàm.
 - Đơn dấu 1 nửa vời ở cuối L1–L4 (sau L2 không chốt được; trước L4 hướng dẫn viên thấy hai số). Vì vậy KHÔNG đặt mốc trên cơ sở dữ liệu giữ lại nào, kể cả môi trường thử, trước L9. Tệp migration còn nối thêm tới L6, mà wrangler theo dõi theo tên tệp: chỉ dùng cơ sở dữ liệu tạm cho tới khi đóng tệp.
 - Trigger dựng lại xét dấu bằng `IS 1` / `IS NOT 1`: đơn cũ mang NULL, viết `<> 1` là thôi chặn mọi đơn cũ.
+- Bài kiểm dùng khung `tests/audit/` đặt ở gốc `src/` với tên `so-luong-a-*.test.ts` (máy canh `src/chia-se-ban-sao.test.ts`: tệp ở `src/modules/` đi theo bản sao chia sẻ, khung thì ở lại); áp cả cho các bài mà bảng lát ghi ở `B/`, `R/`.
 - e2e chạy ở mọi lát chạm API hoặc migration, không dồn về L7. Bài soát dữ liệu đổi CÙNG lát với mã làm đổi nó.
 
 **L1**

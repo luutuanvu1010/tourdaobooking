@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { BEN, DT, KT, KT2, ORG, SALES, SUP, ADM, datMocSo, dauSo, demGhi, dongSo, donA, donB, donC, dung, dvCoPhi, ghiNop, ghiThay, loi, ngayVN, nopThang, phieu, phieuDu, than, thu, tuChoiNop, veMo, xacNhanNop } from "../../../tests/audit/cua-ve-han-muc-khung.mjs";
-import { theoCongNoDaiLy } from "./rules.ts";
+import { BEN, DT, KT, KT2, ORG, SALES, SUP, ADM, datMocSo, dauSo, demGhi, dongSo, donA, donB, donC, dung, dvCoPhi, ghiNop, ghiThay, loi, ngayVN, nopThang, phieu, phieuDu, than, thu, tuChoiNop, veMo, xacNhanNop } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { theoCongNoDaiLy } from "./modules/billing/rules.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const khaiTrenDon = (w: W, id: string) => Number(w.q("SELECT declared_deposit AS k FROM orders WHERE id = ?", id)[0].k);

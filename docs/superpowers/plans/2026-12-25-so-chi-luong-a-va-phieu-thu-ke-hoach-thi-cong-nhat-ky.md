@@ -71,7 +71,7 @@ Trước L2, ba nợ người kiểm L1 tìm ra: (a) đổi khách của đơn d
 
 ### Bằng chứng
 
-- Đỏ trước: ba tệp bài mới (`phia-doi-tac`, `khoan-nop-dau-1`, `tien-mat-cho-xac-nhan`) 22 đỏ khi chưa có mã; năm bài xanh sẵn là bài ghim hành vi phải giữ. Bài soát dữ liệu: 2 trong 3 đỏ với `audit-checks.mjs` trước L2.
+- Đỏ trước: ba tệp bài mới (nay ở gốc `src/`: `so-luong-a-phia-doi-tac`, `so-luong-a-khoan-nop-dau-1`, `so-luong-a-tien-mat-cho-xac-nhan`) 22 đỏ khi chưa có mã; năm bài xanh sẵn là bài ghim hành vi phải giữ. Bài soát dữ liệu: 2 trong 3 đỏ với `audit-checks.mjs` trước L2.
 - Phá có chủ ý 37 phép (15 ở migration, 22 ở mã): 32 đỏ ngay, 5 lọt; đã thêm bài, chạy lại 5 phép đều đỏ. Hoàn nguyên hết. Dòng sổ hàng rào: năm dòng ngày 25/12/2026.
 - `src/so-luong-a-dau-0.test.ts` xanh 9/9, không chụp lại mẫu.
 - 683 tệp bài liên quan: 7.408 bài, 1 đỏ (ruling 11), đã sửa và chạy lại riêng nhóm Thùng rác: xanh. `npm run typecheck` 0 lỗi, `npm run build:web` được.

@@ -3,9 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, BEN, HDV, KT, KT2, NCC, SALES, SUP, capHanMuc, datMocSo, demGhi, dongSo, donB, dung, dvMau, ghiThay, huyKhoanThu, khoanCuoi, khoiVe, loi, manHanMuc, ngayVN, nopThang, phieu, phieuDu, phuTrach, thu, tienVe, veMo, xacNhanNop, xacNhanTienMat } from "../../../tests/audit/cua-ve-han-muc-khung.mjs";
-import { seedStaff } from "../../../tests/audit/harness.mjs";
-import { canDoiChieu, sinhDongLanThu } from "./rules.ts";
+import { ADM, BEN, HDV, KT, KT2, NCC, SALES, SUP, capHanMuc, datMocSo, demGhi, dongSo, donB, dung, dvMau, ghiThay, huyKhoanThu, khoanCuoi, khoiVe, loi, manHanMuc, ngayVN, nopThang, phieu, phieuDu, phuTrach, thu, tienVe, veMo, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { seedStaff } from "../tests/audit/harness.mjs";
+import { canDoiChieu, sinhDongLanThu } from "./modules/billing/rules.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const PTY_HDV = `pty-${HDV}`;

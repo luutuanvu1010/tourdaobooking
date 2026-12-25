@@ -3,10 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, BEN, DT, HDV, KT, NCC, ORG, QL, SALES, TV, datMocSo, dauSo, demGhi, dongSo, donA, donB, donC, dung, dvMau, khoanCuoi, loi, ngayVN, phuTrach, thu } from "../../../tests/audit/cua-ve-han-muc-khung.mjs";
-import { app, seedStaff } from "../../../tests/audit/harness.mjs";
-import { laKhoanPhiaDoiTac } from "./rules.ts";
-import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "../../shared/so-luong-a.ts";
+import { ADM, BEN, DT, HDV, KT, NCC, ORG, QL, SALES, TV, datMocSo, dauSo, demGhi, dongSo, donA, donB, donC, dung, dvMau, khoanCuoi, loi, ngayVN, phuTrach, thu } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { app, seedStaff } from "../tests/audit/harness.mjs";
+import { laKhoanPhiaDoiTac } from "./modules/billing/rules.ts";
+import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "./shared/so-luong-a.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
 const LAI = "99999999-9999-4999-8999-999999999901"; // Hướng dẫn viên kiêm Đối tác
