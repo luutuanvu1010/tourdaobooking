@@ -398,9 +398,9 @@ export const kemChupXacNhan = (db: D1Database, i: { orderId: string; staffId: st
 export async function cocChoXacNhan(
   cauCoc: (i: VaoCauCoc) => Promise<CauCocXacNhan | null>,
   /** `declaredDepositCuaDoiTac` (ADR-0274): chỉ chọn TÊN số khai trong câu báo; vắng ⇒ tên của đối tác như cũ. */
-  i: { order: { id: string; orderCode: string; staffId: string; total: number; declaredDeposit: number; declaredDepositCuaDoiTac?: boolean } & DonXetThuHo; nguoiBamId: string; chup: readonly BanChup[]; today: string; cauVuot?: string; /** ADR-0283 Đ2: dấu luật sổ lô này sẽ ghi (`dauSoDuKienCuaLenh`) — BẮT BUỘC. */ dauSo: 0 | 1 },
+  i: { order: { id: string; orderCode: string; staffId: string; total: number; declaredDeposit: number; declaredDepositCuaDoiTac?: boolean } & DonXetThuHo; nguoiBamId: string; chup: readonly BanChup[]; today: string; cauVuot?: string; /** Người bấm là người duyệt, không phải người lập (cửa «Còn vé»). */ nguoiXet?: boolean; /** ADR-0283 Đ2: dấu luật sổ lô này sẽ ghi (`dauSoDuKienCuaLenh`) — BẮT BUỘC. */ dauSo: 0 | 1 },
 ): Promise<{ loi: Response } | { coc: KemCoc }> {
-  { const chan = congThuHoXacNhan(i.order, i.chup, i.dauSo); if (chan) return { loi: chan }; } // ADR-0284 Đ4 mục 5: số «nhờ thu hộ» kiểm lại ở mọi cửa xác nhận, cùng chỗ với số khai
+  { const chan = congThuHoXacNhan(i.order, i.chup, i.dauSo, i.nguoiXet); if (chan) return { loi: chan }; } // ADR-0284 Đ4 mục 5: số «nhờ thu hộ» kiểm lại ở mọi cửa xác nhận, cùng chỗ với số khai
   const soTien = i.order.declaredDeposit;
   if (soTien === 0) return { coc: KHONG_COC };
   if (vuotTong(soTien, i.order.total)) return { loi: error(409, "declared_deposit_exceeds_total", i.cauVuot ?? cauVuotTong(i.order.declaredDepositCuaDoiTac ?? true)) };

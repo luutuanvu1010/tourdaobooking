@@ -2725,7 +2725,8 @@ export const ordersModule: AppModule = {
       const [meta, assigned] = await Promise.all([getMeta(env.DB, id), isAssigned(id)]);
       if (!meta) return NOT_FOUND();
       { const chan = await chanGhiNhap(meta, staff, benDangThayMat, NOT_FOUND); if (chan) return chan; } // ADR-0135 Đ2: nháp của người khác 404
-      if (!can(staff, "order.modify", { ownerId: meta.staffId, assigned })) return FORBIDDEN();
+      { const khoa = await khoaKhiCho(env.DB, id, meta.status); if (khoa) return khoa; } // ADR-0136 Đ3: đang chờ xác nhận ⇒ phải Rút lại trước (câu «sửa ở form đơn» chỉ đúng với nháp chưa gửi)
+      if (!can(staff, "order.modify", { ownerId: meta.staffId, assigned })) return error(403, "forbidden", CHU_TAM.suaTienKhachKhongQuyen);
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; }
       if (meta.status === "cancelled") return CANCELLED();
       if (meta.status === "draft") return error(409, "invalid_state", CHU_TAM.suaTienKhachNhap);

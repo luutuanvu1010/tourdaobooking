@@ -119,7 +119,7 @@ test("năm nhóm phải nhờ người lập hoặc văn phòng ⇒ 403: bên đ
   const cam = async (id: string, ai: string, ten: string) => {
     const truoc = haiSo(w, id);
     const r = await sua(w, id, ai, { k: 1_000 });
-    assert.equal(r.status, 403, `${ten}: ${r.text}`);
+    assert.deepEqual(loi(r), { status: 403, ma: "forbidden", cau: CHU_TAM.suaTienKhachKhongQuyen }, `${ten}: ${r.text}`);
     assert.deepEqual([haiSo(w, id), nhatKy(w, id)], [truoc, []], ten);
   };
   const b = await donB(w);
@@ -303,12 +303,15 @@ test("lúc xác nhận kiểm lại ở cả ba cửa và cửa «Gửi xác nh�
   assert.equal(loi(await cua["gui-xac-nhan"]!(g)).ma, "thu_ho_vuot");
   for (const id of [c, d]) assert.equal((await cua["gui-xac-nhan"]!(id)).status, 201, "K = 0 mà X > 0 vẫn hỏi đúng dấu dự kiến");
   await datMocSo(w, null);
-  assert.equal(loi(await cua["quyet-dinh"]!(c)).ma, "thu_ho_khong_ap");
+  assert.deepEqual(loi(await cua["quyet-dinh"]!(c)), { status: 409, ma: "thu_ho_khong_ap", cau: CHU_TAM.thuHoNguoiXetKhongAp }, "người duyệt không sửa được số: nói phải trả đơn");
   for (const id of [a, b, c, d, va, vb, g]) assert.equal(w.q("SELECT status AS s FROM orders WHERE id = ?", id)[0].s, "draft");
   await datMocSo(w);
   const x = await cua["quyet-dinh"]!(c);
   assert.equal(x.status, 200, x.text);
   assert.deepEqual([dauSo(w, c), haiSo(w, c)], [1, [500_000, 550_000]]);
+  datThang(w, "UPDATE orders SET collect_on_behalf_amount = 1050001 WHERE id = ?", d);
+  assert.deepEqual(loi(await cua["quyet-dinh"]!(d)), { status: 409, ma: "thu_ho_vuot", cau: CHU_TAM.thuHoNguoiXetVuot });
+  assert.deepEqual(loi(await sua(w, d, SALES, { k: 1 })), { status: 409, ma: "confirm_pending_locked", cau: "Đơn đang chờ xác nhận, hãy Rút lại trước khi sửa." }, "người lập, đơn đang chờ xác nhận");
 });
 
 test("số điền sẵn của ô X: đối tác và văn phòng cùng ra 550.000 khi K 500.000; không check-in, luật cũ, «Khách lẻ», kênh Tắt ⇒ 0; không ghi dòng nào", async () => {

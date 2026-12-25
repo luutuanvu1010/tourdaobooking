@@ -44,6 +44,11 @@ export const CHU_TAM = {
   suaTienKhachNhap: "Đơn còn nháp: sửa hai số này ở form đơn.",
   suaTienKhachXong: "Đơn đã hoàn thành, không sửa được số tiền khách đã trả.",
   thuHoDaChot: "Đơn đã tới bước «Đối tác đã trả đủ», không sửa được số nhờ thu hộ.",
+  /** 403 của lệnh sửa hai số: đúng những người sửa được (ADR-0284 Đ4 mục 3); hướng dẫn viên, Kế toán, bên đặt của đơn văn phòng lập thì không. */
+  suaTienKhachKhongQuyen: "Chỉ người lập đơn, Bán hàng đang phụ trách đơn, Quản trị hoặc Quản trị hệ thống mới sửa được số tiền khách đã trả.",
+  /** Người duyệt bấm «Còn vé» mà số nhờ thu hộ không hợp lệ: người duyệt không sửa được số, nói như câu số khai (`CAU_VUOT_TONG_NGUOI_XET`). */
+  thuHoNguoiXetVuot: "Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Hãy trả đơn để người lập sửa số đó, rồi xác nhận lại.",
+  thuHoNguoiXetKhongAp: "Đơn này không nhờ Tour Đảo thu hộ được. Hãy trả đơn để người lập đưa số nhờ thu hộ về 0, rồi xác nhận lại.",
   suaTienKhachThieu: "Nhập số tiền cần sửa.",
   suaTienKhachChuaDocTien: "Chưa đọc được số tiền của đơn. Tải lại rồi thử lại.",
   /** 409 của bước chốt ở đơn theo luật sổ mới, chỉ tới khi lát L5 làm xong bước này (L5 xoá câu). */

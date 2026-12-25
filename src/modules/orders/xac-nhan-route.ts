@@ -655,7 +655,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     const mocSo = await mocSoLuongAChoLenh(mocSoLuongA);
     if ("loi" in mocSo) return mocSo.loi;
     const dauSo = dauSoDuKienCuaLenh(mocSo.moc, cong.phiDon.dauSeGhi, cong.today); // ADR-0283 Đ2: một dấu cho số khai và câu xác nhận
-    const cocXn = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: cong.phiDon.totalMoi }, nguoiBamId: staff.id, chup: cong.chup, today: cong.today, dauSo, cauVuot: cauVuotTongNguoiXet(order.declaredDepositCuaDoiTac) });
+    const cocXn = await cocChoXacNhan(cauCocKhiXacNhan, { order: { ...order, total: cong.phiDon.totalMoi }, nguoiBamId: staff.id, chup: cong.chup, today: cong.today, dauSo, nguoiXet: true, cauVuot: cauVuotTongNguoiXet(order.declaredDepositCuaDoiTac) });
     if ("loi" in cocXn) return cocXn.loi;
     // Người kiểm Đợt 1 N-1, ruling R6: `db.batch` KHÔNG lui khi câu xác nhận đổi 0 dòng — các câu đổi ngày / đổi giờ / đóng dấu bên dưới chỉ mang `CON_MO` nên vẫn GHI dù `ORDER_CONFIRM` thua vì một vế
     // khác (ngày đi quá khứ hoặc trống, dịch vụ không còn khách, đơn không dịch vụ) — để lại dấu đặt gấp «mồ côi» mở đường cho người không có ô đặt gấp xác nhận chặng dưới hạn chốt. Nên chặn ĐỦ các vế
