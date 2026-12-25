@@ -97,6 +97,20 @@ try {
       await soQr("500.000", "có mạng lại: QR tự hiện");
       await go("2430000");
       assert.equal(await khai(), "Khách đã trả đối tác 2.700.000 ₫", "gõ đủ số còn phải nộp: dòng khai hiện lại");
+      // Người khác vừa ghi khoản nộp ⇒ máy chủ bỏ qua số xin và trả QR = trần: màn không được vẽ số lệch ô.
+      await p.ev("(() => { window.__f = window.fetch; window.fetch = (u, o) => window.__f(String(u).replace(/\\?soTien=\\d+/, ''), o); })()");
+      await go("400000");
+      await sleep(1500);
+      assert.equal(await p.ev(QR_HIEN), false, "máy chủ trả QR số khác số trong ô: không vẽ");
+      // Lời gọi cũ hỏng muộn không được xoá QR của số mới.
+      await p.ev("(() => { window.fetch = (u, o) => /soTien=300000$/.test(String(u)) ? new Promise((_, k) => setTimeout(() => k(new TypeError('hỏng muộn')), 1500)) : window.__f(u, o); })()");
+      await go("300000");
+      await sleep(700);
+      await go("350000");
+      await soQr("350.000", "số mới hiện QR");
+      await sleep(1500);
+      await soQr("350.000", "lời gọi cũ hỏng muộn: QR số mới còn nguyên");
+      await p.ev("window.fetch = window.__f");
       await go("9000000");
       await sleep(900);
       assert.equal(await p.ev(QR_HIEN), false, "số quá mức còn phải nộp: không có QR");

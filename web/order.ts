@@ -1591,7 +1591,8 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
         const nay = luot;
         try {
           const moi = (await doc(so)).phieu.qr;
-          if (nay === luot) void hienQr(moi);
+          // Máy chủ trả số KHÁC số vừa xin (người khác vừa ghi khoản nộp ⇒ hết quyền ghi thay, QR về trần): không vẽ — QR phải khớp ô.
+          if (nay === luot) void hienQr(moi?.soTien === so ? moi : null);
         } catch (e) {
           if (nay !== luot) return; // đã có số mới hơn
           soQr = -1; // lần bấm tiếp theo trong phiếu xin lại
