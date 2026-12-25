@@ -9,3 +9,4 @@
 - Chạy lại, đạt: `van-phong-lam-thay-smoke.mjs` (10 bước), `nut-thanh-toan-doi-tac-smoke.mjs` (9 bước).
 - Để lại, có sẵn từ trước: form ghi thay ghi kèm «Khách đã trả đối tác» cả số khách còn thiếu dù đối tác chỉ nộp phần vượt (ADR-0246); câu từ chối khi nợ nằm ở đơn khác không chỉ lối đi tiếp; khoảng cách ô trong form.
 - Chủ dự án 25/12/2026 đổi cách sửa (1): «trả phần vượt hay trả hết thì cũng đều hiện mã QR cho khớp số tiền». Nay QR 645.000 khi trả phần vượt, 2.430.000 khi trả hết; sửa số ở ô thì QR đổi theo; số quá mức thì không QR; «Thôi» rồi mở lại vẫn khớp (bước 2, 2b, cả hai khổ).
+- Người kiểm độc lập phần QR (bản `d952e2f4f`): đạt, không CHẶN, không NẶNG. Đã vá: mất mạng thì QR tự xin lại (bước 2 có ca này); lời gọi cũ hỏng muộn không xoá QR mới; trần giảm giữa chừng thì phiếu vẫn mở; thêm bài kiểm trần khi có tiền «Công ty thu» chờ.

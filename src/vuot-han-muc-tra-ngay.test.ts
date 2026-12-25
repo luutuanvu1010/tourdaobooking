@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, BEN, HDV, SALES, SUP, capHanMuc, dichVuDau, donA, donB, dung, dvBaLoai, ghiThay, loi, manHanMuc, phieu, phuTrach, suaSoKhach } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { ADM, BEN, HDV, SALES, SUP, capHanMuc, dichVuDau, donA, donB, dung, dvBaLoai, ghiThay, loi, manHanMuc, phieu, phuTrach, suaSoKhach, thu } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { CAU_CHO_XAC_NHAN_ROI_SUA, cauDeXuatTraNgay, deXuatTraNgay, docVuotHanMuc } from "./shared/vuot-han-muc.ts";
 import { lyDoKhongTraSau } from "./shared/tra-sau.ts";
 import { build } from "esbuild";
@@ -104,7 +104,7 @@ test("cổng sửa tăng: người gửi là đối tác thì thân lỗi KHÔNG
   assert.doesNotMatch(doiTac.message, /\d/, "câu cho đối tác không có số nào");
 });
 
-test("QR của phiếu theo đúng số vừa chọn (chủ 25/12/2026: «trả phần vượt hay trả hết thì cũng đều hiện mã QR cho khớp số tiền»); số quá mức, số lạ ⇒ 400; đối tác gửi số thì không ăn", async () => {
+test("QR của phiếu theo đúng số vừa chọn (chủ 25/12/2026: «trả phần vượt hay trả hết thì cũng đều hiện mã QR cho khớp số tiền»); số quá mức, số lạ ⇒ 400; người không ghi thay được gửi số thì không ăn", async () => {
   const { w, id } = await dungDon();
   const xem = async (q: string, as: string) => w.call("GET", `/api/orders/${id}/cong-no-dai-ly${q}`, { as });
   const phanVuot = (await xem("?soTien=50000", SALES)).json.phieu;
@@ -115,4 +115,15 @@ test("QR của phiếu theo đúng số vừa chọn (chủ 25/12/2026: «trả 
   assert.equal((await xem("", SALES)).json.phieu.qr.soTien, 1_000_000, "lối thường: như cũ");
   for (const la of ["1000001", "0", "-5", "1e3", "5.5", "abc"]) assert.equal((await xem(`?soTien=${la}`, SALES)).status, 400, la);
   assert.equal((await xem("?soTien=50000", ADM)).json.phieu.qr.soTien, 1_000_000, "không có ô ghi thay ⇒ số trên đường dẫn không ăn");
+});
+
+test("trần của QR là số còn được nộp, không phải Công nợ còn lại: đang có tiền «Công ty thu» chờ thì không xin được QR đòi cả phần đó (thu hai lần)", async () => {
+  const { w, id } = await dungDon();
+  const r = await thu(w, id, SALES, 300_000, "cong_ty");
+  assert.ok(r.status < 300, r.text);
+  const xem = async (q = "") => w.call("GET", `/api/orders/${id}/cong-no-dai-ly${q}`, { as: SALES });
+  const p = (await xem()).json.phieu;
+  assert.deepEqual([p.conLai, p.nop.tran, p.nop.ghiThay], [1_000_000, 700_000, true]);
+  assert.equal((await xem("?soTien=700000")).json.phieu.qr.soTien, 700_000);
+  assert.equal((await xem("?soTien=700001")).status, 400);
 });

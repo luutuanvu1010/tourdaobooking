@@ -87,6 +87,12 @@ try {
       await go("700000");
       assert.equal(await p.ev(QR_HIEN), false, "vừa sửa số: QR cũ biến mất ngay");
       await soQr("700.000", "sửa số trong ô: QR đổi theo");
+      await p.ev("(() => { window.__f = window.fetch; window.fetch = () => Promise.reject(new TypeError('mất mạng')); })()");
+      await go("500000");
+      await sleep(900);
+      assert.equal(await p.ev(QR_HIEN), false, "mất mạng: không có QR, không giữ QR số cũ");
+      await p.ev("window.fetch = window.__f");
+      await soQr("500.000", "có mạng lại: QR tự hiện");
       await go("9000000");
       await sleep(900);
       assert.equal(await p.ev(QR_HIEN), false, "số quá mức còn phải nộp: không có QR");

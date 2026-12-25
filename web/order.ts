@@ -1514,7 +1514,7 @@ function moBangQr(order: Order, t: Api.OrderPaymentsResponse, opener: HTMLElemen
   void nap();
 }
 
-/** «Thanh toán đơn này cho công ty Tour Đảo» (ADR-0182 Đ2 mục 2): mở «Phiếu công nợ với Tour Đảo». Mọi số và QR do máy chủ tính; trình duyệt không gửi số nào, chỉ vẽ ma trận QR. */
+/** «Thanh toán đơn này cho công ty Tour Đảo» (ADR-0182 Đ2 mục 2): mở «Phiếu công nợ với Tour Đảo». Mọi số và QR do máy chủ tính; trình duyệt chỉ vẽ ma trận QR, và khi văn phòng ghi thay thì gửi số ở ô để máy chủ dựng QR khớp số đó. */
 function nutCongNo(order: Order): HTMLButtonElement {
   const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Thanh toán đơn này cho công ty Tour Đảo");
   btn.addEventListener("click", () => void moPhieuCongNo(order, btn));
@@ -1528,7 +1528,11 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
   if (!bang) return;
   try {
     const doc = (soTien?: number) => api<Api.PhieuCongNoResponse>(`/api/orders/${encodeURIComponent(order.id)}/cong-no-dai-ly${soTien === undefined ? "" : `?soTien=${soTien}`}`);
-    const { phieu: p } = await doc(soSan);
+    // Trần vừa giảm dưới số đã chọn (400) ⇒ vẫn mở phiếu; form tự kẹp số về trần mới.
+    const { phieu: p } = await doc(soSan).catch((e: unknown) => {
+      if (soSan !== undefined && e instanceof ApiError && e.status === 400) return doc();
+      throw e;
+    });
     const dong = (nhan: string, so: string, khoa?: string) => h("p", khoa ? { "data-so": khoa } : null, `${nhan}: `, h("strong", null, so));
     const canvas = h("canvas", { class: "qr-anh", role: "img", "aria-label": "Mã QR công nợ với Tour Đảo", hidden: true }) as HTMLCanvasElement;
     const dongQr = h("div", { class: "qr-dong", hidden: true });
@@ -1576,6 +1580,7 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
     // Chủ 25/12/2026: QR luôn khớp số tiền ở ô. Văn phòng sửa số ⇒ giấu QR cũ NGAY, gõ xong thì xin máy chủ QR của số mới (máy chủ kiểm trần; trình duyệt không tự dựng mã).
     if (p.qr && p.nop?.ghiThay) {
       let soQr = p.qr.soTien;
+      let hen = 0;
       const khop = async (): Promise<void> => {
         const o = oSo();
         const so = o ? parseMoney(o.value) : p.nop!.tran;
@@ -1583,10 +1588,16 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
         soQr = so;
         void hienQr(null);
         if (so <= 0 || so > p.nop!.tran) return;
-        const moi = await doc(so).then((r) => r.phieu.qr, () => null);
-        if (soQr === so) void hienQr(moi);
+        const nay = luot;
+        try {
+          const moi = (await doc(so)).phieu.qr;
+          if (nay === luot) void hienQr(moi);
+        } catch (e) {
+          if (nay !== luot) return; // đã có số mới hơn
+          soQr = -1; // lần bấm tiếp theo trong phiếu xin lại
+          if (!(e instanceof ApiError) && than.isConnected) hen = window.setTimeout(() => void khop(), 3000); // mất mạng: tự xin lại
+        }
       };
-      let hen = 0;
       than.addEventListener("input", (e) => {
         if (e.target !== oSo()) return;
         void hienQr(null);
