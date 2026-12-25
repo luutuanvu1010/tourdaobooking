@@ -7,10 +7,10 @@
 | Việc | Trạng thái | Ở đâu | Chờ gì |
 |---|---|---|---|
 | Bản nghiên cứu, hướng chủ chọn | Xong; chủ chọn «Theo khuyến nghị» 24/12 | `docs/superpowers/specs/2026-12-24-nghien-cuu-tach-hai-luong-thanh-toan.md` | — |
-| Phần 1: thẻ «Đối tác nợ» (Kế toán) | Đặc tả chủ duyệt 24/12. **Làm hai lần ở hai phiên** (mục 3) | nhánh `the-doi-tac-no` của phiên kia; nhánh `claude/doi-tac-no` trong gói này | Chủ chọn giữ bản nào; chủ quyết đơn trong Thùng rác có tính không |
+| Phần 1: thẻ «Đối tác nợ» (Kế toán) | Đặc tả chủ duyệt 24/12. **Làm hai lần ở hai phiên** (mục 3) | nhánh `the-doi-tac-no` của phiên kia; nhánh `claude/doi-tac-no` trong gói này | Chủ đã chọn 25/12 theo khuyến nghị: giữ bản của phiên kia; đơn trong Thùng rác có tính |
 | Phần 1b: mục «Công nợ với Tour Đảo» (đối tác) | Đặc tả chủ duyệt 24/12. Máy chủ (W1, W2) đã viết trên bản phần 1 của gói này; màn chưa làm | nhánh `claude/doi-tac-xem-tong` | Phụ thuộc lựa chọn ở phần 1 |
 | Bản vá lỗi «Tôi thu» (L1) | Đã viết; bốn lượt kiểm độc lập; kết quả bộ kiểm máy ở mục 4 | nhánh `claude/va-l1-toi-thu-to-chuc` | Chạy lệnh chỉ đọc trên bản chạy thật; e2e; chủ nhập và phát hành |
-| Đề xuất A, B, C và trang ghép | Đã qua ba lượt kiểm độc lập; **chủ chưa duyệt** | `docs/superpowers/specs/2026-12-24-tach-hai-luong-de-xuat/` | Lời duyệt của chủ; rồi chép thành ADR, lập kế hoạch, thi công |
+| Đề xuất A, B, C và trang ghép | Đã qua ba lượt kiểm độc lập; **chủ duyệt 25/12/2026 «ok theo khuyến nghị»** (nguyên văn ở đầu trang ghép) | `docs/superpowers/specs/2026-12-24-tach-hai-luong-de-xuat/` | Chép thành ADR, lập kế hoạch, thi công; ba điều chủ chưa nói rõ (mục 8) |
 
 Thứ tự phát hành đã định ở trang ghép: **vá L1 → A → B cùng C**. Phần 1 và 1b chỉ thêm hiển thị, đi lúc nào cũng được.
 
@@ -30,7 +30,7 @@ Gốc chung: bản chính `9418fd4d`. Không nhánh nào đã lên GitHub.
 - Phiên đám mây «Thi công thẻ «Đối tác nợ» trong Sổ công nợ» (mở từ thẻ ngày 24/12) đã làm trọn V1–V7 trên nhánh `the-doi-tac-no` ở máy của phiên đó. Theo báo cáo của nó: bộ kiểm máy trọn bộ 12.640 đạt (một bài đỏ đã sửa), kịch bản trình duyệt 20/20, kiểm độc lập «đạt có điều kiện», đã có đánh giá giao diện. Nó **không tính** đơn trong Thùng rác (theo ADR-0165, ADR-0238), chưa thêm mục Hướng dẫn Kế toán, và soạn theo kế hoạch **trước** lượt kiểm kế hoạch (chưa có mười điểm sửa ở cuối kế hoạch phần 1).
 - Phiên điều phối không biết, cho viết lại ở đây. Bản ở đây **có tính** đơn trong Thùng rác (theo đặc tả chủ duyệt) và phải thêm dòng vào danh sách ngoại lệ của hai bài quét Thùng rác.
 - Khuyến nghị của phiên điều phối: giữ bản của phiên kia cho phần 1; đối chiếu nó với mười điểm «Sửa sau lượt kiểm kế hoạch» (nhất là cách nhận ra «Khách lẻ», và mỗi đơn phải kèm người lập để phần 1b lọc được); rồi dựng lại phần 1b trên bản đó, lấy hai lần lưu của `claude/doi-tac-xem-tong` làm mẫu.
-- **Chủ chưa chọn.** Không gộp cả hai.
+- **Chủ chọn 25/12/2026 («ok theo khuyến nghị»): giữ bản của phiên kia; đơn trong Thùng rác có tính.** Không gộp cả hai bản phần 1.
 
 ## 4. Bản vá L1 (lỗi «Tôi thu» của người tổ chức đối tác)
 
@@ -81,7 +81,9 @@ Lệnh thứ hai chỉ tạo các nhánh `claude/…` ở máy, không đụng `
 }
 ```
 
-## 8. Quyết định đang chờ chủ (tính tới lúc viết)
+## 8. Quyết định đang chờ chủ
+
+**Cập nhật 25/12/2026:** chủ trả lời «ok theo khuyến nghị»; mục 1, 2, 3 dưới đây đã xong theo khuyến nghị (nguyên văn và phạm vi ở đầu trang ghép). Còn chờ: mục 4, 5, 6, và câu cho phép xây trên HC-5.19, HC-4.2.
 
 1. Phần 1 giữ bản nào (mục 3).
 2. Đơn trong Thùng rác mà đối tác còn nợ có tính vào thẻ và vào mục của đối tác không. Tính thì phải thêm ngoại lệ vào bài quét Thùng rác (nới một hàng rào) và nên ghi dòng sửa đổi cho ADR-0165, ADR-0238.

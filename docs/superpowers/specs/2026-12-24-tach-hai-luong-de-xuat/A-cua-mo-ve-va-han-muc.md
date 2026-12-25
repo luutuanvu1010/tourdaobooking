@@ -1,6 +1,6 @@
 # Đề xuất quyết định A: Cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo
 
-- Trạng thái: đề xuất, chờ chủ duyệt. AI soạn, không tự duyệt. Chưa có số ADR (phiên trên máy của chủ đặt số khi chép vào docs/adr/). Mã được đọc: 9418fd4d. Bản 4, sửa sau một vòng kiểm độc lập và hai lượt soát lại (mục 13).
+- Trạng thái: **chủ đã duyệt 25/12/2026, «ok theo khuyến nghị»** (nguyên văn và phạm vi: dòng «Lời duyệt» ở đầu `TRANG-GHEP.md`); trước đó là đề xuất. AI soạn, không tự duyệt. Chưa có số ADR (phiên trên máy của chủ đặt số khi chép vào docs/adr/). Mã được đọc: 9418fd4d. Bản 4, sửa sau một vòng kiểm độc lập và hai lượt soát lại (mục 13).
 - Việc lớn (tiền); hai quyết định chạm tiền (Đ2, Đ4) và một quyết định về nghĩa, chữ của màn quét vé (Đ9); không migration, không ô quyền, không dòng sổ mới.
 - **Xây trên lỗ đang hở: L1, mức cao** (người kiểm độc lập chấm HIGH). Đang vá ở nhánh riêng, đi trước A; A không phát hành khi L1 chưa vá. Bản vá chưa phát hành thì L1 phải có mục trong `docs/quyen-hoan.json` (phiên điều phối soạn mục đề nghị, chủ định hạn). Không chạm HC-5.19, HC-4.2: không migration, không ghi sổ.
 - `B/`, `O/`, `V/` = `src/modules/` billing, orders, ve-dien-tu; `S/` = `src/shared/`. **(T)** chạy lệnh thật trên cơ sở dữ liệu tạm (khung `tests/audit/harness.mjs`); **(H)** chạy hàm thuần của kho; **(tay)** đi tay.

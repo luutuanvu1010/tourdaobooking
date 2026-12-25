@@ -1,6 +1,6 @@
 # Đề xuất quyết định C: Luồng B — Nền tảng không theo dõi nợ của khách với đối tác, chỉ hỗ trợ lập phiếu thu
 
-- Trạng thái: đề xuất, chờ chủ duyệt. AI soạn, không tự duyệt. Chưa có số ADR (phiên trên máy của chủ đặt số khi chép vào docs/adr/). Mã được đọc: 9418fd4d.
+- Trạng thái: **chủ đã duyệt 25/12/2026, «ok theo khuyến nghị»** (nguyên văn và phạm vi: dòng «Lời duyệt» ở đầu `TRANG-GHEP.md`); trước đó là đề xuất. AI soạn, không tự duyệt. Chưa có số ADR (phiên trên máy của chủ đặt số khi chép vào docs/adr/). Mã được đọc: 9418fd4d.
 - Nguồn: lời chủ 24/12/2026, chép ở đầu `docs/superpowers/specs/2026-12-24-nghien-cuu-tach-hai-luong-thanh-toan.md`. Việc lớn (tiền, dữ liệu). Bản 4, sửa sau ba lượt kiểm (mục 13).
 - **xây trên lỗ đang hở: HC-5.19** (có migration mới trên bảng `orders`). HC-4.2 không chạm.
 - Viết tắt: **K** = số khách đã trả phía đối tác (phía đối tác tự ghi); **X** = số «nhờ Tour Đảo thu hộ»; **T** = số «khách đã trả phía Tour Đảo» in trên giấy; **M** = tiền mặt phía Tour Đảo đã thu ở phần Tour Đảo; **đơn luật mới** = đơn mang dấu của đề xuất B.

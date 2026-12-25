@@ -1,6 +1,6 @@
 # Đề xuất quyết định B: Sổ của Công ty chỉ ghi luồng A (tiền khách trả đối tác ra khỏi sổ; bước chốt ghi thẳng số đối tác nợ)
 
-- Trạng thái: đề xuất, chờ chủ duyệt. AI soạn, không tự duyệt. Chưa có số ADR (phiên trên máy của chủ đặt số khi chép vào docs/adr/). Mã được đọc: 9418fd4d.
+- Trạng thái: **chủ đã duyệt 25/12/2026, «ok theo khuyến nghị»** (nguyên văn và phạm vi: dòng «Lời duyệt» ở đầu `TRANG-GHEP.md`); trước đó là đề xuất. AI soạn, không tự duyệt. Chưa có số ADR (phiên trên máy của chủ đặt số khi chép vào docs/adr/). Mã được đọc: 9418fd4d.
 - Xây trên lỗ đang hở: HC-5.19, HC-4.2; cần câu cho phép kèm lời duyệt. Lý do người soạn ghi: migration chỉ thêm (một cột, một bảng mốc, hai mã loại dòng, trigger), không sửa dòng dữ liệu nào; hai loại dòng mới do lệnh chốt của máy sinh; riêng nút «Công ty trả» là lệnh một người ghi (câu 2).
 
 ## 1. Tóm tắt cho chủ
