@@ -94,6 +94,7 @@ import { hienBoLocDiemDen } from "../src/shared/diem-den";
 import { layDiemDen } from "./diem-den-tai";
 import { layTienKhach, nhomTienKhach, veCanThu, type TienKhachDon } from "./tien-khach-don";
 import { NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO, NUT_SUA_TIEN_KHACH } from "../src/shared/tien-khach";
+import { NHAN_CHO_KE_TOAN } from "../src/shared/can-thu-khach";
 import { cauCanThuGhiThu, cauLechCanThu } from "../src/shared/so-tien-ghi-thu";
 import { CHU_TAM, NUT_TAM_XAC_NHAN_TIEN_MAT } from "../src/shared/so-luong-a-chu-tam";
 
@@ -710,7 +711,7 @@ function tienCard(order: Order): HTMLElement {
     else if (tienKhach?.canThu) rows.push(...veCanThu(tienKhach.canThu));
     else if (!tienKhach) rows.push(h("p", { class: "muted", "data-khoi": "tien-khach-loi" }, CHU_TAM.chuaTaiTienKhach));
     if (!chiCanThu && t && !t.coc && t.du > 0) rows.push(kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`));
-    if (t?.noDoiTac && !t.coc) rows.push(cap(t.noDoiTac.nhan, vnd(Math.abs(t.noDoiTac.no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }));
+    if (t?.noDoiTac && !t.coc && !chiCanThu) rows.push(cap(t.noDoiTac.nhan, vnd(Math.abs(t.noDoiTac.no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }));
   } else if (t?.coc) {
     // ADR-0089: đơn huỷ — không có "Còn lại" (khách không còn nợ); số cọc do máy chủ tính.
   } else if (t?.noDoiTac) {
@@ -1594,6 +1595,7 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
       dong("Tổng công nợ", vnd(p.tong), "tong"),
       dong("Đã thu", vnd(p.daThu), "da-thu"),
       p.conLai < 0 ? dong("Tour Đảo nợ đại lý", vnd(-p.conLai), "con-lai") : dong("Công nợ còn lại", vnd(p.conLai), "con-lai"),
+      (p.nop?.nhanVienCho ?? 0) > 0 ? h("p", { class: "muted", "data-khoi": "nhan-vien-cho" }, `${NHAN_CHO_KE_TOAN}: ${vnd(p.nop!.nhanVienCho!)}`) : null, // ADR-0287 mục 2: nợ chưa giảm, nói rõ vì sao số còn nộp nhỏ hơn
       p.hanTra ? dong("Hạn trả", dateTime(p.hanTra)) : null,
       p.ghiChuQr ? h("p", { class: "muted" }, p.ghiChuQr) : null,
       h("div", { class: "qr-khung" }, canvas),

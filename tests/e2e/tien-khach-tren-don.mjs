@@ -1,6 +1,7 @@
 // HAI SỐ CỦA KHÁCH TRÊN ĐƠN THEO LUẬT SỔ MỚI trên API THẬT (wrangler dev, D1 local tạm; ADR-0283 Đ1, ADR-0284 Đ3, Đ4 — lát L3):
 //  1) đặt mốc hôm nay; đối tác hỏi số điền sẵn, lập đơn «Trả lúc check-in» có hai số, gửi đơn ⇒ dấu 1, không khoản thu, hai số ở lại trên đơn;
 //  2) người lập nâng «khách đã trả» tới tổng ⇒ 200, nhật ký trước → sau; thêm một đồng ⇒ 409; mốc cũ ⇒ 409; Kế toán ⇒ 403;
+//  2b) đổi sang đối tác khác thiếu hai số đã xác nhận ⇒ 409; kèm thì đổi cả hai;
 //  3) nhờ thu hộ ở đơn không phải check-in ⇒ 409, không lưu; dừng mốc ⇒ đơn sau theo luật cũ, nhờ thu hộ ⇒ 409.
 // Mốc đặt trên D1 TẠM của lượt chạy và DỪNG lại ở `finally` để kịch bản sau cùng nhóm thấy luật cũ. Tài khoản đối tác dùng một lần. Tên, SĐT là GIẢ.
 import assert from "node:assert/strict";
@@ -41,7 +42,7 @@ try {
   assert.equal((await sqlRows(`SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = '${id}'`))[0].n, 0);
   // Lát L4a: biên nhận và số cần thu đọc cùng hai số đó; đơn chưa thu đồng nào nên số cần thu = số nhờ thu hộ.
   r = await call(DT, "GET", `/api/orders/${id}/receipt`);
-  assert.deepEqual([r.status, r.body?.receipt?.tienKhach, r.body?.receipt?.conLai], [200, { daTraNoiBan: K, canThuCheckin: tong - K, coQuay: false }, tong - K], JSON.stringify(r.body));
+  assert.deepEqual([r.status, r.body?.receipt?.tienKhach, r.body?.receipt?.conLai], [200, { daTraNoiBan: K, canThuCheckin: tong - K, coQuay: false, coTraTourDao: false }, tong - K], JSON.stringify(r.body));
   r = await call(DT, "GET", `/api/orders/${id}/tien-khach`);
   assert.deepEqual([r.status, r.body?.tienKhach?.canThu, r.body?.tienKhach?.nhomKhach?.nhoThuHo], [200, { trangThai: "can_thu", canThu: tong - K, choXacNhan: 0, daThuHo: null }, tong - K], JSON.stringify(r.body));
   r = await call(KT, "POST", "/api/orders/can-thu", { orderIds: [id] });
@@ -65,6 +66,19 @@ try {
   assert.equal((await sua(KT, { declaredDeposit: 1 }, moi)).status, 403);
   assert.equal((await don()).declaredDeposit, tong);
   console.log("✓ 2) Người lập sửa sau xác nhận; vượt trần, mốc cũ ⇒ 409; Kế toán ⇒ 403");
+
+  // ---- 2b) đổi sang đối tác khác: phải kèm hai số người bấm đã xác nhận (lời chủ 25/12/2026)
+  const o2 = await don();
+  const tk2 = await call(SA, "POST", "/api/staff", { taoHoSoMoi: true, fullName: `Đại Lý Nhận Đơn ${tag}`, phone: randomPhone(), roles: ["TRAVEL_AGENCY"] });
+  assert.equal(tk2.status, 201, JSON.stringify(tk2.body));
+  const doiKhach = (them) => call(SA, "PUT", `/api/orders/${id}/booker`, { customerName: o2.customerName, customerPhone: o2.customerPhone, bookerPartyId: tk2.body.staff.partyId, expectedUpdatedAt: o2.updatedAt, ...them });
+  r = await doiKhach({});
+  assert.deepEqual([r.status, r.body?.error?.code, r.body?.error?.tienKhach?.khachDaTraDoiTac], [409, "can_xac_nhan_tien_khach", tong], JSON.stringify(r.body));
+  r = await doiKhach({ tienKhach: { declaredDeposit: 0, nhoThuHo: tong } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual((await sqlRows(`SELECT booker_party_id AS ben, declared_deposit AS k, collect_on_behalf_amount AS x FROM orders WHERE id = '${id}'`))[0], { ben: tk2.body.staff.partyId, k: 0, x: tong });
+  assert.equal((await sqlRows(`SELECT count(*) AS n FROM audit_log WHERE order_id = '${id}' AND action = 'customer_paid_changed'`))[0].n, 2);
+  console.log("✓ 2b) Đổi đối tác: thiếu hai số ⇒ 409, không đổi gì; kèm hai số ⇒ đổi cả hai trong một lần");
 
   // ---- 3) không phải check-in; dừng mốc
   r = await call(DT, "POST", "/api/orders", than({ traLucCheckin: false, nhoThuHo: 1 }));

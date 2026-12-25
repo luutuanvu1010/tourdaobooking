@@ -193,6 +193,74 @@ Giá trị ở các ví dụ của ADR-0284 (đều có trong `src/so-luong-a-bi
 - E2E trên D1 cục bộ, 21/21 kịch bản xanh: tien-khach-tren-don (thêm biên nhận, số của khách, số cần thu), orders, so-tien, ve-dien-tu, cong-no-dai-ly, tra-luc-checkin, dat-coc, coc-don-huy, khoan-nop, khoan-nop-thay, booker, gui-don, xac-nhan-don, so-dai-ly-dot-2, phi-don-ben-dat, trip, gop-ho-so, phan-dinh, và các bộ lượt chạy tự thêm.
 - Chưa chạy: `npm test` trọn bộ, kịch bản Chrome, xem ảnh biên nhận vẽ thật (điều phối, L4b).
 
+## L4b — các màn, và các chỗ sửa sau lượt kiểm L4a (25/12/2026; người thi công ghi, CHƯA có người kiểm độc lập)
+
+### Sửa trước khi làm màn (người kiểm L4a tìm ra)
+
+- (a) Số cần thu trừ mọi khoản Công ty, nhân viên đã trả lại khách, bất kể hình thức; quầy trả lại khách thì không trừ. (b) Thông báo huỷ: câu không hoàn lại chỉ in khi khách có trả cho chính Tour Đảo (`ReceiptDto.tienKhach.coTraTourDao`, một cờ, không phải số tiền). (c) Đơn huỷ chưa thu gì: `CocDonDto.chuaCoTien`, không nhãn «giữ lại», không hạn hoàn, màn chỉ còn lý do huỷ. (d) Dòng ghi sai về Thực tập đã sửa.
+
+### Đã làm
+
+1. Form lập đơn: ô X điền sẵn từ `POST /api/orders/tinh-thu-ho`, bỏ «Trả lúc check-in» thì về 0 và báo một dòng, chọn lại thì điền lại, sửa tay thì giữ. Ô K không ẩn ở đơn sẽ theo luật mới.
+2. Trang đơn: nhóm «Tiền của khách» tách khỏi dòng chính; nút «Sửa tiền khách đã trả»; cảnh báo vượt; hộp «Nhập khoản thu» điền sẵn số cần thu và báo lệch trước khi ghi; hướng dẫn viên một dòng cần thu, không giá bán; Kế toán xác nhận hoặc huỷ khoản chờ; phiếu công nợ ghi khoản chờ.
+3. «Việc của tôi»: một dòng cần thu. Danh sách Đơn hàng, Trang chủ: cột «Còn thu» vốn đã là số đối tác nợ, không đổi. Màn quét vé: in nguyên câu máy chủ gửi (L4a), không sửa mã màn.
+4. Đổi đối tác: máy chủ hỏi hai số (409 `can_xac_nhan_tien_khach`), màn hiện hai số cũ và hai ô.
+5. Lịch sử: đối tác thấy dòng «Sửa tiền khách đã trả», hướng dẫn viên không; máy chủ lọc. Q6, Q7 đóng.
+6. Đặt ngày bắt đầu: khối đứng đầu trang «Cài đặt lập đơn» (không thêm trang, nên không đổi `PAGES`, thanh bên), chỉ Quản trị hệ thống.
+
+### Người thi công tự chọn ở L4b (người kiểm soi lại)
+
+1. Công ty hoàn tiền cho khách ở đơn có cả tiền quầy: máy coi là hoàn phần Tour Đảo, vì sổ không ghi hoàn cho khoản nào và giấy cũng chia như vậy. Chỉ khi người trả là quầy mới không trừ.
+2. Hỏi hai số khi đổi đối tác chỉ áp đơn ĐÃ mang dấu 1. Nháp không hỏi: hai số nằm trên form và được xét lại lúc xác nhận.
+3. Người đổi được đối tác mà không sửa được đơn (Bán hàng phụ trách, không lập đơn): giữ hai số thì được, đổi số thì 403.
+4. Xác nhận giữ nguyên hai số thì không thêm dòng nhật ký nào ngoài dòng đổi khách.
+5. DTO đơn trả `declaredDeposit` = 0 cho hướng dẫn viên ở đơn dấu 1 (như mọi đơn rời nháp trước ADR-0284), theo ý lời chủ về lịch sử.
+6. Trang đơn của hướng dẫn viên ở đơn dấu 1 ẩn cả danh sách khoản thu, dòng «Đối tác nợ Tour Đảo», khối «Phần đối tác» và dòng giá của dịch vụ (ADR-0284 Đ6 mục 2 «chỉ hiện một dòng tiền»). Đây là ẩn trên màn: máy chủ vẫn gửi giá trong DTO đơn, khoản thu, phần thương mại như trước.
+7. Công tắc «Ô khách đặt cọc cho đối tác» Tắt: tài khoản Đối tác không có ô K ở form sửa (`suaDuoc`), kể cả để hạ về 0; văn phòng sửa thay được.
+8. Nhãn T ở trang đơn dùng chữ trên giấy («Đã trả cho Tour Đảo», «… và tại quầy»), vì ADR không đặt nhãn riêng cho trang đơn.
+
+### Chờ quyết (chưa làm)
+
+- **Q8.** Giá bán, tổng tiền, hoa hồng, số đối tác nợ vẫn nằm trong phản hồi máy chủ gửi cho hướng dẫn viên ở đơn dấu 1 (chi tiết đơn, `payments`, phần thương mại); màn đã ẩn. ADR chỉ nói «không hiện». Muốn máy chủ cũng không gửi thì là đổi quyền đọc, cần lời chủ.
+- **Q9.** Khối «Ô khách đặt cọc cho đối tác» ở trang cài đặt còn nói số khai «thành khoản thu»: đúng cho đơn cũ, sai cho đơn mới. Chữ do chủ chốt nên chưa sửa; L8 làm cùng bài Hướng dẫn.
+
+### Bảng chữ tạm chờ chủ chọn (63 chữ, `src/shared/so-luong-a-chu-tam.ts`)
+
+Câu báo lỗi hiếm gặp gộp một dòng. Cột «Câu khác» trống nghĩa là người thi công không thấy cách nói nào hơn hẳn.
+
+| # | Chỗ hiện | Câu tạm | Câu khác |
+|---|---|---|---|
+| 1 | Trang đơn, tên nhóm tiền | Tiền của khách | Khách trả tiền · Phần của khách |
+| 2 | Trang đơn, trên form «Sửa tiền khách đã trả» | Số khách đã trả đối tác in trên giấy gửi khách, không vào sổ công nợ. | Hai số này chỉ để in giấy và báo hướng dẫn viên. |
+| 3 | Trang đơn, sửa xong | Đã sửa tiền khách đã trả. | Đã lưu. |
+| 4 | Trang đơn, «Việc của tôi», mất mạng | Chưa tải được tiền của khách. Tải lại đơn rồi thử lại. | |
+| 5 | Hướng dẫn viên, khách trả đủ bằng đường khác | Khách không còn phải trả thêm ở đơn này | Không cần thu của khách nữa |
+| 6 | Form đơn, dưới ô nhờ thu hộ | Tiền mặt hướng dẫn viên thu của khách lúc check-in. Máy điền sẵn số khách còn phải trả, bạn sửa được. | Để nguyên thì hướng dẫn viên thu đúng số khách còn phải trả. |
+| 7 | Form đơn, bỏ «Trả lúc check-in» | Đơn không còn «Trả lúc check-in» nên số nhờ Tour Đảo thu hộ đã về 0 ₫. | Đã bỏ số nhờ thu hộ vì khách không trả lúc check-in. |
+| 8 | Form đơn của đối tác, dưới ô đặt cọc | Số tiền bạn đã nhận của khách, in trên giấy gửi khách. Số này không vào sổ và không làm giảm số bạn nợ Tour Đảo. | Ghi để in giấy cho khách; bạn vẫn trả Tour Đảo đủ giá đại lý. |
+| 9 | Đổi đối tác, câu hỏi | Đơn đang ghi hai số dưới đây cho đối tác cũ. Giữ hay sửa lại cho đối tác mới, rồi bấm lưu. | Kiểm lại hai số này cho đối tác mới rồi bấm lưu. |
+| 10 | Đổi đối tác, người không sửa được số | Bạn giữ hai số này được. Cần sửa thì nhờ người lập đơn hoặc Quản trị. | |
+| 11 | Đổi sang người không phải đối tác | Đơn này ghi nợ cho đối tác nên chỉ đổi được sang một đối tác khác. | Đơn này chỉ đổi được sang đối tác khác. |
+| 12 | Cài đặt lập đơn, tên khối | Ngày bắt đầu cách ghi sổ mới | Ngày bắt đầu tách tiền khách và tiền đối tác |
+| 13 | Khối đó, giải thích | Từ ngày này, đơn của đối tác khi xác nhận chỉ ghi vào sổ số đối tác phải trả Tour Đảo. Tiền khách trả cho đối tác không vào sổ, chỉ in trên giấy gửi khách. Đơn đã xác nhận trước đó giữ cách cũ. | |
+| 14 | Khối đó, cảnh báo vàng | Không lùi ngày được: chỉ chọn được hôm nay hoặc ngày sau. Đơn đã xác nhận theo cách mới thì không quay về cách cũ. | |
+| 15 | Khối đó, trạng thái (6 chữ) | Chưa đặt ngày · Mọi đơn vẫn ghi sổ theo cách cũ. / Đã đặt ngày · Áp dụng từ … Tới ngày đó, đơn vẫn ghi sổ theo cách cũ. / Đang áp dụng · Áp dụng từ … | |
+| 16 | Khối đó, ô và hai nút | Ngày bắt đầu · Đặt ngày bắt đầu · Dừng cách ghi sổ mới | Bật từ ngày này · Ngừng áp dụng |
+| 17 | Hộp hỏi lại (4 câu), báo xong (2 câu) | Bắt đầu cách ghi sổ mới từ …? Từ ngày này, mọi đơn của đối tác khi xác nhận ghi sổ theo cách mới và không quay về cách cũ được. Không lùi ngày được. / Dừng cách ghi sổ mới? Đơn xác nhận sau lúc này ghi sổ theo cách cũ. Đơn đã xác nhận theo cách mới giữ nguyên cách mới. / Đã đặt ngày bắt đầu … / Đã dừng cách ghi sổ mới. | |
+| 18 | Khối đó, câu lỗi (5) | Chọn ngày bắt đầu. / Ngày bắt đầu không hợp lệ. / Ngày bắt đầu không được trước hôm nay. / Ngày bắt đầu vừa được người khác đổi — tải lại rồi thử lại. / Chỉ Quản trị hệ thống được xem và đặt ngày bắt đầu này. | |
+| 19 | Nhật ký (4) | Đặt ngày bắt đầu sổ chỉ ghi đối tác với Tour Đảo · áp dụng từ … · dừng, đơn xác nhận sau đó theo cách cũ · Xác nhận nhân viên đã thu tiền mặt | Đặt ngày bắt đầu cách ghi sổ mới |
+| 20 | Kế toán, nút xác nhận tiền mặt | Xác nhận nhân viên đã thu tiền | Xác nhận đã thu hộ · Đúng, đã thu |
+| 21 | Kế toán, hỏi lại và báo xong (2) | Xác nhận … đã thu của khách … tiền mặt? Nợ của đối tác giảm đúng số này, và … giữ số tiền đó tới khi nộp về Công ty. / Đã xác nhận nhân viên thu … tiền mặt. | |
+| 22 | Kế toán, nhãn khoản chờ (2) | Tiền mặt … đã thu · tiền mặt nhân viên đã thu | |
+| 23 | Ghi thu sai lựa chọn | Đơn này chỉ ghi được «Tôi thu» bằng tiền mặt, hoặc «Khách trả tại quầy». | |
+| 24 | Nhập số quá trần (2) | Số «Đối tác đã thu của khách» lớn hơn số khách còn phải trả. Nhập tối đa … / Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Nhập tối đa … | Quá số khách còn phải trả. Tối đa … |
+| 25 | Nhờ thu hộ không áp (4) | Chỉ đơn «Trả lúc check-in» mới nhờ Tour Đảo thu hộ được. / Đơn này khách trả tiền cho đối tác nên không nhờ Tour Đảo thu hộ được. / Đơn này không nhờ Tour Đảo thu hộ được. (ba câu kèm: Đưa số nhờ thu hộ về 0 rồi lưu lại.) / Số nhờ thu hộ phải là số nguyên, không âm (đồng). | |
+| 26 | Người duyệt đơn gặp số sai (2) | Số nhờ thu hộ lớn hơn phần khách còn phải trả cho Tour Đảo. Hãy trả đơn để người lập sửa số đó, rồi xác nhận lại. / Đơn này không nhờ Tour Đảo thu hộ được. Hãy trả đơn để người lập đưa số nhờ thu hộ về 0, rồi xác nhận lại. | |
+| 27 | Không sửa được hai số (7) | Đơn này không sửa được số tiền khách đã trả. / Đơn còn nháp: sửa hai số này ở form đơn. / Đơn đã hoàn thành, không sửa được số tiền khách đã trả. / Đơn đã tới bước «Đối tác đã trả đủ», không sửa được số nhờ thu hộ. / Chỉ người lập đơn, Bán hàng đang phụ trách đơn, Quản trị hoặc Quản trị hệ thống mới sửa được số tiền khách đã trả. / Nhập số tiền cần sửa. / Chưa đọc được số tiền của đơn. Tải lại rồi thử lại. | |
+| 28 | Giấy báo huỷ gửi khách (2) | Theo chính sách của Tour Đảo, khoản đã trả cho Tour Đảo không được hoàn lại khi khách huỷ. / Tour Đảo sẽ liên hệ quý khách về khoản đã trả cho Tour Đảo. | |
+| 29 | Lúc xác nhận đơn, máy chủ trục trặc | Chưa đọc được cài đặt sổ công nợ — thử lại sau ít phút. | |
+| 30 | Bước chốt (câu tạm tới khi L5 xong) | Đơn theo cách ghi sổ mới chưa bấm «Xác nhận đối tác đã trả đủ» được. | Không cần chọn, L5 xoá |
+
 ## Ruling và nợ
 
 Người thi công tự chọn ở L1 (không văn bản nào cấm, đảo được trước khi gộp; người kiểm soi lại):
@@ -234,10 +302,10 @@ Chờ quyết (chưa làm, giữ như hôm nay):
 - **Q4. «Tôi thu» không phải tiền mặt** ở đơn dấu 1: máy chủ TỪ CHỐI, 409 `don_doi_tac_chi_tien_mat` (đơn đối tác chỉ thu hộ tiền mặt; ngoại lệ «khoản của chính người lập là đối tác» không tới được vì tài khoản Đối tác bị chặn trước). Bản ghi đầu nói «ghi nhận ngay» là sai, sửa sau lượt kiểm L2. Không còn chờ quyết.
 - **Q5. Gộp hồ sơ bên đặt của đơn dấu 1 vào hồ sơ không phải đối tác:** lệnh gộp không xét «chỉ đổi sang đối tác trả phí» của ADR-0283 Đ1. Chưa sửa.
 
-- **Q6. Đối tác có thấy dòng «Sửa tiền khách đã trả» trong lịch sử đơn của mình không:** ví dụ 2 của ADR-0284 nói lịch sử đơn ghi dòng này nhưng không nói ai đọc; danh sách dòng Đối tác thấy là bản chủ duyệt. Đang ẩn với Đối tác, hiện với người nội bộ.
+- **Q6 (ĐÓNG ở L4b, lời chủ 25/12/2026). Đối tác có thấy dòng «Sửa tiền khách đã trả» trong lịch sử đơn của mình không:** ví dụ 2 của ADR-0284 nói lịch sử đơn ghi dòng này nhưng không nói ai đọc; danh sách dòng Đối tác thấy là bản chủ duyệt. Đang ẩn với Đối tác, hiện với người nội bộ.
 
 - **Q6, bổ sung ở L4a:** hướng dẫn viên phụ trách đơn đọc được dòng lịch sử lúc lập, lưu nháp («Nhờ Tour Đảo thu hộ lúc check-in: 0 ₫ → …») và dòng «Sửa tiền khách đã trả», tức vẫn thấy số nhờ thu hộ thô ở đó. Mọi đường khác đã che. Chủ đã trả lời Q6 cùng ngày (cuối tệp kế hoạch: «đối tác thấy, hướng dẫn viên không thấy»), việc giao L4b kèm phần máy chủ của lịch sử. Người làm L4b lưu ý: ẩn riêng dòng «Sửa tiền khách đã trả» là CHƯA đủ, vì dòng lúc lập và lúc lưu nháp cũng mang số nhờ thu hộ.
-- **Q7. «Đổi khách» của đơn dấu 1 sang đối tác khác giữ nguyên K và X của đối tác cũ.** Đã tái hiện 25/12/2026: đơn K 500.000, X 550.000, đổi từ đối tác cá nhân sang tổ chức ⇒ 200, dấu giữ 1, hai số không đổi, nhật ký chỉ ghi đổi hồ sơ. K khi đó là tiền khách trả đối tác CŨ, nhưng giấy và số cần thu tính cho đối tác mới. ADR-0283 Đ1 chỉ nói đổi được sang ai; ADR-0284 không nói hai số. Chưa sửa.
+- **Q7 (ĐÓNG ở L4b, lời chủ 25/12/2026). «Đổi khách» của đơn dấu 1 sang đối tác khác giữ nguyên K và X của đối tác cũ.** Đã tái hiện 25/12/2026: đơn K 500.000, X 550.000, đổi từ đối tác cá nhân sang tổ chức ⇒ 200, dấu giữ 1, hai số không đổi, nhật ký chỉ ghi đổi hồ sơ. K khi đó là tiền khách trả đối tác CŨ, nhưng giấy và số cần thu tính cho đối tác mới. ADR-0283 Đ1 chỉ nói đổi được sang ai; ADR-0284 không nói hai số. Chưa sửa.
 
 Nợ của L3:
 

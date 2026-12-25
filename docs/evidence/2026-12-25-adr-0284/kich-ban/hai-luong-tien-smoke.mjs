@@ -318,7 +318,7 @@ try {
       const p = await moDon(HDV, d.vd3, khung);
       assert.equal(await p.ev(txt('[data-khoi="can-thu"]')), "Cần thu của khách: 550.000 ₫ tiền mặt");
       const main = await chuTrang(p);
-      assert.ok(!/Tổng cộng|Còn lại|Tổng dịch vụ|Tạm tính|525\.000|1\.050\.000|500\.000|Đối tác đã thu|Nhờ Tour Đảo/.test(main), main);
+      assert.ok(!/Tổng cộng|Còn lại|Tổng dịch vụ|Tạm tính|525\.000|1\.050\.000|500\.000|Đối tác đã thu|Nhờ Tour Đảo|997\.500|Đối tác nợ/.test(main), main);
       await chup(p, `05-hdv-trang-don-${hau}`, khung);
       await ghiThu(p, null);
       assert.equal(await p.ev("document.querySelector('#lan-thu-so-tien').value"), "550.000");
@@ -346,6 +346,13 @@ try {
       assert.equal(await p.ev("document.querySelectorAll('[data-action=\"sua-tien-khach\"], [data-action=\"thay-lan-thu\"]').length"), 0, "Kế toán không sửa hai số, không sửa khoản đang chờ");
       assert.equal(await p.ev(shown('[data-action="dao-lan-thu"]')), true, "huỷ được khoản báo sai");
       await chup(p, `06-ke-toan-cho-${hau}`, khung);
+      await bam(p, '[data-action="cong-no-dai-ly"]');
+      await p.waitFor(shown('[data-khoi="nhan-vien-cho"]'), "phiếu công nợ ghi khoản chờ", 8000);
+      assert.equal(await p.ev(txt('[data-khoi="nhan-vien-cho"]')), "Đã báo thu, chờ Kế toán xác nhận: 550.000 ₫");
+      await p.waitFor("document.querySelector('.qr-dong')?.innerText.includes('447.500')", "QR trừ phần đang chờ", 8000);
+      await chupKhung(p, `06c-phieu-cong-no-${hau}`);
+      await p.ev("document.querySelector('.sheet .sheet-close').click()");
+      await sleep(500);
       await bam(p, '[data-action="nhan-vien-da-thu"]');
       await p.ev("document.querySelector('[data-khoi=\"xac-nhan-nhan-vien-da-thu\"] button[type=submit]').click()");
       await p.waitFor(`${txt('[data-khoi="no-doi-tac"]')} === 'Đối tác nợ Tour Đảo 447.500 ₫'`, "nợ giảm", 8000);
