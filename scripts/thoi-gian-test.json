@@ -1058,6 +1058,7 @@
  "src/so-nguoi-chang-mot-luat.test.ts": 1.1,
  "src/so-vang-chi-phi-xe.test.ts": 0.2,
  "src/so-vang-dang-ky-loai-doi-tac.test.ts": 1.3,
+ "src/so-vang-cua-ve-han-muc.test.ts": 0.1,
  "src/so-vang-dat-coc.test.ts": 1.8,
  "src/so-vang-dieu-chinh.test.ts": 1.5,
  "src/so-vang-don-huy.test.ts": 0.2,

@@ -1,0 +1,283 @@
+{
+  "_ghi_chu": "Cửa mở vé và hạn mức trả sau của đơn đối tác chỉ xét số nợ với Tour Đảo (đề xuất quyết định A ngày 24/12/2026, chủ dự án duyệt 25/12/2026 «ok theo khuyến nghị»; chưa có số ADR). Hai mươi mốt ca chép từ bảng «xong khi» mục 3 của đề xuất, khoá `dong` là số dòng của bảng. CHỜ CHỦ DỰ ÁN HOẶC KẾ TOÁN XÁC NHẬN TỪNG ĐỒNG: AI soạn 25/12/2026, không tự đánh dấu. Đơn mẫu: 2 người lớn × 525.000 ₫ = 1.050.000 ₫, hoa hồng 5 % ⇒ đối tác trả Công ty 997.500 ₫. Ca cửa vé: mỗi bước có `phieu_con` (Công nợ còn lại của Phiếu công nợ với Tour Đảo sau bước đó; âm = Tour Đảo nợ lại đối tác) và `ve_mo`. Ca hạn mức: `so_do` là số đem so với hạn mức khả dụng `kha_dung`. Nhóm: a = đối tác tự lập; b = Bán hàng lập hộ đối tác; c = người của tổ chức đối tác lập thay mặt tổ chức. Bài: src/so-vang-cua-ve-han-muc.test.ts mới có LỚP 1 (ca tự cân); lớp 2 riêng cho tệp này CHƯA viết — cùng các con số đang chạy thật ở src/cua-ve-theo-cong-no.test.ts và src/han-muc-theo-cong-no.test.ts.",
+  "cac_ca": [
+    {
+      "ma": "SV-CV-01", "dong": 1, "loai": "cua_ve",
+      "mo_ta": "Đối tác tự lập. Đối tác bấm «Đã chuyển tiền» 997.500 ₫ kèm khai «Khách đã trả bạn 1.050.000 ₫»: khoản còn chờ Kế toán, hoặc bị từ chối, thì vé khoá; Kế toán xác nhận thì Phiếu về 0, vé mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "kich_ban": [
+        { "ten": "chờ rồi được xác nhận", "nhom": "a", "buoc": [
+          {"lenh": "ghi_khoan_nop", "ai": "DOI_TAC", "so_tien": 997500, "khai_kem": 1050000, "phieu_con": 997500, "ve_mo": false},
+          {"lenh": "xac_nhan_khoan_nop", "ai": "KE_TOAN", "phieu_con": 0, "ve_mo": true}
+        ] },
+        { "ten": "bị từ chối", "nhom": "a", "buoc": [
+          {"lenh": "ghi_khoan_nop", "ai": "DOI_TAC", "so_tien": 997500, "khai_kem": 1050000, "phieu_con": 997500, "ve_mo": false},
+          {"lenh": "tu_choi_khoan_nop", "phieu_con": 997500, "ve_mo": false}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-02", "dong": 2, "loai": "cua_ve",
+      "mo_ta": "Đối tác tự lập, khách đã đặt cọc cho đối tác 500.000 ₫. Hướng dẫn viên thu 550.000 ₫: Phiếu còn 447.500 ₫, vé khoá. Đối tác nộp 447.500 ₫, Kế toán xác nhận: Phiếu 0, vé mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500, "khach_da_dua_doi_tac": 500000},
+      "kich_ban": [
+        { "ten": "thu hộ rồi nộp", "nhom": "a", "buoc": [
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 550000, "nguoi_thu": "toi", "phieu_con": 447500, "ve_mo": false},
+          {"lenh": "ghi_khoan_nop", "ai": "DOI_TAC", "so_tien": 447500, "khai_kem": null},
+          {"lenh": "xac_nhan_khoan_nop", "ai": "KE_TOAN", "phieu_con": 0, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-03", "dong": 3, "loai": "cua_ve",
+      "mo_ta": "Đối tác tự lập. Hướng dẫn viên «Tôi thu», hoặc Kế toán ghi «Công ty thu», 1.000.000 ₫ (đủ giá đại lý, thiếu 50.000 ₫ so với giá bán): Phiếu −2.500 ₫, vé MỞ. Trước quyết định A: khoá.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "kich_ban": [
+        { "ten": "hướng dẫn viên Tôi thu", "nhom": "a", "buoc": [
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 1000000, "nguoi_thu": "toi", "phieu_con": -2500, "ve_mo": true}
+        ] },
+        { "ten": "Kế toán ghi Công ty thu", "nhom": "a", "buoc": [
+          {"lenh": "thu", "ai": "KE_TOAN", "so_tien": 1000000, "nguoi_thu": "cong_ty", "phieu_con": -2500, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-04", "dong": 4, "loai": "cua_ve",
+      "mo_ta": "Đối tác tự lập, vé nhà cung cấp bán tại quầy. Quầy thu 1.050.000 ₫ còn chờ Kế toán: vé khoá. Kế toán bấm «Bên kia đã nhận»: Phiếu −52.500 ₫, vé mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "quay", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "kich_ban": [
+        { "ten": "quầy thu", "nhom": "a", "buoc": [
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 1050000, "nguoi_thu": "quay", "phieu_con": 997500, "ve_mo": false},
+          {"lenh": "ben_kia_da_nhan", "phieu_con": -52500, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-05", "dong": 5, "loai": "cua_ve",
+      "mo_ta": "Bán hàng lập hộ đối tác. Bán hàng «Tôi thu» 997.500 ₫ (đúng giá đại lý): Phiếu 0, vé MỞ. Trước quyết định A: khoá, đòi đủ 1.050.000 ₫.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "kich_ban": [
+        { "ten": "Bán hàng Tôi thu", "nhom": "b", "buoc": [
+          {"lenh": "thu", "ai": "BAN_HANG", "so_tien": 997500, "nguoi_thu": "toi", "phieu_con": 0, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-06", "dong": 6, "loai": "cua_ve",
+      "mo_ta": "Bán hàng lập hộ đối tác. Bán hàng ghi «Công ty thu» tiền mặt 1.050.000 ₫ (màn không có lựa chọn này, gọi thẳng máy chủ thì nhận), còn chờ Kế toán: Phiếu còn 997.500 ₫, vé KHOÁ. Kế toán ghi nhận: Phiếu −52.500 ₫, vé mở. Trước quyết định A: mở ngay từ bước đầu.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "kich_ban": [
+        { "ten": "Công ty thu chờ Kế toán", "nhom": "b", "buoc": [
+          {"lenh": "thu", "ai": "BAN_HANG", "so_tien": 1050000, "nguoi_thu": "cong_ty", "phieu_con": 997500, "ve_mo": false},
+          {"lenh": "ke_toan_ghi_nop", "ben": "BAN_HANG", "so_tien": 1050000, "phieu_con": -52500, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-07", "dong": 7, "loai": "cua_ve",
+      "mo_ta": "Bán hàng lập hộ đối tác, vé nhà cung cấp bán tại quầy. Quầy thu 1.050.000 ₫ còn chờ Kế toán: Phiếu còn 997.500 ₫, vé KHOÁ. Kế toán bấm «Bên kia đã nhận»: Phiếu −52.500 ₫, vé mở. Trước quyết định A: mở ngay từ bước đầu.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "quay", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "kich_ban": [
+        { "ten": "quầy thu", "nhom": "b", "buoc": [
+          {"lenh": "thu", "ai": "BAN_HANG", "so_tien": 1050000, "nguoi_thu": "quay", "phieu_con": 997500, "ve_mo": false},
+          {"lenh": "ben_kia_da_nhan", "phieu_con": -52500, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-08", "dong": 8, "loai": "cua_ve",
+      "mo_ta": "Bán hàng lập hộ đối tác. Khai «bên đặt nhận» 1.050.000 ₫: vé khoá, kể cả sau khi Kế toán bấm «Bên kia đã nhận». Đối tác nộp 997.500 ₫ về Công ty (Kế toán ghi nộp; hoặc Bán hàng ghi thay rồi Kế toán xác nhận): Phiếu 0, vé mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "kich_ban": [
+        { "ten": "bên đặt nhận rồi nộp", "nhom": "b", "buoc": [
+          {"lenh": "thu", "ai": "BAN_HANG", "so_tien": 1050000, "nguoi_thu": "ben_dat", "phieu_con": 997500, "ve_mo": false},
+          {"lenh": "ben_kia_da_nhan", "phieu_con": 997500, "ve_mo": false},
+          {"lenh": "ke_toan_ghi_nop", "ben": "DOI_TAC", "so_tien": 997500, "phieu_con": 0, "ve_mo": true}
+        ] },
+        { "ten": "ghi thay", "nhom": "b", "buoc": [
+          {"lenh": "ghi_khoan_nop", "ai": "BAN_HANG", "so_tien": 997500, "khai_kem": 1050000, "phieu_con": 997500, "ve_mo": false},
+          {"lenh": "xac_nhan_khoan_nop", "ai": "KE_TOAN", "phieu_con": 0, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-09", "dong": 9, "loai": "cua_ve",
+      "mo_ta": "Bán hàng lập hộ đối tác, đơn có phí đưa đón: giá bán 1.000.000 ₫, hoa hồng 10 % nên giá đại lý 900.000 ₫, phí đưa đón 50.000 ₫, đối tác trả Công ty 950.000 ₫. «Tôi thu» 900.000 ₫: Phiếu còn 50.000 ₫, vé khoá. Thu đủ 950.000 ₫: Phiếu 0, vé MỞ. Trước quyết định A: vẫn khoá vì chưa đủ 1.000.000 ₫.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 1000, "dich_vu": "co_phi", "phi_moi_khach": 25000, "gia_ban_le": 1000000, "doi_tac_tra": 950000},
+      "kich_ban": [
+        { "ten": "thu đủ số đối tác trả", "nhom": "b", "buoc": [
+          {"lenh": "thu", "ai": "BAN_HANG", "so_tien": 900000, "nguoi_thu": "toi", "phieu_con": 50000, "ve_mo": false},
+          {"lenh": "thu", "ai": "BAN_HANG", "so_tien": 50000, "nguoi_thu": "toi", "phieu_con": 0, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-10", "dong": 10, "loai": "cua_ve",
+      "mo_ta": "Bán hàng lập hộ đối tác, phí đưa đón 150.000 ₫ lớn hơn hoa hồng 100.000 ₫: đối tác trả Công ty 1.050.000 ₫ trong khi giá bán 1.000.000 ₫. «Tôi thu» đủ giá bán 1.000.000 ₫: Phiếu còn 50.000 ₫, vé KHOÁ. Trước quyết định A: mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 1000, "dich_vu": "co_phi", "phi_moi_khach": 75000, "gia_ban_le": 1000000, "doi_tac_tra": 1050000},
+      "kich_ban": [
+        { "ten": "thu đủ giá bán", "nhom": "b", "buoc": [
+          {"lenh": "thu", "ai": "BAN_HANG", "so_tien": 1000000, "nguoi_thu": "toi", "phieu_con": 50000, "ve_mo": false}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-11", "dong": 11, "loai": "cua_ve",
+      "mo_ta": "Người quản lý của tổ chức đối tác lập đơn thay mặt tổ chức. Kế toán ghi thay khoản nộp 997.500 ₫, Kế toán khác xác nhận: Phiếu 0, vé MỞ. Trước quyết định A: khoá, đòi thêm 52.500 ₫.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "kich_ban": [
+        { "ten": "ghi thay", "nhom": "c", "buoc": [
+          {"lenh": "ghi_khoan_nop", "ai": "KE_TOAN", "so_tien": 997500, "khai_kem": 1050000, "phieu_con": 997500, "ve_mo": false},
+          {"lenh": "xac_nhan_khoan_nop", "ai": "KE_TOAN_KHAC", "phieu_con": 0, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-12", "dong": 12, "loai": "cua_ve",
+      "mo_ta": "Người quản lý của tổ chức đối tác lập đơn thay mặt tổ chức rồi tự ghi «Tôi thu» 1.050.000 ₫, chưa đồng nào về Công ty: Phiếu vẫn còn 997.500 ₫ (sau bản vá lỗi «Tôi thu»), vé khoá.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "kich_ban": [
+        { "ten": "người lập tự ghi", "nhom": "c", "buoc": [
+          {"lenh": "thu", "ai": "NGUOI_LAP", "so_tien": 1050000, "nguoi_thu": "toi", "phieu_con": 997500, "ve_mo": false}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-17", "dong": 17, "loai": "cua_ve",
+      "mo_ta": "Đơn «Trả lúc check-in», đối tác tự lập lẫn Bán hàng lập hộ. Hướng dẫn viên thu tiền mặt 1.000.000 ₫: Phiếu −2.500 ₫, vé MỞ (trước quyết định A: khoá). Thu nốt 50.000 ₫: Phiếu −52.500 ₫, vé mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500, "tra_luc_checkin": true},
+      "kich_ban": [
+        { "ten": "thu hộ lúc check-in (a)", "nhom": "a", "buoc": [
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 1000000, "nguoi_thu": "toi", "phieu_con": -2500, "ve_mo": true},
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 50000, "nguoi_thu": "toi", "phieu_con": -52500, "ve_mo": true}
+        ] },
+        { "ten": "thu hộ lúc check-in (b)", "nhom": "b", "buoc": [
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 1000000, "nguoi_thu": "toi", "phieu_con": -2500, "ve_mo": true},
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 50000, "nguoi_thu": "toi", "phieu_con": -52500, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-20", "dong": 20, "loai": "cua_ve",
+      "mo_ta": "Đơn «Trả lúc check-in», khách đã đưa đối tác 500.000 ₫, đối tác tự lập lẫn Bán hàng lập hộ. Đối tác nộp trước 447.500 ₫: Phiếu còn 550.000 ₫, vé khoá. Hướng dẫn viên thu 550.000 ₫: Phiếu 0, vé mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500, "tra_luc_checkin": true, "khach_da_dua_doi_tac": 500000},
+      "kich_ban": [
+        { "ten": "nộp một phần rồi thu hộ (a)", "nhom": "a", "buoc": [
+          {"lenh": "nop_va_xac_nhan", "so_tien": 447500, "phieu_con": 550000, "ve_mo": false},
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 550000, "nguoi_thu": "toi", "phieu_con": 0, "ve_mo": true}
+        ] },
+        { "ten": "nộp một phần rồi thu hộ (b)", "nhom": "b", "buoc": [
+          {"lenh": "nop_va_xac_nhan", "so_tien": 447500, "phieu_con": 550000, "ve_mo": false},
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 550000, "nguoi_thu": "toi", "phieu_con": 0, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-CV-21", "dong": 21, "loai": "cua_ve",
+      "mo_ta": "Như dòng 20, nhưng đối tác nộp đủ 997.500 ₫ trước: Phiếu 0, vé mở. Hướng dẫn viên thu 550.000 ₫: Phiếu −550.000 ₫ (Tour Đảo nợ lại đối tác), vé vẫn mở.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500, "tra_luc_checkin": true, "khach_da_dua_doi_tac": 500000},
+      "kich_ban": [
+        { "ten": "nộp đủ rồi thu hộ (a)", "nhom": "a", "buoc": [
+          {"lenh": "nop_va_xac_nhan", "so_tien": 997500, "phieu_con": 0, "ve_mo": true},
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 550000, "nguoi_thu": "toi", "phieu_con": -550000, "ve_mo": true}
+        ] },
+        { "ten": "nộp đủ rồi thu hộ (b)", "nhom": "b", "buoc": [
+          {"lenh": "nop_va_xac_nhan", "so_tien": 997500, "phieu_con": 0, "ve_mo": true},
+          {"lenh": "thu", "ai": "HUONG_DAN_VIEN", "so_tien": 550000, "nguoi_thu": "toi", "phieu_con": -550000, "ve_mo": true}
+        ] }
+      ]
+    },
+    {
+      "ma": "SV-HM-13", "dong": 13, "loai": "han_muc",
+      "mo_ta": "Hạn mức 1.000.000 ₫, chưa nợ. Văn phòng lưu đơn mẫu Trả sau: đo 997.500 ₫ (số đối tác trả Công ty), không đo 1.050.000 ₫ (giá bán) ⇒ lưu được. Trước quyết định A: bị từ chối.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "buoc": [
+        {"lenh": "cap_han_muc", "so_tien": 1000000},
+        {"lenh": "luu_don", "ai": "BAN_HANG", "hinh_thuc": "CREDIT", "so_do": 997500, "kha_dung": 1000000, "qua": true}
+      ]
+    },
+    {
+      "ma": "SV-HM-14", "dong": 14, "loai": "han_muc",
+      "mo_ta": "Hạn mức 2.000.000 ₫, đã có một đơn trả sau: «Đang nợ» 997.500 ₫, khả dụng 1.002.500 ₫. Lưu và xác nhận đơn thứ hai: đo 997.500 ₫ ⇒ được, nợ thành 1.995.000 ₫. Hạn mức 1.994.999 ₫ thì đơn thứ hai bị từ chối. Trước quyết định A: bị từ chối ở hạn mức 2.000.000 ₫.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "buoc": [
+        {"lenh": "cap_han_muc", "so_tien": 2000000},
+        {"lenh": "don_tra_sau_da_xac_nhan", "ai": "DOI_TAC"},
+        {"lenh": "kiem_han_muc", "dang_no": 997500, "kha_dung": 1002500},
+        {"lenh": "luu_don", "ai": "DOI_TAC", "hinh_thuc": "CREDIT", "so_do": 997500, "kha_dung": 1002500, "qua": true, "xac_nhan_luon": true},
+        {"lenh": "kiem_han_muc", "dang_no": 1995000, "kha_dung": 5000},
+        {"lenh": "the_gioi_moi"},
+        {"lenh": "cap_han_muc", "so_tien": 1994999},
+        {"lenh": "don_tra_sau_da_xac_nhan", "ai": "DOI_TAC"},
+        {"lenh": "luu_don", "ai": "BAN_HANG", "hinh_thuc": "CREDIT", "so_do": 997500, "kha_dung": 997499, "qua": false, "ma_loi": "vuot_han_muc"}
+      ]
+    },
+    {
+      "ma": "SV-HM-15", "dong": 15, "loai": "han_muc",
+      "mo_ta": "Đơn có phí đưa đón: giá đại lý 900.000 ₫ + phí 50.000 ₫, giá bán 1.000.000 ₫. Số đo là 950.000 ₫, đúng bằng số thành nợ. Trước quyết định A: đo 1.050.000 ₫ mà thành nợ 950.000 ₫.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 1000, "dich_vu": "co_phi", "phi_moi_khach": 25000, "gia_ban_le": 1000000, "doi_tac_tra": 950000},
+      "buoc": [
+        {"lenh": "cap_han_muc", "so_tien": 949999},
+        {"lenh": "luu_don", "ai": "BAN_HANG", "hinh_thuc": "CREDIT", "so_do": 950000, "kha_dung": 949999, "qua": false, "ma_loi": "vuot_han_muc"},
+        {"lenh": "cap_han_muc", "so_tien": 950000},
+        {"lenh": "luu_don", "ai": "BAN_HANG", "hinh_thuc": "CREDIT", "so_do": 950000, "kha_dung": 950000, "qua": true, "xac_nhan_luon": true},
+        {"lenh": "kiem_han_muc", "dang_no": 950000, "kha_dung": 0}
+      ]
+    },
+    {
+      "ma": "SV-HM-16", "dong": 16, "loai": "han_muc",
+      "mo_ta": "Hạn mức 1.000.000 ₫. Đối tác lưu đơn mẫu «Thanh toán ngay»: bị từ chối, chỉ còn «Trả sau», vì Trả sau dùng được khi đo 997.500 ₫. Trước quyết định A: nhận, vì đo 1.050.000 ₫ vượt hạn mức.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_ty_le_bp": 500, "dich_vu": "mau", "gia_ban_le": 1050000, "doi_tac_tra": 997500},
+      "buoc": [
+        {"lenh": "cap_han_muc", "so_tien": 1000000},
+        {"lenh": "luu_don", "ai": "DOI_TAC", "hinh_thuc": "PREPAID", "so_do": 997500, "kha_dung": 1000000, "qua": false, "ma_loi": "tra_sau_bat_buoc_doi_tac"}
+      ]
+    },
+    {
+      "ma": "SV-HM-18", "dong": 18, "loai": "han_muc",
+      "mo_ta": "Đơn trả sau đã xác nhận: 2 người lớn, 1 trẻ em, 1 người cao tuổi; giá bán 1.700.000 ₫, Tổng công nợ 1.000.000 ₫; hạn mức hạ còn 1.050.000 ₫, khả dụng 50.000 ₫. Bớt 1 người lớn, thêm 1 trẻ em: giá bán giảm 100.000 ₫ nhưng Tổng công nợ tăng 100.000 ₫, lớn hơn khả dụng ⇒ bị từ chối. Trước quyết định A: lệnh qua, nợ 1.100.000 ₫ vượt hạn mức.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_moi_khach": {"nguoi_lon": 200000, "tre_em": 0, "nguoi_cao_tuoi": 300000}, "dich_vu": "ba_loai", "gia": {"nguoi_lon": 500000, "tre_em": 400000, "nguoi_cao_tuoi": 300000}, "so_khach": {"nguoi_lon": 2, "tre_em": 1, "nguoi_cao_tuoi": 1}, "gia_ban_le": 1700000, "doi_tac_tra": 1000000},
+      "buoc": [
+        {"lenh": "cap_han_muc", "so_tien": 1700000},
+        {"lenh": "don_tra_sau_da_xac_nhan", "ai": "BAN_HANG"},
+        {"lenh": "cap_han_muc", "so_tien": 1050000},
+        {"lenh": "kiem_han_muc", "dang_no": 1000000, "kha_dung": 50000},
+        {"lenh": "sua_so_khach", "so_khach": {"nguoi_lon": 1, "tre_em": 2, "nguoi_cao_tuoi": 1}, "phan_tang_gia_ban": -100000, "phan_tang_cong_no": 100000, "kha_dung": 50000, "qua": false, "ma_loi": "vuot_han_muc"},
+        {"lenh": "kiem_han_muc", "dang_no": 1000000, "kha_dung": 50000}
+      ]
+    },
+    {
+      "ma": "SV-HM-19", "dong": 19, "loai": "han_muc",
+      "mo_ta": "Cùng đơn như dòng 18. Thêm 1 người cao tuổi: giá bán tăng 300.000 ₫ nhưng Tổng công nợ vẫn 1.000.000 ₫ (hoa hồng của người cao tuổi bằng giá) ⇒ lệnh qua, không qua cổng hạn mức. Trước quyết định A: bị từ chối «Số tiền tăng thêm 300.000 ₫…».",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_moi_khach": {"nguoi_lon": 200000, "tre_em": 0, "nguoi_cao_tuoi": 300000}, "dich_vu": "ba_loai", "gia": {"nguoi_lon": 500000, "tre_em": 400000, "nguoi_cao_tuoi": 300000}, "so_khach": {"nguoi_lon": 2, "tre_em": 1, "nguoi_cao_tuoi": 1}, "gia_ban_le": 1700000, "doi_tac_tra": 1000000},
+      "buoc": [
+        {"lenh": "cap_han_muc", "so_tien": 1700000},
+        {"lenh": "don_tra_sau_da_xac_nhan", "ai": "BAN_HANG"},
+        {"lenh": "cap_han_muc", "so_tien": 1050000},
+        {"lenh": "sua_so_khach", "so_khach": {"nguoi_lon": 2, "tre_em": 1, "nguoi_cao_tuoi": 2}, "phan_tang_gia_ban": 300000, "phan_tang_cong_no": 0, "kha_dung": 50000, "qua": true},
+        {"lenh": "kiem_han_muc", "dang_no": 1000000, "kha_dung": 50000}
+      ]
+    }
+  ]
+}
