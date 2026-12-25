@@ -57,7 +57,7 @@ import { byId, h, replaceChildren } from "./dom";
 import { grouped, parseMoney, vnd } from "./format";
 import { CAU_COC_TRA_SAU, GOI_Y_TRA_TRUOC, NHAN_TRA_TRUOC, cauVuotTong, conPhaiTra, vuotTong } from "../src/shared/dat-coc-truoc";
 import { CAU_CHECKIN_VE_TRA_TRUOC, CAU_TRA_LUC_CHECKIN_FORM, NHAN_TRA_LUC_CHECKIN, checkinTheoDichVuDuoc, traLucCheckinDuocChon, type DauCheckin } from "../src/shared/tra-luc-checkin";
-import { cauChonTraSau, duocChonSanTraSau, duongConDuocDung, hinhThucDuocNhan, quyetHinhThuc, trangThaiTuConDuocDung, type TrangThaiTraSau } from "../src/shared/han-muc-tra-sau-hien-thi";
+import { CAU_TRA_SAU_DOI_TAC, cauChonTraSau, duocChonSanTraSau, duongConDuocDung, hinhThucDuocNhan, quyetHinhThuc, trangThaiTuConDuocDung, type TrangThaiTraSau } from "../src/shared/han-muc-tra-sau-hien-thi";
 import { NHAN_HINH_THUC, laDoiTacTraSau } from "../src/shared/tra-sau";
 import { suKienVeDon } from "./lam-moi-logic";
 import { regroupMoney } from "./money-input";
@@ -1563,6 +1563,9 @@ let checkinMuon = false;
 const checkinChon = (): boolean => checkinDuoc && oHinhThuc("TRA_LUC_CHECKIN").checked;
 /** Chọn «Trả lúc check-in»: một câu ngắn thay ô cọc (ẩn ô cọc của Đối tác nếu có). */
 function anHienCheckin(): void {
+  // ADR-0285 Đ1: đối tác nay đổi được sang «Thanh toán ngay» — câu «Nhận vé trước…» chỉ đúng khi đang chọn «Trả sau». Câu khoá, câu của văn phòng: luôn hiện như cũ.
+  const cauTraSau = byId("tra-sau-cau");
+  cauTraSau.hidden = cauTraSau.textContent === CAU_TRA_SAU_DOI_TAC && !oHinhThuc("CREDIT").checked;
   const chon = checkinChon();
   const cau = byId("tra-luc-checkin-cau");
   cau.textContent = CAU_TRA_LUC_CHECKIN_FORM;

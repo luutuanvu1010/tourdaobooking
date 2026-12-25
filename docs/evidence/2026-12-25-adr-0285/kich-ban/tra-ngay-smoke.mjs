@@ -12,9 +12,15 @@ const DT = { name: "Đối Tác Trả Ngay", phone: "0900000794", pin: "246794",
 const RONG = { width: 1280, height: 860, mobile: false };
 const { env, call } = await dungMoiTruong([CHU, BH, KT, DT]);
 const b = boDem("TRA NGAY (ADR-0285)");
+const QR_HIEN = "(() => { const c = document.querySelector('.qr-anh'); return !!c && !c.hidden; })()";
+// Ô số tiền nằm trọn trong vùng nhìn và không bị chân bảng che: điểm giữa ô phải chính là ô đó.
+const O_THAY = "(() => { const o = document.querySelector('#nop-so-tien'); const r = o.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === o; })()";
 const dung = (r, ma, viec) => assert.equal(r.status, ma, `${viec}: ${r.status} ${r.text}`);
 try {
   dung(await call(CHU, "POST", "/api/cai-dat/xac-nhan-don", { pham: "SERVICE", ma: "TD101", canXacNhan: false }), 200, "tắt cờ cần xác nhận");
+  // Có tài khoản nhận tiền thì phiếu mới có QR — thiếu nó, lượt đầu không bắt được QR đòi khác số vừa chọn.
+  const ct = env.sql("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id;
+  dung(await call(CHU, "PUT", `/api/parties/${ct}/tai-khoan-nhan-tien`, { maNganHang: "VCB", soTaiKhoan: "0011001234567", chuTaiKhoan: "CONG TY TNHH TOUR DAO", truocDo: null }), 200, "cài tài khoản nhận tiền");
   const BEN = env.sql(`SELECT party_id FROM staff WHERE phone = '${DT.phone}'`)[0].party_id;
   dung(await call(CHU, "POST", "/api/pricing/hoa-hong", { doiTuong: { loai: "DOI_TAC", partyId: BEN }, phamVi: "ALL", kieu: "RATE", tyLeBp: 1000, tuNgay: vnDate(0) }), 201, "mức riêng 10%");
   const hanMuc = async (so) => dung(await call(CHU, "POST", "/api/tra-sau/han-muc", { partyId: BEN, hanMuc: so, gioTra: 168, gioAnHan: 0, lyDo: "thử" }), 201, `hạn mức ${so}`);
@@ -73,9 +79,31 @@ try {
       await sleep(400);
       assert.equal(await p.ev("document.querySelector('#nop-so-tien').value"), "645.000");
       assert.equal(await p.ev("document.querySelector('[data-action=\"ghi-thay-gui\"]').textContent"), "Ghi đối tác đã chuyển tiền");
+      assert.equal(await p.ev(QR_HIEN), false, "trả phần vượt: không hiện QR đòi cả số còn lại");
+      assert.equal(await p.ev(O_THAY), true, "ô số tiền nằm trong tầm nhìn");
       assert.equal(await p.ev(noOverflowX), true);
       await p.shot(`${process.env.OUT ?? "docs/evidence/2026-12-25-adr-0285"}/02-form-${hau}.png`);
       await axe(p, `form ghi tiền ${hau}`);
+    });
+    await b.step(`${hau}-2b`, "bấm «Trả hết» ⇒ QR đúng số 2.430.000, form điền 2.430.000 và nằm trong tầm nhìn", async () => {
+      const p2 = await env.as(BH, `/order?id=${id}`, khung);
+      await p2.waitFor(`!!${nut} || !!document.querySelector('[data-action="viec-khac"]')`, "trang đơn", 15000);
+      if (!(await p2.ev(`!!${nut}`))) await p2.ev("document.querySelector('[data-action=\"viec-khac\"]').click()");
+      await p2.waitFor(`!!${nut}`, "nút Sửa số khách", 5000);
+      await p2.ev(`${nut}.click()`);
+      await p2.waitFor("!!document.querySelector('[data-action=\"luu-so-khach\"]')", "bảng mở", 5000);
+      await p2.ev("document.querySelector('.sheet-root [aria-label^=\"Tăng Người lớn\"]').click()");
+      await p2.ev("document.querySelector('input[name=\"so-khach-ly-do\"][value=\"THEM_NGUOI\"]').click()");
+      await p2.ev("document.querySelector('[data-action=\"luu-so-khach\"]').click()");
+      await p2.waitFor("document.querySelectorAll('[data-khoi=\"tra-ngay\"]:not([hidden]) button').length === 2", "hai nút", 8000);
+      await p2.ev("document.querySelectorAll('[data-khoi=\"tra-ngay\"] button')[1].click()");
+      await p2.waitFor("document.querySelector('[data-action=\"phieu-luu-anh\"]')?.hidden === false", "nút Lưu ảnh", 8000);
+      await sleep(400);
+      assert.equal(await p2.ev("document.querySelector('#nop-so-tien').value"), "2.430.000");
+      assert.equal(await p2.ev(QR_HIEN), true, "trả hết: có QR");
+      assert.match(await p2.ev("document.querySelector('.qr-dong').innerText"), /2\.430\.000/);
+      assert.equal(await p2.ev(O_THAY), true, "ô số tiền nằm trong tầm nhìn dù QR hiện ra");
+      p2.close();
     });
     p.close();
     const q = await env.as(DT, "/order-form", khung);
@@ -84,8 +112,11 @@ try {
       const hien = (v) => `(() => { const l = ${o(v)}?.closest('label'); return !!l && l.getClientRects().length > 0; })()`;
       await q.waitFor(`${hien("CREDIT")} && ${hien("PREPAID")}`, "hai lựa chọn", 12000);
       assert.equal(await q.ev(`${o("CREDIT")}.checked`), true, "chọn sẵn Trả sau");
+      const cauHien = "!document.querySelector('#tra-sau-cau').hidden";
+      assert.equal(await q.ev(cauHien), true, "đang chọn Trả sau: có câu «Nhận vé trước…»");
       await q.ev(`${o("PREPAID")}.click()`);
       await sleep(600);
+      assert.equal(await q.ev(cauHien), false, "chọn Thanh toán ngay: không còn câu «Nhận vé trước…»");
       assert.equal(await q.ev(`${o("PREPAID")}.checked`), true, "đổi sang Thanh toán ngay và giữ nguyên");
       assert.equal(await q.ev(noOverflowX), true);
       await q.ev(`${o("PREPAID")}.closest('label').scrollIntoView({ block: 'center' })`);
