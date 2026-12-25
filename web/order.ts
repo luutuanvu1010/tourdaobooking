@@ -858,10 +858,12 @@ const oLyDo = (goiY: string): HTMLInputElement => h("input", { type: "text", aut
  * dòng "đã hoàn ngoài hệ thống". Nút theo CỜ máy chủ (`can()` của đúng ô); máy chủ vẫn kiểm lại. Không vẽ màn mới (GĐ kế hoạch §3.5 — hàng nút cùng kiểu).
  */
 function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
+  // ADR-0284 Đ8 mục 1: Tour Đảo chưa thu gì ⇒ chỉ lý do huỷ (và nút xếp nhóm lý do), không dòng tiền nào; số khách đã trả đối tác nằm ở nhóm tiền của khách.
+  const coTien = !c.chuaCoTien;
   const rows: HTMLElement[] = [
     // Dòng chữ dài dùng cặp thường (giá trị tự xuống dòng); cặp «số» giữ giá trị một dòng nên chỉ dành cho số tiền trần — chữ kèm theo xuống dòng riêng bên dưới.
     kv("Lý do huỷ", `${c.lyDoNhan} · ${c.nhomNhan} · ngày ${ngayDayDu(c.ngayHuy)}`),
-    kvSo(c.nhan, vnd(c.daTra), "strong"),
+    ...(coTien ? [kvSo(c.nhan, vnd(c.daTra), "strong")] : []),
   ];
   if (c.nhanPhu) rows.push(h("p", { class: "muted" }, c.nhanPhu));
   // Chủ 28/10: SV-DH-13 «ghi đủ các dòng» (dư đã trả lại trước khi huỷ), SV-DH-04 chữ «Đã hoàn trả» — cùng chữ với thông báo gửi khách.
@@ -871,7 +873,7 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
   if (c.daChi > 0) rows.push(kvSo("Đã hoàn trả", vnd(c.daChi)));
   if (c.daChuyen > 0) rows.push(kvSo("Đã chuyển sang đơn mới", vnd(c.daChuyen)));
   if (c.choChi > 0) rows.push(kvSo("Chờ chi", vnd(c.choChi)));
-  rows.push(kvSo("Công ty còn giữ", vnd(c.conGiu), "strong"));
+  if (coTien) rows.push(kvSo("Công ty còn giữ", vnd(c.conGiu), "strong"));
   if (c.nguoiGiu?.length) rows.push(kv("Người chưa nộp tiền", c.nguoiGiu.map((g) => `${g.ten}: ${vnd(g.soTien)}`).join("; ")));
 
   const khoan = c.khoanDuyet.map((k) => {
@@ -1000,7 +1002,7 @@ function khoiCoc(order: Order, c: Api.CocDonDto): HTMLElement {
   return h(
     "div",
     { class: "kt-khoi", "data-khoi": "coc-don-huy" },
-    h("h3", null, "Tiền của đơn huỷ"),
+    coTien ? h("h3", null, "Tiền của đơn huỷ") : null,
     ...rows,
     khoan.length ? h("ul", { class: "pay-list" }, ...khoan) : null,
     ngoai.length ? h("ul", { class: "pay-list" }, ...ngoai) : null,
@@ -1951,7 +1953,7 @@ const loiCua = (err: unknown): string => (err instanceof ApiError ? err.message 
 function nutXoa(order: Order, canModify: boolean): HTMLButtonElement | null {
   if (order.status === "draft" && order.staffId !== staff!.id) return null;
   if (!quyenXoaDon(staff!, { ownerId: order.staffId, assigned: canModify && order.staffId !== staff!.id, coTien: false }).duoc) return null;
-  const coTien = order.declaredDeposit > 0 || (tien !== null && (tien.lanThu.length > 0 || tien.coc !== null || tien.daThu !== 0));
+  const coTien = order.declaredDeposit > 0 || (tien !== null && (tien.lanThu.length > 0 || (tien.coc !== null && !tien.coc.chuaCoTien) || tien.daThu !== 0));
   // Viền đỏ (khung gốc: `data-cap="nguy-hiem"`) — một màn chỉ một nút nền đặc (ADR-0234); nền đỏ đặc chỉ ở nút chốt trong hộp. Từ lô 2 (CT-2) «Huỷ đơn» cùng «⋯» là
   // nút lối chữ (bảng động từ «Huỷ» → lối chữ, trần cap-nut 25) — lệch có chủ ý chờ chủ chọn ở docs/SYSTEM-DESIGN.md §16.
   const nut = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-don" }, "Xoá");

@@ -184,6 +184,7 @@ test("ví dụ 4: đơn huỷ — chưa thu gì: Tổng cộng, Đã trả cho n
   assert.deepEqual([t.canThu, t.nhomKhach.khachDaTraDoiTac, t.nhomKhach.conPhaiTra, t.nhomKhach.vuot, t.nhomKhach.daHuy, t.nhomKhach.suaDuoc], [null, 500_000, 0, 0, true, { khachDaTraDoiTac: false, nhoThuHo: false }]);
   const coc = (await w.call("GET", `/api/orders/${id}/payments`, { as: KT })).json.coc;
   assert.deepEqual([coc.daTra, coc.conGiu], [0, 0]);
+  assert.deepEqual([coc.nhan, coc.nhanPhu, coc.chuaCoTien], ["Khách hàng đã trả trước", null, true], "chưa thu gì thì không nhãn «giữ lại – khách huỷ», không hạn hoàn (ADR-0284 Đ8 mục 1)");
   assert.equal(await viec(w, id), null);
 });
 
@@ -198,6 +199,8 @@ test("ví dụ 4: hướng dẫn viên đã thu 300.000 rồi khách huỷ — t
   assert.ok(g.chan.includes(CHU_TAM.huyKhongHoan) && g.chan.includes(CAU_NOI_BAN), JSON.stringify(g.chan));
   assert.equal((await xacNhanTienMat(w, rid)).status, 200);
   assert.deepEqual((await giay(w, id)).tien, TIEN);
+  const coc = (await w.call("GET", `/api/orders/${id}/payments`, { as: KT })).json.coc;
+  assert.deepEqual([coc.nhan, "chuaCoTien" in coc], ["Thu trước giữ lại – khách huỷ", false], "đã thu thì theo ADR-0089 nguyên vẹn");
 });
 
 test("đơn huỷ mà khách chỉ trả tại quầy: giấy có dòng tiền nhưng không câu «khoản đã trả cho Tour Đảo không được hoàn lại»; có trả cho Tour Đảo nữa thì có câu", async () => {

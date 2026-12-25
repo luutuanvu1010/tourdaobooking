@@ -3002,6 +3002,8 @@ export interface CocDonDto {
   legacy: boolean;
   nhan: string;
   nhanPhu: string | null;
+  /** Đơn theo luật sổ mới mà Tour Đảo chưa thu gì (ADR-0284 Đ8 mục 1): không có tiền nào để giữ hay hoàn — màn chỉ hiện lý do huỷ, không hiện các dòng tiền. Vắng = có tiền, hoặc đơn luật cũ. */
+  chuaCoTien?: true;
   daTra: number;
   dangDoiChieu: number;
   /** Đã trả lại khách TRƯỚC khi huỷ (trả dư) — chủ 28/10, ca SV-DH-13 «ghi đủ các dòng»: không có dòng này thì đã trả − còn giữ không khớp. */

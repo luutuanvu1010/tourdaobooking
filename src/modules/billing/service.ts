@@ -12,6 +12,7 @@ import { donDaXoaTrong, nhanDonDaXoa } from "./don-da-xoa";
 import { UUID_RE, error, json } from "../../shared/http";
 import { vnToday } from "../../shared/vn-date";
 import { NHAN_DAT_COC } from "../../shared/dat-coc-truoc";
+import { nhanTienDaTra } from "../../shared/nhan-tien";
 import {
   balanceOfParty, balancesAt, balancesWithOwner, phanDinhTheoBen, orderStatesOfParty, bankTxnInsertStatement, bankTxnOfCode, bankTxnOfOrder, earliestLedgerMonth, lineById, lineIfPostingStatement, lineReversed, linesNopTruocChoChot, linesOfOrder, linesOfParty, linesOfReceipt, mocMaGiaoDich, orderOwners, orderState, ownerCompanyId, partyLabels,
   pendingCompany, postingIfCompletedAtStatement, postingIfDeliveredAtStatement, postingIfReceiptStatement, postingPlainStatement, receiptAtDeliveryStatement,
@@ -591,12 +592,16 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
           ...(choNhanVien.length > 0 ? { choNhanVien } : {}),
         }
       : null,
-    coc,
+    coc: coc && luatMoi ? cocLuatMoi(coc) : coc,
     benKia: quyen.laDoiTac || !quyen.coTheGhiThu || info.deliveredAt !== null ? null : await luaChonBenKia(db, phan),
     kenhThu: await kenhThuChoTrang(db, info.orderId, phan),
     chiTienMat: await chiNhanTienMat(db, info.orderId), // ADR-0225 Đ2 + ADR-0230 Đ2 (đơn «Trả lúc check-in»): cùng một cờ cho giao diện — chỉ tiền mặt, không QR
   };
 }
+
+/** ADR-0284 Đ8 mục 1: đơn huỷ theo luật sổ mới mà chưa có khoản nào vào phía Tour Đảo thì không nhãn «giữ lại», không hạn hoàn. Có khoản rồi thì giữ nguyên ADR-0089. */
+const cocLuatMoi = (coc: CocDonDto): CocDonDto =>
+  coc.daTra + coc.dangDoiChieu + coc.hoanTruocHuy > 0 ? coc : { ...coc, nhan: nhanTienDaTra({ status: "cancelled", deliveredAt: null }).nhan, nhanPhu: null, chuaCoTien: true };
 
 const chiNhanTienMat = async (db: D1Database, orderId: string): Promise<boolean> => {
   const k = await kenhThuCuaDon(db, orderId);
