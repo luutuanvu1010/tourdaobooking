@@ -46,7 +46,7 @@ export interface SoDoTraSau { soTien: number; doiTacTra: boolean }
 /** `maDichVu` (ADR-0230 Đ1): mã danh mục các dòng dịch vụ của đơn (null = dòng nhập tay) — BẮT BUỘC để cổng xét được «Trả sau theo dịch vụ» (quên truyền ⇒ typecheck đỏ). */
 export interface DonTraSau { id: string | null; paymentTerm: HinhThucThanhToan; bookerPartyId: string | null; soDo: () => Promise<SoDoTraSau>; maDichVu: readonly (string | null)[]; /** ADR-0250 B3-R13: lô lưu sắp mở loại «Khách lẻ» cho bên đặt */ benDatSeLaDoiTac?: boolean }
 
-/** Câu hỏi gửi cổng hạn mức của billing cho một đơn mới / nháp: số đo theo `soDo` (quyết định A Đ4), kèm cờ chọn câu. MỘT chỗ dựng cho cả nhánh Trả sau lẫn phép thử ADR-0224. */
+/** Câu hỏi gửi cổng hạn mức của billing cho một đơn mới / nháp: số đo theo `soDo` (quyết định A Đ4), kèm cờ chọn câu. */
 async function hoiChoDon(d: DonTraSau & { bookerPartyId: string }): Promise<HoiTraSau> {
   const so = await d.soDo();
   return { benDat: d.bookerPartyId, soTienDon: so.soTien, ...(so.doiTacTra ? { doiTacTra: true } : {}), maDichVu: d.maDichVu, ...(d.id ? { boQuaDon: d.id } : {}), ...(d.benDatSeLaDoiTac ? { seLaDoiTac: true } : {}) };

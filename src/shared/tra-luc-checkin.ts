@@ -30,8 +30,8 @@ export function checkinTheoBenDat(i: { chon: boolean; choHauKiem: boolean }): Ke
 
 /**
  * Cổng lưu đơn (lập mới, lưu nháp) của máy chủ. `congTyThuLucLap` = dấu «Khách của đối tác trả cho Công ty» chụp trên đơn (`company_collects_snapshot`): null = đơn văn phòng lập,
- * 1 = đơn tài khoản Đối tác lập lúc Bật, 0 = lúc Tắt. Đối tác CÓ Trả sau dùng được không ở đây: «Trả lúc check-in» là đơn Thanh toán ngay nên luật ADR-0224 (cổng `congTraSauKhiLuu`)
- * đã từ chối như mọi đơn Thanh toán ngay của đối tác đó (ADR-0230 Đ1 mục 5: «không đủ ⇒ như hôm nay cộng Trả lúc check-in»). ADR-0257 Đ5.3: `choHauKiem` của bên đặt SẼ lưu xét
+ * 1 = đơn tài khoản Đối tác lập lúc Bật, 0 = lúc Tắt. Đối tác còn hạn mức trả sau cũng chọn được (ADR-0285 Đ1 mục 4,
+ * thay luật cũ của ADR-0224). ADR-0257 Đ5.3: `choHauKiem` của bên đặt SẼ lưu xét
  * TRƯỚC hai luật trên (`checkinTheoBenDat`).
  */
 export function traLucCheckinHopLe(i: { chon: boolean; hinhThuc: HinhThucThanhToan; congTyThuLucLap: 0 | 1 | null; choHauKiem: boolean }): KetQuaTraLucCheckin {
@@ -45,7 +45,7 @@ export function traLucCheckinHopLe(i: { chon: boolean; hinhThuc: HinhThucThanhTo
 
 /**
  * Form Tạo đơn: có hiện lựa chọn «Trả lúc check-in» không. Văn phòng: luôn. Đối tác (`laDoiTacTraSau`): công tắc hiện hành Bật (`congTyThu` từ `con-duoc-dung`; null = chưa biết ⇒
- * không hiện) VÀ luật ADR-0224 (`hinhThucDuocNhan`) còn nhận «Thanh toán ngay» — cùng điều kiện máy chủ áp ở `traLucCheckinHopLe` + `congTraSauKhiLuu`. ADR-0257 Đ5.3: bên đặt
+ * không hiện) VÀ `hinhThucDuocNhan` còn nhận «Thanh toán ngay» (từ ADR-0285: mọi trạng thái hạn mức). ADR-0257 Đ5.3: bên đặt
  * chờ hậu kiểm (`choHauKiem` của `con-duoc-dung`) ⇒ không hiện, cả văn phòng lẫn đối tác — cùng dữ kiện máy chủ dùng.
  */
 export function traLucCheckinDuocChon(i: { laDoiTac: boolean; congTyThu: boolean | null; chonDuoc: readonly HinhThucThanhToan[]; choHauKiem: boolean }): boolean {

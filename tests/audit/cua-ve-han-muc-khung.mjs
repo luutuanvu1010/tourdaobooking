@@ -29,7 +29,7 @@ const dat = (r, ma, ten) => { assert.equal(r.status, ma, `${ten}: ${r.text}`); r
 
 /**
  * `tyLeBp`: mức hoa hồng theo tỷ lệ của loại «Công ty lữ hành» (500 = 5 %); `moiKhach` (kèm `theoLoai`) thay bằng mức theo số tiền mỗi khách. `checkin`: bật «Trả lúc check-in»
- * cho dịch vụ mẫu. `phi`: bật phí đưa đón từ hôm nay. Mặc định KHÔNG bên nào có hạn mức trả sau (đối tác còn hạn mức đủ thì máy chỉ nhận Trả sau — ADR-0224).
+ * cho dịch vụ mẫu. `phi`: bật phí đưa đón từ hôm nay. Mặc định KHÔNG bên nào có hạn mức trả sau (ca nào cần thì tự cấp bằng `capHanMuc`).
  */
 export async function dung(tuyChon = {}) {
   const w = world();

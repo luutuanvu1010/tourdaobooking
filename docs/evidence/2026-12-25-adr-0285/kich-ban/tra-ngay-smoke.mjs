@@ -52,6 +52,21 @@ try {
       await p.shot(`${process.env.OUT ?? "docs/evidence/2026-12-25-adr-0285"}/01-vuot-${hau}.png`);
       await axe(p, `bảng vượt hạn mức ${hau}`);
     });
+    await b.step(`${hau}-1b`, "đổi lý do hoặc số khách ⇒ câu và hai nút cũ biến mất; bấm Lưu lại ⇒ hiện lại", async () => {
+      const AN = "document.querySelector('[data-khoi=\"tra-ngay\"]').hidden && !document.querySelector('.sheet-root .banner:not([hidden])')";
+      const HIEN = "document.querySelectorAll('[data-khoi=\"tra-ngay\"]:not([hidden]) button').length === 2";
+      const LUU = "document.querySelector('[data-action=\"luu-so-khach\"]').click()";
+      await p.ev("[...document.querySelectorAll('input[name=\"so-khach-ly-do\"]')].find((x) => !x.checked).click()");
+      assert.equal(await p.ev(AN), true, "đổi lý do: không còn câu, không còn nút");
+      await p.ev(LUU);
+      await p.waitFor(HIEN, "hiện lại sau khi Lưu", 8000);
+      await p.ev("document.querySelector('.sheet-root [aria-label^=\"Tăng Người lớn\"], .sheet-root [aria-label^=\"Thêm Người lớn\"]').click()");
+      assert.equal(await p.ev(AN), true, "đổi số khách: không còn câu, không còn nút");
+      await p.ev("document.querySelector('.sheet-root [aria-label^=\"Bớt Người lớn\"], .sheet-root [aria-label^=\"Giảm Người lớn\"]').click()");
+      await p.ev(LUU);
+      await p.waitFor(HIEN, "hiện lại đúng số cũ", 8000);
+      assert.equal(await p.ev("document.querySelector('[data-khoi=\"tra-ngay\"] button').textContent"), "Trả phần vượt 645.000 ₫");
+    });
     await b.step(`${hau}-2`, `bấm «Trả phần vượt» ⇒ form ghi tiền mở sẵn, điền 645.000${axeNote()}`, async () => {
       await p.ev("document.querySelector('[data-khoi=\"tra-ngay\"] button').click()");
       await p.waitFor("!!document.querySelector('[data-khoi=\"form-nop\"] #nop-so-tien')", "form mở", 8000);

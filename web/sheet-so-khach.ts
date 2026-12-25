@@ -44,6 +44,7 @@ export function openSheetSoKhach(o: SheetSoKhachOptions, opener: HTMLElement): v
         value: s.pax[code],
         onChange: (n) => {
           d[code] = n;
+          anTraNgay();
           capNhat();
         },
       });
@@ -58,7 +59,7 @@ export function openSheetSoKhach(o: SheetSoKhachOptions, opener: HTMLElement): v
   const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "luu-so-khach", disabled: true }, "Lưu số khách");
   const huy = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "Huỷ");
   const bannerEl = h("div", { class: "banner", role: "alert", hidden: true });
-  const traNgayEl = h("div", { class: "handler-actions", "data-khoi": "tra-ngay", role: "group", "aria-label": "Đối tác trả ngay", hidden: true });
+  const traNgayEl = h("div", { class: "actions handler-actions", "data-khoi": "tra-ngay", role: "group", "aria-label": "Đối tác trả ngay", hidden: true });
   // ADR-0114 D3 — BÁO SỚM: số ô đang gõ đưa đơn từ ≥ 1 người đi kèm xuống 0 thì hiện đúng câu của luật dùng chung và khoá nút Lưu. Máy chủ mới là nơi quyết (409 thieu_nguoi_lon, hiện ở dải bên dưới).
   const thieuNguoiLon = h("p", { class: "field-error", role: "alert", "data-canh-bao": "thieu-nguoi-lon", hidden: true }, icon("alert", 16), CAU_THIEU_NGUOI_LON);
   // Một nơi duy nhất quyết nút Lưu: đang lưu, chưa chọn lý do, hay số khách sẽ về 0 người đi kèm.
@@ -67,10 +68,17 @@ export function openSheetSoKhach(o: SheetSoKhachOptions, opener: HTMLElement): v
     thieuNguoiLon.hidden = !thieu;
     luu.disabled = dangBan || chon === null || thieu;
   }
+  /** Câu và hai nút trả ngay tính cho ĐÚNG lần sửa vừa bị từ chối: đổi số khách hay lý do thì bỏ cả hai, bấm Lưu lại mới có số mới. */
+  function anTraNgay(): void {
+    if (traNgayEl.hidden) return;
+    traNgayEl.hidden = true;
+    renderBanner(bannerEl, null);
+  }
   const radios = MA_LY_DO_SUA_SO_KHACH.map((ma) => {
     const input = h("input", { type: "radio", name: "so-khach-ly-do", value: ma });
     input.addEventListener("change", () => {
       chon = ma;
+      anTraNgay();
       capNhat();
       renderBanner(bannerEl, null);
     });

@@ -30,7 +30,7 @@ const homNay = () => ngay(0);
 type W = ReturnType<typeof world>;
 type NguoiThu = "toi" | "cong_ty" | { partyId: string };
 
-/** `hanMuc`: hạn mức Trả sau của tổ chức và của đối tác cá nhân. Đơn Thanh toán ngay cần hạn mức KHÔNG đủ một đơn (đối tác còn hạn mức đủ thì máy chỉ nhận Trả sau — ADR-0224). */
+/** `hanMuc`: hạn mức Trả sau của tổ chức và của đối tác cá nhân. */
 async function setup(hanMuc = HAN_MUC): Promise<W> {
   const w = world();
   for (const [id, phone, name, perms] of [

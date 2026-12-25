@@ -89,7 +89,7 @@ test("(1) lập đơn: bên đặt chờ hậu kiểm ⇒ Trả sau (theo hạn 
   chan(await lap(w, DT, { term: "CREDIT" }), CAU_CHO_HAU_KIEM_DOI_TAC, "đối tác tự lập Trả sau theo hạn mức (đã có hạn mức)");
   chan(await lap(w, DT, { checkin: true }), CAU_CHO_HAU_KIEM_DOI_TAC, "đối tác chọn «Trả lúc check-in»");
   assert.equal(soDon(w), n0, "không đơn nào được tạo");
-  // ADR-0224: đối tác có hạn mức / đủ theo dịch vụ bình thường bị ÉP Trả sau; đang chờ hậu kiểm thì «Thanh toán ngay» phải lập được (không kẹt cả hai đường).
+  // Đang chờ hậu kiểm thì «Thanh toán ngay» phải lập được (không kẹt cả hai đường).
   assert.equal((await lap(w, DT, { ma: "ZA1" })).status, 201, "đối tác chờ hậu kiểm lập Thanh toán ngay");
   assert.equal((await lap(w, A)).status, 201, "văn phòng lập Thanh toán ngay cho bên chờ hậu kiểm");
   // Đối chứng: bên đặt KHÔNG chờ hậu kiểm vẫn như cũ.

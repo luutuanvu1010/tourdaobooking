@@ -1800,8 +1800,8 @@ export const ordersModule: AppModule = {
       if (handler && !handler.ok) return error(400, "invalid_assignee", handler.message);
       const khai = await congLoiKhaiKhiLuu(staff, donGhi.declaredDeposit, 0, donGhi.total, chanKhaiCocLai, () => docHienODatCoc(env.DB, new Date().toISOString())); // ADR-0159 Đ1 mục 4
       if ("loi" in khai) return khai.loi;
-      // ADR-0230 Đ2 mục 3: «Trả lúc check-in» chỉ đi với Thanh toán ngay; đơn Đối tác lập lúc công tắc «Khách của đối tác trả cho Công ty» Tắt thì không có. Đối tác có Trả sau
-      // dùng được bị cổng Trả sau ngay dưới từ chối như mọi đơn Thanh toán ngay (ADR-0224).
+      // ADR-0230 Đ2 mục 3: «Trả lúc check-in» chỉ đi với Thanh toán ngay; đơn Đối tác lập lúc công tắc «Khách của đối tác trả cho Công ty» Tắt thì không có. Đối tác còn
+      // hạn mức trả sau chọn được như đối tác khác (ADR-0285 Đ1 mục 4).
       // ADR-0257 Đ5.3: bên đặt SẼ ghi đang chờ hậu kiểm ⇒ không chọn được (kể cả văn phòng lập thay) — chỉ đọc khi đơn chọn «Trả lúc check-in».
       {
         const chonCk = donGhi.traLucCheckin === true;

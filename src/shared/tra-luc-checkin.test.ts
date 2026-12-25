@@ -23,7 +23,7 @@ test("traLucCheckinHopLe: không chọn ⇒ luôn qua; chọn ⇒ chỉ Thanh to
 test("traLucCheckinDuocChon (form): văn phòng luôn thấy; đối tác thấy khi công tắc Bật VÀ luật Việc 2 còn nhận «Thanh toán ngay»", () => {
   assert.equal(traLucCheckinDuocChon({ laDoiTac: false, congTyThu: null, chonDuoc: ["PREPAID", "CREDIT"], choHauKiem: false }), true);
   assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: true, chonDuoc: ["PREPAID"], choHauKiem: false }), true, "đối tác không có Trả sau");
-  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: true, chonDuoc: ["CREDIT"], choHauKiem: false }), false, "đối tác có Trả sau dùng được — chỉ thấy «Trả sau» (ADR-0224)");
+  assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: true, chonDuoc: ["CREDIT"], choHauKiem: false }), false, "danh sách không có «Thanh toán ngay» ⇒ không hiện");
   assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: false, chonDuoc: ["PREPAID"], choHauKiem: false }), false, "công tắc Tắt");
   assert.equal(traLucCheckinDuocChon({ laDoiTac: true, congTyThu: null, chonDuoc: ["PREPAID"], choHauKiem: false }), false, "chưa biết công tắc ⇒ không hiện");
 });
