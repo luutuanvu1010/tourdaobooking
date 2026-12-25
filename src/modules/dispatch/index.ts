@@ -7,7 +7,7 @@
 // Chiều phụ thuộc (ADR-0006 điều 8): dispatch → orders, staff, audit. `orders` KHÔNG import `dispatch` và không đọc view `v_dsp_*` (ADR-0030 S20-13,
 // `src/architecture.test.ts` canh): gốc lắp ráp (src/index.ts) tiêm `isOrderHandler`, `newOrderHandler`, `ordersWithHandler` và `handledOrderIdsOf`
 // vào ctx (ADR-0007 điều 4(b)). Ghi nhật ký và đổi dữ liệu trong cùng một db.batch() (`handlerChangeStatements`, `newOrderHandlerStatements`).
-import { cancelOrderByHandler, donThanhVienCungToChuc, donTrongThungRac, editMoneyAsHandler, findOrderDepartDates, findOrderOwner, getMyAssignments, haiSoKhachNhieuDon } from "../orders";
+import { cancelOrderByHandler, donThanhVienCungToChuc, donTrongThungRac, editMoneyAsHandler, findOrderDepartDates, findOrderOwner, getMyAssignments, laDonLuatSoMoi } from "../orders";
 import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { auditStatement, donDuocTraLai } from "../audit";
 import { getStaffAccount, listStaffAccounts } from "../staff";
@@ -85,9 +85,9 @@ const REFUSE_TOO_LATE = () => error(409, "too_late", "Đơn đi hôm nay hoặc 
 const REFUSE_LIMIT = () => error(409, "refuse_limit", CAU_HET_LUOT);
 /** ADR-0032 (G6): không có dòng cài đặt hạn mức hiệu lực — không đoán con số (khuôn mốc 6 giờ). Thực tế không xảy ra (dòng gieo + trigger cấm xoá + R-DSP-7). */
 const REFUSE_POLICY_MISSING = () => error(503, "refuse_policy_missing", "Chưa có cài đặt hạn mức Từ chối — báo Quản trị hệ thống.");
-/** ADR-0283 Đ9: đơn theo luật sổ mới thì câu trỏ sang yêu cầu điều chỉnh («Sửa khoản thu đã ghi» không dùng được sau bước chốt); đơn khác giữ câu cũ. Chỉ hỏi đơn thuộc luật nào, không lấy số. */
+/** ADR-0283 Đ9: đơn theo luật sổ mới thì câu trỏ sang yêu cầu điều chỉnh («Sửa khoản thu đã ghi» không dùng được sau bước chốt); đơn khác giữ câu cũ. Chỉ hỏi đơn thuộc luật nào (`laDonLuatSoMoi`), không lấy hai số của khách. */
 const DA_GIAO = async (db: D1Database, orderId: string) =>
-  error(409, "order_delivered", `Đơn đã ở bước Đối tác đã trả đủ: không sửa, huỷ hay đổi Hướng dẫn viên được nữa. ${(await haiSoKhachNhieuDon(db, [orderId])).has(orderId) ? CHU_SO_MOI.sauChotDuongSua : "Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”."}`);
+  error(409, "order_delivered", `Đơn đã ở bước Đối tác đã trả đủ: không sửa, huỷ hay đổi Hướng dẫn viên được nữa. ${(await laDonLuatSoMoi(db, orderId)) ? CHU_SO_MOI.sauChotDuongSua : "Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”."}`);
 
 /**
  * Nhật ký `refuse_limit_hit` (ADR-0032 điều 5, 6) — LÔ RIÊNG một câu, sau khi đã biết lý do. `detail` chỉ số + chế độ (không tên, không SĐT).

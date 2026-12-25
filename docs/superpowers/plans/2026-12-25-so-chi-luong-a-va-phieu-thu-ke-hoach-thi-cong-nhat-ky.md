@@ -573,3 +573,5 @@ Viết theo ADR, phải đối lại sau khi ghép:
 4. **Ca hiếm, không sửa.** Phí đưa đón do đối tác cũ trả qua Sổ công nợ (quyết toán «nộp», dòng không mang dấu nộp theo công nợ), rồi đơn đổi sang đối tác khác: số đó hiện ở «Công ty nợ» của đối tác cũ, không ở «Nộp trước». Lý do: `laPhiaDoiTacSoMoi` nhận ra đối tác cũ bằng dòng nộp mang dấu.
 
 Bằng chứng: bài `src/so-luong-a-hoan-quay-va-no-doi-tac.test.ts` đỏ 6 trên 7 trước khi sửa mã, xanh sau; ca sổ vàng SV-LA-39 (chờ xác nhận); mười phép phá, một lọt (số thu hộ tiền mặt âm), đã thêm ca, nay đỏ; hoàn nguyên.
+
+Lượt chạy sau khi sửa: 8.159 bài của các nhóm được giao, 3 đỏ. Một do lượt sửa này (`dispatch` gọi hàm trả hai số của khách): nay hỏi hàm hẹp `laDonLuatSoMoi`, 451 bài liên quan chạy lại xanh. Hai có từ `9a1a22619` (bộ kiểu, chỗ đọc `order_item`): `claude/so-luong-a` đã sửa ở `9d61bade8`, chưa ghép vào đây. E2E `so-luong-a-vi-du`, `tien-khach-tren-don` (và bộ tự thêm) 5/5; Chrome `so-cong-no-so-moi` 12/12, `hai-luong-tien` 32/32. E2E và Chrome chạy TRƯỚC khi đổi sang hàm hẹp. Chưa chạy trọn `npm test`.
