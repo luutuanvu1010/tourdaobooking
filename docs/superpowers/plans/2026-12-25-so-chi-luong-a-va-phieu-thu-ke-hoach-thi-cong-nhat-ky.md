@@ -361,6 +361,14 @@ Nợ của L2:
 8. Số khách đã trả đối tác ghi chen giữa lúc đọc và lúc chuyển cọc thì không khoá được (billing không đọc cột đó).
 9. Đơn dấu 1 không gửi được «Đề nghị hoàn, bồi thường» ở mọi lúc (cơ sở dữ liệu cũng chặn), không riêng sau chốt: trước chốt lệnh đó vốn đã bị từ chối.
 
+### Bằng chứng
+
+- Bài viết trước mã nhưng KHÔNG chạy lượt đỏ trước (thiếu tệp thì đỏ cả tệp, không nói lên gì); thay bằng 47 phép phá: 43 đỏ ngay, 4 lọt, đã thêm ca, chạy lại đều đỏ. Hoàn nguyên hết.
+- `src/so-luong-a-dau-0.test.ts` xanh, không chụp lại mẫu. Nhóm liên quan và sổ sách: 7.388 bài, 3 đỏ. Hai đã sửa và chạy lại riêng (khai chỗ đọc số dư mới; bài đếm đơn khi gộp). Một có từ gốc `ab70da75a`: dấu vân bài «Kho vé điện tử», lát này không chạm tệp neo; nhánh `claude/so-luong-a` đã sửa ở `99ce5b91b`.
+- E2E: 10 trên 11 kịch bản xanh. `tien-khach-tren-don` đỏ vì kịch bản gốc chưa biết trường `daXacNhan` có từ `e4c037d25`; nhánh `claude/so-luong-a` đã sửa kịch bản. Chưa có kịch bản e2e riêng cho L6 (cần bước chốt thật).
+- Chrome: `so-cong-no-so-moi-smoke.mjs` 12/12, `so-cong-no-nop-truoc-smoke.mjs` (đơn cũ) 8/8, có axe.
+- Chưa chạy: `npm test` trọn bộ, `hai-luong-tien-smoke.mjs`, người chấm giao diện, iPhone thật.
+
 ### Chờ ghép L5
 
 - Bài có `chotTay` (`src/so-luong-a-sau-chot.test.ts` cả tệp; `src/so-luong-a-so-cong-no.test.ts` năm bài) và kịch bản Chrome dựng tay bước chốt. Ghép xong: thay thân `chotTay` ở `tests/audit/so-luong-a-chot-tay.mjs` bằng lệnh thật, chạy lại.
