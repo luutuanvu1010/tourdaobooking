@@ -127,6 +127,10 @@ export const CHU_SO_MOI = {
   chotSoLech: (so: string) => `Sổ của đơn lệch Phiếu công nợ ${so} vì có khoản điều chỉnh riêng — chờ Kế toán điều chỉnh lại.`,
   /** Kế toán xác nhận khoản nộp hoặc tiền mặt làm Tour Đảo nhận dư (lời chủ 25/12/2026): hiện trước khi bấm; cũng là câu 409 khi gửi lên mà chưa kèm số vượt. */
   nopVuotCongNo: (so: string) => `Khoản này vượt số đối tác còn nợ ${so}. Xác nhận thì Tour Đảo nợ lại đối tác ${so}; trả lại được sau khi đơn qua bước «Đối tác đã trả đủ».`,
+  /** Cùng chỗ, khi Tour Đảo đang nợ lại đối tác sẵn. */
+  nopVuotThem: (dangNo: string, them: string, tong: string) => `Tour Đảo đang nợ lại đối tác ${dangNo}. Xác nhận khoản này thì nợ thêm ${them}, tổng cộng nợ lại ${tong}; trả lại được sau khi đơn qua bước «Đối tác đã trả đủ».`,
+  /** Nối sau hai câu trên khi máy chủ từ chối vì số người bấm đã thấy khác số lúc này. */
+  nopVuotTaiLai: "Tải lại để xem đúng số rồi xác nhận lại.",
   // ---- Sau bước chốt (nút «Công ty trả», Sổ công nợ, đơn huỷ, chuyển cọc, gộp hồ sơ) ----
   /** 409 sau bước chốt (ADR-0283 Đ9): «Sửa khoản thu đã ghi», «Ghi bù khoản thu»; và hoàn tiền cho khách, «Đề nghị hoàn, bồi thường». */
   sauChotSuaKhoanThu: "Đơn đã tới bước «Đối tác đã trả đủ» nên không sửa được khoản thu nữa. Số phải trả hoặc số đã thu hộ bị sai thì gửi yêu cầu điều chỉnh để người thứ hai duyệt.",

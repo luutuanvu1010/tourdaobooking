@@ -3546,6 +3546,8 @@ export interface KhoanNopDto {
   bienLaiTrung?: boolean;
   /** Đơn theo luật sổ mới (lời chủ 25/12/2026): phần khoản nộp còn chờ này vượt Công nợ còn lại lúc đọc. Chỉ có khi > 0 và người xem giữ ô xác nhận; màn nói rõ rồi gửi lại ở `vuotDaXem`. */
   vuotCongNo?: number;
+  /** Đi cùng `vuotCongNo`: Công nợ còn lại lúc đọc (âm = Tour Đảo đang nợ lại sẵn) — để màn nói đúng câu (`cauVuotCongNo`). */
+  congNoLucDoc?: number;
 }
 /** Thân `POST /api/orders/:id/khoan-nop/:nopId/xac-nhan` (kiểm toán 14/11): `vuotDaXem` = số vượt người bấm đã thấy (đơn theo luật sổ mới; khác số lúc ghi ⇒ 409 `nop_vuot_chua_xem`); mã giao dịch + số thực chuyển theo sao kê BẮT BUỘC; `boQuaTrung` khi gửi lại sau cảnh báo cùng mã khác đơn. */
 export interface XacNhanKhoanNopRequest { maGiaoDich: string; soThucChuyen: number; boQuaTrung?: { ma: string; lyDo: string }[]; vuotDaXem?: number }

@@ -266,6 +266,16 @@ WHEN NEW.kind_code = 'DELIVERED' AND (
              AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)))
 BEGIN SELECT RAISE(ABORT, 'delivered_not_paid: đã thu chưa khớp phải thu, hoặc còn lần thu chưa rõ người thu'); END;
 
+-- 12b. Số thu hộ máy chủ đã đọc, chụp trên phiếu chốt của đơn dấu 1 — KỂ CẢ 0. Không có vế này thì khoản thu chen giữa lúc đọc và lúc ghi lọt mất khi số đọc được là 0: lô không có dòng THU_HO nên lưới
+-- (e) của mục 15 không chạy, đơn chốt xong mà tiền không ở dòng nào. Lệch hoặc thiếu số ⇒ cả lô lui, kể cả mốc chốt của đơn.
+ALTER TABLE bil_posting ADD COLUMN collected_snapshot INTEGER CHECK (collected_snapshot IS NULL OR (kind_code = 'DELIVERED' AND typeof(collected_snapshot) = 'integer' AND collected_snapshot >= 0));
+CREATE TRIGGER bil_posting_basis_collected BEFORE INSERT ON bil_posting
+WHEN NEW.kind_code = 'DELIVERED' AND EXISTS (SELECT 1 FROM v_ord_so_luong_a s WHERE s.id = NEW.order_id AND s.agent_ledger_basis IS 1)
+  AND NEW.collected_snapshot IS NOT COALESCE((
+    SELECT SUM(CASE WHEN r.kind_code = 'CUSTOMER_REFUND' THEN -r.amount ELSE r.amount END) FROM bil_payment_receipt r
+    WHERE r.order_id = NEW.order_id AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)), 0)
+BEGIN SELECT RAISE(ABORT, 'basis_collected_mismatch: số thu hộ đã đọc khác tổng khoản thu của đơn'); END;
+
 -- 13. Phiếu «Hoàn thành» (nguồn 0135): đơn dấu 1 bỏ vế «đã thu bán lẻ bằng phải thu» (Đ8). Vế «còn bên nợ Công ty» nằm ở bil_posting_completed_settled, KHÔNG đổi.
 DROP TRIGGER bil_posting_completed_due;
 CREATE TRIGGER bil_posting_completed_due BEFORE INSERT ON bil_posting

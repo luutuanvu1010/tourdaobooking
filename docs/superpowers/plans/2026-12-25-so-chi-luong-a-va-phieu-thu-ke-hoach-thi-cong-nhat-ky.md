@@ -359,6 +359,15 @@ Sửa: dòng 6, 7, 9, 13 của bảng chữ tạm và câu 403 ở dòng 27, the
 - L7: cơ sở dữ liệu không thấy được phiếu chốt THIẾU dòng nghĩa vụ hoặc thu hộ, và không biết số giá đại lý đúng từng đồng: LA-1, LA-3 canh.
 - Đã ghép `claude/so-luong-a` ở 99ce5b91b; lượt sau có thể vướng ở cuối `CHU_TAM`, cuối tệp 0242, `web/order.ts` (ba chỗ), `web/khoan-nop-ui.ts`, `tests/audit/cua-ve-han-muc-khung.mjs`.
 
+### Lượt sửa L5 (25/12/2026, sau người kiểm độc lập; người thi công ghi, CHƯA kiểm lại)
+
+1. **CHẶN — bên đặt cũng là nhà cung cấp:** Công ty trả giá vốn không còn làm Phiếu đòi đối tác lần hai. `soSauChot` đi từng dòng theo thứ tự ghi: tiền trả bù số âm của Phiếu trước, phần vượt là giá vốn. Lệch chữ Đ7 ghi ở SYSTEM-DESIGN §16.
+2. **NẶNG — khoản thu chen giữa khi thu hộ đọc được là 0:** cột mới `bil_posting.collected_snapshot` và trigger `bil_posting_basis_collected`, trong khối L5 của 0242. Phép thử chèn thẳng phiếu chốt cho đơn dấu 1 nay phải kèm số này.
+3. **Câu số vượt:** Tour Đảo đang nợ lại sẵn thì nói «nợ thêm» và tổng (`cauVuotCongNo`; hai chữ tạm mới `nopVuotThem`, `nopVuotTaiLai`).
+4. **Hai Kế toán cùng lúc:** mốc tiền của đơn so trong lô ở cả hai lệnh xác nhận. Thay ruling 7 ở trên: xác nhận tiền mặt nhân viên thu vượt nợ nay cũng đòi `vuotDaXem`. Khung bài `xacNhanTienMat` gửi kèm như màn.
+5. Phá có chủ ý thêm 15 phép: 12 đỏ ngay, 3 lọt, đã thêm bài, nay đỏ.
+6. Kiểm lại: nhóm L5, đơn dấu 0, migration, sổ vàng, bài soát, Thùng rác, billing, receipt, shared, sổ sách: 5.996 bài, 0 đỏ. E2E 7 bộ xanh (khoan-nop, khoan-nop-thay, tien-khach-tren-don, cong-no-dai-ly, so-dai-ly-dot-2, tra-luc-checkin, ve-dien-tu). Chrome: `chot-cach-moi-smoke` 6/6, `hai-luong-tien-smoke` 32/32, `don-doi-tac-theo-no-smoke` 11/11, `khoan-nop-smoke` 10/10.
+
 ## Ruling và nợ
 
 Người thi công tự chọn ở L1 (không văn bản nào cấm, đảo được trước khi gộp; người kiểm soi lại):

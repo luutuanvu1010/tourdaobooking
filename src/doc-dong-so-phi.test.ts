@@ -31,7 +31,7 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
     lyDo: "Cổng mở vé (tienDonVe): soChuaVeCongTy nhận dòng đã lọc LOAI_DONG_NGOAI_GIU_HO; số khai chưa nộp qua soKhaiChuaNop (tự bỏ PHI_DUA_DON, giữ hoa hồng như cũ).",
   },
   "modules/billing/rules.ts": {
-    goi: { soDuCap: 8, soKhaiChuaNop: 3, soDuGiuHo: 2, soChuaVeCongTy: 2 },
+    goi: { soDuCap: 7, soKhaiChuaNop: 3, soDuGiuHo: 2, soChuaVeCongTy: 2 },
     nhom: ["BO_PHI", "TINH_PHI"],
     lyDo: "soKhaiChuaNop bỏ PHI_DUA_DON trước soDuCap; soChuaVeCongTy gọi soKhaiChuaNop; phiaDoiTacDangGiu (bản vá L1, 25/12/2026 — phần người phía đối tác của đơn đang cầm chưa nộp, " +
       "cho trần khoản nộp) gọi soKhaiChuaNop lần thứ ba trên CÙNG danh sách khoản và cùng tập dòng với soChuaVeCongTy (nơi gọi duy nhất cong-no-dai-ly.ts đã lọc LOAI_DONG_NGOAI_GIU_HO — bỏ phí); tienQuayDaXacNhan (ADR-0280 Đ2 mục 1 — tiền quầy nhà cung cấp đã được Kế toán xác nhận) gọi soChuaVeCongTy hai lần " +
@@ -39,7 +39,7 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
       "tienBenDatCam (ADR-0272 Đ2 — tiền bên đặt đang cầm ở đơn nhân viên lập) gọi soKhaiChuaNop trên dòng đã lọc LOAI_DONG_NGOAI_GIU_HO (bỏ phí); soDuGiuHo chỉ HELD/SETTLEMENT/REFUND (phí không vào); soDaNopKhoanPhanDinh: SETTLEMENT + soDuGiuHo " +
       "(phân định, không đọc phí); phiTrenSo: CHỈ dòng PHI_DUA_DON (tính phí); nopTruocChoChot (ADR-0281 Đ1 — khoản nộp trước chờ chốt) gọi soDuCap trên MỌI dòng giữa bên và công ty ở đơn, " +
       "kể cả phí (tính phí): đúng tập dòng mà trần lệnh «trả» của kiemQuyetToan đang cộng, nên hai số trừ được cho nhau; " +
-      "soSauChot (ADR-0283 Đ7 — Phiếu sau bước chốt của đơn theo luật sổ mới) gọi soDuCap ba lần: số dư mọi dòng của Phiếu và Tổng (nghĩa vụ + phí) đều TÍNH PHÍ, «đã trả lại» chỉ dòng quyết toán.",
+      "soSauChot (ADR-0283 Đ7 — Phiếu sau bước chốt của đơn theo luật sổ mới) gọi soDuCap hai lần: từng dòng một để đi theo thứ tự ghi, và Tổng (nghĩa vụ + phí), đều TÍNH PHÍ; giá vốn đi số riêng, không vào Phiếu.",
   },
   "modules/billing/service.ts": {
     goi: { linesOfOrder: 5, soDuGiuHo: 1, soDuCap: 5, soDuTheoBen: 3 },

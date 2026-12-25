@@ -16,7 +16,7 @@ import { nhanTienDaTra } from "../../shared/nhan-tien";
 import {
   balanceOfParty, balancesAt, balancesWithOwner, phanDinhTheoBen, orderStatesOfParty, bankTxnInsertStatement, bankTxnOfCode, bankTxnOfOrder, earliestLedgerMonth, lineById, lineIfPostingStatement, lineReversed, linesNopTruocChoChot, linesOfOrder, linesOfParty, linesOfReceipt, mocMaGiaoDich, orderOwners, orderState, ownerCompanyId, partyLabels,
   pendingCompany, postingIfCompletedAtStatement, postingIfDeliveredAtStatement, postingIfReceiptStatement, postingPlainStatement, receiptAtDeliveryStatement,
-  receiptBeforeDeliveredStatement, receiptById, reconInsertStatement, reconOfOrder, reconOfReceipt, type ReconDbRow, receiptRefundStatement, receiptReversalStatement, receiptsOfOrder, receiptsOfOrders, unknownReceipts, type LineDbRow,
+  receiptBeforeDeliveredStatement, receiptById, mocTienCuaDon, postingIfReconStatement, reconIfMocStatement, reconInsertStatement, reconOfOrder, reconOfReceipt, type ReconDbRow, receiptRefundStatement, receiptReversalStatement, receiptsOfOrder, receiptsOfOrders, unknownReceipts, type LineDbRow,
   type NewLine, type NewReceipt, type ReceiptDbRow,
 } from "./repository";
 import { GHI_CHU_KHOAN_LOI_KHAI, transferInOf } from "./coc-repo";
@@ -35,6 +35,7 @@ import { donLuatMoiTrong, luatMoiCuaDon, soDuDonMoi, type DonLuatMoi } from "./s
 import { gopSoMoi, laPhiaDoiTacSoMoi, phanLoaiSoMoi } from "./so-moi-rules";
 import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "../../shared/so-luong-a";
 import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
+import { cauVuotCongNo, soVuotCongNo } from "../../shared/cong-no-dai-ly";
 import { donTraSauTheoId } from "./tra-sau-repo";
 import { CAU_HOAN_SAU_GIAO } from "../../shared/phan-dinh";
 import { MA_LOI_TRUNG, kiemTrung, type UngVienTrung } from "../../shared/luat-trung";
@@ -863,7 +864,7 @@ export async function daGiao(
   }
   const postingId = crypto.randomUUID();
   // R-P8: MỌI phiếu Đã giao mới mang `gross_snapshot` (kể cả đơn khách lẻ không dòng thương mại) — chữ ký `postingIfDeliveredAtStatement` bắt buộc trường này.
-  stmts.push(postingIfDeliveredAtStatement(db, { id: postingId, kind: "DELIVERED", orderId: input.orderId, reason: null, reversesPostingId: null, occurredDate: homNay, dueSnapshot: info.phaiThu, grossSnapshot: tm.gross, at, by: ai.staffId, ghiTien: ai.ghiTien }, at));
+  stmts.push(postingIfDeliveredAtStatement(db, { id: postingId, kind: "DELIVERED", orderId: input.orderId, reason: null, reversesPostingId: null, occurredDate: homNay, dueSnapshot: info.phaiThu, grossSnapshot: tm.gross, collectedSnapshot: luatMoi ? (phieu?.chot?.thuHo ?? 0) : null, at, by: ai.staffId, ghiTien: ai.ghiTien }, at));
   // Dòng thương mại NGAY sau phiếu (lính gác "phiếu đã chèn" của LINE_IF_POSTING): phiếu thua ⇒ không dòng nào. Mỗi dòng > 0 nên câu áp đổi đúng 1 dòng.
   for (const d of dongTm) stmts.push(lineIfPostingStatement(db, lineOf(d, postingId, input.orderId, null, at, ai.staffId)));
   // Nhật ký LUÔN cuối lô: `changes() > 0` của câu ngay trước (phiếu, hoặc dòng thương mại cuối — chỉ áp khi phiếu đã chèn) — bên thua không để lại dòng nào.
@@ -1043,7 +1044,11 @@ export async function xacNhanCongTyNhan(db: D1Database, input: { receiptId: stri
  * nhật ký mang mã riêng. Khoản nhân viên thu ở đơn cũ không bao giờ có dấu chờ ⇒ vẫn 409 câu cũ.
  * gác «phiếu đã chèn» → nhật ký (`changes() > 0`). Không mã giao dịch ngân hàng: tiền vào tài khoản của bên kia, công ty không có mã (điều 4) — gửi mã ⇒ 400.
  */
-export async function xacNhanBenKia(db: D1Database, input: { receiptId: string; raw: unknown; ai: NguoiGoi }): Promise<KetQua<{ orderId: string }>> {
+/**
+ * `congNoConLai` = Công nợ còn lại của đơn (route truyền — tránh vòng import). Tiền mặt nhân viên thu mà vượt số đó (đối tác đã nộp rồi): người bấm phải gửi lại đúng số vượt đã thấy
+ * (`vuotDaXem`), cùng luật với xác nhận khoản nộp; ai ghi thêm tiền của đơn giữa lúc đọc và lúc ghi thì 409 tải lại (`mocTienCuaDon`).
+ */
+export async function xacNhanBenKia(db: D1Database, input: { receiptId: string; raw: unknown; ai: NguoiGoi; congNoConLai: (orderId: string) => Promise<number | null> }): Promise<KetQua<{ orderId: string }>> {
   const rc = await receiptById(db, input.receiptId);
   if (!rc) return loi(404, "not_found", "Không tìm thấy khoản thu.");
   const recon = await reconOfReceipt(db, rc.id);
@@ -1061,18 +1066,27 @@ export async function xacNhanBenKia(db: D1Database, input: { receiptId: string; 
   }
   const ngay = docNgay(b.ngayPhatSinh, await layKyDaKhoa(db));
   if (!ngay.ok) return ngay;
+  const moc = tienMatNv ? await mocTienCuaDon(db, rc.order_id) : null;
+  if (tienMatNv) {
+    const conNo = await input.congNoConLai(rc.order_id);
+    const vuot = conNo === null ? 0 : soVuotCongNo(rc.amount, conNo);
+    if (conNo !== null && vuot > 0 && b.vuotDaXem !== vuot) return loi(409, "nop_vuot_chua_xem", `${cauVuotCongNo(rc.amount, conNo, dong)} ${CHU_SO_MOI.nopVuotTaiLai}`);
+  }
   const at = new Date().toISOString();
   const by = input.ai.staffId;
   const postingId = crypto.randomUUID();
+  const reconId = crypto.randomUUID();
   const dongGiu: LineDraft = { debtorPartyId: rc.collector_party_id, creditorPartyId: congTyId, amount: rc.amount, kind: "HELD", reversesLineId: null };
   const stmts = [
-    reconInsertStatement(db, { id: crypto.randomUUID(), receiptId: rc.id, kind: "CONFIRMED", occurredDate: ngay.value, at, by }),
-    postingPlainStatement(db, { id: postingId, kind: "COUNTERPARTY_CONFIRMED", orderId: rc.order_id, reason: null, reversesPostingId: null, occurredDate: ngay.value, dueSnapshot: null, at, by, ghiTien: input.ai.ghiTien }),
+    moc === null ? reconInsertStatement(db, { id: reconId, receiptId: rc.id, kind: "CONFIRMED", occurredDate: ngay.value, at, by })
+      : reconIfMocStatement(db, { id: reconId, receiptId: rc.id, kind: "CONFIRMED", occurredDate: ngay.value, at, by }, rc.order_id, moc),
+    postingIfReconStatement(db, { id: postingId, kind: "COUNTERPARTY_CONFIRMED", orderId: rc.order_id, reason: null, reversesPostingId: null, occurredDate: ngay.value, dueSnapshot: null, at, by, ghiTien: input.ai.ghiTien }, reconId),
     lineIfPostingStatement(db, lineOf(dongGiu, postingId, rc.order_id, rc.id, at, by)),
     auditStatement(db, { orderId: rc.order_id, staffId: by, action: tienMatNv ? "ledger_staff_cash_confirmed" : "ledger_counterparty_confirmed", at }, "changes() > 0"),
   ];
   try {
-    await db.batch(stmts);
+    const kq = await db.batch(stmts);
+    if ((kq[0]!.meta.changes ?? 0) === 0) return loi(409, "stale", "Số tiền của đơn vừa thay đổi — tải lại rồi xác nhận lại.");
   } catch (e) {
     const k = await loiKhoaKy(db, e, [ngay.value]);
     if (k) return k;

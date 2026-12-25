@@ -19,6 +19,7 @@ import type { PhanThuongMai, ThongTinGiaoDon } from "../orders";
 import type { KhoanNopDto } from "../../shared/contracts";
 import { vnToday } from "../../shared/vn-date";
 import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
+import { cauVuotCongNo, soVuotCongNo } from "../../shared/cong-no-dai-ly";
 import { CAU_BIEN_LAI_QUA_CO, kiemBienLai, trangThaiBienLai } from "../../shared/bien-lai";
 import { CAU_CO_KHOAN_CHO, CAU_PHIEU_CHUA_XAC_NHAN, coPhieuNopTien, khaiKhachDaTra, tranNop, TEN_KHOAN_NOP } from "../../shared/cong-no-dai-ly";
 import { getStaffAccount } from "../staff";
@@ -34,7 +35,7 @@ import { docGiaoDich } from "./ma-giao-dich";
 import { kenhThuCuaDon } from "./kenh-thu-repo";
 import { luatMoiCuaDon } from "./so-luong-a-repo";
 import {
-  lineIfPostingStatement, lineNopTheoCongNoStatement, linesOfOrder, ownerCompanyId, postingIfRemittancePendingStatement, receiptWithRemittanceStatement, receiptsOfOrder, reconIfRemittancePendingStatement, reconOfOrder,
+  lineIfPostingStatement, lineNopTheoCongNoStatement, linesOfOrder, ownerCompanyId, postingIfRemittancePendingMocStatement, postingIfRemittancePendingStatement, mocTienCuaDon, receiptWithRemittanceStatement, receiptsOfOrder, reconIfRemittancePendingStatement, reconOfOrder,
 } from "./repository";
 import { benDatHuong, khoanMoiDoiChieu, kiemQuyetToan, sinhDongQuyetToan, soDuCap, theoCongNoDaiLy } from "./rules";
 import {
@@ -82,11 +83,6 @@ export interface SoNop {
   /** Đơn theo luật sổ mới (ADR-0283): Kế toán xác nhận được khoản nộp đã ghi dù vượt (`soVuotCongNo`). */
   luatSoMoi: boolean;
 }
-/**
- * Lời chủ 25/12/2026 («cho Kế toán xác nhận cả hai khoản»): phần của một khoản nộp ĐÃ GHI vượt Công nợ còn lại ở đơn theo luật sổ mới — thành tiền Tour Đảo nợ lại đối tác (trước chốt là «Nộp
- * trước»). MỘT hàm cho số hiện trước khi bấm và số kiểm lúc xác nhận. Trần lúc GHI và số trên QR (`tranNop`) không đổi.
- */
-export const soVuotCongNo = (soTien: number, conLai: number): number => Math.max(0, soTien - Math.max(0, conLai));
 export async function soNopCuaDon(db: D1Database, d: { id: string; bookerPartyId: string | null; status: string }): Promise<SoNop | null> {
   const [so, khoan, tien, luatMoi] = await Promise.all([phieuCongNoCuaDon(db, { id: d.id, booker_party_id: d.bookerPartyId, status: d.status }), nopCuaDon(db, d.id), tienNhieuDon(db, [d.id]), luatMoiCuaDon(db, d.id)]);
   if (!so) return null;
@@ -145,7 +141,7 @@ export async function khoanNopDto(db: D1Database, khoan: readonly NopRow[], staf
     id: k.id, soTien: k.amount, ngayChuyen: k.transfer_date, trangThai: k.status_code, lyDoTuChoi: k.reject_reason, ghiLuc: k.created_at, quyetLuc: k.decided_at,
     bienLai: anh.get(k.id) ?? "CHUA_CO", laNguoiGhi: k.created_by === staffId, khachDaTraKem: kem.get(k.id) ?? null,
     ...(xacNhanDuoc && k.status_code === "PENDING" ? { bienLaiTrung: trung.has(k.id) } : {}),
-    ...(xacNhanDuoc && k.status_code === "PENDING" && conLaiLuatMoi !== null && soVuotCongNo(k.amount, conLaiLuatMoi) > 0 ? { vuotCongNo: soVuotCongNo(k.amount, conLaiLuatMoi) } : {}),
+    ...(xacNhanDuoc && k.status_code === "PENDING" && conLaiLuatMoi !== null && soVuotCongNo(k.amount, conLaiLuatMoi) > 0 ? { vuotCongNo: soVuotCongNo(k.amount, conLaiLuatMoi), congNoLucDoc: conLaiLuatMoi } : {}),
   }));
 }
 
@@ -233,6 +229,7 @@ export async function ghiKhoanNop(
   return { ok: true, value: { id, bienLaiChuaTaiXong: !daLuu } };
 }
 
+const STALE_XAC_NHAN = () => loi(409, "stale", "Số tiền của đơn vừa thay đổi — tải lại rồi xác nhận lại.");
 const DA_QUYET = () => loi(409, "nop_da_quyet", "Khoản nộp này đã được xác nhận hoặc từ chối.");
 const KHONG_THAY = () => loi(404, "not_found", "Không tìm thấy khoản nộp này.");
 
@@ -268,6 +265,8 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; phan
   const k = await kiemCacMa(db, [{ gd: gd.value!, orderId: don.id, soTien: nop.amount }], new Set(), b.boQuaTrung);
   if (!k.ok) return k;
   const kenh = await kenhThuCuaDon(db, don.id);
+  // Đơn theo luật sổ mới: mốc tiền đọc TRƯỚC số nợ, so lại trong lô — Kế toán khác vừa xác nhận một khoản khác của đơn thì số vượt đã đổi, người này phải tải lại.
+  const moc = luatMoi ? await mocTienCuaDon(db, don.id) : null;
   // ADR-0280 Đ3 mục 3: Công nợ còn lại đọc SAU mọi lần đọc khác, sát trước lô — đừng thêm lần đọc nào giữa dòng này và `db.batch` (bài src/don-doi-tac-theo-no-0280.test.ts quét thứ tự).
   const so = await soNopCuaDon(db, { id: don.id, bookerPartyId: don.bookerPartyId, status: don.status });
   if (!so) return KHONG_PHAI_DAI_LY();
@@ -278,7 +277,7 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; phan
   // kèm số, không ghi gì). Không trừ tiền mặt còn chờ: khoản đó Kế toán cũng xác nhận được. Đơn luật cũ giữ nguyên hai phép kiểm ở dưới.
   if (luatMoi) {
     const vuot = soVuotCongNo(nop.amount, so.phieu.conLai);
-    if (vuot > 0 && b.vuotDaXem !== vuot) return loi(409, "nop_vuot_chua_xem", CHU_SO_MOI.nopVuotCongNo(dong(vuot)));
+    if (vuot > 0 && b.vuotDaXem !== vuot) return loi(409, "nop_vuot_chua_xem", `${cauVuotCongNo(nop.amount, so.phieu.conLai, dong)} ${CHU_SO_MOI.nopVuotTaiLai}`);
   } else if (nop.amount > so.phieu.conLai) {
     return loi(409, "nop_vuot_cong_no", `Khoản nộp ${dong(nop.amount)} vượt Công nợ còn lại của đơn (${dong(Math.max(0, so.phieu.conLai))}). Từ chối khoản này kèm lý do, hoặc dùng điều chỉnh có duyệt.`);
   }
@@ -309,9 +308,11 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; phan
       auditStatement(db, { orderId: don.id, staffId: ai.staffId, action: "ledger_counterparty_confirmed", at }, "changes() > 0"),
     ]
     : [];
+  const phieuNop = { id: postingId, kind: "SETTLEMENT" as const, orderId: don.id, reason: null, reversesPostingId: null, occurredDate: nop.transfer_date, dueSnapshot: null, at, by: ai.staffId, ghiTien: ai.ghiTien };
+  const phieuQuyetToan = () => (moc === null ? postingIfRemittancePendingStatement(db, phieuNop, nop.id) : postingIfRemittancePendingMocStatement(db, phieuNop, nop.id, moc));
   const stmts = [
     ...cauKem,
-    postingIfRemittancePendingStatement(db, { id: postingId, kind: "SETTLEMENT", orderId: don.id, reason: null, reversesPostingId: null, occurredDate: nop.transfer_date, dueSnapshot: null, at, by: ai.staffId, ghiTien: ai.ghiTien }, nop.id),
+    phieuQuyetToan(),
     ...drafts.map((d) => {
       const l = lineOf(d, postingId, d.orderId, null, at, ai.staffId);
       return theoCongNo ? lineNopTheoCongNoStatement(db, l) : lineIfPostingStatement(db, l);
@@ -337,7 +338,7 @@ export async function xacNhanKhoanNop(db: D1Database, input: { don: DonNop; phan
     if (m) return m;
     throw e;
   }
-  if ((kq[0]!.meta.changes ?? 0) === 0) return DA_QUYET();
+  if ((kq[0]!.meta.changes ?? 0) === 0) return moc !== null && (await nopTheoId(db, don.id, nop.id))?.status_code === "PENDING" ? STALE_XAC_NHAN() : DA_QUYET();
   return { ok: true, value: null };
 }
 
