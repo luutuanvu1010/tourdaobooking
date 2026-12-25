@@ -3,19 +3,21 @@
 // là số ĐÃ TÍNH của Phiếu công nợ (hàm này không tính lại, chỉ cộng theo bên đặt). Tên đối tác là GIẢ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gomDoiTacNo, type DonDoiTacNo } from "./doi-tac-no-luat.ts";
+import { gomDoiTacNo, ngayDiGanNhat, type DonDoiTacNo } from "./doi-tac-no-luat.ts";
 
 const BAY_GIO = "2026-12-24T05:00:00.000Z";
+const HOM_NAY = "2026-12-24"; // ngày Việt Nam của BAY_GIO
 const HOM_QUA = "2026-12-23T05:00:00.000Z";
 const TUAN_SAU = "2026-12-31T05:00:00.000Z";
 let seq = 0;
 /** Một đơn đã có Phiếu: mặc định Thanh toán ngay, đi 30/12, chưa trả gì. */
 function don(partyId: string, tong: number, daThu = 0, them: Partial<DonDoiTacNo> = {}): DonDoiTacNo {
   const n = ++seq;
-  return { orderId: `don-${n}`, maDon: `TD-${String(n).padStart(4, "0")}`, partyId, ngayDi: "2026-12-30", traSau: false, hanTra: null, hetAnHan: null, phieu: { tong, daThu, conLai: tong - daThu, thieuMuc: false }, nopCho: 0, ...them };
+  return { orderId: `don-${n}`, maDon: `TD-${String(n).padStart(4, "0")}`, partyId, ngayDi: "2026-12-30", nguoiLapId: `nv-${n}`, chiKhachLe: false, traSau: false, hanTra: null, hetAnHan: null, phieu: { tong, daThu, conLai: tong - daThu, thieuMuc: false }, nopCho: 0, ...them };
 }
 const TEN: Record<string, string> = { A: "Đại lý A", B: "Đại lý B", X: "Đại lý X", Y: "Đại lý Y", Z: "Đại lý Z", L: "Khách Lẻ L" };
-const gom = (ds: DonDoiTacNo[], khachLe: string[] = []) => gomDoiTacNo({ don: ds, ten: (p) => TEN[p] ?? "—", khachLe: new Set(khachLe), bayGio: BAY_GIO });
+/** `khachLe`: các bên đặt chỉ mang loại «Khách lẻ» (cờ `chiKhachLe` của từng đơn — máy chủ đọc từ vai đang mở của bên đặt). */
+const gom = (ds: DonDoiTacNo[], khachLe: string[] = []) => gomDoiTacNo({ don: ds.map((d) => ({ ...d, chiKhachLe: khachLe.includes(d.partyId) })), ten: (p) => TEN[p] ?? "—", bayGio: BAY_GIO, homNay: HOM_NAY });
 const traSau = { traSau: true, hanTra: TUAN_SAU, hetAnHan: TUAN_SAU };
 const quaHan = { traSau: true, hanTra: HOM_QUA, hetAnHan: HOM_QUA };
 
@@ -80,9 +82,38 @@ test("Thứ tự mặc định — cùng ngày đi thì số nợ lớn trước
   assert.equal(r.doiTac[2]!.ngayDiGanNhat, null);
 });
 
-test("Ngày đi gần nhất của hàng = ngày đi SỚM NHẤT trong các đơn được tính của bên đó", () => {
+// Sửa sau lượt kiểm kế hoạch (điểm 1): «ngày đi gần nhất» của một đối tác = ngày đi SỚM NHẤT trong các đơn CÒN NỢ CHƯA ĐI; mọi đơn còn nợ đều đã đi thì lấy ngày đi MUỘN NHẤT.
+test("Ngày đi gần nhất của hàng = ngày đi sớm nhất trong các đơn còn nợ chưa đi (hôm nay tính là chưa đi); đơn không có ngày đi bị bỏ qua", () => {
   const a = gom([don("A", 100_000, 0, { ngayDi: "2027-01-10" }), don("A", 100_000, 0, { ngayDi: "2026-12-27" }), don("A", 100_000, 0, { ngayDi: null })]).doiTac[0]!;
   assert.equal(a.ngayDiGanNhat, "2026-12-27");
+  const b = gom([don("B", 100_000, 0, { ngayDi: "2026-12-20" }), don("B", 100_000, 0, { ngayDi: "2026-12-27" }), don("B", 100_000, 0, { ngayDi: "2027-01-10" })]).doiTac[0]!;
+  assert.equal(b.ngayDiGanNhat, "2026-12-27", "đơn đã đi (20/12) không kéo ngày về quá khứ khi còn đơn chưa đi");
+  assert.equal(gom([don("X", 100_000, 0, { ngayDi: HOM_NAY }), don("X", 100_000, 0, { ngayDi: "2026-12-30" })]).doiTac[0]!.ngayDiGanNhat, HOM_NAY, "đi hôm nay vẫn là chưa đi");
+});
+
+test("Ngày đi gần nhất — mọi đơn còn nợ đều đã đi thì lấy ngày đi MUỘN NHẤT; đơn mà Tour Đảo cần trả lại không được tính; bên chỉ có phần cần trả lại thì không có ngày", () => {
+  assert.equal(gom([don("A", 100_000, 0, { ngayDi: "2026-12-10" }), don("A", 100_000, 0, { ngayDi: "2026-12-20" })]).doiTac[0]!.ngayDiGanNhat, "2026-12-20");
+  // Đơn cần trả lại đi ngày mai KHÔNG làm bên này «gấp»: ngày lấy theo đơn còn nợ (đi tuần sau).
+  assert.equal(gom([don("B", 950_000, 1_000_000, { ngayDi: "2026-12-25" }), don("B", 300_000, 0, { ngayDi: "2026-12-31" })]).doiTac[0]!.ngayDiGanNhat, "2026-12-31");
+  assert.equal(gom([don("Z", 950_000, 1_000_000, { ngayDi: "2026-12-25" })]).doiTac[0]!.ngayDiGanNhat, null);
+  assert.equal(ngayDiGanNhat([], HOM_NAY), null);
+});
+
+test("Thứ tự mặc định — bên chỉ có phần cần trả lại (không có ngày) đứng sau bên đang nợ; bên có mọi đơn còn nợ đã đi đứng trước bên sắp đi", () => {
+  const r = gom([
+    don("Z", 950_000, 1_000_000, { ngayDi: "2026-12-25" }), // chỉ cần trả lại
+    don("Y", 100_000, 0, { ngayDi: "2026-12-26" }), // còn nợ, sắp đi
+    don("A", 100_000, 0, { ngayDi: "2026-12-01" }), // còn nợ, đã đi
+  ]);
+  assert.deepEqual(r.doiTac.map((h) => [h.partyId, h.ngayDiGanNhat]), [["A", "2026-12-01"], ["Y", "2026-12-26"], ["Z", null]]);
+});
+
+test("Đầu ra cho màn KHÔNG mang mã người lập (chỉ là dữ liệu nội bộ của từng đơn) và không mang cờ nội bộ «chỉ Khách lẻ»", () => {
+  const r = gom([...viDu1(), don("L", 600_000)], ["L"]);
+  const khoa = new Set<string>();
+  JSON.stringify(r, (k, v) => (khoa.add(k), v));
+  assert.ok(khoa.has("orderId") && khoa.has("conLai"), "chống bài rỗng");
+  assert.ok(!khoa.has("nguoiLapId") && !khoa.has("chiKhachLe") && !JSON.stringify(r).includes("nv-"), [...khoa].join(","));
 });
 
 test("Khách lẻ tách riêng: không vào bốn ô tổng của đối tác, không vào danh sách đối tác; có tổng riêng", () => {

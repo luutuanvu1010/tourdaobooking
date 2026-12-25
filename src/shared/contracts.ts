@@ -3225,7 +3225,7 @@ export interface DoiTacNoDonDto {
 }
 /**
  * Một bên đặt của thẻ «Đối tác nợ»: `no` = cộng «Công nợ còn lại» các đơn DƯƠNG; `canTraLai` = cộng phần các đơn ÂM, đứng riêng — không tự trừ giữa các đơn (đặc tả ví dụ 4).
- * `traSau` + `thanhToanNgay` = `no`; `quaHan` nằm trong `traSau`. `ngayDiGanNhat` = ngày đi sớm nhất trong các đơn của hàng. Mọi số do máy chủ cộng; trang chỉ định dạng, lọc, đếm.
+ * `traSau` + `thanhToanNgay` = `no`; `quaHan` nằm trong `traSau`. `ngayDiGanNhat` = ngày đi sớm nhất trong các đơn còn nợ chưa đi của hàng (mọi đơn còn nợ đều đã đi: ngày đi muộn nhất; không có: null). Mọi số do máy chủ cộng; trang chỉ định dạng, lọc, đếm.
  */
 export interface DoiTacNoHangDto {
   partyId: string; ten: string; soDon: number;

@@ -38,13 +38,13 @@ Kết luận của người kiểm: làm được V1–V5 sau khi sửa các đi
 ## Ruling (quyết định của người thi công, chủ bác được)
 
 - **R1. Đơn trong Thùng rác KHÔNG vào thẻ. LỆCH CÓ CHỦ Ý so với đặc tả** (mục 3 «Đơn trong Thùng rác vẫn tính, hiện chữ "Đơn đã xoá" thay mã đơn»; mục 7). Lý do: ADR-0165 Đ2 và ADR-0238 Đ4 (đã duyệt, đứng trên đặc tả theo `CLAUDE.md` §2) quy định «số tính từ đơn thì lọc, số tính từ sổ thì giữ». Ba số của thẻ là số của Phiếu công nợ: tính từ đơn, cùng nguồn với cột «Còn thu» (`POST /api/ledger/balances`) và Phiếu, hai nơi này đã ẩn đơn đã xoá. Bài quét `tests/audit/thung-rac-quet-khung.mjs` giữ luật đó: làm theo đặc tả thì phải thêm route vào danh sách ngoại lệ, tức nới hàng rào, việc AI không được tự làm (N9, Điều 9.4). Quan sát chặn thật 24/12: bản đầu (đơn đã xoá vẫn tính) làm bài quét đỏ («thân có dấu maDon, id», «số còn tính đơn đã xoá»); thêm `is_trashed = 0` thì xanh. Hệ quả: với đối tác trả sau có đơn đã xoá còn nợ, dòng «trong đó trả sau» nhỏ hơn «Đang nợ» ở màn Hạn mức trả sau (màn đó vẫn tính đơn đã xoá theo lựa chọn C2 của chủ ngày 1/12). **Chờ chủ** câu 4.
-- **R2. «Chỉ mang loại Khách lẻ»** = hồ sơ đang mở loại «Khách lẻ» VÀ không phải «đối tác trả phí» (`VE_BEN_DAT_HUONG`, vị từ của dấu phí đưa đón, đúng lời kế hoạch «không viết vị từ thứ hai»). Đọc hiện trạng theo hồ sơ (không theo dấu chụp từng đơn) để một bên đặt không nằm ở hai nhóm; một câu cho cả tập hồ sơ (`benDatChiKhachLe`, hàm công bố của `orders`). Hồ sơ không còn mở loại đối tác nào mà còn đơn đại lý cũ thì nằm ở nhóm đối tác, không bị giấu sau nút «Khách lẻ». Khác đề nghị của người kiểm (dùng định nghĩa loại đối tác của `benDoiTacKhongLe`): giữ theo kế hoạch.
+- **R2 (ĐÃ THAY ngày 25/12, xem mục «Sửa sau lượt kiểm kế hoạch» điểm 2). Lời cũ:** «Chỉ mang loại Khách lẻ» = hồ sơ đang mở loại «Khách lẻ» VÀ không phải «đối tác trả phí» (`VE_BEN_DAT_HUONG`, vị từ của dấu phí đưa đón, đúng lời kế hoạch «không viết vị từ thứ hai»). Đọc hiện trạng theo hồ sơ (không theo dấu chụp từng đơn) để một bên đặt không nằm ở hai nhóm; một câu cho cả tập hồ sơ (`benDatChiKhachLe`, hàm công bố của `orders`). Hồ sơ không còn mở loại đối tác nào mà còn đơn đại lý cũ thì nằm ở nhóm đối tác, không bị giấu sau nút «Khách lẻ». Khác đề nghị của người kiểm (dùng định nghĩa loại đối tác của `benDoiTacKhongLe`): giữ theo kế hoạch.
 - **R3. Không migration.** Danh sách đơn đọc bốn view công bố sẵn có (`v_ord_order_state`, `v_ord_order_booker`, `v_ord_order_label`, `v_ord_don_tra_sau`) trong tệp nghiêm mới `src/modules/billing/doi-tac-no-repo.ts` (đã khai ở `STRICT`). Ngày đi lấy qua hàm công bố sẵn có `phaiThuNhieuDon` của `orders` (không view nào có ngày đi của đơn chưa huỷ).
 - **R4. Ví dụ 8** khoá bằng `dangNo + dangNoDichVu` của `GET /api/tra-sau/han-muc` (= `tong` của `noCacBenDat`), trên dữ liệu không có đơn «Hoàn thành» còn nợ và không có đơn trả sau đã xoá. Hai ngoại lệ đó (thẻ không tính, màn Hạn mức có tính) ghi ở báo cáo cho chủ; không sửa thẻ cho khớp.
 - **R5. Phân ô tổng theo đúng lời kế hoạch:** «Quá hạn» dùng hàm `quaHan` của `src/shared/tra-sau.ts` (đã hết ân hạn còn nợ), nên đơn đã qua hạn trả mà còn ân hạn và đơn trả sau chưa có hạn nằm ở «Trả sau trong hạn»; hình thức lấy theo `payment_term`, nên đơn «Trả lúc check-in» (là `PREPAID`) nằm ở «Thanh toán ngay chưa trả». Đơn mà Tour Đảo cần trả lại không bao giờ «quá hạn».
 - **R6. Chữ.** Chỉ dùng chữ có trong đặc tả đã duyệt hoặc chữ đang có sẵn trên Nền tảng (ô tìm «Tìm theo tên»; hai câu «Không tìm thấy bên nào tên …», «Không có bên nào trong nhóm này.» và «Xem thêm … bên» của chính màn này; khối lỗi kèm «Thử lại» của khung chung). Tổng riêng của khách lẻ nằm ngay trên nút lọc «Khách lẻ», không thêm nhãn.
 - **R7. Khoản chờ** = khoản nộp ở trạng thái chờ Kế toán xác nhận (`bil_agent_remittance`, gồm cả khoản văn phòng ghi thay). Số hiện là PHẦN của «Công nợ còn lại» đang chờ: không vượt số còn lại; đơn mà Tour Đảo cần trả lại thì 0. Khoản «Công ty thu» chờ đối chiếu KHÔNG hiện là chờ (kế hoạch: muốn hiện thì hỏi chủ).
-- **R8. «Ngày đi gần nhất»** = ngày đi SỚM NHẤT trong các đơn được tính của bên đó; ngày đã qua đứng trước ngày sắp tới; bên không có ngày đi đứng sau cùng. Trong một hàng: đơn quá hạn trước, rồi ngày đi sớm, rồi số còn lại lớn.
+- **R8 (ĐÃ THAY ngày 25/12, xem mục «Sửa sau lượt kiểm kế hoạch» điểm 1). Lời cũ:** «Ngày đi gần nhất» = ngày đi SỚM NHẤT trong các đơn được tính của bên đó; ngày đã qua đứng trước ngày sắp tới; bên không có ngày đi đứng sau cùng. Trong một hàng: đơn quá hạn trước, rồi ngày đi sớm, rồi số còn lại lớn.
 - **R9. Tài khoản lai** (kể cả Kế toán + Đối tác): route mới trả 403 với câu sẵn có của chi tiết một bên. `GET /api/ledger` không đổi.
 
 ## Bài canh đã khai (không thêm tên nào vào danh sách ngoại lệ)
@@ -91,6 +91,25 @@ Kết luận của người kiểm: làm được V1–V5 sau khi sửa các đi
 
 **Lệnh và kết quả sau khi sửa:** ghi ở báo cáo `docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac-ket-qua.md`.
 
+## Sửa sau lượt kiểm kế hoạch (25/12/2026)
+
+**Nguồn.** Kế hoạch tôi nhận trong lời giao việc là bản TRƯỚC lượt kiểm độc lập của phiên lập kế hoạch (phiên điều phối «Tách biệt hai luồng thanh toán A/B»). Sáng 25/12 phiên đó nhắn sang mục thêm sau lượt kiểm, tên «Sửa sau lượt kiểm kế hoạch (24/12/2026) — thắng các dòng phía trên khi lệch», mười điểm, kèm câu SQL và hàm của bản phần 1 viết dở bên đó. Đây là tin giữa hai phiên, **chưa qua tay chủ**: tôi đối chiếu từng điểm với mã và đặc tả đã duyệt rồi mới làm; điểm nào không khớp đặc tả thì không làm.
+
+| # | Điểm của lượt kiểm kế hoạch | Bản này |
+|---|---|---|
+| 1 | Giữ dòng theo từng đơn, kèm người lập; «ngày đi gần nhất» = ngày đi sớm nhất trong các đơn còn nợ chưa đi, mọi đơn còn nợ đều đã đi thì ngày muộn nhất | **Đã sửa.** `donNoDoiTac` (`src/modules/billing/doi-tac-no.ts`) trả từng đơn kèm `nguoiLapId`; thân trả cho Kế toán dựng từng trường nên không mang mã người lập (bài luật «Đầu ra cho màn KHÔNG mang mã người lập», bài route tổ chức). Hàm thuần `ngayDiGanNhat` thay R8; ba bài luật đỏ trước (cách cũ ra 20/12, 10/12 và ngày của đơn cần trả lại), xanh sau. Hệ quả: bên chỉ có phần cần trả lại không có ngày nên đứng sau bên đang nợ (điểm nhẹ của người kiểm V7) |
+| 2 | «Khách lẻ» không mượn vị từ phí đưa đón; đọc `v_pty_open_role` đúng định nghĩa | **Đã sửa, thay R2.** Cờ `chi_khach_le` nằm ngay trong câu `doi_tac_no_orders`: đang mở «Khách lẻ» và không mở loại đối tác nào khác, «loại đối tác» theo định nghĩa billing đang dùng cho hạn mức và «Duyệt trả sau» (nhóm EXTERNAL, hoặc nhóm OTHER có nhãn đối tác). Chỗ khác với cách cũ, đã có bài đỏ trước: hồ sơ «Khách lẻ» mang thêm loại không nằm trong danh sách được hưởng (tài xế đối tác) hoặc loại đã bị tắt hưởng nay về nhóm đối tác. Hàm `benDatChiKhachLe` và tệp kiểm của nó ở `orders` đã gỡ; hai tệp của `orders` trở lại đúng bản chính |
+| 3 | Đơn trong Thùng rác: nội bộ thấy «mã · Đơn đã xoá», không có nút «Mở Phiếu» | Xem mục «Đơn trong Thùng rác» bên dưới (lần lưu riêng) |
+| 4 | Số chờ không lấy từ `tranNop`; lấy từ khoản nộp chờ | Đã đúng từ V7 (câu riêng `remittances_pending_by_orders`, không trần 200) |
+| 5 | Quá hạn dùng `quaHan`; ân hạn và «chờ vé» thuộc «Trả sau trong hạn» | Đã đúng (R5) |
+| 6 | Ví dụ 3 chỉ đúng trước bước «Đối tác đã trả đủ»; bài kiểm ghim trước bước đó | Đã đúng: kịch bản Chrome dựng ví dụ 3 qua route thật và không bấm bước «Đối tác đã trả đủ» cho đơn của B; bài luật ghim số. Chưa thêm bài route riêng cho hai thẻ ngược chiều |
+| 7 | Ví dụ 8: dữ liệu so không có đơn «Hoàn thành» còn nợ; thêm một ca chứng minh chỗ khác | Nửa đầu đã đúng (R4). **Chưa làm** ca chứng minh chỗ khác: chưa tìm được đường thật dựng đơn «Hoàn thành» mà còn nợ trả sau |
+| 8 | Khai route ở các bài canh, tài liệu, sổ hàng rào | Đã làm từ V3, V6 |
+| 9 | Đo trước rồi mới quyết đổi đường đọc khoản khai | Đã làm ở V4. Số đo lại sau lượt sửa này: 100 mili giây (125, 100, 133) cho 550 đơn hiện, **23 câu** (bớt một câu vì cờ «Khách lẻ» nằm trong câu đọc đơn) |
+| 10 | Chữ chỉ lấy từ đặc tả, bảng tham chiếu, mã | Đã đúng (R6) |
+
+Thêm: bài route «đơn của thành viên tổ chức» nay đi đường thật (thành viên soạn thay mặt tổ chức, gửi người quản lý, người quản lý «Gửi đơn»), thay cho dữ liệu chèn tay.
+
 ## Chờ chủ
 
 1. Bài Hướng dẫn Kế toán đã chạm trần: cắt chữ cũ (người thi công đề xuất đoạn cắt), hay chưa thêm mục lần này, hay nới trần.
@@ -98,4 +117,4 @@ Kết luận của người kiểm: làm được V1–V5 sau khi sửa các đi
 3. Đơn «Trả lúc check-in»: «Thanh toán ngay chưa trả» (đang làm) hay cách khác.
 4. Đơn trong Thùng rác: không vào thẻ theo ADR-0165, ADR-0238 (đang làm), hay vẫn tính như đặc tả (cần lời duyệt riêng để thêm ngoại lệ vào bài quét). Người kiểm độc lập xếp mức nặng: phải có lời chủ trước khi gộp.
 5. Tệp bản nghiên cứu để hoàn tất V0.
-6. «Ngày đi gần nhất» đang là ngày đi sớm nhất trong các đơn của bên đó, kể cả ngày đã qua và đơn chỉ cần trả lại: giữ, hay cho bên đang nợ đứng trước bên chỉ có phần cần trả lại.
+6. (Đã đóng 25/12: «ngày đi gần nhất» làm theo mục «Sửa sau lượt kiểm kế hoạch» điểm 1.)

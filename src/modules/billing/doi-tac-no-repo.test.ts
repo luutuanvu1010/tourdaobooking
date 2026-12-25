@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { A, ACC, PARTNER, SUP, setup } from "../../../tests/audit/xac-nhan-khung.mjs";
 import { gieoBanChup } from "../../../tests/audit/gieo-ban-chup.mjs";
 import { gieoLyDoHuy } from "../../../tests/audit/huy-don.mjs";
+import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles.ts";
 import { donTinhCongNo } from "./doi-tac-no-repo.ts";
 
 type W = ReturnType<typeof setup>;
@@ -56,7 +57,7 @@ test("V1: đơn nháp, đơn chờ xác nhận (vẫn là nháp), đơn đã hu�
   const mo = chen(w, { ma: "TD-MO" });
   const ra = await doc(w);
   assert.deepEqual([...ra.keys()].sort(), ["TD-MO"], "chỉ đơn đã xác nhận, chưa «Hoàn thành», có bên đặt");
-  assert.deepEqual(ra.get("TD-MO"), { id: mo, order_code: "TD-MO", booker_party_id: BEN, tra_sau: 0, credit_due_at: null, credit_grace_until: null });
+  assert.deepEqual(ra.get("TD-MO"), { id: mo, order_code: "TD-MO", staff_id: A, booker_party_id: BEN, tra_sau: 0, credit_due_at: null, credit_grace_until: null, chi_khach_le: 0 });
 });
 
 test("V1: đơn đã qua bước «Đối tác đã trả đủ» mà chưa «Hoàn thành» VẪN ra", async () => {
@@ -89,6 +90,47 @@ test("V1: hình thức thanh toán và hai mốc hạn trả đi kèm từng đ�
     ["TD-NGAY", "TD-SAU", "TD-SAU-CHO-HAN"].map((m) => [ra.get(m)?.tra_sau, ra.get(m)?.credit_due_at, ra.get(m)?.credit_grace_until]),
     [[0, null, null], [1, "2026-12-20T03:00:00.000Z", "2026-12-20T15:00:00.000Z"], [1, null, null]],
   );
+});
+
+/** Hồ sơ dựng thẳng, mang đúng các loại vai đang mở trong `vai`. */
+function hoSo(w: W, id: string, vai: string[]): string {
+  w.sqlite.prepare("INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES (?, 'PERSON', ?, 1, ?, ?)").run(id, `Hồ Sơ ${id}`, AT, AT);
+  vai.forEach((v, i) => w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES (?, ?, ?, '2026-01-01', ?, ?)").run(`${id}-r${i}`, id, v, AT, AT));
+  return id;
+}
+
+// Sửa sau lượt kiểm kế hoạch (điểm 2): «Khách lẻ» = bên đặt ĐANG mang loại «Khách lẻ» và KHÔNG mang loại đối tác nào khác; «loại đối tác» theo đúng định nghĩa billing đang dùng
+// cho hạn mức và «Duyệt trả sau» (vai đang mở thuộc nhóm EXTERNAL, hoặc nhóm OTHER có nhãn đối tác) — KHÔNG mượn vị từ phí đưa đón (vị từ đó còn tuỳ danh sách được hưởng đang bật).
+test("V1: cờ «chỉ Khách lẻ» của từng đơn — chỉ «Khách lẻ» ⇒ 1; mang thêm một loại đối tác khác (kể cả loại không nằm trong danh sách được hưởng, hoặc đã bị tắt hưởng) ⇒ 0; không loại nào ⇒ 0", async () => {
+  const w = setup();
+  const ben: Record<string, string> = {
+    "TD-LE": hoSo(w, "pty-chi-le", [LOAI_NGUOI_MUA_MOI]),
+    "TD-LE-KHACH": hoSo(w, "pty-le-va-vai-thuong", [LOAI_NGUOI_MUA_MOI, "CUSTOMER"]), // CUSTOMER: nhóm OTHER, không có nhãn đối tác ⇒ vẫn chỉ là khách lẻ
+    "TD-LE-DL": hoSo(w, "pty-le-va-dai-ly", [LOAI_NGUOI_MUA_MOI, "TRAVEL_AGENCY"]),
+    "TD-LE-TX": hoSo(w, "pty-le-va-tai-xe-doi-tac", [LOAI_NGUOI_MUA_MOI, "DRIVER_EXTERNAL"]), // nhóm EXTERNAL nhưng KHÔNG nằm trong danh sách được hưởng
+    "TD-LE-CTV": hoSo(w, "pty-le-va-ctv-tat-huong", [LOAI_NGUOI_MUA_MOI, "COLLABORATOR"]), // loại bị tắt hưởng bên dưới
+    "TD-DL": hoSo(w, "pty-chi-dai-ly", ["TRAVEL_AGENCY"]),
+    "TD-TRONG": hoSo(w, "pty-khong-loai", []),
+  };
+  assert.equal(w.q("SELECT count(*) AS n FROM v_prc_beneficiary_role WHERE role_type_code = 'DRIVER_EXTERNAL'")[0].n, 0, "chống bài rỗng: loại này không nằm trong danh sách được hưởng");
+  w.sqlite.prepare("UPDATE prc_beneficiary_role SET active = 0 WHERE role_type_code = 'COLLABORATOR'").run();
+  for (const [ma, booker] of Object.entries(ben)) chen(w, { ma, booker });
+  chen(w, { ma: "TD-TK-DOI-TAC" });
+  const ra = await doc(w);
+  assert.deepEqual(
+    Object.fromEntries([...ra].map(([ma, r]) => [ma, r.chi_khach_le])),
+    { "TD-LE": 1, "TD-LE-KHACH": 1, "TD-LE-DL": 0, "TD-LE-TX": 0, "TD-LE-CTV": 0, "TD-DL": 0, "TD-TRONG": 0, "TD-TK-DOI-TAC": 0 },
+  );
+  // Đóng loại «Khách lẻ» thì thôi là khách lẻ (đọc vai ĐANG MỞ).
+  w.sqlite.prepare("UPDATE pty_party_role SET valid_to_date = '2026-06-30' WHERE party_id = ?").run(ben["TD-LE"]);
+  assert.equal((await doc(w)).get("TD-LE")?.chi_khach_le, 0);
+});
+
+test("V1: mỗi đơn kèm mã người lập (`staff_id` của đơn) — đầu ra nội bộ để phần «đối tác tự xem» lọc «đơn mình lập»", async () => {
+  const w = setup();
+  const id = chen(w, { ma: "TD-NGUOI-LAP" });
+  w.sqlite.prepare("UPDATE orders SET staff_id = ? WHERE id = ?").run(PARTNER, id);
+  assert.equal((await doc(w)).get("TD-NGUOI-LAP")?.staff_id, PARTNER);
 });
 
 test("V1: thứ tự ổn định theo mã đơn", async () => {

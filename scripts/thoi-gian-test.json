@@ -1146,6 +1146,5 @@
  "src/modules/billing/doi-tac-no-luat.test.ts": 0.2,
  "src/modules/billing/doi-tac-no-repo.test.ts": 1.4,
  "src/modules/billing/doi-tac-no-route.test.ts": 2.5,
- "src/modules/billing/doi-tac-no-toc-do.test.ts": 4.3,
- "src/modules/orders/ben-dat-chi-khach-le.test.ts": 1.0
+ "src/modules/billing/doi-tac-no-toc-do.test.ts": 4.3
 }
