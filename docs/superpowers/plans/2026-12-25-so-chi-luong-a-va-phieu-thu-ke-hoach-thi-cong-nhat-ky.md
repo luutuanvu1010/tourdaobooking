@@ -88,7 +88,7 @@ Trước L2, ba nợ người kiểm L1 tìm ra: (a) đổi khách của đơn d
 | Kế toán ghi được người thu là thành viên của tổ chức đặt đơn | nhập và sửa khoản thu dùng `nguoiGiuCoQuyenDoiTac`, 409 câu ADR-0284 Đ11 |
 | Bốn chỗ chưa ai canh | thêm bài: `GIAM_GIA_BEN_DAT` ở trigger; dấu dự kiến ở «Gửi xác nhận»; giảm giá bên đặt ở điều chỉnh; Kế toán huỷ khoản chờ khi vé đã gửi, đã dùng |
 
-Hành vi đang có, chủ CHƯA quyết đổi gì (bài chỉ ghim lại): Kế toán huỷ khoản tiền mặt báo sai sau khi vé đã gửi khách thì không vé nào bị thu; vé đã dùng giữ nguyên, vé chưa dùng quét ra vàng `CHUA_THU_DU`, người quét vẫn cho đi được.
+Hành vi đang có, được chủ chốt giữ cùng ngày (lời ở cuối tệp kế hoạch; bài ghim lại): Kế toán huỷ khoản tiền mặt báo sai sau khi vé đã gửi khách thì không vé nào bị thu; vé đã dùng giữ nguyên, vé chưa dùng quét ra vàng `CHUA_THU_DU`, người quét vẫn cho đi được.
 
 ## L3 — hai số của khách trên đơn (25/12/2026; người thi công ghi, CHƯA có người kiểm độc lập)
 
@@ -104,6 +104,7 @@ Chỉ phần máy chủ, luật thuần, DTO; màn là L4. K = `orders.declared_
 - `src/so-luong-a-dau-0.test.ts` xanh 9/9, KHÔNG chụp lại mẫu; khoá DTO mới `nhoThuHo` khai ở `KHOA_DTO_MOI` và phải bằng 0.
 - E2E mới `tests/e2e/tien-khach-tren-don.mjs`, bộ đầu tiên chạy đơn dấu 1 trên D1 cục bộ tạm; đặt mốc rồi dừng mốc trong lượt chạy.
 - E2E 25 bộ trên D1 cục bộ, xanh hết: orders, nhap-rieng-tu, thung-rac, trip, xac-nhan-don, ban-hang-phu-trach, gui-don, dat-coc, booker, cong-no-dai-ly, tinh-thu-hoa-hong, phi-don-ben-dat, sua-so-khach, coc-don-huy, so-dai-ly-dot-2, dieu-chinh-duyet, phan-dinh, tra-sau, tra-luc-checkin, tien-khach-tren-don, khoan-nop, khoan-nop-thay, so-tien, ve-dien-tu, gop-ho-so.
+- Nhóm bài liên quan (orders, billing, receipt, dispatch, ve-dien-tu, shared, các bài sổ sách ở gốc `src/`): xanh, trừ MỘT bài chập chờn có từ trước: `src/modules/orders/khong-can-gio-don.test.ts` «Tắt (gieo) ⇒ như hôm nay…», chạy riêng trên bản `fcd076871` cũng đỏ 3 trên 10 lượt. Đoán: hai lần bấm công tắc rơi vào cùng một mili giây. CHƯA sửa, ngoài phạm vi L3.
 - Chưa chạy: `npm test` trọn bộ, kịch bản Chrome (điều phối chạy).
 
 ### Người thi công tự chọn ở L3 (người kiểm soi lại)

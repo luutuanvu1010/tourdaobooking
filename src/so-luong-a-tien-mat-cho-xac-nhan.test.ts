@@ -240,7 +240,7 @@ test("danh sách khoản nộp chờ: tiền mặt nhân viên chờ không bị
   assert.deepEqual(ds.ds.map((k: any) => k.coCongTyCho), [false]);
 });
 
-// Chủ dự án CHƯA quyết đổi gì ở ca này: bài ghim hành vi đang có để mọi lần đổi sau đều thấy.
+// Chủ dự án chốt 25/12/2026 (chọn «1», làm rõ ADR-0287 mục 6): vé đã gửi khách giữ cảnh báo vàng, người quét gọi văn phòng rồi quyết; «khoá lại» chỉ áp cho vé CHƯA gửi.
 test("Kế toán huỷ khoản chờ khi vé đã gửi khách và một vé đã dùng: vé đã dùng giữ nguyên, vé chưa dùng không bị thu nhưng quét ra cảnh báo vàng «chưa thu đủ»", async () => {
   const w = await dung();
   await datMocSo(w);
