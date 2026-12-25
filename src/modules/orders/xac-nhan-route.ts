@@ -983,8 +983,12 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
     const b = (await readJson(request)) as Record<string, unknown> | null;
     if (!b || typeof b !== "object" || typeof b.bat !== "boolean") return error(400, "invalid_input", "Chọn bật hoặc tắt.");
     const now = new Date();
-    if ((await docKhongCanGioDon(env.DB, now.toISOString())) !== b.bat) {
-      const at = lanSau(await khongCanGioMoiNhat(env.DB), now);
+    // Hai lần đổi trong CÙNG một mili giây: dòng sau mang mốc +1 ms (`lanSau`), nên phải đọc ở mốc muộn hơn giữa «bây giờ» và dòng mới nhất — đọc theo «bây giờ» thì Tắt xong vẫn trả Bật.
+    const moiNhat = await khongCanGioMoiNhat(env.DB);
+    let luc = moiNhat !== null && moiNhat > now.toISOString() ? moiNhat : now.toISOString();
+    if ((await docKhongCanGioDon(env.DB, luc)) !== b.bat) {
+      const at = lanSau(moiNhat, now);
+      luc = at;
       try {
         await env.DB.batch([
           cauThemKhongCanGio(env.DB, { id: crypto.randomUUID(), bat: b.bat, at, by: staff.id }),
@@ -995,7 +999,7 @@ export const xacNhanRoutes = (xetDatGap: XetDatGapSua) => [
         throw e;
       }
     }
-    return json({ bat: await docKhongCanGioDon(env.DB, new Date().toISOString()), doiDuoc: true } satisfies KhongCanGioDonResponse);
+    return json({ bat: await docKhongCanGioDon(env.DB, luc), doiDuoc: true } satisfies KhongCanGioDonResponse);
   }),
 
   // CÔNG TẮC «ĐƠN ĐỐI TÁC KHÔNG CẦN ĐỦ TÊN KHÁCH» (ADR-0228 Đ2, chủ duyệt 22/11/2026): khuôn công tắc giờ đón. Đổi công tắc không chạm đơn nào (dấu chụp lúc lập đơn).

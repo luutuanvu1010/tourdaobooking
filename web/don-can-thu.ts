@@ -3,6 +3,7 @@
 // `POST /api/orders/can-thu` (chỉ đọc) rồi điền MỘT dòng, cùng chữ với «Việc của tôi» (`dongCanThu`). Lỗi, hết phiên, mất mạng, đơn huỷ ⇒ chỗ tiền giữ ẩn như «Còn thu» của đơn khác, không đoán.
 import type { CanThuNhieuDonResponse } from "../src/shared/contracts.ts";
 import { dongCanThu } from "../src/shared/can-thu-khach.ts";
+import { api } from "./api";
 import { h, replaceChildren } from "./dom.ts";
 import { vnd } from "./format.ts";
 
@@ -13,9 +14,7 @@ async function dien(goc: HTMLElement): Promise<void> {
   for (let i = 0; i < o.length; i += 100) {
     const lo = o.slice(i, i + 100);
     try {
-      const r = await fetch("/api/orders/can-thu", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderIds: lo.map((x) => x.dataset.canThu) }) });
-      if (!r.ok) continue;
-      const { canThu } = (await r.json()) as CanThuNhieuDonResponse;
+      const { canThu } = await api<CanThuNhieuDonResponse>("/api/orders/can-thu", { method: "POST", body: { orderIds: lo.map((x) => x.dataset.canThu) } });
       for (const x of lo) {
         const c = canThu[x.dataset.canThu!];
         const dong = c && dongCanThu(c, vnd)[0];
@@ -26,7 +25,7 @@ async function dien(goc: HTMLElement): Promise<void> {
         x.hidden = false;
       }
     } catch {
-      /* mất mạng: giữ ẩn */
+      /* lỗi, mất mạng: giữ ẩn */
     }
   }
 }

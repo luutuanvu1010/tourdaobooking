@@ -113,3 +113,15 @@ test("ADR-0227 × ADR-0228: Bật «không cần giờ đón» + TẮT «Chặn 
   assert.equal(r.json.nhanh, "B");
   assert.equal(trangThai(w, o.id), "confirmed");
 });
+
+test("hai lần đổi trong cùng một mili giây (đồng hồ đứng yên): câu trả lời luôn đúng trạng thái vừa đặt", async (t) => {
+  const w = setup();
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  await bat(w, true);
+  await bat(w, false);
+  await bat(w, true);
+  await bat(w, true);
+  await bat(w, false);
+  t.mock.timers.tick(10);
+  assert.equal((await w.call("GET", URL, { as: SUP })).json.bat, false);
+});

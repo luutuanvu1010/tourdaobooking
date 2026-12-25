@@ -53,7 +53,7 @@ test("câu 11: hộp «Đặt ngày kết thúc» nói chỉ đặt được m�
 
 test("câu 5: cờ «đang chờ xác nhận» đi từ danh sách tới thẻ đơn và từ yêu cầu mở tới huy hiệu trang đơn (quét mã nguồn, không chạy giao diện)", () => {
   // Danh sách: thẻ được dựng từ trường của OrderSummaryDto — phải chép cờ sang dữ liệu thẻ, và thẻ phải đưa cờ vào hàm nhãn chung.
-  assert.match(doc("web/orders.ts"), /dangCho: o\.dangCho,/, "danh sách chép cờ sang thẻ");
+  assert.match(doc("web/orders.ts"), /orderCard\(\{ \.\.\.o, /, "danh sách đưa NGUYÊN dòng đơn (kèm cờ `dangCho`) sang thẻ");
   assert.match(doc("web/order-card.ts"), /dangCho\?: true \| undefined;/, "dữ liệu thẻ có trường cờ");
   assert.match(doc("web/order-card.ts"), /const tt = trangThaiHienThi\(o\);/, "thẻ đưa cả dữ liệu (kèm cờ) vào hàm nhãn chung, không tự chép nhãn");
   // Trang chi tiết: cờ = có yêu cầu xác nhận đang mở (cùng nguồn với dải «Chờ xác nhận · còn N phút»).
