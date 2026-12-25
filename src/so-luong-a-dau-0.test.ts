@@ -1,0 +1,204 @@
+// BÀI HỒI QUY «đơn dấu 0» của ADR-0283 / ADR-0284 (kế hoạch 2026-12-25-so-chi-luong-a-va-phieu-thu, luật 1): đơn theo luật cũ KHÔNG đổi một số, một chữ, một trạng thái.
+// Mẫu `tests/audit/so-luong-a-dau-0.mau.json` chụp trên mã TRƯỚC khi có dấu luật sổ (commit e761a773b), qua ứng dụng thật (SQLite tạm). Chạy lại ở cuối MỖI lát L1–L9.
+// Mỗi bước chụp: đơn, khoản thu, Phiếu công nợ, biên nhận, hoa hồng, vé, cột «Còn thu», nhật ký, và mọi dòng thô của `orders`, khoản thu, phiếu, dòng sổ, khoản nộp.
+// Bài đỏ = hành vi của đơn cũ đã đổi: SỬA MÃ, không chụp lại mẫu. Chụp lại (`GHI_MAU_DAU_0=1 node --test …`) chỉ khi một ADR khác đổi đơn cũ có chủ đích, nêu rõ trong lời lưu.
+// Chưa ai đặt mốc bắt đầu ở bài này ⇒ mọi đơn, kể cả đơn của đối tác, phải chạy luật cũ. Tên người, SĐT là GIẢ.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+// tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
+import { ADM, BEN, DT, HDV, KT, NCC, QL, SALES, SUP, capHanMuc, dichVuDau, donA, donB, donC, dung, dvBaLoai, dvCoPhi, dvMau, ghiNop, ghiThay, khoanCuoi, ngayVN, nopThang, phuTrach, suaSoKhach, than, thu, xacNhanNop } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+
+const MAU = new URL("../tests/audit/so-luong-a-dau-0.mau.json", import.meta.url);
+const GHI = process.env.GHI_MAU_DAU_0 === "1";
+type Muc = Record<string, unknown>;
+const mau: Record<string, Muc[]> = GHI ? {} : JSON.parse(readFileSync(MAU, "utf8"));
+
+/** Khoá, cột MỚI của ADR-0283/0284: không có trong mẫu; ở đơn dấu 0 phải mang đúng giá trị «không có gì» này. */
+const COT_MOI: Record<string, readonly unknown[]> = {};
+const KHOA_DTO_MOI: Record<string, readonly unknown[]> = {};
+function boMoi(o: Record<string, unknown>, moi: Record<string, readonly unknown[]>, cho: string): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(o).filter(([k, v]) => {
+    if (!(k in moi)) return true;
+    assert.ok(moi[k]!.includes(v), `${cho}: ${k} = ${String(v)} ở đơn luật cũ`);
+    return false;
+  }));
+}
+
+const HOM_NAY = ngayVN(0);
+const lechNgay = (d: string) => `N${Math.round((Date.parse(d) - Date.parse(HOM_NAY)) / 86400e3) >= 0 ? "+" : ""}${Math.round((Date.parse(d) - Date.parse(HOM_NAY)) / 86400e3)}`;
+/** Bỏ phần đổi theo lần chạy: định danh, mã đơn, giờ, ngày (đổi thành số ngày lệch hôm nay), mã QR. Số tiền và chữ giữ nguyên. */
+function chuan(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(chuan);
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, v]) => [chuan(k), k === "payload" && typeof v === "string" ? `QR ${/54\d\d(\d+?)5802VN/.exec(v)?.[1] ?? "không số tiền"}` : chuan(v)]));
+  if (typeof x !== "string") return x;
+  return x
+    .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "«lúc»")
+    .replace(/TD-?\d{8}-?\d{4}/g, "«mã đơn»")
+    .replace(/(?<![0-9a-f])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-f])/g, (u) => (GIU.get(u) ?? "«id»"))
+    .replace(/\b(20\d\d-\d\d-\d\d)\b/g, (_, d: string) => (d === "2026-01-01" || d === "2026-10-01" ? d : lechNgay(d)))
+    .replace(/\b(\d\d)\/(\d\d)\/(20\d\d)\b/g, (_, d: string, m: string, y: string) => lechNgay(`${y}-${m}-${d}`))
+    .replace(/ảnh [0-9a-f]{8}\b/g, "ảnh «id»")
+    .replace(/\b\d\d:\d\d(:\d\d)?\b/g, "«giờ»");
+}
+const GIU = new Map([[ADM, "ADM"], [DT, "DT"], [HDV, "HDV"], [KT, "KT"], [QL, "QL"], [SALES, "SALES"], [SUP, "SUP"]]);
+
+type W = Awaited<ReturnType<typeof dung>>;
+const doc = async (w: W, duong: string, as: string, method = "GET", body?: unknown) => {
+  const r = await w.call(method, duong, { as, ...(body === undefined ? {} : { body }) });
+  return { ma: r.status, than: r.json ?? r.text };
+};
+/** Mọi điều người dùng hoặc sổ thấy về một đơn. */
+async function chup(w: W, id: string): Promise<Muc> {
+  const don = (await doc(w, `/api/orders/${id}`, SUP)) as { ma: number; than: any };
+  if (don.than?.order) don.than.order = boMoi(don.than.order, KHOA_DTO_MOI, "order");
+  if (Array.isArray(don.than?.history)) don.than.history = (don.than.history as unknown[]).map((h) => JSON.stringify(chuan(h))).sort();
+  const dong = (sql: string) => w.q(sql, id).map((r: Record<string, unknown>) => ({ ...r }));
+  return chuan({
+    don,
+    khoanThu: await doc(w, `/api/orders/${id}/payments`, SUP),
+    phieuKeToan: await doc(w, `/api/orders/${id}/cong-no-dai-ly`, KT),
+    phieuDoiTac: await doc(w, `/api/orders/${id}/cong-no-dai-ly`, DT),
+    bienNhan: await doc(w, `/api/orders/${id}/receipt`, SUP),
+    hoaHong: await doc(w, `/api/orders/${id}/thuong-mai`, KT),
+    ve: await doc(w, `/api/ve/don/${id}`, ADM),
+    conThu: await doc(w, "/api/ledger/balances", KT, "POST", { orderIds: [id] }),
+    csdlDon: dong("SELECT * FROM orders WHERE id = ?").map((r) => boMoi(r, COT_MOI, "orders")),
+    csdlThu: dong("SELECT * FROM bil_payment_receipt WHERE order_id = ? ORDER BY rowid"),
+    csdlPhieu: dong("SELECT * FROM bil_posting WHERE order_id = ? ORDER BY rowid"),
+    csdlSo: dong("SELECT * FROM bil_debt_line WHERE order_id = ? ORDER BY rowid"),
+    csdlNop: dong("SELECT * FROM bil_agent_remittance WHERE order_id = ? ORDER BY rowid"),
+    nhatKy: dong("SELECT action, detail, staff_id FROM audit_log WHERE order_id = ? ORDER BY rowid"),
+  }) as Muc;
+}
+
+/** Một ca: chạy `viec` với hàm `ghi(bước, kết quả lệnh)`; mỗi bước chỉ giữ phần KHÁC bước trước (mẫu gọn, đọc được cái gì vừa đổi). */
+function ca(ten: string, viec: (ghi: (w: W, id: string, buoc: string, r?: { status: number; json: unknown; text: string }) => Promise<void>) => Promise<void>) {
+  test(`đơn dấu 0 không đổi: ${ten}`, async () => {
+    const thay: Muc[] = [];
+    let truoc: Muc = {};
+    await viec(async (w, id, buoc, r) => {
+      const nay = await chup(w, id);
+      const doi = Object.fromEntries(Object.entries(nay).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(truoc[k])));
+      const loi = r && r.status >= 400 ? { loi: chuan(r.json ?? r.text) } : {};
+      thay.push(JSON.parse(JSON.stringify({ buoc, ...(r ? { ma: r.status, ...loi } : {}), ...doi })));
+      truoc = nay;
+    });
+    assert.ok(thay.length >= 3, "chống bài rỗng");
+    if (GHI) { mau[ten] = thay; writeFileSync(MAU, `{\n${Object.entries(mau).map(([k, v]) => `${JSON.stringify(k)}: [\n${v.map((b) => JSON.stringify(b)).join(",\n")}\n]`).join(",\n")}\n}\n`); return; }
+    assert.deepEqual(thay.map((b) => b.buoc), mau[ten]!.map((b) => b.buoc));
+    thay.forEach((b, i) => assert.deepEqual(b, mau[ten]![i], `${ten} — bước «${String(b.buoc)}»`));
+  });
+}
+
+const dvHomNay = (dv: Record<string, unknown> = dvMau()) => ({ ...dv, departDate: HOM_NAY });
+const buoc = (w: W, id: string, ten: "delivered" | "completed", as = KT) => w.call("POST", `/api/orders/${id}/${ten}`, { as, body: {} });
+const huy = (w: W, id: string) => w.call("POST", `/api/orders/${id}/status`, { as: ADM, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } });
+const doiKhach = async (w: W, id: string, them: Record<string, unknown>) => {
+  const o = (await w.call("GET", `/api/orders/${id}`, { as: ADM })).json.order;
+  return w.call("PUT", `/api/orders/${id}/booker`, { as: ADM, body: { customerName: o.customerName, customerPhone: o.customerPhone, expectedUpdatedAt: o.updatedAt, ...them } });
+};
+
+ca("văn phòng lập cho đối tác, khai khách trả trước 500.000 ₫, nộp đủ, chốt, Hoàn thành", async (ghi) => {
+  const w = await dung();
+  const nhap = await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN, declaredDeposit: 500_000 }, [dvHomNay()]) });
+  const id = nhap.json.order.id as string;
+  await ghi(w, id, "nháp", nhap);
+  await ghi(w, id, "xác nhận", await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } }));
+  phuTrach(w, id);
+  await ghi(w, id, "chốt khi còn nợ", await buoc(w, id, "delivered", HDV));
+  await ghi(w, id, "nộp đủ", await ghiThay(w, id, 997_500));
+  await ghi(w, id, "Kế toán xác nhận khoản nộp", await xacNhanNop(w, id));
+  await ghi(w, id, "chốt", await buoc(w, id, "delivered", HDV));
+  await ghi(w, id, "Hoàn thành", await buoc(w, id, "completed"));
+});
+
+ca("đối tác tự lập, Trả sau: nộp một phần rồi nộp nốt (ADR-0286)", async (ghi) => {
+  const w = await dung();
+  assert.equal((await capHanMuc(w, BEN, 2_000_000)).status, 201);
+  const id = await donA(w, { paymentTerm: "CREDIT" }, [dvHomNay()]);
+  await ghi(w, id, "đã gửi đơn");
+  await ghi(w, id, "nộp một phần", await ghiNop(w, id, 400_000));
+  await ghi(w, id, "Kế toán xác nhận phần đầu", await xacNhanNop(w, id));
+  await ghi(w, id, "nộp nốt", await ghiNop(w, id, 597_500));
+  await ghi(w, id, "Kế toán xác nhận phần sau", await xacNhanNop(w, id));
+  await ghi(w, id, "chốt", await buoc(w, id, "delivered"));
+  await ghi(w, id, "Hoàn thành", await buoc(w, id, "completed"));
+});
+
+ca("sửa số khách vượt hạn mức (ADR-0285), QR theo số chọn", async (ghi) => {
+  const w = await dung({ moiKhach: 200_000, theoLoai: { treEm: 0, nguoiCaoTuoi: 300_000 } });
+  assert.equal((await capHanMuc(w, BEN, 1_700_000)).status, 201);
+  const id = await donB(w, { paymentTerm: "CREDIT" }, [dvBaLoai({ adult: 2, child: 1, senior: 1 })]);
+  assert.equal((await capHanMuc(w, BEN, 1_050_000)).status, 201);
+  const xemQr = (so: number) => w.call("GET", `/api/orders/${id}/cong-no-dai-ly?soTien=${so}`, { as: SALES });
+  await ghi(w, id, "đã xác nhận");
+  await ghi(w, id, "sửa số khách vượt hạn mức", await suaSoKhach(w, id, dichVuDau(w, id), { adult: 1, child: 2, senior: 1 }, SALES));
+  const qr = await xemQr(50_000);
+  assert.deepEqual([qr.status, qr.json.phieu.qr.soTien, /540550000/.test(qr.json.phieu.qr.payload)], [200, 50_000, true]);
+  await ghi(w, id, "QR quá mức", await xemQr(1_000_001));
+  await ghi(w, id, "trả phần vượt", await ghiThay(w, id, 50_000));
+  await ghi(w, id, "Kế toán xác nhận", await xacNhanNop(w, id));
+  await ghi(w, id, "sửa lại số khách", await suaSoKhach(w, id, dichVuDau(w, id), { adult: 1, child: 2, senior: 1 }, SALES));
+});
+
+ca("đơn có phí đưa đón", async (ghi) => {
+  const w = await dung({ tyLeBp: 1000, phi: true });
+  const id = await donB(w, {}, [dvCoPhi(25_000)]);
+  await ghi(w, id, "đã xác nhận");
+  await ghi(w, id, "nộp đủ", await ghiThay(w, id, 950_000));
+  await ghi(w, id, "Kế toán xác nhận", await xacNhanNop(w, id));
+  await ghi(w, id, "đổi khách sang Khách lẻ (có phí)", await doiKhach(w, id, { newBooker: { fullName: "Người Mua", phone: "0988777666" } }));
+  await ghi(w, id, "huỷ", await huy(w, id));
+});
+
+ca("«Trả lúc check-in»: hướng dẫn viên thu tiền mặt của khách, quyết toán, chốt", async (ghi) => {
+  const w = await dung({ checkin: true });
+  const id = await donB(w, { traLucCheckin: true, declaredDeposit: 500_000 }, [dvHomNay()]);
+  phuTrach(w, id);
+  await ghi(w, id, "đã xác nhận");
+  await ghi(w, id, "hướng dẫn viên thu", await thu(w, id, HDV, 550_000, "toi"));
+  await ghi(w, id, "đối tác nộp phần giữ", await nopThang(w, id, 447_500));
+  await ghi(w, id, "chốt", await buoc(w, id, "delivered", HDV));
+  await ghi(w, id, "hướng dẫn viên nộp", await nopThang(w, id, 550_000, `pty-${HDV}`));
+  await ghi(w, id, "Hoàn thành", await buoc(w, id, "completed"));
+});
+
+ca("vé nhà cung cấp bán tại quầy: tiền trả tại quầy", async (ghi) => {
+  const w = await dung();
+  const id = await donB(w, {}, [dvHomNay(dvMau("ZQ1"))]);
+  await ghi(w, id, "đã xác nhận");
+  await ghi(w, id, "khách trả tại quầy", await thu(w, id, SALES, 1_050_000, { nhaCungCapPartyId: NCC }));
+  await ghi(w, id, "Kế toán xác nhận quầy đã nhận", await w.call("POST", `/api/ledger/counterparty-receipts/${String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ?", id)[0].id)}/confirm`, { as: KT, body: {} }));
+  await ghi(w, id, "chốt", await buoc(w, id, "delivered"));
+});
+
+ca("huỷ đơn của đối tác đã khai cọc và đã nộp", async (ghi) => {
+  const w = await dung();
+  const id = await donA(w, { declaredDeposit: 500_000 });
+  await ghi(w, id, "đã gửi đơn");
+  await ghi(w, id, "nộp đủ", await ghiNop(w, id, 997_500));
+  await ghi(w, id, "Kế toán xác nhận", await xacNhanNop(w, id));
+  await ghi(w, id, "huỷ", await huy(w, id));
+});
+
+ca("đơn của tổ chức đối tác; đổi khách sang «Khách lẻ» khi đơn không có phí", async (ghi) => {
+  const w = await dung();
+  const id = await donC(w);
+  await ghi(w, id, "đã gửi đơn");
+  await ghi(w, id, "đổi sang đối tác khác", await doiKhach(w, id, { bookerPartyId: BEN }));
+  await ghi(w, id, "đổi sang Khách lẻ", await doiKhach(w, id, { newBooker: { fullName: "Người Mua", phone: "0988777666" } }));
+});
+
+ca("đơn «Khách lẻ»: Công ty thu, chốt, Hoàn thành", async (ghi) => {
+  const w = await dung();
+  const r = await w.call("POST", "/api/orders", { as: SALES, body: than({ declaredDeposit: 300_000 }, [dvHomNay()]) });
+  const id = r.json.order.id as string;
+  await ghi(w, id, "nháp", r);
+  await ghi(w, id, "xác nhận", await w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } }));
+  await ghi(w, id, "khách trả nốt vào tài khoản Công ty", await thu(w, id, SALES, 750_000, "cong_ty", "BANK_TRANSFER"));
+  await ghi(w, id, "Kế toán xác nhận khoản thu", await w.call("POST", `/api/ledger/company-receipts/${khoanCuoi(w, id)}/confirm`, { as: KT, body: { maGiaoDich: "FT0001", soThucChuyen: 750_000 } }));
+  await ghi(w, id, "Bán hàng nộp phần đã thu", await nopThang(w, id, 300_000, String(w.q("SELECT collector_party_id AS b FROM bil_payment_receipt WHERE order_id = ? ORDER BY rowid LIMIT 1", id)[0].b)));
+  await ghi(w, id, "chốt", await buoc(w, id, "delivered"));
+  await ghi(w, id, "Hoàn thành", await buoc(w, id, "completed"));
+});
