@@ -106,7 +106,7 @@ for (const [ten, thuocPhan] of [["vé quầy", quay.thuocPhan], ["Tour Đảo", 
     if (thuocPhan === "tour_dao") { // còn phải thu hộ 50.000 thì chưa chốt được: hướng dẫn viên thu lại
       await assert.rejects(bamChot(w, id), /Còn 50\.000 ₫ tiền mặt phải thu hộ của khách/);
       assert.equal((await thu(w, id, HDV, 50_000, "toi")).status, 201);
-      assert.equal((await xacNhanTienMat(w, khoanCuoi(w, id), KT, { vuotDaXem: 50_000 })).status, 200);
+      assert.equal((await xacNhanTienMat(w, khoanCuoi(w, id))).status, 200);
     }
     const rong = thuocPhan === "tour_dao" ? 2_050_000 : 2_000_000;
     const so = async () => { const p = await phieuDu(w, id); return [p.tong, p.daThu, p.conLai]; };

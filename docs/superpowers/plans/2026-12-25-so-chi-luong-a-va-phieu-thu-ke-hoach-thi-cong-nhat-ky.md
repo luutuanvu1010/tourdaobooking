@@ -554,3 +554,11 @@ Viết theo ADR, phải đối lại sau khi ghép:
 
 - Bên đặt cũng là nhà cung cấp: trần nút «Công ty trả» và nhóm «Công ty nợ» đọc số dư sổ, gồm cả giá vốn; Phiếu không gồm. Trả từng phần, trả hết, trả một lần cả hai món: Phiếu không nhảy, sổ về 0. Hai bài ở `src/so-luong-a-so-cong-no.test.ts`, ca sổ vàng `SV-LA-38` (chờ xác nhận).
 - Hoàn tiền trước bước chốt, thuộc phần quầy hay phần Tour Đảo: số thu hộ chụp trên phiếu chốt, dòng thu hộ, «Đã thu» của Phiếu đều là số ròng sau khoản hoàn. Hai bài ở `src/so-luong-a-hoan-phan-quay.test.ts`, chạy kèm mọi kiểm `LA-*`.
+
+### Bằng chứng của lượt ghép (26/12/2026, sau khi ghép `f68b56684`)
+
+- Nhóm bài liên quan, 708 tệp: 7.713 bài, 2 đỏ ở lượt đó (đơn X14 chưa gửi số vượt đã thấy theo luật mới của L5), đã sửa, chạy lại hai tệp quét Thùng rác thì xanh; 2 bài «để sau» có sẵn. `src/so-luong-a-dau-0.test.ts` xanh, không chụp lại mẫu.
+- E2E 8/8 mục xanh: tien-khach-tren-don, so-luong-a-vi-du, khoan-nop, khoan-nop-thay, tra-luc-checkin; lượt trước đó thêm cong-no-dai-ly, dieu-chinh-duyet cũng xanh.
+- Chrome 390 và 1280, có axe: `hai-luong-tien-smoke` 32/32, `chot-cach-moi-smoke` 6/6, `so-cong-no-so-moi-smoke` 12/12.
+- Phép phá: bảy ở `LA-7`…`LA-9`, ba ở ô nhờ thu hộ, hai ở nhãn «Đơn đã xoá» của đơn đã chốt; một phép ban đầu lọt ở khung quét Thùng rác (chi tiết đối tác không nằm trong lượt quét), đã thêm bài riêng.
+- Chưa chạy: `npm test` trọn bộ, `test:e2e` trọn bộ, người chấm giao diện, iPhone thật.

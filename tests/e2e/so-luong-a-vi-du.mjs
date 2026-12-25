@@ -52,7 +52,13 @@ const LENH = {
     return call(KT, "POST", `/api/orders/${x.id}/khoan-nop/${n.id}/xac-nhan`, { maGiaoDich: `LA${tag.toUpperCase()}${String(++demMa).padStart(3, "0")}`, soThucChuyen: n.amount });
   },
   huong_dan_vien_thu: (x, b) => call(HDV, "POST", `/api/orders/${x.id}/payments`, { soTien: b.so_tien, hinhThuc: "CASH", nguoiThu: "toi" }),
-  ke_toan_xac_nhan_tien_mat: async (x) => call(KT, "POST", `/api/ledger/counterparty-receipts/${await khoan(x.id)}/confirm`, {}),
+  // Như màn của Kế toán: đọc số đối tác còn nợ trước khi bấm, khoản vượt thì gửi kèm số vượt đã thấy (lời chủ 25/12/2026).
+  ke_toan_xac_nhan_tien_mat: async (x) => {
+    const p = phai(await call(KT, "GET", `/api/orders/${x.id}/payments`), 200, "tiền của đơn").body;
+    const rid = await khoan(x.id);
+    const vuot = Math.max(0, p.lanThu.find((l) => l.id === rid).soTien - Math.max(0, p.noDoiTac?.no ?? 0));
+    return call(KT, "POST", `/api/ledger/counterparty-receipts/${rid}/confirm`, vuot > 0 ? { vuotDaXem: vuot } : {});
+  },
   khach_tra_quay: (x, b) => call(BAN, "POST", `/api/orders/${x.id}/payments`, { soTien: b.so_tien, hinhThuc: "CASH", nguoiThu: { nhaCungCapPartyId: NCC } }),
   huong_dan_vien_nop: (x, b) => call(KT, "POST", "/api/ledger/settlements", { chieu: "nop", partyId: hdvHoSo, phanBo: [{ orderId: x.id, soTien: b.so_tien }] }),
   cong_ty_tra: (x, b) => call(KT, "POST", "/api/ledger/settlements", { chieu: "tra", partyId: x.ben, phanBo: [{ orderId: x.id, soTien: b.so_tien }] }),
