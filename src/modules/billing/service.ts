@@ -677,7 +677,8 @@ export async function tienNhieuDon(db: D1Database, orderIds: readonly string[]):
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Nhập khoản thu trước "Đã giao" (ADR-0026 đ2, đ4; NT-S3)
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-const DA_GIAO = () => loi(409, "order_delivered", "Đơn đã ở bước Đối tác đã trả đủ: không ghi thêm khoản thu. Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”.");
+/** ADR-0283 Đ9: đơn theo luật sổ mới (`moi`) thì câu trỏ sang yêu cầu điều chỉnh; đơn khác giữ câu cũ. */
+const DA_GIAO = (moi: boolean) => loi(409, "order_delivered", `Đơn đã ở bước Đối tác đã trả đủ: không ghi thêm khoản thu. ${moi ? CHU_SO_MOI.sauChotDuongSua : "Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”."}`);
 export const CHUA_CO_CONG_TY = () => loi(503, "owner_company_missing", "Chưa có hồ sơ công ty chủ — báo người phụ trách hệ thống.");
 
 /** `phan` = phần thương mại của đơn do ROUTE đọc (`phanThuongMaiCuaDon`, sau `can(`) — quyết bên đặt / nhà cung cấp của lần thu (sổ đại lý đợt 2 Task 5, Ruling R-22). */
@@ -689,7 +690,7 @@ export const CHUA_CO_CONG_TY = () => loi(503, "owner_company_missing", "Chưa c�
 export async function ghiLanThu(
   db: D1Database, input: { orderId: string; deliveredAt: string | null; phan: PhanThuongMai | null; raw: unknown; ai: NguoiGoi; kho?: R2Bucket },
 ): Promise<KetQua<{ bienLaiChuaTaiXong: boolean }>> {
-  if (input.deliveredAt) return DA_GIAO();
+  if (input.deliveredAt) return DA_GIAO((await luatMoiCuaDon(db, input.orderId)) !== null);
   const congTyId = await ownerCompanyId(db);
   if (!congTyId) return CHUA_CO_CONG_TY();
   const receiptsDb = await receiptsOfOrder(db, input.orderId);
@@ -736,7 +737,7 @@ export async function ghiLanThu(
     if (pdt) return pdt;
     throw e;
   }
-  if ((kq[0]!.meta.changes ?? 0) === 0) return DA_GIAO(); // đơn vừa "Đã giao" giữa lúc đọc và lúc ghi (lính gác của câu khoản thu)
+  if ((kq[0]!.meta.changes ?? 0) === 0) return DA_GIAO(luatMoi !== null); // đơn vừa "Đã giao" giữa lúc đọc và lúc ghi (lính gác của câu khoản thu)
   if (!bl.value) return { ok: true, value: { bienLaiChuaTaiXong: false } };
   // Khoản thu đã chèn mà dòng ảnh không (không thể khi trigger còn — lưới phòng): báo «chưa tải xong», không 5xx.
   if ((kq[viTriAnh]!.meta.changes ?? 0) === 0) return { ok: true, value: { bienLaiChuaTaiXong: true } };
@@ -1282,7 +1283,7 @@ export async function ghiDieuChinh(db: D1Database, input: { raw: unknown; ai: Ng
     const [cacLanThu, st] = await Promise.all([receiptsOfOrder(db, rc.order_id), orderState(db, rc.order_id)]);
     if (cacLanThu.some((r) => r.reverses_id === rc.id)) return loi(409, "stale", "Khoản thu này đã bị huỷ.");
     // ADR-0088 đ3: đơn đã ở bước Đã giao — không đảo đơn lẻ (lớp CSDL: trigger bil_receipt_after_delivered, 0083).
-    if ((await phaiThuHienHanh(db, rc.order_id)) !== null) return DAO_SAU_GIAO();
+    if ((await phaiThuHienHanh(db, rc.order_id)) !== null) return DAO_SAU_GIAO(db, rc.order_id);
     // Kiểm độc lập vòng 2 CAO-2: không đảo riêng một nửa của lệnh chuyển đã ghép đôi (lớp CSDL: trigger coc_transfer_locked).
     if (rc.transfer_of_id || (await transferInOf(db, rc.id)).length > 0) return CHUYEN_KHOA();
     if (st) {
@@ -1321,7 +1322,7 @@ export async function ghiDieuChinh(db: D1Database, input: { raw: unknown; ai: Ng
       if (loiTrigger(e, "held_already_settled")) return loi(409, "held_already_settled", "Tiền của khoản thu này đã được ghi nộp về công ty — huỷ lần ghi nộp trước, rồi mới huỷ khoản thu.");
       if (loiTrigger(e, "net_paid_negative")) return loi(409, "net_paid_negative", "Huỷ khoản thu này làm số đã thu của đơn bị âm — số vừa thay đổi, tải lại rồi thử lại.");
       if (loiTrigger(e, "coc_transfer_locked")) return CHUYEN_KHOA();
-      if (loiTrigger(e, "receipt_after_delivered")) return DAO_SAU_GIAO();
+      if (loiTrigger(e, "receipt_after_delivered") || loiTrigger(e, "don_moi_da_chot")) return DAO_SAU_GIAO(db, rc.order_id);
       throw e;
     }
     return { ok: true, value: { orderId: rc.order_id } };
@@ -1365,7 +1366,8 @@ export async function ghiDieuChinh(db: D1Database, input: { raw: unknown; ai: Ng
   return loi(400, "invalid_input", "Chọn loại: huỷ khoản thu, huỷ dòng sổ hoặc điều chỉnh.");
 }
 
-const DAO_SAU_GIAO = () => loi(409, "receipt_after_delivered", "Đơn đã tới bước Đối tác đã trả đủ — không huỷ riêng một khoản thu được. Dùng “Sửa khoản thu đã ghi”.");
+const DAO_SAU_GIAO = async (db: D1Database, orderId: string) =>
+  loi(409, "receipt_after_delivered", `Đơn đã tới bước Đối tác đã trả đủ — không huỷ riêng một khoản thu được. ${(await luatMoiCuaDon(db, orderId)) ? CHU_SO_MOI.sauChotDuongSua : "Dùng “Sửa khoản thu đã ghi”."}`);
 /** ADR-0088 đ4 (iv); đuôi câu đổi theo ADR-0116 đ7. */
 const HOAN_SAU_GIAO = () => loi(409, "refund_after_delivered", CAU_HOAN_SAU_GIAO);
 /** ADR-0283 Đ9 (lát L6): lệnh sau bước chốt không còn ở đơn theo luật sổ mới. Lớp CSDL: trigger `bil_receipt_basis_delivered`, `bil_attribution_basis`. */
@@ -1530,7 +1532,7 @@ export async function soCongNoBen(db: D1Database, partyId: string): Promise<SoCo
     orderId: d.orderId, maDon: d.maDon, ngayGanNhat: d.ngayGanNhat, soTien: d.soTien, daHuy: !!d.orderId && tt.get(d.orderId)?.status === "cancelled",
     trangThai: d.orderId && tt.get(d.orderId)?.daXoa ? CHU_DON_DA_XOA : nhanDonTrongSo(d.orderId ? tt.get(d.orderId) ?? null : null, benDangGiu, d.orderId !== null && luatMoi.get(d.orderId)?.benDat === partyId), // ADR-0284 Đ8: không «cọc còn giữ»
   });
-  // ADR-0283 Đ10: trần của nút «Công ty trả» = số Công ty đang nợ theo sổ ở đơn (đúng phép tính của lệnh `ghiQuyetToan`); đơn ở Thùng rác không có nút (máy chủ cũng chặn).
+  // ADR-0283 Đ10: trần của nút «Công ty trả» = số Công ty đang nợ theo sổ ở đơn (đúng phép tính của lệnh `ghiQuyetToan`); đơn ở Thùng rác không có nút. Chỉ màn ẩn nút: lệnh vẫn nhận đơn đã xoá như mọi lệnh sổ (luật cũ, ADR-0165 Đ2).
   const congTyNoDto = (d: (typeof nhom.dangGiu)[number]) => {
     const duoc = d.orderId && donMoi.has(d.orderId) && !tt.get(d.orderId)?.daXoa ? Math.max(0, -soDuCap(dongTheoDon.get(d.orderId)!, partyId, congTyId)) : 0;
     return { ...dto(false)(d), ...(duoc > 0 ? { traDuoc: duoc } : {}) };

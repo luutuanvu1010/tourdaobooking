@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Sổ của Công ty chỉ ghi số đối tác phải trả Tour Đảo (ADR-0283) và tiền mặt nhân viên thu hộ chờ Kế toán xác nhận (ADR-0287). AI chép số từ các bảng ví dụ của hai ADR đã duyệt ngày 25/12/2026; ba ca SV-LA-36, SV-LA-37, SV-LA-38 và bước chốt của SV-TM-02 do AI tính theo luật của ADR. MỌI ca chờ chủ dự án hoặc Kế toán xác nhận từng đồng (Hiến chương 5.17); AI không tự đánh dấu. Đơn vị: đồng. `so_doi_tac` = số dư sổ giữa đối tác và Công ty ở đơn, dương là đối tác nợ Công ty, âm là Công ty nợ đối tác. `phieu` = ba số của Phiếu công nợ (thêm `da_tra_lai` sau khi Công ty trả lại); null = đơn huỷ, không có Phiếu. `so_cong_no` = nhóm của đơn ở trang một đối tác của Sổ công nợ: `nop_truoc` «Đối tác nộp trước», `cong_ty_no` «Công ty nợ», `no_theo_so` «Đối tác nợ theo sổ» (ADR-0283 Đ11; trước khi ghép lát L6 nhóm này nằm chung «đang giữ»). `cho` = tiền mặt chờ Kế toán. `gia_von_con_no` = giá vốn Công ty còn nợ đối tác khi họ cũng là nhà cung cấp của đơn: nằm trên sổ, không nằm trên Phiếu. Bước có `ma_loi` là lệnh phải bị từ chối, số giữ nguyên. Bài: src/so-vang-so-luong-a.test.ts.",
+  "_ghi_chu": "Sổ của Công ty chỉ ghi số đối tác phải trả Tour Đảo (ADR-0283) và tiền mặt nhân viên thu hộ chờ Kế toán xác nhận (ADR-0287). AI chép số từ các bảng ví dụ của hai ADR đã duyệt ngày 25/12/2026; bốn ca SV-LA-36, SV-LA-37, SV-LA-38, SV-LA-39 và bước chốt của SV-TM-02 do AI tính theo luật của ADR. MỌI ca chờ chủ dự án hoặc Kế toán xác nhận từng đồng (Hiến chương 5.17); AI không tự đánh dấu. Đơn vị: đồng. `so_doi_tac` = số dư sổ giữa đối tác và Công ty ở đơn, dương là đối tác nợ Công ty, âm là Công ty nợ đối tác. `phieu` = ba số của Phiếu công nợ (thêm `da_tra_lai` sau khi Công ty trả lại); null = đơn huỷ, không có Phiếu. `so_cong_no` = nhóm của đơn ở trang một đối tác của Sổ công nợ: `nop_truoc` «Đối tác nộp trước», `cong_ty_no` «Công ty nợ», `no_theo_so` «Đối tác nợ theo sổ» (ADR-0283 Đ11; trước khi ghép lát L6 nhóm này nằm chung «đang giữ»). `cho` = tiền mặt chờ Kế toán. `gia_von_con_no` = giá vốn Công ty còn nợ đối tác khi họ cũng là nhà cung cấp của đơn: nằm trên sổ, không nằm trên Phiếu. Bước có `ma_loi` là lệnh phải bị từ chối, số giữ nguyên. Bài: src/so-vang-so-luong-a.test.ts.",
   "cac_ca": [
     {
       "ma": "SV-LA-31", "nguon": "ADR-0283 ví dụ 3.1",
@@ -161,6 +161,20 @@
         {"lenh": "cong_ty_tra", "so": 300000, "dap_an": {"so_doi_tac": -540000, "gia_von_con_no": 540000, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {"cong_ty_no": 540000}}},
         {"lenh": "cong_ty_tra", "so": 540000, "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {}}},
         {"lenh": "hoan_thanh", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 997500, "da_thu": 997500, "con_lai": 0}, "so_cong_no": {}}}
+      ]
+    },
+    {
+      "ma": "SV-LA-39", "nguon": "Điều phối quyết 26/12/2026 (Công ty hoàn tiền thuộc phần vé quầy); ADR-0283 Đ4, Đ5; AI tính, chưa có ví dụ trong ADR",
+      "mo_ta": "Tour 1.050.000 ₫ và vé mua tại quầy 1.050.000 ₫, đối tác trả Tour Đảo 1.995.000 ₫. Khách trả quầy 1.000.000 ₫. Đối tác nộp đủ 995.000 ₫, rồi Công ty hoàn cho khách 200.000 ₫ thuộc phần vé quầy: đối tác nợ thêm đúng 200.000 ₫, hướng dẫn viên không thu bù của khách. Đối tác nộp nốt thì chốt được.",
+      "xac_nhan": {"trang_thai": "cho_xac_nhan", "nguoi": null, "ngay": null},
+      "dau_vao": {"hoa_hong_bp": 500, "dich_vu": "mau", "kem_ve_quay": true},
+      "buoc": [
+        {"lenh": "quay_thu", "so": 1000000, "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 1995000, "da_thu": 1000000, "con_lai": 995000}, "so_cong_no": {}, "con_nop_duoc": 995000, "ve_mo": false}},
+        {"lenh": "nop", "so": 995000, "dap_an": {"so_doi_tac": -995000, "phieu": {"tong": 1995000, "da_thu": 1995000, "con_lai": 0}, "so_cong_no": {"nop_truoc": 995000}, "ve_mo": true}},
+        {"lenh": "hoan_phan_quay", "so": 200000, "dap_an": {"so_doi_tac": -995000, "phieu": {"tong": 1995000, "da_thu": 1795000, "con_lai": 200000}, "so_cong_no": {"nop_truoc": 995000}, "con_nop_duoc": 200000, "ve_mo": false}},
+        {"lenh": "chot", "ma_loi": "not_deliverable", "dap_an": {"so_doi_tac": -995000, "phieu": {"tong": 1995000, "da_thu": 1795000, "con_lai": 200000}, "so_cong_no": {"nop_truoc": 995000}}},
+        {"lenh": "nop", "so": 200000, "dap_an": {"so_doi_tac": -1195000, "phieu": {"tong": 1995000, "da_thu": 1995000, "con_lai": 0}, "so_cong_no": {"nop_truoc": 1195000}, "ve_mo": true}},
+        {"lenh": "chot", "dap_an": {"so_doi_tac": 0, "phieu": {"tong": 1995000, "da_thu": 1995000, "con_lai": 0}, "so_cong_no": {}}}
       ]
     }
   ]

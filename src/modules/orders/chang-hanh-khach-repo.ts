@@ -1337,6 +1337,12 @@ const TIEN_KHACH_UPDATE = defineSql(
 export const tienKhachUpdate = (db: D1Database, i: { orderId: string; at: string; expectedUpdatedAt: string; k: number; x: number; seq: number }): D1PreparedStatement =>
   db.prepare(TIEN_KHACH_UPDATE).bind(i.at, i.orderId, i.expectedUpdatedAt, i.k, i.x, i.seq);
 
+const DAU_SO_MOT_DON = defineSql("orders", "ledger_basis_of_order", `SELECT status, agent_ledger_basis AS dau FROM orders WHERE id = ?1`);
+/** Đơn đã rời nháp có theo luật sổ mới không — chỉ để CHỌN CÂU BÁO (dispatch); không trả số nào của khách. Không thấy đơn ⇒ false. */
+export async function laDonLuatSoMoi(db: D1Database, orderId: string): Promise<boolean> {
+  const r = await db.prepare(DAU_SO_MOT_DON).bind(orderId).first<{ status: string; dau: number | null }>();
+  return r !== null && coSoTuDau(r.status, r.dau) === true;
+}
 // ADR-0284 Đ6 (lát L4a): hai số của khách ở NHIỀU đơn theo luật sổ mới đã rời nháp, cho nơi ghép số cần thu (module receipt).
 const HAI_SO_NHIEU_DON = defineSql(
   "orders",

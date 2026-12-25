@@ -229,7 +229,8 @@ const FORBIDDEN_CHUP_BU = () => error(403, "forbidden", "Chỉ Kế toán, Quả
 const NOT_EDITABLE = () => error(409, "not_editable", "Chỉ sửa được đơn chưa xác nhận. Muốn đổi đơn đã xác nhận, hãy huỷ và tạo đơn mới.");
 const CANCELLED = () => error(409, "not_editable", "Đơn đã huỷ, không sửa được.");
 /** Sổ tiền lượt 1 (ADR-0025 đ5): đơn đã "Đã giao – đã thu đủ" bị khoá — mọi route ghi từ chối SỚM bằng câu tiếng Việt (trigger 0044 là lưới cuối). */
-const DA_GIAO = () => error(409, "order_delivered", "Đơn đã ở bước Đối tác đã trả đủ: không sửa, huỷ hay đổi người phụ trách được nữa. Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”.");
+/** ADR-0283 Đ9: ở đơn theo luật sổ mới «Sửa khoản thu đã ghi» không dùng được sau bước chốt nên câu trỏ sang yêu cầu điều chỉnh; đơn khác giữ câu cũ. */
+const DA_GIAO = (don: { soLuongA: boolean | null }) => error(409, "order_delivered", `Đơn đã ở bước Đối tác đã trả đủ: không sửa, huỷ hay đổi người phụ trách được nữa. ${don.soLuongA === true ? CHU_SO_MOI.sauChotDuongSua : "Sai sót thì Kế toán dùng “Sửa khoản thu đã ghi”."}`);
 /** ADR-0063 D1: văn phòng sửa số khách — ô `order.money.edit` KHÔNG ngữ cảnh "đang phụ trách" (Bán hàng chỉ đơn mình lập; HDV dùng "Việc của tôi"). */
 const MONEY_EDIT_FORBIDDEN = () => error(403, "forbidden", "Chỉ người lập đơn (Bán hàng), Kế toán, Quản trị hoặc Quản trị hệ thống mới sửa được số khách của đơn này.");
 const MONEY_EDIT_DRAFT = () => error(409, "use_order_form", "Đơn nháp: sửa số khách ngay trong form đơn.");
@@ -1629,7 +1630,7 @@ export const ordersModule: AppModule = {
       { const chan = await chanGhiNhap(meta, staff, benDangThayMat, NOT_FOUND); if (chan) return chan; } // ADR-0135 Đ2 (người khác 404) + ADR-0213 Đ3.4 (đã thôi thay mặt tổ chức 403)
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
       if (meta.status !== "confirmed") return error(409, "not_confirmed", "Chỉ lấy hoa hồng theo bảng mức cho đơn đã xác nhận.");
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if ((await demBanChup(env.DB, id)) > 0) return error(409, "da_co_ban_chup", "Đơn đã có bản chụp — bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ còn thiếu");
       const order = await findOrder(env.DB, id);
       if (!order) return NOT_FOUND();
@@ -1668,7 +1669,7 @@ export const ordersModule: AppModule = {
         const loi = e instanceof Error ? e.message : String(e);
         // Bảng mức / điều khoản đổi giữa lúc đọc và lúc ghi (cùng trigger với lệnh Xác nhận): cả lô rơi — bấm lại là chụp theo bảng mới.
         if (/\bterms_(rule|term)_stale:/.test(loi)) return error(409, "bang_muc_doi", "Bảng mức vừa đổi — thử lại");
-        if (/\bterms_order_delivered:/.test(loi)) return DA_GIAO();
+        if (/\bterms_order_delivered:/.test(loi)) return DA_GIAO(meta);
         if (/\bterms_(one_current|service_mismatch):|UNIQUE constraint failed: ord_service_terms/.test(loi)) return STALE();
         throw e;
       }
@@ -2061,7 +2062,7 @@ export const ordersModule: AppModule = {
       { const khoa = await khoaKhiCho(env.DB, id, meta.status); if (khoa) return khoa; } // ADR-0136 Đ3: đang chờ xác nhận ⇒ phải Rút lại trước
       if (!can(staff, "order.modify", { ownerId: chuNhap, assigned })) return FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if (meta.status !== "draft") return NOT_EDITABLE();
       const thanGui = await readJson(request);
       if (coPhiDonKieuCu(thanGui) && !holdsPartner(staff)) return BAN_CU(); // ADR-0218: như lúc lập
@@ -2233,7 +2234,7 @@ export const ordersModule: AppModule = {
       const giao = duocGiaoTheoO("order.trip.edit", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }); // ADR-0142: danh sách trắng (tính ra biến trước — bài bang-su-kien-van-chuyen quét thân `can(` tới dấu `}` đầu)
       if (!can(staff, "order.trip.edit", { ownerId: meta.staffId, assigned: giao })) return FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if (meta.status === "cancelled") return CANCELLED();
       const stored = await getStoredServices(env.DB, id);
       const tripBody = await readJson(request);
@@ -2318,7 +2319,7 @@ export const ordersModule: AppModule = {
       const giao = duocGiaoTheoO("order.trip.edit", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }); // ADR-0142: danh sách trắng (tính ra biến trước — bài bang-su-kien-van-chuyen quét thân `can(` tới dấu `}` đầu)
       if (!can(staff, "order.trip.edit", { ownerId: meta.staffId, assigned: giao })) return FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if (meta.status === "draft") return USE_ORDER_FORM();
       if (meta.status === "cancelled") return CANCELLED();
       const body = await readJson(request);
@@ -2349,7 +2350,7 @@ export const ordersModule: AppModule = {
       const giao = duocGiaoTheoO("order.trip.edit", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }); // ADR-0142: danh sách trắng (tính ra biến trước — bài bang-su-kien-van-chuyen quét thân `can(` tới dấu `}` đầu)
       if (!can(staff, "order.trip.edit", { ownerId: meta.staffId, assigned: giao })) return FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       // ADR-0214 Đ2 (ruling P4): sửa chặng không nhận mức; Đối tác gửi kèm ⇒ 400 (đọc bản sao thân — hai nhánh dưới tự đọc thân của mình).
       if (holdsPartner(staff) && coPhiDonTrongThan(await readJson(request.clone()))) return TRANSFER_FEE_NOT_ALLOWED();
       // NHÁNH NHÁP (ADR-0054 D10.3 "đường mới cho đơn nháp"; kế hoạch ô mới Task 3.5) — `lenhNhap` (dưới đây); đơn đã xác nhận đi đường cũ. Cả hai về MỘT chỗ
@@ -2387,7 +2388,7 @@ export const ordersModule: AppModule = {
       const giao = duocGiaoTheoO("order.trip.edit", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }); // ADR-0142: danh sách trắng (tính ra biến trước — bài bang-su-kien-van-chuyen quét thân `can(` tới dấu `}` đầu)
       if (!can(staff, "order.trip.edit", { ownerId: meta.staffId, assigned: giao })) return FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if (meta.status === "draft") return USE_ORDER_FORM();
       if (meta.status === "cancelled") return CANCELLED();
       if (!UUID_RE.test(legId)) return LEG_NOT_FOUND();
@@ -2421,7 +2422,7 @@ export const ordersModule: AppModule = {
       const giao = duocGiaoTheoO("order.trip.edit", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }); // ADR-0142: danh sách trắng (tính ra biến trước — bài bang-su-kien-van-chuyen quét thân `can(` tới dấu `}` đầu)
       if (!can(staff, "order.trip.edit", { ownerId: meta.staffId, assigned: giao })) return FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if (meta.status === "draft") return USE_ORDER_FORM();
       if (meta.status === "cancelled") return CANCELLED();
       if (!UUID_RE.test(legId)) return LEG_NOT_FOUND();
@@ -2462,7 +2463,7 @@ export const ordersModule: AppModule = {
       const nhapDangCho = !ghiDuocNhap(meta, staff) && (await yeuCauMoCuaDon(env.DB, id)) !== null;
       if (!ghiDuocNhap(meta, staff) && !nhapDangCho) return NOT_FOUND();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if (meta.status === "cancelled") return CANCELLED();
       if (!UUID_RE.test(legId)) return LEG_NOT_FOUND();
       const [leg, ref] = await Promise.all([legById(env.DB, legId, id), getOrderRef(env.DB, id)]);
@@ -2514,7 +2515,7 @@ export const ordersModule: AppModule = {
       const giao = duocGiaoTheoO("order.passenger.write", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }); // ADR-0142: danh sách trắng (tính ra biến trước — bài bang-su-kien-van-chuyen quét thân `can(` tới dấu `}` đầu)
       if (!can(staff, "order.passenger.write", { ownerId: meta.staffId, assigned: giao })) return CANNOT_WRITE_PASSENGERS();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if (meta.status === "draft") return USE_ORDER_FORM();
       if (meta.status === "cancelled") return CANCELLED();
       const plan = await planPassengerChange(env.DB, id, await readJson(request), vnToday(new Date()));
@@ -2546,7 +2547,7 @@ export const ordersModule: AppModule = {
       { const chan = await chanGhiNhap(meta, staff, benDangThayMat, NOT_FOUND); if (chan) return chan; } // ADR-0135 Đ2 (người khác 404) + ADR-0213 Đ3.4 (đã thôi thay mặt tổ chức 403)
       if (!can(staff, "order.money.edit", { ownerId: meta.staffId })) return MONEY_EDIT_FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if (meta.status === "draft") return MONEY_EDIT_DRAFT();
       if (meta.status === "cancelled") return CANCELLED();
       { const chan = await chanDoiTacSuaSoKhach(staff, id, veDaMoCuaDon); if (chan) return chan; } // ADR-0171 Đ1: người giữ quyền Đối tác (kể cả lai) không tự sửa số khách đơn đã mở vé (không đọc được ⇒ chặn)
@@ -2637,7 +2638,7 @@ export const ordersModule: AppModule = {
       const giao = duocGiaoTheoO("order.trip.edit", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }); // ADR-0142: danh sách trắng (tính ra biến trước — bài bang-su-kien-van-chuyen quét thân `can(` tới dấu `}` đầu)
       if (!can(staff, "order.trip.edit", { ownerId: meta.staffId, assigned: giao })) return FORBIDDEN();
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; } // cổng ghi đơn đã xoá (ADR-0238 Đ1, ADR-0164 Đ4): sau cổng quyền, trước trạng thái / lô ghi
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       if (meta.status === "cancelled") return CANCELLED();
       // ADR-0213 Đ3.4 (Task 11): bên đặt của đơn lập theo tư cách đã chốt — tài khoản giữ quyền Đối tác không đổi được ở đường này (chỉ văn phòng đổi khách, PF10).
       if (meta.actingLinkKind !== null && holdsPartner(staff)) return BOOKER_LOCKED();
@@ -2762,7 +2763,7 @@ export const ordersModule: AppModule = {
         // Bản chụp hiện hành bị bản khác thay giữa lúc đọc và lúc ghi (ghi mức tay chen vào: UNIQUE supersedes_id / terms_one_current), hoặc dòng dịch vụ không còn ⇒ cả lô rơi.
         if (/ord_service_terms\.supersedes_id|\bterms_(one_current|supersede_mismatch|service_mismatch):/.test(loi)) return STALE();
         // Đơn vừa "Đã giao" giữa lúc đọc và lúc ghi (trigger terms_order_delivered).
-        if (/\bterms_order_delivered:/.test(loi)) return DA_GIAO();
+        if (/\bterms_order_delivered:/.test(loi)) return DA_GIAO(meta);
         throw e;
       }
       if (!daDoi) {
@@ -2787,7 +2788,7 @@ export const ordersModule: AppModule = {
       { const xoa = await chanGhiDonDaXoa(id); if (xoa) return xoa; }
       if (meta.status === "cancelled") return CANCELLED();
       if (meta.status === "draft") return error(409, "invalid_state", CHU_SO_MOI.suaTienKhachNhap);
-      if (meta.soLuongA !== true) return meta.deliveredAt ? DA_GIAO() : error(409, "tien_khach_don_cu", CHU_SO_MOI.suaTienKhachKhongAp);
+      if (meta.soLuongA !== true) return meta.deliveredAt ? DA_GIAO(meta) : error(409, "tien_khach_don_cu", CHU_SO_MOI.suaTienKhachKhongAp);
       const b = (await readJson(request)) as Record<string, unknown> | null;
       const [gk, gx] = [docLoiKhai(b?.declaredDeposit), docThuHo(b?.nhoThuHo)];
       if (!gk.ok) return error(400, "invalid_input", gk.message);
@@ -2841,7 +2842,7 @@ export const ordersModule: AppModule = {
       // ADR-0136 Đ13.5: người LẬP đơn giữ quyền Đối tác (kể cả tài khoản lai) không xác nhận thẳng — chỉ có «Gửi đơn». Luật ở route vì `can()` lấy HỢP các ô; huỷ đơn của mình giữ như hôm nay.
       // ADR-0213 Đ8.5: người quản lý thay nháp thành viên cũng chỉ gửi lên bằng «Gửi đơn» (không xác nhận thẳng).
       if (to === "confirmed" && (phaiGuiDon(staff, meta) || quyen.thayNguoiLap)) return PHAI_GUI_DON();
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       const from = meta.status;
       if (!canTransition(from, to)) return error(409, "invalid_transition", cauKhongDoiDuocTrangThai(from, to)); // nhãn tiếng Việt, không mã thô (Task 14, nợ (g)); mã `invalid_transition` giữ nguyên
       // Xoá nhiều đơn đợt 2 (T2, câu 1 = A): cờ `nhieuDon` chỉ siết — đòi ô `data.trash.bulk`, đơn có tiền bị từ chối; câu gác tiền nối CUỐI lô huỷ (sau mọi câu của đơn, không đổi chỉ số câu).
@@ -3009,7 +3010,7 @@ export const ordersModule: AppModule = {
       const daXoaBan = await chanGhiHoSoDaXoa(than.value.nguoiBan?.partyId);
       if (daXoaBan) return daXoaBan;
       if (meta.status !== "confirmed") return error(409, "not_confirmed", "Chỉ sửa hoa hồng, nhà cung cấp cho đơn đã xác nhận.");
-      if (meta.deliveredAt) return DA_GIAO();
+      if (meta.deliveredAt) return DA_GIAO(meta);
       const hienHanh = await banChupHienHanh(env.DB, id);
       if (hienHanh.length === 0) return error(409, "chua_chup", "Đơn xác nhận trước khi có bảng mức, chưa chụp mức — Kế toán bấm «Lấy hoa hồng theo bảng mức» trước, rồi bấm «Sửa hoa hồng, nhà cung cấp» ở dịch vụ còn thiếu.");
       const dong = hienHanh.find((r) => r.order_service_id === params.serviceId);
@@ -3042,7 +3043,7 @@ export const ordersModule: AppModule = {
         const loi = e instanceof Error ? e.message : String(e);
         // Người khác ghi tay (hoặc chụp lại) cùng dòng giữa lúc đọc và lúc ghi: bản hiện hành đã có người thay ⇒ UNIQUE supersedes_id / trigger terms_one_current.
         if (/UNIQUE constraint failed: ord_service_terms\.supersedes_id|\bterms_one_current:/.test(loi)) return error(409, "stale", "Mức của dòng này vừa được người khác ghi — tải lại.");
-        if (/\bterms_order_delivered:/.test(loi)) return DA_GIAO();
+        if (/\bterms_order_delivered:/.test(loi)) return DA_GIAO(meta);
         throw e;
       }
       if ((kq[0]!.meta.changes ?? 0) === 0) return error(409, "stale", "Đơn vừa đổi trạng thái — tải lại.");
@@ -3074,7 +3075,7 @@ async function boTongDonDaiLy<T extends { id: string; total?: number }>(db: D1Da
     return con;
   });
 }
-export { haiSoKhachNhieuDon, type HaiSoCuaDon } from "./chang-hanh-khach-repo"; // ADR-0284 Đ6: receipt ghép số cần thu; lát L6: gốc lắp ráp tiêm cho chuyển cọc và gộp hồ sơ
+export { laDonLuatSoMoi, haiSoKhachNhieuDon, type HaiSoCuaDon } from "./chang-hanh-khach-repo"; // ADR-0284 Đ6: receipt ghép số cần thu; lát L6: gốc lắp ráp tiêm cho chuyển cọc và gộp hồ sơ
 export { donDaiLyTrongTap, giaDaiLyNhieuDon, type DongGiaDaiLy, type DongPhiGiaDaiLy, type GiaDaiLyDon } from "./gia-dai-ly";
 // ADR-0068 Đ1 bước 5: CHỈ gốc lắp ráp gọi (ctx.gopHoSo của route gộp hồ sơ) — bài siết ở src/architecture.test.ts.
 export { cauDoiNguoiDat, donChuaXacNhanCua, donCuaNguoiDat } from "./nguoi-dat-gop-repo";

@@ -1497,7 +1497,7 @@ export function ngayPhatSinh(input: { chon: unknown; homNay: string; laKeToan: b
  * nộp, không phải Tour Đảo thu hộ.
  */
 export function thuHoTienMat(i: { receipts: readonly (ReceiptRow & { method: string })[]; bookerPartyId: string | null; phiaDoiTac: PhiaDoiTac; choXacNhan: ReadonlySet<string>; daThu: number }): number {
-  return Math.min(i.daThu, hieuLuc(i.receipts)
+  return Math.min(Math.max(0, i.daThu), hieuLuc(i.receipts)
     .filter((r) => r.kind === "CUSTOMER_PAYMENT" && r.method === "CASH" && (r.collectorRole === "COMPANY" || r.collectorRole === "STAFF") && !i.choXacNhan.has(r.id)
       && (r.collectorPartyId === null || (r.collectorPartyId !== i.bookerPartyId && !i.phiaDoiTac(r.collectorPartyId, r.id))))
     .reduce((s, r) => s + r.amount, 0));
@@ -1567,9 +1567,12 @@ export function tienQuayDaXacNhan(i: VaoChuaVeCongTy): number {
 
 /**
  * «Công nợ đại lý» (ADR-0182 Đ1 mục 9; ADR-0251 Q3.1; ADR-0280 Đ2 mục 1, Đ3 mục 2): Đã thu = tiền khách đã về Công ty + phần bên đặt đã nộp cho dòng phí
- * + (d) tiền quầy nhà cung cấp đã được Kế toán xác nhận (`tienQuayDaXacNhan`) + (e) phần bên đặt nộp vượt tiền đang giữ (`nopVuotGiu`). Vế gốc không âm; Còn lại giữ dấu.
+ * + (d) tiền quầy nhà cung cấp đã được Kế toán xác nhận (`tienQuayDaXacNhan`) + (e) phần bên đặt nộp vượt tiền đang giữ (`nopVuotGiu`). Vế gốc không âm (đơn theo luật sổ mới thì giữ dấu); Còn lại giữ dấu.
  */
-export function tinhConLai(i: { tong: number; daThuRong: number; dangDoiChieu: number; conGiu: number; phiDaNop: number; quayDaXacNhan?: number; nopVuot?: number }): { daThu: number; conLai: number } {
-  const daThu = Math.max(0, i.daThuRong - i.dangDoiChieu - i.conGiu) + i.phiDaNop + (i.quayDaXacNhan ?? 0) + (i.nopVuot ?? 0);
+export function tinhConLai(i: { tong: number; daThuRong: number; dangDoiChieu: number; conGiu: number; phiDaNop: number; quayDaXacNhan?: number; nopVuot?: number; soLuongA?: boolean }): { daThu: number; conLai: number } {
+  const goc = i.daThuRong - i.dangDoiChieu - i.conGiu;
+  // Đơn theo luật sổ mới (điều phối quyết 26/12/2026): KHÔNG chặn vế gốc ở 0. Tiền Công ty bỏ ra hoàn cho khách có thể lớn hơn tiền phía Tour Đảo đang tính là đã thu (khách trả tại quầy, hoặc
+  // khoản còn chờ Kế toán); chặn ở 0 là làm mất dấu khoản hoàn đó: Phiếu thiếu nợ, vé mở sớm, đơn không chốt được mãi. Đã thu có thể âm trong lúc chờ Kế toán. Đơn cũ giữ nguyên.
+  const daThu = (i.soLuongA ? goc : Math.max(0, goc)) + i.phiDaNop + (i.quayDaXacNhan ?? 0) + (i.nopVuot ?? 0);
   return { daThu, conLai: i.tong - daThu };
 }

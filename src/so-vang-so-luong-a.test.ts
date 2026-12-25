@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, BEN, HDV, KT, datMocSo, dichVuDau, donB, dongSo, dung, dvCoPhi, dvMau, ghiThay, huyKhoanThu, khoanCuoi, ngayVN, nopThang, phieuDu, phuTrach, suaSoKhach, thu, veMo, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { ADM, BEN, HDV, KT, NCC, datMocSo, dichVuDau, donB, dongSo, dung, dvCoPhi, dvMau, ghiThay, huyKhoanThu, khoanCuoi, ngayVN, nopThang, phieuDu, phuTrach, suaSoKhach, thu, veMo, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { benLaNhaCungCap, ghiTayMuc } from "../tests/audit/so-luong-a-chot-tay.mjs";
 
 const cases = (JSON.parse(readFileSync(new URL("../golden/so-luong-a.json", import.meta.url), "utf8")) as { cac_ca: any[] }).cac_ca;
@@ -37,7 +37,7 @@ for (const c of cases) {
     if (!v.don_cu) await datMocSo(w);
     const homNay = ngayVN(0);
     const dv = v.dich_vu === "co_phi" ? dvCoPhi(v.phi_moi_khach) : { ...dvMau(), departDate: homNay };
-    const id = await donB(w, { ...(v.checkin ? { traLucCheckin: true } : {}), ...(v.khach_da_tra_doi_tac ? { declaredDeposit: v.khach_da_tra_doi_tac } : {}), ...(v.nho_thu_ho ? { nhoThuHo: v.nho_thu_ho, daXemThuHo: true } : {}) }, [dv]);
+    const id = await donB(w, { ...(v.checkin ? { traLucCheckin: true } : {}), ...(v.khach_da_tra_doi_tac ? { declaredDeposit: v.khach_da_tra_doi_tac } : {}), ...(v.nho_thu_ho ? { nhoThuHo: v.nho_thu_ho, daXemThuHo: true } : {}) }, [dv, ...(v.kem_ve_quay ? [{ ...dvMau("ZQ1"), departDate: homNay }] : [])]);
     if (v.dich_vu === "co_phi") w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(homNay, id); // đơn có đón phải lập trước ngày đi; dời ngày để bấm được bước chốt
     phuTrach(w, id);
     if (v.ben_dat_la_nha_cung_cap) await ghiTayMuc(w, id, v.hoa_hong_bp);
@@ -50,6 +50,9 @@ for (const c of cases) {
       kt_xac_nhan_nop: (b) => xacNhanNop(w, id, KT, b.vuot_da_xem ? { vuotDaXem: b.vuot_da_xem } : {}),
       hdv_thu: (b) => thu(w, id, HDV, b.so, "toi"),
       kt_xac_nhan_thu: () => xacNhanTienMat(w, khoanCuoi(w, id)),
+      // Khách trả tại quầy, Kế toán tự ghi nên coi như đã xác nhận; Công ty hoàn cho khách tiền thuộc phần quầy.
+      quay_thu: (b) => thu(w, id, KT, b.so, { nhaCungCapPartyId: NCC }),
+      hoan_phan_quay: (b) => w.call("POST", "/api/ledger/refunds", { as: KT, body: { orderId: id, soTien: b.so, hinhThuc: "BANK_TRANSFER", nguoiTra: "cong_ty", thuocPhan: { nhaCungCapPartyId: NCC } } }),
       kt_huy_thu: () => huyKhoanThu(w, khoanCuoi(w, id)),
       hdv_nop: (b) => nopThang(w, id, b.so, `pty-${HDV}`),
       cong_ty_tra: (b) => w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "tra", partyId: BEN, phanBo: [{ orderId: id, soTien: b.so }] } }),

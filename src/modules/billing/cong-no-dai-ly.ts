@@ -185,7 +185,7 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
       // đang giữ, cùng ba số với `phiNop` nên không đồng nào tính hai lần. Không đọc được công ty ⇒ cả hai bằng 0 (chặt hơn).
       const thanhPhanMoi = { quay: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId)) : 0, nopVuot: nopCuaBenDat ? nopVuotGiu(nopCuaBenDat) : 0 };
       const laLuatMoi = luatMoi.has(d.id) && benDat !== null && congTyId !== null;
-      const truocChot = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, conGiu: v.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: thanhPhanMoi.quay, nopVuot: thanhPhanMoi.nopVuot });
+      const truocChot = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, conGiu: v.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: thanhPhanMoi.quay, nopVuot: thanhPhanMoi.nopVuot, soLuongA: luatMoi.has(d.id) });
       // ADR-0283 Đ7: đơn theo luật sổ mới đã qua bước chốt ⇒ cả ba số đọc từ sổ. Mọi đơn khác giữ công thức ở trên.
       const sauChot = laLuatMoi && t.daGiao ? soSauChot(dongDon.map((l) => ({ id: l.id, kind: l.kind_code as LineRow["kind"], debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, reversesLineId: l.reverses_line_id, postingKind: l.posting_kind })), benDat, congTyId) : null;
       const so = sauChot ? { daThu: sauChot.daThu, conLai: sauChot.conLai } : truocChot;
@@ -216,7 +216,7 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
       let truocVa: KetQuaCongNo["phiaDoiTac"];
       if (tuy.kemPhiaDoiTac) {
         const vTruoc = phia === KHONG_AI_PHIA_DOI_TAC ? v : ve(dongTien, KHONG_AI_PHIA_DOI_TAC);
-        const soTruoc = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: vTruoc.choXacNhan, conGiu: vTruoc.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId, KHONG_AI_PHIA_DOI_TAC)) : 0, nopVuot: thanhPhanMoi.nopVuot });
+        const soTruoc = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: vTruoc.choXacNhan, conGiu: vTruoc.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId, KHONG_AI_PHIA_DOI_TAC)) : 0, nopVuot: thanhPhanMoi.nopVuot, soLuongA: luatMoi.has(d.id) });
         truocVa = { tien: tienPhia(), conLaiTruoc: soTruoc.conLai };
       }
       out.set(d.id, { no: daHuy ? 0 : Math.max(0, so.conLai), cocConGiu, phieu: { dong: g.dong, phiDong: g.phiDong, tong: sauChot?.tong ?? tong, ...so, congTyCho, nhanVienCho, ...(sauChot && sauChot.daTraLai !== 0 ? { daTraLai: sauChot.daTraLai } : {}) }, ...(chot ? { chot } : {}), thuHoTienMat: thuHo, phiaDoiTacGiu, ...(kenh ? { luatCongNo } : {}), ...(tuy.kemThanhPhan ? { thanhPhanMoi } : {}), ...(truocVa ? { phiaDoiTac: truocVa } : {}) });
