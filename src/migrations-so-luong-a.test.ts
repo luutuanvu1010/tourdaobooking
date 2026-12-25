@@ -205,3 +205,91 @@ test("hai loại dòng sổ đúng tên chủ duyệt; view công bố chỉ kho
   ]);
   assert.deepEqual(hang(db, "PRAGMA table_info(v_ord_so_luong_a)").map((c) => c.name), ["id", "agent_ledger_basis"]);
 });
+
+// ---- Lát L2: lớp cơ sở dữ liệu của ADR-0283 Đ2 (7) và dấu chờ của ADR-0287. `dt` = bên đặt, `nv` = nhân viên, `ct` = Công ty chủ (0045/0112 đọc view công bố của parties). ----
+const chuyenChu = (db: DatabaseSync): string => String(hang(db, "SELECT party_id FROM v_pty_owner_company LIMIT 1")[0]!.party_id);
+let soThu = 0;
+const themThu = (db: DatabaseSync, don: string, vai: string, nguoi: string, them: { loai?: string; hinhThuc?: string; dao?: string } = {}): string => {
+  const id = `r${++soThu}`;
+  run(db, `INSERT INTO bil_payment_receipt (id, order_id, kind_code, amount, collector_party_id, collector_role_code, method_code, collected_for_party_id, stage_code, occurred_date, reverses_id, note, created_at, created_by, updated_at, updated_by)
+    VALUES (?, ?, ?, 1000, ?, ?, ?, ?, 'PREPAID', '2026-12-25', ?, NULL, ?, 's1', ?, 's1')`, id, don, them.loai ?? "CUSTOMER_PAYMENT", nguoi, vai, them.hinhThuc ?? "CASH", chuyenChu(db), them.dao ?? null, AT, AT);
+  return id;
+};
+const themDong = (db: DatabaseSync, don: string, loai: string, no: string, co: string, them: { dao?: string; dv?: string } = {}): string => {
+  const id = `d${++soThu}`;
+  run(db, "INSERT INTO bil_posting (id, kind_code, order_id, reason, occurred_date, created_at, created_by, updated_at, updated_by) VALUES (?, 'REVERSAL', ?, 'Lý do đủ dài', '2026-12-25', ?, 's1', ?, 's1')", `p-${id}`, don, AT, AT);
+  run(db, `INSERT INTO bil_debt_line (id, posting_id, debtor_party_id, creditor_party_id, amount, kind_code, order_id, order_service_id, reverses_line_id, created_at, created_by, updated_at, updated_by)
+    VALUES (?, ?, ?, ?, 1000, ?, ?, ?, ?, ?, 's1', ?, 's1')`, id, `p-${id}`, no, co, loai, don, them.dv ?? null, them.dao ?? null, AT, AT);
+  return id;
+};
+const baDon = (db: DatabaseSync) => { nhap(db, "m"); xacNhan(db, "m", 1); nhap(db, "k"); xacNhan(db, "k", 0, 1); nhap(db, "t"); xacNhan(db, "t", null, 1); };
+
+test("ADR-0283 Đ2 (7) — khoản thu phía bên đặt: đơn dấu 1 chặn vai bên đặt và mọi vai khi người thu là bên đặt; nhân viên, Công ty, quầy vẫn ghi được; đơn dấu 0 và trống không đổi", () => {
+  const db = moSau(); baDon(db);
+  const CT = chuyenChu(db);
+  const LOI = /partner_side_money:/;
+  for (const [vai, nguoi] of [["BOOKER", "dt"], ["BOOKER", "khac"], ["STAFF", "dt"], ["SUPPLIER", "dt"]] as const) {
+    assert.throws(() => themThu(db, "m", vai, nguoi), LOI, `${vai} ${nguoi}`);
+    for (const don of ["k", "t"]) themThu(db, don, vai, nguoi);
+  }
+  for (const [vai, nguoi] of [["STAFF", "nv"], ["COMPANY", CT], ["SUPPLIER", "ncc"]] as const) themThu(db, "m", vai, nguoi);
+});
+
+test("ADR-0283 Đ2 (7) — dòng ĐẢO vẫn ghi được: khoản và dòng giữ hộ của nhân viên ghi trước khi người đó thành bên đặt; trả lại khách không thuộc lớp này", () => {
+  const db = moSau(); baDon(db);
+  const CT = chuyenChu(db);
+  const thu = themThu(db, "m", "STAFF", "nv");
+  const giu = themDong(db, "m", "HELD", "nv", CT);
+  run(db, "UPDATE orders SET booker_party_id = 'nv' WHERE id = 'm'");
+  assert.throws(() => themThu(db, "m", "STAFF", "nv"), /partner_side_money:/);
+  assert.throws(() => themDong(db, "m", "HELD", "nv", CT), /partner_side_money:/);
+  db.exec("DROP TRIGGER bil_refund_within_held"); // luật «hoàn trong số đang giữ» không phải việc của bài này
+  themThu(db, "m", "STAFF", "nv", { loai: "CUSTOMER_REFUND" });
+  themDong(db, "m", "HELD", CT, "nv", { dao: giu });
+  themThu(db, "m", "COMPANY", CT);
+  themThu(db, "m", "STAFF", "nv", { dao: thu });
+});
+
+test("ADR-0283 Đ2 (7) — dòng sổ: đơn dấu 1 chặn giữ hộ của bên đặt (cả hai chiều), hoa hồng, giảm giá bên đặt chịu; giữ hộ của nhân viên, phí đưa đón, khoản nộp vẫn ghi được; đơn dấu 0 và trống không đổi", () => {
+  const db = moSau(); baDon(db);
+  const CT = chuyenChu(db);
+  const LOI = /partner_side_money:/;
+  // Lưới số của dòng thương mại (0112) không phải việc của bài này: gỡ để thấy đúng lớp đang đo.
+  for (const t of hang(db, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'bil_debt_line' AND name LIKE 'bil_debt_line_commercial%'")) db.exec(`DROP TRIGGER ${String(t.name)}`);
+  for (const [loai, no, co] of [["HELD", "dt", CT], ["HELD", CT, "dt"], ["HOA_HONG", CT, "dt"], ["HOA_HONG", CT, "ben-khac"], ["GIAM_GIA_BEN_DAT", "dt", CT]] as const) {
+    assert.throws(() => themDong(db, "m", loai, no, co, { dv: "m-sv" }), LOI, `${loai} ${no}→${co}`);
+    for (const don of ["k", "t"]) themDong(db, don, loai, no, co, { dv: `${don}-sv` });
+  }
+  themDong(db, "m", "HELD", "nv", CT);
+  themDong(db, "m", "PHI_DUA_DON", "dt", CT);
+});
+
+test("ADR-0287 — dấu chờ trên khoản của nhân viên: chỉ tiền mặt, chỉ đơn dấu 1; các khoản chờ cũ (Công ty thu chuyển khoản, bên đặt, quầy) không đổi", () => {
+  const db = moSau(); baDon(db);
+  const cho = (rid: string) => run(db, "INSERT INTO bil_receipt_recon (id, receipt_id, kind_code, occurred_date, created_at, created_by, updated_at, updated_by) VALUES (?, ?, 'DECLARED', '2026-12-25', ?, 's1', ?, 's1')", `dc-${rid}`, rid, AT, AT);
+  const LOI = /recon_receipt_invalid:/;
+  cho(themThu(db, "m", "STAFF", "nv"));
+  assert.throws(() => cho(themThu(db, "m", "COMPANY", chuyenChu(db))), LOI, "Công ty thu tiền mặt");
+  for (const don of ["k", "t"]) {
+    assert.throws(() => cho(themThu(db, don, "STAFF", "nv")), LOI, `đơn ${don}`);
+    cho(themThu(db, don, "BOOKER", "dt"));
+    cho(themThu(db, don, "SUPPLIER", "ncc"));
+  }
+  db.exec("DROP TRIGGER bil_receipt_partner_cash_only"); // luật «chỉ tiền mặt» của đơn đối tác: gỡ để đo riêng vế hình thức của dấu chờ
+  assert.throws(() => cho(themThu(db, "m", "STAFF", "nv", { hinhThuc: "OTHER" })), LOI, "không phải tiền mặt");
+  // Đơn huỷ: view coi khoản nhân viên còn dấu chờ là «đang đối chiếu», khoản nhân viên thường là «đã trả».
+  assert.deepEqual(hang(db, "SELECT order_id, dang_doi_chieu > 0 AS cho FROM v_bil_coc_don WHERE order_id = 'm'"), [{ order_id: "m", cho: 1 }]);
+});
+
+test("ADR-0287 — ba đối tượng dựng lại chép đúng bản 0112: bỏ phần thêm thì trùng từng chữ", () => {
+  const sqlCua = (db: DatabaseSync, ten: string) => String(hang(db, "SELECT sql FROM sqlite_master WHERE name = ?", ten)[0]!.sql).replace(/\s+/g, " ");
+  const cu = mo(files.filter((f) => f < FILE));
+  const moi = moSau();
+  for (const ten of ["v_bil_coc_don", "bil_payment_receipt_coc_reversal"]) {
+    const s = sqlCua(moi, ten);
+    assert.ok(s.includes("'SUPPLIER', 'STAFF')"), ten);
+    assert.equal(s.replaceAll("'SUPPLIER', 'STAFF')", "'SUPPLIER')"), sqlCua(cu, ten), ten);
+  }
+  const d = sqlCua(moi, "bil_receipt_recon_declared");
+  assert.equal(d.replace(/ OR \(r\.collector_role_code = 'STAFF'.*? IS 1\)\)/, "").replace(/, khoản khách trả (.*?), hoặc tiền mặt.*?luật sổ mới'/, ", hoặc khoản khách trả $1'"), sqlCua(cu, "bil_receipt_recon_declared"));
+});

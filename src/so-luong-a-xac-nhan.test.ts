@@ -133,6 +133,7 @@ test("đơn dấu 1 mà bên đặt đã thôi vai đối tác: giữ nguyên b�
   const r = await doiKhach(w, id, { bookerPartyId: BEN, customerName: "Khách Đổi Tên", customerPhone: "0977666555" });
   assert.equal(r.status, 200, r.text);
   assert.deepEqual([r.json.order.customerName, r.json.order.bookerPartyId, ...dau(w, id)], ["Khách Đổi Tên", BEN, 1, 1]);
+  assert.deepEqual({ ...w.q("SELECT partner_cash_only AS mat, booker_partner_snapshot AS dt FROM orders WHERE id = ?", id)[0] }, { mat: 1, dt: 1 }, "chỉ sửa tên khách: đơn vẫn là đơn đối tác, vẫn chỉ nhận tiền mặt");
 });
 
 test("lưu nháp (PUT) trả cờ theo mốc và bên đặt đang lưu: đối tác = true, đổi sang «Khách lẻ» = false, chưa có mốc = false", async () => {
@@ -170,6 +171,29 @@ test("gộp hồ sơ bên đặt của đơn dấu 1: đơn theo hồ sơ còn l
   assert.equal(w.q("SELECT booker_party_id AS b FROM orders WHERE id = ?", id)[0].b, BEN);
   assert.deepEqual([dau(w, id), await co(w, id)], [[1, 1], true]);
 });
+
+for (const [ten, batDau, chen, dauDuKien] of [
+  ["dự kiến dấu 1, vai đóng chen giữa", null, "UPDATE pty_party_role SET valid_to_date = '2026-06-01', updated_at = '2026-10-01T00:00:00.000Z' WHERE id = 'r-org-a'", 1],
+  ["dự kiến dấu 0, vai mở chen giữa", "UPDATE pty_party_role SET valid_to_date = '2026-06-01', updated_at = '2026-10-01T00:00:00.000Z' WHERE id = 'r-org-a'", "UPDATE pty_party_role SET valid_to_date = NULL, updated_at = '2026-10-02T00:00:00.000Z' WHERE id = 'r-org-a'", 0],
+] as const) {
+  test(`ADR-0283 Đ2 — vai của bên đặt đổi GIỮA lúc kiểm và lúc ghi (${ten}): đơn không xác nhận, không khoản thu, không dòng sổ, số khai còn nguyên`, async () => {
+    const w = await dung();
+    await datMoc(w, ngayVN(0));
+    const AT = "2026-10-01T00:00:00.000Z";
+    // Hồ sơ luôn mang «Khách lẻ» nên vẫn là bên đặt hợp lệ; chỉ việc là «đối tác trả phí» hay không đổi theo loại kia.
+    w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-org-le', ?, 'LD_MUA_MOI', '2026-01-01', ?, ?)").run(ORG, AT, AT);
+    if (batDau) w.sqlite.exec(batDau);
+    const nhap = await lapNhap(w, { bookerPartyId: ORG, declaredDeposit: 500_000 });
+    assert.equal(nhap.soLuongA, dauDuKien === 1);
+    let daChen = false;
+    w.chenTruocLo((stmts: any[]) => stmts.some((s) => /UPDATE orders SET status = 'confirmed'/.test(s.sql)), async () => { daChen = true; w.sqlite.exec(chen); });
+    const r = await xacNhan(w, nhap.id);
+    assert.ok(daChen, "chống bài rỗng");
+    assert.equal(r.status, 409, r.text);
+    assert.deepEqual({ ...w.q("SELECT status, declared_deposit AS k, agent_ledger_basis AS d FROM orders WHERE id = ?", nhap.id)[0] }, { status: "draft", k: 500_000, d: null });
+    for (const b of ["bil_payment_receipt", "bil_debt_line", "ord_service_terms"]) assert.equal(Number(w.q(`SELECT count(*) AS n FROM ${b} WHERE order_id = ?`, nhap.id)[0].n), 0, b);
+  });
+}
 
 test("không đọc được mốc ⇒ lệnh xác nhận 503, đơn ở lại nháp; vẫn xem được đơn, cờ của nháp = null (chưa xét), không phải false", async () => {
   const w = await dung();

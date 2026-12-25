@@ -1920,9 +1920,9 @@ export async function changeBooker(
         `UPDATE orders SET customer_name = ?, customer_phone = ?, booker_party_id = ${BOOKER_VALUE}, updated_at = ?,
            acting_party_id = CASE WHEN ? = 1 THEN NULL ELSE acting_party_id END, acting_link_kind = CASE WHEN ? = 1 THEN NULL ELSE acting_link_kind END,
            partner_cash_only = CASE WHEN partner_cash_only IS NULL THEN NULL
-             ELSE (company_collects_snapshot IS NOT NULL OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)) END,
+             ELSE (company_collects_snapshot IS NOT NULL OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)) END | (agent_ledger_basis IS 1),
            booker_partner_snapshot = CASE WHEN booker_partner_snapshot IS NULL THEN NULL
-             ELSE (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n) END
+             ELSE (SELECT ${benDatLaDoiTacSql("n.pid")} FROM (SELECT ? AS pid) n) END | (agent_ledger_basis IS 1)
          WHERE id = ? AND status IN ('draft', 'confirmed') AND updated_at = ? AND (? IS NULL OR ${BOOKER_VALUE} IS NOT NULL)
            AND (agent_ledger_basis IS NOT 1 OR booker_party_id IS ? OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n))
            AND (COALESCE(transfer_fee_on_booker, 0) = 0 OR (SELECT ${VE_BEN_DAT_HUONG("n.pid")} FROM (SELECT ? AS pid) n)
@@ -1931,7 +1931,8 @@ export async function changeBooker(
       // ADR-0251 Q1.4 (hẹp theo B4-R10): vế cuối — đơn dấu 1 CÓ dòng phí đưa đón chỉ đổi sang bên đặt cũng là đối tác được hưởng (route đã báo 409 trước; vế này canh lần đổi vai
       // chen giữa). Đơn dấu 1 không có phí đổi được như trước. Dấu không đổi ở đây.
       // ADR-0283 Đ1: vế đứng trước — đơn mang dấu luật sổ mới chỉ đổi sang bên đặt cũng là «đối tác trả phí», có phí đưa đón hay không. Bên đặt GIỮ NGUYÊN thì không xét vai:
-      // đối tác đã thôi vai sau lúc xác nhận vẫn sửa được tên, số điện thoại khách.
+      // đối tác đã thôi vai sau lúc xác nhận vẫn sửa được tên, số điện thoại khách. Cùng lý do, đơn này giữ hai dấu «đơn đối tác», «chỉ thu tiền mặt» bằng 1 (`| 1`): bên mới luôn là đối tác trả
+      // phí nên hai dấu vốn luôn là 1; chụp lại lúc chỉ sửa tên khách của đối tác đã thôi vai sẽ đưa về 0. Đơn khác: `| 0`, không đổi.
       .bind(change.customerName, change.customerPhone, booker.partyId, at, xoaTuCach ? 1 : 0, xoaTuCach ? 1 : 0, booker.partyId, booker.partyId, orderId, change.expectedUpdatedAt, booker.partyId, booker.partyId, booker.partyId, booker.partyId, booker.partyId),
     auditStatement(db, { id: auditId, orderId, staffId, action: "booker_changed", at, detail }, "changes() > 0"),
     ...(alsoChange?.(at) ?? []),

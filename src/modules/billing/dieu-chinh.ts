@@ -14,7 +14,8 @@ import {
 import { lineIfPostingStatement, linesOfOrder, orderOwners, orderState, ownerCompanyId, partyLabels, receiptsOfOrder } from "./repository";
 import { HAN_YEU_CAU_NGAY, LOAI_DONG_THUONG_MAI, LY_DO_DIEU_CHINH_TOI_THIEU, conLai, dong, hetHanYeuCau, kiemDieuChinh, soDuCap, type DebtKind } from "./rules";
 import { cauTangChoDon } from "./tra-sau-tang";
-import { PARTY_ID_RE, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiTrigger, toLineRow, toReceiptRow, type KetQua, type NguoiGoi } from "./service";
+import { luatMoiCuaDon } from "./so-luong-a-repo";
+import { PARTY_ID_RE, docLyDo, docNgay, docSoTien, layKyDaKhoa, lineOf, loi, loiKhoaKy, loiPhiaDoiTac, loiTrigger, TIEN_KHACH_PHIA_DOI_TAC, toLineRow, toReceiptRow, type KetQua, type NguoiGoi } from "./service";
 
 // Sổ đại lý đợt 2 (Task 6; ADR-0079 7b1, đặc tả P6): điều chỉnh có duyệt nhận thêm ba loại dòng thương mại — Kế toán bổ sung giá vốn / sửa hoa hồng sau «Đã giao»
 // (ví dụ D-3 «đại lý → công ty 20.000 loại hoa hồng»). Cùng mọi giới hạn của `kiemDieuChinh` (không đổi dấu, trần cộng dồn), không nới.
@@ -68,6 +69,9 @@ async function kiemTheoSoLieuHienTai(
   if (LOAI_DONG_THUONG_MAI.has(y.loaiDong) && !(await orderState(db, y.orderId))?.delivered_at) {
     return loi(409, "commercial_before_delivered", "Đơn chưa tới bước Đối tác đã trả đủ — chưa bổ sung được khoản này; chờ bước Đối tác đã trả đủ rồi tạo yêu cầu.");
   }
+  // ADR-0283 Đ2 (7): đơn theo luật sổ mới không có dòng hoa hồng, giảm giá bên đặt chịu, dòng giữ hộ của bên đặt — kể cả qua điều chỉnh (cùng luật với trigger `bil_debt_line_basis_partner`).
+  const luatMoi = await luatMoiCuaDon(db, y.orderId);
+  if (luatMoi && (y.loaiDong === "HOA_HONG" || y.loaiDong === "GIAM_GIA_BEN_DAT" || (y.loaiDong === "HELD" && (y.benNo === luatMoi.benDat || y.benDuocNo === luatMoi.benDat)))) return TIEN_KHACH_PHIA_DOI_TAC();
   const dongSo = dongDon.map(toLineRow);
   const bo = base.get(y.orderId);
   const phaiThu = bo?.phaiThu ?? 0;
@@ -183,6 +187,8 @@ export async function duyetYeuCau(db: D1Database, input: { yeuCauId: string; ai:
     const kh = await loiKhoaKy(db, e, [y.occurred_date]);
     if (kh) return kh;
     if (loiTrigger(e, "settlement_sign_flip")) return loi(409, "adjustment_flips_sign", "Số dư của đơn vừa thay đổi nên quyết toán này sẽ làm số dư đổi dấu — tải lại, từ chối yêu cầu này và gửi lại nếu cần.");
+    const pdt = loiPhiaDoiTac(e);
+    if (pdt) return pdt;
     if (loiTrigger(e, "adjreq_expired")) return loi(409, "adjreq_expired", CAU_HET_HAN);
     if (loiTrigger(e, "adjreq_same_person")) return loi(409, "adjreq_same_person", "Bạn là người tạo yêu cầu này — cần một người khác duyệt (tách nhiệm vụ).");
     if (/UNIQUE constraint failed: bil_adjustment_request\.target_id/.test(e instanceof Error ? e.message : String(e))) return loi(409, "adjreq_decided", "Yêu cầu này vừa được người khác xử lý — tải lại.");

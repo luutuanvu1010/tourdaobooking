@@ -116,3 +116,34 @@ test("đơn dấu 0 (chưa đặt mốc): đối tác, Bán hàng, Kế toán v�
   assert.equal((await thu(w, b, SALES, 100_000, "ben_dat")).status, 201);
   assert.equal((await thu(w, b, KT, 110_000, { partyId: BEN })).status, 201);
 });
+
+test("điều chỉnh sổ ở đơn dấu 1: không nhận dòng giữ hộ của bên đặt; dòng giữ hộ của nhân viên vẫn gửi yêu cầu được; đơn dấu 0 không đổi", async () => {
+  const w = await dung();
+  const cu = await donB(w);
+  await datMocSo(w);
+  const id = await donB(w);
+  const ct = String(w.q("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0].party_id);
+  const gui = (orderId: string, ben: string) => w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dieu_chinh", orderId, benNo: ben, benDuocNo: ct, soTien: 50_000, loaiDong: "HELD", lyDo: "Bổ sung khoản đang giữ" } });
+  assert.deepEqual(loi(await gui(id, BEN)), TU_CHOI);
+  assert.ok((await gui(id, `pty-${HDV}`)).status < 300);
+  assert.ok((await gui(cu, BEN)).status < 300);
+});
+
+test("người khai «Công ty thu» tiền mặt chính là bên đặt của đơn (dữ liệu ghi ngoài đường của mã): người cầm tiền là bên đặt ⇒ câu từ chối rõ, không lỗi 500", async () => {
+  const w = await dung();
+  await datMocSo(w);
+  const id = await donB(w);
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(`pty-${SALES}`, id);
+  for (const nt of ["toi", "cong_ty"] as const) await khongGhi(w, id, () => thu(w, id, SALES, 100_000, nt), nt);
+});
+
+test("bên đặt đổi sang chính người đang có tiền mặt chờ: Kế toán xác nhận ⇒ câu từ chối rõ của lớp cơ sở dữ liệu, không lỗi 500, không ghi dở", async () => {
+  const w = await dung();
+  await datMocSo(w);
+  const id = await donB(w);
+  phuTrach(w, id);
+  assert.equal((await thu(w, id, HDV, 100_000, "toi")).status, 201);
+  w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(`pty-${HDV}`, id);
+  await khongGhi(w, id, () => w.call("POST", `/api/ledger/counterparty-receipts/${khoanCuoi(w, id)}/confirm`, { as: KT, body: {} }), "xác nhận");
+  assert.equal(Number(w.q("SELECT count(*) AS n FROM bil_receipt_recon WHERE kind_code = 'CONFIRMED'")[0].n), 0);
+});
