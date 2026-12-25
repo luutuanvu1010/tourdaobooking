@@ -8,7 +8,7 @@ import { ApiError, api, type Api } from "./api";
 import { can, holdsPartner } from "../src/shared/permissions";
 import { CAU_CHUA_CO_DONG, NHAN_CAN_SOAT, NUT_DA_SOAT, cauTrangThaiSoat } from "../src/shared/tach-nhiem-vu";
 import {
-  BEN_MOI_LAN, CAU_LECH, DON_MOI_LAN, NHAN_LOC, NHAN_XEP, TEN_NO_THEO_SO, TEN_NOP_TRUOC, TEN_NOP_TRUOC_NGAN, cauSoDuCuaBen, khopTen, qua, xepBen, type LocSoCongNo, type XepSoCongNo,
+  BEN_MOI_LAN, CAU_LECH, DON_MOI_LAN, NHAN_LOC, NHAN_XEP, TEN_NO_THEO_SO, TEN_NOP_TRUOC, TEN_NOP_TRUOC_NGAN, cauSoDuCuaBen, cauSoDuRong, khoanSoDuCuaBen, khopTen, qua, xepBen, type LocSoCongNo, type XepSoCongNo,
 } from "../src/shared/so-cong-no-hien-thi";
 import { ngayDayDu } from "../src/shared/vn-date";
 import { TEN_KHOAN_NOP } from "../src/shared/cong-no-dai-ly";
@@ -182,7 +182,7 @@ if (!can(staff, "ledger.view")) {
         h("span", { class: "dong-chu" },
           h("strong", null, b.ten),
           b.khoanPhanDinh ? h("span", { class: "o-phu", "data-khoi": "khoan-phan-dinh" }, `${NHAN_PHAN_DINH}: ${vnd(b.khoanPhanDinh)}`) : false),
-        h("span", null, cauSoDuCuaBen({ soDu: b.dangGiu, nopTruoc: b.nopTruoc, soMoi: b.soMoi }, vnd)));
+        b.soMoi ? dongSoDu(b) : h("span", null, cauSoDuCuaBen({ soDu: b.dangGiu, nopTruoc: b.nopTruoc }, vnd)));
       nut.addEventListener("click", () => void chon(b.partyId));
       return nut;
     }));
@@ -191,6 +191,10 @@ if (!can(staff, "ledger.view")) {
     if (them) them.addEventListener("click", () => { soBenHien += BEN_MOI_LAN; veDanhSach(); });
     replaceChildren(dsEl, ul, them);
   }
+
+  /** Bên có đơn theo cách ghi sổ mới: mỗi khoản một dòng, số canh phải (câu một dòng dài quá thì «₫» rớt dòng). */
+  const dongSoDu = (b: Parameters<typeof khoanSoDuCuaBen>[0], thuoc: Record<string, string> = {}): HTMLElement =>
+    h("div", { ...thuoc, class: "dong-chu" }, ...khoanSoDuCuaBen(b).map((k) => cap(k.nhan, vnd(k.so), { kieu: "so" })));
 
   function nhom(tieuDe: string, khoa: "dangGiu" | "congTyNo" | "khoanPhanDinh" | "nopTruoc" | "noTheoSo", n: Api.SoCongNoBenResponse["dangGiu"]): HTMLElement | false {
     if (n.don.length === 0) return false;
@@ -226,7 +230,7 @@ if (!can(staff, "ledger.view")) {
     const lech = c.lech !== 0;
     replaceChildren(ctKhuEl,
       ...dau(c.ten),
-      h("p", { "data-khoi": "cau-so-du" }, cauSoDuCuaBen({ soDu: c.conLai, nopTruoc: c.nopTruoc.tong, soMoi: c.soMoi }, vnd)),
+      c.soMoi ? dongSoDu({ nopTruoc: c.nopTruoc.tong, soMoi: c.soMoi }, { "data-khoi": "cau-so-du" }) : h("p", { "data-khoi": "cau-so-du" }, cauSoDuCuaBen({ soDu: c.conLai, nopTruoc: c.nopTruoc.tong }, vnd)),
       lech && h("div", { class: "alert scn-lech", role: "alert" }, CAU_LECH(vnd(Math.abs(c.lech)))),
       nhom("Bên này đang giữ", "dangGiu", c.dangGiu),
       nhom("Công ty nợ bên này", "congTyNo", c.congTyNo),
@@ -240,9 +244,10 @@ if (!can(staff, "ledger.view")) {
         c.khoanPhanDinh.tong > 0 ? cap(NHAN_PHAN_DINH, vnd(c.khoanPhanDinh.tong), { kieu: "so" }) : false,
         // Chủ chọn 22/12/2026 «Số dư còn lại»: hai dòng tổng theo số dư còn lại (máy chủ gửi `congConLai`, `conLai`); khoản nộp trước không phải tiền công ty nợ nên không
         // nằm trong hai dòng này — dòng «Nộp trước» đứng riêng sau cùng (ADR-0281 Đ3 mục 2). Cờ «lệch» vẫn do máy chủ so với sổ.
-        cap("Cộng các đơn", vnd(c.congConLai), { kieu: "so" }),
-        lech ? cap("Số dư sổ", `${vnd(c.conLai)} — lệch ${vnd(Math.abs(c.lech))}`, { manh: true }) : cap("= Số dư", `${vnd(c.conLai)} ✓ Khớp`, { manh: true }),
-        c.nopTruoc.tong > 0 ? cap(TEN_NOP_TRUOC_NGAN, vnd(c.nopTruoc.tong), { kieu: "so", thuoc: { "data-khoi": "cong-nop-truoc" } }) : false),
+        c.soMoi ? false : cap("Cộng các đơn", vnd(c.congConLai), { kieu: "so" }),
+        c.soMoi && !lech ? false : lech ? cap("Số dư sổ", `${vnd(c.conLai)} — lệch ${vnd(Math.abs(c.lech))}`, { manh: true }) : cap("= Số dư", `${vnd(c.conLai)} ✓ Khớp`, { manh: true }),
+        c.nopTruoc.tong > 0 ? cap(TEN_NOP_TRUOC_NGAN, vnd(c.nopTruoc.tong), { kieu: "so", thuoc: { "data-khoi": "cong-nop-truoc" } }) : false,
+        c.soMoi && !lech ? h("p", { class: "muted", "data-khoi": "so-du-rong" }, cauSoDuRong(c.ten, c.conLai, c.nopTruoc.tong > 0, vnd)) : false),
     );
   }
 

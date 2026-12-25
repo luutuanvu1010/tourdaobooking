@@ -37,6 +37,7 @@ import { CAU_TU_CHOI_TIEN_KHACH_PHIA_DOI_TAC } from "../../shared/so-luong-a";
 import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { cauVuotCongNo, soVuotCongNo } from "../../shared/cong-no-dai-ly";
 import { donTraSauTheoId } from "./tra-sau-repo";
+import { tongNopCho } from "./khoan-nop-repo";
 import { CAU_HOAN_SAU_GIAO } from "../../shared/phan-dinh";
 import { MA_LOI_TRUNG, kiemTrung, type UngVienTrung } from "../../shared/luat-trung";
 import {
@@ -535,7 +536,7 @@ export async function tienCuaDon(db: D1Database, info: ThongTinGiaoDon, phan: Ph
     traSau: (await donTraSauTheoId(db, info.orderId)) !== null, // ADR-0168 Đ3 mục 2
     cocConGiu: quyen.cocConGiu, // chủ dự án 12/11 «Chặn tới khi nộp»
     congNoDaiLy: theoNo?.congNo ?? null,
-    ...(luatMoi && quyen.phieuDaiLy ? { luatMoi: phanLuatMoi(quyen.phieuDaiLy, phan, quyen.canThuKhach) } : {}),
+    ...(luatMoi && quyen.phieuDaiLy ? { luatMoi: phanLuatMoi(quyen.phieuDaiLy, phan, quyen.canThuKhach, info.deliveredAt === null ? await tongNopCho(db, info.orderId) : 0) } : {}),
   });
   const coTheGiao = quyen.coTheBamGiao && info.deliveredAt === null && lyGiao === null && !chuaBietNo;
   const soDu = congTyId ? soDuTheoBen(boNoPhanDinh(lines.map(toLineRow)), congTyId) : new Map<string, number>();
@@ -616,9 +617,9 @@ const cocLuatMoi = (coc: CocDonDto): CocDonDto =>
   coc.daTra + coc.dangDoiChieu + coc.hoanTruocHuy > 0 ? coc : { ...coc, nhan: nhanTienDaTra({ status: "cancelled", deliveredAt: null }).nhan, nhanPhu: null, chuaCoTien: true };
 
 /** Phần chỉ của đơn theo luật sổ mới trong điều kiện bước chốt (ADR-0283 Đ6, Đ12) — MỘT chỗ ghép cho trang đơn và lệnh bấm. */
-function phanLuatMoi(phieu: PhieuDaiLyCuaDon, phan: PhanThuongMai | null, canThu: number | null): NonNullable<Parameters<typeof lyDoChuaGiaoDuoc>[0]["luatMoi"]> {
+function phanLuatMoi(phieu: PhieuDaiLyCuaDon, phan: PhanThuongMai | null, canThu: number | null, nopCho: number): NonNullable<Parameters<typeof lyDoChuaGiaoDuoc>[0]["luatMoi"]> {
   const huong = benDatHuong(phan);
-  return { benHuongKhac: huong !== null && huong !== phieu.bookerPartyId, chuaTinh: phieu.chot?.chuaTinh ?? 0, soLech: phieu.chot?.soLech ?? 0, canThu };
+  return { benHuongKhac: huong !== null && huong !== phieu.bookerPartyId, nopCho, chuaTinh: phieu.chot?.chuaTinh ?? 0, soLech: phieu.chot?.soLech ?? 0, canThu };
 }
 
 const chiNhanTienMat = async (db: D1Database, orderId: string): Promise<boolean> => {
@@ -821,6 +822,7 @@ export async function daGiao(
   const xetCongNo = info.status === "confirmed" && info.deliveredAt === null;
   const kenh = xetCongNo ? await kenhThuCuaDon(db, input.orderId) : undefined;
   const canThu = xetCongNo && luatMoi ? await input.canThuKhach() : null;
+  const nopCho = xetCongNo && luatMoi ? await tongNopCho(db, input.orderId) : 0;
   const phieu = xetCongNo ? await input.phieuDaiLy() : null;
   const theoNo = xetCongNo ? theoCongNoDaiLy({ phieu, phan: input.phan, kenh, soLuongA: luatMoi !== null }) : null;
   // Đơn theo luật sổ mới luôn có phiếu và ba số của bước chốt; thiếu là đơn vừa đổi giữa lúc đọc — không rơi về luật bán lẻ.
@@ -835,7 +837,7 @@ export async function daGiao(
     so, anGiaVon: input.anGiaVon, traSau: input.traSau !== null, // ADR-0168 Đ3 mục 2
     cocConGiu: input.traSau?.cocConGiu, // chủ dự án 12/11 «Chặn tới khi nộp»
     congNoDaiLy: theoNo?.congNo ?? null,
-    ...(luatMoi && phieu ? { luatMoi: phanLuatMoi(phieu, input.phan, canThu) } : {}),
+    ...(luatMoi && phieu ? { luatMoi: phanLuatMoi(phieu, input.phan, canThu, nopCho) } : {}),
   });
   if (ly) return loi(409, ly.ma === "already_delivered" ? "order_delivered" : ly.ma === "stale" ? "stale" : "not_deliverable", ly.cau);
   // ADR-0279 Đ1 mục 4, 7: phần chênh X do MÁY CHỦ tính; số trình duyệt đã hiện (vắng = 0) lệch ⇒ 409 «tải lại», không nhận số người dùng tự gõ (khuôn của khoản nộp).

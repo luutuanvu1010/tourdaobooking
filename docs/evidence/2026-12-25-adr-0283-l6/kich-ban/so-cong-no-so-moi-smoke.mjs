@@ -119,7 +119,7 @@ try {
   dung(await call(CHU, "POST", `/api/ledger/adjustment-requests/${yc}/approve`, {}), 201, "người thứ hai duyệt");
 
   const moSo = async (khung, ben = null) => { const p = await env.as(KT, `/so-cong-no${ben ? `#ben=${encodeURIComponent(ben)}` : ""}`, khung); await p.waitFor(ben ? "!!document.querySelector('#scn-ct-khu [data-khoi=\"cau-so-du\"]')" : "!!document.querySelector('#scn-ds [data-ben]')", "Sổ công nợ", 20000); await sleep(500); return p; };
-  const CAU1 = { 390: "Đang giữ 200.000 ₫ · Công ty nợ 452.500 ₫ · Đối tác nợ theo sổ 997.500 ₫ · Nộp trước 997.500 ₫", 1280: "Đang giữ 200.000 ₫ · Công ty nợ 450.000 ₫ · Đối tác nợ theo sổ 997.500 ₫ · Nộp trước 997.500 ₫" };
+  const CAU1 = { 390: "Đang giữ 200.000 ₫ Công ty nợ 452.500 ₫ Đối tác nợ theo sổ 997.500 ₫ Nộp trước 997.500 ₫", 1280: "Đang giữ 200.000 ₫ Công ty nợ 450.000 ₫ Đối tác nợ theo sổ 997.500 ₫ Nộp trước 997.500 ₫" };
   const conTra = { 390: 52_500, 1280: 50_000 };
   const vnd = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} ₫`;
   for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
@@ -145,6 +145,13 @@ try {
       const cn = await nhom("congTyNo");
       assert.ok(cn.includes(maDon(du)) && cn.includes(maDon(huy)), cn);
       assert.deepEqual(await p.ev("[...document.querySelectorAll('#scn-ct-khu [data-action=\"cong-ty-tra\"]')].map((x) => x.closest('[data-nhom]').dataset.nhom)"), ["congTyNo", "congTyNo"]);
+      // Mỗi khoản một dòng, số canh cùng mép phải, không gãy trong số; số dư ròng là câu chữ nhỏ nói rõ ai nợ ai.
+      const dong = await p.ev("[...document.querySelectorAll('#scn-ct-khu [data-khoi=\"cau-so-du\"] .cap')].map((x) => { const so = x.lastElementChild.getBoundingClientRect(); return [Math.round(so.right), so.height < 32]; })");
+      assert.equal(dong.length, 4); assert.ok(dong.every(([r, mot]) => r === dong[0][0] && mot), JSON.stringify(dong));
+      assert.match(await p.ev(chu('#scn-ct-khu [data-khoi="so-du-rong"]')), /^Bù trừ các số trên, không tính nộp trước: Đại Lý Một nợ Công ty 74[57]\.[05]00 ₫\. ✓ Khớp với sổ$/);
+      assert.equal(await p.ev("[...document.querySelectorAll('#scn-ct-khu .cap')].some((x) => /Cộng các đơn|= Số dư/.test(x.innerText))"), false);
+      const cham = await p.ev("(() => { const a = document.querySelector('.doan-dan a[href=\"/khoa-thang\"]'); if (!a?.getClientRects().length) return 44; return parseFloat(getComputedStyle(a, '::after').height); })()");
+      assert.ok(cham >= 44, `vùng chạm «Khoá sổ tháng» ${cham}`);
       const ct = await p.ev(chu("#scn-ct-khu"));
       assert.match(ct, /✓ Khớp/); assert.doesNotMatch(ct, /lệch|Lệch/);
       await chup(p, `02-chi-tiet-${hau}`, khung);

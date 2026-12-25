@@ -64,6 +64,9 @@ export const CHU_SO_MOI = {
   nhanTienMatCho: (ten: string | null) => `Tiền mặt ${ten ?? "nhân viên"} đã thu`,
   /** ADR-0287: câu hỏi lại và câu báo xong của nút `NUT_XAC_NHAN_TIEN_MAT`. */
   hoiXacNhanTienMat: (ten: string, soTien: string) => `Xác nhận ${ten} đã thu của khách ${soTien} tiền mặt? Nợ của đối tác giảm đúng số này, và ${ten} giữ số tiền đó tới khi nộp về Công ty.`,
+  /** Cùng câu hỏi khi khoản thu vượt số đối tác còn nợ: `conNo` null = đối tác đã hết nợ; `noLai` = tổng Tour Đảo nợ lại sau khi xác nhận. */
+  hoiXacNhanTienMatVuot: (ten: string, soTien: string, conNo: string | null, noLai: string) =>
+    `Xác nhận ${ten} đã thu của khách ${soTien} tiền mặt? ${conNo === null ? "Đối tác đã hết nợ" : `Đối tác chỉ còn nợ ${conNo}`} nên xác nhận xong Tour Đảo nợ lại đối tác ${noLai}. ${ten} giữ tiền tới khi nộp về Công ty.`,
   baoXacNhanTienMat: (soTien: string) => `Đã xác nhận nhân viên thu ${soTien} tiền mặt.`,
   /** 409: người không phải Kế toán chọn «Công ty thu» ở đơn theo luật sổ mới (ADR-0284 Đ7 chỉ còn hai lựa chọn này cho văn phòng). */
   chiToiThuHoacTaiQuay: "Đơn này chỉ ghi được «Tôi thu» bằng tiền mặt, hoặc «Khách trả tại quầy».",
@@ -99,9 +102,10 @@ export const CHU_SO_MOI = {
   daThuDaXacNhan: (so: string) => `Đã thu, Kế toán đã xác nhận: ${so}`,
   chiGhiKhiDuaThem: "Chỉ ghi khi khách thật sự đưa thêm tiền mặt.",
   /** Vế sau của câu «Hai số đã trả cộng lại vượt tổng … ₫:» (khách trả dư). */
-  duKhongHoan: "Tour Đảo không phải hoàn, đối tác và khách tự thu xếp.",
-  duHoanHet: (hoan: string) => `Tour Đảo phải hoàn ${hoan}, chờ Kế toán hoàn.`,
-  duHoanMotPhan: (hoan: string, con: string) => `Tour Đảo phải hoàn ${hoan} (chờ Kế toán hoàn), ${con} còn lại đối tác và khách tự thu xếp.`,
+  duKhongHoan: "Tour Đảo không phải hoàn cho khách, đối tác và khách tự thu xếp.",
+  duDaChot: "Tour Đảo trả lại thì trả cho đối tác, đối tác và khách tự thu xếp.",
+  duHoanHet: (hoan: string) => `Tour Đảo phải hoàn cho khách ${hoan}, chờ Kế toán hoàn.`,
+  duHoanMotPhan: (hoan: string, con: string) => `Tour Đảo phải hoàn cho khách ${hoan} (chờ Kế toán hoàn), ${con} còn lại đối tác và khách tự thu xếp.`,
   /** L4b — trang đơn: tên nhóm tiền của khách trong thẻ «Thanh toán»; câu trên form «Sửa tiền khách đã trả»; câu báo xong; câu khi chưa đọc được số. */
   tenNhomTienKhach: "Tiền của khách",
   huongDanSuaTienKhach: "Số «Đối tác đã thu của khách» chỉ in trên giấy gửi khách, không làm giảm số đối tác nợ Tour Đảo.",
@@ -121,6 +125,8 @@ export const CHU_SO_MOI = {
   // ---- Bước chốt và khoản nộp vượt ----
   /** Bước chốt bị giữ vì còn phải thu hộ của khách (ADR-0283 Đ6 «Siết hai»; ADR-0284 Đ6 mục 6). */
   chotConThuHo: (so: string) => `Còn ${so} tiền mặt phải thu hộ của khách — chờ hướng dẫn viên thu, hoặc người lập đơn sửa số nhờ thu hộ.`,
+  /** Bước chốt bị giữ vì khoản nộp của đối tác còn chờ (ADR-0283 Đ6). */
+  chotConKhoanNop: (so: string) => `Còn khoản đối tác nộp ${so} đang chờ Kế toán — Kế toán xác nhận hoặc từ chối khoản đó trước.`,
   /** Bước chốt bị giữ vì còn khoản thu chưa vào «Đã thu» (ADR-0283 Đ6 «Siết một»). */
   chotConKhoanChuaTinh: (so: string) => `Còn ${so} tiền của khách mà người đang cầm chưa nộp về Công ty — chờ người đó nộp, Kế toán ghi đã nộp.`,
   /** Bước chốt bị giữ vì sổ của đơn có khoản điều chỉnh ngoài Phiếu công nợ: chốt lúc này thì số nợ nhảy. */

@@ -1284,7 +1284,7 @@ export type AiXuLy = "Hướng dẫn viên hoặc Người lập đơn" | "Kế 
 export type MaLyDo =
   | "not_confirmed" | "cancelled" | "already_delivered" | "missing_date" | "before_departure" | "terms_missing" | "booker_not_beneficiary" | "terms_exceed_price"
   | "unknown_collector" | "reconciling" | "underpaid" | "deposit_held" | "overpaid" | "stale"
-  | "beneficiary_mismatch" | "receipt_uncounted" | "ledger_mismatch" | "collect_pending"; // bốn mã chỉ ở đơn theo luật sổ mới (ADR-0283 Đ6, Đ12)
+  | "beneficiary_mismatch" | "remittance_pending" | "receipt_uncounted" | "ledger_mismatch" | "collect_pending"; // năm mã chỉ ở đơn theo luật sổ mới (ADR-0283 Đ6, Đ12)
 export interface LyDoGiu {
   ma: MaLyDo;
   cau: string;
@@ -1340,7 +1340,7 @@ export function lyDoChuaGiaoDuoc(input: {
    * số còn phải thu hộ R do gốc lắp ráp tiêm (billing không đọc hai số của khách; null = không đọc được ⇒ giữ, không đoán). Có trường này thì bỏ hai điều kiện thuộc tiền của khách («cọc
    * trả sau còn ở tay đối tác», «khách trả dư»). Thứ tự: R đứng CUỐI, sau «đối tác còn nợ».
    */
-  luatMoi?: { benHuongKhac: boolean; chuaTinh: number; soLech: number; canThu: number | null };
+  luatMoi?: { benHuongKhac: boolean; /** Tổng khoản nộp của đối tác còn chờ Kế toán (Đ6 «không còn khoản chờ Kế toán xác nhận»; điều phối chốt 26/12/2026). */ nopCho: number; chuaTinh: number; soLech: number; canThu: number | null };
   so: SoTienDon;
 }): LyDoGiu | null {
   if (input.deliveredAt) return { ma: "already_delivered", cau: "Đơn đã ở bước Đối tác đã trả đủ.", aiXuLy: "Văn phòng" };
@@ -1365,6 +1365,7 @@ export function lyDoChuaGiaoDuoc(input: {
     }
     return { ma: "reconciling", cau: "Còn khoản chuyển khoản “Công ty thu” đang chờ Kế toán đối chiếu — Kế toán bấm “Xác nhận đã nhận” rồi mới bấm Xác nhận đối tác đã trả đủ được.", aiXuLy: "Kế toán" };
   }
+  if (moi && moi.nopCho > 0) return { ma: "remittance_pending", cau: CHU_SO_MOI.chotConKhoanNop(dong(moi.nopCho)), aiXuLy: "Kế toán" };
   if (input.so.chuaRo > 0) {
     return { ma: "unknown_collector", cau: "Còn tiền trả trước chưa rõ người thu tiền — Kế toán xác nhận lại người thu tiền trước.", aiXuLy: "Kế toán" };
   }

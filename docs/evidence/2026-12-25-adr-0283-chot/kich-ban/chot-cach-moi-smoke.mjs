@@ -99,7 +99,14 @@ try {
     const nopSau = await don({ declaredDeposit: 500000 });
     await ghiNop(nopSau); await hdvThu(nopSau, 1050000);
     dung(await call(KT, "POST", `/api/ledger/counterparty-receipts/${khoanThu(nopSau)}/confirm`, { vuotDaXem: 52500 }), 200, "xác nhận tiền mặt");
-    ds[h] = { thuHo, matSau, nopSau };
+    // Khách trả dư ở Tour Đảo sau khi bớt khách; và Công ty hoàn cho khách lúc tiền mặt còn chờ Kế toán.
+    const du = await don();
+    dung(await call(KT, "POST", `/api/orders/${du}/payments`, { soTien: 1050000, hinhThuc: "CASH", nguoiThu: "cong_ty" }), 201, "Công ty thu");
+    const dvId = env.sql(`SELECT id FROM order_service WHERE order_id = '${du}'`)[0].id;
+    dung(await call(CHU, "POST", `/api/orders/${du}/money-edit`, { lyDo: "KHAC", services: [{ id: dvId, pax: { adult: 1, child: 0, senior: 0, infant: 0 } }] }), 200, "bớt khách");
+    const hoanSom = await don(); await hdvThu(hoanSom, 200000);
+    dung(await call(KT, "POST", "/api/ledger/refunds", { orderId: hoanSom, soTien: 200000, hinhThuc: "CASH", nguoiTra: "cong_ty" }), 201, "hoàn lúc còn chờ");
+    ds[h] = { thuHo, matSau, nopSau, du, hoanSom };
   }
 
   for (const [khung, h] of [[MOB, "390"], [RONG, "1280"]]) {
@@ -114,13 +121,17 @@ try {
       const p = await moDon(KT, ds[h].matSau, khung);
       await bam(p, '[data-action="nhan-vien-da-thu"]'); await sleep(300);
       const cau = await p.ev(txt('[data-khoi="xac-nhan-nhan-vien-da-thu"]'));
-      assert.match(cau, /Khoản này vượt số đối tác còn nợ 1\.050\.000 ₫\. Xác nhận thì Tour Đảo nợ lại đối tác 1\.050\.000 ₫/);
+      assert.match(cau, /tiền mặt\? Đối tác đã hết nợ nên xác nhận xong Tour Đảo nợ lại đối tác 1\.050\.000 ₫\. Nam Hướng Dẫn giữ tiền tới khi nộp về Công ty\./);
       await chup(p, `02-tien-mat-vuot-${h}`, khung); await xong(p, "tiền mặt vượt");
       p.close();
     });
     await b.step(`${h}-3`, `khoản nộp vượt: nói số vượt trước khi bấm, xác nhận được; chốt; Công ty trả ⇒ dòng «Tour Đảo đã trả lại đối tác»; Hoàn thành${axeNote()}`, async () => {
       const id = ds[h].nopSau;
       let p = await moDon(KT, id, khung);
+      assert.match(await chuTrang(p), /Còn khoản đối tác nộp 997\.500 ₫ đang chờ Kế toán — Kế toán xác nhận hoặc từ chối khoản đó trước\./);
+      assert.equal(await p.ev("document.querySelector('[data-action=\"da-giao\"]').disabled"), true, "còn khoản nộp chờ thì nút chốt tắt");
+      assert.match(await p.ev(txt('[data-khoi="no-doi-tac"]')), /^Tour Đảo nợ lại đối tác 52\.500 ₫$/);
+      await chup(p, `03a-nop-cho-${h}`, khung);
       await moPhieu(p);
       await bam(p, '[data-action="xac-nhan-nop"]'); await sleep(300);
       assert.match(await p.ev(txt('[data-khoi="nop-vuot"]')), /^Tour Đảo đang nợ lại đối tác 52\.500 ₫\. Xác nhận khoản này thì nợ thêm 997\.500 ₫, tổng cộng nợ lại 1\.050\.000 ₫;/);
@@ -153,6 +164,29 @@ try {
       await chot(p, "Hoàn thành đơn (đóng sổ)");
       await p.waitFor("document.querySelector('main').innerText.includes('Đơn đã Hoàn thành.')", "đã Hoàn thành", 10000);
       await xong(p, "Hoàn thành");
+      p.close();
+    });
+    await b.step(`${h}-4`, `khách trả dư: số nợ lại đối tác nói rõ đã gồm phần hoàn khách; hoàn xong đúng số đã nói; Phiếu cùng tên${axeNote()}`, async () => {
+      let p = await moDon(KT, ds[h].du, khung);
+      const cau = () => p.ev(`[document.querySelector('[data-khoi="no-doi-tac"]'), document.querySelector('[data-khoi="sau-hoan-khach"]')].map((x) => x?.innerText.replace(/\\s+/g, ' ').trim() ?? null)`);
+      assert.deepEqual(await cau(), ["Tour Đảo nợ lại đối tác 551.250 ₫", "Số này gồm cả 525.000 ₫ phải hoàn cho khách. Hoàn cho khách xong thì Tour Đảo còn nợ lại đối tác 26.250 ₫."]);
+      await bam(p, '[data-action="ghi-hoan"]'); await sleep(300);
+      const khe = await p.ev(`(() => { const f = document.querySelector('[data-khoi="xac-nhan-ghi-hoan"]'); return f.querySelector('.handler-actions').getBoundingClientRect().top - f.querySelector('.grid').getBoundingClientRect().bottom; })()`);
+      assert.ok(khe >= 8, `nút cách ô ${khe}`);
+      await chup(p, `05-tra-du-${h}`, khung); await axe(p, `trả dư ${h}`); await xong(p, "trả dư");
+      await p.ev("document.querySelector('[data-khoi=\"xac-nhan-ghi-hoan\"]').requestSubmit()");
+      await p.waitFor(`document.querySelector('[data-khoi="no-doi-tac"]')?.innerText.includes('26.250')`, "số sau khi hoàn", 8000);
+      assert.deepEqual(await cau(), ["Tour Đảo nợ lại đối tác 26.250 ₫", null]);
+      await moPhieu(p);
+      assert.equal(await p.ev(txt('[data-khoi="phieu-cong-no"] [data-so="con-lai"]')), "Tour Đảo nợ lại đối tác: 26.250 ₫");
+      p.close();
+    });
+    await b.step(`${h}-5`, `hoàn cho khách lúc tiền mặt còn chờ: Phiếu không hiện «Đã thu» âm, có dòng riêng, tổng cộng khớp${axeNote()}`, async () => {
+      const p = await moDon(KT, ds[h].hoanSom, khung);
+      await moPhieu(p);
+      const so = await p.ev("Object.fromEntries([...document.querySelectorAll('[data-khoi=\"phieu-cong-no\"] [data-so]')].map((x) => [x.dataset.so, x.textContent.replace(/\\s+/g, ' ').trim()]))");
+      assert.deepEqual([so.tong, so["da-thu"], so["hoan-qua-da-thu"], so["con-lai"]], ["Tổng công nợ: 997.500 ₫", "Đã thu: 0 ₫", "Tour Đảo hoàn cho khách nhiều hơn đã thu: 200.000 ₫", "Công nợ còn lại: 1.197.500 ₫"]);
+      await chupKhung(p, `06-phieu-hoan-som-${h}`); await axe(p, `phiếu hoàn sớm ${h}`);
       p.close();
     });
   }

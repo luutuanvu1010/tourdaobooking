@@ -51,10 +51,21 @@ export const CAU_DOI_TAC_TU_THU_XEP = "Khoản này do đối tác và khách t�
  * Khách trả dư (ADR-0284 Đ7; điều phối chốt 25/12/2026: MỘT câu): `vuot` = hai số đã trả cộng lại vượt phải thu; `hoan` = phần khách trả phía Tour Đảo vượt phải thu, Kế toán phải hoàn cho
  * khách. Phần còn lại nằm ở số đối tác đã thu, đối tác và khách tự thu xếp.
  */
-export function cauVuotTong(i: { vuot: number; hoan: number }, vnd: (n: number) => string): string | null {
+export function cauVuotTong(i: { vuot: number; hoan: number; /** Đã qua bước chốt: không còn lệnh hoàn cho khách (ADR-0283 Đ9). */ daChot?: boolean }, vnd: (n: number) => string): string | null {
   if (i.vuot <= 0) return null;
   const con = i.vuot - i.hoan;
-  return `Hai số đã trả cộng lại vượt tổng ${vnd(i.vuot)}: ${i.hoan <= 0 ? CHU_SO_MOI.duKhongHoan : con <= 0 ? CHU_SO_MOI.duHoanHet(vnd(i.hoan)) : CHU_SO_MOI.duHoanMotPhan(vnd(i.hoan), vnd(con))}`;
+  return `Hai số đã trả cộng lại vượt tổng ${vnd(i.vuot)}: ${i.hoan <= 0 ? CHU_SO_MOI.duKhongHoan : i.daChot ? CHU_SO_MOI.duDaChot : con <= 0 ? CHU_SO_MOI.duHoanHet(vnd(i.hoan)) : CHU_SO_MOI.duHoanMotPhan(vnd(i.hoan), vnd(con))}`;
+}
+
+/**
+ * Khách trả dư ở phía Tour Đảo thì số Tour Đảo nợ lại đối tác ĐÃ GỒM khoản phải hoàn cho khách (hoàn xong, «Đã thu» giảm đúng số đó — ADR-0283 Đ4): nói rõ để Kế toán không trả hai lần.
+ * `no` = số đối tác còn nợ, giữ dấu; `hoan` = số Tour Đảo phải hoàn cho khách. `cho` > 0 (còn tiền chưa xác nhận) ⇒ null: số khách đã trả gồm khoản chờ còn số nợ thì chưa, nói ra là sai.
+ */
+export function cauSauHoanKhach(i: { no: number; hoan: number; cho: number; daChot?: boolean }, vnd: (n: number) => string): string | null {
+  if (i.hoan <= 0 || i.cho > 0 || i.daChot) return null;
+  const sau = i.no + i.hoan;
+  const dau = i.no < 0 ? `Số này gồm cả ${vnd(Math.min(i.hoan, -i.no))} phải hoàn cho khách. ` : "";
+  return `${dau}Hoàn cho khách xong thì ${sau < 0 ? `Tour Đảo còn nợ lại đối tác ${vnd(-sau)}` : sau > 0 ? `đối tác nợ Tour Đảo ${vnd(sau)}` : "hai bên hết nợ"}.`;
 }
 
 export interface DongCanThu { loai: TrangThaiCanThu | "da_xac_nhan" | "khong_thu_them"; chu: string }

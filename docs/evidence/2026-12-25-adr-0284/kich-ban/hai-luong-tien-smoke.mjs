@@ -163,6 +163,8 @@ try {
       await khoa();
       if (hau === "390") {
         assert.equal(await tt(), "Chưa đặt ngày Mọi đơn vẫn ghi sổ theo cách cũ.");
+        await p.waitFor(shown("#o-dat-coc-mo-ta"), "khối ô khách đặt cọc", 8000);
+        assert.equal(await p.ev(txt("#o-dat-coc-mo-ta")), "Đối tác ghi được tiền cọc khi tạo đơn. Đơn xác nhận thì số đó thành khoản thu tiền mặt do đối tác giữ.", "chưa đặt ngày: đúng câu bản 3.119");
         assert.match(await p.ev(txt("#moc-so-canh-bao")), /^Không lùi ngày được/);
         assert.equal(await p.ev(shown("#moc-so-dung")), false);
         assert.equal(await p.ev("document.querySelector('#moc-so-cai-dat').getBoundingClientRect().top < innerHeight"), true, "thấy ngay khi mở trang, không phải cuộn");
@@ -182,6 +184,7 @@ try {
       p.close();
       const q = await env.as(CHU2, "/cai-dat-lap-don", khung);
       await q.waitFor(`${txt("#moc-so-trang-thai")}?.startsWith('Đang áp dụng')`, "đang áp dụng", 20000);
+      await q.waitFor(`${txt("#o-dat-coc-mo-ta")}?.includes('Đơn theo cách ghi sổ mới: số này chỉ in trên giấy gửi khách')`, "đã đặt ngày: câu mới", 8000);
       await doTay(q, "#moc-so-cai-dat");
       await xong(q, "đặt mốc");
       await chup(q, `00-moc-da-dat-${hau}`, khung);
@@ -391,7 +394,7 @@ try {
     await b.step(`${hau}-2b`, `đối tác (đơn mình lập): cùng nhóm, «Bạn còn phải trả Tour Đảo», không «Nhập khoản thu», sửa được cả hai ô, thấy dòng lịch sử${axeNote()}`, async () => {
       const p = await moDon(DT, d.cuaDt, khung);
       const the = await p.ev(txt(THE));
-      for (const c of ["Đối tác đã thu của khách 500.000 ₫", "Nhờ Tour Đảo thu hộ lúc check-in 550.000 ₫", "Khách còn phải trả 550.000 ₫"]) assert.ok(the.includes(c), `${c} ∉ ${the}`);
+      for (const c of ["Đối tác đã thu của khách 500.000 ₫", "Nhờ Tour Đảo thu hộ lúc check-in: 550.000 ₫", "Khách còn phải trả 550.000 ₫"]) assert.ok(the.includes(c), `${c} ∉ ${the}`);
       assert.equal(await p.ev(txt('[data-khoi="no-doi-tac"]')), "Bạn còn phải trả Tour Đảo 997.500 ₫");
       assert.equal(await p.ev("document.querySelectorAll('[data-action=\"ghi-lan-thu\"]').length"), 0);
       await bam(p, '[data-action="sua-tien-khach"]');
@@ -523,7 +526,7 @@ try {
       await h1.waitFor(`${txt('[data-khoi="can-thu"]')}?.includes('800.000')`, "ghi được", 8000);
       h1.close();
       const p = await moDon(KT, d.vuot, khung);
-      assert.equal(await p.ev(txt('[data-canh-bao="vuot-tong"]')), "Hai số đã trả cộng lại vượt tổng 250.000 ₫: Tour Đảo không phải hoàn, đối tác và khách tự thu xếp.");
+      assert.equal(await p.ev(txt('[data-canh-bao="vuot-tong"]')), "Hai số đã trả cộng lại vượt tổng 250.000 ₫: Tour Đảo không phải hoàn cho khách, đối tác và khách tự thu xếp.");
       await chup(p, `07-vuot-tong-${hau}`, khung);
       await bam(p, '[data-action="dao-lan-thu"]');
       await p.ev(typeInto('[data-khoi="xac-nhan-dao-lan-thu"] input', "Báo nhầm số tiền"));
@@ -597,7 +600,7 @@ try {
       await p.ev(`(() => { const [k, x] = ${O}; for (const [e, v] of [[k, '0'], [x, '1050000']]) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } return true; })()`);
       await bam(p, LUU);
       await p.waitFor("!document.querySelector('#booker-sheet-title')", "đổi xong", 8000);
-      await p.waitFor(`${txt('[data-khoi="tien-khach"]')}?.includes('Nhờ Tour Đảo thu hộ lúc check-in 1.050.000 ₫')`, "trang theo số mới", 8000);
+      await p.waitFor(`${txt('[data-khoi="tien-khach"]')}?.includes('Nhờ Tour Đảo thu hộ lúc check-in: 1.050.000 ₫')`, "trang theo số mới", 8000);
       assert.deepEqual([env.sql(`SELECT booker_party_id AS b FROM orders WHERE id = '${d.doi}'`)[0].b, haiSo(d.doi)], [BEN2, [0, 1050000]]);
       await chup(p, `09b-doi-doi-tac-xong-${hau}`, khung);
       await xong(p, "đổi đối tác");

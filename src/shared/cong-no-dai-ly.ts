@@ -81,6 +81,13 @@ export function cauVuotCongNo(soTien: number, conLai: number, vnd: (n: number) =
   return conLai < 0 ? CHU_SO_MOI.nopVuotThem(vnd(-conLai), vnd(vuot), vnd(soTien - conLai)) : CHU_SO_MOI.nopVuotCongNo(vnd(vuot));
 }
 /** Dòng của Phiếu sau bước chốt ở đơn theo luật sổ mới (ADR-0283 Đ7, tên chủ duyệt ở câu 3). */
+/**
+ * Dòng «Đã thu» của Phiếu ở đơn theo cách ghi sổ mới. Công ty hoàn cho khách khi khoản khách trả còn chờ Kế toán thì số này âm: hiện «Đã thu 0» và một dòng riêng, Tổng − Đã thu + dòng đó vẫn
+ * bằng Công nợ còn lại.
+ */
+export const NHAN_HOAN_QUA_DA_THU = "Tour Đảo hoàn cho khách nhiều hơn đã thu";
+export const dongDaThu = (daThu: number): { nhan: string; so: number; khoa: string }[] =>
+  daThu < 0 ? [{ nhan: "Đã thu", so: 0, khoa: "da-thu" }, { nhan: NHAN_HOAN_QUA_DA_THU, so: -daThu, khoa: "hoan-qua-da-thu" }] : [{ nhan: "Đã thu", so: daThu, khoa: "da-thu" }];
 export const NHAN_DA_TRA_LAI = "Tour Đảo đã trả lại đối tác";
 /** Nút ghi khoản nộp trên phiếu (Đ2 mục 4). */
 export const NUT_DA_CHUYEN_TIEN = "Đã chuyển tiền";

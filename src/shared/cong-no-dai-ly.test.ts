@@ -1,7 +1,7 @@
 // ADR-0246 Đ2 (chủ duyệt 8/12/2026): luật thuần «ai làm thay bên đặt» (`lamThayBenDat`) — một hàm cho máy chủ và giao diện. Không I/O.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NUT_GHI_THAY, dongKhachDaTraDoiTac, lamThayBenDat, soCanChuyen } from "./cong-no-dai-ly.ts";
+import { NUT_GHI_THAY, dongKhachDaTraDoiTac, lamThayBenDat, soCanChuyen, dongDaThu } from "./cong-no-dai-ly.ts";
 import { QUYEN_DUOC_GIAO_BAN_HANG, duocGiaoTheoO } from "./ban-hang-phu-trach.ts";
 import type { PermissionCode } from "./permissions.ts";
 
@@ -45,4 +45,11 @@ test("phiếu có tiền mặt nhân viên chờ Kế toán: số cần chuyển
   assert.deepEqual(soCanChuyen({ tran: 447_500, nhanVienCho: 550_000 }), { so: 447_500 });
   assert.deepEqual(soCanChuyen({ tran: 0, nhanVienCho: 997_500 }), { so: 0 });
   for (const n of [{ tran: 997_500 }, { tran: 997_500, nhanVienCho: 0 }, null, undefined]) assert.equal(soCanChuyen(n), null);
+});
+
+test("Phiếu: «Đã thu» âm thì tách dòng Tour Đảo hoàn cho khách nhiều hơn đã thu; tổng vẫn cộng khớp", () => {
+  assert.deepEqual(dongDaThu(0), [{ nhan: "Đã thu", so: 0, khoa: "da-thu" }]);
+  const [thu, hoan] = dongDaThu(-200_000);
+  assert.deepEqual([thu!.so, hoan!.so, hoan!.nhan], [0, 200_000, "Tour Đảo hoàn cho khách nhiều hơn đã thu"]);
+  assert.equal(997_500 - thu!.so + hoan!.so, 997_500 + 200_000);
 });

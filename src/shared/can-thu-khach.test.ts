@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CAU_KHONG_NHO_THU_HO, canThuKhach, cauKhongThuThem, cauVuotTong, chiThaySoCanThu, dongCanThu, phaiThuKhach, soCanThu, soVuotTong, tienMatDaThuHo, type CanThuKhachDto } from "./can-thu-khach.ts";
+import { CAU_KHONG_NHO_THU_HO, canThuKhach, cauKhongThuThem, cauVuotTong, chiThaySoCanThu, dongCanThu, phaiThuKhach, soCanThu, soVuotTong, tienMatDaThuHo, type CanThuKhachDto, cauSauHoanKhach } from "./can-thu-khach.ts";
 import { CHU_SO_MOI } from "./so-luong-a-chu.ts";
 
 const THOI = "Không cần thu thêm của khách.";
@@ -44,9 +44,9 @@ test("số vượt tổng: thu 800.000 ⇒ 250.000; bớt khách ⇒ 275.000; kh
 
 test("khách trả dư: MỘT câu nói Tour Đảo phải hoàn bao nhiêu, phần còn lại do đối tác và khách tự thu xếp", () => {
   const dau = "Hai số đã trả cộng lại vượt tổng 250.000 ₫: ";
-  assert.equal(cauVuotTong({ vuot: 250_000, hoan: 0 }, vnd), `${dau}Tour Đảo không phải hoàn, đối tác và khách tự thu xếp.`);
-  assert.equal(cauVuotTong({ vuot: 250_000, hoan: 100_000 }, vnd), `${dau}Tour Đảo phải hoàn 100.000 ₫ (chờ Kế toán hoàn), 150.000 ₫ còn lại đối tác và khách tự thu xếp.`);
-  assert.equal(cauVuotTong({ vuot: 250_000, hoan: 250_000 }, vnd), `${dau}Tour Đảo phải hoàn 250.000 ₫, chờ Kế toán hoàn.`);
+  assert.equal(cauVuotTong({ vuot: 250_000, hoan: 0 }, vnd), `${dau}Tour Đảo không phải hoàn cho khách, đối tác và khách tự thu xếp.`);
+  assert.equal(cauVuotTong({ vuot: 250_000, hoan: 100_000 }, vnd), `${dau}Tour Đảo phải hoàn cho khách 100.000 ₫ (chờ Kế toán hoàn), 150.000 ₫ còn lại đối tác và khách tự thu xếp.`);
+  assert.equal(cauVuotTong({ vuot: 250_000, hoan: 250_000 }, vnd), `${dau}Tour Đảo phải hoàn cho khách 250.000 ₫, chờ Kế toán hoàn.`);
 });
 
 test("ai chỉ thấy số cần thu: đúng người chỉ xem đơn được giao, ở đơn theo luật sổ mới đã rời nháp", () => {
@@ -94,4 +94,20 @@ test("form «Nhập khoản thu»: hết phải thu thì nói rõ, kèm số đ�
   const cho = canThuKhach({ phanConLai: 0, x: 550_000, m: 550_000, mCho: 550_000 });
   assert.equal(cauKhongThuThem(cho, vnd), "Đã báo thu, chờ Kế toán xác nhận: 550.000 ₫. Không cần thu thêm của khách. Chỉ ghi khi khách thật sự đưa thêm tiền mặt.");
   assert.equal(cauKhongThuThem(canThuKhach({ phanConLai: 100_000, x: 550_000, m: 0, mCho: 0 }), vnd), null);
+});
+
+test("khách trả dư ở phía Tour Đảo: số nợ lại đối tác đã gồm khoản phải hoàn khách; nói số còn lại sau khi hoàn; còn tiền chờ Kế toán thì không nói", () => {
+  const v = (n: number) => `${n}đ`;
+  assert.equal(cauSauHoanKhach({ no: -577_500, hoan: 500_000, cho: 0 }, v), "Số này gồm cả 500000đ phải hoàn cho khách. Hoàn cho khách xong thì Tour Đảo còn nợ lại đối tác 77500đ.");
+  assert.equal(cauSauHoanKhach({ no: -500_000, hoan: 500_000, cho: 0 }, v), "Số này gồm cả 500000đ phải hoàn cho khách. Hoàn cho khách xong thì hai bên hết nợ.");
+  assert.equal(cauSauHoanKhach({ no: -300_000, hoan: 500_000, cho: 0 }, v), "Số này gồm cả 300000đ phải hoàn cho khách. Hoàn cho khách xong thì đối tác nợ Tour Đảo 200000đ.");
+  assert.equal(cauSauHoanKhach({ no: 100_000, hoan: 500_000, cho: 0 }, v), "Hoàn cho khách xong thì đối tác nợ Tour Đảo 600000đ.");
+  for (const i of [{ no: -577_500, hoan: 0, cho: 0 }, { no: -577_500, hoan: 500_000, cho: 1 }]) assert.equal(cauSauHoanKhach(i, v), null);
+});
+
+test("đơn đã qua bước «Đối tác đã trả đủ» không còn lệnh hoàn cho khách: không bảo chờ Kế toán hoàn, không nói «hoàn xong»", () => {
+  const v = (n: number) => `${n}đ`;
+  assert.equal(cauVuotTong({ vuot: 250, hoan: 250, daChot: true }, v), "Hai số đã trả cộng lại vượt tổng 250đ: Tour Đảo trả lại thì trả cho đối tác, đối tác và khách tự thu xếp.");
+  assert.equal(cauVuotTong({ vuot: 250, hoan: 0, daChot: true }, v), "Hai số đã trả cộng lại vượt tổng 250đ: Tour Đảo không phải hoàn cho khách, đối tác và khách tự thu xếp.");
+  assert.equal(cauSauHoanKhach({ no: -577_500, hoan: 500_000, cho: 0, daChot: true }, v), null);
 });

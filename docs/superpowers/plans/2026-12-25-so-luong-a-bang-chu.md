@@ -165,6 +165,20 @@ Hằng mới `goiYKhachTraTruoc`: `GOI_Y_TRA_TRUOC` (`src/shared/dat-coc-truoc.t
 
 Giữ câu tạm: `dieuChinhChiDonMoi`, `dieuChinhSaiBen`, `gopCanDoiTac`, `hoanThuocPhan`, `hoanPhanTourDao`, `hoanPhanQuay`, `hoanChonPhan`, `hoanPhanSai`, `hoanPhanQuayVuot`, `hoanPhanTourDaoVuot`, `hoanPhanKhongAp`, `oSoChungTu`, `chungTuQuaDai`, `hoiCongTyTra`, `congTyTraQuaTran`, `daGhiCongTyTra`.
 
-## 12. Còn lại cho L9
+## 12. Lượt sửa giao diện cuối (26/12/2026)
+
+| Hằng | Chỗ hiện | Câu chọn | Vì sao |
+|---|---|---|---|
+| `duKhongHoan`, `duHoanHet`, `duHoanMotPhan` | cảnh báo khách trả dư | thêm «cho khách» sau «hoàn» (thay câu ở mục 8) | ngay dưới có số Tour Đảo nợ lại đối tác |
+| `duDaChot` | cùng chỗ, đơn đã chốt | Tour Đảo trả lại thì trả cho đối tác, đối tác và khách tự thu xếp. | sau bước chốt không còn lệnh hoàn cho khách |
+| `NHAN_NO_LAI_DOI_TAC` | trang đơn, Phiếu công nợ | Tour Đảo nợ lại đối tác | một tên, chữ ADR-0283 Đ6 |
+| `cauSauHoanKhach` | dưới số trên | Số này gồm cả {số} phải hoàn cho khách. Hoàn cho khách xong thì Tour Đảo còn nợ lại đối tác {số}. | số nợ lại đã gồm khoản hoàn khách |
+| `chotConKhoanNop` | dòng «Đang giữ đơn» | Còn khoản đối tác nộp {số} đang chờ Kế toán — Kế toán xác nhận hoặc từ chối khoản đó trước. | lý do giữ mới |
+| `hoiXacNhanTienMatVuot` | câu hỏi lại của Kế toán | Xác nhận {tên} đã thu của khách {số} tiền mặt? Đối tác đã hết nợ (hoặc: Đối tác chỉ còn nợ {số}) nên xác nhận xong Tour Đảo nợ lại đối tác {số}. {tên} giữ tiền tới khi nộp về Công ty. | thay hai câu ghép dài, câu cũ nói «nợ giảm» khi đã hết nợ |
+| `NHAN_HOAN_QUA_DA_THU` | Phiếu công nợ | Tour Đảo hoàn cho khách nhiều hơn đã thu | thay «Đã thu» âm |
+| `cauSoDuRong` | cuối trang một bên, Sổ công nợ | Bù trừ các số trên, không tính nộp trước: {tên} nợ Công ty {số}. ✓ Khớp với sổ | nói ai nợ ai |
+| `cauODatCoc` | khối «Ô khách đặt cọc cho đối tác» | chưa đặt ngày: đúng câu bản 3.119; đã đặt ngày: câu ở mục 9 | chưa bật thì không đổi chữ của ai |
+
+## 13. Còn lại cho L9
 
 Xoá `chuaDungDuoc` và mở khoá nút (`KHOA_DAT_MOC` ở `web/moc-so-cai-dat.ts`). Ba nút và hai khái niệm trước đây `cho-chon` ở bảng tham chiếu nay `da-chot`, nguồn là lời chủ ở đầu tệp.

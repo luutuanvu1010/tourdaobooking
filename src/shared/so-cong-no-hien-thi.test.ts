@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cauSoDu, khopTen, nhanDonTrongSo, qua, xepBen } from "./so-cong-no-hien-thi.ts";
+import { cauSoDu, khopTen, nhanDonTrongSo, qua, xepBen, cauSoDuRong, khoanSoDuCuaBen } from "./so-cong-no-hien-thi.ts";
 
 const vnd = (n: number) => `${n} ₫`;
 
@@ -63,4 +63,13 @@ test("câu số dư, lọc, xếp, dòng bảng kiểm khoá tháng của bên c
   assert.deepEqual(m.dongKiemThang({ soDu: 4, nopTruoc: 1 }).map((d) => d.nhan), ["Số dư", "Nộp trước"]);
   assert.deepEqual([m.chungTuHopLe("PC-12/26"), m.chungTuHopLe(""), m.chungTuHopLe("0912 345 678"), m.chungTuHopLe("x".repeat(41))], [true, true, false, false]);
   assert.deepEqual([m.ghiChuChungTu("  "), m.ghiChuChungTu(" PC 7 ")], [null, "Số chứng từ: PC 7"]);
+});
+
+test("số dư ròng của bên có đơn cách mới: nói rõ ai nợ ai; từng khoản của câu số dư bỏ số 0; bên chỉ có đơn cũ thì không có khoản nào", () => {
+  const v = (n: number) => `${n}đ`;
+  assert.equal(cauSoDuRong("Đại Lý Một", 745_000, true, v), "Bù trừ các số trên, không tính nộp trước: Đại Lý Một nợ Công ty 745000đ. ✓ Khớp với sổ");
+  assert.equal(cauSoDuRong("Đại Lý Một", -10, false, v), "Bù trừ các số trên: Công ty nợ Đại Lý Một 10đ. ✓ Khớp với sổ");
+  assert.equal(cauSoDuRong("Đại Lý Một", 0, false, v), "Bù trừ các số trên: không bên nào nợ bên nào. ✓ Khớp với sổ");
+  assert.deepEqual(khoanSoDuCuaBen({ nopTruoc: 5, soMoi: { dangGiu: 0, congTyNo: 3, noTheoSo: 0 } }), [{ nhan: "Công ty nợ", so: 3 }, { nhan: "Nộp trước", so: 5 }]);
+  assert.deepEqual(khoanSoDuCuaBen({ nopTruoc: 5 }), []);
 });

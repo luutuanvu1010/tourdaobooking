@@ -169,6 +169,9 @@ export async function lanThuKemKhoanNop(db: D1Database, nop: Pick<NopRow, "id">)
 export async function nopCuaDon(db: D1Database, orderId: string): Promise<NopRow[]> {
   return (await db.prepare(NOP_CUA_DON).bind(orderId).all<NopRow>()).results;
 }
+/** Tổng khoản nộp của đối tác còn chờ Kế toán xác nhận ở một đơn. */
+export const tongNopCho = async (db: D1Database, orderId: string): Promise<number> =>
+  (await nopCuaDon(db, orderId)).reduce((s, k) => s + (k.status_code === "PENDING" ? k.amount : 0), 0);
 export const nopTheoId = (db: D1Database, orderId: string, id: string): Promise<NopRow | null> => db.prepare(NOP_THEO_ID).bind(orderId, id).first<NopRow>();
 export async function coNopChoCuaBen(db: D1Database, orderId: string, partyId: string): Promise<boolean> {
   return (await db.prepare(CHO_CUA_BEN).bind(orderId, partyId).first()) !== null;

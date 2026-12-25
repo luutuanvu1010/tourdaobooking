@@ -16,6 +16,11 @@ const C = CHU_SO_MOI.manDatMoc;
 /** L9 MỞ KHOÁ: đổi thành false (hoặc xoá cùng câu `chuaDungDuoc`) khi kiểm cuối đạt. Chỉ khoá nút trên màn; máy chủ nhận lệnh như trước. «Dừng» không khoá: đó là lối an toàn. */
 const KHOA_DAT_MOC: boolean = true;
 
+/** Khối khác trên trang có câu đổi theo việc đã đặt ngày hay chưa (web/o-dat-coc-cai-dat.ts). Chưa đọc được ngày thì coi như chưa đặt: giữ câu cũ. */
+let daDatNgay = false;
+const nghe: ((da: boolean) => void)[] = [];
+export function theoNgayBatDau(cb: (da: boolean) => void): void { nghe.push(cb); cb(daDatNgay); }
+
 export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
   const doc = (): Promise<Api.MocSoLuongADto> => api<Api.MocSoLuongADto>(DUONG);
   let s: Api.MocSoLuongADto;
@@ -25,6 +30,8 @@ export async function ganCaiDatMocSo(el: HTMLElement): Promise<void> {
     return; // không có quyền, mất mạng: khối ẩn như các công tắc cạnh nó
   }
   const ve = (d: Api.MocSoLuongADto): void => {
+    daDatNgay = d.ngay !== null;
+    for (const cb of nghe) cb(daDatNgay);
     const homNay = vnToday(new Date());
     const loi = h("p", { class: "alert", role: "alert", hidden: true });
     const ngay = h("input", { class: "o", type: "date", id: "moc-so-ngay", min: homNay, value: d.ngay !== null && d.ngay > homNay ? d.ngay : "", disabled: KHOA_DAT_MOC });

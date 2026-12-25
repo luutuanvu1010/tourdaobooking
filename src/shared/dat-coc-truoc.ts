@@ -19,6 +19,15 @@ export const CAU_CHUA_GAN_HO_SO = "Tài khoản đối tác chưa gắn hồ sơ
 // khoản thu tiền mặt mà người GIỮ TIỀN là bên đặt của đơn (không mang dấu khoản khai của đối tác) — y như người lập bấm «Nhập khoản thu → khách trả cho đại lý» ngay sau khi xác nhận.
 export const NHAN_TRA_TRUOC = "Khách thanh toán trước";
 export const NHAN_TRA_TRUOC_CHO = "Khách thanh toán trước (chờ xác nhận)";
+/** Câu dưới công tắc «Ô khách đặt cọc cho đối tác». Chưa đặt ngày bắt đầu cách ghi sổ mới thì đúng câu của bản 3.119, không nhắc tới cách mới. */
+export const cauODatCoc = (dangBat: boolean, daDatNgay: boolean): string =>
+  daDatNgay
+    ? dangBat
+      ? "Đối tác ghi được tiền khách đã đưa cho họ. Đơn theo cách ghi sổ mới: số này chỉ in trên giấy gửi khách, không vào sổ. Đơn theo cách cũ: khi xác nhận, số này thành khoản thu tiền mặt do đối tác giữ."
+      : "Đối tác không ghi thêm được, chỉ hạ được số đã ghi. Đơn nháp đã ghi trước đó vẫn giữ số. Khi xác nhận theo cách cũ, số này thành khoản thu; theo cách ghi sổ mới thì chỉ in trên giấy gửi khách."
+    : dangBat
+      ? "Đối tác ghi được tiền cọc khi tạo đơn. Đơn xác nhận thì số đó thành khoản thu tiền mặt do đối tác giữ."
+      : "Đối tác không ghi được tiền cọc mới. Đơn nháp đã ghi trước đó vẫn giữ số và vẫn thành khoản thu khi xác nhận.";
 export const GOI_Y_TRA_TRUOC = "Số tiền khách đã trả trước cho đối tác của đơn. Nền tảng ghi lại khi đơn được xác nhận; số này không trừ vào công nợ của đối tác với công ty.";
 export const CAU_VUOT_TONG_TRA_TRUOC = "Số tiền khách thanh toán trước không được lớn hơn tổng tiền của đơn.";
 export const CAU_CHUA_GAN_HO_SO_VAN_PHONG = "Tài khoản của bạn chưa gắn hồ sơ nên chưa ghi được tiền khách thanh toán trước — báo Quản trị.";

@@ -32,10 +32,17 @@ export const TEN_NO_THEO_SO = "Đối tác nợ theo sổ";
 /** Câu số dư của một bên: có đơn luật sổ mới (`soMoi`) thì liệt kê từng phía, không bù nhau; không có thì đúng câu cũ. */
 export function cauSoDuCuaBen(b: { soDu: number; nopTruoc?: number; soMoi?: SoMoiCuaBenDto }, dinhDang: (n: number) => string): string {
   if (!b.soMoi) return cauSoDu(b.soDu, dinhDang, b.nopTruoc);
-  const m = b.soMoi;
-  return [m.dangGiu > 0 && `Đang giữ ${dinhDang(m.dangGiu)}`, m.congTyNo > 0 && `Công ty nợ ${dinhDang(m.congTyNo)}`, m.noTheoSo > 0 && `${TEN_NO_THEO_SO} ${dinhDang(m.noTheoSo)}`,
-    (b.nopTruoc ?? 0) > 0 && `${TEN_NOP_TRUOC_NGAN} ${dinhDang(b.nopTruoc!)}`].filter(Boolean).join(" · ");
+  return khoanSoDuCuaBen(b).map((k) => `${k.nhan} ${dinhDang(k.so)}`).join(" · ");
 }
+/** Từng khoản của câu trên, để màn hẹp hiện mỗi khoản một dòng; rỗng khi bên không có số của đơn luật sổ mới (màn giữ câu cũ). */
+export function khoanSoDuCuaBen(b: { nopTruoc?: number; soMoi?: SoMoiCuaBenDto }): { nhan: string; so: number }[] {
+  const m = b.soMoi;
+  if (!m) return [];
+  return [{ nhan: "Đang giữ", so: m.dangGiu }, { nhan: "Công ty nợ", so: m.congTyNo }, { nhan: TEN_NO_THEO_SO, so: m.noTheoSo }, { nhan: TEN_NOP_TRUOC_NGAN, so: b.nopTruoc ?? 0 }].filter((k) => k.so > 0);
+}
+/** Số dư ròng của một bên có đơn luật sổ mới: chỉ để đối chiếu với sổ, nên là một câu nói rõ ai nợ ai. `soDu` không gồm khoản nộp trước. */
+export const cauSoDuRong = (ten: string, soDu: number, coNopTruoc: boolean, dinhDang: (n: number) => string): string =>
+  `Bù trừ các số trên${coNopTruoc ? ", không tính nộp trước" : ""}: ${soDu > 0 ? `${ten} nợ Công ty ${dinhDang(soDu)}` : soDu < 0 ? `Công ty nợ ${ten} ${dinhDang(-soDu)}` : "không bên nào nợ bên nào"}. ✓ Khớp với sổ`;
 /** Các dòng số của một bên ở bảng kiểm khoá tháng. Đơn luật cũ: một dòng «Số dư» như trước. Có số của đơn luật sổ mới: «Số dư» chỉ hiện khi khác 0, rồi từng số mới. */
 export function dongKiemThang(s: { soDu: number; nopTruoc?: number; noTheoSo?: number; congTyNo?: number }): { nhan: string; so: number }[] {
   const moi = ([[TEN_NO_THEO_SO, s.noTheoSo], ["Công ty nợ", s.congTyNo], [TEN_NOP_TRUOC_NGAN, s.nopTruoc]] as const).flatMap(([nhan, so]) => ((so ?? 0) > 0 ? [{ nhan, so: so! }] : []));

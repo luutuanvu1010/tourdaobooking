@@ -53,7 +53,7 @@ import { CHU_MIEN_PHI, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
 import { can, holdsPartner, seesOnlyAssignedOrders } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
-import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, NHAN_DA_TRA_LAI, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, laTaiKhoanDoiTac, cauVuotCongNo, soCanChuyen, soVuotCongNo } from "../src/shared/cong-no-dai-ly";
+import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, NHAN_DA_TRA_LAI, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, dongDaThu, laTaiKhoanDoiTac, soCanChuyen, soVuotCongNo } from "../src/shared/cong-no-dai-ly";
 import { khoiKhoanNop } from "./khoan-nop-ui";
 import { GHI_CHU_HUY_TOI_DA, NHOM_HUY_NHAN, luaChonLyDo, nhanNhomHuy } from "../src/shared/ly-do-huy";
 import { nhanTienDaTra as nhanTienLuat } from "../src/shared/nhan-tien";
@@ -92,9 +92,10 @@ import { hopCoLyDo } from "./hop-ly-do";
 import { nutViecDong } from "./viec-dong";
 import { hienBoLocDiemDen } from "../src/shared/diem-den";
 import { layDiemDen } from "./diem-den-tai";
+import { NHAN_NO_LAI_DOI_TAC } from "../src/shared/no-doi-tac-ke-toan";
 import { layTienKhach, nhomTienKhach, veCanThu, type TienKhachDon } from "./tien-khach-don";
 import { NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO, NUT_SUA_TIEN_KHACH, oSaiTienKhach } from "../src/shared/tien-khach";
-import { NHAN_CHO_KE_TOAN, cauKhongThuThem, chiThaySoCanThu } from "../src/shared/can-thu-khach";
+import { NHAN_CHO_KE_TOAN, cauKhongThuThem, cauSauHoanKhach, chiThaySoCanThu } from "../src/shared/can-thu-khach";
 import { cauCanThuGhiThu, cauLechCanThu } from "../src/shared/so-tien-ghi-thu";
 import { CHU_SO_MOI, NUT_XAC_NHAN_TIEN_MAT } from "../src/shared/so-luong-a-chu";
 
@@ -709,10 +710,14 @@ function tienCard(order: Order): HTMLElement {
   if (order.status === "draft" && order.declaredDeposit > 0) rows.push(kvSo(nhanSoKhaiCho(order.declaredDepositCuaDoiTac !== false), vnd(order.declaredDeposit), "kv-dat-coc")); // ADR-0274; máy chủ bản cũ không gửi cờ ⇒ tên cũ
   if (moi) {
     // ADR-0284 Đ7: nhóm tiền của khách tách khỏi dòng chính «Đối tác nợ Tour Đảo» / «Bạn còn phải trả Tour Đảo» (số và nhãn máy chủ gửi, `noDoiTac`).
-    if (tienKhach?.nhomKhach) rows.push(nhomTienKhach(tienKhach.nhomKhach, { giamGia: order.discount, tamTinh: order.subtotal, nutSua: daXoaDon ? null : nutSuaTienKhach(order, tienKhach.nhomKhach) }));
+    if (tienKhach?.nhomKhach) rows.push(nhomTienKhach(tienKhach.nhomKhach, { giamGia: order.discount, tamTinh: order.subtotal, daChot: order.deliveredAt !== null, nutSua: daXoaDon ? null : nutSuaTienKhach(order, tienKhach.nhomKhach) }));
     else if (tienKhach?.canThu) rows.push(...veCanThu(tienKhach.canThu));
     else if (!tienKhach) rows.push(h("p", { class: "muted", "data-khoi": "tien-khach-loi" }, CHU_SO_MOI.chuaTaiTienKhach));
-    if (t?.noDoiTac && !t.coc && !chiCanThu) rows.push(cap(t.noDoiTac.nhan, vnd(Math.abs(t.noDoiTac.no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }));
+    if (t?.noDoiTac && !t.coc && !chiCanThu) {
+      const no = t.noDoiTac.no;
+      const sauHoan = tienKhach?.nhomKhach ? cauSauHoanKhach({ no, hoan: tienKhach.nhomKhach.hoanDu, cho: tienKhach.nhomKhach.choKeToan, daChot: order.deliveredAt !== null }, vnd) : null;
+      rows.push(cap(no < 0 ? NHAN_NO_LAI_DOI_TAC : t.noDoiTac.nhan, vnd(Math.abs(no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }), ...(sauHoan ? [h("p", { class: "muted", "data-khoi": "sau-hoan-khach" }, sauHoan)] : []));
+    }
   } else if (t?.coc) {
     // ADR-0089: đơn huỷ — không có "Còn lại" (khách không còn nợ); số cọc do máy chủ tính.
   } else if (t?.noDoiTac) {
@@ -825,7 +830,7 @@ const loiCuaMa = (d: ReturnType<ReturnType<typeof oMaGiaoDich>["doc"]>): string 
 const thanCuaMa = (d: ReturnType<ReturnType<typeof oMaGiaoDich>["doc"]>): Record<string, unknown> => (d && !("loi" in d) ? d : {});
 
 /** Mở một hàng xác nhận tại chỗ: `noiDung` (các ô nhập, nếu có) + nút ghi + "Thôi"; `ghi` trả lời gọi máy chủ; xong → tải lại đơn và báo. */
-function hangXacNhan(opts: { nhan: string; action: string; cau: string; nutGhi: string; /** Cấp của nút mở; vắng ⇒ lối chữ. */ cap?: "phu"; o?: HTMLElement[]; ghi: () => Promise<unknown>; bao: string; kiem?: () => string | null;
+function hangXacNhan(opts: { nhan: string; action: string; cau: string; nutGhi: string; /** Cấp của nút mở; vắng ⇒ lối chữ. */ cap?: "phu"; /** Giãn cách giữa ô và nút (đơn theo cách ghi sổ mới; đơn cũ giữ bố cục cũ). */ gian?: boolean; o?: HTMLElement[]; ghi: () => Promise<unknown>; bao: string; kiem?: () => string | null;
   /** Form tự báo lỗi NHẬP ngay dưới ô sai (hoặc ngay trên nút ghi), không đưa lên đầu trang; `null` = xoá câu cũ. Trả `false` ⇒ lỗi không phải của ô nào, báo ở đầu trang như thường. */ baoTaiO?: (loi: string | ApiError | null) => boolean }): HTMLElement {
   const wrap = h("span", { class: "pay-inline" });
   const mo = h("button", { type: "button", class: "nut", "data-cap": opts.cap ?? "loi", "data-action": opts.action }, opts.nhan);
@@ -834,7 +839,7 @@ function hangXacNhan(opts: { nhan: string; action: string; cau: string; nutGhi: 
     const thoi = h("button", { type: "button", class: "nut", "data-cap": "phu" }, "Thôi");
     const form = h(
       "form",
-      { class: "pay-form", "data-khoi": `xac-nhan-${opts.action}` },
+      { class: opts.gian ? "pay-form is-gian" : "pay-form", "data-khoi": `xac-nhan-${opts.action}` },
       h("p", null, opts.cau),
       opts.o && opts.o.length ? h("div", { class: "grid two" }, ...opts.o) : null,
       h("div", { class: "handler-actions" }, ghi, thoi),
@@ -906,7 +911,7 @@ function nutSuaTienKhach(order: Order, n: NonNullable<NonNullable<TienKhachDon>[
   };
   const doi = (): Partial<Api.SuaTienKhachInput> => Object.fromEntries(cacO.filter((x) => x.doi()).map((x) => [x.khoa === "k" ? "declaredDeposit" : "nhoThuHo", parseMoney(x.vao.value)]));
   return hangXacNhan({
-    nhan: NUT_SUA_TIEN_KHACH, action: "sua-tien-khach", nutGhi: "Lưu", cap: "phu",
+    nhan: NUT_SUA_TIEN_KHACH, action: "sua-tien-khach", nutGhi: "Lưu", cap: "phu", gian: true,
     cau: CHU_SO_MOI.huongDanSuaTienKhach,
     o: cacO.map((x) => x.el),
     kiem: () => (cacO.some((x) => x.doi()) ? null : CHU_SO_MOI.suaTienKhachChuaDoi),
@@ -1140,7 +1145,7 @@ function nutKeToanLanThu(order: Order, t: Api.OrderPaymentsResponse, l: Api.LanT
     nut.push(
       hangXacNhan({
         nhan: NUT_XAC_NHAN_TIEN_MAT, action: "nhan-vien-da-thu", nutGhi: NUT_XAC_NHAN_TIEN_MAT,
-        cau: CHU_SO_MOI.hoiXacNhanTienMat(l.nguoiThu, vnd(l.soTien)) + (vuot > 0 ? ` ${cauVuotCongNo(l.soTien, t.noDoiTac!.no, vnd)}` : ""),
+        cau: vuot > 0 ? CHU_SO_MOI.hoiXacNhanTienMatVuot(l.nguoiThu, vnd(l.soTien), t.noDoiTac!.no > 0 ? vnd(t.noDoiTac!.no) : null, vnd(l.soTien - t.noDoiTac!.no)) : CHU_SO_MOI.hoiXacNhanTienMat(l.nguoiThu, vnd(l.soTien)),
         ghi: () => api(`/api/ledger/counterparty-receipts/${encodeURIComponent(l.id)}/confirm`, { method: "POST", body: vuot > 0 ? { vuotDaXem: vuot } : {} }),
         bao: CHU_SO_MOI.baoXacNhanTienMat(vnd(l.soTien)),
       }),
@@ -1269,7 +1274,7 @@ function khoiKeToan(order: Order, t: Api.OrderPaymentsResponse): HTMLElement | n
     const quay = kt.hoanPhanQuay ?? [];
     const thuocPhan = h("select", { "data-khoi": "hoan-thuoc-phan" }, h("option", { value: "" }, "Chọn"), h("option", { value: "tour_dao" }, CHU_SO_MOI.hoanPhanTourDao), ...quay.map((q) => h("option", { value: q.partyId }, CHU_SO_MOI.hoanPhanQuay(q.ten)))) as HTMLSelectElement;
     hoan = hangXacNhan({
-      nhan: "Ghi đã trả lại tiền thừa", action: "ghi-hoan", nutGhi: "Ghi đã trả lại tiền thừa",
+      nhan: "Ghi đã trả lại tiền thừa", action: "ghi-hoan", nutGhi: "Ghi đã trả lại tiền thừa", gian: luatSoMoi(order),
       cau: `Khách đã trả dư ${vnd(t.du)}. Ghi số tiền đã hoàn cho khách:`,
       o: [h("label", null, "Số tiền (₫)", soTien), h("label", null, "Hình thức", hinhThuc), h("label", null, "Người trả cho khách", nguoiTra), ...(quay.length > 0 ? [h("label", null, CHU_SO_MOI.hoanThuocPhan, thuocPhan)] : [])],
       kiem: () => (parseMoney(soTien.value) <= 0 ? "Nhập số tiền hoàn." : quay.length > 0 && !thuocPhan.value ? CHU_SO_MOI.hoanChonPhan : null),
@@ -1632,9 +1637,9 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
       than,
       h("ul", { class: "pay-list" }, ...p.dong.map((d) => h("li", null, `${d.ten} — ${d.mienPhi ? CHU_MIEN_PHI : vnd(d.giaDaiLy)}${d.thieuMuc ? " (chưa có mức hoa hồng, tính theo giá bán lẻ)" : ""}`))),
       dong("Tổng công nợ", vnd(p.tong), "tong"),
-      dong("Đã thu", vnd(p.daThu), "da-thu"),
+      ...(luatSoMoi(order) ? dongDaThu(p.daThu).map((d) => dong(d.nhan, vnd(d.so), d.khoa)) : [dong("Đã thu", vnd(p.daThu), "da-thu")]),
       p.daTraLai ? dong(NHAN_DA_TRA_LAI, vnd(p.daTraLai), "da-tra-lai") : null, // ADR-0283 Đ7
-      p.conLai < 0 ? dong("Tour Đảo nợ đại lý", vnd(-p.conLai), "con-lai") : dong("Công nợ còn lại", vnd(p.conLai), "con-lai"),
+      p.conLai < 0 ? dong(luatSoMoi(order) ? NHAN_NO_LAI_DOI_TAC : "Tour Đảo nợ đại lý", vnd(-p.conLai), "con-lai") : dong("Công nợ còn lại", vnd(p.conLai), "con-lai"),
       // ADR-0287 mục 2, 4: nợ chưa giảm mà số cần chuyển đã nhỏ hơn ⇒ số cần chuyển là dòng nhấn mạnh DUY NHẤT, đứng ngay trên mã QR cùng câu nói nó khác «Công nợ còn lại».
       p.hanTra ? dong("Hạn trả", dateTime(p.hanTra)) : null,
       p.ghiChuQr ? h("p", { class: "muted" }, p.ghiChuQr) : null,

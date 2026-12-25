@@ -10,6 +10,7 @@ import {
 import { seedStaff } from "../tests/audit/harness.mjs";
 import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 import { cauVuotCongNo } from "./shared/cong-no-dai-ly.ts";
+import { cauSauHoanKhach } from "./shared/can-thu-khach.ts";
 import { lyDoChuaGiaoDuoc, soSauChot, type TinhTrangThuongMai } from "./modules/billing/rules.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -597,4 +598,59 @@ test("luật thuần: số sau chốt cộng đúng từ sổ — Tổng − Đ�
   assert.deepEqual(soSauChot([...so, tra, d("i", "SETTLEMENT", -150, { postingKind: "REVERSAL", reversesLineId: "h" })], "dt", "ct"), { tong: 950, daThu: 1100, daTraLai: 0, conLai: -150 });
   assert.deepEqual(soSauChot([...so, d("k", "SETTLEMENT", 100, { postingKind: "ADJUSTMENT" })], "dt", "ct"), { tong: 950, daThu: 1000, daTraLai: 0, conLai: -50 });
   assert.deepEqual(soSauChot([...so, d("m", "REFUND", -20, { postingKind: "ADJUSTMENT" })], "dt", "ct"), { tong: 950, daThu: 1120, daTraLai: 0, conLai: -170 });
+});
+
+// ---- Lượt sửa giao diện cuối (26/12/2026) ----
+test("còn khoản nộp chờ Kế toán thì chưa chốt được, ở cả màn lẫn máy chủ, dù đối tác đã hết nợ; xác nhận hoặc từ chối xong thì chốt được", async () => {
+  for (const cach of ["xac-nhan", "tu-choi"] as const) {
+    const w = await dung(); await datMocSo(w);
+    const id = await donB(w, {}, [dvHomNay()]);
+    assert.equal((await ghiThay(w, id, 997_500)).status, 201);
+    assert.equal((await thu(w, id, KT2, 1_050_000, "cong_ty")).status, 201); // khách cũng trả đủ: nợ −52.500 mà khoản nộp còn chờ
+    const man = async () => (await w.call("GET", `/api/orders/${id}/payments`, { as: KT })).json;
+    const cau = CHU_SO_MOI.chotConKhoanNop("997.500 ₫");
+    const m = await man();
+    assert.deepEqual([m.coTheGiao, m.lyDoChuaGiao.cau, m.lyDoChuaGiao.aiXuLy, m.noDoiTac.no], [false, cau, "Kế toán", -52_500]);
+    const truoc = demGhi(w, id);
+    assert.deepEqual([loi(await buoc(w, id, "delivered")), demGhi(w, id)], [{ status: 409, ma: "not_deliverable", cau }, truoc]);
+    if (cach === "xac-nhan") assert.equal((await xacNhanNop(w, id, KT, { vuotDaXem: 997_500 })).status, 200);
+    else {
+      const nid = w.q("SELECT id FROM bil_agent_remittance WHERE order_id = ?", id)[0].id;
+      const r = await w.call("POST", `/api/orders/${id}/khoan-nop/${nid}/tu-choi`, { as: KT, body: { lyDo: "Không thấy tiền về" } });
+      assert.equal(r.status, 200, r.text);
+    }
+    assert.equal((await man()).coTheGiao, true, cach);
+    assert.equal((await buoc(w, id, "delivered")).status, 200, cach);
+  }
+});
+
+test("đổi đối tác khi khoản nộp cũ còn chờ: khoản đó giữ bước chốt nhưng từ chối được, đơn không kẹt; đơn luật cũ có khoản nộp chờ thì không đổi", async () => {
+  const w = await dung();
+  const cu = await donB(w, {}, [dvHomNay()]);
+  await datMocSo(w);
+  const id = await donB(w, {}, [dvHomNay()]);
+  assert.equal((await ghiThay(w, id, 100_000)).status, 201);
+  const doi = await w.call("PUT", `/api/orders/${id}/booker`, { as: SALES, body: { customerName: "Khách Thử", customerPhone: "0912345678", bookerPartyId: ORG, expectedUpdatedAt: w.q("SELECT updated_at AS u FROM orders WHERE id = ?", id)[0].u } });
+  assert.equal(doi.status, 200, doi.text);
+  assert.equal((await thu(w, id, KT2, 1_050_000, "cong_ty")).status, 201);
+  assert.equal(loi(await buoc(w, id, "delivered")).cau, CHU_SO_MOI.chotConKhoanNop("100.000 ₫"));
+  const nid = w.q("SELECT id FROM bil_agent_remittance WHERE order_id = ?", id)[0].id;
+  assert.equal((await w.call("POST", `/api/orders/${id}/khoan-nop/${nid}/tu-choi`, { as: KT, body: { lyDo: "Đơn đã đổi đối tác" } })).status, 200);
+  assert.equal((await buoc(w, id, "delivered")).status, 200);
+  assert.equal((await ghiThay(w, cu, 100_000)).status, 201);
+  assert.notEqual((await w.call("GET", `/api/orders/${cu}/payments`, { as: KT })).json.lyDoChuaGiao?.ma, "remittance_pending");
+});
+
+test("khách trả dư ở Tour Đảo: số nợ lại đối tác sau khi hoàn đúng bằng số câu trên trang đơn nói trước", async () => {
+  const w = await dung(); await datMocSo(w);
+  const id = await donB(w, {}, [dvHomNay()]);
+  assert.equal((await thu(w, id, KT, 1_050_000, "cong_ty")).status, 201);
+  assert.ok((await suaSoKhach(w, id, dichVuDau(w, id), { adult: 1 })).status < 300);
+  const doc = async () => { const t = (await w.call("GET", `/api/orders/${id}/payments`, { as: KT })).json; const k = (await w.call("GET", `/api/orders/${id}/tien-khach`, { as: KT })).json.tienKhach.nhomKhach; return { no: t.noDoiTac.no, hoan: k.hoanDu, cho: k.choKeToan }; };
+  const vn = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
+  const truoc = await doc();
+  assert.deepEqual(truoc, { no: -551_250, hoan: 525_000, cho: 0 });
+  assert.match(cauSauHoanKhach(truoc, vn)!, /gồm cả 525\.000 ₫ phải hoàn cho khách\. .*còn nợ lại đối tác 26\.250 ₫\.$/);
+  assert.equal((await w.call("POST", "/api/ledger/refunds", { as: KT, body: { orderId: id, soTien: 525_000, hinhThuc: "CASH", nguoiTra: "cong_ty" } })).status, 201);
+  assert.deepEqual([await doc(), cauSauHoanKhach(await doc(), vn)], [{ no: -26_250, hoan: 0, cho: 0 }, null]);
 });

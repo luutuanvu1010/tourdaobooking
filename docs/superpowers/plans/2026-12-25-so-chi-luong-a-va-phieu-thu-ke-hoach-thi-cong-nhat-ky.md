@@ -567,7 +567,7 @@ Viết theo ADR, phải đối lại sau khi ghép:
 
 1. **NẶNG, đã sửa.** Công ty hoàn cho khách tiền thuộc phần quầy, số hoàn lớn hơn tiền phía Tour Đảo đã thu: khoản hoàn mất dấu ở Phiếu và đơn dấu 1 không chốt được mãi (`receipt_uncounted`). Gốc: vế gốc của `tinhConLai` bị chặn ở 0 trước khi cộng tiền quầy. Điều phối quyết theo khuyến nghị: tiền Công ty bỏ ra làm nợ của ĐỐI TÁC tăng đúng số đó; quầy có lỗi thì xử lý riêng bằng điều chỉnh. Hướng dẫn viên vẫn không thu bù. Đơn dấu 1 nay không chặn vế gốc ở 0; đơn dấu 0 giữ công thức cũ từng đồng.
    - Cùng gốc, tìm ra khi sửa: khoản khách trả còn CHỜ Kế toán mà Công ty đã hoàn thì khoản hoàn cũng mất dấu trong lúc chờ, đối tác nộp thiếu mà vé vẫn mở. Nay hết. Hệ quả: trong lúc chờ, dòng «Đã thu» của Phiếu có thể là số âm; Kế toán xác nhận xong thì hết âm.
-   - Đơn dấu 0 HÔM NAY cũng mất dấu khoản hoàn ở đúng ca này (chạy thật: nợ đứng yên 995.000, không tăng 200.000). Giữ nguyên theo luật «đơn dấu 0 không đổi», có bài ghim; chỉ báo.
+   - Đơn dấu 0 ở đúng ca này (sửa theo kết quả kiểm 26/12/2026): số nợ CHƯA tăng ngay lúc hoàn (đứng yên 995.000); sau khi đối tác nộp đủ thì Phiếu hiện còn 200.000 và bước chốt đòi nốt. Khoản hoàn hiện muộn, không mất. Giữ nguyên theo luật «đơn dấu 0 không đổi», có bài ghim; chỉ báo.
 2. **NHẸ, đã sửa.** Đơn dấu 1 đã chốt: câu 409 của sửa số khách, huỷ, đổi đối tác, ghi khoản thu, huỷ khoản thu, đổi hướng dẫn viên trỏ sang yêu cầu điều chỉnh (`sauChotDuongSua`). Đơn dấu 0 giữ câu cũ.
 3. **NHẸ, đã sửa.** Chú thích ở `soCongNoBen`: đơn ở Thùng rác chỉ bị ẩn nút trên màn, lệnh vẫn nhận (luật cũ).
 4. **Ca hiếm, không sửa.** Phí đưa đón do đối tác cũ trả qua Sổ công nợ (quyết toán «nộp», dòng không mang dấu nộp theo công nợ), rồi đơn đổi sang đối tác khác: số đó hiện ở «Công ty nợ» của đối tác cũ, không ở «Nộp trước». Lý do: `laPhiaDoiTacSoMoi` nhận ra đối tác cũ bằng dòng nộp mang dấu.
@@ -575,3 +575,10 @@ Viết theo ADR, phải đối lại sau khi ghép:
 Bằng chứng: bài `src/so-luong-a-hoan-quay-va-no-doi-tac.test.ts` đỏ 6 trên 7 trước khi sửa mã, xanh sau; ca sổ vàng SV-LA-39 (chờ xác nhận); mười phép phá, một lọt (số thu hộ tiền mặt âm), đã thêm ca, nay đỏ; hoàn nguyên.
 
 Lượt chạy sau khi sửa: 8.159 bài của các nhóm được giao, 3 đỏ. Một do lượt sửa này (`dispatch` gọi hàm trả hai số của khách): nay hỏi hàm hẹp `laDonLuatSoMoi`, 451 bài liên quan chạy lại xanh. Hai có từ `9a1a22619` (bộ kiểu, chỗ đọc `order_item`): `claude/so-luong-a` đã sửa ở `9d61bade8`, chưa ghép vào đây. E2E `so-luong-a-vi-du`, `tien-khach-tren-don` (và bộ tự thêm) 5/5; Chrome `so-cong-no-so-moi` 12/12, `hai-luong-tien` 32/32. E2E và Chrome chạy TRƯỚC khi đổi sang hàm hẹp. Chưa chạy trọn `npm test`.
+
+## Lượt sửa giao diện cuối (26/12/2026, sau người chấm trên `9a1a22619`; người sửa ghi, CHƯA có người kiểm độc lập)
+
+- **Ruling: còn khoản nộp của đối tác chờ Kế toán thì chưa chốt** (điều phối quyết; đơn dấu 1, màn và máy chủ). ADR-0283 Đ6 viết «không còn khoản chờ Kế toán xác nhận»; đơn dấu 0 xưa nay chỉ xét khoản thu, không xét khoản nộp, nên đây là siết ở đơn dấu 1. Không kẹt: xác nhận hay từ chối đều gỡ được, kể cả khoản nộp của đối tác cũ sau khi đổi đối tác (từ chối). Người ghi khoản nộp không tự quyết được, cần Kế toán khác hoặc Quản trị hệ thống, như trước. Không bài nào của L5 ghim hành vi cũ. Khoản nộp ghi đúng khe giữa lúc đọc và lúc chốt vẫn lọt; khi đó Kế toán xác nhận hoặc từ chối sau chốt vẫn được.
+- Số «Tour Đảo nợ lại đối tác» giữ nguyên để khớp Phiếu và sổ, kèm câu nói đã gồm khoản hoàn khách và số còn lại sau khi hoàn. Còn tiền chờ Kế toán, hoặc đơn đã chốt, thì không nói câu này.
+- Đơn cũ: trang đơn, Phiếu, Sổ công nợ của đối tác chỉ có đơn cũ giữ đúng bố cục và chữ bản 3.119. Riêng vùng chạm của liên kết «Khoá sổ tháng ›» nới ra ngoài chữ, không đổi bố cục.
+- Dòng phụ «Ở» trống ở bài «Lập đơn mới», «Lập đơn cho khách»: có từ bản 3.119, không do L8, chưa sửa.

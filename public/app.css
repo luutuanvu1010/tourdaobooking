@@ -805,7 +805,7 @@ textarea { min-height: 72px; resize: vertical; }
 .badge-delivered { color: var(--c-primary-strong); background: var(--c-primary-soft); }
 .badge-completed { color: var(--c-primary-strong); background: var(--c-surface-alt); }
 /* Khối "Ghi lần thu" ở trang đơn (sổ tiền lượt 1). */
-.pay-form { margin-top: var(--s3); }
+.pay-form, .pay-form.is-gian > .handler-actions { margin-top: var(--s3); }
 .pay-inline { display: contents; }
 .kt-actions { display: inline-flex; flex-wrap: wrap; gap: var(--s2); margin-left: var(--s2); } /* nút Kế toán trên từng lần thu (sổ tiền lượt 1, đặt tạm) */
 .kt-khoi { margin-top: var(--s3); } .kt-khoi h3 { margin: 0 0 var(--s2); font-size: var(--fs-label); }
@@ -4893,3 +4893,9 @@ body[data-khung-goc] :is(.gt-chan, .gt-da-co) a { display: inline-flex; align-it
 /* ADR-0240 Đ4: khối «Quyền xoá theo vai trò» ở Quản lý tài khoản — thu gọn mặc định (dòng tiêu đề kèm tóm tắt, bấm mở); đầu khối và tiêu đề nhỏ dùng lớp .khoi-dau của khung (lề, khoảng cách do khung đặt). */
 body[data-khung-goc] .qx-khoi > summary.khoi-dau { grid-column: 1 / -1; } /* <details>: dòng tiêu đề chiếm cả hàng để thân khối nằm bên dưới, không sang cột bên */
 body[data-khung-goc] .qx-khoi .qx-tieu { font-size: var(--fs-h2); line-height: var(--lh-24); font-weight: var(--fw-bold); }
+
+/* -- Đơn của đối tác theo cách ghi sổ mới (ADR-0283, 0284): chỉ chạm màn có đơn đó -- */
+#moc-so-cai-dat .o:disabled { color: var(--c-text-muted); background: var(--c-surface-alt); border-style: dashed; cursor: not-allowed; opacity: 1; }
+/* Liên kết trong câu: vùng chạm nới ra ngoài chữ, không đổi bố cục. */
+.doan-dan a[href="/khoa-thang"] { position: relative; }
+.doan-dan a[href="/khoa-thang"]::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: var(--tap-min); transform: translateY(-50%); }

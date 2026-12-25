@@ -34,6 +34,8 @@ export function nhanNoDoiTac(no: number): { nhan: string; soTien: number } {
   return no < 0 ? { nhan: "Tour Đảo cần trả lại đối tác", soTien: -no } : { nhan: "Đối tác nợ Tour Đảo", soTien: no };
 }
 
+/** Đơn theo cách ghi sổ mới: MỘT tên cho chiều Tour Đảo nợ, ở trang đơn, Phiếu công nợ và các câu báo (chữ của ADR-0283 Đ6). Đơn cũ giữ hai nhãn đang có. */
+export const NHAN_NO_LAI_DOI_TAC = "Tour Đảo nợ lại đối tác";
 export const NHAN_THU_HO_TIEN_MAT = "Tour Đảo đã thu hộ tiền mặt";
 
 /** ADR-0280 «Chữ chờ chủ chọn» (chủ duyệt theo cột «Khuyến nghị» 22/12/2026): dòng chính ở trang đơn khi ĐỐI TÁC đọc. */

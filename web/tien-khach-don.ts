@@ -24,8 +24,8 @@ export const veCanThu = (c: CanThuKhachDto): HTMLElement[] =>
   dongCanThu(c, vnd).map((d) => h("p", { "data-khoi": "can-thu", "data-loai": d.loai }, d.loai === "can_thu" ? h("strong", null, d.chu) : d.chu));
 
 /** Các dòng của thẻ cho người xem được tiền của đơn. `nutSua` = nút «Sửa tiền khách đã trả» (null khi không được sửa). */
-export function nhomTienKhach(n: NonNullable<NonNullable<Api.TienKhachResponse["tienKhach"]>["nhomKhach"]>, i: { giamGia: number; tamTinh: number; nutSua: HTMLElement | null }): HTMLElement {
-  const vuot = cauVuotTong({ vuot: n.vuot, hoan: n.hoanDu }, vnd);
+export function nhomTienKhach(n: NonNullable<NonNullable<Api.TienKhachResponse["tienKhach"]>["nhomKhach"]>, i: { giamGia: number; tamTinh: number; daChot: boolean; nutSua: HTMLElement | null }): HTMLElement {
+  const vuot = cauVuotTong({ vuot: n.vuot, hoan: n.hoanDu, daChot: i.daChot }, vnd);
   return h("div", { class: "muc-con", role: "group", "aria-labelledby": "tien-khach-ten", "data-khoi": "tien-khach" },
     h("h3", { id: "tien-khach-ten" }, CHU_SO_MOI.tenNhomTienKhach),
     ...(i.giamGia > 0 ? [so("Tạm tính", i.tamTinh), so("Giảm giá", i.giamGia)] : []),
@@ -35,7 +35,7 @@ export function nhomTienKhach(n: NonNullable<NonNullable<Api.TienKhachResponse["
     n.khachDaTraTourDao !== 0 ? so(nhanDaTraTourDao(n.coQuay), n.khachDaTraTourDao) : null,
     n.choKeToan > 0 ? h("p", { class: "muted", "data-khoi": "cho-ke-toan-xac-nhan" }, `${NHAN_CHO_KE_TOAN}: ${vnd(n.choKeToan)}`) : null,
     n.daHuy ? null : so(NHAN_CON_PHAI_TRA, n.conPhaiTra, false, "khach-con-phai-tra"),
-    n.nhoThuHo > 0 && !n.daHuy ? so(NHAN_NHO_THU_HO, n.nhoThuHo) : null,
+    n.nhoThuHo > 0 && !n.daHuy ? h("p", { class: "muted", "data-khoi": "nho-thu-ho" }, `${NHAN_NHO_THU_HO}: ${vnd(n.nhoThuHo)}`) : null,
     vuot ? h("p", { class: "dd-canh-xn is-do", "data-canh-bao": "vuot-tong" }, icon("alert", 16), vuot) : null,
     i.nutSua,
   );
