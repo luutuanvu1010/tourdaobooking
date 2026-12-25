@@ -14,21 +14,21 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## BẢN NHÁP RUNBOOK — Phiên bản 3.120 (số tạm), CHƯA PHÁT HÀNH (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`, số tạm)
+## RUNBOOK — Phiên bản 3.120, CHƯA PHÁT HÀNH (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
 
-Soạn 25/12/2026 ở lát L8, khi L5, L6, L7, L9 chưa xong. Chưa ai chạy thử các bước dưới. Hai việc tách nhau: **phát hành** (mọi đơn vẫn theo cách cũ) và **đặt ngày bắt đầu** (đơn đối tác xác nhận từ ngày đó theo cách mới). Lệnh phát hành và nút đặt ngày đều do chủ tự làm.
+Soạn 25/12/2026, sửa 26/12/2026 sau lượt kiểm độc lập cuối. Hai việc tách nhau: **phát hành** (mọi đơn vẫn theo cách cũ) và **đặt ngày bắt đầu** (đơn đối tác xác nhận từ ngày đó theo cách mới). Lệnh phát hành và nút đặt ngày đều do chủ tự làm.
 
 ### A. Trước khi phát hành
 
 1. L5, L6, L7, L9 đã ghép; `npm test`, `npm run typecheck`, `npm run test:e2e`, kịch bản Chrome đều đạt; người kiểm độc lập «đạt», không còn phát hiện mức cao.
 2. Ca sổ vàng mới được chủ hoặc Kế toán xác nhận từng đồng (D2). Có ý kiến Kế toán bằng văn bản (D3): chứng từ, thuế, cách trả lại tiền cho đối tác.
-3. Số migration, số bản, ngày trong nhật ký thay đổi đã chỉnh theo `main`. Nút đặt ngày đã mở khoá: khối đặt ngày không còn câu «Chưa đặt được lúc này» (`KHOA_DAT_MOC` ở `web/moc-so-cai-dat.ts`).
+3. Số migration (`0242`), số bản, ngày trong nhật ký thay đổi khớp `main`. Nút đặt ngày đã mở khoá (26/12/2026).
 4. Trình chủ danh sách đơn đối tác đang mở trên bản chạy thật (lệnh chỉ đọc của L9, chủ tự chạy).
 5. Kiểm bảng ngày bắt đầu còn trống sau khi áp migration ở bản thử. Migration không được tự thêm dòng nào vào bảng này.
 
 ### B. Phát hành khi CHƯA đặt ngày bắt đầu
 
-1. Chủ chạy `npm run day-len` rồi `npm run trien-khai` ở thư mục gốc của kho. `trien-khai` áp migration, ghi điểm khôi phục trước khi áp, rồi kiểm dữ liệu.
+1. Chủ chạy ở thư mục gốc của kho: `npm run day-len -- claude/so-luong-a`, CHỜ GitHub kiểm xong (bản có migration nên không có lối nhập ngay), rồi `npm run trien-khai`. `trien-khai` áp migration, ghi điểm khôi phục trước khi áp, rồi kiểm dữ liệu.
 2. Sau phát hành: trang «Cài đặt lập đơn», khối «Ngày bắt đầu cách ghi sổ mới» phải ghi «Chưa đặt ngày».
 3. Xem một đơn đối tác đang mở: số nợ, vé, biên nhận như trước. Khác một đồng là dừng, báo phiên thi công.
 4. Để chạy ít nhất vài ngày trước khi đặt ngày.
@@ -36,18 +36,20 @@ Soạn 25/12/2026 ở lát L8, khi L5, L6, L7, L9 chưa xong. Chưa ai chạy th
 ### C. Trước khi đặt ngày bắt đầu
 
 1. Báo nhân viên bán hàng, hướng dẫn viên, Kế toán, đối tác; mỗi người đọc mục «cách ghi sổ mới» trong Hướng dẫn. Kế toán phải biết: tiền mặt nhân viên thu cần bấm xác nhận từng khoản; sau bước «Đối tác đã trả đủ» không còn sửa khoản thu.
-2. Người lập đơn mở lại các đơn nháp «Trả lúc check-in», xem số nhờ thu hộ rồi lưu. Bỏ qua bước này thì tới ngày đó các nháp ấy chưa xác nhận được.
+2. Danh sách đơn nháp «Trả lúc check-in» lấy bằng `node scripts/bang-don-dang-mo-adr-0283.mjs --db remote --ngay YYYY-MM-DD` (chỉ đọc, chủ tự chạy). CHƯA mở lại các nháp này: trước ngày bắt đầu form chưa có ô «Nhờ Tour Đảo thu hộ», lưu lại cũng không tính là đã xem.
 3. Không thử một đơn trên bản chạy thật: đơn đã xác nhận theo cách mới không quay về cách cũ. Thử ở cơ sở dữ liệu tạm.
 4. Ngày đề nghị: ngày đầu tháng kế tiếp (ADR-0283), để một tháng sổ không lẫn hai cách. Không chọn được ngày đã qua.
-5. Quản trị hệ thống đặt ngày ở khối đó. Ngày đầu áp dụng: xem đơn đầu tiên cùng Kế toán, từ lúc xác nhận tới lúc nộp tiền, rồi chạy `node scripts/audit-invariants.mjs --db remote` (chỉ đọc, chủ tự chạy).
+5. Quản trị hệ thống đặt ngày ở khối «Ngày bắt đầu cách ghi sổ mới», trang «Cài đặt lập đơn».
+6. TỪ ngày bắt đầu: người lập mở từng nháp ở mục 2, xem số nhờ thu hộ rồi lưu; chưa làm thì nháp đó chưa xác nhận được. Nháp đang chờ văn phòng xác nhận thì văn phòng trả lại, hoặc người lập rút lại, rồi mới sửa được.
+7. Ngày đầu áp dụng: xem đơn đầu tiên cùng Kế toán, từ lúc xác nhận tới lúc nộp tiền, rồi chạy `node scripts/audit-invariants.mjs --db remote` (chỉ đọc, chủ tự chạy).
 
 ### D. Cách dừng
 
-Bấm «Dừng cách ghi sổ mới» ở cùng khối; không cần phát hành lại. Đơn xác nhận sau đó theo cách cũ. Đơn đã theo cách mới giữ cách mới tới khi xong. Đã đặt ngày mà chưa tới ngày thì bấm dừng là như chưa đặt.
+Bấm «Dừng cách ghi sổ mới» ở cùng khối; không cần phát hành lại. Đơn xác nhận sau đó theo cách cũ. Đơn đã theo cách mới giữ cách mới tới khi xong. Đã đặt ngày mà chưa tới ngày thì bấm dừng là như chưa đặt. Nháp đã có số nhờ thu hộ lớn hơn 0 thì sau khi dừng sẽ bị từ chối lúc xác nhận: mở ra lưu lại là được.
 
 ### E. Cách lùi bản
 
-- **Chưa có đơn nào theo cách mới:** dừng ngày bắt đầu trước, rồi phát hành lại 3.119. Migration chỉ thêm nên để nguyên. Suy từ thiết kế, chưa chạy thử 3.119 trên cơ sở dữ liệu đã có `0242`: L9 cần thử một lần.
+- **Chưa có đơn nào theo cách mới:** dừng ngày bắt đầu trước, rồi chủ chạy `npx wrangler deployments list` để đối mã, và `npx wrangler rollback 2152d745-5335-4ce3-ae00-e0c9f9f1fb29` (bản 3.119). Migration chỉ thêm nên để nguyên. Người kiểm độc lập đã chạy mã 3.119 trên cơ sở dữ liệu có `0242`: 2.279 bài, 2 đỏ, cả hai là bài so chữ trong mã với view mới. Lệnh rollback thật chưa ai chạy thử.
 - **Đã có đơn theo cách mới, dù một đơn:** không lùi bản. Bản cũ không chốt được và đọc sai các đơn đó. Bấm dừng, rồi sửa bằng bản mới.
 - Đếm số đơn theo cách mới (chỉ đọc, chủ tự chạy ở thư mục gốc của kho):
 

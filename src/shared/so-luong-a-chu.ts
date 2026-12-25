@@ -166,3 +166,6 @@ export const CHU_SO_MOI = {
   congTyTraQuaTran: (tran: string) => `Nhập từ 1 ₫ tới ${tran}.`,
   daGhiCongTyTra: (so: string, ten: string) => `Đã ghi Công ty trả ${so} cho ${ten}.`,
 } as const;
+
+/** Đơn theo cách ghi sổ mới: MỘT tên cho chiều Tour Đảo nợ, ở trang đơn, Phiếu công nợ và các câu báo (chữ của ADR-0283 Đ6). Đơn cũ giữ hai nhãn đang có. */
+export const NHAN_NO_LAI_DOI_TAC = "Tour Đảo nợ lại đối tác";

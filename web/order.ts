@@ -92,12 +92,11 @@ import { hopCoLyDo } from "./hop-ly-do";
 import { nutViecDong } from "./viec-dong";
 import { hienBoLocDiemDen } from "../src/shared/diem-den";
 import { layDiemDen } from "./diem-den-tai";
-import { NHAN_NO_LAI_DOI_TAC } from "../src/shared/no-doi-tac-ke-toan";
 import { layTienKhach, nhomTienKhach, veCanThu, type TienKhachDon } from "./tien-khach-don";
 import { NHAN_KHACH_DA_TRA_DOI_TAC, NHAN_NHO_THU_HO, NUT_SUA_TIEN_KHACH, oSaiTienKhach } from "../src/shared/tien-khach";
 import { NHAN_CHO_KE_TOAN, cauKhongThuThem, cauSauHoanKhach, chiThaySoCanThu } from "../src/shared/can-thu-khach";
 import { cauCanThuGhiThu, cauLechCanThu } from "../src/shared/so-tien-ghi-thu";
-import { CHU_SO_MOI, NUT_XAC_NHAN_TIEN_MAT } from "../src/shared/so-luong-a-chu";
+import { CHU_SO_MOI, NHAN_NO_LAI_DOI_TAC, NUT_XAC_NHAN_TIEN_MAT } from "../src/shared/so-luong-a-chu";
 
 const id = new URLSearchParams(location.search).get("id");
 const bannerEl = byId("error");
