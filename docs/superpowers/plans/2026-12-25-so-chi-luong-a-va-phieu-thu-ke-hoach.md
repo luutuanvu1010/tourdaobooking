@@ -157,3 +157,5 @@ Kết luận của người kiểm: dùng được nếu sửa. `B/`, `O/`, `S/`
 **Lời chủ 25/12/2026 sau lượt kiểm L2 — khách và đối tác cùng trả một đơn.** Câu hỏi: đối tác đã chuyển khoản đủ (đang chờ), hướng dẫn viên cũng thu đủ tiền mặt và Kế toán xác nhận khoản tiền mặt trước; máy đang chặn xác nhận khoản chuyển khoản. Chủ trả lời nguyên văn: «cho Kế toán xác nhận cả hai khoản, nhưng thường thì không xảy ra trường hợp đó.»
 - Việc của L5: ở đơn dấu 1, Kế toán xác nhận được khoản nộp ĐÃ GHI dù số vượt Công nợ còn lại; phần vượt thành «Công ty nợ lại đối tác» (trước chốt là «Nộp trước» theo ADR-0281). Màn xác nhận nói rõ số vượt trước khi bấm. Ca hiếm: làm gọn, không thêm màn riêng.
 - Trần lúc GHI khoản nộp và số trên QR giữ nguyên (ADR-0287 mục 4). Đơn dấu 0 giữ nguyên.
+
+**Lời chủ 25/12/2026 — làm rõ ADR-0287 mục 6 (Kế toán huỷ khoản báo sai khi vé đã gửi khách).** Chủ chọn «1» trong hai phương án: (1) giữ cảnh báo vàng, người quét gọi văn phòng rồi quyết; (2) chặn hẳn, báo đỏ. Vậy «vé chưa dùng thì khoá lại» chỉ áp cho vé CHƯA gửi; vé đã gửi quét ra `CHUA_THU_DU` như ADR-0171 Đ2, không đổi mã. L8 ghi dòng này ở SYSTEM-DESIGN §16 vì chữ của ADR rộng hơn.
