@@ -60,11 +60,9 @@ Muốn đăng nhập nhanh bằng Face ID: vào [[Tôi]], phần **Đăng nhập
    - Dịch vụ vừa chạm hiện "✓ đã thêm" và thẻ dịch vụ hiện bên dưới. Mỗi lúc chỉ một thẻ mở; chạm dòng gập của thẻ để mở lại.
 4. Trong thẻ dịch vụ, nhập **Số khách**: **Người lớn**, **Trẻ em**… tuỳ dịch vụ. Dòng tiền tự hiện, ví dụ "2 người lớn × giá = thành tiền". Cả đơn cần ít nhất một người lớn đi cùng; trẻ em và em bé không đi một mình.
 5. Phần **Đưa đón** trên thẻ: chọn **Đón** hoặc **Không đón** (bắt buộc trước khi gửi đơn). Chọn **Đón** thì điền **Nơi đón** (văn phòng bật «Đối tác không nhập nơi đón» thì không phải điền, kể cả chiều về). Giờ đón bạn không nhập: giờ, nơi khách muốn đón gõ vào dòng **Ghi chú** ngay dưới. Đơn có đón thường chờ văn phòng chốt giờ và xác nhận.
-6. Hai ô tiền ở cuối: «Giảm giá cho khách» (nếu có) và **Khách đặt cọc cho đối tác** (nếu văn phòng bật); luật của hai ô ở nút [[Giải thích giảm giá, đặt cọc]]. Được trả sau thì chọn **Hình thức thanh toán** ngay trên nút [[Gửi đơn]]. Khách đưa cọc tiền mặt cho bạn thì ghi số tiền vào ô đó, kể cả đơn trả sau. Đơn xác nhận thì số này thành khoản thu; bạn giữ tiền, nộp công ty sau. Đừng ghi thêm khoản thu cho cùng số tiền.
+6. Hai ô tiền ở cuối: «Giảm giá cho khách» (nếu có) và **Khách đặt cọc cho đối tác** (nếu văn phòng bật); luật của hai ô ở nút [[Giải thích giảm giá, đặt cọc]]. Được trả sau thì chọn **Hình thức thanh toán** ngay trên nút [[Gửi đơn]]. Khách đưa tiền trước cho bạn thì ghi số tiền vào ô đó, kể cả đơn trả sau. Đơn theo cách cũ: khi xác nhận, số này thành khoản thu, đừng ghi thêm lần nữa. Đơn theo cách mới: xem mục **Đơn theo cách ghi sổ mới**.
 7. Xem tổng tiền ở thanh dưới cùng (chạm để xem chi tiết); trên máy tính là khối **Tóm tắt** bên phải.
 8. Bấm [[Gửi đơn]]. Thiếu gì thì khung đỏ hiện ngay trên nút. Đơn được lưu rồi gửi đi. Nếu chưa gửi được (ví dụ giá danh mục vừa đổi), đơn vẫn được lưu nháp, Nền tảng mở trang đơn nháp kèm lý do để bạn sửa rồi bấm [[Gửi đơn]] lại.
-
-> Ví dụ: Khách sạn "Biển Xanh" (tên đặt ra) có một gia đình 2 người lớn, 1 trẻ em muốn đi tour 4 đảo ngày 05/10. Chị Hoa (lễ tân) bấm Tạo đơn, chọn ngày 05/10, gõ "4 đảo" vào ô tìm dịch vụ và chọn dịch vụ. Chị nhập 2 người lớn, 1 trẻ em, ghi giờ đón 7:30 ở sảnh khách sạn, gõ tên và số điện thoại của khách, rồi bấm Gửi đơn.
 
 ### Giá của đối tác
 
@@ -106,9 +104,7 @@ Giờ đón quá sát không chặn bạn gửi đơn: văn phòng chốt giờ 
       noiDung: `1. Mở đơn.
 2. Bấm [[Xem ảnh gửi khách]].
 3. Hộp **Ảnh gửi khách** hiện ảnh theo mẫu đối tác: giá công bố, dòng **Phải thu** (số khách còn phải trả), không có dòng người phụ trách.
-4. Bấm [[Chia sẻ]] để gửi qua Zalo, hoặc [[Tải ảnh về máy]] để lưu lại.
-
-> Ví dụ: Sau khi xác nhận đơn cho gia đình khách, chị Hoa bấm Xem ảnh gửi khách rồi Chia sẻ, chọn Zalo, gửi ảnh cho khách.`,
+4. Bấm [[Chia sẻ]] để gửi qua Zalo, hoặc [[Tải ảnh về máy]] để lưu lại.`,
     },
     {
       tieuDe: "Huỷ đơn",
@@ -123,7 +119,7 @@ Giờ đón quá sát không chặn bạn gửi đơn: văn phòng chốt giờ 
     {
       tieuDe: "Xem và gửi vé cho khách",
       noiDung: `1. Mở đơn đã xác nhận do bạn lập, kéo xuống khối **Vé điện tử**.
-2. Vé chỉ mở khi bạn đã trả đủ cho Tour Đảo theo Phiếu công nợ của đơn. Khách trả tiền mặt cho bạn thì bạn nộp về công ty, Kế toán ghi nhận xong thì vé mới mở. Chưa đủ thì khối báo "Vé mở sau khi Công ty ghi nhận bạn đã nộp tiền.", dù đã ghi "Tôi thu". Đơn khách trả bạn: chỉ có "Tôi thu", không QR.
+2. Vé chỉ mở khi bạn đã trả đủ cho Tour Đảo theo Phiếu công nợ của đơn và Kế toán đã xác nhận. Chưa đủ thì khối báo "Vé mở sau khi Công ty ghi nhận bạn đã nộp tiền.", dù đã ghi "Tôi thu".
 3. Khi mở được, bấm [[Cấp vé]] nếu khối báo còn thiếu vé. Vẫn thiếu thì báo văn phòng nhập thêm vé.
 4. Bấm nút **Mở … vé để gửi khách**, rồi bấm [[Gửi vé cho khách]], chọn người nhận.
 
@@ -138,6 +134,17 @@ Bạn chỉ thấy vé của đơn do chính bạn lập, không thấy vé củ
 3. Bấm vào một đơn để xem đủ khách, dịch vụ, tiền.
 
 Trang đơn ghi **Bạn còn phải trả Tour Đảo**: số bạn còn nợ ở đơn đó.`,
+    },
+    {
+      tieuDe: "Đơn theo cách ghi sổ mới",
+      noiDung: `Công ty đặt một ngày bắt đầu. Đơn xác nhận từ ngày đó theo cách mới. Đơn xác nhận trước đó vẫn theo cách cũ tới khi xong. Đơn theo cách mới có nhóm **Tiền của khách** ở khối **Thanh toán**.
+
+- Bạn trả Tour Đảo đúng số ở dòng **Bạn còn phải trả Tour Đảo**. Tiền khách đưa cho bạn không làm số này giảm, không mở vé.
+- Trả tiền: bấm [[Đã chuyển tiền]] như cũ, không phải khai khách đã trả bạn bao nhiêu. Bạn không ghi khoản thu nữa.
+- Khách trả thêm cho bạn: bấm [[Sửa tiền khách đã trả]], sửa ô **Đối tác đã thu của khách**, bấm [[Lưu]]. Số này chỉ để in trên giấy gửi khách. Đơn văn phòng lập hộ thì nhờ văn phòng sửa.
+- Đơn **Trả lúc check-in**: ô **Nhờ Tour Đảo thu hộ lúc check-in** là tiền mặt hướng dẫn viên thu của khách. Ghi 0 nếu không nhờ.
+- Đơn nháp **Trả lúc check-in** soạn trước ngày bắt đầu: bấm [[Sửa]], xem số nhờ thu hộ, lưu lại rồi mới gửi được.
+- Đơn huỷ: tiền khách đã đưa cho bạn thì bạn và khách tự thu xếp.`,
     },
     {
       tieuDe: "Xem hoa hồng của bạn",
@@ -155,14 +162,6 @@ Khi lập đơn mới, màn Tạo đơn có khối [[Hoa hồng của bạn (d�
 
 Hãy **gọi văn phòng** để nhân viên sửa. Sau khi xác nhận, tài khoản đối tác không sửa thông tin chuyến và không đổi khách, nên trang đơn không có hai nút này.
 
-### Khách muốn thêm người sau khi đơn đã xác nhận
-
-Số khách đã khoá. Gọi văn phòng.
-
-### Khách đòi giảm giá
-
-Bạn không nhập được giảm giá. Gọi văn phòng.
-
 ### Tìm không thấy dịch vụ
 
 Nền tảng ghi "Không tìm thấy dịch vụ nào khớp." Thử gõ ngắn hơn, ví dụ một từ trong tên, hoặc chạm [[Tất cả]] nếu đang ở một nhóm. Vẫn không có thì hỏi văn phòng. Tài khoản đối tác chỉ xem danh mục ngay trong danh sách dịch vụ khi lập đơn; không có trang bảng giá riêng.
@@ -174,10 +173,10 @@ Vẫn lập đơn và bấm [[Gửi đơn]] được. Văn phòng chọn giờ v
     {
       tieuDe: "Điều bạn không làm được — hỏi ai",
       noiDung: `- Xem đơn của người khác: không.
-- Nhập giá khác giá bán lẻ, nhập giảm giá: không. Nhờ văn phòng.
+- Nhập giá khác giá bán lẻ: không. Nhờ văn phòng.
 - Chọn hướng dẫn viên phụ trách: không. Nhờ văn phòng.
 - Sửa giờ đón, điểm đón, đổi khách sau khi xác nhận: không. Nhờ văn phòng.
-- Sửa số khách, tiền sau khi xác nhận: không. Nhờ văn phòng.
+- Sửa số khách, giá sau khi xác nhận: không. Nhờ văn phòng.
 - Huỷ đơn đã mở vé: không. Nhờ văn phòng.
 - Nhập giờ đón: không. Ghi giờ khách muốn vào dòng **Ghi chú**, văn phòng chốt giờ.
 - Bấm "Đặt gấp": không. Nhờ văn phòng (nhân viên bán hàng hoặc Quản trị).
@@ -190,14 +189,6 @@ Vẫn lập đơn và bấm [[Gửi đơn]] được. Văn phòng chọn giờ v
       noiDung: `### Sao trang đơn không ghi Hướng dẫn viên?
 
 Tài khoản đối tác chỉ thấy tên **Người phụ trách** (nhân viên Bán hàng) ở trang đơn và danh sách đơn, không thấy Hướng dẫn viên. Muốn biết ai đón khách thì gọi văn phòng.
-
-### Sao tôi không thấy Trang chủ?
-
-Trang chủ là màn tổng hợp của văn phòng. Tài khoản đối tác mở Nền tảng sẽ vào thẳng danh sách đơn của mình.
-
-### Sao thẻ dịch vụ không có nút Sửa giá đơn này?
-
-Đối tác dùng giá bán lẻ của danh mục nên không sửa đơn giá. Cần giá khác thì nhờ văn phòng.
 
 ### Đơn tôi gửi rồi, ai sẽ lo cho khách?
 

@@ -83,14 +83,13 @@ Tìm: gõ tên hoặc số điện thoại, lọc theo loại, công việc, nơ
 
 - Được cấp giấy mới: bấm [[Gia hạn]], dòng cũ giữ làm lịch sử, bấm [[Lưu gia hạn]].
 - Ghi sai: bấm [[Sửa chỗ nhập sai]], chọn lý do, bấm [[Lưu chỗ sửa]].
-- Số luôn bị che. Chỉ người phụ trách hệ thống xem được số đầy đủ: bấm [[Xem đủ số]] và xác nhận. Số hiện vài giây rồi tự che, hoặc bấm [[Che lại]].
-- Quản trị chỉ thấy số đã che (ví dụ ••••6789), vẫn thêm, gia hạn, sửa sai được. Cần số đầy đủ thì nhờ người phụ trách hệ thống, hoặc xem bản giấy.
+- Số luôn bị che (ví dụ ••••6789); bạn vẫn thêm, gia hạn, sửa sai được. Chỉ người phụ trách hệ thống xem được số đầy đủ, bằng [[Xem đủ số]].
 
 > Lưu ý: mỗi lần xem đủ số đều được ghi nhật ký. Hồ sơ của Quản trị khác bạn chỉ xem, không sửa.`,
     },
     {
       tieuDe: "Dịch vụ & giá",
-      noiDung: `Danh mục thêm, sửa ngay trên Nền tảng (không còn lấy từ Google Sheet). Mã dịch vụ do Nền tảng cấp, không sửa được.
+      noiDung: `Danh mục thêm, sửa ngay trên Nền tảng. Mã dịch vụ do Nền tảng cấp, không sửa được.
 
 1. [[Thêm dịch vụ]]: tên, đơn vị tính, giá từng loại khách (giá người lớn bắt buộc; để trống = không bán cho loại khách đó), ghi chú, giá gốc phí đưa đón, mô tả, rồi [[Lưu]].
 2. Sửa: tìm theo mã hoặc tên, bấm dòng → [[Sửa]], đổi rồi [[Lưu]]; ảnh đại diện cũng ở đây. Đơn đã lập luôn giữ giá lúc lập.
@@ -176,13 +175,19 @@ Mở [[Xe & giấy tờ]], chọn [[Giấy tờ sắp hết hạn]] (điện tho
 Mở [[Loại giấy tờ cá nhân]] (có cả [[Hạng giấy phép lái xe]]) hoặc [[Loại giấy tờ xe]]. Thêm: gõ mã, tên, tick [[Có ngày hết hạn]] nếu cần, thứ tự, [[Thêm]]. Sửa: [[Sửa]], [[Lưu]]. Không xoá, chỉ ngưng dùng.
 
 ### Trợ lý Hỗ trợ (chỉ Quản trị hệ thống)
-Mở [[Trợ lý Hỗ trợ]] ở nhóm THIẾT LẬP (điện thoại: trang **Tôi**). Bảy phần, lưu riêng, hiệu lực ngay: **Tình trạng** (bật / tắt, trần chi phí tháng, [[Thử khoá]]), **Ai được dùng**, **Bộ não** (lời nhắc, [[Lưu bộ não]], [[Dùng bản này]]), **Thử trước khi lưu**, **Lời dặn**, **Ngữ cảnh bổ sung** và **Lịch sử hỏi đáp** (không xoá được). Chữ tuỳ chỉnh không được có số điện thoại, email, số tiền.
+Mở [[Trợ lý Hỗ trợ]] ở nhóm THIẾT LẬP (điện thoại: trang **Tôi**). Bảy phần, lưu riêng, hiệu lực ngay: **Tình trạng**, **Ai được dùng**, **Bộ não** ([[Lưu bộ não]], [[Dùng bản này]]), **Thử trước khi lưu**, **Lời dặn**, **Ngữ cảnh bổ sung**, **Lịch sử hỏi đáp**. Không gõ số điện thoại, email, số tiền.
 
 ### Dịch vụ nhập tay (chỉ Quản trị hệ thống bật / tắt)
-Mở [[Cài đặt lập đơn]] ở nhóm THIẾT LẬP, khối **Dịch vụ nhập tay**: [[Bật dịch vụ nhập tay]] hoặc [[Tắt dịch vụ nhập tay]] (mặc định tắt). Khi bật, văn phòng thêm được dịch vụ gõ tay ở form lập đơn ([[+ Dịch vụ nhập tay]]); Đối tác thì không. Khi tắt, dịch vụ nhập tay cũ vẫn giữ, chỉ xem.
+Mở [[Cài đặt lập đơn]] ở nhóm THIẾT LẬP, khối **Dịch vụ nhập tay**: [[Bật dịch vụ nhập tay]] hoặc [[Tắt dịch vụ nhập tay]] (mặc định tắt). Bật thì văn phòng có nút [[+ Dịch vụ nhập tay]] ở form lập đơn; đối tác thì không. Tắt thì dịch vụ cũ chỉ xem.
 
 ### Công tắc đơn đối tác (chỉ Quản trị hệ thống)
 Trang [[Cài đặt lập đơn]]: [[Bật đối tác không nhập tên, SĐT khách]]; [[Bật đối tác không nhập danh sách hành khách]]; [[Tắt đơn đối tác không cần đủ tên khách]] (đang bật); [[Bật đơn đối tác không cần giờ đón]].
+
+### Ngày bắt đầu cách ghi sổ mới (chỉ Quản trị hệ thống)
+Trang [[Cài đặt lập đơn]], khối đầu. Đơn của đối tác xác nhận từ ngày này: sổ chỉ ghi số đối tác phải trả Tour Đảo, tiền khách trả đối tác không vào sổ. Đơn xác nhận trước đó giữ cách cũ.
+1. Chọn **Ngày bắt đầu** (hôm nay hoặc sau), bấm [[Đặt ngày bắt đầu]].
+2. Đơn nháp soạn trước cũng theo cách mới khi xác nhận. Nháp **Trả lúc check-in**: người lập phải bấm [[Sửa]], xem số nhờ thu hộ, lưu lại trước.
+3. Ngừng: [[Dừng cách ghi sổ mới]]. Đơn đã xác nhận theo cách mới không quay lại cách cũ.
 
 ### Điểm đến (chỉ Quản trị hệ thống)
 Mở [[Điểm đến]] ở nhóm THIẾT LẬP (điện thoại: trang **Tôi**). [[Thêm điểm đến]]: gõ tên, thứ tự, [[Lưu]]. Điểm đến mới đang tắt (chưa nhận đơn); khi đã có nhóm và dịch vụ thì [[Bật]]. Sửa: [[Sửa]], [[Lưu]]. Không xoá được; điểm đến **Mặc định** luôn bật. Có từ hai điểm đến thì form nhóm dịch vụ, form địa điểm, danh mục, danh sách đơn và điều phối có ô **Điểm đến**.
@@ -192,8 +197,7 @@ Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ l
     },
     {
       tieuDe: "Tình huống hay gặp",
-      noiDung: `- **Nhân viên không vào được Nền tảng**: xem dòng của họ. Bị khoá thì [[Mở khoá]]; có nhãn [[Ngừng]] thì hỏi lý do trước khi mở lại tài khoản; quên PIN thì [[Đặt lại PIN]].
-- **Nhân viên không xác nhận được đơn vì giờ đón sát**: bấm [[Đặt gấp]] (đơn đối tác đang chờ: ngay trong bảng [[Còn vé, xác nhận đơn]]).
+      noiDung: `- **Nhân viên không xác nhận được đơn vì giờ đón sát**: bấm [[Đặt gấp]] (đơn đối tác đang chờ: ngay trong bảng [[Còn vé, xác nhận đơn]]).
 - **Hai hồ sơ trùng trong Danh bạ**: [[Danh bạ]] → [[Hồ sơ nghi trùng]] → [[Gộp…]] → [[Gộp hồ sơ]].`,
     },
     {
@@ -208,8 +212,7 @@ Mở [[Lý do điều phối]]. Thêm: [[+ Thêm lý do]] ở nhóm cần, gõ l
     },
     {
       tieuDe: "Câu hỏi thường gặp",
-      noiDung: `- **PIN vừa tạo bị mất, xem lại được không?** Không. Bấm [[Đặt lại PIN]] để tạo PIN khác.
-- **Xoá được tài khoản, hồ sơ, dịch vụ, vai trò, cấp, mức hoa hồng không?** Được, khi có «Quyền xoá» (bấm [[Xoá]]); trước đó dịch vụ phải ngừng bán, vai trò tắt, cấp khoá, mức ngừng.`,
+      noiDung: `- **Xoá được tài khoản, hồ sơ, dịch vụ, vai trò, cấp, mức hoa hồng không?** Được, khi có «Quyền xoá» (bấm [[Xoá]]); trước đó dịch vụ phải ngừng bán, vai trò tắt, cấp khoá, mức ngừng.`,
     },
     {
       tieuDe: "Chỉ tài khoản Quản trị hệ thống",

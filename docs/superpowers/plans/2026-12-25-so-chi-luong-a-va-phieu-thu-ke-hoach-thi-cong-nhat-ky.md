@@ -456,3 +456,21 @@ Làm trên `ab70da75a`, chưa có mã của L5, L6.
 - Lệnh L9: `node scripts/bang-don-dang-mo-adr-0283.mjs --db remote --ngay YYYY-MM-DD` (chủ tự chạy); mới chạy `--db local` trên D1 rỗng, trước và sau 0242.
 - Chưa chạy: `npm test` trọn bộ, `test:e2e` trọn bộ, bản ghép với L5 (hàng rào chặn lệnh ghép thử).
 - Nhóm bài liên quan: 241 tệp, 2.601 bài, 2 đỏ ở lượt đó. Một đỏ do lát này (kịch bản e2e nhập khẩu tệp không đi theo bản sao chia sẻ): đã sửa, chạy lại riêng thì xanh. Một đỏ có sẵn từ `ab70da75a` (dấu vân bài Hướng dẫn «Kho vé điện tử»; lát này không đổi mã sản phẩm), lượt sửa L4 `99ce5b91b` đã cập nhật tệp dấu vân, chưa chạy lại trên bản ghép.
+
+## L8 — chữ, bài Hướng dẫn, tài liệu (25/12/2026; người thi công ghi, CHƯA có người kiểm độc lập; tách ở `ab70da75a`)
+
+Đã làm: bảng chốt chữ `2026-12-25-so-luong-a-bang-chu.md` (chưa áp vào mã); mục «cách ghi sổ mới» ở năm bài Hướng dẫn; bảng tham chiếu; SYSTEM-DESIGN §16; CHANGE-GUIDE z46; kernel-18 dòng 6, 9, 10, 12, 13; nhật ký thay đổi 3.120 (số tạm); bản nháp runbook ở HANDOFF-N1.
+
+Tự chọn (người kiểm soi lại):
+
+1. Một tên cho số khách đã trả đối tác ở văn phòng và đối tác: «Đối tác đã thu của khách». Riêng nhãn ô ở màn Tạo đơn giữ «Khách đặt cọc cho đối tác» / «Khách thanh toán trước», vì ADR-0284 Đ4 mục 1 đã duyệt ghi «hai tên đang có»; nối tên bằng câu dưới ô. Đổi nhãn cần lời chủ.
+2. Trần 30 phút không nới: cắt ví dụ, câu trùng, và ba chỗ đã sai với mã (hướng dẫn viên «chưa có nút trả đơn»; đối tác «không nhập được giảm giá»; ví dụ đối tác tự ghi giờ đón). Bài Kế toán bỏ mục «Câu hỏi thường gặp» (chỉ còn một câu).
+3. Số đo của trợ lý Hỗ trợ cho câu «lập đơn mới ra sao» đo lại 54 → 55 vì chữ Hướng dẫn đổi, theo cách bài đó dặn; luật và trần không đổi. Ghép xong thì đo lại một lần.
+4. Tên chủ chưa chọn riêng («Cách ghi sổ mới», «Tiền của khách») để `cho-chon` ở bảng tham chiếu.
+
+Viết theo ADR, phải đối lại sau khi ghép:
+
+- L5: điều kiện của bước chốt và câu «Còn số cần thu thì chưa bấm được» (bài Kế toán, hướng dẫn viên; hàng «Xác nhận đối tác đã trả đủ» của bảng tham chiếu); năm chữ của ADR-0283; dòng §16 về xác nhận cả hai khoản nộp; bốn chữ của L5 ở mục 10 bảng chữ.
+- L6: nút «Công ty trả», nhóm «Công ty nợ bên này», «Đối tác nợ theo sổ», «Nộp trước» (bài Kế toán, bảng tham chiếu, một dòng nhật ký thay đổi); câu «sau bước đó không sửa khoản thu, không hoàn tiền khách». Bài Kế toán để tên nút «Công ty trả» chữ đậm vì mã chưa có nút; có rồi thì đổi sang dạng tên nút để máy canh.
+- D4 (câu trên Phiếu khi người của tổ chức đang cầm tiền): chủ chưa chọn chữ, chưa thêm gì.
+- Dấu vân bài «Kho vé điện tử» đỏ sẵn từ `ab70da75a`; bản L4 đang sửa. L8 không đụng.

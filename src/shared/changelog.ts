@@ -17,6 +17,20 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0283, ADR-0284 (chủ duyệt 25/12/2026 «ok theo khuyến nghị»), ADR-0287 (chủ «duyệt quyết định 0287, gồm cả ba điểm trên»): sổ của đơn đối tác chỉ ghi đối tác với Tour Đảo. CÓ một migration (0242, số tạm).
+    // Phát hành khi CHƯA đặt ngày bắt đầu: mọi đơn vẫn theo cách cũ. Số 3.120 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
+    version: "3.120",
+    date: "2026-12-25",
+    items: [
+      { kind: "moi", text: "Chuẩn bị cách ghi sổ mới cho đơn của đối tác. Chưa đặt ngày bắt đầu thì mọi đơn vẫn như cũ; Quản trị hệ thống sẽ đặt ngày và báo trước." },
+      { kind: "doi", text: "Từ ngày bắt đầu, sổ chỉ ghi số đối tác phải trả Tour Đảo. Tiền khách trả đối tác chỉ in trên giấy gửi khách, sửa được sau khi xác nhận đơn." },
+      { kind: "moi", text: "Đơn «Trả lúc check-in» theo cách mới có ô «Nhờ Tour Đảo thu hộ lúc check-in»; hướng dẫn viên thấy đúng số cần thu của khách." },
+      { kind: "doi", text: "Đơn theo cách mới: hướng dẫn viên báo thu tiền mặt đủ thì vé mở ngay; nợ của đối tác giảm khi Kế toán xác nhận." },
+      { kind: "moi", text: "Đơn theo cách mới: Kế toán trả lại phần Tour Đảo nợ đối tác bằng nút «Công ty trả» ở Sổ công nợ." },
+      { kind: "doi", text: "Đơn đã xác nhận trước ngày bắt đầu giữ cách cũ tới khi xong. Xem mục «cách ghi sổ mới» trong Hướng dẫn của bạn." },
+    ],
+  },
+  {
     // ADR-0282 (chủ duyệt 25/12/2026 «ok theo khuyến nghị»): đơn của đối tác — cửa mở vé và hạn mức trả sau chỉ xét số nợ với Tour Đảo; ADR-0285 (chủ «duyệt» cùng ngày); ADR-0286 (chủ «1» cùng ngày). KHÔNG migration. Số 3.119 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.119",
     date: "2026-12-25",

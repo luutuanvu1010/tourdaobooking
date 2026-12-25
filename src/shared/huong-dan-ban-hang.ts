@@ -30,9 +30,7 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Tạo đơn]], [[Da
     },
     {
       tieuDe: "Lập đơn mới",
-      noiDung: `> Ví dụ: chị Lan gọi đặt tour 4 đảo cho 2 người lớn và 1 trẻ em, ngày mai, đón 7 giờ 30 tại khách sạn Biển Xanh, đã chuyển khoản trước một phần.
-
-1. Bấm [[Tạo đơn]]. Trang chia bốn bước; chạm tên bước trên thanh đầu trang để nhảy tới.
+      noiDung: `1. Bấm [[Tạo đơn]]. Trang chia bốn bước; chạm tên bước trên thanh đầu trang để nhảy tới.
 2. Chọn [[Ngày khởi hành]]; ngày này áp cho **mọi dịch vụ** trong đơn.
 3. Khối [[Khách hàng]]: mọi đơn cần một đối tác. Ở ô [[Đối tác *]] gõ tên hoặc số rồi chạm đúng người; người mua lần đầu thì chạm [[＋ Thêm đối tác mới]], điền tên và số (số nước ngoài gõ +mã nước).
    - Tên và số khách tự điền theo đối tác; ô đã sửa tay thì giữ, bấm [[Điền lại theo đối tác]] để điền lại.
@@ -46,7 +44,7 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Tạo đơn]], [[Da
    - [[Sửa giá đơn này]] để đổi đơn giá; dòng đã sửa hiện nhãn [[Khác giá danh mục]].
 6. Phần [[Đưa đón]] trên thẻ: mỗi dịch vụ phải chọn [[Đón]] hoặc [[Không đón]] (có mẫu đưa đón thì [[Đón]] chọn sẵn). Mỗi lượt có giờ đón (chạm khung giờ hoặc [[Giờ khác]]), [[Nơi đón]], [[Nơi trả]] (chọn điểm có sẵn hoặc [[Gõ tự do…]]). [[Ngày đón]] tự lấy ngày khởi hành (khác ngày: [[Đón khác ngày]]). Lượt đủ thông tin gập thành một dòng; chạm để sửa. [[Xe riêng]] và [[Xe tối thiểu]] (số chỗ, không kể tài xế) nằm trong [[Thêm chi tiết (xe riêng, số chỗ)]]. Bấm dòng [[Thông tin chuyến]] để điền [[Giờ khởi hành]] và nếu có thì [[Có mặt lúc]], [[Có mặt tại]] (khác ngày: [[Có mặt khác ngày]]), [[Ghi chú dịch vụ]].
 7. Thêm dịch vụ: lặp bước 4–6 (tối đa 20). Mỗi lúc chỉ một thẻ mở; chạm dòng gập để mở, thùng rác để bỏ.
-8. Khối [[Thanh toán]]: [[Giảm giá (₫)]], [[Ghi chú thanh toán]]. Khách đã trả trước cho đối tác: gõ vào ô **Khách thanh toán trước** (ghi khi đơn **xác nhận**). Trả kiểu khác: bấm [[Nhập khoản thu]] sau khi xác nhận.
+8. Khối [[Thanh toán]]: [[Giảm giá (₫)]], [[Ghi chú thanh toán]]. Khách đã trả trước cho đối tác: gõ vào ô **Khách thanh toán trước** (ghi khi đơn **xác nhận**). Trả kiểu khác: bấm [[Nhập khoản thu]] sau khi xác nhận. Đơn theo cách ghi sổ mới: xem mục riêng.
 9. Khối [[Người phụ trách]] (Bán hàng): bấm [[Chọn người phụ trách]] rồi chạm tên để mời; để trống thì đơn ở [[Chờ Bán hàng nhận]]. Khối [[Hướng dẫn viên]] (nếu hiện): để trống thì đơn ở [[Chờ nhận]]. Đổi ý: [[Đổi]] hoặc [[Bỏ chọn — để Chờ Bán hàng nhận]].
 10. Xem tổng ở thanh dưới cùng (chạm để xem chi tiết; máy tính: [[Tóm tắt]]) rồi bấm [[Lưu đơn (chưa xác nhận)]]. Đơn lưu ở [[Chưa xác nhận]], rồi trang đơn mở kèm hộp ảnh biên nhận.
 
@@ -57,8 +55,6 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Tạo đơn]], [[Da
       noiDung: `1. Mở đơn từ [[Đơn hàng]] hoặc [[Trang chủ]].
 2. Bấm [[Sửa]]. Form giống lúc lập.
 3. Sửa xong bấm [[Lưu thay đổi]].
-
-> Ví dụ: chị Lan báo thêm 1 người lớn → mở đơn → [[Sửa]] → Người lớn từ 2 lên 3 → [[Lưu thay đổi]].
 
 > Lưu ý: nếu người khác vừa sửa cùng đơn, Nền tảng báo đơn vừa được cập nhật — mở lại đơn rồi sửa tiếp.`,
     },
@@ -77,8 +73,6 @@ Nền tảng chỉ cho xác nhận khi mỗi dịch vụ đã chọn Đón hoặ
       noiDung: `1. Trên trang đơn, bấm [[Xem ảnh gửi khách]] (lần đầu sau lập đơn, hộp tự mở).
 2. Hộp [[Ảnh gửi khách]] vẽ ảnh gồm thông tin công ty, mã đơn, trạng thái, khách, dịch vụ, tiền.
 3. Bấm [[Tải ảnh về máy]] để lưu ảnh, hoặc [[Chia sẻ]] (chỉ có trên máy hỗ trợ, ví dụ iPhone) để gửi qua Zalo.
-
-> Ví dụ: xác nhận xong đơn của chị Lan → [[Xem ảnh gửi khách]] → [[Chia sẻ]] → chọn Zalo → gửi chị Lan.
 
 - Ảnh ghi trạng thái lúc tạo ảnh: đơn chưa xác nhận thì ảnh ghi "Chờ xác nhận". Nên gửi **sau** khi xác nhận.
 - Đơn chưa có Hướng dẫn viên thì ảnh ghi đơn đang chờ hướng dẫn viên nhận khách.
@@ -112,8 +106,7 @@ Nền tảng chỉ cho xác nhận khi mỗi dịch vụ đã chọn Đón hoặ
       noiDung: `- Bấm chuông để xem hai ngăn [[Của tôi]] và [[Tất cả]]. Mở ra là coi như đã đọc; bấm một tin để mở đúng đơn.
 - Bạn được báo khi có người nhận, giao, xác nhận hay huỷ đơn liên quan tới bạn, và khi có đơn vừa xác nhận mà chưa có người phụ trách. Lưu đơn nháp **không** báo ai.
 - Tin quan trọng của công ty hiện dải nhắc: bấm [[Xem]], rồi [[Đã hiểu]].
-- Muốn nhận thông báo trên màn hình khoá: vào [[Tôi]] → [[Bật thông báo trên điện thoại]] → cho phép. Trên iPhone phải mở Nền tảng từ biểu tượng ngoài màn hình chính.
-- Danh sách đơn và trang đơn tự làm mới khi người khác sửa đơn.`,
+- Muốn nhận thông báo trên màn hình khoá: vào [[Tôi]] → [[Bật thông báo trên điện thoại]] → cho phép. Trên iPhone phải mở Nền tảng từ biểu tượng ngoài màn hình chính.`,
     },
     {
       tieuDe: "Điều phối xe",
@@ -138,10 +131,20 @@ Mục "Giờ hẹn đổi — gọi báo khách" ở [[Cần xử lý]]: gọi k
       noiDung: `Đơn đối tác gửi ở trạng thái [[Chờ xác nhận]]; khối **Xác nhận đơn** có [[Còn vé, xác nhận đơn]], [[Hết vé, huỷ đơn]] và [[Huỷ đơn]]. Mỗi dịch vụ có **Ghi chú** của đối tác và ô **Giờ đón** từng lượt; lượt chưa có nơi đón có thêm ô **Nơi đón**, không bắt buộc: để trống thì đơn vẫn xác nhận, điền sau bằng **Sửa đưa đón** (Điều phối xe chưa xếp lượt đó lên xe cho tới khi có nơi đón). Ô ghi **(bắt buộc)** phải điền rồi bấm [[Còn vé, xác nhận đơn]]. Giờ qua hạn chốt thì bấm [[Đặt gấp]] ngay trong bảng. Xác nhận xong, gọi số liên hệ trên đơn để báo giờ; số này là của đối tác khi công tắc ẩn thông tin khách đang bật.`,
     },
     {
+      tieuDe: "Đơn của đối tác theo cách ghi sổ mới",
+      noiDung: `Đơn của đối tác xác nhận từ ngày Công ty bắt đầu cách ghi sổ mới thì sổ chỉ ghi số đối tác phải trả Tour Đảo. Đơn xác nhận trước ngày đó, đơn khách lẻ vẫn theo cách cũ.
+
+- Khách đã trả trước cho đối tác: ghi ô **Khách thanh toán trước** lúc lập đơn. Số này chỉ in trên giấy gửi khách; trang đơn gọi là **Đối tác đã thu của khách**.
+- Chọn **Trả lúc check-in**: ô **Nhờ Tour Đảo thu hộ lúc check-in** điền sẵn tiền mặt hướng dẫn viên sẽ thu. Sửa được; ghi 0 nếu không thu.
+- Đơn đã xác nhận: bấm [[Sửa tiền khách đã trả]], sửa rồi bấm [[Lưu]] (đơn bạn lập hoặc đang là người phụ trách).
+- Đơn nháp **Trả lúc check-in** soạn trước ngày bắt đầu: bấm [[Sửa]], xem số nhờ thu hộ, lưu lại rồi mới xác nhận được.
+- Khách đưa tiền mặt cho bạn: [[Nhập khoản thu]], chọn [[Tôi thu]]; Kế toán xác nhận thì nợ của đối tác mới giảm.
+- Đổi sang đối tác khác: Nền tảng hỏi lại hai số trên; xem cho đúng rồi bấm [[Lưu khách]].
+- Đơn huỷ: tiền khách đã trả đối tác thì hai bên tự thu xếp.`,
+    },
+    {
       tieuDe: "Tình huống hay gặp",
       noiDung: `### Khách đổi giờ đón (đơn đã xác nhận)
-
-> Ví dụ: chị Lan báo đổi đón từ 7:30 sang 8:00.
 
 1. Mở đơn → ở khối [[Đưa đón]] bấm [[Sửa đưa đón]].
 2. Sửa [[Giờ đón]] (hoặc [[Nơi đón]], [[Nơi trả]] của lượt). Ngày khởi hành của cả đơn đổi ở [[Sửa thông tin chuyến]].
@@ -162,8 +165,6 @@ Sau xác nhận, dịch vụ và tiền **bị khoá**. Số khách của đơn 
 Nền tảng tự tính lại tiền (giảm giá giữ nguyên), ghi [[Lịch sử]], báo người phụ trách, tự trả hoặc thêm ghế trên xe đã xếp. Đơn người khác lập: nhờ người lập, Kế toán hoặc Quản trị.
 
 ### Đơn sát giờ — Đặt gấp
-
-> Ví dụ: 10 giờ sáng khách gọi đặt đưa đón lúc 13 giờ cùng ngày.
 
 1. Lập đơn như thường. Khi giờ đón đã qua hạn chốt, cuối thẻ dịch vụ hiện dải vàng báo còn bao lâu tới giờ đón, kèm nút [[Đặt gấp]].
 2. Bấm [[Đặt gấp]], chọn lý do, bấm [[Ghi đặt gấp]]. Nền tảng lưu đơn rồi đóng dấu cho lượt đó.
@@ -212,19 +213,7 @@ Huỷ được đơn bạn lập hoặc đang phụ trách. Xe chưa chạy: N�
     },
     {
       tieuDe: "Câu hỏi thường gặp",
-      noiDung: `### Lưu xong đơn đã chắc chắn chưa?
-
-Chưa. Đơn mới lưu ở trạng thái [[Chưa xác nhận]]. Phải bấm [[Xác nhận đơn]] thì mới chốt.
-
-### Sao tôi không bấm được "Xác nhận đơn"?
-
-Hoặc có lượt đưa đón đã qua hạn chốt chưa đặt gấp (dòng [[Đặt gấp xong thì xác nhận được.]] hiện ngay dưới; bấm [[Đặt gấp]] ở lượt đó), hoặc thiếu thông tin chuyến (Nền tảng liệt kê từng dịch vụ kèm liên kết [[Sửa]]).
-
-### Sao tôi không thấy nút Sửa, Xác nhận, Huỷ?
-
-Đơn không phải của bạn và bạn không phụ trách; trang ghi rõ ai được sửa. Nếu đơn đang [[Chờ Bán hàng nhận]], bạn có thể bấm [[Nhận phụ trách]].
-
-### Hai dịch vụ khác ngày trong cùng một đơn được không?
+      noiDung: `### Hai dịch vụ khác ngày trong cùng một đơn được không?
 
 Không. Một đơn một ngày khởi hành. Khác ngày thì lập hai đơn.
 
