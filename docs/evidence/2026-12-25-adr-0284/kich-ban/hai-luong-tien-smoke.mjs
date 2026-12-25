@@ -145,49 +145,47 @@ try {
     p.close();
   });
   for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
-    await b.step(`0c-${hau}`, `màn đặt mốc: ${hau === "390" ? "chưa đặt ngày thấy ngay, có câu không lùi ngày; ngày hôm qua bị chặn; đặt hôm nay" : "đang áp dụng; dừng rồi đặt lại"}${axeNote()}`, async () => {
+    // Tới lát L9 nút «Đặt ngày bắt đầu» bị khoá trên màn (KHOA_DAT_MOC ở web/moc-so-cai-dat.ts), nên đặt ngày bằng lệnh máy chủ. L9 mở khoá thì bước này đỏ ở dòng «nút khoá»: khi đó trả lại
+    // các bước bấm nút (chọn ngày, hộp hỏi, đặt ngày xa hơn) — bản cũ nằm ở lần lưu 5f9adae8b của tệp này.
+    await b.step(`0c-${hau}`, `màn đặt mốc: ${hau === "390" ? "chưa đặt ngày thấy ngay; nút đặt và ô ngày khoá, lý do đứng ngay trên nút; máy chủ chặn ngày hôm qua" : "đang áp dụng; «Dừng» vẫn bấm được"}${axeNote()}`, async () => {
       const p = await env.as(CHU2, "/cai-dat-lap-don", khung);
       await p.waitFor(shown("#moc-so-cai-dat"), "khối đặt mốc", 20000);
       const tt = () => p.ev(txt("#moc-so-trang-thai"));
-      const chot = async (ten) => { await p.waitFor(`[...document.querySelectorAll('.sheet-foot button')].some((x) => x.textContent === ${JSON.stringify(ten)})`, `hộp hỏi ${ten}`, 5000); await sleep(350); await chupKhung(p, `00-moc-hoi-${ten === "Đặt ngày bắt đầu" ? "dat" : "dung"}-${hau}`); await p.ev(`[...document.querySelectorAll('.sheet-foot button')].find((x) => x.textContent === ${JSON.stringify(ten)}).click()`); };
+      const datQuaLenh = async (ngay) => { const d = (await fetchTrang(p, "GET", "/api/moc-so-luong-a")).json; return fetchTrang(p, "POST", "/api/moc-so-luong-a", { ngay, tuLucDaDoc: d.tuLuc ?? null }); };
+      const khoa = async () => {
+        assert.deepEqual(await p.ev("['#moc-so-dat', '#moc-so-ngay'].map((x) => document.querySelector(x).disabled)"), [true, true], "nút khoá");
+        assert.equal(await p.ev(txt("#moc-so-chua-dung-duoc")), "Chưa đặt được lúc này: cách ghi sổ mới còn đang kiểm lần cuối.");
+        assert.equal(await p.ev("document.querySelector('#moc-so-dat').getAttribute('aria-describedby')"), "moc-so-chua-dung-duoc");
+        assert.ok((await p.ev("document.querySelector('#moc-so-dat').getBoundingClientRect().top - document.querySelector('#moc-so-chua-dung-duoc').getBoundingClientRect().bottom")) < 40, "lý do đứng cạnh nút");
+        await p.ev("document.querySelector('#moc-so-dat').click()"); await sleep(400);
+        assert.equal(await p.ev("!!document.querySelector('.sheet-foot')"), false, "bấm không mở hộp hỏi");
+      };
+      await khoa();
       if (hau === "390") {
         assert.equal(await tt(), "Chưa đặt ngày Mọi đơn vẫn ghi sổ theo cách cũ.");
         assert.match(await p.ev(txt("#moc-so-canh-bao")), /^Không lùi ngày được/);
-        assert.match(await p.ev(txt("#moc-so-chua-dung-duoc")), /^Chưa dùng được lúc này/);
-        await thayNgay(p, "#moc-so-chua-dung-duoc", "mở trang");
         assert.equal(await p.ev(shown("#moc-so-dung")), false);
         assert.equal(await p.ev("document.querySelector('#moc-so-cai-dat').getBoundingClientRect().top < innerHeight"), true, "thấy ngay khi mở trang, không phải cuộn");
         await chup(p, `00-moc-chua-dat-${hau}`, khung);
         await axe(p, "đặt mốc");
-        await bam(p, "#moc-so-dat");
-        assert.equal(await p.ev(txt("#moc-so-cai-dat [role=alert]")), "Chọn ngày bắt đầu.");
-        await p.ev(typeInto("#moc-so-ngay", vnDate(-1)));
-        await bam(p, "#moc-so-dat");
-        assert.equal(await p.ev(txt("#moc-so-cai-dat [role=alert]")), "Ngày bắt đầu không được trước hôm nay.");
-        assert.equal((await fetchTrang(p, "POST", "/api/moc-so-luong-a", { ngay: vnDate(-1), tuLucDaDoc: null })).status, 400, "máy chủ cũng chặn");
+        const lui = await datQuaLenh(vnDate(-1));
+        assert.deepEqual([lui.status, lui.json.error.message], [400, "Ngày bắt đầu phải là hôm nay hoặc ngày sau."]);
       } else {
         assert.match(await tt(), /^Đang áp dụng Áp dụng từ/);
-        // Đặt ngày xa hơn lúc đang áp dụng: hộp hỏi nói rõ đơn quay về cách cũ; bấm «Giữ nguyên» thì không đổi gì.
-        await p.ev(typeInto("#moc-so-ngay", vnDate(5)));
-        await bam(p, "#moc-so-dat");
-        await p.waitFor("!!document.querySelector('.sheet-foot button')", "hộp hỏi ngày xa hơn", 5000);
-        assert.match(await p.ev(txt(".sheet-body")), /từ bây giờ tới trước ngày .* quay về ghi sổ theo cách cũ.*Chưa dùng được lúc này/);
-        await chupKhung(p, `00-moc-hoi-ngay-xa-${hau}`);
-        await p.ev("[...document.querySelectorAll('.sheet-foot button')].find((x) => x.textContent === 'Giữ nguyên').click()");
-        await sleep(500);
-        assert.match(await tt(), /^Đang áp dụng/);
         await bam(p, "#moc-so-dung");
-        await chot("Dừng cách ghi sổ mới");
+        const NUT = "[...document.querySelectorAll('.sheet-foot button')].find((x) => x.textContent === 'Dừng cách ghi sổ mới')";
+        await p.waitFor(`!!(${NUT})`, "hộp hỏi dừng", 5000); await sleep(350); await chupKhung(p, `00-moc-hoi-dung-${hau}`);
+        await p.ev(`${NUT}.click()`);
         await p.waitFor(`${txt("#moc-so-trang-thai")}?.startsWith('Chưa đặt ngày')`, "đã dừng", 8000);
       }
-      await p.ev(typeInto("#moc-so-ngay", vnDate(0)));
-      await bam(p, "#moc-so-dat");
-      await chot("Đặt ngày bắt đầu");
-      await p.waitFor(`${txt("#moc-so-trang-thai")}?.startsWith('Đang áp dụng')`, "đang áp dụng", 8000);
-      await doTay(p, "#moc-so-cai-dat");
-      await xong(p, "đặt mốc");
-      await chup(p, `00-moc-da-dat-${hau}`, khung);
+      assert.equal((await datQuaLenh(vnDate(0))).status, 200, "đặt hôm nay bằng lệnh");
       p.close();
+      const q = await env.as(CHU2, "/cai-dat-lap-don", khung);
+      await q.waitFor(`${txt("#moc-so-trang-thai")}?.startsWith('Đang áp dụng')`, "đang áp dụng", 20000);
+      await doTay(q, "#moc-so-cai-dat");
+      await xong(q, "đặt mốc");
+      await chup(q, `00-moc-da-dat-${hau}`, khung);
+      q.close();
     });
   }
 
@@ -260,17 +258,33 @@ try {
       await p.ev(`${nut}.click()`);
       await sleep(600);
       await p.ev("[...document.querySelectorAll('.sheet-foot button')].filter((x) => /Xác nhận/.test(x.textContent)).at(-1)?.click()");
-      await p.waitFor("document.querySelector('#error')?.innerText.includes('chưa có ai xem số nhờ Tour Đảo thu hộ')", "câu báo trên trang", 8000);
+      await p.waitFor("document.querySelector('#error')?.innerText.includes('chưa có ai xem số nhờ thu hộ')", "câu báo trên trang", 8000);
       assert.ok(!(await p.ev("document.querySelector('#error').innerText")).includes("Tải lại đơn"));
       await chupKhung(p, `00-nhap-truoc-moc-${hau}`);
       p.close();
       const q = await env.as(BH, `/order-form?id=${id}`, khung);
-      await q.waitFor(`${shown("#nhoThuHo")} && ${X} === '1.050.000'`, "điền sẵn vì chưa ai xem", 20000);
+      // Bấm Lưu NGAY khi form vừa nạp, không cuộn, không chờ: chưa ai thấy số thì chưa lưu, trang đưa tới ô, dấu «đã xem» chưa ghi.
+      await q.waitFor("document.querySelector('#customerName')?.value !== '' && document.querySelector('#sum-count')?.textContent === '1 dịch vụ' && !document.querySelector('#save').disabled", "nạp nháp", 20000);
       await bam(q, "#save");
-      await q.waitFor("location.pathname === '/order'", "lưu xong", 15000);
-      dung(await fetchTrang(q, "POST", `/api/orders/${id}/status`, { status: "confirmed" }), 200, "xác nhận sau khi xem");
-      assert.deepEqual(haiSo(id), [0, 1050000]);
+      await q.waitFor(`document.querySelector('#save-error')?.innerText.includes('Chưa lưu: xem số ở ô «Nhờ Tour Đảo thu hộ lúc check-in»')`, "câu bảo xem số", 15000);
+      assert.equal(await q.ev(X), "1.050.000", "điền sẵn vì chưa ai xem");
+      await thayNgay(q, "#nhoThuHo", "bấm Lưu ngay");
+      assert.equal(await q.ev("location.pathname"), "/order-form", "chưa rời form");
+      assert.deepEqual([Number(env.sql(`SELECT collect_on_behalf_reviewed AS v FROM orders WHERE id = '${id}'`)[0].v), haiSo(id)], [0, [0, 0]], "chưa ghi gì");
+      await chupKhung(q, `00b-bam-luu-ngay-${hau}`);
+      await axe(q, `bấm Lưu ngay ${hau}`);
       q.close();
+      // Mở lại, không bấm gì: trang tự đưa tới ô, số thấy ngay.
+      const q2 = await env.as(BH, `/order-form?id=${id}`, khung);
+      await q2.waitFor(`${shown("#nhoThuHo")} && ${X} === '1.050.000'`, "điền sẵn", 20000);
+      await sleep(1500);
+      await thayNgay(q2, "#nhoThuHo", "mở nháp chưa ai xem số");
+      await chupKhung(q2, `00c-mo-nhap-${hau}`);
+      await bam(q2, "#save");
+      await q2.waitFor("location.pathname === '/order'", "lưu xong", 15000);
+      dung(await fetchTrang(q2, "POST", `/api/orders/${id}/status`, { status: "confirmed" }), 200, "xác nhận sau khi xem");
+      assert.deepEqual(haiSo(id), [0, 1050000]);
+      q2.close();
     });
     await b.step(`${hau}-1a`, `Bán hàng, form: hai ô, điền sẵn, bỏ chọn về 0 và báo, chọn lại điền lại; lưu đúng số${axeNote()}`, async () => {
       const p = await env.as(BH, `/order-form?id=${d.nhap}`, khung);
@@ -313,7 +327,7 @@ try {
       assert.deepEqual(haiSo(d.nhap), [450000, 0], "bỏ check-in ⇒ lưu 0");
       k.close();
     });
-    await b.step(`${hau}-1b`, `Đối tác, form MỚI: cùng hai ô; câu dưới ô đặt cọc nói số này không vào sổ; gửi đơn đúng số${axeNote()}`, async () => {
+    await b.step(`${hau}-1b`, `Đối tác, form MỚI: cùng hai ô; câu dưới ô đặt cọc nói số này không làm giảm nợ; gửi đơn đúng số${axeNote()}`, async () => {
       const p = await env.as(DT, "/order-form", khung);
       await p.waitFor("!!document.querySelector('#catalog-q')", "form mới", 20000);
       const ten = env.sql("SELECT name FROM catalog_item WHERE code = 'TD101'")[0].name;
@@ -327,7 +341,7 @@ try {
       for (const [id, so] of [["customerName", "Khách Đối Tác Lập"], ["customerPhone", "0903261188"]]) if (await p.ev(shown(`#${id}`))) await p.ev(typeInto(`#${id}`, so));
       const ngay = "document.querySelector('input[type=date]')";
       if (await p.ev(`!!${ngay} && ${ngay}.value === ''`)) await p.ev(`(() => { const e = ${ngay}; e.value = '${vnDate(3)}'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
-      await p.waitFor("document.querySelector('#dat-coc-goi-y').textContent.includes('không vào sổ')", "câu dưới ô đặt cọc theo cách ghi sổ mới", 8000);
+      await p.waitFor("document.querySelector('#dat-coc-goi-y').textContent.includes('không làm giảm số bạn nợ Tour Đảo')", "câu dưới ô đặt cọc theo cách ghi sổ mới", 8000);
       await thuHaiO(p, "doi-tac");
       await bam(p, "#save");
       await p.waitFor("location.pathname === '/order'", "gửi đơn xong", 20000);
@@ -358,7 +372,7 @@ try {
       await p.ev(typeInto(O, "1050001"));
       assert.equal(await p.ev(shown(LOI)), false, "gõ tiếp thì câu cũ mất");
       await p.ev(LUU_TK);
-      await p.waitFor(`${txt(LOI)}?.includes('Nhập tối đa 1.050.000 ₫')`, "câu quá trần ngay dưới ô", 8000);
+      await p.waitFor(`${txt(LOI)}?.includes('tối đa 1.050.000 ₫ (tính cả số đang ghi)')`, "câu quá trần ngay dưới ô", 8000);
       await thayNgay(p, LOI, "quá trần");
       await thayNgay(p, O, "quá trần");
       assert.equal(await p.ev(shown("#error")), false, "không báo ở đầu trang");
@@ -453,6 +467,7 @@ try {
       const the = (id) => `document.querySelector('#list a[href$="${id}"]')?.closest('.order-card')`;
       await p.waitFor(`(${the(d.vuot)})?.textContent.includes('Cần thu của khách: 550.000 ₫ tiền mặt')`, "số cần thu trên dòng", 20000);
       await sleep(800);
+      if (hau === "1280") assert.equal(await p.ev(`(() => { const o = ${the(d.vuot)}.querySelector('[data-can-thu]'); return Math.round(o.getBoundingClientRect().height / parseFloat(getComputedStyle(o.firstElementChild).lineHeight)); })()`), 2, "cột hẹp: đúng hai dòng, không gãy bốn");
       await p.ev("document.querySelectorAll('.order-card-toggle').forEach((x) => x.click())");
       const chu = (id) => p.ev(`${the(id)}.innerText.replace(/\\s+/g, ' ')`);
       const [a, w, k] = [await chu(d.vuot), await chu(d.vd3), await chu(d.khongNho)];
@@ -479,7 +494,7 @@ try {
       assert.equal(await p.ev(txt('[data-khoi="nhan-vien-cho"]')), "Đã báo thu, chờ Kế toán xác nhận: 550.000 ₫");
       await p.waitFor("document.querySelector('.qr-dong')?.innerText.includes('447.500')", "QR trừ phần đang chờ", 8000);
       const PHIEU = '[data-khoi="phieu-cong-no"]';
-      assert.equal(await p.ev(txt(`${PHIEU} [data-so="can-chuyen"]`)), "Số cần chuyển, đã trừ khoản đang chờ: 447.500 ₫");
+      assert.equal(await p.ev(txt(`${PHIEU} [data-so="can-chuyen"]`)), "Số cần chuyển: 447.500 ₫");
       assert.deepEqual(await p.ev(`[...document.querySelectorAll('${PHIEU} > [data-so] strong')].map((x) => x.textContent)`), ["447.500 ₫"], "chỉ số cần chuyển in đậm");
       assert.match(await p.ev(txt(`${PHIEU} [data-khoi="chuyen-dung-so"]`)), /không chuyển theo «Công nợ còn lại»/);
       await p.ev(`document.querySelector('${PHIEU} .qr-anh').scrollIntoView({ block: 'end' })`);

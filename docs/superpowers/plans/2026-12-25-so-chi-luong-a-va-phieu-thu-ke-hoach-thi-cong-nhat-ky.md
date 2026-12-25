@@ -518,3 +518,25 @@ Viết theo ADR, phải đối lại sau khi ghép:
 - «Sổ của tôi» (`GET /api/ledger/mine`) và trang «Của tôi» của đối tác: số tổng còn bù giữa các đơn như trước, kế hoạch không giao; chưa sửa.
 - L7: chưa có bài soát dữ liệu cho ba trigger mới.
 
+## Lượt ghép L5, L7, L8, L6 (25–26/12/2026; người ghép ghi, CHƯA có người kiểm độc lập)
+
+### Phải gỡ ở L9
+
+- `KHOA_DAT_MOC` ở `web/moc-so-cai-dat.ts` về `false` (hoặc xoá), xoá câu `chuaDungDuoc` ở `src/shared/so-luong-a-chu.ts` và hàng của nó ở bảng chữ. Máy chủ không khoá, không phải đổi. Bước `0c` của `hai-luong-tien-smoke.mjs` sẽ đỏ ở «nút khoá»: trả lại các bước bấm nút (bản cũ ở lần lưu `5f9adae8b`).
+
+### Đã làm
+
+1. Bốn bài đỏ sau khi ghép: ca vi phạm khẳng định cơ sở dữ liệu chặn, rồi gỡ đúng chỉ mục hoặc trigger. Bài «dữ liệu sạch» tách lỗi với câu nhắc; `R-BIL-LA4w` chỉ được nhắc ở ca bớt khách và ca cùng trả.
+2. Ô nhờ thu hộ phải thấy thật; nút đặt ngày khoá; danh sách Đơn hàng còn hai dòng; Phiếu công nợ nói khoản chờ một lần.
+3. Ghép L8, L6; `bamChot` thay phiếu dựng tay; `da_ghep.L6` bật; nhóm số dương ở sổ vàng `so-luong-a.json` đổi khoá sang `no_theo_so` (số không đổi).
+4. Lô chốt của L5 không chèn khoản thu sau câu đặt giờ chốt ở đơn luật mới: lệnh kèm khoản thu bị 409 trước khi ghi, máy không ghi khoản nào. Các bài chốt chạy với trigger `bil_receipt_basis_delivered` đang bật.
+5. `R-BIL-LA7`, `LA8`, `LA9`; X14 ở khung quét Thùng rác.
+6. Bảng chữ đã áp; tệp chữ đổi tên thành `so-luong-a-chu.ts`.
+
+### Người ghép tự chọn (người kiểm soi lại)
+
+1. Số máy điền ĐỔI sau khi đã thấy (thêm dịch vụ) thì phải thấy lại mới lưu được, kể cả ở đơn mới: thêm một lần bấm ở ca đó, đổi lại không ai lưu số chưa thấy.
+2. Câu quá trần giữ tên số ở đầu câu («Số nhờ thu hộ tối đa …») thay cho «Số này»: cùng câu hiện ở dải báo của form đơn, nơi có nhiều ô tiền.
+3. Form văn phòng cũng hỏi máy chủ đơn theo cách nào khi chưa chọn «Trả lúc check-in», để câu dưới ô «Khách thanh toán trước» đúng.
+4. Bài «đổi đối tác sau khi đã nộp» của L6: bước chốt thật từ chối tới khi đối tác mới nộp đủ, nên bài thêm bước nộp đó. ADR không đổi; đáp án của đối tác cũ (997.500) giữ nguyên.
+5. Ba nút và hai khái niệm chuyển `cho-chon` sang `da-chot`, nguồn là lời chủ «từ giờ hãy chọn luôn phương án khuyến nghị mà không cần hỏi».

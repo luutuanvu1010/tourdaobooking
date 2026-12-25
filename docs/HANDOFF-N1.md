@@ -22,7 +22,7 @@ Soạn 25/12/2026 ở lát L8, khi L5, L6, L7, L9 chưa xong. Chưa ai chạy th
 
 1. L5, L6, L7, L9 đã ghép; `npm test`, `npm run typecheck`, `npm run test:e2e`, kịch bản Chrome đều đạt; người kiểm độc lập «đạt», không còn phát hiện mức cao.
 2. Ca sổ vàng mới được chủ hoặc Kế toán xác nhận từng đồng (D2). Có ý kiến Kế toán bằng văn bản (D3): chứng từ, thuế, cách trả lại tiền cho đối tác.
-3. Số migration, số bản, ngày trong nhật ký thay đổi đã chỉnh theo `main`. Không còn chữ tạm; khối đặt ngày không còn câu «Chưa dùng được lúc này».
+3. Số migration, số bản, ngày trong nhật ký thay đổi đã chỉnh theo `main`. Nút đặt ngày đã mở khoá: khối đặt ngày không còn câu «Chưa đặt được lúc này» (`KHOA_DAT_MOC` ở `web/moc-so-cai-dat.ts`).
 4. Trình chủ danh sách đơn đối tác đang mở trên bản chạy thật (lệnh chỉ đọc của L9, chủ tự chạy).
 5. Kiểm bảng ngày bắt đầu còn trống sau khi áp migration ở bản thử. Migration không được tự thêm dòng nào vào bảng này.
 

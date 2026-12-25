@@ -4563,8 +4563,10 @@ body[data-khung-goc] .order-row-when > i::before { content: " · "; }
   body[data-khung-goc] .bang-luoi .order-row-when > i::before { content: none; }
   body[data-khung-goc] .bang-luoi .order-row-remaining > span:not([data-an-bang]) { display: block; font-size: var(--fs-label); color: var(--c-text-muted); text-wrap: balance; }
   body[data-khung-goc] .bang-luoi .order-row-remaining > b { white-space: nowrap; }
-  body[data-khung-goc] .bang-luoi .order-row-remaining.can-thu-hai-dong { justify-self: end; width: max-content; }
-  body[data-khung-goc] .bang-luoi .order-row-remaining.can-thu-hai-dong > span { white-space: nowrap; }
+  /* «Cần thu của khách: … tiền mặt»: nhãn vừa đúng một dòng nhờ mượn khe giữa hai cột (không lấn cột bên); số và «tiền mặt» ở dòng hai, số rất lớn thì «tiền mặt» xuống dòng ba. */
+  body[data-khung-goc] .bang-luoi .order-row-remaining.can-thu-hai-dong { max-width: none; margin-inline-start: calc(-1 * var(--kg-khe)); }
+  body[data-khung-goc] .bang-luoi .order-row-remaining.can-thu-hai-dong > span { text-wrap: wrap; }
+  body[data-khung-goc] .bang-luoi .order-row-remaining.can-thu-hai-dong b { white-space: nowrap; }
 }
 @container trang (min-width: 1040px) {
   body[data-khung-goc] .bang-luoi [data-o="dv"] { grid-column-end: dv; grid-row-end: span 2; }

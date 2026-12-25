@@ -15,6 +15,9 @@ const DL1 = { name: "Đại Lý Một", phone: "0900000862", pin: "246862", perm
 const DL2 = { name: "Đại Lý Hai", phone: "0900000863", pin: "246863", permissions: ["PARTNER"], vai: "TRAVEL_AGENCY" };
 const KT = { name: "Lan Kế Toán", phone: "0900000865", pin: "246865", permissions: ["ACCOUNTING"] };
 const { env } = await dungMoiTruong([CHU, BH, DL1, DL2, KT]);
+// Đọc D1 tạm lúc wrangler dev đang ghi thỉnh thoảng bị «database is locked»: câu CHỈ ĐỌC thì thử lại vài lần, câu ghi thì không.
+const sqlGoc = env.sql;
+env.sql = (cau) => { for (let i = 0; ; i++) { try { return sqlGoc(cau); } catch (e) { if (i >= 4 || !/^\s*(SELECT|PRAGMA)/i.test(cau)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 700); } } };
 /** Gọi API; phiên cũ bị trang của cùng tài khoản đá (một phiên mỗi tài khoản) thì đăng nhập lại một lần. */
 const phien = new Map();
 async function call(a, method, path, body, lan = 0) {

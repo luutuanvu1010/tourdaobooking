@@ -1219,6 +1219,30 @@ export const CHECKS = [
          AND q.valid_from_at <= r.created_at AND (q.valid_to_at IS NULL OR q.valid_to_at > r.created_at))`,
     level: "fail",
   },
+  // LA-7, LA-8, LA-9: lưới sau ba trigger của lát L6 (0242 mục L6-1, L6-2, L6-3). Trigger chỉ thấy lúc ghi; ba câu này thấy dòng lọt vào khi trigger bị gỡ, hoặc SQL gõ tay đi vòng.
+  {
+    // «Phía đối tác» đúng câu của trigger: bên đặt hiện tại, hoặc bên có dòng nộp mang dấu ở đơn (đối tác cũ). Xét TẠI LÚC GHI dòng: trước giờ chốt và trước giờ ghi lý do huỷ.
+    code: "R-BIL-LA7",
+    what: "LA-7: đơn luật sổ mới chưa chốt, chưa huỷ không trả lại tiền nộp trước cho đối tác bằng phiếu quyết toán (ADR-0283 Đ10)",
+    sql: `SELECT count(*) FROM bil_debt_line l JOIN bil_posting p ON p.id = l.posting_id JOIN orders o ON o.id = l.order_id
+     WHERE o.agent_ledger_basis IS 1 AND l.kind_code = 'SETTLEMENT' AND l.reverses_line_id IS NULL AND p.kind_code = 'SETTLEMENT' AND ${LA_CONG_TY("l.creditor_party_id")}
+       AND (l.debtor_party_id = o.booker_party_id OR EXISTS (SELECT 1 FROM bil_debt_line n WHERE n.order_id = l.order_id AND n.agent_debt_basis = 1 AND n.creditor_party_id = l.debtor_party_id))
+       AND (o.delivered_at IS NULL OR o.delivered_at > l.created_at) AND NOT EXISTS (SELECT 1 FROM ord_cancel_reason c WHERE c.order_id = l.order_id AND c.created_at <= l.created_at)`,
+    level: "fail",
+  },
+  {
+    // Lô chốt của đơn luật sổ mới không ghi khoản thu nào, nên khoản cùng giờ với giờ chốt cũng là lọt.
+    code: "R-BIL-LA8",
+    what: "LA-8: đơn luật sổ mới đã chốt không có khoản thu, khoản trả khách, dòng huỷ khoản thu nào ghi từ lúc chốt trở đi (ADR-0283 Đ9)",
+    sql: `SELECT count(*) FROM bil_payment_receipt r JOIN orders o ON o.id = r.order_id WHERE o.agent_ledger_basis IS 1 AND o.delivered_at IS NOT NULL AND r.created_at >= o.delivered_at`,
+    level: "fail",
+  },
+  {
+    code: "R-BIL-LA9",
+    what: "LA-9: đơn luật sổ mới không có đề nghị hay quyết định «Hoàn tiền, bồi thường» (ADR-0283 Đ9)",
+    sql: `SELECT count(*) FROM bil_attribution a JOIN orders o ON o.id = a.order_id WHERE o.agent_ledger_basis IS 1`,
+    level: "fail",
+  },
   {
     code: "R-ORD-LA1",
     what: "đơn mang dấu luật sổ mới thì mang dấu «phí đưa đón do bên đặt trả» (hai dấu ghi cùng câu xác nhận — ADR-0283 Đ1)",

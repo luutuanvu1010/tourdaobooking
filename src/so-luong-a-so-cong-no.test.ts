@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { ADM, BEN, DT, HDV, KT, NCC, ORG, SALES, datMocSo, dichVuDau, donA, donB, dongSo, dung, dvCoPhi, dvMau, loi, ngayVN, nopVaXacNhan, phuTrach, suaSoKhach, thu, xacNhanTienMat, khoanCuoi } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { ADM, BEN, DT, HDV, KT, NCC, ORG, SALES, SUP, datMocSo, dichVuDau, donA, donB, dongSo, dung, dvCoPhi, dvMau, loi, ngayVN, nopVaXacNhan, phuTrach, suaSoKhach, thu, xacNhanTienMat, khoanCuoi } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { bamChot, congTy, goTrigger, soDu } from "../tests/audit/so-luong-a-chot-tay.mjs";
 import { cauTraKhoanNopTruoc } from "./modules/billing/rules.ts";
 import { phanLoaiSoMoi } from "./modules/billing/so-moi-rules.ts";
@@ -234,4 +234,18 @@ test("lớp cơ sở dữ liệu: đơn luật mới chưa huỷ, chưa chốt k
   chen(moi, NCC);
   chen(chot, BEN); chen(huy, BEN); chen(cu, BEN);
   assert.throws(() => goTrigger(w, ["orders"], () => { w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(ORG, moi); chen(moi, BEN); }), /tra_truoc_chot/, "đối tác cũ đã nộp cũng vậy");
+});
+
+test("đơn luật mới đã chốt bị xoá vào Thùng rác: chi tiết đối tác giữ số, ghi «Đơn đã xoá», không còn nút trả", async () => {
+  const w = await mo();
+  const id = await donA(w);
+  await nopVaXacNhan(w, id, "a", 997_500);
+  assert.equal((await suaSoKhach(w, id, dichVuDau(w, id), { adult: 1 })).status, 200);
+  await bamChot(w, id);
+  const dong = async () => { const d = (await chiTiet(w)).congTyNo.don[0]; return [d.orderId, d.soTien, d.trangThai, d.traDuoc]; };
+  const truoc = await dong();
+  assert.deepEqual([truoc[1], truoc[3]], [498_750, 498_750]);
+  const xoa = await w.call("POST", `/api/orders/${id}/xoa`, { as: SUP, body: { lyDo: "Nhập trùng đơn, xoá thử" } });
+  assert.equal(xoa.status, 200, xoa.text);
+  assert.deepEqual(await dong(), [id, 498_750, "Đơn đã xoá", undefined]);
 });

@@ -1,15 +1,16 @@
-// Kiểm dữ liệu của lát L7 (ADR-0283, 0284, 0287): R-BIL-LA1, LA2, LA3, LA4w, LA5w, LA6, R-ORD-LA1, R-ORD-LA2. Mỗi mã một ca sạch và một ca phá có chủ ý, chạy CHÍNH câu kiểm và hàm đếm của
+// Kiểm dữ liệu của lát L7 (ADR-0283, 0284, 0287): R-BIL-LA1, LA2, LA3, LA4w, LA5w, LA6, LA7, LA8, LA9, R-ORD-LA1, R-ORD-LA2. Mỗi mã một ca sạch và một ca phá có chủ ý, chạy CHÍNH câu kiểm và hàm đếm của
 // scripts/audit-checks.mjs trên dữ liệu dựng qua ứng dụng thật. Phiếu chốt dựng tay (`chotTay`) vì bước chốt là việc của lát L5; ca sạch qua bước chốt thật nằm ở src/so-vang-so-luong-a-vi-du.test.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
-import { ADM, BEN, HDV, KT, SALES, SUP, datMocSo, dichVuDau, donB, dung, dvCoPhi, ghiThay, huyKhoanThu, khoanCuoi, nopThang, phieu, phuTrach, suaSoKhach, thu, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { ADM, BEN, HDV, KT, NCC, ORG, SALES, SUP, datMocSo, dichVuDau, donB, dung, dvCoPhi, ghiThay, huyKhoanThu, khoanCuoi, nopThang, phieu, phuTrach, suaSoKhach, thu, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { bamChot } from "../tests/audit/so-luong-a-chot-tay.mjs";
 import { chotTay, themDong } from "../tests/audit/so-luong-a-ghep.mjs";
 import { NHOM_SOAT_TIEN_VE, locKiemTienVe } from "./modules/audit/soat-tien-hang-ngay.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
-const MA = ["R-BIL-LA1", "R-BIL-LA2", "R-BIL-LA3", "R-BIL-LA4w", "R-BIL-LA5w", "R-BIL-LA6", "R-ORD-LA1", "R-ORD-LA2"] as const;
+const MA = ["R-BIL-LA1", "R-BIL-LA2", "R-BIL-LA3", "R-BIL-LA4w", "R-BIL-LA5w", "R-BIL-LA6", "R-BIL-LA7", "R-BIL-LA8", "R-BIL-LA9", "R-ORD-LA1", "R-ORD-LA2"] as const;
 type Ma = (typeof MA)[number];
 const kiem = (ma: string) => { const c = (CHECKS as any[]).filter((x) => x.code === ma); assert.equal(c.length, 1, ma); return c[0]; };
 const dem = (w: W, ma: Ma): number => demViPham(kiem(ma), w.sqlite.prepare(kiem(ma).sql.replace(/\s+/g, " ").trim()).all());
@@ -37,7 +38,7 @@ const thuMat = async (w: W, id: string, so: number, xacNhan = true) => {
 };
 
 test("mức: kiểm lỗi và cảnh báo đúng loại; kiểm lỗi của nhóm tiền nằm trong soát tiền hằng ngày, cảnh báo thì không", () => {
-  assert.deepEqual(MA.map((m) => [m, kiem(m).level]), [["R-BIL-LA1", "fail"], ["R-BIL-LA2", "fail"], ["R-BIL-LA3", "fail"], ["R-BIL-LA4w", "warn"], ["R-BIL-LA5w", "warn"], ["R-BIL-LA6", "fail"], ["R-ORD-LA1", "fail"], ["R-ORD-LA2", "fail"]]);
+  assert.deepEqual(MA.map((m) => [m, kiem(m).level]), [["R-BIL-LA1", "fail"], ["R-BIL-LA2", "fail"], ["R-BIL-LA3", "fail"], ["R-BIL-LA4w", "warn"], ["R-BIL-LA5w", "warn"], ["R-BIL-LA6", "fail"], ["R-BIL-LA7", "fail"], ["R-BIL-LA8", "fail"], ["R-BIL-LA9", "fail"], ["R-ORD-LA1", "fail"], ["R-ORD-LA2", "fail"]]);
   const hangNgay = locKiemTienVe(CHECKS as any).map((c) => c.code);
   for (const m of MA) assert.equal(hangNgay.includes(m), NHOM_SOAT_TIEN_VE.test(m) && kiem(m).level === "fail", m);
 });
@@ -214,6 +215,72 @@ test("LA-6: khoản tiền mặt nhân viên ghi mà thiếu dấu chờ ⇒ bá
   goTrigger(w, "bil_receipt_recon");
   w.sqlite.exec("DELETE FROM bil_receipt_recon");
   assert.equal(dem(w, "R-BIL-LA6"), 3);
+});
+
+/** Đơn luật mới đi qua bước chốt THẬT, Kế toán trả lại phần Công ty nợ: chuỗi sạch của LA-7, LA-8, LA-9. */
+const traLai = (w: W, id: string, so: number) => w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "tra", partyId: BEN, phanBo: [{ orderId: id, soTien: so }] } });
+test("LA-7: «Công ty trả» sau bước chốt thật, ở đơn huỷ ⇒ sạch; dòng trả ghi trước bước chốt (trigger mất) ⇒ báo, kể cả đơn chốt sau đó và đối tác cũ", async () => {
+  const { w, id } = await don1();
+  await nop(w, id, 997_500);
+  assert.equal((await suaSoKhach(w, id, dichVuDau(w, id), { adult: 1 })).status, 200);
+  assert.deepEqual(await bamChot(w, id), { nghiaVu: 498_750, thuHo: 0 });
+  assert.equal((await traLai(w, id, 498_750)).status, 201);
+  const h = await donB(w);
+  await nop(w, h, 200_000);
+  assert.equal((await w.call("POST", `/api/orders/${h}/status`, { as: ADM, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } })).status, 200);
+  assert.equal((await traLai(w, h, 200_000)).status, 201);
+  assert.deepEqual(lech(w), {}, "trả sau bước chốt, trả ở đơn huỷ");
+  const chenTra = (x: W, don: string, ben: string) => { const luc = new Date().toISOString(); const p = crypto.randomUUID();
+    x.sqlite.prepare("INSERT INTO bil_posting (id, kind_code, order_id, occurred_date, created_at, updated_at) VALUES (?, 'SETTLEMENT', ?, ?, ?, ?)").run(p, don, luc.slice(0, 10), luc, luc);
+    themDong(x, don, p, "SETTLEMENT", ben, congTy(x), 1000); };
+  const v = await don1();
+  await nop(v.w, v.id, 997_500);
+  assert.throws(() => chenTra(v.w, v.id, BEN), /tra_truoc_chot/, "cơ sở dữ liệu chặn");
+  v.w.sqlite.exec("DROP TRIGGER bil_debt_line_basis_pay_early");
+  v.w.sqlite.exec("DROP TRIGGER bil_debt_line_settlement_no_flip"); // lưới khác, không để nó che hộ
+  chenTra(v.w, v.id, BEN);
+  assert.equal(dem(v.w, "R-BIL-LA7"), 1);
+  chenTra(v.w, v.id, NCC);
+  assert.equal(dem(v.w, "R-BIL-LA7"), 1, "bên không phải phía đối tác thì không thuộc mã này");
+  goTrigger(v.w, "orders");
+  v.w.sqlite.prepare("UPDATE orders SET booker_party_id = ? WHERE id = ?").run(ORG, v.id);
+  assert.equal(dem(v.w, "R-BIL-LA7"), 1, "đối tác cũ, đã nộp");
+  await new Promise((r) => setTimeout(r, 5));
+  v.w.sqlite.prepare("UPDATE orders SET delivered_at = ? WHERE id = ?").run(new Date().toISOString(), v.id);
+  assert.equal(dem(v.w, "R-BIL-LA7"), 1, "chốt sau đó không xoá lỗi");
+});
+test("LA-8: khoản thu trước bước chốt ⇒ sạch; khoản thu, khoản hoàn ghi sau giờ chốt (trigger mất) ⇒ báo; đơn luật cũ không xét", async () => {
+  const { w, id } = await don1();
+  await thuMat(w, id, 300_000);
+  await nop(w, id, 697_500);
+  assert.deepEqual(await bamChot(w, id), { nghiaVu: 997_500, thuHo: 300_000 });
+  assert.deepEqual(lech(w), {});
+  const chen = (loai: string) => { const luc = new Date().toISOString(); w.sqlite.prepare(`INSERT INTO bil_payment_receipt (id, order_id, kind_code, amount, collector_party_id, collector_role_code, method_code, collected_for_party_id, stage_code, occurred_date, replacement_id, created_at, created_by, updated_at)
+    VALUES (?, ?, ?, 1000, ?, 'COMPANY', 'CASH', ?, 'PREPAID', ?, 'lo-thay', ?, 'x', ?)`).run(crypto.randomUUID(), id, loai, congTy(w), congTy(w), luc.slice(0, 10), luc, luc); };
+  w.sqlite.exec("DROP TRIGGER bil_receipt_after_delivered");
+  assert.throws(() => chen("CUSTOMER_PAYMENT"), /don_moi_da_chot/, "cơ sở dữ liệu chặn");
+  w.sqlite.exec("DROP TRIGGER bil_receipt_basis_delivered");
+  chen("CUSTOMER_PAYMENT");
+  assert.equal(dem(w, "R-BIL-LA8"), 1);
+  chen("CUSTOMER_REFUND");
+  assert.equal(dem(w, "R-BIL-LA8"), 2);
+  goTrigger(w, "orders");
+  w.sqlite.prepare("UPDATE orders SET agent_ledger_basis = 0 WHERE id = ?").run(id);
+  assert.equal(dem(w, "R-BIL-LA8"), 0, "đơn luật cũ còn lô thay, lô phân định");
+});
+test("LA-9: đề nghị «Hoàn tiền, bồi thường» ở đơn luật mới (trigger mất) ⇒ báo; ở đơn luật cũ ⇒ không", async () => {
+  const w = await dung();
+  const cu = await donB(w);
+  await datMocSo(w);
+  const id = await donB(w);
+  w.sqlite.exec("DROP TRIGGER bil_attribution_request_check"); // lưới khác: đề nghị chỉ ở đơn đã chốt
+  const chen = (don: string) => w.sqlite.prepare("INSERT INTO bil_attribution (id, order_id, step_code, amount, reason, created_at, created_by, updated_at) VALUES (?, ?, 'REQUEST', 1000, 'thử lớp dữ liệu', ?, 'x', ?)").run(crypto.randomUUID(), don, new Date().toISOString(), new Date().toISOString());
+  chen(cu);
+  assert.equal(dem(w, "R-BIL-LA9"), 0);
+  assert.throws(() => chen(id), /don_moi_da_chot/, "cơ sở dữ liệu chặn");
+  w.sqlite.exec("DROP TRIGGER bil_attribution_basis");
+  chen(id);
+  assert.equal(dem(w, "R-BIL-LA9"), 1);
 });
 
 test("R-ORD-LA1: dấu sổ 1 mà dấu phí khác 1 ⇒ báo", async () => {

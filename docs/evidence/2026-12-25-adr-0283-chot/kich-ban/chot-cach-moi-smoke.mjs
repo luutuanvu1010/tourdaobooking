@@ -105,7 +105,7 @@ try {
   for (const [khung, h] of [[MOB, "390"], [RONG, "1280"]]) {
     await b.step(`${h}-1`, `Kế toán, đơn còn phải thu hộ 550.000 ₫: trang đơn nói rõ, nút chốt tắt${axeNote()}`, async () => {
       const p = await moDon(KT, ds[h].thuHo, khung);
-      assert.match(await chuTrang(p), /Còn 550\.000 ₫ tiền mặt phải thu hộ của khách — hướng dẫn viên thu rồi báo thu, hoặc người lập đơn sửa số nhờ thu hộ/);
+      assert.match(await chuTrang(p), /Còn 550\.000 ₫ tiền mặt phải thu hộ của khách — chờ hướng dẫn viên thu, hoặc người lập đơn sửa số nhờ thu hộ/);
       assert.equal(await p.ev("document.querySelector('[data-action=\"da-giao\"]').disabled"), true);
       await chup(p, `01-con-thu-ho-${h}`, khung); await axe(p, `còn thu hộ ${h}`); await xong(p, "còn thu hộ");
       p.close();
