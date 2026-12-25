@@ -328,6 +328,41 @@ test("số điền sẵn của ô X: đối tác và văn phòng cùng ra 550.00
   assert.deepEqual(await goi(DT, {}), { soLuongA: false, dienSan: 0 }, "mốc chưa tới");
 });
 
+test("số điền sẵn: tài khoản Đối tác luôn tính theo tư cách của chính mình, bên đặt gửi trong thân không thắng", async () => {
+  const w = await mo();
+  const PT = "99999999-9999-4999-8999-999999999914";
+  seedStaff(w.sqlite, { id: PT, phone: "0900000074", name: "Đối Tác Chưa Vai", perms: ["PARTNER"] });
+  w.sqlite.prepare("UPDATE pty_party_role SET valid_to_date = '2026-02-01', valid_from_date = '2026-01-01' WHERE party_id = ?").run(`pty-${PT}`);
+  const goi = async (as: string, them: object) => { const r = await w.call("POST", "/api/orders/tinh-thu-ho", { as, body: { services: [dvMau()], traLucCheckin: true, ...them } }); assert.equal(r.status, 200, r.text); return r.json; };
+  assert.deepEqual(await goi(SALES, { bookerPartyId: `pty-${HDV}` }), { soLuongA: false, dienSan: 0 }, "chống bài rỗng: hồ sơ này không phải đối tác trả phí");
+  assert.deepEqual(await goi(DT, { bookerPartyId: `pty-${HDV}` }), { soLuongA: true, dienSan: 1_050_000 });
+  assert.deepEqual(await goi(PT, { bookerPartyId: BEN }), { soLuongA: false, dienSan: 0 }, "mượn tên đối tác khác không ra luật mới");
+});
+
+test("đơn có giảm giá: trần của X trừ giảm giá, cả lúc lưu nháp và lúc xác nhận", async () => {
+  const w = await mo();
+  const lap = (nhoThuHo: number) => w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN, traLucCheckin: true, discount: 50_000, declaredDeposit: 500_000, nhoThuHo }) });
+  const qua = { status: 409, ma: "thu_ho_vuot", cau: CHU_TAM.thuHoVuot("500.000 ₫") };
+  assert.deepEqual(loi(await lap(500_001)), qua, "lập");
+  const r = await lap(500_000);
+  assert.equal(r.status, 201, r.text);
+  const id = r.json.order.id as string;
+  const luu = await w.call("PUT", `/api/orders/${id}`, { as: SALES, body: { ...than({ bookerPartyId: BEN, discount: 50_000, nhoThuHo: 500_001 }), expectedUpdatedAt: moc(w, id) } });
+  assert.deepEqual(loi(luu), qua, "lưu nháp");
+  const xn = () => w.call("POST", `/api/orders/${id}/status`, { as: SALES, body: { status: "confirmed" } });
+  w.sqlite.prepare("UPDATE orders SET collect_on_behalf_amount = 500001 WHERE id = ?").run(id);
+  assert.deepEqual(loi(await xn()), qua, "xác nhận");
+  w.sqlite.prepare("UPDATE orders SET collect_on_behalf_amount = 500000 WHERE id = ?").run(id);
+  assert.equal((await xn()).status, 200);
+});
+
+test("lệnh sửa trên nháp của người khác ⇒ 404 như không có đơn, kể cả Quản trị hệ thống", async () => {
+  const w = await mo();
+  const n = (await w.call("POST", "/api/orders", { as: SALES, body: than({ bookerPartyId: BEN }) })).json.order.id;
+  for (const ai of [ADM, SUP, DT]) assert.equal((await sua(w, n, ai, { k: 1 })).status, 404, ai);
+  assert.equal((await sua(w, n, SALES, { k: 1 })).status, 409, "người lập thì được nói đơn còn nháp");
+});
+
 test("đơn có phí đưa đón (bên đặt trả): phí không vào phần khách trả, X tối đa là tiền dịch vụ", async () => {
   const w = await mo({ checkin: true, phi: true });
   assert.equal((await w.call("POST", "/api/tra-luc-checkin/dich-vu", { as: ADM, body: { targetKind: "SERVICE", targetCode: "ZD1", allowed: true } })).status, 200);
