@@ -1,6 +1,6 @@
 # ADR-0288 — «Xoá hẳn» đơn từ «Dữ liệu đã xoá», kể cả đơn có tiền
 
-- **Trạng thái:** **proposed** 2026-12-26 — AI soạn, chủ dự án chưa duyệt. **Chưa thi công được** cho tới khi đủ hai việc ở Đ7 (sửa luật, nâng ghim). Lời chủ cùng ngày, nguyên văn:
+- **Trạng thái:** **accepted 2026-12-26** — chủ dự án gõ trong khung trò chuyện, nguyên văn: **«thay đổi ngay và áp dụng trên luật gốc mà không cần chờ 7 ngày, duyệt quyết định»**, trả lời câu duyệt mẫu ở cuối tệp. Người chép hiểu lời này gồm cả phần cho phép xây trên HC-5.19 và HC-4.2 của câu mẫu; chủ nói khác thì sửa lại. Chủ bỏ mốc 7 ngày của Hiến pháp 9.2 cho riêng lần sửa luật này, sau khi đã được báo về mốc; không phải trường hợp khẩn cấp. **Chỉ có hiệu lực thi công khi `playbook/` đã nâng ghim** (Đ7 bước 3). Lời yêu cầu ban đầu cùng ngày, nguyên văn:
   - «trong phần Dữ liệu đã xoá, cho phép Toàn quyền hoặc Quản trị  xoá từng đơn hoặc xoá tất cả đơn được chọn. Đây là 1 quyết định mới, toàn quyền là tôi»;
   - sau khi được báo một lần rằng xoá hẳn đang bị Hiến pháp chặn (P18): «1- xoá ở thùng rác là xoá hẳn mọi dấu vết (ngoại trừ nhật ký) , xoá luôn tiền liên quan đến hệ thống, coi như nó chưa từng tồn tại, cần sửa hiến pháp thì sửa , 2- Mọi đơn kể cả đơn có tiền».
 - **Loại:** việc lớn (dữ liệu, quyền, tiền, luật). **Cửa:** quyền là hai chiều; **mỗi lần xoá là một chiều**.
@@ -63,7 +63,7 @@ Trong một lô, theo danh sách bảng khai sẵn của từng module chủ, kh
 ## Đ7 — Thứ tự
 
 1. Chủ **duyệt tạm** ADR này và đề xuất sửa luật. Duyệt tạm chỉ có hiệu lực khi bước 2 và 3 xong; chủ rút phần sửa luật thì ADR này bỏ.
-2. Ghi nhận đề xuất ở kho luật gốc; chờ đủ 7 ngày (Hiến pháp 9.2); chủ phê chuẩn, gắn tag.
+2. Sửa luật ở kho luật gốc: chủ phê chuẩn 26/12, không chờ 7 ngày; chữ mới nằm ở nhánh `xoa-han-co-tien` của kho đó (Hiến pháp v6.0.0, Hiến chương v4.0.0). Còn lại: chủ nhập `main`, gắn tag `v4.0.0`.
 3. Nâng ghim `playbook/` của dự án lên tag đó. **Đây là một việc lớn riêng, lâu hơn 7 ngày chờ.** Dự án còn ghim v2.3.0; điều kiện của lần nâng ghim (gồm bản Development, `wrangler.dev.jsonc` hiện còn mã toàn số 0) theo `docs/superpowers/specs/2026-10-05-doi-chieu-bo-luat-v2.md`.
 4. Kế hoạch, thi công, người kiểm độc lập. Thử trên bản sao dữ liệu trước.
 5. Phát hành. Sao lưu ngay trước lần xoá hẳn đầu tiên.

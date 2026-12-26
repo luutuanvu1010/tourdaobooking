@@ -1,7 +1,7 @@
 # Đề xuất sửa Hiến pháp và Hiến chương hệ thống: lệnh xoá vĩnh viễn được chạm tiền và được giao thêm một vai
 
 - **Ngày:** 2026-12-26. **Người soạn:** AI, phiên tourdao-sales (chỉ đề xuất; không phê chuẩn, không ghi vào kho luật gốc).
-- **Trạng thái:** chờ chủ dự án duyệt tạm. **Chưa ghi nhận ở kho luật gốc, nên chưa bắt đầu đếm 7 ngày** (9.2).
+- **Trạng thái:** **chủ dự án phê chuẩn 2026-12-26**, nguyên văn: «thay đổi ngay và áp dụng trên luật gốc mà không cần chờ 7 ngày, duyệt quyết định». Mốc 7 ngày (9.2) không giữ, theo quyết định của chủ, cho riêng lần này. Đã chép vào nhánh `xoa-han-co-tien` của kho luật gốc; các câu về chờ 7 ngày ở A.3 và Phần B là lịch sử.
 - **Lời chủ dự án 2026-12-26, nguyên văn:** «1- xoá ở thùng rác là xoá hẳn mọi dấu vết (ngoại trừ nhật ký) , xoá luôn tiền liên quan đến hệ thống, coi như nó chưa từng tồn tại, cần sửa hiến pháp thì sửa , 2- Mọi đơn kể cả đơn có tiền». Người được chạy, cùng ngày: «cho phép Toàn quyền hoặc Quản trị».
 - **Nền so chữ:** kho `master-project-framework`, tag `v3.0.0` (Hiến pháp v5.0.0, Hiến chương hệ thống v3.0.0), đọc trên GitHub 26/12.
 - **Phần A** chép nguyên sang `specs/inbox/` của kho gốc. **Phần B** chỉ cho tourdao-sales. Quyết định đi kèm: [ADR-0288](../../adr/ADR-0288-xoa-han-don-tu-du-lieu-da-xoa-ke-ca-don-co-tien.md).
