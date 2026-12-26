@@ -33,8 +33,8 @@ export async function donNoDoiTac(db: D1Database): Promise<DonDoiTacNo[]> {
       orderId: d.id, maDon: d.order_code, partyId: d.booker_party_id, nguoiLapId: d.staff_id, chiKhachLe: d.chi_khach_le === 1, ngayDi: ngay.get(d.id)?.ngayDiSomNhat ?? null,
       traSau: d.tra_sau === 1, hanTra: d.credit_due_at, hetAnHan: d.credit_grace_until,
       // `hoaHong` null = dòng thiếu mức, đã tính theo giá bán lẻ (ADR-0182 Đ1 mục 3) — cùng cờ `thieuMuc` của Phiếu.
-      phieu: { tong: p.tong, daThu: p.daThu, conLai: p.conLai, thieuMuc: p.dong.some((x) => x.hoaHong === null) },
-      nopCho: nopCho.get(d.id) ?? 0,
+      phieu: { tong: p.tong, daThu: p.daThu, daTraLai: p.daTraLai ?? 0, conLai: p.conLai, thieuMuc: p.dong.some((x) => x.hoaHong === null) },
+      choKeToan: (nopCho.get(d.id) ?? 0) + p.nhanVienCho, // ADR-0287: tiền mặt nhân viên đã thu chờ xác nhận cũng làm số cần chuyển nhỏ hơn số nợ (`tranNop`); đơn cũ luôn 0
     };
   });
 }

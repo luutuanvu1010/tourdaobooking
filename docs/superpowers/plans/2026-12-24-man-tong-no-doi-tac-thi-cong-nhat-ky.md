@@ -171,3 +171,31 @@ Họ chưa kiểm: `npm test` trọn bộ, kịch bản Chrome, hai chỗ sửa 
 4. (Đã đóng 25/12: chủ quyết «Không tính». Đơn trong Thùng rác không vào thẻ; lần lưu làm thử «có tính» đã hoàn lại.)
 5. Tệp bản nghiên cứu để hoàn tất V0.
 6. (Đã đóng 25/12: «ngày đi gần nhất» làm theo mục «Sửa sau lượt kiểm kế hoạch» điểm 1.)
+
+## Đưa lên nền 3.120, thành bản 3.121 (26/12/2026; người thi công ghi, CHƯA có người kiểm độc lập)
+
+Phiên trên máy của chủ, nhánh `claude/the-doi-tac-no-3121` từ `8bd61fb16` (bản 3.120 đang chạy thật), gộp nguyên lịch sử nhánh `the-doi-tac-no` (`1a28e656e`). Không migration, không ô quyền mới, không đổi công thức tiền nào.
+
+**Đổi so với mã cũ:**
+- Phần chờ Kế toán của thẻ nay gồm cả tiền mặt nhân viên thu hộ đang chờ (`PhieuCongNo.nhanVienCho`, ADR-0287).
+- Từng đơn có thêm dòng «Tour Đảo đã trả lại đối tác» (ADR-0283 Đ7) và «Tour Đảo hoàn cho khách nhiều hơn đã thu», cùng hàm chữ với Phiếu; thiếu hai dòng này thì ba số không cộng ra Công nợ còn lại.
+- Ghi «Công ty trả» ở thẻ «Tiền đang giữ» (nút có từ 3.120) thì thẻ «Đối tác nợ» đọc lại số ở lần mở tới.
+- Phiếu: chỉ đơn theo cách cũ đổi «Tour Đảo nợ đại lý» thành «Tour Đảo cần trả lại đối tác»; đơn theo cách ghi sổ mới giữ «Tour Đảo nợ lại đối tác» của 3.120.
+
+**Ruling (chọn theo khuyến nghị, chủ bác được):**
+- **R10.** Tiền mặt nhân viên chờ tính là «chờ Kế toán xác nhận» trên thẻ và ở nút lọc «Có khoản chờ». Lý do: QR của Phiếu đã trừ số này (ADR-0287 mục 4); không ghi thì Kế toán gọi đòi cả số khách đã đưa. Thay một phần R7; khoản «Công ty thu» chờ đối chiếu vẫn không hiện.
+- **R11.** Thẻ gọi chiều ngược bằng một tên «Tour Đảo cần trả lại đối tác» cho cả hai loại đơn, như danh sách Đơn hàng và Trang chủ ở 3.120. Mở Phiếu của đơn theo cách ghi sổ mới thì thấy «Tour Đảo nợ lại đối tác».
+- **R12.** Giữ đúng đặc tả: đơn đã «Hoàn thành» không vào thẻ. Hệ quả mới ở cách ghi sổ mới: Kế toán điều chỉnh tăng nợ SAU «Hoàn thành» thì khoản đó chỉ có ở thẻ «Tiền đang giữ», nhóm «Đối tác nợ theo sổ». Xem «Chờ chủ» câu 7.
+
+**Vì sao hai thẻ có thể ra hai số cho cùng một đối tác:** năm trường hợp ở `docs/SYSTEM-DESIGN.md`, đoạn Sổ công nợ; bốn trường hợp có bài khoá ở `src/the-doi-tac-no-so-moi.test.ts` (trường hợp huỷ, Thùng rác: phần thẻ có bài, phần sổ theo bài cũ).
+
+**Bằng chứng đỏ trước xanh sau:** `src/the-doi-tac-no-so-moi.test.ts` chạy trên mã vừa gộp: 3 trên 11 bài đỏ đúng chỗ (tiền mặt chờ ra 0), sửa xong 11/11. `theKhopPhieu` chạy sau từng bước của mọi ca sổ vàng cách ghi sổ mới.
+
+**Bảy phép phá có chủ ý:** đều đỏ, đã hoàn nguyên; số bài đỏ từng phép ở `docs/SO-HANG-RAO.md` (dòng cuối).
+
+**Kịch bản Chrome của thẻ:** thêm năm bước cho cách ghi sổ mới, 25/25 ở khổ 390 và 1280. Xem ảnh thấy ở 1280 mã đơn và ngày đi bị bẻ giữa chừng vì dòng «đã trả lại» chiếm chỗ; đã sửa bằng biến thể bảng `data-chu-phu="xuong"` (`public/app.css`), chạy lại đạt.
+
+**Chờ chủ, thêm:**
+7. Đơn đã «Hoàn thành» mà có điều chỉnh làm đối tác nợ thêm: để như đặc tả (chỉ thấy ở «Đối tác nợ theo sổ»; khuyến nghị cho bản này), hay cho vào thẻ «Đối tác nợ».
+
+**Đã đóng:** câu 1 (bài Hướng dẫn Kế toán): chủ chọn «Để làm sau».

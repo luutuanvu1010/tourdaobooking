@@ -3257,12 +3257,13 @@ export interface MocSoLuongADto { ngay: string | null; tuLuc: string | null }
  * Một đơn của thẻ «Đối tác nợ» (màn Sổ công nợ — đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md). Ba số `tong`, `daThu`, `conLai` là ĐÚNG ba số của Phiếu
  * công nợ (hàm «Công nợ đại lý» của billing — không cách tính thứ hai); `conLai` giữ dấu: âm = Tour Đảo cần trả lại đối tác. Đơn đang ở Thùng rác KHÔNG có trong thẻ (số tính
  * từ đơn đi theo đơn — ADR-0165 Đ2, ADR-0238 Đ4). `hanTra` (ISO UTC) chỉ đơn Trả sau đã có hạn; `quaHan` = đã HẾT ÂN HẠN còn nợ (cùng hàm `quaHan` của màn Hạn mức trả sau —
- * đơn Thanh toán ngay không bao giờ «quá hạn»). `choXacNhan` = phần «Công nợ còn lại» đang có khoản nộp chờ Kế toán xác nhận (không vượt số còn lại).
+ * đơn Thanh toán ngay không bao giờ «quá hạn»). `choXacNhan` = phần «Công nợ còn lại» đang chờ Kế toán xác nhận: khoản nộp của đối tác và tiền mặt nhân viên thu hộ (ADR-0287), không vượt số còn lại.
+ * `daTraLai` = «Tour Đảo đã trả lại đối tác», chỉ có khi khác 0 (đơn theo cách ghi sổ mới sau bước chốt, ADR-0283 Đ7): Công nợ còn lại = Tổng − Đã thu + số này.
  * `thieuMuc`: có dòng dịch vụ chưa có mức hoa hồng, dòng đó tính theo giá bán lẻ.
  */
 export interface DoiTacNoDonDto {
   orderId: string; maDon: string; ngayDi: string | null;
-  tong: number; daThu: number; conLai: number;
+  tong: number; daThu: number; conLai: number; daTraLai?: number;
   traSau: boolean; hanTra: string | null; quaHan: boolean; choXacNhan: number; thieuMuc: boolean;
 }
 /**

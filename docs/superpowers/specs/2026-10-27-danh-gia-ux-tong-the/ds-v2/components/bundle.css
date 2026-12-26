@@ -867,6 +867,9 @@ body[data-khung-goc] .dai-so[data-o="dai"] { grid-template-columns: repeat(auto-
 body[data-khung-goc] .dai-so[data-o="deu"] { grid-template-columns: repeat(auto-fit, minmax(var(--kg-cot-vua), 1fr)); }
 body[data-khung-goc] .dai-so[data-o="deu"] > div { justify-content: flex-end; }
 body[data-khung-goc] .bang td[data-so] { white-space: nowrap; } /* tiền trong bảng viết đủ một dòng (không rớt «₫») */
+/* Bảng có dòng chữ phụ dài trong ô số (data-chu-phu="xuong", thẻ «Đối tác nợ»): chữ phụ được xuống dòng, còn mã đơn và ngày ở ô đầu thì không bị bẻ giữa chừng. */
+body[data-khung-goc] .bang[data-chu-phu="xuong"] td[data-so] > .o-phu { white-space: normal; overflow-wrap: normal; }
+body[data-khung-goc] .bang[data-chu-phu="xuong"] td:first-child > :is(a, [data-thay-cot]) { white-space: nowrap; }
 body[data-khung-goc] .khoi[data-kieu="bang"] > .thanh-loc { padding: 0 var(--kg-dem) var(--s3); }
 body[data-khung-goc] .cap > :last-child .nut { white-space: normal; text-align: left; } /* nút mở bảng đứng làm giá trị (ô «Cấp độ đại lý»): chữ dài xuống dòng trong nút, không thò ra khối */
 body[data-khung-goc] .khoi-mo-ta + .muc-con { padding-top: var(--s2); }

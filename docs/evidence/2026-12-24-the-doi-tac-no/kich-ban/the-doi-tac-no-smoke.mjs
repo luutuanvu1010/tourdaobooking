@@ -8,19 +8,22 @@ import "./dat-out.mjs"; // đặt OUT TRƯỚC khi các thư viện gốc đọc
 //                          một đơn khác đang nợ 300.000. Hàng ghi cả hai, không tự trừ. Thẻ «Tiền đang giữ» vẫn ghi B «Đang giữ 50.000 ₫» — hai thẻ trái chiều, mỗi thẻ một câu dẫn.
 //   Ví dụ 7 «Đại Lý X / Y / Z»: X trả sau QUÁ HẠN 300.000; Y thanh toán ngay 997.500 đi ngày mai; Z trả sau trong hạn 5.000.000 đi tuần sau ⇒ thứ tự X, Y, …, Z.
 //   Ví dụ 2: Y vừa xác nhận, chưa ai trả gì ⇒ thẻ «Tiền đang giữ» không có Y, thẻ «Đối tác nợ» có.
+//   Cách ghi sổ mới (bản 3.121, ADR-0283, ADR-0287; phần cuối, sau khi đặt ngày bắt đầu trên D1 tạm): một đối tác tên dài lẫn đơn cũ và đơn mới, tiền mặt chờ Kế toán, «Công ty trả».
 //   Hai thẻ tải riêng: chặn route của thẻ này ⇒ thẻ kia vẫn dùng được, và ngược lại; «Thử lại» chỉ tải lại thẻ «Đối tác nợ».
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS="$PWD/node_modules/axe-core/axe.min.js" CHROME_BIN=docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-24-the-doi-tac-no/kich-ban/the-doi-tac-no-smoke.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CHU, LOC_BEN_TAU, MOB, OUT, assert, axe, axeNote, boDem, dungMoiTruong, noCode, noOverflowX, sleep, vnDate } from "../../2026-09-29-adr-0049/kich-ban/dp-lib.mjs";
+import { CHU, LOC_BEN_TAU, MOB, OUT, assert, axe, axeNote, boDem, dungMoiTruong, noCode, noOverflowX, sleep, typeInto, vnDate } from "../../2026-09-29-adr-0049/kich-ban/dp-lib.mjs";
 
 const BH = { name: "Bán Hàng Thẻ Nợ", phone: "0900000811", pin: "246811", permissions: ["SALES"] };
 const KT = { name: "Kế Toán Thẻ Nợ", phone: "0900000812", pin: "246812", permissions: ["ACCOUNTING"] };
+const KT2 = { name: "Kế Toán Hai Thẻ Nợ", phone: "0900000814", pin: "246814", permissions: ["ACCOUNTING"] }; // chỉ gọi API ở phần cuối: phiên của KT đã bị các trang đang mở thay
 const HDV = { name: "Hướng Dẫn Thẻ Nợ", phone: "0900000813", pin: "246813", permissions: ["FIELD"] };
+const DL_M = { name: "Công Ty Lữ Hành Và Dịch Vụ Du Lịch Biển Đảo Cách Ghi Mới", phone: "0900000829", pin: "246829", permissions: ["PARTNER"], vai: "TRAVEL_AGENCY" }; // tên dài, để thử xuống dòng ở 390
 const DL = Object.fromEntries(["A", "B", "X", "Y", "Z"].map((k, i) => [k, { name: `Đại Lý ${k}`, phone: `090000082${i + 1}`, pin: `24682${i + 1}`, permissions: ["PARTNER"], vai: "TRAVEL_AGENCY" }]));
 const RONG = { width: 1280, height: 860, mobile: false };
-const { env, call: goiTho } = await dungMoiTruong([CHU, BH, KT, HDV, ...Object.values(DL)]);
+const { env, call: goiTho } = await dungMoiTruong([CHU, BH, KT, KT2, HDV, ...Object.values(DL), DL_M]);
 // Kết nối giữ-sống của fetch (Node) tới `wrangler dev` có lúc đã bị đóng giữa hai lời gọi («other side closed») — máy chủ CHƯA nhận yêu cầu nên gửi lại là an toàn
 // (cùng hiện tượng và cách xử lý với `login` của a2-cdp.mjs).
 const call = async (...a) => {
@@ -69,10 +72,12 @@ for (const ma of ["ZN1050", "ZN1000", "ZN400", "ZN6250"]) dung(await call(CHU, "
 const partyCua = (a) => sql(`SELECT party_id FROM staff WHERE phone = '${a.phone}'`)[0].party_id;
 const BEN = Object.fromEntries(Object.entries(DL).map(([k, a]) => [k, partyCua(a)]));
 const HDV_PARTY = partyCua(HDV);
+BEN.M = partyCua(DL_M);
 const muc = async (k, ma, tyLeBp) => dung(await call(CHU, "POST", "/api/pricing/hoa-hong", { doiTuong: { loai: "DOI_TAC", partyId: BEN[k] }, phamVi: "SERVICE", catalogCode: ma, kieu: "RATE", tyLeBp, tuNgay: vnDate(0) }), 201, `mức riêng ${k} ${ma}`);
 await muc("A", "ZN1050", 500); await muc("A", "ZN1000", 1000);
 await muc("B", "ZN1000", 1000); await muc("B", "ZN400", 2500);
 await muc("X", "ZN400", 2500); await muc("Y", "ZN1050", 500); await muc("Z", "ZN6250", 2000);
+await muc("M", "ZN1050", 500); await muc("M", "ZN400", 2500);
 // Phí đưa đón đang áp (đơn có lượt đón mang mức phí do văn phòng chọn).
 const tuLuc = (await call(CHU, "GET", "/api/pricing/phi-don")).json.batDauAp.tuLuc;
 dung(await call(CHU, "POST", "/api/pricing/phi-don/bat-dau-ap", { ngay: vnDate(0), tuLucDaDoc: tuLuc }), 200, "bật phí đưa đón");
@@ -106,8 +111,8 @@ dung(await call(DL.A, "POST", `/api/orders/${A1.id}/khoan-nop`, { soTien: 997_50
 await hanMuc("A");
 const A2 = await lapGium("Khách A Hai", "A", dv("ZN1000", 1_000_000, vnDate(5), true), "CREDIT");
 assert.deepEqual(await baSo(A2), [950_000, 0, 950_000], "đơn 2 của A trước khi nộp");
-const pA2 = await phieu(A2, BH);
-dung(await call(BH, "POST", `/api/orders/${A2.id}/khoan-nop-thay`, { soTien: 500_000, ngayChuyen: vnDate(0), khachDaTra: pA2.nop.khachDaTra ?? 0, bienLai: { noiDung: PNG } }), 201, "ghi đối tác A đã chuyển 500.000");
+// ADR-0286: nộp một phần thì không khai kèm «khách đã trả».
+dung(await call(BH, "POST", `/api/orders/${A2.id}/khoan-nop-thay`, { soTien: 500_000, ngayChuyen: vnDate(0), khachDaTra: 0, bienLai: { noiDung: PNG } }), 201, "ghi đối tác A đã chuyển 500.000");
 const nopA2 = sql(`SELECT id FROM bil_agent_remittance WHERE order_id = '${A2.id}' ORDER BY rowid DESC LIMIT 1`)[0].id;
 dung(await call(KT, "POST", `/api/orders/${A2.id}/khoan-nop/${nopA2}/xac-nhan`, { maGiaoDich: `MATN${String(++demMa).padStart(6, "0")}`, soThucChuyen: 500_000 }), 200, "Kế toán xác nhận 500.000");
 assert.deepEqual(await baSo(A2), [950_000, 500_000, 450_000], "đơn 2 của A sau khi nộp");
@@ -319,6 +324,64 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     await sleep(300);
     assert.equal(await p.ev(chu('[data-so="con-lai"]')), "Tour Đảo cần trả lại đối tác: 50.000 ₫");
     await chup(p, `07-phieu-b-${hau}`, khung);
+  });
+  p.close();
+}
+// ---- 8. Cách ghi sổ mới: đối tác M có một đơn cũ còn nợ 300.000 và hai đơn theo cách mới ----
+const phanCong = (o) => sql(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES ('${crypto.randomUUID()}', '${o.id}', 'HANDLE', '${HDV_PARTY}', 'PENDING', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z', NULL, '2026-12-01T00:00:00.000Z', NULL)`);
+const M0 = await lapGium("Khách M Cũ", "M", dv("ZN400", 400_000, vnDate(6), false));
+dung(await call(CHU, "POST", "/api/moc-so-luong-a", { ngay: vnDate(0), tuLucDaDoc: null }), 200, "đặt ngày bắt đầu trên D1 tạm");
+// M1: hướng dẫn viên thu hộ 1.050.000, Kế toán xác nhận, chốt ⇒ Tour Đảo nợ lại 52.500. M2: hướng dẫn viên báo thu 500.000, CHỜ Kế toán.
+const M1 = await lapGium("Khách M Một", "M", dv("ZN1050", 1_050_000, vnDate(0), false));
+const M2 = await lapGium("Khách M Hai", "M", dv("ZN1050", 1_050_000, vnDate(2), false));
+for (const [o, so] of [[M1, 1_050_000], [M2, 500_000]]) { phanCong(o); dung(await call(HDV, "POST", `/api/orders/${o.id}/payments`, { soTien: so, hinhThuc: "CASH", nguoiThu: "toi" }), 201, `hướng dẫn viên thu ${so}`); }
+const khoanM1 = sql(`SELECT id FROM bil_payment_receipt WHERE order_id = '${M1.id}' ORDER BY rowid DESC LIMIT 1`)[0].id;
+dung(await call(KT2, "POST", `/api/ledger/counterparty-receipts/${khoanM1}/confirm`, { vuotDaXem: 52_500 }), 200, "Kế toán xác nhận tiền mặt");
+dung(await call(KT2, "POST", `/api/orders/${M1.id}/delivered`, {}), 200, "bước chốt M1");
+const soCua = async (o) => { const x = await phieu(o, KT2); return [x.tong, x.daThu, x.conLai]; };
+assert.deepEqual([await soCua(M0), await soCua(M1), await soCua(M2)], [[300_000, 0, 300_000], [997_500, 1_050_000, -52_500], [997_500, 0, 997_500]], "ba đơn của M");
+let conTraLai = 52_500;
+for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
+  const p = await moTrang(KT, "/so-cong-no#doi-tac-no", khung);
+  await p.waitFor(`!!document.querySelector('#dtn-ds [data-doi-tac="${BEN.M}"]')`, "hàng của M", 15000);
+  const cau = () => `Đối tác nợ Tour Đảo 1.297.500 ₫ · Tour Đảo cần trả lại đối tác ${conTraLai.toLocaleString("vi-VN")} ₫`;
+  const moM = async () => {
+    assert.equal(await p.ev(bam(`#dtn-ds [data-doi-tac="${BEN.M}"]`)), true);
+    await p.waitFor(`!!document.querySelector('#dtn-ct-khu [data-don-no="${M1.id}"]')`, "chi tiết M", 8000);
+    await sleep(300);
+  };
+  await b.step(`${hau}-so-moi`, `${hau}: đối tác lẫn đơn cũ và đơn mới — hàng cộng riêng hai chiều, ghi 500.000 tiền mặt đang chờ Kế toán; tên dài không tràn${axeNote()}`, async () => {
+    assert.equal(await p.ev(hangNo("M")), `${DL_M.name} ${cau()} trong đó 500.000 ₫ chờ Kế toán xác nhận`);
+    assert.equal(await p.ev(noOverflowX), true, "tên dài không làm cuộn ngang");
+    await chup(p, `08-so-moi-danh-sach-${hau}`, khung);
+    await axe(p, `thẻ Đối tác nợ, cách ghi sổ mới ${hau}`);
+  });
+  if (hau === "390") await b.step("390-cong-ty-tra", "390: trả lại 20.000 bằng nút «Công ty trả» ở thẻ «Tiền đang giữ» rồi mở lại thẻ «Đối tác nợ» ⇒ thẻ đọc lại số, không giữ số cũ", async () => {
+    assert.equal(await p.ev(bam("#scn-tab-giu")), true);
+    await p.waitFor(`!!document.querySelector('#scn-ds [data-ben="${BEN.M}"]')`, "M ở thẻ «Tiền đang giữ»", 8000);
+    assert.equal(await p.ev(bam(`#scn-ds [data-ben="${BEN.M}"]`)), true);
+    await p.waitFor(`!!document.querySelector('#scn-ct-khu [data-action="cong-ty-tra"]')`, "nút «Công ty trả»", 8000);
+    assert.equal(await p.ev(bam('#scn-ct-khu [data-action="cong-ty-tra"]')), true);
+    await p.waitFor("!!document.querySelector('#ctt-so-tien')", "form Công ty trả", 5000);
+    await p.ev(typeInto("#ctt-so-tien", "20000"));
+    assert.equal(await p.ev(bam('[data-action="cong-ty-tra-ghi"]')), true);
+    await p.waitFor("!document.querySelector('#ctt-so-tien')", "đã ghi", 8000);
+    conTraLai = 32_500;
+    assert.equal(await p.ev(bam("#scn-tab-no")), true);
+    await p.waitFor(`${hangNo("M")}?.includes('32.500 ₫')`, "thẻ «Đối tác nợ» đọc lại số", 8000);
+  });
+  await moM();
+  await b.step(`${hau}-ct-so-moi`, `${hau}: chi tiết M — đơn đã chốt có dòng «Tour Đảo đã trả lại đối tác 20.000 ₫», các số tự cộng đúng 32.500; đơn chờ tiền mặt vẫn còn 997.500${axeNote()}`, async () => {
+    const dangBang = await p.ev(`getComputedStyle(document.querySelector('#dtn-ct-khu > .bang')).display !== 'none'`);
+    const goc = dangBang ? "#dtn-ct-khu > .bang" : "#dtn-ct-khu > .ds-dong";
+    const d1 = await p.ev(chu(`${goc} [data-don-no="${M1.id}"]`));
+    for (const x of ["997.500 ₫", "1.050.000 ₫", "Tour Đảo đã trả lại đối tác 20.000 ₫", "32.500 ₫", "Tour Đảo cần trả lại đối tác"]) assert.ok(d1.includes(x), `${x} trong: ${d1}`);
+    const d2 = await p.ev(chu(`${goc} [data-don-no="${M2.id}"]`));
+    assert.ok(d2.includes("trong đó 500.000 ₫ chờ Kế toán xác nhận") && d2.includes("997.500 ₫"), d2);
+    assert.equal(await p.ev(noCode), "");
+    assert.equal(await p.ev(noOverflowX), true);
+    await chup(p, `09-so-moi-chi-tiet-${hau}`, khung);
+    await axe(p, `chi tiết đối tác, cách ghi sổ mới ${hau}`);
   });
   p.close();
 } } finally { await env.stop(); }

@@ -8,7 +8,8 @@ import { vnToday } from "../../shared/vn-date.ts";
 
 /**
  * Một đơn «được tính» đã kèm số của Phiếu. `phieu` null = đơn không có Phiếu công nợ (không phải đơn đại lý, hoặc chưa tính được tiền) ⇒ bỏ, không đoán số.
- * `nopCho` = tổng khoản nộp của đơn đang chờ Kế toán xác nhận. `hanTra` / `hetAnHan`: mốc ISO UTC của đơn Trả sau (trống khi chưa có hạn).
+ * `daTraLai` = Tour Đảo đã trả lại đối tác (chỉ đơn theo cách ghi sổ mới sau bước chốt, ADR-0283 Đ7; đơn khác 0): Công nợ còn lại = Tổng − Đã thu + số này.
+ * `choKeToan` = khoản nộp của đối tác, cộng tiền mặt nhân viên đã thu hộ (ADR-0287), đang chờ Kế toán xác nhận. `hanTra` / `hetAnHan`: mốc ISO UTC của đơn Trả sau (trống khi chưa có hạn).
  */
 export interface DonDoiTacNo {
   orderId: string; maDon: string; partyId: string; ngayDi: string | null;
@@ -17,8 +18,8 @@ export interface DonDoiTacNo {
   /** Bên đặt đang mang loại «Khách lẻ» và không mang loại đối tác nào khác (máy chủ đọc từ vai đang mở — xem câu `doi_tac_no_orders`). */
   chiKhachLe: boolean;
   traSau: boolean; hanTra: string | null; hetAnHan: string | null;
-  phieu: { tong: number; daThu: number; conLai: number; thieuMuc: boolean } | null;
-  nopCho: number;
+  phieu: { tong: number; daThu: number; daTraLai: number; conLai: number; thieuMuc: boolean } | null;
+  choKeToan: number;
 }
 
 /**
@@ -64,14 +65,14 @@ export function gomDoiTacNo(v: { don: readonly DonDoiTacNo[]; ten: (partyId: str
   const khachLe = new Set(v.don.filter((d) => d.chiKhachLe).map((d) => d.partyId));
   for (const d of v.don) {
     if (!d.phieu || d.phieu.conLai === 0) continue;
-    const { tong, daThu, conLai, thieuMuc } = d.phieu;
+    const { tong, daThu, daTraLai, conLai, thieuMuc } = d.phieu;
     const dto: DoiTacNoDonDto = {
-      orderId: d.orderId, maDon: d.maDon, ngayDi: d.ngayDi, tong, daThu, conLai,
+      orderId: d.orderId, maDon: d.maDon, ngayDi: d.ngayDi, tong, daThu, conLai, ...(daTraLai !== 0 ? { daTraLai } : {}),
       traSau: d.traSau, hanTra: d.traSau ? d.hanTra : null,
       // Đơn Thanh toán ngay không có «quá hạn» (đặc tả mục 4); đơn mà Tour Đảo cần trả lại có số nợ 0 nên `quaHan` tự trả false.
       quaHan: d.traSau && quaHan({ hanTra: d.hanTra, hetAnHan: d.hetAnHan, bayGio: v.bayGio, no: Math.max(0, conLai) }),
       // «trong đó … chờ Kế toán xác nhận» là một PHẦN của số còn lại ⇒ không vượt số còn lại; đơn Tour Đảo cần trả lại: 0.
-      choXacNhan: Math.min(Math.max(0, d.nopCho), Math.max(0, conLai)),
+      choXacNhan: Math.min(Math.max(0, d.choKeToan), Math.max(0, conLai)),
       thieuMuc,
     };
     theoBen.set(d.partyId, [...(theoBen.get(d.partyId) ?? []), dto]);

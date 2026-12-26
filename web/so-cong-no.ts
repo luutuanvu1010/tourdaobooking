@@ -331,6 +331,7 @@ if (!can(staff, "ledger.view")) {
   /** Sau khi ghi «Công ty trả»: đọc lại cả danh sách lẫn chi tiết (bên hết số dư thì rời danh sách). Lỗi đọc lại không che câu «đã ghi». */
   async function taiLai(): Promise<void> {
     const ben = dangChon;
+    theNo?.boSoCu(); // thẻ «Đối tác nợ» đọc lại ở lần mở tới
     try {
       so = await api<Api.SoCongNoResponse>("/api/ledger");
       veCanhBao(so); veTong(so); veLoc(so); veDanhSach();

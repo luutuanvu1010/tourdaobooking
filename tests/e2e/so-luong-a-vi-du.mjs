@@ -70,7 +70,17 @@ const LENH = {
 const dongSo = async (x) => (await sqlRows(`SELECT kind_code AS loai, debtor_party_id AS no, creditor_party_id AS co, amount AS so, (creditor_party_id IN (SELECT party_id FROM v_pty_owner_company)) AS vao FROM bil_debt_line WHERE order_id = '${x.id}' ORDER BY rowid`))
   .map((r) => ({ loai: r.loai, ben: (r.vao ? r.no : r.co) === x.ben ? "DOI_TAC" : (r.vao ? r.no : r.co) === hdvHoSo ? "HUONG_DAN_VIEN" : "khac", so_tien: r.vao ? r.so : -r.so }));
 const soDu = async (x, ben) => (await dongSo(x)).filter((d) => d.ben === ben).reduce((s, d) => s + d.so_tien, 0);
-const phieu = async (x) => { const r = await call(KT, "GET", `/api/orders/${x.id}/cong-no-dai-ly`); return r.status === 200 ? r.body.phieu : null; };
+/** Thẻ «Đối tác nợ» của Sổ công nợ (bản 3.121): mỗi lần đọc Phiếu thì so luôn đơn đó trên thẻ — cùng bốn số; hết nợ, đã huỷ hoặc đã «Hoàn thành» thì không có trong thẻ. */
+let soLanSoThe = 0;
+const soThe = async (x, p) => {
+  const the = phai(await call(KT, "GET", "/api/ledger/doi-tac-no"), 200, "thẻ «Đối tác nợ»").body;
+  const d = [...the.doiTac, ...the.khachLe.hang].flatMap((h) => h.don.map((y) => ({ ...y, ben: h.partyId }))).find((y) => y.orderId === x.id);
+  const [o] = await sqlRows(`SELECT completed_at FROM orders WHERE id = '${x.id}'`);
+  if (!p || p.conLai === 0 || o.completed_at) return assert.equal(d, undefined, "đơn không còn nợ không có trong thẻ");
+  assert.deepEqual([d?.ben, d?.tong, d?.daThu, d?.daTraLai ?? 0, d?.conLai], [x.ben, p.tong, p.daThu, p.daTraLai ?? 0, p.conLai], "thẻ «Đối tác nợ» = Phiếu công nợ");
+  soLanSoThe++;
+};
+const phieu = async (x) => { const r = await call(KT, "GET", `/api/orders/${x.id}/cong-no-dai-ly`); const p = r.status === 200 ? r.body.phieu : null; await soThe(x, p); return p; };
 const giay = async (x) => phai(await call(BAN, "GET", `/api/orders/${x.id}/receipt`), 200, "biên nhận").body.receipt;
 const canThu = async (x) => phai(await call(HDV, "POST", "/api/orders/can-thu", { orderIds: [x.id] }), 200, "cần thu").body.canThu[x.id];
 const soTrongChu = (s) => { const m = /:\s*([\d.]+) ₫/.exec(s) ?? /([\d.]+) ₫/.exec(s); return Number(m[1].replaceAll(".", "")); };

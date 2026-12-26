@@ -11,7 +11,7 @@ import { dateTime, vnd } from "./format";
 import { icon } from "./icons";
 import { trangThaiHeThong } from "./trang-thai-he-thong";
 import { ngayDayDu } from "../src/shared/vn-date";
-import { CHU_THIEU_MUC } from "../src/shared/cong-no-dai-ly";
+import { CHU_THIEU_MUC, NHAN_DA_TRA_LAI, dongDaThu } from "../src/shared/cong-no-dai-ly";
 import {
   BEN_MOI_LAN, CAU_KHONG_AI_NO, DON_MOI_LAN, NHAN_LOC_NO, NUT_MO_PHIEU, O_TONG_NO, TEN_SO_PHIEU, cauChoXacNhan, cauHangNo, conLaiCuaDonNo, khopTen, quaLocNo, type LocDoiTacNo,
 } from "../src/shared/so-cong-no-hien-thi";
@@ -24,7 +24,7 @@ export const laHashTheNo = (hash: string): boolean => hash === HASH_THE_NO || ha
 type Hang = Api.DoiTacNoHangDto;
 type Don = Api.DoiTacNoDonDto;
 
-export function ganTheNo(): { mo: (partyId: string | null) => void } {
+export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () => void } {
   const tongKhuEl = byId("dtn-tong-khu");
   const tongEl = byId("dtn-tong");
   const dsKhuEl = byId("dtn-ds-khu");
@@ -104,6 +104,9 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
     ];
   }
 
+  /** «Đã thu» và các dòng đi kèm, đúng chữ và thứ tự của Phiếu công nợ (hoàn khách quá số đã thu; Tour Đảo đã trả lại đối tác): Tổng − Đã thu + hai dòng đó = Công nợ còn lại. */
+  const dongThu = (d: Don): { nhan: string; so: number; khoa: string }[] => [...dongDaThu(d.daThu), ...(d.daTraLai ? [{ nhan: NHAN_DA_TRA_LAI, so: d.daTraLai, khoa: "da-tra-lai" }] : [])];
+
   function veChiTiet(): void {
     const b = du && dangChon ? timHang(du, dangChon) : undefined;
     const quay = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "‹ Danh sách");
@@ -129,7 +132,7 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
       const c = conLaiCuaDonNo(d.conLai);
       return [vnd(c.soTien), d.conLai < 0 ? h("span", { class: "o-phu" }, c.nhan) : false, dongCho(d.choXacNhan)];
     };
-    const bang = h("table", { class: "bang" },
+    const bang = h("table", { class: "bang", "data-chu-phu": "xuong" },
       h("thead", null, h("tr", null,
         h("th", null, "Đơn"), h("th", { "data-cot-phu": "" }, TEN_SO_PHIEU.ngayDi), h("th", { "data-cot-phu": "" }, TEN_SO_PHIEU.hanTra),
         h("th", { "data-so": "" }, TEN_SO_PHIEU.tong), h("th", { "data-so": "" }, TEN_SO_PHIEU.daThu), h("th", { "data-so": "" }, TEN_SO_PHIEU.conLai), h("th", null, h("span", { class: "visually-hidden" }, NUT_MO_PHIEU)))),
@@ -138,7 +141,7 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
         h("td", { "data-cot-phu": "", "data-gon": "" }, d.ngayDi ? ngayDayDu(d.ngayDi) : "—"),
         h("td", { "data-cot-phu": "", "data-gon": "" }, d.hanTra ? dateTime(d.hanTra) : "—"),
         h("td", { "data-so": "", "data-so-phieu": "tong" }, vnd(d.tong)),
-        h("td", { "data-so": "", "data-so-phieu": "da-thu" }, vnd(d.daThu)),
+        h("td", { "data-so": "", "data-so-phieu": "da-thu" }, vnd(dongThu(d)[0]!.so), ...dongThu(d).slice(1).map((x) => h("span", { class: "o-phu", "data-khoi": x.khoa }, `${x.nhan} ${vnd(x.so)}`))),
         h("td", { "data-so": "", "data-so-phieu": "con-lai" }, ...soConLai(d)),
         h("td", null, nutPhieu(d))))));
     // Khổ hẹp: mỗi đơn một dòng thẻ, «Công nợ còn lại» là số chính (đặc tả mục 2).
@@ -150,7 +153,7 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
           cap(c.nhan, vnd(c.soTien), { kieu: "so", manh: true, thuoc: { "data-so-phieu": "con-lai" } }),
           dongCho(d.choXacNhan),
           cap(TEN_SO_PHIEU.tong, vnd(d.tong), { kieu: "so", thuoc: { "data-so-phieu": "tong" } }),
-          cap(TEN_SO_PHIEU.daThu, vnd(d.daThu), { kieu: "so", thuoc: { "data-so-phieu": "da-thu" } })),
+          ...dongThu(d).map((x) => cap(x.nhan, vnd(x.so), { kieu: "so", thuoc: { "data-so-phieu": x.khoa } }))),
         nutPhieu(d));
     }));
     replaceChildren(ctEl, ...dau(b.ten),
@@ -208,5 +211,7 @@ export function ganTheNo(): { mo: (partyId: string | null) => void } {
   }
 
   timEl.addEventListener("input", () => { soHien = BEN_MOI_LAN; veDanhSach(); });
-  return { mo };
+  /** Vừa ghi tiền ở thẻ kia (nút «Công ty trả»): bỏ số đã tải để lần mở thẻ tới đọc lại từ máy chủ. */
+  const boSoCu = (): void => { du = null; };
+  return { mo, boSoCu };
 }
