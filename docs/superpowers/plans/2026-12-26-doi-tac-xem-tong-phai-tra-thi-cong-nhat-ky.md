@@ -50,6 +50,9 @@ Tên cho nhóm của chính mình khi đứng cạnh nhóm tổ chức; câu ở
 
 ## Kết quả kiểm
 
+Trên `47ed04f44` (thêm: ân hạn, nhân viên kiêm Đối tác, đơn «Hoàn thành» còn nợ, ba chỗ bố cục): typecheck 0; `npm test` 13.444 bài, 13.440 đạt, 0 đỏ; Chrome của mục 37 bước, của thẻ 38 bước, đều đạt; e2e 13/14, `so-luong-a-vi-du` đỏ vì không gọi được dịch vụ xác minh Turnstile (mạng); chạy lại riêng thì đạt. Sau đó chỉ thêm một dòng độ đậm cho tên tổ chức, chạy lại các bài về kiểu và kịch bản Chrome của mục (kết quả trong báo cáo). Trong một lượt `npm test` trước đó, bài quét Thùng rác đỏ một lần ở `GET /api/thong-bao/moi-nhat`, hai lần chạy lại đều xanh; route đó nhánh không đụng.
+
+
 Trên `35b8e23fb` (đã gộp bản chính 3.124; người thi công chạy, CHƯA có người kiểm độc lập):
 
 - Đạt: typecheck; `npm test` 13.439 bài, 13.435 đạt, 0 đỏ, 4 «để sau» có sẵn; e2e 15/15; kịch bản Chrome của mục 28 bước, của thẻ «Đối tác nợ» 38 bước.
