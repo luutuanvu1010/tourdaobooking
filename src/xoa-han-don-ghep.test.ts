@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import * as DP from "../tests/audit/dieu-phoi-khung.mjs";
 import { A, ACC, H, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
+import { doNhatKyHang } from "../tests/audit/nhat-ky-hang.mjs";
 import { gieoBanChup } from "../tests/audit/gieo-ban-chup.mjs";
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
 import { hashPin } from "./modules/staff/password.ts";
@@ -88,10 +89,14 @@ test("Đ3 mục 5: tệp ảnh của đơn gỡ khỏi kho sau lô; kho lỗi th
   const cot = "id, order_id, order_service_id, task_kind, thumb_key, view_key, thumb_size, view_size, content_hash, retain_until, stored_at, created_at, updated_at";
   for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'abg_photo' AND sql LIKE '%BEFORE INSERT%'") as { name: string }[]) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
   w.sqlite.exec("PRAGMA ignore_check_constraints = ON");
-  for (const [id, k] of [[x, "x"], [y, "y"]]) w.sqlite.prepare(`INSERT INTO abg_photo (${cot}) VALUES (?, ?, ?, 'KHAC', ?, ?, 1, 1, 'h', '2030-01-01', ?, ?, ?)`).run(`anh-${k}`, id, `${id}-s`, `nho/${k}`, `xem/${k}`, AT, AT, AT);
+  for (const [id, k] of [[x, "x"], [y, "y"]]) w.sqlite.prepare(`INSERT INTO abg_photo (${cot}) VALUES (?, ?, ?, 'KHAC', ?, ?, 1, 1, 'h', '2030-01-01', ?, ?, ?)`).run(`anh-${k}`, id, `${id}-s`, `nho/anh-cua-${k}`, `xem/anh-cua-${k}`, AT, AT, AT);
   w.sqlite.exec("PRAGMA ignore_check_constraints = OFF");
+  ok(await thuCk(w, x, 1_000_000, "FT0009", 1_000_000));
+  for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'bil_receipt_proof' AND sql LIKE '%BEFORE INSERT%'") as { name: string }[]) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
+  w.sqlite.prepare("INSERT INTO bil_receipt_proof (id, receipt_id, storage_key, content_kind, byte_size, content_hash, stored_at, created_at, updated_at) VALUES ('bl', (SELECT id FROM bil_payment_receipt WHERE order_id = ?), ?, 'image/jpeg', 1, ?, ?, ?, ?)").run(x, `bien-lai/${"a".repeat(32)}`, "b".repeat(64), AT, AT, AT);
   const daGo: string[] = [];
   let hong = true;
+  w.env.BIEN_LAI = { delete: async (k: string) => { daGo.push(k); } };
   w.env.ANH_BAN_GIAO = { delete: async (k: string | string[]) => { if (hong) throw new Error("kho"); daGo.push(...[k].flat()); } };
   vaoDaXoa(w, x);
   assert.equal(ok(await xoaHan(w, [x])).daXoa.length, 1, "kho lỗi không làm hỏng lệnh");
@@ -99,7 +104,8 @@ test("Đ3 mục 5: tệp ảnh của đơn gỡ khỏi kho sau lô; kho lỗi th
   hong = false;
   const z = don(w); vaoDaXoa(w, z);
   ok(await xoaHan(w, [z]));
-  assert.deepEqual([...new Set(daGo)].sort(), ["nho/x", "xem/x"]);
+  assert.deepEqual([...new Set(daGo)].sort(), [`bien-lai/${"a".repeat(32)}`, "nho/anh-cua-x", "xem/anh-cua-x"]);
+  assert.deepEqual(doNhatKyHang(w.sqlite, ["abg_purge_file.storage_key", "bil_purge_file.storage_key"]), { lo: [], rong: [] });
   assert.equal(n(w, "SELECT count(*) AS n FROM abg_purge_file WHERE r2_deleted_at IS NULL"), 0);
   assert.equal(n(w, "SELECT count(*) AS n FROM abg_photo WHERE order_id = ?", y), 1);
 });

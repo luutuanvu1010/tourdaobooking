@@ -157,14 +157,13 @@ function dongDon(d: Api.DonTrongThungRacDto): HTMLElement {
     taiLai: taiDon,
   });
   const chon = { id: d.id, maDon: d.maDon, ten: d.tenHienThi };
-  const xoaHan = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-tong": "nguy-hiem", "data-action": "xoa-han" }, "Xoá hẳn");
+  const xoaHan = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "xoa-han" }, "Xoá hẳn");
   xoaHan.addEventListener("click", () => void hopXoaHan([chon], xoaHan, () => void taiDon()));
   return h(
     "div",
     { class: "dong", "data-nut-xuong": "", "data-order-id": d.id },
-    chonDon.oChon(chon),
     // Chỉ Toàn quyền mở thẳng được đơn đã xoá (410 với người khác) ⇒ Quản trị thấy mã, không có đường dẫn.
-    h("span", { class: "dong-chu" }, h("span", null, duocKhoiPhuc ? h("a", { href: `/order?id=${encodeURIComponent(d.id)}` }, d.maDon) : d.maDon, d.tenHienThi ? ` · ${d.tenHienThi}` : null), ...dongPhu(d, d.lyDo)),
+    h("span", { class: "dong-chu" }, h("span", { class: "chon-dong" }, chonDon.oChon(chon), h("span", null, duocKhoiPhuc ? h("a", { href: `/order?id=${encodeURIComponent(d.id)}` }, d.maDon) : d.maDon, d.tenHienThi ? ` · ${d.tenHienThi}` : null)), ...dongPhu(d, d.lyDo)),
     h("span", { class: "thanh-nut" }, duocKhoiPhuc ? nut : null, xoaHan),
   );
 }

@@ -128,6 +128,8 @@ function tinhTrangChiToanQuyen(): Set<string> {
   }
   return out;
 }
+/** Trang chỉ Toàn quyền và Quản trị mở được mà đoạn sơ đồ vẫn phải nhường đoạn đúng vai (cùng lẽ ruling 27): «Dữ liệu đã xoá» từ ADR-0288. Bài src/shared/tro-ly.test.ts đối chiếu với hàm mở. */
+export const TRANG_TOAN_QUYEN_VA_QUAN_TRI: readonly string[] = ["/thung-rac"];
 const laTrangChiToanQuyen = (duong: string): boolean => (trangChiToanQuyen ??= tinhTrangChiToanQuyen()).has(duong);
 
 /**
@@ -159,7 +161,7 @@ export function chiaKho(): DoanTriThuc[] {
     // "/" và "/home" cùng tiêu đề "Trang chủ" (cùng một màn): giữ trang đầu, tên mục không được trùng.
     if (!t.tieuDe || daCo.has(t.tieuDe)) continue;
     daCo.add(t.tieuDe);
-    out.push({ ten: `Sơ đồ trang › ${tenSach(t.tieuDe)}`, quyen: laTrangChiToanQuyen(t.duongDan) ? ["SUPER_ADMIN"] : [], chu: dongTrang(t) });
+    out.push({ ten: `Sơ đồ trang › ${tenSach(t.tieuDe)}`, quyen: laTrangChiToanQuyen(t.duongDan) ? ["SUPER_ADMIN"] : TRANG_TOAN_QUYEN_VA_QUAN_TRI.includes(t.duongDan) ? ["SUPER_ADMIN", "ADMIN"] : [], chu: dongTrang(t) });
   }
   return out;
 }

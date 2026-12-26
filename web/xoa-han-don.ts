@@ -7,7 +7,7 @@ import { moBangTruot } from "./bang-truot";
 import { h, replaceChildren } from "./dom";
 import { vnd } from "./format";
 import { icon } from "./icons";
-import { truong } from "./khung";
+import { luoi, truong } from "./khung";
 
 export interface DonChonXoaHan { id: string; maDon: string; ten: string }
 
@@ -114,9 +114,11 @@ export async function hopXoaHan(dons: readonly DonChonXoaHan[], opener: HTMLElem
     ]),
     h("div", { class: "khoi" }, h("div", { class: "ds-dong" }, ...seXoa.map((d) => h("div", { class: "dong" }, h("span", { class: "dong-chu" }, h("span", null, [d.maDon, ten(d.id)].filter(Boolean).join(" · ")), d.coTien ? h("span", { class: "o-phu" }, `Đã thu ${vnd(d.daThu)}`) : null))))),
     ...phanBoQua(boQua),
-    truong("Lý do xoá hẳn (bắt buộc, không ghi số điện thoại)", lyDo),
-    ...(coTien.length === 0 ? [] : [h("label", { class: "chon-dong" }, chungTu, h("span", null, `Chứng từ${hoaDon.length > 0 ? ", hoá đơn" : ""} của các đơn này đã được lưu ngoài Nền tảng, hoặc không thuộc loại pháp luật buộc lưu.`))]),
-    truong("Mã PIN của bạn (6 số)", pin),
+    luoi(null,
+      truong("Lý do xoá hẳn (bắt buộc, không ghi số điện thoại)", lyDo),
+      ...(coTien.length === 0 ? [] : [h("div", { class: "khoi" }, h("div", { class: "ds-dong" }, h("label", { class: "dong chon-dong" }, chungTu, h("span", { class: "dong-chu" }, `Chứng từ${hoaDon.length > 0 ? ", hoá đơn" : ""} của các đơn này đã được lưu ngoài Nền tảng, hoặc không thuộc loại pháp luật buộc lưu.`))))]),
+      truong("Mã PIN của bạn (6 số)", pin),
+    ),
     loi,
   );
   chot.disabled = false;

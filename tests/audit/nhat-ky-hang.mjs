@@ -24,6 +24,8 @@ export const PHU_TRACH = {
   "bil_receipt_proof.content_hash": "src/modules/billing/bien-lai-route.test.ts", // ADR-0196: ghi khoản thu kèm ảnh biên lai (cả đường xem, gỡ, kho hỏng)
   "bil_receipt_proof.storage_key": "src/modules/billing/bien-lai-route.test.ts",
   "abg_photo.content_hash": "src/modules/anh-ban-giao/route.test.ts", // ADR-0232: tải, xem, ẩn, xoá Ảnh bàn giao
+  "abg_purge_file.storage_key": "src/xoa-han-don-ghep.test.ts", // ADR-0288: xoá hẳn đơn có ảnh bàn giao, ảnh biên lai
+  "bil_purge_file.storage_key": "src/xoa-han-don-ghep.test.ts",
   "abg_photo.thumb_key": "src/modules/anh-ban-giao/route.test.ts",
   "abg_photo.view_key": "src/modules/anh-ban-giao/route.test.ts",
   "abg_photo.hidden_reason": "src/modules/anh-ban-giao/route.test.ts",

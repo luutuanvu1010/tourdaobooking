@@ -1758,3 +1758,10 @@ Hiện trạng: `docs/SYSTEM-DESIGN.md` §5, mục «Luật sổ theo dấu củ
 - **Đơn cũ không được đổi:** chạy `src/so-luong-a-dau-0.test.ts`; đỏ thì sửa mã, không chụp lại mẫu.
 - **Đổi chữ:** bảng `docs/superpowers/plans/2026-12-25-so-luong-a-bang-chu.md`, rồi z34. Đổi hành vi thì sửa mục «cách ghi sổ mới» ở năm bài Hướng dẫn (`src/shared/huong-dan-{doi-tac,hdv,ke-toan,ban-hang,quan-tri}.ts`); các bài đã sát trần 30 phút, thêm chữ thì bớt chữ.
 - **Kiểm:** `node --test src/so-luong-a-*.test.ts src/migrations-so-luong-a.test.ts src/shared/so-luong-a.test.ts src/shared/tien-khach.test.ts src/shared/can-thu-khach.test.ts`, `npm run test:e2e -- tien-khach-tren-don`, kịch bản Chrome `docs/evidence/2026-12-25-adr-0284/kich-ban/hai-luong-tien-smoke.mjs`.
+
+### z47. «Xoá hẳn» đơn: thêm bảng gắn đơn, sửa cách xoá (ADR-0288 — migration `0243_xoa_han_don`, số tạm; CHƯA lên production)
+1. Bảng mới trỏ tới đơn (khoá ngoại, hoặc cột `order_id`, `leg_id`, `receipt_id`…): thêm vào `BANG` của `xoa-han-repo.ts` ở module chủ, con trước cha, kèm một dòng `defineSql("<module>", "xoa_han_<bảng>", …)`. Quên thì `src/migrations-xoa-han-don.test.ts` đỏ.
+2. Bảng đó có trigger chặn xoá: migration mới dựng lại trigger với vế `NOT EXISTS (SELECT 1 FROM v_ord_purge_ticket …)`. Bảng `vc_*` dùng `v_ord_purge_leg`.
+3. Thêm cột vào `orders`: thêm vào câu `GHI_RONG` (`orders/xoa-han-repo.ts`) và các trigger khoá cột như trước.
+4. Dòng tiền trỏ được sang đơn khác: thêm một câu `DINH_n` ở `billing/xoa-han-repo.ts`, nếu không xoá một đầu sẽ làm sai đơn kia.
+5. Dựng lại trigger nào trong 69 trigger của 0243 thì giữ vế vé xoá.
