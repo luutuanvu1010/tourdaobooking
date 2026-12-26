@@ -1,6 +1,7 @@
 # ADR-0291 — «Xoá hẳn» cho mọi loại trong «Dữ liệu đã xoá»
 
 - **Trạng thái:** **proposed 2026-12-26, chờ chủ duyệt.** Lời chủ cùng ngày, nguyên văn: «tiếp tục tương tự xoá với những bản ghi khác : dịch vụ, đối tác,mức hoa hồng... tóm lại những gì là dữ liệu: đã nhập vào được thì đều cho phép xoá».
+- **Lời chủ sau khi đọc bản đề xuất** (26/12/2026, nguyên văn): «làm chung 1 đợt phát hành». Người chép hiểu là lệnh bắt đầu xây, gộp ba đợt ở Đ2 thành **một lần phát hành**; làm theo Đ4 cách A vì đó là cách duy nhất luật gốc hiện cho. Chủ **chưa nói rõ** hai điều: chọn A hay B, và nhận việc phát hành khi bộ luật trong dự án chưa cập nhật cùng hai lỗ đang hở. Xây trên nhánh thì đi tiếp; **không phát hành** khi chủ chưa xác nhận.
 - **Loại:** việc lớn (dữ liệu, quyền, có chạm tiền ở hồ sơ đối tác và chuyến xe). **Cửa:** quyền là hai chiều; **mỗi lần xoá là một chiều**.
 - **Số:** 0291 (26/12/2026: 0289 và 0290 đã có ở nhánh khác). **Số quyết định chạm quyền/dữ liệu trong lượt duyệt: 1.**
 - **Quan hệ:** mở rộng lệnh «Xoá hẳn» của [ADR-0288](ADR-0288-xoa-han-don-tu-du-lieu-da-xoa-ke-ca-don-co-tien.md) từ đơn sang loại khác; **thay** phần còn gác của ADR-0239. Vẫn là **một** lệnh có tên (Hiến pháp N5 chỉ cho mỗi dự án một lệnh).
@@ -14,7 +15,7 @@ Như đơn: **Toàn quyền** và **Quản trị**, nhập lại PIN, ghi lý do
 
 ## Đ2 — Loại nào
 
-Mọi loại đang có trong «Dữ liệu đã xoá», trừ tài khoản (Đ4). Hôm nay trang có 17 loại; đơn đã xong, còn 15 loại làm theo ba đợt, mỗi đợt phát hành được riêng:
+Mọi loại đang có trong «Dữ liệu đã xoá», trừ tài khoản (Đ4). Hôm nay trang có 17 loại; đơn đã xong, còn 15 loại, làm chung một lần phát hành (lời chủ), thi công theo ba nhóm:
 
 | Đợt | Loại | Vì sao đứng ở đây |
 |---|---|---|

@@ -1,0 +1,29 @@
+# Kế hoạch: «Xoá hẳn» mọi loại trong «Dữ liệu đã xoá» (ADR-0291)
+
+Một lần phát hành, thi công theo ba nhóm trên một nhánh. Nền: khung ADR-0288 (`src/shared/xoa-han-sql.ts`, `src/shared/xoa-han.ts`, `migrations/0243`, `web/xoa-han-don.ts`).
+Không phát hành khi chủ chưa xác nhận Đ4 A và hai điều kèm (ADR-0291, dòng Trạng thái).
+
+## Ruling của người soạn
+
+1. **Phần đơn không đổi.** `ord_purge_ticket`, `ord_purge_log`, hai route của đơn giữ nguyên. Loại khác dùng vé và sổ mới, chung cho 15 loại: khoá (loại, mã).
+2. **Dòng gốc ở lại** đúng bảng của nó, có `purged_at`; cột bắt buộc nhận giá trị giữ chỗ không mang thông tin; cột có ràng buộc duy nhất (biển số, khoá tên cấp…) nhận giá trị sinh từ mã. Dòng «đã xoá» của nó vẫn mở, nên mọi đường đọc đang lọc «đã xoá» lọc luôn; không dòng nào khôi phục được sau khi xoá hẳn.
+3. **Còn dùng thì từ chối, xét ở hai lớp:** máy chủ đếm và nêu câu tiếng Việt; cơ sở dữ liệu từ chối cấp vé khi còn dòng ngoài trỏ tới. Cột trỏ bằng mã mà không có khoá ngoại (mã dịch vụ ở dòng đơn…) cũng phải xét.
+4. **Phân loại mọi cột trỏ tới một loại** thành đúng một trong ba: thuộc riêng (xoá theo), chặn (từ chối), giữ (chỉ là dấu vết ai làm, hoặc sổ xoá, nhật ký). Danh sách khai trong mã; bài kiểm lấy cột từ lược đồ thật, cột chưa phân loại thì đỏ.
+5. **Người thao tác:** hồ sơ có dòng ở `staff` (kể cả tài khoản đã xoá) bị từ chối; hồ sơ công ty chủ, vai trò có sẵn, điểm đến mặc định bị từ chối.
+6. **Một lô một bản ghi**, trần 5 mỗi lệnh. Bản ghi cùng loại trỏ lẫn nhau (giấy tờ gia hạn, mức thay thế, hồ sơ đã gộp) đi chung lô nếu cùng được chọn, không thì từ chối và nêu tên.
+7. **Quyền:** ô mới `data.purge` cho Toàn quyền và Quản trị. Quản trị đọc được các khối, không có «Khôi phục», không thấy khối tài khoản.
+8. **Tiền riêng:** hồ sơ có khoản nộp, chuyến có tiền thuê: phải xác nhận chứng từ; phần mã giao dịch đã mất vào `bil_purged_bank_txn`.
+9. **Kiểm dữ liệu:** thêm luật «không còn vé», «đã xoá hẳn thì có đúng một dòng sổ và không còn dòng riêng»; soát mọi luật cũ để dòng rỗng không sinh cảnh báo giả.
+
+## Thứ tự
+
+1. Bản đồ cột trỏ tới 15 loại, phân loại, bài kiểm đỏ khi thiếu.
+2. Migration (số tạm: số lớn nhất ở mọi nhánh cộng một, soát lại lúc gộp): vé, sổ, `purged_at`, trigger nhường vé.
+3. Nhóm 1 (dịch vụ, nhóm, đặc điểm, mức hoa hồng, cấp, vai trò) → nhóm 2 (hồ sơ, giấy tờ, phiếu đăng ký) → nhóm 3 (xe, giấy tờ xe, địa điểm, khu vực, điểm đến, chuyến). Mỗi nhóm: bài đỏ trước, xanh sau.
+4. Route chung, tiêm ở gốc lắp ráp, quyền, nhật ký, kiểm dữ liệu.
+5. Màn hình: ô chọn và «Xoá hẳn» ở mọi khối; hộp xác nhận dùng chung.
+6. Mở rộng lệnh thử trên bản sao dữ liệu thật cho mọi loại.
+7. Bảng kê dữ liệu chưa có nút «Xoá» (ADR-0291 Đ2).
+8. Tài liệu, `kiem-truoc-nhap`, người kiểm độc lập, người chấm giao diện, runbook.
+
+## Nhật ký thi công
