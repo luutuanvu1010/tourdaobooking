@@ -1520,7 +1520,7 @@ const AN_DANH_GIAY_TO = defineSql("parties", "an_danh_giay_to",
      document_number = CASE WHEN document_number IS NULL THEN NULL ELSE ${DAU_SO} END,
      number_key = CASE WHEN number_key IS NULL THEN NULL ELSE ${DAU_SO} END,
      issued_place = NULL, updated_at = ?3, updated_by = ?2
-   WHERE party_id IN ${TAP_HO_SO} AND erased_at IS NULL AND ${DA_THANG_XOA}`);
+   WHERE party_id IN ${TAP_HO_SO} AND erased_at IS NULL AND purged_at IS NULL AND ${DA_THANG_XOA}`); // giấy tờ đã xoá hẳn (ADR-0291) không còn gì để ẩn danh và đã đông cứng
 // Liên hệ không có cột erased_at: "đã xoá" = dấu + đóng hiệu lực (đã đóng thì giữ ngày đóng cũ; chưa tới ngày bắt đầu thì đóng đúng ngày bắt đầu — CHECK valid_to >= valid_from).
 const AN_DANH_LIEN_HE = defineSql("parties", "an_danh_lien_he",
   `UPDATE pty_contact_point SET value = '${DAU_LIEN_HE.value}', value_normalized = '${DAU_LIEN_HE.normalized}', label = NULL, is_primary = 0,
@@ -1534,10 +1534,10 @@ const AN_DANH_NGUOI = defineSql("parties", "an_danh_nguoi",
      middle_name = CASE WHEN ${GIU_TEN_CUA_PHIEU} THEN middle_name ELSE NULL END,
      given_name = CASE WHEN ${GIU_TEN_CUA_PHIEU} THEN given_name ELSE '${DAU_TEN}' END,
      updated_at = ?3, updated_by = ?2
-   WHERE party_id IN ${TAP_HO_SO} AND ${DA_THANG_XOA}`);
+   WHERE party_id IN ${TAP_HO_SO} AND party_id NOT IN (SELECT h.id FROM pty_party h WHERE h.purged_at IS NOT NULL) AND ${DA_THANG_XOA}`);
 const AN_DANH_TEN_HO_SO = defineSql("parties", "an_danh_ten_ho_so",
   `UPDATE pty_party SET display_name = '${DAU_TEN}', updated_at = ?3, updated_by = ?2
-   WHERE id IN ${TAP_HO_SO} AND (SELECT name_kept FROM pty_erasure_request WHERE id = ?1) = 0 AND ${DA_THANG_XOA}`);
+   WHERE id IN ${TAP_HO_SO} AND purged_at IS NULL AND (SELECT name_kept FROM pty_erasure_request WHERE id = ?1) = 0 AND ${DA_THANG_XOA}`);
 // R12: mọi tệp chưa quyết xoá của tập hồ sơ — theo hồ sơ nhận tệp HOẶC theo dòng nối tới giấy tờ của tập hồ sơ (không phân biệt loại nối). Xoá kho R2 làm SAU lô (route).
 const AN_DANH_TEP = defineSql("parties", "an_danh_tep",
   `UPDATE pty_attachment SET purged_at = ?3, purge_reason = '${LY_DO_XOA_TEP_PHIEU}', content_hash = NULL, updated_at = ?3, updated_by = ?2
@@ -1550,7 +1550,7 @@ const AN_DANH_TEP = defineSql("parties", "an_danh_tep",
 // Xem trước (số đếm thôi — không giá trị nào): ?1 = hồ sơ chính.
 const XEM_TRUOC_XOA = defineSql("parties", "erasure_preview_counts",
   `SELECT
-     (SELECT count(*) FROM pty_person_document d WHERE d.party_id IN ${TAP_HO_SO_TU(1)} AND d.erased_at IS NULL) AS giay_to,
+     (SELECT count(*) FROM pty_person_document d WHERE d.party_id IN ${TAP_HO_SO_TU(1)} AND d.erased_at IS NULL AND d.purged_at IS NULL) AS giay_to,
      (SELECT count(*) FROM pty_self_submission s WHERE s.party_id IN ${TAP_HO_SO_TU(1)} AND s.erased_at IS NULL) AS phieu_tu_khai,
      (SELECT count(*) FROM pty_contact_point c WHERE c.party_id IN ${TAP_HO_SO_TU(1)}
         AND NOT (c.value = '${DAU_LIEN_HE.value}' AND c.value_normalized = '${DAU_LIEN_HE.normalized}' AND c.valid_to_date IS NOT NULL)) AS lien_he,

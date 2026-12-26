@@ -1471,7 +1471,7 @@ export const CHECKS = [
     what: "phiếu yêu cầu xoá đã thực hiện mà còn giấy tờ, phiếu tự khai, liên hệ, ngày sinh hoặc ảnh chưa ẩn danh / chưa quyết xoá",
     sql: `SELECT COUNT(*) FROM pty_erasure_request r WHERE r.status = 'DA_THUC_HIEN' AND (
             EXISTS (SELECT 1 FROM pty_person_document d WHERE d.party_id IN (SELECT id FROM pty_party WHERE id = r.party_id OR merged_into_id = r.party_id)
-                      AND d.created_at <= r.decided_at AND d.erased_at IS NULL)
+                      AND d.created_at <= r.decided_at AND d.erased_at IS NULL AND d.purged_at IS NULL)
          OR EXISTS (SELECT 1 FROM pty_self_submission s WHERE s.party_id = r.party_id AND s.created_at <= r.decided_at AND s.erased_at IS NULL)
          OR EXISTS (SELECT 1 FROM pty_contact_point c WHERE c.party_id IN (SELECT id FROM pty_party WHERE id = r.party_id OR merged_into_id = r.party_id)
                       AND c.created_at <= r.decided_at AND (c.value <> 'Đã xoá' OR c.value_normalized <> 'XOA' OR c.valid_to_date IS NULL))
