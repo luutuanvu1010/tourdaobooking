@@ -22,6 +22,13 @@ test("cùng luật «đối tác thuần» với máy chủ; lỗi tải thì b�
   assert.match(ma, /if \(e\.persisted\) void tai\(false\);/);
 });
 
+test("«Trả sau của tôi» chỉ còn hai câu, không liệt kê đơn (chủ chọn 1a khi duyệt đặc tả): đơn trả sau chỉ hiện ở mục «Công nợ với Tour Đảo»", () => {
+  const ma = doc("web/tra-sau-cua-toi.ts");
+  assert.match(ma, /dong\.dong1/);
+  assert.match(ma, /dong\.dong2/);
+  assert.doesNotMatch(ma, /r\.don\b|cauDonNo|h\("ul"/);
+});
+
 test("mọi luật kiểu của mục đều khoanh trong #cong-no-cua-toi (26/12/2026: một luật chung của tiêu đề khối từng làm hỏng màn khác)", () => {
   const css = doc("public/app.css");
   const luat = css.split("\n").filter((d) => /\.cn-(than|nhom|tong|phu|mo)\b/.test(d));
