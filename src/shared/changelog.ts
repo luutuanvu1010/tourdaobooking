@@ -17,6 +17,15 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0294 (chủ 26/12/2026): nhập phần ẩn khối của PR 1, kho nhóm Tdbooking; tên nút phía văn phòng. KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
+    version: "3.128",
+    date: "2026-12-26",
+    items: [
+      { kind: "doi", text: "Trang đơn: đơn chỉ có dịch vụ không đưa đón thì không còn khối «Đưa đón» trống." },
+      { kind: "doi", text: "Văn phòng xem đơn của đối tác: nút «Thanh toán đơn này cho công ty Tour Đảo» đổi tên thành «Phiếu công nợ», việc không đổi." },
+    ],
+  },
+  {
     // ADR-0293 (chủ 26/12/2026): nhập PR 8 của kho nhóm Tdbooking (có sửa). KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
     version: "3.127",
     date: "2026-12-26",

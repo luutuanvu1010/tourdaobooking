@@ -36,7 +36,7 @@ test("tài khoản Đối tác không còn khối «Hoa hồng của bạn» ở
 
 test("nút phiếu công nợ của Đối tác: tên «Quét QR thanh toán», đứng ngay dưới dòng công nợ; đơn không có dòng đó thì ở cuối thẻ — không bao giờ mất", () => {
   // ba tên của cùng một nút (ADR-0289 Đ4, Đ7): Đối tác hết nợ «Xem phiếu công nợ», Đối tác còn nợ «Quét QR thanh toán», văn phòng giữ tên cũ
-  assert.match(don, /const btn = laTaiKhoanDoiTac\(staff!\)\n\s*\? hetNo\n\s*\? h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Xem phiếu công nợ"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Quét QR thanh toán"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Thanh toán đơn này cho công ty Tour Đảo"\);/);
+  assert.match(don, /const btn = laTaiKhoanDoiTac\(staff!\)\n\s*\? hetNo\n\s*\? h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Xem phiếu công nợ"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Quét QR thanh toán"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Phiếu công nợ"\);/);
   // «hết nợ» lấy từ số máy chủ gửi; chưa đọc được số ⇒ không coi là hết nợ
   assert.match(don, /const cn = nutCongNo\(order, t\?\.noDoiTac != null && t\.noDoiTac\.no <= 0\);/);
   assert.match(doc("web/orders.ts"), /if \(no !== undefined && no <= 0\) r\.el\.querySelector\("\.don-phieu"\)\?\.replaceChildren\("Xem phiếu công nợ"\);/);

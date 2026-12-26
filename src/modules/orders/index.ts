@@ -1,6 +1,7 @@
 // Module orders — sổ đơn hàng (spec §2.1 order/order_service/order_item, §2.3 bất biến). Route: /api/orders*.
 // Mọi nhân viên đang hoạt động xem được mọi đơn (§2.4-4); chỉ người lập đơn, người phụ trách đang mở của đơn (ADR-0009) hoặc admin được sửa/xác nhận/huỷ.
 // "Người phụ trách" do module `dispatch` giữ: `orders` KHÔNG import `dispatch` mà hỏi qua `ctx.isAssigned(orderId)` (gốc lắp ráp tiêm — ADR-0007 điều 4(b)).
+import { khongCoDuaDon } from "../../shared/order-view";
 import { auditStatement, donDuocTraLai, getAuditTrail } from "../audit";
 import { chupDon, docBangChoChup, laNguoiHuong, ngayBatDauApPhiDon, soKhachTinhHoaHong, type BanChup } from "../pricing";
 import { ownerCompany } from "../parties";
@@ -42,6 +43,7 @@ import {
 import {
   legById, legDatGapByOrder, legLichChungNhapRows, legLichChungRows, legShortNotice, legTripRows, manualPolicy, manualPolicyInsert, khungGioDonTheoDiemDen, slotPolicyInsert, openLegsByOrders, orderContactRows, passengerRowsByOrders,
   servicePaxByIds, servicePaxByOrder, serviceChoVe, dichVuXacNhanTheoNgay, donXacNhanTheoMa as docDonXacNhanTheoMa, passengerInsertDriver, nguoiDaLapDon, type DauChepNhap, type DauDatGapMoi,
+  dichVuTatDuaDon,
 } from "./chang-hanh-khach-repo";
 import { coVeTheoMa, nguonVeTheoMa } from "../catalog";
 import type { NguonVe } from "../../shared/nguon-ve.ts";
@@ -2047,6 +2049,8 @@ export const ordersModule: AppModule = {
         ...((await nutDuyetTraSau(duyetTraSauBat, staff, order, duocGiaoTheoO("credit.order.approve", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }))) ? { duyetTraSau: true as const } : {}),
         ...(lamThay ? { lamThayBenDat: true as const } : {}),
         ...(xemPhieu ? { xemPhieu: true as const } : {}),
+        // ADR-0294 Đ1: cùng nguồn với chốt chặn `kiemNhomChoPhepDuaDon`; còn chặng thì khỏi đọc.
+        ...(order.services.every((s) => s.legs.length === 0) && khongCoDuaDon(order.services, await dichVuTatDuaDon(env.DB, order.services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : [])))) ? { khongDuaDon: true as const } : {}),
         ...(holdsPartner(staff) ? await coVeDaMoTrenDon(veDaMoCuaDon, order.id) : {}), // ADR-0170 Đ3: chỉ để giao diện ẩn nút Huỷ (không đọc được ⇒ bỏ khoá, nút còn và máy chủ nói «chưa kiểm tra được»); máy chủ vẫn chặn ở hai đường huỷ
         // ADR-0142: Bán hàng người lập đã mời — CHỈ người lập đơn nháp thấy (tên + mã tài khoản để chọn lại), và chỉ khi người đó còn mời được.
         ...(order.status === "draft" && order.staffId === staff.id ? { banHangMoi: await banHangMoiCuaNhap(env.DB, banHang, order.id) } : {}),

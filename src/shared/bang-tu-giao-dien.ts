@@ -107,7 +107,7 @@ export const TU_DA_LOAI: readonly TuDaLoai[] = [
   { cam: /Hẹn ngày kết thúc|Hẹn kết thúc|Đã hẹn kết thúc/u, thay: "Đặt ngày kết thúc", nguon: "chủ 2026-11-04 (ADR-0166 câu 11)" },
   // Ba tên họ hàng «Ghi khoản thu này», «Ghi khoản thu đòi được», «Ghi khoản thu và huỷ phần này» chưa đổi (ngoài phạm vi đặc tả 2026-11-20).
   { cam: /Ghi khoản thu(?! này| đòi được| và huỷ)/u, thay: "Nhập khoản thu", nguon: "chủ 2026-11-20 (đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md, H3; áp cho mọi vai)" },
-  { cam: /Xem công nợ với Tour Đảo/u, thay: "Thanh toán đơn này cho công ty Tour Đảo", nguon: "chủ 2026-11-20 (đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md, H3)" },
+  { cam: /Xem công nợ với Tour Đảo/u, thay: "Quét QR thanh toán (đối tác), Phiếu công nợ (văn phòng)", nguon: "chủ 2026-11-20 (đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md, H3); tên hiện hành: ADR-0289 Đ4, ADR-0294 Đ3" },
   // Tên quyền cao nhất (mã `SUPER_ADMIN` giữ nguyên). Phân biệt hoa thường: chữ thường theo nghĩa thông thường («toàn quyền quyết định») không bị chặn.
   // ADR-0278 Đ2 mục 7: chữ ở chỗ hạn trả của đơn duyệt lúc chờ vé — chủ chọn (a), loại (b), (c) của đặc tả 2026-12-19-duyet-tra-sau-khi-cho-ve-can-kiem.md mục 5 câu 2.
   { cam: /[Cc]hờ đủ vé mới tính hạn trả|[Cc]hưa có hạn trả \(chờ vé\)/u, thay: "Hạn trả: tính khi đủ vé", nguon: "chủ 2026-12-19 (ADR-0278, trả lời «Duyệt theo khuyến nghị»: câu 2 — a)" },

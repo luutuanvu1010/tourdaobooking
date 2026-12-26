@@ -41,6 +41,10 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
+## RUNBOOK — Phiên bản 3.128, CHƯA PHÁT HÀNH (đợt 2c nhập kho nhóm Tdbooking: phần PR 1; ADR-0294) — không migration
+
+Nền 3.127 trên bản chính. `npm run day-len -- nhap-kho-nhom-dot-2c`, chọn `c`, rồi `npm run trien-khai`. Bấm thử: mở một đơn chỉ có vé không đưa đón: không có khối «Đưa đón»; mở một đơn tour: khối còn; Kế toán mở đơn đối tác đã xác nhận: nút tên «Phiếu công nợ», bấm mở phiếu. Lùi bản: lùi mã về 3.127, không đụng dữ liệu. Ba kịch bản Chrome phía văn phòng còn tên nút cũ (`cong-no-smoke`, `khoan-nop-smoke`, `van-phong-lam-thay-smoke`), chưa sửa.
+
 ## RUNBOOK — Phiên bản 3.127, CHƯA PHÁT HÀNH (đợt 2b nhập kho nhóm Tdbooking: PR 8; ADR-0293) — không migration
 
 Nền 3.126 trên bản chính (chưa phát hành lúc soạn; bản chạy thật 3.125). `npm run day-len -- nhap-kho-nhom-dot-2b`, chọn `c`, rồi `npm run trien-khai`. Bấm thử: đặt một khoảng «Ngừng bán theo ngày», mở Tạo đơn, chọn ngày trong khoảng: dịch vụ vắng, tìm tên nó thì có câu nói lý do; gõ ngày hôm qua thì không lưu được; không chọn ngày thì lưu được. Lùi bản: lùi mã về 3.126, không đụng dữ liệu. Còn nợ (nhỏ): ô ngày sai chưa viền đỏ; thanh bước vẫn đánh dấu bước Khách đủ khi ngày sai; đổi ngày trúng khoảng thì thẻ đã chọn chưa có cảnh báo trước khi lưu.

@@ -252,3 +252,14 @@ test("lyDoKhongSuaBieuMau (ADR-0238, Task 7 vòng sửa 1): đơn ở Thùng rá
   assert.match(CAU_SUA_DON_THUNG_RAC, /đã bị xoá nên không sửa được/);
   assert.match(CAU_SUA_DON_THUNG_RAC, /«Khôi phục»/);
 });
+
+test("ADR-0294: khongCoDuaDon — chỉ khi mọi dịch vụ danh mục đều tắt đưa đón và không còn chặng", async () => {
+  const { khongCoDuaDon } = await import("./order-view.ts");
+  const tat = new Set(["VE", "PHAO"]);
+  const dv = (catalogCode: string | null, legs: unknown[] = []) => ({ catalogCode, legs });
+  assert.equal(khongCoDuaDon([dv("VE"), dv("PHAO")], tat), true);
+  assert.equal(khongCoDuaDon([dv("VE"), dv("TOUR")], tat), false, "một dịch vụ có đưa đón");
+  assert.equal(khongCoDuaDon([dv("VE", [{}])], tat), false, "đơn cũ còn chặng");
+  assert.equal(khongCoDuaDon([dv(null)], tat), false, "dịch vụ nhập tay");
+  assert.equal(khongCoDuaDon([], tat), false);
+});

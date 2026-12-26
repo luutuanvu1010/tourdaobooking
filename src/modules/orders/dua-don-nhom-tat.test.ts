@@ -317,3 +317,23 @@ test("N-13: nhóm BẬT lại → mọi cửa hoạt động (lập, thêm, sử
   const ok = await w.call("PUT", `/api/orders/${o.id}/legs/${l3.id}`, { as: SALES, body: { expectedUpdatedAt: l3.updatedAt, leg: LEG_EDIT(l3, { pickupTime: "08:00" }) } });
   assert.equal(ok.status, 200, ok.text);
 });
+
+test("ADR-0294 Đ1: GET chi tiết đơn gửi cờ `khongDuaDon` CHỈ khi mọi dịch vụ tắt đưa đón và không còn chặng", async () => {
+  const w = setup();
+  const co = async (id: string) => { const r = await w.call("GET", `/api/orders/${id}`, { as: SALES }); assert.equal(r.status, 200, r.text); return r.json.khongDuaDon; };
+  const coChang = await tao(w, [svc({ legs: [OUT] })]);
+  const chiZA1 = await tao(w, [svc()]);
+  const caHai = await tao(w, [svc(), svcB()]);
+  assert.equal(await co(chiZA1.id), undefined, "dịch vụ có đưa đón");
+  tat(w);
+  assert.equal(await co(chiZA1.id), true);
+  assert.equal(await co(caHai.id), undefined, "còn một dịch vụ có đưa đón");
+  assert.equal(await co(coChang.id), undefined, "đơn cũ còn chặng");
+});
+
+test("ADR-0294 Đ1: trang đơn ẩn khối «Đưa đón» theo đúng cờ máy chủ, vắng cờ thì hiện", async () => {
+  const { readFileSync } = await import("node:fs");
+  const don = readFileSync(new URL("../../../web/order.ts", import.meta.url), "utf8");
+  assert.match(don, /khongDuaDonDon = khongDuaDon === true;/);
+  assert.match(don, /khongDuaDonDon \? null : khoiDuaDonDon\(/);
+});

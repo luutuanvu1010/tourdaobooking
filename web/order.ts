@@ -464,6 +464,8 @@ let duocDuyetTraSau = false;
 /** ADR-0246 Đ1, Đ2: máy chủ báo người xem làm thay bên đặt được ⇒ hiện nút mở phiếu công nợ (máy chủ vẫn kiểm lại ở route phiếu). */
 /** ADR-0271 Đ2: máy chủ nói người xem mở được phiếu công nợ của đơn (`OrderDetailResponse.xemPhieu`) — trang không tự tính lại. */
 let coPhieuDon = false;
+/** ADR-0294 Đ1: máy chủ nói đơn không có đưa đón ⇒ ẩn khối «Đưa đón». Vắng = hiện. */
+let khongDuaDonDon = false;
 let banHangMoiNhap: { staffId: string; name: string } | null = null;
 /**
  * ADR-0238 Đ1, Đ6: đơn đang ở Thùng rác — chỉ Toàn quyền mở được (máy chủ gửi `daXoa: true`; người khác nhận 410). Trang chia hai loại việc (chủ dự án 1/12, C8-1 = (a)):
@@ -1649,15 +1651,15 @@ async function napDuKienTraCongTy(order: Order, host: HTMLElement): Promise<void
   }
 }
 
-/** «Thanh toán đơn này cho công ty Tour Đảo» (ADR-0182 Đ2 mục 2): mở «Phiếu công nợ với Tour Đảo». Mọi số và QR do máy chủ tính; trình duyệt chỉ vẽ ma trận QR, và khi văn phòng ghi thay thì gửi số ở ô để máy chủ dựng QR khớp số đó. */
+/** Nút phiếu công nợ (ADR-0182 Đ2 mục 2): mở «Phiếu công nợ với Tour Đảo». Mọi số và QR do máy chủ tính; trình duyệt chỉ vẽ ma trận QR, và khi văn phòng ghi thay thì gửi số ở ô để máy chủ dựng QR khớp số đó. */
 function nutCongNo(order: Order, hetNo = false): HTMLButtonElement {
-  // Tên theo người xem (chủ dự án 26/12/2026): tài khoản Đối tác thấy «Quét QR thanh toán»; văn phòng giữ tên cũ vì thẻ của văn phòng đã có nút «QR thanh toán» (QR giá bán cho khách) — hai tên gần nhau, hai việc khác nhau.
+  // Tên theo người xem (chủ dự án 26/12/2026): tài khoản Đối tác thấy «Quét QR thanh toán»; văn phòng thấy «Phiếu công nợ» (ADR-0294 Đ3), không dùng chữ QR vì thẻ của văn phòng đã có nút «QR thanh toán» (QR giá bán cho khách).
   // Chủ dự án 26/12/2026 («chọn theo khuyến nghị»): Đối tác không còn nợ (đã trả đủ, hoặc Tour Đảo đang nợ lại) thì phiếu không có mã QR ⇒ nút mang tên «Xem phiếu công nợ»; nút vẫn luôn có (ADR-0271 Đ2).
   const btn = laTaiKhoanDoiTac(staff!)
     ? hetNo
       ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Xem phiếu công nợ")
       : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Quét QR thanh toán")
-    : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Thanh toán đơn này cho công ty Tour Đảo");
+    : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Phiếu công nợ");
   btn.addEventListener("click", () => void moPhieuCongNo(order, btn));
   return btn;
 }
@@ -1898,7 +1900,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
           anChiTiet("customerNote") || !order.customerNote ? null : kv("Ghi chú", order.customerNote),
           kv(nhanBenDat(order.bookerLaDoiTac), order.bookerName ?? (order.coBenDat ? CHU_DA_CO_DOI_TAC : NO_BOOKER_VALUE)), // ADR-0250 Đ6, B3-R12: người không xem được hồ sơ chỉ biết đơn đã có đối tác // "Bên đặt (đối tác)" khi bên đặt là hồ sơ được hưởng hoa hồng (cờ máy chủ), còn lại "Hồ sơ khách"
         ),
-        khoiDuaDonDon(order, suaChuyen, viecDuaDon, themDuaDon, laTaiKhoanDoiTac(staff!)),
+        khongDuaDonDon ? null : khoiDuaDonDon(order, suaChuyen, viecDuaDon, themDuaDon, laTaiKhoanDoiTac(staff!)),
         khachDon ? khoiHanhKhachDon(khachDon, viecDs, order.manifestExempt) : null,
 
         // Sổ đại lý đợt 1 (Task 11): "Phần đối tác" — ẩn cho tới khi máy chủ trả dữ liệu (404 ⇒ ẩn luôn); nội dung do web/phan-doi-tac.ts dựng.
@@ -2310,7 +2312,7 @@ async function load(quiet = false): Promise<void> {
   const seq = ++loadSeq;
   try {
     // Người phụ trách tải song song với đơn; lời gọi của nó không bao giờ ném lỗi (xem loadHandler) nên đơn luôn hiển thị được.
-    const [{ order, history, canModify, mocToiThieuPhut, suaSoKhach: soKhach, canhBaoKhuyenMai: nhacKhuyenMai, canhBaoGiamGia: canhBaoHoaHong, lichSuSoKhach: lichSu, xacNhan: xn, laBanHangPhuTrach, banHangMoi, coVeDaMo: veDaMo, traSau: ts, thanhVien: tvDon, daXoa, xemPhieu, duyetTraSau: duyetTs }, handlerDon, banHangDon, tienDon, xe, nhapKtDon, khach] = await Promise.all([layDon!(), layNguoiPhuTrach(id!), loadBanHang(id!), layTien(id!), layXe(id!), layNhapKt(id!), layKhach(id!)]);
+    const [{ order, history, canModify, mocToiThieuPhut, suaSoKhach: soKhach, canhBaoKhuyenMai: nhacKhuyenMai, canhBaoGiamGia: canhBaoHoaHong, lichSuSoKhach: lichSu, xacNhan: xn, laBanHangPhuTrach, banHangMoi, coVeDaMo: veDaMo, traSau: ts, thanhVien: tvDon, daXoa, xemPhieu, khongDuaDon, duyetTraSau: duyetTs }, handlerDon, banHangDon, tienDon, xe, nhapKtDon, khach] = await Promise.all([layDon!(), layNguoiPhuTrach(id!), loadBanHang(id!), layTien(id!), layXe(id!), layNhapKt(id!), layKhach(id!)]);
     if (seq !== loadSeq) return;
     const tienKhachDon = luatSoMoi(order) ? await layTienKhach(id!) : null; // chỉ đơn theo luật sổ mới mới hỏi thêm
     if (seq !== loadSeq) return;
@@ -2334,6 +2336,7 @@ async function load(quiet = false): Promise<void> {
     traSauDon = ts && daXoaDon ? { ...ts, coQuyenAnHan: false } : (ts ?? null);
     duocDuyetTraSau = duyetTs === true && !daXoaDon;
     coPhieuDon = xemPhieu === true;
+    khongDuaDonDon = khongDuaDon === true;
     laBanHang = laBanHangPhuTrach === true && !daXoaDon; // `=== true`: máy chủ cũ không gửi khoá
     banHangMoiNhap = daXoaDon ? null : (banHangMoi ?? null);
     show(null);

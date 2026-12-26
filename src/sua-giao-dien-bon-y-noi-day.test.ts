@@ -66,7 +66,7 @@ test("H3: tài khoản Đối tác — «Nhập khoản thu» chèn ngay sau dò
   assert.match(don, /"data-action": "ghi-lan-thu" \}, "Nhập khoản thu"\)/);
   // Chủ dự án 26/12/2026: tài khoản Đối tác thấy tên «Quét QR thanh toán»; văn phòng giữ tên cũ (thẻ của văn phòng đã có nút «QR thanh toán»).
   assert.match(don, /"data-action": "cong-no-dai-ly" \}, "Quét QR thanh toán"\)/);
-  assert.match(don, /"data-action": "cong-no-dai-ly" \}, "Thanh toán đơn này cho công ty Tour Đảo"\)/);
+  assert.match(don, /"data-action": "cong-no-dai-ly" \}, "Phiếu công nợ"\)/); // ADR-0294 Đ3: tên của văn phòng
 });
 
 // H3 (20/11) đặt mốc cửa sổ 1180 cho hai cột của trang đơn vì cột tiền cố định làm «số tiền, số điện thoại vỡ giữa chừng» ở 900–1179. Từ khung gốc (ADR-0222, chủ dự án duyệt
