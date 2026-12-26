@@ -1079,8 +1079,19 @@ export const dongCuaPhieu = <T extends { kind: DebtKind }>(lines: readonly T[]):
  * Tổng = nghĩa vụ ròng + phí; «đã trả lại» = phần vào Phiếu của các lần Công ty trả ghi TRỰC TIẾP; Đã thu là phần còn lại của phép cộng nên ba số LUÔN cộng đúng bằng Công nợ còn lại.
  */
 export function soSauChot(lines: readonly DongSauChot[], benDat: string, congTyId: string): { tong: number; daThu: number; daTraLai: number; conLai: number } {
+  const { p, daTraLai } = diTungDongSo(lines, benDat, congTyId, "vao_phieu");
+  const tong = soDuCap(boNoPhanDinh(lines).filter((l) => l.kind === "MUA_GIA_DAI_LY" || l.kind === "PHI_DUA_DON"), benDat, congTyId);
+  return { tong, daThu: tong + daTraLai - p, daTraLai, conLai: p };
+}
+
+interface PhanDong { vaoPhieu: number; vaoGiaVon: number; traTrucTiep: boolean }
+/**
+ * Phép đi từng dòng của `soSauChot`, dùng chung cho đơn cách cũ (`congTyTraDonCu`): `p`, `v`, `chia` như mô tả ở trên. `phanDu` = phần tiền trả không khớp số âm nào của Phiếu hay giá vốn:
+ * đơn theo luật sổ mới cho vào Phiếu; đơn cách cũ để ngoài (có thể là trả khoản phân định — không được thành nợ của đối tác).
+ */
+function diTungDongSo(lines: readonly DongSauChot[], benDat: string, congTyId: string, phanDu: "vao_phieu" | "de_ngoai"): { p: number; daTraLai: number; chia: ReadonlyMap<string, PhanDong> } {
   let [p, v, daTraGiaVon, daTraLai] = [0, 0, 0, 0];
-  const chia = new Map<string, { vaoPhieu: number; vaoGiaVon: number; traTrucTiep: boolean }>();
+  const chia = new Map<string, PhanDong>();
   const ds = boNoPhanDinh(lines);
   for (const l of ds) {
     const so = soDuCap([l], benDat, congTyId);
@@ -1095,7 +1106,7 @@ export function soSauChot(lines: readonly DongSauChot[], benDat: string, congTyI
     } else if (l.kind === "SETTLEMENT" && so > 0) {
       const buPhieu = Math.min(so, Math.max(0, -p));
       vaoGiaVon = Math.min(so - buPhieu, Math.max(0, -v));
-      vaoPhieu = so - vaoGiaVon;
+      vaoPhieu = phanDu === "vao_phieu" ? so - vaoGiaVon : buPhieu;
     } else if (l.kind === "SETTLEMENT") {
       const nop = -so;
       const truNo = Math.min(nop, Math.max(0, p));
@@ -1108,9 +1119,32 @@ export function soSauChot(lines: readonly DongSauChot[], benDat: string, congTyI
     v += vaoGiaVon;
     chia.set(l.id, { vaoPhieu, vaoGiaVon, traTrucTiep });
   }
-  const tong = soDuCap(ds.filter((l) => l.kind === "MUA_GIA_DAI_LY" || l.kind === "PHI_DUA_DON"), benDat, congTyId);
-  return { tong, daThu: tong + daTraLai - p, daTraLai, conLai: p };
+  return { p, daTraLai, chia };
 }
+
+/**
+ * ADR-0290 (chủ 26/12/2026): lần «Công ty trả» của đơn theo CÁCH CŨ. `null` = đơn không có lần nào (mọi số của Phiếu đi đúng đường cũ, không qua hàm này).
+ *  - `daTraLai`: phần của các lần trả (đã trừ lần bị huỷ) bù vào số Tour Đảo nợ lại trên Phiếu.
+ *  - `dong`: dòng sổ để tính Phiếu, đã BỎ phần tiền trả không thuộc Phiếu (giá vốn của bên đặt kiêm nhà cung cấp, khoản phân định) — kẻo trả giá vốn xong Phiếu đòi đối tác lần nữa.
+ */
+export function congTyTraDonCu<T extends LineRow>(dong: readonly T[], postingKind: (id: string) => string, benDat: string, congTyId: string): { daTraLai: number; dong: T[] } | null {
+  const laLanTra = (l: LineRow): boolean => l.kind === "SETTLEMENT" && l.reversesLineId === null && postingKind(l.id) === "SETTLEMENT" && l.debtorPartyId === benDat && l.creditorPartyId === congTyId;
+  if (!dong.some(laLanTra)) return null;
+  const { daTraLai, chia } = diTungDongSo(dong.map((l) => ({ ...l, postingKind: postingKind(l.id) })), benDat, congTyId, "de_ngoai");
+  return {
+    daTraLai,
+    dong: dong.flatMap((l) => {
+      const c = chia.get(l.id);
+      if (!c?.traTrucTiep || Math.abs(c.vaoPhieu) === l.amount) return [l];
+      return c.vaoPhieu === 0 ? [] : [{ ...l, amount: Math.abs(c.vaoPhieu) }];
+    }),
+  };
+}
+/**
+ * Phần của `daTraLai` mà công thức «Đã thu» không thấy (ADR-0290). Công thức đọc khoản nộp RÒNG (`daNop` = nộp − trả): trả trong phạm vi số từng nộp thì đã giảm đúng; phần vượt làm số ròng âm
+ * và bị `nopVuotGiu`, `phiDaNop` chặn ở 0 nên mất. Trả về đúng phần mất do các lần trả này, không tính phần đã được tính (không cộng đôi).
+ */
+export const traChuaTinh = (i: { daNop: number; daTraLai: number }): number => Math.max(0, -i.daNop) - Math.max(0, -(i.daNop + i.daTraLai));
 
 const tenDichVu = (ds: readonly string[], neuRong: string): string => (ds.length > 0 ? ds.join(", ") : neuRong);
 /**

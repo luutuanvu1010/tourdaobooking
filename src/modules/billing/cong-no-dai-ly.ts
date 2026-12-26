@@ -6,14 +6,14 @@
 //                 (e) phần khoản nộp của bên đặt vượt số tiền khách họ đang giữ, sau khi trừ phần nộp cho phí (Đ3 mục 2 — `nopVuotGiu`, khuôn `phiDaNop`).
 //                 Bản vá L1 (24/12/2026): «nhân viên Tour Đảo cầm hộ» (loại (c) của ADR-0182 Đ1 mục 6) KHÔNG gồm người phía đối tác — người lập đơn thay mặt tổ chức,
 //                 người của tổ chức bên đặt vào ngày ghi khoản thu (`phiaDoiTacNhieuDon`): tiền họ cầm chỉ vào Đã thu khi đã nộp về Công ty, dù khoản thu mang vai nhân viên.
-//   Công nợ còn lại = Tổng công nợ − Đã thu (âm = Tour Đảo nợ đại lý, Đ1 mục 7).
+//   Công nợ còn lại = Tổng công nợ − Đã thu (âm = Tour Đảo nợ đại lý, Đ1 mục 7). Có lần «Công ty trả» cho bên đặt thì + «Tour Đảo đã trả lại đối tác» (đơn cách cũ: ADR-0290).
 //   Đơn theo LUẬT SỔ MỚI đã qua bước chốt (ADR-0283 Đ7): cả ba số đọc từ sổ (`soSauChot`), thêm «Tour Đảo đã trả lại đối tác»; bước chốt được dựng để số không nhảy ở lúc chuyển công thức.
 // Đơn KHÔNG phải đơn đại lý giữ cách tính cũ (phải thu − đã về, ADR-0168 Đ2 mục 2). Số tiền chỉ tính ở máy chủ. KHÔNG tự kiểm quyền — route hỏi `can(` trước.
 import { noMotDon } from "../../shared/tra-sau";
 import { giaDaiLyNhieuDon, nguoiLapThayMat, type DongGiaDaiLy, type DongPhiGiaDaiLy } from "../orders";
 import { tcLienKetCuaToChuc } from "../parties";
 import { vnToday } from "../../shared/vn-date";
-import { KHONG_AI_PHIA_DOI_TAC, LOAI_DONG_NGOAI_GIU_HO, coLienKetHieuLuc, hieuLuc, khoanChoXacNhan, mocGhiGoc, nopVuotGiu, phiaDoiTacDangGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, soSauChot, dongCuaPhieu, theoCongNoDaiLy, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, type ChotLuatMoi, type DoiChieuRow, type LineRow, type PhiaDoiTac } from "./rules";
+import { KHONG_AI_PHIA_DOI_TAC, LOAI_DONG_NGOAI_GIU_HO, coLienKetHieuLuc, hieuLuc, khoanChoXacNhan, mocGhiGoc, nopVuotGiu, congTyTraDonCu, phiaDoiTacDangGiu, phiDaNop, phiTrenSo, soChuaVeCongTy, soDuCap, soKhaiChuaNop, soSauChot, dongCuaPhieu, theoCongNoDaiLy, thuHoTienMat, tienQuayDaXacNhan, tinhConLai, traChuaTinh, type ChotLuatMoi, type DoiChieuRow, type LineRow, type PhiaDoiTac } from "./rules";
 import { kenhThuNhieuDon } from "./kenh-thu-repo";
 import { donLuatMoiTrong } from "./so-luong-a-repo";
 import { phanKhaiCuaDon } from "./khoan-khai";
@@ -30,7 +30,7 @@ export interface DonCongNo { id: string; booker_party_id: string | null; status:
  */
 export interface PhieuCongNo { dong: DongGiaDaiLy[]; /** Dòng phí đưa đón hiện hành, mỗi chặng một dòng — đã nằm trong `tong` (Đợt C, SV-PD-25; ADR-0203 ĐB3). */ phiDong: DongPhiGiaDaiLy[]; tong: number; daThu: number; conLai: number; congTyCho: number;
   /** ADR-0287: tiền mặt nhân viên Tour Đảo đã thu, chờ Kế toán xác nhận — KHÔNG nằm trong Đã thu; trần khoản nộp trừ nó, cửa mở vé cộng nó. Luôn 0 ở đơn luật cũ. */ nhanVienCho: number;
-  /** ADR-0283 Đ7: Tour Đảo đã trả lại đối tác — chỉ có ở đơn theo luật sổ mới đã qua bước chốt và khác 0; khi đó Công nợ còn lại = Tổng − Đã thu + số này. */ daTraLai?: number }
+  /** Tour Đảo đã trả lại đối tác — chỉ có khi khác 0: đơn theo luật sổ mới đã qua bước chốt (ADR-0283 Đ7), đơn cách cũ đã có lần «Công ty trả» (ADR-0290); khi đó Công nợ còn lại = Tổng − Đã thu + số này. */ daTraLai?: number }
 
 /** Số của một đơn sau lượt tính. `no` = số nợ dùng cho hạn mức / cổng huỷ / nhắc hạn: ≥ 0, đơn huỷ 0 (ADR-0168 Đ3 — một đơn âm không bù đơn khác). */
 export interface KetQuaCongNo {
@@ -60,6 +60,11 @@ export interface KetQuaCongNo {
    * đại lý (không có Phiếu, nợ tính theo phải thu bán lẻ — `noMotDon`): số `no` cũ. Chỉ lệnh đọc `scripts/bang-don-dinh-l1.mjs` dùng.
    */
   phiaDoiTac?: { tien: number; conLaiTruoc: number };
+  /**
+   * ADR-0290 — CHỈ có khi nơi gọi xin (`kemCongTyTra`) và đơn cách cũ đã có lần «Công ty trả» cho bên đặt: `conLaiTruoc` = Công nợ còn lại theo công thức TRƯỚC ADR-0290 (bản 3.120).
+   * Chỉ lệnh đọc `scripts/bang-don-cong-ty-tra.mjs` dùng; không ra màn nào.
+   */
+  congTyTra?: { daTraLai: number; conLaiTruoc: number };
 }
 
 /**
@@ -121,7 +126,7 @@ export { phiDaNop, tinhConLai };
  * Công nợ của NHIỀU đơn trong CÙNG một lượt (số câu không phụ thuộc số đơn, trừ đường khoản khai chuyển từ đơn huỷ — `phanKhaiCuaDon`). Cọc còn ở tay người thu (ADR-0197 Đ4) tính chung lượt,
  * trên MỌI dòng sổ như cũ (`soKhaiChuaNop`, đúng hàm của cổng khai lại `dat-coc.ts`).
  */
-export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[], tuy: { kemLuatCongNo?: boolean; kemThanhPhan?: boolean; kemPhiaDoiTac?: boolean } = {}): Promise<Map<string, KetQuaCongNo>> {
+export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[], tuy: { kemLuatCongNo?: boolean; kemThanhPhan?: boolean; kemPhiaDoiTac?: boolean; kemCongTyTra?: boolean } = {}): Promise<Map<string, KetQuaCongNo>> {
   const out = new Map<string, KetQuaCongNo>();
   if (dons.length === 0) return out;
   const ids = dons.map((d) => d.id);
@@ -163,7 +168,11 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
     const g = gia.get(d.id);
     if (g?.laDonDaiLy) {
       // ADR-0251 Q3.2: «còn giữ» chỉ tính dòng tiền khách — bỏ ba loại thương mại và dòng phí đưa đón.
-      const dongTien = ls.filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind));
+      // ADR-0290: đơn theo cách cũ đã có lần «Công ty trả» cho bên đặt — null ở mọi đơn khác, khi đó `lsPhieu` chính là `ls` và không số nào đổi.
+      const loaiPhieu = new Map(dongDon.map((l) => [l.id, l.posting_kind]));
+      const traCu = !luatMoi.has(d.id) && d.booker_party_id !== null && congTyId !== null ? congTyTraDonCu(ls, (id) => loaiPhieu.get(id) ?? "", d.booker_party_id, congTyId) : null;
+      const lsPhieu = traCu?.dong ?? ls;
+      const dongTien = lsPhieu.filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind));
       const v = ve(dongTien);
       // Đ1 mục 4 (khe phần A, sửa ở phần B): hoa hồng sửa SAU «Đối tác đã trả đủ» chỉ đi bằng dòng HOA_HONG của phiếu khác phiếu «Đã giao» (điều chỉnh có duyệt — ADR-0115; đảo) —
       // bản chụp không đổi nên Tổng công nợ cộng phần chênh trên sổ giữa bên đặt và công ty (dương = bên đặt nợ thêm, tức hoa hồng giảm).
@@ -173,19 +182,26 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
       const tong = g.tong + suaHoaHong;
       // ADR-0251 Q3.1: phần bên đặt đã nộp cho dòng phí (giữ hộ gốc = HELD ròng TRƯỚC khoản nộp; đã nộp = SETTLEMENT chiều nộp ròng). Đơn luật cũ không có dòng phí ⇒ 0.
       const benDat = d.booker_party_id;
-      const nopCuaBenDat = benDat && congTyId
+      const nopTu = (dong: readonly LineRow[]) => benDat && congTyId
         ? {
-          giuHo: soDuCap(ls.filter((l) => l.kind === "HELD"), benDat, congTyId),
-          daNop: -soDuCap(ls.filter((l) => l.kind === "SETTLEMENT"), benDat, congTyId),
+          giuHo: soDuCap(dong.filter((l) => l.kind === "HELD"), benDat, congTyId),
+          daNop: -soDuCap(dong.filter((l) => l.kind === "SETTLEMENT"), benDat, congTyId),
           phiTrenSo: phiTrenSo(ls, benDat, congTyId),
         }
         : null;
+      const nopCuaBenDat = nopTu(lsPhieu);
       const phiNop = nopCuaBenDat ? phiDaNop(nopCuaBenDat) : 0;
       // ADR-0280 Đ2 mục 1, Đ3 mục 2: (d) tiền quầy đã được Kế toán xác nhận — cộng lại đúng phần «còn giữ» đến từ quầy (cùng tập dòng tiền với `v`); (e) phần bên đặt nộp vượt tiền
       // đang giữ, cùng ba số với `phiNop` nên không đồng nào tính hai lần. Không đọc được công ty ⇒ cả hai bằng 0 (chặt hơn).
       const thanhPhanMoi = { quay: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId)) : 0, nopVuot: nopCuaBenDat ? nopVuotGiu(nopCuaBenDat) : 0 };
       const laLuatMoi = luatMoi.has(d.id) && benDat !== null && congTyId !== null;
-      const truocChot = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, conGiu: v.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: thanhPhanMoi.quay, nopVuot: thanhPhanMoi.nopVuot, soLuongA: luatMoi.has(d.id) });
+      // ADR-0290: các lần «Công ty trả» của đơn cách cũ — Công nợ còn lại tăng đúng phần công thức chưa thấy; «Đã thu» hiện trước khi trừ tiền trả, tiền trả đứng dòng riêng như đơn luật sổ mới.
+      const kemTra = (x: { daThu: number; conLai: number }): { daThu: number; conLai: number } => {
+        if (!traCu || !nopCuaBenDat) return x;
+        const conLai = x.conLai + traChuaTinh({ daNop: nopCuaBenDat.daNop, daTraLai: traCu.daTraLai });
+        return { daThu: tong + traCu.daTraLai - conLai, conLai };
+      };
+      const truocChot = kemTra(tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: v.choXacNhan, conGiu: v.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: thanhPhanMoi.quay, nopVuot: thanhPhanMoi.nopVuot, soLuongA: luatMoi.has(d.id) }));
       // ADR-0283 Đ7: đơn theo luật sổ mới đã qua bước chốt ⇒ cả ba số đọc từ sổ. Mọi đơn khác giữ công thức ở trên.
       const sauChot = laLuatMoi && t.daGiao ? soSauChot(dongDon.map((l) => ({ id: l.id, kind: l.kind_code as LineRow["kind"], debtorPartyId: l.debtor_party_id, creditorPartyId: l.creditor_party_id, amount: l.amount, reversesLineId: l.reverses_line_id, postingKind: l.posting_kind })), benDat, congTyId) : null;
       const so = sauChot ? { daThu: sauChot.daThu, conLai: sauChot.conLai } : truocChot;
@@ -216,10 +232,16 @@ export async function congNoNhieuDon(db: D1Database, dons: readonly DonCongNo[],
       let truocVa: KetQuaCongNo["phiaDoiTac"];
       if (tuy.kemPhiaDoiTac) {
         const vTruoc = phia === KHONG_AI_PHIA_DOI_TAC ? v : ve(dongTien, KHONG_AI_PHIA_DOI_TAC);
-        const soTruoc = tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: vTruoc.choXacNhan, conGiu: vTruoc.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId, KHONG_AI_PHIA_DOI_TAC)) : 0, nopVuot: thanhPhanMoi.nopVuot, soLuongA: luatMoi.has(d.id) });
+        const soTruoc = kemTra(tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: vTruoc.choXacNhan, conGiu: vTruoc.nguoiLapGiu, phiDaNop: phiNop, quayDaXacNhan: congTyId ? tienQuayDaXacNhan(vao(dongTien, congTyId, KHONG_AI_PHIA_DOI_TAC)) : 0, nopVuot: thanhPhanMoi.nopVuot, soLuongA: luatMoi.has(d.id) }));
         truocVa = { tien: tienPhia(), conLaiTruoc: soTruoc.conLai };
       }
-      out.set(d.id, { no: daHuy ? 0 : Math.max(0, so.conLai), cocConGiu, phieu: { dong: g.dong, phiDong: g.phiDong, tong: sauChot?.tong ?? tong, ...so, congTyCho, nhanVienCho, ...(sauChot && sauChot.daTraLai !== 0 ? { daTraLai: sauChot.daTraLai } : {}) }, ...(chot ? { chot } : {}), thuHoTienMat: thuHo, phiaDoiTacGiu, ...(kenh ? { luatCongNo } : {}), ...(tuy.kemThanhPhan ? { thanhPhanMoi } : {}), ...(truocVa ? { phiaDoiTac: truocVa } : {}) });
+      let congTyTra: KetQuaCongNo["congTyTra"];
+      if (tuy.kemCongTyTra && traCu && congTyId) {
+        const [dongCu, nopCu] = [ls.filter((l) => !LOAI_DONG_NGOAI_GIU_HO.has(l.kind)), nopTu(ls)!];
+        const veCu = ve(dongCu);
+        congTyTra = { daTraLai: traCu.daTraLai, conLaiTruoc: tinhConLai({ tong, daThuRong: t.daThu, dangDoiChieu: veCu.choXacNhan, conGiu: veCu.nguoiLapGiu, phiDaNop: phiDaNop(nopCu), quayDaXacNhan: tienQuayDaXacNhan(vao(dongCu, congTyId)), nopVuot: nopVuotGiu(nopCu) }).conLai };
+      }
+      out.set(d.id, { no: daHuy ? 0 : Math.max(0, so.conLai), cocConGiu, phieu: { dong: g.dong, phiDong: g.phiDong, tong: sauChot?.tong ?? tong, ...so, congTyCho, nhanVienCho, ...((sauChot ?? traCu)?.daTraLai ? { daTraLai: (sauChot ?? traCu)!.daTraLai } : {}) }, ...(chot ? { chot } : {}), thuHoTienMat: thuHo, phiaDoiTacGiu, ...(kenh ? { luatCongNo } : {}), ...(tuy.kemThanhPhan ? { thanhPhanMoi } : {}), ...(truocVa ? { phiaDoiTac: truocVa } : {}), ...(congTyTra ? { congTyTra } : {}) });
       continue;
     }
     // Đơn không phải đơn đại lý: «còn giữ» cũng bỏ dòng phí (đơn dấu 1 mà bên đặt đã thôi được hưởng — nợ phí không phải tiền khách bên đặt cầm).

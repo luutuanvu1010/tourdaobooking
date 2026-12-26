@@ -18,13 +18,14 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // Thẻ «Đối tác nợ» của Sổ công nợ — phần 1 của việc tách hai luồng tiền (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md, chủ duyệt 24/12/2026). Chỉ thêm
-    // hiển thị: KHÔNG migration, không đổi ô quyền, không đổi công thức «Công nợ đại lý», không ghi dòng sổ nào. Số 3.121 và ngày là TẠM: chỉnh nếu bản khác phát hành trước.
+    // hiển thị: KHÔNG migration, không đổi ô quyền, không ghi dòng sổ nào. Công thức «Công nợ đại lý» chỉ đổi ở đơn cách cũ đã có «Công ty trả» (ADR-0290, chủ 26/12/2026 «ok»). Số 3.121 và ngày là TẠM: chỉnh nếu bản khác phát hành trước.
     version: "3.121",
     date: "2026-12-26",
     items: [
       { kind: "moi", text: "Sổ công nợ có thêm thẻ «Đối tác nợ»: mỗi đối tác còn phải trả Tour Đảo bao nhiêu, cộng từ Phiếu công nợ của từng đơn, kể cả đối tác chưa có dòng nào trong sổ." },
       { kind: "moi", text: "Thẻ «Đối tác nợ» tách bốn ô tổng (quá hạn, trả sau trong hạn, thanh toán ngay chưa trả, Tour Đảo cần trả lại), có ô tìm, nút lọc và nút «Mở Phiếu» ở từng đơn." },
       { kind: "moi", text: "Khoản đối tác đã bấm «Đã chuyển tiền» mà Kế toán chưa xác nhận được ghi ngay trên hàng của đối tác, để không ai gọi đòi người đã chuyển." },
+      { kind: "sua", text: "Đơn theo cách cũ mà Tour Đảo đã trả lại tiền cho đối tác: Phiếu công nợ nay trừ khoản đã trả, không còn báo nợ lại đối tác." },
       { kind: "doi", text: "Phiếu công nợ của đơn theo cách cũ: dòng «Tour Đảo nợ đại lý» nay ghi «Tour Đảo cần trả lại đối tác»." },
     ],
   },

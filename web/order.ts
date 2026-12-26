@@ -1638,7 +1638,7 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
       h("ul", { class: "pay-list" }, ...p.dong.map((d) => h("li", null, `${d.ten} — ${d.mienPhi ? CHU_MIEN_PHI : vnd(d.giaDaiLy)}${d.thieuMuc ? ` (${CHU_THIEU_MUC})` : ""}`))),
       dong("Tổng công nợ", vnd(p.tong), "tong"),
       ...(luatSoMoi(order) ? dongDaThu(p.daThu).map((d) => dong(d.nhan, vnd(d.so), d.khoa)) : [dong("Đã thu", vnd(p.daThu), "da-thu")]),
-      p.daTraLai ? dong(NHAN_DA_TRA_LAI, vnd(p.daTraLai), "da-tra-lai") : null, // ADR-0283 Đ7
+      p.daTraLai ? dong(NHAN_DA_TRA_LAI, vnd(p.daTraLai), "da-tra-lai") : null, // ADR-0283 Đ7; đơn cách cũ: ADR-0290
       // Chiều ngược của đơn cũ gọi cùng tên với trang đơn, cột «Còn thu» và thẻ «Đối tác nợ» (đặc tả 2026-12-24-man-tong-no-doi-tac câu 2); đơn theo cách ghi sổ mới giữ tên của ADR-0283 Đ6.
       p.conLai < 0 ? dong(luatSoMoi(order) ? NHAN_NO_LAI_DOI_TAC : nhanNoDoiTac(p.conLai).nhan, vnd(-p.conLai), "con-lai") : dong("Công nợ còn lại", vnd(p.conLai), "con-lai"),
       // ADR-0287 mục 2, 4: nợ chưa giảm mà số cần chuyển đã nhỏ hơn ⇒ số cần chuyển là dòng nhấn mạnh DUY NHẤT, đứng ngay trên mã QR cùng câu nói nó khác «Công nợ còn lại».

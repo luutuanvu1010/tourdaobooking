@@ -3259,7 +3259,7 @@ export interface MocSoLuongADto { ngay: string | null; tuLuc: string | null }
  * từ đơn đi theo đơn — ADR-0165 Đ2, ADR-0238 Đ4). `hanTra` (ISO UTC) chỉ đơn Trả sau đã có hạn; `quaHan` = đã HẾT ÂN HẠN còn nợ (cùng hàm `quaHan` của màn Hạn mức trả sau —
  * đơn Thanh toán ngay không bao giờ «quá hạn»). `choXacNhan` = phần «Công nợ còn lại» đang chờ Kế toán xác nhận: khoản nộp của đối tác, khoản «Công ty thu» chờ đối chiếu và tiền mặt nhân viên thu hộ (ADR-0287), không vượt số còn lại.
  * `nguoiDoiTacGiu` = tiền khách người của đối tác đang giữ, chưa nộp về Công ty; chỉ có khi khác 0, KHÔNG kèm tên hay mã người giữ.
- * `daTraLai` = «Tour Đảo đã trả lại đối tác», chỉ có khi khác 0 (đơn theo cách ghi sổ mới sau bước chốt, ADR-0283 Đ7): Công nợ còn lại = Tổng − Đã thu + số này.
+ * `daTraLai` = «Tour Đảo đã trả lại đối tác», chỉ có khi khác 0 (đơn theo cách ghi sổ mới sau bước chốt, ADR-0283 Đ7; đơn cách cũ đã có «Công ty trả», ADR-0290): Công nợ còn lại = Tổng − Đã thu + số này.
  * `thieuMuc`: có dòng dịch vụ chưa có mức hoa hồng, dòng đó tính theo giá bán lẻ.
  */
 export interface DoiTacNoDonDto {
@@ -3538,7 +3538,7 @@ export interface PhieuCongNoDto {
   dong: { ten: string; giaDaiLy: number; thieuMuc: boolean; mienPhi: boolean }[];
   tong: number;
   daThu: number;
-  /** ADR-0283 Đ7: Tour Đảo đã trả lại đối tác — chỉ ở đơn theo luật sổ mới đã qua bước «Đối tác đã trả đủ», khác 0. Khi đó `conLai` = `tong` − `daThu` + số này. */
+  /** Tour Đảo đã trả lại đối tác, chỉ có khi khác 0 — đơn theo luật sổ mới đã qua bước «Đối tác đã trả đủ» (ADR-0283 Đ7), đơn cách cũ đã có «Công ty trả» (ADR-0290). Khi đó `conLai` = `tong` − `daThu` + số này. */
   daTraLai?: number;
   conLai: number;
   hanTra: string | null;

@@ -8,7 +8,7 @@ import { vnToday } from "../../shared/vn-date.ts";
 
 /**
  * Một đơn «được tính» đã kèm số của Phiếu. `phieu` null = đơn không có Phiếu công nợ (không phải đơn đại lý, hoặc chưa tính được tiền) ⇒ bỏ, không đoán số.
- * `daTraLai` = Tour Đảo đã trả lại đối tác (chỉ đơn theo cách ghi sổ mới sau bước chốt, ADR-0283 Đ7; đơn khác 0): Công nợ còn lại = Tổng − Đã thu + số này.
+ * `daTraLai` = Tour Đảo đã trả lại đối tác (đơn theo cách ghi sổ mới sau bước chốt, ADR-0283 Đ7; đơn cách cũ đã có «Công ty trả», ADR-0290; đơn khác 0): Công nợ còn lại = Tổng − Đã thu + số này.
  * `choKeToan` = khoản nộp của đối tác, khoản «Công ty thu» chờ đối chiếu và tiền mặt nhân viên đã thu hộ (ADR-0287), đang chờ Kế toán xác nhận.
  * `nguoiDoiTacGiu` = tiền khách mà người của đối tác (không phải chính bên đặt) đang giữ, chưa nộp về Công ty (`KetQuaCongNo.phiaDoiTacGiu`, bản vá L1): đơn vẫn nợ đủ. `hanTra` / `hetAnHan`: mốc ISO UTC của đơn Trả sau (trống khi chưa có hạn).
  */

@@ -206,7 +206,7 @@ Phiên trên máy của chủ, nhánh `claude/the-doi-tac-no-3121` từ `8bd61fb
 
 ## Sửa sau hai lượt kiểm độc lập bản 3.121 (26/12/2026; người thi công ghi)
 
-Điều phối chuyển phát hiện của người kiểm và người đánh giá giao diện. KHÔNG đụng công thức Công nợ còn lại: lỗi «Công ty trả» ở đơn cách cũ đã chốt đang chờ chủ quyết (SYSTEM-DESIGN, đoạn Sổ công nợ, ca 7).
+Điều phối chuyển phát hiện của người kiểm và người đánh giá giao diện. Lỗi «Công ty trả» ở đơn cách cũ đã chốt sửa ở mục riêng bên dưới, sau khi chủ đồng ý.
 
 | Phát hiện | Xử lý |
 |---|---|
@@ -221,4 +221,15 @@ Phiên trên máy của chủ, nhánh `claude/the-doi-tac-no-3121` từ `8bd61fb
 | Chú thích «trả sau» bằng «Đang nợ» sai ở hai ca | Đã sửa chú thích; hai ca ghi ở SYSTEM-DESIGN |
 | `src/modules/dang-ky/duyet-route.test.ts` đỏ oan khi mã ngẫu nhiên chứa «0912» | Soát trên chuỗi đã bỏ UUID, kèm ca chứng minh vẫn bắt số điện thoại thật |
 
-**Kết quả kiểm:** typecheck 0 lỗi; `npm test` 13.213 bài, 13.209 đạt, 0 đỏ, 4 bài «để sau» có sẵn; e2e 11 bộ xanh; kịch bản Chrome của thẻ 33/33, `so-cong-no-so-moi-smoke` 12/12, `so-cong-no-nop-truoc-smoke` 8/8. Đỏ trước xanh sau: bỏ `congTyCho` hoặc `phiaDoiTacGiu` khỏi thẻ thì bài đỏ; chèn số điện thoại vào nhật ký thật thì bài duyệt phiếu đăng ký đỏ.
+**Kết quả kiểm:** typecheck 0 lỗi; `npm test` 13.213 bài, 13.209 đạt, 0 đỏ, 4 bài «để sau» có sẵn; e2e 11 bộ xanh; kịch bản Chrome của thẻ 33/33 (sau phần ADR-0290: 35/35), `so-cong-no-so-moi-smoke` 12/12, `so-cong-no-nop-truoc-smoke` 8/8. Đỏ trước xanh sau: bỏ `congTyCho` hoặc `phiaDoiTacGiu` khỏi thẻ thì bài đỏ; chèn số điện thoại vào nhật ký thật thì bài duyệt phiếu đăng ký đỏ.
+
+## Phiếu của đơn cách cũ trừ khoản «Công ty trả» (ADR-0290; 26/12/2026; người thi công ghi, CHƯA có người kiểm độc lập)
+
+Lời chủ và phạm vi: ADR-0290. Sửa ở `rules.ts` (`congTyTraDonCu`, `traChuaTinh`, phép đi từng dòng dùng chung với `soSauChot`) và `congNoNhieuDon`; không màn nào có công thức riêng.
+
+- **Đỏ trước:** bảy bài đầu của `src/cong-ty-tra-don-cach-cu.test.ts` đỏ cả bảy trên mã trước khi sửa; sửa xong xanh, không đổi kỳ vọng nào của sổ vàng hay của mẫu «đơn dấu 0».
+- **Trọng tài là sổ:** phép thử ngẫu nhiên chạy lệnh thật (hướng dẫn viên thu, đối tác nộp, khách trả đối tác, quầy, hoàn khách, bớt khách, chốt, trả, huỷ lần trả, điều chỉnh hoa hồng có duyệt, phí đưa đón). Chín hạt giống, mỗi hạt 288 đơn: Phiếu = sổ ở mọi bước sau chốt.
+- **So hai bản mã:** cùng lượt đó, mọi trường của đơn chưa có «Công ty trả» và của đơn theo cách ghi sổ mới y nguyên bản 3.120 (`8bd61fb16`), khoảng 2.000 lần so mỗi hạt. Chạy lại: `git archive 8bd61fb16 src | tar -x -C <thư mục>` rồi `SO_BAN_CU=<thư mục>/src SO_VONG=8 HAT_GIONG=<số> node --test src/cong-ty-tra-don-cach-cu.test.ts`.
+- **Ba phép phá:** bỏ phần mất, cộng đôi, để giá vốn vào Phiếu ⇒ đều đỏ; hoàn nguyên.
+- **Rà nơi đọc số nợ:** đổi ở Phiếu (cả ảnh gửi đối tác), trang đơn, «Còn thu», thẻ «Đối tác nợ». Cửa mở vé, hạn mức, trần nộp, QR, nhắc hạn, cổng huỷ chỉ xét số dương: không đổi lúc trả xong, chỉ đúng hơn khi nợ tăng lại sau lần trả. «Hoàn thành», Sổ công nợ, khoá sổ tháng đọc sổ: không đổi.
+- **Không áp:** tiền trả ghi bằng yêu cầu điều chỉnh (câu còn mở của ADR-0290).

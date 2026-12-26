@@ -386,6 +386,12 @@ await muc("T", "ZN1050", 500);
 const T1 = await lapGium("Khách T", "T", dv("ZN1050", 1_050_000, vnDate(8), false));
 dung(await call(KT2, "POST", `/api/orders/${T1.id}/payments`, { soTien: 500_000, hinhThuc: "CASH", nguoiThu: { partyId: BEN.M } }), 201, "Kế toán ghi người của tổ chức đã thu 500.000");
 const M0 = await lapGium("Khách M Cũ", "M", dv("ZN400", 400_000, vnDate(6), false));
+// Z2: đơn CÁCH CŨ, hướng dẫn viên thu đủ 6.250.000, đã chốt, Công ty trả lại 250.000 ⇒ Phiếu có dòng «đã trả lại», còn phải trả lại 1.000.000 (ADR-0290).
+const Z2 = await lapGium("Khách Z Hai", "Z", dv("ZN6250", 6_250_000, vnDate(0), false));
+sql(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES ('${crypto.randomUUID()}', '${Z2.id}', 'HANDLE', '${HDV_PARTY}', 'PENDING', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z', NULL, '2026-12-01T00:00:00.000Z', NULL)`);
+dung(await call(HDV, "POST", `/api/orders/${Z2.id}/payments`, { soTien: 6_250_000, hinhThuc: "CASH", nguoiThu: "toi" }), 201, "hướng dẫn viên thu 6.250.000");
+dung(await call(KT2, "POST", `/api/orders/${Z2.id}/delivered`, {}), 200, "bước chốt Z2");
+dung(await call(KT2, "POST", "/api/ledger/settlements", { chieu: "tra", partyId: BEN.Z, phanBo: [{ orderId: Z2.id, soTien: 250_000 }] }), 201, "Công ty trả 250.000");
 dung(await call(CHU, "POST", "/api/moc-so-luong-a", { ngay: vnDate(0), tuLucDaDoc: null }), 200, "đặt ngày bắt đầu trên D1 tạm");
 // M1: hướng dẫn viên thu hộ 1.050.000, Kế toán xác nhận, chốt ⇒ Tour Đảo nợ lại 52.500. M2: hướng dẫn viên báo thu 500.000, CHỜ Kế toán.
 const M1 = await lapGium("Khách M Một", "M", dv("ZN1050", 1_050_000, vnDate(0), false));
@@ -439,6 +445,18 @@ for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     assert.equal(await p.ev(noOverflowX), true);
     await chup(p, `09-so-moi-chi-tiet-${hau}`, khung);
     await axe(p, `chi tiết đối tác, cách ghi sổ mới ${hau}`);
+  });
+  p.close();
+}
+// ---- 8b. Phiếu của đơn cách cũ đã có «Công ty trả» (ADR-0290) ----
+for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
+  const p = await moTrang(KT, `/order?phieu=1&id=${Z2.id}`, khung);
+  await p.waitFor(`!!document.querySelector('[data-so="con-lai"]')`, "Phiếu của Z2", 15000);
+  await b.step(`${hau}-phieu-tra-cu`, `${hau}: Phiếu của đơn cách cũ sau khi Công ty trả lại 250.000 — bốn dòng cộng ra đúng số còn lại 1.000.000`, async () => {
+    await sleep(300);
+    assert.deepEqual([await p.ev(chu('[data-so="tong"]')), await p.ev(chu('[data-so="da-thu"]')), await p.ev(chu('[data-so="da-tra-lai"]')), await p.ev(chu('[data-so="con-lai"]'))],
+      ["Tổng công nợ: 5.000.000 ₫", "Đã thu: 6.250.000 ₫", "Tour Đảo đã trả lại đối tác: 250.000 ₫", "Tour Đảo cần trả lại đối tác: 1.000.000 ₫"]);
+    await chup(p, `12-phieu-cong-ty-tra-${hau}`, khung);
   });
   p.close();
 }
