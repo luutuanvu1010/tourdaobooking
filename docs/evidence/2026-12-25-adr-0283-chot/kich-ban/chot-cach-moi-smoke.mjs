@@ -154,7 +154,11 @@ try {
       dung(await call(KT, "POST", "/api/ledger/settlements", { chieu: "nop", partyId: PTY_HDV, phanBo: [{ orderId: id, soTien: 1050000 }] }), 201, "hướng dẫn viên nộp");
       p = await moDon(KT, id, khung);
       await moPhieu(p);
-      const so = await p.ev("Object.fromEntries([...document.querySelectorAll('[data-khoi=\"phieu-cong-no\"] [data-so]')].map((x) => [x.dataset.so, x.textContent.replace(/\\s+/g, ' ').trim()]))");
+      // ADR-0295 Đ-D2 (27/12/2026): phiếu luôn có sẵn dòng lớn «Số cần chuyển» (`[data-so="can-chuyen"]`), ẨN khi không có mã QR ⇒ chỉ đọc các dòng đang hiện, và khẳng định dòng đó ẩn
+      // (đơn hết nợ, không có mã); không có mã thì mục gập «Xem chi tiết công nợ» MỞ sẵn và hộp giữ tên phiếu.
+      assert.deepEqual(await p.ev("[...document.querySelectorAll('[data-khoi=\"phieu-cong-no\"] [data-so=\"can-chuyen\"]')].map((x) => [x.hidden, x.textContent])"), [[true, ""]], "hết nợ: không có số cần chuyển");
+      assert.equal(await p.ev("(() => { const n = document.querySelector('.sheet [aria-controls][aria-expanded]'); const k = document.querySelector('.sheet [data-khoi=\"phieu-chi-tiet\"]'); return (n ? n.getAttribute('aria-expanded') + '/' + n.innerText.trim() : 'không có nút gập') + '|' + (!!k && k.getClientRects().length > 0) + '|' + (document.querySelector('.sheet .sheet-title')?.textContent ?? '').trim(); })()"), "true/Xem chi tiết công nợ|true|Phiếu công nợ với Tour Đảo");
+      const so = await p.ev("Object.fromEntries([...document.querySelectorAll('[data-khoi=\"phieu-cong-no\"] [data-so]')].filter((x) => x.getClientRects().length > 0).map((x) => [x.dataset.so, x.textContent.replace(/\\s+/g, ' ').trim()]))");
       assert.deepEqual(so, { tong: "Tổng công nợ: 997.500 ₫", "da-thu": "Đã thu: 2.047.500 ₫", "da-tra-lai": "Tour Đảo đã trả lại đối tác: 1.050.000 ₫", "con-lai": "Công nợ còn lại: 0 ₫" });
       await chup(p, `04-phieu-sau-chot-${h}`, khung); await axe(p, `phiếu sau chốt ${h}`); await xong(p, "phiếu sau chốt");
       p.close();

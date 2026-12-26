@@ -14,6 +14,7 @@
 // BẢN CHÉP 06/12/2026 của docs/evidence/2026-10-26-xac-nhan-don/kich-ban/xac-nhan-smoke.mjs (bản 26/10 là hồ sơ có ngày, giữ nguyên). Bản 26/10 chạy lại 06/12 trên bản
 // chính: 6 ✓ / 3 ✗ (đã ghi «đỏ sẵn ở gốc 44177e57c, kiểm 2026-12-05» ở bảng docs/KICH-BAN-CHROME.md). Mỗi chỗ đổi có dòng «[06/12]»:
 //   - bước 3: hộp hỏi lại «Còn vé, xác nhận đơn» — đợt G1 đổi nút đồng ý sang `.nut[data-tong="nguy-hiem"]` (bản 26/10 chờ `.btn-danger` tới hết giờ); 3b đổ theo.
+//   - [ADR-0295 Đ-F1, 27/12/2026] bước 3b, 2c: nút nay tên «Biên lai khách lẻ» ở mọi vai; 3b thêm soi nút «Đóng» của hộp. Dòng dưới là lời của bản 06/12.
 //   - bước 3b, 2c: nút ảnh gửi khách đổi tên — văn phòng «Xem ảnh gửi khách» (bảng tham chiếu đợt 2, chủ chọn 05/11), tài khoản Đối tác «Tạo biên nhận cho khách»
 //     (ADR-0182 Đ2 mục 1). Phép so «người xét duyệt không thấy biên nhận» ở 2c của bản 26/10 tìm tên cũ nên luôn đúng — bản này so với tên đang dùng.
 //   - bước 7: dải số Điều phối xe viết thường từ khung gốc đợt B (24/11): ô «Chưa xác nhận» thay chữ hoa «CHƯA XÁC NHẬN».
@@ -179,7 +180,9 @@ try {
     khongLo(await p.ev("document.querySelector('main').innerText"), "trang đơn chờ của người xét duyệt");
     // [06/12] Nút «Xem biên nhận» đổi tên «Xem ảnh gửi khách» (bảng tham chiếu đợt 2, chủ chọn 05/11; lần lưu 1c1e71603) — bản 26/10 tìm tên cũ nên phép so «không thấy»
     // luôn đúng. So lại với tên đang dùng cho văn phòng; ý kiểm giữ nguyên (đơn đang chờ: người xét duyệt không có nút ảnh gửi khách — `anhXacNhanLuc` của web/order.ts).
-    assert.equal(await p.ev(nut("Xem ảnh gửi khách")), false, "người xét duyệt không thấy nút ảnh gửi khách");
+    // ADR-0295 Đ-F1 (27/12/2026): nút nay tên «Biên lai khách lẻ» ở mọi vai (tên cũ «Xem ảnh gửi khách», «Tạo biên nhận cho khách») — so với tên đang dùng, và soi cả `data-action` để phép so không «luôn đúng» khi tên lại đổi.
+    assert.equal(await p.ev(nut("Biên lai khách lẻ")), false, "người xét duyệt không thấy nút ảnh gửi khách");
+    assert.equal(await p.ev(`!!document.querySelector('main [data-action="send-confirmation"]')`), false, "người xét duyệt không có nút ảnh gửi khách (theo data-action)");
     assert.equal(await p.ev(noCode), "");
     assert.equal(await p.ev(noOverflowX), true);
     await axe(p, "Kế toán bảng 390");
@@ -215,10 +218,19 @@ try {
 
   // ---- 3b) Đối tác thấy đã xác nhận + ảnh --------------------------------------------------------------------------------------------------------------------
   p = await env.as(DOITAC, `/order?id=${dA}`, MOB);
-  await b.step("3b", `390 Đối tác mở lại đơn: đã xác nhận, không còn dải chờ / Rút lại, có «Tạo biên nhận cho khách»${axeNote()}`, async () => {
-    // [06/12] Tài khoản Đối tác thấy chữ «Tạo biên nhận cho khách» (ADR-0182 Đ2 mục 1; bảng tham chiếu dòng cùng tên) thay «Xem biên nhận» của bản 26/10.
-    await p.waitFor(`!document.querySelector('[data-khoi="cho-xac-nhan"]') && ${nut("Tạo biên nhận cho khách")}`, "đã xác nhận", 12000);
+  await b.step("3b", `390 Đối tác mở lại đơn: đã xác nhận, không còn dải chờ / Rút lại, có «Biên lai khách lẻ»; hộp mở ra có nút «Đóng»${axeNote()}`, async () => {
+    // [06/12] Tài khoản Đối tác thấy chữ «Tạo biên nhận cho khách» (ADR-0182 Đ2 mục 1) thay «Xem biên nhận» của bản 26/10.
+    // ADR-0295 Đ-F1 (27/12/2026): nút nay tên «Biên lai khách lẻ» ở mọi vai, cùng `data-action="send-confirmation"`; hai tên cũ đã bỏ; hộp «Ảnh gửi khách» có nút «Đóng» (`.confirm-close`).
+    await p.waitFor(`!document.querySelector('[data-khoi="cho-xac-nhan"]') && ${nut("Biên lai khách lẻ")}`, "đã xác nhận", 12000);
+    assert.equal(await p.ev(`document.querySelector('main [data-action="send-confirmation"]')?.innerText.trim() ?? null`), "Biên lai khách lẻ");
+    assert.equal(await p.ev(nut("Tạo biên nhận cho khách")), false, "tên cũ đã bỏ");
+    assert.equal(await p.ev(nut("Xem ảnh gửi khách")), false, "tên cũ đã bỏ");
     await chup(p, "3b-doi-tac-da-xac-nhan-390", MOB);
+    await p.ev(`document.querySelector('main [data-action="send-confirmation"]').click(), true`);
+    await p.waitFor(`!!document.querySelector('.confirm-root .confirm-close')`, "hộp ảnh gửi khách có nút Đóng", 15000);
+    assert.equal(await p.ev(`document.querySelector('.confirm-root .confirm-close').innerText.trim()`), "Đóng");
+    await p.ev(`document.querySelector('.confirm-root .confirm-close').click(), true`);
+    await p.waitFor(`!document.querySelector('.confirm-root')`, "nút Đóng đóng hộp", 8000);
     assert.equal(await p.ev(nut("Rút đơn về để sửa") /* [26/12] tên nút đổi 22/12 (rà tên nút lượt 1) */), false);
     await axe(p, "Đối tác đã xác nhận 390");
     loiConsole(p, "Đối tác đã xác nhận");

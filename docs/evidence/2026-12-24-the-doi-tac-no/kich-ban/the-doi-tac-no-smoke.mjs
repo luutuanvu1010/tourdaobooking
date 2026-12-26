@@ -140,6 +140,13 @@ const X1 = await lapGium("Khách X", "X", dv("ZN400", 400_000, vnDate(9), false)
   if (trg) sql(trg);
 }
 
+// ADR-0295 Đ-D2 (27/12/2026): bảng dịch vụ và các số cộng trừ của phiếu nằm trong mục gập «Xem chi tiết công nợ» — ĐÓNG sẵn khi phiếu có mã QR (hộp tên «Quét QR thanh toán»), MỞ sẵn khi không có mã (hộp giữ tên phiếu).
+// Trả "<aria-expanded>/<chữ nút gập>|<thân có hiện>|<tên hộp>". `chu()` đọc được cả phần tử đang ẩn (innerText của phần tử không vẽ = textContent) nên phải soi riêng trạng thái gập, rồi MỞ mục gập trước khi đọc số.
+const mucGap = `(() => { const n = document.querySelector('.sheet [aria-controls][aria-expanded]'); const k = document.querySelector('.sheet [data-khoi="phieu-chi-tiet"]'); return (n ? n.getAttribute('aria-expanded') + '/' + n.innerText.trim() : 'không có nút gập') + '|' + (!!k && k.getClientRects().length > 0) + '|' + (document.querySelector('.sheet .sheet-title')?.textContent ?? '').trim(); })()`;
+const GAP_DONG = "false/Xem chi tiết công nợ|false|Quét QR thanh toán";
+const GAP_MO_CO_MA = "true/Xem chi tiết công nợ|true|Quét QR thanh toán";
+const GAP_MO_SAN = "true/Xem chi tiết công nợ|true|Phiếu công nợ với Tour Đảo";
+const moGap = `(document.querySelector('.sheet [aria-controls][aria-expanded="false"]')?.click(), true)`;
 const chu = (sel) => `((el) => el ? el.innerText.replace(/\\s+/g, ' ').trim() : null)(document.querySelector(${JSON.stringify(sel)}))`;
 const hangNo = (k) => chu(`#dtn-ds [data-doi-tac="${BEN[k]}"]`);
 const bam = (sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.click(); return true; })()`;
@@ -336,6 +343,7 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
   await p.waitFor(`!!document.querySelector('[data-so="con-lai"]')`, "Phiếu công nợ của đơn 2 tự mở", 15000);
   await b.step(`${hau}-phieu`, `${hau}: «Mở Phiếu» của đơn 2 — Phiếu ghi Tổng công nợ 950.000 ₫, Đã thu 500.000 ₫, Công nợ còn lại 450.000 ₫ (bằng số ở thẻ — ví dụ 8)`, async () => {
     await sleep(300);
+    assert.equal(await p.ev(mucGap), GAP_MO_SAN, "ADR-0295 Đ-D2: phiếu không có mã QR ⇒ mục gập mở sẵn, hộp giữ tên phiếu");
     assert.deepEqual([await p.ev(chu('[data-so="tong"]')), await p.ev(chu('[data-so="da-thu"]')), await p.ev(chu('[data-so="con-lai"]'))], ["Tổng công nợ: 950.000 ₫", "Đã thu: 500.000 ₫", "Công nợ còn lại: 450.000 ₫"]);
   });
   p.close();
@@ -343,6 +351,7 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
   await p.waitFor(`!!document.querySelector('[data-so="con-lai"]')`, "Phiếu công nợ của đơn B tự mở", 15000);
   await b.step(`${hau}-phieu-b`, `${hau}: Phiếu của đơn mà Tour Đảo cần trả lại gọi cùng một tên với thẻ: «Tour Đảo cần trả lại đối tác: 50.000 ₫»`, async () => {
     await sleep(300);
+    assert.equal(await p.ev(mucGap), GAP_MO_SAN, "ADR-0295 Đ-D2: phiếu không có mã QR ⇒ mục gập mở sẵn, hộp giữ tên phiếu");
     assert.equal(await p.ev(chu('[data-so="con-lai"]')), "Tour Đảo cần trả lại đối tác: 50.000 ₫");
     await chup(p, `07-phieu-b-${hau}`, khung);
   });
@@ -461,6 +470,7 @@ for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
   await p.waitFor(`!!document.querySelector('[data-so="con-lai"]')`, "Phiếu của Z2", 15000);
   await b.step(`${hau}-phieu-tra-cu`, `${hau}: Phiếu của đơn cách cũ sau khi Công ty trả lại 250.000 — bốn dòng cộng ra đúng số còn lại 1.000.000`, async () => {
     await sleep(300);
+    assert.equal(await p.ev(mucGap), GAP_MO_SAN, "ADR-0295 Đ-D2: phiếu không có mã QR ⇒ mục gập mở sẵn, hộp giữ tên phiếu");
     assert.deepEqual([await p.ev(chu('[data-so="tong"]')), await p.ev(chu('[data-so="da-thu"]')), await p.ev(chu('[data-so="da-tra-lai"]')), await p.ev(chu('[data-so="con-lai"]'))],
       ["Tổng công nợ: 5.000.000 ₫", "Đã thu: 6.250.000 ₫", "Tour Đảo đã trả lại đối tác: 250.000 ₫", "Tour Đảo cần trả lại đối tác: 1.000.000 ₫"]);
     await chup(p, `12-phieu-cong-ty-tra-${hau}`, khung);
@@ -481,6 +491,7 @@ for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
       await p.waitFor(`!!document.querySelector('[data-so="con-lai"]')`, "phiếu mở", 8000);
       await sleep(400);
       assert.equal(await p.ev(`document.querySelector('.qr-khung canvas').hidden`), nut !== "Quét QR thanh toán", "chỉ còn nợ mới có mã QR");
+      assert.equal(await p.ev(mucGap), nut === "Quét QR thanh toán" ? GAP_DONG : GAP_MO_SAN, "ADR-0295 Đ-D2: có mã thì mục gập đóng sẵn, không có mã thì mở sẵn");
       await chup(p, `15-doi-tac-${ten}`, MOB);
     });
     p.close();

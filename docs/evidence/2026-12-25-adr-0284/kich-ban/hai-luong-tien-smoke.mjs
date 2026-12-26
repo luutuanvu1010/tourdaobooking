@@ -494,8 +494,15 @@ try {
       await bam(p, '[data-action="cong-no-dai-ly"]');
       await p.waitFor(shown('[data-khoi="nhan-vien-cho"]'), "phiếu công nợ ghi khoản chờ", 8000);
       assert.equal(await p.ev(txt('[data-khoi="nhan-vien-cho"]')), "Đã báo thu, chờ Kế toán xác nhận: 550.000 ₫");
-      await p.waitFor("document.querySelector('.qr-dong')?.innerText.includes('447.500')", "QR trừ phần đang chờ", 8000);
+      // ADR-0295 Đ-D2 (27/12/2026): dưới mã chỉ còn ba dòng tài khoản (không còn dòng «Số tiền») ⇒ số của mã đọc ở dòng lớn «Số cần chuyển»; bảng dịch vụ và các số cộng trừ nằm trong
+      // mục gập «Xem chi tiết công nợ», đóng sẵn khi có mã; khoản chờ và câu «chuyển đúng số này» đứng NGOÀI mục gập. Kế toán thuần: hộp giữ tên «Phiếu công nợ với Tour Đảo».
       const PHIEU = '[data-khoi="phieu-cong-no"]';
+      await p.waitFor(`!document.querySelector('${PHIEU} .qr-anh')?.hidden && (document.querySelector('${PHIEU} [data-so="can-chuyen"]')?.innerText ?? '').includes('447.500')`, "QR trừ phần đang chờ", 8000);
+      const dongQr = await p.ev(`[...document.querySelectorAll('${PHIEU} .qr-dong:not([hidden]) > *')].map((x) => x.innerText.replace(/\\s+/g, ' ').trim())`);
+      assert.ok(dongQr.length === 3 && /^Chủ tài khoản: /.test(dongQr[1]) && /^Nội dung: /.test(dongQr[2]) && !dongQr.some((x) => /Số tiền/.test(x)), `ba dòng tài khoản dưới mã: ${JSON.stringify(dongQr)}`);
+      assert.equal(await p.ev(`(() => { const n = document.querySelector('.sheet [aria-controls][aria-expanded]'); const k = document.querySelector('.sheet [data-khoi="phieu-chi-tiet"]'); return (n ? n.getAttribute('aria-expanded') + '/' + n.innerText.trim() : 'không có nút gập') + '|' + (!!k && k.getClientRects().length > 0) + '|' + (document.querySelector('.sheet .sheet-title')?.textContent ?? '').trim(); })()`), "false/Xem chi tiết công nợ|false|Phiếu công nợ với Tour Đảo");
+      assert.equal(await p.ev(`document.querySelectorAll('.sheet [data-so="can-chuyen"]').length`), 1, "«Số cần chuyển» chỉ một lần");
+      assert.equal(await p.ev(`!!document.querySelector('[data-khoi="phieu-chi-tiet"] [data-khoi="nhan-vien-cho"], [data-khoi="phieu-chi-tiet"] [data-khoi="chuyen-dung-so"]')`), false, "khoản chờ và câu «chuyển đúng số này» nằm ngoài mục gập");
       assert.equal(await p.ev(txt(`${PHIEU} [data-so="can-chuyen"]`)), "Số cần chuyển: 447.500 ₫");
       assert.deepEqual(await p.ev(`[...document.querySelectorAll('${PHIEU} > [data-so] strong')].map((x) => x.textContent)`), ["447.500 ₫"], "chỉ số cần chuyển in đậm");
       assert.match(await p.ev(txt(`${PHIEU} [data-khoi="chuyen-dung-so"]`)), /không chuyển theo «Công nợ còn lại»/);

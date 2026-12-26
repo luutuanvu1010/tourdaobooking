@@ -49,7 +49,11 @@ const chup = async (p, ten, khung) => {
 const nut = (p, chu) => p.ev(`[...document.querySelectorAll('button')].some((x) => x.getClientRects().length > 0 && x.innerText.trim() === ${JSON.stringify(chu)})`);
 const bam = (p, chu) => p.ev(`(() => { const x = [...document.querySelectorAll('button')].find((e) => e.getClientRects().length > 0 && e.innerText.trim() === ${JSON.stringify(chu)}); if (!x) return false; x.click(); return true; })()`);
 const chuTrang = (p) => p.ev(`document.body.innerText.replace(/\\s+/g, ' ')`);
-const NUT_PHIEU = "Thanh toán đơn này cho công ty Tour Đảo";
+// ADR-0295 Đ-D1 (27/12/2026): Bán hàng làm thay thấy «Quét QR thanh toán» khi đơn còn nợ; tài khoản CHỈ giữ quyền Kế toán thấy «Phiếu công nợ». Tên cũ «Thanh toán đơn này cho công ty Tour Đảo» đã bỏ.
+const NUT_PHIEU = "Quét QR thanh toán";
+const NUT_PHIEU_KT = "Phiếu công nợ";
+// ADR-0295 Đ-D2: bảng dịch vụ và các số cộng trừ nằm trong mục gập «Xem chi tiết công nợ» — ĐÓNG sẵn khi phiếu có mã QR, MỞ sẵn khi không có mã. Trả "<aria-expanded>|<thân có hiện>|<tên hộp>".
+const mucGap = (p) => p.ev(`(() => { const n = document.querySelector('.sheet [aria-controls][aria-expanded]'); const k = document.querySelector('.sheet [data-khoi="phieu-chi-tiet"]'); return (n ? n.getAttribute('aria-expanded') + '/' + n.innerText.trim() : 'không có nút gập') + '|' + (!!k && k.getClientRects().length > 0) + '|' + (document.querySelector('.sheet .sheet-title')?.textContent ?? '').trim(); })()`);
 
 // Gieo: tài khoản nhận tiền công ty, dịch vụ không cần xác nhận, hồ sơ bên đặt cá nhân KHÔNG tài khoản (vai Đại lý du lịch) với mức hoa hồng riêng 10%.
 const ct = env.sql("SELECT party_id FROM v_pty_owner_company LIMIT 1")[0]?.party_id;
@@ -90,6 +94,14 @@ const buoc = async (khung, hau) => {
     assert.equal(await bam(p, NUT_PHIEU), true);
     await p.waitFor(`!!document.querySelector('[data-action="ghi-thay"]')`, "nút Ghi đối tác đã chuyển tiền");
     assert.equal(await p.ev(`!!document.querySelector('[data-khoi="phieu-cong-no"] canvas.qr-anh:not([hidden])')`), true, "phiếu có QR");
+    // ADR-0295 Đ-D2: có mã ⇒ hộp tên «Quét QR thanh toán», «Số cần chuyển» một lần, mục gập đóng sẵn; mở ra thì hai số đúng giá đại lý. Đóng lại trước khi chụp.
+    assert.equal(await mucGap(p), "false/Xem chi tiết công nợ|false|Quét QR thanh toán");
+    assert.deepEqual(await p.ev(`[...document.querySelectorAll('.sheet [data-so="can-chuyen"]')].map((x) => x.innerText.replace(/\\s+/g, ' ').trim())`), [`Số cần chuyển: ${GIA_DAI_LY} ₫`]);
+    await p.ev(`document.querySelector('.sheet [aria-controls][aria-expanded="false"]').click(), true`);
+    assert.equal(await mucGap(p), "true/Xem chi tiết công nợ|true|Quét QR thanh toán");
+    assert.equal(await p.ev(`document.querySelector('.sheet [data-so="tong"]').innerText.replace(/\\s+/g, ' ').trim()`), `Tổng công nợ: ${GIA_DAI_LY} ₫`);
+    assert.equal(await p.ev(`document.querySelector('.sheet [data-so="con-lai"]').innerText.replace(/\\s+/g, ' ').trim()`), `Công nợ còn lại: ${GIA_DAI_LY} ₫`);
+    await p.ev(`document.querySelector('.sheet [aria-controls][aria-expanded="true"]').click(), true`);
     await chup(p, `02a-phieu-co-qr-${hau}`, khung);
     await p.ev(`document.querySelector('[data-action="ghi-thay"]').click(), true`);
     await p.waitFor(`!!document.querySelector('[data-khoi="form-nop"]')`, "biểu mẫu ghi thay");
@@ -120,14 +132,15 @@ const buoc = async (khung, hau) => {
   });
   p.close();
   p = await env.as(KT, `/order?id=${don.id}`, khung);
-  await p.waitFor(`[...document.querySelectorAll('button')].some((x) => x.innerText.trim() === ${JSON.stringify(NUT_PHIEU)})`, "đơn của Kế toán nạp xong");
+  await p.waitFor(`[...document.querySelectorAll('button')].some((x) => x.innerText.trim() === ${JSON.stringify(NUT_PHIEU_KT)})`, "đơn của Kế toán nạp xong");
   await b.step(`${hau}-4`, `${hau}: Kế toán — thẻ Thanh toán KHÔNG có nút «Bên kia đã nhận» cho lời khai ghi kèm khoản nộp đang chờ (sửa sau kiểm); mở phiếu ⇒ dòng «Khách đã trả đối tác ${KHACH_TRA} ₫» ngay trên «Xác nhận đã nhận»${axeNote()}`, async () => {
     // Sửa sau kiểm (ADR-0246 Đ4): lời khai được công nhận cùng lần «Xác nhận đã nhận» của khoản nộp ⇒ không có nút riêng. Đợi khối Kế toán của thẻ Thanh toán dựng xong rồi mới khẳng định vắng.
     await p.waitFor(`[...document.querySelectorAll('button')].some((x) => x.innerText.trim() === 'Sửa khoản thu đã ghi')`, "khối Kế toán của thẻ Thanh toán");
     assert.equal(await p.ev(`!!document.querySelector('[data-action="ben-kia-da-nhan"]')`), false, "không có nút «Bên kia đã nhận» khi khoản nộp còn chờ");
     assert.equal(await nut(p, "Bên kia đã nhận"), false);
     await chup(p, `04a-ke-toan-the-thanh-toan-${hau}`, khung);
-    assert.equal(await bam(p, NUT_PHIEU), true);
+    assert.equal(await nut(p, NUT_PHIEU), false, "ADR-0295 Đ-D1: Kế toán thuần không thấy «Quét QR thanh toán»");
+    assert.equal(await bam(p, NUT_PHIEU_KT), true);
     await p.waitFor(`!!document.querySelector('[data-action="xac-nhan-nop"]')`, "nút xác nhận khoản nộp");
     const kem = await p.ev(`(() => { const k = document.querySelector('[data-khoan-nop][data-trang-thai="PENDING"] [data-khoi="khach-da-tra-kem"]'); return k ? k.innerText.trim() : null; })()`);
     assert.equal(kem, `Khách đã trả đối tác ${KHACH_TRA} ₫`.replace(" ₫", " ₫"));
@@ -147,6 +160,7 @@ const buoc = async (khung, hau) => {
     const t = await chuTrang(p);
     assert.match(t, /Kế toán đã xác nhận/);
     assert.match(t, /Công nợ còn lại: 0/);
+    assert.equal(await mucGap(p), "true/Xem chi tiết công nợ|true|Phiếu công nợ với Tour Đảo", "ADR-0295 Đ-D2: hết nợ, không có mã ⇒ mục gập mở sẵn");
     assert.equal(await p.ev(`!!document.querySelector('[data-khoi="khach-da-tra-kem"]')`), false, "lời khai đã được công nhận cùng lần xác nhận");
     await chup(p, `05-da-xac-nhan-${hau}`, khung);
     await axe(p, `phiếu sau xác nhận ${hau}`);
