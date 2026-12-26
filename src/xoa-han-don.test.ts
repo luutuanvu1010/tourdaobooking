@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
 import { A, ACC, ADM, B, H, INTERN, LAI, PARTNER, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
+import { seedStaff } from "../tests/audit/harness.mjs";
 import { hashPin } from "./modules/staff/password.ts";
 
 type W = ReturnType<typeof setup>;
@@ -111,7 +112,9 @@ test("tiêu chí 1: chỉ Toàn quyền và Quản trị; Quản trị xem đư�
   const w = dung();
   const x = await donThu(w, 100000);
   await xoa(w, x.id);
-  for (const as of [A, B, H, ACC, PARTNER, INTERN]) {
+  const QL = "12121212-1212-4212-8212-121212121212"; // Quản lý bán hàng có «Quyền xoá»: đưa được đơn vào «Dữ liệu đã xoá» nhưng không xoá hẳn
+  seedStaff(w.sqlite, { id: QL, phone: "0900000012", name: "Quản Lý", perms: ["SALES", "SALES_MANAGER", "DATA_TRASH"] });
+  for (const as of [A, B, H, ACC, PARTNER, INTERN, QL]) {
     assert.equal((await xoaHan(w, [x.id], as)).status, 403, as);
     assert.equal((await w.call("POST", "/api/orders/xoa-han/xem-truoc", { as, body: { ids: [x.id] } })).status, 403, as);
   }

@@ -27,6 +27,10 @@ async function xoaMotNhom(db: D1Database, xh: XoaHanCtx, nhom: readonly DonXet[]
   try {
     const dem = await Promise.all(nhom.map(async (d) => ({ d, cuaMinh: await xoaHanDonHang.dem(db, d.id), khac: await xh.dem(d.id) })));
     const ids = nhom.map((d) => d.id);
+    // Khoản tiền chen vào SAU lúc xét mà TRƯỚC lúc đếm thì câu gác số dòng không thấy ⇒ xét lại sau khi đếm: đổi thì dừng, để người bấm xem trước lại (và xác nhận chứng từ).
+    const lai = await xetDon(db, xh, ids);
+    const dau = (ds: readonly DonXet[]) => JSON.stringify([...ds].sort((a, b) => a.id.localeCompare(b.id)));
+    if (dau(lai) !== dau(nhom)) return CAU_XOA_HAN.vua_doi;
     await db.batch([
       ...nhom.map((d) => cauCapVeXoa(db, d.id, at, v.by)),
       ...dem.flatMap((x) => [xoaHanDonHang.gac(db, x.d.id, x.cuaMinh), ...xh.gac(x.d.id, x.khac)]),

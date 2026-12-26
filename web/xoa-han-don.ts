@@ -112,9 +112,9 @@ export async function hopXoaHan(dons: readonly DonChonXoaHan[], opener: HTMLElem
       ...(thang.length === 0 ? [] : [h("p", null, `Chạm tháng đã khoá sổ: ${thang.join(", ")}.`)]),
       ...(hoaDon.length === 0 ? [] : [h("p", null, `Số hoá đơn: ${hoaDon.join(", ")}.`)]),
     ]),
-    h("div", { class: "khoi" }, h("div", { class: "ds-dong" }, ...seXoa.map((d) => h("div", { class: "dong" }, h("span", { class: "dong-chu" }, h("span", null, [d.maDon, ten(d.id)].filter(Boolean).join(" · ")), d.coTien ? h("span", { class: "o-phu" }, `Đã thu ${vnd(d.daThu)}`) : null))))),
-    ...phanBoQua(boQua),
     luoi(null,
+      h("div", { class: "khoi" }, h("div", { class: "ds-dong" }, ...seXoa.map((d) => h("div", { class: "dong" }, h("span", { class: "dong-chu" }, h("span", null, [d.maDon, ten(d.id)].filter(Boolean).join(" · ")), d.coTien ? h("span", { class: "o-phu" }, `Đã thu ${vnd(d.daThu)}`) : null))))),
+      ...(boQua.length === 0 ? [] : [h("div", null, ...phanBoQua(boQua))]),
       truong("Lý do xoá hẳn (bắt buộc, không ghi số điện thoại)", lyDo),
       ...(coTien.length === 0 ? [] : [h("div", { class: "khoi" }, h("div", { class: "ds-dong" }, h("label", { class: "dong chon-dong" }, chungTu, h("span", { class: "dong-chu" }, `Chứng từ${hoaDon.length > 0 ? ", hoá đơn" : ""} của các đơn này đã được lưu ngoài Nền tảng, hoặc không thuộc loại pháp luật buộc lưu.`))))]),
       truong("Mã PIN của bạn (6 số)", pin),
@@ -165,14 +165,15 @@ export async function hopXoaHan(dons: readonly DonChonXoaHan[], opener: HTMLElem
     coXoa = true;
     chot.hidden = true;
     thoi.textContent = "Đóng";
+    const tieuDe = document.querySelector(".sheet-title"); // tiêu đề đang là câu hỏi; đã xong thì nói kết quả
+    if (tieuDe) tieuDe.textContent = "Kết quả xoá hẳn";
     const nhomDong = (tieuDe: string, ds: readonly string[]) => (ds.length === 0 ? [] : [h("h3", null, tieuDe), ...ds.map((c) => h("p", null, c))]);
     replaceChildren(
       bang.body,
-      h("p", { role: "status", class: "xn-tom-tat" }, h("strong", null, `Đã xoá hẳn ${daXoa.length} đơn.`)),
+      h("p", { role: "status", class: "xn-tom-tat" }, h("strong", null, `Đã xoá hẳn ${daXoa.length} đơn.`), ...(daXoa.length === 0 ? [] : [` ${daXoa.join(", ")}`])),
       ...(dung ? [h("p", { class: "alert", role: "alert" }, dung)] : []),
       ...nhomDong("Chưa rõ hoặc chưa xoá (tải lại để xem)", conLai),
       ...phanBoQua(khongXoa),
-      ...nhomDong("Đã xoá hẳn", daXoa),
     );
     thoi.focus();
   });

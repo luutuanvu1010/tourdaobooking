@@ -283,7 +283,7 @@
  "src/migrations-thung-rac-ban-mot.test.ts": 3.9,
  "src/migrations-xoa-han-don.test.ts": 3,
  "src/xoa-han-don.test.ts": 4,
- "src/xoa-han-don-ghep.test.ts": 5,
+ "src/modules/billing/xoa-han-ghep.test.ts": 5,
  "src/migrations-thung-rac-cau-hinh.test.ts": 2.7,
  "src/migrations-thung-rac-don.test.ts": 72,
  "src/migrations-thung-rac-ho-so.test.ts": 2.3,

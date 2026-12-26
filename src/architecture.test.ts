@@ -273,12 +273,12 @@ const BANG_KY_THUAT_XOA_DUOC: readonly string[] = ["dk_email_code", "dk_upload_a
 
 /**
  * NGOẠI LỆ CÓ TÊN THỨ BA của R-N1-9: lệnh «Xoá hẳn» đơn (ADR-0288, chủ duyệt 2026-12-26; Hiến chương v4.0.0 5.5 «lệnh xoá vĩnh viễn có tên»). NỚI hàng rào theo quyết định đó.
- * Nhận theo KHUÔN, không theo danh sách tay: tên `<module>.xoa_han_<bảng>`, xoá ĐÚNG bảng trong tên, điều kiện «đang có vé xoá» nằm TRONG câu; bài riêng cuối tệp còn đòi bảng đích có trigger
+ * Nhận theo KHUÔN, không theo danh sách tay: tên `<module>.xoa_han_<bảng>`, xoá ĐÚNG bảng trong tên, điều kiện «đang có vé xoá» nằm TRONG câu và câu không nhận tham số nào; bài riêng cuối tệp còn đòi bảng đích có trigger
  * chặn xoá mà chỉ vé xoá mở được (trừ bảng vốn không có trigger chặn xoá — có tên).
  */
 const laXoaHanDon = (key: string, sql: string, ghi: ReadonlySet<string>): boolean => {
   const m = /^[a-z-]+\.xoa_han_(\w+)$/.exec(key);
-  return m !== null && (ghi.has(m[1]!) || key === "orders.xoa_han_ve_rut") && ghi.size === 1 && sql.includes("(SELECT order_id FROM v_ord_purge_ticket)");
+  return m !== null && (ghi.has(m[1]!) || key === "orders.xoa_han_ve_rut") && ghi.size === 1 && sql.includes("(SELECT order_id FROM v_ord_purge_ticket)") && !sql.includes("?");
 };
 
 /**

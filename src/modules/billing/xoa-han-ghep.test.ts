@@ -3,12 +3,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import * as DP from "../tests/audit/dieu-phoi-khung.mjs";
-import { A, ACC, H, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
-import { doNhatKyHang } from "../tests/audit/nhat-ky-hang.mjs";
-import { gieoBanChup } from "../tests/audit/gieo-ban-chup.mjs";
-import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
-import { hashPin } from "./modules/staff/password.ts";
+import * as DP from "../../../tests/audit/dieu-phoi-khung.mjs";
+import { A, ACC, H, SUP, inDays, setup, svc } from "../../../tests/audit/xac-nhan-khung.mjs";
+import { doNhatKyHang } from "../../../tests/audit/nhat-ky-hang.mjs";
+import { gieoBanChup } from "../../../tests/audit/gieo-ban-chup.mjs";
+import { CHECKS, demViPham } from "../../../scripts/audit-checks.mjs";
+import { hashPin } from "../staff/password.ts";
 
 const PIN = "246810";
 const BAM = await hashPin(PIN);
@@ -186,5 +186,74 @@ test("Đ3 mục 4: vé khách đã mở — mất phân bổ, lần giao, lượ
   assert.deepEqual({ ...w.q("SELECT status, opened_at FROM vdt_ticket WHERE id = 've-x'")[0] }, { status: "VOID", opened_at: AT });
   assert.equal(cuaY(), truoc);
   assert.throws(() => chen("vdt_ticket", { id: "ve-lai", batch_id: "lo", ticket_code: "MA-VE-x", status: "AVAILABLE", valid_from: "2026-01-01", valid_to: "2099-01-01", content_hash: "khac", storage_key: "khac", serial: "VE_z" }), /vdt_|nhập lại|mở/);
+});
+
+/** Chèn thẳng một dòng, đủ cột bắt buộc, không qua trigger chèn (dựng trạng thái, không thử đường ghi). */
+function chenTho(w: any, bang: string, gt: Record<string, unknown>) {
+  const giu = w.q("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ? AND sql LIKE '%BEFORE INSERT%'", bang) as { name: string; sql: string }[];
+  for (const t of giu) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
+  w.sqlite.exec("PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON");
+  const c = (w.q(`PRAGMA table_info(${bang})`) as { name: string; notnull: number; dflt_value: unknown }[]).filter((k) => k.name in gt || (k.notnull === 1 && k.dflt_value === null)).map((k) => k.name);
+  w.sqlite.prepare(`INSERT INTO ${bang} (${c.join(", ")}) VALUES (${c.map(() => "?").join(", ")})`).run(...c.map((k) => (gt[k] !== undefined ? gt[k] : /_at$/.test(k) ? AT : /date$/.test(k) ? "2026-09-01" : /amount/.test(k) ? 1000 : "x")));
+  w.sqlite.exec("PRAGMA ignore_check_constraints = OFF; PRAGMA foreign_keys = ON");
+  for (const t of giu) w.sqlite.exec(t.sql);
+}
+// Mười ba cặp «dính tiền» của billing (`DINH_1` … `DINH_13`): mỗi cặp một ca, để bỏ một câu là đỏ. `x` là đơn được chọn, `y` là đơn kia.
+const CAP_DINH: readonly [ten: string, dung: (w: any, x: string, y: string) => void][] = [
+  ["cọc chuyển sang đơn khác", (w, x, y) => chenTho(w, "bil_deposit_approval", { id: "c1", order_id: x, target_order_id: y })],
+  ["khoản thu chuyển từ khoản của đơn khác", (w, x, y) => { chenTho(w, "bil_payment_receipt", { id: "r-y", order_id: y }); chenTho(w, "bil_payment_receipt", { id: "r-x", order_id: x, transfer_of_id: "r-y" }); }],
+  ["khoản thu theo khoản duyệt cọc của đơn khác", (w, x, y) => { chenTho(w, "bil_deposit_approval", { id: "c-y", order_id: y }); chenTho(w, "bil_payment_receipt", { id: "r-x", order_id: x, approval_id: "c-y" }); }],
+  ["khoản thu theo phân định của đơn khác", (w, x, y) => { chenTho(w, "bil_attribution", { id: "p-y", order_id: y }); chenTho(w, "bil_payment_receipt", { id: "r-x", order_id: x, attribution_id: "p-y" }); }],
+  ["dòng nợ trỏ khoản thu của đơn khác", (w, x, y) => { chenTho(w, "bil_payment_receipt", { id: "r-y", order_id: y }); chenTho(w, "bil_debt_line", { id: "n-x", order_id: x, posting_id: "khong", receipt_id: "r-y" }); }],
+  ["dòng nợ nằm trong phiếu sổ của đơn khác", (w, x, y) => { chenTho(w, "bil_posting", { id: "s-y", order_id: y }); chenTho(w, "bil_debt_line", { id: "n-x", order_id: x, posting_id: "s-y" }); }],
+  ["dòng nợ đảo dòng của đơn khác", (w, x, y) => { chenTho(w, "bil_debt_line", { id: "n-y", order_id: y, posting_id: "khong" }); chenTho(w, "bil_debt_line", { id: "n-x", order_id: x, posting_id: "khong", reverses_line_id: "n-y" }); }],
+  ["phiếu sổ đảo phiếu của đơn khác", (w, x, y) => { chenTho(w, "bil_posting", { id: "s-y", order_id: y }); chenTho(w, "bil_posting", { id: "s-x", order_id: x, reverses_posting_id: "s-y" }); }],
+  ["phiếu sổ theo yêu cầu điều chỉnh của đơn khác", (w, x, y) => { chenTho(w, "bil_adjustment_request", { id: "d-y", order_id: y }); chenTho(w, "bil_posting", { id: "s-x", order_id: x, request_id: "d-y" }); }],
+  ["yêu cầu điều chỉnh trỏ yêu cầu của đơn khác", (w, x, y) => { chenTho(w, "bil_adjustment_request", { id: "d-y", order_id: y }); chenTho(w, "bil_adjustment_request", { id: "d-x", order_id: x, target_id: "d-y" }); }],
+  ["phân định trỏ phân định của đơn khác", (w, x, y) => { chenTho(w, "bil_attribution", { id: "p-y", order_id: y }); chenTho(w, "bil_attribution", { id: "p-x", order_id: x, root_id: "p-y" }); }],
+  ["khoản nộp trỏ phiếu sổ của đơn khác", (w, x, y) => { chenTho(w, "bil_posting", { id: "s-y", order_id: y }); chenTho(w, "bil_agent_remittance", { id: "k-x", order_id: x, posting_id: "s-y" }); }],
+  ["hoàn ngoài trỏ dòng hoàn của đơn khác", (w, x, y) => { chenTho(w, "bil_outside_refund", { id: "h-y", order_id: y }); chenTho(w, "bil_outside_refund", { id: "h-x", order_id: x, target_id: "h-y" }); }],
+];
+for (const [ten, dung] of CAP_DINH)
+  test(`Đ5 dính tiền — ${ten}: chọn đầu nào cũng bị từ chối và nêu mã đơn kia, không dòng nào mất`, async () => {
+    const w = the();
+    const [x, y] = [don(w), don(w)];
+    dung(w, x, y);
+    vaoDaXoa(w, x); vaoDaXoa(w, y);
+    const ma = (id: string) => String(w.q("SELECT order_code FROM orders WHERE id = ?", id)[0].order_code);
+    for (const [chon, kia] of [[x, y], [y, x]] as const) {
+      const r = ok(await xoaHan(w, [chon]));
+      assert.equal(r.daXoa.length, 0, JSON.stringify(r));
+      assert.ok(r.boQua[0].lyDo.includes(ma(kia)), r.boQua[0].lyDo);
+      assert.equal(n(w, "SELECT count(*) AS n FROM order_service WHERE order_id = ?", chon), 1);
+    }
+  });
+
+test("tiêu chí 2: đối tác nợ 5.000.000 gồm đơn X 2.000.000 và đơn Y 3.000.000 — xoá hẳn X thì còn nợ đúng 3.000.000", async () => {
+  const w = the();
+  const [x, y] = [don(w), don(w)];
+  for (const [id, tien] of [[x, 2_000_000], [y, 3_000_000]] as const) {
+    chenTho(w, "bil_posting", { id: `s-${id}`, order_id: id });
+    chenTho(w, "bil_debt_line", { id: `n-${id}`, order_id: id, posting_id: `s-${id}`, debtor_party_id: `pty-${A}`, creditor_party_id: `pty-${SUP}`, amount: tien });
+  }
+  const no = () => n(w, "SELECT COALESCE(sum(balance), 0) AS n FROM v_bil_party_balance WHERE party_id = ?", `pty-${A}`);
+  assert.equal(no(), 5_000_000);
+  vaoDaXoa(w, x);
+  assert.equal(no(), 5_000_000, "mới «Xoá» thì nợ còn nguyên (ADR-0165)");
+  assert.equal(ok(await xoaHan(w, [x])).daXoa.length, 1);
+  assert.equal(no(), 3_000_000);
+});
+
+test("tiêu chí 7: DELETE không có vé xoá, hoặc vé của đơn KHÁC, bị cơ sở dữ liệu từ chối ở từng bảng", async () => {
+  const w = the();
+  const [x, y] = [don(w), don(w)];
+  ok(await thuCk(w, x, 1_000_000, "FT0007", 1_000_000));
+  vaoDaXoa(w, x); vaoDaXoa(w, y);
+  const bang = ["order_item", "order_service", "ord_service_terms", "bil_payment_receipt", "bil_posting", "bil_debt_line", "ord_order_trash"].filter((b) => n(w, `SELECT count(*) AS n FROM ${b} WHERE order_id = ?`, x) > 0);
+  assert.ok(bang.length >= 5, `chống bài rỗng: ${bang}`);
+  const thu = (khi: string) => { for (const b of bang) assert.throws(() => w.sqlite.prepare(`DELETE FROM ${b} WHERE order_id = ?`).run(x), /frozen|append_only|không xoá|thung_rac/, `${b} — ${khi}`); };
+  thu("không vé");
+  w.sqlite.prepare("INSERT INTO ord_purge_ticket (order_id, created_at, updated_at) VALUES (?, ?, ?)").run(y, AT, AT);
+  thu("vé của đơn khác");
 });
 void svc;

@@ -157,7 +157,7 @@ function dongDon(d: Api.DonTrongThungRacDto): HTMLElement {
     taiLai: taiDon,
   });
   const chon = { id: d.id, maDon: d.maDon, ten: d.tenHienThi };
-  const xoaHan = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "xoa-han" }, "Xoá hẳn");
+  const xoaHan = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-han" }, "Xoá hẳn");
   xoaHan.addEventListener("click", () => void hopXoaHan([chon], xoaHan, () => void taiDon()));
   return h(
     "div",
