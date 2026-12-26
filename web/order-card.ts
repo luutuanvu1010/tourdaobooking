@@ -75,7 +75,7 @@ export interface OrderCardResult {
   /** Chỗ giữ dòng người phụ trách bên trong phần xổ xuống — `web/orders.ts` điền tên sau khi `GET /api/dispatch/handlers` về (mẫu `is-pending`, giống trước Đợt E). */
   handlerSlot: HTMLElement;
   /** Chỗ giữ "Còn thu" / "Đã trả" — điền bằng `dienTien` khi số của billing về (sổ tiền lượt 1). */
-  tien: { tienSlot: HTMLElement; daTraSlot: HTMLElement };
+  tien: { tienSlot: HTMLElement; daTraSlot: HTMLElement; an0?: boolean };
 }
 
 /** "Xe 7 chỗ" · "Xe 7 chỗ +2 dịch vụ" · "" (đơn chưa có dịch vụ nào — ô bị bỏ qua, không hiện "—"). */
@@ -183,14 +183,14 @@ export function orderCard(o: OrderCardData): OrderCardResult {
   const details = h("div", { id: detailsId, class: "order-card-details the-dong-xo", hidden: true }, ...detailLines);
 
   const el = h("div", { class: "order-card the-dong" }, head, details);
-  return { el, handlerSlot, tien: { tienSlot, daTraSlot } };
+  return { el, handlerSlot, tien: { tienSlot, daTraSlot, an0: o.anTong } };
 }
 
 /**
  * Điền "Còn thu" (dòng 2) + "Đã trả" (phần xổ) từ số của billing. `t` vắng = chưa biết → giữ ẩn.
  * ADR-0226: `n` có (đơn đối tác của Kế toán thuần, máy chủ không gửi số bán lẻ) ⇒ dòng 2 là số nợ với nhãn máy chủ chọn theo dấu, phần xổ là «Tour Đảo đã thu hộ tiền mặt».
  */
-export function dienTien(slots: { tienSlot: HTMLElement; daTraSlot: HTMLElement }, t: { daThu: number; conLai: number } | undefined, n?: { no: number; thuHoTienMat: number; nhan: string; nhanThuHo: string }): void {
+export function dienTien(slots: { tienSlot: HTMLElement; daTraSlot: HTMLElement; /** Tài khoản Đối tác: dòng phụ 0 ₫ («Đã trả 0 ₫», «Tour Đảo đã thu hộ tiền mặt 0 ₫») không hiện. */ an0?: boolean }, t: { daThu: number; conLai: number } | undefined, n?: { no: number; thuHoTienMat: number; nhan: string; nhanThuHo: string }): void {
   const x = n ? ([n.nhan, n.no > 0, Math.abs(n.no), n.nhanThuHo, n.thuHoTienMat] as const) : t && (["Còn thu", t.conLai !== 0, t.conLai, "Đã trả", t.daThu] as const);
   if (!x || !slots.tienSlot.isConnected || slots.tienSlot.dataset.canThu) return;
   // Chữ «Còn thu» ẩn khi thẻ nằm trong bảng thẳng cột (đầu cột đã ghi) — data-an-bang của khung gốc.
@@ -200,5 +200,5 @@ export function dienTien(slots: { tienSlot: HTMLElement; daTraSlot: HTMLElement 
   replaceChildren(slots.tienSlot, h("span", n && n.no < 0 ? null : { "data-an-bang": n ? "n" : "" }, `${x[0]} `), h("b", { class: x[1] ? "money-due" : "money-ok" }, vnd(x[2])));
   slots.tienSlot.hidden = false;
   replaceChildren(slots.daTraSlot, `${x[3]} `, vnd(x[4]));
-  slots.daTraSlot.hidden = false;
+  slots.daTraSlot.hidden = !!slots.an0 && !x[4];
 }

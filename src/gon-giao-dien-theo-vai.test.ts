@@ -229,3 +229,8 @@ test("G7: dấu + / − của nút gập không vào tên đọc của trình đ
   assert.match(css, /\.gap-nut::before \{ content: "\+"; content: "\+" \/ ""; /);
   assert.match(css, /\.gap-nut\[aria-expanded="true"\]::before \{ content: "−"; content: "−" \/ ""; \}/);
 });
+test("G6: thẻ đơn ở danh sách của tài khoản Đối tác không hiện dòng phụ 0 ₫ («Đã trả 0 ₫», «Tour Đảo đã thu hộ tiền mặt 0 ₫»); vai khác giữ", () => {
+  const the = doc("web/order-card.ts");
+  assert.match(the, /tien: \{ tienSlot, daTraSlot, an0: o\.anTong \}/);
+  assert.match(the, /slots\.daTraSlot\.hidden = !!slots\.an0 && !x\[4\];/);
+});

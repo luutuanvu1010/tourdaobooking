@@ -96,7 +96,7 @@ interface Row {
   slot: HTMLElement;
   /** Dòng «Phụ trách: <tên>» (ADR-0142), điền sau khi `GET /api/dispatch/ban-hang` về. */
   bh: HTMLElement;
-  tien: { tienSlot: HTMLElement; daTraSlot: HTMLElement };
+  tien: { tienSlot: HTMLElement; daTraSlot: HTMLElement; an0?: boolean };
 }
 
 function row(o: OrderSummary, index: number): Row {
