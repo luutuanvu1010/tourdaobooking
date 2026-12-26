@@ -55,13 +55,17 @@ test("ADR-0221: ô «Nơi đón» chỉ bị ẩn bởi lớp dd-an-het-luot —
   assert.equal(khac, 0, "không luật CSS nào khác ẩn riêng cột Nơi đón");
 });
 
+// 26/12/2026 (chủ dự án): tài khoản Đối tác không còn khối «Hoa hồng của bạn» ở trang đơn và nút phiếu đứng ngay dưới dòng công nợ của thẻ Thanh toán (bài src/trang-don-doi-tac-bo-tri.test.ts).
+// Đường `nutCuoi` / `traNutCuoi` của web/phan-doi-tac.ts giữ nguyên trong mã (không còn ai trao nút), các dòng so bên dưới vì vậy vẫn đúng.
 test("H3: tài khoản Đối tác — «Nhập khoản thu» chèn ngay sau dòng «Còn lại»; nút phiếu công nợ giao cho khối «Hoa hồng của bạn» và có đường trả về", () => {
   assert.match(don, /kvSo\("Còn lại", vnd\(t\.conLai\), "strong"\)\);\n\s*sauConLai = rows\.length;/); // khung gốc (ADR-0222): dòng tiền của cột phụ dựng bằng kvSo (giá trị canh phải)
-  assert.match(don, /if \(laDoiTac && sauConLai >= 0\) \{ ghiThu\.classList\.add\("pay-inline-sau-con-lai"\); rows\.splice\(sauConLai, 0, ghiThu\); \}/);
+  assert.match(don, /if \(laDoiTac && sauConLai >= 0\) \{ ghiThu\.classList\.add\("pay-inline-sau-con-lai"\); rows\.splice\(sauConLai, 0, ghiThu\); if \(sauNoDoiTac >= sauConLai\) sauNoDoiTac \+= 1; \}/); // 26/12/2026: vị trí nút phiếu (ngay dưới dòng công nợ) dời theo khi chèn nút này phía trên
   assert.match(don, /initPhanDoiTac\(phanDoiTac, \{ nutCuoi: nutCongNoDoiTac,/);
   const pdt = doc("web/phan-doi-tac.ts");
   assert.equal((pdt.match(/traNutCuoi\(\);/g) ?? []).length, 3, "trả nút về thẻ Thanh toán ở cả ba lối: khối lỗi, khối ẩn, khối của văn phòng");
   assert.match(don, /"data-action": "ghi-lan-thu" \}, "Nhập khoản thu"\)/);
+  // Chủ dự án 26/12/2026: tài khoản Đối tác thấy tên «Quét QR thanh toán»; văn phòng giữ tên cũ (thẻ của văn phòng đã có nút «QR thanh toán»).
+  assert.match(don, /"data-action": "cong-no-dai-ly" \}, "Quét QR thanh toán"\)/);
   assert.match(don, /"data-action": "cong-no-dai-ly" \}, "Thanh toán đơn này cho công ty Tour Đảo"\)/);
 });
 

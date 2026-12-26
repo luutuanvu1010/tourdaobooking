@@ -29,7 +29,7 @@ function lineRow(l: LineView): HTMLElement {
   );
 }
 
-function serviceBlock(v: ServiceView, locked: boolean, extra: HTMLElement | null, anGia: boolean, anDauThe: boolean): HTMLElement {
+function serviceBlock(v: ServiceView, locked: boolean, extra: HTMLElement | null, anGia: boolean): HTMLElement {
   const chips = [
     h("span", { class: "chip chip-unit" }, v.unit),
     v.code ? h("span", { class: "chip chip-code" }, v.code) : null,
@@ -38,8 +38,7 @@ function serviceBlock(v: ServiceView, locked: boolean, extra: HTMLElement | null
   return h(
     "article",
     { class: "muc-con svc-view", "data-service-id": v.id }, // mục con của khối «Dịch vụ» (khung gốc): ngăn nhau bằng một nét kẻ, không còn thẻ lồng trong thẻ
-    // Chỉ bỏ đầu thẻ khi tên dịch vụ CHẮC CHẮN còn ở dòng tiền bên dưới: dịch vụ danh mục (dòng tiền mang tên dịch vụ), có dòng tiền đang hiện (không `anGia`), và không có nhãn cảnh báo danh mục.
-    anDauThe && !anGia && v.code && !v.tag && v.lines.length > 0 ? null : h("div", { class: "svc-head" }, h("div", { class: "svc-title" }, h("h3", { class: "svc-name" }, v.name), h("div", { class: "svc-chips" }, ...chips))),
+    h("div", { class: "svc-head" }, h("div", { class: "svc-title" }, h("h3", { class: "svc-name" }, v.name), h("div", { class: "svc-chips" }, ...chips))),
     h("div", { class: "svc-facts" }, kv("Số khách", v.pax, { lock: locked }), ...v.trip.map((r) => kv(r.label, r.value, { warn: r.warn }))),
     extra,
     anGia ? null : h("div", { class: "svc-lines vung-phu" }, ...v.lines.map(lineRow)),
@@ -53,7 +52,6 @@ function serviceBlock(v: ServiceView, locked: boolean, extra: HTMLElement | null
  */
 // Bản 1.39: ngày của đơn = ngày của dịch vụ ĐẦU (cùng quy ước dòng đầu trang, `dauDon` ở web/order.ts) — dịch vụ cùng ngày không lặp dòng "Khởi hành".
 /** `anGia` (ADR-0284 Đ6 mục 2): hướng dẫn viên ở đơn theo luật sổ mới không thấy giá bán — bỏ dòng tiền và tổng của từng dịch vụ; số khách, giờ, điểm đón giữ nguyên. */
-/** `anDauThe` (nhập PR 5 của kho nhóm; chủ dự án bên kho nhóm 17/12/2026): vai bên ngoài không có dòng tên dịch vụ + nhãn đơn vị / mã nhắc lại ở đầu thẻ, vì tên đã có ở dòng tiền. Dịch vụ nhập tay hoặc khi dòng tiền bị ẩn thì vẫn giữ đầu thẻ để không mất tên. */
-export function renderServices(order: Order, locked: boolean, extra: (serviceId: string) => HTMLElement | null = () => null, anGia = false, anDauThe = false): HTMLElement {
-  return khoi({ tieuDe: "Dịch vụ", thuoc: { class: "services" } }, h("div", { class: "svc-list" }, ...order.services.map((s) => serviceBlock(serviceView(s, order.services[0]?.departDate ?? null), locked, extra(s.id), anGia, anDauThe))));
+export function renderServices(order: Order, locked: boolean, extra: (serviceId: string) => HTMLElement | null = () => null, anGia = false): HTMLElement {
+  return khoi({ tieuDe: "Dịch vụ", thuoc: { class: "services" } }, h("div", { class: "svc-list" }, ...order.services.map((s) => serviceBlock(serviceView(s, order.services[0]?.departDate ?? null), locked, extra(s.id), anGia))));
 }

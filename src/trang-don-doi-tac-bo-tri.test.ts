@@ -1,5 +1,6 @@
-// Bài nối dây cho phần nhập từ kho nhóm Tdbooking (PR 10 và phần nút của PR 11, 26/12/2026): bố cục trang đơn của tài khoản Đối tác và nút «Đóng» ở hai hộp.
-// Điều quan trọng nhất bài này giữ: khối «Thanh toán» của Đối tác KHÔNG bị ẩn — nó mang số «Bạn còn phải trả Tour Đảo», hạn trả và nút nộp tiền (ADR-0271 Đ2, ADR-0280, ADR-0284).
+// Bài nối dây cho bố cục trang đơn của tài khoản Đối tác (nhập một phần PR 10, PR 11 của kho nhóm Tdbooking; chỉnh theo lời chủ dự án 26/12/2026:
+// «b- ẩn hoa hồng … Thứ tự nên là để Thanh toán ở dưới cùng», «Đổi nút thành " Quét QR thanh toán" và đặt nút này ngay cạnh nội dung công nợ»).
+// Điều quan trọng nhất bài này giữ: khối «Thanh toán» của Đối tác KHÔNG bị ẩn hay gỡ, và nút phiếu công nợ không bao giờ mất (ADR-0271 Đ2).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -13,23 +14,40 @@ const thanHam = (ten: string): string => {
   return don.slice(dau, don.indexOf("\n}\n", dau));
 };
 
-test("bố cục Đối tác: chỉ chạy cho tài khoản Đối tác, dời «Vé điện tử» và «Hoa hồng của bạn» lên đầu cột phụ, «Hành khách» xuống trên «Lịch sử»", () => {
+test("bố cục Đối tác: chỉ chạy cho tài khoản Đối tác; «Vé điện tử» lên đầu cột phụ; «Hành khách» rồi «Thanh toán» xuống cuối cột chính, ngay trên «Lịch sử»", () => {
   assert.match(don, /if \(laTaiKhoanDoiTac\(staff!\)\) boTriChoDoiTac\(\);/);
   const than = thanHam("boTriChoDoiTac");
-  assert.match(than, /getElementById\("ve-don"\), document\.getElementById\("phan-doi-tac"\)/);
-  assert.match(than, /cotPhu\.prepend\(\.\.\.lenDau\)/);
-  assert.match(than, /lichSu\.before\(hanhKhach\)/);
+  assert.match(than, /root\.querySelector<HTMLElement>\("\.cot-phu"\)\?\.prepend\(veDon\)/);
+  assert.match(than, /const xuongCuoi = \[root\.querySelector<HTMLElement>\('\[data-khoi="hanh-khach"\]'\), root\.querySelector<HTMLElement>\('\[data-khoi="thanh-toan"\]'\)\]/);
+  assert.match(than, /if \(lichSu\) lichSu\.before\(\.\.\.xuongCuoi\);\n\s*else cotChinh\?\.append\(\.\.\.xuongCuoi\);/);
 });
 
-test("bố cục Đối tác KHÔNG ẩn và không gỡ khối «Thanh toán»", () => {
+test("bố cục Đối tác chỉ DỜI khối «Thanh toán»: không ẩn, không gỡ", () => {
   const than = thanHam("boTriChoDoiTac");
-  assert.doesNotMatch(than, /thanh-toan/);
   assert.doesNotMatch(than, /hidden/);
   assert.doesNotMatch(than, /\.remove\(\)/);
+  assert.doesNotMatch(than, /replaceChildren|replaceWith/);
+});
+
+test("tài khoản Đối tác không còn khối «Hoa hồng của bạn» ở trang đơn; văn phòng giữ «Phần đối tác»", () => {
+  assert.match(don, /!chiCanThuCua\(order\) && !laTaiKhoanDoiTac\(staff!\) && coXemPhanDoiTac\(staff!, order\) \? h\("section", \{ class: "khoi pdt", id: "phan-doi-tac", hidden: true \}\) : null/);
+});
+
+test("nút phiếu công nợ của Đối tác: tên «Quét QR thanh toán», đứng ngay dưới dòng công nợ; đơn không có dòng đó thì ở cuối thẻ — không bao giờ mất", () => {
+  assert.match(don, /const btn = laTaiKhoanDoiTac\(staff!\)\n\s*\? h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Quét QR thanh toán"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Thanh toán đơn này cho công ty Tour Đảo"\);/);
+  // hai nhánh dựng dòng công nợ (đơn theo cách ghi sổ mới và đơn luật công nợ cũ) đều ghi lại vị trí ngay sau dòng
+  assert.equal((don.match(/"data-khoi": "no-doi-tac" \} \}\)\);\n\s*sauNoDoiTac = rows\.length;/g) ?? []).length, 2);
+  // chèn «Nhập khoản thu» phía trên thì vị trí dời theo
+  assert.match(don, /rows\.splice\(sauConLai, 0, ghiThu\); if \(sauNoDoiTac >= sauConLai\) sauNoDoiTac \+= 1; \}/);
+  assert.match(don, /if \(sauNoDoiTac >= 0\) \{ rows\.splice\(sauNoDoiTac, 0, choCongNo\); choCongNo = null; \}/);
+  // không có dòng công nợ ⇒ `choCongNo` còn nguyên và được dựng ở cuối thẻ
+  assert.match(don, /nut\.length \? thanhNut\(null, \.\.\.nut\) : null,\n\s*choCongNo,\n\s*\);/);
+  assert.match(doc("public/orders.html"), /data-action="cong-no-dai-ly" href="\/order\?phieu=1&amp;id=">Quét QR thanh toán<\/a>/);
 });
 
 test("các mốc mà hàm dời khối dựa vào còn trong trang đơn", () => {
-  for (const moc of ['id: "ve-don"', 'id: "phan-doi-tac"', '"data-khoi": "hanh-khach"', '"data-khoi": "lich-su"', '"data-khoi": "thanh-toan"']) assert.ok(don.includes(moc), `thiếu mốc ${moc}`);
+  for (const moc of ['id: "ve-don"', '"data-khoi": "hanh-khach"', '"data-khoi": "lich-su"', '"data-khoi": "thanh-toan"']) assert.ok(don.includes(moc), `thiếu mốc ${moc}`);
+  assert.match(doc("web/khung.ts"), /class: "cot-chinh"[^]*class: "cot-phu"/);
 });
 
 test("nút «Đóng» cho Đối tác ở hộp «Ảnh gửi khách» và ở «Phiếu công nợ với Tour Đảo»: nút phụ, chỉ đóng hộp", () => {

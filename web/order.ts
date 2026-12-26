@@ -51,7 +51,7 @@ import { CHIEU_LABEL } from "../src/shared/chang-dua-don";
 import { CAU_VAN_PHONG_DIEN_NOI_DON, laNoiDonTam, nhanNoiDon } from "../src/shared/noi-don-tam";
 import { CHU_MIEN_PHI, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
-import { can, holdsPartner, laTaiKhoanBenNgoai, seesOnlyAssignedOrders } from "../src/shared/permissions";
+import { can, holdsPartner, seesOnlyAssignedOrders } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
 import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, NHAN_DA_TRA_LAI, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, dongDaThu, laTaiKhoanDoiTac, soCanChuyen, soVuotCongNo } from "../src/shared/cong-no-dai-ly";
 import { khoiKhoanNop } from "./khoan-nop-ui";
@@ -704,6 +704,8 @@ function tienCard(order: Order): HTMLElement {
   if (!moi) rows.push(kvSo("Tạm tính", vnd(order.subtotal)), kvSo("Giảm giá", vnd(order.discount)), kvSo("Tổng cộng", vnd(order.total)));
   // Đặc tả 2026-11-20 (H3, chủ duyệt): tài khoản Đối tác thấy nút «Nhập khoản thu» NGAY DƯỚI dòng «Còn lại» (nút tiền đứng cạnh con số nó xử lý). -1 = đơn không có dòng đó.
   let sauConLai = -1;
+  // Chủ dự án 26/12/2026: nút «Quét QR thanh toán» của tài khoản Đối tác đứng NGAY DƯỚI dòng công nợ («Bạn còn phải trả Tour Đảo» / «Tour Đảo nợ lại đối tác»), ở mọi khổ màn. -1 = đơn không có dòng đó.
+  let sauNoDoiTac = -1;
   // ADR-0159 Đ1 mục 6: lời khai chỉ có trên đơn nháp (máy chủ trả 0 khi đơn rời nháp); sau xác nhận số tiền là một khoản thu trong sổ, hiện như mọi khoản thu.
   if (order.status === "draft" && order.declaredDeposit > 0) rows.push(kvSo(nhanSoKhaiCho(order.declaredDepositCuaDoiTac !== false), vnd(order.declaredDeposit), "kv-dat-coc")); // ADR-0274; máy chủ bản cũ không gửi cờ ⇒ tên cũ
   if (moi) {
@@ -714,7 +716,9 @@ function tienCard(order: Order): HTMLElement {
     if (t?.noDoiTac && !t.coc && !chiCanThu) {
       const no = t.noDoiTac.no;
       const sauHoan = tienKhach?.nhomKhach ? cauSauHoanKhach({ no, hoan: tienKhach.nhomKhach.hoanDu, cho: tienKhach.nhomKhach.choKeToan, daChot: order.deliveredAt !== null }, vnd) : null;
-      rows.push(cap(no < 0 ? NHAN_NO_LAI_DOI_TAC : t.noDoiTac.nhan, vnd(Math.abs(no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }), ...(sauHoan ? [h("p", { class: "muted", "data-khoi": "sau-hoan-khach" }, sauHoan)] : []));
+      rows.push(cap(no < 0 ? NHAN_NO_LAI_DOI_TAC : t.noDoiTac.nhan, vnd(Math.abs(no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }));
+      sauNoDoiTac = rows.length;
+      if (sauHoan) rows.push(h("p", { class: "muted", "data-khoi": "sau-hoan-khach" }, sauHoan));
     }
   } else if (t?.coc) {
     // ADR-0089: đơn huỷ — không có "Còn lại" (khách không còn nợ); số cọc do máy chủ tính.
@@ -726,6 +730,7 @@ function tienCard(order: Order): HTMLElement {
     if (t.du > 0) rows.push(kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`));
     sauConLai = rows.length;
     rows.push(cap(t.noDoiTac.nhan, vnd(Math.abs(t.noDoiTac.no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }));
+    sauNoDoiTac = rows.length;
   } else if (t) {
     rows.push(kvSo(nhanTienDaTra(order).nhan, vnd(t.daThu)));
     rows.push(t.du > 0 ? kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`, "strong") : kvSo("Còn lại", vnd(t.conLai), "strong"));
@@ -780,7 +785,7 @@ function tienCard(order: Order): HTMLElement {
   const laDoiTac = laTaiKhoanDoiTac(staff!);
   if (t?.coTheGhiThu && luaChon.length > 0 && !daXoaDon) { // ADR-0238: khoản thu MỚI vào đơn ở Thùng rác bị CSDL chặn — sửa / đảo khoản đã có vẫn ở khối Kế toán
     const ghiThu = nutGhiThu(order, t, luaChon);
-    if (laDoiTac && sauConLai >= 0) { ghiThu.classList.add("pay-inline-sau-con-lai"); rows.splice(sauConLai, 0, ghiThu); }
+    if (laDoiTac && sauConLai >= 0) { ghiThu.classList.add("pay-inline-sau-con-lai"); rows.splice(sauConLai, 0, ghiThu); if (sauNoDoiTac >= sauConLai) sauNoDoiTac += 1; }
     else nut.push(ghiThu);
   }
   // CT-7 (kế hoạch 2026-12-05 lô 2, bản vẽ): «QR thanh toán» đứng SAU «Nhập khoản thu»; cả hai giữ cấp nút phụ (một màn một nút nền đặc — ADR-0234). `moGhiThu` chỉ được
@@ -793,13 +798,15 @@ function tienCard(order: Order): HTMLElement {
   // ADR-0246 Đ2: thêm người làm thay bên đặt (Bán hàng lập / phụ trách đơn, Kế toán, Quản trị hệ thống) — cờ do máy chủ tính (`lamThayBenDat`), cùng nút, cùng chữ.
   // ADR-0271 Đ2: người quản lý tổ chức và thành viên trên đơn mình lập cũng có nút — cờ `xemPhieu` gộp cả ba nhóm.
   const coPhieu = coPhieuDon;
-  // H3: với tài khoản Đối tác, nút phiếu công nợ nằm ở một chỗ riêng cuối thẻ này rồi được khối «Hoa hồng của bạn» dời xuống cuối khối đó khi dựng xong
-  // (web/phan-doi-tac.ts `nutCuoi`); đơn không có khối hoa hồng, hoặc khối lỗi, thì nút ở lại đây — không bao giờ mất nút.
+  // Tài khoản Đối tác (chủ dự án 26/12/2026, thay chỗ đặt của H3 20/11): nút phiếu công nợ đứng ngay dưới dòng công nợ của thẻ này; đơn không có dòng đó thì nút ở cuối thẻ —
+  // không bao giờ mất nút (ADR-0271 Đ2). Khối «Hoa hồng của bạn» không còn dựng cho Đối tác nên nút không bị dời đi đâu (`nutCongNoDoiTac` luôn null).
   let choCongNo: HTMLElement | null = null;
   if (coPhieu && order.status === "confirmed") {
     const cn = nutCongNo(order);
-    if (laDoiTac) { choCongNo = thanhNut({ "data-khoi": "cho-cong-no" }, cn); nutCongNoDoiTac = { el: cn, veCho: choCongNo }; }
-    else nut.push(cn);
+    if (laDoiTac) {
+      choCongNo = thanhNut({ "data-khoi": "cho-cong-no" }, cn);
+      if (sauNoDoiTac >= 0) { rows.splice(sauNoDoiTac, 0, choCongNo); choCongNo = null; }
+    } else nut.push(cn);
   }
   const phieuChua = coPhieu && order.status === "draft" ? h("p", { class: "muted", "data-khoi": "phieu-cong-no-chua" }, CAU_PHIEU_CHUA_XAC_NHAN) : null;
   if (t && t.quyenGiao && !t.deliveredAt && order.status === "confirmed" && !daXoaDon) nut.push(nutChot(order, "delivered", t)); // ADR-0238: chốt bước của ĐƠN, không phải lệnh sổ
@@ -1610,7 +1617,10 @@ function moBangQr(order: Order, t: Api.OrderPaymentsResponse, opener: HTMLElemen
 
 /** «Thanh toán đơn này cho công ty Tour Đảo» (ADR-0182 Đ2 mục 2): mở «Phiếu công nợ với Tour Đảo». Mọi số và QR do máy chủ tính; trình duyệt chỉ vẽ ma trận QR, và khi văn phòng ghi thay thì gửi số ở ô để máy chủ dựng QR khớp số đó. */
 function nutCongNo(order: Order): HTMLButtonElement {
-  const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Thanh toán đơn này cho công ty Tour Đảo");
+  // Tên theo người xem (chủ dự án 26/12/2026): tài khoản Đối tác thấy «Quét QR thanh toán»; văn phòng giữ tên cũ vì thẻ của văn phòng đã có nút «QR thanh toán» (QR giá bán cho khách) — hai tên gần nhau, hai việc khác nhau.
+  const btn = laTaiKhoanDoiTac(staff!)
+    ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Quét QR thanh toán")
+    : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Thanh toán đơn này cho công ty Tour Đảo");
   btn.addEventListener("click", () => void moPhieuCongNo(order, btn));
   return btn;
 }
@@ -1742,19 +1752,20 @@ function khoiLichSuSoKhach(dong: DongLichSuHienThi[] | null): HTMLElement | null
 }
 
 /**
- * Bố cục riêng của tài khoản Đối tác (nhập PR 10 của kho nhóm; yêu cầu bên kho nhóm 18/12/2026): DỜI các khối đã dựng, không đổi mã dựng hay thứ tự gốc trong `haiCot` của `render` (vai khác giữ nguyên CT-5, CT-6).
- * Cột phụ: «Vé điện tử» trên cùng, rồi «Hoa hồng của bạn», rồi «Thanh toán». Khối «Thanh toán» KHÔNG ẩn (khác bản gốc của PR 10): từ bản 3.120 nó mang số «Bạn còn phải trả Tour Đảo», hình thức,
- * hạn trả và nút nộp tiền của đối tác (ADR-0271 Đ2, ADR-0280, ADR-0284). Cột chính: «Hành khách» ngay trên «Lịch sử» (không có Lịch sử ⇒ cuối cột).
+ * Bố cục riêng của tài khoản Đối tác (nhập PR 10 của kho nhóm, chỉnh theo lời chủ dự án 26/12/2026): DỜI các khối đã dựng, không đổi mã dựng hay thứ tự gốc trong `haiCot` của `render`
+ * (vai khác giữ nguyên CT-5, CT-6). Cột phụ: «Vé điện tử» trên cùng, rồi «Người phụ trách». Cột chính: «Dịch vụ», «Khách hàng», «Đưa đón», «Hành khách», rồi «Thanh toán» ở DƯỚI CÙNG,
+ * ngay trên «Lịch sử» (không có Lịch sử ⇒ cuối cột) — đọc như một tờ kê: nội dung đơn trước, số phải trả và nút «Quét QR thanh toán» sau cùng; cùng một thứ tự ở điện thoại và máy tính.
+ * Khối «Thanh toán» KHÔNG ẩn (PR 10 gốc ẩn): nó mang số «Bạn còn phải trả Tour Đảo», hình thức, hạn trả và nút nộp tiền (ADR-0271 Đ2, ADR-0280, ADR-0284).
  * Dời chứ không dựng lại nên nút giữ nguyên trình nghe; chạy trong cùng lượt vẽ với `render` nên không nháy hình.
  */
 function boTriChoDoiTac(): void {
-  const cotPhu = root.querySelector<HTMLElement>(".cot-phu");
-  const lenDau = [document.getElementById("ve-don"), document.getElementById("phan-doi-tac")].filter((x): x is HTMLElement => x !== null);
-  if (cotPhu) cotPhu.prepend(...lenDau);
-  const hanhKhach = root.querySelector<HTMLElement>('[data-khoi="hanh-khach"]');
+  const veDon = document.getElementById("ve-don");
+  if (veDon) root.querySelector<HTMLElement>(".cot-phu")?.prepend(veDon);
+  const cotChinh = root.querySelector<HTMLElement>(".cot-chinh");
   const lichSu = root.querySelector<HTMLElement>('[data-khoi="lich-su"]');
-  if (hanhKhach && lichSu) lichSu.before(hanhKhach);
-  else if (hanhKhach) hanhKhach.parentElement?.append(hanhKhach);
+  const xuongCuoi = [root.querySelector<HTMLElement>('[data-khoi="hanh-khach"]'), root.querySelector<HTMLElement>('[data-khoi="thanh-toan"]')].filter((x): x is HTMLElement => x !== null);
+  if (lichSu) lichSu.before(...xuongCuoi);
+  else cotChinh?.append(...xuongCuoi);
 }
 
 function render(order: Order, history: AuditEntry[], canModify: boolean, handler: Handler): void {
@@ -1810,9 +1821,8 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   // thanh việc (có «⋯» ở cuối), hai cột (tệp kiểu đưa cột phụ lên trước khi vùng nội dung hẹp), nút chính dính đáy. Vùng nội dung từ 560: thanh việc lên đầu
   // trang, ngay dưới dòng đầu trang (CT-4, luật `order` ở khối Chi tiết đơn của public/app.css); từ 800: hai cột 7/5, từ 1040: 8/4. Cột chính mở đầu bằng «Dịch vụ»,
   // «Lịch sử» nằm cuối; hai khối «ai lo đơn này» ở cột phụ ngay dưới «Thanh toán» (CT-5, CT-6).
-  // Nhập PR 5 của kho nhóm (chủ dự án bên kho nhóm 17/12/2026): vai bên ngoài (Đối tác, Cộng tác viên, Hướng dẫn viên độc lập, Tài xế đối tác…) không có dòng tên dịch vụ nhắc lại ở đầu thẻ
-  // «Dịch vụ». Chỉ ẩn ở giao diện; máy chủ không đổi. Khối «Người phụ trách» GIỮ cho Đối tác: ADR-0142 (e) «Đối tác mở đơn của mình ⇒ thấy tên Bán hàng phụ trách» — PR 5 gốc ẩn khối này, không nhập.
-  const laBenNgoai = laTaiKhoanBenNgoai(staff!);
+  // Khối «Người phụ trách» GIỮ cho Đối tác: ADR-0142 (e) «Đối tác mở đơn của mình ⇒ thấy tên Bán hàng phụ trách» (PR 5 của kho nhóm ẩn khối này và bỏ đầu thẻ «Dịch vụ» — cả hai KHÔNG nhập:
+  // đầu thẻ là tiêu đề của mục và là nơi duy nhất hiện đơn vị, mã dịch vụ; chủ dự án 26/12/2026 «a- theo đề xuất»).
   const phuTrach = [banHangCard(order), handlerCard(order, handler)].filter((x): x is HTMLElement => x !== null);
   replaceChildren(
     root,
@@ -1838,7 +1848,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
           const xe = khoiXe(order, sid);
           const dg = khoiChang(order, sid, canDatGap, duocDatGap);
           return xe && dg ? h("div", null, xe, dg) : xe ?? dg;
-        }, chiCanThuCua(order), laBenNgoai),
+        }, chiCanThuCua(order)),
 
         // CT-5: «Khách hàng» rồi «Đưa đón», mỗi khối kín hàng (chia đôi ở 1280 làm số điện thoại khách gãy dòng — người chấm giao diện 05/12).
         khoiKhung(
@@ -1855,7 +1865,8 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
 
         // Sổ đại lý đợt 1 (Task 11): "Phần đối tác" — ẩn cho tới khi máy chủ trả dữ liệu (404 ⇒ ẩn luôn); nội dung do web/phan-doi-tac.ts dựng.
         // ADR-0238 (điều phối 1/12, C8-1): đơn ở Thùng rác vẫn hiện khối này CHỈ ĐỌC (phần tiền giữ nguyên) — `coGhiTay` tắt bên dưới (không «Ghi mức tay», «Chụp bù»).
-        !chiCanThuCua(order) && coXemPhanDoiTac(staff!, order) ? h("section", { class: "khoi pdt", id: "phan-doi-tac", hidden: true }) : null,
+        // Chủ dự án 26/12/2026: tài khoản Đối tác KHÔNG còn khối «Hoa hồng của bạn» ở trang đơn (hai luồng tiền đã tách: trang đơn của đối tác chỉ nói số đối tác trả Tour Đảo). Văn phòng giữ «Phần đối tác».
+        !chiCanThuCua(order) && !laTaiKhoanDoiTac(staff!) && coXemPhanDoiTac(staff!, order) ? h("section", { class: "khoi pdt", id: "phan-doi-tac", hidden: true }) : null,
         // Vé điện tử (ADR-0153, Task 9b): ẩn cho tới khi máy chủ trả dữ liệu (404 / 403 / không có vé nào cần giữ ⇒ ẩn luôn); nội dung do web/ve-don.ts dựng.
         order.status === "confirmed" && can(staff!, "order.view", { ownerId: order.staffId }) && !daXoaDon ? h("section", { class: "khoi", id: "ve-don", hidden: true }) : null,
         // Ảnh bàn giao (ADR-0232): ẩn cho tới khi máy chủ trả tóm tắt (403 / 404 / chưa có ảnh và không được gửi ⇒ ẩn luôn); nội dung do web/anh-ban-giao.ts dựng.
