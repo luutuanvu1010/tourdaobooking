@@ -90,6 +90,9 @@ try {
   await lap("dtNhap", A.DT);
   await lap("to", A.TV, { tuCach: org }); await ok("gửi quản lý", A.TV, "POST", `/api/orders/${don.to}/gui-quan-ly`, {}); await ok("quản lý gửi", A.NAM, "POST", `/api/orders/${don.to}/gui-don`, {});
   await lap("tt", A.TT, { bookerPartyId: party(A.DT) });
+  // Đơn Trả sau cách ghi cũ, hướng dẫn viên phụ trách (lượt sửa 27/12: không thấy «Hạn trả … · còn nợ …»).
+  await ok("hạn mức trả sau", A.CHU, "POST", "/api/tra-sau/han-muc", { partyId: party(A.DT), hanMuc: 50000000, gioTra: 168, gioAnHan: 0, lyDo: "thử" });
+  await lap("tsCu", A.BH, { bookerPartyId: party(A.DT), paymentTerm: "CREDIT" }); await xn("tsCu"); await hdv("tsCu");
   await lap("bo", A.BH); await xn("bo"); await ok("xoá đơn", A.CHU, "POST", `/api/orders/${don.bo}/xoa`, { lyDo: "Lập nhầm" });
   // «Đã trả đủ» chỉ bấm được từ ngày đi: lùi ngày đi của một đơn thử (gỡ trigger khoá dịch vụ TRÊN D1 TẠM).
   for (const t of env.sql("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name = 'order_service'")) env.sql(`DROP TRIGGER ${t.name}`);
@@ -100,6 +103,7 @@ try {
   await ok("mốc cách ghi sổ mới", A.CHU, "POST", "/api/moc-so-luong-a", { ngay: vnDate(0), tuLucDaDoc: null });
   await sleep(1200);
   await lap("moi", A.DT); await gui("moi"); await hdv("moi");
+  await lap("tsMoi", A.BH, { bookerPartyId: party(A.DT), paymentTerm: "CREDIT" }); await xn("tsMoi"); await hdv("tsMoi"); // Trả sau, cách ghi sổ mới
   console.log("✓ dựng dữ liệu");
 
   // ---- soi từng màn ----
@@ -141,7 +145,7 @@ try {
       assert.equal(await p.ev(`document.querySelector('[data-khoi="khach-hang"] a[href^="tel:"]')?.getAttribute('href')`), "tel:0903300011");
     }],
     ["KT", "no", `/order?id=${don.no}`, async (t) => { co(t, "Tổng cộng", "Đối tác nợ Tour Đảo", "mới được sửa hoặc huỷ đơn này", "Phần mềm kế toán"); khong(t, "Khách hàng đã trả trước", "Tổng giá đại lý", "Số khách thì bạn sửa được"); assert.equal(dem(t, "⋯ rồi chọn"), 1); }],
-    ["BH", "huy", `/order?id=${don.huy}`, async (t) => { khong(t, "Chờ nhận", "Chờ Bán hàng nhận", "Chọn Hướng dẫn viên", "cần đủ trước khi xe chạy"); co(t, "Đã huỷ", "1/3"); }],
+    ["BH", "huy", `/order?id=${don.huy}`, async (t) => { khong(t, "Chờ nhận", "Chờ Bán hàng nhận", "Chọn Hướng dẫn viên", "cần đủ trước khi xe chạy", "Chưa xếp xe", "Đánh dấu được khi đơn đã xác nhận"); co(t, "Đã huỷ", "1/3"); }], // G3: đơn huỷ không nhắc xếp xe, không nhắc đánh dấu
     ["CHU", "huy", `/order?id=${don.huy}`, async (t, p) => {
       khong(t, "Chờ nhận", "Chờ Bán hàng nhận", "cần đủ trước khi xe chạy");
       await p.ev(`document.querySelector('[data-action="viec-khac"]').click()`); await sleep(500);
@@ -157,6 +161,8 @@ try {
     ["HDV", "no", `/order?id=${don.no}`, async (t, p) => { co(t, "Hướng dẫn viên không sửa hoặc huỷ đơn ở đây", "Lê Bán Hàng"); khong(t, "Phần đối tác", "Đối tác nợ Tour Đảo", "Tổng giá đại lý"); khong(await p.ev(TOAN_MAN), "Biên lai khách lẻ"); }], // C1; F3 (chủ 27/12): không nút biên lai ở mọi đơn
     ["HDV", "moi", `/order?id=${don.moi}`, async (t, p) => { co(t, "Đối tác không nhờ thu hộ ở đơn này"); khong(t, "Không cần thu thêm của khách", "Phần đối tác", "Đối tác nợ Tour Đảo", "Tổng giá đại lý", "Tổng cộng"); khong(await p.ev(TOAN_MAN), "Biên lai khách lẻ"); }], // C1, C2
     // Lượt sửa 27/12 (Đ-C1): danh sách của hướng dẫn viên không có số đối tác nợ ở thẻ, cột «Còn thu», kể cả phần xổ xuống của đơn cách cũ.
+    ["HDV", "tra-sau-cu", `/order?id=${don.tsCu}`, async (t, p) => { const tm = await p.ev(TOAN_MAN); co(tm, "Trả sau"); khong(tm, "còn nợ", "Đối tác nợ Tour Đảo", "Biên lai khách lẻ"); }],
+    ["HDV", "tra-sau-moi", `/order?id=${don.tsMoi}`, async (t, p) => { const tm = await p.ev(TOAN_MAN); khong(tm, "còn nợ", "Đối tác nợ Tour Đảo", "Biên lai khách lẻ", "Tổng cộng"); }],
     ["HDV", "ds-don", "/orders", async (t, p) => { await sleep(1500); khong(await p.ev(TOAN_MAN), "Đối tác nợ Tour Đảo"); khong(await p.ev(`[...document.querySelectorAll('.order-card-details')].map((x) => x.textContent).join(' | ')`), "Đối tác nợ", "thu hộ tiền mặt"); }],
     ["TT", "nguoi-khac", `/order?id=${don.no}`, async (t) => { co(t, "không có quyền xem", "Về Đơn hàng"); khong(t, "mới được thay đổi", "Tải lại đơn"); }],
     ["TT", "cua-minh", `/order?id=${don.tt}`, async (t) => { co(t, "Tổng cộng", "Còn lại"); }],
@@ -201,6 +207,7 @@ try {
       assert.equal(await p.ev("!!document.querySelector('.confirm-close')?.getClientRects().length"), false, "bấm «Đóng» thì hộp đóng");
     }, MO_BIEN_LAI],
     ["KT", "du", `/order?id=${don.du}`, async () => {}],
+    ["KT", "tra-sau-cu", `/order?id=${don.tsCu}`, async (t, p) => { co(await p.ev(TOAN_MAN), "còn nợ"); }], // chống bài rỗng: văn phòng vẫn thấy dòng hạn trả kèm số nợ
     ["KT", "moi", `/order?id=${don.moi}`, async () => {}],
     ["BH", "le", `/order?id=${don.le}`, async () => {}],
     ["BH2", "no", `/order?id=${don.no}`, async () => {}],

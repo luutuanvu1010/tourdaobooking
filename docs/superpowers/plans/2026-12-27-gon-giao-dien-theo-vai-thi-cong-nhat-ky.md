@@ -66,6 +66,17 @@ Thêm theo lời chủ 27/12/2026 (điều phối chuyển giữa lượt; nguy�
 | 13. Hướng dẫn viên không có nút «Biên lai khách lẻ» ở mọi đơn | xong | f889c609f | trang đơn là chỗ duy nhất dựng nút; đơn cách mới máy chủ đã 403, bài quét khoá ở cả ba ca; đơn cách cũ chỉ ẩn nút |
 | 12. Chữ trên giấy gửi khách của đơn cách ghi sổ mới | xong HAI chữ + câu chân; dòng «Người bán» DỪNG | (commit «Giấy gửi khách…») | «Tạm tính», «Đối tác đã thu», câu chân «Số tiền đối tác đã thu do đối tác ghi nhận.» (người soạn). Đơn đối tác cách cũ giữ «Tổng giá công bố». Sổ vàng `golden/so-luong-a-vi-du.json`: SV-VD-B1…B5 (đã xác nhận) đổi 10 nhãn dòng trong `giay`, không đổi số, không đổi trạng thái, có khoá ghi lời chủ. «Người bán» dừng vì (1) Thực tập mở được giấy của đơn mình lập mà hôm nay không được thấy tên bên đặt (ADR-0250 Đ6), (2) «Người bán» là chữ đã loại của «Nhà cung cấp» và trong mã là bên bán từng dịch vụ — bốn phương án ở ADR-0295 Đ-F4 |
 
+Sửa bề mặt theo người chấm giao diện (lượt chấm trên `557b1c9ef`, điều phối chuyển 27/12; không mục chặn):
+
+| Mục | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| Bài đỏ `can-thu-khach.test.ts` (ba lần hỏi vai ở trang đơn) | xong | 056ee8ce9 | một hàm `chiXemDonDuocGiao`, ba nơi gọi; bài siết từ hai chỗ hỏi vai xuống một |
+| G1 vùng chạm số điện thoại · G2 «⋯» canh phải · G3 đơn huỷ bớt câu, nút viền, không «Chưa xếp xe» · G5 câu trên mã QR · G7 tên đọc nút gập | xong | commit «Sửa bề mặt theo người chấm giao diện…» | G7 sửa ở `.gap-nut` chung nên mọi nút gập đều hưởng; G5 là chữ của ADR-0287, ghi «Chữ chờ chủ duyệt» |
+| G6 thẻ Đối tác ẩn dòng phụ 0 ₫ | xong | commit «Thẻ đơn của Đối tác…» | gói trang Đơn hàng 129.912 / 129.921 byte |
+| G4 tên nút theo việc phiếu có mã QR | xong ở TRANG ĐƠN | 3238af050 | cờ `noDoiTac.coQr`; danh sách Đơn hàng CHƯA (cần câu đọc khoản nộp chờ cho cả trang) |
+
+Người chấm nêu, KHÔNG làm ở lượt này (ghi để chủ biết): màn Sửa đơn của Đối tác chưa có số trả Tour Đảo (chỉ có khi tạo mới); «Bạn trả Công ty» ở Tạo đơn khác tên «Bạn còn phải trả Tour Đảo»; số Đối tác phải trả chưa nổi nhất ở Tạo đơn; T6, T8, T9, M3 có từ trước.
+
 Ruling, giả định của lượt này:
 - Mục 2: không thêm điều kiện vai vào `dienTien` (gói trang Đơn hàng sát trần); một điểm chặn là lời gọi `banLe`. Bài: `src/hdv-khong-nhan-gia.test.ts` («giữ nguyên…»).
 - Mục 3: con số trong câu của Đối tác vẫn bằng tổng hoa hồng tính vào trần (đã ghi ở ADR mục (b)).
