@@ -1312,7 +1312,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Lưu đơn (chưa xác nhận)",
-    giaiNghia: "Nút lưu đơn ở dạng chưa xác nhận: không gửi cho ai, không báo ai. Sau đó mở hộp «Ảnh gửi khách».",
+    giaiNghia: "Nút lưu đơn ở dạng chưa xác nhận: không gửi cho ai, không báo ai. Sau đó chuyển sang trang đơn.",
     khacVoi: "Khác «Gửi kiểm vé» (gửi cho người kiểm vé) và «Còn vé, xác nhận đơn».",
     chuDaLoai: ["Lưu, chờ xác nhận"],
     maNoiBo: [],

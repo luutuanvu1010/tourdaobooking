@@ -151,10 +151,9 @@ if (baoDatGapLoi) {
   history.replaceState(history.state, "", url.pathname + url.search + url.hash);
 }
 
-// Form lập đơn MỚI chuyển tới `/order?id=…&moi=1`: mở hộp thoại "Xác nhận đơn để gửi khách" (ảnh PNG) đúng một lần, sau lần tải đơn đầu tiên. Bỏ `moi` khỏi URL NGAY (trước mọi await), để dù
-// bước dựng trang sau đó ném lỗi thì tải lại trang cũng không bật lại hộp thoại.
-let autoOpenConfirmation = new URLSearchParams(location.search).get("moi") === "1";
-if (autoOpenConfirmation) {
+// Form lập đơn MỚI chuyển tới `/order?id=…&moi=1`. Trước đây tham số này bật hộp «Ảnh gửi khách» một lần; từ lần nhập PR 14 của kho nhóm (26/12/2026) hộp KHÔNG còn tự mở: người dùng tự bấm
+// «Xem ảnh gửi khách». Vẫn bỏ `moi` khỏi URL để địa chỉ trang đơn gọn (form và liên kết cũ còn gửi tham số này).
+if (new URLSearchParams(location.search).get("moi") === "1") {
   const url = new URL(location.href);
   url.searchParams.delete("moi");
   history.replaceState(history.state, "", url.pathname + url.search + url.hash);
@@ -1902,7 +1901,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   // ADR-0171 Đ1: coVeDaMo chỉ có với người giữ quyền Đối tác — câu thay nút vẫn hiện ở thanh việc; nút «Sửa số khách dịch vụ» vào «⋯» bên dưới (CT-2).
   if (nguonSoKhach && coVeDaMo) btns.push(h("p", { class: "muted", "data-chan": "sua-so-khach-da-mo-ve" }, CAU_DON_DA_MO_VE_SUA_KHACH));
   // ADR-0136 Task 3.5: bước xác nhận. `chanXacNhan` / `chuaCoNgay` khoá nút gửi như khoá «Xác nhận đơn» (cùng lý do; máy chủ vẫn chặn).
-  const boiCanh: BoiCanhXacNhan = { orderId: order.id, staff: staff!, lamMoi: lamMoiSauBuoc, baoLoi: (err) => show(errorBanner(err)), xoaBao: () => show(null), moAnhXacNhan: openConfirmation, mocPhut };
+  const boiCanh: BoiCanhXacNhan = { orderId: order.id, staff: staff!, lamMoi: lamMoiSauBuoc, baoLoi: (err) => show(errorBanner(err)), xoaBao: () => show(null), mocPhut };
   if (a.send) btns.push(nutGuiXacNhan(boiCanh, null)); // chưa có ngày vẫn gửi được: người kiểm vé chọn ngày ở bảng Còn vé
   if (a.submit) btns.push(nutGuiDon(boiCanh, chuaCoNgay));
   if (tv && !tv.quanLyThay) btns.push(...nutThanhVien(boiCanh, tv, chuaCoNgay));
@@ -2272,7 +2271,7 @@ async function load(quiet = false): Promise<void> {
       if (baoBen) show(banner("info", baoBen));
     }
     if (thamSoGui.nhanh || thamSoGui.loi) {
-      // Gửi đơn từ form mới: câu báo hiện TRƯỚC, rồi (nhánh B) hộp ảnh tự mở như hôm nay (Đ13.7). Gửi hỏng: đơn đã lưu nháp, nói rõ để không bấm lại tạo nháp trùng.
+      // Gửi đơn từ form mới: chỉ hiện câu báo; hộp ảnh không còn tự mở (nhập PR 14 của kho nhóm). Gửi hỏng: đơn đã lưu nháp, nói rõ để không bấm lại tạo nháp trùng.
       // ADR-0182 Đ2 mục 11: tài khoản Đối tác chủ phiếu có thêm câu nhắc chuyển tiền + gửi biên lai theo nhánh (chỉ nhắc, không chặn).
       if (thamSoGui.nhanh) {
         const nhacNop = laTaiKhoanDoiTac(staff!) && coPhieuDon ? [{ text: CAU_NHAC_NOP_TIEN[thamSoGui.nhanh] }] : [];
@@ -2293,11 +2292,6 @@ async function load(quiet = false): Promise<void> {
     if (tuMoPhieu) {
       tuMoPhieu = false;
       document.querySelector<HTMLButtonElement>('[data-action="cong-no-dai-ly"]')?.click(); // không có nút (đơn vừa huỷ, hết quyền) thì chỉ mở trang đơn
-    }
-    if (autoOpenConfirmation) {
-      autoOpenConfirmation = false;
-      // Đ11: ảnh tự bật chỉ khi đơn đã xác nhận, hoặc đơn nháp KHÔNG phải qua bước xác nhận (anhXacNhanDuoc); đơn chờ / cần gửi thì không.
-      if (anhXacNhanLuc()) openConfirmation();
     }
   } catch (err) {
     if (seq !== loadSeq) return; // lần tải mới hơn đã/đang lo màn hình (kể cả banner lỗi)
