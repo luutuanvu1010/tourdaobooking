@@ -7,6 +7,7 @@
 // KHÔNG BAO GIỜ dùng tên người lập; KHÔNG BIẾT (404/5xx/mất mạng/hết giờ/dữ liệu hỏng) → KHÔNG tạo ảnh, dừng lại ở thông báo "Chưa tải được người phụ
 // trách" + Thử lại — không được đoán. Riêng 403 (Đối tác/Thực tập không được biết) → `HANDLER_HIDDEN`, vẫn tạo ảnh, chỉ bỏ phần người phụ trách. Lỗi ở bất
 // kỳ bước nào khác → thông báo tiếng Việt + nút "Thử lại", không bao giờ kẹt ở "Đang tạo ảnh…" (hạn chót 30 giây).
+import { laTaiKhoanDoiTac } from "../src/shared/cong-no-dai-ly";
 import type { ReceiptDto } from "../src/shared/contracts";
 import { nguoiPhuTrachTuPhien } from "../src/shared/handler-view";
 import { buildConfirmation, HANDLER_HIDDEN, type HandlerInput } from "../src/shared/order-confirmation";
@@ -147,13 +148,16 @@ export function openConfirmationDialog(o: ConfirmationDialogOptions): void {
   const noteSlot = h("div", { class: "confirm-note-slot" });
   const downloadEl = h("a", { class: "nut confirm-download", "data-cap": "chinh", "data-rong": "day", hidden: true }, "Tải ảnh về máy");
   const shareSlot = h("div", { class: "confirm-share-slot" });
+  // Tài khoản Đối tác: thêm nút «Đóng» dưới cùng (nút phụ — nút nền đặc vẫn là «Tải ảnh về máy»), làm đúng như ✕ / Esc.
+  const dongDuoi = laTaiKhoanDoiTac(o.viewer) ? h("button", { type: "button", class: "nut confirm-close", "data-cap": "phu", "data-rong": "day" }, "Đóng") : null;
+  dongDuoi?.addEventListener("click", () => close());
   const dialog = h(
     "div",
     { class: "sheet sheet-wide", role: "dialog", "aria-modal": "true", "aria-labelledby": "confirm-sheet-title", tabindex: -1 },
     h("div", { class: "sheet-head" }, h("h2", { id: "confirm-sheet-title", class: "sheet-title" }, "Ảnh gửi khách"), closeBtn),
     // Vùng cuộn được (ảnh cao hơn khung nhìn) mà không có phần tử nhận focus nào bên trong → phải tự nhận focus để cuộn được bằng bàn phím (axe: scrollable-region-focusable).
     h("div", { class: "sheet-body", tabindex: 0, role: "region", "aria-label": "Xem trước ảnh xác nhận" }, h("p", { class: "confirm-hint" }, "Ảnh xác nhận gửi cho khách: tải về máy hoặc chia sẻ qua Zalo."), stage),
-    h("div", { class: "sheet-foot confirm-foot" }, noteSlot, downloadEl, shareSlot),
+    h("div", { class: "sheet-foot confirm-foot" }, noteSlot, downloadEl, shareSlot, dongDuoi),
   );
   const root = h("div", { class: "sheet-root confirm-root" }, scrim, dialog);
 

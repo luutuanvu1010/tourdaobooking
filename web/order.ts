@@ -1618,8 +1618,11 @@ function nutCongNo(order: Order): HTMLButtonElement {
 async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number): Promise<void> {
   const than = h("div", { "data-khoi": "phieu-cong-no" }, h("p", { class: "muted", role: "status" }, "Đang tải…"));
   const luu = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "phieu-luu-anh", hidden: true }, "Lưu ảnh");
-  const bang = moBangTruot({ title: TEN_PHIEU_CONG_NO, body: [than], foot: [luu], footClass: "qr-foot", opener });
+  // Nhập PR 11 của kho nhóm (phần nút): tài khoản Đối tác có thêm nút «Đóng» cạnh «Lưu ảnh» (nút phụ), làm đúng như ✕ / Esc.
+  const nutDong = laTaiKhoanDoiTac(staff!) ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "phieu-dong" }, "Đóng") : null;
+  const bang = moBangTruot({ title: TEN_PHIEU_CONG_NO, body: [than], foot: [luu, nutDong], footClass: "qr-foot", opener });
   if (!bang) return;
+  nutDong?.addEventListener("click", () => bang.close());
   try {
     const doc = (soTien?: number) => api<Api.PhieuCongNoResponse>(`/api/orders/${encodeURIComponent(order.id)}/cong-no-dai-ly${soTien === undefined ? "" : `?soTien=${soTien}`}`);
     // Trần vừa giảm dưới số đã chọn (400) ⇒ vẫn mở phiếu; form tự kẹp số về trần mới.
@@ -1736,6 +1739,22 @@ function khoiLichSuSoKhach(dong: DongLichSuHienThi[] | null): HTMLElement | null
       ),
     ),
   );
+}
+
+/**
+ * Bố cục riêng của tài khoản Đối tác (nhập PR 10 của kho nhóm; yêu cầu bên kho nhóm 18/12/2026): DỜI các khối đã dựng, không đổi mã dựng hay thứ tự gốc trong `haiCot` của `render` (vai khác giữ nguyên CT-5, CT-6).
+ * Cột phụ: «Vé điện tử» trên cùng, rồi «Hoa hồng của bạn», rồi «Thanh toán». Khối «Thanh toán» KHÔNG ẩn (khác bản gốc của PR 10): từ bản 3.120 nó mang số «Bạn còn phải trả Tour Đảo», hình thức,
+ * hạn trả và nút nộp tiền của đối tác (ADR-0271 Đ2, ADR-0280, ADR-0284). Cột chính: «Hành khách» ngay trên «Lịch sử» (không có Lịch sử ⇒ cuối cột).
+ * Dời chứ không dựng lại nên nút giữ nguyên trình nghe; chạy trong cùng lượt vẽ với `render` nên không nháy hình.
+ */
+function boTriChoDoiTac(): void {
+  const cotPhu = root.querySelector<HTMLElement>(".cot-phu");
+  const lenDau = [document.getElementById("ve-don"), document.getElementById("phan-doi-tac")].filter((x): x is HTMLElement => x !== null);
+  if (cotPhu) cotPhu.prepend(...lenDau);
+  const hanhKhach = root.querySelector<HTMLElement>('[data-khoi="hanh-khach"]');
+  const lichSu = root.querySelector<HTMLElement>('[data-khoi="lich-su"]');
+  if (hanhKhach && lichSu) lichSu.before(hanhKhach);
+  else if (hanhKhach) hanhKhach.parentElement?.append(hanhKhach);
 }
 
 function render(order: Order, history: AuditEntry[], canModify: boolean, handler: Handler): void {
@@ -1875,6 +1894,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
     sendEl,
   );
 
+  if (laTaiKhoanDoiTac(staff!)) boTriChoDoiTac(); // bố cục riêng của Đối tác: xem boTriChoDoiTac
   const veDon = document.getElementById("ve-don");
   if (veDon) void initVeDon(veDon, { orderId: order.id, coQuyenGui: true /* máy chủ chỉ trả mã xem ảnh cho người có ô ve.cap.send (kể cả phụ trách) — nút chỉ hiện khi có */ });
   const anhBg = document.getElementById("anh-ban-giao");
