@@ -1,0 +1,107 @@
+# ADR-0288 — «Xoá hẳn» đơn từ «Dữ liệu đã xoá», kể cả đơn có tiền
+
+- **Trạng thái:** **proposed** 2026-12-26 — AI soạn, chủ dự án chưa duyệt. **Chưa thi công được** cho tới khi đủ hai việc ở Đ7 (sửa luật, nâng ghim). Lời chủ cùng ngày, nguyên văn:
+  - «trong phần Dữ liệu đã xoá, cho phép Toàn quyền hoặc Quản trị  xoá từng đơn hoặc xoá tất cả đơn được chọn. Đây là 1 quyết định mới, toàn quyền là tôi»;
+  - sau khi được báo một lần rằng xoá hẳn đang bị Hiến pháp chặn (P18): «1- xoá ở thùng rác là xoá hẳn mọi dấu vết (ngoại trừ nhật ký) , xoá luôn tiền liên quan đến hệ thống, coi như nó chưa từng tồn tại, cần sửa hiến pháp thì sửa , 2- Mọi đơn kể cả đơn có tiền».
+- **Loại:** việc lớn (dữ liệu, quyền, tiền, luật). **Cửa:** quyền là hai chiều; **mỗi lần xoá là một chiều**.
+- **Số:** 0288 (26/12/2026: số lớn nhất ở mọi nhánh trên máy là 0287). **Số quyết định chạm quyền/dữ liệu trong lượt duyệt: 1.**
+- **Quan hệ với quyết định cũ:**
+  - **Thay** [ADR-0239](ADR-0239-toan-quyen-xoa-vinh-vien-tu-cho-cho.md) (proposed, tạm gác 8/12) cho phần **đơn hàng**. Dùng lại: vé xoá trong cùng lô, giữ dòng gốc rỗng, sổ xoá, mã không cấp lại. Đổi: thêm Quản trị; xoá cả tiền (trái lựa chọn (a) của chủ ngày 1/12, lời mới thắng); xoá nhiều đơn một lần. Loại bản ghi khác của ADR-0239 vẫn gác.
+  - **Giữ** ADR-0238 (nút «Xoá» và «Khôi phục»). «Khôi phục» vẫn chỉ Toàn quyền.
+  - Không mở lại ADR-0245 (tệp xoá một lần, đã hết hiệu lực).
+- **Xây trên lỗ đang hở:** **HC-5.19** (`docs/quyen-hoan.json`). Phần cơ sở dữ liệu đã diễn tập khôi phục đạt 3/12; sáu kho tệp chưa sao lưu, nên **ảnh đã xoá hẳn thì không có đường lấy lại**. Chủ cho phép thì ghi khoá `xay_tren_cho_phep_adr_0288`.
+- **Luật bị chạm:** Hiến pháp N5, 5.8; Hiến chương hệ thống 4.2, 4.2a, 5.5, 5.14. Kho luật gốc đã cho «xoá vĩnh viễn có tên» từ 11/12 (Hiến pháp v5.0.0, Hiến chương v3.0.0), nhưng (i) chỉ vai cao nhất được chạy và (ii) không được chạm sổ, chứng từ. Lời chủ vượt cả hai, nên phải sửa thêm: `docs/superpowers/specs/2026-12-26-de-xuat-sua-luat-xoa-han-co-tien.md`.
+- **Kernel 18:** dòng 4 (quyền), 5 (vòng đời), 8 (ranh giới giao dịch), 12 (nhật ký), 13 (sổ tiền). Sửa tờ khai cùng lần lưu khi thi công.
+
+## Đ1 — Ai, đơn nào
+
+- **Toàn quyền** và **Quản trị** (`ADMIN`), qua một ô quyền mới (gợi ý `order.purge`). Mọi quyền khác bị từ chối, kể cả người có «Quyền xoá» (`DATA_TRASH`). Trợ lý AI và tác vụ tự động không gọi được.
+- **Mọi đơn đang nằm trong «Dữ liệu đã xoá»**, có tiền hay không, tháng đã khoá sổ hay chưa. Đơn chưa «Xoá» lần đầu thì không có nút.
+- Quản trị mở được trang «Dữ liệu đã xoá» nhưng **chỉ thấy khối «Đơn hàng»**, không có nút «Khôi phục» (người soạn chọn; chủ chỉ nói quyền xoá).
+
+## Đ2 — Màn hình
+
+- Mỗi đơn có ô chọn và nút **«Xoá hẳn»**; đầu khối có «Chọn tất cả» (theo danh sách đang lọc) và «Xoá hẳn đơn đã chọn (n)». Chữ «Xoá hẳn» theo `docs/BANG-THAM-CHIEU.md` (xoá thật luôn mang chữ «hẳn»).
+- Hộp xác nhận ghi: số đơn, mã từng đơn, **bao nhiêu đơn có tiền và tổng tiền đã thu sẽ biến mất**, câu «Không khôi phục được», ô lý do bắt buộc, ô nhập lại **mã PIN** của người bấm (luật đòi xác nhận lại danh tính; Nền tảng chưa có cơ chế này, phải xây).
+- Có đơn có tiền thì phải tích thêm một ô: «Các đơn này không còn chứng từ phải lưu theo pháp luật, hoặc chứng từ đã được lưu ngoài Nền tảng». Đây là điều kiện (5) mới của đề xuất sửa luật.
+- Mỗi đơn một lô ghi riêng, tất cả hoặc không. Đơn nào không xoá được thì ở lại danh sách, báo rõ lý do; các đơn khác vẫn xoá.
+
+## Đ3 — Xoá những gì
+
+Trong một lô, theo danh sách bảng khai sẵn của từng module chủ, không `CASCADE`:
+
+1. **Đơn:** dịch vụ, dòng tiền, điều chỉnh, hành khách, lượt đưa đón, điều khoản đã chụp, yêu cầu xác nhận, lý do huỷ, người phụ trách, lời mời.
+2. **Tiền:** lần thu, phiếu sổ, dòng công nợ, bút toán, duyệt cọc, hoàn tiền, đối chiếu và mã giao dịch ngân hàng, khoản đại lý nộp, phân định trách nhiệm, yêu cầu điều chỉnh, tin nhắc, dòng ảnh biên lai.
+3. **Chuyến xe:** suất của khách thuộc đơn trên chuyến đã chạy. **Chuyến và tiền thuê xe của chuyến giữ nguyên**, vì chuyến có thể chở khách đơn khác.
+4. **Vé:** lần cấp, đường dẫn khách, lượt quét. Vé đã cấp thành «đã huỷ», không về kho (như ADR-0245), để khách cũ không dùng lại được.
+5. **Tệp ảnh** (bàn giao, biên lai, khoản nộp): gỡ khỏi kho tệp sau khi lô thành công; lỗi thì có trạng thái chờ để gỡ lại.
+6. Vé hỗ trợ (Góp ý / Báo lỗi) giữ lại, bỏ liên kết và mã đơn. Thông báo nhắc tới đơn: xoá (danh sách bảng do kế hoạch đếm).
+
+Đếm lược đồ 26/12 (dựng 0001–0242 trong bộ nhớ): 28 khoá ngoại từ 27 bảng trỏ thẳng tới `orders`; 33 bảng tới được đơn qua khoá ngoại, gồm `audit_log`. Ngoài ra có bảng trỏ bằng mã, không khoá ngoại (`vc_trip_allocation`, `vdt_allocation`, `vdt_scan`, `abg_photo`, `bil_credit_reminder`, `fbk_ticket`…), nên kế hoạch phải đếm bằng máy và có bài kiểm: bảng mới trỏ tới đơn mà chưa khai cách xoá thì `npm test` đỏ.
+
+## Đ4 — Giữ lại những gì
+
+- **Nhật ký** (`audit_log`): nguyên vẹn, đúng lời chủ. Nhật ký cũ của đơn có thể còn tên khách.
+- **Dòng gốc của đơn** chỉ còn mã đơn, dấu đã xoá hẳn và thời điểm; mọi nội dung khác rỗng. Lý do: nhật ký trỏ tới đơn bằng khoá liên kết, và mã đơn đã gửi khách không được cấp lại cho đơn khác. **Không màn hình nào hiện dòng này**, trừ Nhật ký.
+- **Sổ xoá** (bảng mới, chỉ thêm, là một phần của nhật ký): ai, lúc nào, lý do, mã đơn, ai đã «Xoá» lần đầu, có tiền hay không, có chạm tháng đã khoá hay không, số dòng đã xoá theo bảng, lời xác nhận về chứng từ. Không ghi tên khách, không ghi số tiền. Chỉ Toàn quyền đọc.
+- Hồ sơ khách, đại lý, đối tác; vé đã huỷ; chuyến xe; đơn khác.
+
+## Đ5 — Tiền sau khi xoá
+
+- Mọi con số (công nợ đối tác, doanh thu, hoa hồng, báo cáo) tính lại như đơn chưa từng có, **kể cả tháng đã khoá sổ và báo cáo đã in**.
+- Ví dụ: đối tác A nợ 5.000.000 đ gồm đơn X 2.000.000 đ và đơn Y 3.000.000 đ. Xoá hẳn đơn X thì A còn nợ 3.000.000 đ. Nếu đơn X đã thu 500.000 đ thì tổng đã thu của tháng đó giảm 500.000 đ.
+- **Tiền thật không đổi.** Tiền đã vào ngân hàng hay quỹ vẫn ở đó; Nền tảng chỉ thôi biết về nó.
+- **Đơn dính tiền với đơn khác** (cọc hoặc lần thu chuyển từ đơn này sang đơn kia): bị từ chối, nêu mã đơn kia. Chọn xoá cả hai thì được, trong cùng một lô. Lý do: xoá một đầu sẽ làm sai số tiền của đơn còn lại, có thể là đơn thật.
+
+## Đ6 — Chặn mọi đường khác
+
+- Trigger chặn xoá và chặn sửa chỉ nhường khi có **vé xoá** ghi trong cùng lô, đúng mã đơn, huỷ ở cuối lô. Xoá bằng đường khác vẫn bị cơ sở dữ liệu từ chối. Nhật ký và sổ xoá không nhường, kể cả khi có vé.
+- Đơn được «Khôi phục» giữa lúc xem và lúc bấm thì từ chối.
+- `audit-invariants` phải đạt sau khi xoá.
+
+## Đ7 — Thứ tự
+
+1. Chủ duyệt ADR này và đề xuất sửa luật.
+2. Ghi nhận đề xuất ở kho luật gốc; chờ đủ 7 ngày (Hiến pháp 9.2); chủ phê chuẩn, gắn tag.
+3. Nâng ghim `playbook/` của dự án lên tag đó. Dự án còn ghim v2.3.0; điều kiện của lần nâng ghim (gồm bản Development, `wrangler.dev.jsonc` hiện còn mã toàn số 0) theo `docs/superpowers/specs/2026-10-05-doi-chieu-bo-luat-v2.md`.
+4. Kế hoạch, thi công, người kiểm độc lập. Thử trên bản sao dữ liệu trước.
+5. Phát hành. Sao lưu ngay trước lần xoá hẳn đầu tiên.
+
+## Đối chiếu
+
+- **Oracle:** theo hiểu biết của người soạn (chưa đối chiếu tài liệu), giao dịch đã ghi sổ không xoá mà ghi đảo; dọn dữ liệu cũ bằng chương trình có tên, có vết. ADR này lệch ở chỗ xoá cả dòng sổ, theo lời chủ; giữ phần «có tên, có vết».
+- **MWG:** T3 chặn bằng thiết kế: vé xoá, nhập lại PIN, hai bước. T2 một sự thật: xoá trọn ở mọi bảng, không để số lẻ ở báo cáo.
+- **Chọn:** theo lời chủ; bù bằng dòng gốc rỗng, sổ xoá, và từ chối đơn dính tiền với đơn khác. Quy mô nhỏ: thêm một ô quyền, một bảng, không dịch vụ mới.
+
+## Hệ quả chủ cần biết
+
+- **Không có đường quay lại cho từng đơn.** Khôi phục cơ sở dữ liệu là đưa cả hệ thống về lúc trước, mất dữ liệu mới sau đó.
+- **Đơn thật có thu tiền:** pháp luật kế toán buộc lưu chứng từ nhiều năm (thời hạn cụ thể: hỏi kế toán, người soạn chưa kiểm). Nền tảng không biết đơn nào thuộc diện này, chỉ hỏi người bấm.
+- Quản trị xoá hẳn được cả đơn có tiền, nên một tài khoản Quản trị bị lộ có thể xoá mọi đơn đang ở «Dữ liệu đã xoá». Đơn đang mở không bị ảnh hưởng ngay, vì phải qua nút «Xoá» trước.
+- «Mọi dấu vết» chỉ trong Nền tảng: ảnh, PDF đã xuất, tin đã gửi khách và bản sao lưu cũ vẫn còn.
+
+## Xong khi
+
+1. Toàn quyền và Quản trị xoá hẳn được một đơn và nhiều đơn đã chọn; năm quyền thử khác (Kế toán, Bán hàng, Quản lý bán hàng, Đối tác, người chỉ có «Quyền xoá») đều bị từ chối.
+2. Ví dụ ở Đ5 ra đúng 3.000.000 đ và tổng đã thu giảm đúng 500.000 đ.
+3. Sau khi xoá: tìm mã đơn ở mọi màn hình trừ Nhật ký không thấy; mọi bảng ở Đ3 không còn dòng của đơn; nhật ký cũ còn nguyên; sổ xoá có đúng một dòng.
+4. Xoá hẳn đơn có mã lớn nhất trong ngày rồi lập đơn mới: không trùng mã cũ.
+5. Đơn có cọc chuyển sang đơn khác: bị từ chối, nêu mã đơn kia; chọn cả hai thì xoá được.
+6. Sai PIN, thiếu lý do, hoặc thiếu ô xác nhận chứng từ khi có tiền: từ chối, không dòng nào mất.
+7. `DELETE` không có vé xoá bị cơ sở dữ liệu từ chối (quan sát chặn thật, ghi `docs/SO-HANG-RAO.md`).
+8. Chuyến đã chạy có khách của hai đơn: xoá một đơn, khách và tiền của đơn kia không đổi.
+9. `audit-invariants` đạt.
+
+## Điều người soạn tự chọn (chủ bác được)
+
+Nhập lại PIN; Quản trị không có «Khôi phục» và chỉ thấy khối đơn; từ chối đơn dính tiền với đơn khác; vé đã cấp thành huỷ; giữ chuyến xe và tiền thuê xe; sổ xoá không ghi số tiền.
+
+## Trang ghép
+
+- **Bảng dùng chung nhận dữ liệu mới:** `orders` nhận trạng thái cuối «đã xoá hẳn»; mọi đường đọc `orders` phải bỏ dòng này, nối tiếp bộ quét của ADR-0238.
+- **Ghép với ADR-0283 đến 0287 (sổ mới):** mốc bắt đầu cách ghi sổ mới và dấu luật của đơn khác không đổi. Tiền mặt đang chờ Kế toán xác nhận của đơn bị xoá cũng mất.
+- **Ghép với khoá tháng:** khoá vẫn chặn mọi đường ghi khác; chỉ vé xoá đi qua.
+
+## Câu duyệt mẫu
+
+«Duyệt ADR-0288; duyệt tạm đề xuất sửa luật ngày 26/12, chốt sau 7 ngày nếu tôi không rút, cho ghi vào kho luật gốc; cho phép xây trên HC-5.19, có ghi lý do.»
