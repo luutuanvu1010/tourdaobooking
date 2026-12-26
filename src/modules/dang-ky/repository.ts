@@ -175,7 +175,7 @@ export const TRAN_HANG_CHO = 200;
 // chưa kích hoạt (ADR-0207 Đ4, Đ7); có cả hai (Toàn quyền, Quản lý bán hàng kiêm Quản trị hoặc Nhân sự) ⇒ hợp. Thêm: phiếu TỪ CHỐI có thư báo chưa gửi được (ADR-0206 Đ13, Hiến chương 5.16 «thấy được và gửi lại được»)
 // cho đúng bước đã từ chối (xác minh ⇒ người xác minh; duyệt ⇒ người duyệt), chỉ khi danh tính còn email. Cột `thu` = lệnh thư báo MỚI NHẤT của phiếu (một câu, không hỏi từng dòng).
 // Phiếu TỪ CHỐI chỉ được xét khi danh tính còn email (tác nhân ẩn danh sau số ngày của chính sách ⇒ số dòng TỪ CHỐI được xét có trần tự nhiên).
-// Xếp: việc làm được ngay (CHỜ XÁC MINH, CHỜ DUYỆT) trước, rồi gửi sớm nhất trước. Chỉ mã, loại, mốc — không tên, không liên hệ.
+// Xếp: việc làm được ngay (CHỜ XÁC MINH, CHỜ DUYỆT) trước, rồi gửi sớm nhất trước. Câu này chỉ mã, loại, mốc; họ tên và số điện thoại của dòng đọc riêng ở `lienHeHangCho`.
 // ADR-0238 Phần 2 (Task 5 Bước 5): phiếu ĐÃ DUYỆT chưa kích hoạt mà tài khoản sinh ra đã ở Thùng rác (v_stf_staff_trash) KHÔNG còn là việc — «Gửi lại lời mời» trả 410, kích hoạt bị từ chối.
 // ADR-0264 Đ2: phiếu ở Thùng rác rời hàng chờ. Phần trong (`HANG_CHO_NGUON`) và điều kiện năng lực (`HANG_CHO_THEO_NANG_LUC`) dùng CHUNG cho câu «phiếu này có trên hàng chờ của người gọi
 // không» (`PHIEU_TREN_HANG_CHO`) — nút Xoá bám đúng hàng chờ (ADR-0219), không liệt kê lại trạng thái bằng tay.
@@ -204,6 +204,21 @@ const HANG_CHO = defineSql(
 export async function hangCho(db: D1Database, nangLuc: { xacMinh: boolean; duyet: boolean }): Promise<{ ds: HangChoRow[]; conNua: boolean }> {
   const r = (await db.prepare(HANG_CHO).bind(nangLuc.xacMinh ? 1 : 0, nangLuc.duyet ? 1 : 0).all<HangChoRow>()).results;
   return { ds: r.slice(0, TRAN_HANG_CHO), conNua: r.length > TRAN_HANG_CHO };
+}
+
+export interface LienHeHangChoRow { id: string; family_name: string | null; middle_name: string | null; given_name: string; phone_value: string | null }
+// Họ tên, số điện thoại của dòng hàng chờ (ADR-0292 Đ1; KHÔNG email — email chỉ khi mở phiếu): CHỈ phiếu mà người xem mở được nội dung — CHỜ XÁC MINH cho người xác minh, CHỜ DUYỆT cho người duyệt (cùng luật với hai màn chi tiết).
+const LIEN_HE_HANG_CHO = defineSql(
+  "dang-ky",
+  "queue_contact_by_capability",
+  `SELECT r.id, s.family_name, s.middle_name, s.given_name, s.phone_value
+   FROM dk_registration r JOIN dk_submission s ON s.registration_id = r.id AND s.version = r.current_version
+   WHERE r.id IN (SELECT value FROM json_each(?1)) AND ((?2 = 1 AND r.status = 'CHO_XAC_MINH') OR (?3 = 1 AND r.status = 'CHO_DUYET'))`,
+);
+export async function lienHeHangCho(db: D1Database, ids: readonly string[], nangLuc: { xacMinh: boolean; duyet: boolean }): Promise<Map<string, LienHeHangChoRow>> {
+  if (ids.length === 0) return new Map();
+  const r = await db.prepare(LIEN_HE_HANG_CHO).bind(JSON.stringify(ids), nangLuc.xacMinh ? 1 : 0, nangLuc.duyet ? 1 : 0).all<LienHeHangChoRow>();
+  return new Map(r.results.map((x) => [x.id, x]));
 }
 
 export interface BanKhaiRow {

@@ -305,7 +305,7 @@ export const KHONG_DOC_HO_SO = {
   "GET /api/bang-tin": "kênh WebSocket Bảng tin (khung thử không mở được — 426)",
   "GET /api/catalog/:code/anh": "ảnh đại diện của dịch vụ (kho ANH_DICH_VU)",
   "GET /api/dang-ky/hang-cho":
-    "hàng chờ phiếu đăng ký (Task 5 vòng 2 đọc mã: xemHangCho) — mỗi dòng chỉ mã PHIẾU, trạng thái, tên loại vai, số bản khai, lúc gửi, loại + trạng thái thư báo; không tên, SĐT, email, số, mã hồ sơ / tài khoản (câu đọc phiếu nhắc bảng có cột tên nên máy xếp «đọc»). Phiếu ĐÃ DUYỆT của tài khoản đã xoá vẫn bỏ ở mã — bài «Trọng tâm soát 1» của src/thung-rac-ho-so.test.ts",
+    "hàng chờ phiếu đăng ký (Task 5 vòng 2 đọc mã: xemHangCho) — mỗi dòng chỉ mã PHIẾU, trạng thái, tên loại vai, số bản khai, lúc gửi, loại + trạng thái thư báo; họ tên, SĐT (ADR-0292) là của BẢN KHAI đang chờ (chưa thành hồ sơ), không email, không số giấy tờ, không mã hồ sơ / tài khoản (câu đọc phiếu nhắc bảng có cột tên nên máy xếp «đọc»). Phiếu ĐÃ DUYỆT của tài khoản đã xoá vẫn bỏ ở mã — bài «Trọng tâm soát 1» của src/thung-rac-ho-so.test.ts",
   "GET /api/dang-ky/phieu": "phiếu đăng ký của chính người gửi (cookie đăng ký, ADR-0206) — trước khi có tài khoản; không cookie ⇒ 401",
   "GET /api/feedback/:id/tep/:tid": "byte tệp đính kèm của phiếu hỗ trợ (mã tệp giả ⇒ 404) — đọc nhãn người để kiểm quyền, thân là tệp",
   "GET /api/feedback/badge": "số phiếu hỗ trợ chưa đọc của người gọi — chỉ số đếm, không tên / số liên lạc (đọc nhãn để kiểm quyền)",

@@ -26,8 +26,9 @@ import { NHOM_TO_CHUC, oCuaPhan, type ODung } from "../src/shared/dang-ky-truong
 
 type Staff = Api.StaffProfile;
 type ThuBao = { loai: string; trangThai: "CHO" | "GUI" | "LOI" };
+/** `hoTen`, `soDienThoai` (ADR-0292; email chỉ khi mở phiếu): CHỈ có ở dòng mà người xem mở được nội dung phiếu (máy chủ quyết). */
 /** `chiToChuc` (ruling 24): máy chủ nói phiếu đúng là chỉ làm cho tổ chức — tính từ cấu trúc phiếu, không suy từ vai rỗng. */
-type DongHangCho = { id: string; trangThai: string; loai: string; tenLoai: string; chiToChuc: boolean; phienBan: number; guiLuc: string | null; thu?: ThuBao | null };
+type DongHangCho = { id: string; trangThai: string; loai: string; tenLoai: string; chiToChuc: boolean; phienBan: number; guiLuc: string | null; thu?: ThuBao | null; hoTen?: string; soDienThoai?: string | null };
 /** ADR-0257 Đ4.1: một dòng «Chờ hậu kiểm» — tên và mã hồ sơ CHỈ có khi người xem giữ party.view (máy chủ quyết). */
 type DongHauKiem = {
   maPhieu: string; moLuc: string; tenVai: string; coPhieuTuKhaiCho: boolean; hoSoId?: string; tenHoSo?: string;
@@ -39,7 +40,7 @@ type LoiMoiPhieu = { trangThai: "DANG_GIU" | "DA_HUY" | "KHONG_CON_GIU"; khopSoD
 const chuMaVao = (lm: LoiMoiPhieu): string => (lm.tenToChuc ? `${lm.tenToChuc}. ${lm.dong}` : lm.dong);
 type PhieuXacMinh = {
   id: string; loai: string; tenLoai: string; trangThai: string; phienBan: number; guiLuc?: string | null; daXuLy?: boolean; loiMoiVaoToChuc?: LoiMoiPhieu | null;
-  noiDung?: { hoTen: string; gioiTinh?: string | null; ngaySinh: string | null; diaChi: string | null; soDienThoai: string | null; nguoiGioiThieuKhai: string | null;
+  noiDung?: { hoTen: string; gioiTinh?: string | null; ngaySinh: string | null; diaChi: string | null; soDienThoai: string | null; email?: string | null; nguoiGioiThieuKhai: string | null;
     giayTo: { loai: string; soChe: string | null; ngayCap: string | null; noiCap: string | null; hetHan: string | null } | null };
   muc?: Muc[]; tep?: { id: string; o: string }[]; goiY?: { id: string; tenHoSo: string; vai: string[]; lyDo: string[] }[];
   ketLuanDanhBa?: { kieu: string; partyId: string | null } | null;
@@ -53,7 +54,7 @@ type PhieuXacMinh = {
   ketLuanDanhBaToChuc?: { kieu: string; partyId: string | null } | null;
 };
 type PhieuDuyet = {
-  id: string; loai: string; tenLoai: string; loaiToChuc?: string | null; tenLoaiToChuc?: string | null; vaiChon?: { ma: string; ten: string; laLoaiDoiTac: boolean }[]; vaiChonToChuc?: { ma: string; ten: string; laLoaiDoiTac: boolean }[]; trangThai: string; phienBan: number; daXuLy?: boolean; guiLuc?: string | null; hoTen?: string; soDienThoai?: string | null; muc?: Muc[];
+  id: string; loai: string; tenLoai: string; loaiToChuc?: string | null; tenLoaiToChuc?: string | null; vaiChon?: { ma: string; ten: string; laLoaiDoiTac: boolean }[]; vaiChonToChuc?: { ma: string; ten: string; laLoaiDoiTac: boolean }[]; trangThai: string; phienBan: number; daXuLy?: boolean; guiLuc?: string | null; hoTen?: string; soDienThoai?: string | null; email?: string | null; muc?: Muc[];
   ketLuanDanhBa?: { kieu: string; tenHoSo?: string } | null; coNguoiGioiThieu?: boolean; nguoiXacMinhLaBan?: boolean;
   mucToChuc?: Muc[]; ketLuanDanhBaToChuc?: { kieu: string; tenHoSo?: string; ghiChu?: string } | null; loiMoiVaoToChuc?: LoiMoiPhieu | null;
 };
@@ -80,8 +81,8 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
   const chiTiet = h("div", { class: "muc-con", id: "dk-hc-chi-tiet", hidden: true });
   // ADR-0257 Đ4: danh sách «Chờ hậu kiểm» (mọi người xem hàng chờ) + khung kết luận riêng (nút chỉ cho người giữ registration.verify + party.view — cùng ô với máy chủ).
   const dsHauKiem = h("div", { class: "ds-dong", id: "dk-hk-ds" });
-  // Ô tìm (bộ lọc bản 2, 11/12/2026): lọc trên các dòng ĐÃ TẢI của cả hai danh sách theo chữ đang hiện trên dòng (mã phiếu, vai trò, trạng thái; tên hồ sơ chỉ có ở dòng của người
-  // giữ party.view). KHÔNG tìm ở máy chủ theo tên / số điện thoại: hàng chờ cố ý không trả tên, liên hệ (ADR-0219), tìm ở máy chủ sẽ thành lối dò dữ liệu cá nhân.
+  // Ô tìm (bộ lọc bản 2, 11/12/2026): lọc trên các dòng ĐÃ TẢI của cả hai danh sách theo chữ đang hiện trên dòng (mã phiếu, vai trò, trạng thái; họ tên, liên hệ chỉ có ở dòng
+  // mà người xem mở được). KHÔNG tìm ở máy chủ theo tên / số điện thoại: tìm ở máy chủ sẽ thành lối dò dữ liệu cá nhân.
   const oTimPhieu = oTim("Tìm (mã phiếu, tên, vai trò, trạng thái)", "dk-hc-tim");
   const khongKhop = h("p", { class: "muted", id: "dk-hc-khong-khop", hidden: true }, "Không có phiếu nào khớp ở cả hai danh sách.");
   const locPhieu = (): void => {
@@ -144,6 +145,8 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
     return h("button", { type: "button", class: "dong", "data-phieu": p.id, "aria-current": String(p.id === dangMo), onclick: () => void moChiTiet(p) },
       h("span", { class: "dong-chu" },
         h("span", { class: "hang" }, h("strong", null, p.id), h("span", { class: "huy-hieu", "data-tong": p.trangThai === "DA_DUYET" ? "cat" : "bien" }, nhan)),
+        p.hoTen ? h("span", null, p.hoTen) : null,
+        p.soDienThoai ? h("span", { class: "o-phu" }, p.soDienThoai) : null,
         h("span", null, p.tenLoai),
         p.guiLuc ? h("span", { class: "o-phu" }, `Gửi lúc ${vnDateTimeText(p.guiLuc)}`) : null,
         huyHieuThu(p.thu)));
@@ -343,7 +346,7 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
     moKhung(k.el,
       h("div", { class: "dk-hang-nut" }, nutSua),
       dong("Vai trò xin", d.tenLoai || CHU_HANG_CHO_DK.chiToChuc), d.loiMoiVaoToChuc ? dong("Mã vào tổ chức", chuMaVao(d.loiMoiVaoToChuc)) : null, d.guiLuc ? dong("Gửi lúc", vnDateTimeText(d.guiLuc)) : null,
-      dong("Họ tên", n.hoTen), dong("Ngày sinh", n.ngaySinh ? ngayVN(n.ngaySinh) : "Không có"), dong("Địa chỉ", n.diaChi ?? "Không có"), dong("Số điện thoại", n.soDienThoai ?? "Không có"),
+      dong("Họ tên", n.hoTen), dong("Ngày sinh", n.ngaySinh ? ngayVN(n.ngaySinh) : "Không có"), dong("Địa chỉ", n.diaChi ?? "Không có"), dong("Số điện thoại", n.soDienThoai ?? "Không có"), dong("Email", n.email ?? "Không có"),
       n.nguoiGioiThieuKhai ? dong("Người giới thiệu (khai)", n.nguoiGioiThieuKhai) : null,
       g ? cap("Số căn cước", [soEl, hienSo]) : null,
       g?.ngayCap ? dong("Ngày cấp", ngayVN(g.ngayCap)) : null, g?.noiCap ? dong("Nơi cấp", g.noiCap) : null, g?.hetHan ? dong("Hết hạn", ngayVN(g.hetHan)) : null,
@@ -473,7 +476,7 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
       void lenhDk(p, async () => { await api(`/api/dang-ky/phieu/${d.id}/tu-choi-duyet`, { method: "POST", body: { lyDo: ma, phienBan: d.phienBan } }); return "Đã từ chối phiếu."; });
     });
     moKhung(k.el,
-      dong("Họ tên", d.hoTen ?? ""), dong("Số điện thoại", d.soDienThoai ?? "Không có"), dong("Vai trò xin", d.tenLoai || CHU_HANG_CHO_DK.chiToChuc), d.loiMoiVaoToChuc ? dong("Mã vào tổ chức", chuMaVao(d.loiMoiVaoToChuc)) : null, ...muc,
+      dong("Họ tên", d.hoTen ?? ""), dong("Số điện thoại", d.soDienThoai ?? "Không có"), dong("Email", d.email ?? "Không có"), dong("Vai trò xin", d.tenLoai || CHU_HANG_CHO_DK.chiToChuc), d.loiMoiVaoToChuc ? dong("Mã vào tổ chức", chuMaVao(d.loiMoiVaoToChuc)) : null, ...muc,
       dong("Kết luận Danh bạ", d.ketLuanDanhBa ? (d.ketLuanDanhBa.kieu === "EXISTING" ? `Gắn hồ sơ có sẵn${d.ketLuanDanhBa.tenHoSo ? `: ${d.ketLuanDanhBa.tenHoSo}` : ""}` : CHU_HANG_CHO_DK.hoSoMoi) : "Chưa có"),
       ...(d.mucToChuc ?? []).map(dongKetLuan),
       kl ? dong(CHU_HANG_CHO_DK.ketLuanToChuc, kl.kieu === "EXISTING" ? `Gắn tổ chức có sẵn${kl.tenHoSo ? `: ${kl.tenHoSo}` : ""}` : CHU_HANG_CHO_DK.hoSoToChucMoi) : null,
