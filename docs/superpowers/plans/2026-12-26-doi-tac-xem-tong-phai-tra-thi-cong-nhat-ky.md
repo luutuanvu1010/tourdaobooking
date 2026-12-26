@@ -40,4 +40,10 @@ Bỏ lọc theo tư cách: 6 bài đỏ. Thay luật đối tác thuần bằng 
 2. **Ân hạn.** Danh sách cũ ghi «Quá hạn, đang trong ân hạn tới …»; đặc tả mục mới chỉ có hạn trả và dấu «Quá hạn» khi hết ân hạn. Đơn đang ân hạn nay chỉ hiện hạn trả đã qua, không có lời báo.
 ## Kết quả kiểm
 
-(ghi sau khi chạy trên lần lưu cuối)
+Trên `35b8e23fb` (đã gộp bản chính 3.124; người thi công chạy, CHƯA có người kiểm độc lập):
+
+- Đạt: typecheck; `npm test` 13.439 bài, 13.435 đạt, 0 đỏ, 4 «để sau» có sẵn; e2e 15/15; kịch bản Chrome của mục 28 bước, của thẻ «Đối tác nợ» 38 bước.
+- `dot-c-smoke.mjs` thoát 1: bốn bước đầu (hai bước trang Tôi) đạt; đỏ ở trang «Cài đặt lập đơn» vì kịch bản chưa kể thẻ `moc-so-cai-dat`, trang này nhánh không đụng.
+- **CHƯA chạy xong:** đo khung (`do-khung-ci.mjs`), gồm cả màn mới `account-doi-tac` và phần gieo đơn đối tác của nó. Chưa chạy lần nào tới cuối, trước hay sau khi gộp.
+- Chưa thử: iPhone thật, dữ liệu thật.
+- Hồ sơ, tổ chức, tài khoản đã xoá hẳn (ADR-0291): có bài qua lệnh thật ở `src/cong-no-cua-toi-so-moi.test.ts`.
