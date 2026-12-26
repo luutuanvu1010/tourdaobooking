@@ -152,7 +152,7 @@ export const phanCuaLoai = (loai: LoaiXoaHan): PhanMotLoai[] => {
   return [...ds.filter((p) => !p.doc), ...ds.filter((p) => p.doc)];
 };
 const goTepLoai = (env: Env): Promise<void> => goTepXoaHanLoai(env.DB, { ho_so: (k) => goTepHoSoTheoKhoa(env, k) });
-/** `moNguoi` chỉ khung thử truyền (thử trạng thái mở); mã chạy thật luôn theo hằng số. */
+/** `moNguoi` chỉ khung thử truyền (thử từng trạng thái); mã chạy thật luôn theo hằng số. */
 export const lapRapXoaHanLoai = (env: Env, request: Request, soDienThoai: string, moNguoi: boolean = XOA_HAN_NGUOI_CO_TAI_KHOAN): XoaHanLoaiCtx => ({
   phan: phanCuaLoai,
   moNguoi,

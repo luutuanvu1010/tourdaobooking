@@ -177,10 +177,10 @@ test("quyền, PIN, lý do: chỉ Quản trị hệ thống và Quản trị; sa
   assert.deepEqual(r.json?.daXoa, [a], r.text);
 });
 
-// ---- Hồ sơ của người CÓ TÀI KHOẢN: ĐÓNG tới khi chủ duyệt câu chữ sửa Hiến chương 4.5, 5.5; thử cả hai trạng thái. ----
+// ---- Hồ sơ của người CÓ TÀI KHOẢN (Hiến chương 4.5, 5.5 mới; chủ duyệt câu chữ 26/12/2026): thử cả hai trạng thái của hằng số. ----
 const TK = U(81);
-function dungNguoi(mo: boolean, them: (w: W) => void = () => {}): W {
-  const w = dung("ho_so", mo ? { moXoaHanNguoi: true } : {}), a = MA.ho_so![0];
+function dungNguoi(mo: boolean | undefined, them: (w: W) => void = () => {}): W {
+  const w = dung("ho_so", { moXoaHanNguoi: mo }), a = MA.ho_so![0];
   chen(w, "staff", { id: TK, full_name: "", phone: "0909999999", pin_hash: "bam-pin-cu", role: "sales", active: 0, party_id: a, login_email: "bimat@example.com" });
   chen(w, "stf_staff_trash", { staff_id: TK, deleted_at: AT, deleted_by: SUP });
   dungRieng(w, "ho_so", a, true);
@@ -190,13 +190,17 @@ function dungNguoi(mo: boolean, them: (w: W) => void = () => {}): W {
   xong(w);
   return w;
 }
-test("người có tài khoản, trạng thái ĐÓNG (mặc định của mã chạy thật): từ chối, không dòng nào mất, dù mọi thứ khác đã đủ", async () => {
-  assert.equal(XOA_HAN_NGUOI_CO_TAI_KHOAN, false, "chỉ mở khi chủ đã duyệt câu chữ sửa luật gốc");
+test("người có tài khoản, trạng thái ĐÓNG: từ chối, không dòng nào mất, dù mọi thứ khác đã đủ", async () => {
   const w = dungNguoi(false), a = MA.ho_so![0], truoc = demRieng(w, "ho_so", a, true);
   const r = await goi(w, "ho_so", [a]);
   assert.match(r.json.boQua[0].lyDo, /đã có tài khoản, nhật ký còn cần/);
   assert.deepEqual(demRieng(w, "ho_so", a, true), truoc);
   assert.equal(w.q("SELECT phone FROM staff WHERE id = ?", TK)[0].phone, "0909999999");
+});
+test("mã chạy thật theo hằng số: chủ đã duyệt nên đang MỞ, không tiêm gì vẫn xoá hẳn được", async () => {
+  assert.equal(XOA_HAN_NGUOI_CO_TAI_KHOAN, true);
+  const w = dungNguoi(undefined), a = MA.ho_so![0];
+  assert.deepEqual((await goi(w, "ho_so", [a])).json, { daXoa: [a], boQua: [] });
 });
 test("người có tài khoản, trạng thái MỞ: hồ sơ và tài khoản ghi rỗng cùng lô, mọi thông tin đăng nhập mất, nhật ký giữ mã và hiện nhãn chung, không khôi phục được", async () => {
   const w = dungNguoi(true), a = MA.ho_so![0];

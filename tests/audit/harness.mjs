@@ -392,8 +392,8 @@ export function world(tuyChon = {}) {
   if (tuyChon.mocGiaChoBaiKhongKiemMoc !== undefined) {
     const phut = tuyChon.mocGiaChoBaiKhongKiemMoc;
     ungDung = app.taoAppChoKhungThu({ mocToiThieu: async () => ({ phut, policyId: MOC_GIA_POLICY_ID, canhBaoPhut: 120 }) });
-  } else if (tuyChon.moXoaHanNguoi) {
-    ungDung = app.taoAppChoKhungThu({ xoaHanLoai: (e, r, sdt) => app.lapRapXoaHanLoai(e, r, sdt, true) }); // ADR-0291: thử trạng thái MỞ của hồ sơ người có tài khoản (mã chạy thật đang đóng)
+  } else if (tuyChon.moXoaHanNguoi !== undefined) {
+    ungDung = app.taoAppChoKhungThu({ xoaHanLoai: (e, r, sdt) => app.lapRapXoaHanLoai(e, r, sdt, tuyChon.moXoaHanNguoi) }); // ADR-0291: thử cả hai trạng thái của hồ sơ người có tài khoản
   } else if (tuyChon.khongTiemMoc) {
     ungDung = app.taoAppChoKhungThu({ mocToiThieu: undefined });
   } else if (tuyChon.demMoc) {

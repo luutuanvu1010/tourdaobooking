@@ -189,7 +189,7 @@ export const KHAI = {
       ["parties", "pty_contact_point", "party_id {x}"],
     ],
     boTro: [boTroMuc("target_party_id {x}")],
-    // ĐÓNG tới khi chủ duyệt câu chữ Hiến chương 4.5, 5.5 (docs/superpowers/specs/2026-12-26-de-xuat-sua-luat-xoa-han-nguoi.md): hằng số XOA_HAN_NGUOI_CO_TAI_KHOAN ở src/shared/xoa-han-loai.ts.
+    // Chỉ dùng khi phần hồ sơ người có tài khoản ĐÓNG (Hiến chương 4.5, 5.5; docs/superpowers/specs/2026-12-26-de-xuat-sua-luat-xoa-han-nguoi.md): hằng số XOA_HAN_NGUOI_CO_TAI_KHOAN ở src/shared/xoa-han-loai.ts.
     chanDong: [["staff", "staff", "tai_khoan", "party_id {x}"]],
     chan: [
       // Bốn giới hạn của Hiến chương 4.5 mới (a), (b); «chính mình» xét ở route vì cần biết người bấm.

@@ -89,9 +89,10 @@ test("cổng khối Phần đối tác: xem theo order.terms.view; ghi tay chỉ
 
 test("chữ hiển thị của khối: người hưởng, trạng thái, cảnh báo thiếu mức, tổng chưa đủ, nhà cung cấp, Đối tác chờ cài mức", () => {
   const f = (n: number) => `${n}đ`;
-  assert.equal(nhanNguoiHuong({ nguoiHuong: { ten: "Đại lý Một" } }), "Người hưởng: Đại lý Một");
+  // Nhập PR 5 của kho nhóm (26/12/2026): bỏ dòng «Người hưởng: …» (tên đã có ở dòng «Bên đặt (đối tác)» của khối Khách hàng); GIỮ câu báo khi đơn không có người hưởng.
+  assert.equal(nhanNguoiHuong({ nguoiHuong: { ten: "Đại lý Một" } }), null);
+  assert.equal(nhanNguoiHuong({ nguoiHuong: { ten: "" } }), null, "người bị che tên cũng không còn dòng riêng");
   assert.equal(nhanNguoiHuong({ nguoiHuong: null }), "Không có người hưởng hoa hồng");
-  assert.equal(nhanNguoiHuong({ nguoiHuong: { ten: "" } }), "Người hưởng: Đã có đối tác", "B3-R18: người bị che nhận tên rỗng ⇒ chữ «Đã có đối tác»");
   assert.equal(ghiChuTrangThai({ duKien: true, chuaChup: false }), "Dự kiến — tính theo bảng mức hôm nay, chưa lưu");
   assert.equal(ghiChuTrangThai({ duKien: false, chuaChup: true }), "Đơn xác nhận trước khi có bảng mức");
   assert.equal(ghiChuTrangThai({ duKien: false, chuaChup: false }), null);

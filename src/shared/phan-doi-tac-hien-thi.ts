@@ -9,7 +9,6 @@
 import type { ThuongMaiDoiTacDto, ThuongMaiVanPhongDto } from "./contracts.ts";
 import { chenhGiamGiaSauGhiTay, dongVuotThanhTien, type MucGhiTay } from "./hoa-hong-dong.ts";
 import { can, holdsPartner, isOffice, type PermissionHolder } from "./permissions.ts";
-import { CHU_DA_CO_DOI_TAC } from "./o-doi-tac.ts";
 import { CAU_DON_BI_GIU, CAU_THIEU_MUC, CAU_THIEU_MUC_DA_CHUP, NHAN_LY_DO_THIEU } from "./so-dai-ly-nhan.ts";
 import { MOI_KHACH_TOI_DA, docTienMoiKhach, docTyLePhanTram } from "./so-dai-ly-nhap.ts";
 import { PHONE_IN_TEXT_MESSAGE, hasLongDigitRun } from "./text-guards.ts";
@@ -135,8 +134,8 @@ export const TIEU_DE_DOI_TAC = "Hoa hồng của bạn";
 export const TIEU_DE_LOI = "Hoa hồng";
 export const CAU_CHO_CAI_MUC = "Đang chờ Công ty cài mức cho một số dịch vụ";
 
-/** B3-R18: tên rỗng = máy chủ che tên người hưởng (người không xem được hồ sơ) ⇒ chữ sẵn có «Đã có đối tác». */
-export const nhanNguoiHuong = (d: Pick<ThuongMaiVanPhongDto, "nguoiHuong">): string => (d.nguoiHuong ? `Người hưởng: ${d.nguoiHuong.ten || CHU_DA_CO_DOI_TAC}` : "Không có người hưởng hoa hồng");
+/** Dòng đầu khối của văn phòng: chỉ còn câu báo khi đơn KHÔNG có người hưởng. Dòng «Người hưởng» kèm tên đã bỏ (nhập PR 5 của kho nhóm, 26/12/2026): tên đã có ở dòng «Bên đặt (đối tác)» của khối Khách hàng. */
+export const nhanNguoiHuong = (d: Pick<ThuongMaiVanPhongDto, "nguoiHuong">): string | null => (d.nguoiHuong ? null : "Không có người hưởng hoa hồng");
 
 /** Dòng trạng thái của khối: đơn nháp tính theo bảng mức hôm nay (chưa lưu) / đơn xác nhận trước khi có bảng mức; không thì null. */
 export function ghiChuTrangThai(d: Pick<ThuongMaiVanPhongDto, "duKien" | "chuaChup">): string | null {

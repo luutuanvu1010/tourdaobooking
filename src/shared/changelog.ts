@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Nhập đợt 1 các PR của kho nhóm Tdbooking (PR 4, 14, một phần 5, 10, 11) và ADR-0289 (chủ 26/12/2026): trang đơn của Đối tác. KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
+    version: "3.122",
+    date: "2026-12-26",
+    items: [
+      { kind: "doi", text: "Đối tác xem đơn: khối «Thanh toán» nằm cuối trang và nói rõ số phải trả Tour Đảo; không còn khối «Hoa hồng của bạn»." },
+      { kind: "doi", text: "Đối tác xem đơn: nút thanh toán nay tên «Quét QR thanh toán», ngay dưới số còn phải trả; hết nợ thì tên «Xem phiếu công nợ»." },
+      { kind: "moi", text: "Đơn chưa xác nhận của đối tác: khối «Thanh toán» có số dự kiến phải trả, gồm phí đưa đón nếu đối tác chịu phí." },
+      { kind: "doi", text: "Lập đơn hoặc «Gửi đơn» xong, hộp «Ảnh gửi khách» không tự mở nữa; bấm nút trên trang đơn khi cần gửi ảnh cho khách." },
+      { kind: "doi", text: "Trang đơn gọn hơn: Email và Ghi chú của khách chỉ hiện khi có; «Phần đối tác» bỏ dòng «Người hưởng»." },
+    ],
+  },
+  {
     // ADR-0288 (chủ duyệt 26/12/2026): «Xoá hẳn» đơn từ «Dữ liệu đã xoá». CÓ một migration (0243).
     version: "3.121",
     date: "2026-12-26",
