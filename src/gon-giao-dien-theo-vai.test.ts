@@ -175,7 +175,7 @@ test("Dữ liệu đã xoá: mọi loại đều trống thì câu báo đứng 
 // ---- Lượt sửa sau kiểm độc lập (27/12/2026) ----
 test("C1: dòng «Hạn trả … · còn nợ …» của đơn Trả sau không dựng cho người chỉ xem đơn được giao, ở mọi đơn (cách cũ lẫn mới)", () => {
   assert.match(don, /dongTraSauDon\(order, chiDuocGiao \? null : \(traSauDon \?\? null\)/);
-  assert.match(don, /const chiDuocGiao = seesOnlyAssignedOrders\(staff!\);/);
+  assert.match(don, /const chiDuocGiao = chiXemDonDuocGiao\(\);/);
 });
 
 import { cauCanhBaoGiamGia, cauCanhBaoGiamGiaDoiTac } from "./shared/ben-kia-hien-thi.ts";
@@ -201,7 +201,7 @@ test("F1: hộp mở ra mang cùng tên với nút — «Biên lai khách lẻ»
 });
 
 test("F1 (chủ 27/12/2026: «Hướng dẫn viên không mở «Biên lai khách lẻ», vì trên đó có giá bán»): người chỉ xem đơn được giao không có nút ở MỌI đơn, kể cả đơn cách cũ", () => {
-  assert.match(don, /const coAnh = anhXacNhanLuc\(\) && !tv\?\.quanLyThay && !daXoaDon && !seesOnlyAssignedOrders\(staff!\);/);
+  assert.match(don, /const coAnh = anhXacNhanLuc\(\) && !tv\?\.quanLyThay && !daXoaDon && !chiXemDonDuocGiao\(\);/);
   assert.equal(doc("web/order.ts").match(/"data-action": "send-confirmation"/g)?.length, 1, "trang đơn chỉ có một chỗ dựng nút");
   for (const t of ["web/viec-cua-toi.ts", "web/orders.ts", "web/order-card.ts"]) assert.doesNotMatch(doc(t), /send-confirmation|Biên lai khách lẻ/, t);
 });

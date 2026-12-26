@@ -133,7 +133,9 @@ let tienKhach: TienKhachDon = null;
 /** Đơn theo luật sổ mới đã rời nháp: tiền của khách tách khỏi số đối tác nợ. */
 const luatSoMoi = (order: Order): boolean => order.soLuongA === true && order.status !== "draft";
 /** Hướng dẫn viên ở đơn đó: chỉ thấy số cần thu (luật thuần `chiThaySoCanThu`). */
-const chiCanThuCua = (order: Order): boolean => chiThaySoCanThu(order, seesOnlyAssignedOrders(staff!));
+/** MỘT chỗ hỏi vai «chỉ xem đơn được giao» (hướng dẫn viên) của trang đơn; ba nơi dùng: `chiCanThuCua`, thẻ Thanh toán (ADR-0295 Đ-C1), nút «Biên lai khách lẻ» (Đ-F3). */
+const chiXemDonDuocGiao = (): boolean => seesOnlyAssignedOrders(staff!);
+const chiCanThuCua = (order: Order): boolean => chiThaySoCanThu(order, chiXemDonDuocGiao());
 /** Mở form "Nhập khoản thu" có điền sẵn số tiền (nút "Khách đã chuyển khoản" của bảng QR). null khi người xem không ghi thu được đơn này. */
 let moGhiThu: ((soTien: number) => void) | null = null;
 /** Xe chở từng chặng (ADR-0059, route của van-chuyen); null = không được xem / chưa tải được — KHÔNG hiện khối (không nói "Chưa xếp xe" khi không biết). */
@@ -726,7 +728,7 @@ function tienCard(order: Order): HTMLElement {
   // ADR-0284 Đ6 mục 2: hướng dẫn viên chỉ có dòng cần thu — không tổng tiền, không còn lại theo giá bán, không danh sách khoản thu.
   const chiCanThu = chiCanThuCua(order);
   // ADR-0295 C1: hướng dẫn viên không thấy số đối tác nợ, kể cả ở đơn cách cũ — thẻ của họ nói số khách còn phải trả («Còn lại»), câu «Đang giữ đơn» bỏ con số.
-  const chiDuocGiao = seesOnlyAssignedOrders(staff!);
+  const chiDuocGiao = chiXemDonDuocGiao();
   const noDoiTac = chiDuocGiao ? undefined : t?.noDoiTac;
   // Chỉ «Còn lại» (hoặc «Khách trả dư») là dòng nhấn mạnh: hai dòng cùng in to thì không biết số nào phải thu (người chấm giao diện 05/12; lô 2 đã bỏ dải tóm tắt).
   // Không giảm giá thì «Tạm tính» bằng «Tổng cộng» và «Giảm giá» là 0 ⇒ chỉ còn «Tổng cộng» (chủ dự án 26/12/2026; cùng luật với Tóm tắt của màn Tạo đơn).
@@ -2061,7 +2063,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   };
   // Đ11: đơn cần xác nhận (đang chờ, hoặc thuộc diện phải gửi) chỉ có ảnh XÁC NHẬN ĐƠN DỊCH VỤ sau khi đã xác nhận; người xét duyệt không mở được biên nhận của đơn chờ (máy chủ trả 404).
   // Task 17: người quản lý thay nháp thành viên không có biên nhận (route biên nhận chưa mở ngoại lệ nháp — máy chủ trả 404); biên nhận có sau khi đơn được xác nhận.
-  const coAnh = anhXacNhanLuc() && !tv?.quanLyThay && !daXoaDon && !seesOnlyAssignedOrders(staff!); // ADR-0295 Đ-F3 (chủ 27/12/2026): ảnh in giá bán ⇒ người chỉ xem đơn được giao không có nút ở MỌI đơn (đơn cách mới máy chủ trả 403; đơn cách cũ chỉ ẩn nút) // ADR-0238: biên nhận của đơn ở Thùng rác đã hết hiệu lực với khách
+  const coAnh = anhXacNhanLuc() && !tv?.quanLyThay && !daXoaDon && !chiXemDonDuocGiao(); // ADR-0295 Đ-F3 (chủ 27/12/2026): ảnh in giá bán ⇒ người chỉ xem đơn được giao không có nút ở MỌI đơn (đơn cách mới máy chủ trả 403; đơn cách cũ chỉ ẩn nút) // ADR-0238: biên nhận của đơn ở Thùng rác đã hết hiệu lực với khách
   // CT-2 (kế hoạch 2026-12-05 lô 2, bản vẽ chủ duyệt): việc ít dùng vào «⋯» ở cuối thanh việc — «Sửa số khách dịch vụ», «Huỷ đơn», «Xoá». Mỗi nút giữ đúng điều kiện
   // ẩn / hiện cũ, chỉ đổi chỗ; vẫn dựng bằng h("button") ở tệp này để máy quét bảng tham chiếu đọc được chữ nút. Không còn việc nào thì không có «⋯».
   // «Biên lai khách lẻ» (tên cũ «Biên lai khách lẻ» / «Tạo biên nhận cho khách») là MỘT nút: giữ là nút chính, không vào «⋯».

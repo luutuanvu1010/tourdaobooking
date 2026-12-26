@@ -60,11 +60,15 @@ test("ai chỉ thấy số cần thu: đúng người chỉ xem đơn được g
 test("trang đơn và route danh sách Đơn hàng hỏi đúng hàm đó; trang đơn không tự ghép điều kiện ẩn", () => {
   const doc = (tep: string) => readFileSync(new URL(tep, import.meta.url), "utf8");
   const trang = doc("../../web/order.ts");
-  // ADR-0295 C1 (chủ dự án 26/12/2026): thẻ Thanh toán hỏi vai thêm MỘT chỗ để ẩn số đối tác nợ với hướng dẫn viên ở cả đơn cách ghi cũ (đơn đó `chiThaySoCanThu` là sai).
-  assert.equal([...trang.matchAll(/seesOnlyAssignedOrders\(/g)].length, 2, "hỏi vai ở hai chỗ: `chiCanThuCua` và thẻ Thanh toán");
-  assert.match(trang, /const chiDuocGiao = seesOnlyAssignedOrders\(staff!\);\n\s*const noDoiTac = chiDuocGiao \? undefined : t\?\.noDoiTac;/);
-  assert.match(trang, /chiThaySoCanThu\(order, seesOnlyAssignedOrders\(staff!\)\)/);
-  assert.ok([...trang.matchAll(/chiCanThuCua\(order\)/g)].length >= 3, "thẻ Thanh toán, dòng giá dịch vụ, khối Phần đối tác");
+  // ADR-0295 C1, F3 (chủ dự án 26/12 và 27/12/2026): ngoài `chiCanThuCua`, thẻ Thanh toán (ẩn số đối tác nợ ở cả đơn cách cũ) và nút «Biên lai khách lẻ» (ẩn ở mọi đơn) cũng cần biết
+  // «người chỉ xem đơn được giao» — ở đơn cách cũ `chiThaySoCanThu` là sai nên không dùng nó được. Siết lại: trang hỏi vai ở ĐÚNG MỘT chỗ (`chiXemDonDuocGiao`), ba nơi kia gọi hàm đó.
+  assert.equal([...trang.matchAll(/seesOnlyAssignedOrders\(/g)].length, 1, "hỏi vai ở một chỗ: `chiXemDonDuocGiao`");
+  assert.match(trang, /const chiXemDonDuocGiao = \(\): boolean => seesOnlyAssignedOrders\(staff!\);/);
+  assert.equal([...trang.matchAll(/chiXemDonDuocGiao\(\)/g)].length, 3, "ba nơi dùng: `chiCanThuCua`, thẻ Thanh toán, nút biên lai — thêm nơi thứ tư thì phải có lời chủ và sửa bài này");
+  assert.match(trang, /const chiDuocGiao = chiXemDonDuocGiao\(\);\n\s*const noDoiTac = chiDuocGiao \? undefined : t\?\.noDoiTac;/);
+  assert.match(trang, /chiThaySoCanThu\(order, chiXemDonDuocGiao\(\)\)/);
+  // Nơi thứ ba cũ là nút «Biên lai khách lẻ»: từ Đ-F3 nút ẩn ở MỌI đơn của người đó (rộng hơn `chiCanThuCua`), nên nay nó gọi `chiXemDonDuocGiao()` (đã đếm ở trên), không còn gọi hàm này.
+  assert.equal([...trang.matchAll(/chiCanThuCua\(order\)/g)].length, 2, "thẻ Thanh toán, dòng giá dịch vụ");
   assert.match(doc("../modules/orders/index.ts"), /chiThaySoCanThu\(\{ soLuongA: result\.soLuongA/);
 });
 
