@@ -166,3 +166,7 @@ test("F2: liên kết mở ảnh chuyển khoản của khoản thu, khoản n�
   for (const t of ["web/order.ts", "web/khoan-nop-ui.ts", "src/modules/billing/index.ts"]) assert.doesNotMatch(doc(t), /"Xem biên lai"|bấm «Xem biên lai»/, t);
   assert.match(doc("src/shared/bien-lai.ts"), /Chưa có biên lai|Biên lai đã được gỡ/);
 });
+
+test("Dữ liệu đã xoá: mọi loại đều trống thì câu báo đứng trong một khối của khung (lệnh đo khung không còn báo trang trống khối)", () => {
+  assert.match(doc("web/thung-rac.ts"), /trongEl\.classList\.toggle\("khoi", trong\.length === loaiThay\.length\);/);
+});

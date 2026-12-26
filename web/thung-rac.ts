@@ -158,6 +158,8 @@ function veLoc(): void {
   }
   timTrongEl.hidden = tim.trim() === "" || conHien > 0;
   trongEl.textContent = cauLoaiTrong(trong, loaiThay.length);
+  // Mọi loại đều trống ⇒ trang không còn khối nào của khung (lệnh đo khung báo «không thấy khối nào», 27/12/2026): câu «Chưa có dữ liệu nào đã xoá.» khi đó đứng trong một khối.
+  trongEl.classList.toggle("khoi", trong.length === loaiThay.length);
   trongEl.hidden = loc !== "tat-ca" || tim.trim() !== "" || trong.length === 0;
   // Khối rỗng vẽ GỌN (một dòng) khi trang còn khối khác có dữ liệu; cả trang rỗng thì giữ khuôn rỗng đầy đủ.
   chonDon.ve(); // đơn vừa bị ô tìm ẩn đi thì «Chọn tất cả» không chọn
