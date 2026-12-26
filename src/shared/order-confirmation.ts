@@ -261,11 +261,13 @@ function serviceDoiTac(s: ReceiptServiceDto, index: number, nhieuDiemDon: boolea
 }
 
 // ---- Giấy của đơn theo luật sổ mới (ADR-0284 Đ5, Đ8 mục 3; chữ Đ11, chủ duyệt 25/12/2026): chỉ khi máy chủ gửi `tienKhach`; vắng thì mọi dòng như trước. ----
+// Chủ dự án 27/12/2026 («xác nhận sáu điểm, đổi chữ trên mẫu giấy thật luôn»; ADR-0295 Đ-F4 sửa ADR-0284 Đ11): ở giấy này «Tổng giá công bố» thành «Tạm tính», «Đã trả cho nơi bán» thành
+// «Đối tác đã thu»; câu chân giấy đổi cho khớp (người soạn, chờ chủ xem). Tên hằng giữ để nơi dùng không đổi. Đơn cách cũ, đơn khách lẻ: giấy không đổi.
 /** Dòng khách đã trả phía đối tác, số do nơi bán tự ghi (câu chân trang nói rõ). */
-export const NHAN_DA_TRA_NOI_BAN = "Đã trả cho nơi bán";
+export const NHAN_DA_TRA_NOI_BAN = "Đối tác đã thu";
 export const nhanDaTraTourDao = (coQuay: boolean): string => (coQuay ? "Đã trả cho Tour Đảo và tại quầy" : "Đã trả cho Tour Đảo");
 export const NHAN_TRA_LUC_CHECKIN_GIAY = "Trả tiền mặt cho hướng dẫn viên lúc check-in";
-export const CAU_NOI_BAN_GHI_NHAN = "Số tiền đã trả cho nơi bán do nơi bán ghi nhận.";
+export const CAU_NOI_BAN_GHI_NHAN = "Số tiền đối tác đã thu do đối tác ghi nhận.";
 /** Khách đã trả phía Tour Đảo in trên thông báo huỷ: gồm cả khoản đang chờ Kế toán, vì khách đã đưa tiền thật (ADR-0287 mục 8). */
 const daTraTourDaoCuaDonHuy = (order: ReceiptDto): number => (order.huy ? order.huy.daTra + order.huy.dangDoiChieu : order.daTra);
 /** Hai dòng khách đã trả, dòng bằng 0 thì bỏ. */
@@ -276,10 +278,10 @@ const dongDaTraLuatMoi = (tk: NonNullable<ReceiptDto["tienKhach"]>, daTra: numbe
 
 function summaryDoiTac(order: ReceiptDto): SummaryBlock {
   const daGiao = order.status.khoa === "delivered" || order.status.khoa === "completed";
-  const rows: SummaryRow[] = [{ label: order.services.some((s) => s.giaKhacCongBo) ? "Tạm tính" : "Tổng giá công bố", value: money(order.subtotal), emphasis: false }];
+  const tk = order.tienKhach;
+  const rows: SummaryRow[] = [{ label: tk || order.services.some((s) => s.giaKhacCongBo) ? "Tạm tính" : "Tổng giá công bố", value: money(order.subtotal), emphasis: false }];
   if (order.discount !== 0) rows.push({ label: "Giảm giá", value: money(order.discount > 0 ? -order.discount : order.discount), emphasis: false });
   if (order.giamTru) rows.push({ label: "Giảm sau khi giao", value: money(-order.giamTru), emphasis: false });
-  const tk = order.tienKhach;
   if (tk) rows.push(...dongDaTraLuatMoi(tk, order.daTra));
   else if (order.daTra !== 0) rows.push({ label: daGiao ? "Đã thu" : "Khách đã trả trước", value: money(order.daTra), emphasis: false }); // khác 0 (không chỉ > 0) để các dòng luôn cộng khớp khi hoàn nhiều hơn thu
   rows.push({ label: "Phải thu", value: money(order.conLai), emphasis: true }, ...(tk && tk.canThuCheckin > 0 ? [{ label: NHAN_TRA_LUC_CHECKIN_GIAY, value: money(tk.canThuCheckin), emphasis: false }] : []), ...dongPhan(order));

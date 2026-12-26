@@ -54,7 +54,7 @@ export const receiptModule: AppModule = {
       if (!company) return error(404, "not_found", "Chưa có thông tin công ty.");
       // ADR-0089 NT-5: thiếu số tiền thì báo, KHÔNG đoán "còn lại = tổng đơn" (đơn huỷ từng bị ghi "còn nợ" vì dự phòng này).
       if (!tien) return error(503, "money_unavailable", "Chưa đọc được số tiền của đơn — tải lại rồi thử lại.");
-      // ADR-0284 Đ5: đơn (và nháp) theo luật sổ mới — đọc thêm số khách đã trả phía Tour Đảo để ghép «Đã trả cho nơi bán», số cần thu. Đơn luật cũ: không đọc thêm gì, giấy như trước.
+      // ADR-0284 Đ5: đơn (và nháp) theo luật sổ mới — đọc thêm số khách đã trả phía Tour Đảo để ghép «Đối tác đã thu» (tên cũ «Đã trả cho nơi bán»), số cần thu. Đơn luật cũ: không đọc thêm gì, giấy như trước.
       const luatMoi = order.soLuongA === true ? ((await tienKhachTraNhieuDon(env.DB, [id])).get(id) ?? null) : null;
       if (order.soLuongA === true && !luatMoi) return error(503, "money_unavailable", "Chưa đọc được số tiền của đơn — tải lại rồi thử lại.");
       const ban = phan ? { chup: phan.chup, ten: phan.ten, congTyChuId: phan.congTyChuId } : null;

@@ -59,6 +59,13 @@ Nền: đầu nhánh `557b1c9ef`. Mỗi mục: bài kiểm đỏ trước, xanh 
 | 9. Chữ cũ ở bảng tham chiếu, KICH-BAN-CHROME | xong | 85e7fa034 | sửa bằng công cụ sửa tệp; `npm run tham-chieu` sinh lại `docs/BANG-THAM-CHIEU.md`. Tên nhóm `nhom: "Ảnh gửi khách"` của bảng việc GIỮ (tên nhóm, không phải tên hộp) |
 | 10. ADR-0295, nhật ký 3.129, SYSTEM-DESIGN, HANDOFF | xong | f58c6b1b7 | GET công khai `/api/auth/config` trả `3.128` (tự kiểm 27/12); ADR thêm mục «Hai điều còn chờ chủ quyết» |
 
+Thêm theo lời chủ 27/12/2026 (điều phối chuyển giữa lượt; nguyên văn chủ: «xác nhận sáu điểm, đổi chữ trên mẫu giấy thật luôn»):
+
+| Mục | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| 13. Hướng dẫn viên không có nút «Biên lai khách lẻ» ở mọi đơn | xong | f889c609f | trang đơn là chỗ duy nhất dựng nút; đơn cách mới máy chủ đã 403, bài quét khoá ở cả ba ca; đơn cách cũ chỉ ẩn nút |
+| 12. Chữ trên giấy gửi khách của đơn cách ghi sổ mới | xong HAI chữ + câu chân; dòng «Người bán» DỪNG | (commit «Giấy gửi khách…») | «Tạm tính», «Đối tác đã thu», câu chân «Số tiền đối tác đã thu do đối tác ghi nhận.» (người soạn). Đơn đối tác cách cũ giữ «Tổng giá công bố». Sổ vàng `golden/so-luong-a-vi-du.json`: SV-VD-B1…B5 (đã xác nhận) đổi 10 nhãn dòng trong `giay`, không đổi số, không đổi trạng thái, có khoá ghi lời chủ. «Người bán» dừng vì (1) Thực tập mở được giấy của đơn mình lập mà hôm nay không được thấy tên bên đặt (ADR-0250 Đ6), (2) «Người bán» là chữ đã loại của «Nhà cung cấp» và trong mã là bên bán từng dịch vụ — bốn phương án ở ADR-0295 Đ-F4 |
+
 Ruling, giả định của lượt này:
 - Mục 2: không thêm điều kiện vai vào `dienTien` (gói trang Đơn hàng sát trần); một điểm chặn là lời gọi `banLe`. Bài: `src/hdv-khong-nhan-gia.test.ts` («giữ nguyên…»).
 - Mục 3: con số trong câu của Đối tác vẫn bằng tổng hoa hồng tính vào trần (đã ghi ở ADR mục (b)).

@@ -11,7 +11,7 @@ import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 type W = Awaited<ReturnType<typeof dung>>;
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
 const mo = async (tuyChon: object = { checkin: true }) => { const w = await dung(tuyChon); await datMocSo(w); return w; };
-const CAU_NOI_BAN = "Số tiền đã trả cho nơi bán do nơi bán ghi nhận.";
+const CAU_NOI_BAN = "Số tiền đối tác đã thu do đối tác ghi nhận.";
 /** Tờ giấy gửi khách: các dòng tiền «nhãn: số» (dòng nhấn mạnh có dấu *), chân trang, mẫu, DTO. */
 const giay = async (w: W, id: string, as = SUP) => {
   const r = await w.call("GET", `/api/orders/${id}/receipt`, { as });
@@ -37,19 +37,19 @@ test("ví dụ 1, 2: khách đã trả đối tác 500.000 ⇒ Phải thu 550.00
   const w = await mo();
   const id = await donA(w, { declaredDeposit: 500_000 });
   const g = await giay(w, id, DT);
-  assert.deepEqual(g.tien, ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "*Phải thu: 550.000 ₫"]);
+  assert.deepEqual(g.tien, ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "*Phải thu: 550.000 ₫"]);
   assert.equal(g.mau, "doi_tac");
   assert.ok(g.chan.includes(CAU_NOI_BAN) && !g.chan.includes(DIEU_KHOAN_HUY) && !g.chan.some((c) => /cọc/.test(c)), JSON.stringify(g.chan));
   const r = await w.call("PUT", `/api/orders/${id}/tien-khach`, { as: DT, body: { expectedUpdatedAt: String(w.q("SELECT updated_at AS u FROM orders WHERE id = ?", id)[0].u), declaredDeposit: 1_050_000 } });
   assert.equal(r.status, 200, r.text);
-  assert.deepEqual((await giay(w, id, DT)).tien, ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 1.050.000 ₫", "*Phải thu: 0 ₫"]);
+  assert.deepEqual((await giay(w, id, DT)).tien, ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 1.050.000 ₫", "*Phải thu: 0 ₫"]);
   assert.equal((await phieu(w, id))!.conLai, 997_500);
 });
 
 test("K = 0: giấy không có dòng nơi bán, không câu nơi bán, vẫn bỏ câu về cọc", async () => {
   const w = await mo();
   const g = await giay(w, await donB(w));
-  assert.deepEqual(g.tien, ["Tổng giá công bố: 1.050.000 ₫", "*Phải thu: 1.050.000 ₫"]);
+  assert.deepEqual(g.tien, ["Tạm tính: 1.050.000 ₫", "*Phải thu: 1.050.000 ₫"]);
   assert.ok(!g.chan.includes(CAU_NOI_BAN) && !g.chan.includes(DIEU_KHOAN_HUY));
 });
 
@@ -57,9 +57,9 @@ test("ví dụ 3: nhờ thu hộ 550.000 — trước khi thu, chờ Kế toán,
   const w = await mo();
   const id = await mauViDu3(w);
   assert.deepEqual(await viec(w, id), ["Cần thu của khách: 550.000 ₫ tiền mặt"]);
-  assert.deepEqual((await giay(w, id)).tien, ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "*Phải thu: 550.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 550.000 ₫"]);
+  assert.deepEqual((await giay(w, id)).tien, ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "*Phải thu: 550.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 550.000 ₫"]);
   const rid = await hdvThu(w, id, 550_000);
-  const SAU = ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo: 550.000 ₫", "*Phải thu: 0 ₫"];
+  const SAU = ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "Đã trả cho Tour Đảo: 550.000 ₫", "*Phải thu: 0 ₫"];
   assert.deepEqual(await viec(w, id), ["Đã báo thu, chờ Kế toán xác nhận: 550.000 ₫"]);
   assert.deepEqual((await giay(w, id)).tien, SAU);
   const cho = (await trang(w, id)).nhomKhach;
@@ -87,7 +87,7 @@ test("ví dụ 3, thu quá 800.000: ghi được; giấy in 800.000, Phải thu 
   const w = await mo();
   const id = await mauViDu3(w);
   await hdvThu(w, id, 800_000);
-  assert.deepEqual((await giay(w, id)).tien, ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo: 800.000 ₫", "*Phải thu: 0 ₫"]);
+  assert.deepEqual((await giay(w, id)).tien, ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "Đã trả cho Tour Đảo: 800.000 ₫", "*Phải thu: 0 ₫"]);
   assert.equal((await trang(w, id)).nhomKhach.vuot, 250_000);
 });
 
@@ -99,7 +99,7 @@ test("ví dụ 3, bớt khách sau khi đã thu 300.000: giấy 500.000 · 300.0
   assert.equal((await xacNhanTienMat(w, rid)).status, 200);
   assert.deepEqual(await viec(w, id), [CHU_SO_MOI.khongCanThuNua, "Đã thu, Kế toán đã xác nhận: 300.000 ₫"], "nhờ thu 550.000, mới thu 300.000, nhưng khách không còn phải trả");
   assert.equal((await sua(w, id, { nhoThuHo: 300_000 })).status, 200);
-  assert.deepEqual((await giay(w, id)).tien, ["Tổng giá công bố: 525.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo: 300.000 ₫", "*Phải thu: 0 ₫"]);
+  assert.deepEqual((await giay(w, id)).tien, ["Tạm tính: 525.000 ₫", "Đối tác đã thu: 500.000 ₫", "Đã trả cho Tour Đảo: 300.000 ₫", "*Phải thu: 0 ₫"]);
   const t = await trang(w, id);
   assert.deepEqual([t.nhomKhach.tongCong, t.nhomKhach.vuot, t.canThu], [525_000, 275_000, { trangThai: "da_thu_du", canThu: 0, choXacNhan: 0, daXacNhan: 300_000, daThuHo: 300_000 }]);
 });
@@ -131,7 +131,7 @@ test("ví dụ 5: đơn 2.000.000 có phần quầy 1.000.000 — Phải thu 1.5
   const id = await donB(w, { traLucCheckin: true, declaredDeposit: 500_000, nhoThuHo: 500_000 }, [dv("ZC1"), dv("ZQ1")]);
   phuTrach(w, id);
   const g = await giay(w, id);
-  assert.deepEqual(g.tien.slice(0, 4), ["Tổng giá công bố: 2.000.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "*Phải thu: 1.500.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 500.000 ₫"]);
+  assert.deepEqual(g.tien.slice(0, 4), ["Tạm tính: 2.000.000 ₫", "Đối tác đã thu: 500.000 ₫", "*Phải thu: 1.500.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 500.000 ₫"]);
   assert.deepEqual(g.dto.phan.map((p: any) => [p.tong, p.daTra, p.conLai, p.traTaiQuay]), [[1_000_000, 500_000, 500_000, false], [1_000_000, 0, 1_000_000, true]]);
   assert.deepEqual(await viec(w, id), ["Cần thu của khách: 500.000 ₫ tiền mặt"]);
   assert.equal((await thu(w, id, SALES, 1_000_000, { nhaCungCapPartyId: NCC })).status, 201);
@@ -139,7 +139,7 @@ test("ví dụ 5: đơn 2.000.000 có phần quầy 1.000.000 — Phải thu 1.5
   assert.equal((await benKiaDaNhan(w, id)).status, 200);
   assert.deepEqual(await viec(w, id), ["Cần thu của khách: 500.000 ₫ tiền mặt"]);
   await hdvThu(w, id, 500_000);
-  assert.deepEqual((await giay(w, id)).tien.slice(0, 4), ["Tổng giá công bố: 2.000.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo và tại quầy: 1.500.000 ₫", "*Phải thu: 0 ₫"]);
+  assert.deepEqual((await giay(w, id)).tien.slice(0, 4), ["Tạm tính: 2.000.000 ₫", "Đối tác đã thu: 500.000 ₫", "Đã trả cho Tour Đảo và tại quầy: 1.500.000 ₫", "*Phải thu: 0 ₫"]);
   assert.deepEqual(await viec(w, id), ["Đã báo thu, chờ Kế toán xác nhận: 500.000 ₫"]);
   await huy(w, id);
   assert.ok((await giay(w, id)).tien.includes("*Đã trả cho Tour Đảo và tại quầy: 1.500.000 ₫"), "thông báo huỷ cũng không gọi tiền tại quầy là trả riêng cho Tour Đảo");
@@ -201,12 +201,12 @@ test("tiền mặt nhân viên thu hộ PHẦN nhà cung cấp không tính vào
   assert.deepEqual(await viec(w, id), ["Cần thu của khách: 1.050.000 ₫ tiền mặt"]);
 });
 
-test("ví dụ 4: đơn huỷ — chưa thu gì: Tổng cộng, Đã trả cho nơi bán, câu nơi bán, không câu chính sách; không khối cọc nào có tiền; trang đơn giữ K, không cần thu", async () => {
+test("ví dụ 4: đơn huỷ — chưa thu gì: Tổng cộng, Đối tác đã thu, câu nơi bán, không câu chính sách; không khối cọc nào có tiền; trang đơn giữ K, không cần thu", async () => {
   const w = await mo();
   const id = await mauViDu3(w);
   await huy(w, id);
   const g = await giay(w, id);
-  assert.deepEqual(g.tien, ["Tổng cộng: 1.050.000 ₫", "*Đã trả cho nơi bán: 500.000 ₫"]);
+  assert.deepEqual(g.tien, ["Tổng cộng: 1.050.000 ₫", "*Đối tác đã thu: 500.000 ₫"]);
   assert.ok(g.chan.includes(CAU_NOI_BAN) && !g.chan.some((c) => /cọc|hoàn lại|trả trước/.test(c)), JSON.stringify(g.chan));
   const t = await trang(w, id);
   assert.deepEqual([t.canThu, t.nhomKhach.khachDaTraDoiTac, t.nhomKhach.conPhaiTra, t.nhomKhach.vuot, t.nhomKhach.daHuy, t.nhomKhach.suaDuoc], [null, 500_000, 0, 0, true, { khachDaTraDoiTac: false, nhoThuHo: false }]);
@@ -221,7 +221,7 @@ test("ví dụ 4: hướng dẫn viên đã thu 300.000 rồi khách huỷ — t
   const id = await mauViDu3(w);
   const rid = await hdvThu(w, id, 300_000);
   await huy(w, id);
-  const TIEN = ["Tổng cộng: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "*Đã trả cho Tour Đảo: 300.000 ₫"];
+  const TIEN = ["Tổng cộng: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "*Đã trả cho Tour Đảo: 300.000 ₫"];
   const g = await giay(w, id);
   assert.deepEqual(g.tien, TIEN);
   assert.ok(g.chan.includes(CHU_SO_MOI.huyKhongHoan) && g.chan.includes(CAU_NOI_BAN), JSON.stringify(g.chan));
@@ -279,7 +279,7 @@ test("nháp sẽ theo luật mới: giấy đã trừ số khách trả đối t
   assert.deepEqual([g0.tien, "tienKhach" in g0.dto], [["Tổng giá công bố: 1.050.000 ₫", "*Phải thu: 1.050.000 ₫"], false]);
   await datMocSo(w);
   const id = await lap({ traLucCheckin: true, nhoThuHo: 550_000 });
-  assert.deepEqual((await giay(w, id, SALES)).tien, ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "*Phải thu: 550.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 550.000 ₫"]);
+  assert.deepEqual((await giay(w, id, SALES)).tien, ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "*Phải thu: 550.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 550.000 ₫"]);
   assert.equal(await trang(w, id, SALES), null);
 });
 
@@ -375,7 +375,7 @@ test("bên đặt chỉ còn loại «Khách lẻ» sau xác nhận: giấy vẫ
   w.sqlite.prepare("UPDATE pty_party_role SET valid_from_date = '2026-01-01', valid_to_date = '2026-02-01' WHERE party_id = ?").run(BEN);
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('kl', ?, 'LD_MUA_MOI', '2026-02-02', '2026-02-02', '2026-02-02')").run(BEN);
   const g = await giay(w, id);
-  assert.deepEqual([g.mau, g.tien], ["doi_tac", ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "*Phải thu: 550.000 ₫"]]);
+  assert.deepEqual([g.mau, g.tien], ["doi_tac", ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "*Phải thu: 550.000 ₫"]]);
 });
 
 test("đơn có phí đưa đón do bên đặt trả và có giảm giá: phí không vào phần khách trả, giảm giá trừ vào phần Tour Đảo", async () => {
@@ -384,7 +384,7 @@ test("đơn có phí đưa đón do bên đặt trả và có giảm giá: phí 
   const id = await donB(w, { traLucCheckin: true, discount: 40_000, nhoThuHo: 960_000 }, [dvCoPhi(25_000)]);
   phuTrach(w, id);
   assert.deepEqual(await viec(w, id), ["Cần thu của khách: 960.000 ₫ tiền mặt"]);
-  assert.deepEqual((await giay(w, id)).tien, ["Tổng giá công bố: 1.000.000 ₫", "Giảm giá: -40.000 ₫", "*Phải thu: 960.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 960.000 ₫"]);
+  assert.deepEqual((await giay(w, id)).tien, ["Tạm tính: 1.000.000 ₫", "Giảm giá: -40.000 ₫", "*Phải thu: 960.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 960.000 ₫"]);
   assert.equal((await trang(w, id)).nhomKhach.tongCong, 960_000);
   assert.equal((await sua(w, id, { declaredDeposit: 100_000 })).status, 200);
   assert.deepEqual(await viec(w, id), ["Cần thu của khách: 860.000 ₫ tiền mặt"], "phần khách còn phải trả đã trừ giảm giá");

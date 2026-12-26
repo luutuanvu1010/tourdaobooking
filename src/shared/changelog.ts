@@ -30,6 +30,8 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "doi", text: "Trang chủ của Bán hàng: ô «Còn thiếu» chỉ tính đơn mình lập hoặc đang phụ trách, ghi «Của tôi»." },
       { kind: "doi", text: "Hướng dẫn viên không còn thấy số đối tác nợ Tour Đảo ở trang đơn và danh sách Đơn hàng; đơn theo cách ghi sổ mới chỉ thấy số cần thu của khách." },
       { kind: "doi", text: "Thực tập: màn Tạo đơn không còn ô «Giảm giá»." },
+      { kind: "doi", text: "Giấy gửi khách của đơn đối tác theo cách ghi sổ mới: «Tổng giá công bố» nay là «Tạm tính», «Đã trả cho nơi bán» nay là «Đối tác đã thu»." },
+      { kind: "doi", text: "Hướng dẫn viên không còn nút «Biên lai khách lẻ» (trên đó có giá bán)." },
       { kind: "doi", text: "Tài khoản Đối tác: màn Tạo đơn hiện «Bạn trả Công ty (dự kiến)»; thẻ đơn ở danh sách không còn dòng «Tổng».", bai: { id: "doi-tac/xem-so-ban-tra-tour-dao", ten: "Xem số bạn trả Tour Đảo" } },
     ],
   },

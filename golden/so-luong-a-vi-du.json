@@ -1,5 +1,6 @@
 {
   "_ghi_chu": "Sổ chỉ ghi luồng A, luồng B chỉ lập phiếu thu, tiền mặt thu hộ chờ Kế toán (ADR-0283, ADR-0284, ADR-0287). AI soạn 25/12/2026, đáp án CHÉP từ văn bản đã duyệt nêu ở `nguon`; chủ dự án duyệt 26/12/2026, nguyên văn «duyệt 12 ví dụ», trên bảng gom 12 dòng; `ghi_chu` của từng ca nói thuộc dòng nào. AI không tự đánh dấu. Ca là chuỗi bước trên một đơn mang dấu luật sổ mới (trừ ca `luat: \"cu\"`). `dap_an` chỉ nêu điều văn bản có nói ở bước đó: `dong` = dòng sổ MỚI của bước (dương = bên đó nợ Công ty), `so_du_*` = số dư sổ sau bước, `man_so` = nhóm và số ở trang một bên của Sổ công nợ (null = không có hàng), `phieu_con` = Công nợ còn lại của Phiếu (null = không có Phiếu). `tu_choi`: lệnh bị từ chối (chuỗi = mã lỗi). `cho_ghep`: bước cần lát chưa ghép; bật ở khoá `da_ghep` của tệp này. Bài: src/so-vang-so-luong-a-vi-du.test.ts.",
+  "_sua_chu_giay_2026_12_27": "Chỉ đổi CHỮ nhãn dòng trong khoá `giay` của SV-VD-B1…B5, KHÔNG đổi con số, thứ tự dòng hay trạng thái xác nhận nào: «Tổng giá công bố» thành «Tạm tính», «Đã trả cho nơi bán» thành «Đối tác đã thu». Lời chủ dự án 27/12/2026 (người điều phối phiên chuyển), trả lời câu hỏi «…có đổi chữ trên mẫu giấy gửi khách thật thành «Người bán», «Tạm tính», «Đối tác đã thu» như bạn vừa sửa trên mockup không?», nguyên văn: «xác nhận sáu điểm, đổi chữ trên mẫu giấy thật luôn». AI sửa chữ theo lời đó, không tự xác nhận gì thêm; ghi ở ADR-0295 Đ-F4. Dòng «Người bán» chưa có trên giấy (chờ chủ quyết, xem ADR-0295).",
   "da_ghep": {"L5": true, "L6": true},
   "chua_co_dap_an": {
     "ma": ["C-1", "C-2", "C-3", "C-4", "C-5"],
@@ -137,7 +138,7 @@
           "buoc": [
             {
               "lenh": "xac_nhan",
-              "dap_an": {"dong": [], "giay": ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Phải thu: 550.000 ₫"], "phieu_con": 997500}
+              "dap_an": {"dong": [], "giay": ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "Phải thu: 550.000 ₫"], "phieu_con": 997500}
             }
           ]
         }
@@ -157,7 +158,7 @@
               "lenh": "sua_so_cua_khach",
               "khach_da_tra": 1050000,
               "dap_an": {
-                "giay": ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 1.050.000 ₫", "Phải thu: 0 ₫"],
+                "giay": ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 1.050.000 ₫", "Phải thu: 0 ₫"],
                 "lich_su": "Đối tác đã thu của khách: 500.000 ₫ → 1.050.000 ₫",
                 "phieu_con": 997500,
                 "ve_mo": false
@@ -181,7 +182,7 @@
               "lenh": "xac_nhan",
               "dap_an": {
                 "viec": ["Cần thu của khách: 550.000 ₫ tiền mặt"],
-                "giay": ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Phải thu: 550.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 550.000 ₫"]
+                "giay": ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "Phải thu: 550.000 ₫", "Trả tiền mặt cho hướng dẫn viên lúc check-in: 550.000 ₫"]
               }
             },
             {
@@ -189,7 +190,7 @@
               "so_tien": 550000,
               "dap_an": {
                 "viec": ["Đã báo thu, chờ Kế toán xác nhận: 550.000 ₫"],
-                "giay": ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo: 550.000 ₫", "Phải thu: 0 ₫"]
+                "giay": ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "Đã trả cho Tour Đảo: 550.000 ₫", "Phải thu: 0 ₫"]
               }
             },
             {"lenh": "ke_toan_xac_nhan_tien_mat", "dap_an": {"viec": ["Đã thu hộ đủ 550.000 ₫"], "phieu_con": 447500, "thu_ho_tien_mat": 550000}}
@@ -228,7 +229,7 @@
             {
               "lenh": "huong_dan_vien_thu",
               "so_tien": 800000,
-              "dap_an": {"giay": ["Tổng giá công bố: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo: 800.000 ₫", "Phải thu: 0 ₫"], "vuot_tong": 250000}
+              "dap_an": {"giay": ["Tạm tính: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "Đã trả cho Tour Đảo: 800.000 ₫", "Phải thu: 0 ₫"], "vuot_tong": 250000}
             }
           ]
         },
@@ -246,7 +247,7 @@
               "lenh": "sua_so_cua_khach",
               "nho_thu_ho": 300000,
               "dap_an": {
-                "giay": ["Tổng giá công bố: 525.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo: 300.000 ₫", "Phải thu: 0 ₫"],
+                "giay": ["Tạm tính: 525.000 ₫", "Đối tác đã thu: 500.000 ₫", "Đã trả cho Tour Đảo: 300.000 ₫", "Phải thu: 0 ₫"],
                 "vuot_tong": 275000,
                 "can_thu": 0
               }
@@ -264,13 +265,13 @@
       "kich_ban": [
         {
           "ten": "Tour Đảo chưa thu gì",
-          "buoc": [{"lenh": "huy", "dap_an": {"giay": ["Tổng cộng: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫"], "trong_so_coc": false, "man_so": null, "so_khoan_thu": 0}}]
+          "buoc": [{"lenh": "huy", "dap_an": {"giay": ["Tổng cộng: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫"], "trong_so_coc": false, "man_so": null, "so_khoan_thu": 0}}]
         },
         {
           "ten": "hướng dẫn viên đã thu 300.000 ₫",
           "buoc": [
             {"lenh": "huong_dan_vien_thu", "so_tien": 300000},
-            {"lenh": "huy", "dap_an": {"giay": ["Tổng cộng: 1.050.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo: 300.000 ₫"]}}
+            {"lenh": "huy", "dap_an": {"giay": ["Tổng cộng: 1.050.000 ₫", "Đối tác đã thu: 500.000 ₫", "Đã trả cho Tour Đảo: 300.000 ₫"]}}
           ]
         }
       ]
@@ -295,7 +296,7 @@
             {
               "lenh": "xac_nhan",
               "dap_an": {
-                "giay": ["Tổng giá công bố: 2.000.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Phải thu: 1.500.000 ₫"],
+                "giay": ["Tạm tính: 2.000.000 ₫", "Đối tác đã thu: 500.000 ₫", "Phải thu: 1.500.000 ₫"],
                 "phan": [{"tong": 1000000, "da_tra": 500000, "con_lai": 500000}, {"tong": 1000000, "da_tra": 0, "con_lai": 1000000}]
               }
             },
@@ -304,7 +305,7 @@
             {
               "lenh": "huong_dan_vien_thu",
               "so_tien": 500000,
-              "dap_an": {"giay": ["Tổng giá công bố: 2.000.000 ₫", "Đã trả cho nơi bán: 500.000 ₫", "Đã trả cho Tour Đảo và tại quầy: 1.500.000 ₫", "Phải thu: 0 ₫"], "can_thu": 0}
+              "dap_an": {"giay": ["Tạm tính: 2.000.000 ₫", "Đối tác đã thu: 500.000 ₫", "Đã trả cho Tour Đảo và tại quầy: 1.500.000 ₫", "Phải thu: 0 ₫"], "can_thu": 0}
             }
           ]
         }

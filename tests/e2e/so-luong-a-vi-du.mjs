@@ -109,7 +109,7 @@ const soSanhGiay = async (x, muon, ten) => {
   const r = await giay(x);
   for (const dong of muon) {
     const so = soTrongChu(dong);
-    const thay = /^(Tổng giá công bố|Tổng cộng)/.test(dong) ? r.total : /^Đã trả cho nơi bán/.test(dong) ? r.tienKhach.daTraNoiBan : /^Phải thu/.test(dong) ? r.conLai : /^Trả tiền mặt cho hướng dẫn viên/.test(dong) ? r.tienKhach.canThuCheckin : undefined;
+    const thay = /^(Tạm tính|Tổng cộng)/.test(dong) ? r.total : /^Đối tác đã thu/.test(dong) ? r.tienKhach.daTraNoiBan : /^Phải thu/.test(dong) ? r.conLai : /^Trả tiền mặt cho hướng dẫn viên/.test(dong) ? r.tienKhach.canThuCheckin : undefined;
     if (thay !== undefined) assert.equal(thay, so, `${ten}: giấy «${dong}»`);
   }
 };
