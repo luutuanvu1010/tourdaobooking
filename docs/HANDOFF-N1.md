@@ -9,7 +9,8 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` tối 26/12/2026. Kiểm 
 - Ngày giờ: 2026-12-26 21:13 (giờ Việt Nam; `wrangler deployments list`, 14:13:37Z), phiên bản Worker `7fb563da-f199-4d23-8bb0-d6095086dee2`. Ngay trước (3.123): `3242486c-f72a-48a1-833c-54220931d0b1`, 13:38:51Z.
 - Commit: 163a7f4b7 (`origin/main`). Kiểm đủ bộ (GitHub): XANH — https://github.com/luutuanvu1010/tourdaobooking/actions/runs/51957203243
 - Migration: «No migrations to apply!». GET công khai: bản 3.124; bảo trì còn BẬT lúc 21:14, hẹn tới 21:19.
-- CHƯA xác nhận: `audit-invariants --db remote`; lần «Xoá hẳn» đầu tiên của loại khác đơn trên bản chạy thật; iPhone thật.
+- «Xoá hẳn» trên bản chạy thật: chủ báo «ok đã xoá được» (tối 26/12). CHƯA xác nhận: `audit-invariants --db remote` sau khi xoá; iPhone thật.
+- Việc còn lại của phiên này: (1) xoá hẳn người có tài khoản, chờ chủ chọn A tự đóng vai, quyền trong lô (kế hoạch ADR-0291, nhật ký); (2) R-PD-1: 2 dòng nhật ký nghi chứa dữ liệu hạng N3, chưa tra; (3) nâng ghim bộ luật lên v5.0.0, cần bản chạy thử; (4) chủ chọn loại cần thêm nút «Xoá» ở `docs/superpowers/specs/2026-12-26-bang-ke-du-lieu-chua-co-nut-xoa.md`; (5) kiểm độc lập phần sửa sau f4e986837.
 - Giới hạn: người có tài khoản đăng nhập chưa xoá hẳn được; phần sửa sau f4e986837 chưa qua người kiểm độc lập.
 
 ## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.121 ĐÃ LÊN PRODUCTION (ADR-0288: «Xoá hẳn» đơn từ «Dữ liệu đã xoá»; một migration `0243_xoa_han_don`)
