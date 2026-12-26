@@ -24,15 +24,22 @@ Người thi công thứ nhất dừng giữa chừng vì hết ngữ cảnh; ng
 ## Trạng thái (cập nhật sau mỗi nhóm)
 | Mục | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|
-| A | đã commit, chưa soát | f17d02415 | |
-| B | đã commit, chưa soát | 700dfd88b | |
-| Kịch bản Chrome A, B | đã commit | 991232fc5 | |
-| C1–C8 | DỞ, chưa lưu (30 tệp sửa + `src/shared/an-gia-hdv.ts`, `src/hdv-khong-nhan-gia.test.ts`) | | người thứ hai đang đọc lại |
-| D1, D2 | DỞ trong `web/order.ts` (đã có tên nút, form gọn); còn: Kế toán thuần giữ «Phiếu công nợ» | | |
-| F1 | chưa | | |
-| E1, E5 | chưa rõ | | |
-| ADR mới, nhật ký thay đổi, SYSTEM-DESIGN, runbook | chưa | | |
-| Kiểm (typecheck, npm test, e2e, Chrome, đo khung) | chưa | | |
+| A | đã commit; người thứ hai chỉ chạy bài kiểm, CHƯA đọc soát từng dòng | f17d02415 | |
+| B | như trên | 700dfd88b | |
+| C1, C2, C4–C8 | xong mã + bài kiểm | f872f06fc (WIP), 7eb662921 | C2 có bài quét `src/hdv-khong-nhan-gia.test.ts` |
+| D1, D2 | xong; Kế toán thuần giữ «Phiếu công nợ» | 7eb662921 | |
+| E1 | xong ở màn; máy chủ chỉ liệt kê (dưới) | 7eb662921 | |
+| E5 | xong MỘT PHẦN: chỉ thẻ có nút phiếu (cờ `xemPhieu`) bỏ «Tổng»; nháp, đơn chờ, đơn huỷ của Đối tác còn «Tổng» | 7eb662921 | gói trang Đơn hàng đúng trần 129.921 byte; làm đủ cần chủ nới ~35 byte |
+| F1, F2 | xong | 7eb662921 | tên hộp «Ảnh gửi khách» chưa đổi (hỏi chủ) |
+| ADR-0295 + mục lục | xong, trạng thái proposed | 70fb8f71a | |
+| Nhật ký thay đổi 3.129, SYSTEM-DESIGN (z3), KICH-BAN-CHROME, runbook | xong | 7eb662921, sau đó | số bản 3.129 vì 3.128 đã có trên main (ADR-0294) |
+| Cherry-pick 76f2ba9eb | xong, một xung đột ở tiêu đề runbook 3.126, giải tay | dfed3609c | |
+| typecheck | 0 lỗi | | |
+| npm test | thoát 0 (13497 xanh) lúc 7eb662921 | | chạy lại sau khi sửa tài liệu, kịch bản |
+| e2e trọn bộ | đang chạy | | hai kịch bản đã sửa câu của Đối tác |
+| Kịch bản Chrome `gon-giao-dien-smoke.mjs` | đã thêm soi C–F, CHƯA chạy lại | | |
+| Sổ hàng rào (bài quét C2) | CHƯA: cần quan sát đỏ rồi ghi dòng | | |
+| Đo khung, ảnh trước/sau | CHƯA | | ảnh cũ của người trước ở `docs/evidence/2026-12-26-gon-giao-dien/anh/` |
 
 ## Ruling, giả định, nợ
 - 27/12: đọc lại việc dở. typecheck 0 lỗi; `src/hdv-khong-nhan-gia.test.ts` 6/6. Phần dở đã có: C1, C2 (máy chủ + bài quét), C4, C5, C6, C7, C8, D1, D2, E1 (khối tính thử, câu trần giảm giá, Hướng dẫn). Chưa thấy: E5, bài kiểm cho C4–C8/D/E1, tài liệu.

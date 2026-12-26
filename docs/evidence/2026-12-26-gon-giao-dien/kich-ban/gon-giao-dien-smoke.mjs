@@ -112,18 +112,23 @@ try {
   const LICH_SU = `(() => { const k = document.querySelector('[data-khoi="lich-su"]'); const b = k?.querySelector('button[aria-expanded]'); return b ? { mo: b.getAttribute('aria-expanded'), than: document.getElementById(b.getAttribute('aria-controls'))?.getClientRects().length ?? -1, dong: k.querySelectorAll('[role=listitem]').length } : null; })()`;
   const MO_PHIEU = async (p) => { await p.ev(`document.querySelector('#order [data-action="cong-no-dai-ly"]').click()`); await p.waitFor(`!!document.querySelector('[data-khoi="phieu-cong-no"] [data-so]')`, "phiếu", 10000); await sleep(900); };
   const PHIEU = "document.querySelector('.sheet').innerText";
+  const TOAN_MAN = "document.body.innerText";
+  const CHI_TIET_HIEN = `(document.querySelector('[data-khoi="phieu-chi-tiet"]')?.getClientRects().length ?? 0) > 0`;
+  const MO_BIEN_LAI = async (p) => { await p.ev(`[...document.querySelectorAll('[data-action="send-confirmation"]')].find((x) => x.getClientRects().length).click()`); await p.waitFor(`!!document.querySelector('.confirm-close')`, "hộp ảnh gửi khách", 15000); await sleep(1200); };
   /** [vai, tên, đường, soi, việc làm trước khi chụp]. */
   const M = [
     ["BH", "nhap", `/order?id=${don.nhap}`, async (t, p, w) => {
       khong(t, "Giảm giá", "Tạm tính", "đã trả trước", "Ghi chú thanh toán", "Sửa đưa đón", "Sửa danh sách hành khách", "Đơn nháp — sửa trong biểu mẫu đơn");
       co(t, "Tổng cộng", "Còn lại", "Chờ nhận");
+      assert.deepEqual(await p.ev(`[...document.querySelectorAll('[data-action="send-confirmation"]')].map((x) => x.dataset.cap + ":" + x.textContent)`), ["phu:Biên lai khách lẻ", "phu:Biên lai khách lẻ"], "C8, F1: nút viền ở đơn nháp, tên mới");
       assert.equal(dem(t, "khách chưa có tên"), 1, "một câu thiếu tên");
       assert.equal(await p.ev(`[...document.querySelectorAll('main a[href^="/order-form"]')].filter((x) => x.getClientRects().length).length`), 1, "một lối «Sửa»");
       if (w === 390) assert.equal(await p.ev(CUNG_HANG), true, "⋯ cùng hàng nút");
     }],
     ["BH", "giam", `/order?id=${don.giam}`, async (t, p, w) => {
       co(t, "Tạm tính", "Giảm giá", "50.000", "Thu nốt khi lên tàu", "Chờ nhận", "Chờ Bán hàng nhận", "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá.", "Đối tác nợ Tour Đảo");
-      khong(t, "Còn sửa được", "Tổng thành tiền");
+      khong(t, "Còn sửa được", "Tổng thành tiền", "Phần mềm kế toán"); // C7: Bán hàng không đánh dấu được ⇒ không có khối khi chưa đánh dấu
+      const tm = await p.ev(TOAN_MAN); co(tm, "Biên lai khách lẻ"); khong(tm, "Xem ảnh gửi khách");
       if (w === 390) assert.equal(await p.ev(CUNG_HANG), true, "⋯ cùng hàng nút");
       const l = await p.ev(LICH_SU);
       assert.deepEqual([l.mo, l.than, l.dong >= 2], ["false", 0, true], "Lịch sử đóng sẵn, đủ dòng trong trang");
@@ -135,7 +140,7 @@ try {
       assert.deepEqual([l2.mo, l2.than > 0], ["true", true], "phím Enter mở Lịch sử");
       assert.equal(await p.ev(`document.querySelector('[data-khoi="khach-hang"] a[href^="tel:"]')?.getAttribute('href')`), "tel:0903300011");
     }],
-    ["KT", "no", `/order?id=${don.no}`, async (t) => { co(t, "Tổng cộng", "Đối tác nợ Tour Đảo", "mới được sửa hoặc huỷ đơn này"); khong(t, "Khách hàng đã trả trước", "Tổng giá đại lý", "Số khách thì bạn sửa được"); assert.equal(dem(t, "⋯ rồi chọn"), 1); }],
+    ["KT", "no", `/order?id=${don.no}`, async (t) => { co(t, "Tổng cộng", "Đối tác nợ Tour Đảo", "mới được sửa hoặc huỷ đơn này", "Phần mềm kế toán"); khong(t, "Khách hàng đã trả trước", "Tổng giá đại lý", "Số khách thì bạn sửa được"); assert.equal(dem(t, "⋯ rồi chọn"), 1); }],
     ["BH", "huy", `/order?id=${don.huy}`, async (t) => { khong(t, "Chờ nhận", "Chờ Bán hàng nhận", "Chọn Hướng dẫn viên", "cần đủ trước khi xe chạy"); co(t, "Đã huỷ", "1/3"); }],
     ["CHU", "huy", `/order?id=${don.huy}`, async (t, p) => {
       khong(t, "Chờ nhận", "Chờ Bán hàng nhận", "cần đủ trước khi xe chạy");
@@ -149,8 +154,8 @@ try {
       const k = await p.ev(`document.querySelector('[data-khoi="khach-hang"]').innerText`);
       khong(k, "Tên\n", "Số điện thoại", "—"); co(k, "Nguyễn Cộng Tác");
     }],
-    ["HDV", "no", `/order?id=${don.no}`, async (t) => { co(t, "Hướng dẫn viên không sửa hoặc huỷ đơn ở đây", "Lê Bán Hàng"); }],
-    ["HDV", "moi", `/order?id=${don.moi}`, async (t) => { co(t, "Đối tác không nhờ thu hộ ở đơn này"); khong(t, "Không cần thu thêm của khách"); }],
+    ["HDV", "no", `/order?id=${don.no}`, async (t) => { co(t, "Hướng dẫn viên không sửa hoặc huỷ đơn ở đây", "Lê Bán Hàng"); khong(t, "Phần đối tác", "Đối tác nợ Tour Đảo", "Tổng giá đại lý"); }], // C1
+    ["HDV", "moi", `/order?id=${don.moi}`, async (t, p) => { co(t, "Đối tác không nhờ thu hộ ở đơn này"); khong(t, "Không cần thu thêm của khách", "Phần đối tác", "Đối tác nợ Tour Đảo", "Tổng giá đại lý", "Tổng cộng"); khong(await p.ev(TOAN_MAN), "Biên lai khách lẻ"); }], // C1, C2
     ["HDV", "ds-don", "/orders", async () => {}],
     ["TT", "nguoi-khac", `/order?id=${don.no}`, async (t) => { co(t, "không có quyền xem", "Về Đơn hàng"); khong(t, "mới được thay đổi", "Tải lại đơn"); }],
     ["TT", "cua-minh", `/order?id=${don.tt}`, async (t) => { co(t, "Tổng cộng", "Còn lại"); }],
@@ -166,19 +171,37 @@ try {
     ["NAM", "to-chuc", `/to-chuc?id=${org}`, async (t) => { khong(t, "không còn nợ", "Không có đơn nào còn nợ"); co(t, "Tổ chức chưa được Trả sau"); }],
     ["DT", "ds-don", "/orders", async (t, p, w) => { khong(t, "Đối tác nợ Tour Đảo"); if (w === 390) co(t, "Bạn còn phải trả Tour Đảo"); }],
     ["KT", "ds-don", "/orders", async (t, p, w) => { if (w === 390) co(t, "Đối tác nợ Tour Đảo"); khong(t, "Bạn còn phải trả"); }],
-    ["DT", "dt", `/order?id=${don.dt}`, async (t) => { co(t, "Bạn còn phải trả Tour Đảo", "Quét QR thanh toán"); khong(t, "Khách hàng đã trả trước", "Giảm giá"); }],
+    ["DT", "dt", `/order?id=${don.dt}`, async (t, p) => { co(t, "Bạn còn phải trả Tour Đảo", "Quét QR thanh toán"); khong(t, "Khách hàng đã trả trước", "Giảm giá", "Hoa hồng", "hoa hồng"); const tm = await p.ev(TOAN_MAN); co(tm, "Biên lai khách lẻ"); khong(tm, "Tạo biên nhận cho khách"); }],
     ["DT", "nhap", `/order?id=${don.dtNhap}`, async (t) => { co(t, "Gửi đơn", "Tổng giá đại lý"); khong(t, "Sửa danh sách hành khách"); }],
-    ["DT", "phieu", `/order?id=${don.dt}`, async () => {}, MO_PHIEU],
-    ["DT", "phieu-het-no", `/order?id=${don.du}`, async () => {}, MO_PHIEU],
-    ["DT", "tao-don", "/order-form", async () => {}],
-    ["KT", "phieu", `/order?id=${don.dt}`, async () => {}, MO_PHIEU],
+    // D2: có mã ⇒ tên hộp «Quét QR thanh toán», số cần chuyển một lần, ba dòng tài khoản, chi tiết đóng sẵn; không mã ⇒ tên phiếu, chi tiết mở sẵn.
+    ["DT", "phieu", `/order?id=${don.dt}`, async (t, p) => {
+      const s = await p.ev(PHIEU);
+      co(s, "Quét QR thanh toán", "Số cần chuyển", "Chủ tài khoản", "Nội dung", "Xem chi tiết công nợ", "Lưu ảnh", "Đóng"); khong(s, "Phiếu công nợ với Tour Đảo");
+      assert.equal(dem(s, "Số cần chuyển"), 1, "số cần chuyển một lần");
+      assert.equal(await p.ev(CHI_TIET_HIEN), false, "chi tiết đóng sẵn");
+      await p.ev(`document.querySelector('.sheet [aria-controls][aria-expanded="false"]').click()`); await sleep(300);
+      assert.equal(await p.ev(CHI_TIET_HIEN), true, "bấm thì mở chi tiết");
+      co(await p.ev(PHIEU), "Tổng công nợ");
+    }, MO_PHIEU],
+    ["DT", "phieu-het-no", `/order?id=${don.du}`, async (t, p) => { const s = await p.ev(PHIEU); co(s, "Phiếu công nợ với Tour Đảo", "Tổng công nợ"); khong(s, "Quét QR thanh toán", "Số cần chuyển"); assert.equal(await p.ev(CHI_TIET_HIEN), true, "không có mã ⇒ chi tiết mở sẵn"); co(t, "Xem phiếu công nợ"); }, MO_PHIEU],
+    ["DT", "tao-don", "/order-form", async (t) => { khong(t, "Hoa hồng", "hoa hồng"); }], // E1
+    // D1 (chủ 27/12): Kế toán thuần giữ «Phiếu công nợ»; Quản trị theo tên mới.
+    ["KT", "phieu", `/order?id=${don.dt}`, async (t, p) => { co(t, "Phiếu công nợ"); khong(t, "Quét QR thanh toán"); const s = await p.ev(PHIEU); co(s, "Phiếu công nợ với Tour Đảo", "Số cần chuyển", "Xem chi tiết công nợ"); }, MO_PHIEU],
+    ["QT", "phieu", `/order?id=${don.dt}`, async (t, p) => { co(t, "Quét QR thanh toán"); const s = await p.ev(PHIEU); co(s, "Quét QR thanh toán", "Số cần chuyển"); khong(s, "Phiếu công nợ với Tour Đảo"); }, MO_PHIEU],
+    // F1: hộp «Ảnh gửi khách» có nút «Đóng» cho văn phòng; bấm thì hộp đóng.
+    ["BH", "bien-lai", `/order?id=${don.giam}`, async (t, p) => {
+      co(await p.ev("document.querySelector('.confirm-foot').innerText"), "Đóng");
+      await p.ev("document.querySelector('.confirm-close').click()"); await sleep(500);
+      assert.equal(await p.ev("!!document.querySelector('.confirm-close')?.getClientRects().length"), false, "bấm «Đóng» thì hộp đóng");
+    }, MO_BIEN_LAI],
     ["KT", "du", `/order?id=${don.du}`, async () => {}],
     ["KT", "moi", `/order?id=${don.moi}`, async () => {}],
     ["BH", "le", `/order?id=${don.le}`, async () => {}],
     ["BH2", "no", `/order?id=${don.no}`, async () => {}],
-    ["BH", "trang-chu", "/", async () => {}],
-    ["BH2", "trang-chu", "/", async () => {}],
-    ["QLBH", "trang-chu", "/", async () => {}],
+    // C5: ô «Còn thiếu» của Bán hàng thường ghi «Của tôi»; Quản lý bán hàng giữ «Toàn công ty».
+    ["BH", "trang-chu", "/", async (t, p, w) => { if (w === 390) co(await p.ev("document.querySelector('.dash-so-thieu').innerText"), "Của tôi"); }],
+    ["BH2", "trang-chu", "/", async (t, p, w) => { if (w === 390) co(await p.ev("document.querySelector('.dash-so-thieu').innerText"), "Của tôi", "Không có đơn nào"); }],
+    ["QLBH", "trang-chu", "/", async (t, p, w) => { if (w === 390) co(await p.ev("document.querySelector('.dash-so-thieu').innerText"), "Toàn công ty"); }],
   ];
   const loc = process.env.MAN ? process.env.MAN.split(",") : null;
   let vaiCu = null, p = null;
