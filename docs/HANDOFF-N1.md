@@ -14,10 +14,12 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.122, CHƯA PHÁT HÀNH (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
+## RUNBOOK — Phiên bản 3.122, ĐANG CHẠY từ 26/12/2026 14:38 giờ Việt Nam (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
 
 Soạn 26/12/2026. Nền: 3.121 đang chạy (đọc `/api/auth/config` 26/12, bảo trì tắt). Nhánh `worktree-nhap-kho-nhom-dot-1`.
 
+- **Đã kiểm sau phát hành (lệnh chỉ đọc, 26/12):** `/api/auth/config` trả 3.122, bảo trì tắt; `/`, `/orders`, `/order`, `/order-form` trả 200; mã mới có trên trang; Worker `bc6c351a-335f-4fda-81f0-8baec44b0e0d`; `d1 migrations list --remote` «No migrations to apply!»; `origin/main` = 26fff3731, lượt kiểm GitHub XANH (runs/51915710717). CHƯA xác nhận: `audit-invariants --db remote`, bấm thử bằng tài khoản thật, iPhone.
+- **Đợt 2 (đề xuất thứ tự, mỗi lượt tối đa ba quyết định):** 2a phiếu đăng ký đối tác: PR 6, 7. 2b form lập đơn: PR 8, 9. 2c trang đơn: PR 1, phần ảnh gửi khách của PR 11, tên nút phía văn phòng. PR 3 không còn cần: nút của Đối tác đã đổi tên và chỗ đứng theo ADR-0289. Thử ghép lại trên 26fff3731: PR 6, 7, 8 sạch; PR 9 vướng một tệp khung thử; PR 11 vướng ba tệp.
 - **Gồm:** PR 4, 14; một phần PR 5, 10, 11; ADR-0289 Đ1–Đ7. **Đã rút, chờ chủ quyết ở đợt 2:** PR 1 (làm đỏ sổ vàng «đơn dấu 0» và trái ADR-0222), PR 3 (hai nút nền đặc, ADR-0234), phần ẩn «Người phụ trách» của PR 5 (ADR-0142), đổi tên nút phía văn phòng, phần ảnh gửi khách của PR 11, PR 6, 7, 8, 9. **Không nhập:** PR 2, 12; PR 13 để riêng.
 - **Phát hành:** `npm run day-len -- worktree-nhap-kho-nhom-dot-1`, chọn `c` (mã từ kho nhóm phải kiểm trước, nhập sau: ADR-0269 Đ3), rồi `npm run trien-khai`.
 - **Bấm thử sau khi phát hành:** tài khoản Đối tác mở một đơn nháp, một đơn còn nợ (bấm «Quét QR thanh toán», phiếu có mã QR), một đơn hết nợ («Xem phiếu công nợ»); Bán hàng lập đơn mới, hộp «Ảnh gửi khách» không tự mở; Kế toán mở đơn đối tác, bố cục như trước.
