@@ -156,7 +156,8 @@ try {
     }],
     ["HDV", "no", `/order?id=${don.no}`, async (t) => { co(t, "Hướng dẫn viên không sửa hoặc huỷ đơn ở đây", "Lê Bán Hàng"); khong(t, "Phần đối tác", "Đối tác nợ Tour Đảo", "Tổng giá đại lý"); }], // C1
     ["HDV", "moi", `/order?id=${don.moi}`, async (t, p) => { co(t, "Đối tác không nhờ thu hộ ở đơn này"); khong(t, "Không cần thu thêm của khách", "Phần đối tác", "Đối tác nợ Tour Đảo", "Tổng giá đại lý", "Tổng cộng"); khong(await p.ev(TOAN_MAN), "Biên lai khách lẻ"); }], // C1, C2
-    ["HDV", "ds-don", "/orders", async () => {}],
+    // Lượt sửa 27/12 (Đ-C1): danh sách của hướng dẫn viên không có số đối tác nợ ở thẻ, cột «Còn thu», kể cả phần xổ xuống của đơn cách cũ.
+    ["HDV", "ds-don", "/orders", async (t, p) => { await sleep(1500); khong(await p.ev(TOAN_MAN), "Đối tác nợ Tour Đảo"); khong(await p.ev(`[...document.querySelectorAll('.order-card-details')].map((x) => x.textContent).join(' | ')`), "Đối tác nợ", "thu hộ tiền mặt"); }],
     ["TT", "nguoi-khac", `/order?id=${don.no}`, async (t) => { co(t, "không có quyền xem", "Về Đơn hàng"); khong(t, "mới được thay đổi", "Tải lại đơn"); }],
     ["TT", "cua-minh", `/order?id=${don.tt}`, async (t) => { co(t, "Tổng cộng", "Còn lại"); }],
     ["TX", "don", `/order?id=${don.no}`, async (t) => { co(t, "Tài khoản này không dùng được màn hình đơn"); khong(t, "Tải lại đơn", "Về Đơn hàng"); }],
@@ -169,8 +170,12 @@ try {
     ["BH", "hoa-hong", "/hoa-hong", async (t) => { khong(t, "còn thiếu mức hôm nay"); co(t, "Cấp cho đối tác tự đăng ký"); }],
     ["KT", "hoa-hong", "/hoa-hong", async (t) => { co(t, "còn thiếu mức hôm nay"); }],
     ["NAM", "to-chuc", `/to-chuc?id=${org}`, async (t) => { khong(t, "không còn nợ", "Không có đơn nào còn nợ"); co(t, "Tổ chức chưa được Trả sau"); }],
-    ["DT", "ds-don", "/orders", async (t, p, w) => { khong(t, "Đối tác nợ Tour Đảo"); if (w === 390) co(t, "Bạn còn phải trả Tour Đảo"); }],
+    ["DT", "ds-don", "/orders", async (t, p, w) => { khong(t, "Đối tác nợ Tour Đảo"); if (w === 390) co(t, "Bạn còn phải trả Tour Đảo"); const xo = await p.ev(`[...document.querySelectorAll('.order-card-details')].map((x) => x.textContent).join(' | ')`); co(xo, "Mã đơn"); khong(xo, "Tổng "); }], // Đ-E5 (lượt sửa 27/12): không «Tổng» ở mọi đơn, kể cả nháp, chờ, huỷ
     ["KT", "ds-don", "/orders", async (t, p, w) => { if (w === 390) co(t, "Đối tác nợ Tour Đảo"); khong(t, "Bạn còn phải trả"); }],
+    ["BH", "ds-don", "/orders", async (t, p) => { co(await p.ev(`[...document.querySelectorAll('.order-card-details')].map((x) => x.textContent).join(' | ')`), "Tổng "); }], // vai khác giữ «Tổng»
+    // Đ-B (lượt sửa 27/12): Thực tập không còn ô «Giảm giá» khoá và câu kèm; Bán hàng vẫn có ô.
+    ["TT", "tao-don", "/order-form", async (t, p) => { khong(await p.ev(TOAN_MAN), "Thực tập không được giảm giá"); assert.equal(await p.ev("document.getElementById('discount').getClientRects().length"), 0, "ô giảm giá của Thực tập không hiện"); }],
+    ["BH", "tao-don", "/order-form", async (t, p) => { assert.ok((await p.ev("document.getElementById('discount').getClientRects().length")) > 0, "Bán hàng vẫn có ô giảm giá"); }],
     ["DT", "dt", `/order?id=${don.dt}`, async (t, p) => { co(t, "Bạn còn phải trả Tour Đảo", "Quét QR thanh toán"); khong(t, "Khách hàng đã trả trước", "Giảm giá", "Hoa hồng", "hoa hồng"); const tm = await p.ev(TOAN_MAN); co(tm, "Biên lai khách lẻ"); khong(tm, "Tạo biên nhận cho khách"); }],
     ["DT", "nhap", `/order?id=${don.dtNhap}`, async (t) => { co(t, "Gửi đơn", "Tổng giá đại lý"); khong(t, "Sửa danh sách hành khách"); }],
     // D2: có mã ⇒ tên hộp «Quét QR thanh toán», số cần chuyển một lần, ba dòng tài khoản, chi tiết đóng sẵn; không mã ⇒ tên phiếu, chi tiết mở sẵn.
@@ -188,8 +193,9 @@ try {
     // D1 (chủ 27/12): Kế toán thuần giữ «Phiếu công nợ»; Quản trị theo tên mới.
     ["KT", "phieu", `/order?id=${don.dt}`, async (t, p) => { co(t, "Phiếu công nợ"); khong(t, "Quét QR thanh toán"); const s = await p.ev(PHIEU); co(s, "Phiếu công nợ với Tour Đảo", "Số cần chuyển", "Xem chi tiết công nợ"); }, MO_PHIEU],
     ["QT", "phieu", `/order?id=${don.dt}`, async (t, p) => { co(t, "Quét QR thanh toán"); const s = await p.ev(PHIEU); co(s, "Quét QR thanh toán", "Số cần chuyển"); khong(s, "Phiếu công nợ với Tour Đảo"); }, MO_PHIEU],
-    // F1: hộp «Ảnh gửi khách» có nút «Đóng» cho văn phòng; bấm thì hộp đóng.
+    // F1: hộp mang tên «Biên lai khách lẻ» (cùng tên nút, lượt sửa 27/12), có nút «Đóng» cho văn phòng; bấm thì hộp đóng.
     ["BH", "bien-lai", `/order?id=${don.giam}`, async (t, p) => {
+      assert.equal(await p.ev("document.getElementById('confirm-sheet-title').innerText"), "Biên lai khách lẻ");
       co(await p.ev("document.querySelector('.confirm-foot').innerText"), "Đóng");
       await p.ev("document.querySelector('.confirm-close').click()"); await sleep(500);
       assert.equal(await p.ev("!!document.querySelector('.confirm-close')?.getClientRects().length"), false, "bấm «Đóng» thì hộp đóng");
