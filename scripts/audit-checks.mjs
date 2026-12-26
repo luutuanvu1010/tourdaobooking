@@ -364,7 +364,7 @@ export const CHECKS = [
   {
     code: "thông tin",
     what: "nhân sự đã có hồ sơ nhưng không có vai STAFF (cũ) hay vai nội bộ/bên ngoài nào đang mở (ADR-0018)",
-    sql: `SELECT count(*) FROM staff s WHERE s.party_id IS NOT NULL AND NOT EXISTS (
+    sql: `SELECT count(*) FROM staff s WHERE s.party_id IS NOT NULL AND s.purged_at IS NULL AND NOT EXISTS (
       SELECT 1 FROM pty_party_role r JOIN pty_role_type t ON t.code = r.role_type_code
       WHERE r.party_id = s.party_id AND (r.role_type_code = 'STAFF' OR (r.valid_to_date IS NULL AND t.role_group IN ('INTERNAL', 'EXTERNAL'))))`,
     level: "warn-unless-strict",

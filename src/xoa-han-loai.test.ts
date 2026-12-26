@@ -208,6 +208,7 @@ function dungNguoi(mo: boolean | undefined, them: (w: W) => void = () => {}): W 
   chen(w, "staff", { id: TK, full_name: "", phone: "0909999999", pin_hash: "bam-pin-cu", role: "sales", active: 0, party_id: a, login_email: "bimat@example.com" });
   chen(w, "stf_staff_trash", { staff_id: TK, deleted_at: AT, deleted_by: SUP });
   dungRieng(w, "ho_so", a, true);
+  chen(w, "pty_party_role", { party_id: a, role_type_code: "STAFF", valid_from_date: "2026-01-01", valid_to_date: null }); // người thật luôn có vai: xoá hẳn xong không được thành «nhân sự không có vai»
   w.sqlite.prepare("UPDATE aut_session SET ended_at = ?, end_reason = 'ngung' WHERE staff_id = ?").run(AT, TK);
   chen(w, "audit_log", { id: "nk-cu", staff_id: TK, action: "confirmed" });
   them(w);

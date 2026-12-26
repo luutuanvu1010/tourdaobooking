@@ -83,7 +83,7 @@ const dongMuc = tr.muc.find((x) => x.id === MUC.id);
 assert.ok(dongCap && dongCap.ten === TEN_CAP && dongCap.lyDo === "Cấp thử nghiệm không dùng" && dongCap.nguoiXoa.includes(`Kế Toán Xoá Cấu Hình ${CHU}`), `dòng cấp: ${JSON.stringify(dongCap)}`);
 assert.ok(dongMuc && dongMuc.lyDo === null && dongMuc.daHuy === false && dongMuc.tuNgay === HOM_QUA && dongMuc.denNgay === HOM_QUA && dongMuc.moTa.includes(TEN_CAP), `dòng mức: ${JSON.stringify(dongMuc)}`);
 for (const [ten, ck] of [["Kế toán có Quyền xoá", KTX.cookie], ["Quản trị", ADMIN]]) {
-  assert.equal((await call(ck, "GET", "/api/pricing/thung-rac")).status, 403, `${ten} không đọc trang Dữ liệu đã xoá`);
+  assert.equal((await call(ck, "GET", "/api/pricing/thung-rac")).status, ck === ADMIN ? 200 : 403, `${ten}: trang Dữ liệu đã xoá (Quản trị xem để «Xoá hẳn», ADR-0291)`);
   assert.equal((await call(ck, "POST", `/api/pricing/muc-ta/${CAP}/khoi-phuc`, { lyDo: "Tự lấy lại" })).status, 403, `${ten} không khôi phục được`);
 }
 dung(await call(SUPER, "POST", `/api/pricing/muc-ta/${CAP}/khoi-phuc`, {}), 400, "khôi phục thiếu lý do");

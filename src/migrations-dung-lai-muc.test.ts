@@ -59,6 +59,7 @@ function dungTruoc(): DatabaseSync {
   // (R-PTY-XOA-2, R-PTY-XOA-3) — cũng rỗng, đứng bằng VIEW nên không vào phép đếm «mọi bảng». `stf_staff_trash`: không kiểm nào đọc.
   db.exec("ALTER TABLE orders ADD COLUMN purged_at TEXT");
   db.exec("ALTER TABLE pty_role_type ADD COLUMN purged_at TEXT"); // 0244 (ADR-0291), R-DK-6 đọc
+  db.exec("ALTER TABLE staff ADD COLUMN purged_at TEXT"); // 0244, kiểm «nhân sự không có vai» đọc
   db.exec("CREATE VIEW bil_purged_bank_txn AS SELECT NULL AS transferred_amount, NULL AS purged_amount WHERE 0"); // R-TIEN-1
   for (const b of ["abg_purge_file", "bil_purge_file"]) db.exec(`CREATE VIEW ${b} AS SELECT NULL AS storage_key WHERE 0`); // R-PD-1
   db.exec("CREATE VIEW ord_purge_ticket AS SELECT NULL AS order_id WHERE 0");
