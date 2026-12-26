@@ -142,7 +142,7 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
       else { history.replaceState(null, "", hashTheNo(null)); mo(null); }
     });
     const dau = (ten: string | null): Child[] => [
-      h("header", { class: "khoi-dau" }, ten === null ? h("h2", { class: "visually-hidden" }, "Chi tiết") : h("h2", { tabindex: "-1" }, ten)),
+      h("header", { class: "khoi-dau" }, ten === null ? h("h2", { class: "visually-hidden" }, "Chi tiết") : h("h2", { tabindex: "-1", "data-ten-doi-tac": "" }, ten)),
       h("div", { class: "khoi-viec", "data-cho": "dau" }, quay),
     ];
     if (!b) {

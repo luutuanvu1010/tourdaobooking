@@ -4412,7 +4412,8 @@ body[data-khung-goc] :is(main, main > .vung-ve) > :is(.thanh-day, .thanh-nut[dat
 body[data-khung-goc] .khoi { container: khoi / inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3); align-content: start; min-width: 0; margin: 0; padding: var(--kg-dem); background: var(--c-surface); border: 0; border-radius: var(--kg-bo); box-shadow: var(--ring-card), var(--shadow-card); }
 body[data-khung-goc] .khoi > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
 body[data-khung-goc] .khoi > .khoi-dau { grid-column: 1; align-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
-body[data-khung-goc] .khoi-dau > :is(h2, h3) { margin: 0; min-width: 0; overflow-wrap: break-word; font-size: var(--fs-h2); line-height: var(--lh-24); }
+body[data-khung-goc] .khoi-dau > :is(h2, h3) { margin: 0; font-size: var(--fs-h2); line-height: var(--lh-24); }
+body[data-khung-goc] .khoi-dau > h2[data-ten-doi-tac] { min-width: 0; overflow-wrap: break-word; } /* tên đối tác dài không dấu cách. KHÔNG áp cho mọi tiêu đề khối: cạnh nút dài thì tiêu đề bị ép còn một cột chữ (màn Hoa hồng ở 600, bước đo khung 26/12/2026) */
 /* Nút của khối: khối rộng từ 560 thì đứng ở đầu khối bên phải; khối hẹp hơn thì xuống cuối khối, bên trái. data-cho="dau": luôn ở đầu khối (nút «thêm»). */
 body[data-khung-goc] .khoi > .khoi-viec { display: flex; flex-wrap: wrap; gap: var(--s2); order: 8; justify-self: start; }
 @container khoi (min-width: 560px) { body[data-khung-goc] .khoi > .khoi-viec { grid-column: 2; grid-row: 1; order: 0; align-self: center; justify-self: end; margin-block: calc((var(--lh-24) - var(--kg-cao-nut)) / 2); } }
