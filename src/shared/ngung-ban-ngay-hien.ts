@@ -13,3 +13,6 @@ export function dangNgungBanNgay(dv: CoKhoangNgungBan, ngay: string | null | und
 export function locDichVuConBan<T extends CoKhoangNgungBan>(ds: readonly T[], ngay: string | null | undefined): T[] {
   return ds.filter((d) => !dangNgungBanNgay(d, ngay));
 }
+
+/** Khung ô chọn trống vì dịch vụ ở đó đều ngừng bán đúng ngày đã chọn. */
+export const CAU_NGUNG_BAN_NGAY_DA_CHON = "Dịch vụ ở đây đang ngừng bán vào ngày đã chọn. Đổi ngày khởi hành để xem.";

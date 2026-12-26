@@ -22,7 +22,7 @@
 ## Được và mất
 
 - **Được:** ít đơn bị từ chối lúc lưu; không gõ nhầm ngày đã qua.
-- **Mất:** dịch vụ vắng khỏi ô chọn mà form không nói vì sao; không nhập bù được đơn của ngày đã qua qua form.
+- **Mất:** dịch vụ vắng khỏi ô chọn; form chỉ nói lý do khi khung chọn trống (nhóm đang mở, hoặc kết quả tìm, chỉ có dịch vụ ngừng bán ngày đó); không nhập bù được đơn của ngày đã qua qua form.
 
 ## Tiêu chí nghiệm thu
 

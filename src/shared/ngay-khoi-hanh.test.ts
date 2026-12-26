@@ -23,4 +23,6 @@ test("form: chỉ xét đơn mới (đơn cũ có ngày đã qua vẫn sửa đ�
   assert.equal((form.match(/\n\s*veLaiOChon\(\);/g) ?? []).length, 2, "vẽ lại sau khi nạp thẻ (nháp tạm, sửa đơn) và sau khi tải danh mục");
   assert.match(form, /if \(!editId\) orderDateEl\.min = vnToday\(new Date\(\)\);/);
   assert.match(form, /picker\.setItems\(locDichVuConBan\(danhMucGoc, orderDate \|\| null\)/, "ô chọn lọc theo ngày đi");
+  assert.match(form, /danhMucGoc\.filter\(\(c\) => dangNgungBanNgay\(c, orderDate \|\| null\)\)\);/, "ô chọn biết dịch vụ nào bị ẩn để nói đúng lý do");
+  assert.match(readFileSync(new URL("../../web/catalog-picker.ts", import.meta.url), "utf8"), /dungMucDanhMuc\(dangAn, [^\n]*return CAU_NGUNG_BAN_NGAY_DA_CHON;/);
 });

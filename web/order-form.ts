@@ -32,7 +32,7 @@ import {
   apGiaTheoNgay, canAddService, chonDonGoiY, doiNgayThe, draftFromDto, draftIssues, soKhachNhap, newCatalogDraft, newManualDraft, orderIssues, orderSummary, refreshFromCatalog, toServiceInput, totalLines,
   type ServiceDraft,
 } from "../src/shared/service-form";
-import { locDichVuConBan } from "../src/shared/ngung-ban-ngay-hien";
+import { dangNgungBanNgay, locDichVuConBan } from "../src/shared/ngung-ban-ngay-hien";
 import { CAU_LUU_Y_MAC_DINH, KHUNG_MAC_DINH, type KhungGio } from "../src/shared/khung-gio-don";
 import { MAX_LINES_PER_ORDER, MAX_SERVICES } from "../src/shared/trip-rules";
 import { coGiaTriChuyen } from "../src/shared/trip-form";
@@ -215,7 +215,7 @@ const liveNgay = (code: string, ngay: string): CatalogServiceDto | null => {
 let daCoDanhMuc = false;
 const veLaiOChon = (): void => {
   // ADR-0220: dịch vụ đang «Ngừng bán theo ngày» trúng ngày đi đã chọn không hiện ở ô chọn (chưa chọn ngày: hiện hết — cổng ghi của máy chủ vẫn chặn). `live` KHÔNG lọc: thẻ đã có trong đơn vẫn mở / sửa được.
-  if (daCoDanhMuc) picker.setItems(locDichVuConBan(danhMucGoc, orderDate || null).map((c) => apGiaTheoNgay(c, orderDate || null))); // chưa tải được danh mục: giữ câu báo của ô chọn
+  if (daCoDanhMuc) picker.setItems(locDichVuConBan(danhMucGoc, orderDate || null).map((c) => apGiaTheoNgay(c, orderDate || null)), danhMucGoc.filter((c) => dangNgungBanNgay(c, orderDate || null))); // chưa tải được danh mục: giữ câu báo của ô chọn
 };
 let orderUpdatedAt: string | null = null;
 let formLocked = false;

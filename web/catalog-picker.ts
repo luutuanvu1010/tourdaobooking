@@ -17,6 +17,7 @@
 // hàng nhóm và khung khoá (inert), hiện câu lý do. Đây chỉ là cách HIỂN THỊ: dữ liệu tải và luật lọc theo vai (ADR-0033) không đổi.
 // `recompute()` của form gọi `setSelected` / `setDisabled` ở MỖI lần gõ: hai hàm này chỉ sửa tại chỗ (nhãn, khoá), không dựng lại khung — nếu không, vị trí cuộn
 // trong khung sẽ nhảy về đầu sau mỗi lần thêm dịch vụ.
+import { CAU_NGUNG_BAN_NGAY_DA_CHON } from "../src/shared/ngung-ban-ngay-hien";
 import type { CatalogGroupDto, CatalogServiceDto } from "../src/shared/contracts";
 import { CHUA_PHAN_LOAI, chamNhom, chonDuocDichVu, timDichVuDaChon, docNhoDanhMuc, docNhoMotNhom, doiChuTim, doiGhim, dungMucDanhMuc, ghiNhoMotNhom, khoaNhoNhom, nhanDem, tachTenDichVu, type NhoDanhMuc, type TrangThaiNhom } from "../src/shared/loc-danh-muc";
 import { parseUnit } from "../src/shared/order-lines";
@@ -27,7 +28,8 @@ import { icon } from "./icons";
 
 export interface CatalogPicker {
   root: HTMLElement;
-  setItems(items: readonly CatalogServiceDto[]): void;
+  /** `an` = dịch vụ bị ẩn vì ngừng bán đúng ngày đi (ADR-0293): chỉ để câu báo khung trống nói đúng lý do. */
+  setItems(items: readonly CatalogServiceDto[], an?: readonly CatalogServiceDto[]): void;
   /** Thông báo của danh mục (trống / chưa đồng bộ được / không tải được); null = ẩn. */
   setNotice(text: string | null): void;
   /** Khoá ô tìm, hàng nhóm và khung kèm lý do (vd "Đơn đã đủ 20 dịch vụ."); null = mở lại. */
@@ -127,6 +129,7 @@ export function createCatalogPicker(o: { onPick: (item: CatalogServiceDto) => vo
   }
 
   let items: readonly CatalogServiceDto[] = [];
+  let dangAn: readonly CatalogServiceDto[] = [];
   let groups: readonly CatalogGroupDto[] = [];
   let daNap = false; // đã có danh mục (setItems): trước đó khung để trống, không báo "không tìm thấy"
   let selected = new Set<string>();
@@ -327,6 +330,8 @@ export function createCatalogPicker(o: { onPick: (item: CatalogServiceDto) => vo
     }, 100);
   }
   function cauRong(tim: boolean, nhom: string): string {
+    // ADR-0293: khớp nhóm / chữ tìm mà chỉ vắng vì ngừng bán đúng ngày đi ⇒ nói đúng lý do (cùng phép lọc với danh sách).
+    if (dungMucDanhMuc(dangAn, { kim: q.value, nhom, ghim: nho.ghim, groups }).muc.some((m) => m.dong.length > 0)) return CAU_NGUNG_BAN_NGAY_DA_CHON;
     if (items.length === 0) return "Chưa có dịch vụ để chọn.";
     if (tim && nhom !== "") return `Không tìm thấy dịch vụ nào khớp trong nhóm ${tenNhom(nhom) ?? ""}. Chạm "Tất cả" để tìm trong mọi nhóm.`;
     if (tim) return "Không tìm thấy dịch vụ nào khớp. Thử gõ mã dịch vụ.";
@@ -399,8 +404,9 @@ export function createCatalogPicker(o: { onPick: (item: CatalogServiceDto) => vo
 
   return {
     root,
-    setItems(next) {
+    setItems(next, an = []) {
       items = next;
+      dangAn = an;
       if (daChon !== null && timDichVuDaChon(items, daChon.code) === null) {
         boChon(); // danh mục tải lại mà mất dịch vụ đã chọn: bỏ chọn và báo form
         o.onDoi?.();

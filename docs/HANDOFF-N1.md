@@ -41,7 +41,11 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.125 (số tạm), CHƯA PHÁT HÀNH (đợt 2a nhập kho nhóm Tdbooking: PR 6, 7; ADR-0292) — không migration
+## RUNBOOK — Phiên bản 3.126, CHƯA PHÁT HÀNH (đợt 2b nhập kho nhóm Tdbooking: PR 8; ADR-0293) — không migration
+
+Nền 3.125 (đang chạy, đọc `/api/auth/config`). `npm run day-len -- nhap-kho-nhom-dot-2b`, chọn `c`, rồi `npm run trien-khai`. Bấm thử: đặt một khoảng «Ngừng bán theo ngày», mở Tạo đơn, chọn ngày trong khoảng: dịch vụ vắng, tìm tên nó thì có câu nói lý do; gõ ngày hôm qua thì không lưu được; không chọn ngày thì lưu được. Lùi bản: lùi mã về 3.125, không đụng dữ liệu. Còn nợ (nhỏ): ô ngày sai chưa viền đỏ; thanh bước vẫn đánh dấu bước Khách đủ khi ngày sai; đổi ngày trúng khoảng thì thẻ đã chọn chưa có cảnh báo trước khi lưu.
+
+## RUNBOOK — Phiên bản 3.125, ĐÃ PHÁT HÀNH 26/12/2026 (bản chạy thật trả 3.125) (đợt 2a nhập kho nhóm Tdbooking: PR 6, 7; ADR-0292) — không migration
 
 Soạn 26/12/2026, nền 3.124. Nhánh `nhap-kho-nhom-dot-2`. Nhánh `claude/cong-no-voi-tour-dao` cũng đang mang số 3.125: bản nhập sau phải đổi số.
 
