@@ -481,6 +481,8 @@ export const MATRIX = {
   // ADR-0288 Đ1 (chủ duyệt 2026-12-26: «Toàn quyền hoặc Quản trị», «Mọi đơn kể cả đơn có tiền»): «Xoá hẳn» đơn đang ở «Dữ liệu đã xoá» và xem khối «Đơn hàng» của trang đó.
   // «Khôi phục» và mọi khối khác vẫn hỏi `data.restore`.
   "order.purge": row("none", "none", "any", "none", "none", "any", "none", "none", "none", "none"),
+  // ADR-0291 Đ1: «Xoá hẳn» mọi loại khác đơn và xem các khối của chúng ở «Dữ liệu đã xoá» (trừ khối tài khoản). «Khôi phục» vẫn hỏi `data.restore`.
+  "data.purge": row("none", "none", "any", "none", "none", "any", "none", "none", "none", "none"),
 } as const satisfies Record<string, Row>;
 
 export type OperationCode = keyof typeof MATRIX;

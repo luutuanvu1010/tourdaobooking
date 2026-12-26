@@ -228,3 +228,5 @@ export const dangKyModule: AppModule = {
     }),
   ],
 };
+// ADR-0291: phần của dang-ky trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiDangKy } from "./xoa-han-loai-repo";

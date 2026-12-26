@@ -1453,3 +1453,5 @@ export { mocSoLuongAHienHanh } from "./moc-so-luong-a";
 // ADR-0288: phần «Xoá hẳn» đơn của module — CHỈ gốc lắp ráp gọi (`lapRapXoaHan` ở src/index.ts).
 export { donDinhTien, tomTatTienXoaHan, xoaHanSoTien } from "./xoa-han-repo";
 export { goTepXoaHanBienLai } from "./kho-bien-lai";
+// ADR-0291: phần của billing trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiBilling } from "./xoa-han-loai-repo";

@@ -30,6 +30,8 @@ import { canAccessOrders, isOffice, passesAccountsGate, passesAdminGate, type Pe
 import { quyenThat } from "./xem-nhu-vai.ts";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "./thung-rac.ts";
 import { CAU_CHUA_KIEM_HO_SO, CAU_CHUA_KIEM_TAI_KHOAN, type VuongXoa } from "./thung-rac-ho-so.ts";
+import type { LoaiXoaHan } from "./xoa-han-loai.ts";
+import type { PhanMotLoai } from "./xoa-han-loai-sql.ts";
 import { CAU_CHUA_KIEM_CAU_HINH, type LoaiCauHinhXoa } from "./thung-rac-cau-hinh.ts";
 import type { TruongDaGiai } from "./ui-truong.ts";
 import { chonTuCach, type KetQuaChonTuCach, type TuCachDong } from "./booker.ts";
@@ -44,6 +46,13 @@ export interface XoaHanCtx {
   gac: (orderId: string, soDong: readonly SoDong[]) => D1PreparedStatement[];
   xoa: (v: { ids: readonly string[]; at: string; by: string }) => D1PreparedStatement[];
   /** `null` = đúng PIN; ngược lại là phản hồi từ chối (401 sai, 429 quá số lần). */
+  kiemPin: (pin: string) => Promise<Response | null>;
+  donTep: () => Promise<void>;
+}
+/** ADR-0291: «Xoá hẳn» từng loại (mọi loại trừ đơn) — phần của mọi module, ghép ở `lapRapXoaHanLoai` ở src/index.ts. */
+export interface XoaHanLoaiCtx {
+  /** Phần của các module có dữ liệu của loại này, đúng thứ tự chạy trong lô (module chủ cuối cùng). */
+  phan: (loai: LoaiXoaHan) => readonly PhanMotLoai[];
   kiemPin: (pin: string) => Promise<Response | null>;
   donTep: () => Promise<void>;
 }
@@ -501,6 +510,8 @@ export interface Ctx<A extends Access = Access> {
   donDaCoTien: (orderId: string) => Promise<boolean | null>;
   /** «XOÁ HẲN» ĐƠN (ADR-0288): phần của mọi module khác, ghép ở `lapRapXoaHan` ở src/index.ts. `null` = không tiêm ⇒ route chặn 503. */
   xoaHan: XoaHanCtx | null;
+  /** «XOÁ HẲN» TỪNG LOẠI (ADR-0291). `null` = không tiêm ⇒ route chặn 503. */
+  xoaHanLoai: XoaHanLoaiCtx | null;
   donConKhachTrenChuyenMo: (orderId: string) => Promise<number | null>;
   donConVeMo: (orderId: string) => Promise<number | null>;
   /**
@@ -847,6 +858,8 @@ export interface AppOptions {
     donDaCoTien: (env: Env, orderId: string) => Promise<boolean>;
     /** ADR-0288: BẮT BUỘC trong mã chạy thật (`src/index.ts`). `soDienThoai`: SĐT đăng nhập của người bấm, để kiểm lại PIN. */
     xoaHan: (env: Env, request: Request, soDienThoai: string) => XoaHanCtx;
+    /** ADR-0291: BẮT BUỘC trong mã chạy thật (`src/index.ts`). */
+    xoaHanLoai: (env: Env, request: Request, soDienThoai: string) => XoaHanLoaiCtx;
     /** ADR-0164 Đ2 (ADR-0238). BẮT BUỘC trong mã chạy thật (`src/index.ts`: van-chuyen / ve-dien-tu); thiếu (khung thử cố ý) hoặc ném lỗi → `null` (route chặn 503). */
     donConKhachTrenChuyenMo: (env: Env, orderId: string) => Promise<number>;
     donConVeMo: (env: Env, orderId: string) => Promise<number>;
@@ -1214,6 +1227,7 @@ export function createApp(opts: AppOptions) {
       },
       // ADR-0238: ba câu hỏi của lệnh Xoá đơn — thiếu tiêm hoặc ném lỗi ⇒ null (route từ chối kín; chỉ ghi TÊN lỗi, không dữ liệu).
       xoaHan: who && typeof opts.injected.xoaHan === "function" ? opts.injected.xoaHan(envH, request, who.phone) : null,
+      xoaHanLoai: who && typeof opts.injected.xoaHanLoai === "function" ? opts.injected.xoaHanLoai(envH, request, who.phone) : null,
       donDaCoTien: async (id) => {
         if (typeof opts.injected.donDaCoTien !== "function") return null;
         try { return await opts.injected.donDaCoTien(envH, id); } catch (e) { console.error("don_da_co_tien_loi", e instanceof Error ? e.name : "loi"); return null; }

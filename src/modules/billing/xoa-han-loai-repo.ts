@@ -1,0 +1,31 @@
+// MÁY SINH từ scripts/xoa-han/khai.mjs (ADR-0291): đừng sửa tay, sửa khai.mjs rồi chạy `node scripts/xoa-han/sinh.mjs` (bài src/xoa-han-loai-khai.test.ts so lại).
+// Phần của billing trong lệnh «Xoá hẳn» từng loại ở «Dữ liệu đã xoá». Câu xoá, câu ghi rỗng KHÔNG nhận mã: chỉ chạm dòng của bản ghi đang có vé (`v_aud_purge_ticket`).
+import { defineSql } from "../../shared/sql-registry.ts";
+import type { PhanLoaiXoaHan } from "../../shared/xoa-han-loai-sql.ts";
+
+const XOA_HAN_LOAI_DICH_VU_DEM = defineSql("billing", "xoa_han_loai_dich_vu_dem", "SELECT (SELECT count(*) FROM bil_service_credit_rule WHERE target_kind = 'SERVICE' AND target_code = ?1) AS bil_service_credit_rule");
+const XOA_HAN_LOAI_DICH_VU_GAC = defineSql("billing", "xoa_han_loai_dich_vu_gac", "SELECT json_extract('{}', 'xoa_han_so_dong_doi') WHERE (SELECT count(*) FROM bil_service_credit_rule WHERE target_kind = 'SERVICE' AND target_code = ?1) <> ?2");
+const XOA_HAN_LOAI_DICH_VU__BIL_SERVICE_CREDIT_RULE = defineSql("billing", "xoa_han_loai_dich_vu__bil_service_credit_rule", "DELETE FROM bil_service_credit_rule WHERE target_kind = 'SERVICE' AND target_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu')");
+const XOA_HAN_LOAI_NHOM_DICH_VU_DEM = defineSql("billing", "xoa_han_loai_nhom_dich_vu_dem", "SELECT (SELECT count(*) FROM bil_service_credit_rule WHERE target_kind = 'GROUP' AND target_code = ?1) AS bil_service_credit_rule");
+const XOA_HAN_LOAI_NHOM_DICH_VU_GAC = defineSql("billing", "xoa_han_loai_nhom_dich_vu_gac", "SELECT json_extract('{}', 'xoa_han_so_dong_doi') WHERE (SELECT count(*) FROM bil_service_credit_rule WHERE target_kind = 'GROUP' AND target_code = ?1) <> ?2");
+const XOA_HAN_LOAI_NHOM_DICH_VU__BIL_SERVICE_CREDIT_RULE = defineSql("billing", "xoa_han_loai_nhom_dich_vu__bil_service_credit_rule", "DELETE FROM bil_service_credit_rule WHERE target_kind = 'GROUP' AND target_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'nhom_dich_vu')");
+const XOA_HAN_LOAI_CAP_DEM = defineSql("billing", "xoa_han_loai_cap_dem", "SELECT (SELECT count(*) FROM bil_credit_tier_default WHERE tier_code = ?1) AS bil_credit_tier_default");
+const XOA_HAN_LOAI_CAP_GAC = defineSql("billing", "xoa_han_loai_cap_gac", "SELECT json_extract('{}', 'xoa_han_so_dong_doi') WHERE (SELECT count(*) FROM bil_credit_tier_default WHERE tier_code = ?1) <> ?2");
+const XOA_HAN_LOAI_CAP__BIL_CREDIT_TIER_DEFAULT = defineSql("billing", "xoa_han_loai_cap__bil_credit_tier_default", "DELETE FROM bil_credit_tier_default WHERE tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')");
+const XOA_HAN_LOAI_HO_SO_DEM = defineSql("billing", "xoa_han_loai_ho_so_dem", "SELECT (SELECT count(*) FROM bil_credit_reminder WHERE party_id = ?1) AS bil_credit_reminder, (SELECT count(*) FROM bil_credit_guard WHERE party_id = ?1) AS bil_credit_guard, (SELECT count(*) FROM bil_credit_limit WHERE party_id = ?1) AS bil_credit_limit");
+const XOA_HAN_LOAI_HO_SO_GAC = defineSql("billing", "xoa_han_loai_ho_so_gac", "SELECT json_extract('{}', 'xoa_han_so_dong_doi') WHERE (SELECT count(*) FROM bil_credit_reminder WHERE party_id = ?1) + (SELECT count(*) FROM bil_credit_guard WHERE party_id = ?1) + (SELECT count(*) FROM bil_credit_limit WHERE party_id = ?1) <> ?2");
+const XOA_HAN_LOAI_HO_SO__BIL_CREDIT_REMINDER = defineSql("billing", "xoa_han_loai_ho_so__bil_credit_reminder", "DELETE FROM bil_credit_reminder WHERE party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so')");
+const XOA_HAN_LOAI_HO_SO__BIL_CREDIT_GUARD = defineSql("billing", "xoa_han_loai_ho_so__bil_credit_guard", "DELETE FROM bil_credit_guard WHERE party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so')");
+const XOA_HAN_LOAI_HO_SO__BIL_CREDIT_LIMIT = defineSql("billing", "xoa_han_loai_ho_so__bil_credit_limit", "DELETE FROM bil_credit_limit WHERE party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so')");
+const XOA_HAN_LOAI_HO_SO_CHAN = defineSql("billing", "xoa_han_loai_ho_so_chan", "SELECT max((SELECT count(*) FROM bil_payment_receipt WHERE (collector_party_id = ?1 OR collected_for_party_id = ?1)), (SELECT count(*) FROM bil_debt_line WHERE (debtor_party_id = ?1 OR creditor_party_id = ?1)), (SELECT count(*) FROM bil_adjustment_request WHERE (debtor_party_id = ?1 OR creditor_party_id = ?1)), (SELECT count(*) FROM bil_attribution WHERE liable_party_id = ?1), (SELECT count(*) FROM bil_agent_remittance WHERE agent_party_id = ?1)) AS so_tien");
+const XOA_HAN_LOAI_HO_SO_GAC_CHAN = defineSql("billing", "xoa_han_loai_ho_so_gac_chan", "SELECT json_extract('{}', 'xoa_han_con_dung') WHERE EXISTS (SELECT 1 FROM bil_payment_receipt WHERE (collector_party_id = ?1 OR collected_for_party_id = ?1)) OR EXISTS (SELECT 1 FROM bil_debt_line WHERE (debtor_party_id = ?1 OR creditor_party_id = ?1)) OR EXISTS (SELECT 1 FROM bil_adjustment_request WHERE (debtor_party_id = ?1 OR creditor_party_id = ?1)) OR EXISTS (SELECT 1 FROM bil_attribution WHERE liable_party_id = ?1) OR EXISTS (SELECT 1 FROM bil_agent_remittance WHERE agent_party_id = ?1)");
+const XOA_HAN_LOAI_CHUYEN_XE_CHAN = defineSql("billing", "xoa_han_loai_chuyen_xe_chan", "SELECT (SELECT count(*) FROM bil_debt_line WHERE trip_id = ?1) AS so_tien");
+const XOA_HAN_LOAI_CHUYEN_XE_GAC_CHAN = defineSql("billing", "xoa_han_loai_chuyen_xe_gac_chan", "SELECT json_extract('{}', 'xoa_han_con_dung') WHERE EXISTS (SELECT 1 FROM bil_debt_line WHERE trip_id = ?1)");
+
+export const xoaHanLoai: PhanLoaiXoaHan = {
+  dich_vu: { dem: XOA_HAN_LOAI_DICH_VU_DEM, gac: XOA_HAN_LOAI_DICH_VU_GAC, xoa: [XOA_HAN_LOAI_DICH_VU__BIL_SERVICE_CREDIT_RULE] },
+  nhom_dich_vu: { dem: XOA_HAN_LOAI_NHOM_DICH_VU_DEM, gac: XOA_HAN_LOAI_NHOM_DICH_VU_GAC, xoa: [XOA_HAN_LOAI_NHOM_DICH_VU__BIL_SERVICE_CREDIT_RULE] },
+  cap: { dem: XOA_HAN_LOAI_CAP_DEM, gac: XOA_HAN_LOAI_CAP_GAC, xoa: [XOA_HAN_LOAI_CAP__BIL_CREDIT_TIER_DEFAULT] },
+  ho_so: { dem: XOA_HAN_LOAI_HO_SO_DEM, gac: XOA_HAN_LOAI_HO_SO_GAC, xoa: [XOA_HAN_LOAI_HO_SO__BIL_CREDIT_REMINDER, XOA_HAN_LOAI_HO_SO__BIL_CREDIT_GUARD, XOA_HAN_LOAI_HO_SO__BIL_CREDIT_LIMIT], chan: XOA_HAN_LOAI_HO_SO_CHAN, gacChan: XOA_HAN_LOAI_HO_SO_GAC_CHAN },
+  chuyen_xe: { chan: XOA_HAN_LOAI_CHUYEN_XE_CHAN, gacChan: XOA_HAN_LOAI_CHUYEN_XE_GAC_CHAN },
+};

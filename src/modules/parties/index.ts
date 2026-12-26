@@ -2950,3 +2950,5 @@ export const partiesModule: AppModule = {
     }),
   ],
 };
+// ADR-0291: phần của parties trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiParties } from "./xoa-han-loai-repo";

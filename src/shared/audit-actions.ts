@@ -67,6 +67,7 @@ export const AUDIT_ACTIONS = {
   order_trashed: { label: "Xoá đơn", group: "order" },
   order_purged: { label: "Xoá hẳn đơn", group: "order" }, // ADR-0288: detail = mã đơn · lý do, không tên khách, không số tiền
   order_restored: { label: "Khôi phục đơn", group: "order" },
+  data_purged: { label: "Xoá hẳn dữ liệu", group: "system" }, // ADR-0291: detail = tên loại, mã, lý do; không tên người, không số tiền
   order_cancel_reason_classified: { label: "Phân loại lý do huỷ", group: "order" },
   // ADR-0062 Đ1-a: `doiSoKhach: true` = hành động ghi dòng `order_money_adjustment` (một cửa insertMoneyAdjustment) — tự vào tập nguồn tin "đơn đổi sau xác
   // nhận". `detail` dòng mới: "số khách: <phần đổi> · lý do: <lý do>" (khuôn có hàm đọc canh — src/shared/tin-doi-don.ts).

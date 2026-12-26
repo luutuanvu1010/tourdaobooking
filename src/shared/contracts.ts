@@ -979,6 +979,14 @@ export interface KetQuaXoaHanResponse {
   daXoa: { id: string; maDon: string }[];
   boQua: { id: string; maDon: string; lyDo: string }[];
 }
+/** ADR-0291: xem trước «Xoá hẳn» mục cùng loại — `vuong` là câu nói còn dữ liệu nào đang dùng mục đó (null = xoá được). Mục không còn ở «Dữ liệu đã xoá» thì vắng. */
+export interface XemTruocXoaHanLoaiResponse {
+  muc: { ma: string; coTien: boolean; vuong: string | null }[];
+}
+export interface KetQuaXoaHanLoaiResponse {
+  daXoa: string[];
+  boQua: { ma: string; lyDo: string }[];
+}
 /**
  * ADR-0238 Phần 2 (Task 3), Đ6: trang «Thùng rác» — khối Hồ sơ (`GET /api/parties/thung-rac`) và khối Tài khoản (`GET /api/staff/thung-rac`), chỉ Toàn quyền. Tên hiển thị đủ, ai xoá, lúc nào,
  * lý do — `lyDo` null khi người xoá để trống (giao diện hiện `CHU_KHONG_NEU_LY_DO`). Không số điện thoại, email, giấy tờ. Hồ sơ của tài khoản đã xoá chỉ ở khối Tài khoản.

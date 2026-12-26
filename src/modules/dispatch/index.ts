@@ -580,3 +580,5 @@ export const dispatchModule: AppModule = {
 };
 // ADR-0288: phần «Xoá hẳn» đơn của module — CHỈ gốc lắp ráp gọi (`lapRapXoaHan` ở src/index.ts).
 export { xoaHanPhanCong } from "./xoa-han-repo";
+// ADR-0291: phần của dispatch trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiDispatch } from "./xoa-han-loai-repo";
