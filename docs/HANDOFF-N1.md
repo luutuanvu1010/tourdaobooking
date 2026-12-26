@@ -14,6 +14,16 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
+## RUNBOOK — Phiên bản 3.122, CHƯA PHÁT HÀNH (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
+
+Soạn 26/12/2026. Nền: 3.121 đang chạy (đọc `/api/auth/config` 26/12, bảo trì tắt). Nhánh `worktree-nhap-kho-nhom-dot-1`.
+
+- **Gồm:** PR 4, 14; một phần PR 5, 10, 11; ADR-0289 Đ1–Đ7. **Đã rút, chờ chủ quyết ở đợt 2:** PR 1 (làm đỏ sổ vàng «đơn dấu 0» và trái ADR-0222), PR 3 (hai nút nền đặc, ADR-0234), phần ẩn «Người phụ trách» của PR 5 (ADR-0142), đổi tên nút phía văn phòng, phần ảnh gửi khách của PR 11, PR 6, 7, 8, 9. **Không nhập:** PR 2, 12; PR 13 để riêng.
+- **Phát hành:** `npm run day-len -- worktree-nhap-kho-nhom-dot-1`, chọn `c` (mã từ kho nhóm phải kiểm trước, nhập sau: ADR-0269 Đ3), rồi `npm run trien-khai`.
+- **Bấm thử sau khi phát hành:** tài khoản Đối tác mở một đơn nháp, một đơn còn nợ (bấm «Quét QR thanh toán», phiếu có mã QR), một đơn hết nợ («Xem phiếu công nợ»); Bán hàng lập đơn mới, hộp «Ảnh gửi khách» không tự mở; Kế toán mở đơn đối tác, bố cục như trước.
+- **Lùi bản:** lùi về mã 3.121 bất cứ lúc nào, không đụng dữ liệu.
+- **Còn nợ:** sáu kịch bản Chrome lỗi thời (năm kịch bản phía Đối tác và `v1-xac-nhan-png.mjs`), ghi ở `docs/KICH-BAN-CHROME.md`.
+
 ## RUNBOOK — Phiên bản 3.121, CHƯA PHÁT HÀNH (ADR-0288: «Xoá hẳn» đơn; một migration `0243_xoa_han_don`)
 
 Soạn 26/12/2026. Nền: bản 3.120 đang chạy (đọc `/api/auth/config` trưa 26/12). Chủ quyết không dựng bản thử; thay bằng lượt thử trên bản sao dữ liệu thật ở máy của chủ (mục A).
