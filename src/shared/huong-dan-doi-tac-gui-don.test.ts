@@ -21,6 +21,8 @@ test("Trợ giúp Đối tác: hai câu báo Gửi đơn có mặt nguyên văn 
   assert.ok(chu.includes(CAU_BAO_GUI_DON.B), "thiếu câu B");
 });
 
-test("hộp ảnh «Ảnh gửi khách» (ADR-0166 câu 5, thay «Xác nhận đơn để gửi khách») vẫn là tên hợp lệ (Đ11)", () => {
-  assert.ok(chuCuaNhom(HD_DOI_TAC).join("\n").includes("Ảnh gửi khách"));
+test("hộp ảnh mang cùng tên với nút mở nó: «Biên lai khách lẻ» (ADR-0295 Đ-F1, lượt sửa 27/12/2026; tên cũ «Ảnh gửi khách» của ADR-0166 câu 5 không còn ở Hướng dẫn)", () => {
+  const chu = chuCuaNhom(HD_DOI_TAC).join("\n");
+  assert.ok(chu.includes("Hộp **Biên lai khách lẻ**"));
+  assert.ok(!chu.includes("Hộp **Ảnh gửi khách**"));
 });

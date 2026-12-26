@@ -103,7 +103,7 @@ Giờ đón quá sát không chặn bạn gửi đơn: văn phòng chốt giờ 
       tieuDe: "Gửi biên nhận cho khách",
       noiDung: `1. Mở đơn.
 2. Bấm [[Biên lai khách lẻ]].
-3. Hộp **Ảnh gửi khách** hiện ảnh theo mẫu đối tác: giá công bố, dòng **Phải thu** (số khách còn phải trả), không có dòng người phụ trách.
+3. Hộp **Biên lai khách lẻ** hiện ảnh theo mẫu đối tác: giá công bố, dòng **Phải thu** (số khách còn phải trả), không có dòng người phụ trách.
 4. Bấm [[Chia sẻ]] để gửi qua Zalo, hoặc [[Tải ảnh về máy]] để lưu lại.`,
     },
     {

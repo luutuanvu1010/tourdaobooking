@@ -194,3 +194,8 @@ test("B: màn Tạo đơn của Thực tập không còn ô «Giảm giá» luô
   assert.match(form, /discountEl\.readOnly = o\.khoa && num\("discount"\) === 0;\n    if \(o\.an && discountEl\.readOnly\) discountEl\.closest<HTMLElement>\("\.o-kem-goi-y"\)!\.hidden = true;\n    else hint = datHint\(o\.cau\);/);
   assert.match(doc("public/order-form.html"), /<div class="o-kem-goi-y" data-cot="6"><label class="o-noi"><span class="o-noi-khung"><input id="discount"/, "khung bao ô giảm giá mà màn ẩn");
 });
+
+test("F1: hộp mở ra mang cùng tên với nút — «Biên lai khách lẻ»; Hướng dẫn ba vai gọi hộp bằng tên đó", () => {
+  assert.match(doc("web/confirmation-dialog.ts"), /class: "sheet-title" \}, "Biên lai khách lẻ"\)/);
+  for (const t of ["src/shared/huong-dan-ke-toan.ts", "src/shared/huong-dan-ban-hang.ts", "src/shared/huong-dan-doi-tac.ts", "web/confirmation-dialog.ts"]) assert.doesNotMatch(doc(t), /Hộp (\*\*|\[\[)Ảnh gửi khách|"Ảnh gửi khách"/, t);
+});

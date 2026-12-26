@@ -86,7 +86,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Ảnh gửi khách",
-    manHinh: "Hộp «Ảnh gửi khách»",
+    manHinh: "Hộp «Biên lai khách lẻ»",
     ten: "Tải ảnh về máy",
     thatSuLam: "Tải ảnh xác nhận đơn (đã dựng sẵn trên máy) về điện thoại hay máy tính. Không ghi gì vào Nền tảng, không gửi gì cho khách.",
     hoiLai: "không",
@@ -848,7 +848,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
     nhom: "Lập đơn: lưu và gửi",
     manHinh: "Tạo đơn / Sửa đơn nháp (form lập đơn)",
     ten: "Lưu đơn (chưa xác nhận) (đơn mới, người không giữ quyền Đối tác) · Lưu thay đổi (đang sửa đơn nháp) · Gửi đơn (đơn mới, người giữ quyền Đối tác)",
-    thatSuLam: "Với Bán hàng, Quản trị, Quản trị hệ thống, Thực tập: chỉ lưu đơn ở dạng nháp. Không gửi cho ai, không xác nhận, không báo ai (tin Bảng tin chỉ làm mới màn hình), nhật ký ghi «Tạo đơn». Màn hình tự chuyển sang trang đơn (hộp «Ảnh gửi khách» không tự mở; muốn xem thì bấm «Xem ảnh gửi khách»); người lập tự bấm «Xác nhận đơn» (hoặc «Gửi kiểm vé» nếu đơn thuộc diện cần xét). Với người giữ quyền Đối tác thì nút này tên «Gửi đơn», lưu rồi gọi tiếp lệnh gửi: máy chủ hoặc mở yêu cầu xác nhận (đơn chờ nhân viên xét «Còn vé, xác nhận đơn»), hoặc tự xác nhận luôn nếu đơn không cần xét (khi đó đơn thành «Đã xác nhận» ngay và chuyển cho chuyên viên phụ trách). Lưu xong mà gửi hỏng thì đơn vẫn còn ở nháp.",
+    thatSuLam: "Với Bán hàng, Quản trị, Quản trị hệ thống, Thực tập: chỉ lưu đơn ở dạng nháp. Không gửi cho ai, không xác nhận, không báo ai (tin Bảng tin chỉ làm mới màn hình), nhật ký ghi «Tạo đơn». Màn hình tự chuyển sang trang đơn (hộp «Biên lai khách lẻ» không tự mở; muốn xem thì bấm «Biên lai khách lẻ»); người lập tự bấm «Xác nhận đơn» (hoặc «Gửi kiểm vé» nếu đơn thuộc diện cần xét). Với người giữ quyền Đối tác thì nút này tên «Gửi đơn», lưu rồi gọi tiếp lệnh gửi: máy chủ hoặc mở yêu cầu xác nhận (đơn chờ nhân viên xét «Còn vé, xác nhận đơn»), hoặc tự xác nhận luôn nếu đơn không cần xét (khi đó đơn thành «Đã xác nhận» ngay và chuyển cho chuyên viên phụ trách). Lưu xong mà gửi hỏng thì đơn vẫn còn ở nháp.",
     hoiLai: "không",
     hoanTac: "một phần: nháp sửa được bằng «Lưu thay đổi»; đơn Đối tác đã gửi rút lại được bằng «Rút đơn về để sửa»; nhánh tự xác nhận thì dịch vụ và đơn giá bị khoá",
     duongLenh: ["/api/orders","/api/orders/:x"],
