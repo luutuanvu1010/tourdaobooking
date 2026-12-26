@@ -1825,8 +1825,8 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
           // Việc 8: tên khách trùng tên bên đặt (đơn đối tác lập lúc công tắc tên, SĐT bật — tên là của chính đối tác) ⇒ bỏ dòng «Tên», dòng «Bên đặt» bên dưới đã nói.
           order.bookerName && order.customerName.trim() === order.bookerName.trim() ? null : kv("Tên", order.customerName),
           kv("Số điện thoại", order.customerPhone),
-          anChiTiet("customerEmail") ? null : kv("Email", order.customerEmail),
-          anChiTiet("customerNote") ? null : kv("Ghi chú", order.customerNote),
+          anChiTiet("customerEmail") || !order.customerEmail ? null : kv("Email", order.customerEmail),
+          anChiTiet("customerNote") || !order.customerNote ? null : kv("Ghi chú", order.customerNote),
           kv(nhanBenDat(order.bookerLaDoiTac), order.bookerName ?? (order.coBenDat ? CHU_DA_CO_DOI_TAC : NO_BOOKER_VALUE)), // ADR-0250 Đ6, B3-R12: người không xem được hồ sơ chỉ biết đơn đã có đối tác // "Bên đặt (đối tác)" khi bên đặt là hồ sơ được hưởng hoa hồng (cờ máy chủ), còn lại "Hồ sơ khách"
         ),
         khoiDuaDonDon(order, suaChuyen, viecDuaDon, themDuaDon, laTaiKhoanDoiTac(staff!)),
