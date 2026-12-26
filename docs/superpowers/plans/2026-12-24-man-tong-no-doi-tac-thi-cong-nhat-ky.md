@@ -233,3 +233,4 @@ Lời chủ và phạm vi: ADR-0290. Sửa ở `rules.ts` (`congTyTraDonCu`, `tr
 - **Ba phép phá:** bỏ phần mất, cộng đôi, để giá vốn vào Phiếu ⇒ đều đỏ; hoàn nguyên.
 - **Rà nơi đọc số nợ:** đổi ở Phiếu (cả ảnh gửi đối tác), trang đơn, «Còn thu», thẻ «Đối tác nợ». Cửa mở vé, hạn mức, trần nộp, QR, nhắc hạn, cổng huỷ chỉ xét số dương: không đổi lúc trả xong, chỉ đúng hơn khi nợ tăng lại sau lần trả. «Hoàn thành», Sổ công nợ, khoá sổ tháng đọc sổ: không đổi.
 - **Không áp:** tiền trả ghi bằng yêu cầu điều chỉnh (câu còn mở của ADR-0290).
+- **Kết quả kiểm trên `dad0f50d5`:** typecheck 0 lỗi; `npm test` 13.223 bài, 13.219 đạt, 0 đỏ, 4 bài «để sau». Trên `905761fe5`: e2e 11 bộ xanh, kịch bản Chrome của thẻ 35/35, `so-cong-no-so-moi-smoke` 12/12; `so-cong-no-nop-truoc-smoke` hai lượt đầu đứt kết nối với máy chủ thử lúc dựng dữ liệu (cùng dòng 47), lượt ba 8/8. Lệnh `bang-don-cong-ty-tra` chạy được với `--db local`; chưa ai chạy trên bản chạy thật.
