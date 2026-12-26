@@ -82,7 +82,7 @@ const DANH_SACH = defineSql(
   "thung_rac_tai_khoan_danh_sach",
   `SELECT t.staff_id AS id, COALESCE(pl.display_name, '${NO_PARTY_LABEL}') AS ten, s.party_id AS ho_so_id, COALESCE(sl.label, '') AS nguoi_xoa, t.deleted_at, t.reason
    FROM stf_staff_trash t JOIN staff s ON s.id = t.staff_id LEFT JOIN v_pty_party_label pl ON pl.id = s.party_id LEFT JOIN v_stf_staff_label sl ON sl.id = t.deleted_by
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND s.purged_at IS NULL
    ORDER BY t.deleted_at DESC, t.staff_id`,
 );
 export async function danhSachThungRacTaiKhoan(db: D1Database): Promise<TaiKhoanTrongThungRacRow[]> {

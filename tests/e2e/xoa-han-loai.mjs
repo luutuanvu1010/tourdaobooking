@@ -1,7 +1,7 @@
 // «XOÁ HẲN» TỪNG LOẠI (ADR-0291) trên API THẬT (wrangler dev, D1 local tạm — workerd). Từng bảng, từng chỗ chặn đã thử ở src/xoa-han-loai.test.ts (khung thử SQLite); ở đây giữ điều chỉ D1 thật
 // trả lời được: lô của CẢ 16 loại chạy trọn dưới giới hạn của D1 (độ sâu biểu thức, số cột, câu trong trigger), và kiểm dữ liệu R-XH-1, R-XH-2 biên dịch được trên D1 rồi ra 0.
 import assert from "node:assert/strict";
-import { ACCOUNTS, call, session, sql, sqlRows } from "./lib.mjs";
+import { ACCOUNTS, call, login, randomPhone, session, sql, sqlRows } from "./lib.mjs";
 import { CHECKS, demViPham } from "../../scripts/audit-checks.mjs";
 
 const SUPER = await session(ACCOUNTS.superAdmin), ADMIN = await session(ACCOUNTS.admin), SALES = await session(ACCOUNTS.salesA);
@@ -84,6 +84,28 @@ for (const [duong, ma] of [["/api/catalog/thung-rac", M.dich_vu], ["/api/parties
   assert.equal(r.status, 200, hinh(r));
   assert.ok(!JSON.stringify(r.body).includes(ma), `${duong} còn hiện mục đã xoá hẳn`);
 }
+// ---- Hồ sơ của người có tài khoản (Hiến chương 4.5 mới): đi trọn đường thật — tạo, đăng nhập, ngưng, «Xoá», «Xoá hẳn» ----
+r = await call(SUPER, "POST", "/api/staff", { taoHoSoMoi: true, fullName: `Nhân Viên Xoá Hẳn ${CHU}`, phone: randomPhone(), roles: ["DRIVER_INTERNAL"] });
+assert.equal(r.status, 201, hinh(r));
+const nv = r.body.staff;
+await login(nv.phone, r.body.pin);
+const [{ party_id: hsNv }] = await sqlRows(`SELECT party_id FROM staff WHERE id = '${nv.id}'`);
+r = await xoaHan(SUPER, "ho_so", [hsNv], ACCOUNTS.superAdmin.pin);
+assert.deepEqual(r.body.daXoa, [], `tài khoản còn hoạt động: ${hinh(r)}`);
+r = await call(SUPER, "POST", `/api/staff/${nv.id}/xoa`, { lyDo: "Tài khoản thử" });
+assert.equal(r.status, 200, `xoá tài khoản: ${hinh(r)}`);
+r = await call(SUPER, "POST", "/api/xoa-han/xem-truoc", { loai: "ho_so", ma: [hsNv] });
+assert.deepEqual([r.body.muc?.[0]?.vuong, r.body.muc?.[0]?.matTenNhatKy], [null, true], hinh(r));
+r = await xoaHan(SUPER, "ho_so", [hsNv], ACCOUNTS.superAdmin.pin);
+assert.deepEqual(r.body.daXoa, [hsNv], hinh(r));
+const [tk] = await sqlRows(`SELECT s.phone, s.active, l.label, (SELECT count(*) FROM aut_session x WHERE x.staff_id = s.id) + (SELECT count(*) FROM stf_permission q WHERE q.staff_id = s.id) AS con, (SELECT count(*) FROM audit_log a WHERE a.staff_id = s.id OR a.target_id = s.id) AS nk FROM staff s JOIN v_stf_staff_label l ON l.id = s.id WHERE s.id = '${nv.id}'`);
+assert.deepEqual([tk.phone, tk.active, tk.label, tk.con], [`xoa-han-${nv.id}`, 0, "Người dùng đã xoá", 0]);
+assert.ok(tk.nk > 0, "nhật ký còn nguyên");
+r = await call(SUPER, "GET", "/api/staff/thung-rac");
+assert.ok(!JSON.stringify(r.body).includes(nv.id), "khối Tài khoản còn hiện người đã xoá hẳn");
+r = await call(SUPER, "GET", "/api/staff");
+assert.ok(!JSON.stringify(r.body).includes(nv.id), "Quản lý tài khoản còn hiện người đã xoá hẳn");
+console.log("✓ người có tài khoản: còn hoạt động thì từ chối; đã «Xoá» thì xoá hẳn được, đăng nhập mất sạch, nhật ký giữ mã và hiện «Người dùng đã xoá»");
 for (const c of CHECKS.filter((x) => x.code.startsWith("R-XH-"))) assert.equal(demViPham(c, await sqlRows(c.sql.replace(/\s+/g, " ").trim())), 0, c.code);
 const [n] = await sqlRows(`SELECT count(*) AS n FROM aud_purge_log WHERE code IN (${Object.values(M).map((x) => `'${x}'`).join(", ")})`);
 assert.equal(Number(n.n), Object.keys(M).length);
