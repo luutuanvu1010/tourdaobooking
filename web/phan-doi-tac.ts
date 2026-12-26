@@ -120,7 +120,7 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
     const daChup = !d.duKien && !d.chuaChup;
     return [
       dauKhoi(TIEU_DE_VAN_PHONG),
-      h("p", { class: "pdt-nguoi-huong" }, nhanNguoiHuong(d)),
+      nhanNguoiHuong(d) ? h("p", { class: "pdt-nguoi-huong" }, nhanNguoiHuong(d)) : null,
       trangThai ? h("p", { class: "pdt-trang-thai" }, h("span", { class: "chip chip-muted" }, trangThai)) : null,
       hienNutChupBu(v.coGhiTay, d) ? khoiChupBu() : null,
       h("div", { class: "pdt-ds" }, ...d.dong.map((x) => dongVanPhong(x, coNut, daChup))),

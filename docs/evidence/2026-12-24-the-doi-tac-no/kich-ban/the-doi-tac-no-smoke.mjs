@@ -8,7 +8,7 @@ import "./dat-out.mjs"; // đặt OUT TRƯỚC khi các thư viện gốc đọc
 //                          một đơn khác đang nợ 300.000. Hàng ghi cả hai, không tự trừ. Thẻ «Tiền đang giữ» vẫn ghi B «Đang giữ 50.000 ₫» — hai thẻ trái chiều, mỗi thẻ một câu dẫn.
 //   Ví dụ 7 «Đại Lý X / Y / Z»: X trả sau QUÁ HẠN 300.000; Y thanh toán ngay 997.500 đi ngày mai; Z trả sau trong hạn 5.000.000 đi tuần sau ⇒ thứ tự X, Y, …, Z.
 //   Ví dụ 2: Y vừa xác nhận, chưa ai trả gì ⇒ thẻ «Tiền đang giữ» không có Y, thẻ «Đối tác nợ» có.
-//   Cách ghi sổ mới (bản 3.121, ADR-0283, ADR-0287; phần cuối, sau khi đặt ngày bắt đầu trên D1 tạm): một đối tác tên dài lẫn đơn cũ và đơn mới, tiền mặt chờ Kế toán, «Công ty trả».
+//   Cách ghi sổ mới (bản 3.123, ADR-0283, ADR-0287; phần cuối, sau khi đặt ngày bắt đầu trên D1 tạm): một đối tác tên dài lẫn đơn cũ và đơn mới, tiền mặt chờ Kế toán, «Công ty trả».
 //   Hai thẻ tải riêng: chặn route của thẻ này ⇒ thẻ kia vẫn dùng được, và ngược lại; «Thử lại» chỉ tải lại thẻ «Đối tác nợ».
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS="$PWD/node_modules/axe-core/axe.min.js" CHROME_BIN=docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh node docs/evidence/2026-12-24-the-doi-tac-no/kich-ban/the-doi-tac-no-smoke.mjs

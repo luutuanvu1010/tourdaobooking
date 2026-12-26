@@ -3,6 +3,7 @@
 // GET /api/anh-ban-giao/cho-xoa và chạy lại ở POST /api/anh-ban-giao/cho-xoa/chay-lai.
 // Chỉ tệp này (và index.ts khi đọc ảnh để trả về) của anh-ban-giao chạm kho (bài src/kho-tep-anh-ban-giao.test.ts). Chú thích đừng viết tên hàm kho kèm ngoặc.
 import { anhChoDat, danhDauDaLuu, danhDauDaXoaKho, type KhoaAnhRow } from "./repository.ts";
+import { danhDauTepXoaHanDaGo, tepXoaHanChoGo } from "./xoa-han-repo.ts";
 
 const ghiLoi = (event: string, anhId: string | null, e?: unknown): void =>
   console.error(JSON.stringify({ level: "error", event, anhId, ...(e === undefined ? {} : { loi: e instanceof Error ? e.name : "unknown" }) }));
@@ -32,13 +33,13 @@ export async function datAnh(db: D1Database, kho: R2Bucket, v: { anhId: string; 
 }
 
 /** Xoá cả hai đối tượng của từng ảnh rồi đánh dấu `r2_deleted_at`. Xoá R2 không lỗi khi đối tượng đã mất (chạy lại an toàn). Không ném. */
-export async function xoaAnhKhoiKho(db: D1Database, kho: R2Bucket, ds: readonly KhoaAnhRow[], luc: () => string): Promise<{ daXoa: number; loi: number }> {
+export async function xoaAnhKhoiKho(db: D1Database, kho: R2Bucket, ds: readonly KhoaAnhRow[], luc: () => string, danhDau: (db: D1Database, id: string, at: string) => Promise<unknown> = danhDauDaXoaKho): Promise<{ daXoa: number; loi: number }> {
   let daXoa = 0;
   let loi = 0;
   for (const t of ds) {
     try {
       await kho.delete([t.thumb_key, t.view_key]);
-      await danhDauDaXoaKho(db, t.id, luc());
+      await danhDau(db, t.id, luc());
       daXoa++;
     } catch (e) {
       loi++;
@@ -46,6 +47,17 @@ export async function xoaAnhKhoiKho(db: D1Database, kho: R2Bucket, ds: readonly 
     }
   }
   return { daXoa, loi };
+}
+
+/** ADR-0288 Đ3 mục 5: gỡ tệp của đơn đã xoá hẳn khỏi kho theo hàng chờ `abg_purge_file` (mỗi dòng một khoá). Không ném; thiếu kho hay lỗi thì dòng ở lại hàng chờ. */
+export async function goTepXoaHanAnhBanGiao(env: Env): Promise<void> {
+  try {
+    const kho = env.ANH_BAN_GIAO;
+    const ds = (await tepXoaHanChoGo(env.DB, 100)).map((t) => ({ id: t.id, thumb_key: t.storage_key, view_key: t.storage_key }));
+    if (kho && ds.length > 0) await xoaAnhKhoiKho(env.DB, kho, ds, () => new Date().toISOString(), danhDauTepXoaHanDaGo);
+  } catch (e) {
+    ghiLoi("xoa_han_go_tep_loi", null, e);
+  }
 }
 
 /** Đọc MỘT đối tượng (route đã kiểm quyền và GHI NHẬT KÝ trước). Thiếu đối tượng ⇒ null. */

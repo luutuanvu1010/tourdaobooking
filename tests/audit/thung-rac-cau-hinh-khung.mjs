@@ -174,6 +174,7 @@ export const CHUA_NHAY_CAU_HINH = {};
 /** Route ĐÃ ĐỌC mã và KHÔNG trả tên / mã cấu hình — ghi tay, CHỈ cho route máy không tự xếp được. */
 const THAM_GIA = "tham số giả của khung thử ⇒ 404 / 403 / 409 mọi ghế — byte ảnh / tệp hay bản ghi không thuộc cấu hình, không tên / mã cấu hình";
 export const KHONG_DOC_CAU_HINH = {
+  "POST /api/orders/xoa-han/xem-truoc": "ADR-0288: xem trước «Xoá hẳn» — chỉ mã đơn, số tiền, số hoá đơn, tháng của đơn; không tên / mã dịch vụ, vai, cấp, mức",
   "GET /api/catalog/dac-diem/dem-chua-khai": "chỉ một số đếm ({ soChuaKhai }) — không tên / mã dịch vụ",
   "GET /api/catalog/dem-xung-dot": "chỉ một số đếm ({ conflictCount }) — không tên / mã dịch vụ",
   "GET /api/dang-ky/hau-kiem/cua-toi": "ADR-0257 Đ4.2: thẻ hậu kiểm của chính người gọi — câu nối phiếu (dk_registration) với kết luận hậu kiểm, chỉ trả câu lý do của danh sách đóng ({ canBoSung }) — không tên / mã vai, cấp, dịch vụ",

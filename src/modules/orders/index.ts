@@ -94,6 +94,7 @@ import { CAN_YEU_CAU, CAU_LUU_THIEU_DOI_TAC, GIA_DANH_MUC, MOC_CHUA_CO, dauSoDuK
 import { PHAI_GUI_DON, phaiGuiDon, xacNhanRoutes } from "./xac-nhan-route";
 import { thanhVienRoutes } from "./thanh-vien-route";
 import { congHuyNhieuDon, laChanTienHuyNhieu, nhapThungRacChoToanQuyen, thungRacRoutes, xetDonDaXoa } from "./thung-rac-route";
+import { xoaHanRoutes } from "./xoa-han-route";
 import { congCungMua, congLuatBan, congNgungBanNgay } from "./cong-ban";
 import { congDoiBenDatTraSau, congHuyTraSau, congSuaTangTraSau, congTraSauKhiLuu, dichLoiLoHuy, dichLoiTraSau, VE_CHUA_SOAN_DUOC, type HamNoTraSau, type HamTraSau, type NguoiGuiTraSau } from "./tra-sau-cong";
 import { thanLapDonKhiAn, thanNhapKhiAn, type AnKhach } from "./an-thong-tin-khach";
@@ -639,6 +640,8 @@ function failure(f: Failure): Response {
  * (Task 5, 6). Đoạn điều kiện SQL `DIEU_KIEN_DON_CON_SONG` CHỈ dùng trong orders (đọc thẳng bảng ord_order_trash) — không xuất ở đây; module có cạnh tới orders đọc view `v_ord_order_trash`.
  */
 export { donTrongThungRac, locDonConSong } from "./thung-rac-repo";
+/** ADR-0288: đơn đã xoá hẳn — đường đọc theo mã đơn của module khác trả 410 cho MỌI người, kể cả Toàn quyền. */
+export { donDaXoaHan } from "./xoa-han-repo";
 // ADR-0238 Phần 2 (Task 2): điều kiện chặn Xoá hồ sơ / tài khoản phần của orders + câu gác cùng định nghĩa — CHỈ gốc lắp ráp gọi.
 export { cauGacDonDangLam, cauGacDonGanHoSo, demDonDangLam, demDonGanHoSo } from "./thung-rac-repo";
 // ADR-0238 Phần 3 (Task 2): điều kiện chặn Xoá dịch vụ — đơn chưa xong có mã (kể cả đơn ở Thùng rác, ruling 3) và dấu «Trả lúc check-in». CHỈ gốc lắp ráp gọi.
@@ -1318,6 +1321,7 @@ export const ordersModule: AppModule = {
     // ADR-0136 (Task 3.3): Gửi xác nhận / Rút lại / Quyết định / danh sách chờ / cài đặt cờ. ĐỨNG ĐẦU mảng: `GET /api/orders/cho-xac-nhan` phải thắng `GET /api/orders/:id` (router lấy route ĐẦU TIÊN khớp).
     // ADR-0238 Đ6 (Task 3): Xoá / Khôi phục / trang Thùng rác. ĐỨNG ĐẦU mảng: `GET /api/orders/thung-rac` phải thắng `GET /api/orders/:id`.
     ...thungRacRoutes(),
+    ...xoaHanRoutes(), // ADR-0288
     ...xacNhanRoutes(xetDatGapSua satisfies XetDatGapSua),
     ...duyetTraSauRoutes(), // ADR-0273: lệnh «Duyệt trả sau» cho từng đơn — thân ở duyet-tra-sau-route.ts
     ...checkinDichVuRoutes(), // ADR-0237: dấu «Trả lúc check-in» theo nhóm / dịch vụ — thân ở checkin-dich-vu-route.ts

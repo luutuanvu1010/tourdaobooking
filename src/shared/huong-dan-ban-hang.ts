@@ -46,7 +46,7 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Tạo đơn]], [[Da
 7. Thêm dịch vụ: lặp bước 4–6 (tối đa 20). Mỗi lúc chỉ một thẻ mở; chạm dòng gập để mở, thùng rác để bỏ.
 8. Khối [[Thanh toán]]: [[Giảm giá (₫)]], [[Ghi chú thanh toán]]. Khách đã trả trước cho đối tác: gõ vào ô **Khách thanh toán trước** (ghi khi đơn **xác nhận**). Trả kiểu khác: bấm [[Nhập khoản thu]] sau khi xác nhận. Đơn theo cách ghi sổ mới: xem mục riêng.
 9. Khối [[Người phụ trách]] (Bán hàng): bấm [[Chọn người phụ trách]] rồi chạm tên để mời; để trống thì đơn ở [[Chờ Bán hàng nhận]]. Khối [[Hướng dẫn viên]] (nếu hiện): để trống thì đơn ở [[Chờ nhận]]. Đổi ý: [[Đổi]] hoặc [[Bỏ chọn — để Chờ Bán hàng nhận]].
-10. Xem tổng ở thanh dưới cùng (chạm để xem chi tiết; máy tính: [[Tóm tắt]]) rồi bấm [[Lưu đơn (chưa xác nhận)]]. Đơn lưu ở [[Chưa xác nhận]], rồi trang đơn mở kèm hộp ảnh biên nhận.
+10. Xem tổng ở thanh dưới cùng (chạm để xem chi tiết; máy tính: [[Tóm tắt]]) rồi bấm [[Lưu đơn (chưa xác nhận)]]. Đơn lưu ở [[Chưa xác nhận]], rồi trang đơn mở.
 
 > Lưu ý: số tiền chỉ để xem trước; máy chủ tính lại khi lưu. Thiếu gì thì khung đỏ [[Chưa lưu được — kiểm tra lại:]] hiện ngay trên nút Lưu.`,
     },
@@ -70,7 +70,7 @@ Nền tảng chỉ cho xác nhận khi mỗi dịch vụ đã chọn Đón hoặ
     },
     {
       tieuDe: "Gửi ảnh biên nhận cho khách",
-      noiDung: `1. Trên trang đơn, bấm [[Xem ảnh gửi khách]] (lần đầu sau lập đơn, hộp tự mở).
+      noiDung: `1. Trên trang đơn, bấm [[Xem ảnh gửi khách]].
 2. Hộp [[Ảnh gửi khách]] vẽ ảnh gồm thông tin công ty, mã đơn, trạng thái, khách, dịch vụ, tiền.
 3. Bấm [[Tải ảnh về máy]] để lưu ảnh, hoặc [[Chia sẻ]] (chỉ có trên máy hỗ trợ, ví dụ iPhone) để gửi qua Zalo.
 

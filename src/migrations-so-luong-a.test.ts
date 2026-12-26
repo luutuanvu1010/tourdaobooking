@@ -76,7 +76,7 @@ test("áp lên dữ liệu có sẵn: mọi giá trị cột cũ của orders gi
 test("trigger dựng lại chép đúng định nghĩa mới nhất: bỏ phần thêm của migration này thì trùng bản trước", () => {
   const sqlTr = (db: DatabaseSync, ten: string) => String(hang(db, "SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?", ten)[0]!.sql).replace(/\s+/g, " ");
   const cu = mo(files.filter((f) => f < FILE));
-  const moi = moSau();
+  const moi = mo(files.filter((f) => f <= FILE)); // tới đúng migration này: 0243 (ADR-0288) dựng lại các trigger đó lần nữa, có bài so riêng
   const CAC_COT = " AND NEW.agent_ledger_basis IS OLD.agent_ledger_basis AND NEW.collect_on_behalf_amount IS OLD.collect_on_behalf_amount AND NEW.collect_on_behalf_reviewed IS OLD.collect_on_behalf_reviewed";
   const khoa = sqlTr(moi, "orders_delivered_lock");
   assert.equal(khoa.split(CAC_COT).length - 1, 3, "ba trường hợp được phép đều canh các cột mới");

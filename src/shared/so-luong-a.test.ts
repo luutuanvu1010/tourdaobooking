@@ -39,6 +39,7 @@ const DUOC_NHAC_COT: Record<string, string> = {
   "src/modules/orders/nguoi-dat-gop-repo.ts": "đọc cột rồi đưa thẳng vào hàm thuần; vế gác của câu đổi người đặt khi gộp hồ sơ",
   "src/modules/billing/so-luong-a-repo.ts": "đọc view công bố rồi đưa thẳng vào hàm thuần (một nơi cho cả billing)",
   "scripts/audit-checks.mjs": "câu kiểm dữ liệu (SQL)",
+  "src/modules/orders/xoa-han-repo.ts": "ADR-0288: câu ghi rỗng đơn xoá hẳn đưa cột về NULL — không đọc",
 };
 test("tĩnh: ngoài danh sách khai, không tệp mã nào nhắc cột dấu `agent_ledger_basis` (hỏi qua `src/shared/so-luong-a.ts`)", () => {
   const goc = new URL("../../", import.meta.url);

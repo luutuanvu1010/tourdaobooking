@@ -14,7 +14,43 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.120, CHƯA PHÁT HÀNH (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
+## RUNBOOK — Phiên bản 3.122, CHƯA PHÁT HÀNH (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
+
+Soạn 26/12/2026. Nền: 3.121 đang chạy (đọc `/api/auth/config` 26/12, bảo trì tắt). Nhánh `worktree-nhap-kho-nhom-dot-1`.
+
+- **Gồm:** PR 4, 14; một phần PR 5, 10, 11; ADR-0289 Đ1–Đ7. **Đã rút, chờ chủ quyết ở đợt 2:** PR 1 (làm đỏ sổ vàng «đơn dấu 0» và trái ADR-0222), PR 3 (hai nút nền đặc, ADR-0234), phần ẩn «Người phụ trách» của PR 5 (ADR-0142), đổi tên nút phía văn phòng, phần ảnh gửi khách của PR 11, PR 6, 7, 8, 9. **Không nhập:** PR 2, 12; PR 13 để riêng.
+- **Phát hành:** `npm run day-len -- worktree-nhap-kho-nhom-dot-1`, chọn `c` (mã từ kho nhóm phải kiểm trước, nhập sau: ADR-0269 Đ3), rồi `npm run trien-khai`.
+- **Bấm thử sau khi phát hành:** tài khoản Đối tác mở một đơn nháp, một đơn còn nợ (bấm «Quét QR thanh toán», phiếu có mã QR), một đơn hết nợ («Xem phiếu công nợ»); Bán hàng lập đơn mới, hộp «Ảnh gửi khách» không tự mở; Kế toán mở đơn đối tác, bố cục như trước.
+- **Lùi bản:** lùi về mã 3.121 bất cứ lúc nào, không đụng dữ liệu.
+- **Còn nợ:** sáu kịch bản Chrome lỗi thời (năm kịch bản phía Đối tác và `v1-xac-nhan-png.mjs`), ghi ở `docs/KICH-BAN-CHROME.md`.
+
+## RUNBOOK — Phiên bản 3.121, CHƯA PHÁT HÀNH (ADR-0288: «Xoá hẳn» đơn; một migration `0243_xoa_han_don`)
+
+Soạn 26/12/2026. Nền: bản 3.120 đang chạy (đọc `/api/auth/config` trưa 26/12). Chủ quyết không dựng bản thử; thay bằng lượt thử trên bản sao dữ liệu thật ở máy của chủ (mục A).
+
+### A. Trước khi phát hành (chủ chạy, chỉ đọc bản chạy thật)
+
+Đứng ở thư mục của nhánh: `cd /Users/tuanvu/Documents/projects/tourdaobooking/.claude/worktrees/xoa-han-don`.
+
+1. Sao lưu: `node scripts/sao-luu.mjs --dich "<thư mục cất>" --khong-r2`. Giữ tệp này: nó là đường lùi của dữ liệu.
+2. Thử trên bản sao, ở thư mục của nhánh: `node scripts/thu-xoa-han-tren-ban-sao.mjs "<tệp vừa tạo>"`. Phải ra **ĐẠT**, và `donOThungRac`, `daXoaHan` bằng nhau, đúng cỡ số đơn đang thấy ở «Dữ liệu đã xoá». Lệnh này chạy SQLite trên máy, không chứng minh giới hạn số câu của D1 thật: vì vậy mục C vẫn xoá MỘT đơn trước. Chưa đạt thì dừng, gửi khối «DÁN CHO AI».
+
+### B. Phát hành
+
+`npm run day-len -- worktree-xoa-han-don`, chờ GitHub kiểm xong (có migration nên không nhập ngay), rồi `npm run trien-khai`; trả lời «c» ở câu áp MỘT migration. Áp xong phải triển khai ngay.
+
+### C. Sau khi phát hành
+
+1. Trang «Dữ liệu đã xoá» có nút «Xoá hẳn». Xoá hẳn MỘT đơn thử không có tiền trước, xem đơn rời trang và Nhật ký có dòng «Xoá hẳn đơn».
+2. Rồi mới xoá hẳn phần còn lại. Từ 25/12 trên bản chạy thật có đơn thật: xem kỹ từng mã trước khi bấm.
+3. Chủ chạy `node scripts/audit-invariants.mjs --db remote` (chỉ đọc).
+
+### D. Lùi bản
+
+- **Chưa xoá hẳn đơn nào:** lùi về mã 3.120 được, để nguyên migration 0243 (chỉ thêm; các lớp chặn cũ vẫn chặn như trước khi không có vé xoá). Người kiểm độc lập đã chạy 13 tệp bài hành vi của mã 3.120 trên cơ sở dữ liệu có 0243: xanh; hai tệp đỏ là bài canh danh sách bảng.
+- **Đã xoá hẳn dù một đơn:** mã 3.120 không biết đơn rỗng: đơn đó hiện lại ở «Dữ liệu đã xoá» với tên trống, «Khôi phục» bị cơ sở dữ liệu từ chối. Không mất gì thêm. Đơn đã xoá hẳn chỉ lấy lại được bằng cách đưa CẢ cơ sở dữ liệu về điểm khôi phục, mất mọi dữ liệu ghi sau đó.
+
+## RUNBOOK — Phiên bản 3.120, ĐANG CHẠY từ 26/12/2026 (đọc `/api/auth/config`; giờ và mã bản phát hành chưa ghi ở đây) (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
 
 Soạn 25/12/2026, sửa 26/12/2026 sau lượt kiểm độc lập cuối. Hai việc tách nhau: **phát hành** (mọi đơn vẫn theo cách cũ) và **đặt ngày bắt đầu** (đơn đối tác xác nhận từ ngày đó theo cách mới). Lệnh phát hành và nút đặt ngày đều do chủ tự làm.
 

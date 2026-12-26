@@ -20,7 +20,7 @@ const GHI_L5 = process.env.GHI_MAU_DAU_0_L5 === "1";
 const mauL5: Record<string, Muc[]> = GHI_L5 ? {} : JSON.parse(readFileSync(MAU_L5, "utf8"));
 
 /** Khoá, cột MỚI của ADR-0283/0284: không có trong mẫu; ở đơn dấu 0 phải mang đúng giá trị «không có gì» này. */
-const COT_MOI: Record<string, readonly unknown[]> = { agent_ledger_basis: [null, 0], collect_on_behalf_amount: [0], collect_on_behalf_reviewed: [0] };
+const COT_MOI: Record<string, readonly unknown[]> = { agent_ledger_basis: [null, 0], collect_on_behalf_amount: [0], collect_on_behalf_reviewed: [0], purged_at: [null] }; // purged_at: ADR-0288
 const COT_MOI_PHIEU: Record<string, readonly unknown[]> = { collected_snapshot: [null] };
 const KHOA_DTO_MOI: Record<string, readonly unknown[]> = { soLuongA: [false], nhoThuHo: [0] };
 /** Khoá mới của Sổ công nợ (lát L6): khi không có đơn theo cách ghi sổ mới thì phải là 0 hoặc nhóm rỗng, rồi mới được bỏ khỏi phần so. */

@@ -70,7 +70,7 @@ const LENH = {
 const dongSo = async (x) => (await sqlRows(`SELECT kind_code AS loai, debtor_party_id AS no, creditor_party_id AS co, amount AS so, (creditor_party_id IN (SELECT party_id FROM v_pty_owner_company)) AS vao FROM bil_debt_line WHERE order_id = '${x.id}' ORDER BY rowid`))
   .map((r) => ({ loai: r.loai, ben: (r.vao ? r.no : r.co) === x.ben ? "DOI_TAC" : (r.vao ? r.no : r.co) === hdvHoSo ? "HUONG_DAN_VIEN" : "khac", so_tien: r.vao ? r.so : -r.so }));
 const soDu = async (x, ben) => (await dongSo(x)).filter((d) => d.ben === ben).reduce((s, d) => s + d.so_tien, 0);
-/** Thẻ «Đối tác nợ» của Sổ công nợ (bản 3.121): mỗi lần đọc Phiếu thì so luôn đơn đó trên thẻ — cùng bốn số; hết nợ, đã huỷ hoặc đã «Hoàn thành» thì không có trong thẻ. */
+/** Thẻ «Đối tác nợ» của Sổ công nợ (bản 3.123): mỗi lần đọc Phiếu thì so luôn đơn đó trên thẻ — cùng bốn số; hết nợ, đã huỷ hoặc đã «Hoàn thành» thì không có trong thẻ. */
 let soLanSoThe = 0;
 const soThe = async (x, p) => {
   const the = phai(await call(KT, "GET", "/api/ledger/doi-tac-no"), 200, "thẻ «Đối tác nợ»").body;

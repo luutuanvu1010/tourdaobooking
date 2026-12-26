@@ -7,7 +7,7 @@
 // Chiều phụ thuộc (ADR-0006 điều 8): dispatch → orders, staff, audit. `orders` KHÔNG import `dispatch` và không đọc view `v_dsp_*` (ADR-0030 S20-13,
 // `src/architecture.test.ts` canh): gốc lắp ráp (src/index.ts) tiêm `isOrderHandler`, `newOrderHandler`, `ordersWithHandler` và `handledOrderIdsOf`
 // vào ctx (ADR-0007 điều 4(b)). Ghi nhật ký và đổi dữ liệu trong cùng một db.batch() (`handlerChangeStatements`, `newOrderHandlerStatements`).
-import { cancelOrderByHandler, donThanhVienCungToChuc, donTrongThungRac, editMoneyAsHandler, findOrderDepartDates, findOrderOwner, getMyAssignments, laDonLuatSoMoi } from "../orders";
+import { cancelOrderByHandler, donThanhVienCungToChuc, donDaXoaHan, donTrongThungRac, editMoneyAsHandler, findOrderDepartDates, findOrderOwner, getMyAssignments, laDonLuatSoMoi } from "../orders";
 import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { auditStatement, donDuocTraLai } from "../audit";
 import { getStaffAccount, listStaffAccounts } from "../staff";
@@ -59,7 +59,7 @@ const VIEW_FORBIDDEN = () => error(403, "forbidden", "Tài khoản này không �
  * giữ đúng mã cũ — không dò được); Toàn quyền (ô `data.restore`) mở thẳng được.
  */
 async function chanDonDaXoa(db: D1Database, staff: Parameters<typeof can>[0], orderId: string): Promise<Response | null> {
-  return !can(staff, "data.restore") && (await donTrongThungRac(db, orderId)) ? error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA) : null;
+  return (!can(staff, "data.restore") && (await donTrongThungRac(db, orderId))) || (await donDaXoaHan(db, orderId)) ? error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA) : null;
 }
 const NO_CHANGE = () => error(409, "no_change", "Người này đang phụ trách đơn rồi.");
 const STALE = () => error(409, "stale", "Hướng dẫn viên của đơn vừa được người khác đổi, hãy tải lại rồi thử lại.");
@@ -578,3 +578,5 @@ export const dispatchModule: AppModule = {
     }),
   ],
 };
+// ADR-0288: phần «Xoá hẳn» đơn của module — CHỈ gốc lắp ráp gọi (`lapRapXoaHan` ở src/index.ts).
+export { xoaHanPhanCong } from "./xoa-han-repo";

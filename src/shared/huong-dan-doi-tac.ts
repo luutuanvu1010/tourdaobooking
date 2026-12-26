@@ -148,13 +148,14 @@ Trang đơn ghi **Bạn còn phải trả Tour Đảo**: số bạn còn nợ �
     },
     {
       tieuDe: "Xem hoa hồng của bạn",
-      noiDung: `Nếu Công ty tính hoa hồng cho bạn, trang đơn có khối [[Hoa hồng của bạn]]. Mỗi dịch vụ ghi **Thành tiền**, **Hoa hồng** và **Giá đại lý**, cuối khối có tổng.
+      noiDung: `Hoa hồng hiện lúc lập đơn: màn Tạo đơn có khối [[Hoa hồng của bạn (dự kiến)]] ghi tổng **Thành tiền**, **Hoa hồng**, **Phí đưa đón** (nếu có) và **Bạn trả Công ty**. Số chốt khi đơn được xác nhận.
 
-- Dòng ghi "Chờ Công ty cài mức" là Công ty chưa đặt mức hoa hồng cho dịch vụ đó. Bạn không cần làm gì; hoa hồng hiện khi Công ty đặt mức.
-- Đơn chưa xác nhận (nháp hoặc đang chờ xác nhận) ghi "Dự kiến — tính theo bảng mức hôm nay, chưa lưu". Số chốt sau khi đơn được xác nhận.
-- Bạn chỉ thấy tiền của chính mình, không thấy tỷ lệ hay giá vốn của Công ty.
+Sau khi lưu, xem số bạn trả Tour Đảo ở khối **Thanh toán** cuối trang đơn:
 
-Khi lập đơn mới, màn Tạo đơn có khối [[Hoa hồng của bạn (dự kiến)]] ngay khi bạn chọn dịch vụ. Số trong khối là dự kiến, chốt khi đơn được xác nhận.`,
+- Đơn chưa xác nhận: **Tổng giá đại lý** (dự kiến); bạn chịu phí đưa đón thì thêm **Phí đưa đón** và **Bạn trả Công ty**.
+- Đơn đã xác nhận: **Bạn còn phải trả Tour Đảo**, dưới là nút [[Quét QR thanh toán]]; hết nợ thì nút tên [[Xem phiếu công nợ]].
+- "Đang chờ Công ty cài mức" là Công ty chưa đặt mức hoa hồng; bạn không cần làm gì.
+- Bạn chỉ thấy tiền của mình, không thấy tỷ lệ hay giá vốn của Công ty.`,
     },
     {
       tieuDe: "Tình huống hay gặp",

@@ -11,7 +11,7 @@ import { route, type AppModule } from "../../shared/router";
 import { donDaGuiLen, ketQuaXemDon } from "../../shared/xem-don-nhap";
 import { congTyNhanTienKhach, doiTacTuGhiDuoc, khoanNopDto, soNopCuaDon, soTienBienNhan, soTienChoQr, tienKhachTraNhieuDon } from "../billing";
 import { congTyChoBienNhan } from "../company";
-import { docHienODatCoc, donChoBienNhan, donThanhVienCungToChuc, donTrongThungRac, haiSoKhachNhieuDon, hienRiengPhiDonBienNhan, locDonConSong, nguoiLapDoiTacThuan, phanThuongMaiCuaDon, xemPhieuToChuc } from "../orders";
+import { docHienODatCoc, donChoBienNhan, donThanhVienCungToChuc, donDaXoaHan, donTrongThungRac, haiSoKhachNhieuDon, hienRiengPhiDonBienNhan, locDonConSong, nguoiLapDoiTacThuan, phanThuongMaiCuaDon, xemPhieuToChuc } from "../orders";
 import { taiKhoanNhanTienHienHanh } from "../parties";
 import { dungBienNhan, dungPhieuCongNo, dungQrThanhToan, kiemSoTienQr } from "./rules";
 import { tienKhachCuaDon, tienKhachNhieuDon } from "./tien-khach";
@@ -24,7 +24,7 @@ const FORBIDDEN_VIEW = () => error(403, "forbidden", "Tài khoản này không �
  * mở thẳng được như chi tiết đơn.
  */
 async function chanDonDaXoa(db: D1Database, staff: Parameters<typeof can>[0], orderId: string): Promise<Response | null> {
-  return !can(staff, "data.restore") && (await donTrongThungRac(db, orderId)) ? error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA) : null;
+  return (!can(staff, "data.restore") && (await donTrongThungRac(db, orderId))) || (await donDaXoaHan(db, orderId)) ? error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA) : null;
 }
 
 /** CHỈ gốc lắp ráp gọi (tiêm vào `ctx.soCanThuKhach` cho màn quét vé). */

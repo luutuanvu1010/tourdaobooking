@@ -9,13 +9,14 @@ import { UUID_RE, error, json, readJson } from "../../shared/http";
 import { can, type PermissionHolder } from "../../shared/permissions";
 import { CAU_TU_CHOI_XOA, luatDonCoTienApCho, quyenXoaDon } from "../../shared/quyen-xoa";
 import { route } from "../../shared/router";
-import { HTTP_DA_XOA, kiemLyDoTuyChon, kiemLyDoXoa, loaiChanXoa, lyDoXoaDeLuu } from "../../shared/thung-rac";
+import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA, kiemLyDoTuyChon, kiemLyDoXoa, loaiChanXoa, lyDoXoaDeLuu } from "../../shared/thung-rac";
 import { CHI_TOAN_QUYEN, DA_XOA, lyDoCua, xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import { CAU_XOA_NHIEU } from "../../shared/xoa-nhieu-chu";
 import {
   cauChanLoiKhaiCoc, cauChenThungRac, cauGacKhoiPhucBenDaXoa, cauKhoiPhucThungRac, danhSachThungRac, donDeXoa, donTrongThungRac, hoSoBenCuaDon, laGacKhoiPhucBenDaXoa, laVaDongMoThungRac,
   nhapNguoiLapDaXoa,
 } from "./thung-rac-repo";
+import { donDaXoaHan } from "./xoa-han-repo";
 
 const KHONG_THAY = () => error(404, "not_found", "Không tìm thấy đơn.");
 const BO_QUA_CO_TIEN = () => error(409, "bo_qua_don_co_tien", CAU_XOA_NHIEU.bo_qua_don_co_tien);
@@ -62,7 +63,7 @@ const CON_VE = (n: number | null) => error(409, "don_con_ve_mo", n !== null && n
  * quyền) ⇒ `{ daXoa: true }` — mở thẳng được, DTO kèm `daXoa: true`; người khác ⇒ `{ chan }` = 410 «Dữ liệu này đã bị xoá», không nội dung.
  */
 export const xetDonDaXoa = (db: D1Database, staff: PermissionHolder, orderId: string): Promise<{ chan: Response } | { daXoa: boolean }> =>
-  xetMoThangDaXoa(staff, () => donTrongThungRac(db, orderId));
+  donDaXoaHan(db, orderId).then((han) => (han ? { chan: error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA) } : xetMoThangDaXoa(staff, () => donTrongThungRac(db, orderId)))); // ADR-0288: xoá hẳn ⇒ kể cả Toàn quyền
 
 /**
  * Cờ `nhapThungRacToanQuyen` của `ketQuaXemDon` cho `GET /api/orders/:id` (chủ dự án 2026-12-01, C6 — ngoại lệ có tên của ADR-0135): nháp của người khác, người xem là Toàn quyền (ô
@@ -75,8 +76,9 @@ export async function nhapThungRacChoToanQuyen(db: D1Database, staff: Permission
 
 export const thungRacRoutes = () => [
   // Trang «Thùng rác» (Đ6): chỉ Toàn quyền (ô `data.restore`). Đứng TRƯỚC `GET /api/orders/:id`.
+  // ADR-0288 Đ1: Quản trị cũng xem được khối này để «Xoá hẳn» (ô `order.purge`); «Khôi phục» vẫn chỉ Toàn quyền.
   route("GET", "/api/orders/thung-rac", "office", async ({ env, staff }) => {
-    if (!can(staff, "data.restore")) return CHI_TOAN_QUYEN();
+    if (!can(staff, "data.restore") && !can(staff, "order.purge")) return CHI_TOAN_QUYEN();
     const don = (await danhSachThungRac(env.DB)).map((r) => ({ id: r.id, maDon: r.order_code, tenHienThi: r.customer_name, nguoiXoa: r.nguoi_xoa, xoaLuc: r.deleted_at, lyDo: r.reason }));
     return json({ don } satisfies ThungRacDonResponse);
   }),

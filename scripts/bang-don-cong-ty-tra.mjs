@@ -1,6 +1,6 @@
-// LỆNH CHỈ ĐỌC cho chủ dự án — ADR-0290 (26/12/2026): TRƯỚC khi phát hành bản 3.122, xem trên bản chạy thật những đơn của đối tác theo CÁCH CŨ mà Tour Đảo đã trả lại tiền (lệnh «Công ty trả», hoặc yêu
+// LỆNH CHỈ ĐỌC cho chủ dự án — ADR-0290 (26/12/2026): TRƯỚC khi phát hành bản 3.123, xem trên bản chạy thật những đơn của đối tác theo CÁCH CŨ mà Tour Đảo đã trả lại tiền (lệnh «Công ty trả», hoặc yêu
 // cầu điều chỉnh loại «Quyết toán (nộp / trả)» chiều trả): Công nợ còn lại trên Phiếu trước, sau khi phát hành, và số theo sổ. Đơn không có trong bảng thì Phiếu không đổi số nào.
-// Chủ tự chạy; AI KHÔNG chạy lệnh nào trên bản chạy thật (CLAUDE.md §8). Đứng ở thư mục gốc kho tourdao-sales (nhánh có bản 3.122), gõ:
+// Chủ tự chạy; AI KHÔNG chạy lệnh nào trên bản chạy thật (CLAUDE.md §8). Đứng ở thư mục gốc kho tourdao-sales (nhánh có bản 3.123), gõ:
 //   node scripts/bang-don-cong-ty-tra.mjs --db remote
 // Lệnh CHỈ phát câu SELECT / WITH (bộ nối `dbChiDoc` của scripts/bang-don-doi-so-adr-0280.mjs từ chối mọi câu khác); không ghi gì. Kết quả chỉ có mã đơn, tên TỔ CHỨC đối tác, số tiền —
 // không tên người, không số điện thoại, không email. Số tính bằng CHÍNH hàm «Công nợ đại lý» của máy chủ. Bài kiểm: src/cong-ty-tra-don-cach-cu.test.ts.
@@ -38,7 +38,7 @@ export async function tinhBang(db, congNoNhieuDon) {
 const tien = (n) => `${n < 0 ? "−" : ""}${String(Math.abs(Math.trunc(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} ₫`;
 const CHU_LECH = { la: "  *** PHIẾU SAU KHÁC SỔ, BÁO LẠI PHIÊN THI CÔNG ***", co_gia_von: "  (khác sổ vì đối tác cũng là nhà cung cấp của đơn)", nguoi_doi_tac_giu: "  (khác sổ vì người của đối tác đang giữ tiền khách)" };
 export function inBang(b) {
-  const out = [`ĐƠN CÁCH CŨ MÀ TOUR ĐẢO ĐÃ TRẢ LẠI ĐỐI TÁC: ${b.dong.length} đơn — trong đó ${b.doiSo.length} đơn đổi Công nợ còn lại khi phát hành bản 3.122, ${b.lechLa.length} đơn Phiếu SAU vẫn khác sổ mà chưa rõ lý do`];
+  const out = [`ĐƠN CÁCH CŨ MÀ TOUR ĐẢO ĐÃ TRẢ LẠI ĐỐI TÁC: ${b.dong.length} đơn — trong đó ${b.doiSo.length} đơn đổi Công nợ còn lại khi phát hành bản 3.123, ${b.lechLa.length} đơn Phiếu SAU vẫn khác sổ mà chưa rõ lý do`];
   if (b.dong.length > 0) out.push("  mã đơn | đối tác | đã Hoàn thành | Tour Đảo đã trả lại | còn lại TRƯỚC | còn lại SAU | theo sổ");
   for (const d of b.dong) out.push(`  ${d.ma} | ${d.toChuc ?? "(cá nhân)"} | ${d.xong ? "rồi" : "chưa"} | ${d.coPhieu ? `${tien(d.daTraLai)} | ${tien(d.truoc)} | ${tien(d.sau)} | ${tien(d.so)}${d.truoc !== d.sau ? "  ← đổi" : ""}${d.lech ? CHU_LECH[d.lech] : ""}` : "đơn đã huỷ, không có Phiếu, không đổi gì"}`);
   out.push("", "Số âm = Tour Đảo cần trả lại đối tác. Lệnh này chỉ đọc, không ghi gì.");

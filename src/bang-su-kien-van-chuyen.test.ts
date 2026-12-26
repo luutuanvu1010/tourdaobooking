@@ -374,7 +374,8 @@ const TEP_CAU_CHUYEN = "src/modules/van-chuyen/chuyen-repo.ts";
 test("(d) câu ghi bảng chuyến chỉ khai ở chuyen-repo.ts và chỉ hàm dựng lô (dieu-phoi.ts) dùng", () => {
   const tatCa = tepTs("src");
   const coCau = tatCa.filter((f) => GHI_CHUYEN.test(maskSource(doc(f), { strings: false })));
-  assert.deepEqual(coCau, [TEP_CAU_CHUYEN], "câu SQL ghi bảng chuyến xuất hiện ngoài chuyen-repo.ts — lệnh mới phải đi qua hàm dựng lô có dòng trong bảng");
+  // ADR-0288 (chủ duyệt 2026-12-26): lệnh «Xoá hẳn» đơn có tệp câu riêng, chỉ chạy với đơn có vé xoá — không phải lệnh trên chuyến nên không có dòng trong bảng sự kiện.
+  assert.deepEqual(coCau, [TEP_CAU_CHUYEN, "src/modules/van-chuyen/xoa-han-repo.ts"], "câu SQL ghi bảng chuyến xuất hiện ngoài chuyen-repo.ts — lệnh mới phải đi qua hàm dựng lô có dòng trong bảng");
   const kb = khaiBao(maskSource(doc(TEP_CAU_CHUYEN), { strings: false }));
   const cau = [...kb].filter(([, t]) => GHI_CHUYEN.test(t)).map(([k]) => k);
   assert.ok(cau.length >= 20, `chỉ thấy ${cau.length} câu ghi bảng chuyến`);

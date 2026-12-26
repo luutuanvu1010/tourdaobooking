@@ -1,4 +1,4 @@
-// Thẻ «Đối tác nợ» trên nền cách ghi sổ mới (bản 3.121; ADR-0282, ADR-0283, ADR-0287): số trên thẻ phải là số của Phiếu công nợ ở mọi loại đơn — đơn cũ, đơn theo cách ghi sổ mới
+// Thẻ «Đối tác nợ» trên nền cách ghi sổ mới (bản 3.123; ADR-0282, ADR-0283, ADR-0287): số trên thẻ phải là số của Phiếu công nợ ở mọi loại đơn — đơn cũ, đơn theo cách ghi sổ mới
 // trước và sau bước «Đối tác đã trả đủ», một đối tác lẫn hai loại. Qua ứng dụng thật (SQLite tạm). `theKhopPhieu` so từng đơn, từng hàng, bốn ô tổng; số cứng trong bài là đáp án tính tay.
 // Đơn mẫu: 2 khách × 525.000 = 1.050.000 ₫, hoa hồng 5 % ⇒ đối tác phải trả 997.500 ₫. Tên là GIẢ.
 import { test } from "node:test";

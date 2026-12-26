@@ -134,7 +134,7 @@ export const LICH_SU_NOI_BO_AN = [
   // người nhận thấy qua hộp thông báo (tin đích danh), trang Nhật ký (Toàn quyền) vẫn đọc được.
   "org_member_mode_set", "order_member_submitted", "order_member_returned", "order_member_forwarded", "order_member_withdrawn",
   // ADR-0238 Đ1, Đ6: Xoá / Khôi phục đơn — đơn đã xoá rời mọi màn của mọi vai (kể cả người xoá); «audit trail để biết ai xoá gì» chỉ Toàn quyền đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
-  "order_trashed", "order_restored",
+  "order_trashed", "order_restored", "order_purged",
   // ADR-0238 Phần 2 (Task 3): Xoá / Khôi phục tài khoản, hồ sơ — không gắn đơn; chỉ Toàn quyền đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.
   "staff_trashed", "staff_restored", "party_trashed", "party_restored",
   // ADR-0264 Đ2: Xoá / Khôi phục phiếu đăng ký — không gắn đơn; chỉ Quản trị hệ thống đọc ở trang Nhật ký. Ẩn khỏi lịch sử đơn.

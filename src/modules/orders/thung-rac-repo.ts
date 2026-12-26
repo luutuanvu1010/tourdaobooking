@@ -84,7 +84,7 @@ const DANH_SACH = defineSql(
   "thung_rac_danh_sach",
   `SELECT t.order_id AS id, o.order_code, o.customer_name, COALESCE(s.label, '') AS nguoi_xoa, t.deleted_at, t.reason
    FROM ord_order_trash t JOIN orders o ON o.id = t.order_id LEFT JOIN v_stf_staff_label s ON s.id = t.deleted_by
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND o.purged_at IS NULL -- ADR-0288: đơn đã xoá hẳn không còn ở trang
    ORDER BY t.deleted_at DESC, t.order_id`,
 );
 export async function danhSachThungRac(db: D1Database): Promise<DonTrongThungRacRow[]> {

@@ -6,7 +6,7 @@
 
   Văn bản này AI soạn SAU các câu trả lời; các ý ghi (người soạn) và mục «Câu còn mở» chưa được hỏi riêng.
 - **Loại:** việc lớn (tiền). **Cửa:** hai chiều; không migration, không ô quyền mới, không loại dòng sổ mới, không sửa dòng dữ liệu nào.
-- **Số:** 0290 (26/12/2026: 0288 đã vào bản chính, 0289 ở một nhánh chưa gộp). Phát hành ở bản 3.122: số 3.121 đã dùng cho việc «Xoá hẳn đơn».
+- **Số:** 0290 (26/12/2026: 0288, 0289 đã vào bản chính). Phát hành ở bản 3.123: số 3.121, 3.122 nhắc trong hai câu hỏi đã dùng cho việc khác («Xoá hẳn» đơn, trang đơn của Đối tác).
 - **Quan hệ với quyết định cũ:** **bổ sung** ADR-0182 Đ1 mục 7, 9 và ADR-0280 Đ3 mục 2 (công thức «Đã thu» của đơn cách cũ chưa nói tới lần Công ty trả lại đối tác). **Không đụng** ADR-0283 Đ7 (đơn theo cách ghi sổ mới đã đọc từ sổ), ADR-0281 (tiền nộp trước không trả bằng «Công ty trả» được).
 
 ## Bối cảnh

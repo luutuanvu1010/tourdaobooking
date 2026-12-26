@@ -20,7 +20,7 @@ test("Toàn quyền: sáu nhóm con đúng thứ tự và đúng số mục", ()
 });
 
 test("Quản trị: năm nhóm con, không có nhóm Hệ thống", () => {
-  assert.deepEqual(khoiThietLap(thietLap(["ADMIN"])).map(tom), [`${DV}:5`, `${DT}:5`, `${VE}:2`, `${VC}:4`, `${TK}:2`]);
+  assert.deepEqual(khoiThietLap(thietLap(["ADMIN"])).map(tom), [`${DV}:5`, `${DT}:5`, `${VE}:2`, `${VC}:4`, `${TK}:3`]); // ADR-0288: Quản trị thấy «Dữ liệu đã xoá» (2 → 3)
 });
 
 test("Kế toán: ba nhóm con, đủ tám mục như cũ", () => {

@@ -678,7 +678,10 @@ const BANK_TXN_OF_CODE = defineSql(
    WHERE t.txn_code = ?1 AND r.reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM bil_payment_receipt x WHERE x.reverses_id = r.id)
    UNION ALL
    SELECT t.remittance_id AS receipt_id, a.order_id, a.amount, t.transferred_amount FROM bil_remittance_bank_txn t JOIN bil_agent_remittance a ON a.id = t.remittance_id
-   WHERE t.txn_code = ?1 AND a.status_code <> 'REJECTED'`,
+   WHERE t.txn_code = ?1 AND a.status_code <> 'REJECTED'
+   UNION ALL
+   -- ADR-0288 «Làm rõ» mục 2: phần tiền đã mất theo đơn xoá hẳn vẫn chiếm chỗ trong số thực chuyển (không mã đơn ⇒ không bao giờ là «cùng đơn»).
+   SELECT d.id AS receipt_id, '' AS order_id, d.purged_amount AS amount, d.transferred_amount FROM bil_purged_bank_txn d WHERE d.txn_code = ?1`,
 );
 export async function bankTxnOfCode(db: D1Database, ma: string): Promise<BankTxnRow[]> {
   return (await db.prepare(BANK_TXN_OF_CODE).bind(ma).all<BankTxnRow>()).results;

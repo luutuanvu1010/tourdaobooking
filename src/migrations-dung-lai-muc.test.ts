@@ -47,12 +47,20 @@ function dungTruoc(): DatabaseSync {
     && !x.endsWith("_thung_rac_ban_mot.sql")
     // Trừ 0238 (ADR-0270, tài khoản gốc): câu gieo và trigger đọc view `v_stf_staff_trash` của 0198 (không áp ở đây). Bảng một dòng của nó không liên quan bài này; kiểm R-STF-GOC-1
     // đọc view `v_stf_tai_khoan_goc` — đứng thay bằng view rỗng bên dưới (máy thử vốn không có dòng gốc).
-    && !x.endsWith("_tai_khoan_goc.sql"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
+    && !x.endsWith("_tai_khoan_goc.sql")
+    // Trừ 0243 (ADR-0288, «Xoá hẳn» đơn): dựng lại trigger của bảng `ord_service_terms_pax` (0116, không áp ở đây) — production luôn áp SAU 0097. Kiểm R-ORD-H1, R-ORD-XH-1, 2 đọc cột và hai
+    // bảng của nó — đứng thay ngay dưới (cột rỗng, view rỗng).
+    && !x.endsWith("_xoa_han_don.sql"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
   // Kiểm định kỳ (scripts/audit-checks.mjs) nay đọc ba số theo loại của bản chụp (ADR-0133): bảng rỗng, không khoá/trigger — để câu SQL chạy được ở trạng thái trước 0097 (0116 không áp ở đây).
   db.exec("CREATE TABLE ord_service_terms_pax (terms_id TEXT, adult_amount INTEGER, child_amount INTEGER, senior_amount INTEGER)");
   // Kiểm R-STF-XOA-2, R-STF-DAXOA-* đọc view `v_stf_staff_trash` của 0198 (không áp ở đây): view rỗng cùng tên cột — trước 0097 chưa có tài khoản nào ở Thùng rác, tập rỗng là đúng trạng thái
   // thật; mọi kiểm vẫn chạy cả trước lẫn sau. Chỉ đứng thay đúng đối tượng 0198 mà một kiểm đọc: thêm `pty_party_trash` (R-PTY-XOA-1, R-STF-DAXOA-3 đọc cột nguon) và `v_pty_party_trash`
   // (R-PTY-XOA-2, R-PTY-XOA-3) — cũng rỗng, đứng bằng VIEW nên không vào phép đếm «mọi bảng». `stf_staff_trash`: không kiểm nào đọc.
+  db.exec("ALTER TABLE orders ADD COLUMN purged_at TEXT");
+  db.exec("CREATE VIEW bil_purged_bank_txn AS SELECT NULL AS transferred_amount, NULL AS purged_amount WHERE 0"); // R-TIEN-1
+  for (const b of ["abg_purge_file", "bil_purge_file"]) db.exec(`CREATE VIEW ${b} AS SELECT NULL AS storage_key WHERE 0`); // R-PD-1
+  db.exec("CREATE VIEW ord_purge_ticket AS SELECT NULL AS order_id WHERE 0");
+  db.exec("CREATE VIEW ord_purge_log AS SELECT NULL AS order_id WHERE 0");
   db.exec("CREATE VIEW v_stf_staff_trash AS SELECT NULL AS staff_id, NULL AS deleted_at WHERE 0");
   db.exec("CREATE VIEW v_stf_tai_khoan_goc AS SELECT NULL AS staff_id, NULL AS valid_from_at WHERE 0"); // R-STF-GOC-1 đọc view này (0238 không áp ở đây)
   db.exec("CREATE VIEW pty_party_trash AS SELECT NULL AS party_id, NULL AS nguon, NULL AS restored_at WHERE 0");

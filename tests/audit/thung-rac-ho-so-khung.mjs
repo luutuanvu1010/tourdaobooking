@@ -1045,7 +1045,8 @@ export async function kiemPhanHoSo(phan) {
     const tqMoThang = laTq && r2.ganHoSo;
     const ngoaiLe = NGOAI_LE_CO_CHU_Y_HO_SO[k];
     // Ruling 28: ngoại lệ «chỉ Toàn quyền» mà ghế khác đọc được (S1 hay S2) ⇒ đỏ — route phải lọc, không giữ tên cho ghế đó.
-    if (ngoaiLe?.chiToanQuyen && !laTq && (la2xx(r1.status) || la2xx(r2.status))) ghiLoi(k, `${ten}: ngoại lệ chỉ Toàn quyền (ruling 28) mà ghế này nhận ${r1.status} / ${r2.status}`);
+    const quanTriDuoc = g === "ADMIN" && k === "GET /api/orders/thung-rac"; // ADR-0288 Đ1: Quản trị xem khối đơn để «Xoá hẳn»
+    if (ngoaiLe?.chiToanQuyen && !laTq && !quanTriDuoc && (la2xx(r1.status) || la2xx(r2.status))) ghiLoi(k, `${ten}: ngoại lệ chỉ Toàn quyền (ruling 28) mà ghế này nhận ${r1.status} / ${r2.status}`);
     // (a) dấu vết. Minor 1 của soát Task 6 phần 1 (ruling 29 chặt hai chiều): route có `giuTenBien` — biến thể KHÔNG kê không được dấu tên (ô chọn gộp chung route phải bỏ
     // người đã xoá); vòng sửa 1 Task 6 phần 2 (soát m6): biến thể không kê cũng không được MÃ, kể cả ghế nội bộ (ô chọn bỏ hẳn người đã xoá — không còn tên lẫn mã); biến thể kê theo
     // `dauVetDuocPhep` của route.

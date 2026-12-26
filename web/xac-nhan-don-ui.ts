@@ -27,8 +27,6 @@ export interface BoiCanhXacNhan {
   lamMoi: (thongBao?: { tone: "success" | "info"; text: string }) => Promise<void>;
   baoLoi: (err: unknown) => void;
   xoaBao: () => void;
-  /** Gửi đơn nhánh B xong: câu báo hiện TRƯỚC, rồi hộp ảnh tự mở như hôm nay (Đ13.7). */
-  moAnhXacNhan: () => void;
   /** Hạn chốt (phút trước giờ đón) máy chủ báo cho trang đơn; null = chưa có chính sách (không cảnh báo — máy chủ vẫn chặn lúc Còn vé). Bảng Còn vé xét «dưới hạn chốt» theo số này. */
   mocPhut: number | null;
 }
@@ -83,7 +81,7 @@ export function nutGuiDon(c: BoiCanhXacNhan, chan: string | null): HTMLButtonEle
     try {
       const r = await api<Api.GuiDonResponse>(`/api/orders/${encodeURIComponent(c.orderId)}/gui-don`, { method: "POST", body: {} });
       await c.lamMoi({ tone: "success", text: r.thongBao });
-      if (r.nhanh === "B") c.moAnhXacNhan();
+      // Hộp «Ảnh gửi khách» không tự mở sau «Gửi đơn» (nhập PR 14 của kho nhóm): chỉ câu báo; người dùng tự bấm «Xem ảnh gửi khách».
     } catch (err) {
       c.baoLoi(err);
     }

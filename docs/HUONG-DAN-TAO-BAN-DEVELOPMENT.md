@@ -9,10 +9,10 @@ Bản Development (bản thử, địa chỉ `dev.tourdao.vn`) là một Worker 
 
 ## Chuẩn bị
 
-Mọi lệnh chạy trong Terminal, đứng ở thư mục sau (là bản làm việc đang thi công; `wrangler.dev.jsonc` hiện chỉ có ở đây). Sau khi bản sửa được nhập vào bản chính trong kho mã, từ đó trở đi bạn chạy ở thư mục gốc `tourdao-sales`.
+Mọi lệnh chạy trong Terminal, đứng ở thư mục gốc của dự án (sửa 26/12/2026: `wrangler.dev.jsonc` đã nằm trong bản chính).
 
 ```bash
-cd /Users/tuanbao/Documents/Projects/ctytnhhtourdao/tourdao-sales/.claude/worktrees/compassionate-wing-38e61d
+cd /Users/tuanvu/Documents/projects/tourdaobooking
 ```
 
 Nếu máy chưa đăng nhập Cloudflare (đúng tài khoản Lưu Tuấn Vũ), chạy lệnh này trước.
@@ -30,6 +30,8 @@ npx wrangler d1 create tourdao-sales-dev-db --config wrangler.dev.jsonc
 ```
 
 ## Bước 2. Tạo sáu kho tệp
+
+Kiểm 26/12/2026: hai kho `tourdao-sales-dev-bien-lai` và `tourdao-sales-dev-anh-ban-giao` đã có trên Cloudflare, bỏ qua hai lệnh tạo chúng.
 
 Mỗi lệnh dưới đây tạo một kho. Chạy lần lượt từng lệnh; nếu wrangler hỏi sửa cấu hình thì trả lời **n**.
 

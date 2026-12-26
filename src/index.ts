@@ -14,6 +14,18 @@
 // chuyến (nhóm `dieu-xe` + tài xế có dòng lái lúc sự kiện) và gõ cửa tin chuyến (`dayGoCua` với `{ chuyen }`); hộp thông báo đọc dữ kiện qua `ctx.chuyenChoTin`.
 
 import { baoLoiDinhGio } from "./bao-loi-dinh-gio.ts";
+// ADR-0288 («Xoá hẳn» đơn): phần của từng module, ghép ở `lapRapXoaHan` bên dưới.
+import { goTepXoaHanAnhBanGiao, xoaHanAnhBanGiao } from "./modules/anh-ban-giao";
+import { verifyPinThrottled } from "./modules/auth";
+import { donDinhTien, goTepXoaHanBienLai, tomTatTienXoaHan, xoaHanSoTien } from "./modules/billing";
+import { xoaHanPhanCong } from "./modules/dispatch";
+import { xoaHanPhieuHoTro } from "./modules/feedback";
+import { xoaHanVanChuyen } from "./modules/van-chuyen";
+import { xoaHanVe } from "./modules/ve-dien-tu";
+import { error } from "./shared/http";
+import type { XoaHanCtx } from "./shared/router";
+import { CAU_XOA_HAN } from "./shared/xoa-han";
+import type { PhanXoaHan } from "./shared/xoa-han-sql";
 import { fetchBanDungThu, lamMoiNeuDenMoc } from "./ban-dung-thu.ts";
 import { laBanDungThu } from "./shared/ban-dung-thu.ts";
 // Soát tiền hằng ngày (Đợt 2 sau kiểm toán): gốc lắp ráp tiêm CHÍNH danh sách kiểm của script soát vào module audit (module không nhập scripts/).
@@ -81,6 +93,32 @@ async function chupHanSauGiuVe(env: Env, actor: StaffProfile, orderId: string): 
     await chupHanNeuDuVe(env.DB, orderId, async () => conThieuVe(env.DB, await dichVuChoVe(env.DB, orderId)), actor);
   } catch (e) { console.error("tinh_han_khi_du_ve_loi", orderId, e instanceof Error ? e.name : "loi"); }
 }
+/**
+ * «XOÁ HẲN» ĐƠN (ADR-0288 Đ3): ghép phần của từng module thành MỘT danh sách câu cho lô của orders (orders không import module nào ở đây), và gỡ tệp ảnh sau lô.
+ * Thứ tự có nghĩa: van-chuyen trước (điều kiện của nó đọc chặng của đơn), sổ tiền và phân công trước khi orders xoá dịch vụ mà chúng trỏ tới bằng khoá ngoại.
+ */
+const PHAN_XOA_HAN: readonly PhanXoaHan[] = [xoaHanVanChuyen, xoaHanVe, xoaHanAnhBanGiao, xoaHanPhieuHoTro, xoaHanSoTien, xoaHanPhanCong];
+
+/** Gỡ tệp còn ở hàng chờ của hai kho. Không ném: tệp gỡ hỏng ở lại hàng chờ, lần xoá hẳn sau hoặc việc định giờ `don-tep-xoa-han` chạy lại. */
+async function donTepXoaHan(env: Env): Promise<void> {
+  await goTepXoaHanBienLai(env);
+  await goTepXoaHanAnhBanGiao(env);
+}
+
+const lapRapXoaHan = (env: Env, request: Request, soDienThoai: string): XoaHanCtx => ({
+  tomTatTien: async (id) => ({ ...(await tomTatTienXoaHan(env.DB, id)), coDongTien: await donDaCoDongTien(env.DB, id) }),
+  donDinhTien: (id) => donDinhTien(env.DB, id),
+  dem: (id) => Promise.all(PHAN_XOA_HAN.map((p) => p.dem(env.DB, id))),
+  gac: (id, soDong) => PHAN_XOA_HAN.map((p, i) => p.gac(env.DB, id, soDong[i]!)),
+  xoa: (v) => PHAN_XOA_HAN.flatMap((p) => p.xoa(env.DB, v)),
+  // Xác nhận lại danh tính ngay trước mỗi lần chạy (Hiến pháp N5 điều kiện (1)); cùng bộ chống dò với đăng nhập.
+  kiemPin: async (pin) => {
+    const kq = await verifyPinThrottled(request, env, soDienThoai, pin);
+    return kq.ok ? null : kq.response.status === 401 ? error(401, "invalid_pin", CAU_XOA_HAN.pin_sai) : kq.response;
+  },
+  donTep: () => donTepXoaHan(env),
+});
+
 /** ADR-0278 Đ2 mục 4, 6: lượt Cron hỏi kho vé cho một đơn đang chờ hạn — còn thiếu không, ngày đi sớm nhất trong các dịch vụ còn thiếu. Đọc lỗi ⇒ null (bỏ qua lượt này). */
 const hoiVeChoHan = (env: Env): HoiVeChoHan => async (orderId) => {
   try {
@@ -871,6 +909,7 @@ const APP_OPTIONS: AppOptions = {
     veHangNgoaiDaMoCuaDon: (env, id) => veHangNgoaiDaMoCuaDon(env.DB, id), // ADR-0175 Đ2.6: cổng huỷ Trả sau còn nợ chỉ tính vé hãng ngoài
     // THÙNG RÁC (ADR-0238 Đ3, Đ4; ADR-0164 Đ2): lệnh Xoá đơn của orders hỏi ba điều của module khác — orders không import billing / van-chuyen / ve-dien-tu (khuôn isAssigned).
     donDaCoTien: (env, id) => donDaCoDongTien(env.DB, id),
+    xoaHan: lapRapXoaHan, // ADR-0288
     donConKhachTrenChuyenMo: (env, id) => soKhachTrenChuyenChuaXong(env.DB, id),
     donConVeMo: (env, id) => veDaCapChuaDongCuaDon(env.DB, id),
     donTrongThungRac: (env, id) => donTrongThungRac(env.DB, id), // cổng ghi đơn đã xoá (`chanGhiDonDaXoa` — ADR-0238 Đ1, ADR-0164 Đ4)
@@ -982,6 +1021,7 @@ export default {
     const viec = {
       // ADR-0242 Đ1.2: Cron thôi đồng bộ danh mục từ Google Sheet (Nền tảng là nguồn duy nhất).
       "don-anh-ve": donHangChoXoaVe(env),
+      "don-tep-xoa-han": donTepXoaHan(env), // ADR-0288 Đ3 mục 5: tệp ảnh của đơn đã xoá hẳn mà lần gỡ ngay sau lô chưa xong
       "nhac-han-tra-sau": nhacHanTraSauAnToan(env),
       "don-phieu-dang-ky": donPhieuDangKyDinhGio(env), // ADR-0208 Đ8 (đợt 1 Task 9): tác nhân dọn phiếu đăng ký
       "tinh-han-khi-du-ve": chupHanChoVeAnToan(env, hoiVeChoHan(env)), // ADR-0278 Đ2 mục 4, Đ3: lượt bắt bù hạn trả của đơn duyệt lúc chờ vé (tác nhân TINH_HAN_KHI_DU_VE)

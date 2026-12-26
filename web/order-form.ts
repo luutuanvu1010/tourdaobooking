@@ -1082,7 +1082,7 @@ async function luu(datGap?: { entry: Entry; legKey: string; than: { lyDo: LyDoDa
       }
     }
     // THAY mục lịch sử của form (không thêm): Back/bfcache không đưa người dùng về form đã lưu, nơi bấm Lưu lần hai sẽ POST /api/orders lần hai (đơn trùng).
-    // Đơn MỚI kèm `moi=1`: trang đơn tự mở hộp thoại "Xác nhận đơn để gửi khách" (ảnh PNG) một lần rồi bỏ tham số; đơn SỬA thì không.
+    // Đơn MỚI kèm `moi=1`: trang đơn bỏ tham số (hộp «Ảnh gửi khách» không còn tự mở — nhập PR 14 của kho nhóm); đơn SỬA thì không.
     // ADR-0136 Đ13: «Gửi đơn» = lưu rồi gửi. Đơn ĐÃ LƯU (có id) dù gửi hỏng: vào trang nháp vừa tạo kèm câu lỗi (`guiloi=1`; câu máy chủ để ở sessionStorage, không đưa lên địa chỉ),
     // không ở lại form — bấm lần hai trên form sẽ POST /api/orders lần hai (nháp trùng). Thành công: chỉ MỘT CHỮ CÁI nhánh (`gui=A|B`) lên địa chỉ — trang đơn dựng câu báo từ `CAU_BAO_GUI_DON`.
     if (!editId && guiDonKhiLuu && !datGap) {

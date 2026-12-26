@@ -31,7 +31,7 @@ async function demo(o: { nap?: boolean; bat?: boolean } = {}): Promise<W> {
   const w = world();
   const mau = await banMau();
   if (o.nap !== false) {
-    const xoa = w.sqlite.prepare("SELECT type, name FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%'").all() as { type: string; name: string }[];
+    const xoa = w.sqlite.prepare("SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view','trigger') AND name NOT LIKE 'sqlite_%'").all() as { type: string; name: string }[];
     w.sqlite.exec("PRAGMA foreign_keys = OFF");
     for (const v of xoa.filter((x) => x.type === "view")) w.sqlite.exec(`DROP VIEW "${v.name}"`);
     for (const t of xoa.filter((x) => x.type === "table")) w.sqlite.exec(`DROP TABLE "${t.name}"`);

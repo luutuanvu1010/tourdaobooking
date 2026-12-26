@@ -18,8 +18,8 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // Thẻ «Đối tác nợ» của Sổ công nợ — phần 1 của việc tách hai luồng tiền (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md, chủ duyệt 24/12/2026). Chỉ thêm
-    // hiển thị: KHÔNG migration, không đổi ô quyền, không ghi dòng sổ nào. Công thức «Công nợ đại lý» chỉ đổi ở đơn cách cũ đã có «Công ty trả» (ADR-0290, chủ 26/12/2026 «ok»). Số 3.121 và ngày là TẠM: chỉnh nếu bản khác phát hành trước.
-    version: "3.121",
+    // hiển thị: KHÔNG migration, không đổi ô quyền, không ghi dòng sổ nào. Công thức «Công nợ đại lý» chỉ đổi ở đơn cách cũ mà Tour Đảo đã trả lại đối tác (ADR-0290, chủ 26/12/2026 «ok», «sửa luôn»). Số 3.123 và ngày là TẠM: chỉnh nếu bản khác phát hành trước.
+    version: "3.123",
     date: "2026-12-26",
     items: [
       { kind: "moi", text: "Sổ công nợ có thêm thẻ «Đối tác nợ»: mỗi đối tác còn phải trả Tour Đảo bao nhiêu, cộng từ Phiếu công nợ của từng đơn, kể cả đối tác chưa có dòng nào trong sổ." },
@@ -27,6 +27,28 @@ export const CHANGELOG: readonly ReleaseNote[] = [
       { kind: "moi", text: "Khoản đối tác đã bấm «Đã chuyển tiền» mà Kế toán chưa xác nhận được ghi ngay trên hàng của đối tác, để không ai gọi đòi người đã chuyển." },
       { kind: "sua", text: "Đơn theo cách cũ mà Tour Đảo đã trả lại tiền cho đối tác: Phiếu công nợ nay trừ khoản đã trả, không còn báo nợ lại đối tác." },
       { kind: "doi", text: "Phiếu công nợ của đơn theo cách cũ: dòng «Tour Đảo nợ đại lý» nay ghi «Tour Đảo cần trả lại đối tác»." },
+    ],
+  },
+  {
+    // Nhập đợt 1 các PR của kho nhóm Tdbooking (PR 4, 14, một phần 5, 10, 11) và ADR-0289 (chủ 26/12/2026): trang đơn của Đối tác. KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
+    version: "3.122",
+    date: "2026-12-26",
+    items: [
+      { kind: "doi", text: "Đối tác xem đơn: khối «Thanh toán» nằm cuối trang và nói rõ số phải trả Tour Đảo; không còn khối «Hoa hồng của bạn»." },
+      { kind: "doi", text: "Đối tác xem đơn: nút thanh toán nay tên «Quét QR thanh toán», ngay dưới số còn phải trả; hết nợ thì tên «Xem phiếu công nợ»." },
+      { kind: "moi", text: "Đơn chưa xác nhận của đối tác: khối «Thanh toán» có số dự kiến phải trả, gồm phí đưa đón nếu đối tác chịu phí." },
+      { kind: "doi", text: "Lập đơn hoặc «Gửi đơn» xong, hộp «Ảnh gửi khách» không tự mở nữa; bấm nút trên trang đơn khi cần gửi ảnh cho khách." },
+      { kind: "doi", text: "Trang đơn gọn hơn: Email và Ghi chú của khách chỉ hiện khi có; «Phần đối tác» bỏ dòng «Người hưởng»." },
+    ],
+  },
+  {
+    // ADR-0288 (chủ duyệt 26/12/2026): «Xoá hẳn» đơn từ «Dữ liệu đã xoá». CÓ một migration (0243).
+    version: "3.121",
+    date: "2026-12-26",
+    items: [
+      { kind: "moi", text: "Trang «Dữ liệu đã xoá» có nút «Xoá hẳn» cho từng đơn hoặc nhiều đơn đã chọn. Đơn mất hẳn cùng tiền của đơn, không khôi phục được." },
+      { kind: "moi", text: "Trước khi «Xoá hẳn», máy nêu số tiền sẽ mất và hỏi lý do, mã PIN. Đơn có tiền thì phải xác nhận chứng từ đã được lưu." },
+      { kind: "doi", text: "Quản trị mở được trang «Dữ liệu đã xoá» để xoá hẳn đơn. «Khôi phục» vẫn chỉ Quản trị hệ thống làm được." },
     ],
   },
   {

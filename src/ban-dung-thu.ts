@@ -158,7 +158,7 @@ export async function lamMoiBanDungThu(env: EnvDungThu, nowMs: number): Promise<
   if (banThu?.commit !== banMau.commit) return { ok: false, lyDo: "bản mẫu không cùng lần dựng với mã đang chạy" };
 
   const db = env.DB;
-  const hien = ((await db.prepare("SELECT type, name FROM sqlite_master").all()).results ?? []) as { type: string; name: string }[];
+  const hien = ((await db.prepare("SELECT type, name, sql FROM sqlite_master").all()).results ?? []) as { type: string; name: string; sql: string | null }[];
   let xoa: string[];
   try { xoa = loXoaHet(hien); } catch (e) { return { ok: false, lyDo: e instanceof Error ? e.message : "tên lạ" }; }
   const at = nowMs;

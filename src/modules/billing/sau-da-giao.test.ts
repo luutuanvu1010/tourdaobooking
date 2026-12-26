@@ -117,6 +117,9 @@ const NGOAI_LE: { route: string; lyDo: string; than: unknown; maMongDoi: string 
     than: {},
     maMongDoi: "ly_do",
   },
+  // ADR-0288 (chủ duyệt 2026-12-26: «Mọi đơn kể cả đơn có tiền»): xoá hẳn đơn đang ở «Dữ liệu đã xoá», kể cả đơn đã Đã giao. Bằng chứng chạy thật: src/xoa-han-don.test.ts.
+  { route: "POST /api/orders/xoa-han", lyDo: "ADR-0288 Đ1: mọi đơn ở «Dữ liệu đã xoá», không theo mã đơn trên đường dẫn", than: {}, maMongDoi: "invalid_input" },
+  { route: "POST /api/orders/xoa-han/xem-truoc", lyDo: "ADR-0288 Đ2: chỉ đọc (xem trước)", than: {}, maMongDoi: "invalid_input" },
 ];
 /** Route mà Toàn quyền KHÔNG qua được chốt riêng của route (không phải ô quyền) — gọi bằng người duy nhất qua được chốt; kỳ vọng vẫn là 409 order_delivered. */
 const NGUOI_GOI: Record<string, string> = { "POST /api/orders/:id/handler-refuse": HDV };
@@ -131,8 +134,8 @@ test("NT-F7: danh sách route ghi của orders + dispatch (sinh từ module th�
   for (const n of NGOAI_LE) assert.ok(!(n.route in CA) && !MIEN.some((m) => m.route === n.route), `route vừa là ngoại lệ vừa ở CA/MIEN: ${n.route}`);
   assert.deepEqual(
     NGOAI_LE.map((n) => n.route),
-    ["POST /api/tra-sau/don/:id/an-han", "POST /api/orders/:id/xoa", "POST /api/orders/:id/khoi-phuc"],
-    "ngoại lệ sau «Đối tác đã trả đủ» chỉ có đúng «Ân hạn» (ADR-0181), Xoá / Khôi phục (ADR-0165 Đ1, ADR-0238 Đ6) — thêm mục phải có ADR chủ duyệt",
+    ["POST /api/tra-sau/don/:id/an-han", "POST /api/orders/:id/xoa", "POST /api/orders/:id/khoi-phuc", "POST /api/orders/xoa-han", "POST /api/orders/xoa-han/xem-truoc"],
+    "ngoại lệ sau «Đối tác đã trả đủ» chỉ có đúng «Ân hạn» (ADR-0181), Xoá / Khôi phục (ADR-0165 Đ1, ADR-0238 Đ6), Xoá hẳn (ADR-0288) — thêm mục phải có ADR chủ duyệt",
   );
   const thieu = that.filter((k) => !(k in CA) && !MIEN.some((m) => m.route === k) && !NGOAI_LE.some((n) => n.route === k));
   assert.deepEqual(thieu, [], "route ghi mới của orders/dispatch phải có dòng ở CA (quyết định: bị khoá sau Đã giao) hoặc miễn trừ có lý do");

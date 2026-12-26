@@ -107,7 +107,8 @@ test("danh sách cột tiền khớp lược đồ: cột số nào có tên gi�
   // ADR-0273 (17/12): + 2 mức trần của bil_credit_approval_policy và 3 cột bản chụp của ord_credit_approval (công nợ lúc duyệt, hai mức trần), đều rào bằng CHECK ⇒ 60.
   // ADR-0284 (25/12): + orders.collect_on_behalf_amount («nhờ Tour Đảo thu hộ») rào bằng CHECK ⇒ 61.
   // ADR-0283 (25/12): + bil_posting.collected_snapshot (số thu hộ chụp trên phiếu chốt) rào bằng CHECK ⇒ 62.
-  assert.equal(tien.length, 62);
+  // ADR-0288 (26/12): + bil_purged_bank_txn.transferred_amount, purged_amount rào bằng CHECK ⇒ 64.
+  assert.equal(tien.length, 64);
 });
 
 test("cột tiền rào bằng CHECK: câu tạo bảng có điều kiện typeof(cột) = 'integer' cho đúng cột đó", () => {

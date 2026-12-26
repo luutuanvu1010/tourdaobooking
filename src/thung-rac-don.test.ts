@@ -273,7 +273,7 @@ test("Trọng tâm 2: xoá hai lần liên tiếp → lần hai 409 da_xoa, ch�
   assert.equal(soNhatKy(w, d.id, "order_restored"), 1);
 });
 
-test("tiêu chí 5: Toàn quyền GET /api/orders/thung-rac → 200 có đơn vừa xoá (ai xoá, lúc nào, lý do); router không bắt «thung-rac» làm :id; người khác → 403; nhật ký có mã đơn + lý do, không tên / SĐT khách", async () => {
+test("tiêu chí 5: Toàn quyền GET /api/orders/thung-rac → 200 có đơn vừa xoá (ai xoá, lúc nào, lý do), Quản trị cũng 200 (ADR-0288); router không bắt «thung-rac» làm :id; người khác → 403; nhật ký có mã đơn + lý do, không tên / SĐT khách", async () => {
   const w = setup();
   const d = await donXacNhan(w, A);
   const conSong = await donXacNhan(w, A);
@@ -289,7 +289,9 @@ test("tiêu chí 5: Toàn quyền GET /api/orders/thung-rac → 200 có đơn v�
   assert.equal(dong.lyDo, LY_DO);
   assert.match(dong.xoaLuc, /^\d{4}-\d{2}-\d{2}T/);
   assert.ok(!r.json.don.some((x: { id: string }) => x.id === conSong.id), "đơn còn sống không ở Thùng rác");
-  for (const as of [QT, ADM, A]) assert.equal((await w.call("GET", "/api/orders/thung-rac", { as })).status, 403, as);
+  // ADR-0288 Đ1 (chủ duyệt 2026-12-26): Quản trị cũng xem khối «Đơn hàng» để «Xoá hẳn»; vẫn không «Khôi phục» (tiêu chí 1, 12 ở trên).
+  for (const as of [QT, ADM]) assert.equal((await w.call("GET", "/api/orders/thung-rac", { as })).status, 200, as);
+  for (const as of [A, ACC]) assert.equal((await w.call("GET", "/api/orders/thung-rac", { as })).status, 403, as);
   const nk = w.q("SELECT detail, target_id, staff_id FROM audit_log WHERE order_id = ? AND action = 'order_trashed'", d.id) as { detail: string; target_id: string; staff_id: string }[];
   assert.equal(nk.length, 1);
   assert.equal(nk[0]!.staff_id, QT);
