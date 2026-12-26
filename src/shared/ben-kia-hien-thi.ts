@@ -141,6 +141,9 @@ export const cauTranCoDongVuot = (tran: number): string =>
     ? "Chưa giảm giá được: mức hoa hồng của dịch vụ trong đơn đang vượt giá bán — nhờ Kế toán xem lại."
     : `Giảm tối đa ${tran.toLocaleString("vi-VN")} ₫ (không tính dịch vụ có mức hoa hồng vượt giá bán — nhờ Kế toán xem lại).`;
 
+/** Câu trần khi CHÍNH đối tác đọc (ADR-0295 E1: màn của đối tác không nói hoa hồng): vẫn nói số tối đa vì họ cần biết để sửa ô, không nói số đó từ đâu ra. */
+export const cauTranDoiTac = (tran: number): string => (tran === 0 ? "Đơn này chưa giảm giá được." : `Giảm tối đa ${tran.toLocaleString("vi-VN")} ₫ cho đơn này.`);
+
 /** Lý do giữ đơn `stale` (Task 9, M-5: đơn vừa đổi giữa hai lần đọc) ⇒ trang đơn đặt nút «Tải lại» cạnh câu. */
 export const lyDoCanTaiLai = (ma: string): boolean => ma === "stale";
 
@@ -150,8 +153,8 @@ export const lyDoCanTaiLai = (ma: string): boolean => ma === "stale";
  * Thực tập) trần 0 ⇒ khoá. Máy chủ vẫn kiểm lại khi lưu (`viPhamTranGiamGia`).
  */
 export function oGiamGiaChiGiaDanhMuc(v: { laDoiTac: boolean; laThucTap: boolean; duocHuong: boolean }): { khoa: boolean; cau: string } {
-  if (v.laDoiTac && !v.laThucTap && v.duocHuong) return { khoa: false, cau: "Giảm giá được tới mức hoa hồng của đơn (hoa hồng của bạn); Nền tảng báo số cụ thể nếu vượt khi lưu." };
-  if (v.laDoiTac) return { khoa: true, cau: "Chỉ giảm được trên đơn bạn hưởng hoa hồng." };
+  if (v.laDoiTac && !v.laThucTap && v.duocHuong) return { khoa: false, cau: "Giảm giá được tới một mức tối đa của đơn; Nền tảng báo số cụ thể nếu vượt khi lưu." };
+  if (v.laDoiTac) return { khoa: true, cau: "Đơn này không giảm giá được." };
   return { khoa: true, cau: "Tài khoản Thực tập không được giảm giá." };
 }
 
@@ -159,8 +162,8 @@ export function oGiamGiaChiGiaDanhMuc(v: { laDoiTac: boolean; laThucTap: boolean
  * Câu trần dưới ô giảm giá khi SỬA đơn đã lưu có người hưởng (số từ `GET …/thuong-mai`): `tong` = tổng hoa hồng TÍNH VÀO TRẦN (`tongTinhTran`, dòng vượt thành tiền đã tính 0); null = còn dịch vụ
  * thiếu mức ⇒ không đoán số (máy chủ báo khi lưu). `coDongVuot` = đơn có dịch vụ vượt thành tiền ⇒ câu nói rõ số đó không tính dịch vụ vượt (ADR-0161 Đ5).
  */
-export const cauTranGiamGiaForm = (tong: number | null, coDongVuot = false): string | null =>
-  tong === null ? null : `${coDongVuot ? cauTranCoDongVuot(tong) : CAU_TRAN_HOA_HONG(tong)} Số này theo đơn đã lưu; đổi dịch vụ hay số khách thì Nền tảng tính lại khi lưu.`;
+export const cauTranGiamGiaForm = (tong: number | null, coDongVuot = false, laDoiTac = false): string | null =>
+  tong === null ? null : `${laDoiTac ? cauTranDoiTac(tong) : coDongVuot ? cauTranCoDongVuot(tong) : CAU_TRAN_HOA_HONG(tong)} Số này theo đơn đã lưu; đổi dịch vụ hay số khách thì Nền tảng tính lại khi lưu.`;
 
 /**
  * Khối «Chờ đối chiếu» ở Trang chủ (vòng sửa người kiểm Task 12, Minor 1): người ghi sổ (`ledger.write`) KHÔNG giữ quyền Đối tác — tài khoản lai Kế toán + Đối tác

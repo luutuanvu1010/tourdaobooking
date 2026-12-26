@@ -1,0 +1,91 @@
+# Sổ thi công: dọn bề mặt giao diện theo vai (26–27/12/2026)
+
+Nhánh `claude/gon-giao-dien-theo-vai`, worktree `.claude/worktrees/gon-giao-dien-theo-vai`, gốc `origin/main` = bản 3.127.
+Người thi công thứ nhất dừng giữa chừng vì hết ngữ cảnh; người thứ hai nối tiếp từ 27/12/2026. **Chưa ai kiểm độc lập.**
+
+## Lời chủ dự án 26/12/2026 (nguyên văn)
+- «rà lại giao diện (bề mặt) của trang chi tiết Đơn, xem trường nào không cần thiết thì loại bỏ, bố cục đã hợp lý chưa, nhìn đã ổn chưa, qua đó rà soát lại màn hình của tất cả các vai để tránh việc hiển thị dư thừa thông tin theo vai đó»
+- «duyệt đề xuất, đồng thời đổi nút Phiếu Công Nợ thành Nút "Quét QR thanh toán" , form QR thanh toán cũng chỉ hiển thị thông tin cần thiết và tối thiểu, đang bị dư. Trong giao diện Đơn hàng chi tiết của đối tác, cũng hiển thị gọn hơn, chỉ hiện thông tin cần thiết nhất»
+- «Tóm lại , ở giao diện của vai đối tác, không hiện phần hoa hồng, chỉ hiện phần liên quan trực tiếp giữa đối tác và công ty Tour Đảo, đối với phần hiển thị giữa đối tác và khách lẻ thì hiển thị trên hoá đơn gửi khách lẻ»
+
+## Lời chủ dự án 27/12/2026 (điều phối chuyển, nguyên văn)
+- «(1) Đổi "Xem ảnh gửi khách" thành "Biên lai khách lẻ" , có luôn nút Đóng biên lai sau khi mở»
+- Chủ nói màn của Kế toán không cần «Quét QR thanh toán» (điều phối thuật lại). Đợt này: Kế toán thuần GIỮ nút tên «Phiếu công nợ» như 3.127 vì xác nhận / từ chối khoản nộp nằm trong phiếu; bỏ hẳn nút đi cùng đợt bố cục sau.
+
+## Phạm vi
+- F1: «Xem ảnh gửi khách» → «Biên lai khách lẻ» (mọi vai, mọi màn, câu nhắc, Hướng dẫn, Trợ lý, bảng tham chiếu); hộp có nút «Đóng» ở chân cho mọi vai. «Tạo biên nhận cho khách»: cùng việc thì chung tên, khác việc thì giữ và báo. Không đổi chữ «biên lai» của ảnh chuyển khoản; liệt kê chỗ hai nghĩa đứng gần. Chữ trên ảnh gửi khách giữ nguyên.
+- A (trang đơn) — đã commit `f17d02415`. Chỉ soát lại.
+- B (màn khác) — đã commit `700dfd88b`. Chỉ soát lại.
+- C1 HDV ẩn «Phần đối tác», số đối tác nợ; C2 máy chủ thôi gửi giá bán + số đối tác nợ cho HDV ở đơn cách ghi sổ mới; C4 đối tác ẩn «Đang giữ đơn… Ai xử lý» khi không phải họ, «Đang nợ» của Trả sau; C5 Trang chủ Bán hàng chỉ tính đơn mình; C6 tài xế không thấy câu giá thuê xe; C7 khối «Phần mềm kế toán: Chưa nhập»; C8 nút viền ở đơn nháp.
+- D1 nút «Quét QR thanh toán» / «Xem phiếu công nợ», «QR khách trả»; D2 form QR gọn.
+- E1 đối tác không thấy hoa hồng ngoài trang chi tiết đơn (máy chủ: chỉ LIỆT KÊ); E5 thẻ đơn của đối tác hiện số còn phải trả.
+- KHÔNG làm: đổi bố cục khối trang đơn; bỏ giá bán/tiền khách khỏi trang đơn của Đối tác; chuyển chỗ sửa «khách đã trả»; trang Tôi của Quản trị; Lối tắt; Cấp độ đại lý; quyền, công thức tiền, migration.
+
+## Trạng thái (cập nhật sau mỗi nhóm)
+| Mục | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| A | đã commit, chưa soát | f17d02415 | |
+| B | đã commit, chưa soát | 700dfd88b | |
+| Kịch bản Chrome A, B | đã commit | 991232fc5 | |
+| C1–C8 | DỞ, chưa lưu (30 tệp sửa + `src/shared/an-gia-hdv.ts`, `src/hdv-khong-nhan-gia.test.ts`) | | người thứ hai đang đọc lại |
+| D1, D2 | DỞ trong `web/order.ts` (đã có tên nút, form gọn); còn: Kế toán thuần giữ «Phiếu công nợ» | | |
+| F1 | chưa | | |
+| E1, E5 | chưa rõ | | |
+| ADR mới, nhật ký thay đổi, SYSTEM-DESIGN, runbook | chưa | | |
+| Kiểm (typecheck, npm test, e2e, Chrome, đo khung) | chưa | | |
+
+## Ruling, giả định, nợ
+- 27/12: đọc lại việc dở. typecheck 0 lỗi; `src/hdv-khong-nhan-gia.test.ts` 6/6. Phần dở đã có: C1, C2 (máy chủ + bài quét), C4, C5, C6, C7, C8, D1, D2, E1 (khối tính thử, câu trần giảm giá, Hướng dẫn). Chưa thấy: E5, bài kiểm cho C4–C8/D/E1, tài liệu.
+- ADR kế tiếp = 0295 (không nhánh nào khác có số ≥ 0295, kiểm 27/12).
+- F1: «Tạo biên nhận cho khách» và «Xem ảnh gửi khách» là MỘT nút (`data-action="send-confirmation"`, `web/order.ts` ~2053), cùng hộp `web/confirmation-dialog.ts` ⇒ dùng chung tên «Biên lai khách lẻ». Nút «Đóng» chân hộp: `confirmation-dialog.ts:152` đang chỉ cho Đối tác.
+- E5: thẻ đơn của Đối tác đã hiện số nợ (`noDoiTac`, ADR-0280) ở dòng chính; còn dòng «Tổng <giá bán>» trong phần xổ xuống (`web/order-card.ts:173`) ⇒ ẩn với tài khoản Đối tác.
+
+### Rà hoa hồng còn tới tài khoản Đối tác (trợ lý chỉ đọc, 27/12; chưa kiểm lại từng dòng)
+Giao diện còn lộ chữ:
+1. `src/modules/orders/price-guards.ts:50` `PARTNER_DISCOUNT_MESSAGE` («…chính bạn được hưởng hoa hồng…») — đối tác giảm giá ở đơn mình không hưởng.
+2. `/help` in toàn bộ `CHANGELOG` không lọc vai (`web/help.ts:34`); `changelog.ts:589` còn liên kết bài `doi-tac/xem-hoa-hong-cua-ban` (bài đã đổi tên ⇒ liên kết chết, `changelog.test.ts` có thể đỏ).
+3. Trợ lý: kho không lọc theo vai (`src/shared/tro-ly.ts:208`); `tro-ly-cau-truc.ts:51` «Vai trò Đối tác làm được gì» có chữ hoa hồng ở phần «Không làm được»; nguồn `tro-ly-cau-truc-ten.ts`.
+4. Trang công khai `/dang-ky` (`trang-gioi-thieu-noi-dung.ts:36,47,48,50,67`, `noi-dung-gioi-thieu.ts:130`) — cần chủ quyết.
+5. Hiếm: `orders/service.ts:555,560` (409 bên đặt không hưởng); `price-guards.ts:223` và `billing/service.ts:233` chỉ tài khoản kiêm vai.
+Máy chủ còn gửi (LIỆT KÊ, chưa cắt):
+- `POST /api/orders/tinh-thu`: `doiTac.dong[].hoaHong`, `doiTac.tong.hoaHong` (`orders/tinh-thu.ts:52`).
+- `GET /api/orders/:id/thuong-mai`: `doiTac.dong[].hoaHong`, `doiTac.tong.hoaHong` (`orders/thuong-mai.ts:176`); form Sửa đơn dùng để tính câu trần (`web/order-form.ts:1922`) ⇒ cắt thì máy chủ phải trả sẵn số trần.
+- `GET /api/orders/:id`: `canhBaoGiamGia.vuot` (suy ngược được).
+- `GET /api/orders/:id/payments`: `lyDoChuaGiao.cau` có chữ «hoa hồng» (`billing/rules.ts:1174`).
+- Hai route đầu còn gửi `thanhTien` và `giaDaiLy` (hiệu = hoa hồng). `cauTranDoiTac` hiện «Giảm tối đa X ₫», X = tổng hoa hồng.
+- 27/12 `npm test` trên việc dở: thoát 1, 34 bài đỏ (13450 xanh). Đều là bài khoá chữ / hành vi cũ mà việc dở đổi; commit WIP để giữ việc, sửa dần theo nhóm:
+  - bảng khớp mã: điều 1, 3, 4 (nút đã khai đúng tên; nút ghi/nút chính có dòng; đường lệnh và mã nhật ký còn thật
+  - docs/BANG-THAM-CHIEU.md khớp bản sinh (chạy `npm run tham-chieu`)
+  - số nút lệch bảng động từ → cấp nút không vượt trần
+  - CT-6: «Người phụ trách» và «Hướng dẫn viên» sang cột phụ ngay dưới «Thanh toán»; «Phần mềm kế toán» xuống cuối
+  - ADR-0280 tiêu chí 9: ô tổng «Còn thiếu tiền» — đơn ở tiêu chí 1 góp 700.000 ₫ vào tổng của Kế toán thuần, Quản
+  - giao diện ẩn/hiện hỏi bảng quyền can(), không hỏi thẳng mã quyền văn phòng/quản trị; mỗi mục cho phép còn khớp
+  - trang đơn: ẩn dòng 0 ₫ và dòng trống; KHÔNG ẩn tổng, đã thu, còn lại, công nợ
+  - tệp mã bài dựa vào đổi mà chưa xem lại bài ⇒ đỏ
+  - Task 7 C-5 (ADR-0079): hoa hồng 790.000 — giảm 800.000 ⇒ 400 «Giảm tối đa 790.000 ₫ (bằng hoa hồng của đơn).»,
+  - C-5 (ADR-0079): đơn đại lý hoa hồng 790.000 — Bán hàng, Quản trị, Đối tác giảm 800.000 ⇒ 400 «Giảm tối đa 790.
+  - sổ vàng trần giảm giá LỚP 2: SV-TG-01 — Bán hàng và Đối tác: giảm 200000 nhận, +1 ₫ ⇒ 400 đúng câu của sổ vàng
+  - sổ vàng trần giảm giá LỚP 2: SV-TG-02 — Bán hàng và Đối tác: giảm 0 nhận, +1 ₫ ⇒ 400 đúng câu của sổ vàng; lập
+  - sổ vàng trần giảm giá LỚP 2: SV-TG-03 — Bán hàng và Đối tác: giảm 300000 nhận, +1 ₫ ⇒ 400 đúng câu của sổ vàng
+  - hoa hồng đúng BẰNG thành tiền vẫn tính vào trần: vé 2 × 300.000 mức 300.000 mỗi khách (= thành tiền) + tour 30
+  - tiêu chí 7: mức nhóm 500.000 đ/khách, vé 300.000 đ — Bán hàng và Đối tác giảm 1 đ đều bị từ chối bằng câu nói 
+  - Gửi đơn (nhánh B) của Đối tác: nháp giảm 50.000 đ trong trần 60.000 đ, rồi mức nhóm 500.000 đ/khách vừa có hiệ
+  - form lập / sửa đơn — ô giảm giá của tài khoản chỉ giá danh mục: Đối tác ĐƯỢC HƯỞNG (máy chủ ép bên đặt về mình
+  - trang đơn và route danh sách Đơn hàng hỏi đúng hàm đó; trang đơn không tự ghép điều kiện ẩn
+  - mục nhật ký có lối sang bài hướng dẫn: id và tên phải khớp bài thật (đổi tên bài mà quên ⇒ đỏ)
+  - A2: mọi [[Tên nút]] trong hướng dẫn còn nguyên văn (nguyên chuỗi) trong mã giao diện (đổi tên nút mà quên hướn
+  - khoiTinhThu: không phí ⇒ ba dòng
+  - khoiTinhThu: có phí ⇒ bốn dòng
+  - khoiTinhThu: phí chưa tính được ⇒ câu, không số 0
+  - khoiTinhThu: thiếu mức ⇒ «Chờ Công ty cài mức» ở cả hai dòng
+  - khoiTinhThu: phí đang áp mà ra 0 đồng (chương trình miễn phí) là số thật ⇒ hiện 0, không phải câu «chưa tính đ
+  - khoiTinhThu: vừa thiếu mức vừa phí chưa tính được ⇒ «Bạn trả Công ty» nói thiếu mức (đứng trước), dòng phí nói
+  - khoiTinhThu: dòng có giá trị là CÂU (chưa tính được, chờ cài mức) mang laCau — màn vẽ hàng thường để câu xuống
+  - số lạ toàn Nền tảng: tài khoản giữ quyền Đối tác (thuần và MỌI tài khoản lai) hay không có ô xem tương ứng KHÔ
+  - sổ vàng sổ đại lý — C-5: trần giảm giá = tổng hoa hồng tính bằng hoaHongDong; từng lần nhập giảm giá ra đúng k
+  - H3: tài khoản Đối tác — «Nhập khoản thu» chèn ngay sau dòng «Còn lại»; đường trao nút phiếu công nợ cho khối h
+  - khối tính thử: phần nối trình duyệt
+  - tài khoản Đối tác không còn khối «Hoa hồng của bạn» ở trang đơn; văn phòng giữ «Phần đối tác»
+  - nút phiếu công nợ của Đối tác: tên «Quét QR thanh toán», đứng ngay dưới dòng công nợ; đơn không có dòng đó thì
+  - nút «Đóng» cho Đối tác ở hộp «Ảnh gửi khách» và ở «Phiếu công nợ với Tour Đảo»: nút phụ, chỉ đóng hộp
+(ghi dần)

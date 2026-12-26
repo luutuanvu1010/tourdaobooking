@@ -523,7 +523,8 @@ const chuDauThuong = (s: string): string => s.charAt(0).toLocaleLowerCase("vi-VN
  */
 function dongDangCho(staff: Staff, t: TheViec): HTMLElement {
   // Nhãn phạm vi (CHANGE-GUIDE bẫy 59(3)): số "Toàn công ty" và "Của tôi" đứng cạnh nhau thì dòng nào cũng mang nhãn — cùng viên `.dash-pham-vi` của ô số, bảng chung `PHAM_VI_O_TRANG_CHU`.
-  const phamVi = h("span", { class: `dash-pham-vi is-${PHAM_VI_O_TRANG_CHU[KHOA_PHAM_VI[t.khoa]] === "CUA_TOI" ? "cua-toi" : "cong-ty"}`, "data-pham-vi": PHAM_VI_O_TRANG_CHU[KHOA_PHAM_VI[t.khoa]] }, NHAN_PHAM_VI[PHAM_VI_O_TRANG_CHU[KHOA_PHAM_VI[t.khoa]]]);
+  const pv: PhamVi = t.cuaToi ? "CUA_TOI" : PHAM_VI_O_TRANG_CHU[KHOA_PHAM_VI[t.khoa]];
+  const phamVi = h("span", { class: `dash-pham-vi is-${pv === "CUA_TOI" ? "cua-toi" : "cong-ty"}`, "data-pham-vi": pv }, NHAN_PHAM_VI[pv]);
   const thuoc = { class: t.so === null ? "dash-dc-dong is-loi" : "dash-dc-dong", "data-khoa": t.khoa, "data-tone": t.tone };
   if (t.so === null) {
     // Dòng lỗi giữ nguyên cấu trúc chữ cũ (viên phạm vi cạnh nhãn): chữ nút này được khoá ở danh sách bỏ qua của bảng tham chiếu (src/shared/bang-tham-chieu-viec.ts) theo đúng thứ tự con.
@@ -846,7 +847,7 @@ function renderSoDienThoai(staff: Staff, data: Api.DashboardResponse, unpaid: Ap
   replaceChildren(
     byId("dash-so"),
     unpaid
-      ? oSo("money", "Còn thiếu", PHAM_VI_O_TRANG_CHU.conThieu, vnd(unpaid.total), unpaid.count === 0 ? "Không có đơn nào" : `${unpaid.count} đơn`, "dash-so-thieu")
+      ? oSo("money", "Còn thiếu", unpaid.cuaToi ? "CUA_TOI" : PHAM_VI_O_TRANG_CHU.conThieu, vnd(unpaid.total), unpaid.count === 0 ? "Không có đơn nào" : `${unpaid.count} đơn`, "dash-so-thieu")
       : oSo("money", "Còn thiếu", PHAM_VI_O_TRANG_CHU.conThieu, "—", "Chưa tải được số"),
     ...(cuaToi
       ? [

@@ -18,6 +18,7 @@ import { kiemGioLenh, ketThucTruoc, vaoGio, type NenGio } from "./dieu-phoi-gio"
 import { lyDoGiuCuaChuyen } from "./dieu-phoi-dto";
 import { CHUYEN_CU, chanDaoMoi, chanToiDiemTra, chayLo, loi409 } from "./dieu-phoi-route";
 import { chinhSachHienHanh, currentDispatchPolicy } from "./repository";
+import { CAU_CHUA_DU_CHO_TAI_XE } from "./tai-xe-dto";
 import type { DoiThuTuThan, KetThucGianDoanThan, TienDoThan } from "./dieu-phoi-than";
 
 const NGAY_MS = 86_400_000;
@@ -87,7 +88,7 @@ export async function lenhXuatBen(
   // ADR-0104 Đ1 mục 9 ★: ai xử lý khoảng nghỉ / nghỉ thiếu / cam kết theo mốc của chuyến lúc lệnh chạy (`lyDoGiuCuaChuyen` — cùng hàm với màn).
   // A4 CAO-1 (phiếu kiểm độc lập 12/10): `chiCauGoc` = người bấm là tài xế có vế hạn Từ chối NGOÀI khung xem khách (route tài xế tính `khungCuaNguoiGoi` TRƯỚC lệnh)
   // → thân 409 chỉ mang CÂU GỐC của mã (chi tiết `THIEU_TEN` "<mã đơn> thiếu N tên" lộ mã đơn). Cùng luật `dieuKienConThieuDto`; văn phòng / tài xế công ty không đổi.
-  const lyDoLuc = (ds: readonly LyDoGiu[]) => lyDoGiuCuaChuyen(t, ds, bayGioMs, cs?.min_lead_minutes ?? null).map((l) => (chiCauGoc ? { ...l, loiNhan: MA_GIU[l.ma].loiNhan } : l));
+  const lyDoLuc = (ds: readonly LyDoGiu[]) => lyDoGiuCuaChuyen(t, ds, bayGioMs, cs?.min_lead_minutes ?? null).map((l) => (!nguoi.bamThay && l.ma === "THIEU_GIA" ? { ...l, loiNhan: CAU_CHUA_DU_CHO_TAI_XE } /* ADR-0295 C6: tài xế tự bấm */ : chiCauGoc ? { ...l, loiNhan: MA_GIU[l.ma].loiNhan } : l));
   if (!kq.dat || !cs || kq.chup.taiXePartyId === null) return loi409("chua_du_dieu_kien_xuat_ben", lyDoLuc(kq.lyDo));
   // Bản chốt: khách trỏ DÒNG hành khách hiện hành (của đúng chặng, đúng khoá người — sau khi gắn tên còn thiếu); người đi kèm trỏ hồ sơ.
   const dong = new Map<string, string>();

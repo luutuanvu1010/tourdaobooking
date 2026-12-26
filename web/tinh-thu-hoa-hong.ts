@@ -1,4 +1,4 @@
-// ADR-0243 Đ3 (bản 1, Task 3): khối «Hoa hồng của bạn (dự kiến)» trên màn Tạo đơn của tài khoản Đối tác. Tệp này chỉ GỌI máy chủ (`POST /api/orders/tinh-thu`, route chỉ
+// ADR-0243 Đ3 (bản 1, Task 3): khối «Bạn trả Công ty (dự kiến)» trên màn Tạo đơn của tài khoản Đối tác. Tệp này chỉ GỌI máy chủ (`POST /api/orders/tinh-thu`, route chỉ
 // đọc), CHỜ trễ và VẼ số máy chủ trả; trình duyệt không tính tiền (Hiến chương 5.4). Luật hiển thị (chữ, thứ tự dòng, chưa biết thì không hiện 0): src/shared/tinh-thu-hien-thi.ts.
 // Chỉ gói trang Tạo đơn nhập tệp này (gói trang Đơn hàng có trần dung lượng — src/goi-trang-nhe.test.ts).
 import type { TinhThuHoaHongResponse } from "../src/shared/contracts";

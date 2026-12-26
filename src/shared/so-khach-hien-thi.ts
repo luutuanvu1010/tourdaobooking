@@ -53,7 +53,8 @@ export interface DongLichSuHienThi {
   buoc: DongLichSuSoKhachDto["buoc"];
   nhan: string;
   dichVu: { ten: string; khach: string }[];
-  tamTinh: string;
+  /** null = người xem không được nhận giá bán (ADR-0295 C2). */
+  tamTinh: string | null;
 }
 
 /**
@@ -70,6 +71,6 @@ export function dongLichSuHienThi(dong: readonly DongLichSuSoKhachDto[] | null, 
     buoc: d.buoc,
     nhan: d.buoc === "khoi_tao" ? "Lúc xác nhận" : d.buoc === "dieu_chinh" ? `Lần sửa ${i}` : d.lanSua !== null ? `Hiện tại · sau lần sửa ${i}` : "Hiện tại",
     dichVu: d.soKhach.map((s) => ({ ten: s.tenDichVu, khach: paxFullText(s.pax) || "không có khách" })),
-    tamTinh: dinhDangTien(d.tamTinh),
+    tamTinh: d.tamTinh === null ? null : dinhDangTien(d.tamTinh),
   }));
 }

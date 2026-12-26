@@ -21,7 +21,8 @@ export interface NguonSo {
   readonly xemLai?: number | null;
   readonly dieuChinh?: number | null;
   readonly nhap?: number | null;
-  readonly conThieu?: { count: number; total: number } | null;
+  /** `cuaToi` (ADR-0295 C5): máy chủ chỉ tính đơn người xem lập (Bán hàng thường). */
+  readonly conThieu?: { count: number; total: number; cuaToi?: true } | null;
   readonly chuaPhuTrach?: number | null;
   /** ADR-0142 Đ6: «Đơn chưa có người phụ trách» (`GET /api/orders/chua-co-ban-hang`): đơn hiện được + số đơn chờ xác nhận chỉ là con số (Kế toán). */
   readonly chuaBanHang?: number | null;
@@ -66,6 +67,8 @@ export interface TheViec {
   readonly href: string;
   readonly tone: "xanh" | "cat";
   readonly chot: boolean;
+  /** Số của dòng này chỉ gồm việc của người xem dù bảng chung ghi «Toàn công ty» (ADR-0295 C5). */
+  readonly cuaToi?: true;
 }
 
 const TOI_DA = 4;
@@ -170,7 +173,7 @@ export function viecCuaBan(who: PermissionHolder, nguon: NguonSo, dinhDang: { re
     if (!m.hien(who)) continue;
     const so = soCua(m.khoa, nguon);
     if (so === undefined || so === 0) continue;
-    du.push({ khoa: m.khoa, nhan: m.nhan, so, phu: m.phu(nguon, tien), nut: m.nut(who), href: m.href, tone: m.tone, chot: m.chot(who) });
+    du.push({ khoa: m.khoa, nhan: m.nhan, so, phu: m.phu(nguon, tien), nut: m.nut(who), href: m.href, tone: m.tone, chot: m.chot(who), ...(m.khoa === "conThieu" && nguon.conThieu?.cuaToi ? { cuaToi: true as const } : {}) });
   }
   return { the: du.slice(0, TOI_DA), conLai: Math.max(0, du.length - TOI_DA), conLaiThe: du.slice(TOI_DA) };
 }

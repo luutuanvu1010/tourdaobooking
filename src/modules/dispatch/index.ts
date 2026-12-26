@@ -22,7 +22,7 @@ import { thayDoiCuaHandler, type TrangThaiPhuTrach } from "../../shared/bang-tin
 import { UUID_RE, error, json, readJson } from "../../shared/http";
 import { CAU_DIEM_DEN_KHONG_CO, MA_DIEM_DEN_RE } from "../../shared/diem-den";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
-import { can, hasPermission, holdsPartner, MATRIX } from "../../shared/permissions";
+import { can, hasPermission, holdsPartner, MATRIX, seesOnlyAssignedOrders } from "../../shared/permissions";
 import { chanDoiTacHuy, chanDoiTacSuaSoKhach } from "../../shared/chan-doi-tac-huy";
 import { lyDoHuyCuaHdv } from "../../shared/ly-do-huy";
 import { docLyDoTuChoi } from "../../shared/ly-do-tu-choi";
@@ -263,7 +263,7 @@ export const dispatchModule: AppModule = {
       const daXoa = await donDaXoaTrong(env.DB, dangPhuTrach); // ADR-0164 Đ3 «Việc của bạn»: đơn đã xoá không còn hiện (dòng phụ trách giữ nguyên — C3)
       const conSong = dangPhuTrach.filter((id) => !daXoa.has(id));
       const cungDiemDen = ddLoc === "" ? null : await donTheoDiemDen(env.DB, conSong, ddLoc);
-      const assignments = await getMyAssignments(env.DB, cungDiemDen === null ? conSong : conSong.filter((id) => cungDiemDen.has(id)));
+      const assignments = await getMyAssignments(env.DB, cungDiemDen === null ? conSong : conSong.filter((id) => cungDiemDen.has(id)), seesOnlyAssignedOrders(staff));
       return json({ assignments } satisfies MyAssignmentsResponse);
     }),
 
@@ -405,7 +405,7 @@ export const dispatchModule: AppModule = {
       if (!hasPermission(staff, "SUPER_ADMIN") && tripDeparted(await findOrderDepartDates(env.DB, orderId), vnToday(new Date()))) return MONEY_EDIT_DEPARTED();
       { const chan = await chanDoiTacSuaSoKhach(staff, orderId, veDaMoCuaDon); if (chan) return chan; } // ADR-0171 Đ1: như route văn phòng
       // ADR-0104 Đ2 (điểm gọi 7): máy đồng bộ chuyến nối vào CHÍNH lô sửa số khách (HDV không có trip.view — phản hồi chỉ câu cố định + cờ, Đ2.13).
-      const result = await editMoneyAsHandler(env.DB, orderId, staff.id, await readJson(request), { kiemTraSau, cauGacPhienBanTraSau, traSauCuaDon, nguoiGuiLaDoiTac: laDoiTacTraSau(staff) }, (x) => dongBoChuyen(x), cauPhiDonTrenSo, soVeDaDungTheoDichVu, cauChanDuoiSoDaDung);
+      const result = await editMoneyAsHandler(env.DB, orderId, staff.id, await readJson(request), { kiemTraSau, cauGacPhienBanTraSau, traSauCuaDon, nguoiGuiLaDoiTac: laDoiTacTraSau(staff), chiDuocGiao: seesOnlyAssignedOrders(staff) }, (x) => dongBoChuyen(x), cauPhiDonTrenSo, soVeDaDungTheoDichVu, cauChanDuoiSoDaDung);
       if (!result.ok) {
         if (result.code === "trip_rule") return result.res;
         if (result.code === "not_found") return NOT_FOUND();

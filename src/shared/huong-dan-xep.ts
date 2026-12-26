@@ -53,7 +53,7 @@ export const XEP: Readonly<Record<string, XepNhom>> = {
     "Đơn của tôi": [
       ["Lập đơn cho khách", "taoDon"], ["Sửa đơn nháp", DON], ["Xác nhận đơn", DON], ["Gửi biên nhận cho khách", DON], ["Huỷ đơn", DON], ["Xem và gửi vé cho khách", DON], ["Xem lại đơn của mình", "donHang"], ["Đơn theo cách ghi sổ mới", DON],
     ],
-    "Hoa hồng": [["Xem hoa hồng của bạn", null]],
+    "Tiền với Tour Đảo": [["Xem số bạn trả Tour Đảo", null]],
     "Khi vướng": VUONG("Tình huống hay gặp", "Điều bạn không làm được — hỏi ai", "Câu hỏi thường gặp"),
     "Bảo mật": [["Bật bảo mật hai lớp", "toi"], ["Nhận mã đăng nhập qua email", "toi"]],
   },

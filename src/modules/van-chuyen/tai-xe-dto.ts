@@ -31,7 +31,9 @@ import type { EventRow } from "./chuyen-repo";
  * `chiCauGoc` (kế hoạch A4 — phiếu tư vấn 9/10, G-A4-7 mở rộng): chi tiết của lý do giữ có thể mang MÃ ĐƠN (`THIEU_TEN` "<mã> thiếu N tên", `CHUA_CO_NOI_TRA`,
  * chặng ngoài…). Người có vế hạn Từ chối ngoài khung (và ở danh sách Cuốc) chỉ nhận CÂU GỐC của mã — không chi tiết.
  */
-export const dieuKienConThieuDto = (l: LyDoGiu, chiCauGoc: boolean): DieuKienConThieuDto => ({ ma: l.ma, loiNhan: chiCauGoc ? MA_GIU[l.ma].loiNhan : l.loiNhan, aiXuLy: l.aiXuLy });
+/** ADR-0295 C6: chuyện giá thuê xe là việc nội bộ của văn phòng — tài xế chỉ biết chuyến chưa đủ điều kiện (dòng nào cũng kèm «văn phòng lo»). */
+export const CAU_CHUA_DU_CHO_TAI_XE = "Chưa đủ điều kiện cho xe chạy";
+export const dieuKienConThieuDto = (l: LyDoGiu, chiCauGoc: boolean): DieuKienConThieuDto => l.ma === "THIEU_GIA" ? { ma: "CHUA_DU_DIEU_KIEN", loiNhan: CAU_CHUA_DU_CHO_TAI_XE, aiXuLy: "VAN_PHONG" } : ({ ma: l.ma, loiNhan: chiCauGoc ? MA_GIU[l.ma].loiNhan : l.loiNhan, aiXuLy: l.aiXuLy });
 const suKienCuoi = (events: readonly EventRow[], tripId: string, loai: readonly string[]): EventRow | undefined =>
   [...events].reverse().find((e) => e.trip_id === tripId && loai.includes(e.kind));
 

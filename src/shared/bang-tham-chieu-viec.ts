@@ -6948,7 +6948,7 @@ export const BO_QUA: readonly MucBoQua[] = [
   { tep: "web/phan-doi-tac.ts", chu: "Tải lại", lyDo: "Tải lại khối Phần đối tác" },
   { tep: "web/phan-doi-tac.ts", chu: "Sửa hoa hồng, nhà cung cấp", lyDo: "nút mở bảng «Sửa hoa hồng, nhà cung cấp», đã tính chung trong hàng N0714" },
   { tep: "web/xac-nhan-don-ui.ts", chu: "Không huỷ", lyDo: "Không huỷ: đóng hộp huỷ của bảng kiểm vé" },
-  { tep: "web/home.ts", chu: "⟪t.nhan⟫ / ⟪NHAN_PHAM_VI[PHAM_VI_O_TRANG_CHU[KHOA_PHAM_VI[t.khoa]]]⟫ / Chưa tải được số này — bấm để thử lại / — / chưa tải được", lyDo: "dòng «Đang chờ bạn» của Trang chủ: liên kết hoặc nút «bấm để thử lại» tải số liệu, không ghi; gợi ý máy POST và «Xác nhận đã nhận» là nhận nhầm từ hộp lân cận" },
+  { tep: "web/home.ts", chu: "⟪t.nhan⟫ / ⟪NHAN_PHAM_VI[pv]⟫ / Chưa tải được số này — bấm để thử lại / — / chưa tải được", lyDo: "dòng «Đang chờ bạn» của Trang chủ: liên kết hoặc nút «bấm để thử lại» tải số liệu, không ghi; gợi ý máy POST và «Xác nhận đã nhận» là nhận nhầm từ hộp lân cận" },
   { tep: "web/home.ts", chu: "Thử lại", lyDo: "nút «Thử lại» của dải lỗi Trang chủ: chỉ tải lại số liệu" },
   { tep: "web/orders.ts", chu: "Áp dụng", lyDo: "nút «Áp dụng» của bảng lọc đơn: lọc danh sách, không ghi" },
   { tep: "web/khoa-thang.ts", chu: "Thôi", lyDo: "nút «Thôi» huỷ khung xác nhận khoá tháng, không gọi máy chủ (máy gắn nhầm là ghi POST)" },

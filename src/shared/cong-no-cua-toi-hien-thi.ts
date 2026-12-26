@@ -63,3 +63,10 @@ export function dongDon(d: CongNoCuaToiDonDto, homNay: string, tien: (n: number)
 export const CAU_TO_CHUC_CHUA_TRA_SAU = `Tổ chức chưa được Trả sau. Tiền còn phải trả Tour Đảo: xem mục «${TEN_MUC_CONG_NO}» ở trang Tôi.`;
 /** Cùng lý do: danh sách rỗng ở khối này chỉ nói về đơn Trả sau. */
 export const CAU_TO_CHUC_HET_DON_TRA_SAU = "Không có đơn Trả sau nào còn nợ.";
+
+/**
+ * Dòng «Đang nợ …» của mục «Trả sau của tôi» khi người đọc CÓ mục «Công nợ với Tour Đảo» ngay cạnh (ADR-0295 C4): nói rõ đây chỉ là phần trả sau và đã nằm trong tổng, để không ai cộng hai số.
+ * Không còn nợ trả sau thì không cần vế sau.
+ */
+export const cauTraSauTrongTong = (dong2: string, dangNo: number): string =>
+  `${dong2.replace(/^Đang nợ/u, "Đang nợ trả sau")}${dangNo > 0 ? ` — đã nằm trong số «${NHAN_BAN_CON_PHAI_TRA}» ở mục «${TEN_MUC_CONG_NO}».` : ""}`;

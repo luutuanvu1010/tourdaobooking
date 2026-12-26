@@ -227,7 +227,7 @@ let saving = false;
 /** ADR-0136 Đ13: người lập giữ quyền Đối tác (kể cả tài khoản lai) — đơn MỚI có nút chính «Gửi đơn» (lưu rồi gửi). Gán sau `initShell()`; chỉ đổi chữ nút, máy chủ vẫn là cổng (`order.submit`). */
 let guiDonKhiLuu = false;
 /**
- * ADR-0243 Đ3: khối «Hoa hồng của bạn (dự kiến)» (web/tinh-thu-hoa-hong.ts) — gắn sau khi biết tư cách, chỉ tài khoản giữ quyền Đối tác LẬP đơn mới (R11); null = không có khối.
+ * ADR-0243 Đ3: khối «Bạn trả Công ty (dự kiến)» (web/tinh-thu-hoa-hong.ts) — gắn sau khi biết tư cách, chỉ tài khoản giữ quyền Đối tác LẬP đơn mới (R11); null = không có khối.
  * `khoiTinhThuGanNhat` = khối vẽ gần nhất, để `recompute()` ẩn hàng phí cũ mà không chờ lần vẽ sau (R6). Khai ở đây vì `recompute()` có thể chạy trước dòng gắn.
  */
 let tinhThu: { capNhat(): void; huy(): void } | null = null;
@@ -685,7 +685,7 @@ function gapChiTietKhiLoi(): void {
 }
 
 /**
- * Hàng «Phí đưa đón: Tính khi lưu» (`[data-phi-don]` của Tóm tắt và bảng chi tiết tiền) hiện khi đơn có lượt đưa đón. R6 (điều phối 8/12): khối «Hoa hồng của bạn (dự kiến)» vẽ
+ * Hàng «Phí đưa đón: Tính khi lưu» (`[data-phi-don]` của Tóm tắt và bảng chi tiết tiền) hiện khi đơn có lượt đưa đón. R6 (điều phối 8/12): khối «Bạn trả Công ty (dự kiến)» vẽ
  * gần nhất đang có dòng «Phí đưa đón» thì ẩn hàng này — một khoản, một dòng. R17 (điều phối 8/12): cùng lúc đó ẩn luôn câu «Phí đưa đón: …» ở khung đưa đón của từng lượt
  * (`p.dd-phi-nhac` của web/khoi-dua-don.ts, trừ câu gợi ý `.hint` «… chỉ văn phòng đổi được.»); khối không có dòng phí thì để câu đó như cũ. Gọi từ `recompute()` (và một
  * microtask sau đó — khung đưa đón báo đổi TRƯỚC khi tự dựng lại, câu mới dựng phải theo trạng thái khối gần nhất) và sau mỗi lần khối vẽ.
@@ -1769,7 +1769,7 @@ if (khoiBenDat.kieu === "chi-doc") {
   byId("don-cua-slot").append(oDt.root);
   datNhanKhach(true); // hai ô khách là của người đi tour
 }
-// ADR-0243 Đ3: khối «Hoa hồng của bạn (dự kiến)» — tài khoản giữ quyền Đối tác (hỏi danh tính; máy chủ quyết ai thấy số, 404 ⇒ khối ẩn) khi LẬP đơn mới. R11 của điều phối: sửa nháp
+// ADR-0243 Đ3: khối «Bạn trả Công ty (dự kiến)» — tài khoản giữ quyền Đối tác (hỏi danh tính; máy chủ quyết ai thấy số, 404 ⇒ khối ẩn) khi LẬP đơn mới. R11 của điều phối: sửa nháp
 // không gửi `tuCach` nên máy chủ sẽ tính theo tư cách mặc định, có thể lệch trang đơn. Thân = `services`, `tuCach` của chính `collect()` (không tác dụng phụ — `chupForm` cũng gọi);
 // không gọi (khối ẩn lặng lẽ) theo MỘT hàm `khongGoiTinhThu` (vòng sửa 1, R13): chưa có dịch vụ; còn phải chọn tư cách; đang lập với tư cách thành viên (cùng hàm ẩn nút «Gửi
 // đơn»); tài khoản thiếu vai trò (cùng điều kiện dải báo ở khối Khách hàng). Máy chủ kiểm thân trước khi trả 404, nên không chặn ở đây thì form điền dở hiện câu «chưa tính được».
@@ -1920,7 +1920,7 @@ mocPhut = await layMoc;
       const coHuong = "vanPhong" in r ? r.vanPhong.nguoiHuong !== null : benDatCuaToi() != null;
       // ADR-0161 Đ5: trần = tổng hoa hồng TÍNH VÀO TRẦN (dịch vụ có hoa hồng vượt thành tiền tính 0), tính từ từng dòng máy chủ trả — cùng luật với kiểm của máy chủ lúc lưu.
       const dong = "vanPhong" in r ? r.vanPhong.dong : r.doiTac.dong;
-      const cau = coHuong ? cauTranGiamGiaForm(tongTinhTran(dong), dong.some(dongVuotThanhTien)) : null;
+      const cau = coHuong ? cauTranGiamGiaForm(tongTinhTran(dong), dong.some(dongVuotThanhTien), holdsPartner(staff)) : null;
       if (!cau) return;
       if (hint) hint.textContent = cau;
       else datHint(cau);

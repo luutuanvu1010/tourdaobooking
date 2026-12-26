@@ -588,7 +588,7 @@ export async function initViecCuaToi(el: HTMLElement, staff: Staff): Promise<voi
       canThu === "loi" ? h("p", { class: "hdv-note" }, CHU_SO_MOI.chuaTaiTienKhach) : canThu ? h("div", { class: "hdv-note" }, ...veCanThu(canThu)) : h(
         "dl",
         { class: "hdv-money" },
-        h("div", null, h("dt", null, "Tổng tiền"), h("dd", null, vnd(a.total))),
+        h("div", null, h("dt", null, "Tổng tiền"), h("dd", null, a.total === undefined ? "—" : vnd(a.total))),
         // Số là đã thu ròng của billing (gồm cả tiền thu lúc giao). Nhãn theo ADR-0089 đ3 (một luật ở src/shared/nhan-tien.ts): chưa Đã giao → "Khách hàng đã
         // trả trước", sau Đã giao → "Đã thu" (Việc của tôi không có đơn huỷ).
         h("div", null, h("dt", null, nhanTienDaTra({ status: a.status, deliveredAt: tienCu?.daGiao ? "x" : null }).nhan), h("dd", null, tienCu ? vnd(tienCu.daThu) : "—")),

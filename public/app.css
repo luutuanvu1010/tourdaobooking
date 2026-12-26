@@ -812,6 +812,8 @@ textarea { min-height: 72px; resize: vertical; }
 .qr-khung { display: flex; justify-content: center; margin: var(--s3) 0; }
 .qr-anh { width: min(100%, var(--w-qr)); height: auto; image-rendering: pixelated; }
 .qr-dong p { margin: 0 0 var(--s1); }
+.qr-so { text-align: center; }
+.qr-so strong { font-size: var(--fs-h2); }
 .sheet-foot.qr-foot { display: flex; flex-wrap: wrap; gap: var(--s2); } /* hai nút chân bảng QR cách nhau (chân bảng mặc định không có khoảng cách) */
 .sheet-foot.qr-foot .btn { min-height: var(--tap-min); }
 .empty { padding: var(--s6) var(--s4); text-align: center; color: var(--c-muted); }
@@ -1582,7 +1584,7 @@ body.login-page::before { content: ""; display: block; height: env(safe-area-ins
   #actions:has(> .hh-viec-khac):not(:has(> .nut:not([data-chi="rong"]):not(.hh-viec-khac))) > :nth-child(1 of p) { flex: 1 1 0; order: -2; }
 }
 /* Khối «Lịch sử» đóng sẵn: nút mở / đóng CHÍNH LÀ tên khối (chữ của tên khối, dấu + / − của .gap-nut). */
-.ls-gap .khoi-dau .nut.gap-nut { font: inherit; color: inherit; }
+body[data-khung-goc] .ls-gap .nut.gap-nut { padding-inline: 0; font: inherit; color: inherit; }
 @media (min-width: 900px) {
   .cot-phu .pay-form .grid.two { grid-template-columns: minmax(0, 1fr); } /* hàng Kế toán (Công ty đã nhận / Thay / Ghi lần thu / Ghi bù) nằm trong cột phụ hẹp của khuôn Chi tiết (khung gốc): `.grid.two` chia theo KHUNG NHÌN nên ô mã bị bóp còn vài ký tự — trong cột hẹp xếp một cột */
 }
@@ -3190,7 +3192,6 @@ label.check > input.o-tick { display: inline; width: auto; margin: 0 var(--s2) 0
 .dd-canh { display: inline-flex; align-items: center; gap: var(--s1); font-weight: var(--fw-bold); color: var(--c-sand-text); }
 .dd-nhac { font-size: var(--fs-label); color: var(--c-sand-text); }
 .dd-card .dd-nut { margin-top: var(--s3); align-items: center; }
-.dd-nut-nhap .hint { margin: 0; }
 .hk-nhac-don { display: flex; align-items: center; gap: var(--s1); margin: 0 0 var(--s2); font-size: var(--fs-label); font-weight: var(--fw-semibold); }
 .hk-xem { margin: 0; padding: 0; list-style: none; }
 .hk-xem li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--c-border); }

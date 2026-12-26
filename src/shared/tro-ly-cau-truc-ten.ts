@@ -149,7 +149,7 @@ export const TEN_THAO_TAC: Readonly<Record<OperationCode, TenLoiThuong>> = {
   "credit.limit.view": { ten: "xem hạn mức trả sau và nợ", moTa: "Xem hạn mức, số đang nợ, hạn mức khả dụng và các đơn trả sau còn nợ của từng đối tác." },
   "supply.terms.view": { ten: "xem nhà cung cấp dịch vụ", moTa: "Xem dịch vụ nào do Tour Đảo bán, dịch vụ nào do nhà cung cấp bán và tỷ lệ mua lại." },
   "supply.terms.write": { ten: "đặt nhà cung cấp dịch vụ", moTa: "Thêm điều khoản nhà cung cấp mới, ngừng điều khoản cũ." },
-  "order.terms.view": { ten: "xem phần đối tác của đơn", moTa: "Xem hoa hồng, giá đại lý của từng dịch vụ trên đơn; Đối tác chỉ thấy số tiền hoa hồng của mình." },
+  "order.terms.view": { ten: "xem phần đối tác của đơn", moTa: "Xem hoa hồng, giá đại lý của từng dịch vụ trên đơn; Đối tác chỉ thấy số mình trả Tour Đảo." },
   "order.terms.override": { ten: "sửa hoa hồng, nhà cung cấp", moTa: "Sửa mức hoa hồng hoặc nhà cung cấp cho một dịch vụ của đơn đã xác nhận, có lý do." },
   "invoice.request": { ten: "yêu cầu xuất hoá đơn", moTa: "Ghi yêu cầu và thông tin xuất hoá đơn." },
   "invoice.issue": { ten: "đánh dấu đã xuất hoá đơn", moTa: "Ghi hoá đơn đã xuất." },

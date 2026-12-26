@@ -587,6 +587,8 @@ export interface OrderDetailDto extends OrderDto {
    * (src/shared/tra-luc-checkin.ts). Khối ghi thu chỉ còn tiền mặt, không QR (máy chủ chặn ở cổng người thu + trigger 0187).
    */
   traLucCheckin: boolean;
+  /** ADR-0295 C2: người xem chỉ được biết số cần thu (hướng dẫn viên, đơn theo luật sổ mới đã rời nháp). Có cờ ⇒ MỌI trường tiền của phản hồi là 0 và `items` rỗng vì đã bị cắt, KHÔNG phải số thật — đừng hiện. */
+  chiCanThu?: true;
 }
 
 /** Thông tin chuyến rút gọn cho thẻ trong danh sách đơn — lấy từ dịch vụ ĐẦU TIÊN theo sort_order của đơn (không gộp nhiều dịch vụ). */
@@ -600,7 +602,7 @@ export type OrderSummaryDto = Pick<
   OrderDto,
   "id" | "orderCode" | "status" | "customerName" | "customerPhone" | "customerNote" | "staffName" | "createdAt" | "deliveredAt" | "completedAt" | "diemDen"
 > & {
-  /** Tổng (giá bán cho khách, số hiện hành) — cùng `OrderDto.total`. VẮNG khi người xem là Kế toán thuần và đơn là đơn đối tác (ADR-0226): số nợ đối tác lấy ở `POST /api/ledger/balances`. */
+  /** Tổng (giá bán cho khách, số hiện hành) — cùng `OrderDto.total`. VẮNG khi người xem là Kế toán thuần và đơn là đơn đối tác (ADR-0226): số nợ đối tác lấy ở `POST /api/ledger/balances`; và ở đơn mang `chiCanThu` (ADR-0295 C2). */
   total?: number;
   /** Tên các dịch vụ theo đúng thứ tự trong đơn (sort_order) — client tự quyết hiện đầu + "+N dịch vụ" hay liệt kê hết (§7 mục 3). */
   serviceNames: string[];
@@ -893,7 +895,8 @@ export interface DongLichSuSoKhachDto {
   buoc: "khoi_tao" | "dieu_chinh" | "hien_hanh";
   lanSua: number | null;
   soKhach: { tenDichVu: string; pax: PaxCounts }[];
-  tamTinh: number;
+  /** null = người xem không được nhận giá bán (hướng dẫn viên, đơn theo luật sổ mới — ADR-0295 C2). */
+  tamTinh: number | null;
 }
 /**
  * `suaSoKhach`: có khi người xem sửa được số khách đơn này NGAY LÚC NÀY (`duocSuaSoKhachVanPhong`), còn lại null.
@@ -1509,8 +1512,8 @@ export interface MyAssignmentDto {
   /** Từ bản 1.6: đơn NHÁP cũng có trong danh sách (không chỉ đã xác nhận) — giao diện dùng `status` để ẩn nút huỷ/sửa số khách (`myJobActions`). */
   status: OrderStatus;
   /** Tổng tiền của đơn (VNĐ), số hiện hành sau điều chỉnh số khách — cùng số với `OrderDto.total` của chi tiết đơn. "Đã thu / còn thu" lấy qua
-   *  `POST /api/ledger/balances` (billing — ADR-0026 đ9), không nằm ở đây. */
-  total: number;
+   *  `POST /api/ledger/balances` (billing — ADR-0026 đ9), không nằm ở đây. VẮNG ở đơn theo luật sổ mới khi người gọi chỉ xem đơn được giao (ADR-0295 C2): đọc số cần thu. */
+  total?: number;
   /** ADR-0230 Đ2: đơn «Trả lúc check-in» — HDV nhắc thu tiền mặt (số «còn thu» lấy từ sổ tiền, như các thẻ khác). Chỉ cờ, không thêm tiền. */
   traLucCheckin: boolean;
   services: MyAssignmentServiceDto[];
@@ -3141,6 +3144,8 @@ export interface UnpaidSummaryResponse {
   total: number;
   /** Ngày đi sớm nhất trong các đơn còn thiếu tiền (null nếu không đơn nào). */
   earliestDate: string | null;
+  /** ADR-0295 C5: số chỉ gồm đơn người gọi lập (Bán hàng thường). Vắng = toàn công ty. */
+  cuaToi?: true;
 }
 
 /** Một dòng "Sổ của tôi" (`GET /api/ledger/mine`): mã đơn, ngày, loại, số tiền (dương = mình giữ thêm), số dư sau dòng — KHÔNG tên/SĐT khách. */

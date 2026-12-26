@@ -26,6 +26,7 @@ import { duocGiaoTheoO, laVaChamOBanHang } from "../../shared/ban-hang-phu-trach
 import { route, type AppModule, type BanHangNoi } from "../../shared/router";
 import { vnToday, vnWeekRange } from "../../shared/vn-date";
 import { chiThaySoCanThu } from "../../shared/can-thu-khach";
+import { boGiaCuaDon, boSoTienTrongLichSu, boSoTrongLoi, boTamTinh } from "../../shared/an-gia-hdv";
 import { dauSoLucXacNhan } from "../../shared/so-luong-a";
 import { CHU_SO_MOI } from "../../shared/so-luong-a-chu";
 import { benDatChoTaiKhoan, benDatDoiTacBiCam, parseBooker, tuCachCuaDon, type BookerInput, type KetQuaChonTuCach, type TuCachDong } from "../../shared/booker";
@@ -394,8 +395,13 @@ const cheBenDat = (staff: PermissionHolder): boolean => !can(staff, "party.view"
 const cheNhoThuHo = <T extends object>(staff: PermissionHolder, o: T): T => {
   if (!seesOnlyAssignedOrders(staff)) return o;
   const x = "nhoThuHo" in o && o.nhoThuHo !== 0 ? { ...o, nhoThuHo: null } : o;
-  return "soLuongA" in x && x.soLuongA === true && "declaredDeposit" in x ? { ...x, declaredDeposit: 0 } : x;
+  if (!("soLuongA" in x && x.soLuongA === true)) return x;
+  // ADR-0295 C2: đơn đã rời nháp thì mọi số giá bán cũng không gửi (kèm cờ `chiCanThu`). Nháp theo luật mới giữ như ADR-0284.
+  const don = x as unknown as OrderDetailDto;
+  return chiCanThuCua(staff, don) ? (boGiaCuaDon(don) as unknown as T) : "declaredDeposit" in x ? { ...x, declaredDeposit: 0 } : x;
 };
+/** Người này ở đơn này chỉ được biết số cần thu (ADR-0284 Đ6, ADR-0295 C2). */
+const chiCanThuCua = (staff: PermissionHolder, o: Pick<OrderDetailDto, "soLuongA" | "status">): boolean => chiThaySoCanThu(o, seesOnlyAssignedOrders(staff));
 function dtoBenDat<T extends { bookerPartyId: string | null; bookerName: string | null }>(staff: PermissionHolder, o: T): T {
   const d = cheNhoThuHo(staff, o);
   return cheBenDat(staff) ? { ...d, bookerPartyId: null, bookerName: null, coBenDat: o.bookerPartyId !== null } : d;
@@ -1160,7 +1166,7 @@ function sauSuaSoKhach(trangThai: string, chang: readonly ChangSoNguoi[], truoc:
 }
 
 export async function editMoneyAsHandler(
-  db: D1Database, orderId: string, staffId: string, body: Record<string, unknown> | null, traSau: HamTraSau & Pick<HamNoTraSau, "traSauCuaDon"> & NguoiGuiTraSau, noiChuyen: NoiChuyen,
+  db: D1Database, orderId: string, staffId: string, body: Record<string, unknown> | null, traSau: HamTraSau & Pick<HamNoTraSau, "traSauCuaDon"> & NguoiGuiTraSau & { /** Người gọi chỉ xem đơn được giao (ADR-0295 C2). */ chiDuocGiao?: boolean }, noiChuyen: NoiChuyen,
   /** ADR-0251 Q2.2: `ctx.cauPhiDonTrenSo` của route (billing dựng câu dòng phí). */
   cauPhi: (i: VaoPhiSo) => Promise<KetQuaPhiSo | null>,
   soVeDaDung?: (orderId: string) => Promise<Map<string, number> | null>,
@@ -1170,7 +1176,8 @@ export async function editMoneyAsHandler(
   if (!meta) return { ok: false, code: "not_found" };
   if (meta.status !== "confirmed") return { ok: false, code: "not_confirmed" };
   const soan = await soanSuaSoKhach(db, orderId, staffId, body, "order_money_adjusted_by_field", traSau, soVeDaDung, cauGacDuoiSo);
-  if (!soan.ok) return soan.code === "tra_sau" ? { ok: false, code: "trip_rule", res: soan.res } : { ok: false, code: soan.code, message: soan.message };
+  const loi = async (res: Response): Promise<Response> => (chiThaySoCanThu(meta, traSau.chiDuocGiao === true) ? boSoTrongLoi(res) : res); // ADR-0295 C2: câu từ chối không mang số nợ, hạn mức
+  if (!soan.ok) return soan.code === "tra_sau" ? { ok: false, code: "trip_rule", res: await loi(soan.res) } : { ok: false, code: soan.code, message: soan.message };
   if (!soan.ghi) return { ok: true };
   const phiSo = await phiSoChoLenh(cauPhi, soan.phiSo.vao, soan.phiSo.luatMoi);
   if ("loi" in phiSo) return { ok: false, code: "trip_rule", res: phiSo.loi };
@@ -1184,7 +1191,7 @@ export async function editMoneyAsHandler(
     kq = await chayLoSuaSoKhach(db, dong.lo, phiSo.cau, soan.auditId);
   } catch (e) {
     const res = dong.dichLoi(e) ?? dichLoiDuoiSoVeDaDung(e) ?? dichLoiTraSau(e);
-    if (res) return { ok: false, code: "trip_rule", res };
+    if (res) return { ok: false, code: "trip_rule", res: await loi(res) };
     throw e;
   }
   return kq !== null ? { ok: true, detail: soan.detail, dongBoChuyen: dong.sauKhiGhi(kq).dto } : { ok: false, code: "stale" };
@@ -1202,7 +1209,7 @@ export async function editMoneyAsHandler(
  * `items` của bản đã overlay (`loadOrderView`), vì overlay có thể bỏ hẳn dòng của một loại khách đã bị sửa về 0, làm loại đó biến mất khỏi ô nhập
  * (lỗi thật, kiểm độc lập 2026-09-22).
  */
-export async function getMyAssignments(db: D1Database, orderIds: readonly string[]): Promise<MyAssignmentDto[]> {
+export async function getMyAssignments(db: D1Database, orderIds: readonly string[], /** ADR-0295 C2: người gọi chỉ xem đơn được giao ⇒ đơn theo luật sổ mới không kèm Tổng tiền (màn hiện số cần thu). */ chiDuocGiao: boolean): Promise<MyAssignmentDto[]> {
   const [views, originals] = await Promise.all([
     Promise.all(orderIds.map((id) => loadOrderView(db, id, false))), // "việc của tôi" không trả chặng — không cần dấu đặt gấp
     Promise.all(orderIds.map((id) => findOrder(db, id))),
@@ -1218,7 +1225,7 @@ export async function getMyAssignments(db: D1Database, orderIds: readonly string
         customerName: o.customerName,
         customerPhone: o.customerPhone,
         status: o.status,
-        total: o.total,
+        ...(chiThaySoCanThu(o, chiDuocGiao) ? {} : { total: o.total }),
         traLucCheckin: o.traLucCheckin, // ADR-0230 Đ2: nhắc HDV thu tiền mặt lúc check-in
         services: o.services.map((s) => ({
           id: s.id,
@@ -1805,9 +1812,9 @@ export const ordersModule: AppModule = {
       });
       const coDau = hang.map((o) => (daNhap?.has(o.id) && choXem.has(o.id) ? { ...o, nhapKeToan: true as const } : o));
       // ADR-0226: Kế toán thuần không nhận Tổng bán lẻ của đơn đối tác (số nợ lấy ở `POST /api/ledger/balances`).
-      // ADR-0284 Đ6 mục 2 (điều phối chốt 25/12/2026): đơn theo luật sổ mới, màn của hướng dẫn viên chỉ hiện số cần thu (web/don-can-thu.ts). Chỉ là cờ cho màn: các số vẫn gửi như trước.
+      // ADR-0284 Đ6 mục 2: đơn theo luật sổ mới, màn của hướng dẫn viên chỉ hiện số cần thu (web/don-can-thu.ts). ADR-0295 C2: Tổng (giá bán) cũng không gửi nữa.
       const chiGiao = seesOnlyAssignedOrders(staff);
-      const orders = (await boTongDonDaiLy(env.DB, staff, coDau)).map((o) => (chiThaySoCanThu({ soLuongA: result.soLuongA.has(o.id), status: o.status }, chiGiao) ? { ...o, chiCanThu: true as const } : o));
+      const orders = (await boTongDonDaiLy(env.DB, staff, coDau)).map((o) => (chiThaySoCanThu({ soLuongA: result.soLuongA.has(o.id), status: o.status }, chiGiao) ? { ...o, total: undefined, chiCanThu: true as const } : o));
       return json({ orders, hasMore: result.hasMore } satisfies OrderListResponse);
     }),
 
@@ -1999,12 +2006,13 @@ export const ordersModule: AppModule = {
       // ADR-0131 Quyết định 1–2: người KHÔNG qua `audit.view` (mọi vai nội bộ trừ Toàn quyền) nhận `lichSuNoiBo` — danh sách cho phép, MỌI dòng không tên / không mã người làm
       // (dòng nhập kế toán vẫn theo ô `accounting.entry.view`). Nhánh `holdsPartner` xét TRƯỚC (tài khoản lai, kể cả Toàn quyền + Đối tác, nhận lớp Đối tác); nhánh đầy đủ giữ nguyên.
       const scopeLichSu = { ...scopeDuocGiao, quanLyBenDat, laBenDat };
+      const chiCanThu = chiCanThuCua(staff, order); // ADR-0295 C2: không số giá bán nào ra phản hồi, kể cả trong chữ lịch sử và câu cảnh báo giảm giá
       const history = can(staff, "order.history.view", scopeLichSu)
         ? holdsPartner(staff)
           ? lichSuChoDoiTac(lichSuTheoVai(await getAuditTrail(env.DB, order.id), false), xemNhapKeToan)
           : can(staff, "audit.view")
             ? lichSuTheoVai(await getAuditTrail(env.DB, order.id), xemDuDatGap(staff)).filter((e) => xemNhapKeToan || !laDongNhapKeToan(e.action))
-            : (order.soLuongA && seesOnlyAssignedOrders(staff) ? cheTienKhach : (h: ReturnType<typeof lichSuNoiBo>) => h)(lichSuNoiBo(lichSuTheoVai(await getAuditTrail(env.DB, order.id), xemDuDatGap(staff)), xemNhapKeToan, can(staff, "ledger.write")))
+            : (chiCanThu ? (h: ReturnType<typeof lichSuNoiBo>) => boSoTienTrongLichSu(cheTienKhach(h)) : order.soLuongA && seesOnlyAssignedOrders(staff) ? cheTienKhach : (h: ReturnType<typeof lichSuNoiBo>) => h)(lichSuNoiBo(lichSuTheoVai(await getAuditTrail(env.DB, order.id), xemDuDatGap(staff)), xemNhapKeToan, can(staff, "ledger.write")))
               .map((e) => (cheBenDat(staff) ? { ...e, detail: cheTenBenDatTrongChu(e.detail ?? null) ?? e.detail } : e)) // ADR-0250 Đ6, B3-R12: không tên bên đặt cho Thực tập
         : [];
       // ADR-0063 D1: dữ liệu bảng "Sửa số khách dịch vụ" — chỉ khi người xem sửa được (cùng hàm ẩn/hiện của giao diện); loại khách sửa được tính từ BẢN CHỤP GỐC
@@ -2044,10 +2052,10 @@ export const ordersModule: AppModule = {
       return json({
         order: dtoBenDat(staff, cheDonLapGium(orderRa, laBenDat && order.staffId !== staff.id)), history, // ADR-0250 Đ6, B3-R12
         canModify: can(staff, "order.modify", { ownerId: thayNhap ? staff.id : order.staffId, assigned }) && order.deliveredAt === null, mocToiThieuPhut: moc?.phut ?? null, suaSoKhach,
-        canhBaoKhuyenMai: await nhacKhuyenMaiCuaDon(env.DB, order), // ADR-0114 D1: người xem đã qua `money.view` ở trên (giảm giá là dữ liệu tiền) — không lộ thêm gì
+        canhBaoKhuyenMai: chiCanThu ? null : await nhacKhuyenMaiCuaDon(env.DB, order), // ADR-0114 D1: người xem đã qua `money.view` ở trên (giảm giá là dữ liệu tiền) — không lộ thêm gì
         // ADR-0114 D2: lịch sử số khách CHỈ cho người qua `order.history.view` với đơn này (cùng điều kiện khối `history` ở trên), còn lại null — không đổi ai được xem gì.
-        lichSuSoKhach: can(staff, "order.history.view", scopeLichSu) ? await lichSuSoKhachCuaDon(env.DB, order) : null,
-        canhBaoGiamGia: await canhBaoGiamGiaCuaDon(), xacNhan, laBanHangPhuTrach: laBanHang,
+        lichSuSoKhach: can(staff, "order.history.view", scopeLichSu) ? await lichSuSoKhachCuaDon(env.DB, order).then((d) => (chiCanThu ? boTamTinh(d) : d)) : null,
+        canhBaoGiamGia: chiCanThu ? null : await canhBaoGiamGiaCuaDon(), xacNhan, laBanHangPhuTrach: laBanHang,
         thanhVien: await thanhVienTrenDon(env.DB, staff, order, ngoaiLeToChuc, thayNhap, { cheDoThanhVien, laQuanLyCuaBen, benDangThayMat, assigned }), // Task 17: nút thành viên / người quản lý ở trang đơn (chỉ đọc)
         ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" ? { traSau: await traSauTrenDon(env.DB, traSauCuaDon, staff, order) } : {}),
         ...((await nutDuyetTraSau(duyetTraSauBat, staff, order, duocGiaoTheoO("credit.order.approve", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }))) ? { duyetTraSau: true as const } : {}),
@@ -2992,6 +3000,7 @@ export const ordersModule: AppModule = {
       const truoc = cheDoThuongMai({ ...dauVao, nguoiHuong: [], quanLyCuaBen: [] });
       if (truoc === "404") return NOT_FOUND();
       if (truoc === "403") return coXemDon ? FORBIDDEN_VIEW() : FORBIDDEN();
+      if (chiThaySoCanThu(meta, dauVao.chiXemDonDuocGiao)) return NOT_FOUND(); // ADR-0295 C2: hướng dẫn viên không nhận giá đại lý, hoa hồng của đơn theo luật sổ mới
       const phan = await phanThuongMaiCuaDon(env.DB, id);
       if (!phan) return NOT_FOUND();
       const nguoiHuong = phan.chup.map((c) => c.beneficiaryPartyId);

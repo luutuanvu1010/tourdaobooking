@@ -400,7 +400,7 @@ test("tài khoản Đối tác không có lối vào «Nhập khoản thu» ở 
   assert.deepEqual([await co(cu, DT), await co(id, DT), await co(vp, SALES)], [true, false, true]);
 });
 
-test("danh sách Đơn hàng: hướng dẫn viên nhận cờ «chỉ hiện số cần thu» ở đơn luật sổ mới (kể cả đã huỷ); đơn luật cũ, nháp và người khác thì không; các số vẫn gửi như trước", async () => {
+test("danh sách Đơn hàng: hướng dẫn viên nhận cờ «chỉ hiện số cần thu» ở đơn luật sổ mới (kể cả đã huỷ); đơn luật cũ, nháp và người khác thì không. Từ ADR-0295 C2 đơn mang cờ không còn kèm Tổng (giá bán)", async () => {
   const w = await dung({ checkin: true });
   const cu = await donB(w, { traLucCheckin: true });
   await datMocSo(w);
@@ -410,7 +410,7 @@ test("danh sách Đơn hàng: hướng dẫn viên nhận cờ «chỉ hiện s�
   await huy(w, daHuy);
   const ds = async (as: string) => { const r = await w.call("GET", "/api/orders?limit=30&offset=0", { as }); assert.equal(r.status, 200, r.text); return new Map<string, { chiCanThu?: true; total?: number }>(r.json.orders.map((o: { id: string }) => [o.id, o])); };
   const h = await ds(HDV);
-  assert.deepEqual([cu, id].map((i) => [h.get(i)?.chiCanThu, h.get(i)?.total]), [[undefined, 1_050_000], [true, 1_050_000]]);
+  assert.deepEqual([cu, id].map((i) => [h.get(i)?.chiCanThu, h.get(i)?.total]), [[undefined, 1_050_000], [true, undefined]]);
   if (h.has(daHuy)) assert.equal(h.get(daHuy)!.chiCanThu, true);
   for (const as of [SUP, KT, SALES]) assert.deepEqual([...(await ds(as)).values()].filter((o) => o.chiCanThu), [], as);
 });

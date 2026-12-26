@@ -159,7 +159,7 @@ export function viPhamGiaDanhMuc(staff: PermissionHolder, items: readonly { cata
 
 /** Câu từ chối khi giảm giá vượt trần của đơn có người hưởng (ADR-0079 ví dụ C-5 — chữ cố định). MỘT nguồn với form lập / sửa đơn (Task 12): src/shared/ben-kia-hien-thi.ts. */
 export { CAU_TRAN_HOA_HONG } from "../../shared/ben-kia-hien-thi.ts";
-import { CAU_TRAN_HOA_HONG, cauTranCoDongVuot } from "../../shared/ben-kia-hien-thi.ts";
+import { CAU_TRAN_HOA_HONG, cauTranCoDongVuot, cauTranDoiTac } from "../../shared/ben-kia-hien-thi.ts";
 
 /**
  * Trần giảm giá cấp đơn (VNĐ); null = không trần. Thứ tự cố định: Thực tập → 0 (ADR-0100, cả trên đơn có người hưởng); đơn CÓ người hưởng → tổng hoa hồng của đơn, cho MỌI người
@@ -200,7 +200,7 @@ export function viPhamTranGiamGia(staff: PermissionHolder & { partyId?: string |
   if (laThucTap) return { status: 403, code: "forbidden", cau: laDoiTac ? PARTNER_DISCOUNT_MESSAGE : INTERN_PRICE_MESSAGE };
   if (laDoiTac && !nguoiHuongLaMinh) return { status: 403, code: "forbidden", cau: PARTNER_DISCOUNT_MESSAGE };
   // Thứ tự chọn câu: bên đặt không còn được hưởng ⇒ dịch vụ có hoa hồng vượt thành tiền ⇒ câu trần thường.
-  if (don.coNguoiHuong) return { status: 400, code: "discount_exceeds_commission", cau: don.benDatKhongHuong ? CAU_BEN_DAT_KHONG_HUONG : don.coDongVuot ? cauTranCoDongVuot(tran) : CAU_TRAN_HOA_HONG(tran) };
+  if (don.coNguoiHuong) return { status: 400, code: "discount_exceeds_commission", cau: laDoiTac ? cauTranDoiTac(tran) : don.benDatKhongHuong ? CAU_BEN_DAT_KHONG_HUONG : don.coDongVuot ? cauTranCoDongVuot(tran) : CAU_TRAN_HOA_HONG(tran) };
   return { status: 403, code: "forbidden", cau: PARTNER_DISCOUNT_MESSAGE };
 }
 

@@ -10,6 +10,9 @@ import type {
 import { UUID_RE, error, json, kemLocation, readJson, trangDon } from "../../shared/http";
 import { docLenhNhapKeToan } from "../../shared/nhap-ke-toan";
 import { duocHuyKhoanSo, ghiSoNoiBo } from "../../shared/nut-khoan-thu";
+import { boGiaCuaTien, boSoTrongLoi } from "../../shared/an-gia-hdv";
+import { chiThaySoCanThu } from "../../shared/can-thu-khach";
+import { thieuTienChiCuaToi } from "../../shared/pham-vi-so";
 import { can, holdsPartner, seesOnlyAssignedOrders, type PermissionHolder } from "../../shared/permissions";
 import { dauTuGhiThan, tuGhiDonMinhLap } from "../../shared/tach-nhiem-vu";
 import { route, type AppModule } from "../../shared/router";
@@ -242,6 +245,10 @@ async function noDoiTacChoTrangDon(
   return theoNo ? { no: theoNo.congNo, nhan: nhanNoTrangDon(theoNo.congNo, duongSoDonDaiLy(staff) === "doi-tac") } : null;
 }
 
+/** ADR-0295 C2: người này ở đơn này chỉ được biết số cần thu (`chiThaySoCanThu`). Hỏi vai trước, chỉ người chỉ-xem-đơn-được-giao mới tốn lượt đọc dấu sổ. */
+const chiCanThuCuaDon = async (db: D1Database, staff: PermissionHolder, status: string, id: string): Promise<boolean> =>
+  seesOnlyAssignedOrders(staff) && chiThaySoCanThu({ soLuongA: (await luatMoiCuaDon(db, id)) !== null, status }, true);
+
 export const billingModule: AppModule = {
   name: "billing",
   routes: [
@@ -301,7 +308,8 @@ export const billingModule: AppModule = {
       // Đơn đã qua bước chốt: `phan` ở trên chưa đọc (chỉ đọc cho đơn còn bấm được bước) — đọc ở đây, trong thân route, khi người xem thuộc nhóm được nhận số nợ.
       const phanNo = phan ?? (duocNhanNoTrangDon(staff, donNo) ? await phanThuongMaiCuaDon(env.DB, id) : null);
       const noDoiTac = await noDoiTacChoTrangDon(env.DB, staff, donNo, phanNo, { laQuanLyCuaBen, tuCachCuaToi });
-      return json({ ...body, ...(noDoiTac ? { noDoiTac } : {}) } satisfies OrderPaymentsResponse);
+      const ra = { ...body, ...(noDoiTac ? { noDoiTac } : {}) } satisfies OrderPaymentsResponse;
+      return json((await chiCanThuCuaDon(env.DB, staff, info.status, id)) ? boGiaCuaTien(ra) : ra); // ADR-0295 C2
     }),
 
     // Ghi một khoản thu TRƯỚC "Đã giao" (ADR-0026 đ2, đ10): ô `payment.receive` { ownerId, assigned } — Đối tác chỉ đơn mình, HDV chỉ đơn đang phụ trách.
@@ -334,7 +342,7 @@ export const billingModule: AppModule = {
       if (daXoaThu) return daXoaThu;
       const phan = await phanThuongMaiCuaDon(env.DB, id);
       const kq = await ghiLanThu(env.DB, { orderId: id, deliveredAt: info.deliveredAt, phan, raw, ai, kho: env.BIEN_LAI });
-      if (!kq.ok) return kq.res;
+      if (!kq.ok) return (await chiCanThuCuaDon(env.DB, staff, info.status, id)) ? boSoTrongLoi(kq.res) : kq.res; // ADR-0295 C2
       baoThayDoi({ orderId: id, thayDoi: "tien" });
       return json({ ok: true, ...dauTuGhiThan(tuGhi), ...(kq.value.bienLaiChuaTaiXong ? { bienLaiChuaTaiXong: true } : {}) }, 201, { location: trangDon(id) });
     }),
@@ -653,7 +661,7 @@ export const billingModule: AppModule = {
         canThuKhach: () => soCanThuKhach(id), // ADR-0283 Đ6: R do gốc lắp ráp tiêm
         mayGhiDaThay: body && typeof body === "object" ? (body as Record<string, unknown>).khachDaTraDoiTac : undefined,
       });
-      if (!kq.ok) return kq.res;
+      if (!kq.ok) return (await chiCanThuCuaDon(env.DB, staff, info.status, id)) ? boSoTrongLoi(kq.res) : kq.res; // ADR-0295 C2: câu từ chối cũng không mang số đối tác nợ
       baoThayDoi({ orderId: id, thayDoi: "chot_giao" });
       return json({ ok: true });
     }),
@@ -756,7 +764,10 @@ export const billingModule: AppModule = {
         }));
       }
       // ADR-0284 Đ6 mục 2: «Việc của tôi» không nhận số theo giá bán của đơn theo luật sổ mới (số đó chưa trừ phần khách đã trả đối tác) — màn đọc `POST /api/orders/can-thu`.
-      const boSoMoi = xinBanLe ? await donLuatMoiTrong(env.DB, xemDuoc) : new Map<string, unknown>();
+      // ADR-0295 C2: người chỉ xem đơn được giao không nhận số nào (giá bán lẫn số đối tác nợ) của đơn đó, dù có xin `banLe` hay không.
+      const chiGiao = seesOnlyAssignedOrders(staff);
+      const boSoMoi = xinBanLe || chiGiao ? await donLuatMoiTrong(env.DB, xemDuoc) : new Map<string, unknown>();
+      if (chiGiao) daiLy = new Set([...daiLy].filter((id) => !boSoMoi.has(id)));
       const tien = await tienNhieuDon(env.DB, xemDuoc.filter((id) => !daiLy.has(id) && !boSoMoi.has(id)));
       const balances: LedgerBalancesResponse["balances"] = {};
       for (const [id, t] of tien) balances[id] = { phaiThu: t.phaiThu, daThu: t.daThu, conLai: t.conLai, du: t.du, chuaRo: t.chuaRo, daGiao: t.daGiao, hoanThanh: t.hoanThanh };
@@ -775,8 +786,9 @@ export const billingModule: AppModule = {
       if (!can(staff, "order.view") || !can(staff, "money.view")) return FORBIDDEN_VIEW();
       const tatCa = await donDangThuTien(env.DB);
       // ADR-0165 Đ2 (Task 5): «Còn thiếu tiền» tính từ đơn ⇒ không còn tính đơn đã xoá (sổ vẫn đòi — hệ quả có chủ ý).
-      const song = await locDonConSong(env.DB, [...tatCa.keys()]);
-      const don = new Map([...tatCa].filter(([id]) => song.has(id)));
+      const cuaToi = thieuTienChiCuaToi(staff); // ADR-0295 C5: Bán hàng thường chỉ thấy tiền còn thiếu của đơn mình lập
+      const [song, nguoiLap] = await Promise.all([locDonConSong(env.DB, [...tatCa.keys()]), cuaToi ? orderOwners(env.DB, [...tatCa.keys()]) : null]);
+      const don = new Map([...tatCa].filter(([id]) => song.has(id) && (nguoiLap === null || nguoiLap.get(id) === staff.id)));
       const ids = [...don.keys()];
       // ADR-0280 Đ1 mục 7 (chủ duyệt 22/12/2026): đơn đi luật công nợ góp vào tổng theo SỐ NỢ của đối tác với Tour Đảo (số âm tính 0), cho CẢ nhóm có ô này, cùng một cách — Kế toán
       // thuần không còn bị bỏ các đơn đó. Số nợ từ CÙNG hàm «Công nợ đại lý»; đơn nào đi luật công nợ do cùng vị từ với bước chốt (`luatCongNo` của `congNoNhieuDon`).
@@ -798,7 +810,7 @@ export const billingModule: AppModule = {
         total += thieu;
         if (t.ngayDiSomNhat && (earliestDate === null || t.ngayDiSomNhat < earliestDate)) earliestDate = t.ngayDiSomNhat;
       }
-      return json({ count, total, earliestDate } satisfies UnpaidSummaryResponse);
+      return json({ count, total, earliestDate, ...(cuaToi ? { cuaToi: true as const } : {}) } satisfies UnpaidSummaryResponse);
     }),
 
     // "Sổ của tôi" (ADR-0026 đ7): ô `ledger.view` phạm vi của mình — mọi tài khoản nội bộ (Đối tác, tài xế: none). Cổng "staff" (HDV không qua cổng office).

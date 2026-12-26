@@ -2,6 +2,7 @@
 // SQL — chỉ chuyển tay cầm `env.DB` cho HÀM CÔNG BỐ của module mình phụ thuộc (orders: chi tiết đơn; billing: đã trả / còn lại; company: hồ sơ công ty chủ)
 // rồi dựng `ReceiptDto` theo danh sách trắng (`rules.ts`); sổ đại lý đợt 2: chia phần theo người bán (bản chụp của orders). Chiều phụ thuộc: receipt → orders, billing, parties, company.
 import type { CanThuNhieuDonResponse, PhieuCongNoResponse, QrKhongCoResponse, QrThanhToanResponse, ReceiptResponse, TienKhachResponse } from "../../shared/contracts";
+import { chiThaySoCanThu } from "../../shared/can-thu-khach";
 import { UUID_RE, error, json, readJson } from "../../shared/http";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { can, holdsPartner, seesOnlyAssignedOrders } from "../../shared/permissions";
@@ -46,6 +47,7 @@ export const receiptModule: AppModule = {
       const xem = ketQuaXemDon({ coQuyenXem: can(staff, "order.view", scopeXem), status: order.status, laNguoiLap: order.staffId === staff.id, dangCho: false, xetDuyetDuoc: false, chiXemDonDuocGiao: seesOnlyAssignedOrders(staff) });
       if (xem !== "ok") return xem === "404" || (await donThanhVienCungToChuc(env.DB, staff, id, tuCachCuaToi)) ? NOT_FOUND() : FORBIDDEN_VIEW(); // Q3 (chủ 17/11): thành viên cùng tổ chức ⇒ 404
       if (!can(staff, "money.view", scopeXem) || !can(staff, "contact.view", scopeXem)) return FORBIDDEN_VIEW();
+      if (chiThaySoCanThu(order, seesOnlyAssignedOrders(staff))) return FORBIDDEN_VIEW(); // ADR-0295 C2: biên nhận in giá bán ⇒ hướng dẫn viên không nhận ở đơn theo luật sổ mới (người lập đơn, văn phòng gửi)
       // Sổ đại lý đợt 2 Task 8 (ADR-0078 điều 10): người bán từng dịch vụ (bản chụp) để chia phần — hàm công bố của orders KHÔNG tự kiểm quyền nên chỉ gọi ở đây,
       // SAU `can(` (src/orders-cong-bo.test.ts). `dungBienNhan` chỉ đọc người bán + tên người bán; mức, a%, người hưởng không bao giờ ra biên nhận.
       const [company, tien, phan, laDoiTacThuan, hienRiengPhi] = await Promise.all([congTyChoBienNhan(env.DB), soTienBienNhan(env.DB, id), phanThuongMaiCuaDon(env.DB, id), nguoiLapDoiTacThuan(env.DB, order.staffId), hienRiengPhiDonBienNhan(env.DB, new Date().toISOString())]);
@@ -133,6 +135,7 @@ export const receiptModule: AppModule = {
       const traVe = async (res: Response): Promise<Response> => (await chanDonDaXoa(env.DB, staff, id)) ?? res;
       // ADR-0182 Đ2 mục 3: tài khoản Đối tác (ADR-0196 mục 1) không nhận QR giá bán lẻ — số đó lớn hơn số đại lý thật phải nộp. Đại lý dùng phiếu công nợ (QR giá đại lý). Trước mọi đọc số tiền / tài khoản.
       if (laTaiKhoanDoiTac(staff)) return traVe(json({ coQr: false } satisfies QrKhongCoResponse));
+      if (chiThaySoCanThu(order, seesOnlyAssignedOrders(staff))) return traVe(json({ coQr: false } satisfies QrKhongCoResponse)); // ADR-0295 C2: mã theo giá bán
       // ADR-0178 Đ1 mục 2: đơn mang dấu Tắt (khách trả cho đối tác đã lập đơn) ⇒ không có QR vào tài khoản công ty. Trước mọi đọc số tiền / tài khoản.
       if (!(await congTyNhanTienKhach(env.DB, id))) return traVe(json({ coQr: false } satisfies QrKhongCoResponse));
       const tien = await soTienChoQr(env.DB, id);

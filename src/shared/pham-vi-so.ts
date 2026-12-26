@@ -4,7 +4,14 @@ export const NHAN_PHAM_VI = { TOAN_CONG_TY: "Toàn công ty", CUA_TOI: "Của t�
 export type PhamVi = keyof typeof NHAN_PHAM_VI;
 
 /**
- * Bốn ô số của Trang chủ (thẻ điện thoại + thẻ máy tính): khớp máy chủ — "Còn thiếu tiền" (`GET /api/ledger/unpaid-summary`, mọi đơn đang thu), "Chờ xác
+ * ADR-0295 C5 (chủ dự án 26/12/2026): số «Còn thiếu tiền» ở Trang chủ của Bán hàng thường chỉ tính đơn CHÍNH HỌ lập. Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống giữ số toàn công ty; tài
+ * khoản kiêm vai theo vai rộng hơn. Chủ nêu phạm vi bằng tên vai nên hỏi mã quyền (như `trangChuQuanTri`). Máy chủ dùng hàm này để lọc và gửi cờ `cuaToi`; màn đọc cờ, không tự suy.
+ */
+export const thieuTienChiCuaToi = (who: { readonly permissions: readonly string[] }): boolean =>
+  who.permissions.includes("SALES") && !["SALES_MANAGER", "ACCOUNTING", "ADMIN", "SUPER_ADMIN"].some((p) => who.permissions.includes(p));
+
+/**
+ * Bốn ô số của Trang chủ (thẻ điện thoại + thẻ máy tính): khớp máy chủ — "Còn thiếu tiền" (`GET /api/ledger/unpaid-summary`, mọi đơn đang thu; Bán hàng thường: đơn mình lập, máy chủ gửi `cuaToi` — ADR-0295 C5), "Chờ xác
  * nhận" / "Chưa phụ trách" (`draftCount` / `unassignedCount` của `GET /api/orders/dashboard`, cả bảng); "Doanh thu" (`revenueWeek`, theo người lập = người xem).
  * ADR-0135 Đ3 (25/10): `draftCount` nay là số đơn nháp CỦA NGƯỜI XEM (nháp là vùng riêng của người lập) nên khoá ô nháp đổi tên `donNhap` và mang phạm vi "Của tôi";
  * `unassignedCount` chỉ đếm đơn đã xác nhận. Tên cũ `choXacNhan` nhường chỗ cho thẻ «đơn chờ xác nhận» của bước xác nhận (ADR-0136).

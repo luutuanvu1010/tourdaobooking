@@ -67,7 +67,7 @@ Muốn đăng nhập nhanh bằng Face ID: vào [[Tôi]], phần **Đăng nhập
 ### Giá của đối tác
 
 - Đơn giá là giá bán lẻ của danh mục. Thẻ dịch vụ của bạn không có nút **Sửa giá đơn này** như của văn phòng.
-- Ô có chữ mờ «Giảm giá cho khách»: đơn bạn được hưởng hoa hồng thì giảm được tới mức hoa hồng của đơn; còn lại ô khoá.
+- Ô có chữ mờ «Giảm giá cho khách»: giảm được tới mức tối đa của đơn, vượt thì Nền tảng báo số; đơn không giảm được thì ô khoá.
 - Bạn không thêm được dịch vụ nhập tay (dịch vụ ngoài danh mục).
 - Muốn giảm giá, dùng giá khác hay thêm dịch vụ ngoài danh mục thì **nhờ văn phòng**.
 
@@ -147,15 +147,14 @@ Trang đơn ghi **Bạn còn phải trả Tour Đảo**: số bạn còn nợ �
 - Đơn huỷ: tiền khách đã đưa cho bạn thì bạn và khách tự thu xếp.`,
     },
     {
-      tieuDe: "Xem hoa hồng của bạn",
-      noiDung: `Hoa hồng hiện lúc lập đơn: màn Tạo đơn có khối [[Hoa hồng của bạn (dự kiến)]] ghi tổng **Thành tiền**, **Hoa hồng**, **Phí đưa đón** (nếu có) và **Bạn trả Công ty**. Số chốt khi đơn được xác nhận.
+      tieuDe: "Xem số bạn trả Tour Đảo",
+      noiDung: `Lúc lập đơn, màn Tạo đơn có khối [[Bạn trả Công ty (dự kiến)]]; bạn chịu phí đưa đón thì kèm **Tổng giá đại lý** và **Phí đưa đón**. Số chốt khi đơn được xác nhận.
 
 Sau khi lưu, xem số bạn trả Tour Đảo ở khối **Thanh toán** cuối trang đơn:
 
 - Đơn chưa xác nhận: **Tổng giá đại lý** (dự kiến); bạn chịu phí đưa đón thì thêm **Phí đưa đón** và **Bạn trả Công ty**.
 - Đơn đã xác nhận: **Bạn còn phải trả Tour Đảo**, dưới là nút [[Quét QR thanh toán]]; hết nợ thì nút tên [[Xem phiếu công nợ]].
-- "Đang chờ Công ty cài mức" là Công ty chưa đặt mức hoa hồng; bạn không cần làm gì.
-- Bạn chỉ thấy tiền của mình, không thấy tỷ lệ hay giá vốn của Công ty.`,
+- "Đang chờ Công ty cài mức" là Công ty chưa đặt giá đại lý; bạn không cần làm gì.`,
     },
     {
       tieuDe: "Tình huống hay gặp",

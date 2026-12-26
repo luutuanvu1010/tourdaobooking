@@ -6,6 +6,7 @@
 import { api, type Api, type Staff } from "./api";
 import { h, replaceChildren } from "./dom";
 import { coMucCongNo } from "../src/shared/cong-no-dai-ly";
+import { cauTraSauTrongTong } from "../src/shared/cong-no-cua-toi-hien-thi";
 import { cauDonNo, dongTraSauCuaToi } from "../src/shared/han-muc-tra-sau-hien-thi";
 import { can } from "../src/shared/permissions";
 import { laDoiTacTraSau } from "../src/shared/tra-sau";
@@ -24,7 +25,7 @@ export async function initTraSauCuaToi(staff: Staff, el: HTMLElement): Promise<v
     el,
     h("header", { class: "khoi-dau" }, h("h2", { id: "ts-cua-toi-heading" }, "Trả sau của tôi")),
     dong.dong1 !== null && h("p", null, dong.dong1),
-    h("p", null, dong.dong2),
+    h("p", null, coMucCongNo(staff) ? cauTraSauTrongTong(dong.dong2, r.dangNo + r.dangNoDichVu) : dong.dong2),
     !coMucCongNo(staff) && (r.don.length === 0
       ? h("p", { class: "muted" }, "Không có đơn nào còn nợ.")
       : h("ul", null, ...r.don.map((d) => h("li", { "data-trang-thai": d.trangThai }, h("a", { class: "ts-ma-don", href: `/order?id=${encodeURIComponent(d.orderId)}` }, d.maDon), ` · ${cauDonNo(d)}`)))),
