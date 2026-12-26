@@ -2,7 +2,20 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.119 ĐÃ LÊN PRODUCTION (ADR-0282: cửa mở vé và hạn mức trả sau chỉ xét nợ với Tour Đảo; ADR-0285: đối tác tự chọn hình thức, vượt hạn mức thì đề xuất trả ngay; ADR-0286: nộp một phần không ghi tiền khách; không migration)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.121 ĐÃ LÊN PRODUCTION (ADR-0288: «Xoá hẳn» đơn từ «Dữ liệu đã xoá»; một migration `0243_xoa_han_don`)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` ngày 26/12/2026. Các dòng dưới do phiên thi công kiểm bằng lệnh chỉ đọc sau khi phát hành.
+
+- Ngày giờ: 2026-12-26 13:35 (giờ Việt Nam; `wrangler deployments list`, tạo lúc 06:35:58Z), phiên bản Worker `70d790c3-3d6c-4c21-ba4a-28c1bf2793cf`. Bản triển khai ngay trước: `bd46e088-fabd-484d-82f7-dbf6c7439216`, tạo lúc 2026-12-26T03:02:12Z.
+- Commit: 975e25618 (`main` = `origin/main`)
+- Kiểm trước nhập trên máy: ĐẠT. Kiểm đủ bộ (GitHub): XANH, 13.189 bài — https://github.com/luutuanvu1010/tourdaobooking/actions/runs/51908664732. Có đổi quy trình kiểm: `scripts/cot-tien.mjs` thêm hai cột tiền của `bil_purged_bank_txn`, chỉ siết.
+- Lượt thử trên bản sao dữ liệu thật trước khi phát hành (chủ chạy): ĐẠT, xoá hẳn 91/91 đơn.
+- Migration: `wrangler d1 migrations list --remote` trả «No migrations to apply!»
+- Sau phát hành (GET công khai): `/api/auth/config` trả bản 3.121, bảo trì tắt; `/thung-rac` trả 200. CHƯA xác nhận ở đây: kết quả `audit-invariants --db remote` mà `trien-khai` tự chạy; lần «Xoá hẳn» đầu tiên trên bản chạy thật; iPhone thật.
+- Lệch có tên: bản sao bộ luật trong dự án còn v2.3.0, nâng ghim dời sau (ADR-0288, mục «Đổi thứ tự ở Đ7»).
+- Hoàn tác: mục D của runbook 3.121. Đơn đã xoá hẳn không lấy lại riêng được.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.119 ĐÃ LÊN PRODUCTION (ADR-0282: cửa mở vé và hạn mức trả sau chỉ xét nợ với Tour Đảo; ADR-0285: đối tác tự chọn hình thức, vượt hạn mức thì đề xuất trả ngay; ADR-0286: nộp một phần không ghi tiền khách; không migration)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các dòng dưới do phiên trên máy của chủ kiểm bằng lệnh chỉ đọc sau khi phát hành.
 
@@ -14,7 +27,7 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.121, CHƯA PHÁT HÀNH (ADR-0288: «Xoá hẳn» đơn; một migration `0243_xoa_han_don`)
+## RUNBOOK — Phiên bản 3.121, ĐÃ PHÁT HÀNH 26/12/2026 (ADR-0288: «Xoá hẳn» đơn; một migration `0243_xoa_han_don`)
 
 Soạn 26/12/2026. Nền: bản 3.120 đang chạy (đọc `/api/auth/config` trưa 26/12). Chủ quyết không dựng bản thử; thay bằng lượt thử trên bản sao dữ liệu thật ở máy của chủ (mục A).
 
@@ -40,7 +53,7 @@ Soạn 26/12/2026. Nền: bản 3.120 đang chạy (đọc `/api/auth/config` tr
 - **Chưa xoá hẳn đơn nào:** lùi về mã 3.120 được, để nguyên migration 0243 (chỉ thêm; các lớp chặn cũ vẫn chặn như trước khi không có vé xoá). Người kiểm độc lập đã chạy 13 tệp bài hành vi của mã 3.120 trên cơ sở dữ liệu có 0243: xanh; hai tệp đỏ là bài canh danh sách bảng.
 - **Đã xoá hẳn dù một đơn:** mã 3.120 không biết đơn rỗng: đơn đó hiện lại ở «Dữ liệu đã xoá» với tên trống, «Khôi phục» bị cơ sở dữ liệu từ chối. Không mất gì thêm. Đơn đã xoá hẳn chỉ lấy lại được bằng cách đưa CẢ cơ sở dữ liệu về điểm khôi phục, mất mọi dữ liệu ghi sau đó.
 
-## RUNBOOK — Phiên bản 3.120, ĐANG CHẠY từ 26/12/2026 (đọc `/api/auth/config`; giờ và mã bản phát hành chưa ghi ở đây) (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
+## RUNBOOK — Phiên bản 3.120, ĐÃ PHÁT HÀNH, 3.121 thay từ 26/12/2026 (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
 
 Soạn 25/12/2026, sửa 26/12/2026 sau lượt kiểm độc lập cuối. Hai việc tách nhau: **phát hành** (mọi đơn vẫn theo cách cũ) và **đặt ngày bắt đầu** (đơn đối tác xác nhận từ ngày đó theo cách mới). Lệnh phát hành và nút đặt ngày đều do chủ tự làm.
 
