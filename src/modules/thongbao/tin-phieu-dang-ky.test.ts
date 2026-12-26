@@ -22,6 +22,22 @@ function setup() {
   w.sqlite.prepare("INSERT INTO dk_identity (id, registration_id, provider, subject, contact_email, created_at, updated_at) VALUES ('ident-1', ?, 'EMAIL', 'thu@example.com', 'thu@example.com', ?, ?)").run(PHIEU, at, at);
   return w;
 }
+/** Khoá Web Push giả + một máy cho mỗi ghế; trả danh sách máy được gõ (theo ghế) trong lúc chạy `viec`. */
+async function cacMayDuocGo(w: any, viec: () => Promise<void>): Promise<string[]> {
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  w.env.VAPID_PUBLIC_KEY = btoa(String.fromCharCode(...raw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  w.env.VAPID_PRIVATE_KEY = JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey));
+  const at = new Date().toISOString();
+  for (const g of Object.keys(GHE)) {
+    w.sqlite.prepare("INSERT INTO ntf_push_sub (id, staff_id, endpoint, thiet_bi, created_at, updated_at) VALUES (?, ?, ?, 'iPhone', ?, ?)").run(`m-${g}`, ID[g], `https://fcm.googleapis.com/fcm/send/${g}`, at, at);
+  }
+  const fetchGoc = globalThis.fetch;
+  const goi: string[] = [];
+  globalThis.fetch = (async (u: unknown) => (goi.push(String(u)), new Response(null, { status: 201 }))) as typeof fetch;
+  try { await viec(); } finally { globalThis.fetch = fetchGoc; }
+  return goi.map((u) => u.split("/").pop()!).sort();
+}
 async function guiPhieu(w: any): Promise<void> {
   const now = Date.now();
   const headers = { cookie: `${DK_COOKIE}=${await taoPhienDangKy(SECRET, PHIEU, "ident-1", now, now)}` };
@@ -68,23 +84,7 @@ test("phiếu gửi lại sau bổ sung không thêm tin; phiếu đã rút khô
 
 test("màn hình khoá (gõ cửa qua gốc lắp ráp, fetch giả): đúng hai vai trò được gõ, mỗi máy một lần", async () => {
   const w = setup();
-  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
-  w.env.VAPID_PUBLIC_KEY = btoa(String.fromCharCode(...raw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  w.env.VAPID_PRIVATE_KEY = JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey));
-  const at = new Date().toISOString();
-  for (const g of Object.keys(GHE)) {
-    w.sqlite.prepare("INSERT INTO ntf_push_sub (id, staff_id, endpoint, thiet_bi, created_at, updated_at) VALUES (?, ?, ?, 'iPhone', ?, ?)").run(`m-${g}`, ID[g], `https://fcm.googleapis.com/fcm/send/${g}`, at, at);
-  }
-  const fetchGoc = globalThis.fetch;
-  const goi: string[] = [];
-  globalThis.fetch = (async (u: unknown) => (goi.push(String(u)), new Response(null, { status: 201 }))) as typeof fetch;
-  try {
-    await guiPhieu(w);
-  } finally {
-    globalThis.fetch = fetchGoc;
-  }
-  assert.deepEqual(goi.map((u) => u.split("/").pop()).sort(), [...NHAN].sort());
+  assert.deepEqual(await cacMayDuocGo(w, () => guiPhieu(w)), [...NHAN].sort());
 });
 
 // ADR-0292 Đ3, vế «vai trò đã vào Thùng rác thì tin không nêu tên vai»: canh bằng bài quét thung-rac-quet-cau-hinh-* (gieo phiếu đã quyết mang vai đã xoá; hai route thông báo không có ngoại lệ).
@@ -97,4 +97,27 @@ test("ADR-0292 Đ3: đọc phiếu lỗi thì hộp thông báo vẫn mở đư�
   assert.equal(r.status, 200, r.text);
   assert.equal(r.json.tin.some((t: any) => t.loai === "phieu_dang_ky"), false);
   assert.equal((await w.call("GET", "/api/thong-bao/tom-tat", { as: ID.QLBH })).status, 200);
+});
+
+test("màn hình khoá: gửi lại sau «Cần bổ sung» (route thật) không gõ cửa lần nữa", async () => {
+  const w = setup();
+  await guiPhieu(w);
+  w.sqlite.prepare("UPDATE dk_registration SET status = 'CAN_BO_SUNG' WHERE id = ?").run(PHIEU);
+  assert.deepEqual(await cacMayDuocGo(w, () => guiPhieu(w)), []);
+  assert.equal(w.q("SELECT current_version AS v FROM dk_registration WHERE id = ?", PHIEU)[0].v, 2, "lần gửi lại đã thắng");
+});
+
+test("gõ cửa lỗi không làm hỏng lệnh gửi phiếu của người đăng ký", async () => {
+  const w = setup();
+  const goc = w.env.DB.prepare.bind(w.env.DB);
+  w.env.DB.prepare = (sql: string) => { if (sql.includes("e.command = 'GUI'")) throw new Error("lỗi thử"); return goc(sql); };
+  assert.deepEqual(await cacMayDuocGo(w, () => guiPhieu(w)), []); // guiPhieu đòi 200; việc gõ cửa chạy nền sau khi lô đã ghi
+});
+
+test("phiếu vào «Dữ liệu đã xoá» thì tin mất", async () => {
+  const w = setup();
+  await guiPhieu(w);
+  const at = new Date().toISOString();
+  w.sqlite.prepare("INSERT INTO dk_registration_trash (id, registration_id, identity_id, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES ('xoa-1', ?, 'ident-1', ?, ?, 'thử', ?, ?, ?, ?)").run(PHIEU, at, ID.TOAN_QUYEN, at, ID.TOAN_QUYEN, at, ID.TOAN_QUYEN);
+  assert.equal((await tinCua(w, "QLBH")).length, 0);
 });

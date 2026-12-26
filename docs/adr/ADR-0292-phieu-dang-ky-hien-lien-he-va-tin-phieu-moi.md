@@ -7,11 +7,11 @@
 
 ## Quyết định
 
-**Đ1 — Danh sách phiếu hiện họ tên và số điện thoại; email chỉ khi mở phiếu.** Máy chủ chỉ trả hai trường này ở dòng mà người xem mở được nội dung: phiếu CHỜ XÁC MINH cho người xác minh, CHỜ DUYỆT cho người duyệt (gồm Nhân sự). Dòng khác không có. Danh sách không bao giờ trả email, số giấy tờ. Hai màn chi tiết (xác minh, duyệt) thêm email.
+**Đ1 — Danh sách phiếu hiện họ tên và số điện thoại; email chỉ khi mở phiếu.** (người soạn) Máy chủ chỉ trả hai trường này ở dòng mà người xem mở được nội dung: phiếu CHỜ XÁC MINH cho người xác minh, CHỜ DUYỆT cho người duyệt (gồm Nhân sự). Dòng khác không có. Danh sách không bao giờ trả email, số giấy tờ. Hai màn chi tiết (xác minh, duyệt) thêm email.
 
 **Đ2 — Tin «Có phiếu đăng ký đối tác mới» chỉ gửi người xác minh được phiếu:** Quản lý bán hàng, Quản trị hệ thống, ở chuông và màn hình khoá. Bán hàng không nhận (họ không mở được trang phiếu). (người soạn) Hỏi bằng bảng quyền (`registration.verify` và `party.view`), không theo tên vai.
 
-**Đ3 — (người soạn) Tin chỉ có mã phiếu và tên vai trò**, không tên người, không liên hệ. Vai trò đã vào «Dữ liệu đã xoá» thì tin không nêu tên vai, nên bài canh Thùng rác không phải thêm ngoại lệ nào. Chỉ lần gửi đầu; gửi lại sau bổ sung không thêm tin. Lỗi khi đọc phiếu thì hộp thông báo chỉ thiếu tin này; lỗi khi báo không làm hỏng lệnh gửi phiếu của người đăng ký.
+**Đ3 — (người soạn) Tin chỉ có mã phiếu và tên vai trò**, không tên người, không liên hệ. Vai trò đã vào «Dữ liệu đã xoá» thì tin không nêu tên vai, nên bài canh Thùng rác không phải thêm ngoại lệ nào. Chỉ lần gửi đầu; gửi lại sau bổ sung không thêm tin. Phiếu được máy mở tài khoản ngay (ADR-0257) cũng có tin, vì còn bước hậu kiểm do cùng nhóm người làm. Lỗi khi đọc phiếu thì hộp thông báo chỉ thiếu tin này; lỗi khi báo không làm hỏng lệnh gửi phiếu của người đăng ký.
 
 ## Đối chiếu
 
