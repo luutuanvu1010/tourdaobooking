@@ -1,6 +1,6 @@
 ## Việc này làm gì
 
-<!-- Một hai câu: thay đổi gì và vì sao. -->
+<!-- Một hai câu: thay đổi gì và vì sao. Kèm một câu lời thường cho nhân viên, để ghi vào nhật ký thay đổi. Không bấm gộp: việc được nhận sẽ nhập vào bản chính. -->
 
 ## Đã tự kiểm
 

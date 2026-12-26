@@ -6,7 +6,7 @@ Mới vào dự án thì đọc [TIEP-NHAN.md](TIEP-NHAN.md) trước.
 
 - Mỗi việc một nhánh riêng tách từ `main`. Tên nhánh: `viec/<mô-tả-ngắn-không-dấu>`, ví dụ `viec/loc-don-theo-ngay`.
 - Lần lưu nhỏ, mỗi lần một ý. Lời ghi viết tiếng Việt có dấu: dòng đầu nói việc, phần thân nói vì sao.
-- Không ghi thẳng vào `main`. Mọi thay đổi vào `main` qua yêu cầu nhập đã được duyệt. Kho không khoá nhánh bằng máy; đây là quy ước cả nhóm cùng giữ.
+- Không ghi và không gộp vào `main`, `tu-ban-chinh`: hai nhánh này chỉ nhận các lần làm mới từ bản chính. Kho không khoá nhánh bằng máy; đây là quy ước cả nhóm cùng giữ.
 
 ## Trước khi mở yêu cầu nhập
 
@@ -35,16 +35,16 @@ Sửa giao diện thì mở thử trên máy ở khổ điện thoại (bề nga
 ## Migration
 
 - Chỉ thêm tệp mới, không sửa tệp đã có (tệp đã áp lên bản chạy thật không sửa được nữa).
-- Số tệp kế tiếp = số lớn nhất trong `migrations/` cộng 1. Hai yêu cầu nhập cùng thêm migration thì người gộp sau đổi số của mình.
+- Số tệp kế tiếp = số lớn nhất trong `migrations/` cộng 1. Số có thể được đổi khi nhập vào bản chính.
 - Thêm bảng hay cột thì cập nhật `docs/data-dictionary.json` rồi chạy `npm run dict`.
 
 ## Yêu cầu nhập
 
 - Nhắm vào `main`. Một yêu cầu một việc, càng nhỏ càng dễ xem.
 - Điền đủ mẫu: việc này làm gì, đã tự kiểm gì, chỗ nào cần người xem chú ý.
-- Người duyệt kéo nhánh về máy, chạy lại các lệnh kiểm, rồi mới gộp. Người viết không tự duyệt việc của mình.
-- Gộp xong thì xoá nhánh việc.
+- Người phụ trách dự án xem, kiểm rồi nhập vào bản chính; có thể nhập một phần hoặc sửa thêm. Không ai bấm gộp ở kho này.
+- Yêu cầu nhập được đóng kèm lời ghi đã nhập phần nào. Sau đó xoá nhánh việc và lấy `main` mới.
 
 ## Phát hành
 
-Chỉ phát hành từ `main` đã xanh, theo [docs/TRIEN-KHAI-THU.md](docs/TRIEN-KHAI-THU.md). Mỗi lần phát hành thêm một mục vào đầu `src/shared/changelog.ts` với số phiên bản tăng 1.
+Không phát hành từ kho này: bản chạy thật chỉ phát hành từ bản chính. Không sửa `src/shared/changelog.ts`; số phiên bản và mục nhật ký được thêm khi nhập vào bản chính. Trong yêu cầu nhập, viết sẵn một câu lời thường cho nhân viên về điều đổi.

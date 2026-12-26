@@ -2,7 +2,7 @@
 
 Mã nguồn của **Nền tảng đặt dịch vụ nội bộ** Công ty TNHH Tour Đảo (Nha Trang), chạy tại `booking.tourdao.vn`. Nhân viên dùng Nền tảng để lập và xác nhận đơn dịch vụ tour, điều phối xe đưa đón, theo dõi thu chi và công nợ; đối tác đặt dịch vụ qua tài khoản riêng.
 
-Kho này là nơi phát triển và phát hành chính thức của Nền tảng.
+Kho này là nơi nhóm phát triển và gửi thay đổi. Người phụ trách dự án nhập các thay đổi được nhận vào bản chính và phát hành từ bản chính; `main` ở đây là bản chép một chiều, được làm mới sau các lần phát hành.
 
 > **Phạm vi sử dụng.** Mã thuộc Công ty TNHH Tour Đảo và là tài liệu nội bộ: không sao chép, không chuyển ra ngoài công ty. Chi tiết ở [LICENSE](LICENSE).
 
@@ -60,13 +60,14 @@ Cách tạo tài khoản đầu tiên và tự kiểm từng bước: [TIEP-NHAN
 1. Mỗi việc một nhánh riêng tách từ `main`.
 2. Viết bài kiểm trước, sửa mã sau; chạy `npm run typecheck`, `npm test` (và `npm run test:e2e -- <kịch bản>` khi chạm API hoặc cơ sở dữ liệu).
 3. Mở yêu cầu nhập (pull request) vào `main`, điền mẫu có sẵn.
-4. Một người khác duyệt rồi gộp. Người viết không tự duyệt việc của mình.
+4. Chờ người phụ trách dự án xem. **Không bấm gộp (Merge) ở kho này**, kể cả khi GitHub cho phép: việc được nhận sẽ đi vào bản chính, rồi về lại `main` ở lần làm mới kế tiếp. Khi đó yêu cầu nhập được đóng kèm lời ghi đã nhập phần nào.
+5. `main` vừa được làm mới thì gộp nó vào nhánh đang làm trước khi viết tiếp.
 
 Kho không có máy kiểm tự động trên GitHub: các lệnh kiểm ở trên là lớp kiểm bắt buộc trước khi gửi và trước khi duyệt. Luật viết mã: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Phát hành
 
-Chỉ phát hành lên `booking.tourdao.vn` từ nhánh `main` của kho này. Các bước, cách sao lưu và cách quay lại: [docs/TRIEN-KHAI-THU.md](docs/TRIEN-KHAI-THU.md).
+**Không phát hành lên `booking.tourdao.vn` từ kho này.** Bản chạy thật chỉ phát hành từ bản chính, do người phụ trách dự án làm; phát hành từ đây có thể đè một bản cũ lên bản đang chạy. Muốn xem việc của mình trên mạng thì dựng nơi chạy thử riêng: [docs/TRIEN-KHAI-THU.md](docs/TRIEN-KHAI-THU.md).
 
 ## Bảo mật
 

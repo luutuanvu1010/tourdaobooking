@@ -4,13 +4,13 @@ Trang này dẫn người mới từ lúc nhận lời mời vào kho tới lúc
 
 ## 1. Bạn nhận được gì
 
-Kho này chứa mã của Nền tảng đang chạy tại `booking.tourdao.vn`: máy chủ, giao diện, cấu trúc cơ sở dữ liệu, bài kiểm của sản phẩm và công cụ dựng, chạy thử. Phát hành làm bằng các lệnh `wrangler` ở trang triển khai, không có lệnh phát hành tự động. Xem phiên bản hiện tại:
+Kho này chứa mã của Nền tảng đang chạy tại `booking.tourdao.vn`: máy chủ, giao diện, cấu trúc cơ sở dữ liệu, bài kiểm của sản phẩm và công cụ dựng, chạy thử. `main` là bản chép của bản chính tại lần làm mới gần nhất. Xem phiên bản của bản chép:
 
 ```bash
 node scripts/in-phien-ban.mjs version
 ```
 
-Hệ thống chạy thật nằm trên tài khoản Cloudflare của công ty: Worker `tourdao-sales`, cơ sở dữ liệu D1 `tourdao-sales-db`, sáu kho tệp R2. Cách phát hành và vận hành: [docs/TRIEN-KHAI-THU.md](docs/TRIEN-KHAI-THU.md).
+Hệ thống chạy thật do người phụ trách dự án phát hành từ bản chính; kho này không dùng để phát hành. Dựng nơi chạy thử riêng: [docs/TRIEN-KHAI-THU.md](docs/TRIEN-KHAI-THU.md).
 
 Trong ghi chú của mã có những số hiệu quyết định (chữ «ADR» kèm một con số). Cần hiểu lý do của một đoạn mã thì hỏi người phụ trách dự án.
 
@@ -80,7 +80,7 @@ npm run test:e2e -- platform   # một kịch bản đầu-cuối; cần mạng
 1. Tách nhánh: `git switch -c viec/<mô-tả-ngắn-không-dấu> main`.
 2. Viết bài kiểm trước, sửa mã sau; chạy ba lệnh ở mục 4.
 3. `git push -u origin <tên nhánh>`, mở yêu cầu nhập vào `main`, điền mẫu.
-4. Chờ người duyệt; sửa theo nhận xét. Gộp xong thì xoá nhánh.
+4. Chờ người phụ trách dự án xem; sửa theo nhận xét. Không ai bấm gộp ở kho này: việc được nhận đi vào bản chính, rồi về lại `main` ở lần làm mới. Yêu cầu nhập được đóng thì xoá nhánh.
 
 Lấy bản mới của `main` về nhánh đang làm: `git fetch origin && git merge origin/main`, rồi `npm ci` và `npm run db:migrate:local`.
 
