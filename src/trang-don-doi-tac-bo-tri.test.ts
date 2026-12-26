@@ -65,14 +65,17 @@ test("nút «Đóng» cho Đối tác ở hộp «Ảnh gửi khách» và ở �
   assert.match(don, /nutDong\?\.addEventListener\("click", \(\) => bang\.close\(\)\)/);
 });
 
-test("ADR-0289 Đ6: đơn chưa xác nhận của Đối tác — thẻ Thanh toán có khung số dự kiến trả Công ty, số do máy chủ tính, tên dùng lại của khối cũ, không hiện hoa hồng", () => {
+test("ADR-0289 Đ6: đơn chưa xác nhận của Đối tác — thẻ Thanh toán có số dự kiến trả Công ty, số do máy chủ tính, tên dùng lại, không hiện hoa hồng", () => {
   assert.match(don, /const duKienTra = laDoiTac && order\.status === "draft" && !chiCanThu && coXemPhanDoiTac\(staff!, order\) \? h\("div", \{ "data-khoi": "du-kien-tra-cong-ty", hidden: true \}\) : null;/);
+  assert.match(thanHam("tienCard"), /\n {4}duKienTra,\n/, "khung nằm trong thẻ");
+  assert.match(thanHam("render"), /if \(duKienTra\) void napDuKienTraCongTy\(order, duKienTra\);/, "khung được điền sau khi dựng");
   const than = thanHam("napDuKienTraCongTy");
   assert.match(than, /api<Api\.ThuongMaiResponse>\(`\/api\/orders\/\$\{encodeURIComponent\(order\.id\)\}\/thuong-mai`\)/);
   assert.match(than, /if \(!\("doiTac" in r\) \|\| !host\.isConnected\) return;/);
-  assert.match(than, /kvSo\("Tổng giá đại lý", chuTongGiaDaiLy\(d\.tong, d\.dong, vnd\)\)/);
-  assert.match(than, /coPhi \? \[kvSo\(TEN_PHI_DUA_DON, vnd\(d\.phiDon\)\), kvSo\(NHAN_TRA_CONG_TY, chuTraCongTy\(d, vnd\), "strong"\)\] : \[\]/);
+  assert.match(than, /const tongGia = chuTongGiaDaiLy\(d\.tong, d\.dong, vnd\);/);
+  assert.match(than, /hienPhiBenDat\(order\) \? \[kvSo\("Tổng giá đại lý", tongGia\), kvSo\(TEN_PHI_DUA_DON, vnd\(d\.phiDon\)\), chinh\(NHAN_TRA_CONG_TY, chuTraCongTy\(d, vnd\)\)\] : \[chinh\("Tổng giá đại lý", tongGia\)\]/);
+  assert.match(than, /removeAttribute\("data-nhan-manh"\)/, "cả thẻ chỉ một dòng nhấn mạnh: số đối tác trả Công ty");
   assert.doesNotMatch(than, /hoaHong|Hoa hồng/, "khung này không hiện hoa hồng");
   assert.doesNotMatch(than, /[-+*] *d\.|Math\./, "trình duyệt không tự cộng trừ số nào");
-  assert.match(than, /err instanceof ApiError && err\.status === 404\) return;/);
+  assert.match(than, /err instanceof ApiError && err\.status === 404/);
 });

@@ -148,9 +148,9 @@ Trang đơn ghi **Bạn còn phải trả Tour Đảo**: số bạn còn nợ �
     },
     {
       tieuDe: "Xem hoa hồng của bạn",
-      noiDung: `Hoa hồng hiện lúc lập đơn: màn Tạo đơn có khối [[Hoa hồng của bạn (dự kiến)]], mỗi dịch vụ ghi **Thành tiền**, **Hoa hồng** và **Giá đại lý**. Số chốt khi đơn được xác nhận.
+      noiDung: `Hoa hồng hiện lúc lập đơn: màn Tạo đơn có khối [[Hoa hồng của bạn (dự kiến)]] ghi tổng **Thành tiền**, **Hoa hồng**, **Phí đưa đón** (nếu có) và **Bạn trả Công ty**. Số chốt khi đơn được xác nhận.
 
-Sau khi lưu, khối **Thanh toán** cuối trang đơn chỉ ghi số bạn trả Tour Đảo:
+Sau khi lưu, xem số bạn trả Tour Đảo ở khối **Thanh toán** cuối trang đơn:
 
 - Đơn chưa xác nhận: **Tổng giá đại lý** (dự kiến); bạn chịu phí đưa đón thì thêm **Phí đưa đón** và **Bạn trả Công ty**.
 - Đơn đã xác nhận: **Bạn còn phải trả Tour Đảo**, dưới là nút [[Quét QR thanh toán]]; hết nợ thì nút tên [[Xem phiếu công nợ]].

@@ -1623,26 +1623,27 @@ function moBangQr(order: Order, t: Api.OrderPaymentsResponse, opener: HTMLElemen
 
 /**
  * Điền khung «dự kiến trả Công ty» của thẻ Thanh toán (đơn chưa xác nhận của tài khoản Đối tác — xem `tienCard`). Số do máy chủ tính (`GET /api/orders/:id/thuong-mai`, dạng Đối tác); trình duyệt chỉ vẽ.
- * 404 (đơn không có phần đối tác) hoặc máy chủ trả dạng văn phòng ⇒ khung giữ ẩn. Lỗi khác ⇒ một dòng «Chưa tải được», không chặn trang.
+ * Các dòng THAY khung nên đứng thẳng hàng, cùng nhịp với dòng tiền khác của thẻ. Cả thẻ chỉ MỘT dòng nhấn mạnh, là số đối tác trả Công ty (ADR-0280 Đ1 mục 6, ADR-0234 Đ1): «Còn lại» của khách về chữ thường.
+ * 404 (đơn không có phần đối tác) hoặc máy chủ trả dạng văn phòng ⇒ khung giữ ẩn, thẻ y như trước. Lỗi khác ⇒ một dòng «Chưa tải được» kèm «Thử lại», không chặn trang.
  */
 async function napDuKienTraCongTy(order: Order, host: HTMLElement): Promise<void> {
   try {
     const r = await api<Api.ThuongMaiResponse>(`/api/orders/${encodeURIComponent(order.id)}/thuong-mai`);
     if (!("doiTac" in r) || !host.isConnected) return;
     const d = r.doiTac;
-    const coPhi = hienPhiBenDat(order);
-    replaceChildren(
-      host,
-      d.duKien ? h("p", { class: "muted" }, "Dự kiến — tính theo bảng mức hôm nay, chưa lưu") : null,
-      d.choCongTyCaiMuc ? h("p", { class: "muted" }, CAU_CHO_CAI_MUC) : null,
-      kvSo("Tổng giá đại lý", chuTongGiaDaiLy(d.tong, d.dong, vnd)),
-      ...(coPhi ? [kvSo(TEN_PHI_DUA_DON, vnd(d.phiDon)), kvSo(NHAN_TRA_CONG_TY, chuTraCongTy(d, vnd), "strong")] : []),
+    const chinh = (nhan: string, so: string): HTMLElement => cap(nhan, so, { kieu: "so", manh: true, thuoc: { "data-khoi": "so-du-kien-tra" } });
+    const tongGia = chuTongGiaDaiLy(d.tong, d.dong, vnd);
+    host.closest('[data-khoi="thanh-toan"]')?.querySelectorAll("[data-nhan-manh]").forEach((x) => x.removeAttribute("data-nhan-manh"));
+    host.replaceWith(
+      ...(d.duKien ? [h("p", { class: "muted" }, "Dự kiến — tính theo bảng mức hôm nay, chưa lưu")] : []),
+      ...(d.choCongTyCaiMuc ? [h("p", { class: "muted" }, CAU_CHO_CAI_MUC)] : []),
+      ...(hienPhiBenDat(order) ? [kvSo("Tổng giá đại lý", tongGia), kvSo(TEN_PHI_DUA_DON, vnd(d.phiDon)), chinh(NHAN_TRA_CONG_TY, chuTraCongTy(d, vnd))] : [chinh("Tổng giá đại lý", tongGia)]),
     );
-    host.hidden = false;
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) return;
-    if (!host.isConnected) return;
-    replaceChildren(host, kvSo("Tổng giá đại lý", "Chưa tải được"));
+    if ((err instanceof ApiError && err.status === 404) || !host.isConnected) return;
+    const lai = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "tai-lai-du-kien" }, "Thử lại");
+    lai.addEventListener("click", () => { lai.disabled = true; void napDuKienTraCongTy(order, host); });
+    replaceChildren(host, kvSo("Tổng giá đại lý", "Chưa tải được"), lai);
     host.hidden = false;
   }
 }
