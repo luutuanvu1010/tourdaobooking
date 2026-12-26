@@ -35,7 +35,7 @@ Người thi công thứ nhất dừng giữa chừng vì hết ngữ cảnh; ng
 | Nhật ký thay đổi 3.129, SYSTEM-DESIGN (z3), KICH-BAN-CHROME, runbook | xong | 7eb662921, sau đó | số bản 3.129 vì 3.128 đã có trên main (ADR-0294) |
 | Cherry-pick 76f2ba9eb | xong, một xung đột ở tiêu đề runbook 3.126, giải tay | dfed3609c | |
 | typecheck | 0 lỗi | | |
-| npm test | bộ chính xanh ở lần chạy cuối (13498 xanh, 0 đỏ). Bài đo giờ của hook (`claude-guard-thoi-gian`) ĐỎ ở lần cuối vì máy bận (tải 11–21; «lần nhanh nhất 3198 ms CPU»); hai lần chạy trọn trước đó (trước các commit tài liệu) bài này xanh; hook và bài không đổi ở nhánh này | | chạy lại lúc máy rảnh |
+| npm test | bộ chính xanh ở lần chạy cuối (13498 xanh, 0 đỏ). Bài đo giờ của hook (`claude-guard-thoi-gian`) ĐỎ ở lần cuối vì máy bận (tải 11–21; «lần nhanh nhất 3198 ms CPU»); hai lần chạy trọn trước đó (trước các commit tài liệu) bài này xanh; hook và bài không đổi ở nhánh này | | đã chạy lại riêng bài này lúc máy rảnh (tải 2,9): thoát 0. Chưa có MỘT lần `npm test` trọn nào xanh cả hai bước ở đúng đầu nhánh cuối |
 | e2e trọn bộ | 120/120 xanh, thoát 0 (2843 giây), ở commit 7eb662921 + sửa hai kịch bản câu của Đối tác | | sau đó chỉ đổi `web/thung-rac.ts` (một dòng) và tài liệu, CHƯA chạy lại e2e |
 | Kịch bản Chrome `gon-giao-dien-smoke.mjs` | TẤT CẢ ĐẠT, 73 ô (390 + 1280), thoát 0 | 470cfbf64 | ảnh: `docs/evidence/2026-12-26-gon-giao-dien/anh/sau` (trước: `anh/truoc`, của người thứ nhất, chụp trên bản nền) |
 | Tám kịch bản Chrome phiếu công nợ, khoản nộp, biên lai | đều thoát 0 (trợ lý phụ chạy, sửa kịch bản) | commit «Tám kịch bản Chrome…» | bốn kịch bản lỗi thời từ ADR-0289 chưa sửa (`docs/KICH-BAN-CHROME.md`) |
