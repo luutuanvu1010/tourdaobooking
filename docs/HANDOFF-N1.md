@@ -36,8 +36,8 @@ Soạn 26/12/2026, nền 3.122 trên bản chính. Nhánh `worktree-xoa-han-don-
 
 ### A. Trước khi phát hành
 
-1. **Luật gốc `v5.0.0`** (Hiến chương 4.5, 5.5) chủ đã nhập và gắn tag. Chưa có thì không phát hành: bản này xoá hẳn được hồ sơ người từng thao tác.
-2. **Hỏi chủ hai điều chưa trả lời:** phát hành khi bản sao luật trong dự án còn v2.3.0; ảnh giấy tờ đã xoá hẳn không lấy lại được (kho tệp chưa sao lưu, HC-5.19). Chủ nhận thì ghi khoá `xay_tren_cho_phep_adr_0291` ở `docs/quyen-hoan.json`.
+1. Luật gốc `v5.0.0` (Hiến chương 4.5, 5.5): **đã** nhập `main` và gắn tag 26/12/2026 (4dfa586, theo phiên điều phối).
+2. Hai rủi ro và HC-4.2: chủ **đã** nhận 26/12/2026 («chấp nhận»; «có»), khoá `xay_tren_cho_phep_adr_0291` ở `docs/quyen-hoan.json`.
 3. Người kiểm độc lập «đạt».
 4. Sao lưu mới, ở thư mục của nhánh: `node scripts/sao-luu.mjs --dich ~/Documents/tourdao-sao-luu --khong-r2`, rồi `node scripts/thu-xoa-han-tren-ban-sao.mjs "<tệp vừa tạo>"`. Phải ra **ĐẠT**; xem `loaiKhac`: `oThungRac` khác `daXoaHan` là mục còn được dùng, đúng luật.
 

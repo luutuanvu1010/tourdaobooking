@@ -42,3 +42,6 @@ Không phát hành khi chủ chưa xác nhận Đ4 A và hai điều kèm (ADR-0
 - **Chặn chặt hơn đơn:** người từng lập một đơn còn đó, từng thu tiền, từng phụ trách đơn thì chưa xoá hẳn được.
 - **Không xoá được cho tới khi gỡ chỗ vướng:** hồ sơ có hồ sơ khác đã gộp vào (hồ sơ đã gộp không có bước «Xoá» riêng); nhóm dịch vụ mà dịch vụ còn đó đang hoặc từng thuộc về.
 - **Bảng kê loại chưa có nút «Xoá»:** `docs/superpowers/specs/2026-12-26-bang-ke-du-lieu-chua-co-nut-xoa.md`.
+- **Lời chủ 26/12/2026** về hai rủi ro (bản sao luật trong dự án còn cũ; ảnh đã xoá hẳn không lấy lại được, HC-5.19), nguyên văn: «chấp nhận». Về HC-4.2 (một người tự xoá hẳn đối tác, chuyến xe có tiền, không cần người thứ hai duyệt), nguyên văn: «có». Đã ghi khoá cho phép ở cả hai mục của `docs/quyen-hoan.json`.
+- **Luật gốc v5.0.0** đã nhập `main` và gắn tag (4dfa586).
+- **Kiểm trước nhập** trên ff19e9cab: ĐẠT (typecheck, 13.309 bài, e2e 120/120, đo khung). Sau đó chỉ đổi tài liệu và `docs/quyen-hoan.json`.
