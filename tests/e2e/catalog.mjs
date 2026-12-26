@@ -156,4 +156,10 @@ phai(await call(TOAN_QUYEN, "POST", `/api/catalog/${MA2}/khoi-phuc`, { lyDo: "Xo
 assert.equal(phai(await call(ADMIN, "GET", "/api/catalog/admin"), 200, "màn quản trị").items.find((i) => i.code === MA2)?.hidden, true, "khôi phục ⇒ vẫn ngừng bán");
 console.log(`✓ xoá: ${MA} còn đơn chưa xong ⇒ 409, vẫn đang bán; ${MA2} đang bán, không vướng ⇒ xoá thẳng, ngừng bán, rời màn; sửa khi ở Thùng rác ⇒ 410; khôi phục ⇒ vẫn ngừng bán`);
 
+// --- (9) Ngừng bán theo ngày (ADR-0220, ADR-0293 Đ1): form lập đơn nhận khoảng của dịch vụ để ẩn khỏi ô chọn; danh mục chung không đổi
+phai(await call(ADMIN, "POST", "/api/catalog/ngung-ban-ngay", { phamVi: "SERVICE", ma: MA, tuNgay: "2099-01-02", denNgay: "2099-01-05" }), 201, "đặt khoảng ngừng bán");
+assert.deepEqual(phai(await call(SALES, "GET", "/api/catalog/for-order"), 200, "form").items.find((i) => i.code === MA).ngungBanNgay, [{ tu: "2099-01-02", den: "2099-01-05" }]);
+assert.equal("ngungBanNgay" in phai(await call(SALES, "GET", "/api/catalog"), 200, "danh mục").items.find((i) => i.code === MA), false);
+console.log("✓ ngừng bán theo ngày: for-order kèm khoảng ngày của dịch vụ, danh mục chung không kèm");
+
 console.log("E2E CATALOG OK");

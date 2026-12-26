@@ -32,11 +32,13 @@ import {
   apGiaTheoNgay, canAddService, chonDonGoiY, doiNgayThe, draftFromDto, draftIssues, soKhachNhap, newCatalogDraft, newManualDraft, orderIssues, orderSummary, refreshFromCatalog, toServiceInput, totalLines,
   type ServiceDraft,
 } from "../src/shared/service-form";
+import { locDichVuConBan } from "../src/shared/ngung-ban-ngay-hien";
 import { CAU_LUU_Y_MAC_DINH, KHUNG_MAC_DINH, type KhungGio } from "../src/shared/khung-gio-don";
 import { MAX_LINES_PER_ORDER, MAX_SERVICES } from "../src/shared/trip-rules";
 import { coGiaTriChuyen } from "../src/shared/trip-form";
 import { buocXong } from "../src/shared/buoc-tao-don";
 import { vnToday } from "../src/shared/vn-date";
+import { loiNgayKhoiHanhDonMoi } from "../src/shared/ngay-khoi-hanh";
 import { SESSION_ENDED_KEY } from "../src/shared/session-ended";
 import type { BookerChoice } from "../src/shared/booker";
 import { docBanChup, khoaNhapTam, quyetKhoiPhuc, type BanChup } from "../src/shared/nhap-tam-don";
@@ -115,6 +117,7 @@ const emptyEl = byId("services-empty");
 const limitEl = byId("services-limit");
 const addManualBtn = byId<HTMLButtonElement>("add-manual"); // ADR-0061 (sửa ADR-0021 điều 2): ẨN, trừ khi máy chủ trả `duocDung` (công tắc BẬT + được nhập tay)
 const orderDateEl = byId<HTMLInputElement>("orderDate");
+if (!editId) orderDateEl.min = vnToday(new Date()); // lịch xám các ngày quá khứ khi lập đơn mới
 const saveBtn = byId<HTMLButtonElement>("save");
 // Khung gốc, khuôn Biểu mẫu (ADR-0222; đợt A chủ duyệt 24/11/2026): vùng nội dung từ 560 thì «Quay lại» + «Lưu…» ở thanh nút cuối trang (#thanh-nut), hẹp hơn thì
 // tổng tiền + «Lưu…» ở thanh dính đáy (#thanh-day) — tệp kiểu quyết thanh nào hiện. Câu cảnh báo, câu lỗi khi lưu và nút Lưu (MỘT #save) đi theo thanh đang hiện,
@@ -211,7 +214,8 @@ const liveNgay = (code: string, ngay: string): CatalogServiceDto | null => {
 /** Ô chọn dịch vụ hiện giá theo ngày đi đang chọn (ADR-0229 Đ7). */
 let daCoDanhMuc = false;
 const veLaiOChon = (): void => {
-  if (daCoDanhMuc) picker.setItems(danhMucGoc.map((c) => apGiaTheoNgay(c, orderDate || null))); // chưa tải được danh mục: giữ câu báo của ô chọn
+  // ADR-0220: dịch vụ đang «Ngừng bán theo ngày» trúng ngày đi đã chọn không hiện ở ô chọn (chưa chọn ngày: hiện hết — cổng ghi của máy chủ vẫn chặn). `live` KHÔNG lọc: thẻ đã có trong đơn vẫn mở / sửa được.
+  if (daCoDanhMuc) picker.setItems(locDichVuConBan(danhMucGoc, orderDate || null).map((c) => apGiaTheoNgay(c, orderDate || null))); // chưa tải được danh mục: giữ câu báo của ô chọn
 };
 let orderUpdatedAt: string | null = null;
 let formLocked = false;
@@ -361,7 +365,7 @@ orderDateEl.addEventListener("input", () => {
   }
   dateMovedEl.textContent = soDoi > 0 ? cauDoiNgay(soDoi) : "";
   dateMovedEl.hidden = soDoi === 0;
-  if (danhMucGoc.some((c) => c.giaTheoNgay)) veLaiOChon(); // không dịch vụ nào có mùa vụ: ô chọn không đổi, khỏi vẽ lại
+  if (danhMucGoc.some((c) => c.giaTheoNgay || c.ngungBanNgay)) veLaiOChon(); // không dịch vụ nào có mùa vụ hay ngừng bán theo ngày: ô chọn không đổi, khỏi vẽ lại
   recompute();
 });
 
@@ -847,6 +851,12 @@ function validate(guiDon: boolean): { banner: Banner; focus: HTMLElement; cacO: 
     const loiKhach = loiDanhSachKhach(hk.rows(), today);
     lines.push(...loiKhach);
     if (loiKhach.length) focusables.push(hkCard);
+  }
+  // ADR-0293 Đ2: đơn MỚI đã chọn ngày thì ngày không ở quá khứ; chưa chọn ngày vẫn lưu nháp được. Sửa đơn có sẵn giữ luật cũ (đơn cũ có thể mang ngày đã qua).
+  const loiNgay = editId ? null : loiNgayKhoiHanhDonMoi(orderDate, vnToday(new Date()));
+  if (loiNgay) {
+    lines.push(loiNgay);
+    focusables.push(orderDateEl);
   }
   if (new Set(entries.map((e) => e.draft.trip.departDate)).size > 1) {
     lines.push("Các dịch vụ đang khác ngày — chọn một ngày cho cả đơn.");

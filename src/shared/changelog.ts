@@ -17,6 +17,15 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0293 (chủ 26/12/2026): nhập PR 8 của kho nhóm Tdbooking (có sửa). KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
+    version: "3.126",
+    date: "2026-12-26",
+    items: [
+      { kind: "doi", text: "Lập đơn: chọn ngày khởi hành rồi thì dịch vụ đang ngừng bán đúng ngày đó không hiện trong ô chọn." },
+      { kind: "doi", text: "Lập đơn mới: không chọn được ngày khởi hành đã qua. Chưa chọn ngày thì vẫn lưu đơn chưa xác nhận được như trước." },
+    ],
+  },
+  {
     // ADR-0292 (chủ 26/12/2026): nhập PR 6, 7 của kho nhóm Tdbooking (có sửa). KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
     version: "3.125",
     date: "2026-12-26",

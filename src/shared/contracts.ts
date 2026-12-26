@@ -1274,6 +1274,11 @@ export interface CatalogServiceDto extends CatalogService {
    * để hiện giá và gửi `catalogPriceSeen`. `mucTang` chỉ gửi cho người dùng văn phòng (Đ9: Đối tác chỉ thấy giá cuối).
    */
   giaTheoNgay?: { tu: string; den: string; prices: Prices; mucTang?: { phanTram: number; soTien: number } }[];
+  /**
+   * ADR-0220: khoảng «Ngừng bán theo ngày» còn hiệu lực của dịch vụ (theo mã hoặc theo nhóm hiện hành), "YYYY-MM-DD" gồm hai đầu — chỉ ở `GET /api/catalog/for-order`, vắng khi không có.
+   * Form lập đơn ẩn dịch vụ khỏi ô chọn khi ngày đi trúng khoảng; máy chủ vẫn chặn ở cổng ghi đơn.
+   */
+  ngungBanNgay?: { tu: string; den: string }[];
 }
 
 /** ADR-0058 Đ5: nhóm cho form đơn — chỉ nhóm đang dùng có ≥ 1 dịch vụ đang hiện, xếp theo thứ tự. */

@@ -35,7 +35,7 @@ import { chinhSachGiaRoutes } from "./chinh-sach-gia-route";
 import { quyTacChuaKetThuc, quyTacTheoIds, thanhQuyTac } from "./gia-mua-vu-repo";
 import type { QuyTacMuaVu } from "../../shared/gia-mua-vu";
 import { vnToday } from "../../shared/vn-date";
-import { cauNgungBanNgay } from "./ngung-ban-ngay-rules";
+import { cauNgungBanNgay, khoangTheoDichVu } from "./ngung-ban-ngay-rules";
 import { chiTietRoutes } from "./chi-tiet-route";
 import { chiTietHienHanh, type ChiTietDong } from "./chi-tiet-repo";
 import { tenHieuLuc } from "../../shared/chi-tiet-dich-vu";
@@ -49,7 +49,7 @@ import { xetMoThangDaXoa } from "../../shared/thung-rac-ho-so";
 import { cauGacGiaMuaVuTheoDichVu, demGiaMuaVuTheoDichVu } from "./gia-mua-vu-repo";
 import { cauGacChinhSachGiaTheoDichVu, chinhSachChuaKetThuc, chinhSachTheoIds, demChinhSachGiaTheoDichVu, dongGiaCuaCac, thanhChinhSach } from "./chinh-sach-gia-repo";
 import { doanGia, type ChinhSachGia } from "../../shared/chinh-sach-gia";
-import { cauGacNgungBanNgayTheoDichVu, demNgungBanNgayTheoDichVu } from "./ngung-ban-ngay-repo";
+import { cauGacNgungBanNgayTheoDichVu, demNgungBanNgayTheoDichVu, khoangConChan, thanhKhoang } from "./ngung-ban-ngay-repo";
 /**
  * Câu 409 của luật tắt nhóm còn dịch vụ (ADR-0058) — ADR-0238 Phần 3, ruling 15: số gác đếm cả dịch vụ đã xoá (giữ chặn), câu nói thêm phần đã xoá và cách gỡ (`cauTrongDoDichVuDaXoa`, chữ
  * «chờ chọn»). Phần đầu giữ nguyên chữ cũ.
@@ -288,13 +288,15 @@ const FORBIDDEN_PRICES = () => error(403, "forbidden", "Tài khoản này không
  */
 async function catalogForOrderForm(
   env: Env,
-  { showSyncError, biChan, muaVu, diemDen }: {
+  { showSyncError, biChan, muaVu, diemDen, kemNgungBanNgay }: {
     showSyncError: boolean;
     /** ADR-0253 Đ2.5: chỉ dịch vụ (và nhóm) của điểm đến này — nguồn `v_ctl_service_destination`. Vắng = mọi điểm đến (`GET /api/catalog`, `for-order?diemDen=tat-ca`). */
     diemDen?: string;
     biChan?: (codes: readonly string[]) => Promise<ReadonlySet<string>>;
     /** ADR-0229 Đ7: kèm giá mùa vụ theo đoạn ngày (form lập đơn); `xemMucTang` = gửi % và số tiền tăng (chỉ văn phòng — Đ9). Vắng = giá gốc (`GET /api/catalog`). */
     muaVu?: { xemMucTang: boolean };
+    /** ADR-0220: kèm khoảng «Ngừng bán theo ngày» còn hiệu lực của từng dịch vụ (`ngungBanNgay`) để form lập đơn ẩn dịch vụ trúng ngày đi. Chỉ `for-order`. */
+    kemNgungBanNgay?: boolean;
   },
 ): Promise<CatalogPublicResponse> {
   // ADR-0242 Đ1.2: Nền tảng là nguồn duy nhất — không còn lối «đồng bộ lần đầu» (`bootstrapIfNeverSynced`); D1 trống thì danh mục trống, người có quyền thêm tay.
@@ -314,6 +316,11 @@ async function catalogForOrderForm(
   // ADR-0149 Đ1: ô riêng của dịch vụ (Luôn đón / Không đón) thắng cờ nhóm — cùng hàm `choPhepDuaDon`, bài so khớp src/migrations-dua-don-dich-vu.test.ts.
   const nhomDuaDon = nhoms.map((g) => ({ code: g.code, active: g.active === 1, transferEnabled: g.transfer_enabled === 1 }));
   const choForm: CatalogServiceDto[] = form.items.map((i) => ({ ...i, transferEnabled: choPhepDuaDon(i.groupCode, nhomDuaDon, quyTac.get(i.code) ?? "GROUP") }));
+  if (kemNgungBanNgay) {
+    // Khoảng đã qua không chặn được ngày nào người ta lập đơn nữa (cùng cách đọc `khoangConChan` của cổng ghi) — nhóm xét theo nhóm HIỆN HÀNH thô như cổng.
+    const theoDv = khoangTheoDichVu((await khoangConChan(env.DB, vnToday(new Date()))).map(thanhKhoang), choForm.map((it) => ({ code: it.code, nhom: nhomTheoDichVu.get(it.code) ?? null })));
+    for (const it of choForm) { const k = theoDv.get(it.code); if (k) it.ngungBanNgay = k; }
+  }
   if (muaVu) {
     // ADR-0229 Đ7 + ADR-0266 Đ2 mục 4: dựng khi có mùa vụ HOẶC chính sách — đoạn ngày cắt theo cả hai, giá mỗi đoạn tính bằng CHÍNH hàm của máy chủ (`doanGia` → `giaTheoNgayDi`),
     // nhóm HIỆN HÀNH thô (`nhomTheoDichVu`, như `giaMuaVuChoDon`). `mucTang` chỉ khi đoạn có quy tắc mùa vụ (văn phòng — Đ9).
@@ -362,7 +369,7 @@ export const catalogModule: AppModule = {
       if (ddTho !== null && ddTho !== TAT_CA_DIEM_DEN && !dsDd.ten.has(ddTho)) return DIEM_DEN_LA();
       const diemDen = ddTho === TAT_CA_DIEM_DEN ? undefined : (ddTho ?? dsDd.macDinh ?? undefined);
       // ADR-0146 Đ4: Đối tác (kể cả lai) bị ép bên đặt không thấy dịch vụ luật bán chặn cho loại của mình.
-      return json((await catalogForOrderForm(env, { showSyncError: isOffice(staff), biChan: dichVuBiChanChoToi, muaVu: { xemMucTang: isOffice(staff) && !holdsPartner(staff) }, diemDen })) satisfies CatalogPublicResponse);
+      return json((await catalogForOrderForm(env, { showSyncError: isOffice(staff), biChan: dichVuBiChanChoToi, muaVu: { xemMucTang: isOffice(staff) && !holdsPartner(staff) }, diemDen, kemNgungBanNgay: true })) satisfies CatalogPublicResponse);
     }),
 
     // ---- Đặc điểm dịch vụ (ADR-0152; kế hoạch 2026-10-30 T7) — khai TRƯỚC mọi route `/api/catalog/:code…` ----------------------------

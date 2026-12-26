@@ -48,3 +48,16 @@ export function docKhoangMoi(body: unknown, homNay: string): Ket<KhoangMoi> {
   }
   return { ok: true, value: { scope: b.phamVi, ma: b.ma.trim(), tuNgay: b.tuNgay, denNgay: b.denNgay, ghiChu } };
 }
+
+/**
+ * Khoảng ngừng bán theo từng DỊCH VỤ (cho `GET /api/catalog/for-order`, để form lập đơn ẩn dịch vụ trúng ngày đi): khoảng theo mã trúng đúng mã, khoảng theo nhóm trúng
+ * mọi dịch vụ đang thuộc nhóm đó (nhóm HIỆN HÀNH, cùng luật `trungNgungBanNgay`). Dịch vụ không dính khoảng nào không có mục. Chỉ để HIỂN THỊ — cổng ghi đơn vẫn là `trungNgungBanNgay`.
+ */
+export function khoangTheoDichVu(khoang: readonly KhoangNgungBan[], dichVu: readonly { code: string; nhom: string | null }[]): Map<string, { tu: string; den: string }[]> {
+  const out = new Map<string, { tu: string; den: string }[]>();
+  for (const d of dichVu) {
+    const dinh = khoang.filter((k) => (k.scope === "SERVICE" ? k.catalogCode === d.code : d.nhom !== null && k.groupCode === d.nhom)).map((k) => ({ tu: k.fromDate, den: k.toDate }));
+    if (dinh.length > 0) out.set(d.code, dinh);
+  }
+  return out;
+}

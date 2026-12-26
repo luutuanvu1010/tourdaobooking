@@ -1,7 +1,7 @@
 // Luật thuần «Ngừng bán theo ngày» (ADR-0220 Đ1, Đ2).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cauNgungBanNgay, docKhoangMoi, trungNgungBanNgay, type KhoangNgungBan } from "./ngung-ban-ngay-rules.ts";
+import { cauNgungBanNgay, docKhoangMoi, khoangTheoDichVu, trungNgungBanNgay, type KhoangNgungBan } from "./ngung-ban-ngay-rules.ts";
 
 const DV: KhoangNgungBan = { id: "k1", scope: "SERVICE", catalogCode: "T3D", groupCode: null, fromDate: "2026-12-25", toDate: "2027-01-05" };
 const NH: KhoangNgungBan = { id: "k2", scope: "GROUP", catalogCode: null, groupCode: "gdao", fromDate: "2026-12-30", toDate: "2026-12-31" };
@@ -39,4 +39,12 @@ test("đọc thân: đủ thì nhận; thiếu phạm vi, mã, ngày, ngày ngư
   for (const sai of [{ phamVi: "ALL" }, { ma: "" }, { ma: 5 }, { tuNgay: "25/12/2026" }, { denNgay: undefined }, { denNgay: "2026-12-24" }, { tuNgay: "2026-11-01", denNgay: "2026-11-19" }, { ghiChu: "x".repeat(201) }, { ghiChu: 7 }])
     assert.equal(docKhoangMoi({ ...tot, ...sai }, HN).ok, false, JSON.stringify(sai));
   assert.equal(docKhoangMoi(null, HN).ok, false);
+});
+
+test("khoangTheoDichVu: gom khoảng theo từng dịch vụ (khoảng theo mã + khoảng theo nhóm hiện hành); dịch vụ không dính khoảng nào thì không có mục", () => {
+  const m = khoangTheoDichVu([DV, NH], [{ code: "T3D", nhom: "gdao" }, { code: "X", nhom: "gdao" }, { code: "Y", nhom: "gkhac" }, { code: "Z", nhom: null }]);
+  assert.deepEqual(m.get("T3D"), [{ tu: "2026-12-25", den: "2027-01-05" }, { tu: "2026-12-30", den: "2026-12-31" }]);
+  assert.deepEqual(m.get("X"), [{ tu: "2026-12-30", den: "2026-12-31" }]);
+  assert.equal(m.has("Y"), false);
+  assert.equal(m.has("Z"), false);
 });
