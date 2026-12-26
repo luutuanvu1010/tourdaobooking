@@ -143,8 +143,6 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
       { tep: "web/order.ts", chu: "Thanh toán đơn này cho công ty Tour Đảo" },
       { tep: "public/orders.html", chu: "Quét QR thanh toán" },
       { tep: "web/order.ts", chu: "Xem phiếu công nợ" },
-      { tep: "src/shared/cong-no-cua-toi-hien-thi.ts", chu: "Quét QR thanh toán" },
-      { tep: "src/shared/cong-no-cua-toi-hien-thi.ts", chu: "Xem phiếu công nợ" },
     ],
     trangThai: "da-chot",
     nguonTen: "chủ 2026-12-26: «Đổi nút thành \" Quét QR thanh toán\" và đặt nút này ngay cạnh nội dung công nợ» — tên cho tài khoản Đối tác; văn phòng giữ tên cũ vì thẻ Thanh toán của văn phòng đã có nút «QR thanh toán» (QR giá bán cho khách), chờ chủ quyết tên cho văn phòng. «Xem phiếu công nợ» cho đơn không còn nợ: chủ 2026-12-26 «chọn theo khuyến nghị» (khuyến nghị nêu đúng tên này). Tên cũ: chủ 2026-11-20: «Nút 'Xem công nợ với tour đảo' chuyển thành 'Thanh toán đơn này cho cty Tour Đảo'», rồi duyệt («duyệt») bản viết đủ «công ty» — đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md; tên cũ theo ADR-0182 Đ2 mục 2 (12/11)",

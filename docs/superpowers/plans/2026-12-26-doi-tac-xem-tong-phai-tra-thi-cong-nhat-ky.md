@@ -27,6 +27,8 @@
 - **R4.** Nhóm tổ chức dùng cùng dòng «Bạn còn phải trả Tour Đảo», vì đặc tả không có chữ riêng.
 - **R5.** Quá 30 đơn thì có «Xem thêm … đơn» (chữ và ngưỡng của Sổ công nợ).
 - **R6.** Đơn trả sau chưa có hạn ghi «Hạn trả: tính khi đủ vé» (chữ ADR-0278). Lùi từ trang đơn về thì mục đọc lại số.
+- **R7.** Bài Hướng dẫn Đối tác đã sát trần 30 phút đọc: phần mới viết hai câu trong mục «Xem lại đơn của mình» thay vì một mục riêng như đặc tả mục 7, và cắt mười chữ thừa ở hai câu cũ. Không nới trần.
+- **R8.** Bố cục dùng lớp có sẵn của khung (`.muc-con`, `.ds-dong`); luật riêng chỉ là cỡ chữ, màu chữ. Bản đầu có luật bố cục riêng, bị trần ADR-0222 Đ7a chặn.
 
 ## Phá có chủ ý (26/12/2026, đã hoàn nguyên)
 

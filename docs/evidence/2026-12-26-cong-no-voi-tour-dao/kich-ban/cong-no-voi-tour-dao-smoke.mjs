@@ -153,7 +153,7 @@ async function moTrang(account, path, khung, { chan = null, sua = null } = {}) {
   await p.waitFor("document.readyState === 'complete'", `trang ${path} tải xong`);
   return p;
 }
-const xongMuc = (p) => p.waitFor(`!!document.querySelector('${MUC} .cn-nhom, ${MUC} .cn-than > p, ${MUC} .trang-thai')`, "mục đã vẽ", 15000);
+const xongMuc = (p) => p.waitFor(`!!document.querySelector('${MUC} .cn-nhom, ${MUC} [data-khoi=than] > p, ${MUC} .trang-thai')`, "mục đã vẽ", 15000);
 /** Mở trang Tôi của một đối tác ở cả hai khổ, chạy `kiem`, chụp ảnh, soát tràn ngang, mã thô, vùng chạm và axe. */
 async function xem(ai, ten, moTa, kiem) {
   for (const [khung, hau] of KHO) {
@@ -315,7 +315,7 @@ try {
       assert.equal(await p.ev(`document.querySelector('${MUC}').hidden`), true);
       assert.equal(await p.ev(`fetch('/api/auth/xem-nhu-vai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'PARTNER' }) }).then((r) => r.status)`), 200);
       await p.send("Page.navigate", { url: `${env.base}/account` });
-      await p.waitFor(`document.querySelector('${MUC} .cn-than > p') !== null`, "mục ở chế độ xem như", 15000);
+      await p.waitFor(`document.querySelector('${MUC} [data-khoi=than] > p') !== null`, "mục ở chế độ xem như", 15000);
       assert.equal(await p.ev(chu(MUC)), "Công nợ với Tour Đảo Bạn không còn khoản nào phải trả Tour Đảo.");
       await chup(p, "12-xem-nhu-390", MOB);
     });

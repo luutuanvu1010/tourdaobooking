@@ -31,7 +31,7 @@ test("«Trả sau của tôi» chỉ còn hai câu, không liệt kê đơn (ch�
 
 test("mọi luật kiểu của mục đều khoanh trong #cong-no-cua-toi (26/12/2026: một luật chung của tiêu đề khối từng làm hỏng màn khác)", () => {
   const css = doc("public/app.css");
-  const luat = css.split("\n").filter((d) => /\.cn-(than|nhom|tong|phu|mo)\b/.test(d));
-  assert.ok(luat.length >= 8, "chống bài rỗng");
+  const luat = css.split("\n").filter((d) => /\.cn-(nhom|tong|phu|mo)\b/.test(d));
+  assert.ok(luat.length >= 6, "chống bài rỗng");
   for (const d of luat) for (const bo of d.slice(0, d.indexOf("{")).split(",")) assert.match(bo.trim(), /^#cong-no-cua-toi /, d);
 });

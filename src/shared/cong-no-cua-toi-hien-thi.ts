@@ -2,7 +2,7 @@
 // Thuần, không DOM, KHÔNG cộng trừ tiền: mọi số do máy chủ tính (`GET /api/cong-no/cua-toi`). Không bao giờ có chữ hay số hạn mức (ADR-0198 Đ1). `tien` = hàm định dạng số tiền.
 import type { CongNoCuaToiDonDto, CongNoCuaToiNhomDto } from "./contracts.ts";
 import { CHU_HAN_CHO_VE } from "./tra-sau.ts";
-import { NHAN_BAN_CON_PHAI_TRA } from "./no-doi-tac-ke-toan.ts";
+import { NHAN_BAN_CON_PHAI_TRA } from "./nhan-no-doi-tac.ts";
 import { cauChoXacNhan, cauNguoiDoiTacGiu } from "./so-cong-no-hien-thi.ts";
 import { ngayNgan, vnDateTimeText } from "./vn-date.ts";
 

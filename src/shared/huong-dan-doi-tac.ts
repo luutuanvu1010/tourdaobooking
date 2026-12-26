@@ -133,17 +133,7 @@ Bạn chỉ thấy vé của đơn do chính bạn lập, không thấy vé củ
 2. Gõ mã đơn, tên hoặc số điện thoại vào ô tìm kiếm, hoặc bấm nút **Lọc** để lọc theo ngày đi, dịch vụ, trạng thái rồi bấm [[Áp dụng]]; [[Xoá lọc]] để bỏ.
 3. Bấm vào một đơn để xem đủ khách, dịch vụ, tiền.
 
-Trang đơn ghi **Bạn còn phải trả Tour Đảo**: số bạn còn nợ ở đơn đó.`,
-    },
-    {
-      tieuDe: "Xem tổng còn phải trả Tour Đảo",
-      noiDung: `Mở [[Của tôi]] (máy tính) hoặc [[Tôi]] (điện thoại), xem mục **Công nợ với Tour Đảo**.
-
-- Dòng đầu là tổng bạn còn phải trả. Dưới là từng đơn, đơn quá hạn đứng trước.
-- Để trả: bấm vào đơn, quét mã QR trên phiếu để chuyển khoản, rồi bấm [[Đã chuyển tiền]] và gửi ảnh biên lai. Mỗi lần chuyển cho một đơn.
-- Số còn phải trả chỉ giảm sau khi Kế toán xác nhận. Trước đó đơn ghi "Đang chờ Kế toán xác nhận".
-- **Tour Đảo cần trả lại bạn** là phần Tour Đảo đã nhận dư, không tự trừ vào đơn khác.
-- Thành viên của tổ chức chỉ thấy đơn mình lập. Đơn đứng tên tổ chức thì nhờ văn phòng ghi khoản chuyển.`,
+Trang đơn ghi **Bạn còn phải trả Tour Đảo**: số bạn còn nợ ở đơn đó. Xem tổng: trang [[Tôi]], mục **Công nợ với Tour Đảo**. Bấm một đơn, quét mã QR, chuyển tiền, bấm [[Đã chuyển tiền]]; Kế toán xác nhận xong số mới giảm.`,
     },
     {
       tieuDe: "Đơn theo cách ghi sổ mới",
@@ -175,7 +165,7 @@ Hãy **gọi văn phòng** để nhân viên sửa. Sau khi xác nhận, tài kh
 
 ### Tìm không thấy dịch vụ
 
-Nền tảng ghi "Không tìm thấy dịch vụ nào khớp." Thử gõ ngắn hơn, ví dụ một từ trong tên, hoặc chạm [[Tất cả]] nếu đang ở một nhóm. Vẫn không có thì hỏi văn phòng. Tài khoản đối tác chỉ xem danh mục ngay trong danh sách dịch vụ khi lập đơn; không có trang bảng giá riêng.
+Nền tảng ghi "Không tìm thấy dịch vụ nào khớp." Thử gõ ngắn hơn, hoặc chạm [[Tất cả]] nếu đang ở một nhóm. Vẫn không có thì hỏi văn phòng. Tài khoản đối tác chỉ xem danh mục ngay trong danh sách dịch vụ khi lập đơn; không có trang bảng giá riêng.
 
 ### Khách đi gấp trong vài giờ tới
 
@@ -192,7 +182,7 @@ Vẫn lập đơn và bấm [[Gửi đơn]] được. Văn phòng chọn giờ v
 - Nhập giờ đón: không. Ghi giờ khách muốn vào dòng **Ghi chú**, văn phòng chốt giờ.
 - Bấm "Đặt gấp": không. Nhờ văn phòng (nhân viên bán hàng hoặc Quản trị).
 - Xem Danh bạ, Trang chủ của công ty: không.
-- Xin nhận lo một đơn, báo tiến độ tour (chưa có ở bản này).
+- Xin nhận lo một đơn, báo tiến độ tour: không.
 - Nhận tin gửi toàn công ty: không, chỉ nhân viên nội bộ nhận.`,
     },
     {

@@ -21,14 +21,14 @@ function veDon(d: Api.CongNoCuaToiDonDto, homNay: string): HTMLElement {
     h("span", { class: "dong-chu" },
       d.quaHan && h("span", null, h("span", { class: "huy-hieu", "data-tong": "do" }, icon("alertCircle", 14), O_TONG_NO.quaHan)),
       ...x.phu.map((cau) => h("span", { class: "o-phu" }, cau)),
-      h("span", { class: "cn-mo" }, nhanMoPhieu(d.conLai), icon("next", 14))));
+      h("span", { class: "cn-mo" }, `${nhanMoPhieu(d.conLai)} `, icon("next", 14))));
 }
 
 function veNhom(g: Api.CongNoCuaToiNhomDto): HTMLElement {
   const homNay = vnToday(new Date());
   const t = dongTongNhom(g, vnd);
   let soHien = DON_MOI_LAN;
-  const khoDon = h("div", null);
+  const khoDon = h("div", { class: "muc-con" });
   const veDs = (): void => {
     const con = g.don.length - soHien;
     const them = con > 0 && h("button", { type: "button", class: "nut", "data-cap": "phu" }, `Xem thêm ${Math.min(DON_MOI_LAN, con)} đơn`);
@@ -41,7 +41,7 @@ function veNhom(g: Api.CongNoCuaToiNhomDto): HTMLElement {
     replaceChildren(khoDon, dsDong(null, ...g.don.slice(0, soHien).map((d) => veDon(d, homNay))), them);
   };
   if (g.don.length > 0) veDs();
-  return h("div", { class: "cn-nhom", "data-nhom": g.loai },
+  return h("div", { class: "muc-con cn-nhom", "data-nhom": g.loai },
     g.tenToChuc !== null && h("h3", null, g.tenToChuc, g.chiDonToiLap && h("span", { class: "o-phu" }, CHU_CHI_DON_BAN_LAP)),
     h("p", { class: "cn-tong" }, `${t.chinh.nhan} `, h("strong", null, t.chinh.so)),
     ...t.phu.map((x) => h("p", { class: "cn-phu", "data-khoi": x.khoa }, x.cau)),
@@ -51,7 +51,7 @@ function veNhom(g: Api.CongNoCuaToiNhomDto): HTMLElement {
 export async function initCongNoCuaToi(staff: Staff, el: HTMLElement): Promise<void> {
   if (!apCongTacAnKhach(staff) || !can(staff, "credit.own.view", { ownerId: staff.id })) return;
   const tieuDe = h("h2", { id: "cong-no-heading", tabindex: "-1" }, TEN_MUC_CONG_NO);
-  const than = h("div", { class: "cn-than" });
+  const than = h("div", { "data-khoi": "than" });
   replaceChildren(el, h("header", { class: "khoi-dau" }, tieuDe), than);
   el.hidden = false;
   async function tai(thuLai: boolean): Promise<void> {

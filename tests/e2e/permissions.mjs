@@ -286,6 +286,8 @@ console.log("✓ nhiều quyền + hiệu lực ngay");
   }
   assert.equal((await call(DT, "GET", "/api/tra-sau/cua-toi")).status, 200, "Đối tác xem Trả sau của mình");
   assert.equal((await call(SALES, "GET", "/api/tra-sau/cua-toi")).status, 403, "Bán hàng không có mục Trả sau của tôi");
+  assert.equal((await call(DT, "GET", "/api/cong-no/cua-toi")).status, 200, "Đối tác xem «Công nợ với Tour Đảo» của mình");
+  for (const [nhan, cookie, ma] of [["Bán hàng", SALES, 403], ["Kế toán", ACC, 403], ["Hướng dẫn viên", FIELD, 403], ["chưa đăng nhập", null, 401]]) assert.equal((await call(cookie, "GET", "/api/cong-no/cua-toi")).status, ma, `${nhan}: không có mục «Công nợ với Tour Đảo»`);
   assert.equal((await call(ACC, "POST", "/api/tra-sau/han-muc", { partyId: "x", hanMuc: 1, gioTra: 1, gioAnHan: 0 })).status, 403, "Kế toán không ghi");
   assert.equal((await call(ACC, "POST", "/api/tra-sau/han-muc/x/ngung", {})).status, 403, "Kế toán không ngừng");
   assert.equal((await call(null, "GET", "/api/tra-sau/han-muc")).status, 401);
