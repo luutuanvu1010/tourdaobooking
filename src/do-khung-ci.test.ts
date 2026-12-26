@@ -48,7 +48,7 @@ test("chiaLuot: màn `sauGieo` (Đơn chờ xác nhận) đo ở lượt hai, sa
   const bangMan = [{ khoa: "don-hang", tk: "SALES", trang: "/orders" }, { khoa: "cho-xac-nhan", tk: "ADMIN", trang: "/cho-xac-nhan" }];
   const l = ci.chiaLuot(bangMan, [{ khoa: "don-hang", trang: "/orders", bo: "SALES" }, { khoa: "cho-xac-nhan", trang: "/cho-xac-nhan", bo: "ADMIN", sauGieo: true }]);
   assert.deepEqual(l.map((x) => [x.sauGieo, x.bang.map((m) => m.khoa)]), [[false, ["don-hang"]], [true, ["cho-xac-nhan"]]]);
-  assert.deepEqual(ci.BANG_CI.filter((d) => d.sauGieo).map((d) => d.khoa), ["cho-xac-nhan"], "chỉ màn cần đơn chờ xác nhận đo sau khi gieo");
+  assert.deepEqual(ci.BANG_CI.filter((d) => d.sauGieo).map((d) => d.khoa), ["account-doi-tac", "cho-xac-nhan"].sort((a, b) => ci.BANG_CI.findIndex((d) => d.khoa === a) - ci.BANG_CI.findIndex((d) => d.khoa === b)), "chỉ màn cần đơn gieo riêng (đơn chờ xác nhận, đơn đối tác còn nợ) đo sau khi gieo");
 });
 
 test("gopLuot: hai lượt gộp phải phủ mọi trang đã khai khuôn; lượt không chạy được hay ô không đạt thì KHÔNG đạt", () => {
