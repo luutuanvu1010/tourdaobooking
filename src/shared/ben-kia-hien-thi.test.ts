@@ -99,9 +99,12 @@ test("mọi chữ của tệp qua bảng từ ADR-0130", () => {
 test("form lập / sửa đơn — ô giảm giá của tài khoản chỉ giá danh mục: Đối tác ĐƯỢC HƯỞNG (máy chủ ép bên đặt về mình) mở ô; Đối tác không hưởng, Thực tập khoá; câu cũ «tạm chưa» bỏ", () => {
   const huong = B.oGiamGiaChiGiaDanhMuc({ laDoiTac: true, laThucTap: false, duocHuong: true });
   assert.equal(huong.khoa, false);
-  assert.match(huong.cau, /tới mức hoa hồng của đơn/);
+  // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng — cả câu dưới ô giảm giá của form.
+  assert.equal(huong.cau, "Giảm giá được tới một mức tối đa của đơn; Nền tảng báo số cụ thể nếu vượt khi lưu.");
   const khong = B.oGiamGiaChiGiaDanhMuc({ laDoiTac: true, laThucTap: false, duocHuong: false });
   assert.equal(khong.khoa, true);
+  assert.equal(khong.cau, "Đơn này không giảm giá được.");
+  for (const c of [huong.cau, khong.cau]) assert.ok(!/hoa hồng/i.test(c), c);
   assert.ok(!khong.cau.includes("tạm chưa"), khong.cau);
   assert.deepEqual(B.oGiamGiaChiGiaDanhMuc({ laDoiTac: false, laThucTap: true, duocHuong: false }), { khoa: true, cau: "Tài khoản Thực tập không được giảm giá." });
   assert.equal(B.oGiamGiaChiGiaDanhMuc({ laDoiTac: true, laThucTap: true, duocHuong: true }).khoa, true, "Đối tác + Thực tập: máy chủ trần 0");
@@ -110,6 +113,13 @@ test("form lập / sửa đơn — ô giảm giá của tài khoản chỉ giá 
 test("form sửa đơn — câu trần theo đơn đã lưu: chỉ khi có người hưởng và tổng hoa hồng đã đủ mức (null = thiếu mức ⇒ không đoán số)", () => {
   assert.equal(B.cauTranGiamGiaForm(null), null);
   assert.match(B.cauTranGiamGiaForm(100_000) ?? "", /^Giảm tối đa 100\.000 ₫ \(bằng hoa hồng của đơn\)\./);
+  // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng; vai văn phòng (hai dòng trên và bài ADR-0161 dưới) giữ câu cũ.
+  assert.equal(B.cauTranDoiTac(790_000), "Giảm tối đa 790.000 ₫ cho đơn này.");
+  assert.equal(B.cauTranDoiTac(0), "Đơn này chưa giảm giá được.");
+  assert.equal(B.cauTranGiamGiaForm(100_000, false, true), "Giảm tối đa 100.000 ₫ cho đơn này. Số này theo đơn đã lưu; đổi dịch vụ hay số khách thì Nền tảng tính lại khi lưu.");
+  assert.equal(B.cauTranGiamGiaForm(100_000, true, true), B.cauTranGiamGiaForm(100_000, false, true), "Đối tác: đơn có dòng vượt cũng không nói hoa hồng, Kế toán");
+  assert.match(B.cauTranGiamGiaForm(0, true, true) ?? "", /^Đơn này chưa giảm giá được\. Số này theo đơn đã lưu/);
+  assert.equal(B.cauTranGiamGiaForm(null, false, true), null);
 });
 
 test("ADR-0161 Đ5 — câu trần khi đơn có dịch vụ hoa hồng vượt giá bán: trần 0 ⇒ chưa giảm được; trần còn số ⇒ nói không tính dịch vụ vượt; không dòng vượt thì câu cũ", () => {

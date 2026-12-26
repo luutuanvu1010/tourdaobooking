@@ -60,7 +60,9 @@ test("ai chỉ thấy số cần thu: đúng người chỉ xem đơn được g
 test("trang đơn và route danh sách Đơn hàng hỏi đúng hàm đó; trang đơn không tự ghép điều kiện ẩn", () => {
   const doc = (tep: string) => readFileSync(new URL(tep, import.meta.url), "utf8");
   const trang = doc("../../web/order.ts");
-  assert.equal([...trang.matchAll(/seesOnlyAssignedOrders\(/g)].length, 1, "hỏi vai ở một chỗ");
+  // ADR-0295 C1 (chủ dự án 26/12/2026): thẻ Thanh toán hỏi vai thêm MỘT chỗ để ẩn số đối tác nợ với hướng dẫn viên ở cả đơn cách ghi cũ (đơn đó `chiThaySoCanThu` là sai).
+  assert.equal([...trang.matchAll(/seesOnlyAssignedOrders\(/g)].length, 2, "hỏi vai ở hai chỗ: `chiCanThuCua` và thẻ Thanh toán");
+  assert.match(trang, /const chiDuocGiao = seesOnlyAssignedOrders\(staff!\);\n\s*const noDoiTac = chiDuocGiao \? undefined : t\?\.noDoiTac;/);
   assert.match(trang, /chiThaySoCanThu\(order, seesOnlyAssignedOrders\(staff!\)\)/);
   assert.ok([...trang.matchAll(/chiCanThuCua\(order\)/g)].length >= 3, "thẻ Thanh toán, dòng giá dịch vụ, khối Phần đối tác");
   assert.match(doc("../modules/orders/index.ts"), /chiThaySoCanThu\(\{ soLuongA: result\.soLuongA/);

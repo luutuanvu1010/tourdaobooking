@@ -31,14 +31,15 @@ test("bố cục Đối tác chỉ DỜI khối «Thanh toán»: không ẩn, kh
 });
 
 test("tài khoản Đối tác không còn khối «Hoa hồng của bạn» ở trang đơn; văn phòng giữ «Phần đối tác»", () => {
-  assert.match(don, /!chiCanThuCua\(order\) && !laTaiKhoanDoiTac\(staff!\) && coXemPhanDoiTac\(staff!, order\) \? h\("section", \{ class: "khoi pdt", id: "phan-doi-tac", hidden: true \}\) : null/);
+  // ADR-0295 C1 (chủ dự án 26/12/2026): thêm điều kiện xem được phần thương mại của MỌI đơn ⇒ Hướng dẫn viên, Thực tập cũng không có khối.
+  assert.match(don, /can\(staff!, "order\.terms\.view"\) && !laTaiKhoanDoiTac\(staff!\) && coXemPhanDoiTac\(staff!, order\) \? h\("section", \{ class: "khoi pdt", id: "phan-doi-tac", hidden: true \}\) : null/);
 });
 
-test("nút phiếu công nợ của Đối tác: tên «Quét QR thanh toán», đứng ngay dưới dòng công nợ; đơn không có dòng đó thì ở cuối thẻ — không bao giờ mất", () => {
-  // ba tên của cùng một nút (ADR-0289 Đ4, Đ7): Đối tác hết nợ «Xem phiếu công nợ», Đối tác còn nợ «Quét QR thanh toán», văn phòng giữ tên cũ
-  assert.match(don, /const btn = laTaiKhoanDoiTac\(staff!\)\n\s*\? hetNo\n\s*\? h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Xem phiếu công nợ"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Quét QR thanh toán"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Phiếu công nợ"\);/);
+test("nút phiếu công nợ: tên theo nợ («Quét QR thanh toán» / «Xem phiếu công nợ»), Kế toán thuần «Phiếu công nợ»; với Đối tác đứng ngay dưới dòng công nợ; đơn không có dòng đó thì ở cuối thẻ — không bao giờ mất", () => {
+  // ADR-0295 D1 (chủ dự án 26/12/2026, 27/12/2026): còn nợ «Quét QR thanh toán», hết nợ «Xem phiếu công nợ» cho Đối tác, Bán hàng, Quản lý bán hàng, Quản trị; Kế toán thuần giữ «Phiếu công nợ» (thay ADR-0294 Đ3).
+  assert.match(don, /const btn = keToanThuan\(staff!\)\n\s*\? h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Phiếu công nợ"\)\n\s*: hetNo\n\s*\? h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Xem phiếu công nợ"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Quét QR thanh toán"\);/);
   // «hết nợ» lấy từ số máy chủ gửi; chưa đọc được số ⇒ không coi là hết nợ
-  assert.match(don, /const cn = nutCongNo\(order, t\?\.noDoiTac != null && t\.noDoiTac\.no <= 0\);/);
+  assert.match(don, /const cn = nutCongNo\(order, noDoiTac != null && noDoiTac\.no <= 0\);/);
   assert.match(doc("web/orders.ts"), /if \(n && n\.no <= 0\) phieu\?\.replaceChildren\("Xem phiếu công nợ"\);/);
   // hai nhánh dựng dòng công nợ (đơn theo cách ghi sổ mới và đơn luật công nợ cũ) đều ghi lại vị trí ngay sau dòng
   assert.equal((don.match(/"data-khoi": "no-doi-tac" \} \}\)\);\n\s*sauNoDoiTac = rows\.length;/g) ?? []).length, 2);
@@ -58,9 +59,11 @@ test("các mốc mà hàm dời khối dựa vào còn trong trang đơn", () =>
   assert.match(doc("web/khung.ts"), /class: "cot-chinh"[^]*class: "cot-phu"/);
 });
 
-test("nút «Đóng» cho Đối tác ở hộp «Ảnh gửi khách» và ở «Phiếu công nợ với Tour Đảo»: nút phụ, chỉ đóng hộp", () => {
-  assert.match(hopAnh, /laTaiKhoanDoiTac\(o\.viewer\) \? h\("button", \{ type: "button", class: "nut confirm-close", "data-cap": "phu", "data-rong": "day" \}, "Đóng"\) : null/);
-  assert.match(hopAnh, /dongDuoi\?\.addEventListener\("click", \(\) => close\(\)\)/);
+test("nút «Đóng» ở hộp «Ảnh gửi khách» (mọi vai) và ở «Phiếu công nợ với Tour Đảo» (Đối tác): nút phụ, chỉ đóng hộp", () => {
+  // ADR-0295 F1 (chủ dự án 27/12/2026: «có luôn nút Đóng biên lai sau khi mở»): hộp «Ảnh gửi khách» có nút cho MỌI vai; phiếu công nợ giữ như cũ.
+  assert.match(hopAnh, /const dongDuoi = h\("button", \{ type: "button", class: "nut confirm-close", "data-cap": "phu", "data-rong": "day" \}, "Đóng"\);/);
+  assert.match(hopAnh, /dongDuoi\.addEventListener\("click", \(\) => close\(\)\)/);
+  assert.match(hopAnh, /h\("div", \{ class: "sheet-foot confirm-foot" \}, noteSlot, downloadEl, shareSlot, dongDuoi\)/);
   assert.match(don, /laTaiKhoanDoiTac\(staff!\) \? h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "phieu-dong" \}, "Đóng"\) : null/);
   assert.match(don, /nutDong\?\.addEventListener\("click", \(\) => bang\.close\(\)\)/);
 });

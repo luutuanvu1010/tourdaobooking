@@ -48,7 +48,7 @@ export const RETAIL_PRICE_MESSAGE = "Tài khoản đối tác dùng đúng giá 
 // Sổ đại lý đợt 2, Task 12 (nợ M-2 của Task 7): câu cũ «…mà mức này chưa được thiết lập» không còn đúng — bảng mức đã có, Đối tác được hưởng giảm được tới hoa hồng
 // của chính đơn mình (ADR-0079 điều 9). Câu này nay chỉ ra cho Đối tác trên đơn mà mình KHÔNG phải người hưởng (kể cả khách lẻ) và cho tài khoản Đối tác + Thực tập.
 export const PARTNER_DISCOUNT_MESSAGE =
-  "Tài khoản đối tác không giảm giá được trên đơn này: chỉ đơn mà chính bạn được hưởng hoa hồng mới giảm được, tối đa bằng hoa hồng đó. Muốn giảm cho khách, nhờ văn phòng.";
+  "Tài khoản đối tác không giảm giá được trên đơn này. Muốn giảm cho khách, nhờ văn phòng."; // ADR-0295 E1: câu gửi cho đối tác không nói hoa hồng (bỏ vế giữa của câu cũ)
 
 /**
  * R3: trần giảm giá cấp đơn (VNĐ) cho tài khoản có quyền Đối tác HÔM NAY. Chủ dự án 2026-09-26: mức giảm tối đa = mức chiết khấu Tour Đảo dành cho đối tác;

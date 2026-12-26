@@ -12,7 +12,7 @@ export const HD_BAN_HANG: NhomHuongDan = {
 3. Gõ tên dịch vụ vào ô [[Tìm theo tên hoặc mã dịch vụ]], chạm dịch vụ đúng, rồi bấm **+** để nhập số khách.
 4. Bấm [[Lưu đơn (chưa xác nhận)]].
 5. Trên trang đơn, bấm [[Xác nhận đơn]] và đồng ý.
-6. Bấm [[Xem ảnh gửi khách]], rồi [[Chia sẻ]] (gửi qua Zalo) hoặc [[Tải ảnh về máy]].`,
+6. Bấm [[Biên lai khách lẻ]], rồi [[Chia sẻ]] (gửi qua Zalo) hoặc [[Tải ảnh về máy]].`,
   muc: [
     {
       tieuDe: "Menu của bạn",
@@ -70,7 +70,7 @@ Nền tảng chỉ cho xác nhận khi mỗi dịch vụ đã chọn Đón hoặ
     },
     {
       tieuDe: "Gửi ảnh biên nhận cho khách",
-      noiDung: `1. Trên trang đơn, bấm [[Xem ảnh gửi khách]].
+      noiDung: `1. Trên trang đơn, bấm [[Biên lai khách lẻ]].
 2. Hộp [[Ảnh gửi khách]] vẽ ảnh gồm thông tin công ty, mã đơn, trạng thái, khách, dịch vụ, tiền.
 3. Bấm [[Tải ảnh về máy]] để lưu ảnh, hoặc [[Chia sẻ]] (chỉ có trên máy hỗ trợ, ví dụ iPhone) để gửi qua Zalo.
 
@@ -96,8 +96,8 @@ Nền tảng chỉ cho xác nhận khi mỗi dịch vụ đã chọn Đón hoặ
 ### Trang chủ
 
 - Máy tính có thẻ [[Lối tắt]]; bấm [[Tất cả]] để xem mọi chức năng.
-- Máy tính: thẻ [[Đang chờ bạn]] liệt kê việc đang chờ, mỗi dòng có số, bấm để làm tiếp: [[Đơn nháp]], [[Đơn còn thiếu tiền]], [[Đơn chưa có người phụ trách]]. Nhãn **Toàn công ty** là số của cả công ty.
-- Điện thoại: các ô số **Còn thiếu tiền**, [[Đơn nháp]], [[Chưa phụ trách]] — bấm để sang [[Đơn hàng]].
+- Máy tính: thẻ [[Đang chờ bạn]] liệt kê việc đang chờ, mỗi dòng có số, bấm để làm tiếp: [[Đơn nháp]], [[Đơn còn thiếu tiền]], [[Đơn chưa có người phụ trách]]. Nhãn **Toàn công ty** là số cả công ty; nhãn **Của tôi** ([[Đơn còn thiếu tiền]] của Bán hàng) chỉ tính đơn bạn lập.
+- Điện thoại: các ô số **Còn thiếu** (đơn bạn lập), [[Đơn nháp]], [[Chưa phụ trách]] — bấm để sang [[Đơn hàng]].
 - [[Đơn đi]]: đơn đã xác nhận có ngày đi trong ngày đang chọn, xếp theo giờ đón; bấm [[Hôm nay]] / [[Ngày mai]] / [[Ngày kia]] để đổi ngày. Điện thoại có nút [[Gọi]] khách.
 - [[Doanh thu của tôi]]: chỉ đơn **bạn lập** đã xác nhận trong tuần.`,
     },
@@ -149,7 +149,7 @@ Mục "Giờ hẹn đổi — gọi báo khách" ở [[Cần xử lý]]: gọi k
 1. Mở đơn → ở khối [[Đưa đón]] bấm [[Sửa đưa đón]].
 2. Sửa [[Giờ đón]] (hoặc [[Nơi đón]], [[Nơi trả]] của lượt). Ngày khởi hành của cả đơn đổi ở [[Sửa thông tin chuyến]].
 3. Bấm [[Lưu]].
-4. Nền tảng nhắc bản xác nhận đã gửi khách có thể lỗi thời → bấm [[Xem ảnh gửi khách]] và gửi lại ảnh.
+4. Nền tảng nhắc bản xác nhận đã gửi khách có thể lỗi thời → bấm [[Biên lai khách lẻ]] và gửi lại ảnh.
 5. Tự gọi hoặc nhắn hướng dẫn viên phụ trách: họ chưa được tự báo khi giờ hoặc nơi đón đổi.
 
 > Lưu ý: nếu giờ đón cũ hoặc mới đã qua hạn chốt, bảng mở khung [[Đặt gấp]]: chọn lý do rồi bấm [[Ghi đặt gấp]]. Muốn đổi đối tác của đơn đã xác nhận thì bấm [[Sửa khách, đối tác]].

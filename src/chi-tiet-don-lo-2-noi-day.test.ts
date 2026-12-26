@@ -114,7 +114,8 @@ test("CT-5: cột chính theo bản vẽ 1280 — Dịch vụ lên đầu, rồi
 });
 
 test("CT-6: «Người phụ trách» và «Hướng dẫn viên» sang cột phụ ngay dưới «Thanh toán»; «Phần mềm kế toán» xuống cuối cột phụ", () => {
-  assert.match(don, /\[tienCard\(order\), \.\.\.phuTrach, nhapKt \? khoiNhapKeToan\(order\.id, nhapKt, hangXacNhan\) : null\]/);
+  // ADR-0295 C7 (chủ dự án 26/12/2026): vị trí giữ nguyên; đơn chưa đánh dấu thì khối chỉ dựng cho người đánh dấu được.
+  assert.match(don, /\[tienCard\(order\), \.\.\.phuTrach, nhapKt && \(nhapKt\.coTheGhi \|\| nhapKt\.hienTai\?\.daNhap\) \? khoiNhapKeToan\(order\.id, nhapKt, hangXacNhan\) : null\]/);
   assert.doesNotMatch(don, /\.\.\.phuTrach\) : phuTrach\[0\]/, "hai khối không còn chia lưới ở cột chính");
   assert.doesNotMatch(don, /"handler-card", "data-khoi": "ban-hang-phu-trach", "data-cot": 6|"handler-card", "data-cot": 6/, "bỏ data-cot 6 không còn dùng");
 });

@@ -28,8 +28,9 @@ export const CAU_BIEN_LAI_QUA_CO = "Ảnh biên lai không được quá 10 MB."
 export const CAU_BIEN_LAI_BAT_BUOC = "Chọn ảnh biên lai chuyển khoản trước khi lưu khoản thu «Công ty thu, chuyển khoản».";
 // Chữ giao diện (ADR-0196 «Người dùng sẽ thấy», Hệ quả — chữ nguyên văn ADR; chủ có thể đổi).
 export const NHAN_O_BIEN_LAI = "Ảnh biên lai chuyển khoản";
-export const NHAN_XEM_BIEN_LAI = "Xem biên lai";
-/** Câu dưới dòng khoản thu theo trạng thái ảnh (null = có ảnh, hiện nút «Xem biên lai»). */
+/** ADR-0295 F2 (chủ dự án 27/12/2026): tên cũ «Xem biên lai», đổi để không lẫn với nút «Biên lai khách lẻ». Chỉ tên nút mở ảnh đổi; các câu khác có chữ «biên lai» giữ. */
+export const NHAN_XEM_BIEN_LAI = "Ảnh chuyển khoản";
+/** Câu dưới dòng khoản thu theo trạng thái ảnh (null = có ảnh, hiện nút «Ảnh chuyển khoản»). */
 export const cauTrangThaiBienLai = (t: TrangThaiBienLai): string | null =>
   t === "CO" ? null : t === "CHUA_TAI_XONG" ? "ảnh chưa tải xong" : t === "DA_GO" ? "Biên lai đã được gỡ" : "Chưa có biên lai";
 /** Đường xem ảnh qua Worker (ADR-0196 Đ6). */

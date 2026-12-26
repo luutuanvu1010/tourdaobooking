@@ -1,5 +1,5 @@
 // Bài nối dây: hộp «Ảnh gửi khách» KHÔNG tự mở sau khi lập đơn (`?moi=1`) và sau «Gửi đơn» (nhập PR 14 của kho nhóm Tdbooking, 26/12/2026).
-// Người dùng tự bấm «Xem ảnh gửi khách». Bài đọc mã nguồn giao diện (không chạy trình duyệt): đỏ khi ai đó nối lại lời gọi tự mở.
+// Người dùng tự bấm «Biên lai khách lẻ». Bài đọc mã nguồn giao diện (không chạy trình duyệt): đỏ khi ai đó nối lại lời gọi tự mở.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

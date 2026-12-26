@@ -131,7 +131,7 @@ let don1;
   let r = await call(DLA.cookie, "POST", "/api/orders", than(500001));
   assert.equal(r.status, 400, `C-5 (trần): giảm 500.001 ⇒ 400: ${JSON.stringify(r.body)}`);
   assert.equal(maLoi(r), "discount_exceeds_commission");
-  assert.equal(r.body.error.message, "Giảm tối đa 500.000 ₫ (bằng hoa hồng của đơn).");
+  assert.equal(r.body.error.message, "Giảm tối đa 500.000 ₫ cho đơn này."); // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng; số trần, mã lỗi không đổi
   don1 = await lapDon(DLA.cookie, than(250000));
   assert.deepEqual([don1.bookerPartyId, don1.subtotal, don1.discount, don1.total], [DLA.partyId, 5000000, 250000, 4750000], "đơn của đại lý: bên đặt = chính đại lý, khách trả 4.750.000");
   r = await xacNhan(DLA.cookie, don1.id);
@@ -399,7 +399,7 @@ let don2;
 // 6) I-1 (người kiểm Task 7): Đối tác không được hưởng / tài khoản lai Bán hàng + Đối tác trên đơn mà văn phòng gắn đại lý KHÁC ⇒ 403 câu cũ, không lộ số
 // =====================================================================================================================================================
 {
-  const CAU_DOI_TAC = "Tài khoản đối tác không giảm giá được trên đơn này: chỉ đơn mà chính bạn được hưởng hoa hồng mới giảm được, tối đa bằng hoa hồng đó. Muốn giảm cho khách, nhờ văn phòng.";
+  const CAU_DOI_TAC = "Tài khoản đối tác không giảm giá được trên đơn này. Muốn giảm cho khách, nhờ văn phòng."; // ADR-0295 E1
   const tripOf = (sv) => ({
     departDate: sv.departDate ?? "", departTime: sv.departTime ?? "", pickupTime: sv.pickupTime ?? "", pickupPlace: sv.pickupPlace ?? "",
     checkinDate: sv.checkinDate ?? "", checkinTime: sv.checkinTime ?? "", checkinPlace: sv.checkinPlace ?? "", note: sv.note ?? "",

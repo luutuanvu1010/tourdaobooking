@@ -72,7 +72,7 @@ const FROZEN = /dịch vụ nhập tay đang tắt/; // ADR-0061: câu R1 theo l
 const FROZEN_DOI_TAC = /tài khoản có quyền Đối tác không dùng được dịch vụ nhập tay/;
 const FROZEN_KHONG_O = /tài khoản này không được dùng dịch vụ nhập tay/;
 const RETAIL = /giá bán lẻ theo danh mục/;
-const NO_DISCOUNT = /^Tài khoản đối tác không giảm giá được trên đơn này: chỉ đơn mà chính bạn được hưởng hoa hồng mới giảm được, tối đa bằng hoa hồng đó\. Muốn giảm cho khách, nhờ văn phòng\.$/;
+const NO_DISCOUNT = /^Tài khoản đối tác không giảm giá được trên đơn này\. Muốn giảm cho khách, nhờ văn phòng\.$/; // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng
 let r;
 
 // ============================================ R1 — dịch vụ nhập tay (công tắc TẮT — ADR-0061) ============================================
@@ -214,11 +214,12 @@ r = await call(ACC, "POST", "/api/pricing/hoa-hong", { doiTuong: { loai: "DOI_TA
 assert.equal(r.status, 201, `mức riêng 10% cho hồ sơ Cộng tác viên: ${JSON.stringify(r.body)}`);
 const H = Math.floor((2 * 1000 * 2 * ZE1 + 10000) / 20000); // làm tròn nửa lên của 10% × 2 × ZE1 (viết lại độc lập với src/shared/hoa-hong-dong.ts)
 const CAU_TRAN = `Giảm tối đa ${H.toLocaleString("vi-VN")} ₫ (bằng hoa hồng của đơn).`;
+const CAU_TRAN_DOI_TAC = `Giảm tối đa ${H.toLocaleString("vi-VN")} ₫ cho đơn này.`; // ADR-0295 E1: cùng số trần, câu gửi cho Đối tác không nói hoa hồng
 for (const [ai, who, extra] of [["Đối tác (đơn của mình)", P, {}], ["Bán hàng (bên đặt là Cộng tác viên)", SALES, { bookerPartyId: P_PARTY }]]) {
   r = await call(who, "POST", "/api/orders", orderInput({ customerName: `Trần HH vượt ${ai} ${tag}`, services: [catalogService({ pax: { adult: 2 } })], discount: H + 1, ...extra }));
   assert.equal(r.status, 400, `${ai}, giảm H + 1: ${JSON.stringify(r.body)}`);
   assert.equal(r.body.error.code, "discount_exceeds_commission");
-  assert.equal(r.body.error.message, CAU_TRAN);
+  assert.equal(r.body.error.message, who === P ? CAU_TRAN_DOI_TAC : CAU_TRAN);
   r = await call(who, "POST", "/api/orders", orderInput({ customerName: `Trần HH bằng ${ai} ${tag}`, services: [catalogService({ pax: { adult: 2 } })], discount: H, ...extra }));
   assert.equal(r.status, 201, `${ai}, giảm đúng H: ${JSON.stringify(r.body)}`);
   assert.deepEqual([r.body.order.bookerPartyId, r.body.order.discount], [P_PARTY, H]);

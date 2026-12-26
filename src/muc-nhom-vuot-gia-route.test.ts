@@ -43,25 +43,30 @@ const lapRaw = (w: W, as: string, extra: Record<string, unknown>, ngay = inDays(
 const datGiam = (w: W, id: string, giam: number) =>
   w.sqlite.prepare("UPDATE orders SET discount = ?, total = subtotal - ?, remaining_amount = subtotal - ? - deposit_amount WHERE id = ?").run(giam, giam, giam, id);
 const trangThai = (w: W, id: string): string => String(w.q("SELECT status FROM orders WHERE id = ?", id)[0].status);
-const vuotGia = (r: Res, ten: string) => {
+// ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng. Người gửi là Đối tác (`doiTac`): cùng 400, cùng mã lỗi, cùng trần 0, câu «Đơn này chưa giảm giá được.»;
+// Bán hàng giữ câu nói rõ mức đang vượt và nhờ Kế toán.
+const CAU_VUOT_0_DOI_TAC = "Đơn này chưa giảm giá được.";
+const vuotGia = (r: Res, ten: string, doiTac = false) => {
   assert.equal(r.status, 400, `${ten} ${r.text}`);
-  assert.deepEqual([r.json.error.code, r.json.error.message], ["discount_exceeds_commission", CAU_VUOT_0], ten);
+  assert.deepEqual([r.json.error.code, r.json.error.message], ["discount_exceeds_commission", doiTac ? CAU_VUOT_0_DOI_TAC : CAU_VUOT_0], ten);
+  if (doiTac) assert.doesNotMatch(r.text, /hoa hồng|Kế toán/i, `${ten}: câu gửi Đối tác không nói hoa hồng`);
+  else assert.match(r.json.error.message, /hoa hồng/, `${ten}: vai văn phòng giữ câu cũ`);
 };
 
-test("tiêu chí 7: mức nhóm 500.000 đ/khách, vé 300.000 đ — Bán hàng và Đối tác giảm 1 đ đều bị từ chối bằng câu nói rõ mức đang vượt; giảm 0 lập được", async () => {
+test("tiêu chí 7: mức nhóm 500.000 đ/khách, vé 300.000 đ — Bán hàng và Đối tác giảm 1 đ đều bị từ chối (400): Bán hàng nhận câu nói rõ mức đang vượt, Đối tác nhận «Đơn này chưa giảm giá được.»; giảm 0 lập được", async () => {
   const w = await dung();
   await datMucNhom(w, DLF);
   await datMucNhom(w, BEN_DT);
   for (const [ten, who, extra] of [["Bán hàng", SALES, { bookerPartyId: DLF }], ["Đối tác (đơn của chính mình)", PARTNER, {}]] as const) {
     const truoc = dem(w, "SELECT count(*) AS n FROM orders");
-    vuotGia(await lapRaw(w, who, { ...extra, discount: 1 }), `${ten}: lập giảm 1 đ`);
+    vuotGia(await lapRaw(w, who, { ...extra, discount: 1 }), `${ten}: lập giảm 1 đ`, who === PARTNER);
     assert.equal(dem(w, "SELECT count(*) AS n FROM orders"), truoc, `${ten}: bị từ chối thì không lưu đơn`);
     const nhap = await lapRaw(w, who, extra);
     assert.equal(nhap.status, 201, `${ten}: giảm 0 lập được: ${nhap.text}`);
     const sua = await w.call("PUT", `/api/orders/${nhap.json.order.id}`, {
       as: who, body: { customerName: "Khách Thử", customerPhone: "0912345678", ...extra, services: [{ ...ve(), id: nhap.json.order.services[0].id }], discount: 1, expectedUpdatedAt: nhap.json.order.updatedAt },
     });
-    vuotGia(sua, `${ten}: lưu nháp giảm 1 đ`);
+    vuotGia(sua, `${ten}: lưu nháp giảm 1 đ`, who === PARTNER);
     assert.equal(w.q("SELECT discount FROM orders WHERE id = ?", nhap.json.order.id)[0].discount, 0, `${ten}: nháp không đổi`);
   }
 });
@@ -105,14 +110,14 @@ test("tiêu chí 6: mức nhóm 500.000 đ/khách, vé 300.000 đ — đơn xác
   assert.equal(dem(w, "SELECT count(*) AS n FROM audit_log WHERE order_id = ? AND action = 'order_delivered'", don.id), 0);
 });
 
-test("Gửi đơn (nhánh B) của Đối tác: nháp giảm 50.000 đ trong trần 60.000 đ, rồi mức nhóm 500.000 đ/khách vừa có hiệu lực ⇒ 400 cùng câu, vẫn nháp, không bản chụp; hạ giảm giá về 0 thì gửi được", async () => {
+test("Gửi đơn (nhánh B) của Đối tác: nháp giảm 50.000 đ trong trần 60.000 đ, rồi mức nhóm 500.000 đ/khách vừa có hiệu lực ⇒ 400 «Đơn này chưa giảm giá được.», vẫn nháp, không bản chụp; hạ giảm giá về 0 thì gửi được", async () => {
   const w = await dung();
   const nhap = await lapRaw(w, PARTNER, { discount: 50_000 });
   assert.equal(nhap.status, 201, `trong trần 10% (60.000 đ): ${nhap.text}`);
   const id = nhap.json.order.id as string;
   await datMucNhom(w, BEN_DT); // mức vừa thành vượt: dòng vé hoa hồng 1.000.000 > 600.000 ⇒ tính 0 ⇒ trần 0
   const gui = await w.call("POST", `/api/orders/${id}/gui-don`, { as: PARTNER, body: {} });
-  vuotGia(gui, "Gửi đơn");
+  vuotGia(gui, "Gửi đơn", true);
   assert.equal(trangThai(w, id), "draft");
   assert.equal(dem(w, "SELECT count(*) AS n FROM ord_service_terms WHERE order_id = ?", id), 0, "không bản chụp");
   assert.equal(dem(w, "SELECT count(*) AS n FROM ord_confirm_request WHERE order_id = ?", id), 0, "không mở yêu cầu xác nhận");

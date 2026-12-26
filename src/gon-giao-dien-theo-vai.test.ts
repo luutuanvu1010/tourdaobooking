@@ -22,7 +22,7 @@ test("trang đơn: ẩn dòng 0 ₫ và dòng trống; KHÔNG ẩn tổng, đã 
   assert.match(don, /const hienDaTra = \(order: Order, t: Api\.OrderPaymentsResponse\): boolean => t\.daThu !== 0 \|\| order\.deliveredAt !== null;/, "«Đã thu 0 ₫» (sau bước đã trả đủ) vẫn hiện");
   assert.equal(don.split("if (hienDaTra(order, t)) rows.push(kvSo(nhanTienDaTra(order).nhan, vnd(t.daThu)));").length - 1, 2);
   assert.match(don, /\n    rows\.push\(t\.du > 0 \? kvSo\("Khách trả dư"/, "«Còn lại» không có điều kiện ẩn");
-  assert.match(don, /\n    rows\.push\(cap\(t\.noDoiTac\.nhan, vnd\(Math\.abs\(t\.noDoiTac\.no\)\)/, "số công nợ không có điều kiện ẩn");
+  assert.match(don, /\n    rows\.push\(cap\(noDoiTac\.nhan, vnd\(Math\.abs\(noDoiTac\.no\)\)/, "số công nợ không có điều kiện ẩn");
   assert.match(don, /!anChiTiet\("paymentNote"\) && order\.paymentNote\)/);
 });
 
@@ -73,4 +73,96 @@ test("trang Tôi của tài xế: giấy tờ kể một lần; tên giấy tờ
   assert.equal(boLapHang("Căn cước công dân (CCCD)"), "Căn cước công dân (CCCD)");
   assert.match(doc("web/account.ts"), /coMucGiayTo\.then\(\(co\) => co && coPhanTaiXe\(staff\)\)/);
   assert.match(doc("web/ho-so-cua-toi.ts"), /caNhan && !boGiayTo \? dong\("Giấy tờ"/);
+});
+
+// ---- Nhóm C, D, E, F (ADR-0295) ----
+import { doiTacPhaiXuLy, chuThieuMuc } from "./shared/cong-no-dai-ly.ts";
+import { cauTraSauTrongTong, TEN_MUC_CONG_NO } from "./shared/cong-no-cua-toi-hien-thi.ts";
+import { dongChuyenKhoan, dongThongTinQr } from "./shared/qr-thong-tin.ts";
+import { NHAN_XEM_BIEN_LAI } from "./shared/bien-lai.ts";
+import { HD_DOI_TAC } from "./shared/huong-dan-doi-tac.ts";
+
+test("C4: câu «Đang giữ đơn… Ai xử lý» chỉ hiện với tài khoản Đối tác khi chính họ phải xử lý", () => {
+  assert.equal(doiTacPhaiXuLy("Đối tác", false), true);
+  assert.equal(doiTacPhaiXuLy("Kế toán hoặc đối tác", false), true);
+  assert.equal(doiTacPhaiXuLy("Người lập đơn", true), true, "họ là người lập");
+  assert.equal(doiTacPhaiXuLy("Người lập đơn", false), false);
+  for (const ai of ["Kế toán", "Hướng dẫn viên", "Văn phòng", "Quản trị"]) assert.equal(doiTacPhaiXuLy(ai, true), false, ai);
+  assert.match(don, /&& \(!laTaiKhoanDoiTac\(staff!\) \|\| doiTacPhaiXuLy\(lyDo\.aiXuLy, order\.staffId === staff!\.id\)\)/, "văn phòng vẫn thấy mọi câu");
+});
+
+test("C4: «Trả sau của tôi» cạnh mục «Công nợ với Tour Đảo» nói rõ là phần trả sau đã nằm trong tổng; hết nợ thì không thêm vế", () => {
+  const cau = cauTraSauTrongTong("Đang nợ 3.000.000 ₫ trên hạn mức 10.000.000 ₫", 3_000_000);
+  assert.equal(cau, `Đang nợ trả sau 3.000.000 ₫ trên hạn mức 10.000.000 ₫ — đã nằm trong số «${NHAN_BAN_CON_PHAI_TRA}» ở mục «${TEN_MUC_CONG_NO}».`);
+  assert.equal(cauTraSauTrongTong("Đang nợ 0 ₫", 0), "Đang nợ trả sau 0 ₫");
+  assert.match(doc("web/tra-sau-cua-toi.ts"), /coMucCongNo\(staff\) \? cauTraSauTrongTong\(dong\.dong2, r\.dangNo \+ r\.dangNoDichVu\) : dong\.dong2/, "người không có mục công nợ giữ câu cũ");
+});
+
+test("C5: «Còn thiếu tiền» chỉ tính đơn mình lập với Bán hàng thường; vai rộng hơn và tài khoản lai Đối tác giữ số gộp", () => {
+  // Hành vi của route (Bán hàng thường chỉ đơn mình lập, kèm cờ; Kế toán, Quản trị giữ số gộp): src/don-dai-ly-theo-no-route.test.ts «tiêu chí 9». Tài khoản lai Đối tác: so-la-thuong-mai-toan-nen-tang.test.ts.
+  const may = doc("src/modules/billing/index.ts");
+  assert.match(may, /who\.permissions\.includes\("SALES"\) && !\(\["SALES_MANAGER", "ACCOUNTING", "ADMIN", "SUPER_ADMIN", "PARTNER"\] as const\)\.some\(\(p\) => who\.permissions\.includes\(p\)\);/);
+  assert.match(may, /song\.has\(id\) && \(nguoiLap === null \|\| nguoiLap\.get\(id\) === staff\.id\)/);
+  assert.match(doc("web/home.ts"), /const pv: PhamVi = t\.cuaToi \? "CUA_TOI" : PHAM_VI_O_TRANG_CHU\[KHOA_PHAM_VI\[t\.khoa\]\];/, "nhãn phạm vi đọc cờ máy chủ, không tự suy");
+  assert.match(doc("web/home.ts"), /unpaid\.cuaToi \? "CUA_TOI" : PHAM_VI_O_TRANG_CHU\.conThieu/);
+});
+
+test("C6: tài xế không nhận câu nội bộ về giá thuê xe; vẫn biết chuyến chưa đủ điều kiện và văn phòng đang lo", () => {
+  const dto = doc("src/modules/van-chuyen/tai-xe-dto.ts");
+  assert.match(dto, /export const CAU_CHUA_DU_CHO_TAI_XE = "Chưa đủ điều kiện cho xe chạy";/);
+  assert.match(dto, /l\.ma === "THIEU_GIA" \? \{ ma: "CHUA_DU_DIEU_KIEN", loiNhan: CAU_CHUA_DU_CHO_TAI_XE, aiXuLy: "VAN_PHONG" \}/, "mã và câu về giá thuê xe không ra khỏi máy chủ");
+  assert.match(doc("src/modules/van-chuyen/dieu-phoi-tien-do.ts"), /!nguoi\.bamThay && l\.ma === "THIEU_GIA" \? \{ \.\.\.l, loiNhan: CAU_CHUA_DU_CHO_TAI_XE \}/, "câu từ chối khi tài xế tự bấm xuất bến cũng vậy; văn phòng bấm thay giữ câu đủ");
+});
+
+test("C8: đơn nháp thì nút ảnh gửi khách là nút viền; đơn đã xác nhận giữ nút chính", () => {
+  assert.match(don, /const capAnh = order\.status === "draft" \? "phu" : "chinh";/);
+  assert.match(don, /"data-cap": capAnh, "data-chi": tren \? "rong" : undefined, "data-action": "send-confirmation" \}, "Biên lai khách lẻ"\)/);
+});
+
+test("D1: nút QR giá bán ở đơn của đối tác tên «QR khách trả», đơn khác giữ «QR thanh toán»; hộp mở ra cùng tên", () => {
+  assert.match(don, /const btn = order\.bookerLaDoiTac\n\s*\? h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "qr-thanh-toan" \}, "QR khách trả"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "qr-thanh-toan" \}, "QR thanh toán"\);/);
+  assert.match(don, /title: order\.bookerLaDoiTac \? "QR khách trả" : "QR thanh toán",/);
+});
+
+test("D2: form QR — số cần chuyển một lần chữ lớn, ba dòng tài khoản, chi tiết gập đóng sẵn; các phần phải thấy ngay nằm NGOÀI phần gập", () => {
+  const qr = { nganHang: "VCB", soTaiKhoan: "0123", chuTaiKhoan: "CONG TY TNHH TOUR DAO", noiDung: "TD123", soTien: 700_000 } as never;
+  assert.deepEqual(dongChuyenKhoan(qr), ["VCB · 0123", "Chủ tài khoản: CONG TY TNHH TOUR DAO", "Nội dung: TD123"]);
+  assert.ok(dongThongTinQr(qr).length >= 3, "ảnh lưu ra vẫn in đủ dòng");
+  const i = don.indexOf("async function moPhieuCongNo(");
+  const than = don.slice(i, don.indexOf("\nfunction khoiLichSuSoKhach", i));
+  assert.match(than, /textContent = p\.qr && !keToanThuan\(staff!\) \? "Quét QR thanh toán" : TEN_PHIEU_CONG_NO;/);
+  assert.match(than, /ma: "phieu-chi-tiet",\n\s*nhan: "Xem chi tiết công nợ",\n\s*mo: p\.qr === null,/, "có mã thì đóng sẵn, không có mã thì mở sẵn");
+  assert.equal(than.split('"data-so": "can-chuyen"').length - 1, 1, "số cần chuyển chỉ một chỗ");
+  assert.match(than, /if \(!qr\) return datSo\(null\);\n\s*datSo\(qr\.soTien\);/, "số lớn luôn là số của mã đang hiện");
+  // Phần gập chỉ chứa bảng dịch vụ và các số cộng trừ; khoản đang chờ, câu «chuyển đúng số này», ghi chú QR, hạn trả, khoản nộp đứng ngoài.
+  const gap = than.slice(than.indexOf('{ "data-khoi": "phieu-chi-tiet" }'), than.indexOf("    });", than.indexOf('{ "data-khoi": "phieu-chi-tiet" }')));
+  for (const cam of ["chuyen-dung-so", "ghiChuQr", "hanTra", "khoiKhoanNop", "dongQr"]) assert.ok(!gap.includes(cam), `«${cam}» không được nằm trong phần gập`);
+  for (const co of ['"data-khoi": "chuyen-dung-so"', "p.ghiChuQr ?", "p.hanTra ?"]) assert.ok(than.includes(co), co);
+  assert.match(than, /foot: \[luu, nutDong\]/, "«Lưu ảnh» vẫn là nút đầu ở chân hộp");
+});
+
+test("E1: màn Tạo / Sửa đơn và Hướng dẫn của Đối tác không còn chữ «hoa hồng»; ghi chú thiếu mức trên phiếu cũng vậy", () => {
+  assert.doesNotMatch(JSON.stringify(HD_DOI_TAC), /hoa hồng/i);
+  assert.doesNotMatch(chuThieuMuc(true), /hoa hồng/i);
+  assert.match(don, /chuThieuMuc\(laTaiKhoanDoiTac\(staff!\)\)/);
+  assert.match(doc("web/order-form.ts"), /cauTranGiamGiaForm\(tongTinhTran\(dong\), dong\.some\(dongVuotThanhTien\), holdsPartner\(staff\)\)/);
+});
+
+test("E5: thẻ đơn có nút phiếu công nợ ở danh sách của tài khoản Đối tác không có dòng «Tổng» (giá bán); thẻ khác giữ", () => {
+  assert.match(doc("web/order-card.ts"), /if \(o\.total !== undefined && !o\.xemPhieu\) detailLines\.push\(h\("div", null, "Tổng ", vnd\(o\.total\)\)\);/);
+  // cờ chỉ tới tài khoản Đối tác; đơn mang `chiCanThu` không còn `total` từ máy chủ (bài ở src/so-luong-a-bien-nhan-va-can-thu.test.ts)
+  assert.match(doc("src/modules/orders/index.ts"), /\? \{ \.\.\.o, total: undefined, chiCanThu: true as const \} : o\)/);
+  assert.match(doc("src/modules/orders/index.ts"), /ADR-0271 Đ2: cờ nút phiếu công nợ theo từng hàng — chỉ tài khoản Đối tác/);
+});
+
+test("F1: một tên «Biên lai khách lẻ» cho mọi vai; tên cũ không còn ở giao diện và hướng dẫn; chữ «biên lai» của ảnh chuyển khoản giữ nguyên", () => {
+  const tep = ["web/order.ts", "web/xac-nhan-don-ui.ts", "web/confirmation-dialog.ts", "src/shared/huong-dan-ban-hang.ts", "src/shared/huong-dan-doi-tac.ts", "src/shared/huong-dan-ke-toan.ts"];
+  for (const t of tep) assert.doesNotMatch(doc(t), /, "Xem ảnh gửi khách"\)|\[\[Xem ảnh gửi khách\]\]|Tạo biên nhận cho khách"/, t);
+  assert.equal(don.split('}, "Biên lai khách lẻ")').length - 1, 1, "một nút, một tên");
+});
+
+test("F2: liên kết mở ảnh chuyển khoản của khoản thu, khoản nộp tên «Ảnh chuyển khoản» (một hằng); các câu khác có chữ «biên lai» giữ nguyên", () => {
+  assert.equal(NHAN_XEM_BIEN_LAI, "Ảnh chuyển khoản");
+  for (const t of ["web/order.ts", "web/khoan-nop-ui.ts", "src/modules/billing/index.ts"]) assert.doesNotMatch(doc(t), /"Xem biên lai"|bấm «Xem biên lai»/, t);
+  assert.match(doc("src/shared/bien-lai.ts"), /Chưa có biên lai|Biên lai đã được gỡ/);
 });

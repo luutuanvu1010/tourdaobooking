@@ -14,7 +14,7 @@ export const HD_DOI_TAC: NhomHuongDan = {
    Muốn lọc nhanh, chạm một nhóm ở hàng nhóm ngay dưới ô tìm ([[Tất cả]] để xem lại toàn bộ).
 4. Nhập số khách. Form có ô tên và số điện thoại của khách thì nhập luôn.
 5. Bấm [[Gửi đơn]]. Nền tảng lưu đơn rồi gửi đi. Đơn có đón thì văn phòng chốt giờ đón rồi mới xác nhận.
-6. Đơn đã xác nhận thì bấm [[Xem ảnh gửi khách]] để gửi ảnh cho khách.`,
+6. Đơn đã xác nhận thì bấm [[Biên lai khách lẻ]] để gửi ảnh cho khách.`,
   muc: [
     {
       tieuDe: "Menu của bạn",
@@ -102,7 +102,7 @@ Giờ đón quá sát không chặn bạn gửi đơn: văn phòng chốt giờ 
     {
       tieuDe: "Gửi biên nhận cho khách",
       noiDung: `1. Mở đơn.
-2. Bấm [[Xem ảnh gửi khách]].
+2. Bấm [[Biên lai khách lẻ]].
 3. Hộp **Ảnh gửi khách** hiện ảnh theo mẫu đối tác: giá công bố, dòng **Phải thu** (số khách còn phải trả), không có dòng người phụ trách.
 4. Bấm [[Chia sẻ]] để gửi qua Zalo, hoặc [[Tải ảnh về máy]] để lưu lại.`,
     },

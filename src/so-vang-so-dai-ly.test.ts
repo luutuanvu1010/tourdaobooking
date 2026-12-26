@@ -15,6 +15,7 @@ import { cauConNo } from "../tests/audit/chan-roi-nop.mjs";
 import { nopTheoCongNo } from "../tests/audit/nop-theo-cong-no.mjs";
 import { lyDoChuaHoanThanh, sinhDongLanThu, sinhPhieuDaGiao, soDuTheoBen, type CollectorRole, type LineDraft } from "./modules/billing/rules.ts";
 import { tranGiamGiaDon, viPhamTranGiamGia } from "./modules/orders/price-guards.ts";
+import { cauTranDoiTac } from "./shared/ben-kia-hien-thi.ts";
 import type { PermissionCode } from "./shared/permissions.ts";
 
 interface DauVao { thanh_tien: number | null; khach_tinh: number | null; kieu: KieuMuc | null; ty_le_bp: number | null; moi_khach: number | null; ty_le_mua_bp: number | null }
@@ -254,6 +255,8 @@ test("sổ vàng sổ đại lý — C-2: khoản công ty còn phải trả CTV
 });
 
 // «Ai nhập cũng vậy, kể cả nhân viên Bán hàng» (C-5): Bán hàng, Quản trị và chính đại lý hưởng. Câu trong JSON thiếu dấu chấm cuối so với mã — cách chép, không phải số.
+// ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng. Kết quả (được / từ chối), mã lỗi và SỐ trần của chính đại lý vẫn lấy từ sổ vàng; riêng CÂU của đại lý suy từ `cauTranDoiTac(tran_giam_gia)`. Sổ vàng
+// golden/so-cong-no-luot-2.json (ca C-5 chủ dự án đã xác nhận) KHÔNG sửa: `thong_bao` ở đó nay là câu của vai văn phòng.
 const taiKhoan = (permissions: PermissionCode[], partyId: string | null = null) => ({ id: "u", permissions, partyId });
 test("sổ vàng sổ đại lý — C-5: trần giảm giá = tổng hoa hồng tính bằng hoaHongDong; từng lần nhập giảm giá ra đúng kết quả và câu báo (viPhamTranGiamGia thật)", () => {
   const ca = TEP.cac_ca.filter((c) => c.so_cai?.tran_giam_gia !== undefined);
@@ -270,7 +273,14 @@ test("sổ vàng sổ đại lý — C-5: trần giảm giá = tổng hoa hồng
         const vp = viPhamTranGiamGia(tk, n.giam_gia, don);
         const ten = `${c.ma} / ${tk.permissions.join("+")} / giảm ${n.giam_gia}`;
         assert.equal(vp === null ? "duoc" : "tu_choi", n.ket_qua, ten);
-        assert.equal(vp?.cau.replace(/\.$/, "") ?? null, n.thong_bao, `${ten}: câu báo`);
+        const laDoiTac = tk.permissions.includes("PARTNER");
+        const cauCho = laDoiTac && n.thong_bao !== null ? cauTranDoiTac(sc.tran_giam_gia!).replace(/\.$/, "") : n.thong_bao;
+        assert.equal(vp?.cau.replace(/\.$/, "") ?? null, cauCho, `${ten}: câu báo`);
+        if (vp !== null) {
+          assert.deepEqual([vp.status, vp.code], [400, "discount_exceeds_commission"], `${ten}: mã`);
+          assert.equal(/hoa hồng/i.test(vp.cau), !laDoiTac, `${ten}: chỉ vai văn phòng thấy chữ «hoa hồng»`);
+          assert.ok(vp.cau.includes(sc.tran_giam_gia!.toLocaleString("vi-VN")), `${ten}: câu nêu đúng số trần của sổ vàng`);
+        }
       }
     }
   }

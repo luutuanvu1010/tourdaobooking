@@ -1,4 +1,4 @@
-// Phần nối trình duyệt của khối «Hoa hồng của bạn (dự kiến)» (web/tinh-thu-hoa-hong.ts, ADR-0243 Đ3) trên DOM giả (src/dom-gia.ts), đồng hồ giả của node:test và `fetch` giả.
+// Phần nối trình duyệt của khối «Bạn trả Công ty (dự kiến)» (tên cũ «Hoa hồng của bạn (dự kiến)»; web/tinh-thu-hoa-hong.ts, ADR-0243 Đ3) trên DOM giả (src/dom-gia.ts), đồng hồ giả của node:test và `fetch` giả.
 // m2 của lượt soát Task 3 (sổ điều phối bản 1): ba bất biến chưa có bài nào canh — (1) phản hồi cũ về SAU phản hồi mới thì chỉ số mới được vẽ; (2) `huy()` bỏ hẹn giờ đang chờ
 // (màn gọi lúc bắt đầu lưu) ⇒ không gọi máy chủ; (3) `sauKhiVe` không gọi lại `capNhat` (gọi lại thì thành vòng gọi máy chủ không dứt).
 // Tệp web/ nhập `src/shared` và `./api` KHÔNG đuôi (luật web/CLAUDE.md), node không nạp thẳng được ⇒ gói bằng esbuild (cùng cấu hình `define` của build:web) vào thư mục tạm rồi
@@ -68,7 +68,16 @@ function dungKhoi(ca: number, sauKhiVe?: () => void) {
     noiVe: [noi as unknown as HTMLElement],
     sauKhiVe: (x) => { daVe.push(x.kieu); sauKhiVe?.(); },
   });
-  const traCongTyDangVe = (): string | undefined => noi.children.find((c) => c.textContent.startsWith("Bạn trả Công ty"))?.textContent;
+  // ADR-0295 E1 (chủ dự án 26/12/2026): tên khối nay là «Bạn trả Công ty (dự kiến)», cùng chữ đầu với dòng số ⇒ tìm dòng số thì bỏ phần tử đầu (tiêu đề), và mỗi lần đọc
+  // khẳng định: tiêu đề đúng tên mới, chỉ MỘT dòng «Bạn trả Công ty», không phần tử nào mang chữ «hoa hồng» hay «Thành tiền».
+  const traCongTyDangVe = (): string | undefined => {
+    const [tieuDe, ...hang] = noi.children;
+    assert.equal(tieuDe?.textContent, "Bạn trả Công ty (dự kiến)");
+    for (const c of noi.children) assert.doesNotMatch(c.textContent, /hoa hồng|thành tiền/i);
+    const dong = hang.filter((c) => c.textContent.startsWith("Bạn trả Công ty"));
+    assert.equal(dong.length, 1, "đúng một dòng «Bạn trả Công ty»");
+    return dong[0]!.textContent;
+  };
   return { k, noi, daVe, traCongTyDangVe };
 }
 

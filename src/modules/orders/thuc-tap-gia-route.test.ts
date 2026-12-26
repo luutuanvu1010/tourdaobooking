@@ -22,7 +22,7 @@ const donBody = (services: unknown[], extra: Record<string, unknown> = {}) => ({
 
 const CAU_THUC_TAP = "Tài khoản Thực tập chỉ dùng giá danh mục, không giảm giá — nhờ nhân viên Bán hàng nếu cần giá khác.";
 const CAU_GIA_DOI_TAC = "Tài khoản đối tác dùng đúng giá bán lẻ theo danh mục; muốn giá khác, nhờ văn phòng.";
-const CAU_GIAM_DOI_TAC = "Tài khoản đối tác không giảm giá được trên đơn này: chỉ đơn mà chính bạn được hưởng hoa hồng mới giảm được, tối đa bằng hoa hồng đó. Muốn giảm cho khách, nhờ văn phòng.";
+const CAU_GIAM_DOI_TAC = "Tài khoản đối tác không giảm giá được trên đơn này. Muốn giảm cho khách, nhờ văn phòng."; // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng
 
 function setup() {
   const w = world();

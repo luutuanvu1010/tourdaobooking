@@ -491,22 +491,26 @@ test("ADR-0280 tiêu chí 8: trang đơn của đơn ở tiêu chí 1 — Kế t
   assert.equal((await tien(w, le, ACC)).noDoiTac, undefined, "đơn không phải đơn đại lý giữ như bản 3.115");
 });
 
-test("ADR-0280 tiêu chí 9: ô tổng «Còn thiếu tiền» — đơn ở tiêu chí 1 góp 700.000 ₫ vào tổng của Kế toán thuần, Quản trị và Bán hàng (cùng một cách); đơn nợ âm góp 0 ₫; đơn không phải đơn đại lý vẫn theo số bán lẻ; Hướng dẫn viên, Thực tập, Đối tác vẫn bị từ chối", async () => {
+test("ADR-0280 tiêu chí 9: ô tổng «Còn thiếu tiền» — đơn ở tiêu chí 1 góp 700.000 ₫ vào tổng của Kế toán thuần, Quản trị, Quản trị hệ thống (cùng một cách); Bán hàng thường chỉ tính đơn mình lập (ADR-0295 C5); đơn nợ âm góp 0 ₫; đơn không phải đơn đại lý vẫn theo số bán lẻ; Hướng dẫn viên, Thực tập, Đối tác vẫn bị từ chối", async () => {
   const w = await dung();
   // (1) đơn của tiêu chí 1: sổ bán lẻ đủ 2.000.000, đối tác còn nợ 700.000 — bản 3.115: không góp đồng nào (bán lẻ đã đủ), Kế toán thuần còn bị bỏ hẳn đơn này.
   const a = await donDaiLy(w);
   assert.equal((await toiThu(w, a, 2_000_000)).status, 201);
   assert.equal((await nop(w, a, 1_000_000)).status, 201);
-  for (const as of [ACC, ADM, A, SUP]) assert.deepEqual(await oTong(w, as), { count: 1, total: 700_000 }, `người xem ${as}`);
+  for (const as of [ACC, ADM, SUP]) assert.deepEqual(await oTong(w, as), { count: 1, total: 700_000 }, `người xem ${as}`);
   // (2) đơn nợ âm: Công ty đã nhận 1.800.000 > giá đại lý 1.700.000 (Tour Đảo cần trả lại 100.000), bán lẻ còn thiếu 200.000 — góp 0 ₫ (bản 3.115: Quản trị, Bán hàng cộng 200.000).
   const b = await donDaiLy(w);
   assert.equal((await congTyThu(w, b, 1_800_000)).status, 201);
-  for (const as of [ACC, ADM, A, SUP]) assert.deepEqual(await oTong(w, as), { count: 1, total: 700_000 }, `đơn nợ âm không góp, người xem ${as}`);
+  for (const as of [ACC, ADM, SUP]) assert.deepEqual(await oTong(w, as), { count: 1, total: 700_000 }, `đơn nợ âm không góp, người xem ${as}`);
   // (3) đơn chưa thu đồng nào: góp đúng giá đại lý 1.700.000 (không phải giá bán lẻ 2.000.000).
   await donDaiLy(w);
-  for (const as of [ACC, ADM, A, SUP]) assert.deepEqual(await oTong(w, as), { count: 2, total: 2_400_000 }, `người xem ${as}`);
+  for (const as of [ACC, ADM, SUP]) assert.deepEqual(await oTong(w, as), { count: 2, total: 2_400_000 }, `người xem ${as}`);
   // (4) đơn không phải đơn đại lý còn thiếu 2.000.000 bán lẻ: mọi người trong nhóm cộng số bán lẻ như bản 3.115.
   await w.donKhachLeCu({ as: A, keToan: ACC, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZA1", inDays(3), [], BON_KHACH)] } });
-  for (const as of [ACC, ADM, A, SUP]) assert.deepEqual(await oTong(w, as), { count: 3, total: 4_400_000 }, `người xem ${as}`);
+  for (const as of [ACC, ADM, SUP]) assert.deepEqual(await oTong(w, as), { count: 3, total: 4_400_000 }, `người xem ${as}`);
+  // ADR-0295 C5 (chủ dự án 26/12/2026): Bán hàng thường chỉ thấy tiền còn thiếu của đơn CHÍNH HỌ lập, kèm cờ `cuaToi` — ba đơn đại lý trên do tài khoản Đối tác lập nên không góp; đơn (4) do họ lập thì góp đủ.
+  assert.deepEqual(await oTong(w, A), { count: 1, total: 2_000_000 }, "Bán hàng thường: chỉ đơn mình lập");
+  assert.equal((await w.call("GET", "/api/ledger/unpaid-summary", { as: A })).json.cuaToi, true);
+  assert.equal((await w.call("GET", "/api/ledger/unpaid-summary", { as: ADM })).json.cuaToi, undefined);
   for (const as of [H, INTERN, PARTNER]) assert.equal(await oTong(w, as), 403, `${as} không có ô này`);
 });

@@ -81,7 +81,7 @@ export function nutGuiDon(c: BoiCanhXacNhan, chan: string | null): HTMLButtonEle
     try {
       const r = await api<Api.GuiDonResponse>(`/api/orders/${encodeURIComponent(c.orderId)}/gui-don`, { method: "POST", body: {} });
       await c.lamMoi({ tone: "success", text: r.thongBao });
-      // Hộp «Ảnh gửi khách» không tự mở sau «Gửi đơn» (nhập PR 14 của kho nhóm): chỉ câu báo; người dùng tự bấm «Xem ảnh gửi khách».
+      // Hộp «Ảnh gửi khách» không tự mở sau «Gửi đơn» (nhập PR 14 của kho nhóm): chỉ câu báo; người dùng tự bấm «Biên lai khách lẻ».
     } catch (err) {
       c.baoLoi(err);
     }

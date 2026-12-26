@@ -17,6 +17,22 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0295 (chủ 26/12 và 27/12/2026): dọn bề mặt giao diện theo vai. KHÔNG migration, không đổi quyền. Số và ngày TẠM: chỉnh lúc phát hành.
+    version: "3.129",
+    date: "2026-12-27",
+    items: [
+      { kind: "doi", text: "Nút «Xem ảnh gửi khách» và «Tạo biên nhận cho khách» đổi tên thành «Biên lai khách lẻ»; hộp mở ra có thêm nút «Đóng»." },
+      { kind: "doi", text: "Nút mở ảnh chuyển khoản ở dòng khoản thu đổi tên từ «Xem biên lai» thành «Ảnh chuyển khoản»." },
+      { kind: "doi", text: "Đơn của đối tác: nút «Phiếu công nợ» của Bán hàng, Quản trị nay là «Quét QR thanh toán», hết nợ là «Xem phiếu công nợ»; Kế toán giữ tên cũ." },
+      { kind: "doi", text: "Hộp «Quét QR thanh toán» gọn hơn: số cần chuyển, mã QR, tài khoản nhận; bảng dịch vụ và các số cộng trừ nằm trong «Xem chi tiết công nợ»." },
+      { kind: "doi", text: "Văn phòng xem đơn của đối tác: nút mã QR theo giá bán đổi tên thành «QR khách trả»." },
+      { kind: "doi", text: "Trang đơn bớt dòng 0 ₫, dòng trống và việc chờ đã hết nghĩa; «Lịch sử» đóng sẵn." },
+      { kind: "doi", text: "Trang chủ của Bán hàng: ô «Còn thiếu» chỉ tính đơn mình lập, ghi «Của tôi»." },
+      { kind: "doi", text: "Hướng dẫn viên ở đơn của đối tác chỉ thấy số cần thu của khách." },
+      { kind: "doi", text: "Tài khoản Đối tác: màn Tạo đơn hiện «Bạn trả Công ty (dự kiến)»; thẻ đơn có nút phiếu công nợ không còn dòng «Tổng».", bai: { id: "doi-tac/xem-so-ban-tra-tour-dao", ten: "Xem số bạn trả Tour Đảo" } },
+    ],
+  },
+  {
     // ADR-0294 (chủ 26/12/2026): nhập phần ẩn khối của PR 1, kho nhóm Tdbooking; tên nút phía văn phòng. KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
     version: "3.128",
     date: "2026-12-26",
@@ -586,7 +602,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     version: "3.78",
     date: "2026-12-08",
     items: [
-      { kind: "moi", text: "Đối tác: màn Tạo đơn có khối «Hoa hồng của bạn (dự kiến)» cho thấy thành tiền, hoa hồng, phí đưa đón và số bạn trả Công ty ngay trước khi gửi đơn.", bai: { id: "doi-tac/xem-hoa-hong-cua-ban", ten: "Xem hoa hồng của bạn" } },
+      { kind: "moi", text: "Đối tác: màn Tạo đơn có khối «Hoa hồng của bạn (dự kiến)» cho thấy thành tiền, hoa hồng, phí đưa đón và số bạn trả Công ty ngay trước khi gửi đơn.", bai: { id: "doi-tac/xem-so-ban-tra-tour-dao", ten: "Xem số bạn trả Tour Đảo" } }, // ADR-0295 E1 (chủ dự án 26/12/2026): bài đổi tên; chỉ sửa lối sang bài, câu chữ của mục giữ nguyên
       { kind: "moi", text: "Người quản lý của tổ chức thấy khối «Hoa hồng của bạn» ở trang đơn do chính mình lập thay tổ chức." },
     ],
   },

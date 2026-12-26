@@ -163,10 +163,9 @@ test("R3 discountWithinCap: giảm giá cấp đơn ≤ trần (trần là THAM 
 
 test("R3: trần Đối tác trên đơn không người hưởng = 0; câu lỗi tiếng Việt (Task 12: câu cũ «mức này chưa được thiết lập» không còn đúng từ Task 7)", () => {
   assert.equal(PARTNER_DISCOUNT_CAP, 0);
-  assert.equal(
-    PARTNER_DISCOUNT_MESSAGE,
-    "Tài khoản đối tác không giảm giá được trên đơn này: chỉ đơn mà chính bạn được hưởng hoa hồng mới giảm được, tối đa bằng hoa hồng đó. Muốn giảm cho khách, nhờ văn phòng.",
-  );
+  // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng (bỏ vế giữa «chỉ đơn mà chính bạn được hưởng hoa hồng…» của câu cũ).
+  assert.equal(PARTNER_DISCOUNT_MESSAGE, "Tài khoản đối tác không giảm giá được trên đơn này. Muốn giảm cho khách, nhờ văn phòng.");
+  assert.ok(!/hoa hồng/i.test(PARTNER_DISCOUNT_MESSAGE), PARTNER_DISCOUNT_MESSAGE);
 });
 
 // ---- ADR-0100: Thực tập theo luật giá R2/R3 — `giaDanhMucViolation` (MỘT hàm cho ba cổng), trần riêng của Thực tập, câu báo theo quyền -------------------
@@ -255,14 +254,21 @@ test("Task 7: đơn KHÔNG người hưởng — tranGiamGiaDon trùng đúng lu
   }
 });
 
-test("Task 7 C-5 (ADR-0079): hoa hồng 790.000 — giảm 800.000 ⇒ 400 «Giảm tối đa 790.000 ₫ (bằng hoa hồng của đơn).», giảm 790.000 ⇒ được; Bán hàng, Quản trị, Đối tác", () => {
+test("Task 7 C-5 (ADR-0079): hoa hồng 790.000 — giảm 800.000 ⇒ 400, Bán hàng và Quản trị nhận «Giảm tối đa 790.000 ₫ (bằng hoa hồng của đơn).», Đối tác (kể cả lai Bán hàng + Đối tác) nhận «Giảm tối đa 790.000 ₫ cho đơn này.»; giảm 790.000 ⇒ được", () => {
   for (const tk of [nguoi("SALES"), nguoi("ADMIN"), cuaMinh("PARTNER"), cuaMinh("SALES", "PARTNER")]) {
     const ten = tk.permissions.join("+");
-    assert.deepEqual(viPhamTranGiamGia(tk, 800000, coHuong(790000)), { status: 400, code: "discount_exceeds_commission", cau: "Giảm tối đa 790.000 ₫ (bằng hoa hồng của đơn)." }, ten);
+    // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng; mã trạng thái, mã lỗi và số trần giữ nguyên cho mọi vai.
+    const cau = tk.permissions.includes("PARTNER") ? "Giảm tối đa 790.000 ₫ cho đơn này." : "Giảm tối đa 790.000 ₫ (bằng hoa hồng của đơn).";
+    assert.equal(/hoa hồng/i.test(cau), !tk.permissions.includes("PARTNER"), ten);
+    assert.deepEqual(viPhamTranGiamGia(tk, 800000, coHuong(790000)), { status: 400, code: "discount_exceeds_commission", cau }, ten);
     assert.equal(viPhamTranGiamGia(tk, 790000, coHuong(790000)), null, ten);
     assert.equal(viPhamTranGiamGia(tk, 0, coHuong(790000)), null, ten);
   }
   assert.equal(CAU_TRAN_HOA_HONG(790000), "Giảm tối đa 790.000 ₫ (bằng hoa hồng của đơn).");
+  // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng — kể cả khi đơn có dịch vụ hoa hồng vượt giá bán hay trần 0: không «hoa hồng», không «nhờ Kế toán».
+  const vuot = (tongHoaHong: number) => ({ ...coHuong(tongHoaHong), coDongVuot: true });
+  assert.deepEqual(viPhamTranGiamGia(cuaMinh("PARTNER"), 300_001, vuot(300_000)), { status: 400, code: "discount_exceeds_commission", cau: "Giảm tối đa 300.000 ₫ cho đơn này." });
+  assert.deepEqual(viPhamTranGiamGia(cuaMinh("PARTNER"), 1, vuot(0)), { status: 400, code: "discount_exceeds_commission", cau: "Đơn này chưa giảm giá được." });
 });
 
 test("Task 7 B-5: hoa hồng 100.000 — giảm 150.000 ⇒ từ chối, 20.000 ⇒ được", () => {

@@ -9,8 +9,11 @@ import { laTuCachThanhVien, type CheDoTuCach, type TuCachHienThi } from "./tu-ca
 
 // Chữ mới: ADR-0243 mục «Chữ trên màn» (đã khai ở bảng tham chiếu). Nhãn dòng còn lại dùng chữ đang có ở khối «Hoa hồng của bạn» của trang đơn.
 export const NHAN_TRA_CONG_TY = "Bạn trả Công ty";
-/** ADR-0295 E1 (chủ 26/12/2026: «không hiện phần hoa hồng»): thay tên cũ «Hoa hồng của bạn (dự kiến)» của ADR-0243. */
-export const TIEU_DE_TINH_THU = `${NHAN_TRA_CONG_TY} (dự kiến)`;
+/**
+ * ADR-0295 E1 (chủ 26/12/2026: «không hiện phần hoa hồng»): thay tên cũ «Hoa hồng của bạn (dự kiến)» của ADR-0243. Viết NGUYÊN chuỗi (không ghép từ `NHAN_TRA_CONG_TY`) để
+ * bài A2 của Hướng dẫn (src/shared/huong-dan.test.ts) còn tìm thấy tên khối trong mã; bài kiểm cạnh tệp giữ nó bắt đầu bằng đúng `NHAN_TRA_CONG_TY`.
+ */
+export const TIEU_DE_TINH_THU = "Bạn trả Công ty (dự kiến)";
 export const CAU_DU_KIEN_TINH_THU = "Dự kiến, tính theo bảng mức hôm nay; số chốt khi đơn được xác nhận.";
 export const CAU_CHUA_TINH_DUOC = "Chưa tính được, sẽ tính khi gửi.";
 

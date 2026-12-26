@@ -12,7 +12,6 @@ import { docLenhNhapKeToan } from "../../shared/nhap-ke-toan";
 import { duocHuyKhoanSo, ghiSoNoiBo } from "../../shared/nut-khoan-thu";
 import { boGiaCuaTien, boSoTrongLoi } from "../../shared/an-gia-hdv";
 import { chiThaySoCanThu } from "../../shared/can-thu-khach";
-import { thieuTienChiCuaToi } from "../../shared/pham-vi-so";
 import { can, holdsPartner, seesOnlyAssignedOrders, type PermissionHolder } from "../../shared/permissions";
 import { dauTuGhiThan, tuGhiDonMinhLap } from "../../shared/tach-nhiem-vu";
 import { route, type AppModule } from "../../shared/router";
@@ -175,7 +174,7 @@ const QUA_CO_THAN_BIEN_LAI = () => error(413, "file_too_large", CAU_BIEN_LAI_QUA
 const KHO_BIEN_LAI_TAT = () => error(503, "storage_unavailable", "Kho ảnh biên lai chưa sẵn sàng. Hãy báo quản trị viên.");
 const BIEN_LAI_NOT_FOUND = () => error(404, "not_found", "Không tìm thấy ảnh biên lai này.");
 const BIEN_LAI_FORBIDDEN = () => error(403, "forbidden", "Tài khoản này không được xem ảnh biên lai này.");
-const BIEN_LAI_TRANG_KHAC = () => error(403, "forbidden", "Không mở được ảnh biên lai từ trang khác. Hãy mở đơn trong Nền tảng rồi bấm «Xem biên lai».");
+const BIEN_LAI_TRANG_KHAC = () => error(403, "forbidden", "Không mở được ảnh biên lai từ trang khác. Hãy mở đơn trong Nền tảng rồi bấm «Ảnh chuyển khoản».");
 const BIEN_LAI_CHI_TOAN_QUYEN = () => error(403, "forbidden", "Chỉ người phụ trách hệ thống được gỡ ảnh biên lai hay dọn kho ảnh biên lai.");
 const donCuaPhieu = async (db: D1Database, id: string): Promise<string | null> => (await phanDinhTheoId(db, id))?.order_id ?? null;
 // ADR-0182 phần B — khoản nộp của đại lý.
@@ -248,6 +247,14 @@ async function noDoiTacChoTrangDon(
 /** ADR-0295 C2: người này ở đơn này chỉ được biết số cần thu (`chiThaySoCanThu`). Hỏi vai trước, chỉ người chỉ-xem-đơn-được-giao mới tốn lượt đọc dấu sổ. */
 const chiCanThuCuaDon = async (db: D1Database, staff: PermissionHolder, status: string, id: string): Promise<boolean> =>
   seesOnlyAssignedOrders(staff) && chiThaySoCanThu({ soLuongA: (await luatMoiCuaDon(db, id)) !== null, status }, true);
+
+/**
+ * ADR-0295 C5 (chủ dự án 26/12/2026): số «Còn thiếu tiền» ở Trang chủ của Bán hàng thường chỉ tính đơn CHÍNH HỌ lập. Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống giữ số toàn công ty; tài
+ * khoản kiêm vai theo vai rộng hơn. Tài khoản lai Bán hàng + Đối tác (dữ liệu cũ) giữ số gộp như trước: lọc về đơn mình lập sẽ tách riêng số nợ của một đại lý khác ra khỏi tổng
+ * (bài `so-la-thuong-mai-toan-nen-tang.test.ts` bắt được). Chủ nêu phạm vi bằng tên vai nên hỏi mã quyền. Chỉ máy chủ hỏi; màn đọc cờ `cuaToi`, không tự suy.
+ */
+export const thieuTienChiCuaToi = (who: Pick<PermissionHolder, "permissions">): boolean =>
+  who.permissions.includes("SALES") && !(["SALES_MANAGER", "ACCOUNTING", "ADMIN", "SUPER_ADMIN", "PARTNER"] as const).some((p) => who.permissions.includes(p));
 
 export const billingModule: AppModule = {
   name: "billing",

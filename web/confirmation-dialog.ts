@@ -7,7 +7,6 @@
 // KHÔNG BAO GIỜ dùng tên người lập; KHÔNG BIẾT (404/5xx/mất mạng/hết giờ/dữ liệu hỏng) → KHÔNG tạo ảnh, dừng lại ở thông báo "Chưa tải được người phụ
 // trách" + Thử lại — không được đoán. Riêng 403 (Đối tác/Thực tập không được biết) → `HANDLER_HIDDEN`, vẫn tạo ảnh, chỉ bỏ phần người phụ trách. Lỗi ở bất
 // kỳ bước nào khác → thông báo tiếng Việt + nút "Thử lại", không bao giờ kẹt ở "Đang tạo ảnh…" (hạn chót 30 giây).
-import { laTaiKhoanDoiTac } from "../src/shared/cong-no-dai-ly";
 import type { ReceiptDto } from "../src/shared/contracts";
 import { nguoiPhuTrachTuPhien } from "../src/shared/handler-view";
 import { buildConfirmation, HANDLER_HIDDEN, type HandlerInput } from "../src/shared/order-confirmation";
@@ -148,9 +147,9 @@ export function openConfirmationDialog(o: ConfirmationDialogOptions): void {
   const noteSlot = h("div", { class: "confirm-note-slot" });
   const downloadEl = h("a", { class: "nut confirm-download", "data-cap": "chinh", "data-rong": "day", hidden: true }, "Tải ảnh về máy");
   const shareSlot = h("div", { class: "confirm-share-slot" });
-  // Tài khoản Đối tác: thêm nút «Đóng» dưới cùng (nút phụ — nút nền đặc vẫn là «Tải ảnh về máy»), làm đúng như ✕ / Esc.
-  const dongDuoi = laTaiKhoanDoiTac(o.viewer) ? h("button", { type: "button", class: "nut confirm-close", "data-cap": "phu", "data-rong": "day" }, "Đóng") : null;
-  dongDuoi?.addEventListener("click", () => close());
+  // ADR-0295 F1 (chủ dự án 27/12/2026: «có luôn nút Đóng biên lai sau khi mở»): MỌI vai có nút «Đóng» dưới cùng (nút phụ — nút nền đặc vẫn là «Tải ảnh về máy»), làm đúng như ✕ / Esc.
+  const dongDuoi = h("button", { type: "button", class: "nut confirm-close", "data-cap": "phu", "data-rong": "day" }, "Đóng");
+  dongDuoi.addEventListener("click", () => close());
   const dialog = h(
     "div",
     { class: "sheet sheet-wide", role: "dialog", "aria-modal": "true", "aria-labelledby": "confirm-sheet-title", tabindex: -1 },

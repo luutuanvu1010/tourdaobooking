@@ -19,7 +19,7 @@ const DLC = "dda00000-0000-4000-8000-000000000003"; // đại lý C — 15% mọ
 const DLD = "dda00000-0000-4000-8000-000000000004"; // đại lý D — 10% CHỈ cho ZA1 (ZA2 thiếu mức)
 const AT = "2026-10-01T00:00:00.000Z";
 const CAU_THUC_TAP = "Tài khoản Thực tập chỉ dùng giá danh mục, không giảm giá — nhờ nhân viên Bán hàng nếu cần giá khác.";
-const CAU_GIAM_DOI_TAC = "Tài khoản đối tác không giảm giá được trên đơn này: chỉ đơn mà chính bạn được hưởng hoa hồng mới giảm được, tối đa bằng hoa hồng đó. Muốn giảm cho khách, nhờ văn phòng.";
+const CAU_GIAM_DOI_TAC = "Tài khoản đối tác không giảm giá được trên đơn này. Muốn giảm cho khách, nhờ văn phòng."; // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng
 
 type W = ReturnType<typeof world>;
 const inDays = (n: number) => new Date(Date.now() + 7 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
@@ -69,6 +69,14 @@ const tran = (r: { status: number; json: any; text: string }, x: string, ten = "
   assert.equal(r.json.error.code, "discount_exceeds_commission", ten);
   assert.equal(r.json.error.message, `Giảm tối đa ${x} ₫ (bằng hoa hồng của đơn).`, ten);
 };
+// ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng. Người gửi là tài khoản Đối tác được hưởng: cùng 400, cùng mã lỗi, cùng SỐ trần, câu riêng không có chữ «hoa hồng», «Kế toán».
+const cauDoiTac = (soTran: number): string => (soTran === 0 ? "Đơn này chưa giảm giá được." : `Giảm tối đa ${soTran.toLocaleString("vi-VN")} ₫ cho đơn này.`);
+const tranDoiTac = (r: { status: number; json: any; text: string }, soTran: number, ten = "") => {
+  assert.equal(r.status, 400, `${ten} ${r.text}`);
+  assert.equal(r.json.error.code, "discount_exceeds_commission", ten);
+  assert.equal(r.json.error.message, cauDoiTac(soTran), ten);
+  assert.doesNotMatch(r.text, /hoa hồng|Kế toán/i, `${ten}: câu gửi Đối tác không nói hoa hồng`);
+};
 const cam = (r: { status: number; json: any; text: string }, cau: string, ten = "") => {
   assert.equal(r.status, 403, `${ten} ${r.text}`);
   assert.equal(r.json.error.code, "forbidden", ten);
@@ -78,11 +86,13 @@ const cam = (r: { status: number; json: any; text: string }, cau: string, ten = 
 const datGiam = (w: W, id: string, giam: number) =>
   w.sqlite.prepare("UPDATE orders SET discount = ?, total = subtotal - ?, remaining_amount = subtotal - ? - deposit_amount WHERE id = ?").run(giam, giam, giam, id);
 
-test("C-5 (ADR-0079): đơn đại lý hoa hồng 790.000 — Bán hàng, Quản trị, Đối tác giảm 800.000 ⇒ 400 «Giảm tối đa 790.000 ₫ …», không lưu; giảm 790.000 ⇒ 201", async () => {
+test("C-5 (ADR-0079): đơn đại lý hoa hồng 790.000 — Bán hàng, Quản trị giảm 800.000 ⇒ 400 «Giảm tối đa 790.000 ₫ (bằng hoa hồng của đơn).», Đối tác ⇒ 400 «Giảm tối đa 790.000 ₫ cho đơn này.», không lưu; giảm 790.000 ⇒ 201", async () => {
   const w = await setup();
   for (const [ten, who, extra] of [["Bán hàng", SALES, { bookerPartyId: DLA }], ["Quản trị", ADMIN, { bookerPartyId: DLA }], ["Đối tác (đơn của chính mình)", DT, {}]] as const) {
     const truoc = soDon(w);
-    tran(await lap(w, who, C5, { ...extra, discount: 800000 }), "790.000", ten);
+    const vuot = await lap(w, who, C5, { ...extra, discount: 800000 });
+    if (who === DT) tranDoiTac(vuot, 790000, ten); // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng
+    else tran(vuot, "790.000", ten);
     assert.equal(soDon(w), truoc, `${ten}: bị từ chối thì không lưu đơn`);
     const r = await lap(w, who, C5, { ...extra, discount: 790000 });
     assert.equal(r.status, 201, `${ten}: ${r.text}`);
@@ -118,7 +128,7 @@ test("Thực tập trên đơn có người hưởng ⇒ trần 0 (403 câu củ
   assert.equal((await lap(w, INTERN, C5, { bookerPartyId: DLA })).status, 201);
 });
 
-test("đơn KHÔNG người hưởng giữ luật hôm nay: Đối tác và tài khoản lai Bán hàng + Đối tác ⇒ trần 0 (403 câu cũ); Bán hàng lập đơn mới cho người mua mới ⇒ trần theo hoa hồng (ADR-0250)", async () => {
+test("đơn KHÔNG người hưởng giữ luật hôm nay: Đối tác và tài khoản lai Bán hàng + Đối tác ⇒ trần 0 (403 câu của Đối tác, không nói hoa hồng — ADR-0295 E1); Bán hàng lập đơn mới cho người mua mới ⇒ trần theo hoa hồng (ADR-0250)", async () => {
   const w = await setup();
   cam(await lap(w, DT0, C5, { discount: 1 }), CAU_GIAM_DOI_TAC, "Đối tác không người hưởng");
   cam(await lap(w, LAI, C5, { discount: 1 }), CAU_GIAM_DOI_TAC, "tài khoản lai, đơn khách lẻ");
@@ -198,7 +208,7 @@ test("đổi bên đặt sau Xác nhận: khách lẻ giảm 300.000 → đại 
 });
 
 // ---- Vòng sửa theo người kiểm Task 7 (I-1, M-1) ----
-test("I-1: Đối tác không được hưởng / tài khoản lai Bán hàng + Đối tác sửa nháp mà văn phòng đã gắn đại lý KHÁC (DLA) ⇒ 403 câu cũ, không lộ số hoa hồng — lưu nháp và Xác nhận", async () => {
+test("I-1: Đối tác không được hưởng / tài khoản lai Bán hàng + Đối tác sửa nháp mà văn phòng đã gắn đại lý KHÁC (DLA) ⇒ 403 câu của Đối tác (không nói hoa hồng — ADR-0295 E1), không lộ số hoa hồng — lưu nháp và Xác nhận", async () => {
   const w = await setup();
   for (const [ten, who] of [["Đối tác không được hưởng", DT0], ["tài khoản lai Bán hàng + Đối tác", LAI]] as const) {
     const r0 = await lap(w, who, C5);
@@ -289,7 +299,7 @@ async function setupVuot(d: DauVaoVang): Promise<W> {
 const dvVang = (x: DichVuVang) => ({
   kind: "catalog", pickupChoice: "KHONG_DON", catalogCode: x.ma, pax: { adult: x.so_khach, child: 0, senior: 0, infant: 0 }, catalogPriceSeen: { adult: x.gia_moi_khach }, departDate: inDays(3),
 });
-const nhanCau = (r: { status: number; json: any; text: string }, cau: string, ten = "") => {
+const nhanCauVanPhong = (r: { status: number; json: any; text: string }, cau: string, ten = "") => {
   assert.equal(r.status, 400, `${ten} ${r.text}`);
   assert.equal(r.json.error.code, "discount_exceeds_commission", ten);
   assert.equal(r.json.error.message, cau, ten);
@@ -324,12 +334,15 @@ test("luật thuần: vượt khi LỚN HƠN thành tiền (bằng thì không);
 });
 
 for (const c of cacCa) {
-  test(`sổ vàng trần giảm giá LỚP 2: ${c.ma} — Bán hàng và Đối tác: giảm ${c.dap_an.tran_giam_gia} nhận, +1 ₫ ⇒ 400 đúng câu của sổ vàng; lập, lưu nháp rồi Xác nhận cùng một trần`, async () => {
+  test(`sổ vàng trần giảm giá LỚP 2: ${c.ma} — Bán hàng và Đối tác: giảm ${c.dap_an.tran_giam_gia} nhận, +1 ₫ ⇒ 400, Bán hàng đúng câu của sổ vàng, Đối tác câu riêng không nói hoa hồng với cùng số trần; lập, lưu nháp rồi Xác nhận cùng một trần`, async () => {
     const w = await setupVuot(c.dau_vao);
     const dvs = c.dau_vao.dich_vu.map(dvVang);
     const tran = c.dap_an.tran_giam_gia;
     for (const [ten, who, extra] of [["Bán hàng", SALES, { bookerPartyId: DLE }], ["Đối tác (đơn của chính mình)", DTV, {}]] as const) {
       const truoc = soDon(w);
+      // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng. Sổ vàng golden/tran-giam-gia-dong-vuot.json KHÔNG sửa: `cau_khi_giam_vuot_tran` là câu của vai văn phòng;
+      // Đối tác nhận câu riêng dựng từ CÙNG số `tran_giam_gia` của sổ vàng (mã trạng thái, mã lỗi, số trần, việc không lưu: như nhau).
+      const nhanCau = (r: { status: number; json: any; text: string }, cau: string, x = "") => (who === DTV ? tranDoiTac(r, tran, x) : nhanCauVanPhong(r, cau, x));
       nhanCau(await lap(w, who, dvs, { ...extra, discount: tran + 1 }), c.dap_an.cau_khi_giam_vuot_tran, `${ten}: lập quá trần 1 ₫`);
       assert.equal(soDon(w), truoc, `${ten}: bị từ chối thì không lưu đơn`);
       // lưu nháp (PUT)
@@ -354,11 +367,13 @@ for (const c of cacCa) {
   });
 }
 
-test("hoa hồng đúng BẰNG thành tiền vẫn tính vào trần: vé 2 × 300.000 mức 300.000 mỗi khách (= thành tiền) + tour 300.000 ⇒ trần 900.000, câu cũ", async () => {
+test("hoa hồng đúng BẰNG thành tiền vẫn tính vào trần: vé 2 × 300.000 mức 300.000 mỗi khách (= thành tiền) + tour 300.000 ⇒ trần 900.000; Bán hàng câu cũ, Đối tác «Giảm tối đa 900.000 ₫ cho đơn này.»", async () => {
   const w = await setupVuot({ dich_vu: [VE, TOUR], muc_tat_ca: { kieu: "PER_PAX", moi_khach: 300_000 }, muc_rieng_dich_vu: cacCa[2]!.dau_vao.muc_rieng_dich_vu });
   const dvs = [dvVang(VE), dvVang(TOUR)];
   for (const [ten, who, extra] of [["Bán hàng", SALES, { bookerPartyId: DLE }], ["Đối tác", DTV, {}]] as const) {
-    nhanCau(await lap(w, who, dvs, { ...extra, discount: 900_001 }), "Giảm tối đa 900.000 ₫ (bằng hoa hồng của đơn).", ten);
+    const vuot = await lap(w, who, dvs, { ...extra, discount: 900_001 });
+    if (who === DTV) tranDoiTac(vuot, 900_000, ten); // ADR-0295 E1 (chủ dự án 26/12/2026): câu gửi cho Đối tác không nói hoa hồng
+    else nhanCauVanPhong(vuot, "Giảm tối đa 900.000 ₫ (bằng hoa hồng của đơn).", ten);
     const r = await lap(w, who, dvs, { ...extra, discount: 900_000 });
     assert.equal(r.status, 201, `${ten}: ${r.text}`);
   }
